@@ -58,15 +58,38 @@ static func _heat(c, w: Vector2, u: float, t: float, own: int) -> void:
 	_pic(c, "heat", (own % 3) * 6 + clampi(int(u * 6.0), 0, 5), Iso.to_screen(w.x, w.y), Color(beat, beat, beat, minf(1.0, 0.55 + u)), own % 2 == 1)
 
 
-## Patches of fire: each [where, how live, its age, its own number, 0 to 2 how big at the most], the farthest from the eye first.
+## THE FIRES. Patches of them, each [where, how live (0 to 1), its age, its own number, how thick the fire lies there (0 at its torn edge, 1 where it lies
+## thickest), the way it was flung on the screen (-1 left .. 1 right)], the farthest from the eye first. Each burns by its own clock, flares and sinks in its own
+## time, and is a shape of its own: never the same as the one beside it.
 static func _fires(c, patches: Array) -> void:
 	patches.sort_custom(func(a, b): return a[0].x + a[0].y < b[0].x + b[0].y)
+	var last := -1
 	for q in patches:
-		var live: float = q[1]
-		if live <= 0.04 or not c._fm_floor(q[0]):
+		var own := int(q[3])
+		var age: float = q[2]
+		var beat := 0.8 + 0.28 * sin(age * lerpf(2.1, 4.6, _own(own, 21)) + own * 2.4)
+		var live: float = float(q[1]) * beat
+		if live <= 0.07 or not c._fm_floor(q[0]):
 			continue
-		var big := clampi(int(live * (float(q[4]) + 1.0)), 0, int(q[4]))
-		_pic(c, "flame", big * 8 + (int(float(q[2]) * 13.0) + int(q[3]) * 3) % 8, Iso.to_screen(q[0].x, q[0].y) + Vector2(0, 3), Color.WHITE if live > 0.2 else Color(0.8, 0.62, 0.62), int(q[3]) % 2 == 1)
+		var mass: float = live * (0.35 + 0.85 * float(q[4])) + 0.22 * (_own(own, 22) - 0.5)
+		var kind := 0
+		if mass > 0.78:
+			kind = 4 if _own(own, 23) < 0.5 else 3
+		elif mass > 0.52:
+			kind = [3, 2, 1][int(_own(own, 23) * 2.99)]
+		elif mass > 0.27:
+			kind = 1 if _own(own, 23) < 0.55 else 2
+		if kind == last:
+			kind = [1, 0, 1, 4, 3][kind] if mass > 0.6 else [1, 2, 1, 1, 2][kind]
+		last = kind
+		var lean := clampi(roundi(float(q[5]) + 0.9 * (_own(own, 24) - 0.5)), -1, 1)
+		var f := (int(age * lerpf(8.0, 15.0, _own(own, 25))) + own * 3) % 8
+		_pic(c, "flame", (kind * 3 + lean + 1) * 8 + f, Iso.to_screen(q[0].x, q[0].y) + Vector2(0, 3), Color.WHITE if live > 0.24 else Color(0.8, 0.6, 0.6))
+
+
+## The way `d` on the floor lies on the screen, left (-1) to right (1).
+static func _across(d: Vector2) -> float:
+	return clampf(Iso.to_screen(d.x, d.y).normalized().x * 1.3, -1.0, 1.0) if d.length() > 0.01 else 0.0
 
 
 static func _scorch(c, w: Vector2, left: float, own: int, k := 1.0) -> void:
@@ -108,9 +131,12 @@ static func _coals(c, p: Dictionary, t: float, k: int, o: Vector2, aim: Vector2)
 			continue
 		_scorch(c, w, 1.0 - ST.smooth(burns, burns + 1.2, age), i)
 		var live := 1.0 if age < 0.25 else (0.72 if age < burns - dies else 0.72 * (1.0 - ST.smooth(burns - dies, burns, age)))
-		for j in 3:
-			var a := j * 2.2 + i
-			fires.append([w + Vector2(cos(a), sin(a)) * (0.0 if j == 0 else 0.34), live * (1.0 if j == 0 else 0.8), age, i * 3 + j, 2 if j == 0 else 1])
+		# (thick where it broke; small and torn round that, flung on the way it came)
+		var on := (w - o).normalized()
+		var n := 3 + int(_own(i, 31) * 2.0)
+		for j in n:
+			var off := Vector2.ZERO if j == 0 else (on.rotated((_own(i, j + 32) - 0.5) * 3.4) * (0.26 + 0.3 * _own(i, j + 36)))
+			fires.append([w + off, live * (1.0 if j == 0 else 0.75) * clampf((age + 0.02) / (0.02 + 0.12 * j), 0.0, 1.0), age + 1.7 * _own(i, j + 40), i * 7 + j, [0.95, 0.6, 0.8, 0.5, 1.0, 0.45, 0.7][i] if j == 0 else 0.12 + 0.2 * _own(i, j + 44), _across(on)])
 		# (what it throws up as it breaks)
 		if age < 0.34:
 			for j in 9:
@@ -153,9 +179,13 @@ static func _rake(c, p: Dictionary, t: float, k: int, o: Vector2) -> void:
 			var live := 1.0 if age < 0.2 else lerpf(1.0, 0.55, clampf((age - 0.2) / 0.2, 0.0, 1.0))
 			if age > burns - dies:
 				live = 0.55 * (1.0 - ST.smooth(burns - dies, burns, age))
-			for h in 2:
-				var a := nth * 1.9 + h * 3.1
-				fires.append([w + Vector2(cos(a), sin(a)) * 0.24, live * (1.0 if h == 0 else 0.85), age + h * 0.3, nth * 2 + h, 2])
+			# (it lies thickest along the middle of the band; leant the way the blade went; at its two edges rags)
+			var drag: Vector2 = c._st_dir(k, way + 90.0)
+			var thick: float = [0.2, 0.9, 0.4][row] * (0.55 + 0.6 * _own(nth, 51))
+			fires.append([w, live, age + 2.0 * _own(nth, 52), nth * 3, thick, _across(drag)])
+			if _own(nth, 53) < 0.62:
+				var a := TAU * _own(nth, 54)
+				fires.append([w + Vector2(cos(a), sin(a)) * (0.28 + 0.2 * _own(nth, 55)), live * 0.8, age + 2.0 * _own(nth, 56), nth * 3 + 1, 0.25 * _own(nth, 57), _across(drag)])
 	_fires(c, fires)
 
 
@@ -192,13 +222,13 @@ static func _ring(c, p: Dictionary, t: float, k: int, o: Vector2) -> void:
 		var at := front - deep * 0.42 * deepness
 		if at < 0.6:
 			continue
-		var n2 := roundi(TAU * at / (0.46 + 0.2 * deepness))
+		var n2 := roundi(TAU * at / (0.62 + 0.16 * deepness))
 		for j in n2:
 			var way2 := j * 360.0 / n2 + 5.0 * _own(j, deepness)
 			var w2: Vector2 = c._st_way(k, o, at + 0.22 * (_own(j, deepness + 5) - 0.5), way2)
 			# (its way out to there open: asked by the way, two degrees, and by half a tile)
 			if not ST.in_gap(way2) and _open(c, p, 1000 + int(way2 / 2.0) * 20 + int(at * 2.0), o, w2):
-				fires.append([w2, [1.0, 0.8, 0.45][deepness] * (0.6 + 0.4 * _own(j, 8)) * (1.0 - 0.4 * ST.smooth(r1 - 1.2, r1 + deep, front)), since, j + deepness * 7, 2])
+				fires.append([w2, [1.0, 0.8, 0.5][deepness] * (1.0 - 0.4 * ST.smooth(r1 - 1.2, r1 + deep, front)), since + 2.0 * _own(j, 61), j * 3 + deepness, ([0.75, 0.4, 0.1][deepness] as float) * (0.4 + 0.9 * _own(j, 62)), _across(w2 - o)])
 	_fires(c, fires)
 
 
@@ -215,11 +245,11 @@ static func _blast(c, t: float, o: Vector2) -> void:
 	if not is_nan(front):
 		var n := roundi(TAU * front / 0.5)
 		for j in n:
-			fires.append([o + Vector2.from_angle(j * TAU / n + 0.2 * _own(j, 1)) * (front - 0.4 * _own(j, 2)), (0.55 + 0.45 * _own(j, 3)) * (1.0 - 0.75 * front / 3.5), since, j, 2])
+			fires.append([o + Vector2.from_angle(j * TAU / n + 0.2 * _own(j, 1)) * (front - 0.4 * _own(j, 2)), 1.0 - 0.6 * front / 3.5, since + _own(j, 5), j, 0.8 * _own(j, 3), _across(Vector2.from_angle(j * TAU / n))])
 	# (what is left burning where he stood)
 	for j in 7:
 		var a2 := j * 2.4
-		fires.append([o + Vector2(cos(a2), sin(a2)) * (0.25 + 0.75 * _own(j, 4)), 0.8 * (1.0 - ST.smooth(0.8, 2.2, since - 0.1 * j)), since, j + 40, 1])
+		fires.append([o + Vector2(cos(a2), sin(a2)) * (0.25 + 0.75 * _own(j, 4)), 0.8 * (1.0 - ST.smooth(0.8, 2.2, since - 0.1 * j)), since + _own(j, 6), j + 40, 0.15 + 0.6 * _own(j, 7), 0.0])
 	_fires(c, fires)
 
 

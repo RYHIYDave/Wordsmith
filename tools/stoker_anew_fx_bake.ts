@@ -1,5 +1,5 @@
 // WHAT THE STOKER PAINTED ANEW SENDS OUT, BAKED (godot/scripts/stoker_anew_fx.gd lays it):  npx tsx tools/stoker_anew_fx_bake.ts [look.png]
-// Makes godot/assets/monsters/stoker_anew_fx.png and .json: `flame` three sizes of torn fire, eight pictures each; `heat` the floor going hot from under,
+// Makes godot/assets/monsters/stoker_anew_fx.png and .json: `flame` five shapes of torn fire, each leaning three ways, eight pictures each; `heat` the floor going hot from under,
 // six stages, three of them; `scorch`; `lump` a burning coal, turning; `gleam` his fire's light on the floor before him with his bars' shadow in it, by the
 // side he is seen from (0 to 7, his doors shut) and thrown open (8 to 15).
 import { writeFileSync } from 'node:fs';
@@ -15,20 +15,33 @@ import { encodePng } from './png.mjs';
 type Pic = { px: Px; ax: number; ay: number };
 const clamp = (v: number, a = 0, b = 1): number => Math.max(a, Math.min(b, v));
 const put = (p: Px, x: number, y: number, c: readonly number[], a = 1): void => { const i = (y * p.w + x) * 4; p.d[i] = c[0]; p.d[i + 1] = c[1]; p.d[i + 2] = c[2]; p.d[i + 3] = Math.round(a * 255); };
-/** A patch of fire on the floor: tongues of unlike height off one bed, torn, licking up. */
-const flame = (size: number, f: number): Pic => {
-  const W = [30, 40, 46][size], T = [17, 29, 40][size], H = T + 12, p = new Px(W, H), ax = W / 2, ay = H - 7;
+/** FIRE ON THE FLOOR, five shapes nobody could take for one another, each leaning one of three ways (the way it was flung): 0 a lick, going out; 1 a clump; 2 a low
+ * torn sheet, broad; 3 a tall split tongue; 4 the heap where coals lie thick. A shape is its own few tongues: where, how tall, how wide. */
+const SHAPES: readonly { w: number; h: number; bed: number; t: readonly (readonly [number, number, number])[] }[] = [
+  { w: 26, h: 13, bed: 0.55, t: [[-0.3, 0.95, 0.42], [0.36, 0.6, 0.4]] },
+  { w: 38, h: 26, bed: 0.8, t: [[-0.5, 0.62, 0.36], [0, 1, 0.42], [0.5, 0.72, 0.32]] },
+  { w: 64, h: 19, bed: 1, t: [[-0.72, 0.6, 0.24], [-0.36, 0.95, 0.25], [0.02, 0.5, 0.26], [0.36, 0.85, 0.24], [0.74, 0.42, 0.22]] },
+  { w: 36, h: 45, bed: 0.62, t: [[-0.12, 1, 0.5], [0.4, 0.62, 0.36], [-0.6, 0.36, 0.32]] },
+  { w: 60, h: 42, bed: 1, t: [[-0.68, 0.45, 0.28], [-0.26, 0.82, 0.34], [0.14, 1, 0.34], [0.5, 0.62, 0.3], [0.8, 0.34, 0.2]] },
+];
+const flame = (kind: number, lean: number, f: number): Pic => {
+  const K = SHAPES[kind], W = Math.round(K.w * 1.7), H = K.h + 16, p = new Px(W, H), ax = W / 2, ay = H - 8, ph = (f / 8) * Math.PI * 2, half = K.w / 2;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const u = (x + 0.5 - ax) / (W * 0.46), up = (ay - y) / T;
-    if (Math.abs(u) > 1) continue;
-    // (each column of it its own height, going round every eight pictures)
-    const ph = (f / 8) * Math.PI * 2, tall = (0.34 + 0.66 * smooth2(x / 5.2 + size * 7, 3 + Math.cos(ph) * 1.1, 701) ** 0.8 + 0.12 * Math.sin(ph * 1 + x * 0.7)) * Math.sqrt(1 - u * u) * 1.14;
-    const n = smooth2(x / 4.2 + Math.sin(ph) * 0.4, y / 5.5 + (f / 8) * 6, 702 + size) * 0.6 + smooth2(x / 2, y / 2.6 + (f / 8) * 12, 712 + size) * 0.4;
-    const e = up < 0 ? 1 + (up * T) / (7 * Math.sqrt(1 - u * u) + 0.01) : 1 - up / tall;
-    const h = e + (n - 0.52) * 0.8;
-    if (h < 0.1 || (up < 0 && e < 0.05)) continue;
-    const v = up < -0.05 ? h * 4.4 : h * 7 - Math.abs(u) * 2.2;
-    put(p, x, y, HOT[clamp(Math.floor(v), 0, 6)]);
+    const up = (ay - y - 0.5) / K.h, X = x + 0.5 - ax;
+    const n = smooth2(x / 4.4 + kind * 9, (y + f * K.h * 0.16) / 5.2, 702 + kind) * 0.62 + smooth2(x / 2.1, (y + f * K.h * 0.3) / 2.6, 712 + kind) * 0.38;
+    let e = -1;
+    // (its bed, on the floor: a torn oval)
+    if (up < 0.16) e = 1 - Math.hypot(X / (half * K.bed), (y + 0.5 - ay) / 6.5);
+    for (const [at, tall, wide] of K.t) {
+      const T = tall * (0.84 + 0.16 * Math.sin(ph + at * 9)), u = up / T;
+      if (u < 0 || u > 1.05) continue;
+      // (each tongue bends over as it rises, and whips at its tip)
+      const mid = (at + lean * 0.42 * u * u * T * (K.h / half) + Math.sin(ph + u * 3.4 + at * 6) * 0.13 * u) * half, wd = wide * half * Math.max(0, 1 - u) ** 0.62 * (1 + 0.35 * Math.sin(u * 7 + at * 5 + ph)) + 0.4;
+      e = Math.max(e, 1 - Math.abs(X - mid) / wd - 0.25 * u);
+    }
+    const h = e + (n - 0.5) * (0.9 + 0.9 * clamp(up));
+    if (h < 0.12 || e < -0.35) continue;
+    put(p, x, y, HOT[clamp(Math.floor(h * 6.4 - up * 1.9 + 0.4), 0, 6)]);
   }
   return { px: p, ax, ay };
 };
@@ -98,7 +111,7 @@ const gleam = (side: number, open: boolean): Pic => {
   return { px: p, ax, ay };
 };
 const sets: [string, Pic[]][] = [
-  ['flame', [0, 1, 2].flatMap((s) => Array.from({ length: 8 }, (_, f) => flame(s, f)))],
+  ['flame', [0, 1, 2, 3, 4].flatMap((k) => [-1, 0, 1].flatMap((l) => Array.from({ length: 8 }, (_, f) => flame(k, l, f))))],
   ['heat', [0, 1, 2].flatMap((w) => Array.from({ length: 6 }, (_, s) => heat(w, s)))],
   ['scorch', [0, 1, 2].map(scorch)], ['lump', Array.from({ length: 8 }, (_, f) => lump(f))], ['rag', Array.from({ length: 8 }, (_, f) => rag(f >> 2, f & 3))],
   ['gleam', Array.from({ length: 16 }, (_, i) => gleam(i % 8, i > 7))],

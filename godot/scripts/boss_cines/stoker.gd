@@ -75,6 +75,9 @@ class Scene:
 		if mark == Vector2.INF:
 			return false
 		him = sprite(look.stands)
+		# (and not at the door as well: monsters.gd wake)
+		if STAnew.STOKER_ANEW:
+			m.set_meta("roars_in_scene", true)
 		return true
 
 	func pick_side() -> String:
@@ -187,7 +190,8 @@ class Scene:
 			m.mgr.fx.hold_for(0.06)
 			for i in 46:
 				bits().throw(M + Vector2(-14 * f, 8), 30.0, Vector2(randf_range(-330, -30) * f, randf_range(10, 150)), randf_range(20, 330), [Color("#ffe2b8"), Color("#f8a878"), Color("#de6448")][i % 3], 2.0, randf_range(0.3, 1.0), 420.0)
-		if due("roar", 1.72):
+		# (painted anew he roars once, as he comes round with his own doors open)
+		if due("roar", 1.95 if STAnew.STOKER_ANEW else 1.72):
 			sound("stoker_roar", 2.0)
 		for i in 2:
 			if due("step%d" % i, 1.88 + 0.3 * i):

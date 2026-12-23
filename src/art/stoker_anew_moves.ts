@@ -1,16 +1,17 @@
 // HOW THE STOKER PAINTED ANEW MOVES (art/stoker_anew.ts paints him): his seven lists, each as long, and each blow on the very frame and spot, as today's
 // (art/stoker_moves.ts, godot/scripts/stoker.gd); on the same bones, through keys as those are.
-// HE IS HEAVY: his belly and his skirt come after him (`hangsOf`, stepped 120 times a second). HE THROWS WITH HIS BACK: the coals and the rake wind up further
-// and go through further than today's, both hands on the haft. THE BURST IS NEW: he drives the shovel into the floor, takes his own two doors by the bars,
+// EVERY ATTACK HAS KEYS OF ITS OWN for the whole body, wind-up to recovery (the owner asked for new ones, 23 Dec 2026): none is today's pose with new paint.
+// HE IS HEAVY: his belly and his skirt come after him (`hangsOf`, stepped 120 times a second). THE COALS: thrown
+// like a hammer, from low behind him. THE RAKE: a stamp, a knee, and the trunk round on it. THE BURST: he drives the shovel into the floor, takes his own two doors by the bars,
 // tugs, and tears them open; then hurls himself after the fire. His death: art/stoker_anew_fall.ts.
 import { at3, clamp, mixn, sm } from './gking_anew';
 import { SPADE, spadeOf } from './stoker_anew';
 import type { SaFrame, Spade, StokeSay } from './stoker_anew';
-import { L0, R0, ST_BURST, ST_COALS, ST_DIES, ST_KEY0, ST_LONG, ST_RAKE, ST_REEL, ST_STAND, ST_WALK, coalsFeet, coalsPlan, diesPlan, heatAt, numbersFn, over, poseOfNumbers, rakeFeet, rakePlan, reelPlan, shaken, standKey, walkKey } from './stoker_moves';
+import { L0, R0, ST_BURST, ST_COALS, ST_DIES, ST_KEY0, ST_LONG, ST_RAKE, ST_REEL, ST_STAND, ST_WALK, RAKE_ARC, diesPlan, heatAt, numbersFn, poseOfNumbers, reelPlan, shaken, standKey, walkKey } from './stoker_moves';
 import type { Plan, StKey } from './stoker_moves';
 import { footwork, plantBy } from './bosses3';
 import { ST_BODY, ST_REST } from './stoker';
-import { add, heading, len, mul, norm, solve, sub } from './skeleton';
+import { add, dot, heading, len, mul, norm, solve, sub } from './skeleton';
 import type { Bones, Posed, Skeleton, V3 } from './skeleton';
 
 const B = ST_BODY, R = ST_REST;
@@ -22,34 +23,88 @@ export type Slow = readonly (readonly [number, number, number?])[];
 export interface SaMove { long: number; fps: number; n: number; loop?: boolean; slow?: Slow; num: (t: number) => Record<string, number>; feet?: (t: number) => P; say: (t: number, s: Skeleton) => Partial<StokeSay>; spade?: (t: number, held: Spade) => Spade | null }
 
 const more = (k: StKey, b: P, m: Partial<StKey> = {}): StKey => ({ ...k, ...m, body: { ...(k.body ?? {}), ...b } });
-/** A plan's keys, some of them changed: by the number of the key. */
-const changed = (p: Plan, by: Record<number, (k: StKey) => StKey>): Plan => ({ ...p, keys: p.keys.map(([t, k], i) => [t, by[i] ? by[i](k) : k] as const) });
 const STEPS = 48;
 const round = (long: number, key: (t: number) => StKey): Plan => ({ long, keys: Array.from({ length: STEPS + 1 }, (_, i) => [(i / STEPS) * long, key((i / STEPS) * long)] as const) });
 
-// --- THE SHOVEL OF COALS: today's keys; the wind-up further back, the throw further through, his left hand on the haft for it -----------------------------
+/** HOW HE STANDS NOW: his left fist carried forward, his right elbow back, so that from the side both his arms stand clear of his bulk. */
+const LEFT0: V3 = [25, 11, -33];
+/** Keys that do not say where his left fist is have it there. */
+export const based = (p: Plan): Plan => ({ ...p, keys: p.keys.map(([t, k]) => [t, { ...k, left: k.left ?? LEFT0, wl: k.wl ?? (k.left ? undefined : [-0.7, 0.8, -0.1]), wr: k.wr ?? (k.grip || k.az ? undefined : [-1, -0.6, -0.1]) }] as const) });
+/** Today's keys whose left fist hangs, with it where he carries it now (to `until` seconds). */
+const carried = (p: Plan, until = 9): Plan => ({ ...p, keys: p.keys.map(([t, k]) => [t, k.left && t < until ? { ...k, left: add(k.left, sub(LEFT0, ST_KEY0.left as V3)) } : k] as const) });
+/** Feet through keys of their own (what a key does not say is as the one before has it; from his rest): eased between. */
+type Foot = Partial<Record<'lfx' | 'lfy' | 'lfz' | 'lfp' | 'lft' | 'rfx' | 'rfy' | 'rfz' | 'rfp' | 'rft', number>>;
+const feetBy = (keys: readonly (readonly [number, Foot])[]): ((t: number) => P) => {
+  const N = ['lfx', 'lfy', 'lfz', 'lfp', 'lft', 'rfx', 'rfy', 'rfz', 'rfp', 'rft'] as const, full: [number, Record<string, number>][] = [];
+  let v = Object.fromEntries(N.map((n) => [n, 0])) as Record<string, number>;
+  for (const [t, k] of keys) { v = { ...v, ...k } as Record<string, number>; full.push([t, v]); }
+  return (t) => {
+    let a = full[0], b = full[0];
+    for (const q of full) { if (q[0] <= t) a = q; else { b = q; break; } b = q; }
+    const u = b[0] > a[0] ? sm((t - a[0]) / (b[0] - a[0])) : 0, o: Record<string, number> = {};
+    for (const n of N) o[n] = (R as unknown as Record<string, number>)[n] + mixn(a[1][n], b[1][n], u);
+    return o as P;
+  };
+};
+
+// --- THE SHOVEL OF COALS, ALL NEW: he folds round the shovel as he drives it into himself, one fist on his own rim, and grinds it round with his hips; rips it
+// out rearing; turns his back on you and sinks, the load low behind him; then uncoils from the heels like a man who throws the hammer: the shovel sweeps round
+// his right side and up, he comes off his heels, and the coals leave it at the top; it carries him round, and he sags. ------------------------------------------
 const COALS = ((): Plan => {
-  const p = coalsPlan(), at = (t: number): number => p.keys.findIndex(([q]) => Math.abs(q - t) < 1e-6);
-  const by: Record<number, (k: StKey) => StKey> = {};
-  // (HELD: his whole back bent like a bow, his chest and its fire thrown up at you)
-  for (const t of [ST_COALS.warn[0], 1.42, 1.52, 1.62, ST_COALS.warn[1]]) by[at(t)] = (k) => more(k, { pitch: -13, bend: -17, twist: -24, px: -6, hunch: 0, faceUp: 6 });
-  by[at(ST_COALS.strike[0])] = (k) => more(k, { pitch: -6, bend: -17, twist: -32, px: -1, hunch: 0 });
-  by[at(ST_COALS.strike[1])] = (k) => more(k, { pitch: 12, bend: 17, px: 10, twist: 12, hunch: 16, faceUp: 14 });
-  by[at(2.0)] = (k) => more(k, { pitch: 15, bend: 20, px: 13, twist: 14, hunch: 18, faceUp: 12, pz: R.pz - 8 });
-  by[at(ST_COALS.down)] = (k) => more(k, { pitch: 15, bend: 21, px: 13, twist: 12, hunch: 19, faceUp: 8, pz: R.pz - 9 });
-  return changed(p, by);
+  const C = ST_COALS, [s0, s1] = C.strike;
+  const IN: StKey = { body: { pz: R.pz - 13, px: 1, pitch: 9, bend: 17, yaw: 6, twist: 6, hunch: 24, faceUp: -20, faceTurn: -8, lk: 24, rk: -24 }, grip: [56, -19, 62], az: 141, el: -4, hold: 52, face: [0.15, 0.2, 1], left: [23, -9, -24], wl: [-0.2, 1, 0.35], wr: [-0.4, -1, 0.1] };
+  const COIL: StKey = { body: { pz: R.pz - 21, px: -19, pitch: 5, bend: 11, yaw: -48, twist: -28, side: -7, roll: -5, hunch: 12, faceUp: 6, faceTurn: 46, lk: 20, rk: -26 }, grip: [-37, -45, 40], az: 196, el: -19, hold: 4, face: [0, 0, 1], left: [20, -30, -26], wl: [0.2, 0.9, 0.1], wr: [-0.7, -0.6, 0.2] };
+  return { long: C.long, strike: C.strike, hit: C.hit, keys: [
+    [0, {}],
+    [0.18, { body: { pz: R.pz + 2, px: -3, pitch: -5, bend: -7, yaw: 10, twist: 10, side: 3, hunch: 4, faceUp: 4 }, grip: [36, -38, 76], az: 72, el: -2, hold: 30, left: [18, 2, -30], wl: [-0.2, 1, 0.2], wr: [-0.4, -0.9, 0] }],
+    [0.3, { ...IN, body: { ...IN.body, pz: R.pz - 8, bend: 12 }, grip: [52, -26, 68], az: 128, el: -7, hold: 46 }],
+    [C.plunge, IN],
+    [0.5, { ...IN, body: { ...IN.body, yaw: 14, roll: 6, side: 5, pz: R.pz - 11 }, grip: [54, -15, 64], el: 0 }],
+    [0.62, { ...IN, body: { ...IN.body, yaw: -4, roll: -6, side: -5, pz: R.pz - 15 }, grip: [57, -22, 60], el: -7 }],
+    [0.7, { ...IN, body: { ...IN.body, yaw: 12, roll: 4, side: 4, pz: R.pz - 12 }, grip: [54, -16, 63], el: -1 }],
+    [C.out, { body: { pz: R.pz + 1, px: -5, pitch: -9, bend: -13, yaw: -4, twist: -8, hunch: 4, faceUp: 6 }, grip: [50, -35, 88], az: 152, el: 6, hold: 42, face: [0.2, 0, 1], left: [16, 10, -30], wl: [-0.2, 1, 0.1], wr: [-0.4, -0.9, 0] }],
+    [1.02, { body: { pz: R.pz - 1, px: -5, pitch: -3, bend: -4, yaw: -22, twist: -16, side: -2, hunch: 7, faceUp: 6, faceTurn: 20 }, grip: [26, -58, 78], az: 172, el: 8, hold: 26, face: [0, 0, 1], left: [20, -10, -30], wr: [-0.4, -0.9, 0.1] }],
+    [C.warn[0], COIL], [1.42, shaken(COIL, 1)], [1.52, { ...COIL, body: { ...COIL.body, pz: R.pz - 22, twist: -31 } }], [1.62, shaken(COIL, 3)], [C.warn[1], { ...COIL, body: { ...COIL.body, pz: R.pz - 22, twist: -32 } }],
+    // (his hips go first: they are round before his shoulders have begun)
+    [s0, { ...COIL, body: { ...COIL.body, pz: R.pz - 16, px: -1, yaw: -14, twist: -54, faceTurn: 60 }, az: 204, el: -16, left: [21, -20, -26] }],
+    [s1, { body: { pz: R.pz + 6, px: 16, pitch: -4, bend: -13, yaw: 16, twist: 20, side: 4, hunch: 2, faceUp: 14, faceTurn: -12 }, grip: [47, -33, 100], az: 370, el: 48, hold: 4, face: [-0.74, 0, 0.67], left: [-26, 22, -20], wl: [-0.8, 0.6, 0.1], wr: [-0.2, -0.9, 0.2] }],
+    [1.98, { body: { pz: R.pz + 2, px: 18, pitch: -2, bend: -8, yaw: 38, twist: 30, side: 8, roll: 5, hunch: 6, faceUp: 12, faceTurn: -30 }, grip: [38, -4, 116], az: 432, el: 50, hold: 4, face: [-0.5, -0.5, 0.6], left: [-30, 16, -28], wl: [-0.8, 0.6, 0], wr: [0.2, -0.9, 0.3] }],
+    [2.24, { body: { pz: R.pz - 11, px: 11, pitch: 11, bend: 18, yaw: 30, twist: 14, hunch: 24, faceUp: -10, faceTurn: -12 }, grip: [70, -9, 60], az: 404, el: -14, hold: 4, face: [0, 0, 1], left: [4, 10, -46], wr: [-0.5, -0.9, -0.1] }],
+    [2.6, { body: { pz: R.pz - 6, px: 5, pitch: 6, bend: 9, yaw: 10, twist: 4, hunch: 18, faceUp: -4 }, grip: [38, -28, 52], az: 366, el: -28, hold: 4, face: [0, 0, 1], wr: [-0.8, -0.8, -0.1] }],
+    [C.long, { az: (ST_KEY0.az as number) + 360, wr: [-1, -0.6, -0.1] }],
+  ] };
 })();
-// --- THE RAKE ---------------------------------------------------------------------------------------------------------------------------------------------
-const RAKE = ((): Plan => {
-  const p = rakePlan(), by: Record<number, (k: StKey) => StKey> = {};
-  p.keys.forEach(([t], i) => {
-    if (t >= ST_RAKE.warn[0] - 1e-6 && t <= ST_RAKE.warn[1] + 1e-6) by[i] = (k) => more(k, { pitch: -12, bend: -14, twist: -26, px: -5, hunch: 2 });
-    else if (Math.abs(t - ST_RAKE.strike[0]) < 1e-6) by[i] = (k) => more(k, { pitch: -4, bend: -16, twist: -22 });
-    else if (Math.abs(t - ST_RAKE.strike[1]) < 1e-6) by[i] = (k) => more(k, { pitch: 15, bend: 16, pz: R.pz - 9, faceUp: 2 });
-    else if (t > ST_RAKE.strike[1] && t < 1.7) by[i] = (k) => more(k, { pitch: 15, bend: 15, pz: R.pz - 9.5, faceUp: 2 });
-  });
-  return changed(p, by);
+const coalsStep = feetBy([[0, {}], [0.1, {}], [0.22, { lfx: 3, lfy: 5, lfz: 5 }], [0.32, { lfx: 5, lfy: 6, lfz: 0, lft: 10 }], [0.92, {}], [1.08, { rfx: -12, rfy: -5, rfz: 8, rft: -24 }], [1.24, { rfx: -21, rfy: -6, rfz: 0, rft: -44 }],
+  [1.6, {}], [1.72, { lfx: 16, lfy: 2, lfz: 9, lft: 0 }], [1.8, { lfx: 21, lfy: 1, lfz: 0 }], [f(55), { rfp: 34, rft: -20, rfz: 3 }], [2.02, { rfx: -16, rfp: 46, rft: 4, rfz: 7 }], [2.24, { rfx: -14, rfp: 30, rfz: 5 }],
+  [2.42, { rfx: -6, rfy: -2, rfz: 6, rfp: 8, rft: 0 }], [2.58, { rfx: 0, rfy: 0, rfz: 0, rfp: 0 }], [2.66, {}], [2.82, { lfx: 9, lfy: 0, lfz: 5 }], [2.98, { lfx: 0, lfy: 0, lfz: 0, lft: 0 }]]);
+
+// --- THE RAKE, ALL NEW: he hauls the shovel straight up over his head in both fists and one boot with it, hangs there leant back on the other leg; then the boot
+// stamps, he comes down on his knee behind it, and the blade's edge goes into the floor; he drags it round on that knee with his whole trunk, low, and hurls
+// himself up out of the end of it. -----------------------------------------------------------------------------------------------------------------------------------
+export const RAKE = ((): Plan => {
+  const K = ST_RAKE, [s0, s1] = K.strike;
+  const HIGH: StKey = { body: { pz: R.pz + 1, px: -12, py: 7, pitch: -14, bend: -13, yaw: -16, twist: -10, side: 8, roll: 8, hunch: -6, shrug: 1, faceUp: 0, faceTurn: 20 }, grip: [-17, -13, 141], az: -84, el: 84, hold: 24, face: [0, -1, 0.2], on: 1, al: 5, left: [-4, -14, 34], wl: [0.3, 1, 0.1], wr: [0.2, -1, 0.1] };
+  /** Knelt, the blade `deg` off his forward on the floor. */
+  const low = (deg: number, b: P): StKey => { const y = deg * 0.72 * Math.PI / 180, bx = deg < -60 ? 26 : 30, by = -19; return { body: { pz: R.pz - 25, px: 6, pitch: 9, bend: 14, hunch: 18, faceUp: 0, yaw: deg * 0.55, twist: deg * 0.2, ...b }, grip: [bx * Math.cos(y) - by * Math.sin(y), bx * Math.sin(y) + by * Math.cos(y), 28], az: deg - 4, el: -26.5, hold: 4, face: [0, 0, 1], on: 1, al: 25, left: [16, -4, -36], wl: [-0.1, 1, 0.2], wr: [-0.3, -1, 0.1] }; };
+  return { long: K.long, strike: K.strike, hit: K.hit, keys: [
+    [0, {}],
+    // (sunk first, to get under it)
+    [0.16, { body: { pz: R.pz - 8, px: 2, pitch: 9, bend: 13, yaw: -6, twist: -4, hunch: 20, faceUp: -10 }, grip: [18, -32, 54], az: -34, el: -34, hold: 14, on: 0.2, al: 24, left: [30, -6, -22], wl: [0, 1, 0.4], wr: [-0.5, -1, -0.1] }],
+    [0.32, { body: { pz: R.pz - 2, px: -4, py: 3, pitch: -2, bend: -2, yaw: -14, twist: -10, side: 2, hunch: 6, faceTurn: 14 }, grip: [12, -34, 104], az: -64, el: 46, hold: 24, face: [0, -0.6, 0.8], on: 0.5, al: 5, left: [34, -12, 14], wl: [0.5, 1, 0.4], wr: [0, -0.5, 0.4] }],
+    [K.warn[0] + 0.1, HIGH], [0.59, shaken(HIGH, 1, 0.8)], [0.66, { ...HIGH, body: { ...HIGH.body, bend: -16, px: -13.5 }, el: 88 }], [0.76, shaken(HIGH, 2, 0.8)], [K.warn[1], { ...HIGH, body: { ...HIGH.body, bend: -17, px: -14 }, el: 90 }],
+    [s0, { ...HIGH, body: { ...HIGH.body, pz: R.pz - 5, px: -1, py: 1, yaw: -40, twist: 6, bend: -16, pitch: -8 }, el: 82 }],
+    [s1, low(RAKE_ARC[0], { hunch: 24, bend: 18, pz: R.pz - 27, side: -6, faceTurn: 8 })],
+    [f(34), low(-46, { side: -3 })], [f(38), low(-8, { side: -1 })],
+    [K.drag[1], low(RAKE_ARC[1], { side: 5, pz: R.pz - 21, twist: 18 })],
+    // (up out of it: the shovel flung on, and up)
+    [1.72, { body: { pz: R.pz - 3, px: 2, py: 3, pitch: -4, bend: -8, yaw: 50, twist: 24, side: 6, hunch: 4, faceTurn: -30, faceUp: 8 }, grip: [42, 16, 108], az: 96, el: 38, hold: 4, face: [0.2, -0.6, 0.7], on: 0.35, al: 25, left: [12, 14, -12], wr: [-0.5, -0.5, -0.6] }],
+    [2.02, { body: { pz: R.pz - 6, px: 3, pitch: 6, bend: 9, yaw: 34, twist: 8, hunch: 18, faceUp: -4, faceTurn: -14 }, grip: [47, 0, 74], az: 58, el: -8, face: [0, 0, 1], on: 0, al: 25, wr: [-1, -1, -0.1] }],
+    [2.5, { body: { pz: R.pz - 3, px: 1, pitch: 4, bend: 5, yaw: 8, hunch: 15 }, grip: [24, -28, 54], az: 6, el: -33, wr: [-0.9, -0.7, -0.1] }],
+    [K.long, {}],
+  ] };
 })();
+const rakeStep = feetBy([[0, {}], [0.2, {}], [0.44, { rfx: 20, rfy: -5, rfz: 33, rfp: 26, rft: -20 }], [0.9, { rfz: 36, rfx: 21 }], [f(29), { rfx: 18, rfy: -9, rfz: 20, rfp: 4, rft: -28 }], [f(31), { rfx: 13, rfy: -12, rfz: 0, rfp: 0, rft: -34, lfx: -13, lfp: 48, lfz: 7 }],
+  [f(45), { lfx: -15, lfp: 58, lfz: 9, rft: -10 }], [1.72, { lfx: -14, lfp: 30, lfz: 5 }], [1.98, { lfx: -14, lfp: 8, lfz: 0 }], [2.12, { lfx: -7, lfz: 6 }], [2.28, { lfx: 0, lfz: 0, lfp: 0 }], [2.36, {}], [2.54, { rfx: 6, rfy: -6, rfz: 6, rft: -4 }], [2.72, { rfx: 0, rfy: 0, rfz: 0, rft: 0 }]]);
 // --- THE FURNACE BURSTS: he tears himself open ------------------------------------------------------------------------------------------------------------
 /** The shovel driven in at `PLANT`, let go of; his hands on the bars from `grab`; tugged; torn open by `torn`; the doors pushed to, the shovel taken up again. */
 export const TEAR = { plant: 0.26, off: 0.3, grab: 0.56, tug: 0.7, rip: 0.92, torn: 1.04, shut: [2.5, 2.74], back: 3.02 } as const;
@@ -84,14 +139,15 @@ const burstFeet = footwork(B, {
 });
 // --- STANDING AND WALKING ------------------------------------------------------------------------------------------------------------------------------------
 const WALK = ST_WALK.frames / ST_WALK.fps, TAU = Math.PI * 2;
+/** Today's breath, his fists where he carries them now. */
+export const standNow = (t: number): StKey => { const k = standKey(t), l = k.left as V3, l0 = ST_KEY0.left as V3; return { ...k, left: add(LEFT0, sub(l, l0)), wl: [-0.7, 0.8, -0.1], wr: [-1, -0.6, -0.1] }; };
 /** Every step a decision: he leans out over the foot that is coming down, drops on it with all of him, and hauls the other after. */
 const walkMore = (t: number): StKey => {
   const k = walkKey(t), a = (t / WALK) * TAU, c = Math.cos(a), drop = Math.cos(2 * a), b = k.body as Record<string, number>;
+  k.left = add(LEFT0, sub(k.left as V3, ST_KEY0.left as V3)); k.wl = [-0.7, 0.8, -0.1]; k.wr = [-1, -0.6, -0.1];
   return more(k, { py: 4.4 * c, roll: 6.2 * c, side: 3.2 * c, pz: b.pz - 1.6 * Math.max(0, drop) ** 2, yaw: 8 * Math.sin(a), twist: -9 * Math.sin(a), hunch: b.hunch + 3 * Math.max(0, drop), faceTilt: 1.0 * c, faceTurn: 1.5 * Math.sin(a) } as P);
 };
 const LONG = { idle: 2.4, walk: WALK, attack: ST_LONG.attack, rake: ST_LONG.rake, burst: ST_LONG.burst, reel: ST_REEL, die: ST_DIES.long } as const;
-const REST_FACE = over(ST_KEY0.az as number, ST_KEY0.el as number);
-void REST_FACE;
 const heatOf = (list: string, t: number): number => {
   const h = heatAt(list === 'idle' ? 'stand' : list === 'die' ? 'dying' : list, t) + (list === 'idle' || list === 'walk' ? 0.08 : -0.02);
   if (list !== 'burst') return h;
@@ -101,21 +157,21 @@ const since = (t: number, t0: number, k: number): { k: number; since: number } |
 /** His eyes going gold: the warning (today's). */
 const gold = (t: number, w0: number, hit: number): number => ramp(t, w0 - 0.2, w0) * (1 - ramp(t, hit + 0.02, hit + 0.2));
 
-const M0 = (long: number, fps: number, plan: Plan, o: Omit<SaMove, 'long' | 'fps' | 'n' | 'num'>): SaMove => ({ long, fps, n: Math.round(long * fps) + (o.loop ? 0 : 1), num: numbersFn(plan), ...o });
+const M0 = (long: number, fps: number, plan: Plan, o: Omit<SaMove, 'long' | 'fps' | 'n' | 'num'>): SaMove => ({ long, fps, n: Math.round(long * fps) + (o.loop ? 0 : 1), num: numbersFn(based(plan)), ...o });
 export const SA_MOVES: Record<string, SaMove> = {
-  idle: M0(LONG.idle, ST_STAND.fps, round(LONG.idle, standKey), { loop: true, say: (t) => ({ heat: heatOf('idle', t), smoke: 0.55 + 0.35 * Math.max(0, -Math.sin((t / LONG.idle) * TAU)) }) }),
+  idle: M0(LONG.idle, ST_STAND.fps, round(LONG.idle, standNow), { loop: true, say: (t) => ({ heat: heatOf('idle', t), smoke: 0.55 + 0.35 * Math.max(0, -Math.sin((t / LONG.idle) * TAU)) }) }),
   walk: M0(LONG.walk, ST_WALK.fps, round(LONG.walk, walkMore), { loop: true, say: (t) => ({ heat: heatOf('walk', t), smoke: 0.7, scrape: 0.35 }) }),
   attack: M0(LONG.attack, 30, COALS, {
-    feet: coalsFeet(), slow: [[1.32, 1.64], [2.2, 3.1]],
+    feet: coalsStep, slow: [[1.32, 1.64], [2.2, 3.1]],
     say: (t) => { const C = ST_COALS, d = ramp(t, C.open[0], C.open[1]) * (1 - ramp(t, C.shut[0], C.shut[1])); return { heat: heatOf('attack', t), doorL: d, doorR: d, load: t >= C.hit - 1e-6 ? 0 : ramp(t, C.plunge + 0.04, 0.7), hot: 0.55 + 0.45 * ramp(t, C.out, C.warn[0]), gold: gold(t, C.warn[0], C.hit), left: ramp(t, 1.0, 1.3) * (1 - ramp(t, C.hit, 2.1)), burst: since(t, C.shut[1], 0.9) ?? since(t, C.open[0] + 0.06, 1), smoke: 0.8 }; },
   }),
-  die: M0(LONG.die, 20, diesPlan(), {
+  die: M0(LONG.die, 20, carried(diesPlan(), 0.2), {
     slow: [[2.95, 4.2, 4]],
     say: (t) => { const k = ramp(t, ST_DIES.build[0], ST_DIES.strike[0]); return { heat: 0.55 + 0.4 * ramp(t, 0, 0.25) + 0.75 * k, over: 0.82 * k ** 2.6, doorL: 0.1 * k, doorR: 0.16 * k, left: 0.2, right: t > ST_DIES.drop ? 0.2 : undefined, dropped: t > ST_DIES.drop ? ramp(t, ST_DIES.drop, 0.4 + ST_DIES.drop) ** 0.7 : undefined, burst: since(t, 0.02, 0.9) ?? (t > 0.9 ? since(t, 0.9, 1.2) : null), smoke: 0.7 + 0.5 * k }; },
   }),
-  reel: M0(LONG.reel, 30, reelPlan(), { say: (t) => ({ heat: 0.5 + 0.5 * Math.sin(Math.PI * clamp(t / ST_REEL)), doorL: 0.22 * Math.sin(Math.PI * clamp(t / 0.3)), doorR: 0.3 * Math.sin(Math.PI * clamp(t / 0.3)), burst: since(t, 0.02, 0.9), smoke: 0.7 }) }),
+  reel: M0(LONG.reel, 30, carried(reelPlan()), { say: (t) => ({ heat: 0.5 + 0.5 * Math.sin(Math.PI * clamp(t / ST_REEL)), doorL: 0.22 * Math.sin(Math.PI * clamp(t / 0.3)), doorR: 0.3 * Math.sin(Math.PI * clamp(t / 0.3)), burst: since(t, 0.02, 0.9), smoke: 0.7 }) }),
   rake: M0(LONG.rake, 30, RAKE, {
-    feet: rakeFeet(), slow: [[0.42, 0.86], [1.9, 3.0]],
+    feet: rakeStep, slow: [[0.42, 0.86], [1.9, 3.0]],
     say: (t) => ({ heat: heatOf('rake', t), gold: gold(t, ST_RAKE.warn[0], ST_RAKE.hit), left: ramp(t, 0.2, 0.42) * (1 - ramp(t, ST_RAKE.hit, 1.6)), scrape: t >= ST_RAKE.hit - 1e-6 && t <= ST_RAKE.drag[1] + 0.05 ? 1 : 0, smoke: 0.8 }),
   }),
   burst: M0(LONG.burst, 30, BURST, {
@@ -194,7 +250,10 @@ export function frameAt(list: string, t: number): SaFrame {
   const fall = list === 'die' && t >= ST_DIES.hit - 1e-6 ? t - ST_DIES.hit : undefined, tt = fall === undefined ? t : ST_DIES.hit;
   let s = bonesAt(m, tt);
   if (list === 'die' && tt > ST_DIES.stiff) { const k = ramp(tt, ST_DIES.build[0], ST_DIES.strike[0]), q = Math.round(tt * 20) % 2 ? 1 : -1, d: V3 = [0.4 * q * k, 1.1 * q * k, 0]; s = Object.fromEntries(Object.entries(s).map(([key, v]) => [key, Array.isArray(v) && typeof v[0] === 'number' && !/^(pole|point|across|ankle|heel|toe)/.test(key) ? add(v as unknown as V3, d) : v])) as unknown as Skeleton; }
-  return { s, t, fall, x: { ...NONE, ...m.say(tt, s), spade: list === 'die' && t > ST_DIES.drop ? null : spadeOn(m, t, s), smear: smearOf(m, list, t), ...hang } };
+  const spade = list === 'die' && t > ST_DIES.drop ? null : spadeOn(m, t, s), said = m.say(tt, s);
+  // (his left fist closes on the haft wherever it is on it)
+  if (spade && said.left !== 2 && !m.spade) { const q = sub(s.handL, spade.top), k = dot(q, spade.way); if (k > -4 && k < 60 && len(sub(q, mul(spade.way, k))) < 3.4) { said.left = 2; said.gripL = spade.way; } }
+  return { s, t, fall, x: { ...NONE, ...said, spade, smear: smearOf(m, list, t), ...hang } };
 }
 /** One moment of a move that is no list of his (his arrival). */
 export function moveFrame(m: SaMove, t: number): SaFrame {

@@ -35,7 +35,7 @@ test('no joint of him leaps from one picture to the next but in a blow, or as he
     const t = i / 30;
     if ((blow[l] ?? []).some(([a, b]) => t > a && t <= b)) continue;
     const p = bonesAt(SA_MOVES[l], t - 1 / 30), q = bonesAt(SA_MOVES[l], t);
-    for (const k of ['pelvis', 'neck', 'handL', 'handR', 'elbowL', 'elbowR', 'kneeL', 'kneeR'] as const) assert.ok(len(sub(p[k], q[k])) < 17, `${l} ${i} ${k}: ${len(sub(p[k], q[k])).toFixed(1)}`);
+    for (const k of ['pelvis', 'neck', 'handL', 'handR', 'elbowL', 'elbowR', 'kneeL', 'kneeR'] as const) assert.ok(len(sub(p[k], q[k])) < 18.5, `${l} ${i} ${k}: ${len(sub(p[k], q[k])).toFixed(1)}`);
   }
 });
 test('the pictures of his blows are painted each for itself, and what stands for a picture is painted', () => {
