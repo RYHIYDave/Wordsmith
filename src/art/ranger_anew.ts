@@ -528,7 +528,7 @@ export function paintRangerAnew(s: Skeleton, q: Posed, side: RuSide, B: Build, a
   const lights: Light[] = [];
   const strung = !away && q.draw >= 0.2;
   {
-    // (the string and the arrow: the first part drawn here, stuff 1000 in the drawing: art/ranger_up_review.ts counts them)
+    // (the string and the arrow: the first part drawn here, stuff 1000 in the drawing)
     const line = st.part(grip);
     const thread = (a: V3, b: V3, c: string, lift = 0.3, on = line, every = 1): void => {
       const [x0, y0] = st.at(a);
