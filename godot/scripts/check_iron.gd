@@ -241,8 +241,8 @@ func _film(M, hero, P) -> void:
 	P._mark("door")
 	await P._to(Vector2(136.0, 212.5), false, 8.0)
 	await P._for(0.6)
-	await P._to(Vector2(126.5, 213.5), false, 5.0)
-	await P._for(5.0)
+	await P._to(Vector2(123.0, 216.0), false, 6.0)
+	await P._for(8.0)
 	P._mark("end")
 	print("IRON FILM DONE")
 

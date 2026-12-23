@@ -34,3 +34,13 @@ shapes.ts; openings.ts: what the light passes; deep.ts: what lies below), `tools
 What went wrong here first, so that you need not: light through a clean round window looks like a wheel laid on the floor; bars too fine turn a
 picture under them to noise; keys lying on the floor read as letters; a low noise over the floor becomes a map of clouds in the light; six slabs of
 one size are a pattern; loose dots at an edge are a cloud, not mist (give the distance a flat paler tone).
+
+## What floor 3 added to the tool (the black iron prison: src/art/iron_prison.ts, godot/scripts/iron_anew.gd)
+
+- **A fire from below:** `A.under({ x0, y0, x1, y1, f, at, k, r })`: a hole in the floor, `f` whether it is open there, `at` the fire under it. Put the fire
+  out from the wall (3.7 tiles) and 2.3 deep: the bars' shadows then climb the wall behind, wider as they rise. A lamp with `hot` lies in the same rows.
+- **Its light has rows of its own** (a stuff's third): the table of colours alone makes it breathe, or puts it out in one part of the floor (iron_anew.gd
+  `_breathe`, `LOOKUP`): nothing is baked twice. The shared file's head tells the rows (`rows` in solid_places.ts).
+- **`ghost`:** a thing not seen that still throws its shadow: stand one where a `Mover` of your own (a wheel, a swaying cage) is drawn step by step.
+- **`begin(..., high)`** says how high a far wall rises by how many tiles behind it are free; call `A.roof` first, half a tile and more above the highest.
+- Behind a field of bars' shadows the wall must be plain, with one great thing before it. Cells, rails and ladders there turn it into noise.
