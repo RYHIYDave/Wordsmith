@@ -2008,14 +2008,15 @@ func _resume() -> void:
 ## target; a hero of endless mode, to his endless level, as its own prompt names it); opened in town, his stairs still leading
 ## down. With the switch off, the line as it was.
 func welcome_line() -> String:
+	# (ONE FLOOR IS ONE RUN: a floor left halfway, picked up again)
+	if not kept_floor.is_empty() and not is_home(place):
+		return "Welcome back. The run goes on where you left it."
 	if not stairs_blocked_on():
 		return preload("res://scripts/phone_words.gd").f("Welcome back. The gate leads to dungeon %d.", [maxi(1, last_floor)])
 	if not is_home(place) and begins_below() and kept_floor.is_empty():
 		return "Welcome back. The stairs have caved in. Push deeper into the prison."
 	if endless > 0 and (is_home(place) or not OneFloor.on()):
 		return "Welcome back. The waypoint leads to %s." % endless_name(endless)
-	if OneFloor.on() and not is_home(place):
-		return "Welcome back. The run goes on where you left it."
 	if way_depth >= 2:
 		var n := way_down() if OneFloor.on() else maxi(2, way_depth)
 		while n > 2 and not has_floor(n):

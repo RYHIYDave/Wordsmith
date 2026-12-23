@@ -263,7 +263,8 @@ func run(main, hero, _dir: String) -> void:
 		var pk: String = M._arg("picks") if M._arg("picks") != "" else "2,6"
 		for f in pk.split(",", false):
 			if f != "none":
-				await _picked_up(int(f))
+				_deep = f.begins_with("e")
+				await _picked_up(int(f.trim_prefix("e")))
 	print("ONEFLOOR DONE (onefloor %d): %d things, %d WRONG %s" % [OF.ONE_FLOOR, n, bad.size(), bad])
 
 
@@ -338,6 +339,10 @@ func _endless() -> void:
 	_line(why == "" and M.endless == 4 and not M.in_endless and M.place == "rim", "its boss dead: home (%s), the next Endless %d, best %d %s" % [M.place, M.endless, M.best_endless, why])
 
 
+## (the floor left halfway is an endless level: `--picks=e7`)
+var _deep := false
+
+
 func _sign() -> Array:
 	var out: Array = []
 	for q in Keep.laid:
@@ -348,7 +353,13 @@ func _sign() -> Array:
 
 ## A floor part way done: a third of its foes dead, chests and doors open, barrels broken, loot lying, somewhere in its middle.
 func _half(f: int) -> void:
-	_hero_for(f)
+	_hero_for(20 if _deep else f)
+	if _deep:
+		M.loot.cleared = 20
+		M.endless = 5
+		M.endless_floor = f
+		M.in_endless = true
+		M.dungeon_words = ["power"]
 	M._build("floor%d" % f, "down")
 	M._arrived()
 	await _run(0.5)
@@ -495,6 +506,9 @@ func _picked_up(f: int) -> void:
 		t += await _frame()
 	await _run(4.0, func(): return M.is_home(M.place))
 	# (from floor 19 the way leads on once the songbird is mended: main.gd way_down)
+	if _deep:
+		_line(M.place == "rim" and M.endless == 6, "and it takes him home: %s, the next Endless %d" % [M.place, M.endless])
+		return
 	var on: int = 19 if f == 19 and M.quest1620.bird != "mended" else f + 1
 	_line(M.is_home(M.place) and M.way_down() == on, "and it takes him home: %s, the way down to %d" % [M.place, M.way_down()])
 
