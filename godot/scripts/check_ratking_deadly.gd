@@ -51,12 +51,16 @@ func run(main, hero, d: String) -> void:
 	var all := ["warrior", "brawler", "mage", "ranger", "warlock", "tinkerer"]
 	M.get_tree().process_frame.connect(_watch)
 	for cls in classes:
-		for hand in ["middling", "never"]:
+		for hand in (OS.get_environment("WS_RK_HANDS") if OS.has_environment("WS_RK_HANDS") else "middling never").split(" ", false):
 			for n in fights:
 				seed(9000 + 31 * all.find(cls) + 1000 * n + (5 if hand == "middling" else 0))
 				REACT = 0.6
+				# ("far": the middling hand of one who keeps six tiles off and shoots)
+				KEEP = 6.0 if hand == "far" else 0.0
+				var Tally = load("res://scripts/act1/cantor_fight.gd")
+				Tally.tally = {}
 				_opens = []
-				var r: Dictionary = await _fight(cls, floor_n, "good" if hand == "middling" else "careless", 150.0)
+				var r: Dictionary = await _fight(cls, floor_n, "careless" if hand == "never" else "good", 150.0)
 				var least := {}
 				for w in r["warned"]:
 					least[str(w[0])] = snappedf(minf(float(least.get(str(w[0]), 9.0)), float(w[1])), 0.01)
@@ -64,5 +68,6 @@ func run(main, hero, d: String) -> void:
 				for o in _opens:
 					gaps[o[0]] = snappedf(minf(float(gaps.get(o[0], 99.0)), float(o[1])), 0.01)
 				print("RKDEADLY " + JSON.stringify({"cls": cls, "hand": hand, "n": n, "won": r["won"], "t": roundi(r["t"]), "falls": r["falls"], "flasks": r["flasks"], "whole": r["whole"],
-					"blows": r["blows"].map(func(b): return [str(b["mv"]).trim_prefix(kind + ":"), snappedf(float(b["share"]), 0.001), snappedf(float(b["top"]), 0.001)]), "warned": least, "stood": gaps}))
+					"blows": r["blows"].map(func(b): return [str(b["mv"]).trim_prefix(kind + ":"), snappedf(float(b["share"]), 0.001), snappedf(float(b["top"]), 0.001)]), "warned": least, "stood": gaps, "moves": Tally.tally}))
+	print("RKDEADLY his sand, microseconds a frame: most %d, mean %.0f" % [load("res://scripts/act1/cantor_fight_fx.gd").took[0], float(load("res://scripts/act1/cantor_fight_fx.gd").took[1]) / maxf(1.0, load("res://scripts/act1/cantor_fight_fx.gd").took[2])])
 	print("RKDEADLY done")

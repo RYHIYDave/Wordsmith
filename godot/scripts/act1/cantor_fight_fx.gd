@@ -22,6 +22,7 @@ const PLATE := 3
 const ARCS := 4
 const DRAWN := 5
 const ROWS := 6
+const ALL := 7
 const DARK := 0.86
 
 const GROUND := """
@@ -37,6 +38,7 @@ uniform float k = 1.0;       // how much of it is there
 uniform float t = 0.0;
 uniform vec4 gaps = vec4(-9.0);
 uniform float gap = 0.0;
+uniform vec4 lee[6];         // behind a stone: which way, from how far, how far to either side
 uniform vec3 sand[7] : source_color;
 varying vec2 px;
 float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -60,6 +62,7 @@ float high(vec2 p) {
 	if (mode == 3) {
 		// (it runs together: from all over, to where it will lie)
 		vec2 u = d + (vec2(n2(w * 1.7), n2(w * 1.7 + 40.0)) - 0.5) * 3.0 * (1.0 - a.y) * (1.0 - a.y);
+		u = a.w < 0.5 ? u : (a.w < 1.5 ? vec2(u.y, -u.x) : (a.w < 2.5 ? -u : vec2(-u.y, u.x)));
 		vec3 q = texture(plates, u / a.x + 0.5).rgb;
 		float h = a.z < 0.5 ? q.r : (a.z < 1.5 ? q.g : q.b);
 		return 7.0 * k * smoothstep(0.22, 0.95, h) * (0.7 + 0.5 * n2(p / vec2(9.0, 6.0))) * smoothstep(0.0, 0.5, a.y) * clamp((9.6 + 1.2 * n2(w * 1.3) - r) * 1.6, 0.0, 1.0);
@@ -71,6 +74,12 @@ float high(vec2 p) {
 		float in_it = a.w > 3.1 ? 1.0 : clamp((a.w - off(g, base)) * r * 3.0 + 0.5 * h1(floor(p / 3.0)), 0.0, 1.0);
 		for (int q = 0; q < 4; q++) { if (gaps[q] > -8.0) { in_it *= clamp((off(g, gaps[q]) - gap) * r * 2.5, 0.0, 1.0); } }
 		return 6.5 * k * clamp(1.0 - at / 0.19, 0.0, 1.0) * in_it * (1.0 - 0.6 * i / a.z);
+	}
+	if (mode == 7) {
+		float in_it = clamp((a.x - r) * 1.0, 0.0, 1.0) * clamp((r - 0.6) * 2.0, 0.0, 1.0);
+		for (int q = 0; q < 4; q++) { if (gaps[q] > -8.0) { in_it *= clamp((off(g, gaps[q]) - gap) * r * 2.5, 0.0, 1.0); } }
+		for (int q = 0; q < 6; q++) { if (lee[q].w > 0.5 && r > lee[q].y && r < lee[q].y + 2.7) { in_it *= clamp((off(g, lee[q].x) * r - lee[q].z) * 3.0, 0.0, 1.0); } }
+		return 4.4 * k * jumps(p) * in_it;
 	}
 	if (mode == 6) {
 		float s = dot(d, way), q = dot(d, vec2(-way.y, way.x)), behind = a.x - s + 0.14 * (n2(p / vec2(17.0, 9.0)) - 0.5) - 0.12 * q * q, i = floor(behind / a.y + 0.5);
@@ -97,9 +106,9 @@ void fragment() {
 		float g = (h - l) * 0.75 + (h - u) * 0.9, v = clamp(h / 1.6, 0.0, 1.0);
 		int q = int(clamp(floor(4.3 + g * 1.05 + 0.5 * (h1(p) - 0.5)), 0.0, 6.0));
 		// (its shade to the lower right, on the bare ground)
-		float lee = max(0.0, max(high(p - vec2(5.0, 2.0)) - 2.6, 0.0)) * (1.0 - v);
-		if (v < 0.1 && lee < 0.3) { discard; }
-		COLOR = v >= 0.1 ? vec4(sand[q], 0.35 + 0.6 * v) : vec4(sand[0] * 0.6, clamp(lee * 0.16, 0.0, 0.45));
+		float shady = max(0.0, max(high(p - vec2(5.0, 2.0)) - 2.6, 0.0)) * (1.0 - v);
+		if (v < 0.1 && shady < 0.3) { discard; }
+		COLOR = v >= 0.1 ? vec4(sand[q], 0.35 + 0.6 * v) : vec4(sand[0] * 0.6, clamp(shady * 0.16, 0.0, 0.45));
 	}
 }
 """
@@ -113,10 +122,11 @@ uniform vec4 lit[6];  // what burns: where, how far, how much
 uniform vec3 night : source_color = vec3(0.64, 0.56, 0.72);
 varying vec2 px;
 float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float n2(vec2 p) { vec2 i = floor(p), f = fract(p); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
 float lamp(vec2 p, vec2 at, float r) {
 	vec2 d = (p - at) / r;
 	float on = length(vec2(d.x, d.y / 0.55)), up = length(vec2(d.x * 1.7, (d.y + 0.32) / 0.75));
-	float n = min(on, d.y < 0.0 ? up : on) + 0.12 * (h1(floor(p / vec2(5.0, 2.0))) - 0.5) + 0.1 * (h1(floor(p / vec2(14.0, 6.0))) - 0.5);
+	float n = min(on, d.y < 0.0 ? up : on) + 0.12 * (h1(floor(p / vec2(5.0, 2.0))) - 0.5) + 0.16 * (n2(p / vec2(19.0, 8.0)) - 0.5);
 	return clamp(floor((1.05 - n) * 6.0), 0.0, 6.0) / 6.0;
 }
 void vertex() { px = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
@@ -151,6 +161,10 @@ var _quads := {}
 var _asked := {}
 var _ground: ImageTexture = null
 var _box := Vector4.ZERO
+var _open := PackedByteArray()
+var _n := 0
+## (how long all this takes a frame, microseconds: the most, all of it, how many frames: for a check)
+static var took := [0, 0, 0]
 var _veil: Node2D = null
 var _pool: Array = []
 var _show: Array = []
@@ -201,31 +215,61 @@ func begin(who, by) -> void:
 		for x in n * 4:
 			im.set_pixel(x, y, Color.WHITE if P.map.fits(o.x + (x + 0.5) / 4.0, o.y + (y + 0.5) / 4.0, 0.02, true) else Color.BLACK)
 	_ground = ImageTexture.create_from_image(im)
+	_n = n * 4
+	_open.resize(_n * _n)
+	for i in _n * _n:
+		_open[i] = 1 if im.get_pixel(i % _n, i / _n).r > 0.5 else 0
 	_box = Vector4(o.x, o.y, n, n)
 	_grains = Grains.new()
 	_grains.f = self
 	add_child(_grains)
 
 
+## (out of its own map of the ground: asked hundreds of times a frame)
 func bare_rock(p: Vector2) -> bool:
-	return P.map.fits(p.x, p.y, 0.05, true)
+	var x := int((p.x - _box.x) * 4.0)
+	var y := int((p.y - _box.y) * 4.0)
+	return x >= 0 and y >= 0 and x < _n and y < _n and _open[y * _n + x] == 1
 
 
 # --- what strikes where (as the rules strike, and as the check that plays him reads it) ---
 
+## (`k`: which of the three, and turned how many quarters: k + 3 * quarters)
 func lies(p: Vector2, k: int) -> float:
 	var s: float = _data["span"]
-	var u := (p - mid) / s + Vector2(0.5, 0.5)
+	var u := (p - mid).rotated(-PI / 2.0 * floorf(k / 3.0)) / s + Vector2(0.5, 0.5)
 	var n := _plates.get_width()
 	var x := int(u.x * n)
 	var y := int(u.y * n)
 	if x < 0 or y < 0 or x >= n or y >= n:
 		return 1.0
-	return _plates.get_pixel(x, y)[k]
+	return _plates.get_pixel(x, y)[k % 3]
 
 
-func on_bare(p: Vector2, margin := 0.3) -> bool:
-	return plate >= 0 and lies(p, plate) < 0.08 + margin
+func on_bare(p: Vector2, margin := 0.2) -> bool:
+	return plate >= 0 and lies(p, plate) < 0.2 + margin
+
+
+## The pattern for one who is going to `h`: not `last` again; the one in which he is farthest from a ridge. Where he stands he may not stay.
+func pattern_for(h: Vector2, last: int) -> int:
+	var best := -1
+	var far := -1.0
+	for k in 12:
+		if last >= 0 and k % 3 == last % 3:
+			continue
+		var d := randf() * 0.12
+		for r in [0.0, 0.25, 0.5, 0.75]:
+			var clear := true
+			for i in 8:
+				if lies(h + Vector2.from_angle(TAU * i / 8.0) * r, k) > 0.2:
+					clear = false
+			if not clear:
+				break
+			d += 0.25
+		if d > far:
+			far = d
+			best = k
+	return best
 
 
 func near(p: Vector2, c: Vector2, r: float) -> bool:
@@ -258,7 +302,7 @@ func sheltered(o: Vector2, p: Vector2) -> bool:
 
 func in_gap(o: Vector2, p: Vector2, gone: int, margin := 0.0) -> bool:
 	for i in places.size():
-		if (gone >> i) & 1 and absf(angle_difference((p - o).angle(), (places[i] - o).angle())) < 0.5 - margin:
+		if (gone >> i) & 1 and absf(angle_difference((p - o).angle(), (places[i] - o).angle())) < float(rules.ALL["gap"]) + 0.06 - margin:
 			return true
 	return false
 
@@ -309,7 +353,7 @@ func _jump(k: float, n: int, where: Callable) -> void:
 		if _h(i, 5.0) > k:
 			continue
 		var at: Vector2 = where.call(i + 100.0 * fposmod(turn, 7.0))
-		if bare_rock(at):
+		if at != Vector2.INF and bare_rock(at):
 			_dots.append([at, (6.0 + 22.0 * _h(i, 6.0)) * 4.0 * ph * (1.0 - ph), SAND[[5, 6, 6, 1][i % 4]], 2.0 if i % 3 else 3.0])
 
 
@@ -372,8 +416,8 @@ func song(k: int, wait: float, secs: float) -> void:
 	plate_for = secs - wait
 	plate_k = 1.0
 	# (each bare field, as the ridges run together: it hops, and it bursts)
-	for q in _data["cells"][k]:
-		var at := mid + Vector2(q[0], q[1])
+	for q in _data["cells"][k % 3]:
+		var at := mid + Vector2(q[0], q[1]).rotated(PI / 2.0 * floorf(k / 3.0))
 		if bare_rock(at) and lies(at, k) < 0.2:
 			things.append({"kind": "field", "at": at, "r": float(q[2]), "t": 0.0, "wait": wait, "dur": secs, "seed": randf()})
 
@@ -399,6 +443,24 @@ func rolls(_who, i: int, o: Vector2, way: Vector2, dmg: float, n: int) -> void:
 func coughs(at: Vector2) -> void:
 	for i in 2:
 		burst(at + Vector2(randf_range(-0.3, 0.3), randf_range(-0.3, 0.3)), 0.1 * i, 0.42)
+
+
+## Before the chord: the sand hops over all his ground, but not where it will not strike.
+func all_hops(o: Vector2, gone: int, k: float) -> void:
+	var gaps := Vector4(-9, -9, -9, -9)
+	for i in places.size():
+		if (gone >> i) & 1:
+			gaps[i] = (places[i] - o).angle()
+	var lee := PackedVector4Array()
+	for s in rules.stones:
+		var d: Vector2 = s["at"] - o
+		lee.append(Vector4(d.angle(), d.length(), 0.75, 1.0))
+	while lee.size() < 6:
+		lee.append(Vector4.ZERO)
+	_ask("all", ALL, o, 10.6, {"a": Vector4(10.5, 0, 0, 0), "k": k, "gaps": gaps, "gap": float(rules.ALL["gap"]), "lee": lee})
+	_jump(k, 90, func(i):
+		var p := o + Vector2.from_angle(TAU * _h(i, 1.0)) * (1.0 + 8.5 * sqrt(_h(i, 2.0)))
+		return p if in_chord(p, o, gone) else Vector2.INF)
 
 
 func sings(i: int) -> void:
@@ -447,6 +509,16 @@ func choir_rises(who, hero, life: float) -> Array:
 # --- run (the game's own clock) ---
 
 func run(dt: float) -> bool:
+	var t0 := Time.get_ticks_usec()
+	var stays := _run(dt)
+	var us := Time.get_ticks_usec() - t0
+	took[0] = maxi(took[0], us)
+	took[1] += us
+	took[2] += 1
+	return stays
+
+
+func _run(dt: float) -> bool:
 	clock += dt
 	_show.clear()
 	if m == null:
@@ -462,7 +534,7 @@ func run(dt: float) -> bool:
 		if plate_k <= 0.0:
 			plate = -1
 		else:
-			_ask("plate", PLATE, mid, 10.6, {"a": Vector4(_data["span"], clampf(plate_t / plate_for, 0.0, 1.0), plate, 0), "k": minf(1.0, plate_k)})
+			_ask("plate", PLATE, mid, 10.6, {"a": Vector4(_data["span"], clampf(plate_t / plate_for, 0.0, 1.0), plate % 3, plate / 3), "k": minf(1.0, plate_k)})
 	var keep: Array = []
 	for q in things.duplicate():
 		q["t"] += dt
@@ -864,7 +936,7 @@ class Sweep extends Node2D:
 					continue
 				var w := 0.012 + 0.03 * u * _hh(s, 7.0)
 				var col: Color = SAND[clampi(4 + int(3.0 * u * (1.0 - absf(e - 0.25))), 4, 6)]
-				draw_colored_polygon(PackedVector2Array([b0.lerp(a0, 1.12 - e - w), b1.lerp(a1, 1.12 - e - w), b1.lerp(a1, 1.12 - e + w), b0.lerp(a0, 1.12 - e + w)]), Color(col, 0.35 + 0.45 * u))
+				draw_primitive(PackedVector2Array([b0.lerp(a0, 1.12 - e - w), b1.lerp(a1, 1.12 - e - w), b1.lerp(a1, 1.12 - e + w), b0.lerp(a0, 1.12 - e + w)]), PackedColorArray([Color(col, 0.35 + 0.45 * u), Color(col, 0.35 + 0.45 * u), Color(col, 0.35 + 0.45 * u), Color(col, 0.35 + 0.45 * u)]), PackedVector2Array())
 
 	static func _hh(a: float, b: float) -> float:
 		return fposmod(sin(a * 127.1 + b * 311.7) * 43758.5453, 1.0)

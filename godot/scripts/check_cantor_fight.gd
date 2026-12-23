@@ -1,5 +1,7 @@
 ## THE CANTOR'S FIGHT DONE OVER, IN THE RUNNING GAME (`--only=cantorfights --cantoranew=1 --cantorfight=1 --shots=<ABS dir> --phone=1266x585 --touch=1`): floor 8.
 ##   `--what=poses [--at=toll,sand] [--lay=floor8v3_n2]`  each of his moves begun, pictured at the seconds POSES says, the hero before him
+##   `--what=film [--only_acts=sand,toll] [--secs=75] [--start=0.6] [--react=0.35] [--first=2]`  (with --write-movie <file>.avi for its sound) one played fight: every picture as the
+##                   phone shows it in <shots>/frames/, named by its frame; sounds.json; lines CANTORFILM for the cut
 ##   `--what=walls`  in this laying: from how much of his ground a hero has a wall of the canyon near enough behind him that the shout comes back in his face
 extends "res://scripts/check_boss_shapes.gd"
 
@@ -17,7 +19,7 @@ const POSES := {
 	"sand2": [3, Vector2(-1, 0.5), 4.0, 1.0, [1.6, 2.35, 2.55]], "sand3": [3, Vector2(-1, 0.5), 4.0, 1.0, [1.6, 2.35, 2.55]],
 	"shout": [2, Vector2(-1, -0.35), 3.4, 1.0, [0.5, 0.92, 1.06, 1.2, 1.35, 1.5, 1.7, 1.9, 2.3, 3.0]],
 	"point": [1, Vector2(-1, 0.3), 4.0, 0.49, [0.2, 0.5, 0.9, 1.1, 1.3, 1.5, 1.7, 2.0]],
-	"chord": [4, Vector2(-1, 0.3), 4.6, 0.3, [0.6, 1.3, 1.9, 2.05, 2.2, 2.4, 2.7, 3.1, 4.2]],
+	"chord": [4, Vector2(-1, 0.3), 4.6, 0.3, [0.6, 1.2, 1.5, 1.9, 2.05, 2.2, 2.4, 2.7, 3.1, 4.2]],
 	"chordall": [4, Vector2(1, 0.3), 4.6, 0.3, [2.2, 2.5]],
 }
 
@@ -30,6 +32,9 @@ func run(main, hero, d: String, _w := "") -> void:
 	HeroS.BOSS_HIT_HARDER = false
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
 	lay = M._arg("lay")
+	if M._arg("what") == "film":
+		await _film_it()
+		return
 	await _setup(8)
 	if M._touch != null:
 		M._touch.on = true
@@ -37,10 +42,97 @@ func run(main, hero, d: String, _w := "") -> void:
 	M.loot.level = 4
 	M.loot.points = 0
 	print("CANTORFIGHT laid %s, he is %s by %s" % [load("res://scripts/new_floor.gd").pick, boss.art.name, boss.h2.get_script().resource_path])
+	if M._arg("what") == "film":
+		return
 	if M._arg("what") == "walls":
 		_walls()
 		return
 	await _poses()
+
+
+func _film_it() -> void:
+	var Pf = load("res://scripts/check_boss_profile.gd").new()
+	Pf.M = M
+	Pf.h = h
+	Pf.dir = dir
+	Pf.kind = "cantor"
+	Pf.SINGERS_FIRST = int(M._arg("first")) if M._arg("first") != "" else 2
+	Pf.REACT = float(M._arg("react")) if M._arg("react") != "" else 0.35
+	Pf.lay = lay
+	var acts: PackedStringArray = M._arg("only_acts").split(",", false)
+	var L = null
+	DirAccess.make_dir_recursive_absolute(dir + "/frames")
+	var box := {"on": false, "from": 0, "said": "-", "L": null}
+	var cls: String = M._arg("cls") if M._arg("cls") != "" else "warrior"
+	Pf.before_fight = func():
+		_seasoned()
+		var b = Pf._boss_of()
+		if M._arg("start") != "" and b != null:
+			b.life = b.max_life * float(M._arg("start"))
+		if M._arg("life") != "" and b != null and not b.has_meta("filmed"):
+			b.set_meta("filmed", true)
+			b.max_life = roundf(b.max_life * float(M._arg("life")))
+			b.life = b.max_life
+		box["on"] = true
+		box["from"] = Engine.get_frames_drawn()
+	var clock := func() -> float: return (Engine.get_frames_drawn() - int(box["from"])) / 30.0
+	RenderingServer.frame_post_draw.connect(func():
+		if not box["on"]:
+			return
+		var img: Image = M.get_viewport().get_texture().get_image()
+		img.resize(1266, 584, Image.INTERPOLATE_BILINEAR)
+		img.save_jpg("%s/frames/%05d.jpg" % [dir, Engine.get_frames_drawn()], 0.93)
+		var b = Pf._boss
+		if b == null or not is_instance_valid(b):
+			return
+		if not acts.is_empty() and b.h2 != null and "ACTS" in b.h2:
+			for i in b.h2.cds.size():
+				if not acts.has(str(b.h2.ACTS[i]["id"]).trim_prefix("cantor:")):
+					b.h2.cds[i] = 99.0
+				elif i > 0:
+					b.h2.cds[i] = minf(b.h2.cds[i], 3.0)
+		var now: String = "dead" if b.dead else ("" if b.h2.act == null else str(b.h2.ACTS[b.h2.act["i"]]["id"]))
+		if now != box["said"]:
+			box["said"] = now
+			print("CANTORFILM %d %s" % [Engine.get_frames_drawn(), now]))
+	L = load("res://scripts/sfx_log.gd").put_on(M, clock)
+	M.get_tree().process_frame.connect(func():
+		M.loot.points = 0
+		if L != null and Pf._boss != null and is_instance_valid(Pf._boss):
+			L.boss = Pf._boss)
+	if M._touch != null:
+		var off := func(): M._touch.on = false
+		M.get_tree().process_frame.connect(off)
+		M.get_tree().physics_frame.connect(off)
+		var late := _Late.new()
+		late.touch = M._touch
+		late.process_priority = 100000
+		M.add_child(late)
+	seed(int(M._arg("seed")) if M._arg("seed") != "" else 8)
+	var rec: Dictionary = await Pf._fight(cls, 8, "good", float(M._arg("secs")) if M._arg("secs") != "" else 90.0)
+	print("CANTORFILM OVER %d after %.1f s, won %s, moves %s, held %.1f MB" % [Engine.get_frames_drawn(), float(rec.get("t", 0.0)), rec.get("won"), Rules.tally, _held_of(Pf._boss) / 1e6])
+	h.auto_attack = false
+	h.auto_whirl = false
+	h.auto_dir = Vector2(-0.8, 0.6)
+	await M._wait(0.5)
+	h.auto_dir = Vector2.ZERO
+	await M._wait(4.2 if rec.get("won") else 0.3)
+	box["on"] = false
+	print("CANTORFILM END %d, from %d" % [Engine.get_frames_drawn(), int(box["from"])])
+	L.write(dir + "/sounds.json")
+
+
+func _held_of(b) -> int:
+	if b == null or not is_instance_valid(b):
+		return 0
+	boss = b
+	return _held()
+
+
+class _Late extends Node:
+	var touch
+	func _process(_dt: float) -> void:
+		touch.on = true
 
 
 func _quiet() -> void:

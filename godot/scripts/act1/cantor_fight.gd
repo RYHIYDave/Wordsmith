@@ -5,7 +5,7 @@
 ##   THE TOLL (toll; within 7.2 tiles), his everyday blow, half of all he does: he throws the great bell over his head and flies after it: at 0.9 s it lies on the rock where the
 ##     hero was going at 0.42 s; at 1.7 s the canyon tolls it back on the same spot. He hauls at it meanwhile: an opening.
 ##   THE SAND SINGS (sand): both arms up; from 1.0 s the sand runs together into one of three patterns, never the same twice running; at 2.4 s all the bare ground bursts. Whoever
-##     stands on a ridge is not touched. The ridges lie till his next note.
+##     stands on a ridge is not touched. The ridges lie till his next note. From half his life he sings it in two verses: the sand runs on into a second pattern, burst at 3.75 s.
 ##   THE SHOUT (bellow): a breath of a second; a wall of sand out of his mouth to the canyon's wall; it takes stones out of it (they lie there for the fight: STONES at the most) and
 ##     comes back. From a wall near by (NEAR) it is still so strong that it throws him down: 2.5 s, his own doing.
 ##   THE CHOIR: at half his life the sun goes in the dust he has sung up, and four singers climb onto the stones under the wall, low voice to high. HE LEADS THEM (point): his hand
@@ -24,6 +24,7 @@ const SAND := 3
 const CHORD := 4
 const EMPTY := 5
 const DOWN := 6
+const SAND2 := 7
 const GAIT := {"pace": 1.5, "cycle": 1.5, "setOff": 0.0, "halt": 0.0, "stopAt": 3.0, "slack": 0.8, "trueBack": true}
 const ACTS := [
 	{"id": "cantor:toll", "clip": "toll", "long": 2.1, "hit": 0.9, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.25, "near": 0.0, "far": 7.2},
@@ -33,22 +34,31 @@ const ACTS := [
 	{"id": "cantor:chord", "clip": "chord", "long": 3.05, "hit": 2.0, "dmg": 1.3, "cooldown": 28.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 16.0},
 	{"id": "cantor:empty", "clip": "empty", "long": 3.0, "hit": 0.0, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.1, "near": 0.0, "far": 0.0, "forced": true},
 	{"id": "cantor:down", "clip": "down", "long": 2.9, "hit": 0.0, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.1, "near": 0.0, "far": 0.0, "forced": true},
+	# (the song in two verses, from half his life: as the first pattern bursts the sand runs on into a second)
+	{"id": "cantor:sand", "clip": "sand", "long": 4.75, "hit": 2.4, "dmg": 1.1, "cooldown": 15.0, "first": 0.0, "after": 0.3, "near": 0.0, "far": 0.0, "forced": true, "loop": {"at": 0.8, "span": 1.8, "extra": 1.4}},
 ]
 ## (the bell on the rock, so far before him, tiles: src/art/cantor_fight.ts placesAt; up in the air from `up`; so far at the most, and back)
-const LEAP := {"up": 0.42, "hit": 0.9, "echo": 1.7, "bell": 4.32, "aside": 0.196, "most": 3.1, "back": -2.9, "high": 11.0, "r": 1.25, "echo_dmg": 0.6, "lead": 0.42}
-const SONG := {"runs": 1.0, "bursts": 2.4}
+const LEAP := {"up": 0.42, "hit": 0.9, "echo": 1.7, "bell": 4.32, "aside": 0.196, "most": 3.1, "back": -3.3, "high": 11.0, "r": 1.35, "echo_dmg": 0.6, "lead": 0.42}
+## (`seen`: from when one can tell where the ridges will lie: for the check that plays him)
+const SONG := {"runs": 1.0, "bursts": 2.4, "again": 3.75, "seen": 0.55}
 const VOICE := {"aim": 0.7, "speed": 10.0, "half": 0.6, "back_half": 0.5, "back_dmg": 0.5, "far": 9.5}
-const NEAR := 5.2
+const NEAR := 4.3
 const STONES := 6
 const LEADS := {"out": 0.34, "aim": 0.62, "rolls": 1.04, "speed": 9.0, "half": 1.6, "long": 16.0}
-const ALL := {"from": 0.25, "to": 1.95, "pull": 2.5, "speed": 9.5, "r": 13.0, "gap": 0.5}
+const ALL := {"from": 0.25, "to": 1.95, "pull": 2.5, "speed": 9.5, "r": 13.0, "gap": 0.44, "hops": 0.9}
 const HALF := 0.5
+## (he stands open so often, and moves so much: so much more life than before, that he stands 70 to 110 s; each blow so much of his roll)
+const LIFE := 3.3
+const HARD := 0.76
 const THIRD := 1.0 / 3.0
 const VOICE_LIFE := 0.045
 const BETWEEN := 14.0
 ## (his sounds, each by a name of its own: what is borrowed till they are made)
-const SOUNDS := {"bell_lands": ["bell_ring", -3.0], "bell_echo": ["bell_muffled", -3.0], "song": ["choir_rise", -3.0], "bursts": ["explode", -5.0], "breath": ["gust", -4.0], "shout": ["wave", -1.0], "wall": ["ledge_crumble", -3.0],
-	"face": ["slam", -2.0], "voice": ["choir_copy", -3.0], "voice_gone": ["choir_silent", -3.0], "chord": ["choir_rise", 0.0], "chord_out": ["explode", -1.0], "choir_comes": ["choir_rise", -4.0], "cough": ["", 0.0]}
+const SOUNDS := {"bell_lands": ["bell_ring", -5.0, 0.46], "bell_echo": ["bell_muffled", -7.0, 0.5], "song": ["singing_stones", 0.0, 0.8], "bursts": ["explode", -3.0, 0.8], "breath": ["gust", -4.0, 0.7],
+	"shout": ["crier_shout", -4.0, 0.66], "wall": ["ledge_crumble", 0.0, 0.75], "face": ["slam", -1.0, 0.75], "voice": ["choir_copy", -3.0, 1.0], "voice_gone": ["choir_silent", -4.0, 1.0],
+	"fills": ["eyrie_wind", -4.0, 1.1], "chord": ["explode", 0.0, 0.55], "choir_comes": ["choir_rise", -6.0, 0.7]}
+## (the four voices, low to high: each one note)
+const NOTES := [0.6, 0.75, 0.9, 1.12]
 
 ## what a check reads: each move, how often it was made and how often it struck the hero (one move once)
 static var tally := {}
@@ -74,7 +84,9 @@ func acts() -> Array:
 	return ACTS
 
 
-func spawned(_m) -> void:
+func spawned(m) -> void:
+	m.max_life = roundf(m.max_life * LIFE)
+	m.life = m.max_life
 	a1 = {"last": 0, "plate": -1, "gone": 0}
 
 
@@ -82,10 +94,14 @@ func fx(m) -> Node2D:
 	return Sand.of(m)
 
 
-func heard(m, what: String, more := 0.0) -> void:
+func heard(m, what: String, note := 1.0) -> void:
 	var q: Array = SOUNDS[what]
-	if q[0] != "":
-		m.mgr.sfx.play(q[0], float(q[1]) + more)
+	var n: int = m.mgr.sfx.asked
+	var before = m.mgr.sfx.last_player
+	m.mgr.sfx.play(q[0], float(q[1]))
+	var now = m.mgr.sfx.last_player
+	if now != null and m.mgr.sfx.asked != n and (now != before or now.playing):
+		now.pitch_scale = float(q[2]) * note
 
 
 ## (a danger as a player reads it, for the check that plays him: check_boss_profile.gd)
@@ -105,7 +121,7 @@ func strikes(m, hero, name: String, k: float, nth: int) -> bool:
 		return false
 	var was: float = hero.life + hero.barrier
 	m.fear_move = name
-	m.harm_hero(hero, m._roll() * k)
+	m.harm_hero(hero, m._roll() * k * HARD)
 	m.fear_move = ""
 	if hero.life + hero.barrier >= was:
 		return false
@@ -142,7 +158,7 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 		var o = singers[i]
 		if not (gone_voices() >> i) & 1 and (not is_instance_valid(o) or o.dead):
 			a1["gone"] = gone_voices() | (1 << i)
-			heard(m, "voice_gone", -2.0 * i)
+			heard(m, "voice_gone", NOTES[i])
 	return false
 
 
@@ -200,7 +216,8 @@ func _pick(m, A: Array, dist: float, los: bool) -> int:
 	# (to one who keeps away his voice comes sooner than he does)
 	if toll and dist < 5.0 and randf() < 0.3:
 		return TOLL
-	return ready[randi() % ready.size()]
+	var got: int = ready[randi() % ready.size()]
+	return SAND2 if got == SAND and m.life < m.max_life * HALF else got
 
 
 func start(m, a: Dictionary, hero) -> void:
@@ -208,21 +225,22 @@ func start(m, a: Dictionary, hero) -> void:
 	_up = 0.0
 	act["n"] = _clock
 	var i: int = act["i"]
-	if i <= CHORD:
-		_last = i
+	if i <= CHORD or i == SAND2:
+		_last = SAND if i == SAND2 else i
+		if i == SAND2:
+			cds[SAND] = float(ACTS[SAND]["cooldown"])
 		count(fear_id(a), false)
 	if i == DOWN:
 		m.face = _keep
 		act["hand"] = hand_of(true, m.face, m.art)
-	if i == SAND:
-		var k: int = (int(a1["plate"]) + 1 + randi() % 2) % 3 if int(a1["plate"]) >= 0 else randi() % 3
-		a1["plate"] = k
+	if i == SAND or i == SAND2:
+		a1["plate"] = fx(m).pattern_for(ahead(hero, 0.5), int(a1["plate"]))
 		m.call_line("Let the stones sing.", 1.8)
 	if i == SHOUT:
 		m.call_line("LISTEN!", 1.4)
 		heard(m, "breath")
 	if i == CHORD:
-		heard(m, "breath", 2.0)
+		heard(m, "fills")
 
 
 func _turn(m, to: Vector2) -> void:
@@ -238,12 +256,26 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 	match int(act["i"]):
 		TOLL:
 			_toll(m, F, n, dmg, t0, t1, dt, hero)
-		SAND:
+		SAND, SAND2:
 			if crossed(t0, t1, 0.4):
 				hero.kick(2.0)
 				heard(m, "song")
 				F.song(int(a1["plate"]), float(SONG["runs"]) - 0.4, float(SONG["bursts"]) - 0.4)
-				tell(F.on_bare, float(SONG["bursts"]) - 0.4, float(SONG["bursts"]) - 0.35, "sand")
+			if crossed(t0, t1, float(SONG["runs"]) + float(SONG["seen"])):
+				tell(F.on_bare, float(SONG["bursts"]) - t1, float(SONG["bursts"]) - t1 + 0.03, "sand")
+			# (the second verse)
+			if int(act["i"]) == SAND2:
+				if crossed(t0, t1, float(SONG["bursts"]) + 0.15):
+					a1["plate"] = F.pattern_for(ahead(hero, 0.3), int(a1["plate"]))
+					F.song(int(a1["plate"]), 0.0, float(SONG["again"]) - t1)
+					heard(m, "song", 1.2)
+				if crossed(t0, t1, float(SONG["bursts"]) + 0.15 + float(SONG["seen"])):
+					tell(F.on_bare, float(SONG["again"]) - t1, float(SONG["again"]) - t1 + 0.03, "sand")
+				if crossed(t0, t1, float(SONG["again"])):
+					hero.kick(5.0)
+					heard(m, "bursts")
+					if F.on_bare(hero.world, 0.0) and strikes(m, hero, "sand", dmg, n):
+						knock(hero, m.world, 0.5)
 			if crossed(t0, t1, float(SONG["bursts"])):
 				hero.kick(5.0)
 				heard(m, "bursts")
@@ -272,13 +304,14 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				var d: Vector2 = m.world - hero.world
 				if hero.alive and hero._act != "lunge" and d.length() > 1.3 and not hero.has("resolute"):
 					hero.world = m.mgr.map.slide(hero.world, 0.3, d.normalized() * float(ALL["pull"]) * clampf((t1 - 0.25) / 0.5, 0.0, 1.0) * dt)
-			if crossed(t0, t1, 0.5):
-				tell(F.in_chord.bind(m.world, gone_voices()), 1.5, 2.7, "chord")
-				heard(m, "song", -2.0)
+			# (the sand hops wherever it will strike: not toward a voice that is gone, not behind a stone)
+			if t1 >= float(ALL["hops"]) and t1 < float(a["hit"]):
+				F.all_hops(m.world, gone_voices(), clampf((t1 - float(ALL["hops"])) / 0.35, 0.0, 1.0))
+			if crossed(t0, t1, float(ALL["hops"]) + 0.15):
+				tell(F.in_chord.bind(m.world, gone_voices()), float(a["hit"]) - t1, float(a["hit"]) - t1 + 0.9, "chord")
 			if crossed(t0, t1, float(a["hit"])):
 				hero.kick(9.0)
 				heard(m, "chord")
-				heard(m, "chord_out")
 				F.chord(m, m.world, gone_voices(), dmg, n)
 		EMPTY:
 			if crossed(t0, t1, 0.4) or crossed(t0, t1, 1.45):
@@ -289,7 +322,8 @@ func _toll(m, F, n: int, dmg: float, t0: float, t1: float, dt: float, hero) -> v
 	var L := LEAP
 	var spot := func() -> Vector2:
 		var to: Vector2 = ahead(hero, float(L["lead"])) - m.world
-		var d := clampf(to.length(), float(L["bell"]) + float(L["back"]), float(L["bell"]) + float(L["most"]))
+		# (to one close by he leaps back, and lays it where that one will come after him)
+		var d := clampf(to.length() - 1.0 * clampf((float(L["bell"]) - to.length()) / 2.5, 0.0, 1.0), 1.0, float(L["bell"]) + float(L["most"]))
 		return m.world + (to.normalized() if to.length() > 0.05 else m.face) * d
 	if t1 < float(L["up"]):
 		_turn(m, (ahead(hero, 0.2) - m.world).rotated(-float(L["aside"])))
@@ -362,7 +396,7 @@ func _point(m, F, n: int, dmg: float, t0: float, t1: float, hero) -> void:
 	if crossed(t0, t1, float(L["aim"])):
 		tell(F.in_lane.bind(o.world, act["way"], float(L["half"])), float(L["rolls"]) - t1 + o.world.distance_to(hero.world) / float(L["speed"]), 1.9, "point")
 	if crossed(t0, t1, float(L["rolls"])):
-		heard(m, "voice", 0.0)
+		heard(m, "voice", NOTES[int(act["who"])])
 		hero.kick(2.0)
 		F.rolls(m, int(act["who"]), o.world, act["way"], dmg, n)
 
@@ -373,7 +407,7 @@ func end(m, a: Dictionary, _hero) -> void:
 	if i == CHORD:
 		_next = EMPTY
 		_keep = m.face
-	if i in [POINT, SHOUT, SAND, CHORD]:
+	if i in [POINT, SHOUT, SAND, CHORD, SAND2]:
 		_last_great = _clock
 
 
