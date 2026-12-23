@@ -292,6 +292,9 @@ func _rune_of(tree: Dictionary, t: Dictionary) -> Dictionary:
 	# (THE TINKERER A TURRET HERO: each stone a rune of its own: heroes/tinkerer_turrets.gd)
 	if (tree["paths"] as Array).any(func(q): return q["id"] == "vials") and Talents.TK.TINK_TURRETS and Talents.TK.RUNES.has(t["id"]):
 		return {"rows": Talents.TK.RUNES[t["id"]], "color": color, "glow": WHITE}
+	# (THE DEMON: a rune of its own for each: heroes/demon_tree.gd)
+	if t.has("rows"):
+		return {"rows": t["rows"], "color": color, "glow": WHITE}
 	# (THE TINKERER'S BUILDS: her VIALS path her BOMBS, a bomb its rune)
 	if t["path"] == "vials" and TB.on and not MOVE_RUNE.has(t["id"]):
 		return {"rows": TB.BOMB_RUNE, "color": color, "glow": WHITE}

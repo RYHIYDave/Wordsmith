@@ -273,6 +273,7 @@ var shield_t := 0.0
 ## again when nothing has touched him for a while (BARRIER_WAIT, then BARRIER_FILL of it a second).
 var barrier := 0.0
 var max_barrier := 0.0
+var _gear_barrier := 0.0
 ## (DEFENCE IN EVERY TREE: Evasive, the seconds left after a roll; Counter Shot, a blow dodged, the next arrow ready: talents.gd)
 var evasive_t := 0.0
 var counter_ready := false
@@ -593,7 +594,8 @@ func _ready() -> void:
 ## His most life (loot.gd derive): what he had more of comes with it, as the game's derive does.
 func set_max_barrier(v: float) -> void:
 	var was := max_barrier
-	max_barrier = maxf(0.0, v) + _talent_barrier()
+	_gear_barrier = maxf(0.0, v)
+	max_barrier = _gear_barrier + _talent_barrier()
 	barrier = max_barrier if barrier >= was else minf(barrier, max_barrier)
 
 
@@ -645,7 +647,8 @@ func _talent_armour() -> float:
 				n += 1
 		var B: Dictionary = Talents.def("bulwark")
 		k *= minf(float(B["most"]), 1.0 + float(B["each"]) * n)
-	if kit != null and kit.has_method("hellhide") and kit.hellhide():
+	# (THE DEMON's Hellhide is no armour: heroes/demon.gd)
+	if cls != "demon" and kit != null and kit.has_method("hellhide") and kit.hellhide():
 		k *= float(Talents.def("hellhide"))
 	return k
 
@@ -654,6 +657,9 @@ func _talent_armour() -> float:
 func _talent_barrier() -> float:
 	if Talents.DEFENCE_TALENTS and has("iceshell"):
 		return roundf(max_life * float(Talents.def("iceshell")["life"]))
+	# (THE DEMON: Soul Ward, where his gear gives him no barrier: heroes/demon.gd)
+	if cls == "demon" and kit != null and _gear_barrier <= 0.0:
+		return kit.own_barrier()
 	return 0.0
 
 
@@ -2822,6 +2828,9 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 	# (THE THREE DEFENCES: BARRIER, his second life, takes what is left first)
 	# (BOSSES HIT HARDER: what his barrier took, and how much harder the blow was, kept with it for the checks: check_boss_hit.gd)
 	var b_was := barrier
+	# (THE DEMON: Hellhide, each blow widens his ring: heroes/demon.gd)
+	if kit != null and kit.has_method("hit_taken"):
+		kit.hit_taken()
 	if not unhurt:
 		dmg = _through_barrier(dmg)
 	if dmg <= 0.0:

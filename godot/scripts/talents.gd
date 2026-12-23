@@ -397,18 +397,16 @@ static func _own_words() -> void:
 					t["pick"] = null
 
 
+const DT := preload("res://scripts/heroes/demon_tree.gd")
+
+
 static func tree(cls: String) -> Dictionary:
 	ready_up()
 	if cls == "brawler" and B2.on:
 		return _brawler2()
-	# (THE DEMON: his twenty talents are still to come: heroes/demon.gd)
+	# (THE DEMON: his twenty: heroes/demon_tree.gd)
 	if cls == "demon" and not D["trees"].has(cls):
-		var none := {}
-		for k in D["trees"]["warlock"]:
-			var v = D["trees"]["warlock"][k]
-			none[k] = [] if v is Array else ({} if v is Dictionary else v)
-		none.merge({"talents": [], "paths": [], "root": null, "room": [0.0, 0.0, 1.0, 1.0], "square": false, "shape": "the Demon's, still to come"}, true)
-		return none
+		D["trees"][cls] = DT.make(D["trees"]["warlock"])
 	return D["trees"].get(cls, D["trees"]["warrior"])
 
 
@@ -527,7 +525,7 @@ static func ported(cls: String, id: String) -> bool:
 	if SwipeHold.on and ROLL_TWIGS.has(cls) and ROLL_TWIGS[cls]["id"] == id:
 		return true
 	return (PORTED.get(cls, []) as Array).has(id) or (cls == "brawler" and B2.on and (B2.FORK.has(id) or (B3.on and B3.NODES.has(id)) or (B5.on() and B5.NODES.has(id)))) \
-		or (cls == "warlock" and WB.on and WB.NODES.has(id)) or (cls == "tinkerer" and TB.on and TB.NODES.has(id))
+		or (cls == "demon" and DT.NODES.has(id)) or (cls == "warlock" and WB.on and WB.NODES.has(id)) or (cls == "tinkerer" and TB.on and TB.NODES.has(id))
 
 
 ## How many points a hero of `level` has had in all (talentPoints).

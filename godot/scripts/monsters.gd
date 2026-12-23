@@ -628,6 +628,7 @@ func _shock_beat(dt: float) -> void:
 ## BURNING AND POISON BITE, twice a second (game.ts updateDots): what burns takes half its burning a second, what is poisoned
 ## half its poison a second; neither flashes it.
 var _dot_odd := false
+var _burn_sum := 0.0
 func _dots(dt: float) -> void:
 	_dot_t -= dt
 	if _dot_t > 0.0:
@@ -635,6 +636,8 @@ func _dots(dt: float) -> void:
 	_dot_t += 0.5
 	# (THE DEMON: one Burn number an enemy a second, both halves of it: heroes/demon.gd)
 	var whole: bool = hero != null and is_instance_valid(hero) and hero.cls == "demon"
+	# (and with more than six of them burning, one number for them all, over the far edge of his ring)
+	var crowd: bool = whole and hero.kit != null and hero.kit.crowded()
 	_dot_odd = not _dot_odd
 	for m in list:
 		if not is_instance_valid(m) or m.dead:
@@ -644,7 +647,11 @@ func _dots(dt: float) -> void:
 			if m.burn_owed > 0.0 and (_dot_odd or m.burn_t <= 0.0 or m.burn_owed >= m.life):
 				var owed: float = maxf(1.0, roundf(m.burn_owed))
 				m.burn_owed = 0.0
+				m.hush = crowd
+				m.hushed = 0.0
 				m.damage(owed, "fire", false, false, [], false, true)
+				m.hush = false
+				_burn_sum += m.hushed
 		elif m.burn_t > 0.0:
 			m.damage(maxf(1.0, roundf(m.burn_dps * 0.5)), "fire", false, false, [], false, true)
 		if not m.dead and m.poison_t > 0.0 and m.poison_dps > 0.0:
@@ -671,6 +678,9 @@ func _dots(dt: float) -> void:
 			m.damage(maxf(1.0, roundf(m.hell_dps * 0.5)), "fire", false, false, [], false, true, m.last_skill)
 		if not m.dead and m.curse_t > 0.0 and m.curse_dps > 0.0:
 			m.damage(maxf(1.0, roundf(m.curse_dps * 0.5)), "phys", false, false, [], false, true, m.last_skill)
+	if _burn_sum > 0.0 and whole and (_dot_odd or not crowd):
+		hero.kit.tell_burn(_burn_sum)
+		_burn_sum = 0.0
 	# (and what burns and poisons the hero, on the same clock)
 	if hero != null and is_instance_valid(hero):
 		hero.dots()
@@ -1498,13 +1508,15 @@ func _fly(dt: float) -> void:
 ## Amalgamation: a boss is not jostled by the small fry about him, the other gives way the whole way; and a monster is held off
 ## the hero by four fifths of its own radius and his, so that the hero can be dragged to a maw 1.15 before a body 1.1 round.)
 func _part() -> void:
+	# (THE DEMON: On All Fours, running he goes through them and pushes none aside: heroes/demon.gd)
+	var through: bool = hero != null and is_instance_valid(hero) and hero.cls == "demon" and hero.kit != null and hero.kit.runs_through()
 	for i in list.size():
 		var a := list[i]
 		# (nor one up in the air or under the lip, floors 6 to 8's: it neither jostles nor is jostled, nor is held off the hero)
 		if a.dead or a.state == "sleep" or a.state == "rise" or Monster.Act1.away(a):
 			continue
 		# (FLOOR 6 LONGER, THE CARVERS' FLOOR: a half-cut golem held in the wall gives way to nothing, as a boss to his small fry)
-		if hero != null and hero.alive and a.carvers != "held":
+		if hero != null and hero.alive and a.carvers != "held" and not through:
 			var h: Vector2 = a.world - hero.world
 			var hl := h.length()
 			var hneed := a.r * 0.8 + HERO_R
