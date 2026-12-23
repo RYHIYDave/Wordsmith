@@ -273,6 +273,8 @@ export function wardenJoints(Q: WdPose): WdJoints {
 type Tagged = Prim & { fr?: Fr };
 export interface WdDrawn extends Drawn { at: (p: V3) => readonly [number, number]; near: (p: V3) => number; eyes: V3[]; rune: V3; keys: V3; great: V3; prims: Prim[]; joints: WdJoints; cape: V3[][] }
 
+/** (for the figure painted anew, art/warden_anew.ts: only where his cloak hangs and his ring of keys, nothing painted) */
+export const HANGS_ONLY = { on: false };
 /** THE WARDEN at `pose`, turned `yaw` degrees to his left of facing the eye's lower right. `capeless` for a check. */
 export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: number; h: number; ax: number; ay: number } = WD_CANVAS, view: PaintView = 'front', capeless = false): WdDrawn {
   const Q: WdPose = { ...WD_STAND, ...pose };
@@ -702,6 +704,7 @@ export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: num
   // =============================================================================================
   // THE RING OF KEYS, as big as a plate: hung by a link from his left pauldron's spike, lying down the front of the dome; or in his fist
   let keysAt: V3 = [0, 0, 0];
+  let ringAt: { c: V3; nrm: V3; down: V3; side: V3 } | null = null;
   {
     const inHand = Q.keys === 'hand';
     const down = norm(add([0, 0, -1], mul(Q.keySwing, 1)));
@@ -737,6 +740,7 @@ export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: num
     const side = norm(cross(down, nrm));
     const big = Q.keysBig ?? 1;
     const RR = RING * big;
+    ringAt = { c, nrm, down, side };
     const K = framed(c, nrm, side, mul(down, -1));
     { const p = (i: number): V3 => [0, Math.cos((i / 18) * 2 * Math.PI) * RR, Math.sin((i / 18) * 2 * Math.PI) * RR]; for (let i = 0; i < 18; i++) rod(worn, 'ring', K, p(i), p(i + 1), 1.35 * big, 1.35 * big, { blend: 0.3 }); }
     // (each key: a bow the ring goes through, a shank, a bit with its wards; THE GREAT KEY in the middle, half as long again)
@@ -802,6 +806,7 @@ export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: num
   }
   if ((Q.apart ?? 0) > 0) comeApart(me.prims, Q.apart as number);
 
+  if (HANGS_ONLY.on) return { cape: rope, ring: ringAt, spikeAt, joints: J } as unknown as WdDrawn;
   const sc = new Sculpt();
   graft(sc, me, out, [0, 0, 0]);
   // (drawn without its edge first: the dark seams the style draws inside the cape, where one fold stands over the next, are flecks at
