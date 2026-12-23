@@ -1,0 +1,32 @@
+Damage a second, the switch off (before) and on (after). The same scripted play, a plain bow, no words, four rounds of 30 s a figure
+(Barbed Arrows' rows more). Rows that run the same rules on both sides still differ by up to 11%: read nothing finer into it.
+
+LEVEL 50, FLOOR 10, a bow of 18 to 30
+  hunting / Barbed Arrows                    1:   72 ->   75  (+4%)
+  hunting / Barbed Arrows                    6:  150 ->  184  (+23%)
+  wild / Leaping Traps                       1:   67 ->   66  (-1%)
+  wild / Leaping Traps                       6:  136 ->  160  (+18%)
+  both companions / both                     1:   75 ->   82  (+9%)
+  both companions / both                     6:  141 ->  221  (+57%)
+  wild and Rally / Leaping, Trap Shot        1:   53 ->   71  (+34%)
+  wild and Rally / Leaping, Trap Shot        6:   65 ->  178  (+174%)
+  all three / all three                      1:   65 ->   84  (+29%)
+  all three / all three                      6:   76 ->  245  (+222%)
+  ten points                                 1:   28 ->   62  (+121%)
+  ten points                                 6:   81 ->  220  (+172%)
+  Pack Collar, no talent of the three        1:   78 ->   72  (-8%)
+  Pack Collar, no talent of the three        6:  158 ->  160  (+1%)
+  Pack Collar, ten points                    1:   31 ->   75  (+142%)
+  Pack Collar, ten points                    6:  103 ->  242  (+135%)
+
+LEVEL 20, FLOOR 15 (its hero level is 20), a bow of 14 to 23; four points
+  hunting / Barbed Arrows                    6:  130 ->  150  (+15%)
+  wild / Leaping Traps                       1:   35 ->   38  (+9%)
+  wild / Leaping Traps                       6:  131 ->  165  (+26%)
+  wild and Rally / Leaping, Trap Shot        1:   25 ->   45  (+80%)
+  wild and Rally / Leaping, Trap Shot        6:   75 ->  150  (+100%)
+  Pack Collar, no talent of the three        1:   45 ->   38  (-16%)
+  Pack Collar, no talent of the three        6:  147 ->  142  (-3%)
+
+LEVEL 10, FLOOR 6: two points, and each of the three (and of the old three) needs three or more: nothing differs.
+  neither                                    6:   67 ->   74  (+10%)

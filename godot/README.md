@@ -1128,6 +1128,14 @@ lights over the dark (town.gd `_ring_moments`):
 
 ### The Ranger's companions, and the Pack Collar
 
+THE RANGER IS BOW AND TRAPS (`scripts/heroes/ranger_bow.gd`, its switch `RANGER_BOW_TRAPS`, OFF; `--rangerbow=1` on for a run): with it
+on what this section tells sleeps, nothing of it deleted: Barbed Arrows, Leaping Traps and Trap Shot stand where Hunting Companion, Wild
+Companion and Rally stood, no companion comes out, and the Pack Collar is his traps' pack. A saved Ranger's points come back, told once.
+`--only=rangerbow` (its parts in check_rangerbow.gd), `--only=rangersave --step=write|read` (a real save, a start of the game each).
+The day the switch goes on, the checks that take the companions must set it off for themselves: check_glows.gd (companions),
+check_summon_targets.gd, check_bughunt.gd, check_defuniques.gd (the collar's row), check_speed.gd (TANK_TALENTS).
+
+
 `scripts/companions.gd` (game/companions.ts; game.ts petsWanted, pickCompanion, pickCollarCompanion, updatePets, stepPet, petBite;
 render.ts drawPets), on in the released game (its COMPANIONS switch: `tools/godot_release.ts` sets the release's switches before
 `tools/godot_talents.ts` reads them, so `assets/talents.json` has the two talents and the Rally joined to the Wild Companion as the
