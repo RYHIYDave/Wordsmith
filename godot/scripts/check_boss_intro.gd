@@ -1203,7 +1203,8 @@ func _eye_pass(on: bool) -> void:
 					X["slam"] = t
 		if float(X["hit"]) < 0.0 and h.life + h.barrier < float(X["life"]) - 0.01:
 			X["hit"] = t
-	await _secs(12.0 if not film else 6.0, each)
+	# (`--eyeafter=11`: so many seconds of his fight filmed after it)
+	await _secs(12.0 if not film else maxf(6.0, float(M._arg("eyeafter"))), each)
 	print("BOSSINTRO %s START: his tentacles burst %.2f s after %s, the first slam begun %.2f s after them; the hero free at %.2f s; first struck at %.2f s (standing still)" % [tag, X["arms"],
 		"the first step (his own waking)" if not on else "his entrance was over", float(X["slam"]) - float(X["arms"]), X["free"], X["hit"]])
 	if on:
@@ -1226,7 +1227,7 @@ func _eye_watch(b, long: float, w: Dictionary) -> void:
 	for k in sc.tex:
 		mb += sc.tex[k].get_width() * sc.tex[k].get_height() * 4.0 / 1048576.0
 	var W := {"life": h.life + h.barrier, "arms": 0, "marks": 0, "eye": 0, "eye_out": 0, "hero": 0, "hero_out": 0, "worst": "", "said": 0, "sf": b._said_frame, "line": "", "say_t": -1.0,
-		"card_t": -1.0, "hud": 0, "held": 0, "n": 0, "slip_out": 0, "slip": 0, "step": 0.0, "was": Vector2.INF, "still": 0.0, "gz": Vector2.INF, "free": 0, "gone_t": -1.0, "names": sc.tex.keys()}
+		"card_t": -1.0, "hud": 0, "held": 0, "n": 0, "slip_out": 0, "slip": 0, "step": 0.0, "was": Vector2.INF, "still": 0.0, "gz": INF, "free": 0, "names": sc.tex.keys()}
 	var bang := {"done": false}
 	var watch := func(_t: float) -> void:
 		if b.cine == null or not is_instance_valid(b.cine):
@@ -1235,8 +1236,6 @@ func _eye_watch(b, long: float, w: Dictionary) -> void:
 		var t: float = C.t
 		W["n"] += 1
 		W["arms"] = maxi(W["arms"], _eye_arms(b))
-		if float(W["gone_t"]) < 0.0 and sc.tex.is_empty():
-			W["gone_t"] = t
 		for p in M._monsters.perils.list:
 			if not (p.get("kind") == "a1" and p.get("a1") == "eye:fight"):
 				W["marks"] += 1
@@ -1268,24 +1267,30 @@ func _eye_watch(b, long: float, w: Dictionary) -> void:
 				W["hero_out"] += 1
 				if W["worst"] == "":
 					W["worst"] = " (first %.2f s: %s in %s)" % [t, hr, scr]
-			if t >= EyeC.PEEL[1] and t <= EyeC.SHUT[0]:
+			if t >= EyeC.OPEN[1] and t <= EyeC.LOOK_END:
 				W["eye"] += 1
-				if not scr.encloses(xf * Rect2(sc.base + Vector2(-238, -138) * 2.0, Vector2(476, 144) * 2.0)):
+				if not scr.encloses(xf * Rect2(sc.mid + Vector2(-102, 0), Vector2(150, 76))):
 					W["eye_out"] += 1
 			var lb: Rect2 = Cine.line_box(b)
-			if t >= EyeC.SAY and t < EyeC.LOOK_END:
+			if t >= EyeC.SAY and t < EyeC.LOOK_END and b._said_t > 0.0:
 				W["slip"] += 1
+				# (and neither tentacle over it, by their own spines and how thick they are)
+				for n in (2 if sc.arms_k() >= 0 else 0):
+					for q in 40:
+						var a: Vector3 = sc._under_at(n, sc.arms_k(), q / 39.0)
+						if a.z > 0.0 and lb.grow(-4.0).intersects(Rect2(sc.mid + Vector2(a.x, a.y) * 2.0, Vector2.ZERO).grow(4.0 + 36.0 * pow(1.0 - q / 39.0, 1.2))):
+							W["crossed"] = minf(float(W.get("crossed", 99.0)), t)
 				if lb.size == Vector2.ZERO or not scr.encloses(xf * lb):
 					W["slip_out"] += 1
-		var g: Vector2 = sc.gaze()
-		if t >= EyeC.SLIT[0] and t < EyeC.SHUT[0]:
+		var g: float = sc.gaze()
+		if t >= EyeC.BACK[1] and t < EyeC.LOOK_END:
 			W["still"] += M.get_process_delta_time() if g == W["gz"] else 0.0
 		W["gz"] = g
 	while b.cine != null and is_instance_valid(b.cine):
 		await M.get_tree().process_frame
 		watch.call(0.0)
 	var kept: Array = W["names"].filter(func(k): return ResourceLoader.has_cached(EyeC.DIR + str(k) + ".png"))
-	_line(mb <= 65.0 and kept.is_empty() and W["gone_t"] > 0.0 and W["gone_t"] < EyeC.WAKE_AT, "ON: its pictures %.1f MB (65 at most), let go at %.2f s, before his fight's are read in (%.2f); still held: %s" % [mb, W["gone_t"], EyeC.WAKE_AT, kept])
+	_line(mb <= 25.0 and kept.is_empty(), "ON: its pictures %.1f MB (25 at most), let go as his fight begins; still held: %s" % [mb, kept])
 	var by: Array = _ticks.duplicate()
 	by.sort()
 	print("BOSSINTRO FRAMES (read ahead %s): from the jetty to 1 s into it, the longest frame %.0f ms, the middle one %.0f (%d frames)" % [EyeC.READ_AHEAD, by.back(), by[by.size() / 2], by.size()])
@@ -1298,6 +1303,7 @@ func _eye_watch(b, long: float, w: Dictionary) -> void:
 	_line(W["eye"] > 0 and W["eye_out"] == 0, "ON: the eye whole between the bars in all %d frames it is open but %d" % [W["eye"], W["eye_out"]])
 	_line(W["hero"] > 0 and W["hero_out"] == 0, "ON: the hero whole between the bars in all %d frames but %d%s" % [W["hero"], W["hero_out"], W["worst"]])
 	_line(W["slip"] > 0 and W["slip_out"] == 0, "ON: his line whole on the screen in all %d frames but %d" % [W["slip"], W["slip_out"]])
+	_line(not W.has("crossed") and W["slip"] >= 45, "ON: his line up for %.2f s (1.5 at least), and no tentacle over it (%s)" % [W["slip"] / 30.0, W.get("crossed", "none")])
 	_line(W["hud"] == 0 and W["free"] == 0, "ON: the screen's writing put away (%d frames not), the hero led or held (%d frames not)" % [W["hud"], W["free"]])
 	if not film:
 		_line(bang["done"] and absf(b.life - b.max_life) < 0.01, "ON: a blow of 40 on him in it: his life as it was (%.0f of %.0f)" % [b.life, b.max_life])
@@ -1305,12 +1311,18 @@ func _eye_watch(b, long: float, w: Dictionary) -> void:
 
 ## The hero fallen in the middle of the search.
 func _eye_cut() -> void:
+	# (as his eye looks for the hero; and with his tentacles up: `--bosscut=` for others)
+	for at in (M._arg("bosscut") if M._arg("bosscut") != "" else "4.6,7.9").split(","):
+		await _eye_cut_at(float(at))
+
+
+func _eye_cut_at(at: float) -> void:
 	var w := await _eye_in("CUT")
 	if w.is_empty() or w["boss"].cine == null:
 		_line(false, "CUT: his entrance began")
 		return
 	var b = w["boss"]
-	while b.cine != null and is_instance_valid(b.cine) and b.cine.t < 7.0:
+	while b.cine != null and is_instance_valid(b.cine) and b.cine.t < at:
 		await M.get_tree().process_frame
 	h.stays_down = true
 	h.unhurt = false
@@ -1318,7 +1330,7 @@ func _eye_cut() -> void:
 	h.life = 0.0
 	h._fall()
 	await _secs(2.6)
-	_line(b.cine == null and not b.waits and not b.has_meta("eye_scene") and h.scene_pace <= 0.0, "CUT: the hero fallen 7 s into it: he waits no more, nothing of the scene is left")
+	_line(b.cine == null and not b.waits and not b.has_meta("eye_scene") and h.scene_pace <= 0.0, "CUT: the hero fallen %.1f s into it: he waits no more, nothing of the scene is left" % at)
 	# (the death screen's own button, as the hero would: the game stands still under it till then)
 	var k := 0.0
 	while k < 5.0 and M._mini.open != "death":
@@ -1351,6 +1363,17 @@ func _eye_retry() -> void:
 	await _secs(1.5)
 	b = _boss("eye")
 	var ok: bool = b != null and await _eye_over(b)
+	# (`--bossintrosretry=1`: the other way: his entrance again, whole, and his fight out of it)
+	if Cine.BOSS_INTROS_ON_RETRY:
+		_line(ok and b.cine != null and b.waits, "RETRY, the switch true: fallen, Fight again, over again: his entrance again")
+		var U := {"arms": -1.0, "over": -1.0}
+		await _secs(float(EyeC.OVER) + 2.0, func(q: float) -> void:
+			if float(U["over"]) < 0.0 and (b.cine == null or not is_instance_valid(b.cine)):
+				U["over"] = q
+			if float(U["arms"]) < 0.0 and _eye_arms(b) > 0:
+				U["arms"] = q)
+		_line(float(U["over"]) > 8.0 and absf(float(U["arms"]) - float(U["over"])) < 0.12 and not b.waits and _eye_fight(b).mode == "fight", "RETRY, the switch true: over at %.2f s, his tentacles standing at %.2f" % [U["over"], U["arms"]])
+		return
 	_line(ok and b.cine == null and not b.waits and _eye_fight(b).mode == "fight" and _eye_fight(b).wake_t >= 0.0, "RETRY: fallen, Fight again, over again: no entrance (%s), his own waking as today" % (b.cine if b != null else "no boss"))
 	var T := {"arms": -1.0}
 	await _secs(5.0, func(q: float) -> void:

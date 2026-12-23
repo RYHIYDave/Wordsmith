@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c2nwwgm0ty1v"
-path="res://.godot/imported/glow.png-fa1844335db3a06b6d131a61fa2e4e17.ctex"
+uid="uid://bch15n46281ws"
+path="res://.godot/imported/eye.png-2bc92cec56f9a27a8cb8293679d3a2a6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/eye_entrance/glow.png"
-dest_files=["res://.godot/imported/glow.png-fa1844335db3a06b6d131a61fa2e4e17.ctex"]
+source_file="res://assets/eye_entrance/eye.png"
+dest_files=["res://.godot/imported/eye.png-2bc92cec56f9a27a8cb8293679d3a2a6.ctex"]
 
 [params]
 

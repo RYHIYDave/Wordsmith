@@ -6,69 +6,51 @@ import { readFileSync, readdirSync } from 'node:fs';
 // @ts-ignore
 import { test } from 'node:test';
 import * as E from '../src/art/eye_scene';
+import { EYE_FPS, armStand } from '../src/art/eye_moves';
 
 const GD = readFileSync('godot/scripts/boss_cines/eye.gd', 'utf8');
 const DIR = 'godot/assets/eye_entrance/';
 const J = JSON.parse(readFileSync(`${DIR}eye.json`, 'utf8'));
+const FIGHT = JSON.parse(readFileSync('godot/assets/colossus/colossus.json', 'utf8'));
 const time = (name: string): number[] => {
   const m = GD.match(new RegExp(`^const ${name} := \\[?([\\d., ]+)\\]?`, 'm'));
   assert.ok(m, `${name} is there`);
   return m[1].split(',').map(Number);
 };
 
-test('its times are in order, and the look is not hurried', () => {
-  const T = Object.fromEntries(['RINGS', 'LIGHT', 'LIFT', 'TEAR', 'PEEL', 'DOWN', 'JERK', 'BACK', 'FOUND', 'SLIT', 'SAY', 'LOOK_END', 'SHUT', 'SINK', 'WAKE_AT'].map((k) => [k, time(k)]));
-  const begins = Object.values(T).map((v) => v[0]);
-  for (let i = 1; i < begins.length; i++) assert.ok(begins[i] >= begins[i - 1], `${Object.keys(T)[i]} begins at ${begins[i]}, before ${Object.keys(T)[i - 1]}`);
-  for (const [k, v] of Object.entries(T)) if (v.length > 1) assert.ok(v[1] > v[0], k);
-  // (one thing over before the next where it must be: the water off him before the lid; each look at rest before the next)
-  for (const [a, b] of [['LIFT', 'TEAR'], ['TEAR', 'PEEL'], ['DOWN', 'JERK'], ['JERK', 'BACK'], ['BACK', 'FOUND'], ['FOUND', 'SLIT'], ['SLIT', 'LOOK_END'], ['SINK', 'WAKE_AT']]) assert.ok(T[a][1] <= T[b][0], `${a}, then ${b}`);
-  assert.ok(T.LOOK_END[0] - T.SLIT[1] >= 0.8, 'still on the hero for most of a second');
-  assert.ok(T.WAKE_AT[0] - T.SINK[1] >= 0.35, 'one beat of flat water');
+test('its times are in order: the light out before his eye opens, each look at rest before the next, still on the hero before his tentacles stir', () => {
+  const order = ['LIGHT', 'OUT', 'OPEN', 'FAR', 'JERK', 'BACK', 'SLIT', 'ARMS'];
+  const T = Object.fromEntries(order.map((k) => [k, time(k)]));
+  for (let i = 2; i < order.length; i++) assert.ok(T[order[i]][0] >= Math.max(...T[order[i - 1]]), `${order[i]} begins before ${order[i - 1]} is over`);
+  const long = T.ARMS[0] + E.RISE.long / EYE_FPS;
+  assert.ok(long >= 8 && long <= 9, `${long} s`);
+  assert.ok((E.RISE.long - E.RISE.hang) / EYE_FPS >= 0.8, 'back into their stand in no less than 0.8 s');
 });
 
-test("the pieces laid together are the whole of him, dot for dot: no seam where the hill ends and the lids begin", () => {
-  const whole = E.paintEye(E.EYE_POSES.shut);
-  const hill = E.paintEye(E.EYE_POSES.shut, 'hill');
-  const lids = E.paintEye(E.EYE_POSES.shut, 'lids');
-  let off = 0;
-  for (let k = 0; k < whole.d.length; k += 4) {
-    const from = lids.d[k + 3] ? lids : hill;
-    for (let q = 0; q < 4; q++) if (whole.d[k + 3] && from.d[k + q] !== whole.d[k + q]) { off++; break; }
+test('HE IS NO BIGGER THAN IN HIS FIGHT: his eye as wide, and where his lurk has it', () => {
+  // (his fight's: the box of his lurk's first frame reaches down to his eye's lower lid; his eye's middle by the iris the fight says none of, so by
+  // the painter's own measure: 2 x 58 of his lengths and its lids, 2 / sqrt 3 of a painted pixel to one, half a game pixel to that)
+  const last = J.sheets.eye.frames.at(-3);
+  assert.equal(J.sheets.eye.per, 2);
+  const wide = last[2] / 2;
+  assert.ok(wide > 66 && wide < 76, `${wide} game pixels`);
+  const lurk = FIGHT.groups.lurk.pics[FIGHT.moves.lurk.frames[0]];
+  assert.ok(Math.abs(last[5] + last[3] / 2 - (lurk.oy + lurk.h)) <= 3, `its foot at ${last[5] + last[3] / 2}, in his fight ${lurk.oy + lurk.h}`);
+});
+
+test("his tentacles' last picture is their stand's first: into his fight with no jump", () => {
+  for (const i of [0, 1]) {
+    const a = E.armRise(i, E.RISE.long - 1).path;
+    armStand(3 + i, 0).path.forEach((q, j) => q.forEach((v, m) => assert.ok(Math.abs(v - a[j][m]) < 0.01)));
+    const mine = J.sheets[`arm${i}`].frames.at(-1);
+    const his = FIGHT.groups[`a${3 + i}`].pics[FIGHT.moves[`a${3 + i}.stand`].frames[0]];
+    assert.ok(Math.abs(mine[4] - his.ox) <= 2 && Math.abs(mine[5] - his.oy) <= 2 && Math.abs(mine[2] - his.w) <= 4, `${mine} beside ${JSON.stringify(his)}`);
   }
-  assert.equal(off, 0);
 });
 
-test('wide open, there is no hole in him: the ball behind all that the lids leave bare', () => {
-  const lids = E.cut(E.paintEye({ ...E.EYE_POSES.shut, open: 1 }, 'lids'), ...E.LID_BOX).px;
-  const hill = E.cut(E.paintEye(E.EYE_POSES.shut, 'hill'), ...E.LID_BOX).px;
-  const whole = E.cut(E.paintEye(E.EYE_POSES.shut), ...E.LID_BOX).px;
-  const ball = E.ballPiece();
-  let bare = 0;
-  for (let j = 0; j < lids.h; j++)
-    for (let i = 0; i < lids.w; i++) {
-      const k = (j * lids.w + i) * 4 + 3;
-      if (!whole.d[k] || lids.d[k] === 255 || hill.d[k] === 255) continue;
-      const x = i + (E.LID_BOX[0] - ball.x) * 2;
-      const y = j + (E.LID_BOX[1] - ball.y) * 2;
-      if (x < 0 || y < 0 || x >= ball.px.w || y >= ball.px.h || ball.px.d[(y * ball.px.w + x) * 4 + 3] !== 255) bare++;
-    }
-  assert.equal(bare, 0);
-});
-
-test('his last picture is on the hero: the iris round its own middle, its pupil the slit he was shown with, straight up and down', () => {
-  assert.equal(J.iris.slit[5], E.EYE_POSES.you.slit);
-  const { px } = E.irisPiece(1, 1, E.EYE_POSES.you.slit);
-  let [l, r, t, b, pl, pr] = [1e9, -1, 1e9, -1, 1e9, -1];
-  for (let j = 0; j < px.h; j++)
-    for (let i = 0; i < px.w; i++) {
-      const k = (j * px.w + i) * 4;
-      if (!px.d[k + 3]) continue;
-      [l, r, t, b] = [Math.min(l, i), Math.max(r, i), Math.min(t, j), Math.max(b, j)];
-      if (j === px.h / 2 && px.d[k] === 0x0c && px.d[k + 1] === 0x06) [pl, pr] = [Math.min(pl, i), Math.max(pr, i)];
-    }
-  assert.ok(Math.abs(l + r - (px.w - 1)) <= 6 && Math.abs(t + b - (px.h - 1)) <= 6, `${l} ${r} ${t} ${b}`);
-  assert.ok(pr > pl && pr - pl < 30 && Math.abs(pl + pr - (px.w - 1)) <= 1, `pupil ${pl} ${pr}`);
+test('his pupil closes to the slit his fight has', () => {
+  assert.equal(E.PUPILS[E.PUPILS.length - 3], E.PUPIL.slit);
+  assert.equal(E.PUPIL.slit, 4.4);
 });
 
 test("his fight's pictures are not in it, and what it holds is within its measure", () => {
@@ -76,7 +58,7 @@ test("his fight's pictures are not in it, and what it holds is within its measur
   const names = readdirSync(DIR).filter((f: string) => f.endsWith('.png')).map((f: string) => f.replace('.png', '')).sort();
   const said = [...GD.match(/const PICTURES := \[(.*)\]/)![1].matchAll(/"(\w+)"/g)].map((m) => m[1]).sort();
   assert.deepEqual(names, said);
-  assert.deepEqual(names, Object.keys(J.pieces).sort());
+  assert.deepEqual(names, Object.keys(J.sheets).sort());
   let mb = 0;
   for (const f of names) {
     const d = readFileSync(`${DIR}${f}.png`);
@@ -84,12 +66,28 @@ test("his fight's pictures are not in it, and what it holds is within its measur
     assert.ok(w <= 4096 && h <= 4096, f);
     mb += (w * h * 4) / 1048576;
   }
-  assert.ok(mb <= 65, `${mb} MB`);
+  assert.ok(mb <= 25, `${mb} MB`);
 });
 
 test('nothing cyan on him', () => {
-  for (const p of ['shut', 'you']) {
-    const { d } = E.paintEye(E.EYE_POSES[p]);
-    for (let k = 0; k < d.length; k += 4) if (d[k + 3]) assert.ok(!(d[k] < 110 && d[k + 1] > 170 && d[k + 2] > 170));
+  for (const p of [E.eyePic(E.EYE_AT[E.EYE_AT.length - 3]), E.armPic(0, 45)])
+    for (let k = 0; k < p.d.length; k += 4) if (p.d[k + 3]) assert.ok(!(p.d[k] < 110 && p.d[k + 1] > 170 && p.d[k + 2] > 170));
+});
+
+test('his tentacles never touch, never stand out over the picture, and turn smoothly: no sucker jumps sides', () => {
+  const far = (k: number): number => {
+    const [a, b] = [0, 1].map((i) => {
+      const p = E.armRise(i, k);
+      const n = p.path.length - 1;
+      return p.path.flatMap((q, j) => (j ? [0, 1, 2, 3].map((f) => { const u = (j - 1 + f / 4) / n; return [0, 1, 2].map((m) => p.path[j - 1][m] + ((q[m] - p.path[j - 1][m]) * f) / 4).concat(p.r * (1 - u) ** 1.2 + 1.4); }) : []));
+    });
+    return Math.min(...a.flatMap((q) => b.map((w) => Math.hypot(q[0] - w[0], (q[1] - w[1]) * 0.5 - (q[2] - w[2]) * 0.866) - q[3] - w[3])));
+  };
+  for (let k = 0; k < E.RISE.long; k++) {
+    assert.ok(far(k) > 4, `frame ${k}: ${far(k)}`);
+    for (const i of [0, 1]) {
+      assert.ok(Math.max(...E.armSpine(i, k).map((q) => -q[1])) < 125, `frame ${k}: up to ${Math.max(...E.armSpine(i, k).map((q) => -q[1]))}`);
+      if (k) assert.ok(Math.abs(E.armRise(i, k).roll![0] - E.armRise(i, k - 1).roll![0]) < 0.3, `frame ${k}: its suckers`);
+    }
   }
 });
