@@ -180,7 +180,8 @@ func step(dt: float, way: Vector2, hooked: bool) -> bool:
 	if not change.is_empty():
 		_step_change(dt)
 		return true
-	_step_pact(dt)
+	# (a boss's entrance holds him, scene_safe.gd: the pact stands still, and what it would take of his life)
+	_step_pact(0.0 if h.scene_on else dt)
 	if not change.is_empty():
 		return true
 	return _act(dt, way, hooked)
@@ -823,7 +824,7 @@ func _step_own(dt: float) -> void:
 			var d: Dictionary = h.monsters.decoys[k]
 			if d.get("golem") != null:
 				continue
-			d["t"] = float(d["t"]) - dt
+			d["t"] = float(d["t"]) - (0.0 if h.scene_on else dt)
 			if float(d["t"]) <= 0.0:
 				h.monsters.decoys.remove_at(k)
 	for k in range(_shadows.size() - 1, -1, -1):
@@ -1116,6 +1117,13 @@ func _step_tree(dt: float) -> void:
 func _step_bound(dt: float) -> void:
 	var b := bound
 	if b.is_empty():
+		return
+	# (a boss's entrance holds him, scene_safe.gd: it stands and strikes nothing)
+	if h.scene_on and not b["act"] in ["out", "arrive"]:
+		if b["act"] != "stand":
+			b["act"] = "stand"
+			b["t"] = 0.0
+		b["t"] = float(b["t"]) + dt
 		return
 	var B: Dictionary = _T()["bound"]
 	b["t"] = float(b["t"]) + dt

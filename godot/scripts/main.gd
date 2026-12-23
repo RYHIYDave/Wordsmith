@@ -1539,6 +1539,9 @@ func _ready() -> void:
 	# (THE OPEN DUNES' BOSS, off: `--sandking=1` lays him in their bowl: act4/sandking.gd SANDKING_ON)
 	if _arg("sandking") != "":
 		preload("res://scripts/act4/sandking.gd").SANDKING_ON = _arg("sandking") == "1"
+	# (his life bar and his thumb's mark put away in every entrance, off: `--herobaroff=1`: boss_cine.gd HERO_BAR_OFF)
+	if _arg("herobaroff") != "":
+		preload("res://scripts/boss_cine.gd").HERO_BAR_OFF = _arg("herobaroff") == "1"
 	if _arg("wayhomeopen") != "":
 		preload("res://scripts/quest_guard.gd").WAYHOME_OPEN = _arg("wayhomeopen") == "1"
 	if _arg("piecescome") != "":
@@ -5782,6 +5785,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (BOSS INTROS: --only=bossintro [--bosskind=unfinished], check_boss_intro.gd)
 	if _arg("only") == "bossintro":
 		await preload("res://scripts/check_boss_intro.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (NOBODY TOUCHES HIM IN AN ENTRANCE: --only=scenesafe [--bosskind=chained], check_scene_safe.gd)
+	if _arg("only") == "scenesafe":
+		await preload("res://scripts/check_scene_safe.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE BOSS FOUGHT AGAIN: --only=bossretry --bossretry=0|1, check_boss_retry.gd)
