@@ -27,6 +27,8 @@ const GP := preload("res://scripts/act2/gp.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const PH := preload("res://scripts/act2/physician.gd")
 const Perils := preload("res://scripts/perils.gd")
+## (HE PAINTED ANEW, off: what he lays and sends out drawn by a file of its own)
+const New := preload("res://scripts/act2/ph_anew_marks.gd")
 
 const FLAME: Array[Color] = [Color("#7a1058"), Color("#c0206a"), Color("#ff4f8a"), Color("#ffb070"), Color("#fff0a0")]
 ## (art/physician_action.ts LIGHT)
@@ -195,6 +197,9 @@ static func _ring(c: CanvasItem, cx: float, cy: float, r: float, lit: float, run
 # --- on the floor, under the figures ---
 
 static func draw(P, p: Dictionary) -> void:
+	if New.mine(p):
+		New.draw(P, p)
+		return
 	var src = p.get("src")
 	match str(p["a1"]):
 		"physician:rapmark":
@@ -516,6 +521,9 @@ static func _field(c: CanvasItem, x: float, y: float, t: float, seed: int, fr :=
 # --- over what stands ---
 
 static func air(P, c: CanvasItem, p: Dictionary) -> void:
+	if New.mine(p) and p["a1"] != "physician:freed":
+		New.air(P, c, p)
+		return
 	var src = p.get("src")
 	match str(p["a1"]):
 		"physician:held":
@@ -528,6 +536,8 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 			# (beaten out of him: from over his head home to the hero)
 			var s0: Vector2 = P._px(Vector2(p["x"], p["y"]))
 			var up := maxf(float(PH.HELD["up"]), STONES) if int(p["b"]) == 1 else float(PH.HELD["up"])
+			if New.mine(p):
+				up = New.Anew.WORD_UP + (16.0 if int(p["b"]) == 1 else 0.0)
 			var s1: Vector2 = P._px(P.hero.world)
 			_freed(c, s0.x, s0.y - up, s1.x, s1.y - 18.0, str(p["w"]), float(p["t"]))
 
@@ -603,7 +613,7 @@ static func spots(P, p: Dictionary) -> void:
 			if src != null and is_instance_valid(src) and not src.dead:
 				var s: Vector2 = P._px(src.world)
 				var up := maxf(float(PH.HELD["up"]), STONES) if not src.carries.is_empty() else float(PH.HELD["up"])
-				P.look.spot(Vector2(s.x, s.y - up), 22.0, 0.7)
+				P.look.spot(Vector2(s.x, s.y - (New.up_of(src) if New.mine(p) else up)), 22.0, 0.7)
 		"physician:op":
 			# (the spotlight, lit hard through the dark)
 			var d := PH.op_dark(_op_t(p))
@@ -614,6 +624,9 @@ static func spots(P, p: Dictionary) -> void:
 # --- over the dark ---
 
 static func glow(P, c: CanvasItem, p: Dictionary) -> void:
+	if New.mine(p):
+		New.glow(P, c, p)
+		return
 	var src = p.get("src")
 	match str(p["a1"]):
 		"physician:look":
@@ -905,6 +918,11 @@ static func _dark(P, p: Dictionary) -> void:
 	mat.set_shader_parameter("mid", mid)
 	mat.set_shader_parameter("r1", FR * 16.0 * sqrt(2.0) * 2.0)
 	mat.set_shader_parameter("r2", (FR + 0.08) * 16.0 * sqrt(2.0) * 2.0)
+	# (HE PAINTED ANEW: the way from him to the field half lit, so that his shadow is seen thrown up it)
+	var src = p.get("src")
+	mat.set_shader_parameter("way", 1.0 if New.mine(p) and src != null and is_instance_valid(src) and not src.dead else 0.0)
+	if src != null and is_instance_valid(src):
+		mat.set_shader_parameter("him", Iso.to_screen(src.world.x, src.world.y))
 	d.queue_redraw()
 
 
@@ -921,6 +939,8 @@ uniform float dark = 0.0;
 uniform vec2 mid;
 uniform float r1 = 100.0;
 uniform float r2 = 104.0;
+uniform float way = 0.0;
+uniform vec2 him;
 varying vec2 at;
 void vertex() {
 	at = VERTEX;
@@ -929,6 +949,17 @@ void fragment() {
 	vec2 q = at - mid;
 	float e = length(vec2(q.x, q.y * 2.0));
 	float a = 0.8 * dark;
+	if (way > 0.5) {
+		// (a wedge on the floor from his feet to the field's two sides; its blades torn)
+		vec2 v = (mid - him) * vec2(1.0, 2.0);
+		float n = max(length(v), 1.0);
+		vec2 w = (at - him) * vec2(1.0, 2.0);
+		float f = dot(w, v) / n;
+		float s = abs(w.x * v.y - w.y * v.x) / n;
+		if (f > 0.0 && f < n && s < mix(26.0, r1 * 0.97, f / n)) {
+			a *= mix(0.62, 0.3, f / n);
+		}
+	}
 	if (e < r2) {
 		a *= 1.0 - 0.5 * dark;
 	}

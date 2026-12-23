@@ -1551,6 +1551,9 @@ func _ready() -> void:
 	# (THE CENSOR'S ENTRANCE, off till his yes: `--censorintro=1`: boss_cines/censor.gd)
 	if _arg("censorintro") != "":
 		load("res://scripts/boss_cines/censor.gd").CENSOR_INTRO = _arg("censorintro") == "1"
+	# (THE PHYSICIAN PAINTED ANEW, off: `--physiciananew=1`: physician_anew.gd PHYSICIAN_ANEW)
+	if _arg("physiciananew") != "":
+		preload("res://scripts/physician_anew.gd").PHYSICIAN_ANEW = _arg("physiciananew") == "1"
 	# (THE PHYSICIAN'S ENTRANCE, off till his yes: `--physicianintro=1`: boss_cines/physician.gd)
 	if _arg("physicianintro") != "":
 		load("res://scripts/boss_cines/physician.gd").PHYSICIAN_INTRO = _arg("physicianintro") == "1"
@@ -6488,6 +6491,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE KNIGHT ASLEEP IN THE KNIGHT-CAPTAIN: --only=captainknight, check_captain_knight.gd)
 	if _arg("only") == "captainknight":
 		await preload("res://scripts/check_captain_knight.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE PHYSICIAN PAINTED ANEW, his moves pictured and fought: check_physician_anew.gd)
+	if _arg("only") == "physiciananew":
+		await load("res://scripts/check_physician_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "boss":
