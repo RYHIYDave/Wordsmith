@@ -1539,6 +1539,9 @@ func _ready() -> void:
 	# (THE OPEN DUNES' BOSS, off: `--sandking=1` lays him in their bowl: act4/sandking.gd SANDKING_ON)
 	if _arg("sandking") != "":
 		preload("res://scripts/act4/sandking.gd").SANDKING_ON = _arg("sandking") == "1"
+	# (AND HIS ENTRANCE, off, only with SANDKING_ON: `--sandkingintro=1`: boss_cines/sandking.gd)
+	if _arg("sandkingintro") != "":
+		load("res://scripts/boss_cines/sandking.gd").SANDKING_INTRO = _arg("sandkingintro") == "1"
 	# (his life bar and his thumb's mark put away in every entrance, off: `--herobaroff=1`: boss_cine.gd HERO_BAR_OFF)
 	if _arg("herobaroff") != "":
 		preload("res://scripts/boss_cine.gd").HERO_BAR_OFF = _arg("herobaroff") == "1"

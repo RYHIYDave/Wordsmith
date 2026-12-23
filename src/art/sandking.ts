@@ -161,7 +161,7 @@ export function patch(p: Ink, st: Stage, g: V3[][], hide: Hide, wrap = false): v
         // (the light behind him: what turns away from the eye, upward or to the light's side, burns)
         if (BACK > 0 && col) {
           const e = (1 - nz / nn) * 0.9 + Math.max(0, -ny / nn) * 0.28 + Math.max(0, nx / nn) * 0.16;
-          if (e > 1.02 - 0.12 * BACK && ny / nn < 0.45) col = SAND[e > 1.16 ? 4 : e > 1.04 ? 3 : 2];
+          if (e > 1.02 - 0.12 * BACK && ny / nn < 0.45) col = e > 1.16 ? '#ffd27a' : e > 1.04 ? '#f0a04c' : '#b85a3c';
         }
         if (col) p.put(x, y, col, Z[a[0]][a[1]] * ka + Z[b[0]][b[1]] * kb + Z[c[0]][c[1]] * kc);
       }
@@ -304,6 +304,8 @@ export interface SkPose {
   curtain?: { p: V3; up: number; t: number }[][];
   /** (his entrance, sandking_scene.ts) The light behind him: dark toward the eye, his edges burning in it (0 none, 1 full). */
   back?: number;
+  /** How thick the crusher's arm is, and plated from 1.3 on (1 as ever). */
+  arm?: number;
   /** No wind: his rag hangs from its pole (0 blown out as ever, 1 straight down). */
   limp?: number;
   /** Things painted among him as he is, and sand among his sand. */
@@ -647,7 +649,9 @@ export function sandkingParts(P: SkPose, st: Stage, put: Paint, bones: Bone[], l
     const m = norm(sub(part0, mul(f, part0[0] * f[0] + part0[1] * f[1] + part0[2] * f[2]))); // the moving finger's side
     const n = cross(f, m);
     const seed = big ? 140 : 160;
-    const ra = big ? 15 : 11;
+    const ra = big ? 15 * (P.arm ?? 1) : 11, plated = big && (P.arm ?? 1) > 1.25;
+    // (THE ARM AS STRONG AS ITS HAND: lames that ride over each other like a gauntlet's, each with its lip worn bright and a thorn at its back)
+
     const K = big ? 1.22 : 1.12;
     const at = (a: number, b: number, c = 0): V3 => add(wrist, add(mul(f, a * K), add(mul(m, b * K), mul(n, c * K))));
     const sideOf = (a: V3, b: V3): V3 => norm(cross(norm(sub(b, a)), [0, 0, 1]), [0, 1, 0]);
@@ -658,6 +662,13 @@ export function sandkingParts(P: SkPose, st: Stage, put: Paint, bones: Bone[], l
       const e = add(elbow, [0, 0, ra * 0.8]);
       cone(p, e, add(e, add(mul(norm(sub(elbow, sh)), 11), [0, 0, 12])), 6, plain(LIP, 4, 6, 8));
     });
+    if (plated) for (const [a, b, n, k] of [[sh, elbow, 3, 0], [elbow, wrist, 3, 1]] as const) for (let q = 0; q < n; q++) {
+      const t0 = 0.1 + (q / n) * 0.86, t1 = t0 + 0.4 / n + 0.2, w = norm(sub(b, a)), sd = sideOf(a, b), c0 = lerp(a, b, t0), c1 = lerp(a, b, Math.min(1.02, t1));
+      put(`${which}-lame${k}${q}`, c0, (p) => {
+        patch(p, st, tubeGrid([c0, lerp(c0, c1, 0.5), c1], sd, (t) => { const R = ra * (1.12 + 0.26 * t) * (k ? 1.04 - 0.05 * q : 0.98); return [R, R]; }, (u) => 1 + 0.07 * Math.cos(3 * u) ** 2, 22), (u, t, nl) => (t > 0.84 ? LIP[Math.max(1, toneAt(nl, 0.12))] : t > 0.78 ? INK : shell(seed + 9 + q + k * 4, 44, 14, { crust: 0.26, violet: (v) => 0.3 + 0.4 * Math.sin(v * TAU) })(u, t, nl)), true);
+        for (const s of [1, -1]) { const h = add(c1, mul(sd, s * ra * 1.3)); cone(p, h, add(h, add(mul(sd, s * 13), mul(w, 7))), 6.5, plain(LIP, q, 6, 8)); }
+              });
+    }
     put(`${which}-wrist`, wrist, (p) => patch(p, st, tubeGrid([at(-7, 0), at(7, 0)], m, () => [ra * 0.8, ra * 0.8], undefined, 12), ember(P.hot), true));
     const o = C.open;
     if (big) {
@@ -922,8 +933,9 @@ function pouring(p: Ink, st: Stage, P: SkPose, ground: (x: number, y: number) =>
 // ONE FRAME OF HIM
 
 /** EVERY COLOUR HE AND HIS SAND ARE PAINTED IN, in a fixed order, for the bake (one byte a dot; tools/sandking_bake.ts): 0 is nothing, 1 the edge of light round him (ENEMY_RIM, as strong as `edge` lays it). */
-export function skPalette(): string[] {
+export function skPalette(scene = false): string[] {
   const all = [INK, ...BRONZE, ...VIOLET, ...LIP, ...CRUST, ...HORN, ...BONE_TOOTH, ...WOOD, ...IRON, ...RAG, ...STONE, ...SAND, ...PINK, ...DARK, ...Object.values(WARMED)];
+  if (scene) all.push('#fff0c0', '#ffd27a', '#f0a04c', '#b85a3c', '#ff9a4a', '#d85a3a', '#8c2f36', '#2a1c22', '#4a3230', '#7a5644', '#a87e5c', '#d0a878', '#fbf2da');
   return [...new Set(all.map((c) => c.toLowerCase()))];
 }
 /** The stage he is painted on from a side: his front truly turned (art/warrior_up.ts turnedStage), never mirrored. */
@@ -980,7 +992,9 @@ export function paintSandking(P: SkPose, side: MoreSide, can: { w: number; h: nu
   }
   if (P.back) {
     // (the light behind him runs along his edge, broad where he faces it, over him and to its side)
-    const lit = [packed(SAND[4]), packed('#fbf2da'), packed(SAND[3]), packed(SAND[2])], reach = Math.round(5 * P.back);
+    const SUNSET = [['#fff0c0', '#ffd27a', '#f0a04c', '#b85a3c'], ['#ffd27a', '#ff9a4a', '#d85a3a', '#8c2f36']].map((q) => q.map(packed)), reach = Math.round(5 * P.back);
+    let y0 = h, y1 = 0;
+    for (let k = 0; k < w * h; k++) if (fig.id[k] >= 0) { const y = Math.floor(k / w); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k++) {
       if (fig.id[k] < 0) continue;
       let d = 99;
@@ -988,7 +1002,7 @@ export function paintSandking(P: SkPose, side: MoreSide, can: { w: number; h: nu
         const up = y - q < 0 || fig.id[k - q * w] < 0, side = x + q < w && fig.id[k + q] < 0;
         if (up || (side && q <= reach - 1) || (x - q >= 0 && fig.id[k - q] < 0 && q <= reach - 3)) d = q;
       }
-      if (d < 99 && !(d > 2 && hash(x >> 1, y >> 1, 91) < 0.18 * d)) lay(k, lit[d <= 1 ? 1 : d <= 2 ? 0 : d <= 3 ? 2 : 3]);
+      if (d < 99 && !(d > 2 && hash(x >> 1, y >> 1, 91) < 0.18 * d)) lay(k, SUNSET[(y - y0) / Math.max(1, y1 - y0) + 0.16 * (hash(x >> 2, y >> 2, 92) - 0.5) > 0.42 ? 1 : 0][Math.min(3, d - 1)]);
     }
   }
   if (P.alive !== false) edge(out, ENEMY_RIM);

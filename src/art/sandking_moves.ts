@@ -18,15 +18,15 @@ const cl01 = (v: number): number => Math.max(0, Math.min(1, v));
 const sm = (v: number): number => cl01(v) ** 2 * (3 - 2 * cl01(v));
 const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
 const F = 1 / 30;
-const lump = (x: number, y: number, s: number): number => { const a = Math.floor(x), b = Math.floor(y), u = sm(x - a), v = sm(y - b); return mix(mix(hash(a, b, s), hash(a + 1, b, s), u), mix(hash(a, b + 1, s), hash(a + 1, b + 1, s), u), v); };
+export const lump = (x: number, y: number, s: number): number => { const a = Math.floor(x), b = Math.floor(y), u = sm(x - a), v = sm(y - b); return mix(mix(hash(a, b, s), hash(a + 1, b, s), u), mix(hash(a, b + 1, s), hash(a + 1, b + 1, s), u), v); };
 
-type Ease = 'sm' | 'in' | 'out' | 'lin';
-type Part = Partial<Omit<SkPose, 'crusher' | 'spear'>> & { crusher?: Partial<Claw>; spear?: Partial<Claw> };
-interface Key { f: number; e?: Ease; p: Part }
+export type Ease = 'sm' | 'in' | 'out' | 'lin';
+export type Part = Partial<Omit<SkPose, 'crusher' | 'spear'>> & { crusher?: Partial<Claw>; spear?: Partial<Claw> };
+export interface Key { f: number; e?: Ease; p: Part }
 const EASE: Record<Ease, (v: number) => number> = { sm, in: (v) => cl01(v) ** 2.2, out: (v) => 1 - (1 - cl01(v)) ** 2.2, lin: cl01 };
 
-const BASE: SkPose = { ...SK_STAND, bend: [0, 0, 0, 0, 0, 0, 0], t: 0 };
-const over = (a: SkPose, b: Part): SkPose => ({ ...a, ...b, crusher: { ...a.crusher, ...b.crusher }, spear: { ...a.spear, ...b.spear } });
+export const BASE: SkPose = { ...SK_STAND, bend: [0, 0, 0, 0, 0, 0, 0], t: 0 };
+export const over = (a: SkPose, b: Part): SkPose => ({ ...a, ...b, crusher: { ...a.crusher, ...b.crusher }, spear: { ...a.spear, ...b.spear } });
 const mixA = (a: readonly number[], b: readonly number[], k: number): number[] => a.map((v, i) => mix(v, b[i], k));
 const mixV = (a: V3, b: V3, k: number): V3 => mixA(a, b, k) as unknown as V3;
 const mixC = (a: Claw, b: Claw, k: number): Claw => ({ elbow: mixV(a.elbow, b.elbow, k), wrist: mixV(a.wrist, b.wrist, k), way: mixV(a.way, b.way, k), part: mixV(a.part, b.part, k), open: mix(a.open, b.open, k) });
@@ -38,7 +38,7 @@ export function mixPose(a: SkPose, b: SkPose, k: number): SkPose {
   };
 }
 /** Keys, each saying what changes from the one before it. */
-function track(keys: Key[], from: SkPose = BASE): (f: number) => SkPose {
+export function track(keys: Key[], from: SkPose = BASE): (f: number) => SkPose {
   let last = from;
   const all = keys.map((k) => ({ f: k.f, e: k.e ?? 'sm', p: (last = over(last, k.p)) }));
   return (f) => {
@@ -48,7 +48,7 @@ function track(keys: Key[], from: SkPose = BASE): (f: number) => SkPose {
   };
 }
 /** His tail follows itself: each length a little later than the one before it (`late` frames a length). */
-function lagged(at: (f: number) => SkPose, f: number, late: number): SkPose {
+export function lagged(at: (f: number) => SkPose, f: number, late: number): SkPose {
   const P = at(f);
   if (late <= 0) return P;
   return { ...P, tail: P.tail.map((_, i) => at(f - i * late).tail[i]), bend: P.bend!.map((_, i) => at(f - i * late).bend![i]) };
@@ -104,9 +104,9 @@ export function gait(home: (t: number) => Home, t: number, period: number, up = 
     return [mix(from[0], to[0], k), mix(from[1], to[1], k), lift * Math.min(1, far / 30) * Math.sin(Math.PI * Math.min(1, (u / up) ** 0.85))];
   });
 }
-const spray = (f: number, at: number, s: Omit<Spray, 't' | 'life'> & { life?: number }): Spray => ({ life: 0.7, ...s, t: (f - at) * F });
+export const spray = (f: number, at: number, s: Omit<Spray, 't' | 'life'> & { life?: number }): Spray => ({ life: 0.7, ...s, t: (f - at) * F });
 /** A hole in the ground with a lip round it, `k` how much of it is there. */
-const pit = (cx: number, cy: number, r: number, deep: number, lip: number, k: number) => (x: number, y: number): number => {
+export const pit = (cx: number, cy: number, r: number, deep: number, lip: number, k: number) => (x: number, y: number): number => {
   const d = Math.hypot(x - cx, y - cy);
   if (d > r * 2.4) return 0;
   const rough = 1 + 0.6 * (lump((x - cx) / (r * 0.45) + 20, (y - cy) / (r * 0.45) + 20, 7) - 0.5);
@@ -398,7 +398,7 @@ const travel: SkMove = { name: 'travel', frames: R_FRAMES, who: () => 'took', to
 const U_OUT = 9, U_APEX = 13, U_FALL = 23, U_DOWN = 28, U_END = 62;
 const upL: Partial<Claw> = { elbow: [104, 128, 26], wrist: [112, 164, 40], way: [0.63, 0.78, -0.05], part: [0.26, -0.14, 0.96], open: 1.5 };
 const upR: Partial<Claw> = { elbow: [102, -128, 26], wrist: [112, -162, 40], way: [0.3, -0.68, 0.66], part: [0.67, 0.65, 0.32], open: 1.8 };
-const BURIED = [236, 228, 220, 210, 200, 194, 190];
+export const BURIED = [236, 228, 220, 210, 200, 194, 190];
 const upAt = track([
   { f: 0, p: { x: -30, z: -150, pitch: -46, tail: BURIED, hot: 2, under: 1.2, pour: 1, crusher: { elbow: [118, 70, 10], wrist: [160, 52, 10], way: [1, -0.15, 0], open: 0 }, spear: { elbow: [118, -70, 10], wrist: [160, -52, 10], way: [1, 0.1, 0], open: 0 } } },
   { f: U_OUT - 2, e: 'in', p: { z: -110 } },

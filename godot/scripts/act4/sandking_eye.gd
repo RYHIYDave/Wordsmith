@@ -40,15 +40,28 @@ static var least := 1.0
 static var fastest := 0.0
 
 
+func _ready() -> void:
+	# (after the stage's own framing, boss_cine.gd, which lets go over its last moments)
+	process_priority = 10
+
+
 func _process(dt: float) -> void:
 	if not is_instance_valid(m) or not is_instance_valid(hero) or hero._cam == null:
 		_let_go()
 		return
 	if Cine._on != null and is_instance_valid(Cine._on):
-		look = Vector2.ZERO
-		going = Vector2.ZERO
-		held = false
-		return
+		# (his entrance ends with the picture as his fight has it: taken over from it there and then, while its bars go)
+		if Cine._on.m == m and Cine._on._out and m.h2.a1.get("staged") != null:
+			if not held:
+				hero._cam.zoom = Vector2(BACK, BACK)
+				look = m.h2.a1["staged"]
+				going = Vector2.ZERO
+				held = true
+		else:
+			look = Vector2.ZERO
+			going = Vector2.ZERO
+			held = false
+			return
 	var here: bool = hero.alive and m.state != "sleep" and not m.waits and m.h2.a1.get("grave") == null and hero.world.distance_to(m.world) < FAR
 	if not here and not held:
 		return

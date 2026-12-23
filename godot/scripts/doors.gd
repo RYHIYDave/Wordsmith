@@ -174,7 +174,7 @@ func _process(dt: float) -> void:
 		pass
 	elif map.land != null and alive and not _met:
 		var area = map.area("boss")
-		if hero.alive and ((area != null and FloorMap.blob_dist(area["blob"], hero.world) < MEET_INSIDE) or boss.world.distance_to(hero.world) <= MEET_NEAR):
+		if hero.alive and ((area != null and FloorMap.blob_dist(area["blob"], hero.world) < MEET_INSIDE) or boss.world.distance_to(hero.world) <= _meet_near(boss)):
 			_met = true
 			if main != null:
 				main.boss_fight_begun(_back_from(boss))
@@ -499,6 +499,11 @@ func _into_ground(boss) -> bool:
 		if E.has("meet"):
 			return hero.world.distance_to(boss.world) <= float(E["meet"])
 	return BossGround.inside(BossGround.of(map.depth), hero.world) or hero.world.distance_to(boss.world) <= MEET_NEAR
+
+
+## How near him his fight begins out on open land: MEET_NEAR; his entrance's own `meet` where he has one (boss_cine.gd).
+func _meet_near(boss) -> float:
+	return float(BossCine.spec_of(str(boss.kind)).get("meet", MEET_NEAR)) if BossCine.takes(boss) else MEET_NEAR
 
 
 ## His gate down behind the hero, the boss says his line, and his name comes up across the screen.

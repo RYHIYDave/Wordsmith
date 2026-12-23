@@ -1,13 +1,12 @@
-// HIS ENTRANCE (docs/audit/2026-12-23/desert-boss/entrance-poses.png): THE OLD BATTLEFIELD. The five stills of it, painted here and laid in
-// the running game by check_sandking.gd (--sk=poses). Nothing of the game reads this yet.
-//   1 the spears, the banner and the stone standing in the bowl among what an army left; 2 they wander, a low swell of sand before them,
-//   in a half circle round the hero; 3 they are gone under, and the grains run to one point; 4 one claw, broad side on, against the light;
-//   5 all of him, what he carries on his back.
-import { SK_STAND, curve, patch, skWorld, speck, tubeGrid } from './sandking';
-import type { Hide, Ink, Paint, SkPose } from './sandking';
-import { rippleAt } from './sandking_moves';
+// THE KING OF THE OPEN DUNES' ENTRANCE: THE OLD BATTLEFIELD THAT WALKS (godot/scripts/boss_cines/sandking.gd plays it, tools/sandking_scene.ts
+// bakes it). An army lies in the bowl (sandking_field.ts); his own spears, banner and stone stand among it. Then they lift their heads with no
+// wind, go once round the hero, and go down; the sand runs after them; one claw comes up against the evening sun, and then all of him.
+//   Each set is so many pictures from one side of the game's eye. `ground`: sand alone, laid under everybody; `things`: what stands.
+import { BASE, BURIED, lagged, lump, pit, spray, track } from './sandking_moves';
+import { SK_STAND, patch, skClaw, skWorld, speck } from './sandking';
+import type { Ink, SkPose } from './sandking';
+import { drifted } from './sandking_field';
 import { hash } from './kit';
-import type { Ramp } from './kit';
 import type { MoreSide } from './sides_more';
 import type { Stage } from './skin';
 import type { V3 } from './skeleton';
@@ -15,160 +14,196 @@ import type { V3 } from './skeleton';
 const D = Math.PI / 180, TAU = Math.PI * 2;
 const cl01 = (v: number): number => Math.max(0, Math.min(1, v));
 const sm = (v: number): number => cl01(v) ** 2 * (3 - 2 * cl01(v));
-const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-const mul = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
-const SAND: Ramp = ['#5A4460', '#8C5F68', '#C48F5A', '#E0B26C', '#f0cc8c'];
-const IRON: Ramp = ['#17141e', '#2e2a38', '#565264', '#8a8694', '#c8c4cc'];
-const RUST: Ramp = ['#2a1c22', '#4a3230', '#7a5644', '#a87e5c', '#d0a878'];
-const BONE: Ramp = ['#4a3a4e', '#8a7480', '#c4aea0', '#e6d6bc', '#fbf2da'];
-const RAG: Ramp = ['#3c0a18', '#6a1020', '#a01c28', '#cc3830', '#ea6a48'];
-const tone = (nl: number): number => (nl > 0.92 ? 4 : nl > 0.56 ? 3 : nl > 0.2 ? 2 : nl > -0.22 ? 1 : 0);
-const worn = (a: Ramp, b: Ramp, seed: number): Hide => (s, t, nl) => { const h = hash(Math.floor(s * 14), Math.floor(t * 14), seed); return (h < 0.3 ? b : a)[tone(nl + (h > 0.9 ? -0.3 : 0))]; };
+const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
+const SAND = ['#5A4460', '#8C5F68', '#C48F5A', '#E0B26C', '#f0cc8c'];
+const TILE = 39.191835884530846;
+const deep = (z: number): V3[] => SK_STAND.feet.map((q): V3 => [q[0], q[1], z]);
+
+export interface Set { name: string; n: number; side: MoreSide; can: { w: number; h: number; ax: number; ay: number }; him: true | false | RegExp; layer: 'things' | 'ground' | 'all'; pose: (i: number) => SkPose }
+/** What of his back stands out of the sand before he is seen (the wheel lies too deep). */
+const CROWN = /^(spear[A-E]|pole|rag|stone)$/;
 
 // ---------------------------------------------------------------------------------------------
-// WHAT THE ARMY LEFT: shields, helms, blades and ribs, half in the sand. They stay where they lie when the banner goes.
+// THE ROUND: how he goes. The hero at the middle, he `ROUND` tiles off; world angles, degrees (x down the picture to the right, y to the left)
+export const ROUND = 4.0, FROM = 245, TO = 275, WAYS = 64;
+/** The turn of his way for every length of 100 he goes (his painter's left is the world's right). */
+const BEND = -(100 / (ROUND * TILE)) / D;
 
-/** A round shield standing out of the sand, leaning `lean` degrees back, turned `yaw`. */
-const shield = (at: V3, r: number, yaw: number, lean: number, seed: number) => (put: Paint, st: Stage): void => {
-  const u: V3 = [Math.cos(yaw * D), Math.sin(yaw * D), 0], n0: V3 = [-u[1], u[0], 0], k = Math.sin(lean * D), v: V3 = [n0[0] * k, n0[1] * k, Math.cos(lean * D)];
-  const n: V3 = [n0[0] * v[2], n0[1] * v[2], -k];
-  put('shield', at, (p) => {
-    const dome = (q: number, a: number): V3 => add(at, add(add(mul(u, Math.cos(a) * r * q), mul(v, Math.sin(a) * r * q)), mul(n, 9 * (1 - q * q) + (q < 0.26 ? 7 * (1 - (q / 0.26) ** 2) : 0))));
-    patch(p, st, Array.from({ length: 12 }, (_, i) => Array.from({ length: 29 }, (_2, j) => dome(i / 11, (j / 28) * TAU))), (s, t, nl) => {
-      if (t > 0.88 || t < 0.25) return IRON[tone(nl)];
-      if (hash(Math.floor(s * 9), 1, seed) > 0.84 && t > 0.55) return null; // (staves gone)
-      return (Math.floor(s * 4) % 2 ? RAG : RUST)[Math.max(0, tone(nl) - (hash(Math.floor(s * 40), Math.floor(t * 9), seed) < 0.3 ? 1 : 0))];
-    }, true);
-  });
+/** THE SWELL he pushes: a steep face before, its long back behind, the ground after it sunk and soft and gone in two lengths; `k` how much. */
+const swell = (k: number, run: number, bend = BEND) => (X: number, Y: number): number => {
+  const R = 100 / (bend * D || 1e-6);
+  // (its way bent: how far along the arc a place lies, and how far to its side)
+  const a = Math.atan2(X * Math.sign(R), (R - Y) * Math.sign(R)), x = R * a, y = (Math.abs(R) - Math.hypot(X, R - Y)) * Math.sign(R);
+  if (Math.abs(a) > 2.6) return 0;
+  const n1 = lump((x + run) / 26, y / 22, 5) - 0.5, n2 = lump((x + run) / 9 + 30, y / 8, 6) - 0.5;
+  const face = 62 - (y / 62) ** 2 * 34 + 9 * n1, broad = Math.exp(-((y / (50 + 0.1 * Math.max(0, 40 - x))) ** 4));
+  const back = x < face ? sm((face - x) / 17) * Math.exp(-((Math.max(0, face - 16 - x) / 78) ** 1.6)) : 0;
+  let z = 35 * broad * back * (1 + 0.34 * n1 + 0.12 * n2);
+  const old = sm((-34 - x) / 40) * sm((x + 330) / 230);
+  z += old * (-8.5 * Math.exp(-((y / (30 + 6 * n1)) ** 2)) + (3.4 + 5 * n1) * Math.exp(-(((Math.abs(y) - 50 - 16 * n1) / 15) ** 2)) + 2.6 * n2 * Math.exp(-((y / 60) ** 2)));
+  return z * k;
 };
-/** A helm, its eye slit dark. */
-const helm = (at: V3, yaw: number, seed: number) => (put: Paint, st: Stage): void => {
-  put('helm', at, (p) => patch(p, st, Array.from({ length: 11 }, (_, i) => Array.from({ length: 21 }, (_2, j): V3 => {
-    const a = (j / 20) * TAU, e = (i / 10) * 1.5, r = 13 * Math.cos(e) ** 0.8;
-    return add(at, [Math.cos(a + yaw * D) * r * 1.12, Math.sin(a + yaw * D) * r, 4 + 21 * Math.sin(e)]);
-  })), (s, t, nl) => (Math.abs(t - 0.34) < 0.07 && (s < 0.2 || s > 0.8) ? '#0b0714' : Math.abs(s - 0.0) < 0.03 || s > 0.97 ? IRON[4] : worn(IRON, RUST, seed)(s, t, nl)), true));
-};
-/** A sword driven in, its cross and grip up. */
-const sword = (at: V3, lean: V3) => (put: Paint, st: Stage): void => {
-  const l = Math.hypot(...lean), up = mul(lean, 1 / l), side: V3 = [up[1] === 0 && up[0] === 0 ? 1 : -up[1], up[0], 0], sl = Math.hypot(...side), sd = mul(side, 1 / sl);
-  put('sword', at, (p) => {
-    patch(p, st, tubeGrid([add(at, mul(up, -10)), add(at, mul(up, 44))], sd, () => [4, 1.4], undefined, 8), worn(IRON, RUST, 5), true);
-    patch(p, st, tubeGrid([add(at, add(mul(up, 45), mul(sd, -12))), add(at, add(mul(up, 45), mul(sd, 12)))], up, () => [2.2, 2.2], undefined, 7), worn(IRON, IRON, 6), true);
-    patch(p, st, tubeGrid([add(at, mul(up, 46)), add(at, mul(up, 62))], sd, () => [2.2, 2.2], undefined, 7), worn(RUST, RAG, 7), true);
-  });
-};
-/** The ribs of a horse, standing out of the sand in two rows. */
-const ribs = (at: V3, yaw: number, n: number) => (put: Paint, st: Stage): void => {
-  const f: V3 = [Math.cos(yaw * D), Math.sin(yaw * D), 0], l: V3 = [-f[1], f[0], 0];
-  for (let i = 0; i < n; i++) for (const s of [1, -1]) {
-    const k = 1 - Math.abs(i - (n - 1) / 2) / n, h = (hash(i, s, 9) < 0.2 ? 18 : 40) * (0.6 + 0.6 * k), b = add(at, mul(f, i * 12));
-    put('rib', b, (p) => patch(p, st, tubeGrid(curve([add(b, add(mul(l, s * 22 * k), [0, 0, -4])), add(b, add(mul(l, s * 25 * k), [0, 0, h * 0.55])), add(b, add(mul(l, s * 11 * k), [0, 0, h]))], 5), f, (t) => [3 * (1 - 0.6 * t), 2.4 * (1 - 0.6 * t)], undefined, 7), worn(BONE, BONE, i), true));
+/** Grains: running down the face of it, and in from the lips behind. */
+const running = (k: number, run: number, turn: number) => (p: Ink, st: Stage, g: (x: number, y: number) => number): void => {
+  const c = Math.cos(turn), s = Math.sin(turn);
+  for (let i = 0; i < 250 * k; i++) {
+    const y = (hash(i, 1, 31) - 0.5) * 118, u = (hash(i, 2, 31) + run / 90 * (0.6 + hash(i, 3, 31))) % 1;
+    const x = 58 - (y / 62) ** 2 * 34 - 16 + 36 * u + 8 * (hash(i, 4, 31) - 0.5), X = x * c - y * s, Y = x * s + y * c, big = hash(i, 5, 31);
+    speck(p, st, [X, Y, g(X, Y) + 1 + 3 * Math.sin(u * 3.1)], SAND[big > 0.86 ? 1 : big > 0.5 ? 3 : 4], big > 0.93 ? 4 : 2);
   }
 };
-const heapAt = (H: [number, number, number, number][]) => (x: number, y: number): number => H.reduce((m, [a, b, r, h]) => m + h * Math.exp(-(((x - a) ** 2 + (y - b) ** 2) / (r * r))), 0);
-
-/** What was left, round the middle: each on a little drift of its own (`sort` for the order, seen from the side `front`). */
-const LEFT: [number, number, number, number][] = [[150, -70, 26, 7], [-190, 60, 24, 7], [90, 190, 24, 6], [-120, -150, 40, 7], [215, 60, 20, 5], [10, -210, 22, 6], [235, 170, 22, 5]];
-const lies = (put: Paint, st: Stage): void => {
-  shield([150, -70, 6], 27, 20, 24, 3)(put, st);
-  shield([10, -210, 2], 24, 100, -30, 8)(put, st);
-  helm([215, 60, 2], 40, 4)(put, st);
-  helm([-190, 60, 3], 200, 9)(put, st);
-  sword([90, 190, 0], [0.3, 0.2, 1])(put, st);
-  ribs([-150, -150, 0], 25, 6)(put, st);
-  sword([235, 170, 0], [-0.2, 0.3, 1])(put, st);
+const going = (yaw: number, k: number, run: number, P: Partial<SkPose> = {}): SkPose => {
+  const w = swell(k, run), c = Math.cos(yaw * D), s = Math.sin(yaw * D);
+  return {
+    ...BASE, feet: deep(-300), alive: false, pour: 0, x: 34 * c, y: 34 * s, yaw, z: mix(-50, -40, k), pitch: -2 + 5 * k, roll: 15 * k, limp: mix(1, 0.1, k), t: run / 210,
+    ground: (x, y) => w(x * c + y * s, -x * s + y * c), heap: [{ c: [-70 * c + 20 * s, -70 * s - 20 * c, 0], r: 285 }], sand: running(k, run, yaw * D), ...P,
+  };
 };
-export const relics: SkPose = { ...SK_STAND, feet: SK_STAND.feet.map((q): V3 => [q[0], q[1], -300]), z: -400, alive: false, pour: 0, ground: heapAt(LEFT), heap: LEFT.map(([x, y, r]) => ({ c: [x, y, 0] as V3, r: r * 2 })), extra: lies };
+const yawOf = (world: number): number => -world;
+const CAN = { w: 760, h: 560, ax: 380, ay: 320 };
+
+/** They stand as the rest stand; then the banner lifts, the poles shiver, the ground rises under them (LIFT pictures). */
+export const LIFT = 16;
+const FEET = drifted([[34 - 22, -30, 20, 7], [34 + 22, -22, 18, 6], [34 - 8, 30, 20, 7], [34 + 20, 36, 26, 8], [34 - 34, 34, 17, 5], [34 - 34, -34, 18, 6]]);
+const lifting = (i: number): SkPose => {
+  const u = i / (LIFT - 1), k = sm((u - 0.42) / 0.58), shiver = sm((u - 0.18) / 0.2) * (1 - 0.6 * k), j = (n: number): number => (hash(i, n, 93) - 0.5) * 2 * shiver;
+  const P = going(yawOf(FROM + 90), k * 0.86, i * 3 * k, { limp: 1 - 0.95 * sm(u / 0.5), roll: 13 * k + 1.6 * j(1), pitch: -2 + 5 * k - 5 * sm((u - 0.3) / 0.2) * (1 - k) + j(2), z: -50 + 9 * k, t: 0.4 + u * 1.5 });
+  // (at first the drifts at their feet, as every other thing there has)
+  const g = P.ground!, a = yawOf(FROM + 90) * D, c = Math.cos(a), s = Math.sin(a), stay = 1 - sm(k * 1.6);
+  return { ...P, ground: (x, y) => g(x, y) + (stay > 0 ? stay * FEET(x * c + y * s, -x * s + y * c) : 0) };
+};
+/** Going round: the k-th of its ways (world angle he goes along: k of WAYS). */
+const round = (i: number): SkPose => going(yawOf((i * 360) / WAYS), 1, i * 23, { t: i * 0.21 });
+/** Down, all together, nose first; the last spear's tip last. */
+export const DOWN = 13;
+export const LAST_WAY = TO + 62;
+const downing = (i: number): SkPose => {
+  const u = i / (DOWN - 1), k = 1 - sm(u / 0.75), a = yawOf(LAST_WAY);
+  return going(a, k, 900 + i * 14 * k, { z: mix(-40, -176, sm(u) * 0.35 + u * 0.65), pitch: 3 + 15 * sm(u * 1.4), roll: 15 * k, limp: 0.1 + 0.8 * u, t: 3 + u, heap: k > 0.03 ? [{ c: [-70 * Math.cos(a * D), -70 * Math.sin(a * D), 0], r: 285 }] : [] });
+};
+
+/** THE FUNNEL where they went down: it deepens, its rim eats outward, the sand going round and in. */
+export const FUNNEL = 18;
+const bowl = (k: number, t: number) => (x: number, y: number): number => {
+  const d = Math.hypot(x, y), a = Math.atan2(y, x), r = 40 + 86 * k + 26 * (lump(Math.cos(a) * 3 + 9, Math.sin(a) * 3 + 9, 7) - 0.5);
+  if (d > r * 1.5) return 0;
+  // (no rings and no spokes: lumps of it, long the way they slide, round and in)
+  const u = (a * 1.0 + 1.5 * Math.log(1 + d / 22) + t * 1.3) * 26, v = d + t * 60;
+  const step = (8 * (lump(u / 13 + 60, v / 10 + 9, 7) - 0.5) + 5 * (lump(u / 5 + 90, v / 5 + 9, 9) - 0.5)) * sm(d / 22) * sm((r - d) / 16);
+  return (d < r ? -47 * k * (1 - d / r) ** 0.9 - 9 * k * Math.exp(-((d / 13) ** 2)) + step * k : 0) + (7 * k + 3 * k * lump(a * 4 + 20, d / 20, 8)) * Math.exp(-(((d - r) / 13) ** 2));
+};
+const swirl = (k: number, t: number) => (p: Ink, st: Stage, g: (x: number, y: number) => number): void => {
+  // (its throat, dark)
+  for (let i = 0; i < 150 * k; i++) { const q = hash(i, 8, 43), r = 17 * k * Math.sqrt(q), b = hash(i, 9, 43) * TAU + t * 2, x = Math.cos(b) * r, y = Math.sin(b) * r; speck(p, st, [x, y, g(x, y) + 0.8], SAND[q < 0.5 ? 0 : 1], 4); }
+  for (let i = 0; i < 330; i++) {
+    const life = (hash(i, 1, 41) + t * (0.7 + 0.9 * hash(i, 2, 41))) % 1, r = (18 + 112 * k) * (1 - life) ** 0.8 + 6, a = hash(i, 3, 41) * TAU + 2.6 * life + 0.7, big = hash(i, 4, 41);
+    for (let q = 0; q < 3; q++) { const b = a - q * 2.6 / (r + 8), x = Math.cos(b) * (r + q * 1.2), y = Math.sin(b) * (r + q * 1.2); speck(p, st, [x, y, g(x, y) + 1.2], SAND[big > 0.8 ? 1 : big > 0.4 ? 3 : 4], big > 0.95 && !q ? 4 : 2); }
+  }
+};
+const funnel = (i: number): SkPose => {
+  const k = sm(Math.min(1, (i + 1) / 12)), t = i / 20;
+  return { ...BASE, feet: deep(-900), z: -900, alive: false, pour: 0, ground: bowl(k, t), heap: [{ c: [0, 0, 0], r: 205 }], sand: swirl(k, t) };
+};
 
 // ---------------------------------------------------------------------------------------------
-// THE FIVE
-
-const BURIED: Partial<SkPose> = { feet: SK_STAND.feet.map((q): V3 => [q[0], q[1], -300]), alive: false, pour: 0, pitch: -2 };
-const FEET1: [number, number, number, number][] = [[20, 36, 30, 8], [-8, 30, 22, 7], [22, -22, 20, 6], [-20, -30, 20, 6], [-34, 34, 18, 5], [44, 40, 26, 7]];
-/** 1: they stand, and the banner hangs. */
-const field: SkPose = { ...SK_STAND, ...BURIED, x: 40, z: -50, limp: 1, t: 0.4, ground: heapAt(FEET1), heap: FEET1.map(([x, y, q]) => ({ c: [x, y, 0] as V3, r: q * 2 })) };
-
-/** The way they wander: a ring of `R` round the hero (the origin), from `A0` to `A1` degrees; the furrow they leave behind. */
-const R = 188, A0 = -150, A1 = 32;
-const furrow = (x: number, y: number): number => {
-  const r = Math.hypot(x, y) - R - 5 * Math.sin(Math.atan2(y, x) * 5);
-  const a = Math.atan2(y, x) / D, k = (a - A0) / (A1 - A0);
-  if (k < 0 || k > 1) return 0;
-  const w = 26 + 8 * Math.sin(a * 0.21), old = 0.45 + 0.55 * k, ends = sm(k / 0.1) * sm((1 - k) / 0.06);
-  return old * ends * (9.5 * Math.exp(-(((Math.abs(r) - w) / 10) ** 2)) - 8 * Math.exp(-((r / (w * 0.6)) ** 2)) + 3 * Math.exp(-(((Math.abs(r) - w - 24) / 9) ** 2)));
-};
-const go = { x: R * Math.cos(A1 * D), y: R * Math.sin(A1 * D), yaw: A1 + 90, turn: 100 / R / D, high: 0.42 };
-const swell = rippleAt(go, 300);
-const wander: SkPose = {
-  ...SK_STAND, ...BURIED, x: go.x + 46 * Math.cos(go.yaw * D), y: go.y + 46 * Math.sin(go.yaw * D), yaw: go.yaw, z: -46, limp: 0.55, t: 1.1,
-  ground: (x, y) => { const s = swell(x, y); return Math.abs(s) > 1.5 ? s : furrow(x, y); }, heap: [{ c: [0, 0, 0], r: 330 }],
-};
-
-/** 3: gone under: the sand closing over the last spear's tip, the grains running to one point. */
-const cone3 = (x: number, y: number): number => { const d = Math.hypot(x, y); return d > 190 ? 0 : -15 * Math.exp(-((d / 34) ** 2)) + 7 * Math.exp(-(((d - 58) / 16) ** 2)) + 3.6 * Math.max(0, 1 - d / 190) * Math.sin(d * 0.2 + 2.2 * Math.atan2(y, x)); };
-const streams = (p: Ink, st: Stage, ground: (x: number, y: number) => number): void => {
-  for (let i = 0; i < 210; i++) {
-    const a = hash(i, 1, 3) * TAU, r0 = 30 + 200 * hash(i, 2, 3) ** 0.8, long = 10 + 34 * hash(i, 3, 3) * (r0 / 200);
-    for (let k = 0; k < long; k += 1.6) {
-      const r = r0 + k, b = a + 34 / (r + 30) + 0.0016 * r;
-      if (hash(i, Math.floor(k / 5), 4) < 0.2) continue;
-      const x = Math.cos(b) * r, y = Math.sin(b) * r;
-      speck(p, st, [x, y, ground(x, y) + 1.5], SAND[k < 5 ? 4 : hash(i, 5, 3) > 0.5 ? 4 : 1], 2);
-    }
-  }
-};
-const gone: SkPose = { ...SK_STAND, ...BURIED, x: 74, y: 62, z: -141, pitch: 2, limp: 0.9, t: 2, ground: cone3, heap: [{ c: [0, 0, 0], r: 200 }], sand: streams };
-
-/** SAND RUNNING OFF HIM IN SHEETS: from along a-b, down `drop`: whole at its head, in rags at its foot. */
-const sheet = (a: V3, b: V3, drop: number, seed: number) => (p: Ink, st: Stage): void => {
+// THE CLAW. The pit at the origin; his body under it, behind its middle
+const AT = { x: -66, y: -92 };
+const SHEET = (a: V3, b: V3, drop0: number, seed: number, t: number, g: (x: number, y: number) => number) => (p: Ink, st: Stage): void => {
+  const drop = Math.min(drop0, Math.min(a[2], b[2]) - g((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) + 2);
+  if (drop < 8) return;
   const n = Math.max(6, Math.round(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 3));
-  patch(p, st, Array.from({ length: 13 }, (_, i) => Array.from({ length: n + 1 }, (_2, j): V3 => {
-    const k = j / n, t = i / 12;
-    return [a[0] + (b[0] - a[0]) * k + 3 * Math.sin(k * 9 + seed), a[1] + (b[1] - a[1]) * k + 3 * Math.cos(k * 7 + seed), a[2] + (b[2] - a[2]) * k - drop * t ** 1.2];
-  })), (s, t, nl) => {
-    const x = Math.floor(s * n * 1.5), thin = hash(x, Math.floor(t * 9 + hash(x, 3, seed) * 5), seed), run = hash(x, 7, seed);
-    if (thin < t * 0.8 - 0.12 || run < 0.1 + 0.2 * t) return null;
-    const v = 0.35 + nl * 0.25 + 0.5 * hash(x, 9, seed) - 0.3 * t;
+  patch(p, st, Array.from({ length: 13 }, (_, i) => Array.from({ length: n + 1 }, (_2, j): V3 => { const k = j / n, q = i / 12; return [a[0] + (b[0] - a[0]) * k + 3 * Math.sin(k * 9 + seed), a[1] + (b[1] - a[1]) * k + 3 * Math.cos(k * 7 + seed), a[2] + (b[2] - a[2]) * k - drop * q ** 1.2]; })), (s, q, nl) => {
+    const x = Math.floor(s * n * 1.5), fall = Math.floor(q * 9 - t * 22 + hash(x, 3, seed) * 5), run = hash(x, 7, seed);
+    if (hash(x, fall, seed) < q * 0.86 - 0.12 || run < 0.1 + 0.2 * q) return null;
+    const v = 0.4 + nl * 0.25 + 0.5 * hash(x, 9, seed) - 0.34 * q;
     return SAND[v > 0.8 ? 4 : v > 0.55 ? 3 : v > 0.3 ? 2 : 1];
   });
 };
-const pitAt = (r: number, up: number, down: number) => (x: number, y: number): number => { const d = Math.hypot(x, y); return d < r ? up - (up + down) * (1 - d / r) ** 0.8 : up * Math.exp(-(((d - r) / 24) ** 2)); };
-
-/** 4: one claw: straight up out of the giving sand, its broad side to us, open, the light behind it. */
-const claw: SkPose = {
-  ...SK_STAND, x: -58, y: -84, z: -70, pitch: 0, pour: 1, back: 1, under: 0.5, hot: 1.5, t: 0.3,
-  crusher: { elbow: [66, 96, 38], wrist: [70, 84, 96], way: [-0.05, -0.1, 1], part: [0.05, 1, 0.1], open: 1.15 },
-  ground: pitAt(92, 15, 26), heap: [{ c: [0, 0, 0], r: 180 }],
-  spray: [{ c: [0, 0, 4], r: 84, up: 92, front: 34, lean: 0.45, grains: 520, seed: 15, t: 0.22, life: 0.75, slabs: 12 }],
-  sand: (p, st) => { for (const [a, b, d, s] of SHEETS4) sheet(a, b, d, s)(p, st); },
+/** From every edge of the claw and its arm, sand coming down. */
+const offClaw = (P: SkPose, much: number, t: number) => (p: Ink, st: Stage, g: (x: number, y: number) => number): void => {
+  const at = (r: number): V3 => skClaw(P, 'crusher', r), w = skWorld(P, P.crusher.wrist);
+  const spread = P.crusher.open * 0.52;
+  for (const s of [1, -1]) for (const [q0, q1, d, n] of [[0.2, 0.42, 96, 1], [0.46, 0.66, 120, 2], [0.72, 0.95, 132, 3]] as const) {
+    const J = (q: number): V3 => { const m = at(60 + 124 * q); return [m[0], m[1] + s * (24 + 150 * q * Math.sin(spread)) * (1 - 0.18 * q), m[2] - 40 * q * (1 - Math.cos(spread))]; };
+    SHEET(J(q0), J(q1), d * much, 50 + n + (s > 0 ? 9 : 0), t, g)(p, st);
+  }
+  // (off the palm's two ends and the thorns of the arm, not before the arm itself)
+  for (const q of [1, -1]) {
+    SHEET([w[0] + 18, w[1] + q * 34, w[2] + 52], [w[0] + 22, w[1] + q * 60, w[2] + 74], 150 * much, 71 + q, t, g)(p, st);
+    SHEET([w[0] + 20, w[1] + q * 26, w[2] - 14], [w[0] + 20, w[1] + q * 48, w[2] - 8], 80 * much, 75 + q, t, g)(p, st);
+  }
 };
-const SHEETS4: [V3, V3, number, number][] = [
-  [[18, -34, 62], [18, 30, 74], 74, 3], [[20, -44, 118], [20, -20, 96], 96, 5], [[20, 44, 126], [20, 22, 100], 104, 7], [[14, -52, 178], [14, -46, 146], 120, 9], [[14, 62, 176], [14, 50, 140], 110, 11], [[16, 74, 206], [14, 90, 236], 130, 13], [[16, -74, 206], [14, -92, 230], 126, 15], [[24, -20, 92], [24, 24, 96], 84, 17],
-];
-
-/** 5: all of him: his fore part up, his claws thrown wide, his tail unrolled over everything. */
-const whole: SkPose = {
-  ...SK_STAND, x: -10, z: 60, pitch: -16, roll: 0, tail: [166, 142, 104, 54, 6, -34, -72], tailYaw: 40, bend: [0, 4, 8, 10, 10, 8, 6], hot: 1.5, under: 0.7, pour: 1, limp: 0, t: 0.55,
-  feet: SK_STAND.feet.map((q, i): V3 => (i < 2 ? [q[0] + 34, q[1] * 1.04, 30] : [q[0], q[1], 0])),
-  crusher: { elbow: [104, 122, 24], wrist: [122, 156, 34], way: [0.52, 0.8, 0.24], part: [-0.3, -0.14, 0.95], open: 1.25 },
-  spear: { elbow: [100, -122, 24], wrist: [114, -160, 32], way: [0.56, -0.74, 0.3], part: [0.3, 0.3, 0.9], open: 1.2 },
-  ground: pitAt(150, 14, 10), heap: [{ c: [0, 0, 0], r: 250 }],
-  spray: [{ c: [0, 0, 2], r: 156, up: 70, front: 26, lean: 0.8, grains: 420, seed: 25, t: 0.3, life: 0.7, slabs: 14 }],
+export const RISE = 9, HOLD = 8, CLAW = RISE + HOLD;
+const armUp = { elbow: [96, 98, 60] as V3, wrist: [76, 92, 128] as V3, way: [0.02, -0.02, 1] as V3, part: [0.05, 1, 0.06] as V3 };
+const clawAt = track([
+  { f: 0, p: { ...AT, z: -190, pitch: 0, feet: deep(-300), hot: 1.5, under: 0.5, pour: 0, crusher: { ...armUp, open: 0 }, tail: BURIED } },
+  { f: 3, e: 'out', p: { z: -26, crusher: { open: 0.1 } } },
+  { f: 6, e: 'out', p: { z: 24, crusher: { open: 0.8 } } },
+  { f: RISE, e: 'out', p: { z: 17, crusher: { open: 1.2 } } },
+  { f: CLAW, e: 'lin', p: { z: 16, crusher: { open: 1.12 } } },
+]);
+/** The sand over him heaved up, broken where the arm comes through. */
+const dome = (k: number) => (x: number, y: number): number => {
+  const n = lump(x / 24 + 9, y / 24 + 9, 12) - 0.5, hole = Math.hypot(x, y);
+  return (66 * k * Math.exp(-((Math.hypot(x + 50, y + 62) / 128) ** 3)) * (1 + 0.42 * n)) - 60 * k * Math.exp(-((hole / 62) ** 2)) + 13 * k * Math.exp(-(((hole - 56) / 15) ** 2));
 };
-{
-  const W = (q: V3): V3 => skWorld(whole, q);
-  const S: [V3, V3, number, number][] = [];
-  for (const s of [1, -1]) { S.push([W([52, s * 30, 6]), W([20, s * 60, 4]), 66, 31 + s], [W([10, s * 62, 6]), W([-34, s * 58, 6]), 62, 35 + s], [W([112, s * 150, 34]), W([128, s * 190, 60]), 84, 39 + s]); }
-  whole.sand = (p, st) => { for (const [a, b, d, n] of S) sheet(a, b, d, n)(p, st); };
-}
+const claw = (i: number): SkPose => {
+  const P = { ...clawAt(i), arm: 2, back: 1, t: i / 20 }, k = sm(i / 5), ground = dome(k);
+  return { ...P, ground, heap: [{ c: [-34, -40, 0], r: 250 }], sand: offClaw(P, i < 4 ? 0.7 : 1, i / 20),
+    spray: [spray(i * 1.5, 1, { c: [0, 0, 6], r: 60, up: 250, front: 60, lean: 0.34, grains: 520, seed: 15, slabs: 14, wall: 0.7, life: 0.62 }), spray(i * 1.5, 4, { c: [0, 0, 4], r: 84, up: 90, front: 30, lean: 0.6, grains: 200, seed: 16, life: 0.5 })] };
+};
 
-/** What of his back stands out of the sand before he is seen (the wheel lies too deep). */
-const CROWN = /^(spear[A-E]|pole|rag|stone)$/;
-export const SK_SCENE: ReadonlyArray<{ name: string; side: MoreSide; pose: SkPose; him: true | RegExp | false }> = [
-  { name: 'relics', side: 'front', pose: relics, him: false },
-  { name: 'field', side: 'front', pose: field, him: CROWN },
-  { name: 'wander', side: 'front', pose: wander, him: CROWN },
-  { name: 'gone', side: 'front', pose: gone, him: /^spearB$/ },
-  { name: 'claw', side: 'toward', pose: claw, him: /^crusher/ },
-  { name: 'whole', side: 'toward', pose: whole, him: true },
+// ---------------------------------------------------------------------------------------------
+// ALL OF HIM: out of the heap behind his claw; his legs take hold; his tail unrolls over everything; the claw is set down
+
+export const WHOLE = 46, SET = 41, NAMED = 22;
+const wide = { elbow: [104, 122, 24] as V3, wrist: [122, 156, 34] as V3, way: [0.52, 0.8, 0.24] as V3, part: [-0.3, -0.14, 0.95] as V3 };
+const spearOut = { elbow: [100, -122, 24] as V3, wrist: [114, -160, 32] as V3, way: [0.56, -0.74, 0.3] as V3, part: [0.3, 0.3, 0.9] as V3, open: 1.2 };
+const wholeAt = track([
+  { f: 0, p: { ...AT, z: 16, pitch: -8, hot: 1.5, under: 0.9, pour: 1, tail: BURIED, crusher: { ...armUp, open: 1.12 }, spear: { elbow: [110, -70, 4], wrist: [150, -52, 0], way: [1, 0.1, 0], open: 0 } } },
+  { f: 3, e: 'in', p: { z: 34, pitch: -26 } },
+  { f: 8, e: 'out', p: { z: 82, pitch: -34, crusher: { ...armUp, wrist: [96, 118, 116], way: [0.2, 0.5, 0.84], open: 1.3 }, spear: { ...spearOut, way: [0.3, -0.5, 0.8] }, tail: [206, 198, 190, 178, 162, 144, 124] } },
+  { f: 15, p: { z: 58, pitch: -16, crusher: { ...wide, open: 1.25 }, spear: spearOut, tail: [160, 142, 118, 92, 66, 40, 10], tailYaw: 22 } },
+  { f: 21, e: 'out', p: { z: 62, pitch: -15, tail: [132, 108, 78, 46, 18, -16, -64], tailYaw: 26, under: 0.6 } },
+  { f: 25, p: { tail: [138, 114, 82, 46, 12, -26, -74], hot: 1.7 } },
+  { f: 34, p: { z: 60, pitch: -14, tail: [136, 112, 80, 46, 14, -22, -70], hot: 1.4 } },
+  { f: 38, p: { z: 64, pitch: -20, crusher: { elbow: [92, 116, 60], wrist: [104, 132, 104], way: [0.55, 0.12, 0.82], part: [-0.5, 0.75, 0.3], open: 1.2 }, spear: { ...SK_STAND.spear, wrist: [140, -146, 6] }, under: 0.3 } },
+  { f: SET - 1, e: 'in', p: { z: 40, pitch: 6, crusher: { elbow: [114, 108, 16], wrist: [148, 138, 2], way: [0.99, -0.12, -0.1], part: [0.1, 0.94, 0.3], open: 0.7 }, tail: [128, 104, 74, 42, 10, -28, -68], tailYaw: 8, pour: 0.6 } },
+  { f: SET + 1, e: 'lin', p: { z: 38, pitch: 3 } },
+  { f: WHOLE - 1, p: { ...SK_STAND, ...AT, t: 0, bend: [0, 0, 0, 0, 0, 0, 0], under: 0, crusher: SK_STAND.crusher, spear: SK_STAND.spear } },
+]);
+const feetAt = (P: SkPose, f: number): V3[] => SK_STAND.feet.map((r, i): V3 => {
+  const home: V3 = [AT.x + r[0], AT.y + r[1], 0], air = skWorld(P, [r[0] * 1.05 + 9 * Math.sin(f * 0.95 + i * 2.1), r[1] * 0.96, -52 + 10 * Math.cos(f * 0.95 + i * 2.1)]);
+  // (one after another they come over the edge and take hold)
+  const k = sm((f - 7 - i * 1.1) / 5);
+  return [mix(air[0], home[0], k), mix(air[1], home[1], k), Math.max(k > 0.99 ? 0 : -400, mix(air[2], 0, k) + 34 * k * (1 - k))];
+});
+const whole = (i: number): SkPose => {
+  const f = i, P0 = lagged(wholeAt, f, f < 9 ? 0 : 0.35), P = { ...P0, feet: feetAt(P0, f), t: i / 20, arm: mix(2, 1, sm((f - 2) / 12)) };
+  const gone = sm((f - 30) / 13), fall = 1 - sm(f / 5), hole0 = pit(AT.x + 20, AT.y + 20, 128, 26, 17, sm(f / 4) * (1 - gone)), hole = (x: number, y: number): number => { const z = hole0(x + 26 * (lump(x / 34 + 9, y / 34 + 9, 14) - 0.5), y + 26 * (lump(x / 34 + 40, y / 34 + 9, 15) - 0.5)); return z * (z > 0 ? 0.35 + 1.1 * lump(x / 21 + 9, y / 21 + 9, 16) : 1); }, was = dome(fall);
+  const W = (q: V3): V3 => skWorld(P, q), much = sm(f / 6) * (1 - sm((f - 26) / 14));
+  const hit = skClaw({ ...P, ...{ feet: P.feet } }, 'crusher', 146);
+  return { ...P, ground: (x, y) => hole(x, y) + (fall > 0.01 ? was(x, y) : 0), heap: gone < 0.98 || f < 6 ? [{ c: [AT.x + 20, AT.y + 20, 0], r: 250 }] : [],
+    sand: much < 0.05 ? undefined : (p, st, g) => { let n = 80; for (const s of [1, -1]) for (const [a, b, d] of [[[56, s * 30, 6], [22, s * 60, 4], 66], [[14, s * 62, 6], [-36, s * 58, 6], 70], [[112, s * 150, 34], [130, s * 192, 58], 90]] as [V3, V3, number][]) SHEET(W(a), W(b), d * much, n++, i / 20, g)(p, st); },
+    spray: [
+      spray(f * 1.5, 1, { c: [AT.x + 24, AT.y + 24, 4], r: 128, up: 230, front: 58, lean: 0.34, grains: 560, seed: 25, slabs: 18, wall: 1, life: 0.6 }),
+      spray(f * 1.5, 12, { c: [AT.x - 90, AT.y - 40, 0], r: 40, up: 110, front: 70, lean: 0.6, grains: 90, seed: 27, slabs: 4, life: 0.45 }),
+      spray(f * 1.5, SET * 1.5, { c: [hit[0], hit[1], 0], r: 62, up: 120, front: 52, lean: 0.9, grains: 300, seed: 28, slabs: 10, life: 0.5 }),
+    ] };
+};
+const BIG = { w: 1040, h: 820, ax: 500, ay: 560 };
+
+export const SK_SCENE: ReadonlyArray<Set> = [
+  // (as he is seen from afar, before anything: his own things among the rest)
+  { name: 'still', n: 1, side: 'front', can: CAN, him: CROWN, layer: 'things', pose: lifting },
+  { name: 'stillG', n: 1, side: 'front', can: CAN, him: false, layer: 'ground', pose: lifting },
+  { name: 'lift', n: LIFT, side: 'front', can: CAN, him: CROWN, layer: 'things', pose: lifting },
+  { name: 'liftG', n: LIFT, side: 'front', can: CAN, him: false, layer: 'ground', pose: lifting },
+  { name: 'round', n: WAYS, side: 'front', can: CAN, him: CROWN, layer: 'things', pose: round },
+  { name: 'roundG', n: WAYS, side: 'front', can: CAN, him: false, layer: 'ground', pose: round },
+  { name: 'down', n: DOWN, side: 'front', can: CAN, him: CROWN, layer: 'things', pose: downing },
+  { name: 'downG', n: DOWN, side: 'front', can: CAN, him: false, layer: 'ground', pose: downing },
+  { name: 'funnel', n: FUNNEL, side: 'front', can: CAN, him: false, layer: 'ground', pose: funnel },
+  { name: 'claw', n: CLAW, side: 'toward', can: BIG, him: /^crusher/, layer: 'all', pose: claw },
+  { name: 'whole', n: WHOLE, side: 'toward', can: BIG, him: true, layer: 'all', pose: whole },
 ];

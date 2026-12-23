@@ -24,6 +24,7 @@ static var SANDKING_ON := false
 
 const FX := preload("res://scripts/act4/sandking_fx.gd")
 const MK := preload("res://scripts/act4/sandking_marks.gd")
+const SCENE := "res://scripts/boss_cines/sandking.gd"
 const Eye := preload("res://scripts/act4/sandking_eye.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 ## (his own lengths to a tile)
@@ -133,6 +134,9 @@ static func lay(main, at: Vector2, face := Vector2(1, 0)):
 	eye.m = m
 	eye.hero = main.hero
 	ms.add_child(eye)
+	# (HIS ENTRANCE, its own switch on: the old battlefield laid over him: boss_cines/sandking.gd)
+	if ResourceLoader.exists(SCENE):
+		load(SCENE).stand(m, main)
 	return m
 
 
@@ -167,7 +171,7 @@ func aloft(m) -> bool:
 
 
 func shadowless(m) -> bool:
-	return not reachable(m) or _id() == "comeup" and float(act["t"]) < 0.6
+	return m.has_meta("sandking_scene") or not reachable(m) or _id() == "comeup" and float(act["t"]) < 0.6
 
 
 ## (as big as he is, he flashes faintly)
@@ -244,6 +248,9 @@ func _shown(m) -> Dictionary:
 	if m._sprite != null and m._sprite.material == null:
 		m._sprite.material = FX.material()
 	# (unseen, his picture is taken all the same, monster.gd _show: one that is in hand, that none be loaded for nothing)
+	# (under the old battlefield, and all through his entrance: the scene draws him)
+	if m.has_meta("sandking_scene"):
+		return {"hide": true, "list": "idle", "i": 0}
 	if a1.get("grave") != null:
 		return {"hide": true, "list": "hurt", "i": 0}
 	if m.dead:
