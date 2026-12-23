@@ -1,5 +1,6 @@
 # THE WARRIOR MOVES ANEW: the sheet of poses, TODAY above, NEW below, bare; from tools/warrior_moves_look.ts.   python3 tools/warrior_moves_poses.py <scratch dir> <out dir>
-import os, subprocess, sys, warnings
+import os, subprocess, sys, threading, warnings
+from concurrent.futures import ThreadPoolExecutor
 warnings.simplefilter('ignore')
 from PIL import Image, ImageDraw, ImageFont
 tmp, out = sys.argv[1:3]
@@ -12,7 +13,7 @@ M = [('STRIKE, CUT ONE', 'was.strike', '0,4,8,9,10,13,20', 'one', '0,4,8,9,10,14
      ('STRUCK, FROM IN FRONT', 'was.kreel', '0,1,2,3,4,5,6', 'reel', '0,1,3,4,6,8,10', 3), ('STRUCK, FROM BEHIND', 'was.klurch', '0,1,2,3,4,5,6', 'lurch', '0,1,3,5,7,9,10', 5),
      ('THE FALL', 'was.kfall', '2,6,11,18,28,37,46', 'fall', '3,8,13,24,34,42,70', 24), ('AT REST (today he only breathes)', 'was.rear', '0,10,20,30,40,50,59', 'shoulder', '4,12,16,22,36,49,60', 26)]
 def shoot(rows, k, env={}):
-    p = f'{tmp}/_poses.png'
+    p = f'{tmp}/_poses_{threading.get_ident()}.png'
     subprocess.run(['npx', 'tsx', 'tools/warrior_moves_look.ts', p, str(k), *rows], check=True, stdout=subprocess.DEVNULL, env={**os.environ, **env})
     im = Image.open(p).convert('RGB'); n = im.width // (CW * k)
     return [[im.crop((c * CW * k + 1, r * CH * k + 1, (c + 1) * CW * k, (r + 1) * CH * k)) for c in range(n)] for r in range(len(rows))]
@@ -39,11 +40,12 @@ def page(moves, k, path):
         for c in r: o.paste(c, (x, y + 32)); x += c.width
         y += r[0].height + 34
     o.save(path, optimize=True); print(path, o.size)
-page(M, 2, f'{out}/warrior_new_moves.png')
-for i in range(0, len(M), 2): page(M[i:i + 2], 6, f'{out}/warrior_new_moves_x6_{i // 2 + 1}.png')
+with ThreadPoolExecutor(3) as ex:
+    jobs = [ex.submit(page, M, 2, f'{out}/warrior_new_moves.png')] + [ex.submit(page, M[i:i + 2], 6, f'{out}/warrior_new_moves_x6_{i // 2 + 1}.png') for i in range(0, len(M), 2)]
+    for j in jobs: j.result()
 # THE OUTLINES: the greatest picture of each, one flat colour, at one times (and at three beside it), eight sides
 S8 = ['side', 'front', 'toward', 'frontL', 'sideL', 'backL', 'away', 'back']
-one = [shoot([f'{m[3]}:{s}:{m[5]}'], 1, {'FLAT': '1'})[0][0] for m in M for s in S8]
+one = [r[0] for r in shoot([f'{m[3]}:{s}:{m[5]}' for m in M for s in S8], 1, {'FLAT': '1'})]
 o = Image.new('RGB', (300 + 8 * 172, len(M) * 112), BG); d = ImageDraw.Draw(o)
 for r, m in enumerate(M):
     d.text((6, r * 112 + 46), m[0].split(' (')[0], font=F(15), fill='#e8e0ff')

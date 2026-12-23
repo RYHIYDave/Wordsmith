@@ -34,8 +34,8 @@ const CATCH := 10
 const CATCH_AT := 152.0
 ## How far each side turns him to his left (warrior_up.ts WU_SPIN), in the order of BakedHero.SIDES.
 const SPIN := [0.0, 90.0, -45.0, -90.0, -135.0, 180.0, 135.0, 45.0]
-## (the fall's 75 pictures a little quicker than they were drawn, so that he sits before the rules have him up again; then he fades, if he is to rise)
-const FALL_FPS := 36.0
+## (the fall's 75 pictures a third quicker than they were drawn, so that he sits and the light is out before main.gd FALL_SEEN, 2 s; then he fades, if he is to rise)
+const FALL_FPS := 40.0
 const FADE := [2.15, 2.5]
 
 var cut := 0
