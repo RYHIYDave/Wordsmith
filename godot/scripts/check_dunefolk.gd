@@ -113,18 +113,16 @@ func _crowd() -> void:
 		var began := {}
 		var most := {}
 		var lanes := 0
+		var stale := 0
 		var calls := 0
 		var sum := 0.0
 		var n := 0
-		var hits := 0
 		var slow := 0.0
 		while t < 14.0:
 			var t0 := Time.get_ticks_usec()
 			await M.get_tree().process_frame
 			slow = maxf(slow, Performance.get_monitor(Performance.TIME_PROCESS))
 			t += M.get_process_delta_time()
-			if h.life < 1e7 - 0.5:
-				hits += 1
 			h.life = 1e7
 			var now := {}
 			for m in all:
@@ -143,6 +141,10 @@ func _crowd() -> void:
 			for k in now:
 				most[k] = maxi(int(most.get(k, 0)), now[k])
 			lanes = maxi(lanes, S.perils.list.filter(func(p): return p["kind"] == "lane" and float(p["gone"]) <= 0.0).size())
+			# (a line whose shot is gone, a lane whose sweep is over: a mark that no longer counts)
+			for p in S.perils.list:
+				if p["kind"] in ["lane", "aim"] and (not is_instance_valid(p["src"]) or p["src"].dead or p["src"].state != "act"):
+					stale += 1
 			var c := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 			calls = maxi(calls, c)
 			sum += c
@@ -153,9 +155,10 @@ func _crowd() -> void:
 		var count := {}
 		for k in began:
 			count[k] = began[k].size()
-		print("DUNEFOLK CROWD of %d: attacks in 14 s %s; at it at once at most %s; %d blows landed; drawing calls %d with nobody, %.0f on the whole, %d at most; the scripts' longest frame %.1f ms here" % [all.size(), str(count), str(most), hits, bare, sum / maxf(1, n), calls, slow * 1000.0])
+		print("DUNEFOLK CROWD of %d: attacks in 14 s %s; at it at once at most %s; drawing calls %d with nobody, %.0f on the whole, %d at most; the scripts' longest frame %.1f ms here" % [all.size(), str(count), str(most), bare, sum / maxf(1, n), calls, slow * 1000.0])
 		_is(began.size() == (5 if more else 3), "every kind of the pack fought (%d)" % began.size())
 		_is(int(most.get("dune_jackal", 0)) <= 2 and int(most.get("dune_raider", 0)) <= 2, "at most two jackals leaping, two raiders in")
+		_is(stale <= 2, "no line and no lane is left once its blow has gone (%d frames of %d)" % [stale, n])
 		_is(second <= 2, "at most two archers loose within one second (%d)" % second)
 		if more:
 			_is(int(most.get("dune_grub", 0)) <= 2, "at most two grubs bite at once (%d)" % int(most.get("dune_grub", 0)))
