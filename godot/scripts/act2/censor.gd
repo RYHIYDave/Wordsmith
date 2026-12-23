@@ -268,8 +268,8 @@ static func inked(map, x: float, y: float) -> bool:
 	return int(k["on"][ty * map.w + tx]) > 0
 
 
-## (HE PAINTED ANEW, off: HOW LONG HIS INK LIES BEFORE IT BITES, seconds from the blow: whoever stands in it till then is slowed, not hurt; `--inkbites=`)
-static var BITES := 0.0
+## (HE PAINTED ANEW, off: HOW LONG HIS INK LIES BEFORE IT BITES, seconds from the blow: whoever stands in it till then is slowed, not hurt; 0: at once; `--inkbites=` for check_ratking_deadly.gd)
+static var BITES := 1.5
 
 
 ## Whether the tile (x, y) is on lies under ink of his that has lain so long.

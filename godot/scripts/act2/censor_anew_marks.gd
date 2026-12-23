@@ -116,7 +116,7 @@ static func _strokes(P) -> Array:
 				if t < 0.0 or p.has("soak") or t > float(CE.STRIKE["lie"]) - SOAK:
 					continue
 				var f := Vector2(p["fx"], p["fy"])
-				_wet.append([p, Vector2(p["x"], p["y"]) + f * float(p["b"]), f, minf(float(p["a"]) - float(p["b"]), float(CE.STRIKE["speed"]) * t), 0.36])
+				_wet.append([p, Vector2(p["x"], p["y"]) + f * float(p["b"]), f, minf(float(p["a"]) - float(p["b"]), float(CE.STRIKE["speed"]) * t), _half(p)])
 			_:
 				continue
 		if not p.has("no"):
@@ -296,6 +296,11 @@ static func _slash(c: CanvasItem, p: Dictionary, t: float) -> void:
 		_thrown(c, m + Vector2.from_angle(u0) * 2.4, m + Vector2.from_angle(u1) * 2.4, Vector2.from_angle((u0 + u1) / 2.0), q, 26.0 + 9.0 * i, 40 + i)
 
 
+## How wide a line's ink is to either side: by how wide it strikes (`w`; the bristles go wider than the wet of it).
+static func _half(p: Dictionary) -> float:
+	return maxf(0.36, float(p.get("w", 0.0)) * 0.62)
+
+
 ## THE THRUST'S LINE, run out: a wet stroke, its front rearing up; it dries.
 static func _line(c, p: Dictionary, o: Vector2, f: Vector2, reach: float, t: float) -> void:
 	var lie: float = CE.STRIKE["lie"]
@@ -305,23 +310,29 @@ static func _line(c, p: Dictionary, o: Vector2, f: Vector2, reach: float, t: flo
 	var fade := _left_of(p, t, lie)
 	if fade <= 0.0:
 		return
-	_stroke(c, p, 0, o, f, reach, 0.36, head / reach, fade)
+	_stroke(c, p, 0, o, f, reach, _half(p), head / reach, fade)
 	var side := Vector2(f.y, -f.x)
 	var gone := (t - reach / float(CE.STRIKE["speed"])) / 0.3
 	if gone < 1.0:
 		# (its front: a crest of ink, torn, thrown forward and to both sides)
-		var h := 34.0 * (1.0 - maxf(0.0, gone))
+		var wd := _half(p) / 0.36
+		var h := (30.0 + 7.0 * wd) * (1.0 - maxf(0.0, gone))
 		var m := o + f * head
 		var up := _at(m + f * 0.45, h)
-		for i in 5:
-			var s := (i - 2) * 0.17
+		var many := 5 if wd < 1.5 else 9
+		for i in many:
+			var s := (float(i) / (many - 1) - 0.5) * 0.68 * wd
 			var r := _h(i, floori(t * 24.0), 31)
-			var foot := _at(m + side * s - f * 0.25 * absf(s) * 4.0)
-			_tri(c, foot - Vector2(5, 0), foot + Vector2(5, 0), up + Vector2((i - 2) * 7.0, (r - 0.4) * 16.0), BLACK if i % 2 == 0 else DEEP)
-			_tri(c, foot - Vector2(5, 0), foot - Vector2(3, 0), up + Vector2((i - 2) * 7.0, (r - 0.4) * 16.0), LIT if i < 2 else PINK)
+			var foot := _at(m + side * s - f * absf(s) / wd)
+			var fw := 5.0 if many == 5 else 11.0
+			# (low at its two ends, high in the middle, no two alike)
+			var tip := up + _at(side * s) * 0.9 + Vector2(0, (r - 0.4) * 22.0 + 0.45 * h * pow(absf(float(i) / (many - 1) - 0.5) * 2.0, 2.0))
+			_tri(c, foot - Vector2(fw, 0), foot + Vector2(fw, 0), tip, BLACK if i % 2 == 0 else DEEP)
+			if i % 3 != 1:
+				_tri(c, foot - Vector2(fw, 0), foot - Vector2(fw - 2.5, 0), tip, LIT if i * 2 < many - 1 else PINK)
 		for sd in [-1.0, 1.0]:
 			var back := maxf(0.0, head - 1.7)
-			_thrown(c, o + f * back + side * 0.34 * sd, o + f * head + side * 0.34 * sd, side * sd, 0.35 + 0.5 * maxf(0.0, gone), 19.0, 50 + int(sd))
+			_thrown(c, o + f * back + side * 0.34 * wd * sd, o + f * head + side * 0.34 * wd * sd, side * sd, 0.35 + 0.5 * maxf(0.0, gone), 19.0, 50 + int(sd))
 
 
 ## A bar's beginning on the floor, where the brush is set down (its end nearer him as it was marked), and the way it runs.
