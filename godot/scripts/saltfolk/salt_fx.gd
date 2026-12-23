@@ -33,15 +33,15 @@ static func make(kind: String, at: Vector2, reach: float, to := Vector2.RIGHT, s
 			var far := []
 			for i in 9:
 				far.append([r.randf_range(0.0, TAU), r.randf_range(0.35, 1.0)])
-			for i in int(reach * 3.4):
+			for i in int(reach * 6.5):
 				var g: Array = far[r.randi() % 9]
 				var v := pow(r.randf(), 0.7)
-				n.P.append([g[0] + r.randf_range(-0.18, 0.18), float(g[1]) * (0.35 + 0.65 * v), float(g[1]) * v * 7.4 * sqrt(reach / 30.0), 3 if v < 0.3 else (2 if v < 0.75 else 1), DROPS[r.randi() % 5]])
+				n.P.append([g[0] + r.randf_range(-0.18, 0.18), float(g[1]) * (0.35 + 0.65 * v), float(g[1]) * v * 9.0 * sqrt(reach / 30.0), 4 if v < 0.16 else (3 if v < 0.45 else (2 if v < 0.85 else 1)), DROPS[r.randi() % 5]])
 		"jump":
 			n.dur = 0.75
-			for i in int(reach * 2.6):
+			for i in int(reach * 5.0):
 				var a := r.randf_range(0.0, TAU)
-				n.P.append([a, r.randf_range(0.82, 1.05), r.randf_range(0.2, 1.0) * (0.6 + 0.4 * sin(a * 5.0 + r.randf())), 2 if r.randf() < 0.4 else 1, DROPS[r.randi() % 5]])
+				n.P.append([a, r.randf_range(0.82, 1.05), r.randf_range(0.2, 1.0) * (0.6 + 0.4 * sin(a * 5.0 + r.randf())), 3 if r.randf() < 0.2 else (2 if r.randf() < 0.6 else 1), DROPS[r.randi() % 5]])
 		"shards":
 			n.dur = 1.5
 			for i in 34:
@@ -97,7 +97,7 @@ func _draw() -> void:
 		"jump":
 			var k := t / dur
 			for q in P:
-				var up: float = float(q[2]) * size * (3.4 * t - 7.5 * t * t)
+				var up: float = float(q[2]) * size * (5.2 * t - 11.0 * t * t)
 				if up < 0.0:
 					continue
 				var r: float = size * (0.3 + 0.9 * (1.0 - pow(1.0 - k, 2.0))) * float(q[1])

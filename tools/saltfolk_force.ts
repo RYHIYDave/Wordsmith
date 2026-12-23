@@ -1,6 +1,5 @@
 // THE SALT FLAT'S BLOWS, THEIR POINTS FOR THE FORCE CARD, from the sculpts' own joints (docs/art/ATTACK_STANDARD.md 4.4; as tools/desert_force.ts):
 //   node --import tsx tools/saltfolk_force.ts ; node tools/force_card.mjs --body docs/art/attacks/salt/*/force.json
-// And THE FEET: that no foot of the crab's or the cultist's on the floor moves over it while it walks.
 import fs from 'node:fs';
 import { SALTFOLK } from '../src/art/saltfolk_looks';
 import type { Kind } from '../src/art/desert_looks';
