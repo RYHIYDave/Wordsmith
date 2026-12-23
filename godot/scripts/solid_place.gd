@@ -55,6 +55,12 @@ var _clouds_tex: Texture2D
 var _clouded: Array = []
 var _marked: Array = []
 var sky_more := {}
+## A PLACE WITHIN A PLACE (yard_anew.gd: the cell row's inside): laid with nothing beyond it. And whether it rests: not drawn, nothing of it goes.
+var bare := false
+var rests := false
+var _own: Array = []
+## (motes and drips only here, tiles; everywhere if it is empty)
+var dust_in := Rect2()
 ## How far each of the deep's pictures slides with him (0 with the floor, 1 not at all), and from where.
 var deep_far := [0.5, Vector2.ZERO]
 var deep_near := [0.26, Vector2.ZERO]
@@ -277,7 +283,7 @@ func look_data() -> Dictionary:
 ## Laid under and among what main.gd has built: `place`, the node all of it is in; `back`, its lowest layer; `flats`, what lies on the floor.
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	var sh: Array = _open(dir + "shared.solid")
-	open_sky = sh[0].has("sky")
+	open_sky = sh[0].has("sky") and not bare
 	_tones = _colours([sh[0]["day" if by_day else "night"]] + ([sh[0]["cloud_day" if by_day else "cloud"]] if open_sky else []))
 	_path = dir + laying + ".solid"
 	var own: Array = _open(_path)
@@ -285,7 +291,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_base = own[1]
 	if open_sky:
 		_lay_sky(place, back, sh)
-	for f in [] if open_sky else ["far", "near"]:
+	for f in [] if open_sky or bare else ["far", "near"]:
 		var s := Polygon2D.new()
 		s.polygon = PackedVector2Array([Vector2(-900, -520), Vector2(900, -520), Vector2(900, 520), Vector2(-900, 520)])
 		s.texture = ImageTexture.create_from_image(_numbers(dir + "shared.solid", sh[1], sh[0][f]["at"]))
@@ -312,7 +318,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_floor = _numbers(_path, _base, head["floor"]["at"])
 	_floor_tex = ImageTexture.create_from_image(_floor)
 	for p in head["pieces"]:
-		_piece(p, stands)
+		_own.append(_piece(p, stands))
 		_bin(p)
 	for m in head["movers"]:
 		var steps: Array = []
@@ -379,6 +385,22 @@ func under_cloud(at: Vector2) -> bool:
 func hide_marked(hidden: bool) -> void:
 	for s in _marked:
 		s.visible = not hidden
+
+
+## It rests, or wakes: what lies, what stands, what burns and what moves of it not drawn while it does (its ground stays unpacked).
+func rest(v: bool) -> void:
+	rests = v
+	for n in [_under, _flat, _cast, _air] + _deep + _own + _flames.map(func(f): return f[1]):
+		n.visible = not v
+	for m in _movers.values():
+		for i in m["steps"].size():
+			for s in m["steps"][i]:
+				s.visible = i == int(m["shown"]) and not v
+	if v:
+		for k in _shades:
+			for s in _shades[k]:
+				s.queue_free()
+		_shades.clear()
 
 
 ## The waypoint wakes; a warp plays on it (look.gd passes both on): a place that has one draws them.
@@ -473,7 +495,7 @@ func _show(key: String, k: int) -> void:
 		return
 	for i in m["steps"].size():
 		for s in m["steps"][i]:
-			s.visible = i == k
+			s.visible = i == k and not rests
 	m["shown"] = k
 
 
@@ -595,6 +617,9 @@ func _process(dt: float) -> void:
 	_t += dt
 	if hero == null or not is_instance_valid(hero) or _under == null:
 		return
+	if rests:
+		_step_stair(dt)
+		return
 	_stream()
 	var mid := _mid()
 	if open_sky:
@@ -609,7 +634,7 @@ func _process(dt: float) -> void:
 		_deep[0].position = mid
 		_deep[0].material.set_shader_parameter("slid", (sky_at + mid * sky_slides).round())
 		_deep[0].material.set_shader_parameter("gone", _t * 9.0 + 300.0)
-	for i in 0 if open_sky else 2:
+	for i in 0 if open_sky or bare else 2:
 		var d: Array = deep_near if i == 1 else deep_far
 		_deep[i].position = mid
 		_deep[i].material.set_shader_parameter("slid", (mid * (1.0 - float(d[0])) + d[1]).round())
@@ -694,9 +719,10 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 	var lift: float = main.map.lift_at(m.world.x, m.world.y) if main != null and main.map != null else 0.0
 	var foot := Iso.to_screen(m.world.x, m.world.y) - Vector2(0, lift)
 	var home: Transform2D = Transform2D(0.0, -foot) * (_cast.global_transform.affine_inverse() * spr.global_transform)
+	var up: bool = m != hero and _aloft(m)
 	for i in 2:
 		var s: Sprite2D = _shades[id][i]
-		s.visible = spr.modulate.a > 0.5
+		s.visible = spr.modulate.a > 0.5 and not up
 		if i == 0 and here.b < 0.5 and at_floor(m.world + Vector2(1.2, 1.2)).b < 0.5:
 			s.visible = false
 		if not s.visible:
@@ -736,6 +762,12 @@ func _prop_shadow(m: Dictionary) -> void:
 	m["shadow"] = s
 
 
+## (one up on a wall or a roof, floor 2's wall climbers: nothing is opened to show it, and it throws no shadow on the floor)
+static func _aloft(m) -> bool:
+	var h2 = m.get("h2")
+	return h2 != null and h2.has_method("aloft") and h2.aloft(m)
+
+
 # --- seen through ---
 
 ## Whether something that stands is before `at` (dots), at depth `y`, over a box so wide and high round it.
@@ -761,7 +793,7 @@ func _windows(dt: float) -> void:
 	if monsters != null:
 		for m in monsters.list:
 			# (none for one that waits inside a wall: floor 2's wall climbers)
-			if is_instance_valid(m) and not m.dead and m.seen and m.visible and (main == null or main.map == null or main.map.walkable(floori(m.world.x), floori(m.world.y))):
+			if is_instance_valid(m) and not m.dead and m.seen and m.visible and (main == null or main.map == null or main.map.walkable(floori(m.world.x), floori(m.world.y))) and not _aloft(m):
 				var d: float = m.position.distance_squared_to(hp)
 				if d < minf(best, 490000.0) and _hidden(m.position - Vector2(0, 36), m.position.y, Vector2(18, 26)):
 					best = d
@@ -851,7 +883,7 @@ func _motes_of(c: Vector2i) -> Array:
 			var s := c.x * 7919 + c.y * 104729 + i
 			var p := Vector2(c.x + _rand(s, 1), c.y + _rand(s, 2)) * 8.0
 			var z := 0.2 + 3.9 * _rand(s, 3)
-			if at_floor(p + FALL * z).r > 0.5:
+			if at_floor(p + FALL * z).r > 0.5 and (not dust_in.has_area() or (dust_in.has_point(p) and main.map.walkable(floori(p.x), floori(p.y)))):
 				out.append([p, z, _rand(s, 4)])
 		_motes[c] = out
 	return _motes[c]

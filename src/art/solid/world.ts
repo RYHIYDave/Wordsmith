@@ -84,6 +84,10 @@ export type Skin = {
   head?: (c: number, x: number, y: number, z: number, p: number, h: number) => number;
   /** How the foot of it all is lost below (k: 0 at the ground, 1 at FOOT): a tone of the mist, -1 nothing there, 9 as it is. */
   foot?: (k: number, x: number, y: number, z: number, nx: number) => number;
+  /** Where the air in the light is seen (a place whose light comes in by windows: only within its walls). */
+  air?: (x: number, y: number) => boolean;
+  /** Where its light may fall at all (not on what is outside such a place, nor on the heads of walls cut off for the eye). */
+  within?: (x: number, y: number, z: number) => boolean;
 };
 let skin: Skin;
 export type Obj = { f: F3; m: number | F3; x0: number; y0: number; x1: number; y1: number; z0: number; z1: number; stand: boolean; d: number; id: number; lampSafe: boolean; tag: number };
@@ -320,9 +324,11 @@ function march(x: number, y: number, z: number, dx: number, dy: number, dz: numb
   }
   return false;
 }
+/** How high the topmost thing over a place is (-9: nothing). */
+export const topAt = (x: number, y: number): number => (march(x, y, TOP, 0, 0, -1, TOP + 1, false) ? TOP - mt : -9);
 /** Whether the light falls on this place. */
 export function sees(x: number, y: number, z: number, nx: number, ny: number, nz: number): boolean {
-  if (!passes(x, y, z)) return false;
+  if (!passes(x, y, z) || (skin.within && !skin.within(x, y, z))) return false;
   const px = x + nx * 0.02 + LX * 0.012, py = y + ny * 0.02 + LY * 0.012, pz = z + nz * 0.02 + LZ * 0.012;
   return !march(px, py, pz, LX, LY, LZ, mx(0.1, (CEIL - pz) / LZ), false);
 }
@@ -402,7 +408,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   if (!mirrored && !skin.sky && pz > -0.2) {
     let air = 0;
     const fx = px + AX * pz, fy = py + AY * pz; // (its place on the mask, and how that goes as the eye's line rises)
-    for (let h = 0.15; h < 4.6 - pz; h += 0.09) air += within(fx + (K + AX) * h, fy + (K + AY) * h);
+    for (let h = 0.15; h < 4.6 - pz; h += 0.09) if (!skin.air || skin.air(px + K * h, py + K * h)) air += within(fx + (K + AX) * h, fy + (K + AY) * h);
     const thick = air * 0.09;
     if (!lit) v += thick > 1.7 ? 1.7 : thick > 0.35 ? 1.0 : 0;
   }

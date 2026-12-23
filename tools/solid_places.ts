@@ -33,6 +33,7 @@ export function today(name: string): { layout: Layout; things: Thing[]; arches: 
   return { layout, things, arches, gate: read(`godot/assets/${name}/gate.json`) };
 }
 import { MIST as YARD_MIST, layYard } from '../src/art/yard_anew';
+import { layRow } from '../src/art/row_anew';
 import * as YD from '../src/art/yard_deep';
 export const PLACES: Record<string, Place> = {
   tomb: {
@@ -43,8 +44,9 @@ export const PLACES: Record<string, Place> = {
     },
   },
   yard: {
-    out: 'godot/assets/yard_anew', layings: ['floor2v3', 'floor2v3_n1', 'floor2v3_n2', 'floor2v3_n3'], mist: YARD_MIST,
-    lay: (name) => layYard({ layout: read(`godot/assets/${name}/layout.json`) as Layout, things: once(read(`godot/assets/looks/${name}.json`).items) }),
+    // (`<laying>_row`: the inside of its cell row, a file of its own)
+    out: 'godot/assets/yard_anew', layings: ['', '_n1', '_n2', '_n3'].flatMap((n) => [`floor2v3${n}`, `floor2v3${n}_row`]), mist: YARD_MIST,
+    lay: (name) => name.endsWith('_row') ? layRow(read(`godot/assets/${name.slice(0, -4)}/layout.json`) as Layout) : layYard({ layout: read(`godot/assets/${name}/layout.json`) as Layout, things: once(read(`godot/assets/looks/${name}.json`).items) }),
     sky: {
       pictures: [['far', YD.PW, YD.PH, (x, y) => { YD.ready(); return YD.dot(x, y); }], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)]],
       tones: YD.tones, more: { moon: [YD.MOON.x, YD.MOON.y], skies: YD.SKY, bridge: [YD.BRIDGE.x0, YD.BRIDGE.x1, YD.BRIDGE.y] },

@@ -462,7 +462,7 @@ function thing(t: Thing): void {
 
 // --- what moves ---
 /** One thing of the place that changes: its pictures, step by step (`steps`: the things it is at each), and which of the game's it is. */
-export type Mover = { kind: 'door' | 'prop' | 'stair'; i: number; steps: (Parameters<typeof A.add>[0][] | null)[]; well?: Parameters<typeof A.withWell>[0]; x: number; y: number };
+export type Mover = { kind: 'door' | 'prop' | 'stair' | 'cell' | 'gate'; i: number; steps: (Parameters<typeof A.add>[0][] | null)[]; well?: Parameters<typeof A.withWell>[0]; x: number; y: number };
 function chestOf(X: number, Y: number, G: number, open: boolean): Parameters<typeof A.add>[0][] {
   // (the king's coffer: pale stone bound in brass)
   const f = (a: number, b: number, z: number): number => {

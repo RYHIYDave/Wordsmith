@@ -3,7 +3,7 @@
 ##   THE WIND: straw and leaves driven over the stones, flames laid over, all one way. RAVENS on the battlements, that fly up as a fight begins.
 ##   A LANTERN that goes over the far bridge. THE WAYPOINT'S own light.
 ##   HIS GREAT GALLOWS: its three nooses swing, and their shadows with them, over his ground and over the boards of his scaffold.
-##   THE CELL ROW: from outside one great house (marked pieces); while he is inside cell_row.gd draws it, as today, and the house is not drawn.
+##   THE CELL ROW: from outside one great house; while he is inside, the yards rest and its inside is drawn (row_anew.gd).
 ##   WHAT THE GAME ASKS OF TODAY'S LOOK: where his scaffold and his gate stand (his entrance), the traps' small pictures.
 extends "res://scripts/solid_place.gd"
 
@@ -12,6 +12,10 @@ const Packed := preload("res://scripts/packed.gd")
 const LOOKS := "res://assets/looks/"
 
 var _today := {}
+## The cell row's inside (row_anew.gd), a place of its own that wakes while he is in it; null where its file has not been made.
+var row = null
+var _hid: Array = []
+var _slates: Array = []   # [place, speed, thrown at, its own number]
 var _indoors := false
 var _awake := false
 var _warp := -1.0
@@ -124,11 +128,76 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		r.draw.connect(_draw_raven.bind(e))
 		_ravens.append(e)
 		n += 1
+	if made(HERE, laying + "_row"):
+		row = preload("res://scripts/row_anew.gd").new()
+		row.main = main
+		row.hero = hero
+		row.monsters = monsters
+		row.stands = stands
+		row.loot = loot
+		row.laying = laying + "_row"
+		row.by_day = false
+		place.add_child(row)
+		row.lay(place, back, floor_layer)
+		row.rest(true)
 
 
+## He goes into the cell row, or comes out of it: its inside wakes and the yards rest; or the other way.
 func hide_marked(hidden: bool) -> void:
-	super(hidden)
+	if row == null:
+		super(hidden)
+		_indoors = hidden
+		return
+	if hidden == _indoors:
+		return
 	_indoors = hidden
+	rest(hidden)
+	if hidden:
+		_hid = []
+		for q in _ropes + [_rope_shade, _deck_shade, _lantern, _way] + _ravens.map(func(e): return e[0]):
+			if q != null and q.visible:
+				q.visible = false
+				_hid.append(q)
+	else:
+		for q in _hid:
+			q.visible = true
+	row.monsters = monsters
+	row.loot = loot
+	row.rest(not hidden)
+	# (what else lies or stands out in the yards: its traps, what was dropped there)
+	for c in main.look.flat_layer.get_children():
+		var tr = c.get("traps")
+		if tr != null:
+			c.visible = not hidden
+			for z in tr._traps:
+				for s in z["spikes"]:
+					s[0].self_modulate.a = 0.0 if hidden else 1.0
+	if loot != null and is_instance_valid(loot):
+		for d in loot._drops:
+			if d.get("node") != null and is_instance_valid(d["node"]) and d.get("at") is Vector2 and not row.dust_in.has_point(d["at"]):
+				d["node"].self_modulate.a = 0.0 if hidden else 1.0
+
+
+## How a wall is where a climber comes over it (climber.gd): its front tile and which way in; [] where this laying says nothing of it.
+func way_over(t: Vector2i, ox: int) -> Array:
+	return (head["more"].get("over", {}) as Dictionary).get("%d,%d,%d" % [t.x, t.y, ox], [])
+
+
+## Slates broken off the roof under what slides down it.
+func slates(at: Vector2, out: Vector2) -> void:
+	var way := Vector2(out.x - out.y, (out.x + out.y) * 0.5) * 60.0
+	for i in 2:
+		var r := _rand(_slates.size() + int(_t * 97.0), i)
+		var q := _rand(int(at.x) + i * 5, int(at.y))
+		_slates.append([at + Vector2((r - 0.5) * 34.0, (q - 0.5) * 8.0), way * (0.5 + q) + Vector2((r - 0.5) * 120.0, -70.0 - 90.0 * q), _t, r])
+	_burst(at, 2, 30.0)
+
+
+## The far gate of the cell row so far up (0 to 1): seen from the yard and from within.
+func show_gate(up: float) -> void:
+	for p in [self, row]:
+		if p != null and p._movers.has("gate0"):
+			p._show("gate0", roundi(up * (p._movers["gate0"]["steps"].size() - 1)))
 
 
 func way_woken() -> void:
@@ -141,7 +210,7 @@ func way_warp(from: float) -> void:
 
 func _process(dt: float) -> void:
 	super(dt)
-	if hero == null or not is_instance_valid(hero) or _way == null:
+	if hero == null or not is_instance_valid(hero) or _way == null or rests:
 		return
 	# (today's floor 2 sets the dark round the glass by where he is, each frame: main.gd, look.gd vignette_now)
 	if not _indoors and main != null and main._veil != null:
@@ -334,6 +403,17 @@ func _draw_air() -> void:
 	if _indoors:
 		return
 	var mid := _mid()
+	var left: Array = []
+	for q in _slates:
+		var u: float = _t - q[2]
+		if u > 0.85:
+			continue
+		left.append(q)
+		_air.draw_set_transform((q[0] + q[1] * u + Vector2(0, 260.0 * u * u)).round(), floorf(u * 14.0 + q[3] * 6.0) * 0.6, Vector2.ONE)
+		_air.draw_rect(Rect2(-6, -4, 12, 7), Color(0.07, 0.10, 0.2))
+		_air.draw_rect(Rect2(-5, -3, 10, 4), [Color("#305872"), Color("#44708a"), Color("#6c9098")][int(q[3] * 3.0) % 3])
+	_slates = left
+	_air.draw_set_transform(Vector2.ZERO)
 	# (the wind: straw and leaves driven low over the stones, all one way, turning as they go)
 	for i in 26:
 		var v := 130.0 + 120.0 * _rand(i, 7)
