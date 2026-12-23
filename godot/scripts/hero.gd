@@ -3533,14 +3533,24 @@ func ride_end() -> void:
 ## What of him is hidden (`pts`, hide_clip.gd's blocks; none: he is whole). With his pictures packed (ink.gd) his own two nodes read
 ## them through a material of their own each, cut the same: they cannot share his scarf's.
 func _clip_at(pts: PackedVector2Array) -> void:
+	_hid = pts
 	HideClip.apply(self, pts)
-	if not Ink.any:
+	if not Ink.any or _sprite == null or not Ink.listed(_sprite.texture):
 		return
 	for c in [_sprite, _phased]:
 		if c != null:
-			if c.use_parent_material and Ink.listed(_sprite.texture):
-				c.use_parent_material = false
+			c.use_parent_material = false
 			HideClip.apply(c, pts)
+
+
+## (`_hid`: what was hidden of him as he was last placed) His picture put on him: his first, a hero just made, has come since then.
+var _hid := PackedVector2Array()
+
+
+func _wear(tex: Texture2D) -> void:
+	Ink.wear(_sprite, tex)
+	if _sprite.use_parent_material and Ink.listed(tex):
+		_clip_at(_hid)
 
 
 func _place() -> void:
@@ -3634,7 +3644,7 @@ func _show() -> void:
 			own_art = _town_moves(side, own[0])
 		if not own.is_empty() and own_art.count(side, own[0]) > 0:
 			var g := own_art.frame(side, own[0], clampi(own[1], 0, own_art.count(side, own[0]) - 1))
-			Ink.wear(_sprite, g["tex"])
+			_wear(g["tex"])
 			_sprite.offset = g["offset"]
 			_sprite.scale = Vector2(-1.0 if _flip else 1.0, 1.0) * float(g["scale"])
 			_sprite.self_modulate = _hit_tint()
@@ -3664,7 +3674,7 @@ func _show() -> void:
 	else:
 		i = int(_t * (idle_fps() if _list == BakedHero.IDLE else RUN_FPS)) % n
 	var f := shown.frame(side, _list, i)
-	Ink.wear(_sprite, f["tex"])
+	_wear(f["tex"])
 	_sprite.offset = f["offset"]
 	_sprite.scale = Vector2.ONE * float(f["scale"])
 	_sprite.self_modulate = _hit_tint()
@@ -3699,7 +3709,7 @@ func _show_roll(side: int) -> bool:
 	if n == 0:
 		return false
 	var g := shown.frame(side, lk[0], clampi(lk[1], 0, n - 1))
-	Ink.wear(_sprite, g["tex"])
+	_wear(g["tex"])
 	_sprite.offset = g["offset"]
 	_sprite.scale = Vector2((-1.0 if _flip else 1.0) * float(lk[2]), float(lk[3])) * float(g["scale"])
 	_sprite.self_modulate = Color(1, 1, 1, float(lk[4]))
@@ -3718,7 +3728,7 @@ func _show_fling(side: int) -> bool:
 	if n == 0:
 		return false
 	var g := shown.frame(side, int(fling_pic[0]), clampi(int(float(fling_pic[1]) * n), 0, n - 1))
-	Ink.wear(_sprite, g["tex"])
+	_wear(g["tex"])
 	_sprite.offset = g["offset"]
 	_sprite.scale = Vector2(-1.0 if _flip else 1.0, 1.0) * float(g["scale"])
 	_sprite.self_modulate = Color.WHITE
