@@ -44,7 +44,9 @@ const hash3 = (a: number, b: number, c: number, s: number): number => {
 };
 
 /** His canvas: room for him standing, his fists swung out, a block raised over his head. */
-export const UF2_CANVAS = { w: 640, h: 580, ax: 300, ay: 420 } as const;
+/** (CUT PICTURES, 23 Dec 2026: more room every way, by eights: the slabs and the dust of his `tearFree`, his heap as he shatters and
+ *  the dust off his blows were cut flat at its edges. His grain is measured from the canvas as it was, 300 and 420 to his feet.) */
+export const UF2_CANVAS = { w: 1120, h: 1000, ax: 300 + 240, ay: 420 + 64 } as const;
 
 // HIS COLOURS: the statue's dark granite polished to a cold sheen; the raw rock warmer and rough; the quarrymen's iron and rope; the fire
 const STATUE0: Ramp = ['#111420', '#222839', '#394256', '#5b677f', '#909cb4'];
@@ -483,7 +485,7 @@ export function sculptUnfinished2(view: PaintView, pose: Partial<UfPose> = {}, y
     // (the fire's own light on the stone about the mark)
     if (glow > 0.15 && Math.abs(l) < MARK_K * 1.15 && u > MARK_U - MARK_K * 1.5 && u < MARK_U + MARK_K * 1.3) {
       const d = Math.hypot(l / (MARK_K * 1.15), (u - MARK_U + 2) / (MARK_K * 1.45));
-      if (d < 1 && d > 0.72 && hash(Math.floor(h.x / 2), Math.floor(h.y / 2), 5) < 0.4) return EYE[0];
+      if (d < 1 && d > 0.72 && hash(Math.floor((h.x - (size.ax - 300)) / 2), Math.floor((h.y - (size.ay - 420)) / 2), 5) < 0.4) return EYE[0];
     }
     return null;
   };

@@ -267,6 +267,9 @@ export function boarSoles(P: BoarPose): V3[] {
 }
 
 // ITS HEAD AND NECK: a short, thick neck under the hump; a big wedge of a head carried low; a long snout to a flat disc.
+export function headAt(P: BoarPose): ReturnType<typeof headOf> {
+  return headOf(P);
+}
 function headOf(P: BoarPose): { at: (fwd: number, out: number, up: number) => V3; f: V3; l: V3; u: V3 } {
   // (the head turns and drops about its poll, behind its ears)
   const poll = boarAt(P, [19, 0, 26]);
@@ -4572,3 +4575,6 @@ export function paintBlightTree(n: number, u: number): Painted {
   const lights = paintBits(st, bits, [tr.at[0], tr.at[1], 20]);
   return { px: st.whole(ENEMY_RIM), lights } as Painted;
 }
+
+/** His own pieces, for his entrance (art/wordsmith_entrance.ts): the same man, posed anew; nothing here is changed for it. */
+export { arm as wsArm, gripHand as wsGripHand, head as wsHead, robe as wsRobe, staff as wsStaff, IRON as WS_IRON };

@@ -41,6 +41,7 @@ const _Warden2F := preload("res://scripts/act1/warden2.gd")
 const Melds52T := preload("res://scripts/melds52.gd")
 const SceneSafe := preload("res://scripts/scene_safe.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
+const CultAnew := preload("res://scripts/cult_anew.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
 const Iso := preload("res://scripts/iso.gd")
@@ -71,6 +72,7 @@ const CHAIN_TEXT := Color("#f2eee6")
 const CHAIN_EDGE := Color("#9a98a8")
 const Stoker := preload("res://scripts/stoker.gd")
 const Fleshmancer := preload("res://scripts/fleshmancer.gd")
+const FleshAnew := preload("res://scripts/fleshmancer_anew.gd")
 const MiniFm := preload("res://scripts/minifm.gd")
 const Keybearers := preload("res://scripts/keybearers.gd")
 ## (FLOOR 2 LONGER, THE CELL ROW: the turnkey, by his own rules: turnkey.gd; cell_row.gd)
@@ -572,6 +574,8 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 	if str(m.get("row", "")) == "turnkey":
 		h2 = Turnkey.new()
 		h2.begun(self)
+	if Dead2.DEAD_ANEW:
+		Dead2.dress(self)
 
 
 ## Called up out of the ground (the Warden's dead): `secs` till it is out, its pictures `list` (the breach's: its golem's "heapRise",
@@ -580,6 +584,8 @@ func rise(secs: float, list := "crawl") -> void:
 	state = "rise"
 	_t = secs
 	_set_list(list, true)
+	if not dead2.is_empty():
+		Dead2.rising(self, list)
 
 
 ## ARRIVALS (game/arrivals.ts; game.ts arriveFrom, updateRisers; render/arrivals.ts): coming in up out of a rift in the floor, its
@@ -620,6 +626,8 @@ func _ready() -> void:
 	add_child(_over)
 	_place()
 	_show()
+	if not dead2.is_empty():
+		Dead2.lay(self)
 
 
 func step(dt: float, hero) -> void:
@@ -2458,6 +2466,69 @@ const SAY_BESIDE := 44.0
 ## the band of writing at its top (SAY_TOP_BAND), beside his head on the side with room (lower down his side, to his middle, as far as
 ## the screen's top asks), no tail; else under his feet.
 func _say_place() -> Dictionary:
+	var at := _say_near()
+	return _say_inside(at) if _say_clear and not _in_opening() and _in_entrance() else at
+
+
+## (BOSS INTROS, every boss's entrance) HIS LINE NEVER LEAVES THE PICTURE: where the place found for it is off the screen or on a bar (a
+## tablet's screen, close in), it is pushed in, a small margin from the edge; where it would then lie on his face, or over much more of him
+## than it did, it goes to his other side; and with no room there, or none anywhere by him to begin with, to a place of its own under the
+## upper bar, in the middle, and stays there while it is up. A line that is whole on the screen is not touched.
+var _say_moved := {}
+
+
+func _say_inside(at: Dictionary) -> Dictionary:
+	var C = load("res://scripts/boss_cine.gd")._on
+	var bar := 0.0
+	if not C._rects.is_empty() and (C._rects[0] as ColorRect).visible:
+		bar = (C._rects[0] as ColorRect).size.y
+	var w := PF.width(_said) + 10.0
+	var xf := _to_view()
+	var view := _over.get_viewport_rect()
+	var edge := SLIP_EDGE * xf.get_scale().y
+	var room := Rect2(view.position + Vector2(0, bar), view.size - Vector2(0, 2.0 * bar))
+	# (as big as it is drawn: say_big)
+	var big := say_big()
+	var slip := func(x: float, y: float) -> Rect2:
+		return xf * say_grown(Rect2(x - w / 2.0, y - 7.0, w, 21.0), {"x": x, "y": y, "tail": bool(at["tail"]) and x == float(at["x"])}, big)
+	var how: String = str(_say_moved["how"]) if _say_moved.get("frame", -1) == _said_frame else ""
+	if how == "":
+		var r: Rect2 = slip.call(float(at["x"]), float(at["y"]))
+		if room.encloses(r):
+			return at
+		how = "band"
+		if not at.get("last", false):
+			var head := _head() + _lift / 2.0
+			var face_at: Rect2 = xf * Rect2(-14.0, -head - 8.0, 28.0, 34.0)
+			var him: Rect2 = xf * Rect2((C._now_box().position - position) / 2.0, C._now_box().size / 2.0)
+			var clear := func(q: Rect2) -> bool:
+				return room.grow(-edge + 0.5).encloses(q) and not q.intersects(face_at) \
+					and q.intersection(him).get_area() - r.intersection(him).get_area() <= 0.15 * him.get_area()
+			if clear.call(_pushed(r, room.grow(-edge))):
+				how = "pushed"
+			elif clear.call(_pushed(slip.call(-float(at["x"]), float(at["y"])), room.grow(-edge))):
+				how = "other"
+		_say_moved = {"frame": _said_frame, "how": how}
+	var to: Rect2
+	if how == "band":
+		var size: Vector2 = xf.get_scale() * Vector2(w, 21.0) * big
+		to = Rect2(Vector2(view.get_center().x - size.x / 2.0, room.position.y + edge), size)
+	else:
+		to = _pushed(slip.call(float(at["x"]) * (-1.0 if how == "other" else 1.0), float(at["y"])), room.grow(-edge))
+	var p: Vector2 = xf.affine_inverse() * to.position
+	return {"x": p.x + w / 2.0, "y": p.y + 7.0, "tail": false, "put": true}
+
+
+## `r` moved the least it can be to lie inside `room`.
+func _pushed(r: Rect2, room: Rect2) -> Rect2:
+	var p := r.position
+	for ax in 2:
+		p[ax] = maxf(room.position[ax], minf(p[ax], room.end[ax] - r.size[ax]))
+	return Rect2(p, r.size)
+
+
+## (where it stands by him, as far as there is room: `last`, there was none and it lies under his feet)
+func _say_near() -> Dictionary:
 	if not _say_clear or _in_opening():
 		return {"x": say_off.x, "y": say_off.y - _said_lift, "tail": true}
 	var w := PF.width(_said) + 10.0
@@ -2466,6 +2537,7 @@ func _say_place() -> Dictionary:
 	var view := _over.get_viewport_rect()
 	var k := xf.get_scale().y
 	var edge := SLIP_EDGE * k
+	var big := say_big()
 	# (the slip and all it may cover: from 7 px over its letters' top, rising 4, to 14 px under it, its tail's tip 13)
 	# (BOSS INTROS: in a boss's entrance the black bars take the screen's top and foot (boss_cine.gd): his line kept clear of both)
 	var bar := 0.0
@@ -2473,11 +2545,11 @@ func _say_place() -> Dictionary:
 		var C = load("res://scripts/boss_cine.gd")._on
 		if not C._rects.is_empty() and (C._rects[0] as ColorRect).visible:
 			bar = (C._rects[0] as ColorRect).size.y
+	var over := -(head + 4.0 + 13.0)
 	var fits := func(x: float, y: float) -> bool:
-		var r: Rect2 = xf * Rect2(x - w / 2.0, y - 7.0, w, 21.0)
+		var r: Rect2 = xf * say_grown(Rect2(x - w / 2.0, y - 7.0, w, 21.0), {"x": x, "y": y, "tail": y == over and x == 0.0}, big)
 		return r.position.y >= view.position.y + (bar + edge if bar > 0.0 else maxf(edge, SAY_TOP_BAND)) and r.end.y <= view.end.y - edge - bar \
 			and r.position.x >= view.position.x + edge and r.end.x <= view.end.x - edge
-	var over := -(head + 4.0 + 13.0)
 	# (BOSS INTROS: a line said in his entrance stands where it began for as long as it is up; beside his head on the side he faces
 	# first, between him and the hero, then over it)
 	var cine := _in_entrance()
@@ -2504,7 +2576,8 @@ func _say_place() -> Dictionary:
 		_say_kept = {"frame": _said_frame, "at": {"x": 0.0, "y": over, "tail": true}}
 		return _say_kept["at"]
 	if cine:
-		_say_kept = {"frame": _said_frame, "at": {"x": 0.0, "y": 6.0, "tail": false}}
+		_say_kept = {"frame": _said_frame, "at": {"x": 0.0, "y": 6.0, "tail": false, "last": true}}
+		return _say_kept["at"]
 	return {"x": 0.0, "y": 6.0, "tail": false}
 
 
@@ -2512,13 +2585,45 @@ func _say_place() -> Dictionary:
 ## waits at his work before it))
 func _in_entrance() -> bool:
 	var c = load("res://scripts/boss_cine.gd")._on
-	return c != null and is_instance_valid(c) and c.m == self and not c.waiting
+	return c != null and is_instance_valid(c) and (c.m == self or c.other == self) and not c.waiting
 
 
 ## (his opening holds the screen: act1/unfinished_cine.gd, till its bars begin to go)
 func _in_opening() -> bool:
 	var c = load("res://scripts/act1/unfinished_cine.gd")._on
 	return c != null and is_instance_valid(c) and not c._out
+
+
+## (BOSS INTROS: ONE SIZE FOR EVERY LINE SAID IN AN ENTRANCE, boss_cine.gd LINE_BIG, whatever its camera does) How much bigger than the
+## place round it his line is drawn now: 1 out of an entrance; as the framing goes out it goes back with it to the fight's own size.
+func say_big() -> float:
+	if not _in_entrance() or not is_inside_tree():
+		return 1.0
+	var C = load("res://scripts/boss_cine.gd")
+	if not C.LINE_ONE_SIZE:
+		return 1.0
+	var z: float = get_viewport().get_canvas_transform().get_scale().x
+	return lerpf(1.0, float(C.LINE_BIG), float(C._on._k) if C._on._out else 1.0) / maxf(0.1, z)
+
+
+## A box of a line (`at`: its middle `x`, its letters' top `y`, game pixels, `tail`) as it is when the line is drawn `big` times: grown from the end
+## that is nearest him, so that it stays as far from him as it was put: beside him its near edge, over him its tail, under him its top (`put`:
+## its box's own corner is its place: _say_inside).
+func say_grown(r: Rect2, at: Dictionary, big: float) -> Rect2:
+	var from := _say_from(at)
+	return Rect2(from + (r.position - from) * big, r.size * big)
+
+
+func _say_from(at: Dictionary) -> Vector2:
+	var x := float(at["x"])
+	var y := float(at["y"])
+	if at.get("put", false):
+		return Vector2(x - (PF.width(_said) + 10.0) / 2.0, y - 7.0)
+	if at["tail"]:
+		return Vector2(x, y + 14.0)
+	if absf(x) < 1.0:
+		return Vector2(x, y - 3.0)
+	return Vector2(x - signf(x) * (PF.width(_said) + 10.0) / 2.0, y + 4.0)
 
 
 ## (say_over) His line drawn by a node of its own, made once, after his picture and so over it.
@@ -2531,9 +2636,11 @@ func _say_over_node() -> void:
 		_say_node.draw.connect(func() -> void:
 			if _said_t <= 0.0 or dead:
 				return
-			_say_node.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 			var t := _said_secs - _said_t
 			var at := _say_place()
+			var big := say_big()
+			var from := _say_from(at)
+			_say_node.draw_set_transform(from * 2.0 * (1.0 - big), 0.0, Vector2(2, 2) * big)
 			_say_slip_at(_say_node, float(at["x"]), float(at["y"]) - roundf(minf(1.0, t / 0.12) * 4.0), bool(at["tail"])))
 		add_child(_say_node)
 	_say_node.queue_redraw()
@@ -2646,7 +2753,14 @@ func _die() -> void:
 		mgr.hero.killed(self)
 		# (and his word on a big kill: game.ts quip, speech.gd)
 		if mgr.main != null and mgr.main._speech != null:
-			mgr.main._speech.killed(self)
+			if art != null and art.name == FleshAnew.DRAWN:
+				# (the hero holds his tongue till the pit has closed: his line stood over the whole of that death)
+				var talk = mgr.main._speech
+				get_tree().create_timer(FleshAnew.QUIET).timeout.connect(func() -> void:
+					if is_instance_valid(self) and is_instance_valid(mgr):
+						talk.killed(self))
+			else:
+				mgr.main._speech.killed(self)
 	# (THE WARLOCK: a cursed one dying spreads every burn on it to those near it: game.ts kill, spreadBurns)
 	if curse_t > 0.0:
 		mgr.spread_burns(self)
@@ -2751,7 +2865,7 @@ func _place() -> void:
 		# (the dagger cultist's frenzy: his pictures carry him along the way they face, and the rules the way he truly faces, so
 		# his picture is drawn back by what it carries him: action_f4.ts frenzyShift)
 		var shift := Vector2.ZERO
-		if _move >= 0 and _move < _moves.size() and (state == "windup" or state == "recover") and _moves[_move]["id"] == "frenzy":
+		if _move >= 0 and _move < _moves.size() and (state == "windup" or state == "recover") and _moves[_move]["id"] == "frenzy" and not CultAnew.on(self):
 			var c := MM.frenzy_at(MM.move_age(state, _t, _moves[_move]["windup"], _moves[_move]["recover"]))
 			var ahead := MM.picture_ahead(face)
 			shift = Vector2(-roundf((ahead.x - ahead.y) * 16.0 * c), -roundf((ahead.x + ahead.y) * 8.0 * c)) * 2.0
@@ -2798,7 +2912,7 @@ func _show() -> void:
 	if held:
 		i = 0
 	# (one with rules of its own may be shown otherwise: a rubbling still a pile, a crawler under the lip, a vulture frozen aloft)
-	var own: Dictionary = h2.shown(self) if h2 != null and h2.has_method("shown") else {}
+	var own: Dictionary = h2.shown(self) if h2 != null and h2.has_method("shown") else ({} if dead2.is_empty() else Dead2.shown(self))
 	# (THE WARDEN DRAWN ANEW: hurt and staggered, his standing changed for them: act1/warden2.gd)
 	if art.name == _Warden2F.DRAWN:
 		own = _Warden2F.shown(self)
@@ -2807,13 +2921,29 @@ func _show() -> void:
 		list = own["list"]
 		i = clampi(int(own["i"]), 0, art.count(0, list) - 1)
 	# (one painted truly from all eight sides, never mirrored: the endless boss; the Troll Chieftain redrawn, act1/warchief.gd)
-	var f := art.frame(face.x, face.y, list, i, kind == "wsboss" or ((kind == "warchief" or kind == "foreman" or kind == "unfinished" or kind == "warden") and art.sides == 8) or (art.sides == 8 and (art.name in CELL_ROW_FIGURES or art.name in CLIMBER_FIGURES)))
+	# (THE CULT ANEW, behind cult_anew.gd CULT_ANEW: another picture of the same moment, the old figure's never asked for)
+	var anew: bool = CultAnew.CULT_ANEW and CultAnew.on(self)
+	if dead and art.name == FleshAnew.DRAWN:
+		FleshAnew.fallen(self, _dead_for)
+	var f: Dictionary = CultAnew.frame_of(self, "idle" if held else _list) if anew else art.frame(face.x, face.y, list, i, kind == "wsboss" or ((kind == "warchief" or kind == "foreman" or kind == "unfinished" or kind == "warden") and art.sides == 8) or (art.sides == 8 and (art.name in CELL_ROW_FIGURES or art.name in CLIMBER_FIGURES)))
+	if anew and f.is_empty():
+		if _sprite.texture != null:
+			_sprite.texture = null
+			_lit_f = {}
+			_lights.queue_redraw()
+		return
 	var had: bool = not (_lit_f.get("lights", []) as Array).is_empty()
 	_lit_f = f
 	if had or not (f.get("lights", []) as Array).is_empty():
 		_lights.queue_redraw()
+	if kind == "fleshmancer" or FleshAnew.anew(art):
+		FleshAnew.dress(_sprite, art, _list)
 	_sprite.texture = f["tex"]
 	_sprite.offset = f["offset"]
+	if FleshAnew.anew(art):
+		FleshAnew.part(self, mgr.hero if mgr != null else null)
+	if dead and kind == "fleshmancer":
+		_sprite.offset.y -= FleshAnew.still_up(self, _dead_for)
 	_sprite.flip_h = f["flip"]
 	_sprite.scale = Vector2.ONE * float(f["scale"]) * look
 	# (a body as big as the Moth's flashes fainter: render.ts, its kind's own Act1Fx.flash)
@@ -2950,12 +3080,18 @@ const Looks := preload("res://scripts/fx_looks.gd")
 const BarsByFigure := preload("res://scripts/bars_by_figure.gd")
 const BossFear := preload("res://scripts/boss_fear.gd")
 var _over: _Over
+## (THE PRISON'S DEAD ANEW, behind its switch, off: act1/dead2.gd; what one of them keeps of its own; {} for every other)
+const Dead2 := preload("res://scripts/act1/dead2.gd")
+var dead2 := {}
 
 
 ## How far up its head is from the floor point under it, game pixels (FIGURE_SIZE[figureOf(m)].top).
 func _head() -> float:
 	Looks.ready_up()
 	# (THE BARS BY THE FIGURE, behind its switch, off: a redrawn figure's own top: bars_by_figure.gd)
+	# (THE FLESHMANCER PAINTED ANEW, off: over the skull on his staff)
+	if FleshAnew.anew(art):
+		return FleshAnew.top(_sprite)
 	var own: float = BarsByFigure.top_of(art.name) if art != null else -1.0
 	if own >= 0.0:
 		return own
@@ -3108,9 +3244,14 @@ func _draw_over(c: CanvasItem) -> void:
 		# floors past the fifth has none yet, and was drawn as an empty dark square, two of them a dark bar over the Carrion Queen)
 		var shown: Array = carries.filter(func(w): return mgr.loot.pics.has("word:" + str(w)))
 		var n := shown.size()
+		var by := 0.0
+		if FleshAnew.anew(art):
+			var to := FleshAnew.aside(self, top, n * 14.0)
+			by = roundf(to.x)
+			top = roundf(to.y)
 		for i in n:
 			var w: String = shown[i]
-			var x := -floorf((n * 14.0 - 2.0) / 2.0) + i * 14.0
+			var x := -floorf((n * 14.0 - 2.0) / 2.0) + i * 14.0 + by
 			var iy := top - 13.0 + bob
 			c.draw_rect(Rect2(x - 1.0, iy - 1.0, 14.0, 14.0), INK)
 			c.draw_rect(Rect2(x - 1.0, iy + 13.0, 14.0, 1.0), Looks.WORD.get(w, FR4))

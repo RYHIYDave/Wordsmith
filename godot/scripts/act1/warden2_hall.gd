@@ -105,7 +105,8 @@ static func lay(mgr) -> Dictionary:
 		n.wall = preload("res://scripts/act1/warden2.gd")._wall_at(mgr.stands, n.position)
 		n.set_meta("own", int(q[3]) == 1)
 		mgr.stands.add_child(n)
-		if int(q[3]) == 0:
+		# (a hall made solid has its arches built: src/art/king_tomb.ts cellsIn)
+		if int(q[3]) == 0 and look.anew == null:
 			n.arch(look, P["pics"])
 		doors.append(n)
 	for q in P["hide"]:
@@ -117,6 +118,8 @@ static func lay(mgr) -> Dictionary:
 	lock.position = Iso.to_screen(at.x, at.y)
 	look.flat_layer.add_child(lock)
 	var torches: Array = look._stand1.filter(func(e): return str(e[1].get("what", "")) == "torch" and (e[0] as Node2D).position.distance_to(lock.position) < 1000.0).map(func(e): return e[0])
+	if look.anew != null:
+		torches = look.anew.fires_near(lock.position, 1000.0)
 	var out := {"doors": doors, "lock": lock, "at": at, "corner": o, "gate": P["gate"], "torches": torches}
 	mgr.stands.set_meta("warden_hall", out)
 	return out
