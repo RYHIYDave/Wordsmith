@@ -292,6 +292,10 @@ static func draw_phantom(_g: Pen, _at: Callable, _x: float, _y: float, _ax: floa
 	pass
 
 
+static func draw_phantoms_gather(_g: Pen, _at: Callable, _x: float, _y: float, _ax: float, _ay: float, _k: float, _high: float, _clock: float) -> void:
+	pass
+
+
 static func _one(c: CanvasItem, w: Vector2, way: Vector2, h: float, beat: int, alpha: float) -> void:
 	if _ph == null:
 		_ph = load(SHEET)

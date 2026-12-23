@@ -204,6 +204,14 @@ func _go(way: Vector2) -> void:
 	h.auto_dir = Iso.to_screen(way.x, way.y).normalized() if way.length() > 0.01 else Vector2.ZERO
 
 
+## (`--frames=<dir>`: every picture as the phone shows it, by its number; the film's sound is Godot's --write-movie: tools/moth_anew_film.sh)
+func _frame() -> void:
+	await M.get_tree().process_frame
+	if M._arg("frames") != "":
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), Engine.get_process_frames()], 0.93)
+
+
 func _fight() -> void:
 	h.unhurt = true
 	boss.world = top + Vector2(-1.5, -1.5)
@@ -217,7 +225,7 @@ func _fight() -> void:
 		h.unhurt = true
 		if boss.cine == null or boss.cine.waiting:
 			_go(top - h.world)
-		await M.get_tree().process_frame
+		await _frame()
 		w += M.get_process_delta_time()
 	_go(Vector2.ZERO)
 	h.life = h.max_life
@@ -234,7 +242,7 @@ func _fight() -> void:
 	var did := {}
 	var was = null
 	while t < secs and is_instance_valid(boss) and not boss.dead:
-		await M.get_tree().process_frame
+		await _frame()
 		t += M.get_process_delta_time()
 		if boss.h2.act != null and not is_same(boss.h2.act, was):
 			was = boss.h2.act
@@ -267,7 +275,7 @@ func _fight() -> void:
 		_go((Vector2(1, 1) if off.length() < 4.4 and u < 1.6 else Vector2.ZERO))
 		if h.auto_dir == Vector2.ZERO:
 			h._turn((fell - h.world).normalized())
-		await M.get_tree().process_frame
+		await _frame()
 		u += M.get_process_delta_time()
 	await _snap("after")
 

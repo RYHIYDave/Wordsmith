@@ -213,9 +213,13 @@ void fragment() {
 	if (m == 4.0) {
 		// (black glass, many-sided: the sky in the one face, the flame in another)
 		vec3 r = reflect(-to_eye, n);
-		tone = dot(r, to_sun) > 0.93 ? 6.0 : dot(r, to_sun) > 0.80 ? 5.0 : n.y > 0.5 ? 3.0 : 1.0;
+		float sky = dot(r, to_sun);
+		tone = sky > 0.93 && body_gone <= 0.0 ? 6.0 : sky > 0.80 ? (body_gone > 0.0 ? 4.0 : 5.0) : n.y > 0.5 ? 3.0 : 1.0;
 		heat = 0.0;
-		if (warm > 0.0 && dot(r, normalize(flame - at)) > mix(0.945, 0.60, body_gone)) { tone = 6.0; heat = 2.0; }
+		float fire = dot(r, normalize(flame - at));
+		if (warm > 0.0 && fire > 0.945) { tone = 6.0; heat = 2.0; }
+		// (the last of her: two eyes, and the whole small flame standing in each of them)
+		if (body_gone > 0.0 && fire > 0.45) { tone = fire > 0.88 ? 6.0 : fire > 0.68 ? 4.0 : 2.0; heat = 2.0; }
 	}
 	float place = 1.0 + m * 21.0 + heat * 7.0 + tone;
 	if (flat_one > 0.5) { place = 1.0 + 2.0 * 21.0 + 1.0; clear = 0.0; }
