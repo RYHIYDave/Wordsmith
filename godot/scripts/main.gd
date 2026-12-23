@@ -47,6 +47,7 @@ const Climbers := preload("res://scripts/climbers.gd")
 const ChainedRare := preload("res://scripts/chained_rare.gd")
 const BellsAny := preload("res://scripts/act2/bells_any.gd")
 const ShuffleVisit := preload("res://scripts/shuffle_visit.gd")
+const QuestsOneFloor := preload("res://scripts/quests_one_floor.gd")
 const NewFloor := preload("res://scripts/new_floor.gd")
 ## (the checks: the Bells made on an endless level whatever its luck, by this seed; less, the level's own luck)
 var bells_seed := -1
@@ -1402,6 +1403,9 @@ func _ready() -> void:
 	# (ONE FLOOR IS ONE RUN: `--onefloor=1` or `=2`, its two endings, `=0` off: one_floor.gd)
 	if _arg("onefloor") != "":
 		OneFloor.ONE_FLOOR = int(_arg("onefloor"))
+	# (THE QUESTS, ONE FLOOR EACH: `--questsonefloor=1`: quests_one_floor.gd)
+	if _arg("questsonefloor") != "":
+		QuestsOneFloor.QUESTS_ONE_FLOOR = _arg("questsonefloor") == "1"
 	# (A FLOOR LAID NEW ON EACH VISIT: `--newfloor=1` or `=0`, the switch on or off for a run: new_floor.gd)
 	NewFloor.on = NEW_FLOOR if _arg("newfloor") == "" else _arg("newfloor") == "1"
 	# (THE CANYON WALLS ROUND, floors 6 to 10: `--canyonwalls=0` for a run without it: floor_map.gd ROUND_ROCK)
@@ -2792,7 +2796,7 @@ func _build(where: String, arrive: String) -> void:
 			# (NEW KINDS AND NEW WORDS EACH VISIT: the words found at this level, as grow_packs reckons it: an endless level's, the floor's)
 			var roll := {}
 			if visit_roll:
-				roll = {"pool": loot.words_found_at(endless_power() if in_endless else int(map.depth)), "depth": int(map.depth), "kinds": true, "bosses": BOSS_WORDS_EACH_VISIT}
+				roll = {"pool": loot.words_found_at(endless_power() if in_endless else int(map.depth)), "depth": int(map.depth), "kinds": true, "bosses": BOSS_WORDS_EACH_VISIT, "royals": QuestsOneFloor.on() and not in_endless}
 			visit_lay = ShuffleVisit.lay(mdata, map, visit_seed, roll)
 			visit_mdata = mdata
 		# (A FLOOR BROUGHT BACK IS THE SAME FLOOR: on a floor's visit with its number, the dice of what is laid after the deal by the
@@ -3656,8 +3660,7 @@ func go_warp(where: String) -> void:
 ## Quiet Tower's door opens to its song alone, act3/quest1620.gd.)
 func way_down() -> int:
 	var n := maxi(way_depth, int(loot.cleared) + 1)
-	if n >= 20 and way_depth < 20 and quest1620 != null and quest1620.on() and quest1620.bird != "mended" \
-			and not OneRun.lost(self, "bird"):
+	if n >= 20 and way_depth < 20 and quest1620 != null and quest1620.tower_locks() and not OneRun.lost(self, "bird"):
 		n = 19
 	n = clampi(n, 1, last_built())
 	while n > 1 and not has_floor(n):
@@ -3674,7 +3677,7 @@ func floor_won() -> void:
 	if n != 5:
 		loot.cleared = maxi(int(loot.cleared), n)
 	# (floor 5's way on is the gate down the mountain, unbarred as the Meldstone is handed in: town.gd; 19's the song's: way_down)
-	if n != 5 and n != 19 and has_floor(n + 1):
+	if n != 5 and (n != 19 or (QuestsOneFloor.on() and not QuestsOneFloor.TOWER_LOCKED)) and has_floor(n + 1):
 		floor_reached(n + 1)
 
 
@@ -6382,6 +6385,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE ROYAL CARDS AND THE QUEST LINE OF FLOORS 16 TO 20: check_quest1620.gd)
 	if _arg("only") == "quests1620":
 		await preload("res://scripts/check_quest1620.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE QUESTS, ONE FLOOR EACH, quests_one_floor.gd: check_quests_one_floor.gd)
+	if _arg("only") in ["quests1f", "quests1fpics", "quests1fold"]:
+		await load("res://scripts/check_quests_one_floor.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER: its proof, with the switch off and on, and its pictures: check_shoot_over.gd)
