@@ -81,12 +81,13 @@ differ, the brief wins.
 
 ## 7. For a boss's entrance: what the stage already does
 
-- Three are made and on this branch: the Headsman (`boss_cines/headsman.gd`), the Chained One (`chained.gd`) and the Carrion Queen
-  (`queen.gd`, behind her own switch). The Queen's is the best model of a boss WITHOUT a gate, and the bar for the great moment: broad,
+- Four are made and on: the Headsman (`boss_cines/headsman.gd`), the Chained One (`chained.gd`), the Carrion Queen (`queen.gd`) and the
+  Fleshmancer (`fleshmancer.gd`). The Queen's is the best model of a boss WITHOUT a gate, and the bar for the great moment: broad,
   lit, edge to edge, held for most of a second.
 - Keys that are there (the header of `boss_cine.gd` says each in a line): `switch` (your scene's own static var, off), `meet` (no gate:
   the scene begins at so many tiles), `walk` (the hero walks to a mark), `cam` (the camera is yours), `open` and `flips` (for the check),
-  `no_ring`, `hero_out`, `tall`, `line_at`, `breath`. Use them before you add one. A new key: small, plain, off by default, one line in
+  `no_ring`, `hero_out`, `tall`, `line_at`, `breath`, `pan` (where the camera looks till the first shot), `alone` (the Warlock's Bound
+  Demon out of the picture). Use them before you add one. A new key: small, plain, off by default, one line in
   the header.
 - Give your scene a `switch` of its own from the first commit, so that it can lie in the game unseen until it is wanted.
 - Where the boss stands and what stands between him and the camera comes FIRST, in every live laying of his floor.
