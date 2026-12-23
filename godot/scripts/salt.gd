@@ -1,0 +1,421 @@
+## THE SALT FLAT, the desert's last floor (src/art/salt_flat.ts and salt_worm.ts painted it, tools/godot_salt.ts baked it: assets/salt/).
+## Behind DESERT: off, nothing here is ever made (`--desert=1` for its pictures; main.gd _build, the place "salt").
+##   THE MIRROR: the flat is one picture of the evening sky, drawn by one shader over what the screen shows: upright above the horizon,
+##     turned over below it, sliding slowly as he goes. EVERY FIGURE IS DRAWN ONCE MORE under its own feet, turned over, from the
+##     picture it is already showing (`_draw_mirror`): one more plain picture each, nothing painted or loaded twice. The worm alone has
+##     pictures of his own for the water: his underside.
+##   THE SALT, where the water has gone: patches laid over the mirror, so that nothing shows in them.
+##   RINGS go out over it from every step; the WARNING breaks it in a line; where he comes up it is SHATTERED: each a sheet that shows
+##     the same sky out of its place, so none of them needs the screen read back.
+extends Node2D
+
+## PICTURES FIRST: off until the yes.
+static var DESERT := false
+
+const Iso := preload("res://scripts/iso.gd")
+const DIR := "res://assets/salt/"
+const RINGS := 96
+const RING_LIFE := 1.5
+const RING_W := 150.0
+
+var hero = null
+var monsters = null
+var flats: Node2D
+var stands: Node2D
+var land := {}
+var worm := {}
+var far := 640.0
+## The line that comes toward him under the water: where its head is (tiles), which way it goes, how long it is behind; {} none.
+var wake := {}
+## Where the mirror is broken: [place, how far round (tiles)].
+var broken: Array = []
+var _t := 40.0
+var _mats: Array = []
+var _sky: Node2D
+var _mirror: Node2D
+var _marks: Node2D
+var _wake_n: Node2D
+var _rings: MultiMesh
+var _next := 0
+var _walkers := {}
+var _far_things: Array = []
+var _drops: Node2D
+
+## The sky as the water shows it at a place on the ground (or above the horizon, as it is), the same in every sheet.
+const SKY := """
+shader_type canvas_item;
+uniform sampler2D sky : filter_nearest, repeat_enable;
+uniform float far = 640.0;
+uniform vec2 slid = vec2(0.0);
+uniform float now = 0.0;
+varying vec2 wp;
+void vertex() { wp = VERTEX; }
+float r2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+vec3 water(vec2 p) {
+	float v = max(p.y - far, 1.0) - slid.y;
+	vec3 c = textureLod(sky, vec2((p.x - slid.x) / 2048.0, 1.0 - (v + 0.5) / 1280.0), 0.0).rgb;
+	return c * vec3(0.83, 0.77, 0.88);
+}
+"""
+
+const GROUND := """
+void fragment() {
+	vec2 p = floor(wp) + 0.5;
+	if (p.y < far) {
+		COLOR = vec4(textureLod(sky, vec2((p.x - slid.x) / 2048.0, 1.0 - (far - p.y) / 1280.0), 0.0).rgb, 1.0);
+	} else {
+		float d = p.y - far;
+		// (the water all but still: a breath of it, more toward the eye)
+		float amp = min(1.0, d / 90.0) * 1.6;
+		p.x += floor(amp * sin(p.y * 0.23 + now * 0.9) + 0.6 * amp * sin(p.y * 0.71 - now * 1.4) + 0.5);
+		vec3 c = water(p);
+		// (threads of light lying on it, short and level, that come and go: it is water, not a floor)
+		vec2 g = vec2(floor(p.x / 38.0 + r2(vec2(floor(p.y / 3.0), 7.0)) * 9.0), floor(p.y / 3.0));
+		float on = r2(g + floor(now * 0.5 + r2(g)) * 3.0);
+		if (on > 0.985 && fract(p.x / 38.0 + r2(vec2(g.y, 7.0)) * 9.0) < 0.35 + 0.4 * r2(g.yx) && mod(p.y, 3.0) < 1.0) c = min(c * 1.32 + 0.03, vec3(1.0));
+		// (the horizon's own line, and the far salt under it, white and thin)
+		if (d < 2.0) c = vec3(0.42, 0.31, 0.44);
+		else if (d < 60.0 && r2(vec2(floor(p.x / (50.0 + d * 3.0)), floor(d / 2.0))) > 0.86) c = mix(c, vec3(0.96, 0.89, 0.82), 0.6);
+		COLOR = vec4(c, 1.0);
+	}
+}
+"""
+
+## A figure as the water shows it: turned over by how it is drawn, dimmed, drawn out in level slivers. COLOR.r: how broken (0 still).
+const MIRROR := """
+shader_type canvas_item;
+uniform float now = 0.0;
+varying flat vec4 how;
+varying vec2 at;
+void vertex() { how = COLOR; at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+float r1(float p) { p = fract(p * 0.1031); p *= p + 33.33; return fract(p * (p + p)); }
+void fragment() {
+	float row = floor(at.y / 2.0);
+	float px = 1.3 * sin(row * 0.55 + now * 2.1) + 0.9 * sin(row * 1.3 - now * 3.0);
+	px += how.r * 34.0 * (r1(row * 0.5 + floor(now * 9.0)) - 0.5) * step(0.25, r1(row + 3.0));
+	vec2 uv = UV + vec2(floor(px + 0.5) * TEXTURE_PIXEL_SIZE.x, 0.0);
+	if (uv.x < REGION_RECT.x || uv.x > REGION_RECT.x + REGION_RECT.z) discard;
+	vec4 c = textureLod(TEXTURE, uv, 0.0);
+	if (c.a < 0.1) discard;
+	COLOR = vec4(mix(c.rgb, vec3(0.42, 0.30, 0.46), 0.26) * vec3(0.86, 0.8, 0.9), c.a * how.a * (1.0 - 0.35 * how.r));
+}
+"""
+
+## One ring going out over the water: the sky bent in it, its crest lit on the side of the sun.
+const RING := """
+varying flat vec4 what;
+varying vec2 q;
+void vertex() { what = INSTANCE_CUSTOM; q = VERTEX - vec2(75.0, 37.5); wp = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	float age = (now - what.x) / 1.5;
+	if (age < 0.0 || age > 1.0) discard;
+	vec2 p = floor(q) + 0.5;
+	float r = length(vec2(p.x, p.y * 2.0));
+	float at = what.y * (0.18 + 0.82 * sqrt(age));
+	float off = r - at, wide = 5.0;
+	float two = r - at * 0.6;
+	float w = abs(off) < wide ? off / wide : (abs(two) < 3.0 && age < 0.7 ? two / 3.0 : 9.0);
+	if (w > 1.0) discard;
+	float side = dot(normalize(p + 0.001), vec2(-0.78, -0.62));
+	vec3 c = water(floor(wp) + 0.5 + vec2(0.0, 26.0 * w));
+	if (abs(w) < 0.34) c = side > -0.15 ? mix(c, vec3(1.0, 0.92, 0.78), 0.75) : c * 0.72;
+	else c *= w > 0.0 ? 0.86 : 1.1;
+	COLOR = vec4(c, (1.0 - age * age) * what.z);
+}
+"""
+
+## THE WARNING: the line of him coming under the water: `tip` and `dir` on the floor, `len` tiles behind it.
+const WAKE := """
+uniform vec2 tip;
+uniform vec2 dir;
+uniform float len = 9.0;
+void fragment() {
+	vec2 p = floor(wp) + 0.5;
+	vec2 f = (vec2(p.x / 32.0 + p.y / 16.0, p.y / 16.0 - p.x / 32.0) * 0.5) - tip;
+	float along = -dot(f, dir), over = dot(f, vec2(-dir.y, dir.x)), side = abs(over);
+	float wide = 0.75 + 0.27 * max(along, 0.0) + 0.16 * (r2(vec2(floor(along * 2.3), sign(over))) - 0.5);
+	if (along < -0.9 || along > len || side > wide || length(vec2(min(along, 0.0) * 1.0, side)) > 0.95 && along < 0.0) discard;
+	float k = 1.0 - side / wide;
+	float fade = 1.0 - smoothstep(len * 0.45, len, along);
+	// (crest behind crest, each a V that points the way he goes; between them the sky thrown out of its place, in level slivers)
+	float wave = along * 1.15 - side * 1.5 + 0.13 * sin(over * 9.0 + now * 7.0) - now * 1.5;
+	float s = fract(wave), n = floor(wave);
+	float row = floor(p.y / 3.0);
+	vec2 shift = vec2((r2(vec2(row, n)) - 0.5) * 190.0, (s - 0.5) * 210.0 + (r2(vec2(n, 3.0)) - 0.5) * 170.0) * (0.35 + 0.65 * fade);
+	vec3 c = water(p + shift);
+	if (s > 0.86) c = mix(c, vec3(1.0, 0.94, 0.82), 0.85 * fade * (0.45 + 0.55 * k));
+	else if (s < 0.24) c = mix(c, vec3(0.13, 0.09, 0.24), 0.68 * fade);
+	else if (r2(vec2(floor(p.x / 9.0 + row * 3.1), row + floor(now * 8.0))) > 0.9) c = mix(c, vec3(1.0, 0.92, 0.78), 0.7 * fade);
+	// (its two edges, bow waves running off to either side)
+	if (side > wide - 0.13 && along > -0.2) c = mix(c, vec3(1.0, 0.95, 0.86), 0.8 * fade);
+	else if (r2(vec2(row, floor(p.x / 14.0))) > k * 5.0 + 0.25 + 0.4 * fade) discard;
+	COLOR = vec4(c, 1.0);
+}
+"""
+
+## THE MIRROR BROKEN round a place, each piece of it showing another piece of the sky, its edges white.
+const SHATTER := """
+uniform vec2 mid;
+uniform float wide = 6.0;
+void fragment() {
+	vec2 p = floor(wp) + 0.5;
+	vec2 f = (vec2(p.x / 32.0 + p.y / 16.0, p.y / 16.0 - p.x / 32.0) * 0.5) - mid;
+	float a = atan(f.y, f.x) / 6.28318 * 17.0;
+	float n = floor(a), u = a - n;
+	float cut = 0.3 * (r2(vec2(mod(n, 17.0), 5.0)) - 0.5);
+	float bent = u + cut * sin(length(f) * 1.1);
+	if (bent < 0.0) { n -= 1.0; bent += 1.0; } else if (bent > 1.0) { n += 1.0; bent -= 1.0; }
+	n = mod(n, 17.0);
+	float r = length(f) * cos((u - 0.5) * 0.37) + 0.5 * (r2(vec2(n, 1.0)) - 0.5);
+	float ring = 1.6, inside = 0.0, i = 0.0;
+	for (int j = 0; j < 5; j++) { float nx = ring * (1.42 + 0.3 * r2(vec2(n, float(j) + 9.0))); if (r < ring) break; inside = ring; ring = nx; i += 1.0; }
+	float reach = wide * (0.62 + 0.38 * r2(vec2(n, 2.0)));
+	if (r > reach) discard;
+	if (r < 1.55) { COLOR = vec4(0.09, 0.06, 0.17, 1.0); return; }
+	vec2 h = vec2(r2(vec2(n, i)), r2(vec2(i + 4.0, n))) - 0.5;
+	vec3 c = water(p + h * vec2(420.0, 300.0));
+	c *= 0.78 + 0.5 * r2(vec2(n + 3.0, i));
+	float edge = min(min(bent, 1.0 - bent) * r * 0.37, min(ring - r, r - inside));
+	float pale = 1.0 - 0.55 * r / wide;
+	if (edge < 0.035) c = mix(c, vec3(1.0, 0.95, 0.87), pale);
+	else if (edge < 0.075) c = mix(c, vec3(0.16, 0.11, 0.27), 0.7 * pale);
+	COLOR = vec4(c, 1.0);
+}
+"""
+
+
+func _init() -> void:
+	land = JSON.parse_string(FileAccess.get_file_as_string(DIR + "land.json"))
+	worm = JSON.parse_string(FileAccess.get_file_as_string(DIR + "worm.json"))
+	far = land["far"]
+
+
+func _made(code: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = code
+	if code.begins_with(SKY):
+		m.set_shader_parameter("sky", load(DIR + "sky.png"))
+		m.set_shader_parameter("far", far)
+	_mats.append(m)
+	return m
+
+
+## Laid as the place is built: the sky, what the water shows, the rings, the salt over them.
+func lay(ground: Node2D) -> void:
+	_sky = Node2D.new()
+	_sky.material = _made(SKY + GROUND)
+	_sky.draw.connect(func(): _sky.draw_rect(_seen(), Color.WHITE))
+	ground.add_child(_sky)
+	# (the pyramid far off, and itself in the water: they go with the sky, not with the floor)
+	for up in [true, false]:
+		var s := Sprite2D.new()
+		s.texture = load(DIR + "pyramid.png")
+		s.centered = false
+		s.flip_v = not up
+		if not up:
+			s.modulate = Color(0.95, 0.86, 0.95, 0.72)
+		s.set_meta("at", Vector2(150, far - 70.0 if up else far + 1.0))
+		ground.add_child(s)
+		_far_things.append(s)
+	_marks = Node2D.new()
+	ground.add_child(_marks)
+	_wake_n = Node2D.new()
+	_wake_n.material = _made(SKY + WAKE)
+	_wake_n.draw.connect(func():
+		if not wake.is_empty():
+			_wake_n.draw_rect(_seen(), Color.WHITE))
+	ground.add_child(_wake_n)
+	_mirror = Node2D.new()
+	_mirror.material = _made(MIRROR)
+	_mirror.draw.connect(_draw_mirror)
+	ground.add_child(_mirror)
+	_make_rings(ground)
+	for p in land["patches"]:
+		var s := Sprite2D.new()
+		s.texture = load(DIR + "salt_%d.png" % int(p[0]))
+		s.position = Iso.to_screen(p[1], p[2]).round()
+		ground.add_child(s)
+	_drops = Node2D.new()
+	_drops.draw.connect(_draw_drops)
+	flats.add_child(_drops)
+
+
+## What the screen shows, on the ground's own picture pixels.
+func _seen() -> Rect2:
+	var c := _cam()
+	return Rect2(c - Vector2(720, 420), Vector2(1440, 840))
+
+
+func _cam() -> Vector2:
+	if hero == null or not is_instance_valid(hero) or not hero.is_inside_tree():
+		return Vector2(0, far)
+	return (hero._cam.get_screen_center_position() as Vector2).round()
+
+
+func _process(dt: float) -> void:
+	_t += dt
+	var c := _cam()
+	# (near the horizon the water holds the sky exactly; further out it goes along with him, three parts in four)
+	var slid := Vector2(roundf(c.x * 0.86), roundf(maxf(0.0, c.y - far - 340.0) * 0.75))
+	for m in _mats:
+		m.set_shader_parameter("now", _t)
+		m.set_shader_parameter("slid", slid)
+	for s in _far_things:
+		s.position = s.get_meta("at") + Vector2(slid.x, 0)
+	if not wake.is_empty():
+		_wake_n.material.set_shader_parameter("tip", wake["tip"])
+		_wake_n.material.set_shader_parameter("dir", wake["dir"])
+		_wake_n.material.set_shader_parameter("len", wake["len"])
+	if hero != null and is_instance_valid(hero):
+		_walked(hero, 0.36)
+	if monsters != null:
+		for m in monsters.list:
+			if is_instance_valid(m) and not m.dead and m.kind != "vulture" and m.kind != "bat" and m.is_visible_in_tree():
+				_walked(m, m.r)
+	for n in [_sky, _wake_n, _mirror, _drops]:
+		n.queue_redraw()
+
+
+# --- what the water shows ---
+
+func _draw_mirror() -> void:
+	var see := _seen()
+	if monsters != null:
+		for m in monsters.list:
+			if is_instance_valid(m) and not m.dead and m._sprite != null and m._sprite.visible and see.has_point(m.position):
+				_turned(m, m._sprite)
+	if hero != null and is_instance_valid(hero) and hero.is_visible_in_tree():
+		var p: Vector2 = hero.position
+		_mirror.draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(0, -1), p))
+		var how := Color(shiver(hero.world), 1, 1, 0.8)
+		hero.tails.draw_on(_mirror, 0.0, -hero._lift, false, 2.0, how)
+		_turned(hero, hero._sprite)
+		_mirror.draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(0, -1), p))
+		hero.tails.draw_on(_mirror, 0.0, -hero._lift, true, 2.0, how)
+	_mirror.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## One figure turned over at its own feet, from the picture it is showing now.
+func _turned(who, s: Sprite2D) -> void:
+	if s.texture == null:
+		return
+	var flip := Vector2(-1.0 if s.flip_h else 1.0, 1.0)
+	var over := Transform2D(Vector2(1, 0), Vector2(0, -1), who.position) * Transform2D(0.0, s.scale, 0.0, s.position)
+	var size: Vector2 = s.region_rect.size if s.region_enabled else s.texture.get_size()
+	var o := s.offset
+	if s.flip_h:
+		over = over * Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2(2.0 * o.x + size.x, 0))
+	_mirror.draw_set_transform_matrix(over)
+	var how := Color(shiver(who.world), 1, 1, 0.8 * s.self_modulate.a)
+	if s.region_enabled:
+		_mirror.draw_texture_rect_region(s.texture, Rect2(o, size), s.region_rect, how)
+	else:
+		_mirror.draw_texture(s.texture, o, how)
+
+
+## How broken the water is at a place, 0 to 1: near the line that comes, and where the mirror is shattered.
+func shiver(p: Vector2) -> float:
+	var k := 0.0
+	if not wake.is_empty():
+		var f: Vector2 = p - wake["tip"]
+		var along := -f.dot(wake["dir"])
+		var side := absf(f.dot((wake["dir"] as Vector2).orthogonal()))
+		if along > -2.5 and along < float(wake["len"]):
+			k = clampf(1.0 - (side - 0.6 - 0.27 * maxf(along, 0.0)) / 1.6, 0.0, 1.0) * clampf(1.0 + minf(along, 0.0) / 2.5, 0.0, 1.0)
+	for b in broken:
+		k = maxf(k, clampf(1.3 - p.distance_to(b[0]) / float(b[1]), 0.0, 1.0))
+	return k
+
+
+# --- the rings ---
+
+func _make_rings(ground: Node2D) -> void:
+	_rings = MultiMesh.new()
+	_rings.transform_format = MultiMesh.TRANSFORM_2D
+	_rings.use_custom_data = true
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = PackedVector2Array([Vector2(0, 0), Vector2(RING_W, 0), Vector2(RING_W, RING_W / 2), Vector2(0, RING_W / 2)])
+	a[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+	var q := ArrayMesh.new()
+	q.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	_rings.mesh = q
+	_rings.instance_count = RINGS
+	for i in RINGS:
+		_rings.set_instance_custom_data(i, Color(-1000, 0, 0, 0))
+	var n := MultiMeshInstance2D.new()
+	n.multimesh = _rings
+	n.material = _made((SKY + RING).replace("void vertex() { wp = VERTEX; }", ""))
+	ground.add_child(n)
+
+
+## A ring from (x, y), begun `ago` seconds ago, going out to `size` picture pixels.
+func ring(p: Vector2, size := 60.0, ago := 0.0, strong := 1.0) -> void:
+	_rings.set_instance_transform_2d(_next, Transform2D(0.0, (Iso.to_screen(p.x, p.y) - Vector2(RING_W, RING_W / 2) / 2.0).round()))
+	_rings.set_instance_custom_data(_next, Color(_t - ago, minf(size, 72.0), strong, 0))
+	_next = (_next + 1) % RINGS
+
+
+func _walked(who, r: float) -> void:
+	var id: int = who.get_instance_id()
+	var w = _walkers.get(id)
+	if w == null:
+		_walkers[id] = who.world
+		return
+	var d: float = who.world.distance_to(w)
+	if d < 0.45 + r:
+		return
+	if d < 2.5:
+		ring(who.world, 26.0 + r * 48.0)
+	_walkers[id] = who.world
+
+
+# --- the worm ---
+
+## One of his pieces, as it stands to the hero at `at`: his picture among the figures, and what the water shows of him under it.
+func stand(piece: String, at: Vector2) -> void:
+	var e: Dictionary = worm[piece]
+	var o := Iso.to_screen(at.x, at.y).round()
+	var s := Sprite2D.new()
+	s.texture = load(DIR + "worm_%s.png" % piece)
+	s.centered = false
+	s.position = Vector2(o.x, o.y + float(e["at"]) * 22.627)
+	s.offset = Vector2(e["x"], float(e["y"]) + o.y - s.position.y)
+	stands.add_child(s)
+	var m := Sprite2D.new()
+	m.texture = load(DIR + "worm_%s_m.png" % piece)
+	m.centered = false
+	m.position = o
+	m.offset = Vector2(e["mx"], e["my"])
+	m.modulate = Color(0.1, 1, 1, 0.86)
+	m.material = _mirror.material
+	_marks.add_child(m)
+
+
+## The mirror broken round `p`, `wide` tiles out.
+func shatter(p: Vector2, wide: float) -> void:
+	broken.append([p, wide])
+	var n := Node2D.new()
+	n.material = _made(SKY + SHATTER)
+	n.material.set_shader_parameter("mid", p)
+	n.material.set_shader_parameter("wide", wide)
+	var o := Iso.to_screen(p.x, p.y)
+	n.draw.connect(func(): n.draw_rect(Rect2(o - Vector2(wide * 46.0, wide * 23.0), Vector2(wide * 92.0, wide * 46.0)), Color.WHITE))
+	_marks.add_child(n)
+	_marks.move_child(n, broken.size() - 1)
+
+
+## Water thrown up off the crests of the line that comes.
+func _draw_drops() -> void:
+	if wake.is_empty():
+		return
+	var d: Vector2 = wake["dir"]
+	for i in 90:
+		var h := fmod(i * 0.618034, 1.0)
+		var g := fmod(i * 0.754878, 1.0)
+		var u := fmod(_t * (1.1 + h) + g * 7.0, 1.0)
+		var along := h * h * float(wake["len"]) * 0.7 - 0.3
+		var p: Vector2 = wake["tip"] - d * along + d.orthogonal() * (g - 0.5) * (1.2 + 0.4 * along)
+		var s := (Iso.to_screen(p.x, p.y) - Vector2(0, (26.0 + 34.0 * g) * (1.0 - 0.5 * h) * 4.0 * u * (1.0 - u))).round()
+		_drops.draw_rect(Rect2(s, Vector2.ONE * (3.0 if i % 5 == 0 else 2.0)), Color("#fff4e0") if i % 3 else Color("#eab6a0"))
