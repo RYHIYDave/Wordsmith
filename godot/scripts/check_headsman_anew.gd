@@ -9,6 +9,7 @@ const Iso := preload("res://scripts/iso.gd")
 const Save := preload("res://scripts/save.gd")
 const HM := preload("res://scripts/headsman.gd")
 const Cine := preload("res://scripts/boss_cine.gd")
+const BakedFigure := preload("res://scripts/baked_figure.gd")
 
 ## [name, act, seconds into it as drawn, where the hero stands from him (tiles)]
 const POSES := [
@@ -273,7 +274,7 @@ func _fight() -> void:
 		_play()
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
-	print("HEADSFIGHT %.1f s: %s; his life %d%% left; moves %s; flasks %d; the most of his pictures held %.1f million dots; the longest frame %.0f ms" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), M._monsters.used, flasks, held / 1e6, slow])
+	print("HEADSFIGHT %.1f s: %s; his life %d%% left; moves %s; flasks %d; the most of his pictures held %.1f million dots; his pictures waited for %d times, %.0f ms at most; the longest frame %.0f ms" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), M._monsters.used, flasks, held / 1e6, BakedFigure.at_once, BakedFigure.at_once_ms, slow])
 	# (the hero steps back from him as he dies)
 	var u := 0.0
 	var dead_at: Vector2 = boss.world if is_instance_valid(boss) else h.world
