@@ -1,6 +1,6 @@
-// WHAT THE PRINCESS PAINTED ANEW SENDS OUT (floor 16): WHAT WARNS ON HER FLOOR GROWS. Nettles come up out of the grass along the edges of what she will
-// strike, taller as the blow comes, their hairs burning at the last; torn flat by it. The snare's thicket, stems as thick as an arm; her swans, white, in
-// flat feathers, truly turned eight ways. Baked by tools/princess_anew_fx_bake.ts; laid by godot/scripts/princess_anew_fx.gd.
+// WHAT THE PRINCESS PAINTED ANEW SENDS OUT (floor 16): the great leaves of the thick runners that warn on her floor (the runners themselves are drawn by the
+// game); the snare's thicket, stems as thick as an arm; mist and turf; her swans, white, in flat feathers, truly turned eight ways. Baked by
+// tools/princess_anew_fx_bake.ts; laid by godot/scripts/princess_anew_fx.gd.
 import { Px } from '../engine/px';
 import { Solid7, along, paint7, ramp7, ring } from './anew_solid';
 import { edge, hash } from './kit';
@@ -21,42 +21,15 @@ const greens = (b: Solid7, dead = 0): Green => {
   return { leaf: b.stuff({ ramp: mix(LEAF7), gain: 1.5, lift: 0.06, edge: true, whole: 2 }), leaf2: b.stuff({ ramp: mix(LEAF7), gain: 1.3, lift: -0.06, edge: true, whole: 2 }), stem: b.stuff({ ramp: mix(STEM7), gain: 1.4, lift: 0.03, edge: true }), hot: b.stuff({ ramp: HOT, gain: 1.1, lift: 0.14 }) };
 };
 
-// --- A NETTLE COMING UP ----------------------------------------------------------------------------------------------------------------------------------
-export const SPROUT = { w: 40, h: 40, ax: 20, ay: 32 }, SPROUT_KINDS = 5, SPROUT_N = 8;
-/** `i` 0 to 4: how far it is grown; 5: grown, and burning; 6, 7: torn flat by what came over it. `grey`: withered, for the ring of silence. */
-export function sproutAt(kind: number, i: number, grey = false): Px {
-  const b = new Solid7(), st = stage('front', SPROUT.ax, SPROUT.ay, { w: SPROUT.w, h: SPROUT.h }), G = greens(b, grey ? 0.8 : 0), flat = i >= 6 ? (i - 5) / 2 : 0, g = [0.2, 0.4, 0.62, 0.82, 0.96, 1.1, 1, 0.8][i];
-  const n = 1 + (kind % 3 === 0 ? 1 : 0) + (kind === 4 ? 1 : 0);
-  for (let q = 0; q < n; q++) {
-    const a = hash(kind, q, 71) * TAU, h = (17 + 7 * hash(kind, q + 3, 71)) * g * (q ? 0.72 : 1), base: V3 = q ? [Math.cos(a) * 4.5, Math.sin(a) * 4.5, 0] : [0, 0, 0], ln = 0.18 + 1.5 * flat, tip: V3 = add(base, [Math.cos(a + 1) * h * ln, Math.sin(a + 1) * h * ln, h * (1 - 0.86 * flat)]);
-    const at = (u: number): V3 => add(lerp3(base, tip, u), [0, 0, 1.4 * Math.sin(Math.PI * u) * (1 - flat)]);
-    b.loft(`s${q}`, G.stem, along([0, 0.35, 0.7, 1].map((u) => ({ p: at(u), x: 1.15 - 0.6 * u, y: 1.15 - 0.6 * u })), [0.3, 0.2, 0.1], 4, 45), { cap: [true, true] });
-    const pairs = i < 1 ? 1 : i < 3 ? 2 : 3;
-    for (let k = 0; k < pairs; k++) for (const sd of [0, Math.PI]) {
-      if (i === 7 && hash(kind + k, sd > 0 ? 1 : 2, 73) < 0.5) continue;
-      const u = pairs === 1 ? 0.9 : 0.34 + (0.62 * k) / (pairs - 1), an = a + k * 1.45 + sd + 0.4, o: V3 = norm([Math.cos(an), Math.sin(an), (i < 2 ? 1.1 : 0.32) - flat * 0.3]);
-      leafSolid(b, `l${q}${k}${sd > 0}`, (k + (sd > 0 ? 1 : 0)) % 2 ? G.leaf2 : G.leaf, at(u), o, [0, 0, 1], (9.5 - 1.8 * k) * (0.45 + 0.6 * g), 0.36, 0.35, 3);
-    }
-  }
-  const px = paint7(b, st, [], SPROUT.w, SPROUT.h, null).px;
-  if (i === 4 && !grey) edge(px, '#8a1450');
-  if (i === 5) edge(px, FLAME[2]);
+// --- WHAT LIES ON THE FLOOR ----------------------------------------------------------------------------------------------------------------------------------
+/** A GREAT LEAF of a thick runner, lying out from it: `i` which way it lies on the floor (0 to 15); `size` 0 to 2: how far it is out; `grey`: struck, and dead. */
+export const GREAT = 62, GREAT_N = 16 * 3 * 2;
+export function greatAt(n: number): Px {
+  const i = n % 16, size = Math.floor(n / 16) % 3, grey = n >= 48, b = new Solid7(), st = stage('front', GREAT / 2, GREAT / 2, { w: GREAT, h: GREAT }), dead = LEAF7.map((c, j) => c.map((v, q) => Math.round(v + (DEAD7[j][q] - v) * 0.9))) as never, leaf = b.stuff({ ramp: grey ? dead : LEAF7, gain: 0.85, lift: -0.06, edge: true, whole: 5 }), a = (-i / 16) * TAU;
+  leafSolid(b, 'l', leaf, [0, 0, 1], [Math.cos(a), Math.sin(a), 0.42], [0, 0, 1], [14, 24, 33][size], 0.34, 0.55, 4, -1, 0.15);
+  const px = paint7(b, st, [], GREAT, GREAT, null).px;
+  edge(px, grey ? '#1c1a30' : '#0c1028');
   return px;
-}
-/** A creeping leaf of the runner between them, lying on the grass: `i` which way it lies (0 to 7), `hot` burning. */
-export function creeperAt(i: number, hot: boolean): Px {
-  const b = new Solid7(), st = stage('front', 12, 12, { w: 24, h: 24 }), G = greens(b), a = (i / 8) * TAU;
-  leafSolid(b, 'l', G.leaf, [0, 0, 1], [Math.cos(a), Math.sin(a), 0.12], [0, 0, 1], 9, 0.4, 0.05, 3);
-  const px = paint7(b, st, [], 24, 24, null).px;
-  if (hot) edge(px, FLAME[2]);
-  return px;
-}
-
-/** A swan's feather, fallen: `i` which way it lies (0 to 7). */
-export function featherAt(i: number): Px {
-  const b = new Solid7(), st = stage('front', 8, 8, { w: 16, h: 16 }), m = b.stuff({ ramp: PLUME7, gain: 1.3, lift: 0.2 }), a = (i / 8) * TAU + 0.3, f: V3 = [Math.cos(a), Math.sin(a), 0.1 * (i % 3)], l: V3 = [-f[1], f[0], 0.35];
-  for (const q of [1, -1]) b.loft('f', m, [[at3([0, 0, 0.6], f, -5), at3([0, 0, 0.6], f, -5, l, q * 0.3)], [at3([0, 0, 1], f, -1), at3([0, 0, 1], f, -2, l, q * 1.7)], [at3([0, 0, 1], f, 3), at3([0, 0, 1], f, 2, l, q * 1.8)], [at3([0, 0, 0.8], f, 6), at3([0, 0, 0.8], f, 5.6, l, q * 0.3)]], { open: true, back: m, dk: () => (q > 0 ? 0.05 : -0.16) });
-  return paint7(b, st, [], 16, 16, null).px;
 }
 
 // --- MIST AND TURF, thrown up where its hooves come down ------------------------------------------------------------------------------------------------------

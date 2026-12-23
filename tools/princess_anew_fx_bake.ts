@@ -10,8 +10,7 @@ import { encodePng } from './png.mjs';
 const run = <T>(n: number, f: (i: number) => T): T[] => Array.from({ length: n }, (_, i) => f(i));
 const ORDER = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'] as const;
 const small: [string, Px[], number, number][] = [
-  ['sprout', run(F.SPROUT_KINDS * F.SPROUT_N, (i) => F.sproutAt((i / F.SPROUT_N) | 0, i % F.SPROUT_N)), F.SPROUT.ax, F.SPROUT.ay], ['grey', run(F.SPROUT_KINDS * 5, (i) => F.sproutAt((i / 5) | 0, i % 5, true)), F.SPROUT.ax, F.SPROUT.ay],
-  ['creep', run(16, (i) => F.creeperAt(i % 8, i > 7)), 12, 12], ['puff', run(F.PUFF_KINDS * F.PUFF_N, (i) => F.puffAt((i / F.PUFF_N) | 0, i % F.PUFF_N)), 8, F.PUFF.h - 5], ['clod', run(6, F.clodAt), 10, 11], ['feather', run(8, F.featherAt), 8, 8],
+  ['puff', run(F.PUFF_KINDS * F.PUFF_N, (i) => F.puffAt((i / F.PUFF_N) | 0, i % F.PUFF_N)), 8, F.PUFF.h - 5], ['clod', run(6, F.clodAt), 10, 11], ['great', run(F.GREAT_N, F.greatAt), F.GREAT / 2, F.GREAT / 2],
 ];
 const lay = (list: Px[], W: number, bg: number[] | null): { d: Buffer; H: number; pos: number[][] } => {
   const pos: number[][] = []; let x = 0, y = 0, row = 0;
