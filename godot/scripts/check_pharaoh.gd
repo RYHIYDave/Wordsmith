@@ -1,28 +1,36 @@
-## THE PHARAOH: HIS MOVES (`--only=pharaoh --desert=1 --place=pyramid_floor --shots=<dir> --phone=1266x585 --touch=1`), by `--pharaoh=`:
-##   film   (or none given) every move of his once, on his floor, with the hero: told, struck, answered (with --write-movie)
-##   cost   the time of a frame in his room with him and without: at rest, in the storm; draw calls
-## In the film the hero cannot be hurt to death, and the check walks him and chooses the king's moves; the rest is the king's own.
+## THE PHARAOH: HIS FIGHT (`--only=pharaoh --desert=1 --place=pyramid_floor --trial=13 --cls=<hero> --shots=<dir> --phone=1266x585
+## --touch=1`), the level select's hero for floor 13 against him, nothing of the fight chosen by the check. By `--pharaoh=`:
+##   fight  (or none given) `WS_PLAYER=good|careless`: one fight, and its measures. GOOD: sees a warning 0.25 s after it shows, walks out
+##          of it the shortest way (his evade if his feet are too slow, one in 4 s), turns the glass when it is free, strikes when he
+##          can be struck. CARELESS: never dodges, strikes at the king till he has seen the light turn him away three times, then goes
+##          for the glass. Fallen, he is up again whole (the practice room's rule) and it is counted. WS_CAP: seconds at most (240)
+##   film   the same fight, the good player, nobody protected: the frames to <shots>/f (with --write-movie for the sound)
+##   force  the points of his blows, frame by frame, for tools/force_card.mjs: <shots>/force_<move>.json
+##   cost   the time of a frame in his room with him and without; draw calls
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
+const Pharaoh := preload("res://scripts/pharaoh.gd")
+const REACT := 0.25
+const PACE := 4.6
+const EVADE_EVERY := 4.0
 var M
 var h
 var K
 var P
-var _t0 := 0
+var dir := ""
 
 
 func run(main, hero, to: String) -> void:
 	M = main
-	dir = to
 	h = hero
+	dir = to
 	M.loot.taught = true
 	h.walked = 9999.0
-	h.unhurt = true
 	if M.pyramid == null or M.place != "pyramid_floor":
-		await M._wait(0.5)
-		M.go_to("pyramid_floor", "start")
-		await M._wait(1.5)
+		await M._wait(0.3)
+		await M.go_to("pyramid_floor", "start")
+		await M._wait(1.0)
 	P = M.pyramid
 	if P == null or P.get("king") == null:
 		print("PHARAOH WRONG: the switch is off (--desert=1 --place=pyramid_floor)")
@@ -35,8 +43,6 @@ func run(main, hero, to: String) -> void:
 	P._door = 0.99
 	for x in range(int(P.land["front"]["door"][0]), int(P.land["front"]["door"][1])):
 		M.map.shut[(int(P.land["front"]["y"]) - 1) * M.map.w + x] = 0
-	h.world = K.at + Vector2(1.0, 14.0)
-	h.home = h.world
 	# (the floor's chests are not for his fight; nor its packs)
 	for i in P._props.keys():
 		var c: Dictionary = P._props[i][0]
@@ -45,181 +51,318 @@ func run(main, hero, to: String) -> void:
 			M.map.props.erase(c)
 			P._props.erase(i)
 	for m in M._monsters.list.duplicate():
-		if is_instance_valid(m) and m.world.distance_to(K.at) < 60.0:
+		if is_instance_valid(m) and m != K.boss:
 			M._monsters.take_off(m)
+	h.world = K.at + Vector2(1.0, 14.0)
+	h.home = h.world
 	P._stream(true)
 	P._trace()
-	_dead()
-	if M._arg("pharaoh") == "cost":
-		await M._wait(1.5)
-		await _cost()
-	else:
-		await M._wait(1.0)
-		_t0 = Engine.get_process_frames()
-		if M._arg("pharaoh") == "film":
-			DirAccess.make_dir_recursive_absolute(dir + "/f")
-			RenderingServer.frame_post_draw.connect(_frame)
-		# (WS_PART=a, b or c: that part alone)
-		var part := OS.get_environment("WS_PART")
-		if part in ["b", "c"]:
-			K.awake = true
-			h.world = K.at + (Vector2(6.6, 3.7) if part == "b" else Vector2(5.0, 7.7))
-			h.home = h.world
-			await M._wait(1.0)
-		if part in ["", "a"]:
-			await _film()
-		if part in ["", "b"]:
-			await _film_b()
-		if part in ["", "c"]:
-			await _film_c()
+	await M._wait(0.6)
+	match M._arg("pharaoh"):
+		"cost": await _cost()
+		"force": await _force()
+		"film": await _fight(true)
+		_: await _fight(false)
 	print("PHARAOH DONE")
 
 
-func _dead() -> void:
-	for e in [[-2.6, 7.4, 0], [3.0, 8.4, 0], [7.9, 5.6, 1], [6.6, -2.4, 1], [8.2, 2.2, 1]]:
-		K.lay_dead(Vector3(e[0], e[1], 0), "lain", e[2])
-	for e in [[5.5, 2.1], [7.7, 0.45]]:
-		K.lay_dead(Vector3(e[0], e[1], 0), "up")
-	for i in P._fig.size():
-		var f: Dictionary = P._fig[i]
-		if float(f["at"]) in [K.at.x - 6.5, K.at.y - 6.5] and absf(float(f["along"]) - (K.at.y if f["x"] else K.at.x) - 4.46) < 0.8 and float(P.land["figures"][i][6]) < 1.0:
-			f["k"] = "spear"
-			P._dress(i, "spear", "on")
-			var a: float = float(f["along"]) - (K.at.y if f["x"] else K.at.x)
-			K.lay_dead(Vector3(-6.2, a, 0) if f["x"] else Vector3(a, -6.2, 0), "wall", 0, "x" if f["x"] else "y", i)
+# --- A FIGHT ---
+
+func _way(d: Vector2) -> void:
+	h.auto_dir = Iso.to_screen(d.x, d.y).normalized() if d.length() > 0.02 else Vector2.ZERO
+	# (the stick shows it too)
+	var t = M._touch
+	if t != null and t.on:
+		t.stick["active"] = h.auto_dir != Vector2.ZERO
+		t.stick["ox"] = 88.0
+		t.stick["oy"] = 226.0
+		t.stick["dx"] = h.auto_dir.x
+		t.stick["dy"] = h.auto_dir.y
+
+
+func _rel(p: Vector2) -> Vector2:
+	return p - K.at
+
+
+## The shortest way out of `T` (sixteen tried): {way, dist}; one that ends in no other danger first.
+func _out(T: Dictionary) -> Dictionary:
+	var pick := {}
+	var second := {}
+	for k in 16:
+		var w := Vector2.RIGHT.rotated(TAU * k / 16.0)
+		var s := 0.0
+		var ok := true
+		while s < 7.0:
+			s += 0.12
+			var p: Vector2 = h.world + w * s
+			if not M._monsters.clear(p.x, p.y, 0.3):
+				ok = false
+				break
+			if not T["in"].call(_rel(p)):
+				break
+		if not ok or s >= 7.0:
+			continue
+		s += 0.2
+		var end: Vector2 = _rel(h.world + w * s)
+		var clean: bool = not K.threats.any(func(x: Dictionary) -> bool: return not is_same(x, T) and x["in"].call(end))
+		if clean and (pick.is_empty() or s < float(pick["dist"])):
+			pick = {"way": w, "dist": s}
+		if second.is_empty() or s < float(second["dist"]):
+			second = {"way": w, "dist": s}
+	return pick if not pick.is_empty() else second
+
+
+func _fight(film: bool) -> void:
+	var good := film or OS.get_environment("WS_PLAYER") != "careless"
+	var cap := float(OS.get_environment("WS_CAP")) if OS.has_environment("WS_CAP") else 240.0
+	var cls: String = M.loot.cls if M.loot.get("cls") != null else M._arg("cls")
+	seed(4100 + hash(M._arg("cls")) % 97 + (5 if good else 0) + (int(OS.get_environment("WS_SEED")) if OS.has_environment("WS_SEED") else 0))
+	h.practice = not film
+	h.unhurt = false
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	h.blow_log = []
+	var whole: float = h.max_life + h.max_barrier
+	var melee: bool = M._arg("cls") in ["", "warrior", "brawler"]
+	var reach := 1.2 if melee else 4.2
+	if h.kit != null:
+		reach = minf(reach, maxf(1.0, float(h.kit._def(0).get("range", reach)) - 0.4))
+	var t := 0.0
+	var falls := 0
+	var flasks := 0
+	var took := 0.0
+	var by := {}
+	var worst := {}
+	var close_two := 0
+	var last_t := -9.0
+	var last_by := ""
+	var last_evade := -9.0
+	var pl: float = h.life
+	var half_at := 0.0
+	var begun := -1.0
+	var over := 0.0
+	var tick := 0
+	if film:
+		DirAccess.make_dir_recursive_absolute(dir + "/f")
+		RenderingServer.frame_post_draw.connect(_frame)
+		M.loot.msgs.clear()
+	var m = K.boss
+	while t < cap and over < (5.5 if not film else 9.6):
+		await M.get_tree().process_frame
+		if M._inv != null and M._inv.visible:
+			M._inv.toggle()
+		var dt: float = M.get_process_delta_time()
+		t += dt
+		tick += 1
+		if K.awake and begun < 0.0:
+			begun = t
+		if K.state != "throne" and half_at == 0.0:
+			half_at = t - begun
+		if K.state == "dead":
+			over += dt
+		# (what struck him)
+		for lb in h.blow_log:
+			if lb.get("dodged", false) or lb.get("blocked", false):
+				continue
+			var share: float = (float(lb.get("barrier", 0.0)) + float(lb.get("dmg", 0.0))) / whole
+			var src = lb.get("by")
+			var who := "the dead"
+			if src != null and is_instance_valid(src) and is_same(src, m) or t - begun < 0.0 or (K._clock - K._hit_at) < 0.02:
+				who = K._hit_by
+			took += share
+			by[who] = int(by.get(who, 0)) + 1
+			worst[who] = maxf(float(worst.get(who, 0.0)), share)
+			if t - last_t < 0.4 and last_by != who and (who != "the dead" or last_by != "the dead"):
+				close_two += 1
+				print("PHARAOH two in %.2f s: %s then %s at %.1f" % [t - last_t, last_by, who, t])
+			last_t = t
+			last_by = who
+		h.blow_log.clear()
+		if not film and h.life >= h.max_life - 0.5 and pl < h.max_life * 0.5:
+			falls += 1
+		pl = h.life
+		if h.life < h.max_life * 0.35 and M.loot.potions > 0 and h.alive:
+			M.loot.drink()
+			flasks += 1
+			pl = h.life
+		if not h.alive:
+			break
+		if OS.has_environment("WS_TRACE") and tick % 30 == 0:
+			print("PHARAOH TRACE %.0f move %s %s turned %s guard %.1f boss %d%% hero %s life %d told %s" % [t, K.move, K.face.get("is", "-"), K.turned, K._guard, m.life / m.max_life * 100.0 if is_instance_valid(m) else 0, _rel(h.world).snapped(Vector2(0.1, 0.1)), h.life, str(K._told.get("turned", 0))])
+		_hands(good, melee, reach, t, last_evade)
+		if h.auto_lunge != Vector2.INF:
+			last_evade = t
+	_way(Vector2.ZERO)
+	h.auto_attack = false
+	h.auto_whirl = false
+	if film:
+		RenderingServer.frame_post_draw.disconnect(_frame)
+	var w := []
+	for k in by:
+		w.append("%s %d (most %.0f%%)" % [k, by[k], worst[k] * 100.0])
+	print("PHARAOH FIGHT %s %s: %s in %.0f s (half at %.0f s); falls %d, flasks %d; took %.0f%% of a whole hero; mirror turned %d times, blows turned away %d, he was hurt %d times; dead raised %d; two at once %d; by: %s; whole %d" % [
+		M._arg("cls"), "good" if good else "careless", "WON" if K.state == "dead" else ("FELL" if not h.alive else "NOT WON, his life at %.0f%%" % (m.life / m.max_life * 100.0)), t - begun - over, half_at, falls, flasks, took * 100.0,
+		int(K._told.get("mirrors", 0)), int(K._told.get("turned", 0)), int(K._told.get("hurt", 0)), int(K._told.get("raised", 0)), close_two, ", ".join(w), whole])
+
+
+## THE PLAYER'S HANDS, one frame of them.
+func _hands(good: bool, melee: bool, reach: float, t: float, last_evade: float) -> void:
+	h.auto_attack = false
+	h.auto_whirl = false
+	var here: Vector2 = _rel(h.world)
+	if not K.held.is_empty():
+		_way(Vector2.ZERO)
+		h.auto_attack = true
+		return
+	# (out of what is coming)
+	if good:
+		var T := {}
+		for x in K.threats:
+			if K._clock - float(x["born"]) >= REACT and x["in"].call(here) and (T.is_empty() or x["strike"] < T["strike"]):
+				T = x
+		if not T.is_empty():
+			var o := _out(T)
+			if not o.is_empty():
+				var left: float = float(T["strike"]) - K._clock
+				if float(o["dist"]) / PACE + (0.25 if h._act != "" else 0.0) > left - 0.05 and t - last_evade > EVADE_EVERY and M._arg("cls") != "brawler":
+					h.auto_lunge = h.world + o["way"] * maxf(2.5, float(o["dist"]) + 0.8)
+				_way(o["way"])
+				return
+	var goal := here
+	var at: Vector2 = here
+	var near := reach
+	var swing := false
+	var boss_open: bool = K.state == "throne" and K.turned or K.state == "storm" and K.reached()
+	var foe = null
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and m != K.boss and m.state != "rise" and (foe == null or m.world.distance_to(h.world) < foe.world.distance_to(h.world)):
+			foe = m
+	if K.state == "dead":
+		_way(Vector2.ZERO)
+		return
+	if not K.awake:
+		_way(Vector2(5.0, 5.6) - here if here.y < 9.6 else Vector2(1.0, 8.6) - here)
+		return
+	if boss_open:
+		at = _rel(K.boss.world)
+		near = reach + 0.95
+		swing = true
+	elif K.state == "throne" and not K.turned and K.move != "tear" and K._guard <= 0.0 and (good and int(K._told.get("turned", 0)) >= 1 or int(K._told.get("turned", 0)) >= 3):
+		at = K.mirror
+		near = 0.95
+		swing = true
+	elif foe != null and foe.world.distance_to(h.world) < (5.0 if good else 3.0):
+		at = _rel(foe.world)
+		near = reach
+		swing = true
+	elif K.state == "throne" and K.move != "tear":
+		at = _rel(K.boss.world)
+		near = reach + 0.95
+		swing = int(K._told.get("turned", 0)) < 3 or not good
+		if good and not swing:
+			at = Vector2(4.8, 4.8)
+			near = 0.4
+	else:
+		at = Vector2(4.0, 4.0)
+		near = 0.6
+	var to := at - here
+	if to.length() > 0.05:
+		h._turn(to.normalized())
+	# (never a step back into what is still to strike)
+	var next := here + to.normalized() * 0.5
+	var bad: bool = good and K.threats.any(func(x: Dictionary) -> bool: return K._clock - float(x["born"]) >= REACT and x["in"].call(next))
+	if to.length() > near and not bad:
+		_way(to)
+	else:
+		_way(Vector2.ZERO)
+	h.auto_attack = swing and to.length() <= near + 0.35
+	h.auto_whirl = h.auto_attack and boss_open
 
 
 ## (the film's own frames, the phone's size: the movie writer's are the project's; it gives the sound)
-var dir := ""
 var _n0 := -1
 func _frame() -> void:
 	if _n0 < 0:
 		_n0 = Engine.get_process_frames()
 		print("PHARAOH film from frame %d" % _n0)
-	M.get_viewport().get_texture().get_image().save_jpg(dir + "/f/f%05d.jpg" % (Engine.get_process_frames() - _n0), 0.93)
+	M.get_viewport().get_texture().get_image().save_jpg(dir + "/f/f%05d.jpg" % (Engine.get_process_frames() - _n0), 0.92)
 
 
-func _beat(what: String) -> void:
-	print("PHARAOH BEAT %.2f %s, the hero at %s" % [(Engine.get_process_frames() - _t0) / 30.0, what, (h.world - K.at).snapped(Vector2(0.1, 0.1))])
+# --- THE FORCE OF HIS BLOWS ---
 
-
-## Him walked toward `to` (tiles from the room's middle) for `secs`, or till he is there.
-func _walk(to: Vector2, secs: float) -> void:
-	var t := 0.0
-	while t < secs:
-		var d: Vector2 = K.at + to - h.world
-		if d.length() < 0.25:
-			break
-		_push(d)
-		await M.get_tree().process_frame
-		t += M.get_process_delta_time()
-	_push(Vector2.ZERO)
-	if t < secs:
-		await M._wait(secs - t)
-
-
-## His thumb on the stick, the way `w` (tiles) lies on the screen; none, let go.
-func _push(w: Vector2) -> void:
-	var d := Iso.to_screen(w.x, w.y).normalized() if w != Vector2.ZERO else Vector2.ZERO
-	var t = M._touch
-	if t != null and t.on:
-		t.stick["active"] = d != Vector2.ZERO
-		t.stick["ox"] = 88.0
-		t.stick["oy"] = 226.0
-		t.stick["dx"] = d.x
-		t.stick["dy"] = d.y
-	h.auto_dir = d
-
-
-func _tap(n: int, gap: float, way := Vector2.ZERO) -> void:
-	for i in n:
-		if way != Vector2.ZERO:
-			h._turn(way.normalized())
-		h.auto_attack = true
-		await M._wait(gap)
-	h.auto_attack = false
-
-
-func _film() -> void:
-	M.loot.msgs.clear()
-	_beat("he comes in")
-	await _walk(Vector2(1.0, 8.6), 1.7)
+## The points of each blow, on the screen, dots, frame by frame at 30 a second: what strikes, and the middle of his breast (of the loose
+## face or hand, the thing itself); the floor under him is (0, 0).
+func _force() -> void:
+	h.unhurt = true
+	h.world = K.at + Vector2(6.0, 4.4)
+	h.home = h.world
 	K.awake = true
-	await _walk(Vector2(5.4, 5.0), 2.2)
-	h._turn(Vector2(-1, -1).normalized())
-	_beat("whip")
-	K.begin("whip")
-	await M._wait(3.0)
-	_beat("sweep")
-	await _walk(Vector2(6.0, 3.6), 0.5)
-	K.begin("sweep")
-	await M._wait(0.45)
-	await _walk(Vector2(4.5, 5.2), 2.6)
-	_beat("hurl")
-	h._turn(Vector2(-1, -1).normalized())
-	K.begin("hurl")
-	await M._wait(1.0)
-	await _walk(Vector2(6.6, 3.7), 1.9)
-
-
-## The second part: it takes hold; the mirror; he is struck.
-func _film_b() -> void:
-	_beat("catch")
-	h._turn(Vector2(-1, -1).normalized())
-	K.begin("catch")
-	await M._wait(3.7)
-	_beat("he tears himself free")
-	var n := 0
-	while not K.held.is_empty() and n < 14:
-		await _tap(1, 0.36, Vector2(-1, -1))
-		n += 1
-	print("PHARAOH free after %d blows" % n)
-	await M._wait(1.2)
-	_beat("the mirror")
-	await _walk(Vector2(1.1, 6.9), 1.9)
-	for i in 4:
-		if K.turned:
-			break
-		await _tap(1, 0.4, Vector2(-1, -0.6))
-	print("PHARAOH mirror turned: %s" % K.turned)
-	await M._wait(0.7)
-	await _walk(Vector2(2.3, 2.5), 1.0)
-	_beat("he is struck")
-	await _tap(5, 0.42, Vector2(-1, -1))
-	print("PHARAOH struck %d times while grey" % int(K._told.get("hurt", 0)))
-	K.right_mirror()
-	_beat("the mirror set right")
-	await _walk(Vector2(3.9, 5.0), 1.2)
-	await _walk(Vector2(5.0, 7.7), 1.2)
-
-
-## The third: the great moment, the storm, his end.
-func _film_c() -> void:
-	h._turn(Vector2(-1, -1).normalized())
-	_beat("the great moment")
+	K.boss.state = "sleep"
+	await M._wait(0.8)
+	var skull: Vector3 = K.fl(0, 0, 0)
+	var foot0: Vector2 = K.seen(Vector3(0, 0, 0.765))
+	for e in [["whip", 1.0], ["sweep", 1.0]]:
+		await _points(e[0], foot0, func() -> void: K.begin(e[0]))
 	K.begin("tear")
-	await M._wait(7.1)
-	_beat("the storm")
-	K.move = ""
-	await _walk(Vector2(5.0, 5.0), 1.0)
-	K.slap(1)
-	await M._wait(0.95)
-	await _walk(Vector2(3.4, 5.6), 0.95)
-	K.slap(0)
-	await M._wait(1.9)
-	K.laugh()
-	await M._wait(1.15)
-	_beat("the face struck")
-	await _tap(3, 0.4, Vector2(-1, -1))
-	await M._wait(0.5)
-	_beat("his end")
-	K.begin("die")
-	await _walk(Vector2(6.4, 5.4), 1.4)
-	h._turn(Vector2(-1, -1).normalized())
 	await M._wait(9.0)
-	_beat("over")
-	print("PHARAOH he struck the hero %d times" % int(K._told.get("hits", 0)))
+	K.move = ""
+	for e in ["slap", "clap", "blow"]:
+		h.world = K.at + Vector2(4.8, 4.6)
+		await M._wait(0.8)
+		await _points(e, K.seen(Vector3(h.world.x - K.at.x, h.world.y - K.at.y, 0)), (func() -> void: K.slap(1)) if e == "slap" else (func() -> void: K.begin(e)))
 
+
+func _points(what: String, foot0: Vector2, go: Callable) -> void:
+	h.world = h.home if what in ["whip", "sweep"] else h.world
+	var hw: Vector2 = h.world
+	go.call()
+	var W := []
+	var C := []
+	var strike: float = -1.0
+	for T in K.threats:
+		strike = float(T["strike"]) - K._clock
+	if what == "sweep":
+		strike = 1.44
+	var n := roundi((strike + 0.95) * 30.0)
+	var target: Vector2 = K.seen(K.hero_at() + Vector3(0, 0, 0.4)) - foot0
+	for i in n:
+		h.world = hw
+		var w: Vector3
+		var c: Vector3
+		match what:
+			"whip", "sweep":
+				w = K.bands[1].end_at
+				c = K.part("chest")
+			"slap":
+				w = K.hands[1]["p"]
+				c = K.hands[1]["p"] - Vector3(0, 0, -0.55 + 1.1 * float(K.hands[1]["f"]) / 7.0)
+			"clap":
+				w = K.hands[1]["p"]
+				c = K.hands[1]["p"] - Vector3(0, 0, 0.75)
+			"blow":
+				w = (K.part("right") + K.part("left")) * 0.5 if K._formed else Vector3.ZERO
+				c = K.part("chest") if K._formed else Vector3.ZERO
+		var ws: Vector2 = K.seen(w) - foot0
+		var cs: Vector2 = K.seen(c) - foot0
+		if what != "blow" or K._formed:
+			W.append([snappedf(ws.x, 0.1), snappedf(ws.y, 0.1)])
+			C.append([snappedf(cs.x, 0.1), snappedf(cs.y, 0.1)])
+		await M.get_tree().process_frame
+	var hit := roundi(strike * 30.0) - (n - W.size())
+	# (where the thing itself is at the hit: what it lands on)
+	if what in ["whip", "sweep"]:
+		target = Vector2(W[hit][0], W[hit][1])
+	elif what != "whip":
+		target = Vector2(W[hit][0], W[hit][1])
+	var f := FileAccess.open("%s/force_%s.json" % [dir, what], FileAccess.WRITE)
+	f.store_string(JSON.stringify({"move": "the Pharaoh's " + what, "class": "BOSS", "made": "new", "view": "facing you (he has that side only)", "points": "from the game itself: godot/scripts/check_pharaoh.gd _points (his breast and his fists from the sculpt, by tools/godot_pharaoh.ts)",
+		"H": 173, "struckH": 76, "gameHitFrame": hit, "beats": {"start": 0, "contact": hit, "end": W.size() - 1}, "endsOn": "buried", "weapon": W, "chest": C, "target": [target.x, target.y],
+		"fx": {"smear": 0, "burst": 290 if what != "clap" else 280, "hold": 0.1, "kick": 5, "thrown": 24, "flash": true}}))
+	f.close()
+	await M._wait(1.5)
+
+
+# --- WHAT HE COSTS ---
 
 func _time(what: String) -> void:
 	var n := 90
@@ -230,8 +373,7 @@ func _time(what: String) -> void:
 		await M.get_tree().process_frame
 		draws += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 	var ms := (Time.get_ticks_usec() - a) / 1000.0 / n
-	# (his own reckoning alone: his step called by hand, timed)
-	if is_instance_valid(K) and K.is_processing():
+	if K.is_processing():
 		var b := Time.get_ticks_usec()
 		for i in 60:
 			K._process(1.0 / 60.0)
@@ -240,13 +382,15 @@ func _time(what: String) -> void:
 
 
 func _cost() -> void:
+	h.unhurt = true
 	h.world = K.at + Vector2(5.0, 5.0)
 	h.home = h.world
+	K.boss.state = "sleep"
 	K.awake = true
 	await M._wait(2.0)
 	await _time("at rest")
 	K.begin("tear")
-	await M._wait(8.0)
+	await M._wait(9.0)
 	await _time("the storm")
 	K.set_process(false)
 	K._under.visible = false
@@ -254,8 +398,8 @@ func _cost() -> void:
 		b.hide()
 	for e in [K._body, K._fists, K._spark, K._foot_shade, K.face["n"], K.hands[0]["n"], K.hands[1]["n"]] + K._ray:
 		e.visible = false
-	for d in K.dead:
-		if d["node"] != null:
-			d["node"].visible = false
+	for e in K.risen:
+		if e["n"] != null:
+			e["n"].visible = false
 	await M._wait(1.0)
 	await _time("without him")

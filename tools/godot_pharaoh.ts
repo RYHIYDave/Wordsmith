@@ -3,10 +3,12 @@
 //   king.json  which sheet each is on and where; his moves' pictures and their times; and from what point it is drawn; where his bands come from (dots: forward, his left, up)
 //   npx tsx tools/godot_pharaoh.ts
 import fs from 'node:fs';
+import crypto from 'node:crypto';
+import os from 'node:os';
 import zlib from 'node:zlib';
-import { CLIPS, LAIN, PART, SEEN_AS, WEIGHT, WRAP, clip, dead, king, lain, loose, mask, weight, wrapTurn } from '../src/art/pharaoh_fight';
+import { CLIPS, DEAD, LAIN, PART, SEEN_AS, WEIGHT, WRAP, clip, dead, king, lain, loose, mask, shamble, weight, wrapTurn } from '../src/art/pharaoh_fight';
 import { SEEN } from '../src/art/skin';
-import { GOLD, KING_K, asPaint, sculptKing, sculptMummy } from '../src/art/pharaoh';
+import { GOLD, KING_K, asPaint, sculptKing } from '../src/art/pharaoh';
 import { ENEMY_RIM } from '../src/art/mkit';
 import type { Drawn } from '../src/dev/sculpt';
 import { encodePng } from './png.mjs';
@@ -14,6 +16,22 @@ import { encodePng } from './png.mjs';
 const OUT = 'godot/assets/pharaoh', W = 2048, MOST = 2048;
 fs.mkdirSync(OUT, { recursive: true });
 const ink = new Map<string, number>();
+// (a picture of his body costs a seventh of a second: each is kept outside the repository, by its pose and the painter's own source)
+const KEPT = `${os.tmpdir()}/ws_pharaoh`;
+fs.mkdirSync(KEPT, { recursive: true });
+const painter = crypto.createHash('sha1').update(king.toString() + fs.readFileSync('src/art/pharaoh.ts', 'utf8') + fs.readFileSync('src/dev/sculpt.ts', 'utf8')).digest('hex');
+const kingOf = (as: Parameters<typeof king>[0]): { px: { w: number; h: number; get: (x: number, y: number) => string | null }; at: Record<string, readonly number[]> } => {
+  const f = `${KEPT}/${crypto.createHash('sha1').update(painter + JSON.stringify(as)).digest('hex')}.json`;
+  if (!fs.existsSync(f)) {
+    const m = king(as), px = m.d.px, dots: (string | null)[] = [];
+    for (let y = 0; y < px.h; y++) for (let x = 0; x < px.w; x++) dots.push(px.get(x, y) ?? null);
+    const cs = [...new Set(dots)], no = new Map(cs.map((c, i) => [c, i]));
+    fs.writeFileSync(f, JSON.stringify({ w: px.w, h: px.h, cs, d: Buffer.from(Uint8Array.from(dots.map((c) => no.get(c)!))).toString('base64'), at: m.at }));
+  }
+  const k = JSON.parse(fs.readFileSync(f, 'utf8')) as { w: number; h: number; cs: (string | null)[]; d: string; at: Record<string, readonly number[]> };
+  const d = Buffer.from(k.d, 'base64');
+  return { px: { w: k.w, h: k.h, get: (x, y) => (x < 0 || y < 0 || x >= k.w || y >= k.h ? null : k.cs[d[y * k.w + x]]) }, at: k.at };
+};
 const inkOf = (c0: string): number => {
   const c = c0.toLowerCase();
   if (!ink.has(c)) ink.set(c, ink.size + 1);
@@ -22,7 +40,7 @@ const inkOf = (c0: string): number => {
 };
 type Pic = { name: string; w: number; h: number; x: number; y: number; d: Uint8Array };
 const pics: Pic[] = [];
-const lay = (name: string, d: Drawn, ax: number, ay: number, colour?: (x: number, y: number) => string | null): void => {
+const lay = (name: string, d: Pick<Drawn, never> & { px: { w: number; h: number; get: (x: number, y: number) => string | null | undefined } }, ax: number, ay: number, colour?: (x: number, y: number) => string | null): void => {
   const px = d.px, at = colour ?? ((x: number, y: number) => px.get(x, y) ?? (px.get(x - 1, y) || px.get(x + 1, y) || px.get(x, y - 1) || px.get(x, y + 1) ? ENEMY_RIM : null));
   let x0 = px.w, y0 = px.h, x1 = -1, y1 = -1;
   const all: (string | null)[] = [];
@@ -41,15 +59,15 @@ for (const [n, c] of Object.entries(CLIPS)) {
   const list = clip(n).map(({ t, as }) => {
     const key = JSON.stringify(as) + (c.fists ?? '');
     if (!wasSame.has(key)) {
-      const id = wasSame.size, m = king(as);
+      const id = wasSame.size, m = kingOf(as);
       wasSame.set(key, id);
-      lay(`k${id}`, m.d, SEEN_AS.ax, SEEN_AS.ay);
+      lay(`k${id}`, m, SEEN_AS.ax, SEEN_AS.ay);
       // (his fists again by themselves, laid over the band they hold)
       if (c.fists) {
         const spots = c.fists.map((h) => { const [f, l, u] = m.at[h]; return [SEEN_AS.ax + l * SEEN, SEEN_AS.ay - u + f * (SEEN / 2)]; });
-        const px = m.d.px, gold = new Set(GOLD.map((q) => q.toLowerCase()));
+        const px = m.px, gold = new Set(GOLD.map((q) => q.toLowerCase()));
         const isGold = (x: number, y: number): boolean => { const q = px.get(x, y); return !!q && gold.has(q.toLowerCase()); };
-        lay(`f${id}`, m.d, SEEN_AS.ax, SEEN_AS.ay, (x, y) => { const q = px.get(x, y); return q && spots.some(([X, Y]) => Math.hypot(x - X, y - Y) < 13) && (isGold(x, y) || isGold(x + 1, y) || isGold(x - 1, y) || isGold(x, y + 1) || isGold(x, y - 1)) ? q : null; });
+        lay(`f${id}`, m, SEEN_AS.ax, SEEN_AS.ay, (x, y) => { const q = px.get(x, y); return q && spots.some(([X, Y]) => Math.hypot(x - X, y - Y) < 13) && (isGold(x, y) || isGold(x + 1, y) || isGold(x - 1, y) || isGold(x, y + 1) || isGold(x, y - 1)) ? q : null; });
       }
       from[id] = Object.fromEntries(Object.entries(m.at).map(([k, p]) => [k, p.map((v) => Math.round(v * 10) / 10)]));
     }
@@ -70,10 +88,15 @@ for (const s of [-1, 1] as const)
     const k = i / 7;
     lay(`hand${s < 0 ? 'R' : 'L'}_${i}`, loose(way([-0.25, s * 0.25, 1], [1, s * -0.12, -0.12], k), way([1, s * -0.25, 0.15], [0, 0, -1], k), 0.72 + 0.28 * k, s < 0 ? 1 : -1), PART.ax, PART.ay);
   }
-for (let i = 0; i < 5; i++) lay(`wrap${i}`, wrapTurn(i), WRAP.ax, WRAP.ay);
+for (const s of [-1, 1] as const) lay(`clap${s < 0 ? 'R' : 'L'}`, loose([0.12, s * -0.16, 1], [0.35, -s, 0], 0.95, s < 0 ? 1 : -1), PART.ax, PART.ay);
+// (his dead, from eight sides: a step of eight pictures, a blow of six)
+for (let y = 0; y < 8; y++) {
+  for (let i = 0; i < 8; i++) lay(`dead_${y}_w${i}`, shamble(y * 45, i / 8, 0), DEAD.ax, DEAD.ay);
+  for (let i = 0; i < 6; i++) lay(`dead_${y}_h${i}`, shamble(y * 45, 0.1, [0.2, 0.45, 0.6, 0.75, 0.88, 1][i]), DEAD.ax, DEAD.ay);
+}
+for (let i = 0; i < 3; i++) lay(`wrap${i}`, wrapTurn(i), WRAP.ax, WRAP.ay);
 for (let i = 0; i < 16; i++) lay(`weight${i}`, weight((i / 16) * Math.PI * 2), WEIGHT.ax, WEIGHT.ay);
 [[-62, 0], [28, 1], [118, 0]].forEach(([t, w], i) => lay(`lain${i}`, lain(t, w === 1), LAIN.ax, LAIN.ay));
-[-34, 30].forEach((yaw, i) => lay(`mummy${i}`, sculptMummy(null, yaw, i * 3), 95, 128));
 // (his picture on the wall gone: the white shape of him as he sat there)
 const big = { w: 460, h: 420, ax: 230, ay: 330 };
 const d = sculptKing('seated', 0, big, null, KING_K * 1.02), f = asPaint(d);

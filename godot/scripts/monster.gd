@@ -142,6 +142,8 @@ const BOSS_AI := {
 	# (FLOOR 2'S WALL CLIMBERS, over the castle's outer wall into its courtyards: climber.gd; laid by climbers.gd behind main.gd
 	# WALL_CLIMBERS, off)
 	"climber": preload("res://scripts/climber.gd"),
+	# (THE DESERT'S FOURTH FLOOR, behind its switch, off: the Pharaoh, laid down in his room by pharaoh.gd)
+	"pharaoh": preload("res://scripts/pharaoh_boss.gd"),
 }
 ## (floors 6 to 8's: the chanter's ward over the cult near it, the jostle of those up in the air or under the lip: act1.gd)
 const Act1 := preload("res://scripts/act1/act1.gd")

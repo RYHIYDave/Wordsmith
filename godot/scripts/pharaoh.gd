@@ -2,8 +2,9 @@
 ## pyramid_floor.gd, which makes him (_lay_king), asks him where its beam goes (light) and tells him of a blow (struck).
 ## src/art/pharaoh_fight.ts painted him, tools/godot_pharaoh.ts baked him (assets/pharaoh: one byte a dot and a list of colours);
 ## HIS BANDS are laid live: pharaoh_band.gd.
-## STEP 2: HIS MOVES. `begin(<move>)` plays one: whip, sweep, catch, hurl; turn_mirror and right_mirror; tear (the great moment), then
-## slap and laugh; die. Nobody chooses among them yet: the check does (check_pharaoh.gd), and the fight will.
+## HIS MOVES: `begin(<move>)` plays one: whip, sweep, catch, hurl; turn_mirror and right_mirror; tear (the great moment); then slap,
+## clap, scream, blow, laugh; die. HE CHOOSES AND TIMES THEM HIMSELF: `mind`, asked every step by his rules (pharaoh_boss.gd).
+## `threats`: what is about to strike, and where, for whoever would read it (the checks' players).
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
@@ -49,6 +50,7 @@ var _glass: Sprite2D
 var _glint
 var _ray: Array = []
 var _spark: Node2D
+var _glint_node: Node2D
 var _under: Node2D
 var _shader: Shader
 var _foot := Vector3.ZERO
@@ -58,6 +60,8 @@ var _ct := 0.0
 var _clip_then := "rest"
 var _frame := -1
 var _fx: Array = []
+## (unwound, he has come together out of the whirl for the great blow)
+var _formed := false
 var _told := {}
 ## his dead: {"node", "p", "is", "t", "pic"}
 var dead: Array = []
@@ -69,6 +73,11 @@ var face := {}
 var hands: Array = []
 var _lean := Vector2.ZERO
 var _clock := 0.0
+## His life in the game (monster.gd, kind pharaoh), once he is laid down in his room.
+var boss = null
+var threats: Array = []
+var shades_changed := false
+var _shades: Node2D
 
 
 func lay(floor_of_it) -> void:
@@ -91,6 +100,7 @@ func lay(floor_of_it) -> void:
 	_shut = _on_wall("paint_shut", _mat("wall2", 0.0, 0.0, 0.86))
 	_mat("wall").set_shader_parameter("eat", 1.0)
 	_mat("wall2").set_shader_parameter("eat", 1.0)
+	_mat("white").set_shader_parameter("white", 0.85)
 	_foot_shade = shade(46.0)
 	_foot_shade.visible = false
 	_body = pic("k0", Vector2.ZERO, 0.0)
@@ -107,6 +117,13 @@ func lay(floor_of_it) -> void:
 	_spark.material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_spark.draw.connect(_draw_spark)
 	P.stands.add_child(_spark)
+	_glint_node = Node2D.new()
+	_glint_node.material = _spark.material
+	_glint_node.position = Vector2(0, (deep(Vector3(mirror.x, mirror.y, 0)) + 0.8) * Iso.HH)
+	_glint_node.draw.connect(_draw_glint)
+	P.stands.add_child(_glint_node)
+	_shades = Node2D.new()
+	_under.add_child(_shades)
 	for i in BANDS:
 		var b = Band.new(self, i)
 		bands.append(b)
@@ -192,8 +209,10 @@ uniform float burn = 0.0;
 uniform float lit = 1.0;
 uniform float white = 0.0;
 uniform float eat = 0.0;
+uniform vec3 him = vec3(0.0, 0.0, 1e9);
 varying vec4 tint;
-void vertex() { tint = COLOR; }
+varying vec3 place;
+void vertex() { tint = COLOR; place = vec3((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy, MODEL_MATRIX[3].y); }
 void fragment() {
 	int i = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
 	if (i == 0) discard;
@@ -202,6 +221,11 @@ void fragment() {
 		float t = floor((p.y + 0.35 * p.x) / 6.0);
 		float r = fract(sin(t * 91.7) * 437.5);
 		if (fract((p.x * 0.6 + r * 60.0) / 60.0) * 0.5 + r * 0.5 < eat * 1.02) discard;
+	}
+	if (place.z > him.z) {
+		vec2 o = (place.xy - him.xy) / vec2(34.0, 50.0);
+		vec2 q = floor(place.xy);
+		if (dot(o, o) < 1.0 && mod(q.x + 2.0 * q.y, 5.0) > 0.5) discard;
 	}
 	vec3 c = mix(texelFetch(inks, ivec2(i, 0), 0).rgb, texelFetch(inks, ivec2(i, 1), 0).rgb, grey);
 	if (burn > 0.0) {
@@ -267,7 +291,7 @@ func light(segs: Array, from: Vector3) -> void:
 	if state == "throne" or _glass_up:
 		segs.append([from, Vector3(at.x + mirror.x, at.y + mirror.y, from.z), true])
 	_aim(0.0)
-	segs.append([Vector3(at.x + mirror.x, at.y + mirror.y, from.z), Vector3(at.x + _beam_to.x, at.y + _beam_to.y, _beam_to.z), true, "his"])
+	segs.append([Vector3(at.x + mirror.x, at.y + mirror.y, from.z), Vector3(at.x + _beam_to.x, at.y + _beam_to.y, _beam_to.z), state == "throne", "his"])
 	if not _glass_up:
 		segs[-1][0] = from
 
@@ -310,6 +334,8 @@ func _shine(dt: float) -> void:
 		var a := Iso.to_screen(a3.x, a3.y) - Vector2(0, a3.z * ZPX)
 		var b := seen(_beam_to)
 		var side := (b - a).normalized().orthogonal() * 12.0
+		_shiver = maxf(0.0, _shiver - dt)
+		var trem := _shiver / 0.55
 		var long := a.distance_to(b)
 		for i in _ray.size():
 			var k0 := float(i) / _ray.size()
@@ -317,8 +343,8 @@ func _shine(dt: float) -> void:
 			var n: Node2D = _ray[i]
 			n.visible = true
 			n.position = Vector2(0, lerpf(a3.x + a3.y, deep(_beam_to), (k0 + k1) / 2.0) * Iso.HH)
-			var p0 := a.lerp(b, k0) - n.position
-			var p1 := a.lerp(b, k1) - n.position
+			var p0 := a.lerp(b, k0) - n.position + side * 0.55 * trem * sin(k0 * 24.0 + _clock * 60.0) * sin(k0 * PI)
+			var p1 := a.lerp(b, k1) - n.position + side * 0.55 * trem * sin(k1 * 24.0 + _clock * 60.0) * sin(k1 * PI)
 			Band._strip(n, PackedVector2Array([p0 - side, p0 + side, p1 - side, p1 + side]), PackedVector2Array([Vector2(k0 * long, -1), Vector2(k0 * long, 1), Vector2(k1 * long, -1), Vector2(k1 * long, 1)]), PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE]))
 	else:
 		for n in _ray:
@@ -328,6 +354,19 @@ func _shine(dt: float) -> void:
 	_spark.queue_redraw()
 	if _swing < 1.0:
 		_turn_glass()
+
+
+## THE GLASS ANSWERS: one bright glint going round its rim, and a star at its edge.
+func _draw_glint() -> void:
+	if _glint_t <= 0.0:
+		return
+	var k := clampf(_glint_t / 0.7, 0.0, 1.0)
+	var o := seen(Vector3(mirror.x, mirror.y, 1.62)) - _glint_node.position
+	_glint_node.draw_arc(o, 33.0, -PI * 0.75 + (1.0 - k) * TAU, -PI * 0.25 + (1.0 - k) * TAU, 16, Color(1.0, 0.98, 0.86, k), 4.0)
+	var u := o + Vector2(16, -24)
+	for d in [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1)]:
+		var w: Vector2 = d.orthogonal() * 3.5
+		_glint_node.draw_colored_polygon(PackedVector2Array([u - w, u + d * (12.0 + 34.0 * k), u + w]), Color(1.0, 0.98, 0.86, k))
 
 
 ## Where the beam strikes: a few broken dots of light, thrown up and away from it; never down over his face.
@@ -394,7 +433,7 @@ func _show() -> void:
 	while k < L.size() - 1 and float(L[k + 1][0]) <= _ct + 0.0001:
 		k += 1
 	_frame = int(L[k][1])
-	_body.visible = state == "throne"
+	_body.visible = state == "throne" or _formed
 	_fists.visible = false
 	if not _body.visible:
 		return
@@ -423,15 +462,48 @@ func busy() -> bool:
 	return not _todo.is_empty()
 
 
-## The hero struck by one of his, at `p`: harm, and which way it throws him.
-func _hits(harm: float, way: Vector2, far: float) -> void:
+const Act1 := preload("res://scripts/act1/act1.gd")
+var _hit_at := -9.0
+var _hit_by := ""
+## THE HERO STRUCK by `what`: `share` of a blow of his, which way it throws him and how far. No two of his different blows land within
+## 0.4 s of one another.
+func _hits(what: String, share: float, way: Vector2, far: float) -> bool:
 	var h = P.hero
+	if not Act1.open_to(h) or (_clock - _hit_at < 0.42 and _hit_by != what):
+		return false
+	_hit_at = _clock
+	_hit_by = what
 	_told["hits"] = int(_told.get("hits", 0)) + 1
-	h.hurt(harm)
+	_told["hit:" + what] = int(_told.get("hit:" + what, 0)) + 1
+	if boss != null and is_instance_valid(boss):
+		boss.set_meta("by", what)
+		boss.harm_hero(h, boss._roll() * share)
+	else:
+		h.hurt(20.0 * share)
 	if way != Vector2.ZERO:
 		h.knock(way.normalized(), far)
 	h.shake()
+	if h.fx != null and h.fx.has_method("hold_for"):
+		h.fx.hold_for(0.1)
 	burst(hero_at() + Vector3(0, 0, 0.8), 10, "#fff0b0", 150.0)
+	return true
+
+
+## Something of his will strike in `secs`, wherever `f`(a place of the room) says so. His dead hold their own blows till it is past.
+func _threat(what: String, secs: float, f: Callable, lasts := 0.12) -> void:
+	threats.append({"what": what, "born": _clock, "strike": _clock + secs, "until": _clock + secs + lasts, "in": f})
+
+
+func _threats_past() -> void:
+	threats = threats.filter(func(t: Dictionary) -> bool: return _clock < t["until"])
+	for t in threats:
+		if t["strike"] - _clock < 0.55:
+			_still_dead(0.5)
+			break
+
+
+static func _flat(p: Vector3) -> Vector2:
+	return Vector2(p.x, p.y)
 
 
 ## THE WHIP. His hand goes back first and the band runs out behind him along the wall: a full second. Then all of him after it.
@@ -460,6 +532,7 @@ func _do_whip() -> void:
 		[1.5, [hand + Vector3(0.3, 0.1, -0.4), _on(o, way, far * 0.2, 0.9), _on(o, way, far * 0.4, 0.1), _on(o, way, far * 0.6, 0.02), _on(o, way, far * 0.8, 0.02), E], "io"],
 		[1.7, [hand + Vector3(0.3, 0.1, -0.4), _on(o, way, far * 0.2, 0.7), _on(o, way, far * 0.4, 0.02), _on(o, way, far * 0.6, 0.02), _on(o, way, far * 0.8, 0.02), E], "io"],
 	], 0.07)
+	_threat("whip", 1.27, func(p: Vector2) -> bool: return Geometry2D.get_closest_point_to_segment(p, o, e).distance_to(p) < 0.85)
 	# (told: the line it will take)
 	_warn(1.26, func(n: Node2D, t: float) -> void:
 		var s := way.orthogonal() * 0.55
@@ -473,13 +546,13 @@ func _do_whip() -> void:
 		b.wear({"turns": 0.12, "tight": 0.6, "lit": 0.4}, 0.1))
 	_then(1.27, func() -> void:
 		b.ripple = 0.0
-		_broken(E, way, 2.7)
+		_broken(E, way, minf(4.6, far * 0.55))
 		say("chain_snap", 0.0)
 		say("slab_quake", -5.0)
 		P.hero.kick(5.0)
 		var q := Geometry2D.get_closest_point_to_segment(Vector2(hero_at().x, hero_at().y), o, e)
 		if q.distance_to(Vector2(hero_at().x, hero_at().y)) < 0.75:
-			_hits(14.0, way.orthogonal() * (1.0 if way.orthogonal().dot(Vector2(hero_at().x, hero_at().y) - q) >= 0.0 else -1.0) + way * 0.6, 1.5))
+			_hits("whip", 1.0, way.orthogonal() * (1.0 if way.orthogonal().dot(Vector2(hero_at().x, hero_at().y) - q) >= 0.0 else -1.0) + way * 0.6, 1.5))
 	_then(1.75, _to_rest.bind(1, 1.2))
 	_then(2.9, func() -> void: pass)
 
@@ -496,6 +569,9 @@ func _do_sweep() -> void:
 	var mid := clampf(rad_to_deg(atan2((h.x - h.y) * S, (h.x + h.y) * S)) + (26.0 if h.x < h.y else -26.0), -24.0, 24.0)
 	var half := 15.0
 	var hit := [false]
+	_threat("sweep", 1.12, func(p: Vector2) -> bool:
+		var a := rad_to_deg(atan2((p.x - p.y) * S, (p.x + p.y) * S))
+		return absf(a - mid) > half - 3.0 and absf(a) < 84.0 and p.length() < 8.8 and p.length() > 1.2, 0.5)
 	for i in 2:
 		var m := -1.0 if i == 0 else 1.0
 		var b = bands[i]
@@ -508,9 +584,12 @@ func _do_sweep() -> void:
 			var up := 1.0 - smoothstep(0.75, 1.02, t)
 			for j in Band.HOLD:
 				var k := float(j) / (Band.HOLD - 1)
-				var a := deg_to_rad(a_of.call(t, k))
+				var a: float = deg_to_rad(a_of.call(t, k))
+				# (their ends curl up and away from the gap they leave)
+				if t > 1.3 and k > 0.72:
+					a += deg_to_rad(30.0 * m * (k - 0.72) / 0.28 * smoothstep(1.3, 1.6, t))
 				var r := lerpf(1.0, 8.6, k)
-				var z := lerpf(2.1, 0.42, smoothstep(0.0, 0.3, k)) + up * (2.6 * sin(k * PI * 0.8) + 0.4 * sin(t * 6.0 + k * 5.0)) + 0.2 * sin(k * 9.0 - t * 14.0) * k
+				var z := lerpf(2.1, 0.42, smoothstep(0.0, 0.3, k)) + up * (2.6 * sin(k * PI * 0.8) + 0.4 * sin(t * 6.0 + k * 5.0)) + 0.2 * sin(k * 9.0 - t * 14.0) * k + (1.1 * (k - 0.72) / 0.28 * smoothstep(1.3, 1.6, t) if k > 0.72 else 0.0)
 				var p := fl(cos(a) * r, sin(a) * r, maxf(0.05, z))
 				p.x = minf(p.x, 9.0)
 				p.y = minf(p.y, 9.0)
@@ -527,7 +606,17 @@ func _do_sweep() -> void:
 				burst(fl(cos(deg_to_rad(now)) * 7.0, sin(deg_to_rad(now)) * 7.0, 0.2), 3, "#d8c48e", 60.0)
 				if not hit[0] and absf(now - before) > 0.2 and (a - now) * m >= -2.0 and (a - before) * m <= 2.0 and Vector2(w.x, w.y).length() < 8.6:
 					hit[0] = true
-					_hits(12.0, Vector2(fl(0, -m).x, fl(0, -m).y), 2.0))
+					_hits("sweep", 0.85, Vector2(fl(0, -m).x, fl(0, -m).y), 2.0))
+	# THE GAP, told by something of its own: the floor there stays bright, and brightens
+	var glow := _fx_new(1.75, func(n: Node2D, t: float) -> void:
+		var q := PackedVector2Array([seen(fl(cos(deg_to_rad(mid)) * 1.9, sin(deg_to_rad(mid)) * 1.9))])
+		for j in 9:
+			var a := deg_to_rad(mid + (half - 2.0) * lerpf(-1.0, 1.0, j / 8.0))
+			q.append(seen(_in(fl(cos(a) * 8.4, sin(a) * 8.4))))
+		var k := minf(1.0, t / 0.4) * clampf((1.75 - t) / 0.3, 0.0, 1.0)
+		n.draw_colored_polygon(q, Color(0.55, 0.62, 0.9, 0.30 * k))
+		n.draw_polyline(q, Color(0.9, 0.95, 1.0, 0.8 * k), 2.0), true)
+	glow["node"].material = _spark.material
 	_warn(1.45, func(n: Node2D, t: float) -> void:
 		for m in [-1.0, 1.0]:
 			var q := [Vector2.ZERO]
@@ -575,8 +664,9 @@ func _do_catch() -> void:
 		n.draw_arc(Vector2.ZERO, 38.0, 0, TAU, 40, PINK, 3.0)
 		n.draw_arc(Vector2.ZERO, lerpf(80.0, 38.0, minf(1.0, t / 0.9)), 0, TAU, 40, Color(PINK, 0.6), 2.0))
 	_then(0.76, func() -> void: say("whirl", -3.0))
+	_threat("catch", 0.96, func(p: Vector2) -> bool: return p.distance_to(Vector2(h.x, h.y)) < 1.1)
 	_then(0.96, func() -> void:
-		if hero_at().distance_to(h) < 0.95:
+		if hero_at().distance_to(h) < 0.95 and Act1.open_to(P.hero):
 			_seize()
 		else:
 			say("swing", -4.0)
@@ -590,7 +680,7 @@ func _seize() -> void:
 	held = {"turns": 0, "t": 0.0, "pull": 0.0, "from": hero_at(), "to": hero_at(), "trail": [], "wait": 0.0, "tilt": 0.0, "jerk": 0.0}
 	_wrap = Node2D.new()
 	P.stands.add_child(_wrap)
-	for i in 5:
+	for i in 3:
 		var r: Array = _meta["pics"]["wrap%d" % i]
 		var s := Sprite2D.new()
 		s.texture = _sheets[int(r[0])]
@@ -640,14 +730,14 @@ func _hold_on(dt: float) -> void:
 	h.root_t = maxf(h.root_t, 0.1)
 	var T: float = held["t"]
 	# (wound on, one after the other, a jerk each)
-	if T < 0.85 and held["turns"] < mini(5, 1 + int(T / 0.16)) and not held.has("wound"):
+	if held["turns"] < mini(3, 1 + int(T / 0.16)) and not held.has("wound"):
 		_wrap.get_child(held["turns"]).visible = true
 		held["turns"] += 1
 		held["jerk"] = 0.8
-		held["tilt"] += 0.05
+		held["tilt"] += 0.08
 		say("jab", -7.0)
 		h.kick(1.0)
-		if held["turns"] == 5:
+		if held["turns"] == 3:
 			held["wound"] = true
 			play("heave", "heave")
 			held["pull"] = 0.0
@@ -665,6 +755,14 @@ func _hold_on(dt: float) -> void:
 			held["go"] = 0.0
 			say("colossus_tentacle_drag", -3.0)
 			h.kick(2.0)
+	# (two and a half seconds is as long as he can hold him; one who lets himself be hauled in is struck for it, and flung out)
+	if T > 2.5:
+		var near: bool = hero_at().length() < 5.2
+		_let_go()
+		if near:
+			_hits("haul", 0.8, Vector2(1, 1), 3.2)
+			say("slam", -2.0)
+		return
 	if held.has("go") and held["go"] < 1.0:
 		held["go"] = minf(1.0, held["go"] + dt / 0.36)
 		var p: Vector3 = held["from"].lerp(held["to"], Band.eased(held["go"], "out"))
@@ -685,7 +783,7 @@ func _hold_on(dt: float) -> void:
 func _tear_off() -> void:
 	if held["wait"] > 0.0 or not held.has("wound"):
 		return
-	held["wait"] = 0.3
+	held["wait"] = 0.2
 	held["turns"] -= 1
 	_wrap.get_child(held["turns"]).visible = false
 	say("page_turn", 2.0)
@@ -720,6 +818,8 @@ func _let_go() -> void:
 ## ONE OF HIS DEAD THROWN: a band takes him by the feet, lifts him over the king's head, and lets go.
 func _do_hurl() -> void:
 	var who := {}
+	if not dead.any(func(d: Dictionary) -> bool: return d["is"] == "lain"):
+		lay_dead(fl(3.4, -5.2), "lain", randi() % 2)
 	for d in dead:
 		if d["is"] == "lain" and (who.is_empty() or d["p"].distance_to(fl(3.5, -3.5)) < who["p"].distance_to(fl(3.5, -3.5))):
 			who = d
@@ -739,6 +839,7 @@ func _do_hurl() -> void:
 		[1.5, [R, fl(1.8, -1.4, 2.4), fl(3.0, -1.2, 1.2), fl(4.0, -0.9, 0.2)], "out"],
 	], 0.06)
 	say("colossus_grip", -5.0)
+	_threat("hurl", 1.72, func(p: Vector2) -> bool: return p.distance_to(Vector2(to.x, to.y)) < 1.2)
 	_warn(1.72, func(n: Node2D, t: float) -> void:
 		if t < 0.5:
 			return
@@ -767,7 +868,9 @@ func _do_hurl() -> void:
 		for q in 3:
 			burst(to, 8, "#d8c48e", 100.0)
 		if hero_at().distance_to(to) < 0.95:
-			_hits(12.0, Vector2(1, 1), 1.2))
+			_hits("hurl", 0.8, Vector2(1, 1), 1.2)
+		# (what he threw gets up)
+		_raise(to + Vector3(0.3, 0.3, 0)))
 	_then(1.8, func() -> void:
 		b.weight = true
 		_to_rest(0, 1.1))
@@ -778,6 +881,12 @@ func _do_hurl() -> void:
 func turn_mirror() -> void:
 	if turned or state != "throne" or not _glass_up:
 		return
+	if _guard > 0.0:
+		# (his band is still wound round it, and holds it)
+		say("colossus_ward_ping", -4.0)
+		_glint_t = 0.25
+		return
+	_told["mirrors"] = int(_told.get("mirrors", 0)) + 1
 	if not held.is_empty():
 		_let_go()
 	turned = true
@@ -813,7 +922,7 @@ func right_mirror() -> void:
 	b.wear({"wide": Vector3(16, 32, 22), "turns": 0.5, "lit": 0.25}, 0.3)
 	b.weight = false
 	b.go([
-		[0.5, [part("back"), fl(0.2, -1.5, 2.6), fl(1.2, -3.0, 3.2), g + Vector3(0.2, -1.6, 2.6), g + Vector3(0.5, -0.5, 1.3)], "io"],
+		[0.45, [part("back"), fl(0.2, -1.5, 2.6), fl(1.2, -3.0, 3.2), g + Vector3(0.2, -1.6, 2.6), g + Vector3(0.5, -0.5, 1.3)], "io"],
 		[0.8, [part("back"), fl(0.4, -1.4, 2.0), fl(1.4, -2.9, 2.2), g + Vector3(0.2, -1.2, 1.7), g + Vector3(0.45, 0.1, 1.3), g + Vector3(-0.1, 0.5, 1.1)], "io"],
 		[1.05, [part("back"), fl(0.2, -1.6, 2.2), fl(1.0, -3.1, 2.5), g + Vector3(-0.3, -1.2, 1.9), g + Vector3(-0.4, -0.2, 1.4), g + Vector3(0.1, 0.4, 1.2)], "in"],
 	], 0.05)
@@ -825,14 +934,27 @@ func right_mirror() -> void:
 		play("wake")
 		say("mirror_rise", -4.0)
 		say("palimpsest_roar", -8.0)
-		b.weight = true
-		for i in 4:
-			_to_rest(i, 1.0))
-	_then(2.4, func() -> void: pass)
+		_guard = GUARDS
+		for i in [0, 1, 3]:
+			_to_rest(i, 1.0)
+		# (that band stays where it is, wound round the glass, as long as he guards it)
+		b.go([[0.4, [part("back"), fl(-0.2, -1.4, 1.5), fl(0.5, -2.2, 0.55), g + Vector3(0.4, -1.4, 0.03), g + Vector3(0.7, -0.2, 0.05), g + Vector3(0.45, 0.45, 0.35), g + Vector3(-0.35, 0.4, 0.7), g + Vector3(-0.2, -0.4, 1.0), g + Vector3(0.45, 0.1, 1.2), g + Vector3(0.1, 0.5, 1.35)], "io"]], 0.05))
+	_then(1.5, func() -> void: pass)
 
 
 ## THE GREAT MOMENT. His own bands lift him off the throne and set him down on his floor; both hands go into his breast; he pulls.
 func _do_tear() -> void:
+	threats = []
+	if not held.is_empty():
+		_let_go()
+		_todo = []
+	turned = false
+	_guard = 0.0
+	for i in BANDS:
+		bands[i].grips = []
+		bands[i].weight = true
+	mt = 0.0
+	move = "tear"
 	play("rise", "")
 	say("choir_rise", 0.0)
 	say("colossus_rise", -6.0)
@@ -938,9 +1060,9 @@ func _round(t: float, i: int, w: Array) -> Array:
 		var near := cos(a - PI / 4.0)
 		if near > 0.0:
 			# (each on a way of its own: they never cross there)
-			z = lerpf(z, 0.62 + 0.28 * sin(k * 9.0 + i - _clock * 4.0) + u * 0.5 * absf(i - 4.0), minf(1.0, near * 1.25))
-			r = lerpf(r, maxf(r, lerpf(2.4, 6.7, u)) if i < 3 else maxf(r, lerpf(2.4, 5.6 + 0.62 * (i - 3), u)), near)
-		var p := Vector3(c.x + cos(a) * r, c.y + sin(a) * r, maxf(0.4, z))
+			z = lerpf(z, lerpf(0.62, 0.30, u) + lerpf(0.28, 0.12, u) * sin(k * 9.0 + i - _clock * 4.0), minf(1.0, near * lerpf(1.25, 2.6, u)))
+			r = lerpf(r, maxf(r, lerpf(2.4, 6.7, u)) if i < 3 else maxf(r, lerpf(2.4, 6.3 + 0.62 * (i - 3), u)), near)
+		var p := Vector3(c.x + cos(a) * r, c.y + sin(a) * r, maxf(lerpf(0.4, 0.16, u), z))
 		if i < 3 and u > 0.0:
 			# (what holds to the face and the hands streams away behind them, up and back: never over his face)
 			var o: Vector3 = face["p"] if i == 2 else hands[i]["p"]
@@ -976,7 +1098,9 @@ func _storm() -> void:
 	_storming = 0.001
 	for i in BANDS:
 		var b = bands[i]
-		b.weight = i in [3, 4]
+		b.weight = i == 3
+		# (nobody stands among what streams behind the face and the hands)
+		b.span = 5.0 if i < 3 else 2.6
 		# (three still hold to what they were: the face's, and each hand's at its wrist)
 		if i < 3:
 			b.hold_to((func() -> Vector3: return face["p"] + Vector3(-0.3, -0.3, 0.2)) if i == 2 else (func() -> Vector3: return hands[i]["p"] + Vector3(-0.1, -0.1, lerpf(-0.75, 0.75, hands[i]["f"] / 7.0))))
@@ -992,6 +1116,8 @@ func slap(which: int) -> void:
 	h["t"] = 0.0
 	h["hit"] = false
 	say("colossus_lunge", -5.0)
+	h["aim"] = hero_at()
+	_threat("slap", 1.04, func(p: Vector2) -> bool: return p.distance_to(_flat(h["aim"])) < 1.3)
 
 
 ## The face stops, and laughs: that is when it can be struck.
@@ -1009,16 +1135,20 @@ func _spring(o: Dictionary, dt: float, w: float) -> void:
 
 func _unwound(dt: float) -> void:
 	var h := hero_at()
-	if face["is"] in ["roam", "laugh"]:
+	if face["is"] == "gather":
+		face["to"] = _foot + fl(0.5, 0.0, 3.4)
+	if face["is"] in ["roam", "laugh", "scream", "gather"]:
 		if face["is"] == "roam":
 			face["to"] = Vector3(1.5 + 2.0 * sin(_clock * 0.9), 1.3 + 1.7 * cos(_clock * 1.23), 3.0 + 0.35 * sin(_clock * 2.1))
 			face["laugh"] = move_toward(face["laugh"], 0.0, dt * 4.0)
+		elif face["is"] in ["scream", "gather"]:
+			face["laugh"] = move_toward(face["laugh"], 1.0, dt * 3.0)
 		else:
 			face["t"] += dt
 			var w := (h * Vector3(1, 1, 0) - Vector3(1, 1, 0)).normalized()
 			face["to"] = h - w * 1.7 + Vector3(0, 0, 1.75 + 0.10 * absf(sin(face["t"] * 11.0)))
 			face["laugh"] = 0.5 + 0.5 * absf(sin(face["t"] * 11.0))
-		_spring(face, dt, 4.5)
+		_spring(face, dt, {"roam": 4.5, "laugh": 5.5}.get(face["is"], 8.0))
 		var d: Vector3 = h - face["p"]
 		var l := (d.x - d.y) * S
 		face["yaw"] = lerpf(face["yaw"], clampf(l * 0.8, -4.0, 4.0), minf(1.0, dt * 6.0))
@@ -1032,12 +1162,29 @@ func _unwound(dt: float) -> void:
 			o["to"] = Vector3(1.4, 1.4, 0) + fl(0.6 + 1.3 * sin(_clock * 1.1 + o["s"]), o["s"] * (3.4 + 0.7 * cos(_clock * 1.4 + o["s"])), 2.9 + 0.5 * sin(_clock * 1.9 + o["s"] * 2.0))
 			o["f"] = move_toward(o["f"], 0.0, dt * 14.0)
 			_spring(o, dt, 5.0)
+		elif o["is"] == "gather":
+			o["to"] = _foot + fl(0.2, 0.4 * o["s"], 4.3)
+			_spring(o, dt, 9.0)
+		elif o["is"] == "clap":
+			o["t"] += dt
+			var ct: float = o["t"]
+			var out := fl(0.15, o["s"], 0.0)
+			if ct < 0.88:
+				o["to"] = o["aim"] + out * (2.5 + 0.5 * smoothstep(0.55, 0.88, ct)) + Vector3(0, 0, 1.25)
+				_spring(o, dt, 11.0)
+			else:
+				var k := clampf((ct - 0.88) / 0.12, 0.0, 1.0)
+				if not o.has("cf") or ct - dt < 0.88:
+					o["cf"] = o["p"]
+				o["p"] = o["cf"].lerp(o["aim"] + out * 0.34 + Vector3(0, 0, 1.25), k * k)
+				o["v"] = Vector3.ZERO
 		elif o["is"] == "slap":
 			o["t"] += dt
 			var t: float = o["t"]
 			if t < 0.72:
-				o["aim"] = h
-				o["to"] = h + Vector3(-0.25, -0.25, 3.3 + 0.7 * smoothstep(0.5, 0.72, t))
+				if t < 0.6:
+					o["aim"] = h
+				o["to"] = o["aim"] + Vector3(-0.25, -0.25, 3.3 + 0.7 * smoothstep(0.5, 0.72, t))
 				o["f"] = move_toward(o["f"], 3.0, dt * 6.0)
 				_spring(o, dt, 9.0)
 			elif t < 0.92:
@@ -1055,15 +1202,17 @@ func _unwound(dt: float) -> void:
 				say("slam", -1.0)
 				P.hero.kick(7.0)
 				_broken(o["aim"], Vector2(1, 1).normalized(), 1.9, true)
+				if P.hero.fx != null:
+					P.hero.fx.hold_for(0.1)
 				for q in 4:
 					burst(o["aim"], 9, "#d8c48e", 140.0)
 				if h.distance_to(o["aim"]) < 1.15:
-					_hits(18.0, Vector2(h.x - o["aim"].x + 0.01, h.y - o["aim"].y), 1.4)
+					_hits("slap", 1.0, Vector2(h.x - o["aim"].x + 0.01, h.y - o["aim"].y), 1.6)
 			elif t > 1.55:
 				o["is"] = "roam"
 		o["grow"] = minf(1.0, o["grow"] + dt * 1.4)
-		if o["is"] in ["roam", "slap"]:
-			turn_to(o["n"], "hand%s_%d" % [o["k"], clampi(roundi(o["f"]), 0, 7)], Vector2.ZERO, 0.0)
+		if o["is"] in ["roam", "slap", "clap", "gather"]:
+			turn_to(o["n"], ("clap%s" % o["k"]) if o["is"] == "clap" and o["t"] > 0.3 else "hand%s_%d" % [o["k"], clampi(roundi(o["f"]), 0, 7)], Vector2.ZERO, 0.0)
 			_sized(o)
 	for o in hands + [face]:
 		var s: Node2D = o["sh"]
@@ -1083,10 +1232,417 @@ func _sized(o: Dictionary) -> void:
 	n.offset = n.offset.round()
 
 
+## THE CLAP: both hands out of the ring, one at either side of him; the line between them; and shut.
+func _do_clap() -> void:
+	var h := hero_at()
+	var side := fl(0, 1, 0.0)
+	for o in hands:
+		o["is"] = "clap"
+		o["t"] = 0.0
+		o["aim"] = h
+	say("gust", -3.0)
+	var shut := 1.0
+	_threat("clap", shut, func(p: Vector2) -> bool:
+		var d := p - _flat(h)
+		return absf(d.dot(_flat(side))) < 2.9 and absf(d.dot(Vector2(S, S))) < 1.0)
+	_warn(shut, func(n: Node2D, t: float) -> void:
+		var q := []
+		for c in [[-2.7, -0.75], [2.7, -0.75], [2.7, 0.75], [-2.7, 0.75]]:
+			var v := h + fl(c[1], c[0], 0.0)
+			q.append(Vector2(v.x, v.y))
+		_lane(n, q, 0.10 + 0.18 * t))
+	_then(shut - 0.12, func() -> void: say("whirl", -2.0))
+	_then(shut + 0.02, func() -> void:
+		say("slam", 0.0)
+		say("golem_hammer", -3.0)
+		P.hero.kick(6.0)
+		burst(h + Vector3(0, 0, 1.2), 22, "#fff0b0", 230.0)
+		var o := h + Vector3(0, 0, 1.3)
+		_fx_new(0.18, func(n: Node2D, t: float) -> void:
+			for i in 16:
+				var d := Vector2.from_angle(i * TAU / 16.0)
+				d.x *= 0.55
+				var w := d.orthogonal() * (5.0 if i % 2 else 3.0)
+				var u := seen(o) - n.position
+				n.draw_colored_polygon(PackedVector2Array([u - w, u + d * (120.0 if i % 2 else 80.0) * (0.6 + t * 3.0), u + w]), Color("#fff6d0") if i % 2 else PINK), false, h.x + h.y + 1.2)
+		var d := hero_at() - h
+		if absf(d.dot(side)) < 2.9 and absf(d.x * S + d.y * S) < 0.95:
+			_hits("clap", 1.1, Vector2(1, 1), 1.8))
+	_then(shut + 0.5, func() -> void:
+		for o in hands:
+			if o["is"] == "clap":
+				o["is"] = "roam")
+	_then(shut + 0.65, func() -> void: pass)
+
+
+## THE SCREAM: the face stands still, its mouth falls open, and a line of dust comes out of it across the whole floor.
+func _do_scream() -> void:
+	var h := hero_at()
+	# (from the side of the ring he is farther from: a long line)
+	var a := (Vector2(1.4, 1.4) - Vector2(h.x, h.y))
+	var from := Vector2(1.4, 1.4) + (a.normalized() if a.length() > 0.4 else Vector2(-S, -S)) * 3.4
+	from = Vector2(clampf(from.x, -3.2, 6.5), clampf(from.y, -3.2, 6.5))
+	if from.x + from.y < 0.6:
+		from += Vector2(1, 1) * (0.6 - from.x - from.y) * 0.5
+	var way := (Vector2(h.x, h.y) - from).normalized()
+	face["is"] = "scream"
+	face["to"] = Vector3(from.x, from.y, 1.9)
+	face["way"] = way
+	say("surge_warn", -4.0)
+	var goes := 1.1
+	_threat("scream", goes, func(p: Vector2) -> bool:
+		var d := p - from
+		var f := d.dot(way)
+		return f > -0.4 and absf(d.dot(way.orthogonal())) < 1.1, 0.55)
+	_warn(goes, func(n: Node2D, t: float) -> void:
+		var s := way.orthogonal() * 0.75
+		var far := 12.0 * minf(1.0, t / 0.4)
+		var q := []
+		for v in [from + way * 0.6 - s, from + way * far - s, from + way * far + s, from + way * 0.6 + s]:
+			q.append(Vector2(clampf(v.x, -6.2, 9.4), clampf(v.y, -6.2, 9.4)))
+		_lane(n, q, 0.08 + 0.17 * t))
+	_then(goes - 0.05, func() -> void:
+		say("patient_scream", 0.0)
+		say("gust", 0.0)
+		say("breeze", 0.0))
+	var L: Array = []
+	for i in 120:
+		L.append([randf(), randf_range(-1.0, 1.0), randf_range(4.0, 13.0), randf_range(0.0, 0.55), randf()])
+	_then(goes, func() -> void:
+		P.hero.kick(4.0)
+		var w := Vector3(way.x, way.y, 0)
+		var sd := Vector3(way.orthogonal().x, way.orthogonal().y, 0)
+		_fx_new(1.15, func(n: Node2D, t: float) -> void:
+			for e in L:
+				var age: float = t - float(e[3])
+				if age < 0.0 or age > 0.6:
+					continue
+				var f: float = 0.5 + age * 24.0 * (0.8 + 0.4 * float(e[0]))
+				var spread: float = minf(0.85, 0.16 + f * 0.13)
+				var q: Vector3 = Vector3(from.x, from.y, 0) + w * f + sd * float(e[1]) * spread
+				if q.x > 9.6 or q.y > 9.6 or q.x < -6.2 or q.y < -6.2:
+					continue
+				q.z = lerpf(1.75, 0.45, minf(1.0, f / 3.0)) + 0.5 * absf(float(e[1])) * sin(f * 1.7 + float(e[4]) * 6.0)
+				var r: float = float(e[2]) * (0.5 + age * 1.3)
+				var c: Color = [Color("#d8c48e"), Color("#b9a06c"), Color("#8f7a58"), Color("#efe2b8")][int(float(e[4]) * 4.0) % 4]
+				c.a = 0.85 * clampf((0.6 - age) / 0.25, 0.0, 1.0)
+				var u: Vector2 = (seen(q) - n.position).snapped(Vector2(2, 2))
+				n.draw_rect(Rect2(u - Vector2(r, r * 0.6), Vector2(r * 2.0, r * 1.2)), c), false, h.x + h.y + 0.5))
+	for q in 9:
+		_then(goes + 0.03 + q * 0.06, func() -> void:
+			var d := Vector2(hero_at().x, hero_at().y) - from
+			var f := d.dot(way)
+			if f > 0.0 and f < 1.5 + (0.03 + q * 0.06) * 24.0 and absf(d.dot(way.orthogonal())) < 0.95 and not face.get("spent", false):
+				if _hits("scream", 0.95, way, 2.4):
+					face["spent"] = true)
+	_then(goes + 0.65, func() -> void:
+		face["spent"] = false
+		if face["is"] == "scream":
+			face["is"] = "roam")
+	_then(goes + 0.7, func() -> void: pass)
+
+
+## THE GREAT BLOW: the whirl draws in, and for a moment there is a king again, over him, both fists above his head.
+func _do_blow() -> void:
+	var tell := 0.55
+	say("colossus_rise", -2.0)
+	say("f13_whirl", -3.0)
+	_told["blow"] = hero_at()
+	_threat("blow", tell + 1.12, func(p: Vector2) -> bool: return p.distance_to(_flat(_told["blow"])) < 2.35)
+	face["is"] = "gather"
+	for o in hands:
+		o["is"] = "gather"
+	_foot = _stands_for(hero_at())
+	_warn(tell + 1.12, func(n: Node2D, t: float) -> void:
+		var c: Vector3 = _told["blow"]
+		n.draw_set_transform(seen(c), 0.0, Vector2(1, 0.5))
+		n.draw_circle(Vector2.ZERO, 95.0, Color(PINK, 0.08 + 0.12 * t))
+		n.draw_arc(Vector2.ZERO, 95.0, 0, TAU, 56, PINK, 4.0)
+		n.draw_arc(Vector2.ZERO, lerpf(170.0, 95.0, minf(1.0, t / (tell + 1.1))), 0, TAU, 56, Color(PINK, 0.6), 3.0))
+	for i in 10:
+		_then(i * tell / 10.0, func() -> void:
+			if i < 7:
+				_told["blow"] = hero_at()
+				_foot = _stands_for(hero_at())
+			if i == 5:
+				_formed = true
+				play("blow", "")
+				_mat("undone").set_shader_parameter("eat", 1.0)
+			_body.material = _mat("undone")
+			_mat("undone").set_shader_parameter("eat", clampf(1.0 - (i - 5) / 4.0, 0.0, 1.0)))
+	_then(tell - 0.05, func() -> void:
+		_ct = 0.0
+		_unseen(true)
+		_mat("undone").set_shader_parameter("eat", 0.0)
+		say("palimpsest_roar", -1.0))
+	_then(tell + 0.98, func() -> void:
+		say("whirl", 0.0)
+		say("lunge", 0.0))
+	_then(tell + 1.12, func() -> void:
+		var c: Vector3 = _told["blow"]
+		say("slab_quake", 0.0)
+		say("slam", 0.0)
+		say("break_pottery", -3.0)
+		P.hero.kick(9.0)
+		_broken(c, Vector2(S, S), 2.4, true)
+		_ring(c)
+		for q in 6:
+			burst(c + fl(randf_range(-1, 1), randf_range(-1, 1), 0.1), 10, "#d8c48e", 170.0)
+		if hero_at().distance_to(c) < 2.2:
+			_hits("blow", 1.45, _flat(hero_at() - c) + Vector2(0.05, 0.05), 2.8))
+	for i in 9:
+		_then(tell + 1.75 + i * 0.045, func() -> void: _mat("undone").set_shader_parameter("eat", (i + 1) / 9.0))
+	_then(tell + 1.85, func() -> void:
+		scraps(_foot + Vector3(0, 0, 1.4), 16, 170.0)
+		say("page_turn", 0.0)
+		_unseen(false)
+		face["p"] = _foot + fl(0.9, 0.0, 1.9)
+		face["v"] = Vector3(0, 0, 4.0)
+		face["is"] = "roam"
+		for o in hands:
+			o["p"] = _foot + fl(1.6, 0.4 * o["s"], 0.6)
+			o["v"] = Vector3(0, 0, 3.0)
+			o["is"] = "roam")
+	_then(tell + 2.16, func() -> void:
+		_formed = false
+		_foot = Vector3(1.4, 1.4, 0))
+	_then(tell + 2.2, func() -> void: pass)
+
+
+## (he stands up the picture from what he strikes, for he has one side only; never up on his steps)
+func _stands_for(h: Vector3) -> Vector3:
+	var p := h - Vector3(1.35, 1.35, 0)
+	var f := (p.x + p.y) * S
+	if f < 2.1 and absf(p.x - p.y) * S < 2.9:
+		p += Vector3(1, 1, 0) * (2.1 - f) * S
+	return Vector3(clampf(p.x, -5.2, 8.6), clampf(p.y, -5.2, 8.6), 0)
+
+
+func _unseen(yes: bool) -> void:
+	for o in hands + [face]:
+		o["n"].visible = not yes
+		o["sh"].visible = not yes
+
+
+## The floor rings: one ring of dust, quickly.
+func _ring(c: Vector3) -> void:
+	_fx_new(0.5, func(n: Node2D, t: float) -> void:
+		var k := t / 0.5
+		n.draw_set_transform(seen(c), 0.0, Vector2(1, 0.5))
+		n.draw_arc(Vector2.ZERO, 40.0 + 150.0 * Band.eased(k, "out"), 0, TAU, 64, Color(0.85, 0.77, 0.56, 0.8 * (1.0 - k)), 16.0 * (1.0 - k) + 2.0)
+		n.draw_arc(Vector2.ZERO, 30.0 + 150.0 * Band.eased(k, "out"), 0, TAU, 64, Color(PINK, 0.7 * (1.0 - k)), 4.0), true)
+
+
+# --- HIS MIND: a king who never hurries, and what is left of him, who does ---
+
+const OPEN := 6.4
+const GUARDS := 6.5
+const LAUGHS := 2.9
+const DEAD_MOST := 12
+var _rest := 0.0
+var _guard := 0.0
+var _bag: Array = []
+var _song := 0
+var _verse := 0
+var _open_t := 0.0
+var _calls := 0.0
+var _dead_wait := 0.0
+var _shiver := 0.0
+var _glint_t := 0.0
+## (what he does in the storm, over and over; after every verse of it he laughs, and can be struck)
+const SONG := [["slap1", "slap0"], ["clap", "slap1"], ["scream", "blow"], ["slap0", "clap"], ["blow"], ["scream", "slap1", "slap0"]]
+
+
+## LAID DOWN IN HIS ROOM as the floor begins (pyramid_floor.gd begin): his life in the game, asleep on his throne.
+func begun_in(mgr) -> void:
+	var D: Dictionary = DEF.duplicate()
+	mgr._defs["pharaoh"] = D
+	var m = mgr.call_up_as({"kind": "pharaoh", "name": "The Pharaoh", "figure": "skeleton", "r": 1.15, "life": LIFE, "maxLife": LIFE, "dmgMin": 92.0, "dmgMax": 112.0, "speed": 0.0,
+		"boss": true, "xp": 1400, "words": [], "half": [], "carries": []}, at + Vector2(1.3, 1.3), -7, Vector2(S, S))
+	m.state = "sleep"
+	boss = m
+	for e in [[-2.6, 7.4, 0], [3.0, 8.4, 0], [7.9, 5.6, 1], [6.6, -2.4, 1], [8.2, 2.2, 1]]:
+		lay_dead(Vector3(e[0], e[1], 0), "lain", e[2])
+	# (THE SPEARMEN ON HIS WALLS, painted among the rest: two on either side)
+	for i in P._fig.size():
+		var f: Dictionary = P._fig[i]
+		var a := float(f["along"]) - (at.y if f["x"] else at.x)
+		if float(f["at"]) in [at.x - 6.5, at.y - 6.5] and absf(a - 4.46) < 0.8 and float(P.land["figures"][i][6]) < 1.0:
+			f["k"] = "spear"
+			P._dress(i, "spear", "on")
+			lay_dead(Vector3(-6.2, a, 0) if f["x"] else Vector3(a, -6.2, 0), "wall", 0, "x" if f["x"] else "y", i)
+
+
+const LIFE := 9000
+const DEF := {"kind": "pharaoh", "name": "The Pharaoh", "life": 600, "dmgMin": 20, "dmgMax": 26, "speed": 0, "radius": 1.15, "range": 3.0, "windup": 1.0, "cooldown": 2,
+	"xp": 300, "ranged": false, "projSpeed": 0, "keepMax": 0, "element": "phys", "aoe": 0, "minDepth": 99, "weight": 0, "size": "boss"}
+
+
+func come_in(hero) -> bool:
+	var h := hero_at()
+	if not hero.alive or h.y > 8.6 or h.x < -6.4 or h.x > 9.5 or h.y < -6.4:
+		return false
+	if not awake:
+		awake = true
+		_rest = 1.7
+	return true
+
+
+## Whether the hero's blows come to him now: on his throne always (what they do there is turns_away's); unwound, his face when it
+## laughs, and he himself in the moment after the great blow.
+func reached() -> bool:
+	if state == "throne":
+		return move != "tear"
+	return state == "storm" and (face.get("is", "") == "laugh" or _spent_blow())
+
+
+func _spent_blow() -> bool:
+	return _formed and _ct > 1.12 and _ct < 1.9
+
+
+func unwound() -> bool:
+	return state != "throne"
+
+
+## THE ARMOUR OF LIGHT turns a blow away: a ring of gold; and it is told where it comes from: the beam trembles all along, and the glass
+## answers with a glint.
+var _turned_at := -9.0
+func turns_away(m) -> bool:
+	if state != "throne" or turned:
+		return false
+	if _clock - _turned_at > 0.25:
+		_turned_at = _clock
+		_told["turned"] = int(_told.get("turned", 0)) + 1
+		m.life = maxf(ceilf(m.max_life * 0.5), m.life - m.max_life * 0.0006)
+		say("colossus_ward_ping", -3.0)
+		_shiver = 0.55
+		_glint_t = 0.7
+		var o := _foot + Vector3(1.0, 1.0, 1.2)
+		_fx_new(0.35, func(n: Node2D, t: float) -> void:
+			var k := t / 0.35
+			n.draw_arc(seen(o) - n.position, 14.0 + 46.0 * k, 0, TAU, 32, Color(1.0, 0.85, 0.4, 1.0 - k), 5.0 * (1.0 - k) + 1.0), false, 3.0)
+	return true
+
+
+func pained(_dmg: float, crit: bool) -> void:
+	if _clock - float(_told.get("pained", -9.0)) < (0.35 if crit else 0.6):
+		return
+	_told["pained"] = _clock
+	_told["hurt"] = int(_told.get("hurt", 0)) + 1
+	if state == "throne":
+		if turned and _clip in ["sag", "flinch"]:
+			play("flinch", "sag")
+		_pain(_foot + Vector3(1.0, 1.0, 1.1))
+	else:
+		face["white"] = 1.0
+		_pain(face["p"] if not _formed else _foot + Vector3(1, 1, 1.2))
+		if not _formed:
+			face["v"] += Vector3(-S, -S, 0.5) * 3.0
+
+
+## WHAT HE DOES NEXT, asked every step he is awake (pharaoh_boss.gd tick).
+func mind(m, dt: float) -> void:
+	# (his body in the game goes where he is)
+	var w := Vector2(1.3, 1.3)
+	if state == "storm":
+		w = _flat(_foot + Vector3(0.7, 0.7, 0)) if _formed else _flat(face["p"])
+	m.world = at + w
+	m.face = Vector2(S, S)
+	if not P.hero.alive or move == "die":
+		return
+	_calls += dt
+	if state == "throne":
+		_on_throne(m, dt)
+	else:
+		_in_storm(dt)
+
+
+func _on_throne(m, dt: float) -> void:
+	if move == "tear":
+		return
+	if m.life <= m.max_life * 0.5 + 1.0:
+		# (HALFWAY: nothing cuts it short, and nothing puts it off)
+		begin("tear")
+		return
+	if turned:
+		_open_t += dt
+		if move == "sag" and _open_t > OPEN:
+			right_mirror()
+		return
+	_open_t = 0.0
+	if move != "right" and _guard > 0.0:
+		_guard -= dt
+		if _guard <= 0.0:
+			# (his band lets the glass go: it can be turned again, and says so)
+			bands[2].weight = true
+			_to_rest(2, 1.0)
+			_glint_t = 0.9
+			say("mirror_rise", -10.0)
+	if busy() or not held.is_empty():
+		_rest = 0.75
+		return
+	_rest -= dt
+	if _rest > 0.0:
+		return
+	if _bag.is_empty():
+		_bag = ["whip", "sweep", "hurl", "catch"]
+		_bag.shuffle()
+		if _bag[-1] == move:
+			_bag.reverse()
+		# (the first he ever does is the plainest)
+		if not _told.has("begun"):
+			_told["begun"] = true
+			_bag.erase("whip")
+			_bag.append("whip")
+	begin(_bag.pop_back())
+
+
+func _in_storm(dt: float) -> void:
+	# (his dead, a few at a time, never more than a dozen)
+	_dead_wait -= dt
+	var alive := risen.filter(func(e: Dictionary) -> bool: return not e["gone"]).size()
+	if _dead_wait <= 0.0 and alive < 4 and state == "storm":
+		_dead_wait = 9.0
+		for q in 5:
+			var a := randf() * TAU
+			var p := _in(Vector3(1.6 + cos(a) * 6.0, 1.6 + sin(a) * 6.0, 0))
+			if p.distance_to(hero_at()) > 2.6 and ground(p) <= 0.0 and P._open(at + Vector2(p.x, p.y)):
+				lay_dead(p, "lain", randi() % 2)
+				dead[-1]["is"] = "wakes"
+				dead[-1]["t"] = 0.0
+	if busy() or hands.any(func(o: Dictionary) -> bool: return o["is"] == "slap"):
+		_rest = 0.32
+		return
+	if face["is"] == "laugh":
+		if face["t"] > LAUGHS:
+			face["is"] = "roam"
+			_rest = 0.45
+		return
+	_rest -= dt
+	if _rest > 0.0:
+		return
+	var V: Array = SONG[_verse % SONG.size()]
+	if _song >= V.size():
+		_song = 0
+		_verse += 1
+		laugh()
+		return
+	var what: String = V[_song]
+	_song += 1
+	if what.begins_with("slap"):
+		slap(int(what.right(1)))
+	else:
+		begin(what)
+
+
 ## HIS END. The bands fall out of the air one after another, like cut rope; the hands; the face, that rings on the stone, spins, lies
 ## still and goes out. The light of the door finds it. On the wall he is painted again, his eyes shut.
 func _do_die() -> void:
 	state = "dead"
+	threats = []
+	_formed = false
+	if not face["n"].visible:
+		_unseen(false)
 	face["is"] = "dying"
 	face["laugh"] = 1.0
 	say("princess_death", 0.0)
@@ -1119,9 +1675,16 @@ func _do_die() -> void:
 	_then(9.0, func() -> void: pass)
 
 
+func _sized_hand(o: Dictionary) -> void:
+	turn_to(o["n"], "hand%s_%d" % [o["k"], clampi(roundi(o["f"]), 0, 7)], Vector2.ZERO, 0.0)
+	_sized(o)
+
+
 func _dying(dt: float) -> void:
 	for o in hands:
 		if o["is"] != "fall":
+			if o["is"] != "still":
+				_sized_hand(o)
 			continue
 		o["v"].z -= 13.0 * dt
 		o["p"] += o["v"] * dt
@@ -1203,6 +1766,8 @@ func struck(where: Vector2, rad: float) -> void:
 		_blow_in = 0.3
 		turn_mirror()
 		return
+	if boss != null:
+		return
 	if state == "throne" and w.distance_to(Vector2(1.3, 1.3)) < rad + 1.3:
 		_blow_in = 0.25
 		if turned:
@@ -1267,38 +1832,98 @@ func burst(p: Vector3, n: int, colour: String, power: float) -> void:
 	P.burst(at + Vector2(p.x, p.y), n, power, colour, maxf(6.0, p.z * ZPX))
 
 
-## The floor broken: cracks, stone thrown up, a star of gold and pink.
+## THE FLOOR BROKEN where one of his comes down: his own tiles, 1.55 a side. Cracks run along their joints; three or four of them are
+## tipped, an edge up; a groove as broad as the band, where it lay; dust. Gone after some seconds. And a star of gold and pink.
+const TILE := 1.55
 func _broken(p: Vector3, way: Vector2, long: float, round_it := false) -> void:
-	var sd := randi()
 	var rng := RandomNumberGenerator.new()
-	_fx_new(7.0, func(n: Node2D, t: float) -> void:
-		rng.seed = sd
-		var fade := clampf((7.0 - t) / 1.5, 0.0, 1.0)
-		for i in 15:
-			var along := i < 5 and not round_it
-			var a := way.angle() + PI + (rng.randf_range(-0.22, 0.22) if along else rng.randf_range(-PI, PI))
-			var r := long * (rng.randf_range(0.7, 1.3) if along else rng.randf_range(0.35, 0.75)) * minf(1.0, 0.4 + t / 0.1)
-			var line := PackedVector2Array([seen(Vector3(p.x, p.y, 0))])
-			for s in 5:
-				var q := Vector2.from_angle(a + rng.randf_range(-0.34, 0.34)) * r * (s + 1) / 5.0
-				line.append(seen(Vector3(p.x + q.x, p.y + q.y, 0)))
-			if t < 0.8:
-				n.draw_polyline(line, Color(PINK, 0.75 * (1.0 - t / 0.8)), 5.0)
-			n.draw_polyline(line, Color(0.047, 0.031, 0.094, fade), 3.0), true)
+	rng.seed = randi()
+	var o := Vector2(p.x, p.y)
+	# (the joints: from the corners round the blow, along the floor's own lines)
+	var joints: Array = []
+	var c0 := Vector2(floorf(o.x / TILE), floorf(o.y / TILE))
+	for i in (5 if round_it else 7):
+		var at_ := c0 + Vector2(rng.randi_range(0, 1), rng.randi_range(0, 1))
+		if not round_it and i > 2:
+			at_ = ((o - way * long * rng.randf_range(0.2, 0.8)) / TILE).round()
+		var line: Array = [at_ * TILE]
+		var d: Vector2 = [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP][rng.randi() % 4]
+		for q in rng.randi_range(1, 2):
+			at_ += d
+			line.append(at_ * TILE)
+			d = d.orthogonal() * (1.0 if rng.randf() < 0.5 else -1.0)
+		joints.append(line)
+	# (the tipped ones: which edge is up, how high)
+	var tipped: Array = []
+	for i in (4 if round_it else 3):
+		var c := c0 if i == 0 else c0 + Vector2(rng.randi_range(-1, 1), rng.randi_range(-1, 1))
+		if not round_it and i > 0:
+			c = ((o - way * TILE * i * 1.1) / TILE).floor()
+		if not tipped.any(func(t: Array) -> bool: return t[0] == c):
+			tipped.append([c, rng.randi() % 4, rng.randf_range(0.16, 0.34)])
+	var LIFE := 5.5
+	_fx_new(LIFE, func(n: Node2D, t: float) -> void:
+		var fade := clampf((LIFE - t) / 1.4, 0.0, 1.0)
+		var up := Band.eased(t / 0.09, "out") * (0.75 + 0.25 * fade)
+		if not round_it:
+			# (the groove: ploughed, its lips pale)
+			var s := way.orthogonal() * 0.38
+			var a := o - way * long
+			var g := [a + s * 0.3, o + s, o + way * 0.35, o - s, a - s * 0.3]
+			var v := PackedVector2Array()
+			for q in g:
+				v.append(seen(Vector3(q.x, q.y, 0)))
+			n.draw_colored_polygon(v, Color(0.055, 0.04, 0.12, 0.82 * fade))
+			n.draw_polyline(PackedVector2Array([v[0], v[1], v[2]]), Color(0.62, 0.60, 0.86, 0.9 * fade), 2.0)
+			n.draw_polyline(PackedVector2Array([v[4], v[3], v[2]]), Color(0.03, 0.02, 0.08, fade), 2.0)
+			for q in 5:
+				var m := a.lerp(o, 0.15 + q * 0.19)
+				n.draw_line(seen(Vector3(m.x, m.y, 0) + Vector3(s.x, s.y, 0) * 0.7), seen(Vector3(m.x + way.x * 0.5, m.y + way.y * 0.5, 0)), Color(0.03, 0.02, 0.08, 0.7 * fade), 1.0)
+		for l in joints:
+			var v := PackedVector2Array()
+			for q in l:
+				v.append(seen(Vector3(q.x, q.y, 0)))
+			if t < 0.5:
+				n.draw_polyline(v, Color(PINK, 0.8 * (1.0 - t / 0.5)), 6.0)
+			n.draw_polyline(v, Color(0.047, 0.031, 0.094, fade), 4.0)
+			n.draw_polyline(v, Color(0.5, 0.48, 0.74, 0.5 * fade), 1.0)
+		for e in tipped:
+			# (a tile: the hole under it, its broken side, its face, the gold of its edge)
+			var c: Vector2 = e[0] * TILE
+			var k: Array = [c, c + Vector2(TILE, 0), c + Vector2(TILE, TILE), c + Vector2(0, TILE)]
+			var h0 := PackedVector2Array()
+			var top := PackedVector2Array()
+			for q in 4:
+				var z: float = e[2] * up if q == e[1] or q == (e[1] + 1) % 4 else 0.0
+				h0.append(seen(Vector3(k[q].x, k[q].y, 0)))
+				var m: Vector2 = k[q].lerp(c + Vector2.ONE * TILE * 0.5, 0.05)
+				top.append(seen(Vector3(m.x, m.y, z)))
+			n.draw_colored_polygon(h0, Color(0.03, 0.02, 0.08, fade))
+			var a: int = e[1]
+			var b2: int = (a + 1) % 4
+			n.draw_colored_polygon(PackedVector2Array([h0[a], h0[b2], top[b2], top[a]]), Color(0.10, 0.09, 0.24, fade))
+			var lit := 1.18 if a >= 2 or a == 1 else 0.86
+			var base := Color("#3a3f8c") if (int(e[0].x) + int(e[0].y)) % 2 else Color("#2e2f70")
+			n.draw_colored_polygon(top, Color(base.r * lit, base.g * lit, base.b * lit, fade))
+			top.append(top[0])
+			n.draw_polyline(top, Color(0.80, 0.60, 0.24, fade), 1.5), true)
+	var sd := randi()
 	_fx_new(0.16, func(n: Node2D, t: float) -> void:
-		rng.seed = sd + 1
+		rng.seed = sd
 		var u := seen(p) - n.position
 		var k := 1.0 - 0.5 * t / 0.16
 		for i in 13:
 			var d := Vector2.from_angle(-PI * (0.04 + 0.92 * i / 12.0))
 			var s := d.orthogonal() * rng.randf_range(3.0, 6.0) * k
-			n.draw_colored_polygon(PackedVector2Array([u - s, u + d * rng.randf_range(34, 84), u + s]), Color("#ffb070") if i % 2 else PINK)
+			n.draw_colored_polygon(PackedVector2Array([u - s, u + d * rng.randf_range(40, 96), u + s]), Color("#ffb070") if i % 2 else PINK)
 		for i in 11:
 			var d := Vector2.from_angle(-PI * (0.02 + 0.96 * i / 10.0))
 			var s := d.orthogonal() * 4.0 * k
-			n.draw_colored_polygon(PackedVector2Array([u - s, u + d * rng.randf_range(20, 46), u + s]), Color("#fff6d0")), false, p.x + p.y + 0.9)
+			n.draw_colored_polygon(PackedVector2Array([u - s, u + d * rng.randf_range(20, 50), u + s]), Color("#fff6d0")), false, p.x + p.y + 0.9)
 	for c in ["#3a4490", "#dc9a34", "#5a64b0"]:
 		burst(p + Vector3(0, 0, 0.1), 7, c, 190.0)
+	for q in 3:
+		burst(p - Vector3(way.x, way.y, 0) * long * q * 0.3 * (0.0 if round_it else 1.0), 6, "#8d86a8", 80.0)
 
 
 ## Torn bits of him, thrown and falling as cloth does: slow, turning over.
@@ -1420,46 +2045,91 @@ func _his_dead(dt: float) -> void:
 				P._swap(d["node"], "mummy_%s%d" % [d["side"], i], at.x + p.x, at.y + p.y)
 				if d["t"] > 0.75:
 					d["node"].queue_free()
+					d["node"] = null
 					d["p"] = p + (Vector3(1.0, 0, 0) if d["side"] == "x" else Vector3(0, 1.0, 0))
-					d["node"] = pic("mummy0", Vector2.ZERO, 0.0)
 					d["is"] = "up"
 			"up":
-				if d["node"] == null:
-					d["node"] = pic("mummy0", Vector2.ZERO, 0.0)
-				if not d.has("sh"):
-					d["sh"] = shade(17.0)
-				d["sh"].position = seen(d["p"])
-				var right: bool = hero_at().x - hero_at().y < p.x - p.y
-				turn_to(d["node"], "mummy%d" % (0 if right else 1), seen(p), deep(p))
-				if P._door_open and turned and _swing > 0.7:
-					var a := mirror
-					var b := mirror + AWAY * 10.0
-					if Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.y), a, b).distance_to(Vector2(p.x, p.y)) < 0.5:
-						d["is"] = "burns"
-						d["t"] = 0.0
-						_mat("burn", 0.0, 1.0)
-						d["node"].material = _mat("burn")
-						say("seal_burn", -8.0)
-				if state == "dead":
-					d["is"] = "falls"
-					d["t"] = 0.0
-					d["wait"] = randf_range(0.6, 2.4)
-			"burns":
-				if fmod(d["t"], 0.1) < dt:
-					burst(p, 4, "#fff0b0", 90.0)
-				if d["t"] > 0.9:
-					scraps(p + Vector3(0, 0, 0.8), 8, 90.0)
-					d["is"] = "gone"
-					d["node"].visible = false
-					d["sh"].visible = false
-			"falls":
-				if d["t"] > d["wait"]:
-					d["is"] = "gone"
-					scraps(p + Vector3(0, 0, 0.8), 7, 70.0)
-					burst(p, 6, "#d8c48e", 60.0)
-					say("smoke_puff", -10.0)
-					d["sh"].visible = false
-					turn_to(d["node"], "lain0" if d["k"] % 2 == 0 else "lain2", seen(p), deep(p))
+				# (THE GAME'S OWN FROM HERE: _raise)
+				d["is"] = "gone"
+				if d["node"] != null:
+					d["node"].queue_free()
+					d["node"] = null
+				_raise(d["p"])
+	dead = dead.filter(func(d: Dictionary) -> bool: return d["is"] != "gone")
+	_the_risen(dt)
+
+
+## HIS DEAD ON THEIR FEET: each is one of the game's monsters (a shambling mummy, weak, that leaves nothing), and only its picture is
+## his. When the pyramid's own are in (art/desert-pyramid-monsters), call one of them up in _raise and take the pictures out.
+var risen: Array = []
+const MUMMY := {"kind": "skeleton", "figure": "skeleton", "name": "Shambling Mummy", "r": 0.32, "life": 150, "maxLife": 150, "dmgMin": 24.0, "dmgMax": 30.0, "speed": 1.7, "boss": false, "words": [], "half": [], "carries": []}
+
+func _raise(p: Vector3) -> void:
+	var mgr = P.monsters
+	if mgr == null or risen.filter(func(e: Dictionary) -> bool: return not e["gone"]).size() >= DEAD_MOST:
+		return
+	var m = mgr.call_up_as(MUMMY, at + Vector2(p.x, p.y), 7007, _flat(hero_at() - p))
+	if m == null:
+		return
+	risen.append({"m": m, "n": pic("dead_0_w0", Vector2.ZERO, 0.0), "sh": shade(17.0), "k": randf(), "was": m.world, "gone": false, "t": 0.0, "p": p})
+	_told["raised"] = int(_told.get("raised", 0)) + 1
+
+
+## (his own blow is coming: theirs wait, so that no two things strike at once)
+func _still_dead(secs: float) -> void:
+	for e in risen:
+		var m = e["m"]
+		if e["gone"] or not is_instance_valid(m) or m.dead:
+			continue
+		m._cd = maxf(m._cd, secs)
+		if m.state == "windup":
+			m.state = "chase"
+
+
+func _the_risen(dt: float) -> void:
+	for e in risen:
+		var m = e["m"]
+		e["t"] += dt
+		if e["gone"]:
+			if e["t"] > 5.0 and e["n"] != null:
+				e["n"].queue_free()
+				e["sh"].queue_free()
+				e["n"] = null
+			elif e["n"] != null and e["t"] > 4.0:
+				e["n"].modulate.a = 5.0 - e["t"]
+			continue
+		if not is_instance_valid(m) or m.dead:
+			e["gone"] = true
+			e["t"] = 0.0
+			if is_instance_valid(m):
+				m.visible = false
+			scraps(e["p"] + Vector3(0, 0, 0.8), 6, 90.0)
+			e["n"].material = _mat("own")
+			e["sh"].visible = false
+			turn_to(e["n"], "lain0" if int(e["k"] * 10.0) % 2 else "lain2", seen(e["p"]), deep(e["p"]) - 0.3)
+			continue
+		if state == "dead" and e["t"] > 0.6 + e["k"] * 2.0:
+			m.life = 0.0
+			m._die()
+			continue
+		m.look = 0.0001
+		var p := Vector3(m.world.x - at.x, m.world.y - at.y, 0)
+		e["p"] = p
+		e["k"] = fmod(e["k"] + m.world.distance_to(e["was"]) / 0.89, 1.0)
+		e["was"] = m.world
+		var y := posmod(roundi(rad_to_deg(atan2((m.face.x - m.face.y) * S, (m.face.x + m.face.y) * S)) / 45.0), 8)
+		var name := "dead_%d_w%d" % [y, int(e["k"] * 8.0) % 8]
+		if m.state == "windup":
+			name = "dead_%d_h%d" % [y, 1 if m._t < 0.25 else 0]
+		elif m.state == "recover":
+			name = "dead_%d_h%d" % [y, clampi(2 + int((0.3 - m._t) / 0.075), 2, 5)]
+		turn_to(e["n"], name, seen(p), deep(p))
+		e["n"].material = _burnt() if P._burning.has(m) else (_mat("white") if m._flash > 0.0 else _mat("own"))
+		e["sh"].position = seen(p)
+
+
+func _burnt() -> ShaderMaterial:
+	return _mat("burn", 0.0, 1.0)
 
 
 # --- THE CAMERA ---
@@ -1508,7 +2178,7 @@ func _process(dt: float) -> void:
 			_storming = minf(1.0, _storming + dt / 1.3)
 	if move == "tear" and _clip == "rise":
 		_told["lift"].call(mt)
-	if state == "throne":
+	if state == "throne" or _formed:
 		_show()
 		_foot_shade.visible = _foot != Vector3(0, 0, dais) and _body.visible
 		if _foot_shade.visible:
@@ -1517,6 +2187,7 @@ func _process(dt: float) -> void:
 		_body.visible = false
 		_fists.visible = false
 		_foot_shade.visible = false
+	_threats_past()
 	var due := []
 	for e in _todo:
 		if e[0] <= mt:
@@ -1543,6 +2214,32 @@ func _process(dt: float) -> void:
 			bands[i].grey(1.0 - _lit)
 			_told["greyed"] = _lit < 1.0
 		bands[i].step(dt)
+	if shades_changed:
+		# (the bands' shades on the floor, all in one)
+		shades_changed = false
+		var sv := PackedVector2Array()
+		var sc := PackedColorArray()
+		for b in bands:
+			if b.shade_v.is_empty():
+				continue
+			if not sv.is_empty():
+				sv.append_array([sv[-1], sv[-1], b.shade_v[0], b.shade_v[0]])
+				sc.append_array([sc[-1], sc[-1], b.shade_c[0], b.shade_c[0]])
+			sv.append_array(b.shade_v)
+			sc.append_array(b.shade_c)
+		if sv.size() > 3:
+			Band._strip(_shades, sv, PackedVector2Array(), sc)
+	# (in the storm nothing of his that passes before the hero hides him)
+	var him := Vector3(0, 0, 1e9)
+	if state != "throne":
+		var hp: Vector2 = P.hero.position
+		him = Vector3(hp.x, hp.y - 34.0, hp.y + 1.0)
+	for b in bands:
+		b._mat.set_shader_parameter("him", him)
+	_mat("face").set_shader_parameter("him", him)
+	if _glint_t > 0.0:
+		_glint_t -= dt
+		_glint_node.queue_redraw()
 	_his_dead(dt)
 	_shine(dt)
 	_look(dt)

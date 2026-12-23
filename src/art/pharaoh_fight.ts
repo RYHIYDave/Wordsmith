@@ -50,12 +50,12 @@ export const KING = {
   sit2: { ...SIT, chest: [-7.4, 0, 84.6], head: [2.6, 0.6, 26.4], nod: 0, tilt: 2.5, hands: [RR, { ...RL, open: 0.45 }] },
   // the whip: the arm flung back over his shoulder; and all of him thrown after it
   back: { ...SIT, chest: [-11, 4, 81], head: [3, -2, 26], nod: -4, tilt: -9, twist: -30, hands: [{ ...RR, open: 0.2 }, G([-10, 58, 130], [-0.5, 0.5, 0.8], [0.6, 0, 0.5], 0, [-0.2, 1, -0.5])] },
-  back2: { ...SIT, chest: [-14, 6, 80], head: [2, -3, 26], nod: -8, tilt: -13, twist: -40, mouth: 0.3, hands: [{ ...RR, open: 0 }, G([-24, 60, 134], [-0.7, 0.5, 0.5], [0.6, 0, 0.5], 0, [-0.2, 1, -0.4])] },
-  crack: { ...SIT, hip: [-4, 0, 41], chest: [15, 7, 78], head: [8, 4, 25], nod: 5, tilt: 11, twist: 22, mouth: 0.6, hands: [G([-16, -46, 72], [-0.5, -0.8, 0.1], [0, 0, -1], 0.9, [-0.6, -0.7, 0.8]), G([68, 50, 66], [0.8, 0.62, -0.3], [0, 0, -1], 0.15, [0, 0.4, 0.9])], feet: [[14, -14, 4.4], [34, 15, 4.4]] },
+  back2: { ...SIT, chest: [-17, -12, 87], head: [2, -3, 26], nod: -8, tilt: -13, twist: -40, mouth: 0.3, hands: [{ ...RR, open: 0 }, G([-26, 44, 140], [-0.7, 0.5, 0.5], [0.6, 0, 0.5], 0, [-0.2, 1, -0.4])] },
+  crack: { ...SIT, hip: [0, 6, 42], chest: [23, 27, 70], head: [9, 4, 24], nod: 6, tilt: 11, twist: 22, mouth: 0.6, hands: [G([-8, -30, 76], [-0.5, -0.8, 0.1], [0, 0, -1], 0.9, [-0.6, -0.7, 0.8]), G([84, 66, 56], [0.8, 0.62, -0.3], [0, 0, -1], 0.15, [0, 0.4, 0.9])], feet: [[12, -14, 4.4], [40, 22, 4.4]] },
   // the two that sweep: his arms thrown wide and high, and swept in across him
-  wide: { ...SIT, chest: [-11, 0, 85], nod: -9, mouth: 0.4, hands: [G([2, -45, 140], [0, -0.4, 1], [0.8, 0.4, 0], 0.9, [0.1, -0.7, -1]), G([2, 45, 140], [0, 0.4, 1], [0.8, -0.4, 0], 0.9, [0.1, 0.7, -1])] },
-  cross: { ...SIT, chest: [8, 0, 79], head: [6, 0, 25], nod: 9, mouth: 0.2, hands: [G([48, 4, 100], [0.6, 0.8, -0.2], [-0.4, 0.4, -0.7], 0.3, [0, -1, 0.2]), G([54, -4, 112], [0.6, -0.8, -0.2], [-0.4, -0.4, -0.7], 0.3, [0, 1, 0.3])] },
-  part: { ...SIT, chest: [0, 0, 82], nod: 4, hands: [G([30, -36, 92], [0.7, -0.3, 0], [0, 0.3, -1], 0.8, [-0.3, -1, 0.2]), G([30, 36, 92], [0.7, 0.3, 0], [0, -0.3, -1], 0.8, [-0.3, 1, 0.2])] },
+  wide: { ...SIT, chest: [-17, 0, 90], nod: -9, mouth: 0.4, hands: [G([2, -45, 140], [0, -0.4, 1], [0.8, 0.4, 0], 0.9, [0.1, -0.7, -1]), G([2, 45, 140], [0, 0.4, 1], [0.8, -0.4, 0], 0.9, [0.1, 0.7, -1])] },
+  cross: { ...SIT, hip: [2, 0, 42], chest: [29, 0, 65], head: [11, 0, 21], nod: 17, mouth: 0.2, hands: [G([68, 5, 82], [0.6, 0.8, -0.2], [-0.4, 0.4, -0.7], 0.3, [0, -1, 0.2]), G([72, -5, 93], [0.6, -0.8, -0.2], [-0.4, -0.4, -0.7], 0.3, [0, 1, 0.3])] },
+  part: { ...SIT, chest: [8, 0, 79], nod: 4, hands: [G([30, -36, 92], [0.7, -0.3, 0], [0, 0.3, -1], 0.8, [-0.3, -1, 0.2]), G([30, 36, 92], [0.7, 0.3, 0], [0, -0.3, -1], 0.8, [-0.3, 1, 0.2])] },
   // the catch: thrown from low, and hauled on with both fists
   low: { ...SIT, chest: [-6, 8, 80], tilt: 7, nod: 6, twist: -26, hands: [RR, G([-14, 50, 60], [-0.4, 0.5, -0.8], [0.5, 0, 0.6], 0.1, [-0.8, 0.6, 0.2])] },
   thrown: { ...SIT, chest: [9, 5, 80], head: [6, 3, 25], nod: 4, tilt: 7, twist: 18, mouth: 0.3, hands: [RR, G([66, 42, 84], [0.8, 0.5, 0.2], [0.1, -0.5, 0.8], 1, [0, 0.5, -0.9])] },
@@ -78,6 +78,10 @@ export const KING = {
   strain: { ...SIT, ...STAND, hip: [-8, 0, 51], chest: [5, 0, 90], head: [9, 0, 21], nod: 30, tilt: 5, mouth: 0.3, open: 0.12, hands: [G([25, -12, 94], [0.1, 0.5, -0.4], [-1, 0, 0], 0, [-0.1, -1, 0.6]), G([25, 12, 88], [0.1, -0.5, -0.4], [-1, 0, 0], 0, [-0.1, 1, 0.6])] },
   tear: { ...SIT, up: 1, hip: [-3, 0, 61], chest: [-4, 0, 102], head: [-1, 0, 27], nod: -15, tilt: -6, mouth: 1, open: 1, hands: [G([26, -36, 114], [0.35, -0.75, 0.35], [-0.5, -0.5, -0.6], 0, [-0.3, -0.75, 1]), G([26, 37, 106], [0.35, 0.8, 0.25], [-0.5, 0.5, -0.6], 0, [-0.3, 0.75, 1])], feet: STAND.feet },
   tear2: { ...SIT, up: 1, hip: [-5, 0, 62], chest: [-9, 0, 104], head: [-3, 0, 27], nod: -21, tilt: 4, mouth: 0.75, open: 1.08, hands: [G([20, -43, 118], [0.25, -0.85, 0.35], [-0.5, -0.5, -0.6], 0, [-0.3, -0.75, 1]), G([20, 44, 110], [0.25, 0.9, 0.25], [-0.5, 0.5, -0.6], 0, [-0.3, 0.75, 1])], feet: STAND.feet },
+  // THE GREAT BLOW, come together out of the whirl: both fists over his head, bent back like a bow; and down with all of him
+  over: { ...SIT, up: 1, hip: [-4, 0, 65], chest: [-15, 0, 108], head: [-2, 0, 27], nod: -18, mouth: 1, hands: [G([-20, -9, 178], [-0.4, 0.15, 0.8], [0.2, 1, 0], 0, [0.2, -1, 0.2]), G([-20, 9, 178], [-0.4, -0.15, 0.8], [0.2, -1, 0], 0, [0.2, 1, 0.2])], feet: STAND.feet },
+  over2: { ...SIT, up: 1, hip: [-7, 0, 66], chest: [-22, 0, 107], head: [-3, 0, 27], nod: -24, mouth: 1, hands: [G([-38, -9, 172], [-0.7, 0.15, 0.6], [0.2, 1, 0], 0, [0.2, -1, 0.2]), G([-38, 9, 172], [-0.7, -0.15, 0.6], [0.2, -1, 0], 0, [0.2, 1, 0.2])], feet: STAND.feet },
+  slam: { ...SIT, up: 1, hip: [-14, 0, 47], chest: [27, 0, 71], head: [15, 0, 15], nod: 26, mouth: 1, hands: [G([74, -8, 12], [0.6, 0.1, -0.8], [-0.8, 0.4, -0.4], 0, [0, -1, 0.8]), G([74, 8, 12], [0.6, -0.1, -0.8], [-0.8, -0.4, -0.4], 0, [0, 1, 0.8])], feet: [[20, -30, 4.4], [6, 30, 4.4]] },
 } satisfies Record<string, KingAs>;
 type Pose = keyof typeof KING;
 /** Between two poses, `k` of the way. */
@@ -102,6 +106,7 @@ export const CLIPS: Record<string, { keys: [number, Pose, Ease?][]; fps: number;
   flinch: { fps: 24, keys: [[0, 'sag'], [0.08, 'struck', 'out'], [0.4, 'sag']] },
   wake: { fps: 18, keys: [[0, 'sag'], [0.5, 'struck'], [1.0, 'sit']] },
   rise: { fps: 18, keys: [[0, 'sit'], [0.4, 'heavy'], [1.1, 'borne'], [2.0, 'borne'], [2.2, 'down', 'out'], [2.6, 'clutch']] },
+  blow: { fps: 18, fast: [1.0, 1.2, 40], keys: [[0, 'over'], [1.0, 'over2'], [1.12, 'slam', 'in'], [2.0, 'slam'], [2.5, 'strain']] },
   tear: { fps: 18, fast: [0.9, 1.06, 50], keys: [[0, 'clutch'], [0.9, 'strain', 'in'], [1.0, 'tear2', 'out'], [1.2, 'tear'], [1.6, 'tear2'], [2.1, 'tear'], [2.6, 'tear2']] },
 };
 export function clip(name: string): { t: number; as: KingAs }[] {
@@ -244,6 +249,8 @@ export function king(as: KingAs, size: { w: number; h: number; ax: number; ay: n
     }
   });
   at.back = B(-9, 0, 4);
+  at.chest = B(0, 0, 0);
+  at.skull = [0, 0, 0];
 
   // HIS HEAD: the striped cloth, the face, the disc
   const hu = norm(add([0, 0, 1], add(mul(F, Math.tan(as.nod * D)), mul(L, Math.tan(as.tilt * D)))));
@@ -276,6 +283,7 @@ export function king(as: KingAs, size: { w: number; h: number; ax: number; ay: n
     sc.cone(gold, 'horn', h3(-1, s * 12.5, 30), h3(-1, s * 15.5, 41), 1.6 * k, 1.1 * k, 1.4);
     sc.cone(gold, 'horn', h3(-1, s * 15.5, 41), h3(-1, s * 13, 53), 1.1 * k, 0.5 * k, 1);
   }
+  at.skull = h3(0, 0, 25);
   at.disc = h3(0, 0, 38);
   sunDisc(sc, at.disc, hf, hl, hu, k);
   return { d: draw(sc, 'front', size.ax, size.ay, size), at: Object.fromEntries(Object.entries(at).map(([n, p]) => [n, [dot(p, F), dot(p, L), p[2]] as V3])) };
@@ -345,14 +353,14 @@ export function weight(a: number): Drawn {
 }
 
 /**
- * WHAT HE WINDS ROUND A HERO: five turns of linen, one after another from the hips to the ribs, each a picture of its own laid over the
+ * WHAT HE WINDS ROUND A HERO: three broad turns of linen, one after another from the hips to the ribs, each a picture of its own laid over the
  * hero's; head and arms stay out. The same for every hero. Its point is the hero's feet.
  */
 export const WRAP = { w: 80, h: 100, ax: 40, ay: 84 } as const;
 export function wrapTurn(i: number): Drawn {
   const sc = new Sculpt();
   const { P } = ways(0);
-  const u = 17 + i * 5.4, r = [11, 12.2, 11.8, 13.2, 12.6][i], slant = (i % 2 ? -1 : 1) * 2.4;
+  const u = 19 + i * 8.6, r = [11.6, 12.6, 13.2][i], slant = (i % 2 ? -1 : 1) * 2.4;
   // (a strip laid round the near side of him, open above and below; its loose end hangs off one side)
   const hid = sc.mat({ ramp: LINEN });
   sc.ell(hid, 'x', P(0, 0, u), [[1, 0, 0], [0, 1, 0], [0, 0, 1]], 0);
@@ -363,7 +371,7 @@ export function wrapTurn(i: number): Drawn {
       pts.push(P(Math.cos(a) * r * 0.86, Math.sin(a) * r, u + (slant * Math.sin(a)) + (q % 3 ? 0 : 0.5)));
     }
     if (i % 2 === 0) pts.push(P(-4, r + 3, u - 3), P(-3, r + 5, u - 8));
-    ribbon(st, { pts, w: 8.6, seed: 60 + i, torn: i % 2 === 0, across: () => [0, 0, 1], out: (_q, at) => [at[0], at[1], 0], lit: 0.22 });
+    ribbon(st, { pts, w: 12.5, seed: 60 + i, torn: i % 2 === 0, across: () => [0, 0, 1], out: (_q, at) => [at[0], at[1], 0], lit: 0.22 });
   };
   return draw(sc, 'front', WRAP.ax, WRAP.ay, WRAP, E);
 }
@@ -391,6 +399,59 @@ export function lain(turn: number, wakes: boolean): Drawn {
   sc.ell(dark, 'm', p(31, 0, 14.6 + lift * 1.35), [mul(F, 2), mul(L, 2.6), [0, 0, 1.6]], 0);
   if (wakes) for (const s of [1, -1]) sc.mark(p(35, s * 2.8, 14 + lift * 1.35), FLAME[3], 2, 2, 0, 0, 5);
   return draw(sc, 'front', LAIN.ax, LAIN.ay, LAIN);
+}
+/**
+ * HIS OWN DEAD ON THEIR FEET, till the game's own are in (art/tomb_mummy.ts, the pyramid's monsters): `turn` which way he goes (0 at
+ * the eye), `k` how far through a step (0 to 1), `reach` how far through a blow (0 none; 0.45 drawn back; 0.6 to 1 it falls).
+ */
+export const DEAD = { w: 170, h: 170, ax: 85, ay: 130 } as const;
+export function shamble(turn: number, k: number, reach: number): Drawn {
+  const sc = new Sculpt();
+  const { F, L, P: P0 } = ways(turn);
+  const PL: Ramp = ['#3c2c48', '#76606c', '#b49c88', '#dcc8a4', '#f6ead0'];
+  const e = (a: number, b: number, v: number): number => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const back = e(0, 0.45, reach) * (1 - e(0.45, 0.6, reach)), down = e(0.45, 0.6, reach) * (1 - e(0.8, 1, reach));
+  const w = k * Math.PI * 2, lurch = Math.sin(w * 2) * 1.4;
+  const P = (f: number, l: number, u: number): V3 => P0(f * 1.08, l * 1.08, u * 1.08);
+  const loc = (p: V3): V3 => [dot(p, F), dot(p, L), p[2]];
+  const cloth = (along: (h: Hit) => number, sd: number) => (h: Hit): string | null => { const q = along(h) / 3.8 + 0.1 * loc(h.p)[1], v = q - Math.floor(q); return PL[clamp(h.tone - (v < 0.27 ? 2 : (Math.floor(q) * 7 + sd) % 5 === 0 ? 1 : 0), 0, 4)]; };
+  const body = sc.mat({ ramp: PL, crease: 0.4, paint: cloth((h) => loc(h.p)[2], 1) });
+  const limb = (a: V3, b: V3, sd: number): number => { const d = norm(sub(b, a)); return sc.mat({ ramp: PL, crease: 0.35, paint: cloth((h) => dot(sub(h.p, a), d), sd) }); };
+  const dark = sc.mat({ ramp: ['#120a1c', '#1c0f28', '#2a1836', '#2a1836', '#3a2444'] });
+  const A = (rf: number, rl: number, ru: number): readonly [V3, V3, V3] => [mul(F, rf * 1.08), mul(L, rl * 1.08), [0, 0, ru * 1.08]];
+  const lean = 5 + Math.sin(w) * 1 - back * 6 + down * 9, sway = Math.cos(w) * 2.4, hu = 30 + lurch - down * 4;
+  sc.ell(body, 'b', P(0, sway * 0.5, hu), A(5, 7, 5.5), 3);
+  sc.cone(body, 'b', P(0, sway * 0.5, hu + 1), P(lean * 0.7, sway * 0.8, hu + 14), 4.8, 5.8, 4);
+  sc.ell(body, 'b', P(lean, sway, hu + 17), A(6, 9.4, 7), 4);
+  const hd: V3 = [lean + 4, sway + 2.4 * Math.cos(w + 0.8), hu + 32];
+  sc.cone(body, 'h', P(lean + 1, sway, hu + 23), P(hd[0] - 1, hd[1], hd[2] - 5), 2.9, 2.9, 2);
+  sc.ell(body, 'h', P(...hd), A(6.4, 6, 7.4), 2);
+  sc.ell(dark, 'm', P(hd[0] + 5.4, hd[1], hd[2] - 4), A(2, 2.6, 3), 0);
+  for (const s of [1, -1]) sc.mark(P(hd[0] + 6, hd[1] + s * 2.6, hd[2] + 1), FLAME[3], 2, 2, 0, 0, 4);
+  for (const s of [1, -1] as const) {
+    // (one leg steps, the other is dragged after it: the foot on the floor goes back as he goes on)
+    const q = (((k + (s > 0 ? 0 : 0.5)) % 1) + 1) % 1, on = q < 0.62;
+    const f = on ? 10 - (q / 0.62) * 20 : -10 + ((q - 0.62) / 0.38) * 20, up = on ? 0 : Math.sin(((q - 0.62) / 0.38) * Math.PI) * (s > 0 ? 5 : 2);
+    const hip = P(0, s * 4 + sway * 0.5, hu), ank = P(f, s * 5, 3.4 + up), knee = bend(hip, ank, 17.4, 16.8, F);
+    sc.cone(limb(hip, knee, 3 + s), `l${s}`, hip, knee, 4.2, 3.4, 2);
+    sc.cone(limb(knee, ank, 13 + s), `l${s}`, knee, ank, 3.5, 2.5, 1);
+    sc.cone(body, `l${s}`, ank, add(ank, add(mul(F, 7.4), [0, 0, -1.4])), 2.6, 1.9, 1);
+    const sh = P(lean, sway + s * 9.6, hu + 21);
+    const hang = s > 0 ? [lean + 15, 12, hu + 25 + lurch] : [lean + 9 + 3 * Math.sin(w), -14, hu + 12];
+    const hit = s > 0 ? 1 : 0.7;
+    const hand3 = P(hang[0] - 20 * back * hit + 12 * down * hit, hang[1] - s * 4 * down, hang[2] + 22 * back * hit - 14 * down * hit);
+    const el = bend(sh, hand3, 14, 14, add(mul(L, s * 0.7), [0, 0, -1]));
+    const d = norm(sub(hand3, el)), tip = add(el, mul(d, Math.min(14, Math.hypot(...sub(hand3, el)))));
+    sc.cone(limb(sh, el, 23 + s), `a${s}`, sh, el, 3.1, 2.6, 1.5);
+    sc.cone(limb(el, tip, 33 + s), `a${s}`, el, tip, 2.7, 2.1, 1);
+    hand(sc, body, `f${s}`, tip, d, add(F, [0, 0, -0.6]), 0.8, s < 0 ? 1 : -1, 0.78);
+  }
+  const E = (st: Stage): void => {
+    const B = (pts: V3[], sd: number): void => void ribbon(st, { pts, w: 3.6, seed: sd, torn: true, across: (q, _p, al) => add(cross(al, st.eye), mul(st.eye, 0.5 * Math.sin(q * 6 + sd))) });
+    B([P(lean + 9, -14, hu + 10), P(lean + 6, -15, hu), P(lean + 3 + 2 * Math.sin(w - 1), -15, hu - 11)], 51);
+    B([P(-3, 4, hu + 3), P(-7, 6, hu - 9), P(-11 + 2 * Math.sin(w - 1), 8, hu - 20)], 52);
+  };
+  return draw(sc, 'front', DEAD.ax, DEAD.ay, DEAD, E);
 }
 /** HIS GOLD GONE GREY: each colour of him, the light out of it. */
 export function dead(c: string): [number, number, number] {

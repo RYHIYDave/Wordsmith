@@ -979,6 +979,8 @@ func begin() -> void:
 			m.set_meta("row_hidden", true)
 	_stream(true)
 	_light()
+	if king != null:
+		king.begun_in(monsters)
 
 
 func _wait_and_wake(dt: float) -> void:

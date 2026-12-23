@@ -61,7 +61,6 @@ var tip := Vector3.ZERO
 var _tip_v := Vector3.ZERO
 var _up: Array = []
 var _low: Array = []
-var _shade: Node2D
 var _tip: Sprite2D
 var _cord: Node2D
 var _mat: ShaderMaterial
@@ -69,6 +68,11 @@ var _king
 var _n := 0
 var hidden := false
 var resting := false
+## How much nearness one piece of it may span (tiles): near-still or far behind, it is laid in fewer pieces.
+var span := 1.5
+## (its shade on the floor, laid with all the others': pharaoh.gd)
+var shade_v := PackedVector2Array()
+var shade_c := PackedColorArray()
 
 
 func _init(king, n: int) -> void:
@@ -78,8 +82,6 @@ func _init(king, n: int) -> void:
 	_mat = ShaderMaterial.new()
 	_mat.shader = king.linen()
 	_mat.set_shader_parameter("own", 3.0 + n * 5.0)
-	_shade = Node2D.new()
-	king.floor_of(_shade)
 	for i in ceili(float(JOINTS) / EACH):
 		var a := Node2D.new()
 		a.material = _mat
@@ -99,7 +101,9 @@ func _init(king, n: int) -> void:
 
 func hide() -> void:
 	hidden = true
-	for n in _up + _low + [_shade, _tip, _cord]:
+	shade_v = PackedVector2Array()
+	shade_c = PackedColorArray()
+	for n in _up + _low + [_tip, _cord]:
 		n.visible = false
 
 
@@ -404,30 +408,49 @@ func lay() -> void:
 		sh.append(g - gs)
 		sh.append(g + gs)
 	_mat.set_shader_parameter("long", long * TILE)
-	for q in _up.size():
-		var i0 := q * EACH
-		var i1 := mini(JOINTS, i0 + EACH)
-		var low := true
-		var d := 0.0
-		for i in range(i0, i1 + 1):
-			low = low and at[i].z < 0.12
-			d += deep[i] / (i1 - i0 + 1)
-		var on: Node2D = _low[q] if low else _up[q]
-		(_up[q] if low else _low[q]).visible = false
+	# (joined into as few pieces as its nearness lets it be: each still passes behind one and before another as it should)
+	var piece := 0
+	var i0 := 0
+	while i0 < JOINTS and piece < _up.size():
+		var i1 := i0
+		var low := at[i0].z < 0.12 and at[mini(JOINTS, i0 + 1)].z < 0.12
+		var d0 := deep[i0]
+		var d1 := deep[i0]
+		while i1 < JOINTS:
+			var n0 := minf(d0, deep[i1 + 1])
+			var n1 := maxf(d1, deep[i1 + 1])
+			if i1 - i0 >= EACH and n1 - n0 > span:
+				break
+			if i1 - i0 >= 2 and (at[i1 + 1].z < 0.12) != low:
+				break
+			d0 = n0
+			d1 = n1
+			i1 += 1
+		if piece == _up.size() - 1:
+			i1 = JOINTS
+		var on: Node2D = _low[piece] if low else _up[piece]
+		(_up[piece] if low else _low[piece]).visible = false
 		on.visible = true
-		var y := 0.0 if low else d * HH
+		var y := 0.0 if low else (d0 + d1) * 0.5 * HH
 		on.position = Vector2(0, y)
 		var ps := v.slice(i0 * 2, i1 * 2 + 2)
 		for i in ps.size():
 			ps[i].y -= y
 		_strip(on, ps, uv.slice(i0 * 2, i1 * 2 + 2), col.slice(i0 * 2, i1 * 2 + 2))
-	_shade.visible = shaded
-	var dark := PackedColorArray()
-	for i in JOINTS + 1:
-		var c := Color(0.03, 0.015, 0.09, 0.5 / (1.0 + (at[i].z - floor_z[i]) * 0.5))
-		dark.append(c)
-		dark.append(c)
-	_strip(_shade, sh, PackedVector2Array(), dark)
+		piece += 1
+		i0 = i1
+	for q in range(piece, _up.size()):
+		_up[q].visible = false
+		_low[q].visible = false
+	shade_v = PackedVector2Array()
+	shade_c = PackedColorArray()
+	if shaded:
+		shade_v = sh
+		for i in JOINTS + 1:
+			var c := Color(0.03, 0.015, 0.09, 0.5 / (1.0 + (at[i].z - floor_z[i]) * 0.5))
+			shade_c.append(c)
+			shade_c.append(c)
+	_king.shades_changed = true
 	end_at = at[JOINTS]
 	_tip.visible = weight
 	_cord.visible = weight
@@ -460,9 +483,11 @@ render_mode unshaded;
 uniform float long = 400.0;
 uniform float own = 1.0;
 uniform float grey = 0.0;
+uniform vec3 him = vec3(0.0, 0.0, 1e9);
 varying vec2 at;
 varying vec4 how;
-void vertex() { at = UV; how = COLOR; }
+varying vec3 place;
+void vertex() { at = UV; how = COLOR; place = vec3((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy, MODEL_MATRIX[3].y); }
 float r2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030) + own * 0.071); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float vn(float x, float s) { float i = floor(x); float f = x - i; f = f * f * (3.0 - 2.0 * f); return mix(r2(vec2(i, s)), r2(vec2(i + 1.0, s)), f); }
 vec3 ramp(int t, bool inside) {
@@ -529,6 +554,12 @@ void fragment() {
 	}
 	float l = dot(c, vec3(0.35, 0.5, 0.15));
 	c = mix(c, vec3(l * 0.72, l * 0.70, l * 0.80 + 0.03), grey * 0.85);
+	// (where it would hide the hero it is a thin veil: one dot in five)
+	if (place.z > him.z) {
+		vec2 o = (place.xy - him.xy) / vec2(34.0, 50.0);
+		vec2 q = floor(place.xy);
+		if (dot(o, o) < 1.0 && mod(q.x + 2.0 * q.y, 5.0) > 0.5) al = 0.0;
+	}
 	COLOR = vec4(c, al);
 }
 """
