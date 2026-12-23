@@ -137,16 +137,52 @@ export function walkAt(u: number): AgPose {
     arms: { frontL: arm('frontL'), frontR: arm('frontR'), hindL: arm('hindL'), hindR: arm('hindR'),
       reachL: { hand: [108 + go, 80 + side, 70 + 2 * rise - fall] }, reachR: { hand: [108 + go, -80 + side, 74 + 2 * rise - fall] }, topL: { hand: [36 - go, 40 + 1.6 * side, 166 - 1.4 * fall] }, topR: { hand: [0 - go, -56 + 1.6 * side, 164 - 1.4 * fall] }, backL: { hand: [-58, 66 + side, 132 - hind] }, backR: { hand: [-70, -40 + side, 142 - hind] } } }), t: u };
 }
-/** Its pose at frame `f` of a move. */
-export function agAt(move: string, f: number): AgPose {
-  if (move === 'idle') return idleAt(f);
-  if (move === 'walk') return walkAt(f);
-  const K = AG_MOVES[move];
+/** Along a line of whole poses, at frame `f`. */
+function along2(K: readonly Key[], f: number): AgPose {
   let i = 0;
   while (i + 2 < K.length && f >= K[i + 1][0]) i++;
   const [f0, a] = K[i], [f1, b, e] = K[i + 1], x = clamp((f - f0) / (f1 - f0));
   const go = (y: number): number => (e === 'fall' ? y : e === 'hit' ? y * y : e === 'in' ? y ** 1.8 : e === 'out' ? 1 - (1 - y) ** 2.2 : y * y * (3 - 2 * y));
   // (the hands behind the trunk, and in a blow they come last and land with it)
-  const P = mixAg(a, b, go(x), e === 'hit' ? x ** 2.4 : go(clamp(x * 1.15 - 0.15)));
-  return { ...P, t: f / 30 };
+  return mixAg(a, b, go(x), e === 'hit' ? x ** 2.4 : go(clamp(x * 1.15 - 0.15)));
+}
+const AG_ENTRANCE: [string, Key[]][] = [];
+/** Its pose at frame `f` of a move. */
+export function agAt(move: string, f: number): AgPose {
+  if (move === 'idle') return idleAt(f);
+  if (move === 'walk') return walkAt(f);
+  return { ...along2(AG_MOVES[move], f), t: f / 30 };
+}
+
+// --- ITS ENTRANCE, on the clock of its scene (godot/scripts/boss_cines/amalgam.gd, amalgam_entrance_times.gd): the same body from a first handful of bones to its fight's stand ---
+/** Seconds from when the heap begins. */
+export const RISE = { half: 1.35, gather: 1.6, rears: 1.8, up: 2.2, us: 2.75, back: 3.72, throw: 4.0, hit: 4.2, settled: 4.85, heave: 1.2, heaves: 0.44, gapes: 0.6 } as const;
+/** How far before where it stood up its fight stands, tiles, in its own lengths. */
+const ON = (1.25 * 39.19) / 0.82;
+const small = (P: AgPose, k: number): Record<string, Partial<Arm>> => Object.fromEntries(Object.entries(P.arms).map(([n, a]) => [n, { k: a.k * k, up: a.up * k, fore: a.fore * k, big: a.big * k }]));
+/** THE FIRST HANDFUL: a drift no higher than a boot, its mouth shut and dark in it. */
+const HANDFUL: AgPose = { ...but(CROWN, { arms: small(CROWN, 0.12) }), trunk: [{ p: [-4, 0, 1], r: 22, s: 24 }, { p: [-6, 0, 5], r: 18, s: 20 }, { p: [-4, 0, 9], r: 14, s: 16 }, { p: [0, 0, 11], r: 10, s: 12 }, { p: [4, 0, 11], r: 8, s: 10 }],
+  mouth: { p: [8, 0, 10], d: [0.9, 0, 0.44], open: 0, s: 9 }, heat: 0, drift: 1, jaws: 0 };
+Object.assign(HANDFUL.arms, Object.fromEntries(Object.entries(HANDFUL.arms).map(([n, a], i) => [n, { ...a, hand: [2 + 5 * Math.cos(i * 2.4), 6 * Math.sin(i * 2.4), 9] as V3, floor: false }])));
+/** HALF MADE: a steep heap climbing on itself, two arms out of it already hauling up the rest. */
+const HALF: AgPose = { ...but(CROWN, { arms: { ...small(CROWN, 0.55), ...Object.fromEntries((['frontL', 'frontR'] as const).map((n) => [n, { ...STANDS.arms[n], hand: [58, n === 'frontL' ? 84 : -84, 14] as V3 }])), hindL: { ...STANDS.arms.hindL, k: 6, big: 3.6 }, hindR: { ...STANDS.arms.hindR, k: 6, big: 3.6 } } }),
+  trunk: [{ p: [-8, 0, 2], r: 58, s: 66 }, { p: [-12, 0, 22], r: 40, s: 48 }, { p: [-10, 0, 46], r: 33, s: 40 }, { p: [-2, 0, 68], r: 30, s: 38 }, { p: [10, 0, 80], r: 26, s: 34 }], mouth: { p: [22, 0, 82], d: [0.92, 0, 0.38], open: 0.12, s: 32 }, heat: 0.35, drift: 1, jaws: 0 };
+for (const [i, n] of (['reachL', 'reachR', 'topL', 'topR', 'backL', 'backR'] as const).entries()) (HALF.arms as Record<string, Arm>)[n] = { ...HALF.arms[n], hand: [[40, 52, 96], [42, -50, 90], [20, 40, 124], [16, -44, 120], [-40, 40, 96], [-46, -36, 100]][i] as unknown as V3 };
+/** Flung wider still on the last word of its line; and drawn back to fall. */
+const FLUNG: AgPose = but(CROWN, { mouth: { open: 1.2, s: 60 }, heat: 2.1, jaws: 1, arms: { frontL: { hand: [34, 128, 238] }, frontR: { hand: [34, -128, 238] }, hindL: { hand: [62, 148, 168] }, hindR: { hand: [62, -148, 168] } } });
+const LEANS: AgPose = but(CROWN, { trunk: [[-4, 0, 0, 0, 0], [-6, 0, 0, 0, 0], [-14, 0, 2, 0, 0], [-24, 0, 6, 0, 0], [-32, 0, 8, 0, 0]], mouth: { p: [10, 0, 192], d: [0.8, 0, 0.6], open: 1.15 }, heat: 2, arms: { frontL: { hand: [-26, 112, 246] }, frontR: { hand: [-26, -112, 246] }, reachL: { hand: [-14, 54, 278] }, reachR: { hand: [-14, -54, 278] } } });
+/** Its last word: planted wide, the mouth heaved up at him, at its widest. */
+const GLARES: AgPose = but(STANDS, { trunk: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [2, 0, 4, 0, 0], [4, 0, 12, 1, 2], [6, 0, 20, 2, 4]], mouth: { p: [70, 0, 118], d: [0.88, 0, 0.47], open: 1.15, s: 58 }, heat: 2, jaws: 1, arms: { reachL: { hand: [92, 96, 128] }, reachR: { hand: [92, -96, 128] }, topL: { hand: [30, 54, 196] }, topR: { hand: [6, -62, 192] } } });
+const f30 = (s: number): number => s * 30;
+AG_ENTRANCE.push(...[
+  ['rise', [[0, HANDFUL], [f30(0.75), mixAg(HANDFUL, HALF, 0.5), 'in'], [f30(RISE.half), HALF], [f30(RISE.gather), COILED], [f30(RISE.rears), COILED], [f30(RISE.up), CROWN, 'out'], [f30(RISE.us) - 3, swayed(CROWN, 1)], [f30(RISE.us) + 3, FLUNG, 'out'], [f30(RISE.back) - 4, swayed(FLUNG, 0.6)], [f30(RISE.throw), LEANS], [f30(RISE.hit), SLAM, 'hit']]],
+  ['down', [[0, SLAM], [4, BUCKLED, 'out'], [10, BUCKLED], [19.5, COILED]]],
+  ['heave', [[0, COILED], [f30(RISE.heaves), COILED], [f30(RISE.gapes), GLARES, 'out'], [f30(0.95), swayed(GLARES, 1)], [f30(RISE.heave), idleAt(0)]]],
+] as [string, Key[]][]);
+/** Its pose at second `t` of a list of its entrance. */
+export function entersAt(list: string, t: number): AgPose {
+  const P = along2((AG_ENTRANCE.find(([n]) => n === list) as [string, Key[]])[1], t * 30);
+  // (thrown down it goes on before where it stood up; its fight stands there)
+  const on = list === 'rise' ? ON * clamp((t - RISE.throw) / (RISE.hit - RISE.throw)) ** 2 : 0, go = (v: V3): V3 => [v[0] + on, v[1], v[2]];
+  return on ? { ...P, t, trunk: P.trunk.map((r) => ({ ...r, p: go(r.p) })), mouth: { ...P.mouth, p: go(P.mouth.p) }, arms: Object.fromEntries(Object.entries(P.arms).map(([n, a]) => [n, { ...a, hand: go(a.hand) }])) } : { ...P, t };
 }

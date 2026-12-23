@@ -20,7 +20,7 @@ const VIEW := {"zoom": 0.84, "least": 0.72, "ease": 2.0, "glide": 3.2, "near": 1
 ## (how high it comes standing and in the crown; what the screen's name and bar take of its top, the buttons of its foot; the furthest the picture leans)
 const HIGH := 200.0
 const CROWN := 326.0
-const GATHERED := 262.0
+const GATHERED := 276.0
 const TOP := 62.0
 const FOOT := 128.0
 const LEAN := 230.0
@@ -342,6 +342,8 @@ func _shade_under() -> void:
 		_dark.gradient.colors = PackedColorArray([Color(0.03, 0.02, 0.07, 0.72), Color(0.03, 0.02, 0.07, 0.55), Color(0.03, 0.02, 0.07, 0.0)])
 	var at: Vector2 = Iso.to_screen(m.world.x, m.world.y)
 	var k: float = 1.0 if not m.dead else clampf(1.9 - m._anim_t, 0.0, 1.0)
+	# (no broader than it is yet, as it heaps itself up)
+	k *= clampf(m._sprite.texture.get_size().x / 230.0, 0.2, 1.0)
 	if k > 0.0:
 		draw_texture_rect(_dark, Rect2(at - Vector2(122, 60) * k, Vector2(244, 120) * k), false)
 

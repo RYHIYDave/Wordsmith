@@ -188,6 +188,10 @@ class Hall extends Node:
 	var tail: Array = []
 	var played := {}
 	var told := {"most": 0}
+	## (IT FIGHTS AS THE GIANT IT ARRIVES AS, amalgam.gd AMALGAM_GIANT: then every picture of it here is its fight's own body too, amalgam_ink.gd
+	## ENTERING, its light its own, and the hall's loose bones as ivory as it is)
+	var giant := false
+	const IVORY := Color(1.16, 1.0, 0.76)
 	const KINDS := ["long", "skull", "long", "ribs", "long", "pelvis", "long", "hand"]
 
 	static func scr(p: Vector2) -> Vector2:
@@ -226,6 +230,8 @@ class Hall extends Node:
 		s.offset = (s.get_meta("base") as Vector2) - Vector2(0, up / s.scale.y)
 		s.z_index = 51 if lit > 0.0 else 0
 		s.modulate = Color(lit, lit, lit) if lit > 0.0 else Color.WHITE
+		if giant and s != skull:
+			s.modulate *= IVORY
 		s.visible = true
 
 	func lay(boss, at: Vector2, h_at: Vector2, g: Vector2, v: String, room: Dictionary) -> void:
@@ -249,7 +255,16 @@ class Hall extends Node:
 		bones = BakedFigure.new(DIR, "amalgam_entrance_bones", bd["info"])
 		loose = bd["pics"]
 		own_art = m.art
-		m.art = art
+		giant = own_art.has_method("enter_ask")
+		if giant:
+			own_art.enter_ask(0 if view == "front" else 6)
+			var its: Dictionary = own_art._data["enter"][0 if view == "front" else 1]
+			top = 0.0
+			for k in its:
+				if str(k).begins_with("rise"):
+					top = maxf(top, float(its[k][5]))
+		else:
+			m.art = art
 		m.set_meta("amalgam_hall", self)
 		_drifts(room)
 		_streams()
@@ -561,7 +576,9 @@ class Hall extends Node:
 		var l := Vector2(f.y, -f.x) * side
 		var P = m.mgr.perils
 		var A = load("res://scripts/amalgam.gd")
-		for q in [[here + f * 2.6, 3.2], [here + f * 3.9 + l * 0.95, 1.5], [here + f * 3.9 - l * 0.95, 1.5]]:
+		if giant and m.h2.giant != null:
+			m.h2.giant.slams(m.world + f * 1.2)
+		for q in ([] if giant else [[here + f * 2.6, 3.2], [here + f * 3.9 + l * 0.95, 1.5], [here + f * 3.9 - l * 0.95, 1.5]]):
 			P.am_ring(q[0].x, q[0].y, q[1], A.SLAM_RING)
 			c.hand(P.list.back())
 		_hear("slam", 2.0)
@@ -628,6 +645,8 @@ class Hall extends Node:
 		var k := _maw()
 		if k > 0.01:
 			var on := ease_io((t - (HIT - 0.17)) / 0.17)
+			if giant:
+				return out
 			out.append([C + (scr(Vector2(1, 0) if view == "front" else Vector2(0, 1)) * Times.SHIFT) * on + Vector2(0, 12), 330.0 - 70.0 * on, "#ff3a78", 0.85 * k, 0.5])
 		return out
 
@@ -693,7 +712,7 @@ class Hall extends Node:
 			[HEAP + 1.35, 0.8, Vector2(C.x * 0.62 + H.x * 0.38, (C.y - top - 4.0 + foot) / 2.0), zc],
 			[HIT - 0.2, 0.55, Vector2(C.x * 0.42 + H.x * 0.58, (C.y + H.y) / 2.0 - 50.0), 1.5],
 			# (IN ON IT as the bones are dragged back to it: its fight's own body fills the picture as the great one did, the hero at its edge)
-			[HIT + 0.3, 0.8, stands + Vector2(side * 76.0, -37.0), 2.2],
+			[HIT + 0.3, 0.8, stands + (Vector2(side * 64.0, -66.0) if giant else Vector2(side * 76.0, -37.0)), 1.5 if giant else 2.2],
 			[OVER - 0.6, 0.6, H + Vector2(0, -24), 1.0],
 		]
 		var aim: Vector2 = shots[0][2]
@@ -713,11 +732,11 @@ class Hall extends Node:
 			var B: Rect2 = c._now_box()
 			# (and the pictures just coming: thrown down, it goes further in a frame than the camera can follow after)
 			if str(m._list) == "rise":
-				var n: int = art.count(0, "rise")
+				var n: int = m.art.count(0, "rise")
 				var on := scr(m.face.normalized()) * Times.SHIFT
 				for j in range(1, 5):
 					var k: int = int(m._anim_t * 30.0) + j
-					var f: Dictionary = art.frame(m.face.x, m.face.y, "rise" if k < n else "down", k if k < n else 0, false)
+					var f: Dictionary = m.art.frame(m.face.x, m.face.y, "rise" if k < n else "down", k if k < n else 0, false)
 					var nb := Rect2(m.position + m._sprite.position + (f["offset"] as Vector2) + (Vector2.ZERO if k < n else on), (f["tex"] as Texture2D).get_size())
 					# (as many of them as there is room for with the one now)
 					if B.merge(nb).size.y > 2.0 * half.y:
@@ -783,6 +802,8 @@ class Hall extends Node:
 		if not is_instance_valid(m):
 			return
 		m.art = own_art
+		if giant:
+			own_art.enter_done()
 		m.set_meta("cine_unseen", false)
 		m.remove_meta("maw_in")
 		m.visible = true

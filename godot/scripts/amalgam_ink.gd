@@ -8,6 +8,10 @@ const FIGHT := "res://assets/amalgam_giant/"
 const TURN := 0.07
 const SHEETS := ["side0", "side1", "side2", "side3", "side4", "side5", "side6", "side7", "shared"]
 const SHARED := 8
+## (its entrance's pictures, from its two sides, on sheets of their own: read as the scene is laid, let go of as its fight begins: boss_cines/amalgam.gd)
+const ENTER := {0: "enter0", 6: "enter6"}
+const ENTERING := ["rise", "down", "heave"]
+var _enter := {}
 
 static var _data := {}
 static var _inks: ImageTexture
@@ -164,6 +168,8 @@ func side_of(fx: float, fy: float, _eight := false) -> Array:
 
 func frame(fx: float, fy: float, list: String, i: int, _eight := false) -> Dictionary:
 	var fr: Array = _data["lists"][list]["frames"]
+	if ENTERING.has(list):
+		return pic(9 if seen != 6 and eighth(fx, fy) != 6 else 10, str(fr[clampi(i, 0, fr.size() - 1)]))
 	return pic(side_of(fx, fy)[0], str(fr[clampi(i, 0, fr.size() - 1)]))
 
 
@@ -172,7 +178,7 @@ func pic(s: int, key: String) -> Dictionary:
 	var id := "%d %s" % [s, key]
 	if _cache.has(id):
 		return _cache[id]
-	var r: Array = _data["shared"][key] if s == SHARED else _data["sides"][s][key]
+	var r: Array = _data["shared"][key] if s == SHARED else (_data["enter"][s - 9][key] if s > SHARED else _data["sides"][s][key])
 	var tex := AtlasTexture.new()
 	tex.atlas = _sheet(s)
 	tex.region = Rect2(r[0], r[1], r[2], r[3])
@@ -218,7 +224,34 @@ func _take(i: int) -> void:
 	sheets[i] = ImageTexture.create_from_image(e["img"])
 
 
+## The entrance's sheet for the eighth it is seen from (0 or 6), asked for beside the game; whether it is in.
+func enter_ask(eighth_: int) -> bool:
+	var i := 9 if eighth_ == 0 else 10
+	if not _enter.has(i):
+		var e := {"img": null}
+		var name_: String = ENTER[eighth_]
+		e["task"] = WorkerThreadPool.add_task(func() -> void: e["img"] = _read(name_))
+		_enter[i] = e
+	return _enter[i] is Texture2D or WorkerThreadPool.is_task_completed(_enter[i]["task"])
+
+
+func enter_done() -> void:
+	for i in _enter.keys():
+		if _enter[i] is Dictionary:
+			WorkerThreadPool.wait_for_task_completion(_enter[i]["task"])
+	_enter.clear()
+	for k in _cache.keys():
+		if str(k).begins_with("9 ") or str(k).begins_with("10 "):
+			_cache.erase(k)
+
+
 func _sheet(i: int) -> Texture2D:
+	if i > SHARED:
+		enter_ask(0 if i == 9 else 6)
+		if _enter[i] is Dictionary:
+			WorkerThreadPool.wait_for_task_completion(_enter[i]["task"])
+			_enter[i] = ImageTexture.create_from_image(_enter[i]["img"])
+		return _enter[i]
 	if sheets[i] == null:
 		if _reading.has(i):
 			_take(i)
@@ -278,6 +311,9 @@ func _notification(what: int) -> void:
 		for i in _reading.keys():
 			WorkerThreadPool.wait_for_task_completion(_reading[i]["task"])
 		_reading.clear()
+		for i in _enter.keys():
+			if _enter[i] is Dictionary:
+				WorkerThreadPool.wait_for_task_completion(_enter[i]["task"])
 
 
 ## What its pictures take of memory now, bytes: a byte a dot.
