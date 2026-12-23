@@ -125,6 +125,7 @@ func _process(dt: float) -> void:
 			var mid := Vector2(d["middle"]["x"], d["middle"]["y"])
 			if hero.world.distance_squared_to(mid) < DOOR_NEAR * DOOR_NEAR:
 				d["want"] = 1
+				FloorMap.doors_set += 1
 				for t in d["way"]:
 					map.shut[int(t)] = 0
 				sfx.play("door", linear_to_db(0.5))
@@ -240,6 +241,7 @@ func unseal(words: Dictionary, at: Vector2, rad: float) -> void:
 ## (game.ts openSeal) A sealed door opened: its way walkable, its sound.
 func open_seal(d: Dictionary) -> void:
 	d["want"] = 1
+	FloorMap.doors_set += 1
 	d["told"] = true
 	for t in d["way"]:
 		map.shut[int(t)] = 0
@@ -454,6 +456,7 @@ func _back_from(boss) -> Vector2:
 ## The gate falls: its doorway wall to whatever walks, flies, is shot or looks; anything standing in it put inside the hall.
 func _drop(d: Dictionary) -> void:
 	d["want"] = 0
+	FloorMap.doors_set += 1
 	# (game.ts dropGate: d.fell, the moment it began to fall; kept here as how long ago)
 	d["fell"] = 0.0
 	var tiles: Array = d["tiles"]
@@ -473,6 +476,7 @@ func _drop(d: Dictionary) -> void:
 
 func _raise(d: Dictionary) -> void:
 	d["want"] = 1
+	FloorMap.doors_set += 1
 	d.erase("fell")
 	for t in d["tiles"]:
 		map.walk[int(t)] = 1

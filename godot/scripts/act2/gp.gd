@@ -7,20 +7,18 @@ const Iso := preload("res://scripts/iso.gd")
 
 
 ## Math.imul: the low 32 bits of a x b, signed.
+## (whole numbers here are of 64 bits and wrap, so the low 32 of the product are the product's own)
 static func imul(a: int, b: int) -> int:
-	a &= 0xffffffff
-	b &= 0xffffffff
-	var lo := (a & 0xffff) * (b & 0xffff)
-	var mid := (((a >> 16) * (b & 0xffff) + (a & 0xffff) * (b >> 16)) & 0xffff) << 16
-	var r := (lo + mid) & 0xffffffff
+	var r := (a * b) & 0xffffffff
 	return r - 0x100000000 if r >= 0x80000000 else r
 
 
 ## art/kit.ts hash: 0 to 1 from three whole numbers.
 static func hash(x: int, y: int, k := 0) -> float:
-	var h := (imul(x, 374761393) + imul(y, 668265263) + imul(k, 2147483647)) & 0xffffffff
-	h = imul(h ^ (h >> 13), 1274126177) & 0xffffffff
-	return float((h ^ (h >> 16)) & 0xffffffff) / 4294967296.0
+	# (asked thousands of times a frame by the painters: in one go, docs/audit/2026-12-23/frame/NUMBERS.md)
+	var h := (x * 374761393 + y * 668265263 + k * 2147483647) & 0xffffffff
+	h = ((h ^ (h >> 13)) * 1274126177) & 0xffffffff
+	return float(h ^ (h >> 16)) / 4294967296.0
 
 
 ## Where a floor point is on the screen, game pixels (the art's `at`).

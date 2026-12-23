@@ -46,15 +46,37 @@ static func _edge(c: CanvasItem, pts: Array, k: float, t: float, shown: float) -
 
 
 ## The floor inside darkening: `n` points through it (`inside(i)`, null for none), more of them shown as `k` comes on.
-static func _shade(c: CanvasItem, n: int, inside: Callable, k: float, shown: float) -> void:
+## Where they lie does not change while the one that warns stands and faces as it did (`key`): found once, not every frame; no
+## `key`, found each time
+## (docs/audit/2026-12-23/frame/NUMBERS.md).
+static func _shade(c: CanvasItem, n: int, inside: Callable, k: float, shown: float, key: Array = []) -> void:
+	var held = _held.get(key) if not key.is_empty() else null
+	if held == null:
+		var when := PackedFloat64Array()
+		var where: Array = []
+		for i in n:
+			when.append(GP.hash(i, 1, 7721))
+			var p = inside.call(i) if key.size() > 0 or when[i] <= 0.3 + 0.5 * k else null
+			where.append(GP.at(p.x, p.y) if p != null else null)
+		held = [when, where]
+		if not key.is_empty():
+			if _held.size() >= HELD_MOST:
+				_held.clear()
+			_held[key] = held
+	var times: PackedFloat64Array = held[0]
+	var spots: Array = held[1]
+	var most := 0.3 + 0.5 * k
+	var al := 0.35 * shown * (0.5 + 0.5 * k)
 	for i in n:
-		if GP.hash(i, 1, 7721) > 0.3 + 0.5 * k:
+		if times[i] > most or spots[i] == null:
 			continue
-		var p = inside.call(i)
-		if p == null:
-			continue
-		var q := GP.at(p.x, p.y)
-		GP.dot(c, q.x, q.y, SHADE, 2, 1, 0.35 * shown * (0.5 + 0.5 * k))
+		var q = spots[i]
+		GP.dot(c, q.x, q.y, SHADE, 2, 1, al)
+
+
+## (_shade: the places of the dots of the strips and fans now lying)
+static var _held := {}
+const HELD_MOST := 48
 
 
 ## A STRIP BEFORE ONE OF THEM: from `from` to `to` tiles before it, from `left0` to `left1` to the left it is drawn with (standing at
@@ -65,7 +87,7 @@ static func strip(c: CanvasItem, at: Vector2, f: Vector2, hand: int, from: float
 	var p := func(fwd: float, left: float) -> Vector2: return A1.beside(at, f, hand, fwd, left)
 	var shown := _sm(k / 0.25)
 	var n := GP.rnd((to - from) * (left1 - left0) * 60.0)
-	_shade(c, n, func(i: int): return p.call(from + (to - from) * GP.hash(i, 2, 7722), left0 + (left1 - left0) * GP.hash(i, 3, 7723)), k, shown)
+	_shade(c, n, func(i: int): return p.call(from + (to - from) * GP.hash(i, 2, 7722), left0 + (left1 - left0) * GP.hash(i, 3, 7723)), k, shown, [at, f, hand, from, to, left0, left1])
 	_edge(c, [p.call(from, left0), p.call(to, left0), p.call(to, left1), p.call(from, left1)], k, t, shown)
 
 
@@ -76,7 +98,7 @@ static func fan(c: CanvasItem, at: Vector2, f: Vector2, hand: int, b0: float, b1
 	var p := func(b: float, d: float) -> Vector2: return A1.beside(at, f, hand, cos(b) * d, sin(b) * d)
 	var shown := _sm(k / 0.25)
 	var n := GP.rnd(0.5 * (b1 - b0) * r * r * 50.0)
-	_shade(c, n, func(i: int): return p.call(b0 + (b1 - b0) * GP.hash(i, 4, 7724), r * (0.3 + 0.7 * sqrt(GP.hash(i, 5, 7725)))), k, shown)
+	_shade(c, n, func(i: int): return p.call(b0 + (b1 - b0) * GP.hash(i, 4, 7724), r * (0.3 + 0.7 * sqrt(GP.hash(i, 5, 7725)))), k, shown, [at, f, hand, b0, b1, r])
 	var pts: Array = [p.call(0.0, 0.0)]
 	var arc := maxi(2, GP.rnd((b1 - b0) * r / STEP))
 	for i in arc + 1:

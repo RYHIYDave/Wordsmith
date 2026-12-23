@@ -392,7 +392,7 @@ func step(_dt: float) -> void:
 		cr["next"] = now + 0.5
 	# (Burden: the stun ended, the weight falls away with a crash; Frostbite: the chill worn off, the frost cracks away)
 	for m in H.list():
-		if not R.ok(m):
+		if not is_instance_valid(m) or m.m52.is_empty() or not R.ok(m):
 			continue
 		if m.m52.has("rd_burden") and not _held(m):
 			m.m52.erase("rd_burden")
