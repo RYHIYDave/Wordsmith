@@ -313,6 +313,16 @@ func _play() -> void:
 			return
 	var to: Vector2 = boss.world - p
 	h._turn(to.normalized())
+	# (he strikes for a while, then falls back out of reach and waits for an opening: nobody stands under that axe all through a fight)
+	if posmod(_n, 210) > 105:
+		if to.length() < 4.2:
+			var off := -to.normalized()
+			for turn in [0.0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8]:
+				var w: Vector2 = off.rotated(turn)
+				if M.map.walkable(floori(p.x + w.x), floori(p.y + w.y)) and M.map.walkable(floori(p.x + w.x * 2.0), floori(p.y + w.y * 2.0)) and not _hot(p + w * 0.6):
+					_go(w)
+					return
+		return
 	if to.length() > 1.3:
 		if not _hot(p + to.normalized() * 0.5):
 			_go(to)
