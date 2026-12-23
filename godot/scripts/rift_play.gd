@@ -84,7 +84,7 @@ const PLACES := {
 			{"kind": "dune_devil", "fig": "riftdevil", "n": 2, "life": 1.4, "dmg": 0.95, "wide": 1.2, "gives": "big"},
 		],
 		"rare": {"kind": "dune_raider", "rush": "res://scripts/rift_raider.gd", "fig": "riftraider", "n": 1, "life": 4.0, "dmg": 1.5, "wide": 1.3, "gives": "rare", "name": "Raider Captain", "look": 1.35},
-		"chief": {"kind": "dune_giant", "fig": "riftgiant", "life": 24.0, "dmg": 1.9, "wide": 2.2, "gives": "rare", "name": "The Sand Giant", "speed": 1.35},
+		"chief": {"kind": "dune_giant", "rush": "res://scripts/rift_giant.gd", "fig": "riftgiant", "life": 24.0, "dmg": 1.9, "wide": 2.2, "gives": "rare", "name": "The Sand Giant", "speed": 1.35},
 	},
 }
 const Dunefolk := preload("res://scripts/dunefolk/folk.gd")

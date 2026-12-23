@@ -264,6 +264,9 @@ func _as_it_was(r) -> void:
 	_line(left == 0 and r.look == null and r.figs == null, "nothing of it left: %d of its own, its pictures let go of (%s)" % [left, r.figs == null])
 	var marks: int = M._monsters.perils.list.filter(func(q): return q.get("src") != null and (not is_instance_valid(q["src"]) or q["src"].get("pack_id") == 991000)).size()
 	_line(marks == 0, "no mark of theirs left on the floor (%d)" % marks)
+	# (nor any loose picture of theirs, which without the ink's shader would be a dark block)
+	var loose: int = M._monsters.stands.get_children().filter(func(q): return q is Sprite2D and q.texture is AtlasTexture and q.texture.atlas is ImageTexture and q.texture.atlas.get_format() == Image.FORMAT_R8).size()
+	_line(loose == 0, "no loose picture of theirs left standing (%d)" % loose)
 	_line(M.map.walkable(floori(h.world.x), floori(h.world.y)), "he stands on the floor")
 
 
@@ -580,7 +583,13 @@ func _cost(r) -> void:
 			var g: Array = await _draws()
 			if g[0] > worst[0]:
 				worst = g
+	# (near, but its own pictures not yet read: what the place holds without it)
+	r.set_process(false)
 	_beside(r, 4.0)
+	await M._wait(1.5)
+	var bare: Array = await _draws()
+	print("RIFT COST  the same place, its pictures not read: %.0f MB" % bare[2])
+	r.set_process(true)
 	await M._wait(1.5)
 	var none: Array = await _draws()
 	await _walk_to(r.at, 1.2, 9.0)
