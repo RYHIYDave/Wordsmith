@@ -2223,6 +2223,7 @@ func show_variant(name: String, k: float) -> void:
 	# (a place made solid shows its own: a way opening, a seal broken)
 	if anew != null and anew.has_method("show_variant"):
 		anew.show_variant(name, k)
+		_shown[name] = {"frame": int(k > 0.0), "nodes": [], "hg": [], "hs": []}
 		return
 	var V: Dictionary = data.get("variants", {})
 	if not V.has(name):
