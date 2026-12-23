@@ -2805,6 +2805,9 @@ func _die() -> void:
 		# (BOSS_DEATHS: what a boss drops held back till his death has played, or laid clear of his body)
 		if boss and BOSS_DEATHS > 0 and not kind in BOSS_DEATHS_NOT:
 			mgr.loot.boss_drops(drops0, world, art.length("die") if art != null and art.has("die") else 0.0, BOSS_DEATHS)
+			# (THE CARRION QUEEN PAINTED ANEW, her switch: all of it, her gold too, waits till she is gone over the edge)
+			if kind == "queen" and Anew.on(kind):
+				mgr.loot.wait_all(drops0, Anew.script_of(kind).DROPS_WAIT)
 		# (GREED in front of the move that killed it: its drops made with the better magic find; done. PLUNDER_PULL: its gold flying)
 		mgr.loot.kill_mf = 0.0
 		mgr.loot.kill_fly = false

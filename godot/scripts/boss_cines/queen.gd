@@ -40,6 +40,8 @@ const ENTRANCE := {
 	"long": OVER,
 	"breath": 1.4,
 	"no_ring": true,
+	## (no roar as she wakes: her own cry once, as she screams)
+	"no_roar": true,
 	"alone": true,
 	"hero_seen": "hero_seen",
 	"zoom": 1.0, "ease": 7.0, "line_beside": 14.0,

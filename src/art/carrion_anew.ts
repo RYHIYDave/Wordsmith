@@ -294,31 +294,22 @@ export function carrionSolid(P: CPose, S: CLoose, t: number): { b: Solid7; light
     feather(`rag${k}`, { root: shell(x, Math.PI - sd * (0.5 + 0.6 * hash(k, 2, 952)), 0), dir: norm(at3(mul(S.hang, 1), f, -0.35, l, sd * 0.3 * ruf)), face: mul(l, sd), L: 22 + 14 * hash(k, 1, 953), W: 11, kind: 'covert', seed: 830 + k, a: soot, b: soot, under: soot });
   }
 
-  // THE CULT'S MARK, burned into the raw skin of her breast
+  // HER BREAST, where the cult's mark was cut out of her: a raw torn patch, feathers standing round it. (No sign on it: at the size it is seen every face tried
+  // read as something else: a hooked sign, three black holes in a red disc, a film's white mask.)
   {
-    const cx = 41, n0 = norm(at3(f, u, -0.42)), c = Q(cx - 1.5, 0, -7), up = norm(sub(u, mul(n0, dot(u, n0)))), MW = 13, MH = 14.5;
-    // (THE CULT'S SCREAMING FACE, at the size it is seen: a skull, two slanted sockets, a tall open mouth, and nothing smaller: finer strokes run together at
-    // one times into a hooked sign, which it must never be)
-    const face = (x: number, y: number): 0 | 1 | 2 => {
-      const ax = Math.abs(x);
-      if (Math.hypot(x / 0.7, (y - 0.26) / 0.62) > 1 && !(y < 0.2 && y > -0.92 && ax < 0.58 - 0.28 * cl01((0.1 - y) / 1))) return 0;
-      const ex = ax - 0.31, ey = y - 0.24;
-      return Math.hypot((ex * 0.9 + ey * 0.42) / 0.23, (ey * 0.9 - ex * 0.42) / 0.19) < 1 || Math.hypot(x / 0.21, (y + 0.52) / 0.29) < 1 ? 2 : 1;
-    };
-    const brand = b.stuff({ ramp: MEAT, low: RAWLOW, lows: 0.3, gain: 1.1, takes: 0, paint: (a, d, tone) => {
-      const x = (a - 0.5) * 2 * 1.12, y = (0.5 - d) * 2 * 1.12, k = face(x, y);
-      if (k === 2) return [pit, lit > 0.3 ? 1 : 0];
-      if (k === 0) return lit > 0.3 && tone < 4 ? [raw, Math.min(4, tone + 1)] : 0;
-      return lit < 0.3 ? [pit, 5] : [fire, face(x * 1.18, (y - 0.02) * 1.14) === 0 ? 2 : heat > 0.7 ? 4 : 3];
-    } });
-    // (the bare patch is torn round, never a square)
-    const G = (r: number, k: number): V3 => { const an = (k / 12) * Math.PI * 2, o = r * (1 + (r > 0.9 ? 0.16 * (hash(k % 12, 1, 969) - 0.5) : 0)), x = Math.cos(an) * o, y = Math.sin(an) * o; return at3(c, l, -x * MW, up, y * MH, n0, 2.5 - 2.6 * x * x - 1.4 * y * y); };
-    const uvAt = (r: number, k: number): [number, number] => { const an = (k / 12) * Math.PI * 2; return [0.5 + 0.5 * Math.cos(an) * r, 0.5 - 0.5 * Math.sin(an) * r]; };
-    for (let k = 0; k < 12; k++) for (const [r0, r1] of [[0.001, 0.5], [0.5, 1]] as const) {
-      const T3 = (p: [number, number], q: [number, number], r: [number, number]): void => b.tri('mark', brand, G(...p), G(...q), G(...r), 0, -1, [...uvAt(...p), ...uvAt(...q), ...uvAt(...r)], n0);
+    const n0 = norm(at3(f, u, -0.42)), c = Q(39.5, 0, -8), up = norm(sub(u, mul(n0, dot(u, n0)))), n = 13;
+    const sore = b.stuff({ ramp: MEAT, low: MEAT, lows: 0.35, gain: 1.3, lift: -0.04, gloss: 0.9, shine: 2, takes: 0.4,
+      paint: (a, d) => { const q = a * 7 + Math.sin(d * 11) * 0.7; return q - Math.floor(q) < 0.2 ? -1 : hash(Math.floor(a * 9), Math.floor(d * 9), 972) > 0.86 ? 1 : 0; } });
+    const G = (r: number, k: number): V3 => { const an = (k / n) * Math.PI * 2, o = r * (r > 0.9 ? 0.72 + 0.5 * hash(k % n, 1, 969) : 1), x = Math.cos(an) * o, y = Math.sin(an) * o - 0.12 * o * o; return at3(c, l, -x * 11, up, y * 15, n0, 2.6 - 2.4 * x * x - 1.6 * y * y - (r < 0.2 ? 1.6 : 0)); };
+    for (let k = 0; k < n; k++) for (const [r0, r1] of [[0.001, 0.55], [0.55, 1]] as const) {
+      const uv = (r: number, q: number): [number, number] => { const an = (q / n) * Math.PI * 2; return [0.5 + 0.5 * Math.cos(an) * r, 0.5 - 0.5 * Math.sin(an) * r]; };
+      const T3 = (p: [number, number], q: [number, number], r: [number, number]): void => b.tri('sore', sore, G(...p), G(...q), G(...r), 0, -1, [...uv(...p), ...uv(...q), ...uv(...r)]);
       T3([r0, k], [r1, k], [r1, k + 1]); T3([r0, k], [r1, k + 1], [r0, k + 1]);
     }
-    if (lit > 0.05) { lights.push({ p: at3(c, n0, 8), r: 52 * (1 + 0.6 * heat), color: FLAME[2], a: Math.min(0.6, (0.32 + 0.26 * heat) * lit) }); b.glows.push({ a: at3(c, n0, 9), b: at3(c, n0, 9, up, -8), r: 17, k: (0.55 + 0.3 * heat) * lit }); }
+    for (let k = 0; k < 14; k++) {
+      const an = (k / 14) * Math.PI * 2 + 0.2, o = add(mul(l, -Math.cos(an)), mul(up, Math.sin(an))), h = hash(k, 1, 973);
+      feather(`st${k}`, { root: at3(c, l, -Math.cos(an) * 10.5, up, Math.sin(an) * 14, n0, -0.5), dir: norm(at3(mul(n0, 0.55 + 0.4 * h), o, 0.75, S.hang, 0.15)), face: norm(at3(mul(n0, 0.8), o, -0.6)), L: 12 + 7 * h, W: 9, kind: 'covert', seed: 900 + k, a: sT, b: sV, under: soot });
+    }
   }
 
   // --- HER NECK: raw skin in hanging folds over two hard cords ---

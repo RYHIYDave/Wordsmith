@@ -10,8 +10,8 @@ const QN := preload("res://scripts/act1/queen.gd")
 
 ## [name, act, seconds into it (her move's own clock), where the hero stands from her (tiles)]
 const POSES := [
-	["rake", 0, [0.4, 0.9, 1.04, 1.07, 1.17, 1.4], Vector2(2.8, 0.3)], ["gust", 1, [0.45, 0.9, 1.07, 1.2], Vector2(4.0, 0.6)],
-	["dive", 2, [0.45, 0.8, 1.45, 1.57, 1.64, 1.8, 2.2], Vector2(4.0, 1.2)], ["call", 3, [0.3, 0.8, 1.2], Vector2(3.0, 1.4)], ["eclipse", 4, [0.3, 1.3, 1.74, 2.2], Vector2(3.0, 1.6)],
+	["rake", 0, [0.4, 0.9, 1.04, 1.07, 1.17, 1.4], Vector2(2.8, 0.3)], ["gust", 1, [0.25, 0.9, 1.07, 1.24, 1.5], Vector2(4.0, 0.6)],
+	["dive", 2, [0.45, 0.8, 1.45, 1.57, 1.67, 1.95, 2.3], Vector2(4.0, 1.2)], ["call", 3, [0.28, 0.45, 0.82, 1.25], Vector2(3.0, 1.4)], ["eclipse", 4, [0.55, 1.5, 1.74, 2.0, 2.6], Vector2(3.0, 1.6)],
 ]
 
 var M

@@ -26,6 +26,8 @@ const OVER := 0.85
 const TORN := 1.62
 const GONE := 3.0
 const FALL := 4.6
+## (what she drops waits so long, seconds: monster.gd)
+const DROPS_WAIT := 3.0
 
 static var _lists = null
 static var _inks := {}
@@ -196,8 +198,9 @@ static func dust(c: CanvasItem, p: Vector2, k: float, far: float, n: int, seed: 
 		for q in pts:
 			low.append(q + Vector2(2.0, 4.0 + w * 0.12))
 		var a1 := 0.92 * pow(1.0 - k, 0.8)
-		c.draw_colored_polygon(low, Color(ROCK[1], a1))
-		c.draw_colored_polygon(pts, Color(PALE[i % 3], a1))
+		# (thin enough that the rock is seen through it, or it is a heap of slabs)
+		c.draw_colored_polygon(low, Color(ROCK[1], a1 * 0.3))
+		c.draw_colored_polygon(pts, Color(PALE[i % 3], a1 * (0.34 + 0.2 * h2)))
 
 
 ## Stones: a dozen, thrown up and back down, gone within half a second.
@@ -553,45 +556,32 @@ static func loose_floor(P, QR, p: Dictionary) -> void:
 			dust(P, here, (t - float(QR.ECLIPSE["hit"])) / 0.6, 200.0, 26, 214)
 
 
-## A CRY OF HERS over the rock, `k` 0 to 1, out to `far` dots round the canvas's own middle: low torn sheets of the cult's fire driven out before it, gaps between
-## them, no two as long; never a ring.
+## A CRY OF HERS over the rock, `k` 0 to 1, out to `far` dots round `at`: the air pressed flat runs outward, and what lies there with it: low dust torn along its way, small
+## feathers, their points outward, skipping. No ring: gaps, some of it ahead, some behind.
 static func cry(c: CanvasItem, k: float, far: float, seed: int, at := Vector2.ZERO) -> void:
 	if k <= 0.0 or k >= 1.0:
 		return
-	var r := far * (0.14 + 0.86 * sqrt(k))
-	var a := GP.hash(3, 1, seed)
-	var end := a + TAU
-	var i := 0
-	while a < end:
+	var a1 := pow(1.0 - k, 0.7)
+	for i in 46:
 		var h := GP.hash(i, 1, seed)
 		var h2 := GP.hash(i, 2, seed)
-		var wide := 0.3 + 0.55 * h
-		if h2 > 0.12 + 0.6 * k:
-			_sheet(c, at, a, wide, r * (0.93 + 0.12 * h2), (12.0 + 24.0 * h2) * (1.0 - 0.6 * k), k, seed + i * 7)
-		a += wide * 0.9 + 0.08 + 0.2 * h2
-		i += 1
-
-
-## One low sheet of fire along the arc from `a`, `wide` of it, `high` at its middle: hot at its foot, its top torn into tongues that lean outward and flicker.
-static func _sheet(c: CanvasItem, at: Vector2, a: float, wide: float, r: float, high: float, k: float, seed: int) -> void:
-	var n := maxi(5, roundi(wide * r / 9.0))
-	var flick := floori(k * 9.0)
-	for lay in 3:
-		var tall: float = [1.0, 0.62, 0.3][lay]
-		var col: Color = [HOT[1], HOT[2], HOT[4] if k < 0.35 else HOT[3]][lay]
-		var last := Vector2.ZERO
-		var last_top := Vector2.ZERO
-		for j in n + 1:
-			var u := float(j) / n
-			var b := a + wide * u
-			var foot := at + Vector2(cos(b) * r * 1.15, sin(b) * r * 0.58)
-			var tongue := 0.35 + 0.65 * GP.hash(j, flick, seed) if j % 2 == 1 else 0.3
-			var up := high * tall * sin(PI * u) * tongue
-			var tip := foot + Vector2(cos(b) * up * 0.45, sin(b) * up * 0.2 - up)
-			if j > 0:
-				_quad(c, last, foot, tip, last_top, Color(col, 0.95 - 0.35 * k))
-			last = foot
-			last_top = tip
+		if h2 < k * 0.7:
+			continue
+		var b := i * 2.4 + h * 0.5
+		var r := far * sqrt(k) * (0.55 + 0.5 * h2)
+		var u := Vector2(cos(b) * 1.15, sin(b) * 0.58)
+		var way := u.normalized()
+		var side := Vector2(-way.y, way.x)
+		var p := at + u * r - Vector2(0, 3.0 + 5.0 * h * sin(k * 9.0 + i))
+		if i % 4 == 0:
+			quill(c, p - Vector2(0, 5.0 + 9.0 * absf(sin(k * 11.0 + i))), way.angle() + (h - 0.5) * 0.7, 15.0 + 12.0 * h, 5.0, k * 9.0 + i, minf(1.0, a1 * 1.6))
+			continue
+		# (a low torn streak of dust: its head blunt, its tail drawn out behind it)
+		var long := (16.0 + 34.0 * h) * (0.6 + 0.7 * sin(PI * k))
+		var w := (4.0 + 6.0 * h2) * (1.0 - 0.4 * k)
+		var tail := p - way * long
+		_quad(c, tail + Vector2(0, 3), p + side * w + Vector2(0, 3), p + way * w + Vector2(0, 3), p - side * w * 0.7 + Vector2(0, 3), Color(ROCK[1], 0.8 * a1))
+		_quad(c, tail, p + side * w * 0.8, p + way * w * 0.7, p - side * w * 0.6, Color(PALE[i % 3], 0.85 * a1))
 
 
 ## HER FEATHERS AND HER FIRE, over the figures.
@@ -629,6 +619,9 @@ static func _lean(m, act: bool, t: float, hit: float, id: String, dt: float) -> 
 	if act and t < hit + 0.12 and id in ["queen:rake", "queen:gust", "queen:call", "queen:eclipse"]:
 		var d: Vector2 = m.position - h.position
 		want = Vector2(clampf(d.x * 0.25, -70.0, 70.0), clampf(minf(0.0, d.y) * 0.55 - 62.0, -130.0, 0.0))
+	# (and on her bound home out of her dive)
+	if act and id in ["queen:dive", "queen:home"] and t > hit + 0.35 and t < hit + 0.95:
+		want = Vector2(0.0, -95.0)
 	h.lean = h.lean.lerp(want, 1.0 - exp(-7.0 * dt)) if want != Vector2.ZERO or h.lean.length() > 0.5 else Vector2.ZERO
 	h.set_meta("boss_lean", h.lean)
 
