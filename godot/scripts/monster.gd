@@ -2028,6 +2028,10 @@ func _fly(dt: float) -> void:
 	var fly := kind == "bat"
 	var sx := float(thrown["vx"]) * k
 	var sy := float(thrown["vy"]) * k
+	# (THE PYRAMID'S PIT: thrown over its edge it is gone: pyramid_floor.gd over_edge)
+	var pyr = mgr.main.get("pyramid") if not fly and mgr.main != null else null
+	if pyr != null and pyr.has_method("over_edge") and pyr.over_edge(self, Vector2(sx, sy)):
+		return
 	if mgr.clear(world.x + sx, world.y, rr, fly):
 		world.x += sx
 	if mgr.clear(world.x, world.y + sy, rr, fly):

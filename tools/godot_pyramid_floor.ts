@@ -151,9 +151,9 @@ if (all || args[0] === 'things' || args[0] === 'stands') {
     };
     const room = (bs: ReturnType<typeof jar>, dim: number) => { const R = { ...MIRRORS, blocks: bs, beam: [], glow: [], dim }; return (x: number, y: number): readonly number[] | null => roomAt(R as never, x, y, true)?.c ?? null; };
     for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; const n: [number, number, number] = [Math.cos(a), Math.sin(a), i > 3 && i < 7 ? -0.55 : 0.85];
-      add(`mirror${i}`, 100, 130, 50, 105, room(mirror('m', 0, 0, 1.6, n, 0.72), 2.9), true);
+      add(`mirror${i}`, 100, 130, 50, 105, room(mirror('m', 0, 0, 1.6, n, 0.72, true), 2.9), true);
       // (caught: sunk a little into its socket, its bronze gone to bright gold, a gold collar round its foot)
-      const f = room(mirror('m', 0, 0, 1.6, n, 0.72), 2.9);
+      const f = room(mirror('m', 0, 0, 1.6, n, 0.72, true), 2.9);
       const has = (x: number, y: number): boolean => { const c = f(x, y - 3); return !!c && y < -26; };
       add(`caught${i}`, 116, 146, 58, 116, (x, y) => {
         const c = f(x, y - 3);
@@ -278,7 +278,7 @@ if (all || args[0] === 'data') {
       const more = lead ? { rarity: 'leader', elite: true, words, carries: [words[0]], name: `${nm} ${K.name}` } : rank === 'leader' ? { rarity: 'minion', words, half: words } : rank === 'blue' && i < 5 ? { rarity: 'blue', champion: true, words, name: `${nm} ${K.name}`, carries: i === 0 ? words : [] } : {};
       monsters.push({ ...model(list[i]), id: monsters.length + 1, name: K.name, x, y, packId: pid, life: Math.round(K.life * TOUGH.life * big), maxLife: Math.round(K.life * TOUGH.life * big), dmgMin: K.dmg * TOUGH.dmg * 0.8, dmgMax: K.dmg * TOUGH.dmg * 1.2, speed: K.speed, xp: K.xp * (big > 1 ? 3 : 1), state: 'sleep', words: [], half: [], carries: [], seed: dice(monsters.length, 5), ...more });
     });
-    packs[pid] = { name, how, x: cx, y: cy, figs: mine.map(([, i]) => i) };
+    packs[pid] = { name, how, x: cx, y: cy, figs: mine.map(([, i]) => i), bait: name === F.LAY.bait };
   });
   const defs = Object.assign({}, ...Object.values(src).map((q) => q.defs));
   const start = [18.5, 18.5];
