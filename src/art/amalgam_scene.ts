@@ -325,7 +325,8 @@ const heaveMove = K.amMove('It heaves its mouth up at him', {
     { at: 0.72, pose: { pz: RS.pz + 11.5, faceUp: 8.4, faceTilt: 19.5, py: 0.9, draw: 0.86, pt: 1 }, ease: 'io' },
     { at: 0.82, pose: { pz: RS.pz + 13, faceUp: 9, faceTilt: 21, py: -0.8, draw: 1, pt: 1 }, ease: 'io' },
     { at: LETS, pose: { pz: RS.pz + 12, faceUp: 8.5, faceTilt: 20, py: 0, px: -3, pitch: RS.pitch - 3, draw: 0.95, pt: 1 }, ease: 'io' },
-    { at: HEAVE_LONG - 0.03, pose: { faceUp: 0, faceTilt: 0 }, ease: 'io' },
+    { at: HEAVE_LONG - 0.03, pose: { pz: RS.pz, px: RS.px, py: RS.py, pitch: RS.pitch, faceUp: 0, faceTilt: 0, draw: RS.draw, pt: RS.pt }, ease: 'io' },
+    { at: HEAVE_LONG, pose: {} },
   ],
 }, heaveHands, { also: (t) => ({ burn: [[K.burning(t, 0.3, GAPES, LETS, HEAVE_LONG - 0.05), 0, 0]] }) });
 /** Down its throat, in this move, the crown's own fire: pink at its lips, gold-white at the heart of it (its fight's flat gold is for a mouth seen small). */
