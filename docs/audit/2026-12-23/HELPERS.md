@@ -286,3 +286,28 @@ A LEVEL ABOVE, for the four who end every five floors (Fleshmancer 5, Drowned Ey
 8. He uses the whole hall and the whole height of the picture. 90 to 150 seconds with a middling hand, and no longer from more life: from what he does.
 9. An end that is a scene of its own, 4 to 6 seconds, out of what he is.
 10. Plan first, drawn: the acts and the moves as pictures over the hall with the hero in them (as the Turnkey's three moves were); the owner sees that before anything is built.
+
+## 13. THE STOKER IS THE BAR (the owner, 23 Dec, 14:51)
+
+He saw the Stoker's second film and wrote: "That new stoker design is what I'm looking for in the whole roster of bosses. Those animations are looking really good."
+So every boss of this game, the finished ones too, is measured against him. Look at him BEFORE you go on, frame by frame, and lay your own beside him:
+
+git fetch origin art/stoker-anew
+git show ebc159a8e3cf629fadf71bf2e1f5f6258ba0dda8:docs/audit/2026-12-23/stoker-anew/he_fights2.mp4 > <your scratch>/stoker.mp4
+git show ebc159a8e3cf629fadf71bf2e1f5f6258ba0dda8:docs/audit/2026-12-23/stoker-anew/look.png > <your scratch>/stoker_look.png      (his painter: src/art/stoker_anew*.ts at the same commit)
+
+WHAT MAKES HIM GOOD, in our words, to be found again in yours in your boss's own way (never his fire, his shovel or his stove):
+1. ONE THING TURNED INTO A BODY; three words say who he is ("a stove that walks"). Its parts are used in the fight: his own belly is the fire box, his own doors burst.
+2. A LIGHT OF HIS OWN, that lights the hall, the floor and the hero, and changes with what he does. (A cold one, a pale one, a glint of metal, a shadow that is his alone: whatever is HIS.)
+3. THE WHOLE BODY IN EVERY MOVE: he folds over what he does, is dragged round by his own swing, leans against it on one foot, falls on his backside, shakes his head. Weight first, then speed.
+4. HE PAYS FOR HIS GREAT BLOWS: stuck, winded, bent over himself for a second: a piece of acting, and the hero's chance.
+5. WHAT HE DOES STAYS IN THE HALL for a while: fires where the shovel went, rails burnt into the floor.
+6. THE WARNING IS HIS OWN STUFF where it will fall: cracks that begin to glow, two rails of light. No dots, no dashes, no flat pink field.
+7. HE IS QUICK: 2.8 tiles a second at a walk, a rush faster than the hero, 0.2 to 0.4 s between two moves.
+8. HIS VOICE IS RARE and made for him. HIS END is a scene: he comes apart as what he is.
+
+AND THE ONE THING THE OWNER WANTED CHANGED IN HIM: "He needs just a shovel slam. That fire spin happens too often." So for every boss:
+9. ONE PLAIN EVERYDAY BLOW, quick to read, about half of all he does; the great moves are events: never the same one again within 14 seconds.
+
+STAGING OF A FIGHT'S FILM: the hero stands beside the boss, not between him and the camera; the film shows both from the side for most of the time. Loot falls only when the boss is gone. A struck boss flashes where the blade lands,
+a third of him at most. Films for the owner: under 12 MB, 50 to 75 seconds.
