@@ -43,6 +43,38 @@ func run(main, hero, d: String) -> void:
 	print("SCENESAFE: %d checks, %d wrong" % [n, bad])
 
 
+## (--cls=ranger, mage) Traps laid before the gate, and one just armed under the five; her orb set down among them, her aura on. The
+## last two laid by the kits' own ways; `last`: once more as the scene is about to begin.
+func _own_things(ahead: Vector2, last: bool) -> void:
+	var K = h.kit
+	if h.cls == "ranger":
+		if not last:
+			K._lay_trap(1, h.world - ahead * 0.8, 1.0)
+		else:
+			K._lay_trap(1, h.world + ahead * 0.5, 1.0)
+			K.traps.back()["arm"] = 0.1
+	elif h.cls == "mage":
+		if not last:
+			if not h.talents.has("aura"):
+				h.talents.append("aura")
+			h.picks["aura"] = "fire"
+		else:
+			K.orbs.clear()
+			K._deliver(1, h.world, h.world + ahead * 1.5, 1.0, true)
+			K.aura["on"] = 4.0
+			K.aura["tick"] = 0.1
+
+
+## What they are now: traps [how many, the time left them], orbs [how many, their time out, waves sent], the aura's time.
+func _own_now() -> Dictionary:
+	var K = h.kit
+	if h.cls == "ranger":
+		return {"traps": K.traps.size(), "life": K.traps.map(func(t): return snappedf(float(t["life"]), 0.01))}
+	if h.cls == "mage":
+		return {"orbs": K.orbs.size(), "out": K.orbs.map(func(o): return snappedf(float(o["t"]), 0.01)), "waves": K.orbs.map(func(o): return int(o["waves"])), "aura": snappedf(float(K.aura["on"]), 0.01)}
+	return {}
+
+
 ## The five, set down round the hero, awake.
 func _five(at: Vector2, ahead: Vector2) -> Array:
 	var out: Array = []
@@ -55,7 +87,9 @@ func _five(at: Vector2, ahead: Vector2) -> Array:
 				break
 		# (a kind this laying cannot call up: a skeleton in its place)
 		var m = null
-		for kd in [KINDS[i], "skeleton", "archer"] + M._monsters._any.keys().filter(func(q): return not Door.entry(str(q)).size() > 0):
+		# (WS_SCENESAFE_KIND=vulture: that kind for all five but the archer, where the floor has it)
+		var asked: String = OS.get_environment("WS_SCENESAFE_KIND")
+		for kd in ([asked] if asked != "" and KINDS[i] != "archer" else []) + [KINDS[i], "skeleton", "archer"] + M._monsters._any.keys().filter(func(q): return not Door.entry(str(q)).size() > 0):
 			if m == null:
 				m = M._monsters.call_up(kd, p, 900, -ahead)
 		if m != null:
@@ -84,6 +118,8 @@ func _safe_pass(kind: String, tag: String) -> void:
 	if h.kit != null and h.kit.get("bound") != null:
 		h.kit.bound = {"x": h.world.x + 1.0, "y": h.world.y, "fx": 1.0, "fy": 0.0, "act": "arrive", "t": 0.0, "walked": 0.0, "rake_cd": 0.0, "did": false, "target": null}
 		h.kit.pact = 60.0
+	if h.cls in ["ranger", "mage"]:
+		_own_things(ahead, false)
 	# (to the gateway, not yet so far in that it falls; the five set down about him there, awake and at him; then on, together)
 	if w.has("gate"):
 		var mid := Vector2(w["gate"]["middle"]["x"], w["gate"]["middle"]["y"])
@@ -94,9 +130,15 @@ func _safe_pass(kind: String, tag: String) -> void:
 	if film:
 		_roll()
 	var five := _five(h.world + ahead * (1.0 if w.has("gate") else 0.0), ahead)
+	# (hardy enough to be there as the scene begins, her orb and her aura at them)
+	if h.cls == "mage":
+		for m in five:
+			m.max_life *= 40.0
+			m.life = m.max_life
 	await _secs(0.6)
 	# (a shot in the air and what is on him, before the scene begins: laid afresh each frame till it does)
 	var archer = five[1]
+	var own := {"laid": false}
 	var burn := func() -> void:
 		h.burn_dps = 12.0
 		h.burn_t = 3.0
@@ -111,6 +153,14 @@ func _safe_pass(kind: String, tag: String) -> void:
 			var a: Vector2 = Vector2.from_angle(randf() * TAU)
 			mgr.shoot(archer, a, 9.0, 12.0, 25.0)
 			mgr._arrows.back()["pos"] = h.world + a * -2.2
+		# (his own things laid afresh till the scene begins, so that they are new as it does)
+		if h.cls in ["ranger", "mage"] and not Safe.on() and not _begun(w):
+			if h.cls == "ranger" and own["laid"]:
+				h.kit.traps.pop_back()
+			# (her orb once: each one set down sends a wave at once)
+			if h.cls == "ranger" or not own["laid"]:
+				_own_things(ahead, true)
+			own["laid"] = true
 		if not Safe.on():
 			spy["air"] = mgr._arrows.size()
 		return Safe.on() or (kind != "unfinished" and _begun(w))
@@ -143,6 +193,9 @@ func _safe_pass(kind: String, tag: String) -> void:
 	var off0: Array = five.map(func(m): return Safe._off(m.world))
 	var at: Array = five.map(func(m): return m.world)
 	var off1: Array = off0.duplicate()
+	var own0 := _own_now()
+	var lives := func() -> float: return five.reduce(func(a, m): return a + (float(m.life) if is_instance_valid(m) and not m.dead else 0.0), 0.0)
+	var lives0: float = lives.call()
 	var alive0 := five.filter(func(m): return not m.dead).size()
 	var t := 0.0
 	var shot := 0
@@ -164,6 +217,15 @@ func _safe_pass(kind: String, tag: String) -> void:
 				if not S.has("dead%d" % i):
 					S["dead%d" % i] = true
 					print("SCENESAFE %s a %s dead at %.2f s: burn %s hell %s poison %s curse %s" % ([tag, KINDS[i], t] + ([m.burn_dps, m.hell_dps, m.poison_dps, m.curse_dps] if is_instance_valid(m) else [0, 0, 0, 0])))
+				continue
+			# (one caught in the air in the middle of its dive comes down first and harms nobody, scene_safe.gd stand_by: counted apart)
+			# (and the one frame it lands in)
+			var diving: bool = m.Act1.away(m) and m.h2 != null and m.h2.get("act") != null
+			var landing: bool = not diving and bool(S.get("diving%d" % i, false))
+			S["diving%d" % i] = diving
+			if diving or landing:
+				S["down"] = int(S.get("down", 0)) + 1
+				at[i] = m.world
 				continue
 			if t > 0.1:
 				S["strikes"] = int(S["strikes"]) + (1 if m.state in ["windup", "charge", "act", "recover"] else 0)
@@ -214,6 +276,8 @@ func _safe_pass(kind: String, tag: String) -> void:
 	var fmt := func(a: Array) -> String: return ", ".join(a.map(func(v): return "%.1f" % v))
 	_line(is_equal_approx(h.life, life) and is_equal_approx(float(S["low"]), life) and is_equal_approx(float(S["bar"]), barrier), "%s: held %.2f s: his life %.1f as it began, %.1f at its lowest, %.1f at the end; barrier %.1f, %.1f" % [tag, t, life, S["low"], h.life, barrier, S["bar"]])
 	_line(is_equal_approx(h.burn_t, t0[0]) and is_equal_approx(h.poison_t, t0[1]), "%s: what is on him stood still: burning %.2f s left then, %.2f now; poison %.2f, %.2f" % [tag, t0[0], h.burn_t, t0[1], h.poison_t])
+	if int(S.get("down", 0)) > 0:
+		print("SCENESAFE %s: %d frames of one caught in its dive coming down first" % [tag, int(S["down"])])
 	_line(int(S["strikes"]) == 0 and int(S["said"]) == 0 and int(S["arrows"]) == 0, "%s: frames in which one of them struck %d, spoke %d; the most shots in the air %d" % [tag, S["strikes"], S["said"], S["arrows"]])
 	_line(float(S["jump"]) < 0.25 and int(S["asleep"]) == 0, "%s: the furthest one was moved in a frame %.3f tiles; frames asleep %d" % [tag, S["jump"], S["asleep"]])
 	for m in Safe_was:
@@ -223,6 +287,9 @@ func _safe_pass(kind: String, tag: String) -> void:
 	print("SCENESAFE %s how far from him, the boss and the line between: %s at first; %s at the end" % [tag, fmt.call(off0), fmt.call(off1)])
 	if golem["seen"]:
 		_line(int(golem["fired"]) == 0, "%s: his friend held its fire (%d frames of it)%s" % [tag, golem["fired"], ", the pact %.1f of 60" % golem["pact"] if golem.has("pact") else ""])
+	if not own0.is_empty():
+		var own1 := _own_now()
+		_line(own0 == own1 and is_equal_approx(lives0, lives.call()), "%s: his own things as they were: %s as it began, %s as he is let go; the five's life together %.0f, %.0f" % [tag, own0, own1, lives0, lives.call()])
 	var live := five.filter(func(m): return is_instance_valid(m) and not m.dead).size()
 	var stood: Vector2 = h.world
 	# LET GO: 0.6 s more of it, and they come on
@@ -236,6 +303,9 @@ func _safe_pass(kind: String, tag: String) -> void:
 	while ta < (2.0 if tag == "CUT" else 25.0):
 		await M.get_tree().process_frame
 		ta += M.get_process_delta_time()
+		if ta >= 1.8 and not S.has("own2") and not own0.is_empty():
+			S["own2"] = _own_now()
+			_line(S["own2"] != own0 and (h.cls != "mage" or lives.call() < lives0), "%s: and going on again 1.8 s after: %s; the five's life %.0f of %.0f" % [tag, S["own2"], lives.call(), lives0])
 		if ta > 1.0 and OS.get_environment("WS_SCENESAFE_BAR") != "":
 			_stick(Vector2.ZERO)
 		if ta <= 1.0:
@@ -264,7 +334,7 @@ func _safe_pass(kind: String, tag: String) -> void:
 		_line(float(S.get("walked", 0.0)) > 0.8 and not h.bar_off, "%s: the thumb never lifted: he walked %.2f tiles in the first second after; his bar back: %s" % [tag, float(S.get("walked", 0.0)), not h.bar_off])
 		_stick(Vector2.ZERO)
 	_line(is_equal_approx(grace, life), "%s: let go, untouched 0.6 s more: %.1f life of %.1f; first hurt %.2f s after" % [tag, grace, life, first])
-	_line(live == alive0 and (alive0 == 5 or h.cls != "warrior") and not back.has(false), "%s: %d live as the scene begins, %d as he is let go, and at him again within 2 s: %s" % [tag, alive0, live, back])
+	_line(live == alive0 and (alive0 == 5 or h.cls == "warlock") and not back.has(false), "%s: %d live as the scene begins, %d as he is let go, and at him again within 2 s: %s" % [tag, alive0, live, back])
 	if tag == "ON" and not film:
 		_line(boss_hit >= 0.0, "ON: the boss's first blow after it lands, %.2f s after" % boss_hit)
 	h.unhurt = true

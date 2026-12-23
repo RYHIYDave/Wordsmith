@@ -174,12 +174,17 @@ func _process(dt: float) -> void:
 		pass
 	elif map.land != null and alive and not _met:
 		var area = map.area("boss")
-		if hero.alive and ((area != null and FloorMap.blob_dist(area["blob"], hero.world) < MEET_INSIDE) or boss.world.distance_to(hero.world) <= MEET_NEAR):
+		var near := _meets_at(boss)
+		if hero.alive and (boss.world.distance_to(hero.world) <= near if near > 0.0 else ((area != null and FloorMap.blob_dist(area["blob"], hero.world) < MEET_INSIDE) or boss.world.distance_to(hero.world) <= MEET_NEAR)):
 			_met = true
 			if main != null:
 				main.boss_fight_begun(_back_from(boss))
 			if boss.state == "sleep":
-				monsters.wake(boss)
+				# (BOSS INTROS, boss_cine.gd `no_roar`: woken without a sound, his entrance's first)
+				if BossCine.takes(boss) and bool(BossCine.spec_of(str(boss.kind)).get("no_roar", false)):
+					boss.wake_up()
+				else:
+					monsters.wake(boss)
 			# (FLOOR 13'S DOUBLE BOSS: the two wake together)
 			var other = _partner(boss)
 			if other != null and other.state == "sleep":
@@ -491,8 +496,17 @@ func _open_ground() -> bool:
 	return true
 
 
+## (BOSS INTROS, boss_cine.gd `meet`) How near him, tiles, the hero must come for his entrance to begin, where it says so (nearer than his
+## ground does), on any floor out in the open; 0, his ground's own rule, as ever: no entrance, its switch off, or none said.
+func _meets_at(boss) -> float:
+	return float(BossCine.spec_of(str(boss.kind)).get("meet", 0.0)) if BossCine.takes(boss) else 0.0
+
+
 ## Whether the hero has come into the boss's ground: well inside his area (assets/floor<N>/boss.json), or within 6 tiles of him.
 func _into_ground(boss) -> bool:
+	var near := _meets_at(boss)
+	if near > 0.0:
+		return hero.world.distance_to(boss.world) <= near
 	return BossGround.inside(BossGround.of(map.depth), hero.world) or hero.world.distance_to(boss.world) <= MEET_NEAR
 
 
