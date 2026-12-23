@@ -76,7 +76,21 @@ Pictured with a crowd at its thick (`WS_HORDES=look`): 4 to 8 within 1.9 tiles o
 
 6: 30.9 s. 7: 32. 9: 32. 11: 21.0. 15: 29.0. 16: 20.1. 19: 32. 20: 32.
 
+## What is left of the fallen (`WS_HORDES=dead`, floors 1, 6, 7 and 9 to 20: 0 wrong)
+
+- Two or three pieces of each, the largest of its own last picture, cut out where the sheet is empty between them (no size of sheet is counted on);
+  the body itself where the last picture is of one piece (the wolf, the rat, the bones). Pressed to 0.62 of their height, half see-through and so half way
+  to the ground's own colour, thrown on by the blow, drawn under everyone who stands. They lie 1.5 s and sink in 0.5.
+- An ink man (15) leaves one flat stain, a third as dark, gone in 2 s.
+- More than 28 on the floor and the oldest sink at once, and a new one leaves two pieces or one; never more than 40. Fifteen fallen at one blow on floor 6: 32.
+- He is down when he lands: some kinds' fall was painted slower than the throw, and they stood a second dead. The burst at the kill is as it was.
+- Finding the pieces reads a sheet back once a kind, before its crowd comes: 9 ms at the most here, no phone tried.
+- Draw calls and scripts are not dearer for it (floors 6, 9, 15, 20 measured again: +30, +35, +38, +36 draw calls with the crowd).
+
 ## The film
+
+`all2.mp4`, 82 s, is the one to look at: the same five scenes with the dead as above. What follows holds for both.
+
 
 `all.mp4`, 82 s: 1 (Warrior), 6 (Brawler), 12 (Ranger), 15 (Mage), 20 (Warrior). Helped: one crowd alone, the packs within 17 tiles put away, its shape chosen,
 on 12 and 20 set in the widest place, no rift. The game's own sound; 1.3 dB down so that the film's coding does not overshoot. In the game the limiter
