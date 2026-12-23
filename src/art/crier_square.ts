@@ -60,7 +60,7 @@ function bar(sh: Sheet, st: Stage, a: V3, b: V3, r: number, ramp: readonly strin
   }
 }
 
-export const BANNER = { up: 112, arm: 46, wide: 34, long: 78 } as const;
+export const BANNER = { up: 98, arm: 46, wide: 34, long: 78 } as const;
 export const BANNER_CANVAS: Can = { w: 260, h: 260, ax: 130, ay: 220 };
 /**
  * A HERALD'S BANNER on an iron arm out of a house front: oxblood, a cream border, his brass trumpet on it. `out` the way the arm stands
@@ -151,10 +151,10 @@ export function paintRings(rim: V3, way: V3, k: number, can: Can, reach = 330): 
     if (p[2] < 1) return;
     for (let i = 0; i < s; i++) for (let j = 0; j < s; j++) sh.set(Math.round(x) + i, Math.round(y) + j, c);
   };
-  for (let i = 0; i < 120; i++) {
+  for (let i = 0; i < 80; i++) {
     const a = hash(i, 1, 501) * Math.PI * 2;
     const d0 = hash(i, 2, 501) * reach * k * 0.85;
-    const long = 14 + hash(i, 3, 501) * 46;
+    const long = 20 + hash(i, 3, 501) * 80;
     const f = 0.35 + 0.6 * hash(i, 4, 501);
     for (let s = 0; s < long; s += 0.7) {
       const d = d0 + s;
@@ -162,19 +162,45 @@ export function paintRings(rim: V3, way: V3, k: number, can: Can, reach = 330): 
       dot2(at(d, wide(d) * f, a), AIR[d < 90 ? 1 : d < 200 ? 2 : 3], 1);
     }
   }
-  const RINGS = 6;
+  const RINGS = 4;
   for (let j = RINGS - 1; j >= 0; j--) {
-    const d = reach * k * (1 - j / RINGS) ** 1.25;
+    const d = reach * k * [1, 0.66, 0.36, 0.13][j];
     if (d < 6) continue;
     const r = wide(d);
     const u = d / reach;
-    const thick = Math.round(5 - 2.6 * u);
+    const thick = Math.round(4.4 + 1.6 * u);
     const n = Math.ceil(r * 14);
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
       // (it tears as it goes)
-      if (hash(Math.floor(a * 9), j, 502) < u * 0.42 - 0.08) continue;
-      for (let w = 0; w < thick * 1.6; w += 0.7) dot2(at(d - w * 1.5, r - w * 0.4, a), AIR[Math.min(3, Math.floor((w / (thick * 1.6)) * 2.4 + u * 1.4))], 1);
+      if (hash(Math.floor(a * 9), j, 502) < u * 0.3 - 0.1) continue;
+      for (let w = 0; w < thick * 1.6; w += 0.7) {
+        const wob = 1 + 0.022 * Math.sin(a * 3 + j * 2) + 0.012 * Math.sin(a * 7 + j);
+        dot2(at(d - w * 1.5, r * wob - w * 0.5, a), AIR[Math.min(3, Math.floor((w / (thick * 1.6)) * 2.8))], 1);
+      }
+    }
+  }
+  return sh;
+}
+/** THE BREATH DRAWN IN: the air and the dust of the square running to the bell from all round before it, faster and closer as they come. */
+export function paintInrush(rim: V3, way: V3, can: Can): Px {
+  const st = stage('front', can.ax, can.ay, can);
+  const sh = new Sheet(can.w, can.h);
+  const f = norm([way[0], way[1], 0]);
+  const l: V3 = [-f[1], f[0], 0];
+  for (let i = 0; i < 64; i++) {
+    const a = (hash(i, 1, 521) - 0.5) * 2.5;
+    const r = 60 + hash(i, 2, 521) * 250;
+    const from = add(add([rim[0], rim[1], 2 + hash(i, 3, 521) * 70], mul(f, Math.cos(a) * r)), mul(l, Math.sin(a) * r));
+    const long = 0.16 + 0.12 * hash(i, 4, 521);
+    for (let k = 0; k <= 60; k++) {
+      const u = (k / 60) * long;
+      // (bowed: along the floor first, then up into the bell)
+      const p = add(from, mul(sub(rim, from), u));
+      const [x, y] = st.at([p[0], p[1], p[2] - Math.sin(Math.min(1, u * 2) * Math.PI) * 5]);
+      const c = k > 48 ? '#f0e4d4' : k > 26 ? '#b8a8a4' : '#77697a';
+      sh.set(Math.round(x), Math.round(y), c);
+      if (k > 44) sh.set(Math.round(x), Math.round(y) + 1, c);
     }
   }
   return sh;
@@ -208,19 +234,39 @@ export function paintGroundRings(from: V3, way: V3, k: number, can: Can, reach =
   return sh;
 }
 
+export const SHUTTER_CANVAS: Can = { w: 70, h: 160, ax: 35, ay: 140 };
+/** A WINDOW'S SHUTTERS thrown shut over it: its middle `up` the wall, `along` the way the wall runs, `out` the way it faces; `open` how far each leaf still stands off the wall (degrees; 0 shut). */
+export function paintShutters(along: V3, out: V3, up: number, open: readonly [number, number], tint: readonly string[], can: Can = SHUTTER_CANVAS): Px {
+  const st = stage('front', can.ax, can.ay, can);
+  const sh = new Sheet(can.w, can.h);
+  const W = 9.5;
+  const H = 27;
+  for (const g of [-1, 1]) {
+    const a = (open[g < 0 ? 0 : 1] * Math.PI) / 180;
+    const hinge = add(add(mul(along, g * W), mul(out, 1)), [0, 0, up - H / 2]);
+    const way = add(mul(along, -g * Math.cos(a)), mul(out, Math.sin(a)));
+    patch(sh, st, (u, v) => add(add(hinge, mul(way, u * W)), [0, 0, v * H]), (u, v, l) => {
+      if (u > 0.93 || v < 0.05 || v > 0.95) return tint[0];
+      if (Math.abs(v - 0.22) < 0.05 || Math.abs(v - 0.78) < 0.05) return IRON[2];
+      return tint[(Math.floor(u * 3) % 2 ? 1 : 2) + (l > 0.5 ? 1 : 0)];
+    }, 26, 60);
+  }
+  return seamed(sh);
+}
+
 export const SLATE_CANVAS: Can = { w: 200, h: 300, ax: 100, ay: 280 };
 /** SLATES RUN OFF A ROOF: a run of them over the eaves (`up` high) and in the air under it, turning as they fall. `along` the way the wall runs, `out` the way it faces. */
 export function paintSlates(along: V3, out: V3, up: number, seed: number, can: Can = SLATE_CANVAS): Px {
   const st = stage('front', can.ax, can.ay, can);
   const sh = new Sheet(can.w, can.h);
   const S = ['#1c1a28', '#353243', '#585469', '#8a8498'] as const;
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < 22; i++) {
     const h = (n: number): number => hash(i, n, seed);
     const fall = h(1) ** 0.8;
     const c = add(add(mul(along, (h(2) - 0.5) * 92), mul(out, 6 + 34 * Math.sqrt(fall))), [0, 0, up * (1 - fall * 0.86)] as V3);
     const a = norm([h(3) - 0.5, h(4) - 0.5, (h(5) - 0.5) * (0.4 + fall)]);
     const b = norm(cross(a, norm([h(6) - 0.5, h(7) - 0.5, h(8) + 0.2])));
-    patch(sh, st, (u, v) => add(c, add(mul(a, (u - 0.5) * 11), mul(b, (v - 0.5) * 8))), (_u, _v, lt) => S[lt > 0.6 ? 3 : lt > 0.1 ? 2 : 1], 16, 12);
+    patch(sh, st, (u, v) => add(c, add(mul(a, (u - 0.5) * 15), mul(b, (v - 0.5) * 11))), (_u, _v, lt) => S[lt > 0.6 ? 3 : lt > 0.1 ? 2 : 1], 16, 12);
   }
   return seamed(sh);
 }

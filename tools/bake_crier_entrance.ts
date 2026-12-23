@@ -6,6 +6,7 @@ import { paintMobOn } from '../src/art/new_mobs3';
 import * as S from '../src/art/crier_scene';
 import * as Q from '../src/art/crier_square';
 import { HERO_BRACED } from '../src/art/crier_hero';
+import { WU_REAR3 } from '../src/art/warrior_up_moves';
 import { paintWu } from '../src/art/warrior_up_art';
 import { encodePng } from './png.mjs';
 
@@ -38,6 +39,11 @@ if (what === 'props') {
     list[n] = { ax: can.ax, ay: can.ay };
   };
   const m = S.crierSceneMob();
+  const bells: Record<string, readonly number[]> = {};
+  for (const [n, q] of [['halt', S.HALT], ['breath', S.BREATH], ['shout', S.SHOUT]] as const) {
+    const [x, y] = S.sceneStage().at(S.bellAt(q).rim);
+    bells[n] = [x - S.SCENE_CANVAS.ax, y - S.SCENE_CANVAS.ay];
+  }
   for (const n of ['halt', 'breath', 'shout']) save(n, paintMobOn(m, n, 0, S.sceneStage()).px, S.SCENE_CANVAS);
   save('march', paintMobOn(m, 'walk', 9 / 15, S.sceneStage()).px, S.SCENE_CANVAS);
   const [wx, wy] = S.SCENE_WAY;
@@ -49,7 +55,8 @@ if (what === 'props') {
     save(`lamp_${wn}_${bn}_lean`, Q.paintLamp(out, blow, 30, true).px, Q.LAMP_CANVAS);
     save(`lamp_${wn}_${bn}_out`, Q.paintLamp(out, blow, 74, false).px, Q.LAMP_CANVAS);
   }
-  const h = paintWu(HERO_BRACED as never, 0, 'side');
+  const heroIn = (name: string, mv: unknown, way: number): void => {
+  const h = paintWu(mv as never, 0, 'side');
   // (his scarf's two ends, which the game hangs, stood straight back in it)
   const big = new Px(h.px.w + 60, h.px.h);
   for (let y = 0; y < h.px.h; y++) for (let x = 0; x < h.px.w; x++) if (h.px.has(x, y)) for (let j = 0; j < 4; j++) big.d[(y * big.w + x + 60) * 4 + j] = h.px.d[(y * h.px.w + x) * 4 + j];
@@ -58,19 +65,30 @@ if (what === 'props') {
     for (let k = 0; k < 38 - i * 7; k++) {
       const w = 3.4 - k * 0.035;
       const y0 = tl.y + k * (0.1 + 0.12 * i) + Math.sin(k * 0.55 + i * 2) * (0.5 + k * 0.03);
-      for (let v = -w / 2; v <= w / 2; v += 0.5) ends.set(Math.round(tl.x + 60 - k), Math.round(y0 + v), v < -0.6 ? '#ff6a48' : v < 0.9 ? '#d02a34' : '#8c1a30');
+      for (let v = -w / 2; v <= w / 2; v += 0.5) ends.set(Math.round(tl.x + 60 - k * way), Math.round(y0 + v), v < -0.6 ? '#ff6a48' : v < 0.9 ? '#d02a34' : '#8c1a30');
     }
   }
   Q.seamed(ends);
   for (let y = 0; y < big.h; y++) for (let x = 0; x < big.w; x++) if (!big.has(x, y) && ends.has(x, y)) for (let j = 0; j < 4; j++) big.d[(y * big.w + x) * 4 + j] = ends.d[(y * big.w + x) * 4 + j];
-  save('hero', big, { w: big.w, h: big.h, ax: h.ax + 60, ay: h.ay });
+  save(name, big, { w: big.w, h: big.h, ax: h.ax + 60, ay: h.ay });
+  };
+  heroIn('hero', HERO_BRACED, 1);
+  heroIn('hero_drawn', WU_REAR3, -0.9);
   const b = S.bellAt(S.SHOUT);
   // (his lengths to the floor's: x toward the hero)
   const turn = (p: readonly [number, number, number]): [number, number, number] => { const f = Q.floorWay(wx, wy); return [f[0] * p[0] - f[1] * p[1], f[1] * p[0] + f[0] * p[1], p[2]]; };
   const R: Q.Can = { w: 900, h: 620, ax: 660, ay: 360 };
   save('rings', Q.paintRings(turn(b.rim), turn(b.way), 1, R), R);
+  const br = S.bellAt(S.BREATH);
+  save('inrush', Q.paintInrush(turn(br.rim), turn(br.way), R), R);
   save('ground', Q.paintGroundRings(turn([b.rim[0], b.rim[1], 0]), turn(b.way), 1, R), R);
   save('slates', Q.paintSlates(Q.floorWay(0, 1), Q.floorWay(1, 0), 150, 7), Q.SLATE_CANVAS);
   save('slates2', Q.paintSlates(Q.floorWay(0, 1), Q.floorWay(1, 0), 150, 19), Q.SLATE_CANVAS);
-  writeFileSync(`${dir}/list.json`, JSON.stringify(list));
+  const TINT = ['#1a1418', '#5e3634', '#7c4a44', '#9a6256'];
+  const wall = [Q.floorWay(0, 1), Q.floorWay(1, 0)] as const;
+  save('shut_hi', Q.paintShutters(...wall, 88, [0, 0], TINT), Q.SHUTTER_CANVAS);
+  save('shut_lo', Q.paintShutters(...wall, 34, [0, 0], TINT), Q.SHUTTER_CANVAS);
+  save('slam_hi', Q.paintShutters(...wall, 88, [0, 62], TINT), Q.SHUTTER_CANVAS);
+  save('slam_lo', Q.paintShutters(...wall, 34, [48, 20], TINT), Q.SHUTTER_CANVAS);
+  writeFileSync(`${dir}/list.json`, JSON.stringify({ ...list, bells }));
 }

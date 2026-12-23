@@ -66,7 +66,9 @@ const BREATH_BODY: P = {
   px: -1 * K, py: 0, pz: 7.4 * K, yaw: 24, twist: 12, ...leaning(24, -10, -13, 12), hunch: 0, shrug: 0.4, faceTurn: 6, faceUp: 26, faceTilt: 0, lk: 14, rk: -14,
   pt: 1, pEl: 0.35, gale: 0,
 };
-export const BREATH: P = toLips(BREATH_BODY, 2, 36, 0.2, 19 * K, [0.1, 0.9, -0.45], [0, -0.85, -0.3]);
+/** (the lean, the bend, the trumpet's rise and his chin: for the check that finds where it clears his chest, swollen) */
+export const breathOf = (lean: number, more: number, el: number, chin: number): P => toLips({ ...BREATH_BODY, ...leaning(24, lean, more, 12), faceUp: chin }, 2, el, 0.2, 19 * K, [0.1, 0.9, -0.45], [0, -0.85, -0.3]);
+export const BREATH: P = breathOf(-10, -5, 44, 34);
 
 /** THE SHOUT at its height: one line from his back heel to the bell, everything he has thrown down it. */
 const SHOUT_BODY: P = {
@@ -87,22 +89,26 @@ const PURPLE = ['#3a1030', '#9a2c5a', '#d8587c'];
 function swollen(b: Bit, s: Skeleton, air: number): Bit {
   if (air <= 0.001) return b;
   const foot = waistOf(s);
+  // (what lies on his coat, not in it: his lapels, his chain, his strap)
+  const over = b.piece === 'lapel' || b.piece === 'chain' || b.piece === 'strap';
   const way = sub(s.neck, foot);
   const n2 = dot(way, way);
   const at = (p: V3): number => {
     const h = clamp01(dot(sub(p, foot), way) / n2);
-    return 1 + air * 0.8 * Math.sin(Math.PI * Math.min(1, 0.2 + h * 0.72)) ** 1.3;
+    return 1 + air * 0.8 * Math.sin(Math.PI * Math.min(1, 0.36 + h * 0.72)) ** 1.3;
   };
   const push = (p: V3): V3 => {
     const h = dot(sub(p, foot), way) / n2;
     const on = add(foot, mul(way, h));
-    return add(on, mul(sub(p, on), at(p)));
+    return add(on, mul(sub(p, on), at(p) + (over ? 0.2 * air : 0)));
   };
   const sh = b.shape;
   if (sh.k === 'ball') {
     const k = at(sh.c);
-    const big = b.piece === 'vest' ? k * 1.02 : 1;
-    return { ...b, shape: { ...sh, c: push(sh.c), ax: sh.ax.map((a) => mul(a, big)) as unknown as [V3, V3, V3] } };
+    const big = b.piece === 'vest' ? 1 + (k - 1) * 0.3 : 1;
+    // (his waistcoat only in front of him, between the coat's fronts: never out through its back)
+    const fwd = b.piece === 'vest' ? mul(s.belly[0], B.waistDeep * 0.75 * (k - 1)) : ([0, 0, 0] as V3);
+    return { ...b, shape: { ...sh, c: add(push(sh.c), fwd), ax: sh.ax.map((a) => mul(a, big)) as unknown as [V3, V3, V3] } };
   }
   if (sh.k === 'rod') return { ...b, shape: { ...sh, a: push(sh.a), b: push(sh.b) } };
   if (sh.k === 'cloth') return { ...b, shape: { ...sh, rings: sh.rings.map((r): Ring => { const k = at(r.c); return { c: r.c, u: mul(r.u, k), v: mul(r.v, k), pts: r.pts?.map(push) }; }) } };
@@ -152,12 +158,24 @@ function cheeks(s: Skeleton, k: number): Bit[] {
   return [-1, 1].map((g): Bit => ({ part: 'head', piece: 'cheeks', shape: { k: 'ball', c: add(s.head, add(mul(f, B.headR[0] * 0.62), add(mul(l, g * B.headR[1] * 0.74), mul(u, -B.headR[2] * 0.36)))), ax: sphere(B.headR[0] * 0.42 * k), skin } }));
 }
 
+const BELL_ROUND = -98;
 /** His handbell at his belt, swung back along his hip by the blast. */
 function blown(b: Bit, s: Skeleton, gale: number): Bit {
-  if (gale <= 0.05 || b.piece !== 'handbell') return b;
+  if (b.piece !== 'handbell') return b;
   const at = add(waistOf(s), mul(s.hips[0], B.waistDeep));
   const back = mul(s.hips[0], -1);
-  const go = (p: V3): V3 => { const d = Math.max(0, at[2] - p[2]); return add(p, add(mul(back, d * 1.1 * gale), [0, 0, d * 0.55 * gale])); };
+  // (all through the scene it hangs round at his right hip, by the trumpet: before his belly, as he is turned here, it would hang in the middle of him)
+  const round = (p: V3): V3 => {
+    const mid = waistOf(s);
+    const d = sub(p, mid);
+    const [f, l, u] = [dot(d, s.belly[0]), dot(d, s.belly[1]), dot(d, s.belly[2])];
+    const a = BELL_ROUND * D;
+    const wide = B.waistHalf / B.waistDeep;
+    const x = f * Math.cos(a) - (l / wide) * Math.sin(a);
+    const y = (f * Math.sin(a) + (l / wide) * Math.cos(a)) * wide;
+    return add(mid, add(mul(s.belly[0], x), add(mul(s.belly[1], y), mul(s.belly[2], u))));
+  };
+  const go = (p0: V3): V3 => { const p = round(p0); const d = Math.max(0, at[2] - p[2]); return add(p, add(mul(back, d * 1.1 * gale), [0, 0, d * 0.55 * gale])); };
   const sh = b.shape;
   if (sh.k === 'rod') return { ...b, shape: { ...sh, a: go(sh.a), b: go(sh.b) } };
   if (sh.k === 'ball') return { ...b, shape: { ...sh, c: go(sh.c) } };

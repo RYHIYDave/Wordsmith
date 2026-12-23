@@ -6,7 +6,8 @@ extends RefCounted
 const Iso := preload("res://scripts/iso.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const Save := preload("res://scripts/save.gd")
-const Ground := preload("res://scripts/act1/boss_ground.gd")
+const FloorMap := preload("res://scripts/floor_map.gd")
+const Doors := preload("res://scripts/doors.gd")
 ## (src/art/crier_scene.ts SCENE_WAY; how far off he halts; how far he has marched to it)
 const WAY := Vector2(0.4695, -0.8829)
 const FAR := 7.0
@@ -58,21 +59,19 @@ func run(main, hero, dir: String) -> void:
 	var boss = null
 	for m in M._monsters.list.duplicate():
 		if m.boss:
-			boss = m
-		else:
-			M._monsters.take_off(m)
+			boss = m.world
+		M._monsters.take_off(m)
 	if M.sight != null:
 		M.sight.see_all()
 	# (where his ground meets one who comes in by its lane, as doors.gd asks)
 	var met := Vector2(78.0, 58.5)
-	while not Ground.inside(Ground.of(11), met) and met.x < 95.0:
+	var blob: Dictionary = M._doors.map.area("boss")["blob"]
+	while FloorMap.blob_dist(blob, met) >= Doors.MEET_INSIDE and met.x < 95.0:
 		met.x += 0.05
-	print("CRIERPOSES he stands at %s, his ground meets the hero at %s" % [boss.world, met])
+	print("CRIERPOSES he stands at %s, his ground meets the hero at %s" % [boss, met])
 	h.world = met
 	h.held = 99.0
 	var at: Vector2 = met + WAY * FAR
-	boss.world = Vector2(100, 66)
-	boss.visible = false
 	h.face = WAY
 	M._hud.visible = false
 	if M._mini != null:
@@ -92,14 +91,14 @@ func run(main, hero, dir: String) -> void:
 	await M._wait(1.2)
 	var only := OS.get_environment("WS_CRIER_STILL")
 	# [name, his picture, where he is, the camera's place (from him to the hero, and up), zoom]
-	for S in [["first", "march", at + WAY * MARCH, 0.45, 40.0, 1.0], ["halt", "halt", at, 0.12, 60.0, 1.7], ["breath", "breath", at, 0.2, 62.0, 1.6], ["shout", "shout", at, 0.5, 62.0, 1.2]]:
+	for S in [["first", "march", at + WAY * MARCH, 0.45, 40.0, 1.0], ["halt", "halt", at, 0.3, 60.0, 1.8], ["breath", "breath", at, 0.36, 66.0, 1.9], ["shout", "shout", at, 0.5, 70.0, 1.55]]:
 		if only != "" and only != S[0]:
 			continue
 		var him: Vector2 = S[2]
 		var state: String = {"first": "hang", "halt": "hang", "breath": "lean", "shout": "flat"}[S[0]]
 		_square(at, state)
 		var foot := Iso.to_screen(him.x, him.y)
-		var bell: Vector2 = foot + {"first": Vector2(-55, -80), "halt": Vector2(-46, -106), "breath": Vector2(-56, -112), "shout": Vector2(-79, -58)}[S[0]]
+		var bell: Vector2 = foot + Vector2(pics["bells"]["halt" if S[0] == "first" else S[0]][0], pics["bells"]["halt" if S[0] == "first" else S[0]][1])
 		var sh := Sprite2D.new()
 		sh.texture = Glow.tex()
 		sh.position = foot
@@ -107,11 +106,22 @@ func run(main, hero, dir: String) -> void:
 		sh.modulate = Color(0, 0, 0, 0.75)
 		look.flat_layer.add_child(sh)
 		laid.append(sh)
-		pic(S[1], him, look.stands)
+		pic(S[1], him, look.stands).self_modulate = Color(1.45, 1.4, 1.35)
+		# (his light: the scene's own, warm, on the floor round him, and himself brighter)
+		glow(foot, 130.0, Color("#ffb080", 0.16))
 		glow(bell, 40.0 if S[0] in ["breath", "shout"] else 22.0, Color("#ff5a8a", 0.55))
-		h._sprite.visible = S[0] != "shout"
-		h._tails_back.visible = S[0] != "shout"
-		h._tails_front.visible = S[0] != "shout"
+		h.visible = not S[0] in ["breath", "shout"]
+		if not h.visible:
+			var hs := Sprite2D.new()
+			hs.texture = Glow.tex()
+			hs.position = h.position
+			hs.scale = Vector2(70.0, 30.0) / float(hs.texture.get_width())
+			hs.modulate = Color(0, 0, 0, 0.7)
+			look.flat_layer.add_child(hs)
+			laid.append(hs)
+		if S[0] == "breath":
+			pic("inrush", him, look.stands, 0.0, 40.0)
+			pic("hero_drawn", h.world, look.stands)
 		if S[0] == "shout":
 			pic("ground", him, look.flat_layer)
 			var rg := pic("rings", him, look.stands, 0.0, 40.0)
@@ -124,7 +134,7 @@ func run(main, hero, dir: String) -> void:
 			h.held = 99.0
 			h._cam.zoom = Vector2(z, z)
 			h.lean = aim - h.position - Vector2(0, -24)
-			look.spot(foot / 2.0 + Vector2(0, -30), 90.0, 1.0)
+			look.spot(foot / 2.0 + Vector2(0, -30), 115.0, 1.0)
 			await M.get_tree().process_frame
 		await M._snap(dir.path_join("crier_%s.png" % S[0]))
 		print("CRIERPOSES %s at %s, hero %s, zoom %.2f" % [S[0], him, h.world, z])
@@ -136,19 +146,21 @@ func run(main, hero, dir: String) -> void:
 ## His square dressed: banners and lanterns along its two far walls, as the air has them.
 func _square(at: Vector2, state: String) -> void:
 	var lamp: String = {"hang": "lit", "lean": "lean", "flat": "out"}[state]
-	var n := 0
-	for y in [46.5, 49.0, 51.5, 54.0, 61.5, 64.0, 66.5]:
-		n += 1
+	for L in [["b", 46.6], ["l", 48.6], ["b", 53.4], ["l", 55.2], ["b", 61.0], ["l", 62.8], ["b", 64.6], ["b", 67.4]]:
+		var y: float = L[1]
 		var w := Vector2(82.05, y)
 		# (drawn toward the bell as he breathes in, thrown from it as he shouts)
 		var past: bool = y > at.y - 0.5
 		var side: String = ("back" if past else "on") if state == "lean" else ("on" if past else "back")
-		if n % 2 == 1:
+		if L[0] == "b":
 			pic("banner_w_%s_%s" % [side, state], w, look.stands, 0.0, 3.0)
 		else:
 			pic("lamp_w_%s_%s" % [side, lamp], w, look.stands, 0.0, 3.0)
 			if lamp != "out":
 				glow(Iso.to_screen(w.x, w.y) + Vector2(18, -70), 60.0, Color("#ffb060", 0.42))
 	if state == "flat":
-		pic("slates", Vector2(82.05, 54.5), look.stands, 0.0, 4.0)
+		pic("slates", Vector2(82.05, 54.6), look.stands, 0.0, 4.0)
 		pic("slates2", Vector2(82.05, 50.0), look.stands, 0.0, 4.0)
+		# (the windows of the front that are lit, by where they are in it)
+		for W in [["slam_hi", 54.76], ["shut_lo", 47.36], ["slam_lo", 61.7], ["shut_hi", 64.45]]:
+			pic(W[0], Vector2(82.03, W[1]), look.stands, 0.0, 2.0)
