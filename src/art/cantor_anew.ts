@@ -88,28 +88,34 @@ export const ANEW_CANVAS = { w: 520, h: 480, ax: 260, ay: 340 } as const;
 
 // =============================================================================================
 // HIS PIPES
-// IN ORDER, as an organ's: the back row tall (his 0th, 2nd, 4th, 6th, 8th), the front row short between them, both climbing evenly to the middle.
-const P_LONG = [56, 36, 70, 47, 84, 47, 70, 36, 56];
-const P_R = [2.5, 2.1, 2.7, 2.3, 3.0, 2.3, 2.7, 2.1, 2.5];
-export interface Pipe { pts: V3[]; r: number; dir: V3; top: V3 }
+// AN ORGAN'S FRONT, not a fan: nine great pipes side by side, upright, touching, their feet on one arched wind chest of bone wider than his shoulders, the
+// outermost down at his hips; their tops climb evenly to the middle: a gable. Behind them a second rank, in the gaps, fills it.
+/** How high each one's mouth stands over the chest's middle, and how far its foot is under it. */
+const P_TOP = [38, 49, 60, 71, 83, 71, 60, 49, 38];
+const DROP = (i: number): number => 0.9 * i * i;
+const STEP = 4.35;
+const P_R = [2.35, 2.4, 2.45, 2.5, 2.75, 2.5, 2.45, 2.4, 2.35];
+export interface Pipe { pts: V3[]; r: number; dir: V3; top: V3; long: number; drop: number }
+/** The nine, and then the eight behind them. */
 export function pipesAnew(s: Skeleton, L: Pick<Look, 't' | 'open' | 'shake' | 'nod' | 'lag'>): Pipe[] {
   const [cf, cl, cu] = s.chest;
   const back = mul(cf, -1);
-  const at = add(add(s.ribs, mul(back, B.ribDeep + 0.4)), mul(cu, B.chest * 0.3));
-  const wide = 1 + 1.1 * L.open;
-  const nod = [(L.nod?.[0] ?? 0) + (L.lag?.[0] ?? 0), (L.nod?.[1] ?? 0) + (L.lag?.[1] ?? 0)];
-  return P_LONG.map((long, n) => {
-    const i = n - 4, k = Math.abs(i), front = (k & 1) === 1;
-    const foot = add(add(at, mul(cl, i * 3.25)), add(mul(back, (front ? 0.4 : 4.6) - 0.25 * k), mul(cu, -0.4 * k)));
-    const j1 = L.shake * 0.07 * Math.sin(L.t * 67 + n * 2.3), j2 = L.shake * 0.05 * Math.cos(L.t * 53 + n * 1.7);
-    const out = i * 0.052 * wide + j1 + nod[0];
-    const lean = 0.2 + (front ? 0 : 0.07) + 0.1 * L.open + j2 + nod[1];
-    // (straight, each)
-    const dir = norm(add(add(cu, mul(cl, out)), mul(back, lean)));
-    const N = 5, pts = Array.from({ length: N + 1 }, (_, q) => add(foot, mul(dir, (long * q) / N)));
-    const p = pts[N];
-    return { pts, r: P_R[n], dir, top: p };
-  });
+  const at = add(add(s.ribs, mul(back, B.ribDeep + 1.5)), mul(cu, B.chest * 0.2));
+  const k2 = (v: number, m: number): number => Math.max(-m, Math.min(m, v));
+  const nod = [k2((L.nod?.[0] ?? 0) + (L.lag?.[0] ?? 0), 0.2), (L.nod?.[1] ?? 0) + (L.lag?.[1] ?? 0)];
+  const one = (i: number, top: number, r: number, behind: boolean, n: number): Pipe => {
+    // (the chest is bent round him: the outer ones stand further forward)
+    const drop = DROP(i), foot = add(add(at, mul(cl, i * STEP)), add(mul(back, (behind ? 10.5 : 6.2) - 0.42 * i * i), mul(cu, -drop)));
+    const j1 = L.shake * 0.022 * Math.sin(L.t * 67 + n * 2.3), j2 = L.shake * 0.03 * Math.cos(L.t * 53 + n * 1.7);
+    // (so great a weight stands more upright than his back does)
+    const dir = norm(add(add(norm(lerp3(cu, [0, 0, 1], 0.42)), mul(cl, i * 0.006 + j1 + nod[0])), mul(back, 0.075 + j2 + nod[1])));
+    // (as he draws breath they rise in the chest, the middle ones most)
+    const long = top + drop + L.open * (7 - 0.8 * Math.abs(i)), N = 5, pts = Array.from({ length: N + 1 }, (_, q) => add(foot, mul(dir, (long * q) / N)));
+    return { pts, r, dir, top: pts[N], long, drop };
+  };
+  const front = P_TOP.map((top, n) => one(n - 4, top, P_R[n], false, n));
+  const rear = Array.from({ length: 8 }, (_, n) => one(n - 3.5, (P_TOP[n] + P_TOP[n + 1]) / 2 - 1.5, 2.6, true, n + 20));
+  return [...front, ...rear];
 }
 
 // =============================================================================================
@@ -149,7 +155,7 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
   // (his face, by where on it: sockets under the brow, hollow cheeks, the blade of his nose, the slot of his mouth)
   const SKIN = st(RAMPS.skin, { gain: 1.15, lift: -0.02, whole: 3 });
   const FACE = st(RAMPS.skin, { gain: 1.0, lift: 0.05, whole: 3, paint: (_u, _v, tone, p) => {
-    const d = mul(sub(p, s.head), 1 / HEAD_K), F = dot(d, hf), l0 = dot(d, hl) / 0.92, U = dot(d, hu), A = Math.abs(l0);
+    const d = mul(sub(p, headAt(s)), 1 / HEAD_K), F = dot(d, hf), l0 = dot(d, hl) / 0.92, U = dot(d, hu), A = Math.abs(l0);
     if (F < 1.2) return 0;
     const lit = Math.max(2, tone);
     if (U > 1.05 && U < 2.9 && A > 0.85 && A < 3.5) return [FACE, 0];
@@ -213,22 +219,30 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
   const hang = (k: number): V3 => [footMid[0] * k + pelv[0] * (1 - k), footMid[1] * k + pelv[1] * (1 - k), pelv[2] * (1 - k) + 0.8 * k];
   const robe: R[] = [
     { c: add(s.neck, mul(cu, 0.4)), f: cf, l: cl, deep: 3.4, wide: 4, fold: 0, free: 0 },
-    { c: lerp3(s.ribs, s.neck, 0.66), f: cf, l: cl, deep: B.ribDeep + 1.6, wide: B.shoulderHalf + 0.2, fold: 0, free: 0 },
-    { c: s.ribs, f: cf, l: cl, deep: B.ribDeep + 1.5, wide: B.ribHalf + 1.5, fold: 0.02, free: 0 },
-    { c: waistC, f: be[0], l: be[1], deep: B.waistDeep + 1.1, wide: B.waistHalf + 1.1, fold: 0.04, free: 0 },
-    { c: pelv, f, l, deep: B.pelvisDeep + 2.0, wide: B.pelvisHalf + 2.0, fold: 0.08, free: 0.03 },
-    { c: lerp3(hang(0.42), [knee[0], knee[1], hang(0.42)[2]], 0.5), f, l, deep: B.pelvisDeep + 3.2, wide: B.pelvisHalf + 3.2, fold: 0.15, under: kneesU, free: 0.2 },
-    { c: hang(0.72), f, l, deep: B.pelvisDeep + 5.0, wide: B.pelvisHalf + 5.2, fold: 0.18, under: shinU, free: 0.5 },
-    { c: hang(0.93), f, l, deep: B.pelvisDeep + 7.2, wide: B.pelvisHalf + 7.6, fold: 0.17, under: feetU, free: 0.85 },
-    { c: hang(1), f, l, deep: B.pelvisDeep + 9.4, wide: B.pelvisHalf + 9.6, fold: 0.15, under: feetU, free: 1 },
+    { c: lerp3(s.ribs, s.neck, 0.66), f: cf, l: cl, deep: B.ribDeep + 2.5, wide: B.shoulderHalf + 2, fold: 0, free: 0 },
+    { c: s.ribs, f: cf, l: cl, deep: B.ribDeep + 6, wide: B.ribHalf + 5, fold: 0.03, free: 0 },
+    { c: waistC, f: be[0], l: be[1], deep: B.waistDeep + 10, wide: B.waistHalf + 10, fold: 0.05, free: 0 },
+    { c: pelv, f, l, deep: B.pelvisDeep + 13, wide: B.pelvisHalf + 11, fold: 0.09, free: 0.03 },
+    { c: lerp3(hang(0.42), [knee[0], knee[1], hang(0.42)[2]], 0.5), f, l, deep: B.pelvisDeep + 15, wide: B.pelvisHalf + 12, fold: 0.13, under: kneesU, free: 0.2 },
+    { c: hang(0.72), f, l, deep: B.pelvisDeep + 18, wide: B.pelvisHalf + 15.5, fold: 0.15, under: shinU, free: 0.5 },
+    { c: hang(0.93), f, l, deep: B.pelvisDeep + 21, wide: B.pelvisHalf + 20, fold: 0.14, under: feetU, free: 0.85 },
+    { c: hang(1), f, l, deep: B.pelvisDeep + 22, wide: B.pelvisHalf + 24, fold: 0.13, under: feetU, free: 1 },
   ];
+  const sTop = add(L.staff.foot, mul(L.staff.up, 40));
+  const sf = L.staff.up[2] > 0.9 && L.staff.foot[2] < 8 && dot(sub(L.staff.foot, pelv), l) < -4 ? { foot: L.staff.foot, top: sTop } : null;
   const at = (r: R, a0: number, k: number, more = 0): V3 => {
     const a = a0 * D;
     const rad = off(r.c, r.f, r.l, r.deep, r.wide, a, r.under ?? []) * (1 + r.fold * k) + more;
     const behind = Math.max(0, -Math.cos(a));
     const p = add(r.c, add(mul(r.f, Math.cos(a) * rad), mul(r.l, Math.sin(a) * rad)));
-    const drag = add(mul(lag, r.free * (0.5 + 0.8 * behind)), mul(r.f, -behind * behind * r.free * 5.5));
+    const drag = add(mul(lag, r.free * (0.5 + 0.8 * behind)), mul(r.f, -behind * behind * r.free * 15));
     const q = add(add(p, drag), flap(r.free, a0));
+    // (it never lies over the foot of his own staff, nor through it: it is held in there)
+    if (sf && r.free > 0) {
+      const z = Math.max(0, Math.min(1, q[2] / Math.max(1, sf.top[2]))), c0 = lerp3(sf.foot, sf.top, z), rel = sub(q, c0), sd = dot(rel, l), fw = dot(rel, f);
+      const lim = Math.max(0, 1 - Math.max(0, Math.abs(fw) - 3) / 9) * (3 - sd);
+      if (lim > 0 && sd < 3) { const q3 = add(q, mul(l, Math.min(lim, 30))); return [q3[0], q3[1], Math.max(0.5, q3[2])]; }
+    }
     return [q[0], q[1], Math.max(0.5, q[2] + (r.free === 1 ? (k > 0 ? 0 : 0.9) : 0))];
   };
   if (L.torn < 0.02) b.loft('robe', ROBE, robe.map((r) => FOLD_AT.map(({ a, k }) => at(r, a, k))), { back: LINING });
@@ -259,11 +273,11 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
       });
     };
     b.loft(`sleeve${side}`, ROBE, [
-      ring(add(sh, mul(upA, -0.6)), mul(upRef, 3.4), mul(upY, 3.4), 10), ring(lerp3(sh, el, 0.5), mul(upRef, 3.1), mul(upY, 3.1), 10),
-      sl(0.02, 3.0, 1, 0), sl(0.36, 3.3, 4.5, 0), sl(0.76, 4.0, 10.5, 2.4),
+      ring(add(sh, mul(upA, -0.6)), mul(upRef, 5.0), mul(upY, 5.0), 10), ring(lerp3(sh, el, 0.5), mul(upRef, 5.0), mul(upY, 4.8), 10),
+      sl(0.02, 5.0, 2, 0), sl(0.36, 5.8, 9, 0.5), sl(0.8, 7.4, 19, 3.6),
     ], { back: LINING });
     // (its edge, the cult's pink)
-    const e0 = sl(0.76, 4.25, 10.9, 2.4), e1 = sl(0.68, 4.1, 9.2, 1.9);
+    const e0 = sl(0.8, 7.7, 19.4, 3.6), e1 = sl(0.7, 7.3, 16.8, 3.0);
     b.loft(`cuff${side}`, STOLE, [e1, e0], { back: LINING });
     const wrist = add(el, mul(fore, flen - 2.0));
     tube(`arm${side}`, SKIN, [[add(el, mul(fore, flen * 0.35)), 1.7], [add(el, mul(fore, flen * 0.7)), 1.35], [wrist, 1.15]], 6, down);
@@ -271,14 +285,14 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
   }
 
   // ---- HIS MANTLE: heavy, over his shoulders to his elbows; and its collar ----
-  const armU: [V3, number][] = [[lerp3(s.shoulderL, s.elbowL, 0.12), 4.4], [lerp3(s.shoulderR, s.elbowR, 0.12), 4.4]];
-  const lowU: [V3, number][] = [[lerp3(s.shoulderL, s.elbowL, 0.5), 4.8], [lerp3(s.shoulderR, s.elbowR, 0.5), 4.8]];
+  const armU: [V3, number][] = [[lerp3(s.shoulderL, s.elbowL, 0.12), 6.4], [lerp3(s.shoulderR, s.elbowR, 0.12), 6.4]];
+  const lowU: [V3, number][] = [[lerp3(s.shoulderL, s.elbowL, 0.5), 7], [lerp3(s.shoulderR, s.elbowR, 0.5), 7]];
   const chestC = lerp3(s.ribs, s.neck, 0.84);
   const mant: R[] = [
     { c: add(s.neck, mul(cu, 1.6)), f: cf, l: cl, deep: 4.0, wide: 4.4, fold: 0, free: 0 },
-    { c: chestC, f: cf, l: cl, deep: B.ribDeep + 3.0, wide: B.shoulderHalf + 1.6, fold: 0.02, under: armU, free: 0 },
-    { c: lerp3(s.ribs, s.neck, 0.34), f: cf, l: cl, deep: B.ribDeep + 4.6, wide: B.shoulderHalf + 4.0, fold: 0.07, under: lowU, free: 0.08 },
-    { c: add(s.ribs, mul(cu, -4.5)), f: cf, l: cl, deep: B.ribDeep + 5.6, wide: B.shoulderHalf + 4.6, fold: 0.12, under: [], free: 0.3 },
+    { c: chestC, f: cf, l: cl, deep: B.ribDeep + 4.0, wide: B.shoulderHalf + 5.5, fold: 0.02, under: armU, free: 0 },
+    { c: lerp3(s.ribs, s.neck, 0.34), f: cf, l: cl, deep: B.ribDeep + 8.5, wide: B.shoulderHalf + 10, fold: 0.06, under: lowU, free: 0.08 },
+    { c: add(s.ribs, mul(cu, -4.5)), f: cf, l: cl, deep: B.ribDeep + 11, wide: B.shoulderHalf + 12, fold: 0.1, under: [], free: 0.3 },
   ];
   const lift = (side: 'L' | 'R'): number => { const a = side === 'L' ? sub(s.elbowL, s.shoulderL) : sub(s.elbowR, s.shoulderR); return clamp01((dot(norm(a), cu) + 0.75) / 1.5); };
   const upL = lift('L'), upR = lift('R');
@@ -294,11 +308,11 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
   b.loft('mantle', MANTLE, mant.map((_, i) => MF.map(({ a, k }) => mAt(i, a, k))), { back: LINING });
   // (its pink edge)
   b.loft('mhem', STOLE, [MF.map(({ a, k }) => lerp3(mAt(2, a, k, 0.5), mAt(3, a, k, 0.5), 0.86)), MF.map(({ a, k }) => mAt(3, a, k, 0.5))], { back: LINING });
-  // (the collar: stands, open in front)
-  const col = [-150, -110, -72, -40, 40, 72, 110, 150, 180];
-  void col;
-  const colR = (up: number, r: number): V3[] => [32, 62, 98, 138, 180, 222, 262, 298, 328].map((a) => add(add(s.neck, mul(cu, 0.8 + up * (0.75 + 0.25 * -Math.cos(a * D)))), add(mul(cf, Math.cos(a * D) * r), mul(cl, Math.sin(a * D) * r * 1.08))));
-  b.loft('collar', MANTLE, [colR(0, 4.0), colR(4.6, 5.6)], { open: true, back: LINING });
+  // (THE COLLAR: stands high behind his head and round it, open in front, dark within: his face is seen against it, never against the pipes)
+  const DARKIN = st(RAMPS.hollow, { gain: 1, takes: 0.35 });
+  const colR = (up: number, r: number): V3[] => [64, 84, 104, 126, 152, 180, 208, 234, 256, 276, 296].map((a) => { const b0 = Math.max(0, 0.35 - 0.65 * Math.cos(a * D)) ** 1.3; return add(add(s.neck, mul(cu, 0.6 + up * (0.3 + 0.7 * b0))), add(mul(cf, Math.cos(a * D) * r * (Math.cos(a * D) < 0 ? 0.82 : 1) + 1), mul(cl, Math.sin(a * D) * r * 1.12))); });
+  b.loft('collar', MANTLE, [colR(0, 4.4), colR(11, 9.2), colR(21, 11.4)], { open: true, back: DARKIN });
+  b.loft('collaredge', STOLE, [colR(20, 11.6), colR(21.4, 11.9)], { open: true, back: STOLE });
 
   // ---- THE STOLE: over his neck, down before him to his shins, hanging free, a little behind him in all he does ----
   for (const sd of [1, -1]) {
@@ -335,16 +349,16 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
   const pipes = pipesAnew(s, L);
   const back = mul(cf, -1);
   pipes.forEach((pp, n) => {
-    const burst = L.burst?.[n] ?? 0;
+    const burst = L.burst?.[n < 9 ? n : n - 9] ?? 0;
     if (burst >= 1) return;
     const { r } = pp;
     const name = `pipe${n}`;
-    const long = P_LONG[n], sounds = sing > 0.62;
+    const { long } = pp, sounds = sing > 0.62 && n < 9;
     // (AN ORGAN PIPE'S MOUTH, low on it, before and behind: the dark slit, the lit lip over it, the flat below)
-    const m0 = n % 2 ? 15 : 24;
-    const BONE = st(RAMPS.bone, { gain: 1.28, lift: 0.02, whole: 4, paint: (u, v, tone) => {
+    const m0 = pp.drop + 25;
+    const BONE = st(RAMPS.bone, { gain: 1.28, lift: n < 9 ? 0.02 : -0.16, whole: 4, paint: (u, v, tone) => {
       const d = u * long, face = Math.min(Math.abs(v - 0.5), v, 1 - v);
-      if (n === 5 && d > 20 && Math.abs(((v * 3 + 0.5) % 1) / 3 - 1 / 6 - 0.035 * Math.sin(u * 27)) < 0.05 + 0.05 * u) return [CRACK, tone];
+      if (n === 5 && d > 24 && Math.abs(((v * 3 + 0.5) % 1) / 3 - 1 / 6 - 0.035 * Math.sin(u * 27)) < 0.05 + 0.05 * u) return [CRACK, tone];
       if (face < 0.14) {
         if (d > m0 && d < m0 + 3) return sounds && face < 0.1 ? [FIRE2, 3] : [HOLLOW, 1];
         if (d >= m0 + 3 && d < m0 + 5) return [BONE, Math.min(5, tone + 1)];
@@ -354,7 +368,7 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
     } });
     b.stuffs[BONE].paint = wrapTone(b.stuffs[BONE].paint as NonNullable<Stuff['paint']>);
     const N = pp.pts.length;
-    const rag = n === 1 || n === 6 ? 2.2 : 0.3;
+    const rag = n === 1 || n === 6 ? 1.6 : 0.2;
     const prof = [0.92, 0.98, 1, 1, 1, 1.1];
     const rings = along(pp.pts.map((p, i) => ({ p, x: r * prof[i], y: r * prof[i] })), back, 9, 12);
     rings[N - 1] = rings[N - 1].map((p, j) => add(p, mul(pp.dir, rag * (h1(n * 9 + j, 1) - 0.62))));
@@ -367,35 +381,29 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
     const deep = inn(0.62, 2.2), mid = add(c, mul(pp.dir, -2.6));
     for (let j = 0; j < deep.length; j++) b.tri(`${name}in`, sounds ? FIRE3 : HOLLOW, mid, deep[j], deep[(j + 1) % deep.length]);
   });
-  // (the iron rail that holds each row, before and behind it, bent as the fan is)
-  for (const [row, d, o] of [[[0, 2, 4, 6, 8], 37, 0], [[1, 3, 5, 7], 25, 0]] as const) {
-    void o;
-    const on = row.filter((n) => (L.burst?.[n] ?? 0) < 1);
+  // (two iron rails across them, before and behind)
+  for (const [from, to, d] of [[0, 8, 22], [2, 6, 46]] as const) for (const s2 of [1, -1]) {
+    const on = pipes.map((pp, n) => ({ pp, n })).filter(({ n }) => (s2 < 0 ? n < 9 && n >= from && n <= to : n >= 9 + from && n <= 8 + to) && (L.burst?.[n < 9 ? n : n - 9] ?? 0) < 1);
     if (on.length < 2) continue;
-    for (const s2 of [1, -1]) {
-      const ps = on.map((n) => ({ p: add(add(pipes[n].pts[0], mul(pipes[n].dir, d)), mul(back, s2 * (pipes[n].r + 0.5))), x: 1.05, y: 0.7 }));
-      const e0 = norm(sub(ps[0].p, ps[1].p)), e1 = norm(sub(ps[ps.length - 1].p, ps[ps.length - 2].p));
-      ps.unshift({ ...ps[0], p: add(ps[0].p, mul(e0, 3.4)) }); ps.push({ ...ps[ps.length - 1], p: add(ps[ps.length - 1].p, mul(e1, 3.4)) });
-      b.loft(`rail${d}${s2}`, IRON, along(ps, cu, 4, 45), { cap: [true, true] });
-    }
+    b.loft(`rail${d}${s2}`, IRON, along(on.map(({ pp }) => ({ p: add(add(pp.pts[0], mul(pp.dir, d + pp.drop)), mul(back, s2 * (pp.r + 0.4))), x: 1.1, y: 0.7 })), cu, 4, 45), { cap: [true, true] });
   }
-  // (a bone's knuckle at the foot of each, where they come through the mantle between his shoulder blades)
-  const KNUCKLE = st(RAMPS.bone, { gain: 1.25, whole: 4 });
-  pipes.forEach((pp, n) => {
-    if ((L.burst?.[n] ?? 0) >= 1) return;
-    const r = pp.r * 1.75;
-    b.ball(`root${n}`, KNUCKLE, add(pp.pts[0], mul(pp.dir, 2.2)), mul(cl, r), mul(back, r), mul(pp.dir, r * 0.95), 4, 7);
-  });
+  // (THE WIND CHEST: one arched beam of bone across his back, wider than his shoulders, from hip to hip; a knuckle under each pipe)
+  if ((L.burst ?? []).filter((k) => k >= 1).length < 9) {
+    const CHEST = st(RAMPS.bone, { gain: 1.25, lift: -0.02, whole: 4 });
+    const cat = (i: number): V3 => { const i0 = Math.max(-4, Math.min(4, i)); const p0 = pipes[4].pts[0]; return add(add(p0, mul(cl, i * STEP)), add(mul(back, 1.6 - 0.42 * i * i), mul(cu, -DROP(i) - 0.6 + 0 * i0))); };
+    b.loft('chest', CHEST, along([-4.7, -4.2, -3, -2, -1, 0, 1, 2, 3, 4.2, 4.7].map((i) => ({ p: cat(i), x: Math.abs(i) > 4.5 ? 1.2 : Math.abs(i) > 4 ? 2.4 : 4.0, y: Math.abs(i) > 4.5 ? 1.4 : Math.abs(i) > 4 ? 3 : 4.8 })), cu, 8, 22.5), { cap: [true, true] });
+    for (let i = -4; i <= 4; i++) b.ball(`root${i}`, CHEST, add(pipes[i + 4].pts[0], mul(cu, 2.6)), mul(cl, 2.9), mul(back, 3.4), mul(cu, 2.0), 3, 7);
+  }
 
   headSolid(b, s, L, { SKIN: FACE, HOLLOW, FIRE2, FIRE3, EYE, TOOTH: st(RAMPS.bone, { gain: 0.4, lift: 0.5, bold: 2.4, takes: 0 }) });
 
   // ---- his light ----
   if (L.jaw > 0.12 || sing > 0.6) {
     const [ff, , fu] = s.face;
-    const m = add(add(s.head, mul(ff, 6.5)), mul(fu, -3 - 3 * L.jaw));
+    const m = add(add(headAt(s), mul(ff, 8.5)), mul(fu, -3.5 - 4 * L.jaw));
     b.glows.push({ a: m, b: add(m, mul(ff, 3)), r: 6 + 6 * L.jaw, k: 0.5 + 0.5 * L.jaw });
   }
-  if (sing > 0.62) for (const pp of pipes) b.glows.push({ a: add(pp.top, mul(pp.dir, 1)), b: add(pp.top, mul(pp.dir, 4)), r: 5 * sing, k: 0.8 * sing });
+  if (sing > 0.62) for (const pp of pipes.slice(0, 9)) b.glows.push({ a: add(pp.top, mul(pp.dir, 1)), b: add(pp.top, mul(pp.dir, 4)), r: 5 * sing, k: 0.8 * sing });
   return b;
 }
 /** (a paint that gives back the tone it was told: no change) */
@@ -501,12 +509,14 @@ function handSolid(b: Solid7, m: number, side: 'L' | 'R', hand: V3, fore: V3, L:
   b.loft(`${name}t`, m, along([{ p: t0, x: 0.7, y: 0.7 }, { p: t1, x: 0.6, y: 0.6 }, { p: add(t1, add(mul(x, 0.6), mul(fore, 2))), x: 0.42, y: 0.42 }], n, 4, 45), { cap: [true, true] });
 }
 
-const HEAD_K = 1.18;
+const HEAD_K = 1.55;
+/** The middle of it: a third bigger than his bones have it, it stands so much higher and further forward. */
+const headAt = (s: Skeleton): V3 => add(s.head, add(mul(s.face[2], 2.6), mul(s.face[0], 2.2)));
 /** HIS HEAD: long, gaunt, hairless: a high forehead, hollow cheeks, a heavy brow, a jaw that drops too far. */
 function headSolid(b: Solid7, s: Skeleton, L: Look, m: { SKIN: number; HOLLOW: number; FIRE2: number; FIRE3: number; EYE: number; TOOTH: number }): void {
   const [ff, fl, fu] = s.face;
   const K = HEAD_K;
-  const P = (f: number, l: number, u: number): V3 => add(s.head, add(mul(ff, f * K), add(mul(fl, l * K * 0.92), mul(fu, u * K))));
+  const P = (f: number, l: number, u: number): V3 => add(headAt(s), add(mul(ff, f * K), add(mul(fl, l * K * 0.92), mul(fu, u * K))));
   type Half = readonly (readonly [number, number])[];
   const round = (h: Half, u: number | ((i: number) => number)): V3[] => {
     const z = (i: number): number => (typeof u === 'number' ? u : u(i));

@@ -41,7 +41,13 @@ const save = (o: Px): void => writeFileSync(out, Buffer.from(encodePng(o.w, o.h,
 if (what === 'look') {
   const ss = (rest[0] ? rest[0].split(',') : SIDES) as WuSide[];
   const rows = rest[1] === 'new' ? [ss.map((s) => anew(s, 'stand', 0))] : [ss.map((s) => now(s, 'stand', 0)), ss.map((s) => anew(s, 'stand', 0))];
-  save(sheet(rows, 120, 212, 194, K));
+  save(sheet(rows, 150, 212, 190, K));
+} else if (what === 'flat') {
+  // (filled with one flat colour, his eight sides at one times and at three: what is he?)
+  const [move, t] = (rest[0] ?? 'stand:0').split(':');
+  const cells = SIDES.map((s) => anew(s, move, Number(t)));
+  for (const c of cells) for (let i = 0; i < c.px.d.length; i += 4) if (c.px.d[i + 3] > 200) c.px.d.set([44, 24, 66, 255], i); else c.px.d[i + 3] = 0;
+  save(sheet([cells], 150, 212, 190, K));
 } else if (what === 'one') {
   const [move, t] = (rest[1] ?? 'stand:0').split(':');
   save(sheet([[(rest[2] === 'today' ? now : anew)(rest[0] as WuSide, move, Number(t))]], 130, 214, 196, K));

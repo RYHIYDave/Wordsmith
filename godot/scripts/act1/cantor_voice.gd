@@ -53,12 +53,16 @@ class Lay:
 		const G := 520.0
 		var lands := (rise + sqrt(rise * rise + 2.0 * G * z0)) / G
 		var t := minf(tau, lands)
+		# (NO GRAVEL: what falls lies a moment, under the figures, and is gone)
+		lies = minf(lies, 0.12) if not name.begins_with("shard") else minf(lies, 0.7)
 		if tau > lands + lies:
 			return
-		put(name, int(tau * turn if tau < lands else lands * turn) % (pics[name] as Array).size(), at + v * t, z0 + rise * t - 0.5 * G * t * t, clampf((lands + lies - tau) / 0.2, 0.0, 1.0))
+		put(name, int(tau * turn if tau < lands else lands * turn) % (pics[name] as Array).size(), at + v * t, z0 + rise * t - 0.5 * G * t * t, clampf((lands + lies - tau) / 0.12, 0.0, 1.0), false, 0 if name.begins_with("shard") else -1)
 
 	## A cloud of dust going up and thinning in `long` seconds, carried `v` tiles a second.
 	func puff(i: int, at: Vector2, v: Vector2, tau: float, long: float, up := 0.0, side := 0) -> void:
+		# (dust is down again in half a second)
+		long = minf(long, 0.5)
 		if tau < 0.0 or tau >= long:
 			return
 		var u := tau / long
@@ -88,13 +92,13 @@ static func _dir(a: float) -> Vector2:
 static func _toll(L: Lay, at: Vector2, tau: float, r: float, seed: int, k := 1.0) -> void:
 	if tau < 0.0 or tau > 0.75:
 		return
-	for i in int(20 * k):
+	for i in int(7 * k):
 		var a := TAU * _h(i, seed)
 		var d := 0.25 + r * sqrt(_h(i, seed + 1.0))
 		var t := tau - d * 0.09
 		L.thrown("pebble%d" % (i % 3), at + _dir(a) * d, _dir(a) * 0.5, 60.0 + 90.0 * _h(i, seed + 2.0) * k, t, 14.0, 0.1)
-	for i in int(9 * k):
-		var a := TAU * (i + _h(i, seed + 3.0)) / (9.0 * k)
+	for i in int(5 * k):
+		var a := TAU * (i + _h(i, seed + 3.0)) / (5.0 * k)
 		var d := r * (0.35 + 0.5 * _h(i, seed + 4.0))
 		L.puff(i + seed, at + _dir(a) * d, _dir(a) * 1.1, tau - d * 0.09, 0.42)
 
@@ -161,11 +165,11 @@ static func _strike(L: Lay, s: Dictionary, T: float) -> void:
 			for i in 4:
 				L.put("breath%d" % (i % 3), int(t / 0.024) + 1, spot + _dir(i * 1.6 + q) * 0.35, 4.0)
 		var f := atan2(s["f"].y, s["f"].x)
-		for i in int(15 * k):
+		for i in int(9 * k):
 			# (most of it on ahead, the way the blow came)
 			var a := f + (_h(i, q + 5.0) - 0.5) * (2.2 if i % 3 else 6.0)
 			L.puff(i + q, spot + _dir(a) * 0.25, _dir(a) * (3.4 + 3.4 * _h(i, q + 6.0)) * k, t - 0.02 * _h(i, 8.0), 0.45 + 0.3 * _h(i, q + 7.0), 12.0)
-		for i in int(16 * k):
+		for i in int(7 * k):
 			var a := f + (_h(i, q + 9.0) - 0.5) * 4.4
 			L.thrown(("stone%d" if i % 3 else "pebble%d") % (i % 3), spot, _dir(a) * (1.2 + 3.2 * _h(i, q + 10.0)), (120.0 + 190.0 * _h(i, q + 11.0)) * k, t, 16.0)
 
@@ -356,7 +360,7 @@ static func _shout(L: Lay, p: Dictionary, s: Dictionary, T: float, copy := false
 		var r: float = g[1]
 		var n: int = g[2]
 		var at := c + _dir(a) * r
-		if n % (7 if copy else 4) != 0:
+		if n % (26 if copy else 13) != 0:
 			continue
 		for back in 2:
 			if back == 1 and absf(float(g[0])) > float(H["halfBack"]):
@@ -365,15 +369,17 @@ static func _shout(L: Lay, p: Dictionary, s: Dictionary, T: float, copy := false
 			if tau < 0.0 or tau > 0.8 or not _open(P, at):
 				continue
 			var way := _dir(a) * (1.0 if back == 0 else -1.0)
-			L.thrown("stone%d" % (n % 3) if n % 8 == 0 else "pebble%d" % (n % 3), at, way * (1.5 + 2.0 * _h(n, 92.0)), 110.0 + 130.0 * _h(n, 93.0), tau, 18.0, 0.12)
-			if n % 12 == 0:
-				L.thrown("twig%d" % (n / 12 % 2), at, way * 3.0, 170.0, tau, 20.0, 0.1)
+			L.thrown("stone%d" % (n % 3) if n % 2 == 0 else "pebble%d" % (n % 3), at, way * (1.5 + 2.0 * _h(n, 92.0)), 110.0 + 130.0 * _h(n, 93.0), tau, 18.0, 0.12)
+			if n % 39 == 0:
+				L.thrown("twig%d" % (n / 39 % 2), at, way * 3.0, 170.0, tau, 20.0, 0.1)
 	for w in _walls(P, p, c, base):
 		var tau: float = T - float(w[2])
 		if tau < 0.0:
 			continue
 		var i := int(float(w[1]) * 100.0)
-		for q in 5:
+		if absi(i) % 4 != 0:
+			continue
+		for q in 2:
 			L.thrown(("rock%d" if q == 0 else "stone%d") % (q % 3), w[0], -_dir(float(w[1]) + (_h(q, i) - 0.5)) * (0.5 + 1.8 * _h(q, i + 1.0)), 40.0 + 60.0 * _h(q, i + 2.0), tau - 0.04 * q, 13.0, 0.5, 40.0 + 46.0 * _h(q, i + 3.0))
 		if absi(i) % 3 == 0:
 			L.puff(absi(i), w[0], -_dir(w[1]) * 1.0, tau, 0.34, 24.0)
@@ -386,8 +392,8 @@ static func _rockfall(L: Lay, at: Vector2, f: Vector2, T: float) -> void:
 	_toll(L, foot, T - float(F["plant"]), 1.9, 7, 1.5)
 	if T > float(F["plant"]):
 		L.put("crack", 0, foot, 0.0, clampf((3.2 - T) / 0.5, 0.0, 1.0), false, -1)
-	for i in 7:
-		var a := TAU * i / 7.0
+	for i in 4:
+		var a := TAU * i / 4.0
 		L.puff(i, foot + _dir(a) * 0.2, _dir(a) * 2.2, T - float(F["plant"]), 0.5)
 	if T > float(F["sing"]) and T < float(F["hush"]) + 0.2:
 		# (up, out of his mouth and every pipe, to the rim)
@@ -434,12 +440,12 @@ static func rock(L: Lay, p: Dictionary) -> void:
 		return
 	if tau < 0.05:
 		L.put(name, 1, at, 9.0)
-	for i in 10:
-		var a := TAU * (i + _h(i, n)) / 10.0
+	for i in 5:
+		var a := TAU * (i + _h(i, n)) / 5.0
 		L.puff(i + n, at + _dir(a) * 0.15, _dir(a) * (1.7 + 1.9 * _h(i, n + 5.0)), tau - 0.015 * (i % 3), 0.5 + 0.25 * _h(i, n + 6.0), 10.0)
-	for i in 4:
+	for i in 2:
 		L.thrown("rock%d" % ((i + n) % 3), at, _dir(TAU * _h(i, n + 7.0)) * (0.5 + 0.7 * _h(i, n + 8.0)), 60.0 + 90.0 * _h(i, n + 9.0), tau, 9.0, 0.8)
-	for i in 9:
+	for i in 3:
 		L.thrown("stone%d" % (i % 3), at, _dir(TAU * _h(i, n + 10.0)) * (0.9 + 2.2 * _h(i, n + 11.0)), 120.0 + 180.0 * _h(i, n + 12.0), tau, 16.0, 0.45)
 
 
@@ -462,12 +468,12 @@ static func _end(L: Lay, at: Vector2, f: Vector2, T: float) -> void:
 	var side := Vector2(-f.y, f.x)
 	# (all he held is let go: the ground round him blown clean, harder and harder)
 	if T > 0.25 and T < 2.2:
-		for i in 54:
+		for i in 30:
 			var when := 0.25 + 1.12 * _h(i, 41.0)
 			var a := TAU * _h(i, 42.0)
 			var k := (when - 0.2) / 1.17
 			L.puff(i, at + _dir(a) * (0.5 + 0.8 * _h(i, 43.0)), _dir(a) * (2.0 + 4.5 * k), T - when, 0.55, 8.0, -1)
-			if i % 2 == 0:
+			if i % 5 == 0:
 				L.thrown("stone%d" % (i % 3) if k > 0.5 else "pebble%d" % (i % 3), at + _dir(a) * 0.7, _dir(a) * (1.5 + 3.5 * k), 90.0 + 190.0 * k * _h(i, 44.0), T - when, 17.0)
 	for i in 9:
 		var t: float = T - (0.36 + 0.085 * BURST.find(i))

@@ -81,10 +81,13 @@ for (let s = 0; s < 3; s++) sets[`breath${s}`] = Array.from({ length: 6 }, (_, f
 });
 // ---- solid things, turning ----
 const C = { w: 90, h: 90, ax: 45, ay: 45 };
-const solid = (f: (b: Solid7) => void, rim: string | null = null): Pic => {
+const solid = (f: (b: Solid7) => void, rim: string | null = null, bare = false): Pic => {
   const b = new Solid7();
   f(b);
-  return cut(paint7(b, stage('front', C.ax, C.ay, C), [], C.w, C.h, rim, PINK_GLOW).px, C.ax, C.ay);
+  const { px } = paint7(b, stage('front', C.ax, C.ay, C), [], C.w, C.h, rim, PINK_GLOW);
+  // (no dark line round a stone: the tool's own is taken off)
+  if (bare) for (let i = 0; i < px.d.length; i += 4) if (px.d[i] === 18 && px.d[i + 1] === 15 && px.d[i + 2] === 44) px.d[i + 3] = 0;
+  return cut(px, C.ax, C.ay);
 };
 const turn = (a: number, w: number): [V3, V3, V3] => { const z = norm([Math.sin(w) * Math.sin(a), Math.cos(w) * Math.sin(a), Math.cos(a)]), x = norm(cross(z, [0.3, 0.8, 0.5])); return [x, cross(z, x), z]; };
 // (a stone: a block with its corners knocked off, no two sides alike)
@@ -93,7 +96,7 @@ for (const [n, r, count] of [['pebble', 2.4, 4], ['stone', 5, 6], ['rock', 9.5, 
   const [x, y, z] = turn((f / count) * Math.PI * 2, 0.7 + s);
   const at = (a: number, i: number): V3 => { const n1 = 7, g = (i / n1) * Math.PI * 2 + 0.35 * (h1(s, i, 11) - 0.5), k = [0.55, 1, 0.94, 0.5][a] * (0.72 + 0.42 * h1(s, i, 12)); return add(mul(x, Math.cos(g) * r * k * 1.15), add(mul(y, Math.sin(g) * r * k * 0.86), mul(z, r * ([-0.8, -0.38, 0.34, 0.76][a] + 0.2 * (h1(s, i, a) - 0.5))))); };
   b.loft('r', m, [0, 1, 2, 3].map((a) => Array.from({ length: 7 }, (_, i) => at(a, i))), { cap: [true, true], dk: (i, j) => 0.07 * (h1(i, j, s) - 0.5) });
-}));
+}, null, true));
 // (a length of pipe, hollow, broken at both ends)
 for (let s = 0; s < 3; s++) sets[`shard${s}`] = Array.from({ length: 8 }, (_, f) => solid((b) => {
   const m = b.stuff({ ramp: RAMPS.bone, gain: 1.3 }), d = b.stuff({ ramp: RAMPS.hollow });
