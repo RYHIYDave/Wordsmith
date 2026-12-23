@@ -784,7 +784,7 @@ export function paintHim(move: 'idle' | 'scene', t: number, view: SewView, bare 
     if (move === 'scene' && t > CALL) {
       const u = lin(t, CALL, CAUGHT) ** 1.7;
       const to = himAt('scene', CAUGHT, view).s.handR;
-      const p = add(lerp3(from, to, u), [0, -n * 16 * Math.sin(Math.PI * u), (n < 0 ? 16 : 24) * Math.sin(Math.PI * u)]);
+      const p = add(lerp3(from, to, u), [0, -n * 16 * Math.sin(Math.PI * u), (n < 0 ? 16 : 12) * Math.sin(Math.PI * u)]);
       bits.push(...staffBits(st, p, 38 * Math.sin(Math.PI * u ** 0.8), ft, 1));
     } else bits.push(...staffBits(st, add(from, [0, 0, move === 'scene' ? 5 * smooth(lin(t, RISE, CALL)) : 0]), 0, ft, flare));
   }

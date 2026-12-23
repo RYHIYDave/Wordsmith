@@ -33,8 +33,8 @@ const SCENE := {
 	"hero_out": true,
 	"zoom": 3.0, "toward": 1.0, "up": 30.0, "ease": 10.0,
 	## (the slab and all of it in the frame; then up with him as he goes up, and over to the hero's side, room there for his line)
-	"pan": [[0.0, 6.0, 30.0], [T.SAT, 14.0, 30.0], [T.FALL + 0.05, 14.0, 30.0], [T.SAY, 108.0, 46.0], [T.CALL, 108.0, 64.0]],
-	"line_beside": 34.0,
+	"pan": [[0.0, 6.0, 30.0], [T.SAT, 14.0, 30.0], [T.FALL + 0.05, 14.0, 30.0], [T.SAY - 0.12, 95.0, 30.0], [T.CALL - 0.1, 95.0, 33.0], [T.CALL + 0.22, 95.0, 65.0]],
+	"line_beside": 26.0,
 	"light": {"r": 104.0, "a": 1.0, "up": 26.0, "pool": "#ff4f8a", "pool_a": 0.14, "pool_r": 62.0, "pool_from": -10.0, "pool_in": 0.2},
 	"beats": [
 		{"t": 0.0, "do": "clip", "clip": "scene"},
@@ -65,7 +65,8 @@ const SCENE := {
 		{"t": T.CAUGHT, "do": "sound", "name": "fire", "db": -7.0},
 		{"t": T.CAUGHT, "do": "kick", "n": 1.6},
 		{"t": T.CAUGHT + 0.06, "do": "own", "fn": "circle"},
-		{"t": T.SETTLE - 0.1, "do": "shot", "kind": "both", "zoom": "fit", "most": 1.8, "secs": 0.45},
+		## (one cut, to the two of them: slid over to the hero, the frame had the hero half in it for a quarter of a second)
+		{"t": T.SETTLE - 0.1, "do": "shot", "kind": "both", "zoom": "fit", "most": 1.8, "secs": 0.01},
 		{"t": T.SETTLE - 0.75, "do": "name", "secs": 3.4},
 		{"t": OVER - 0.35, "do": "shot", "kind": "both", "zoom": 1.0, "secs": 0.4},
 		{"t": OVER, "do": "own", "fn": "his_own"},
@@ -103,8 +104,7 @@ static func dust(c, _b) -> void:
 	var FL = load("res://scripts/fx_looks.gd")
 	for i in 6:
 		var p: Vector2 = t.at + (t.w["u"] * (22.0 + 20.0 * i) - t.w["far"] * 22.0) / Sewing.TILE
-		c.m.mgr.fx.smoke(p.x, p.y, 0.4, 2)
-		c.m.mgr.fx.spray(p.x, p.y, 3, PackedColorArray([FL.P["st6"], FL.P["st5"], FL.P["st4"]]), 0.7, 22.0, 1.0)
+		c.m.mgr.fx.spray(p.x, p.y, 7, PackedColorArray([FL.P["st6"], FL.P["st5"], FL.P["st4"]]), 0.7, 22.0, 1.0)
 
 
 ## His fight's own pictures on him again: his last here is their first.
@@ -219,6 +219,8 @@ static func work_at(m) -> Dictionary:
 	var P := Sewing.place(m)
 	if P.is_empty() or look == null or look.stands == null:
 		return {}
+	if load("res://scripts/boss_cine.gd").SWEEP_LOG:
+		print("FLESHMANCER SEWS %s" % P)
 	var name := "fleshmancer_entrance_%s" % P["view"]
 	if not FileAccess.file_exists("%s/%s.json" % [DIR, name]):
 		return {}

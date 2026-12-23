@@ -12,7 +12,8 @@ const HERO_IN := 2.4
 const ALONG := [-54.0, 136.0]
 const ACROSS := [-26.0, 48.0]
 ## (how far the hero stands from where he sews, tiles: the finger ends about 3.9 from him; and how many degrees off the slab's own line)
-const FAR := [9.0, 8.5, 8.0, 7.5, 9.5, 7.0, 6.5]
+## (nine tiles or more first, a little round if it must be: nearer, the hero comes half into the close frame as he goes up)
+const FAR := [[9.0, 9.4], [8.5, 8.0, 7.5, 7.0, 6.5]]
 const OFF := [0.0, 6.0, -6.0, 12.0, -12.0, 18.0, -18.0, 24.0, -24.0, 30.0, -30.0, 36.0, -36.0]
 ## (so far clear of the hall's two walls toward the eye, tiles: nothing of them over the slab)
 const NEAR_WALL := 3.2
@@ -50,10 +51,11 @@ static func place(m) -> Dictionary:
 		var mid := float(d["a"]) + (d["tiles"] as Array).size() / 2.0
 		var gate := Vector2(mid, float(d["plane"])) if d["alongX"] else Vector2(float(d["plane"]), mid)
 		var hero_at := gate + (Vector2(0, inn) if d["alongX"] else Vector2(inn, 0)) * HERO_IN
-		for off in OFF:
-			for far in FAR:
-				for view in ["side", "sideL"]:
-					var at: Vector2 = hero_at - (ways(view)["u"] as Vector2).rotated(deg_to_rad(off)) * float(far)
-					if _clear(m, at, view, map.room(int(d["room"]))):
-						return {"at": at, "view": view, "hero": hero_at, "off": off, "far": far}
+		for fars in FAR:
+			for off in OFF:
+				for far in fars:
+					for view in ["side", "sideL"]:
+						var at: Vector2 = hero_at - (ways(view)["u"] as Vector2).rotated(deg_to_rad(off)) * float(far)
+						if _clear(m, at, view, map.room(int(d["room"]))):
+							return {"at": at, "view": view, "hero": hero_at, "off": off, "far": far}
 	return {}
