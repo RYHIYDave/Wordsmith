@@ -46,6 +46,8 @@
 ##   as the game has them (EVERY WORD ON GEAR: a melded word's two properties in one place, `alsoRolls`; tools/godot_loot.ts).
 extends Node
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const Hero := preload("res://scripts/hero.gd")
 const Words := preload("res://scripts/words.gd")
@@ -3629,7 +3631,7 @@ class _FilmPic extends Node2D:
 			return false
 		var q: Array = Perils._fx["pics"][int(L[i])]
 		position = Vector2(at.x, d * 16.0)
-		_s.texture = Perils._sheet(int(q[0]))
+		Ink.wear(_s, Perils._sheet(int(q[0])))
 		_s.region_rect = Rect2(q[1], q[2], q[3], q[4])
 		_s.offset = Vector2(q[5], q[6])
 		_s.position = Vector2(0.0, at.y - up - d * 16.0)

@@ -29,6 +29,8 @@
 ## below, at the foot (`Pictures`).
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const L := preload("res://scripts/fx_looks.gd")
 const Words := preload("res://scripts/words.gd")
 const LastWords := preload("res://scripts/last_words.gd")
@@ -3698,6 +3700,8 @@ func _stands() -> Variant:
 
 ## A picture's pixels: its sheet's image, cut to its region (kept by sheet).
 func _image_of(tex: Texture2D) -> Image:
+	if Ink.listed(tex):
+		return Ink.image(tex)
 	if tex is AtlasTexture:
 		var at: AtlasTexture = tex
 		var sheet: Texture2D = at.atlas
@@ -4018,12 +4022,14 @@ func look_on(m, sprite: Sprite2D) -> void:
 		if _tint_mat == null:
 			var sh := Shader.new()
 			sh.code = TINT
-			_tint_mat = ShaderMaterial.new()
+			_tint_mat = Ink.shared(ShaderMaterial.new())
 			_tint_mat.shader = sh
 		sprite.material = _tint_mat
+		Ink.dress(sprite, sprite.texture)
 		sprite.self_modulate = Color(tint[0], tint[1])
-	elif sprite.material == _tint_mat and _tint_mat != null:
+	elif _tint_mat != null and Ink.base(sprite.material) == _tint_mat:
 		sprite.material = null
+		Ink.dress(sprite, sprite.texture)
 	# ONE CULLING CUT DOWN: held whole an instant, then in its two halves
 	var c = _cuts.get(m.get_instance_id())
 	if c != null:
@@ -4077,7 +4083,7 @@ func _cut_show(c: Dictionary, sprite: Sprite2D) -> void:
 	node.position = sprite.position
 	var step := CUT_REST if since >= CUT_REST else _ri(since * 60.0) / 60.0
 	node.at = cut_fall(step, c["way"], c["halves"]["top"]["box"], c["halves"]["bot"]["box"])
-	node.modulate = sprite.self_modulate if sprite.material != _tint_mat else Color.WHITE
+	node.modulate = sprite.self_modulate if Ink.base(sprite.material) != _tint_mat else Color.WHITE
 	node.queue_redraw()
 
 

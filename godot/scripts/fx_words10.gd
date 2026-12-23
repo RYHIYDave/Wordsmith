@@ -32,6 +32,8 @@
 ## screen not painted. (What it costs a frame: `--only=looks10`, its line LOOKS10 COST.)
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const L := preload("res://scripts/fx_looks.gd")
 const Words := preload("res://scripts/words.gd")
 const Hero := preload("res://scripts/hero.gd")
@@ -1987,7 +1989,7 @@ func lights() -> void:
 
 func _tint_material() -> ShaderMaterial:
 	if _tint_mat == null:
-		_tint_mat = ShaderMaterial.new()
+		_tint_mat = Ink.shared(ShaderMaterial.new())
 		_tint_mat.shader = Shader.new()
 		_tint_mat.shader.code = TINT
 	return _tint_mat
@@ -2076,7 +2078,7 @@ func _ghost(k: int, pic: Dictionary, x: int, y: int, e: int, col: Color, alpha: 
 	var scale: float = pic["scale"]
 	# (among what stands, just behind him: put in order by whole picture pixels)
 	var back := (float(H["x"]) + float(H["y"])) * 16.0 - e
-	s.texture = pic["tex"]
+	Ink.wear(s, pic["tex"])
 	s.flip_h = pic["flip"]
 	s.scale = Vector2.ONE * scale
 	s.position = Vector2(x * 2.0, back)

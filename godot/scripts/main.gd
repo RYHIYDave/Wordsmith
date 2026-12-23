@@ -1557,6 +1557,11 @@ func _ready() -> void:
 	# (BOSS INTROS, on since 22 Dec 2026, his yes to the Headsman's film: `--bossintros=0` sets it off for a run: boss_cine.gd BOSS_INTROS)
 	if _arg("bossintros") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS = _arg("bossintros") == "1"
+	# (the figures' pictures at a byte a dot, on: `--picturelists=0` the PNGs: ink.gd PICTURE_LISTS)
+	if _arg("picturelists") != "":
+		preload("res://scripts/ink.gd").PICTURE_LISTS = _arg("picturelists") == "1"
+	if _arg("inkwatch") == "1":
+		load("res://scripts/check_ink.gd").watch(self)
 	# (one size on the glass for every line said in an entrance, off: `--lineonesize=1` for a run with it: boss_cine.gd LINE_ONE_SIZE)
 	if _arg("lineonesize") != "":
 		preload("res://scripts/boss_cine.gd").LINE_ONE_SIZE = _arg("lineonesize") == "1"
@@ -5157,6 +5162,23 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (WHAT THE GAME HOLDS IN PICTURES, PLACE BY PLACE: --only=memheld; the engine's count held against the process's: memtruth; check_memory.gd)
 	if _arg("only") == "memheld":
 		await preload("res://scripts/check_memory.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE FIGURES' PICTURES AT A BYTE A DOT, HELD AGAINST THEIR PNGS: check_ink.gd)
+	if _arg("only") == "inksame":
+		await preload("res://scripts/check_ink.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "inkfigures":
+		await preload("res://scripts/check_ink.gd").new().figures(self, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "inkfights":
+		await preload("res://scripts/check_ink.gd").new().fights(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "inkcost":
+		await preload("res://scripts/check_ink.gd").new().cost(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "memleft":
