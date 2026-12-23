@@ -149,6 +149,7 @@ static func stands(P, p: Dictionary) -> void:
 		if D != null:
 			m.set_shader_parameter("box", Vector4(D["dx0"], D["dy0"], D["dw"], D["dh"]))
 			m.set_shader_parameter("drop", _drop_tex(P.map.depth, D))
+			m.set_shader_parameter("drop_soft", _drop_tex(P.map.depth, D))
 			m.set_shader_parameter("has_drop", true)
 		else:
 			m.set_shader_parameter("has_drop", false)
@@ -177,6 +178,7 @@ uniform float edge;
 uniform bool has_drop = false;
 uniform vec4 box;
 uniform sampler2D drop : filter_nearest;
+uniform sampler2D drop_soft : filter_linear;
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
 	if (listed) {
@@ -197,16 +199,20 @@ void fragment() {
 					is_drop = texture(drop, (cell + 0.5) / box.zw).r > 0.5;
 				}
 			}
+			// (the rock's edge is drawn through the middle of its last tiles, not round their corners)
+			if (listed && has_drop) {
+				is_drop = texture(drop_soft, (w - box.xy) / box.zw).r > 0.3;
+			}
 			// (painted anew she is longer in the drop behind the ledge: where rock stands anywhere up the screen from here to the edge, its face is before her)
 			if (behind && has_drop) {
-				for (int i = 1; i < 56 && is_drop; i++) {
-					float dy2 = dy - 10.0 * float(i);
+				for (int i = 1; i < 90 && is_drop; i++) {
+					float dy2 = dy - 6.0 * float(i);
 					if (16.0 * dx + 32.0 * dy2 + 16.0 * edge <= 0.0) {
 						break;
 					}
 					float gy2 = floor(dy2 / 2.0);
-					vec2 cell = floor(at + vec2((gx / 16.0 + gy2 / 8.0) / 2.0, (gy2 / 8.0 - gx / 16.0) / 2.0)) - box.xy;
-					if (cell.x >= 0.0 && cell.y >= 0.0 && cell.x < box.z && cell.y < box.w && texture(drop, (cell + 0.5) / box.zw).r <= 0.5) {
+					vec2 cell = at + vec2((gx / 16.0 + gy2 / 8.0) / 2.0, (gy2 / 8.0 - gx / 16.0) / 2.0) - box.xy;
+					if (cell.x >= 0.0 && cell.y >= 0.0 && cell.x < box.z && cell.y < box.w && texture(drop_soft, cell / box.zw).r <= 0.3) {
 						is_drop = false;
 					}
 				}
