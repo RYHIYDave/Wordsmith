@@ -22,8 +22,10 @@ export const sm = (k: number): number => { const v = clamp(k); return v * v * (3
 
 /** His body: tall, long in the arm, broad through the bare shoulders. */
 export const TA_BODY: Build = buildOf(78, 1, { shoulders: 1.02, chest: 1.0, waist: 0.8, hips: 0.95, legs: 1.02, arms: 1.12, limbs: 0.6 });
+/** HIS SIZE: today's (art/cell_row_figs.ts TK_K). He is built of lengths a sixth longer and seen so much smaller: a picture dot is 1 / TA_K of his own. */
+export const TA_K = 0.83;
 /** His canvas, and the point on it that stands on the floor. */
-export const TA_CANVAS = { w: 320, h: 280, ax: 160, ay: 190 };
+export const TA_CANVAS = { w: 264, h: 236, ax: 132, ay: 160 };
 
 // --- WHAT HE IS MADE OF: seven tones each, darkest first ----------------------------------------------------------------------------------
 /** Iron keys: the moon's blue on them, indigo where it is not. */
@@ -102,7 +104,7 @@ function grip(b: Solid7, name: string, m: number, g: V3, ax: V3, from: V3, r: nu
 
 /** A KEY: a bow one can see through, a shaft, a bit with a notch in it. `c`: the middle of its bow; it hangs along `d`; its flat looks along `n`. */
 export function key(b: Solid7, name: string, m: number, c: V3, d: V3, n0: V3, L: number, seed: number, dk = 0): void {
-  const n = sq(n0, d), a = cross(n, d), R = clamp(L * 0.21, 2.3, 4.7), w = clamp(L * 0.075, 0.9, 1.5), T = 0.55;
+  const n = sq(n0, d), a = cross(n, d), R = clamp(L * 0.23, 2.7, 5.2), w = clamp(L * 0.085, 1.05, 1.75), T = 0.55;
   const P = (h: number, o: number, t = 0): V3 => at3(c, d, h, a, o, n, t);
   // (the bow: round, or a trefoil's three corners)
   const N = 8, tre = seed % 3 === 1;
@@ -110,7 +112,7 @@ export function key(b: Solid7, name: string, m: number, c: V3, d: V3, n0: V3, L:
     const g = ((j + 0.5) / N) * Math.PI * 2, k = tre && j % 2 ? 1.18 : 1;
     return P(-Math.cos(g) * r * k * (tre ? 1 : 0.95), Math.sin(g) * r * k * 1.08, t);
   });
-  b.loft(name, m, [bow(R * 0.5, T), bow(R, T), bow(R, -T), bow(R * 0.5, -T)], { dk: () => dk });
+  b.loft(name, m, [bow(R * (L > 20 ? 0.6 : 0.5), T), bow(R, T), bow(R, -T), bow(R * (L > 20 ? 0.6 : 0.5), -T)], { dk: () => dk });
   // (the shaft, and a collar under the bow)
   b.block(name, m, P((R * 0.9 + L) / 2, 0), mul(d, (L - R * 0.9) / 2), mul(a, w), mul(n, w * 0.8), dk);
   if (L > 11) b.block(name, m, P(R + 1.3, 0), mul(d, 0.7), mul(a, w + 0.9), mul(n, w), dk + 0.1);
@@ -151,7 +153,7 @@ export function chain(b: Solid7, name: string, m: number, pts: readonly V3[], re
 export function solidOf(fr: TaFrame, torch?: V3): Solid7 {
   const { s, x } = fr, b = new Solid7();
   b.fire = TORCH;
-  const iron = b.stuff({ ramp: IRON, gain: 1.7, lift: -0.14, gloss: 0.96, shine: 1, bold: 1.3, takes: 1 });
+  const iron = b.stuff({ ramp: IRON, gain: 1.65, lift: -0.17, gloss: 0.965, shine: 1, bold: 1.3, takes: 1 });
   const rust = b.stuff({ ramp: RUST, gain: 1.5, lift: -0.1, bold: 1.3, takes: 0.9 });
   const brass = b.stuff({ ramp: BRASS, gain: 1.7, lift: -0.09, gloss: 0.94, shine: 2, bold: 1.4, takes: 0.7 });
   const METAL = [iron, rust, brass];
@@ -166,7 +168,7 @@ export function solidOf(fr: TaFrame, torch?: V3): Solid7 {
   const oak = b.stuff({ ramp: OAK, gain: 1.5, lift: 0.08, bold: 1.5 });
   const steel = b.stuff({ ramp: STEEL, gain: 1.6, lift: 0.14, least: 1, gloss: 0.84, shine: 1, bold: 1.8 });
   const black = b.stuff({ ramp: BLACK, takes: 0, bold: 1.2 });
-  const fire = b.stuff({ ramp: FIRE7, takes: 0, glows: true, bold: 2.6, paint: (_u, _v, tn) => (x.eyes > 1.4 ? 6 : x.eyes > 0.7 ? 5 : 4) - tn });
+  const fire = b.stuff({ ramp: FIRE7, takes: 0, glows: true, bold: 2.6, paint: (_u, _v, tn) => (x.eyes > 1.4 ? 5 : x.eyes > 0.7 ? 4 : 3) - tn });
   const [cf, cl, cu] = s.chest, [hf, hl, hu] = s.hips;
   // (his bones given way: a part's points go where its fall takes them)
   const F = (part: string, p: V3): V3 => (x.fall ? x.fall(part, p) : p);
@@ -260,20 +262,20 @@ export function solidOf(fr: TaFrame, torch?: V3): Solid7 {
   // --- HIS HEAD ---------------------------------------------------------------------------------------------------------------------------------------------------
   {
     const [f, l, u] = fr.head.r, hc = fr.head.c, H = (a: number, c: number, d: number): V3 => F('skull', at3(hc, f, a, l, c, u, d));
-    const K = 1.2;
+    const K = 1.3;
     const O = (cx: number, z: number, rx: number, ry: number, n = 10): V3[] => Array.from({ length: n }, (_, j) => { const a = ((j + 0.5) / n) * Math.PI * 2; return H((cx + Math.cos(a) * rx) * K, Math.sin(a) * ry * K, z * K); });
     b.loft('skull', face, [O(-0.6, -3.0, 2.6, 2.4), O(-0.4, -1.4, 4.4, 4.0), O(-0.4, 1.0, 5.2, 4.7), O(-0.4, 4.0, 4.6, 4.2)], { cap: [true, true] });
     // (the face: brow, cheekbones, the muzzle of teeth; the sockets big, a point of fire far back in each)
     b.loft('cheek', face, [[H(5.6, 4.3, 1.6), H(5.6, -4.3, 1.6), H(1, -5.0, 1.6), H(1, 5.0, 1.6)], [H(6.4, 3.8, -1.6), H(6.4, -3.8, -1.6), H(1, -4.9, -1.6), H(1, 4.9, -1.6)], [H(5.8, 2.8, -4.2), H(5.8, -2.8, -4.2), H(1, -3.0, -4.2), H(1, 3.0, -4.2)]], { cap: [true, true] });
-    const teeth = b.stuff({ ramp: BONE, gain: 0.6, lift: 0.36, bold: 1.7, takes: 0.3, paint: (_u, v) => ((v * 7) % 1 < 0.3 ? [black, 2] : 0) });
-    b.quad('teeth', teeth, H(6.0, 2.9, -4.0), H(6.0, 2.9, -5.9), H(6.0, -2.9, -5.9), H(6.0, -2.9, -4.0), 0, -1);
+    const teeth = b.stuff({ ramp: BONE, gain: 0.6, lift: 0.36, bold: 1.7, takes: 0.3, paint: (_u, v) => ((v * 5) % 1 < 0.34 ? [black, 2] : 0) });
+    b.quad('teeth', teeth, H(6.4, 3.2, -4.2), H(6.2, 3.0, -6.6), H(6.2, -3.0, -6.6), H(6.4, -3.2, -4.2), 0, -1);
     for (const S of [1, -1]) {
       const c = [6.3, S * 2.45, 0.2] as const;
       const E = (r: number, o: number): V3[] => Array.from({ length: 8 }, (_, j) => { const a = ((j + 0.5) / 8) * Math.PI * 2; return H(c[0] + o - Math.abs(Math.sin(a) * r) * 0.12, c[1] + Math.sin(a) * r * 0.92, c[2] + Math.cos(a) * r * 1.05); });
-      b.loft(`socket${S}`, black, [E(2.2, -0.6), E(2.05, 0.5)], { cap: [false, true] });
-      if (x.eyes > 0.05) b.ball(`eye${S}`, fire, H(6.9, c[1], c[2] - 0.2), [0.95, 0, 0], [0, 0.95, 0], [0, 0, 0.95], 4, 6);
+      b.loft(`socket${S}`, black, [E(2.45, -0.6), E(2.3, 0.5)], { cap: [false, true] });
+      if (x.eyes > 0.05) b.ball(`eye${S}`, fire, H(6.9, c[1], c[2] - 0.2), [0.7, 0, 0], [0, 0.7, 0], [0, 0, 0.7], 4, 6);
     }
-    b.tri('nose', black, H(6.75, 0, -1.2), H(6.6, 0.9, -3.0), H(6.6, -0.9, -3.0));
+    b.tri('nose', black, H(7.0, 0, -1.4), H(6.9, 1.2, -3.4), H(6.9, -1.2, -3.4));
     // (the jaw: hung from its hinge, never quite shut)
     const JP = (a: number, c: number, d: number): V3 => {
       const g = -(6 + 34 * x.jaw) * D, dx = a - 0.4, dz = d + 2.6;
@@ -291,7 +293,7 @@ export function solidOf(fr: TaFrame, torch?: V3): Solid7 {
     const C = (a: number, c: number, d: number): V3 => F('cap', at3(hc, f, (a - 0.4 + (d - 3) * 0.1) * K, l, c * K, u, (d + 1.2 - a * 0.05) * K));
     const Q = (z: number, rx: number, ry: number): V3[] => Array.from({ length: 12 }, (_, j) => { const a = ((j + 0.5) / 12) * Math.PI * 2; return C(Math.cos(a) * rx, Math.sin(a) * ry, z); });
     b.loft('band', lid, [Q(1.6, 5.7, 5.2), Q(5.6, 5.9, 5.4)], { dk: (_i, j) => (j % 2 ? 0.03 : -0.04) });
-    b.loft('lid', lid, [Q(5.2, 5.9, 5.4), Q(5.3, 6.6, 6.1), Q(6.6, 6.6, 6.1), Q(6.6, 5.4, 4.9), Q(5.6, 5.2, 4.7)], { cap: [false, true], dk: (i) => (i === 1 ? 0.06 : i === 2 ? 0.1 : 0) });
+    b.loft('lid', lid, [Q(5.2, 5.9, 5.4), Q(5.3, 6.6, 6.1), Q(6.6, 6.6, 6.1), Q(6.6, 5.4, 4.9), Q(5.6, 5.2, 4.7), Q(5.7, 0.1, 0.1)], { cap: [false, false], dk: (i) => (i === 1 ? 0.06 : i === 2 ? 0.1 : i >= 3 ? -0.14 : 0) });
     b.loft('peak', lid, [[C(4.6, 4.6, 2.9), C(6.0, 2.6, 2.9), C(6.4, 0, 2.9), C(6.0, -2.6, 2.9), C(4.6, -4.6, 2.9)], [C(6.6, 4.8, 1.9), C(8.9, 2.6, 1.8), C(9.5, 0, 1.8), C(8.9, -2.6, 1.8), C(6.6, -4.8, 1.9)]], { open: true, dk: () => 0.05 });
     for (const v of [-60, -20, 20, 60, 180]) b.block('rivet', steel, C(Math.cos(v * D) * 6.1, Math.sin(v * D) * 5.6, 4.0), mul(f, 0.5), mul(l, 0.5), mul(u, 0.5));
   }
@@ -323,9 +325,14 @@ export function solidOf(fr: TaFrame, torch?: V3): Solid7 {
 }
 const heading2 = (deg: number): V3 => [Math.cos(deg * D), Math.sin(deg * D), 0];
 
+/** A stage seen at his size (TA_K). */
+export function smaller(whole: ReturnType<typeof stage>): ReturnType<typeof stage> {
+  return Object.assign(Object.create(whole) as typeof whole, { at: (p: V3) => whole.at(mul(p, TA_K)), near: (p: V3) => whole.near(mul(p, TA_K)) });
+}
+
 /** HIM, one moment, from one side. */
 export function paintTa(fr: TaFrame, view: PaintView): { px: Px; ax: number; ay: number; at: (p: V3) => [number, number]; b: Solid7; names: readonly string[]; piece: Int32Array; stuff: Int32Array } {
-  const { w: W, h: H, ax, ay } = TA_CANVAS, st = stage(view, ax, ay, TA_CANVAS);
+  const { w: W, h: H, ax, ay } = TA_CANVAS, st = smaller(stage(view, ax, ay, TA_CANVAS));
   // THE TORCH: always to the picture's right, a little nearer than he is, at the height of his breast
   const [x0] = st.at([0, 0, 0]), y0 = st.at([0, 0, 0])[1];
   const rx = norm([st.at([1, 0, 0])[0] - x0, st.at([0, 1, 0])[0] - x0, 0]), tw = norm([st.at([1, 0, 0])[1] - y0, st.at([0, 1, 0])[1] - y0, 0]);

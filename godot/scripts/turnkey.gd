@@ -124,6 +124,8 @@ func _ended(m, a: Dictionary) -> void:
 func died(m) -> void:
 	var hand: int = act["hand"] if act != null else 1
 	var at := KB.Kit.beside(m.world, m.face, hand, 0.15, 0.75)
+	if New.mine(m):
+		at = New.key_at(m)
 	if not m.mgr.map.walkable(floori(at.x), floori(at.y)):
 		at = m.world
 	var key := KB.TempleKey.new()
@@ -133,6 +135,8 @@ func died(m) -> void:
 	key.what = "vaultkey"
 	key.label_text = KEY_NAME
 	m.mgr.stands.add_child(key)
+	if New.mine(m):
+		New.key_hid(key)
 	var r = _row(m)
 	if r != null:
 		r.key_node = key

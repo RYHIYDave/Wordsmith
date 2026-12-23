@@ -8,7 +8,7 @@ import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { encodePng } from './png.mjs';
 const [out, k0, ...rows] = process.argv.slice(2);
 const K = Number(k0), BG = (process.env.BG ?? '34,32,46').split(',').map(Number), FLAT = !!process.env.FLAT;
-const [x0, x1, y0, y1] = (process.env.CROP ?? '100,220,95,205').split(',').map(Number);
+const [x0, x1, y0, y1] = (process.env.CROP ?? '75,190,70,180').split(',').map(Number);
 const cells = rows.map((r) => r.split(',').map((c) => {
   const [mv, i, side] = c.split(':'), t0 = performance.now();
   const p = paintTa(frameOf(TA_MOVES[mv], Number(i)), EIGHT_VIEW[side as keyof typeof EIGHT_VIEW]);

@@ -4,7 +4,7 @@
 // two frames; what follows is long. PLODDING AND BRITTLE: slow to begin, a jolt when a foot comes down; and the keys arrive after him.
 // HIS CLOAK (`cloaksOf`): thirteen strings of links hung from an iron yoke on his shoulders, stepped 240 times a second against his own bones; a key to
 // each link. Nothing in it is drawn by hand: what flings it is the way he moves.
-import { TA_BODY, at3, clamp, mixn, sm, sq, turn } from './turnkey_anew';
+import { TA_BODY, TA_K, at3, clamp, mixn, sm, sq, turn } from './turnkey_anew';
 import type { Cloak, Extra, KeyAt, TaFrame } from './turnkey_anew';
 import { TK_DIE, TK_HOLD, TK_THROW, TK_UNHOOK, TK_WHIRL, TURNKEY_COSH, TURNKEY_PACE } from './cell_row_figs';
 import { hash } from './kit';
@@ -35,9 +35,9 @@ const EASE: Record<Ease, (u: number) => number> = { io: (u) => u * u * (3 - 2 * 
 export const REST: Pose = {
   px: -3, py: 0, pz: -2.2, yaw: -4, pitch: 9, roll: 0, twist: 4, bend: 16, side: 0, hunch: 22, shrug: 0.3,
   nx: 9, ny: 0, nz: 9.5, ft: -4, fu: 12, fr: 3,
-  lhx: 12, lhy: -6, lhz: -9, lo: 1, lu: -0.6, lb: 0.2, rhx: 11, rhy: -12, rhz: -18, ro: 0.9, ru: -0.4, rb: 0.6,
+  lhx: 12, lhy: -6, lhz: -9, lo: 1, lu: -0.6, lb: 0.2, rhx: 9, rhy: -15, rhz: -9, ro: 0.9, ru: -0.7, rb: 0.4,
   lfx: 5, lfy: 2, lfz: 0, lfp: 0, lft: 14, rfx: -4, rfy: -2, rfz: 0, rfp: 0, rft: -18, lk: 8, rk: -10,
-  ca: -64, ce: 50, spin: 0, jaw: 0.12, eyes: 1, lift: 0, over: 0,
+  ca: -100, ce: 34, spin: 0, jaw: 0.12, eyes: 1, lift: 0, over: 0,
 };
 const KEYS = Object.keys(REST) as Key[];
 
@@ -103,7 +103,7 @@ const idle: TaMove = {
 };
 
 // --- HIS WALK: he plods; every step comes down on a stiff leg and the whole bell of keys jolts ----------------------------------------------------------------
-const PACE = TURNKEY_PACE * TILE3, WALK = 8 / 11;
+const PACE = (TURNKEY_PACE * TILE3) / TA_K, WALK = 8 / 11;
 function plod(u0: number): { x: number; z: number; p: number } {
   const u = ((u0 % 1) + 1) % 1, ST = 0.58, far = PACE * WALK * ST;
   if (u < ST) { const p = u > ST - 0.12 ? 22 * ((u - ST + 0.12) / 0.12) : 0; return { x: far * (0.5 - u / ST), z: p * 0.1, p }; }
@@ -120,7 +120,7 @@ const walk: TaMove = {
       ...REST, px: 0, py: -2.0 * Math.cos(a - 1.7), pz: -2.4 + drop, roll: -3 * Math.cos(a - 1.7), side: 3 * Math.cos(a - 1.7), pitch: 12, bend: 17 - drop * 0.7, yaw: -2 - 6 * Math.cos(a), twist: 4 + 10 * Math.cos(a),
       lfx: L.x, lfz: L.z, lfp: L.p, rfx: R.x, rfz: R.z, rfp: R.p, lft: 10, rft: -12,
       nz: 9.5 - drop * 0.35, fu: 11 + drop * 0.8, ft: -2, jaw: 0.12 + 0.16 * Math.exp(-w * 5),
-      lhx: 11 - 2 * Math.cos(a), lhy: -4, lhz: -11 + drop * 0.5, rhx: 9 + 4 * Math.cos(a), rhy: -12, rhz: -18 + drop * 0.6, ca: -60, ce: 48 - 8 * Math.cos(a) + drop * 2.5,
+      lhx: 11 - 2 * Math.cos(a), lhy: -4, lhz: -11 + drop * 0.5, rhx: 8 + 4 * Math.cos(a), rhy: -15, rhz: -9 + drop * 0.6, ca: -98, ce: 34 - 8 * Math.cos(a) + drop * 2.5,
     };
   },
 };
@@ -136,7 +136,7 @@ const WOUND: Partial<Pose> = {
 /** Down: one line from his back heel to the studs, his whole weight and all his keys on it. */
 const STRUCK: Partial<Pose> = {
   px: 5, pz: -20, py: 0, yaw: 14, pitch: 38, bend: 30, twist: 30, side: -4, hunch: 16, shrug: 0.5, nx: 10, ny: -1, nz: 9, ft: 0, fu: 16, fr: 0, jaw: 1, eyes: 2,
-  rhx: 17, rhy: 9, rhz: -16, ro: 0.6, ru: 0.8, rb: 0, ca: 2, ce: -36, lhx: -16, lhy: 13, lhz: 6, lo: 1, lu: 0.4, lb: 0.6,
+  rhx: 17, rhy: 9, rhz: -16, ro: 0.6, ru: 0.8, rb: 0, ca: 2, ce: -32, lhx: -16, lhy: 13, lhz: 6, lo: 1, lu: 0.4, lb: 0.6,
   lfx: 24, lfz: 0, lfp: 0, lfy: 1, rfx: -33, rfz: 4, rfp: 34, rfy: -3, rft: -24, lk: 4, rk: -10,
 };
 const H = TURNKEY_COSH, hC = held(0.46, H - 0.07);
@@ -148,7 +148,7 @@ const attack: TaMove = {
     [0.46, WOUND, 'out'], [H - 0.07, { ...WOUND, px: -16, bend: -19, twist: -40, rhx: -17, ce: -4, ca: 172, lfz: 18 }, 'lin'],
     // (the foot stamped down, the hips, the back; the cosh last)
     [H - 0.034, { ...STRUCK, px: -3, pz: -8, pitch: 14, bend: 0, twist: -10, hunch: 0, rhx: 0, rhy: -5, rhz: 25, ca: 120, ce: 72, rfz: 0, rfp: 10, lhx: 4, lhz: 0 }, 'lin'],
-    [H, STRUCK, 'lin'], [H + 0.07, { ...STRUCK, pz: -24, pitch: 42, bend: 36, rhx: 16, rhz: -20, ce: -40, hunch: 24 }, 'out'], [H + 0.22, { pz: -22, jaw: 0.4 }],
+    [H, STRUCK, 'lin'], [H + 0.15, { ...STRUCK, pz: -21, pitch: 39, bend: 31, rhz: -15.5, ce: -33 }, 'out'], [H + 0.27, { pz: -23, bend: 34, hunch: 24, rhx: 15, jaw: 0.4 }],
     [H + 0.44, { px: 4, pz: -8, pitch: 18, bend: 22, twist: 10, yaw: 0, side: 0, hunch: 24, nx: 9.5, nz: 7, rhx: 15, rhy: -5, rhz: -17, ca: -24, ce: 24, lhx: 6, lhy: 2, lhz: -14, lfx: 14, rfx: -8, rfz: 0, rfp: 0, eyes: 1.2, jaw: 0.2 }],
   ], { rhz: (t) => shiver(t, 0.7, 2) * hC(t), ce: (t) => shiver(t, 2, 1) * hC(t), pz: (t) => shiver(t, 0.4, 4) * hC(t) }),
 };
@@ -156,7 +156,7 @@ const attack: TaMove = {
 // --- THE IRONS: off the hook, round, and round with him, and flung ------------------------------------------------------------------------------------------------
 const T = TK_THROW;
 /** Where he turns on his heels: once round, the way the irons go, till he faces the hero again and lets go. */
-const TURN = [TK_WHIRL + 0.13, T - 0.04] as const;
+const TURN = [TK_WHIRL + 0.13, T - 0.1] as const, LET = 0.05;
 const WHIRL: Partial<Pose> = {
   px: -1, pz: -3, yaw: 6, pitch: -7, bend: -10, twist: 10, side: -4, hunch: -2, shrug: 0, nx: 6, nz: 9, ft: -4, fu: 4, fr: -4, jaw: 0.6, eyes: 1.8,
   lhx: 3, lhy: 3, lhz: 28, lo: 1, lu: 0.3, lb: 0, rhx: -2, rhy: -21, rhz: -10, ro: 1, ru: -0.3, rb: 0.4, ca: -96, ce: -20, lfx: 7, lfy: 3, rfx: -7, rfy: -3,
@@ -171,9 +171,9 @@ const irons: TaMove = {
   pose: beats(T + 0.7, [
     [0.16, { px: -4, pz: -6, twist: 20, yaw: 8, bend: 18, lhx: 7, lhy: 0, lhz: 1, lo: 1, lu: -0.3, lb: 0, ft: 18, fu: -4, rhx: 8, rhy: -14, rhz: -16, ca: -60, ce: 30 }],
     [TK_UNHOOK, { px: -4, pz: -7, twist: 24, lhx: 8, lhy: 2, lhz: -2, ft: 14 }],
-    [TK_WHIRL + 0.1, { ...WHIRL, px: -5, pz: -5, lhz: 24 }, 'out'], [TURN[0], WHIRL], [TURN[1], { ...WHIRL, px: -5, pz: -5, pitch: -12, bend: -14, twist: 18, jaw: 0.9 }, 'lin'],
-    [T, { ...FLUNG, px: 0, pz: -7, pitch: 6, bend: 0, twist: 0, yaw: -4, lhx: 10, lhy: 5, lhz: 25, lfz: 2, lfp: 16, lfx: -8, rfx: 16, hunch: 0 }, 'lin'],
-    [T + 0.067, FLUNG, 'lin'], [T + 0.14, { ...FLUNG, px: 18, pz: -17, pitch: 42, bend: 24, twist: -40, lhx: 23, lhy: -15, lhz: -12, lfz: 12, lfp: 60, hunch: 20 }, 'out'], [T + 0.24, { lfz: 8, pz: -16 }],
+    [TK_WHIRL + 0.1, { ...WHIRL, px: -5, pz: -5, lhz: 24 }, 'out'], [TURN[0], WHIRL], [T - LET, { ...WHIRL, px: -11, pz: -4, yaw: 24, pitch: -18, bend: -18, twist: 34, side: -6, lhx: -9, lhy: 12, lhz: 21, lfx: -4, rfx: 9, rfz: 9, jaw: 0.9 }, 'lin'],
+    [T - 0.017, { ...FLUNG, px: 2, pz: -7, yaw: 4, pitch: 6, bend: -2, twist: 8, hunch: 0, lhx: 8, lhy: 14, lhz: 20, lfz: 1, lfp: 14, lfx: -12, rfx: 20 }, 'lin'],
+    [T, FLUNG, 'lin'], [T + 0.14, { ...FLUNG, px: 18, pz: -17, pitch: 42, bend: 24, twist: -40, lhx: 23, lhy: -15, lhz: -12, lfz: 12, lfp: 60, hunch: 20 }, 'out'], [T + 0.24, { lfz: 8, pz: -16 }],
     [T + 0.46, { px: 6, pz: -7, pitch: 16, bend: 20, twist: 4, yaw: 0, hunch: 24, nx: 9.5, ny: 0, nz: 7, lhx: 5, lhy: 5, lhz: 0, lo: 1, lu: 0, lb: 0.3, rhx: 11, rhy: -12, rhz: -16, ca: -50, ce: 40, lfx: -2, lfz: 0, lfp: 0, rfx: 12, eyes: 1.2, jaw: 0.2 }],
     [T + 0.56, { lhx: 7, lhy: 1, lhz: 0 }],
   ], {
@@ -236,10 +236,10 @@ export function stoodAt(m: TaMove, t0: number): Stood {
 }
 
 // --- HIS CLOAK -----------------------------------------------------------------------------------------------------------------------------------------------------------
-const COLS = 11, ROWS = 7, LINK = 7.5, OPEN = 58;
+const COLS = 11, ROWS = 7, LINK = 7.0, OPEN = 58;
 const degOf = (j: number): number => OPEN + (j / (COLS - 1)) * (360 - 2 * OPEN);
 /** How long the keys of a row are; the rows from his neck to his hem. */
-const LONG = [8, 9.5, 11.5, 14, 17, 15, 12];
+const LONG = [8, 9.5, 11.5, 14, 17, 15, 13];
 type Yoke = { a: V3[]; b: V3[] };
 /** The iron yoke on his shoulders: where each string begins at his neck, and where it goes over the edge. */
 function yokeOf(s: Skeleton): Yoke {
@@ -276,6 +276,14 @@ function keysOf(N: readonly (readonly V3[])[], V: readonly (readonly V3[])[], ax
     let L = great ? 22 + 4 * h(7) : LONG[i] * (0.86 + 0.3 * h(8));
     // (none through the floor)
     if (d[2] < -0.05) L = Math.min(L, Math.max(6, (c[2] - 1.2) / -d[2]));
+    // (at the hem each hangs free, every other one lower: the teeth of keys are his outline)
+    if (i === ROWS - 1) L = Math.min(L + (j % 2 ? -3 : 3), d[2] < -0.05 ? Math.max(6, (c[2] - 1.4) / -d[2]) : 99);
+    // (AND TWO AS LONG AS HIS ARM, one over each shoulder's end, the ring of its bow standing clear of him)
+    if (i === 1 && (j === 1 || j === COLS - 2)) {
+      const o = outOf(ax, p), f = norm(cross(o, [0, 0, 1]));
+      out.push({ c: at3(p, o, 4.6, [0, 0, 1], 1.6), d: norm(at3(d0, o, 0.05 + sp * 0.2, f, 0.3 * sp * Math.sin(t * 17 + j))), n: turn(f, d0, 14 * sp * Math.sin(t * 13 + j)), L: 26, m: j === 1 ? 2 : 0, seed: seed * 2 + 1 });
+      continue;
+    }
     out.push({ c, d, n: turn(n, d, tw), L, m: h(9) > 0.8 ? 2 : h(9) > 0.63 ? 1 : 0, seed });
   }
   return out;
@@ -311,7 +319,7 @@ export function cloaksOf(m: TaMove): Cloak[] {
     return add(b0, [o[0] * (i - 1) * 0.8, o[1] * (i - 1) * 0.8, -(i - 1) * LINK]) as V3;
   }));
   let V: V3[][] = N.map((c) => c.map(() => [0, 0, 0] as V3));
-  const keep = (t: number, ax: Axis): void => { out.push({ keys: keysOf(N, V, ax, t), skin: N.map((c) => c.map((p, i) => add(p, i < 2 ? [0, 0, -1.4] : mul(outOf(ax, p), -1.2)))) }); };
+  const keep = (t: number, ax: Axis): void => { out.push({ keys: keysOf(N, V, ax, t), skin: N.map((c) => c.slice(0, ROWS - 1).map((p, i) => add(p, i < 2 ? [0, 0, -1.4] : mul(outOf(ax, p), -1.2)))) }); };
   const steps = Math.round((lead + m.long) / dt) + 2;
   let next = 0;
   for (let n = 0; n <= steps && out.length < m.n; n++) {
@@ -377,8 +385,8 @@ export const REACH = 25;
 const TURNS = 2.25;
 /** The irons whirled: how far they are out and which way, `t` seconds into the move (0 his front, 90 his left; the floor's own axes). */
 function whirl(s: Skeleton, t: number): NonNullable<Extra['irons']> {
-  const p = clamp((t - TK_WHIRL) / (T - TK_WHIRL)), g = 90 - 40 - 360 * TURNS * ((1 - (1 - p) ** 1.5) - 1), out = ramp(t, TK_WHIRL - 0.03, TK_WHIRL + 0.17);
-  const flat: V3 = heading(g, 8 + 8 * Math.sin(g * D)), dir = norm(lerp3([0.25, 0.1, -1], flat, out)), back: V3 = [Math.sin(g * D), -Math.cos(g * D), 0], R = REACH * (0.6 + 0.4 * out);
+  const last = clamp((t - (T - LET)) / LET), g = last > 0 ? 172 - 166 * last : 172 + 360 * TURNS * (1 - clamp((t - TK_WHIRL) / (T - LET - TK_WHIRL))) ** 1.15, out = ramp(t, TK_WHIRL - 0.03, TK_WHIRL + 0.17);
+  const flat: V3 = heading(g, (8 + 8 * Math.sin(g * D)) * (1 - last)), dir = norm(lerp3([0.25, 0.1, -1], flat, out)), back: V3 = [Math.sin(g * D), -Math.cos(g * D), 0], R = REACH * (0.6 + 0.4 * out);
   const path = Array.from({ length: 9 }, (_, i) => at3(s.handL, dir, (R * i) / 8, mul(back, -1), 3.4 * out * Math.sin((i / 8) * 1.7)));
   const end = path[8], w = norm(sub(path[8], path[7])), side = sq(back, w), up = cross(w, side);
   const c1 = at3(end, w, 5.2, side, 2.6), c2 = at3(end, w, 4.4, side, -4.0, up, 1.4);
@@ -392,7 +400,7 @@ function hooked(s: Skeleton, t: number, sway: number): NonNullable<Extra['irons'
   return { path: [e1, lerp3(e1, h, 0.5), h, lerp3(e2, h, 0.5), e2], cuffs: [[add(e1, [0.2, 0.4, -4.6]), norm([0.7, 0.7, 0]), [0, 0, 1]], [add(e2, [0.4, -0.4, -4.6]), norm([0.95, -0.3, 0]), [0, 0, 1]]] };
 }
 /** Where the irons are let go (his own space): their nearer shackle at the moment of the throw. */
-export function throwFrom(): V3 { return whirl(stoodAt(irons, T).s, T).cuffs[0][0]; }
+export function throwFrom(): V3 { return mul(whirl(stoodAt(irons, T).s, T).cuffs[0][0], TA_K); }
 
 // --- HIS BONES GIVEN WAY ------------------------------------------------------------------------------------------------------------------------------------------------
 const PART: Readonly<Record<string, readonly [number, number, number, number]>> = {
@@ -437,7 +445,8 @@ export function frameOf(m: TaMove, i: number): TaFrame {
       x.cosh = norm(lerp3(b.cosh, heading(-24, -2), Math.max(f * 0.5, k)));
     }
     if (t > DIE.bones) { x.fall = fallOf(t, g); x.irons = null; x.eyes = t < DIE.bones + 0.3 ? p.eyes : 0; }
-    if (t >= DIE.last - 0.25) {
+    // (his last pictures are without it: from there on the game's own key lies in its place, turnkey_anew.gd key_hid)
+    if (t >= DIE.last - 0.25 && i < m.n - 2) {
       // THE VAULT'S KEY: down out of the keys on to its bit, spinning like a coin, lower and lower, and flat
       const u = clamp((t - DIE.last) / (DIE.still - DIE.last)), f = clamp((t - DIE.last + 0.25) / 0.25), over = u < 1 ? 0.02 + 0.5 * u ** 3 : 1;
       x.last = { c: [22 + 14 * f, 0, mixn(46, 25 - 10 * u ** 3, f * f)], turn: 1500 * (u - 0.32 * u * u) + 40, over: t >= DIE.still ? sm((t - DIE.still) / 0.1) * 0.48 + 0.52 : over };

@@ -15,7 +15,7 @@ const ROW := "res://assets/cellrow/"
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
 const KEEP_MS := 3000
 ## Where the cosh comes down, tiles before him.
-const COSH_AT := 1.45
+const COSH_AT := 1.35
 const PINK := [Color("#7a1058"), Color("#c0206a"), Color("#ff4f8a"), Color("#ff9a62"), Color("#ffe08a")]
 const DUST := [Color("#2c2c4a"), Color("#474a68"), Color("#6c7288"), Color("#969eac")]
 static var _tex := {}
@@ -48,6 +48,7 @@ static func shows(m) -> void:
 	var S: Sprite2D = m._sprite
 	if S.material == null or not S.material.has_meta("clips"):
 		S.material = All.ink(load("%s/%s_ink.png" % [DIR, DRAWN]))
+	_sounds(m)
 	if m.dead:
 		var k: float = clampf((m._dead_for - 2.4) / 0.6, 0.0, 1.0)
 		S.modulate = Color.WHITE.lerp(Color(0.62, 0.62, 0.74), k)
@@ -64,6 +65,38 @@ static func shows(m) -> void:
 		m.art.want("idle", m.art.side_of(f.x, f.y, true)[0])
 	if m.life < m.max_life * 0.4:
 		m.art.want("die", here)
+
+
+## His keys, heard: as he whirls, as the cosh comes down on them, and as the cloak pours. [list, seconds, sound, how loud (dB), how high]
+const SOUNDS := [["irons", 0.34, "f3_chains", -7.0, 1.35], ["irons", 0.7, "f3_chains", -8.0, 1.6], ["attack", 0.84, "f3_chains", -9.0, 1.5], ["die", 0.14, "chain_snap", -7.0, 1.6],
+	["die", 1.16, "f3_chains", -3.0, 1.2], ["die", 1.42, "coin", 0.0, 0.6], ["die", 1.6, "coin", -4.0, 0.8]]
+
+
+static func _sounds(m) -> void:
+	var t: float = m._anim_t
+	var was: Array = m.get_meta("heard", ["", 0.0])
+	var from: float = float(was[1]) if was[0] == m._list and t >= float(was[1]) else -1.0
+	m.set_meta("heard", [m._list, t])
+	if m.mgr.sfx == null or not m.visible:
+		return
+	for q in SOUNDS:
+		if q[0] == m._list and from < q[1] and t >= q[1] and t < float(q[1]) + 0.2:
+			m.mgr.sfx.play(q[2], q[3], q[4])
+
+
+## THE VAULT'S KEY, left spinning where he fell, IS the one the hero takes: it lies where his pictures spin it, and is not drawn as the game's own till
+## they have laid it flat. (When it may be taken is as ever.)
+const SPUN := 0.76
+const LAID := 2.36
+
+
+static func key_at(m) -> Vector2:
+	return m.world + Vector2.from_angle(snappedf(m.face.angle(), PI / 4.0)) * SPUN
+
+
+static func key_hid(key: Node2D) -> void:
+	key.modulate.a = 0.0
+	key.create_tween().tween_property(key, "modulate:a", 1.0, 0.05).set_delay(LAID)
 
 
 # --- WHAT HE SENDS OUT (cell_row.gd _draw_air) -------------------------------------------------------------------------------------------------
@@ -129,14 +162,14 @@ static func thud(air: CanvasItem, at: Vector2, t: float) -> void:
 		var out := 1.0 - (1.0 - k) * (1.0 - k)
 		for i in 9:
 			var a := TAU * (i + 0.7 * _h(i, 3)) / 9.0
-			var r := (10.0 + 30.0 * out) * (0.7 + 0.5 * _h(i, 5))
+			var r := (18.0 + 26.0 * out) * (0.7 + 0.5 * _h(i, 5))
 			var c := o + Vector2(cos(a) * r, sin(a) * r * 0.5 - 5.0 * out * _h(i, 6))
-			var s := (7.0 + 6.0 * _h(i, 7)) * (1.0 - 0.75 * k)
+			var s := (5.0 + 5.0 * _h(i, 7)) * (1.0 - 0.75 * k)
 			var pts := PackedVector2Array()
 			for j in 6:
 				var g := TAU * j / 6.0 + a
 				pts.append((c + Vector2(cos(g) * s * (0.55 + 0.7 * _h(i * 7 + j, 8)), sin(g) * s * 0.55 * (0.55 + 0.7 * _h(i * 7 + j, 9)))).round())
-			air.draw_colored_polygon(pts, Color(DUST[1 + i % 3], 0.85 * (1.0 - k)))
+			air.draw_colored_polygon(pts, Color(DUST[i % 3], 0.7 * (1.0 - k)))
 	for i in 12:
 		var life := 0.28 + 0.22 * _h(i, 1)
 		if t > life:
