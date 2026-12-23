@@ -6,16 +6,19 @@
 ##     most of it is floor, and THE ICE IS REAL GROUND WHILE IT LIES THERE (`_ground`): he walks everywhere he sees ice. Never where the
 ##     ice would join two stretches of the floor that are far apart by foot; one left on it as it shuts is carried in with the rim.
 ##   IT OPENS as he comes within TOUCH of it: to OPEN tiles in OPEN_IN seconds.
-##   IT SHUTS: SHUT tiles a second, whether he is in it or not. A kill (GIVES) runs the rim back out, never past MOST.
+##   IT SHUTS: SHUT tiles a second, whether he is in it or not, times his hero's own number (PULL_AT). LIFE TAKEN HOLDS IT (GIVES): what
+##     he takes off one of them runs the rim out at once by that share of what its whole life gives, its death the rest; never past MOST.
 ##   WHAT COMES OUT: waves of WAVE over the rim, no more than AT_ONCE on their feet, of the floor's own strength.
 ##     Fewer as it draws in; one off the ice melts, and gives nothing.
-##   HELD OPEN for HOLD seconds: its guardian. The rim holds still while it lives. Beaten, the page mends itself and leaves a chest.
+##   HELD OPEN for HOLD seconds: its guardian. The rim is thrown out to CHIEF_R as it steps through, and then draws in again (CHIEF_PULL),
+##     and its place's own keep coming, one or two at a time (CHIEF_EVERY): it must be beaten before the page shuts. Beaten, the page mends
+##     itself and leaves a chest.
 ##   SHUT TOO EARLY (under GONE tiles): it snaps shut and what came out of it melts. Nothing is lost.
 ##   NOTHING OF IT IS SAVED: a game brought back onto the floor has none (main.gd _visit_kept); the app only put away, it is shut as he
 ##     comes back.
 ## WHAT IT PAYS (the floor's fairness): no gold and no things from what comes out. Of the experience of a plain one of the floor's: a SHARE
-##   for each of the first PAID kills and none after; the guardian CHIEF_XP. In all at most 12 plain ones' worth. The chest is the prize: a
-##   rare piece or better, a word, and a vault's chest's gold.
+##   for each of the first PAID kills and none after; the guardian CHIEF_XP. In all at most 12 plain ones' worth. The chest is the prize
+##   (`prize`): a rare piece of the next floor's, a vault's chest's gold, and one time in WORD_IN a word.
 extends Node2D
 
 const Look := preload("res://scripts/rift.gd")
@@ -24,8 +27,16 @@ const Iso := preload("res://scripts/iso.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const DIR := "res://assets/rift/"
 
-const FROM := 2
+## (HOW OFTEN: one visit in so many of a floor; of an endless level)
 const ONE_IN := 3
+const ONE_IN_ENDLESS := 3
+## (none on the floors before this one until he has come as far as it)
+const FIRST := 3
+## (its middle never nearer the floor's end than this: ten tiles from its rim at its widest)
+const END_OFF := 17.5
+const WORD_IN := 3
+## (the floor its monsters are at their lightest on: LIGHT)
+const FROM := 2
 const TOUCH := 1.25
 const OPEN := 6.2
 const OPEN_IN := 0.5
@@ -39,7 +50,17 @@ const WIDE := 0.16
 const LULL := 4.5
 const FEW := 4
 const MOST := 7.5
-const GIVES := {"small": 0.2, "big": 0.4, "rare": 0.8}
+const GIVES := {"small": 0.2, "big": 0.4, "rare": 0.8, "chief": 3.0}
+## HOW HARD IT PULLS AT EACH HERO (times SHUT): measured, so that a steady hand holds it about two times in three with every one of them
+const PULL_AT := {"warrior": 1.0, "mage": 1.0, "brawler": 1.0, "tinkerer": 1.0, "warlock": 1.0, "ranger": 1.0}
+## ITS GUARDIAN'S FIGHT: how wide the page is torn as it comes; how hard it draws in then, tiles a second; seconds between its place's
+## own, and how many of them at once
+const CHIEF_R := 5.6
+const CHIEF_PULL := 0.3
+const CHIEF_EVERY := 2.4
+const CHIEF_CROWD := 6
+## (what a blow of its guardian's costs him: shares of his whole life, his armour reckoned with, for a blow at x1)
+const CHIEF_BLOW := [0.25, 0.27]
 const GONE := 0.9
 const HOLD := 35.0
 const AT_ONCE := 24
@@ -49,6 +70,8 @@ const LIGHT := 0.45
 const PAID := 40
 const CHIEF_XP := 6.0
 const HEAR := 13.0
+## (how near its chest's middle he can stand, tiles)
+const CHEST_R := 1.05
 ## (seconds of its guardian's fall seen before it goes to ink)
 const FALLS := 1.0
 
@@ -59,6 +82,7 @@ const PLACES := {
 	"mere": {
 		"on": [6, 7, 8, 10, 11, 12, 13, 14, 15],
 		"line": "A tear in the page. It is cold in there.",
+		"held": "In the ice: %s.",
 		"films": ["wolf", "deer", "brute", "skeleton"],
 		"kinds": [
 			{"kind": "wolf", "of": "floor9", "fig": "riftwolf", "n": 18, "life": 0.45, "dmg": 0.75, "wide": 0.95, "gives": "small"},
@@ -67,14 +91,15 @@ const PLACES := {
 			{"kind": "brute", "of": "floor1v4", "fig": "riftbrute", "n": 2, "life": 1.8, "dmg": 1.2, "wide": 1.5, "gives": "big"},
 		],
 		"rare": {"kind": "brute", "of": "floor1v4", "fig": "riftbrute", "n": 1, "life": 4.0, "dmg": 1.5, "wide": 1.6, "gives": "rare", "name": "Winter Troll"},
-		"chief": {"kind": "winterwolf", "fig": "winterwolf", "life": 24.0, "dmg": 1.9, "wide": 2.0, "gives": "rare", "name": "The Winter Wolf",
+		"chief": {"kind": "winterwolf", "fig": "winterwolf", "life": 24.0, "dmg": 1.9, "wide": 2.0, "gives": "chief", "name": "The Winter Wolf",
 			"def": {"kind": "winterwolf", "name": "The Winter Wolf", "life": 320, "dmgMin": 14, "dmgMax": 20, "speed": 2.4, "radius": 0.9, "range": 2.4,
 				"windup": 0.66, "cooldown": 1.6, "xp": 240, "ranged": false, "projSpeed": 0, "keepMax": 0, "element": "phys", "aoe": 0, "size": "boss"}},
 	},
 	# (the open dunes, torn into the dark and the green: its six, art/desert-monsters)
 	"dunes": {
-		"on": [2, 3, 4, 5, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+		"on": [1, 2, 3, 4, 5, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
 		"line": "A tear in the page. The heat pours out of it.",
+		"held": "Under the sand: %s.",
 		"films": ["devil"],
 		"kinds": [
 			{"kind": "dune_jackal", "rush": "res://scripts/rift_jackal.gd", "fig": "riftjackal", "n": 17, "life": 0.45, "dmg": 0.7, "wide": 0.95, "gives": "small"},
@@ -84,7 +109,7 @@ const PLACES := {
 			{"kind": "dune_devil", "fig": "riftdevil", "n": 2, "life": 1.4, "dmg": 0.95, "wide": 1.2, "gives": "big"},
 		],
 		"rare": {"kind": "dune_raider", "rush": "res://scripts/rift_raider.gd", "fig": "riftraider", "n": 1, "life": 4.0, "dmg": 1.5, "wide": 1.3, "gives": "rare", "name": "Raider Captain", "look": 1.35},
-		"chief": {"kind": "dune_giant", "rush": "res://scripts/rift_giant.gd", "fig": "riftgiant", "life": 24.0, "dmg": 1.9, "wide": 2.2, "gives": "rare", "name": "The Sand Giant", "speed": 1.35},
+		"chief": {"kind": "dune_giant", "rush": "res://scripts/rift_giant.gd", "fig": "riftgiant", "life": 24.0, "dmg": 1.9, "wide": 2.2, "gives": "chief", "blow": 1.15, "name": "The Sand Giant", "speed": 1.35},
 	},
 }
 const Dunefolk := preload("res://scripts/dunefolk/folk.gd")
@@ -97,6 +122,9 @@ static var sure := false
 static var at_for := Vector2.INF
 static var hold_for := HOLD
 static var place_for := ""
+static var pull_for := 0.0
+static var chief_pull_for := CHIEF_PULL
+static var word_for := -1
 
 var main
 var map: FloorMap
@@ -139,6 +167,8 @@ var _rustle := 0.0
 var _thin := 0.0
 var _lull := LULL
 var _second := false
+var _felt := 0.0
+var _more := 0.0
 var _strip: Strip = null
 var _him: Him = null
 var _warmed := false
@@ -152,9 +182,14 @@ static func wanted(game, where: String, seed: int) -> bool:
 		return false
 	if sure:
 		return true
-	if int(game.map.depth) < FROM or str(game._visit_kept.get("place", "")) == where:
+	if str(game._visit_kept.get("place", "")) == where or not allowed(int(game.map.depth), game.in_endless, int(game.loot.cleared)):
 		return false
-	return absi(hash("rift %d %s" % [seed, where])) % ONE_IN == 0
+	return absi(hash("rift %d %s" % [seed, where])) % (ONE_IN_ENDLESS if game.in_endless else ONE_IN) == 0
+
+
+## Whether floor `depth` may have one: not floors 1 and 2 on his first way through (`cleared`: the deepest floor he has come into, less one).
+static func allowed(depth: int, endless: bool, cleared: int) -> bool:
+	return endless or depth >= FIRST or cleared >= FIRST - 1
 
 
 ## Laid as the floor is (main.gd _build). `mdata` its monsters. Whether it found a place.
@@ -283,7 +318,10 @@ func _keep_off(mdata: Dictionary) -> Array:
 			K.append([Vector2(float(q["x"]), float(q["y"])), far])
 	for q in [map.waypoint, map.body, map.jar, map.captain_jar, map.captain, map.stone, map.landing]:
 		put.call(q, 10.0)
-	for l in [map.stairs, map.levers, map.doors, map.hazards]:
+	# (the floor's end: its stairwell, or its way on)
+	for q in ends():
+		K.append([q, END_OFF])
+	for l in [map.levers, map.doors, map.hazards]:
 		for q in l:
 			put.call(q, 9.0)
 			if q is Dictionary and q.get("way") is Array:
@@ -304,6 +342,26 @@ func _keep_off(mdata: Dictionary) -> Array:
 				if h.has(k):
 					K.append([Vector2(float(h[k]["x"]) + float(h[k]["w"]) / 2.0, float(h[k]["y"]) + float(h[k]["h"]) / 2.0), maxf(float(h[k]["w"]), float(h[k]["h"])) * 0.6 + MOST])
 	return K
+
+
+## The floor's way on, whichever it has (ways.gd): its stairwell's places, its door, its cave, its cage's shaft, its path on. [where, ...]
+func ends() -> Array:
+	var L: Array = map.stairs.duplicate()
+	var W: Dictionary = map.ways if map.ways is Dictionary else {}
+	for k in ["stairs", "shaft", "onward"]:
+		if W.get(k) is Array:
+			L.append_array(W[k])
+		elif W.get(k) is Dictionary:
+			L.append(W[k])
+	var out_at: Array = []
+	for q in L:
+		if q is Dictionary and q.has("x"):
+			out_at.append(Vector2(float(q["x"]) + 0.5, float(q["y"]) + 0.5))
+	for k in ["exit", "cave"]:
+		if W.get(k) is Dictionary:
+			for i in W[k].get("tiles", []):
+				out_at.append(Vector2(int(i) % map.w + 0.5, int(i) / map.w + 0.5))
+	return out_at
 
 
 func _clear(c: Vector2, keep: Array) -> bool:
@@ -353,6 +411,7 @@ func _one_ground(c: Vector2) -> bool:
 # --- each frame ---
 
 func _process(dt: float) -> void:
+	_off_chest(dt)
 	if phase == "" or phase == "done" or hero == null or not is_instance_valid(hero):
 		return
 	t += dt
@@ -371,7 +430,7 @@ func _process(dt: float) -> void:
 		"snapping":
 			_snapping(dt)
 		"chest":
-			_at_chest()
+			_at_chest(dt)
 	if look != null and is_instance_valid(look):
 		_ground()
 		_hold_in()
@@ -504,17 +563,7 @@ func _open(dt: float) -> void:
 		if far != null:
 			out.erase(far)
 			_melts(far["m"])
-	# (what the kills have given runs out quickly; all the while it draws shut)
-	var give := minf(_owed, 3.2 * dt)
-	_owed -= give
-	look.R = minf(MOST, look.R + give - pull() * dt)
-	look.strain(clampf((OPEN - look.R) / 5.0, 0.0, 1.0) * (0.35 if give > 0.0 else 1.0), clampf((2.6 - look.R) / 1.4, 0.0, 1.0))
-	_rustle -= dt
-	if look.R < 3.6 and _rustle <= 0.0:
-		_rustle = lerpf(0.35, 1.3, clampf((look.R - 1.0) / 2.6, 0.0, 1.0))
-		_play("page_turn", -9.0, _rng.randf_range(1.1, 1.5))
-	if look.R <= GONE:
-		_snap()
+	if _drawn_in(dt, pull()):
 		return
 	if held >= hold_for:
 		_call_chief()
@@ -529,6 +578,39 @@ func _open(dt: float) -> void:
 		_second = true
 		_queue.push_front(P["rare"])
 	_come_out(dt)
+
+
+## The rim, a frame: what has been given runs out quickly; all the while it draws in, `by` tiles a second. Whether it has shut.
+func _drawn_in(dt: float, by: float) -> bool:
+	var give := minf(_owed, 3.2 * dt)
+	_owed -= give
+	look.R = minf(MOST, look.R + give - by * dt)
+	look.strain(clampf((OPEN - look.R) / 5.0, 0.0, 1.0) * (0.35 if give > 0.0 else 1.0), clampf((2.6 - look.R) / 1.4, 0.0, 1.0))
+	_rustle -= dt
+	if look.R < 3.6 and _rustle <= 0.0:
+		_rustle = lerpf(0.35, 1.3, clampf((look.R - 1.0) / 2.6, 0.0, 1.0))
+		_play("page_turn", -9.0, _rng.randf_range(1.1, 1.5))
+	if look.R <= GONE:
+		_snap()
+		return true
+	return false
+
+
+## LIFE TAKEN HOLDS IT: what has come off `o` since the last frame runs the rim out by that share of what its whole life gives (one that
+## heals gives nothing twice). The rim breaks out on its side as enough of it is gathered.
+func _taken(o: Dictionary) -> void:
+	var m = o["m"]
+	var now := clampf(m.life / maxf(1.0, m.max_life), 0.0, 1.0)
+	var was := float(o.get("left", 1.0))
+	if now >= was:
+		return
+	o["left"] = now
+	var by := (was - now) * float(GIVES[o["gives"]])
+	_owed = minf(_owed + by, MOST)
+	_felt += by
+	if _felt > 0.09:
+		look.surge((m.world - at).angle(), 0.35 + _felt)
+		_felt = 0.0
 
 
 # --- what comes out ---
@@ -584,7 +666,12 @@ func _come_out(dt: float) -> void:
 
 ## How hard it draws shut now, tiles a second.
 func pull() -> float:
-	return (SHUT + SHUT_MORE * clampf(held / HARD, 0.0, 1.0)) * maxf(0.4, 1.0 + (R() - 4.0) * WIDE)
+	return (SHUT + SHUT_MORE * clampf(held / HARD, 0.0, 1.0)) * maxf(0.4, 1.0 + (R() - 4.0) * WIDE) * his_pull()
+
+
+## This hero's own number (PULL_AT).
+func his_pull() -> float:
+	return pull_for if pull_for > 0.0 else float(PULL_AT.get(hero.cls, 1.0))
 
 
 ## How many may be on their feet: AT_ONCE on the whole circle, fewer as it draws in, so that the ice and its edge are seen to the last.
@@ -614,7 +701,7 @@ func _make(q: Dictionary, p: Vector2):
 	# (lighter on the first floors, where he has not the reach of his words yet: LIGHT of it on floor 2, all of it from floor 8)
 	var life := maxf(1.0, roundf(float(_plain["life"]) * float(q["life"]) * lerpf(LIGHT, 1.0, clampf((float(map.depth) - FROM) / 6.0, 0.0, 1.0))))
 	var dmg := float(_plain["dmg"]) * float(q["dmg"])
-	var rare: bool = q["gives"] == "rare"
+	var rare: bool = q["gives"] in ["rare", "chief"]
 	# (no `xp`: the game's own mark of one that was called up, which leaves nothing)
 	var d := {"kind": kind, "x": p.x, "y": p.y, "fx": way.x, "fy": way.y, "r": float(D["radius"]), "life": life, "maxLife": life, "dmgMin": dmg, "dmgMax": dmg * 1.4,
 		"speed": float(q.get("speed", D["speed"])), "packId": 991000, "boss": false, "champion": false, "elite": rare, "words": [], "half": [], "carries": [],
@@ -637,7 +724,12 @@ func _make(q: Dictionary, p: Vector2):
 	if kind == "deer":
 		# (its bramble lane is floor 9's own, brown and green: here it fights with its antlers alone)
 		_no_lane(m)
-	if q != P["chief"]:
+	if q["gives"] == "chief":
+		# (a blow of its guardian's: a quarter to a third of him, whatever he wears and however deep: his armour reckoned with)
+		var whole_of: float = float(hero.max_life) * float(q.get("blow", 1.0)) / maxf(0.1, 1.0 - hero.armour_cut(0.0))
+		m.dmg_min = whole_of * float(CHIEF_BLOW[0])
+		m.dmg_max = whole_of * float(CHIEF_BLOW[1])
+	else:
 		# (up over the edge)
 		m.arrive(0.0, 0.62)
 		m._arrive["opened"] = true
@@ -662,6 +754,7 @@ func _fallen() -> void:
 		if not is_instance_valid(m):
 			continue
 		if not m.dead:
+			_taken(o)
 			# (its coming up is the page's sound, not the game's rift's)
 			if m.state == "rise" and m._t <= 0.05 and not m._arrive.is_empty():
 				m._arrive = {}
@@ -679,7 +772,7 @@ func _fallen() -> void:
 			m.visible = false
 			var big: float = {"small": 1.0, "big": 1.6, "rare": 2.2}[o["gives"]]
 			_ink.burst(m.world - at, big)
-			_ink.letter(m.world - at, float(GIVES[o["gives"]]), big)
+			_ink.letter(m.world - at, float(GIVES[o["gives"]]) * float(o.get("left", 1.0)), big)
 			sfx.play("atkInk", -11.0)
 			monsters.after(1.0, _gone.bind(m))
 	out = keep
@@ -713,7 +806,7 @@ func lands(a: float, by: float) -> void:
 	if look == null or not is_instance_valid(look) or not phase in ["open", "chief", "sealing"]:
 		return
 	look.surge(a, 0.55 + by * 1.1)
-	if phase == "open":
+	if phase in ["open", "chief"]:
 		_owed = minf(_owed + by, MOST)
 	sfx.play("quill_nib", -13.0)
 
@@ -723,6 +816,7 @@ func lands(a: float, by: float) -> void:
 func _call_chief() -> void:
 	_to("chief")
 	_queue = []
+	_more = 0.0
 	look.strain(0.0, 0.0)
 	# (far across from him, to the side the screen is widest, on whole ground)
 	var best := at
@@ -751,6 +845,20 @@ func _call_chief() -> void:
 
 
 func _chief(dt: float) -> void:
+	if chief == null or (is_instance_valid(chief) and not chief.dead and chief.state == "rise"):
+		# (its coming tears the page wide again)
+		_owed = 0.0
+		if t > 0.2 and look.R < CHIEF_R:
+			look.R = minf(CHIEF_R, look.R + 4.5 * dt)
+	elif is_instance_valid(chief) and not chief.dead:
+		if _drawn_in(dt, chief_pull_for * maxf(0.4, 1.0 + (R() - 4.0) * WIDE) * his_pull()):
+			return
+		_more -= dt
+		if _more <= 0.0 and out.size() + _queue.size() <= CHIEF_CROWD:
+			_more = CHIEF_EVERY
+			for i in _rng.randi_range(1, 2):
+				_queue.append(P["kinds"][_rng.randi_range(0, (P["kinds"] as Array).size() - 2)])
+		_chief_in(dt)
 	_come_out(dt)
 	if _gate != null and is_instance_valid(_gate):
 		var g: Vector2 = _gate.get_meta("at")
@@ -804,12 +912,25 @@ func _chief(dt: float) -> void:
 				_gate.queue_free()
 				_gate = null
 	if chief != null and (not is_instance_valid(chief) or chief.dead):
+		_owed = 0.0
 		_melt_all()
 		_to("sealing")
 		ending = "sealed"
 		monsters.fx.hold(0.16)
 		hero.kick(12.0)
 		_play("gust", -2.0, 1.2)
+
+
+## Its guardian is the other place's: never past its rim, carried in with it (not out of the middle of a leap).
+func _chief_in(dt: float) -> void:
+	if chief.h2 != null and chief.h2.has_method("aloft") and chief.h2.aloft(chief):
+		return
+	var d: Vector2 = chief.world - at
+	var over: float = d.length() - maxf(0.4, R() - 0.5)
+	if over > 0.0:
+		var p: Vector2 = chief.world - d.normalized() * minf(over, 5.0 * dt)
+		if monsters.clear(p.x, p.y, 0.3):
+			chief.world = p
 
 
 ## (its howl) A last pack over the rim, all at once.
@@ -950,27 +1071,67 @@ func _let_go() -> void:
 		_warmed = false
 
 
-func _at_chest() -> void:
-	if _chest == null or not is_instance_valid(_chest) or _chest.open or not hero.alive or hero.world.distance_to(at) > 1.6 or t < 0.3:
+func _at_chest(dt: float) -> void:
+	if _chest == null or not is_instance_valid(_chest):
 		return
-	_chest.open = true
-	sfx.play("chest", linear_to_db(0.9))
-	_play("shatter", -6.0, 1.2)
-	prize()
+	if _chest.breaking < 0.0:
+		if hero.alive and hero.world.distance_to(at) <= 1.6 and t >= 0.3:
+			_chest.breaking = 0.0
+			_play("frost" if place == "mere" else "ledge_crumble", -5.0, 1.3)
+		return
+	var was: float = _chest.breaking
+	_chest.breaking += dt
+	if place == "mere" and was < Chest.CRACK and _chest.breaking >= Chest.CRACK:
+		_play("mirror_crack", -4.0, 1.1)
+	if was < Chest.BURST and _chest.breaking >= Chest.BURST:
+		# (he breaks the ice; the sand gives)
+		_chest.burst()
+		if place == "mere":
+			hero.kick(5.0)
+			_play("shatter", -3.0, 1.1)
+			_play("shatter", -8.0, 0.7)
+		else:
+			hero.kick(2.0)
+			_play("ledge_crumble", -4.0, 0.9)
+	if was < Chest.OPENS and _chest.breaking >= Chest.OPENS:
+		_chest.open = true
+		sfx.play("chest", linear_to_db(0.9))
+		prize()
 
 
-## THE PRIZE: a rare piece or better, a word, a vault's chest's gold (before he has words, a second rare piece in the word's place).
+## The chest is a thing that stands there: nobody stands in it.
+func _off_chest(dt: float) -> void:
+	if _chest == null or not is_instance_valid(_chest) or hero == null or not is_instance_valid(hero) or not hero.alive:
+		return
+	var d: Vector2 = hero.world - at
+	if d.length() >= CHEST_R:
+		return
+	var way := d.normalized() if d.length() > 0.02 else Vector2(0.7, 0.7)
+	for turn in [0.0, 0.8, -0.8, 1.6, -1.6]:
+		var p: Vector2 = hero.world + way.rotated(turn) * minf(CHEST_R - d.length() + 0.01, 6.0 * dt)
+		if map.fits(p.x, p.y, hero.RADIUS):
+			hero.world = p
+			return
+
+
+## THE PRIZE: a piece a step better than the floor gives (rare, and of the next floor's; or one of the game's uniques, as from any of its
+## hoards), a vault's chest's gold, and one time in WORD_IN a word; what it held said in one line.
 func prize() -> void:
 	var before := at + Vector2(0.5, 0.7)
-	for i in (1 if loot.words_fall() else 2):
-		var it: Dictionary = loot.roll_gear(4)
-		if int(it["rarity"]) < 2:
-			it = loot._piece_of(loot._tp(), 2)
-		loot._drop("gear", loot.drop_spot(before), it["icon"], {"item": it})
+	var it = loot._pool_unique(4, loot.magic_find())
+	if it == null:
+		it = loot._piece_of(mini(20, loot._tp() + 1), 2)
+	it = loot.for_him(it)
+	loot._drop("gear", loot.drop_spot(before + Vector2(0.5, 0.3)), it["icon"], {"item": it})
 	sfx.play("rare", linear_to_db(0.9))
-	if loot.words_fall():
-		loot._word(before, loot.drop_ok(loot._found()))
-	loot._gold(before, randi_range(10, 20) * 2)
+	var gold := randi_range(10, 20) * 2
+	loot._gold(before, gold)
+	var held_in := "%s, %d gold" % [it["name"], gold]
+	if loot.words_fall() and (_rng.randi() % WORD_IN == 0 if word_for < 0 else word_for == 1):
+		var w: String = loot.drop_ok(loot._found())
+		loot._word(before, w)
+		held_in += " and a word: %s" % loot.Words.word(w)["name"]
+	_say(P["held"] % held_in)
 	_to("done")
 
 
@@ -1210,21 +1371,65 @@ class Ink extends Node2D:
 			draw_rect(Rect2(-long, -wide * 0.25, long * 2.0, maxf(1.0, wide * 0.5)), Color(1, 1, 1, al))
 
 
-## THE CHEST OF ICE (assets/rift/mere_chest.png: shut, open), standing where the page was sealed.
+## THE CHEST IT LEAVES (assets/rift/<place>_chest.png, five pictures: shut, giving, giving more, burst, open), standing where the page was
+## sealed, and of its place: THE MERE'S frozen into a block of ice, which cracks as he comes to it and is broken; THE DUNES' half sunk in a
+## drift, sand running off its lid, and out over its edge as it opens.
 class Chest extends Node2D:
+	const CRACK := 0.3
+	const BURST := 0.62
+	const OPENS := 0.85
+	const ICE := [Color("#f4f8ff"), Color("#cfe0f2"), Color("#8fb0d2"), Color("#5f82a8")]
+	const SAND := [Color("#f8dc9c"), Color("#efc981"), Color("#d8a262"), Color("#b57e5c")]
 	var place := "mere"
 	var open := false
+	## (seconds since he came to it; less than none: he has not)
+	var breaking := -1.0
 	var t := 0.0
+	var _opened := 0.0
 	var _tex: Texture2D
 	var _box: Array
+	## (what flies off it, picture pixels: {p, z, v, vz, s, c, t, life})
+	var _bits: Array = []
+	var _run := 0.0
 
 	func _ready() -> void:
 		_tex = load(DIR + place + "_chest.png")
 		_box = JSON.parse_string(FileAccess.get_file_as_string(DIR + place + ".json"))["chest"]
 
+	func burst() -> void:
+		var ice := place == "mere"
+		for i in (46 if ice else 26):
+			var a := randf() * TAU
+			_bits.append({"p": Vector2(cos(a) * randf_range(8, 30), sin(a) * randf_range(4, 14)), "z": randf_range(4, 40), "v": Vector2(cos(a), sin(a) * 0.5) * randf_range(40, 190 if ice else 90),
+				"vz": randf_range(60, 230 if ice else 110), "s": randf_range(3, 10) if ice else randf_range(2, 4), "c": (ICE if ice else SAND)[randi() % 4], "t": 0.0, "life": randf_range(0.6, 1.5)})
+
 	func _process(dt: float) -> void:
 		t += dt
+		if open:
+			_opened += dt
+		# (sand running: a thread off the lid; as it opens, over its edge in a stream that thins and stops)
+		if place == "dunes":
+			_run += dt * ((9.0 if breaking < 0.0 else 40.0) if not open else 120.0 * maxf(0.0, 1.0 - _opened / 2.6))
+			while _run >= 1.0:
+				_run -= 1.0
+				var front := randf() < 0.6
+				var x := randf_range(-26.0, 0.0) if front else randf_range(0.0, 26.0)
+				_bits.append({"p": Vector2(x, 27.0 - absf(x) * 0.5), "z": 23.0 if open else 36.0, "v": Vector2(signf(x) * 8.0 + randf_range(-3, 3), 9.0), "vz": 0.0, "s": randf_range(2, 3.9), "c": SAND[randi() % 3], "t": 0.0, "life": 0.9})
+		for b in _bits:
+			b["t"] += dt
+			if b["z"] > 0.0:
+				b["p"] += b["v"] * dt
+			b["vz"] -= 520.0 * dt
+			b["z"] = maxf(0.0, b["z"] + b["vz"] * dt)
+		_bits = _bits.filter(func(b): return b["t"] < b["life"])
 		queue_redraw()
+
+	func _cell() -> int:
+		if open:
+			return 4
+		if breaking < 0.0:
+			return 0
+		return 1 if breaking < CRACK else (2 if breaking < BURST else 3)
 
 	func _draw() -> void:
 		var w := float(_box[0])
@@ -1233,12 +1438,26 @@ class Chest extends Node2D:
 		var up := (1.0 - minf(1.0, t / 0.18)) * 40.0
 		var tex: Texture2D = preload("res://scripts/figure_glow.gd").tex()
 		var a := 0.16 + 0.05 * sin(t * 2.4)
-		draw_texture_rect(tex, Rect2(-70, -56, 140, 84), false, Color(0.8, 0.88, 1.0, a))
-		draw_texture_rect_region(_tex, Rect2(-float(_box[2]), -float(_box[3]) - up, w, h), Rect2(w if open else 0.0, 0, w, h))
+		var warm := place == "dunes"
+		draw_texture_rect(tex, Rect2(-84, -66, 168, 104), false, Color(1.0, 0.86, 0.6, a) if warm else Color(0.8, 0.88, 1.0, a))
+		if open:
+			# (what was in it, shining out as it opens)
+			draw_texture_rect(tex, Rect2(-60, -84, 120, 100), false, Color(1.0, 0.95, 0.8, 0.75 * maxf(0.0, 1.0 - _opened / 1.4)))
+		var shake := roundf(sin(t * 90.0) * 1.6) if breaking >= 0.0 and breaking < BURST else 0.0
+		draw_texture_rect_region(_tex, Rect2(-float(_box[2]) + shake, -float(_box[3]) - up, w, h), Rect2(w * _cell(), 0, w, h))
+		for b in _bits:
+			var z: float = b["s"] * (1.0 if b["life"] - b["t"] > 0.3 else (b["life"] - b["t"]) / 0.3)
+			var q: Vector2 = ((b["p"] as Vector2) - Vector2(0, b["z"])).round()
+			if warm or z < 4.0:
+				draw_rect(Rect2(q, Vector2(z, z).ceil()), b["c"])
+			else:
+				# (a splinter of the ice, turning)
+				var u := Vector2.from_angle(float(b["life"]) * 9.0 + float(b["t"]) * 8.0) * z
+				draw_colored_polygon(PackedVector2Array([q + u, q + u.orthogonal() * 0.45, q - u * 0.8, q - u.orthogonal() * 0.35]), b["c"])
 		for i in 5:
 			# (it glints)
 			var k := fposmod(t * 0.55 + i * 0.37, 1.0)
-			if k < 0.3 and not open:
+			if k < 0.3 and breaking < 0.0:
 				var p := Vector2(-22 + fposmod(i * 31.7, 44.0), -14 - fposmod(i * 17.3, 26.0))
 				var s := roundf(sin(PI * k / 0.3) * 5.0)
 				draw_rect(Rect2(p - Vector2(s, 0.5), Vector2(s * 2, 1)), Color(1, 1, 1, 0.9))
