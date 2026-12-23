@@ -3,7 +3,7 @@
 ##   THE RAIN ON THE GLASS (`WET`): one picture of water running (`_runs`, made once), slid down every pane, on the glass and wherever its light falls: that
 ##     is known by the number of a dot (Skin.litRow: each stuff's third row). Two speeds; it starts, stops and runs on, band by band.
 ##   THE GLASS VEIN (`_beads`): beads of pale warm light go along it, all to the Theatre, into the bulb over the table (`_bulb`). When he is dead the bulb
-##     bursts and the light runs back through the house.
+##     bursts and the light runs back through the house: pane after pane flares, outward from it (`waved`).
 ##   Each room has its light from one of its two far walls: a figure's shadow falls as its room's does (`_fall_at`).
 ##   Sheets that stir on beds nobody lies in; the bells' states; the dark of his entrance (`scene_dark`).
 extends "res://scripts/solid_place.gd"
@@ -26,6 +26,15 @@ uniform float now = 0.0;
 uniform ivec4 rows = ivec4(9999);
 uniform float dusk = 0.0;
 uniform vec3 lamp = vec3(0.0, 0.0, 150.0);
+// (as the bulb bursts the light runs back through the house: what is lit, the panes, the glass and the lamps flare, those near first: from where, and how
+// far it has come; below 0: not)
+uniform vec3 wave = vec3(0.0, 0.0, -1.0);
+int waved(int n, vec2 w) {
+	if (wave.z < 0.0 || n < 1 || (n < rows.x && ((n - 1) / 9) % 3 != 2)) return n;
+	float d = length((w - wave.xy) * vec2(1.0, 2.0)) - wave.z;
+	int t = (n - 1) % 9;
+	return n + min(8 - t, d > 0.0 || d < -420.0 ? 0 : (d > -240.0 ? 2 : 1));
+}
 float h1(float n) { return fract(sin(n * 91.7) * 43758.5453); }
 // (a run waits, gathers and goes on: so far it has come by now)
 float gone(float t, float h) { float q = t * (0.16 + 0.1 * h) + h * 7.0; return (floor(q) + smoothstep(0.55, 1.0, fract(q))) * 0.9 + t * 0.05; }
@@ -75,6 +84,7 @@ var _bulb_a := 0.0
 var _bulb_node: Node2D
 var _burst_at := -1.0
 var _lit_up := 0.0
+var _waves := false
 var _boss = null
 var _ways: Array = []
 var _warps := {}
@@ -107,6 +117,7 @@ void fragment() {
 		vec2 g = w + vec2(0.0, z * 39.2);
 		n = wet_dot(n, vec2(g.x / 32.0 + g.y / 16.0, g.y / 16.0 - g.x / 32.0) * 0.5, z);
 	}
+	n = waved(n, w);
 	COLOR = n == 0 ? vec4(0.0) : vec4(dusked(texelFetch(tones, ivec2(n, 0), 0).rgb, w), 1.0);
 }
 """
@@ -115,6 +126,7 @@ void fragment() {
 		c = c.replace("	float a = 1.0;", """	if (live == 0) {
 		float z = clamp((deep - at.y) / 39.2, 0.0, 2.0);
 		n = wet_dot(n, vec2(deep / 16.0 + at.x / 32.0, deep / 16.0 - at.x / 32.0) * 0.5, z);
+		n = waved(n, at);
 	}
 	float a = 1.0;""").replace("COLOR = vec4(texelFetch(tones, ivec2(n, ROWS), 0).rgb, a);", "COLOR = vec4(dusked(texelFetch(tones, ivec2(n, ROWS), 0).rgb, at), a);")
 	elif code == DEEP:
@@ -461,7 +473,11 @@ func _process(dt: float) -> void:
 				if there:
 					hero.kick(5.0)
 					if main.sfx != null:
-						main.sfx.play("glass_break" if main.sfx.has_method("knows") and main.sfx.knows("glass_break") else "chain_snap", -4.0)
+						main.sfx.play("mirror_break", -4.0)
+	if (_burst_at >= 0.0 and _t - _burst_at < 5.0) or _waves:
+		_waves = _t - _burst_at < 4.0
+		for m in _mats:
+			m.set_shader_parameter("wave", Vector3(_bulb.x, _bulb.y + 178.0, (_t - _burst_at) * BACK if _waves else -1.0))
 	var want := 1.0
 	var plays: bool = _boss != null and is_instance_valid(_boss) and not _boss.dead and _boss.get("cine") != null
 	if plays:
@@ -490,6 +506,10 @@ func show_variant(name: String, k: float) -> void:
 		var m = _movers.get(name + "0")
 		if m != null:
 			_show(name + "0", mini(roundi(k * 4.0), m["steps"].size() - 1))
+		return
+	# (the way on: its leaves go into the wall)
+	if name == "onward":
+		_show("onward0", roundi(k * 6.0))
 		return
 	super(name, k)
 

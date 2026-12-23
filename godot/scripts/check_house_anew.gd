@@ -104,13 +104,128 @@ func _calls() -> int:
 	return c
 
 
-func _boss_out(_tag: String) -> void:
-	pass
+func _his():
+	for m in _m._monsters.list:
+		if is_instance_valid(m) and m.boss:
+			return m
+	return null
 
 
-func _fall_out(_tag: String) -> void:
-	pass
+func _jpg(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	_m.get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [_dir, name], 0.92)
 
 
+## His entrance (`--physicianintro=1`) and the first of his fight, a picture each 0.4 s.
+func _boss_out(tag: String) -> void:
+	var b = _his()
+	_h.world = b.world + Vector2(3.0, 9.0) if _m.map.walkable(int(b.world.x + 3.0), int(b.world.y + 9.0)) else Vector2(48.5, 182.5)
+	_h._place()
+	await _m._wait(1.2)
+	_go(_screen(b.world - _h.world))
+	var most := 0
+	for i in 44:
+		if i == 6:
+			_go(Vector2.ZERO)
+		await _m._wait(0.4)
+		_h.life = _h.max_life
+		most = maxi(most, _calls())
+		await _jpg("boss_%s_%02d" % [tag, i])
+	print("HOUSE BOSS (%s): most draw calls %d; cine %s" % [tag, most, b.get("cine")])
+
+
+## His death, and what the vein does after it; then the way on.
+func _fall_out(tag: String) -> void:
+	var b = _his()
+	_h.world = b.world + Vector2(1.6, 2.4)
+	_h._place()
+	await _m._wait(3.0)
+	_h.unhurt = true
+	for i in 40:
+		if not is_instance_valid(b) or b.dead:
+			break
+		b.life = 1.0
+		b.hurt(500.0)
+		await _m._wait(0.1)
+	for i in 26:
+		await _m._wait(0.3)
+		if i % 2 == 0 or (i > 7 and i < 16):
+			await _jpg("fall_%s_%02d" % [tag, i])
+	print("HOUSE FALL: dead %s, the bulb burst %s" % [not is_instance_valid(b) or b.dead, _m.prison_anew != null and _m.prison_anew._burst_at >= 0.0])
+	_h.world = Vector2(54.5, 193.0)
+	_h._place()
+	await _m._wait(1.5)
+	await _jpg("wayon_%s" % tag)
+
+
+func _still(at: Vector2, r: float) -> void:
+	var k := 0
+	for m in _m._monsters.list:
+		if is_instance_valid(m) and not m.boss and m.world.distance_to(at) < r and int((m.h2.get("a1") if m.h2 != null and m.h2.get("a1") is Dictionary else {}).get("bed", 0)) == 0:
+			m.world = Vector2(8.5 + k % 30, 300.5 + k / 30)
+			m.state = "sleep"
+			m._place()
+			k += 1
+
+
+## THE FILM: he comes in out of the rain; the long ward, its sleepers and a pack; the vein overhead, he goes with its beads; the passage, a second pack;
+## the Theatre: his entrance (`--physicianintro=1`), and the first of his fight.
 func _film_house() -> void:
-	pass
+	_h.unhurt = false
+	# (a hero made for the floor, as the trials make him)
+	var Save := preload("res://scripts/save.gd")
+	Save.restore_run(_m, _m.trial_run("warrior", 14))
+	_m.loot.derive()
+	_h.life = _h.max_life
+	_still(Vector2(50, 100), 400.0)
+	_h.world = Vector2(39.6, 14.5)
+	_h._place()
+	await _for(5.0)
+	_quiet()
+	_mark("in")
+	await _for(2.4)
+	await _to(Vector2(45.5, 17.5), false)
+	await _for(0.6)
+	_mark("ward")
+	_pack(Vector2(44.5, 62.0), [["patient", 0, 0], ["patient", 1.6, 1.4], ["patient", -1.4, 1.8], ["orderly", 2.4, -0.8], ["patient", 0.4, 3.0], ["patient", 2.6, 2.6], ["orderly", -0.6, 4.2], ["patient", -2.0, 0.2]])
+	_h.world = Vector2(45.5, 53.5)
+	await _for(0.4)
+	await _to(Vector2(44.5, 64.0), true, 13.0)
+	_mark("vein")
+	_h.world = Vector2(46.5, 141.5)
+	await _for(0.5)
+	await _to(Vector2(45.5, 151.0), false)
+	await _for(1.0)
+	_mark("second")
+	_pack(Vector2(46.5, 156.0), [["patient", 0, 0], ["orderly", 1.6, 0.8], ["patient", -1.4, 0.6], ["patient", 0.4, 1.8], ["orderly", 2.6, -0.8]])
+	_h.world = Vector2(45.0, 151.5)
+	await _for(0.3)
+	await _to(Vector2(48.5, 157.5), true, 12.0)
+	_mark("hall")
+	_still(Vector2(46, 168), 40.0)
+	var b = _his()
+	_h.world = Vector2(48.5, 160.5)
+	await _for(0.5)
+	# (toward him till his entrance takes the hero, and through it)
+	var w := 0.0
+	while w < 8.0 and b.cine != null and b.cine.waiting:
+		_go(_screen(Vector2(49.5, 166.0) - _h.world if _h.world.y < 164.5 else b.world - _h.world))
+		w += await _frame()
+	_go(Vector2.ZERO)
+	while b.cine != null and w < 24.0:
+		w += await _frame()
+	var t := 0.0
+	while t < 13.0:
+		if not is_instance_valid(b) or b.dead:
+			break
+		var d: Vector2 = b.world - _h.world
+		# (he steps in, strikes, and stands off when something comes)
+		var off: bool = fposmod(t, 3.4) > 2.5
+		_go(_screen(-d + Vector2(d.y, -d.x) * 0.5) if off and d.length() < 5.0 else (_screen(d) if d.length() > 2.4 else Vector2.ZERO))
+		if d.length() <= 2.8 and not off:
+			_h._turn(d.normalized())
+		_h.auto_attack = d.length() <= 2.8 and not off
+		t += await _frame()
+	_go(Vector2.ZERO)
+	_mark("end")
+	print("HOUSE FILM DONE")

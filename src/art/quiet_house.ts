@@ -68,7 +68,10 @@ export function layHouse(L0: Layout, t: Told, beds: { tx: number; ty: number }[]
   const key = (x: number, y: number): number => Math.floor(y) * W + Math.floor(x), heads = (f: 'x' | 'y', p: number, c: number): number => (f === 'y' ? A.wallHeight(Math.floor(c), p - 1) : A.wallHeight(p - 1, Math.floor(c)));
 
   // THE TWO WAYS, in and on: a door as wide as the hall in the wall along y
-  for (const [p, c] of [[36, 13.5], [51, 192.5]]) { take('x', p, c - 1.6, c + 1.6); K.doors('x', p, c, 0.9, K.OAK); }
+  for (const [p, c] of [[36, 13.5], [51, 192.5]]) take('x', p, c - 1.6, c + 1.6);
+  K.doors('x', 36, 13.5, 0.9, K.OAK);
+  K.wayDark(51, 192.5);
+  movers.push({ kind: 'onward', i: 0, x: 51.5, y: 192.5, steps: [0, 0.14, 0.3, 0.46, 0.62, 0.8, 1].map((k) => K.wayLeaves(51, 192.5, k)) });
   // WHAT STANDS, by today's names
   const lying = new Set(beds.map((b) => key(b.tx, b.ty))), shut = new Set<number>(), nests: [number, number, string][] = [];
   let stirs = 0;
@@ -115,6 +118,12 @@ export function layHouse(L0: Layout, t: Told, beds: { tx: number; ty: number }[]
   const ways: { p: number[][]; into: number; at: number }[] = [];
   const headAt = (x: number, y: number): number => { const h = A.kindAt(x, y) === 2 ? A.wallHeight(x, y) : 0; return h || 1.9; };
   for (const run of VEIN) {
+    // (over a gap of a few tiles between two high walls it goes straight on, as high)
+    const tiles: [number, number][] = [];
+    run.at.forEach(([x1, y1], i) => { const [x0, y0] = run.at[mx(0, i - 1)], n = i ? ab(x1 - x0) + ab(y1 - y0) : 0; for (let q = i ? 1 : 0; q <= n; q++) tiles.push([x0 + Math.sign(x1 - x0) * q, y0 + Math.sign(y1 - y0) * q]); });
+    const tops = tiles.map(([x, y]) => headAt(x, y));
+    for (let q = 1; q < tops.length; q++) if (tops[q] < 3 && tops[q - 1] > 3) { let e = q; while (e < tops.length && tops[e] < 3) e++; if (e < tops.length && e - q <= 5) for (let w = q; w < e; w++) tops[w] = K.TOPS; }
+    const high = new Map(tiles.map(([x, y], q) => [y * W + x, tops[q]]));
     const P: number[][] = [], total = run.at.slice(1).reduce((n, q, i) => n + ab(q[0] - run.at[i][0]) + ab(q[1] - run.at[i][1]), 0);
     let gone = 0;
     run.at.slice(1).forEach(([x1, y1], i) => {
@@ -122,7 +131,7 @@ export function layHouse(L0: Layout, t: Told, beds: { tx: number; ty: number }[]
       let from: number[] | null = null, was = -1;
       const put = (to: number[]): void => { if (from) { const r = run.from + (run.to - run.from) * (gone / total) ** 1.3, i0 = Math.floor((from[0] + to[0]) / 2), j0 = Math.floor((from[1] + to[1]) / 2), stands = !A.isTall(i0, j0) && A.kindAt(i0, j0) === 2; if (hy(from[0] - to[0], from[1] - to[1], from[2] - to[2]) > 0.02) { K.pipe(from, to, r, stands ? j0 * A.W + i0 : -1); } } };
       for (let q = 0; q <= n; q++) {
-        const x = x0 + dx * q, y = y0 + dy * q, r = run.from + (run.to - run.from) * ((gone) / total) ** 1.3, z = headAt(x, y) + r + 0.05, px = x + 0.5, py = y + 0.5;
+        const x = x0 + dx * q, y = y0 + dy * q, r = run.from + (run.to - run.from) * ((gone) / total) ** 1.3, z = high.get(y * W + x)! + r + 0.05, px = x + 0.5, py = y + 0.5;
         if (was >= 0 && ab(z - was) > 0.1) { for (const f of [0, 1]) { taps.push(['y', y + f, px - dx * 0.5 - 0.1], ['x', x + f, py - dy * 0.5 - 0.1]); taps.push(['y', y - dy + 1, px - dx * 0.5], ['x', x - dx + 1, py - dy * 0.5]); } const e = [px - dx * 0.5, py - dy * 0.5]; put([e[0], e[1], was]); from = [e[0], e[1], was]; put([e[0], e[1], z]); P.push([e[0], e[1], was], [e[0], e[1], z]); from = [e[0], e[1], z]; } else if (q && q % 2 === 0) { put([px, py, z]); from = [px, py, z]; }
         if (!from || q === 0) { from = [px, py, z]; }
         if (q === 0 || q === n) P.push([px, py, z]);
@@ -136,7 +145,7 @@ export function layHouse(L0: Layout, t: Told, beds: { tx: number; ty: number }[]
   const panes: number[][] = [];
   const throwsOne = (q: K.Window): void => { K.throws(q); panes.push([q.face === 'y' ? 1 : 0, q.p, q.c, q.z, q.w, q.h]); };
   for (const r of R) {
-    const face = r.turned ? 'y' : 'x', p = r.turned ? r.y : r.x, a = r.turned ? r.x : r.y, b = a + (r.turned ? r.w : r.h), gap = r.zone === 'ward' ? 4 : r.zone === 'theatre' ? 3 : 3.4, w = r.id === 11 ? 1.2 : 1.08;
+    const face = r.turned ? 'y' : 'x', p = r.turned ? r.y : r.x, a = r.turned ? r.x : r.y, b = a + (r.turned ? r.w : r.h), gap = r.zone === 'ward' ? 4 : 3, w = r.id === 11 ? 1.2 : 1.08;
     let c = a + (b - a < 5 ? (b - a) / 2 : 1.5 + (r.zone === 'ward' ? 0 : h2(r.id, 2) * 0.8));
     const over = taps.filter((q) => q[0] === face && q[1] === p).map((q) => q[2]).sort((u, v) => u - v);
     if (r.zone === 'ward' && over.length) c = over[0] + 0.76;
@@ -152,7 +161,7 @@ export function layHouse(L0: Layout, t: Told, beds: { tx: number; ty: number }[]
     }
     // (the higher ones: a great pane far out on the floor)
     const deep = r.turned ? r.h : r.w;
-    if (r.id < 22 && deep >= 8 && r.id !== 11) for (let u = a + 3.4 + h2(r.id, 6); u < b - 1; u += 6.2) throwsOne({ face, p, c: u, z: 4.1, w: 1.8, h: mn(2.6, (deep - 4.6) / A.AX) });
+    if (r.id < 22 && deep >= 8 && r.id !== 11) for (let u = a + 3.4 + h2(r.id, 6); u < b - 1; u += 6.2) throwsOne({ face, p, c: u, z: 4.1, w: 2.1, h: mn(2.6, (deep - 4.6) / A.AX) });
     if (r.id === 11) for (const [u, z, h, w1] of [[41.9, 4.1, 5.6, 2.6], [48.0, 5.6, 6.4, 2.9], [54.0, 3.6, 6.2, 2.6]]) throwsOne({ face, p, c: u, z, w: w1, h });
   }
   // THE GREEN LAMPS, few: today's places, one in two, and none where a window is

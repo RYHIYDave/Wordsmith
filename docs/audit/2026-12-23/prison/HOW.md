@@ -115,3 +115,13 @@ a thing's own `v`; `heights`, `film` and a mover's `again` (tools/solid_places.t
   hang the rest unlit: many soft lamps run together into one yellow floor. Godot moves the rim a little with the lantern (`_draw_rims`).
 - **A face or a figure cut in a wall is seen from above and from one side.** Lean its face back (0.4) and turn it toward the eye (0.4), or its brow hides
   its eyes. Of two figures on both sides of a way the near one hides the far: one, on the far side, and nothing higher than a knee before it.
+
+## Added with floor 14 (the House of Quiet: src/art/quiet_house.ts, quiet_house_kit.ts, godot/scripts/house_anew.gd)
+
+- **Rooms with windows in either far wall:** `Skin.turned(x, y)`: there the light comes in by the wall along x, the common way mirrored. In godot give `_fall_at` the same, or shadows fall wrong.
+- **Something that moves in the light and nowhere else** (water on a pane, leaves, smoke): `Skin.litRow`: what the great light falls on lies in that row of its stuff. The shader sees by the
+  number alone what is lit, and may darken or brighten it; nothing is drawn anew. Put the stuffs with three rows first. `litBy` holds the light down, `airStep` keeps a shaft that lies along the eye from striping.
+- **A window** is a hollow for the light (`carve(..., true)`), panes that are `clear`, and an opening of the same shape on the floor's plane (`throws`). A light from higher than the wall needs only the last.
+- **On a wall, reckon a moving picture from the screen's own dots,** not from the kept heights: those come in steps, and steps show on glass.
+- **A boss's scene that wants the old look's dark** (`look._dark`): give the place `scene_dark(k, at)`, and the scene one question, `ready_in(look)` (boss_cines/physician.gd).
+- **A wave of light as a ring is a clean ellipse.** Let the lit things themselves flare, one after another.

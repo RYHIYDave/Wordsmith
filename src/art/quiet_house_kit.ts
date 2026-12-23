@@ -92,7 +92,7 @@ function floorSkin(x: number, y: number, i: number, j: number): void {
     planks(x, y, OAK, 3);
     // SAND, strewn round the table, thickest under the lamp, trodden thin at its edge
     const d = hy(x - stage.x, y - stage.y) + (noise(x * 0.9, y * 0.9, 21) - 0.5) * 2.2 + (noise(x * 4, y * 4, 22) - 0.5) * 0.7;
-    if (d < 5.2) { S.m = BOARD; S.v = 1.9 + (noise(x * 0.8, y * 0.8, 23) - 0.5) * 0.24 + (h2(Math.floor(x * 11), Math.floor(y * 11), 25) > 0.965 ? -0.8 : 0); } else if (d < 6 && noise(x * 5, y * 5, 24) > 0.52) { S.m = BOARD; S.v = 0.7; }
+    if (d < 5.2) { S.m = BOARD; S.v = 1.9 + (noise(x * 0.8, y * 0.8, 23) - 0.5) * 0.24; } else if (d < 6 && noise(x * 5, y * 5, 24) > 0.52) { S.m = BOARD; S.v = 0.7; }
   } else if (z === 'chapel') { S.v = 0.45; flags(x, y, FLAG, 31, 0.5); } else { S.v = 0.6; flags(x, y, FLAG, 11); }
   // (a drain: an iron grate, a palm high and wide, the tiles wet round it)
   for (const q of drains) {
@@ -136,7 +136,7 @@ function stoneSkin(x: number, y: number, z: number, u: number, nx: number, ny: n
   }
   // WHITEWASH over blocks: hardly a joint; damp down from its head; fallen to the stone in a few places
   S.m = WASH;
-  S.v = 2.6 + face + blocks(u, z, 0, 0.3) + (noise(u * 0.6, z * 0.6, 44) - 0.5) * 0.5;
+  S.v = 2.9 + face + blocks(u, z, 0, 0.3) + (noise(u * 0.6, z * 0.6, 44) - 0.5) * 0.5;
   const damp = noise(u * 1.5, 7.7, 45) * 0.8 + noise(u * 6, z * 0.5, 46) * 0.2;
   if (damp > 0.6 && z > 2.7 - (damp - 0.6) * 7) S.v -= 0.62;
   const gone = noise(u * 0.95, z * 1.2, 47) + (noise(u * 5, z * 5, 48) - 0.5) * 0.12;
@@ -153,7 +153,7 @@ export const SKIN: Skin = {
   other: (m, x, y, z, nz) => {
     if (m === PANE) { S.glow = 5.4 + (noise(x * 0.9 + y * 0.9, z * 0.8, 51) - 0.5) * 2.2; return; }
     if (m === GLASS) { S.glow = nz > 0.9 ? 7.4 : nz > 0.72 ? 4.6 : nz > -0.1 ? 2.3 : nz > -0.72 ? 1.4 : 4.2; return; } // (a pipe of glass: a hard gleam along its head, night in it, a paler rim below)
-    if (m === LAMP) { S.glow = z < 0.03 ? 3.1 + (noise(x * 5, y * 5, 57) > 0.66 ? 2.6 : 0) + (noise(x * 2, y * 2, 58) - 0.5) : z < 0.2 ? 5 : 6.6; return; }
+    if (m === LAMP) { S.glow = z < 0.03 ? 2.1 + (noise(x * 5, y * 5, 57) > 0.7 ? 2.4 : 0) + (noise(x * 2, y * 2, 58) - 0.5) : z < 0.2 ? 5 : 6.6; return; }
     if (m === CYAN) { S.glow = 4.6; return; }
     if (m === BRASS) { S.v = 0.3; S.lit = 7.4; S.gloss = 1; return; }
     if (m === IRON) { S.v = 0.5; S.gloss = 0.6; return; }
@@ -303,6 +303,17 @@ export function doors(face: 'x' | 'y', p: number, c: number, wide = 0.46, zone =
   A.add({ f: T((u, w, z) => mx(mx(ab(u - c) - wide - 0.09, ab(w) - 0.06, z - H - 0.09), -mx(ab(u - c) - wide, z - H))), m: OAK, box: b, v: () => 0.5 });
   A.add({ f: T((u, w, z) => mx(ab(u - c) - wide, ab(w + 0.08) - 0.03, z - H, -(ab(u - c) - 0.012))), m: (x, y, z) => { const u = ab((face === 'y' ? x : y) - c), e = hy(u - mn(0.3, wide / 2), z - 1.2); return e < 0.1 ? GLASS : e < 0.135 || (ab(z - 0.98) < 0.06 && ab(u - 0.12) < 0.05) || z < 0.2 ? BRASS : zone; }, box: b, v: (x, y, z) => { const u = ab((face === 'y' ? x : y) - c); return 0.6 + (ab(ab(u - wide / 2) - wide * 0.36) < 0.02 && z < 1.1 && z > 0.3 ? -0.8 : 0); } });
 }
+/** THE WAY ON, a pair of doors in the wall along y: what is behind them, dark; and its two leaves, `k` 0 shut to 1 gone into the wall. */
+export function wayDark(p: number, c: number, wide = 0.9): void {
+  const T = A.onFace('x', p), H = 1.62, b = A.faceBox('x', p, c - wide - 0.12, -0.4, 0, c + wide + 0.12, 0.12, H + 0.14);
+  A.carve(T((u, w, z) => mx(ab(u - c) - wide, -w - 0.34, z - H)), A.faceBox('x', p, c - wide, -0.4, 0, c + wide, 0.1, H));
+  A.add({ f: T((u, w, z) => mx(mx(ab(u - c) - wide - 0.09, ab(w) - 0.06, z - H - 0.09), -mx(ab(u - c) - wide, z - H))), m: OAK, box: b, v: () => 0.5 });
+  A.add({ f: T((u, w, z) => mx(ab(u - c) - wide, ab(w + 0.33) - 0.03, z - H)), m: MIST, box: b, v: () => -4 });
+}
+export function wayLeaves(p: number, c: number, k: number, wide = 0.9): Things {
+  const T = A.onFace('x', p), H = 1.6, b = A.faceBox('x', p, c - wide - 0.02, -0.14, 0, c + wide + 0.02, 0.02, H), off = k * (wide - 0.07);
+  return [{ f: T((u, w, z) => mx(ab(u - c) - wide, off + 0.012 - ab(u - c), ab(w + 0.08) - 0.03, z - H)), m: (_x, y, z) => { const u = ab(y - c) - off, e = hy(u - 0.42, z - 1.2); return e < 0.1 ? GLASS : e < 0.135 || (ab(z - 0.9) < 0.06 && ab(u - 0.12) < 0.05) || z < 0.18 ? BRASS : OAK; }, box: b, v: () => 0.7 }];
+}
 export function callBell(face: 'x' | 'y', p: number, c: number, k: number): Things {
   const T = A.onFace(face, p), z = 1.6, lean = [0, 0.05, 0.14, -0.14, 0][k], b = A.faceBox(face, p, c - 0.35, 0, z - 0.4, c + 0.35, 0.32, z + 0.35);
   return [
@@ -386,7 +397,11 @@ export function tonic(x: number, y: number, k: number, s: number): Things {
   const b = [x - 0.62, y - 0.62, 0, x + 0.62, y + 0.62, 1.5], out: Things = [];
   out.push({ f: (a, c, z) => mx(hy(a - x, (c - y) * 1.1) - 0.36 - 0.16 * (noise(a * 3.3, c * 3.3, s) - 0.3), z - 0.022, -z), m: LAMP, stand: false, box: b });
   if (k === 1 || k === 2) out.push({ f: (a, c, z) => { let d = 9; for (let i = 0; i < 5; i++) { const p = h2(i, s, k) * 6.28, r = 0.28 * h2(i, s, 7); d = mn(d, hy(a - x - Math.cos(p) * r, c - y - Math.sin(p) * r, z - 0.02) - 0.04 - 0.05 * h2(i, k, s)); } return d; }, m: LAMP, stand: true, d: x + y, box: b });
-  if (k > 2) { const h = [0.45, 0.8, 1.15, 1.3][k - 3]; out.push({ f: (a, c, z) => { const w = 0.3 + 0.12 * Math.sin(z * 4 + s) - mx(0, z - h * 0.6) * 0.35, n = noise(a * 3.4 + s, (c + z) * 3.1, k), q = hy(a - x - 0.1 * Math.sin(z * 5), c - y) - w + (n - 0.42) * 0.42; return mx(q, z - h, 0.03 - z) * 0.55; }, m: DADO, stand: true, d: x + y + 0.02, box: b, v: (_a, _b, z) => 2.6 + z * 1.3 }); }
+  if (k > 2) {
+    // (rolling heaps, side by side, wide and low, the ones behind higher; never one that stands up in a point)
+    const g = [0.45, 0.72, 0.92, 1][k - 3], P = [[-0.3, -0.05, 0.13, 0.24], [0.02, -0.2, 0.28, 0.27], [0.29, -0.1, 0.16, 0.22], [-0.13, 0.22, 0.12, 0.2], [0.17, 0.2, 0.1, 0.17], [-0.17, -0.22, 0.36, 0.17], [0.23, -0.26, 0.4, 0.13]];
+    out.push({ f: (a, c, z) => { let d = 9; P.forEach(([u, w, h, r], i) => { const e = hy(a - x - u * (0.7 + 0.35 * g), c - y - w * (0.7 + 0.35 * g), (z - h * g) * 1.15) - r * g * (1 + 0.07 * Math.sin(k * 2.1 + i * 1.9)); if (e < d) d = e; }); return mx(d + (noise(a * 9 + k, (c + z) * 9, s) - 0.5) * 0.05, 0.02 - z) * 0.7; }, m: DADO, stand: true, d: x + y + 0.02, box: b, v: (_a, _b, z) => 1.7 + z * 2.4 });
+  }
   return out;
 }
 /** The round of the waypoint: a low stone, a ring of the friend's cyan let into it. */
