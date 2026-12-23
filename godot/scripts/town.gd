@@ -530,6 +530,9 @@ func names_now() -> Array:
 		if camp:
 			if data.get("onward") != null and (city_more == null or city_more.carts_open()):
 				ways.append([Vector2(data["onward"]["x"], data["onward"]["y"]), 30.0, "TO " + to, false])
+			# (the hill stair once unchained)
+			if city_stair != null and is_instance_valid(city_stair) and city_stair.state == "open":
+				ways.append([city_stair.at, 44.0, "TO " + to, false])
 		for q in ways:
 			var p: Vector2 = Iso.to_screen(q[0].x, q[0].y) / 2.0
 			labels.append({"x": p.x, "y": p.y - q[1], "text": q[2], "color": Color.WHITE if q[3] else Color("#b0f0dc")})

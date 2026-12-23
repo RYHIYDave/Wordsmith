@@ -43,6 +43,8 @@ func run(main, hero, d: String) -> void:
 		r["front"] = [["fire"], [], []] if f <= 5 else [["fire"], ["power"], []]
 		r["oneLife"] = true
 		r["asked"] = true
+		if f in [2, 3]:
+			r["furnace"] = "asked"
 		if f >= 6:
 			r["meld"] = "open"
 			r["furnace"] = "done"
