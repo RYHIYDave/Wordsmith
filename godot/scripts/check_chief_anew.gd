@@ -241,6 +241,8 @@ func _fight() -> void:
 		var d := 2.5
 		while d < 10.0 and M.map.walkable(floori(boss.world.x + u.x * d), floori(boss.world.y + u.y * d)) and M._monsters.clear(boss.world.x + u.x * d, boss.world.y + u.y * d, 0.45):
 			d += 0.25
+		# (from the near side of him, so that he is seen from before)
+		d -= 0.0 if u.x + u.y > 0.35 else 4.0
 		if d > best + 0.4:
 			best = d
 			h.world = boss.world + u * (d - 0.4)
@@ -251,6 +253,8 @@ func _fight() -> void:
 	if M._arg("life") != "":
 		boss.life = boss.max_life * float(M._arg("life"))
 	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 70.0
+	_spend()
+	print("CHIEFFIGHT laying %s" % [load("res://scripts/new_floor.gd").pick])
 	print("CHIEFFIGHT FROM %d: %.1f tiles off, the hero's life %d and barrier %d, his %d" % [Engine.get_process_frames(), best, h.life, h.max_barrier, boss.life])
 	var t := 0.0
 	var was := ""
@@ -291,6 +295,9 @@ func _fight() -> void:
 	var u := 0.0
 	var fell: Vector2 = boss.world
 	while u < 5.5:
+		# (what he dropped held back out of the picture: nothing over his death)
+		for d in M.loot._drops:
+			d["node"].visible = false
 		# (he steps back from him as he goes down)
 		var off: Vector2 = h.world - fell
 		_go(off.normalized() if off.length() < 3.4 and u < 1.4 else Vector2.ZERO)
@@ -339,8 +346,9 @@ func _play(n: int) -> void:
 				if not M.map.walkable(floori(q.x), floori(q.y)) or q.distance_to(boss.world) < 0.9:
 					break
 				if not _hot(q, 9.0):
-					if 0.3 * k < best:
-						best = 0.3 * k
+					var far := 0.3 * k + (0.0 if q.x + q.y > boss.world.x + boss.world.y - 0.5 else 2.6)
+					if far < best:
+						best = far
 						way = w
 					break
 		if way != Vector2.ZERO:
@@ -352,8 +360,24 @@ func _play(n: int) -> void:
 	if boss.h2.act == null and boss.h2.cds.size() > 2 and str(boss.h2.acts()[2]["id"]) == "warchief:rush" and float(boss.h2.cds[2]) < 1.5 and to.length() < 4.6 and posmod(n / 450, 3) == 1:
 		_go(-to if M.map.walkable(floori(p.x - to.normalized().x), floori(p.y - to.normalized().y)) else to.orthogonal())
 		return
-	if to.length() > 2.0:
-		_go(to)
+	# (before him on the screen, a blade's length off)
+	var by: Vector2 = boss.world + (Vector2(1.5, 0.55) if p.x - p.y > boss.world.x - boss.world.y else Vector2(0.55, 1.5)) - p
+	if to.length() > 2.0 or by.length() > 0.9:
+		_go(by if to.length() < 5.0 else to)
 	elif to.length() < 1.2:
 		_go(-to)
 	h.auto_attack = to.length() < 2.4
+
+
+## (as a player that far on: no talent waiting to be taken)
+func _spend() -> void:
+	var T = load("res://scripts/talents.gd")
+	var more := true
+	while more and T.spent(h.cls, h.talents) < T.points(M.loot.talent_level()):
+		more = false
+		for tl in T.tree(h.cls)["talents"]:
+			if T.ported(h.cls, tl["id"]) and not h.talents.has(tl["id"]) and T.take_problem(h.cls, M.loot.talent_level(), h.talents, tl["id"]) == "":
+				h.talents.append(tl["id"])
+				h.talents_changed()
+				more = true
+				break

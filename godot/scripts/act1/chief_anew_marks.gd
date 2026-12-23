@@ -45,14 +45,16 @@ static func _poly(c: CanvasItem, pts: PackedVector2Array, col: Color) -> void:
 
 
 ## A crack through his lengths' points `ps`: dark, as wide as `w` at its root and nothing at its end; `glow` of pink in it (0 to 1).
-static func _crack(c: CanvasItem, p: Dictionary, ps: Array, w: float, glow: float) -> void:
+static func _crack(c: CanvasItem, p: Dictionary, ps: Array, w: float, glow: float, al := 1.0) -> void:
+	if al <= 0.03:
+		return
 	var n := ps.size()
 	for i in n - 1:
 		var a := _pt(p, ps[i].x, ps[i].y)
 		var b := _pt(p, ps[i + 1].x, ps[i + 1].y)
 		var w0 := maxf(1.0, w * (1.0 - float(i) / n))
-		c.draw_line(a + Vector2(0, 1), b + Vector2(0, 1), SOIL[3], w0 + 2.0)
-		c.draw_line(a, b, DEEP, w0 + 1.0)
+		c.draw_line(a + Vector2(0, 1), b + Vector2(0, 1), Color(SOIL[3], al), w0 + 2.0)
+		c.draw_line(a, b, Color(SOIL[0], al), w0 + 1.0)
 		if glow > 0.05 and h(i, w, 3.0) > 0.12:
 			c.draw_line(a, b, PINK.lerp(HOT, clampf(glow * 1.6 - 1.0, 0.0, 1.0)) * Color(1, 1, 1, minf(1.0, glow * 1.3)), maxf(1.0, w0 * 0.6))
 
@@ -217,12 +219,13 @@ static func _pit(c: CanvasItem, p: Dictionary, cf: float, cl: float, r: float, t
 		return
 	for i in 10:
 		var a := TAU * (i + 0.7 * h(i, seed_)) / 10.0
-		var L := lerpf(r, reach, 0.45 + 0.55 * h(i, seed_, 2.0)) * minf(1.0, t / 0.1) * (1.0 - 0.5 * gone)
+		var L := lerpf(r, reach, 0.3 + 0.7 * h(i, seed_, 2.0) ** 2.0) * minf(1.0, t / 0.1)
 		var ps: Array = []
 		for j in 6:
 			var b := a + (h(i, j, seed_) - 0.5) * 0.3
 			ps.append(Vector2(cf + cos(b) * lerpf(r * 0.7, L, j / 5.0), cl + sin(b) * lerpf(r * 0.7, L, j / 5.0)))
-		_crack(c, p, ps, 7.0 * k, clampf(1.2 - t * 2.2, 0.0, 1.0))
+		# (they close from their ends in, and are earth again)
+		_crack(c, p, ps, 6.0 * k, clampf(1.2 - t * 2.6, 0.0, 1.0), clampf(1.25 - t * 1.7, 0.0, 1.0))
 	var lip := PackedVector2Array()
 	var deep := PackedVector2Array()
 	for i in 14:
@@ -232,9 +235,13 @@ static func _pit(c: CanvasItem, p: Dictionary, cf: float, cl: float, r: float, t
 		deep.append(_pt(p, cf + cos(a) * q * 0.78, cl + sin(a) * q * 0.78, -3.0))
 	_poly(c, lip, SOIL[2])
 	_poly(c, deep, DEEP)
-	for i in 9:
-		var a := TAU * (i + 0.4 * h(i, seed_, 6.0)) / 9.0
-		_slab(c, p, cf + cos(a) * r * 1.08, cl + sin(a) * r * 1.08, 7.0 + 5.0 * h(i, seed_, 7.0), (12.0 + 16.0 * h(i, seed_, 8.0)) * k, a + PI, i + seed_)
+	# (what it threw up round its lip: few, no two alike, gaps between)
+	for i in 8:
+		if i == 2 or i == 5:
+			continue
+		var a := TAU * (i + 0.7 * h(i, seed_, 6.0)) / 8.0
+		var o := r * (1.0 + 0.42 * h(i, seed_, 9.0))
+		_slab(c, p, cf + cos(a) * o, cl + sin(a) * o, 4.0 + 9.0 * h(i, seed_, 7.0) ** 1.5, (5.0 + 19.0 * h(i, seed_, 8.0)) * k, a + PI, i * 3.0 + seed_)
 
 
 static func floor_(P, p: Dictionary, mv: String) -> void:
@@ -314,7 +321,7 @@ static func _cleft(c: CanvasItem, p: Dictionary, f0: float, f1: float, l: float,
 		var s := -1.0 if i % 2 == 0 else 1.0
 		var f := lerpf(f0, f1, (i + 0.5) / m2)
 		if f < front and gone < 0.8:
-			_crack(c, p, [Vector2(f, l + s * wide), Vector2(f + 5.0, l + s * half * 0.5), Vector2(f + 13.0 * h(i, 7.0), l + s * half * 0.76), Vector2(f + 16.0, l + s * half * 0.98)], 5.0 * (1.0 - gone), hot)
+			_crack(c, p, [Vector2(f, l + s * wide), Vector2(f + 5.0, l + s * half * 0.5), Vector2(f + 13.0 * h(i, 7.0), l + s * half * 0.76), Vector2(f + 16.0, l + s * half * 0.98)], 4.0 * (1.0 - gone), hot, clampf(1.3 - t * 1.7, 0.0, 1.0))
 
 
 ## THE FURROW his roots tear as he runs: swollen at both sides; it falls in from where it began.

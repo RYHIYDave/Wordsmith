@@ -18,5 +18,5 @@ with open(run + '/list.txt', 'w') as f:
         if prev is not None: f.write(f"file '{run}/frames/f_{prev:05d}.jpg'\nduration 0.0333333\n")
 n = cuts[0][1] - cuts[0][0]
 subprocess.check_call(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', run + '/list.txt', '-ss', f'{cuts[0][0] / 30:.4f}', '-t', f'{n / 30:.4f}', '-i', run + '/run.avi', '-map', '0:v', '-map', '1:a',
-    '-vf', 'fps=30,crop=1266:584:0:0', '-c:v', 'libx264', '-crf', os.environ.get('CRF', '23'), '-preset', 'medium', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', out])
+    '-vf', 'fps=30,crop=1266:584:0:0', '-c:v', 'libx264', '-crf', os.environ.get('CRF', '23'), '-preset', os.environ.get('PRESET', 'fast'), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', out])
 print(out, n / 30, 's', os.path.getsize(out) / 1e6, 'MB')

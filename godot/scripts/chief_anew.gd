@@ -15,7 +15,7 @@ const INK := "res://assets/monsters/chief_anew_ink.png"
 const TOP := 104.0
 const HIGH := {"attack": 14.0, "slam": 74.0, "warcry": 24.0, "rush": 10.0}
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
-const KEEP_MS := 600
+const KEEP_MS := 450
 static var _lists = null
 static var _ink: Texture2D = null
 
@@ -68,9 +68,15 @@ static func hold(m) -> void:
 	var Stoker = preload("res://scripts/stoker.gd")
 	var sq: Vector2 = Stoker.FRAMES[Stoker.nearest_frame(hero.world - m.world)]["f"]
 	var to: int = m.art.side_of(sq.x, sq.y)[0]
-	for q in [["attack", 0], ["slam", 1], ["rush", 2], ["warcry", 3]]:
-		if m.h2.cds.size() <= q[1] or (float(m.h2.cds[q[1]]) < 0.4 and m._cd < 0.4):
+	if m._cd > 0.4 and not m.h2.cds.is_empty():
+		return
+	# (his smash, which has no wait; and of the others that are ready and reach that far only one, the rarest: the rest are asked for as he begins them)
+	m.art.want("attack", to)
+	var d: float = hero.world.distance_to(m.world)
+	for q in [["warcry", 3], ["rush", 2], ["slam", 1]]:
+		if m.h2.cds.size() > q[1] and float(m.h2.cds[q[1]]) < 0.4 and (q[0] != "rush" or d > 1.6) and (q[0] != "slam" or d > 1.2):
 			m.art.want(q[0], to)
+			return
 
 
 ## Each picture of a boss of this kind (monster.gd _show, by anew.gd).
@@ -84,16 +90,21 @@ static var _him = null
 static var _up := 0.0
 
 
-## HIS FACE STAYS IN THE PICTURE while he is in the air: how far up it goes with him (the hero lower in it, never down to the buttons), as much as his
+## (from, to, seconds of the move; how high he is then, his antlers and all, world px)
+const TALL := {"slam": [0.34, 1.0, 392.0], "warcry": [0.8, 1.95, 282.0], "attack": [0.95, 1.28, 282.0]}
+
+
+## HIS FACE STAYS IN THE PICTURE while he is in the air or at his full height: how far up it goes with him (the hero lower in it, never down to the buttons), as much as his
 ## head needs from where he stands, and gently back. Nothing for one far from him.
 static func look_up(h, dt: float) -> float:
 	if not CHIEF_ANEW:
 		return 0.0
 	var need := 0.0
-	if _him != null and is_instance_valid(_him) and not _him.dead and _him._list == "slam" and _him.h2 != null and _him.h2.act != null and h.world.distance_to(_him.world) < 9.0:
+	if _him != null and is_instance_valid(_him) and not _him.dead and TALL.has(_him._list) and _him.h2 != null and _him.h2.act != null and h.world.distance_to(_him.world) < 9.0:
 		var t: float = _him.h2.act["t"]
-		if t > 0.34 and t < 1.0:
+		var T: Array = TALL[_him._list]
+		if t > float(T[0]) and t < float(T[1]):
 			var half: float = h.get_viewport_rect().size.y / 2.0
-			need = clampf((h.global_position.y - 24.0 - half) - (_him.global_position.y - 392.0), 0.0, 165.0)
+			need = clampf((h.global_position.y - 24.0 - half) - (_him.global_position.y - float(T[2])), 0.0, 165.0)
 	_up = move_toward(_up, need, dt * (760.0 if need > _up else 420.0))
 	return _up

@@ -91,7 +91,7 @@ const walk: CaMove = {
 // --- THE SMASH ------------------------------------------------------------------------------------------------------------------------------------------
 const OUT_LOW: Partial<Pose> = { fistR: [35, -25, 58], dir: norm([0.72, -0.68, -0.04]), lean: 24, twist: -22, elR: [-0.2, -1, -0.4], elL: [0, 0.8, -0.8] };
 const BEHIND: Partial<Pose> = {
-  turn: 360, two: 1, fistR: [-2, -3, 113], dir: norm([-0.8, 0.06, -0.5]), lean: -37, twist: -12, roll: 0, hu: 26, ht: 4, hf: 1, jaw: 0.9, hip: [-15, 0, 6],
+  turn: 360, two: 1, fistR: [-12, -8, 114], dir: norm([-0.8, 0.06, -0.5]), lean: -37, twist: -12, roll: 0, hu: 26, ht: 4, hf: 1, jaw: 0.9, hip: [-15, 0, 6],
   footL: [22, 18, 5], footR: [-15, -20, 9], elR: [0.7, -1, 0.5], elL: [0.8, 1, 0.5],
 };
 const STRUCK: Partial<Pose> = { fistR: [41, -6, 45], dir: norm([0.93, 0, -0.37]), lean: 57, twist: 10, hu: 14, hf: 4, jaw: 1, hip: [21, 0, -21], footL: [36, 19, 5], footR: [-6, -20, 5], elR: [-0.4, -1, 0.1], elL: [-0.4, 1, 0.1] };
@@ -102,7 +102,7 @@ const smash: CaMove = {
     [0.55, { ...OUT_LOW, turn: 80, hip: [0, 0, -11], ht: 8, jaw: 0.7 }, 'in'],
     [0.8, { ...OUT_LOW, turn: 222, lean: 20, footL: [9, 20, 9] }, 'lin'],
     [0.98, { turn: 334, fistR: [22, -24, 92], dir: norm([0.15, -0.55, 0.82]), lean: 4, twist: -14, hip: [0, 0, -3] }, 'lin'],
-    [1.12, BEHIND, 'out'], [1.21, { fistR: [-6, -3, 112], dir: norm([-0.74, 0.06, -0.62]), lean: -43, hu: 30, jaw: 1, hip: [-17, 0, 3] }],
+    [1.12, BEHIND, 'out'], [1.21, { fistR: [-18, -8, 112], dir: norm([-0.74, 0.06, -0.62]), lean: -43, hu: 30, jaw: 1, hip: [-17, 0, 3] }],
     // (off the ground, all of him; over the top)
     [1.265, { fistR: [8, -5, 118], dir: norm([-0.5, 0.05, 0.86]), lean: -24, hip: [-2, 0, 40], footL: [16, 18, 45], footR: [-14, -20, 43], hu: 12 }, 'in'],
     [1.29, { fistR: [38, -7, 94], dir: norm([0.72, 0, 0.69]), lean: 20, hip: [9, 0, 18], footL: [28, 19, 24], footR: [-14, -20, 26], hu: 0 }, 'lin'],
@@ -127,8 +127,8 @@ const slam: CaMove = {
     [0.32, { two: 1, fistR: [30, -20, 44], dir: norm([0.1, -0.98, 0.12]), lean: 46, twist: 0, hip: [-2, 0, -24], hu: 4, jaw: 0.5, footL: [6, 23, 5], footR: [4, -23, 5], elL: [-0.4, 1, -0.2], elR: [-0.4, -1, -0.2] }],
     [0.4, { lean: 48, hip: [-2, 0, -26] }],
     // (up off both feet: knees under his belly, the tree over his head)
-    [0.64, { fistR: [6, -4, 116], dir: norm([-0.72, 0, 0.69]), lean: -28, hip: [6, 0, 82], hu: 14, hf: 1, jaw: 1, footL: [20, 21, 82], footR: [0, -21, 74], toeL: 6, toeR: -6, elR: [0.7, -1, 0.4], elL: [0.7, 1, 0.4] }, 'out'],
-    [0.95, { fistR: [2, -4, 117], dir: norm([-0.86, 0, 0.5]), lean: -36, hip: [4, 0, 94], hu: 18, footL: [22, 21, 92], footR: [2, -21, 84] }],
+    [0.64, { fistR: [-6, -8, 117], dir: norm([-0.72, 0, 0.69]), lean: -28, hip: [6, 0, 82], hu: 14, hf: 1, jaw: 1, footL: [20, 21, 82], footR: [0, -21, 74], toeL: 6, toeR: -6, elR: [0.7, -1, 0.4], elL: [0.7, 1, 0.4] }, 'out'],
+    [0.95, { fistR: [-14, -8, 117], dir: norm([-0.86, 0, 0.5]), lean: -36, hip: [4, 0, 94], hu: 18, footL: [22, 21, 92], footR: [2, -21, 84] }],
     [0.985, { fistR: [32, -5, 116], dir: norm([0.7, 0, 0.71]), lean: 10, hip: [9, 0, 40], footL: [20, 22, 34], footR: [6, -22, 30], hu: 0 }, 'in'],
     [1.02, { fistR: [21, -4, 70], dir: norm([0.59, 0, -0.807]), lean: 33, hip: [13, 0, -21], hu: 8, hf: 4, footL: [21, 25, 5], footR: [4, -25, 5], toeL: 20, toeR: -20, elR: [-0.4, -1, 0.3], elL: [-0.4, 1, 0.3] }, 'lin'],
     [1.12, { fistR: [20, -4, 73], lean: 40, hip: [14, 0, -25] }, 'out'], [1.5, { lean: 34, hip: [13, 0, -21], fistR: [21, -4, 70], jaw: 0.6 }],
