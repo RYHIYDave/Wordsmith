@@ -119,7 +119,7 @@ const raise: readonly Beat[] = [
 export const LEAN = 0.5;
 const lean: readonly Beat[] = [
   { ...DOWN, t: 0 },
-  beat(LEAN, { px: 5, pz: R.pz - 3, yaw: -16, pitch: 10, bend: 15, twist: -30, faceUp: 2, faceTurn: -78, faceTilt: 0 }, [15, -19, 1], [18, -8, -22], EL_RAP, { r: DOWN.r, wl: [0.5, 0.5, -0.8], wr: WR, ease: 'in' }),
+  beat(LEAN, { px: 5, pz: R.pz - 6, yaw: -16, pitch: 10, bend: 15, twist: -30, faceUp: 2, faceTurn: -78, faceTilt: 0 }, [15, -19, 1], [18, -8, -22], EL_RAP, { r: DOWN.r, wl: [0.5, 0.5, -0.8], wr: WR, ease: 'in' }),
 ];
 
 // =============================================================================================

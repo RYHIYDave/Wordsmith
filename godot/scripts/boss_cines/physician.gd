@@ -10,7 +10,7 @@
 ##   The lens is shut with a snap; the cane comes up like a blade; he stands as his fight has him; and THEY CLAP, dull, not quite together.
 ## IT TOUCHES NOBODY. The eye and the ring are laid in the world over everything but his line (his line lifted over them while they are there: _cover), so the line read is the
 ## game's own; they are gone the moment the entrance is, on time or cut short.
-## HIS AUDIENCE stays through his fight, their heads going after the hero (Audience: 30 small pictures, 1.8 MB), and bows as he dies. It is
+## HIS AUDIENCE stays through his fight, their heads going after the hero (Audience: 30 sprites off one sheet, 1.8 MB), and bows as he dies. It is
 ## there on a retry too, when his entrance does not play (act2/physician.gd spawned).
 ## HIS PICTURES HERE ARE FIGURES OF THEIR OWN (physician_entrance, _house, _eye), as the Queen's are: his fight's files not touched.
 extends RefCounted
@@ -54,7 +54,7 @@ const ENTRANCE := {
 	## (the hero in the picture for the lamps, out of it close on him, in again for the knock; under the ring, and back)
 	"flips": 4,
 	"beats": [
-		{"t": 0.0, "do": "own", "fn": "low", "name": "gust", "db": -13.0, "pitch": 0.45},
+		{"t": 0.0, "do": "own", "fn": "low", "name": "gust", "db": -21.0, "pitch": 0.45},
 		{"t": CLOSE, "do": "clip", "clip": "look", "from": 0.004},
 		{"t": CLOSE + 0.04, "do": "own", "fn": "low", "name": "owl_ruffle", "db": -9.0, "pitch": 0.8},
 		{"t": RAISE, "do": "clip", "clip": "raise", "from": 0.004},
@@ -186,7 +186,7 @@ static func cam(c, V: Vector2) -> Dictionary:
 		return {"at": sc.at + Vector2(40, -106), "zoom": lerpf(1.5, 1.6, _e(0.0, CLOSE, t)) * k}
 	if t < RAISE:
 		return {"at": sc.at + Vector2(12, -116), "zoom": lerpf(3.1, 3.3, (t - CLOSE) / T.LOOK) * k}
-	var z := 1.65 * k
+	var z := 1.6 * k
 	# (while the eye goes out and the ring comes in there is a blink of black: it moves in that)
 	if t >= RING and t < BACK:
 		var r: float = sc.ring_px(V)
@@ -194,8 +194,8 @@ static func cam(c, V: Vector2) -> Dictionary:
 		return {"at": sc.at + Vector2((V.x / 2.0 - x) / z + 80.0, -84.0), "zoom": z}
 	# (his name comes up under his feet)
 	if t >= BACK:
-		return {"at": sc.at + Vector2(38, -87), "zoom": 1.5 * k}
-	return {"at": sc.at + Vector2(38, -105), "zoom": z}
+		return {"at": sc.at + Vector2(38, -92), "zoom": 1.48 * k}
+	return {"at": sc.at + Vector2(38, -108), "zoom": z}
 
 
 ## THE SURGEON'S LINES, laid on the hero's own picture as it is that frame, wherever there is hero under them: three curves in the picture's own
@@ -594,7 +594,7 @@ class Scene extends Node:
 			m._say_node.z_as_relative = false
 			m._say_node.z_index = 71
 		var k := dots(V)
-		_face.visible = t < RING - 0.07
+		_face.visible = t < RING - 0.04
 		_ring.visible = t >= RING + 0.07 and t < BACK
 		if _face.visible:
 			var u := t - EYE

@@ -78,7 +78,7 @@ function lamp(put: Put, at: V3, lit: boolean): void {
   put('cap', 'cap', { k: 'ball', c: z(16), ax: [[2.2, 0, 0], [0, 2.2, 0], [0, 0, 1.4]], skin: BRASS });
 }
 
-function sitter(put: Put, i: number, say: Sat): void {
+function sitter(put: Put, i: number, say: Sat, eye: V3): void {
   const up = say.up;
   const h = (k: number): number => hash(i, k, 991);
   const big = 1.02 + 0.12 * h(1);
@@ -139,7 +139,11 @@ function sitter(put: Put, i: number, say: Sat): void {
   const wide = cl((up - 0.45) / 0.4);
   if (wide > 0)
     for (const s of [-1, 1]) {
-      const e = add(hc, add(mul(f, r[0] * 0.93), add(mul(l, s * r[1] * 0.4), mul(u, r[2] * 0.12))));
+      const out = add(mul(f, r[0] * 0.9), add(mul(l, s * r[1] * 0.4), mul(u, r[2] * 0.12)));
+      // (the far one, gone round the side of the head, is not seen)
+      const n = norm(out);
+      if (n[0] * eye[0] + n[1] * eye[1] + n[2] * eye[2] < 0.52) continue;
+      const e = add(hc, mul(out, 0.92));
       // (big: they must be seen from across the room on a phone)
       put('head', 'eyes', wide > 0.6 ? { k: 'mote', p: e, c: FLAME[2], size: 3 } : { k: 'dot', p: e, c: FLAME[1], facing: f });
       if (wide > 0.6) put('head', 'eyes', { k: 'mote', p: e, c: FLAME[4], size: 1 });
@@ -151,7 +155,7 @@ export const SIT = { w: 72, h: 92, ax: 36, ay: 72 } as const;
 export function paintSitter(seat: Seat, say: Sat): Px {
   const st = turnedStage(stage('front', SIT.ax, SIT.ay, SIT), -seat.a);
   const bits: Bit[] = [];
-  sitter((part, piece, shape) => bits.push({ part, piece, shape }), seat.i, say);
+  sitter((part, piece, shape) => bits.push({ part, piece, shape }), seat.i, say, st.eye);
   paintBits(st, bits, [0, 0, 16]);
   return st.whole(null);
 }
