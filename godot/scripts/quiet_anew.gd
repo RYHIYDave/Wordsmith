@@ -256,7 +256,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		var q := Polygon2D.new()
 		var pts := PackedVector2Array()
 		for c in [[-1.0, 0.0], [1.0, 0.0], [1.0, 1.0], [-1.0, 1.0]]:
-			var u: float = float(w[2]) - 0.62 + float(c[0]) * (float(w[3]) + 0.3)
+			var u: float = float(w[2]) - 0.62 + float(c[0]) * (float(w[3]) + 0.12)
 			var z: float = lerpf(float(w[4]) - 0.9, float(w[5]) - 0.35, float(c[1]))
 			var at := Vector2(u, float(w[1]) - 0.86) if str(w[0]) == "y" else Vector2(float(w[1]) - 0.86, u)
 			pts.append(Iso.to_screen(at.x, at.y) - Vector2(0, z * ZPX))
@@ -528,22 +528,22 @@ func _draw_ways() -> void:
 	if _on_way and m != null:
 		L.append([m["at"], _on_warp])
 	for q in L:
-		var o := Iso.to_screen(q[0].x, q[0].y) - Vector2(0, 0.09 * ZPX)
+		var o := Iso.to_screen(q[0].x, q[0].y) - Vector2(0, 0.08 * ZPX)
 		if o.distance_squared_to(_mid()) > 800000.0:
 			continue
 		var a := 0.75 + 0.25 * sin(_t * 2.2)
-		for i in 88:
-			var u := TAU * i / 88.0
+		for i in 66:
+			var u := TAU * i / 66.0
 			var c := Color(0.03, 0.62, 0.74, a) if i % 11 < 9 else Color(0.55, 1.0, 1.0, a)
-			_way.draw_rect(Rect2((o + Vector2(cos(u) * 34.0, sin(u) * 17.0)).snapped(Vector2(2, 2)) - Vector2(1, 1), Vector2(4, 2)), c)
+			_way.draw_rect(Rect2((o + Vector2(cos(u) * 24.0, sin(u) * 12.0)).snapped(Vector2(2, 2)) - Vector2(1, 1), Vector2(4, 2)), c)
 		for i in 8:
 			var u := TAU * (i + 0.5) / 8.0
-			for r in range(9, 27, 3):
+			for r in range(7, 19, 3):
 				_way.draw_rect(Rect2((o + Vector2(cos(u) * r, sin(u) * r * 0.5)).snapped(Vector2(2, 2)), Vector2(2, 2)), Color(0.08, 0.72, 0.84, a))
 		for i in 9:
 			var r := _rand(i, 77)
 			var u := fposmod(_t * (0.25 + 0.2 * r) + r * 5.0, 1.0)
-			_way.draw_rect(Rect2((o + Vector2(cos(r * 40.0) * 30.0, sin(r * 40.0) * 15.0 - u * 58.0)).round(), Vector2(2, 2 if r < 0.5 else 4)), Color(0.04, 0.60, 0.74, 1.0 - u))
+			_way.draw_rect(Rect2((o + Vector2(cos(r * 40.0) * 21.0, sin(r * 40.0) * 10.5 - u * 58.0)).round(), Vector2(2, 2 if r < 0.5 else 4)), Color(0.04, 0.60, 0.74, 1.0 - u))
 		if float(q[1]) >= 0.0:
 			var wide: float = [4.0, 20.0, 40.0, 72.0, 66.0, 40.0, 18.0, 8.0, 4.0, 4.0, 4.0][clampi(int(float(q[1]) * 20.0), 0, 10)]
 			for p in [[1.0, Color("#0e6a80")], [0.8, Color("#22c4d8")], [0.5, Color("#a8fff4")], [0.28, Color.WHITE]]:
