@@ -1418,13 +1418,18 @@ func _wait_and_wake(dt: float) -> void:
 				go = P.has("met") and (near > 8.0 or near < 2.2 or h.y < float(land["front"]["y"]) + 1.0 or _alone(P))
 				if _tomb != null:
 					go = _tomb.passed(P, near, h)
-		if not go or (awake + P["all"].size() > AWAKE_MOST and near > 3.5 and P["how"] != "guard"):
+		# (its own monsters come from two sides: one that another has called)
+		if _tomb != null and not go:
+			go = _tomb.called(P, dt)
+		if not go or (awake + P["all"].size() > (AWAKE_MOST if _tomb == null else _tomb.AWAKE) and near > 3.5 and P["how"] != "guard" and not P.has("burnt")):
 			continue
 		P["out"] = true
 		awake += P["all"].size()
 		_say("pack " + str(P["how"]))
 		if _tomb != null and _tomb.gets_up(P):
 			continue
+		if _tomb != null:
+			_tomb.both_sides(P)
 		if P["how"] in ["under", "wall", "rank"]:
 			_begin_coming(P)
 			continue

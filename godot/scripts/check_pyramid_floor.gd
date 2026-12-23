@@ -366,7 +366,10 @@ func _rules() -> void:
 				m.held_in = false
 				m.set_meta("row_hidden", false)
 				m.world = _hall()
-	for n in 6:
+	# (the great guardian falls only once he has been on his knees and up again: a quarter of a minute)
+	for n in 80:
+		if P._door_open:
+			break
 		await M._wait(0.2)
 		for id in P._packs:
 			if str(P._packs[id]["name"]).begins_with("hall3") or P._packs[id]["name"] == "guardian":
@@ -397,7 +400,7 @@ func _rules_tempt(k: int) -> void:
 	_is(not B["out"], "he by the mirror, the pack still waits")
 	P.struck(G["at"], 0.5)
 	await M._wait(1.2)
-	_is(P.told.has("the first burned as they waited") and B["out"], "the first notch burns the pack that waits, and it comes")
+	_is(P.told.has("the first burned as they waited") and B["out"], "the first notch burns the pack that waits, and it comes (burnt %s, out %s, %d of them within half a tile of the beam)" % [B.has("burnt"), B["out"], B["all"].filter(func(m): return is_instance_valid(m) and P._segs.any(func(s): return s[2] and P._off(s, m.world) < 0.5)).size()])
 	# (nobody left to fall against the mirror and turn it)
 	for id2 in P._packs:
 		for m in P._packs[id2]["all"].duplicate():
@@ -518,7 +521,12 @@ func _play() -> void:
 	var t := 0.0
 	var worst := 0
 	var pots := 0
+	# (a check's hero cannot be hurt unless it says so)
+	h.unhurt = false
+	h.blow_log = []
 	var lowest := 1.0
+	var hurt := 0.0
+	var was := 1.0
 	var marks: Array = []
 	var alone := 0.0
 	var curious: bool = M._arg("curious") == "1"
@@ -551,6 +559,13 @@ func _play() -> void:
 		while s < long and p.distance_to(h.world) < 1.6:
 			s += 0.4
 			p = _way(s)
+		# (a fight has carried him further along it: on from there)
+		if p.distance_to(h.world) > 5.0:
+			for k in 40:
+				if _way(s + k).distance_to(h.world) < 1.6:
+					s += k
+					p = _way(s)
+					break
 		if s >= long and p.distance_to(h.world) < 1.6:
 			break
 		# (at the door, shut: the last hall is fought out)
@@ -584,14 +599,25 @@ func _play() -> void:
 				continue
 			_go(glass["at"], dt, 3.0)
 		else:
-			_go(p, dt, 9.0 if curious else 8.0)
+			# (a careless hand: of what is marked on the floor he steps off every other one)
+			var off := _off_marks(0.5)
+			if off != Vector2.ZERO:
+				_push(off)
+			else:
+				_go(p, dt, 9.0 if curious else 8.0)
 		if _stuck > 4.0:
 			_is(false, "stuck at %s going for %s" % [h.world, p])
 			await M._snap_plain(dir + "/stuck.png")
 			_stuck = 0.0
 			s += 2.0
+		if M._arg("until") != "" and t > float(M._arg("until")):
+			break
+		hurt += maxf(0.0, was - h.life / h.max_life)
+		was = h.life / h.max_life
+		if int(t / 30.0) != int((t - dt) / 30.0):
+			print("PYRAMID   %d s: flasks %d, least life %d%%, life lost in all %d%%, most awake %d; blows %s" % [int(t), pots, int(100.0 * lowest), int(100.0 * hurt), worst, _blows()])
 		if int(t / 60.0) != int((t - dt) / 60.0):
-			print("PYRAMID   %d s: at %s for %s, %d awake, told %s" % [int(t), h.world, p, awake, P.told])
+			print("PYRAMID   %d s: flasks %d, at %s for %s, %d awake, told %s" % [int(t), pots, h.world, p, awake, P.told])
 			for m in M._monsters.list:
 				if is_instance_valid(m) and not m.dead and not m.held_in and m.world.distance_to(h.world) < 9.0:
 					print("PYRAMID     by him: %s at %s, %s, life %d of %d, seen %s" % [m.kind, m.world, m.state, int(m.life), int(m.max_life), m.visible])
@@ -857,6 +883,41 @@ func _statues() -> void:
 		_kill_near(16.0)
 		await M._wait(0.8)
 		await _snap("statues_%d" % i)
+
+
+## The way off what is marked under him, of the pyramid's own: he heeds a mark or he does not, `heeds` of them. ZERO: nothing to step off.
+func _off_marks(heeds: float) -> Vector2:
+	for p in M._monsters.perils.list:
+		var is_lane: bool = p["kind"] == "lane"
+		if not is_lane and (not str(p.get("a1", "")) in ["tomb:hand", "tomb:sign"] or float(p["t"]) >= float(p["hit"])):
+			continue
+		if not p.has("heeded"):
+			p["heeded"] = randf() < heeds
+		if not p["heeded"]:
+			continue
+		if is_lane:
+			var w: Vector2 = (p["b"] - p["a"]).normalized()
+			var d: Vector2 = h.world - p["a"]
+			var l := Vector2(-w.y, w.x)
+			if absf(d.dot(l)) < 1.3 and d.dot(w) > -1.0 and d.dot(w) < p["a"].distance_to(p["b"]) + 1.0:
+				return l * (1.0 if d.dot(l) > 0.0 else -1.0)
+		else:
+			var d: Vector2 = h.world - Vector2(p["x"], p["y"])
+			if d.length() < float(p["a"]) + 0.5:
+				return d.normalized() if d.length() > 0.1 else Vector2(0.8, 0.6)
+	return Vector2.ZERO
+
+
+## What came at him since it was last asked: how many landed, were blocked, dodged; how many of the monsters' acts began.
+func _blows() -> String:
+	var n := [0, 0, 0]
+	var by := {}
+	for lb in h.blow_log:
+		n[1 if lb.get("blocked", false) else (2 if lb.get("dodged", false) else 0)] += 1
+		var k: String = lb["by"].kind if lb["by"] != null and is_instance_valid(lb["by"]) else "?"
+		by[k] = int(by.get(k, 0)) + 1
+	h.blow_log.clear()
+	return "%d landed, %d blocked, %d dodged, by %s; unhurt %s, invuln %.1f" % [n[0], n[1], n[2], by, h.unhurt, h._invuln]
 
 
 ## The paintings: before the pharaoh's, no two heads in three turn together, and his the last; in one hall nobody looks; by the last door

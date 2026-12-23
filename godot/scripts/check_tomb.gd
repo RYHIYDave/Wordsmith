@@ -4,6 +4,7 @@
 ##           a statue again, dead a statue
 ##   king    the guardian up, a statue again, dead a statue
 ##   alone   he stands before a swarm, then before two cobras: that they strike him, and how hard
+##   duel    he and the guardian, nobody else: how long, by his own hand (he keeps off marks if --good=1)
 ##   hard    he stands in one pack after another: the greatest share of a whole hero one blow takes, the least time between two of one pack
 ##   cost    what their pictures hold; the frames a second with a crowd awake (the machine's own)
 ##   film    he walks the floor and fights it (with --write-movie): `--from=`, `--to=` (tiles along his way), `--secs=`
@@ -35,6 +36,8 @@ func run(main, hero, d: String) -> void:
 		"cost": await _cost_of()
 		"king": await _king()
 		"alone": await _alone_with()
+		"duel": await _duel()
+		"slant": await _slant()
 		"film": await _walk()
 		"look": await _look()
 		_: await _all()
@@ -200,11 +203,37 @@ func _king() -> void:
 	_is(g.h2.a1["sit"] and g.held_in and g.world == T.row["at"], "he got away: a statue again, in its own seat")
 	await _at(T.row["at"] + o * 2.3, 5.4)
 	_is(not g.held_in, "he stands at its feet: up again")
-	g.hurt(g.max_life * 0.55)
+	# he is stone: what a blow does to him as he stands, on his knees, and while his hand is still down
+	var felt := func(n: float) -> float:
+		var w: float = g.life
+		g.hurt(n)
+		return (w - g.life) / n
+	var n: float = g.max_life * 0.02
+	while g.h2.act != null:
+		await M._wait(0.05)
+	var stone: float = felt.call(n)
+	var open := 0.0
+	for i in 200:
+		await M._wait(0.05)
+		if g.h2.open_now():
+			open = felt.call(n)
+			break
+	g.life = g.max_life * 0.5
+	g.hurt(n * 6.0)
 	await M._wait(1.6)
 	_is(float(g.h2.a1["down"]) > 0.0, "half its life gone: on its knees")
 	await _snap("knees")
+	var knees: float = felt.call(n * 5.0)
 	g.hurt(1e9)
+	_is(not g.dead and stone < 0.3 and knees < 0.1 and open > 0.95, "of a blow it feels %d%% standing, %d%% on its knees, %d%% while its hand is down; and it does not fall there" % [roundi(stone * 100), roundi(knees * 100), roundi(open * 100)])
+	await M._wait(6.6)
+	_is(g.h2.a1["half"] and float(g.h2.a1["down"]) < 0.0, "up a second time, half its face gone")
+	await _snap("second")
+	for i in 40:
+		if g.dead:
+			break
+		g.hurt(1e9)
+		await M._wait(0.1)
 	await M._wait(4.4)
 	await _snap("guardian_dead")
 	_is(g.dead and is_instance_valid(g), "dead, a statue")
@@ -399,6 +428,7 @@ func _walk() -> void:
 	P._stream(true)
 	await M._wait(0.8)
 	print("TOMB film from frame %d" % Engine.get_process_frames())
+	h.unhurt = false
 	var t := 0.0
 	var pots := 0
 	var mage: bool = M._arg("cls") == "mage"
@@ -420,3 +450,62 @@ func _walk() -> void:
 	h.auto_attack = false
 	h.auto_whirl = false
 	print("TOMB film to frame %d: at %s, %d tiles on; flasks %d; torn free %d; raised %d; told %s" % [Engine.get_process_frames(), h.world, int(s), pots, int(M._monsters.used.get("tomb_free", 0)), int(M._monsters.used.get("tomb_raised", 0)), P.told])
+
+
+## FIVE MUMMIES ON A SLANT, nobody else: how their feet stand (`--planted=0`: as before).
+func _slant() -> void:
+	h.unhurt = true
+	Mummy.PLANTED = M._arg("planted") != "0"
+	var L := _live("tomb_mummy").slice(0, 5)
+	_clear_all(L)
+	await _at(Vector2(28.0, 58.0), 0.2)
+	for i in L.size():
+		_out(L[i], h.world + Vector2(-5.0, -3.6) + Vector2(i * 0.5 - 1.0, i * -1.1 + 2.0))
+	print("TOMB film from frame %d" % Engine.get_process_frames())
+	await M._wait(3.0)
+
+
+## HE AND THE GUARDIAN. With --good=1 he steps off what is marked and goes in when it has landed; else he only goes at him.
+func _duel() -> void:
+	var T = P._tomb
+	var g = T.row["m"]
+	_clear_all([g])
+	var o: Vector2 = T.row["out"]
+	h.world = M._free_near(T.row["at"] + o * 6.0)
+	h.home = h.world
+	P._stream(true)
+	T.gets_up(T.row["P"])
+	T.row["P"]["out"] = true
+	await M._wait(4.6)
+	h.unhurt = false
+	var good: bool = M._arg("good") == "1"
+	var mage: bool = M._arg("cls") == "mage"
+	var t := 0.0
+	var pots := 0
+	var was := 0
+	print("TOMB film from frame %d" % Engine.get_process_frames())
+	while t < 150.0 and not g.dead:
+		await M.get_tree().process_frame
+		if M._inv != null and M._inv.visible:
+			M._inv.toggle()
+		var dt: float = M.get_process_delta_time()
+		t += dt
+		if h.life < h.max_life * 0.3:
+			h.life = h.max_life
+			pots += 1
+		var off := _off_marks(1.0) if good else Vector2.ZERO
+		if off != Vector2.ZERO:
+			h.auto_attack = false
+			h.auto_whirl = false
+			_push(off)
+		else:
+			_go(g.world, dt, 9.0 if mage else 30.0, true)
+		if int(t / 10.0) != was:
+			was = int(t / 10.0)
+			print("TOMB   %d s: %d%% of his life left, half %s" % [int(t), int(100.0 * g.life / g.max_life), g.h2.a1["half"]])
+	_push(Vector2.ZERO)
+	h.auto_attack = false
+	h.auto_whirl = false
+	await M._wait(4.6)
+	print("TOMB film to frame %d" % Engine.get_process_frames())
+	_is(g.dead, "a %s%s and the guardian (%d life): %.0f s, %d flasks" % [M._arg("cls"), " who keeps off his marks" if good else "", int(g.max_life), t, pots])

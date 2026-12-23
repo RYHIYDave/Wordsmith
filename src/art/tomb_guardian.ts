@@ -51,6 +51,8 @@ export interface GuPose extends ManPose {
   /** A pillar's drum in his arms: its middle; is it there (0, 1). */
   drum: V3;
   has: number;
+  /** HALF HIS FACE BROKEN OFF (1): the left of it and of its cloth, dark within, fire in its cracks. */
+  half?: number;
   /** Stone broken off, frames ago (under 0: none). */
   chips: number;
 }
@@ -185,6 +187,20 @@ export function guardian(yaw: number, pose: Partial<GuPose> = {}, C: Canvas = GU
   // (his eyes: pink about a gold heart, or on pale stone they are lost)
   const look = g.sc.mat({ ramp: FLAME, crease: 0, paint: (h) => FLAME[Math.abs(Math.abs(H.back(g.own(h))[1]) - 5.9) < 2.2 ? 3 : 2] });
   const slabs = g.sc.mat({ ramp: SEAT, crease: 0.25, paint: (h) => { const q = T.back(g.own(h)); return mod(q[2], 21) < 1.1 || crack(q, 22) < 0.7 ? shadeOf(SEAT, h.tone - 1.4) : speck(SEAT, h); } });
+  if (Q.half) {
+    // (what of his head is gone: over a jagged line from his brow to his jaw all of the left of it, a bite out of the cloth behind)
+    const broke = (h: Hit): string | null | undefined => {
+      if (!['head', 'nem'].includes(h.prim.tag ?? '') && h.prim.piece !== 'fillet') return undefined;
+      const q = H.back(g.own(h));
+      const line = -2.4 + Math.sin(q[2] * 0.55) * 1.6 + (hash(Math.floor(q[2] / 3), 4, 95) - 0.5) * 3 + Math.max(0, 172 - q[2]) * 0.5 + (h.prim.tag === 'nem' ? Math.max(0, -q[0] - 4) * 0.5 : 0);
+      const d = Math.min(q[1] - line, 24 - Math.abs(q[2] - 181));
+      if (d < 0) return undefined;
+      if (d < 1.5) return STONE[4];
+      const c = crack(q, 15);
+      return c < 0.55 ? FLAME[4] : c < 1.3 ? FLAME[2] : d < 3 ? STONE[1] : h.tone > 2 ? '#3a2438' : '#22142a';
+    };
+    for (const i of [stone, striped, gold]) { const m = g.sc.mats[i]; const was = m.paint; g.sc.mats[i] = { ...m, paint: (h: Hit) => { const b = broke(h); return b === undefined ? (was ? was(h) : null) : b; } }; }
+  }
   if (Q.chair > 0) throne(g, Q.chair > 1, Q.brother, Q.chairAt);
 
   // HIS LEGS: columns with a shin's edge, square feet
@@ -241,7 +257,7 @@ export function guardian(yaw: number, pose: Partial<GuPose> = {}, C: Canvas = GU
     g.box(stone, 'nose', [22, 0, 179.5], [3, 2.3, 5.4], 1, 1.4, 'head', H);
     g.ell(stone, 'nose', [22.8, 0, 175.4], [2.8, 3.6, 2], 1.4, 'head', H);
     g.ell(stone, 'lips', [20.6, 0, 170], [2.2, 4.8, 1.6], 0.6, 'head', H);
-    for (const s of [1, -1]) {
+    for (const s of Q.half ? [-1] : [1, -1]) {
       g.ell(stone, 'brow', [18.4, s * 5.8, 187], [3.6, 5.4, 1.5], 0.8, 'head', H);
       g.ell(dark, 'soc' + s, [18.8, s * 5.9, 182.8], [2.6, 4.8, 2.5], 0.2, undefined, H);
       if (Q.wake < 0.3) g.ell(stone, 'ball' + s, [19.2, s * 5.9, 182.4], [2.2, 4, 1.7], 0.1, 'head', H);

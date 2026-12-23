@@ -262,8 +262,8 @@ export function mummy(yaw: number, build: MuBuild, pose: Partial<MuPose> = {}, C
   }
   if (Q.torn >= 0) {
     const t = Q.torn;
-    // IT TEARS OPEN: from the breast, the rest after it; the cloth goes to dust where it falls, the bones lie
-    letGo(g, t, [0, 0, 30], (p, i) => (/^(sash|sashb|chest|girdle|hole|rib)/.test(p.piece) ? 0 : /^(sho|fw|aw|tr|st)/.test(p.piece) ? 1.5 + hash(i, 1, 3) * 2 : /^(arm|hand|stump)/.test(p.piece) ? 3 : /^(leg|hips)/.test(p.piece) ? 8 + hash(i, 2, 3) * 4 : 5), { out: 62, up: 70, melts: (p) => p.mat === cloth || p.mat === under || p.mat === band || p.mat === dark || p.mat === eye });
+    // IT TEARS OPEN: from the breast, the rest after it; all of it goes to rags and dust where it falls (what is left of it: tomb_fallen.ts)
+    letGo(g, t, [0, 0, 30], (p, i) => (/^(sash|sashb|chest|girdle|hole|rib)/.test(p.piece) ? 0 : /^(sho|fw|aw|tr|st)/.test(p.piece) ? 1.5 + hash(i, 1, 3) * 2 : /^(arm|hand|stump)/.test(p.piece) ? 3 : /^(leg|hips)/.test(p.piece) ? 8 + hash(i, 2, 3) * 4 : 5), { out: 40, up: 52, melts: () => true });
     for (let i = 0; i < 9; i++) {
       // (its bands flung out, straightened by their own speed, then fallen)
       const a = (i / 9) * TAU + hash(i, 1, 5);
@@ -293,7 +293,7 @@ export function mummy(yaw: number, build: MuBuild, pose: Partial<MuPose> = {}, C
     for (const p of g.sc.prims) (p as { cuts?: { n: V3; o: number }[] }).cuts = [{ n: [0, 0, -1], o: 0 }, { n: mul(g.F, -1), o: -Q.wall }];
   }
   const d = draw(g.sc, 'front', C.ax, C.ay, C, undefined, Q.dead >= 1 || Q.torn > 6 || Q.wall > -900 && Q.bulge > 0 ? null : ENEMY_RIM);
-  if (!(Q.wall > -900 && Q.bulge > 0)) lined(d.px);
+  if (!(Q.wall > -900 && Q.bulge > 0) && Q.torn < 12) lined(d.px);
   if (Q.dead < 0.5) for (const s of [1, -1]) if (!(build === 'dragger' && s > 0) && !(build === 'gilded' && s < 0)) ember(d.px, C, project(g.W(H.to(build === 'gilded' ? [6.4, 2.1, 51] : [6.6, s * 2.15, 50.5])), 'front'));
   if (Q.torn >= 0) { dustOut(d.px, g, C, [-4, 0, 26], Q.torn, 34, 5, 0.6); dustOut(d.px, g, C, [-2, 0, 1], Q.torn - 9, 46, 6, 0.8); }
   if (Q.burst >= 0) dustOut(d.px, g, C, [Q.wall + 3, 0, 2], Q.burst - 6, 34, 8, 0.8);

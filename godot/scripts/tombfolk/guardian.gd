@@ -31,7 +31,54 @@ func acts() -> Array:
 
 ## (`sit`: he is a statue; `wake`: frames of his waking; `down`: frames since he fell to his knees; `pillar`: the one he may take, in_pyramid.gd's)
 func spawned(_m) -> void:
-	a1 = {"sit": false, "wake": -1.0, "down": -1.0, "fell": false, "pillar": null, "spot": null, "foot": 0, "sulk": 0.0}
+	a1 = {"sit": false, "wake": -1.0, "down": -1.0, "fell": false, "pillar": null, "half": false, "spot": null, "foot": 0, "sulk": 0.0}
+
+
+## HOW MUCH OF A BLOW HE FEELS: he is stone. Walking, waiting, winding up, a little; on his knees next to nothing; WHOLE only while what he struck with is still
+## down: from each great blow till he has drawn himself up again. Then the fire stands bright in his joints, and he is not grey (shown).
+const FEELS := {"stone": 0.2, "knees": 0.06, "open": 1.0}
+func takes(_m) -> float:
+	if float(a1["down"]) >= 0.0:
+		return FEELS["knees"]
+	return FEELS["open"] if open_now() else FEELS["stone"]
+
+
+func open_now() -> bool:
+	return act != null and float(act["t"]) >= float(ACTS[int(act["i"])]["hit"]) and float(act["t"]) < float(ACTS[int(act["i"])]["long"]) - 0.35
+
+
+## (he does not fall before he has been on his knees and up again)
+func life_floor(m) -> float:
+	return m.max_life * 0.4 if not a1["fell"] or float(a1["down"]) >= 0.0 else 0.0
+
+
+var _half: Sprite2D = null
+## HALF HIS FACE IS GONE the second time: what of each of his pictures that changes, laid over it.
+func _face_of(m, its: Dictionary) -> void:
+	if not a1["half"]:
+		if _half != null and is_instance_valid(_half):
+			_half.visible = false
+		return
+	if _half == null or not is_instance_valid(_half):
+		_half = Sprite2D.new()
+		_half.centered = false
+		_half.region_enabled = true
+		_half.set_meta("low", false)
+		m._sprite.add_child(_half)
+	var list: String = its.get("list", m._list)
+	var move: String = {"idle": "stand", "reel": "hurt"}.get(list, list)
+	var K: Dictionary = preload("res://scripts/tombfolk/sheets.gd").of("halfface")
+	_half.visible = K["moves"].has(move)
+	if not _half.visible:
+		return
+	var n: int = K["moves"][move]["frames"]
+	var i: int = int(its["i"]) if its.has("i") else (int(m._anim_t * FPS) % n if list in ["idle", "walk"] else mini(int(m._anim_t * FPS), n - 1))
+	var side: int = m.art.way_side(m.face.x, m.face.y)
+	var q: Array = K["pics"][int(K["moves"][move]["sides"][str(side)][clampi(i, 0, n - 1)])]
+	_half.texture = K["sheets"][int(q[0])]
+	_half.region_rect = Rect2(q[1], q[2], q[3], q[4])
+	_half.offset = Vector2(q[5], q[6])
+	_half.material = hot("halfface") if burns(m) else Ink.ink(TDIR, "halfface")
 
 
 func flash_k(_m) -> float:
@@ -43,6 +90,16 @@ func reachable(m) -> bool:
 
 
 func shown(m) -> Dictionary:
+	var its := _shown(m)
+	_face_of(m, its)
+	# (grey while he is stone; the light comes up in him with each opening)
+	if not m.dead:
+		var stone: bool = not a1["sit"] and float(a1["wake"]) < 0.0 and not open_now()
+		m._sprite.modulate = m._sprite.modulate.lerp(Color(0.62, 0.62, 0.72) if stone else (Color.WHITE if a1["sit"] or float(a1["wake"]) >= 0.0 else Color(1.16, 1.1, 1.06)), 0.16)
+	return its
+
+
+func _shown(m) -> Dictionary:
 	var its := super.shown(m)
 	if m.dead or not its.is_empty():
 		return its
@@ -88,6 +145,16 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 				_quake(m, q[1])
 				sound(m, "slam", 0.8 * q[1])
 				dust(m, m.world + m.face * 0.4, 46.0)
+		if f0 < DOWN + KNEELS * FPS and f1 >= DOWN + KNEELS * FPS:
+			# HE GETS UP A SECOND TIME: half his face stays on the floor
+			a1["half"] = true
+			_quake(m, 1.2)
+			sound(m, "ledge_crumble", 1.0)
+			sound(m, "stone_aggro", 1.0)
+			var D = floor_of(m)
+			if D != null and D.has_method("burst"):
+				D.burst(m.world, 16, 130.0, "#c9a878", 150.0)
+				D.burst(m.world, 10, 90.0, "#ff5fa8", 150.0)
 		if f1 >= DOWN * 2.0 + KNEELS * FPS:
 			a1["down"] = -1.0
 			m._cd = 0.3
@@ -103,9 +170,9 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 		return false
 	var los: bool = m.sees_hero(hero)
 	var k: float = m.speed * m.slow() * m.rage()
-	# THE PILLAR: gone to, if it still has its drum and he is not at his feet
+	# THE PILLAR: gone to, if it still has its drum and the hero is not at his feet; the second time he goes for it whatever is at his feet
 	var P = a1["pillar"]
-	if P != null and not P["taken"] and los and dist > 3.0 and dist < 13.0 and m.world.distance_to(P["at"]) < 8.0:
+	if P != null and not P["taken"] and los and (dist > 3.0 or a1["half"]) and dist < 13.0 and m.world.distance_to(P["at"]) < 8.0:
 		if a1["spot"] == null:
 			a1["spot"] = _spot(m, P["at"], hero)
 			a1["sulk"] = 9.0
@@ -173,6 +240,9 @@ func _steps(m) -> void:
 
 func start(m, a: Dictionary, hero) -> void:
 	turn(m, hero.world - m.world)
+	# (the second time he is quicker)
+	if a1["half"]:
+		act["rate"] = 1.18
 	sound(m, "atkStone", 0.9)
 
 
