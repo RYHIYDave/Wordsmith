@@ -26,6 +26,8 @@ const DT := 1.0 / 30.0
 ## (the hero's places: before it, and to each side)
 const FWD := [-0.8, 0.4, 1.3, 2.4, 3.7, 5.4]
 const SIDE := [0.0, 0.5, -0.5, 1.2, -1.2, 2.3, -2.3]
+## (dust and clods flung to both sides by chance as he runs, a little more to one: no side of his)
+const DUST := ["warchief:rush"]
 ## (the first look at those whose fights cost most to play: a few places each)
 const HEAVY := ["chained", "amalgam", "fleshmancer", "moth", "gqueen", "gking", "rshade", "unfinished", "queen"]
 const FEW := [[0.4, 2.4, 4.6], [0.0, 1.2, -1.2]]
@@ -533,18 +535,22 @@ func _kind(rec: Dictionary) -> void:
 	var mir := W.map(func(f): return bool(art.side_of(f.x, f.y, eight)[1]))
 	print("LEFTRIGHT %s (%s, %d sides%s): drawn hand by the pictures %s, %d moments; the other hand facing screen-left explains them %.1f times worse" % [kind, art.name, art.sides, ", mirrored" if mir.has(true) else "",
 		" ".join(H["hand"].map(func(v): return "+" if v > 0 else "-")), H["n"], H["sure"]])
+	rec["H"] = H
+	if M._arg("look") == "all":
+		# (nothing counted: only what every act of its lays and throws, seen)
+		rec["look"] = range(A.size()).filter(func(i): return not A[i].get("bound", false) and not str(A[i]["id"]) in ["princess:leap", "unfinished:rockslide"])
+		return
 	for i in A.size():
 		if A[i].get("bound", false):
 			continue
-		if str(A[i]["id"]) == "princess:leap":
-			# (from place to place round her arena, not to a side of her)
+		if str(A[i]["id"]) in ["princess:leap", "unfinished:rockslide"]:
+			# (from place to place round her arena; down the lanes of its terrace: by the room, not by a side of its own)
 			continue
 		if str(A[i]["id"]).contains(":glide") or str(A[i]["id"]) in ["lady:left", "lady:right"]:
 			continue
 		if kind == "chained" and str(A[i]["id"]) in ["breakL", "breakBall"]:
 			# (his chains broken: a ring round him, alike on both sides; what they leave lying is looked at, _shown)
 			rec["look"] = rec.get("look", []) + [i]
-			rec["H"] = H
 			continue
 		var got: Array = W.map(func(f): return null)
 		var t1 := Time.get_ticks_msec()
@@ -584,13 +590,27 @@ func _kind(rec: Dictionary) -> void:
 			continue
 		if not also:
 			rec["look"] = rec.get("look", []) + [i]
-		rec["H"] = H
 		_judge(rec, A[i], art, eight, W, H, got)
 	_glides(kind, rec, W, H)
 	print("LEFTRIGHT %s took %.1f s" % [kind, (Time.get_ticks_msec() - t0) / 1000.0])
 
 
 # --- WHAT PERILS.GD PAINTS ---
+
+## Nothing of the place on the screen but what stands among the figures and what perils.gd draws.
+func _alone() -> void:
+	var way := {}
+	for o in [P, mgr.stands]:
+		while o != null:
+			way[o] = true
+			o = o.get_parent()
+	for o in way:
+		if o == P or o == mgr.stands:
+			continue
+		for c in o.get_children():
+			if not way.has(c) and (c is CanvasItem or c is CanvasLayer):
+				c.visible = false
+
 
 func _photo() -> Image:
 	P.queue_redraw()
@@ -626,19 +646,24 @@ func _seen(rec: Dictionary, i: int, f: Vector2, t: float) -> Vector2:
 			break
 		now += DT
 		P._process(DT)
-	m.visible = false
+	m.modulate.a = 0.0
+	m._lights.modulate.a = 0.0
+	h.modulate.a = 0.0
+	if h.fx != null and h.fx is CanvasItem:
+		h.fx.visible = false
 	h.world = C
 	h._place()
+	_alone()
 	var with := await _photo()
-	P.visible = false
-	for c in mgr.stands.get_children():
-		if c is CanvasItem:
-			c.visible = false
+	var kept: Array = P.list
+	P.list = []
+	var shown: Array = mgr.stands.get_children().filter(func(c): return c is CanvasItem and c != m and c.visible)
+	for c in shown:
+		c.visible = false
 	var without := await _photo()
-	P.visible = true
-	for c in mgr.stands.get_children():
-		if c is CanvasItem and c != m:
-			c.visible = true
+	P.list = kept
+	if M._arg("photos") != "":
+		with.save_png("%s/%s_%s_%.2f.png" % [M._arg("photos"), str(A[i]["id"]).replace(":", "_"), way_name(f), t])
 	var a := with.get_data()
 	var b := without.get_data()
 	var w := with.get_width()
@@ -661,7 +686,9 @@ func _shown(rec: Dictionary, i: int) -> void:
 	var W0 := ways(rec["art"])
 	var W := W0.filter(func(f): return absf(f.x * f.y) < 0.1)
 	var m = _make(rec, W[0])
-	var a: Dictionary = acts_of(m.h2)[i]
+	var a: Dictionary = acts_of(m.h2)[i].duplicate()
+	if not str(a["id"]).begins_with(rec["kind"]):
+		a["id"] = "%s:%s" % [rec["kind"], a["id"]]
 	_sweep()
 	var H: Array = W.map(func(f): return rec["H"]["hand"][_nearest(W0, f)])
 	var old := W.map(_old)
@@ -677,8 +704,12 @@ func _shown(rec: Dictionary, i: int) -> void:
 		# (nothing of it to one side: nothing to tell)
 		if maxf(absf(own[1].y), absf(turned[1].y)) < NONE:
 			continue
+		if M._arg("photos") != "":
+			print("LEFTRIGHT    %s %.2f s: %s; own %.1f %s, turned %.1f %s" % [a["id"], t, pts, own[0], own[1], turned[0], turned[1]])
+		if a["id"] in DUST and t < float(a["hit"]):
+			continue
 		# (what is as well explained either way tells nothing)
-		if maxf(own[0], turned[0]) < 1.5 * minf(own[0], turned[0]) or absf(own[0] - turned[0]) < 1.0:
+		if maxf(own[0], turned[0]) < 4.0 * minf(own[0], turned[0]) or absf(own[0] - turned[0]) < 1.0:
 			continue
 		told = true
 		var ok: bool = own[0] < turned[0]
@@ -690,7 +721,7 @@ func _shown(rec: Dictionary, i: int) -> void:
 			"on the side his body shows" if ok else "turned over as a mirror's, though his body is not", sqrt(minf(own[0], turned[0])), sqrt(maxf(own[0], turned[0]))])
 		rows.append("| %d | %s | what it lays and throws, %.2f s | every facing | by the body | - | %s | %s | %s |" % [rec["floor"], a["id"], t, _side(side) + ("" if ok else ", turned over facing screen-left"), "yes" if ok else "**NO**",
 			"0.00" if ok else "%.2f" % (2.0 * absf(side))])
-	if not told:
+	if not told and M._arg("look") != "all":
 		print("LEFTRIGHT    %s: what it lays and throws is as good as alike on both sides" % a["id"])
 
 

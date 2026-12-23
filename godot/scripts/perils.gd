@@ -336,16 +336,21 @@ static func _add_true(T: Dictionary) -> void:
 		_fx["kinds"][k] = _fx["kinds"].get(k, []) + T["kinds"][k]
 	for f in T["films"]:
 		for L in T["films"][f]["layers"]:
-			T["films"][f]["layers"][L] = T["films"][f]["layers"][L].map(func(i): return int(i) + p0 if int(i) >= 0 else -1)
+			T["films"][f]["layers"][L] = T["films"][f]["layers"][L].map(func(i): return int(i) + p0 if int(i) >= 0 else int(i))
 		_fx["films"][f] = T["films"][f]
 
 
 ## The film `name` seen from `view` ("front", "back"), turned over or not: [its name, turned over]. For one who faces screen-left
-## and is drawn truly, its own film from there if it has one (LEFT AND RIGHT, facings.gd TRUE_HAND).
-func seen_as(name: String, view: String, flip: bool) -> Array:
+## and is drawn truly, its own film from there if it has one (LEFT AND RIGHT, facings.gd TRUE_HAND); `layer`, and `i` its picture's
+## number: only if that film has that picture (one not there, -2, is as the mirror's). For one who faces screen-right, its true back
+## ("T") if the film from behind is painted turned over.
+func seen_as(name: String, view: String, flip: bool, layer := "", i := -1) -> Array:
 	var film := "%s_%s" % [name, view]
-	if flip and Facings.TRUE_HAND and Facings.FACINGS and has_film(film + "L"):
-		return [film + "L", false]
+	var own := film + ("L" if flip else "T")
+	if Facings.TRUE_HAND and Facings.FACINGS and has_film(own):
+		var L: Array = _fx["films"][own]["layers"].get(layer, [])
+		if layer == "" or (not L.is_empty() and (i < 0 or i >= L.size() or int(L[i]) != -2)):
+			return [own, false]
 	return [film, flip]
 
 

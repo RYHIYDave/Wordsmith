@@ -5708,6 +5708,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_left_right.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "leftrightfilm":
+		await load("res://scripts/film_left_right.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (the facings on film, for the owner: check_facings_film.gd)
 	if _arg("only") == "facings_film":
 		await load("res://scripts/check_facings_film.gd").new().run(self, hero, dir)

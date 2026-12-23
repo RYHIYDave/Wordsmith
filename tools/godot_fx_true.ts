@@ -7,6 +7,10 @@
 //   ft_tray_<v>L     the footman's tray in flight (art/masque_footmen_fx.ts)
 //   mw_howl_<v>L, mw_claw_<v>L  the Mist Wolf's fog where it howls it up, to its left and to its right, and its claws' sweep
 //                    (art/f9_bosses_fx.ts; its views are `front` and `rear`)
+//   fh_curve_<v>L, fh_curve_backT  the way the fieldhand's sickle will fly, marked on the ground (art/action_f11_field.ts); `backT`: from
+//                    behind too, for the game's own is painted turned over there
+//   wc_rush_<v>L     the crescent of the Troll Chieftain's uppercut, in his club's hand's side: only the frames that show it (-2: the others,
+//                    as the mirror's)
 // (the rest are the same left and right: the Stoker's ring with its three gaps, the footman's fan of fire, the waves, the horse).
 //   npx tsx tools/godot_fx_true.ts   -> godot/assets/fx/fx_true.json and fx-true_<set>-0.png, as fx.json's; perils.gd reads them
 //                                       only with TRUE_HAND on.
@@ -22,8 +26,10 @@ import { CHAINED, paintLeftBehind } from '../src/art/bosses3';
 import { FX_CANVAS, fxPainted } from '../src/art/stoker_fx';
 import { LASTS } from '../src/game/act1_rules/stoker';
 import { TRAY_SHOT_CANVAS, trayShotPainted } from '../src/art/masque_footmen_fx';
-import { F9_FX_AFTER, F9_FX_CANVAS, wolfFxPaint } from '../src/art/f9_bosses_fx';
-import { WOLF_MOVES } from '../src/art/f9_bosses_moves';
+import { F9_FX_AFTER, F9_FX_CANVAS, chiefFxPaint, wolfFxPaint } from '../src/art/f9_bosses_fx';
+import { CURVE_CANVAS, curvePainted } from '../src/art/action_f11_field';
+import { CURVE_GONE, CURVE_LAY } from '../src/art/act1_figs/fieldhand';
+import { CHIEF_MOVES, WOLF_MOVES } from '../src/art/f9_bosses_moves';
 import type { F9View } from '../src/art/f9_bosses_art';
 import { Px } from '../src/engine/px';
 import { TRAY_FLIGHT, trayFlight } from '../src/art/masque_footmen_moves';
@@ -35,6 +41,7 @@ gameSwitches();
 const more = Number(process.env.WS_ROOM ?? 0);
 const rake = 120 + more;
 Object.assign(TRAY_SHOT_CANVAS, { w: 640 + 2 * more, h: 520 + 2 * more, ax: 320 + more, ay: 300 + more });
+Object.assign(CURVE_CANVAS, { w: 800 + 2 * more, h: 520 + 2 * more, ax: 400 + more, ay: 260 + more });
 Object.assign(FX_CANVAS, { w: FX_CANVAS.w + 2 * rake, h: FX_CANVAS.h + 2 * rake, ax: FX_CANVAS.ax + rake, ay: FX_CANVAS.ay + rake });
 const OUT = process.env.WS_OUT ?? 'godot/assets/fx';
 
@@ -83,12 +90,30 @@ for (const [name, st, turned] of VIEWS) {
     });
     films[`mw_${move}_${wolf}`] = { fps: 15, n: frames, k0: 0, layers: { floor: layer('ground'), air: layer('air') } };
   }
+  {
+    const chief = (turned === 'frontL' ? 'frontL' : 'rearL') as unknown as F9View;
+    const M = CHIEF_MOVES.rush;
+    const frames = Math.floor((M.long + F9_FX_AFTER) * 15) + 1;
+    films[`wc_rush_${chief}`] = { fps: 15, n: frames, k0: 0, layers: { air: Array.from({ length: frames }, (_, k) => {
+      const since = k / 15 - M.beats[0].at;
+      if (since < -0.03 || since >= 0.3) return -2;
+      const px = new Px(F9_FX_CANVAS.w, F9_FX_CANVAS.h);
+      chiefFxPaint(px, 'air', 'rush', k / 15, chief);
+      return raw('true_wc', px, 1, F9_FX_CANVAS.ax, F9_FX_CANVAS.ay);
+    }) } };
+  }
   const nt = Math.round(TRAY_FLIGHT.long * 30) + 1;
   films[`ft_tray_${name}`] = { fps: 30, n: nt, k0: 0, layers: { stand: Array.from({ length: nt }, (_, k) => {
     const t = k / 30;
     const was = [1, 2, 3].map((j) => trayFlight(Math.max(0, t - j / 30)).c);
     return pic('true_ft', toSprite(trayShotPainted(trayFlight(t), view, was), null, TRAY_SHOT_CANVAS.ax, TRAY_SHOT_CANVAS.ay));
   }) } };
+}
+
+for (const [name, view] of [['backT', 'rear'], ['frontL', 'frontL'], ['backL', 'backL']] as const) {
+  // (act1_figs/fieldhand.ts curveSprite)
+  films[`fh_curve_${name}`] = { fps: 0, n: CURVE_LAY + CURVE_GONE, k0: 0, layers: { floor: Array.from({ length: CURVE_LAY + CURVE_GONE }, (_, i) =>
+    pic('true_fh', toSprite({ px: curvePainted(i < CURVE_LAY ? (i + 1) / CURVE_LAY : 1, view, i < CURVE_LAY ? 0 : (i - CURVE_LAY + 1) / CURVE_GONE), lights: [] }, null, CURVE_CANVAS.ax, CURVE_CANVAS.ay))) } };
 }
 
 function png(w: number, h: number, rgba: Uint8ClampedArray): Uint8Array {
@@ -112,7 +137,7 @@ const placed: number[][] = [];
 const sheets: string[] = [];
 const sets: Record<string, number[]> = {};
 let bytes = 0;
-for (const set of ['true_st', 'true_co', 'true_ft', 'true_mw']) {
+for (const set of ['true_st', 'true_co', 'true_ft', 'true_mw', 'true_wc', 'true_fh']) {
   const order = pics.map((_, i) => i).filter((i) => pics[i].set === set).sort((a, b) => pics[b].h - pics[a].h || pics[b].w - pics[a].w);
   const W = Math.min(2048, Math.max(...order.map((i) => pics[i].w), Math.ceil(Math.sqrt(order.reduce((n, i) => n + pics[i].w * pics[i].h, 0)) * 1.1)));
   let [x, y, row] = [0, 0, 0];
@@ -133,5 +158,5 @@ for (const set of ['true_st', 'true_co', 'true_ft', 'true_mw']) {
   bytes += W * H * 4;
   console.log(`${set}: ${order.length} pictures, ${W} x ${H}`);
 }
-writeFileSync(`${OUT}/fx_true.json`, JSON.stringify({ sheets, sets, kinds: { stoker: ['true_st'], chained: ['true_co'], footman: ['true_ft'], mistwolf: ['true_mw'] }, pics: placed, films }));
+writeFileSync(`${OUT}/fx_true.json`, JSON.stringify({ sheets, sets, kinds: { stoker: ['true_st'], chained: ['true_co'], footman: ['true_ft'], mistwolf: ['true_mw'], warchief: ['true_wc'], fieldhand: ['true_fh'] }, pics: placed, films }));
 console.log(`fx_true: ${Object.keys(films).length} films, ${pics.length} pictures, ${(bytes / 1048576).toFixed(1)} MB in memory`);
