@@ -480,6 +480,7 @@ var _riding := false
 ## floor (shadows.gd). And the picture he is drawn with through it: [list, how far through it, 0 to 1]; empty, his own.
 var fling_lift := 0.0
 var fling_pic: Array = []
+var scene_wind := 0.0
 ## (while he rides, the way he walks, the world's: none as he stands in the cage; out of its gate as its film has him step out,
 ## at scene_pace of his pace. No stick, key or pad moves him then)
 var ride_way := Vector2.ZERO
@@ -3631,6 +3632,9 @@ func _with(f: Dictionary, side: int) -> void:
 		var w := float(p["w"])
 		roots = roots.map(func(r): var q: Dictionary = r.duplicate(); q["x"] = w - float(r["x"]); return q)
 		ax = w - ax
+	# (a wind on him in a boss's entrance, boss_cines/crier.gd: his scarf blown straight back, or, below 0, drawn before him)
+	if scene_wind != 0.0:
+		roots = roots.map(func(r): var q: Dictionary = r.duplicate(); q["blast"] = scene_wind; return q)
 	tails.step(_tails_dt, roots, ax, ay, way, position.x / 2.0, (position.y - _lift) / 2.0)
 	_tails_dt = 0.0
 	tails.refresh()

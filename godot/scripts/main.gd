@@ -1530,6 +1530,9 @@ func _ready() -> void:
 	# (BOSS INTROS ON A RETRY, off at his word: `--bossintrosretry=1` plays a boss's entrance whole on the game's own retry: boss_cine.gd)
 	if _arg("bossintrosretry") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS_ON_RETRY = _arg("bossintrosretry") == "1"
+	# (THE CRIER'S ENTRANCE, off till his yes: `--crierintro=1`: boss_cines/crier.gd)
+	if _arg("crierintro") != "":
+		load("res://scripts/boss_cines/crier.gd").CRIER_INTRO = _arg("crierintro") == "1"
 	# (THE CARRION QUEEN'S ENTRANCE, ON since 24 Dec 2026: `--queenintro=0` sets it off for a run: boss_cines/queen.gd)
 	if _arg("queenintro") != "":
 		load("res://scripts/boss_cines/queen.gd").QUEEN_INTRO = _arg("queenintro") == "1"
@@ -5793,6 +5796,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "ratkingposes":
 		await preload("res://scripts/check_ratking_poses.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE SILENCE OF AN ENTRANCE: --only=silence --bosskind=crier --crierintro=1, check_silence.gd)
+	if _arg("only") == "silence":
+		await preload("res://scripts/check_silence.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (BOSS INTROS: --only=bossintro [--bosskind=unfinished], check_boss_intro.gd)
