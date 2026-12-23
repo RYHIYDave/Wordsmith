@@ -165,9 +165,9 @@ func _rules() -> void:
 	var out := 0
 	var stuck := 0
 	for m in M._monsters.list:
-		out += 0 if m.kind == "pharaoh" or S.has(Vector2i(m.world.floor())) else 1
+		out += 0 if m.kind == "pharaoh2" or S.has(Vector2i(m.world.floor())) else 1
 		# (the king sits on his throne, which is stone: he alone may)
-		if m.kind != "pharaoh" and not M.map.fits(m.world.x, m.world.y, m.r):
+		if m.kind != "pharaoh2" and not M.map.fits(m.world.x, m.world.y, m.r):
 			stuck += 1
 			print("PYRAMID   %s at %s, %.2f wide" % [m.kind, m.world, m.r])
 	_is(out == 0 and stuck == 0, "%d monsters, %d out of reach, %d in a wall" % [M._monsters.list.size(), out, stuck])
@@ -214,9 +214,7 @@ func _rules() -> void:
 	for id in P._packs:
 		if P._packs[id]["how"] in ["wall", "rank"]:
 			hid += P._packs[id]["all"].size()
-	# (and those on the king's own walls, whom he calls up himself: pharaoh.gd)
-	var his: int = P.king.dead.filter(func(d: Dictionary) -> bool: return d["is"] == "wall").size() if P.king != null else 0
-	_is(pink == hid + his, "%d painted spearmen with pink eyes, %d monsters in the walls, %d the king's" % [pink, hid, his])
+	_is(pink == hid, "%d painted spearmen with pink eyes, %d monsters in the walls" % [pink, hid])
 	# the door is shut
 	_is(not _flood(M.map.start, false).has(_gold_tile()), "the gold room is shut at first")
 	# heads
@@ -320,7 +318,7 @@ func _rules() -> void:
 		for m in M._monsters.list:
 			if is_instance_valid(m) and not m.dead and m.world.distance_to(h.world) < 24.0:
 				m.damage(99999.0)
-		var K: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss and not m.kind in ["qgolem", "tomb_guardian", "tomb_scarab", "pharaoh_glass"])
+		var K: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss and not m.kind in ["qgolem", "tomb_guardian", "tomb_scarab"])
 		var q = K[-1]
 		q.held_in = false
 		q.set_meta("row_hidden", false)
@@ -406,7 +404,7 @@ func _rules_pit() -> void:
 	var q: Dictionary = P.land["pits"][0]
 	var edge := Vector2(q["x"] - 0.9, q["y"] + q["h"] / 2.0)
 	await _at(edge - Vector2(2.4, 0), 0.4)
-	var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss and not m.kind in ["qgolem", "tomb_guardian", "tomb_scarab", "pharaoh_glass"])
+	var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss and not m.kind in ["qgolem", "tomb_guardian", "tomb_scarab"])
 	var a = L[-1]
 	var g = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.kind in ["qgolem", "tomb_guardian"])[0]
 	for m in [a, g]:

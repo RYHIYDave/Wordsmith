@@ -360,10 +360,6 @@ func _watch_props() -> void:
 		_props.erase(i)
 
 
-## THE PHARAOH awake on his throne, the floor's boss: off with the desert (desert.gd HANGS, `--pharaohking=0`).
-static var PHARAOH := false
-
-
 ## HIS THRONE'S KING on it, and his picture over him.
 func _lay_king() -> void:
 	var K: Dictionary = _json("king")
@@ -376,10 +372,11 @@ func _lay_king() -> void:
 	p.modulate = Color(0.94, 0.86, 0.78)
 	_ground.add_child(p)
 	_kings = [p]
-	# (he himself, and his bands: pharaoh.gd; without him, his sleeping picture)
-	if PHARAOH:
-		king = King.new()
-		king.lay(self)
+	# (THE PHARAOH himself, standing before it: pharaoh2.gd; without him, his sleeping picture)
+	if King2.PHARAOH_2:
+		p.visible = false
+		king2 = King2.new()
+		king2.lay(self)
 		return
 	var m: Dictionary = K["king_seated"]
 	var tex: Texture2D = load(SHARED + "king_seated.png")
@@ -387,8 +384,8 @@ func _lay_king() -> void:
 
 
 var _kings: Array = []
-const King := preload("res://scripts/pharaoh.gd")
-var king = null
+const King2 := preload("res://scripts/pharaoh2.gd")
+var king2 = null
 
 
 # --- the ground by blocks ---
@@ -518,17 +515,11 @@ func _trace() -> void:
 					high = 5.36
 					hit = true
 					_say("the king lit")
-					if king != null:
-						king.light(_segs, Vector3(p.x, p.y, up))
-						k = -1
 					break
 				if _door > 0.0 and end.y < door + 0.1:
 					continue
 			if not _open(end):
 				break
-		# (his mirror took it on: pharaoh.gd light)
-		if k < 0:
-			break
 		_segs.append([Vector3(p.x, p.y, up), Vector3(end.x, end.y, high), true])
 		if next >= 0:
 			_mirrors[next]["back"] = -way
@@ -618,9 +609,6 @@ func _show_beam() -> void:
 	for s in _segs:
 		var a: Vector3 = s[0]
 		var b: Vector3 = s[1]
-		# (his own leg of it he draws himself: pharaoh.gd)
-		if s.size() > 3:
-			continue
 		var key := [a, b]
 		if had.has(key):
 			_beam_of[key] = had[key]
@@ -643,7 +631,6 @@ func _show_beam() -> void:
 
 ## Where the beam ends: on the disc, his or the door's; or on the wall that was cut away there, a small round of light.
 func _sky_at() -> void:
-	_sky.visible = _segs[-1].size() < 4
 	var last: Vector3 = _segs[-1][1]
 	_sky.scale = Vector2.ONE * (1.0 if last.z > 3.0 else 0.45)
 	_glare_at(_sky, Iso.to_screen(last.x, last.y) - Vector2(0, last.z * ZPX), last.x + last.y + 0.6)
@@ -707,8 +694,8 @@ func _off(s: Array, h: Vector2) -> float:
 
 ## A BLOW NEAR A MIRROR turns it one notch, if it is one that turns (hero.gd _break_props and bells_at_wall).
 func struck(at: Vector2, rad: float) -> void:
-	if king != null:
-		king.struck(at, rad)
+	if king2 != null:
+		king2.struck(at, rad)
 	for M in _mirrors:
 		if not M["turns"] or M["caught"] or M["rest"] > 0.0 or M["at"].distance_to(at) > rad + 0.8:
 			continue
@@ -900,7 +887,7 @@ func _plunge(dt: float) -> void:
 
 
 const TICK := 0.2
-const GREAT := ["qgolem", "tomb_guardian", "pharaoh_glass"]
+const GREAT := ["qgolem", "tomb_guardian"]
 ## ITS OWN MONSTERS (tombfolk/in_pyramid.gd), where they are on.
 var _tomb = null
 ## WHAT STANDS IN IT BURNS, white and gold: monsters only, a tenth of its life each fifth of a second; the great ones a hundredth.
@@ -911,7 +898,7 @@ func _burn(dt: float) -> void:
 	_burn_in = TICK
 	var now := {}
 	for m in monsters.list:
-		if not is_instance_valid(m) or m.dead or (m.held_in and not _packs.get(m.pack_id, {}).get("bait", false)) or m.kind == "pharaoh_glass" or m._sprite == null or m.world.distance_squared_to(hero.world) > 900.0:
+		if not is_instance_valid(m) or m.dead or (m.held_in and not _packs.get(m.pack_id, {}).get("bait", false)) or m._sprite == null or m.world.distance_squared_to(hero.world) > 900.0:
 			continue
 		for s in _segs:
 			if s[2] and _off(s, m.world) < 0.36 + m.r * 0.4 and not (s[1].z > 3.0 and m.world.distance_to(Vector2(s[1].x, s[1].y)) < _off(s, m.world) + 5.0):
@@ -1261,8 +1248,8 @@ func begin() -> void:
 		_tomb = load("res://scripts/tombfolk/in_pyramid.gd").new(self)
 	_stream(true)
 	_light()
-	if king != null:
-		king.begun_in(monsters)
+	if king2 != null:
+		king2.begun_in(monsters)
 
 
 func _exit_tree() -> void:

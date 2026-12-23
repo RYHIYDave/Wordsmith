@@ -165,8 +165,7 @@ const BOSS_AI := {
 	# (the salt flat's three: saltfolk/)
 	"salt_worm": preload("res://scripts/saltfolk/young.gd"), "salt_crab": preload("res://scripts/saltfolk/crab.gd"),
 	"salt_cultist": preload("res://scripts/saltfolk/cultist.gd"),
-	# (THE DESERT'S FOURTH FLOOR, behind its switch, off: the Pharaoh, laid down in his room by pharaoh.gd)
-	"pharaoh": preload("res://scripts/pharaoh_boss.gd"), "pharaoh_glass": preload("res://scripts/pharaoh_glass.gd"),
+	# (THE DESERT'S FOURTH FLOOR, behind its switch, off: the Pharaoh, in his gold room)
 	# (the pyramid's five: tombfolk/)
 	"tomb_mummy": preload("res://scripts/tombfolk/mummy.gd"), "tomb_scarab": preload("res://scripts/tombfolk/scarab.gd"),
 	"tomb_cobra": preload("res://scripts/tombfolk/cobra.gd"), "tomb_priest": preload("res://scripts/tombfolk/priest.gd"),
@@ -1717,8 +1716,7 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		# (the Drowned Eye's ward while an obelisk burns: in the siege's pink, game.ts damageMonster)
 		if kind == "eye":
 			_told_word("Shielded", 0.7, "#ff5fa8")
-		# (the Pharaoh's mirror, and he in his armour of light: a ring and a glint say it, no word)
-		elif not h2.has_method("wordless"):
+		else:
 			_told_word("Shielded", 0.4)
 		return
 	# (WORDMELDING, SUNDER: stunned since a Sunder hit, it takes more from everything while the stun lasts; a blow on it while its
@@ -1748,6 +1746,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		dmg = maxf(1.0, roundf(dmg * (1.0 + 0.03 * cracks)))
 	# (one of the cult near a chanter that lives and is awake takes less: its ward, act1.gd warded)
 	dmg = Act1.warded(mgr, self, dmg)
+	# (THE PHARAOH MADE AGAIN: how deep a blow bites him, in the sun or out of it, his ribs open or not: pharaoh2_boss.gd)
+	if h2 != null and h2.has_method("bitten"):
+		dmg = maxf(1.0, roundf(dmg * h2.bitten(self)))
 	# (WORDMELDING, BLIGHT behind: a poisoned enemy it has touched takes more from everything)
 	if blight_t > 0.0 and poison_t > 0.0:
 		dmg = maxf(1.0, roundf(dmg * (1.0 + float(Words.data()["melds"]["tune"]["blight"]["more"]))))
