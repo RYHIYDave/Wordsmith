@@ -53,7 +53,7 @@ function doorFrame(x: number, y0: number, y1: number): void {
   A.carve((a, b, z) => mx(ab(b - c) - 1.5, z - 2.25, a - P - 0.1, x - 0.6 - a), [x - 0.7, y0, 0, P + 0.1, y1, 2.3]);
   A.add({ m: (_a, b, z) => (ab(ab(b - c) - 1.535) < 0.026 || ab(z - 2.285) < 0.026 ? GILT : STONE), f: (a, b, z) => { const u = ab(b - c); return mn(mx(mx(u - 1.72, z - 2.5), -mx(u - 1.5, z - 2.25), a - P - 0.14, P - 0.5 - a), mx(u - 1.8, ab(z - 2.54) - 0.06, a - P - 0.22, P - 0.5 - a), mx(ab(u - 1.63) - 0.17, z - 0.32, a - P - 0.2, P - 0.5 - a)); }, box: [P - 0.5, c - 2.2, 0, P + 0.36, c + 2.2, 2.62] });
   // (the wall over them, whole up to its rail)
-  A.add({ m: () => { K.hung.on = true; return WALL; }, f: (a, b, z) => mx(ab(b - c) - 1.5, 2.25 - z, z - 3.98, a - P, x - 0.7 - a), box: [x - 0.7, y0, 2.25, P, y1, 3.98] });
+  A.add({ m: () => { K.hung.on = true; return WALL; }, f: (a, b, z) => { const u = ab(b - c); return mx(u - 1.56, -mx(u - 1.5, z - 2.25), z - 3.98, a - P, x - 0.76 - a); }, box: [x - 0.76, y0 - 0.06, 0, P, y1 + 0.06, 3.98] });
   // (beyond them: steps up, and the first grey of the morning)
   A.add({ m: (a, _b, z) => { const n = mn(8, mx(3, Math.floor(3.2 + z * 1.4 + (x + 0.3 - a) * 3))); S.raw = n; return FLOOR; }, f: (a, b, z) => mx(ab(b - c) - 1.5, z - 2.25, a - x - 0.02 + Math.floor(z / 0.14) * 0.028, x - 0.7 - a), box: [x - 0.7, y0, 0, x + 0.04, y1, 2.25] });
 }
