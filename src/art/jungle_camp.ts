@@ -133,6 +133,8 @@ export interface Land {
   /** Heaps of sawdust: x, y, how wide. */
   dust: readonly (readonly [number, number, number])[];
   pools: readonly (readonly [number, number, number])[];
+  /** Where the chips lie, if not strewn evenly: in drifts (x, y, how wide) and along the ruts. Without it, as ever. */
+  drifts?: readonly (readonly [number, number, number])[];
 }
 const toLine = (x: number, y: number, L: readonly (readonly [number, number])[]): number => {
   let m = 1e9;
@@ -157,7 +159,7 @@ function bent(P: readonly (readonly [number, number])[]): [number, number][] {
 export function paintGround(S: Scene, L: Land): void {
   const ways = L.ruts.map(bent);
   const W = S.w + 4, H = S.h + 4;
-  const hgt = new Float32Array(W * H), wet = new Float32Array(W * H);
+  const hgt = new Float32Array(W * H), wet = new Float32Array(W * H), rut = new Float32Array(L.drifts ? W * H : 0);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     let h = 7 * vn(x / 74, y / 37, 1) + 3.4 * vn(x / 24, y / 12, 2) + 1.7 * vn(x / 8, y / 4, 3) + 0.7 * vn(x / 3, y / 1.7, 4), w = 0;
     ways.forEach((r, i) => {
@@ -168,6 +170,7 @@ export function paintGround(S: Scene, L: Land): void {
       const cut = 1 - step(3.4, 7.5, t);
       h += -cut * 6 * deep + 2.6 * (1 - step(0, 5, Math.abs(t - 9.5))) - 1.4 * step(12, 4, Math.abs(d));
       // (water stands in them only here and there)
+      if (L.drifts) rut[y * W + x] = Math.max(rut[y * W + x], step(9, 2, t) * step(0.5, 0.72, vn(x / 38 + i * 7, y / 19, 33)));
       w = Math.max(w, cut * (vn(x / 52 + i * 5, y / 26, 28) > 0.55 ? deep : 0.42));
     });
     for (const [px, py, r] of L.pools) { const q = 1 - Math.hypot((x - px) / r, ((y - py) * 2) / r) + (vn(x / 17, y / 8, 26) - 0.5) * 0.7; if (q > 0) { h -= Math.min(4, q * 14); w = Math.max(w, 0.62 + q); } }
@@ -209,9 +212,15 @@ export function paintGround(S: Scene, L: Land): void {
         c = shut ? MUDS[clamp(Math.round(k * 0.62 + 0.1), 0, 4)] : MUD[clamp(Math.round(k), 0, 6)];
         // (chips of raw wood trodden in; tufts still green at the forest's edge)
         const chip = rnd(Math.floor(x / 3 + y * 0.5), Math.floor(y / 2), 17);
-        if (chip > 0.986 - 0.02 * Math.max(0, dust + 0.6)) c = shut ? DUSTS[2] : DUST[3 + (x & 1)];
+        let many = 0.986 - 0.02 * Math.max(0, dust + 0.6);
+        if (L.drifts) {
+          let a = rut[i] * 0.8;
+          for (const [px, py, r] of L.drifts) a = Math.max(a, 1.15 - Math.hypot(x - px, (y - py) * 2) / r - (vn(x / 16, y / 7, 34) - 0.5) * 1.3);
+          many = a > 0 ? 1 - 0.2 * Math.min(1, a) * Math.min(1, a) - 0.004 : 0.9992;
+        }
+        if (chip > many) c = shut ? DUSTS[2] : DUST[3 + (x & 1)];
         else if (o < 70 && vn(x / 5, y / 3, 18) > 0.62 + o / 170) c = shut ? MOSSS[2] : MOSS[clamp(Math.round(3.6 + sun + dt), 2, 5)];
-        else if (!shut && k > 3.4 && rnd(x, y, 19) > 0.985) c = MUD[6];
+        else if (!L.drifts && !shut && k > 3.4 && rnd(x, y, 19) > 0.985) c = MUD[6];
       }
       if (bk < 16) { const e = bk / 16 + (vn(x / 7, y / 4, 27) - 0.5) * 0.8; if (e < 0.35) c = shut ? MUDS[1] : e < 0.1 ? MUD[0] : MUD[1]; }
     }

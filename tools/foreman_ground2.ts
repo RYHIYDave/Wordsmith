@@ -17,7 +17,9 @@ const OUT = 'godot/assets/foremanground', W = 2400, H = 1400, CX = W / 2, CY = H
 fs.mkdirSync(OUT, { recursive: true });
 /** Where he cuts (dots over the ground), how thick they are there, how long, and the six ways they go: right and toward the eye. */
 const CUT = 58, R0 = 35, LONG = 640, WAYS: readonly (readonly [number, number])[] = [[1, 0], [0.7071, 0.7071], [-0.7071, 0.7071], [-1, 0], [-0.7071, -0.7071], [0.7071, -0.7071]], DEGS = [85, 78, 66, 49, 31, 14, 5, 0];
-const GIANTS: readonly (readonly [number, number])[] = [[-515, 55], [-440, -110], [-50, -225], [235, -190], [480, -40], [405, 165]];
+const GIANTS: readonly (readonly [number, number])[] = [[-515, 55], [-440, -110], [-50, -225], [235, -190], [480, -40], [745, 62]];
+/** The last of them stands beyond the ring: he never goes to it. */
+const FAR = 5;
 type Px = { w: number; h: number; d: Uint8ClampedArray };
 function list(ds: Px[]): { row: Uint8Array; of: (v: number) => number } {
   const n = new Map<number, number>(); for (const { w, h, d } of ds) for (let i = 0; i < w * h; i++) if (d[i * 4 + 3]) { const v = (d[i * 4] << 16) | (d[i * 4 + 1] << 8) | d[i * 4 + 2]; n.set(v, (n.get(v) ?? 0) + 1); }
@@ -28,6 +30,8 @@ function save(name: string, w: number, h: number, img: Uint8Array, row: Uint8Arr
   const hd = Buffer.alloc(8); hd.writeUInt32LE(w, 0); hd.writeUInt32LE(h, 4); fs.writeFileSync(`${OUT}/${name}.bin`, Buffer.concat([hd, zlib.deflateSync(img, { level: 9 })])); fs.writeFileSync(`${OUT}/${name}_inks.png`, encodePng(256, 1, row));
   console.log(name, w, h, `${((w * h) / 1e6).toFixed(2)} MB held, ${(fs.statSync(`${OUT}/${name}.bin`).size / 1e6).toFixed(2)} on disk`);
 }
+/** The stumps round about: x, y, how thick, which. */
+const STUMPS = [[600, 330, 30, 6], [860, 420, 36, 7], [-120, 372, 30, 9], [260, 390, 34, 21], [1080, 80, 30, 22]] as const;
 /** THE GIANT GOING OVER, any way: jungle_camp.ts falling(), its foot at (0, 0). */
 function over(way: readonly [number, number], deg: number, seed: number, R0 = 35, LONG = 640): Falling {
   const a = (deg * Math.PI) / 180, c = Math.cos(a), k = 1 - deg / 90, foot = R0 * 1.5 * k, r = (t: number): number => R0 * (1 - 0.3 * t), low = lerp(CUT + 6, R0 * 0.62, Math.min(1, k * 1.15) ** 2);
@@ -75,7 +79,7 @@ if (cmd === 'big') {
   const n = Number(a1); WAYS.forEach((way, i) => DEGS.forEach((deg, j) => { if ((i * DEGS.length + j) % 4 !== n) return; const F = over(way, deg, 7), S = new C.Scene(1700, 1300); C.lay(S, { d: F.t.d, ax: F.t.C.ax, ay: F.t.C.ay, x: 850, y: 900 }); C.crown(S, F, 850, 900, 5); const c = cutOut(S.rgb, 1700, 1300, 850, 900); fs.writeFileSync(`${a2}/${i}_${j}`, c.d); fs.writeFileSync(`${a2}/${i}_${j}.json`, JSON.stringify({ w: c.w, h: c.h, x: c.x, y: c.y })); }));
 } else {
   const J: Record<string, unknown> = fs.existsSync(`${OUT}/ground.json`) ? JSON.parse(fs.readFileSync(`${OUT}/ground.json`, 'utf8')) : {};
-  Object.assign(J, { ground: [W, H, CX, CY], cut: CUT, r: R0, long: LONG, ways: WAYS, giants: GIANTS });
+  Object.assign(J, { ground: [W, H, CX, CY], cut: CUT, r: R0, long: LONG, ways: WAYS, giants: GIANTS, far: FAR });
   if (cmd !== 'ground') {
     const dir = fs.mkdtempSync('/tmp/fgiants-'); await Promise.all([0, 1, 2, 3].map((i) => new Promise<void>((ok, no) => spawn(process.execPath, [process.argv[1], 'part', String(i), dir], { stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error(`part ${i}`)) : ok())))));
     const cuts: Cut[] = [], one = (name: string, t: Thing): void => { cuts.push({ name, ...cutOut(t.d.px.d as Uint8ClampedArray, t.d.px.w, t.d.px.h, t.C.ax, t.C.ay) }); };
@@ -88,11 +92,12 @@ if (cmd === 'big') {
   const out = (x: number, y: number): number => (1.0 - oval(x, y)) * 560 + 34 + Math.max(0, x - CX - 60) * 1.4 + Math.max(0, y - CY - 230) * (x > CX - 200 ? 2.2 : 0), bank = (x: number, y: number): number => (x < CX - 240 ? 999 : Math.abs(y - slope(x)) - 38 - 5 * C.vn(x / 40, 2, 9));
   if (cmd !== 'trees') {
     const S = new C.Scene(W, H), at = (x: number, y: number): [number, number] => [CX + x, CY + y];
-    const land: C.Land = { out, bank, ruts: [[at(1250, 330), at(700, 250), at(300, 120), at(-60, 90), at(-380, 250), at(-700, 520)], [at(820, 760), at(520, 420), at(300, 120), at(330, -60), at(700, -40), at(1250, 210)]], dust: [...GIANTS.map(([x, y], i): [number, number, number] => [CX + x + (x < 0 ? 40 : -40), CY + y + 20, [96, 140, 0, 120, 84, 150][i]]), [CX - 60, CY + 60, 120], [CX + 120, CY + 230, 110], [CX + 760, CY + 60, 200], [CX + 420, CY - 330, 180]], pools: [[CX + 60, CY + 150, 60], [CX - 240, CY + 60, 48], [CX + 640, CY + 170, 74]] };
+    const land: C.Land = { out, bank, ruts: [[at(1250, 330), at(700, 250), at(300, 120), at(-60, 90), at(-380, 250), at(-700, 520)], [at(820, 760), at(520, 420), at(300, 120), at(330, -60), at(700, -40), at(1250, 210)]], dust: [...GIANTS.map(([x, y], i): [number, number, number] => [CX + x + (x < 0 ? 40 : -40), CY + y + 20, [96, 140, 0, 120, 84, 110][i]]), [CX - 60, CY + 60, 120], [CX + 120, CY + 230, 110], [CX + 760, CY + 60, 200], [CX + 420, CY - 330, 180]], pools: [[CX + 60, CY + 150, 60], [CX - 240, CY + 60, 48], [CX + 640, CY + 170, 74]],
+      drifts: [...GIANTS.map(([x, y]): [number, number, number] => [CX + x + 12, CY + y + 26, 118]), ...STUMPS.map(([x, y, r]): [number, number, number] => [CX + x - 8, CY + y + 12, r * 2.6]), [CX - 60, CY + 60, 70], [CX + 120, CY + 230, 64]] };
     const stand: C.Placed[] = [], put = (t: C.Thing, x: number, y: number, m: Partial<C.Placed> = {}): void => { stand.push({ d: t.d, ax: t.C.ax, ay: t.C.ay, x, y, cast: true, ...m }); }, trees: [number, number, number][] = [];
     for (const [x, y, r, s, fog] of [[-690, 90, 76, 3, 0], [-560, -215, 64, 5, 0], [-330, -345, 58, 8, 0.05], [-90, -420, 50, 11, 0.12], [-870, -80, 60, 13, 0.3], [-760, -330, 48, 14, 0.4], [-500, -440, 42, 15, 0.45], [-230, -520, 40, 16, 0.5], [-820, 300, 70, 17, 0.1], [-1010, 110, 56, 18, 0.45], [-1010, 380, 60, 19, 0.35], [60, -540, 38, 20, 0.45]] as const) { put(C.giant(r, Math.max(160, CY + y + 40), s), CX + x, CY + y, { cast: false, fog }); trees.push([CX + x, CY + y, r]); }
     put(C.mill(7, 0.5), CX + 430, CY - 330); put(C.stack(7, 7, 13, 120, 4), CX + 900, CY - 20); put(C.stack(6, 7, 13, 120, 14), CX + 1000, CY + 260); put(C.stack(5, 6, 13, 110, 15), CX + 760, CY - 180);
-    for (const [x, y, r, s] of [[700, 90, 34, 4], [600, 330, 30, 6], [860, 420, 36, 7], [-120, 372, 30, 9], [260, 390, 34, 21], [1080, 80, 30, 22]] as const) put(C.stump(r, 18, s, 0.35), CX + x, CY + y, { sink: 1.5 });
+    for (const [x, y, r, s] of STUMPS) put(C.stump(r, 18, s, 0.35), CX + x, CY + y, { sink: 1.5 });
     for (const p of stand) if (p.cast) C.castOf(S, p);
     C.paintGround(S, land); for (const p of stand) C.lay(S, p);
     let i = 0; for (let y = -10; y < H + 30; y += 12) for (let x = -20; x < W; x += 25) { i++; const X = x + (hash(i, 1, 71) - 0.5) * 24, Y = y + (hash(i, 2, 71) - 0.5) * 13, o = out(X, Y), q = oval(X, Y), low = Y > CY + 300 && q > 1.1 && hash(i, 7, 71) < 0.55 * C.step(CY + 300, CY + 420, Y); if ((o > -4 && !low) || bank(X, Y) < 14 || q < 1.07 || hash(i, 3, 71) < 0.28) continue; if (trees.some(([a, b, r]) => Math.hypot((X - a) / r, (Y - b - r * 0.35) / (r * 0.6)) < 0.9 + hash(i, 6, 71) * 0.35)) continue; const d = low ? 30 : -o; C.bush(S, X, Y, 15 + hash(i, 5, 71) * 18, 3.1 + 1.2 * C.step(110, 0, d) - 1.5 * C.step(60, 330, d) + (hash(i, 4, 71) - 0.5) * 0.8, i); }

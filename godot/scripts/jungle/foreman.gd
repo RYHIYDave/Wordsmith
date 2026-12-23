@@ -667,7 +667,7 @@ func _tree_for():
 	var best = null
 	var L := 11.5
 	for T in S.trees:
-		if T["s"] != "stands" or T["i"] == S.KEPT:
+		if T["s"] != "stands" or T["i"] == S.KEPT or T["i"] == int(S.G.get("far", -1)):
 			continue
 		for sd in [1, -1]:
 			var w: Vector2 = stand_at(T, sd)

@@ -621,9 +621,14 @@ func _process(dt: float) -> void:
 	var who: Array = [hero.position]
 	if boss != null and boss.me != null and is_instance_valid(boss.me) and boss.ended.is_empty():
 		who.append(boss.me.position)
+	# (a standing trunk is seen through for his men too)
+	var seen: Array = who.duplicate()
+	for m in monsters.list:
+		if is_instance_valid(m) and not m.dead and not seen.has(m.position):
+			seen.append(m.position)
 	for T in trees:
 		var want := 0.0
-		for q in who:
+		for q in seen:
 			var d: Vector2 = T["at"] - q
 			if T["s"] in ["stands", "shade"] and d.y > 6.0 and absf(d.x) < 66.0 and d.y < 640.0:
 				want = 0.72
