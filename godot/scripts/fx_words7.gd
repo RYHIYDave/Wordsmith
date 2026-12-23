@@ -30,6 +30,7 @@
 extends RefCounted
 
 const Dead2 := preload("res://scripts/act1/dead2.gd")
+const DesertInk := preload("res://scripts/dunefolk/ink.gd")
 const L := preload("res://scripts/fx_looks.gd")
 const Words := preload("res://scripts/words.gd")
 const LastWords := preload("res://scripts/last_words.gd")
@@ -4021,6 +4022,10 @@ func look_on(m, sprite: Sprite2D) -> void:
 			Dead2.tinted(sprite, Color(tint[0], tint[1]))
 		else:
 			Dead2.untinted(sprite)
+	# (THE DESERT'S OWN, whose pictures are numbers with their colours beside them: tinted by their own shader, dunefolk/folk.gd)
+	elif sprite.material != null and sprite.material.has_meta("figure"):
+		if tint != null:
+			DesertInk.tinted(sprite, Color(tint[0], tint[1]))
 	elif tint != null:
 		if _tint_mat == null:
 			var sh := Shader.new()
@@ -4064,6 +4069,8 @@ func _cut_show(c: Dictionary, sprite: Sprite2D) -> void:
 			var img := _image_of(sprite.texture)
 			if Dead2.inked(sprite):
 				img = Dead2.in_colour(img)
+			elif sprite.material != null and sprite.material.has_meta("figure"):
+				img = DesertInk.in_colour(img, sprite.material)
 			if sprite.flip_h:
 				img.flip_x()
 			var dn := maxi(1, _ri(2.0 / maxf(0.01, sprite.scale.x)))
