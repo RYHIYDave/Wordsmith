@@ -1,20 +1,25 @@
-## THE HORDE, FILMED (horde.gd): `--only=hordefilm --hordes=1 --run=1 --part=warrior|mage --write-movie a.avi`: the Warrior on floor 2 as a new
-## player has him; the Mage on floor 9, his words chosen for crowds. A plain hand walks the way to the boss and fights what comes; between
-## crowds he is set down a little before the next (each cut said: HORDEFILM CUT <name> <first frame> <frames>). He can be hurt; he drinks.
+## THE HORDE, FILMED (horde.gd): `--only=hordefilm --run=1 --part=1|6|12|15|20 --write-movie a.avi` (SCENES): one crowd
+## of the floor, a hero whose words suit crowds, a plain hand. He is set down a little before it; the packs about it are put away. He can be
+## hurt; he drinks. The cut said: HORDEFILM CUT <name> <first frame> <frames>. WS_BLOW=1 was one great blow alone.
 extends "res://scripts/check_hordes.gd"
 
 const Iso := preload("res://scripts/iso.gd")
 var _from := 0
+## (each frame of a cut from the game's own screen, the whole of it; the sound from the avi: tools/hordes_film.py)
+var _pics := -1
+var _dir := ""
 var _at := 0
 
 
 func cut(name: String) -> void:
 	_from = Engine.get_frames_drawn()
+	_pics = 0
 	print("HORDEFILM BEGIN %s %d" % [name, _from])
 
 
 func cut_end(name: String) -> void:
-	print("HORDEFILM CUT %s %d %d" % [name, _from, Engine.get_frames_drawn() - _from])
+	print("HORDEFILM CUT %s %d %d" % [name, _from, _pics])
+	_pics = -1
 
 
 func frame() -> void:
@@ -26,6 +31,10 @@ func frame() -> void:
 	if not h.alive:
 		h.revive(4.0)
 	await M.get_tree().process_frame
+	if _pics >= 0 and DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_jpg("%s/fr_%05d.jpg" % [_dir, _pics], 0.93)
+		_pics += 1
 
 
 func walk(d: Vector2) -> void:
@@ -102,6 +111,14 @@ func play(c: Dictionary, secs: float, after: float) -> void:
 		mid /= foes.size()
 		var to: Vector2 = by.world - h.world
 		var l := to.length()
+		# (he lets them come together, then strikes till that lot is down; no waiting in the last seconds)
+		fire -= 1.0 / 30.0
+		if near(5.5).size() >= gather or l < 1.3 and near(2.2).size() >= mini(gather, 6):
+			fire = 2.2
+		if fire <= 0.0 and t < secs - 5.0:
+			h.auto_whirl = false
+			walk((c["at"] - h.world).normalized() if h.world.distance_to(c["at"]) > 1.2 else Vector2.ZERO)
+			continue
 		if melee:
 			if close >= 6 and hold <= -0.6:
 				hold = 1.5
@@ -119,14 +136,6 @@ func play(c: Dictionary, secs: float, after: float) -> void:
 				h.auto_lunge = h.world + (mid - h.world).normalized() * 3.2
 				swipe = 4.0
 		else:
-			# (he lets them come together, then strikes till that lot is down)
-			fire -= 1.0 / 30.0
-			if near(5.0).size() >= 13 or l < 1.5:
-				fire = 1.6
-			if fire <= 0.0 and t < secs - 5.0:
-				h.auto_whirl = false
-				walk((c["at"] - h.world).normalized() if h.world.distance_to(c["at"]) > 1.0 else Vector2.ZERO)
-				continue
 			var aim: Vector2 = (mid if foes.size() > 4 and l > 2.0 else by.world) - h.world
 			h._turn(aim.normalized())
 			h.auto_attack = true
@@ -149,62 +158,73 @@ func play(c: Dictionary, secs: float, after: float) -> void:
 	walk(Vector2.ZERO)
 
 
-func run(main, hero, _dir: String) -> void:
+## THE FILM'S SCENES: the floor, the hero, his words (move, side, word), which crowd (-1 the last), its shape ("" as the floor dealt it), how
+## many he lets come together before he strikes, how long.
+const SCENES := {
+	"1": {"f": 1, "cls": "warrior", "words": [[0, "front", "fire"]], "crowd": 0, "shape": "", "gather": 3, "secs": 10.0},
+	"6": {"f": 6, "cls": "brawler", "words": [[0, "front", "volatile"], [0, "behind", "vast"], [1, "front", "volatile"], [1, "behind", "vast"]], "crowd": 3, "shape": "ring", "gather": 12, "secs": 16.0},
+	"12": {"f": 12, "cls": "ranger", "words": [[0, "front", "lightning"], [0, "behind", "vast"], [1, "front", "volatile"], [1, "behind", "vast"]], "crowd": 3, "shape": "waves", "gather": 12, "secs": 17.0, "wide": true},
+	"15": {"f": 15, "cls": "mage", "words": [[0, "front", "fire"], [0, "behind", "vast"], [1, "front", "volatile"], [1, "behind", "vast"]], "crowd": 3, "shape": "ring", "gather": 22, "secs": 17.0},
+	"20": {"f": 20, "cls": "warrior", "words": [[0, "front", "fire"], [0, "behind", "vast"], [1, "front", "volatile"], [1, "front", "lightning"], [1, "behind", "vast"]], "crowd": -1, "shape": "ring", "gather": 24, "secs": 25.0, "wide": true},
+}
+var gather := 8
+
+
+func run(main, hero, d: String) -> void:
 	M = main
+	_dir = d
 	h = hero
-	var mage: bool = M._arg("part") == "mage"
-	var f := 9 if mage else 2
+	var sc: Dictionary = SCENES[M._arg("part")]
+	var f: int = sc["f"]
+	gather = int(_env("WS_GATHER", str(sc["gather"])))
 	seed(int(_env("WS_SEED", "5")))
-	ready_hero("mage" if mage else "warrior", f)
+	M.visit_next = int(_env("WS_VISIT", "77"))
+	ready_hero(sc["cls"], f)
 	if M._touch != null:
 		M._touch.on = true
 		M._touch.set_process(false)
 		M._touch.set_physics_process(false)
 	await place(f)
-	if mage:
-		var L = h.loadout
-		for i in 3:
-			for k in L.front[i].size():
-				L.front[i][k] = null
-		for q in [[0, "front", "fire"], [0, "behind", "vast"], [1, "front", "volatile"], [1, "behind", "vast"], [2, "front", "frost"]]:
-			var why: String = L.put(q[0], q[1], q[2])
-			if why != "":
-				print("HORDEFILM word %s: %s" % [q, why])
-		L.refresh()
-		M.loot.derive()
+	var L = h.loadout
+	for i in 3:
+		for k in L.front[i].size():
+			L.front[i][k] = null
+		for k in L.behind[i].size():
+			L.behind[i][k] = null
+	for q in sc["words"]:
+		var why: String = L.put(q[0], q[1], q[2])
+		if why != "":
+			print("HORDEFILM word %s: %s" % [q, why])
+	L.refresh()
+	M.loot.derive()
 	h.life = h.max_life
+	h.barrier = h.max_barrier
 	M.loot.potions = M.loot.POTIONS
-	await M._wait(1.0)
 	var H = M._monsters.horde
-	print("HORDEFILM crowds ", H.crowds.map(func(c): return [c["i"], c["shape"], c["size"], c["at"]]))
-	# (WS_BLOW=1: one great blow alone, to be looked at frame by frame: 26 packed round him, his hold)
-	if _env("WS_BLOW", "") != "":
-		await clearing(f)
-		var them := ring(26, 1.0, 3.0)
-		await M._wait(0.5)
-		cut("blow")
-		for k in 75:
-			if mage:
-				h._turn((them[0].world - h.world).normalized() if is_instance_valid(them[0]) else h.face)
-			h.auto_whirl = k > 4 and k < 40
-			await frame()
-		cut_end("blow")
-		print("HORDEFILM DONE")
-		return
-	var want := _env("WS_CROWDS", "1 2" if mage else "0 1").split(" ", false)
-	for i in want:
-		var c: Dictionary = H.crowds[int(i)]
-		# (this crowd alone; and the packs right about it put away, so that the horde is what is seen)
+	print("HORDEFILM ", " | ".join(H.lines()))
+	var n: int = int(_env("WS_CROWD", str(sc["crowd"])))
+	var c: Dictionary = H.crowds[n if n >= 0 else H.crowds.size() - 1]
+	# (set in the widest of the floor's crowds' places)
+	if sc.get("wide", false):
 		for o in H.crowds:
-			o["state"] = "wait" if is_same(o, c) else "done"
-		for m in M._monsters.list.duplicate():
-			if is_instance_valid(m) and not m.boss and m.world.distance_to(c["at"]) < 16.0:
-				M._monsters.take_off(m)
-		before(c, int(_env("WS_BACK", "9")))
-		H._figure(c["kind"])
-		await M._wait(3.5 if i == want[0] else 0.7)
-		cut(c["shape"])
-		await play(c, float(_env("WS_SECS", "24").split(" ")[mini(want.find(i), _env("WS_SECS", "24").split(" ").size() - 1)]), 1.8)
-		cut_end(c["shape"])
-		print("HORDEFILM told ", H.told(), " life %.0f of %.0f" % [h.life, h.max_life])
+			if H._open(o["at"]) > H._open(c["at"]):
+				c["at"] = o["at"]
+	var shape := _env("WS_SHAPE", str(sc["shape"]))
+	if shape != "":
+		c["shape"] = shape
+	# (this crowd alone; and the packs right about it put away, so that the horde is what is seen)
+	for o in H.crowds:
+		o["state"] = "wait" if is_same(o, c) else "done"
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m) and not m.boss and m.world.distance_to(c["at"]) < 17.0:
+			M._monsters.take_off(m)
+	before(c, int(_env("WS_BACK", "10")))
+	H._figure(c["kind"])
+	# (the floor's name gone by, its first words said)
+	await M._wait(5.5)
+	h.life = h.max_life
+	cut("f%d" % f)
+	await play(c, float(_env("WS_SECS", str(sc["secs"]))), 1.6)
+	cut_end("f%d" % f)
+	print("HORDEFILM told ", H.told(), " life %.0f of %.0f" % [h.life, h.max_life])
 	print("HORDEFILM DONE")

@@ -29,6 +29,7 @@ extends RefCounted
 static var HORDES := false
 
 const Rabble := preload("res://scripts/rabble.gd")
+const Iso := preload("res://scripts/iso.gd")
 const Words := preload("res://scripts/words.gd")
 
 ## (floors from .. to: how many crowds; how many of one stand at once, least and most. In all WHOLE times that come, in five surges)
@@ -60,12 +61,12 @@ const GAIT := {"rubbling": 3.4, "leech": 3.3, "hushed": 3.0, "patient": 2.9, "fi
 const FRONT := 8
 const RINGS := [2.6, 3.8, 5.0, 6.2]
 ## (floors whose packs are many and far off the way: this share of the plain ones is taken off, and comes as rabble)
-const TURNED := {3: 0.9, 4: 0.9}
+const TURNED := {3: 0.9, 4: 0.9, 19: 0.45}
 ## (floors where he must fetch and open: fewer crowds; and how many times as many come in all as stand at once, where it is not WHOLE)
 const FEWER := {3: 3, 4: 4, 5: 4}
 const IN_ALL := {3: 2.4, 4: 2.4, 5: 2.4, 7: 2.5, 8: 2.5, 9: 2.7, 10: 2.0, 14: 2.8, 16: 2.8}
 ## (how hard they bite, floor by floor: set so that one who stands still in the thick of the biggest crowd has 14 seconds and more)
-const BITE := {1: 0.7, 2: 0.9, 3: 1.0, 4: 1.0, 5: 1.0, 6: 1.25, 7: 1.4, 8: 1.2, 9: 1.1, 10: 1.35, 11: 1.35, 12: 1.2, 13: 1.25, 14: 1.2, 15: 1.35}
+const BITE := {1: 0.7, 2: 0.9, 3: 1.0, 4: 1.0, 5: 1.0, 6: 1.25, 7: 1.4, 8: 1.2, 9: 1.1, 10: 1.35, 11: 1.35, 12: 1.2, 13: 1.25, 14: 1.2, 15: 1.15, 19: 1.05}
 const BITE_ELSE := 1.2
 ## (kinds with more than one figure: how many)
 const FORMS := {"hushed": 3}
@@ -200,7 +201,7 @@ func _turn_packs(rng: RandomNumberGenerator) -> float:
 	var plain := 0
 	for m in mgr.list:
 		var ok: bool = not m.boss and not m.elite and not m.champion and m.rarity == "" and m.words.is_empty() and m.carries.is_empty() and m.pack_id >= 0 \
-			and not m.held_in and str(m.kind) in ["skeleton", "archer", "bat", "cultist", "shade", "dagger", "brute", "boneward"]
+			and not m.held_in and str(m.kind) in ["skeleton", "archer", "bat", "cultist", "shade", "dagger", "brute", "boneward", "footman", "order", "xbow"]
 		if not packs.has(m.pack_id):
 			packs[m.pack_id] = [[], true]
 		packs[m.pack_id][0].append(m)
@@ -1062,6 +1063,8 @@ func mouth(c: Dictionary, side: int, hero):
 	var w: int = map.w
 	var best = null
 	var bv := -INF
+	var open = null
+	var ov := -INF
 	var first = c["mouths"].get("m%d" % (1 - side))
 	var on := _on(hero.world)
 	for k in 300:
@@ -1074,7 +1077,16 @@ func mouth(c: Dictionary, side: int, hero):
 		if d < 60 or d > 200:
 			continue
 		var p := Vector2(x + 0.5, y + 0.5)
-		if hero.world.distance_to(p) < 4.5 or mgr.sees(hero.world, p) or not mgr.clear(p.x, p.y, 0.3):
+		if hero.world.distance_to(p) < 4.5 or not mgr.clear(p.x, p.y, 0.3):
+			continue
+		if mgr.sees(hero.world, p):
+			# (a long open place, all of it in his sight: out of the dark at the far end of it, past the edge of the screen)
+			var far: Vector2 = Iso.to_screen(p.x - hero.world.x, p.y - hero.world.y).abs()
+			if best == null and (far.x > 470.0 or far.y > 235.0):
+				var u: float = -absf(d - 130) * 0.03 + clampf((_far[i] - on) * 0.15, -2.0, 2.0) * (1.0 if side == 0 else -1.0)
+				if u > ov:
+					ov = u
+					open = p
 			continue
 		var v: float = -absf(d - 105) * 0.03
 		if side == 0:
@@ -1084,7 +1096,7 @@ func mouth(c: Dictionary, side: int, hero):
 		if v > bv:
 			bv = v
 			best = p
-	return best
+	return best if best != null else open
 
 
 ## Which way round one side of the place is, for one and then for the other; null where nothing comes out there.
