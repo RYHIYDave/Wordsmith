@@ -72,8 +72,25 @@ func dip(secs: float) -> void:
 	_dip_until = maxf(_dip_until, _dip_clock + maxf(0.0, secs))
 
 
+## SILENCE, for a scene that has none of it (boss_cines/moth.gd): asked for again every frame, `secs` ahead, and so never left down: it comes back by
+## itself, over a second and a half, whatever becomes of the scene (cut short, paused, the floor left).
+const HUSH := {"db": -60.0, "fall": 0.45, "rise": 1.5}
+var _hush_until := -1.0
+
+
+func quiet(secs: float) -> void:
+	_hush_until = _dip_clock + maxf(0.0, secs)
+
+
 func _process(dt: float) -> void:
 	_dip_clock += dt
+	if _dip_clock < _hush_until or dip_db < float(DIP["db"]) - 0.01:
+		var to := float(HUSH["db"]) if _dip_clock < _hush_until else float(DIP["db"]) if _dip_clock < _dip_until else 0.0
+		dip_db = move_toward(dip_db, to, absf(float(HUSH["db"])) / float(HUSH["fall"] if to < dip_db else HUSH["rise"]) * dt)
+		for c in get_children():
+			if c is _Track:
+				c.apply()
+		return
 	var want := float(DIP["db"]) if _dip_clock < _dip_until else 0.0
 	if dip_db == want:
 		return

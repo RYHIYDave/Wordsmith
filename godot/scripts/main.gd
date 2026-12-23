@@ -1560,6 +1560,9 @@ func _ready() -> void:
 	# (THE QUEEN OF THE HIGH CITY'S ENTRANCE, off till his yes: `--gqueenintro=1`: boss_cines/gqueen.gd)
 	if _arg("gqueenintro") != "":
 		load("res://scripts/boss_cines/gqueen.gd").GQUEEN_INTRO = _arg("gqueenintro") == "1"
+	# (THE MOTH'S ENTRANCE, off till his yes: `--mothintro=1`: boss_cines/moth.gd)
+	if _arg("mothintro") != "":
+		load("res://scripts/boss_cines/moth.gd").MOTH_INTRO = _arg("mothintro") == "1"
 	# (BOSS INTROS, on since 22 Dec 2026, his yes to the Headsman's film: `--bossintros=0` sets it off for a run: boss_cine.gd BOSS_INTROS)
 	if _arg("bossintros") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS = _arg("bossintros") == "1"
@@ -5836,6 +5839,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE PHYSICIAN'S ENTRANCE, its two pictures that cover the screen, for one hero on one screen: --only=physring [--cls=], check_physician_ring.gd)
 	if _arg("only") == "physring":
 		await preload("res://scripts/check_physician_ring.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE MOTH'S ENTRANCE CUT SHORT: --only=mothcut --mothintro=1, check_moth_cut.gd)
+	if _arg("only") == "mothcut":
+		await preload("res://scripts/check_moth_cut.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE BOSS FOUGHT AGAIN: --only=bossretry --bossretry=0|1, check_boss_retry.gd)

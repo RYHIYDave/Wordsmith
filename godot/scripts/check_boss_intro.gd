@@ -31,7 +31,7 @@ const UCine := preload("res://scripts/act1/unfinished_cine.gd")
 const UF := preload("res://scripts/act1/unfinished.gd")
 
 ## (the kinds whose way in is their own: not walked here)
-const OWN_WAY := ["moth", "wsboss", "scraper", "quill", "keyblade", "keyflame", "warchief", "mistwolf", "stoker"]
+const OWN_WAY := ["wsboss", "scraper", "quill", "keyblade", "keyflame", "warchief", "mistwolf", "stoker"]
 
 var M
 var h
@@ -365,6 +365,15 @@ func _go_in(kind: String, tag: String) -> Dictionary:
 	if boss == null:
 		_line(false, "%s: floor %d has him" % [tag, f])
 		return {}
+	# (THE MOTH, floor 20: up her tower's own stair, by which she is met: act3/tower.gd)
+	if kind == "moth":
+		var up := {"boss": boss, "boss_at": boss.world, "working": false}
+		h.unhurt = false
+		if film:
+			_roll()
+		up["walked"] = await _up_tower()
+		up["said_before"] = boss._said_frame
+		return up
 	var ways := _ways_in(boss)
 	# (`--bossside=left` or `right`: in through his gate hugging that side of it, as the screen has it, not by its middle)
 	var side: String = M._arg("bossside")
@@ -454,6 +463,22 @@ func _beside_him() -> Array:
 	if h.kit != null and h.kit.get("bound") != null and not h.kit.bound.is_empty():
 		out.append({"who": "bound demon", "at": Vector2(h.kit.bound["x"], h.kit.bound["y"]), "act": str(h.kit.bound["act"])})
 	return out
+
+
+## From before the Quiet Tower's stair, up it on his own feet, till she is met on the top.
+func _up_tower() -> bool:
+	var S: Dictionary = M.tower.plan["stair"]
+	var stair := Vector2(S["x"], S["y"])
+	var back := Vector2(S["back"]["x"], S["back"]["y"])
+	h.world = M._free_near(stair + (back - stair).normalized() * 4.0)
+	h.face = (stair - h.world).normalized()
+	await _secs(1.0)
+	await _walk(stair, 8.0, func() -> bool: return M.tower._going)
+	var t := 0.0
+	while t < 8.0 and not M._doors._met:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	return M._doors._met
 
 
 func _pass(kind: String, on: bool, tag0 := "") -> void:
@@ -819,7 +844,7 @@ func _fall_and_again(kind: String, w: Dictionary) -> Dictionary:
 		again["to"] = mid + (mid - h.world).normalized() * 4.0
 	else:
 		again["to"] = boss.world
-	again["walked"] = await _walk(again["to"], 14.0, func() -> bool: return _begun(again))
+	again["walked"] = await _walk(again["to"], 14.0, func() -> bool: return _begun(again)) if kind != "moth" else await _up_tower()
 	again["f_in"] = Engine.get_frames_drawn()
 	# (out on open ground, where he wakes may have no straight way to the boss (floor 8's gorge): set down at a spot well back
 	# from his ground with a clear way to him, as _go_in, the next if hemmed in there)

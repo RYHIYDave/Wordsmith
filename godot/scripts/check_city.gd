@@ -2240,7 +2240,7 @@ func _moth() -> void:
 		var w: Vector2 = boss.h2.picture_way(boss.face)
 		return M._spot_near(boss.world + w * d, 0.0, h.world)
 	h.world = M._spot_near(boss.world, 6.0, h.world)
-	var met: bool = await _run(8.0, func(): return boss.state != "sleep" and not boss.waits)
+	var met: bool = await _run(14.0, func(): return boss.state != "sleep" and not boss.waits)
 	var b0: float = boss.h2.beat()
 	await _run(0.5, Callable(), hold)
 	var b1: float = boss.h2.beat()
