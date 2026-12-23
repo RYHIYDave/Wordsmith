@@ -189,7 +189,19 @@ func _arms(p: Dictionary, t: float, at: Vector2) -> void:
 				continue
 			var on := at + Vector2(cos(aim + a), sin(aim + a)) * float(radii[i])
 			if perils._fm_floor(on):
-				_put(p, key, "arm%d" % ((j * 3 + i) % 4), f, on)
+				_put(p, key, "arm%d" % _kind(ring, i, j, aim + a), f, on)
+
+
+## Which of the four arms stands at place `j` of ring `i`, `w` round on the floor: any; but the two beside a way out lean toward it (the four lean
+## a quarter round from one another: src/art/fleshmancer_anew_fx.ts paintArm `lean`).
+func _kind(ring: Dictionary, i: int, j: int, w: float) -> int:
+	var step: float = ring["step"]
+	for g in ring["gaps"]:
+		var off := wrapf(float(g) - j * step, -PI, PI)
+		if absf(off) < step * (float(FM.RINGS["gapHands"]) / 2.0 + 1.01):
+			var to := w + (PI / 2.0 if off > 0.0 else -PI / 2.0)
+			return posmod(roundi((-to - 0.6) / (PI / 2.0)), 4)
+	return (j * 3 + i) % 4
 
 
 func _way(p: Dictionary, a: float) -> float:
@@ -348,7 +360,7 @@ func _lanes(p: Dictionary, t: float, at: Vector2, left: float) -> void:
 			k = minf(k, _runs(p, "%d_%d" % [fan, j], on, Vector2(cos(a), sin(a)), 5.1))
 			var cool := FM.smooth((t - hit) / 0.55)
 			_flat(film + "d", on, a, Color(1, 1, 1, 0.85 * left * (1.0 - 0.6 * cool)), k)
-			_flat(film + "g", on, a, Color(1, 1, 1, (0.62 + 0.3 * sin(t * 31.0 + j)) * (1.0 - cool)) if t < hit else Color(1.25, 1.2, 1.2, 1.0 - cool), k)
+			_flat(film + "g", on, a, Color(0.95, 0.55, 0.8, 0.3 + 0.1 * sin(t * 21.0 + j)).lerp(Color(1.4, 0.66, 0.76, 1.0), clampf((t - hit + 0.25) / 0.15, 0.0, 1.0)) if t < hit else Color(1.4, 0.66, 0.76, 1.0 - cool), k)
 
 
 func _cracks(p: Dictionary, t: float, at: Vector2, left: float) -> void:
@@ -360,8 +372,10 @@ func _cracks(p: Dictionary, t: float, at: Vector2, left: float) -> void:
 		var k := clampf((t - lit) / (burst - lit), 0.0, 1.0)
 		var since := t - burst
 		_over_floor(p, "ring%dd" % i, at, float(p["aim"]), Color(1, 1, 1, minf(1.0, (t - lit) * 7.0) * left))
-		var a := (0.25 + 0.75 * k * k) * (0.82 + 0.18 * sin(t * (16.0 + 26.0 * k) + i)) if since < 0.0 else 1.0 - FM.smooth((since - 0.25) / 0.7)
-		_over_floor(p, "ring%dg" % i, at, float(p["aim"]), Color(1.0 + 0.35 * k, 1.0 + 0.25 * k, 1.0 + 0.2 * k, a))
+		# (thin and pale till the last quarter second, then hot: pink, never the bone's own colour)
+		var hot := clampf((t - burst + 0.25) / 0.12, 0.0, 1.0)
+		var a := lerpf(0.2 + 0.08 * sin(t * 9.0 + i), 1.0, hot) if since < 0.0 else 0.85 * (1.0 - FM.smooth((since - 0.1) / 0.55))
+		_over_floor(p, "ring%dg" % i, at, float(p["aim"]), Color(0.72, 0.5, 0.86, a).lerp(Color(1.5, 0.62, 0.74, a), hot))
 
 
 ## WHERE HIS FIRE WENT: the stone burnt black, low tongues standing on it, dying back from its far end.
@@ -388,7 +402,7 @@ func _burning(p: Dictionary, t: float, at: Vector2, left: float) -> void:
 		var r := land + 0.25
 		var j := 0
 		while r < minf(far, land + (reach - land) * out):
-			var side := (_hash(j, n) - 0.5) * 0.5
+			var side := (_hash(j, n) - 0.5) * 0.3
 			var spot := at + d * r + Vector2(-d.y, d.x) * side
 			var luck := _hash(j * 3 + 1, n + 4)
 			tufts.append([spot.x + spot.y, spot, 0 if luck < 0.24 else (1 if luck < 0.55 else (2 if luck < 0.78 else 3)), posmod(floori(t * 15.0 + 8.0 * _hash(j, n + 9)), 8)])

@@ -179,7 +179,7 @@ function gripHand(b: Solid7, name: string, m: number, tip: number, g: V3, ax: V3
 }
 
 /** THE SKULL, carved: its middle, its face's way, left and up; the jaw 0 to 1; `k` its size. */
-export function skullSolid(b: Solid7, name: string, m: { bone: number; black: number; fire: number }, c: V3, f: V3, l: V3, u: V3, jaw: number, heat: number, k = 1): { mouth: V3; crown: V3; sockets: V3[] } {
+export function skullSolid(b: Solid7, name: string, m: { bone: number; black: number; fire: number }, c: V3, f: V3, l: V3, u: V3, jaw: number, heat: number, k = 1): { mouth: V3; crown: V3; sockets: V3[]; crack: V3[] } {
   const P = (x: number, y: number, z: number): V3 => at3(c, f, x * k, l, y * k, u, z * k);
   // THE CRANIUM: rings from the brow's level up and over; broad at the temples, long behind
   const R = (z: number, fr: number, bk: number, w: number, n = 10): V3[] => Array.from({ length: n }, (_, j) => {
@@ -189,11 +189,18 @@ export function skullSolid(b: Solid7, name: string, m: { bone: number; black: nu
   b.loft(`${name}cran`, m.bone, [R(-3.2, 4.0, 4.6, 4.4), R(-0.6, 5.4, 6.4, 5.9), R(2.6, 5.9, 7.2, 6.8), R(5.0, 5.0, 6.2, 5.9), R(6.8, 2.8, 3.6, 3.4), R(7.3, 0.5, 0.6, 0.5)], { cap: [true, true] });
   // (hollow at the temples; a crack from the brow back over the crown, where the fire has split it)
   for (const s of [1, -1]) b.quad(`${name}eye`, m.black, P(-0.4, s * 6.5, -1.4), P(1.8, s * 6.3, -1.6), P(1.4, s * 7.05, 1.0), P(-0.8, s * 7.05, 1.0));
-  const CR = [[4.6, 1.2, 5.6], [2.4, 0.2, 7.2], [0.4, 1.7, 7.4], [-2.2, 0.8, 7.3], [-4.2, 2.4, 6.0], [-6.4, 1.6, 4.0], [-7.4, 2.6, 1.6]] as const;
+  const CR = [[4.6, 1.2, 5.6], [2.4, 0.2, 7.2], [0.4, 1.7, 7.4], [-2.2, 0.8, 7.3], [-4.2, 2.4, 6.0], [-6.4, 1.2, 4.2], [-7.7, 2.0, 1.8], [-7.3, 0.4, -0.6]] as const;
   for (let i = 0; i + 1 < CR.length; i++) {
-    const [x0, y0, z0] = CR[i], [x1, y1, z1] = CR[i + 1], w = i > 4 ? 0.3 : 0.5;
-    b.quad(`${name}crack`, m.black, P(x0, y0 - w, z0 + 0.5), P(x0, y0 + w, z0 + 0.5), P(x1, y1 + w, z1 + 0.5), P(x1, y1 - w, z1 + 0.5));
+    const [x0, y0, z0] = CR[i], [x1, y1, z1] = CR[i + 1], w = [0.45, 0.6, 0.95, 1.25, 1.15, 0.9, 0.5][i];
+    // (split open, and the fire in it: from behind it is what one reads of him)
+    b.quad(`${name}crack`, heat > 0.3 && i > 1 ? m.fire : m.black, P(x0, y0 - w, z0 + 0.5), P(x0, y0 + w, z0 + 0.5), P(x1, y1 + w, z1 + 0.5), P(x1, y1 - w, z1 + 0.5), 0, -1, [heat > 1.2 ? 5 : 4, 0, heat > 1.2 ? 5 : 4, 0]);
   }
+  // THE BACK OF IT: the seam from ear to ear over it; the hollow at its foot, where the staff goes in, a ridge of bone over that; the ends of the jaw
+  const SEAM = [[-2.0, 6.6, 3.4], [-4.6, 5.4, 4.6], [-6.2, 3.6, 3.4], [-7.1, 1.9, 4.0], [-7.1, -1.6, 3.2], [-6.4, -3.4, 4.2], [-4.6, -5.4, 3.8], [-2.0, -6.6, 3.0]] as const;
+  for (let i = 0; i + 1 < SEAM.length; i++) { const [x0, y0, z0] = SEAM[i], [x1, y1, z1] = SEAM[i + 1]; b.quad(`${name}seam`, m.black, P(x0 - 0.45, y0 * 1.05, z0 - 0.32), P(x0 - 0.45, y0 * 1.05, z0 + 0.32), P(x1 - 0.45, y1 * 1.05, z1 + 0.32), P(x1 - 0.45, y1 * 1.05, z1 - 0.32)); }
+  b.loft(`${name}nape`, m.bone, [[4.6, -3.0], [2.4, -6.4], [0, -7.3], [-2.4, -6.4], [-4.6, -3.0]].map(([y, x]) => ring(P(x, y, -1.5), mul(f, 0.9 * k), mul(u, 0.75 * k), 4)), { cap: [true, true] });
+  { const H: V3[] = [[2.5, -2.4], [1.7, -4.4], [-1.7, -4.4], [-2.5, -2.4]].map(([y, z]) => P(-5.9 - (z < -4 ? -1.2 : 0), y, z)); b.quad(`${name}hollow`, m.black, H[0], H[1], H[2], H[3]); }
+  for (const s of [1, -1]) b.loft(`${name}hinge`, m.bone, [ring(P(-1.4, s * 5.6, -2.6), mul(f, 1.3 * k), mul(l, 0.8 * k), 5), ring(P(-1.0, s * 5.0, -5.6), mul(f, 1.5 * k), mul(l, 0.8 * k), 5), ring(P(0.6, s * 4.2, -7.2 - 1.6 * jaw), mul(f, 1.1 * k), mul(l, 0.7 * k), 5)], { cap: [true, true] });
   // THE BROW, a heavy ridge frowning over the sockets
   for (const s of [1, -1]) {
     b.loft(`${name}brow`, m.bone, [[0.3, 6.2, 1.6, 0.9], [3.2, 6.1, 3.3, 1.15], [6.3, 3.0, 2.8, 1.0]].map(([y, x, z, r]) => ring(P(x, s * y, z), mul(f, r * 0.9 * k), mul(u, r * k), 5)), { cap: [true, true] });
@@ -228,7 +235,7 @@ export function skullSolid(b: Solid7, name: string, m: { bone: number; black: nu
     const y = (i - 2) * 1.2;
     b.block(`${name}lt${i}`, m.bone, J(5.9 - Math.abs(i - 2) * 0.5, y, -6.6), mul(f, 0.5 * k), mul(l, 0.42 * k), mul(u, 0.75 * k), 0.06);
   }
-  return { mouth: P(7.5, 0, -6.6 - 1.6 * jaw), crown: P(-1.5, 0, 7), sockets: [P(6, 3.4, -0.3), P(6, -3.4, -0.3)] };
+  return { mouth: P(7.5, 0, -6.6 - 1.6 * jaw), crown: P(-1.5, 0, 7), sockets: [P(6, 3.4, -0.3), P(6, -3.4, -0.3)], crack: CR.slice(1).map(([x, y, z]) => P(x * 1.03, y, z + 0.6)) };
 }
 
 // --- FIRE, painted in the picture's own dots: torn tongues, none a bead, none a smooth ribbon -------------------------------------------------
@@ -619,6 +626,21 @@ export function paintFa(fr: FaFrame, view: PaintView): { px: Px; ax: number; ay:
     fireOn(f1, cx, cy + 6, tall + 6, 14 + 2.5 * heat, 6, t * Math.PI * 2 * 1.25, 0.9 + 0.12 * heat, bl(vv[0]), Math.min(8, bl(vv[1])), 2);
   }
   f1.lay(out, (xx, y) => face.has(y * W + xx));
+  // (and up out of the crack in it, wherever the crack is seen: over the bone)
+  if (heat > 0.3) {
+    const f3 = new Flames(W, H), away = clamp(dot(sfw, st.eye) * -1.4 + 0.35);
+    // (one flame rooted low in the split, licking up over the crown: the bone is left at both sides of it)
+    const c = sk.crack[4], [cx, cy] = P(c), kk = Math.floor(cy) * W + Math.floor(cx);
+    if (away > 0.3 && vis(c) && dr.z[kk] - st.near(c) < 2.5) {
+      const tall = 15 + 10 * heat, q = t * Math.PI * 2 * 1.25, lx = bl(vv[0]) * 0.8, ly = Math.min(8, bl(vv[1])) * 0.8;
+      for (const [o, w, h, k] of [[-1.6, 5.5, 0.62, 1], [1.7, 5, 0.5, 2], [0, 8, 1, 3]] as const) {
+        const T = tall * h * (0.9 + 0.14 * Math.sin(q * k + k)), pts: [number, number][] = [];
+        for (let n = 0; n <= 6; n++) { const v = n / 6; pts.push([cx + o * (1 + v) + Math.sin(v * 4 + q + k) * 1.7 * v + lx * v ** 1.5, cy + 3 - T * v + ly * v ** 1.5]); }
+        f3.tongue(pts, w * (0.75 + 0.25 * away), 1.02, 700 + k + Math.floor(((q / 6.2832) * 8 + 80) % 8) * 31, 0.3);
+      }
+    }
+    f3.lay(out);
+  }
   const f2 = new Flames(W, H);
   const heart = (fr as { heart?: V3 }).heart;
   if (heart && palmOn > 0.1 && vis(heart)) {

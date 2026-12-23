@@ -106,7 +106,7 @@ export function paintArm(k: number, kind: number): Pic {
   const t = k / 20;
   // up in two pictures; clawing at the air; and from 0.72 s dragged down again
   const up = k === 0 ? 0.45 : k === 1 ? 0.98 : 1 + 0.05 * Math.sin(t * 9 + kind), down = smooth((t - 0.7) / 0.4), h = up * (1 - down);
-  const lean = kind * 1.65 + 0.6, sw = Math.sin(t * 11 + kind * 2) * (k > 2 ? 1 : 0.2);
+  const lean = kind * (Math.PI / 2) + 0.6, sw = Math.sin(t * 11 + kind * 2) * (k > 2 ? 1 : 0.2);
   const o: V3 = [Math.cos(lean), Math.sin(lean), 0], s: V3 = [-o[1], o[0], 0];
   const root: V3 = [0, 0, -20];
   const elbow = at3([0, 0, 0], o, 1.5, s, sw * 1.2, [0, 0, 1], -16 + 27 * h);
@@ -263,7 +263,7 @@ export function paintSwell(k: number, big: boolean): Pic {
 export const FLAT = 32;
 type Pts = [number, number][];
 const lerp2 = (a: readonly [number, number], b: readonly [number, number], k: number): [number, number] => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
-const DEEP: RGB = [10, 6, 24], LIP: RGB = [118, 104, 132], SHADE: RGB = [30, 24, 50];
+const DEEP: RGB = [10, 6, 24], LIP: RGB = [74, 66, 92], SHADE: RGB = [30, 24, 50];
 /** A crack along `pts`, `wide` dots at each: its dark and the lit lip of the stone on its far side into `dark`, the fire deep in it into `glow`. */
 function crack(dark: Px, glow: Px, pts: Pts, wide: (k: number) => number): void {
   const set = (p: Px, x: number, y: number, c: RGB): void => { if (x < 0 || y < 0 || x >= p.w || y >= p.h) return; const i = (y * p.w + x) * 4; p.d[i] = c[0]; p.d[i + 1] = c[1]; p.d[i + 2] = c[2]; p.d[i + 3] = 255; };
@@ -305,11 +305,13 @@ export function flatRing(i: number): { dark: Px; glow: Px; ax: number; ay: numbe
   const { n, hands } = ringHands(i), on = (a: number, q: number): [number, number] => [half + Math.cos(a) * q, half + Math.sin(a) * q];
   const js = new Set(hands.map((h) => h.j));
   // (one break wandering from arm to arm, wide here and thin there; long cracks running off it, no two alike; loose plates between)
-  const wob = (j: number): number => r + (hash(j, i, 11) - 0.5) * 12;
+  const beside = (j: number): boolean => !js.has((j + 1) % n) || !js.has((j + n - 1) % n);
+  const wob = (j: number): number => r + (beside(j) ? 0 : (hash(j, i, 11) - 0.5) * 12);
   for (const { j, a } of hands) {
     const c = on(a + (hash(j, i, 12) - 0.5) * 0.05, wob(j));
     if (js.has((j + 1) % n)) crack(dark, glow, broken(c, on(a + TAU / n + (hash((j + 1) % n, i, 12) - 0.5) * 0.05, wob((j + 1) % n)), 7, 3.4, j + i * 60), (k) => 2.2 + 2.6 * hash(j, i, 13) * Math.sin(k * Math.PI) + 1.2 * hash(Math.floor(k * 4), j, 14));
-    if (hash(j, i, 15) > 0.42) {
+    // (beside a way out the floor is whole: no crack runs off toward it)
+    if (hash(j, i, 15) > 0.42 && js.has((j + 1) % n) && js.has((j + n - 1) % n)) {
       const out = hash(j, i, 16) > 0.45 ? 1 : -1, l = 9 + 17 * hash(j, i, 17) ** 1.5, w = a + (hash(j, i, 18) - 0.5) * 1.6 + (out > 0 ? 0 : Math.PI), e: [number, number] = [c[0] + Math.cos(w) * l, c[1] + Math.sin(w) * l];
       crack(dark, glow, broken(c, e, 6, 2.6, j * 5 + i), (k) => 3.4 * (1 - k) + 0.6);
       if (l > 17) { const w2 = w + (hash(j, i, 19) > 0.5 ? 0.9 : -0.9), m = lerp2(c, e, 0.55); crack(dark, glow, broken(m, [m[0] + Math.cos(w2) * l * 0.4, m[1] + Math.sin(w2) * l * 0.4], 5, 1.6, j * 7), (k) => 2 * (1 - k)); }
