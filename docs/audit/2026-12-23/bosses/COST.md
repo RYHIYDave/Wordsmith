@@ -8,7 +8,7 @@
 | Crier (11) | 9.8 | 7.0, all but crier_entrance_props | 18.0 | 329.1 | 197 | 645 | 178 / 199 | 170 / 218 | 80 | 57 |
 | Rat King (12) | 11.1 | 16.5, of it `ratking`; his entrance still shows `ratking_entrance` | 71.6 | 343.4 | 274 | 636 | 180 / 213 | 167 / 192 | 51 | 46 |
 | Physician (14) | 6.7 | 3.4, all but physician_bed | 11.0 | 136.6 | 172 | 357 | 146 / 277 | 141 / 178 | 41 | 50 |
-| Princess (16) | 9.9 | 4.6, `princess`, `_entrance_far`, `_entrance_near`; the swans and what lies by her stay | 27.3 | 123.1 | 208 | 349 | 129 / 1004 | 107 / 130 | 60 | 51 |
+| Princess (16) | 9.9 | 4.6, `princess`, `_entrance_far`, `_entrance_near`; the swans and what lies by her stay | 27.3 | 123.1 | 208 | 349 | 128 / 213 (1004 before its lanes were laid in one) | 107 / 130 | 60 | 51 |
 | Prince (17) | 6.8 | 3.5, all | 18.1 | 120.5 | 206 | 354 | 163 / 172 | 159 / 180 | 43 | 44 |
 | Queen of glass (18) | 6.7 | 2.7, all | 19.8 | 92.0 | 230 | 341 | 157 / 432 | 147 / 164 | 59 | 104 |
 | King (19) | 16.6 | 14.2, all | 18.0 | 621.6 | 273 | 681 | 228 / 390 | 161 / 210 | 58 | 394 |

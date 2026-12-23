@@ -230,7 +230,7 @@ func _rules(kind: String) -> void:
 	PalaceSmall.PALACE_SMALL_ANEW = false
 	var a := await _fought(kind)
 	var old = a[3]
-	var plain: bool = a[4].palace.is_empty() and a[4]._sprite.material == null
+	var plain: bool = a[4].palace.is_empty() and preload("res://scripts/ink.gd").base(a[4]._sprite.material) == null
 	PalaceSmall.PALACE_SMALL_ANEW = true
 	var b := await _fought(kind)
 	var new = b[3]
