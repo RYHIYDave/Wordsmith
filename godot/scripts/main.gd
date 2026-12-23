@@ -2424,6 +2424,7 @@ func _leave_nothing() -> void:
 	preload("res://scripts/act2/censor.gd").pool = {}
 	preload("res://scripts/act1/colossus_art.gd").let_go_all()
 	preload("res://scripts/act1/colossus_draw.gd").forget()
+	preload("res://scripts/headsman_anew.gd").drop()
 	preload("res://scripts/act1/unfinished_marks.gd").forget()
 	preload("res://scripts/act3/ws_paint.gd").forget()
 

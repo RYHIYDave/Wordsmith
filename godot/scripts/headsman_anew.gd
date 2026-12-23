@@ -88,8 +88,10 @@ static func hold(m) -> void:
 	m.art.want("idle", here)
 	if m.h2 != null and m.h2.act != null:
 		return
-	for l in ["dashL", "attack", "flurry", "wheel", "vault"]:
-		m.art.want(l, here)
+	# (a move only as its wait runs out: its place in headsman.gd ACTS, whose clocks `cds` are)
+	for q in [["attack", 0], ["dashL", 1], ["dashR", 2], ["flurry", 3], ["wheel", 4], ["vault", 5]]:
+		if m.h2 == null or m.h2.cds.size() <= q[1] or float(m.h2.cds[q[1]]) < 1.0:
+			m.art.want(q[0], here)
 	for turn in [deg_to_rad(45.0), deg_to_rad(-45.0)]:
 		var f: Vector2 = m.face.rotated(turn)
 		m.art.want("idle", m.art.side_of(f.x, f.y)[0])
