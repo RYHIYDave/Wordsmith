@@ -429,8 +429,6 @@ class Hall extends Node:
 		_at(skull, p, hop, 0.5 + 0.42 * dark if t < EYES else 0.6 + 0.35 * dark)
 		# (out of the dark: seen through it more and more)
 		skull.modulate.a = clampf(1.25 - off / 6.0, 0.0, 1.0) if t < EYES else clampf(1.5 - off / 6.0, 0.0, 1.0)
-		if t >= EYES:
-			skull.modulate = Color(0.56, 0.46, 0.6, skull.modulate.a)
 		_knocks(off, p)
 
 	func _boot() -> Vector2:
@@ -605,7 +603,7 @@ class Hall extends Node:
 		var out: Array = []
 		if t >= EYES and t < SNATCH + 0.2:
 			var k := clampf((t - EYES) / 0.12, 0.0, 1.0)
-			out.append([skull.position + Vector2(0, 2), 84.0, "#ff3a78", 0.75 * k, 0.5])
+			out.append([skull.position + Vector2(0, 4), 80.0, "#ff3a78", 0.6 * k, 0.5])
 		var C := scr(here)
 		var k := _maw()
 		if k > 0.01:
@@ -631,8 +629,8 @@ class Hall extends Node:
 		for l in pt["lights"]:
 			if float(l["r"]) < 7.0:
 				var p: Vector2 = skull.position + skull.offset - (skull.get_meta("base") as Vector2) + Vector2(float(l["x"]) - float(pt["ax"]), float(l["y"]) - float(pt["ay"])) * 2.0
-				out.append([p, 7.0 * fl, "#ff9ac0", 0.75 * k, 1.0])
-				out.append([p, 16.0 * fl, "#ff3a78", 0.4 * k, 1.0])
+				out.append([p, 5.0 * fl, "#ff9ac0", 0.4 * k, 1.0])
+				out.append([p, 11.0 * fl, "#ff3a78", 0.13 * k, 1.0])
 		if t > SNATCH:
 			# (two lines of light where it was)
 			var back := scr(_boot()) - skull.position
@@ -683,28 +681,29 @@ class Hall extends Node:
 		# (a slow closing in on the skull as it looks up)
 		if c.t > EYES and c.t < SNATCH + 0.8:
 			z += 0.12 * ease_io((c.t - EYES) / (SNATCH - EYES)) * (1.0 - ease_io((c.t - SNATCH - 0.05) / 0.6))
+		# (back a little as it draws itself up to fall: room for where it is and where it is going)
+		z -= 0.13 * ease_io((c.t - HEAP - Times.BACK) / 0.28) * (1.0 - ease_io((c.t - HIT) / 0.3))
 		# (whatever it does, the whole of its picture and of the hero's between the bars)
 		if c.t >= HEAP and not done:
 			var half: Vector2 = Vector2(V.x / 2.0 - c.SAFE - 4.0, V.y / 2.0 - hb - c.SAFE - 2.0) / z
 			var B: Rect2 = c._now_box()
 			# (and the pictures just coming: thrown down, it goes further in a frame than the camera can follow after)
-			var falls: bool = c.t > HEAP + Times.THROW + 0.03
 			if str(m._list) == "rise":
 				var n: int = art.count(0, "rise")
 				var on := scr(m.face.normalized()) * Times.SHIFT
-				for j in range(2, 7):
+				for j in range(1, 5):
 					var k: int = int(m._anim_t * 30.0) + j
 					var f: Dictionary = art.frame(m.face.x, m.face.y, "rise" if k < n else "down", k if k < n else 0, false)
 					var nb := Rect2(m.position + m._sprite.position + (f["offset"] as Vector2) + (Vector2.ZERO if k < n else on), (f["tex"] as Texture2D).get_size())
-					# (its hands coming down win over where they were: down with them, not after them)
-					B = nb if falls and j == 2 else B.merge(nb)
+					# (as many of them as there is room for with the one now)
+					if B.merge(nb).size.y > 2.0 * half.y:
+						break
+					B = B.merge(nb)
 			for ax in 2:
 				var lo: float = B.end[ax] - half[ax]
 				var hi: float = B.position[ax] + half[ax]
 				if lo <= hi:
 					aim[ax] = clampf(aim[ax], lo, hi)
-				elif falls:
-					aim[ax] = lo
 		return {"aim": aim, "zoom": z}
 
 	func _process(dt: float) -> void:

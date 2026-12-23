@@ -199,6 +199,8 @@ function armAt(w: ArmWay, t: number, side: number): AmLimb & { grown: number } {
   const hand = down ? now.hand : add(el, mul(norm(sub(h.hand, el)), fa));
   return { name: w.name, sh: now.sh, el, hand: [hand[0], hand[1], Math.max(0, hand[2])], r: now.r, grown: now.k };
 }
+/** (for its test) Its six arms' joints at a moment. */
+export const armsAt = (t: number, side: number): (AmLimb & { grown: number })[] => WAYS.map((w) => armAt(w, t, side));
 /** How far its fingers are spread (0 a fist, 1 flung open): later than its arm by a tenth of a second. */
 function fingersAt(t: number): number {
   const tt = t - 0.11;
