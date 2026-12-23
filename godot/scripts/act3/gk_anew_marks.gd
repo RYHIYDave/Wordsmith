@@ -755,6 +755,9 @@ static func _fallen(P, p: Dictionary, s: float, at: Vector2) -> void:
 			fell = maxi(fell, row)
 			var L: Array = Fx.KNIGHT_FALLS[side]
 			var gone := clampf((s - float(F["by"]) - float(F["lie"])) / float(F["go"]), 0.0, 1.0)
+			# (no two heaps in one line: each goes down a little to its own side)
+			var off := Vector2(_h(n, 5, 31) - 0.5, _h(n, 6, 31) - 0.5) * 0.9 * clampf((u - 0.14) / (float(F["each"]) - 0.14), 0.0, 1.0)
+			w += off
 			_stand(P, p, "gk_kn%d" % n, L[clampi(floori((u - 0.14) / (float(F["each"]) - 0.14) * L.size()), 0, L.size() - 1)], w, w.x + w.y, 0.0, a * (1.0 - gone))
 			# (the fallen a tone darker and colder as they lie)
 			var lain := clampf((u - float(F["each"])) / 0.5, 0.0, 1.0)

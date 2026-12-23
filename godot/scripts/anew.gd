@@ -17,8 +17,8 @@ const ROWS := {
 	"physician": {"arg": "physiciananew", "of": "physician_anew", "on": "PHYSICIAN_ANEW", "scene": "physician", "intro": ["PHYSICIAN_INTRO", "physicianintro"], "names": ["physician_anew", "physician_anew_next"], "quiet": 3.3},
 	"princess": {"arg": "princessanew", "of": "princess_anew", "on": "PRINCESS_ANEW", "scene": "princess", "intro": ["PRINCESS_INTRO", "princessintro"], "names": ["princess_anew"]},
 	"prince": {"arg": "princeanew", "of": "prince_anew", "on": "PRINCE_ANEW", "scene": "prince", "intro": ["PRINCE_INTRO", "princeintro"], "names": ["prince_anew"], "quiet": 3.7},
-	"gqueen": {"arg": "gqueenanew", "of": "gqueen_anew", "on": "GQUEEN_ANEW", "scene": "gqueen", "intro": ["GQUEEN_INTRO", "gqueenintro"], "names": ["gqueen_anew", "gqueen_anew_entrance"]},
-	"gking": {"arg": "gkinganew", "of": "gking_anew", "on": "GKING_ANEW", "scene": "gking", "intro": ["GKING_INTRO", "gkingintro"], "names": ["gking_anew", "gking_anew_1", "gking_anew_2"]},
+	"gqueen": {"arg": "gqueenanew", "of": "gqueen_anew", "on": "GQUEEN_ANEW", "scene": "gqueen", "intro": ["GQUEEN_INTRO", "gqueenintro"], "names": ["gqueen_anew", "gqueen_anew_entrance"], "quiet": 3.5},
+	"gking": {"arg": "gkinganew", "of": "gking_anew", "on": "GKING_ANEW", "scene": "gking", "intro": ["GKING_INTRO", "gkingintro"], "names": ["gking_anew", "gking_anew_1", "gking_anew_2"], "quiet": 3.6},
 }
 ## The old figures drawn anew, and whose they are.
 const OLD := {"cantor": "cantor", "crier": "crier", "physician": "physician", "princess": "princess", "prince": "prince", "gqueen": "gqueen",
@@ -118,6 +118,10 @@ static func quiet(m) -> float:
 
 # --- A FALLEN BOSS HURTS NOBODY ---
 
+## (the most one blow of his takes of the hero, life and barrier together: no single blow over 30%)
+const MOST := 0.29
+
+
 static func on(kind: String) -> bool:
 	return ROWS.has(kind) and script_of(kind).get(ROWS[kind]["on"])
 
@@ -132,6 +136,11 @@ static func fallen(src) -> bool:
 static func fell(m) -> void:
 	if not on(m.kind):
 		return
+	# (nor does what his blows left on the hero go on: poison, fire, bleeding)
+	var h = m.mgr.hero
+	if h != null and is_instance_valid(h):
+		for k in ["burn_t", "poison_t", "bleed_t"]:
+			h.set(k, 0.0)
 	for o in m.mgr.list.duplicate():
 		if not is_instance_valid(o) or o.dead or o == m:
 			continue

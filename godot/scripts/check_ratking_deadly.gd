@@ -1,3 +1,4 @@
+## (And any other of the eight painted again, `--boss=<kind> --bossesanew=1`: anew.gd ROWS.)
 ## HOW DEADLY THE GIANT RAT KING IS: `--only=ratkingdeadly --boss=ratking --ratkinggiant=1 --shots=<ABS dir>` (tools/ratking_deadly.sh runs
 ## all six heroes). The fight of check_boss_profile.gd by the two hands of docs/audit/2026-12-23/one-life/how_deadly.md (its measure/make_players.py):
 ## "middling" dodges each marked move 0.6 s after its mark shows; "never dodges" is its careless player. Both with Flame on the first move and Power on
@@ -35,7 +36,7 @@ func _watch() -> void:
 		_since += M.get_process_delta_time()
 	if a != null:
 		var again: bool = _boss.h2.get("_again") == true
-		_last_id = _id_of(_boss, a).trim_prefix("ratking:") + (" (second of a pair)" if again else "")
+		_last_id = _id_of(_boss, a).trim_prefix(kind + ":") + (" (second of a pair)" if again else "")
 	_last = a
 
 
@@ -43,7 +44,8 @@ func run(main, hero, d: String) -> void:
 	M = main
 	h = hero
 	dir = d
-	kind = "ratking"
+	kind = M._arg("boss") if M._arg("boss") != "" else "ratking"
+	var floor_n: int = {"cantor": 8, "crier": 11, "ratking": 12, "physician": 14, "princess": 16, "prince": 17, "gqueen": 18, "gking": 19}[kind]
 	var classes: PackedStringArray = (OS.get_environment("WS_PROFILE_CLS") if OS.has_environment("WS_PROFILE_CLS") else "warrior brawler mage ranger warlock tinkerer").split(" ", false)
 	var fights := int(OS.get_environment("WS_RK_FIGHTS")) if OS.has_environment("WS_RK_FIGHTS") else 2
 	var all := ["warrior", "brawler", "mage", "ranger", "warlock", "tinkerer"]
@@ -54,7 +56,7 @@ func run(main, hero, d: String) -> void:
 				seed(9000 + 31 * all.find(cls) + 1000 * n + (5 if hand == "middling" else 0))
 				REACT = 0.6
 				_opens = []
-				var r: Dictionary = await _fight(cls, 12, "good" if hand == "middling" else "careless", 150.0)
+				var r: Dictionary = await _fight(cls, floor_n, "good" if hand == "middling" else "careless", 150.0)
 				var least := {}
 				for w in r["warned"]:
 					least[str(w[0])] = snappedf(minf(float(least.get(str(w[0]), 9.0)), float(w[1])), 0.01)
@@ -62,5 +64,5 @@ func run(main, hero, d: String) -> void:
 				for o in _opens:
 					gaps[o[0]] = snappedf(minf(float(gaps.get(o[0], 99.0)), float(o[1])), 0.01)
 				print("RKDEADLY " + JSON.stringify({"cls": cls, "hand": hand, "n": n, "won": r["won"], "t": roundi(r["t"]), "falls": r["falls"], "flasks": r["flasks"], "whole": r["whole"],
-					"blows": r["blows"].map(func(b): return [str(b["mv"]).trim_prefix("ratking:"), snappedf(float(b["share"]), 0.001), snappedf(float(b["top"]), 0.001)]), "warned": least, "stood": gaps}))
+					"blows": r["blows"].map(func(b): return [str(b["mv"]).trim_prefix(kind + ":"), snappedf(float(b["share"]), 0.001), snappedf(float(b["top"]), 0.001)]), "warned": least, "stood": gaps}))
 	print("RKDEADLY done")

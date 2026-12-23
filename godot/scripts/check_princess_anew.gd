@@ -127,7 +127,7 @@ func _ailing() -> void:
 		await _wait_calm(0.5)
 		await _snap("ails_%s" % q)
 		var over = M.fx.figures._tints.get(boss.get_instance_id()) if M.get("fx") != null else null
-		print("PRINCESSAILS %s: %s" % [q, "no tint" if over == null or not over.visible else "tinted %s, by her own look-up %s" % [over.modulate, over.has_meta("listed")]])
+		print("PRINCESSAILS %s: %s" % [q, "no tint" if over == null or not over.visible else "tinted %s, by her own look-up %s" % [over.modulate, over.material == load("res://scripts/anew.gd").flat()]])
 
 
 func _poses() -> void:

@@ -2806,6 +2806,9 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 	var capped = _blow_src(src)
 	if capped != null and capped.get("h2") != null and capped.h2.has_method("most_k"):
 		dmg = minf(dmg, float(capped.h2.most_k()) * (max_barrier + max_life))
+	# (and no blow of any other of the eight painted again takes more than that, his switch on: anew.gd MOST)
+	elif capped != null and preload("res://scripts/anew.gd").on(str(capped.get("kind"))):
+		dmg = minf(dmg, preload("res://scripts/anew.gd").MOST * (max_barrier + max_life))
 	dmg = maxf(1.0, roundf(dmg))
 	var today_k: float = today / dmg if hard != 1.0 else 1.0
 	# (THE FIFTEEN OF THE THREE DEFENCES: the Unbowed, no blow more than a share of his life; the Burr and Workhardened, a blow that
