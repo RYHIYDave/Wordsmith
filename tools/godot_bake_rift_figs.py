@@ -18,7 +18,7 @@ SIDE = 2048
 FIGS = {
     'riftwolf': ('mistwolf', 'lists.json', ['idle', 'walk', 'attack', 'die', 'reel'], 2, 0),
     'riftbones': ('skeleton', 'lists.json', ['idle', 'walk', 'attack', 'die'], 2, 0),
-    'riftdeer': ('deer', 'lists.json', None, 2, 0),
+    'riftdeer': ('deer', 'lists.json', ['idle', 'walk', 'attack', 'die', 'reel'], 2, 0),
     'riftbrute': ('brute4', 'brute4_lists.json', None, 2, 0),
     'winterwolf': ('mistwolf', 'lists.json', ['idle', 'walk', 'attack', 'die', 'reel', 'howl', 'lunge'], 3, 0.42),
 }

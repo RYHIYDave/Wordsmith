@@ -8,6 +8,7 @@
 ##   IT OPENS as he comes within TOUCH of it: to OPEN tiles in OPEN_IN seconds.
 ##   IT SHUTS: SHUT tiles a second, whether he is in it or not. A kill (GIVES) runs the rim back out, never past MOST.
 ##   WHAT COMES OUT: waves of WAVE over the rim, no more than AT_ONCE on their feet, of the floor's own strength.
+##     Fewer as it draws in; one off the ice melts, and gives nothing.
 ##   HELD OPEN for HOLD seconds: its guardian. The rim holds still while it lives. Beaten, the page mends itself and leaves a chest.
 ##   SHUT TOO EARLY (under GONE tiles): it snaps shut and what came out of it melts. Nothing is lost.
 ##   NOTHING OF IT IS SAVED: a game brought back onto the floor has none (main.gd _visit_kept).
@@ -38,6 +39,8 @@ const SHARE := 0.15
 const PAID := 40
 const CHIEF_XP := 6.0
 const HEAR := 13.0
+## (seconds of its guardian's fall seen before it goes to ink)
+const FALLS := 1.0
 const LINE := "A tear in the page. It is cold in there."
 
 ## THE PLACES THAT CAN SHOW THROUGH, one entry each: `on` the floors it opens on (empty: any); `kinds` what comes out: the game's kind and
@@ -53,7 +56,7 @@ const PLACES := {
 			{"kind": "brute", "of": "floor1v4", "fig": "riftbrute", "n": 2, "life": 1.8, "dmg": 0.8, "wide": 1.5, "gives": "big"},
 		],
 		"rare": {"kind": "brute", "of": "floor1v4", "fig": "riftbrute", "n": 1, "life": 4.0, "dmg": 1.0, "wide": 1.6, "gives": "rare", "name": "Winter Troll"},
-		"chief": {"kind": "winterwolf", "fig": "winterwolf", "life": 14.0, "dmg": 1.9, "wide": 2.0, "gives": "rare", "name": "The Winter Wolf",
+		"chief": {"kind": "winterwolf", "fig": "winterwolf", "life": 24.0, "dmg": 1.9, "wide": 2.0, "gives": "rare", "name": "The Winter Wolf",
 			"def": {"kind": "winterwolf", "name": "The Winter Wolf", "life": 320, "dmgMin": 14, "dmgMax": 20, "speed": 2.4, "radius": 0.9, "range": 2.4,
 				"windup": 0.66, "cooldown": 1.6, "xp": 240, "ranged": false, "projSpeed": 0, "keepMax": 0, "element": "phys", "aoe": 0, "size": "boss"}},
 	},
@@ -477,12 +480,17 @@ func _fill() -> void:
 
 func _come_out(dt: float) -> void:
 	_come -= dt
-	while _come <= 0.0 and not _queue.is_empty() and out.size() < AT_ONCE and hero.world.distance_to(at) < R() + 5.0:
+	while _come <= 0.0 and not _queue.is_empty() and out.size() < _most() and hero.world.distance_to(at) < R() + 5.0:
 		_come += 0.05
 		if not _one(_queue[0]):
 			_come = 0.2
 			return
 		_queue.pop_front()
+
+
+## How many may be on their feet: AT_ONCE on the whole circle, fewer as it draws in, so that the ice and its edge are seen to the last.
+func _most() -> int:
+	return AT_ONCE if phase == "chief" else clampi(roundi(AT_ONCE * R() / OPEN), 6, AT_ONCE)
 
 
 ## One over the rim, up from under the page's edge: never within 2.6 tiles of him (1.5 where the circle is small), nor on another.
@@ -521,6 +529,9 @@ func _make(q: Dictionary, p: Vector2):
 	monsters.stands.add_child(m)
 	monsters.list.append(m)
 	m._sprite.material = figs.mat()
+	if kind == "deer":
+		# (its bramble lane is floor 9's own, brown and green: here it fights with its antlers alone)
+		_no_lane(m)
 	if kind != "winterwolf":
 		# (up over the edge)
 		m.arrive(0.0, 0.62)
@@ -529,6 +540,13 @@ func _make(q: Dictionary, p: Vector2):
 		m._t = 0.42
 	out.append({"m": m, "wide": float(q["wide"]), "gives": str(q["gives"])})
 	return m
+
+
+func _no_lane(m) -> void:
+	if m.h2 == null:
+		return
+	# (its moves' waits, set before its rules set them: act1.gd step)
+	m.h2.cds = (m.h2.acts() as Array).map(func(a): return 1.0e9 if a["id"] == "deer:charge" else 0.0)
 
 
 ## Those that have fallen: burst into ink, and the letter they were flies to the rim. Those that stand, kept off one another.
@@ -542,6 +560,12 @@ func _fallen() -> void:
 			# (its coming up is the page's sound, not the game's rift's)
 			if m.state == "rise" and m._t <= 0.05 and not m._arrive.is_empty():
 				m._arrive = {}
+			# (they are the ice's: one the rim has passed, or that has followed him off it, melts)
+			o["off"] = float(o.get("off", 0.0)) + get_process_delta_time() if m != chief and m.world.distance_to(at) > R() + 0.7 else 0.0
+			if float(o["off"]) > 0.6:
+				monsters.list.erase(m)
+				_melt.append([m, 0.0])
+				continue
 			keep.append(o)
 			continue
 		kills += 1
@@ -582,7 +606,7 @@ func _gone(m) -> void:
 
 ## A letter come to the rim at angle `a` (ink's): the page gives there.
 func lands(a: float, by: float) -> void:
-	if look == null or not is_instance_valid(look) or not phase in ["open", "chief"]:
+	if look == null or not is_instance_valid(look) or not phase in ["open", "chief", "sealing"]:
 		return
 	look.surge(a, 0.55 + by * 1.1)
 	if phase == "open":
@@ -674,8 +698,6 @@ func _chief(dt: float) -> void:
 				_gate.queue_free()
 				_gate = null
 	if chief != null and (not is_instance_valid(chief) or chief.dead):
-		if is_instance_valid(chief):
-			_ink.burst(chief.world - at, 4.0)
 		_melt_all()
 		_to("sealing")
 		ending = "sealed"
@@ -719,10 +741,24 @@ func _snapping(dt: float) -> void:
 
 func _sealing(dt: float) -> void:
 	_melting(dt)
-	if t < 0.55:
+	# (its guardian falls, and as it comes down goes to ink, letters thrown out of it every way)
+	if t < FALLS:
+		return
+	if not has_meta("inked"):
+		set_meta("inked", true)
+		if chief != null and is_instance_valid(chief):
+			var p: Vector2 = chief.world - at
+			chief.visible = false
+			for i in 3:
+				_ink.burst(p + Vector2.from_angle(i * 2.1) * 0.5, 4.0)
+			for i in 12:
+				_ink.letter(p, 0.0, 2.2, i * TAU / 12.0)
+			sfx.play("atkInk", -3.0)
+			hero.kick(7.0)
+	if t < FALLS + 0.45:
 		return
 	var had: float = look.R
-	look.R = maxf(0.0, look.R - dt * lerpf(4.0, 22.0, minf(1.0, (t - 0.55) / 0.4)))
+	look.R = maxf(0.0, look.R - dt * lerpf(4.0, 22.0, minf(1.0, (t - FALLS - 0.45) / 0.4)))
 	look.strain(1.0, 0.25)
 	if had > 0.0 and look.R <= 0.0:
 		_ink.seal_t = 0.0
@@ -956,8 +992,8 @@ class Ink extends Node2D:
 		if drops.size() > 260:
 			drops = drops.slice(drops.size() - 260)
 
-	func letter(p: Vector2, by: float, big: float) -> void:
-		letters.append({"from": p, "a": p.angle() if p.length() > 0.05 else randf() * TAU, "by": by, "t": 0.0, "ch": char(65 + randi() % 26), "big": big})
+	func letter(p: Vector2, by: float, big: float, way := INF) -> void:
+		letters.append({"from": p, "a": way if way != INF else (p.angle() if p.length() > 0.05 else randf() * TAU), "by": by, "t": 0.0, "ch": char(65 + randi() % 26), "big": big})
 
 	func scraps(big: float) -> void:
 		for i in int(26 * big):

@@ -108,6 +108,11 @@ func _beside(r, far: float) -> void:
 
 
 func _strong() -> void:
+	# (`--trial=<floor>`: the level select's test hero for the floor, as strong as one who comes there; hurt as he would be, unless
+	# `--safe=1`)
+	if M.trial > 0:
+		h.unhurt = M._arg("safe") == "1"
+		return
 	h.unhurt = true
 	if M._arg("quick") != "0":
 		M.loot.attrs = {"str": 60.0, "dex": 40.0, "int": 20.0}
@@ -158,6 +163,7 @@ func _win(r) -> void:
 	_beside(r, 7.0)
 	var lv: int = M.loot.level
 	var xp0: float = M.loot.xp
+	print("RIFT FILM from %d" % Engine.get_process_frames())
 	await M._wait(1.2)
 	var drops0: int = M.loot._drops.size()
 	_line(await _walk_to(r.at, 1.2, 9.0), "he walks into it")
@@ -167,11 +173,23 @@ func _win(r) -> void:
 	var close := 0
 	var seen := {}
 	var hit_t := 0.0
+	var low := 1.0
+	var hurt := 0.0
+	var was_life: float = h.life
+	var flasks := 0
+	var words0: int = M.loot.words.values().reduce(func(a, b): return a + b, 0)
 	var pts := 0.0
 	while t < 150.0 and not r.phase in ["chest", "done"]:
 		var dt: float = DT
 		t += dt
 		hit_t -= dt
+		low = minf(low, h.life / h.max_life)
+		if h.life < was_life:
+			hurt += was_life - h.life
+		was_life = h.life
+		if h.life < h.max_life * 0.4 and M.loot.potions > 0 and h.alive:
+			M.loot.drink()
+			flasks += 1
 		if r.phase in ["open", "chief"]:
 			_hand()
 		else:
@@ -204,7 +222,9 @@ func _win(r) -> void:
 	await M._wait(1.0)
 	var got: Array = M.loot._drops.slice(mini(drops0, M.loot._drops.size())).map(func(q): return str(q["kind"]))
 	_line(ok and r.phase == "done", "the chest opened: %s lie by it; carried: %d" % [", ".join(got), M.loot.bag.size() if "bag" in M.loot else -1])
+	print("RIFT FILM to %d" % (Engine.get_process_frames() + 45))
 	var plain: float = r._plain["xp"]
+	print("RIFT     he: level %d, life %.0f; lost %.0f in all, at the least %.0f%% of it left, %d flasks drunk, %s; words %d to %d" % [lv, h.max_life, hurt, low * 100.0, flasks, "alive" if h.alive else "FALLEN", words0, M.loot.words.values().reduce(func(a, b): return a + b, 0)])
 	print("RIFT     what it paid: level %d to %d, experience %.0f to %.0f; a plain one here gives %.0f" % [lv, M.loot.level, xp0, M.loot.xp, plain])
 	await M._wait(1.5)
 
@@ -223,6 +243,7 @@ func _shut(r) -> void:
 	var before: PackedByteArray = M.map.walk.duplicate()
 	var cut: PackedByteArray = M.map.cut.duplicate()
 	var seen0 := _shown(r)
+	print("RIFT FILM from %d" % Engine.get_process_frames())
 	await M._wait(1.0)
 	await _walk_to(r.at, 1.2, 9.0)
 	var t := 0.0
@@ -241,15 +262,29 @@ func _shut(r) -> void:
 		else:
 			h.auto_dir = Vector2.ZERO
 		tiles0 = maxi(tiles0, r._was.size())
+		for q in [[2.4, "small"], [1.3, "last"]]:
+			if r.phase == "open" and r.held > 3.0 and r.R() < q[0] and not said.has(q[1]):
+				said[q[1]] = true
+				await _snap("m_" + q[1])
+		if r.phase == "snapping" and r.t > 0.1 and int(r.t * 30) % 4 == 0 and r.t < 0.7:
+			await _snap("m_snap_%02d" % int(r.t * 30))
 		await M.get_tree().process_frame
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
 	h.auto_whirl = false
+	print("RIFT FILM shut by %d" % Engine.get_process_frames())
 	_line(r.ending == "shut" and r._chest == null, "left alone it shut after %.0f s: %s, no chest" % [r.held, r.ending])
-	_line(M.map.walk == before and M.map.cut == cut, "the floor's ground is as it was (%d tiles had been ice over no floor)" % tiles0)
+	# (what barrels and urns the ripping smashed are open floor from then on, as when he breaks them himself)
+	var smashed := 0
+	for p in M.map.props:
+		var i: int = int(p.get("ty", 0)) * M.map.w + int(p.get("tx", 0))
+		if str(p["kind"]) in ["barrel", "urn"] and int(p.get("state", 0)) == 1 and before[i] == 0:
+			before[i] = 1
+			smashed += 1
+	_line(M.map.walk == before and M.map.cut == cut, "the floor's ground is as it was (%d tiles had been ice over no floor; %d barrels and urns smashed as it ripped)" % [tiles0, smashed])
 	await _as_it_was(r)
 	var s1 := _shown(r)
-	_line(s1 >= seen0, "what the floor stands there is seen again: %d before, %d after" % [seen0, s1])
+	_line(s1 >= seen0 - smashed, "what the floor stands there is seen again: %d before, %d after" % [seen0, s1])
 	await M._wait(1.5)
 
 
@@ -344,8 +379,13 @@ func _cost(r) -> void:
 	print("RIFT COST  the floor's own worst: %d draws, %.1f ms of the game's own a frame, %.0f MB of pictures" % worst)
 	print("RIFT COST  the same place, none:  %d draws, %.1f ms, %.0f MB" % none)
 	print("RIFT COST  open, %d on their feet: %d draws, %.1f ms, %.0f MB" % ([r.out.size()] + open))
+	var t0 := Time.get_ticks_usec()
+	for i in 100:
+		r._process(0.0)
+		r.look._process(0.0)
+	print("RIFT COST  its own rules a frame, %d on their feet: %.2f ms on this machine" % [r.out.size(), (Time.get_ticks_usec() - t0) / 100000.0])
 	var side: Vector2 = Iso.to_screen(9.4, 0) * 0.0 + Vector2(9.4 * sqrt(2.0) * 64.0, 9.4 * sqrt(2.0) * 32.0) * clampf((r.R() + 2.3) / 9.4, 0.0, 1.0)
-	print("RIFT COST  its ground's quad %d by %d dots, %.0f%% of a 1266 by 585 screen" % [side.x, side.y, 100.0 * side.x * side.y / (1266.0 * 585.0)])
+	print("RIFT COST  its ground's quad at %.1f tiles %d by %d dots, %.0f%% of a 1266 by 585 screen; at the most, 7.5 tiles, 851 by 425, 49%%" % [r.R(), side.x, side.y, 100.0 * side.x * side.y / (1266.0 * 585.0)])
 
 
 ## Where it is dealt: floors 1 to 20, a dozen visits each, laid on the floor's map alone.
