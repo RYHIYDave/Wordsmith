@@ -38,13 +38,14 @@ const list: Beat[] = [
   [f(32), { ...STOOD, fu: 2, pz: -1, air: -0.05, bend: 0, red: 0.3, jaw: 1 }, 'in'], [f(36), { ...STOOD, red: 0, bend: -6 }],
   [f(44), { ...STOOD, ...LIFTED, pz: -2, air: 0 }], [f(50), drawn(0)],
   // (in, and in: three great draughts, a held moment after each)
-  [f(58), drawn(0.42)], [f(61), drawn(0.38)], [f(69), drawn(0.76)], [f(72), drawn(0.72)], [f(80), drawn(1)], [f(104), { ...drawn(1), px: -14, bend: -21 }, 'lin'],
+  [f(58), drawn(0.42)], [f(61), drawn(0.38)], [f(69), drawn(0.76)], [f(72), drawn(0.72)], [f(80), drawn(1)], [f(90), { ...drawn(1), px: -14, bend: -21 }], [f(104), { ...drawn(1), px: -14, bend: -21 }, 'lin'],
   [f(105), { ...THROWN, px: 6, pz: -7, pitch: 4, bend: -4, ce: 24, nx: 7, nz: 12, lfx: 38, lfz: 5, rfx: -26, rfp: 26, air: 0.1, fu: 12 }, 'lin'], [f(106), THROWN, 'lin'], [f(110), { ...THROWN, px: 29, pz: -19, pitch: 30 }, 'out'],
   [f(158), { ...THROWN, px: 25, gale: 0.75, burn: 0.9 }, 'lin'], [f(164), { ...THROWN, px: 18, pz: -13, pitch: 20, bend: 18, ce: -7, fu: -10, gale: 0, burn: 0.3, air: -0.8, red: 0.6 }],
   [f(171), { ...STOOD, ...LIFTED, px: 5, pz: -6, bend: 8, pitch: 6, air: -0.4, red: 0.3, lfx: 20, rfx: -12, rfp: 0, rfz: 0, lft: 20, rft: -24 }], [f(178), { ...STOOD, lfx: 5.5, rfx: -4, lfy: 1, rfy: -1, lft: 18, rft: -22, air: 0.35, fu: 22 }], [f(188), { pz: 1, air: 0.42, fu: 24 }],
   [f(192), { ...REST, spin: 0, fu: 16 }],
 ];
-const shake = (t: number): number => (t > f(80) && t < f(104) ? 1 : 0), blow = (t: number): number => sm((t - f(106)) / 0.07) * (1 - sm((t - f(154)) / 0.13));
+// (trembling full; and from the ninetieth picture on NOTHING AT ALL, till the shout)
+const shake = (t: number): number => (t > f(80) && t < f(90) ? 1 - sm((t - f(86)) / f(4)) : 0), blow = (t: number): number => sm((t - f(106)) / 0.07) * (1 - sm((t - f(154)) / 0.13));
 export const act: CnMove = {
   long: LONG - ACT, fps: 30, n: Math.round((LONG - ACT) * 30) + 1, drift: (t) => t,
   bell: (t) => [9 * Math.sin(t * 5.2) - 34 * blow(t), 6 * Math.sin(t * 4.1) + 12 * blow(t)],

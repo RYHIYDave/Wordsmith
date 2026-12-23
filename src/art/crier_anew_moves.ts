@@ -40,7 +40,7 @@ export const REST: Pose = {
   lhx: -20, lhy: -15, lhz: -31, lo: 1, lu: -0.2, lb: 0.7, rhx: 18, rhy: -14, rhz: -20, ro: 0.9, ru: -0.5, rb: 0.5,
   lfx: 5.5, lfy: 1, lfz: 0, lfp: 0, lft: 18, rfx: -4, rfy: -1, rfz: 0, rfp: 0, rft: -22, lk: 14, rk: -16,
   ca: -54, ce: 69, gd: 1, cx: 8, cy: -33, lp: 0, gr: 60, gl: 20, tw: 0, sa: 0, se: 80, spin: 0,
-  air: 0.12, jaw: 0.82, red: 0, burn: 0.4, out: 0, smoke: 1, lift: 0, gale: 0, roll7: 0,
+  air: 0.12, jaw: 0.82, red: 0, burn: 0.5, out: 0, smoke: 1, lift: 0, gale: 0, roll7: 0,
 };
 const KEYS = Object.keys(REST) as Key[];
 const R = REST;
@@ -103,7 +103,7 @@ const idle: CnMove = {
     return {
       ...R, pz: R.pz + 1.4 * fill - 0.9 * sag, bend: R.bend - 5 * fill + 5 * sag, pitch: R.pitch - 2 * fill + sag, shrug: 0.25 * fill,
       fu: R.fu + 10 * fill - 7 * sag, ft: R.ft - 5 * fill + 8 * sag, nz: R.nz + 0.8 * fill, air: 0.05 + 0.42 * fill - 0.3 * sag, jaw: 0.72 + 0.28 * fill - 0.1 * sag,
-      burn: 0.36 + 0.2 * fill, smoke: 1 - 0.45 * fill, lift: 0.15 * fill,
+      burn: 0.46 + 0.25 * fill, smoke: 1 - 0.45 * fill, lift: 0.15 * fill,
     };
   },
 };
@@ -127,7 +127,7 @@ function walkAt(u: number): Pose {
     ft: 2 * Math.cos(a), fu: 11 - 2 * late, fr: -2 * Math.sin(a), nz: R.nz - 0.5 * late, air: 0.34 + 0.08 * late,
     rfx: Rr.x, rfz: Rr.z, rfp: Rr.p, rft: -12, lfx: L.x, lfz: L.z, lfp: L.p, lft: 10, lk: 14, rk: -14,
     lhx: 15 + 13 * Math.cos(a), lhy: 7 - 6 * Math.max(0, Math.cos(a)), lhz: -25 + 8 * Math.max(0, Math.cos(a)), lo: 1, lu: -0.4, lb: 0.4,
-    rhx: 23 - 3 * Math.cos(a), rhz: -14 + 1.8 * late, ce: 71 + 5 * Math.cos(a), ca: -52, burn: 0.45, jaw: 0.9,
+    rhx: 23 - 3 * Math.cos(a), rhz: -14 + 1.8 * late, ce: 71 + 5 * Math.cos(a), ca: -52, burn: 0.35, jaw: 0.9,
   };
 }
 const belling = (t: number): readonly [number, number] => [20 * Math.sin((t / WALK) * Math.PI * 2 + 0.6), 9 * Math.sin((t / WALK) * Math.PI * 2 + 2)];
@@ -171,25 +171,26 @@ const attack: CnMove = {
 };
 
 // --- THE SHOUT OFF THE WALLS -----------------------------------------------------------------------------------------------------------------------------------------------
-export const SH = { lips: f(12), full: f(20), strike: f(50), hit: f(52), stop: f(74), long: f(100) } as const;
+export const SH = { lips: f(12), full: f(20), still: f(27), strike: f(50), hit: f(52), stop: f(74), long: f(100) } as const;
 const RAISING: Partial<Pose> = { gd: 0, lp: 0, ca: -24, ce: 66, gr: 34, tw: 0, rhx: 27, rhy: 4, rhz: -9, lhx: 26, lhy: -4, lhz: -2, fu: 6, jaw: 0.5, smoke: 0.5, ro: 0.9, ru: -0.5, rb: 0.2, lo: 0.9, lu: -0.6, lb: 0 };
 const AT_LIPS: Partial<Pose> = { gd: 0, lp: 1, ca: 0, ce: 22, gr: 9.5, gl: 21, tw: 1, jaw: 0.35, smoke: 0, lo: 1, lu: -0.5, lb: 0, ro: 1, ru: -0.4, rb: 0, ft: 0, fr: 0, yaw: 0, twist: 0 };
 /** As full as he goes, and fuller: up on his toes, bent back round it like a bow, the bell at the sky's edge. */
 const FULL: Partial<Pose> = { ...AT_LIPS, px: -13, pz: 5.5, pitch: -13, bend: -17, shrug: 0.5, nx: 3, nz: 13.5, fu: 32, ce: 54, lfx: 9, rfx: -9, lfp: 24, rfp: 24, lfz: 3, rfz: 3, lft: 14, rft: -20, air: 1, red: 0.55, burn: 1, lift: 1, gale: 0 };
 /** ALL OF IT GONE: one line from his back heel to the bell; he is half as broad behind it. */
 const SHOUTED: Partial<Pose> = { ...AT_LIPS, px: 24, pz: -17, pitch: 27, bend: 14, shrug: 0, nx: 11, nz: 9, fu: -2, ce: -5, lfx: 46, lfp: 0, lfz: 0, lft: 6, rfx: -34, rfp: 32, rfz: 5, rft: -26, lk: 6, rk: -14, air: -1, red: 1, burn: 1.25, out: 1, lift: 0, gale: 1 };
-const drawing = (t: number): number => (t > SH.lips && t < SH.strike ? Math.sin((t - SH.lips) * 15) * ramp(t, SH.lips, f(24)) * (1 - ramp(t, SH.strike - f(2), SH.strike)) : 0);
+/** (the last of the breath in; and then NOTHING AT ALL: from `still` to the strike he does not stir, near half a second as his fight runs it) */
+const drawing = (t: number): number => (t > SH.lips && t < SH.still ? Math.sin((t - SH.lips) * 15) * ramp(t, SH.lips, f(18)) * (1 - ramp(t, SH.still - f(3), SH.still)) : 0);
 const blowing = (a: number, b: number) => (t: number): number => ramp(t, a, a + f(2)) * (1 - ramp(t, b - f(4), b));
 const shBlow = blowing(SH.hit, SH.stop);
 const shout: CnMove = {
   long: SH.long, fps: 30, n: 101, drift: (t) => t,
   pose: beats(SH.long, [
-    [f(6), { ...RAISING, pz: -3, pitch: 2, bend: 2, air: -0.15 }], [SH.lips, { ...AT_LIPS, px: -3, pz: -1, pitch: -4, bend: -5, fu: 14, air: 0.1, burn: 0.3 }], [SH.full, { ...FULL, air: 0.78, burn: 0.55, red: 0.3, ce: 40, lift: 0.7 }], [SH.strike, { ...FULL, px: -18, bend: -22, ce: 57 }, 'lin'],
+    [f(6), { ...RAISING, pz: -3, pitch: 2, bend: 2, air: -0.15 }], [SH.lips, { ...AT_LIPS, px: -3, pz: -1, pitch: -4, bend: -5, fu: 14, air: 0.1, burn: 0.3 }], [SH.full, { ...FULL, air: 0.78, burn: 0.55, red: 0.3, ce: 40, lift: 0.7 }], [SH.still, { ...FULL, px: -18, bend: -22, ce: 57 }], [SH.strike, { ...FULL, px: -18, bend: -22, ce: 57 }, 'lin'],
     [f(51), { ...SHOUTED, px: 6, pz: -7, pitch: 4, bend: -4, ce: 24, nx: 7, nz: 12, lfx: 38, lfz: 5, rfx: -26, rfp: 26, air: 0.1, fu: 12 }, 'lin'], [SH.hit, SHOUTED, 'lin'], [f(56), { ...SHOUTED, px: 27, pz: -19, pitch: 30 }, 'out'],
     [SH.stop, { ...SHOUTED, px: 24, pz: -17, gale: 0.5, burn: 0.8, out: 0.5 }, 'lin'], [f(82), { ...AT_LIPS, px: 14, pz: -12, pitch: 20, bend: 18, fu: -14, ce: -8, lfx: 40, rfx: -24, rfp: 16, air: -0.7, red: 0.6, burn: 0.3, gale: 0, nx: 10, nz: 9 }],
     [f(90), { ...RAISING, px: 4, pz: -7, pitch: 10, bend: 12, lfx: 16, rfx: -6, rfp: 0, rfz: 0, air: -0.35, red: 0.25, fu: -6, jaw: 1 }],
   ], {
-    air: (t) => 0.12 * drawing(t), pz: (t) => 0.8 * drawing(t) + shiver(t, 0.5, 11) * held(SH.full, SH.strike)(t), ce: (t) => 1.2 * drawing(t) + 1.7 * Math.sin(t * 43) * shBlow(t), px: (t) => 1.0 * Math.sin(t * 47) * shBlow(t),
+    air: (t) => 0.12 * drawing(t), pz: (t) => 0.8 * drawing(t), ce: (t) => 1.2 * drawing(t) + 1.7 * Math.sin(t * 43) * shBlow(t), px: (t) => 1.0 * Math.sin(t * 47) * shBlow(t),
     burn: (t) => 0.1 * Math.sin(t * 31) * shBlow(t),
   }),
 };
@@ -325,7 +326,7 @@ export function standAs(p: Pose, m: Pick<CnMove, 'say' | 'bell' | 'drift'>, t: n
   const sw = m.bell ? m.bell(t) : ([9 * Math.sin(t * 5.2) + clamp(p.pitch * 0.4, -14, 14), 6 * Math.sin(t * 4.1)] as const);
   let x: Extra = {
     mp: at, way, onR: true, onL: p.tw > 0.9, gripR: p.gr, gripL: p.gl, burn: clamp(p.burn, 0, 1.3), out: clamp(p.out), air: clamp(p.air, -1, 1.15), jaw: clamp(p.jaw), red: clamp(p.red), smoke: clamp(p.smoke), drift: m.drift ? m.drift(t) : t,
-    bell: atBelt(s, p.air, sw), roll: Math.max(0, p.roll7), rod: heading(p.sa, p.se), lift: clamp(p.lift), hat: null,
+    bell: atBelt(s, p.air, sw), roll: Math.max(0, p.roll7), rod: heading(p.sa, p.se), lift: clamp(p.lift), hat: null, hot: m === die ? clamp(1 - (t - 0.5) / 0.9) : clamp(0.35 + 0.65 * p.burn),
   };
   if (m === attack && t > BELL_TAKEN[0] - 1e-6 && t < BELL_TAKEN[1] - 1e-6) {
     const w = heading(p.sa, p.se);

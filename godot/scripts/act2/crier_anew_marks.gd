@@ -256,6 +256,8 @@ void fragment() {
 }
 """
 static var _sh: Shader = null
+## The last of his breath in, seconds into the shout's move: from here to the blow nothing stirs, he, nor a grain in the square (crier_anew_moves.ts SH.still).
+const STILL := 27.0 / 30.0
 
 
 static func mine(p: Dictionary) -> bool:
@@ -411,7 +413,7 @@ static func _shout(P, p: Dictionary, t: float) -> void:
 	var m := _sheet(P, p, "sq", 3, _corners(p, hand, -W["back"], W["far"], -W["right"], W["left"]))
 	_frame(m, p, hand)
 	m.set_shader_parameter("w", Vector4(W["far"], W["back"], W["left"], W["right"]))
-	m.set_shader_parameter("t", t - from)
+	m.set_shader_parameter("t", (minf(t, STILL) if s < 0.0 else t) - from)
 	m.set_shader_parameter("s", s)
 	m.set_shader_parameter("hot", _e(CR.SHOUT_HIT - 0.55, CR.SHOUT_HIT - 0.05, t))
 	if s < 0.0:
@@ -547,7 +549,7 @@ static func air(_P, c: CanvasItem, p: Dictionary) -> void:
 			_clods(c, Vector2(p["x"], p["y"]), t - float(p["hit"]), 22, 1.6, 40.0, int(float(p["x"]) * 11.0))
 		"crier:shout9":
 			# (drawn by his own eight sides: his left is his left)
-			_breath(c, src, At.SHOUT_RIM, At.SHOUT_TO, t, float(CR.SHOUT_HOLD[0]) - 0.15, CR.SHOUT_HIT - 0.06)
+			_breath(c, src, At.SHOUT_RIM, At.SHOUT_TO, t, float(CR.SHOUT_HOLD[0]) - 0.35, STILL)
 			_blast(c, src, At.SHOUT_RIM, At.SHOUT_TO, t, CR.SHOUT_HIT, 74.0 / 30.0, 1.0)
 		"crier:call9":
 			_breath(c, src, At.CROWD_RIM, At.CROWD_TO, t, float(CR.CROWD_HOLD[0]) - 0.15, CR.CROWD_HIT - 0.06)

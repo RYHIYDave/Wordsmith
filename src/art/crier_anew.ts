@@ -28,8 +28,8 @@ export const CN_BODY: Build = buildOf(103, 1.1, { shoulders: 1.62, chest: 2.1, d
 export const CN_CANVAS = { w: 640, h: 520, ax: 320, ay: 350 };
 
 // --- WHAT HE IS MADE OF: seven tones each, darkest first ----------------------------------------------------------------------------------
-/** Oxblood wool, years in the rain. */
-const WOOL = ramp7('#0e071c', '#1a0a26', '#2c0f2e', '#481632', '#6a2036', '#8c323e', '#b4524a');
+/** Oxblood wool, years in the rain: wine in the light, plum in the shade, never black: he is known by his red coat. */
+const WOOL = ramp7('#361436', '#4a183a', '#641e3e', '#842a42', '#9c3442', '#b04646', '#cc6852');
 /** Cream gone grey. */
 const CREAM = ramp7('#221c38', '#423a54', '#6c6070', '#988a88', '#c4b49c', '#e6d8b8', '#fdf6dc');
 /** His waistcoat: old gold cloth, brown in the shade. */
@@ -41,7 +41,6 @@ const BREECH = ramp7('#100c26', '#1e1836', '#302848', '#463c5c', '#625676', '#88
 export const BRASS = ramp7('#1c0c2c', '#3c1c34', '#6a3c30', '#a06a28', '#dc9e34', '#ffd868', '#fffbd8');
 const SKIN = ramp7('#2c1030', '#521c3a', '#863040', '#b8504a', '#dc7c5c', '#f4ac80', '#ffdcb4');
 const HAIR = ramp7('#1a1630', '#30263e', '#4c3e4e', '#70605e', '#988476', '#c0ac96', '#e6d8c2');
-const WHITE = ramp7('#b8a8b0', '#c8bcc0', '#d8d0d0', '#e8e4e0', '#f4f2ec', '#ffffff', '#ffffff');
 const GLOVE = ramp7('#1e1832', '#3c3450', '#62586c', '#90848a', '#bcaea4', '#e0d4bc', '#fbf6e2');
 const WOOD = ramp7('#180c1e', '#2e1826', '#4c2a30', '#70443c', '#986850', '#c89a74', '#f2d8ac');
 const BLACK = ramp7('#060312', '#060312', '#080414', '#0a0616', '#0a0616', '#0a0616', '#0a0616');
@@ -75,6 +74,8 @@ export interface Extra {
   /** THE DECREE: the city's banner on its brass rod, rolled, in his left hand; how much of its end hangs loose. */
   roll: number;
   rod: V3;
+  /** The fire in his own mouth: 0 out, 1 blazing. */
+  hot: number;
   /** The hat: how far it is lifted off his brow (0 to 1); or where it is, off him. */
   lift: number;
   hat: { c: V3; up: V3; fwd: V3 } | null;
@@ -178,13 +179,15 @@ export function solidOf(fr: CnFrame): { b: Solid7 } {
   const b = new Solid7();
   b.fire = WARM;
   // (the wet: the lowest of his coat black with it, its edge uneven, a cold light on it)
-  const wool = b.stuff({ ramp: WOOL, gain: 1.45, lift: 0.05, whole: 4 });
+  const wool = b.stuff({ ramp: WOOL, gain: 1.45, lift: 0.01, whole: 4 });
   const wet = (u: number, v: number, tone: number): number => { const e = 0.76 + 0.1 * hash(Math.floor(v * 17), 4, 9) - 0.07 * hash(Math.floor(v * 7), 2, 9); return u > e + 0.09 ? (tone >= 5 ? -1 : -tone + (tone >= 4 ? 2 : 0)) : u > e ? -2 : 0; };
-  const skirtM = b.stuff({ ramp: WOOL, gain: 1.45, lift: 0.05, whole: 3, paint: wet });
+  const skirtM = b.stuff({ ramp: WOOL, gain: 1.45, lift: 0.01, whole: 3, paint: wet });
   const lining = b.stuff({ ramp: WOOL, gain: 1.0, lift: -0.24 });
   const cuffM = b.stuff({ ramp: WOOL, gain: 1.4, lift: -0.2, whole: 3 });
   const cream = b.stuff({ ramp: CREAM, gain: 1.4, lift: 0.08, whole: 3, bold: 1.2 });
-  const vest = b.stuff({ ramp: VEST, gain: 1.45, lift: 0.07, whole: 3 });
+  const vest = b.stuff({ ramp: VEST, gain: 1.2, lift: 0.0, whole: 14, steps: [1, 1, 2, 3, 3, 4, 4] });
+  const lapel = b.stuff({ ramp: CREAM, gain: 1.1, lift: -0.13, whole: 10, steps: [1, 1, 2, 3, 3, 4, 4] });
+  const chainM = b.stuff({ ramp: BRASS, gain: 1.2, lift: -0.08, steps: [1, 1, 2, 3, 3, 4, 4], bold: 1.6 });
   const felt = b.stuff({ ramp: FELT, gain: 1.35, lift: -0.08, whole: 4 });
   const braid = b.stuff({ ramp: CREAM, gain: 1.4, lift: 0.0, bold: 1.8 });
   const plume = b.stuff({ ramp: CREAM, gain: 1.3, lift: 0.1, least: 1, bold: 1.7 });
@@ -197,7 +200,6 @@ export function solidOf(fr: CnFrame): { b: Solid7 } {
   const iron = b.stuff({ ramp: BOOT, gain: 1.5, lift: 0.05, bold: 1.5 });
   const black = b.stuff({ ramp: BLACK, takes: 0, bold: 1.5 });
   const redrim = b.stuff({ ramp: ramp7('#5a0c34', '#7a1038', '#9c1a3c', '#b82440', '#c83044', '#d84448', '#e85c50'), takes: 0, bold: 1.5 });
-  const white = b.stuff({ ramp: WHITE, gain: 0.4, lift: 0.4, least: 4, takes: 0, bold: 1.9 });
   const gold = b.stuff({ ramp: BRASS, gain: 1.9, lift: 0.07, gloss: 0.86, shine: 1, bold: 1.7 });
   // BEATEN BRASS: each hammer mark a facet: it turns its own way, and so is dark, or blazes; a lit one has a dark edge under it
   const beat = (nu: number, nv: number, seed: number) => (u: number, v: number, tone: number): number => {
@@ -250,44 +252,40 @@ export function solidOf(fr: CnFrame): { b: Solid7 } {
     return lerp3(e(A), e(C), k);
   };
   {
-    const N = 18;
+    const N = 10;
     // the waistcoat: under the coat, whole; strained: a dark gap between each two buttons, and the cloth pulled to each
-    b.loft('vest', vest, rows.map((_, i) => Array.from({ length: N }, (_q, j) => skinAt(i, (j / N) * 360 + 10))), { cap: [true, true], dk: (i, j) => (j % 9 === 0 ? 0.02 : 0) + (i > 5 ? -0.1 : 0) });
+    b.loft('vest', vest, rows.map((_, i) => Array.from({ length: N }, (_q, j) => skinAt(i, (j / N) * 360 + 18))), { cap: [true, true], dk: (i) => (i > 5 ? -0.1 : 0) });
     // THE COAT over it: open before, wider as he fills
     const gap = [30, 27, 25, 27, 27, 22, 15, 12].map((g, i) => g * (1 + (i > 1 && i < 6 ? 0.45 * full : 0)));
     const M = 17;
     const deg = (i: number, j: number): number => gap[i] + (j / (M - 1)) * (360 - 2 * gap[i]);
-    b.loft('coat', wool, rows.map((_, i) => Array.from({ length: M }, (_q, j) => skinAt(i, deg(i, j), i < 7 ? 1.5 + (j % 4 === 2 ? -0.7 : 0.2) + 1.6 * full * Math.sin((i / 7) * Math.PI) : 0.8))), { open: true, back: lining, dk: (i, j) => (j % 4 === 1 ? -0.07 : j % 4 === 2 ? 0.05 : 0) - (i === 0 ? 0.06 : 0) });
+    b.loft('coat', wool, rows.map((_, i) => Array.from({ length: M }, (_q, j) => skinAt(i, deg(i, j), i < 7 ? 2.4 + (j % 4 === 2 ? -0.7 : 0.2) + 1.6 * full * Math.sin((i / 7) * Math.PI) : 0.8))), { open: true, back: lining, dk: (i, j) => (j % 4 === 1 ? -0.07 : j % 4 === 2 ? 0.05 : 0) - (i === 0 ? 0.06 : 0) });
     // its lapels: broad, cream gone grey, turned back from the throat to his belly
     for (const S of [1, -1]) {
       const L = [7, 6.3, 5.4, 4.4, 3.2, 2.0, 1.2].map((i, n) => {
-        const g = mixn(gap[Math.floor(i)], gap[Math.min(7, Math.ceil(i))], i % 1), w = [16, 26, 34, 30, 22, 14, 5][n];
-        return [skinAt(i, S * (g - 1.5), 2.2 + 1.6 * full * Math.sin((i / 7) * Math.PI)), skinAt(i - (n > 0 && n < 5 ? 0.35 : 0), S * (g + w), 2.9 + 1.6 * full * Math.sin((i / 7) * Math.PI))];
+        const g = mixn(gap[Math.floor(i)], gap[Math.min(7, Math.ceil(i))], i % 1), w = [14, 21, 25, 22, 17, 11, 5][n];
+        return [skinAt(i, S * (g - 1.5), 3.6 + 1.6 * full * Math.sin((i / 7) * Math.PI)), skinAt(i - (n > 0 && n < 5 ? 0.17 : 0), S * (g + w / 2), 6.0 + 1.6 * full * Math.sin((i / 7) * Math.PI)), skinAt(i - (n > 0 && n < 5 ? 0.35 : 0), S * (g + w), 5.3 + 1.6 * full * Math.sin((i / 7) * Math.PI))];
       });
-      b.loft(`lapel${S}`, cream, S > 0 ? L : L.map((r) => [...r].reverse()), { open: true, dk: (i) => (i === 1 ? 0.05 : i > 3 ? -0.04 : 0) });
-      // (two brass buttons on the coat's breast, either side)
-      for (let i = 0; i < 3; i++) { const p = skinAt(4.5 - i * 1.15, S * 62, 3.0 + 1.6 * full), n = norm(sub(p, rows[4 - i].c)); b.ball(`cb${S}${i}`, gold, p, mul(sq(cu, n), 1.5), mul(cross(n, sq(cu, n)), 1.5), mul(n, 0.9), 3, 6); }
+      b.loft(`lapel${S}`, lapel, S > 0 ? L : L.map((r) => [...r].reverse()), { open: true, dk: (i) => (i === 1 ? 0.05 : i > 3 ? -0.04 : 0) });
     }
     // his waistcoat's buttons, strained; as he fills, the cloth between them opens
     for (let i = 0; i < 6; i++) {
       const h = 5.2 - i * 0.82, p = skinAt(h, 0, 0.9), n = norm(sub(p, lerp3(rows[Math.floor(h)].c, rows[Math.ceil(h)].c, h % 1))), v = sq(cu, n), w = cross(v, n);
       b.ball(`vb${i}`, gold, p, mul(w, 1.55), mul(v, 1.55), mul(n, 1.0), 3, 6);
-      const open = 0.35 + 2.4 * full - 0.3 * empty, q = skinAt(h - 0.41, 0, 0.5), a = skinAt(h - 0.12, 0, 0.5), c = skinAt(h - 0.7, 0, 0.5);
+      const open = 2.6 * Math.max(0, full - 0.45), q = skinAt(h - 0.41, 0, 0.5), a = skinAt(h - 0.12, 0, 0.5), c = skinAt(h - 0.7, 0, 0.5);
       if (i < 5 && open > 0.2) { b.tri(`strain${i}`, black, a, at3(q, w, open), c); b.tri(`strain${i}`, black, a, c, at3(q, w, -open)); }
-      for (const S of [1, -1]) b.quad(`pull${i}${S}`, vest, at3(p, w, S * 1.4, v, 0.5), at3(p, w, S * 1.4, v, -0.5), skinAt(h + 0.05, S * 15, 0.35), skinAt(h + 0.18, S * 16, 0.35), 0.12);
     }
     // (behind, two brass buttons where the pleats begin)
     for (const S of [1, -1]) { const p = skinAt(1.0, 180 + S * 24, 2.8), n = norm(sub(p, rows[1].c)); b.ball(`bb${S}`, gold, p, mul(sq(hu, n), 1.6), mul(cross(n, sq(hu, n)), 1.6), mul(n, 0.9), 3, 6); }
     // THE CHAIN OF OFFICE: heavy brass links from shoulder to shoulder, the city's seal hung from it on his breast
     const n = 17;
     for (let i = 0; i <= n; i++) {
-      const k = i / n, a = mixn(74, -74, k), h = 6.25 - 2.15 * Math.sin(k * Math.PI) ** 0.75, p = skinAt(h, a, 3.6 + 1.7 * full), nn = norm(sub(p, rows[4].c)), nx = skinAt(6.25 - 2.15 * Math.sin(clamp(k + 0.03) * Math.PI) ** 0.75, a - 4, 3.6 + 1.7 * full), t = sq(norm(sub(nx, p), cl), nn);
-      if (Math.abs(k - 0.5) > 0.04) b.block(`link${i}`, gold, p, mul(t, 1.75), mul(cross(t, nn), i % 2 ? 0.7 : 1.35), mul(nn, 0.7), i % 2 ? -0.08 : 0.06);
+      const k = i / n, a = mixn(74, -74, k), h = 6.25 - 2.15 * Math.sin(k * Math.PI) ** 0.75, p = skinAt(h, a, 5.4 + 1.7 * full), nn = norm(sub(p, rows[4].c)), nx = skinAt(6.25 - 2.15 * Math.sin(clamp(k + 0.03) * Math.PI) ** 0.75, a - 4, 5.4 + 1.7 * full), t = sq(norm(sub(nx, p), cl), nn);
+      if (Math.abs(k - 0.5) > 0.04) b.block(`link${i % 2}`, chainM, p, mul(t, 1.75), mul(cross(t, nn), i % 2 ? 0.7 : 1.35), mul(nn, 0.7), i % 2 ? -0.08 : 0.06);
     }
-    { const p = skinAt(3.85, 0, 4.0 + 1.2 * full), nn = norm(sub(p, rows[4].c)), v = sq(cu, nn), w = cross(v, nn); const R = (r: number, o: number): V3[] => ring(at3(p, nn, o), mul(w, r), mul(v, r), 10); b.loft('seal', gold, [R(3.6, -0.5), R(4.3, 0.2), R(3.4, 0.9), R(3.0, 0.4)], { cap: [true, true], dk: (i) => (i === 1 ? 0.06 : 0) }); }
+    { const p = skinAt(3.85, 0, 4.0 + 1.2 * full), nn = norm(sub(p, rows[4].c)), v = sq(cu, nn), w = cross(v, nn); const R = (r: number, o: number): V3[] => ring(at3(p, nn, o), mul(w, r), mul(v, r), 10); b.loft('seal', chainM, [R(3.6, -0.5), R(4.3, 0.2), R(3.4, 0.9), R(3.0, 0.4)], { cap: [true, true], dk: (i) => (i === 1 ? 0.06 : 0) }); }
     // his stock: linen, once white, pulled open at his throat
-    b.loft('stock', cream, [-1.6, 0.8, 3.0].map((h, i) => ring(at3(s.neck, cu, h, cf, 0.5), mul(cf, 6.4 - i * 0.5), mul(cl, 6.8 - i * 0.5), 9)), { dk: (_i, j) => (hash(j, 2, 5) - 0.5) * 0.24 });
-    for (const S of [1, -1]) b.quad(`stockend${S}`, cream, skinAt(6.6, S * 4, 1.4), skinAt(6.5, S * 15, 1.4), skinAt(5.4, S * 13, 2.0), skinAt(5.2, S * 2, 2.0), S * 0.05);
+    b.loft('stock', lapel, [-1.6, 0.8, 3.0].map((h, i) => ring(at3(s.neck, cu, h, cf, 0.5), mul(cf, 6.4 - i * 0.5), mul(cl, 6.8 - i * 0.5), 9)), { dk: (_i, j) => (hash(j, 2, 5) - 0.5) * 0.24 });
     // the coat's collar, high, standing round the back of his neck
     const K = 11, A = (j: number): number => (52 + (j / (K - 1)) * 256) * D;
     const col = (h: number, r: number): V3[] => Array.from({ length: K }, (_, j) => at3(at3(s.neck, cf, Math.cos(A(j)) * (7.0 + r) - 0.8, cl, Math.sin(A(j)) * (8.2 + r)), cu, h * (0.62 + 0.38 * Math.sin((j / (K - 1)) * Math.PI))));
@@ -340,15 +338,26 @@ export function solidOf(fr: CnFrame): { b: Solid7 } {
     const lip = (k: number, o: number): V3[] => Array.from({ length: 12 }, (_, j) => { const a = (j / 12) * Math.PI * 2, y = Math.cos(a) * mw * k, z = Math.sin(a) * mh * k; return H(7.0 + o - 0.05 * y * y - 0.055 * Math.max(0, -(mz + z) - 5) ** 1.3, y, mz + z); });
     b.loft('lips', redrim, [lip(1.24, 0.1), lip(0.96, 0.7)], { dk: () => -0.25 });
     b.loft('mouth', black, [lip(1.0, 0.75), lip(0.02, 0.8)]);
-    if (jaw > 0.5) b.quad('tongue', redrim, H(6.4, -1.5, mz - mh * 0.92), H(6.4, 1.5, mz - mh * 0.92), H(7.5, 1.0, mz - mh * 0.5), H(7.5, -1.0, mz - mh * 0.5), -0.4);
+    // (and far down in it the fire that is in his trumpet: licking up from below, its edge torn; dark over it)
+    const heat = x.hot;
+    if (heat > 0.03 && jaw > 0.3) {
+      const lick = Math.floor(fr.t * 10);
+      const tongue = (y: number, wd: number, z0: number, hh: number, o: number, tn: number): void => { const lean = 0.5 * (hash(Math.round(y * 9), lick, 58) - 0.5); b.quad('mouthfire', fire, H(7 + o, y - wd, z0 + hh * 0.2), H(7 + o, y, z0), H(7 + o, y + wd, z0 + hh * 0.25), H(7 + o, y + lean, z0 + hh), 0, -1, [tn, 0, tn, 0]); };
+      // (it burns far back: black all round it, below it too, or it would be a tongue)
+      const z0 = mz - mh * 0.62;
+      for (const [y, k] of [[-0.5, 0.8], [0, 1.25], [0.5, 0.9]] as const) tongue(y * mw, mw * 0.46, z0, mh * (0.75 + 0.6 * heat) * k * (0.85 + 0.3 * hash(Math.round(y * 5), lick, 57)), 1.0, 2.7 + 0.5 * heat);
+      // (one heart to it, no row of points: those would be teeth)
+      tongue(0.12 * mw * (hash(1, lick, 59) - 0.5), mw * 0.42, z0 + mh * 0.08, mh * (0.6 + 0.55 * heat), 1.3, 4 + heat);
+      b.glows.push({ a: H(9.5, 0, mz), b: H(9.5, 0, mz), r: 4 + 2.5 * heat, k: 0.35 + 0.35 * heat });
+    }
     // nose
     b.loft('nose', skin, [[H(6.8, -1.1, 3.0), H(7.6, 0, 3.4), H(6.8, 1.1, 3.0)], [H(6.9, -1.8, -0.6), H(10.0, 0, -0.2), H(6.9, 1.8, -0.6)], [H(6.6, -1.6, -1.6), H(8.8, 0, -1.8), H(6.6, 1.6, -1.6)]], { cap: [true, true], dk: (i) => (i ? -0.12 : 0.04) });
     for (const S of [1, -1]) {
-      // THE EYES: wide, red-rimmed, the lids drawn up in the middle; he sees what he does
+      // THE EYES: small, deep under his brow and the hat's shade, red about the rim; burning, not staring
       const e = (y: number, z: number, o: number): V3 => H(6.9 + o - 0.1 * Math.abs(y), S * y, z);
-      b.loft(`sock${S}`, redrim, [[e(1.0, 0.7, 0.2), e(5.0, 0.2, -0.4), e(5.2, 2.4, -0.4), e(1.3, 3.9, 0.2)], [e(1.4, 1.1, 0.5), e(4.5, 0.8, 0.0), e(4.5, 2.4, 0.0), e(1.7, 3.3, 0.5)]], { dk: () => -0.3 });
-      b.quad(`eye${S}`, white, e(1.4, 1.0, 0.7), e(4.5, 0.7, 0.2), e(4.5, 2.5, 0.2), e(1.6, 3.4, 0.7));
-      b.quad(`pupil${S}`, black, e(2.2, 1.3, 1.0), e(3.4, 1.2, 0.8), e(3.4, 2.4, 0.8), e(2.2, 2.6, 1.0));
+      b.quad(`sock${S}`, black, e(1.3, 1.1, 0.35), e(4.9, 0.9, -0.2), e(5.1, 2.8, -0.2), e(1.3, 3.8, 0.35));
+      b.quad(`eyerim${S}`, redrim, e(1.6, 0.7, 0.6), e(4.6, 0.5, 0.1), e(4.4, 1.3, 0.1), e(1.7, 1.5, 0.6), -0.1);
+      if (x.hot > 0.03) b.quad(`eye${S}`, fire, e(2.0, 1.25, 0.95), e(3.9, 1.1, 0.6), e(3.8, 2.3, 0.6), e(2.1, 2.7, 0.95), 0, -1, [3.5 + x.hot, 0, 3.5 + x.hot, 0]);
       // the brow: heavy, its inner end up: a man who begs
       b.loft(`brow${S}`, hair, [[H(7.0, S * 0.9, 4.2), H(8.4, S * 0.9, 5.0), H(7.0, S * 0.9, 6.2)], [H(6.6, S * 3.4, 3.8), H(8.0, S * 3.4, 4.5), H(6.6, S * 3.4, 5.4)], [H(4.4, S * 6.4, 1.8), H(5.8, S * 6.8, 2.4), H(4.6, S * 6.2, 3.2)]], { cap: [true, true] });
       // THE MOUSTACHE: great, from under his nose out over the open mouth's corners and down
@@ -414,8 +423,8 @@ export function solidOf(fr: CnFrame): { b: Solid7 } {
     const well = b.stuff({ ramp: BRASS, takes: 0, gain: 0.3, lift: 0, bold: 1.05, paint: (u, v) => {
       const sg = Math.floor(v * 18), at = Math.floor(fr.t * 14), side = 0.5 + 0.5 * Math.cos((v - 0.58) * Math.PI * 2);
       const lick = clamp(0.1 + 0.55 * side + 0.7 * hash(sg, at, 51) * hash(sg >> 1, at >> 1, 52) + 0.18 * hash(sg >> 2, 3, 54), 0, 1);
-      const reach = burn < 0.03 ? 9 : 1 - (0.16 + 0.6 * Math.min(1, burn)) * lick, d = u - reach;
-      if (d > 0) return [fire, clamp(Math.round(1.7 + (d / (1 - reach)) * (2.2 + 1.3 * burn)), 2, 5)];
+      const reach = burn < 0.03 ? 9 : 1 - (0.42 + 0.44 * Math.min(1, burn)) * (0.45 + 0.55 * lick), d = u - reach;
+      if (d > 0) return [fire, clamp(Math.round(2.1 + (d / (1 - reach)) * (2.7 + 1.0 * burn)), 2, 6)];
       // (the brass over the fire: ring under ring of it, hammered; each lit along its lower edge from below, black over it)
       const row = u * 5, h = hash(Math.floor(row), Math.floor(v * 13 + 0.5 * Math.floor(row)), 53), near = burn < 0.03 ? 0 : clamp(1 + d / (0.2 + 0.4 * burn));
       return u < 0.1 ? 1 : row % 1 > 0.55 && near > 0.2 ? (near > 0.6 && h > 0.35 ? 4 : 3) : near > 0.5 && h > 0.7 ? 2 : h > 0.8 ? 1 : 0;
