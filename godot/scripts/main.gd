@@ -1336,6 +1336,9 @@ func _ready() -> void:
 	# (THE PRISON'S DEAD ANEW, act1/dead2.gd DEAD_ANEW, off: `--deadanew=1` for a run)
 	if _arg("deadanew") != "":
 		preload("res://scripts/act1/dead2.gd").DEAD_ANEW = _arg("deadanew") == "1"
+	# (THE CITY'S SMALL ONES ANEW, city_small.gd CITY_SMALL_ANEW, off: `--citysmall=1` for a run)
+	if _arg("citysmall") != "":
+		preload("res://scripts/city_small.gd").CITY_SMALL_ANEW = _arg("citysmall") == "1"
 	# (FLOOR 6'S UNFINISHED MADE AGAIN, act1/unfinished.gd UF2: `--uf2=1` for its films, set before any floor is laid)
 	if _arg("uf2") == "1":
 		preload("res://scripts/act1/unfinished.gd").UF2 = true
@@ -5692,6 +5695,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE FOG WOLF REDRAWN, behind act1/wolf2.gd WOLF_REDRAW: check_wolf2.gd)
 	if _arg("only") == "wolf2":
 		await load("res://scripts/check_wolf2.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE CITY'S SMALL ONES ANEW, behind city_small.gd CITY_SMALL_ANEW: check_city_small.gd)
+	if _arg("only") == "citysmall":
+		await load("res://scripts/check_city_small.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE PRISON'S DEAD ANEW, behind act1/dead2.gd DEAD_ANEW: check_dead2.gd)

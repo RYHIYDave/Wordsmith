@@ -96,3 +96,16 @@ static func in_colour(img: Image, M: ShaderMaterial) -> Image:
 			if q.a > 0.0:
 				out.set_pixel(x, y, Color(pal.get_pixel(q.r8, 0), q.a))
 	return out
+
+
+static var _flat: ShaderMaterial = null
+
+
+## One flat colour over a picture of theirs (fx_figures.gd: burning, chilled, poisoned): only where there is something of it.
+static func flat() -> ShaderMaterial:
+	if _flat == null:
+		var sh := Shader.new()
+		sh.code = "shader_type canvas_item;\nvarying vec4 tint;\nvoid vertex() { tint = COLOR; }\nvoid fragment() { vec4 t = texture(TEXTURE, UV); COLOR = vec4(tint.rgb, tint.a * step(0.002, t.r) * step(0.5, t.a)); }"
+		_flat = ShaderMaterial.new()
+		_flat.shader = sh
+	return _flat

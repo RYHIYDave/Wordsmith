@@ -575,6 +575,8 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		h2.begun(self)
 	if Dead2.DEAD_ANEW:
 		Dead2.dress(self)
+	if CitySmall.CITY_SMALL_ANEW:
+		CitySmall.dress(self)
 
 
 ## Called up out of the ground (the Warden's dead): `secs` till it is out, its pictures `list` (the breach's: its golem's "heapRise",
@@ -2900,6 +2902,8 @@ func _show() -> void:
 		i = 0
 	# (one with rules of its own may be shown otherwise: a rubbling still a pile, a crawler under the lip, a vulture frozen aloft)
 	var own: Dictionary = h2.shown(self) if h2 != null and h2.has_method("shown") else ({} if dead2.is_empty() else Dead2.shown(self))
+	if not city.is_empty():
+		own = CitySmall.shown(self, own)
 	_sprite.visible = not own.has("hide")
 	if own.has("list") and art.has(own["list"]):
 		list = own["list"]
@@ -3053,6 +3057,9 @@ var _over: _Over
 ## (THE PRISON'S DEAD ANEW, behind its switch, off: act1/dead2.gd; what one of them keeps of its own; {} for every other)
 const Dead2 := preload("res://scripts/act1/dead2.gd")
 var dead2 := {}
+## (THE CITY'S SMALL ONES ANEW, behind their switch, off: city_small.gd; what one of them keeps of its own; {} for every other)
+const CitySmall := preload("res://scripts/city_small.gd")
+var city := {}
 
 
 ## How far up its head is from the floor point under it, game pixels (FIGURE_SIZE[figureOf(m)].top).
