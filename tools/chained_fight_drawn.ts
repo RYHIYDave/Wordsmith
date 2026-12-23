@@ -122,7 +122,7 @@ const flail = (c: V3, u: V3, cake: number, o: { from?: 'hands'; worn?: number } 
   great(b, m, eye, smooth([collarRing(s), at3(collarRing(s), [-1, 0, -0.6], 16), at3(lerp3(s.pelvis, h, 0.4), [0, 0, 1], -26), h]));
 };
 const SHOTS: Record<string, Shot> = {
-  stand: { free: 0, view: 'front', of: ['idle', 0], also: (s, b, m, eye) => { const c = POST_AT(-2.2, 0.9); post(b, m, c, [0, 0, 1], toPost(s, c)); const z = add(at3(c, [0, 0, 1], POST_H + 8), mul(toPost(s, c), 12)); great(b, m, eye, slack(collarRing(s), z, 12)); } },
+  stand: { free: 0, view: 'front', of: ['idle', 0], also: (s, b, m, eye) => { const c = POST_AT(-2.0, -1.5); post(b, m, c, [0, 0, 1], toPost(s, c)); const z = add(at3(c, [0, 0, 1], POST_H + 8), mul(toPost(s, c), 12)); great(b, m, eye, slack(collarRing(s), z, 12)); } },
   lash1: { free: 0, view: V, of: ['attack', 24], also: tie(POST_AT(-2.4, 0.5), 'slack') },
   lash2: { free: 0, view: V, of: ['attack', 26], also: tie(POST_AT(-2.4, 0.5), 'slack'), ghosts: [1] },
   lash3: { free: 0, view: V, keys: go(0, LEAN, HAUL, 0.3), at: 0.5, x: { curlR: 1, curlL: 1, eyes: 1.6 }, keep: ['L'], also: (s, b, m, eye) => {

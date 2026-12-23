@@ -1,5 +1,5 @@
 # THE CHAINED ONE: HIS FIGHT, DRAWN, as two pages and his black shapes. Nothing of it is built.
-#   the empty pit, on art/scale-floor3 (e60d8ef2) with --prisonanew=1, at one and at one and a half times: <dir>/at three places: <dir>/pit/pit0_1.0.png, pit0_1.5.png and so on
+#   the empty pit: tools/chained_fight_hall.gd, then python3 tools/chained_fight_hall.py <dir>
 #   npx tsx tools/chained_fight_drawn.ts <dir>/act [names];  python3 tools/chained_fight_drawn.py <dir> <out dir>
 import json, math, random, sys
 import numpy as np
@@ -10,9 +10,11 @@ HJ = json.load(open(HERO + 'warrior.json')); HS = [Image.open(HERO + n).convert(
 FN = lambda n, b=True: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans' + ('-Bold' if b else '') + '.ttf', n)
 W, H = 790, 370
 HALL = {(i, z): np.asarray(Image.open(f'{S}/pit/pit{i}_{z}.png').convert('RGB')).astype(np.float32) for z in ('1.0', '1.5') for i in range(3)}
+# (where the floor is no paving: its grates, the rubble of his entrance; not<i>_<z>.png)
+NOT = {q: np.asarray(Image.open(f'{S}/pit/not{q[0]}_{q[1]}.png')) > 0 for q in HALL}
 GATE = [(60, 26, 40), (120, 62, 50), (200, 128, 70), (255, 206, 128), (255, 244, 206)]
 SPOT = [0]
-MID = (633, 292)
+MID = (W // 2, H // 2)
 FIRE = [(76, 12, 26), (156, 34, 18), (230, 92, 20), (255, 168, 52), (255, 238, 180)]
 PALE = [(40, 34, 70), (90, 80, 130), (160, 150, 190), (214, 206, 230), (246, 242, 255)]
 CYAN = [(10, 40, 60), (12, 70, 90), (30, 150, 175), (90, 220, 240), (200, 255, 255)]
@@ -31,6 +33,7 @@ class Panel:
         p.R = random.Random(seed); p.zoom = zoom; p.z = 1.5 if zoom == '1.5' else 1.0; p.dark = dark
         g = HALL[(SPOT[0], '1.5' if zoom == '1.5' else '1.0')]; hh, ww, _ = g.shape; x0, y0 = MID[0] + off[0] - W // 2, MID[1] + off[1] - H // 2
         yy, xx = np.mgrid[0:H, 0:W]; p.bg = g[np.clip(yy + y0, 0, hh - 1), np.clip(xx + x0, 0, ww - 1)].copy()
+        p.no = NOT[(SPOT[0], '1.5' if zoom == '1.5' else '1.0')]
         if dark: l = p.bg.mean(-1, keepdims=True); p.bg = np.minimum(l, 90) * np.array([0.8, 0.8, 1.35])
         p.lit = np.ones((H, W, 3), np.float32) * amb * np.array(tint, np.float32); p.xx, p.yy = xx, yy; p.lay = Image.new('RGBA', (W, H)); p.d = ImageDraw.Draw(p.lay); p.shad = np.zeros((H, W), np.uint8); p.lamps = []
     def light(p, x, y, r, k=1.0, col=FIRE, flat=0.5, body=True, add=18):
@@ -47,10 +50,10 @@ class Panel:
         U, V = (X + Y) / (32 * z), (Y - X) / (32 * z); cu = np.floor(U); cv = np.floor(V / 2 + 0.5 * (cu % 2)); mu, mv = cu + 0.5, (cv - 0.5 * (cu % 2)) * 2 + 1; dc = np.sqrt(((mu - mv) * 16 * z) ** 2 + ((mu + mv) * 16 * z) ** 2) / a
         band = np.clip(1.2 - np.abs(dc - 1 + w * 0.45) / (w * 0.5) + (nz(cu, cv, 13) - 0.5) * 0.9, 0, 1) * (d < 1.03); band = np.ceil(band * 3) / 3 * (0.86 + 0.14 * nz(p.xx / 2, p.yy / 2, 14))
         joint = (U - cu < 0.07 / z * 1.5) | (((V / 2 + 0.5 * (cu % 2)) - cv) < 0.035 / z * 1.5); band = np.where(joint, band * 0.35, band)
-        l = p.bg.mean(-1, keepdims=True); b = (band * 0.62 * k)[..., None]; p.bg = p.bg * (1 - b) + (l * 1.45 + 38) * np.array([1.1, 0.98, 1.04]) * b
+        band = band * ~p.no; p.bg = p.bg * (1 + (band * k)[..., None] * np.array([0.74, 0.8, 0.66])) + (band * 9 * k)[..., None]
         # (what his links have scored in it: short, broken, none as long as another)
         lane = d * r * 7 + 0.7 * sn(th * 5, th * 0, 2); q = np.floor(lane); scr = (lane - q < 0.2) & (sn(th * 11 + q * 3.7, q * 5, 6) > 0.62) & (d < 1) & (d > 1 - 1.15 * w)
-        p.lit *= 1 - 0.42 * k * scr[..., None]
+        p.lit *= 1 - 0.27 * k * (scr & ~p.no)[..., None]
         return p
     def _shadow(p, im, x, y, foot, sh=(0.75, -0.34)):
         t = Image.new('L', (W, H)); t.paste(im.split()[3].point(lambda v: 255 if v > 90 else 0), (int(x), int(y))); s = np.asarray(t); b = -sh[1]
@@ -179,9 +182,9 @@ def roar_act():
     for x, y in ((170, 124), (262, 92), (540, 92), (626, 130), (190, 330), (610, 334)): d.basket(x, y, None, True)
     d.light(405, 130, 60, 0.35, [(60, 8, 34), (120, 20, 60), (200, 40, 100), (255, 110, 160), (255, 214, 230)]); d.put('roar@1', 395, 224, body=0.52); d.hero(2343, 560, 262)
     rows.append(('', 'THE CAGE BREAKS', 'Your blows have cracked it. Then the first open roar he has had in years.', None, 'large: a broken cage and his bare face on every picture from here on; the fires that lie flat and go out', [(a, 'It glows at the cracks. He tears at it himself.'), (b, 'It bursts, and there is a face.'), (c, 'Every fire in the hall lies flat.'), (d, 'And goes out.')]))
-    a = Panel(seed=14, dark=True, amb=0.62)
+    SPOT[0] = 1; a = Panel(seed=14, dark=True, amb=0.62)
     B = lambda u, a, b, c, d: a * (1 - u) ** 3 + 3 * b * u * (1 - u) ** 2 + 3 * c * u * u * (1 - u) + d * u ** 3; tr = [(B(i / 12, 470, 580, 760, 700), B(i / 12, 312, 356, 344, 270)) for i in range(13)]
-    SPOT[0] = 1; s = a.spot('sniff', 270, 300, 'handL'); a.light(s[0] - 16, s[1], 210, 1.0); a.steps(tr, 1.0); a.put('sniff', 270, 300, body=0.62); a.hero(1386, 712, 262, True)
+    s = a.spot('sniff', 270, 300, 'handL'); a.light(s[0] - 16, s[1], 210, 1.0); a.steps(tr, 1.0); a.put('sniff', 270, 300, body=0.62); a.hero(1386, 712, 262, True)
     b = Panel(seed=15, dark=True, amb=0.62); tr = [(420 + 30 * i, 322 - 1.0 * i) for i in range(12)]; s = b.spot('pass', 300, 304, 'handL'); b.light(s[0] - 10, s[1], 210, 1.0); b.steps(tr); b.hero(0, 470, 206); b.put('pass', 300, 304, body=0.62)
     c = Panel(seed=16, dark=True, amb=0.62); s = c.spot('pounce', 330, 300, 'handL'); c.light(s[0], s[1], 220, 1.0); c.steps([(330 + 32 * i, 312) for i in range(10)]); c.put('pounce', 330, 310, body=0.62, dy=-10); c.dust(560, 322, 90, 18, 0.9, 3); c.sparks(590, 300, 16, 40); c.hero(1056, 214, 262)
     rows.append(('4', 'BY HIS NOSE', 'In the dark he has only his nose. He hunts the way you ran, not you.', 'Run a bend, step off it, stand still. A blow on a fire basket lights it again.', 'large: the trail, his hunt along it and the dark hall are new', [(a, 'Nose to the floor. His torn chain is all the light he has.'), (b, 'Stand still. He goes by so close you could touch him.'), (c, 'He leaps where your trail ends. His back is yours.')]))
