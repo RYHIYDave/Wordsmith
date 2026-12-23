@@ -126,7 +126,7 @@ const ON_DEEP := """
 		float a = fogged(p, slide.xy, 2.0);
 		float up = clamp(0.5 - at.y / 584.0 + (a - 0.5) * 0.12, 0.0, 1.0);
 		COLOR.rgb = mix(COLOR.rgb * mix(0.80, 1.0, smoothstep(0.0, 0.5, up)), pale_b * 1.035, floor(clamp(up * 1.05 - 0.2, 0.0, 0.72) * 8.0 + 0.5) / 8.0);
-		COLOR.rgb = beaten(COLOR.rgb, p, a) * mix(amb, vec3(1.0), 0.18);
+		COLOR.rgb = beaten(COLOR.rgb, p, a) * amb;
 	}
 }
 """
@@ -344,7 +344,12 @@ func _process(dt: float) -> void:
 	_step_beat(dt, mid, scene, foes > 0)
 	if amb != Color.WHITE or _dimmed:
 		_dimmed = amb != Color.WHITE
-		in_shade = Color(1.03, 1.02, 1.05) * amb
+		# (whoever stands in a light stands in it: the lamp's, or hers)
+		var hs := Iso.to_screen(hero.world.x, hero.world.y)
+		var qf := _flame_now()
+		var near := clampf(1.25 - ((hs - Vector2(qf.x, qf.y)) * Vector2(1, 2)).length() / (qf.z * 1.5), 0.0, 1.0) * minf(1.0, qf.w)
+		near = maxf(near, clampf(1.25 - ((hs - Vector2(other.x, other.y)) * Vector2(1, 1.8)).length() / other.z, 0.0, 1.0) * other.w)
+		in_shade = Color(1.03, 1.02, 1.05) * amb.lerp(Color(1.08, 0.94, 0.80), 0.85 * near)
 	_wind = move_toward(_wind, 0.0, dt * 26.0)
 	var push := 1.0 + _wind * 0.16
 	_slide[0] += Vector2(-5.0 * push, -0.8) * dt

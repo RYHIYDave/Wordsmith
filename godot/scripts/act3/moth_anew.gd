@@ -86,6 +86,11 @@ static func shows(m, list: String, _i: int) -> void:
 		# (its dots are places in a list: never mixed, however the picture is drawn)
 		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	s.texture = rig.view.get_texture()
+	# (hung by where the floor under her is in her picture: moth_anew_rig.gd AX, AY)
+	s.offset = -Vector2(Rig.AX, Rig.AY)
+	if m.h2 != null and m.h2.has_method("pose_name") and m.h2.fx != null and not m.waits:
+		s.scale *= m.h2.grow
+		s.visible = s.visible and not (m.dead or m.h2.ended) and m.h2.move != "cocoon"
 	_eye_up(m, rig)
 	var fr := Engine.get_process_frames()
 	if rig.get_meta("frame", -1) == fr:
@@ -102,9 +107,11 @@ static func shows(m, list: String, _i: int) -> void:
 	if m.frozen_t > 0.0 and not m.dead and rig.has_meta("was"):
 		return
 	if m.h2 != null and m.h2.has_method("pose_name") and m.h2.fx != null and not m.waits:
+		var us := Time.get_ticks_usec()
 		fight_step(rig, m, due)
+		m.h2.cost[1] += Time.get_ticks_usec() - us
+		m.h2.cost[3] += 1
 		s.set_meta("top", rig.get_meta("top"))
-		s.visible = s.visible and not (m.dead or m.h2.ended)
 		return
 	step(rig, m, str(now[0]), float(now[1]), due)
 	s.set_meta("top", rig.get_meta("top"))
@@ -316,15 +323,28 @@ static func fight_step(rig, m, dt: float) -> void:
 	var fl := flame_of(m)
 	if F.flare >= 0.0 or F.move == "claw":
 		rig.look_to = Vector3((fl[0].x - world.x) * Rig.TILE, 70.0, (fl[0].y - world.y) * Rig.TILE)
+	s_ink(m, rig, F)
+	rig.skin_gone = F.rib
+	rig.fur_gone = F.bald
+	rig.body_gone = F.bare
+	rig.out_eye = F.out
 	rig.warm = float(fl[1]) * 1.2
 	rig.flame = Vector3((fl[0].x - world.x) * Rig.TILE, 60.0, (fl[0].y - world.y) * Rig.TILE)
+	if F.belly > 0.02:
+		# (what she has drunk shines out of her)
+		var b := lerpf(float(rig.warm), 2.3, F.belly)
+		rig.warm = b
+		rig.flame = rig.flame.lerp(fwd * -40.0 + Vector3(0, 36, 0), clampf(F.belly * 1.5, 0.0, 1.0))
+	if F.bare > 0.0:
+		rig.warm = 1.0
+		rig.flame = rig.bone(Rig.B_HEAD).origin + Vector3(95, -20, 95)
 	rig.eyes = clampf(float(P["eyes"]), 0.0, 1.0)
 	rig.burn = F.scars
 	rig.cast = true
 	# (far off, the fog has her)
 	var mat: ShaderMaterial = m._sprite.material
 	var far := smoothstep(9.5, 19.0, F._far)
-	mat.set_shader_parameter("veil", Color(0.88, 0.885, 0.91, 0.80 * far))
+	mat.set_shader_parameter("veil", Color(0.88 * F.hour.r, 0.885 * F.hour.g, 0.91 * F.hour.b, 0.80 * far))
 	mat.set_shader_parameter("edge", Color(0.74, 0.22, 0.42, 1.0 - far))
 	var phase: float = F.beat_at
 	var rate: float = F.beat_rate
@@ -335,6 +355,17 @@ static func fight_step(rig, m, dt: float) -> void:
 	rig.set_meta("was", P)
 	var up: float = (Rig.AY - Rig.dot_of(rig.bone(Rig.B_TRUNK).origin).y) * 0.5 + 52.0
 	rig.set_meta("top", lerpf(float(rig.get_meta("top", up)), up, 0.2))
+
+
+## Black in her last act; what glows on her keeps its light in the dark.
+static func s_ink(m, _rig, F) -> void:
+	var mat: ShaderMaterial = m._sprite.material
+	var black: bool = F.stage == 3
+	if mat.get_meta("black", false) != black:
+		mat.set_meta("black", black)
+		mat.set_shader_parameter("ink", Rig.black() if black else Rig.inks())
+	var c: Color = m._sprite.modulate
+	mat.set_shader_parameter("dark", Vector3(maxf(0.3, c.r), maxf(0.3, c.g), maxf(0.3, c.b)) if c.g < 0.95 else Vector3.ONE)
 
 
 ## The one small flame of the top: where on the floor, how strong. The new place's own (quiet_anew.gd: under its bell, on the stand or where it rolled);

@@ -18,6 +18,10 @@ var _of := 0
 var _away := 0.0
 var _worst := 0.0
 var _slip := 0.0
+var reach := 2.0
+var _move := ""
+var _saw := false
+var _late := 0.0
 
 
 func run(main, hero, b, at: Vector2, d: String) -> void:
@@ -58,14 +62,19 @@ func run(main, hero, b, at: Vector2, d: String) -> void:
 	var flasks := 0
 	var tol: Array = []
 	var was := ""
-	var ms := 0.0
+	F.cost.fill(0)
+	var tex0 := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)
+	var tex := 0.0
+	var draws := 0.0
 	var frames := 0
 	while t < secs and is_instance_valid(boss) and not boss.dead and h.alive and F.stage <= last_act and not (last_act == 1 and F.move == "drop" and F.t > 1.9):
 		await _frame()
 		var dt: float = M.get_process_delta_time()
 		t += dt
-		ms += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+		_jump(t)
 		frames += 1
+		tex = maxf(tex, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED))
+		draws = maxf(draws, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 		if F.move != was:
 			was = F.move
 			tol.append([was, t])
@@ -79,6 +88,7 @@ func run(main, hero, b, at: Vector2, d: String) -> void:
 			M.loot.drink()
 			flasks += 1
 		_face_seen(t)
+		_sides(t)
 		_play(dt)
 	_go(Vector2.ZERO)
 	h.auto_attack = false
@@ -87,11 +97,22 @@ func run(main, hero, b, at: Vector2, d: String) -> void:
 		did[q[0]] = int(did.get(q[0], 0)) + 1
 	if _of > 0:
 		print("MOTHHEAD her brow and both eyes in the free part of the picture in %.1f of 100 frames she is at the tower (%d); the longest away %.2f s" % [100.0 * _seen / _of, _of, _worst])
-	print("MOTHFIGHT END %d: %.1f s: %s; his life %d%%; worst blow %.1f%%; flasks %d; script %.2f ms a frame; moves %s" % [Engine.get_process_frames(), t, "SHE IS DEAD" if boss.dead else ("HE FELL" if not h.alive else "act %d over or time" % last_act), roundi(100.0 * (h.life + h.barrier) / full), worst * 100.0, flasks, ms / maxi(1, frames), did])
+	print("MOTHFIGHT END %d: %.1f s: %s; his life %d%%; worst blow %.1f%%; flasks %d; moves %s" % [Engine.get_process_frames(), t, "SHE IS DEAD" if boss.dead else ("HE FELL" if not h.alive else "act %d over or time" % last_act), roundi(100.0 * (h.life + h.barrier) / full), worst * 100.0, flasks, did])
+	print("MOTHCOST script a frame: her rules %.2f ms, her body %.2f ms (each of %d pictures %.2f), what lies and flies %.2f ms; pictures held %.1f MB at first, %.1f at most; %d draw calls at most" % [F.cost[0] / 1000.0 / frames, F.cost[1] / 1000.0 / frames, F.cost[3], F.cost[1] / 1000.0 / maxi(1, F.cost[3]), F.cost[2] / 1000.0 / frames, tex0 / 1048576.0, tex / 1048576.0, draws])
 	var u := 0.0
 	while u < (6.0 if boss.dead else 0.4):
 		await _frame()
 		u += M.get_process_delta_time()
+
+
+## (a film: her next act comes in time, `--jumps=27,50,68`: her life goes to its end by then, the blow that ends it his own)
+func _jump(t: float) -> void:
+	if M._arg("jumps") == "":
+		return
+	var at: PackedStringArray = M._arg("jumps").split(",")
+	if F.stage <= at.size() and t > float(at[F.stage - 1]) and boss.life > F.life_floor(boss) + boss.max_life * 0.004:
+		boss.life = F.life_floor(boss) + boss.max_life * 0.004
+		F._last_life = boss.life
 
 
 func _frame() -> void:
@@ -124,18 +145,48 @@ func _face_seen(t: float) -> void:
 		_worst = maxf(_worst, _away)
 
 
+# --- left and right: the side her pass hangs on, as her live limbs have it, against the side her rules and her shadow say ---
+var _lat := [0.0, 0.0]
+
+
+func _sides(t: float) -> void:
+	if F.move != "pass":
+		if _lat[1] - _lat[0] > 0.5:
+			var low: float = _lat[1] if F._side > 0.0 else -_lat[0]
+			var high: float = -_lat[0] if F._side > 0.0 else _lat[1]
+			print("MOTHSIDES %s at %.1f s: her low side (%s) reaches %.1f tiles off her line, her high side %.1f" % ["OK" if low > high + 0.3 else "WRONG", t, "right" if F._side > 0.0 else "left", low, high])
+		_lat = [0.0, 0.0]
+		return
+	var rig = Anew.rig_of(boss)
+	if rig == null or not rig.has_meta("posed") or F.up > 6.0:
+		return
+	var D: Vector2 = F.K["dir"]
+	if Vector2.from_angle(rig.get_meta("yaw")).dot(D) < 0.98:
+		return
+	var P: Dictionary = F.low_points(boss, rig, true)
+	for k in P:
+		var x: float = (P[k] - (rig.get_meta("at") as Vector2)).dot(Vector2(-D.y, D.x))
+		_lat = [minf(_lat[0], x), maxf(_lat[1], x)]
+
+
 # --- the hand that plays him ---
 
 func _play(dt: float) -> void:
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
+	h.auto_whirl = false
 	var p: Vector2 = h.world
 	_n += 1
-	# (a middling hand sees it late, and now and then not at all; one who never dodges only fights)
-	_slip -= dt
-	if hand == "middling" and _slip < -1.6:
-		_slip = 0.75 if randf() < 0.42 else 0.0
-	var wits: float = {"good": 0.75, "middling": 0.42}.get(hand, 0.0)
+	# (a middling hand sees four blows in seven, and those a third of a second after they begin; one who never dodges only fights)
+	var id: String = F.move + str(F.K.get("i", F.K.get("n", "")))
+	if id != _move:
+		_move = id
+		_saw = randf() < 0.57
+		_late = 0.0
+	_late += dt
+	if hand == "middling":
+		_slip = 0.0 if _saw and _late > 0.30 or F.move == "legs" and _saw else 1.0
+	var wits: float = {"good": 0.75, "middling": 0.6}.get(hand, 0.0)
 	# (THE PASS: under her, toward her, as she is on him)
 	if F.move == "pass" and hand != "never" and _slip <= 0.0 and F.K.has("dir") and F.danger(boss, p, 2.0):
 		var D: Vector2 = F.K["dir"]
@@ -175,7 +226,27 @@ func _play(dt: float) -> void:
 		h._turn((F.pos - p).normalized())
 		return
 	var to: Vector2 = F.pos - p
+	if F.move == "cocoon":
+		# (the ropes, while there is time)
+		for q in F.ropes:
+			if q[2]:
+				var at := Geometry2D.get_closest_point_to_segment(p, q[0], q[1])
+				if at.distance_to(p) > 0.7:
+					_go(at - p)
+				else:
+					h.auto_attack = true
+				return
 	var spot: Vector2 = F.pos
+	if reach > 3.0 and F.move != "cling":
+		# (one who fights from further off)
+		if to.length() > reach + 0.6 and not F.danger(boss, p + to.normalized() * 0.6, 0.5):
+			_go(to)
+		elif to.length() < reach - 1.4 and p.distance_to(top) < 6.8:
+			_go(-to)
+		h._turn(to.normalized())
+		h.auto_attack = to.length() < reach + 1.4
+		h.auto_whirl = h.auto_attack
+		return
 	if F.move == "cling":
 		spot = F.pos + boss.face * 1.5
 	elif F.move == "claw" or F.move == "stuck":
@@ -191,3 +262,4 @@ func _play(dt: float) -> void:
 		return
 	h._turn(to.normalized())
 	h.auto_attack = true
+	h.auto_whirl = M._arg("frames") == ""
