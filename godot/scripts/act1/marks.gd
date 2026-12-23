@@ -462,7 +462,12 @@ static func spots(P, p: Dictionary) -> void:
 static func _dots(P, at: Vector2, px: Dictionary, c: CanvasItem = null) -> void:
 	var on: CanvasItem = c if c != null else P
 	var base := Iso.to_screen(at.x, at.y).round()
+	# (none outside the screen: a lane runs far past it: docs/audit/2026-12-23/frame/NUMBERS.md)
+	var view: Rect2 = (on.get_global_transform_with_canvas().affine_inverse() * on.get_viewport_rect()).grow(2.0)
+	view.position -= base
 	for q in px:
+		if not view.has_point(q):
+			continue
 		on.draw_rect(Rect2(base.x + q.x, base.y + q.y, 1.0, 1.0), px[q])
 
 
@@ -488,6 +493,23 @@ static func _pen(px: Dictionary, x: float, y: float, c: Color, under := false) -
 ## broken up where the boulder has been (`gone`), `long` tiles, `half` its half width: its edges dashed in the enemy's pink, its
 ## chevrons pointing down it every tile.
 static func _lane(d: Vector2, k: float, gone: float, long: float, half: float) -> Dictionary:
+	# (whole and not yet run along, it is the same frame after frame while it is waited in: kept, and only read)
+	var still := k >= 1.0 and gone <= 0.8
+	var key := [d, long, half]
+	if still and _lanes.has(key):
+		return _lanes[key]
+	var px := _lane_made(d, k, gone, long, half)
+	if still:
+		if _lanes.size() >= 16:
+			_lanes.clear()
+		_lanes[key] = px
+	return px
+
+
+static var _lanes := {}
+
+
+static func _lane_made(d: Vector2, k: float, gone: float, long: float, half: float) -> Dictionary:
 	var px := {}
 	var nrm := Vector2(-d.y, d.x)
 	var start := 0.8
