@@ -2055,26 +2055,38 @@ func _place2(s: Sprite2D, key: String) -> void:
 
 
 ## The runs of pictures, each at its own pace (frame floor(t * fps) mod n; "" shows nothing).
+## (THE FRAME MADE LIGHTER, docs/audit/2026-12-23/frame/NUMBERS.md: those of one pace change together, so each pace is asked once a frame whether
+## it has come to its next picture, and only then each of its things)
+var _paces := {}
+var _paces_n := -1
+
+
 func _run2() -> void:
-	for a in _anim:
-		# (the same picture as last frame: nothing to ask)
-		var step := int(floorf(_t * a["fps"]))
-		if a.get("step") == step:
+	if _paces_n != _anim.size():
+		_paces_n = _anim.size()
+		_paces.clear()
+		for a in _anim:
+			(_paces.get_or_add(float(a["fps"]), [null, []])[1] as Array).append(a)
+	for fps in _paces:
+		var step := int(floorf(_t * fps))
+		var pace: Array = _paces[fps]
+		if pace[0] == step:
 			continue
-		a["step"] = step
-		var frames: Array = a["frames"]
-		var key := str(frames[posmod(step, frames.size())])
-		if key == a["shown"]:
-			continue
-		a["shown"] = key
-		var s: Sprite2D = a["node"]
-		if key == "" or not _pics.has(key):
-			s.set_meta("blank", true)
-			s.visible = false
-			continue
-		s.set_meta("blank", false)
-		s.visible = not s.get_meta("hid", false) and not s.get_meta("fog", false)
-		_place2(s, key)
+		pace[0] = step
+		for a in pace[1]:
+			var frames: Array = a["frames"]
+			var key := str(frames[posmod(step, frames.size())])
+			if key == a["shown"]:
+				continue
+			a["shown"] = key
+			var s: Sprite2D = a["node"]
+			if key == "" or not _pics.has(key):
+				s.set_meta("blank", true)
+				s.visible = false
+				continue
+			s.set_meta("blank", false)
+			s.visible = not s.get_meta("hid", false) and not s.get_meta("fog", false)
+			_place2(s, key)
 
 
 ## The recorded dark: its veil with every hole cut (each an ellipse r by ry, its own strength), the hero's pool cut round him
