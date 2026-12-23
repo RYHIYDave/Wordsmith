@@ -1,4 +1,4 @@
-// THE HOLLOW STAG, FROM THE OUTLINE UP (the second figure; the first is art/stag_anew.ts). STILLS so far: his keys are at the foot; how he moves comes after.
+// THE HOLLOW STAG, FROM THE OUTLINE UP (the figure of the fight; the first is art/stag_anew.ts). How he moves: art/stag_bull_moves.ts.
 // His picks stand (head of art/hollow_stag.ts): “Huge: elk-sized, antlers towering”; “The eye blinking in its open ribs”; “Half rotted: hide hanging, bone and
 // roots showing”; “Restless, stamping, snorting”; “Gold, like the Drowned Eye's”; “Not a gory zombie”; “Roots drag it down into the ground”.
 // A WEDGE, NOT A TABLE: a bull elk with a bison's shoulders, his head carried under the line of them. HOLLOW FOR REAL: between shoulder and hip there are only
@@ -16,18 +16,18 @@ import type { PaintView } from './skin';
 import { add, cross, dot, len, lerp3, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
 
-const mixn = (a: number, b: number, k: number): number => a + (b - a) * k;
-const clamp = (v: number, a = 0, b = 1): number => Math.max(a, Math.min(b, v));
-const sm = (k: number): number => { const v = clamp(k); return v * v * (3 - 2 * v); };
-const cat = (q: readonly V3[], u: number): V3 => { const n = q.length - 1, i = Math.min(n - 1, Math.max(0, Math.floor(u * n))), t = u * n - i, a = q[Math.max(0, i - 1)], b = q[i], c = q[i + 1], d = q[Math.min(n, i + 2)]; return [0, 1, 2].map((e) => 0.5 * (2 * b[e] + (c[e] - a[e]) * t + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * t * t + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * t ** 3)) as unknown as V3; };
-export const BULL_CANVAS = { w: 560, h: 430, ax: 270, ay: 330 } as const;
+export const mixn = (a: number, b: number, k: number): number => a + (b - a) * k;
+export const clamp = (v: number, a = 0, b = 1): number => Math.max(a, Math.min(b, v));
+export const sm = (k: number): number => { const v = clamp(k); return v * v * (3 - 2 * v); };
+export const cat = (q: readonly V3[], u: number): V3 => { const n = q.length - 1, i = Math.min(n - 1, Math.max(0, Math.floor(u * n))), t = u * n - i, a = q[Math.max(0, i - 1)], b = q[i], c = q[i + 1], d = q[Math.min(n, i + 2)]; return [0, 1, 2].map((e) => 0.5 * (2 * b[e] + (c[e] - a[e]) * t + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * t * t + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * t ** 3)) as unknown as V3; };
+export const BULL_CANVAS = { w: 700, h: 580, ax: 350, ay: 430 } as const;
 
 // --- WHAT HE IS MADE OF: the darkest and the lightest thing in the wood; gold only the eye and what it lights ------------------------------
 const HIDE = ramp7('#090814', '#100f20', '#191a2e', '#252c40', '#395058', '#648a86', '#b4d6c6');
 const WOOD = ramp7('#08070f', '#110f1c', '#1c1a29', '#2a2a39', '#434955', '#71827f', '#b9cdbf');
 const PALE = ramp7('#262440', '#413f5e', '#6a6a86', '#9a9ca6', '#c8c8be', '#e8e6d2', '#fffeee');
 const HORN = ramp7('#1f1e38', '#383954', '#5c6078', '#8b9198', '#b9bcb2', '#dddcc8', '#fcfae6');
-const ROOT = ramp7('#110a22', '#1e1234', '#301d4a', '#472d62', '#654681', '#8c6ca4', '#cdb4da');
+export const ROOT = ramp7('#110a22', '#1e1234', '#301d4a', '#472d62', '#654681', '#8c6ca4', '#cdb4da');
 const MANE = ramp7('#070610', '#0d0c1a', '#151626', '#212738', '#323f4c', '#566d74', '#93a8a6');
 const BEARD = ramp7('#1a1d2c', '#2b323e', '#434d55', '#626f70', '#89968f', '#b2bcac', '#dfe4d0');
 const FUNGUS = ramp7('#1f1b30', '#393347', '#5a5462', '#837d80', '#aca69c', '#d3ccba', '#f6f0dc');
@@ -35,6 +35,8 @@ const HOOF = ramp7('#090814', '#13121f', '#1f1e30', '#302f44', '#4c4e62', '#7c84
 const LEAF = ramp7('#1c1220', '#33202a', '#523236', '#74493e', '#956444', '#b4865a', '#d8b888');
 const VOID = ramp7('#0b0618', '#120a24', '#1a1032', '#241642', '#301e52', '#3e2a64', '#503a78');
 const GOLD = ramp7('#4a2030', '#78342c', '#a8582c', '#d08434', '#eeb04a', '#ffd87c', '#fff4c8');
+/** The ground, and what lies on it and stands in it. */
+export const EARTHY = { earth: ramp7('#120c1e', '#22162a', '#382330', '#543738', '#765242', '#9c7450', '#c89e6c'), turf: ramp7('#0e1822', '#17242a', '#24342a', '#36482e', '#4c5e36', '#667640', '#8a9452'), split: ramp7('#2a1c34', '#4a323e', '#745044', '#a27a54', '#cba66e', '#ecd49c', '#fff4d0'), needle: ramp7('#1e1428', '#382430', '#5a3a30', '#805636', '#a87c40', '#ccaa58', '#ecd68c'), leaf: LEAF };
 /** The eye: old ivory, wet. (Six places of their own: the game lays iris and slit on them.) */
 export const IVORY: readonly RGB[] = ramp7('#4a3434', '#7a5a4a', '#ab8a68', '#d2b88c', '#eedcb4', '#fffbe6');
 const IRIS: readonly RGB[] = ramp7('#8a3c14', '#e08a1c', '#ffd048');
@@ -54,6 +56,8 @@ export interface Bull {
   swing: V3; wind: V3;
   /** Clods thrown up round a hoof (0 none): [which, how far on]. */
   torn?: readonly [number, number]; steam?: number;
+  /** His ribs spread (1: thrown wide open; below 0 drawn shut); his eye turned up, white (0 to 1); how what hangs from him is flung: each beard, then mane, coat, rags (HANGS; dots a dot of its length). */
+  spread?: number; white?: number; hang?: readonly V3[];
 }
 export const FEET: readonly V3[] = [[24, -15, 0], [16, 15, 0], [-66, -12, 0], [-72, 12, 0]];
 const TOPS: readonly V3[] = [[14, -13, 70], [14, 13, 70], [-60, -8, 60], [-60, 8, 60]];
@@ -61,7 +65,7 @@ const LOW: readonly V3[] = [[1.0, 0, 28], [1.0, 0, 28], [-7, 0, 27], [-7, 0, 27]
 const BONE: readonly (readonly [number, number])[] = [[23, 23], [23, 23], [23, 21], [23, 21]];
 const MID: V3 = [-22, 0, 84], PIV: V3 = [0, 0, 60];
 interface Frame { at: V3; f: V3; l: V3; u: V3; p: (v: V3) => V3; q: (v: V3) => V3 }
-interface Bones { W: (p: V3) => V3; V: (v: V3) => V3; root: V3; H: Frame; legs: V3[][]; hoof: { f: V3; u: V3 }[]; P: Bull }
+export interface Bones { W: (p: V3) => V3; V: (v: V3) => V3; root: V3; H: Frame; legs: V3[][]; hoof: { f: V3; u: V3 }[]; P: Bull }
 export function bullBones(P: Bull): Bones {
   const V = (v: V3): V3 => turn(v, P.yaw, P.pitch, P.roll);
   const W = (p: V3): V3 => { const k = clamp((p[0] - MID[0]) / 26, -1, 1), g = 0.5 * Math.sign(k) * Math.abs(k) ** 0.6, q = add(MID, turn(sub(p, MID), P.twist * g, P.bend * g, 0)); return add(add(V(sub(q, PIV)), PIV), [P.x, 0, P.z]); };
@@ -81,7 +85,7 @@ export function bullBones(P: Bull): Bones {
 // --- HIS ANTLERS: each as wide as he is long, thrown out and forward; no two boughs alike ---------------------------------------------------
 interface Bough { p: V3[]; r0: number; r1: number }
 const R = (s: 1 | -1, ps: readonly (readonly [number, number, number])[]): V3[] => ps.map(([x, y, z]) => [x - 2, s * y, z + 3]);
-const LEFT: Bough[] = [
+export const LEFT: Bough[] = [
   { p: R(1, [[0, 5, 2], [-7, 17, 12], [-13, 35, 27], [-11, 53, 50], [0, 66, 76], [14, 71, 101], [27, 64, 122]]), r0: 6.8, r1: 1.0 },
   { p: R(1, [[-2, 9, 6], [12, 17, 7], [30, 20, 13], [44, 15, 30]]), r0: 4.0, r1: 0.7 },
   { p: R(1, [[-11, 29, 21], [5, 37, 27], [21, 41, 44], [28, 35, 66]]), r0: 4.0, r1: 0.7 },
@@ -92,7 +96,7 @@ const LEFT: Bough[] = [
   { p: R(1, [[24, 40, 52], [37, 45, 58], [43, 42, 72]]), r0: 1.8, r1: 0.6 },
   { p: R(1, [[22, 19, 10], [32, 27, 9], [43, 30, 16]]), r0: 1.7, r1: 0.6 },
 ];
-const RIGHT: Bough[] = [
+export const RIGHT: Bough[] = [
   { p: R(-1, [[0, 5, 2], [-5, 19, 14], [-12, 38, 31], [-12, 57, 52], [-1, 71, 76], [15, 73, 98], [24, 62, 117]]), r0: 7.2, r1: 1.1 },
   { p: R(-1, [[-2, 10, 8], [14, 23, 6], [31, 30, 13], [43, 27, 30]]), r0: 4.2, r1: 0.7 },
   // (a great limb broken off, its end split and pale)
@@ -107,6 +111,10 @@ const RIGHT: Bough[] = [
 ];
 const BEARDS: readonly (readonly [1 | -1, number, number, number])[] = [[1, 0, 0.42, 30], [1, 0, 0.66, 22], [1, 1, 0.6, 15], [1, 3, 0.4, 26], [1, 5, 0.55, 18], [1, 2, 0.5, 14], [-1, 0, 0.4, 34], [-1, 0, 0.6, 24], [-1, 1, 0.6, 13], [-1, 2, 0.45, 20], [-1, 5, 0.45, 27], [-1, 7, 0.6, 15]];
 
+/** What hangs from him, for the reckoning of how it swings: where from, how long (each beard; his mane; his coat; the rags on his spine). */
+export const hangs = (B: Bones): { at: V3; long: number }[] => [...BEARDS.map(([s, i, u, L]) => ({ at: B.H.q(cat((s > 0 ? LEFT : RIGHT)[i].p, u)), long: L })), { at: B.H.p([-4, 0, -7]), long: 30 }, { at: B.W([22, 0, 62]), long: 20 }, { at: B.W([-26, 0, 88]), long: 14 }];
+export const HANGS = { mane: BEARDS.length, coat: BEARDS.length + 1, rag: BEARDS.length + 2, n: BEARDS.length + 3 } as const;
+
 // --- HIS RIBS: fingers of two hands ---------------------------------------------------------------------------------------------------------
 /** How far back on his spine each leaves it, how long it is (1: to his breastbone), how far out it bends, how it leans back. */
 const RIBS: Record<'l' | 'r', readonly (readonly [number, number, number, number])[]> = {
@@ -116,14 +124,31 @@ const RIBS: Record<'l' | 'r', readonly (readonly [number, number, number, number
 const spineZ = (x: number): number => mixn(103, 75, clamp((x - 2) / -56)) + 2 * Math.sin(clamp((x - 2) / -56) * Math.PI);
 const ribPath = (B: Bones, s: 1 | -1, [x, , out, back]: readonly [number, number, number, number], u0: number, u1: number): V3[] => {
   const top = spineZ(x) - 2, bot = mixn(43, 48, clamp(x / -52));
-  return Array.from({ length: 9 }, (_, k) => { const u = mixn(u0, u1, k / 8), a = u * Math.PI * 0.98; return B.W([x - back * Math.sin(a * 0.9) - 5 * u, s * (2.5 + out * Math.sin(a) ** 0.85), top - (top - bot) * (0.5 - 0.5 * Math.cos(a)) - 2 * u]); });
+  return Array.from({ length: 9 }, (_, k) => { const u = mixn(u0, u1, k / 8), a = u * Math.PI * 0.98; return B.W([x - back * Math.sin(a * 0.9) - 5 * u, s * (2.5 + out * (1 + 0.62 * (B.P.spread ?? 0)) * Math.sin(a) ** 0.85), top - (top - bot) * (0.5 - 0.5 * Math.cos(a)) - 2 * u]); });
 };
 /** The fingers of the lower hand: broken ends still held by the root that runs where his breastbone was. [as RIBS; how high each reaches] */
 const FINGERS: readonly (readonly [1 | -1, readonly [number, number, number, number], number])[] = [[-1, [-12, 1, 23, -3], 0.66], [-1, [-21, 1, 24, 2], 0.78], [-1, [-32, 1, 23, 5], 0.7], [1, [-10, 1, 22, -4], 0.74], [1, [-19, 1, 24, 0], 0.64], [1, [-29, 1, 24, 6], 0.8], [1, [-36, 1, 22, 7], 0.72]];
 const EYE_AT: V3 = [-31, 0, 70], EYE_R = 13;
 
+const EYE_BACK = -10;
+/** SEEN FROM THREE QUARTERS BEFORE HIM NO RIB CROSSES HIS EYE: how much further along his spine each one stands, from that side; found once, as he stands. */
+const ASIDE = new Map<string, number[]>();
+function aside(view: PaintView): number[] {
+  const had = ASIDE.get(view);
+  if (had) return had;
+  const V = viewOf(view), out: number[] = [], B = bullBones(STAND), e = V.eye, eye = add(add(B.W(EYE_AT), [EYE_BACK, 0, 0]), mul(e, 7)), [ex, ey] = V.at(eye);
+  const all: (readonly [1 | -1, readonly [number, number, number, number], number, number])[] = [...([1, -1] as const).flatMap((s) => RIBS[s > 0 ? 'l' : 'r'].map((Q) => [s, Q, 0, Q[1]] as const)), ...FINGERS.map(([s, Q, u]) => [s, Q, 1, u] as const)];
+  for (const [s, Q, u0, u1] of all) {
+    let best = 0, most = -1;
+    if (e[0] > 0.2 && e[0] < 0.9 && s * e[1] > 0) for (const d of [0, -4, 4, -8, 8, -12, 12, -16]) { const far = Math.min(...ribPath(B, s, [Q[0] + d, Q[1], Q[2], Q[3]], u0, u1).map((p) => { const [x, y] = V.at(p); return Math.hypot(x - ex, y - ey); })); if (far > 13.5) { best = d; break; } if (far > most) { most = far; best = d; } }
+    out.push(best);
+  }
+  ASIDE.set(view, out);
+  return out;
+}
+
 // --- HIM ------------------------------------------------------------------------------------------------------------------------------------
-interface Built { b: Solid7; m: Record<string, number>; eye: V3; ribs: V3[][] }
+export interface Built { b: Solid7; m: Record<string, number>; eye: V3; ribs: V3[][] }
 export function bullSolid(B: Bones, view: PaintView): Built {
   const b = new Solid7(), { W, V, H, P } = B, side = V([0, 1, 0]), fw = V([1, 0, 0]), up = V([0, 0, 1]), toEye = viewOf(view).eye;
   const m = {
@@ -131,17 +156,21 @@ export function bullSolid(B: Bones, view: PaintView): Built {
     pale: b.stuff({ ramp: PALE, gain: 1.15, lift: 0.04, edge: true, whole: 3 }), rib: b.stuff({ ramp: PALE, gain: 1.35, lift: -0.06, edge: true, whole: 3 }), horn: b.stuff({ ramp: HORN, gain: 1.25, lift: 0.02, edge: true, bold: 1.3 }), root: b.stuff({ ramp: ROOT, gain: 1.3, lift: -0.05, gloss: 0.92, shine: 2 }),
     mane: b.stuff({ ramp: MANE, gain: 1.35, lift: -0.03, gloss: 0.9, shine: 1, bold: 1.1 }), beard: b.stuff({ ramp: BEARD, gain: 1.1, bold: 1.1 }), fungus: b.stuff({ ramp: FUNGUS, gain: 1.2, lift: 0.12, edge: true }),
     dark: b.stuff({ ramp: WOOD, gain: 1.2, lift: -0.24, whole: 4 }), hoof: b.stuff({ ramp: HOOF, gain: 1.2, gloss: 0.92, shine: 2 }), leaf: b.stuff({ ramp: LEAF, gain: 1.1, bold: 1.6 }), pit: b.stuff({ ramp: VOID, lift: -0.45, takes: 0 }), inner: b.stuff({ ramp: VOID, gain: 0.8, lift: -0.02 }),
-    eye: b.stuff({ ramp: [...IVORY, IVORY[5]], takes: 0, glows: true, gain: 0.95, lift: 0.03 }), lid: b.stuff({ ramp: ramp7('#0b0618', '#140a24', '#201234', '#301c46', '#48305e', '#6c4e80', '#a88cb4'), gain: 1.25, lift: -0.15, takes: 0.2, edge: true }), face: b.stuff({ ramp: PALE, gain: 0.95, lift: 0.15, edge: true, whole: 3 }), steam: b.stuff({ ramp: BEARD, glows: true, lift: 0.1 }),
+    eye: b.stuff({ ramp: [...IVORY, IVORY[5]], takes: 0, glows: true, gain: 0.95, lift: 0.03 + 0.32 * (P.white ?? 0) }), lid: b.stuff({ ramp: ramp7('#0b0618', '#140a24', '#201234', '#301c46', '#48305e', '#6c4e80', '#a88cb4'), gain: 1.25, lift: -0.15, takes: 0.2, edge: true }), face: b.stuff({ ramp: PALE, gain: 0.95, lift: 0.15, edge: true, whole: 3 }), steam: b.stuff({ ramp: BEARD, glows: true, lift: 0.1 }),
   };
   b.fire = GOLD;
   const h = (i: number, j: number): number => hash(i, j, 211);
+  // (where the eye is seen: seen from three quarters before him his coat parts there and lies back, so that all of it shows)
+  const before = toEye[0] * fw[0] + toEye[1] * fw[1], eye = add(add(W(EYE_AT), add(P.swing, mul(fw, before > 0.2 && before < 0.9 ? EYE_BACK : 0))), mul(toEye, 7 + 9 * Math.max(0, P.spread ?? 0))), at = viewOf(view).at, [mx, my] = at(eye);
+  const parts = (p: V3, reach: number): boolean => { if (before < 0.2 || before > 0.9) return false; const [x, y] = at(p); return Math.hypot(x - mx, y - my) < reach; };
   const G = 13;
   type Ring = readonly [number, number, number, number, number?];
   const skinAt = (T: readonly Ring[], u: number, a: number, k = 1): V3 => { const i = Math.min(T.length - 2, Math.floor(u)), f = u - i, q = (j: 0 | 1 | 2 | 3): number => mixn(T[i][j], T[i + 1][j], f), c = Math.cos(a), t = Math.sin(a), peak = mixn(T[i][4] ?? 0, T[i + 1][4] ?? 0, f); return W([q(0), t * q(3) * k * (c > 0.35 ? 1 - 0.45 * (c - 0.35) : c < -0.4 ? 1 + 0.3 * (c + 0.4) : 1), q(1) + c * q(2) * k + (c > 0.75 ? peak * (c - 0.75) * 4 : 0)]); };
   const trunk = (name: string, mt: number, T: readonly Ring[], n = G): void => b.loft(name, mt, T.map((_, i) => Array.from({ length: n }, (_q, j) => skinAt(T, Math.min(i, T.length - 1.0001), (j / n) * Math.PI * 2))), { cap: [true, true] });
   /** A wet lock: from `p`, `d` the way it lies, `n` out of him; its end lifted. */
-  const lock = (name: string, mt: number, p: V3, d: V3, n: V3, long: number, wide: number, lift: number, dk: number, blow = 1): void => {
-    const w = norm(cross(n, d)), g = add(mul(d, long), add(mul(n, lift), mul(P.wind, 0.045 * long * blow))), mid = add(p, add(mul(g, 0.45), mul(n, lift * 0.35))), tip = add(p, g), r = add(p, mul(d, -long * 0.12));
+  const lock = (name: string, mt: number, p: V3, d: V3, n: V3, long: number, wide: number, lift: number, dk: number, blow = 1, of: number = HANGS.coat): void => {
+    // (flung, it is no longer than it is)
+    const w = norm(cross(n, d)), g0 = add(mul(d, long), mul(P.hang ? P.hang[of] : P.wind, (P.hang ? 1 : 0.045) * long * blow)), g = add(mul(g0, long / Math.max(long, len(g0))), mul(n, lift)), mid = add(p, add(mul(g, 0.45), mul(n, lift * 0.35))), tip = add(p, g), r = add(p, mul(d, -long * 0.12));
     b.tri(name, mt, add(r, mul(w, -wide * 0.7)), add(mid, mul(w, -wide)), add(mid, mul(w, wide * 0.15)), dk); b.tri(name, mt, add(r, mul(w, -wide * 0.7)), add(mid, mul(w, wide * 0.15)), add(r, mul(w, wide * 0.7)), dk);
     b.tri(name, mt, add(r, mul(w, wide * 0.7)), add(mid, mul(w, wide * 0.15)), add(mid, mul(w, wide)), dk - 0.09); b.tri(name, mt, add(mid, mul(w, -wide)), tip, add(mid, mul(w, wide * 0.15)), dk); b.tri(name, mt, add(mid, mul(w, wide * 0.15)), tip, add(mid, mul(w, wide)), dk - 0.09);
   };
@@ -155,10 +184,11 @@ export function bullSolid(B: Bones, view: PaintView): Built {
   for (let i = 0; i < 190; i++) {
     const u = 0.5 + 4.6 * h(i, 1), a = (h(i, 2) * 2 - 1) * Math.PI * 0.97, c = Math.cos(a), p = skinAt(FORE, u, a, 1.0), q = skinAt(FORE, u, a, 1.12), n = norm(sub(q, p)), big = h(i, 3) ** 2;
     const lay = norm(add(add([0, 0, -1], mul(fw, -0.55 - 0.3 * h(i, 4))), mul(n, -dot([0, 0, -1], n) * 0.95)), [0, 0, -1]);
+    if (parts(add(p, mul(lay, 8)), 24) || parts(p, 17)) continue;
     lock(`coat${i}`, m.fur, add(p, mul(n, 0.4)), lay, n, ((c < -0.5 ? 13 : 8.5) + 11 * big) * (u > 3 ? 0.55 : 1), 2.0 + 2.3 * big, 1.6 + 1.8 * h(i, 5), (h(i, 6) - 0.5) * 0.16, 0.5);
   }
   // (a crest of hair along the hump, standing)
-  for (let i = 0; i < 16; i++) { const x = 34 - i * 2.4 + h(i, 7), z = 111 + 7 * Math.sin((i / 15) * Math.PI) - (i > 10 ? (i - 10) * 1.6 : 0), n = up; lock(`crest${i}`, m.mane, W([x, (h(i, 8) - 0.5) * 6, z - 4]), norm(add(mul(fw, -0.75), mul(up, 0.55 + 0.3 * h(i, 9)))), n, 10 + 7 * h(i, 10), 2.2, 1, (h(i, 11) - 0.5) * 0.1, 0.8); }
+  for (let i = 0; i < 16; i++) { const x = 34 - i * 2.4 + h(i, 7), z = 111 + 7 * Math.sin((i / 15) * Math.PI) - (i > 10 ? (i - 10) * 1.6 : 0), n = up; lock(`crest${i}`, m.mane, W([x, (h(i, 8) - 0.5) * 6, z - 4]), norm(add(mul(fw, -0.75), mul(up, 0.55 + 0.3 * h(i, 9)))), n, 10 + 7 * h(i, 10), 2.2, 1, (h(i, 11) - 0.5) * 0.1, 0.4); }
   // (a blade of bone worn through at the shoulder)
   for (const s of [1, -1]) { const p = (x: number, z: number, o = 0): V3 => W([x, s * (22.8 + o), z]); b.tri(`blade${s}`, m.pale, p(10, 97, -5), p(17, 88, -0.6), p(9, 74, 0.6)); b.tri(`blade${s}`, m.pale, p(10, 97, -5), p(9, 74, 0.6), p(5, 86, -1.6)); }
 
@@ -166,12 +196,12 @@ export function bullSolid(B: Bones, view: PaintView): Built {
   const sp = Array.from({ length: 9 }, (_, i) => { const x = 3 - i * 7.1; return { p: W([x, 0, spineZ(x)]), x: 3.4 - i * 0.08, y: 3.6 }; });
   b.loft('spine', m.wood, along(sp, up, 6), { cap: [true, true] });
   for (let i = 0; i < 8; i++) { const x = 1 - i * 7.0, z = spineZ(x) + 2; b.block(`knob${i}`, m.pale, W([x, 0, z]), mul(fw, 1.9), mul(side, 2.5), mul(up, 1.8)); b.loft(`thorn${i}`, m.pale, along([{ p: W([x, 0, z + 1]), x: 1.7, y: 1.3 }, { p: W([x - 3.4, 0, z + 7 + 4 * h(i, 12)]), x: 0.4, y: 0.4 }], fw, 4)); }
-  for (const s of [1, -1]) for (let i = 0; i < 5; i++) { const x = -1 - i * 9.5 - 2 * h(i, 13); lock(`rag${s}${i}`, m.hide, W([x, s * 3.5, spineZ(x) + 1]), norm(add(mul(side, s * 0.85), [0, 0, -0.75])), norm(add(up, mul(side, s))), 9 + 9 * h(i, s + 14), 3.6, 0.6, -0.04, 0.6); }
+  for (const s of [1, -1]) for (let i = 0; i < 5; i++) { const x = -1 - i * 9.5 - 2 * h(i, 13); lock(`rag${s}${i}`, m.hide, W([x, s * 3.5, spineZ(x) + 1]), norm(add(mul(side, s * 0.85), [0, 0, -0.75])), norm(add(up, mul(side, s))), 9 + 9 * h(i, s + 14), 3.6, 0.6, -0.04, 0.8, HANGS.rag); }
 
   // THE RIBS, and the eye in its net of roots
-  const eye = add(add(W(EYE_AT), P.swing), mul(toEye, 7)), ribs: V3[][] = [];
-  for (const s of [1, -1] as const) RIBS.r.forEach((_, i) => { const Q = RIBS[s > 0 ? 'l' : 'r'][i], L = ribPath(B, s, Q, 0, Q[1]); ribs.push(L); b.loft(`rib${s}_${i}`, m.rib, along(L.map((p, k) => ({ p, x: mixn(2.3, 1.3, k / 8) * (k === 8 ? 0.35 : 1), y: mixn(1.9, 1.2, k / 8) * (k === 8 ? 0.35 : 1) })), fw, 5, 30), { cap: [true, true], dk: (k) => (hash(i * 9 + k, s, 212) - 0.5) * 0.09 }); });
-  FINGERS.forEach(([s, Q, u], i) => { const L = ribPath(B, s, Q, 1, u); ribs.push(L); b.loft(`finger${i}`, m.rib, along(L.map((p, k) => ({ p, x: mixn(2.0, 1.3, k / 8) * (k === 8 ? 0.3 : 1), y: mixn(1.7, 1.1, k / 8) * (k === 8 ? 0.3 : 1) })), fw, 5, 30), { cap: [true, true] }); });
+  const ribs: V3[][] = [], off = aside(view);
+  for (const s of [1, -1] as const) RIBS.r.forEach((_, i) => { const Q0 = RIBS[s > 0 ? 'l' : 'r'][i], Q = [Q0[0] + off[(s > 0 ? 0 : 6) + i], Q0[1], Q0[2], Q0[3]] as const, L = ribPath(B, s, Q, 0, Q[1]); ribs.push(L); b.loft(`rib${s}_${i}`, m.rib, along(L.map((p, k) => ({ p, x: mixn(2.3, 1.3, k / 8) * (k === 8 ? 0.35 : 1), y: mixn(1.9, 1.2, k / 8) * (k === 8 ? 0.35 : 1) })), fw, 5, 30), { cap: [true, true], dk: (k) => (hash(i * 9 + k, s, 212) - 0.5) * 0.09 }); });
+  FINGERS.forEach(([s, Q0, u], i) => { const Q = [Q0[0] + off[12 + i], Q0[1], Q0[2], Q0[3]] as const, L = ribPath(B, s, Q, 1, u); ribs.push(L); b.loft(`finger${i}`, m.rib, along(L.map((p, k) => ({ p, x: mixn(2.0, 1.3, k / 8) * (k === 8 ? 0.3 : 1), y: mixn(1.7, 1.1, k / 8) * (k === 8 ? 0.3 : 1) })), fw, 5, 30), { cap: [true, true] }); });
   b.ball('eye', m.eye, eye, mul(fw, EYE_R), mul(side, EYE_R), mul(up, EYE_R), 10, 18);
   // (the lid: heavy, dark, drawn down toward his front: he glowers)
   const eh = norm([toEye[0], toEye[1], 0.12]), right = norm(cross([0, 0, 1], eh)), low = dot(fw, right) >= 0 ? 1 : -1, open = 1 - P.lid;
@@ -236,7 +266,7 @@ export function bullSolid(B: Bones, view: PaintView): Built {
   b.loft('neck', m.hide, neck, { cap: [true, true] });
   for (let i = 0; i < 74; i++) {
     const u = 0.4 + 5.2 * h(i, 41), k = Math.min(5, Math.floor(u)), j = Math.floor(h(i, 42) * 11), p = lerp3(neck[k][j], neck[k + 1][j], u - k), o = mul(neck[k].reduce((q, v) => add(q, v), [0, 0, 0] as V3), 1 / 11), n = norm(sub(p, o)), below = dot(n, up) < -0.1;
-    lock(`mane${i}`, m.mane, p, norm(add([0, 0, -1], add(mul(n, below ? 0.12 : 0.4), mul(fw, -0.22)))), n, (below ? 24 : 12) + 20 * h(i, 43) * (below ? 1.15 : 0.6) * (1 - u / 9), 2.0 + 1.9 * h(i, 44), 1.8, (h(i, 45) - 0.5) * 0.13);
+    lock(`mane${i}`, m.mane, p, norm(add([0, 0, -1], add(mul(n, below ? 0.12 : 0.4), mul(fw, -0.22)))), n, (below ? 24 : 12) + 20 * h(i, 43) * (below ? 1.15 : 0.6) * (1 - u / 9), 2.0 + 1.9 * h(i, 44), 1.8, (h(i, 45) - 0.5) * 0.13, below ? 0.9 : 0.5, HANGS.mane);
   }
 
   // HIS HEAD: a long skull; over one half of it the bark has grown like a mask; the sockets are empty
@@ -260,7 +290,7 @@ export function bullSolid(B: Bones, view: PaintView): Built {
   b.loft('mouth', m.pit, [[hp([5, 4.6, -3]), hp([5, -4.6, -3]), J([3, -4, 0]), J([3, 4, 0])], [hp([28, 2.2, -4.4]), hp([28, -2.2, -4.4]), J([22, -1.8, 0.6]), J([22, 1.8, 0.6])]], {});
   for (const s of [1, -1]) for (let i = 0; i < 5; i++) { const f = 9 + i * 3.8; b.tri(`tooth${s}${i}`, m.pale, hp([f, s * 3.8, -2.4]), hp([f + 2.6, s * 3.5, -2.8]), hp([f + 1.2, s * 3.5, -6]), 0.12); }
   // (his beard, wet)
-  for (let i = 0; i < 9; i++) lock(`chin${i}`, m.mane, J([4 + i * 2.4, (h(i, 46) - 0.5) * 4, -3]), norm(add([0, 0, -1], mul(H.f, -0.15))), H.f, 9 + 9 * h(i, 47), 1.7, 0.6, 0);
+  for (let i = 0; i < 9; i++) lock(`chin${i}`, m.mane, J([4 + i * 2.4, (h(i, 46) - 0.5) * 4, -3]), norm(add([0, 0, -1], mul(H.f, -0.15))), H.f, 9 + 9 * h(i, 47), 1.7, 0.6, 0, 1, HANGS.mane);
 
   // HIS ANTLERS
   for (const [s, C] of [[1, LEFT], [-1, RIGHT]] as const) C.forEach((g, i) => {
@@ -269,15 +299,15 @@ export function bullSolid(B: Bones, view: PaintView): Built {
     if (s < 0 && i === 2) { const e = ps[n], d = norm(sub(e.p, ps[n - 2].p)); for (let q = 0; q < 5; q++) b.tri(`broke${q}`, m.pale, add(e.p, mul(H.l, -3 + q * 1.3)), add(e.p, mul(H.l, -0.8 + q * 1.3)), add(add(e.p, mul(d, 5 + 6 * h(q, 48))), mul(H.l, -2 + q * 1.2)), 0.1); }
     if (i === 0) b.loft(`burr${s}`, m.horn, along([{ p: H.q([-1.5, s * 4, 4]), x: 8.2, y: 7.6 }, { p: H.q([-3, s * 7, 6.4]), x: 8.4, y: 7.8 }], H.f, 9), { cap: [true, true], dk: (_k, j) => (j % 2 ? -0.1 : 0.03) });
   });
-  BEARDS.forEach(([s, i, u, L], k) => { const g = (s > 0 ? LEFT : RIGHT)[i], at = H.q(cat(g.p, u)); for (let q = 0; q < 4; q++) lock(`moss${k}_${q}`, m.beard, add(at, [(q - 1.5) * 1.3, (h(k, q + 51) - 0.5) * 2, -mixn(g.r0, g.r1, u) * 0.6]), [0, 0, -1], norm(add(toEye, [0, 0, 0.001])), L * (0.55 + 0.5 * h(k, q + 55)), 1.35, 0.2, (h(k, q + 59) - 0.5) * 0.14, 1.5); });
+  BEARDS.forEach(([s, i, u, L], k) => { const g = (s > 0 ? LEFT : RIGHT)[i], at = H.q(cat(g.p, u)); for (let q = 0; q < 4; q++) lock(`moss${k}_${q}`, m.beard, add(at, [(q - 1.5) * 1.3, (h(k, q + 51) - 0.5) * 2, -mixn(g.r0, g.r1, u) * 0.6]), [0, 0, -1], norm(add(toEye, [0, 0, 0.001])), L * (0.55 + 0.5 * h(k, q + 55)), 1.35, 0.2, (h(k, q + 59) - 0.5) * 0.14, 1, k); });
   // (the last leaves on them)
   [[1, 0, 0.8], [1, 5, 0.9], [1, 3, 0.8], [1, 6, 0.7], [-1, 0, 0.85], [-1, 5, 0.75], [-1, 7, 0.9], [-1, 4, 0.8]].forEach(([s, i, u], k) => { const p = H.q(cat((s > 0 ? LEFT : RIGHT)[i].p, u)), d = norm([h(k, 61) - 0.5, h(k, 62) - 0.5, -0.9]), w = norm(cross(d, toEye)); b.quad(`leaf${k}`, m.leaf, p, add(p, add(mul(d, 3), mul(w, 2))), add(p, mul(d, 6.4)), add(p, add(mul(d, 3), mul(w, -2)))); });
   return { b, m, eye, ribs };
 }
 
 const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const ON_GROUND: readonly (readonly [number, number, number])[] = [[108, 74, 40], [160, 106, 48], [214, 156, 74]];
-const VAPOUR: readonly (readonly [number, number, number])[] = [[92, 98, 116], [136, 142, 154], [194, 196, 202]];
+export const ON_GROUND: readonly (readonly [number, number, number])[] = [[108, 74, 40], [160, 106, 48], [214, 156, 74]];
+export const VAPOUR: readonly (readonly [number, number, number])[] = [[92, 98, 116], [136, 142, 154], [194, 196, 202]];
 /** The iris and its slit on the ivory, by how far from the middle of his look a dot is. */
 export function lookAt(dx: number, dy: number): RGB | null {
   const r = Math.hypot(dx, dy);
@@ -287,24 +317,35 @@ export function lookAt(dx: number, dy: number): RGB | null {
   if (r < 7.0) return IRIS[0];
   return null;
 }
-export function paintBull(P: Bull, view: PaintView, look: readonly [number, number] | null = [0.6, 0.5], flat = false): { px: Px; ax: number; ay: number; eye: readonly [number, number] } {
-  const C = BULL_CANVAS, B = bullBones(P), S = bullSolid(B, view), st = stage(view, C.ax, C.ay, C), d = paint7(S.b, st, [], C.w, C.h, null), px = d.px, [ex, ey] = st.at(S.eye);
+export interface BullDrawn { px: Px; ax: number; ay: number; eye: readonly [number, number]; z: Float32Array | Float64Array | number[]; stuff: ArrayLike<number>; st: ReturnType<typeof stage>; m: Record<string, number>; B: Bones }
+export function paintBull(P: Bull, view: PaintView, look: readonly [number, number] | null = [0.6, 0.5], flat = false, o: { rim?: boolean; floor?: boolean; swallow?: boolean; more?: (b: Solid7, m: Record<string, number>, B: Bones) => void } = {}): BullDrawn {
+  const C = BULL_CANVAS, B = bullBones(P), S = bullSolid(B, view);
+  o.more?.(S.b, S.m, B);
+  if (o.swallow) { const keep = S.b.tris.filter((t) => t.p.some((p) => p[2] > 0)); S.b.tris.length = 0; S.b.tris.push(...keep); }
+  const st = stage(view, C.ax, C.ay, C), d = paint7(S.b, st, [], C.w, C.h, null), px = d.px, [ex, ey] = st.at(S.eye);
+  if (o.swallow) {
+    // (the floor has what is under it)
+    const bk = st.back;
+    for (let y = 0; y < C.h; y++) for (let x = 0; x < C.w; x++) { const k = y * C.w + x; if (d.stuff[k] >= 0 && bk[2][0] * (x + 0.5 - C.ax) + bk[2][1] * (y + 0.5 - C.ay) + bk[2][2] * d.z[k] < 0) { px.d[k * 4 + 3] = 0; d.stuff[k] = -1; } }
+    for (let k = 0; k < C.w * C.h; k++) if (d.stuff[k] < 0 && px.d[k * 4 + 3] && ![k - 1, k - C.w].some((j) => d.stuff[j] >= 0)) px.d[k * 4 + 3] = 0;
+  }
+  const out: BullDrawn = { px, ax: C.ax, ay: C.ay, eye: [ex, ey], z: d.z, stuff: d.stuff, st, m: S.m, B };
   const put = (i: number, c: readonly number[], a = 255): void => { px.d[i * 4] = c[0]; px.d[i * 4 + 1] = c[1]; px.d[i * 4 + 2] = c[2]; px.d[i * 4 + 3] = a; };
   for (let i = 0; i < C.w * C.h; i++) {
     if (d.stuff[i] !== S.m.eye) continue;
-    const x = (i % C.w) + 0.5, y = Math.floor(i / C.w) + 0.5, q = look ? lookAt(x - ex - look[0] * 3.2, y - ey - look[1] * 2.4 - 1.5) : null;
+    const x = (i % C.w) + 0.5, y = Math.floor(i / C.w) + 0.5, q = look ? lookAt(x - ex - look[0] * 3.2, y - ey - look[1] * 2.4 - 1.5 + 9 * (P.white ?? 0)) : null;
     if (q) put(i, q);
     else { const a = Math.atan2(y - ey, x - ex), r = Math.hypot(x - ex, y - ey); if (r > 7 && Math.abs(((a * 2.2 + 0.5 * Math.sin(r)) % 1 + 1) % 1 - 0.5) < 0.07) put(i, IVORY[1]); }
   }
-  if (flat) return { px, ax: C.ax, ay: C.ay, eye: [ex, ey] };
-  edge(px, ENEMY_RIM);
+  if (flat) return out;
+  if (o.rim !== false) edge(px, ENEMY_RIM);
   // ITS LIGHT ON THE GROUND: from the eye through his ribs: their shadows are his ribs' own
-  const k = clamp(P.glow, 0, 2.2) * (0.35 + 0.65 * (1 - P.lid)), E = S.eye, segs: (readonly [V3, V3, number])[] = [...S.ribs.flatMap((L) => L.slice(1).map((p, i) => [L[i], p, 9] as const)), ...B.legs.flatMap((L, j) => L.slice(1).map((p, i) => [L[i], p, j < 2 ? 34 : 22] as const))], [fx, fy] = st.at([E[0], E[1], 0]), o = st.at([0, 0, 0]), ax = st.at([1, 0, 0]), ay = st.at([0, 1, 0]);
-  const a11 = ax[0] - o[0], a12 = ay[0] - o[0], a21 = ax[1] - o[1], a22 = ay[1] - o[1], det = a11 * a22 - a12 * a21;
-  if (k > 0.1) for (let y = Math.floor(fy - 56); y < fy + 56; y++) for (let x = Math.floor(fx - 104); x < fx + 104; x++) {
+  const k = clamp(P.glow, 0, 2.2) * (0.35 + 0.65 * (1 - P.lid)), E = S.eye, segs: (readonly [V3, V3, number])[] = [...S.ribs.flatMap((L) => L.slice(1).map((p, i) => [L[i], p, 9] as const)), ...B.legs.flatMap((L, j) => L.slice(1).map((p, i) => [L[i], p, j < 2 ? 34 : 22] as const))], [fx, fy] = st.at([E[0], E[1], 0]), o0 = st.at([0, 0, 0]), ax = st.at([1, 0, 0]), ay = st.at([0, 1, 0]);
+  const a11 = ax[0] - o0[0], a12 = ay[0] - o0[0], a21 = ax[1] - o0[1], a22 = ay[1] - o0[1], det = a11 * a22 - a12 * a21;
+  if (k > 0.1 && o.floor !== false) for (let y = Math.floor(fy - 56); y < fy + 56; y++) for (let x = Math.floor(fx - 104); x < fx + 104; x++) {
     const i = y * C.w + x;
     if (x < 1 || y < 1 || x >= C.w - 1 || y >= C.h - 1 || px.d[i * 4 + 3]) continue;
-    const dx = x + 0.5 - o[0], dy = y + 0.5 - o[1], g: V3 = [(dx * a22 - dy * a12) / det, (dy * a11 - dx * a21) / det, 0], an = Math.atan2(g[1] - E[1], g[0] - E[0]), r = Math.hypot(g[0] - E[0], g[1] - E[1]) / (66 + 9 * Math.sin(an * 3 + 1) + 6 * Math.sin(an * 5 + 2.2));
+    const dx = x + 0.5 - o0[0], dy = y + 0.5 - o0[1], g: V3 = [(dx * a22 - dy * a12) / det, (dy * a11 - dx * a21) / det, 0], an = Math.atan2(g[1] - E[1], g[0] - E[0]), r = Math.hypot(g[0] - E[0], g[1] - E[1]) / (66 + 9 * Math.sin(an * 3 + 1) + 6 * Math.sin(an * 5 + 2.2));
     if (r > 1) continue;
     let shade = 0;
     const D0 = sub(g, E), dd = dot(D0, D0);
@@ -313,17 +354,17 @@ export function paintBull(P: Bull, view: PaintView, look: readonly [number, numb
       const e = sub(q, p), w = sub(E, p), ee = dot(e, e), de = dot(D0, e), dw = dot(D0, w), ew = dot(e, w), den = dd * ee - de * de || 1e-6, f = clamp((de * ew - ee * dw) / den, 0.05, 0.98), t = clamp((ew + de * f) / ee), n = sub(add(E, mul(D0, f)), add(p, mul(e, t)));
       if (dot(n, n) < thick) { shade = 1; break; }
     }
-    const v = (1 - r) * (0.3 + 0.42 * k) - 0.5 * shade + (hash(x >> 2, y >> 1, 217) - 0.5) * 0.22, t = v * 3.0 + BAY[(y & 3) * 4 + (x & 3)] / 16 - 0.95, q = Math.min(2, Math.floor(t));
+    const v = (1 - r) * (0.3 + 0.42 * k) - 0.5 * shade, t = v * 3.0 + BAY[((y >> 1) & 3) * 4 + ((x >> 1) & 3)] / 16 - 0.95, q = Math.min(2, Math.floor(t));
     if (q >= 0) put(i, ON_GROUND[q], [100, 130, 165][q]);
   }
   // (clods where a hoof tears; steam at his nostrils)
   if (P.torn) { const [w, on] = P.torn, f = P.feet[w], T = new Solid7(), mt = T.stuff({ ramp: WOOD, gain: 1.3, lift: 0.1, edge: true, bold: 1.4 }), md = T.stuff({ ramp: ramp7('#0e1522', '#162428', '#22342c', '#34482e', '#4c5e38', '#6a7646', '#94a062'), gain: 1.2, bold: 1.4 }); for (let i = 0; i < 16; i++) { const a = Math.PI + (hash(i, 1, 218) - 0.5) * 2.6, v = (14 + 40 * hash(i, 2, 218)) * on, z = Math.max(0.6, (26 + 40 * hash(i, 3, 218)) * on - 34 * on * on), s = 1.2 + 2.6 * hash(i, 4, 218) ** 2, q = hash(i, 5, 218) * 3; T.block(`c${i}`, i % 3 ? mt : md, [f[0] - 6 + Math.cos(a) * v, f[1] + Math.sin(a) * v, z], [Math.cos(q) * s, Math.sin(q) * s, 0.5], [-Math.sin(q) * s, Math.cos(q) * s * 0.8, 0.2], [0, 0.3, s * 0.7]); } const g = paint7(T, stage(view, C.ax, C.ay, C), [], C.w, C.h, null); for (let i = 0; i < C.w * C.h; i++) if (g.stuff[i] >= 0 && (!px.d[i * 4 + 3] || g.z[i] > d.z[i])) put(i, [g.px.d[i * 4], g.px.d[i * 4 + 1], g.px.d[i * 4 + 2]]); }
   if (P.steam) for (const s of [1, -1]) for (let j = 0; j < 5; j++) { const q = P.steam * (0.4 + j * 0.16), p = add(B.H.p([35, s * 2.4, -1]), add(mul(norm(add(add(B.H.f, mul(B.H.l, s * 0.4)), [0, 0, -0.35])), 26 * q), [0, 0, 5 * q * q])), [x0, y0] = st.at(p), r = 2.5 + 6 * q; for (let y = Math.floor(y0 - r); y < y0 + r; y++) for (let x = Math.floor(x0 - r * 1.6); x < x0 + r * 1.6; x++) { const v = (1 - Math.hypot((x - x0) / 1.6, y - y0) / r) * (1.5 - q) - 0.5 * hash(x >> 2, y >> 1, 219), i = y * C.w + x; if (x < 1 || y < 1 || x >= C.w - 1 || y >= C.h - 1 || v < BAY[(y & 3) * 4 + (x & 3)] / 20) continue; put(i, VAPOUR[y < y0 - r * 0.2 ? 2 : y < y0 + r * 0.3 ? 1 : 0]); } }
-  return { px, ax: C.ax, ay: C.ay, eye: [ex, ey] };
+  return out;
 }
 
 // --- HIS KEYS (stills) -----------------------------------------------------------------------------------------------------------------------
-const STAND: Bull = { x: 0, z: 0, pitch: 3, yaw: 0, roll: 0, bend: 4, twist: 0, neck: [0, 6], reach: 1, head: [4, 0, 9], feet: [[30, -15, 0], [15, 15, 0], [-65, -12, 0], [-75, 12, 0]], fold: [0, 0, 0, 0], jaw: 0.1, lid: 0.28, glow: 1.2, swing: [0, 0, 0], wind: [0, 0, 0] };
+export const STAND: Bull = { x: 0, z: 0, pitch: 3, yaw: 0, roll: 0, bend: 4, twist: 0, neck: [0, 6], reach: 1, head: [4, 0, 9], feet: [[30, -15, 0], [15, 15, 0], [-65, -12, 0], [-75, 12, 0]], fold: [0, 0, 0, 0], jaw: 0.1, lid: 0.28, glow: 1.2, swing: [0, 0, 0], wind: [0, 0, 0] };
 export const BULL: Record<'stand' | 'paw' | 'charge' | 'wound' | 'gore', Bull> = {
   stand: STAND,
   // he tears the ground: all his weight on the other three, his head swung down and aside to look past his own horn

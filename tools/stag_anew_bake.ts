@@ -1,13 +1,13 @@
-// THE HOLLOW STAG PAINTED ANEW, BAKED FOR GODOT (src/art/stag_anew.ts, _moves.ts):  npx tsx tools/stag_anew_bake.ts
+// THE HOLLOW STAG PAINTED ANEW, BAKED FOR GODOT (src/art/stag_bull.ts, stag_bull_moves.ts):  npx tsx tools/stag_anew_bake.ts
 // Makes godot/assets/monsters/stag_anew.json and its sheets, a figure as baked_figure.gd reads one, held a move and a side at a time (`groups`), ONE BYTE A
-// DOT: each a place in one list of colours (stag_anew_ink.png, 256 by 1). Places 1 to 6 are his EYE's alone: the game lays the slit on them, looking at the
+// DOT: each a place in one list of colours (stag_anew_ink.png, 256 by 1). Places 1 to 6 are his EYE's alone: the game lays iris and slit on them, looking at the
 // hero (godot/scripts/stag_anew.gd); 7 to 12 the light on the ground and his breath, which no blow's flash lights; where the eye is in each picture, and how high he stands in each list, is in stag_anew_lists.json.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { EYE, LIT_FLOOR } from '../src/art/stag_anew';
-import { SA_LISTS, SA_MOVES, VAPOUR, shownAs, stagAnew } from '../src/art/stag_anew_moves';
+import { IVORY, ON_GROUND, VAPOUR } from '../src/art/stag_bull';
+import { SB_LISTS as SA_LISTS, SB_MOVES as SA_MOVES, poseAt, shownAs, stagBull } from '../src/art/stag_bull_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { encodePng } from './png.mjs';
 import { encodeGrey } from './png_grey';
@@ -25,7 +25,7 @@ if (arg('worker')) {
     const m = SA_MOVES[list];
     for (let i = 0; i < m.n; i++) {
       if (shownAs(list, i) !== i) continue;
-      const p = stagAnew(list, i / m.fps, view);
+      const p = stagBull(list, i / m.fps, view);
       const { w: W, h: H, d } = p.px;
       let x0 = W, x1 = -1, y0 = H, y1 = -1;
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
@@ -33,7 +33,7 @@ if (arg('worker')) {
       if (x0 === 0 || y0 === 0 || x1 === W - 1 || y1 === H - 1) console.log(`CUT by its canvas: ${ORDER[side]} ${list} ${i}`);
       const w = x1 - x0 + 1, h = y1 - y0 + 1, b = Buffer.alloc(w * h * 4);
       for (let y = 0; y < h; y++) Buffer.from(d.buffer, d.byteOffset + ((y0 + y) * W + x0) * 4, w * 4).copy(b, y * w * 4);
-      metas.push({ ex: Math.round(p.eye.x - p.ax), ey: Math.round(p.eye.y - p.ay), side, li, i, w, h, ax: p.ax - x0, ay: p.ay - y0, at });
+      metas.push({ ex: Math.round(p.eye[0] - p.ax), ey: Math.round(p.eye[1] - p.ay), side, li, i, w, h, ax: p.ax - x0, ay: p.ay - y0, at });
       bufs.push(b);
       at += b.length;
     }
@@ -61,12 +61,13 @@ const count = new Map<number, number>();
 for (const g of got) { const v = u32(g.b); for (let i = 0; i < v.length; i++) if (v[i] >>> 24) count.set(v[i], (count.get(v[i]) ?? 0) + 1); }
 const cols = [...count].sort((a, b) => b[1] - a[1]).map(([c]) => c);
 // (the eye's six first, in their order)
-const INK: number[] = [...EYE.slice(0, 6).map(([r, g, b]) => [r, g, b, 255]), ...LIT_FLOOR, ...VAPOUR.map((c) => [...c, 255])].map(([r, g, b, a]) => ((a << 24) | (b << 16) | (g << 8) | r) >>> 0);
-for (const c of cols) if (INK.length < 255 && !INK.includes(c)) INK.push(c);
+const INK: number[] = [...IVORY.slice(0, 6).map(([r, g, b]) => [r, g, b, 255]), ...ON_GROUND.map((c, i) => [...c, [100, 130, 165][i]]), ...VAPOUR.map((c) => [...c, 255])].map(([r, g, b, a]) => ((a << 24) | (b << 16) | (g << 8) | r) >>> 0);
 const near = new Map<number, number>();
 const dist = (a: number, b: number): number => ((a & 255) - (b & 255)) ** 2 + (((a >> 8) & 255) - ((b >> 8) & 255)) ** 2 * 1.4 + (((a >> 16) & 255) - ((b >> 16) & 255)) ** 2 + ((a >>> 24) - (b >>> 24)) ** 2 * 4;
+// (tones no eye tells apart are one: the most used of them)
+for (const c of cols) if (INK.length < 255 && !INK.includes(c) && !INK.slice(12).some((q) => dist(c, q) < 170)) INK.push(c);
 INK.forEach((c, i) => near.set(c, i + 1));
-for (const c of cols) if (!near.has(c)) near.set(c, INK.reduce((p, q, i) => (dist(c, q) < dist(c, INK[p]) ? i : p), 0) + 1);
+for (const c of cols) if (!near.has(c)) near.set(c, INK.reduce((p, q, i) => (i >= 12 && dist(c, q) < dist(c, INK[p]) ? i : p), 12) + 1);
 // --- the sheets: a side's quiet lists together, each of its moves by itself
 let mem = 0, disk = 0, pics = 0, nsheets = 0;
 const fight: number[] = [];
@@ -109,13 +110,18 @@ const fight: number[] = [];
   disk += js.length;
   writeFileSync(path.join(dir, `${NAME}.json`), js);
 }
+// (packed as tight as deflate goes, where the machine has python's zopfli: 8% less; without it they are as they are)
+const packed = await new Promise<string>((ok) => { let o = ''; const c = spawn('python3', ['tools/png_tight.py', ...readdirSync(dir).filter((q) => new RegExp(`^${NAME}-\\d+\\.png$`).test(q)).map((q) => path.join(dir, q))]); c.stdout.on('data', (d) => { o += d; }); c.on('error', () => ok('')); c.on('exit', () => ok(o.trim())); });
+console.log(packed || 'not packed tighter: no zopfli here');
 const ink = new Uint8Array(256 * 4);
 INK.forEach((c, i) => { ink[(i + 1) * 4] = c & 255; ink[(i + 1) * 4 + 1] = (c >> 8) & 255; ink[(i + 1) * 4 + 2] = (c >> 16) & 255; ink[(i + 1) * 4 + 3] = c >>> 24; });
 writeFileSync(path.join(dir, 'stag_anew_ink.png'), encodePng(256, 1, Buffer.from(ink)));
 // (where his eye is from his floor point, dots: x, y of each picture; the highest of him in each list, game pixels)
 const eyes = got.map((g) => SA_LISTS.map((l, li) => { const of = new Map(g.m.filter((m) => m.li === li).map((m) => [m.i, m])); return Array.from({ length: SA_MOVES[l].n }, (_, i) => { const m = of.get(shownAs(l, i))!; return [m.ex, m.ey]; }).flat(); }));
 const tops = Object.fromEntries(SA_LISTS.map((l, li) => { const hs = got.flatMap((g) => g.m.filter((m) => m.li === li).map((m) => m.ay / 2)).sort((a, b) => a - b); return [l, Math.round(hs[Math.floor(hs.length * 0.9)])]; }));
-const js2 = JSON.stringify({ [NAME]: { sides: 8, lists: SA_LISTS.map((l) => ({ name: l, fps: SA_MOVES[l].fps })) }, eyes, tops });
+// (how far his eye is turned up, white, in each picture)
+const white = Object.fromEntries(SA_LISTS.map((l) => [l, Array.from({ length: SA_MOVES[l].n }, (_, i) => Math.round(100 * (poseAt(l, shownAs(l, i) / SA_MOVES[l].fps).white ?? 0)))]).filter(([, w]) => (w as number[]).some((v) => v > 0)));
+const js2 = JSON.stringify({ [NAME]: { sides: 8, lists: SA_LISTS.map((l) => ({ name: l, fps: SA_MOVES[l].fps })) }, eyes, tops, white });
 disk += js2.length;
 writeFileSync(path.join(dir, 'stag_anew_lists.json'), js2);
 rmSync(tmp, { recursive: true });

@@ -76,6 +76,11 @@ const SPLINTER := 1.9
 ## (defs.ts DEPTH_SCALE: a monster's life and blows grow by this share for every floor below the first; defs.ts MSG.foe)
 const DEPTH_SCALE := {"life": 0.35, "dmg": 0.22}
 const FOE := Color("#ff8a3a")
+## DRAWN ANEW (stag_anew.gd, his switch) HIS FIGHT HAS A RHYTHM: never more than `gores` of them in a row, then his charge or his bellow; his charge due `due`
+## seconds after the last wherever the hero is far enough for it, its clear run then no more than `clear` tiles; with nothing to do he is off again at once.
+## The blows themselves, their times, reaches and harm, are the same. The pine at the end of his lane stands `pine` tiles past his antlers (drawn only).
+const RHYTHM := {"gores": 2, "due": 4.6, "room": 3.2, "clear": 2.2, "pine": 0.1, "again": 9.0}
+const Stags := preload("res://scripts/stag_anew.gd")
 
 
 func gait() -> Dictionary:
@@ -93,7 +98,7 @@ func own(m) -> Dictionary:
 	var area = m.mgr.map.area("boss") if m.mgr != null and m.mgr.map != null else null
 	var cx: float = float(area["blob"]["x"]) if area != null else m.world.x
 	var cy: float = float(area["blob"]["y"]) if area != null else m.world.y
-	a1.merge({"cx": cx, "cy": cy, "k": 1.0, "stage": 0, "bound": -1, "side": 1, "spin": 0, "bounds": 0, "stareAt": 7, "stareNow": 0, "way": 0.6}, true)
+	a1.merge({"gores": 0, "since": 0.0, "quiet": 0.0, "cx": cx, "cy": cy, "k": 1.0, "stage": 0, "bound": -1, "side": 1, "spin": 0, "bounds": 0, "stareAt": 7, "stareNow": 0, "way": 0.6}, true)
 	return a1
 
 
@@ -119,7 +124,10 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	_wall_kept(m)
 	if mode != "walk":
 		# (stood, with nothing to do yet: off again, round the clearing)
-		if mode == "stand" and _close_due(m) < 0 and int(a1["stareNow"]) == 0 and m._cd > 0.0 and gt > float(fear_k(m, "standFor", 0.25)):
+		var idle: bool = m._cd > 0.0 and gt > float(fear_k(m, "standFor", 0.25))
+		if Stags.STAG_ANEW and not idle and m._cd <= 0.0:
+			idle = _pick(m, ACTS, dist, m.sees_hero(hero)) < 0
+		if mode == "stand" and _close_due(m) < 0 and int(a1["stareNow"]) == 0 and idle:
 			mode = "walk"
 			gt = float(LAND9[0]) + 0.01
 			a1["bound"] = -1
@@ -128,6 +136,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 			return false
 	# (BY HIS PROFILE: his bounds `pace` times as quick, his bound as long: boss_fear.gd "stag")
 	var slow: float = m.slow() * float(fear_k(m, "pace", 1.0))
+	_beat(m, dt)
 	var before := gt
 	var go := dt * slow
 	var p0 := before - floorf(before / float(STOT9["period"])) * float(STOT9["period"])
@@ -144,6 +153,11 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 			a1["stareAt"] = int(fear_k(m, "stareEvery", 6)) + floori(randf() * 3.0)
 			a1["stareNow"] = 1
 			return _stop(m)
+		if Stags.STAG_ANEW:
+			if m._cd <= 0.0 and _pick(m, ACTS, dist - (0.1 if dist < 3.2 else 0.0), sees) >= 0:
+				return _stop(m)
+			_bound9(m, hero)
+			continue
 		if m._cd <= 0.0 and sees and dist <= float(fear_a(m, ACTS[0], "far")) - 0.1:
 			return _stop(m)
 		if m._cd <= 0.0 and sees and cds.size() > 2 and cds[2] <= 0.0 and dist >= float(fear_a(m, ACTS[2], "near")) and dist <= float(fear_a(m, ACTS[2], "far")):
@@ -174,12 +188,32 @@ func _stop(m) -> bool:
 	return false
 
 
+## (his rhythm's clocks)
+func _beat(m, dt: float) -> void:
+	if not Stags.STAG_ANEW:
+		return
+	a1["since"] = float(a1["since"]) + dt
+	a1["quiet"] = float(a1["quiet"]) + dt
+	# (two gores done, and no room for his charge: he bellows, sooner than he would)
+	if int(a1["gores"]) >= int(RHYTHM["gores"]) and float(a1["since"]) > float(RHYTHM["due"]) and float(a1["quiet"]) > float(RHYTHM["again"]) and cds.size() > 3:
+		cds[3] = minf(cds[3], 0.0)
+
+
+func _charge_due() -> bool:
+	return Stags.STAG_ANEW and cds.size() > 2 and cds[2] <= 0.0 and (int(a1["gores"]) >= int(RHYTHM["gores"]) or float(a1["since"]) > float(RHYTHM["due"]))
+
+
 func can(m, a: Dictionary, dist: float, _los: bool) -> bool:
+	if a["id"] == "stag:gore" and Stags.STAG_ANEW:
+		# (his charge due, he keeps from it a while, `room`, and makes himself the room to run)
+		var over: float = float(own(m)["since"]) - float(RHYTHM["due"])
+		return int(a1["gores"]) < int(RHYTHM["gores"]) and (over < 0.0 or over > float(RHYTHM["room"]))
 	if a["id"] == "stag:charge":
 		# (a clear run toward him, of a good way at least)
 		var f: Vector2 = (m.mgr.hero.world - m.world) / maxf(0.01, dist)
 		var d := 0.4
-		while d <= 3.4:
+		var clear: float = RHYTHM["clear"] if Stags.STAG_ANEW and own(m) != null and _charge_due() else 3.4
+		while d <= clear:
 			if not m.mgr.map.fits(m.world.x + f.x * d, m.world.y + f.y * d, 0.42):
 				return false
 			d += 0.3
@@ -191,6 +225,8 @@ func can(m, a: Dictionary, dist: float, _los: bool) -> bool:
 
 func start(m, a: Dictionary, hero) -> void:
 	own(m)
+	if Stags.STAG_ANEW:
+		_begun(m, str(a["id"]))
 	match str(a["id"]):
 		"stag:charge":
 			# (where he set off, and how far he may run: to his crash, or where his antlers meet the wall)
@@ -200,6 +236,9 @@ func start(m, a: Dictionary, hero) -> void:
 			a1["run"] = CHARGE9_CARRIED if body >= CHARGE9_CARRIED - 0.05 else maxf(0.3, minf(CHARGE9_CARRIED, body + 0.42 - ANTLERS))
 			a1["ranDown"] = 0
 			a1["lane"] = peril(m, "stag:lane", m.world, {"t": 0.0, "dur": float(CHARGE9["crash"]) + 0.2, "d": a1["run"]})
+			if Stags.STAG_ANEW:
+				# (THE WOOD ANSWERS: a dead pine comes up where he will meet it)
+				a1["pine"] = peril(m, "stag:pine", m.world + m.face * (float(a1["run"]) + ANTLERS + float(RHYTHM["pine"])), {"t": 0.0, "dur": 6.0, "hit": 0.0, "b": -1.0})
 		"stag:stare":
 			# (his heavy landing: a ring of dust, knocking whoever is in it)
 			if hero.world.distance_to(m.world) <= float(STARE["knock"]) and hero._act != "lunge" and hero.alive:
@@ -215,6 +254,9 @@ func start(m, a: Dictionary, hero) -> void:
 func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	var h: Vector2 = hero.world
 	var free := open_to(hero)
+	if Stags.STAG_ANEW:
+		_beat(m, _dt)
+		_heard(m, str(a["id"]), t0, t1)
 	match str(a["id"]):
 		"stag:gore":
 			if crossed(t0, t1, GORE9["paw"][2]):
@@ -244,10 +286,13 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				if crossed(t0, t1, T):
 					sound(m, "slam", 0.15)
 			if crossed(t0, t1, CHARGE9["hit"]):
-				m.mgr.sfx.play_new("stag_roar", linear_to_db(0.6), "boss_roar", linear_to_db(0.6))
+				if not Stags.STAG_ANEW:
+					m.mgr.sfx.play_new("stag_roar", linear_to_db(0.6), "boss_roar", linear_to_db(0.6))
 			# (BY HIS PROFILE: his lane drawn by his charge's own clock, run `rate` times as fast)
 			if a1.get("lane") is Dictionary and float(act.get("rate", 1.0)) != 1.0:
 				a1["lane"]["t"] = t1
+			if Stags.STAG_ANEW and a1.get("pine") is Dictionary and t1 < float(CHARGE9["crash"]):
+				a1["pine"]["t"] = t1
 			var run: float = a1.get("run", CHARGE9_CARRIED)
 			var from := Vector2(act["x"], act["y"])
 			if t1 > float(CHARGE9["strike"][0]) and t0 < float(CHARGE9["crash"]):
@@ -270,6 +315,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 					act["t"] = float(CHARGE9["crash"]) - 0.01
 			if not crossed(t0, t1, CHARGE9["crash"]):
 				return
+			if Stags.STAG_ANEW and a1.get("pine") is Dictionary:
+				a1["pine"]["hit"] = a1["pine"]["t"]
 			# THE CRASH: whoever is before his antlers; the wall there splinters; a pine there splinters
 			var r := rel(m, hero)
 			if int(a1.get("ranDown", 0)) == 0 and free and r.x > -0.2 and r.x <= ANTLERS + 0.6 and absf(r.y) <= float(CHARGE9["half"]):
@@ -293,7 +340,11 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			sound(m, "hit", 0.8)
 		"stag:close":
 			if crossed(t0, t1, CLOSE["roar"]):
-				m.mgr.sfx.play_new("stag_roar", 0.0, "boss_roar")
+				if not Stags.STAG_ANEW:
+					m.mgr.sfx.play_new("stag_roar", 0.0, "boss_roar")
+				elif _close_due(m) == 1:
+					# (at half his life, once)
+					Stags.bellow(m.mgr, 0.8)
 				hero.kick(2.0)
 			if not crossed(t0, t1, a["hit"]):
 				return
@@ -339,7 +390,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		"stag:bellow":
 			if crossed(t0, t1, BELLOW["roar"]):
 				# (his own bellow, the new sound batch: sfx.gd NEW_SOUNDS)
-				m.mgr.sfx.play_new("stag_roar", 0.0, "boss_roar")
+				if not Stags.STAG_ANEW:
+					m.mgr.sfx.play_new("stag_roar", 0.0, "boss_roar")
 				hero.kick(3.0)
 			if crossed(t0, t1, BELLOW["call"]):
 				var n := _call_wolves(m, hero)
@@ -351,6 +403,51 @@ func end(m, a: Dictionary, _hero) -> void:
 	# (off again from where the act left him)
 	if a["id"] in ["stag:stare", "stag:gore", "stag:charge", "stag:close"]:
 		own(m)["bound"] = -1
+
+
+## (his rhythm: what he has begun)
+func _begun(m, id: String) -> void:
+	match id:
+		"stag:gore":
+			a1["gores"] = int(a1["gores"]) + 1
+			Stags.wood(m.mgr, -9.0, 0.62)
+		"stag:charge":
+			a1["gores"] = 0
+			a1["since"] = 0.0
+			Stags.wood(m.mgr, -6.0, 0.46)
+		"stag:bellow":
+			a1["gores"] = 0
+			a1["quiet"] = 0.0
+			Stags.wood(m.mgr, -4.0, 0.36)
+		"stag:close":
+			Stags.wood(m.mgr, -2.0, 0.32)
+		"stag:stare":
+			Stags.blink(m.mgr)
+
+
+## (what is heard of him in it: wood, air, and the lids of the eye; his voice is kept: stag_anew.gd)
+func _heard(m, id: String, t0: float, t1: float) -> void:
+	match id:
+		"stag:bellow":
+			if crossed(t0, t1, 0.6):
+				Stags.blink(m.mgr, -4.0)
+			if crossed(t0, t1, BELLOW["roar"]):
+				Stags.wood(m.mgr, 1.0, 0.5, "gust")
+			if crossed(t0, t1, 1.1):
+				Stags.wood(m.mgr, -5.0, 0.5)
+		"stag:charge":
+			if crossed(t0, t1, CHARGE9["crash"]):
+				Stags.wood(m.mgr, 3.0, 0.8, "break_wood")
+			if crossed(t0, t1, float(CHARGE9["crash"]) + 0.3):
+				Stags.wood(m.mgr, -1.0, 0.44)
+			if crossed(t0, t1, float(CHARGE9["crash"]) + 0.62):
+				Stags.wood(m.mgr, -2.0, 0.9, "ledge_crumble")
+		"stag:close":
+			if crossed(t0, t1, float(CLOSE["hit"]) + 0.75):
+				Stags.wood(m.mgr, -4.0, 0.7, "break_wood")
+		"stag:stare":
+			if crossed(t0, t1, 0.5):
+				Stags.blink(m.mgr, -6.0)
 
 
 ## The wood lets go: the wall sinks away, the fence is gone.
@@ -493,6 +590,11 @@ func _bound9(m, hero) -> void:
 	var goal := tang + spin * in_out
 	# (his blow ready: at the hero)
 	var ready: bool = m._cd <= 0.4 and m.sees_hero(m.mgr.hero)
+	if Stags.STAG_ANEW and ready:
+		# (after two gores, or his charge due, he makes himself the room for it; too far for it, he comes)
+		var far := h.distance_to(m.world)
+		if (int(a1["gores"]) >= int(RHYTHM["gores"]) or _charge_due()) and far < 6.0:
+			ready = false
 	if ready:
 		goal = atan2(h.y - m.world.y, h.x - m.world.x)
 	var cut := spin * (1.1 + 0.6 * randf()) if not ready and randf() > 0.82 else 0.0

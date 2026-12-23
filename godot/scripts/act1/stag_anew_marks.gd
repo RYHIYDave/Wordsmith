@@ -4,6 +4,7 @@
 ##   stag:gore   his gore's sweep: they stand along its outer edge and its two sides; at the blow they are mown off, and three furrows lie torn along it
 ##   stag:lane   his charge's lane: along both its sides, one after another from him outward; down again behind him
 ##   stag:edge   the new edge as the wood closes in: round it, from the side the hero is on
+##   stag:pine   the pine at the end of his lane
 ##   stag:wall   the wall: clumps of thorn trunks and roots (`wall`), as wall_at lays them
 ## Its pictures: src/art/stag_anew_fx.ts, baked by tools/stag_anew_fx_bake.ts; two dots to a game pixel.
 extends RefCounted
@@ -11,6 +12,7 @@ extends RefCounted
 const Iso := preload("res://scripts/iso.gd")
 const FmPaint := preload("res://scripts/fm_paint.gd")
 const SG := preload("res://scripts/act1/stag.gd")
+const All := preload("res://scripts/anew.gd")
 const SHEET := "res://assets/fx/stag_anew_fx.png"
 const CELLS := "res://assets/fx/stag_anew_fx.json"
 const EARTH: Array[Color] = [Color("#170f20"), Color("#2c1c2c"), Color("#5a3c38"), Color("#8a6648")]
@@ -20,6 +22,8 @@ const EVERY := 0.46
 static var _tex: Texture2D = null
 static var _cells = null
 static var _edges := {}
+static var _pine_tex: Texture2D = null
+static var _pine_ink: Texture2D = null
 
 
 static func _ready_up() -> void:
@@ -35,6 +39,9 @@ static func _old():
 # --- the wall, among the figures ---
 
 static func stands(P, p: Dictionary) -> void:
+	if p["a1"] == "stag:pine" and P.stands != null:
+		_pine(P, p)
+		return
 	if p["a1"] != "stag:wall" or P.stands == null:
 		return
 	_ready_up()
@@ -56,6 +63,58 @@ static func stands(P, p: Dictionary) -> void:
 		used += 1
 	for j in range(used, pool.size()):
 		pool[j].visible = false
+
+
+## THE PINE HE RUNS INTO: up as he paws, long dead; cracked through by his crown it leans, goes over away from him, shedding needles, and the ground has it again.
+## (`hit`: when he struck it; `b`: when it began to go down unstruck, his charge broken off)
+static func _pine(P, p: Dictionary) -> void:
+	_ready_up()
+	var N: Dictionary = _cells["pine"]
+	var t: float = p["t"]
+	var fps: float = N["fps"]
+	var s: Sprite2D
+	if p.has("fx_pool"):
+		s = p["fx_pool"][0]
+	else:
+		# (its pictures are one byte a dot, as his own are: anew.gd ink)
+		if _pine_tex == null:
+			_pine_tex = load("res://assets/fx/stag_anew_pine.png")
+			_pine_ink = load("res://assets/fx/stag_anew_pine_ink.png")
+		s = P._film_sprite()
+		s.texture = _pine_tex
+		s.material = All.ink(_pine_ink)
+		s.scale = Vector2(0.5, 0.5)
+		p["fx_pool"] = [s]
+	var c = null
+	var hit: float = p["hit"]
+	var src = p.get("src")
+	if hit > 0.0:
+		# (painted falling along his own x first, then an eighth turn to his left, and so on; the floor's y is to his right)
+		var way := posmod(roundi(atan2(-float(p["fy"]), float(p["fx"])) / (PI / 4.0)), 8)
+		var F: Array = N["down"][way]
+		var i := floori((t - hit) * fps)
+		var fall: int = N["fall"]
+		# (it lies a moment)
+		if i >= fall:
+			i = maxi(fall - 1, i - 14)
+		c = F[i] if i < F.size() else null
+	else:
+		var going: bool = src == null or not is_instance_valid(src) or src.dead or src.h2 == null or src.h2.act == null or str(src.h2.acts()[src.h2.act["i"]]["id"]) != "stag:charge"
+		if going and float(p["b"]) < 0.0:
+			p["b"] = t
+		var U: Array = N["up"]
+		var i := floori((t - 0.24) * 24.0)
+		if going:
+			i = U.size() - 1 - floori((t - float(p["b"])) * 24.0)
+		c = U[mini(i, U.size() - 1)] if i >= 0 else null
+	s.visible = c != null
+	if c == null:
+		if hit > 0.0 or float(p["b"]) >= 0.0:
+			p["dur"] = 0.0
+		return
+	s.region_rect = Rect2(c[0], c[1], c[2], c[3])
+	s.position = Iso.to_screen(p["x"], p["y"])
+	s.offset = Vector2(-float(c[4]), -float(c[5]))
 
 
 ## One clump on the sprite `s`, `since` seconds after it burst up, sinking `gone` seconds (less than nothing: not): his entrance's wall (boss_cines/stag.gd).

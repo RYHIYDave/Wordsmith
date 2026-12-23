@@ -183,7 +183,11 @@ static func stand_here(c, _b) -> void:
 
 
 static func bellow(c, b) -> void:
-	c.m.mgr.sfx.play("stag_roar", 2.0)
+	if StagAnew.STAG_ANEW:
+		c.m.set_meta("came", true)
+		StagAnew.bellow(c.m.mgr)
+	else:
+		c.m.mgr.sfx.play("stag_roar", 2.0)
 	c.m.call_line(LINE, float(b["secs"]))
 
 

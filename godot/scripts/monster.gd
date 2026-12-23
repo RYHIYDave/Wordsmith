@@ -45,6 +45,7 @@ const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
 ## (THE BOSSES PAINTED AGAIN, and every picture whose dots are places in a list of colours: one table: anew.gd)
 const Anew := preload("res://scripts/anew.gd")
+const Stags := preload("res://scripts/stag_anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 ## (floor 2's cell row's two figures, painted truly from all eight sides: scripts/cell_row.gd, behind CELL_ROW_LOOK, off)
 const CELL_ROW_FIGURES := ["irons8", "turnkey8"]
@@ -1791,7 +1792,11 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		# life or more, no oftener than every 2.5 s; another, on a big blow only, a critical hit, a quarter of its life or more,
 		# or every sixth blow, no oftener than every 0.7 s: sound_families.ts ENEMY_GAPS, HURT_BIG.)
 		if crit or dmg >= max_life * 0.04:
-			mgr.voice(BOSS_VOICE[kind] + "_hurt", 2.5, -1.0)
+			# (THE HOLLOW STAG DRAWN ANEW: struck he does not cry out, the blow rings on wood: stag_anew.gd)
+			if kind == "stag" and Stags.STAG_ANEW:
+				Stags.struck(self)
+			else:
+				mgr.voice(BOSS_VOICE[kind] + "_hurt", 2.5, -1.0)
 	elif kind == "stoker" and mgr.sfx.new_on():
 		# (THE STOKER's own voice, made and never heard till the new sound batch: sfx.gd NEW_SOUNDS; as a roaring boss's)
 		if crit or dmg >= max_life * 0.04:
@@ -2813,7 +2818,10 @@ func _die() -> void:
 		pass
 	elif boss and BOSS_VOICE.has(kind):
 		# (a boss who roars: his own death)
-		mgr.sfx.play(BOSS_VOICE[kind] + "_death")
+		if kind == "stag" and Stags.STAG_ANEW:
+			Stags.bellow(mgr, 0.74)
+		else:
+			mgr.sfx.play(BOSS_VOICE[kind] + "_death")
 	elif kind == "stoker" and mgr.sfx.new_on():
 		mgr.sfx.play("stoker_death")
 	elif VOICE.has(kind) and (champion or mgr.kept_cry(VOICE[kind] + "_death", mgr.ENEMY_KEEP["death"])):

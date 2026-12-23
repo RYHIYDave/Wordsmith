@@ -67,8 +67,47 @@ export function shootAnew(kind: number, step: number, hot: 0 | 1): Px {
   for (let i = 0; i < 5; i++) { const q = (i / 5) * 6.283 + h(3), r = 5 + 3 * k; clod(b, `e${i}`, m.earth, [Math.cos(q) * r, Math.sin(q) * r, 0.7], (1.8 + 1.9 * h(5 + i)) * (0.5 + 0.5 * k), i + kind * 7); }
   return drawn(b);
 }
-function drawn(b: Solid7): Px {
-  const C = FX_CANVAS, st = stage('front', C.ax, C.ay, C), d = paint7(b, st, [], C.w, C.h, null), bk = st.back;
+// --- THE PINE HE RUNS INTO: the wood sends it up at the end of his lane as he paws, long dead; his crown cracks it through and it goes over, away from him ---
+export const PINE_CANVAS = { w: 560, h: 540, ax: 280, ay: 330 } as const;
+/** Pictures: seven as it comes up, the last its stand; then, for each of eight ways it falls: twelve as it cracks, leans and comes down, four as the ground takes it. */
+export const PINE = { rise: 7, fall: 12, sink: 4, ways: 8, fps: 20 } as const;
+// (long dead: its bark ash, its needles rust: no other tree of this wood is so)
+const BLACK = ramp7('#1a1826', '#2b2a3a', '#434454', '#626673', '#868d92', '#adb5ae', '#d9ddca');
+const NEEDLES = ramp7('#1c1018', '#341a1e', '#542a24', '#7a402a', '#a05c34', '#c08044', '#e2b06c');
+const LEAN = [5, 9, 15, 23, 34, 48, 64, 80, 90, 85, 90, 88];
+/** `up` 0 to 6: it comes; `way` (0 to 7, an eighth turn each, his own x first) and `i`: it falls. */
+export function pineAnew(up: number, way = -1, i = 0): Px {
+  const b = new Solid7(), h = (k: number): number => hash(k, 5, 41), m = { bark: b.stuff({ ramp: BLACK, gain: 1.35, lift: -0.02, edge: true, whole: 3 }), green: b.stuff({ ramp: NEEDLES, gain: 1.3, lift: 0.02, edge: true }), fresh: b.stuff({ ramp: FRESH, gain: 1.1, lift: 0.1 }), root: b.stuff({ ramp: ROOT, gain: 1.2, gloss: 0.92, shine: 1 }), earth: b.stuff({ ramp: EARTH, gain: 1.15, edge: true }), dry: b.stuff({ ramp: ramp7('#1e1428', '#382430', '#5a3a30', '#805636', '#a87c40', '#ccaa58', '#ecd68c'), gain: 1.2, lift: 0.1, bold: 1.5 }) };
+  const falls = way >= 0, a = (way * Math.PI) / 4, D: V3 = [Math.cos(a), Math.sin(a), 0], S: V3 = [-D[1], D[0], 0], th = falls ? (LEAN[Math.min(i, PINE.fall - 1)] * Math.PI) / 180 : 0, sunk = falls && i >= PINE.fall ? 60 * sm((i - PINE.fall + 1) / PINE.sink) : 0, high = 224, CUT = 46, tall = falls ? 1 : [0.2, 0.52, 0.86, 1.04, 0.98, 1.01, 1][up];
+  // (above the break it goes over about it, and off it: its foot kicks back and drops)
+  const off = falls ? sm((th - 0.4) / 1.0) : 0, piv: V3 = add(mul(D, 7 * Math.sin(th) - 14 * off), [0, 0, CUT - (CUT - 8) * off]);
+  const at = (p: V3): V3 => { if (!falls) return [p[0], p[1], p[2] * tall - (1 - tall) * 12]; const q: V3 = [p[0], p[1], p[2] - CUT], f = q[0] * D[0] + q[1] * D[1], s = q[0] * S[0] + q[1] * S[1], c = Math.cos(th), n = Math.sin(th); return add(piv, add(add(mul(D, f * c + q[2] * n), mul(S, s)), [0, 0, q[2] * c - f * n - sunk])); };
+  const line = (z: number): V3 => [3.4 * Math.sin(z * 0.031 + 1), 2.6 * Math.sin(z * 0.043), z], r = (z: number): number => 8.6 * 1.12 * (1 - z / (high + 26)) + 0.7;
+  const loft = (name: string, z0: number, z1: number, f: (p: V3) => V3): void => b.loft(name, m.bark, along(Array.from({ length: 13 }, (_, k) => { const z = z0 + ((z1 - z0) * k) / 12; return { p: f(line(z)), x: r(z) * (1 + 0.1 * Math.sin(k * 2.3)), y: r(z) * 0.94 }; }), [1, 0.2, 0], 8, 10), { cap: [true, true], dk: (k, j) => (hash(k, j, 42) - 0.5) * 0.16 });
+  const down = (p: V3): V3 => [p[0], p[1], p[2] - sunk];
+  if (falls) {
+    loft('foot', -4, CUT, down); loft('trunk', CUT + 2, high, at);
+    // (torn, not cut: pale splinters standing on what is left, and on what goes)
+    for (let k = 0; k < 11; k++) { const q = (k / 11) * 6.283, o: V3 = [Math.cos(q) * 5.2, Math.sin(q) * 5.2, 0], w: V3 = [-Math.sin(q) * 2.2, Math.cos(q) * 2.2, 0], c = line(CUT), L = 7 + 15 * h(k) ** 1.5; b.tri(`up${k}`, m.fresh, down(add(add(c, o), w)), down(sub(add(c, o), w)), down(add(add(c, mul(o, 0.8)), [0, 0, L]))); b.tri(`dn${k}`, m.fresh, at(add(add(c, o), add(w, [0, 0, 3]))), at(add(sub(add(c, o), w), [0, 0, 3])), at(add(add(c, mul(o, 0.8)), [0, 0, -L * 0.7]))); }
+  } else loft('trunk', -4, high, at);
+  // (its boughs: dead stubs below; above, few, each its own length, drooping, heavy with black needles)
+  for (let k = 0; k < 19; k++) {
+    const z = 54 + 8.8 * k + 5 * h(k + 20), q = k * 2.4 + h(k + 40), L = (k < 5 ? 11 + 9 * h(k + 60) : (54 - 2.2 * k) * (0.65 + 0.6 * h(k + 60))), o: V3 = [Math.cos(q), Math.sin(q), 0], c = line(z), whip = falls ? -9 * Math.sin(th) * (i < 9 ? 1 : 0.2) : 0, tip = add(c, add(mul(o, L), [0, 0, (k < 5 ? 4 : -9 - 0.12 * L)])), mid = add(c, add(mul(o, L * 0.5), [0, 0, k < 5 ? 1 : 1.5])), P = [c, mid, tip].map((p, j) => add(at(p), mul(D, whip * j * 0.5)) as V3).map((p): V3 => (falls ? [p[0], p[1], Math.max(0.8 - sunk, p[2])] : p));
+    b.loft(`bough${k}`, m.bark, along([{ p: P[0], x: 2.1, y: 2 }, { p: P[1], x: 1.6, y: 1.5 }, { p: P[2], x: 0.6, y: 0.6 }], [0, 0, 1], 5), { cap: [true, true] });
+    if (k >= 5) for (let j = 0; j < 6; j++) { const u = 0.25 + 0.14 * j, p = u < 0.5 ? lerp3(P[0], P[1], u * 2) : lerp3(P[1], P[2], (u - 0.5) * 2), d = norm(sub(P[2], P[0])), sd = norm(cross(d, [0, 0, 1]), S), w = (9 + 5 * h(j + k * 7)) * (1.1 - 0.5 * u); for (const e of [1, -1]) b.tri(`n${k}_${j}${e}`, m.green, p, add(p, add(mul(d, 7), mul(sd, e * w * 0.35))), add(p, add(add(mul(d, 3.5), mul(sd, e * w)), [0, 0, -4 - 5 * h(j * 3 + k)])), (h(j + k * 11) - 0.5) * 0.2); }
+  }
+  // (what holds it: roots, and the ground they tore)
+  const g = falls ? 1 : Math.min(1, 0.4 + 0.12 * up);
+  for (let k = 0; k < 5; k++) { const q = k * 1.26 + 0.4, o = (R: number, z: number): V3 => down([Math.cos(q + R * 0.012) * R * g, Math.sin(q + R * 0.012) * R * g, z * g]); b.loft(`r${k}`, k % 2 ? m.root : m.bark, along([{ p: o(4, 15), x: 3.6, y: 3.2 }, { p: o(12, 6), x: 3, y: 2.6 }, { p: o(21, 1), x: 1.8, y: 1.5 }, { p: o(28, -2), x: 0.6, y: 0.5 }], [0, 0, 1], 5), { cap: [true, true] }); }
+  for (let k = 0; k < 8; k++) { const q = k * 0.785 + h(k + 80), R = (17 + 7 * h(k + 90)) * g; clod(b, `e${k}`, m.earth, down([Math.cos(q) * R, Math.sin(q) * R, 0.8]), 3 + 2.4 * h(k + 100), k + 3); }
+  if (!falls && up < 5) for (let k = 0; k < 8; k++) { const q = h(k + 110) * 6.283, t = (up + 1) / 30, v = 70 + 60 * h(k + 120); clod(b, `f${k}`, m.earth, [Math.cos(q) * (12 + v * t), Math.sin(q) * (12 + v * t), 6 + (170 + 80 * h(k + 130)) * t - 420 * t * t], 2.6 + 1.6 * h(k + 140), k); }
+  // (needles, dry and brown, shaken out of all of it; splinters at the break)
+  if (falls && i < PINE.fall) { const t = (i + 0.6) / PINE.fps; for (let k = 0; k < 46; k++) { const t0 = 0.36 * h(k + 200), s = t - t0; if (s < 0) continue; const from = at(add(line(70 + 110 * h(k + 250)), [30 * (h(k + 300) - 0.5), 30 * (h(k + 350) - 0.5), 0])), p: V3 = [from[0] * 0.8 + 16 * Math.sin(s * 6 + k), from[1] * 0.8 + 12 * Math.cos(s * 5 + k), (CUT + 130 * h(k + 400)) - 70 * s - 190 * s * s]; if (p[2] < 1) continue; const q = k + s * 9, x: V3 = [Math.cos(q) * 3.4, Math.sin(q) * 3.4, 1.4 * Math.sin(q * 1.7)]; b.quad(`d${k}`, m.dry, add(p, mul(x, -1)), add(p, [0, 0.4, 0.9]), add(p, x), add(p, [0, -0.4, -0.9])); }
+    for (let k = 0; k < 12; k++) { const q = h(k + 450) * 6.283, v = 50 + 70 * h(k + 470), z = CUT + (60 + 90 * h(k + 490)) * t - 260 * t * t; if (z < 1 || t > 0.42) continue; const w = k + t * 14, x: V3 = [Math.cos(w) * 5, Math.sin(w) * 5, 2 * Math.sin(w * 1.3)]; const p: V3 = [Math.cos(q) * v * t + D[0] * 30 * t, Math.sin(q) * v * t + D[1] * 30 * t, z]; b.block(`s${k}`, m.fresh, p, x, [-x[1] * 0.18, x[0] * 0.18, 0], [0, 0.2, 0.8]); } }
+  return drawn(b, PINE_CANVAS);
+}
+function drawn(b: Solid7, C: { w: number; h: number; ax: number; ay: number } = FX_CANVAS): Px {
+  const st = stage('front', C.ax, C.ay, C), d = paint7(b, st, [], C.w, C.h, null), bk = st.back;
   for (let y = 0; y < C.h; y++) for (let x = 0; x < C.w; x++) { const k = y * C.w + x; if (d.stuff[k] >= 0 && bk[2][0] * (x + 0.5 - C.ax) + bk[2][1] * (y + 0.5 - C.ay) + bk[2][2] * d.z[k] < -0.4) { d.px.d[k * 4 + 3] = 0; d.stuff[k] = -1; } }
   for (let k = C.w; k < C.w * C.h; k++) if (d.stuff[k] < 0 && d.px.d[k * 4 + 3] && d.stuff[k - 1] < 0 && d.stuff[k - C.w] < 0) d.px.d[k * 4 + 3] = 0;
   return d.px;

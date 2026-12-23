@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { deflateSync } from 'node:zlib';
 import type { Px } from '../src/engine/px';
-import { SA_CANVAS } from '../src/art/stag_anew';
+import { BULL_CANVAS as SA_CANVAS } from '../src/art/stag_bull';
 import { himAnew } from '../src/art/stag_anew_scene';
 import * as M from '../src/art/stag_rear_move';
 import { T } from '../src/art/stag_scene_move';

@@ -12,5 +12,5 @@ export function encodeGrey(w: number, h: number, d: Uint8Array): Buffer {
   const raw = Buffer.alloc((w + 1) * h), hd = Buffer.alloc(13);
   for (let y = 0; y < h; y++) Buffer.from(d.buffer, d.byteOffset + y * w, w).copy(raw, y * (w + 1) + 1);
   hd.writeUInt32BE(w, 0); hd.writeUInt32BE(h, 4); hd[8] = 8;
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', hd), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', hd), chunk('IDAT', deflateSync(raw, { level: 9, memLevel: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }
