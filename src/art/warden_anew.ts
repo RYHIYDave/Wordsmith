@@ -73,7 +73,7 @@ const COLD_METAL = [186, 184, 222] as const, COLD_CLOTH = [150, 92, 140] as cons
 
 interface Mats { [k: string]: number }
 /** (from the picture's own ways back to his: set as he is painted, asked by what is drawn on a piece by its place) */
-const way = { home: (p: V3): V3 => p };
+const way = { home: (p: V3): V3 => p, eye: norm([1, -1, 0.8]) as V3 };
 type PlateOf = { u: number; v: number; rough: number };
 
 /** THE FIGURE at `pose`, in his own lengths (x the way he faces, y to his left, z up). `hangs`: where his cloak and his keys hang (the old sculpture asked). */
@@ -111,6 +111,8 @@ export function wardenSolid(pose: Partial<WnPose>): { b: Solid7; J: WdJoints; Q:
   M.fing = b.stuff({ ramp: BONE, gain: 1.4, lift: 0.14, least: 1, bold: 1.4, takes: 0.5, seam: 0.3 });
   // HIS FACE, drawn on the skull by its place: two great black sockets with a coal in each, a nose's hole, all his teeth
   const jawOpen = Q.jaw * 6, live = (Q.cold ?? 0) < 104;
+  // (his fingers while the hand is open: bone that is seen in any shade)
+  M.fingo = b.stuff({ ramp: SKULL, gain: 1.4, lift: 0.22, least: 3, bold: 1.7, takes: 0.4, seam: 0.4 });
   M.skull = b.stuff({ ramp: SKULL, gain: 1.35, lift: 0.2, least: 2, bold: 1.6, takes: 0.4, paint: (_u, _v, t, p) => {
     const [f, l, z] = J.head.back(way.home(p)), y = Math.abs(l), low = z < 90.6 - jawOpen * 0.5;
     if (f < 12) return 0;
@@ -312,11 +314,11 @@ export function wardenSolid(pose: Partial<WnPose>): { b: Solid7; J: WdJoints; Q:
     }
     for (const z of [1, -1]) b.loft(`mcap${z}`, M.worn, [ring(W(MAUL + z * (U0 - 1)), mul(ms, 6.4), mul(ma, 6.4), 8, undefined, 22), ring(W(MAUL + z * (U0 + 1.8)), mul(ms, 5), mul(ma, 5), 8, undefined, 22)], { cap: [true, true] });
     // ITS MARKS, cut into the stone: a square on its corner, a point in it; dull at rest, burning as a blow comes
-    const v = heat > 0.85 ? 5 : heat > 0.62 ? 4 : 3, mk = hot ? M.fire : M.dull;
+    const v = heat > 0.9 ? 4 : 3, mk = hot ? M.fire : M.dull;
     const mark = (n: string, o: V3, X: V3, Yw: V3, nrm: V3, K: number): void => {
       const P = (r: number, a: number): V3 => at3(at3(o, nrm, 0.35), X, Math.cos(a) * r * K, Yw, Math.sin(a) * r * K);
       for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2, c = a + Math.PI / 2, g = 0.09; b.quad(`${n}o`, mk, P(8.4, a + g), P(8.4, c - g), P(6.0, c - g), P(6.0, a + g), 0, -1, [v, 0, v, 0]); }
-      b.quad(`${n}i`, mk, P(3.0, 0), P(3.0, Math.PI / 2), P(3.0, Math.PI), P(3.0, Math.PI * 1.5), 0, -1, [Math.min(6, v + 1), 0, Math.min(6, v + 1), 0]);
+      b.quad(`${n}i`, mk, P(3.0, 0), P(3.0, Math.PI / 2), P(3.0, Math.PI), P(3.0, Math.PI * 1.5), 0, -1, [v + 1, 0, v + 1, 0]);
     };
     for (const e of [1, -1]) { mark(`mk${e}`, W(MAUL, 0, e * (A0 - 1.8)), ms, mw, mul(ma, e), 1.1); mark(`mf${e}`, W(MAUL, e * S0, 0), ma, mw, mul(ms, e), 1.05); }
     if (hot) b.glows.push({ a: W(MAUL, -12), b: W(MAUL, 12), r: 24 + 12 * heat, k: 1.15 * heat });
@@ -378,7 +380,7 @@ export function wardenSolid(pose: Partial<WnPose>): { b: Solid7; J: WdJoints; Q:
   }
   // SEVEN SPIKES OF TORN IRON in his fist
   if ((Q.irons ?? 0) > 0.5) {
-    const w = norm(Q.ironsWay ?? [0, 0, 1]), y = sq(cross(w, chest.way([1, 0, 0.2])), w), x = cross(y, w), f = J.arm[1].fist;
+    const w = norm(Q.ironsWay ?? [0, 0, 1]), y = sq(cross(w, way.eye), w), x = cross(y, w), f = J.arm[1].fist;
     for (let i = -3; i <= 3; i++) {
       const d = norm(at3(w, y, i * 0.17)), o = at3(f, y, i * 0.9), tip = 28 - Math.abs(i) * 1.2;
       const S = (u: number, r: number): V3[] => ring(at3(o, d, u), mul(sq(y, d), r), mul(x, r * 0.8), 4);
@@ -409,7 +411,8 @@ function hand(b: Solid7, M: Mats, N: string, s: 1 | -1, g: V3, fa: V3, tw: V3, r
   // (opened, the whole of it comes back off the rod toward his arm)
   const off = open * 3.4;
   const Q = (deg: number, k: number, h: number): V3 => at3(P(deg, k, h), o, off);
-  const pal = (deg: number, wd: number): V3[] => [Q(deg, r + 0.1, -wd), Q(deg, r + 0.1, wd), Q(deg, r + 2.6 * big, wd * 0.92), Q(deg, r + 2.6 * big, -wd * 0.92)];
+  const slim = 1 - 0.3 * open;
+  const pal = (deg: number, wd0: number): V3[] => { const wd = wd0 * slim; return [Q(deg, r + 0.1, -wd), Q(deg, r + 0.1, wd), Q(deg, r + 2.6 * big, wd * 0.92), Q(deg, r + 2.6 * big, -wd * 0.92)]; };
   b.loft(`palm${N}`, M.iron, [pal(-50, 2.4 * big), pal(0, 3.3 * big), pal(54, 3.3 * big)], { cap: [true, true], dk: () => 0.02 });
   for (let i = 0; i < 4; i++) {
     // (index next to the thumb)
@@ -417,14 +420,14 @@ function hand(b: Solid7, M: Mats, N: string, s: 1 | -1, g: V3, fa: V3, tw: V3, r
     const shut = [46, 100, 152, L].map((deg, j) => Q(deg, r + [2.1, 1.9, 1.5, 1.1][j] * big ** 0.6, h));
     // (open: straight on out past the rod, spread)
     const base = shut[0], way = norm(at3(mul(o, -0.55), t, 0.85, ax, (1.5 - i) * 0.17)), curl = norm(at3(mul(o, -1), t, 0.1, ax, (1.5 - i) * 0.12));
-    const wide = [base, at3(base, way, 5.0), at3(base, way, 8.4, curl, 1.6), at3(base, way, 10.4, curl, 4.4 - (i === 3 ? 1.4 : 0))];
+    const wide = [base, at3(base, way, 5.8), at3(base, way, 9.8, curl, 1.7), at3(base, way, 12.4, curl, 4.6 - (i === 3 ? 1.4 : 0))];
     const pts = shut.map((p, j) => lerp3(p, wide[j], open));
-    b.loft(`fing${N}${i}`, M.fing, along(pts.map((p, j) => ({ p, x: (1.24 - j * 0.12) * big ** 0.8, y: (1.24 - j * 0.12) * big ** 0.8 })), ax, 4, 45), { cap: [true, true], dk: (k) => (k % 2 ? -0.04 : 0.04) + (i % 2 ? -0.09 : 0.06) });
+    b.loft(`fing${N}${i}`, open > 0.25 ? M.fingo : M.fing, along(pts.map((p, j) => ({ p, x: (1.24 - j * 0.12) * big ** 0.8, y: (1.24 - j * 0.12) * big ** 0.8 })), ax, 4, 45), { cap: [true, true], dk: (k) => (k % 2 ? -0.04 : 0.04) + (i % 2 ? -0.09 : 0.06) });
     stud(b, M, `knk${N}${i}`, at3(shut[0], t, 1.0), t);
   }
   const th = [Q(-46, r + 2.0 * big, 1.9 * big), Q(-104, r + 1.8, 3.4 * big), Q(-158, r + 1.3, 3.9 * big)];
-  const tb = th[0], tway = norm(at3(mul(ax, 1), o, -0.35, t, -0.45)), tw2 = [tb, at3(tb, tway, 4.6), at3(tb, tway, 8.4, o, -0.8)];
-  b.loft(`thumb${N}`, M.fing, along(th.map((p, j) => ({ p: lerp3(p, tw2[j], open), x: 2.1 - j * 0.35, y: 2.1 - j * 0.35 })), ax, 4, 45), { cap: [true, true] });
+  const tb = th[0], tway = norm(at3(mul(ax, 1), o, -0.35, t, -0.45)), tw2 = [tb, at3(tb, tway, 5.2), at3(tb, tway, 9.6, o, -0.8)];
+  b.loft(`thumb${N}`, open > 0.25 ? M.fingo : M.fing, along(th.map((p, j) => ({ p: lerp3(p, tw2[j], open), x: 2.1 - j * 0.35, y: 2.1 - j * 0.35 })), ax, 4, 45), { cap: [true, true] });
   function stud(bb: Solid7, MM: Mats, n: string, p: V3, nn: V3): void { const x = sq(ax, nn), y = cross(nn, x); bb.loft(n, MM.worn, [ring(p, mul(x, 1.9), mul(y, 1.7), 5), ring(at3(p, nn, 1.2), mul(x, 0.9), mul(y, 0.8), 5)], { cap: [false, true] }); }
 }
 
@@ -462,12 +465,15 @@ function coldEdge(b: Solid7, dr: Drawn7): void {
 export interface WnDrawn { px: Px; dr: Drawn7; at: (p: V3) => readonly [number, number]; J: WdJoints; rune: V3; eyes: V3[]; great: V3; keys: V3 }
 /** HIM painted, turned `yaw` degrees to his left of facing the eye's lower right (art/warden2_sculpt.ts WD_TURN). */
 export function paintWarden(pose: Partial<WnPose>, yaw = 0, C: { w: number; h: number; ax: number; ay: number } = WD_CANVAS): WnDrawn {
-  const r = wardenSolid(pose), a = yaw * D, b = r.b;
+  const a = yaw * D;
   const [F0, L0]: [V3, V3] = [norm([1, -1, 0]), norm([1, 1, 0])], F = add(mul(F0, Math.cos(a)), mul(L0, Math.sin(a))), L = add(mul(F0, -Math.sin(a)), mul(L0, Math.cos(a)));
+  way.home = (p) => [dot(p, F), dot(p, L), p[2]];
+  // (the fan of iron in his fist turned its broad side to whoever looks)
+  way.eye = way.home(norm([1, -1, 0.8]));
+  const r = wardenSolid(pose), b = r.b;
   const out = (q: V3): V3 => [F[0] * q[0] + L[0] * q[1], F[1] * q[0] + L[1] * q[1], q[2]];
   for (const t of b.tris as unknown as { p: V3[]; n: V3 }[]) { t.p = t.p.map((p) => out([p[0], p[1], Math.max(0.1, p[2])])); t.n = out(t.n); }
   for (const g of b.glows as unknown as { a: V3; b: V3 }[]) { g.a = out(g.a); g.b = out(g.b); }
-  way.home = (p) => [dot(p, F), dot(p, L), p[2]];
   const st = stage('front', C.ax, C.ay, C), dr = paint7(b, st, [], C.w, C.h, null);
   coldEdge(b, dr);
   if (!r.Q.rimless) edge(dr.px, ENEMY_RIM);
