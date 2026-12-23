@@ -28,7 +28,7 @@ for take in (1, 2):
         put(t, beat(gust, rng, 0.26 - 0.08 * k, 0.75 * k), (1 - k) ** 1.5 * 0.9)
         put(t + 0.01, beat(page, rng, 0.14, 0.3 + 0.7 * k), 0.30 * (1 - 0.55 * k) + 0.08)
         t += 0.062 + 0.20 * k * k + rng.uniform(0, 0.012)
-    for j, v in enumerate((0.42, 0.32, 0.20, 0.08)):      # (the one flutter)
+    for j, v in enumerate((2.2, 1.7, 1.1, 0.5)):      # (the one flutter)
         put(3.62 + 0.055 * j, beat(page, rng, 0.09, 1.0), v)
     out *= 0.8 / np.abs(out).max()
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(R), "-ac", "1", "-i", "-", "-b:a", "128k", D + "moth_fall_%d.mp3" % take], input=out.astype(np.float32).tobytes(), check=True)
