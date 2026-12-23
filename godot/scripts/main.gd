@@ -1320,6 +1320,14 @@ func _ready() -> void:
 	# (THE BOSS FOUGHT AGAIN, BOSS_RETRY: `--bossretry=1` for its check and film, `=0` off)
 	if _arg("bossretry") != "":
 		BOSS_RETRY = _arg("bossretry") == "1"
+	if _arg("desert") != "":
+		Salt.DESERT = _arg("desert") == "1"
+	# (HIS FIGHT on it: salt_boss.gd; `--saltfight=1`, or his floor's own number to the boss's check)
+	if _arg("saltfight") == "1" or _arg("only") == "saltfight" or (_arg("only") == "boss" and _arg("floor") == "25"):
+		Salt.FIGHT = true
+		Salt.DESERT = true
+	if _arg("plainsky") == "1":
+		Salt.PLAIN_SKY = true
 	# (THE MONSTERS' TRUE FACINGS, facings.gd FACINGS: `--facings=1` for its checks and films, set before any figure is drawn)
 	if _arg("facings") == "1":
 		preload("res://scripts/facings.gd").FACINGS = true
@@ -2414,9 +2422,15 @@ func _armed() -> void:
 		loot.all_for_him()
 
 
+## THE SALT FLAT (salt.gd DESERT, off; `--desert=1` for a run): the desert's last floor, the place "salt", while he is on it; else null.
+const Salt := preload("res://scripts/salt.gd")
+var salt = null
+
+
 ## Lay a place out, and set him down in it: `arrive` says where (the town's start, the foot of floor 1's gate, the top of
 ## the town's stairs).
 func _build(where: String, arrive: String) -> void:
+	salt = null
 	# (THE BOSS FOUGHT AGAIN: a boss's fight is of the floor it was begun on; a new place, none begun)
 	retry = {}
 	fall_retry = false
@@ -2495,7 +2509,9 @@ func _build(where: String, arrive: String) -> void:
 	var back := Node2D.new()
 	_place.add_child(back)
 	var floor_layer: Node2D
-	if looked:
+	if Salt.DESERT and where == "salt":
+		salt = Salt.new()
+	if looked or salt != null:
 		floor_layer = Node2D.new()
 	else:
 		var fl := FloorLayer.new()
@@ -2522,7 +2538,7 @@ func _build(where: String, arrive: String) -> void:
 	perils.stands = stands
 	stands.map = map
 	stands.art = ground
-	stands.build_walls = not looked
+	stands.build_walls = not looked and salt == null
 	# (every wall stands and fades round him on floors 1 to 5; the town's hall leaves its near walls out)
 	stands.fade = not is_home(where)
 	_place.add_child(stands)
@@ -2579,6 +2595,13 @@ func _build(where: String, arrive: String) -> void:
 		# (FLOOR 10'S WAY IN TO ITS BOSS: the causeway under all that stands, the gate among it, the mist over: act1/f10_gate.gd)
 		f10gate = F10Gate.dress(self, look, look_flats, stands)
 
+	if salt != null:
+		salt.flats = flats
+		salt.stands = stands
+		salt.hero = hero
+		salt.sfx = hero.sfx
+		salt.lay(floor_layer)
+		_place.add_child(salt)
 	hero.map = map
 	# (what of the look stands behind raised ground, cut off by it: look.gd clip_behind)
 	if look != null:
@@ -2694,6 +2717,8 @@ func _build(where: String, arrive: String) -> void:
 			# (Plundering burned in is carried by none of them: its gold is the level's instead, loot.gd DOOR_GOLD_WORDS)
 			monsters.strength["laid"] = FoeWords.foe_words_of(dungeon_words.filter(func(w): return not loot.DOOR_WORDS.has(str(w))))
 		var mdata: Dictionary = JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/monsters.json"))
+		if salt != null and Salt.FIGHT:
+			preload("res://scripts/salt_boss.gd").lay(map, mdata, loot.words_found_at(20), Array(_arg("words").split(",", false)))
 		# (the kinds of which the floor's file itself lays a plain one, before this visit's rolls: monsters.gd CRIER_CALLS)
 		monsters.file_plain = Monsters.plain_kinds(mdata)
 		# (A FLOOR'S PACKS LAID ANEW EACH VISIT: its ordinary packs dealt out afresh by the visit's number, before any grows: shuffle_visit.gd)
@@ -3099,6 +3124,10 @@ func _build(where: String, arrive: String) -> void:
 			_veil.material.set_shader_parameter("deep", day["vignette"])
 			_veil.material.set_shader_parameter("veil_rgb", Color8(day["tint"][0], day["tint"][1], day["tint"][2]))
 		_veil.material.set_shader_parameter("veil_a", float(day.get("dark", 0.0)))
+		# (the salt flat: open sky, the screen's corners a little darker only)
+		if salt != null:
+			salt.monsters = monsters
+			_veil.material.set_shader_parameter("deep", 0.3)
 	if is_home(where):
 		_veil.material.set_shader_parameter("veil_a", 0.0)
 	# (FLOORS 6 TO 10 BESIDES THEIR FIGHTS: the floor's strongholds, its part of the quest line, the quest marks: act1/quest610.gd)
@@ -5523,6 +5552,18 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (SEEN THROUGH THE SAME WAY ON EVERY FLOOR, its films: check_see_one.gd, --floor=N [--seeone=1] [--route=...])
 	if _arg("only") == "seeone":
 		await load("res://scripts/check_see_one.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "saltfight" or (_arg("only") == "boss" and _arg("floor") == "25"):
+		await load("res://scripts/check_salt_fight.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "saltmoves":
+		await load("res://scripts/check_salt_moves.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "salt":
+		await load("res://scripts/check_salt.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (FLOOR 4 LONGER WITH THE DIGGERS' BREACH, on the floor itself: check_breach_floor.gd, with --longer=4)

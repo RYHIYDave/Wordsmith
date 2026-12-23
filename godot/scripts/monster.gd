@@ -139,6 +139,8 @@ const BOSS_AI := {
 	"rshade": preload("res://scripts/act3/rshade.gd"), "moth": preload("res://scripts/act3/moth.gd"),
 	# (endless mode's final boss, at the bottom of the shaft: act3/wsboss.gd)
 	"wsboss": preload("res://scripts/act3/wsboss.gd"),
+	# (THE DESERT'S LAST FLOOR'S: the worm of the salt flat: salt_boss.gd, behind salt.gd FIGHT, off)
+	"saltworm": preload("res://scripts/salt_boss.gd"),
 	# (FLOOR 2'S WALL CLIMBERS, over the castle's outer wall into its courtyards: climber.gd; laid by climbers.gd behind main.gd
 	# WALL_CLIMBERS, off)
 	"climber": preload("res://scripts/climber.gd"),
@@ -2681,7 +2683,7 @@ func _die() -> void:
 		mgr.loot.on_kill(self)
 		# (BOSS_DEATHS: what a boss drops held back till his death has played, or laid clear of his body)
 		if boss and BOSS_DEATHS > 0 and not kind in BOSS_DEATHS_NOT:
-			mgr.loot.boss_drops(drops0, world, art.length("die") if art != null and art.has("die") else 0.0, BOSS_DEATHS)
+			mgr.loot.boss_drops(drops0, world, h2.death_long() if h2 != null and h2.has_method("death_long") else (art.length("die") if art != null and art.has("die") else 0.0), BOSS_DEATHS)
 		# (GREED in front of the move that killed it: its drops made with the better magic find; done. PLUNDER_PULL: its gold flying)
 		mgr.loot.kill_mf = 0.0
 		mgr.loot.kill_fly = false
