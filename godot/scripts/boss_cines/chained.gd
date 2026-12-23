@@ -88,7 +88,7 @@ static func his_way(c, _b) -> void:
 		return
 	c.spec = c.spec.duplicate(true)
 	c.spec["follow"]["fwd"] = pil.shift.x
-	c.spec["follow"]["left"] = pil.shift.y * (-1.0 if c.m.face.x - c.m.face.y < 0.0 else 1.0)
+	c.spec["follow"]["left"] = pil.shift.y * float(c.Facings.hand(c.m.art, c.m.face))
 
 static func his_line(c, b) -> void:
 	c.m.call_line(LINE, float(b.get("secs", 2.4)))

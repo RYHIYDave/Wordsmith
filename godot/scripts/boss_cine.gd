@@ -19,6 +19,7 @@ static var HERO_BAR_OFF := true
 
 const Glow := preload("res://scripts/figure_glow.gd")
 const Iso := preload("res://scripts/iso.gd")
+const Facings := preload("res://scripts/facings.gd")
 const SceneSafe := preload("res://scripts/scene_safe.gd")
 
 ## (as unfinished_cine.gd: how long the framing takes to come in and to go; how much of the screen each bar takes; how close the
@@ -376,7 +377,7 @@ func _beat(b: Dictionary) -> void:
 		"clip":
 			if b.get("face", false):
 				_face_hero()
-			_hand = -1 if m.face.x - m.face.y < 0.0 else 1
+			_hand = Facings.hand(m.art, m.face)
 			m._set_list(str(b["clip"]), true)
 			m._anim_t = float(b.get("from", 0.0))
 		"idle":
