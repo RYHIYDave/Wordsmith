@@ -14,29 +14,31 @@ import type { PaintView } from './skin';
 import { CO_KIT } from './bosses3';
 import { scaled } from './new_mobs3';
 import { add, cross, dot, len, lerp3, mul, norm, sub } from './skeleton';
-import type { Rot, Skeleton, V3 } from './skeleton';
+import type { Build, Rot, Skeleton, V3 } from './skeleton';
 
 const D = Math.PI / 180;
 export const clamp = (v: number, a = 0, b = 1): number => Math.max(a, Math.min(b, v));
 export const mixn = (a: number, b: number, k: number): number => a + (b - a) * k;
 /** How much bigger he is than the bones his moves are written on. */
 export const CK = 1.2;
-export const CA_BODY = scaled(CO_KIT.body, CK);
+/** The old bones, his arms a hand's breadth longer, his shoulders and his back broader and longer: a giant's. */
+export const CA_BONES: Build = { ...CO_KIT.body, upperArm: CO_KIT.body.upperArm * 1.12, foreArm: CO_KIT.body.foreArm * 1.13, shoulderHalf: CO_KIT.body.shoulderHalf * 1.1, chest: CO_KIT.body.chest * 1.14, ribs: CO_KIT.body.ribs * 1.06, neck: CO_KIT.body.neck * 0.95 };
+export const CA_BODY = scaled(CA_BONES, CK);
 const B = CA_BODY;
 /** His canvas, and the point on it that stands on the floor. */
 export const CA_CANVAS = { w: 620, h: 500, ax: 310, ay: 340 };
 
 // --- WHAT HE IS MADE OF: seven tones each, darkest first ----------------------------------------------------------------------------------
-/** Old tallow: pale and a little warm where lit, bruise violet, then indigo. */
-const SKIN = ramp7('#171034', '#2f2150', '#543a66', '#8a6273', '#c09a86', '#e6cba6', '#fdf0d2');
-/** Iron nearly black and cold; its edges rubbed bright. */
-export const IRON7 = ramp7('#06060f', '#0d0d1c', '#17182c', '#252a43', '#3f4a68', '#7f90b2', '#dfeaf6');
+/** Ash: a pale cold grey in the light, mauve between, violet in the shade, never black; warm only where fire lies on it. */
+const SKIN = ramp7('#2b2352', '#43376c', '#625182', '#857696', '#aaa1b4', '#cfccd6', '#f0eff4');
+/** Iron, blue and cold, dark but never black; one hard light on it. */
+export const IRON7 = ramp7('#10152a', '#1c243f', '#2c3857', '#3f4e70', '#5a6c90', '#90a6cc', '#f4faff');
 /** Rust, in the joints only. */
 const RUSTY = ramp7('#10081a', '#241226', '#43202e', '#6e3430', '#a0563a', '#c98450', '#e8b880');
 /** Rags: wine gone brown. */
-const RAG = ramp7('#110a22', '#241334', '#421f42', '#6a3348', '#94524c', '#ba7f62', '#dcb088');
-const HAIR = ramp7('#08061a', '#110d2a', '#1d183e', '#302a5a', '#4b4478', '#756c9c', '#aaa4c4');
-const NAIL = ramp7('#1c1234', '#382748', '#5e4658', '#8a705e', '#b89a70', '#dcc592', '#f6e8c0');
+const RAG = ramp7('#241433', '#3a1c40', '#562a4a', '#78404e', '#985a54', '#b57e68', '#d0a488');
+const HAIR = ramp7('#1a1533', '#251e45', '#332a5a', '#463b72', '#5f528c', '#8478a8', '#b0a8c8');
+const NAIL = ramp7('#2a2048', '#443658', '#665668', '#8c7f80', '#b4a99c', '#d8d0bc', '#f2ecdc');
 const DARK_IN = ramp7('#05030f', '#07041a', '#0b0724', '#120a30', '#1c1040', '#2a1850', '#3a2260');
 /** The enemy's fire: pink burning to gold, white at its heart. */
 export const FIRE7 = ramp7('#4c0c46', '#7a1058', '#c0206a', '#ff4f8a', '#ffb070', '#fff0a0', '#fffbea');
@@ -206,12 +208,13 @@ export function gauntHand(b: Solid7, name: string, m: { skin: number; nail: numb
 }
 
 /** HIS CAGE: heavy, riveted, a third bigger than it was, its bars wide apart; the lowest bent outward by his own jaw when he is free (`bent`). */
-export function cageSolid(b: Solid7, m: { iron: number; rust: number }, c: V3, r: Rot, bent = 0): void {
-  const [f, l, u] = r;
+export const CAGE = 0.82;
+export function cageSolid(b: Solid7, m: { iron: number; rust: number }, c0: V3, r: Rot, bent = 0): void {
+  const [f, l, u] = r, q0 = CAGE, c = c0;
   // (its round: longer before than behind, a muzzle's jut low in front)
   const at = (deg: number, z: number, k: number): V3 => {
     const a = deg * D, cs = Math.cos(a), sn = Math.sin(a), jut = cs > 0 ? 1.8 * cs * cs * clamp(-(z - 4) / 14) : 0;
-    return at3(c, f, (cs > 0 ? cs * 14.6 : cs * 12.6) * k + jut, l, sn * 13.8 * k, u, z);
+    return at3(c, f, ((cs > 0 ? cs * 14.6 : cs * 12.6) * k + jut) * q0, l, sn * 13.8 * k * q0, u, z * q0);
   };
   const BARS = [23, -23, 66, -66, 108, -108, 152, -152];
   const PR: [number, number][] = [[-13.5, 0.9], [-9, 1.0], [-2, 1.07], [5, 1.06], [11, 0.92], [15.4, 0.6], [17.2, 0.24]];
@@ -224,7 +227,7 @@ export function cageSolid(b: Solid7, m: { iron: number; rust: number }, c: V3, r
   // (three hoops: under his jaw, at his brow, broad, and the crown's; the lowest torn open in front when it is bent)
   const hoop = (name: string, z: number, k: number, high: number, th: number, open = 0): void => {
     const N = 20, ds = Array.from({ length: N + (open ? 1 : 0) }, (_, j) => (open ? 38 + (j / N) * (360 - 76) : (j / N) * 360));
-    const O = (dz: number, e: number): V3[] => ds.map((d) => { const p = at(d, z + dz, k); return at3(p, norm(sub(p, at3(c, u, z + dz))), e); });
+    const O = (dz: number, e: number): V3[] => ds.map((d) => { const p = at(d, z + dz, k); return at3(p, norm(sub(p, at3(c, u, (z + dz) * q0))), e); });
     b.loft(name, m.iron, [O(-high, 0), O(-high, th), O(high, th), O(high, 0)], { open: !!open, dk: (i) => (i === 1 ? 0.03 : 0) });
     if (!open) return;
   };
@@ -234,12 +237,12 @@ export function cageSolid(b: Solid7, m: { iron: number; rust: number }, c: V3, r
     // (its two torn ends, thrust out and down by his jaw)
     for (const S of [1, -1]) b.loft(`torn${S}`, m.iron, along([{ p: at(40 * S, -12.4, 0.98), x: 1.3, y: 1.9 }, { p: at3(at(26 * S, -13.5, 1.0), f, 5 * bent, u, -2), x: 1.3, y: 1.8 }, { p: at3(at(20 * S, -14, 1), f, 9.5 * bent, u, -5.5, l, S * 2.5), x: 0.9, y: 1.1 }], u, 4, 45), { cap: [true, true], dk: () => 0.06 });
   }
-  b.loft('crown', m.iron, [ring(at3(c, u, 14.6, f, 0.4), mul(f, 7.6), mul(l, 7.2), 10), ring(at3(c, u, 17.6, f, 0.3), mul(f, 6.2), mul(l, 5.8), 10), ring(at3(c, u, 18.6, f, 0.2), mul(f, 2.4), mul(l, 2.4), 10)], { cap: [false, true] });
-  link(b, 'crownring', m.iron, at3(c, u, 20.8), u, f, 7.6, 6.6, 1.3);
+  b.loft('crown', m.iron, [ring(at3(c, u, 14.6 * q0, f, 0.4), mul(f, 7.6 * q0), mul(l, 7.2 * q0), 10), ring(at3(c, u, 17.2 * q0, f, 0.3), mul(f, 6 * q0), mul(l, 5.6 * q0), 10), ring(at3(c, u, 18 * q0, f, 0.2), mul(f, 2), mul(l, 2), 10)], { cap: [false, true] });
+  link(b, 'crownring', m.iron, at3(c, u, 19.6 * q0), u, f, 5.6, 5.2, 1.1);
   for (const deg of BARS) for (const [z, k] of [[9.4, 0.98], [-12.4, 0.93]] as const) {
     if (z < 0 && bent > 0.4 && Math.abs(deg) < 40) continue;
-    const p = at(deg, z, k), o = norm(sub(p, at3(c, u, z)));
-    b.block(`bolt${deg}${z}`, m.rust, at3(p, o, 2.3), mul(o, 0.8), mul(cross(u, o), 1.25), mul(u, 1.25), 0.1);
+    const p = at(deg, z, k), o = norm(sub(p, at3(c, u, z * q0)));
+    b.block(`bolt${deg}${z}`, m.rust, at3(p, o, 2.3), mul(o, 0.7), mul(cross(u, o), 1.1), mul(u, 1.1), 0.1);
   }
 }
 
@@ -252,7 +255,7 @@ export function paintCo(fr: CoFrame, view: PaintView, bare = false): { px: Px; a
   const print = (u: number, v: number, t: number): number => { const q = (((u * 5.2 + v) % 1) + 1) % 1, r = (((v * 4 + u * 3) % 1) + 1) % 1; return q < 0.26 ? (r < 0.62 ? -2 : -1) : t > 4 && q < 0.36 ? 0 : 0; };
   const skin = b.stuff({ ramp: SKIN, gain: 1.5, lift: 0.0, edge: true, whole: 9 });
   const mark = b.stuff({ ramp: SKIN, gain: 1.5, lift: 0.0, edge: true, whole: 6, paint: print });
-  const iron = b.stuff({ ramp: IRON7, gain: 1.35, lift: -0.03, edge: true, gloss: 0.955, shine: 2, whole: 4, takes: 0.9, bold: 1.15, steps: [0, 0, 2, 2, 4, 5, 6] });
+  const iron = b.stuff({ ramp: IRON7, gain: 1.35, lift: -0.03, edge: true, gloss: 0.94, shine: 2, whole: 4, takes: 0.9, bold: 1.15, steps: [1, 1, 2, 2, 3, 4, 4] });
   const rust = b.stuff({ ramp: RUSTY, gain: 1.3, lift: 0.06, edge: true });
   const rag = b.stuff({ ramp: RAG, gain: 1.4, lift: 0.02, edge: true, whole: 9 });
   const ragIn = b.stuff({ ramp: RAG, gain: 1.1, lift: -0.16, whole: 4 });
@@ -287,8 +290,8 @@ export function paintCo(fr: CoFrame, view: PaintView, bare = false): { px: Px; a
       const h = -0.42 + (i / (ROWS - 1)) * 1.36;
       const { c, r } = spineAt(h);
       const k = clamp((h + 0.42) / 1.36);
-      const wid = 14.6 * (0.8 + 0.42 * Math.sin(Math.PI * clamp(0.16 + k * 0.72)) - 0.3 * clamp((k - 0.78) / 0.22) ** 1.5) * breath;
-      const dep = 10.6 * (0.84 + 0.36 * Math.sin(Math.PI * clamp(0.12 + k * 0.7)) - 0.38 * clamp((k - 0.74) / 0.26) ** 1.4) * breath;
+      const wid = 16.6 * (0.8 + 0.42 * Math.sin(Math.PI * clamp(0.16 + k * 0.72)) - 0.3 * clamp((k - 0.78) / 0.22) ** 1.5) * breath;
+      const dep = 11.4 * (0.84 + 0.36 * Math.sin(Math.PI * clamp(0.12 + k * 0.7)) - 0.38 * clamp((k - 0.74) / 0.26) ** 1.4) * breath;
       const rib = i % 2 ? 0.75 : -0.85, upk = clamp((k - 0.82) / 0.1);
       rows.push(Array.from({ length: N }, (_, j) => {
         const a = (j / N) * Math.PI * 2, cs = Math.cos(a), sn = Math.sin(a);
@@ -329,7 +332,7 @@ export function paintCo(fr: CoFrame, view: PaintView, bare = false): { px: Px; a
   const hc = x.cage?.c ?? at3(s.head, s.face[0], 0.6, s.face[2], 0.2);
   {
     const nb = at3(s.neck, uu, -3.5), nt = at3(s.skull, s.face[2], 1);
-    limb(b, 'neck', skin, nb, nt, uf, [[0, 6.6, 7.6], [0.35, 5.2, 5.4], [0.75, 4.6, 4.8], [1, 4.6, 5.2]], 8);
+    limb(b, 'neck', skin, nb, nt, uf, [[-0.1, 7.6, 9.4], [0.2, 6.6, 7.2], [0.55, 5.2, 5.4], [0.8, 4.6, 4.8], [1, 4.6, 5.0]], 8);
     for (const S of [1, -1]) {
       sinew(b, `cord${S}`, skin, [at3(nb, uf, 5.8, ul, S * 1.6, uu, 2.4), at3(lerp3(nb, nt, 0.5), uf, 4.6, ul, S * 3.6), at3(nt, uf, 1.0, ul, S * 5.0, uu, 1)], 1.25 + 0.5 * x.roar, 0.08);
       const sh = S > 0 ? s.shoulderL : s.shoulderR;
@@ -448,7 +451,7 @@ export function paintCo(fr: CoFrame, view: PaintView, bare = false): { px: Px; a
   if (free < 2) {
     // (slung over his right shoulder, across the ribs, round behind and back over the hollow of the belly)
     const P = (h: number, deg: number, k = 1): V3 => {
-      const { c, r } = spineAt(h), a = deg * D, cs = Math.cos(a), sn = Math.sin(a), w = h < -0.4 ? 9.8 : 17.4 - 4 * clamp((h - 0.6) / 0.4), d = h < -0.4 ? 8.6 : 12.6 - 3 * clamp((h - 0.6) / 0.4);
+      const { c, r } = spineAt(h), a = deg * D, cs = Math.cos(a), sn = Math.sin(a), w = h < -0.4 ? 10.2 : 19.4 - 4 * clamp((h - 0.6) / 0.4), d = h < -0.4 ? 8.8 : 13.4 - 3 * clamp((h - 0.6) / 0.4);
       return at3(c, r[0], cs * d * k + 0.6, r[1], sn * w * k);
     };
     const runs: [number, number][] = free === 0 ? [[0.9, -42], [0.66, -14], [0.42, 16], [0.2, 48], [0.0, 82], [-0.12, 118], [-0.22, 155], [-0.32, 192], [-0.46, 230], [-0.62, 268], [-0.74, 305], [-0.82, 340], [-0.9, 372], [-0.98, 404]] : [[0.9, -42], [0.66, -14], [0.42, 16], [0.2, 48], [0.02, 82], [-0.12, 118], [-0.22, 155]];
@@ -468,15 +471,15 @@ export function paintCo(fr: CoFrame, view: PaintView, bare = false): { px: Px; a
   const eyeAt: V3[] = [];
   const eyes = Math.max(0, x.eyes) * lamp;
   {
-    const [f, l, u] = s.face, head = at3(s.head, f, 0.2, u, 0);
+    const [f0, l0, u0] = s.face, f = mul(f0, CAGE), l = mul(l0, CAGE), u = mul(u0, CAGE), head = at3(s.head, f, 0.2, u, 0);
     // (the head in it: skin over a skull, all in the cage's own dark)
     b.ball('skull', dark, at3(head, f, -0.6, u, 2.2), mul(f, 8.6), mul(l, 7.4), mul(u, 9.0), 6, 10);
     b.loft('face', dark, [[2.6, 7.6, 5.0], [-2.4, 8.4, 4.6], [-6.6, 7.6, 3.6], [-9.8, 6.2, 2.4]].map(([z, d, w], i) => { const dz = i > 1 ? -3.6 * x.roar : 0; return [at3(head, u, z + dz, l, w), at3(head, u, z + dz, l, w * 0.5, f, d), at3(head, u, z + dz, l, -w * 0.5, f, d), at3(head, u, z + dz, l, -w), at3(head, u, z + dz, f, -3)]; }), { cap: [true, true] });
     for (const S of [1, -1]) {
-      const e = at3(head, f, 9.6, l, S * 4.1, u, 0.6);
+      const e = at3(head, f, 10.4, l, S * 4.3, u, 0.8);
       eyeAt.push(e);
       if (eyes < 0.08) continue;
-      const g = 1.12 + 0.4 * Math.min(2, eyes), core = eyes > 1.3 ? 6 : eyes > 0.4 ? 5 : 3;
+      const g = 1.36 + 0.46 * Math.min(2, eyes), core = eyes > 1.3 ? 6 : eyes > 0.4 ? 5 : 3;
       // (a slit slanted down to the nose, its pink burning round it)
       const Q = (k: number, d: number): [V3, V3, V3, V3] => [at3(at3(e, f, d), l, S * 2.4 * k, u, 1.5 * k), at3(at3(e, f, d), l, S * 0.2 * k, u, 0.7 * k), at3(at3(e, f, d), l, -S * 1.9 * k, u, -0.9 * k), at3(at3(e, f, d), l, S * 0.7 * k, u, -1.4 * k)];
       b.quad(`eyeh${S}`, fire, ...Q(1.45 * g, 0), 0, -1, [eyes > 1.3 ? 4 : 3, 0, eyes > 1.3 ? 4 : 3, 0]);

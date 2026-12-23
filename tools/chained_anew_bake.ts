@@ -1,5 +1,6 @@
 // THE CHAINED ONE PAINTED ANEW, BAKED FOR GODOT (src/art/chained_anew.ts, _moves.ts):
-//   node --import tsx tools/chained_anew_bake.ts            all three of him (his chains worked out first); `free=0` one of them, `sides=front,side` for a look (the rest of that one is lost)
+//   node --import tsx tools/chained_anew_bake.ts && python3 tools/png_small.py godot/assets/monsters/chained_anew*.png
+//            all three of him (his chains worked out first); `free=0` one of them, `sides=front,side` for a look (the rest of that one is lost)
 // Makes godot/assets/monsters/chained_anew0.json, 1, 2 and their sheets, read a side and a move at a time (`groups`: baked_figure.gd), ONE BYTE A DOT: each a place in
 // their one list of colours (chained_anew_ink.png); chained_anew_lists.json; and godot/scripts/chained_anew_marks.gd: where what he flings runs out from.
 import { spawn } from 'node:child_process';
@@ -29,9 +30,10 @@ if (arg('worker')) {
     if (x0 === 0 || y0 === 0 || x1 === W - 1 || y1 === H - 1) console.log(`CUT by its canvas: ${free} ${side} ${m.list} ${i}`);
     const w = x1 - x0 + 1, h = y1 - y0 + 1, b = Buffer.alloc(w * h * 4);
     for (let y = 0; y < h; y++) Buffer.from(d.buffer, d.byteOffset + ((y0 + y) * W + x0) * 4, w * 4).copy(b, y * w * 4);
-    const L: unknown[] = [], r2 = (v: number): number => Math.round(v) / 2;
-    if (p.eyes > 0.1) for (const e of [p.marks.eyeL, p.marks.eyeR]) L.push({ x: r2(e[0] - x0), y: r2(e[1] - y0), r: Math.round((2.6 + 1.6 * Math.min(2, p.eyes)) * 10) / 10, color: '#ff4f8a', a: Math.round((0.22 + 0.16 * Math.min(2, p.eyes)) * 100) / 100 });
-    for (const q of p.hot) if (q.k > 0.3) L.push({ x: r2(q.at[0] - x0), y: r2(q.at[1] - y0), r: Math.round((4 + 7 * q.k) * 10) / 10, color: '#ff7a48', a: Math.round(0.26 * q.k * 100) / 100 });
+    const L: unknown[] = [];
+    // (his two eyes are three dots apart: one light between them)
+    if (p.eyes > 0.1) L.push({ x: Math.round((p.marks.eyeL[0] + p.marks.eyeR[0]) / 4 - x0 / 2), y: Math.round((p.marks.eyeL[1] + p.marks.eyeR[1]) / 4 - y0 / 2), r: Math.round(3.4 + 1.8 * Math.min(2, p.eyes)), color: '#ff4f8a', a: Math.round((0.32 + 0.24 * Math.min(2, p.eyes)) * 20) / 20 });
+    for (const q of p.hot) if (q.k > 0.3) L.push({ x: Math.round((q.at[0] - x0) / 2), y: Math.round((q.at[1] - y0) / 2), r: Math.round(4 + 7 * q.k), color: '#ff7a48', a: Math.round(0.26 * q.k * 20) / 20 });
     metas.push({ list: m.list, i, w, h, ax: p.ax - x0, ay: p.ay - y0, at, lights: L });
     bufs.push(b);
     at += b.length;

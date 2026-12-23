@@ -1,18 +1,18 @@
 // THE CHAINED ONE PAINTED ANEW IN HIS ENTRANCE (godot/scripts/boss_cines/chained.gd): the same scene to the frame (art/chained_scene.ts: his bones, his chains, its
 // times, its two fronts), he painted as his fight has him now (art/chained_anew.ts). The iron glows where the haul strains it. Its last pictures bring him into the
 // new stand of his fight. The pillars and the dust are the scene's own (art/chained_pillars.ts).
-import { BALL_R, CK, clamp } from './chained_anew';
+import { BALL_R, CA_BONES, CK, clamp } from './chained_anew';
 import type { CoExtra, CoFrame } from './chained_anew';
-import { CA_REST, Light, caFrame, mixed, scaleS, solidsOf, unscaled } from './chained_anew_moves';
-import { CO_KIT, CO_REST, footOn, plantBy, plantOf } from './bosses3';
+import { CA_REST, Light, boned, caFrame, mixed, scaleS, solidsOf, unscaled } from './chained_anew_moves';
+import { CO_REST, footOn, plantBy, plantOf } from './bosses3';
 import { alongPath } from './boss_chains';
 import { FEET, GO, HAUL_AT, ROAR_END, SCENE_LONG, SETTLE_LONG, STRODE, WAIT_LONG, chainedEntrance, linkAt, strain } from './chained_scene';
 import type { SceneView } from './chained_pillars';
 import { skeletonAt } from './new_mobs3';
-import { add, bonesAt, lerp3, mul, norm, solve, sub } from './skeleton';
+import { add, bonesAt, lerp3, mul, norm, sub } from './skeleton';
 import type { Bones, Posed, Skeleton, V3 } from './skeleton';
 const smooth = (k: number): number => { const v = clamp(k); return v * v * (3 - 2 * v); };
-const B = CO_KIT.body, KEEP = 1 / 120, IDLE_FPS = 10;
+const B = CA_BONES, KEEP = 1 / 120, IDLE_FPS = 10;
 export interface CaList { name: string; fps: number; frames: CoFrame[]; /** hung from where he has come to stand, not from where he hung */ on: boolean }
 export function caEntrance(view: SceneView): { lists: CaList[]; shift: { fwd: number; left: number }; dots: readonly [number, number]; at: V3 } {
   const { mob, ropesAt, shift, dots } = chainedEntrance(view), move = (n: string) => (mob.more as Record<string, { motion: { keys: readonly unknown[] }; feet?: (t: number) => object; glint?: (t: number) => number }>)[n];
@@ -23,13 +23,13 @@ export function caEntrance(view: SceneView): { lists: CaList[]; shift: { fwd: nu
   const last = bonesAt((mob.more as never as Record<string, { motion: { keys: never } }>).scene.motion.keys, mob.stand.rest as Bones, SCENE_LONG), whole = { ...last, ...(move('scene').feet?.(SCENE_LONG) ?? {}) } as Posed;
   const small = { ...whole } as unknown as Record<string, number>;
   for (const k of ['px', 'py', 'pz', 'lhx', 'lhy', 'lhz', 'rhx', 'rhy', 'rhz', 'lfx', 'lfy', 'lfz', 'rfx', 'rfy', 'rfz']) small[k] /= CK;
-  const from = { ...small, hunch: small.hunch ?? 0, shrug: small.shrug ?? 0 } as unknown as Posed, t0: V3 = mul(AT, 1 / CK);
+  const from = { ...small, gale: 0, hunch: small.hunch ?? 0, shrug: small.shrug ?? 0 } as unknown as Posed, t0: V3 = mul(AT, 1 / CK);
   const L0 = plantOf(B, 'L', {}, CO_REST), R0 = plantOf(B, 'R', {}, CO_REST);
   const to = { ...CA_REST[0], px: CA_REST[0].px + t0[0], py: CA_REST[0].py + t0[1], ...footOn(B, 'L', plantBy(L0, t0[0], t0[1])), ...footOn(B, 'R', plantBy(R0, t0[0], t0[1])) } as Posed;
   const settle = (t: number): Skeleton => {
     const q = mixed(from, to, smooth(t / (SETTLE_LONG - 0.08))) as unknown as Record<string, number>;
     for (const [s, a] of [['l', 0.02], ['r', 0.24]] as const) { const k = clamp((t - a) / 0.24), e = smooth(k); for (const f of ['x', 'y', 'z', 'p', 't']) { const n = `${s}f${f}`; q[n] = (from as unknown as Record<string, number>)[n] * (1 - e) + (to as unknown as Record<string, number>)[n] * e; } q[`${s}fz`] += 5 * Math.sin(Math.PI * k); }
-    return scaleS(solve(B, q as unknown as Posed));
+    return scaleS(boned(q as unknown as Posed));
   };
   const him = (n: string, t: number): Skeleton => (n === 'settle' ? settle(t) : skeletonAt(mob, n, t));
   // --- his hair and his rags, stepped through all of it (below 0 he hangs, breathing)

@@ -2,7 +2,8 @@
 #   python3 tools/chained_anew_sheet.py look <out.png> <shots of today> <shots of the new>      today above, new below: eight sides at four times, one of each at twelve; both in the game
 #   python3 tools/chained_anew_sheet.py states <out.png> <shots of the new>                     his three states side by side, standing and walking, at three times; all three at one time
 #   python3 tools/chained_anew_sheet.py poses <out.png> <shots of the new>                      his moves from the running game
-import json, sys, functools
+#   python3 tools/chained_anew_sheet.py outline <out.png>                                       all of him in one flat colour, eight sides, three states, at one times beside the hero
+import json, sys, functools, subprocess, tempfile, os
 from PIL import Image, ImageDraw, ImageFont
 D = 'godot/assets/monsters/'
 SIDES = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side']
@@ -53,6 +54,18 @@ if what == 'look':
     text(im, (24, y + 10), 'TODAY', 40); text(im, (1724, y + 10), 'NEW', 40)
     y += 2160
     for r, (d, tag) in enumerate([(old, 'TODAY, as the phone shows it'), (new, 'NEW')]): im.paste(grab(d, 'look00'), (200 + r * 1500, y + 46)); text(im, (200 + r * 1500, y + 6), tag, 28)
+elif what == 'outline':
+    CW, CH = 330, 300
+    im = Image.new('RGB', (CW * 8, 50 + (CH + 30) * 3), BG)
+    h = json.load(open('godot/assets/heroes/warrior.json')); f = h['frames'][0]; q = h['parts'][f[5]]
+    hero = Image.open('godot/assets/heroes/' + h['sheets'][f[0]]).convert('RGBA').crop((f[1], f[2], f[1] + f[3], f[2] + f[4]))
+    flat = Image.new('RGBA', hero.size, (92, 196, 214, 255)); flat.putalpha(hero.getchannel('A').point(lambda v: 255 if v == 255 else 0))
+    for k, t in enumerate(['IN ALL HIS CHAINS', 'THE LEFT ONE TORN', 'FREE OF THE BALL']):
+        o = tempfile.mktemp('.png')
+        subprocess.run(['node', '--import', 'tsx', 'tools/chained_anew_look.ts', o, '1', ','.join(f'{k}:idle:0:{s}' for s in ROUND)], check=True, env={**os.environ, 'FLAT': '206,200,216', 'BG': ','.join(map(str, BG)), 'CROP': '160,490,110,410'})
+        im.paste(Image.open(o).convert('RGB'), (0, 50 + k * (CH + 30)))
+        for j in range(8): im.paste(flat, (j * CW + 262 - round(q['ax'] * 2), 50 + k * (CH + 30) + 236 - round(q['ay'] * 2)), flat)
+        text(im, (12, 44 + k * (CH + 30)), t, 22)
 elif what == 'states':
     new = sys.argv[3]
     CW, CH = 760, 800

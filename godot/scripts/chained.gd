@@ -44,6 +44,7 @@ const Fear := preload("res://scripts/boss_fear.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 ## (HE PAINTED ANEW, off: his pictures and what he sends out are of files of their own; his rules, their times and reaches these: chained_anew.gd)
 const Anew := preload("res://scripts/chained_anew.gd")
+const AnewView := preload("res://scripts/chained_anew_view.gd")
 const Marks := preload("res://scripts/chained_anew_marks.gd")
 
 ## (GAITS.chained)
@@ -308,6 +309,9 @@ func _start(m, i: int, hero) -> void:
 			var p := beside(m.world, m.face, act["hand"], BALL_REACH, 0.0)
 			act["x"] = p.x
 			act["y"] = p.y
+			# (the camera, up and a little off while he holds it over him)
+			if Anew.CHAINED_ANEW:
+				AnewView.begin(m, hero)
 		"breakL":
 			# (his own roar, and the chain snapping: the new sound batch, sfx.gd NEW_SOUNDS)
 			m.mgr.sfx.play_new("chained_roar", linear_to_db(0.9), "boss_roar", linear_to_db(0.9))
