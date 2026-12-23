@@ -47,7 +47,7 @@ const BETWEEN := [0.22, 0.38]
 const FIERCE := 1.25
 const WALKS := 2.8
 ## (each blow, times his own; the burning's; no nearer than this is he to walk)
-const HARD := {"slam": 1.45, "left": 1.3, "right": 1.3, "round": 1.5, "engine": 1.6, "jet": 1.6, "coal": 0.6, "burn": 0.3, "every": 0.5}
+const HARD := {"slam": 1.3, "left": 1.3, "right": 1.3, "round": 1.5, "engine": 1.6, "jet": 1.6, "coal": 0.5, "burn": 0.25, "every": 0.5}
 ## (his openings are longer than today's: so much more life, that he stands about 40 s)
 const LIFE := 1.75
 ## (the swings, from the picture each begins to the one it is done, the act's seconds: SHOVEL_T; `ahead`, how long before the blade the floor goes hot)
