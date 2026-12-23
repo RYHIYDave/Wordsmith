@@ -430,12 +430,12 @@ export function shinePainted(t: number, side: Side): Px {
         if (x < 0 || y < 0 || x >= W || y >= H) continue;
         const e = Math.hypot(x * 2 + 1 - cx, y * 2 + 1 - cy) / R;
         if (e >= 1) continue;
-        const al = Math.min(1, (1 - e * e) * 1.5) * Math.pow(1 - v, 0.7) + grain(x, y) * 0.06;
+        const al = Math.pow(1 - e * e, 0.8) * Math.pow(1 - v, 0.8) * 0.9 + grain(x, y) * 0.06;
         const o = (y * W + x) * 4;
         if (al * 255 <= out.d[o + 3] * 0.8) continue;
-        const under = y * 2 > cy + R * 0.25;
-        const c = under ? [118, 136, 138] : [255, 252, 242];
-        for (let j = 0; j < 3; j++) out.d[o + j] = c[j];
+        // (white where it is lit, going to the mist's own grey under it, by little steps)
+        const low = Math.round(cl(0.5 + (y * 2 - cy) / (R * 1.7) + grain(x, y) * 0.2) * 6) / 6;
+        for (let j = 0; j < 3; j++) out.d[o + j] = Math.round([255, 252, 242][j] + ([150, 166, 166][j] - [255, 252, 242][j]) * low);
         out.d[o + 3] = Math.round(Math.min(0.92, al) * 255);
       }
     }
