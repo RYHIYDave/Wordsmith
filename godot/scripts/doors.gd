@@ -174,7 +174,9 @@ func _process(dt: float) -> void:
 		pass
 	elif map.land != null and alive and not _met:
 		var area = map.area("boss")
-		if hero.alive and ((area != null and FloorMap.blob_dist(area["blob"], hero.world) < MEET_INSIDE) or boss.world.distance_to(hero.world) <= MEET_NEAR):
+		# (BOSS INTROS, boss_cine.gd `meet`: an entrance that begins so near him, and no sooner, here as on a floor with no areas)
+		var own_meet: bool = BossCine.takes(boss) and BossCine.spec_of(str(boss.kind)).has("meet")
+		if hero.alive and (_into_ground(boss) if own_meet else ((area != null and FloorMap.blob_dist(area["blob"], hero.world) < MEET_INSIDE) or boss.world.distance_to(hero.world) <= MEET_NEAR)):
 			_met = true
 			if main != null:
 				main.boss_fight_begun(_back_from(boss))

@@ -1533,6 +1533,9 @@ func _ready() -> void:
 	# (THE CARRION QUEEN'S ENTRANCE, off till his yes: `--queenintro=1`: boss_cines/queen.gd)
 	if _arg("queenintro") != "":
 		load("res://scripts/boss_cines/queen.gd").QUEEN_INTRO = _arg("queenintro") == "1"
+	# (THE KING'S ENTRANCE, off till his yes: `--gkingintro=1`: boss_cines/gking.gd)
+	if _arg("gkingintro") != "":
+		load("res://scripts/boss_cines/gking.gd").GKING_INTRO = _arg("gkingintro") == "1"
 	# (BOSS INTROS, on since 22 Dec 2026, his yes to the Headsman's film: `--bossintros=0` sets it off for a run: boss_cine.gd BOSS_INTROS)
 	if _arg("bossintros") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS = _arg("bossintros") == "1"
@@ -5765,11 +5768,6 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "fall":
 		await preload("res://scripts/check_fall.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
-	# (THE KING'S ENTRANCE, its stills stood in his hall: --only=kingposes --poses=<dir>, check_king_poses.gd)
-	if _arg("only") == "kingposes":
-		await preload("res://scripts/check_king_poses.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (BOSS INTROS: --only=bossintro [--bosskind=unfinished], check_boss_intro.gd)
