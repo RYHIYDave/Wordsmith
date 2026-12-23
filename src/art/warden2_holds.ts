@@ -7,7 +7,7 @@
 //   hold     he stands with it lying behind him, for as long as he has no time to set it up
 //   swingD, lockD   his blows begun out of the drag, till the picture where they are the same as from his stand (JOIN)
 //   attackD, summonD   the iron and the call, whole, the maul left lying behind him
-//   dieD, dieR, dieF   his death begun with it behind him, over him, before him, till he is down on his knee over it (JOIN)
+//   dieD, dieR, dieL, dieF   his death begun with it behind him, over him, up at his right side, before him, till he is down on his knee over it (JOIN)
 // The head is said by where it is on the floor (`put`), the rest of the maul by it.
 import { MAUL, wardenJoints } from './warden2_sculpt';
 import type { WdPose } from './warden2_sculpt';
@@ -149,7 +149,7 @@ function setShow(q: Mv, f: number): Partial<WdPose> {
 
 // =================================================================================================
 // HIS BLOWS OUT OF THE DRAG, till they are the blow itself
-export const JOIN: Readonly<Record<string, readonly [string, number]>> = { swingD: ['swing', 13], lockD: ['lockdown', 13], dieD: ['die', 9], dieR: ['die', 9], dieF: ['die', 9] };
+export const JOIN: Readonly<Record<string, readonly [string, number]>> = { swingD: ['swing', 13], lockD: ['lockdown', 13], dieD: ['die', 9], dieR: ['die', 9], dieF: ['die', 9], dieL: ['die', 9] };
 /** (the maul's wheel said the other way round: the same place, from his other side) */
 const other = (q: Mv): Mv => ({ ...q, th: 540 - q.th, az: q.az - 180 });
 const swingDRaw = keyed([
@@ -163,10 +163,10 @@ const swingDRaw = keyed([
 ], DRAG);
 const lockDRaw = keyed([
   [0, other(DRAG), 'lin'],
-  [4, { hip: E(-2, 0, -13), lean: 25, hipLean: 9, twist: -26, hipTwist: -8, roll: -6, headUp: -4, handL: E(26, 18, 66), shR: E(-3, 0, -2), heat: 0.45, grip: E(-19, -43, 49), th: 338, az: -170 }, 'io'],
+  [3, { hip: E(-2, 0, -13), lean: 25, hipLean: 9, twist: -26, hipTwist: -8, roll: -6, headUp: -4, handL: E(26, 18, 66), shR: E(-3, 0, -2), heat: 0.45, grip: E(-19, -43, 49), th: 338, az: -172 }, 'io'],
   // (swept out round his right side, low, the weight of it pulling him after)
-  [8, { hip: E(-2, 3, -9), lean: 14, hipLean: 4, twist: -26, roll: 4, grip: E(-14, -50, 72), th: 334, az: -132, handL: E(18, 34, 82), elbowR: E(-0.3, -1, 0.1), shR: E(0, -2, 1), heat: 0.55 }, 'io'],
-  [13, lockRaw(13), 'io'],
+  [8, { hip: E(-2, 3, -9), lean: 14, hipLean: 4, twist: -26, roll: 4, grip: E(-14, -50, 72), th: 332, az: -128, handL: E(18, 34, 82), elbowR: E(-0.3, -1, 0.1), shR: E(0, -2, 1), heat: 0.55 }, 'lin'],
+  [13, lockRaw(13), 'lin'],
 ], other(DRAG));
 
 /** A move made with his left hand, the maul lying behind him all through it: his right arm drawn out to it as far as it goes, the iron
@@ -193,7 +193,7 @@ const callDIn = behind((f) => callRaw(f), 7, CALLD_N - 1);
 
 // =================================================================================================
 // HE FALLS, the maul where the blow found it: it comes down and he comes down onto it
-const dying = (from: Mv, ways: Key[]): ((f: number) => Mv) => {
+const dying = (from: Mv, ways: Key[], wide = 23): ((f: number) => Mv) => {
   // (his body by his death's own pictures, out of the pose it found him in; the maul by its own way to where it stands under his fist)
   const maul = keyed([[0, from, 'lin'], ...ways, [9, { ...dieRaw(9) }, 'io']], from);
   return (f) => {
@@ -202,7 +202,7 @@ const dying = (from: Mv, ways: Key[]): ((f: number) => Mv) => {
     const m = maul(f);
     // (his left hand, let go of the haft, goes out round his helm)
     const out = from.two > 0.5 ? Math.sin(Math.PI * clamp01(f / 4)) : 0;
-    b.handL = [b.handL[0] + (from.grip[0] > 0 ? 8 : 10) * out, b.handL[1] + (from.grip[0] > 0 ? 8 : 23) * out, b.handL[2] - (from.grip[0] > 0 ? 8 : 0) * out];
+    b.handL = [b.handL[0] + (from.grip[0] > 0 ? 8 : 10) * out, b.handL[1] + (from.grip[0] > 0 ? 8 : wide) * out, b.handL[2] - (from.grip[0] > 0 ? 8 : 0) * out];
     const o: Mv = { ...b, grip: m.grip, th: m.th, az: m.az, gripR: m.gripR, two: from.two * (from.grip[0] > 0 ? 1 - smooth(clamp01((f - 1) / 2.5)) : Math.max(0, 1 - f / 3)), great: d.great, greatWay: d.greatWay, keyAt: d.keyAt, greatY: d.greatY, greatHot: d.greatHot, cold: d.cold };
     return o;
   };
@@ -220,6 +220,12 @@ const dieRRaw = dying(other(RAISED), [
   [7, { grip: E(5, -50, 82), th: 294, az: -88 }, 'lin'],
   [9, { grip: END.grip, th: 270, az: 0 }, 'lin'],
 ]);
+// (from up over his right side, where he holds it for the lockdown: straight down beside him)
+const dieLRaw = dying(lockRaw(20), [
+  [3, { grip: E(-10, -37, 106), th: 330, az: -106 }, 'io'],
+  [6, { grip: E(4, -49, 88), th: 304, az: -92 }, 'lin'],
+  [9, { grip: END.grip, th: 270, az: 0 }, 'lin'],
+], 32);
 const dieFRaw = dying({ ...swingRaw(24) }, [
   [4, { grip: E(40, -24, 60), th: -28, az: -4 }, 'io'],
   [7, { grip: E(23, -42, 74), th: -64, az: -2 }, 'io'],
@@ -240,6 +246,7 @@ export const HOLD_MOVES: readonly WdMove[] = [
   calm(made('dieD', 9, 20, dieDRaw, false, 0, (_q, f) => dieShow(f))),
   calm(made('dieR', 9, 20, dieRRaw, false, 0, (_q, f) => dieShow(f))),
   calm(made('dieF', 9, 20, dieFRaw, false, 0, (_q, f) => dieShow(f))),
+  calm(made('dieL', 9, 20, dieLRaw, false, 0, (_q, f) => dieShow(f))),
 ];
 /** All his lists, as they are baked: his moves, and what lies between them. */
 export const ALL_MOVES: readonly WdMove[] = [...WD_MOVES, ...HOLD_MOVES];

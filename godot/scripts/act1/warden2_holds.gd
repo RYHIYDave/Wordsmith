@@ -13,7 +13,7 @@ const HEAD := 27.0
 ## (list, the one it goes over into, on which picture)
 const JOIN := {"swing": ["swingD", 13], "lockdown": ["lockD", 13]}
 const WHOLE := {"attack": "attackD", "summon": "summonD"}
-const DYING := ["dieD", "dieR", "dieF"]
+const DYING := ["dieD", "dieR", "dieF", "dieL"]
 const DIE_JOIN := 9.0
 const TAKE_FROM := 9.0
 ## (on which picture of `take` the head strikes the flags; of `set`, it stands)
@@ -22,7 +22,7 @@ const SET_STANDS := 26.0
 ## (the most `set` is hurried, his next blow near)
 const HURRY := 1.4
 
-## (for a check: how far the head went from each picture to the next, the fast pictures of his blows and his turns told apart)
+## (for a check: how far the head went from each picture to the next, the fast pictures of his blows left out: the swing's from its top, the lockdown's from his leap)
 static var watch := false
 
 var at := {}
@@ -38,7 +38,6 @@ var _was_t := 0.0
 var _frame := -1
 var _out := {}
 var seen := {"n": 0, "most": 0.0, "jumps": [], "went": {}}
-var _seen_side := -1
 var _seen_at: Array = []
 
 
@@ -129,20 +128,44 @@ func step(m) -> Dictionary:
 	return _out
 
 
+## (killed as his blow is coming down: it comes down, and he after it: its last pictures first, till that one)
+const COMES_DOWN := {"swing": [18.0, 22.0], "lockdown": [28.0, 37.0]}
+var _down := 0.0
+var _down_t := 0.0
+
+
+func _fall_from() -> void:
+	lead = "die"
+	lead_f = 0.0
+	var best: float = _nearest("die", 0, 0)[1]
+	for d in DYING:
+		var n := _nearest(d, 0, 8)
+		if float(n[1]) < best:
+			best = n[1]
+			lead = d
+			lead_f = float(n[0])
+
+
 func _die(t: float, began: bool) -> void:
 	var p := t * 20.0
 	if began:
-		lead = "die"
-		lead_f = 0.0
-		var best: float = _nearest("die", 0, 0)[1]
-		for d in DYING:
-			var n := _nearest(d, 0, 8)
-			if float(n[1]) < best:
-				best = n[1]
-				lead = d
-				lead_f = float(n[0])
+		_down = 0.0
+		_down_t = 0.0
+		if COMES_DOWN.has(list) and f >= float(COMES_DOWN[list][0]) and f < float(COMES_DOWN[list][1]):
+			_down = float(COMES_DOWN[list][1])
+			lead_f = f
+		else:
+			_fall_from()
+	if _down > 0.0:
+		f = lead_f + t * 30.0
+		if f <= _down:
+			return
+		f = _down
+		_down = 0.0
+		_down_t = p
+		_fall_from()
 	if p < DIE_JOIN and lead != "die":
-		_to(lead, lead_f + (DIE_JOIN - lead_f) * p / DIE_JOIN)
+		_to(lead, lead_f + (DIE_JOIN - lead_f) * (p - _down_t) / (DIE_JOIN - _down_t))
 	else:
 		_to("die", p)
 
@@ -173,9 +196,16 @@ func _walk(dt: float, began: bool) -> void:
 	if began and list != "walk":
 		if dragged():
 			_to("walk", TAKE_FROM)
+		elif list == "set" and f >= 23.0:
+			# (it stands before him, his weight on it: brought in beside him first, as it is drawn)
+			f = maxf(f, 35.0)
 		else:
 			_to("take", float(_nearest("take", 0, 27)[0]))
-	if list == "take":
+	if list == "set":
+		f += dt * 45.0
+		if f >= 37.5:
+			_to("take")
+	elif list == "take":
 		f += dt * 30.0
 		if f >= 28.0:
 			_to("walk", TAKE_FROM + f / 2.0)
@@ -255,13 +285,12 @@ func _heard(m) -> void:
 
 
 func _watched(m) -> void:
-	var side: int = m.art.side_of(m.face.x, m.face.y, true)[0]
 	var now := _now()
 	if not _seen_at.is_empty():
 		seen["n"] += 1
 		var d := _far(now, _seen_at[1])
 		var way := "%s>%s" % [_seen_at[0], list]
-		var fast: bool = (list == "swing" and f >= 18.0 and f < 23.0) or (list == "lockdown" and f >= 32.0 and f < 38.0)
+		var fast: bool = (list == "swing" and f >= 18.0 and f < 23.0) or (list == "lockdown" and f >= 30.0 and f < 38.0)
 		if _seen_at[0] != list:
 			seen["went"][way] = maxf(float(seen["went"].get(way, 0.0)), d)
 		if not fast:
@@ -269,4 +298,3 @@ func _watched(m) -> void:
 			if d > HEAD:
 				seen["jumps"].append("%s %d>%d %.0f" % [way, _seen_at[2], int(f), d])
 	_seen_at = [list, now, int(f)]
-	_seen_side = side

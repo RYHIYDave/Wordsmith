@@ -19,6 +19,7 @@ var most := 0.0
 var out := ""
 var n_out := 0
 var card: Label = null
+var home := Vector2.ZERO
 
 
 func _line(ok: bool, what: String) -> void:
@@ -64,8 +65,22 @@ func _floor(alone := true) -> void:
 			o.queue_free()
 
 
+## His hall awake: his gate's opening over, the hero well inside.
+func _awake() -> void:
+	home = w.world
+	_put(1.4, _room(), 9.0)
+	var t := 0.0
+	while t < 8.0:
+		await _run(0.1)
+		t += 0.1
+		if t > 0.5 and not w.waits and M._doors.intro_t <= 0.0:
+			break
+	w._cd = 9.0
+	await _run(1.5)
+
+
 ## The hero set down `far` from him, along `d`; he awake, his next blow `cd` away.
-func _set(far: float, d: Vector2, cd: float) -> void:
+func _put(far: float, d: Vector2, cd: float) -> void:
 	h.world = w.world + d * far
 	h._place()
 	w.face = d
@@ -126,27 +141,31 @@ func run(main, hero, dir: String) -> void:
 		await _film(dir)
 		return
 	var mine: Array = w._moves.duplicate()
+	w._moves = []
+	await _awake()
 	var d := _room()
 	# 1
 	w._moves = []
 	for k in 14:
-		_set(6.0 if k % 2 == 0 else 1.4, d, 9.0 if k % 4 < 2 else 0.7)
+		_put(6.0 if k % 2 == 0 else 1.4, d, 9.0 if k % 4 < 2 else 0.7)
 		await _run([1.6, 1.7, 0.35, 0.5, 0.9, 0.2, 0.6][k % 7])
 	_told("walks off and stops, fourteen times, whole and broken off")
 	# 2
 	for mv in mine:
 		for how in ["his stand", "a walk"]:
 			w._moves = []
+			w.world = home
+			w._place()
 			if how == "his stand":
-				_set(1.4, d, 9.0)
+				_put(1.4, d, 9.0)
 				await _run(2.4)
 			else:
-				_set(8.0, d, 9.0)
+				_put(8.0, d, 9.0)
 				await _run(1.7)
 			var go: Dictionary = mv.duplicate()
 			w._moves = [go]
 			w._move_cd = [0.0]
-			_set(1.4 if mv["id"] == "swing" else 5.0, d, 0.0)
+			_put(1.4 if mv["id"] == "swing" else 5.0, d, 0.0)
 			w._start(0, h, h.world.distance_to(w.world))
 			var t := 0.0
 			var struck := -1.0
@@ -157,23 +176,25 @@ func run(main, hero, dir: String) -> void:
 					struck = t
 			w._cd = 2.0
 			await _run(1.5)
-			_line(absf(struck - float(mv["windup"])) < 0.06, "%s out of %s strikes %.2f s in (%.2f by his fight)" % [mv["id"], how, struck, mv["windup"]])
+			var due: float = float(mv["windup"]) / w._mrate
+			_line(absf(struck - due) < 0.06, "%s out of %s strikes %.2f s in (%.2f by his fight)" % [mv["id"], how, struck, due])
 			_told("%s out of %s, and after it" % [mv["id"], how])
 	# 3
-	for how in ["standing", "walking", "over him", "in the floor", "leaping"]:
+	for how in ["standing", "walking", "over him", "coming down", "in the floor", "held up", "leaping"]:
 		await _floor()
 		d = _room()
 		var all: Array = w._moves.duplicate()
 		w._moves = []
-		_set(1.4 if how != "walking" else 8.0, d, 9.0)
+		await _awake()
+		_put(1.4 if how != "walking" else 8.0, d, 9.0)
 		await _run(1.6)
-		if how in ["over him", "in the floor", "leaping"]:
-			w._moves = [all[2] if how == "leaping" else all[0]]
+		if not how in ["standing", "walking"]:
+			w._moves = [all[2] if how in ["leaping", "held up"] else all[0]]
 			w._move_cd = [0.0]
 			w._start(0, h, 1.4)
-			await _run({"over him": 0.55, "in the floor": 0.85, "leaping": 0.8}[how])
-		h.unhurt = true
-		w.hurt(99999.0)
+			await _run({"over him": 0.6, "coming down": 0.84, "in the floor": 1.1, "held up": 0.6, "leaping": 0.86}[how])
+		w.waits = false
+		w.hurt(1e9)
 		await _run(2.0)
 		_line(w == null or not is_instance_valid(w) or w.dead, "he dies, %s" % how)
 		if w != null and is_instance_valid(w):
@@ -185,6 +206,8 @@ func run(main, hero, dir: String) -> void:
 ## (the film: each change by itself, at half speed, its name above)
 func _film(dir: String) -> void:
 	var mine: Array = w._moves.duplicate()
+	w._moves = []
+	await _awake()
 	var L := CanvasLayer.new()
 	L.layer = 90
 	M.add_child(L)
@@ -200,19 +223,17 @@ func _film(dir: String) -> void:
 		if M.get(q) != null:
 			M.get(q).visible = false
 	var room := _room()
-	w._moves = []
-	var home: Vector2 = w.world
 	for it in [["He walks off with it", "take"], ["He stops, and leans on it", "set"], ["Out of the drag into the swing", "swing"], ["Out of the drag into the lockdown", "lockdown"], ["The iron, the hammer left lying", "bolts"], ["After the blow, on with it", "after"]]:
 		w._moves = []
 		out = ""
 		card.text = ""
 		w.world = home
 		w._place()
-		_set(1.4, room, 9.0)
+		_put(1.4, room, 9.0)
 		await _run(3.0)
 		card.text = it[0]
 		if it[1] != "take" and it[1] != "after":
-			_set(9.0, room, 9.0)
+			_put(9.0, room, 9.0)
 			await _run(1.5)
 		Engine.time_scale = 0.5
 		if n_out == 0:
@@ -221,7 +242,7 @@ func _film(dir: String) -> void:
 		match it[1]:
 			"take":
 				await _run(0.25)
-				_set(9.0, room, 9.0)
+				_put(9.0, room, 9.0)
 				await _run(1.5)
 			"set":
 				await _run(0.3)

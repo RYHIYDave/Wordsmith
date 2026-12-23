@@ -21,8 +21,8 @@ for (const m of HOLD_MOVES) {
     if (V) { const h = headOf(m.raw(f)); const g = m.at(f).grip; console.log(`  ${m.name} ${f}: head ${h.map((v) => v.toFixed(0))} grip ${g.map((v) => v.toFixed(0))} th ${m.raw(f).th.toFixed(0)}`); }
   }
   if (most > HEAD) { bad++; console.log(`WRONG: ${m.name}, the head`); }
-  // (his two moves of the left hand reach no further than they do from his stand)
-  const as = m.name === 'attackD' ? 4.6 : m.name === 'summonD' ? 6.3 : 1;
+  // (as far off as they are in the move itself: the left hand's two, and the lockdown held up)
+  const as = m.name === 'attackD' ? 4.6 : m.name === 'summonD' ? 6.3 : m.name === 'dieL' ? 2.4 : 1;
   if (off > as) { bad++; console.log(`WRONG: ${m.name}, a fist off`); }
   console.log(`${m.name}: ${m.n} pictures, the head at most ${most.toFixed(1)} from one to the next (${at}); a fist off by at most ${off.toFixed(1)} (${oa})`);
 }

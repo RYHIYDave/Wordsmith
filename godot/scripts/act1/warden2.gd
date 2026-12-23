@@ -248,7 +248,7 @@ static func tidy(m) -> void:
 
 
 const KEPT := ["idle", "walk", "take", "set", "hold"]
-const BEGUN := {"swing": ["swingD"], "lockdown": ["lockD"], "attack": ["attackD"], "summon": ["summonD"], "die": ["dieD", "dieR", "dieF"]}
+const BEGUN := {"swing": ["swingD"], "lockdown": ["lockD"], "attack": ["attackD"], "summon": ["summonD"], "die": ["dieD", "dieR", "dieF", "dieL"]}
 
 
 ## HE DRAGS HIS MAUL as he walks: a scratch left along the flags under its head (warden2_scratch.gd), made for him the first time.
