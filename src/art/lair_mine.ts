@@ -53,6 +53,11 @@ function facet(u: number, v: number, s: number): number {
   if (h2(i, j, s + 1) < 0.5) return a + b < 1 ? p + (q - p) * a + (r - p) * b : t + (r - t) * (1 - a) + (q - t) * (1 - b);
   return a > b ? p + (q - p) * a + (t - q) * b : p + (r - p) * b + (t - r) * a;
 }
+/** Which of the net's pieces a place is on: a number of its own, 0 to 1. */
+function piece(u: number, v: number, s: number): number {
+  const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j;
+  return h2(i * 2 + (h2(i, j, s + 1) < 0.5 ? (a + b < 1 ? 0 : 1) : a > b ? 0 : 1), j, s + 9);
+}
 const rough: NonNullable<Skin['rough']> = (i, j, x, y, z, top) => {
   if (partAt(i, j) === 2) return -1;
   const thin = A.cutAt(i, j) ? 0.2 : A.isTall(i, j) ? 1 : 0.42;
@@ -133,8 +138,9 @@ function stoneSkin(x: number, y: number, z: number, u: number, nx: number, ny: n
   S.m = ROCK;
   // (each facet its own tone; beds that run through the rock aslant; ORE in some of them; wet that runs down)
   const s = x - y, bed = z * 1.05 + s * 0.13 + 0.5 * facet(s * 0.4, 1.3, 76), n = Math.floor(bed), f = bed - n;
-  S.v = (h2(Math.floor(s * 0.52 + 7 + (x + y) * 0.12), Math.floor(z * 0.62), 77) - 0.5) * 0.7 + (f < 0.05 ? -0.8 : f < 0.12 ? 0.5 : 0);
-  if (z > 0.25 && h2(n, Math.floor(s / 7), 78) < 0.2 && f > 0.3 && f < 0.72) {
+  const w = (x + y) * 0.12, inward = A.isFloor(Math.floor(x + nx * 0.7), Math.floor(y + ny * 0.7));
+  S.v = (piece(s * 0.52 + 7 + w, z * 0.62, 63) - 0.5) * 1.7 + (piece(s * 1.15, z * 1.2 + w, 64) - 0.5) * 0.9 + (inward ? (f < 0.05 ? -0.7 : f < 0.12 ? 0.4 : 0) : 0);
+  if (inward && z > 0.25 && h2(n, Math.floor(s / 7), 78) < 0.2 && f > 0.3 && f < 0.72) {
     const c = facet(s * 2.7 + z * 1.4, z * 3.4 - s * 0.6, 79);
     if (c > 0.56 && z < A.wallHeight(i, j) - 0.5) { S.m = ORE; S.v = c > 0.74 ? 1.6 : -1; S.gloss = 1; return; }
   }
@@ -208,7 +214,7 @@ function mineBays(face: 'x' | 'y', p: number, a: number, b: number): void {
     if (high(c) < 2.6) continue;
     // (a squared post, its foot on a stone, wedges at its head)
     put((u, w, z) => mn(mx(ab(u - c - z * tilt) - 0.17, ab(w - 0.17) - 0.16, z - 2.35, (ab(u - c - z * tilt) + ab(w - 0.17)) * 0.7071 - 0.2), mx(ab(u - c) - 0.27, ab(w - 0.18) - 0.24, z - 0.14)), (_u, _w, z) => (z < 0.14 ? ROCK : TIMBER), c - 0.45, -0.1, 0, c + 0.45, 0.45, 2.36);
-    if (h2(i, p, 92) < 0.62) {
+    if (h2(i, p, 92) < 0.42) {
       const s = h2(i, p, 93) < 0.5 ? -1 : 1, x = c + s * 0.12;
       put((u, w, z) => mn(capsule(u, w, z, [x, 0.3, 2.0], [x, 0.78, 2.12], 0.035, 0.03), capsule(u, w, z, [x, 0.3, 1.72], [x, 0.6, 2.06], 0.025, 0.025)), IRON, x - 0.1, 0.2, 1.6, x + 0.1, 0.85, 2.2, true);
       const [lx, ly] = face === 'y' ? [x, p + 0.76] : [p + 0.76, x];
@@ -491,7 +497,7 @@ function wheel(X: number, Y: number, alongX: boolean): void {
 // --- the rift's cracks ---
 /** The cracks of one room of the temple: from its rift one long one goes right through it, in straight runs that turn sharply; others leave it and die out. */
 function cracks(r: { id: number; x: number; y: number; w: number; h: number; kind: string }): void {
-  const s = r.id * 131 + 3, boss = r.kind === 'boss', big = mn(r.w, r.h);
+  const s = r.id * 131 + 3 + r.x * 7, boss = r.kind === 'boss', big = mn(r.w, r.h);
   const ok = (x: number, y: number): boolean => A.isFloor(Math.floor(x), Math.floor(y)) && !A.raisedAt(Math.floor(x), Math.floor(y)) && temple(x, y);
   const run = (x: number, y: number, an: number, long: number, wide: number, depth: number, sd: number): void => {
     let w = wide, a = an;
@@ -509,6 +515,46 @@ function cracks(r: { id: number; x: number; y: number; w: number; h: number; kin
   run(cx, cy, a0, 30, boss ? 0.3 : 0.19, 0, s + 1);
   run(cx, cy, a0 + Math.PI, 30, boss ? 0.3 : 0.19, 0, s + 2);
   if (boss) { run(cx, cy, a0 + 1.5, 8, 0.16, 1, s + 3); }
+}
+
+/** NO FLOOR LEFT WITHOUT A LAMP: where nothing that burns is near, one more is hung on what stands there, a post, a pillar or a near wall. */
+function moreLamps(D: Dressed): void {
+  type Spot = { x: number; y: number; put: () => void; black: boolean };
+  const spots: Spot[] = [], bare: [number, number, boolean][] = [];
+  const near = (x: number, y: number): number => { let d = 99; for (const l of A.lampList()) d = mn(d, Math.hypot(l.x - x, l.y - y) * (l.r < 6 ? 1.5 : 1)); return d; };
+  for (const [what, X, Y] of D.things) if (what === 'pillar') {
+    const black = temple(X, Y), G = A.groundAt(X, Y);
+    spots.push({ x: X + 0.7, y: Y, black, put: () => {
+      if (black) {
+        A.add({ f: (x, y, z) => mn(mx(ab(y - Y) - 0.05, ab(x - X - 0.5) - 0.3, ab(z - G - 1.86) - 0.05), mx(oct(x - X - 0.78, y - Y, 0.2 - mx(0, 2.12 - z + G) * 0.6), ab(z - G - 2.04) - 0.1)), m: IRON, stand: true, lampSafe: true, d: X + Y + 0.5, box: [X + 0.2, Y - 0.25, G + 1.7, X + 1.02, Y + 0.25, G + 2.16] });
+        A.lamp(X + 0.78, Y, G + 2.3, 7.4, 1.05, 5, FIRE);
+      } else {
+        A.add({ f: (x, y, z) => mn(capsule(x, y, z, [X + 0.1, Y, G + 2.12], [X + 0.72, Y, G + 2.2], 0.035, 0.03), capsule(x, y, z, [X + 0.1, Y, G + 1.8], [X + 0.5, Y, G + 2.16], 0.025, 0.025)), m: IRON, stand: true, lampSafe: true, d: X + Y + 0.5, box: [X, Y - 0.1, G + 1.7, X + 0.8, Y + 0.1, G + 2.3] });
+        hang(X + 0.68, Y, G + 1.74, 9, 1.15);
+      }
+    } });
+  }
+  for (let j = 1; j < PH - 1; j++) for (let i = 1; i < PW - 1; i++) {
+    if (A.isFloor(i, j)) { bare.push([i + 0.5, j + 0.5, partAt(i, j) === 2]); continue; }
+    if (A.kindAt(i, j) !== 2 || A.isTall(i, j) || A.cutAt(i, j) || A.wallHeight(i, j) < 1.9 || partAt(i, j) === 2) continue;
+    const dx = A.isFloor(i - 1, j) ? -1 : 0, dy = !dx && A.isFloor(i, j - 1) ? -1 : 0;
+    if (!dx && !dy) continue;
+    const X = i + 0.5, Y = j + 0.5;
+    // (a post set in the wall's head, its arm out over the room)
+    spots.push({ x: X + dx, y: Y + dy, black: false, put: () => {
+      A.add({ f: (x, y, z) => mn(mx(ab(x - X) - 0.08, ab(y - Y) - 0.08, z - 3.0), capsule(x, y, z, [X, Y, 2.9], [X + dx * 0.95, Y + dy * 0.95, 2.98], 0.045, 0.035), capsule(x, y, z, [X, Y, 2.45], [X + dx * 0.55, Y + dy * 0.55, 2.92], 0.03, 0.03)), m: TIMBER, stand: true, lampSafe: true, d: X + Y + 0.4, box: [X - 1.05, Y - 1.05, 1.5, X + 0.12, Y + 0.12, 3.05] });
+      hang(X + dx * 0.9, Y + dy * 0.9, 2.52, 9.5, 1.25);
+    } });
+  }
+  let left = bare.filter(([x, y]) => near(x, y) > 6);
+  for (let n = 0; n < 60 && left.length; n++) {
+    let best: Spot | null = null, most = 20;
+    for (const s of spots) { let g = 0; for (const [x, y, b] of left) if (b === s.black && Math.hypot(x - s.x, y - s.y) < 6) g++; if (g > most) (most = g), (best = s); }
+    if (!best) break;
+    best.put();
+    const b = best;
+    left = left.filter(([x, y]) => Math.hypot(x - b.x, y - b.y) >= 6);
+  }
 }
 
 // --- what moves ---
@@ -646,6 +692,7 @@ export function layLair(L: Layout, D: Dressed): Laid {
     }
   });
   for (const t of D.things) if (t[0] !== 'rubble' || h2(Math.round(t[1] * 8), Math.round(t[2] * 8), 131) < 0.4) thing(t);
+  moreLamps(D);
   for (const p of L.props) {
     const G = A.groundAt(p.x, p.y), b = temple(p.x, p.y);
     movers.push({ kind: 'prop', i: p.i, x: p.x, y: p.y, steps: p.kind === 'chest' ? [chestOf(p.x, p.y, G, false, b), chestOf(p.x, p.y, G, true, b)] : p.kind === 'lever' ? [leverOf(p.x, p.y, G, false), leverOf(p.x, p.y, G, true)] : [vessel(p.x, p.y, G, false, b), vessel(p.x, p.y, G, true, b)] });

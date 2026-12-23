@@ -70,6 +70,7 @@ var _foe_open := 0.0
 var _foe_at := Vector3.ZERO
 var _bits: Array = []  # dust and stones thrown: [at, speed, born, lives, size, colour]
 var _stair := {}
+var _most := 0         # the most blocks of ground held at once
 
 const NUMBERS := """
 shader_type canvas_item;
@@ -331,6 +332,19 @@ func _block_in(k: Vector2i, i: Image) -> void:
 	s.material = _ground_mat
 	_under.add_child(s)
 	_blocks[k]["node"] = s
+	_most = maxi(_most, _under.get_child_count())
+
+
+## What this place holds in the picture memory at the most, told in megabytes (a byte a dot): for the checks.
+func held() -> String:
+	var ground := _most * BLOCK * BLOCK / 1048576.0
+	var sheet := _sheet.get_width() * _sheet.get_height() / 1048576.0
+	var light := _floor.get_width() * _floor.get_height() / 1048576.0
+	var deeps := 0.0
+	for n in _deep[0].get_parent().get_children():
+		if n is Polygon2D and n.texture != null and n.texture.get_width() == 1536:
+			deeps += 1536 * 768 / 1048576.0
+	return "%.1f MB held (ground %d blocks %.1f, what stands %.1f, the light %.1f, the deep %.1f)" % [ground + sheet + light + deeps, _most, ground, sheet, light, deeps]
 
 
 # --- what the look is told ---

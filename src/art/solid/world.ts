@@ -305,19 +305,21 @@ function near(x: number, y: number, z: number, ground: boolean): number {
 function roughWall(tw: number, x: number, y: number, z: number, dw: number): number {
   const ti = tw % W, tj = Math.floor(tw / W), back = skin.rough!(ti, tj, x, y, z, false);
   if (back < 0) return dw;
-  const i = Math.floor(x), j = Math.floor(y);
+  // (a tall wall is whole on the side of the void, so that nothing is ever seen through it)
+  const i = Math.floor(x), j = Math.floor(y), whole = tall[tw] === 1;
   let q = part(ti, tj, x, y, true);
-  if (q <= 0) {
+  if (q > 0) q += back * (whole && !kindAt(i, j) ? 0.15 : 1);
+  else {
     q = -1.5;
     for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
       const c = (j + b) * W + i + a;
       let e = mx(ab(x - i - a - 0.5), ab(y - j - b - 0.5)) - 0.5;
       if (wh[c] > z && !cut[c]) continue;
       if (wh[c] > z) { const o = part(i + a, j + b, x, y, true); e = o > 0 ? e : mx(e, -o); }
-      if (-e > q) q = -e;
+      q = mx(q, -e + back * (whole && !kind[c] && !cut[c] ? 0.15 : 1));
     }
   }
-  return mx(q + back, z - (wh[tw] < 1.9 ? wh[tw] + 0.45 : wh[tw]) + skin.rough!(ti, tj, x, y, z, true)) * 0.72;
+  return mx(q, z - (wh[tw] < 1.9 ? wh[tw] + 0.45 : wh[tw]) + skin.rough!(ti, tj, x, y, z, true)) * 0.72;
 }
 /** A wall that has fallen: what is left of its courses, block by block. */
 function brokenWall(i: number, j: number, x: number, y: number, z: number, p: number, h: number): number {

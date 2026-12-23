@@ -3,8 +3,8 @@
 ##   THE LANTERNS swing on their hooks, each in its own time, and whoever stands near one throws his shadow away from it: as it swings the shadow
 ##     swings. In the temple the braziers and the rift's cracks throw it the same way.
 ##   THE RIFT BREATHES: what burns in the cracks and all it lights goes brighter and dimmer, all together, as if something slept under the floor
-##     (a few rows of the colours are changed, nothing is drawn for it). While a blow is on its way near him it holds its breath, so that a
-##     warning on the ground is the brightest thing there.
+##     (a few rows of the colours are changed, nothing is drawn for it). While there is a warning on the ground it holds its breath, so that the
+##     warning is the brightest thing there.
 ##   THE POLISHED STONE mirrors him and whoever fights there.
 ##   TWO DEEPS: under the mine the open pit, under the temple the rows of the bowed; the one goes over into the other as he crosses the threshold.
 extends "res://scripts/solid_place.gd"
@@ -20,6 +20,7 @@ var _night: Image
 var _now: Image
 var _breath := 0.6
 var _hush := 0.0
+var _bright := 0.0
 var _deep2: Array = []
 var _in_temple := 0.0
 var _temple_door := -1
@@ -157,6 +158,11 @@ func _draw_way() -> void:
 		return
 	var up := Vector2(0, -0.2 * ZPX)
 	var a := 0.7 + 0.3 * sin(_t * 2.2)
+	# (the dais in shade, so that it stands out in the brightest light)
+	var dark := PackedVector2Array()
+	for i in 24:
+		dark.append(up + Vector2(cos(TAU * i / 24.0) * 32.0, sin(TAU * i / 24.0) * 16.0))
+	_way.draw_colored_polygon(dark, Color(0.05, 0.1, 0.17, 0.72))
 	for i in 72:
 		var u := TAU * i / 72.0
 		var c := Color(0.42, 0.95, 1.0, a) if i % 9 < 7 else Color(0.85, 1.0, 1.0, a)
@@ -175,18 +181,19 @@ func _draw_way() -> void:
 
 func _breathe(dt: float) -> void:
 	var held := false
-	if monsters != null and _in_temple > 0.0:
-		for m in monsters.list:
-			if is_instance_valid(m) and not m.dead and m.state in ["windup", "charge"] and m.world.distance_squared_to(hero.world) < 90.0:
+	if monsters != null and _in_temple > 0.0 and monsters.perils != null:
+		for p in monsters.perils.list:
+			if p is Dictionary and str(p.get("kind", "")) in ["warn", "lane"]:
 				held = true
 				break
 	_hush = move_toward(_hush, 1.0 if held else 0.0, dt / 0.25)
 	var b := (0.5 + 0.5 * sin(_t * 1.05)) * 0.8 + 0.2 * (0.5 + 0.5 * sin(_t * 2.6 + 1.0))
-	b = snappedf(lerpf(b, 0.25, _hush), 0.04)
-	if is_equal_approx(b, _breath):
+	b = snappedf(b, 0.04)
+	var k := snappedf(lerpf(0.9 + 0.2 * b, 0.6, _hush), 0.01)
+	if is_equal_approx(k, _bright):
 		return
 	_breath = b
-	var k := 0.9 + 0.2 * b
+	_bright = k
 	for r in [_rows["rift"]] + _rows["glow"]:
 		for i in 9:
 			var c := _night.get_pixel(int(r) + i, 0)

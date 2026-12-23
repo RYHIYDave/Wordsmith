@@ -1,5 +1,5 @@
 ## FLOOR 5 ANEW, LOOKED AT (`--only=lair --prisonanew=0|1 --shots=<dir> --phone=1266x585 --touch=1 [--laying=floor5v4_n1] [--view=first,fight,...]
-## [--at=x,y;x,y] [--part=walk|things]`): the same places with the switch off and on, the same figures in them; `walk`: every screen of the way
+## [--at=x,y;x,y] [--part=walk|things|film] [--day=1]`): the same places with the switch off and on, the same figures in them; `walk`: every screen of the way
 ## from where he comes in to the Fleshmancer (doors and gates opened), told in numbers by tools/solid_numbers.py; `things`: what must be read on it.
 extends "res://scripts/check_prison.gd"
 
@@ -22,6 +22,8 @@ func run(M, hero, dir: String) -> void:
 	M._touch.on = true
 	NewFloor.on = true
 	var lay: String = M._arg("laying") if M._arg("laying") != "" else "floor5v4"
+	if M._arg("day") == "1":
+		M.loot.morning = true
 	M.visit_keep = {"place": "floor5", "seed": 4242, "layout": lay}
 	await M.go_to("floor5", "down")
 	await M._wait(1.0)
@@ -30,9 +32,14 @@ func run(M, hero, dir: String) -> void:
 	var tag := "new" if Anew.ON else "today"
 	if M._arg("part") == "walk":
 		await _walk(lay, tag)
+		if M.prison_anew != null:
+			print("LAIR %s: %s" % [lay, M.prison_anew.held()])
 		return
 	if M._arg("part") == "things":
 		await _read(tag)
+		return
+	if M._arg("part") == "film":
+		await _story()
 		return
 	var only: Array = Array(M._arg("view").split(",", false))
 	var spots: Dictionary = LAIR.duplicate()
@@ -68,6 +75,8 @@ func run(M, hero, dir: String) -> void:
 		print("LAIR %s %s: draw calls %d; textures %.1f MB" % [v, tag, _calls(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0])
 		for n in hid:
 			n.visible = true
+	if M.prison_anew != null:
+		print("LAIR %s: %s" % [lay, M.prison_anew.held()])
 	print("LAIR DONE (%s)" % tag)
 
 
@@ -113,17 +122,82 @@ func _stand_there(at: Vector2, who: Array, used: Array) -> void:
 ## A warning on the ground over the rift's cracks, on the polished stone and on the earth; gold; a pack at work round him.
 func _read(tag: String) -> void:
 	var used: Array = []
-	for v in {"mine": Vector2(90.5, 178.0), "crack": Vector2(133.0, 82.0), "hall": Vector2(110.0, 45.0)}.keys():
-		_h.world = {"mine": Vector2(90.5, 178.0), "crack": Vector2(133.0, 82.0), "hall": Vector2(110.0, 45.0)}[v]
+	for v in {"mine": Vector2(90.5, 178.0), "crack": Vector2(136.6, 75.6), "hall": Vector2(110.0, 45.0)}.keys():
+		_h.world = {"mine": Vector2(90.5, 178.0), "crack": Vector2(136.6, 75.6), "hall": Vector2(110.0, 45.0)}[v]
 		_h._place()
 		_away(24.0)
 		await _m._wait(1.0)
 		_stand_there(_h.world, [["dagger", 1.4, -0.4], ["dagger", -1.3, 0.6], ["cultist", -4.6, -1.5]] if v != "hall" else [["fleshmancer", -4.2, -1.6]], used)
 		if _m.loot.has_method("drop_gold"):
 			_m.loot.drop_gold(_h.world + Vector2(-1.6, 1.4), 12)
-		_m._monsters.perils.warn(_h.world.x + 2.2, _h.world.y + 1.0, 1.6, 2.2, 1.0, used[-1])
+		_m._monsters.perils.warn(_h.world.x + 1.6, _h.world.y - 1.0, 1.6, 2.2, 1.0, used[-1])
 		for i in 6:
 			await _m._wait(0.3)
 			await RenderingServer.frame_post_draw
 			_m.get_viewport().get_texture().get_image().save_png("%s/things_%s_%s_%d.png" % [_dir, v, tag, i])
 	print("LAIR THINGS DONE (%s)" % tag)
+
+
+# --- the film ---
+## (`--part=film`, its frames saved to <shots>, its sound from --write-movie; tools/lair_film.sh cuts it: "FILM <name> <frame>" tells where to cut. He comes in, sees the pit, fights in the mine, unlocks the
+## temple's door, goes through, fights in the temple, comes to the Fleshmancer's gate and into his hall.)
+
+## (to a place that can be stood on, nearest to the one told)
+func _walk_to(at: Vector2, fight := false, most := 9.0) -> void:
+	await _to(_m._free_near(at), fight, most)
+
+
+func _clear(at: Vector2, far: float) -> void:
+	var n := 0
+	for m in _m._monsters.list:
+		if is_instance_valid(m) and not m.boss and m.world.distance_to(at) < far:
+			m.world = Vector2(24.5 + n % 14, 205.5 + (n / 14) % 4)
+			m.state = "sleep"
+			m._place()
+			n += 1
+
+
+func _jump(at: Vector2) -> void:
+	_go(Vector2.ZERO)
+	_h.auto_attack = false
+	_h.world = at
+	_h._place()
+	_clear(at, 30.0)
+
+
+func _story() -> void:
+	_h.unhurt = false
+	_h.max_life = 900.0
+	_h.life = 900.0
+	_clear(_h.world, 26.0)
+	await _for(5.0)
+	if _m.guide != null:
+		_m.guide._speak = {}
+	_mark("in")
+	await _for(1.0)
+	await _walk_to(Vector2(121.5, 178.5), false)
+	await _walk_to(Vector2(126.5, 182.5), false)
+	await _for(1.2)
+	_mark("first")
+	_jump(Vector2(99.5, 173.5))
+	_pack(Vector2(92.5, 174.5), [["dagger", 0, 0], ["dagger", 1.0, 2.0], ["dagger", -1.6, -1.8], ["skeleton", -2.6, 1.2], ["cultist", -5.0, 0.4], ["cultist", -3.5, 4.2]])
+	await _for(0.2)
+	await _walk_to(Vector2(90.5, 175.5), true, 14.0)
+	_mark("lock")
+	_jump(Vector2(81.5, 75.5))
+	_m.temple.keys = 2
+	await _walk_to(Vector2(87.6, 75.5), false, 4.0)
+	await _for(4.6)
+	await _walk_to(Vector2(95.5, 76.5), false, 5.0)
+	_mark("second")
+	_jump(Vector2(128.5, 81.5))
+	_pack(Vector2(134.5, 81.5), [["dagger", 0, 0], ["dagger", 1.4, 1.8], ["dagger", 1.0, -2.0], ["cultist", 5.0, 1.0], ["dagger", 3.0, 3.0], ["cultist", 4.0, -4.0], ["boneward", 6.0, 0.0]])
+	await _for(0.2)
+	await _walk_to(Vector2(137.5, 80.5), true, 15.0)
+	_mark("gate")
+	_jump(Vector2(131.5, 45.5))
+	await _walk_to(Vector2(121.5, 42.5), false, 6.0)
+	await _walk_to(Vector2(113.5, 43.5), false, 4.0)
+	await _for(5.0)
+	_mark("end")
+	print("LAIR FILM DONE")
