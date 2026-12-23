@@ -65,12 +65,12 @@ if (args[1] === 'hand') {
       for (let n = k; n < place.wheel.steps; n += HANDS) { place.wheel.at(n); const a = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) a[y * w + x] = D.deepDot(x0 + x, y0 + y); out.wheel.push({ n, x: x0, y: y0, w, h, c: Buffer.from(a).toString('base64') }); }
       place.wheel.at(-1);
     }
-    if (place.deep) for (const far of [false, true]) {
-      D.layDeep(place.deep, far, A.rowOf(place.mist));
+    if (place.deep) for (const two of place.deep2 ? [false, true] : [false]) for (const far of [false, true]) {
+      D.layDeep(two ? place.deep2! : place.deep, far, A.rowOf(two ? place.mist2! : place.mist));
       const a = new Uint8Array(D.PW * D.PH / HANDS);
       let r = 0;
       for (let y = 0; y < D.PH; y++) if ((y >> 3) % HANDS === k) { for (let x = 0; x < D.PW; x++) a[r * D.PW + x] = D.deepDot(x, y); r++; }
-      out[far ? 'far' : 'near'] = Buffer.from(a).toString('base64');
+      out[(far ? 'far' : 'near') + (two ? '2' : '')] = Buffer.from(a).toString('base64');
     }
     out.night = A.NIGHT; out.day = A.DAY;
     if (place.sky) (out.cloud = A.CLOUD), (out.cloud_day = A.CLOUD_DAY);
@@ -121,8 +121,8 @@ if (args[1] === 'hand') {
         if (m.well) {
           const w = m.well;
           A.withWell(w, () => { const [x0, y0, x1, y1] = onScreen([w.x0, w.y0, 0, w.x1, w.y1, 0]); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const o = A.look(x, y, true); if (o.c) c.put(1, 0, x, y, o.c); } });
-        } else A.withThings(things!, () => {
-          for (const t of things!) { const [x0, y0, x1, y1] = onScreen(t.box); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const o = A.look(x, y, false); if (o.c) c.put(1, t.d ?? 0, x, y, o.c); } }
+        } else if (things) A.withThings(things, () => {
+          for (const t of things!) { const [x0, y0, x1, y1] = onScreen(t.box); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const o = A.look(x, y, false); if (o.c) c.put(o.id, o.d, x, y, o.c); } }
         });
         return { stand: !!things?.[0].stand, pics: told(c.out()) };
       });
@@ -133,7 +133,7 @@ if (args[1] === 'hand') {
       // (one byte: 128 the light, 64 water, the rest how warm)
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const q = A.floorAt((x + 0.5) / F, (y + 0.5) / F); f[y * w + x] = (q[0] ? 128 : 0) + (q[2] ? 64 : 0) + Math.round(q[1] * 63); }
       out.floor = { w, h, c: Buffer.from(f).toString('base64') };
-      out.lamps = A.lampList().filter((l) => !l.dark).map((l) => [l.x, l.y, l.z, l.k].map((v) => Math.round(v * 1000) / 1000));
+      out.lamps = A.lampList().filter((l) => !l.dark).map((l) => (l.sort ? [l.x, l.y, l.z, l.k, l.sort] : [l.x, l.y, l.z, l.k]).map((v) => Math.round(v * 1000) / 1000));
       out.more = laid.more;
     }
   }
@@ -176,6 +176,6 @@ if (at) {
   for (const name of names.length ? names : ['deep', ...(place.film ? ['film'] : []), ...place.layings]) {
     const t = Date.now();
     if (!args.includes('--pack')) await hands('hand', name); // (--pack: what was baked last, packed again)
-    console.log(execFileSync('python3', ['tools/godot_solid_pack.py', TMP, name === 'film' ? place.film!.name : name, place.out, JSON.stringify(place.layings)]).toString().trim(), `${((Date.now() - t) / 1000).toFixed(0)} s`);
+    console.log(execFileSync('python3', ['tools/godot_solid_pack.py', TMP, name === 'film' ? place.film!.name : name, place.out, JSON.stringify(place.layings), String(place.widest ?? 4096)]).toString().trim(), `${((Date.now() - t) / 1000).toFixed(0)} s`);
   }
 }

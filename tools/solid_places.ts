@@ -13,8 +13,16 @@ import { DEEP, HOT, layIron } from '../src/art/iron_prison';
 import { DOORS, IRON_DEEP, TURNS, WHEEL, turned } from '../src/art/iron_prison_deep';
 import { MIST as CHAPEL_MIST, chandelierShade, chandelierThings, layChapel, layFilm } from '../src/art/bone_chapel';
 import { CHAPEL_DEEP } from '../src/art/bone_chapel_deep';
+import * as LAIR from '../src/art/lair_mine';
+import type { Mover as LairMover } from '../src/art/lair_mine';
+import { PIT_DEEP, TEMPLE_DEEP } from '../src/art/lair_mine_deep';
 
-export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => Laid; deep?: Deep; mist: number; sky?: Sky;
+export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number;
+  /** What lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
+  deep2?: Deep; mist2?: number;
+  /** The widest the sheet of what stands may be (4096 if not told). */
+  widest?: number;
+  sky?: Sky;
   /** Rows of colours Godot must know by name. */
   rows?: Record<string, number>;
   /** What turns in its near deep: so many steps of it, each drawn whole within a box of that picture; -1: the picture without it. */
@@ -79,6 +87,11 @@ export const PLACES: Record<string, Place> = {
       const t = read('tools/floor4_things.json')[name];
       return layChapel({ name, layout: read(`godot/assets/${name}/layout.json`), things: t.things, tiles: t.tiles, wayIn: t.wayIn, breaks: t.breaks }, step);
     },
+  },
+  // (floor 5, the mine that becomes his temple: what stands on it by name, tools/floor5_things.ts)
+  lair: {
+    out: 'godot/assets/lair_anew', layings: ['floor5v4', 'floor5v4_n1', 'floor5v4_n2', 'floor5v4_n3'], deep: PIT_DEEP, mist: LAIR.MIST, deep2: TEMPLE_DEEP, mist2: LAIR.MIST2, widest: 2048,
+    lay: (name) => LAIR.layLair(read(`godot/assets/${name}/layout.json`) as Layout, read(`tools/floor5_things/${name}.json`)),
   },
 };
 /** Each thing of a look once (a thing sorted slice by slice is told many times). */

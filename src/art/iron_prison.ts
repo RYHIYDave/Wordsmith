@@ -596,7 +596,7 @@ export type Input = { name: string; layout: Layout & Record<string, any>; things
 export type Laid = { movers: Mover[]; more: Record<string, unknown> };
 export function layIron(q: Input): Laid {
   const L = q.layout, from = L.start as { x: number; y: number }, boss = L.rooms.find((r) => r.kind === 'boss')!;
-  A.colours(STUFFS, BASKET, (c) => c, { ramp: FURNACE, mix: [0, 0.74, 0.88] });
+  A.colours(STUFFS, BASKET, (c) => c, { below: { ramp: FURNACE, mix: [0, 0.74, 0.88] } });
   A.roof(8.8, -3.7);
   live = []; lantern = false; grates = []; rivers = []; ways = []; wcell = new Map(); lit = [];
   A.begin(L, SKIN, 2, (i, j, along, line) => {
