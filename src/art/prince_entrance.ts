@@ -120,7 +120,7 @@ export function tails(s: Skeleton, say: Say): V3[][][] {
   const top = add(s.pelvis, mul(s.hips[2], B.waist * 0.5));
   const f = norm([s.hips[0][0], s.hips[0][1], 0], [1, 0, 0]);
   const l: V3 = [-f[1], f[0], 0];
-  const LONG = 42;
+  const LONG = 35 + 7 * Math.min(1, 2 * k);
   const rows = 14;
   const cols = 20;
   // (hanging, they close round him; flung, each is drawn in to a wing of its own)
@@ -137,7 +137,7 @@ export function tails(s: Skeleton, say: Say): V3[][][] {
         const wave = Math.sin(c * 7 + h * 2.2 - ripple + side * 1.7) * h;
         const az = (a - trail * 56 * h * h) * D;
         const near = say.eye === undefined ? 0 : Math.max(0, Math.cos(az - say.eye)) ** 2;
-        const el = (80 - (50 + 12 * lead + 34 * near) * k * Math.min(1, h * 2.1) ** 0.8 + 11 * wave * k) * D;
+        const el = (80 - (50 + 12 * lead + 44 * near) * k * Math.min(1, h * 2.1) ** 0.8 + 11 * wave * k) * D;
         // (its length laid along that slope, steep where it leaves him)
         const r = LONG * h * Math.cos(el);
         const z = -LONG * h * Math.sin(el);

@@ -82,7 +82,7 @@ function reach(body: P, yaw: number, l: V3, r: V3, le: number, re: number): P {
 // =============================================================================================
 // THE STROKE, THE BOW, THE TOSS
 
-const F = (p: Omit<P, 'yaw'> & { yaw: number }, l: V3, r: V3, le: number, re: number): P => reach({ px: 0, py: 0, pz: 0, pitch: 0, bend: 0, roll: 0, side: 0, twist: 0, faceTurn: 0, faceUp: 0, faceTilt: 0, lk: 4, rk: -10, ...p }, p.yaw, l, r, le, re);
+const F = (p: Omit<P, 'yaw'> & { yaw: number }, l: V3, r: V3, le: number, re: number): P => reach({ px: 0, py: 0, pz: 0, pitch: 0, bend: 0, roll: 0, side: 0, twist: 0, faceTurn: 0, faceUp: 0, faceTilt: 0, lk: p.yaw + 4, rk: p.yaw - 10, ...p }, p.yaw, l, r, le, re);
 const W0 = waltzAt(0).pose;
 /** Stopped dead: his arms still held round her, his weight driven down; his head snaps round to the hero, and then nothing moves but his coat. */
 const S1 = F({ yaw: STOPS + 13, pz: -4.5, pitch: 3, bend: -3, side: -4, twist: 8, faceTurn: 6, faceUp: 0, faceTilt: 12 }, [12, 16, 9], [20, 9, 0], 4, 74);
@@ -101,12 +101,13 @@ const KEYS: readonly (readonly [number, P])[] = [
 const FIELDS = Object.keys(S1).filter((k) => typeof (S1 as Record<string, number>)[k] === 'number' && !/In$/.test(k));
 const at = (p: P, k: string): number => ((p as Record<string, number>)[k] ?? (PRINCE_REST as unknown as Record<string, number>)[k]);
 const FEET = footwork(B, {
-  L: { start: left(STOPS), moves: [{ t0: BOW - 0.16, t1: BOW + 0.22, to: { at: [16, 4], turn: 8, pitch: 0, on: 'toe' }, lift: 5, about: [0, 0] }] },
-  R: { start: right(STOPS), moves: [{ t0: REACH - 0.02, t1: BOW - 0.02, to: { at: [-3, -6], turn: -40, pitch: 6, on: 'toe' }, lift: 4 }, { t0: BOW + 0.2, t1: BOW + 0.46, to: { at: [-10, -7], turn: -62, pitch: 0, on: 'toe' }, lift: 3 }, { t0: DIP + 0.14, t1: LETGO + 0.02, to: { at: [-10, -7], turn: -44, pitch: 38, on: 'toe' } }] },
+  L: { start: left(STOPS), moves: [{ t0: BOW - 0.12, t1: BOW + 0.22, to: { at: [16, 4], turn: 8, pitch: 0, on: 'toe' }, lift: 5, about: [0, 0] }] },
+  R: { start: right(STOPS), moves: [{ t0: REACH - 0.12, t1: BOW - 0.13, to: { at: [-3, -6], turn: -40, pitch: 6, on: 'toe' }, lift: 4 }, { t0: BOW + 0.23, t1: BOW + 0.47, to: { at: [-10, -7], turn: -62, pitch: 0, on: 'toe' }, lift: 3 }, { t0: DIP + 0.14, t1: LETGO + 0.02, to: { at: [-10, -7], turn: -44, pitch: 38, on: 'toe' } }] },
 });
 export function offerAt(s: number): { pose: P; say: Say } {
   const pose: P = { lhIn: 0, rhIn: 0 };
   for (const k of FIELDS) (pose as Record<string, number>)[k] = along1(KEYS.map(([t]) => t), KEYS.map(([, p]) => at(p, k)), s);
+  Object.assign(pose, FEET(s));
   // (his coat runs on round him, swings back, and is hanging before he moves)
   const fling = 0.95 * (1 - sm(0.06, 0.92, s)) ** 1.15;
   const trail = Math.cos(cl01(s / 0.92) * Math.PI * 1.7) * (1 - 0.75 * sm(0, 0.92, s)) * (s < 0.92 ? 1 : 0);

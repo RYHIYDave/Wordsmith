@@ -23,7 +23,8 @@ const DIR := "res://assets/monsters"
 ## The foot of the window whose light he dances in; where he waltzes; where the hero stands for it.
 const WINDOW := Vector2(116.1, 24.0)
 const SPOT := Vector2(120.5, 28.2)
-const MARK := Vector2(117.2, 31.0)
+## (lower on the screen than he: his line passes over the hero's head)
+const MARK := Vector2(118.2, 33.2)
 
 ## (seconds from the clock's stroke) his line, so that "mine" (2.12 s into the take) falls as the mask closes over us; when it has; the
 ## point at our eye, and the mask in two; his fight
@@ -107,11 +108,11 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var at := Vector2((clock.x + him.x) / 2.0 + 22.0, him.y + 20.0)
 	var z := lerpf(1.7, 1.78, _e(-2.5, 0.0, t))
 	var b := _e(0.5, 1.4, t)
-	at = at.lerp(him + Vector2(-86, 28), b)
-	z = lerpf(z, 2.1, b)
+	at = at.lerp(him + Vector2(-92, 20), b)
+	z = lerpf(z, 2.0, b)
 	b = _e(T.LETGO - 0.55, T.LETGO + 0.05, t)
-	at = at.lerp(him + Vector2(-86, -32), b)
-	z = lerpf(z, 2.8, b)
+	at = at.lerp(him + Vector2(-104, -22), b)
+	z = lerpf(z, 2.6, b)
 	return {"at": at, "zoom": z * k}
 
 
@@ -135,6 +136,7 @@ class Scene extends Node:
 	var _view: Sprite2D
 	var _seen: Sprite2D
 	var _in: Array = []
+	var _whole: Sprite2D
 	var _halves: Array = []
 	var _held := false
 	var _beat := -1
@@ -299,7 +301,7 @@ class Scene extends Node:
 			look.flat_layer.get_parent().add_child(_gleam)
 		_gleam.visible = true
 		_gleam.position = at + Vector2(-31, -39)
-		_gleam.modulate = Color(1.0, 0.78, 0.36, 0.5 * a)
+		_gleam.modulate = Color(1.0, 0.78, 0.36, 0.36 * a)
 
 	# --- the mask in the air, over us, and what we see through it ---
 
@@ -327,8 +329,9 @@ class Scene extends Node:
 			_view = put(_over, "view", 0, V / 2.0)
 			_seen = put(_over, "seen", 0, V / 2.0)
 			_in = [put(_over, "inside", 0, V / 2.0), put(_over, "inside", 1, V / 2.0)]
+			_whole = put(_over, "whole", 0, V / 2.0)
 			_fly = put(_over, "flight", 0, V / 2.0)
-			for s in [_view, _seen] + _in:
+			for s in [_view, _seen, _whole] + _in:
 				s.visible = false
 		if t < OVER_US:
 			var i := clampi(int((t - T.LETGO) * 30.0), 0, T.TALL.size() - 1)
@@ -355,10 +358,9 @@ class Scene extends Node:
 			# (our own head, breathing; what is outside goes the other way)
 			var br := sin(u * 4.2)
 			_dark.color.a = 1.0
-			for s in _in:
-				s.visible = true
-				s.position = V / 2.0 + Vector2(0, 1.6 * br) * d
-				s.scale = Vector2.ONE * d * (1.012 + 0.006 * br)
+			_whole.visible = true
+			_whole.position = V / 2.0 + Vector2(0, 1.6 * br) * d
+			_whole.scale = Vector2.ONE * d * (1.012 + 0.006 * br)
 			var j := 0
 			while j < T.SEEN_AT.size() - 1 and float(T.SEEN_AT[j + 1]) <= u + 0.001:
 				j += 1
@@ -377,11 +379,13 @@ class Scene extends Node:
 			_play("mirror_crack", 2.0, 0.9)
 			c.hero.kick(9.0)
 		_dark.visible = false
+		_whole.visible = false
 		_view.visible = false
 		_seen.visible = false
 		var q := (t - SPLIT) / 0.2 + 0.12
 		for i in 2:
 			var s := -1.0 if i == 0 else 1.0
+			_in[i].scale = Vector2.ONE * d
 			_in[i].position = V / 2.0 + Vector2(s * 0.62 * V.x * q * (0.6 + q), 0.5 * V.y * q * q)
 			_in[i].rotation = s * 0.42 * q
 			_in[i].visible = q < 1.25
@@ -395,7 +399,7 @@ class Scene extends Node:
 		if _halves.is_empty():
 			var way: Vector2 = (SPOT - c.hero.world).normalized()
 			for i in 2:
-				var w: Vector2 = c.hero.world + way * (1.05 if i == 0 else 1.5) + way.orthogonal() * (0.75 if i == 0 else -0.1)
+				var w: Vector2 = c.hero.world + way * (1.5 if i == 0 else 1.95) + way.orthogonal() * (0.75 if i == 0 else -0.1)
 				_halves.append(put(look.flat_layer, "half%d" % i, 4, Iso.to_screen(w.x, w.y)))
 				_halves[i].set_meta("floor", _halves[i].position)
 		for i in 2:

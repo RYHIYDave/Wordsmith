@@ -94,10 +94,11 @@ const pics: Record<string, number[]> = {
     seen.push(...at);
     return at.map((t) => props.add({ px: K.seenAt(t), ax: K.INSIDE.w / 2 - K.SEEN.x, ay: 150 - K.SEEN.y }));
   })(),
+  whole: [props.add(cut(K.insideOut(), K.INSIDE.w / 2, K.INSIDE.h / 2))],
   inside: K.halves().map((p) => props.add(cut(p, K.INSIDE.w / 2, K.INSIDE.h / 2))),
   // (its halves on the floor, face up, rocking: from tipped one way to tipped the other)
-  half0: run(9, (i) => props.add(cut(K.greatMask(80, 80, 50, -10, -20 + (i - 4) * 6, -26 + (i - 4) * 4, 'L'), 40, 48))),
-  half1: run(9, (i) => props.add(cut(K.greatMask(80, 80, 50, 12, -20 - (i - 4) * 6, 38 + (i - 4) * 4, 'R'), 40, 48))),
+  half0: run(9, (i) => props.add(cut(K.greatMask(80, 80, 35, -10, -26 + (i - 4) * 6, -26 + (i - 4) * 4, 'L'), 40, 44))),
+  half1: run(9, (i) => props.add(cut(K.greatMask(80, 80, 35, 12, -26 - (i - 4) * 6, 38 + (i - 4) * 4, 'R'), 40, 44))),
 };
 props.save('prince_entrance_props', [], pics);
 const T: [string, number, string][] = [
