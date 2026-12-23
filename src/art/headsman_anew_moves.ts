@@ -168,7 +168,7 @@ function tallMoment(o: Moment): Moment {
 }
 /** (his cloth is hung on the same bones) */
 const tallOf = (s: Skeleton, m: Moment): Skeleton => tallMoment({ ...m, s }).s;
-const poseOf = (list: string, t: number): Moment => {
+export const poseOf = (list: string, t: number): Moment => {
   const m = HA_MOVES[list], o = tallMoment(momentOf(M, m.mv, t, list === 'attack' ? M.hit : m.mv.blurAt));
   return list === 'die' ? { ...o, s: sunk(o.s, t) } : list === 'heavy' ? { ...o, s: spun(o.s, t) } : o;
 };
@@ -209,7 +209,7 @@ export function paintHaAt(list: string, i: number, side: WuSide): { px: Px; g: B
   const t = i / HA_MOVES[list].fps, thr = seenThrough(list, t), lights = lightsOf(g, st, x.eyes ?? 1);
   const axeAt = (b: number): AxeAt => { const o = poseOf(list, t - b), a = axe2Of(o.s, o.q, leadOf(list, t, st)); return { butt: a.butt, pt: o.s.point, out: a.out, hand: o.s.handR }; };
   // (the dark a little less where his body IS: his moves carry him off the spot of floor his light stands on. Black: it adds no colour)
-  { const [X, Y] = st.at(lerp3(m.s.ribs, m.s.pelvis, 0.4)); lights.push({ x: Math.round(X / 2), y: Math.round(Y / 2), r: 25, color: '#000000', a: 0.62 }); }
+  { const [X, Y] = st.at(lerp3(m.s.ribs, m.s.pelvis, 0.4)); lights.push({ x: Math.round(X / 2), y: Math.round(Y / 2), r: list === 'die' ? 32 : 25, color: '#000000', a: list === 'die' ? 0.9 : 0.62 }); }
   if (thr) {
     strikeThrough(px, dr, st, axeAt, thr[0], thr[1], list === 'wheel' ? 3 + (i % 5) : 3);
     if (g.axe) { const [X, Y] = st.at(g.axe.edge); lights.push({ x: X / 2, y: Y / 2, r: 9, color: '#ff9ab0', a: 0.3 }); }

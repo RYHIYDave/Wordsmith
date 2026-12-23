@@ -11,7 +11,7 @@ const DRAWN := "headsman_anew"
 const LISTS := "res://assets/monsters/headsman_anew_lists.json"
 const INK := "res://assets/monsters/headsman_anew_ink.png"
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
-const KEEP_MS := 700
+const KEEP_MS := 450
 static var _lists = null
 static var _shader: Shader = null
 
