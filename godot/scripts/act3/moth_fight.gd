@@ -15,7 +15,7 @@ const FLARE := [25.0, 15.0]
 ## Of her whole life: what a wing on fire costs her; how much he must take from her at the glass to light it.
 const BURNS := 0.055
 const SHOVES := 0.016
-const LIFE_K := 2.25
+const LIFE_K := 2.1
 ## What each blow is of her roll.
 const HITS := {"stab": 0.50, "pass": 1.2, "legs": 0.45, "clap": 1.55, "rush": 0.8, "tumble": 1.15, "fire": 0.16, "tongue": 0.6, "bite": 1.45, "out": 0.49,
 	"river": 0.34, "dive": 1.6}
