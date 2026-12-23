@@ -123,9 +123,9 @@ static func hold(m) -> void:
 		art.keep_ms = 100
 		art.want(m.h2.ACTS[int(m.h2.act["i"])]["clip"], here)
 		return
-	art.want("idle", here)
 	var co = m.h2
 	if co == null:
+		art.want("idle", here)
 		return
 	# (he turns only to begin a move, and then to the hero: from that side of him, then, is what he does next wanted)
 	var to: Vector2 = m.mgr.hero.world - m.world if m.mgr != null and m.mgr.hero != null else m.face
@@ -136,6 +136,9 @@ static func hold(m) -> void:
 	if m.life < m.max_life * 0.16:
 		art.want("die", here)
 	var free: bool = co.get("act") == null
+	if not free:
+		# (his move may be broken off)
+		art.want("idle", here)
 	if not free and float(co.act["t"]) < float(co.act["long"]) - 0.75 * float(co.act["rate"]):
 		return
 	art.want("idle", there)
@@ -167,8 +170,17 @@ static func ready_next(m, next) -> void:
 const OVER_SIGNS := 35.0
 const NAME_BAND := 46.0
 static func call_up(m, was: float) -> float:
-	var up: float = maxf(was, m._head() + m._lift / 2.0 + (OVER_SIGNS if not m.carries.is_empty() else 14.0))
+	return minf(maxf(was, m._head() + m._lift / 2.0 + (OVER_SIGNS if not m.carries.is_empty() else 14.0)), _most_up(m))
+
+
+## Whether there is no room for both under his name (his arms up, high on the screen): his signs are not drawn while the call stands in their place, as the
+## Unfinished's are not (monster.gd _badges_hidden).
+static func crowded(m) -> bool:
+	return m._said_t > 0.0 and m._head() + m._lift / 2.0 + OVER_SIGNS > _most_up(m) + 1.0
+
+
+## The highest his call may stand: under his name and its bar.
+static func _most_up(m) -> float:
 	if m._over == null or not is_instance_valid(m._over) or not m._over.is_inside_tree():
-		return up
-	var under: float = (m._to_view().affine_inverse() * Vector2(0.0, NAME_BAND)).y
-	return minf(up, -under - 4.0) if under < 0.0 else up
+		return 1e6
+	return -(m._to_view().affine_inverse() * Vector2(0.0, NAME_BAND)).y - 4.0

@@ -2421,6 +2421,9 @@ func _badges_hidden() -> bool:
 	# (BOSS INTROS, every boss's entrance (boss_cine.gd): not drawn while its black bars are on, till they are gone)
 	if boss and _in_entrance():
 		return true
+	# (THE CHAINED ONE PAINTED ANEW, off: where his call and his signs have not room for both)
+	if boss and art != null and ChainAnew.is_his(art.name) and ChainAnew.crowded(self):
+		return true
 	if kind != "unfinished" or not boss:
 		return false
 	if not load("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS:
@@ -2522,6 +2525,9 @@ func _say_over_node() -> void:
 		_say_node.z_index = 52 if _in_entrance() else 0
 		_say_node.draw.connect(func() -> void:
 			if _said_t <= 0.0 or dead:
+				return
+			# (THE CHAINED ONE PAINTED ANEW, off: out of his entrance his line is his own to draw, above his signs: _say_slip)
+			if not say_over and art != null and ChainAnew.is_his(art.name):
 				return
 			_say_node.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 			var t := _said_secs - _said_t
