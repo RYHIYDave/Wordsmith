@@ -434,14 +434,9 @@ func _globe(cx: float, cy: float, r: float, frac: float, fill: Color, light: Col
 	_ci.draw_texture_rect(tex, Rect2(cx + 0.5 - half, cy + 0.5 - half, half * 2.0, half * 2.0), false)
 
 
-## His barrier on the life globe's iron band (radius `r` the glass's, as _globe draws it): the band lit cyan from the top round,
-## as full as `f`, lit toward the upper left and shaded away from it, a spark at its leading end; what is empty keeps its iron, its
-## rivets drawn over again. In half game pixels, as the globe's own picture is.
-func _barrier_band(cx: float, cy: float, r: float, f: float) -> void:
-	if f <= 0.0:
-		return
-	var inner := r + 0.5
-	var outer := r + 2.5
+## (the squares of the barrier's band, each [how far round, across, down, colour], in the order they are drawn: _barrier_band)
+static func _band_squares(inner: float, outer: float) -> Array:
+	var out: Array = []
 	var C := [Color("#2a8c96"), Color("#4cc8cc"), Color("#7af8f0"), Color("#c8fffb")]
 	var n := int(ceilf(outer * 2.0))
 	for yy in range(-n, n + 1):
@@ -452,13 +447,33 @@ func _barrier_band(cx: float, cy: float, r: float, f: float) -> void:
 			if d < inner or d > outer:
 				continue
 			var a := fposmod(atan2(dy, dx) + PI / 2.0, TAU) / TAU
-			if a > f:
-				continue
 			var away := (dx + dy) / (sqrt(2.0) * maxf(0.01, d))
 			var col: Color = C[3] if away < -0.6 and d < outer - 0.5 else (C[2] if away < 0.2 else (C[1] if away < 0.7 else C[0]))
 			if d > outer - 0.5:
 				col = C[0] if away > -0.2 else C[1]
-			_ci.draw_rect(Rect2(cx + 0.5 + dx - 0.25, cy + 0.5 + dy - 0.25, 0.5, 0.5), col)
+			out.append([a, dx, dy, col])
+	return out
+
+
+var _band: Array = []
+var _band_r := -1.0
+
+
+## His barrier on the life globe's iron band (radius `r` the glass's, as _globe draws it): the band lit cyan from the top round,
+## as full as `f`, lit toward the upper left and shaded away from it, a spark at its leading end; what is empty keeps its iron, its
+## rivets drawn over again. In half game pixels, as the globe's own picture is.
+func _barrier_band(cx: float, cy: float, r: float, f: float) -> void:
+	if f <= 0.0:
+		return
+	var inner := r + 0.5
+	var outer := r + 2.5
+	# (where its squares lie, how far round each is and its colour: the same every frame, worked out once: NUMBERS.md)
+	if _band_r != r:
+		_band_r = r
+		_band = _band_squares(inner, outer)
+	for q in _band:
+		if q[0] <= f:
+			_ci.draw_rect(Rect2(cx + 0.5 + q[1] - 0.25, cy + 0.5 + q[2] - 0.25, 0.5, 0.5), q[3])
 	# (the rivets, over it again)
 	var br := (r + 1.5) * sqrt(0.5)
 	for q in [[-1, -1], [1, -1], [1, 1], [-1, 1]]:
