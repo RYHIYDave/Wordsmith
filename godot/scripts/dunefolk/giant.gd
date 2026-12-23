@@ -8,9 +8,10 @@ const GAIT := {"pace": 0.75, "cycle": 26.0 / 30.0, "setOff": 0.0, "halt": 0.0, "
 const ACTS := [
 	{"id": "dune_giant:pillar", "clip": "attack", "long": 116.0 / 30.0, "hit": 52.0 / 30.0, "dmg": 1.0, "cooldown": 1.2, "first": 0.4, "after": 1.0, "near": 0.0, "far": 4.9},
 ]
-## (where the pillar's great end comes down before him: src/art/desert_giant.ts, 144 lengths; how far round it strikes)
-const FALLS := 3.55
-const R := 1.75
+## (the middle of what the pillar comes down on, its length from his feet to its great end at 144 of his own lengths: src/art/
+## desert_giant.ts; how far round that it strikes: the ring is all of it, and nothing outside the ring is ever struck)
+const FALLS := 3.1
+const R := 2.2
 const THROWN := 2.6
 
 
@@ -42,7 +43,7 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 
 
 func start(m, _a: Dictionary, _hero) -> void:
-	peril(m, "dune:pillar", m.world + m.face * FALLS, {"hit": 52.0 / FPS, "dur": 52.0 / FPS + 2.6, "a": R})
+	peril(m, "dune:pillar", m.world + m.face * FALLS, {"hit": 52.0 / FPS, "dur": 52.0 / FPS + 2.6, "a": R, "b": 3.6 - FALLS})
 	sound(m, "atkStone", 0.9)
 
 
@@ -53,12 +54,13 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		var at: Vector2 = m.world + m.face * FALLS
 		sound(m, "slam", 1.0)
 		sound(m, "slab_quake", 0.8)
-		puff(m, at, 92.0)
+		puff(m, m.world + m.face * 3.6, 92.0)
 		var d: float = hero.world.distance_to(at)
 		hero.kick(9.0 if d < 7.0 else 4.0)
-		if d <= R + HERO_R * 0.5 or (rel(m, hero).x > 0.2 and rel(m, hero).x < FALLS and absf(rel(m, hero).y) < 0.6):
-			var way: Vector2 = hero.world - at
-			hit_hero(m, hero, a, way if way.length() > 0.2 else m.face, THROWN, 9.0)
+		if d <= R:
+			# (thrown on past the pillar's end, and off to the side he was on)
+			var way: Vector2 = (hero.world - at) * 0.6 + m.face
+			hit_hero(m, hero, a, way, THROWN, 9.0)
 	if crossed(t0, t1, 78.0 / FPS):
 		sound(m, "ledge_crumble", 0.6)
 

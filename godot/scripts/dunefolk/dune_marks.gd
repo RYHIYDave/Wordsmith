@@ -44,13 +44,21 @@ static func draw(P, p: Dictionary) -> void:
 	var hit: float = p["hit"]
 	if t < hit:
 		var k := clampf(t / hit, 0.0, 1.0)
+		# (filled, and edged hard: a ring of dots alone is lost on bright sand)
+		var all := PackedVector2Array()
+		for i in 49:
+			var a := float(i) / 48.0 * TAU
+			all.append(_px(P, float(p["x"]) + cos(a) * float(p["a"]), float(p["y"]) + sin(a) * float(p["a"])).round())
+		P.draw_colored_polygon(all.slice(0, 48), Color(HOT[1], 0.14 + 0.2 * k))
+		P.draw_polyline(all, Color("#c0206a", 0.55 + 0.45 * k), 4.0)
+		P.draw_polyline(all, Color(HOT[1], 0.7 + 0.3 * k), 2.0)
 		P._sweep_ring(float(p["x"]), float(p["y"]), float(p["a"]), 0.4 + 0.6 * k, P._clock)
 		# (and the ring closing on it as it comes: when, as well as where)
 		P._sweep_ring(float(p["x"]), float(p["y"]), float(p["a"]) * (1.0 - k) + 0.05, 0.3 + 0.5 * k, P._clock)
 		return
 	var age := t - hit
 	var fade := 1.0 if age < 1.6 else maxf(0.0, 1.0 - (age - 1.6))
-	var c := _px(P, float(p["x"]), float(p["y"]))
+	var c := _px(P, float(p["x"]) + float(p["fx"]) * float(p["b"]), float(p["y"]) + float(p["fy"]) * float(p["b"]))
 	var col: Color = HOT[0] if age < 0.12 else (HOT[1] if age < 0.35 else HOT[2])
 	col.a = 0.9 * fade
 	for i in 11:

@@ -76,7 +76,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	var spot: Vector2 = hero.world + v * clampf(dist / m.speed * 0.5 + 0.55, 0.55, 1.3) + a1["off"] * clampf(dist * 0.3, 0.0, 1.0)
 	if los and m._cd <= 0.0 and m.world.distance_to(spot) <= float(ACTS[0]["far"]) and dist <= 3.2 and my_turn(m, 5, 0.16):
 		start_act(m, ACTS, 0, hero)
-		var to := hero.world + v * 0.8 - m.world
+		var to: Vector2 = hero.world + v * 0.8 - m.world
 		if to.length() > 0.05:
 			m.face = to.normalized()
 		return true

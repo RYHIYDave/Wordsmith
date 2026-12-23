@@ -9,7 +9,7 @@ const ACTS := [
 ]
 ## (src/art/desert_devil.ts GO)
 const RUNS := [[0, 0.0], [14, -12.0], [20, -14.0], [21, 22.0], [22, 62.0], [26, 108.0], [31, 156.0], [38, 203.0], [48, 232.0], [60, 240.0]]
-const HALF := 0.72
+const HALF := 0.6
 const THROWN := 1.15
 
 
@@ -37,7 +37,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	if cds.size() != 1:
 		cds = [float(ACTS[0]["first"]) + randf() * 2.0]
 	cds[0] -= dt * m.rage()
-	if m._cd <= 0.0 and cds[0] <= 0.0 and dist >= float(ACTS[0]["near"]) and dist <= float(ACTS[0]["far"]) and my_turn(m, 3, 0.45):
+	if m._cd <= 0.0 and cds[0] <= 0.0 and dist >= float(ACTS[0]["near"]) and dist <= float(ACTS[0]["far"]) and my_turn(m, 2, 0.6):
 		start_act(m, ACTS, 0, hero)
 		return true
 	# WHERE IT LIKES: a new way every so often, more often than not one that keeps it between two and five tiles of him

@@ -106,13 +106,19 @@ func _rules() -> void:
 	_clear()
 	await _stand()
 	h.unhurt = true
-	for kind in SIX:
+	# (`--folkof=dune_jackal,...`: only those, so that the check can be run in parts side by side)
+	var of: Array = Array(str(M._arg("folkof")).split(",", false)) if M._arg("folkof") != "" else SIX
+	for kind in of:
 		h.world = M._free_near(_here)
 		var many: int = {"dune_giant": 1, "dune_devil": 4, "dune_archer": 4, "dune_raider": 5}.get(kind, 8)
 		var all := _put(kind, many, 5.5 if kind != "dune_giant" else 4.0)
 		var t := 0.0
 		var acts := {}
-		var hit0 := int(h.get_meta("folk_struck", 0))
+		h.unhurt = false
+		h.max_life = 1e7
+		h.life = 1e7
+		var had: float = h.life
+		var hits := 0
 		var most := 0
 		var began: Array = []
 		var under_struck := false
@@ -124,6 +130,10 @@ func _rules() -> void:
 			await M.get_tree().process_frame
 			var dt: float = M.get_process_delta_time()
 			t += dt
+			if h.life < had - 0.5:
+				hits += 1
+			h.life = 1e7
+			had = h.life
 			# (he walks a square: those who reckon where he will be have something to reckon)
 			h.auto_dir = [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP][int(t / 1.1) % 4] if kind in ["dune_grub", "dune_archer"] else Vector2.ZERO
 			moved += h.world.distance_to(was)
@@ -151,11 +161,13 @@ func _rules() -> void:
 		var gap := 99.0
 		for i in range(1, began.size()):
 			gap = minf(gap, float(began[i]) - float(began[i - 1]))
-		_is(began.size() > 0, "%s: %d of them, %d attacks in 9 s, %d at once at most, never nearer each other than %.2f s, %.1f tiles off him on the whole" % [kind, all.size(), began.size(), most, gap, far_sum / maxf(1, far_n)])
+		_is(began.size() > 0, "%s: %d of them, %d attacks in 9 s, %d blows landed, %d at once at most, never nearer each other than %.2f s, %.1f tiles off him on the whole" % [kind, all.size(), began.size(), hits, most, gap, far_sum / maxf(1, far_n)])
 		if kind == "dune_grub":
 			_is(not under_struck, "a grub under the sand cannot be struck")
 		if kind == "dune_jackal":
 			_is(gap > 0.3, "no two jackals leap in the same moment")
+		if kind == "dune_raider":
+			_is(most <= 2, "two raiders in at once at most")
 		if kind == "dune_archer":
 			_is(far_sum / maxf(1, far_n) > 4.0, "the archers keep off")
 		# EACH FALLS
@@ -181,6 +193,8 @@ func _rules() -> void:
 			_is(lies, "his stones lie where he fell once he is gone")
 		_clear()
 		await M._wait(0.2)
+	if not of.has("dune_giant"):
+		return
 	# THE MARK: a hero who leaves the ring is not struck; one who stays is, and is thrown
 	for stays in [false, true]:
 		h.world = M._free_near(_here)
@@ -206,8 +220,8 @@ func _rules() -> void:
 		if stays:
 			_is(done and thrown > 1.2, "one who stays under the pillar is thrown %.1f tiles" % thrown)
 		else:
-			var clear_of: float = h.world.distance_to(g[0].world + g[0].face * 3.55)
-			_is(done and clear_of > 1.9, "one who walks out of the ring is clear of it: %.1f tiles from where it fell" % clear_of)
+			var clear_of: float = h.world.distance_to(g[0].world + g[0].face * 3.1)
+			_is(done and clear_of > 2.2, "one who walks out of the ring is clear of it: %.1f tiles from where it fell" % clear_of)
 		_clear()
 
 
@@ -270,7 +284,7 @@ func _fight(dt: float, bold := true) -> void:
 	h.auto_attack = false
 	h.auto_whirl = false
 	if best == null:
-		var back := _here - h.world
+		var back: Vector2 = _here - h.world
 		if back.length() > 1.5:
 			h.auto_dir = Iso.to_screen(back.x, back.y).normalized()
 		return
@@ -284,6 +298,15 @@ func _fight(dt: float, bold := true) -> void:
 		h.auto_whirl = fmod(_swing, 4.0) < -2.8
 
 
+## (in the film their life is cut to a quarter: he is a hero of level 1 there, and they are laid for one of the desert's)
+func _soften() -> void:
+	for m in S.list:
+		if is_instance_valid(m) and not m.has_meta("soft"):
+			m.set_meta("soft", true)
+			m.max_life = maxf(1.0, m.max_life * (0.25 if m.kind != "dune_giant" else 0.12))
+			m.life = m.max_life
+
+
 func _film() -> void:
 	_clear()
 	await _stand()
@@ -292,6 +315,7 @@ func _film() -> void:
 	await M._wait(0.8)
 	for k in [["dune_jackal", 7, 6.5, 5.2], ["dune_grub", 6, 5.5, 5.4], ["dune_devil", 3, 5.0, 5.0], ["dune_raider", 4, 5.5, 6.0], ["dune_archer", 3, 7.0, 5.6], ["dune_giant", 1, 5.2, 8.6]]:
 		_put(k[0], k[1], k[2], 2.2, TAU * 0.9)
+		_soften()
 		var t := 0.0
 		while t < float(k[3]):
 			await M.get_tree().process_frame
@@ -310,11 +334,13 @@ func _film() -> void:
 			if is_instance_valid(m) and not m.dead:
 				if m.h2.has_method("under"):
 					m.h2.a1["up"] = 1.0
-				m.hurt(1e6)
+				m.life = minf(m.life, 5.0)  # (a last blow of a blow's size: its number is on the film)
+				m.hurt(9.0)
 		await M._wait(0.5 if k[0] != "dune_giant" else 3.4)
 	# THE HORDE
 	for k in [["dune_jackal", 10, 8.0], ["dune_devil", 3, 7.0], ["dune_grub", 7, 7.0], ["dune_raider", 4, 6.0], ["dune_archer", 3, 8.0], ["dune_giant", 1, 6.5]]:
 		_put(k[0], k[1], k[2], 0.4 + SIX.find(k[0]) * 1.1, TAU * 0.8)
+	_soften()
 	var t := 0.0
 	while t < 14.0:
 		await M.get_tree().process_frame

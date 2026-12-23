@@ -74,7 +74,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	if t0 * FPS < 31.0 and hero.alive:
 		# (the bow follows where he will be until the string is full back; from there it is held)
 		var at := aimed(m.world, hero)
-		var to := at - m.world
+		var to: Vector2 = at - m.world
 		if to.length() > 0.05:
 			m.face = to.normalized()
 		var L = a1["line"]

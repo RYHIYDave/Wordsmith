@@ -63,7 +63,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 			a1["in"] = 0
 			start_act(m, ACTS, 0, hero)
 			return true
-		if int(a1["in"]) == 1 and dist > 5.0:
+		if int(a1["in"]) == 1 and (dist > 5.0 or m.world.distance_to(hero.world) > 3.7 and _others_in(m) >= 2):
 			a1["in"] = 0
 		var way: Vector2 = f if los and dist < 6.0 else m.mgr.flow_dir(m.world)
 		if way == Vector2.ZERO:
@@ -73,7 +73,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 		return true
 	# ROUND HIM, his eyes on him: always to his own left, one foot crossing the other
 	a1["round"] = float(a1["round"]) - dt
-	if float(a1["round"]) <= 0.0 and m._cd <= 0.0 and my_turn(m, 2, 0.5):
+	if float(a1["round"]) <= 0.0 and m._cd <= 0.0 and _others_in(m) < 2 and my_turn(m, 2, 0.5):
 		a1["in"] = 1
 	m.face = f
 	if mode != "walk":
@@ -81,10 +81,19 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	m.state = "chase"
 	var sp := 1.5 * k
 	gt += dt * sp / float(GAIT["pace"])
-	if not went(m, left_of(f) * sp * dt):
+	if not went(m, left_of(f) * sp * dt) and _others_in(m) < 2:
 		a1["in"] = 1
 	_show(m)
 	return true
+
+
+## How many of his kind are in at him now, cutting or on their way to.
+func _others_in(m) -> int:
+	var n := 0
+	for o in m.mgr.list:
+		if is_instance_valid(o) and o != m and not o.dead and o.kind == m.kind and (o.state == "act" or int(o.h2.a1.get("in", 0)) == 1):
+			n += 1
+	return n
 
 
 func start(m, _a: Dictionary, _hero) -> void:
