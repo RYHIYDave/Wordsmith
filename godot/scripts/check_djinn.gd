@@ -66,6 +66,9 @@ func run(m, h, d: String) -> void:
 		print("DJINN again: he fights %s, out of %d fires" % [P.F != null and P.F.st != "lamp", P.D.doors.size()])
 		print("DJINN DONE")
 		return
+	if main._arg("still") == "draws":
+		await draws()
+		return
 	if main._arg("still") == "entrance":
 		await entrance()
 		return
@@ -214,4 +217,52 @@ func entrance() -> void:
 		await main.get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	main.get_viewport().get_texture().get_image().save_png(dir + "/e_fight10.png")
+	print("DJINN DONE")
+
+
+## WHERE THE DRAWINGS GO (`--still=draws`): the square at his fight's distance without him, with him, and with each kind of thing of his out of sight.
+func draws() -> void:
+	var tell := func(what: String) -> void:
+		var most := 0
+		for i in 20:
+			await RenderingServer.frame_post_draw
+			most = maxi(most, int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)))
+		print("DJINN draws %4d %s" % [most, what])
+	hero.unhurt = true
+	put(Vector2(-60, 250))
+	await main._wait(3.0)
+	await tell.call("the square, the hero's own camera")
+	hero._cam.zoom = Vector2.ONE * 0.66
+	await main._wait(2.0)
+	await tell.call("the square at 0.66")
+	# (its stands gathered into a few drawings: the same picture, dot for dot)
+	P.town.set_process(false)
+	for k in 2:
+		main.get_tree().paused = true
+		if k:
+			P.town.gather(P.room)
+			await tell.call("the square at 0.66, gathered")
+		await RenderingServer.frame_post_draw
+		main.get_viewport().get_texture().get_image().save_png(dir + "/square%d.png" % k)
+	main.get_tree().paused = false
+	P.town.set_process(true)
+	P.meet()
+	D = P.D
+	var F = P.F
+	await main._wait(3.0)
+	await tell.call("he in the first part")
+	F.phase = 3
+	F._phase(3)
+	F.shrink = 0.83
+	await main._wait(5.0)
+	await tell.call("under 30%")
+	var parts := {"fires": func(on): for b in D.doors + D.burning + F.gates + F.ring: b.visible = on; b.front.visible = on,
+		"jars": func(on): for j in P.jars: j["n"].visible = on,
+		"him": func(on): D.visible = on,
+		"air": func(on): D.air.visible = on,
+		"the town's slices": func(on): for k in P.town._blocks: for n in P.town._blocks[k]["nodes"]: n.visible = on}
+	for k in parts:
+		parts[k].call(false)
+		await tell.call("without " + k)
+		parts[k].call(true)
 	print("DJINN DONE")

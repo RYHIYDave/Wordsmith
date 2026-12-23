@@ -275,6 +275,7 @@ func _stream(now := false) -> void:
 				n.queue_free()
 			lit.erase(_blocks[k]["ground"])
 			lit.erase(_blocks[k]["mat"])
+			lit.erase(_blocks[k].get("one_mat"))
 			_blocks.erase(k)
 
 
@@ -303,6 +304,129 @@ func _put_block(k: Vector2i, tex: Array) -> void:
 			mat.set_shader_parameter("upright", true)
 			lit.append(mat)
 	_blocks[k] = {"nodes": nodes, "mat": mat, "tall": tall, "ground": g.material}
+	if _room.size.x > 0.0:
+		_gather(k)
+
+
+# --- THE SQUARE SEEN FROM FAR (the djinn's fight): what stands about it in a few drawings instead of one a slice ---
+
+## the room he is fought in (tiles); nothing: every slice by itself
+var _room := Rect2()
+static var _quad: ArrayMesh
+
+
+## Of one block, all slices with nobody's way between them drawn in one: those behind the room, those before it, and what hangs over it
+## (by its rows). Each keeps its own foot for the looks; what stands about the place (stalls, cloths) still comes between them.
+func gather(room := Rect2()) -> void:
+	_room = room
+	for k in _blocks:
+		if room.size.x > 0.0:
+			_gather(k)
+		elif _blocks[k].has("as_one"):
+			for n in _blocks[k]["as_one"]:
+				_blocks[k]["nodes"].erase(n)
+				n.queue_free()
+			for s in _blocks[k]["apart"]:
+				if is_instance_valid(s):
+					s.visible = true
+			lit.erase(_blocks[k]["one_mat"])
+			for q in ["as_one", "apart", "one_mat"]:
+				_blocks[k].erase(q)
+
+
+func _gather(k: Vector2i) -> void:
+	var B: Dictionary = _blocks[k]
+	if B["mat"] == null or B.has("as_one"):
+		return
+	var size := float(land["block"])
+	var box := Rect2(Vector2(k) * size, Vector2(size, size))
+	# (whose feet come between the rows: what stands there and is not a block's)
+	var cuts: Array = []
+	for S in _stalls:
+		if box.grow(130.0).has_point(S["px"]):
+			cuts.append(S["px"].y)
+	for W in _wash:
+		if box.grow(60.0).intersects(Rect2(Iso.to_screen(W["a"].x, W["a"].y), Vector2.ZERO).expand(Iso.to_screen(W["b"].x, W["b"].y)).expand(Iso.to_screen(W["a"].x, W["a"].y) - Vector2(0, W["z"] * Z))):
+			cuts.append(W["node"].position.y)
+	for q in _cats:
+		var c := Iso.to_screen(q["at"].x, q["at"].y)
+		if box.grow(60.0).has_point(c):
+			cuts.append(c.y)
+	cuts.sort()
+	var sets := {}
+	for s in B["nodes"]:
+		if not (s is Sprite2D and s.region_enabled and s.visible and s.material == B["mat"]):
+			continue
+		var r := Rect2(s.position + s.offset, s.region_rect.size)
+		var foot: float = s.position.y
+		var w := Iso.to_world(Vector2(r.get_center().x, foot))
+		var how := ""
+		if not _room.grow(0.5).has_point(w):
+			var up := w.x < _room.position.x or w.y < _room.position.y
+			var down := w.x > _room.end.x or w.y > _room.end.y
+			if up and down:
+				up = w.x + w.y < _room.get_center().x + _room.get_center().y
+			how = "behind" if up else "before"
+		elif foot - r.end.y > 74.0:
+			how = "over%d" % floori(foot / 72.0)
+		else:
+			continue
+		how += "|%d" % cuts.filter(func(c): return c < foot).size()
+		if not sets.has(how):
+			sets[how] = []
+		sets[how].append(s)
+	var m: ShaderMaterial = B["mat"].duplicate()
+	m.shader = _as_one(B["mat"].shader)
+	m.set_shader_parameter("base", box.position.y)
+	B["as_one"] = []
+	B["apart"] = []
+	B["one_mat"] = m
+	for how in sets:
+		var L: Array = sets[how]
+		if L.size() < 2:
+			continue
+		L.sort_custom(func(a, b): return a.position.y < b.position.y)
+		if _quad == null:
+			var arr := []
+			arr.resize(Mesh.ARRAY_MAX)
+			arr[Mesh.ARRAY_VERTEX] = PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
+			arr[Mesh.ARRAY_TEX_UV] = arr[Mesh.ARRAY_VERTEX]
+			arr[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+			_quad = ArrayMesh.new()
+			_quad.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var mm := MultiMesh.new()
+		mm.use_custom_data = true
+		mm.mesh = _quad
+		mm.instance_count = L.size()
+		var o := MultiMeshInstance2D.new()
+		# (it is sorted among the others by its own place: that of the nearest of a set behind, the farthest of one before)
+		o.position = Vector2(box.position.x, L[-1].position.y if not how.begins_with("before") else L[0].position.y)
+		for i in L.size():
+			var s: Sprite2D = L[i]
+			var r: Rect2 = s.region_rect
+			mm.set_instance_transform_2d(i, Transform2D(Vector2(r.size.x, 0), Vector2(0, r.size.y), s.position + s.offset - o.position))
+			mm.set_instance_custom_data(i, Color(r.position.x, fmod(r.position.y, 1024.0), s.position.y - box.position.y, floorf(r.position.y / 1024.0)))
+			s.visible = false
+			B["apart"].append(s)
+		o.multimesh = mm
+		o.texture = L[0].texture
+		o.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		o.material = m
+		stands.add_child(o)
+		B["as_one"].append(o)
+		B["nodes"].append(o)
+	if _shining:
+		lit.append(m)
+
+
+## A stand's look, for many of them in one drawing: which part of the sheet, and its foot, told by each.
+static var _ones := {}
+static func _as_one(of: Shader) -> Shader:
+	if not _ones.has(of):
+		var s := Shader.new()
+		s.code = of.code.replace("\tfoot = MODEL_MATRIX[3].y;\n", "\tfoot = base + INSTANCE_CUSTOM.z;\n\tUV = (vec2(INSTANCE_CUSTOM.x, INSTANCE_CUSTOM.y + 1024.0 * INSTANCE_CUSTOM.w) + UV * vec2(length(MODEL_MATRIX[0].xy), length(MODEL_MATRIX[1].xy))) * TEXTURE_PIXEL_SIZE;\n").replace("uniform int row = 0;", "uniform int row = 0;\nuniform float base = 0.0;")
+		_ones[of] = s
+	return _ones[of]
 
 
 ## The slices of a thing set down at `at`; `tall` told of those that could hide a body.
@@ -375,6 +499,8 @@ func _see_through(dt: float) -> void:
 		for k in _blocks:
 			if _blocks[k]["mat"] != null:
 				_blocks[k]["mat"].set_shader_parameter("win", _open_at)
+			if _blocks[k].has("one_mat"):
+				_blocks[k]["one_mat"].set_shader_parameter("win", _open_at)
 		for m in _kit_mats:
 			m.set_shader_parameter("win", _open_at)
 	_win_shown = any
@@ -1061,6 +1187,12 @@ func lamp(i: int, on: bool) -> void:
 	_glow.set_instance_custom_data(i, Color(fmod(i * 0.618, 1.0), 0, 0.0 if on else 1.0, 0))
 	if i >= _glow_n:
 		_stalls[i - _glow_n]["light"].visible = on
+
+
+## (its string burnt through: the lantern lies on the stones, and so does its glow)
+func lamp_down(i: int, down: bool) -> void:
+	var q: Array = land["glows"][i]
+	_glow.set_instance_transform_2d(i, Transform2D(0.0, Vector2.ONE * (float(q[3]) if q.size() > 3 else 34.0) * 2.0, 0.0, Iso.to_screen(q[0], q[1]) - Vector2(0, 9.0 if down else float(q[2]) * Z)))
 
 
 func _lay_chests(map) -> void:

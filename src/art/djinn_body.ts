@@ -58,7 +58,7 @@ export interface Pose {
   waist: V; chest: V; turn: V; head: V; headTurn: V;
   /** his left (picture's right) and his right */
   L: Hand; R: Hand;
-  /** the mouth: 0 the grin, 1 wide open; the eyes: 1 wide, .3 small; how hot he is (0 as he stands) */
+  /** the mouth: 0 the grin, 1 wide open, -1 shut, a short slit (before he grins); the eyes: 1 wide, .3 small; how hot he is (0 as he stands) */
   mouth: number; eyes: number; heat: number;
   /** the swell of his chest, 1 as he stands */
   swell: number;
@@ -307,7 +307,7 @@ export function draw(p: Pose, look: Look): Drawn {
   // On it the lamp's own lid, crooked; from under it two horns of smoke.
   const hs = 1.45, hc = p.head, inHead = (x: number, y: number, z: number): V => { const q: V = [x - hc[0], y - hc[1], z - hc[2]]; return [dot(q, H[0]) / hs, dot(q, H[1]) / hs, dot(q, H[2]) / hs]; };
   const outHead = (a: number, b: number, h: number): V => add(hc, out(H, [a * hs, b * hs, h * hs]));
-  const gape = p.mouth, sag = clamp((0.75 - p.eyes) / 0.35), rage = clamp(p.heat / 2.2, 0, 1.6), TAU = Math.PI * 2;
+  const gape = Math.max(0, p.mouth), shut = clamp(-p.mouth), sag = clamp((0.75 - p.eyes) / 0.35), rage = clamp(p.heat / 2.2, 0, 1.6), TAU = Math.PI * 2;
   {
     // the smoke behind the mask, a dark cowl that the fire stands before
     const cowl: Puff[] = [], keep = puffsOf.length;
@@ -358,10 +358,10 @@ export function draw(p: Pose, look: Look): Drawn {
     const e = Math.abs(a), tl = clamp((e - 0.12) / 0.66), lean = -0.04 + (0.5 - 0.68 * sag) * tl ** 0.85 + 0.1 * sag;
     const ed = Math.max(Math.abs(e - 0.45) / 0.34, Math.abs(h - lean) / (0.185 * big * (0.22 + 1.15 * Math.sin(Math.PI * clamp(tl * 0.86 + 0.1)) ** 0.8) * (1 + 0.16 * Math.sin(e * 31 + look.boil * TAU))));
     if (sag < 0.7 && ed < 1) { const c = Math.hypot((e - 0.4) / 0.07, (h - lean + 0.01) / 0.05); return c < 0.55 ? smokeByte(11.5, 0) : c < 1 ? smokeByte(8.2, 0) : hole(ed); }
-    const wide = 0.72 - 0.16 * sag, m = clamp(Math.abs(a + 0.02) / wide), mid = -0.57 - 0.05 * gape + (0.68 - 1.05 * sag) * a * a + 0.06 * sag;
+    const wide = 0.72 - 0.16 * sag - 0.36 * shut, m = clamp(Math.abs(a + 0.02) / wide), mid = -0.57 - 0.05 * gape + (0.68 - 1.05 * sag - 0.6 * shut) * a * a + 0.06 * sag;
     // its edges are torn by the flames that lick across it, no two alike; it never closes to a line
     const rag = 0.5 * Math.sin(a * 17.3 + look.boil * TAU) + 0.3 * Math.sin(a * 29.1 + 1.3 - look.boil * TAU) + 0.2 * Math.sin(a * 47.7 + 0.6);
-    const half = (0.17 + 0.27 * gape - 0.05 * sag) * (1 - m ** 2.4) ** 0.55, low2 = half * (1 - 0.62 * Math.max(0, rag) ** 0.8), top = half * (1 - 0.4 * Math.max(0, -rag));
+    const half = (0.17 + 0.27 * gape - 0.05 * sag - 0.1 * shut) * (1 - m ** 2.4) ** 0.55, low2 = half * (1 - 0.62 * Math.max(0, rag) ** 0.8), top = half * (1 - 0.4 * Math.max(0, -rag));
     const md = Math.max(m, h > mid ? (h - mid) / Math.max(0.01, top) : (mid - h) / Math.max(0.01, low2));
     if (sag < 0.7 && md < 1) { const deep = (mid - h) / Math.max(0.01, half); return gape > 0.35 && deep > 0.1 && md < 0.62 ? smokeByte(deep > 0.42 ? 6.5 : 5.2, 0) : hole(md); }
     // the fire of it, running up

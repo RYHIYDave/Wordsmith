@@ -946,7 +946,7 @@ func _draw() -> void:
 	var tl: Vector2 = cam.get_screen_center_position() - get_viewport_rect().size / 2.0 if cam != null else Vector2.ZERO
 	var now := Time.get_ticks_msec() / 1000.0
 	# (BOSS INTROS, boss_cine.gd: not while his entrance holds the screen, its writing put away; none, as before)
-	if lock != null and is_instance_valid(lock) and not lock.dead and mode != "tap" and lock.get("cine") == null:
+	if lock != null and is_instance_valid(lock) and not lock.dead and mode != "tap" and lock.get("cine") == null and not lock.has_meta("no_lock_ring"):
 		var c: Vector2 = Iso.on_land(lock.world.x, lock.world.y)
 		_lock_ring(c, maxf(0.62, float(lock.r) * 1.9), now)
 

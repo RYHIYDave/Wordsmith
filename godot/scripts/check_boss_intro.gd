@@ -138,7 +138,12 @@ func _onto(f: int) -> void:
 	M.loot.derive()
 	M.hero_mode = "normal"
 	M.in_endless = false
-	await M.go_to("floor%d" % f, "down")
+	# (the desert's floors have places of their own names; `--place=`: that laying of it)
+	var D = load("res://scripts/desert.gd")
+	if D.DESERT and f >= D.FIRST_FLOOR:
+		await M.go_to(D.asked(M._arg("place")) if M._arg("place") != "" else D.place_at(f), "start")
+	else:
+		await M.go_to("floor%d" % f, "down")
 	await M._wait(1.0)
 	M.loot.derive()
 	h.life = h.max_life
@@ -546,9 +551,13 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 		# the bars, every frame till the fight; the band from where the camera is set, the screen's kick left out)
 		if on and Cine._on != null and is_instance_valid(Cine._on) and float(Cine._on._k) >= 0.95 and t < long - 0.05 and Cine.band.size != Vector2.ZERO:
 			var sp: Sprite2D = boss._sprite
-			if sp != null and sp.visible and sp.texture != null:
+			# (one drawn by something of his own: he says himself where his picture is, `drawn_box`, a function without anything to ask)
+			var his_own: bool = boss.has_meta("drawn_box")
+			if sp != null and (sp.visible or his_own) and sp.texture != null:
 				var sz: Vector2 = (sp.region_rect.size if sp.region_enabled else sp.texture.get_size()) * sp.scale
 				var pic := Rect2(boss.position + sp.position + sp.offset * sp.scale, sz)
+				if his_own:
+					pic = boss.get_meta("drawn_box").call()
 				var lb: Rect2 = Cine.line_box(boss)
 				W["framed"] = int(W["framed"]) + 1
 				var bad := ""
@@ -728,7 +737,7 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 	# (awake and no longer waiting; when he first moved or made a move is said, not asked for: a boss on his perch may stand a while)
 	_line(not boss.waits and boss.state != "sleep", "%s: the fight began: he is awake (%s), waits %s; he moved or made a move %s" % [tag, boss.state, boss.waits, ("%.1f s after" % A["t"]) if A["acted"] else "not in the first 4 s"])
 	_line(h.held <= 0.0, "%s: the hero freed (held %.2f)" % [tag, h.held])
-	var left_over: bool = Cine._on != null or M._hud.card_only or not M._hud.visible or (M._mini != null and not M._mini.visible) or h.lean != Vector2.ZERO or (h._cam != null and h._cam.zoom != Vector2.ONE) or boss.cine != null
+	var left_over: bool = Cine._on != null or M._hud.card_only or not M._hud.visible or (M._mini != null and not M._mini.visible) or (not boss.has_meta("own_eye") and (h.lean != Vector2.ZERO or (h._cam != null and h._cam.zoom != Vector2.ONE))) or boss.cine != null
 	_line(not left_over, "%s: nothing of it left on the screen 4 s into the fight (bars %s, writing back %s, map back %s, camera zoom %s, lean %s)" % [tag, Cine._on != null, M._hud.visible and not M._hud.card_only, M._mini == null or M._mini.visible, h._cam.zoom if h._cam != null else Vector2.ONE, h.lean])
 	await _secs(1.0)
 	# (what his entrance leaves lying in the place for good, the Chained One's broken pillars, is still drawn from its sheet: not counted)
