@@ -7,12 +7,12 @@ import { runeOn, RUNES_OUT } from './endless_boss';
 import { hash } from './kit';
 import { add, cross, dot, lerp3, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
-import { HOT7, at3, mixr, sq } from './wsboss_anew';
+import { DEAD7, HOT7, at3, mixr, sq } from './wsboss_anew';
 import { BS, TRUNK, boarDir, boarHead, boarPt, clamp } from './wsboss_anew_moves';
 import type { BoarN } from './wsboss_anew_moves';
 
 const D = Math.PI / 180;
-export const WOOL7 = ramp7('#1a1640', '#352c5c', '#5c5074', '#8a7c8a', '#b8aa9e', '#dccfb6', '#f6ecd2');
+export const WOOL7 = ramp7('#1a1640', '#3a3064', '#665a80', '#9a8c98', '#c8bcae', '#e8dcc4', '#fbf4de');
 export const HIDE7 = ramp7('#0c0c2c', '#181640', '#2a2450', '#44385e', '#665670', '#94828a', '#c8b8ac');
 const BRISTLE7 = ramp7('#0c0c30', '#1a1a46', '#2e305e', '#4a4c78', '#707090', '#a29ea8', '#dcd4cc');
 const TUSK7 = ramp7('#2c2450', '#564666', '#8a7478', '#bca488', '#e2cea2', '#f8ecca', '#ffffff');
@@ -26,15 +26,16 @@ function skinAt(B: BoarN, x: number, deg: number, o = 0): V3 {
   const a = TRUNK[i], c = TRUNK[i + 1], k = clamp((x - a[0]) / (c[0] - a[0])), z = a[1] + (c[1] - a[1]) * k, h = a[2] + (c[2] - a[2]) * k, w = a[3] + (c[3] - a[3]) * k, br = 1 + 0.035 * (1 - B.P.breath), s = Math.sin(deg * D), co = Math.cos(deg * D), nar = co > 0 ? 1 - 0.34 * co ** 3 : 1;
   return boarPt(B, [x, s * (w * br * nar + o), z + co * (h + o)]);
 }
-export function boarSolid(b: Solid7, B: BoarN, m: BoarStuffs, t: number, pulse: number): void {
+export function boarSolid(b: Solid7, B: BoarN, m: BoarStuffs, t: number, pulse: number, eyes?: readonly [number, number]): void {
   const P = B.P, ash = Math.round((P.ash ?? 0) * 6) / 6, gr = (r: readonly (readonly [number, number, number])[]): readonly (readonly [number, number, number])[] => mixr(r, ASH7, ash), ph = P.sway * Math.PI * 2;
   const up = boarDir(B, [0, 0, 1]), sideV = boarDir(B, [0, 1, 0]), fw = boarDir(B, [1, 0, 0]);
   const hideP = (u: number, v: number): number => { const r = hash(Math.floor(v * 40), Math.floor(u * 14 + 3 * hash(Math.floor(v * 40), 2, 41)), 42); return r < 0.2 ? -1 : r > 0.9 ? 1 : 0; };
   const hide = b.stuff({ ramp: gr(HIDE7), least: 1, gain: 1.4, lift: 0.08, edge: true, paint: hideP }), hide2 = b.stuff({ ramp: gr(HIDE7), least: 1, gain: 1.4, lift: 0.08, edge: true, whole: 3 });
-  const wool = b.stuff({ ramp: gr(WOOL7), gain: 0.95, lift: 0.17, edge: true, whole: 4, least: 1 }), woolIn = b.stuff({ ramp: gr(WOOL7), gain: 1.0, lift: -0.1 }), bristle = b.stuff({ ramp: gr(BRISTLE7), gain: 1.5, lift: 0.14, edge: true, bold: 1.3 });
-  const tusk = b.stuff({ ramp: gr(TUSK7), gain: 1.5, lift: 0.1, edge: true, gloss: 0.9 }), iron = b.stuff({ ramp: gr(b.stuffs[m.iron].ramp as never), gain: 1.45, lift: -0.22, gloss: 0.96, edge: true, takes: 1 }), leather = ash > 0 ? b.stuff({ ramp: gr(b.stuffs[m.leather].ramp as never), gain: 1.3, lift: -0.06 }) : m.leather;
+  const wool = b.stuff({ ramp: gr(WOOL7), gain: 1.0, lift: 0.27, edge: true, whole: 4, least: 1 }), woolIn = b.stuff({ ramp: gr(WOOL7), gain: 1.0, lift: 0.0, least: 1 }), bristle = b.stuff({ ramp: gr(BRISTLE7), gain: 1.5, lift: 0.14, edge: true, bold: 1.3 });
+  const tusk = b.stuff({ ramp: gr(TUSK7), gain: 1.5, lift: 0.1, edge: true, gloss: 0.9 }), iron = b.stuff({ ramp: gr(b.stuffs[m.iron].ramp as never), gain: 1.45, lift: -0.2, edge: true, takes: 1, steps: [0, 1, 1, 2, 3, 4, 4] }), leather = ash > 0 ? b.stuff({ ramp: gr(b.stuffs[m.leather].ramp as never), gain: 1.3, lift: -0.06 }) : m.leather;
   const dark = b.stuff({ ramp: gr(HIDE7), gain: 0, lift: -0.4, takes: 0 }), snout = b.stuff({ ramp: gr(ramp7('#1c1038', '#3a1e48', '#643452', '#945462', '#bc7c78', '#dcaa9c', '#f4d8c8')), gain: 1.3, lift: 0.05, whole: 3 });
   const hotAt = (when: number, more = 0): number => (runeOn(P, when) ? b.stuff({ ramp: HOT7, gain: 0, lift: 0.05 + 0.2 * clamp(pulse + more), takes: 0, glows: true, bold: 1.5 }) : dark);
+  const fistS = b.stuff({ ramp: gr(DEAD7), gain: 1.3, lift: -0.12, steps: [0, 1, 2, 2, 3, 4, 4], takes: 0.4 });
   const S = BS, W = (x: number, d: number, o = 0): V3 => skinAt(B, x, d, o);
 
   // ================= ITS BODY ==========================================================================================================================
@@ -49,7 +50,7 @@ export function boarSolid(b: Solid7, B: BoarN, m: BoarStuffs, t: number, pulse: 
       const lo = (P.limp ?? 0) > 0.5 ? p : [p[0], p[1], Math.max(1.5, p[2])] as V3;
       rows.push([add(lo, mul(fw, w)), add(lo, o), add(lo, mul(fw, -w))]);
     }
-    b.loft(name, wool, rows, { open: true, back: woolIn, dk: (i, j) => dk * 1.6 + 0.13 * (hash(seed, 9, 52) - 0.5) + (j ? -0.07 : 0.03) - (i > 4 ? 0.05 : 0) });
+    b.loft(name, wool, rows, { open: true, back: woolIn, dk: (i, j) => dk * 1.6 + 0.26 * (hash(seed, Math.round(x), 52) - 0.55) + (j ? -0.07 : 0.03) - (i > 4 ? 0.05 : 0) });
   };
   for (const q of [1, -1]) {
     for (let i = 0; i < 10; i++) { const x = 13.5 - i * 3.7 + 1.2 * (hash(i, q + 4, 44) - 0.5); lock(`boarlow${q}${i}`, x, q * 84, q * 124, 2.5 + 0.8 * hash(i, q + 2, 45), 3.0 + 3.4 * hash(i, q + 6, 46), i + (q > 0 ? 0 : 20), -0.04 + (i % 2 ? -0.05 : 0.02)); }
@@ -63,6 +64,8 @@ export function boarSolid(b: Solid7, B: BoarN, m: BoarStuffs, t: number, pulse: 
   for (let i = 0; i < 15; i++) {
     const x = 21 - i * 3.0;
     if (x < 5 && x > -11.5) continue;
+    // (his anvil stands over it: laid flat)
+    if (eyes && x < 16.5) continue;
     const h = (x > 4 ? 6.6 + 4.6 * Math.exp(-(((x - 12) / 7) ** 2)) : 5.6) * rise;
     for (const [q, o] of [[0, 0], [1, 9], [-1, -9]] as const) {
       const g = h * (q ? 0.8 : 1) * (0.85 + 0.3 * hash(i, q + 3, 50)), a0 = W(x + 2.0, o - 4, -0.4), a1 = W(x - 2.1, o - 4, -0.4), c = W(x, o + 7, -0.4), tip = add(W(x - 3.4 - 1.2 * (1 - rise), o * 1.3, g), mul(fw, 0));
@@ -114,7 +117,7 @@ export function boarSolid(b: Solid7, B: BoarN, m: BoarStuffs, t: number, pulse: 
   b.loft('boarseat', leather, along([[3, 37.4, 3.2], [-2, 36.4, 4.4], [-8.5, 37.6, 4.6]].map(([x, z, w]) => ({ p: boarPt(B, [x, 0, z]), x: 1.5 * S, y: w * S })), up, 8, 22), { cap: [true, true] });
   for (const q of [1, -1]) { const H = boarHead(B), a = H.at(15, q * 4.0, -6.4), e = boarPt(B, [3.6, q * 3.4, 38]), n = 13; for (let i = 0; i <= n; i++) { const u = i / n, p = add(lerp3(a, e, u), [0, 0, -5 * Math.sin(Math.PI * u)]), w = i % 2 ? sideV : up, d = norm(sub(e, a)); b.block(`boarrein${q}`, iron, at3(p, sideV, q * 1.0), mul(d, 1.5), mul(w, 0.85), mul(cross(d, w), 0.4), i % 2 ? 0.05 : -0.1); } }
   // (a fighter's fist, wrapped, nailed to the plate on its rump)
-  { const c = W(-18.6, 36, 5.4), n = norm(sub(c, W(-18.6, 36, 1))), f = sq(up, n), a = cross(n, f); b.block('boarfist', m.dead, at3(c, n, 0.4), mul(f, 4.0), mul(a, 3.4), mul(n, 2.6), -0.22); for (let i = 0; i < 4; i++) b.block(`boarfist${i}`, m.dead, at3(at3(c, f, 4.0), a, (i - 1.5) * 1.75, n, 0.9), mul(f, 1.6), mul(a, 0.8), mul(n, 2.1), i % 2 ? -0.12 : -0.22); b.block('boarfistnail', iron, at3(c, n, 3.2), mul(f, 0.7), mul(a, 0.7), mul(n, 0.6), 0.1); }
+  { const c = W(-18.6, 36, 5.4), n = norm(sub(c, W(-18.6, 36, 1))), f = sq(up, n), a = cross(n, f); b.block('boarfist', fistS, at3(c, n, 0.4), mul(f, 4.0), mul(a, 3.4), mul(n, 2.6)); for (let i = 0; i < 4; i++) b.block(`boarfist${i}`, fistS, at3(at3(c, f, 4.0), a, (i - 1.5) * 1.75, n, 0.9), mul(f, 1.6), mul(a, 0.8), mul(n, 2.1), i % 2 ? 0.05 : -0.08); b.block('boarfistnail', iron, at3(c, n, 3.2), mul(f, 0.7), mul(a, 0.7), mul(n, 0.6), 0.1); }
 
   // ================= ITS HEAD ==========================================================================================================================
   const H = boarHead(B), h = H.at, gape = clamp((-P.low - 14) / 30) * 0.9 + 0.12 * P.breath;
@@ -132,8 +135,8 @@ export function boarSolid(b: Solid7, B: BoarN, m: BoarStuffs, t: number, pulse: 
   // (ears: ragged, laid back)
   for (const q of [1, -1]) { const fl = (P.flap ?? 0) * 3, a = h(-1, q * 4.4, 7.4), e = h(2.4, q * 5.8, 6.6), tip = h(-6.0 - fl * 0.6, q * (11.5 + fl * q * 0.4), 6.2 - Math.abs(fl)); b.tri(`boarear${q}`, hide2, a, e, tip, 0.05); b.tri(`boarear${q}`, hide2, e, h(0.2, q * 6.6, 4.8), tip, -0.1); b.tri(`boarear${q}`, hide2, h(0.2, q * 6.6, 4.8), a, tip, -0.15); }
   // (eyes: small, deep under the plate, mad)
-  const eye = hotAt(RUNES_OUT.eyes, 0.35);
-  for (const q of [1, -1]) { b.block(`boarsock${q}`, dark, h(7.7, q * 4.75, -0.6), mul(H.f, 2.1 * S), mul(H.u, 1.5 * S), mul(H.l, 0.5 * S)); b.block(`boareye${q}`, eye, h(7.9, q * 5.15, -0.6), mul(H.f, 1.15 * S), mul(H.u, 0.75 * S), mul(H.l, 0.45 * S)); if (runeOn(P, RUNES_OUT.eyes)) { const L = (3 + 7 * clamp(pulse)) * S, p = h(7.4, q * 5.6, 0), e = add(p, add(mul(H.f, -L * 0.9), mul(H.u, L * 0.42))); b.tri(`boarflare${q}`, eye, at3(p, H.u, 0.9 * S), at3(p, H.u, -0.7 * S), e); } }
+  const eye = hotAt(RUNES_OUT.eyes, 0.35), wet = b.stuff({ ramp: HIDE7, gain: 0.6, lift: -0.02, takes: 0 }), lit = (q: number): boolean => !eyes || eyes[q > 0 ? 1 : 0] > 0;
+  for (const q of [1, -1]) { b.block(`boarsock${q}`, dark, h(7.7, q * 4.75, -0.6), mul(H.f, 2.1 * S), mul(H.u, 1.5 * S), mul(H.l, 0.5 * S)); b.block(`boareye${q}`, lit(q) ? eye : wet, h(7.9, q * 5.15, -0.6), mul(H.f, 1.15 * S), mul(H.u, 0.75 * S), mul(H.l, 0.45 * S)); if (runeOn(P, RUNES_OUT.eyes) && lit(q)) { const L = (3 + 7 * clamp(pulse)) * S, p = h(7.4, q * 5.6, 0), e = add(p, add(mul(H.f, -L * 0.9), mul(H.u, L * 0.42))); b.tri(`boarflare${q}`, eye, at3(p, H.u, 0.9 * S), at3(p, H.u, -0.7 * S), e); } }
   // --- the plate down its face, a keel on it, the horn out of its brow, his runes either side
   b.loft('boarface', iron, [[1.0, 8.9, 4.6, 2.6], [5, 7.6, 5.0, 3.0], [9.5, 4.3, 4.2, 2.9], [14, 1.4, 3.2, 2.4], [18.4, -1.6, 2.4, 1.9]].map(([x, z, w, d]) => [h(x, w, z - d), h(x, w * 0.55, z + 0.1), h(x, 0, z + 1.2), h(x, -w * 0.55, z + 0.1), h(x, -w, z - d)]), { open: true, back: iron, dk: (i, j) => (j === 0 || j === 3 ? -0.03 : 0.04) + (i % 2 ? -0.03 : 0.02) });
   b.loft('boarhorn', iron, along([{ p: h(4.4, 0, 8.0), x: 2.3 * S, y: 2.1 * S }, { p: h(7.6, 0, 10.2), x: 1.7 * S, y: 1.6 * S }, { p: h(11.0, 0, 12.4), x: 1.0 * S, y: 0.95 * S }, { p: h(14.4, 0, 14.8), x: 0.2, y: 0.2 }], H.l, 7), { cap: [true, true] });
@@ -148,7 +151,7 @@ export function boarSolid(b: Solid7, B: BoarN, m: BoarStuffs, t: number, pulse: 
     { const a = pt[2].p, e = pt[3].p, o = mul(norm(cross(sub(e, a), H.f)), pt[2].x * 0.8), s = mul(norm(cross(sub(e, a), o)), 0.9); for (const z of [1, -1]) b.quad(`boartuskrune${q}`, tr, add(add(a, mul(o, z * 1.15)), s), add(add(e, mul(o, z * 1.15)), s), sub(add(e, mul(o, z * 1.15)), s), sub(add(a, mul(o, z * 1.15)), s)); }
     b.loft(`boartush${q}`, tusk, along([{ p: h(12.6, q * 3.2, -5.4), x: 1.1 * S, y: 1.0 * S }, { p: h(13.6, q * 5.2, -4.2), x: 0.9 * S, y: 0.9 * S }, { p: h(13.0, q * 6.4, -1.6), x: 0.15, y: 0.15 }], H.f, 5), { cap: [true, true] });
   }
-  if (runeOn(P, RUNES_OUT.eyes)) b.glows.push({ a: h(12, 0, -2), b: h(6, 0, 3), r: 8 + 8 * clamp(pulse), k: 0.4 });
+  if (runeOn(P, RUNES_OUT.eyes) && lit(1)) b.glows.push({ a: h(12, 0, -2), b: h(6, 0, 3), r: 8 + 8 * clamp(pulse), k: 0.4 });
   // --- the stirrups, empty once he is thrown
   if ((P.free ?? 0) < 1) for (const q of [1, -1]) { const top = W(-1, q * 62, 2.2), ft = boarPt(B, [-1.5, q * 12.6, 24.4]); const z: V3 = [ft[0], ft[1], ft[2]]; b.loft(`boarstrap${q}`, leather, along([{ p: top, x: 1.5, y: 0.8 }, { p: lerp3(top, z, 0.92), x: 1.5, y: 0.8 }], fw, 4, 45), {}); b.block(`boarstirrup${q}`, iron, add(z, [0, 0, -0.9]), mul(fw, 3.4), mul(sideV, 3.2), mul(up, 0.7)); }
   void ring; void dot; void t;

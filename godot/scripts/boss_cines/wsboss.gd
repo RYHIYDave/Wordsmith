@@ -17,6 +17,8 @@ const Iso := preload("res://scripts/iso.gd")
 const Rune := preload("res://scripts/ws_rune.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const DIR := "res://assets/ws_entrance/"
+## (him painted anew, behind its switch, off: the same scene on the greater pair, seen so much further off: tools/wsboss_anew_scene_bake.ts)
+const AN := preload("res://scripts/act3/wsboss_anew.gd")
 
 ## (THE TIMES, seconds from the first picture; what is inside a clip is as src/art/wordsmith_scene.ts has it)
 const OUT := 1.0
@@ -94,7 +96,7 @@ static func cam(c, V: Vector2) -> Dictionary:
 
 ## Whether it plays now: its switch, the entrances' own, and that he has not been met on this run (kept on what the run carries, its loot).
 static func may(main, boss) -> bool:
-	return load("res://scripts/boss_cine.gd").takes(boss) and not main.loot.has_meta("ws_met") and FileAccess.file_exists(DIR + "scene.json")
+	return load("res://scripts/boss_cine.gd").takes(boss) and not main.loot.has_meta("ws_met") and FileAccess.file_exists(AN.scene_dir() + "scene.json")
 
 
 ## Him at his work, his back to us, till it begins: his pictures read, his fight's own not shown; nothing reaches him.
@@ -227,12 +229,12 @@ void fragment() {
 		# (after he has set his own picture for the frame)
 		process_priority = 50
 		z_as_relative = false
-		D = JSON.parse_string(FileAccess.get_file_as_string(DIR + "scene.json"))
+		D = JSON.parse_string(FileAccess.get_file_as_string(AN.scene_dir() + "scene.json"))
 		for k in D["clips"]:
-			sheets[k] = load(DIR + k + ".png")
-			if ResourceLoader.exists(DIR + k + "_lit.png"):
-				sheets[k + "_lit"] = load(DIR + k + "_lit.png")
-		sheets["fx"] = load(DIR + "fx.png")
+			sheets[k] = load(AN.scene_dir() + k + ".png")
+			if ResourceLoader.exists(AN.scene_dir() + k + "_lit.png"):
+				sheets[k + "_lit"] = load(AN.scene_dir() + k + "_lit.png")
+		sheets["fx"] = load(AN.scene_dir() + "fx.png")
 		_floor = _sprite(51)
 		var g: Dictionary = look._pics["0"]
 		_floor.texture = g["sheet"]
@@ -440,7 +442,7 @@ void fragment() {
 		var hot := 1.0 + 1.6 * maxf(0.0, 1.0 - absf(t - float(D["times"]["TAP_AT"]) - 0.02) / 0.14)
 		var c := PINK.lerp(GOLD, 0.3)
 		_light(c, 0.9 * hot, at + Vector2(10, -46), 150.0, 0.5 * hot, Vector2(52, 22))
-		_glow_list.append([at + Vector2(12, -72), 40.0 + 10.0 * hot, c, 0.3 * near * minf(hot, 1.6)])
+		_glow_list.append([at + Vector2(12, -72) * AN.scene_big(), 40.0 + 10.0 * hot, c, 0.3 * near * minf(hot, 1.6)])
 
 	# --- the hero: his weapon's light, and the word torn off it ---
 
@@ -785,7 +787,7 @@ void fragment() {
 		if t >= PRESS:
 			var w := t - PRESS - float(D["times"]["BRAND"]["on"])
 			if t < REAR:
-				_sparks(44, _pt(0), 130.0, w, FIRE, 71, Rect2(at + Vector2(-60, -190), Vector2(110, 90)))
+				_sparks(44, _pt(0), 130.0, w, FIRE, 71, Rect2(at + Vector2(-60, -190) * AN.scene_big(), Vector2(110, 90)))
 		if t >= REAR:
 			_draw_tongs(t)
 		if t >= DOWN:
@@ -883,8 +885,9 @@ void fragment() {
 		var him: Vector2 = hero.position
 		var both := Vector2(at.x, (at.y - 142.0 + him.y + 26.0) / 2.0)
 		var wide := 1.24
-		var p := at + Vector2(0, -92)
-		var z := 5.5 - 0.45 * e(0.0, OUT, t)
+		var B: float = AN.scene_big()
+		var p := at + Vector2(0, -92) * B
+		var z := (5.5 - 0.45 * e(0.0, OUT, t)) / B
 		var b := e(OUT, OUT + 0.44, t)
 		p = p.lerp(both, b)
 		z = exp(lerpf(log(z), log(wide), b))
@@ -894,10 +897,10 @@ void fragment() {
 		z = lerpf(z, 2.0, b)
 		if t > SLIP - 0.05:
 			var w := _path(minf(t, SNAP))
-			var end := at + Vector2(-26, -78)
+			var end := at + Vector2(-26, -78) * B
 			var go := e(0.55, 1.0, (t - SLIP) / (SNAP - SLIP))
 			p = p.lerp(w + Vector2(26, 22), e(SLIP - 0.05, SLIP + 0.35, t)).lerp(end, go)
-			z = lerpf(z, 2.35, go)
+			z = lerpf(z, 2.35 / B, go)
 		if t >= B0:
 			# (out as the hammer goes up, in as it comes down)
 			var n := clampi(int((t - B0) / EACH), 0, 2)
@@ -907,18 +910,18 @@ void fragment() {
 			if u < HIT - 0.1:
 				tight = (0.55 if n > 0 else 0.0) * (1.0 - e(0.0, 0.3, u))
 			var step := 0.04 * n
-			p = at + Vector2(-8, lerpf(-114.0, -79.0, tight))
-			z = lerpf(1.62, 2.16 + step, tight)
+			p = at + Vector2(-8, lerpf(-114.0, -79.0, tight)) * B
+			z = lerpf(1.62, 2.16 + step, tight) / B
 		if t >= PRESS:
-			p = at + Vector2(-14, -92)
-			z = lerpf(1.86, 1.95, e(0.2, 0.9, t - PRESS))
+			p = at + Vector2(-14, -92) * B
+			z = lerpf(1.86, 1.95, e(0.2, 0.9, t - PRESS)) / B
 		if t >= REAR:
 			# (close as it wheels, rears and comes down; then back along the wave to the hero, and there before it is: the two of them whole, over his name)
 			b = e(DOWN + 0.02, DOWN + 0.4, t)
-			var low := 1.08
+			var low := 1.08 if B == 1.0 else 1.0
 			var end := Vector2(at.x, (at.y - 118.0 + him.y + 8.0) / 2.0 + 50.0 / low)
-			p = (at + Vector2(lerpf(-8.0, 4.0, e(REAR, REAR + 0.3, t)), -73)).lerp(end, b)
-			z = exp(lerpf(log(2.8), log(low), b))
+			p = (at + Vector2(lerpf(-8.0, 4.0, e(REAR, REAR + 0.3, t)), -73) * B).lerp(end, b)
+			z = exp(lerpf(log(2.8 / B), log(low), b))
 		return {"at": p, "zoom": z * k}
 
 	# --- over ---

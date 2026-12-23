@@ -89,11 +89,11 @@ export const seatAt = (B: BoarN): { at: V3; f: V3; l: V3; u: V3 } => ({ at: boar
 export const WN_BODY: Build = { ...buildOf(73, 0.98, { shoulders: 1.24, chest: 1.24, depth: 1.3, waist: 1.02, hips: 1.0, legs: 1.05, arms: 1.06, trunk: 1.0, limbs: 1.18 }), pad: 0.6, neck: 7.4 };
 const B0 = WN_BODY;
 /** The tongs, from butt to the middle of the stone in their jaw. */
-export const TONGS = 80;
+export const TONGS = 94;
 const PELVIS0 = solve(B0, { ...standing(B0) } as never).pelvis[2];
 
 /** All that a pose of his says. Hands from their own shoulders, along his own forward, left and up. */
-interface Pose {
+export interface Pose {
   px: number; py: number; pz: number; yaw: number; pitch: number; roll: number; twist: number; bend: number; hunch: number; faceTurn: number; faceUp: number; faceTilt: number;
   rx: number; ry: number; rz: number; re: number; lx: number; ly: number; lz: number; le: number;
   /** His left fist on the tongs too (1). */
@@ -106,9 +106,9 @@ const FIELDS = ['px', 'py', 'pz', 'yaw', 'pitch', 'roll', 'twist', 'bend', 'hunc
 const mixP = (a: Pose, b: Partial<Pose>, k: number): Pose => { const o = { ...a } as Pose; for (const f of FIELDS) if (b[f] !== undefined) o[f] = a[f] + ((b[f] as number) - a[f]) * k; return o; };
 
 // --- IN THE SADDLE -----------------------------------------------------------------------------------------------------------------------------------------
-interface Cast { raise: number; hammer: number; write: number; stroke: number }
+export interface Cast { raise: number; hammer: number; write: number; stroke: number }
 /** What he does in the saddle over the boar's own move: his feet are its stirrups'. */
-function rider(B: BoarN, t: number, c: Cast): Pose {
+export function rider(B: BoarN, t: number, c: Cast): Pose {
   const q = seatAt(B), P = B.P, lean = P.ride?.lean ?? 0, brace = P.ride?.brace ?? 0, a = (t / WS_STAND_LONG) * TAU, r = c.raise * (1 - Math.min(1, c.hammer)), h = c.hammer, w = c.write;
   const at = add(q.at, add(mul(q.u, 3.4 + 7 * r - 1.5 * h), mul(q.f, 5 * h - 2.5 * r)));
   const foot = (y: number): V3 => add(add(add(q.at, mul(q.f, 1.5)), mul(q.l, y * BS)), [0, 0, -12.6 * BS]);
@@ -119,7 +119,7 @@ function rider(B: BoarN, t: number, c: Cast): Pose {
     hunch: 17 + 2 * Math.sin(a * 3) + 0.35 * lean - 16 * r + 4 * h, faceTurn: 6 * Math.sin(a), faceUp: 0 + 0.5 * lean + 0.3 * brace + 15 * r - 4 * h, faceTilt: 3 + 3 * Math.sin(a * 2),
     rx: 15 - 19 * r + 6 * h + 0.2 * lean, ry: -9 + 3 * r + 5 * h, rz: -3 + 0.6 * Math.sin(a * 3) + 25 * r - 6 * h, re: 22 + 20 * r,
     lx: 13 + 2 * w + 3 * w * Math.sin(c.stroke), ly: -1 + 5 * w + 3 * w * Math.cos(c.stroke), lz: -13 + 17 * w + 3 * w * Math.sin(c.stroke * 2) + 0.5 * Math.sin(a * 3), le: 6,
-    both: clamp(1.6 * Math.max(r, Math.min(1, h)) - 0.3) * (1 - w), tilt: 5 + 0.35 * lean - 0.8 * brace - 42 * r + 94 * h, out: 9 - 7 * Math.max(r, h), low: 26 - 3 * Math.max(r, h), plant: 0, floor: 0,
+    both: clamp(1.6 * Math.max(r, Math.min(1, h)) - 0.3) * (1 - w), tilt: 5 + 0.35 * lean - 0.8 * brace - 42 * r + 94 * h, out: 9 - 7 * Math.max(r, h), low: 38 - 3 * Math.max(r, h), plant: 0, floor: 0,
     lfx: L[0], lfy: L[1], lfz: L[2], lfp: 6, lk: 50 + P.yaw, lft: 14 + P.yaw, rfx: R[0], rfy: R[1], rfz: R[2], rfp: 6, rk: -50 + P.yaw, rft: -14 + P.yaw,
   };
 }
@@ -135,14 +135,14 @@ function castAt(list: string, t: number, P: BoarPose): Cast {
 
 // --- ON FOOT ------------------------------------------------------------------------------------------------------------------------------------------------
 const TALL: Pose = {
-  px: 0, py: 0, pz: -0.6, yaw: 0, pitch: 0, roll: 0, twist: 8, bend: -4, hunch: -3, faceTurn: 0, faceUp: 5, faceTilt: 0, rx: 15, ry: -11, rz: -5, re: 16, lx: 10, ly: 7, lz: -13, le: -20, both: 0,
-  tilt: 2, out: 6, low: 40, plant: 1, floor: 0, lfx: 7, lfy: 7, lfz: 0, lfp: 0, rfx: -7, rfy: -7.5, rfz: 0, rfp: 0, lk: 14, rk: -18, lft: 14, rft: -22,
+  px: 0, py: 0, pz: -0.6, yaw: 0, pitch: 0, roll: 0, twist: 8, bend: -4, hunch: -3, faceTurn: 0, faceUp: 5, faceTilt: 0, rx: 14, ry: -14, rz: -5, re: 26, lx: 10, ly: 7, lz: -13, le: -20, both: 0,
+  tilt: 4, out: 17, low: 40, plant: 1, floor: 0, lfx: 7, lfy: 7, lfz: 0, lfp: 0, rfx: -7, rfy: -7.5, rfz: 0, rfp: 0, lk: 14, rk: -18, lft: 14, rft: -22,
 };
 const WRITE: Partial<Pose> = { pitch: 3, bend: 5, twist: -14, faceUp: 3, lx: 17, ly: 2, lz: 3, le: 0 };
 /** All of him drawn back behind the blow: up on his toes and off them, the stone hanging behind his back. */
-const COCKED: Partial<Pose> = { px: -7, pz: 8, pitch: -15, bend: -27, twist: -20, hunch: -4, faceUp: 22, rx: -9, ry: -2, rz: 20, re: 46, both: 1, tilt: -68, out: 0, low: 23, plant: 0, floor: 0, lfx: 5, lfz: 7, lfp: 34, rfx: -9, rfz: 4, rfp: 40, lk: 10, rk: -12 };
+const COCKED: Partial<Pose> = { px: -7, pz: 8, pitch: -15, bend: -27, twist: -20, hunch: -4, faceUp: 22, rx: -9, ry: -2, rz: 20, re: 46, both: 1, tilt: -68, out: 0, low: 34, plant: 0, floor: 0, lfx: 5, lfz: 7, lfp: 34, rfx: -9, rfz: 4, rfp: 40, lk: 10, rk: -12 };
 /** Struck: a long stride forward, bent double over it, both arms straight, the stone in the floor. */
-const STRUCK: Partial<Pose> = { px: 17, pz: -14, pitch: 27, bend: 33, twist: 10, hunch: 12, faceUp: 22, rx: 21, ry: 3, rz: -12, re: 6, both: 1, tilt: 108, out: 0, low: 23, plant: 0, floor: 1, lfx: 27, lfy: 8, lfz: 0, lfp: 0, rfx: -10, rfy: -9, rfz: 0, rfp: 26, lk: 10, rk: -14 };
+const STRUCK: Partial<Pose> = { px: 17, pz: -14, pitch: 27, bend: 33, twist: 10, hunch: 12, faceUp: 22, rx: 21, ry: 3, rz: -12, re: 6, both: 1, tilt: 108, out: 0, low: 34, plant: 0, floor: 1, lfx: 27, lfy: 8, lfz: 0, lfp: 0, rfx: -10, rfy: -9, rfz: 0, rfp: 26, lk: 10, rk: -14 };
 const SAGGED: Partial<Pose> = { px: 3, pz: -6, pitch: 20, bend: 24, twist: 0, hunch: 22, faceUp: -20, faceTilt: 8, rx: 15, ry: 5, rz: 0, re: 20, both: 1, tilt: 7, out: -2, low: 44, plant: 1, lk: 20, rk: -20 };
 /** A smith's blow over the head, landing at `hit`: from `up0` to `up1` drawn up, two frames down, driven on, dragged back by `back`. */
 function smithBlow(p: Pose, t: number, up0: number, up1: number, hit: number, back: number): Pose {
@@ -175,7 +175,7 @@ function spentPose(t: number): Pose {
 function deathPose(t: number): Pose {
   const o = overwhelmAt(t), hit = bump(t, 0, 0.3), sh = o * (t < DEATH.implode[1] ? 1 : 0), j = (k: number): number => sh * 2.2 * Math.sin(t * (53 + k * 7) + k), bk = sm(t / 0.25);
   let p = mixP(footAt(0), { pitch: -12, bend: -14, faceUp: 26, lx: 2, ly: 15, lz: 4, le: 40, twist: -10, pz: -3 }, hit);
-  p = mixP(p, { pitch: -15, bend: -26, hunch: -6, twist: 0, faceUp: 44, faceTilt: 8, rx: 3, ry: -10, rz: 21, re: 44, lx: 4, ly: 20, lz: 13, le: 60, tilt: 0, out: 14, low: 30, plant: 0, pz: 3, lfp: 26, rfp: 30, lk: 26, rk: -30, lfy: 9, rfy: -10 }, o);
+  p = mixP(p, { pitch: -15, bend: -26, hunch: -6, twist: 0, faceUp: 44, faceTilt: 8, rx: 3, ry: -10, rz: 21, re: 44, lx: 4, ly: 20, lz: 13, le: 60, tilt: 0, out: 14, low: 44, plant: 0, pz: 3, lfp: 26, rfp: 30, lk: 26, rk: -30, lfy: 9, rfy: -10 }, o);
   return { ...p, px: p.px - 4 * bk, pitch: p.pitch + j(1), roll: p.roll + j(2), faceTurn: p.faceTurn + 3 * j(3), lz: p.lz + j(4), rz: p.rz + 0.5 * j(5), tilt: p.tilt + 1.5 * j(6) };
 }
 
@@ -213,7 +213,7 @@ function fallPose(t: number, B: BoarN): Pose {
   if (t < FELL.down) {
     const u = (t - FELL.off) / FALL.fly, e = u, arc = 4 * u * (1 - u), p = mixP(seat, land0, e), tuck = Math.sin(Math.PI * clamp(u * 1.1)), hip = 0;
     void hip;
-    const fly: Pose = { ...p, pz: p.pz + 26 * arc, pitch: p.pitch + 20 * arc, bend: p.bend + 10 * arc, lz: p.lz + 12 * arc, rz: p.rz + 16 * arc, tilt: p.tilt - 26 * arc, plant: 0, low: 26, out: 9 };
+    const fly: Pose = { ...p, pz: p.pz + 26 * arc, pitch: p.pitch + 20 * arc, bend: p.bend + 10 * arc, lz: p.lz + 12 * arc, rz: p.rz + 16 * arc, tilt: p.tilt - 26 * arc, plant: 0, low: 38, out: 9 };
     const up = 26 * arc + 9 * tuck;
     return w({ ...fly, lfz: p.lfz + up, rfz: p.rfz + up + 3 * tuck, lfx: p.lfx - 5 * tuck, rfx: p.rfx - 9 * tuck, lfp: 24 * tuck, rfp: 34 * tuck });
   }
@@ -240,7 +240,7 @@ const letGo = (t: number): number => sm((t - FELL.go + 0.06) / 0.16) * (1 - sm((
 
 // === THE LISTS =============================================================================================================================================
 export type Word = 'power' | 'flame' | 'frost' | 'lightning' | 'poison';
-export interface WnMove { name: string; fps: number; n: number; long: number; foot?: boolean; loop?: boolean; word?: Word; carry?: (t: number) => number; strike?: readonly (readonly [number, number])[] }
+export interface WnMove { name: string; fps: number; n: number; long: number; foot?: boolean; loop?: boolean; word?: Word; carry?: (t: number) => number; /** Posed by something else (his entrance). */ moment?: (t: number) => Moment7; strike?: readonly (readonly [number, number])[] }
 const n30 = (long: number): number => Math.round(long * 30) + 1;
 const f2 = (h: number): [number, number] => [h - 2 / 30, h];
 export const WN_MOVES: Record<string, WnMove> = {
@@ -264,9 +264,13 @@ export function wordIn(m: WnMove, t: number): number {
 }
 
 export interface Held { grip: V3; up: V3; butt: V3; head: V3; left: V3; both: number }
-export interface Moment7 { s: Skeleton; boar: BoarN | null; held: Held; free: number; yaw: number }
+export interface Moment7 {
+  s: Skeleton; boar: BoarN | null; held: Held; free: number; yaw: number;
+  /** HIS ENTRANCE: his great tongs somewhere else than in his fist (`held` is then what his fist is round); what his left fist is round; the boar's eyes, its right and its left. */
+  great?: { butt: V3; up: V3; head: V3 }; leftUp?: V3; eyes?: readonly [number, number];
+}
 /** A pose as his bones have it, and where his tongs are: his left fist brought to them where it holds them too. */
-function boned(p: Pose, t: number, stuck: boolean, dx: number): { s: Skeleton; held: Held; free: number } {
+export function boned(p: Pose, t: number, stuck: boolean, dx: number): { s: Skeleton; held: Held; free: number } {
   const c = Math.cos(p.yaw * D), sn = Math.sin(p.yaw * D), y2 = (x: number, y: number): [number, number] => [x * c - y * sn, x * sn + y * c];
   const [rx, ry] = y2(p.rx, p.ry), [lx, ly] = y2(p.lx, p.ly);
   const bones = (l: V3): Partial<Bones> => ({
@@ -281,7 +285,7 @@ function boned(p: Pose, t: number, stuck: boolean, dx: number): { s: Skeleton; h
     let tilt = p.tilt;
     if (p.floor > 0) tilt += (Math.acos(clamp((5.5 - grip[2]) / (TONGS - p.low), -1, 1)) / D - tilt) * p.floor;
     const up = way(tilt), low = p.low + (clamp((grip[2] - 0.6) / Math.max(0.5, up[2]), 12, 56) - p.low) * p.plant;
-    return { grip, up, butt: add(grip, mul(up, -low)), head: add(grip, mul(up, TONGS - low)), left: add(grip, mul(up, -Math.min(15, low - 5))), both: p.both };
+    return { grip, up, butt: add(grip, mul(up, -low)), head: add(grip, mul(up, TONGS - low)), left: add(grip, mul(up, -Math.min(17, low - 5))), both: p.both };
   };
   let h = held();
   if (p.both > 0.02) for (let i = 0; i < 2; i++) { const fore = norm(sub(s.handL, s.elbowL)), to = sub(sub(h.left, mul(fore, 1.2)), s.shoulderL); s = S(lerp3([lx, ly, p.lz], to, p.both)); h = held(); }
@@ -299,6 +303,7 @@ function boned(p: Pose, t: number, stuck: boolean, dx: number): { s: Skeleton; h
 }
 export function momentAt(m: WnMove, t0: number): Moment7 {
   const t = m.loop ? ((t0 % m.long) + m.long) % m.long : clamp(t0, 0, m.long);
+  if (m.moment) return m.moment(t);
   if (m.foot) { const p = m.name === 'foot' ? footAt(t) : m.name === 'hailstorm' ? meldAt(t) : m.name === 'spent' ? spentPose(t) : deathPose(t); return { ...boned(p, t, false, 0), boar: null, yaw: p.yaw }; }
   const P = boarPoseAt(m.name === 'idle' ? 'stand' : m.name, t), B = boarOf(P, m.name === 'charge' || m.name === 'fall');
   if (m.name === 'fall') {

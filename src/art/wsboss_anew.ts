@@ -69,7 +69,7 @@ function nearest(L: readonly Line[], deg: number, h: number, ra: number, rh: num
   }
   return [best, where];
 }
-export interface Told { /** Out: not painted. */ noBoar?: boolean; /** The entrance's own things in his hands. */ more?: (b: Solid7, s: Skeleton, hot: number) => void; noTongs?: boolean; /** His shade: only he. */ shade?: boolean; near?: boolean }
+export interface Told { /** Out: not painted. */ noBoar?: boolean; /** The entrance's own things in his hands. */ more?: (b: Solid7, s: Skeleton, hot: number, iron: number, leather: number) => void; noTongs?: boolean; /** His shade: only he. */ shade?: boolean; near?: boolean }
 export interface Built { b: Solid7; hot: number; heart: V3; stone: V3 }
 
 /** THE TONGS: two reins held shut in his fist, the rivet, two bent jaws, and in them a slab of slate broken at one corner, its great rune burning on both faces. */
@@ -154,7 +154,7 @@ export function build(fr: WnFrame, told: Told = {}): Built {
   const boot = b.stuff({ ramp: dye(BOOT7), gain: 1.5, lift: 0.02, edge: true, gloss: 0.94, whole: 3 }), cloth = b.stuff({ ramp: dye(CLOTH7), gain: 1.4, lift: 0.04, whole: 4 }), hair = b.stuff({ ramp: dye(HAIR7), gain: 1.35, lift: 0.2, edge: true, takes: 0.5, whole: 3 }), char = b.stuff({ ramp: dye(CHAR7), gain: 1.1, lift: 0 }), dead = b.stuff({ ramp: dye(DEAD7), gain: 1.6, lift: 0.04, gloss: 0.9, edge: true, takes: 0.4 }), pale = b.stuff({ ramp: dye(PALE7), gain: 1.2, lift: 0.08, takes: 0.4 }), slate = b.stuff({ ramp: dye(SLATE7), gain: 1.25, lift: -0.13, edge: true, takes: 0.5 });
   const [cf, cl, cu] = s.chest, [hf, hl, hu] = s.hips, [ff, fl, fu] = s.face, [uf, ul, uu] = s.upper;
   // ================= HIS BOAR ==========================================================================================================================
-  if (M.boar && !told.noBoar && !told.shade) boarSolid(b, M.boar, { iron, leather: leather2, pale, dead }, t, M.boar.P.pulse ?? 0.2);
+  if (M.boar && !told.noBoar && !told.shade) boarSolid(b, M.boar, { iron, leather: leather2, pale, dead }, t, M.boar.P.pulse ?? 0.2, M.eyes);
 
   // ================= HIS LEGS: heavy breeches, iron-shod boots to the knee ===================================================================================
   for (const q of ['L', 'R'] as const) {
@@ -197,7 +197,8 @@ export function build(fr: WnFrame, told: Told = {}): Built {
     if (left) {
       b.loft('foreL', armS, along([{ p: at3(e, fa, -1.2), x: 3.0, y: 3.0 }, { p: lerp3(e, h, 0.3), x: 4.2, y: 3.9 }, { p: lerp3(e, h, 0.62), x: 3.3, y: 3.1 }, { p: at3(h, fa, -1.4), x: 2.3, y: 2.4 }], r2, 8, 20), { cap: [true, true] });
       b.loft('wristL', leather2, along([{ p: at3(h, fa, -4.2), x: 3.1, y: 3.1 }, { p: at3(h, fa, -1.8), x: 2.8, y: 2.8 }], r2, 8, 20), { cap: [true, true] });
-      if (held.both > 0.6) grip(b, 'handL', plain, held.left, held.up, fa, 1, 1.12);
+      if (M.leftUp) grip(b, 'handL', plain, h, M.leftUp, fa, 1, 1.12);
+      else if (held.both > 0.6) grip(b, 'handL', plain, held.left, held.up, fa, 1, 1.12);
       else claw(b, 'handL', plain, at3(h, fa, -0.8), fa, norm(add(mul(cu, -0.75), mul(cf, 0.35))), 1, 1.18, 0.5 + 0.18 * Math.sin(t * 5));
     } else {
       // (from the elbow down: black iron, in plates run together; the flesh burning where it stops)
@@ -268,13 +269,13 @@ export function build(fr: WnFrame, told: Told = {}): Built {
   }
   // ================= THE TONGS, THE STONE; ITS LIGHT ON HIM =========================================================================================================
   const face0 = M.yaw * D, across: V3 = [Math.sin(face0 + 0.5) * -1, Math.cos(face0 + 0.5), 0];
-  if (!told.noTongs) { tongs(b, iron, slate, hot, held, across); b.glows.push({ a: held.head, b: held.head, r: 15 + 7 * Math.min(1, burn), k: 0.85 }); }
+  if (!told.noTongs) { const gt = M.great ?? held; tongs(b, iron, slate, hot, gt, across); b.glows.push({ a: gt.head, b: gt.head, r: 15 + 7 * Math.min(1, burn), k: 0.85 }); }
   const heart = lerp3(s.ribs, s.neck, 0.35);
   if (burn > 0.5 || k > 0.3) b.glows.push({ a: at3(heart, cf, 9), b: at3(s.neck, uf, 7), r: 6 + 4 * k, k: 0.55 });
   // ================= WHAT HIS WORD DOES ROUND HIM ==================================================================================================================
   if (word && !told.shade) wordRound(b, s, word, k, t, hot);
   if (M.boar && !told.noBoar && !told.shade) beastAir(b, fr, hot);
-  told.more?.(b, s, hot);
+  told.more?.(b, s, hot, iron, leather2);
   // ================= HIS DEATH: crushed in to his heart ==============================================================================================================
   if (dying) {
     const g = implodeAt(t);
@@ -287,7 +288,7 @@ function wordRound(b: Solid7, s: Skeleton, w: Word, k: number, t: number, hot: n
   const heart = lerp3(s.ribs, s.neck, 0.6), [cf, cl, cu] = s.chest;
   if (w === 'frost') {
     const smoke = b.stuff({ ramp: ramp7('#5a6ea8', '#7c92c4', '#a2b8dc', '#c6d8ec', '#e2ecf6', '#f6fafe', '#ffffff'), gain: 1.1, lift: 0.16, takes: 0, glows: true });
-    for (let i = 0; i < 9; i++) { const u = (t * 0.95 + i / 9) % 1, a = (i * 137) * D, r = 7 + 6 * u, p = at3(at3(at3(heart, cf, Math.cos(a) * r), cl, Math.sin(a) * r * 1.1), [0, 0, 1], -4 + 24 * u), z = (1.2 + 3.4 * Math.sin(Math.PI * Math.min(1, u * 1.15))) * k; if (u < 0.92 && z > 0.5) b.ball(`smoke${i}`, smoke, p, [z * 1.25, z * 0.3, 0], [-z * 0.3, z, 0], [0, 0, z * 0.8], 3, 7); }
+    for (let i = 0; i < 9; i++) { const u = (t * 0.95 + i / 9) % 1, a = (i * 137) * D, r = 7 + 6 * u, p = at3(at3(at3(heart, cf, Math.cos(a) * r), cl, Math.sin(a) * r * 1.1), [0, 0, 1], -4 + 24 * u), z = (1.2 + 3.4 * Math.sin(Math.PI * Math.min(1, u * 1.15))) * k; if (u < 0.92 && z > 0.5) b.ball('smoke', smoke, p, [z * 1.25, z * 0.3, 0], [-z * 0.3, z, 0], [0, 0, z * 0.8], 6, 10); }
   } else if (w === 'flame') {
     for (let i = 0; i < 11; i++) { const u = (t * 1.7 + hash(i, 1, 81)) % 1, a = (i * 137) * D, p0 = at3(at3(at3(heart, cf, Math.cos(a) * 9), cl, Math.sin(a) * 12), cu, 2 + 6 * hash(i, 2, 81)), h = (5 + 9 * hash(i, 3, 81)) * k * Math.sin(Math.PI * u), sw = 2.4 * Math.sin(t * 11 + i), x: V3 = [Math.cos(i), Math.sin(i), 0], p = add(p0, [0, 0, 10 * u]); if (h < 2) continue; b.tri(`tongue${i}`, hot, at3(p, x, 1.7), at3(p, x, -1.6), add(at3(p, x, sw), [0, 0, h]), 0.1 + 0.12 * (i % 3)); b.tri(`tongue${i}`, hot, at3(p, x, 0.9), at3(p, x, -0.9), add(at3(p, x, sw * 0.5), [0, 0, h * 0.55]), 0.4); }
   } else if (w === 'lightning') {
@@ -312,7 +313,7 @@ function beastAir(b: Solid7, fr: WnFrame, hot: number): void {
     if (u <= 0 || u >= 1) continue;
     if (puff < 0) puff = b.stuff({ ramp: ramp7('#4a4a78', '#666a94', '#888cae', '#aaaec6', '#c8cad8', '#d8d8e2', '#ece8ea'), gain: 0.9, lift: 0.1, takes: 0.3, glows: true, soft: 0.7 });
     const d = 6 + 30 * (1 - (1 - u) ** 2), p = add(H.at(23.4, q * (1.6 + u * 2.4), -6.8), add(mul(H.f, d), [0, 0, -5 * u + 9 * u * u + i * 1.2])), z = (1.8 + 4.8 * Math.sin(Math.PI * Math.min(1, u * 0.85 + 0.1))) * (1 - 0.75 * u ** 3) * (1 - i * 0.18), a = i * 2 + q + u;
-    b.ball(`puff${q}${i}`, puff, p, [z * 1.35 * Math.cos(a), z * 1.35 * Math.sin(a), z * 0.2], [-z * Math.sin(a), z * Math.cos(a), 0], [0, 0, z * 0.75], 3, 6);
+    b.ball('puff', puff, p, [z * 1.35 * Math.cos(a), z * 1.35 * Math.sin(a), z * 0.2], [-z * Math.sin(a), z * Math.cos(a), 0], [0, 0, z * 0.75], 6, 10);
   }
   if (m.name !== 'charge' && m.name !== 'wheel' && m.name !== 'stomp' && m.name !== 'gore') return;
   for (let i = 0; i < 4; i++) for (let back = 0; back < 4; back++) {
@@ -324,6 +325,8 @@ function beastAir(b: Solid7, fr: WnFrame, hot: number): void {
   }
 }
 const HOT_RIM = '#ffd8e6';
+/** So much greater than he: as tall as it was over the smaller man. */
+export const SHADE_SIZE = 2.06;
 export const SHADE7 = ramp7('#2a0618', '#4c0b2c', '#74163f', '#a41f5a', '#d2306e', '#f45690', '#ff9cc0');
 export interface Painted { px: Px; ax: number; ay: number }
 const fit = (pts: Iterable<V3>, view: PaintView, pad = 5): { w: number; h: number; ax: number; ay: number } => {
@@ -385,21 +388,15 @@ function ashen(out: Px, d: { piece: Int32Array; names: readonly string[]; stuff:
 }
 /** HIS SHADE: his own figure of a moment before, made great and made of his pink, bands of it rising through it; `grow` how far it is risen. Its anchor is his floor point. */
 export function paintShadeN(fr: WnFrame, t: number, view: PaintView, grow = 1, lean = 0): Painted {
-  const { b } = build(fr, { shade: true, noBoar: true }), s = fr.M.s, O: V3 = [s.pelvis[0], s.pelvis[1], 0], k = 1 + (SHADE.size - 1) * grow, far = Math.hypot(SHADE.behind, SHADE.side) * grow, a = Math.atan2(SHADE.side, -SHADE.behind);
+  const { b } = build(fr, { shade: true, noBoar: true }), s = fr.M.s, O: V3 = [s.pelvis[0], s.pelvis[1], 0], k = 1 + (SHADE_SIZE - 1) * grow, far = Math.hypot(SHADE.behind, SHADE.side) * grow, a = Math.atan2(SHADE.side, -SHADE.behind);
   const off: V3 = [Math.cos(a) * far + lean, Math.sin(a) * far, SHADE.up * grow];
   for (const q of b.tris) (q as { p: unknown }).p = q.p.map((p) => add(add(mul(sub(p, O), k), O), off));
   for (const q of b.stuffs) { if (q.glows) { q.ramp = ramp7('#ff9cc0', '#ff9cc0', '#ffb8d0', '#ffd0e0', '#ffe4ee', '#fff4f8', '#ffffff'); q.lift = 0.3; continue; } q.ramp = SHADE7; q.gloss = undefined; q.lift = (q.lift ?? 0) - 0.04; if (q.whole) q.whole = 10; }
   b.glows.length = 0;
   const can = fit(b.tris.flatMap((q) => q.p as readonly V3[]), view), st = stage(view, can.ax, can.ay, can), dr = paint7(b, st, [], can.w, can.h, null, null, HOT7), out = dr.px;
   edge(out, HOT_RIM);
-  const roll = Math.floor(t * 40), base = can.ay - 30;
-  for (let y = 0; y < out.h; y++) for (let x = 0; x < out.w; x++) {
-    const i = (y * out.w + x) * 4;
-    if (!out.d[i + 3]) continue;
-    // (it is torn open from the knees down, and streams away upward in bands)
-    const low = clamp((y - (base - 60)) / 90), n = hash(x >> 3, (y + roll) >> 2, 9301);
-    if (((y + roll) % 7 === 0 && n < 0.7) || hash(x >> 1, (y + roll * 2) >> 2, 9303) < 0.75 * low * low) out.d[i + 3] = 0;
-  }
+  // (the bands that rise through it, and the rags its feet go off in, are its shader's: godot/scripts/act3/wsboss_anew.gd)
+  void t;
   return { px: out, ax: can.ax, ay: can.ay };
 }
 void DEATH; void len;
