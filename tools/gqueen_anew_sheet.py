@@ -27,14 +27,14 @@ def flat(im, bg):
 new, old = Fig('gqueen_anew'), Fig('gqueen')
 if sys.argv[1] == 'outline':
     hero = Image.open('godot/assets/heroes/warrior-0.png') if False else None
-    W, H, bg, ink = 290, 215, (208, 206, 216), (30, 26, 44)
+    W, H, bg, ink = 290, 250, (208, 206, 216), (30, 26, 44)
     rows = [('STANDING, eight sides', [(s, 'idle', 0) for s in ROUND]), ('GLIDING', [(s, 'walk', 6) for s in ROUND]), ('SHATTER, held', [(s, 'shatter', 37) for s in ROUND]), ('THE COMB, at full length', [(s, 'attack', 24) for s in ROUND])]
     o = Image.new('RGB', (W * 8 + 90, (H + 26) * 4), bg); t = ImageDraw.Draw(o)
     man = Image.open(sys.argv[2]).convert('RGBA')
     for r, (word, cells) in enumerate(rows):
         y = r * (H + 26); t.text((8, y + 4), word, font=font(15), fill=ink)
         for c, q in enumerate(cells):
-            im = new.pic(*q, W, H, 140, 150)
+            im = new.pic(*q, W, H, 140, 185)
             px = im.load()
             for yy in range(H):
                 for xx in range(W):
@@ -43,7 +43,7 @@ if sys.argv[1] == 'outline':
         m = man.load()
         for yy in range(man.height):
             for xx in range(man.width):
-                if m[xx, yy][3] > 60: o.putpixel((W * 8 + 8 + xx, y + 26 + 150 - man.height + yy + 4), ink)
+                if m[xx, yy][3] > 60: o.putpixel((W * 8 + 8 + xx, y + 26 + 185 - man.height + yy + 4), ink)
     o.save(sys.argv[3]); print(o.size)
 else:
     BG = (34, 32, 46); W, H, K = 136, 176, 4; big = (108 * 12, 142 * 12)
