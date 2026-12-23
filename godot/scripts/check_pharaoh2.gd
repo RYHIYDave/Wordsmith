@@ -71,7 +71,7 @@ func run(main, hero, to: String) -> void:
 		"cost": await _cost()
 		"film": await _fight(true)
 		_: await _fight(false)
-	print("PHARAOH2 DONE")
+	print("PHARAOH2 DONE, his room at %s" % (K.at if is_instance_valid(K) else "-"))
 
 
 func _way(d: Vector2) -> void:
@@ -154,6 +154,11 @@ func _fight(film: bool) -> void:
 		DirAccess.make_dir_recursive_absolute(dir + "/f")
 		RenderingServer.frame_post_draw.connect(_frame)
 	M.loot.msgs.clear()
+	if OS.has_environment("WS_GEAR"):
+		K.gear = float(OS.get_environment("WS_GEAR"))
+	var head_out := 0
+	var head_worst := 0.0
+	var head_all := 0
 	var m = K.boss
 	while t < cap and over < (3.0 if not film else 8.5):
 		await M.get_tree().process_frame
@@ -167,6 +172,17 @@ func _fight(film: bool) -> void:
 			half = t - begun
 		if K.state == "dead":
 			over += dt
+		if K.awake and K._busy == "blow" and K.clip != "":
+			# (his face and his raised hand: his picture's top now, the crook's far end left out of it)
+			var top := 0.0
+			var F: Array = K._frames()[maxi(0, K._pic_n)]
+			for i in range(0, F.size(), 6):
+				top = maxf(top, -float(F[i + 5]))
+			var y: float = (h.get_viewport().get_canvas_transform() * (K.seen(K.kp) - Vector2(0, minf(top, 330.0)))).y
+			head_all += 1
+			if y < 0.0:
+				head_out += 1
+				head_worst = maxf(head_worst, -y)
 		if K.state == "wound" and K.in_sun():
 			sunny += dt
 		if K.state == "bare":
@@ -208,6 +224,7 @@ func _fight(film: bool) -> void:
 	var w := []
 	for k in by:
 		w.append("%s %d (most %.0f%%)" % [k, by[k], worst[k] * 100.0])
+	print("PHARAOH2 FIGHT %s head and hand out of the picture in %d of %d frames of his blows, at most %.0f px" % [M._arg("cls"), head_out, head_all, head_worst])
 	var used := []
 	for k in K._told:
 		if str(k).begins_with("used:"):
@@ -350,6 +367,7 @@ func _moves(film: bool) -> void:
 	var L := [
 		["walk", Vector2(0.4, 3.4), 1, Vector2(6.4, 3.8), 1.2], ["walk", Vector2(5.6, 5.0), 5, Vector2(-1.6, 4.4), 1.2],
 		["flail", Vector2(2.6, 0.2), 0, Vector2(5.8, 4.2), 1.72], ["flail", Vector2(5.8, -2.6), 7, Vector2(5.2, 3.2), 1.72],
+		["sweep", Vector2(1.6, 1.6), 0, Vector2(3.6, 2.6), 0.98], ["sweep", Vector2(3.6, 5.6), 3, Vector2(4.2, 3.0), 0.98],
 		["crook", Vector2(1.2, 2.2), 0, Vector2(3.8, 6.6), 1.62], ["crook", Vector2(-2.6, 5.4), 1, Vector2(3.6, 3.9), 1.62],
 		["coffin", Vector2(5.0, 1.2), 0, Vector2(4.6, 6.4), 1.9], ["coffin", Vector2(1.2, 5.2), 0, Vector2(7.0, 5.0), 1.9],
 		["tear", Vector2(1.9, 1.9), 0, Vector2(5.4, 5.7), float(M._arg("tearat")) if M._arg("tearat") != "" else 1.95],
@@ -486,8 +504,10 @@ func _intro(film: bool) -> void:
 	if K.scene == null:
 		_line(false, "he stands as a statue as the floor begins (--pharaoh2intro=1)")
 		return
-	_line(true, "he stands as a statue as the floor begins")
+	_line(true, "he stands as a statue as the floor begins (%s, his room at %s)" % [P.DIR if "DIR" in P else "", K.at])
 	h.world = K.at + Vector2(float(M._arg("introx")) if M._arg("introx") != "" else 1.0, 13.0)
+	# (the floor's name and the hero's first word are read and gone)
+	await M._wait(4.8)
 	if film:
 		DirAccess.make_dir_recursive_absolute(dir + "/f")
 		RenderingServer.frame_post_draw.connect(_frame)
@@ -545,7 +565,7 @@ func _intro(film: bool) -> void:
 	await M._wait(5.0)
 	_line(K._walls.get_child_count() == walls[0] and K.P._ground_mat.get_shader_parameter("hall").w == 0.0 and K._body_mat.get_shader_parameter("stone") == Vector3.ZERO, "the hall's light is the fight's again")
 	_line(not K.boss.has_meta("king_scene") or not is_instance_valid(K.boss.get_meta("king_scene")), "nothing left of its stage")
-	_line(M.map.shut[int(K.at.y + 9.5) * M.map.w + int(P.land["front"]["door"][0])] == 1, "the way out is shut")
+	_line(M.map.shut[int(K.at.y + 9.5) * M.map.w + int(P.land["front"]["door"][0])] == 1 and not h._clear(K.at.x, K.at.y + 10.0) and h._clear(K.at.x, K.at.y + 8.5), "the way out is shut")
 	# THE GAME'S RETRY of him: awake as the hero comes back
 	Cine.again["pharaoh2"] = true
 	await M.go_to("pyramid_floor", "start")

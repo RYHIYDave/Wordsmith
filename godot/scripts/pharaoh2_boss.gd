@@ -33,10 +33,10 @@ func held_still(_m) -> bool:
 	return true
 
 
-## (he can be struck at any time but in the tearing, which is a scene)
+## (he can be struck at any time but in the tearing, which is a scene, and while he is a statue)
 func reachable(m) -> bool:
 	var K = king(m)
-	return K != null and K.state in ["wound", "bare"]
+	return K != null and K.scene == null and K.state in ["wound", "bare"]
 
 
 func bitten(m) -> float:

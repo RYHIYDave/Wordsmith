@@ -135,6 +135,8 @@ function plinth(o: Solid, t: number): void {
 }
 const on = (p: Partial<Key>): Partial<Key> => { const g = (v?: V3): V3 | undefined => v && add(v, [0, WAKE_GOES, 0]), K = p as Key; return { ...p, hip: g(K.hip), ce: g(K.ce), L: { ...K.L, p: g(K.L.p)! }, R: { ...K.R, p: g(K.R.p)! }, fl: { ...K.fl, p: g(K.fl.p)! }, fr: { ...K.fr, p: g(K.fr.p)! } } as Partial<Key>; };
 
+/** The crook held out along the way from his fist to `ce`, low: his hand turned with it. */
+const reachOut = (p: V3, ce: V3, cw: V3, pole: V3): Partial<Key> => ({ L: hand(p, norm(sub(p, ce)), norm([0.35, 0.5, -0.8]), pole), ce, cw });
 export const CLIPS: Clip[] = [
   { name: 'idle', len: 64, loop: true, pics: every(0, 64, 8), sides: 8, fn: (t) => { const K = blend(STAND, STAND, 0), b = wave(t, 64); K.hip = [0.04 * b, -0.1, 3.84 + 0.05 * b]; K.chest = [0.24 - 0.05 * b, 0, -0.06 + 0.03 * wave(t, 64, 0.2)]; K.head = [-0.5 + 0.04 * b, 0, -0.12 + 0.05 * wave(t, 64, 0.35)]; K.shrug = [0.1 * b, 0.1 * b]; return K; } },
   { name: 'walk', len: 48, loop: true, pics: every(0, 48, 4), sides: 8, fn: walk },
@@ -151,6 +153,15 @@ export const CLIPS: Clip[] = [
       { t: 36, p: S({ hip: [0, 0.4, 3.05] }), e: 'io' }, { t: 42, p: S({ hip: [0, -0.2, 2.95], pelvis: [0.05, 0, 0], chest: [0.2, 0, -0.1], L: hand([1.6, 2.6, 4.9], [0, 0, -1], [0.1, 1, -0.3], [1, -0.5, 0]), ce: [1.57, 7.1, 1.72] }), e: 'in' },
       { t: 49, p: HAUL, e: 'out' }, { t: 60, p: S({ hip: [0, -1.4, 2.65] }), e: 'io' },
       { t: 78, p: S({ hip: [0, -0.4, 3.5], pelvis: [0, 0, 0.1], chest: [0.15, 0, 0.1], head: [-0.45, 0, -0.2], L: hand([2.2, 0.9, 4.4], [0, 0, -1], [0.1, 1, 0], [0.8, -0.7, -0.6]), ce: [2.4, 2.6, 6.3], cw: [0.5, 0.7, -0.5], R: hand([-2.4, 0.7, 5.0], norm([-0.4, 0.2, 0.9]), [0.2, 1, 0.05], [-0.8, -0.8, -0.5]), fl: foot([0.78, 0.7, 0.2], 0.3, 0.2), fr: foot([-0.74, -0.7, 0], -0.5) }), e: 'io' }, { t: 96, p: STAND, e: 'io' }] },
+  // (whoever stands at his feet: he winds up the whole of himself to his left, steps, and mows the crook round before him, a hand off the floor)
+  { name: 'sweep', len: 62, pics: [0, 7, 13, 20, 23, 24, 25, 26, 28, 31, 38, 46, 54], sides: 8, hit: 25, lag: 0.6,
+    keys: [{ t: 0, p: STAND }, { t: 13, p: S({ hip: [0.1, -0.35, 3.4], pelvis: [0.02, 0, 0.45], chest: [0.12, 0, 0.75], head: [-0.45, 0, -0.95], shrug: [0.4, 0.1], ...reachOut([3.0, -1.0, 4.1], [6.6, -4.6, 2.3], [0.5, 0.8, 0.1], [0.6, -1, 0.2]), R: hand([-1.7, 1.9, 4.6], norm([-0.4, 0.5, 0.75]), [0.2, 1, 0.05], [-0.9, -0.6, -0.4]), fl: foot([0.95, 0.1, 0], 0.5), fr: foot([-0.78, 0.35, 0], 0.05) }), e: 'io' },
+      { t: 21, p: S({ hip: [0.05, -0.55, 3.25], chest: [0.1, 0, 0.95], ...reachOut([2.8, -1.4, 4.1], [5.6, -5.8, 2.3], [0.7, 0.7, 0.1], [0.5, -1, 0.2]), fl: foot([0.95, 0.9, 1.0], 0.3, -0.2) }), e: 'io' },
+      { t: 23.6, p: S({ hip: [0, 0.3, 3.1], pelvis: [0.2, 0, 0.1], chest: [0.3, 0, 0.2], head: [-0.7, 0, -0.1], ...reachOut([3.0, 1.2, 3.5], [7.3, 4.2, 0.95], [-0.5, 0.85, 0], [1, -0.4, 0.2]), fl: foot([0.9, 1.75, 0], 0.15) }), e: 'in' },
+      { t: 25, p: S({ hip: [-0.05, 0.6, 2.95], pelvis: [0.28, 0, -0.15], chest: [0.42, 0, -0.35], ...reachOut([1.2, 2.7, 3.4], [2.0, 8.2, 0.9], [-1, 0.1, 0], [1, -0.1, 0.2]), R: hand([-2.7, -0.3, 4.6], norm([-0.5, -0.4, 0.75]), [0.2, 0.6, 0.6], [-0.8, -0.8, -0.3]) }), e: 'lin' },
+      { t: 26.8, p: S({ chest: [0.45, 0, -0.75], head: [-0.8, 0, 0.5], ...reachOut([-0.5, 2.6, 3.5], [-4.4, 6.6, 0.95], [-0.7, -0.7, 0], [1, 0.4, 0.1]) }), e: 'lin' },
+      { t: 31, p: S({ hip: [-0.15, 0.55, 2.9], pelvis: [0.26, 0, -0.35], chest: [0.42, 0, -1.0], head: [-0.75, 0, 0.8], ...reachOut([-1.1, 1.9, 3.8], [-6.5, 3.0, 1.3], [0.1, -1, 0.1], [0.9, 0.7, 0.1]) }), e: 'out' }, { t: 38, p: S({ hip: [-0.15, 0.5, 2.95] }), e: 'io' },
+      { t: 50, p: S({ hip: [0, 0.1, 3.6], pelvis: [0.1, 0, 0], chest: [0.26, 0, -0.1], head: [-0.5, 0, 0], shrug: [0, 0], ...reachOut([1.6, 1.8, 4.6], [2.3, 5.0, 6.9], [0.6, 0.6, 0.5], [0.9, -0.6, -0.4]), R: STAND.R, fl: foot([0.78, 0.9, 0.2], 0.25, 0.2), fr: STAND.fr }), e: 'io' }, { t: 62, p: STAND, e: 'io' }] },
   // (facing the shelf: his free hand takes a coffin round its shoulders and tears it out of the wall)
   { name: 'rip', len: 34, pics: [0, 5, 10, 14, 19, 22, 24, 27, 30], sides: [3, 5], lag: 0.8,
     keys: [{ t: 0, p: S({ ...STAND, crook: false, L: hand([2.3, 0.4, 4.0], [0, 0.2, -1], [0.1, 0.8, -0.5], [0.8, -0.7, 0], 0.4) }) }, { t: 11, p: S({ hip: [0, 0.4, 3.6], pelvis: [0.15, 0, -0.1], chest: [0.3, 0, -0.35], L: hand([0.9, 2.9, 5.0], norm([-0.2, 0, -1]), [0, 1, 0.1], [1, -0.2, -0.3], 0.3, 0.8), fl: foot([0.78, 1.0, 0], 0.2) }), e: 'io' },

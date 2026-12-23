@@ -14,6 +14,7 @@ const H = Math.round(6.9 * 0.87 * PXZ + 0);
 for (const [name, what, from, ends, fx] of [
   ['flail', 'weapon', 0, 'buried', { smear: 300, burst: 520, hold: 0.12, kick: 7, thrown: 22, flash: true }],
   ['crook', 'hook', 0, 'buried', { smear: 210, burst: 470, hold: 0.1, kick: 5, thrown: 20, flash: true }],
+  ['sweep', 'hook', 0, 'through', { smear: 300, burst: 470, hold: 0.1, kick: 6, thrown: 26, flash: true }],
   ['lunge', 'hands', 0, 'buried', { smear: 210, burst: 470, hold: 0.12, kick: 6, thrown: 24, flash: true }],
 ] as const) {
   const c = CLIPS.find((q) => q.name === name)!, W: [number, number][] = [], C: [number, number][] = [], end = Math.min(c.len, c.hit! + 40);

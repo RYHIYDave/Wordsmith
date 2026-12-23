@@ -477,7 +477,7 @@ func smash(c: Dictionary) -> void:
 
 const DEAD_MOST := 8
 var dead_most := DEAD_MOST
-const MUMMY := {"kind": "skeleton", "figure": "skeleton", "name": "Shambling Mummy", "r": 0.32, "life": 120, "maxLife": 120, "dmgMin": 24.0, "dmgMax": 30.0, "speed": 1.9, "boss": false, "xp": 0, "words": [], "half": [], "carries": []}
+const MUMMY := {"kind": "skeleton", "figure": "skeleton", "name": "Shambling Mummy", "r": 0.32, "life": 120, "maxLife": 120, "dmgMin": 36.0, "dmgMax": 44.0, "speed": 1.9, "boss": false, "xp": 0, "words": [], "half": [], "carries": []}
 func raise_dead(p: Vector2, off_floor := false) -> void:
 	var mgr = P.monsters
 	if mgr == null or risen.filter(func(e: Dictionary) -> bool: return not e["gone"]).size() >= dead_most:
@@ -810,6 +810,41 @@ func crook() -> void:
 	_told["used:crook"] = int(_told.get("used:crook", 0)) + 1
 
 
+## WHOEVER STANDS AT HIS FEET: he winds up, steps, and mows the crook round before him, a hand off the floor. Behind him, clear of his heels, is out of it.
+const MOWS := 5.6
+func sweep() -> void:
+	play("sweep", -1, 0.82)
+	say("gust", -1.0)
+	say("lunge_charge", -6.0)
+	var q := side
+	var o := kp
+	var f := way_of(q)
+	var hit := _hit_time("sweep")
+	var G := []
+	for i in 21:
+		G.append(o + f.rotated(lerpf(-1.75, 1.75, i / 20.0)) * MOWS)
+	for i in 8:
+		G.append(o + f.rotated(lerpf(1.9, TAU - 1.9, i / 7.0)) * 1.75)
+	_warn_bands([G], hit)
+	var into := func(p: Vector2, more: float) -> bool: return p.distance_to(o) < 1.75 + more or p.distance_to(o) < MOWS + more and absf(f.angle_to(p - o)) < 1.75
+	_threat("sweep", hit, func(p: Vector2) -> bool: return into.call(p, 0.2), 0.12)
+	_then(hit - 0.1, func() -> void: say("whirl", 1.0))
+	_then(hit - 0.06, func() -> void:
+		P.hero.kick(6.0)
+		say("slab_quake", -4.0)
+		say("golem_hammer", -5.0)
+		_rattle_all(0.3)
+		for i in 9:
+			dust(o + f.rotated(lerpf(1.5, -1.5, i / 8.0)) * 4.4, 0.8, 4)
+		var p := hero_at()
+		if into.call(p, 0.0):
+			_hits("sweep", 0.36, (p - o).normalized() + f.rotated(-1.2) * 0.8, 3.2)
+		for e in risen:
+			if not e["gone"] and is_instance_valid(e["m"]) and into.call(e["p"], 0.0):
+				e["m"].hurt(60.0))
+	_told["used:sweep"] = int(_told.get("used:sweep", 0)) + 1
+
+
 ## A COFFIN OUT OF THE WALL: he stands before the shelf, his crook left standing by itself; tears one out; turns on his heel and throws it.
 var _box := {}
 func rip(c: Dictionary) -> void:
@@ -1111,7 +1146,7 @@ func _swarm(dt: float) -> void:
 		var head: float = o["t"] * 7.2
 		var tail: float = maxf(0.0, (o["t"] - 1.15) * 6.6)
 		if o["tick"] <= 0.0 and tail < o["long"] and _in_band(hero_at(), o["a"] + o["d"] * tail, o["a"] + o["d"] * minf(head, o["long"]), 0.62):
-			if _hits("scarabs", 0.09, Vector2.ZERO, 0.0):
+			if _hits("scarabs", 0.12, Vector2.ZERO, 0.0):
 				o["tick"] = 0.34
 				say("jab", -10.0)
 		if o["t"] > 3.2:
@@ -1201,11 +1236,11 @@ func _rattle_all(secs: float) -> void:
 
 ## (how hard he strikes; how much life: set against what a good hand and a careless one make of him: check_pharaoh2.gd)
 const HARD := 1.35
-const LIFE := 5200
+const LIFE := 13600
 const DEF := {"kind": "pharaoh2", "name": "The Pharaoh", "life": 600, "dmgMin": 20, "dmgMax": 26, "speed": 0, "radius": 1.15, "range": 3.0, "windup": 1.0, "cooldown": 2,
 	"xp": 300, "ranged": false, "projSpeed": 0, "keepMax": 0, "element": "phys", "aoe": 0, "minDepth": 99, "weight": 0, "size": "boss"}
 ## what a blow on him is worth: in the shade, in the sun; torn open, his ribs shut away under him, his ribs bare
-const BITE := {"shade": 0.42, "sun": 1.5, "low": 0.5, "open": 1.5}
+const BITE := {"shade": 0.36, "sun": 1.5, "low": 0.36, "open": 1.3}
 var _rest := 0.0
 var _busy := ""
 var _coffin_in := 6.0
@@ -1259,6 +1294,9 @@ func _shut_in(yes := true) -> void:
 	var land: Dictionary = P.land["front"]
 	for x in range(int(land["door"][0]) - 1, int(land["door"][1]) + 1):
 		P.map.shut[(int(at.y + 9.5)) * P.map.w + x] = 1 if yes else 0
+	# (and a fence there: the hero, walking or thrown, is not held by a shut tile)
+	var o := at
+	P.map.fence = (func(x: float, y: float, r: float) -> bool: return x < o.x - 8.0 or x > o.x + 11.0 or y + r < o.y + 9.42 or y - r > o.y + 10.5) if yes else null
 	if yes:
 		for i in 2:
 			var p := Vector2(-2.3 + 2.5 * i, 9.3)
@@ -1285,27 +1323,38 @@ func ripe() -> bool:
 	return _deep > 0.0 and (in_sun() if state == "wound" else ribs_bare())
 
 
-## ONE STAY IN THE SUN, ONE OPENING OF HIS RIBS costs him so much of his life at the most, whoever strikes him; then the shaft goes out and
-## comes in elsewhere, or his ribs clap shut (seen, both). Beside that he can be struck at any time, for less, and less the faster it comes.
-const STAY := 0.092
-const GAPE := 0.0175
-const CHIP := 0.0024
+## WHO STRIKES BETTER WINS FASTER, by a soft hand on the scales: the more of him goes in a second, the less a blow of it bites, by a power (EVEN):
+## struck twice as hard he falls in two thirds of the time. And one stay in the sun, one opening of his ribs costs him STAY and GAPE of his life at
+## the very most; then the shaft goes out and comes in elsewhere, or his ribs clap shut.
+const STAY := 0.26
+const GAPE := 0.13
+const EVEN := 0.42
+const PACE_OF := 0.0085
+const OVER_SECS := 9.0
 var _deep := STAY
-var _chip := 0.02
+var _rate := PACE_OF
 var _life_was := -1.0
+## (for check_pharaoh2.gd: a hero who strikes so many times harder)
+var gear := 1.0
 func bitten() -> float:
+	var k := gear * _soft()
 	if ripe():
-		return BITE["sun"] if state == "wound" else BITE["open"]
-	return (BITE["shade"] if state == "wound" else BITE["low"]) * clampf(0.15 + _chip / 0.018, 0.15, 1.0)
+		return k * (BITE["sun"] if state == "wound" else BITE["open"])
+	return k * (BITE["shade"] if state == "wound" else BITE["low"])
+
+
+func _soft() -> float:
+	return clampf(pow(PACE_OF / maxf(_rate, 0.0001), EVEN), 0.35, 1.7)
 
 
 func _count_life(m, dt: float) -> void:
-	_chip = minf(0.03, _chip + CHIP * dt)
+	_rate *= exp(-dt / OVER_SECS)
 	if _life_was < 0.0 or m.life > _life_was:
 		_life_was = m.life
 	if m.life < _life_was:
 		var lost: float = (_life_was - m.life) / m.max_life
 		_life_was = m.life
+		_rate += lost / _soft() / OVER_SECS
 		if _deep > 0.0 and (in_sun() if state == "wound" else ribs_bare()):
 			_deep -= lost
 			if _deep <= 0.0:
@@ -1318,8 +1367,6 @@ func _count_life(m, dt: float) -> void:
 					say("jab", -2.0)
 					if clip == "lunge":
 						_pace = 1.7
-		else:
-			_chip = maxf(0.0, _chip - lost)
 
 
 func life_floor(m) -> float:
@@ -1392,10 +1439,49 @@ func mind(m, dt: float) -> void:
 			_stop()
 		return
 	_rest -= dt
+	_watch(dt)
 	if state == "wound":
 		_as_king(dt)
 	else:
 		_as_beast(dt)
+
+
+## HOW LONG THE HERO HAS STOOD at his feet, and in one place: the first is trodden on, the second closed round by the dead of the racks.
+const AT_FEET := 1.8
+const STOOD := 2.6
+var _near := 0.0
+var _stood := 0.0
+var _anchor := Vector2.INF
+var _closer := 0.0
+func _watch(dt: float) -> void:
+	var h := hero_at()
+	_near = _near + dt if h.distance_to(kp) < 2.9 else maxf(0.0, _near - dt * 1.4)
+	if _anchor == Vector2.INF or h.distance_to(_anchor) > 1.7:
+		_anchor = h
+		_stood = 0.0
+	_stood += dt
+	_closer -= dt
+	var close := _stood > STOOD
+	var up := 0
+	for e in risen:
+		if e["gone"] or not is_instance_valid(e["m"]):
+			continue
+		up += 1
+		e["m"].speed = 3.3 if close else 1.9
+	if not close or _closer > 0.0 or up >= 6:
+		return
+	_closer = 1.9
+	# (the nearest lid; torn open they stand open already, and one steps out)
+	var L := coffins.filter(func(q: Dictionary) -> bool: return q["row"] == 0 and (q["is"] == "shut" if state == "wound" else q["is"] == "open"))
+	if L.is_empty():
+		return
+	L.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return foot_of(p).distance_to(h) < foot_of(q).distance_to(h))
+	if state == "wound":
+		rattle(L[0], 1.5)
+	else:
+		var c: Dictionary = L[randi() % mini(3, L.size())]
+		burst(foot_of(c), 1.0, 8, "#c8a26a", 90.0)
+		raise_dead(foot_of(c) + (Vector2(0, 1.05) if c["wall"] == "y" else Vector2(1.05, 0)))
 
 
 func _stop() -> void:
@@ -1417,6 +1503,13 @@ func _as_king(dt: float) -> void:
 		var c := coffins.filter(func(q: Dictionary) -> bool: return q["is"] == "shut" and q["row"] == 0)
 		if not c.is_empty() and risen.filter(func(e: Dictionary) -> bool: return not e["gone"]).size() < 5:
 			rattle(c.pick_random(), 4.2)
+	if _near >= AT_FEET and (_busy == "walk" or _busy == "" and _clip_is("idle")) and hero_at().distance_to(kp) < 3.4:
+		_near = 0.0
+		_busy = "turn"
+		_told["next"] = "sweep"
+		_told["on"] = side_to(hero_at() - kp)
+		play("idle")
+		return
 	if _busy == "" and _clip_is("idle"):
 		var d := hero_at() - kp
 		if _rest > 0.0:
@@ -1542,7 +1635,7 @@ func _footfall() -> void:
 	dust(p, 1.1, 8)
 	_rattle_all(0.18)
 	if hero_at().distance_to(p) < 1.15:
-		_hits("foot", 0.10, hero_at() - kp, 1.2)
+		_hits("foot", 0.16, hero_at() - kp, 1.2)
 
 
 const PROWL := 4.0 * 1.45 * SIZE / (20.0 / FPS)
@@ -1558,7 +1651,8 @@ func _as_beast(dt: float) -> void:
 			_told["next"] = "spew"
 			_told["lunges"] = 0
 			_busy = "turn"
-		elif v.y < 10.5 and absf(v.x) < 2.8 and (_last != "near" or v.y > 3.4):
+		elif v.y < 10.5 and absf(v.x) < 2.8 and (_last != "near" or v.y > 3.4 or _near >= AT_FEET):
+			_near = 0.0
 			_told["next"] = "lunge"
 			_told["lunges"] = int(_told.get("lunges", 0)) + 1
 			_busy = "turn"
@@ -1678,6 +1772,20 @@ func _open_them(dt: float) -> void:
 
 ## THE CAMERA: he is the biggest thing in the room: it stands back a little and looks between him and the hero, softly, the hero never near an edge.
 const FAR_BACK := 0.88
+const FARTHEST := 0.70
+## How high he reaches in this move, dots over his feet, his raised hand with him (a crook's end may leave the picture).
+var _tops := {}
+func _top() -> float:
+	var k := clip + _key()
+	if not _tops.has(k):
+		var up := 0.0
+		for F in _frames():
+			for i in range(0, F.size(), 6):
+				up = maxf(up, -float(F[i + 5]))
+		_tops[k] = clampf(up, 200.0, 385.0)
+	return _tops[k]
+
+
 func _look(dt: float) -> void:
 	var h = P.hero
 	if h == null or h._cam == null or not looking:
@@ -1686,6 +1794,11 @@ func _look(dt: float) -> void:
 	if not here and _zoom >= 0.999 and _lean == Vector2.ZERO:
 		return
 	var z := FAR_BACK if here else 1.0
+	# (the hero's feet and his raised hand, both in the picture: up toward him, and further off if it must be)
+	var high := 0.0
+	if here and clip != "":
+		high = seen(kp).y - _top() - 42.0 / _zoom
+		z = clampf(h.get_viewport_rect().size.y / maxf(1.0, maxf(h.position.y + 62.0, seen(kp).y + 20.0) - seen(kp).y + _top() + 60.0), FARTHEST, FAR_BACK)
 	_zoom += (z - _zoom) * (1.0 - exp(-dt * 2.2))
 	if absf(_zoom - z) < 0.002:
 		_zoom = z
@@ -1703,6 +1816,9 @@ func _look(dt: float) -> void:
 		var want := me.lerp(o, k)
 		want.x = clampf(want.x, me.x - view.x * 0.33, me.x + view.x * 0.33)
 		want.y = clampf(want.y, me.y - view.y * 0.27, me.y + view.y * 0.32)
+		if clip != "":
+			want.y = minf(want.y, high + view.y * 0.5 - 24.0)
+			want.y = maxf(want.y, me.y + 34.0 + 40.0 - view.y * 0.5 - 24.0)
 		to = want - h.position + Vector2(0, 24)
 	_lean += (to - _lean) * (1.0 - exp(-dt * 3.0))
 	if not here and _lean.length() < 0.5:
