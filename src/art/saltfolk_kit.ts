@@ -7,7 +7,7 @@
 import { Px } from '../engine/px';
 import type { Ramp } from './kit';
 import { FLAME } from './mkit';
-import { add, cross, mul, norm, sub } from './skeleton';
+import { add, cross, mul, norm, project, sub } from './skeleton';
 import type { V3 } from './skeleton';
 import type { Box, Hit } from '../dev/sculpt';
 import { D, Fig, TAU, clamp01, dot3, hash, lerp, shadeOf } from './desert_kit';
@@ -55,7 +55,7 @@ export function shard(g: Fig, m: number, piece: string, p: V3, d: V3, long: numb
 }
 
 /** THE WORM'S MOUTH, a flower of five leaves with teeth down their edges: the young have it, and the cultists wear it and hide it. */
-export interface Flower { at: V3; F: V3; U: V3; r: number; long: number; open: number; turn?: number; teeth?: number; fire?: number; hollow?: boolean; droop?: number; gape?: number }
+export interface Flower { at: V3; F: V3; U: V3; r: number; long: number; open: number; turn?: number; teeth?: number; fire?: number; angles?: readonly number[] }
 export interface FlowerMats { skin: number; tooth: number; throat: number; leaf: Map<string, { c: V3; n: V3 }> }
 export function flowerMats(g: Fig, skin: Ramp, inner: Ramp, fire = 1): FlowerMats {
   const leaf: FlowerMats['leaf'] = new Map();
@@ -67,7 +67,7 @@ export function flowerMats(g: Fig, skin: Ramp, inner: Ramp, fire = 1): FlowerMat
       if (!l) return null;
       if (dot3(h.n, l.n) < 0.12) return null;
       // (within: wet red, ribbed across, a dark line down its middle)
-      return shadeOf(inner, h.tone + (hash(h.x, h.y, 6) < 0.08 ? 1 : 0));
+      return shadeOf(inner, Math.max(1.6, h.tone + 0.5) + (hash(h.x, h.y, 6) < 0.08 ? 1 : 0));
     } }),
     tooth: g.sc.mat({ ramp: TOOTH, crease: 0 }),
     throat: g.sc.mat({ ramp: inner, crease: 0, paint: (h) => {
@@ -88,8 +88,8 @@ export function flower(g: Fig, M: FlowerMats, o: Flower, piece = 'fl'): V3[] {
   const A = cross(U, F);
   const N = 7;
   const tips: V3[] = [];
-  for (let j = 0; j < 5; j++) {
-    const a = ((j + (o.turn ?? 0)) / 5) * TAU;
+  for (let j = 0; j < (o.angles?.length ?? 5); j++) {
+    const a = o.angles ? o.angles[j] * D : ((j + (o.turn ?? 0)) / 5) * TAU;
     const rad = add(mul(U, Math.cos(a)), mul(A, Math.sin(a)));
     const lat = cross(F, rad);
     // (each leaf a little its own: none opens quite as far as the next)
@@ -118,7 +118,7 @@ export function flower(g: Fig, M: FlowerMats, o: Flower, piece = 'fl'): V3[] {
     }
     tips.push(p);
   }
-  if (open > 0.1) {
+  if (open > 0.1 && !o.angles) {
     const tag = piece + 'throat';
     const W = g.W(add(at, mul(F, r * 0.4)));
     const w = add(mul(g.F, g.whole.way(F)[0]), add(mul(g.L, g.whole.way(F)[1]), [0, 0, g.whole.way(F)[2]]));
@@ -155,7 +155,7 @@ export function splash(px: Px, x: number, y: number, age: number, size: number, 
 /** SPLINTERS OF SALT flung along the floor in a fan: from (x, y), about the way (dx, dy) on the picture. */
 export function splinters(px: Px, x: number, y: number, dx: number, dy: number, age: number, size: number, seed = 1): void {
   const mid = Math.atan2(dy * 2, dx);
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 36; i++) {
     const a = mid + (hash(i, 1, seed) + hash(i, 2, seed) - 1) * 1.15;
     const v = 0.3 + 0.7 * hash(i, 3, seed);
     const r = size * v * (1 - (1 - Math.min(1, age / 0.25)) ** 2);
@@ -175,11 +175,7 @@ export function shadeAll(r: Ramp, k: number): Ramp { return r.map((_, i) => shad
 /** THE V OF RIPPLES a thing leaves that swims just under: two arms of short broken dashes in the sky's colours, dark beside light, and the
  *  thin crust cracked along its way. Lies on the floor (never mirrored). `yaw` the way it goes. */
 export function ripples(px: Px, x: number, y: number, yaw: number, long: number, seed = 1): void {
-  const g = new Fig(yaw);
-  const at = (f: number, l: number): readonly [number, number] => {
-    const p = add(mul(g.F, f), mul(g.L, l));
-    return [x + (p[0] + p[1]) * Math.SQRT1_2, y - (p[1] - p[0]) * Math.SQRT1_2 * 0.5];
-  };
+  const at = (f: number, l: number): readonly [number, number] => { const q = floorAt(yaw, f, l); return [x + q[0], y + q[1]]; };
   for (const s of [1, -1]) for (let k = 0; k < 4; k++) for (let t = 0; t < long; t += 1.2) {
     const q = t / long;
     if (hash(Math.floor(t / 7), k * 3 + s, seed) < 0.25 + q * 0.5 + k * 0.1) continue;
@@ -190,13 +186,29 @@ export function ripples(px: Px, x: number, y: number, yaw: number, long: number,
     dot(px, X, Y + 2, '#2f2147', q < 0.5 ? 2 : 1, a);
   }
   // (the crack: it runs before it, forked)
-  for (let b = 0; b < 3; b++) {
+  for (let b = 0; b < 2; b++) {
     let l = 0;
     for (let f = 14; f < 14 + 24 - b * 6; f += 0.6) {
-      if (hash(Math.floor(f / 4), b, seed + 5) > 0.5) l += (b - 1) * 0.45 + 0.35; else l += (b - 1) * 0.45 - 0.35;
+      if (hash(Math.floor(f / 4), b, seed + 5) > 0.5) l += (b - 0.5) * 0.5 + 0.35; else l += (b - 0.5) * 0.5 - 0.35;
       const [X, Y] = at(f, l);
-      dot(px, X, Y, '#f1e4dd', f < 26 ? 2 : 1);
+      dot(px, X, Y, '#f1e4dd', f < 24 ? 2 : 1, 190);
       dot(px, X, Y + 1, '#33264e', 1);
     }
+  }
+}
+/** A place on the floor, `f` before it and `l` to its left, on the picture (from the floor point under it). */
+export function floorAt(yaw: number, f: number, l: number): readonly [number, number] {
+  const g = new Fig(yaw);
+  const q = project(g.W([f, l, 0]), 'front');
+  return [q[0], q[1]];
+}
+/** WATER RUNNING OFF IT: drops falling from its underside, thinning as they go. */
+export function drip(px: Px, seed = 1): void {
+  const low: number[] = [];
+  for (let x = 0; x < px.w; x++) { low[x] = -1; for (let y = px.h - 1; y >= 0; y--) if (px.d[(y * px.w + x) * 4 + 3] === 255) { low[x] = y; break; } }
+  for (let x = 0; x < px.w; x++) {
+    if (low[x] < 0) continue;
+    const n = hash(Math.floor(x / 5), 1, seed) < 0.55 ? 1 : 3;
+    for (let i = 0; i < n; i++) if (hash(x, i + 2, seed) < 0.4) dot(px, x, low[x] + 2 + hash(x, i + 9, seed) ** 1.6 * 34, DROPS[Math.floor(hash(x, i, seed) * 4)], hash(x, i + 20, seed) < 0.35 ? 2 : 1, 255, true);
   }
 }

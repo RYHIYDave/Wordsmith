@@ -1,8 +1,8 @@
 // THE WORM'S CULTISTS (medium): people who pray to what is under the flat, and have stood in its water so long that their robes are white
-// and stiff with salt to the hips. Black above, white below. On the head, torn out of one of the worm's dead young, a mouth of five
-// leaves, worn open like a great ruff; over the face more of them, shut. (NEVER A TALL SHUT POINT OF A
-// HOOD, AND NEVER WHITE ABOVE: the leaves stand out to the sides, two up, one down; and there is no face, dark or pale: only leaves shut over it.) A long pole with a gaff's hook, hung with shells and
-// bells. One of them opens his robe, and it is there too.
+// and stiff with salt to the hips. Black above, white below. The mask is made of the dead leaves of a young worm's mouth: the greatest hung
+// over the face from brow to breast, teeth down its edges, a crack of fire down its middle, NO EYES, as the worm has none; four more in a
+// fan behind the head. (Never a tall shut point of a hood, never white cloth above, and never a face, dark or pale.) A long pole with a
+// gaff's hook, hung with shells and bells. One of them opens his robe, and there the mouth is, alive.
 import type { Ramp } from './kit';
 import { ENEMY_RIM, FLAME } from './mkit';
 import { add, cross, mul, norm, sub } from './skeleton';
@@ -20,6 +20,7 @@ const WOOD: Ramp = ['#1c1018', '#3a2228', '#5e3c38', '#8c6250', '#c09a78'];
 const IRON: Ramp = ['#14101e', '#2e2a40', '#565270', '#9a94b0', '#efe8f4'];
 const BRASS: Ramp = ['#3a200e', '#6e4414', '#b07c24', '#e8bc4a', '#fff0a0'];
 const HAND: Ramp = ['#2a1c30', '#52405a', '#847088', '#b8a4b0', '#e8d8d8'];
+const DRIED: Ramp = ['#3a1c34', '#6a3a4c', '#9c6464', '#cc9a88', '#f0d0b4'];
 const DEADSKIN: Ramp = ['#4c3450', '#8c6a7c', '#c8a8a4', '#ecd8c8', '#fff8ea'];
 
 const MAN: Frame = { hipU: 30, hipOut: 3.4, thigh: 15.2, shin: 14.6, waist: [0, 0, 34], shoulder: [0, 8.6, 49], neck: [0.8, 0, 52], armUp: 13, armFore: 13 };
@@ -40,7 +41,7 @@ export interface WcPose extends ManPose {
 }
 /** WAITING: bowed a little under the mask, the pole planted beside him. */
 export const WC_STAND: WcPose = {
-  hip: [0, 0, 0], hips: [2, 0, 0], chest: [9, 0, 4], head: [-20, 0, 2],
+  hip: [0, 0, 0], hips: [2, 0, 0], chest: [9, 0, 4], head: [-8, 0, 2],
   handR: [8, -19, 44], handL: [9, 8, 33], footR: [-2, -5, 2.4], footL: [3, 5, 2.4],
   elbowR: [-0.5, -1, -0.4], elbowL: [-0.4, 1, -0.4], pole: norm([-0.05, -0.05, 1]), under: 40, hook: [1, 0.25, 0], maw: 0, salted: 0, sway: [-1, 0, 0], post: null,
 };
@@ -57,8 +58,8 @@ export const WC_BEAT: WcPose = {
 };
 /** DYING: down on his knees, his hands open before him, and the salt up over him. */
 export const WC_SALT: WcPose = {
-  ...WC_STAND, hip: [-2, 0, -15], hips: [4, 0, 0], chest: [16, -6, 8], head: [-34, 10, 10],
-  handR: [19, -10, 38], handL: [21, 9, 44], footR: [-15, -6, 2.4], footL: [-14, 6, 2.4], kneeR: [1, 0, -0.4], kneeL: [1, 0, -0.4],
+  ...WC_STAND, hip: [-2, 0, -15], hips: [4, 0, 0], chest: [10, -4, 6], head: [-22, 6, 6],
+  handR: [17, -16, 33], handL: [19, 14, 37], footR: [-15, -6, 2.4], footL: [-14, 6, 2.4], kneeR: [1, 0, -0.4], kneeL: [1, 0, -0.4],
   pole: null, salted: 1, sway: [-1, 0, 0],
 };
 
@@ -94,8 +95,7 @@ export function saltCultist(yaw: number, pose: Partial<WcPose> = {}, C: Canvas =
   const shell = saltable(TOOTH);
   const salt = g.sc.mat({ ramp: SALT, crease: 0.4, paint: cubePaint(SALT) });
   const rose = g.sc.mat({ ramp: ROSE, crease: 0.4, paint: cubePaint(ROSE) });
-  const dark = g.sc.mat({ ramp: ['#040208', '#07040c', '#0c0814', '#140c1c', '#1e1428'], crease: 0 });
-  const eye = g.sc.mat({ ramp: FLAME, crease: 0, paint: (h) => (Q.salted >= 0.95 ? SALT[1] : shadeOf(FLAME, h.tone >= 2 ? 4 : 3)) });
+  const eye = g.sc.mat({ ramp: FLAME, crease: 0, paint: (h) => (Q.salted >= 0.95 ? SALT[1] : FLAME[h.tone >= 3 ? 3 : 2]) });
 
   // HIS ROBE, a stiff bell from the hips to the floor, in eleven hard folds; its hem broken and grown with cubes
   const c0 = J.hips.to([0, 0, 31]);
@@ -148,18 +148,33 @@ export function saltCultist(yaw: number, pose: Partial<WcPose> = {}, C: Canvas =
   const H = J.head;
   g.ell(robe, 'hood', [-0.4, 0, 58.6], [7.4, 6.8, 7.6], 1.4, 'hood', H);
   g.cone(robe, 'hood', [0, 0, 51], [-0.2, 0, 57], 6.6, 6.2, 1.6, 'hood', H);
-  const face = H.to([4.2, 0, 58.8]);
-  const F = H.way(norm([1, 0, -0.1]));
+  const F = H.way(norm([1, 0, 0]));
   const Up = H.way([0, 0, 1]);
   const Lt = H.way([0, 1, 0]);
-  g.ellOn(dark, 'void', add(face, mul(F, 0.6)), mul(F, 2.2), mul(Lt, 6), mul(Up, 6.4), 0);
-  // (over his face three more leaves and two, shut to a blunt bud: no eyes, as the worm has none; fire in the seams)
-  g.ellOn(eye, 'glint', add(face, mul(F, 3.4)), mul(F, 2.4), mul(Lt, 3.7), mul(Up, 3.7), 0);
   const stone = Q.salted >= 0.95;
-  const M = flowerMats(g, stone ? SALT : DEADSKIN, stone ? SALT : INNER);
-  if (stone) g.sc.mats[M.tooth].ramp = SALT;
-  flower(g, M, { at: add(face, mul(F, 1.6)), F, U: Up, r: 5.2, long: 9.5, open: 0.1, turn: 0, teeth: 0 }, 'bud');
-  flower(g, M, { at: add(face, mul(F, -1.2)), F, U: Up, r: 7, long: 17, open: 0.8, turn: 0.5, teeth: 0.8 }, 'mask');
+  const M = flowerMats(g, stone ? SALT : DEADSKIN, stone ? SALT : DRIED);
+  // (four leaves in a fan behind his head, to the sides and never straight up)
+  flower(g, M, { at: H.to([-1, 0, 59]), F, U: Up, r: 7, long: 19, open: 0.92, angles: [-104, -46, 46, 104], teeth: 0.7 }, 'fan');
+  // (and the greatest of them hung over his face from brow to breast: no eyes in it; down its middle a crack, and fire in the crack)
+  const bone = g.sc.mat({ ramp: stone ? SALT : DEADSKIN, crease: 0.3, paint: (h) => (hash(h.x, Math.floor(h.y / 2), 8) < 0.1 ? shadeOf(stone ? SALT : DEADSKIN, h.tone - 1) : null) });
+  const line = (k: number): V3 => H.to([6.4 + 3.4 * Math.sin(k * 2.6) - 0.6 * k + 2.4 * k * k, 0, 67.5 - 27 * k]);
+  const wide = (k: number): number => 7.8 * Math.sin(Math.PI * (0.24 + 0.74 * k)) ** 0.85;
+  for (let i = 0; i < 10; i++) {
+    const k = (i + 0.5) / 10;
+    const d = norm(sub(line(k + 0.05), line(k - 0.05)));
+    const n = norm(cross(Lt, d));
+    const out = dot3(n, F) < 0 ? mul(n, -1) : n;
+    for (const s of [1, -1]) {
+      // (a keel down the middle: each half leans back from it)
+      const w = norm(add(mul(Lt, s), mul(out, -0.45)));
+      g.ellOn(bone, 'mask', add(line(k), mul(w, wide(k) * 0.5)), mul(d, 2.5), mul(w, wide(k) * 0.56), mul(out, 0.9), 0.4);
+      if (i % 2 === 1) {
+        const e = add(line(k), mul(w, wide(k) * 1.0));
+        g.cone(shell, 'mt' + s, e, add(e, add(mul(w, 2.6), mul(d, 2.6))), 1.05, 0.2, 0);
+      }
+    }
+    if (i > 1 && i < 8) g.ellOn(eye, 'glint', add(line(k), mul(out, 0.75)), mul(d, 1.7), mul(Lt, 0.55), mul(out, 0.5), 0);
+  }
   // HIS POLE, taller than he is: a gaff's hook at its head, under it a ring of shells and bells
   if (Q.pole) {
     const p = norm(Q.pole);
