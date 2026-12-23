@@ -64,7 +64,8 @@ const TOWARD := 0.9
 ##   `switch`  a static var of his file: off, he has no entrance (his opening as today)
 ##   `meet`    a boss with no gate: his fight begins as the hero comes within so many tiles of him, no sooner (doors.gd)
 ##   `walk`    {to, until}: till then the hero walks to where the file's function `to`(this entrance) says, instead of being held where he is
-##   `cam`     the file's function (this entrance, the screen's size) -> {at, zoom}: the camera is the scene's own, SAFE FRAMING its business
+##   `cam`     the file's function (this entrance, the screen's size) -> {at, zoom}: the camera is the scene's own, SAFE FRAMING its business;
+##             {} for the stage's own. `cam_out`: true: asked as the framing goes out too (else the stage takes it out itself)
 ##   `open`    [[from, to]]: seconds in which his picture may reach past the bars (coming down out of the sky); `flips`: how often the hero
 ##             goes in or out of the picture by the scene's own cuts (both for the check)
 ## HIS OWN FRAMING (`pan`: [[seconds, right, up], ...], none unless said): where the camera looks till the entrance's first shot, in screen units
@@ -615,9 +616,9 @@ func _process(dt: float) -> void:
 				aim = fa.lerp(ta, ks)
 				_zoom_now = lerpf(fz, tz, ks)
 		# (`cam`: the scene's own camera)
-		var free: bool = spec.has("cam") and is_instance_valid(m) and not _out
+		var F: Dictionary = own.call(str(spec["cam"]), self, V0) if spec.has("cam") and is_instance_valid(m) and (not _out or bool(spec.get("cam_out", false))) else {}
+		var free := not F.is_empty()
 		if free:
-			var F: Dictionary = own.call(str(spec["cam"]), self, V0)
 			aim = F["at"]
 			_zoom_now = float(F["zoom"])
 			_last_aim = aim
