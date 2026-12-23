@@ -182,6 +182,9 @@ func _rules() -> void:
 	var away := 0
 	var walled := 0
 	for m in M._monsters.list:
+		# (the djinn, asleep in his lamp on its heap: he alone may)
+		if m.kind == "djinn":
+			continue
 		if not S.has(Vector2i(m.world.floor())):
 			away += 1
 		if not M.map.fits(m.world.x, m.world.y, minf(m.r, 0.45)):

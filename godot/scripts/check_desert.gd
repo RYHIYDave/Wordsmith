@@ -140,7 +140,7 @@ func _floor(n: int) -> void:
 	await _snap("way_%d" % n)
 	M.hero.world = way.at
 	await M._wait(0.1)
-	_is(str(M.prompt()[1]) == "way", "on it the button says: %s" % M.prompt()[0])
+	_is(str(M.prompt()[1]) == "way", "on it the button says: %s (he is %.1f from it, alive %s, awake %s)" % [M.prompt()[0], M.hero.world.distance_to(way.at), M.hero.alive, way.awake])
 	way.warp()
 	_is(await _until(func(): return M.is_home(M.place), 5.0) and M.desert == null, "and he is home: %s" % M.place)
 	await M._wait(0.5)
