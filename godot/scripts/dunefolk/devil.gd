@@ -84,3 +84,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		m.mgr.perils.drop(m, ["lane"])
 		var off := left_of(m.face) * (1.0 if side >= 0.0 else -1.0)
 		hit_hero(m, hero, a, off + m.face * 0.35, THROWN, 4.0)
+
+
+func broken(m, _a: Dictionary, _hero) -> void:
+	m.mgr.perils.drop(m, ["lane"])

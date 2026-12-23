@@ -113,18 +113,16 @@ func _crowd() -> void:
 		var began := {}
 		var most := {}
 		var lanes := 0
+		var stale := 0
 		var calls := 0
 		var sum := 0.0
 		var n := 0
-		var hits := 0
 		var slow := 0.0
 		while t < 14.0:
 			var t0 := Time.get_ticks_usec()
 			await M.get_tree().process_frame
 			slow = maxf(slow, Performance.get_monitor(Performance.TIME_PROCESS))
 			t += M.get_process_delta_time()
-			if h.life < 1e7 - 0.5:
-				hits += 1
 			h.life = 1e7
 			var now := {}
 			for m in all:
@@ -143,6 +141,10 @@ func _crowd() -> void:
 			for k in now:
 				most[k] = maxi(int(most.get(k, 0)), now[k])
 			lanes = maxi(lanes, S.perils.list.filter(func(p): return p["kind"] == "lane" and float(p["gone"]) <= 0.0).size())
+			# (a line whose shot is gone, a lane whose sweep is over: a mark that no longer counts)
+			for p in S.perils.list:
+				if p["kind"] in ["lane", "aim"] and (not is_instance_valid(p["src"]) or p["src"].dead or p["src"].state != "act"):
+					stale += 1
 			var c := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 			calls = maxi(calls, c)
 			sum += c
@@ -153,9 +155,10 @@ func _crowd() -> void:
 		var count := {}
 		for k in began:
 			count[k] = began[k].size()
-		print("DUNEFOLK CROWD of %d: attacks in 14 s %s; at it at once at most %s; %d blows landed; drawing calls %d with nobody, %.0f on the whole, %d at most; the scripts' longest frame %.1f ms here" % [all.size(), str(count), str(most), hits, bare, sum / maxf(1, n), calls, slow * 1000.0])
+		print("DUNEFOLK CROWD of %d: attacks in 14 s %s; at it at once at most %s; drawing calls %d with nobody, %.0f on the whole, %d at most; the scripts' longest frame %.1f ms here" % [all.size(), str(count), str(most), bare, sum / maxf(1, n), calls, slow * 1000.0])
 		_is(began.size() == (5 if more else 3), "every kind of the pack fought (%d)" % began.size())
 		_is(int(most.get("dune_jackal", 0)) <= 2 and int(most.get("dune_raider", 0)) <= 2, "at most two jackals leaping, two raiders in")
+		_is(stale <= 2, "no line and no lane is left once its blow has gone (%d frames of %d)" % [stale, n])
 		_is(second <= 2, "at most two archers loose within one second (%d)" % second)
 		if more:
 			_is(int(most.get("dune_grub", 0)) <= 2, "at most two grubs bite at once (%d)" % int(most.get("dune_grub", 0)))
@@ -212,12 +215,14 @@ func _rules() -> void:
 			await M.get_tree().process_frame
 			var dt: float = M.get_process_delta_time()
 			t += dt
-			if h.life < had - 0.5:
+			# (gear he walks over has his life reckoned afresh: that is no blow)
+			if h.max_life >= 1e7 and h.life < had - 0.5:
 				hits += 1
+			h.max_life = 1e7
 			h.life = 1e7
 			had = h.life
 			# (he walks a square: those who reckon where he will be have something to reckon)
-			h.auto_dir = [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP][int(t / 1.1) % 4] if kind in ["dune_grub", "dune_archer"] else Vector2.ZERO
+			_go([Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP][int(t / 1.1) % 4] if kind in ["dune_grub", "dune_archer"] else Vector2.ZERO)
 			moved += h.world.distance_to(was)
 			was = h.world
 			var now := 0
@@ -238,7 +243,7 @@ func _rules() -> void:
 					m.hurt(1.0)
 					under_struck = under_struck or m.life < L
 			most = maxi(most, now)
-		h.auto_dir = Vector2.ZERO
+		_go(Vector2.ZERO)
 		began.sort()
 		var gap := 99.0
 		for i in range(1, began.size()):
@@ -294,11 +299,11 @@ func _rules() -> void:
 				if from == Vector2.INF:
 					from = h.world
 				var away: Vector2 = (h.world - m.world).normalized().orthogonal()
-				h.auto_dir = Iso.to_screen(away.x, away.y).normalized() if not stays else Vector2.ZERO
+				_go(Iso.to_screen(away.x, away.y).normalized() if not stays else Vector2.ZERO)
 				if float(m.h2.act["t"]) > 2.2:
 					thrown = h.world.distance_to(from)
 					done = true
-		h.auto_dir = Vector2.ZERO
+		_go(Vector2.ZERO)
 		if stays:
 			_is(done and thrown > 1.2, "one who stays under the pillar is thrown %.1f tiles" % thrown)
 		else:
@@ -342,6 +347,18 @@ func _stills() -> void:
 
 ## THE WARRIOR AT IT: goes for the nearest he can reach, strikes, sweeps out of what is marked.
 var _swing := 0.0
+## Which way he walks (on the screen; none: he stands): by the stick, where the touch controls are on, for they write his way each frame.
+func _go(d: Vector2) -> void:
+	var t = M._touch
+	if t != null and t.on:
+		t.stick["active"] = d != Vector2.ZERO
+		t.stick["ox"] = 88.0
+		t.stick["oy"] = 226.0
+		t.stick["dx"] = d.normalized().x * 40.0
+		t.stick["dy"] = d.normalized().y * 40.0
+	h.auto_dir = d
+
+
 func _fight(dt: float, bold := true) -> void:
 	_swing -= dt
 	var best = null
@@ -360,19 +377,19 @@ func _fight(dt: float, bold := true) -> void:
 			if d.length() < 2.3:
 				run_from = d.normalized() if d.length() > 0.1 else Vector2.RIGHT
 	if run_from != Vector2.ZERO:
-		h.auto_dir = Iso.to_screen(run_from.x, run_from.y).normalized()
+		_go(Iso.to_screen(run_from.x, run_from.y).normalized())
 		return
-	h.auto_dir = Vector2.ZERO
+	_go(Vector2.ZERO)
 	h.auto_attack = false
 	h.auto_whirl = false
 	if best == null:
 		var back: Vector2 = _here - h.world
 		if back.length() > 1.5:
-			h.auto_dir = Iso.to_screen(back.x, back.y).normalized()
+			_go(Iso.to_screen(back.x, back.y).normalized())
 		return
 	var to: Vector2 = best.world - h.world
 	if bd > 1.7 and bold:
-		h.auto_dir = Iso.to_screen(to.x, to.y).normalized()
+		_go(Iso.to_screen(to.x, to.y).normalized())
 	if bd <= 2.1:
 		h._turn(to.normalized())
 		h.auto_attack = true
@@ -407,9 +424,9 @@ func _film() -> void:
 			if t > float(k[3]) * 0.42:
 				_fight(dt)
 			else:
-				h.auto_dir = Vector2.from_angle(t * 1.4) if k[0] in ["dune_grub", "dune_archer"] else Vector2.ZERO
+				_go(Vector2.from_angle(t * 1.4) if k[0] in ["dune_grub", "dune_archer"] else Vector2.ZERO)
 			h.life = maxf(h.life, h.max_life * 0.5)
-		h.auto_dir = Vector2.ZERO
+		_go(Vector2.ZERO)
 		h.auto_attack = false
 		h.auto_whirl = false
 		for m in S.list:
@@ -430,7 +447,7 @@ func _film() -> void:
 		t += dt
 		_fight(dt)
 		h.life = maxf(h.life, h.max_life * 0.4)
-	h.auto_dir = Vector2.ZERO
+	_go(Vector2.ZERO)
 	h.auto_attack = false
 	h.auto_whirl = false
 	await M._wait(0.5)
