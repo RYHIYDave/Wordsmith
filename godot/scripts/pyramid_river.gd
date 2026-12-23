@@ -217,7 +217,7 @@ func _put(n: int, k: String, p: Vector2, f: Vector2, c: Color) -> void:
 
 # --- the crocodile ---
 
-const CROC_FAST := 5.4
+const CROC_FAST := 7.2
 func _crocodile(n: int, h: Vector2, dt: float) -> int:
 	var L: Array = F.land["croc"]
 	var a := Vector2(L[0], L[1])

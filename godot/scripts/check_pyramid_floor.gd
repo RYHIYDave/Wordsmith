@@ -13,6 +13,7 @@
 ##   walls   every painting with him before it, and the wall half way to the next
 ##   heads   (the first laying) past the pharaoh's wall and the boat's, nobody else there (with --write-movie)
 ##   places  eight places of the first laying, always the same
+##   walk    (the first laying) the floor in a minute, and some seconds of the salt flat (with --write-movie)
 ##   again   he falls to the pharaoh, wakes outside, and goes in again: the king and his hall whole (twice over)
 ##   cost    the worst screens' draw calls and pictures held
 extends RefCounted
@@ -59,6 +60,7 @@ func run(main, hero, d: String) -> void:
 		"pit": await _pit_film()
 		"places": await _places()
 		"again": await _again()
+		"walk": await _walk_film()
 		_: await _stills()
 	print("PYRAMID DONE%s" % ("" if _bad == 0 else ": %d WRONG" % _bad))
 
@@ -848,6 +850,108 @@ func _film() -> void:
 	await _until(5.5, [Vector2(105.5, 94), Vector2(105.5, 88), Vector2(106.5, 84), Vector2(108, 82), Vector2(108.6, 81.4)], 0.0)
 	await M._wait(3.6)
 	RenderingServer.frame_post_draw.disconnect(_frame)
+
+
+## THE FLOOR IN A MINUTE, a player's hero on it: in, the river, the wall that steps down, the first mirror, the beam's passage and the crocodile, a hall
+## with its pond, the gold door; then the salt flat with its true folk.
+func _walk_film() -> void:
+	h.unhurt = true
+	DirAccess.make_dir_recursive_absolute(dir + "/film")
+	for id in P._packs:
+		if P._packs[id]["name"] in ["a1b", "a4"]:
+			for m in P._packs[id]["all"]:
+				if is_instance_valid(m):
+					M._monsters.take_off(m)
+	await _at(Vector2(19.5, 18.5), 0.1)
+	RenderingServer.frame_post_draw.connect(_frame)
+	M.loot.msgs.clear()
+	M._hud.floor_card_for("pyramid_floor")
+	print("PYRAMID film: in")
+	await _until(4.2, [Vector2(24, 18.5), Vector2(27, 18.5)], 5.0, true)
+	# round the corner where the paint begins, and down the river
+	_kill_near(12.0)
+	await _at(Vector2(48.3, 24.0), 0.05)
+	for id in P._packs:
+		if P._packs[id]["name"] in ["a2", "a3"]:
+			for m in P._packs[id]["all"]:
+				if is_instance_valid(m):
+					M._monsters.take_off(m)
+	print("PYRAMID film: the river")
+	await _until(8.6, [Vector2(48.3, 31), Vector2(48, 34.2), Vector2(41, 34.4), Vector2(34, 34.6), Vector2(27, 34.6), Vector2(23.4, 34.8)], 0.0)
+	print("PYRAMID film: the wall steps down")
+	await _until(1.6, Vector2(23.2, 35.2), 0.0)
+	await _until(6.5, Vector2(26, 35), 8.0, true)
+	# the first hall: its pond, the mirror struck in the fight, the beam across them
+	_kill_near(16.0)
+	await _at(Vector2(20.6, 49.6), 0.05)
+	print("PYRAMID film: the first mirror")
+	await _until(3.6, Vector2(24.6, 56.6), 5.0, true)
+	for k in 3:
+		await _until(1.5, P._mirrors[0]["at"] + Vector2(0, 1.2), 2.2)
+		h._turn(Vector2(0, -1))
+		h.auto_attack = true
+		await M._wait(0.45)
+		h.auto_attack = false
+		if int(P._mirrors[0]["i"]) == int(P._mirrors[0]["right"]):
+			break
+		await _until(0.9, Vector2(27.5, 58.5), 4.0, true)
+	await _aim(0)
+	_set_right([0])
+	await _until(1.6, Vector2(33, 56.9), 2.4)
+	# along the beam: the crocodile under him, then a pack coming down it
+	for id in P._packs:
+		if P._packs[id]["name"] in ["b1", "b1b", "hall1c"]:
+			for m in P._packs[id]["all"]:
+				if is_instance_valid(m):
+					M._monsters.take_off(m)
+	_kill_near(12.0)
+	print("PYRAMID film: the crocodile")
+	await _until(5.2, [Vector2(40, 57.4), Vector2(47, 57.4), Vector2(54, 57.2), Vector2(58, 57.2)], 0.0)
+	print("PYRAMID film: a hall with its pond")
+	await _until(6.4, [Vector2(62, 57.0), Vector2(67, 57.4), Vector2(69, 57.6)], 7.0, true)
+	# the last hall and the door
+	_kill_near(20.0)
+	_set_right([0, 1])
+	await _at(Vector2(99, 103.6), 0.05)
+	print("PYRAMID film: the gold door")
+	await _until(3.2, Vector2(103.8, 104), 5.0, true)
+	for k in 4:
+		if P._door_open:
+			break
+		await _until(1.0, P._mirrors[5]["at"] + Vector2(-0.6, 1.1), 2.0)
+		h._turn(Vector2(0.4, -1).normalized())
+		h.auto_attack = true
+		await M._wait(0.45)
+		h.auto_attack = false
+		await M._wait(0.3)
+	await _aim(5)
+	await _until(1.4, Vector2(106.8, 100), 2.0)
+	_set_right([0, 1, 5])
+	_kill_near(9.0)
+	await _until(3.4, [Vector2(105.5, 97), Vector2(105.5, 92.5)], 0.0)
+	RenderingServer.frame_post_draw.disconnect(_frame)
+	# the salt flat: a swarm, then the priests
+	M.go_to("salt", "start")
+	await M._wait(1.6)
+	var S = M.desert
+	h.unhurt = true
+	for place in ["scarab", "priest"]:
+		var id = S._packs.keys().filter(func(k): return S.land["waits"][str(k)].get("place", "") == place)[0]
+		var w: Dictionary = S.land["waits"][str(id)]
+		var c := Vector2(w["x"], w["y"])
+		for m in M._monsters.list.duplicate():
+			if is_instance_valid(m) and not m.boss and m.pack_id != id and m.world.distance_to(c) < 26.0:
+				M._monsters.take_off(m)
+		h.world = M._free_near(c + (Vector2(7, 1) if place == "scarab" else Vector2(5.5, 3.5)))
+		h.home = h.world
+		await M._wait(0.1)
+		if place == "scarab":
+			M.loot.msgs.clear()
+		RenderingServer.frame_post_draw.connect(_frame)
+		print("PYRAMID film: the salt flat's %s" % place)
+		await _until(4.4, c, 5.0, true)
+		RenderingServer.frame_post_draw.disconnect(_frame)
+	print("PYRAMID film over at frame %d" % (Engine.get_process_frames() - _n0))
 
 
 ## THE MIRRORS CATCHING: he fights beside each till it has caught, the ways between them cut.

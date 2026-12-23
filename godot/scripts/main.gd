@@ -2487,8 +2487,6 @@ var pyramid:
 	get: return desert if place == "pyramid_floor" else null
 var salt:
 	get: return desert if place == "salt" else null
-var oasis:
-	get: return desert if place == "oasis" else null
 
 
 ## Lay a place out, and set him down in it: `arrive` says where (the town's start, the foot of floor 1's gate, the top of

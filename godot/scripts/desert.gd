@@ -33,12 +33,10 @@ const PLACES := {
 	"oasis_town": {"say": "town", "n": 2, "name": "THE OASIS TOWN", "script": "oasis_town.gd", "own": true, "plain": "canyon_snake", "boss": "djinn", "song": "f11", "fog": true, "corners": 0.3, "veil": 0.0},
 	"pyramid_floor": {"say": "pyramid", "n": 3, "name": "THE PYRAMID", "script": "pyramid_floor.gd", "own": true, "boss": "pharaoh2", "song": "f13", "fog": false, "corners": 0.25, "veil": 0.0},
 	"salt": {"say": "salt", "n": 4, "name": "THE SALT FLAT", "script": "salt.gd", "own": true, "boss": "saltworm", "song": "f15", "fog": false, "corners": 0.3},
-	# (the town's first look, five stills: no floor)
-	"oasis": {"say": "oasis", "n": -1, "script": "oasis.gd", "song": "", "fog": false, "corners": 0.3, "veil": 0.0},
 }
 ## What hangs on DESERT, each turned off alone by its own argument (`--ownfolk=0`: the stand-ins): [script, its switch].
 const HANGS := {
-	"ownfolk": ["dunefolk/folk.gd", "ON"], "sandking": ["act4/sandking.gd", "SANDKING_ON"], "oasis": ["oasis.gd", "OASIS"],
+	"ownfolk": ["dunefolk/folk.gd", "ON"], "sandking": ["act4/sandking.gd", "SANDKING_ON"], "oasis": ["oasis_town.gd", "OASIS"],
 	"saltflat": ["salt.gd", "DESERT"], "saltfight": ["salt.gd", "FIGHT"],
 	"flood": ["flood_spirit.gd", "FLOOD"], "djinn": ["djinn.gd", "DJINN"], "pharaoh2": ["pharaoh2.gd", "PHARAOH_2"],
 	# (the bosses' entrances, boss_cines/)
@@ -47,8 +45,8 @@ const HANGS := {
 	"pharaoh2intro": ["boss_cines/pharaoh2.gd", "PHARAOH2_INTRO"],
 }
 ## (the place that is there only while its own switch is on)
-const NEEDS := {"oasis_town": "oasis", "oasis": "oasis", "salt": "saltflat"}
-const CHECKS := {"dunes": "check_dunes.gd", "canyon": "check_canyon.gd", "oasistown": "check_oasis_town.gd", "oasis": "check_oasis.gd", "pyramidfloor": "check_pyramid_floor.gd",
+const NEEDS := {"oasis_town": "oasis", "salt": "saltflat"}
+const CHECKS := {"dunes": "check_dunes.gd", "canyon": "check_canyon.gd", "oasistown": "check_oasis_town.gd", "pyramidfloor": "check_pyramid_floor.gd",
 	"salt": "check_salt.gd", "saltmoves": "check_salt_moves.gd", "saltfight": "check_salt_fight.gd", "sandking": "check_sandking.gd", "dunefolk": "check_dunefolk.gd", "townfolk": "check_townfolk.gd",
 	"canyonfolk": "check_canyonfolk.gd", "tombfolk": "check_tombfolk.gd", "tombmoves": "check_tombmoves.gd", "tomb": "check_tomb.gd", "saltfolk": "check_salt_folk.gd", "saltland": "check_salt_land.gd", "pharaoh2": "check_pharaoh2.gd", "flood": "check_flood.gd", "djinn": "check_djinn.gd", "desert": "check_desert.gd"}
 ## HOW STRONG THEY ARE, one rule for the five: a place's plain monster is set at floor 20's plain one (LAST: the middle one's life and

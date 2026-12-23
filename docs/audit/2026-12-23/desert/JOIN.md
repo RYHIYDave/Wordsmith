@@ -10,8 +10,8 @@ One switch: `desert.gd DESERT`, off. `--desert=1 --place=dunes|canyon|town|pyram
 | 21 | the open dunes: `dunes`, `_n1`, `_n2` | its own six (`dunefolk/`) | The Buried Crown (`sandking`) | in | 281 | 65 |
 | 22 | the slot canyon: `canyon`, `_n1`, `_n2` | its own four and three of the dunes' (`canyonfolk/`) | The Drowned Drover (`flood`) | in | 236 | 114 to 116 |
 | 23 | the oasis town: `oasis_town`, `_n1`, `_n2` | its own four, a rider, two of the canyon's (`townfolk/`) | The Fire Djinn (`djinn`) | in | 292 | 119 to 129 |
-| 24 | the pyramid: `pyramid_floor`, `_n1`, `_n2` | its own five (`tombfolk/`: mummies, scarabs, cobras, priests, the guardian); STAND-INS for the guards and bowmen of its packs (boneward, archer) | The Pharaoh (`pharaoh2`) | in (`pharaoh2intro`) | 360, five flasks | 98 to 104 |
-| 25 | the salt flat: `salt`, one | its own three (`saltfolk/`), the dunes' giant; the dunes' JACKALS stand in for the scarabs and jackal priests | The Thirst (`saltworm`) | in | he comes as the hero walks in | 73 to 116; the hero won three fights of four when last weighed |
+| 24 | the pyramid: `pyramid_floor`, `_n1`, `_n2` | its own five (`tombfolk/`: mummies, scarabs, cobras, priests, the guardian), the town's guards dead longer; its ground a painted river (`pyramid_river.gd`) | The Pharaoh (`pharaoh2`) | in (`pharaoh2intro`) | 360, five flasks | 98 to 104 |
+| 25 | the salt flat: `salt`, one | its own three (`saltfolk/`), the dunes' giant, the pyramid's scarabs and jackal priests with salt on them | The Thirst (`saltworm`) | in | he comes as the hero walks in | 73 to 116; the hero won three fights of four when last weighed |
 
 "To the boss" is the first laying walked and fought by the level select's Warrior of that floor on the autopilot; "he lives" a careful Warrior.
 
@@ -60,13 +60,20 @@ entrance but the Headsman's and the Chained One's are off (`boss_cine.gd`, `boss
 
 ## Not in yet
 
-- STAND-INS LEFT: the dunes' jackals for the salt flat's 46 scarabs and 17 jackal priests (`place` in `assets/salt/monsters.json`): the pyramid has
-  both now, but its scarabs go by the pyramid's own swarm (`pyramid_floor.gd _tomb`), so they do not simply move over. The pyramid's guards, bowmen.
 - THE FIRST PHARAOH (art/desert-pharaoh) IS TURNED DOWN AND OUT: nothing of him comes back in. The one that stands there is art/desert-pharaoh-2
   953a326b ("PHARAOH 2: DONE"). Tuned there for floor 13's hero (`pharaoh2.gd` HARD 1.35, LIFE 13,600); here 1.4 and 34,000: to be set again if
-  floor 24's hero changes. He cannot be fought again after a fall yet: he is laid by his room, not by the floor's list, and `remake` does not know him.
+  floor 24's hero changes. After a fall he and his hall are laid anew (`pyramid_floor.gd again`; checked by `--only=pyramidfloor --pyramid=again`).
 - Songs of the desert's own: borrowed from floors 7, 8, 11, 13, 15.
-- The town's first look (`assets/oasis`, 3.2 MB) is still there, and no floor uses it.
+
+## The painted river (floor 24)
+
+- `src/art/pyramid_river.ts` paints it for every dot of open ground; `pyramid_floor.ts` STUFF, TONES hold its colours (the half light is blue and violet;
+  what the sun lies on turns gold). Bake: `WS_PYRAMID=0|1|2 npx tsx tools/godot_pyramid_floor.ts ground 0 1`, and `things`, `data` (a minute for all).
+- The light before the beam (shafts, bowls of fire) is IN the ground's picture; what stands and hangs of it is `pyramid_river.gd`'s. The beam is the
+  shader's (`pyramid_floor.gd` LIGHT), in hard steps.
+- The fish keep to `water.bin.gz`; the crocodile's stretch is `croc` in `floor.json`, never one with a trap in it.
+- The guards' colours: `tools/tomb_guard_pal.py`, again whenever the town's guard is baked anew.
+- `--pyramid=places`: eight places, always the same, to lay beside another day's. The walk fought without pictures, many times faster: `--headless`.
 
 ## If a phone is slow
 

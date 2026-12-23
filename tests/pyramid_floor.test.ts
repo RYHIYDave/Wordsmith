@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { SIGHT, TALL } from '../src/art/pyramid';
 // (one laying a run: WS_PYRAMID=0, 1, 2)
 import { FIGURES_ON, H, LAY, MIRRORS_ON, PAINTINGS, PATCHES, PIERS, RANKS, RUNS, STUFF, STUMPS, W, dotAt, heightOf, inRow, isFloor } from '../src/art/pyramid_floor';
+import * as F from '../src/art/pyramid_floor';
 
 test('nothing of the ground hides whoever stands on any tile of the floor', () => {
   for (let y = 0; y < H; y++)
@@ -70,4 +71,16 @@ test('the first mirror\'s first notch throws the sun through a pack that waits',
   const along = (p[1] - m.x) * a + (p[2] - m.y) * b, off = Math.abs((p[1] - m.x) * b - (p[2] - m.y) * a);
   assert.ok(along > 6 && off < 0.8, `${along.toFixed(1)} along it, ${off.toFixed(1)} off it`);
   for (let t = 0.5; t < along; t += 0.25) assert.ok(isFloor(Math.floor(m.x + a * t), Math.floor(m.y + b * t)), 'a wall between');
+});
+
+test('the painted river: the crocodile swims in whole water with no trap in it, and every school of fish stands in paint', () => {
+  const [ax, ay, bx, by] = F.FLOW.croc;
+  assert.ok(Math.hypot(bx - ax, by - ay) > 12);
+  for (let k = 0; k <= 26; k++) {
+    const x = ax + ((bx - ax) * k) / 26, y = ay + ((by - ay) * k) / 26;
+    assert.ok(F.FLOW.water(x, y), `no water at ${x}, ${y}`);
+    assert.ok(F.PLATES.every((p) => x < p.x - 0.5 || x > p.x + p.w + 0.5 || y < p.y || y > p.y + p.h) && F.BLADES.every((b) => Math.hypot(b.x - x, b.y - y) > 1));
+  }
+  assert.ok(F.FLOW.schools.length > 40);
+  for (const [x, y] of F.FLOW.schools) assert.ok(F.FLOW.water(x, y));
 });

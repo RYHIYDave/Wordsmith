@@ -369,7 +369,7 @@ for (const b of extra) {
 }
 const none: Block[] = [];
 /** THE RIVER ITSELF, and the lamps. */
-export const FLOW: River = river({ W, H, rects: RECTS, floor: isFloor, runs: RUNS, piers: PIERS, mirrors: MIRRORS_ON, statues: LAY.statues, way: LAY.way });
+export const FLOW: River = river({ W, H, rects: RECTS, floor: isFloor, runs: RUNS, piers: PIERS, mirrors: MIRRORS_ON, statues: LAY.statues, way: LAY.way, traps: [...PLATES.map((p) => [p.x + p.w / 2, p.y + p.h / 2] as const), ...BLADES.map((b) => [b.x, b.y] as const)] });
 
 export function dotAt(px: number, py: number): Dot {
   const a = (px + 0.5) / 32, b = (py + 0.5) / 16;

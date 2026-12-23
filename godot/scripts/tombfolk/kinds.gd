@@ -8,8 +8,8 @@ const DIR := "res://assets/tombfolk"
 const STANDS_IN := {"skeleton": "tomb_mummy", "rubbling": "tomb_scarab", "scorpion": "tomb_cobra", "priest": "tomb_priest", "qgolem": "tomb_guardian"}
 ## (what of its kind is its own, not the stand-in's; `life`: so many times the stand-in's)
 const OWN := {
-	"tomb_mummy": {"name": "Shambling Mummy", "radius": 0.3, "speed": 1.3, "life": 1.25, "size": "small"},
-	"tomb_scarab": {"name": "Scarabs", "radius": 0.26, "speed": 2.9, "life": 1.6, "size": "small"},
+	"tomb_mummy": {"name": "Shambling Mummy", "radius": 0.3, "speed": 1.3, "life": 1.45, "size": "small"},
+	"tomb_scarab": {"name": "Scarabs", "radius": 0.26, "speed": 2.9, "life": 1.3, "size": "small"},
 	"tomb_cobra": {"name": "Tomb Cobra", "radius": 0.36, "speed": 1.9, "life": 1.4, "size": "small"},
 	"tomb_priest": {"name": "Jackal Priest", "radius": 0.32, "speed": 0.95, "life": 1.3, "size": "small"},
 	"tomb_guardian": {"name": "Stone Guardian", "radius": 0.7, "speed": 0.95, "life": 4.0, "size": "large"},

@@ -22,6 +22,8 @@ export interface Ground {
   mirrors: readonly { x: number; y: number }[];
   statues: readonly { wall: 'x' | 'y'; at: number; from: number; to: number }[];
   way: readonly (readonly [number, number])[];
+  /** (the plates and the blades: middle) */
+  traps: readonly (readonly [number, number])[];
 }
 const ROOMS = ['hall1', 'hall2', 'hall3', 'store', 'tomb'];
 const BANK = 0.8, KERB = 0.13;
@@ -203,8 +205,8 @@ export function river(G: Ground): River {
     const q = tree(u - (i + 0.5) * step, foot - (flat ? cy : cx), high, Math.min(wide, step * 0.98), i + (flat ? 0 : 1));
     return { d: q ? gild(q, rich) : ground, water: false };
   };
-  // THE CROCODILE's stretch: the longest painted passage past the first hall
-  const long = [...lanes].filter((l) => l.skin === 'paint' && !l.name.startsWith('neck')).sort((a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h))[0];
+  // THE CROCODILE's stretch: the longest painted passage that has no trap in its floor
+  const long = [...lanes].filter((l) => l.skin === 'paint' && !G.traps.some(([x, y]) => has(l, x, y))).sort((a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h))[0];
   const m = (long.along === 'x' ? long.x + long.w / 2 : long.y + long.h / 2);
   const c0: [number, number] = long.along === 'x' ? [m - 6.5, long.mid] : [long.mid, m - 6.5], c1: [number, number] = long.along === 'x' ? [m + 6.5, long.mid] : [long.mid, m + 6.5];
   // (its water is whole: nothing worn, no boat, no sand)

@@ -249,9 +249,9 @@ if (all || args[0] === 'data') {
     mummy: { from: 'floor1v4', kind: 'skeleton', name: 'Shambling Mummy', life: 175, dmg: 22, speed: 1.9, xp: 22 },
     scarab: { from: 'floor6v3', kind: 'rubbling', name: 'Scarab', life: 80, dmg: 14, speed: 2.5, xp: 11 },
     cobra: { from: 'floor8v3', kind: 'scorpion', name: 'Tomb Cobra', life: 300, dmg: 30, speed: 2.0, xp: 40 },
-    guard: { from: 'floor4v3', kind: 'boneward', name: 'Cursed Guard', life: 260, dmg: 28, speed: 1.8, xp: 32 },
+    guard: { from: 'floor4v3', kind: 'boneward', name: 'Cursed Guard', life: 390, dmg: 28, speed: 1.8, xp: 32 },
     // (the bowmen's places: young cobras, and in the last hall one priest more)
-    asp: { from: 'floor8v3', kind: 'scorpion', name: 'Tomb Cobra', life: 125, dmg: 24, speed: 2.0, xp: 22 },
+    asp: { from: 'floor8v3', kind: 'scorpion', name: 'Tomb Cobra', life: 210, dmg: 26, speed: 2.0, xp: 22 },
     priest: { from: 'floor4v3', kind: 'priest', name: 'Jackal Priest', life: 280, dmg: 26, speed: 1.7, xp: 48 },
     guardian: { from: 'floor6v3', kind: 'qgolem', name: 'Stone Guardian', life: 3200, dmg: 66, speed: 1.1, xp: 400 },
   };

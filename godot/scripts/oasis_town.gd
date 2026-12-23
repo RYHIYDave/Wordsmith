@@ -1,5 +1,5 @@
 ## THE OASIS TOWN, OVERRUN, the desert's third floor (src/art/oasis_town.ts laid it, tools/godot_oasis_town.ts baked it:
-## assets/oasis_town/). Behind oasis.gd OASIS: off, nothing here is ever made (`--oasis=1`; main.gd _build, the place "oasis_town").
+## assets/oasis_town/). Behind OASIS: off, nothing here is ever made (`--oasis=1`; main.gd _build, the place "oasis_town").
 ## Built as the open dunes are (desert.gd, on art/desert-dunes), and with the same names, so that main.gd holds either in `desert`.
 ##   THE GROUND AND WHAT STANDS come in by blocks round him (512 dots a side, a byte a dot, each block with its own 255 colours); what
 ##     stands is slices among the figures, by how far forward each is. One that stands before him, or before a foe near him, turns
@@ -16,6 +16,9 @@
 ##   WHAT LIVES THERE (_live), never in anyone's way: cats on the roofs that run from fire, doves that go up as he comes, washing on
 ##     lines over the roofs that catches as the cloths do.
 extends Node2D
+
+## PICTURES FIRST: off until the yes (it hangs on the desert's: desert.gd HANGS).
+static var OASIS := false
 
 const Iso := preload("res://scripts/iso.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
