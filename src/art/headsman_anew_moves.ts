@@ -147,6 +147,12 @@ const AIR: Readonly<Record<string, readonly (readonly [number, number, number, n
   attack: [[0.5, 0.86, -1500, -500]], dashL: [[0.08, 0.44, 0, -2300]], dashR: [[0.08, 0.44, 0, 2300]],
   flurry: [[0.44, 0.76, -1500, -700], [0.88, 1.22, -900, 1500], [1.36, 1.7, -1500, -700]], wheel: [[0.6, 1.76, -1300, 0]], vault: [[0.56, 0.9, -700, 0], [0.94, 1.3, -1800, 0], [1.34, 1.6, -1100, 0]],
 };
+/** The coat laid out behind him while he goes through it: quick to rise, slower to fall. */
+const rushOf = (air: readonly (readonly [number, number, number, number])[]) => (t: number): readonly [number, V3] => {
+  let K = 0, d: V3 = [0, 0, 0];
+  for (const [a, b, x, y] of air) { const k = ez((t - a + 0.03) / (0.4 * (b - a))) * (1 - ez((t - b + 0.04) / 0.3)) * Math.min(1, 0.25 + Math.hypot(x, y) / 1900); K = Math.max(K, k); d = add(d, mul(norm([x, y, 0]), k)); }
+  return [K, norm(d, [-1, 0, 0])];
+};
 const last = (h: Hung[]): Hung => h[h.length - 1];
 export function hungOf(list: string): Hung[] {
   const m = HA_MOVES[list], base: ClothWay = { n: m.n, fps: m.fps, loop: m.loop, bones: tallOf };
@@ -159,7 +165,7 @@ export function hungOf(list: string): Hung[] {
   if (list === 'die') return clothOf(list, M, m.mv, { ...base, from: idle, body: sunk, gone: goneAt, wind: (t) => (t > HA_DIE.still - 0.1 ? [900 * Math.max(0, 1 - (t - HA_DIE.still + 0.1) / 0.62), 700 * Math.max(0, 1 - (t - HA_DIE.still + 0.1) / 0.62), 380] : [-20, 0, 0]) });
   if (list === 'heavy') return clothOf(list, M, m.mv, { ...base, from: idle, to: idle, body: spun });
   const air = AIR[list];
-  return clothOf(list, M, m.mv, { ...base, from: idle, to: idle, wind: air ? (t) => { const w = air.reduce<V3>((s, [a, b, x, y]) => { const k = t < a || t > b ? 0 : Math.sin(((t - a) / (b - a)) * Math.PI); return [s[0] + x * k, s[1] + y * k, 0]; }, [0, 0, 0]); return [w[0] - 20, w[1] + 20 * Math.sin(t * 5), 0]; } : undefined, shift: [sx * TILE3, sy * TILE3] });
+  return clothOf(list, M, m.mv, { ...base, from: idle, to: idle, wind: air ? (t) => { const w = air.reduce<V3>((s, [a, b, x, y]) => { const k = t < a || t > b ? 0 : Math.sin(((t - a) / (b - a)) * Math.PI); return [s[0] + x * k, s[1] + y * k, 0]; }, [0, 0, 0]); return [w[0] - 20, w[1] + 20 * Math.sin(t * 5), 0]; } : undefined, rush: air && rushOf(air), shift: [sx * TILE3, sy * TILE3] });
 }
 /** A moment of his with his body made tall (art/headsman_anew_tall.ts): his hands and his axe as his moves have them. */
 function tallMoment(o: Moment): Moment {

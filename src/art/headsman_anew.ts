@@ -156,6 +156,7 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
   const hood = b.stuff({ ramp: HOOD, gain: 1.6, lift: -0.09, edge: true, whole: 4 });
   // (the mantle's own)
   const caped = b.stuff({ ramp: HOOD, gain: 1.5, lift: -0.12, edge: true, whole: 5, seam: 1.4 });
+  const ridge = b.stuff({ ramp: HOOD, gain: 1.6, lift: 0.07, bold: 1.5, edge: true });
   const wrap = b.stuff({ ramp: WRAP, gain: 1.35, lift: -0.02, edge: true, whole: 3 });
   const hands = b.stuff({ ramp: WRAP, gain: 1.35, lift: 0.04, bold: 1.6, edge: true });
   const wood = b.stuff({ ramp: WOOD, gain: 1.3, lift: -0.08, bold: 1.7 });
@@ -176,8 +177,8 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
     if (man) {
       b.loft(`leg${S}`, sleeve, [limbRing(hip, ud, ref, 5.6, 5.2, 6, 30), limbRing(lerp3(hip, knee, 0.5), ud, ref, 5.0, 4.5, 6, 30), limbRing(at3(knee, ud, -1), norm(add(ud, sd)), ref, 4.4, 4.1, 6, 30), limbRing(at3(knee, sd, 4), sd, ref, 4.3, 4.0, 6, 30)], { cap: [true, true], dk: (i) => (i === 1 ? 0.05 : -0.02) });
     }
-    // (the boot: its cuff, the calf, the ankle)
-    b.loft(`boot${S}`, wrap, Array.from({ length: 9 }, (_, i) => { const k = i / 8, w0 = [4.3, 4.5, 4.6, 4.4, 4.0, 3.5, 3.1, 2.9, 3.2][i] + (i % 2) * 0.35; return limbRing(at3(lerp3(knee, ankle, 0.1 + 0.9 * k), sd, k), sd, ref, w0, w0 * 0.93, 7); }), { back: black, cap: [man, true], dk: (i, j) => (i % 2 ? -0.02 : 0.07) + (j === 0 ? 0.03 : 0) });
+    // (the boot: its cuff, the calf, the ankle; with nobody in it, it slumps)
+    b.loft(`boot${S}`, wrap, Array.from({ length: 9 }, (_, i) => { const k = i / 8, w0 = [4.3, 4.5, 4.6, 4.4, 4.0, 3.5, 3.1, 2.9, 3.2][i] + (i % 2) * 0.35; return limbRing(at3(lerp3(lerp3(knee, ankle, 0.66 * gone), ankle, 0.1 + 0.9 * k), sd, k), sd, ref, w0, w0 * 0.93, 7); }), { back: black, cap: [man, true], dk: (i, j) => (i % 2 ? -0.02 : 0.07) + (j === 0 ? 0.03 : 0) });
     const fwd = norm(sub(toe, heel), [1, 0, 0]);
     const side3 = norm(Math.abs(fwd[2]) < 0.95 ? [-fwd[1], fwd[0], 0] : cross(hu, fwd), [0, 1, 0]);
     const steep = clamp((Math.abs(fwd[2]) - 0.35) / 0.4), up3 = norm(add(mul([0, 0, 1], 1 - steep), mul(cross(fwd, side3), steep)), [0, 0, 1]);
@@ -200,16 +201,16 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
       b.tri(`skirt${S}`, coat, g[i][j], g[i + 1][j], g[i + 1][j + 1], dk, lining, undefined, no);
       b.tri(`skirt${S}`, coat, g[i][j], g[i + 1][j + 1], g[i][j + 1], dk, lining, undefined, no);
     }
-    // (hard narrow cold lights down its folds; and its split edges, before and behind, scuffed pale)
+    // (hard narrow cold lights down its folds)
     const strip = (j: number, wd: number, m: number, up: number, from: number): void => {
-      const row = g.map((q, i) => { const a = q[Math.max(0, j - 1)], c = q[Math.min(COLS - 1, j + 1)], e = norm(sub(c, a)), v = norm(sub(g[Math.min(ROWS - 1, i + 1)][j], g[Math.max(0, i - 1)][j])), o = norm(cross(v, e)), k = wd * (m === scuff ? 1 : 0.55 + 0.45 * Math.sin(i * 1.7 + j)); return [at3(q[j], e, j === 0 ? 0 : -k, o, up), at3(q[j], e, j === COLS - 1 ? 0 : k, o, up)]; });
+      const row = g.map((q, i) => { const a = q[Math.max(0, j - 1)], c = q[Math.min(COLS - 1, j + 1)], e = norm(sub(c, a)), v = norm(sub(g[Math.min(ROWS - 1, i + 1)][j], g[Math.max(0, i - 1)][j])), o = norm(cross(v, e)), k = wd * (0.55 + 0.45 * Math.sin(i * 1.7 + j)); return [at3(q[j], e, j === 0 ? 0 : -k, o, up), at3(q[j], e, j === COLS - 1 ? 0 : k, o, up)]; });
       b.loft(`strip${S}${j}`, m, row.slice(from), { open: true, back: lining });
     };
     for (const j of [1, 4, 7]) strip(sd > 0 ? j : COLS - 1 - j, 0.75, cold, 0.45, 1);
-    strip(0, 0.7, scuff, 0.3, 3); strip(COLS - 1, 0.7, scuff, 0.3, 3);
-    // (its hem's thickness: a pale worn lip)
+    // (its hem: dark and wet, a cold light on it here and there)
     const hem = g[ROWS - 1], up = g[ROWS - 2];
-    b.loft(`hem${S}`, scuff, [hem.map((p, j) => lerp3(p, up[j], 0.09)), hem.map((p, j) => at3(p, norm(sub(p, up[j])), 0.7))].map((r) => r.map((p, j) => at3(p, norm(sub(p, at3(beltOf(s), [0, 0, 1], p[2] - beltOf(s)[2])), hf), 0.7 + 0 * j))), { open: true, back: lining, dk: () => 0.12 });
+    const lip = (k: number): V3 => { const j = Math.min(COLS - 2, Math.floor(k)), p = lerp3(hem[j], hem[j + 1], k - j); return at3(p, norm(sub(p, at3(beltOf(s), [0, 0, 1], p[2] - beltOf(s)[2])), hf), 0.7); };
+    for (const k0 of sd > 0 ? [2.1, 6.3] : [3.4]) { const k = sd > 0 ? k0 : COLS - 1 - k0 - 0.7, v = norm(sub(up[Math.round(k)], hem[Math.round(k)])); b.loft(`hem${S}${k0}`, cold, [[lip(k), at3(lip(k), v, 1.3)], [lip(k + 0.35), at3(lip(k + 0.35), v, 1.5)], [lip(k + 0.7), at3(lip(k + 0.7), v, 1.1)]], { open: true, back: cold }); }
   }
 
   // --- HIS TRUNK: the coat close over it, a high collar, the belt, the strap slantwise ----------------------------------------------------------
@@ -309,7 +310,7 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
     }
   }
 
-  // --- THE HOOD: tall, deep, empty; its brow a heavy fold; and THE PEAK, fallen over behind -----------------------------------------------------------
+  // --- THE HOOD: close on the skull; behind it falls from the crown straight onto the shoulders -----------------------------------------------------------
   {
     const H = x.hood;
     let [ff, fl, fu] = H ? [H.f, H.l, H.u] : s.face;
@@ -330,9 +331,20 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
     b.loft('hood', hood, cap.map(([x0, hw, up, dn, z], i) => O(x0, hw, up, dn, z, i > 3 ? 0.5 : 0, 0.12)).reverse(), { cap: [false, true], dk: (i, j) => (i < 4 ? [0.03, -0.07, -0.03, 0.03, -0.07, -0.03, 0, 0, 0, -0.03, -0.07, 0.04, 0.02, -0.06][j] : -0.03) });
     // (one coarse seam over the crown, from the brow to the nape: a ridge, and its stitches across it)
     {
-      const over = [[6.6, 6.6], [4.4, 8.2], [0.8, 9.1], [-2.4, 9.0], [-5.2, 7.4], [-7.0, 4.0]] as const, C = over.map(([d, u]) => at3(c, ff, d, fu, u));
-      b.loft('seam', caped, C.map((p) => [at3(p, fl, -0.75), at3(p, fu, 0.65, ff, 0.1), at3(p, fl, 0.75)]), { open: true, dk: () => 0.06 });
-      for (let i = 0; i < 9; i++) { const u = (i + 0.5) / 9 * (C.length - 1), k = Math.floor(u), p = lerp3(C[k], C[k + 1], u - k), v = norm(sub(C[k + 1], C[k])); b.block(`stitch${i}`, caped, at3(p, norm(sub(p, c)), 0.45), mul(fl, 1.9), mul(v, 0.42), mul(norm(sub(p, c)), 0.35), -0.2); }
+      const over = [[6.6, 6.6], [4.4, 8.2], [0.8, 9.1], [-2.4, 9.2], [-5.6, 8.2], [-7.9, 5.2], [-9.0, 0.6], [-9.3, -4.6]] as const, C = over.map(([d, u]) => at3(c, ff, d, fu, u));
+      b.loft('seam', ridge, C.map((p, i) => { const o = norm(sub(p, at3(c, ff, -1.5))), h = [0.7, 1.4, 1.7, 1.7, 1.7, 1.6, 1.4, 0.6][i]; return [at3(p, fl, -1.15), at3(p, o, h), at3(p, fl, 1.15)]; }), { open: true, dk: (_i, j) => (j ? 0.06 : -0.1) });
+      for (let i = 0; i < 11; i++) { const u = (i + 0.5) / 11 * (C.length - 1), k = Math.floor(u), p = lerp3(C[k], C[k + 1], u - k), v = norm(sub(C[k + 1], C[k])); b.block(`stitch${i}`, caped, at3(p, norm(sub(p, c)), 0.45), mul(fl, 1.9), mul(v, 0.42), mul(norm(sub(p, c)), 0.35), -0.2); }
+    }
+    // THE LEATHER BEHIND: from the crown over the nape straight down onto his shoulders, one piece with the mantle, in three hard folds: no neck is seen
+    {
+      const K = 13, fold = (j: number): number => [0, 0.5, 1, 0, -1, 0, 1, 0, -1, 0, 1, 0.5, 0][j];
+      const back = (o: V3, X: V3, Y: V3, r: number, wy: number, f: number): V3[] => Array.from({ length: K }, (_, j) => { const a = (92 + (176 * j) / (K - 1)) * D, k = 1 + f * fold(j); return at3(o, X, Math.cos(a) * r * k, Y, Math.sin(a) * wy * k); });
+      const H4 = [[8.7, -1.6, 3.0, 2.4, 0], [5.2, -1.6, 6.3, 6.5, 0.02], [0.4, -1.4, 7.5, 7.2, 0.05], [-5, -1.2, 7.9, 7.5, 0.08]] as const, rowsN = H4.map(([z, dx, r, wy, f]) => back(at3(c, ff, dx, fu, z), ff, fl, r, wy, f));
+      if (gone < 0.1) {
+        const e = at3(s.neck, cu, -1.6, cf, -0.6), mid = lerp3(at3(c, ff, -1, fu, -9), at3(s.neck, cu, 2.4), 0.5), X = norm(add(ff, cf), cf), Y = norm(add(fl, cl), cl);
+        rowsN.push(back(mid, X, Y, 8.6, 8.6, 0.11), back(e, cf, cl, 9.6, 13.4, 0.1));
+      } else rowsN.push(back(at3(c, ff, -0.8, fu, -9.5), ff, fl, 7.2, 7.2, 0.14));
+      b.loft('nape', hood, rowsN, { open: true, back: lining, dk: (i, j) => (i < 1 ? 0 : [0.02, 0.05, -0.07, -0.1, 0.06, 0.04, -0.06, -0.09, 0.06, 0.03, -0.07, -0.04][j]) });
     }
     // (its mouth: a torn slit; no two places of its edge end alike)
     const T = [0.2, -0.5, 0.5, -0.9, 0.3, -1.1, 0.4, -0.3, 0.6, -0.8, 0.2, -1.0, 0.5, -0.4], torn = (q: V3[], k: number): V3[] => q.map((p, j) => at3(p, ff, T[j] * k));

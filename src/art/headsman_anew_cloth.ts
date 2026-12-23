@@ -1,4 +1,4 @@
-// THE HEADSMAN PAINTED ANEW: HIS CLOTH (art/headsman_anew.ts paints it). His coat's two skirts, open before and split behind, and the six long torn
+// THE HEADSMAN PAINTED ANEW: HIS CLOTH (art/headsman_anew.ts paints it). His coat, one sheet from the belt to the heels, a hand open before, slit behind to the knee, and the six long torn
 // strips of his mantle, each a net or a chain of points hung on his body and stepped 120 times a second through each move, in the world he moves
 // through: so a dash leaves them behind and they arrive after him. The skirts lie on his legs and on the floor and go through neither.
 import type { Mob, MobMove, Moment } from './new_mobs3';
@@ -14,7 +14,11 @@ export const STRIPS: readonly (readonly [number, number])[] = [[100, 20], [130, 
 /** How far a link of a strip may go up from flat (its way's height, of 1). */
 const RISE = 0.3;
 /** The coat's length below his belt, before and behind. */
-const LONG = [47, 52] as const;
+const LONG = [61, 66] as const;
+/** Rows of it that are one sheet behind: down to the hollow of his knee. */
+const WHOLE = 3;
+/** How much longer the sheet is drawn out by the wind of his quickest moments. */
+const DRAWN = 0.2;
 /** A skirt's great folds: ridge and hollow, by column from before to behind. */
 const FOLD = [1.0, 1.05, 0.94, 1.02, 1.06, 0.93, 1.03, 1.05, 0.97];
 
@@ -23,14 +27,14 @@ export interface Hung { L: V3[][]; R: V3[][]; strips: V3[][] }
 
 const at = (c: V3, x: V3, a: number, y: V3, b: number, z: V3, d: number): V3 => [c[0] + x[0] * a + y[0] * b + z[0] * d, c[1] + x[1] * a + y[1] * b + z[1] * d, c[2] + x[2] * a + y[2] * b + z[2] * d];
 export const beltOf = (s: Skeleton): V3 => add(s.pelvis, mul(s.hips[2], B.waist * 0.4));
-/** (open before: from his left thigh to his right, so that a leg is seen in it) */
-const angOf = (side: 1 | -1, j: number): number => { const a0 = side > 0 ? 42 : 17; return side * (a0 + ((184 - a0) * j) / (COLS - 1)) * D; };
+/** (open before by a hand's breadth) */
+const angOf = (side: 1 | -1, j: number): number => { const a0 = side > 0 ? 19 : 13; return side * (a0 + ((180 - a0) * j) / (COLS - 1)) * D; };
 /** A skirt as it is cut, hung straight from a belt at `c`. */
 function cut(side: 1 | -1, c: V3, f: V3, l: V3, u: V3): V3[][] {
   return Array.from({ length: ROWS }, (_, i) => Array.from({ length: COLS }, (_q, j) => {
     const k = i / (ROWS - 1), a = angOf(side, j), r = i ? 1 + (FOLD[j] - 1) * Math.min(1, 0.35 + k) : 1;
     const long = LONG[0] + (LONG[1] - LONG[0]) * (j / (COLS - 1));
-    return at(c, f, Math.cos(a) * (7.3 + 2.9 * k) * r, l, Math.sin(a) * (10.5 + 2.5 * k) * r, u, -k * long);
+    return at(c, f, Math.cos(a) * (7.3 + 4.6 * k) * r, l, Math.sin(a) * (10.5 + 5.0 * k) * r, u, -k * long);
   }));
 }
 /** Where a strip hangs from: the mantle's lower edge, at `deg` round him. */
@@ -63,20 +67,21 @@ class Cloth {
   step(s: Skeleton, wind: V3, gone: number): void {
     const [hf, hl, hu] = s.hips, c = beltOf(s), pin = cut(this.side, c, hf, hl, hu);
     const flat = norm([hf[0], hf[1], 0], [1, 0, 0]), like = cut(this.side, c, norm(lerp3(flat, hf, 0.5)), norm(lerp3([-flat[1], flat[0], 0], hl, 0.5)), norm(lerp3([0, 0, 1], hu, 0.45)));
-    const drag = 1 - 2.4 * DT;
+    const drag = 1 - 2.4 * DT, blow = Math.hypot(wind[0], wind[1]), lift = Math.min(500, Math.max(0, blow - 120) * 0.4);
     for (let i = 1; i < ROWS; i++) for (let j = 0; j < COLS; j++) {
       const p = this.P[i][j], o = this.O[i][j], flap = i / (ROWS - 1);
       this.O[i][j] = p;
-      const v: V3 = [(p[0] - o[0]) * drag + wind[0] * flap * DT * DT, (p[1] - o[1]) * drag + wind[1] * flap * DT * DT, (p[2] - o[2]) * drag - 640 * DT * DT];
+      const v: V3 = [(p[0] - o[0]) * drag + wind[0] * flap * DT * DT, (p[1] - o[1]) * drag + wind[1] * flap * DT * DT, (p[2] - o[2]) * drag + (lift * flap - 640) * DT * DT];
       // (stiff old leather: it keeps something of its cut, most of it up by the belt)
       const own = [0, 0.22, 0.1, 0.055, 0.036, 0.028, 0.022][i] * (1 - gone);
       this.P[i][j] = lerp3(add(p, v), like[i][j], own);
     }
     this.P[0] = pin[0];
     const legs: readonly [V3, V3, number, number][] = [[s.hipL, s.kneeL, 7.6, 6.4], [s.kneeL, s.ankleL, 6.4, 5.6], [s.hipR, s.kneeR, 7.6, 6.4], [s.kneeR, s.ankleR, 6.4, 5.6]];
-    const w = (i: number): number => (i ? 1 : 0);
+    const w = (i: number): number => (i ? 1 : 0), drawn = 1 + DRAWN * Math.min(1, Math.max(0, blow - 200) / 2200);
     for (let it = 0; it < 7; it++) {
-      for (const [i, j, k, l, L, st] of this.rest) {
+      for (const [i, j, k, l, L0, st] of this.rest) {
+        const L = i === k ? L0 : L0 * drawn;
         const a = this.P[i][j], b = this.P[k][l], d = sub(b, a), n = len(d) || 1e-6, wa = w(i), wb = w(k);
         if (!wa && !wb) continue;
         // (the hem and what ties two apart may fold short; none stretches)
@@ -103,14 +108,13 @@ class Cloth {
   }
 }
 
-/** THE SPLIT BEHIND goes up to the belt, but the two skirts lie over each other there: still, one coat; moving, it opens from the hem up. */
+/** BEHIND IT IS ONE SHEET down to the hollow of the knee; from there on a single slit. */
 function lapped(L: Cloth, R: Cloth, gone: number): void {
   if (gone) return;
-  for (let i = 1; i < ROWS; i++) for (const [j, k] of [[COLS - 1, COLS - 2], [COLS - 2, COLS - 1], [COLS - 1, COLS - 1]] as const) {
-    const a = L.P[i][j], b = R.P[i][k], d = sub(b, a), n = len(d), f = [0, 0.26, 0.12, 0.05, 0.02, 0, 0][i];
-    if (n < 2) continue;
+  for (let i = 1; i < ROWS; i++) {
+    const j = COLS - 1, a = L.P[i][j], b = R.P[i][j], d = sub(b, a), f = i <= WHOLE ? 1 : [0.88, 0.7, 0.5][i - WHOLE - 1];
     L.P[i][j] = add(a, mul(d, f * 0.5));
-    R.P[i][k] = add(b, mul(d, -f * 0.5));
+    R.P[i][j] = add(b, mul(d, -f * 0.5));
   }
 }
 
@@ -170,6 +174,21 @@ export interface ClothWay {
   body?: (s: Skeleton, t: number) => Skeleton;
   gone?: (t: number) => number;
   wind?: (t: number) => V3;
+  /** In a rush: how much the coat is laid out straight behind him (0 to 1), and which way that is. */
+  rush?: (t: number) => readonly [number, V3];
+}
+
+/** THE COAT IN A RUSH: the whole sheet out behind him along `d`, longer than he is, sinking a little, a slow wave through it, its slit two tails. */
+function laidOut(g: V3[][], side: 1 | -1, c: V3, d: V3, k0: number, t: number): V3[][] {
+  const w = norm(cross([0, 0, 1], d)), top = c[2];
+  return g.map((r, i) => r.map((p, j) => {
+    if (!i) return p;
+    const k = i / (ROWS - 1), p0 = g[0][j], o = sub(p0, c), y = dot(o, w), x = dot(o, d), u = j / (COLS - 1);
+    // (its front edges trail longest and lowest; it is torn into two ends)
+    const out = x * (1 - k) + k * (LONG[1] * 1.55 - 9 * (1 - u) + 4 * side), z = -k * Math.min(20, top * 0.36) + Math.sin(k * 5.4 - t * 24 + side * 0.5) * 5.5 * k - 34 * k ** 0.7 * (1 - u) * (0.8 + 0.2 * side) + side * 4 * k * k + o[2] * (1 - k);
+    const q: V3 = add(add(c, mul(d, out)), add(mul(w, y * (1 + 0.6 * k) + side * 3 * k * k), [0, 0, z]));
+    return lerp3(p, [q[0], q[1], Math.max(2, q[2])], k0);
+  }));
 }
 
 const DONE = new Map<string, Hung[]>();
@@ -207,7 +226,10 @@ export function clothOf(key: string, mob: Mob, mv: MobMove, w: ClothWay): Hung[]
     R.step(s, wd, gone);
     lapped(L, R, gone);
     for (const k of K) k.step(s, mul(wd, 1.6), w.push ? w.push(t, s) : [0, 0, 0], w.loop ? (Math.round(long * 0.8 + 0.5) * t * Math.PI * 2) / long / 5 : t, gone);
-    if (t >= out.length / w.fps - 1e-6 && t >= -1e-6) out.push({ L: L.P.map((r) => r.map(back)), R: R.P.map((r) => r.map(back)), strips: K.map((k) => k.P.map(back)) });
+    if (t >= out.length / w.fps - 1e-6 && t >= -1e-6) {
+      const [rk, rd] = w.rush ? w.rush(t) : [0, [1, 0, 0] as V3], c = beltOf(s), LP = rk > 0.01 ? laidOut(L.P, 1, c, rd, rk, t) : L.P, RP = rk > 0.01 ? laidOut(R.P, -1, c, rd, rk, t) : R.P;
+      out.push({ L: LP.map((r) => r.map(back)), R: RP.map((r) => r.map(back)), strips: K.map((k) => k.P.map(back)) });
+    }
   }
   // (the last of a move goes over into the stand's own hang, so that nothing jumps as he stands again)
   if (w.to) {

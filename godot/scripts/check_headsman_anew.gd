@@ -49,8 +49,7 @@ func run(main, hero, d: String) -> void:
 	if M._arg("film") == "1":
 		_from = Engine.get_process_frames()
 		print("HEADSMANANEW FILM FROM %d" % _from)
-		RenderingServer.frame_post_draw.connect(func() -> void:
-			M.get_viewport().get_texture().get_image().save_jpg("%s/f%05d.jpg" % [dir, Engine.get_process_frames() - _from], 0.96))
+		RenderingServer.frame_post_draw.connect(_keep)
 	match what:
 		"look":
 			await _look()
@@ -60,6 +59,12 @@ func run(main, hero, d: String) -> void:
 			await _scene(true)
 		_:
 			await _poses()
+	if RenderingServer.frame_post_draw.is_connected(_keep):
+		RenderingServer.frame_post_draw.disconnect(_keep)  # (or it is called once more as the game closes, and the engine aborts)
+
+
+func _keep() -> void:
+	M.get_viewport().get_texture().get_image().save_jpg("%s/f%05d.jpg" % [dir, Engine.get_process_frames() - _from], 0.96)
 
 
 func _snap(name: String) -> void:
