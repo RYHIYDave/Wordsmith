@@ -145,3 +145,14 @@ static func look_from(x: float) -> int:
 			if absf(a - want) < absf(_on - want):
 				_on = a
 	return LOOKS.find(_on)
+
+
+## How far over where he is (colossus.gd _body_where) the top of him is, game pixels: his word signs stand there, never on his eye.
+static func head(f) -> float:
+	const TILE_DOWN := 11.31
+	if f.shovel != null and f.shovel.t >= 56.0 / 30.0:
+		return 138.0
+	if f.ph == 3 and f.mode == "fight":
+		var bs: Dictionary = f.body_struck()
+		return ((bs["at"].y if not bs.is_empty() else f.eye_home().y) + 7.9) * TILE_DOWN + 74.0
+	return 139.0 if f.ph > 1 else 60.0

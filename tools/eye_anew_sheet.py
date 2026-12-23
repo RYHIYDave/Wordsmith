@@ -37,7 +37,7 @@ if what == 'outline':
     o.convert('RGB').save(OUT)
 else:
     a = lay(old, STAND).resize((2080, 1200), 0); b = lay(new, STAND).resize((2080, 1200), 0)
-    cut = [((232, 38, 312, 108), 'his eye'), ((140, 85, 220, 155), 'his jaw'), ((110, 160, 190, 230), 'a tentacle')]
+    cut = [((222, 76, 302, 136), 'his eye'), ((140, 98, 220, 168), 'his jaw'), ((110, 160, 190, 230), 'a tentacle')]
     rows = [('TODAY', a, old), ('NEW', b, new)]
     o = Image.new('RGBA', (2080 + 3 * 640 + 0, 2 * 1200 + 1168), BG); d = ImageDraw.Draw(o); big = ImageFont.load_default(44)
     for r, (n, im, of) in enumerate(rows):

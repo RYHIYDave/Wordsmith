@@ -42,7 +42,7 @@ var stone := Vector2.INF
 var landing := Vector2.INF
 var met := false
 ## (him painted again: from his middle at the water to over his eye at its highest and his bar over that; from the hero's feet to the picture's bottom)
-const ALL_OF_HIM := 148.0
+const ALL_OF_HIM := 158.0
 const UNDER_HERO := 64.0
 var zoom := 1.0
 var lean := Vector2.ZERO

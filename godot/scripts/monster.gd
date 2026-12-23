@@ -44,6 +44,7 @@ const Glow := preload("res://scripts/figure_glow.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
 ## (THE BOSSES PAINTED AGAIN, and every picture whose dots are places in a list of colours: one table: anew.gd)
+const EyeAnew := preload("res://scripts/act1/eye_anew.gd")
 const Anew := preload("res://scripts/anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 ## (floor 2's cell row's two figures, painted truly from all eight sides: scripts/cell_row.gd, behind CELL_ROW_LOOK, off)
@@ -3087,6 +3088,9 @@ var _over: _Over
 ## How far up its head is from the floor point under it, game pixels (FIGURE_SIZE[figureOf(m)].top).
 func _head() -> float:
 	Looks.ready_up()
+	# (the Drowned Eye painted again: act1/eye_anew.gd)
+	if kind == "eye" and boss and EyeAnew.EYE_ANEW and h2 != null and h2.a1.get("fight") != null:
+		return EyeAnew.head(h2.a1["fight"])
 	if Anew.ROWS.has(kind):
 		var his := Anew.top(self)
 		if his >= 0.0:
