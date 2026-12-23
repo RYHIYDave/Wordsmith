@@ -88,6 +88,11 @@ export type Skin = {
   air?: (x: number, y: number) => boolean;
   /** Where its light may fall at all (not on what is outside such a place, nor on the heads of walls cut off for the eye). */
   within?: (x: number, y: number, z: number) => boolean;
+  /** LAND in place of walls (a place out of doors: solid/land.ts): how far it is from a point, above the floor or below it; its dots are
+   *  worked by `stone` (what 4: it sets its own stuff), are all of the ground's picture, and so must hide nobody. */
+  land?: F3;
+  /** Whether there is any land on tile (i, j): the blocks of the picture that are baked. */
+  landAt?: (i: number, j: number) => boolean;
 };
 let skin: Skin;
 export type Obj = { f: F3; m: number | F3; x0: number; y0: number; x1: number; y1: number; z0: number; z1: number; stand: boolean; d: number; id: number; lampSafe: boolean; tag: number };
@@ -229,7 +234,7 @@ function groundOf(c: number, fx: number, fy: number): number {
 export const groundAt = (x: number, y: number): number => { const i = Math.floor(x), j = Math.floor(y); return isFloor(i, j) ? groundOf(j * W + i, x - i, y - j) : 0; };
 
 // --- how far the nearest thing is ---
-let hit: Obj | null = null, hitTile = -1, hitWhat = 0; // 1 the ground and its foot, 2 a wall, 3 a thing
+let hit: Obj | null = null, hitTile = -1, hitWhat = 0; // 1 the ground and its foot, 2 a wall, 3 a thing, 4 land
 let lampsAway = false;
 function part(i: number, j: number, x: number, y: number, wall: boolean): number {
   const c = cut[j * W + i], fx = x - i, fy = y - j;
@@ -293,6 +298,7 @@ function near(x: number, y: number, z: number, ground: boolean): number {
     if (dw < 0.7) for (const c of ccells[here]) { const e = -c.f(x, y, z); if (e > dw) dw = e; }
     if (dw < d) { d = dw; hitWhat = 2; hitTile = tw; }
   }
+  if (skin.land && z < HIGH) { const e = skin.land(x, y, z); if (e < d) { d = e; hitWhat = 4; hitTile = here; } }
   const L = cells[here];
   for (let q = 0; q < L.length; q++) {
     const o = L[q];
@@ -369,11 +375,11 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   nx /= nl; ny /= nl; nz /= nl;
   const up = nz > 0.75, flat = what === 1 && up && pz > -0.05;
   S.v = 0; S.gloss = 0; S.water = 9; S.lit = -1;
-  S.m = what === 3 ? (typeof o!.m === 'number' ? o!.m : o!.m(px, py, pz)) : skin.worked[what === 2 ? 0 : 1];
+  S.m = what === 3 ? (typeof o!.m === 'number' ? o!.m : o!.m(px, py, pz)) : skin.worked[what === 2 || what === 4 ? 0 : 1];
   if (flat) {
     skin.floor(px, py, Math.floor(px), Math.floor(py));
     if (S.water < 1 && !mirrored) return water(px, py, S.water, sx, sy, ground);
-  } else if (skin.worked.includes(S.m)) {
+  } else if (what === 4 || skin.worked.includes(S.m)) {
     const u = what === 3 ? NaN : ab(nx) > 0.9 ? py : ab(ny) > 0.9 ? px : ab(nx) > 0.5 && ab(ny) > 0.5 ? (nx * ny > 0 ? (px - py) * 0.7071 : (px + py) * 0.7071) : NaN;
     skin.stone(px, py, pz, u, nx, ny, nz, what);
   } else skin.other(S.m, px, py, pz, nz);
@@ -455,7 +461,7 @@ export function blocks(B: number): [number, number][] {
   const s = new Set<string>();
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const c = j * W + i;
-    if (!kind[c] && !cut[c]) continue;
+    if (!kind[c] && !cut[c] && !(skin.landAt && skin.landAt(i, j))) continue;
     const X = (i - j) * 32, Y = (i + j) * 16;
     for (let y = Y - (TOP === 5.3 ? 210 : TOP * ZPX); y <= Y + 32 + (TOP === 5.3 ? 205 : -FOOT * ZPX) + 100; y += 100) for (const x of [X - 32, X + 32]) s.add(`${Math.floor(x / B)},${Math.floor(y / B)}`);
   }

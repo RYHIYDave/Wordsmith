@@ -4,7 +4,7 @@
 //                          tools/godot_solid_pack.py; `*.solid` is in every export's own list.)
 //   npx tsx tools/godot_solid.ts <place> [laying ...] [deep]          all of it, on four hands: some five minutes a laying
 //   WS_MOVERS=1 before it: only what moves baked again, the rest as it was last (seconds)
-//   npx tsx tools/godot_solid.ts <place> <laying> --at=x,y [--day]    one screen round (x, y) to look at: $WS_TMP/look.png, seconds
+//   npx tsx tools/godot_solid.ts <place> <laying> --at=x,y [--day]    one screen round (x, y) to look at: $WS_TMP/look.png, seconds (WS_STEP=8 before it: all of the place, small)
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import * as A from '../src/art/solid/world';
@@ -91,7 +91,7 @@ if (args[1] === 'hand') {
         } else A.withThings(things!, () => {
           for (const t of things!) { const [x0, y0, x1, y1] = onScreen(t.box); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const o = A.look(x, y, false); if (o.c) c.put(1, t.d ?? 0, x, y, o.c); } }
         });
-        return { stand: !!things?.[0].stand, pics: told(c.out()) };
+        return { stand: !!things?.[0]?.stand, pics: told(c.out()) };
       });
       out.movers.push({ kind: m.kind, i: m.i, x: m.x, y: m.y, steps });
     });
@@ -108,11 +108,12 @@ if (args[1] === 'hand') {
   process.exit(0);
 }
 if (args[1] === 'look') {
+  const step = Number(process.env.WS_STEP ?? 1);
   const [, , name, x, y, k] = args, cx = Math.round((Number(x) - Number(y)) * 32), cy = Math.round((Number(x) + Number(y)) * 16), w = 1266, h = 584;
   place.lay(name);
   const a = new Uint8Array((w * h) / HANDS + w * 8);
   let r = 0;
-  for (let j = 0; j < h; j++) if ((j >> 3) % HANDS === Number(k)) { for (let i = 0; i < w; i++) a[r * w + i] = A.look(cx - 633 + i, cy - 292 + j, false).c; r++; }
+  for (let j = 0; j < h; j++) if ((j >> 3) % HANDS === Number(k)) { for (let i = 0; i < w; i++) a[r * w + i] = A.look(cx + (i - 633) * step, cy + (j - 292) * step, false).c; r++; }
   fs.writeFileSync(`${TMP}/look_${k}`, a);
   fs.writeFileSync(`${TMP}/look_tones`, JSON.stringify([A.NIGHT, A.DAY]));
   process.exit(0);
