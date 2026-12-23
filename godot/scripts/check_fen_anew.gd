@@ -41,6 +41,18 @@ func run(M, hero, dir: String) -> void:
 		"film":
 			await _film()
 			return
+		"gate":
+			# (the eye at the gateway, a picture every so often)
+			await _go(M.map.f10gate.at(-1.6, -1.2))
+			M.prison_anew._looked = 0.0
+			M.prison_anew.mode = "with"
+			M.prison_anew.at = M.map.f10gate.at(-1.0, -9.0)
+			for i in 34:
+				await M._wait(0.17)
+				_quiet()
+				await _shot("gate_%02d" % i, true)
+				print("GATE %02d looked %.2f mode %s" % [i, M.prison_anew._looked, M.prison_anew.mode])
+			return
 		"onward":
 			await _onward(tag)
 			return
@@ -60,7 +72,7 @@ func run(M, hero, dir: String) -> void:
 		if v == "great" and M.prison_anew != null:
 			var A = M.prison_anew
 			for i in 240:
-				if A._looked > 1.4:
+				if A._looked > (1.4 if Places.EYE_AT_GATE == 1 else 3.3):
 					break
 				await M._wait(0.05)
 		if v == "fight":
@@ -213,7 +225,7 @@ func _film() -> void:
 			m._place()
 	await _p._for(0.3)
 	await _p._to(G.at(-2.0), false, 4.0)
-	await _p._for(3.2)
+	await _p._for(6.2)
 	await _p._to(G.at(12.0), false, 6.0)
 	# (its last steps by the stick alone: past its end no tile is his to walk to)
 	_p._go(Vector2(0, -1))

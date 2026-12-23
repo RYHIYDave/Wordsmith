@@ -1562,6 +1562,8 @@ func _ready() -> void:
 	# (FLOORS 6 TO 20 ANEW, places_anew.gd ON, none till his yes to each: `--placesanew=12`, `6,12` or `all` for a run)
 	if _arg("placesanew") != "":
 		PlacesAnew.ON = range(6, 21) if _arg("placesanew") == "all" else Array(_arg("placesanew").split(",", false)).map(func(n): return int(n))
+	if _arg("eyeatgate") != "":
+		PlacesAnew.EYE_AT_GATE = int(_arg("eyeatgate"))
 	if _arg("cutawayclean") != "":
 		preload("res://scripts/look.gd").CUTAWAY_CLEAN = _arg("cutawayclean") == "1"
 	# (THE TOWNS' EDGES, look.gd TOWN_EDGE, off till his yes to its pictures: `--townedge=1` for a run)

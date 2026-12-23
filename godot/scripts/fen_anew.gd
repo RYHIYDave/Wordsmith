@@ -2,7 +2,8 @@
 ## places_anew.gd, off (`--placesanew=10`): off, nothing here is ever made. What only this place has:
 ##   THE LIGHT THAT SWIMS WITH HIM, under the water, gold: ahead of him along a walkway, round an island beside him, always where water is. On the
 ##     way's third walkway it stops under his feet, wider than an island: a round light still, one takes it for the moon. Before the gateway to its
-##     hall it opens its lids, looks at him, and goes ahead of him. On its own stone it is only the glow of its place: the rest is his fight's.
+##     hall it draws together to a slit, and opens: it is HIS eye, the one of his entrance and his fight (assets/eye_entrance/eye.png), at its own
+##     size, gold; it finds him, the crimson comes up in it, it holds him, and sinks; the water goes dark for a breath. Then it is under his hall. On its own stone it is only the glow of its place: the rest is his fight's.
 ##   IT BLINKS, and the fen goes dark for a breath: never while anything is at him.
 ##   LAMPS in the cult's boats and baskets; midges over the water where the light is; rings where something rose.
 extends "res://scripts/solid_place.gd"
@@ -12,6 +13,40 @@ const LOOKS := "res://assets/looks/"
 const Packed := preload("res://scripts/packed.gd")
 const Fight := preload("res://scripts/act1/colossus_fight.gd")
 const Gate := preload("res://scripts/act1/f10_gate.gd")
+const Places := preload("res://scripts/places_anew.gd")
+## HIS EYE AT THE GATEWAY, seconds from when the light has come to its place: drawn together to a slit; the lids part; it looks past him, then finds
+## him; the crimson in it, its pupil closing; the lids again, and down; dark; over.
+const EYE := "res://assets/eye_entrance/eye"
+const DRAWN := [0.0, 1.0]
+const PARTS := [1.15, 1.75]
+const FINDS := [2.0, 2.4]
+const RED := [2.4, 2.95]
+const SHUTS := [4.4, 4.75]
+const DARK := [4.6, 6.3]
+const EYE_SHADER := """shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D net : filter_linear, repeat_enable;
+uniform float t = 0.0;
+uniform float red = 0.0;
+uniform float hot = 1.3;
+varying vec2 at;
+void vertex() { at = VERTEX; }
+void fragment() {
+	vec2 q = UV + vec2(floor(sin(at.y * 0.12 + t * 1.7) * 1.4) * TEXTURE_PIXEL_SIZE.x, 0.0);
+	vec4 c = texture(TEXTURE, q);
+	// (what is crimson in it is gold under the water, till it has found him)
+	float k = smoothstep(0.10, 0.24, c.r - c.g) * smoothstep(-0.02, 0.06, c.b - c.g * 0.8);
+	float l = max(c.r, max(c.g, c.b));
+	vec3 gold = vec3(l * 1.02, l * 0.72 + c.g * 0.2, l * 0.2);
+	c.rgb = mix(c.rgb, gold, k * (1.0 - red)) ;
+	// (as his entrance has it: red the most, blue the least: boss_cines/eye.gd)
+	c.rgb *= mix(vec3(mix(1.0, hot, k)), vec3(hot, mix(1.0, hot, 0.5), mix(1.0, hot, 0.25)), red);
+	// (the water over it: a thread of light now and then)
+	float n = texture(net, (floor(at) * vec2(1.0, 1.9) + vec2(t * 15.0, t * 7.0)) / 640.0).r;
+	c.rgb += vec3(0.16, 0.11, 0.03) * step(0.84, n) * (1.0 - red);
+	COLOR = vec4(c.rgb, step(0.5, c.a) * COLOR.a);
+}
+"""
 ## (how far its light reaches, in dots: along the way; under the third walkway; in its hall)
 const REACH := 590.0
 const REACH_UNDER := 680.0
@@ -31,6 +66,8 @@ var _was_under := false
 var _third: Array = []
 var _in_hall := false
 var _dead := 0.0
+var _his: Sprite2D
+var _J := {}
 var _today := {}
 var _way: Node2D
 var _awake := false
@@ -91,6 +128,19 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	wind = 1.0
 	super(place, back, floor_layer)
 	at = hero.world + Vector2(3.0, 3.0)
+	if ResourceLoader.exists(EYE + ".png"):
+		_J = JSON.parse_string(FileAccess.get_file_as_string(EYE + ".json"))
+		_his = Sprite2D.new()
+		_his.texture = load(EYE + ".png")
+		_his.region_enabled = true
+		_his.scale = Vector2.ONE * 2.0 / float(_J["sheets"]["eye"]["per"])
+		_his.visible = false
+		var sh := ShaderMaterial.new()
+		sh.shader = Shader.new()
+		sh.shader.code = EYE_SHADER
+		sh.set_shader_parameter("net", sea["net"])
+		_his.material = sh
+		_flat.add_child(_his)
 	_way = Node2D.new()
 	_way.draw.connect(_draw_way)
 	_flat.add_child(_way)
@@ -195,6 +245,7 @@ func _swim(dt: float) -> void:
 	var pupil := 0.0
 	var power := 1.0
 	var fast := 5.5
+	var lids := 1.0
 	var W = main.map.walkways
 	var G = main.map.f10gate
 	var fight := _fighting()
@@ -206,23 +257,43 @@ func _swim(dt: float) -> void:
 		to = at
 		reach = REACH_HALL
 		wide = 0.0
-		power = 0.0 if _scene() else 0.78
+		power = 0.0 if _scene() else 0.97
 	elif G != null and G.along(hero.world) > -11.0 and hero.world.distance_to(G.gate) < 17.0 and (mode == "ahead" or mode == "looks" or hero.world.distance_to(G.gate) < 10.0):
-		if _looked < 3.4 and not fight:
+		var great: bool = Places.EYE_AT_GATE == 1 or _his == null
+		var ends: float = 3.4 if great else DARK[1]
+		if _looked < ends and not fight:
 			mode = "looks"
-		var side: Vector2 = G.at(4.2, -7.0)
+		var side: Vector2 = G.at(4.2, -7.0) if great else G.at(3.7, -4.9)
 		if mode == "looks":
 			to = side
-			reach = 640.0
-			wide = 168.0
-			if at.distance_to(side) < 1.2:
+			if at.distance_to(side) < (1.2 if great else 0.5) or _looked > 0.0:
 				_looked += dt
-				pupil = 0.4 - 0.26 * smoothstep(0.5, 1.1, _looked)
-			if _looked >= 3.4 or fight:
+			if great:
+				reach = 640.0
+				wide = 168.0
+				if _looked > 0.0:
+					pupil = 0.4 - 0.26 * smoothstep(0.5, 1.1, _looked)
+			else:
+				# (the light draws together to what it is: an eye, shut)
+				var k := smoothstep(DRAWN[0], DRAWN[1], _looked)
+				reach = lerpf(REACH, 520.0, k)
+				wide = lerpf(118.0, 56.0, k)
+				lids = 1.0 - 0.88 * smoothstep(0.35, DRAWN[1], _looked) if _looked < PARTS[0] else 0.0
+				power = 1.0 - smoothstep(DARK[0], DARK[0] + 0.35, _looked)
+			if _looked >= ends or fight:
 				mode = "ahead"
+				if not great and not fight:
+					# (in the dark it has gone: now it is under his hall, past the mist)
+					at = G.at(G.len + 4.0)
 		else:
-			to = G.at(clampf(G.along(hero.world) * 1.5 + 8.0, 5.0, G.len + 14.0), -2.0)
-			reach = 540.0
+			if not great:
+				# (no round light any more: he knows what it is. Only the glow of it, over there)
+				to = G.at(G.len + 4.0 + maxf(0.0, G.along(hero.world)) * 0.5)
+				wide = 0.0
+				reach = 640.0
+			else:
+				to = G.at(clampf(G.along(hero.world) * 1.5 + 8.0, 5.0, G.len + 14.0), -2.0)
+				reach = 540.0
 	else:
 		if mode == "home" or mode == "looks" or mode == "ahead":
 			mode = "with"
@@ -300,7 +371,45 @@ func _swim(dt: float) -> void:
 	if goes.length() > 0.25:
 		var v := Vector2(goes.x - goes.y, (goes.x + goes.y) * 0.5 * 1.75).normalized()
 		eye_way = eye_way.slerp(v, minf(1.0, dt * 1.8)).normalized() if eye_way.dot(v) > -0.95 else eye_way.rotated(dt)
-	eye = Vector4(lerpf(eye.x, wide, k2), 1.0 - shut, pupil, clampf((Iso.to_screen(hero.world.x, hero.world.y).x - s.x) / 260.0, -1.0, 1.0))
+	_show_his()
+	eye = Vector4(lerpf(eye.x, wide, k2), (1.0 - shut) * lids, pupil, clampf((Iso.to_screen(hero.world.x, hero.world.y).x - s.x) / 260.0, -1.0, 1.0))
+
+
+## His eye at the gateway, by its clock: which of its pictures (eye.json: its lids, then its looks, then its pupil closing), how gold, how far down.
+func _show_his() -> void:
+	if _his == null:
+		return
+	var t := _looked
+	_his.visible = mode == "looks" and Places.EYE_AT_GATE != 1 and t >= PARTS[0] - 0.12 and t < SHUTS[1] + 0.35
+	if not _his.visible:
+		return
+	var L: Array = _J["eye"]["lids"]
+	var N: Array = _J["eye"]["looks"]
+	var P: Array = _J["eye"]["pupils"]
+	var o: float = smoothstep(PARTS[0], PARTS[1], t) - smoothstep(SHUTS[0], SHUTS[1], t)
+	var i := 0
+	if o < 0.97:
+		for k in L.size():
+			if absf(float(L[k]) - o) < absf(float(L[i]) - o):
+				i = k
+	elif t < RED[0]:
+		# (too far to one side, over to the other past him, and back onto him: as in his entrance)
+		var g := lerpf(-0.44, 0.5, smoothstep(FINDS[0], FINDS[0] + 0.12, t)) * (1.0 - smoothstep(FINDS[1] - 0.12, FINDS[1], t))
+		var best := 0
+		for k in N.size():
+			if absf(float(N[k]) - g) < absf(float(N[best]) - g):
+				best = k
+		i = L.size() + best
+	else:
+		i = L.size() + N.size() + roundi(smoothstep(RED[0], RED[1], t) * (P.size() - 2))
+	var f: Array = _J["sheets"]["eye"]["frames"][i]
+	_his.region_rect = Rect2(f[0], f[1], f[2], f[3])
+	var down := smoothstep(SHUTS[1] - 0.1, SHUTS[1] + 0.35, t)
+	_his.position = Vector2(glow.x, glow.y + 10.0 * down).round()
+	_his.modulate.a = 1.0 - down
+	_his.material.set_shader_parameter("t", _t)
+	_his.material.set_shader_parameter("red", smoothstep(RED[0], RED[1], t))
+	_his.material.set_shader_parameter("hot", 1.35 + 0.5 * smoothstep(RED[0], RED[1], t))
 
 
 ## The Drowned Eye struck dead (his death lies on his stone; or he is not on the floor at all any more).

@@ -518,11 +518,12 @@ function stoneSkin(px: number, py: number, pz: number, _u: number, nx: number, n
   if (S.m === STONE) {
     if (nz > 0.75 && stoneAt && ab(px - stoneAt.cx) < 14 && ab(py - stoneAt.cy) < 14 && pz > -0.2) {
       const [id, e, u, v] = slabs(px, py), r = h2(id, 21);
-      S.v = (r - 0.5) * 1.1 - 1.25 + (e < 0.09 ? 0.5 : 0);
+      S.v = (r - 0.5) * 1.3 - 3.7 + (e < 0.09 ? 0.9 : 0);
       // (worn hollow in the middle, one crack in five, moss along the back edge where the water comes over)
       if (h2(id, 22) > 0.8 && ab(u * 0.7 + Math.sin(v * 3 + r * 9) * 0.2 - Math.floor(u * 0.7) - 0.5) < 0.02) S.v = -1.6;
-      if (noise(u * 0.7, v * 0.9, 23) > 0.55 + mx(0, mn(v, SD - v, u, SW - u)) * 0.1) { S.m = MOSS; S.v = -1; }
-      S.gloss = noise(u * 0.35, v * 0.35, 25) > 0.55 ? 0.9 : 0;
+      if (noise(u * 0.7, v * 0.9, 23) > 0.55 + mx(0, mn(v, SD - v, u, SW - u)) * 0.1) { S.m = MOSS; S.v = -3; }
+      // (wet: broad pools of a paler sheen, running with the evening's light)
+      S.gloss = noise(u * 0.5 + v * 0.2, v * 0.9, 25) > 0.6 ? 1.5 : 0;
       return;
     }
     const w = ab(nx) > ab(ny) ? py : px, c = Math.floor(pz / 0.42 + 50), q = (w / 0.85 + (c & 1) * 0.5) % 1, f = (((pz / 0.42) % 1) + 1) % 1;
