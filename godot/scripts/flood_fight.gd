@@ -17,7 +17,7 @@ const NAME := "The Flood Spirit"
 ## blows a share of its roll each (the king's roll, by his profile: 284 to 393).
 const LIFE := 16800.0
 const DMG := [345.0, 465.0]
-const HITS := {"slam": 1.15, "both": 1.15, "sweep": 0.85, "rock": 0.85, "reach": 1.2, "up": 0.85, "flood": 1.3, "whirl": 0.055, "eddy": 0.045}
+const HITS := {"slam": 1.0, "both": 1.0, "sweep": 0.85, "rock": 0.8, "reach": 1.05, "up": 0.85, "flood": 1.15, "whirl": 0.055, "eddy": 0.045}
 const WIDE := {"slam": 1.7, "both": 1.75, "rock": 1.55, "reach": 1.75, "up": 3.0, "sweep": 6.9}
 ## how far off its hand comes down; how far from the hall's middle it may drift
 const REACH := 7.2
@@ -167,6 +167,10 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	return true
 
 
+## Spent, it can be brought down so far and no further: so that no phase of it is over before it is begun.
+const LOWEST := [0.47, 0.22]
+
+
 ## What it feels: each blow of his splashes it apart where he struck; enough of them and it reels.
 func _feel(m, _dt: float) -> void:
 	if m.life < _life - 0.5 and not spirit.bones.is_empty():
@@ -181,6 +185,8 @@ func _feel(m, _dt: float) -> void:
 			_hurt_sum = 0.0
 			spirit.play("hurt")
 			m.mgr.voice("colossus_eye_hurt", 2.0, linear_to_db(0.8))
+	if spirit.act == "spent" and phase <= 2:
+		m.life = maxf(m.life, m.max_life * LOWEST[phase - 1])
 	_life = m.life
 
 

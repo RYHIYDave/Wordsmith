@@ -510,6 +510,9 @@ func _cost_eye(main, hero) -> void:
 	main.add_child(B)
 	B.begin()
 	hero.unhurt = true
+	for b in B.targets:
+		b.waits = false
+		main._monsters.wake(b)
 	# (onto his stone, by its own way across)
 	if main.map.stone != null and B.targets.size() > 0:
 		var S: Vector2 = B.targets[0].h2.stone_of(B.targets[0])

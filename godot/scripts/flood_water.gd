@@ -359,6 +359,8 @@ vec3 heads(vec2 p) {
 }
 void fragment() {
 	if (wp.y < 0.045) discard;
+	// (come out of the dark of the way in, not off a ruled line)
+	if (wp.x < -13.4 + 2.2 * texture(grain, vec2(wp.z * 0.13, wp.x * 0.2)).g) discard;
 	vec3 N = normalize(n0);
 	// (all its marks run its way, and bend round the stones)
 	vec2 q = vec2(wp.x - run, psi_);

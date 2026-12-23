@@ -16,8 +16,8 @@ const W := preload("res://scripts/flood_water.gd")
 const Packed := preload("res://scripts/packed.gd")
 const DIR := "res://assets/flood/"
 ## the drawing's size, and where the middle of its foot lies in it
-const SIZE := Vector2i(1120, 800)
-const FOOT := Vector2i(560, 560)
+const SIZE := Vector2i(1440, 800)
+const FOOT := Vector2i(720, 560)
 const DROPS_MOST := 1400
 const PAST := 32
 const HALL := 8.2
@@ -509,10 +509,14 @@ func _solve(dt: float) -> void:
 	_part["fire"].transform = Transform3D(Basis(), fire_at)
 	_part["fire"].material_override.set_shader_parameter("k", P["lamp"] * _burn)
 	_part["fire"].visible = _burn > 0.02
-	# (what is out of the hall, or under its floor, is not drawn)
+	# (what is out of the hall, or under its floor, is not drawn: leaving, it is borne down under the rock)
 	if not free:
+		if ride > 0.0:
+			for k in ["skull", "tree_a", "tree_b", "lamp"]:
+				if k != "tree_a" or _reach.is_empty():
+					(_part[k] as Node3D).position.y -= 1.3 * maxf(0.0, (_part[k] as Node3D).position.x - (3.6 if k.begins_with("tree") else 7.0))
 		for k in ["skull", "tree_a", "tree_b", "lamp"]:
-			_part[k].visible = absf((_part[k] as Node3D).position.x) < 10.8 and (_part[k] as Node3D).position.y > -2.6 and P["there"] > 0.5
+			_part[k].visible = absf((_part[k] as Node3D).position.x) < 15.0 and (_part[k] as Node3D).position.y > -2.6 and P["there"] > 0.5
 	else:
 		for k in ["skull", "tree_a", "tree_b", "lamp"]:
 			_part[k].visible = true
@@ -762,6 +766,7 @@ func _wave_parts() -> void:
 			var way := Basis(Vector3.UP, 0.5 * sin(now * 0.6 + e[3])) * Basis(Vector3.BACK, PI / 2.0 + 0.16 * sin(w)) if e[0].begins_with("log") else Basis(Vector3(0.3, 0.4, 0.9).normalized(), w)
 			var at := Vector3(flood["x"] - e[1], 0.72 * flood["h"] + 0.14 * sin(w * 1.3), e[2])
 			at = _round(at, 1.0)
+			at.y -= 1.2 * maxf(0.0, at.x - 6.2)
 			n.transform = Transform3D(way * Basis(Vector3.UP, w * 0.7), at)
 
 
@@ -979,7 +984,7 @@ func _shard_fly(dt: float) -> void:
 ## out of the last a tree comes up and down on him. Told first: everything is drawn out of the hall, the runnels run round the stones and
 ## leave their lees bare, and it goes over backward into the water that is coming.
 const FLOOD_PACE := 10.5
-const FROM := -15.0
+const FROM := -15.5
 const PAST_X := 18.0
 var series := {}
 
