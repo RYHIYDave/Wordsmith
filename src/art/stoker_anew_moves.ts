@@ -93,7 +93,7 @@ const LONG = { idle: 2.4, walk: WALK, attack: ST_LONG.attack, rake: ST_LONG.rake
 const REST_FACE = over(ST_KEY0.az as number, ST_KEY0.el as number);
 void REST_FACE;
 const heatOf = (list: string, t: number): number => {
-  const h = heatAt(list === 'idle' ? 'stand' : list === 'die' ? 'dying' : list, t) - 0.1;
+  const h = heatAt(list === 'idle' ? 'stand' : list === 'die' ? 'dying' : list, t) + (list === 'idle' || list === 'walk' ? 0.08 : -0.02);
   if (list !== 'burst') return h;
   return 0.5 + 0.35 * ramp(t, 0.3, TEAR.tug) + 0.4 * ramp(t, TEAR.tug, TEAR.torn) + 0.35 * ramp(t, TEAR.torn, ST_BURST.warn[1]) - 1.4 * ramp(t, ST_BURST.hit + 0.1, ST_BURST.spent) + 0.3 * ramp(t, 2.5, 3.4);
 };

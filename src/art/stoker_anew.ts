@@ -457,10 +457,10 @@ export function solidOf(fr: SaFrame): { b: Solid7; mouth: Frame3; lamp: ReturnTy
     const n = x.smear.length - 1;
     // (torn into tongues along the way it went: broad at the blade, each of its own length, the outermost hottest)
     for (let i = 0; i < n; i++) for (let j = 0; j < 5; j++) {
-      const age = 1 - (i + 1) / n, h2 = hash(i, j, 113), len0 = [0.42, 0.8, 0.5, 0.95, 0.6][j] * (0.8 + 0.3 * hash(j, Math.round(t * 30), 112));
+      const age = 1 - (i + 1) / n, h2 = hash(i, j, 113), len0 = [0.34, 0.56, 0.66, 0.6, 0.44][j] * (0.85 + 0.25 * hash(j, Math.round(t * 30), 112));
       if (age > len0) continue;
       // (each a torn tongue: ragged down both its sides, to a point where the air has closed again)
-      const rag = (k: number, w: number): number => { const a1 = clamp((len0 - k) / len0); return 0.13 * a1 ** 0.7 * (0.55 + 0.75 * hash(w, j, 114)); };
+      const rag = (k: number, w: number): number => { const a1 = clamp((len0 - k) / len0); return 0.17 * a1 ** 0.5 * (0.7 + 0.5 * hash(w, j, 114)); };
       const v = clamp([1.4, 2.6, 3.4, 5, 6][j] - (age / len0) * 3.2 + (h2 > 0.7 ? -1 : 0), 0.6, 6), m = 0.1 + j * 0.205, hw = rag(age + 1 / n, i), hw1 = rag(age, i + 1), [g0, t0] = x.smear[i], [g1, t1] = x.smear[i + 1], q = (g: V3, e: V3, k: number): V3 => lerp3(g, e, k);
       b.quad(`smear${j}`, M.fire, q(g0, t0, m - hw), q(g0, t0, m + hw), q(g1, t1, m + hw1), q(g1, t1, m - hw1), 0, -1, [v, 0, v, 0]);
     }

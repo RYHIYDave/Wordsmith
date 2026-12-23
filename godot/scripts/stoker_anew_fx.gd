@@ -287,7 +287,7 @@ class Gleam extends Node2D:
 		if lk != null and lk.has_method("spot") and m.cine == null:
 			var at: Vector2 = m.position / 2.0
 			var f: Vector2 = Iso.to_screen(m.face.x, m.face.y).normalized()
-			lk.spot(at + Vector2(0, -34), 62.0, clampf(0.62 + 0.25 * k, 0.0, 1.0))
+			lk.spot(at + Vector2(0, -34), 66.0, clampf(0.8 + 0.2 * k, 0.0, 1.0))
 			lk.spot(at + f * 26.0, 44.0, clampf(0.75 * k, 0.0, 0.9))
 		queue_redraw()
 
