@@ -18,14 +18,15 @@ const ROWS := {
 	"princess": {"arg": "princessanew", "of": "princess_anew", "on": "PRINCESS_ANEW", "scene": "princess", "intro": ["PRINCESS_INTRO", "princessintro"], "names": ["princess_anew"], "quiet": 3.0},
 	"prince": {"arg": "princeanew", "of": "prince_anew", "on": "PRINCE_ANEW", "scene": "prince", "intro": ["PRINCE_INTRO", "princeintro"], "names": ["prince_anew"], "quiet": 3.7},
 	"gqueen": {"arg": "gqueenanew", "of": "gqueen_anew", "on": "GQUEEN_ANEW", "scene": "gqueen", "intro": ["GQUEEN_INTRO", "gqueenintro"], "names": ["gqueen_anew", "gqueen_anew_entrance"], "quiet": 3.5},
+	"warchief": {"arg": "chiefanew", "of": "chief_anew", "on": "CHIEF_ANEW", "scene": "warchief", "intro": ["CHIEF_ARRIVES", "chiefarrives"], "names": ["chief_anew"], "quiet": 3.0},
 	"gking": {"arg": "gkinganew", "of": "gking_anew", "on": "GKING_ANEW", "scene": "gking", "intro": ["GKING_INTRO", "gkingintro"], "names": ["gking_anew", "gking_anew_1", "gking_anew_2"], "quiet": 3.6},
 }
 ## The old figures drawn anew, and whose they are.
-const OLD := {"cantor": "cantor", "crier": "crier", "physician": "physician", "princess": "princess", "prince": "prince", "gqueen": "gqueen",
+const OLD := {"cantor": "cantor", "crier": "crier", "physician": "physician", "princess": "princess", "prince": "prince", "gqueen": "gqueen", "warchief": "warchief", "warchief8": "warchief",
 	"gking": "gking", "gking_1": "gking", "gking_2": "gking"}
 ## What else BOSSES_ANEW turns on: [its flag, its script, its switch].
 const WITH := [["stokerarrives", "boss_cines/stoker", "STOKER_ARRIVES"], ["keysarrive", "boss_cines/keyblade", "KEYS_ARRIVE"],
-	["chiefarrives", "boss_cines/warchief", "CHIEF_ARRIVES"], ["wolfarrives", "boss_cines/mistwolf", "WOLF_ARRIVES"], ["citysmall", "city_small", "CITY_SMALL_ANEW"],
+	["wolfarrives", "boss_cines/mistwolf", "WOLF_ARRIVES"], ["citysmall", "city_small", "CITY_SMALL_ANEW"],
 	["palacesmall", "palace_small", "PALACE_SMALL_ANEW"], ["mountainsmall", "act1/small_anew", "MOUNTAIN_SMALL_ANEW"]]
 
 static var _of := {}

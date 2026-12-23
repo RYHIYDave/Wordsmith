@@ -85,6 +85,7 @@
 ##     on them.
 extends Node2D
 
+const ChiefAnew := preload("res://scripts/chief_anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
@@ -1906,6 +1907,8 @@ func _process(dt: float) -> void:
 	if cw != null:
 		cw.step(dt)
 	_cam.offset = Vector2(0, -24 - (_lift - ride_lift - fling_lift)) + lean + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if _shake > 0.0 else Vector2.ZERO)
+	# (the Troll Chieftain's jump: the picture goes up with him: chief_anew.gd, 0 with his switch off)
+	_cam.offset.y -= ChiefAnew.look_up(self, dt)
 	if _kick > 0.3:
 		var kv := Vector2(roundf(randf_range(-_kick, _kick)), roundf(randf_range(-_kick, _kick) * 0.6)) * 2.0
 		# (KICKED ONE WAY, a boss's entrance (boss_cine.gd `kick`, `down`): the picture thrown down only, the ground toward us; what would have

@@ -1,0 +1,359 @@
+## THE TROLL CHIEFTAIN PAINTED ANEW, IN THE RUNNING GAME (`--only=chiefanew --chiefanew=1 --shots=<ABS dir> --phone=1266x585 --touch=1`): floor 9, his camp.
+##   `--what=poses`  each of his moves begun and pictured at the seconds POSES says, the hero before him; then his death (`--pose=<name>`: only it)
+##   `--what=look`   him and the hero side by side, standing (with `--chiefanew=0` for today's)
+##   `--what=ails`   burning, poisoned, chilled, tinted by a word: each pictured, and laid only where there is something of him
+##   `--what=fight`  a real fight, both lives real, the hero played: `--secs=70`, `--life=0.6` his life as it begins; with `--chiefarrives=1` his entrance
+##     first. `--frames=<dir>` keeps every picture as the phone shows it. CHIEFFIGHT lines, by the frame drawn.
+##   `--what=cost`   30 s of him: his pictures held, the time a frame takes (`--chiefanew=0`: today's)
+extends RefCounted
+
+const Iso := preload("res://scripts/iso.gd")
+const Anew := preload("res://scripts/anew.gd")
+const Save := preload("res://scripts/save.gd")
+const WC := preload("res://scripts/act1/warchief.gd")
+const Arrival := preload("res://scripts/arrival.gd")
+const Stoker := preload("res://scripts/stoker.gd")
+## [name, act, its own seconds, where the hero stands (tiles)]
+const POSES := [["smash", 0, [0.5, 1.0, 1.2, 1.29, 1.33, 1.4, 1.75], Vector2(3.6, 0.2)], ["slam", 1, [0.34, 0.8, 0.94, 1.03, 1.12, 1.3, 1.6], Vector2(4.4, 0.2)],
+	["rush", 2, [0.6, 1.05, 1.25, 1.36, 1.46, 1.52, 1.75], Vector2(6.4, 0.6)], ["warcry", 3, [0.42, 0.88, 1.0, 1.15, 1.35, 2.4], Vector2(4.6, 0.3)]]
+
+var M
+var h
+var boss
+var dir := ""
+
+
+func run(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	DirAccess.make_dir_recursive_absolute(dir)
+	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
+	var what: String = M._arg("what") if M._arg("what") != "" else "poses"
+	var cls: String = M._arg("cls") if M._arg("cls") != "" else "warrior"
+	M.way_depth = maxi(M.way_depth, 9)
+	M.set_class(cls, true)
+	Save.restore_run(M, M.trial_run(cls, 9))
+	M.loot.derive()
+	await M.go_to("floor9", "down")
+	await M._wait(1.0)
+	h = M.hero
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.kind == "warchief":
+			boss = m
+	if boss == null:
+		print("CHIEFANEW WRONG: he is not on this floor")
+		return
+	for o in M._monsters.list.duplicate():
+		if is_instance_valid(o) and o != boss:
+			M._monsters.list.erase(o)
+			o.queue_free()
+	h.walked = 9999.0
+	M.loot.taught = true
+	M.loot.meld_taught = true
+	M.loot.points = 0
+	M.loot.potions = M.loot.POTIONS
+	if M._touch != null and what != "fight":
+		M._touch.set_process(false)
+	match what:
+		"look": await _look()
+		"ails": await _ails()
+		"fight": await _fight()
+		"cost": await _cost()
+		_: await _poses()
+
+
+func _snap(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	M.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, name])
+
+
+func _calm(secs: float) -> void:
+	var t := 0.0
+	while t < secs:
+		boss._cd = 99.0
+		for k in boss.h2.cds.size():
+			boss.h2.cds[k] = 99.0
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+
+
+func _still() -> void:
+	h.unhurt = true
+	boss.waits = false
+	h.world = M._spot_near(boss.world, 3.2, boss.world)
+	h._place()
+	await _calm(2.5)
+
+
+## A way from him with open floor `far` tiles along one of the four he strikes along; the one nearest to his right on the screen first.
+func _open(far: float, k0 := 0) -> Vector2:
+	for i in 4:
+		var f: Vector2 = Stoker.FRAMES[(k0 + i) % 4]["f"]
+		var ok := true
+		for s in range(3, int(far * 4.0) + 3):
+			var q: Vector2 = boss.world + f * s * 0.25
+			ok = ok and M.map.walkable(floori(q.x), floori(q.y))
+		if ok:
+			return f
+	return Stoker.FRAMES[k0]["f"]
+
+
+func _look() -> void:
+	await _still()
+	for k in 3:
+		h.world = boss.world + [Vector2(2.4, 0.2), Vector2(0.4, 2.4), Vector2(-1.0, 2.6)][k]
+		h._place()
+		await _calm(0.8)
+		await _snap("look%d" % k)
+
+
+func _ails() -> void:
+	await _still()
+	h.world = boss.world + Vector2(3.0, 1.0)
+	h._place()
+	await _calm(0.6)
+	var bad := 0
+	for q in ["none", "burn_t", "poison_t", "chill_t", "word"]:
+		for k in ["burn_t", "poison_t", "chill_t"]:
+			boss.set(k, 4.0 if k == q else 0.0)
+		boss.life = boss.max_life
+		await _calm(0.4)
+		if q == "word":
+			var lay := func() -> void: Anew.strike(boss._sprite, [Color("#ffd8e8"), 0.4])
+			RenderingServer.frame_pre_draw.connect(lay)
+			await _snap("ails_word")
+			RenderingServer.frame_pre_draw.disconnect(lay)
+			continue
+		await _snap("ails_%s" % q)
+		var over = M.fx.figures._tints.get(boss.get_instance_id())
+		var ok: bool = Anew.listed(boss._sprite) and (q == "none" or (over != null and over.visible and over.material == Anew.flat(boss._sprite)))
+		bad += 0 if ok else 1
+		print("CHIEFAILS %s: %s" % [q, "laid only where there is something of him" if ok else "WRONG"])
+	var own: Image = Anew.picture(boss._sprite)
+	print("CHIEFAILS his own picture for the cull %s; top %.0f; %d wrong" % [own.get_used_rect(), Anew.top(boss), bad])
+
+
+func _poses() -> void:
+	await _still()
+	var home: Vector2 = boss.world
+	for q in POSES:
+		if M._arg("pose") != "" and not (q[0] in M._arg("pose").split(",")):
+			continue
+		boss.world = home
+		boss.life = boss.max_life
+		boss.h2.a1["rage"] = 0.0
+		var f := _open(float(q[3].x) + 2.0, int(M._arg("way")) if M._arg("way") != "" else 0)
+		h.world = home + f * q[3].x + f.orthogonal() * q[3].y
+		h._place()
+		h.life = h.max_life
+		await _calm(1.2)
+		boss.face = f
+		boss.h2.start_act(boss, WC.ACTS, int(q[1]), h)
+		var i := 0
+		var t := 0.0
+		while i < q[2].size() and t < 9.0 and boss.h2.act != null:
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			if boss.h2.act != null and float(boss.h2.act["t"]) >= float(q[2][i]):
+				await _snap("%s_%d" % [q[0], i])
+				i += 1
+		print("CHIEFANEW %s: %d pictures, drawn from %s" % [q[0], i, boss.art.name])
+		await _calm(2.2)
+	if M._arg("pose") != "" and not ("die" in M._arg("pose")):
+		return
+	boss.world = home
+	h.world = home + Vector2(3.2, 0.6)
+	h._place()
+	await _calm(1.0)
+	boss.hurt(1e9)
+	var t := 0.0
+	for T in [0.2, 0.7, 1.4, 1.9, 2.8, 4.5]:
+		while t < T:
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+		await _snap("die_%d" % roundi(T * 100))
+	print("CHIEFANEW POSES done")
+
+
+func _held() -> float:
+	var now := 0
+	for s in boss.art.sheets:
+		if s != null:
+			now += s.get_width() * s.get_height() * (1 if boss.art.name == "chief_anew" else 4)
+	return now / 1e6
+
+
+func _cost() -> void:
+	await _still()
+	boss.state = "chase"
+	var t := 0.0
+	var most := 0.0
+	var ms: Array = []
+	for k in boss.h2.cds.size():
+		boss.h2.cds[k] = 0.5
+	boss._cd = 0.5
+	while t < 30.0:
+		var a := Time.get_ticks_usec()
+		await M.get_tree().process_frame
+		ms.append((Time.get_ticks_usec() - a) / 1000.0)
+		t += M.get_process_delta_time()
+		boss.life = boss.max_life * 0.6
+		most = maxf(most, _held())
+		_go(boss.world + Vector2.from_angle(t * 0.7) * 3.4 - h.world)
+	ms.sort()
+	print("CHIEFCOST %s: his pictures %.1f MB at most; a frame %.0f ms middling, %.0f the longest" % [boss.art.name, most, ms[ms.size() / 2], ms[-1]])
+
+
+# --- a real fight ------------------------------------------------------------------------------------------------------------------------------------------
+
+func _frame() -> void:
+	await M.get_tree().process_frame
+	if M._arg("frames") != "":
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), Engine.get_process_frames()], 0.95)
+
+
+## (a thumb on the touch stick where there is one: check_arrivals.gd _stick)
+func _go(way: Vector2) -> void:
+	var s: Vector2 = Iso.to_screen(way.x, way.y).normalized() if way.length() > 0.15 else Vector2.ZERO
+	var T = M._touch
+	if T == null or not T.on or not T.is_processing():
+		h.auto_dir = s
+		return
+	h.auto_dir = Vector2.ZERO
+	if s == Vector2.ZERO:
+		T.stick = {"active": false, "id": -1, "ox": 0.0, "oy": 0.0, "dx": 0.0, "dy": 0.0, "t0": 0, "moved": 0.0}
+		return
+	var V: Vector2 = M.get_viewport().get_visible_rect().size / 2.0
+	T.stick = {"active": true, "id": 77, "ox": 64.0, "oy": V.y - 64.0, "dx": s.x * 0.9, "dy": s.y * 0.9, "t0": T.stick.get("t0", 0), "moved": 1.0}
+
+
+func _fight() -> void:
+	h.unhurt = false
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	var A = Arrival.of(boss)
+	var best := 0.0
+	# (he walks in over open ground)
+	for i in 32:
+		var u := Vector2.from_angle(TAU * i / 32.0)
+		var d := 2.5
+		while d < 10.0 and M.map.walkable(floori(boss.world.x + u.x * d), floori(boss.world.y + u.y * d)) and M._monsters.clear(boss.world.x + u.x * d, boss.world.y + u.y * d, 0.45):
+			d += 0.25
+		if d > best + 0.4:
+			best = d
+			h.world = boss.world + u * (d - 0.4)
+	h._place()
+	h._turn((boss.world - h.world).normalized())
+	if A == null:
+		boss.waits = false
+	if M._arg("life") != "":
+		boss.life = boss.max_life * float(M._arg("life"))
+	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 70.0
+	print("CHIEFFIGHT FROM %d: %.1f tiles off, the hero's life %d and barrier %d, his %d" % [Engine.get_process_frames(), best, h.life, h.max_barrier, boss.life])
+	var t := 0.0
+	var was := ""
+	var most := 0.0
+	var last: float = h.life + h.barrier
+	var flasks := 0
+	var n := 0
+	while t < secs and is_instance_valid(boss) and not boss.dead and h.alive:
+		await _frame()
+		n += 1
+		var dt: float = M.get_process_delta_time()
+		t += dt
+		most = maxf(most, _held())
+		var arriving: bool = Arrival.of(boss) != null
+		var now: String = "scene" if arriving and Arrival.of(boss).began else ("waits" if arriving else (str(boss.h2.acts()[boss.h2.act["i"]]["id"]) if boss.h2.act != null else "-"))
+		if now != was:
+			was = now
+			print("CHIEFFIGHT %d %.1f %s life %d%% apart %.1f" % [Engine.get_process_frames(), t, now, roundi(100.0 * boss.life / boss.max_life), h.world.distance_to(boss.world)])
+		if h.life + h.barrier < last - 1.0:
+			print("CHIEFFIGHT %d struck %d%%" % [Engine.get_process_frames(), roundi(100.0 * (last - h.life - h.barrier) / (h.max_life + h.max_barrier))])
+		last = h.life + h.barrier
+		h.auto_attack = false
+		if now == "scene":
+			_go(Vector2.ZERO)
+			if M._arg("life") != "":
+				boss.life = boss.max_life * float(M._arg("life"))
+			continue
+		if now == "waits":
+			_go(boss.world - h.world)
+			continue
+		if h.life < h.max_life * 0.45 and M.loot.potions > 0:
+			M.loot.drink()
+			flasks += 1
+		_play(n)
+	_go(Vector2.ZERO)
+	h.auto_attack = false
+	print("CHIEFFIGHT %d END %.1f s: %s; his life %d%%; the hero's %d%%, flasks %d; the most of his pictures held %.1f MB" % [Engine.get_process_frames(), t, "HE IS DEAD" if boss.dead else ("the hero fell" if not h.alive else "time"), roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), roundi(100.0 * h.life / h.max_life), flasks, most])
+	var u := 0.0
+	var fell: Vector2 = boss.world
+	while u < 5.5:
+		# (he steps back from him as he goes down)
+		var off: Vector2 = h.world - fell
+		_go(off.normalized() if off.length() < 3.4 and u < 1.4 else Vector2.ZERO)
+		if off.length() >= 3.4 or u >= 1.4:
+			h._turn((fell - h.world).normalized())
+		await _frame()
+		u += M.get_process_delta_time()
+	print("CHIEFFIGHT %d DONE" % Engine.get_process_frames())
+
+
+## Whether (`p`) is in what he has marked, `soon` seconds before it strikes or as it does.
+func _hot(p: Vector2, soon: float) -> bool:
+	var a = boss.h2.act
+	if a == null or boss.h2.act_peril().is_empty():
+		return false
+	var q: Dictionary = boss.h2.act_peril()
+	var T: float = a["t"]
+	var id := str(boss.h2.acts()[int(a["i"])]["id"]).trim_prefix("warchief:")
+	var hit: float = {"smash": 1.32, "slam": 1.02, "warcry": 0.97, "rush": 1.15}[id]
+	var past: float = {"smash": 0.05, "slam": 0.45, "warcry": 0.05, "rush": 0.35}[id]
+	if T < hit - soon or T > hit + past:
+		return false
+	var r: Vector2 = Stoker.in_frame(int(q["a"]), Vector2(q["x"], q["y"]), p) * WC.TILE3 / WC.CK
+	match id:
+		"smash":
+			return r.distance_to(Vector2(WC.LANDS["smash"][0], WC.LANDS["smash"][1])) < WC.smash_ring() + 14.0
+		"slam":
+			var K := WC.crack()
+			return r.x > 40.0 and r.x < 66.0 + float(K["long"]) + 12.0 and absf(r.y + 4.0) < float(K["half"]) + 16.0
+		"warcry":
+			return r.length() < WC.roar_ring() + 14.0
+	return r.x > -20.0 and r.x < 230.0 and absf(r.y) < WC.rush_half(1.1) * WC.TILE3 / WC.CK + 16.0
+
+
+func _play(n: int) -> void:
+	_go(Vector2.ZERO)
+	var p: Vector2 = h.world
+	# (a player with his wits about him, no machine: now and then he sees it late)
+	if _hot(p, 1.0 if posmod(n / 150, 4) > 0 else 0.35):
+		var way := Vector2.ZERO
+		var best := INF
+		for i in 16:
+			var w := Vector2.from_angle(i * TAU / 16.0)
+			for k in range(1, 24):
+				var q := p + w * 0.3 * k
+				if not M.map.walkable(floori(q.x), floori(q.y)) or q.distance_to(boss.world) < 0.9:
+					break
+				if not _hot(q, 9.0):
+					if 0.3 * k < best:
+						best = 0.3 * k
+						way = w
+					break
+		if way != Vector2.ZERO:
+			_go(way)
+			return
+	var to: Vector2 = boss.world - p
+	h._turn(to.normalized())
+	# (now and then he stands off a while, to breathe: it is then that he is run down)
+	if boss.h2.act == null and boss.h2.cds.size() > 2 and str(boss.h2.acts()[2]["id"]) == "warchief:rush" and float(boss.h2.cds[2]) < 1.5 and to.length() < 4.6 and posmod(n / 450, 3) == 1:
+		_go(-to if M.map.walkable(floori(p.x - to.normalized().x), floori(p.y - to.normalized().y)) else to.orthogonal())
+		return
+	if to.length() > 2.0:
+		_go(to)
+	elif to.length() < 1.2:
+		_go(-to)
+	h.auto_attack = to.length() < 2.4

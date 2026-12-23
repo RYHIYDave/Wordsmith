@@ -6,6 +6,7 @@ extends RefCounted
 
 static var CHIEF_ARRIVES := false
 
+const Anew := preload("res://scripts/chief_anew.gd")
 const Arrival := preload("res://scripts/arrival.gd")
 const ENTRANCE := {
 	"switch": "CHIEF_ARRIVES", "near": 6.0,
@@ -94,12 +95,19 @@ class Scene:
 		return s
 
 	func files() -> Array:
-		return ["chief_sits_act", "chief_" + side]
+		return [_sits(), _act()]
+
+	## (painted anew, `--chiefanew=1`: his own pictures, the same clips at the same moments)
+	func _sits() -> String:
+		return "chief_anew_sits" if Anew.CHIEF_ANEW else "chief_sits_act"
+
+	func _act() -> String:
+		return ("chief_anew_" if Anew.CHIEF_ANEW else "chief_") + side
 
 	func _sit(dt: float) -> void:
 		chew = fposmod(chew + dt / 1.1, 1.0)
-		var F: Array = acts["chief_sits_act"]["clips"]["sits"]
-		frame(him, "chief_sits_act", F[int(chew * F.size()) % F.size()], at)
+		var F: Array = acts[_sits()]["clips"]["sits"]
+		frame(him, _sits(), F[int(chew * F.size()) % F.size()], at)
 
 	func waiting(dt: float) -> void:
 		var was := chew
@@ -136,7 +144,7 @@ class Scene:
 
 	func play(dt: float) -> void:
 		var f := -1.0 if side == "b" else 1.0
-		var act := "chief_" + side
+		var act := _act()
 		var given: float = e(3.0, 3.65, t)
 		var orange := Color.WHITE.lerp(Color(1.0, 1.22, 0.3), e(0.0, 0.35, t) * (1.0 - given))
 		dim(1.0, orange)
@@ -157,8 +165,8 @@ class Scene:
 			var a := t - HEAVE
 			var q := Vector2(-96 * f, -18) if a < 0.0 else Vector2(-96 * f - 60 * f * minf(a, 0.94), -18 - 84 * minf(a, 0.94))
 			var up := 0.0 if a < 0.0 else maxf(0.0, 330.0 * a - 350.0 * a * a)
-			var F: Array = acts["chief_sits_act"]["clips"]["haunch"]
-			frame(meat, "chief_sits_act", F[int(maxf(0.0, minf(a, 0.85)) * 15.0) % F.size()], at + q)
+			var F: Array = acts[_sits()]["clips"]["haunch"]
+			frame(meat, _sits(), F[int(maxf(0.0, minf(a, 0.85)) * 15.0) % F.size()], at + q)
 			meat.offset.y -= up
 			meat.modulate.a = 1.0 - e(3.2, 3.65, t)
 		if due("gather", 1.12):
