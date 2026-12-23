@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SIGHT } from '../src/art/pyramid';
+// (one laying a run: WS_PYRAMID=0, 1, 2)
 import { FIGURES_ON, H, MIRRORS_ON, RANKS, STUFF, W, dotAt, isFloor } from '../src/art/pyramid_floor';
 
 test('nothing of the ground hides whoever stands on any tile of the floor', () => {
@@ -14,7 +15,7 @@ test('nothing of the ground hides whoever stands on any tile of the floor', () =
     }
 });
 test('each rank on the walls is whole, and only ranks have pink eyes', () => {
-  for (const r of RANKS) assert.equal(FIGURES_ON.filter((f) => f.pack === r.pack).length, r.n);
+  for (const r of RANKS) assert.equal(FIGURES_ON.filter((f) => f.pack === r.pack).length, r.n, r.pack);
   assert.ok(FIGURES_ON.every((f) => (f.k === 'spear') === RANKS.some((r) => r.pack === f.pack)));
 });
 test('every stuff has a number under the dark\'s, and the mirrors stand on the floor', () => {

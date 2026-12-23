@@ -79,12 +79,12 @@ export const WAYS: Way[] = [
     packs: [
       ['a1', 30, 18.5, 'stand', { mummy: 7 }], ['a1b', 41, 18.5, 'under', { scarab: 14 }], ['a2', 48.5, 28, 'stand', { mummy: 8, guard: 2 }], ['a3', 39, 34.5, 'stand', { mummy: 9, bow: 2 }], ['rank', 34, 34.5, 'rank', { mummy: 15 }], ['a4', 20.5, 43, 'under', { scarab: 16 }],
       ['hall1', 26, 57, 'stand', { mummy: 17 }], ['hall1w', 15, 57, 'wall', { mummy: 8 }], ['hall1b', 30, 61, 'stand', { guard: 6, priest: 2 }, 'blue'], ['hall1c', 21.5, 63, 'stand', { mummy: 12 }],
-      ['b1', 47, 56.5, 'stand', { mummy: 13, bow: 3 }], ['b1b', 56, 56.5, 'under', { scarab: 18 }], ['hall2', 66, 58, 'stand', { guard: 8, bow: 4 }], ['hall2w', 69, 48, 'wall', { mummy: 9 }], ['hall2b', 76, 53, 'stand', { mummy: 14, priest: 2 }, 'leader'], ['hall2c', 65, 49.5, 'stand', { mummy: 9, bow: 3 }],
+      ['b1', 47, 56.5, 'stand', { mummy: 13, bow: 3 }], ['b1b', 56, 56.5, 'under', { scarab: 18 }], ['hall2', 66, 58, 'stand', { guard: 8, bow: 4 }], ['hall2w', 69, 48, 'wall', { mummy: 9 }], ['hall2b', 74, 57.4, 'stand', { mummy: 14, priest: 2 }, 'leader'], ['hall2c', 65, 49.5, 'stand', { mummy: 9, bow: 3 }],
       ['neck', 80, 42, 'stand', { mummy: 9 }], ['store', 80.5, 34, 'under', { scarab: 24 }], ['c1', 71.5, 75, 'stand', { mummy: 11 }], ['c2', 64, 86.5, 'stand', { guard: 6, mummy: 6 }], ['c2w', 49, 86.5, 'wall', { mummy: 8 }], ['c2c', 54, 86.5, 'stand', { guard: 6, priest: 1 }], ['c2b', 48, 86.5, 'stand', { mummy: 8, bow: 3 }],
       ['tombb', 36.5, 97, 'under', { scarab: 16 }], ['tomb', 26, 97, 'stand', { cobra: 9 }], ['c3', 42.5, 96, 'under', { scarab: 20 }], ['c4', 53, 104.5, 'stand', { mummy: 12, guard: 3 }], ['c4b', 71, 104.5, 'stand', { guard: 9, bow: 4 }, 'blue'], ['c4w', 84, 104.5, 'wall', { mummy: 11 }], ['c4c', 88, 105, 'stand', { cobra: 3, mummy: 8 }],
-      ['hall3', 104, 106, 'stand', { mummy: 16, priest: 2 }, 'leader'], ['hall3w', 95, 97, 'wall', { mummy: 6 }], ['hall3b', 111, 103, 'stand', { guard: 9, bow: 4 }], ['guardian', 110.5, 94.3, 'guard', { guardian: 1 }],
+      ['hall3', 104.5, 105.6, 'stand', { mummy: 16, priest: 2 }, 'leader'], ['hall3w', 95, 97, 'wall', { mummy: 6 }], ['hall3b', 111, 103, 'stand', { guard: 9, bow: 4 }], ['guardian', 110.5, 94.3, 'guard', { guardian: 1 }],
     ],
-    way: [[18.5, 18.5], [48.5, 18.5], [48.5, 34.5], [20.5, 34.5], [20.5, 50], [24.5, 58.5], [36, 57], [58, 57], [66, 57], [75, 58], [80, 53], [80, 34], [80, 50], [75, 58], [71, 60], [70.8, 68], [70.8, 87], [60, 87], [43, 87.3], [43, 97], [27, 97], [43, 97], [43, 104.8], [92, 105.2], [103, 105.6], [108.6, 105.6], [108.6, 98], [105.5, 93.8], [105.5, 86], [108.5, 82]],
+    way: [[18.5, 18.5], [48.5, 18.5], [48.5, 34.5], [20.5, 34.5], [20.5, 50], [24.5, 58.5], [36, 57], [58, 57], [66, 57], [75, 58], [80, 53], [80, 34], [80, 50], [75.2, 57.2], [71, 60], [70.8, 68], [70.8, 87], [60, 87], [43, 87.3], [43, 97], [27, 97], [43, 97], [43, 104.8], [92, 105.2], [103, 105.6], [108.6, 105.6], [108.6, 98], [105.5, 93.8], [105.5, 86], [108.5, 82]],
   },
   // THE SECOND: the first hall at once, its store beside it; down along the west walls; the second hall broken by a pit the sun crosses
   {
@@ -101,7 +101,7 @@ export const WAYS: Way[] = [
     ],
     archers: { at: 79, along: [91, 93.5, 96, 98.5], to: 84, near: [88, 101] },
     mirrors: [
-      { x: 28.9, y: 43.5, outs: [[1, 0], [V, V], [0, 1], [V, -V]], start: 3, right: 2, turns: true }, fixed(28.9, 72.9, [1, 0]),
+      { x: 28.9, y: 50.2, outs: [[1, 0], [V, V], [0, 1], [V, -V]], start: 3, right: 2, turns: true }, fixed(28.9, 72.9, [1, 0]),
       { x: 80.9, y: 72.9, outs: [[1, 0], [0, 1], [V, V], [V, -V]], start: 2, right: 1, turns: true }, fixed(80.9, 118.9, [-1, 0]),
       { x: 35.5, y: 118.9, outs: [[-1, 0], [-V, V], [0, -1], [V, V]], start: 0, right: 2, turns: true },
     ],
@@ -112,14 +112,14 @@ export const WAYS: Way[] = [
     chests: [[102, 99], [59, 42], [44, 36], [85, 84], [26, 111], [43, 94]],
     packs: [
       ['a1', 30, 18.5, 'stand', { mummy: 8 }], ['a2', 37.5, 27, 'under', { scarab: 16 }],
-      ['hall1', 31.5, 44.5, 'stand', { mummy: 18 }], ['hall1w', 25, 44, 'wall', { mummy: 9 }], ['hall1b', 39, 48, 'stand', { guard: 7, priest: 2 }, 'blue'], ['hall1c', 38, 39.5, 'stand', { mummy: 9, bow: 3 }],
+      ['hall1', 32, 50.5, 'stand', { mummy: 18 }], ['hall1w', 25, 44, 'wall', { mummy: 9 }], ['hall1b', 39, 48, 'stand', { guard: 7, priest: 2 }, 'blue'], ['hall1c', 38, 39.5, 'stand', { mummy: 9, bow: 3 }],
       ['neck', 49.5, 48, 'stand', { mummy: 8 }], ['store', 59, 50, 'under', { scarab: 24 }], ['b1', 30.8, 62, 'stand', { mummy: 11 }], ['b1b', 30.8, 74.5, 'stand', { guard: 6, bow: 3 }], ['b2', 41, 74.5, 'under', { scarab: 18 }], ['rank', 47, 74.5, 'rank', { mummy: 16 }], ['b2b', 55, 75, 'stand', { mummy: 9 }],
       ['hall2', 66, 74, 'stand', { guard: 7, bow: 3 }], ['hall2w', 74, 65, 'wall', { mummy: 12 }], ['hall2b', 82.5, 76, 'stand', { mummy: 15, priest: 2 }, 'leader'], ['hall2c', 71.5, 82, 'stand', { mummy: 13 }], ['hall2d', 82, 67, 'under', { scarab: 18 }],
       ['c1', 81.5, 94, 'stand', { mummy: 11 }], ['tombb', 87.5, 103, 'stand', { guard: 6 }], ['tomb', 97.5, 103, 'stand', { cobra: 10 }], ['c1b', 81.8, 107, 'under', { scarab: 20 }], ['c1w', 81.5, 112, 'wall', { mummy: 6 }],
       ['c2', 74, 120.5, 'stand', { guard: 9, bow: 4 }, 'blue'], ['c2b', 63, 120.5, 'stand', { mummy: 13, priest: 1 }], ['c2w', 55, 120, 'wall', { mummy: 9 }], ['c2c', 51, 120.8, 'stand', { cobra: 3, mummy: 7 }],
-      ['hall3', 34, 123, 'stand', { mummy: 16, priest: 2 }, 'leader'], ['hall3w', 25, 120, 'wall', { mummy: 8 }], ['hall3b', 41.5, 122, 'stand', { guard: 9, bow: 4 }], ['guardian', 40.5, 112.3, 'guard', { guardian: 1 }],
+      ['hall3', 35, 122, 'stand', { mummy: 16, priest: 2 }, 'leader'], ['hall3w', 25, 120, 'wall', { mummy: 8 }], ['hall3b', 41.5, 122, 'stand', { guard: 9, bow: 4 }], ['guardian', 40.5, 112.3, 'guard', { guardian: 1 }],
     ],
-    way: [[18.5, 18.5], [37.5, 18.5], [37.5, 33], [34, 44], [43, 47.8], [56.6, 48], [43, 48], [34, 47], [31.4, 56], [31.4, 75], [60, 75.2], [66, 77], [66, 81], [74, 81.5], [79.5, 80], [82.2, 84], [82.2, 103], [97, 103], [82.2, 103], [82.4, 121], [49, 121.2], [44, 121.6], [38.6, 122.6], [38.6, 116], [35.5, 111.8], [35.5, 104], [38.5, 100]],
+    way: [[18.5, 18.5], [37.5, 18.5], [37.5, 33], [34, 44], [43, 47.8], [56.6, 48], [43, 48], [32.4, 50.6], [31.4, 56], [31.4, 75], [60, 75.2], [66, 77], [66, 81], [74, 81.5], [79.5, 80], [83, 74.6], [82.2, 84], [82.2, 103], [97, 103], [82.2, 103], [82.4, 121], [49, 121.2], [44, 121.6], [37.6, 121.4], [38.6, 116], [35.5, 111.8], [35.5, 104], [38.5, 100]],
   },
   // THE THIRD: a rank in the second corridor, the tomb early, over the first hall; the store late; the longest way of the sun
   {
@@ -149,12 +149,12 @@ export const WAYS: Way[] = [
       ['a1', 28, 18.5, 'stand', { mummy: 7 }], ['a2', 31.5, 29, 'stand', { mummy: 8, bow: 2 }], ['a2b', 31.5, 39, 'under', { scarab: 14 }], ['a3', 44, 41.5, 'stand', { mummy: 10, guard: 2 }], ['rank', 46, 41.5, 'rank', { mummy: 15 }],
       ['hall1', 66, 46.5, 'stand', { mummy: 17 }], ['hall1w', 70, 35, 'wall', { mummy: 8 }], ['hall1b', 77, 43.5, 'stand', { guard: 7, priest: 2 }, 'blue'], ['hall1c', 74.5, 49.5, 'stand', { mummy: 9, bow: 3 }], ['tombb', 80, 29, 'under', { scarab: 14 }], ['tomb', 81, 18.5, 'stand', { cobra: 10 }],
       ['b1', 64.8, 62, 'stand', { mummy: 12 }], ['b2', 61, 74.5, 'stand', { guard: 6, bow: 2 }], ['b2b', 45, 74.6, 'stand', { mummy: 14, priest: 1 }], ['b2w', 42, 74, 'wall', { mummy: 8 }],
-      ['hall2', 25, 75.5, 'stand', { mummy: 16, priest: 2 }, 'leader'], ['hall2w', 13, 75, 'wall', { mummy: 12 }], ['hall2b', 25.5, 68, 'stand', { guard: 8, bow: 4 }], ['hall2c', 23.5, 82, 'under', { scarab: 20 }],
+      ['hall2', 23.6, 75.2, 'stand', { mummy: 16, priest: 2 }, 'leader'], ['hall2w', 13, 75, 'wall', { mummy: 12 }], ['hall2b', 25.5, 68, 'stand', { guard: 8, bow: 4 }], ['hall2c', 23.5, 82, 'under', { scarab: 20 }],
       ['c1', 22.8, 93, 'stand', { mummy: 10 }], ['neck', 28.5, 99, 'stand', { mummy: 7 }], ['store', 38.5, 100.5, 'under', { scarab: 24 }], ['c1b', 22.8, 108, 'stand', { guard: 8 }],
       ['c2', 35, 118.8, 'stand', { mummy: 12, bow: 3 }], ['c2b', 48, 118.8, 'stand', { guard: 9, bow: 4 }, 'blue'], ['c2c', 58, 118.8, 'under', { scarab: 18 }], ['c2w', 62, 118, 'wall', { mummy: 13 }], ['c2d', 68, 119, 'stand', { cobra: 3, mummy: 8 }],
-      ['hall3', 84, 123, 'stand', { mummy: 16, priest: 2 }, 'leader'], ['hall3w', 75, 113, 'wall', { mummy: 2 }], ['hall3b', 91.5, 121, 'stand', { guard: 9, bow: 4 }], ['guardian', 90.5, 112.3, 'guard', { guardian: 1 }],
+      ['hall3', 85, 120.4, 'stand', { mummy: 16, priest: 2 }, 'leader'], ['hall3w', 75, 113, 'wall', { mummy: 2 }], ['hall3b', 91.5, 121, 'stand', { guard: 9, bow: 4 }], ['guardian', 90.5, 112.3, 'guard', { guardian: 1 }],
     ],
-    way: [[18.5, 18.5], [31.5, 18.5], [31.5, 41.8], [60, 41.8], [67, 43.5], [74.5, 43.5], [80.6, 42], [80.6, 33], [80, 20], [80.6, 33], [80.6, 42], [74.5, 43.5], [67, 50], [65.4, 54], [65.4, 75], [36, 75.2], [25, 77], [23.2, 84], [23.2, 99], [35.6, 99], [23.2, 99], [23.2, 119.2], [72, 119.4], [82, 120], [88.4, 120], [88.4, 113], [85.5, 111.8], [85.5, 104], [88.5, 100]],
+    way: [[18.5, 18.5], [31.5, 18.5], [31.5, 41.8], [60, 41.8], [67, 43.5], [74.5, 43.5], [80.6, 42], [80.6, 33], [80, 20], [80.6, 33], [80.6, 42], [74.5, 43.5], [65.2, 48.4], [65.4, 54], [65.4, 75], [36, 75.2], [25, 77], [23, 74.8], [23.2, 84], [23.2, 99], [35.6, 99], [23.2, 99], [23.2, 119.2], [72, 119.4], [82, 120], [87.4, 119], [88.4, 116], [88.4, 113], [85.5, 111.8], [85.5, 104], [88.5, 100]],
   },
 ];
 /** Which of the ways is laid: 0, 1 or 2 (the bake sets it). */

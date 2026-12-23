@@ -153,8 +153,23 @@ if (all || args[0] === 'things' || args[0] === 'stands') {
     for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; const n: [number, number, number] = [Math.cos(a), Math.sin(a), i > 3 && i < 7 ? -0.55 : 0.85];
       add(`mirror${i}`, 100, 130, 50, 105, room(mirror('m', 0, 0, 1.6, n, 0.72), 2.9), true);
       // (caught: sunk a little into its socket, its bronze gone to bright gold, a gold collar round its foot)
-      const f = room(mirror('m', 0, 0, 1.6, n, 0.8), 3.4);
-      add(`caught${i}`, 104, 134, 52, 108, (x, y) => { const c = f(x, y - 3); if (!c) { const e = Math.hypot(x / 25, (y - 1) / 12.5); return e < 1 && e > 0.62 && y > -4 ? (e > 0.86 ? [255, 214, 104] : [210, 138, 38]) : null; } const l = (c[0] * 0.5 + c[1] * 0.4 + c[2] * 0.1) / 255; return c[2] > 150 ? c : [Math.min(255, 130 + l * 210), Math.min(255, 62 + l * 230), Math.min(255, 22 + l * 120)]; }, true); }
+      const f = room(mirror('m', 0, 0, 1.6, n, 0.72), 2.9);
+      const has = (x: number, y: number): boolean => { const c = f(x, y - 3); return !!c && y < -26; };
+      add(`caught${i}`, 116, 146, 58, 116, (x, y) => {
+        const c = f(x, y - 3);
+        if (c && c[2] > 100 && y < -26) return c;
+        // (its rim gone to thick bright gold, notched all round like a sun; the foot gold too, in a gold collar)
+        let d = 9;
+        if (y < -22) for (let b = -5; b <= 5; b++) for (let a = -5; a <= 5; a++) if (Math.hypot(a, b) < d && has(x + a, y + b)) d = Math.hypot(a, b);
+        if (c || d < 5.2) {
+          if (!c && d > 4.1) return [104, 46, 30];
+          const l = c ? (c[0] * 0.5 + c[1] * 0.4) / 230 : 1.15 - d * 0.14;
+          const notch = !c && Math.floor((Math.atan2(y + 63, x) / Math.PI) * 14 + 28) % 2 === 0;
+          return notch ? [196, 108, 24] : [Math.min(255, 120 + l * 140), Math.min(228, 50 + l * 160), Math.min(110, 14 + l * 60)];
+        }
+        const e = Math.hypot(x / 25, (y - 1) / 12.5);
+        return e < 1 && e > 0.62 && y > -4 ? (e > 0.86 ? [255, 206, 84] : [196, 118, 30]) : null;
+      }, true); }
     (['#b8623c', '#3558bc', '#2f8a64'] as const).forEach((c, i) => {
       add(`jar${i}`, 50, 70, 25, 50, room(jar(0, 0, [1.05, 0.9, 1.15][i], c), 3.0), true);
       // (broken: its foot, and pieces of it lying round)

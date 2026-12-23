@@ -675,7 +675,7 @@ func _off(s: Array, h: Vector2) -> float:
 ## A BLOW NEAR A MIRROR turns it one notch, if it is one that turns (hero.gd _break_props and bells_at_wall).
 func struck(at: Vector2, rad: float) -> void:
 	for M in _mirrors:
-		if not M["turns"] or M["caught"] or M["rest"] > 0.0 or M["at"].distance_to(at) > rad + 0.55:
+		if not M["turns"] or M["caught"] or M["rest"] > 0.0 or M["at"].distance_to(at) > rad + 0.8:
 			continue
 		M["i"] = (int(M["i"]) + 1) % M["outs"].size()
 		M["from"] = M["way"]
@@ -688,7 +688,20 @@ func struck(at: Vector2, rad: float) -> void:
 		_say("mirrors struck")
 
 
+## A BODY THAT FALLS AGAINST A MIRROR knocks it on a notch, as a blow does: so a fight beside one turns it.
+const FALLS := 3.0
+var _down := {}
+func _bodies() -> void:
+	for m in monsters.list:
+		if is_instance_valid(m) and m.dead and not _down.has(m.get_instance_id()):
+			_down[m.get_instance_id()] = true
+			for M in _mirrors:
+				if M["turns"] and not M["caught"] and M["at"].distance_squared_to(m.world) < FALLS * FALLS:
+					struck(M["at"], 0.0)
+
+
 func _swing(dt: float) -> void:
+	_bodies()
 	var moved := false
 	for M in _mirrors:
 		M["rest"] = maxf(0.0, M["rest"] - dt)
@@ -768,7 +781,7 @@ void fragment() {
 	vec2 p = floor(at * size / 2.0) * 2.0 / size;
 	float d = length(p);
 	float w = atan(p.y, p.x);
-	float a = 0.42 * pow(max(0.0, 1.0 - d * 1.2), 2.0) + 0.4 * (pow(abs(cos(w * 3.0 + 0.5)), 26.0) + 0.7 * pow(abs(cos(w * 4.0 + 1.3)), 40.0)) * pow(max(0.0, 1.0 - d), 1.5);
+	float a = 0.24 * pow(max(0.0, 1.0 - d * 1.1), 2.0) + 0.4 * (pow(abs(cos(w * 3.0 + 0.5)), 26.0) + 0.7 * pow(abs(cos(w * 4.0 + 1.3)), 40.0)) * pow(max(0.0, 1.0 - d), 1.5);
 	COLOR = vec4(vec3(1.0, 0.86, 0.55) * floor(a * 14.0 + 0.5) / 14.0, 1.0);
 }
 """
@@ -1049,6 +1062,8 @@ func begin() -> void:
 		if not _packs.has(id):
 			var w: Dictionary = land["packs"][str(id)]
 			_packs[id] = {"name": w["name"], "how": w["how"], "at": Vector2(w["x"], w["y"]), "figs": w["figs"], "all": [], "out": false}
+			# (one that waits by a mirror lets him come to it)
+			_packs[id]["glass"] = _mirrors.any(func(M): return M["turns"] and M["at"].distance_to(_packs[id]["at"]) < 4.6)
 		_packs[id]["all"].append(m)
 		m.held_in = true
 		if _packs[id]["how"] in ["under", "wall", "rank"]:
@@ -1085,7 +1100,7 @@ func _wait_and_wake(dt: float) -> void:
 		var go := false
 		match P["how"]:
 			"stand":
-				go = near < 4.5 or (near < 11.0 and monsters.sees(who.world, h))
+				go = near < 4.5 or (near < (6.5 if P["glass"] else 11.0) and monsters.sees(who.world, h))
 			"under":
 				go = near < 3.0 and P["at"].distance_to(h) < 5.0
 			"wall":
