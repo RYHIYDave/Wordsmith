@@ -7,17 +7,23 @@ One switch: `desert.gd DESERT`, off. `--desert=1 --place=dunes|canyon|town|pyram
 
 | floor | place, layings | its monsters | its boss (kind) | his entrance | to the boss, s | he lives, s |
 | --- | --- | --- | --- | --- | --- | --- |
-| 21 | the open dunes: `dunes`, `_n1`, `_n2` | its own six (`dunefolk/`) | The Buried Crown (`sandking`) | in | 281 | @K@ |
-| 22 | the slot canyon: `canyon`, `_n1`, `_n2` | its own four and three of the dunes' (`canyonfolk/`) | The Drowned Drover (`flood`) | in | 236 | @F@ |
-| 23 | the oasis town: `oasis_town`, `_n1`, `_n2` | its own four, a rider, two of the canyon's (`townfolk/`) | The Fire Djinn (`djinn`) | off: only its poses are made | 292 | @D@ |
-| 24 | the pyramid: `pyramid_floor`, `_n1`, `_n2` | STAND-INS (skeleton, rubbling, boneward, archer, priest, scorpion, qgolem); the pharaoh's own mummies | The Pharaoh (`pharaoh`) | none yet | 255 | @P@ |
-| 25 | the salt flat: `salt`, one | its own three (`saltfolk/`), the dunes' giant; the dunes' JACKALS stand in for the scarabs and jackal priests | The Thirst (`saltworm`) | in | he comes as the hero walks in | @W@ |
+| 21 | the open dunes: `dunes`, `_n1`, `_n2` | its own six (`dunefolk/`) | The Buried Crown (`sandking`) | in | 281 | 65 |
+| 22 | the slot canyon: `canyon`, `_n1`, `_n2` | its own four and three of the dunes' (`canyonfolk/`) | The Drowned Drover (`flood`) | in | 236 | 114 to 116 |
+| 23 | the oasis town: `oasis_town`, `_n1`, `_n2` | its own four, a rider, two of the canyon's (`townfolk/`) | The Fire Djinn (`djinn`) | off: only its poses are made | 292 | 93 |
+| 24 | the pyramid: `pyramid_floor`, `_n1`, `_n2` | its own five (`tombfolk/`: mummies, scarabs, cobras, priests, the guardian); STAND-INS for the guards and bowmen of its packs (boneward, archer) | The Pharaoh (`pharaoh`) | none yet | 288 | 119 |
+| 25 | the salt flat: `salt`, one | its own three (`saltfolk/`), the dunes' giant; the dunes' JACKALS stand in for the scarabs and jackal priests | The Thirst (`saltworm`) | in | he comes as the hero walks in | 73 to 115, three fights of four won |
 
 "To the boss" is the first laying walked and fought by the level select's Warrior of that floor on the autopilot; "he lives" a careful Warrior.
 
 | | pictures in memory as he comes in, MB | on disk, MB |
 | --- | --- | --- |
-@MEM@
+| 21 dunes | 156 | 13.0, the king 47.6, his entrance 2.8 |
+| 22 canyon | 145 | 28.0, the flood spirit 1.6 |
+| 23 town | 129 | 19.2, the djinn 7.0 |
+| 24 pyramid | 193 | 18.5, the pharaoh 1.0 |
+| 25 salt flat | 146 | 10.7, the worm in it |
+
+(From the practice room's door, the check's own print. A boss's pictures come in as he is met: the king at most 46 MB, the worm 41, the djinn 43.)
 
 ## Switches, all hanging on DESERT (`HANGS`); each turned off alone
 
@@ -53,7 +59,8 @@ entrance but the Headsman's and the Chained One's are off (`boss_cine.gd`, `boss
 
 ## Not in yet
 
-- The pyramid's own five monsters (art/desert-pyramid-monsters): their last report is not written. They go in `folk.gd` as the salt flat's do.
+- STAND-INS LEFT: the dunes' jackals for the salt flat's 46 scarabs and 17 jackal priests (`place` in `assets/salt/monsters.json`): the pyramid has
+  both now, but its scarabs go by the pyramid's own swarm (`pyramid_floor.gd _tomb`), so they do not simply move over. The pyramid's guards, bowmen.
 - The djinn's entrance (made as poses, never seen moving) and the pharaoh's (only proposed). The pharaoh cannot be fought again after a fall.
 - Songs of the desert's own: borrowed from floors 7, 8, 11, 13, 15.
 - The town's first look (`assets/oasis`, 3.2 MB) is still there, and no floor uses it.

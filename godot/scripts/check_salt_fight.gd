@@ -37,7 +37,8 @@ func run(main, hero, d: String) -> void:
 	film = M._arg("frames")
 	var classes: PackedStringArray = (M._arg("cls") if M._arg("cls") != "" else "warrior").split(",")
 	var players: PackedStringArray = (M._arg("player") if M._arg("player") != "" else "good").split(",")
-	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 60.0
+	# (from the desert's door he is fought to his end, or the hero's: check_desert.gd)
+	var secs := float(M._arg("secs")) if M._arg("secs") != "" else (200.0 if M._arg("only") == "desert" else 60.0)
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 11)
 	for c in classes:
 		for p in players:
