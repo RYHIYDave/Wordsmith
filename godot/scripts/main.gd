@@ -1307,6 +1307,9 @@ func _ready() -> void:
 	# (THE MAGE PAINTED ANEW, baked_hero.gd MAGE_ANEW, off: --mageanew=1 on for a run)
 	if _arg("mageanew") != "":
 		BakedHero.MAGE_ANEW = _arg("mageanew") == "1"
+	# (HIS LIGHT BEHIND HIM, hero.gd HERO_GLOW_BEHIND, off: --heroglowbehind=1 on for a run)
+	if _arg("heroglowbehind") != "":
+		preload("res://scripts/hero.gd").HERO_GLOW_BEHIND = _arg("heroglowbehind") == "1"
 	if _arg("crestfew") != "":
 		preload("res://scripts/monster.gd").CREST_FEW = int(_arg("crestfew"))
 	# (THE BOSSES' DEATHS SEEN WHOLE, monster.gd BOSS_DEATHS, on at 3: `--bossdeaths=0` for today's way, `1` (held back) or `2` (laid clear))

@@ -52,6 +52,8 @@ func run(M, h, dir: String) -> void:
 		for moment in ["stand"]:
 			Engine.time_scale = 0.0
 			for on in [false, true]:
+				# (today: her light over her, as it is; new: behind her)
+				h.HERO_GLOW_BEHIND = on
 				h.art = sets[on]
 				h.arts["dungeon"] = sets[on]
 				for id in h.tails.chains:
@@ -59,6 +61,7 @@ func run(M, h, dir: String) -> void:
 				for i in 3:
 					await M.get_tree().process_frame
 				await M._snap("%s/f%d_%s_%s.png" % [dir, fl, moment, "new" if on else "today"])
+			h.HERO_GLOW_BEHIND = false
 			h.art = sets[false]
 			h.arts["dungeon"] = sets[false]
 			Engine.time_scale = 1.0
