@@ -6402,6 +6402,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_captain_knight.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (PICTURES CUT OFF AT THEIR OWN EDGE, as the phone shows them: --only=cutpictures --bosskind=<kind>, check_cut_pictures.gd)
+	if _arg("only") == "cutpictures":
+		await preload("res://scripts/check_cut_pictures.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "boss":
 		await _boss_shots(hero, dir)
 		get_tree().quit()

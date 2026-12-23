@@ -23,13 +23,13 @@ import type { Painted } from './kit';
 import { FLAME } from './mkit';
 import { project } from './skeleton';
 import type { V3 } from './skeleton';
-import { CHIEF9_CANVAS, CK, WK, WOLF9_CANVAS, armRedrawn, sculptChief9, sculptWolf9 } from './f9_bosses_sculpt';
+import { CHIEF9_CANVAS, CHIEF9_ROOM, CK, WK, WOLF9_CANVAS, armRedrawn, sculptChief9, sculptWolf9 } from './f9_bosses_sculpt';
 import type { ChiefLook, ChiefPose, WolfPose } from './f9_bosses_sculpt';
 import type { EightArt } from './sides';
 import type { WuSide } from './warrior_up';
 import { CHIEF_MOVES, CHIEF_PLAY, CLAW_ARC, chiefRedrawn, chiefClubHead, WOLF_MOVES, WOLF_PLAY, chiefCarry, chiefDie, chiefInPlay, chiefReel, chiefStill, chiefWalk, wolfCarry, wolfDie, wolfInPlay, wolfReel, wolfStill, wolfWalk } from './f9_bosses_moves';
 import type { ChiefMove, WolfMove } from './f9_bosses_moves';
-import { MIST, arcPath, arcs, embers, embersMist, ghost, put, rage, slash, smear, speedLines } from './f9_bosses_paint';
+import { MIST, arcPath, arcs, embers, embersMist, ghost, put, rage, slash, smear, speedLines, withRoom } from './f9_bosses_paint';
 import type { Pr } from './f9_bosses_paint';
 import { eightOf } from './facings_f0912_kit';
 import type { PaintView } from './skin';
@@ -127,6 +127,9 @@ const wayKey = (way: ChiefWay): string => (way.turn || way.look ? `${way.turn ??
 
 /** HIM, frame `i` of `move` (F9_FPS), seen `view` (`way`: his redraw's): kept over his floor point, with what follows him. */
 export function chiefMovePainted(view: F9View, move: ChiefMove, i: number, way: ChiefWay = {}): Painted & { ax: number; ay: number } {
+  return withRoom(0, CHIEF9_ROOM, () => chiefMoveIn(view, move, i, way));
+}
+function chiefMoveIn(view: F9View, move: ChiefMove, i: number, way: ChiefWay): Painted & { ax: number; ay: number } {
   const C = CHIEF9_CANVAS;
   const turn = way.turn ?? 0;
   const ck = way.look?.k ?? CK;
