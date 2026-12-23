@@ -8,19 +8,20 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { paintShadeN, paintWn } from '../src/art/wsboss_anew';
-import { SPOKEN, WN_MOVES, frameOf, wordIn } from '../src/art/wsboss_anew_moves';
-import { DEATH, FALL, SHADE } from '../src/art/endless_boss';
+import { MELD_N, SHADE_MELD, SHADE_STANDS, SPOKEN, WN_MOVES, frameOf, wordIn } from '../src/art/wsboss_anew_moves';
+import { DEATH } from '../src/art/endless_boss';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { stage } from '../src/art/skin';
 import { encodePng } from './png.mjs';
 import { encodeGrey } from './png_grey';
 
 const ORDER = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'] as const;
-const LISTS = ['idle', 'walk', 'attack', 'reel', 'charge', 'wheel', 'gore', 'stomp', 'winded', 'power', 'flame', 'frost', 'lightning', 'poison', 'fall', 'foot', 'hailstorm', 'spent', 'death'];
+const LISTS = ['idle', 'walk', 'attack', 'reel', 'charge', 'wheel', 'gore', 'stomp', 'winded', 'power', 'flame', 'frost', 'lightning', 'poison', 'fall', 'foot', 'hailstorm', 'spent', 'death', 'meldhigh'];
 const FPS: Record<string, number> = { walk: 1, attack: 30, reel: 30 };
 const LEN: Record<string, number> = { walk: 1, attack: 2, reel: 13 };
 /** His shade's lists, their pictures a second, and how many. */
-const SH: Record<string, { fps: number; n: number }> = { foot: { fps: 7.5, n: 36 }, hailstorm: { fps: 15, n: 35 }, spent: { fps: 7.5, n: 23 }, fall: { fps: 10, n: Math.ceil((FALL.long - FALL.shade[0]) * 10) + 1 }, death: { fps: 10, n: 10 } };
+// (how it stands, whatever else he does; and the meld: godot/scripts/act3/ws_anew_shade.gd)
+const SH: Record<string, { fps: number; n: number }> = { foot: { fps: 5, n: 24 }, hailstorm: { fps: 15, n: 50 } };
 const arg = (k: string): string | undefined => process.argv.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1);
 const want = arg('lists')?.split(',') ?? LISTS, sides = [...ORDER], CACHE = '/tmp/wn-cache';
 /** Which picture stands for picture `i` of `list`: [the list it lies in, its place there]. */
@@ -36,6 +37,8 @@ function keep(list: string, i: number): [string, number] {
   if (list === 'power' || list === 'frost') return [list, (m.strike ?? []).some(([a, h]) => t > a - 0.05 && t < h + 0.2) ? i : two];
   if (list === 'flame' || list === 'lightning' || list === 'poison') return [list, two];
   if (list === 'fall') return [list, i <= 30 || (i > 72 && i < 104) ? i : two];
+  if (list === 'meldhigh') return t < 0.6 || t > MELD_N.meet - 0.01 ? keep('hailstorm', i) : [list, two];
+  if (list === 'hailstorm') return [list, t > MELD_N.hold[0] && t < MELD_N.hold[1] - 0.12 ? two : i > 74 ? two : i];
   if (list === 'death') return [list, i <= 43 ? i : two];
   return [list, i];
 }
@@ -68,9 +71,7 @@ if (arg('worker')) {
     }
     const s = SH[list];
     if (s) for (let i = 0; i < s.n; i++) {
-      const t = i / s.fps + (list === 'fall' ? FALL.shade[0] : 0), at0 = Math.max(0, t - SHADE.lag), u = list === 'fall' ? Math.min(1, (t - FALL.shade[0]) / (FALL.shade[1] - FALL.shade[0])) : 1, g0 = list === 'death' ? Math.min(1, Math.max(0, (t - DEATH.shade[0]) / (DEATH.shade[1] - DEATH.shade[0]))) : 0;
-      const grow = list === 'fall' ? u * u * (3 - 2 * u) : 1 - g0 * g0, fr = frameOf(m, Math.round(at0 * m.fps));
-      put('shade', list, i, paintShadeN(fr, t, view, Math.max(0.02, grow), 6 * Math.sin(t * 40) * g0), []);
+      const t = i / s.fps; put('shade', list, i, paintShadeN(frameOf(list === 'foot' ? SHADE_STANDS : SHADE_MELD, list === 'foot' ? i : Math.round(t * SHADE_MELD.fps)), t, view), []);
     }
   }
   writeFileSync(`${out}.bin`, Buffer.concat(bufs)); writeFileSync(`${out}.json`, JSON.stringify(metas));

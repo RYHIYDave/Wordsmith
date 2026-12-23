@@ -28,6 +28,8 @@ extends "res://scripts/act3/hc.gd"
 
 const DIR := "res://assets/act3/"
 const WSM := preload("res://scripts/act3/ws_marks.gd")
+## (HE ANEW, behind his switch, off: what is new in his rules is there, and asked here with `AR.on()`)
+const AR := preload("res://scripts/act3/ws_anew_rules.gd")
 ## (his own lines, said over him and aloud: no generic call-outs: act1.gd start_act)
 const CALLS := {}
 ## HIS WORDS' LINES, each said as its move begins so it is heard coming (his words, 13 Nov 2026: “The attack lines are too long
@@ -50,6 +52,8 @@ static func D() -> Dictionary:
 
 ## One of the art's tables (CHARGE, FALL, MELD...).
 static func A(k: String):
+	if AR.ART.has(k) and AR.on():
+		return AR.ART[k]
 	return D()["art"][k]
 
 
@@ -76,7 +80,7 @@ func gait() -> Dictionary:
 func acts() -> Array:
 	if _acts_list.is_empty():
 		_acts_list = D()["acts"]
-	return _acts_list
+	return AR.acts(_acts_list) if AR.on() else _acts_list
 
 
 static func ix(id: String) -> int:
@@ -254,6 +258,8 @@ func _id() -> String:
 
 func tick(m, dt: float, _dist: float, hero) -> bool:
 	a1["clock"] = float(a1.get("clock", 0.0)) + dt
+	if AR.on() and AR.tick(self, m, dt, hero):
+		return true
 	if act == null:
 		a1["wait"] = maxf(0.0, float(a1.get("wait", 0.0)) - dt)
 	# (brought to half his life in the saddle: the boar's death is due, on its next charge)
@@ -381,7 +387,7 @@ func start(m, a: Dictionary, hero) -> void:
 	# faces, and winded it stands where it stopped)
 	# (BY HIS PROFILE, his switch on, "charge.aim": each run after the first turned at him again as it begins, where he dodged to;
 	# else today's, back down its lane)
-	var aimed := id == "charge" and int(a1.get("run", 0)) > 0 and sz(m, "charge", "aim", 0.0) > 0.0
+	var aimed := id == "charge" and int(a1.get("run", 0)) > 0 and (AR.on() or sz(m, "charge", "aim", 0.0) > 0.0)
 	var keep := id == "wheel" or id == "winded" or id == "fall" or id == "spent" or id == "death" or (id == "charge" and int(a1.get("run", 0)) > 0 and not aimed)
 	var dh: float = hero.world.distance_to(m.world)
 	if not keep and dh > 0.01:
@@ -405,6 +411,8 @@ func start(m, a: Dictionary, hero) -> void:
 		"power":
 			a1["hx"] = hero.world.x
 			a1["hy"] = hero.world.y
+			if AR.on():
+				_pulled_off(m)
 		"lightning", "poison", "flame":
 			a1["cx"] = hero.world.x
 			a1["cy"] = hero.world.y
@@ -421,12 +429,21 @@ func start(m, a: Dictionary, hero) -> void:
 			return
 		"meld":
 			var mi := meld_of()
+			if AR.on():
+				# (after one was struck out of his hands the next is held up out of reach, and comes quicker)
+				a1["high"] = int(a1.get("highNext", 0))
+				a1["highNext"] = 0
+				if int(a1.get("quick", 0)) != 0:
+					act["rate"] = float(AR.BROKEN["quick"])
+				a1["quick"] = 0
+				if int(a1["high"]) != 0:
+					m._set_list("meldhigh", true)
 			if mi != "":
 				say_aloud(m, str(D()["lines"]["melds"][mi]), 1.8)
 	if WORD_LINES.has(id):
 		say_aloud(m, str(WORD_LINES[id]), 1.6)
 	# (what the move shows while it plays: its warnings, his runes, the hammer, the spores in flight: ws_paint.gd)
-	if id in ["charge", "gore", "stomp", "power", "flame", "frost", "lightning", "poison", "meld"]:
+	if id in ["charge", "gore", "stomp", "power", "flame", "frost", "lightning", "poison", "meld"] or (id == "death" and AR.on()):
 		peril(m, "wsboss:show", m.world, {"dur": 1e9, "act": act})
 	sound(m, "boss_roar", 0.35)
 
@@ -449,6 +466,9 @@ func end(m, a: Dictionary, _hero) -> void:
 			a1["floorUntil"] = 0.0
 		"meld", "spent":
 			a1["wait"] = 0.25
+		"winded":
+			if AR.on():
+				a1["wait"] = 0.3
 		"death":
 			# (the last of his runes gone out: nothing is left of him)
 			m.life = 0.0
@@ -472,7 +492,27 @@ func end(m, a: Dictionary, _hero) -> void:
 			a1["fy"] = m.face.y
 
 
+## (he pulls the first two blows of his hammer off himself: no nearer him than HAMMER.off)
+func _pulled_off(m) -> void:
+	var q := Vector2(float(a1["hx"]), float(a1["hy"]))
+	var d: Vector2 = q - m.world
+	if d.length() < float(AR.HAMMER["off"]):
+		q = m.world + (d.normalized() if d.length() > 0.05 else m.face) * float(AR.HAMMER["off"])
+		a1["hx"] = q.x
+		a1["hy"] = q.y
+
+
 func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
+	if AR.on():
+		# (laid low by his own word, or by the meld that went off in his hands: up again when that is over)
+		if act.has("until") and t1 >= float(act["until"]):
+			_end(m, a, hero)
+			return
+		var id0 := str(a["id"]).substr(7)
+		if AR.turns(self, m, hero, id0, t1, _dt) and id0 == "charge":
+			var all := carry_all()
+			a1["scale"] = clampf(to_edge(m.world.x, m.world.y, m.face.x, m.face.y, float(TU("charge")["wall"])) / all, 0.15, 1.0)
+			a1["lane"] = all * float(a1["scale"])
 	var fx := float(a1.get("fx", m.face.x))
 	var fy := float(a1.get("fy", m.face.y))
 	var roll: float = m._roll()
@@ -488,6 +528,18 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			var n := Vector2(float(a1.get("x0", m.world.x)) + fx * d, float(a1.get("y0", m.world.y)) + fy * d)
 			if on_arena(n.x, n.y, 0.6):
 				m.world = n
+			if AR.on() and t1 > float(A("CHARGE_STRIKE")[0]) and t1 < float(A("CHARGE_SKID")[1]):
+				# (his own thorns under it; his own ice: it slides on past, striking nobody, and goes down at the end of it)
+				if WSM.thorn_under(m):
+					AR.turned(self, m, hero, "poison")
+					return
+				if int(act.get("slid", 0)) == 0 and AR.on_ice(m, m.world):
+					act["slid"] = 1
+					a1["struck"] = 1
+					sound(m, "wsn_slide", 1.0)
+				if int(act.get("slid", 0)) != 0 and t1 >= float(A("CHARGE_SKID")[0]) + 0.12:
+					if AR.turned(self, m, hero, "frost"):
+						return
 			var CS: Array = A("CHARGE_STRIKE")
 			var SK: Array = A("CHARGE_SKID")
 			if at.call(float(CS[1])):
@@ -592,11 +644,14 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				if t1 > float(s) - float(TU("power")["lock"]) and t1 <= float(s) + 0.25:
 					lock = true
 			if not lock and t1 > float(PW["cast"]):
-				var f := minf(1.0, (t1 - t0) * float(TU("power")["lag"]))
+				var third: bool = t1 > float(slams[1])
+				var f := minf(1.0, (t1 - t0) * (float(AR.HAMMER["third"] if third else AR.HAMMER["lag"]) if AR.on() else float(TU("power")["lag"])))
 				var hx := float(a1.get("hx", hero.world.x))
 				var hy := float(a1.get("hy", hero.world.y))
 				a1["hx"] = hx + (hero.world.x - hx) * f
 				a1["hy"] = hy + (hero.world.y - hy) * f
+				if AR.on() and not third:
+					_pulled_off(m)
 			for s in slams:
 				if not at.call(float(s)):
 					continue
@@ -608,6 +663,9 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				if open_to(hero) and hero.world.distance_to(c) <= sz(m, "power", "reach", float(TU("power")["reach"])):
 					m.harm_hero(hero, roll * float(a["dmg"]))
 					knock(hero, c, 1.0)
+				if AR.on() and is_equal_approx(float(s), float(slams[2])) and c.distance_to(m.world) <= float(AR.HAMMER["near"]):
+					if AR.turned(self, m, hero, "power"):
+						return
 		"wsboss:flame":
 			var FI: Dictionary = A("FIRE")
 			if not at.call(float(FI["burst"])):
@@ -617,7 +675,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			# (BY HIS PROFILE, his switch on, "flame.aimed": so many of them, spread through the fall, put down where he stands as their
 			# marks show (ws_marks.gd); else none)
 			var drops: Array = A("FIRE_DROPS")
-			var aimed := int(sz(m, "flame", "aimed", 0.0))
+			var aimed := int(sz(m, "flame", "aimed", float(AR.STONES["aimed"]) if AR.on() else 0.0))
 			var di := -1
 			for d in drops:
 				di += 1
@@ -663,6 +721,12 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			_sized(m, oq, "lightning", "burst", float(B["burst"]["reach"]), "br")
 			# (BY HIS PROFILE, his switch on, "lightning.mark": each zap's spot marked where he stands so long before it strikes, as
 			# far round as "lightning.zap", `zm`, `zr`; else today's, finding him at once)
+			if AR.on():
+				c = m.world + Vector2(fx, fy) * float(AR.BALL["from"])
+				oq["zm"] = AR.BALL["mark"]
+				oq["zr"] = AR.BALL["zap"]
+				oq["ze"] = AR.BALL["every"]
+				oq["a"] = AR.BALL["calm"]
 			_sized(m, oq, "lightning", "mark", 0.0, "zm")
 			_sized(m, oq, "lightning", "zap", 0.9, "zr")
 			# (BY HIS PROFILE, "lightning.every": a zap so often, `ze` (0.75 today))
@@ -713,7 +777,8 @@ func meld_begins(m, id: String, fx: float, fy: float, hero) -> void:
 	var lay := {"spots": []}
 	var P := place()
 	var C := Vector2(float(P["cx"]), float(P["cy"]))
-	var S := float(A("MELD")["slam"])
+	# (what the art tells of a meld is told from its own clock, its slam at 1.27)
+	var S := float(D()["art"]["MELD"]["slam"])
 	var fits := func(q: Vector2, r: float) -> bool: return on_arena(q.x, q.y, r)
 	match id:
 		"eruption":

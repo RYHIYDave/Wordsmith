@@ -5,7 +5,7 @@
 //   AS IT DIES he lands, his tongs driven into the floor for a brake and left standing there; he goes back to it and lays his iron hand on its head; whirls
 //   round, tears the tongs out, and strikes.
 // WHAT HANGS ON HIM (his rags, his hair, his plait, his apron, the dead crystal) is stepped 120 times a second in the room he moves through.
-import { BOAR_STAND, BOLT, CHARGE, DEATH, FALL, FIRE, FOOT_LONG, FROST, GORE, MELD, POWER, SPENT, SPORE, STOMP, WHEEL, WINDED, WS_SOLE0, WS_STAND_LONG, WS_TILE, boarPoseAt, chargeCarry, fallCarry, fallLandedAt, implodeAt, overwhelmAt, wsBump as bump, wsSmooth as sm } from './endless_boss';
+import { BOAR_STAND, BOLT, CHARGE, DEATH, FALL, FIRE, FOOT_LONG, FROST, GORE, POWER, SPENT, SPORE, STOMP, WHEEL, WINDED, WS_SOLE0, WS_STAND_LONG, WS_TILE, boarPoseAt, chargeCarry, fallCarry, fallLandedAt, implodeAt, overwhelmAt, wsBump as bump, wsSmooth as sm } from './endless_boss';
 import type { BoarPose } from './endless_boss';
 import { track } from './princess_ride';
 import { add, buildOf, cross, dot, len, lerp3, mul, norm, solve, standing, sub } from './skeleton';
@@ -124,6 +124,52 @@ export function rider(B: BoarN, t: number, c: Cast): Pose {
   };
 }
 const NONE: Cast = { raise: 0, hammer: 0, write: 0, stroke: 0 };
+// === HIS LOOK, DRAWN 23 DEC: FIVE WORDS, FIVE GESTURES; AND THE MELD SEEN BEING MADE ===========================================================
+/** One key of a gesture: when; what the boar does over its stand; how he sits (`c`), and what of his pose is said outright. `quick`: struck, slow to go and gone. */
+interface Key { t: number; b?: Partial<Record<'pitch' | 'low' | 'look' | 'roll' | 'z' | 'x', number>>; c?: Partial<Cast>; ch?: (p: Pose) => Partial<Pose>; quick?: boolean }
+const AT_REST: Omit<Key, 't'> = {};
+const G_UP: Omit<Key, 't'> = { b: { pitch: 4 }, c: { raise: 1 }, ch: (p) => ({ rx: p.rx + 2, rz: 27, bend: -24, faceUp: 34, pz: p.pz + 5, tilt: -70 }) };
+const G_DOWN: Omit<Key, 't'> = { b: { low: 40, pitch: -7, z: -3 }, c: { hammer: 1 }, ch: (p) => ({ bend: p.bend + 8 }) };
+export const GESTURES: Record<string, readonly Key[]> = {
+  // both arms over his head, the fists fall: three times
+  power: [{ t: 0, ...AT_REST }, { t: 0.62, ...G_UP }, { t: 1.28, ...G_UP, b: { pitch: 7 } }, { t: 1.4, ...G_DOWN, quick: true }, { t: 1.56, ...G_DOWN, b: { low: 44, pitch: -9, z: -4 } }, { t: 1.9, ...G_UP }, { t: 1.95, ...G_UP }, { t: 62 / 30, ...G_DOWN, quick: true }, { t: 2.2, ...G_DOWN }, { t: 2.52, ...G_UP }, { t: 2.58, ...G_UP, b: { pitch: 9 } }, { t: 2.7, ...G_DOWN, b: { low: 46, pitch: -11, z: -5 }, quick: true }, { t: 2.86, ...G_DOWN, b: { low: 46, pitch: -11, z: -5 } }, { t: 3.1, ...AT_REST }],
+  // the burning stone swung once round behind him, over his head, and flung up
+  flame: [{ t: 0, ...AT_REST }, { t: 0.5, b: { pitch: 4, low: 6 }, ch: (p) => ({ twist: -58, bend: -8, pitch: -4, roll: -6, faceTurn: 30, faceUp: 10, rx: -8, ry: -21, rz: -2, re: 6, lx: 18, ly: 9, lz: 2, le: 8, both: 0, tilt: -112, out: 26, low: 24, pz: p.pz + 4 }) },
+    { t: 0.72, b: { pitch: 2, low: 10 }, ch: (p) => ({ twist: -64, bend: -6, pitch: -4, roll: -8, faceTurn: 34, faceUp: 6, rx: -10, ry: -21, rz: -6, re: 4, lx: 20, ly: 7, lz: 3, le: 8, both: 0, tilt: -128, out: 26, low: 24, pz: p.pz + 1 }) },
+    { t: 0.96, b: { pitch: 13, low: -30, look: 8 }, ch: (p) => ({ twist: 26, bend: -20, pitch: -8, faceTurn: 0, faceUp: 40, rx: 17, ry: -4, rz: 24, re: 4, lx: -12, ly: 14, lz: -8, le: 20, both: 0, tilt: 26, out: 4, low: 40, pz: p.pz + 9 }), quick: true },
+    { t: 1.3, b: { pitch: 11, low: -26, look: 6 }, ch: (p) => ({ twist: 32, bend: -24, pitch: -8, faceTurn: 0, faceUp: 44, rx: 15, ry: -2, rz: 25, re: 4, lx: -14, ly: 14, lz: -8, le: 20, both: 0, tilt: 36, out: 2, low: 40, pz: p.pz + 7 }) }, { t: 1.95, ...AT_REST }],
+  // the boar kneels, he drives the tongs into the floor
+  frost: [{ t: 0, ...AT_REST }, { t: 0.42, b: { low: -6, pitch: 4 }, c: { raise: 1 }, ch: (p) => ({ tilt: 178, out: 0, low: 40, rx: 21, ry: -9, rz: 24, bend: -10, faceUp: -14, pz: p.pz + 5, both: 1 }) },
+    { t: 0.8, b: { low: -10, pitch: 7 }, c: { raise: 1 }, ch: (p) => ({ tilt: 178, out: 0, low: 40, rx: 19, ry: -9, rz: 27, bend: -16, faceUp: -10, pz: p.pz + 7, both: 1 }) },
+    { t: 28 / 30, b: { pitch: -13, low: 34, z: -7 }, ch: (p) => ({ tilt: 164, out: 14, low: 42, rx: 19, ry: -13, rz: -17, re: 0, pitch: 34, bend: 34, twist: 22, roll: 8, faceUp: 16, both: 0, lx: 14, ly: 8, lz: -16, le: 20, px: p.px + 5 }), quick: true },
+    { t: 1.2, b: { pitch: -14, low: 36, z: -8 }, ch: (p) => ({ tilt: 164, out: 14, low: 42, rx: 19, ry: -13, rz: -18, re: 0, pitch: 36, bend: 36, twist: 22, roll: 8, faceUp: 20, both: 0, lx: 14, ly: 8, lz: -16, le: 20, px: p.px + 5 }) }, { t: 1.55, ...AT_REST }],
+  // up in the stirrups, the storm comes to the tongs; then he pushes it off with his bare hand
+  lightning: [{ t: 0, ...AT_REST }, { t: 0.36, b: { pitch: 3, low: 14 }, ch: (p) => ({ tilt: 2, out: 6, low: 44, rx: 4, ry: -7, rz: 31, re: 0, pitch: -4, bend: -20, twist: -14, faceUp: 46, both: 0, lx: 2, ly: 24, lz: -6, le: 0, pz: p.pz + 12 }) },
+    { t: 0.74, b: { pitch: 5, low: 18 }, ch: (p) => ({ tilt: -4, out: 6, low: 44, rx: 2, ry: -8, rz: 32, re: 0, pitch: -6, bend: -26, twist: -20, faceUp: 50, both: 0, lx: -2, ly: 23, lz: -2, le: 20, pz: p.pz + 13 }) },
+    { t: 0.95, b: { pitch: -2, low: 22 }, ch: (p) => ({ tilt: -66, out: 20, low: 28, rx: -12, ry: -14, rz: 2, re: 30, pitch: 18, bend: 14, twist: -44, faceUp: 12, faceTurn: 34, both: 0, lx: 27, ly: 3, lz: 2, le: 0, pz: p.pz + 6, px: p.px + 6 }), quick: true },
+    { t: 1.35, b: { pitch: -3, low: 22 }, ch: (p) => ({ tilt: -70, out: 20, low: 28, rx: -12, ry: -14, rz: 0, re: 30, pitch: 20, bend: 16, twist: -48, faceUp: 12, faceTurn: 38, both: 0, lx: 28, ly: 2, lz: 3, le: 0, pz: p.pz + 5, px: p.px + 7 }) }, { t: 1.95, ...AT_REST }],
+  // the rot dug out of his own breast, and sown
+  poison: [{ t: 0, ...AT_REST }, { t: 0.42, b: { low: 20, look: -18 }, ch: () => ({ tilt: -58, out: 24, low: 28, rx: -4, ry: -12, rz: -14, re: 30, pitch: 16, bend: 26, twist: -38, hunch: 14, faceUp: -10, both: 0, lx: 9, ly: -8, lz: -14, le: 40 }) },
+    { t: 0.7, b: { low: 24, look: -26, roll: -2 }, ch: () => ({ tilt: -56, out: 24, low: 28, rx: -2, ry: -12, rz: -16, re: 30, pitch: 20, bend: 30, twist: -52, hunch: 16, faceUp: -12, both: 0, lx: 5, ly: -11, lz: -12, le: 50 }) },
+    { t: 0.95, b: { low: 8, look: 26, roll: 3 }, ch: (p) => ({ tilt: -84, out: 34, low: 28, rx: -14, ry: -12, rz: -8, re: 30, pitch: 4, bend: 2, twist: 52, roll: -6, faceUp: 6, faceTurn: 12, both: 0, lx: 9, ly: 26, lz: 3, le: 0, pz: p.pz + 5 }), quick: true },
+    { t: 1.3, b: { low: 6, look: 30, roll: 3 }, ch: (p) => ({ tilt: -88, out: 36, low: 28, rx: -15, ry: -12, rz: -8, re: 30, pitch: 2, bend: -2, twist: 62, roll: -7, faceUp: 8, faceTurn: 6, both: 0, lx: 2, ly: 27, lz: 6, le: 0, pz: p.pz + 5 }) }, { t: 1.95, ...AT_REST }],
+};
+
+/** Where in his keys he is: the two he is between, and how far. */
+function between(K: readonly Key[], t: number): [Key, Key, number] {
+  let i = 0; while (i + 2 < K.length && t >= K[i + 1].t) i++;
+  const a = K[i], z = K[i + 1], u = clamp((t - a.t) / Math.max(1e-6, z.t - a.t));
+  return [a, z, z.quick ? u ** 2.4 : sm(u)];
+}
+/** The boar under a gesture, over its own stand. */
+export function gestureBoar(list: string, t: number, P: BoarPose): BoarPose {
+  const [a, z, k] = between(GESTURES[list], t), v = (f: 'pitch' | 'low' | 'look' | 'roll' | 'z' | 'x'): number => (a.b?.[f] ?? 0) + ((z.b?.[f] ?? 0) - (a.b?.[f] ?? 0)) * k, S1 = boarPoseAt('stand', t);
+  return { ...S1, pulse: P.pulse, pitch: S1.pitch + v('pitch'), low: S1.low + v('low'), look: S1.look + v('look'), roll: S1.roll + v('roll'), z: S1.z + v('z') };
+}
+function gestureRider(list: string, t: number, B: BoarN): Pose {
+  const [a, z, k] = between(GESTURES[list], t), one = (q: Key): Pose => { const r = rider(B, t, { ...NONE, ...q.c }); return { ...r, ...q.ch?.(r) }; };
+  return mixP(one(a), one(z), k);
+}
 /** His five words: today's writing and today's blows; where today he only held the staff up till the word was spent, it comes down once it is away. */
 function castAt(list: string, t: number, P: BoarPose): Cast {
   const c = P.ride?.cast;
@@ -138,7 +184,6 @@ export const TALL: Pose = {
   px: 0, py: 0, pz: -2.4, yaw: 0, pitch: 0, roll: 0, twist: 10, bend: -2, hunch: -2, faceTurn: 4, faceUp: 0, faceTilt: 0, rx: 2, ry: -8, rz: -27, re: 10, lx: 5, ly: 10, lz: -25, le: 14, both: 0,
   tilt: -50, out: 24, low: 27, plant: 0, floor: 0, lfx: 9, lfy: 13, lfz: 0, lfp: 0, rfx: -9, rfy: -14, rfz: 0, rfp: 0, lk: 14, rk: -18, lft: 14, rft: -22,
 };
-const WRITE: Partial<Pose> = { pitch: 3, bend: 5, twist: -14, faceUp: 3, lx: 17, ly: 2, lz: 3, le: 0 };
 /** All of him drawn back behind the blow: up on his toes and off them, the stone hanging behind his back. */
 export const COCKED: Partial<Pose> = { px: -7, pz: 8, pitch: -15, bend: -27, twist: -20, hunch: -4, faceUp: 22, rx: -9, ry: -2, rz: 20, re: 46, both: 1, tilt: -68, out: 0, low: 34, plant: 0, floor: 0, lfx: 5, lfz: 7, lfp: 34, rfx: -9, rfz: 4, rfp: 40, lk: 10, rk: -12 };
 /** Struck: a long stride forward, bent double over it, both arms straight, the stone in the floor. */
@@ -163,11 +208,34 @@ function footAt(t: number): Pose {
   const T = FOOT_LONG, u = ((t % T) + T) % T, br = Math.sin((u / T) * TAU * 3), j = bump(u, 1.5, 2.1) - 0.8 * bump(u, 3.3, 3.9);
   return { ...TALL, pz: TALL.pz + 0.5 * br, bend: TALL.bend - 1.6 * br, hunch: TALL.hunch + 1.2 * br, faceTurn: 16 * j, faceTilt: -7 * j, faceUp: TALL.faceUp + 1.5 * br, lz: TALL.lz + 0.8 * br, lx: TALL.lx + 1.2 * Math.sin((u / T) * TAU * 2), rz: TALL.rz + 0.7 * br, twist: 8 + 3 * j };
 }
-function meldAt(t: number): Pose {
-  const c = (t - MELD.write[0]) * TAU * 2.2, w = bump(t, MELD.write[0] - 0.05, MELD.write[1] + 0.1), w2 = sm(t / 0.16) * (1 - sm((t - MELD.write[1]) / 0.16)), W = mixP(footAt(t), WRITE, w2);
-  const p: Pose = { ...W, lx: W.lx + 3 * w * Math.sin(c), ly: W.ly + 3 * w * Math.cos(c), lz: W.lz + 3 * w * Math.sin(c * 2) };
-  return smithBlow(p, t, 0.68, 1.06, MELD.slam, MELD.long);
+/** THE MELD, SEEN BEING MADE (longer than the old one's, godot/scripts/act3/ws_anew_rules.gd MELD the same numbers): he calls the first word onto his tongs; he HOLDS IT OUT, LOW ENOUGH TO BE
+ *  STRUCK, while his shade holds the other over them both; they meet over his head; he drives them down. `high`: the same, but held up out of reach (never twice running). */
+export const MELD_N = { call: [0.1, 0.62] as const, its: [0.4, 0.95] as const, hold: [0.95, 1.95] as const, meet: 2.12, slam: 68 / 30, long: 3.3 };
+const CALLS: Partial<Pose> = { pitch: -6, bend: -14, twist: -26, faceUp: 18, rx: 4, ry: -13, rz: 23, re: 16, lx: 14, ly: 12, lz: -10, le: 20, tilt: -10, out: 10, low: 30, lfx: 14, rfx: -12, pz: -3 };
+const HOLDS: Partial<Pose> = { pitch: 2, bend: 2, twist: 24, faceUp: 6, rx: 22, ry: 2, rz: 2, re: 6, lx: -9, ly: 16, lz: -14, le: 30, tilt: 56, out: 6, low: 34, lfx: 18, lfy: 11, rfx: -13, rfp: 18, pz: -5 };
+const ALOFT: Partial<Pose> = { pitch: -8, bend: -16, twist: 4, faceUp: 30, rx: 6, ry: -6, rz: 27, re: 4, lx: 8, ly: 20, lz: 2, le: 10, tilt: 2, out: 6, low: 30, lfx: 12, lfy: 13, rfx: -11, rfy: -13, pz: 0 };
+function meldAt(t: number, high: boolean): Pose {
+  const F0 = footAt(t), N = MELD_N, H = high ? ALOFT : HOLDS;
+  let p = mixP(F0, CALLS, sm((t - 0.02) / 0.42));
+  p = mixP(p, H, sm((t - 0.62) / 0.3));
+  // (the word pulls at him while he holds it: harder and harder)
+  const w = sm((t - N.hold[0]) / 0.8) * (t < N.meet ? 1 : 0), j = Math.sin(t * 61) * w;
+  p = { ...p, rz: p.rz + 0.9 * j, tilt: p.tilt + 2.2 * Math.sin(t * 47) * w, bend: p.bend + 1.5 * Math.sin(t * 38) * w, px: p.px - 2 * w };
+  return smithBlow(p, t, N.hold[1] - 0.12, N.meet, N.slam, N.long);
 }
+// --- HIS SHADE AT THE MELD: gestures of its own. It gets up as he calls, lifts the second word over them both, and brings it down with him ------------------------
+const BARE = { both: 0, tilt: 0, out: 0, low: 40, plant: 0, floor: 0 } as const;
+const SH_LOW: Pose = { ...TALL, pitch: 4, bend: 8, faceUp: -12, hunch: 6, rx: 6, ry: -18, rz: -20, re: 24, lx: 8, ly: 19, lz: -18, le: 24, ...BARE }, SH_HOLD: Pose = { ...TALL, pitch: -4, bend: -8, twist: 16, faceUp: 14, rx: 10, ry: -14, rz: -12, re: 40, lx: 25, ly: 8, lz: 9, le: 10, lfx: 12, rfx: -12, ...BARE };
+const SH_MEET: Pose = { ...TALL, pitch: 20, bend: 24, hunch: 10, faceUp: -4, rx: 27, ry: -3, rz: -6, re: 4, lx: 27, ly: 5, lz: -6, le: 4, lfx: 15, rfx: -13, rfp: 18, ...BARE }, SH_DOWN: Pose = { ...TALL, pitch: 24, bend: 30, hunch: 10, faceUp: 4, pz: -10, rx: 21, ry: -10, rz: -20, re: 6, lx: 21, ly: 12, lz: -20, le: 6, lfx: 20, rfx: -13, rfp: 26, ...BARE };
+const SH_CUP: Partial<Pose> = { lx: 12, ly: 2, lz: -14, le: 30, twist: -20, bend: 14, pitch: 10, faceUp: -14 };
+/** Standing behind him: it leans, slowly, and breathes; its hands open and shut. */
+export const SHADE_STANDS: WnMove = { name: 'shadestands', fps: 5, n: 24, long: 4.8, loop: true, foot: true, moment: (t) => { const a = (t / 4.8) * TAU, p: Pose = { ...SH_LOW, bend: 8 + 3 * Math.sin(a), twist: 10 + 7 * Math.sin(a + 0.6), faceTurn: 8 * Math.sin(a - 0.5), hunch: 6 + 3 * Math.sin(2 * a), rz: -20 + 2 * Math.sin(2 * a), lz: -18 + 2 * Math.sin(2 * a + 0.7), re: 24 + 8 * Math.sin(a), le: 24 - 8 * Math.sin(a) }; return { ...boned(p, 0, false, 0), boar: null, yaw: p.yaw }; } };
+export const SHADE_MELD: WnMove = { name: 'shademeld', fps: 30, n: 100, long: MELD_N.long, foot: true, moment: (t) => {
+  const N = MELD_N; let p = mixP(SH_LOW, SH_CUP, sm((t - 0.14) / 0.3)); p = mixP(p, SH_HOLD, sm((t - N.its[0] - 0.06) / 0.42));
+  const w = sm((t - N.hold[0]) / 0.8) * (t < N.hold[1] ? 1 : 0); p = { ...p, lz: p.lz + 1.2 * Math.sin(t * 43) * w, bend: p.bend - 4 * w };
+  p = mixP(p, SH_MEET, sm((t - N.hold[1]) / 0.17)); p = mixP(p, SH_DOWN, clamp((t - N.meet - 0.02) / (N.slam - N.meet - 0.02)) ** 2); p = mixP(p, SH_LOW, sm((t - N.slam - 0.35) / 0.6));
+  return { ...boned(p, 0, false, 0), boar: null, yaw: p.yaw };
+} };
 function spentPose(t: number): Pose {
   const e = sm(t / 0.35) * (1 - sm((t - (SPENT.long - 0.45)) / 0.45)), br = Math.sin(t * TAU * 1.6), p = mixP(footAt(t), SAGGED, e);
   return { ...p, hunch: p.hunch + 5 * br * e, bend: p.bend + 2.5 * br * e, pz: p.pz + 1.2 * br * e, faceUp: p.faceUp - 3 * br * e };
@@ -254,7 +322,7 @@ export const WN_MOVES: Record<string, WnMove> = {
   power: { name: 'power', fps: 30, n: 103, long: POWER.long, word: 'power', strike: POWER.slams.map(f2) }, flame: { name: 'flame', fps: 30, n: 139, long: FIRE.long, word: 'flame' },
   frost: { name: 'frost', fps: 30, n: 103, long: FROST.long, word: 'frost', strike: [f2(FROST.hit)] }, lightning: { name: 'lightning', fps: 30, n: 133, long: BOLT.long, word: 'lightning' }, poison: { name: 'poison', fps: 30, n: 157, long: SPORE.long, word: 'poison' },
   fall: { name: 'fall', fps: 30, n: n30(FALL.long), long: FALL.long, carry: (t) => fallCarry(t) * WS_TILE, strike: [f2(FALL.slam)] },
-  foot: { name: 'foot', fps: 15, n: 72, long: FOOT_LONG, foot: true, loop: true }, hailstorm: { name: 'hailstorm', fps: 30, n: 70, long: MELD.long, foot: true, strike: [f2(MELD.slam)] },
+  foot: { name: 'foot', fps: 15, n: 72, long: FOOT_LONG, foot: true, loop: true }, hailstorm: { name: 'hailstorm', fps: 30, n: 100, long: MELD_N.long, foot: true, strike: [f2(MELD_N.slam)] }, meldhigh: { name: 'meldhigh', fps: 30, n: 100, long: MELD_N.long, foot: true, strike: [f2(MELD_N.slam)] },
   spent: { name: 'spent', fps: 30, n: 91, long: SPENT.long, foot: true }, death: { name: 'death', fps: 30, n: 118, long: DEATH.long, foot: true },
 };
 /** The seconds after which a word's list is his stand again (its pictures are the stand's own). */
@@ -317,13 +385,14 @@ function goreN(t: number): BoarPose {
 export function momentAt(m: WnMove, t0: number): Moment7 {
   const t = m.loop ? ((t0 % m.long) + m.long) % m.long : clamp(t0, 0, m.long);
   if (m.moment) return m.moment(t);
-  if (m.foot) { const p = m.name === 'foot' ? footAt(t) : m.name === 'hailstorm' ? meldAt(t) : m.name === 'spent' ? spentPose(t) : deathPose(t); return { ...boned(p, t, false, 0), boar: null, yaw: p.yaw }; }
-  const P = m.name === 'gore' ? goreN(t) : boarPoseAt(m.name === 'idle' ? 'stand' : m.name, t), B = boarOf(P, m.name === 'charge' || m.name === 'fall');
+  if (m.foot) { const p = m.name === 'foot' ? footAt(t) : m.name === 'hailstorm' || m.name === 'meldhigh' ? meldAt(t, m.name === 'meldhigh') : m.name === 'spent' ? spentPose(t) : deathPose(t); return { ...boned(p, t, false, 0), boar: null, yaw: p.yaw }; }
+  const P0 = m.name === 'gore' ? goreN(t) : boarPoseAt(m.name === 'idle' ? 'stand' : m.name, t), P = GESTURES[m.name] ? gestureBoar(m.name, t, P0) : P0, B = boarOf(P, m.name === 'charge' || m.name === 'fall');
   if (m.name === 'fall') {
     if (t > FALL.kill) { const up = lowest(B), k = sm((t - FALL.kill) / 0.3); B.z += k > 0 ? Math.max(0, up) + Math.min(0, up) * k : 0; const again = boarOf({ ...P, z: B.z / G }, true); B.legs = again.legs; }
     const p = fallPose(t, B), dx = (fallCarry(FALL.long) - fallCarry(t)) * WS_TILE;
     return { ...boned(p, t, t > FELL.off, dx), boar: (P.crumble ?? 0) < 1 ? B : null, yaw: p.yaw };
   }
+  if (GESTURES[m.name]) { const p = gestureRider(m.name, t, B); return { ...boned(p, t, false, 0), boar: B, yaw: p.yaw }; }
   const p = rider(B, t, { ...castAt(m.name, t, P), lance: m.name === 'charge' ? sm((t - 0.16) / 0.42) * (1 - sm((t - (CHARGE.long - 0.5)) / 0.45)) : 0 });
   return { ...boned(p, t, false, 0), boar: B, yaw: p.yaw };
 }

@@ -14,7 +14,7 @@ const SHADE := "wsboss_anew_shade"
 const SADDLE := 62.0
 const FOOT := 42.0
 const HIGH := {"stomp": 14.0, "power": 8.0, "flame": 6.0, "frost": 6.0, "lightning": 6.0, "poison": 6.0}
-const ON_FOOT := ["foot", "hailstorm", "spent", "death"]
+const ON_FOOT := ["foot", "hailstorm", "meldhigh", "spent", "death"]
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
 const KEEP_MS := 700
 static var _lists = null
@@ -142,90 +142,46 @@ static func shade() -> ShaderMaterial:
 
 # --- HIS SHADE (“how about a large pink energy shade that looms above him and mimics his movements”; “I like the old shade better”) ---
 
-## How strongly it is laid under him; how it goes as he is spent; when it rises in the boar's death, and when it is dragged back into him in his own.
-const LAID := 0.8
-## (how much greater than he: src/art/wsboss_anew.ts)
+## (how much greater than he: src/art/wsboss_anew.ts; when it rises in the boar's death, and when it is dragged back into him in his own)
 const SHADE_SIZE := 2.06
 const RISE := 3.15
-const GONE := 0.93
-const BANDS := """
-shader_type canvas_item;
-uniform sampler2D ink : filter_nearest, repeat_disable;
-uniform float feet = 0.0;
-varying vec2 world;
-varying vec4 tint;
-void vertex() {
-	world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
-	tint = COLOR;
-}
-float h(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }
-void fragment() {
-	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * tint;
-	float y = floor(world.y);
-	float up = floor(TIME * 40.0);
-	float low = clamp((world.y - feet + 62.0) / 88.0, 0.0, 1.0);
-	if ((mod(y + up, 7.0) < 1.0 && h(vec2(world.x / 9.0, (y + up) / 7.0)) < 0.72) || h(vec2(world.x / 3.0, (y + up * 1.6) / 4.0)) < 0.8 * low * low) {
-		discard;
-	}
-	COLOR = vec4(c.rgb * (1.0 + 0.12 * sin(TIME * 5.0)), c.a);
-}
-"""
-static var _bands: ShaderMaterial = null
+const GONE := 1.2
+## (how long it takes to gather again when a meld has gone off in his hands)
+const GATHERS := 3.4
+const Shade := preload("res://scripts/act3/ws_anew_shade.gd")
 
 
+## How it stands, and at a meld what it does there; the smoke is its shader's (ws_anew_shade.gd).
 static func _his_shade(m, s: Sprite2D, list: String, i: int) -> void:
-	var g = s.get_node_or_null("his_shade")
 	var t: float = float(i) / 30.0
-	var j := -1
-	var a := LAID
+	var a := 1.0
+	var gone := 0.0
+	var A: Dictionary = m.h2.a1 if m.h2 != null else {}
 	match list:
-		"foot":
-			j = i / 2
-		"hailstorm":
-			j = i / 2
-		"spent":
-			j = floori(t * 7.5)
-			var dim := minf(1.0, t / 0.35) * (1.0 - clampf((t - 2.55) / 0.45, 0.0, 1.0))
-			a = LAID * (1.0 - 0.62 * dim)
-			if dim > 0.5 and i % 8 == 0:
-				j = -1
+		"foot", "hailstorm", "meldhigh", "spent":
+			var u := float(A.get("clock", 99.0)) - float(A.get("brokenAt", -99.0))
+			gone = 1.0 - smoothstep(0.25, GATHERS, u) if u < GATHERS else 0.0
+			gone = maxf(gone, 0.9 * (1.0 - smoothstep(0.0, 1.3, float(A.get("clock", 99.0)))))
 		"fall":
-			if t > RISE:
-				j = floori((t - RISE) * 10.0)
-				a = LAID * clampf(0.3 + (t - RISE) / 0.9, 0.0, 1.0)
+			gone = 1.0 - 0.6 * smoothstep(RISE, RISE + 2.0, t)
+			a = 1.0 if t > RISE else 0.0
 		"death":
-			if t < GONE:
-				j = floori(t * 10.0)
-				if t > 0.25 and i % 3 == 0:
-					j = -1
-	if j < 0:
-		if g != null:
-			g.visible = false
+			gone = smoothstep(0.15, GONE, t)
+			a = 1.0 if t < GONE else 0.0
+		_:
+			a = 0.0
+	var foot := spun(Vector3(-52, -10, 24), m)
+	var back := -1.0 if spun(Vector3(1, 0, 0), m).x >= 0.0 else 1.0
+	if a <= 0.0 or gone > 0.985:
+		Shade.show(s, null, Vector2.ZERO, 1.0, foot, null, "", 0.0, 0.0, back)
 		return
 	var art = m.mgr.figure_of(SHADE)
 	if art == null:
 		return
-	if g == null:
-		g = Sprite2D.new()
-		g.name = "his_shade"
-		g.centered = false
-		g.show_behind_parent = true
-		if _bands == null:
-			_bands = ShaderMaterial.new()
-			_bands.shader = Shader.new()
-			_bands.shader.code = BANDS
-			_bands.set_shader_parameter("ink", ink_of(SHADE))
-		g.material = _bands
-		s.add_child(g)
-		s.move_child(g, 0)
 	art.keep_ms = KEEP_MS
-	var f: Dictionary = art.frame(m.face.x, m.face.y, list, j, true)
-	g.visible = true
-	g.texture = f["tex"]
-	g.offset = f["offset"]
-	g.self_modulate = Color(1, 1, 1, a)
-	# (where its feet would be: behind him, a little off the floor)
-	_bands.set_shader_parameter("feet", s.get_global_transform().origin.y + (spun(Vector3(-52, -10, 24), m).y) * s.get_global_transform().get_scale().y)
+	var meld := list == "hailstorm" or list == "meldhigh"
+	var f: Dictionary = art.frame(m.face.x, m.face.y, "hailstorm" if meld else "foot", i / 2 if meld else floori(float(A.get("clock", 0.0)) * 5.0) % art.count(0, "foot"), true)
+	Shade.show(s, f["tex"], f["offset"] - foot, 1.0, foot, ink_of(SHADE), "own", gone, a, back)
 
 
 # --- where a point of his own is on the screen, seen from the side he is painted from ---
@@ -296,12 +252,13 @@ static func hold(m) -> void:
 		for l in ["foot", "hailstorm", "spent"]:
 			for v in beside:
 				m.art.want(l, v)
-			sh.want(l, here)
+		sh.want("hailstorm", here)
 		for v in beside:
 			sh.want("foot", v)
+		if int(m.h2.a1.get("highNext", 0)) != 0 or int(m.h2.a1.get("high", 0)) != 0:
+			m.art.want("meldhigh", here)
 		if m.life < m.max_life * 0.12:
 			m.art.want("death", here)
-			sh.want("death", here)
 		return
 	for v in beside:
 		m.art.want("idle", v)
@@ -317,5 +274,4 @@ static func hold(m) -> void:
 			m.art.want(l, here)
 	if m.life < m.max_life * 0.6:
 		m.art.want("fall", here)
-		m.mgr.figure_of(SHADE).want("fall", here)
 		m.art.want("foot", here)

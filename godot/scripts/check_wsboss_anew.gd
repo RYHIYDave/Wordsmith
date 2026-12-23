@@ -3,6 +3,7 @@
 ##   `--what=look`   he and the hero side by side, in the saddle and on foot (with `--wsbossanew=0` for today's)
 ##   `--what=hall`   the empty hall, for his drawn fight
 ##   `--what=today`  every move of his as it stands, for the pairs of his drawn look (tools/wsboss_look_drawn.py): the switch off, no buttons, `--zoom=1.5` closer; `--pose=` as above
+##   `--what=new`    the new look of every move, six moments each (wsbossanew=1); `--pose=` as above
 ##   `--what=ailing` burning, poisoned and chilled, each once: WSAILS lines
 ##   `--what=sides`  the eight sides he is seen from, in the game: his stand's pictures, none cut, none missing; what is held in memory
 ##   `--what=fight`  his entrance and a played fight to his death, one run (check_wsboss_anew_film.gd)
@@ -21,6 +22,17 @@ const POSES := [
 	["fall", "fall", [0.35, 0.7, 1.0, 1.8, 2.95, 3.1, 4.4], Vector2(6.0, 2.0), false, ""], ["death", "death", [0.7, 1.05, 1.27, 1.6, 2.2], Vector2(2.8, 1.8), true, ""],
 ]
 
+## The new look's, each move at six moments (`--what=new`).
+const NEW := [
+	["charge", "charge", [0.5, 0.9, 1.15, 1.35, 1.6, 1.95], Vector2(5.0, 0.6), false, ""], ["gore", "gore", [0.45, 0.67, 0.7, 0.74, 0.8, 0.95], Vector2(2.6, 0.4), false, ""], ["stomp", "stomp", [0.6, 0.95, 1.1, 1.2, 1.4, 1.65], Vector2(3.0, 1.2), false, ""],
+	["power", "power", [0.7, 1.27, 1.35, 1.45, 2.0, 2.85], Vector2(3.6, 1.6), false, ""], ["flame", "flame", [0.6, 0.88, 1.0, 1.2, 2.2, 2.9], Vector2(3.4, 2.0), false, ""], ["frost", "frost", [0.6, 0.85, 0.95, 1.15, 1.5, 2.6], Vector2(4.4, 0.6), false, ""],
+	["lightning", "lightning", [0.55, 0.85, 1.1, 1.9, 2.6, 3.6], Vector2(3.8, 1.8), false, ""], ["poison", "poison", [0.6, 0.95, 1.1, 1.8, 3.0, 3.6], Vector2(1.6, 1.4), false, ""],
+	["fall", "fall", [0.6, 1.8, 2.9, 3.1, 3.4, 4.6], Vector2(6.0, 2.0), false, ""], ["meld", "meld", [0.5, 0.8, 1.4, 2.05, 2.22, 2.32], Vector2(4.2, 0.8), true, "scald"], ["high", "meld", [0.5, 0.9, 1.4, 1.8, 2.1, 2.3], Vector2(4.2, 0.8), true, "thunder"],
+	["eruption", "meld", [2.6, 3.0, 3.6, 4.1, 4.8, 6.0], Vector2(4.2, 0.8), true, "eruption"], ["hailstorm", "meld", [2.8, 3.4, 3.9, 4.4, 5.0, 6.0], Vector2(4.2, 0.8), true, "hailstorm"], ["thunder", "meld", [3.4, 3.8, 3.95, 4.05, 4.4, 5.2], Vector2(4.2, 0.8), true, "thunder"],
+	["avalanche", "meld", [2.8, 3.8, 4.4, 4.9, 5.8, 7.0], Vector2(4.2, 0.8), true, "avalanche"], ["contagion", "meld", [3.1, 3.7, 4.4, 5.2, 6.2, 7.4], Vector2(4.2, 0.8), true, "contagion"], ["scald", "meld", [2.7, 3.3, 3.7, 4.4, 5.6, 7.6], Vector2(4.2, 0.8), true, "scald"],
+	["blight", "meld", [2.8, 3.6, 4.0, 4.2, 5.0, 7.6], Vector2(4.2, 0.8), true, "blight"], ["fumes", "meld", [2.9, 3.6, 4.4, 4.7, 5.6, 7.0], Vector2(4.2, 0.8), true, "fumes"], ["wildfire", "meld", [2.9, 4.2, 5.6, 6.2, 6.5, 6.8], Vector2(4.2, 0.8), true, "wildfire"],
+	["frostbite", "meld", [2.5, 3.0, 4.0, 5.0, 6.0, 7.2], Vector2(4.2, 0.8), true, "frostbite"], ["broken", "meld", [1.0, 1.3, 1.5, 1.7, 2.2, 3.4], Vector2(1.6, 0.8), true, "wildfire"], ["death", "death", [0.5, 0.9, 1.27, 1.45, 1.7, 2.6], Vector2(2.8, 1.8), true, ""],
+]
 ## Today's moves at their greatest moments (seconds from the act's beginning; a meld's own begins at his slam, 1.27 s in).
 const TODAY := [
 	["charge", "charge", [1.0, 1.25, 1.45], Vector2(5.0, 0.6), false, ""], ["gore", "gore", [0.7, 0.767, 0.85], Vector2(2.6, 0.4), false, ""], ["stomp", "stomp", [0.95, 1.2, 1.4], Vector2(3.0, 1.2), false, ""],
@@ -72,14 +84,14 @@ func run(main, hero, d: String) -> void:
 			await _look()
 		"hall":
 			await _hall()
-		"today":
+		"today", "new":
 			for c in M.get_children():
 				if c is CanvasLayer:
 					c.visible = false
 			var cam: Camera2D = M.get_viewport().get_camera_2d()
 			if cam != null and M._arg("zoom") != "":
 				cam.zoom *= float(M._arg("zoom"))
-			await _poses(TODAY)
+			await _poses(TODAY if M._arg("what") == "today" else NEW)
 		"ailing":
 			await _ailing()
 		"sides":
@@ -212,10 +224,18 @@ func _poses(list := POSES) -> void:
 		var last := 0.0
 		var since := 0.0
 		var i := 0
+		var broke := false
 		while i < q[2].size() and since < 12.0 and is_instance_valid(boss):
 			await M.get_tree().process_frame
 			since += M.get_process_delta_time()
-			var at: float = boss.h2.act["t"] if boss.h2.act != null else since
+			if q[0] == "broken" and since > 1.2 and not broke:
+				broke = true
+				preload("res://scripts/act3/ws_anew_rules.gd").broken(boss.h2, boss, h)
+			if q[0] == "high":
+				boss.h2.a1["high"] = 1
+				if boss._list == "hailstorm":
+					boss._list = "meldhigh"
+			var at: float = boss.h2.act["t"] if boss.h2.act != null and q[0] != "broken" and since < float(boss.h2.acts()[WS.ix(q[1])]["long"]) else since
 			last = at
 			if at >= float(q[2][i]) - 0.001:
 				await _snap("%s_%d" % [q[0], i])

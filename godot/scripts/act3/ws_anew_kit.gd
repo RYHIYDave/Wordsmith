@@ -1,0 +1,260 @@
+## THE PIECES the Warped Wordsmith's anew words are drawn with (ws_anew_paint.gd): a mark's sprites (Set), and what is drawn as pieces (Geo). Colours, shaders, pictures: ws_anew_base.gd.
+extends "res://scripts/act3/ws_anew_base.gd"
+
+const B := preload("res://scripts/act3/ws_anew_base.gd")
+
+# --- WHAT STANDS AMONG THE FIGURES, AND WHAT LIES UNDER THEM: sprites kept by the mark and used again ---------------------------------------------------------
+
+## One mark's sprites this frame: `stand`s in the figures' own depth, `lay`s on the floor under its cracks, `over`s above all. end() hides what was not used.
+class Set:
+	var P
+	var p: Dictionary
+	var n := [0, 0, 0]
+	var pools: Array
+	var homes: Array
+
+	func _init(P_, p_: Dictionary) -> void:
+		P = P_
+		p = p_
+		if not p.has("fx_pool"):
+			p["fx_pool"] = []
+		if not p.has("fx_floor"):
+			var f := Node2D.new()
+			f.show_behind_parent = true
+			P.add_child(f)
+			p["fx_floor"] = f
+			var o := Node2D.new()
+			(P._air if P._air != null else P).add_child(o)
+			p["fx_over"] = o
+			p["laid"] = []
+			p["overs"] = []
+		pools = [p["fx_pool"], p["laid"], p["overs"]]
+		homes = [P.stands, p["fx_floor"], p["fx_over"]]
+
+	func _next(k: int) -> Sprite2D:
+		var L: Array = pools[k]
+		var s: Sprite2D
+		if n[k] < L.size():
+			s = L[n[k]]
+		else:
+			s = Sprite2D.new()
+			s.centered = false
+			homes[k].add_child(s)
+			L.append(s)
+		n[k] += 1
+		s.visible = true
+		s.rotation = 0.0
+		s.scale = Vector2.ONE
+		return s
+
+	func end() -> void:
+		for k in 3:
+			for i in range(n[k], pools[k].size()):
+				if is_instance_valid(pools[k][i]):
+					pools[k][i].visible = false
+
+	## Picture `i` of `name`, its anchor at `o` (canvas), in the depth of `dy` (a canvas y); `up` how much of it is out of the floor (0 to 1), from its foot; `k` its size.
+	func thing(name: String, i: int, o: Vector2, dy: float, a := 1.0, up := 1.0, k := 1.0, layer := 0) -> void:
+		if a <= 0.0 or up <= 0.02:
+			return
+		var q: Array = B.pic(name, i)
+		var s := _next(layer)
+		s.texture = B.tex()
+		s.material = null
+		s.region_enabled = true
+		var foot := float(q[5])
+		var shown: float = float(q[3]) if up >= 1.0 else minf(float(q[3]), foot * up + (float(q[3]) - foot) * up)
+		s.region_rect = Rect2(q[0], q[1], q[2], shown)
+		s.position = Vector2(roundf(o.x), dy if layer == 0 else roundf(o.y))
+		s.scale = Vector2(k, k)
+		var rise := 0.0 if up >= 1.0 else float(q[3]) - shown
+		s.offset = Vector2(-float(q[4]), ((roundf(o.y) - dy) / k if layer == 0 else 0.0) - foot + rise)
+		s.modulate = Color(1, 1, 1, a)
+
+	## A flame of the heroes', `t` seconds into it (a loop, or played once), its foot at `o`.
+	func flame(name: String, t: float, o: Vector2, dy: float, k := 1.0, a := 1.0, foul := false, loop := true, layer := 0) -> bool:
+		B.tex()
+		var f: Dictionary = B._fire[name]
+		var m := int(f["at"].size() / 2)
+		var i := floori(t * float(f["fps"]))
+		if a <= 0.0 or t < 0.0 or (not loop and i >= m):
+			return false
+		i = i % m
+		var s := _next(layer)
+		s.texture = B._ftex
+		s.material = B.mat("flame_foul" if foul else "flame")
+		s.region_enabled = true
+		s.region_rect = Rect2(f["at"][2 * i], f["at"][2 * i + 1], f["w"], f["h"])
+		s.scale = Vector2(k, k)
+		s.position = Vector2(roundf(o.x), dy if layer == 0 else roundf(o.y))
+		s.offset = Vector2(-float(f["ax"]), ((roundf(o.y) - dy) / k if layer == 0 else 0.0) - float(f["ay"]))
+		s.modulate = Color(1, 1, 1, a)
+		return true
+
+	## A patch made by a shader: `kind`, its middle `o`, its half size `r`; its colour and strength.
+	func patch(kind: String, o: Vector2, r: Vector2, col: Color, layer := 1, dy := INF) -> Sprite2D:
+		if col.a <= 0.01 or r.x < 1.0 or r.y < 1.0:
+			return null
+		B.tex()
+		var s := _next(layer)
+		s.texture = B._white
+		s.material = B.mat(kind)
+		s.region_enabled = false
+		s.scale = r / 32.0
+		if layer == 0:
+			s.position = Vector2(o.x, dy)
+			s.offset = Vector2(-32.0, -32.0 + (o.y - dy) * 32.0 / r.y)
+		else:
+			s.position = o
+			s.offset = Vector2(-32.0, -32.0)
+		s.modulate = col
+		return s
+
+	func light(o: Vector2, r: float, word: String, k: float) -> void:
+		var c: Color = B.LIGHT[word]
+		patch("light", o, Vector2(r, r * 0.5), Color(c, k))
+		if P.look != null and k > 0.05:
+			P.look.spot(o / 2.0, r * 0.42, minf(0.9, 0.7 * k))
+
+	func soak(o: Vector2, r: float, col: Color, k: float) -> void:
+		patch("soak", o, Vector2(r, r * 0.5), Color(col, B.c01(k)))
+
+	func smoke(o: Vector2, r: Vector2, col: Color, k: float, dy := INF) -> void:
+		patch("smoke", o, r, Color(col, B.c01(k)), 2 if is_inf(dy) else 0, dy)
+
+	## A picture's own shadow, flat on the floor.
+	func shadow(name: String, i: int, o: Vector2, k: float, a: float) -> void:
+		var q: Array = B.pic(name, i)
+		var s := _next(1)
+		s.texture = B.tex()
+		s.material = B.mat("dark")
+		s.region_enabled = true
+		s.region_rect = Rect2(q[0], q[1], q[2], q[3])
+		s.scale = Vector2(k, k * 0.5)
+		s.position = o
+		s.offset = Vector2(-float(q[2]) * 0.5, -float(q[3]) * 0.5)
+		s.modulate = Color(1, 1, 1, a)
+
+
+# --- PIECES: cracks, bolts, sparks, stones, all of one canvas's in one go ------------------------------------------------------------------------------------
+
+class Geo:
+	var v := PackedVector2Array()
+	var c := PackedColorArray()
+	var ix := PackedInt32Array()
+
+	func quad(a: Vector2, b: Vector2, d: Vector2, e: Vector2, col: Color) -> void:
+		var n := v.size()
+		v.append(a); v.append(b); v.append(d); v.append(e)
+		c.append(col); c.append(col); c.append(col); c.append(col)
+		ix.append(n); ix.append(n + 1); ix.append(n + 2); ix.append(n); ix.append(n + 2); ix.append(n + 3)
+
+	func line(a: Vector2, b: Vector2, w: float, w2: float, col: Color) -> void:
+		var d := b - a
+		if d.length_squared() < 0.01:
+			return
+		var o := d.orthogonal().normalized()
+		quad(a + o * w * 0.5, b + o * w2 * 0.5, b - o * w2 * 0.5, a - o * w * 0.5, col)
+
+	func flush(on: CanvasItem) -> void:
+		if not ix.is_empty():
+			RenderingServer.canvas_item_add_triangle_array(on.get_canvas_item(), ix, v, c)
+
+	## THE FLOOR SPLIT along `pts` (canvas), as far as `grow` of it: its far lip lit, black, and what burns down in it, `cols`; `hot` how much; `a` how much of it is left.
+	func fissure(pts: PackedVector2Array, wide: float, cols: Array, hot: float, grow: float, a := 1.0, seed := 0.0) -> void:
+		var n := pts.size() - 1
+		if n < 1 or grow <= 0.0 or a <= 0.0:
+			return
+		var top := minf(float(n), grow * n)
+		var L := PackedVector2Array()
+		var W := PackedFloat32Array()
+		for i in mini(n, ceili(top)) + 1:
+			var u := float(i) / n
+			var k := minf(1.0, maxf(0.0, top - i) + 0.12)
+			L.append(pts[i] if i <= top else pts[i - 1].lerp(pts[i], top - (i - 1)))
+			W.append((wide * (1.0 - pow(u, 1.6)) * (0.65 + 0.6 * fposmod(i * 0.618 + seed, 1.0)) + 0.8) * minf(1.0, k * 1.4))
+		for pass_ in [[1.55, -1.5, B.STONE[2], a * 0.9], [1.4, 1.0, Color(0.025, 0.015, 0.045), a], [0.95, 1.5, cols[1], a * hot], [0.6, 2.0, cols[2], a * hot], [0.28, 2.0, cols[4], a * hot]]:
+			var col := Color(pass_[2], pass_[3])
+			if col.a <= 0.02:
+				continue
+			for i in L.size() - 1:
+				var w0: float = W[i] * float(pass_[0])
+				var w1: float = W[i + 1] * float(pass_[0])
+				var o := Vector2(0, float(pass_[1]))
+				var sd := (L[i + 1] - L[i]).orthogonal().normalized()
+				sd = Vector2(sd.x, sd.y * 0.75)
+				quad(L[i] + sd * w0 * 0.5 + o, L[i + 1] + sd * w1 * 0.5 + o, L[i + 1] - sd * w1 * 0.5 + o, L[i] - sd * w0 * 0.5 + o, col)
+
+	## A bolt from `a` to `b`, forking: another every other picture (`tick`).
+	func bolt(a: Vector2, b: Vector2, w: float, tick: int, forks := 4, k := 1.0, cols := B.BOLT, jag := 0.17) -> void:
+		var L := a.distance_to(b)
+		if L < 2.0 or k <= 0.0:
+			return
+		var n := clampi(int(L / 14.0), 4, 22)
+		var side := (b - a).orthogonal().normalized()
+		var pts := PackedVector2Array()
+		for i in n + 1:
+			var u := float(i) / n
+			var e := sin(PI * u) if n > 4 else 1.0
+			pts.append(a.lerp(b, u) + side * ((B.hh(tick + i * 0.37, 3.0) - 0.5) * 1.3 + (B.hh(tick + floorf(i / 3.0), 9.0) - 0.5) * 1.6) * L * jag * minf(1.0, e * 1.6) * 0.5)
+		var ways := [[pts, 1.0]]
+		for f in forks:
+			var i: float = 1 + int(B.hh(tick + f, 21.0) * (n - 2))
+			var g: float = (b - a).angle() + (0.5 + 0.5 * B.hh(tick + f, 22.0)) * (1.0 if f % 2 == 0 else -1.0)
+			var q := PackedVector2Array([pts[i]])
+			var ln: float = L * (0.05 + 0.07 * B.hh(tick + f, 23.0))
+			for j in 3:
+				q.append(q[-1] + Vector2.from_angle(g + (B.hh(tick + f * 5 + j, 24.0) - 0.5) * 1.3) * ln)
+			ways.append([q, 0.42])
+		for pass_ in [[w + 6.0, Color(cols[0], 0.75 * k)], [w + 3.0, Color(cols[1], 0.9 * k)], [w, Color(cols[3], k)], [w * 0.45, Color(cols[4], k)]]:
+			for q in ways:
+				var P: PackedVector2Array = q[0]
+				for i in P.size() - 1:
+					var f0: float = float(q[1]) * (1.0 - (0.7 if float(q[1]) < 1.0 else 0.12) * i / P.size())
+					line(P[i], P[i + 1], maxf(1.0, float(pass_[0]) * f0), maxf(1.0, float(pass_[0]) * f0), pass_[1])
+
+	## Sparks thrown out of `o`, `u` through their life (0 to 1).
+	func sparks(o: Vector2, u: float, n: int, r: float, cols: Array, seed: float, up := 0.8, way := INF, spread := PI) -> void:
+		if u <= 0.0 or u >= 1.0:
+			return
+		for i in n:
+			var g: float = (way if not is_inf(way) else -PI / 2.0) + (B.hh(i, seed) - 0.5) * 2.0 * (spread if not is_inf(way) else PI)
+			var f: float = r * (0.3 + 0.7 * B.hh(i, seed + 1.0))
+			var e := 0.22 + 0.78 * (1.0 - (1.0 - u) * (1.0 - u))
+			var p := o + Vector2(cos(g) * f * e, sin(g) * f * e * up + 60.0 * u * u)
+			var q := o + Vector2(cos(g) * f * (e - 0.05), sin(g) * f * (e - 0.05) * up + 60.0 * maxf(0.0, u - 0.05) * maxf(0.0, u - 0.05))
+			line(q, p, 1.0, 2.0 + 1.6 * B.hh(i, seed + 2.0) * (1.0 - u), Color(cols[4 if u < 0.25 else 3 if u < 0.6 else 2], 1.0 - u * u))
+
+	## Broken stone thrown up out of `o` and falling again.
+	func chips(o: Vector2, u: float, n: int, r: float, high: float, seed: float, cols := B.STONE) -> void:
+		if u <= 0.0 or u >= 1.0:
+			return
+		for i in n:
+			var g: float = TAU * B.hh(i, seed)
+			var f: float = r * (0.25 + 0.75 * B.hh(i, seed + 1.0))
+			var z: float = high * (0.4 + 0.6 * B.hh(i, seed + 2.0)) * 4.0 * u * (1.0 - u)
+			var p := o + Vector2(cos(g) * f * (0.2 + 0.8 * u), sin(g) * f * (0.2 + 0.8 * u) * 0.5 - z)
+			var s: float = 2.0 + 4.5 * B.hh(i, seed + 3.0) * B.hh(i, seed + 5.0)
+			var t: float = u * 9.0 * (B.hh(i, seed + 4.0) - 0.5) + i
+			var a := Vector2.from_angle(t) * s
+			var b := Vector2.from_angle(t + 1.7) * s * 0.8
+			var al := minf(1.0, (1.0 - u) * 4.0)
+			quad(p + a, p + b, p - a * 0.9, p - b, Color(cols[1 + i % 3], al))
+			line(p + a, p + b, 1.0, 1.0, Color(cols[4], 0.8 * al))
+
+	## THE SHEET SOMETHING SWUNG LEAVES BEHIND IT: `tips` and `roots`, newest first, close together; white where it is now, torn open where it is old.
+	func sheet(tips: PackedVector2Array, roots: PackedVector2Array, cols: Array, seed: float, k := 1.0) -> void:
+		var n := tips.size() - 1
+		var rows := 9
+		for i in n:
+			var age := (i + 0.5) / n
+			for j in rows:
+				var v := (j + 0.5) / rows
+				var q: float = 0.6 * B.hh(floorf(i / 3.0) + seed, floorf(j / 2.0)) + 0.4 * B.hh(i * 3.0 + seed, j * 7.0)
+				# (its root thins first, its hem is torn, holes open as it ages)
+				if v < 0.62 * age * (0.6 + q) or (j == rows - 1 and q < 0.35 + 0.5 * age) or q < (age - 0.35) * 1.45:
+					continue
+				var heat := 1.12 - 1.0 * age - 0.55 * absf(v - 0.72) + 0.4 * (q - 0.5)
+				var u0 := float(j) / rows
+				var u1 := float(j + 1) / rows
+				quad(roots[i].lerp(tips[i], u0), roots[i].lerp(tips[i], u1), roots[i + 1].lerp(tips[i + 1], u1), roots[i + 1].lerp(tips[i + 1], u0), Color(cols[4 if heat > 0.78 else 3 if heat > 0.52 else 2 if heat > 0.28 else 1], k))

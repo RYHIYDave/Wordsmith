@@ -330,6 +330,8 @@ const HOT_RIM = '#ffd8e6';
 /** So much greater than he: as tall as it was over the smaller man. */
 export const SHADE_SIZE = 2.06;
 export const SHADE7 = ramp7('#2a0618', '#4c0b2c', '#74163f', '#a41f5a', '#d2306e', '#f45690', '#ff9cc0');
+/** Painted anew, his shade is SMOKE with a light in it, his hair and beard the palest of it (or his face is lost). */
+export const SMOKE7 = ramp7('#0c0418', '#1a0828', '#300d38', '#52154a', '#86245e', '#cc4478', '#ff9cbc'), WISP7 = ramp7('#3a1450', '#64287a', '#9a4a9c', '#d080ba', '#f4b4d4', '#ffdcea', '#ffffff');
 export interface Painted { px: Px; ax: number; ay: number }
 const fit = (pts: Iterable<V3>, view: PaintView, pad = 5): { w: number; h: number; ax: number; ay: number } => {
   const st = stage(view, 0, 0, { w: 8, h: 8 });
@@ -390,15 +392,16 @@ function ashen(out: Px, d: { piece: Int32Array; names: readonly string[]; stuff:
 }
 /** HIS SHADE: his own figure of a moment before, made great and made of his pink, bands of it rising through it; `grow` how far it is risen. Its anchor is his floor point. */
 export function paintShadeN(fr: WnFrame, t: number, view: PaintView, grow = 1, lean = 0): Painted {
-  const { b } = build(fr, { shade: true, noBoar: true }), s = fr.M.s, O: V3 = [s.pelvis[0], s.pelvis[1], 0], k = 1 + (SHADE_SIZE - 1) * grow, far = Math.hypot(SHADE.behind, SHADE.side) * grow, a = Math.atan2(SHADE.side, -SHADE.behind);
+  const { b } = build(fr, { shade: true, noBoar: true, noTongs: fr.m.name.startsWith('shade') }), s = fr.M.s, O: V3 = [s.pelvis[0], s.pelvis[1], 0], k = 1 + (SHADE_SIZE - 1) * grow, far = Math.hypot(SHADE.behind, SHADE.side) * grow, a = Math.atan2(SHADE.side, -SHADE.behind);
   const off: V3 = [Math.cos(a) * far + lean, Math.sin(a) * far, SHADE.up * grow];
   for (const q of b.tris) (q as { p: unknown }).p = q.p.map((p) => add(add(mul(sub(p, O), k), O), off));
-  for (const q of b.stuffs) { if (q.glows) { q.ramp = ramp7('#ff9cc0', '#ff9cc0', '#ffb8d0', '#ffd0e0', '#ffe4ee', '#fff4f8', '#ffffff'); q.lift = 0.3; continue; } q.ramp = SHADE7; q.gloss = undefined; q.lift = (q.lift ?? 0) - 0.04; if (q.whole) q.whole = 10; }
-  b.glows.length = 0; b.lamp = null;
+  for (const q of b.stuffs) { if (q.glows) { q.ramp = ramp7('#ff5c90', '#ff7aa6', '#ff9cc0', '#ffbcd4', '#ffd8e6', '#fff0f6', '#ffffff'); q.lift = 0.3; continue; } q.ramp = q.ramp === HAIR7 ? WISP7 : SMOKE7; q.edge = false; q.gloss = undefined; q.lift = (q.lift ?? 0) - 0.1; if (q.whole) q.whole = 10; }
+  b.glows.length = 0; b.lamp = { at: add(add(mul(sub(at3(lerp3(s.ribs, s.neck, 0.3), s.chest[0], 15), O), k), O), off), r: 40 * k, k: 1.3, ramp: [1, 2, 4, 5, 6].map((i) => SMOKE7[i]) };
+  // (a raised fist's anvil horn reads as a finger held up: his shade has none)
+  { const nm = b.partNames(); for (const q of b.tris) if (nm[q.g] === 'horn') (q as { p: unknown }).p = [off, off, off]; }
   const can = fit(b.tris.flatMap((q) => q.p as readonly V3[]), view), st = stage(view, can.ax, can.ay, can), dr = paint7(b, st, [], can.w, can.h, null, null, HOT7), out = dr.px;
-  edge(out, HOT_RIM);
-  // (the bands that rise through it, and the rags its feet go off in, are its shader's: godot/scripts/act3/wsboss_anew.gd)
+  // (its edge, the smoke it is carried off in, and its feet that are only that, are its shader's: godot/scripts/act3/ws_anew_shade.gd)
   void t;
   return { px: out, ax: can.ax, ay: can.ay };
 }
-void DEATH; void len;
+void len;

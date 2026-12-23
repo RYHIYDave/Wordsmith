@@ -15,6 +15,23 @@ extends RefCounted
 
 const WS := preload("res://scripts/act3/wsboss.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
+const AR := preload("res://scripts/act3/ws_anew_rules.gd")
+
+
+## (HE ANEW) His rules, of whoever laid `p`, if he still is.
+static func _him(p: Dictionary):
+	var m = p.get("src")
+	return m if AR.on() and m != null and is_instance_valid(m) and not m.dead and m.h2 != null else null
+
+
+## (HE ANEW) One of his own thorns, set, under him: it snaps.
+static func thorn_under(m) -> bool:
+	for p in m.mgr.perils.list:
+		if p.get("kind") == "a1" and str(p["a1"]) == "wsboss:trap" and float(p["a"]) == 0.0 and float(p["t"]) > 0.3 and float(p["t"]) < float(p["dur"]) - 1.0 and m.world.distance_to(Vector2(p["x"], p["y"])) <= AR.THORN:
+			p["a"] = p["t"]
+			p["dur"] = minf(float(p["dur"]), float(p["t"]) + float(WS.D()["tune"]["spore"]["swell"]) + float(WS.D()["tune"]["spore"]["long"]) + 0.1)
+			return true
+	return false
 
 
 static func gone(_P, _p: Dictionary) -> void:
@@ -88,9 +105,12 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 			var t0 := t - dt
 			# (BY HIS PROFILE, an aimed one (wsboss.gd "flame.aimed"): put down where he stands as its mark shows)
 			var W := float(WS.A("FIRE")["warn"]) + 0.15
+			var him = _him(p)
+			if him != null:
+				W = float(AR.STONES["lead"])
 			if int(p.get("aim", 0)) == 1 and t >= -W and t < 0.0:
 				p["aim"] = 2
-				var q := h
+				var q: Vector2 = AR.ahead(him.h2, hero, 0.4) if him != null else h
 				var C := Vector2(float(WS.place()["cx"]), float(WS.place()["cy"]))
 				if not WS.on_arena(q.x, q.y, 0.6):
 					q = C + (q - C).limit_length(float(WS.place()["floor"]) - 0.6)
@@ -99,6 +119,8 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 				at = q
 			if t0 < 0.0 and t >= 0.0:
 				hero.kick(2.0)
+				if him != null and int(p.get("aim", 0)) != 0 and at.distance_to(him.world) <= float(AR.STONES["near"]):
+					AR.turned(him.h2, him, hero, "flame")
 				if not _moving(hero) and h.distance_to(at) <= float(p.get("mr", TU["flame"]["reach"])):
 					_hurt(P, p, float(TU["flame"]["dmg"]))
 			if t >= 0.3 and t <= float(p["dur"]) - 0.6:
@@ -130,10 +152,11 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 						_chill(hero, float(TU["frost"]["rime"]["chill"]), float(TU["frost"]["rime"]["every"]) * 2.0)
 		"orb":
 			var B: Dictionary = TU["bolt"]
+			var him = _him(p)
 			if t < float(B["life"]):
 				var d := h - at
 				if d.length() > 0.4 and WS.orb_swell(t, float(p.get("bs", -1.0))) <= 0.0:
-					var stepl := minf(d.length() - 0.4, float(B["pace"]) * dt)
+					var stepl := minf(d.length() - 0.4, (float(AR.BALL["pace"]) if him != null else float(B["pace"])) * dt)
 					at += d.normalized() * stepl
 					p["x"] = at.x
 					p["y"] = at.y
@@ -158,7 +181,19 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 					p["zq"] = zq.filter(func(z): return int(z.get("done", 0)) == 0 or t - float(z["at"]) < 0.3)
 				if float(p["a"]) <= 0.0 and WS.orb_swell(t, float(p.get("bs", -1.0))) <= 0.0:
 					p["a"] = float(p.get("ze", B["zap"]["every"]))
-					if zm > 0.0:
+					# (HE ANEW: it strikes at whoever is nearer: him, if it has been led past him)
+					var hd := at.distance_to(him.world) if him != null and him.h2.in_saddle() else 99.0
+					if hd <= float(AR.BALL["near"]) and hd < d.length() and t > 1.6:
+						p["b"] = him.world.x
+						p["c"] = him.world.y
+						p["d"] = t
+						P.sfx.play("zap")
+						AR.turned(him.h2, him, hero, "lightning")
+					elif zm > 0.0 and him != null:
+						var zq: Vector2 = AR.ahead(him.h2, hero, zm * 0.8)
+						if d.length() <= float(B["zap"]["reach"]):
+							(p.get_or_add("zq", []) as Array).append({"x": zq.x, "y": zq.y, "at": t + zm, "from": t})
+					elif zm > 0.0:
 						if d.length() <= float(B["zap"]["reach"]):
 							(p["zq"] as Array).append({"x": h.x, "y": h.y, "at": t + zm, "from": t})
 					elif d.length() <= float(B["zap"]["reach"]) and not _moving(hero):
@@ -461,15 +496,15 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 # --- what it looks like: act3/ws_paint.gd ---
 
 static func draw(P, p: Dictionary) -> void:
-	preload("res://scripts/act3/ws_paint.gd").ground(P, p)
+	(preload("res://scripts/act3/ws_anew_paint.gd") if AR.on() else preload("res://scripts/act3/ws_paint.gd")).ground(P, p)
 
 
 static func stands(P, p: Dictionary) -> void:
-	preload("res://scripts/act3/ws_paint.gd").standing(P, p)
+	(preload("res://scripts/act3/ws_anew_paint.gd") if AR.on() else preload("res://scripts/act3/ws_paint.gd")).standing(P, p)
 
 
 static func air(P, c: CanvasItem, p: Dictionary) -> void:
-	preload("res://scripts/act3/ws_paint.gd").air(P, c, p)
+	(preload("res://scripts/act3/ws_anew_paint.gd") if AR.on() else preload("res://scripts/act3/ws_paint.gd")).air(P, c, p)
 
 
 static func glow(P, c: CanvasItem, p: Dictionary) -> void:
@@ -477,4 +512,4 @@ static func glow(P, c: CanvasItem, p: Dictionary) -> void:
 
 
 static func spots(P, p: Dictionary) -> void:
-	preload("res://scripts/act3/ws_paint.gd").spots(P, p)
+	(preload("res://scripts/act3/ws_anew_paint.gd") if AR.on() else preload("res://scripts/act3/ws_paint.gd")).spots(P, p)

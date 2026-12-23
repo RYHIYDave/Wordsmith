@@ -1,0 +1,151 @@
+## THE WARPED WORDSMITH ANEW, HIS RULES (behind wsboss_anew.gd WSBOSS_ANEW, off; read by wsboss.gd and ws_marks.gd, which without it are as they were). THE FLOW IS TODAY'S: in the
+## saddle one word makes one attack, the boar's own moves between; at half his life the boar dies; on foot two words, his and his shade's, make a meld, and the meld the attack.
+##   1. WHAT A WORD MAKES DOES NOT CARE WHOM IT HITS: the hammer's third blow, a burning stone, the storm's ball (it strikes at whoever is nearer), the thorns, the ice (the boar slides
+##      on it past you). Led onto him or his boar it hurts HIM, and he reels TURNED.secs (`turned`). At most once a word.
+##   2. THE MELD CAN BE STRUCK while the two words hang (MELD.hold): three blows, or one great one, and it goes off in his own hands: down BROKEN.secs, his shade blown apart. The next
+##      comes quicker and is held up out of reach: never twice running.
+##   3. A MOVE CAN HIT: he turns with the hero until LOCK (seconds into the move), what is thrown is thrown ahead of the way the hero runs (`ahead`).
+extends RefCounted
+
+const AN := preload("res://scripts/act3/wsboss_anew.gd")
+
+## (as long as src/art/wsboss_anew_moves.ts MELD_N)
+const MELD := {"write": [0.1, 0.62], "up": 0.62, "its": [0.4, 0.95], "hold": [0.95, 1.95], "meet": 2.12, "melded": 2.16, "raise": [1.83, 2.12], "slam": 68.0 / 30.0, "long": 3.3}
+const ART := {"MELD": MELD}
+const TURNED := {"secs": 2.0, "life": 0.03}
+const BROKEN := {"secs": 2.5, "life": 0.03, "blows": 3, "blow": 0.0011, "great": 0.0105, "quick": 1.35}
+## (until when he turns with the hero, seconds into each move; his melds till a third of a second before the slam)
+const LOCK := {"charge": 0.62, "gore": 0.36, "stomp": 0.5, "frost": 0.56, "meld": 1.93}
+const TURN := 5.2
+## The hammer: how much quicker it follows for the third blow, and how near him the first two may come (he pulls them off himself).
+const HAMMER := {"lag": 2.1, "third": 3.0, "off": 2.5, "near": 1.75}
+## The stones: how many are thrown at the hero, how long before they land they are, how near him one must land to strike him.
+const STONES := {"aimed": 8, "lead": 0.68, "near": 1.9}
+## The storm's ball: pushed off from his hand, harmless so long; how fast; each strike shown so long before it falls, as far round; how often; how near him it takes him for the nearer.
+const BALL := {"from": 1.7, "calm": 0.9, "pace": 2.15, "mark": 0.42, "zap": 0.95, "every": 0.85, "near": 2.0}
+const THORN := 1.05
+
+static var _acts: Array = []
+
+
+static func on() -> bool:
+	return AN.WSBOSS_ANEW
+
+
+## His acts, the meld as long as it is painted.
+static func acts(L: Array) -> Array:
+	if _acts.is_empty():
+		_acts = L.duplicate(true)
+		for a in _acts:
+			if a["id"] == "wsboss:meld":
+				a["long"] = MELD["long"]
+				a["hit"] = MELD["slam"]
+	return _acts
+
+
+## Where the hero will be in `secs`, going on as he goes now (no further than a tile and a half off).
+static func ahead(w, hero, secs: float) -> Vector2:
+	var v: Vector2 = w.a1.get("hv", Vector2.ZERO)
+	return hero.world + (v * secs).limit_length(1.5)
+
+
+## Each step, whatever he does (wsboss.gd tick): how the hero runs; blows on the meld he holds. True: it is broken.
+static func tick(w, m, dt: float, hero) -> bool:
+	var A: Dictionary = w.a1
+	var was: Vector2 = A.get("hw", hero.world)
+	A["hw"] = hero.world
+	if dt > 0.0:
+		var v: Vector2 = (hero.world - was) / dt
+		# (thrown, or set down elsewhere, is not running)
+		A["hv"] = (A.get("hv", Vector2.ZERO) as Vector2).lerp(v if v.length() < 9.0 else Vector2.ZERO, minf(1.0, dt * 9.0))
+	var had := float(A.get("lifeWas", m.life))
+	A["lifeWas"] = m.life
+	if w.act == null or w._id() != "wsboss:meld":
+		return false
+	var t := float(w.act["t"])
+	if int(A.get("high", 0)) != 0 or t < float(MELD["hold"][0]) or t > float(MELD["hold"][1]):
+		return false
+	var lost: float = (had - m.life) / m.max_life
+	if lost < float(BROKEN["blow"]):
+		return false
+	w.act["blows"] = int(w.act.get("blows", 0)) + 1
+	w.act["struckAt"] = t
+	if int(w.act["blows"]) < int(BROKEN["blows"]) and lost < float(BROKEN["great"]):
+		return false
+	broken(w, m, hero)
+	return true
+
+
+## THE MELD GOES OFF IN HIS OWN HANDS.
+static func broken(w, m, hero) -> void:
+	var A: Dictionary = w.a1
+	A["highNext"] = 1
+	A["quick"] = 1
+	A["spentNext"] = 0
+	A["brokenAt"] = float(A.get("clock", 0.0))
+	A["brokeN"] = int(A.get("brokeN", 0)) + 1
+	w.peril(m, "wsboss:burst", m.world, {"dur": 0.9, "fx": m.face.x, "fy": m.face.y, "meld": w.meld_of()})
+	_lose(m, float(BROKEN["life"]))
+	w.sound(m, "wsn_break", 1.0)
+	hero.kick(8.0)
+	w.start_act(m, w.acts(), w.ix("spent"), hero)
+	w.act["until"] = float(BROKEN["secs"])
+	w.act["down"] = 1
+
+
+## His own word has him: he is hurt and reels (in the saddle; not as the boar dies). `word` whose doing.
+static func turned(w, m, hero, word: String) -> bool:
+	var A: Dictionary = w.a1
+	if not on() or m == null or not is_instance_valid(m) or m.dead or not w.in_saddle() or w._id() == "wsboss:fall" or int(A.get("fallDue", 0)) != 0:
+		return false
+	var now := float(A.get("clock", 0.0))
+	if now < float(A.get("turnedAt", -99.0)) + 5.0:
+		return false
+	A["turnedAt"] = now
+	A["turnedN"] = int(A.get("turnedN", 0)) + 1
+	(A.get_or_add("turnedBy", []) as Array).append(word)
+	A["runs"] = 0
+	A["wheel"] = 0
+	A["windNext"] = 0
+	A["fx"] = m.face.x
+	A["fy"] = m.face.y
+	w.sound(m, "wsn_turned", 1.0)
+	hero.kick(6.0)
+	_lose(m, float(TURNED["life"]))
+	if m.dead:
+		return true
+	w.start_act(m, w.acts(), w.ix("winded"), hero)
+	w.act["until"] = float(TURNED["secs"])
+	w.act["turned"] = word
+	return true
+
+
+static func _lose(m, share: float) -> void:
+	m._take(m.max_life * share, "phys", true, true, [], false, false)
+
+
+## He turns with the hero until the move is locked: true, still turning.
+static func turns(w, m, hero, id: String, t1: float, dt: float) -> bool:
+	if not LOCK.has(id) or t1 > float(LOCK[id]):
+		return false
+	var to: Vector2 = ahead(w, hero, 0.22) - m.world
+	if to.length() < 0.05:
+		return true
+	var d: float = wrapf(to.angle() - m.face.angle(), -PI, PI)
+	m.face = m.face.rotated(clampf(d, -TURN * dt, TURN * dt))
+	w.a1["fx"] = m.face.x
+	w.a1["fy"] = m.face.y
+	return true
+
+
+## Whether `q` is on the ice one of his Frosts has left (its fan, as far as it has run).
+static func on_ice(m, q: Vector2) -> bool:
+	var W = m.h2
+	var F: Dictionary = W.A("FROST")
+	for p in m.mgr.perils.list:
+		if p.get("kind") != "a1" or str(p["a1"]) != "wsboss:ice" or float(p["t"]) > float(p["dur"]) - 0.7 or float(p["t"]) < float(F["hit"]) + 0.6:
+			continue
+		var r: Vector2 = W.rel_of(p["x"], p["y"], p["fx"], p["fy"], q.x, q.y)
+		if r.x > 0.2 and r.x < 0.6 + (float(F["steps"]) - 1.0) * float(F["step"]) + 0.4 and absf(atan2(r.y, r.x)) <= deg_to_rad(float(F["fan"]) / 2.0 + 4.0):
+			return true
+	return false
