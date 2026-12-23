@@ -26,6 +26,8 @@ var out := 0.0
 var climb := 0.0
 ## how fast the runnels run, and which way (the flood spirit draws them back: flood_spirit.gd)
 var flow := 1.0
+## (rain in sheets: how many times as much of it)
+var pour := 1.0
 var _ran := 40.0
 var beams: Array = []
 ## where the spirit stands (its lamp lights the floor round it), and how strongly
@@ -276,7 +278,7 @@ func _process(dt: float) -> void:
 	_rain_node.visible = dark > 0.3
 	if _rain_node.visible:
 		_rain.set_shader_parameter("now", fmod(_t, 64.0))
-		_rain.set_shader_parameter("much", clampf(dark * 1.4 - 0.4, 0.0, 1.0))
+		_rain.set_shader_parameter("much", clampf(dark * 1.4 - 0.4, 0.0, 1.0) * pour)
 		if hero != null and hero._cam != null:
 			var see: Vector2 = get_viewport().get_visible_rect().size / hero._cam.zoom + Vector2(8, 8)
 			_rain_node.size = see

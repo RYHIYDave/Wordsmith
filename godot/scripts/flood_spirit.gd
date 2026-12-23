@@ -30,7 +30,7 @@ const STAND := {
 	"head": Vector3(0.0, 2.15, 1.0), "nod": 0.12, "look": 0.0, "cock": 0.08,
 	"a": Vector3(3.9, -2.0, 2.6), "a_pole": Vector3(1.0, 0.5, -0.7), "a_grip": Vector3(-0.3, -0.75, 0.6), "a_curl": 0.25, "a_wide": 0.0,
 	"b": Vector3(-4.0, -1.7, 2.3), "b_pole": Vector3(-1.0, 0.6, -0.7), "b_grip": Vector3(0.3, -0.75, 0.6), "b_curl": 0.3, "b_wide": 0.0,
-	"rise": 1.0, "arm_r": 1.0, "spin": 1.0, "sheet": 0.8, "pool": 1.0, "lamp": 1.0, "ride": 0.0, "body": 1.0, "breath": 1.0, "froth": 0.0,
+	"rise": 1.0, "arm_r": 1.0, "spin": 1.0, "sheet": 0.8, "pool": 1.0, "lamp": 1.0, "ride": 0.0, "body": 1.0, "breath": 1.0, "froth": 0.0, "there": 1.0,
 }
 const POSES := {
 	"stand": {},
@@ -78,6 +78,17 @@ const POSES := {
 		"b": Vector3(-4.2, -0.5, -2.2), "rise": 0.8, "arm_r": 1.15, "spin": 2.2, "sheet": 1.0},
 	"hurled": {"waist": Vector3(0.2, 2.1, 0.9), "chest": Vector3(0.3, 4.4, 2.4), "bow": 0.85, "tilt": -0.15, "twist": 1.0, "head": Vector3(0.0, 1.7, 1.5), "nod": 0.0, "look": -0.8, "a": Vector3(-1.6, -2.6, 4.7), "a_pole": Vector3(1.0, 1.0, 0.0), "a_grip": Vector3(0.0, -1.0, -0.3), "a_curl": 0.2, "a_wide": 0.2,
 		"b": Vector3(-4.3, 0.2, -2.0), "rise": 0.8, "sheet": 1.0, "arm_r": 1.05, "spin": 1.6},
+	# BOTH TREES AT ONCE
+	"over2": {"waist": Vector3(0.0, 2.95, -0.8), "waist_r": 1.0, "chest": Vector3(0.0, 6.1, -1.9), "chest_r": 2.15, "bow": -0.62, "head": Vector3(0.0, 1.9, 1.15), "nod": 0.45,
+		"a": Vector3(3.9, 4.4, -2.2), "a_pole": Vector3(1.0, 0.0, 0.5), "a_grip": Vector3(0.0, 0.5, 1.0), "a_curl": -0.45, "a_wide": 0.45, "b": Vector3(-3.9, 4.4, -2.2), "b_pole": Vector3(-1.0, 0.0, 0.5), "b_grip": Vector3(0.0, 0.5, 1.0), "b_curl": -0.45, "b_wide": 0.45,
+		"rise": 1.8, "arm_r": 1.15, "spin": 2.4, "sheet": 1.0},
+	"mid2": {"waist": Vector3(0.0, 2.5, 0.5), "chest": Vector3(0.0, 5.6, 1.4), "bow": 0.45, "nod": 0.1, "a": Vector3(1.9, 3.4, 4.4), "a_pole": Vector3(1.0, 0.6, 0.0), "a_grip": Vector3(0.0, -0.7, 0.6), "a_wide": 0.4, "b": Vector3(-1.9, 3.4, 4.4), "b_pole": Vector3(-1.0, 0.6, 0.0), "b_grip": Vector3(0.0, -0.7, 0.6), "b_wide": 0.4, "arm_r": 1.15, "spin": 2.4, "sheet": 1.0},
+	"down2": {"waist": Vector3(0.0, 2.0, 1.0), "waist_r": 1.35, "foot_r": 4.1, "chest": Vector3(0.0, 3.7, 2.9), "chest_r": 2.1, "bow": 1.0, "head": Vector3(0.0, 1.5, 1.6), "nod": 0.25, "a": Vector3(1.7, -3.05, 4.3), "a_pole": Vector3(1.0, 1.0, 0.0), "a_grip": Vector3(0.0, -1.0, 0.2), "a_curl": 0.35, "a_wide": 0.5, "b": Vector3(-1.7, -3.05, 4.3), "b_pole": Vector3(-1.0, 1.0, 0.0), "b_grip": Vector3(0.0, -1.0, 0.2), "b_curl": 0.35, "b_wide": 0.5,
+		"rise": 0.5, "arm_r": 1.2, "spin": 2.6, "sheet": 1.0, "froth": 0.25},
+	# SUNK into its own whirl: only the whirl's eye turning
+	"under": {"waist": Vector3(0.0, 0.3, 0.0), "waist_r": 1.4, "foot_r": 3.4, "chest": Vector3(0.0, -4.2, 0.0), "chest_r": 0.8, "head": Vector3(0.0, 1.2, 0.6), "a": Vector3(2.2, -1.5, 1.0), "b": Vector3(-2.2, -1.5, 1.0), "rise": 0.0, "arm_r": 0.5, "sheet": 0.0, "spin": 3.0, "breath": 0.0, "froth": 0.3, "lamp": 0.6},
+	# NOT YET COME: the hall as it was, its stones, and nothing else
+	"none": {"waist": Vector3(0.0, 0.3, 0.0), "chest": Vector3(0.0, -4.2, 0.0), "body": 0.0, "pool": 0.0, "lamp": 0.0, "rise": 0.0, "sheet": 0.0, "arm_r": 0.0, "breath": 0.0, "there": 0.0},
 	# STRUCK: reeling
 	"reel": {"waist": Vector3(-0.3, 2.5, -0.5), "chest": Vector3(-0.8, 5.2, -1.4), "bow": -0.45, "tilt": 0.3, "twist": -0.35, "head": Vector3(-0.3, 2.0, 0.8), "nod": 0.6, "cock": 0.45, "a": Vector3(4.8, 0.6, 0.4), "a_curl": -0.3, "a_wide": 0.5, "b": Vector3(-4.6, 1.2, 0.4), "b_curl": -0.3, "b_wide": 0.5, "rise": 1.6, "sheet": 1.0, "froth": 0.25},
 	# ITS LAST: stretched up, everything in it loose; then nothing holds
@@ -91,8 +102,12 @@ const ACTS := {
 	"sweep": {"long": 3.2, "hit": 1.3, "keys": [[0.0, "stand", "io"], [0.95, "coil", "io"], [1.1667, "coil", "io"], [1.3, "reap", "lin"], [2.1, "reaped", "out"], [3.2, "round", "io"]]},
 	"throw": {"long": 2.9, "hit": 1.6333, "keys": [[0.0, "stand", "io"], [0.5, "pluck", "io"], [0.72, "pluck", "io"], [1.2, "heave", "io"], [1.5333, "heave", "io"], [1.6333, "hurl", "lin"], [1.8, "hurled", "out"], [2.1, "hurled", "io"], [2.9, "stand", "io"]]},
 	"hurt": {"long": 0.95, "hit": 0.0, "keys": [[0.0, "stand", "io"], [0.09, "reel", "out"], [0.3, "reel", "io"], [0.95, "stand", "io"]]},
-	"wave": {"long": 7.4, "hit": 3.95, "keys": [[0.0, "stand", "io"], [1.3, "drawn", "io"], [2.05, "drawn", "io"], [2.5, "fallen", "in"], [5.75, "fallen", "lin"], [6.7, "spent", "io"], [7.4, "spent", "io"]]},
-	"rest": {"long": 3.6, "hit": 0.0, "keys": [[0.0, "spent", "io"], [2.4, "spent", "io"], [3.6, "stand", "io"]]},
+	"both": {"long": 3.2, "hit": 1.6, "keys": [[0.0, "stand", "io"], [1.05, "over2", "io"], [1.4667, "over2", "io"], [1.5333, "mid2", "lin"], [1.6, "down2", "lin"], [2.3, "down2", "io"], [3.2, "stand", "io"]]},
+	"up": {"long": 1.3, "hit": 0.35, "keys": [[0.0, "under", "io"], [0.35, "last", "out"], [0.6, "last", "io"], [1.3, "stand", "io"]]},
+	"come": {"long": 9.0, "hit": 0.0, "keys": [[0.0, "none", "io"], [1.3, "none", "io"], [2.6, "under", "io"], [9.0, "under", "io"]]},
+	"sink": {"long": 0.75, "hit": 0.0, "keys": [[0.0, "stand", "io"], [0.2, "reel", "out"], [0.75, "under", "in"]]},
+	"pour": {"long": 99.0, "hit": 0.0, "keys": [[0.0, "stand", "io"], [1.2, "drawn", "io"], [2.0, "drawn", "io"], [2.45, "fallen", "in"], [99.0, "fallen", "lin"]]},
+	"spent": {"long": 5.6, "hit": 0.0, "keys": [[0.0, "fallen", "io"], [1.15, "spent", "io"], [4.5, "spent", "io"], [5.6, "stand", "io"]]},
 	"death": {"long": 12.0, "hit": 0.0, "keys": [[0.0, "stand", "io"], [0.12, "reel", "out"], [0.9, "last", "io"], [1.5, "last", "io"], [2.15, "gone", "in"], [12.0, "gone", "io"]]},
 }
 
@@ -104,6 +119,15 @@ var yaw := 0.0
 var held := ""
 ## (it turns itself to face him, slowly, between its moves and as it winds up)
 var tracks := false
+## WHERE IT STANDS in the hall (its room); how much quicker its whirl goes, how bright its lamp (flood_fight.gd)
+var base := Vector3.ZERO
+var quick := 1.0
+var bright := 1.0
+## what the fight has on the floor: where a blow will land (x, z, how wide, how near), the small whirls (x, z, how strong)
+var marks: Array = []
+var eddies: Array = []
+## the fight it is in, told of every blow as it lands; null: a film, or a picture
+var foe = null
 ## (a move stopped at a moment of it, for its pictures: < 0 never)
 var stop := -1.0
 var P := {}
@@ -125,12 +149,16 @@ var _flash := 0.0
 var _blow := Vector3.ZERO
 var _from := {}
 var _fro := 1.0
-## the wave: where its front is, how high, how much it curls; its gaps (where, half how wide), what stands in each
-var wave := {"on": false, "z": -6.6, "h": 0.0, "curl": 1.0}
-var gaps: Array = [Vector2(-4.0, 0.85), Vector2(4.0, 0.85)]
+## THE FLOOD: where its front is (x), how high and how long it runs; THE STONES that stand in the hall (where, how thick, how it is turned)
+var flood := {"on": false, "x": -14.0, "h": 0.0, "long": 7.0}
+var stones: Array = [{"at": Vector2(-5.0, -1.7), "r": 0.95, "a": 0.0, "up": true}, {"at": Vector2(-2.7, 3.7), "r": 1.05, "a": 0.4, "up": true}, {"at": Vector2(3.9, 4.1), "r": 0.95, "a": 2.4, "up": true}, {"at": Vector2(2.7, -4.7), "r": 1.05, "a": 1.9, "up": true}]
 var film := 0.0
+## (the finger of water the floor keeps: its second phase)
+var film_rest := 0.0
 var dry := 0.0
 var _shot := {}
+## (where a throw is meant: marked before it is let go)
+var aim := Vector3.INF
 
 
 # ------------------------------------------------------------------------------------------------------------------ the scene, made once
@@ -150,7 +178,7 @@ func set_up(D, h) -> void:
 	for k in data["parts"]:
 		_mesh[k] = _solid(data["parts"][k])
 	# (first what is solid, and the far wall of its body; then its water over them)
-	for k in ["tree_a:tree", "tree_b:tree", "bough_a:bough", "bough_b:bough", "skull:skull", "wheel:wheel", "lamp:lamp", "rail:rail", "log1:log", "log2:log", "log3:log", "wagon:wagon", "rock:rock", "rock2:rock", "bone1:bone", "bone2:bone", "barrel:barrel"]:
+	for k in ["tree_a:tree", "tree_b:tree", "bough_a:bough", "bough_b:bough", "skull:skull", "wheel:wheel", "lamp:lamp", "rail:rail", "log1:log", "log2:log", "log3:log", "wagon:wagon", "rock:rock", "rock2:rock", "bone1:bone", "bone2:bone", "barrel:barrel", "stone_0:stone1", "stone_1:stone2", "stone_2:stone1", "stone_3:stone2"]:
 		var two: PackedStringArray = k.split(":")
 		_add(two[0], _mesh[two[1]], SOLID, 0)
 	_add("inside", _tube_mesh(72, 48), W.tube(true), 0)
@@ -160,7 +188,8 @@ func set_up(D, h) -> void:
 	_add("crown", _crown_mesh(), W.CROWN, 1)
 	_add("sheet_a", _grid(26, 44), W.SHEET, 3)
 	_add("sheet_b", _grid(26, 44), W.SHEET, 3)
-	_add("wave", _grid(240, 52), W.WAVE, 1)
+	_add("flood", _grid(200, 150), W.FLOOD, 1)
+	_part["flood"].material_override.set_shader_parameter("ground", load(DIR + "floor.png"))
 	for k in [["eye_a", 0.0, 0.46], ["eye_b", 0.0, 0.46], ["fire", 1.0, 0.62]]:
 		var q := QuadMesh.new()
 		q.size = Vector2(k[2] * 0.72, k[2])
@@ -210,7 +239,7 @@ func set_up(D, h) -> void:
 	_halo.visible = false
 	_halo.z_index = 2
 	add_child(_halo)
-	for k in ["log1", "log2", "log3", "wagon", "rock", "rock2", "bone1", "bone2", "barrel", "wave"]:
+	for k in ["log1", "log2", "log3", "wagon", "rock", "rock2", "bone1", "bone2", "barrel", "flood"]:
 		_part[k].visible = false
 	fx = D.get_parent().get_parent().get("fx")
 	sfx = h.sfx
@@ -244,8 +273,6 @@ func play(name: String) -> void:
 	t = 0.0
 	held = ""
 	_done_hit = false
-	if name == "wave":
-		wave = {"on": false, "z": -6.6, "h": 0.0, "curl": 1.0}
 	_shot = {}
 
 
@@ -254,7 +281,7 @@ func hit_at(at: Vector3, big := false) -> void:
 	_wound = Vector4(at.x, at.y, at.z, 1.35 if big else 1.0)
 	_flash = 1.0
 	_blow = at
-	var c := Vector3(0, at.y, 0)
+	var c := base + Vector3(0, at.y, 0)
 	var out := (at - c).normalized()
 	for i in 90 if big else 60:
 		var v := out * _rng.randf_range(2.0, 8.5) + Vector3(_rng.randfn() * 2.6, _rng.randf_range(0.5, 6.0), _rng.randfn() * 2.6)
@@ -315,9 +342,9 @@ func _process(dt: float) -> void:
 	if stop >= 0.0 and act != "" and t >= stop:
 		return
 	now += dt
-	if tracks and hero != null and act != "death" and act != "wave" and (act == "" or t < float(ACTS[act]["hit"]) - 0.35):
-		var to := room(hero.world)
-		yaw += clampf(wrapf(atan2(to.x, maxf(to.z, 0.5)) * 0.8 - yaw, -PI, PI), -1.1 * dt, 1.1 * dt)
+	if tracks and hero != null and act != "death" and act != "pour" and (act == "" or t < float(ACTS[act]["hit"]) - 0.35):
+		var to := room(hero.world) - base
+		yaw += clampf(wrapf(atan2(to.x, to.z) - yaw, -PI, PI), -1.1 * dt, 1.1 * dt)
 	if held != "":
 		P = _pose(held)
 	elif act == "":
@@ -335,12 +362,22 @@ func _process(dt: float) -> void:
 		if act != "" and t >= ACTS[act]["long"]:
 			var was := act
 			act = ""
-			if was == "wave":
-				play("rest")
-			elif was == "death":
+			if was == "death":
 				act = "death"
 	if act == "" or held != "":
 		_solve(dt)
+	for m in marks.duplicate():
+		m["t"] += dt
+		if m["t"] > m["of"] + 0.08:
+			marks.erase(m)
+	for e in eddies.duplicate():
+		e["t"] += dt
+		e["left"] -= dt
+		if e["left"] <= 0.0:
+			eddies.erase(e)
+	_pour_on(dt)
+	_reach_on(dt)
+	_look(dt)
 	_shard_fly(dt)
 	if not _loose.is_empty():
 		_fall(dt)
@@ -359,15 +396,15 @@ func _out(v: Vector3, y: float) -> Vector3:
 
 
 ## WHERE EVERYTHING IS, from the pose: the trunk's line, the arms' true joints (their lengths never change), what hangs in it.
-static func skeleton(p: Dictionary, y0: float, now_: float) -> Dictionary:
+static func skeleton(p: Dictionary, y0: float, now_: float, base := Vector3.ZERO) -> Dictionary:
 	var br: float = p["breath"]
 	var y: float = y0 + p["turn"] + 0.06 * sin(now_ * 0.9) * br
 	var side := Vector3(cos(y), 0, -sin(y))
 	var fore := Vector3(sin(y), 0, cos(y))
 	var put := func(v: Vector3) -> Vector3: return side * v.x + Vector3(0, v.y, 0) + fore * v.z
 	var sway := Vector3(0.24 * sin(now_ * 1.15), 0.16 * sin(now_ * 2.1), 0.17 * cos(now_ * 1.15)) * br
-	var chest: Vector3 = put.call(p["chest"] + sway)
-	var waist: Vector3 = put.call(p["waist"] + Vector3(-0.13 * sin(now_ * 1.15 + 0.6), 0, 0.1 * cos(now_ * 1.3)) * br)
+	var chest: Vector3 = base + put.call(p["chest"] + sway)
+	var waist: Vector3 = base + put.call(p["waist"] + Vector3(-0.13 * sin(now_ * 1.15 + 0.6), 0, 0.1 * cos(now_ * 1.3)) * br)
 	var tw: float = p["twist"] + 0.07 * sin(now_ * 1.15 + 1.0) * br
 	var cb := Basis(Vector3.UP, y + tw) * Basis(Vector3.RIGHT, p["bow"] + 0.04 * sin(now_ * 2.1) * br) * Basis(Vector3.BACK, p["tilt"])
 	var o := {"side": side, "fore": fore, "chest": chest, "waist": waist, "chest_b": cb, "yaw": y}
@@ -398,18 +435,22 @@ static func skeleton(p: Dictionary, y0: float, now_: float) -> Dictionary:
 
 
 func _solve(dt: float) -> void:
-	var b := skeleton(P, yaw, now)
+	var b := skeleton(P, yaw, now, base)
 	bones = b
 	_flash = maxf(0.0, _flash - dt * 7.0)
 	_wound.w = maxf(0.0, _wound.w - dt * (1.6 if _wound.w < 0.9 else 3.0))
-	_spin = fposmod(_spin + dt * P["spin"] * 0.42, 64.0)
+	_spin = fposmod(_spin + dt * P["spin"] * quick * 0.42, 64.0)
 	_run = fposmod(_run + dt * (0.33 + 0.12 * absf(P["spin"])), 64.0)
-	_turn = fposmod(_turn + dt * P["spin"] * 0.5, 64.0)
+	_turn = fposmod(_turn + dt * P["spin"] * quick * 0.5, 64.0)
 	var body: float = P["body"]
 	var ride: float = P["ride"]
-	# (what rides in the wave: its skull in the crest's middle, its hands clawing over at either side of it)
-	var wz: float = wave["z"]
-	var wh: float = wave["h"]
+	# (what rides in the flood: its skull and its lamp in the middle, half sunk, its trees hauled along behind)
+	var fx_: float = flood["x"]
+	if not series.is_empty() and int(series["i"]) == int(series["n"]) - 1:
+		fx_ = minf(fx_, 5.5) if series["run"] else -40.0
+	elif series.is_empty() and ride > 0.0:
+		fx_ = 5.5
+	var fh: float = flood["h"]
 	var skull := Transform3D((b["head_b"] as Basis), b["head"])
 	var arms := {}
 	for s in ["a", "b"]:
@@ -420,15 +461,23 @@ func _solve(dt: float) -> void:
 		var ux := up.cross(A["grip"]).normalized()
 		arms[s][1] = Transform3D(Basis(ux, up, ux.cross(up)), A["shoulder"])
 	if ride > 0.0:
-		var bob := 0.25 * sin(now * 2.3)
-		skull = skull.interpolate_with(Transform3D((Basis(Vector3.RIGHT, 0.12 + 0.12 * sin(now * 2.6)) * Basis(Vector3.BACK, 0.12 * sin(now * 1.7))).scaled(Vector3.ONE * lerpf(1.0, 1.3, minf(1.0, wh / 3.0))), Vector3(0.0, maxf(wh * 0.8 + bob, 1.3), minf(wz + 2.9, 7.6))), ride)
+		var bob := 0.16 * sin(now * 3.1)
+		skull = skull.interpolate_with(Transform3D((Basis(Vector3.UP, 0.36 + 0.14 * sin(now * 1.7)) * Basis(Vector3.RIGHT, -0.28 + 0.13 * sin(now * 2.6)) * Basis(Vector3.BACK, 0.17 * sin(now * 2.1))).scaled(Vector3.ONE * 1.12), Vector3(fx_ - 2.7, 1.25 * fh + bob + 0.45, 0.5)), ride)
 		for s in ["a", "b"]:
 			var sg := 1.0 if s == "a" else -1.0
-			var claw := 0.55 + 0.3 * sin(now * 2.4 + sg)
-			var y := Vector3(0.12 * sg, 0.42 - claw * 0.3, 0.85).normalized()
-			var z := (Vector3(0, -1, 0.35) - y * Vector3(0, -1, 0.35).dot(y)).normalized()
-			arms[s][0] = (arms[s][0] as Transform3D).interpolate_with(Transform3D(Basis(y.cross(z), y, z).scaled(Vector3.ONE * lerpf(1.0, 1.12, minf(1.0, wh / 3.0))), Vector3(1.55 * sg, maxf(wh * 0.18, 0.5) + 0.2 * sin(now * 4.1 + sg * 2.0), minf(wz + 0.6, 5.6))), ride)
+			var y := Vector3(0.93, 0.2 + 0.1 * sin(now * 2.4 + sg), 0.24 * sg).normalized()
+			var z := (Vector3(0.3, -1, 0.0) - y * Vector3(0.3, -1, 0.0).dot(y)).normalized()
+			arms[s][0] = (arms[s][0] as Transform3D).interpolate_with(Transform3D(Basis(y.cross(z), y, z), Vector3(0, 0.42 * fh + 0.12 * sin(now * 2.9 + sg * 2.0), 0) + Vector3(1, 0, 1) * _round(Vector3(fx_ - 6.4, 0, 0.6 + 2.3 * sg), 1.0)), ride)
 			arms[s][1].origin.y -= 6.0 * ride
+	if not _reach.is_empty():
+		var k: float = _reach["t"]
+		var at: Vector3 = _reach["at"]
+		var lift := smoothstep(0.0, 0.55, k) * (1.0 - smoothstep(1.4, 1.9, k))
+		var fall := smoothstep(0.93, 1.05, k)
+		var way := Vector3(-0.35, 0.94, -0.25).normalized().slerp(Vector3(-0.86, -0.32, 0.12).normalized(), fall)
+		var root := at + Vector3(4.6, lerpf(-5.5, 1.6, lift), 0.0)
+		var z := (Vector3(-0.7, -0.7, 0.0) - way * Vector3(-0.7, -0.7, 0.0).dot(way)).normalized()
+		arms["a"][0] = Transform3D(Basis(way.cross(z), way, z), root)
 	bones["skull"] = skull
 	bones["trees"] = [arms["a"][0], arms["b"][0]]
 	var free := not _loose.is_empty()
@@ -448,7 +497,7 @@ func _solve(dt: float) -> void:
 	var cr: float = P["chest_r"] / 2.0
 	var lamp_at: Vector3 = chest.lerp(b["waist"], 0.42) + cb * Vector3(0.28, 0.0, 0.35 * cr) + Vector3(0.14 * sin(now * 1.3), 0.12 * sin(now * 1.9), 0.0)
 	if ride > 0.0:
-		lamp_at = lamp_at.lerp(Vector3(0.25, wh * 0.36, wz + 1.0), ride)
+		lamp_at = lamp_at.lerp(Vector3(fx_ - 4.9, 0.95 * fh + 0.45 + 0.1 * sin(now * 3.3), 1.5), ride)
 	if not free:
 		_part["wheel"].transform = Transform3D(cb * Basis(Vector3.UP, -0.75) * Basis(Vector3.RIGHT, -0.3) * Basis(Vector3.BACK, now * 0.35 * signf(P["spin"])), chest + cb * Vector3(-1.75 * cr, 0.1, 1.15 * cr))
 		_part["wheel"].visible = body > 0.3
@@ -460,17 +509,25 @@ func _solve(dt: float) -> void:
 	_part["fire"].transform = Transform3D(Basis(), fire_at)
 	_part["fire"].material_override.set_shader_parameter("k", P["lamp"] * _burn)
 	_part["fire"].visible = _burn > 0.02
+	# (what is out of the hall, or under its floor, is not drawn)
+	if not free:
+		for k in ["skull", "tree_a", "tree_b", "lamp"]:
+			_part[k].visible = absf((_part[k] as Node3D).position.x) < 10.8 and (_part[k] as Node3D).position.y > -2.6 and P["there"] > 0.5
+	else:
+		for k in ["skull", "tree_a", "tree_b", "lamp"]:
+			_part[k].visible = true
+	_part["fire"].visible = _burn > 0.02 and _part["lamp"].visible and fire_at.y > 0.0
 	var st: Transform3D = _part["skull"].transform
 	for e in ["eye_a", "eye_b"]:
 		var sg := 1.0 if e == "eye_a" else -1.0
 		_part[e].transform = Transform3D(Basis(), st * Vector3(0.6 * sg, -0.14, 0.36))
 		var seen := smoothstep(-0.12, 0.22, (st.basis * Vector3(0.55 * sg, 0.0, 0.83)).dot(Vector3(0, 0.5, 0.866)))
 		_part[e].material_override.set_shader_parameter("k", seen * _alive)
-		_part[e].visible = seen * _alive > 0.05
+		_part[e].visible = seen * _alive > 0.05 and _part["skull"].visible and _part[e].position.y > 0.0
 	_water(b, body, dt)
 	_sheets(dt)
 	_spray(dt)
-	var L := Vector4(fire_at.x, fire_at.y, fire_at.z, P["lamp"] * _burn * (0.92 + 0.08 * sin(now * 13.0)))
+	var L := Vector4(fire_at.x, fire_at.y, fire_at.z, P["lamp"] * bright * _burn * (0.92 + 0.08 * sin(now * 13.0)))
 	for m in _mats:
 		m.set_shader_parameter("now", now)
 		m.set_shader_parameter("lamp", L)
@@ -509,14 +566,15 @@ func _water(b: Dictionary, body: float, dt: float) -> void:
 	var fr: float = P["foot_r"]
 	var wr: float = P["waist_r"]
 	var cr: float = P["chest_r"]
-	var foot := Vector3.ZERO
+	var foot := base
 	var neck: Vector3 = chest + cb * Vector3(0, 1.35, 0.1)
 	var top: Vector3 = (b["head"] as Vector3) + (b["head_b"] as Basis) * Vector3(0, 0.35, -0.75)
 	var cp := PackedVector4Array()
 	var add := func(v: Vector3, r: float) -> void: cp.append(Vector4(v.x, v.y, v.z, r * body))
 	add.call(foot, fr)
-	add.call(foot.lerp(waist, 0.12) * Vector3(0.4, 1, 0.4), lerpf(wr, fr, 0.56))
-	add.call(foot.lerp(waist, 0.36) * Vector3(0.7, 1, 0.7), lerpf(wr, fr, 0.2))
+	var up_ := waist - base
+	add.call(base + up_ * Vector3(0.05, 0.12, 0.05), lerpf(wr, fr, 0.56))
+	add.call(base + up_ * Vector3(0.25, 0.36, 0.25), lerpf(wr, fr, 0.2))
 	add.call(waist, wr)
 	add.call(waist.lerp(chest, 0.5) + cb * Vector3(0, 0, -0.1), lerpf(wr, cr, 0.45))
 	add.call(chest, cr)
@@ -581,7 +639,7 @@ func _sheets(dt: float) -> void:
 	if far > 0.8 and act != "" and held == "" and t > dt and _fro >= 1.0:
 		for q in 3:
 			var back := dt * (3 - q) / 4.0
-			var b := skeleton(pose_at(act, t - back), yaw, now - back)
+			var b := skeleton(pose_at(act, t - back), yaw, now - back, base)
 			var mid := []
 			for s in ["a", "b"]:
 				var A: Dictionary = b[s]
@@ -624,35 +682,39 @@ func _spray(dt: float) -> void:
 	for i in _many(70.0 * body * absf(P["spin"]) * dt):
 		var a := _rng.randf() * TAU
 		var r: float = P["foot_r"] * _rng.randf_range(0.75, 1.0)
-		drop(Vector3(cos(a) * r, 0.3, sin(a) * r), Vector3(-sin(a) * 2.4 * P["spin"], _rng.randf_range(0.8, 2.6), cos(a) * 2.4 * P["spin"]), _rng.randf_range(0.4, 0.8), _rng.randf_range(0.04, 0.1))
+		drop(base + Vector3(cos(a) * r, 0.3, sin(a) * r), Vector3(-sin(a) * 2.4 * P["spin"], _rng.randf_range(0.8, 2.6), cos(a) * 2.4 * P["spin"]), _rng.randf_range(0.4, 0.8), _rng.randf_range(0.04, 0.1))
 	# (and now and then the whirl's rim slaps the rock and throws a handful up)
 	if body > 0.5 and _rng.randf() < 1.9 * absf(P["spin"]) * dt:
 		var a := _rng.randf_range(-0.3, PI + 0.3)
 		var r: float = P["foot_r"] * 1.02
 		for i in 16:
-			drop(Vector3(cos(a) * r, 0.2, sin(a) * r) + Vector3(_rng.randfn(), 0, _rng.randfn()) * 0.18, Vector3(cos(a) * _rng.randf_range(0.4, 2.6) - sin(a) * 1.8, _rng.randf_range(2.0, 5.2), sin(a) * _rng.randf_range(0.4, 2.6) + cos(a) * 1.8), 1.3, _rng.randf_range(0.05, 0.13))
+			drop(base + Vector3(cos(a) * r, 0.2, sin(a) * r) + Vector3(_rng.randfn(), 0, _rng.randfn()) * 0.18, Vector3(cos(a) * _rng.randf_range(0.4, 2.6) - sin(a) * 1.8, _rng.randf_range(2.0, 5.2), sin(a) * _rng.randf_range(0.4, 2.6) + cos(a) * 1.8), 1.3, _rng.randf_range(0.05, 0.13))
 	if _hist.size() > 1 and body > 0.3:
 		for i in [2, 3, 4, 7, 8, 9]:
 			var v: Vector3 = _hist[0]["v"][i]
 			for n in mini(10, _many((7.0 + 7.0 * v.length()) * P["sheet"] * dt)):
 				drop((_hist[0]["p"][i] as Vector3) - v * dt * _rng.randf() + Vector3(_rng.randfn(), _rng.randfn(), _rng.randfn()) * 0.35, v * _rng.randf_range(0.15, 0.6) + Vector3(_rng.randfn(), _rng.randfn(), _rng.randfn()) * 0.7, _rng.randf_range(0.6, 1.3), _rng.randf_range(0.04, 0.1))
-	if wave["h"] > 0.6:
-		# (off its lip, thrown on ahead; and torn off the sides of its gaps)
-		var k := minf(1.0, wave["h"] / 3.0) * dt
-		for i in _many(620.0 * k):
-			var x := _rng.randf_range(-10.0, 8.2)
-			if _parted(x, 0.8):
-				continue
-			drop(Vector3(x, wave["h"] * _rng.randf_range(0.85, 1.15), wave["z"] + _rng.randf_range(0.0, 1.3)), Vector3(_rng.randfn(), _rng.randf_range(1.5, 6.5), _rng.randf_range(0.0, 8.0)), _rng.randf_range(0.6, 1.2), _rng.randf_range(0.05, 0.14))
-		for q in gaps:
-			for sg in [-1.0, 1.0]:
-				for i in _many(110.0 * k):
-					drop(Vector3(q.x + sg * (q.y + 0.75), wave["h"] * _rng.randf_range(0.0, 0.9), wave["z"] + _rng.randf_range(-0.5, 1.2)), Vector3(-sg * _rng.randf_range(0.0, 2.2), _rng.randf_range(1.0, 4.5), _rng.randf_range(-1.0, 4.0)), _rng.randf_range(0.4, 0.8), _rng.randf_range(0.05, 0.12))
+	if flood["h"] > 0.3:
+		var k: float = flood["h"] * dt
+		for i in _many(420.0 * k):
+			# (off its lip, on ahead of it)
+			var z := _rng.randf_range(-7.5, 7.5)
+			var x: float = flood["x"] - 0.02 * z * z + _rng.randf_range(-1.2, 0.5)
+			if x * x + z * z < 66.0 or (x < 0.0 and absf(z) < 3.0):
+				drop(Vector3(x, _rng.randf_range(0.5, 1.1), z), Vector3(_rng.randf_range(4.0, 10.0), _rng.randf_range(0.8, 4.2), _rng.randfn() * 1.2), _rng.randf_range(0.4, 0.9), _rng.randf_range(0.04, 0.12))
+		for s in stones:
+			# (and up off every stone it strikes)
+			if s["up"] and s["at"].x < flood["x"] and s["at"].x > flood["x"] - flood["long"] * 0.8:
+				for i in _many(130.0 * k):
+					var a := _rng.randf_range(PI * 0.55, PI * 1.45)
+					drop(Vector3(s["at"].x + cos(a) * s["r"] * 1.1, _rng.randf_range(0.8, 1.7), s["at"].y + sin(a) * s["r"] * 1.1), Vector3(_rng.randf_range(-1.5, 3.0), _rng.randf_range(1.5, 5.5), sin(a) * _rng.randf_range(0.5, 3.0)), _rng.randf_range(0.5, 1.0), _rng.randf_range(0.04, 0.13))
 
 
-func _parted(x: float, more := 0.0) -> bool:
-	for g in gaps:
-		if absf(x - g.x) < g.y + more:
+## Dry there, a flood running: in the lee of a stone.
+func _dry(p: Vector3) -> bool:
+	for s in stones:
+		var d: Vector2 = Vector2(p.x, p.z) - s["at"]
+		if s["up"] and d.x > -0.2 and d.x < 3.3 and absf(d.y) < s["r"] * 1.32 * (1.0 - smoothstep(0.35, 1.0, maxf(d.x, 0.0) / 4.0)) + 0.25:
 			return true
 	return false
 
@@ -660,56 +722,95 @@ func _parted(x: float, more := 0.0) -> bool:
 # --------------------------------------------------------------------------------------------------------------------- the wave
 
 func _wave_parts() -> void:
-	var on: bool = wave["h"] > 0.05
-	var m: ShaderMaterial = _part["wave"].material_override
-	_part["wave"].visible = on
-	var g := PackedVector4Array()
-	for i in 3:
-		g.append(Vector4(gaps[i].x, gaps[i].y, 0, 0) if i < gaps.size() else Vector4.ZERO)
+	for i in 4:
+		var s: Dictionary = stones[i]
+		if s["up"]:
+			var shake := 0.05 * sin(now * 61.0) if i == 0 and not series.is_empty() and int(series["i"]) == 0 and not series["stands"] else 0.0
+			_part["stone_%d" % i].transform = Transform3D(Basis(Vector3.BACK, shake), Vector3(s["at"].x, 0, s["at"].y))
+		elif s.has("gone") and float(s["gone"]) < 4.0:
+			var x: float = maxf(s["at"].x, flood["x"] - 1.6) if flood["h"] > 0.0 else 30.0
+			s["gone"] = 9.0 if x > 20.0 else 0.1
+			_part["stone_%d" % i].transform = Transform3D(Basis(Vector3.BACK, -(x - s["at"].x) * 0.8), Vector3(x, 0.8, s["at"].y - 0.3 * (x - s["at"].x) * 0.3)) * Transform3D(Basis(), Vector3(0, -1.2, 0))
+		else:
+			_part["stone_%d" % i].visible = false
+	_part["wagon"].visible = false
+	var on: bool = flood["h"] > 0.03
+	_part["flood"].visible = on
 	if on:
-		m.set_shader_parameter("front", wave["z"])
-		m.set_shader_parameter("high", wave["h"])
-		m.set_shader_parameter("curl", wave["curl"])
-		m.set_shader_parameter("run", _run * 2.4)
-		m.set_shader_parameter("gaps", g)
-		m.set_shader_parameter("eye_a", _part["eye_a"].position)
-		m.set_shader_parameter("eye_b", _part["eye_b"].position)
-	# WHAT IT CARRIES, at the side of each gap: a wagon on its end; three logs jammed crosswise
+		var m: ShaderMaterial = _part["flood"].material_override
+		m.set_shader_parameter("front", flood["x"])
+		m.set_shader_parameter("high", flood["h"])
+		m.set_shader_parameter("long_", flood["long"])
+		m.set_shader_parameter("run", flood["x"] * 0.82 + 60.0)
+		m.set_shader_parameter("face", (_part["skull"] as Node3D).position)
+		m.set_shader_parameter("stone", _stone_list())
+	# WHAT IT CARRIES, each turning over as it goes: three logs, the wagon's wheel, a barrel, a bone
 	if _loose.is_empty():
-		for k in ["log1", "log2", "log3", "wagon", "barrel", "bone1", "bone2", "rock2"]:
-			_part[k].visible = on
-		if on:
-			var z: float = wave["z"]
-			var up: float = minf(1.0, wave["h"] / 4.0)
-			var rock := 0.09 * sin(now * 5.2)
-			var a: Vector2 = gaps[0]
-			_part["wagon"].transform = Transform3D(Basis(Vector3.BACK, 1.12 + rock) * Basis(Vector3.RIGHT, 0.35) * Basis(Vector3.UP, -0.25), Vector3(a.x - a.y - 0.05, 2.0 * up - 3.4 * (1.0 - up), z + 1.35))
-			var b: Vector2 = gaps[1] if gaps.size() > 1 else gaps[0]
-			var x := b.x + b.y + 0.35
-			_part["log1"].transform = Transform3D(Basis(Vector3.BACK, 0.28 + rock) * Basis(Vector3.RIGHT, 0.25), Vector3(x + 0.1, 2.35 * up - 3.0 * (1.0 - up), z + 1.3))
-			_part["log2"].transform = Transform3D(Basis(Vector3.BACK, -0.62 - rock) * Basis(Vector3.RIGHT, 0.4) * Basis(Vector3.UP, 2.0), Vector3(x + 0.5, 1.75 * up - 3.0 * (1.0 - up), z + 1.75))
-			_part["log3"].transform = Transform3D(Basis(Vector3.BACK, 1.3 + rock) * Basis(Vector3.RIGHT, 0.2) * Basis(Vector3.UP, 4.0), Vector3(x + 0.35, 1.25 * up - 3.0 * (1.0 - up), z + 1.0))
-			# (and lesser things, turning over in its belly: up, over and under again)
-			for e in [["barrel", -6.7, 0.0, 1.0], ["bone1", -2.5, 2.1, 1.0], ["bone2", 6.3, 4.0, 1.1], ["rock2", 2.55, 5.2, 0.5]]:
-				var w: float = now * 1.9 + e[2]
-				_part[e[0]].transform = Transform3D(Basis(Vector3(0.9, 0.2, 0.4).normalized(), w * 1.3).scaled(Vector3.ONE * e[3]), Vector3(e[1] + 0.25 * sin(w * 0.7), wave["h"] * (0.42 + 0.2 * sin(w)) * up - 2.0 * (1.0 - up), z + 0.55 + 0.45 * cos(w)))
+		if stones[2].has("log") and not on:
+			_part["log1"].visible = true
+		for e in [["log1", 1.6, -3.4, 0.0], ["log2", 3.4, 4.6, 2.0], ["log3", 4.6, -1.4, 4.0], ["barrel", 1.3, 2.9, 1.0], ["bone1", 2.7, -4.9, 3.0]]:
+			var n: Node3D = _part[e[0]]
+			n.visible = on
+			if e[0] == "log1" and stones[2].has("log"):
+				# (jammed: across the third stone's face, one end on the rock)
+				n.visible = true
+				n.transform = Transform3D(Basis(Vector3.UP, 0.25) * Basis(Vector3.RIGHT, 1.42), Vector3(stones[2]["at"].x - 1.25, 0.75, stones[2]["at"].y - 0.5))
+				continue
+			if not on:
+				continue
+			var w: float = now * 1.6 + e[3]
+			var way := Basis(Vector3.UP, 0.5 * sin(now * 0.6 + e[3])) * Basis(Vector3.BACK, PI / 2.0 + 0.16 * sin(w)) if e[0].begins_with("log") else Basis(Vector3(0.3, 0.4, 0.9).normalized(), w)
+			var at := Vector3(flood["x"] - e[1], 0.72 * flood["h"] + 0.14 * sin(w * 1.3), e[2])
+			at = _round(at, 1.0)
+			n.transform = Transform3D(way * Basis(Vector3.UP, w * 0.7), at)
+
+
+## A floating thing's place, borne round the stones and their lees, never through them.
+func _round(at: Vector3, wide: float) -> Vector3:
+	for s in stones:
+		var d: Vector2 = Vector2(at.x, at.z) - s["at"]
+		var far: float = s["r"] * 1.3 + wide
+		if s["up"] and d.x > -3.0 and d.x < 5.0 and absf(d.y) < far:
+			var k := smoothstep(-3.0, -1.0, d.x) * (1.0 - smoothstep(2.6, 5.0, d.x))
+			at.z = s["at"].y + (1.0 if d.y >= 0.0 else -1.0) * lerpf(absf(d.y), far, k)
+	return at
+
+
+func _stone_list(told := false) -> PackedVector4Array:
+	var l := PackedVector4Array()
+	for i in 6:
+		if i < stones.size():
+			l.append(Vector4(stones[i]["at"].x, stones[i]["at"].y, stones[i]["r"], 1.0 if stones[i]["up"] and not (told and i == 0 and not series.is_empty() and int(series["i"]) == 0 and not series["stands"]) else 0.0))
+		else:
+			l.append(Vector4.ZERO)
+	return l
 
 
 func _lay_in(L: Vector4) -> void:
-	_lay.material.set_shader_parameter("edge", _alive)
+	_lay.material.set_shader_parameter("edge", _alive * (1.0 - clampf(flood["h"] * 3.0, 0.0, 1.0)))
 	var fm: ShaderMaterial = _floor.material
 	fm.set_shader_parameter("now", fmod(now, 256.0))
 	fm.set_shader_parameter("turn", _turn)
 	fm.set_shader_parameter("pool", float(P["pool"]) * (1.0 - _drained))
 	fm.set_shader_parameter("film", film)
-	fm.set_shader_parameter("front", wave["z"] if wave["h"] > 0.05 else 99.0)
+	fm.set_shader_parameter("front", flood["x"] - 4.0 if flood["h"] > 0.03 else 99.0)
 	fm.set_shader_parameter("glow", L.w)
 	fm.set_shader_parameter("ring", ring)
-	fm.set_shader_parameter("edge", 9.0)
-	var g := PackedVector4Array()
+	fm.set_shader_parameter("mid", Vector2(base.x, base.z))
+	fm.set_shader_parameter("stone", _stone_list(true))
+	var tell: float = 0.0
+	if not series.is_empty() and not series["run"]:
+		tell = clampf(1.6 - float(series["t"]) * (0.55 if int(series["i"]) == 0 else 0.3), 0.0, 1.0)
+	fm.set_shader_parameter("tell", tell)
+	var ml := PackedVector4Array()
 	for i in 3:
-		g.append(Vector4(gaps[i].x, gaps[i].y * (1.0 - dry), 0, 0) if i < gaps.size() and dry < 0.98 else Vector4.ZERO)
-	fm.set_shader_parameter("gaps", g)
+		ml.append(Vector4(marks[i]["x"], marks[i]["z"], marks[i]["r"], clampf(marks[i]["t"] / marks[i]["of"], 0.02, 1.0)) if i < marks.size() else Vector4.ZERO)
+	fm.set_shader_parameter("mark", ml)
+	var el := PackedVector4Array()
+	for i in 2:
+		el.append(Vector4(eddies[i]["x"], eddies[i]["z"], minf(1.0, minf(eddies[i]["t"] * 2.0, eddies[i]["left"] * 1.5)), 0.0) if i < eddies.size() else Vector4.ZERO)
+	fm.set_shader_parameter("eddy", el)
+	fm.set_shader_parameter("edge", 9.0)
 	if canyon != null:
 		var c := Vector2(canyon.land["hall"]["x"], canyon.land["hall"]["y"])
 		canyon.lamp = Vector3(c.x + (L.x + L.z) / sqrt(2.0), c.y + (L.z - L.x) / sqrt(2.0), L.w * (0.8 if _loose.is_empty() else 1.5))
@@ -770,17 +871,32 @@ func _moment(dt: float) -> void:
 				_land("sweep", _floor_under(bones["trees"][0] * Vector3(0, 4.4, 0.0)), 5.0, 110, 5.8)
 		"throw":
 			_throw(dt)
-		"wave":
-			_flood(dt)
 		"hurt":
 			if _at(0.0, "a"): _say("colossus_tentacle", 0.0)
-		"rest":
-			film = maxf(0.0, film - dt * 0.35)
-			dry = minf(1.0, dry + dt * 0.8)
+		"both":
+			if _at(0.05, "a"): _say("colossus_roar", -2.0)
+			if _at(1.46, "c"): _say("colossus_lunge", 0.0)
+			if _at(ACTS["both"]["hit"], "hit"):
+				_say("colossus_water_slam", 3.0)
+				_say("colossus_smash", 2.0)
+				_land("both", _floor_under(bones["trees"][1] * Vector3(0, 4.4, 0.3)), 5.0, 90, 5.6)
+				_land("both", _floor_under(bones["trees"][0] * Vector3(0, 4.4, 0.3)), 5.0, 90, 5.6)
+		"sink":
+			if _at(0.0, "a"): _say("colossus_retch", 0.0)
+		"up":
+			if _at(0.02, "a"):
+				_say("colossus_rise", 2.0)
+				_land("up", base, 3.6, 170, 5.5)
+		"pour":
+			if _at(0.0, "a"): _say("colossus_slide", 0.0)
+			if _at(0.7, "a2"): _say("colossus_pour", -6.0)
+			if _at(2.2, "b"): _say("colossus_burst", 0.0)
+		"spent":
+			if _at(0.05, "a"): _say("colossus_slide", -3.0)
 		"death":
 			_die(dt)
-	if act != "wave" and act != "rest" and act != "death":
-		film = maxf(0.0, film - dt * 0.5)
+	if act != "death" and series.is_empty():
+		film = move_toward(film, film_rest, dt * 0.4)
 
 
 func _floor_under(p: Vector3) -> Vector3:
@@ -796,16 +912,8 @@ func _land(what: String, at: Vector3, kick: float, drops: int, wide: float) -> v
 		fx.hold_for(0.1)
 		fx.kick(kick)
 	struck.emit(what, world_of(at))
-	if hero != null and is_instance_valid(hero):
-		var d: Vector3 = room(hero.world) - at
-		var out := room(hero.world).length()
-		if d.length() < 2.3 or (what == "sweep" and out > 2.0 and out < 8.6):
-			# (the sweep throws him out from it, the way the arm goes)
-			if what == "sweep":
-				d = room(hero.world).normalized() + Vector3(room(hero.world).z, 0, -room(hero.world).x).normalized() * -0.5
-			var way := Vector2(d.x + d.z, d.z - d.x).normalized()
-			hero.knock(way if way != Vector2.ZERO else Vector2(-0.7, 0.7), 2.4)
-			hero.hurt(hero.max_life * 0.12, true)
+	if foe != null:
+		foe.landed(what, at)
 
 
 var _ring_to := 6.0
@@ -827,7 +935,7 @@ func _throw(dt: float) -> void:
 		k.scale = Vector3.ONE * (1.05 * smoothstep(0.5, 0.75, t))
 		return
 	if _at(go, "go"):
-		_shot = {"from": hold, "to": room(hero.world) if hero != null else Vector3(-4, 0, 4)}
+		_shot = {"from": hold, "to": aim if aim != Vector3.INF else (room(hero.world) if hero != null else Vector3(-4, 0, 4))}
 		splash(hold, 40, 2.0, 2.0)
 		if fx != null: fx.kick(2.2)
 	var q := (t - go) / FLIGHT
@@ -867,48 +975,95 @@ func _shard_fly(dt: float) -> void:
 			_shards.erase(s)
 
 
-## THE WAVE: everything drawn out of the hall and up the far wall, quiet; it goes over backward into it; the wall of it stands, and runs.
-func _flood(dt: float) -> void:
-	if _at(0.0, "a"): _say("colossus_slide", 0.0)
-	if _at(0.7, "a2"): _say("colossus_pour", -6.0)
-	if _at(2.15, "b"): _say("colossus_burst", 0.0)
-	if _at(2.4, "c"): _say("colossus_wave", 2.0)
-	if _at(2.9, "d"): _say("colossus_roar", 2.0)
-	if _at(3.9, "e"): _say("surge_wave", 3.0)
+## THE FLOODS: `n` of them, one after another, each from the narrow end to the wide; `stands`: one across while it still fights; `arm`:
+## out of the last a tree comes up and down on him. Told first: everything is drawn out of the hall, the runnels run round the stones and
+## leave their lees bare, and it goes over backward into the water that is coming.
+const FLOOD_PACE := 10.5
+const FROM := -15.0
+const PAST_X := 18.0
+var series := {}
+
+
+func pour(n: int, stands := false, arm := false) -> void:
+	series = {"n": n, "i": 0, "t": 1.7 if stands else 2.6, "run": false, "stands": stands, "arm": arm, "told": false}
+	if not stands:
+		play("pour")
+	_say("surge_warn", 2.0)
+
+
+## (whether he can stand dry there now, or while the next one goes by)
+func dry_at(p: Vector3) -> bool:
+	return _dry(p)
+
+
+func _pour_on(dt: float) -> void:
 	if canyon != null:
-		canyon.flow = move_toward(canyon.flow, -2.2 if t < 2.2 else 1.6, dt * 5.0)
-		canyon.climb = move_toward(canyon.climb, 0.25 if t < 2.0 else 1.0, dt * (0.6 if t < 2.0 else 0.8))
-	var up := smoothstep(RISE[0], RISE[1], t)
-	var go: float = clampf((t - RUN_[0]) / (RUN_[1] - RUN_[0]), 0.0, 1.0)
-	wave["z"] = -4.7 - 0.5 * sin(up * PI) - 0.7 * smoothstep(3.3, 3.9, t) * (1.0 - go) + 13.7 * pow(go, 1.35)
-	wave["h"] = 5.0 * up * (1.0 - smoothstep(6.6, 9.0, wave["z"]))
-	wave["curl"] = lerpf(0.3, 0.62, up) + 0.38 * smoothstep(3.2, 4.3, t)
-	wave["on"] = true
-	if t > 2.9 and t < 5.7:
-		film = 1.0
-		dry = 0.0
-		if fx != null and fmod(t, 0.1) < dt:
-			fx.kick((0.9 if go <= 0.0 else 1.6) + 1.4 * go)
-	if t >= 5.8:
-		film = maxf(0.0, film - dt * 0.35)
-		dry = minf(1.0, dry + dt * 0.6)
-	if hero != null and go > 0.0 and go < 1.0 and not _said.has("hero"):
-		var h := room(hero.world)
-		if absf(h.z - wave["z"] - 1.2) < 0.8:
-			_said["hero"] = true
-			var wet := not _parted(h.x)
-			struck.emit("wave" if wet else "dry", hero.world)
-			if wet:
-				if fx != null: fx.hold_for(0.1)
-				hero.knock(Vector2(0.7071, 0.7071), 3.0)
-				hero.hurt(hero.max_life * 0.25, true)
-	if _at(5.42, "f"):
-		_say("colossus_wave_crash", 3.0)
-		if fx != null: fx.kick(5.0)
-		for i in 26:
-			var x := _rng.randf_range(-6.0, 6.0)
-			splash(Vector3(x, 0, 7.4 - x * x * 0.06), 7, 2.2, 8.0)
-	if _at(5.8, "g"): _say("colossus_slide", -3.0)
+		canyon.flow = move_toward(canyon.flow, -2.2 if not series.is_empty() and not series["run"] and int(series["i"]) == 0 and not series["stands"] else 1.0, dt * 5.0)
+	if series.is_empty():
+		return
+	if not series["run"]:
+		series["t"] -= dt
+		if series["t"] <= 0.0:
+			series["run"] = true
+			flood["x"] = FROM
+			flood["on"] = true
+			_say("surge_wave", 3.0)
+			_say("colossus_wave", 1.0)
+		elif series["t"] < 0.9 and fx != null and fmod(series["t"], 0.1) < dt:
+			# (the ground shakes with it before it is seen)
+			fx.kick(1.2)
+		return
+	var i: int = series["i"]
+	flood["x"] += FLOOD_PACE * dt
+	flood["h"] = 1.0
+	flood["long"] = 8.5
+	film = maxf(film, 0.75 * smoothstep(-4.0, 6.0, flood["x"]))
+	if fx != null and fmod(now, 0.1) < dt:
+		fx.kick(1.8)
+	# (the first tears a stone loose, and takes it with it; the second jams a log across two)
+	var s: Dictionary = stones[0]
+	if i == 0 and not series["stands"] and s["up"] and flood["x"] > s["at"].x - 1.0:
+		s["up"] = false
+		s["gone"] = 0.0
+		_say("colossus_pillar_topple", 2.0)
+		splash(Vector3(s["at"].x, 0, s["at"].y), 60, 4.0, 5.0)
+	if i == 1 and not series["stands"] and flood["x"] > stones[2]["at"].x and not stones[2].has("log"):
+		stones[2]["log"] = true
+		stones[2]["r"] *= 1.3
+		_say("colossus_snap", 2.0)
+	if foe != null:
+		foe.flooded(flood["x"])
+	if series["arm"] and i == int(series["n"]) - 1 and not series["told"] and hero != null and flood["x"] > room(hero.world).x + 2.5:
+		series["told"] = true
+		_reach = {"t": 0.0, "at": room(hero.world)}
+		marks.append({"what": "reach", "x": _reach["at"].x, "z": _reach["at"].z, "r": 1.7, "t": 0.0, "of": 1.05})
+	if flood["x"] > PAST_X:
+		flood["h"] = 0.0
+		series["i"] = i + 1
+		series["run"] = false
+		series["t"] = 1.25
+		if series["i"] >= int(series["n"]):
+			var over: bool = series["stands"]
+			series = {}
+			if not over:
+				play("spent")
+
+
+## The tree that comes up out of the last flood: up, hanging, and down where he stood.
+var _reach := {}
+
+
+func _reach_on(dt: float) -> void:
+	if _reach.is_empty():
+		return
+	var was: float = _reach["t"]
+	_reach["t"] += dt
+	var k: float = _reach["t"]
+	if was < 1.05 and k >= 1.05:
+		_say("colossus_water_slam", 3.0)
+		_land("reach", _reach["at"], 5.0, 150, 5.6)
+	if k > 1.9:
+		_reach = {}
 
 
 ## ITS END: struck once too often; it stands up to its height, everything in it loose; the whirl lets go, and all it ever took falls
@@ -925,11 +1080,11 @@ func _die(dt: float) -> void:
 			fx.hold_for(0.1)
 			fx.kick(5.0)
 		for i in 14:
-			splash(Vector3(_rng.randfn() * 1.2, _rng.randf_range(0.5, 6.0), _rng.randfn() * 1.2), 22, 3.4, 3.0)
+			splash(base + Vector3(_rng.randfn() * 1.2, _rng.randf_range(0.5, 6.0), _rng.randfn() * 1.2), 22, 3.4, 3.0)
 	if _at(2.3, "c2"):
 		_say("colossus_water_slam", 2.0)
-		splash(Vector3.ZERO, 200, 6.5, 6.0)
-		ring = Vector4(0, 0, 0.6, 1.0)
+		splash(base, 200, 6.5, 6.0)
+		ring = Vector4(base.x, base.z, 0.6, 1.0)
 		_ring_to = 8.0
 	_drained = smoothstep(2.6, 5.2, t)
 	if t > 1.9:
@@ -997,3 +1152,22 @@ func _let_loose() -> void:
 func _landed(b: Dictionary, at: Vector3) -> void:
 	splash(at, 34, 2.6, 3.4)
 	_say({"skull": "break_bone", "bone": "break_bone", "rock": "golem_boulder", "wheel": "break_wood", "lamp": "step_water"}.get(b["k"], "f4_cart" if b["k"] == "barrel" else "colossus_snap"), -4.0)
+
+
+## THE CAMERA of its fight: drawn back as for every great boss (act1/stone.gd), holding the hall, leaning a third of the way after him.
+var _cam_was := Vector3.INF
+
+
+func _look(dt: float) -> void:
+	if foe == null or foe.t <= 0.0 or hero == null or not is_instance_valid(hero) or hero._cam == null:
+		return
+	if _cam_was == Vector3.INF:
+		_cam_was = Vector3(hero._cam.zoom.x, hero.lean.x, hero.lean.y)
+	var p := room(hero.world)
+	var here := Vector2(p.x * TILE, p.z * DOWN)
+	var low := smoothstep(2.0, 5.0, t) if act == "death" else 0.0
+	var over := smoothstep(13.0, 15.0, t) if act == "death" else 0.0
+	var want := (Vector2(here.x * 0.3 - 20.0, -108.0 + 36.0 * low + here.y * 0.25) - here).lerp(Vector2(_cam_was.y, _cam_was.z), over)
+	hero.lean = hero.lean.lerp(want, 1.0 - exp(-dt * 5.0))
+	var z: float = lerpf(270.0 / 330.0 * _cam_was.x, _cam_was.x, over)
+	hero._cam.zoom = hero._cam.zoom.lerp(Vector2(z, z), 1.0 - exp(-dt * 2.2))

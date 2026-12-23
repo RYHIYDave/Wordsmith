@@ -2769,6 +2769,9 @@ func _build(where: String, arrive: String) -> void:
 		if where == "floor2" and wall_climbers_on():
 			Climbers.lay(mdata, map, "res://assets/looks/%s_tops.json" % files_of(where))
 		monsters.load_floor(dir + "/monsters.json", MONSTER_DIR, mdata, held)
+		# (THE FLOOD SPIRIT in its hall, the slot canyon's boss: flood_fight.gd, behind flood_spirit.gd FLOOD, off)
+		if where == "canyon" and preload("res://scripts/flood_spirit.gd").FLOOD:
+			preload("res://scripts/flood_fight.gd").lay(monsters)
 		_chained_mdata = mdata
 		floor_mdata = mdata
 		# (THE PRIZE CARRIERS: one carrying Plundering or Greed stands out, its pillar of light, its finding told: prize_carry.gd)

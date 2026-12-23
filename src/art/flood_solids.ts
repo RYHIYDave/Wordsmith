@@ -204,6 +204,18 @@ const rockAt: Field = (x, y, z) => {
   for (const [a, b, c, e] of [[0.7, 0.5, 0.5, 0.82], [-0.8, 0.35, 0.48, 0.78], [0.1, 0.95, 0.3, 0.76], [0.2, -0.6, 0.77, 0.8], [-0.4, -0.5, -0.77, 0.8], [0.85, -0.45, -0.3, 0.84], [-0.35, 0.2, 0.91, 0.84]]) d = Math.max(d, x * a + y * b + z * c - e);
   return (d + 0.12 * (n3(x * 2.4, y * 6, z * 2.4) - 0.5) + 0.05 * (n3(x * 7, y * 9, z * 7) - 0.5)) * 0.8;
 };
+/** THE STANDING STONES of the hall: worn stumps of its own rock, waisted by every flood that ever ran round them, banded, their feet
+ *  undercut on the side the water comes from (-x). `tall` tiles high, `r` thick, its foot at the origin. */
+const stoneAt = (tall: number, r: number, seed: number): Field => (x, y, z) => {
+  const t = clamp(y / tall), a = Math.atan2(z, x);
+  const cx = 0.22 * r * Math.sin(y * 1.1 + seed) + 0.1 * y, cz = 0.14 * r * Math.cos(y * 0.9 + seed);
+  const waist = 1 - 0.24 * Math.exp(-((y - tall * 0.3) ** 2) / (0.09 * tall * tall)) + 0.2 * smooth(clamp(1 - y / 0.4)) - 0.3 * t * t;
+  const lobes = 0.13 * Math.sin(a * 2 + seed + y * 0.4) + 0.07 * Math.sin(a * 5 - seed * 2);
+  const band = 0.07 * Math.sin(y * 9 + 1.5 * n3(x * 1.4 + seed, y * 0.8, z * 1.4)) + 0.05 * Math.sin(y * 21);
+  const R = r * (waist + lobes) + band * r;
+  const top = tall * (0.93 + 0.12 * n3(x * 1.8 + seed, 3, z * 1.8)) + 0.18 * Math.cos(a - 0.6) * (Math.hypot(x, z) / r);
+  return Math.max(Math.hypot(x - cx, z - cz) - R, y - top, -0.4 - y) * 0.62 + 0.03 * (n3(x * 7, y * 9, z * 7) - 0.5);
+};
 const railAt: Field = (x, y, z) => Math.max(box(x, y, z, [0.05 * Math.sin(y * 2), 0, 0], [0.12, 1.3, 0.09], 0.05), Math.abs(y) - 1.2 + 0.3 * n3(x * 9, z * 9, 2));
 const boneAt: Field = (x, y, z) => {
   const q = Math.abs(x);
@@ -229,6 +241,8 @@ export const SOLIDS: Record<string, Solid> = {
   wagon: { at: wagonAt, lo: [-1.9, -0.35, -1.4], hi: [2.9, 2.6, 1.4], cell: 0.055, stuff: (x, y, z) => (y > 1.5 && x > -1.4 && x < -0.1 && Math.hypot(z * 1.18, y - 1.5) < 0.985 && Math.abs(x + 1.35) > 0.08 && Math.abs(x + 0.5) > 0.08 ? STUFF.cloth : STUFF.wood) },
   log: { at: logAt, lo: [-1.1, -2.6, -0.9], hi: [1.2, 2.7, 0.9], cell: 0.07 },
   rock: { at: rockAt, lo: [-1.25, -1.1, -1.2], hi: [1.25, 1.1, 1.2], cell: 0.075, stuff: () => STUFF.rock },
+  stone1: { at: stoneAt(2.5, 0.95, 1.3), lo: [-1.7, -0.6, -1.7], hi: [1.8, 3.2, 1.7], cell: 0.075, stuff: () => STUFF.rock },
+  stone2: { at: stoneAt(1.35, 1.05, 4.1), lo: [-1.8, -0.6, -1.8], hi: [1.9, 2.0, 1.8], cell: 0.075, stuff: () => STUFF.rock },
   rail: { at: railAt, lo: [-0.3, -1.4, -0.2], hi: [0.3, 1.4, 0.2], cell: 0.05 },
   bone: { at: boneAt, lo: [-0.35, -0.9, -0.25], hi: [0.35, 0.9, 0.25], cell: 0.045, stuff: () => STUFF.bone },
   barrel: { at: barrelAt, lo: [-0.62, -0.75, -0.62], hi: [0.62, 0.75, 0.62], cell: 0.055, stuff: (_x, y) => (Math.abs(Math.abs(y) - 0.34) < 0.06 ? STUFF.iron : STUFF.wood) },

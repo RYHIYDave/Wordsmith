@@ -13,10 +13,11 @@ const RAMPS := [
 	"0f0a15 1c121b 2f1b21 46292a 603b33 7b5341 987256 b79878 d8c4a8 f6eedd", # 3 drowned wood
 	"1a1226 352944 5a4a60 85747c ab9c94 cbbfae e2d9c4 f2ecda fcf8ec ffffff", # 4 bone
 	"0e0c18 191622 2a2430 3d3440 54484f 6e6064 8d7f80 b0a5a4 d6cfcd f7f5f4", # 5 iron, horn
-	"140c1c 24122a 3b1c33 572a3b 743d44 91574f ad7a66 c9a288 e5cfb9 fbf3e6", # 6 the canyon's rock
+	"08070f 13102a 211735 2f1f42 40294e 543659 6e4a68 8d6a7e b0929c dcc8c8", # 6 the canyon's rock
 	"16121e 262030 3b3444 564e5a 746b72 93898a b2a8a3 cfc6bd e8e2da fdfbf6", # 7 canvas
 	"12091a 1f0c26 38103a 5a1a48 8a2a58 bc4468 e86c7c ff9c8c ffd0a8 fff0d8", # 8 the wave's belly by its eyes' light
 	"4a3a50 6e5c70 8e7e90 aa9cac c0b4c0 d4cad4 e4dee6 f0ecf2 f9f7fb ffffff", # 9 foam: cold, the storm's
+	"2a1a22 432e36 5e464c 7a6064 957a7c ae9694 c4afaa d6c6be e8dcd4 f8f1ea", # 10 foam: dirty, the flood's
 ]
 ## A LENGTH OF WATER drawn along a line of points: the trunk, the sleeves of the arms.
 const TUBE := """
@@ -94,6 +95,7 @@ void vertex() {
 	NORMAL = n0;
 }
 void fragment() {
+	if (wp.y < -0.03) discard;
 	// (its skirt has no hem: it is torn where it meets the floor)
 	if (whirl > 0.0 && up < 0.075 && texture(grain, g * vec2(2.0, 5.0)).g < 0.62 - up * 7.0) discard;
 	vec3 N = normalize(n0);
@@ -129,7 +131,7 @@ void fragment() {
 	// THE LAMP, through it: small and deep; the ropes of it pass before the light
 	float d = distance(wp, lamp.xyz + EYE * 0.9);
 	float warm = lamp.w * exp(-d * d / 0.5);
-	float glow = lamp.w * exp(-d * d / 1.15);
+	float glow = min(lamp.w, 1.25) * exp(-d * d / (1.15 * max(lamp.w, 1.0)));
 	if (glow > 0.2 + 0.25 * (h - 0.4)) { row = 2.0; tone = 0.6 + 4.6 * glow + 5.0 * (h - 0.5) + 2.0 * warm; }
 	vec3 c = pick(tone, row, FRAGCOORD.xy);
 	c = mix(c, vec3(1.0, 0.86, 0.9), flash * (0.12 + 0.75 * exp(-dot(wp - blow, wp - blow) / 5.0)));
@@ -143,6 +145,7 @@ void fragment() {
 """
 ## THE FAR WALL OF ITS BODY, seen through the near one: lit by the lamp, dark away from it.
 const INSIDE := """
+	if (wp.y < -0.03) discard;
 	vec3 c = pick(0.4 + 3.6 * lamp.w * exp(-dot(wp - lamp.xyz, wp - lamp.xyz) / 3.2) + 3.0 * (texture(grain, g).r - 0.5), lamp.w * exp(-dot(wp - lamp.xyz, wp - lamp.xyz) / 4.5) > 0.3 ? 2.0 : 1.0, FRAGCOORD.xy);
 	ALBEDO = back(c);
 }
@@ -252,6 +255,7 @@ void vertex() {
 	VERTEX = wp;
 }
 void fragment() {
+	if (wp.y < 0.0) discard;
 	vec4 a = texture(grain, g);
 	vec4 b = texture(grain, g * vec2(3.0, 2.6));
 	vec3 N = normalize(n0 + 0.9 * vec3(a.r - 0.5, 0.0, b.r - 0.5));
@@ -267,156 +271,135 @@ void fragment() {
 	ALPHA = clamp(floor((0.68 + 0.35 * smoothstep(0.3, 0.8, dot(normalize(n0), EYE)) - 0.1 * up) * 8.0 + 0.5) / 8.0, 0.6, 1.0);
 }
 """
-## THE WAVE: one wall of it from rock to rock, about to break: its section leans over and curls (SEC: how far forward, how high), its lip
-## drawn out into claws; `gaps` are bitten out of it (where, half how wide), and there the floor is dry.
-const WAVE := """
+## THE FLOOD: what roars down a slot canyon after rain: low, long and fast, the whole floor of it running. A sheet of water over the hall's
+## true floor (`ground`, tools/godot_flood.ts): its front at `front`, `long_` tiles of it behind, never cut; it strikes the standing stones
+## (`stone`: where, how thick, 1 while it stands), piles up on them, splits, and leaves each a dry lee that closes `LEE` tiles on.
+const FLOOD := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_always;
 """ + COMMON + """
-uniform float front = -6.0;
-uniform float high = 0.0;
-uniform float curl = 1.0;
+uniform sampler2D ground : filter_linear, repeat_disable;
+uniform float front = -12.0;
+uniform float long_ = 7.0;
+uniform float high = 1.0;
 uniform float run = 0.0;
-uniform vec4 gaps[3];
-uniform float hall = 8.2;
-uniform vec3 eye_a;
-uniform vec3 eye_b;
+uniform vec4 stone[6];
+uniform vec3 face;
+const float LEE = 4.0;
 varying vec3 wp;
-varying float x_;
-varying float t_;
 varying vec3 n0;
-varying float h_;
-varying float claw_;
-const vec2 SEC[14] = vec2[14](vec2(-1.7, 0.0), vec2(-1.25, 0.24), vec2(-0.8, 0.55), vec2(-0.38, 0.84), vec2(0.0, 0.99), vec2(0.42, 1.02), vec2(0.78, 0.93), vec2(0.93, 0.8), vec2(0.6, 0.8), vec2(0.2, 0.68), vec2(-0.04, 0.47), vec2(-0.06, 0.24), vec2(0.06, 0.07), vec2(0.42, 0.0));
-vec2 sec(float t) {
-	float f = clamp(t, 0.0, 1.0) * 13.0;
-	int i = int(min(floor(f), 12.0));
-	f -= float(i);
-	vec2 a = SEC[max(i - 1, 0)]; vec2 b = SEC[i]; vec2 c = SEC[i + 1]; vec2 d = SEC[min(i + 2, 13)];
-	return 0.5 * (2.0 * b + (c - a) * f + (2.0 * a - 5.0 * b + 4.0 * c - d) * f * f + (3.0 * b - 3.0 * c + d - a) * f * f * f);
-}
-float open_(float x, float y) {
-	// (a bite: its sides hang over it at the top)
-	float m = 1.0;
-	float rag = 0.85 * (textureLod(grain, vec2(x * 0.17 + 0.2, y * 0.35 - now * 0.12), 0.0).g - 0.5);
-	for (int i = 0; i < 3; i++) if (gaps[i].y > 0.0) m = min(m, smoothstep(0.0, 0.62, abs(x - gaps[i].x) + rag - gaps[i].y + 0.35 * y * y));
-	return m;
-}
-float ends(float x) {
-	float side = sqrt(max(hall * hall - front * front, 38.0)) + 1.7;
-	// (on the left the canyon comes in: there it runs on, sinking, a way down it)
-	return x > 0.0 ? side - x : side + 1.0 * smoothstep(4.6, 2.0, abs(front)) + x;
-}
-vec3 skin(float x, float t) {
-	vec2 s = sec(t);
-	float m = open_(x, s.y);
-	float n = textureLod(grain, vec2(x * 0.052, now * 0.04), 0.0).a;
-	float h = high * (0.9 + 0.24 * n) * mix(0.62, 1.0, m) * mix(0.55, 1.0, smoothstep(0.0, 2.4, ends(x)));
-	float big = min(h * 0.4, 2.0);
-	s.x *= s.x > 0.0 ? mix(0.3, 1.0, curl) : 0.4;
-	vec4 q = textureLod(grain, vec2(x * 0.13, t * 0.4 + (t > 0.56 ? run : -run)), 0.0);
-	float k = min(high / 3.0, 1.0);
-	float z = front + s.x * big - 0.016 * x * x - 0.5 * (1.0 - m) + 0.6 * (n - 0.5);
-	float y = s.y * h + k * (0.9 * (q.g - 0.45) + 0.7 * (textureLod(grain, vec2(x * 0.42 + now * 0.02, 0.6), 0.0).g - 0.5)) * smoothstep(0.02, 0.2, t) * (1.0 - smoothstep(0.55, 0.62, t));
-	// the lip drawn out into claws, each reaching over and down, no two alike and none still
-	float lip = smoothstep(0.36, 0.52, t) * (1.0 - smoothstep(0.53, 0.64, t));
-	float claw = smoothstep(0.42, 0.72, textureLod(grain, vec2(x * 0.23 + 0.02 * sin(now * 1.7 + x), 0.13 + now * 0.035), 0.0).g);
-	z += lip * k * curl * (claw * 0.95 - 0.2);
-	y -= lip * k * curl * (claw * 0.62 - 0.2);
-	// its foot boils
-	float foot = smoothstep(0.84, 0.94, t);
-	vec4 b = textureLod(grain, vec2(x * 0.31, z * 0.2 + now * 0.55), 0.0);
-	y += k * foot * (1.0 - smoothstep(0.97, 1.0, t)) * (0.1 + 1.3 * max(0.0, b.g - 0.4));
-	return vec3(x, max(y, 0.0), z);
+varying float s_;
+varying float psi_;
+varying float near_;
+float body(vec2 p, out float s, out float psi, out float near) {
+	float inside = (textureLod(ground, vec2((p.x + 14.0) / 24.0, (p.y + 10.0) / 20.0), 0.0).r * 255.0 - 128.0) / 32.0;
+	float n = textureLod(grain, vec2(p.y * 0.055 + 0.1, now * 0.09), 0.0).a;
+	float n2 = textureLod(grain, vec2(p.y * 0.16, now * 0.31), 0.0).g;
+	s = front + 2.4 * (n - 0.5) + 1.1 * (n2 - 0.5) - 0.02 * p.y * p.y - p.x;
+	near = 0.0;
+	psi = p.y;
+	if (s <= 0.0) return 0.0;
+	float tail = 1.0 - smoothstep(long_ * 0.5, long_, s + 3.4 * (textureLod(grain, vec2(p.y * 0.11, p.x * 0.05), 0.0).g - 0.5));
+	// its lip rolls up over itself; behind it the back of it heaves in long low hills
+	vec2 q = vec2(p.x - run, p.y);
+	vec4 a = textureLod(grain, vec2(q.x * 0.045, q.y * 0.075), 0.0);
+	vec4 b = textureLod(grain, vec2(q.x * 0.11 + 0.4, q.y * 0.17), 0.0);
+	float h = smoothstep(0.0, 0.45, s) * (0.66 + 0.62 * exp(-(s - 0.8) * (s - 0.8) / 0.5)) + smoothstep(0.5, 1.8, s) * (1.3 * (a.a - 0.46) + 0.9 * (b.g - 0.47) + 0.2 * sin(q.x * 3.3 + 2.4 * sin(q.y * 0.9 + 1.0) + 5.0 * a.g));
+	h = max(h, 0.16) * tail * high;
+	float open = 1.0;
+	for (int i = 0; i < 6; i++) {
+		if (stone[i].w < 0.5) continue;
+		vec2 d = p - stone[i].xy;
+		float r = stone[i].z;
+		float l = max(length(d), 0.01);
+		psi -= d.y * 1.15 * r * r / max(l * l, r * r);
+		// piled up on its near side
+		float pile = exp(-(l - r - 0.12) * (l - r - 0.12) / 0.2) * smoothstep(0.25, -0.75, d.x / l);
+		h += 0.85 * pile * tail * high * smoothstep(0.0, 0.5, s);
+		// the lee: a dry wedge, the water standing in a ridge along both its sides, closing in a heap
+		float w = r * 1.32 * (1.0 - smoothstep(0.35, 1.0, max(d.x, 0.0) / LEE)) + 0.12 * (b.g - 0.5);
+		float in_ = step(0.0, d.x) * step(d.x, LEE);
+		float off = abs(d.y) - w;
+		float ridge = exp(-(off - 0.3) * (off - 0.3) / 0.05) * in_;
+		float heap = exp(-dot(d - vec2(LEE, 0.0), d - vec2(LEE, 0.0)) / 0.3);
+		h += (0.26 * ridge + 0.4 * heap) * tail * high;
+		// (drawn down where it is squeezed past: so he who stands there is seen over it)
+		h *= 1.0 - 0.62 * in_ * exp(-max(off, 0.0) * 0.75) * step(0.0, d.y) - 0.3 * in_ * exp(-max(off, 0.0) * 1.2) * step(d.y, 0.0);
+		if (in_ > 0.5) open = min(open, smoothstep(0.0, 0.32, off));
+		near = max(near, max(pile, max(0.85 * ridge, heap)));
+	}
+	return max(h, 0.0) * open * smoothstep(-0.15, 0.35, inside);
 }
 void vertex() {
-	float x = (UV.x - 0.5) * 24.0;
-	t_ = UV.y;
-	x_ = x;
-	vec3 P = skin(x, t_);
-	n0 = normalize(cross(skin(x, t_ + 0.02) - skin(x, t_ - 0.02), skin(x + 0.1, t_) - skin(x - 0.1, t_)));
-	h_ = min(open_(x, sec(t_).y), ends(x) * 1.1);
-	claw_ = smoothstep(0.42, 0.72, textureLod(grain, vec2(x * 0.23 + 0.02 * sin(now * 1.7 + x), 0.13 + now * 0.035), 0.0).g);
-	wp = P;
-	VERTEX = P;
+	vec2 p = vec2(-14.0 + 24.0 * UV.x, -9.0 + 18.0 * UV.y);
+	float s; float psi; float near;
+	float h = body(p, s, psi, near);
+	float t; float u; float v;
+	float hx = body(p + vec2(0.1, 0.0), t, u, v);
+	float hz = body(p + vec2(0.0, 0.1), t, u, v);
+	n0 = normalize(vec3((h - hx) / 0.1, 1.0, (h - hz) / 0.1));
+	s_ = s;
+	psi_ = psi;
+	near_ = near;
+	wp = vec3(p.x, h, p.y);
+	VERTEX = wp;
 }
 vec2 h2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.xx + p.yx) * p.xy); }
-// FOAM IN HEADS: the nearest one's middle (x, y from here to it), how far (z), and how near the next is (w)
-vec4 heads(vec2 p) {
+vec3 heads(vec2 p) {
 	vec2 c = floor(p);
-	vec4 o = vec4(0.0, 0.0, 9.0, 9.0);
+	vec3 o = vec3(0.0, 0.0, 9.0);
 	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
 		vec2 q = c + vec2(float(i), float(j));
 		vec2 r = h2(q + 7.0);
-		vec2 d = q + 0.5 + 0.36 * sin(now * (0.8 + r.y) + r * 6.28) - p;
+		vec2 d = q + 0.5 + 0.36 * sin(now * (1.0 + r.y) + r * 6.28) - p;
 		float l = length(d) * (0.85 + 0.45 * r.x);
-		if (l < o.z) { o.w = o.z; o.xyz = vec3(d, l); } else o.w = min(o.w, l);
+		if (l < o.z) o = vec3(d, l);
 	}
 	return o;
 }
 void fragment() {
-	if (high < 0.05) discard;
-	// (as it lies on the screen, tiles: so that its foam is round)
-	vec2 at = vec2(x_, wp.y * 0.866 - (wp.z - front) * 0.5);
-	bool belly = t_ > 0.585;
-	vec4 big_ = heads(vec2(at.x * 2.1, at.y * 2.5 + now * (belly ? 0.5 : -0.35)));
-	vec4 fine = heads(vec2(at.x * 4.6 + 5.0, at.y * 5.2 + now * (belly ? 0.9 : -0.6)));
-	float puff = 1.0 - min(big_.z, 0.75 * fine.z + 0.18);
-	if (h_ < 0.04 + 0.42 * (1.0 - puff)) discard;
+	if (wp.y < 0.045) discard;
 	vec3 N = normalize(n0);
-	if (dot(N, EYE) < 0.0) N = -N;
-	float up = wp.y / max(high, 0.1);
-	vec4 a = texture(grain, vec2(at.x * 0.07 + 0.09 * up, at.y * 0.09 - run * 0.4));
-	float tone;
-	float row = 0.0;
-	float white;
-	if (belly) {
-		// THE HOLLOW: black under the lip, thinner and redder toward its foot
-		float deep = smoothstep(0.02, 0.6, up);
-		tone = 4.3 - 4.0 * deep + 2.2 * (a.g - 0.48);
-		row = deep > 0.5 + 0.5 * (a.a - 0.5) ? 1.0 : 0.0;
-		// the water climbing it: long bent lines, leaning the way the crest goes, lost in the dark
-		float ph = at.x * 1.25 + 2.6 * up * up + 1.1 * (a.a - 0.5) - 0.25 * sin(at.x * 0.7);
-		float ln = abs(fract(ph) - 0.5);
-		// (each swells from its foot and thins to nothing as it climbs)
-		float thick = 0.2 * (1.0 - smoothstep(0.05, 0.62, up));
-		if (ln < thick) tone += 1.7; else if (ln < thick + 0.07) tone -= 0.8;
-		vec3 da = wp - eye_a;
-		vec3 db = wp - eye_b;
-		da.z *= 0.25;
-		db.z *= 0.25;
-		float pink = 1.15 * (exp(-dot(da, da) / 4.0) + exp(-dot(db, db) / 4.0));
-		if (pink > 0.2 + 0.25 * (a.g - 0.4)) { row = 8.0; tone = 0.6 + 2.7 * min(pink, 1.3) + 2.5 * (a.g - 0.47) + (ln < 0.075 ? 1.0 : 0.0); }
-		// (torn lines of white, few, running up it; and a net of foam low down, drawn upward)
-		float torn = texture(grain, vec2(at.x * 0.05 + 0.08 * up * up, at.y * 0.025 - run * 0.3)).b;
-		if (torn < 0.05 && fine.z < 0.55) { tone = 6.6 - 1.6 * up; row = 0.0; }
-		white = smoothstep(0.89, 0.97, t_);
-	} else {
-		tone = 2.4 + 2.0 * dot(N, SUN) + 4.0 * (a.g - 0.47);
-		row = dot(N, SUN) < 0.1 ? 1.0 : 0.0;
-		white = max(smoothstep(0.375, 0.5, t_), 0.62 * smoothstep(0.16, 0.3, t_) * smoothstep(0.42, 0.62, a.a));
-		// (its back: long bent lines of the same water, and the sky's wet light along them)
-		float ln = abs(fract(at.x * 0.8 - 1.3 * t_ + 1.4 * (a.a - 0.5)) - 0.5);
-		if (ln < 0.08) tone += 1.6;
-	}
-	white = max(white, 1.0 - smoothstep(0.3, 0.75, h_));
-	float over = white * 1.3 + puff * 0.8 - 1.2;
-	if (over > 0.0) {
-		// each head lit from the upper left, shaded beneath; bright where they lie thick, thinning out at their edge
-		vec2 d = big_.z < 0.75 * fine.z + 0.18 ? -big_.xy / 0.62 : -fine.xy / 0.6;
-		tone = 4.2 + 2.9 * dot(d, vec2(-0.55, 0.85)) + 4.4 * min(over, 0.75) - (big_.z > 0.66 && fine.z > 0.55 ? 1.5 : 0.0);
-		// (the lip's underside in shade)
-		if (!belly) tone -= 2.2 * smoothstep(0.545, 0.585, t_);
-		row = 9.0;
-	} else if (over > -0.09) { tone -= 1.2; }
-	float dl = distance(wp, lamp.xyz + EYE * 0.7);
-	float glow = lamp.w * exp(-dl * dl / 1.1);
-	if (belly && glow > 0.24 + 0.3 * (a.g - 0.4)) { row = 2.0; tone = 0.4 + 4.8 * glow + 4.0 * (a.g - 0.5); }
+	// (all its marks run its way, and bend round the stones)
+	vec2 q = vec2(wp.x - run, psi_);
+	vec4 a = texture(grain, vec2(q.y * 0.21, q.x * 0.03));
+	vec4 au = texture(grain, vec2(q.y * 0.21 + 0.006, q.x * 0.03));
+	vec4 b = texture(grain, vec2(q.y * 0.5 + 0.3, q.x * 0.075));
+	vec3 M = normalize(N + vec3(0.0, 0.0, 1.0) * (a.r - au.r) * 7.0);
+	float lit = dot(M, SUN);
+	float shine = smoothstep(0.93, 0.995, dot(reflect(-EYE, M), normalize(vec3(-0.45, 0.85, -0.25))));
+	float tone = 0.4 + 3.2 * lit + 5.0 * (0.6 * a.r + 0.4 * b.r - 0.47) + 2.0 * shine;
+	float row = lit < 0.42 + 0.4 * (a.a - 0.5) ? 1.0 : 0.0;
+	// LONG LINES OF FOAM, drawn out its way: they wander, part, run together and break, and ride over the hills of it
+	float wob = 2.6 * (texture(grain, vec2(q.y * 0.05, q.x * 0.05)).a - 0.5) + 0.9 * (texture(grain, vec2(q.y * 0.13 + 0.3, q.x * 0.13)).g - 0.5);
+	float lane = q.y * 1.5 + wob;
+	float ln = abs(fract(lane) - 0.5);
+	float have = texture(grain, vec2(floor(lane + 0.5) * 0.37, q.x * 0.07)).g;
+	float bite = texture(grain, vec2(q.y * 0.9, q.x * 0.33)).g;
+	if (ln < 0.17 * smoothstep(0.44, 0.6, have) && bite > 0.4) { tone = 4.2 + 5.0 * (bite - 0.4) + 1.6 * lit; row = 10.0; }
+	else if (ln < 0.27 * smoothstep(0.44, 0.6, have)) tone -= 0.9;
+	// (and each hill's crest breaks a little)
+	else if (wp.y > high * 1.02 + 0.25 * (bite - 0.5) && b.b < 0.3) { tone = 5.0 + 2.0 * lit; row = 10.0; }
+	// ITS LIP, rolling over itself: dirty foam in heads, thrown on ahead, thinning back; so too where it breaks on the stones
+	float white = max(1.0 - smoothstep(0.7, 2.1, s_ + 0.7 * (a.a - 0.5)), smoothstep(0.35, 0.8, near_));
+	vec3 k = heads(vec2((wp.x - front * 0.45) * 2.5, (wp.z * 0.5 - wp.y * 0.87) * 3.1));
+	vec3 k2 = heads(vec2((wp.x - front * 0.6) * 5.4 + 3.0, (wp.z * 0.5 - wp.y * 0.87) * 6.4));
+	if (k2.z * 0.8 + 0.2 + 0.5 * (a.g - 0.5) < k.z) k = vec3(k2.xy, k2.z * 0.8 + 0.2);
+	float puff = 1.0 - k.z;
+	if (white * 1.25 + puff * 0.7 > 1.08) {
+		tone = 4.0 + 3.4 * (a.r - 0.35) + 2.6 * dot(-k.xy / 0.6, vec2(-0.55, -0.8)) + 2.2 * lit + 1.2 * puff - (s_ < 0.3 ? 2.6 : 0.0);
+		row = 10.0;
+	} else if (s_ < 0.4) { tone = 1.4 + 2.0 * (a.g - 0.4); row = 1.0; }
+	float d = distance(wp, lamp.xyz);
+	float glow = lamp.w * exp(-d * d / 1.7);
+	if (glow > 0.2 + 0.3 * (a.g - 0.4) && row != 10.0) { row = 2.0; tone = 0.6 + 4.4 * glow + 4.0 * (a.r - 0.5); }
+	float e = distance(wp.xz, face.xz + vec2(0.7, 0.5));
+	if (e < 1.5 && row == 1.0) row = 8.0;
 	ALBEDO = pick(tone, row, FRAGCOORD.xy);
-	ALPHA = 1.0;
+	ALPHA = wp.y < 0.12 ? 0.75 : 1.0;
 }
 """
-## THE FLOOR UNDER IT (laid flat, in the game's own picture): the whirl's arms drawn in, the film a wave leaves, dry lanes in it.
+## THE FLOOR UNDER IT (laid flat, in the game's own picture): the whirl's arms drawn in, the film a wave leaves.
 const FLOOR := """
 shader_type canvas_item;
 render_mode unshaded;
@@ -430,31 +413,62 @@ uniform float edge = 9.0;
 uniform float front = 99.0;
 uniform float glow = 0.0;
 uniform vec4 ring = vec4(0.0);
-uniform vec4 gaps[3];
+uniform vec2 mid = vec2(0.0);
+uniform vec4 mark[3];
+uniform vec4 eddy[2];
+uniform float tell = 0.0;
+uniform vec4 stone[6];
 varying vec2 at;
 void vertex() { at = VERTEX; }
 void fragment() {
 	vec2 p = floor(at);
 	vec2 w = vec2(p.x / 45.2548, p.y / 22.6274);
 	float l = length(w);
-	float a = atan(w.y, w.x);
+	vec2 wm = w - mid;
 	float dith = (mod(p.x + p.y, 2.0) - 0.5) * 0.5;
 	float tone = -1.0;
 	float al = 0.0;
 	vec4 n = texture(grain, w * 0.09);
 	if (film > 0.0) {
 		float have = film * 1.75 - 0.45 * n.a - 0.4 * n.g - 0.9 * smoothstep(3.0, edge, l + 2.5 * (n.a - 0.5)) - 4.0 * smoothstep(7.7, 8.9, l + 1.6 * (n.g - 0.5));
-		for (int i = 0; i < 3; i++) if (gaps[i].y > 0.0) have -= 1.6 * (1.0 - smoothstep(gaps[i].y - 0.1, gaps[i].y + 0.5, abs(w.x - gaps[i].x) + 1.5 * (texture(grain, w * vec2(0.13, 0.07) + 0.3).g - 0.5)));
-		if (w.y > front) have = 0.0;
+		have *= 1.0 - smoothstep(front - 2.0, front + 1.0, w.x + 2.0 * (n.g - 0.5));
 		if (have > 0.05) {
-			vec4 q = texture(grain, vec2(w.x * 0.16 + 0.05 * sin(now + w.y), w.y * 0.11 - now * 0.16));
-			vec4 q2 = texture(grain, vec2(w.x * 0.31, w.y * 0.25 - now * 0.23));
+			vec4 q = texture(grain, vec2(w.x * 0.16 - now * 0.12 + 0.05 * sin(now + w.y), w.y * 0.11));
+			vec4 q2 = texture(grain, vec2(w.x * 0.31 - now * 0.17, w.y * 0.25));
 			tone = 1.2 + 4.2 * (q.g - 0.35) + (have < 0.1 ? 1.6 : 0.0);
 			if (q.b * 0.6 + q2.b * 0.4 < 0.05 + 0.13 * film) tone = 6.4;
 			al = 0.55 + 0.4 * min(have * 2.0, 1.0);
 		}
 	}
+	// WHAT TELLS WHERE TO STAND: thin runnels all going the flood's way, parting round each stone and leaving its lee bare
+	if (tell > 0.0) {
+		float psi = w.y;
+		float open = 1.0;
+		for (int i = 0; i < 6; i++) {
+			if (stone[i].w < 0.5) continue;
+			vec2 d = w - stone[i].xy;
+			float r = stone[i].z;
+			psi -= d.y * 1.15 * r * r / max(dot(d, d), r * r);
+			float wd = r * 1.32 * (1.0 - smoothstep(0.35, 1.0, max(d.x, 0.0) / 4.0));
+			if (d.x > 0.0 && d.x < 4.0 && abs(d.y) < wd) open = 0.0;
+		}
+		vec4 q = texture(grain, vec2(psi * 0.3, w.x * 0.05 - now * 0.55));
+		float lane = psi * 0.85 + 2.2 * (texture(grain, vec2(w.x * 0.045, psi * 0.05)).a - 0.5) + 0.5 * (texture(grain, vec2(w.x * 0.16, psi * 0.21)).g - 0.5);
+		float ln = abs(fract(lane) - 0.5);
+		float runs = texture(grain, vec2(floor(lane) * 0.37, w.x * 0.06 - now * 0.45)).g;
+		if (open > 0.5 && l < 8.6 && ln < 0.15 * tell * smoothstep(0.38, 0.62, runs)) { tone = 4.4 + 3.4 * (q.g - 0.4) + (ln < 0.05 ? 1.4 : 0.0); al = 0.92; }
+	}
+	for (int i = 0; i < 2; i++) if (eddy[i].z > 0.02) {
+		// (a small whirl left behind: it pulls)
+		vec2 d = w - eddy[i].xy;
+		float dl = length(d);
+		float R = 2.6 * eddy[i].z;
+		float turn_ = fract(atan(d.y, d.x) / 6.2831853 * 3.0 + log(dl + 0.25) * 1.9 - now * 1.3);
+		if (dl < R && turn_ < 0.75 - 0.35 * dl / R) { tone = turn_ < 0.1 ? 6.6 : 1.2 + 3.2 * turn_ + (dl < 0.5 ? -1.0 : 0.0); al = 0.95; }
+	}
 	if (pool > 0.02) {
+		float l = length(wm);
+		float a = atan(wm.y, wm.x);
 		float R = 6.4 * pool;
 		float arm = fract(a / 6.2831853 * 5.0 + log(l + 0.3) * 2.3 - turn + 0.5 * n.a);
 		float have = 1.12 - l / R - 0.45 * texture(grain, w * 0.17).g;
@@ -472,11 +486,22 @@ void fragment() {
 		if (abs(e - ring.z) < wide * 0.5 && texture(grain, w * 0.3).b < 0.25 + 0.75 * ring.w) { tone = 5.6 + 3.0 * ring.w; al = 0.95; }
 		else if (e < ring.z && e > ring.z - wide * 2.2) { tone = max(tone, 1.0 + 1.8 * n.g); al = max(al, 0.75 * ring.w); }
 	}
-	if (tone < 0.0) discard;
+	// THE ENEMY'S MARKS: where a blow will land: a pink ring in pieces, its ground filling as the blow comes (w)
+	vec4 told = vec4(0.0);
+	for (int i = 0; i < 3; i++) if (mark[i].w > 0.0) {
+		vec2 d = w - mark[i].xy;
+		float dl = length(d);
+		float seg = fract(atan(d.y, d.x) / 6.2831853 * floor(mark[i].z * 5.0) + now * 0.25);
+		bool edge_ = abs(dl - mark[i].z) < 0.075 && seg < 0.72;
+		bool fill = dl < mark[i].z * mark[i].w && mark[i].z < 3.5 && mod(p.x + p.y * 2.0, 4.0) < 1.0;
+		if (edge_ || fill) told = vec4(mix(vec3(0.75, 0.125, 0.416), vec3(1.0, 0.5, 0.52), edge_ ? mark[i].w : 0.0), 0.95);
+	}
+	if (tone < 0.0 && told.a <= 0.0) discard;
 	float row = 0.0;
-	float warm = glow * exp(-dot(w - vec2(0.2, 1.2), w - vec2(0.2, 1.2)) / 9.0);
+	float warm = glow * exp(-dot(wm - vec2(0.2, 1.2), wm - vec2(0.2, 1.2)) / 9.0);
 	tone += warm * 1.4;
 	COLOR = vec4(texelFetch(ramps, ivec2(int(clamp(floor(tone + 0.5 + dith), 0.0, 9.0)), int(row)), 0).rgb, al);
+	if (told.a > 0.0) COLOR = told;
 }
 """
 

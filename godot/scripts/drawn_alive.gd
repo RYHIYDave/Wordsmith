@@ -78,7 +78,7 @@ void fragment() {
 	float shine = smoothstep(0.9, 0.99, dot(R, normalize(vec3(-0.35, 0.9, 0.05))));
 	float base = stuff == 1.0 ? 4.0 : (stuff == 2.0 ? 2.6 : (stuff == 4.0 ? 4.2 : 3.1));
 	float cut = stuff == 1.0 ? 1.6 : 3.6;
-	float tone = base + 3.5 * lit + warm + cut * (a.r - 0.5) + 1.6 * (b.g - 0.5) - 3.4 * (1.0 - COLOR.b) + (stuff == 1.0 ? 1.0 : 2.4) * shine;
+	float tone = base + 3.5 * lit + warm + cut * (a.r - 0.5) + 1.6 * (b.g - 0.5) - 3.4 * (1.0 - COLOR.b) + (stuff == 1.0 || stuff == 3.0 ? 1.0 : 2.4) * shine;
 	if (stuff == 1.0 && a.b < 0.07) tone -= 1.7;
 	tone -= deep;
 	vec3 c = pick(tone, 3.0 + stuff, FRAGCOORD.xy);
