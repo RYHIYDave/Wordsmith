@@ -1548,6 +1548,9 @@ func _ready() -> void:
 	# (THE HEADSMAN PAINTED ANEW, off till his yes: `--headsmananew=1`: headsman_anew.gd HEADSMAN_ANEW)
 	if _arg("headsmananew") != "":
 		preload("res://scripts/headsman_anew.gd").HEADSMAN_ANEW = _arg("headsmananew") == "1"
+	# (HIS FIGHT, NEW, off, and only with him painted anew: `--headsmanfight=1`: headsman_fight.gd HEADSMAN_FIGHT)
+	if _arg("headsmanfight") != "":
+		preload("res://scripts/headsman_fight.gd").HEADSMAN_FIGHT = _arg("headsmanfight") == "1"
 	# (BOSS INTROS ON A RETRY, off at his word: `--bossintrosretry=1` plays a boss's entrance whole on the game's own retry: boss_cine.gd)
 	if _arg("bossintrosretry") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS_ON_RETRY = _arg("bossintrosretry") == "1"
@@ -6676,6 +6679,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "apprentice":
 		await preload("res://scripts/check_apprentice.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (HIS FIGHT, NEW: check_headsman_fight.gd)
+	if _arg("only") == "headsmanfight":
+		await load("res://scripts/check_headsman_fight.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE HEADSMAN PAINTED ANEW, in the running game: check_headsman_anew.gd)

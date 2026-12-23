@@ -27,6 +27,9 @@ var _calm := 0.0
 var _ropes: Array = []
 var _rope_shade: Node2D
 var _deck_shade: Node2D
+## (for the Headsman's fight, headsman_fight_fx.gd: where his long gallows stands; his great gallows is down, and its ropes with it)
+var _long := Vector2.INF
+var no_ropes := false
 
 
 ## His entrance asks where his scaffold and his gate stand (boss_cines/headsman.gd `_piece`); the waypoint and the traps where they are.
@@ -36,6 +39,8 @@ func look_data() -> Dictionary:
 	var d: Dictionary = super()
 	for it in _today["items"]:
 		var fr = it.get("frames")
+		if _long == Vector2.INF and fr is Array and not fr.is_empty() and str(fr[0]).begins_with("the long gallows"):
+			_long = Vector2((float(it["x"]) / 16.0 + float(it["y"]) / 8.0) / 2.0, (float(it["y"]) / 8.0 - float(it["x"]) / 16.0) / 2.0)
 		if fr is Array and not fr.is_empty() and (str(fr[0]).begins_with("the scaffold") or str(fr[0]).begins_with("boss gate arch")):
 			d["items"].append({"x": it["x"], "y": it["y"], "frames": [fr[0]]})
 	for k in ["waypoint", "traps", "zones"]:
@@ -236,7 +241,7 @@ func _process(dt: float) -> void:
 		_way.queue_redraw()
 	if not _ropes.is_empty():
 		var h0: Array = head["more"]["hung"][1]
-		var near: bool = hero.world.distance_squared_to(Vector2(h0[0], h0[1])) < 900.0 and not _indoors
+		var near: bool = hero.world.distance_squared_to(Vector2(h0[0], h0[1])) < 900.0 and not _indoors and not no_ropes
 		for q in _ropes + [_rope_shade, _deck_shade]:
 			if q != null:
 				q.visible = near
@@ -305,6 +310,22 @@ func _draw_raven(e: Array) -> void:
 	for i in 4:
 		r.draw_rect(Rect2(o + Vector2(-3 - i, -2 + dy * (3 + i * 3) - (2 if dy < 0 else 0)), Vector2(7 - i, 4)), ink)
 	r.draw_rect(Rect2(o + Vector2(-3, -3), Vector2(8, 1)), lit)
+
+
+## What his yard has, for his fight (headsman_fight_fx.gd): his scaffold's and his long gallows' middles, how many nooses the great one has.
+func yard_things() -> Dictionary:
+	var out := {"hung": (head["more"]["hung"] as Array).size()}
+	var D = head["more"]["deck"]
+	if D != null:
+		out["scaffold"] = Vector2(float(D["x"]) + 1.7, float(D["y"]) + 1.6)
+	if _long != Vector2.INF:
+		out["long gallows"] = _long
+	return out
+
+
+## The pieces of what stands that stand at depth `d` (tiles, x + y), as they are drawn.
+func pieces_at(d: float) -> Array:
+	return _own.filter(func(s): return is_instance_valid(s) and absf(s.position.y / Iso.HH - d) < 0.03)
 
 
 ## The points of a noose as it hangs just now: x, y, z of each, and whether it is of the loop.

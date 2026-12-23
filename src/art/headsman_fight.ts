@@ -1,0 +1,363 @@
+// THE HEADSMAN'S FIGHT (floor 2's boss; godot/scripts/headsman_fight.gd HEADSMAN_FIGHT, off): his new axe, his new moves and the pictures of them. He
+// himself is art/headsman_anew.ts, a tenth larger; where a move is one of today's (his stand, his walk, his darts, how he is struck, his end) it is
+// that move with the new blade in it. Baked by tools/headsman_fight_bake.ts.
+// HIS AXE: one broad heavy blade on one side of the haft, a long edge all but straight, its beard running down along the haft, a thick back.
+// HIS EDGE: a thin line of light on it, in EDGE pieces from the beard up, each painted in a colour of its own (EDGE_COLOURS): the game paints them
+// white or dead by changing his list of colours, never his pictures.
+import type { Px } from '../engine/px';
+import { Solid7, along, ramp7, ring } from './anew_solid';
+import type { Drawn7 } from './anew_solid';
+import { footOn } from './bosses3';
+import type { Plant } from './bosses3';
+import { EIGHT_VIEW } from './facings_turn';
+import { AXE2_LEN, H2_BODY as B, axe2Of, axed } from './headsman2';
+import { HEADSMAN_2, H2_READY as R } from './headsman2_moves';
+import { bonesOf } from './headsman2_scene';
+import type { Stand } from './headsman2_scene';
+import { buildHa, paintHa } from './headsman_anew';
+import type { Built, HaExtra } from './headsman_anew';
+import { clothOf } from './headsman_anew_cloth';
+import type { Hung } from './headsman_anew_cloth';
+import { biteAt } from './headsman_anew_fx';
+import { HA_MOVES, builtAt, hungOf } from './headsman_anew_moves';
+import { tall } from './headsman_anew_tall';
+import { hash } from './kit';
+import { ENEMY_RIM } from './mkit';
+import { momentOf } from './new_mobs3';
+import type { MobMove, Moment } from './new_mobs3';
+import { stage } from './skin';
+import type { Stage } from './skin';
+import { add, cross, dot, len, lerp3, mul, norm, sub } from './skeleton';
+import type { Bones, Key3, Skeleton, V3 } from './skeleton';
+import type { WuSide } from './warrior_up';
+
+/** How much larger than he was. */
+export const HF_K = 1.1;
+export const HF_CANVAS = { w: 700, h: 600, ax: 350, ay: 400 };
+const at3 = (c: V3, x: V3, a: number, y?: V3, b = 0, z?: V3, d = 0): V3 => { let p = add(c, mul(x, a)); if (y) p = add(p, mul(y, b)); if (z) p = add(p, mul(z, d)); return p; };
+const sq = (a: V3, to: V3): V3 => norm(sub(a, mul(to, dot(a, to))), [0, 0, 1]);
+type RGB = readonly [number, number, number];
+
+// --- HIS AXE --------------------------------------------------------------------------------------------------------------------------------------------
+const STEEL = ramp7('#100e2c', '#1e1f4a', '#343a68', '#525e88', '#7684a4', '#a4b2c6', '#dce4ea');
+const LIGHT = ramp7('#14122e', '#25244c', '#403f70', '#686894', '#9698ba', '#c4c6dc', '#f0f0f8');
+const IRON = ramp7('#0e0c28', '#1e1c42', '#383860', '#5c607e', '#8a92a4', '#bcc6ca', '#f0f4ec');
+/** The edge's pieces from the beard to its upper corner, each in a white of its own. */
+export const EDGE = 8;
+export const EDGE_COLOURS: readonly RGB[] = Array.from({ length: EDGE }, (_, i) => [255, 254, 240 + i] as const);
+export const AXE_TOP = 17, AXE_LOW = 43;
+export interface Axe { butt: V3; pt: V3; out: V3 }
+/** A place on the blade: `y` -1 (the beard's foot) to 1 (its upper corner), `u` 0 at the haft to 1 the edge. */
+export function onBlade(a: Axe, y: number, u: number): V3 {
+  const eye = at3(a.butt, a.pt, AXE2_LEN - 4), root = y > 0 ? 11 : 14, far = y > 0 ? AXE_TOP : AXE_LOW, h = y * (root + (far - root) * u ** (y > 0 ? 1.1 : 2.3));
+  return at3(eye, a.out, 2.4 + (36 - 2.6 * y * y - 2.4) * u, a.pt, h);
+}
+function hisAxe(b: Solid7, a: Axe): void {
+  const n = norm(cross(a.pt, a.out)), steel = b.stuff({ ramp: STEEL, gain: 0.95, lift: -0.04, whole: 6, least: 2 }), iron = b.stuff({ ramp: IRON, gain: 1.3, lift: -0.06, gloss: 0.9, shine: 1, bold: 1.2 });
+  const edges = EDGE_COLOURS.map((c) => b.stuff({ ramp: Array.from({ length: 7 }, () => c), takes: 0, glows: true, bold: 1.9 }));
+  const N = 24, Y = (j: number): number => (j / N) * 2 - 1, U = [0, 0.42, 0.76, 0.915];
+  const P = (j: number, u: number, side: number): V3 => at3(onBlade(a, Y(j), u), n, side * (3.4 - 2.7 * u)), E = (j: number): V3 => onBlade(a, Y(j), 1);
+  for (const side of [1, -1]) for (let j = 0; j < N; j++) {
+    for (let i = 0; i < 3; i++) { const p = P(j, U[i], side), q = P(j, U[i + 1], side), r = P(j + 1, U[i + 1], side), t = P(j + 1, U[i], side), no = mul(n, side), dk = [-0.06, 0.03, 0.2][i]; b.tri('hblade', steel, p, q, r, dk, -1, undefined, no); b.tri('hblade', steel, p, r, t, dk, -1, undefined, no); }
+    b.quad('hedge', edges[Math.min(EDGE - 1, Math.floor((j / N) * EDGE))], P(j, 0.915, side), E(j), E(j + 1), P(j + 1, 0.915, side));
+  }
+  for (const j of [0, N]) for (const [u0, u1] of [[0, 0.42], [0.42, 0.915]]) b.quad('hblade', steel, P(j, u0, 1), P(j, u1, 1), P(j, u1, -1), P(j, u0, -1), j ? 0.1 : -0.1);
+  const eye = at3(a.butt, a.pt, AXE2_LEN - 4);
+  b.block('mhead', iron, at3(eye, a.out, -0.2, a.pt, -1), mul(a.out, 4.0), mul(n, 3.8), mul(a.pt, 14));
+  b.loft('mpoll', iron, [[-3.5, 9, 3.4], [-8.5, 9.5, 4.0], [-11, 8, 3.4]].map(([x, h, w]) => ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([p, q]) => at3(eye, a.out, x, n, p * w, a.pt, q * h - 1))), { cap: [true, true] });
+  for (let k = 0; k < 4; k++) b.glows.push({ a: onBlade(a, -1 + k / 2, 1), b: onBlade(a, -0.5 + k / 2, 1), r: 24, k: 0.5 });
+}
+const OLD_BLADE = /^(head|poll|blade|bevel|tassel|cap)$/;
+/** The new blade in the place of the old one. */
+function newBlade(b: Solid7, a: Axe | null): void {
+  const nm = b.partNames();
+  for (const q of b.tris) if (OLD_BLADE.test(nm[q.g])) (q as { p: unknown }).p = [[0, 0, 40], [0, 0, 40], [0, 0, 40]];
+  b.fire = LIGHT;
+  if (a) hisAxe(b, a);
+}
+/** The axe alone (thrown, stuck, lying): its haft with it. */
+export function axeAlone(a: Axe): Solid7 {
+  const b = new Solid7(), n = norm(cross(a.pt, a.out)), wood = b.stuff({ ramp: ramp7('#140a26', '#2a1634', '#4a2a40', '#744a48', '#a27256', '#cea070', '#f2d2a0'), gain: 1.3, lift: -0.04, bold: 1.6 }), iron = b.stuff({ ramp: IRON, gain: 1.3, lift: -0.08, bold: 1.3 });
+  b.fire = LIGHT;
+  const hx = (h: number, r: number): V3[] => ring(at3(a.butt, a.pt, h), mul(a.out, r * 1.12), mul(n, r), 6, undefined, 30);
+  b.loft('haft', wood, [0, 22, 46, 74, AXE2_LEN + 2].map((h) => hx(h, 1.7)), { cap: [true, true] });
+  for (const h of [16, 40, 66]) b.loft(`band${h}`, iron, [hx(h - 1.2, 2.4), hx(h + 1.2, 2.4)], { cap: [true, true] });
+  b.loft('spike', iron, [hx(5, 2.2), hx(-1, 2.1), hx(-9, 0.35)], { cap: [true, true] });
+  hisAxe(b, a);
+  return b;
+}
+
+// --- ONE OF HIS HEADS: a skull with deep holes, a torn jaw, a rag of the blindfold --------------------------------------------------------------------------
+const BONE = ramp7('#1a1030', '#34203e', '#5c3c4e', '#8e6a66', '#c09c84', '#e2cba6', '#f8ecca'), PIT = ramp7('#0a0416', '#0a0416', '#0e061a', '#120820', '#160a26', '#1a0c2a', '#1e0e2e');
+const RAG = ramp7('#0e0420', '#1c0828', '#320a30', '#520c32', '#7c1230', '#ae1e34', '#dc4640'), HOTEYE = ramp7('#ff2f74', '#ff2f74', '#ff3f7e', '#ff4f8a', '#ff5f94', '#ff74a0', '#ff8cb0');
+export function skull(b: Solid7, c: V3, f: V3, u0: V3, r: number, gape: number, i = 0, fly = 0): void {
+  const u = sq(u0, f), l = cross(u, f), bone = b.stuff({ ramp: BONE, gain: 1.5, lift: -0.02, edge: true, whole: 4 }), pit = b.stuff({ ramp: PIT, takes: 0 }), hot = b.stuff({ ramp: HOTEYE, takes: 0, glows: true, bold: 1.8 }), rag = b.stuff({ ramp: RAG, gain: 1.5, lift: 0.02, edge: true });
+  const P = (x: number, y: number, z: number): V3 => at3(c, f, x * r, l, y * r, u, z * r), rg = (x: number, w: number, z0: number, z1: number): V3[] => [[0, 1], [0.72, 0.72], [1, 0.05], [0.8, -0.6], [0.3, -1], [-0.3, -1], [-0.8, -0.6], [-1, 0.05], [-0.72, 0.72]].map(([y, z]) => P(x, y * w, z > 0 ? z * z1 : -z * z0));
+  b.loft(`sk${i}`, bone, [rg(-1.05, 0.35, -0.1, 0.45), rg(-0.8, 0.78, -0.45, 0.86), rg(-0.15, 0.95, -0.62, 1.06), rg(0.5, 0.82, -0.62, 0.92), rg(0.86, 0.62, -0.6, 0.56), rg(0.98, 0.42, -0.56, 0.2)], { cap: [true, true], dk: (_k, j) => (j % 3 === 1 ? -0.05 : 0.03) });
+  for (const s of [1, -1]) {
+    b.loft(`skpit${i}${s}`, pit, [[[0.18, 0.34], [0.62, 0.3], [0.66, -0.02], [0.36, -0.16], [0.14, 0.02]].map(([y, z]) => P(1.0 - 0.28 * Math.abs(y), y * s, z)), [[0.2, 0.3], [0.56, 0.26], [0.6, 0], [0.36, -0.12], [0.18, 0.02]].map(([y, z]) => P(0.98, y * s, z))], { cap: [true, true] });
+    b.ball(`skeye${i}${s}`, hot, P(1.04, 0.38 * s, 0.1), mul(f, 0.1 * r), mul(l, 0.15 * r), mul(u, 0.12 * r), 3, 5);
+    b.loft(`skbrow${i}${s}`, bone, along([{ p: P(1.02, 0.1 * s, 0.3), x: 0.12 * r, y: 0.12 * r }, { p: P(0.92, 0.7 * s, 0.44), x: 0.1 * r, y: 0.1 * r }], u, 4), { cap: [true, true] });
+  }
+  b.loft(`sknose${i}`, pit, [[P(1.03, 0, -0.1), P(1.03, 0.12, -0.32), P(1.03, -0.12, -0.32)], [P(1.05, 0, -0.12), P(1.05, 0.1, -0.31), P(1.05, -0.1, -0.31)]], { cap: [true, true] });
+  const a = gape * 0.9, J = (x: number, y: number, z: number): V3 => { const dx = x + 0.1, dz = z + 0.4, ca = Math.cos(a), sa = Math.sin(a); return P(-0.1 + dx * ca + dz * sa, y, -0.4 - dx * sa + dz * ca); };
+  b.loft(`skmaw${i}`, pit, [[P(0.86, 0.36, -0.5), P(0.86, -0.36, -0.5), J(0.8, -0.34, -0.56), J(0.8, 0.34, -0.56)], [P(0, 0.4, -0.5), P(0, -0.4, -0.5), J(0, -0.4, -0.56), J(0, 0.4, -0.56)]], { cap: [true, true] });
+  b.loft(`skjaw${i}`, bone, ([[[-0.2, 0.62], [-0.2, 0.44]], [[0.5, 0.56], [0.5, 0.38]], [[0.9, 0.3], [0.82, 0.2]]] as const).map(([[x, y], [x2, y2]]) => [J(x, y, -0.58), J(x, y, -0.92), J(x, -y, -0.92), J(x, -y, -0.58), J(x2, -y2, -0.6), J(x2, y2, -0.6)]), { cap: [true, true], dk: () => -0.03 });
+  for (let k = 0; k < 6; k++) { const y = (k - 2.5) * 0.13; if (k !== (i * 2 + 1) % 6) b.block(`skt${i}${k}`, bone, P(0.98 - Math.abs(y) * 0.3, y, -0.64), mul(f, 0.05 * r), mul(l, 0.052 * r), mul(u, 0.12 * r)); if (k !== (i + 4) % 6) b.block(`skb${i}${k}`, bone, J(0.88 - Math.abs(y) * 0.4, y, -0.5), mul(f, 0.05 * r), mul(l, 0.052 * r), mul(u, 0.12 * r)); }
+  b.loft(`skrag${i}`, rag, [0.62, 0.9].map((z, q) => Array.from({ length: 10 }, (_, j) => { const an = (j / 10) * 2 * Math.PI, w = q ? 0.72 : 0.96; return P(Math.cos(an) * w * 0.98 - 0.1, Math.sin(an) * w * 0.93, z - 0.12 * Math.cos(an)); })), {});
+  b.loft(`skend${i}`, rag, [0, 1, 2, 3].map((k) => { const p = P(-1.0 - 0.45 * k, 0.1 * k, 0.75 + 0.22 * Math.sin(k * 1.7 + fly)); return [at3(p, u, 0.16 * r), at3(p, u, -0.16 * r)]; }), { open: true, back: rag });
+}
+/** His basket, on its side or upright (`tip` 0 standing to 1 kicked over). */
+export function basket(b: Solid7, tip: number): void {
+  const w = b.stuff({ ramp: ramp7('#1c1028', '#382034', '#5e3a3c', '#8a6048', '#b48a56', '#d6b072', '#f2d89a'), gain: 1.5, lift: 0.08, edge: true, bold: 1.2 }), dark = b.stuff({ ramp: PIT, takes: 0 });
+  const ax = norm([Math.sin(tip * 1.75), 0, Math.cos(tip * 1.75)] as V3), u = sq([0.01, 0, 1], ax), l = cross(ax, u), c: V3 = [tip * 6, 0, 16 - tip * 3], rg = (d: number, r: number): V3[] => ring(at3(c, ax, d), mul(u, r), mul(l, r), 14);
+  b.loft('bk', w, [rg(-15, 10), rg(-9, 12), rg(-3, 12.6), rg(3, 13.6), rg(9, 14.2), rg(14, 15)], { cap: [true, false], back: dark, dk: (i, j) => ((i + j) % 2 ? -0.12 : 0.06) });
+  b.loft('bkrim', w, [rg(13, 15.8), rg(16, 16), rg(16, 13.8)], {}); b.loft('bkin', dark, [rg(8, 12.5), rg(9, 0.5)], { cap: [false, true] });
+  if (tip < 0.5) { skull(b, at3(c, ax, 15, u, 4), norm([0.8, 0.5, 0.3]), [0, 0, 1], 9, 0.5, 5); skull(b, at3(c, ax, 13, u, -6, l, 4), norm([0.4, -0.9, 0.2]), [0, 0, 1], 8.5, 0.3, 6); }
+}
+
+// --- HIS NEW MOVES: his hands said, the axe in them ----------------------------------------------------------------------------------------------------------
+type Foot = Plant & { lift?: number };
+interface Hold { az?: number; twist?: number; px?: number; py?: number; pz?: number; lean?: number; bend?: number; hunch?: number; rh: V3; pt: V3; out: V3; hold?: number; lh?: V3 | number; le?: V3; re?: V3; L: Foot; R: Foot; look?: readonly [number, number, number] }
+const handsOf = (h: Hold): Partial<Bones> => {
+  const pt = norm(h.pt), hold = h.hold ?? 40, butt = at3(h.rh, pt, -hold);
+  const st: Stand = { az: h.az ?? -20, twist: h.twist ?? 0, px: h.px ?? 0, py: h.py ?? 0, pz: h.pz ?? -4, lean: h.lean ?? 6, bend: h.bend ?? 6, hunch: h.hunch ?? 4, eye: at3(h.rh, pt, AXE2_LEN - hold), pt, out: sq(h.out, pt), hold,
+    lh: typeof h.lh === 'number' ? at3(butt, pt, h.lh) : h.lh ?? [16, 14, 58], le: h.le ?? [-0.2, 0.8, -0.6], re: h.re ?? [-0.3, -0.8, -0.5] };
+  const feet = { ...footOn(B, 'L', h.L, h.L.lift ?? 0), ...footOn(B, 'R', h.R, h.R.lift ?? 0) }, k = h.look ?? [0, -10, 0];
+  return { ...bonesOf(st, feet), faceTurn: k[0], faceUp: k[1], faceTilt: k[2] };
+};
+const over = (p: V3): V3 => { const q = norm(p); return [q[2], 0, -q[0]]; };
+const flat = (p: V3): V3 => { const q = norm(p); return norm([-q[1], q[0], 0]); };
+/** (a flat stroke's blade tipped toward the eye: seen from above its broad side is what one sees) */
+const tipped = (p: V3, k = 0.12): V3 => { const q = norm(p), f = flat(q); return norm([f[0], f[1], k]); };
+const FL: Foot = { at: [14, 12], turn: 12 }, FR: Foot = { at: [-13, -11], turn: -26 };
+/** His stand as these moves say it. */
+const G: Hold = { az: -34, twist: 6, pz: -5, rh: [4, -22, 68], pt: [-0.42, -0.2, 0.88], out: [-0.1, -1, 0], hold: 50, lh: [18, 13, 60], L: FL, R: FR };
+const S = {
+  // THE STROKE
+  coil: { az: -30, twist: -30, px: -9, pz: -12, lean: -2, bend: -2, rh: [-6, -20, 98], pt: [-0.86, -0.3, 0.3], out: over([-0.86, -0.3, 0.3]), hold: 34, lh: 8, le: [0.3, 0.9, 0.1], re: [-0.7, -0.6, 0.1], L: { at: [20, 9], turn: 6 }, R: { at: [-18, -10], turn: -40 }, look: [0, -12, 8] },
+  up: { az: -24, twist: -36, px: -8, pz: -6, lean: -11, bend: -11, rh: [-8, -18, 110], pt: [-0.8, -0.28, 0.42], out: over([-0.8, -0.28, 0.42]), hold: 34, lh: 8, le: [0.3, 0.9, 0.1], re: [-0.7, -0.6, 0.1], L: { at: [22, 8], turn: 6, lift: 11, pitch: -14 }, R: { at: [-18, -10], turn: -40 }, look: [0, -12, 8] },
+  top: { az: -10, twist: -8, px: 5, pz: -5, lean: 8, bend: 8, rh: [16, -10, 116], pt: [0.25, -0.12, 0.96], out: over([0.25, -0.12, 0.96]), hold: 34, lh: 8, L: { at: [36, 8], turn: 4, lift: 4 }, R: { at: [-18, -10], turn: -30, pitch: 20 } },
+  hit: { az: 6, twist: 16, px: 18, pz: -18, lean: 27, bend: 21, rh: [46, 0, 50], pt: [0.94, 0.12, -0.34], out: over([0.94, 0.12, -0.34]), hold: 32, lh: 6, L: { at: [44, 7], turn: 2 }, R: { at: [-20, -10], turn: -24, pitch: 38 }, look: [4, -18, 0] },
+  thru: { az: 14, twist: 34, px: 17, pz: -18, lean: 26, bend: 21, rh: [42, 16, 46], pt: [0.74, 0.6, -0.3], out: [-0.2, 0.5, -0.84], hold: 32, lh: 7, L: { at: [44, 7], turn: 8 }, R: { at: [-18, -12], turn: -20, pitch: 38 }, look: [16, -16, 0] },
+  past: { az: 18, twist: 46, px: 14, pz: -16, lean: 24, bend: 20, rh: [32, 26, 46], pt: [0.3, 0.93, -0.22], out: [-0.45, 0.35, -0.8], hold: 32, lh: 8, le: [-0.4, 0.8, 0.2], L: { at: [44, 7], turn: 12 }, R: { at: [-14, -14], turn: -20, pitch: 34 }, look: [26, -16, 0] },
+  // (the same with a dead edge: his hands far up the haft, a short chop from the elbows)
+  dcoil: { az: -30, twist: -24, px: -5, pz: -9, lean: 2, bend: 2, rh: [0, -20, 92], pt: [-0.6, -0.3, 0.72], out: over([-0.6, -0.3, 0.72]), hold: 62, lh: 26, le: [0.3, 0.9, 0], re: [-0.7, -0.6, -0.1], L: { at: [16, 10], turn: 6 }, R: { at: [-15, -10], turn: -40 }, look: [0, -14, 8] },
+  dhit: { az: -4, twist: 12, px: 9, pz: -13, lean: 22, bend: 18, rh: [32, -2, 50], pt: [0.86, 0.1, -0.5], out: over([0.86, 0.1, -0.5]), hold: 62, lh: 26, L: { at: [26, 9], turn: 4 }, R: { at: [-16, -10], turn: -26, pitch: 30 }, look: [4, -20, 0] },
+  dpast: { az: 6, twist: 26, px: 9, pz: -13, lean: 22, bend: 18, rh: [28, 10, 48], pt: [0.62, 0.6, -0.5], out: [-0.4, 0.4, -0.82], hold: 62, lh: 26, L: { at: [26, 9], turn: 6 }, R: { at: [-16, -10], turn: -26, pitch: 28 }, look: [14, -20, 0] },
+  // HEADS WILL ROLL
+  kick0: { az: -14, twist: 14, px: -4, pz: -10, lean: 8, rh: [-4, -22, 80], pt: [-0.9, -0.12, 0.42], out: over([-0.9, -0.12, 0.42]), hold: 42, lh: [14, 18, 62], L: { at: [14, 9], turn: 10 }, R: { at: [-34, -8], turn: -6, lift: 22, pitch: 40 }, look: [0, -24, 0] },
+  kick: { az: 14, twist: -26, px: -5, pz: -3, lean: -18, bend: -5, rh: [-8, -26, 82], pt: [-0.92, -0.16, 0.36], out: over([-0.92, -0.16, 0.36]), hold: 42, lh: [16, 34, 82], le: [-0.4, 0.9, 0], L: { at: [4, 8], turn: 16, pitch: 14 }, R: { at: [64, -4], turn: 0, lift: 42, pitch: -30 }, look: [0, -16, -6] },
+  bit0: { az: 14, twist: 20, px: -12, pz: -9, lean: -22, bend: -14, hunch: 0, rh: [-18, -30, 56], pt: [-0.86, -0.34, -0.1], out: [0.1, -0.2, 1], hold: 44, lh: [54, 8, 92], le: [0, 0.4, -0.9], L: { at: [22, 11], turn: 20, lift: 10, pitch: -22 }, R: { at: [-20, -11], turn: -50 }, look: [10, 14, 14] },
+  bit1: { az: 34, twist: 34, px: -7, pz: -13, lean: 4, bend: 6, hunch: 0, rh: [-20, -28, 60], pt: [-0.84, -0.4, 0.04], out: [0.1, -0.2, 1], hold: 44, lh: [38, 30, 58], le: [0, 0.6, -0.6], L: { at: [22, 13], turn: 26 }, R: { at: [-20, -11], turn: -44, lift: 7, pitch: 24 }, look: [30, -16, -10] },
+  // FROM THE WALL
+  spring: { az: -10, twist: -6, px: -2, pz: -26, lean: 22, bend: 18, rh: [4, -20, 58], pt: [-0.9, -0.2, 0.36], out: over([-0.9, -0.2, 0.36]), hold: 36, lh: [-14, 20, 40], L: { at: [14, 10], turn: 4 }, R: { at: [-16, -10], turn: -20, pitch: 24 }, look: [0, 10, 0] },
+  soar: { az: 0, twist: 10, px: 6, pz: 12, lean: 14, bend: 4, rh: [10, -18, 98], pt: [-0.9, -0.12, 0.42], out: over([-0.9, -0.12, 0.42]), hold: 36, lh: [26, 24, 92], L: { at: [20, 7], turn: 0, lift: 52, pitch: 20 }, R: { at: [-32, -7], turn: 0, lift: 40, pitch: 70 }, look: [0, 0, 0] },
+  runA: { az: 0, twist: 12, px: 6, pz: -5, lean: 26, bend: 10, hunch: 6, rh: [14, -16, 84], pt: [-0.92, -0.1, 0.38], out: over([-0.92, -0.1, 0.38]), hold: 36, lh: [28, 14, 66], le: [-0.8, 0.4, -0.4], L: { at: [-30, 5], turn: 0, lift: 24, pitch: 62 }, R: { at: [32, -5], turn: 0, lift: 4, pitch: -18 }, look: [0, -4, 0] },
+  runB: { az: 0, twist: 0, px: 6, pz: -9, lean: 26, bend: 10, hunch: 6, rh: [13, -16, 81], pt: [-0.92, -0.1, 0.36], out: over([-0.92, -0.1, 0.36]), hold: 36, lh: [8, 20, 58], le: [-0.8, 0.4, -0.4], L: { at: [2, 5], turn: 0, lift: 22, pitch: 30 }, R: { at: [0, -5], turn: 0, lift: 0 }, look: [0, -4, 0] },
+  runC: { az: 0, twist: -10, px: 6, pz: -5, lean: 26, bend: 10, hunch: 6, rh: [12, -16, 84], pt: [-0.92, -0.1, 0.38], out: over([-0.92, -0.1, 0.38]), hold: 36, lh: [-12, 22, 60], le: [-0.8, 0.4, -0.4], L: { at: [32, 5], turn: 0, lift: 4, pitch: -18 }, R: { at: [-30, -5], turn: 0, lift: 24, pitch: 62 }, look: [0, -4, 0] },
+  runD: { az: 0, twist: 0, px: 6, pz: -9, lean: 26, bend: 10, hunch: 6, rh: [13, -16, 81], pt: [-0.92, -0.1, 0.36], out: over([-0.92, -0.1, 0.36]), hold: 36, lh: [8, 20, 58], le: [-0.8, 0.4, -0.4], L: { at: [0, 5], turn: 0, lift: 0 }, R: { at: [2, -5], turn: 0, lift: 22, pitch: 30 }, look: [0, -4, 0] },
+  leap: { az: -6, twist: -14, px: 4, pz: 6, lean: -18, bend: -24, hunch: 0, rh: [0, -9, 134], pt: [-0.84, -0.06, 0.54], out: over([-0.84, -0.06, 0.54]), hold: 26, lh: 6, le: [0.5, 0.8, 0.2], re: [0.4, -0.8, 0.2], L: { at: [26, 8], turn: 0, lift: 40, pitch: 24 }, R: { at: [-30, -8], turn: 0, lift: 36, pitch: 66 }, look: [0, -34, 0] },
+  slam: { az: 0, twist: 4, px: 12, pz: -26, lean: 30, bend: 26, rh: [42, -2, 42], pt: [0.9, 0.02, -0.44], out: over([0.9, 0.02, -0.44]), hold: 32, lh: 6, L: { at: [30, 9], turn: 4 }, R: { at: [-22, -10], turn: -20, pitch: 48 }, look: [0, -14, 0] },
+  haulA: { az: 0, twist: 0, px: -20, pz: -17, lean: -26, bend: 6, hunch: 8, rh: [22, -3, 58], pt: [0.74, 0, -0.67], out: [-0.67, 0, -0.74], hold: 36, lh: 8, L: { at: [26, 8], turn: 4, pitch: -16 }, R: { at: [-8, -11], turn: -34 }, look: [0, -24, 0] },
+  haulB: { az: 0, twist: 8, px: -6, pz: -20, lean: 4, bend: 16, hunch: 12, rh: [24, -3, 56], pt: [0.74, 0, -0.67], out: [-0.67, 0, -0.74], hold: 36, lh: 8, L: { at: [26, 8], turn: 4 }, R: { at: [-8, -11], turn: -34 }, look: [0, -30, 6] },
+  // HE HONES (his block under him)
+  sit: { az: 4, twist: -8, px: -8, pz: -36, lean: 16, bend: 12, hunch: 14, rh: [26, 4, 46], pt: [0.12, -1, 0.1], out: [-0.3, 0, 0.95], hold: 62, lh: [34, -40, 92], le: [0.4, 0.7, -0.4], re: [-0.3, -0.8, -0.3], L: { at: [30, 14], turn: 18 }, R: { at: [26, -14], turn: -20 }, look: [-34, -26, -12] },
+  // THE AXE GOES ROUND
+  cast0: { az: -44, twist: -52, px: -9, pz: -11, lean: -2, bend: 0, rh: [-24, -30, 82], pt: [-0.72, -0.66, 0.2], out: tipped([-0.72, -0.66, 0.2]), hold: 24, lh: [26, 14, 82], L: { at: [22, 9], turn: 0 }, R: { at: [-18, -10], turn: -50 } },
+  cast: { az: 26, twist: 36, px: 20, pz: -14, lean: 24, bend: 16, rh: [58, 12, 88], pt: [0.96, 0.2, 0.1], out: tipped([0.96, 0.2, 0.1]), hold: 24, lh: [-22, 26, 66], le: [-0.6, 0.6, 0.2], re: [0.1, -0.8, -0.5], L: { at: [38, 7], turn: 10 }, R: { at: [-30, -8], turn: -10, lift: 20, pitch: 66 }, look: [6, 0, 0] },
+  gA: { az: 0, twist: 14, px: 6, pz: -8, lean: 24, bend: 12, rh: [36, -16, 74], pt: [0, 0, 1], out: [1, 0, 0], hold: 30, lh: [24, 20, 60], re: [-0.2, -0.9, 0], le: [-0.2, 0.9, -0.2], L: { at: [-28, 6], turn: 0, lift: 22, pitch: 60 }, R: { at: [30, -6], turn: 0, lift: 3, pitch: -16 }, look: [0, -8, 0] },
+  gB: { az: 0, twist: 0, px: 6, pz: -12, lean: 24, bend: 12, rh: [30, -18, 66], pt: [0, 0, 1], out: [1, 0, 0], hold: 30, lh: [30, 20, 66], re: [-0.2, -0.9, 0], le: [-0.2, 0.9, -0.2], L: { at: [2, 6], turn: 0, lift: 20, pitch: 30 }, R: { at: [0, -6], turn: 0 }, look: [0, -8, 0] },
+  gC: { az: 0, twist: -14, px: 6, pz: -8, lean: 24, bend: 12, rh: [24, -18, 60], pt: [0, 0, 1], out: [1, 0, 0], hold: 30, lh: [36, 18, 74], re: [-0.2, -0.9, 0], le: [-0.2, 0.9, -0.2], L: { at: [30, 6], turn: 0, lift: 3, pitch: -16 }, R: { at: [-28, -6], turn: 0, lift: 22, pitch: 60 }, look: [0, -8, 0] },
+  gD: { az: 0, twist: 0, px: 6, pz: -12, lean: 24, bend: 12, rh: [30, -18, 66], pt: [0, 0, 1], out: [1, 0, 0], hold: 30, lh: [30, 20, 66], re: [-0.2, -0.9, 0], le: [-0.2, 0.9, -0.2], L: { at: [0, 6], turn: 0 }, R: { at: [2, -6], turn: 0, lift: 20, pitch: 30 }, look: [0, -8, 0] },
+  claw0: { az: -30, twist: -40, px: -4, pz: -12, lean: 4, bend: 4, rh: [-18, -34, 96], pt: [0, 0, 1], out: [1, 0, 0], hold: 30, lh: [34, 14, 78], re: [-0.6, -0.6, 0.2], L: { at: [20, 9], turn: 4 }, R: { at: [-18, -10], turn: -34, pitch: 20 }, look: [0, -12, 0] },
+  claw: { az: 18, twist: 34, px: 18, pz: -18, lean: 28, bend: 20, rh: [60, 14, 48], pt: [0, 0, 1], out: [1, 0, 0], hold: 30, lh: [2, 30, 56], re: [0.1, -0.9, -0.2], L: { at: [40, 8], turn: 8 }, R: { at: [-22, -10], turn: -16, pitch: 42 }, look: [8, -20, 0] },
+  reachA: { az: 10, twist: 22, px: 8, pz: -2, lean: 6, bend: -10, rh: [40, -14, 130], pt: [0, 0, 1], out: [1, 0, 0], hold: 30, lh: [10, 30, 72], re: [0.2, -0.8, -0.4], L: { at: [16, 11], turn: 20 }, R: { at: [-15, -11], turn: -30, pitch: 16 }, look: [-6, 22, -6] },
+  catch: { az: 24, twist: 20, px: -8, pz: -12, lean: -6, bend: 2, rh: [16, -30, 92], pt: [-0.5, -0.6, 0.62], out: over([-0.5, -0.6, 0.62]), hold: 40, lh: [10, 30, 64], L: { at: [18, 12], turn: 24 }, R: { at: [-20, -12], turn: -40 }, look: [-10, 0, 0] },
+  miss: { az: 40, twist: 24, px: -8, pz: -6, lean: -12, bend: -10, rh: [16, -34, 124], pt: [0, 0, 1], out: [1, 0, 0], hold: 30, lh: [8, 34, 70], re: [0.2, -0.8, -0.4], L: { at: [16, 12], turn: 30, lift: 10, pitch: -20 }, R: { at: [-16, -12], turn: -40 }, look: [-26, 24, -10] },
+  missB: { az: 54, twist: 30, px: 2, pz: -16, lean: 18, bend: 14, rh: [30, -20, 60], pt: [0, 0, 1], out: [1, 0, 0], hold: 30, lh: [20, 34, 52], re: [0.1, -0.9, -0.2], L: { at: [26, 14], turn: 40 }, R: { at: [-14, -12], turn: -20, pitch: 30 }, look: [40, -10, 0] },
+  // AT THE HEIGHT OF YOUR NECK
+  wind: { az: -36, twist: -58, px: -5, pz: -20, lean: 10, bend: 10, rh: [-16, -32, 66], pt: [-0.72, -0.66, 0.2], out: tipped([-0.72, -0.66, 0.2], 0.2), hold: 26, lh: 6, le: [0.4, 0.6, -0.5], re: [-0.8, -0.3, -0.4], L: { at: [28, 13], turn: 0 }, R: { at: [-22, -14], turn: -54 }, look: [4, -10, 10] },
+  wind2: { az: -40, twist: -64, px: -8, pz: -23, lean: 12, bend: 11, rh: [-20, -32, 66], pt: [-0.8, -0.56, 0.2], out: tipped([-0.8, -0.56, 0.2], 0.2), hold: 22, lh: 5, le: [0.4, 0.6, -0.5], re: [-0.8, -0.3, -0.4], L: { at: [28, 13], turn: 0 }, R: { at: [-22, -14], turn: -54 }, look: [6, -10, 10] },
+  side: { az: -12, twist: -18, px: 4, pz: -22, lean: 14, bend: 8, rh: [26, -34, 62], pt: [0.3, -0.95, 0.04], out: tipped([0.3, -0.95, 0.04]), hold: 12, lh: 2, L: { at: [36, 13], turn: 6 }, R: { at: [-24, -13], turn: -44, pitch: 14 }, look: [0, -12, 0] },
+  sweep: { az: 8, twist: 14, px: 9, pz: -23, lean: 15, bend: 8, rh: [46, -4, 62], pt: [0.99, 0.02, 0.04], out: tipped([0.99, 0.02, 0.04]), hold: 12, lh: 2, L: { at: [38, 13], turn: 12 }, R: { at: [-26, -12], turn: -36, pitch: 24 }, look: [0, -12, 0] },
+  swept: { az: 40, twist: 46, px: 10, pz: -21, lean: 16, bend: 8, rh: [26, 40, 62], pt: [0.1, 0.99, 0.05], out: tipped([0.1, 0.99, 0.05]), hold: 12, lh: 2, le: [-0.6, 0.5, -0.4], L: { at: [38, 13], turn: 30 }, R: { at: [-20, -18], turn: -10, pitch: 34 }, look: [20, -12, 0] },
+  round: { az: 62, twist: 56, px: 6, pz: -17, lean: 12, bend: 8, rh: [2, 38, 64], pt: [-0.62, 0.76, 0.16], out: tipped([-0.62, 0.76, 0.16]), hold: 16, lh: 4, le: [-0.6, 0.3, -0.4], L: { at: [36, 13], turn: 40 }, R: { at: [-16, -18], turn: 6, pitch: 38 }, look: [40, -10, 0] },
+  // HIS OWN GALLOWS ON HIM
+  under0: { az: -6, twist: -4, px: -4, pz: -8, lean: -16, bend: -12, rh: [16, -13, 126], pt: [0, 0, 1], out: [1, 0, 0], hold: 40, lh: [20, 14, 130], le: [0.5, 0.5, -0.5], re: [0.5, -0.5, -0.5], L: { at: [20, 13], turn: 16 }, R: { at: [-20, -13], turn: -30 }, look: [0, 40, 0] },
+  under: { az: 10, twist: -8, px: -10, pz: -36, lean: 26, bend: 30, hunch: 16, rh: [34, -12, 26], pt: [0, 0, 1], out: [1, 0, 0], hold: 40, lh: [36, 16, 24], le: [-0.4, 0.7, 0.2], re: [-0.4, -0.7, 0.2], L: { at: [22, 14], turn: 20 }, R: { at: [-26, -13], turn: -30, pitch: 62 }, look: [0, -34, 0] },
+  underB: { az: 10, twist: 4, px: -8, pz: -31, lean: 14, bend: 18, hunch: 14, rh: [34, -13, 32], pt: [0, 0, 1], out: [1, 0, 0], hold: 40, lh: [32, 18, 60], le: [-0.4, 0.7, 0.2], re: [-0.4, -0.7, 0.2], L: { at: [22, 14], turn: 20 }, R: { at: [-26, -13], turn: -30, pitch: 62 }, look: [0, 0, 6] },
+} satisfies Record<string, Hold>;
+
+type Ease = 'in' | 'out' | 'io' | 'lin' | 'hold';
+type K = readonly [number, keyof typeof S | 'G' | 'R', Ease?];
+export interface HfMove {
+  /** Pictures, so many a second; whether it goes round. */
+  n: number; fps: number; loop?: boolean;
+  keys: readonly K[];
+  /** The axe is not in his hands (from then on). */
+  free?: boolean | number;
+  /** The air he goes through: from when to when, along his front and his left, and how much his coat is laid out. */
+  air?: readonly (readonly [number, number, number, number, number, number])[];
+  /** When the blade's own path is seen behind it. */
+  sweep?: readonly [number, number];
+  /** Where and when it bites the floor. */
+  bite?: readonly [number, number];
+  eyes?: number;
+  more?: (b: Solid7, m: Moment, i: number) => void;
+}
+const stoneAt = (y: number): V3 => { const p = S.sit as Hold, e: Axe = { butt: at3(p.rh, norm(p.pt), -62), pt: norm(p.pt), out: sq(p.out, norm(p.pt)) }; return at3(onBlade(e, y, 1), e.out, 6); };
+const HONE_N = 14;
+/** The stone on his edge, picture `i` of the round: drawn from the beard to the upper corner, lifted, and back. */
+const honeY = (i: number): readonly [number, number] => (i < 9 ? [-0.7 + (1.5 * i) / 8, 0] : [0.8 - (1.5 * (i - 8)) / 6, 9]);
+const NEW: Readonly<Record<string, HfMove>> = {
+  stroke: { n: 32, fps: 24, keys: [[0, 'R'], [0.26, 'coil', 'io'], [0.6, 'up', 'io'], [0.7, 'top', 'in'], [0.78, 'hit', 'lin'], [0.86, 'thru', 'lin'], [0.98, 'past', 'out'], [1.1, 'past', 'hold'], [1.32, 'R', 'io']], air: [[0.62, 0.98, -1500, -500, 0.45, 0]], sweep: [0.66, 1.0], bite: [0.78, 1.1] },
+  strokeD: { n: 26, fps: 24, keys: [[0, 'R'], [0.34, 'dcoil', 'io'], [0.66, 'dcoil', 'hold'], [0.76, 'dhit', 'in'], [0.88, 'dpast', 'out'], [1.06, 'R', 'io']], air: [[0.66, 0.9, -900, -300, 0.2, 0]], sweep: [0.68, 0.86], bite: [0.76, 0.6] },
+  kick: { n: 20, fps: 20, keys: [[0, 'R'], [0.24, 'kick0', 'io'], [0.4, 'kick', 'in'], [0.56, 'kick', 'hold'], [0.96, 'R', 'io']], air: [[0.24, 0.6, -1300, 0, 0.55, 0]] },
+  bit: { n: 12, fps: 14, loop: true, keys: [[0, 'bit0'], [0.21, 'bit1', 'io'], [0.43, 'bit0', 'io'], [0.64, 'bit1', 'io'], [0.857, 'bit0', 'io']], eyes: 1.6, more: (b, m, i) => { const s = m.s; skull(b, at3(lerp3(s.handL, s.elbowL, 0.12), [0, 0, 1], 3, [1, 0, 0], 9), norm([-0.6, -0.7, -0.1]), [0.1, 0, 1], 11, i % 3 === 1 ? 0.35 : 0.8, 3); } },
+  spring: { n: 12, fps: 20, keys: [[0, 'R'], [0.2, 'spring', 'io'], [0.32, 'soar', 'in'], [0.6, 'runA', 'io']], air: [[0.24, 0.6, -900, 0, 0.6, 0]] },
+  run: { n: 8, fps: 16, loop: true, keys: [[0, 'runA'], [0.125, 'runB', 'io'], [0.25, 'runC', 'io'], [0.375, 'runD', 'io'], [0.5, 'runA', 'io']], air: [[-9, 9, -1900, 0, 0.85, 0]] },
+  leap: { n: 40, fps: 24, keys: [[0, 'runA'], [0.22, 'leap', 'io'], [0.56, 'leap', 'hold'], [0.66, 'slam', 'in'], [0.92, 'slam', 'hold'], [1.24, 'haulB', 'io'], [1.62, 'R', 'io']], air: [[0, 0.62, -1500, 0, 0.7, 300]], sweep: [0.57, 0.76], bite: [0.66, 1.5], eyes: 1.5 },
+  haul: { n: 10, fps: 12, loop: true, keys: [[0, 'haulB'], [0.36, 'haulA', 'io'], [0.56, 'haulA', 'hold'], [0.833, 'haulB', 'io']] },
+  hone: { n: HONE_N, fps: 14, loop: true, keys: [], more: (b, m, i) => {
+    const e = norm(S.sit.pt as V3), q = sq(S.sit.out as V3, e), g = b.stuff({ ramp: ramp7('#24223a', '#34324c', '#5e5b7c', '#8884a4', '#aaa6c0', '#c8c4d4', '#e4e0e8'), gain: 1.2 }), way = at3(e, q, -honeY(i)[0] * 0.8), w = norm(way), x = sq([0, 0, 1], w);
+    b.block('stone', g, at3(m.s.handL, q, -3.4), mul(w, 9), mul(x, 2.6), mul(cross(w, x), 2.6));
+    const o = b.stuff({ ramp: ramp7('#1c1028', '#34203a', '#583840', '#865648', '#b27c58', '#d8a878', '#f4d6a4'), gain: 1.4, edge: true, whole: 5 }), rg = (z: number, r: number): V3[] => ring([-9, 1, z], [r, 0, 0], [0, r * 1.15, 0], 8, undefined, 22);
+    b.loft('hisblock', o, [rg(0, 19), rg(3, 17.5), rg(17, 16.5), rg(20, 17.5)], { cap: [true, true] });
+  } },
+  cast: { n: 18, fps: 24, keys: [[0, 'R'], [0.3, 'cast0', 'io'], [0.42, 'cast0', 'hold'], [0.54, 'cast', 'in'], [0.75, 'gB', 'io']], free: 0.52, air: [[0.42, 0.7, -900, -300, 0.3, 0]], sweep: [0.44, 0.52] },
+  chase: { n: 8, fps: 15, loop: true, keys: [[0, 'gA'], [0.133, 'gB', 'io'], [0.267, 'gC', 'io'], [0.4, 'gD', 'io'], [0.533, 'gA', 'io']], free: true, air: [[-9, 9, -1300, 0, 0.5, 0]], eyes: 1.6 },
+  claw: { n: 14, fps: 20, keys: [[0, 'gB'], [0.2, 'claw0', 'io'], [0.34, 'claw0', 'hold'], [0.44, 'claw', 'in'], [0.7, 'gB', 'io']], free: true, air: [[0.34, 0.56, -900, -300, 0.35, 0]], eyes: 1.6 },
+  reach: { n: 6, fps: 15, loop: true, keys: [[0, 'reachA'], [0.2, 'reachA', 'io'], [0.4, 'reachA', 'io']], free: true, eyes: 1.4 },
+  caught: { n: 10, fps: 24, keys: [[0, 'catch'], [0.16, 'catch', 'hold'], [0.41, 'R', 'io']] },
+  miss: { n: 16, fps: 20, keys: [[0, 'reachA'], [0.1, 'miss', 'out'], [0.36, 'miss', 'hold'], [0.56, 'missB', 'io'], [0.8, 'gB', 'io']], free: true, eyes: 1.6 },
+  neck: { n: 44, fps: 24, keys: [[0, 'R'], [0.36, 'wind', 'io'], [0.94, 'wind2', 'io'], [1.02, 'side', 'in'], [1.08, 'sweep', 'lin'], [1.16, 'swept', 'lin'], [1.26, 'round', 'out'], [1.44, 'round', 'hold'], [1.8, 'R', 'io']], air: [[0.96, 1.3, -300, 1300, 0.4, 0]], sweep: [0.97, 1.28], eyes: 1.6 },
+  under: { n: 20, fps: 12, keys: [[0, 'under0'], [0.12, 'under', 'in'], [0.6, 'underB', 'io'], [0.9, 'under', 'io'], [1.2, 'underB', 'io'], [1.65, 'gB', 'io']], free: true, eyes: 1.8 },
+};
+/** Of today's, with the new blade in them. */
+const SAME = ['idle', 'walk', 'setOff', 'halt', 'reel', 'heavy', 'dashL', 'dashR', 'die'] as const;
+export const HF_LISTS: readonly string[] = [...SAME, ...Object.keys(NEW)];
+export const HF_MOVES: Readonly<Record<string, { n: number; fps: number }>> = { ...Object.fromEntries(SAME.map((l) => [l, { n: HA_MOVES[l].n, fps: HA_MOVES[l].fps }])), ...NEW };
+export const HF_LOOPS = ['idle', 'walk', ...Object.keys(NEW).filter((l) => NEW[l].loop)];
+
+const footLift = (h: Foot): number => h.lift ?? 0;
+const plantsOf = (k: K): readonly [Foot, Foot] => { const h = (k[1] === 'R' || k[1] === 'G' ? G : S[k[1]]) as Hold; return [h.L, h.R]; };
+const ezz = (v: number): number => { const k = Math.max(0, Math.min(1, v)); return k * k * (3 - 2 * k); };
+/** His feet between two keys: one that goes elsewhere is lifted on the way; one that stays, stays. */
+function feetAt(keys: readonly K[], t: number): Partial<Bones> {
+  let i = 0;
+  while (i < keys.length - 2 && t > keys[i + 1][0]) i++;
+  const a = plantsOf(keys[i]), b = plantsOf(keys[Math.min(i + 1, keys.length - 1)]), t0 = keys[i][0], t1 = keys[Math.min(i + 1, keys.length - 1)][0], u = ezz((t - t0) / Math.max(1e-6, t1 - t0));
+  const mix = (p: Foot, q: Foot): { p: Plant; lift: number } => {
+    const d = Math.hypot(q.at[0] - p.at[0], q.at[1] - p.at[1]), up = footLift(p) + (footLift(q) - footLift(p)) * u;
+    return { p: { at: [p.at[0] + (q.at[0] - p.at[0]) * u, p.at[1] + (q.at[1] - p.at[1]) * u], turn: p.turn + (q.turn - p.turn) * u, pitch: (p.pitch ?? 0) + ((q.pitch ?? 0) - (p.pitch ?? 0)) * u } as Plant, lift: Math.max(up, d > 3 ? Math.min(9, d * 0.35) * Math.sin(Math.PI * u) : 0) };
+  };
+  const L = mix(a[0], b[0]), Rr = mix(a[1], b[1]);
+  return { ...footOn(B, 'L', L.p, L.lift), ...footOn(B, 'R', Rr.p, Rr.lift) };
+}
+const tallOf = (s: Skeleton, m: Moment): Skeleton => {
+  const a = axe2Of(s, m.q), on = (p: V3): number => { const k = Math.max(0, Math.min(1, (len(sub(p, at3(a.butt, s.point, dot(sub(p, a.butt), s.point)))) - 2.6) / 14)); return 1 - k * k * (3 - 2 * k); };
+  return tall(s, m.q as unknown as Bones, on(s.handL), on(s.handR));
+};
+const MOTIONS = new Map<string, MobMove>();
+function motionOf(list: string): MobMove {
+  const have = MOTIONS.get(list);
+  if (have) return have;
+  const d = NEW[list];
+  let mv: MobMove;
+  if (list === 'hone') {
+    const p = S.sit as Hold, feet = { ...footOn(B, 'L', p.L), ...footOn(B, 'R', p.R) };
+    mv = { name: 'f:hone', rest: R, feet: () => feet, motion: { loop: 0, keys: Array.from({ length: HONE_N + 1 }, (_, i) => { const [y, up] = honeY(i % HONE_N), q = sq(p.out, norm(p.pt)); return { at: i / d.fps, pose: handsOf({ ...p, twist: (p.twist ?? 0) - 6 * y, bend: (p.bend ?? 0) + 3 * y, lh: at3(stoneAt(y), q, up) }), ease: 'lin' } as Key3; }) } } as MobMove;
+  } else {
+    const keys = d.keys.map(([at, name, ease]) => ({ at, pose: name === 'R' ? {} : handsOf(name === 'G' ? G : (S[name] as Hold)), ease: ease ?? 'io' }) as Key3);
+    mv = { name: `f:${list}`, rest: R, feet: (t: number) => feetAt(d.keys, d.loop ? ((t % (d.n / d.fps)) + d.n / d.fps) % (d.n / d.fps) : t), motion: axed({ keys, ...(d.loop ? { loop: 0 } : {}) } as MobMove['motion'], R) };
+  }
+  MOTIONS.set(list, mv);
+  return mv;
+}
+function poseAt(list: string, t: number): Moment { const m = momentOf(HEADSMAN_2, motionOf(list), t); return { ...m, s: tallOf(m.s, m) }; }
+const FROM_IDLE = new Set(['stroke', 'strokeD', 'kick', 'spring', 'cast', 'neck']);
+function clothFor(list: string): Hung[] {
+  const d = NEW[list], idle = hungOf('idle')[0], air = d.air ?? [], ends = d.keys.length ? d.keys[d.keys.length - 1][1] === 'R' : false;
+  const at = (t: number): readonly [number, V3, number] => { let k = 0, w: V3 = [0, 0, 0]; for (const [a, b, x, y, , z] of air) { const u = t < a || t > b ? 0 : a < -5 ? 1 : Math.sin(((t - a) / (b - a)) * Math.PI); w = add(w, [x * u, y * u, z * u]); } for (const [a, b, , , r] of air) { const u = a < -5 ? 1 : ezz((t - a + 0.03) / (0.4 * (b - a))) * (1 - ezz((t - b + 0.04) / 0.3)); k = Math.max(k, u * r); } return [k, w, 0]; };
+  return clothOf(`f:${list}`, HEADSMAN_2, motionOf(list), { n: d.n, fps: d.fps, loop: !!d.loop, bones: tallOf, ...(FROM_IDLE.has(list) ? { from: idle } : {}), ...(ends && !d.loop ? { to: idle } : {}), ...(air.length ? { wind: (t: number) => at(t)[1], rush: (t: number) => { const [k, w] = at(t); return [k, norm([w[0], w[1], 0], [-1, 0, 0])] as const; } } : {}) });
+}
+const axOf = (m: Moment): Axe => { const a = axe2Of(m.s, m.q); return { butt: a.butt, pt: m.s.point, out: a.out }; };
+
+// --- WHAT THE BLADE HAS SWEPT ----------------------------------------------------------------------------------------------------------------------------------
+const h2 = (c: string): RGB => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) as unknown as RGB;
+const SHEET = ['#f6f4fa', '#c8c8de', '#9494ba', '#5e5f92', '#3a3a6c'].map(h2), RIM = ['#ffc8d8', '#ff4f8a', '#c0286c', '#7a1a5c'].map(h2);
+/** The sheet the edge itself has swept, from horn to horn: whole and white at the blade, torn to long rags the further back; behind him where the blade was. */
+function sweepBehind(px: Px, dr: Drawn7, st: Stage, way: (b: number) => Axe, span: number, seed: number): void {
+  const W = px.w, H = px.h, N = 30, U = 60, at = Array.from({ length: N + 1 }, (_, i) => way((span * i) / N)), P = at.map((a) => Array.from({ length: U + 1 }, (_, j) => mul(onBlade(a, -1 + (2 * j) / U, 1), HF_K)));
+  const gone = [0];
+  for (let i = 1; i <= N; i++) gone.push(gone[i - 1] + len(sub(P[i][U >> 1], P[i - 1][U >> 1])));
+  const all = Math.min(250, gone[N]);
+  if (all < 14) return;
+  const z = new Float32Array(W * H).fill(-Infinity);
+  for (let i = 0; i < N; i++) {
+    const steps = Math.max(1, Math.ceil((gone[i + 1] - gone[i]) * 1.3));
+    for (let q = 0; q < steps; q++) {
+      const f = q / steps, k = (gone[i] + (gone[i + 1] - gone[i]) * f) / all;
+      if (k > 1) return;
+      for (let j = 0; j <= U; j++) {
+        const u = j / U, rag = 0.6 * hash(Math.floor(u * 13), Math.floor(k * 2.4 + 0.6 * hash(Math.floor(u * 13), 3, seed)), seed) + 0.4 * hash(Math.floor(u * 30), Math.floor(k * 5), seed + 2), stay = 0.96 - k * 1.3 + (rag - 0.55) * 0.95;
+        if (stay < 0.3 || k < 0.03) continue;
+        const p = lerp3(P[i][j], P[i + 1][j], f), [x, y] = st.at(p), X = Math.floor(x), Y = Math.floor(y);
+        if (X < 1 || Y < 1 || X >= W - 1 || Y >= H - 1) continue;
+        const o = Y * W + X, d = st.near(p);
+        if (d < z[o] || (dr.stuff[o] >= 0 && dr.z[o] > d - 0.5)) continue;
+        // (it thins as it goes: dots left out, in the game's own dots)
+        if (stay < 0.62 && ((X >> 1) + (Y >> 1)) % 2) continue;
+        z[o] = d;
+        const c = u > 0.965 && stay > 0.45 ? RIM[Math.min(3, Math.floor(k * 4))] : SHEET[Math.min(4, Math.max(0, Math.floor((1 - stay) * 5.8 + k * 1.2)))];
+        px.d[o * 4] = c[0]; px.d[o * 4 + 1] = c[1]; px.d[o * 4 + 2] = c[2]; px.d[o * 4 + 3] = 255;
+      }
+    }
+  }
+}
+
+// --- A PICTURE --------------------------------------------------------------------------------------------------------------------------------------------------
+export interface HfLight { x: number; y: number; r: number; color: string; a: number }
+/** `points`: where in the picture (dots from his floor point) the middle of his edge, the foot of his haft and his left hand are. */
+export interface HfPic { px: Px; lights: HfLight[]; points: { edge: [number, number] | null; hand: [number, number] } }
+function grown(b: Solid7): void {
+  for (const q of b.tris) (q as { p: unknown }).p = q.p.map((p) => mul(p, HF_K));
+  for (const s of b.stuffs) if (s.whole) s.whole *= HF_K;
+  for (const g of b.glows) { g.a = mul(g.a, HF_K); g.b = mul(g.b, HF_K); g.r *= HF_K; }
+}
+export function paintHfAt(list: string, i: number, side: WuSide): HfPic {
+  const { w, h, ax, ay } = HF_CANVAS, st = stage(EIGHT_VIEW[side], ax, ay, { w, h }), d = NEW[list];
+  let g: Built, m: Moment, axe: Axe | null, t = 0, eyes = 1;
+  const fit = (b: Built): Built => { if (b.axe) newBlade(b.b, { butt: b.axe.butt, pt: b.axe.pt, out: b.axe.out }); else newBlade(b.b, null); grown(b.b); return b; };
+  let still: Built | null = null;
+  if (!d) {
+    const q = builtAt(list, i, st);
+    g = q.g; m = q.m; axe = g.axe ? { butt: g.axe.butt, pt: g.axe.pt, out: g.axe.out } : null; fit(g);
+    if (list === 'idle' && i) still = fit(builtAt('idle', 0, st).g);
+  } else {
+    t = i / d.fps; m = poseAt(list, t); eyes = d.eyes ?? 1;
+    const free = d.free === true || (typeof d.free === 'number' && t >= d.free), x: HaExtra = { eyes, axe: free ? null : undefined, curl: free ? 0.15 : 0.45 };
+    g = buildHa(m, clothFor(list)[i], x, st.eye); axe = free ? null : axOf(m);
+    newBlade(g.b, axe); d.more?.(g.b, m, i); grown(g.b);
+  }
+  const { px, dr } = paintHa(g, st, still, ENEMY_RIM, HF_CANVAS);
+  if (d?.sweep && t >= d.sweep[0] && t <= d.sweep[1] + 0.05 && axe) { const back = Math.min(0.16, t - d.sweep[0] + 0.02), done = Math.max(0, t - d.sweep[1]); if (back > 0.01) sweepBehind(px, dr, st, (b) => axOf(poseAt(list, Math.max(0, t - b))), back, 3 + done); }
+  if (d?.bite && axe && t >= d.bite[0] - 1e-6 && t < d.bite[0] + 0.42) { const a = axOf(poseAt(list, d.bite[0])), p = mul(onBlade(a, 0.4, 1), HF_K); biteAt(px, dr, st, [p[0], p[1], 0.5], [0.8, 0, 0], t - d.bite[0], d.bite[1]); }
+  const lights: HfLight[] = g.eyes.map((e) => mul(e, HF_K)).filter((e) => st.near(e) > st.near(mul(m.s.head, HF_K)) - 6).map((e) => { const [X, Y] = st.at(e); return { x: Math.round(X * 50) / 100, y: Math.round(Y * 50) / 100, r: 2.4, color: '#ff4f8a', a: 0.3 }; });
+  const at = (p: V3): [number, number] => { const [x, y] = st.at(mul(p, HF_K)); return [Math.round(x - ax), Math.round(y - ay)]; };
+  return { px, lights: list === 'die' ? [] : lights, points: { edge: axe ? at(onBlade(axe, -0.3, 1)) : null, hand: at(m.s.handL) } };
+}
+
+// --- THINGS OF HIS ALONE (one picture each, seen as the yard is) ---------------------------------------------------------------------------------------------------
+/** A solid by itself: its picture, and where its floor point is in it. */
+export function paintThing(b: Solid7, side: WuSide, k = HF_K): { px: Px; ax: number; ay: number } {
+  for (const q of b.tris) (q as { p: unknown }).p = q.p.map((p) => mul(p, k));
+  for (const s of b.stuffs) if (s.whole) s.whole *= k;
+  for (const g of b.glows) { g.a = mul(g.a, k); g.b = mul(g.b, k); g.r *= k; }
+  const w = 360, h = 320, ax = 180, ay = 200, st = stage(EIGHT_VIEW[side], ax, ay, { w, h });
+  const { px } = paintHa({ b, axe: null, eyes: [] }, st, null, ENEMY_RIM, { w, h, ax, ay });
+  return { px, ax, ay };
+}
+/** The thrown axe, flat, `deg` round, its middle over its floor point. */
+export function axeSpun(deg: number): Solid7 { const a = (deg * Math.PI) / 180, pt: V3 = [Math.cos(a), Math.sin(a), 0], out: V3 = [Math.sin(a), -Math.cos(a), 0]; return axeAlone({ butt: mul(pt, -70), pt, out: norm([out[0], out[1], 0.15]) }); }

@@ -65,6 +65,7 @@ const ReapRules := preload("res://scripts/meldsreap_rules.gd")
 const PrizeCarry := preload("res://scripts/prize_carry.gd")
 const Headsman := preload("res://scripts/headsman.gd")
 const HeadsmanAnew := preload("res://scripts/headsman_anew.gd")
+const HeadsmanFight := preload("res://scripts/headsman_fight.gd")
 const Amalgam := preload("res://scripts/amalgam.gd")
 const Chained := preload("res://scripts/chained.gd")
 const ChainedRare := preload("res://scripts/chained_rare.gd")
@@ -567,7 +568,7 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 			max_life = maxf(1.0, roundf(max_life * lk))
 			life = maxf(1.0, roundf(life * lk))
 	if BOSS_AI.has(kind):
-		h2 = BOSS_AI[kind].new()
+		h2 = HeadsmanFight.new() if kind == "headsman" and HeadsmanFight.on() else BOSS_AI[kind].new()
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
 		if h2.has_method("begun"):
 			h2.begun(self)
@@ -2940,7 +2941,10 @@ func _show() -> void:
 	if kind == "fleshmancer" or FleshAnew.anew(art):
 		FleshAnew.dress(_sprite, art, _list)
 	if kind == "headsman":
-		HeadsmanAnew.dress(_sprite, art)
+		if art.name == HeadsmanFight.DRAWN:
+			h2.dress(self, _sprite)
+		else:
+			HeadsmanAnew.dress(_sprite, art)
 	_sprite.texture = f["tex"]
 	_sprite.offset = f["offset"]
 	if FleshAnew.anew(art):
