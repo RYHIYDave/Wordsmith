@@ -11,8 +11,8 @@ const LEAN := Vector2(150, -150)
 const STILLS := {
 	"stand": ["stand", -0.35, Vector3(-4.4, 0, 3.6)],
 	"drawn": ["drawn", -0.35, Vector3(-4.4, 0, 3.6)],
-	"wave": ["fallen", 0.0, Vector3(-4.3, 0, 5.0)],
-	"over": ["slam@1.24", -0.35, Vector3(-4.2, 0, 3.4)],
+	"wave": ["fallen", 0.0, Vector3(-4.0, 0, 5.0)],
+	"over": ["slam@1.42", -0.35, Vector3(-4.2, 0, 3.4)],
 	"sweep": ["sweep@1.29", -0.5, Vector3(-3.6, 0, 5.0)],
 	"spent": ["spent", -0.35, Vector3(-3.4, 0, 4.3)],
 }
@@ -48,6 +48,9 @@ func run(main, hero, dir: String) -> void:
 	hero._cam.zoom = Vector2(FAR, FAR)
 	hero.world = s.world_of(Vector3(-4.4, 0, 3.6))
 	hero.home = hero.world
+	if main._arg("cost") == "1":
+		await _cost(main, s)
+		return
 	if main._arg("film") == "1":
 		await _film(main, hero, s, dir)
 		return
@@ -69,7 +72,7 @@ func run(main, hero, dir: String) -> void:
 		s.wave["h"] = 0.0
 		D.climb = 1.0
 		if k == "wave":
-			s.wave = {"on": true, "z": 0.4, "h": 4.5, "curl": 1.0}
+			s.wave = {"on": true, "z": -0.6, "h": 5.0, "curl": 1.0}
 			s.film = 0.9
 		elif k == "spent":
 			s.film = 0.55
@@ -174,9 +177,9 @@ func _film(main, hero, s, dir: String) -> void:
 		await _run_to(Vector3(-4.2, 0, 3.9))
 		print("FLOOD slam at %d" % Engine.get_process_frames())
 		s.play("slam")
-		await _until(0.95)
+		await _until(1.15)
 		await _run_to(Vector3(-1.2, 0, 5.9), 0.85)
-		await _until(1.8)
+		await _until(2.0)
 		await _run_to(Vector3(-0.6, 0, 4.4), 0.8)
 		hero.face = Vector2(-0.7, -0.7)
 		hero.auto_attack = true
@@ -195,7 +198,7 @@ func _film(main, hero, s, dir: String) -> void:
 		print("FLOOD wave at %d" % Engine.get_process_frames())
 		s.play("wave")
 		await _until(2.9)
-		await _run_to(Vector3(-4.3, 0, 3.6), 1.6)
+		await _run_to(Vector3(-4.0, 0, 3.6), 2.6)
 		while s.act == "wave":
 			await _step()
 		await _run_to(Vector3(-2.2, 0, 4.3), 1.2)
@@ -223,3 +226,42 @@ func _film(main, hero, s, dir: String) -> void:
 		s.play("death")
 		await _until(11.6)
 	print("FLOOD DONE at %d" % Engine.get_process_frames())
+
+
+## WHAT IT COSTS (`--cost=1`): milliseconds a picture with it and without it, on this machine; its script's own share; triangles.
+func _cost(main, s) -> void:
+	s.held = ""
+	for k in ["standing", "in the wave"]:
+		if k != "standing":
+			s.held = "fallen"
+			s.film = 0.9
+			s.wave = {"on": true, "z": 0.0, "h": 5.0, "curl": 1.0}
+		await main._wait(1.0)
+		var on := await _pace(main)
+		var own := Time.get_ticks_usec()
+		for i in 60:
+			s._solve(1.0 / 60.0)
+		own = Time.get_ticks_usec() - own
+		var tri: int = s._view.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)
+		var calls: int = s._view.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
+		s.process_mode = Node.PROCESS_MODE_DISABLED
+		s._view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		s._near.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		for n in [s._lay, s._near_lay, s._floor]:
+			n.visible = false
+		var off := await _pace(main)
+		s.process_mode = Node.PROCESS_MODE_INHERIT
+		s._view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		for n in [s._lay, s._near_lay, s._floor]:
+			n.visible = true
+		print("FLOOD COST %s: %.1f ms a picture with it, %.1f without: %.1f its own, of them %.2f its script; %d triangles, %d draws, into %d x %d" % [k, on, off, on - off, own / 60000.0, tri, calls, s._view.size.x, s._view.size.y])
+	print("FLOOD DONE")
+
+
+func _pace(main) -> float:
+	for i in 5:
+		await main.get_tree().process_frame
+	var t0 := Time.get_ticks_usec()
+	for i in 60:
+		await main.get_tree().process_frame
+	return (Time.get_ticks_usec() - t0) / 60000.0

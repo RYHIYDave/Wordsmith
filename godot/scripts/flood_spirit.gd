@@ -7,23 +7,18 @@
 ##   ITS MOVES: `ACTS`, named poses at their times; `play(name)`; `struck` tells the frame a blow lands. Measures: tiles. The room it
 ##     thinks in: x right on the screen, y up, z toward the eye; its own: x its left hand's side as it faces us, z the way it faces.
 ##   IN FRONT OF THE HERO: what of it is nearer than he is is drawn again over him, in a small window round him (`_near`).
-extends Node2D
+extends "res://scripts/drawn_alive.gd"
 
 ## PICTURES FIRST: off until the yes.
 static var FLOOD := false
 
-const Iso := preload("res://scripts/iso.gd")
 const W := preload("res://scripts/flood_water.gd")
 const Packed := preload("res://scripts/packed.gd")
 const DIR := "res://assets/flood/"
-const TILE := 45.254834
-const UP := 39.191836
-const DOWN := 22.627417
 ## the drawing's size, and where the middle of its foot lies in it
 const SIZE := Vector2i(1120, 800)
 const FOOT := Vector2i(560, 560)
-const WIN := 224
-const DROPS := 1400
+const DROPS_MOST := 1400
 const PAST := 32
 const HALL := 8.2
 
@@ -92,17 +87,16 @@ const POSES := {
 }
 ## THE MOVES: [when (s), pose, how it gets there (io eased both ways, in gathering speed, out losing it, lin)]; `hit` when it lands.
 const ACTS := {
-	"slam": {"long": 2.9, "hit": 1.4, "keys": [[0.0, "stand", "io"], [0.85, "over", "io"], [1.2667, "over_b", "io"], [1.3333, "over_mid", "lin"], [1.4, "down", "lin"], [1.6, "sunk", "out"], [2.05, "sunk", "io"], [2.9, "stand", "io"]]},
+	"slam": {"long": 3.2, "hit": 1.6, "keys": [[0.0, "stand", "io"], [0.95, "over", "io"], [1.4667, "over_b", "io"], [1.5333, "over_mid", "lin"], [1.6, "down", "lin"], [1.8, "sunk", "out"], [2.3, "sunk", "io"], [3.2, "stand", "io"]]},
 	"sweep": {"long": 3.2, "hit": 1.3, "keys": [[0.0, "stand", "io"], [0.95, "coil", "io"], [1.1667, "coil", "io"], [1.3, "reap", "lin"], [2.1, "reaped", "out"], [3.2, "round", "io"]]},
 	"throw": {"long": 2.9, "hit": 1.6333, "keys": [[0.0, "stand", "io"], [0.5, "pluck", "io"], [0.72, "pluck", "io"], [1.2, "heave", "io"], [1.5333, "heave", "io"], [1.6333, "hurl", "lin"], [1.8, "hurled", "out"], [2.1, "hurled", "io"], [2.9, "stand", "io"]]},
 	"hurt": {"long": 0.95, "hit": 0.0, "keys": [[0.0, "stand", "io"], [0.09, "reel", "out"], [0.3, "reel", "io"], [0.95, "stand", "io"]]},
-	"wave": {"long": 6.6, "hit": 3.0, "keys": [[0.0, "stand", "io"], [1.3, "drawn", "io"], [2.05, "drawn", "io"], [2.5, "fallen", "in"], [4.95, "fallen", "lin"], [5.0, "fallen", "lin"], [5.9, "spent", "out"], [6.6, "spent", "io"]]},
+	"wave": {"long": 7.4, "hit": 3.95, "keys": [[0.0, "stand", "io"], [1.3, "drawn", "io"], [2.05, "drawn", "io"], [2.5, "fallen", "in"], [5.75, "fallen", "lin"], [6.7, "spent", "io"], [7.4, "spent", "io"]]},
 	"rest": {"long": 3.6, "hit": 0.0, "keys": [[0.0, "spent", "io"], [2.4, "spent", "io"], [3.6, "stand", "io"]]},
 	"death": {"long": 12.0, "hit": 0.0, "keys": [[0.0, "stand", "io"], [0.12, "reel", "out"], [0.9, "last", "io"], [1.5, "last", "io"], [2.15, "gone", "in"], [12.0, "gone", "io"]]},
 }
 
 var canyon = null
-var hero = null
 var act := ""
 var t := 0.0
 var yaw := 0.0
@@ -110,28 +104,20 @@ var yaw := 0.0
 var held := ""
 ## (it turns itself to face him, slowly, between its moves and as it winds up)
 var tracks := false
-var now := 0.0
 ## (a move stopped at a moment of it, for its pictures: < 0 never)
 var stop := -1.0
 var P := {}
 var bones := {}
 var _mesh := {}
-var _part := {}
-var _mats: Array = []
-var _view: SubViewport
-var _near: SubViewport
-var _near_cam: Camera3D
-var _lay: Sprite2D
-var _near_lay: Sprite2D
 var _floor: Polygon2D
-var _drops: MultiMesh
-var _next := 0
 var _past: ImageTexture
 var _hist: Array = []
 var _spin := 0.0
 var _turn := 0.0
 var _run := 0.0
 var _drag := Vector3.ZERO
+## how far its water is from the bones it hangs on (it comes late, runs past them, and swings back): [where, how fast] for each
+var _late := {}
 var _head_was := Vector3.INF
 var _done_hit := false
 var _wound := Vector4.ZERO
@@ -139,13 +125,11 @@ var _flash := 0.0
 var _blow := Vector3.ZERO
 var _from := {}
 var _fro := 1.0
-var _rng := RandomNumberGenerator.new()
 ## the wave: where its front is, how high, how much it curls; its gaps (where, half how wide), what stands in each
 var wave := {"on": false, "z": -6.6, "h": 0.0, "curl": 1.0}
-var gaps: Array = [Vector2(-4.3, 0.85), Vector2(4.3, 0.85)]
+var gaps: Array = [Vector2(-4.0, 0.85), Vector2(4.0, 0.85)]
 var film := 0.0
 var dry := 0.0
-var _loose: Array = []
 var _shot := {}
 
 
@@ -160,33 +144,15 @@ func set_up(D, h) -> void:
 	canyon = D
 	hero = h
 	position = Iso.to_screen(D.land["hall"]["x"], D.land["hall"]["y"]).round()
-	_view = SubViewport.new()
-	_view.size = SIZE
-	_view.transparent_bg = true
-	_view.own_world_3d = true
-	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	_view.msaa_3d = Viewport.MSAA_DISABLED
-	_view.positional_shadow_atlas_size = 0
-	add_child(_view)
-	_cam(_view, Vector2(SIZE) / 2.0 - Vector2(FOOT), SIZE.y)
-	_near = SubViewport.new()
-	_near.size = Vector2i(WIN, WIN)
-	_near.transparent_bg = true
-	_near.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	_near.positional_shadow_atlas_size = 0
-	add_child(_near)
-	_near.world_3d = _view.find_world_3d()
-	_near_cam = _cam(_near, Vector2.ZERO, WIN)
+	home = Vector2(D.land["hall"]["x"], D.land["hall"]["y"])
+	make_scene(SIZE, FOOT, D.stands, ramps_of(W.RAMPS), load(DIR + "grain.png"))
 	var data: Dictionary = JSON.parse_string(Packed.text(DIR + "solids.json"))
 	for k in data["parts"]:
 		_mesh[k] = _solid(data["parts"][k])
-	var ramps := W.ramps()
-	var grain: Texture2D = load(DIR + "grain.png")
-	set_meta("tex", [ramps, grain])
 	# (first what is solid, and the far wall of its body; then its water over them)
 	for k in ["tree_a:tree", "tree_b:tree", "bough_a:bough", "bough_b:bough", "skull:skull", "wheel:wheel", "lamp:lamp", "rail:rail", "log1:log", "log2:log", "log3:log", "wagon:wagon", "rock:rock", "rock2:rock", "bone1:bone", "bone2:bone", "barrel:barrel"]:
 		var two: PackedStringArray = k.split(":")
-		_add(two[0], _mesh[two[1]], W.SOLID, 0)
+		_add(two[0], _mesh[two[1]], SOLID, 0)
 	_add("inside", _tube_mesh(72, 48), W.tube(true), 0)
 	_add("trunk", _tube_mesh(110, 84), W.tube(false), 2)
 	_add("sleeve_a", _tube_mesh(36, 40), W.tube(false), 1)
@@ -194,12 +160,12 @@ func set_up(D, h) -> void:
 	_add("crown", _crown_mesh(), W.CROWN, 1)
 	_add("sheet_a", _grid(26, 44), W.SHEET, 3)
 	_add("sheet_b", _grid(26, 44), W.SHEET, 3)
-	_add("wave", _grid(190, 40), W.WAVE, 1)
+	_add("wave", _grid(240, 52), W.WAVE, 1)
 	for k in [["eye_a", 0.0, 0.46], ["eye_b", 0.0, 0.46], ["fire", 1.0, 0.62]]:
 		var q := QuadMesh.new()
 		q.size = Vector2(k[2] * 0.72, k[2])
 		q.center_offset = Vector3(0, 0.1, 0)
-		_add(k[0], q, W.FIRE, 0)
+		_add(k[0], q, FIRE, 0)
 		_part[k[0]].material_override.set_shader_parameter("kind", k[1])
 		_part[k[0]].material_override.set_shader_parameter("seed", _rng.randf() * 9.0)
 	var tr: ShaderMaterial = _part["trunk"].material_override
@@ -222,23 +188,7 @@ func set_up(D, h) -> void:
 	_past = ImageTexture.create_from_image(Image.create_empty(20, PAST, false, Image.FORMAT_RGBAF))
 	for s in ["a", "b"]:
 		_part["sheet_" + s].material_override.set_shader_parameter("past", _past)
-	_drops = MultiMesh.new()
-	_drops.transform_format = MultiMesh.TRANSFORM_3D
-	var q := QuadMesh.new()
-	q.size = Vector2.ONE
-	_drops.mesh = q
-	_drops.instance_count = DROPS
-	for i in DROPS:
-		_drops.set_instance_transform(i, Transform3D(Basis(Vector3.ZERO, Vector3(-99, 0.1, 0.0), Vector3.ZERO), Vector3.ZERO))
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = _drops
-	mi.material_override = _mat(W.DROPS, 4)
-	mi.custom_aabb = AABB(Vector3(-20, -5, -20), Vector3(40, 30, 40))
-	_view.add_child(mi)
-	_part["drops"] = mi
-	# laid into the game: it under him, what is nearer than he is over him; the floor's water flat under all
-	_lay = _layer(_view, 1.0)
-	_near_lay = _layer(_near, 0.0)
+	make_drops(DROPS_MOST, 4)
 	_floor = Polygon2D.new()
 	var r := Vector2(10.5 * TILE, 10.5 * DOWN)
 	_floor.polygon = PackedVector2Array([-r, Vector2(r.x, -r.y), r, Vector2(-r.x, r.y)])
@@ -246,22 +196,20 @@ func set_up(D, h) -> void:
 	var fm := ShaderMaterial.new()
 	fm.shader = Shader.new()
 	fm.shader.code = W.FLOOR
-	fm.set_shader_parameter("ramps", ramps)
-	fm.set_shader_parameter("grain", grain)
+	fm.set_shader_parameter("ramps", _ramps)
+	fm.set_shader_parameter("grain", _grain)
 	_floor.material = fm
 	D.flats.add_child(_floor)
 	_halo = Polygon2D.new()
 	_halo.polygon = PackedVector2Array([Vector2(-84, -68), Vector2(84, -68), Vector2(84, 68), Vector2(-84, 68)])
 	var hm := ShaderMaterial.new()
 	var hs := Shader.new()
-	hs.code = W.HALO
+	hs.code = HALO
 	hm.shader = hs
 	_halo.material = hm
 	_halo.visible = false
 	_halo.z_index = 2
 	add_child(_halo)
-	D.stands.add_child(_lay)
-	D.stands.add_child(_near_lay)
 	for k in ["log1", "log2", "log3", "wagon", "rock", "rock2", "bone1", "bone2", "barrel", "wave"]:
 		_part[k].visible = false
 	fx = D.get_parent().get_parent().get("fx")
@@ -270,107 +218,9 @@ func set_up(D, h) -> void:
 
 
 func _exit_tree() -> void:
-	for n in [_lay, _near_lay, _floor]:
-		if n != null and is_instance_valid(n):
-			n.queue_free()
-
-
-func _layer(v: SubViewport, edge: float) -> Sprite2D:
-	var s := Sprite2D.new()
-	s.texture = v.get_texture()
-	s.centered = false
-	var m := ShaderMaterial.new()
-	m.shader = Shader.new()
-	m.shader.code = W.LAY
-	m.set_shader_parameter("edge", edge)
-	s.material = m
-	return s
-
-
-## A camera that looks as the game does: a tile to the right TILE dots, a tile up UP, a tile nearer DOWN down.
-func _cam(v: SubViewport, off: Vector2, tall: int) -> Camera3D:
-	var c := Camera3D.new()
-	c.projection = Camera3D.PROJECTION_ORTHOGONAL
-	c.size = tall / TILE
-	c.near = 0.1
-	c.far = 120.0
-	v.add_child(c)
-	c.transform = _aim(off)
-	c.current = true
-	return c
-
-
-func _aim(off: Vector2) -> Transform3D:
-	var x := Vector3(1, 0, 0)
-	var u := Vector3(0, 0.8660254, -0.5)
-	var b := Vector3(0, 0.5, 0.8660254)
-	return Transform3D(Basis(x, u, b), x * off.x / TILE - u * off.y / TILE + b * 60.0)
-
-
-func _mat(code: String, order: int) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = Shader.new()
-	m.shader.code = code
-	m.render_priority = order
-	m.set_shader_parameter("ramps", get_meta("tex")[0])
-	m.set_shader_parameter("grain", get_meta("tex")[1])
-	_mats.append(m)
-	return m
-
-
-func _add(k: String, mesh: Mesh, code: String, order: int) -> void:
-	var n := MeshInstance3D.new()
-	n.mesh = mesh
-	n.material_override = _mat(code, order)
-	if code != W.SOLID and code != W.FIRE:
-		n.custom_aabb = AABB(Vector3(-20, -5, -20), Vector3(40, 30, 40))
-	else:
-		n.extra_cull_margin = 4.0
-	_view.add_child(n)
-	_part[k] = n
-
-
-func _solid(d: Dictionary) -> ArrayMesh:
-	var a := []
-	a.resize(Mesh.ARRAY_MAX)
-	a[Mesh.ARRAY_VERTEX] = _v3(d["pos"])
-	a[Mesh.ARRAY_NORMAL] = _v3(d["nor"])
-	a[Mesh.ARRAY_COLOR] = Marshalls.base64_to_raw(d["col"]).to_color_array()
-	a[Mesh.ARRAY_INDEX] = Marshalls.base64_to_raw(d["idx"]).to_int32_array()
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	return m
-
-
-func _v3(s: String) -> PackedVector3Array:
-	return Marshalls.base64_to_raw(s).to_vector3_array()
-
-
-## `nu` by `nv` squares; round = a tube, its last edge its first.
-func _grid(nu: int, nv: int, uv2 := Vector2.ZERO, into = null) -> ArrayMesh:
-	var a := []
-	a.resize(Mesh.ARRAY_MAX)
-	var v := PackedVector3Array()
-	var u := PackedVector2Array()
-	var w := PackedVector2Array()
-	var x := PackedInt32Array()
-	for j in nv + 1:
-		for i in nu + 1:
-			v.append(Vector3.ZERO)
-			u.append(Vector2(float(i) / nu, float(j) / nv))
-			w.append(uv2)
-	for j in nv:
-		for i in nu:
-			var o := j * (nu + 1) + i
-			x.append_array([o, o + 1, o + nu + 1, o + 1, o + nu + 2, o + nu + 1])
-	a[Mesh.ARRAY_VERTEX] = v
-	a[Mesh.ARRAY_NORMAL] = v
-	a[Mesh.ARRAY_TEX_UV] = u
-	a[Mesh.ARRAY_TEX_UV2] = w
-	a[Mesh.ARRAY_INDEX] = x
-	var m: ArrayMesh = into if into != null else ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	return m
+	super()
+	if _floor != null and is_instance_valid(_floor):
+		_floor.queue_free()
 
 
 func _tube_mesh(nu: int, nv: int) -> ArrayMesh:
@@ -409,19 +259,6 @@ func hit_at(at: Vector3, big := false) -> void:
 	for i in 90 if big else 60:
 		var v := out * _rng.randf_range(2.0, 8.5) + Vector3(_rng.randfn() * 2.6, _rng.randf_range(0.5, 6.0), _rng.randfn() * 2.6)
 		drop(at + Vector3(_rng.randfn(), _rng.randfn(), _rng.randfn()) * 0.4, v, _rng.randf_range(0.6, 1.4), _rng.randf_range(0.05, 0.16))
-
-
-func drop(at: Vector3, v: Vector3, life: float, size: float) -> void:
-	_drops.set_instance_transform(_next, Transform3D(Basis(v, Vector3(now, life, size), Vector3.ZERO), at))
-	_next = (_next + 1) % DROPS
-
-
-## A crown of water thrown up all round a place on the floor.
-func splash(at: Vector3, n: int, wide: float, high: float) -> void:
-	for i in n:
-		var a := _rng.randf() * TAU
-		var k := _rng.randf()
-		drop(at + Vector3(cos(a), 0, sin(a)) * 0.5, Vector3(cos(a) * wide * (0.4 + k), high * (1.15 - 0.8 * k) * _rng.randf_range(0.6, 1.1), sin(a) * wide * (0.4 + k)), _rng.randf_range(0.8, 1.7), _rng.randf_range(0.05, 0.19))
 
 
 static func _pose(name: String) -> Dictionary:
@@ -583,14 +420,14 @@ func _solve(dt: float) -> void:
 		var ux := up.cross(A["grip"]).normalized()
 		arms[s][1] = Transform3D(Basis(ux, up, ux.cross(up)), A["shoulder"])
 	if ride > 0.0:
-		var bob := 0.25 * sin(now * 5.0)
-		skull = skull.interpolate_with(Transform3D(Basis(Vector3.RIGHT, 0.12 + 0.12 * sin(now * 6.0)) * Basis(Vector3.BACK, 0.12 * sin(now * 3.7)), Vector3(0.0, maxf(wh * 0.86 + bob, 1.3), minf(wz + 2.9, 7.6))), ride)
+		var bob := 0.25 * sin(now * 2.3)
+		skull = skull.interpolate_with(Transform3D((Basis(Vector3.RIGHT, 0.12 + 0.12 * sin(now * 2.6)) * Basis(Vector3.BACK, 0.12 * sin(now * 1.7))).scaled(Vector3.ONE * lerpf(1.0, 1.3, minf(1.0, wh / 3.0))), Vector3(0.0, maxf(wh * 0.8 + bob, 1.3), minf(wz + 2.9, 7.6))), ride)
 		for s in ["a", "b"]:
 			var sg := 1.0 if s == "a" else -1.0
-			var claw := 0.55 + 0.25 * sin(now * 4.6 + sg)
+			var claw := 0.55 + 0.3 * sin(now * 2.4 + sg)
 			var y := Vector3(0.12 * sg, 0.42 - claw * 0.3, 0.85).normalized()
 			var z := (Vector3(0, -1, 0.35) - y * Vector3(0, -1, 0.35).dot(y)).normalized()
-			arms[s][0] = (arms[s][0] as Transform3D).interpolate_with(Transform3D(Basis(y.cross(z), y, z), Vector3(1.9 * sg, maxf(wh * 0.18, 0.5) + 0.2 * sin(now * 4.1 + sg * 2.0), minf(wz + 0.6, 5.6))), ride)
+			arms[s][0] = (arms[s][0] as Transform3D).interpolate_with(Transform3D(Basis(y.cross(z), y, z).scaled(Vector3.ONE * lerpf(1.0, 1.12, minf(1.0, wh / 3.0))), Vector3(1.55 * sg, maxf(wh * 0.18, 0.5) + 0.2 * sin(now * 4.1 + sg * 2.0), minf(wz + 0.6, 5.6))), ride)
 			arms[s][1].origin.y -= 6.0 * ride
 	bones["skull"] = skull
 	bones["trees"] = [arms["a"][0], arms["b"][0]]
@@ -630,7 +467,7 @@ func _solve(dt: float) -> void:
 		var seen := smoothstep(-0.12, 0.22, (st.basis * Vector3(0.55 * sg, 0.0, 0.83)).dot(Vector3(0, 0.5, 0.866)))
 		_part[e].material_override.set_shader_parameter("k", seen * _alive)
 		_part[e].visible = seen * _alive > 0.05
-	_water(b, body)
+	_water(b, body, dt)
 	_sheets(dt)
 	_spray(dt)
 	var L := Vector4(fire_at.x, fire_at.y, fire_at.z, P["lamp"] * _burn * (0.92 + 0.08 * sin(now * 13.0)))
@@ -649,9 +486,25 @@ var _drained := 0.0
 var _halo: Polygon2D
 
 
-func _water(b: Dictionary, body: float) -> void:
-	var chest: Vector3 = b["chest"]
-	var waist: Vector3 = b["waist"]
+## Where the water of a place is, that place being at `at` now: on a spring, so that it starts late, overshoots and settles.
+func _slow(k: String, at: Vector3, dt: float, stiff: float, most: float) -> Vector3:
+	if not _late.has(k) or float(P["body"]) < 0.15:
+		_late[k] = [at, Vector3.ZERO]
+	var l: Array = _late[k]
+	var left := minf(dt, 0.1)
+	while left > 0.0:
+		var h := minf(left, 1.0 / 120.0)
+		left -= h
+		l[1] += ((at - l[0]) * stiff - l[1] * 0.5 * sqrt(stiff)) * h
+		l[0] += l[1] * h
+	var off: Vector3 = (l[0] - at).limit_length(most)
+	l[0] = at + off
+	return l[0]
+
+
+func _water(b: Dictionary, body: float, dt: float) -> void:
+	var chest: Vector3 = _slow("chest", b["chest"], dt, 210.0, 0.75)
+	var waist: Vector3 = _slow("waist", b["waist"], dt, 75.0, 1.1)
 	var cb: Basis = b["chest_b"]
 	var fr: float = P["foot_r"]
 	var wr: float = P["waist_r"]
@@ -684,9 +537,9 @@ func _water(b: Dictionary, body: float) -> void:
 		_part[k].visible = body > 0.12
 	for s in ["a", "b"]:
 		var A: Dictionary = b[s]
-		var sh: Vector3 = A["shoulder"]
-		var el: Vector3 = A["elbow"]
-		var ha: Vector3 = A["hand"]
+		var sh: Vector3 = _slow("sh" + s, A["shoulder"], dt, 260.0, 0.45)
+		var el: Vector3 = _slow("el" + s, A["elbow"], dt, 170.0, 0.6)
+		var ha: Vector3 = _slow("ha" + s, A["hand"], dt, 230.0, 0.35)
 		var r: float = P["arm_r"] * body
 		var q := PackedVector4Array()
 		var root := chest.lerp(sh, 0.45)
@@ -772,6 +625,12 @@ func _spray(dt: float) -> void:
 		var a := _rng.randf() * TAU
 		var r: float = P["foot_r"] * _rng.randf_range(0.75, 1.0)
 		drop(Vector3(cos(a) * r, 0.3, sin(a) * r), Vector3(-sin(a) * 2.4 * P["spin"], _rng.randf_range(0.8, 2.6), cos(a) * 2.4 * P["spin"]), _rng.randf_range(0.4, 0.8), _rng.randf_range(0.04, 0.1))
+	# (and now and then the whirl's rim slaps the rock and throws a handful up)
+	if body > 0.5 and _rng.randf() < 1.9 * absf(P["spin"]) * dt:
+		var a := _rng.randf_range(-0.3, PI + 0.3)
+		var r: float = P["foot_r"] * 1.02
+		for i in 16:
+			drop(Vector3(cos(a) * r, 0.2, sin(a) * r) + Vector3(_rng.randfn(), 0, _rng.randfn()) * 0.18, Vector3(cos(a) * _rng.randf_range(0.4, 2.6) - sin(a) * 1.8, _rng.randf_range(2.0, 5.2), sin(a) * _rng.randf_range(0.4, 2.6) + cos(a) * 1.8), 1.3, _rng.randf_range(0.05, 0.13))
 	if _hist.size() > 1 and body > 0.3:
 		for i in [2, 3, 4, 7, 8, 9]:
 			var v: Vector3 = _hist[0]["v"][i]
@@ -789,10 +648,6 @@ func _spray(dt: float) -> void:
 			for sg in [-1.0, 1.0]:
 				for i in _many(110.0 * k):
 					drop(Vector3(q.x + sg * (q.y + 0.75), wave["h"] * _rng.randf_range(0.0, 0.9), wave["z"] + _rng.randf_range(-0.5, 1.2)), Vector3(-sg * _rng.randf_range(0.0, 2.2), _rng.randf_range(1.0, 4.5), _rng.randf_range(-1.0, 4.0)), _rng.randf_range(0.4, 0.8), _rng.randf_range(0.05, 0.12))
-
-
-func _many(x: float) -> int:
-	return int(x) + (1 if _rng.randf() < x - int(x) else 0)
 
 
 func _parted(x: float, more := 0.0) -> bool:
@@ -817,9 +672,11 @@ func _wave_parts() -> void:
 		m.set_shader_parameter("curl", wave["curl"])
 		m.set_shader_parameter("run", _run * 2.4)
 		m.set_shader_parameter("gaps", g)
+		m.set_shader_parameter("eye_a", _part["eye_a"].position)
+		m.set_shader_parameter("eye_b", _part["eye_b"].position)
 	# WHAT IT CARRIES, at the side of each gap: a wagon on its end; three logs jammed crosswise
 	if _loose.is_empty():
-		for k in ["log1", "log2", "log3", "wagon"]:
+		for k in ["log1", "log2", "log3", "wagon", "barrel", "bone1", "bone2", "rock2"]:
 			_part[k].visible = on
 		if on:
 			var z: float = wave["z"]
@@ -832,12 +689,14 @@ func _wave_parts() -> void:
 			_part["log1"].transform = Transform3D(Basis(Vector3.BACK, 0.28 + rock) * Basis(Vector3.RIGHT, 0.25), Vector3(x + 0.1, 2.35 * up - 3.0 * (1.0 - up), z + 1.3))
 			_part["log2"].transform = Transform3D(Basis(Vector3.BACK, -0.62 - rock) * Basis(Vector3.RIGHT, 0.4) * Basis(Vector3.UP, 2.0), Vector3(x + 0.5, 1.75 * up - 3.0 * (1.0 - up), z + 1.75))
 			_part["log3"].transform = Transform3D(Basis(Vector3.BACK, 1.3 + rock) * Basis(Vector3.RIGHT, 0.2) * Basis(Vector3.UP, 4.0), Vector3(x + 0.35, 1.25 * up - 3.0 * (1.0 - up), z + 1.0))
+			# (and lesser things, turning over in its belly: up, over and under again)
+			for e in [["barrel", -6.7, 0.0, 1.0], ["bone1", -2.5, 2.1, 1.0], ["bone2", 6.3, 4.0, 1.1], ["rock2", 2.55, 5.2, 0.5]]:
+				var w: float = now * 1.9 + e[2]
+				_part[e[0]].transform = Transform3D(Basis(Vector3(0.9, 0.2, 0.4).normalized(), w * 1.3).scaled(Vector3.ONE * e[3]), Vector3(e[1] + 0.25 * sin(w * 0.7), wave["h"] * (0.42 + 0.2 * sin(w)) * up - 2.0 * (1.0 - up), z + 0.55 + 0.45 * cos(w)))
 
 
 func _lay_in(L: Vector4) -> void:
 	_lay.material.set_shader_parameter("edge", _alive)
-	_lay.position = position + Vector2(0, -900)
-	_lay.offset = -Vector2(FOOT) + Vector2(0, 900)
 	var fm: ShaderMaterial = _floor.material
 	fm.set_shader_parameter("now", fmod(now, 256.0))
 	fm.set_shader_parameter("turn", _turn)
@@ -858,38 +717,15 @@ func _lay_in(L: Vector4) -> void:
 	if _halo.visible:
 		_halo.position = Vector2(L.x * TILE, L.z * DOWN - L.y * UP).round()
 		_halo.material.set_shader_parameter("bright", L.w * smoothstep(2.2, 4.0, t))
-	# (over him, only what is nearer the eye than he is)
-	if hero == null or not is_instance_valid(hero):
-		return
-	var at := room(hero.world)
-	var on := absf(at.x) < 12.0 and absf(at.z) < 12.0
-	_near.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
-	_near_lay.visible = on
-	if not on:
-		return
-	var o := (Vector2(at.x * TILE, at.z * DOWN) - Vector2(0, 40)).round()
-	_near_cam.transform = _aim(o)
-	_near_cam.far = 60.0 - at.z * 0.8660254 - 0.95 * 0.5
-	_near_lay.position = position + Vector2(0, 900)
-	_near_lay.offset = o - Vector2(WIN, WIN) / 2.0 - Vector2(0, 900)
-
-
-## A place on the game's floor in its own room, and back.
-func room(w: Vector2) -> Vector3:
-	var d := w - Vector2(canyon.land["hall"]["x"], canyon.land["hall"]["y"])
-	return Vector3((d.x - d.y) / sqrt(2.0), 0, (d.x + d.y) / sqrt(2.0))
-
-
-func world_of(p: Vector3) -> Vector2:
-	return Vector2(canyon.land["hall"]["x"], canyon.land["hall"]["y"]) + Vector2(p.x + p.z, p.z - p.x) / sqrt(2.0)
+	lay_in()
 
 
 # ------------------------------------------------------------------------------------------------- what happens in a move, and when
 
 ## The throw's rock flies so long; the wave rises, stands, and runs.
 const FLIGHT := 0.5
-const RISE := [2.2, 2.95]
-const RUN_ := [3.25, 5.0]
+const RISE := [2.2, 2.85]
+const RUN_ := [3.95, 5.7]
 const LET_GO := 1.7
 const LAMP_OUT := 8.7
 var fx = null
@@ -920,7 +756,7 @@ func _moment(dt: float) -> void:
 		"slam":
 			if _at(0.05, "a"): _say("colossus_growl", -3.0)
 			if _at(0.45, "b"): _say("colossus_rise", -4.0)
-			if _at(1.28, "c"): _say("colossus_lunge", 0.0)
+			if _at(1.46, "c"): _say("colossus_lunge", 0.0)
 			if _at(ACTS["slam"]["hit"], "hit"):
 				_say("colossus_water_slam", 3.0)
 				_say("colossus_smash", 0.0)
@@ -1038,22 +874,22 @@ func _flood(dt: float) -> void:
 	if _at(2.15, "b"): _say("colossus_burst", 0.0)
 	if _at(2.4, "c"): _say("colossus_wave", 2.0)
 	if _at(2.9, "d"): _say("colossus_roar", 2.0)
-	if _at(3.3, "e"): _say("surge_wave", 3.0)
+	if _at(3.9, "e"): _say("surge_wave", 3.0)
 	if canyon != null:
 		canyon.flow = move_toward(canyon.flow, -2.2 if t < 2.2 else 1.6, dt * 5.0)
 		canyon.climb = move_toward(canyon.climb, 0.25 if t < 2.0 else 1.0, dt * (0.6 if t < 2.0 else 0.8))
 	var up := smoothstep(RISE[0], RISE[1], t)
 	var go: float = clampf((t - RUN_[0]) / (RUN_[1] - RUN_[0]), 0.0, 1.0)
-	wave["z"] = -4.7 - 0.5 * sin(up * PI) + 13.7 * pow(go, 1.35)
+	wave["z"] = -4.7 - 0.5 * sin(up * PI) - 0.7 * smoothstep(3.3, 3.9, t) * (1.0 - go) + 13.7 * pow(go, 1.35)
 	wave["h"] = 5.0 * up * (1.0 - smoothstep(6.6, 9.0, wave["z"]))
-	wave["curl"] = lerpf(0.35, 1.0, smoothstep(0.0, 0.25, go))
+	wave["curl"] = lerpf(0.3, 0.62, up) + 0.38 * smoothstep(3.2, 4.3, t)
 	wave["on"] = true
-	if t > 2.9 and t < 5.0:
+	if t > 2.9 and t < 5.7:
 		film = 1.0
 		dry = 0.0
 		if fx != null and fmod(t, 0.1) < dt:
-			fx.kick(1.6 + 1.4 * go)
-	if t >= 5.1:
+			fx.kick((0.9 if go <= 0.0 else 1.6) + 1.4 * go)
+	if t >= 5.8:
 		film = maxf(0.0, film - dt * 0.35)
 		dry = minf(1.0, dry + dt * 0.6)
 	if hero != null and go > 0.0 and go < 1.0 and not _said.has("hero"):
@@ -1066,13 +902,13 @@ func _flood(dt: float) -> void:
 				if fx != null: fx.hold_for(0.1)
 				hero.knock(Vector2(0.7071, 0.7071), 3.0)
 				hero.hurt(hero.max_life * 0.25, true)
-	if _at(4.72, "f"):
+	if _at(5.42, "f"):
 		_say("colossus_wave_crash", 3.0)
 		if fx != null: fx.kick(5.0)
 		for i in 26:
 			var x := _rng.randf_range(-6.0, 6.0)
 			splash(Vector3(x, 0, 7.4 - x * x * 0.06), 7, 2.2, 8.0)
-	if _at(5.1, "g"): _say("colossus_slide", -3.0)
+	if _at(5.8, "g"): _say("colossus_slide", -3.0)
 
 
 ## ITS END: struck once too often; it stands up to its height, everything in it loose; the whirl lets go, and all it ever took falls
@@ -1154,58 +990,10 @@ func _let_loose() -> void:
 			var w: Vector3 = x * r
 			p.append(w)
 			o.append(w - ((e[2] as Vector3) + axis.cross(w - x * mid)) / 60.0)
-		_loose.append({"n": _part[e[0]], "k": e[1], "rest": rest, "p": p, "o": o, "mid": mid, "sc": x.basis.get_scale().x, "still": 0.0, "hit": false})
+		_loose.append({"n": _part[e[0]], "k": e[1], "on": RESTS[e[1]], "rest": rest, "p": p, "o": o, "mid": mid, "sc": x.basis.get_scale().x, "still": 0.0, "hit": false})
 	_part["fire"].visible = true
 
 
-## They fall as what they are: each a few points that keep their distances, dropped on the rock.
-func _fall(dt: float) -> void:
-	var steps := maxi(1, roundi(dt * 60.0))
-	for b in _loose:
-		if b["still"] > 1.0:
-			continue
-		var p: Array = b["p"]
-		var o: Array = b["o"]
-		var rest: Array = b["rest"]
-		var fr: Array = RESTS[b["k"]]
-		var moved := 0.0
-		for s in steps:
-			for i in p.size():
-				var v: Vector3 = (p[i] - o[i]) * 0.997
-				moved = maxf(moved, v.length())
-				o[i] = p[i]
-				p[i] += v - Vector3(0, 13.0 / 3600.0, 0)
-			for q in 6:
-				for i in p.size():
-					for j in range(i + 1, p.size()):
-						var d: Vector3 = p[j] - p[i]
-						var l := d.length()
-						var want: float = (rest[j] - rest[i]).length() * b["sc"]
-						d *= 0.5 * (l - want) / maxf(l, 0.0001)
-						p[i] += d
-						p[j] -= d
-				for i in p.size():
-					var r: float = fr[i][3] * b["sc"]
-					if p[i].y < r:
-						if not b["hit"] and o[i].y - p[i].y > 0.05:
-							b["hit"] = true
-							splash(Vector3(p[i].x, 0, p[i].z), 34, 2.6, 3.4)
-							_say({"skull": "break_bone", "bone": "break_bone", "rock": "golem_boulder", "wheel": "break_wood", "lamp": "step_water"}.get(b["k"], "f4_cart" if b["k"] == "barrel" else "colossus_snap"), -4.0)
-						p[i].y = r
-						o[i] = Vector3(lerpf(o[i].x, p[i].x, 0.12), minf(o[i].y, r + (p[i].y - o[i].y) * -0.18) if o[i].y > r else r, lerpf(o[i].z, p[i].z, 0.12))
-		b["still"] = b["still"] + dt if moved < 0.0044 else 0.0
-		# (its place read back from its points)
-		var c := Vector3.ZERO
-		for v in p:
-			c += v
-		c /= p.size()
-		var a := _frame(rest[1] - rest[0], rest[2] - rest[0])
-		var w := _frame(p[1] - p[0], p[2] - p[0])
-		var B := w * a.inverse()
-		b["n"].transform = Transform3D(B.scaled_local(Vector3.ONE * b["sc"]), c - B * (b["mid"] * b["sc"]))
-
-
-static func _frame(u: Vector3, v: Vector3) -> Basis:
-	var x := u.normalized()
-	var z := x.cross(v).normalized()
-	return Basis(x, z.cross(x), z)
+func _landed(b: Dictionary, at: Vector3) -> void:
+	splash(at, 34, 2.6, 3.4)
+	_say({"skull": "break_bone", "bone": "break_bone", "rock": "golem_boulder", "wheel": "break_wood", "lamp": "step_water"}.get(b["k"], "f4_cart" if b["k"] == "barrel" else "colossus_snap"), -4.0)
