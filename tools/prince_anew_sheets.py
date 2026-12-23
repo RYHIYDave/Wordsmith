@@ -43,7 +43,7 @@ else:
     P = [('thrust_0', 'THE THRUST: bent like a bow'), ('thrust_1', 'one line'), ('masks_0', 'MASKS: the fan, held high'), ('masks_1', 'thrown with his whole back'),
          ('dance_0', 'THE DANCE: the bow'), ('dance_1', 'the flourish'), ('dance_3', 'the ring of partners'), ('dance_5', 'it snaps shut'),
          ('waltz_0', 'THE WALTZ: she is in his arm'), ('waltz_1', 'he turns'), ('midnight_0', 'MIDNIGHT: drawn back'), ('midnight_1', 'it strikes'),
-         ('midnight_2', 'the floor shakes'), ('dart_1', 'THE DART'), ('die_62', 'HIS DEATH: the mask cracks'), ('die_145', 'no face'), ('die_215', 'one more turn, alone'), ('die_290', 'and lies down'),
+         ('midnight_2', 'the light tears off the boards and runs'), ('dart_1', 'THE DART'), ('die_62', 'HIS DEATH: the mask cracks'), ('die_145', 'no face'), ('die_215', 'one more turn, alone'), ('die_290', 'and lies down'),
          ('intro_0', 'THE ENTRANCE: he waltzes alone'), ('intro_1', '“No mask? Then wear mine.”'), ('intro_2', 'through its eyes'), ('intro_3', 'his fight')]
     W, H = 620, 400
     o = Image.new('RGB', (W * 4 + 30, (H + 44) * 6), (24, 22, 34))

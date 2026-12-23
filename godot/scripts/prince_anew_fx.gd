@@ -1,14 +1,12 @@
-## WHAT THE PRINCE PAINTED ANEW SENDS OUT, SHOWN (act3/marks17.gd hands them on while PRINCE_ANEW is on): his masks turning over in the air and going to
-## pieces, the ring of partners, and Midnight's rings: no hoop: torn dust thrown up along each, low, its gap bare floor. What strikes, where and when is
-## marks17.gd's, untouched.
+## WHAT THE PRINCE PAINTED ANEW SENDS OUT, SHOWN (act3/marks17.gd hands them on while PRINCE_ANEW is on): his warnings, his masks turning over in the air
+## and going to pieces, the ring of partners, and Midnight's rings. A WARNING LIES STILL AND GROWS; A RING RUNS. What strikes, where and when is marks17.gd's,
+## untouched.
 extends RefCounted
 
 const PA := preload("res://scripts/prince_anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 const PC := preload("res://scripts/act3/prince.gd")
 const GW := preload("res://scripts/act3/garden_warn.gd")
-const RED := Color("#7c1a24")
-const EMBER := Color("#e08a3c")
 
 
 static func mine(name: String) -> bool:
@@ -63,7 +61,7 @@ static func stands(M17, P, p: Dictionary) -> void:
 			var at := Vector2(p["x"], p["y"])
 			_put(P, p, "ring", k, at, at.x + at.y)
 		"prince:chime":
-			_dust(P, p)
+			_ring(P, p)
 
 
 static func draw(P, p: Dictionary) -> void:
@@ -74,8 +72,6 @@ static func draw(P, p: Dictionary) -> void:
 		"prince:dance":
 			var k := GW.warn_k(t, PC.DANCE["close"], PC.DANCE["snap"]) if t < float(PC.DANCE["snap"]) else -1.0
 			dress(glass(P, p, 0), Vector2(p["x"], p["y"]), k, float(p.get("dc", PC.DANCE["caught"])))
-		"prince:chime":
-			_band(P, p)
 
 
 ## (how far out a chime's ring is; under 0: not begun, or past its reach)
@@ -87,103 +83,120 @@ static func _front(p: Dictionary) -> float:
 	return r if r <= float(PC.CHIME["reach"]) else -1.0
 
 
-## Where it strikes, on the floor under the dust: the floor's red light shaken up, broken into flags of it, none before the next is dark.
-static func _band(c: CanvasItem, p: Dictionary) -> void:
-	var r := _front(p)
-	if r < 0.0:
-		return
-	var o := Vector2(p["x"], p["y"])
-	var band: float = PC.CHIME["band"]
-	var thin := clampf((float(PC.CHIME["reach"]) - r) / 3.0, 0.0, 1.0) * (0.6 if int(p["done"]) == 1 else 1.0)
-	var n := maxi(24, ceili(r * TAU / 0.34))
-	var beat := floori(float(p["t"]) * 15.0) / 2
-	# (one torn sheet of it, its two edges in rags, brighter and thinner under its front)
-	for layer in 2:
-		var out: Array = []
-		var back: Array = []
-		for i in n + 1:
-			var a := float(i % n) / n * TAU
-			var h := hash(Vector3i(i % n, int(p["a"]) * 2 + layer, beat)) % 100 / 100.0
-			var gap: bool = PC.chime_gap(p, o + Vector2(cos(a), sin(a)) * r, r)
-			if not gap:
-				var r1 := r + band * (0.5 - 0.22 * h)
-				var r0 := maxf(0.0, r - band * (0.5 + 0.3 * h) if layer == 0 else r + band * (0.12 - 0.3 * h))
-				out.append(Iso.to_screen(o.x + cos(a) * r1, o.y + sin(a) * r1))
-				back.append(Iso.to_screen(o.x + cos(a) * r0, o.y + sin(a) * r0))
-			if (gap or i == n) and out.size() > 1:
-				back.reverse()
-				c.draw_colored_polygon(PackedVector2Array(out + back), Color(RED, 0.36 * thin) if layer == 0 else Color(EMBER, 0.26 * thin))
-			if gap:
-				out = []
-				back = []
-	# (what lay on the floor, thrown outward before it)
-	n = maxi(12, ceili(r * TAU / 0.9))
-	for i in range(0, n, 2):
-		var h := hash(Vector2i(i, int(p["a"]))) % 1000 / 1000.0
-		var a := (i + h) / n * TAU
-		var q := fposmod(float(p["t"]) * 2.2 + h * 7.0, 1.0)
-		var s := o + Vector2(cos(a), sin(a)) * (r + band * (0.3 + 1.3 * q))
-		if PC.chime_gap(p, s, r):
-			continue
-		var w := Iso.to_screen(s.x, s.y) - Vector2(0, 16.0 * q * (1.0 - q) * 4.0 * (0.4 + h))
-		c.draw_rect(Rect2(w.round(), Vector2(4, 2) if h > 0.6 else Vector2(2, 2)), Color(EMBER if h > 0.5 else RED, thin * (1.0 - q)))
+# --- MIDNIGHT'S RINGS: the windows' light torn off the boards, running outward: broken lozenges, whole and bright at its front, thinning to splinters behind
+
+const TRAIL := 3.0
+static var _ring_shader: Shader = null
+static var _ring_mesh: ArrayMesh = null
 
 
-## The dust itself, standing among the figures: one node a ring, low, behind and before by where it is.
-static func _dust(P, p: Dictionary) -> void:
+## (a ring of 128 pieces made once for all of them; the card puts it where it is: `r`)
+static func _ring_node(P) -> MeshInstance2D:
+	if _ring_mesh == null:
+		var v := PackedVector2Array()
+		for i in 129:
+			v.append(Vector2(i * TAU / 128.0, 0.0))
+			v.append(Vector2(i * TAU / 128.0, 1.0))
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = v
+		_ring_mesh = ArrayMesh.new()
+		_ring_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLE_STRIP, a)
+		# (the card puts it where it is, so it says itself how far it can be, or it is never drawn)
+		_ring_mesh.custom_aabb = AABB(Vector3(-20000, -20000, -1), Vector3(40000, 40000, 2))
+		_ring_shader = Shader.new()
+		_ring_shader.code = """
+shader_type canvas_item;
+uniform vec2 o;
+uniform float front;
+uniform float trail = 2.6;
+uniform vec2 gap;
+uniform vec4 room;
+uniform float dim = 1.0;
+uniform float seed = 0.0;
+varying vec2 world;
+void vertex() {
+	float d = mix(max(0.0, front - trail), front * 1.002 + 0.03, VERTEX.y);
+	vec2 p = o + vec2(cos(VERTEX.x), sin(VERTEX.x)) * d;
+	VERTEX = vec2((p.x - p.y) * 32.0, (p.x + p.y) * 16.0);
+	world = VERTEX;
+}
+float rnd(vec2 p) {
+	return fract(sin(dot(p, vec2(12.9898, 78.233)) + seed) * 43758.5453);
+}
+void fragment() {
+	vec2 w = floor(world) + 0.5;
+	vec2 at = vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5;
+	vec2 p = at - o;
+	float d = length(p), back = front - d, ang = atan(p.y, p.x);
+	float off = abs(mod(ang - gap.x + PI, TAU) - PI);
+	if (back < 0.0 || back > trail || off < gap.y || at.x < room.x || at.y < room.y || at.x > room.z || at.y > room.w) {
+		discard;
+	}
+	// (lozenges about a tile across, twice as many as the ring doubles)
+	float n = 8.0 * exp2(floor(log2(max(front, 1.0))));
+	float row = floor(back / 0.62), h = fract(back / 0.62) - 0.5;
+	float col = ang / TAU * n + 0.5 * mod(row, 2.0);
+	vec2 id = vec2(mod(floor(col), n), row);
+	float x = fract(col) - 0.5, luck = rnd(id);
+	float far = back / trail;
+	// (behind the front each is smaller, turned, and more of them are gone)
+	float lean = (luck - 0.5) * 2.4 * far;
+	float shape = abs(x + lean * h) * mix(1.0, 1.9, far) + abs(h - lean * x) * mix(1.0, 1.5, far);
+	float size = mix(0.60, 0.22, far) * (0.8 + 0.4 * rnd(id + 7.0));
+	vec3 c;
+	float al;
+	if (back < 0.11) {
+		c = vec3(1.0, 0.86, 0.56);
+		al = 1.0;
+	} else if (back < 0.24) {
+		c = vec3(1.0, 0.46, 0.20);
+		al = 1.0;
+	} else if (shape < size && luck > far * 0.85) {
+		float tone = 4.1 - 3.6 * far + 1.2 * (rnd(id + 3.0) - 0.4) + (x + h < 0.0 ? 0.5 : -0.3);
+		c = tone < 1.0 ? vec3(0.42, 0.08, 0.07) : tone < 1.9 ? vec3(0.60, 0.13, 0.09) : tone < 2.8 ? vec3(0.80, 0.22, 0.12) : tone < 3.6 ? vec3(0.95, 0.38, 0.18) : vec3(1.0, 0.62, 0.32);
+		al = 0.95 - 0.35 * far;
+	} else {
+		// (the dark it was torn out of)
+		c = vec3(0.03, 0.01, 0.02);
+		al = 0.45 * (1.0 - far);
+	}
+	COLOR = vec4(c, al * dim);
+}
+"""
+	var g := MeshInstance2D.new()
+	g.mesh = _ring_mesh
+	var m := ShaderMaterial.new()
+	m.shader = _ring_shader
+	g.material = m
+	P.add_child(g)
+	return g
+
+
+static func _ring(P, p: Dictionary) -> void:
 	var r := _front(p)
-	if r < 0.0 or P.stands == null:
-		if p.has("fx_pool"):
-			for s in p["fx_pool"]:
-				if is_instance_valid(s):
-					s.visible = false
-		return
 	var pool: Array = p.get("fx_pool", [])
 	p["fx_pool"] = pool
+	if r < 0.0:
+		for g in pool:
+			g.visible = false
+		return
+	if pool.is_empty():
+		pool.append(_ring_node(P))
 	if not p.has("shook"):
 		# (each stroke is felt through the floor)
 		p["shook"] = true
 		P.hero.kick(5.0 if int(p["a"]) == 0 else 2.0)
-	var o := Vector2(p["x"], p["y"])
-	var V: Rect2 = P.get_viewport().get_canvas_transform().affine_inverse() * P.get_viewport().get_visible_rect()
-	V = V.grow(40.0)
-	var n := maxi(10, ceili(r * TAU / 1.05))
-	var used := 0
-	var kinds := PA.fx_n("dust") / 5
-	var fade := clampf((float(PC.CHIME["reach"]) - r) / 3.0, 0.0, 1.0)
-	for i in n:
-		var a := (i + 0.5) / n * TAU
-		var at := o + Vector2(cos(a), sin(a)) * r
-		if PC.chime_gap(p, at, r) or PC.chime_gap(p, o + Vector2(cos(a - 0.4 / r), sin(a - 0.4 / r)) * r, r) or PC.chime_gap(p, o + Vector2(cos(a + 0.4 / r), sin(a + 0.4 / r)) * r, r):
-			continue
-		var scr := Iso.to_screen(at.x, at.y)
-		if not V.has_point(scr) or (P.hero.map != null and not P.hero.map.walkable(floori(at.x), floori(at.y))):
-			continue
-		if used >= pool.size():
-			var s = P._film_sprite()
-			s.material = _ink()
-			pool.append(s)
-		var h := hash(Vector2i(i, int(p["a"])))
-		var phase := posmod(floori(float(p["t"]) * 12.0) + h, 4)
-		var f := PA.fx_pic("dust", (h / 7 % kinds) * 5 + ([1, 2, 3, 2][phase] if fade > 0.4 else 3 + phase % 2))
-		var s: Sprite2D = pool[used]
-		used += 1
-		s.visible = true
-		s.texture = f["tex"]
-		s.region_rect = f["r"]
-		s.position = Vector2(roundf(scr.x), (at.x + at.y) * 16.0)
-		s.offset = f["o"] + Vector2(0, roundf(scr.y) - (at.x + at.y) * 16.0)
-		s.modulate.a = 0.6 if int(p["done"]) == 1 else 1.0
-	for j in range(used, pool.size()):
-		pool[j].visible = false
-
-
-static var _one: ShaderMaterial = null
-
-static func _ink() -> ShaderMaterial:
-	if _one == null:
-		_one = PA.ink("prince_anew_fx")
-	return _one
+	var g: MeshInstance2D = pool[0]
+	var m: ShaderMaterial = g.material
+	g.visible = true
+	m.set_shader_parameter("o", Vector2(p["x"], p["y"]))
+	m.set_shader_parameter("front", r + float(PC.CHIME["band"]) / 2.0)
+	m.set_shader_parameter("trail", TRAIL)
+	m.set_shader_parameter("gap", Vector2(float(p["c"]), float(p.get("gp", PC.CHIME["gap"])) / 2.0 / r if r >= 0.5 else -1.0))
+	m.set_shader_parameter("room", Vector4(114, 24, 135, 42) if PA.hall_on else Vector4(-1e4, -1e4, 1e4, 1e4))
+	m.set_shader_parameter("seed", float(p["a"]))
+	m.set_shader_parameter("dim", clampf((float(PC.CHIME["reach"]) - r) / 3.0, 0.0, 1.0) * (0.55 if int(p["done"]) == 1 else 1.0))
 
 
 # --- HIS WARNINGS: the red window's light with its lead lozenges (his entrance's), fallen on the boards where he will strike -------------------------------

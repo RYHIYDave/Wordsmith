@@ -1,6 +1,6 @@
 // WHAT THE PRINCE PAINTED ANEW SENDS OUT (art/prince_anew.ts), at the times and places of today's (art/prince_fx.ts; act3/marks17.gd): THE RING OF
-// PARTNERS, gowns and coats of fog, their gilt masks all toward you; A MASK thrown, turning over, light and dark, and in pieces; MIDNIGHT'S DUST: torn
-// heaps of the floor's dust, dark crimson, the clock's gold on their crests, laid along each ring by the game (godot/scripts/prince_anew_fx.gd).
+// PARTNERS, gowns and coats of fog, their gilt masks all toward you; A MASK thrown, turning over, light and dark, and in pieces.
+// (Midnight's rings are light, and no pictures: godot/scripts/prince_anew_fx.gd.)
 import { Px } from '../engine/px';
 import { Solid7, along, paint7, ramp7, ring } from './anew_solid';
 import { edge, hash } from './kit';
@@ -141,23 +141,6 @@ export function burstAt(i: number): Px {
   return d.px;
 }
 
-export const DUST = ramp7('#160a18', '#2c1022', '#4a1a2a', '#6e2c32', '#9a5240', '#cf9254', '#f6d692');
-export const DUST_CANVAS = { w: 46, h: 34 }, DUST_KINDS = 5, DUST_N = 5;
-/** A heap of Midnight's dust: torn, leaning the way it goes, its crest in the clock's gold; `i` how it rises and falls (0 to DUST_N - 1). */
-export function dustAt(kind: number, i: number): Px {
-  const { w: W, h: H } = DUST_CANVAS, px = new Px(W, H), grow = [0.55, 0.85, 1, 1.05, 1.1][i], torn = [0.02, 0.06, 0.16, 0.36, 0.6][i], rise = [0, 1, 3, 5, 7][i];
-  // (rolled heaps, great and small, side by side and over each other; low; they go to rags from the floor up)
-  const rolls = Array.from({ length: 9 }, (_, j) => { const u = (j + 0.5) / 9, m = 1 - Math.abs(u - 0.5) * 1.5, r = (3.2 + 5.2 * hash(j, kind, 61)) * (0.55 + 0.6 * m) * grow; return { x: 3 + u * (W - 6) + 3 * (hash(j, kind, 62) - 0.5), y: H - 3 - r * 0.62 - (hash(j, kind, 63) * 7 * m + rise * hash(j, kind, 64)), r }; });
-  for (let y = 0; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-    let lit = -9;
-    for (const q of rolls) { const dx = (x + 0.5 - q.x) / q.r, dy = (y + 0.5 - q.y) / (q.r * 0.8), d = dx * dx + dy * dy; if (d < 1) lit = Math.max(lit, 2.5 - 2.5 * dy - 1.2 * dx + 0.5 * d); }
-    if (lit < -5) continue;
-    if (hash(x >> 1, y >> 1, kind * 11 + i) * 0.55 + hash(x >> 2, y >> 2, kind * 11 + 5) * 0.45 < torn * (0.6 + 0.6 * (y / H))) continue;
-    const c = DUST[Math.max(0, Math.min(6, Math.floor(lit + 0.9 * (hash(x >> 1, y >> 1, kind + 3) - 0.5) - i * 0.25)))], j = (y * W + x) * 4;
-    px.d[j] = c[0]; px.d[j + 1] = c[1]; px.d[j + 2] = c[2]; px.d[j + 3] = 255;
-  }
-  return px;
-}
 /** A puff of the grey by itself: more of it runs out of him as his life goes (godot/scripts/prince_anew.gd). */
 export const WISP_N = 6;
 export function wispAt(i: number): Px {

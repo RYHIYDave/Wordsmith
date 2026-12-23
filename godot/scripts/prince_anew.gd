@@ -8,6 +8,9 @@ const ENTRANCE := "prince_anew_entrance"
 const DIR := "res://assets/monsters/"
 
 static var PRINCE_ANEW := false
+## (whether his own room is lit by its windows now)
+static var hall_on := false
+const RIM := Color("#ff4f8a")
 
 ## The top of him as he stands, his plume too, game pixels from the floor: over it go the runes of what he carries (monster.gd _head).
 const TOP := 55.0
@@ -45,6 +48,10 @@ shader_type canvas_item;
 uniform sampler2D ink : filter_nearest, repeat_disable;
 uniform int n = 0;
 uniform vec2 pts[48];
+// (his edge, a dot wide, by where he is: in a window's light black, or he is not seen to be; in the dark a thin red line toward the light, a cold blue away)
+uniform int rim = -1;
+uniform float lit = 0.0;
+uniform float side = 1.0;
 varying vec2 world;
 varying vec4 tint;
 void vertex() {
@@ -68,7 +75,19 @@ void fragment() {
 			discard;
 		}
 	}
-	COLOR = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * tint;
+	int i = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	vec4 c = texelFetch(ink, ivec2(i, 0), 0);
+	if (rim >= 0 && i == rim) {
+		vec2 px = TEXTURE_PIXEL_SIZE;
+		bool toward = texture(TEXTURE, UV + vec2(side * px.x, 0.0)).r < 0.002 || texture(TEXTURE, UV - vec2(0.0, px.y)).r < 0.002 && texture(TEXTURE, UV + vec2(-side * px.x, 0.0)).r > 0.002;
+		vec3 dark = toward ? vec3(0.86, 0.20, 0.13) : vec3(0.32, 0.44, 0.80);
+		c = vec4(mix(dark, vec3(0.03, 0.01, 0.03), step(0.5, lit)), 1.0);
+	}
+	// (in a window's light his velvet goes black against it)
+	if (i != rim && c.b > c.r) {
+		c.rgb *= 1.0 - 0.5 * lit * step(max(c.r, c.g), 0.45);
+	}
+	COLOR = c * tint;
 }
 """
 	var m := ShaderMaterial.new()
@@ -76,8 +95,19 @@ void fragment() {
 	if not _inks.has(figure):
 		_inks[figure] = load(DIR + figure + "_ink.png")
 	m.set_shader_parameter("ink", _inks[figure])
+	if figure == DRAWN:
+		m.set_shader_parameter("rim", rim_of(_inks[figure]))
 	m.set_meta("clips", true)
 	return m
+
+
+## The place in his list of colours of the enemy's edge (art/mkit.ts ENEMY_RIM); -1: none.
+static func rim_of(list: Texture2D) -> int:
+	var im := list.get_image()
+	for i in range(1, im.get_width()):
+		if im.get_pixel(i, 0).is_equal_approx(Color(RIM, im.get_pixel(i, 0).a)):
+			return i
+	return -1
 
 
 static func top(sprite: CanvasItem) -> float:
@@ -95,9 +125,20 @@ static func dress(m, sprite: CanvasItem, art, list: String) -> void:
 		sprite.set_meta("ink_of", art.name)
 	elif has and not mine:
 		sprite.material = null
-	# (the room's own dark let up a little where he dances: he is black, and it is the Black Room)
+	# (his hall lit by its windows: prince_anew_hall.gd; it comes in as his entrance ends)
+	if art != null and mine and m.mgr != null and m.mgr.perils != null and m.mgr.main != null and not m.dead:
+		if not m.has_meta("hall"):
+			var h = load("res://scripts/prince_anew_hall.gd").of(m)
+			m.set_meta("hall", h)
+			hall_on = h != null
+	if art != null and art.name == DRAWN and has:
+		var hall = m.get_meta("hall") if m.has_meta("hall") else null
+		var L: Vector2 = hall.lit_at(m.world) if hall != null and is_instance_valid(hall) else Vector2(0, 1)
+		sprite.material.set_shader_parameter("lit", L.x)
+		sprite.material.set_shader_parameter("side", L.y)
+	# (and the room's own dark let up a little where he dances: he is black, and it is the Black Room)
 	if art != null and art.name == DRAWN and m.mgr != null and m.mgr.main != null and m.mgr.main.look != null and m.seen:
-		m.mgr.main.look.spot((m.global_position + Vector2(0, -50)) / 2.0, 58.0, 0.5)
+		m.mgr.main.look.spot((m.global_position + Vector2(0, -50)) / 2.0, 58.0, 0.4)
 	if art != null and art.name == DRAWN and m.mgr != null and m.mgr.perils != null:
 		# (his own circle: the red window's light with him in it, where the ring of dots of one named runs: shadows.gd)
 		var Fx = load("res://scripts/prince_anew_fx.gd")

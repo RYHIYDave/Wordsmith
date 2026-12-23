@@ -109,7 +109,39 @@ func _look() -> void:
 		h._place()
 		await _wait_calm(0.7)
 		await _snap("look%d" % k)
+	await _calls()
 	print("PRINCEANEW LOOK done")
+
+
+## What the hall's light, and Midnight's rings, cost in draw calls: the same picture with them and without.
+func _calls() -> void:
+	if not boss.has_meta("hall") or boss.get_meta("hall") == null:
+		return
+	var hall = boss.get_meta("hall")
+	var n: Array = []
+	for on in [true, false]:
+		hall.visible = on
+		await _wait_calm(0.2)
+		n.append(_canvas_calls())
+	hall.visible = true
+	boss.h2.start_act(boss, PC.ACTS, 3, h)
+	var most := 0
+	var at := 0.0
+	while at < 9.0:
+		await M.get_tree().process_frame
+		at += M.get_process_delta_time()
+		var live: Array = []
+		for r in M._monsters.perils.list:
+			for g in r.get("fx_pool", []):
+				if str(r["a1"]) == "prince:chime" and g.visible:
+					live.append(g)
+		if live.size() > most:
+			most = live.size()
+	print("PRINCEANEW CALLS: %d with the hall's light, %d without; Midnight's rings, one each, at most %d at once" % [n[0], n[1], most])
+
+
+func _canvas_calls() -> int:
+	return RenderingServer.viewport_get_render_info(M.get_viewport().get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_CANVAS, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
 
 
 func _poses() -> void:
