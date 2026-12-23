@@ -26,7 +26,7 @@ const TAU = Math.PI * 2;
 // ---------------------------------------------------------------------------------------------
 // PAINTED AS FINE AS IS WANTED, AND TURNED: every solid itself scaled and turned, on the game's own stage
 
-function placed(b: Bit, K: number, deg: number): Bit {
+export function placed(b: Bit, K: number, deg: number): Bit {
   const p = (v: V3): V3 => spun([v[0] * K, v[1] * K, v[2] * K], deg);
   const ring = (r: Ring): Ring => ({ c: p(r.c), u: p(r.u), v: p(r.v), ...(r.pts ? { pts: r.pts.map(p) } : {}) });
   const s = b.shape;
@@ -385,7 +385,7 @@ const GOWN: Ramp = ['#221a2c', '#382a46', '#544066', '#745a86', '#9a80a8'];
 const HAIRS: Ramp = ['#141012', '#221a1e', '#342830', '#4c3a42', '#644e54'];
 const SILK: Ramp = ['#3a3640', '#5e5a64', '#8e8a92', '#bcb8bc', '#dedad8'];
 type Pose = Partial<Bones>;
-const boned = (p: Pose): Posed => ({ ...PRINCESS_REST, ...p }) as unknown as Posed;
+export const boned = (p: Pose): Posed => ({ ...PRINCESS_REST, ...p }) as unknown as Posed;
 function moment(p: Pose, t: number, come: V3 = [0, 0, 0]): Moment {
   const q = boned(p);
   return { s: solve(B, q), q, t, come, wind: (((t / 1.2) % 1) + 1) % 1, blur: false, glint: 0, bare: false, skull: false, rally: 0, charge: 0 } as Moment;
