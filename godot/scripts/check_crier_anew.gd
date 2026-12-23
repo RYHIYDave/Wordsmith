@@ -116,8 +116,11 @@ func _look() -> void:
 
 func _hall() -> void:
 	await _still()
-	var o := M._arg("off").split_floats(",") if M._arg("off") != "" else PackedFloat64Array([0.0, 0.0])
-	h.world = boss.world + Vector2(3.2, -2.6) + Vector2(o[0], o[1])
+	var o := Vector2.ZERO
+	if M._arg("off") != "":
+		var q: PackedStringArray = String(M._arg("off")).split(",")
+		o = Vector2(float(q[0]), float(q[1]))
+	h.world = boss.world + Vector2(3.2, -2.6) + o
 	h._place()
 	boss.set_process(false)
 	boss.world = Vector2(-90, -90)

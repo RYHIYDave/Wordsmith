@@ -1,5 +1,5 @@
 # THE CRIER: HIS FIGHT, DRAWN, as one page, and his black shapes. Nothing of it is built.
-#   godot ... --only=crieranew --crieranew=1 --what=hall --zoom=1 (and 1.5) --shots=<dir>/hall1 (hall1.5);  node --import tsx tools/crier_fight_drawn.ts <dir>/act
+#   godot ... --only=crieranew --crieranew=1 --what=hall --off=-1.5,-8 --zoom=1 (and 1.5) --shots=<dir>/hall1 (hall1.5);  node --import tsx tools/crier_fight_drawn.ts <dir>/act
 #   python3 tools/crier_fight_drawn.py <dir> <out dir> [row numbers, for a quick look]
 import json, math, random, sys
 import numpy as np
@@ -11,9 +11,14 @@ HJ = json.load(open(HERO + 'warrior.json')); HS = [Image.open(HERO + n).convert(
 FN = lambda n, b=True: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans' + ('-Bold' if b else '') + '.ttf', n)
 W, H = 790, 330
 def hall(z):
-    return np.asarray(Image.open(f'{S}/hall{z}/hall.png').convert('RGB')).astype(np.float32)
+    g = np.asarray(Image.open(f'{S}/hall{z}/hall.png').convert('RGB')).astype(np.float32).copy()
+    # (a little fire of the Hush burns where his figures stand: the paving two stones on is laid over it)
+    x, y, w, h, d = (600, 320, 90, 54, 96) if z == '1.5' else (608, 314, 62, 34, 64); g[y:y + h, x:x + w] = g[y:y + h, x + d:x + d + w]; return g
 HALL = {z: hall(z) for z in ('1', '1.5')}
-MID = {z: (HALL[z].shape[1] // 2, HALL[z].shape[0] // 2) for z in HALL}
+# (where a panel's corner lies in the picture, unless it says otherwise)
+ORG = {'1': (250, 60), '1.5': (360, 80)}
+# THE HOUSES' WINDOWS that stand dark today, in the picture: the first to light first
+WIN = {'1': [(962, 180), (880, 188), (870, 132), (1010, 205), (843, 172), (912, 155), (1033, 268), (1092, 245), (1102, 300)], '1.5': [(1003, 141), (1048, 84), (947, 112), (1126, 124), (988, 54), (1198, 162), (1232, 257)]}
 GOLD = [(60, 26, 30), (120, 66, 32), (200, 132, 44), (255, 206, 92), (255, 246, 196)]
 FIRE = GOLD
 PINK = [(60, 8, 34), (120, 20, 60), (200, 40, 100), (255, 110, 160), (255, 214, 230)]
@@ -27,12 +32,12 @@ def sn(x, y, s):
     i, j = np.floor(x), np.floor(y); a, e = x - i, y - j; a = a * a * (3 - 2 * a); e = e * e * (3 - 2 * e)
     return (nz(i, j, s) * (1 - a) + nz(i + 1, j, s) * a) * (1 - e) + (nz(i, j + 1, s) * (1 - a) + nz(i + 1, j + 1, s) * a) * e
 class Panel:
-    """One moment. `at`: where the picture's middle lies in the panel; `amb`: how light his square is without him."""
-    def __init__(p, zoom='1.5', at=(395, 190), amb=0.8, seed=1, tint=(1, 1, 1)):
-        p.R = random.Random(seed); p.zoom = zoom; p.at = at; cx, cy = MID[zoom]; x0, y0 = cx - at[0], cy - at[1]
+    """One moment. `org`: where its corner lies in the picture of his square; `amb`: how light his square is without him."""
+    def __init__(p, zoom='1.5', at=None, amb=0.7, seed=1, tint=(0.92, 0.95, 1.08), org=None):
+        p.R = random.Random(seed); p.zoom = zoom; x0, y0 = p.org = org or ORG[zoom]
         g = HALL[zoom]; hh, ww, _ = g.shape
         yy, xx = np.mgrid[0:H, 0:W]; b = g[np.clip(yy + y0, 0, hh - 1), np.clip(xx + x0, 0, ww - 1)].copy()
-        p.bg = b; p.lit = np.ones((H, W, 3), np.float32) * amb * np.array(tint, np.float32); p.xx, p.yy = xx, yy; p.lay = Image.new('RGBA', (W, H)); p.d = ImageDraw.Draw(p.lay); p.rains = []; p.hung = []; p.mask = np.zeros((H, W), bool); p.core = (0, 0, 0, 1); p.dark = np.zeros((H, W), np.float32); p.shapes = False; p.lit_n = 0; p.shad = Image.new('L', (W, H), 0)
+        p.bg = b; p.lit = np.ones((H, W, 3), np.float32) * amb * np.array(tint, np.float32); p.xx, p.yy = xx, yy; p.lay = Image.new('RGBA', (W, H)); p.d = ImageDraw.Draw(p.lay); p.rains = []; p.hung = []; p.mask = np.zeros((H, W), bool); p.core = (0, 0, 0, 1); p.dark = np.zeros((H, W), np.float32); p.shapes = False; p.shad = Image.new('L', (W, H), 0)
     def light(p, x, y, r, k=1.0, col=FIRE, flat=0.5, wall=True):
         """His fire on the hall: torn steps, strongest under it; what stands above the floor's rim (the wall) has it rounder."""
         dx, dy = (p.xx - x) / r, (p.yy - y) / r; d = np.sqrt(dx * dx + (dy / flat) ** 2)
@@ -142,9 +147,8 @@ class Panel:
     def toll(p, x0, y0, x1, y1, n=8):
         """The toll running under the stones to where the hero stood: one after another they are thrown up, each its own way."""
         for i in range(n):
-            u = i / (n - 1); x, y = x0 + (x1 - x0) * u, y0 + (y1 - y0) * u + p.R.uniform(-9, 9); h = 6 + 40 * u * p.R.uniform(0.7, 1.1); w = p.R.uniform(15, 23); t = p.R.uniform(-9, 9); s = p.R.uniform(0.7, 1.0)
-            b = [(x - w, y), (x, y - w * 0.5 * s), (x + w, y), (x, y + w * 0.5 * s)]; p.d.polygon([(a, c + 2) for a, c in b], fill=(8, 6, 14, 255))
-            if h > 9: p.d.line([b[0], b[3], b[2]], fill=GOLD[1] + (255,), width=2)
+            u = i / (n - 1); x, y = x0 + (x1 - x0) * u, y0 + (y1 - y0) * u + p.R.uniform(-13, 13); h = 6 + 40 * u * p.R.uniform(0.7, 1.1); w = p.R.uniform(15, 23); t = p.R.uniform(-9, 9); s = p.R.uniform(0.7, 1.0)
+            b = [(x - w, y), (x, y - w * 0.5 * s), (x + w, y), (x, y + w * 0.5 * s)]; g = [(x + math.cos(j / 9 * math.tau) * w * p.R.uniform(0.6, 1.05), y + math.sin(j / 9 * math.tau) * w * 0.5 * p.R.uniform(0.6, 1.05)) for j in range(9)]; p.d.polygon(g, fill=(10, 7, 16, 255)); p.d.polygon([(x + (a - x) * 0.45, y + 2 + (c - y) * 0.4) for a, c in g], fill=GOLD[1 if h > 14 else 0] + (255,))
             q = [(b[0][0], b[0][1] - h + t), (b[1][0], b[1][1] - h), (b[2][0], b[2][1] - h - t), (b[3][0], b[3][1] - h)]; e = 6
             p.d.polygon([q[0], q[3], (q[3][0], q[3][1] + e), (q[0][0], q[0][1] + e)], fill=STONE[1] + (255,)); p.d.polygon([q[3], q[2], (q[2][0], q[2][1] + e), (q[3][0], q[3][1] + e)], fill=STONE[0] + (255,)); p.d.polygon(q, fill=STONE[p.R.choice([2, 2, 3])] + (255,)); p.d.line([q[0], q[1]], fill=STONE[4] + (255,), width=1)
     def mouth(p, x, y, r, h=30, n=16):
@@ -227,7 +231,14 @@ class Panel:
         for a, x in ((None, 140), ('look', 390), ('lookback', 640)): m = mask(a); o.paste((14, 11, 20), (x - m.width // 2, 300 - m.height), m)
         return o
     def windows(p, n):
-        p.lit_n = n; return p
+        """The first `n` of the houses' windows lit, and what falls from them."""
+        k = 1.5 if p.zoom == '1.5' else 1
+        for x, y in WIN[p.zoom][:n]:
+            x, y = x - p.org[0], y - p.org[1]; w, h = 7 * k, 9 * k; sl = 0.5
+            q = lambda e: [(x - w * e, y - h * e - w * e * sl), (x + w * e, y - h * e + w * e * sl), (x + w * e, y + h * e + w * e * sl), (x - w * e, y + h * e - w * e * sl)]
+            p.light(x - 10 * k, y + 34 * k, 78 * k, 0.4, wall=False); p.light(x, y, 30 * k, 0.7, flat=1.0, wall=False)
+            p.d.polygon(q(1), fill=(70, 34, 30, 255)); p.d.polygon(q(0.84), fill=(244, 160, 62, 255)); p.d.polygon(q(0.5), fill=(255, 226, 140, 255)); a, b, c, e = q(0.84); p.d.line([((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), ((c[0] + e[0]) / 2, (c[1] + e[1]) / 2)], fill=(70, 34, 30, 255), width=2); p.d.line([((a[0] + e[0]) / 2, (a[1] + e[1]) / 2), ((b[0] + c[0]) / 2, (b[1] + c[1]) / 2)], fill=(70, 34, 30, 255), width=2)
+        return p
     def done(p):
         if p.shapes: return p._shapes()
         s = np.asarray(p.shad).astype(np.float32)[..., None] / 255; s = np.maximum(s, p.dark[..., None] * 1.3); b = p.bg * np.clip(p.lit, 0, 3.0) * (1 - 0.6 * np.clip(s, 0, 1.25)); b = np.where(b > 120, 120 + 118 * (1 - np.exp(-(b - 120) / 150)), b)
@@ -241,48 +252,48 @@ L, LL = (0.75, -0.3), (-0.75, -0.3)
 def look():
     """TODAY and NEW, on the same stones, and both as black shapes."""
     o = []
-    a = Panel(at=(395, 186), seed=90, amb=0.95); a.light(300, 262, 200, 0.5); a.today(300, 292); a.hero(2340, 500, 292); a.rain(60); o.append((a, 'TODAY: a stout man with a long trumpet.'))
-    b = Panel(at=(395, 186), seed=91, amb=0.95); b.light(290, 262, 260, 0.6); b.put('look', 250, 296); b.put('lookback', 560, 296); b.hero(2340, 400, 300); b.rain(60); o.append((b, "NEW: the town's great bell on his back, and he a quarter larger."))
-    c = Panel(at=(395, 186), seed=92); c.shapes = True; o.append((c, 'As black shapes: today, new, and new from behind.'))
+    a = Panel(seed=90, amb=0.85); a.light(300, 262, 200, 0.5); a.today(300, 292); a.hero(2340, 500, 292); a.rain(60); o.append((a, 'TODAY: a stout man with a long trumpet.'))
+    b = Panel(seed=91, amb=0.85); b.light(290, 262, 260, 0.6); b.put('look', 250, 296); b.put('lookback', 560, 296); b.hero(2340, 400, 300); b.rain(60); o.append((b, "NEW: the town's great bell on his back, and he a quarter larger."))
+    c = Panel(seed=92); c.shapes = True; o.append((c, 'As black shapes: today, new, and new from behind.'))
     return o
 def rows():
     r = []
     # 1 THE HANDBELL
-    a = Panel(at=(395, 186), seed=1); a.light(490, 240, 220, 0.5); a.put('toll1', 520, 296, sh=L); a.hero(2205, 270, 292, sh=L); a.rain(110)
-    b = Panel(at=(395, 186), seed=2); b.light(330, 250, 240, 0.7); q = A['toll2']['keys']; X, Y = 530, 284; x, y = X + q['hbell'][0], Y + q['hbell'][1]; sx, sy = X + q['chest'][0], Y + q['chest'][1]; e = math.degrees(math.atan2(y - sy, x - sx)) % 360; R0 = math.hypot(x - sx, y - sy); b.smear((sx, sy), R0 - 34, R0 + 12, 282, e + 4, GOLD, 1.0, 0.8); b.toll(x - 70, 290, 96, 280, 6); b.put('toll2', X, Y, sh=L); b.sparks(x - 6, y - 4, 40, 70, GOLD, 0.7); b.hero(1110, 190, 224, sh=None); b.rain(110)
-    c = Panel('1', at=(395, 170), seed=3); c.light(400, 246, 230, 0.9); c.mouth(400, 278, 62, 24, 18); c.put('toll4', 392, 244, sh=None); c.hero(1200, 556, 284, sh=L); c.rain(130)
+    a = Panel(seed=1); a.light(490, 240, 220, 0.5); a.put('toll1', 520, 296, sh=L); a.hero(2205, 270, 292, sh=L); a.rain(110)
+    b = Panel(seed=2); b.light(330, 250, 240, 0.7); q = A['toll2']['keys']; X, Y = 530, 284; x, y = X + q['hbell'][0], Y + q['hbell'][1]; sx, sy = X + q['chest'][0], Y + q['chest'][1]; e = math.degrees(math.atan2(y - sy, x - sx)) % 360; R0 = math.hypot(x - sx, y - sy); b.smear((sx, sy), R0 - 34, R0 + 12, 282, e + 4, GOLD, 1.0, 0.8); b.toll(x - 74, 294, 92, 276, 5); b.put('toll2', X, Y, sh=L); b.sparks(x - 6, y - 4, 40, 70, GOLD, 0.7); b.hero(1110, 190, 224, sh=None); b.rain(110)
+    c = Panel('1', seed=3); c.light(400, 246, 230, 0.9); c.mouth(400, 278, 62, 24, 18); c.put('toll4', 392, 244, sh=None); c.hero(1200, 556, 284, sh=L); c.rain(130)
     r.append(('1', 'THE TOLL FOLLOWS YOU', 'He clubs you with his handbell. A beat later the toll comes up through the stones where you stood.', 'Stand at his heels when it rings, and step off: it comes up under his own boots.', 'middling: his five strokes stand; the bigger bell as a club, the stones that lift, his hop are new', [(a, 'Up over his hat, the whole belly behind it. His everyday blow.'), (b, 'CLANG. The stones jump, one after another, to where you were.'), (c, 'Lead it home, and it throws him off his feet.')]))
     # 2 SILENCE
-    a = Panel('1', at=(395, 170), seed=4); a.light(330, 246, 200, 0.4); k = a.put('breath', 260, 276, sh=LL); a.hero(1395, 520, 266, sh=L); a.suck(k['rim'][0], k['rim'][1]); a.rain(80); a.free(480, 120, 0.8); a.free(590, 84, 0.9, 1); a.free(640, 150, 0.7, -1)
-    b = Panel('1', at=(395, 170), seed=5); k = b.put('shout', 186, 266, sh=LL); b.light(210, 240, 130, 0.3, PINK); b.hero(285, 592, 258, sh=L); b.silence(k['rim'][0], k['rim'][1], 0.07, 0.46); b.rain(330)
+    a = Panel('1', seed=4); a.light(330, 246, 200, 0.4); k = a.put('breath', 260, 276, sh=LL); a.hero(1395, 520, 266, sh=L); a.suck(k['rim'][0], k['rim'][1]); a.rain(80); a.free(480, 120, 0.8); a.free(590, 84, 0.9, 1); a.free(640, 150, 0.7, -1)
+    b = Panel('1', seed=5); k = b.put('shout', 186, 266, sh=LL); b.light(210, 240, 130, 0.3, PINK); b.hero(285, 592, 258, sh=L); b.silence(k['rim'][0], k['rim'][1], 0.07, 0.46); b.rain(330)
     for x, y, u, v in ((470, 96, 0.9, 1), (650, 110, 1.0, -1), (560, 160, 0.75, 1)): b.bird(x, y, u, v)
-    c = Panel(at=(395, 186), seed=6); c.light(420, 250, 260, 0.8); q = A['ears']['keys']['gbell']; c.clang(420 + q[0], 274 + q[1], 130, 0.85, 290, 190); k = c.put('ears', 420, 274, sh=L); gx, gy = k['gbell']; c.sparks(gx - 44, gy + 16, 34, 60, GOLD); c.hero(255, gx - 106, 300, sh=L); c.rain(40, seed=3)
-    d = Panel('1', at=(395, 170), seed=7); d.put('shout', 186, 266, sh=LL); d.light(210, 240, 110, 0.25, PINK); d.rain(190, 0.0, 1, True); d.hero(1500, 540, 266, sh=L)
+    c = Panel(seed=6); c.windows(1); c.light(420, 250, 260, 0.8); q = A['ears']['keys']['gbell']; c.clang(420 + q[0], 274 + q[1], 130, 0.85, 290, 190); k = c.put('ears', 420, 274, sh=L); gx, gy = k['gbell']; c.sparks(gx - 44, gy + 16, 34, 60, GOLD); c.hero(255, gx - 106, 300, sh=L); c.rain(40, seed=3)
+    d = Panel('1', seed=7); d.put('shout', 186, 266, sh=LL); d.light(210, 240, 110, 0.25, PINK); d.rain(190, 0.0, 1, True); d.hero(1500, 540, 266, sh=L)
     for i in range(46): d.splash(d.R.uniform(350, 700), d.R.uniform(204, 322), d.R.uniform(4, 11))
     d.rain(50)
-    r.append(('2', 'HE SHOUTS SILENCE', 'Out of the trumpet comes a wedge in which nothing moves: rain, birds, sparks, you. No music. No sound at all.', 'Sound breaks silence. He turns slowly: get behind him and strike the great bell on his back.', 'large: the wedge that holds everything still, and all of it let go at once', [(a, 'He breathes in, and the rain bends toward him.'), (b, 'Not a sound. The drops hang in the air, and so do you.'), (d, 'His breath ends: all that hung comes down at once.'), (c, 'Or: CLANG. His silence tears, and he holds his ears.')]))
+    r.append(('2', 'HE SHOUTS SILENCE', 'Out of the trumpet comes a wedge in which nothing moves: rain, birds, sparks, you. No music. No sound at all.', 'Sound breaks silence. He turns slowly: get behind him and strike the great bell on his back.', 'large: the wedge that holds everything still, and all of it let go at once', [(a, 'He breathes in, and the rain bends toward him.'), (b, 'Not a sound. The drops hang in the air, and so do you.'), (d, 'His breath ends: all that hung comes down at once.'), (c, 'Or: CLANG. His silence tears, and in a house a window lights.')]))
     # THE DENT
-    a = Panel(at=(395, 186), seed=8); a.light(420, 230, 230, 0.7); k = a.put('dent1', 280, 296, sh=LL); a.hero(285, 540, 300, sh=L); a.sparks(486, 176, 46, 74, GOLD); a.clang(486, 176, 70, 0.9, None, 50); a.rain(100)
-    b = Panel('1', at=(395, 170), seed=9); k = b.put('dent2', 210, 256, sh=LL); b.light(230, 236, 120, 0.3, PINK); b.hero(285, 560, 290, sh=L); b.silence(k['rim'][0] + 6, k['rim'][1] - 8, -0.36, 0.26); b.rain(300); b.bird(530, 96, 0.9); b.bird(660, 60, 1.0, -1)
-    c = Panel(at=(395, 186), seed=10); k = c.put('dent3', 400, 290, sh=None); hx, hy = k['head']; c.ball(hx - 14, hy + 46, 184, 140); c.hero(810, 636, 300, True, sh=L); c.rain(260)
+    a = Panel(seed=8); a.windows(2); a.light(420, 230, 230, 0.7); k = a.put('dent1', 280, 296, sh=LL); a.hero(285, 540, 300, sh=L); a.sparks(486, 176, 46, 74, GOLD); a.clang(486, 176, 70, 0.9, None, 50); a.rain(100)
+    b = Panel('1', seed=9); b.windows(2); k = b.put('dent2', 210, 256, sh=LL); b.light(230, 236, 120, 0.3, PINK); b.hero(285, 560, 290, sh=L); b.silence(k['rim'][0] + 6, k['rim'][1] - 8, -0.36, 0.26); b.rain(300); b.bird(530, 96, 0.9); b.bird(660, 60, 1.0, -1)
+    c = Panel(seed=10); c.windows(2); k = c.put('dent3', 400, 290, sh=None); hx, hy = k['head']; c.ball(hx - 14, hy + 46, 184, 140); c.hero(810, 636, 300, True, sh=L); c.rain(260)
     r.append(('', 'THE DENT', 'Strike the trumpet while he breathes in, and it is bent for the rest of the fight.', 'From now on his silence goes off to that side, and you know which. Strike it again: it bends further.', 'middling: three shapes of the trumpet; the wedge follows its mouth', [(a, 'BONG. It gives, just over the middle.'), (b, 'He shouts straight at you. It goes past you.'), (c, 'Bent right round, he shouts himself still. He is yours.')]))
     # 3 THE GREAT BELL
-    a = Panel('1', at=(395, 170), seed=11); a.light(290, 250, 200, 0.6); a.shade(520, 262, 56, 0.9); k = a.put('heave', 280, 278, sh=LL); a.hero(1395, 520, 262, sh=None); a.rain(150)
-    b = Panel(at=(395, 186), seed=12, amb=0.26); b.light(520, 270, 100, 0.8, CYAN); b.put('bellcut', 520, 304, sh=None); b.hero(1335, 517, 292, sh=None); b.rim('bell', 520, 304); b.ghost('ring1', 270, 296, 0.3)
-    c = Panel(at=(395, 186), seed=13); c.light(420, 262, 280, 0.8); q = A['ring2']['keys']['rim']; X, Y = 230, 276; bx, by = X + q[0] + 34, 300; c.clang(bx, 226, 150, 0.7, 290, 200); c.put('bell', bx, by, sh=L); k = c.put('ring2', X, Y, sh=LL); c.sparks(k['rim'][0] + 6, k['rim'][1], 40, 70, GOLD); c.rain(40, seed=4)
-    d = Panel(at=(395, 186), seed=14); d.light(430, 262, 260, 0.8); d.put('ring1', 220, 286, sh=LL); d.put('bellhole', 410, 304, sh=L); d.sparks(470, 246, 44, 100, GOLD, 0.7, 0, 0.7); d.shards(470, 240); d.hero(255, 570, 302, sh=L); d.rain(110)
+    a = Panel('1', seed=11); a.windows(2); a.light(290, 250, 200, 0.6); a.shade(520, 262, 56, 0.9); k = a.put('heave', 280, 278, sh=LL); a.hero(1395, 520, 262, sh=None); a.rain(150)
+    b = Panel(seed=12, amb=0.2); b.light(520, 270, 100, 0.8, CYAN); b.put('bellcut', 520, 304, sh=None); b.hero(1335, 517, 292, sh=None); b.rim('bell', 520, 304); b.ghost('ring1', 270, 296, 0.3)
+    c = Panel(seed=13); c.windows(3); c.light(420, 262, 280, 0.8); q = A['ring2']['keys']['rim']; X, Y = 230, 276; bx, by = X + q[0] + 34, 300; c.clang(bx, 226, 150, 0.7, 290, 200); c.put('bell', bx, by, sh=L); k = c.put('ring2', X, Y, sh=LL); c.sparks(k['rim'][0] + 6, k['rim'][1], 40, 70, GOLD); c.rain(40, seed=4)
+    d = Panel(seed=14); d.windows(3); d.light(430, 262, 260, 0.8); d.put('ring1', 220, 286, sh=LL); d.put('bellhole', 410, 304, sh=L); d.sparks(470, 246, 44, 100, GOLD, 0.7, 0, 0.7); d.shards(470, 240); d.hero(255, 570, 302, sh=L); d.rain(110)
     r.append(('3', 'THE GREAT BELL', "The town's bell comes off his back, over his head, and down over you. Then he comes to ring it.", 'In there strike one spot, over and over, till it breaks. The hole you leave stays in the bell he carries: his soft spot.', 'large: the bell off his back, in his hands and on the stones; the dark inside; the hole that stays', [(a, 'Its shadow falls on you first. Step out, and it falls on nothing.'), (b, 'Dark. Only your own glow, and he is coming.'), (c, 'He rings it with his trumpet. Do not be in there.'), (d, 'Out through its side, before he gets to you.')]))
     # 4 THE CARPET
-    a = Panel('1', at=(395, 170), seed=15); a.light(280, 236, 200, 0.6); a.carpet(250, 500, 266, 40, 25); a.put('kick', 210, 264, sh=LL); a.dust(520, 288, 22); a.hero(1395, 640, 266, sh=L); a.rain(150)
-    b = Panel('1', at=(395, 170), seed=16); b.light(360, 236, 220, 0.7); b.carpet(60, 740, 266, 42); b.put('stride', 340, 266, sh=LL); b.hero(1095, 520, 268, True, sh=None); b.rain(150)
-    c = Panel('1', at=(395, 170), seed=17); c.light(380, 246, 230, 0.8); c.carpet(60, 560, 268, 40, None, 34); c.put('slip', 330, 244, sh=L); c.hero(1455, 600, 282, True, sh=L); c.rain(130)
-    d = Panel(at=(395, 186), seed=18); d.light(390, 262, 280, 0.9); q = A['onback']['keys']['gbell']; d.carpet(150, 700, 296, 36, None, 34); d.clang(380 + q[0], 276 + q[1], 150, 0.7, 290, 170); d.put('onback', 380, 290, sh=None); d.hero(810, 610, 306, True, sh=L); d.rain(40)
+    a = Panel('1', seed=15); a.windows(3); a.light(280, 236, 200, 0.6); a.carpet(250, 500, 266, 40, 25); a.put('kick', 210, 264, sh=LL); a.dust(520, 288, 22); a.hero(1395, 640, 266, sh=L); a.rain(150)
+    b = Panel('1', seed=16); b.windows(3); b.light(360, 236, 220, 0.7); b.carpet(60, 740, 266, 42); b.put('stride', 340, 266, sh=LL); b.hero(1095, 520, 268, True, sh=None); b.rain(150)
+    c = Panel('1', seed=17); c.windows(3); c.light(380, 246, 230, 0.8); c.carpet(60, 560, 268, 40, None, 34); c.put('slip', 330, 244, sh=L); c.hero(1455, 600, 282, True, sh=L); c.rain(130)
+    d = Panel(seed=18); d.windows(4); d.light(390, 262, 280, 0.9); q = A['onback']['keys']['gbell']; d.carpet(150, 700, 296, 36, None, 34); d.clang(380 + q[0], 276 + q[1], 150, 0.7, 290, 170); d.put('onback', 380, 290, sh=None); d.hero(810, 610, 306, True, sh=L); d.rain(40)
     r.append(('4', 'THE CARPET', 'He kicks his red carpet out down the square and strides along it like a king. Whatever is on it is trodden down.', 'He looks at the sky, not at his feet: get to its end and pull.', 'middling: the carpet that rolls, lies and is pulled; his stride and his fall', [(a, 'The roll comes first, as thick as a barrel.'), (b, 'Chin up, faster with every step. Nothing stops him.'), (c, 'Pull! The rug goes from under him.'), (d, 'Down on his own great bell, and he cannot get up.')]))
     # 5 HIS END
-    a = Panel('1', at=(395, 170), seed=19, amb=0.7); a.light(330, 220, 260, 0.6, STONE); k = a.put('pour', 330, 280, sh=None); a.hush(k['head'][0] + 8, k['head'][1] - 6); a.hero(2340, 560, 282, sh=L); a.hang()
-    b = Panel('1', at=(395, 170), seed=20, amb=0.7); b.light(330, 236, 180, 0.6); b.clang(230, 226, 130, 0.7, 262, 190); b.put('knees', 350, 262, sh=LL); b.put('bellhole', 230, 272, sh=LL); b.windows(3); b.hero(2340, 590, 282, sh=L); b.rain(100)
-    c = Panel(at=(395, 186), seed=21, amb=0.66); c.light(370, 262, 280, 0.9); c.put('voice', 420, 290, sh=None); c.windows(9); c.hero(2340, 640, 296, sh=None); c.rain(80)
-    r.append(('5', 'HIS END', 'The Hush pours out of him, and the square has its sounds back.', None, 'large: a scene of its own, about five seconds; the pouring stands today, the rest is new', [(a, 'All the silence he ever swallowed goes up out of him.'), (b, 'The great bell drops from his back, and rings by itself. Windows light.'), (c, 'And he hears his own voice, small and hoarse. Then he lies down.')]))
+    a = Panel('1', seed=19, amb=0.7); a.windows(4); a.light(330, 220, 260, 0.6, STONE); k = a.put('pour', 330, 280, sh=None); a.hush(k['head'][0] + 8, k['head'][1] - 6); a.hero(2340, 560, 282, sh=L); a.hang()
+    b = Panel('1', seed=20); b.windows(7); b.light(330, 236, 180, 0.6); b.clang(230, 226, 130, 0.7, 262, 190); b.put('knees', 350, 262, sh=LL); b.put('bellhole', 230, 272, sh=LL); b.hero(2340, 590, 282, sh=L); b.rain(100)
+    c = Panel(seed=21, org=(476, 40)); c.windows(7); c.light(370, 262, 280, 0.9); c.put('voice', 350, 290, sh=None); c.hero(2340, 520, 304, sh=None); c.rain(80)
+    r.append(('5', 'HIS END', 'The Hush pours out of him, and the square has its sounds back.', None, 'large: a scene of its own, about five seconds; the pouring stands today, the rest is new', [(a, 'All the silence he ever swallowed goes up out of him.'), (b, 'The great bell drops from his back, and rings by itself. Every window lights.'), (c, 'And he hears his own voice, small and hoarse. Then he lies down.')]))
     return r
 def shapes(name):
     N = [('today', None), ('new', 'look'), ('from behind', 'lookback'), ('1 the toll', 'toll2'), ('2 breathes in', 'breath'), ('2 silence', 'shout'), ('bell struck', 'ears'), ('the dent', 'dent3'), ('3 heaves it', 'heave'), ('3 rings it', 'ring2+bell'), ('4 kicks', 'kick'), ('4 strides', 'stride'), ('4 slips', 'slip'), ('4 on his bell', 'onback'), ('5 pours out', 'pour'), ('5 his voice', 'voice')]
@@ -305,7 +316,7 @@ def page(rows, strip, name):
         nonlocal y; n = len(ps); w = (2384 - 7 * (n - 1)) // n
         for i, (p, cap) in enumerate(ps): im = p.done(); q = p.cut if getattr(p, 'cut', None) is not None else (W - w) // 2 if n > 3 else 0; im = im.crop((q, 0, q + w, H)); X = 8 + i * (w + 7); o.paste(im, (X, y)); d.text((X + 2, y + H + 2), cap, font=FN(16 if n < 4 else 15, False), fill=(28, 24, 40))
         y += H + 26
-    if strip: bar('HIS NEW LOOK', "He took down the town's great bell, so that nobody could ring it any more."); row(strip)
+    if strip: bar('HIS NEW LOOK', "He took down the town's great bell, so that nobody could ring it any more. The houses are dark; every clang lights a window."); row(strip)
     for no, nm, what, trick, cost, ps in rows:
         if nm == 'THE DENT': bar('HIS TRUMPET CHANGES', 'It can be bent, and it stays bent.')
         if no == '5': bar('THE LAST BLOW', 'The rain stops, everywhere.')
