@@ -57,6 +57,8 @@ export interface AgPose {
   /** Every skull's look: turned by so much (degrees), jaws open. */
   look?: number;
   jaws?: number;
+  /** IT COMES APART: this long since (seconds): every bone goes its own way, falls and lies. */
+  apart?: number;
   /** Time, for the fire. */
   t?: number;
   /** THE GRASPING FAN: arms shot out over the floor from under it: each its way (degrees, + to its left) and how far its fingers reach. */
@@ -370,6 +372,8 @@ export function solidOf(P: AgPose, still?: boolean): Solid7 {
   }
   // ---- the arms of the dead shot out over the floor from under it: forearm to forearm, hand over wrist, a broad hand clawed into the floor at the end ----
   (P.shot ?? []).forEach(([deg, far], i) => {
+    // (not yet out from under it)
+    if (far < 84) return;
     const w: V3 = [Math.cos(deg * D), Math.sin(deg * D), 0], sd: V3 = [-w[1], w[0], 0], h = (q: number): number => hash(i, q, 61), big = 5.6 + 0.9 * h(1), k = 7.6 + 1.6 * h(2);
     const from: V3 = [0, 0, 0], end = far - 8.6 * big, st = 34, seg = 2;
     const at = (q: number): V3 => at3(from, w, mixn(st, end, q), sd, 9 * Math.sin(q * Math.PI * 1.1) * (i % 2 ? 1 : -1), UP, mixn(20, 15, q) + 13 * Math.sin(q * Math.PI));
@@ -384,6 +388,22 @@ export function solidOf(P: AgPose, still?: boolean): Solid7 {
   // ---- the fire's light on all that faces it ----
   const g = P.heat * (0.55 + 0.6 * o);
   b.glows.push({ a: at3(M.p, ml, -wide * 0.5, mn, 10 + 16 * o, mu, -hiL * 0.2), b: at3(M.p, ml, wide * 0.5, mn, 10 + 16 * o, mu, -hiL * 0.2), r: 28 + 18 * o, k: 0.75 * g });
+  // ---- fallen apart: each bone thrown from the middle of it, turning, down to the floor, and still ----
+  if (P.apart) {
+    const T = P.apart, mid: V3 = [P.trunk[2].p[0], 0, P.trunk[2].p[2] * 0.8], by = new Map<number, typeof b.tris>(), G = 420;
+    for (const t of b.tris) { const l = by.get(t.g); if (l) l.push(t); else by.set(t.g, [t]); }
+    const no = new Set(b.partNames().map((n, i) => (/^(gorge|fire|core)/.test(n) ? i : -1)));
+    b.tris.length = 0;
+    for (const [g, l] of by) {
+      if (no.has(g)) continue;
+      const h = (k: number): number => hash(g, k, 811), c = mul(l.reduce((a, t) => add(a, add(t.p[0], add(t.p[1], t.p[2]))), [0, 0, 0] as V3), 1 / (l.length * 3)), out = norm(sub(c, mid));
+      const vel: V3 = [out[0] * (60 + 130 * h(1)) + 40 * (h(2) - 0.5), out[1] * (60 + 130 * h(1)) + 40 * (h(3) - 0.5), 60 + 170 * h(4) + 40 * out[2]];
+      const late = 0.16 * h(5), tt = Math.max(0, T - late), low = 3 + 3 * h(6), land = (vel[2] + Math.sqrt(vel[2] ** 2 + 2 * G * Math.max(0, c[2] - low))) / G, f = Math.min(tt, land), d: V3 = [c[0] + vel[0] * f, c[1] + vel[1] * f, Math.max(low, c[2] + vel[2] * f - (G / 2) * f * f)];
+      const ax = norm([h(7) - 0.5, h(8) - 0.5, 0.6 * (h(9) - 0.5)]), an = (200 + 420 * h(10)) * f, go = (p: V3): V3 => { const q2 = add(d, turn(sub(p, c), ax, an)); return [q2[0], q2[1], Math.max(0.4, q2[2])]; };
+      for (const t of l) { t.p = [go(t.p[0]), go(t.p[1]), go(t.p[2])]; t.n = turn(t.n, ax, an); b.tris.push(t); }
+    }
+    b.glows.length = 0;
+  }
   // ---- all of it at the size it is painted ----
   const z = (p: V3): V3 => mul(p, SIZE);
   for (const t of b.tris) t.p = [z(t.p[0]), z(t.p[1]), z(t.p[2])];
@@ -396,4 +416,4 @@ export function paintAg(P: AgPose, view: PaintView, flat = false): Drawn7 {
   const d = paint7(solidOf(P), stage(view, C.ax, C.ay, C), [], C.w, C.h, flat ? null : ENEMY_RIM);
   return d;
 }
-void lerp3; void mixn; void ring; void dot;
+void ring;
