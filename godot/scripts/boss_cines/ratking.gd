@@ -40,6 +40,8 @@ const ENTRANCE := {
 	"zoom": 1.0, "ease": 9.0,
 	"open": [[T.BURST - 0.05, T.REAR + 0.15], [T.DROP - 0.05, OVER]],
 	"flips": 2,
+	## (yanked flat under it, his "...Squeak!" hangs where his head was)
+	"line_gap": 90,
 	"beats": [
 		{"t": 0.0, "do": "clip", "clip": "scene", "from": 0.004},
 		{"t": 0.05, "do": "own", "fn": "low", "name": "rat_aggro", "db": -19.0, "pitch": 1.5},
