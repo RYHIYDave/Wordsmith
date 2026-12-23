@@ -37,17 +37,17 @@ export const WD_CANVAS = { w: 560, h: 480, ax: 280, ay: 330 } as const;
 
 // HIS COLOURS
 /** His plate: black-violet, its worn edges catching the light. */
-const PLATE: Ramp = ['#110f26', '#1d1a3c', '#322d5c', '#524b8a', '#8b84c8'];
+const PLATE: Ramp = ['#180f2a', '#2a1c42', '#4a3464', '#76548e', '#b294d0'];
 /** Iron worn bright: rolled edges, rivets, the maul's bands. */
 const WORN: Ramp = ['#1c1a3a', '#2f2b58', '#565092', '#8f89cc', '#cdc8f6'];
 /** Mail and leather in his joints: nearly black. */
-const MAIL: Ramp = ['#0d0b1e', '#15122c', '#221e42', '#383260', '#4c467a'];
+const MAIL: Ramp = ['#100a1c', '#1a1228', '#2a1e3c', '#423058', '#5a4470'];
 /** Old bone. */
 const BONE: Ramp = ['#4a3c74', '#7a6ca8', '#b4a8de', '#e6def8', '#fffaff'];
 /** His horns: dark at the root, bone at the tip. */
 const HORN: Ramp = ['#2c2650', '#4c4478', '#8278b0', '#bcb2e2', '#eee8ff'];
 /** His cape: heavy red cloth, and its lining. */
-const CAPE: Ramp = ['#33081c', '#5a0e28', '#8c1734', '#b82a42', '#dc4a56'];
+const CAPE: Ramp = ['#3a081e', '#64102c', '#9c1a38', '#cc3048', '#ea5660'];
 const LINING: Ramp = ['#1c0614', '#2e0a1c', '#4a1026', '#661830', '#7e2238'];
 /** The maul's head: black iron, colder than his plate. */
 const BLACK: Ramp = ['#100e22', '#1e1b3a', '#343060', '#565090', '#8680c0'];
@@ -592,10 +592,10 @@ export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: num
     for (let i = 0; i < COLS; i++) for (let r = 0; r < ROWS; r++) {
       const last = r === ROWS - 1;
       const thick = i % 2 ? 2.5 : 1.3;
-      me.cone(cape, 'cape', rope[i][r], rope[i][r + 1], thick, last ? 0.7 : thick, 0.2, opts(all, { tag: r ? '' : 'top' }));
+      me.cone(cape, 'cape', rope[i][r], rope[i][r + 1], thick, last ? 0.7 : thick, 0.8, opts(all, { tag: r ? '' : 'top' }));
       if (i + 1 < COLS) {
-        me.tri(cape, 'cape', rope[i][r], rope[i][r + 1], rope[i + 1][r], 0.9, 0.2, opts(all, { tag: r ? '' : 'top' }));
-        if (!last || hash(i, 9, 61) < 0.35) me.tri(cape, 'cape', rope[i + 1][r + 1], rope[i][r + 1], rope[i + 1][r], 0.9, 0.2, opts(all, { tag: r ? '' : 'top' }));
+        me.tri(cape, 'cape', rope[i][r], rope[i][r + 1], rope[i + 1][r], 1.5, 0.8, opts(all, { tag: r ? '' : 'top' }));
+        if (!last || hash(i, 9, 61) < 0.35) me.tri(cape, 'cape', rope[i + 1][r + 1], rope[i][r + 1], rope[i + 1][r], 1.5, 0.8, opts(all, { tag: r ? '' : 'top' }));
       }
     }
   }

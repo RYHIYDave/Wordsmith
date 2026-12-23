@@ -976,7 +976,7 @@ func _list_box(list: String) -> Rect2:
 	var art = m.art
 	if art == null or not art.has(list):
 		return Rect2()
-	var eight: bool = m.kind == "wsboss" or ((m.kind == "warchief" or m.kind == "foreman" or m.kind == "unfinished") and art.sides == 8) or (art.sides == 8 and (art.name in m.CELL_ROW_FIGURES or art.name in m.CLIMBER_FIGURES))
+	var eight: bool = m.kind == "wsboss" or ((m.kind == "warchief" or m.kind == "foreman" or m.kind == "unfinished" or m.kind == "warden") and art.sides == 8) or (art.sides == 8 and (art.name in m.CELL_ROW_FIGURES or art.name in m.CLIMBER_FIGURES))
 	var n: int = art.count(0, list)
 	var sp: Vector2 = m._sprite.position if m._sprite != null else Vector2.ZERO
 	var out := Rect2()
@@ -993,7 +993,7 @@ func _list_box(list: String) -> Rect2:
 func _now_box() -> Rect2:
 	var art = m.art
 	if art != null and art.has(str(m._list)) and m._sprite != null:
-		var eight: bool = m.kind == "wsboss" or ((m.kind == "warchief" or m.kind == "foreman" or m.kind == "unfinished") and art.sides == 8) or (art.sides == 8 and (art.name in m.CELL_ROW_FIGURES or art.name in m.CLIMBER_FIGURES))
+		var eight: bool = m.kind == "wsboss" or ((m.kind == "warchief" or m.kind == "foreman" or m.kind == "unfinished" or m.kind == "warden") and art.sides == 8) or (art.sides == 8 and (art.name in m.CELL_ROW_FIGURES or art.name in m.CLIMBER_FIGURES))
 		var n: int = art.count(0, str(m._list))
 		if n > 0:
 			var i := int(float(m._anim_t) * art.fps(str(m._list)))
