@@ -334,7 +334,7 @@ func _draw() -> void:
 		for r in rows:
 			w = maxf(w, PF.width(r))
 		w += 10.0
-		var hp: Vector2 = Iso.to_screen(h.world.x, h.world.y) / 2.0
+		var hp: Vector2 = Iso.on_land(h.world.x, h.world.y) / 2.0
 		var px := roundf(hp.x)
 		var x := px
 		if rows.size() > 1 or w > view_w - 4.0:
@@ -347,7 +347,7 @@ func _draw() -> void:
 		var a: float = 1.0 if t < TAG_TIME - 0.4 else maxf(0.0, (TAG_TIME - t) / 0.4)
 		var text: String = g["text"]
 		var w := PF.width(text) + 10.0
-		var p: Vector2 = Iso.to_screen(g["at"].x, g["at"].y) / 2.0
+		var p: Vector2 = Iso.on_land(g["at"].x, g["at"].y) / 2.0
 		var px := roundf(p.x)
 		var x := clampf(px, tl.x + ceilf(w / 2.0) + 2.0, tl.x + view_w - ceilf(w / 2.0) - 2.0) if view_w > w + 4.0 else px
 		var y := maxf(tl.y + 4.0, roundf(p.y) - float(TAG_LIFT.get(g["who"], 60.0)) - roundf(minf(1.0, t / 0.12) * 4.0))
@@ -363,7 +363,7 @@ func _draw() -> void:
 		for r in rows:
 			w = maxf(w, PF.width(r))
 		w += 10.0
-		var p: Vector2 = Iso.to_screen(g["at"].x, g["at"].y) / 2.0
+		var p: Vector2 = Iso.on_land(g["at"].x, g["at"].y) / 2.0
 		var px := roundf(p.x)
 		var x := clampf(px, tl.x + ceilf(w / 2.0) + 2.0, tl.x + view_w - ceilf(w / 2.0) - 2.0)
 		var y := maxf(tl.y + 4.0, roundf(p.y) - float(TAG_LIFT.get(g["who"], 60.0)) - (rows.size() - 1) * 10.0 - roundf(minf(1.0, t / 0.12) * 4.0))

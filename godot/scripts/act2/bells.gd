@@ -650,7 +650,7 @@ class _Arrows extends Node2D:
 			if b.rung[i]:
 				continue
 			var bl: Dictionary = b.D["plan"]["bells"][i]
-			var sp: Vector2 = (cam * Iso.to_screen(float(bl["x"]), float(bl["y"]))) / 2.0 - Vector2(0, 14)
+			var sp: Vector2 = (cam * Iso.on_land(float(bl["x"]), float(bl["y"]))) / 2.0 - Vector2(0, 14)
 			if sp.x >= x0 and sp.x <= x1 and sp.y >= y0 - 20.0 and sp.y <= H - 8.0:
 				continue
 			var dx := sp.x - cx

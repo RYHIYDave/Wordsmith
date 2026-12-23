@@ -101,7 +101,7 @@ func _process(dt: float) -> void:
 			continue
 		t["age"] = float(t["age"]) + dt
 		# (it bobs as it lies: render.ts `bob`)
-		t["pic"].position.y = -roundf(sin(float(t["age"]) * 3.0) * 2.0)
+		t["pic"].position.y = -roundf(sin(float(t["age"]) * 3.0) * 2.0) - Iso.up(t["at"].x, t["at"].y)
 		var took := false
 		if h.alive and float(t["age"]) >= WAIT:
 			if t["at"].distance_to(h.world) <= PULL:
