@@ -124,7 +124,7 @@ export function portSteps(q: { x: number; y: number; n: number; alongX: boolean 
       return mn(bars, mx(ab(ab(v) - half + 0.07) - 0.12, ab(w) - 0.2, z0 - H - 0.1), mx(ab(v) - half, ab(w) - 0.16, ab(z0 - H) - 0.14));
     };
     void k;
-    return [{ f: q.alongX ? (x, y, z) => f(x - X, y - Y, z) : (x, y, z) => f(y - Y, x - X, z), m: (x, y, z) => { const v = q.alongX ? x - X : y - Y; return ab(ab(v) - half + 0.07) < 0.13 || z > H - 0.15 ? OAK : IRON; }, stand: true, d: X + Y, box: q.alongX ? [X - half - 0.1, Y - 0.22, 0, X + half + 0.1, Y + 0.22, H + 0.2] : [X - 0.22, Y - half - 0.1, 0, X + 0.22, Y + half + 0.1, H + 0.2] }];
+    return [{ f: q.alongX ? (x, y, z) => f(x - X, y - Y, z) : (x, y, z) => f(y - Y, x - X, z), m: (x, y, z) => { const v = q.alongX ? x - X : y - Y; return ab(ab(v) - half + 0.07) < 0.13 || z > H - 0.15 ? ASHLAR : IRON; }, stand: true, d: X + Y, box: q.alongX ? [X - half - 0.1, Y - 0.22, 0, X + half + 0.1, Y + 0.22, H + 0.2] : [X - 0.22, Y - half - 0.1, 0, X + 0.22, Y + half + 0.1, H + 0.2] }];
   });
 }
 /** The clockwork songbird, broken; then no longer there. */

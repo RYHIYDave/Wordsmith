@@ -56,6 +56,7 @@ function plan(): Layout {
   for (const r of L0.rooms as Room[]) for (const face of ['y', 'x'] as const) {
     const depth = r.kind === 'boss' ? 4 : 3, a0 = face === 'y' ? r.x : r.y, a1 = a0 + (face === 'y' ? r.w : r.h);
     if (zoneAt(r.x + 2, r.y + 2) === ZONE.Walk && face === 'x') continue;
+    if (r.kind === 'boss' && face === 'y') continue; // (the throne's own wall)
     let from = -1;
     for (let a = a0; a <= a1; a++) {
       const ok = a < a1 && (face === 'y' ? free(a - 1, r.y - depth - 2, a + 1, r.y - 1) : free(r.x - depth - 2, a - 1, r.x - 1, a + 1));
@@ -74,6 +75,13 @@ function plan(): Layout {
     if (open(i, j)) continue;
     let by = false;
     for (let b = -2; b <= 2 && !by; b++) for (let a = -2; a <= 2; a++) if (open(i + a, j + b)) { by = true; break; }
+    // (one tile thick over the night; two or three where another room lies behind it)
+    if (by) {
+      let next = false;
+      for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (open(i + a, j + b)) next = true;
+      const to = (a: number, b: number): boolean => { for (let q = 1; q <= 3; q++) if (open(i + a * q, j + b * q)) return true; return false; };
+      if (!next && !((to(1, 0) && to(-1, 0)) || (to(0, 1) && to(0, -1)) || (to(1, 1) && to(-1, -1)) || (to(1, -1) && to(-1, 1)))) by = false;
+    }
     // (the wall walk: nothing west of its battlements but the city, far down)
     if (!by || (i < 24 && j > 82 && j < 105)) { tiles[c] = 0; continue; }
     let k = 1;
@@ -193,7 +201,7 @@ const SKIN: Skin = {
   },
   ripple: () => 0,
   // (the heads of the walls are cut off for the eye: no light lies on them)
-  within: (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), h = i > 0 && j > 0 && i < L0.w && j < L0.h && !isF(i, j) && !ledge[at0(i, j)] ? rise[at0(i, j)] : 9; return z < h - 0.17; },
+  within: (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), h = i > 0 && j > 0 && i < L0.w && j < L0.h && !isF(i, j) && !ledge[at0(i, j)] ? rise[at0(i, j)] : 9; return z < h - 0.17 && (z > -0.05 || isF(i, j)); },
   // (a wall's head: a coping; over the courts and the wall walk merlons on it)
   head: (c, x, y, z, p, h) => {
     let e = mn(mx(p, z - h), mx(p - 0.05, ab(z - h + 0.07) - 0.07));
@@ -269,6 +277,7 @@ const WAYS: [number, number, number, number][] = [ // (its line, from, to, how h
 ];
 const SLITS: [number, number, number, number, number][] = [ // (toward x: its line, from, to, from how high, to how high)
   [30, 62.2, 64.4, 0.8, 4.2], [30, 68.4, 70.2, 0.9, 4], [30, 73.6, 76, 0.8, 4.2], [48, 55, 57.2, 0.9, 4], [48, 60.4, 62.6, 0.9, 4.2], [41, 108.6, 110, 0.9, 3.6], [59, 44.4, 46, 1, 3.8], [33, 107.4, 109, 0.8, 3.9], [39, 46, 48, 1, 3.8], [48, 123.2, 125.4, 1, 4.2], [48, 128.6, 130.4, 1, 3.6],
+  [30, 78.4, 80.6, 0.8, 4.2], [33.4, 58, 60.4, 1, 4.6], [48, 64.4, 66.6, 0.9, 4.2], [62, 57, 59, 0.9, 4], [75, 47.4, 49.6, 0.9, 4.2], [75, 52, 54.4, 0.9, 4],
 ];
 const MOUTHS: ['x' | 'y', number, number, boolean?][] = [['y', 123, 38.5, true], ['y', 107, 26.5], ['y', 84, 26.5], ['y', 61, 27.5], ['y', 45, 31.5], ['y', 44, 49.5, true], ['y', 20, 48.5], ['y', 54, 45.5], ['y', 55, 55.5], ['x', 36, 110.5], ['x', 42, 47.5], ['x', 65, 48.5], ['x', 24, 74.5], ['x', 42, 65.5]];
 
@@ -321,7 +330,7 @@ function dressWalls(): void {
 export type Kneels = { x: number; y: number; hall: boolean; i: number };
 function vigil(movers: Mover[]): Kneels[] {
   const out: Kneels[] = [];
-  let i = 0;
+  let i = 0, fell = -3;
   for (const t of terraces) {
     const alongY = t.face === 'x', len = alongY ? t.y1 - t.y0 : t.x1 - t.x0, deep = alongY ? t.x1 - t.x0 : t.y1 - t.y0, hall = t.room === 7;
     const room = (L0.rooms as Room[]).find((r) => r.id === t.room)!;
@@ -331,7 +340,8 @@ function vigil(movers: Mover[]): Kneels[] {
       const s = Math.round(a * 100) + t.x0 * 131 + t.y0 * 17 + k * 7;
       if (h2(s, 1) < 0.13) { a += 0.7 * h2(s, 2); continue; }
       const o = 0.86 + k * 1.75 + 0.24 * (h2(s, 3) - 0.5), b = a + 0.3 * (h2(s, 4) - 0.5);
-      const X = alongY ? t.x1 - o : t.x0 + b, Y = alongY ? t.y0 + b : t.y1 - o, pose = h2(s, 5) < 0.09 ? POSES - 1 : Math.floor(h2(s, 6) * (POSES - 1)), turn = (h2(s, 7) - 0.5) * 0.35;
+      const X = alongY ? t.x1 - o : t.x0 + b, Y = alongY ? t.y0 + b : t.y1 - o, pose = i - fell > 6 && h2(s, 5) < 0.3 ? POSES - 1 : Math.floor(h2(s, 6) * (POSES - 1)), turn = (h2(s, 7) - 0.5) * 0.35;
+      if (pose === POSES - 1) fell = i;
       const steps = [0, 1, 2].map((n) => [knight(X, Y, LEDGE, pose, turn, n)]);
       A.add({ ...steps[0][0], ghost: true, stand: true });
       movers.push({ kind: 'vigil', i, x: X, y: Y, steps: pose === POSES - 1 ? [steps[0]] : steps });
@@ -369,8 +379,10 @@ export function layKeep(layout: Layout, told: Told, ports: { x: number; y: numbe
   // (the bailey: over the wall by the gate, onto where he comes in; the hall: down the whole of its long terrace, between posts)
   A.open(gate('y', 120, 42.9, 46.4, 2.7, 4.8, (u) => ab(u - 44.6) > 0.16));
   A.open(gate('y', 21.5, 40.6, 46.2, 0.6, 6.6, (u, z) => { const q = (u - 40.6) / 1.87; return lancet((q - Math.floor(q) - 0.5) * 1.87, z, 0.74, 0.6, 6.6 - Math.floor(q) * 0.5) < 0; }));
+  // (the far armoury: over its wall, between posts)
+  A.open(gate('y', 44, 67.4, 73.6, 1.4, 4.9, (u, z) => { const q = (u - 67.4) / 2.07; return lancet((q - Math.floor(q) - 0.5) * 2.07, z, 0.86, 1.4, 4.9) < 0; }));
   // (the wall walk: over its parapet, between the merlons)
-  A.open(gate('x', 29, 82, 103, 1.05, 3.9, (u, z) => { const q = (u + 0.4) / 2.1; return (z > 1.75 || ab(q - Math.floor(q) - 0.5) * 2.1 > 0.62) && !(u > 87.4 && u < 90.6) && !(u > 95.4 && u < 97.8); }));
+  A.open(gate('x', 29, 80, 103, 1.05, 4.3, (u, z) => { const q = (u + 0.4) / 2.1; return (z > 1.75 || ab(q - Math.floor(q) - 0.5) * 2.1 > 0.62) && !(u > 95.4 && u < 97.8); }));
   const movers: Mover[] = [];
   const kneels = vigil(movers);
   setBack((x, y, face) => { const T = terraces.find((q) => q.face === face && (face === 'x' ? ab(q.x1 - x) < 0.1 && y > q.y0 && y < q.y1 : ab(q.y1 - y) < 0.1 && x > q.x0 && x < q.x1)); const o = T ? (face === 'x' ? T.x1 - T.x0 : T.y1 - T.y0) : 0, i = Math.floor(face === 'x' ? x - o - 0.5 : x), j = Math.floor(face === 'y' ? y - o - 0.5 : y); return [o, A.wallHeight(i, j) < 2.3 ? -1 : T ? LEDGE + 0.3 : 0]; });

@@ -16,9 +16,9 @@ const EMBER := 0.4
 const SINKS := 2.6
 const COMES := 4.0
 ## (how near he must be for a head to turn, how long it looks, how long before the next)
-const SEES := 5.2
+const SEES := 6.5
 const LOOKS_ON := 2.3
-const NEXT := 3.2
+const NEXT := 1.8
 
 var _today: Dictionary = {}
 var _table: Image
@@ -161,7 +161,11 @@ func _process(dt: float) -> void:
 	_king(dt)
 	_shine(dt)
 	_vigil(dt)
-	hide_marked(hero.world.y < 19.2 and hero.world.x < 56.0)
+	var away: bool = hero.world.y < 19.2 and hero.world.x < 56.0
+	hide_marked(away)
+	if away:
+		for f in fires_near(Iso.to_screen(58.5, 20.2) - Vector2(0, 74), 40.0):
+			f.visible = false
 	_way.queue_redraw()
 
 
@@ -188,7 +192,7 @@ func _king(dt: float) -> void:
 	if up != _risen:
 		_risen = up
 		_rise_t = 0.0
-		var near := _kneels.filter(func(k): return k["at"].distance_to(hero.world) < 26.0)
+		var near := _kneels.filter(func(k): return k["at"].distance_to(hero.world) < 26.0 if up else bool(k["up"]))
 		near.sort_custom(func(a, b): return a["at"].distance_squared_to(hero.world) < b["at"].distance_squared_to(hero.world))
 		for i in near.size():
 			near[i]["due"] = _t + (1.5 if up else 0.8) + 1.7 * float(i) / maxf(1.0, near.size()) + 0.12 * _rand(i, 5)
