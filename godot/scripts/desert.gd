@@ -46,7 +46,7 @@ const HANGS := {
 const NEEDS := {"oasis_town": "oasis", "oasis": "oasis", "salt": "saltflat"}
 const CHECKS := {"dunes": "check_dunes.gd", "canyon": "check_canyon.gd", "oasistown": "check_oasis_town.gd", "oasis": "check_oasis.gd", "pyramidfloor": "check_pyramid_floor.gd",
 	"salt": "check_salt.gd", "saltmoves": "check_salt_moves.gd", "saltfight": "check_salt_fight.gd", "sandking": "check_sandking.gd", "dunefolk": "check_dunefolk.gd",
-	"canyonfolk": "check_canyonfolk.gd", "saltfolk": "check_salt_folk.gd", "desert": "check_desert.gd"}
+	"canyonfolk": "check_canyonfolk.gd", "saltfolk": "check_salt_folk.gd", "saltland": "check_salt_land.gd", "desert": "check_desert.gd"}
 ## HOW STRONG THEY ARE, one rule for the five: a place's plain monster is set at floor 20's plain one (LAST: the middle one's life and
 ## blow, assets/floor20), carried on up the game's own line (life 0.35 a floor, blows 0.22) to its own floor; and, there being three
 ## times as many of them, at HORDE of that (weighed by the open dunes walked by the level select's hero: at 0.73 of the life he was 335 s to the bowl). Each kind keeps how it
@@ -153,7 +153,16 @@ static func before(main, where: String, monsters, data: Dictionary) -> void:
 	if int(PLACES[where]["n"]) < 0:
 		return
 	if where == "salt" and load("res://scripts/salt.gd").FIGHT:
-		load("res://scripts/salt_boss.gd").lay(main.map, data, main.loot.words_found_at(20), Array(main._arg("words").split(",", false)))
+		# (the packs' strength laid on them here, in the floor's own numbers: his are his own, and he is laid beside them)
+		var K := how_strong(data["monsters"], floor_of(where))
+		for m in data["monsters"]:
+			for k in ["life", "maxLife", "dmgMin", "dmgMax", "xp"]:
+				m[k] = float(m[k]) * float(K[{"life": "life", "maxLife": "life", "dmgMin": "dmg", "dmgMax": "dmg", "xp": "xp"}[k]])
+			m["life"] = roundf(m["life"])
+			m["maxLife"] = m["life"]
+		# (his own check has him alone on the flat)
+		var alone: bool = main._arg("only") in ["saltfight", "boss", "bossintro", "saltmoves", "scenesafe", "bossretry"]
+		load("res://scripts/salt_boss.gd").lay(main.map, data, main.loot.words_found_at(20), Array(main._arg("words").split(",", false)), alone)
 		main.map.depth = floor_of(where)
 		return
 	# (the open dunes' king comes himself: his stand-in goes)

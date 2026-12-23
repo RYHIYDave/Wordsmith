@@ -154,6 +154,9 @@ const BOSS_AI := {
 	# (the slot canyon's four: canyonfolk/)
 	"canyon_bat": preload("res://scripts/canyonfolk/bat.gd"), "canyon_vulture": preload("res://scripts/canyonfolk/vulture.gd"),
 	"canyon_snake": preload("res://scripts/canyonfolk/snake.gd"), "canyon_golem": preload("res://scripts/canyonfolk/golem.gd"),
+	# (the salt flat's three: saltfolk/)
+	"salt_worm": preload("res://scripts/saltfolk/young.gd"), "salt_crab": preload("res://scripts/saltfolk/crab.gd"),
+	"salt_cultist": preload("res://scripts/saltfolk/cultist.gd"),
 }
 ## (floors 6 to 8's: the chanter's ward over the cult near it, the jostle of those up in the air or under the lip: act1.gd)
 const Act1 := preload("res://scripts/act1/act1.gd")
@@ -214,6 +217,7 @@ const VOICE := {
 	# (the open dunes' six: dunefolk/folk.gd)
 	"dune_jackal": "hound", "dune_devil": "devil", "dune_grub": "bug", "dune_raider": "watch", "dune_archer": "watch", "dune_giant": "stone",
 	"canyon_bat": "bat", "canyon_vulture": "vulture", "canyon_snake": "bug", "canyon_golem": "stone",
+	"salt_worm": "leech", "salt_crab": "bug", "salt_cultist": "cult",
 }
 const ATK := {
 	"skeleton": "atkBones", "champion": "atkBones", "beast": "atkBones", "mite": "atkBones", "brute": "atkTroll", "bat": "atkBat",
@@ -1685,6 +1689,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 	if h2 != null and h2.has_method("invulnerable") and h2.invulnerable(self):
 		_told_word("Invulnerable", 0.7)
 		return
+	# (the salt worm's young caught on the dry salt: half as much again)
+	if h2 != null and h2.has_method("harm_k"):
+		dmg *= h2.harm_k(self)
 	if h2 != null and h2.has_method("absorbs") and h2.absorbs(self):
 		# (the Drowned Eye's ward while an obelisk burns: in the siege's pink, game.ts damageMonster)
 		if kind == "eye":

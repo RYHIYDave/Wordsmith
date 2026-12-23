@@ -348,6 +348,7 @@ func _init(_from := "") -> void:
 
 
 func _exit_tree() -> void:
+	Folk.on_water = false
 	Ink.drop_all()
 
 
@@ -487,8 +488,9 @@ func _process(dt: float) -> void:
 		_walked(hero, 0.36)
 	if monsters != null:
 		for m in monsters.list:
-			if is_instance_valid(m) and not m.dead and m.kind != "saltworm" and m.kind != "vulture" and m.kind != "bat" and m.is_visible_in_tree():
+			if is_instance_valid(m) and not m.dead and m.kind != "saltworm" and m.kind != "vulture" and m.kind != "bat" and not m.held_in and m.kind != "salt_worm" and m.is_visible_in_tree() and m.position.distance_squared_to(c) < 810000.0:
 				_walked(m, m.r)
+	_step_packs()
 	worm.step(dt * pace)
 	_step_fins()
 	if deep != null:
@@ -507,12 +509,44 @@ func _process(dt: float) -> void:
 
 # --- what the water shows ---
 
+## (the desert's own, whose sheets are numbers: a node for each kind of them, that knows its colours: saltfolk/salt_colours.gd)
+const Colours := preload("res://scripts/saltfolk/salt_colours.gd")
+const Folk := preload("res://scripts/dunefolk/folk.gd")
+var _mirrors := {}
+var _shown_in := {}
+
+func _mirror_of(kind: String) -> Node2D:
+	if not _mirrors.has(kind):
+		var n := Node2D.new()
+		n.material = Colours.mirrored(kind, self, Folk.dir_of(kind))
+		n.draw.connect(func():
+			for m in _shown_in.get(kind, []):
+				if is_instance_valid(m):
+					_turned(m, m._sprite, n)
+			n.draw_set_transform_matrix(Transform2D.IDENTITY))
+		_mirror.get_parent().add_child(n)
+		_mirror.get_parent().move_child(n, _mirror.get_index() + 1)
+		_mirrors[kind] = n
+	return _mirrors[kind]
+
+
 func _draw_mirror() -> void:
 	var see := _seen()
+	_shown_in.clear()
 	if monsters != null:
 		for m in monsters.list:
-			if is_instance_valid(m) and not m.dead and m._sprite != null and m._sprite.visible and see.has_point(m.position):
-				_turned(m, m._sprite)
+			if is_instance_valid(m) and m._sprite != null and m._sprite.visible and see.has_point(m.position):
+				if m._sprite.material != null and m._sprite.material.has_meta("figure"):
+					if not (m.h2 != null and m.h2.has_method("unmirrored") and m.h2.unmirrored(m)):
+						if not _shown_in.has(m.kind):
+							_shown_in[m.kind] = []
+						_shown_in[m.kind].append(m)
+				elif not m.dead:
+					_turned(m, m._sprite)
+	for k in _shown_in:
+		_mirror_of(k)
+	for k in _mirrors:
+		_mirrors[k].queue_redraw()
 	_glow.visible = not alone
 	if hero != null and is_instance_valid(hero) and hero.is_visible_in_tree() and not alone:
 		var p: Vector2 = hero.position
@@ -527,7 +561,9 @@ func _draw_mirror() -> void:
 
 
 ## One figure turned over at its own feet, from the picture it is showing now.
-func _turned(who, s: Sprite2D) -> void:
+func _turned(who, s: Sprite2D, on: Node2D = null) -> void:
+	if on == null:
+		on = _mirror
 	if s.texture == null:
 		return
 	var flip := Vector2(-1.0 if s.flip_h else 1.0, 1.0)
@@ -536,12 +572,12 @@ func _turned(who, s: Sprite2D) -> void:
 	var o := s.offset
 	if s.flip_h:
 		over = over * Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2(2.0 * o.x + size.x, 0))
-	_mirror.draw_set_transform_matrix(over)
+	on.draw_set_transform_matrix(over)
 	var how := Color(shiver(who.world), 1, 1, 0.8 * s.self_modulate.a)
 	if s.region_enabled:
-		_mirror.draw_texture_rect_region(s.texture, Rect2(o, size), s.region_rect, how)
+		on.draw_texture_rect_region(s.texture, Rect2(o, size), s.region_rect, how)
 	else:
-		_mirror.draw_texture(s.texture, o, how)
+		on.draw_texture(s.texture, o, how)
 
 
 ## How broken the water is at a place, 0 to 1: near the line that comes, and where the mirror is shattered.
@@ -963,3 +999,101 @@ func _draw_tells() -> void:
 		var gold := _round(q, q["r"] * 0.9)
 		for i in range(0, gold.size() - 1, 2):
 			_tell_n.draw_line(gold[i], gold[i + 1], Color(1.0, 0.78, 0.42, 0.85 * come), 2.0)
+
+
+# --- THE PACKS (tools/godot_salt_packs.ts; land.json `waits`: how each waits) ---
+
+## (so near him a pack of its kind wakes, tiles: the young far off, for they are seen to come over the open water; the heaps not till he is
+## among them; the posts from as far as they are heard; any of them as soon as one is struck)
+const WAKES := {"swim": 17.0, "heap": 4.6, "post": 15.0, "open": 13.0}
+const AWAKE_MOST := 46
+const GIVE_UP := 27.0
+var _packs := {}
+## (his fight begun: the flat is his; none of the packs is in it)
+var hushed := false
+
+
+func begin() -> void:
+	Folk.on_water = true
+	_packs.clear()
+	var W: Dictionary = land.get("waits", {})
+	for m in monsters.list:
+		if not is_instance_valid(m) or m.boss or not W.has(str(m.pack_id)):
+			continue
+		if not _packs.has(m.pack_id):
+			var w: Dictionary = W[str(m.pack_id)]
+			_packs[m.pack_id] = {"how": str(w["how"]), "all": [], "out": false}
+		_packs[m.pack_id]["all"].append(m)
+		m.held_in = true
+	for P in _packs.values():
+		_set_posts(P)
+
+
+## Two of a cultists' pack stand at the post, side by side to it.
+func _set_posts(P: Dictionary) -> void:
+	if P["how"] != "post":
+		return
+	var n := 0
+	for m in P["all"]:
+		if m.kind == "salt_cultist" and n < 2 and not m.elite and not m.champion:
+			m.h2.a1["post"] = true
+			n += 1
+
+
+func _step_packs() -> void:
+	if monsters == null or hero == null or _packs.is_empty():
+		return
+	var h: Vector2 = hero.world
+	if hushed != _his_fight():
+		hushed = not hushed
+		if hushed:
+			for P in _packs.values():
+				_rest(P)
+	if hushed:
+		return
+	var awake := 0
+	for m in monsters.list:
+		if is_instance_valid(m) and not m.dead and not m.held_in and m.state != "sleep":
+			awake += 1
+	for id in _packs:
+		var P: Dictionary = _packs[id]
+		P["all"] = P["all"].filter(func(m): return is_instance_valid(m) and not m.dead)
+		if P["all"].is_empty():
+			continue
+		var near := 99.0
+		var hurt := false
+		for m in P["all"]:
+			near = minf(near, m.world.distance_to(h))
+			hurt = hurt or m.life < m.max_life
+		if P["out"]:
+			if near > GIVE_UP:
+				awake -= P["all"].size()
+				_rest(P)
+			continue
+		if near > float(WAKES[P["how"]]) and not (hurt and near < 13.0):
+			continue
+		if awake + P["all"].size() > AWAKE_MOST and near > 4.0:
+			continue
+		P["out"] = true
+		awake += P["all"].size()
+		for m in P["all"]:
+			m.held_in = false
+			m.wake_up()
+
+
+func _his_fight() -> bool:
+	for m in monsters.list:
+		if is_instance_valid(m) and m.kind == "saltworm":
+			return not m.dead and m.h2 != null and m.h2._begun
+	return false
+
+
+## A pack gives him up, where it is.
+func _rest(P: Dictionary) -> void:
+	P["out"] = false
+	for m in P["all"]:
+		if is_instance_valid(m) and not m.dead:
+			m.state = "sleep"
+			m.held_in = true
+			if m.kind == "salt_crab" and m.h2.a1["go"] != "bare":
+				m.h2.a1["go"] = "heap"

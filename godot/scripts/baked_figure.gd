@@ -136,7 +136,9 @@ const TRUE_ALREADY := ["centipede",
 	# (the open dunes' six: dunefolk/folk.gd)
 	"dune_jackal", "dune_devil", "dune_grub", "dune_raider", "dune_archer", "dune_giant",
 	# (the slot canyon's four: canyonfolk/)
-	"canyon_bat", "canyon_vulture", "canyon_snake", "canyon_golem"]
+	"canyon_bat", "canyon_vulture", "canyon_snake", "canyon_golem",
+	# (the salt flat's three: saltfolk/)
+	"salt_worm", "salt_crab", "salt_cultist"]
 
 
 ## The side it is seen from facing (fx, fy), and whether that side's pictures are mirrored: [side, left].

@@ -8,6 +8,8 @@ extends Node2D
 
 const DROPS: Array[Color] = [Color("#b093b4"), Color("#dcc3cc"), Color("#f6e6dc"), Color("#fffdf6"), Color("#ecb888")]
 const SALT: Array[Color] = [Color("#6b5988"), Color("#a894ac"), Color("#e6d6d4"), Color("#fffdf6")]
+## (no more dots than these in one of them: each is drawn anew every frame, and a phone has thirty of them at once)
+const DOTS := 58
 var what := "splash"
 var t := 0.0
 var size := 30.0
@@ -17,6 +19,9 @@ var P: Array = []
 ## (the wake: where it has been, newest first; whether it is still being drawn on)
 var trail: Array = []
 var on := true
+## (when it was last drawn on; when it last shrank: what lies still leaves none behind it)
+var fed := 0.0
+var shrunk := 0.0
 
 
 static func make(kind: String, at: Vector2, reach: float, to := Vector2.RIGHT, seed_ := 0):
@@ -33,18 +38,18 @@ static func make(kind: String, at: Vector2, reach: float, to := Vector2.RIGHT, s
 			var far := []
 			for i in 9:
 				far.append([r.randf_range(0.0, TAU), r.randf_range(0.35, 1.0)])
-			for i in int(reach * 6.5):
+			for i in mini(DOTS, int(reach * 2.6)):
 				var g: Array = far[r.randi() % 9]
 				var v := pow(r.randf(), 0.7)
-				n.P.append([g[0] + r.randf_range(-0.18, 0.18), float(g[1]) * (0.35 + 0.65 * v), float(g[1]) * v * 9.0 * sqrt(reach / 30.0), 4 if v < 0.16 else (3 if v < 0.45 else (2 if v < 0.85 else 1)), DROPS[r.randi() % 5]])
+				n.P.append([g[0] + r.randf_range(-0.18, 0.18), float(g[1]) * (0.35 + 0.65 * v), float(g[1]) * v * 9.0 * sqrt(reach / 30.0), 5 if v < 0.2 else (4 if v < 0.45 else (3 if v < 0.8 else 2)), DROPS[r.randi() % 5]])
 		"jump":
 			n.dur = 0.75
-			for i in int(reach * 5.0):
+			for i in mini(DOTS, int(reach * 2.2)):
 				var a := r.randf_range(0.0, TAU)
-				n.P.append([a, r.randf_range(0.82, 1.05), r.randf_range(0.2, 1.0) * (0.6 + 0.4 * sin(a * 5.0 + r.randf())), 3 if r.randf() < 0.2 else (2 if r.randf() < 0.6 else 1), DROPS[r.randi() % 5]])
+				n.P.append([a, r.randf_range(0.82, 1.05), r.randf_range(0.2, 1.0) * (0.6 + 0.4 * sin(a * 5.0 + r.randf())), 4 if r.randf() < 0.25 else (3 if r.randf() < 0.6 else 2), DROPS[r.randi() % 5]])
 		"shards":
 			n.dur = 1.5
-			for i in 34:
+			for i in 26:
 				var a: float = to.angle() + (r.randf() + r.randf() - 1.0) * 1.15
 				n.P.append([a, r.randf_range(0.3, 1.0), r.randf_range(20.0, 130.0), r.randf_range(3.0, 11.0), SALT[r.randi() % 4], r.randf_range(-9.0, 9.0)])
 		"crack":
@@ -63,8 +68,18 @@ static func make(kind: String, at: Vector2, reach: float, to := Vector2.RIGHT, s
 
 func _process(dt: float) -> void:
 	t += dt
+	if what == "wake" and not trail.is_empty() and on and get_viewport_rect().size.x > 0.0:
+		var c := get_viewport().get_camera_2d()
+		if c != null:
+			var d: Vector2 = (trail[0] as Vector2) - c.get_screen_center_position()
+			visible = absf(d.x) < 900.0 and absf(d.y) < 560.0
 	if what == "wake":
-		while trail.size() > 34 or (not on and not trail.is_empty() and t > 0.0):
+		if t - fed > 0.3:
+			on = false
+		if t - shrunk > 0.07 and trail.size() > 3:
+			shrunk = t
+			trail.pop_back()
+		while trail.size() > 26 or (not on and not trail.is_empty() and t > 0.0):
 			trail.pop_back()
 			if not on:
 				break
@@ -77,6 +92,7 @@ func _process(dt: float) -> void:
 
 ## (the wake drawn on to a place on the picture)
 func reach_to(at: Vector2) -> void:
+	fed = t
 	if trail.is_empty() or (trail[0] as Vector2).distance_to(at) > 3.0:
 		trail.push_front(at)
 
