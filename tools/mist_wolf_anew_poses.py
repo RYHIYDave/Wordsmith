@@ -2,8 +2,8 @@
 import sys
 from PIL import Image, ImageDraw, ImageFont
 d, out = sys.argv[1:3]
-P = [('p_bite/bite_1', 'THE BITE: down on haunches that have just come together'), ('p_bite/bite_3', 'SHUT, with the weight of the neck'), ('p_claw/claw_1', 'THE CLAWS: hauled up'), ('p_claw/claw_2', 'the first rake'),
-     ('p_claw/claw_5', 'both paws, all of it'), ('p_lunge/lunge_1', 'THE LUNGE: it begins to come apart'), ('p_lunge/lunge_2', 'through you'), ('p_cloud/cloud_1', 'THE CLOUD: the fog drawn in to it'),
+P = [('p_bite/bite_1', 'THE BITE: down on haunches that have just come together'), ('p_bite/bite_3', 'SHUT, with the weight of the neck'), ('p_claw/claw_1', 'THE CLAWS: hauled up'), ('p_claw/claw_4', 'the first rake'),
+     ('p_claw/claw_10', 'both paws, all of it'), ('p_lunge/lunge_1', 'THE LUNGE: it begins to come apart'), ('p_lunge/lunge_2', 'through you'), ('p_cloud/cloud_1', 'THE CLOUD: the fog drawn in to it'),
      ('p_cloud/cloud_3', 'only eyes and claws'), ('p_howl/howl_2', 'THE HOWL: its breath runs into the trees'), ('p_die/die_70', 'ITS DEATH: its legs give'), ('p_die/die_220', 'the mist it was; its eyes last'),
      ('arr/wolf_090', 'ITS ARRIVAL: a wake, two ears, an eye'), ('arr/wolf_140', 'nothing'), ('arr/wolf_185', 'up out of the mist'), ('arr/wolf_229', 'and down before you')]
 W, H = 700, 440
