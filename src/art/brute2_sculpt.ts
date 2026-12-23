@@ -44,7 +44,10 @@ const hash = (a: number, b: number, s: number): number => {
 export const BR_CANVAS = { w: 280, h: 250, ax: 140, ay: 190 } as const;
 /** THE RED TROLL'S CANVAS, bigger (FORCE, 19 Dec 2026: his slam's club raised higher than the old canvas's top, its burst wider than
  *  its sides): used for him wherever his pose is sculpted without a canvas of its own. */
-export const GD_CANVAS = { w: 380, h: 330, ax: 190, ay: 230 } as const;
+export const GD_CANVAS = { w: 524, h: 430, ax: 190 + 72, ay: 230 + 80 } as const;
+/** (CUT PICTURES, 23 Dec 2026: and wider again, his swing's red sweep cut flat at its top and its sides: so many dots more on the left
+ *  and the top than the canvas his grain is measured from, 190 and 230 to his feet; by eights) */
+export const GD_ROOM = { left: GD_CANVAS.ax - 190, top: GD_CANVAS.ay - 230 } as const;
 /** Lengths to a tile (art/foreman_sculpt.ts TILE3: a figure's own lengths, the picture's pixels, to a tile). */
 export const TILE3 = 39.191835884530846;
 
@@ -661,7 +664,9 @@ function body(sc: Sculpt, Q: BrPose, yaw: number, noFloor = false): V3[] {
       return hash(Math.floor(m[1] / 2.5), Math.floor(m[2] / 2.5), 31) < 0.14 ? shadeOf(LOIN, h.tone - 1) : null;
     },
   });
-  const fur = sc.mat({ ramp: FUR, paint: (h) => (hash(Math.floor(h.x), Math.floor(h.y / 2), 17) < 0.3 ? shadeOf(FUR, h.tone - 1) : null) });
+  // (his grain measured from the canvas as it was: GD_ROOM)
+  const room = Q.guard ? GD_ROOM : { left: 0, top: 0 };
+  const fur = sc.mat({ ramp: FUR, paint: (h) => (hash(Math.floor(h.x) - room.left, Math.floor((h.y - room.top) / 2), 17) < 0.3 ? shadeOf(FUR, h.tone - 1) : null) });
   const leather = sc.mat({
     ramp: LEATHER,
     paint: (h) => {

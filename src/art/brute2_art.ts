@@ -9,12 +9,12 @@
 import { Px } from '../engine/px';
 import type { Light, Sprite } from '../engine/px';
 import { toSprite } from './kit';
-import { BR_CANVAS, BR_EYE, GD_CANVAS, clubHead, clubOf, sculptBrute } from './brute2_sculpt';
+import { BR_CANVAS, BR_EYE, GD_CANVAS, GD_ROOM, clubHead, clubOf, sculptBrute } from './brute2_sculpt';
 import type { V3 } from './skeleton';
 import { add, mul } from './skeleton';
 import { BR_CLIPS, CH_CLIPS, GD_CLIPS, GD_DROP, GD_STRENGTH, gdSwing, poseAt } from './brute2_moves';
 import type { BrClip } from './brute2_moves';
-import { MIST, bigBurst, bigShock, burst, chips, crackRay, dust, ghost, line, plume, radial, smear, speedLines } from './f9_bosses_paint';
+import { MIST, bigBurst, bigShock, burst, chips, crackRay, dust, ghost, line, plume, radial, smear, speedLines, withRoom } from './f9_bosses_paint';
 import { FLAME } from './mkit';
 
 /** The bare test's switch: on, his pictures with every effect left out (no arc, smear, after-image, speed lines, flash, dust,
@@ -68,6 +68,10 @@ const timeOf = (c: BrClip, i: number): number => (c.loop ? (i / c.fps) % c.long 
 
 /** One frame of him: list `which` frame `i`, from side `v` (BR_SIDES). His picture on his canvas, and its lights. */
 export function brPainted(which: string, i: number, v: number, chief: Who = false): { px: Px; lights: Light[] } {
+  const room = chief === 'guard' ? GD_ROOM : { left: 0, top: 0 };
+  return withRoom(room.left, room.top, () => paintedIn(which, i, v, chief, room));
+}
+function paintedIn(which: string, i: number, v: number, chief: Who, room: { left: number; top: number }): { px: Px; lights: Light[] } {
   // (the red troll's swing at the film's strength: GD_STRENGTH, 3 the one baked)
   const K = chief === 'guard' && which === 'swing' ? GD_STRENGTH.k : 1;
   const c = chief === 'guard' && which === 'swing' ? gdSwing(K) : clipsOf(chief)[which];
@@ -97,7 +101,7 @@ export function brPainted(which: string, i: number, v: number, chief: Who = fals
     const left = 1 - Math.max(0, Math.min(1, (after - life * 0.58) / (life * 0.42)));
     for (let y = 0; y < cr.h; y++) for (let x = 0; x < cr.w; x++) {
       const i = (y * cr.w + x) * 4;
-      if (!cr.d[i + 3] || hashOf(x, y) >= left) continue;
+      if (!cr.d[i + 3] || hashOf(x - room.left, y - room.top) >= left) continue;
       for (let q = 0; q < 4; q++) out.d[i + q] = cr.d[i + q];
     }
   }

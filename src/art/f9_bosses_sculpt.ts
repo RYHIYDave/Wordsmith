@@ -38,7 +38,11 @@ const hash = (a: number, b: number, s: number): number => {
 };
 
 /** Their canvases: room for the chieftain's antlers and his club behind him; for the wolf's length and its mist. */
-export const CHIEF9_CANVAS = { w: 420, h: 500, ax: 210, ay: 420 } as const;
+/** (CUT PICTURES, 23 Dec 2026: `CHIEF9_ROOM` dots more over the chieftain, by eights: his club's top was cut flat as he raised it for
+ *  his slam; and 64 more under him: its end was sawn off wherever he held it low before him. His grain is measured from the canvas
+ *  as it was, so that everything of him in it is to the dot as it was.) */
+export const CHIEF9_ROOM = 80;
+export const CHIEF9_CANVAS = { w: 420, h: 500 + CHIEF9_ROOM + 64, ax: 210, ay: 420 + CHIEF9_ROOM } as const;
 export const WOLF9_CANVAS = { w: 560, h: 420, ax: 280, ay: 340 } as const;
 
 // THE TROLL'S COLOURS
@@ -578,12 +582,13 @@ export function sculptChief9(view: PaintView, pose: Partial<ChiefPose> = {}, yaw
   const onHead = (p: V3): V3 => add(headUnrot(sub(onBody(p), NECK)), NECK);
   // (HIS DEATH: the stone creeping up him from the floor, everything of him under its line grey stone, cracked; its edge ragged)
   const line = Q.stone ? -14 + Q.stone * 164 : -Infinity;
+  const room = size.ay === CHIEF9_CANVAS.ay ? CHIEF9_ROOM : 0;
   const stoneOf = (h: Hit): string | null => {
     if (line === -Infinity) return null;
-    const u = h.p[2] / CK + (hash(Math.floor(h.x / 3), Math.floor(h.y / 3), 61) - 0.5) * 8;
+    const u = h.p[2] / CK + (hash(Math.floor(h.x / 3), Math.floor((h.y - room) / 3), 61) - 0.5) * 8;
     if (u > line) return null;
     if (u > line - 2.5) return shadeOf(STONE, h.tone + 1);
-    const c = hash(Math.floor(h.x / 2), Math.floor(h.y / 2), 63);
+    const c = hash(Math.floor(h.x / 2), Math.floor((h.y - room) / 2), 63);
     return c < 0.08 ? shadeOf(STONE, h.tone - 2) : c > 0.9 ? shadeOf(STONE, h.tone + 1) : shadeOf(STONE, h.tone);
   };
   const mat = (m: Mat): number => sc.mat({ ...m, paint: (h) => stoneOf(h) ?? (m.paint ? m.paint(h) : null) });
