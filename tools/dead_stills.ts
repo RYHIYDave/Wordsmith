@@ -7,11 +7,9 @@ import type { Look } from '../src/art/dead_bones';
 import { paint } from '../src/art/dead_solid';
 import { frame } from '../src/art/dead_moves';
 import { Sheet } from './dead_sheet';
-const [shots, out] = process.argv.slice(2);
-fs.mkdirSync(out, { recursive: true });
-const DARK = '#24222e', PALE = '#aea6a4';
-const px = (f: string): { w: number; h: number; d: Buffer } => { const b = execFileSync('python3', ['-W', 'ignore', '-c', 'import sys;from PIL import Image;i=Image.open(sys.argv[1]).convert("RGBA");sys.stdout.buffer.write(i.width.to_bytes(4,"big")+i.height.to_bytes(4,"big")+i.tobytes())', f], { maxBuffer: 1 << 28 }); return { w: b.readUInt32BE(0), h: b.readUInt32BE(4), d: b.subarray(8) }; };
-function old(S: Sheet, who: string, v: number, x: number, y: number, z: number): void {
+export const DARK = '#24222e', PALE = '#aea6a4';
+export const px = (f: string): { w: number; h: number; d: Buffer } => { const b = execFileSync('python3', ['-W', 'ignore', '-c', 'import sys;from PIL import Image;i=Image.open(sys.argv[1]).convert("RGBA");sys.stdout.buffer.write(i.width.to_bytes(4,"big")+i.height.to_bytes(4,"big")+i.tobytes())', f], { maxBuffer: 1 << 28 }); return { w: b.readUInt32BE(0), h: b.readUInt32BE(4), d: b.subarray(8) }; };
+export function old(S: Sheet, who: string, v: number, x: number, y: number, z: number): void {
   const j = JSON.parse(fs.readFileSync(`godot/assets/monsters/${who}.json`, 'utf8')), im = px(`godot/assets/monsters/${j.sheets[0]}`);
   let n = 0; for (let i = 0; i < j.at.length; i += 4) if (j.at[i] === v && j.at[i + 1] === 0 && j.at[i + 2] === 0) n = j.at[i + 3];
   const [, fx, fy, fw, fh, p] = j.frames[n], P = j.parts[p];
@@ -20,6 +18,10 @@ function old(S: Sheet, who: string, v: number, x: number, y: number, z: number):
     for (let s = 0; s < z; s++) for (let t = 0; t < z; t++) { const e = ((y + (b - P.ay * 2) * z + s) * S.w + x + (a - P.ax * 2) * z + t) * 4; for (let c = 0; c < 3; c++) S.d[e + c] = Math.round(S.d[e + c] * (1 - k) + im.d[q + c] * k); }
   }
 }
+export const label = (f: string, L: [number, number, string][], h?: number): void => { execFileSync('python3', ['-W', 'ignore', '-c', 'import sys,json;from PIL import Image,ImageDraw,ImageFont;i=Image.open(sys.argv[1]).convert("RGB");d=ImageDraw.Draw(i);f=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",16)\nfor x,y,t in json.loads(sys.argv[2]):d.text((x,y),t,font=f,fill="#f4e6c4")\nh=int(sys.argv[3]);i=i.crop((0,0,i.width,h)) if h else i;i.save(sys.argv[1],optimize=True)', f, JSON.stringify(L), String(h ?? 0)]); };
+if (process.argv[1]?.endsWith('dead_stills.ts')) {
+const [shots, out] = process.argv.slice(2);
+fs.mkdirSync(out, { recursive: true });
 // --- the look ---
 const Z = 6, CW = 76 * Z, CH = 78 * Z, W = CW * 4 + 660, S = new Sheet(W, CH * 4 + 30 + 90 * Z + 30 + 860, '#17151f');
 const names: [number, number, string][] = [];
@@ -49,7 +51,6 @@ const y2 = y1 + 84 * Z + 30;
   for (let y = 0; y < h; y++) for (let x = 0; x < w - 4; x++) im.d.copy(S.d, ((y2 + y) * W + i * w + x) * 4, ((sy + y) * im.w + sx + x) * 4, ((sy + y) * im.w + sx + x) * 4 + 4);
   names.push([i * w + 8, y2 - 24, `AS LARGE AS ON THE PHONE: ${n.startsWith('floor1') ? 'FLOOR 1' : 'FLOOR 6'}, ${n.endsWith('new') ? 'NEW' : 'TODAY'}`]);
 });
-const label = (f: string, L: [number, number, string][], h?: number): void => { execFileSync('python3', ['-W', 'ignore', '-c', 'import sys,json;from PIL import Image,ImageDraw,ImageFont;i=Image.open(sys.argv[1]).convert("RGB");d=ImageDraw.Draw(i);f=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",16)\nfor x,y,t in json.loads(sys.argv[2]):d.text((x,y),t,font=f,fill="#f4e6c4")\nh=int(sys.argv[3]);i=i.crop((0,0,i.width,h)) if h else i;i.save(sys.argv[1],optimize=True)', f, JSON.stringify(L), String(h ?? 0)]); };
 S.save(`${out}/dead_look.png`); label(`${out}/dead_look.png`, names, y2 + 404);
 // --- the poses ---
 const ROWS: [string, Look, string, number, number[]][] = [
@@ -60,3 +61,4 @@ const ROWS: [string, Look, string, number, number[]][] = [
 const z = 4, cw = 124 * z, ch = 112 * z, Q = new Sheet(cw * 6, ch * ROWS.length, '#17151f'), L2: [number, number, string][] = [];
 ROWS.forEach(([t, K, m, v, fs2], r) => { fs2.forEach((f, i) => { Q.box(i * cw, r * ch, cw - 4, ch - 4, r % 2 ? DARK : '#2b2a33'); Q.put(paint(frame(K, m, f, v), v), i * cw + 54 * z, r * ch + 82 * z, z); L2.push([i * cw + 8, r * ch + ch - 26, `picture ${f}`]); }); L2.push([8, r * ch + 6, t]); });
 Q.save(`${out}/dead_poses.png`); label(`${out}/dead_poses.png`, L2);
+}
