@@ -327,7 +327,7 @@ func begin_coming(P: Dictionary) -> void:
 ## called while CALLS_TILL are up already.
 const AWAKE := 58
 const CALLS := 25.0
-const CALLS_TILL := 21
+const CALLS_TILL := 16
 func _awake() -> int:
 	Mummy._look(F.monsters)
 	return Mummy._awake.size()

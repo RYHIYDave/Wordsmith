@@ -84,7 +84,7 @@ export const BO_CANVAS: Canvas = { w: 180, h: 150, ax: 90, ay: 110 };
 export const BO_FRAMES = 28;
 export function bound(f: number, C: Canvas = BO_CANVAS): Px {
   const g = new Fig(45);
-  const PALE: Ramp = ['#4a3440', '#8a6a58', '#caa87e', '#f0d8a8', '#fff6da'];
+  const PALE: Ramp = ['#5a4450', '#c4a486', '#f0dcb6', '#fff4da', '#ffffff'];
   const band = g.sc.mat({ ramp: PALE, crease: 0.15, paint: (h) => (hash(Math.floor(h.x / 2), Math.floor(h.y / 3), 9) < 0.14 ? shadeOf(PALE, h.tone - 1) : null) });
   const torn = f >= 18 ? f - 17 : 0;
   const n = torn ? 3 : 1 + Math.floor(f / 6);

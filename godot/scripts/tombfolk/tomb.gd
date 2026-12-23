@@ -173,7 +173,7 @@ static func others(mgr) -> void:
 	for K in ready:
 		var R: Array = ready[K]
 		var t := now(R[0])
-		var busy: bool = _due.get(K, []).any(func(q): return q[0] > t - 0.1 and q[0] < t + 1.5)
+		var busy: bool = _due.get(K, []).any(func(q): return q[0] > t - 0.9 and q[0] < t + 1.5)
 		var one := int(t * 2.0) % R.size()
 		for i in R.size():
 			if busy or i != one:

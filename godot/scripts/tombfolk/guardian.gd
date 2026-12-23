@@ -170,9 +170,9 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 		return false
 	var los: bool = m.sees_hero(hero)
 	var k: float = m.speed * m.slow() * m.rage()
-	# THE PILLAR: gone to, if it still has its drum and he is not at his feet
+	# THE PILLAR: gone to, if it still has its drum and the hero is not at his feet; the second time he goes for it whatever is at his feet
 	var P = a1["pillar"]
-	if P != null and not P["taken"] and los and dist > 3.0 and dist < 13.0 and m.world.distance_to(P["at"]) < 8.0:
+	if P != null and not P["taken"] and los and (dist > 3.0 or a1["half"]) and dist < 13.0 and m.world.distance_to(P["at"]) < 8.0:
 		if a1["spot"] == null:
 			a1["spot"] = _spot(m, P["at"], hero)
 			a1["sulk"] = 9.0

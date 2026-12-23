@@ -6,10 +6,12 @@ extends "res://scripts/tombfolk/tomb.gd"
 
 const GAIT := {"pace": 0.5, "cycle": 1.0 / 30.0, "setOff": 0.0, "halt": 0.0, "stopAt": 5.0, "slack": 0.5, "trueBack": true}
 const ACTS := [
-	{"id": "tomb_priest:sign", "clip": "attack", "long": 92.0 / 30.0, "hit": 50.0 / 30.0, "dmg": 1.6, "cooldown": 0.0, "first": 0.0, "after": 1.6, "near": 0.0, "far": 8.0, "forced": true},
+	{"id": "tomb_priest:sign", "clip": "attack", "long": 92.0 / 30.0, "hit": 50.0 / 30.0, "dmg": 1.6, "cooldown": 0.0, "first": 0.0, "after": 2.4, "near": 0.0, "far": 8.0, "forced": true},
 	{"id": "tomb_priest:raise", "clip": "raise", "long": 100.0 / 30.0, "hit": 22.0 / 30.0, "dmg": 0.0, "cooldown": 9.0, "first": 0.0, "after": 0.8, "near": 0.0, "far": 12.0, "forced": true},
 ]
 const R := 1.3
+const SIGNS_APART := 3.4
+static var _next := {}
 const KEEPS := [3.6, 5.6]
 const RAISES := {"most": 3, "near": 7.5, "lain": 1.7, "all": 6}
 
@@ -54,7 +56,9 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 			start_act(m, ACTS, 1, hero)
 			return true
 		a1["raise"] = 0.5
-	if los and m._cd <= 0.0 and dist < float(ACTS[0]["far"]) and book(m, float(ACTS[0]["hit"])):
+	# (one sign at a time, whichever of them lays it)
+	if los and m._cd <= 0.0 and dist < float(ACTS[0]["far"]) and now(m) >= float(_next.get(m.mgr.get_instance_id(), -9.0)) and book(m, float(ACTS[0]["hit"])):
+		_next[m.mgr.get_instance_id()] = now(m) + SIGNS_APART
 		start_act(m, ACTS, 0, hero)
 		return true
 	var to: Vector2 = (hero.world - m.world) / maxf(0.01, dist)

@@ -467,18 +467,7 @@ func _duel() -> void:
 		if h.life < h.max_life * 0.3:
 			h.life = h.max_life
 			pots += 1
-		var off := Vector2.ZERO
-		if good:
-			for p in M._monsters.perils.list:
-				if str(p.get("a1", "")) == "tomb:hand" and float(p["t"]) < float(p["hit"]):
-					var d: Vector2 = h.world - Vector2(p["x"], p["y"])
-					if d.length() < float(p["a"]) + 0.5:
-						off = d.normalized() if d.length() > 0.1 else Vector2(o.y, o.x)
-				elif p["kind"] == "lane":
-					var w: Vector2 = (p["b"] - p["a"]).normalized()
-					var d: Vector2 = h.world - p["a"]
-					if absf(d.cross(w)) < 1.3 and d.dot(w) > -1.0:
-						off = Vector2(-w.y, w.x) * (1.0 if d.dot(Vector2(-w.y, w.x)) > 0.0 else -1.0)
+		var off := _off_marks(1.0) if good else Vector2.ZERO
 		if off != Vector2.ZERO:
 			h.auto_attack = false
 			h.auto_whirl = false
