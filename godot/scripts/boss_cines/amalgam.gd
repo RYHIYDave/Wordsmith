@@ -444,13 +444,13 @@ class Hall extends Node:
 		if t < BUMP and absf(off - last_knock) >= 0.42 and t - knock_t > 0.075:
 			last_knock = off
 			knock_t = t
-			_hear("bones_hurt", -30.0 + 15.0 * clampf(1.0 - off / 10.0, 0.0, 1.0), 1.55 + 0.12 * sin(off * 7.0))
+			_hear("bones_hurt", -20.0 + 14.0 * clampf(1.0 - off / 10.0, 0.0, 1.0), 1.55 + 0.12 * sin(off * 7.0))
 		if _once("bump", BUMP):
-			_hear("atkBones", -13.0, 1.35)
+			_hear("atkBones", -2.0, 1.35)
 		if _once("rock", BUMP + 0.17):
-			_hear("bones_hurt", -24.0, 1.7)
+			_hear("bones_hurt", -11.0, 1.7)
 		if _once("snatch", SNATCH):
-			_hear("bones_aggro", -9.0, 1.2)
+			_hear("bones_aggro", -2.0, 1.2)
 
 	func _once(what: String, at: float) -> bool:
 		if t < at or played.has(what):
@@ -469,7 +469,7 @@ class Hall extends Node:
 	## THE RATTLE, from everywhere, and building; cut off as it stands up. (And nothing under its line but its breath.)
 	func _noise() -> void:
 		if _once("rattle", POURS - 0.12):
-			_hear("f4_bones", -12.0)
+			_hear("f4_bones", -7.0)
 			_hold("bones")
 		if _once("rattle2", HEAP + 0.25):
 			_hear("f4_bones", -7.0, 1.12)
@@ -490,7 +490,7 @@ class Hall extends Node:
 			_hear("break_bone", -4.0, 0.8)
 			_hear("ledge_crumble", -5.0, 0.8)
 		if _once("up", HEAP + Times.UP - 0.08):
-			_hear("amalgam_roar", -6.0, 0.72)
+			_hear("amalgam_roar", -13.0, 0.85)
 			m.mgr.hero.kick(3.0)
 		if _once("us", HEAP + Times.US):
 			_hear("break_bone", -11.0, 1.0)

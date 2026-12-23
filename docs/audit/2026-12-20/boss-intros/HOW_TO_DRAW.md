@@ -283,3 +283,17 @@ The second try at his scene, built on the first try's moves (round two, above). 
 - **The hall can give him the light** (`chained.gd` `_hall`, `_light`): its floor grates sink to a third while he has the scene, its hanging chains fade where they cross him; all of it back as the fight begins.
 - **Stay close on him through his great moment, and come out once**: `hero_out` in an `ENTRANCE` keeps the hero out of the frame till its first `shot` (`boss_cine.gd`). Only as his arms come down does the camera ease back to both of them, there before his line.
 - **`no_ring`** in an `ENTRANCE`: the dotted ring of his words is not drawn under him (`shadows.gd`).
+
+## The Amalgamation's (`feat/entrance-amalgam`): what is new in how it is made
+
+- **One body moved from shape to shape** (`src/art/amalgam_scene.ts`): its fight's own lumps and arms, put elsewhere (`amalgamBits` takes a heap and arms given to
+  it), so that its last picture is its fight's own stand and nothing is seen to change. `tests/amalgam_entrance.test.ts` proves it.
+- **A drop in size is hidden by the blow**: it strikes the floor big, is held a frame or two, and goes down to its fight's size while a hundred bones come down over it.
+- **A camera of its own** (`camera` in an `ENTRANCE`, `boss_cine.gd`): for a scene that is not on the boss all through. Safe framing is then its file's to keep. The camera is
+  a frame behind what is drawn, so a fast move is framed with its next pictures as well as the one now.
+- **A boss who is not there yet** (his meta `cine_unseen`, `sight.gd`): no picture, no shadow, no badge, till his scene brings him.
+- **Seen in the dark at no cost**: what the scene lights is drawn over the hall's dark (`z_index` 51 on the sprite itself, still sorted among the figures), its brightness by
+  its `modulate`. No second copy of anything.
+- **A flood is a few painted rollers** (`wavePainted`: a head and a body, 8 pictures round), many to a stream, each on a way laid out beforehand; the loose bones leap off their backs.
+- **A skull is not a ball**: without its cheeks and jaw it was taken for a football. And lit eyes need dim bone round them, not a bigger glow.
+- **A line that stands by a great body, not by a head**: `line_beside` and `line_gap` (how far from his head the check lets it stand).

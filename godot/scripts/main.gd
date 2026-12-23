@@ -5764,11 +5764,6 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_fall.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	# (THE AMALGAMATION'S ENTRANCE, STILLS: --only=amalgamposes, check_amalgam_poses.gd)
-	if _arg("only") == "amalgamposes":
-		await preload("res://scripts/check_amalgam_poses.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
 	# (BOSS INTROS: --only=bossintro [--bosskind=unfinished], check_boss_intro.gd)
 	if _arg("only") == "bossintro":
 		await preload("res://scripts/check_boss_intro.gd").new().run(self, hero, dir)
