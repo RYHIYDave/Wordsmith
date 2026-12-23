@@ -531,13 +531,16 @@ func _process(dt: float) -> void:
 ## (what he throws his shadow with: his picture's sort is told by the material it is drawn with)
 func _cast_mat(spr: Sprite2D, water: bool) -> ShaderMaterial:
 	var pal = null
-	if spr.material is ShaderMaterial and spr.material.shader.code.contains("uniform sampler2D pal"):
-		pal = spr.material.get_shader_parameter("pal")
+	if spr.material is ShaderMaterial:
+		# (the list its numbers are looked up in: `pal`, or the Fleshmancer's `ink`)
+		for list in ["pal", "ink"]:
+			if spr.material.shader.code.contains("uniform sampler2D " + list):
+				pal = spr.material.get_shader_parameter(list)
 	return _cast_of(1 if pal != null else 0, pal, water)
 
 
 func _cast_of(sort: int, pal, water: bool) -> ShaderMaterial:
-	var key := "%d%s" % [sort, "w" if water else ""]
+	var key := "%d_%d%s" % [sort, pal.get_instance_id() if pal != null else 0, "w" if water else ""]
 	if not _cast_mats.has(key):
 		var m := _mat(CAST)
 		m.set_shader_parameter("ground", _floor_tex)

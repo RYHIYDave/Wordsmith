@@ -412,8 +412,8 @@ function threshold(t: Way): void {
   // (what lights him from below: the bowl of fire at his foot (`a low bowl`, on the way's far side), and before him what it throws up)
   const [lx, ly] = t.alongX ? [c + v0 - far * 0.9, p + 1.7] : [p + 1.7, c - v0 + far * 0.9];
   A.lamp(lx, ly, 0.7, 7.5, 0.95, 7, FILL);
-  const [kx, ky] = t.alongX ? [c + near * 0.7, p + 2.0] : [p + 2.0, c - near * 0.7];
-  A.lamp(kx, ky, 1.7, 4.6, 0.75, 4, FILL);
+  // (and what the room before it throws back on the two faces, the bone's and his)
+  for (const [q, out, up, k] of [[near * 0.7, 2.0, 1.7, 0.7], [far * 2.2, 3.1, 2.3, 0.85]]) { const [kx, ky] = t.alongX ? [c + q, p + out] : [p + out, c - q]; A.lamp(kx, ky, up, 4.6, k, 4, FILL); }
   const [dx, dy] = t.alongX ? [c + v0 - far * 1.1, p + 0.8] : [p + 0.8, c - v0 + far * 1.1];
   dust = [dx, dy, 4.4];
 }

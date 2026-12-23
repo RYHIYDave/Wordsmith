@@ -262,16 +262,18 @@ func _breathe(dt: float) -> void:
 				_boss = m
 	var fought: bool = is_instance_valid(_boss) and not _boss.dead and not _boss.waits and _boss.world.distance_to(hero.world) < 24.0
 	_fight = move_toward(_fight, 1.0 if fought else 0.0, dt / 1.0)
-	var k := snappedf(lerpf(lerpf(0.9 + 0.2 * b, 0.6, _hush), lerpf(0.47 + 0.06 * b, 0.4, _hush), _fight), 0.01)
+	var k := snappedf(lerpf(lerpf(0.9 + 0.2 * b, 0.6, _hush), lerpf(0.5 + 0.06 * b, 0.44, _hush), _fight), 0.01)
 	if is_equal_approx(k, _bright):
 		return
 	_breath = b
 	_bright = k
-	for r in [_rows["rift"]] + _rows["glow"]:
+	for q in [[_rows["rift"], 0]] + [[_rows["glow"][0], 27], [_rows["glow"][1], 36], [_rows["glow"][2], 9], [_rows["glow"][3], 18]]:
 		for i in 9:
-			var c := _night.get_pixel(int(r) + i, 0)
-			# (dimmer it goes to violet, not to grey)
-			_now.set_pixel(int(r) + i, 0, Color(minf(1.0, c.r * k), minf(1.0, c.g * k * k), minf(1.0, c.b * lerpf(k, 1.0, 0.35))))
+			var c := _night.get_pixel(int(q[0]) + i, 0)
+			# (dimmer it goes to violet, not to grey; what it lies on is never darker for it than where it does not reach: the stuff's own tones begin
+			# `q[1]` places before these)
+			var own := _night.get_pixel(int(q[0]) - q[1] + maxi(0, i - 2), 0) if q[1] > 0 else Color(0, 0, 0)
+			_now.set_pixel(int(q[0]) + i, 0, Color(clampf(c.r * k, own.r, 1.0), clampf(c.g * k * lerpf(k, 1.0, 0.4), own.g, 1.0), clampf(c.b * lerpf(k, 1.0, 0.35), own.b, 1.0)))
 	(_tones as ImageTexture).update(_now)
 
 
