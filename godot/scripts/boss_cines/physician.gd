@@ -1,12 +1,15 @@
 ## THE PHYSICIAN'S ENTRANCE (floor 14), for boss_cine.gd: THE NEXT BED (its art: src/art/physician_next.ts and physician_beds.ts, baked by
 ## tools/bake_physician_next.ts). Behind PHYSICIAN_INTRO, off: `--physicianintro=1`.
 ## HE WAITS in the middle of his theatre (`wait`), bent over a man on a table, the wrist in his fingers, his watch up, the one lamp over them.
-##   HE COUNTS, and does not look up. The sheet over the face.
-##   THE LAMP DRAGGED OVER: hooked by its chain with his cane, off the dead man, over the floor and the hero, to the other table: his floor's
-##   own, where it always stands, and it hangs over it as it hangs in his fight. Empty, its straps open.
-##   His beak to the hero, the cane at the table: "Hold still. This won't hurt."
+##   HE COUNTS, a nod to each, and does not look up; the nods stop; the watch's lid snaps to. The wrist let go; the sheet drawn over the face.
+##   HIS CANE from the table's head, and he stands up, and up. THE LAMP DRAGGED OVER: hooked high by its chain, his whole length laid back on
+##   it, till its wheel gives on the rail and it comes, late and tilted, over the floor and the hero, past the other table, back, and hangs still
+##   over it. Empty, its straps open: his floor's own table, where it always stands.
+##   His beak to the hero, at last, and the cane at the table: "Hold still. This won't hurt."
 ## THE MOVING LIGHT IS THE SCENE: the place's own dark is drawn down (look.gd `_dark`) and cut only where the lamp is; whoever stands there is
-## drawn again over it, lit from where the lamp is (LIT), and throws a shadow away from it (Scene._shade).
+## drawn again over it, lit from where the lamp is (LIT), and throws a shadow away from it (Scene._shadow, _shade). It goes over into the place's
+## own light as his fight begins.
+## THE TABLE MADE READY (Bed) stands in the place of the floor's own from the moment the floor is laid, and stays: through his fight, on a retry too.
 ## IT TOUCHES NOBODY, and stands nothing in anyone's way: the dead man's table is the scene's alone and goes in the dark as his fight begins.
 extends RefCounted
 
@@ -15,32 +18,45 @@ static var PHYSICIAN_INTRO := false
 const Iso := preload("res://scripts/iso.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const DIR := "res://assets/monsters"
+const Times := preload("res://scripts/physician_next_times.gd")
 const LINE := "Hold still. This won't hurt."
 
-## (the sheet; the cane on the chain; the lamp half way; at rest over the other table; his line; the fight)
-const SHEET := 1.9
-const TAKE := 3.6
-const MID := 4.3
-const REST := 5.1
-const SAY := 5.7
-const OVER := 8.6
+const SAY := Times.POINT + 0.1
+const OVER := Times.OVER
 
 const ENTRANCE := {
 	"switch": "PHYSICIAN_INTRO",
 	"wait": {"at": "at_work", "clip": "idle"},
 	"at_once": true,
 	"meet": 7.5,
-	"walk": {"to": "mark", "until": TAKE - 0.4},
+	"walk": {"to": "mark", "until": Times.TAKE},
 	"cam": "cam",
 	"long": OVER,
 	"breath": 1.5,
 	"no_ring": true, "no_shadow": true, "no_roar": true,
 	"zoom": 1.0, "ease": 7.0, "line_gap": 90,
 	"beats": [
-		{"t": TAKE, "do": "clip", "clip": "drags"},
-		{"t": REST, "do": "clip", "clip": "points"},
-		{"t": SAY, "do": "own", "fn": "his_line", "secs": 2.4, "says": true},
-		{"t": SAY + 0.6, "do": "name", "secs": 2.6, "at": 0.8},
+		{"t": 0.0, "do": "clip", "clip": "scene"},
+		{"t": Times.LID + 0.05, "do": "own", "fn": "low", "name": "click", "db": -1.0, "pitch": 1.35},
+		{"t": Times.DROP + 0.22, "do": "own", "fn": "low", "name": "step_carpet", "db": -7.0, "pitch": 0.8},
+		{"t": Times.SHEET, "do": "own", "fn": "low", "name": "owl_ruffle", "db": -6.0, "pitch": 0.62},
+		{"t": Times.COVER + 0.05, "do": "own", "fn": "low", "name": "step_carpet", "db": -13.0, "pitch": 1.3},
+		{"t": Times.TAKE, "do": "own", "fn": "low", "name": "click", "db": -13.0, "pitch": 0.6},
+		{"t": Times.TAKE + 0.2, "do": "own", "fn": "low", "name": "owl_ruffle", "db": -11.0, "pitch": 0.8},
+		{"t": Times.HOOK, "do": "own", "fn": "low", "name": "f3_chains", "db": -5.0, "pitch": 1.15},
+		{"t": Times.HOOK + 0.12, "do": "own", "fn": "low", "name": "crank_turn", "db": -7.0, "pitch": 0.62},
+		{"t": Times.GO, "do": "own", "fn": "low", "name": "crank_gear", "db": 0.0, "pitch": 1.5},
+		{"t": Times.GO + 0.03, "do": "own", "fn": "low", "name": "gate_rise", "db": -8.0, "pitch": 1.7},
+		{"t": Times.GO, "do": "kick", "n": 3.0},
+		{"t": Times.GO + 0.25, "do": "own", "fn": "low", "name": "gust", "db": -8.0, "pitch": 0.8},
+		{"t": Times.FREE, "do": "own", "fn": "low", "name": "chain_snap", "db": -15.0, "pitch": 1.2},
+		{"t": Times.FREE + 0.35, "do": "own", "fn": "low", "name": "f3_chains", "db": -9.0, "pitch": 1.3},
+		{"t": Times.FREE + 1.0, "do": "own", "fn": "low", "name": "crank_turn", "db": -17.0, "pitch": 0.9},
+		{"t": Times.FREE + 1.7, "do": "own", "fn": "low", "name": "crank_turn", "db": -22.0, "pitch": 0.8},
+		{"t": SAY, "do": "own", "fn": "his_line", "secs": 2.1, "says": true},
+		## (his name comes up a second after it is asked for: hud.gd NAME_AT)
+		{"t": SAY - 0.2, "do": "name", "secs": 2.9, "at": 0.8},
+		{"t": Times.STAND + 0.3, "do": "own", "fn": "low", "name": "owl_ruffle", "db": -12.0, "pitch": 1.0},
 	],
 }
 
@@ -51,9 +67,58 @@ const TABLE_GLOW := Vector2(-2056, 1740)
 const DEAD := Vector2(-190, 0)
 const MARK := Vector2(-76, 16)
 const ROUND := Vector2(-62, -26)
-## The lamp's height over the floor, where its chain takes it: over the dead man, half way, and over the empty table; its mouth under that.
-const UP := [88.0, 66.0, 76.0]
-const MOUTH := 12.0
+## The lamp's height over the floor, where its chain takes it: over the dead man; over the empty table; its mouth under that.
+const HIGH := 88.0
+const HUNG := 76.0
+const MOUTH := 13.0
+
+
+static func low(c, b: Dictionary) -> void:
+	c.m.mgr.sfx.play(str(b["name"]), float(b["db"]))
+	if c.m.mgr.sfx.last_player != null:
+		c.m.mgr.sfx.last_player.pitch_scale = float(b["pitch"])
+
+
+static func is_on(m) -> bool:
+	return PHYSICIAN_INTRO and load("res://scripts/boss_cine.gd").BOSS_INTROS and m.mgr != null and m.mgr.map != null and int(m.mgr.map.depth) == 14 \
+		and FileAccess.file_exists(DIR + "/physician_bed.json")
+
+
+## THE TABLE MADE READY, as he is set down on his floor (act2/physician.gd spawned): one to a floor.
+static func make_ready(m) -> void:
+	if not is_on(m):
+		return
+	var b := Bed.new()
+	b.m = m
+	m.mgr.add_child.call_deferred(b)
+
+
+## A figure of the scene's and its pictures' places.
+static func figure(name: String) -> Array:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, name]))
+	return [BakedFigure.new(DIR, name, data["info"], false, false), data["pics"]]
+
+
+## A figure's picture on `s`, its point at the sprite's place, moved by `off`.
+static func show_on(s: Sprite2D, art, i: int, off := Vector2.ZERO) -> void:
+	var f: Array = art._frames[i]
+	var p: Dictionary = art._parts[int(f[5])]
+	var k := int(f[0])
+	if art.sheets[k] == null:
+		art.sheets[k] = load(art._paths[k])
+	s.texture = art.sheets[k]
+	s.region_enabled = true
+	s.region_rect = Rect2(f[1], f[2], f[3], f[4])
+	s.offset = -Vector2(p["ax"], p["ay"]) * float(p.get("density", 1)) + off
+
+
+## A run of chain on `on`, dot by dot from `a` to `b`, darker the further from the lamp at `lit`.
+static func links(on: Node2D, a: Vector2, b: Vector2, lit: Vector2) -> void:
+	var n := int(a.distance_to(b) / 3.0)
+	for i in n:
+		var p := a.lerp(b, float(i) / n).floor()
+		var l := clampf(1.0 - p.distance_to(lit) / 90.0, 0.25, 1.0)
+		on.draw_rect(Rect2(p, Vector2(2, 2) if i % 2 == 0 else Vector2(1, 2)), Color(0.5 * l, 0.52 * l, 0.5 * l))
 
 
 static func scene_of(m):
@@ -62,16 +127,15 @@ static func scene_of(m):
 
 ## AT HIS WORK, from the moment his floor is laid (boss_cine.gd wait).
 static func at_work(m) -> Dictionary:
-	if m.mgr == null or m.mgr.map == null or int(m.mgr.map.depth) != 14 or m.mgr.main == null or m.mgr.main.look == null or scene_of(m) != null \
-			or not FileAccess.file_exists(DIR + "/physician_next.json"):
+	if not is_on(m) or m.mgr.main == null or m.mgr.main.look == null or scene_of(m) != null:
 		return {}
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/physician_next.json"))
+	var f := figure("physician_next")
 	var sc := Scene.new()
 	sc.m = m
 	sc.look = m.mgr.main.look
-	sc.pics = data["pics"]
+	sc.pics = f[1]
 	sc.own_art = m.art
-	sc.art = BakedFigure.new(DIR, "physician_next", data["info"], false, false)
+	sc.art = f[0]
 	sc.at = TABLE * 2.0 + DEAD + Vector2(sc.pics["stands"][0], sc.pics["stands"][1])
 	m.art = sc.art
 	m.set_meta("physician_scene", sc)
@@ -96,9 +160,10 @@ static func _e(a: float, b: float, t: float) -> float:
 
 
 ## THE CAMERA: on the two of them and the lamp; then as near, both tables in it, still.
-static func cam(_c, V: Vector2) -> Dictionary:
+static func cam(c, V: Vector2) -> Dictionary:
 	var k := minf(V.x / 1266.0, V.y / 585.0)
-	return {"at": TABLE * 2.0 + Vector2(-94, -41), "zoom": 3.5 * k}
+	var u := _e(Times.TAKE, Times.HOOK, c.t)
+	return {"at": TABLE * 2.0 + Vector2(-108, -43).lerp(Vector2(-92, -45), u), "zoom": lerpf(3.7, 3.25, u) * k}
 
 
 ## HIS LINE beside his hat, over the light: the slip's corner so far from his place on the floor, game pixels.
@@ -122,6 +187,8 @@ uniform float base = 0.13;
 uniform float over = 0.12;
 uniform float edge = 0.3;
 uniform float reach = 78.0;
+// (1: as the place's own light has it)
+uniform float plain = 0.0;
 varying vec2 at;
 void vertex() { at = VERTEX; }
 float there(sampler2D tex, vec2 uv, vec2 px) {
@@ -145,7 +212,7 @@ void fragment() {
 	l = floor(l * 7.0 + 0.5) / 7.0;
 	float rim = (1.0 - there(TEXTURE, UV + to * 1.0 * TEXTURE_PIXEL_SIZE, TEXTURE_PIXEL_SIZE)) * clamp(1.9 - far / reach, 0.0, 1.0) * mix(max(over, 0.3), 1.0, under) * power;
 	vec3 warm = vec3(1.02, 1.08, 0.84);
-	COLOR = vec4(c.rgb * (vec3(0.7, 0.95, 0.9) * base + warm * l) + vec3(0.62, 0.7, 0.42) * rim * edge, c.a);
+	COLOR = vec4(mix(c.rgb * (vec3(0.7, 0.95, 0.9) * base + warm * l) + vec3(0.62, 0.7, 0.42) * rim * edge, c.rgb, plain), c.a);
 }"""
 
 ## The floor under the lamp: its pool, broken at its edge into dots, blades of it dark between; laid as the floor lies (twice as wide as deep).
@@ -193,11 +260,74 @@ render_mode unshaded;
 uniform float a = 0.8;
 varying vec2 at;
 void vertex() { at = VERTEX; }
-void fragment() { COLOR = vec4(0.012, 0.02, 0.02, step(0.5, texture(TEXTURE, UV).a) * a * clamp(1.25 + at.y / 130.0, 0.35, 1.0)); }"""
+void fragment() { COLOR = vec4(0.012, 0.02, 0.02, step(0.5, texture(TEXTURE, UV).a) * a * clamp(1.2 + at.y / 90.0, 0.3, 1.0)); }"""
+
+
+## THE EMPTY TABLE, made ready, and the lamp hung over it, in the place of the floor's own (one picture of the place's look, hidden for good).
+class Bed extends Node:
+	var m
+	var look
+	var _own = null
+	var _glow = null
+	var _glow_at := Vector2.ZERO
+	var _table: Sprite2D
+	var _lamp: Sprite2D
+	var _chain: Node2D
+
+	func _process(_dt: float) -> void:
+		var own = load("res://scripts/boss_cines/physician.gd")
+		if _table == null:
+			if not is_instance_valid(m) or m.mgr.main == null or m.mgr.main.look == null or m.mgr.main.look._s_node.is_empty() or m.mgr.main.look._dark == null:
+				return
+			look = m.mgr.main.look
+			if look.has_meta("physician_bed"):
+				queue_free()
+				return
+			look.set_meta("physician_bed", self)
+			_make(own)
+		if not is_instance_valid(look) or not is_instance_valid(_own):
+			queue_free()
+			return
+		# (seen as the floor's own would be: not under the fog. While the scene is there the lamp is the scene's)
+		var seen: bool = not _own.get_meta("fog", false)
+		var free: bool = seen and (not is_instance_valid(m) or own.scene_of(m) == null)
+		_own.visible = false
+		_table.visible = seen
+		_lamp.visible = free
+		_chain.visible = free
+		if _glow != null and is_instance_valid(_glow):
+			_glow.visible = free
+
+	func _make(own) -> void:
+		var items: Array = look.data["items"]
+		for i in mini(items.size(), look._s_node.size()):
+			if look._s_node[i] != null and not items[i].has("g") and Vector2(items[i]["x"], items[i]["y"]).distance_to(TABLE) < 0.8:
+				_own = look._s_node[i]
+		for g in look._glow_nodes:
+			if g.position.distance_to(TABLE_GLOW * 2.0) < 2.0:
+				_glow = g
+				g.position.y -= HUNG - 65.0
+		if _own == null:
+			queue_free()
+			return
+		_own.set_meta("hid", true)
+		var f: Array = own.figure("physician_bed")
+		_table = Sprite2D.new()
+		_lamp = Sprite2D.new()
+		_chain = Node2D.new()
+		for s in [_table, _lamp, _chain]:
+			s.position = TABLE * 2.0 + Vector2(0, 0.0 if s == _table else 0.01)
+			look.stands.add_child(s)
+		for s in [_table, _lamp]:
+			s.centered = false
+		own.show_on(_table, f[0], int(f[1]["empty"]))
+		own.show_on(_lamp, f[0], int(f[1]["lamp"]), Vector2(0, -HUNG))
+		_chain.draw.connect(func() -> void: own.links(_chain, Vector2(0, -HUNG), Vector2(0, -HUNG - 46.0), Vector2(0, -HUNG)))
 
 
 ## THE SCENE'S OWN THINGS, by its clock; and all of it given back at its end or cut short.
 class Scene extends Node:
+	const STEP := 1.0 / 120.0
 	var m
 	var look
 	var at: Vector2
@@ -205,8 +335,6 @@ class Scene extends Node:
 	var own_art
 	var pics: Dictionary
 	var rounded := false
-	var _table_item = null
-	var _table_glow = null
 	var _root: Node2D
 	var _floor: Node2D
 	var _pool: Sprite2D
@@ -219,16 +347,27 @@ class Scene extends Node:
 	var _tails: Array = []
 	var _pool_was = null
 	var _dark_k := 0.0
-	## (the lamp: the floor point under it and its height; where the chain is caught, or INF)
+	var _ticked := -1
+	## (the lamp: the floor point under its mouth, its height, how far it hangs out of the plumb, degrees; where the chain is caught, or INF;
+	## where its wheel is on the rail up in the dark)
 	var lamp := Vector2.ZERO
-	var up := 97.0
+	var up := 88.0
+	var tilt := 0.0
 	var caught := Vector2.INF
+	var wheel := 0.0
+	var _swing := PackedFloat32Array()
 
 	func _ready() -> void:
+		# (after the stage, which turns the hero to him)
 		process_priority = 50
+		_swung()
 
 	func _own():
 		return load("res://scripts/boss_cines/physician.gd")
+
+	func _e(a: float, b: float, t: float) -> float:
+		var v := clampf((t - a) / (b - a), 0.0, 1.0)
+		return v * v * (3.0 - 2.0 * v)
 
 	func _process(dt: float) -> void:
 		if not is_instance_valid(m) or m.dead or m.cine == null or not is_instance_valid(look):
@@ -246,45 +385,87 @@ class Scene extends Node:
 		if t >= OVER - 0.001:
 			_end()
 			return
+		var d: float = hero.world.distance_to(m.world)
 		if not c.waiting:
+			# (his fight's pictures kept in hand for the moment it begins: monsters.gd _hold_near)
 			m.mgr._far_for[own_art.name] = 0.0
 			own_art.fetch()
 			own_art.collect()
 			if m.mgr.main.guide != null:
 				m.mgr.main.guide.gesture = {}
-		# (the theatre goes dark round them as he is come near)
-		var want: float = clampf((12.0 - hero.world.distance_to(m.world)) / 4.0, 0.0, 1.0) if t < 0.0 else 1.0
+		# (the theatre goes dark round them as he is come near; and has its own light again as his fight begins)
+		var want: float = clampf((12.0 - d) / 4.0, 0.0, 1.0) if t < 0.0 else 1.0
 		_dark_k = move_toward(_dark_k, want, dt * 2.0)
-		_dark(_dark_k)
+		if t > Times.STAND:
+			_dark_k = 1.0 - _e(Times.STAND + 0.15, OVER, t)
+		_root.visible = d < 24.0
+		_ticks(t, d)
 		_lamp_at(t)
+		_dark(_dark_k)
 		_draw_all(t, hero)
+
+	## (the watch, a tick to each count, till he stops)
+	func _ticks(t: float, d: float) -> void:
+		if t >= Times.NODS * Times.NOD or d > 11.0:
+			return
+		var u: float = t if t >= 0.0 else float(m._anim_t)
+		var i := int(u / Times.NOD)
+		if i != _ticked:
+			_ticked = i
+			_own().low({"m": m}, {"name": "ward_tick", "db": -9.0 - maxf(0.0, d - 4.0) * 1.6, "pitch": 1.5})
 
 	# --- the lamp ---
 
+	func _tip(t: float) -> Vector2:
+		var L: Array = pics["cane"]
+		var f := clampf(t * float(pics["fps"]), 0.0, L.size() - 1.001)
+		var i := int(f)
+		return at + Vector2(L[i][0], L[i][1]).lerp(Vector2(L[i + 1][0], L[i + 1][1]), f - i)
+
+	func _rail(t: float) -> float:
+		var A := _tip(Times.HOOK).x
+		if t < Times.GO:
+			return A
+		if t < Times.FREE:
+			return lerpf(A, _tip(t).x + 10.0, _e(Times.GO, Times.FREE - 0.1, t))
+		return lerpf(_tip(Times.FREE).x + 10.0, TABLE.x * 2.0, _e(Times.FREE - 0.25, Times.FREE + 0.7, t))
+
+	## THE SWING, worked out once: the lamp hangs from its wheel on the rail, or from the cane's end while the cane has the chain, and comes after it.
+	func _swung() -> void:
+		var x := _tip(Times.HOOK).x
+		var v := 0.0
+		var t := 0.0
+		while t <= OVER + 0.1:
+			_swing.append(x)
+			if t >= Times.HOOK and t < Times.GO:
+				# (it leans after him, and no more: the wheel does not give)
+				x = lerpf(x, _tip(Times.HOOK).x + 0.5 * (_tip(t).x - _tip(Times.HOOK).x), 0.12)
+			elif t >= Times.GO:
+				var from := _tip(t).x if t < Times.FREE else _rail(t)
+				# (and flung on, off the end of the cane)
+				if t >= Times.FREE and t - STEP < Times.FREE:
+					v += 130.0
+				v += ((from - x) * 24.0 - v * (2.4 if t < Times.FREE else 1.25)) * STEP
+				x += v * STEP
+			t += STEP
+
 	func _lamp_at(t: float) -> void:
-		var O: Vector2 = TABLE * 2.0
-		var A := O + DEAD + Vector2(-47, 2)
-		var H := O + Vector2(-102, 2)
-		var k := 0.0
-		caught = Vector2.INF
-		if t < TAKE:
-			lamp = A
-			up = UP[0]
-		elif t < MID:
-			k = pow((t - TAKE) / (MID - TAKE), 1.5)
-			lamp = A.lerp(H, k)
-			up = lerpf(UP[0], UP[1], k)
-		else:
-			k = _own()._e(MID, REST, t)
-			lamp = H.lerp(O, k)
-			up = lerpf(UP[1], UP[2], k)
-		if str(m._list) == "drags" and t < MID + 0.12:
-			caught = at + Vector2(pics["cane"][0], pics["cane"][1])
+		var u := maxf(t, 0.0)
+		lamp = Vector2(_swing[mini(int(u / STEP), _swing.size() - 1)], TABLE.y * 2.0 + 2.0)
+		wheel = _rail(u)
+		up = lerpf(lerpf(HIGH, 68.0, _e(Times.GO, Times.MID, u)), HUNG, _e(Times.MID + 0.05, Times.MID + 0.6, u))
+		caught = _tip(t) if t >= Times.HOOK and t < Times.FREE else Vector2.INF
+		var hang := caught if caught != Vector2.INF else Vector2(wheel, lamp.y - up - 120.0)
+		var out := hang - (lamp - Vector2(0, up))
+		tilt = clampf(rad_to_deg(atan2(out.x, maxf(6.0, -out.y))), -34.0, 34.0) * (1.0 if t >= Times.HOOK else 0.0)
+
+	func top() -> Vector2:
+		return lamp - Vector2(0, up) + Vector2(sin(deg_to_rad(tilt)) * MOUTH, 0)
 
 	func mouth() -> Vector2:
 		return lamp - Vector2(0, up - MOUTH)
 
-	# --- the place's own dark, its table and its lamp ---
+	# --- the place's own dark ---
 
 	func _dark(k: float) -> void:
 		var q: ShaderMaterial = look._dark.material
@@ -292,24 +473,11 @@ class Scene extends Node:
 			_pool_was = q.get_shader_parameter("pool")
 		q.set_shader_parameter("dark_a", lerpf(0.8, 1.32, k))
 		q.set_shader_parameter("pool", maxf(1.0, float(_pool_was) * (1.0 - k)))
+		if look._glow_root != null:
+			look._glow_root.modulate.a = 1.0 - 0.9 * k
 		look.spot(lamp / 2.0, 74.0, 0.93)
 
-	func _own_table(there: bool) -> void:
-		if _table_item != null and is_instance_valid(_table_item):
-			_table_item.set_meta("hid", not there)
-			_table_item.visible = there and not _table_item.get_meta("fog", false)
-		if _table_glow != null and is_instance_valid(_table_glow):
-			_table_glow.visible = there and not _table_glow.get_meta("fog", false)
-
 	func _make() -> void:
-		var items: Array = look.data["items"]
-		for i in mini(items.size(), look._s_node.size()):
-			if look._s_node[i] != null and not items[i].has("g") and Vector2(items[i]["x"], items[i]["y"]).distance_to(TABLE) < 0.8:
-				_table_item = look._s_node[i]
-		for g in look._glow_nodes:
-			if g.position.distance_to(TABLE_GLOW * 2.0) < 2.0:
-				_table_glow = g
-		_own_table(false)
 		_root = Node2D.new()
 		# (over the place's dark, under his line)
 		_root.z_index = 51
@@ -324,16 +492,16 @@ class Scene extends Node:
 		_stand.y_sort_enabled = true
 		_root.add_child(_stand)
 		var O: Vector2 = TABLE * 2.0
-		_put("him", at)
-		_put("dead", O + DEAD, "held")
-		_put("arm", O + DEAD + Vector2(0, 0.5), "arm")
-		# (its picture's point is his place on the floor; it is only laid after the dead man's)
-		_figs["arm"].offset += at - _figs["arm"].position
-		_put("hero", O + MARK)
-		_put("empty", O, "empty")
-		_put("lamp", O, "lamp")
-		_figs["lamp"].material = null
-		_figs["lamp"].modulate = Color(1.32, 1.3, 1.2)
+		for q in [["him", at], ["dead", O + DEAD], ["arms", O + DEAD + Vector2(0, 0.5)], ["hero", O + MARK], ["empty", O], ["lamp", O]]:
+			var s := Sprite2D.new()
+			s.centered = false
+			s.position = q[1]
+			if q[0] != "lamp":
+				s.material = _mat(LIT)
+			_stand.add_child(s)
+			_figs[q[0]] = s
+		var bed: Array = _own().figure("physician_bed")
+		_own().show_on(_figs["empty"], bed[0], int(bed[1]["empty"]))
 		_halo = Sprite2D.new()
 		_halo.texture = _blank(64, 44)
 		_halo.scale = Vector2(1.5, 1.5)
@@ -345,10 +513,9 @@ class Scene extends Node:
 			s.material = _mat(SHADE)
 			_floor.add_child(s)
 			_shades[k] = s
-		var board := Node2D.new()
-		board.draw.connect(_shade.bind(board))
-		_floor.add_child(board)
-		_boards = board
+		_boards = Node2D.new()
+		_boards.draw.connect(_shade)
+		_floor.add_child(_boards)
 		for front in [false, true]:
 			var n := Node2D.new()
 			n.draw.connect(func() -> void:
@@ -373,28 +540,6 @@ class Scene extends Node:
 		q.shader = sh
 		return q
 
-	func _put(k: String, p: Vector2, pic := "") -> void:
-		var s := Sprite2D.new()
-		s.centered = false
-		s.position = p
-		s.material = _mat(LIT)
-		_stand.add_child(s)
-		_figs[k] = s
-		if pic != "":
-			_pic(s, pic)
-
-	## One of the scene's pictures on `s`, its point at the sprite's place.
-	func _pic(s: Sprite2D, name: String, lift := 0.0) -> void:
-		var f: Array = art._frames[int(pics[name])]
-		var p: Dictionary = art._parts[int(f[5])]
-		var k := int(f[0])
-		if art.sheets[k] == null:
-			art.sheets[k] = load(art._paths[k])
-		s.texture = art.sheets[k]
-		s.region_enabled = true
-		s.region_rect = Rect2(f[1], f[2], f[3], f[4])
-		s.offset = -Vector2(p["ax"], p["ay"]) * float(p.get("density", 1)) - Vector2(0, lift)
-
 	## As another sprite is this frame.
 	func _as(o: Sprite2D, s: Sprite2D) -> void:
 		o.visible = s.visible and s.texture != null
@@ -404,61 +549,70 @@ class Scene extends Node:
 		o.region_enabled = s.region_enabled
 		o.region_rect = s.region_rect
 		o.flip_h = s.flip_h
+		o.modulate.a = s.modulate.a * (s.get_parent() as CanvasItem).modulate.a
 
-	func _light(s: Sprite2D, power := 1.0) -> void:
+	func _light(k: String, say: Dictionary) -> void:
+		var s: Sprite2D = _figs[k]
 		var q: ShaderMaterial = s.material
-		var L := mouth() - s.position
-		q.set_shader_parameter("lamp", Vector3(L.x, L.y - (lamp.y - s.position.y) , (lamp.y - s.position.y) * 2.0))
+		q.set_shader_parameter("lamp", Vector3(mouth().x - s.position.x, MOUTH - up, (lamp.y - s.position.y) * 2.0))
 		var r := s.region_rect if s.region_enabled else Rect2(Vector2.ZERO, s.texture.get_size() if s.texture != null else Vector2.ONE)
 		if s.texture is AtlasTexture:
 			r = (s.texture as AtlasTexture).region
 		q.set_shader_parameter("part", Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
-		q.set_shader_parameter("power", power)
+		q.set_shader_parameter("plain", 1.0 - _dark_k)
+		for n in say:
+			q.set_shader_parameter(n, say[n])
+
+	func _nth(k: String, t: float) -> int:
+		var L: Array = pics[k]
+		return int(L[clampi(int(maxf(t, 0.0) * float(pics["fps"]) + 0.001), 0, L.size() - 1)])
 
 	func _draw_all(t: float, hero) -> void:
+		var own = _own()
 		_figs["him"].position = m.position
 		_as(_figs["him"], m._sprite)
 		_figs["hero"].position = hero.position
 		_as(_figs["hero"], hero._sprite)
-		_pic(_figs["dead"], "covered" if t >= SHEET else "held")
-		_figs["arm"].visible = t < SHEET
+		own.show_on(_figs["dead"], art, _nth("dead", t))
+		# (gone in the dark before his fight's own light comes)
+		_figs["dead"].modulate.a = 1.0 - _e(Times.STAND - 0.75, Times.STAND + 0.1, t)
+		var L: Array = pics["arms"]
+		_figs["arms"].visible = t * float(pics["fps"]) < L.size()
+		if _figs["arms"].visible:
+			# (before the scene: with his nods)
+			own.show_on(_figs["arms"], art, _nth("arms", t if t >= 0.0 else fposmod(float(m._anim_t), 2.0 * Times.NOD)), at - _figs["arms"].position)
 		_figs["lamp"].position = lamp
-		_pic(_figs["lamp"], "lamp", up)
-		for k in ["him", "dead", "arm", "hero", "empty"]:
-			_light(_figs[k], 0.95 if k == "hero" else 1.45 if k == "dead" else 1.0)
+		own.show_on(_figs["lamp"], art, int(pics["lamp"][clampi(roundi(tilt / float(pics["tilt"])) + 7, 0, 14)]), top() - lamp)
+		_figs["lamp"].modulate = Color.WHITE.lerp(Color(1.32, 1.3, 1.2), _dark_k)
 		# (he is the one to be seen, black as he is: the light finds him from further off, and over its shade)
-		for k in ["him", "arm"]:
-			_figs[k].material.set_shader_parameter("reach", 125.0)
-			_figs[k].material.set_shader_parameter("over", 0.55)
-			_figs[k].material.set_shader_parameter("power", 1.5)
-			_figs[k].material.set_shader_parameter("base", 0.3)
-			_figs[k].material.set_shader_parameter("edge", 0.36)
-		_figs["dead"].material.set_shader_parameter("reach", 92.0)
-		_figs["hero"].material.set_shader_parameter("base", 0.22)
-		var near := clampf(1.6 - hero.position.distance_to(lamp) / 90.0, 0.12, 1.0)
+		var near := _e(Times.MID, Times.POINT, t)
+		var him := {"reach": lerpf(125.0, 195.0, near), "over": lerpf(0.55, 0.8, near), "power": lerpf(1.5, 1.75, near), "base": 0.3, "edge": 0.36}
+		_light("him", him)
+		_light("arms", him)
+		_light("dead", {"reach": 92.0, "power": 1.45})
+		_light("empty", {})
+		_light("hero", {"power": 0.95, "base": 0.22})
+		var l := lerpf(1.0, clampf(1.6 - hero.position.distance_to(lamp) / 90.0, 0.12, 1.0), _dark_k)
 		for n in _tails:
-			n.set_meta("mod", Color(near, near, near * 0.92, 1.0))
+			n.set_meta("mod", Color(l, l, l * 0.95, 1.0))
 			n.queue_redraw()
 		_pool.position = lamp
 		_pool.material.set_shader_parameter("turn", lamp.x / 60.0)
 		_pool.material.set_shader_parameter("a", _dark_k)
 		for k in _shades:
 			_shadow(_shades[k], _figs[k])
+			(_shades[k] as Sprite2D).material.set_shader_parameter("a", 0.8 * _dark_k)
+		_boards.modulate.a = _dark_k
 		_boards.queue_redraw()
-		_chain.position = lamp + Vector2(0, 0.3)
 		# (behind the shade, as low as its mouth)
 		_halo.position = lamp - Vector2(0, 1)
 		_halo.offset = Vector2(0, (1.0 - up + MOUTH) / 1.5)
 		_halo.material.set_shader_parameter("a", _dark_k)
 		_halo.material.set_shader_parameter("mid", _halo.offset.y)
+		_chain.position = lamp + Vector2(0, 0.3)
 		_chain.queue_redraw()
 
 	# --- the shadows, away from the lamp ---
-
-	func _away(p: Vector2) -> Array:
-		var v := (p - lamp) * Vector2(1, 2)
-		var far := v.length()
-		return [v / maxf(far, 0.01), far]
 
 	func _shadow(o: Sprite2D, s: Sprite2D) -> void:
 		o.visible = s.visible
@@ -466,9 +620,10 @@ class Scene extends Node:
 		o.offset = s.offset
 		o.region_enabled = s.region_enabled
 		o.region_rect = s.region_rect
-		var w := _away(s.position)
-		var u: Vector2 = w[0]
-		var k := clampf(float(w[1]) / maxf(20.0, up - MOUTH - 45.0), 0.1, 2.4)
+		var v := (s.position - lamp) * Vector2(1, 2)
+		var far := v.length()
+		var u := v / maxf(far, 0.01)
+		var k := clampf(far / maxf(20.0, up - MOUTH - 42.0), 0.1, 2.8)
 		var side := Vector2(-u.y, u.x)
 		if side.x < 0.0:
 			side = -side
@@ -477,7 +632,7 @@ class Scene extends Node:
 		o.transform = Transform2D(Vector2(side.x, side.y * 0.5), -Vector2(u.x, u.y * 0.5) * k, s.position)
 
 	## The tables': the board's four corners thrown out on the floor.
-	func _shade(on: Node2D) -> void:
+	func _shade() -> void:
 		for k in ["dead", "empty"]:
 			var c: Vector2 = _figs[k].position
 			# (dark in its middle, half dark round it)
@@ -491,27 +646,20 @@ class Scene extends Node:
 				var hull := Geometry2D.convex_hull(foot)
 				if hull.size() > 3:
 					hull.remove_at(hull.size() - 1)
-					on.draw_colored_polygon(hull, Color(0.012, 0.02, 0.02, 0.5))
+					_boards.draw_colored_polygon(hull, Color(0.012, 0.02, 0.02, 0.5 * _figs[k].modulate.a))
 
 	# --- the chain ---
 
 	func _links() -> void:
-		var top := Vector2(0, -up)
+		var own = _own()
 		var o: Vector2 = _chain.position
+		var a := top() - o
+		var rail := Vector2(wheel, lamp.y - 260.0) - o
 		if caught != Vector2.INF:
-			var q := caught - o
-			_run(top, q)
-			_run(q, q + Vector2(26, -120))
+			own.links(_chain, a, caught - o, a)
+			own.links(_chain, caught - o, rail, a)
 		else:
-			_run(top, top + Vector2(0, -150))
-
-	func _run(a: Vector2, b: Vector2) -> void:
-		var n := int(a.distance_to(b) / 3.0)
-		for i in n:
-			var p := a.lerp(b, float(i) / n).floor()
-			# (iron, lit near the lamp)
-			var l := clampf(1.0 - p.distance_to(Vector2(0, -up)) / 90.0, 0.25, 1.0)
-			_chain.draw_rect(Rect2(p, Vector2(2, 2) if i % 2 == 0 else Vector2(1, 2)), Color(0.5 * l, 0.52 * l, 0.5 * l))
+			own.links(_chain, a, a.lerp(rail, 0.9), a)
 
 	# --- all of it given back ---
 
@@ -519,7 +667,8 @@ class Scene extends Node:
 		if is_instance_valid(look) and look._dark != null and _pool_was != null:
 			look._dark.material.set_shader_parameter("dark_a", 0.8)
 			look._dark.material.set_shader_parameter("pool", _pool_was)
-		_own_table(true)
+			if look._glow_root != null:
+				look._glow_root.modulate.a = 1.0
 		if _root != null and is_instance_valid(_root):
 			_root.queue_free()
 		_root = null

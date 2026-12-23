@@ -15,10 +15,19 @@ func run(main, hero, d: String) -> void:
 	if boss == null or not w["walked"]:
 		_line(false, "walked in")
 		return
-	for q in [["counts", 1.6], ["drags", Phys.MID], ["points", Phys.SAY + 1.5]]:
+	# (`--every=0.1`: a picture every so many seconds, from..to `--span=5,8`; else the three)
+	var L: Array = [["counts", 1.2], ["drags", Phys.Times.MID], ["points", Phys.SAY + 1.4]]
+	if M._arg("every") != "":
+		L = []
+		var span: PackedStringArray = (M._arg("span") if M._arg("span") != "" else "0,9.6").split(",")
+		var t := float(span[0])
+		while t < float(span[1]):
+			L.append(["t%05.2f" % t, t])
+			t += float(M._arg("every"))
+	for q in L:
 		await _till(q[1])
 		await _shot(q[0])
-		print("NEXTBED %s: he %s, the hero %s" % [q[0], boss.world, h.world])
+	print("NEXTBED he %s, the hero %s" % [boss.world, h.world])
 	await _till(Phys.OVER)
 	for i in 3:
 		await M.get_tree().process_frame

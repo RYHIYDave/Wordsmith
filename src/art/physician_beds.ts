@@ -6,7 +6,7 @@ import type { Sprite } from '../engine/px';
 import { toneAt } from './floor4';
 import type { Scene, V3 } from './floor4';
 import type { Ramp } from './kit';
-import { BRASS, OAK, cylinder, done, scene, slab } from './act2_kit';
+import { BRASS, OAK, done, scene, slab } from './act2_kit';
 import { LAMPLIT, LEATHER, LINEN } from './floor14';
 
 export const BED = { w: 180, h: 230, ax: 90, ay: 160 } as const;
@@ -18,6 +18,8 @@ const PALLID: Ramp = ['#4e403a', '#7a675c', '#a18c7c', '#bfa998', '#d2beac'];
 const SHEET: Ramp = ['#66645c', '#8e8b82', '#b4b1a6', '#d2cfc2', '#e8e5d8'];
 /** The straps, of pale webbing. */
 const STRAP: Ramp = ['#4a3a26', '#6e5636', '#94764c', '#b69868', '#cdb284'];
+const EBONY: Ramp = ['#0d0b0b', '#1a1614', '#2e2723', '#463c36', '#5c5049'];
+const SILVER: Ramp = ['#3a3c44', '#5a5c66', '#868a94', '#c0c4cc', '#dfe2e8'];
 const HAIR: Ramp = ['#1c1814', '#2a241e', '#3a3228', '#4a4034', '#5a5040'];
 
 function table(S: Scene): void {
@@ -45,7 +47,8 @@ export function emptyBed(): Sprite {
   return done(S, BED.ax, BED.ay);
 }
 /** How the dead man lies: `held`: the near arm up, its wrist in the Physician's hand; else hanging off the table, `swing` out of the plumb. The sheet to the chest, or `over` the face (0 to 1). */
-export interface Dead { readonly held?: V3; readonly swing?: number; readonly over: number }
+/** (`fall`: from the one to the other, 0 to 1; `cane`: his cane leaning at the table's head) */
+export interface Dead { readonly held?: V3; readonly fall?: number; readonly swing?: number; readonly over: number; readonly cane?: { knob: V3; foot: V3 } }
 export function deadBed(q: Dead): Sprite {
   const S = scene(BED.w, BED.h, BED.ax, BED.ay);
   table(S);
@@ -77,17 +80,35 @@ export function deadBed(q: Dead): Sprite {
     S.ball(at(0.3, 0), 1.9, PALLID, 32, undefined, 0.1);
     for (const s of [-1, 0, 1]) S.rod(at(0.4, s * 0.9), at(1 - Math.abs(s) * 0.12, s * 1.3), 0.8, 0.65, PALLID, 33);
   };
-  if (q.held) {
+  const hang = (): [V3, V3, V3] => {
+    const a = ((q.swing ?? 0) * Math.PI) / 180;
+    const edge: V3 = [-L + 17, B + 2.6, z - 5];
+    const down = (n: number): V3 => [edge[0] + Math.sin(a) * n, edge[1] + 0.4, edge[2] - Math.cos(a) * n];
+    return [edge, down(9.5), down(16)];
+  };
+  if (q.held && q.fall) {
+    // (out over the table's edge and down: round its shoulder, not through the board)
+    const w = q.held;
+    const from: [V3, V3, V3] = [[-8, 10, z + 9], w, [w[0] + 4.5, w[1] + 4, w[2] - 3.4]];
+    const to = hang();
+    const k = q.fall;
+    const bow = Math.sin(k * Math.PI) * 9;
+    const m = (i: number): V3 => [from[i][0] + (to[i][0] - from[i][0]) * k, from[i][1] + (to[i][1] - from[i][1]) * Math.sqrt(k) + bow * [0.3, 1, 1.3][i], from[i][2] + (to[i][2] - from[i][2]) * k * k];
+    arm(m(0), m(1), m(2));
+  } else if (q.held) {
     const w = q.held;
     // (the hand fallen forward off the wrist, limp)
     arm([-8, 10, z + 9], w, [w[0] + 4.5, w[1] + 4, w[2] - 3.4]);
   } else {
-    const a = ((q.swing ?? 0) * Math.PI) / 180;
-    const edge: V3 = [-L + 17, B + 2.6, z - 5];
-    const down = (n: number): V3 => [edge[0] + Math.sin(a) * n, edge[1] + 0.4, edge[2] - Math.cos(a) * n];
-    arm(edge, down(9.5), down(16));
+    arm(...hang());
   }
   // THE SHEET: over him from the chest (or from over his crown) to his feet, its folds, its near edge hanging
+  if (q.cane) {
+    const { knob, foot } = q.cane;
+    S.rod(knob, foot, 0.8, 0.65, EBONY, 60);
+    S.ball(knob, 1.3, SILVER, 61);
+    S.rod([foot[0] + (knob[0] - foot[0]) * 0.06, foot[1], 2], foot, 0.75, 0.65, SILVER, 61);
+  }
   const from = -L + 18 - 18.5 * over;
   const top = (x: number): number => {
     const bump = (c: number, w: number, h: number): number => h * Math.exp(-(((x - c) / w) ** 2));
@@ -121,16 +142,33 @@ export function deadBed(q: Dead): Sprite {
   }
   return done(S, BED.ax, BED.ay);
 }
-/** THE LAMP alone, its point where the chain takes hold of it (as the floor's own, 65 over the boards). */
-export const SHADE = { w: 40, h: 34, ax: 20, ay: 8, up: 65 } as const;
-export function lampAlone(): Sprite {
-  const S = scene(SHADE.w, SHADE.h, SHADE.ax, SHADE.ay + SHADE.up);
-  const lz = 52;
-  cylinder(S, 0, 0, (z) => 3 + (lz + 10 - z) * 1.0, lz, lz + 10, (_n, a) => {
-    const toward = Math.cos(a - Math.PI / 4);
-    return toward > 0.4 ? LAMPLIT[2] : toward > -0.2 ? LAMPLIT[1] : LAMPLIT[0];
-  }, 9, () => LAMPLIT[0]);
-  S.rod([0, 0, lz + 10], [0, 0, lz + 13], 1.6, 1.6, BRASS, 9);
-  S.ball([0, 0, lz + 1], 2.4, LAMPLIT, 10, undefined, 0.8);
+/** THE LAMP alone, its point where the chain takes hold of it (as the floor's own, 65 over the boards), swung `tilt` degrees out of the plumb
+ *  about that point (its mouth to the left, over 0). */
+export const SHADE = { w: 64, h: 52, ax: 32, ay: 14 } as const;
+export function lampAlone(tilt = 0): Sprite {
+  const S = scene(SHADE.w, SHADE.h, SHADE.ax, SHADE.ay);
+  const [c, n] = [Math.cos((tilt * Math.PI) / 180), Math.sin((tilt * Math.PI) / 180)];
+  // (across the picture is along x and against y)
+  const P = (x: number, y: number, z: number): V3 => {
+    const o = (x - y) * 0.8 * c + z * n;
+    const down = z * c - (x - y) * 0.8 * n;
+    const depth = (x + y) / 2;
+    return [depth + o / 1.6, depth - o / 1.6, down];
+  };
+  const N = 40;
+  // (its floor is far under it: lifted for the painter, who draws nothing under the boards)
+  const up = 60;
+  const H = (x: number, y: number, z: number): V3 => { const q = P(x, y, z); return [q[0] + up, q[1] + up, q[2] + up * 0.8]; };
+  for (let i = 0; i < N; i++) {
+    const [a, b] = [(i / N) * Math.PI * 2, ((i + 1) / N) * Math.PI * 2];
+    const toward = Math.cos((a + b) / 2 - Math.PI / 4);
+    const ramp = toward > 0.4 ? LAMPLIT[2] : toward > -0.2 ? LAMPLIT[1] : LAMPLIT[0];
+    S.quad([H(Math.cos(a) * 13, Math.sin(a) * 13, -13), H(Math.cos(b) * 13, Math.sin(b) * 13, -13), H(Math.cos(b) * 3, Math.sin(b) * 3, -3), H(Math.cos(a) * 3, Math.sin(a) * 3, -3)], () => ramp, 9);
+  }
+  // (its mouth, seen into as it swings up toward us or away)
+  const rim: V3[] = Array.from({ length: N }, (_, i) => H(Math.cos((i / N) * Math.PI * 2) * 12.4, Math.sin((i / N) * Math.PI * 2) * 12.4, -13.2));
+  const mid = H(0, 0, -13.2);
+  if (Math.abs(tilt) > 8) for (let i = 0; i < N; i++) S.quad([mid, mid, rim[i], rim[(i + 1) % N]], () => LAMPLIT[4], 10);
+  S.rod(H(0, 0, -3), H(0, 0, 0), 1.6, 1.6, BRASS, 9);
   return done(S, SHADE.ax, SHADE.ay);
 }
