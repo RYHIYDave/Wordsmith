@@ -17,6 +17,11 @@ const Glow := preload("res://scripts/figure_glow.gd")
 const T := preload("res://scripts/cantor_entrance_times.gd")
 const DIR := "res://assets/monsters"
 const NAME := "cantor_entrance"
+## (HIM PAINTED AGAIN, act1/cantor_anew.gd, off till his yes: the same scene and times, his new figure; the bell seen as dust and stones that jump)
+const Anew := preload("res://scripts/act1/cantor_anew.gd")
+static func figure() -> String:
+	return "cantor_entrance_anew" if Anew.CANTOR_ANEW else NAME
+
 ## ITS SWITCH, off till the owner has seen it: `--cantorintro=1` (main.gd).
 static var CANTOR_INTRO := false
 
@@ -163,7 +168,10 @@ static func cam(c, V: Vector2) -> Dictionary:
 	b = _whole(b, his, Hw, room, true)
 	# (the three as close as holds them, their bells at the top of their swing)
 	var U3: Rect2 = K.box3
-	var z3: float = clampf(minf((V.x - 24.0) / U3.size.x, (high - 12.0) / U3.size.y), 1.5, 2.25)
+	if Anew.CANTOR_ANEW:
+		# (painted again, his train lies out before him: in the shot with the rest of him)
+		U3 = U3.merge(Rect2(him + Vector2(-50, -180), Vector2(100, 206)))
+	var z3: float = clampf(minf((V.x - 24.0) / U3.size.x, (high - 12.0) / U3.size.y), 1.25 if Anew.CANTOR_ANEW else 1.5, 2.25)
 	var three := {"at": U3.get_center(), "zoom": z3}
 	three = _whole(three, U3, Hw, room, true)
 	# (the choir, and the hero with it where that costs it nothing of its size; else the hero left out whole)
@@ -182,8 +190,10 @@ static func cam(c, V: Vector2) -> Dictionary:
 	# (face to face, the hero and its own; he over them, behind: as close as holds the two and him to the top of his pipes)
 	if K.yours != null and not K.spot.is_empty():
 		var E0: Vector2 = K.at_px(K.spot["E"])
-		var U2: Rect2 = c._hero_box().merge(Rect2(E0 + Vector2(-36, -104), Vector2(72, 110))).merge(Rect2(him + Vector2(-46, -142), Vector2(92, 146))).grow(4.0)
-		var z2: float = clampf(minf(V.x / U2.size.x, high / U2.size.y), 1.3, 2.0)
+		# (painted again, his pipes stand 40 dots higher: the camera so much further off, never his crown cut)
+		var up := 182.0 if Anew.CANTOR_ANEW else 142.0
+		var U2: Rect2 = c._hero_box().merge(Rect2(E0 + Vector2(-36, -104), Vector2(72, 110))).merge(Rect2(him + Vector2(-46, -up), Vector2(92, up + 4.0))).grow(4.0)
+		var z2: float = clampf(minf(V.x / U2.size.x, high / U2.size.y), 1.1 if Anew.CANTOR_ANEW else 1.3, 2.0)
 		out = _mix(out, {"at": U2.get_center(), "zoom": z2}, (c.t - YOURS + 0.2) / 0.7)
 	return _mix(out, end, (c.t - GONE - 0.35) / 0.5)
 
@@ -273,18 +283,18 @@ static func work_at(m) -> Dictionary:
 	if m.mgr == null or m.mgr.map == null or m.mgr.main == null or m.has_meta("choir_scene"):
 		return {}
 	var look = m.mgr.main.look
-	if look == null or look.stands == null or look.flat_layer == null or not FileAccess.file_exists("%s/%s.json" % [DIR, NAME]):
+	if look == null or look.stands == null or look.flat_layer == null or not FileAccess.file_exists("%s/%s.json" % [DIR, figure()]):
 		return {}
 	var G := ground(m)
 	if G.is_empty():
 		return {}
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, NAME]))
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, figure()]))
 	var K := Choir.new()
 	K.m = m
 	K.look = look
 	K.G = G
 	K.pics = data["pics"]
-	K.art = BakedFigure.new(DIR, NAME, data["info"])
+	K.art = BakedFigure.new(DIR, figure(), data["info"])
 	K.own_art = m.art
 	m.art = K.art
 	m.set_meta("choir_scene", K)
@@ -593,7 +603,7 @@ class Choir extends Node:
 		return load("res://scripts/boss_cines/cantor.gd")
 
 	func ring(at: Vector2, reach: float, a: float) -> void:
-		rings.list.append({"at": at_px(at), "t": 0.0, "reach": reach * 45.0, "a": a})
+		rings.list.append({"at": at_px(at), "t": 0.0, "reach": reach * 45.0, "a": a, "w": at})
 
 	## Once for each echo (`key`): its own bell, its own steps.
 	func once(key: String) -> bool:
@@ -859,6 +869,12 @@ class Rings extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		if Anew.CANTOR_ANEW:
+			for r in list:
+				# (over the floor there, however high it lies)
+				draw_set_transform(r["at"] - Iso.to_screen(r["w"].x, r["w"].y))
+				load("res://scripts/act1/cantor_voice.gd").rung(self, r["w"], r["t"], float(r["reach"]) / 45.0 * 0.4, float(r["a"]))
+			return
 		for r in list:
 			var u: float = r["t"] / FOR
 			for row in 3:
