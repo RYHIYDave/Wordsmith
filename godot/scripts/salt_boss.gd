@@ -356,7 +356,12 @@ func _look_up(_dt: float) -> void:
 		match q["kind"]:
 			"over":
 				want = Vector2(26.0 * q["side"], -112.0)
-			"stand", "burst", "breath":
+			"breath":
+				# (his mouth, where it all comes from, kept in the picture, however far down it the hero has gone)
+				var o: Vector2 = Iso.to_screen(q["at"].x, q["at"].y) - Iso.to_screen(hero.world.x, hero.world.y)
+				if o.length() < 640.0:
+					want = Vector2(clampf(o.x * 0.35, -150.0, 150.0), clampf(o.y * 0.62 - 66.0, -185.0, 30.0))
+			"stand", "burst":
 				var o: Vector2 = Iso.to_screen(q["at"].x, q["at"].y) - Iso.to_screen(hero.world.x, hero.world.y)
 				if o.length() < 420.0:
 					want = Vector2(clampf(o.x * 0.3, -80.0, 80.0), clampf(o.y * 0.5 - 66.0, -120.0, 30.0))
@@ -469,6 +474,7 @@ func _change() -> void:
 	made.append([clock, "PHASE %d" % phase])
 	m.mgr.used["saltworm_phase%d" % phase] = 1
 	last = ""
+	_ways.clear()
 	S.keep = phase >= 3
 	W._say("colossus_roar", 3.0)
 	W._say("slab_quake", 0.0)
@@ -503,7 +509,7 @@ func _here(at: Vector2) -> float:
 func _breathe(at: Vector2) -> void:
 	if _ways.is_empty():
 		_ways = ["back", "again", "on"] if phase < 3 else ["again", "back"]
-	var how: String = W.salt.get_meta("breath") if W.salt.has_meta("breath") else _ways.pop_front()
+	var how: String = _ways.pop_front()
 	made.append([clock, how])
 	# (it begins beside the hero and comes toward him: whichever way there is more room to go)
 	var here := _here(at)

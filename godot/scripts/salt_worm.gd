@@ -80,7 +80,7 @@ void fragment() {
 	float inside = 0.0, lit_by = 0.0;
 	if (rise.y > 0.0 && water < 0.5 && v < 19.0 || v == 55.0 && rise.y > 0.0 && water < 0.5) {
 		// (it comes up plate by plate: strongest where it is now, a glow left behind it)
-		float up = at.y + 10.0 * r2(vec2(floor(q.x / 9.0), floor(q.y / 11.0))) - rise.x;
+		float up = at.y + 30.0 * r2(vec2(floor(q.x / 11.0), floor(q.y / 9.0))) + 9.0 * sin(q.x * 0.16) - rise.x;
 		inside = up < 0.0 ? 0.0 : rise.y * (up < 34.0 ? 1.0 : 0.62);
 	}
 	if (bright > 0.0 && water < 0.5) {
@@ -108,7 +108,7 @@ void fragment() {
 			vec3 h = l < 0.15 ? vec3(0.30, 0.04, 0.20) : (l < 0.35 ? vec3(0.50, 0.08, 0.26) : (l < 0.55 ? vec3(0.74, 0.17, 0.29) : (l < 0.75 ? vec3(0.94, 0.38, 0.30) : (l < 1.05 ? vec3(1.0, 0.66, 0.38) : vec3(1.0, 0.92, 0.62)))));
 			c.rgb = mix(c.rgb, h, inside > 0.5 ? 1.0 : min(1.0, inside * 2.0));
 		} else if (v == 1.0 || v == 55.0) c.rgb = inside > 0.8 ? vec3(1.0, 0.80, 0.44) : (inside > 0.5 ? vec3(0.94, 0.38, 0.30) : vec3(0.40, 0.07, 0.26));
-		else if (v == 2.0 || v == 3.0) c.rgb = mix(c.rgb, vec3(0.78, 0.22, 0.36), 0.5 * inside);
+		else if (v >= 2.0 && v <= 4.0) c.rgb = mix(c.rgb, inside > 0.8 ? vec3(1.0, 0.60, 0.36) : vec3(0.84, 0.24, 0.34), (v < 3.5 ? 0.62 : 0.24) * inside);
 	}
 	float edge = 26.0 * r2(vec2(floor(q.y / 3.0), 1.0)) + 10.0 * sin(q.y * 0.21);
 	if (at.x + edge > lit) {
@@ -1089,7 +1089,7 @@ func _do_breath(m: Dictionary, dt: float) -> bool:
 		if u > 0.55:
 			_light(at, a, 0.55 * smoothstep(0.55, 1.0, u))
 		m["pull"] = 3.4 * smoothstep(0.0, 0.25, u)
-		beam.drink(at, a, 3 if u < 0.9 else 0)
+		beam.drink(at, a, 6 if u < 0.88 else 0)
 		if fmod(t, 0.12) < dt:
 			salt.ring(off(at, randf_range(-6.0, 6.0), randf_range(2.0, 8.0)), 40.0)
 		# (and the lake begins to split, the way it will go)
@@ -1137,7 +1137,7 @@ func _do_breath(m: Dictionary, dt: float) -> bool:
 			if fmod(float(p["t"]), 0.3) < dt:
 				_say("mirror_crack", -6.0)
 			if not q["on"]:
-				beam.drink(at, shown, 2)
+				beam.drink(at, shown, 4)
 		else:
 			tell("rise", Vector2(-1e6, 0.34))
 		if way == 0.0:

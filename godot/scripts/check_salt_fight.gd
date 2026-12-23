@@ -2,6 +2,7 @@
 ## level select's test hero of floor 20 (assets/loot/trials.json), LEVELS levels on, by one of two players:
 ##   good      walks out of what is told REACT seconds after it is told, by the shortest way that ends in nothing else told; runs across
 ##             the wake; makes for the salt when it is near and he is down; strikes at whatever of him stands in reach
+##   film      as good, and rolls out of the way of his beam
 ##   careless  goes to him and strikes, and steps out of nothing
 ## `--cls=warrior` (or several, by commas), `--player=good`, `--secs=60` at most, `--deathless=1` (a hero who falls is whole again, counted).
 ## Prints SALTFIGHT lines: how long, what was done to whom and by what, the longest that nothing was coming.
@@ -30,6 +31,7 @@ var film := ""
 var n := 0
 var _ways: Array = []
 var now := false
+var _rolled := -9.0
 
 
 func run(main, hero, d: String) -> void:
@@ -120,8 +122,8 @@ func _fight(cls: String, player: String, secs: float) -> void:
 			slow = took
 			slow_at = t
 		most = maxi(most, Ink.held())
-		# (`--now=2`: straight to his breath, in that phase of his)
-		if M._arg("now") != "" and boss.h2._begun and not now:
+		# (`--now=2`: straight to his breath, in that phase of his; `--nowat=4`: only then, his name gone from the picture)
+		if M._arg("now") != "" and boss.h2._begun and not now and t >= float(M._arg("nowat")):
 			now = true
 			boss.h2._later.clear()
 			W.clear()
@@ -258,7 +260,7 @@ func _play(player: String, _t: float) -> bool:
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
 	var p: Vector2 = h.world
-	var good := player == "good"
+	var good := player != "careless"
 	if good:
 		# (on the salt, and he is about to come over: stay, and be gone only when he falls)
 		if S.salt_at(p) != null:
@@ -268,6 +270,9 @@ func _play(player: String, _t: float) -> bool:
 				return false
 		var way := _out(p)
 		if way != Vector2.ZERO:
+			if player == "film" and _t > _rolled + 1.6 and W.rays(0.35).any(func(q): return Geometry2D.get_closest_point_to_segment(p, q[0], q[1]).distance_to(p) < 1.3):
+				_rolled = _t
+				h.auto_lunge = p + way * 4.0
 			_go(way)
 			return false
 	var up: bool = not W.body().is_empty()

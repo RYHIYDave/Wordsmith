@@ -523,9 +523,10 @@ func _throw(dt: float) -> void:
 		_bits.append({"p": _ground(far) + out * 0.2, "v": out + fly * (randf_range(0.5, 3.2) if end else 0.6), "z": 0.1, "vz": randf_range(3.0, 9.5) if i < 4 else randf_range(2.5, 5.0), "r": randf() * TAU, "spin": randf_range(-11.0, 11.0),
 			"s": randf_range(3.0, 7.0) if randf() < 0.6 else randf_range(7.0, 11.0), "h": randf(), "t": 0.0})
 	# (steam, off the lake behind it)
-	if randf() < 0.75 * n and _puffs.size() < 30:
+	if randf() < 0.55 * n and _puffs.size() < 22:
 		var far2 := REACH - 0.8 if randf() < 0.4 else randf_range(LAND, REACH)
-		_puffs.append({"p": _ground(far2) + Vector2(randf_range(-26, 26), randf_range(-8, 8)), "up": randf_range(46.0, 92.0), "to": randf_range(-24.0, 24.0), "t": 0.0, "life": randf_range(0.7, 1.3), "s": randf_range(1.0, 2.0), "z": 6.0})
+		var lee := deg_to_rad(_ang - float(_sheet.material.get_shader_parameter("going")) * randf_range(5.0, 15.0))
+		_puffs.append({"p": _mid + Vector2(sin(lee) * far2 * PXA, cos(lee) * far2 * PXB), "up": randf_range(46.0, 92.0), "to": randf_range(-24.0, 24.0), "t": 0.0, "life": randf_range(0.7, 1.3), "s": randf_range(1.0, 2.0), "z": 6.0})
 	# (the lake's own pieces heaved up on the side it goes toward: they stand a moment, lit on its side, their shadows running off)
 	if randf() < 0.34 * n and _rears.size() < 12:
 		var w := float(_sheet.material.get_shader_parameter("going"))
@@ -543,7 +544,7 @@ func drink(at: Vector2, shown: float, n: int) -> void:
 	_mid = Iso.to_screen(at.x, at.y)
 	_mouth = _mid + Vector2(sin(deg_to_rad(shown)) * 2.5 * PXA, cos(deg_to_rad(shown)) * 2.5 * PXB - 4.2 * PXZ)
 	for i in n:
-		if _drink.size() > 70:
+		if _drink.size() > 130:
 			return
 		var a := deg_to_rad(shown + randf_range(-105.0, 105.0))
 		var r := randf_range(4.5, 11.0)
@@ -628,12 +629,12 @@ func _draw_part(n: Node2D, i: int) -> void:
 		for q in _drink:
 			var u: float = q["t"] / q["life"]
 			var a := _going_in(q, u) - o
-			var b := _going_in(q, u - 0.07) - o
+			var b := _going_in(q, u - 0.06 - 0.10 * q["h"]) - o
 			if q["kind"] == 4:
-				_draw_bit(n, a, u * 9.0 + q["h"] * 6.0, 7.0 * (1.0 - 0.5 * u), q["h"], false)
+				_draw_bit(n, a, u * 9.0 + q["h"] * 6.0, 9.0 * (1.0 - 0.5 * u), q["h"], false)
 				continue
 			# (a sliver, thick before and thin behind)
-			var s := (a - b).orthogonal().normalized() * (2.6 if q["kind"] < 2 else 1.7) * (1.0 - 0.4 * u)
+			var s := (a - b).orthogonal().normalized() * (4.4 if q["h"] > 0.7 else 2.6) * (1.0 - 0.4 * u)
 			n.draw_primitive(PackedVector2Array([a + s, a - s, b]), PackedColorArray([[Color("#fff4e6"), Color("#ffb070"), Color("#fff0a0"), Color("#f0a0b4")][q["kind"]]]), PackedVector2Array())
 
 
