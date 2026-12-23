@@ -13,6 +13,7 @@ const Played := preload("res://scripts/check_warrior_anew.gd")
 var M
 var h
 var wrong := 0
+var spot := Vector2.ZERO
 
 
 func run(main, hero, dir: String) -> void:
@@ -29,6 +30,11 @@ func run(main, hero, dir: String) -> void:
 		if is_instance_valid(o):
 			M._monsters.list.erase(o)
 			o.queue_free()
+	# (every measure begins at the same open spot)
+	var finder = preload("res://scripts/check_ranger_run.gd").new()
+	finder.M = M
+	finder.h = h
+	spot = finder._open_spot(6)
 	var got := {}
 	for on in [false, true]:
 		_wear(on)
@@ -62,7 +68,9 @@ func _rest() -> void:
 	h._whirl_cd = 0.0
 	h._lunge_cd = 0.0
 	h.mana = h.max_mana
-	h.face = Vector2(1, 0)
+	h.world = spot
+	h._place()
+	h._turn(Vector2(1, 0))
 
 
 ## [frame of each blow, frame each swing begins, hundredths of a tile gone]

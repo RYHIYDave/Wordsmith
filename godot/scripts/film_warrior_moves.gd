@@ -67,7 +67,7 @@ func run(main, hero) -> void:
 	await _kept("NEW", 12.0)
 	await _to("floor6", true)
 	await _ring(10)
-	life = 5.0
+	life = 3.0
 	await _kept("A WHOLE ROOM", 8.0)
 	await _big()
 	await _boss()
@@ -134,7 +134,7 @@ func _kept(what: String, secs: float, only = null) -> void:
 
 
 ## Taps at what is near, the hold twice, the swipe now and then. `only`: this one alone (a boss, a big one).
-var life := 17.0
+var life := 10.0
 func _play(secs: float, only = null) -> void:
 	var t := 0.0
 	var hold_at := [5.2, 10.6, 16.0]
@@ -151,9 +151,10 @@ func _play(secs: float, only = null) -> void:
 		h.auto_whirl = hold > 0.0
 		for o in M._monsters.list:
 			if is_instance_valid(o) and not o.boss and o != only and not full.has(o.get_instance_id()):
-				# (about five blows each, so that a chain is seen)
+				# (so many blows each, so that a chain is seen)
 				full[o.get_instance_id()] = true
-				o.life = minf(o.life, float(h.stats.get("dmg_max", 20.0)) * life)
+				o.max_life = 15.0 * life
+				o.life = o.max_life
 		var near: Array = P._foes() if only == null else ([only] if is_instance_valid(only) and not only.dead else [])
 		if near.is_empty() or near[0].world.distance_to(h.world) > 12.0:
 			h.auto_dir = Vector2.ZERO
