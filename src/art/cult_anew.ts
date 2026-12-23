@@ -12,9 +12,14 @@ import type { V3 } from './skeleton';
 import { lay, light, rgb } from './cult_light';
 import type { Lamp, Lit, Stuff } from './cult_light';
 import { FLAME, SOCKET } from './mkit';
-import type { Px } from '../engine/px';
+import { greatKey, keyBlade, keyCollar, questKey } from './cult_keys';
+import { Px } from '../engine/px';
 
-export type Who = 'cultist' | 'dagger' | 'priest';
+/** (keyblade and keyflame: the temple door's two Keybearers, elites, one look each: 3 and 4) */
+export type Who = 'cultist' | 'dagger' | 'priest' | 'keyblade' | 'keyflame';
+export const KIN_LOOK: Partial<Record<Who, number>> = { keyblade: 3, keyflame: 4 };
+/** Their canvas, bigger. */
+export const KIN_CANVAS: Canvas = { w: 380, h: 330, ax: 190, ay: 220 };
 export const CULT_CANVAS: Canvas = { w: 260, h: 230, ax: 130, ay: 150 };
 
 // THE STUFFS, seven tones each, dark to light, the dark going to indigo
@@ -36,8 +41,10 @@ const HAIR = [['#160818', '#2c1024', '#4c1c2c', '#743030', '#a04c38', '#c87850',
 const RAW = ['#2a0818', '#4c1024', '#7a1c30', '#a83440', '#d05850', '#ee8c74', '#ffc4a4'];
 
 /** Each one's size on the picture: as high as he is today. */
-export const SIZE: Record<Who, number> = { cultist: 1, dagger: 1.04, priest: 0.98 };
+export const SIZE: Record<Who, number> = { cultist: 1, dagger: 1.04, priest: 0.98, keyblade: 1.24, keyflame: 1.2 };
 
+/** The great key's own iron: seen in the dark as in the light. */
+export const IRON_KEY: Stuff = { tones: IRON, shine: 0.4, least: 0.44 };
 export interface CuPose extends ManPose {
   /** The flame: how big (0 none, 1 what he carries, 3 what he throws), where (null: over his left palm), the way it streams on the picture,
    *  its moment (0 to 1, round), and whether it lights him. */
@@ -65,9 +72,16 @@ export interface CuPose extends ManPose {
   smoke: number;
   /** His eyes' fire (0 out). */
   eyes: number;
-  /** Burning, 0 to 1: how far his own flame has taken him; what is left of him a heap of cloth, 0 to 1. */
+  /** Burning, 0 to 1: how far his own flame has taken him. The temple's key gone from him (it falls to the floor as he is killed). */
   burn: number;
   heap: number;
+  /** All of him turned heels over head (degrees, forward), and moved: the leap; the steps his pictures carry him. */
+  over: number;
+  by: V3;
+  /** The Keybearer's great key: from his left fist to its bow (null: it is out at the end of its chain). His fires' strength: crown, hem. */
+  key: V3 | null;
+  crown: number;
+  hem: number;
   /** Dead: no edge of light. */
   dead: number;
 }
@@ -77,23 +91,28 @@ const LOOK = [
   { wide: 0.92, deep: 0.95, arm: 0.92, hem: 0, cloth: VIOLET, tip: 1.15, skin: SKIN },
   { wide: 0.96, deep: 0.98, arm: 0.86, hem: 1, cloth: DUSK, tip: 0.8, skin: OLDSKIN },
   { wide: 1.3, deep: 1.3, arm: 1.34, hem: 2, cloth: PLUM, tip: 0, skin: SKIN },
+  { wide: 1.42, deep: 1.22, arm: 1.4, hem: 1, cloth: VIOLET, tip: 1, skin: SKIN },
+  { wide: 1.12, deep: 1.1, arm: 1, hem: 1, cloth: PLUM, tip: 0, skin: SKIN },
 ] as const;
 export const manOf = (look: number): Frame => frameOf(look);
-const frameOf = (look: number): Frame => ({ ...MAN, shoulder: [0, 7 * LOOK[look].wide, 40.5 + (look === 2 ? 1 : 0)], hipOut: look === 2 ? 3.8 : 3 });
+const frameOf = (look: number): Frame => ({ ...MAN, shoulder: [0, 7 * LOOK[look].wide, 40.5 + (look === 2 || look === 3 ? 1 : 0)], hipOut: look === 2 || look === 3 ? 3.8 : 3 });
 
 /** STANDING, each his own way. */
 export const REST_OF: Record<Who, CuPose> = (() => {
   const base: CuPose = {
     hip: [0, 0, -0.5], hips: [4, 0, 0], chest: [17, 0, 0], head: [-14, 0, 0], handR: [7, -8, 25], handL: [8, 19, 33], footR: [-2, -3.6, 2.2], footL: [2.5, 3.6, 2.2],
     elbowR: [-0.7, -0.8, -0.3], elbowL: [-0.5, 0.5, -0.9], fire: 1, fireAt: null, stream: [0, -1], flick: 0, cowl: 0, tip: [0, 0, 0], trail: [-1, 0, 0], whip: 0, lift: 0,
-    palmL: 1, palmR: 0, blade: [0.3, 0, -1], both: 0, staff: null, under: 0, swing: [0, 0, 0], smoke: 0, eyes: 1, burn: 0, heap: 0, dead: 0,
+    palmL: 1, palmR: 0, blade: [0.3, 0, -1], both: 0, staff: null, under: 0, swing: [0, 0, 0], smoke: 0, eyes: 1, burn: 0, heap: 0, dead: 0, over: 0, by: [0, 0, 0], key: [0, 0, -9], crown: 1, hem: 1,
+  };
+  const dagger: CuPose = {
+      ...base, hip: [-1, 0, -4], hips: [14, 0, 0], chest: [26, 0, -10], head: [-22, 0, 8], footR: [-6, -5, 2.2], footL: [6, 4.6, 2.2], handR: [11, -17, 25], handL: [17, 9, 24],
+      elbowR: [-0.5, -0.5, -0.9], elbowL: [-0.3, 0.5, -0.9], fire: 0, palmL: 0.6, blade: norm([0.55, 0, 0.83]), trail: [-1.5, 0, 0],
   };
   return {
     cultist: base,
-    dagger: {
-      ...base, hip: [-1, 0, -4], hips: [14, 0, 0], chest: [26, 0, -10], head: [-22, 0, 8], footR: [-6, -5, 2.2], footL: [6, 4.6, 2.2], handR: [11, -17, 25], handL: [17, 9, 24],
-      elbowR: [-0.5, -0.5, -0.9], elbowL: [-0.3, 0.5, -0.9], fire: 0, palmL: 0.6, blade: norm([0.55, 0, 0.83]), trail: [-1.5, 0, 0],
-    },
+    dagger,
+    keyblade: { ...dagger, handL: [9, 21, 37], elbowL: [-0.4, 0.7, -0.7], handR: [11, -20, 26] },
+    keyflame: { ...base, handL: [9, 20, 34] },
     priest: { ...base, hip: [0, 0, 0.5], hips: [2, 0, 0], chest: [10, 0, 0], head: [-14, 0, 0], handR: [1, -17.5, 33], staff: norm([0.03, -0.05, 1]), under: 33, elbowR: [-0.4, -1, -0.5] },
   };
 })();
@@ -120,6 +139,9 @@ function skirt(g: Fig, m: number, piece: string, o: Skirt): V3[][] {
   const N = o.n * 2;
   const mid = lerp3(o.top, o.foot, 0.52);
   const ring: V3[][] = [];
+  // (he lies: the cloth lies with him, in low folds, and does not stand up round his legs like a fan)
+  const flatK = lie * clamp01((15 - o.top[2]) / 8);
+  const low = (z: number, cap: number): number => (z > cap ? lerp(z, cap + (z - cap) * 0.12, flatK) : z);
   const around = (c: V3, w: V3, r: number, k: number, want: number): V3 => {
     let q = r;
     for (const u of o.push) {
@@ -144,7 +166,7 @@ function skirt(g: Fig, m: number, piece: string, o: Skirt): V3[][] {
     const rh = Math.hypot(o.rx * Math.cos(a0 + o.whip * D), o.ry * Math.sin(a0 + o.whip * D)) * (0.94 + (0.16 + 0.3 * (o.flat ?? 0)) * (hash(i, 2, o.seed) - 0.5 * (o.flat ?? 0))) * (1 - (o.front ? 0.2 : 0) * Math.max(0, Math.cos(a0))) + back;
     const p1 = around(mid, w1, r1 * (out ? 1 : 0.84), out ? 1 : 0.86, 9);
     const p2 = add(around(o.foot, w2, rh * (out ? 1 : lerp(0.76, 0.93, o.flat ?? 0)), out ? 1 : 0.8, 6), mul(n0, -o.ragged * hash(i, 3, o.seed) * (hash(i, 4, o.seed) < 0.35 ? 1.6 : 0.6) - (o.front ?? 0) * Math.max(0, Math.cos(a0)) ** 2));
-    ring.push([add(o.top, mul(w0, out ? 1 : 0.92)), [p1[0], p1[1], Math.max(1, p1[2])], [p2[0], p2[1], Math.max(0.5, p2[2])]]);
+    ring.push([add(o.top, mul(w0, out ? 1 : 0.92)), [p1[0], p1[1], Math.max(1, low(p1[2], 5.5))], [p2[0], p2[1], Math.max(0.5, low(p2[2], 2.6 + 2.4 * hash(i, 6, o.seed)))]]);
   }
   const t = o.thick ?? 0.7;
   for (let i = 0; i < N; i++) {
@@ -225,14 +247,28 @@ export function hangs(H: Seg, T: V3, C: V3, R: number, L: number, lag: V3): read
   return [T, m, [e[0], e[1], Math.min(e[2], m[2] - 1)]];
 }
 /** How long it is, by look; none on the torn one. */
-const PEAK = [8, 6.5, 0] as const;
+const PEAK = [8, 6.5, 0, 8, 0] as const;
 /** Its three points for a pose, and the crown's own height, for the check. */
 export function peakOf(look: number, Q: CuPose): { pts: readonly [V3, V3, V3]; crown: number } | null {
   if (!PEAK[look]) return null;
   const H = jointsOf(frameOf(look), Q).head;
   return { pts: hangs(H, H.to([-3.4, 0, 51.6]), H.to([-0.9, 0, 48.6]), 7.4, PEAK[look], Q.tip), crown: H.to([-0.9, 0, 48.6])[2] + 6.2 };
 }
-export interface CuDrawn { px: Px; lit: Lit; J: Joints; flame: readonly [number, number, number] | null; eyes: readonly (readonly [number, number])[]; bead: readonly [number, number] | null }
+/** ONE TONGUE OF HIS CROWN OR HIS HEM, its foot at the middle of the bottom of a small picture: `kind` 0 to 2 (it leans left, right, not at all), `size` 0
+ *  to 3 (nearly out; a hem's, or a crown burning low; a crown's; roaring), `f` of its eight pictures. */
+export const TONGUE = { w: 26, h: 34, kinds: 3, sizes: 4, frames: 8 } as const;
+export function tongue(kind: number, size: number, f: number): Px {
+  const px = new Px(TONGUE.w, TONGUE.h);
+  const L: Lit = { px, z: new Float32Array(TONGUE.w * TONGUE.h).fill(-Infinity), at: () => [0, 0, 0] };
+  const big = [[0.26, 0.3, 0.22], [0.46, 0.4, 0.62], [0.74, 0.82, 0.6], [1.0, 1.1, 1.25]][size][kind];
+  blaze(L, TONGUE.w / 2, TONGUE.h - 3 - big * 2.2, 1, big, [[-0.42, -0.86], [0.42, -0.86], [0.05, -1.02]][kind] as [number, number], f / TONGUE.frames, 40 + kind * 3);
+  return px;
+}
+/** `kind`: which way it leans. */
+export interface Tongue { x: number; y: number; front: boolean; crown: boolean; kind: number }
+/** Which size of tongue burns there at a strength (1 whole), -1 none (cult_anew.gd _Fires has the same). */
+export const tongueSize = (crown: boolean, s: number): number => (s < 0.12 ? -1 : crown ? (s > 1.3 ? 3 : s > 0.7 ? 2 : s > 0.35 ? 1 : 0) : s > 1.3 ? 2 : s > 0.6 ? 1 : 0);
+export interface CuDrawn { fires: readonly Tongue[]; fist: readonly [number, number]; px: Px; lit: Lit; J: Joints; flame: readonly [number, number, number] | null; eyes: readonly (readonly [number, number])[]; bead: readonly [number, number] | null }
 /** Where the flame's foot is, his own lengths. */
 export function flameAt(J: Joints, Q: CuPose): V3 { return Q.fireAt ?? add(J.arm.L.fist, [1.2, 0, 1.6]); }
 
@@ -240,7 +276,9 @@ export function paintCult(who: Who, look: number, yaw: number, Q: CuPose, C: Can
   const { fig: g, stuff, of } = begin(yaw);
   const K = LOOK[look];
   const B = frameOf(look);
-  const priest = who === 'priest', knife = who === 'dagger', huge = look === 2;
+  const blade = who === 'keyblade', flames = who === 'keyflame';
+  const priest = who === 'priest', knife = who === 'dagger' || blade, huge = look === 2;
+  if (Q.over || Q.by[0] || Q.by[2]) g.whole = seg([0, 0, 28], Q.over, 0, 0, Q.by);
   let P: CuPose = Q;
   if (Q.both > 0) {
     const j0 = jointsOf(B, Q);
@@ -250,11 +288,12 @@ export function paintCult(who: Who, look: number, yaw: number, Q: CuPose, C: Can
   const own: V3 = norm([1, -1, Math.SQRT2 * Math.tan(30 * D)]);
   if (Q.cowl <= 0.5 && Q.dead < 0.5 && dot3(g.F, own) > 0) P = { ...P, head: [P.head[0], P.head[1], P.head[2] + (dot3(g.L, own) > 0 ? 20 : -20)] };
   const J = jointsOf(B, P);
-  const seed = look * 7 + (who === 'cultist' ? 1 : priest ? 2 : 3);
+  const seed = look * 7 + (who === 'cultist' || flames ? 1 : priest ? 2 : 3);
   const char = (n: V3 | null, p: V3): number => (Q.burn > 0 && p[2] < Q.burn * 62 + (hash(Math.floor(p[0] / 2), Math.floor(p[1] / 2), 5) - 0.5) * 9 ? -1.7 : 0);
   // what the cloth has of its own: where it burns it is char
   const cloth = (tones: readonly string[], more = 0): number => of({ tones, hollow: 0.2, at: (p, n) => { const c = char(n, p); return c || more ? { d: c + more } : null; } });
-  const robe = cloth(K.cloth);
+  // (the Flame's hem is charred, embers in it)
+  const robe = flames ? of({ tones: K.cloth, hollow: 0.2, at: (p) => (p[2] < 7 + 3 * hash(Math.floor(p[0] / 2), Math.floor(p[1] / 2), 4) ? { d: p[2] < 4 ? -1.6 : -0.9 } : null) }) : cloth(K.cloth);
   const cowl = cloth(K.cloth, -0.2);
   const inside = of({ tones: DEEP, hollow: 0.1 });
   const stole = of({ tones: STOLE, hollow: 0.12, least: 0.42, at: (p, n) => { const c = char(n, p); return c ? { d: c } : null; } });
@@ -265,7 +304,8 @@ export function paintCult(who: Who, look: number, yaw: number, Q: CuPose, C: Can
   const rags = of({ tones: RAGS, hollow: 0.2, at: (p) => { const b = mod(p[2] * 0.95 + (p[0] + p[1] * 0.6) * 0.35, 3); return { d: b < 0.8 ? -1.5 : b > 2.3 ? 0.6 : 0 }; } });
   const wood = of({ tones: WOOD, shine: 0.12 });
   const iron = of({ tones: IRON, shine: 0.35 });
-  const gold = of({ tones: GOLD, shine: 0.3, least: 0.4 });
+  const gold = of({ tones: GOLD, shine: 0.3, least: 0.52 });
+  const old2 = blade ? of(IRON_KEY) : iron;
   const hair = of({ tones: HAIR[look === 1 || priest ? 1 : 0], hollow: 0.2 });
   void RAW;
 
@@ -274,7 +314,6 @@ export function paintCult(who: Who, look: number, yaw: number, Q: CuPose, C: Can
   const belt: V3 = [belt0[0], belt0[1], Math.max(4, belt0[2])];
   const hx = J.hips.way([1, 0, 0]), hy = J.hips.way([0, 1, 0]);
   const W = K.wide, De = K.deep;
-  const whole = 1 - Q.heap;
 
   // ------------------------------------------------------------------ THE LEGS
   for (const s of ['R', 'L'] as const) {
@@ -285,14 +324,14 @@ export function paintCult(who: Who, look: number, yaw: number, Q: CuPose, C: Can
     const heel = add(l.ankle, [-toe[0] * 1.4 * Math.cos(up), -toe[1] * 1.4 * Math.cos(up), -1.0 + Math.sin(up) * 0.6]);
     const ball = add(l.ankle, [toe[0] * 3.8 * Math.cos(up), toe[1] * 3.8 * Math.cos(up), -1.1 - Math.sin(up) * 3.4]);
     const tip = add(ball, [toe[0] * 1.8, toe[1] * 1.8, -0.2]);
-    const m = knife && look !== 2 ? rags : skin;
+    const m = knife && !huge ? rags : skin;
     if (knife) {
       g.cone(robe, 'hose' + s, l.hip, l.knee, 3.4 * De, 2.7, 1);
       g.cone(m, 'leg' + s, l.knee, lerp3(l.knee, l.ankle, 0.35), 2.2 * (huge ? 1.2 : 1), 2.3 * (huge ? 1.25 : 1), 0.8, 'leg');
       g.cone(m, 'leg' + s, lerp3(l.knee, l.ankle, 0.35), l.ankle, 2.3 * (huge ? 1.25 : 1), 1.5, 0.8, 'leg');
       // (a rag's loose end)
       const k = lerp3(l.knee, l.ankle, 0.62);
-      if (look !== 2) g.tri(rags, 'end' + s, add(k, [-1.2, 0, 1]), add(k, [-1.2, 0, -0.8]), add(k, [-6 + Q.trail[0] * 0.4, (s === 'R' ? -1 : 1) * 1.6, -2.4]), 0.35, 0.1);
+      if (!huge) g.tri(rags, 'end' + s, add(k, [-1.2, 0, 1]), add(k, [-1.2, 0, -0.8]), add(k, [-6 + Q.trail[0] * 0.4, (s === 'R' ? -1 : 1) * 1.6, -2.4]), 0.35, 0.1);
     } else g.cone(skin, 'leg' + s, l.knee, l.ankle, 2, 1.5, 0.6);
     g.cone(m, 'foot' + s, l.ankle, heel, 1.5, 1.4, 0.8, 'foot');
     g.cone(m, 'foot' + s, heel, ball, 1.4, 1.65, 0.8, 'foot');
@@ -345,7 +384,7 @@ export function paintCult(who: Who, look: number, yaw: number, Q: CuPose, C: Can
   }
   let badge: V3 | null = null;
   // THE STOLE: round the neck, its two ends down before him over the folds
-  if (!knife || look === 0) {
+  if ((!knife || look === 0) && !blade) {
     const m = priest ? gold : stole;
     const n = ring.length;
     for (const s of look === 2 ? [0] : [1, -1]) {
@@ -394,8 +433,8 @@ export function paintCult(who: Who, look: number, yaw: number, Q: CuPose, C: Can
     g.cone(skin, 'fore' + s, elbow, lerp3(elbow, wrist, 0.4), 2.0 * kA, 2.0 * kA, 0.6, 'arm');
     g.cone(skin, 'fore' + s, lerp3(elbow, wrist, 0.4), wrist, 2.0 * kA, 1.35 * kA, 0.6, 'arm');
     if (bare && !huge) g.cone(rags, 'wrap' + s, lerp3(elbow, wrist, 0.68), wrist, 1.75, 1.6, 0.2);
-    const hold = s === 'R' ? (priest ? Q.staff : knife ? Q.blade : null) : knife && Q.both > 0.6 ? Q.blade : null;
-    const hk = 0.86 * (huge ? 1.2 : 1);
+    const hold = s === 'R' ? (priest ? Q.staff : knife ? Q.blade : null) : knife && Q.both > 0.6 ? Q.blade : blade ? norm(Q.key ?? [1, 0, -0.2]) : null;
+    const hk = 0.86 * (huge || blade ? 1.2 : 1);
     if (hold) g.hand(skin, 'hand' + s, wrist, fist, hold, hk, 0.8);
     else {
       const flat = s === 'L' ? Q.palmL : Q.palmR;
@@ -429,7 +468,7 @@ export function paintCult(who: Who, look: number, yaw: number, Q: CuPose, C: Can
       const [t0, t1, t2] = hangs(H, H.to([-3.4, 0, 51.6]), H.to([-0.9, 0, 48.6]), 7.4, PEAK[look], Q.tip);
       g.cone(cowl, 'cowl', t0, t1, 2.7, 2.1, 1.8);
       g.cone(cowl, 'cowl', t1, t2, 2.1, 0.9, 1);
-    } else {
+    } else if (huge) {
       // (TORN: its crown gone, a ragged edge standing round a shaved, branded scalp)
       E(cowl, 'cowl', [-1.6, 0, 55.4], [4.6, 4.2, 3.0], 0, true);
       for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU + 0.3; const c: V3 = [-1.2 + Math.cos(a) * 4.5, Math.sin(a) * 4.1, 52]; Co(cowl, 'cowl', c, [c[0] * 1.08, c[1] * 1.1, 53.4 + 2.4 * hash(i, 1, 6)], 1.1, 0.35, 0.5); }
@@ -489,7 +528,9 @@ export function paintCult(who: Who, look: number, yaw: number, Q: CuPose, C: Can
   }
   // ------------------------------------------------------------------ WHAT HE HOLDS
   let bead: V3 | null = null;
-  if (knife) {
+  if (blade) { keyBlade(g, { iron, bone, grip: stole }, J.arm.R.fist, Q.blade); keyCollar(g, { iron: old2, gold: Q.heap ? old2 : gold }, yoke, W, De, Q.trail); if (Q.key) greatKey(g, old2, J.arm.L.fist, add(J.arm.L.fist, Q.key)); }
+  if (flames && !Q.heap) questKey(g, gold, iron, yoke, De, Q.trail);
+  if (knife && !blade) {
     // THE KNIFE: a long wavy blade of bone, an iron guard, its grip bound in the cult's pink
     const d = norm(Q.blade);
     const f = J.arm.R.fist;
@@ -535,11 +576,19 @@ export function paintCult(who: Who, look: number, yaw: number, Q: CuPose, C: Can
     g.ellOn(glow, 'embermouth', cc(2.3, 0, -2.4), mul(cx, 0.9), mul(cy, 1.2), mul(dn, 0.8), 0);
     bead = c;
   }
-  void whole;
   const fa = Q.fire > 0.05 ? flameAt(J, P) : null;
   const lit0 = Q.burn > 0 && Q.burn < 1.15;
   const lamp: Lamp | null = lit0 ? { p: g.W(add(lerp3(belt, J.chest.to([0, 0, 40]), clamp01(Q.burn)), [11, 3, 2])), k: 1.5 * (1 - clamp01((Q.burn - 0.95) / 0.2)), r: 17 } : fa ? { p: g.W(add(fa, [0, 0, 3 + 4 * Q.fire])), k: Math.min(1.7, 0.95 + 0.3 * Q.fire), r: 9 + 6 * Q.fire } : null;
-  const lit = light(g.sc, stuff, C.ax, C.ay, C.w, C.h, lamp, { rim: Q.dead < 0.5, size: SIZE[who] });
+  // (THE FLAME'S FIRES: a crown of them round his cowl, a ring at his hem: where each stands; the game lays them on, by his life)
+  const fires: { p: V3; big: number }[] = [];
+  const lamps: Lamp[] = lamp ? [lamp] : [];
+  if (flames) {
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + 0.2; fires.push({ p: H.to(h(-0.9 + Math.cos(a) * 4.6, Math.sin(a) * 4.4, 52.4 + 0.8 * hash(i, 1, 9))), big: 1 }); }
+    ring.forEach((r, i) => fires.push({ p: [r[2][0], r[2][1], r[2][2] + 0.4], big: i % 2 ? 0 : 0.5 }));
+    if (Q.crown > 0.05) lamps.push({ p: g.W(H.to(h(1.6, 0, 60))), k: 1.25 * Q.crown, r: 19 });
+    if (Q.hem > 0.05) for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.3; lamps.push({ p: g.W([foot[0] + Math.cos(a) * flare[0] * 1.75, foot[1] + Math.sin(a) * flare[1] * 1.75, 5]), k: 1.2 * Q.hem, r: 14, soft: true }); }
+  }
+  const lit = light(g.sc, stuff, C.ax, C.ay, C.w, C.h, lamps, { rim: Q.dead < 0.5, size: SIZE[who] });
   // ------------------------------------------------------------------ WHAT IS LAID ON HIM: his eyes, his brand, the marks
   const eyes: [number, number][] = [];
   const eye = (l: number): V3 => H.to(h(priest ? 6.3 : 3.6, l, priest ? 48.4 : 48.4));
@@ -567,6 +616,8 @@ export function paintCult(who: Who, look: number, yaw: number, Q: CuPose, C: Can
     const p = badge ?? belt;
     if (dot3(own, g.F) > 0) lay(lit, g.W(p), ['.bb.', 'bbbb', 'dbdb', 'bbbb', 'b..b', '.bb.'], { b: '#ffe6cc', d: '#54103e' }, 4);
   }
+  const f0 = lit.at(g.W(J.arm.L.fist));
+  const fist = [f0[0], f0[1]] as const;
   let flame: CuDrawn['flame'] = null;
   if (fa) {
     const q = lit.at(g.W(fa));
@@ -593,8 +644,10 @@ export function paintCult(who: Who, look: number, yaw: number, Q: CuPose, C: Can
     const q = lit.at(g.W(bead));
     const dn = norm(add([0, 0, -1], Q.swing));
     blaze(lit, q[0], q[1] - 3, q[2] + 1, 0.42 + 0.6 * Q.smoke, [-dn[0] * 0.6, -1], Q.flick, seed + 2);
-    return { px: lit.px, lit, J, flame, eyes, bead: [q[0], q[1]] };
+    return { fires: [], fist, px: lit.px, lit, J, flame, eyes, bead: [q[0], q[1]] };
   }
-  return { px: lit.px, lit, J, flame, eyes, bead: null };
+  const mid = lit.at(g.W(foot))[2], top = lit.at(g.W(H.to(h(-0.9, 0, 52))))[2];
+  const cx = lit.at(g.W(H.to(h(-0.9, 0, 52))))[0];
+  return { fires: fires.map((o, i) => { const q = lit.at(g.W(o.p)); return { x: q[0], y: q[1], front: q[2] > (o.big === 1 ? top - 0.8 : mid - 1), crown: o.big === 1, kind: o.big === 1 ? (q[0] < cx - 2.5 ? 0 : q[0] > cx + 2.5 ? 1 : 2) : (i * 2) % 3 }; }), fist, px: lit.px, lit, J, flame, eyes, bead: null };
 }
 void seg; type _S = Seg; export type { _S };

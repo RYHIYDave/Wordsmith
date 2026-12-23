@@ -22,7 +22,8 @@ export interface Stuff {
   at?: (p: V3, n: V3, tag: string | undefined) => { d?: number; as?: number } | null;
 }
 /** The flame: where, how strong (0: none), how far it reaches. */
-export interface Lamp { p: V3; k: number; r: number }
+/** (`soft`: no shadow asked of it: a ring of small fires.) */
+export interface Lamp { p: V3; k: number; r: number; soft?: boolean }
 export interface Lit { px: Px; z: Float32Array; at: (p: V3) => readonly [number, number, number] }
 
 const S3 = Math.sqrt(3) / 2;
@@ -156,9 +157,10 @@ function field(qs: readonly Q[], x: number, y: number, z: number): number {
   return best;
 }
 
-export function light(sc: Sculpt, stuff: readonly Stuff[], ax: number, ay: number, w: number, h: number, lamp: Lamp | null, o: { rim?: boolean; size?: number } = {}): Lit {
+export function light(sc: Sculpt, stuff: readonly Stuff[], ax: number, ay: number, w: number, h: number, lamp: Lamp | readonly Lamp[] | null, o: { rim?: boolean; size?: number } = {}): Lit {
   SC = (o.size ?? 1) / S3;
   const sc1 = SC;
+  const lamps: readonly Lamp[] = lamp === null ? [] : Array.isArray(lamp) ? (lamp as readonly Lamp[]) : [lamp as Lamp];
   const names = new Map<string, number>();
   const qs: Q[] = sc.prims.map((p) => {
     const key = `${p.mat}:${p.piece}`;
@@ -243,19 +245,21 @@ export function light(sc: Sculpt, stuff: readonly Stuff[], ax: number, ay: numbe
     if (S.shine && !shut) { const hv = unit([LIGHT[0] + E[0], LIGHT[1] + E[1], LIGHT[2] + E[2]]); v += S.shine * Math.max(0, d3(n, hv)) ** 18; }
     if (S.least && v < S.least) v = S.least + (v - S.least) * 0.35;
     v += (has?.d ?? 0) / 7;
-    if (lamp && lamp.k > 0) {
+    let warm = 0;
+    for (const lamp of lamps) {
+      if (lamp.k <= 0) continue;
       const l: V3 = [lamp.p[0] - px, lamp.p[1] - py, lamp.p[2] - pz];
       const dl = Math.hypot(l[0], l[1], l[2]) || 1;
       const u: V3 = [l[0] / dl, l[1] / dl, l[2] / dl];
       let a = Math.max(0, d3(n, u) * 0.9 + 0.12) * (lamp.k / (1 + (dl / lamp.r) ** 2));
-      if (a > 0.06) for (let s = 0.9, i = 0; i < 18 && s < dl - 2; i++) {
+      if (a > 0.06 && !lamp.soft) for (let s = 0.9, i = 0; i < 18 && s < dl - 2; i++) {
         const d = field(qs, px + n[0] * 0.5 + u[0] * s, py + n[1] * 0.5 + u[1] * s, pz + n[2] * 0.5 + u[2] * s);
         if (d < 0.08) { a = 0; break; }
         s += Math.max(0.5, d);
       }
-      hot[k] = a;
-      v += a * 0.62 * (1 - 0.5 * v);
+      warm += a;
     }
+    if (warm > 0) { warm = Math.min(1.3, warm); hot[k] = warm; v += warm * 0.62 * (1 - 0.5 * v); }
     val[k] = v;
   }
   // THE EDGES: what stands in front has a light edge where the light comes from; what is behind it, just there, is a step darker
@@ -290,12 +294,25 @@ export function light(sc: Sculpt, stuff: readonly Stuff[], ax: number, ay: numbe
     const q = hot[k] > 0.62 ? 3 : hot[k] > 0.34 ? 2 : hot[k] > 0.15 ? 1 : 0;
     const key = mat[k] * 64 + tone[k] * 4 + q;
     let c = memo.get(key);
-    if (!c) { c = warmed(rgb(stuff[mat[k]].tones[tone[k]]), q); memo.set(key, c); }
+    if (!c) { c = warmed(rgb(stuff[mat[k]].tones[tone[k]]), q); memo.set(key, c); shades(c, stuff[mat[k]].tones, tone[k], q); }
     px.d.set([c[0], c[1], c[2], 255], k * 4);
   }
   if (o.rim !== false) edge(px, ENEMY_RIM);
   return { px, z, at };
 }
+/** WHAT EACH COLOUR BECOMES: a body that has lain a moment (one tone down, then two, and colder: its planes stay), and one whose own fires
+ *  burn low. Asked by the bake for the lists of colours a figure is shown in. */
+export const SHADES = new Map<number, { d1: RGB; d2: RGB; low: RGB }>();
+export const word3 = (c: RGB): number => (c[0] << 16) | (c[1] << 8) | c[2];
+const COLD: RGB = [22, 18, 58];
+const cold = (c: RGB, k: number): RGB => [0, 1, 2].map((i) => Math.round(c[i] * (1 - k) + COLD[i] * k)) as unknown as RGB;
+function shades(c: RGB, tones: readonly string[], t: number, q: number): void {
+  if (SHADES.has(word3(c))) return;
+  const at = (i: number): RGB => rgb(tones[Math.max(0, i)]);
+  SHADES.set(word3(c), { d1: cold(at(t - 1), 0.12), d2: cold(at(t - 2), 0.24), low: q ? warmed(at(t - (q > 1 ? 2 : 1)), q > 2 ? 1 : 0) : c });
+}
+/** (a colour laid on by itself, a flame's, an eye's) */
+export const shadeOf3 = (c: RGB): { d1: RGB; d2: RGB; low: RGB } => SHADES.get(word3(c)) ?? { d1: cold([c[0] * 0.62, c[1] * 0.55, c[2] * 0.62], 0.12), d2: cold([c[0] * 0.4, c[1] * 0.36, c[2] * 0.42], 0.24), low: c };
 const FIRE: RGB = [255, 150, 74];
 function warmed(c: RGB, q: number): RGB {
   if (!q) return c;

@@ -2,6 +2,8 @@
 ##   rules (or none given)  the switch: which pictures are drawn; what the rules read of them (their figure, its lists, the frame a blow
 ##                          lands on) the same with it on and off; struck, held, dying; whose sheets are held
 ##   pack   a pack of eight round the hero, a still, as the phone shows it (`--at=floor4`, `floor6`)
+##   kin    the two Keybearers, a still: one stands, one fights (`--at=floor5`)
+##   kinfilm the film of them
 ##   film   (with --write-movie) each one's moves, then a fight (`--at=`)
 extends RefCounted
 
@@ -65,7 +67,7 @@ func _call(kind: String, at: Vector2, look: int, face: Vector2):
 	# (a floor that lays no plain one of it: made as the floor's own plain cultist or knife man is, of its kind)
 	var G = M._monsters
 	if not G._plain.has(kind) or not G._defs.has(kind):
-		var F: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/floor4v3/monsters.json"))["defs"]
+		var F: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/monsters.json" % ("floor5v3" if CultAnew.KIN.has(kind) else "floor4v3")))["defs"]
 		G._defs[kind] = F[kind]
 		var d: Dictionary = ((G._plain.values() + G._any.values())[0] as Dictionary).duplicate(true)
 		d["kind"] = kind
@@ -75,13 +77,13 @@ func _call(kind: String, at: Vector2, look: int, face: Vector2):
 			d[w] = F[kind][w]
 		d["r"] = F[kind]["radius"]
 		G._plain[kind] = d
-		if kind == "priest" and not G._info.has(kind):
+		if not G._info.has(kind):
 			G._info[kind] = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/lists.json"))[kind]
 	for i in 40:
 		m = M._monsters.call_up(kind, at, 900, face)
 		if m == null:
 			return null
-		if CultAnew.look_of(m) == look:
+		if CultAnew.look_of(m) == look or CultAnew.KIN.has(kind):
 			break
 		M._monsters.list.erase(m)
 		m.queue_free()
@@ -104,6 +106,10 @@ func run(main, hero, dir: String) -> void:
 			await _pack(dir)
 		"film":
 			await _film()
+		"kin":
+			await _kin(dir)
+		"kinfilm":
+			await _kinfilm()
 		_:
 			await _rules()
 	print("CULTANEW: %d checks, %d wrong" % [n, bad])
@@ -195,11 +201,11 @@ func _fought(kind: String, dist: float) -> Array:
 	for i in 40:
 		await M.get_tree().process_frame
 	out.append("%s %s" % [m.dead, m._list])
-	return [out, none, lists, m.art, CultAnew.art_of(kind, 0).held() if CultAnew.CULT_ANEW else 0]
+	return [out, none, lists, m.art, CultAnew.art_of(kind, CultAnew.KIN.get(kind, 0)).held() if CultAnew.CULT_ANEW else 0]
 
 
 func _rules() -> void:
-	for q in [["cultist", 5.0], ["dagger", 3.0], ["priest", 2.6]]:
+	for q in [["cultist", 5.0], ["dagger", 3.0], ["priest", 2.6], ["keyblade", 4.0], ["keyflame", 3.2]]:
 		# (`--who=`: one of the three only, so that they can be run beside one another)
 		if _arg("who") != "" and _arg("who") != q[0]:
 			continue
@@ -216,11 +222,11 @@ func _rules() -> void:
 		_line(b[3].name == q[0] and b[3].held() == 0, "%s: its rules read the figure they always did (%s), none of whose sheets is held (%d)" % [q[0], b[3].name, b[3].held()])
 		_line(int(b[1]) <= 12, "%s: its pictures there from the first (%d frames without, as they come in)" % [q[0], b[1]])
 		_line(b[2].has("attack") or b[2].has("censer"), "%s: shown %s" % [q[0], b[2].keys()])
-		_line(b[2].has("reel") and b[2].has("knee"), "%s: struck and staggered, it is seen to be" % q[0])
+		_line(b[2].has("reel") and (b[2].has("knee") or CultAnew.KIN.has(q[0])), "%s: struck and staggered, it is seen to be" % q[0])
 		var old = a[3]
-		var new = CultAnew.art_of(q[0], 0)
+		var new = CultAnew.art_of(q[0], CultAnew.KIN.get(q[0], 0))
 		var same := true
-		for l in ["walk", "attack", "die", "censer"]:
+		for l in ["walk", "attack", "die", "censer", "leap", "throw", "fan", "ring"]:
 			if old.has(l) and (not new.has(l) or absf(old.length(l) - new.length(l)) > 0.03):
 				same = false
 				print("    ", l, " ", old.length(l), " ", new.length(l) if new.has(l) else -1.0)
@@ -327,4 +333,103 @@ func _film() -> void:
 	_go(Vector2.ZERO)
 	h.auto_attack = false
 	await M._wait(0.6)
+	RenderingServer.frame_post_draw.disconnect(_keep)
+
+
+# ---------------------------------------------------------------------------------------------------------------- THE KIN
+func _kin(dir: String) -> void:
+	var c := _open()
+	_empty()
+	h.world = c
+	h.face = Vector2(1, 0)
+	await M._wait(0.4)
+	var all := []
+	for q in [["keyblade", -2.6, 0.6, "idle", 0], ["keyflame", -0.9, -2.9, "idle", 2], ["keyblade", 1.2, 2.4, "throw", 14], ["keyflame", 3.0, -1.0, "ring", 34]]:
+		all.append([_call(q[0], c + Vector2(q[1], q[2]), 0, Vector2(-q[1], -q[2])), q])
+	for i in 170:
+		CultAnew.tick(M._monsters.list, h, 0.02)
+		for a in all:
+			a[0]._cd = 9.0
+		await M.get_tree().process_frame
+	M._monsters.set_process(false)
+	for a in all:
+		var m = a[0]
+		var q: Array = a[1]
+		m.world = c + Vector2(q[1], q[2])
+		m.face = (c - m.world).normalized()
+		m.life = m.max_life
+		m._set_list(q[3], true)
+		m._anim_t = float(q[4]) / (10.0 if q[3] == "idle" else 30.0) + 0.001
+		m._place()
+		m._show()
+		m.queue_redraw()
+	await M._wait(0.3)
+	await _shot("%s/kin_%s.png" % [dir, "new" if CultAnew.CULT_ANEW else "today"])
+
+
+## One of them alone: he does each of his acts in turn (`acts`: which, and how far off he stands), the hero standing; then the hero answers.
+func _alone(kind: String, c: Vector2, acts: Array, fight: float) -> void:
+	var m = _call(kind, c + Vector2(float(acts[0][1]), 0.0), 0, Vector2(-1, 0))
+	m.max_life = 260.0
+	m.life = 260.0
+	for i in 12:
+		await M.get_tree().process_frame
+	for a in acts:
+		h.world = c
+		m.world = c + Vector2(1.0, 0.25).normalized() * float(a[1])
+		m._cd = 0.0
+		m.h2.cds = [99.0, 99.0, 99.0]
+		m.h2.cds[int(a[0])] = 0.0
+		var t := 0.0
+		while t < float(a[2]):
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			if t > 0.4:
+				m._cd = 9.0
+	m._cd = 0.2
+	m.h2.cds = [0.0, 1.0, 2.0]
+	var t := 0.0
+	while t < fight and not m.dead:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		_fight(c)
+	_go(Vector2.ZERO)
+	h.auto_attack = false
+	if is_instance_valid(m) and not m.dead:
+		m.life = 1.0
+		m.hurt(12.0)
+	await M._wait(2.3)
+
+
+func _kinfilm() -> void:
+	_dir = "%s/cultfilm" % _arg("shots", "/tmp")
+	DirAccess.make_dir_recursive_absolute(_dir)
+	var c := _open()
+	_empty()
+	h.world = c
+	h.max_life = 4000.0
+	h.life = h.max_life
+	await M._wait(3.4)
+	RenderingServer.frame_post_draw.connect(_keep)
+	print("KINFILM blade ", Engine.get_frames_drawn())
+	await _alone("keyblade", c, [[1, 4.6, 1.9], [2, 3.6, 2.0], [0, 1.6, 2.9]], 5.0)
+	print("KINFILM flame ", Engine.get_frames_drawn())
+	await _alone("keyflame", c, [[1, 4.6, 2.2], [2, 2.6, 2.7], [0, 4.6, 2.4]], 6.0)
+	# BOTH, and their flock
+	print("KINFILM both ", Engine.get_frames_drawn())
+	for q in [["keyblade", 4.5, 0.0, 130.0], ["keyflame", -2.0, -5.0, 130.0], ["dagger", -4.0, 2.0, 40.0], ["cultist", 3.0, 5.0, 40.0], ["dagger", 1.0, 5.5, 40.0]]:
+		var at: Vector2 = c + Vector2(q[1], q[2])
+		if not M.map.fits(at.x, at.y, 0.4):
+			at = M._free_near(at)
+		var m = _call(q[0], at, 0, c - at)
+		m.max_life = float(q[3])
+		m.life = m.max_life
+	var t := 0.0
+	while t < 8.5:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		_fight(c)
+	_go(Vector2.ZERO)
+	h.auto_attack = false
+	await M._wait(0.5)
 	RenderingServer.frame_post_draw.disconnect(_keep)
