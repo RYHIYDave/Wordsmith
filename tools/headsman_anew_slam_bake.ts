@@ -9,7 +9,7 @@ const film = (n: string, k: number, f: (i: number) => Px): void => { films[n] = 
 film('mark', MARK_N, (i) => paintMark(i / (MARK_N - 1)));
 film('floor', FLOOR_N, (i) => paintFloor((i + 0.4) / SLAM_FPS));
 film('over', OVER_N, (i) => paintOver((i + 0.4) / SLAM_FPS));
-film('fire', 9, (i) => paintFire((i + 0.4) / SLAM_FPS));
+film('fire', 6, (i) => paintFire((i + 0.4) / SLAM_FPS));
 const cut = all.map((p) => { let x0 = p.w, x1 = -1, y0 = p.h, y1 = -1; for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (p.d[(y * p.w + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return x1 < 0 ? { p, x0: 0, y0: 0, w: 1, h: 1 } : { p, x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }; });
 const order = cut.map((_, i) => i).sort((a, b) => cut[b].h - cut[a].h), W = 1500, pos: number[][] = [];
 let x = 0, y = 0, row = 0;

@@ -149,6 +149,8 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
   const sleeve = b.stuff({ ramp: COAT, gain: 1.4, lift: -0.06, edge: true, whole: 4 });
   const lining = b.stuff({ ramp: LINING, gain: 1.2, lift: -0.09, whole: 4 });
   const hood = b.stuff({ ramp: HOOD, gain: 1.4, lift: -0.06, edge: true, whole: 5 });
+  // (the cape's own, with a hard dark line where the peak lies on it: his banner is seen on his back as well as in the air)
+  const caped = b.stuff({ ramp: HOOD, gain: 1.4, lift: -0.1, edge: true, whole: 5, seam: 1.0 });
   const wrap = b.stuff({ ramp: WRAP, gain: 1.35, lift: -0.02, edge: true, whole: 3 });
   const hands = b.stuff({ ramp: WRAP, gain: 1.35, lift: 0.11, bold: 1.6, edge: true });
   const wood = b.stuff({ ramp: WOOD, gain: 1.3, lift: -0.08, bold: 1.7 });
@@ -281,7 +283,7 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
       return p;
     });
     const low = edgeAt(12.0 * k0, 10.4, 18.6, 0.8).map((p, j) => at3(p, cu, [-3.4, 1.2, -1.4, 1.8, -2.8, 0.6, -2.4, -2.4, 0.6, -2.8, 1.8, -1.4, 1.2, -3.4][j]));
-    b.loft('cape', hood, [ring(at3(s.neck, cu, 4.2), mul(cf, 5.6), mul(cl, 6.0), M, undefined, 180 / M), edgeAt(2.8, 8.0, 13.2, 2.6), edgeAt(8, 9.8, 17.2, 1.4), low], { back: lining, dk: (i, j) => [0.05, -0.1, 0.04, 0.02, -0.09, 0.03, -0.03, -0.03, 0.03, -0.09, 0.02, 0.04, -0.1, 0.05][j] + (i === 2 ? 0.02 : 0) });
+    b.loft('cape', caped, [ring(at3(s.neck, cu, 4.2), mul(cf, 5.6), mul(cl, 6.0), M, undefined, 180 / M), edgeAt(2.8, 8.0, 13.2, 2.6), edgeAt(8, 9.8, 17.2, 1.4), low], { back: lining, dk: (i, j) => [0.05, -0.1, 0.04, 0.02, -0.09, 0.03, -0.03, -0.03, 0.03, -0.09, 0.02, 0.04, -0.1, 0.05][j] + (i === 2 ? 0.02 : 0) });
   }
 
   // --- THE HOOD: tall, deep, empty; its brow a heavy fold; and THE PEAK, fallen over behind -----------------------------------------------------------
@@ -305,7 +307,7 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
     b.loft('brim', hood, [O(7.0, 7.5, 9.6, 9.3, -0.4, -2.5, 0.12), O(8.6, 7.1, 9.0, 9.0, -0.4, -2.5, 0.12), O(8.3, 5.7, 7.2, 7.9, -0.5, -2.5, 0.12)], { dk: (_i, j) => (j > 4 && j < 10 ? 0 : 0.1) });
     b.loft('dark', black, [O(8.1, 5.8, 7.3, 8.0, -0.5, -2.5, 0.12), O(4.4, 5.4, 7.0, 7.4, -0.6, -2.0, 0.12)], { cap: [false, true] });
     // the peak: as thick as the hood where it leaves it, a flat heavy tail at its end; it goes where the chain goes
-    const R = [[6.6, 6.2], [6.0, 5.2], [5.3, 4.2], [4.6, 3.4], [3.9, 2.8], [3.2, 2.2], [2.3, 1.6], [0.8, 0.7]] as const;
+    const R = [[6.6, 6.2], [6.0, 5.2], [5.5, 4.3], [4.8, 3.3], [4.1, 2.6], [3.2, 2.0], [2.1, 1.3], [0.5, 0.4]] as const;
     // (AND IN NO PICTURE DOES IT STAND UP: flat out behind him, seen from before, it would go up the picture like a spire; so a link that would rise
     // there hangs lower, till it does not)
     const pk = w.peak.slice(), ref = fl;

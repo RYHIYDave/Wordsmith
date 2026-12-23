@@ -1,7 +1,7 @@
 // THE HEADSMAN PAINTED ANEW: HIS LISTS, his pictures one by one (art/headsman_anew.ts paints them; tools/headsman_anew_bake.ts bakes them). The
 // moves are art/headsman2_moves.ts's: every time, reach and foot as it was.
 import type { Px } from '../engine/px';
-import { H2_BODY, H2_FLURRY_HITS, axe2Of, fromHisSide } from './headsman2';
+import { H2_BODY, H2_FLURRY_HITS, axe2Of, axeWay, fromHisSide } from './headsman2';
 import { HEADSMAN_2, H2_READY, H2_SHIFT, H2_VAULT } from './headsman2_moves';
 import { biteAt, strikeThrough } from './headsman_anew_fx';
 import type { AxeAt } from './headsman_anew_fx';
@@ -46,6 +46,10 @@ function moreAt(w: Way, t: number): More {
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)]) as Set<keyof More>) o[k] = (a[k] ?? 0) + ((b[k] ?? 0) - (a[k] ?? 0)) * u;
   return o;
 }
+/** THE VAULT'S WAY BACK UP, long after its blow, a little slower (the force card: "nothing after the hit is fast"): from 1.8 s on, the keys an eighth
+ * further apart; he stood still for its last eight pictures, so it ends where and when it did. */
+const BACK_UP = 1.8, SLOWER = 0.87;
+const eased = (mv: MobMove): MobMove => ({ ...mv, motion: { ...mv.motion, keys: mv.motion.keys.map((k) => (k.at <= BACK_UP ? k : { ...k, at: BACK_UP + (k.at - BACK_UP) / SLOWER })) }, feet: mv.feet && ((t) => mv.feet!(t <= BACK_UP ? t : BACK_UP + (t - BACK_UP) * SLOWER)) });
 /** A move with more of his body in it. */
 function bodied(list: string, mv: MobMove): MobMove {
   const w = BODY[list];
@@ -99,6 +103,25 @@ function fallen(s0: Skeleton, q0: Moment['q'], t: number): { butt: V3; way: V3; 
   return { butt, way, out: norm(sub(out, mul(way, dot(out, way)))) };
 }
 
+// --- A HEAVY BLOW: he spins with it, right round, and catches himself on the axe, its spike in the floor (of his pictures alone: he is held by nothing) ------
+const HEAVY: MobMove = { name: 'The Headsman spun round by a blow', rest: H2_READY, motion: { keys: [
+  { at: 0, pose: {} },
+  { at: 0.07, pose: { px: -7, pz: H2_READY.pz - 9, pitch: 24, bend: 26, twist: 12, side: 5, faceUp: -20 }, ease: 'out' },
+  { at: 0.3, pose: { px: -3, pz: H2_READY.pz - 5, pitch: 14, bend: 12, roll: -9, twist: 8 }, ease: 'lin' },
+  { at: 0.42, pose: { px: 4, pz: H2_READY.pz - 15, pitch: 27, bend: 18, faceUp: -10, rhIn: 2, rhx: 31, rhy: -15, rhz: 58, ...axeWay([0.1, 0.02, 1], [-0.1, -1, 0]) }, ease: 'in' },
+  { at: 0.54, pose: { px: 5, pz: H2_READY.pz - 17, pitch: 30, bend: 20, faceUp: -4, rhIn: 2, rhx: 31, rhy: -15, rhz: 58, ...axeWay([0.12, 0.02, 1], [-0.1, -1, 0]) }, ease: 'out' },
+  { at: 0.8, pose: {}, ease: 'io' },
+] } };
+const spinAt = (t: number): number => 360 * (1 - (1 - c1(t / 0.42)) ** 1.7);
+/** His bones turned round where he stands. */
+function spun(s: Skeleton, t: number): Skeleton {
+  const a = spinAt(t);
+  if (a <= 0 || a >= 360) return s;
+  const o = { ...s } as unknown as Record<string, unknown>, r = (v: V3): V3 => about(v, [0, 0, 1], a);
+  for (const k of Object.keys(o)) { const v = o[k]; if (!Array.isArray(v) || k.startsWith('pole')) continue; o[k] = typeof v[0] === 'number' ? r(v as unknown as V3) : (v as V3[]).map(r); }
+  return o as unknown as Skeleton;
+}
+
 /** His lists, as many pictures at as many a second as today's (godot/assets/monsters/lists.json). */
 const L = (list: string, mv: MobMove, n: number, fps: number, loop: boolean, old = list): HaMove => ({ mv: bodied(list, mv), n, fps, loop, old });
 export const HA_MOVES: Readonly<Record<string, HaMove>> = {
@@ -111,9 +134,10 @@ export const HA_MOVES: Readonly<Record<string, HaMove>> = {
   halt: L('halt', X.halt, 13, 30, false),
   flurry: L('flurry', X.flurry, 72, 30, false),
   wheel: L('wheel', X.wheel, 72, 30, false),
-  vault: L('vault', X.vault, 76, 30, false),
+  vault: L('vault', eased(X.vault), 76, 30, false),
   dashL: L('dashL', X.dashL, 16, 30, false),
   dashR: L('dashR', X.dashR, 16, 30, false),
+  heavy: L('heavy', HEAVY, 25, 30, false, 'reel'),
 };
 export const HA_LISTS = Object.keys(HA_MOVES);
 
@@ -132,16 +156,21 @@ export function hungOf(list: string): Hung[] {
   const [sx, sy] = H2_SHIFT[list] ?? [0, 0];
   if (list === 'reel') return clothOf(list, M, m.mv, { ...base, from: idle, push: (t, s) => (t < 0.16 ? [s.face[0][0] * 11000 + s.face[1][0] * 7000 * Math.cos(t * 16), s.face[0][1] * 11000 + s.face[1][1] * 7000 * Math.cos(t * 16), 500] : [0, 0, 0]) });
   if (list === 'die') return clothOf(list, M, m.mv, { ...base, from: idle, body: sunk, gone: goneAt, wind: (t) => (t > HA_DIE.still - 0.1 ? [900 * Math.max(0, 1 - (t - HA_DIE.still + 0.1) / 0.62), 700 * Math.max(0, 1 - (t - HA_DIE.still + 0.1) / 0.62), 380] : [-20, 0, 0]) });
+  if (list === 'heavy') return clothOf(list, M, m.mv, { ...base, from: idle, to: idle, body: spun });
   const air = AIR[list];
   return clothOf(list, M, m.mv, { ...base, from: idle, to: idle, wind: air ? (t) => { const w = air.reduce<V3>((s, [a, b, x, y]) => { const k = t < a || t > b ? 0 : Math.sin(((t - a) / (b - a)) * Math.PI); return [s[0] + x * k, s[1] + y * k, 0]; }, [0, 0, 0]); return [w[0] - 20, w[1] + 20 * Math.sin(t * 5), 0]; } : undefined, shift: [sx * TILE3, sy * TILE3] });
 }
 const poseOf = (list: string, t: number): Moment => {
   const m = HA_MOVES[list], o = momentOf(M, m.mv, t, list === 'attack' ? M.hit : m.mv.blurAt);
-  return list === 'die' ? { ...o, s: sunk(o.s, t) } : o;
+  return list === 'die' ? { ...o, s: sunk(o.s, t) } : list === 'heavy' ? { ...o, s: spun(o.s, t) } : o;
 };
 export const momentAt = (list: string, i: number): Moment => poseOf(list, i / HA_MOVES[list].fps);
 const leadOf = (list: string, t: number, st: Stage): number => { const k = Math.min(1, Math.max(0, t / 0.2)); return list === 'vault' && fromHisSide(st) && t < 1.4 ? k * k * (3 - 2 * k) : 0; };
 function extraOf(list: string, i: number, m: Moment, st: Stage): HaExtra {
+  if (list === 'heavy') {
+    const t = i / HA_MOVES.heavy.fps, o = momentOf(M, HEAVY, t), a = axe2Of(o.s, o.q), r = (v: V3): V3 => about(v, [0, 0, 1], spinAt(t));
+    return { eyes: 1, axe: { butt: r(a.butt), way: r(o.s.point), out: r(a.out) } };
+  }
   if (list !== 'die') return { eyes: 1 + 0.7 * Math.min(1, m.glint), lead: leadOf(list, m.t, st) };
   const t = i / HA_MOVES.die.fps, was = momentOf(M, HA_MOVES.die.mv, HA_DIE.axe);
   const x: HaExtra = { gone: goneAt(t), eyes: Math.max(0, 1 - c1((t - 0.5) / 0.7)), curl: 0.3 };
@@ -171,6 +200,8 @@ export function paintHaAt(list: string, i: number, side: WuSide): { px: Px; g: B
   const { px, dr } = paintHa(g, st, still);
   const t = i / HA_MOVES[list].fps, thr = seenThrough(list, t), lights = lightsOf(g, st, x.eyes ?? 1);
   const axeAt = (b: number): AxeAt => { const o = poseOf(list, t - b), a = axe2Of(o.s, o.q, leadOf(list, t, st)); return { butt: a.butt, pt: o.s.point, out: a.out, hand: o.s.handR }; };
+  // (the dark a little less where his body IS: his moves carry him off the spot of floor his light stands on. Black: it adds no colour)
+  { const [X, Y] = st.at(lerp3(m.s.ribs, m.s.pelvis, 0.4)); lights.push({ x: Math.round(X / 2), y: Math.round(Y / 2), r: 20, color: '#000000', a: 0.5 }); }
   if (thr) {
     strikeThrough(px, dr, st, axeAt, thr[0], thr[1], list === 'wheel' ? 3 + (i % 5) : 3);
     if (g.axe) { const [X, Y] = st.at(g.axe.edge); lights.push({ x: X / 2, y: Y / 2, r: 9, color: '#ff9ab0', a: 0.3 }); }
@@ -186,7 +217,7 @@ export function paintHaAt(list: string, i: number, side: WuSide): { px: Px; g: B
 /** What he gives off: the two points in his hood (game pixels on his canvas). */
 function lightsOf(g: Built, st: Stage, lamp: number): HaLight[] {
   if (lamp < 0.1) return [];
-  return g.eyes.filter((e) => st.near(e) > st.near(g.b.glows[0].a) - 30).map((e) => { const [X, Y] = st.at(e); return { x: Math.round(X * 50) / 100, y: Math.round(Y * 50) / 100, r: 3 + 1.4 * Math.max(0, lamp - 1), color: '#ff4f8a', a: Math.min(0.6, 0.4 * lamp) }; });
+  return g.eyes.filter((e) => st.near(e) > st.near(g.b.glows[0].a) - 30).map((e) => { const [X, Y] = st.at(e); return { x: Math.round(X * 50) / 100, y: Math.round(Y * 50) / 100, r: 2.2 + 1.2 * Math.max(0, lamp - 1), color: '#ff4f8a', a: Math.min(0.5, 0.26 * lamp) }; });
 }
 
 // --- HIS ENTRANCE (art/headsman2_scene.ts): the same scene, poses and times; he is painted anew in it, his stone and his sparks are the scene's own ----------

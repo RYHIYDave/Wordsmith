@@ -116,7 +116,7 @@ export function paintOver(t: number): Px {
   }
   const px = new Px(w, h);
   // dust: rolled out low along the floor behind the shock, heaps of every size, those behind first
-  const D = Array.from({ length: 30 }, (_, i) => { const a = (i / 30) * TAU + hash(i, 1, 441) * 0.4, r = REACH * (0.34 + 0.8 * hash(i, 2, 441)) * out(t / 0.5); return { p: [Math.cos(a) * r, Math.sin(a) * r, 3 + 9 * hash(i, 3, 441) * Math.min(1, t * 2.5)] as V3, i }; }).sort((p, q) => st.near(p.p) - st.near(q.p));
+  const D = Array.from({ length: 30 }, (_, i) => { const a = (i / 30) * TAU + hash(i, 1, 441) * 0.4, r = REACH * (0.64 + 0.52 * hash(i, 2, 441)) * out(t / 0.5); return { p: [Math.cos(a) * r, Math.sin(a) * r, 3 + 9 * hash(i, 3, 441) * Math.min(1, t * 2.5)] as V3, i }; }).sort((p, q) => st.near(p.p) - st.near(q.p));
   const k = Math.max(0, (t - 0.1) / 0.62);
   if (t > 0.015) for (const { p, i } of D) { const [x, y] = st.at(p); if (k < 1) puff(px, x, y, (4 + 6.5 * hash(i, 4, 441)) * (0.5 + 0.7 * out(t / 0.3)), Math.min(1, k * (0.8 + 0.5 * hash(i, 5, 441))), i, t < 0.12 ? 1 : 0); }
   const rocks = paint7(b, st, [], w, h, null).px;
@@ -125,7 +125,7 @@ export function paintOver(t: number): Px {
 }
 /** THE FIRE UP OUT OF THE SPLIT FLOOR, gone in a third of a second: torn tongues, the tallest in the middle. */
 export function paintFire(t: number): Px {
-  const { w, h, ax, ay } = SLAM_CANVAS, st = stage('front', ax, ay, { w, h }), px = new Px(w, h), f = new Flames(w, h), k = 1 - t / 0.42;
+  const { w, h, ax, ay } = SLAM_CANVAS, st = stage('front', ax, ay, { w, h }), px = new Px(w, h), f = new Flames(w, h), k = 1 - t / 0.29;
   if (k <= 0) return px;
   for (let i = 0; i < 13; i++) {
     const a = (i / 13) * TAU + hash(i, 1, 451), r = i < 5 ? 5 + 9 * hash(i, 2, 451) : REACH * (0.25 + 0.5 * hash(i, 2, 451)) * out(t / 0.1), [x, y] = st.at([Math.cos(a) * r, Math.sin(a) * r, 0]);

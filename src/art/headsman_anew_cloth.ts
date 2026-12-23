@@ -8,7 +8,7 @@ import { H2_BODY as B } from './headsman2';
 import { add, cross, dot, len, lerp3, mul, norm, sub } from './skeleton';
 import type { Skeleton, V3 } from './skeleton';
 
-export const ROWS = 7, COLS = 9, LINKS = 8, LINK = 5.8;
+export const ROWS = 7, COLS = 9, LINKS = 8, LINK = 7;
 const D = Math.PI / 180, DT = 1 / 120;
 /** How far a link of the peak may go up from flat (its way's height, of 1). */
 const RISE = 0.0;
@@ -22,7 +22,7 @@ export interface Hung { L: V3[][]; R: V3[][]; peak: V3[] }
 
 const at = (c: V3, x: V3, a: number, y: V3, b: number, z: V3, d: number): V3 => [c[0] + x[0] * a + y[0] * b + z[0] * d, c[1] + x[1] * a + y[1] * b + z[1] * d, c[2] + x[2] * a + y[2] * b + z[2] * d];
 export const beltOf = (s: Skeleton): V3 => add(s.pelvis, mul(s.hips[2], B.waist * 0.4));
-const angOf = (side: 1 | -1, j: number): number => side * (3 + (181 * j) / (COLS - 1)) * D;
+const angOf = (side: 1 | -1, j: number): number => side * (-7 + (191 * j) / (COLS - 1)) * D;
 /** A skirt as it is cut, hung straight from a belt at `c`. */
 function cut(side: 1 | -1, c: V3, f: V3, l: V3, u: V3): V3[][] {
   return Array.from({ length: ROWS }, (_, i) => Array.from({ length: COLS }, (_q, j) => {
@@ -111,11 +111,11 @@ function lapped(L: Cloth, R: Cloth, gone: number): void {
     R.P[i][k] = add(b, mul(d, -f * 0.5));
   }
   // (before, it only hangs together at the top)
-  for (let i = 1; i < 4; i++) {
+  for (let i = 1; i < 6; i++) {
     const a = L.P[i][0], b = R.P[i][0], d = sub(b, a);
     if (len(d) < 2) continue;
-    L.P[i][0] = add(a, mul(d, [0, 0.12, 0.06, 0.03][i]));
-    R.P[i][0] = add(b, mul(d, -[0, 0.12, 0.06, 0.03][i]));
+    L.P[i][0] = add(a, mul(d, [0, 0.22, 0.14, 0.08, 0.045, 0.02][i]));
+    R.P[i][0] = add(b, mul(d, -[0, 0.22, 0.14, 0.08, 0.045, 0.02][i]));
   }
 }
 
@@ -134,10 +134,12 @@ class Peak {
       this.O[i] = p;
       this.P[i] = [p[0] + (p[0] - o[0]) * drag + (wind[0] * k + push[0]) * DT * DT, p[1] + (p[1] - o[1]) * drag + (wind[1] * k + push[1]) * DT * DT, p[2] + (p[2] - o[2]) * drag - 560 * DT * DT];
     }
+    const quick = len(sub(c, this.P[0])) / DT + len(push) * 0.1 + Math.hypot(wind[0], wind[1]) * 0.12;
     this.P[0] = c;
+    const calm = 0.09 / (1 + quick / 45);
     // (at rest it lies down the middle of his back, to the shoulder blades and past them: a weak pull, so that it is always the last to arrive)
-    const drop = norm([-cu[0], -cu[1], -Math.abs(cu[2]) - 0.6]), nape = add(add(add(s.neck, mul(cu, 1)), mul(cf, -13.4)), mul(s.chest[1], 5));
-    for (let i = 2; i < LINKS; i++) this.P[i] = lerp3(this.P[i], i === 2 ? lerp3(c, nape, 0.55) : add(nape, mul(drop, (i - 3.4) * LINK)), 0.022);
+    const drop = norm([-cu[0], -cu[1], -Math.abs(cu[2]) - 0.6]), nape = add(add(add(s.neck, mul(cu, 1)), mul(cf, -15.4)), mul(s.chest[1], 3));
+    for (let i = 2; i < LINKS; i++) this.P[i] = lerp3(this.P[i], i === 2 ? lerp3(c, nape, 0.55) : add(nape, mul(drop, (i - 2.9) * LINK)), calm);
     const flatBack = norm([back[0], back[1], Math.min(0, back[2])], [-1, 0, 0]);
     for (let it = 0; it < 8; it++) {
       // (its root leaves the crown backward: thick there, and slow to bend)

@@ -126,7 +126,7 @@ static func slam(c: CanvasItem, at: Callable, x: float, y: float, t: float, whol
 
 
 static func fire(c: CanvasItem, at: Callable, x: float, y: float, t: float) -> void:
-	if t >= 0.0 and t < 0.44:
+	if t >= 0.0 and t < 0.29:
 		_pic(c, at.call(x, y), "fire", int(t * 20.0))
 
 

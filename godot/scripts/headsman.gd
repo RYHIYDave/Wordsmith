@@ -107,6 +107,25 @@ static func bounds_of(i: int) -> int:
 	return 0 if b <= 0.0 else maxi(1, roundi(b / BOUND))
 
 
+## STRUCK (painted anew only: headsman_anew.gd): a blow that lands on him as he stands or walks folds him over it, a heavy one spins him right round
+## and he catches himself on his axe. Of his pictures alone: his rules go on under it, and the move he begins is seen at once. Not again within REEL_GAP.
+const REEL_GAP := 1.6
+var _reel_from := -1000.0
+var _reel_list := "reel"
+
+
+func shown(m) -> Dictionary:
+	if not Anew.HEADSMAN_ANEW or act != null or not m.art.has("heavy") or m.dead:
+		return {}
+	if m.struck_t < 0.06 and _clock - _reel_from > REEL_GAP:
+		_reel_from = _clock
+		_reel_list = "heavy" if m._flash > 0.13 else "reel"
+	var t: float = _clock - _reel_from
+	if t < 0.0 or t >= m.art.length(_reel_list):
+		return {}
+	return {"list": _reel_list, "i": int(t * m.art.fps(_reel_list))}
+
+
 ## A step of him, awake (monster.gd step hands him here).
 func step(m, dt: float, hero) -> void:
 	_clock += dt

@@ -12,9 +12,9 @@ const Cine := preload("res://scripts/boss_cine.gd")
 
 ## [name, act, seconds into it as drawn, where the hero stands from him (tiles)]
 const POSES := [
-	["lunge", 0, [0.5, 0.57, 0.63, 0.7, 0.8], Vector2(2.5, 1.0)], ["dash", 1, [0.12, 0.2, 0.3, 0.4], Vector2(3.0, 1.4)],
-	["flurry", 3, [0.6, 0.66, 1.1, 1.5, 1.57, 1.66], Vector2(4.2, 1.6)], ["wheel", 4, [0.9, 1.1, 1.3], Vector2(3.4, 1.2)],
-	["vault", 5, [0.6, 0.8, 0.95, 1.15, 1.4, 1.47, 1.55, 1.75, 2.1], Vector2(6.0, 0.4)],
+	["lunge", 0, [0.5, 0.57, 0.63, 0.7, 0.8], Vector2(0.4, 2.6)], ["dash", 1, [0.12, 0.2, 0.3, 0.4], Vector2(1.6, 2.8)],
+	["flurry", 3, [0.6, 0.66, 1.1, 1.5, 1.57, 1.66], Vector2(0.3, 4.6)], ["wheel", 4, [0.9, 1.1, 1.3], Vector2(0.2, 3.6)],
+	["vault", 5, [0.6, 0.8, 0.95, 1.15, 1.4, 1.47, 1.55, 1.75, 2.1], Vector2(0.2, 6.0)],
 ]
 const SCENE := [0.1, 0.8, 1.5, 2.4, 3.8, 4.35, 4.75, 5.0, 5.1, 5.3]
 
@@ -74,11 +74,14 @@ func _scene(pics: bool) -> void:
 		var fr = it.get("frames")
 		if fr is Array and not (fr as Array).is_empty() and str(fr[0]).begins_with("boss gate arch"):
 			gate = Vector2((float(it["x"]) / 16.0 + float(it["y"]) / 8.0) / 2.0, (float(it["y"]) / 8.0 - float(it["x"]) / 16.0) / 2.0)
+	for o in M._monsters.list:
+		if is_instance_valid(o) and o != boss:
+			o.world = Vector2(-50, -50)
 	h.world = gate + Vector2(0, -2.2)
 	h._place()
 	await M._wait(0.8)
 	var t := 0.0
-	while not (Cine._on != null) and t < 12.0:
+	while boss._list in ["idle", "whet"] and t < 12.0:
 		_go(gate + Vector2(0, 3.0) - h.world)
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
@@ -113,8 +116,8 @@ func _still() -> void:
 			o.world = Vector2(-50, -50)
 	for r in M.map.rooms:
 		if r["kind"] == "boss":
-			boss.world = M._free_near(Vector2(float(r["x"]) + float(r["w"]) / 2.0 - 3.6, float(r["y"]) + float(r["h"]) / 2.0 + 3.4))
-	h.world = boss.world + Vector2(3, 0.5)
+			boss.world = M._free_near(Vector2(float(r["x"]) + float(r["w"]) / 2.0 + 3.7, float(r["y"]) + float(r["h"]) / 2.0 - 3.2))
+	h.world = boss.world + Vector2(0.5, 3)
 	h._place()
 	await _wait_calm(0.6)
 	while boss.h2.act != null:
@@ -160,6 +163,9 @@ func _poses() -> void:
 		h._place()
 		h.life = h.max_life
 		await _wait_calm(0.9)
+		boss.world = home
+		h.world = home + q[3]
+		h._place()
 		boss.h2._start(boss, int(q[1]), h, false)
 		var i := 0
 		while boss.h2.act != null and i < q[2].size():
@@ -174,15 +180,20 @@ func _poses() -> void:
 		h.world = home + Vector2(1.5, 1.0)
 		h._place()
 		await _wait_calm(0.9)
-		boss._set_list("reel", true)
+		boss.damage(1.0)
 		for i in 3:
 			await M._wait(0.06)
 			await _snap("reel_%d" % i)
+		await _wait_calm(2.0)
+		boss.damage(1.0, "phys", false, true)
+		for i in 5:
+			await M._wait(0.1)
+			await _snap("heavy_%d" % i)
 		await _wait_calm(0.6)
 	if M._arg("pose") != "" and M._arg("pose") != "die":
 		return
 	boss.world = home
-	h.world = home + Vector2(3.4, 1.8)
+	h.world = home + Vector2(1.2, 3.4)
 	h._place()
 	await _wait_calm(0.9)
 	M._speech = null

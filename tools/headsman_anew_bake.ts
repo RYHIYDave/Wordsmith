@@ -79,7 +79,7 @@ for (const c of cols.slice(255)) near.set(c, INK.reduce((p, q, i) => (dist(c, q)
 // --- the sheets: a side's quiet lists together, each of its moves by itself
 const dir = 'godot/assets/monsters', NAME = 'headsman_anew';
 for (const f of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png`).test(f)) rmSync(path.join(dir, f));
-const QUIET = ['idle', 'walk', 'reel', 'setOff', 'halt', 'dashL', 'dashR'];
+const QUIET = ['idle', 'walk', 'reel', 'setOff', 'halt', 'dashL', 'dashR', 'heavy'];
 const frames: number[][] = [], parts: unknown[] = [], at: number[] = [], sheets: string[] = [], groups: Record<string, number[]> = {};
 const lens = ORDER.map(() => FA_LISTS.map(() => 0));
 let mem = 0, disk = 0;
