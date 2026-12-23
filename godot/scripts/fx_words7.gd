@@ -3698,6 +3698,10 @@ func _stands() -> Variant:
 
 ## A picture's pixels: its sheet's image, cut to its region (kept by sheet).
 func _image_of(tex: Texture2D) -> Image:
+	# (the giant Rat King's, whose dots are places in his colours; whose they are, its mark says: the giant Amalgamation's, amalgam_ink.gd)
+	if tex.has_meta("inked"):
+		var by = tex.get_meta("inked")
+		return load(by if by is String else "res://scripts/act2/ratking_ink.gd").colours_of(tex)
 	if tex is AtlasTexture:
 		var at: AtlasTexture = tex
 		var sheet: Texture2D = at.atlas

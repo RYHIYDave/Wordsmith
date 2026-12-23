@@ -69,10 +69,10 @@ export const BITES: AgPose = but(DEVOUR, { trunk: [[8, 0, 0, 0, 0], [10, 0, -2, 
 const GULPS: AgPose = but({ ...GATHERS, shot: undefined }, { mouth: { p: [44, 0, 142], d: [0.8, 0, 0.6], open: 0.45 }, heat: 2, arms: { frontL: { hand: [52, 74, 34], d: [0.8, 0.2, -0.5], n: [0.6, 0, 0.8] }, frontR: { hand: [52, -74, 34], d: [0.8, -0.2, -0.5], n: [0.6, 0, 0.8] } } });
 /** A BEAST BURSTS OUT behind its right flank: it swells there, */
 const SWELLS: AgPose = but(STANDS, { trunk: [[0, -4, 2, 8, 12], [-6, -30, 14, 18, 26], [-4, -38, 18, 18, 32], [0, -20, 10, 6, 12], [0, -4, 0, 0, 0]], mouth: { p: [62, 0, 100], open: 1.05, d: [0.85, 0.3, 0.55] }, heat: 1.9, jaws: 0.9, look: -40,
-  arms: { hindR: { hand: [-40, -128, 13] }, backR: { hand: [-54, -86, 150] }, topR: { hand: [10, -84, 190] }, backL: { hand: [-54, 60, 170] } } });
+  arms: { hindR: { hand: [-40, -128, 13] }, frontL: { hand: [50, 60, 15] }, reachL: { hand: [98, 62, 88] }, backR: { hand: [-54, -86, 150] }, topR: { hand: [10, -84, 190] }, backL: { hand: [-54, 60, 170] } } });
 /** and that much of it is gone: sunk in on that side, the rest of it thrown over to its left, its right hand flung up for its balance, bones flying out of the hole. */
 const HOLLOW: AgPose = { ...but(STANDS, { trunk: [[0, 18, -2, -3, -10], [2, 44, -12, -9, -18], [4, 50, -18, -9, -18], [2, 36, -10, -4, -8], [2, 18, -4, 0, -2]], mouth: { p: [62, 22, 82], open: 1, d: [0.86, 0.42, 0.3] }, heat: 1.6, look: -60,
-  arms: { hindR: { hand: [-34, -52, 13] }, frontR: { hand: [64, -92, 96], pole: [-0.4, -0.8, -0.3], d: [0.6, -0.6, 0.5], n: [-0.6, 0, 0.8], floor: false }, backR: { hand: [-78, -62, 128] }, topR: { hand: [-6, -56, 160] }, frontL: { hand: [62, 108, 14] }, hindL: { hand: [-44, 122, 12] } } }),
+  arms: { hindR: { hand: [-34, -52, 13] }, frontR: { hand: [64, -92, 96], pole: [-0.4, -0.8, -0.3], d: [0.6, -0.6, 0.5], n: [-0.6, 0, 0.8], floor: false }, backR: { hand: [-62, -32, 134] }, reachL: { hand: [100, 92, 88] }, topR: { hand: [-6, -46, 158] }, frontL: { hand: [62, 108, 14] }, hindL: { hand: [-44, 122, 12] } } }),
   loose: Array.from({ length: 22 }, (_, i) => { const h = (k: number): number => hash(i, k, 641), r = 20 + 120 * h(1); return [[-36 - r * 0.62 + 44 * (h(2) - 0.5), -34 - r * 0.8 + 44 * (h(3) - 0.5), 14 + 90 * h(4)] as V3, 0.8 + 0.5 * h(5), i] as const; }) };
 
 /** IT RIPS ITSELF OPEN for the rain: half reared, its great hands sunk in its own breast, the others in its hump, hauling. */

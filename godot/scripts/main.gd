@@ -1596,6 +1596,9 @@ func _ready() -> void:
 	# (THE OSSUARY AMALGAMATION'S ENTRANCE, off: `--amalgamintro=1`: boss_cines/amalgam.gd)
 	if _arg("amalgamintro") != "":
 		load("res://scripts/boss_cines/amalgam.gd").AMALGAM_INTRO = _arg("amalgamintro") == "1"
+	# (IT FIGHTS AS THE GIANT IT ARRIVES AS, off: `--amalgamgiant=1`: amalgam.gd AMALGAM_GIANT)
+	if _arg("amalgamgiant") != "":
+		load("res://scripts/amalgam.gd").AMALGAM_GIANT = _arg("amalgamgiant") == "1"
 	# (THE LIGHT OF ITS MOUTH in its fight, off: `--mawlight=1`: amalgam.gd MAW_LIGHT)
 	if _arg("mawlight") != "":
 		preload("res://scripts/amalgam.gd").MAW_LIGHT = _arg("mawlight") == "1"
@@ -5880,6 +5883,14 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "fall":
 		await preload("res://scripts/check_fall.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "amalgamdeadly":
+		await load("res://scripts/check_amalgam_deadly.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "amalgammoves":
+		await load("res://scripts/check_amalgam_moves.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "amalgamposes":

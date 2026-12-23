@@ -131,6 +131,13 @@ static func outline(map: FloorMap, i: int, floor_at: float) -> PackedVector2Arra
 
 ## What of `node` falls inside the blocks `pts` is not drawn (none: drawn whole). Its material made once and kept.
 static func apply(node: CanvasItem, pts: PackedVector2Array) -> void:
+	# (one drawn by a shader of its own that keeps this same rule: the giant Amalgamation, amalgam_ink.gd BODY)
+	if node.material is ShaderMaterial and node.material.has_meta("clips"):
+		var all := pts.duplicate()
+		all.resize(48)
+		node.material.set_shader_parameter("pts", all)
+		node.material.set_shader_parameter("n", pts.size() / 6)
+		return
 	if pts.is_empty():
 		if node.material is ShaderMaterial and node.material.shader == shader():
 			node.material.set_shader_parameter("n", 0)

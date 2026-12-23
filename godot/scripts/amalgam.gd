@@ -35,11 +35,11 @@ const Fear := preload("res://scripts/boss_fear.gd")
 
 ## (bosses.ts GAITS.amalgam: the pace its crawl is painted for and its loop, setting off, stopping; how near the hero it stops, and
 ## how much further off he must be before it sets off again)
-const GAIT := {"pace": 0.8, "cycle": 0.8, "setOff": 0.7, "halt": 0.5, "stopAt": 1.9, "slack": 0.6}
+static var GAIT := {"pace": 0.8, "cycle": 0.8, "setOff": 0.7, "halt": 0.5, "stopAt": 1.9, "slack": 0.6}
 ## (bosses.ts AM2_ACTS, in their own order; their lengths and blows the pictures' own, art/amalgam_action.ts: FAN_LONG 78 frames,
 ## FAN_HIT 32, FAN.reach; RAIN_LONG 90, RAIN_HIT 44; ARMS_LONG 84, ARMS_HIT 40; DEVOUR_LONG 96, DEVOUR_HITS[0] 38; 30 frames a
 ## second. In the game the fan and the rain are 'am:fan' and 'am:rain'. `forced`: not chosen, the rules bring it)
-const ACTS := [
+static var ACTS := [
 	{"id": "fan", "clip": "attack", "long": 78.0 / 30.0, "hit": 32.0 / 30.0, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.5, "near": 0.0, "far": 4.75},
 	{"id": "rain", "clip": "rain", "long": 90.0 / 30.0, "hit": 44.0 / 30.0, "dmg": 0.45, "cooldown": 10.0, "first": 3.0, "after": 0.6, "near": 0.0, "far": 11.0},
 	{"id": "floorArms", "clip": "floorArms", "long": 84.0 / 30.0, "hit": 40.0 / 30.0, "dmg": 0.75, "cooldown": 9.0, "first": 5.0, "after": 0.6, "near": 0.0, "far": 11.0},
@@ -50,36 +50,36 @@ const BURST_I := 4
 ## THE GRASPING FAN (art/amalgam_action.ts FAN): `n` arms from `from` to `to` degrees (its right to its left), each reaching
 ## `reach` tiles from its middle, `vary` more or less; a hero within `r` of an arm's line, from `near` tiles out, is struck as
 ## they land; the lines marked from `mark` s, run out to their full length over `grow` s (render/act1_fx/amalgam.ts).
-const FAN := {"n": 12, "from": -60.0, "to": 60.0, "reach": 4.75, "vary": 0.45, "near": 1.0, "r": 0.6, "mark": 0.1, "grow": 0.35}
+static var FAN := {"n": 12, "from": -60.0, "to": 60.0, "reach": 4.75, "vary": 0.45, "near": 1.0, "r": 0.6, "mark": 0.1, "grow": 0.35}
 ## WHERE ITS WEIGHT LANDS (art/amalgam_action_fx.ts SLAM_RING): a ring round the middle of where its front hands come down,
 ## `ahead` tiles before it: the bone rain's, the floor arms'. It goes out to its edge over `wave`, breaks up over `fade` more,
 ## and its cracks are gone by `long` (art/chained_action_fx.ts RING). Drawn only: what strikes is the skulls and the arms.
-const SLAM_RING := {"ahead": 1.71, "rain": 3.2, "arms": 2.8, "long": 1.6, "wave": 0.2, "fade": 0.25}
+static var SLAM_RING := {"ahead": 1.71, "rain": 3.2, "arms": 2.8, "long": 1.6, "wave": 0.2, "fade": 0.25}
 ## THE BONE RAIN (art/amalgam_action_fx.ts RAIN; seconds from the slam, tiles): three waves, the first wave's skulls leaving
 ## their niches `first` after the slam, each wave `gap` after the one before (each skull up to `ripple` later); `fly` from its
 ## niche to the floor, its shadow there all that while; the skulls on a lattice of triangles `spacing` apart, each wave every
 ## third point of it; a hero within `r` of where one lands is struck; none nearer the wall than `edge`, nor nearer its middle
 ## than `clear`; a bone mite pulls itself together `mite_at` after it lands; its scuff lies `scuff`; it falls from `high` game
 ## pixels. `rx`, `ry`: the floor it rains over, an ellipse round it (bosses.ts AM2.rain).
-const RAIN := {"first": 0.15, "gap": 0.6, "ripple": 0.12, "fly": 1.0, "spacing": 2.1, "r": 0.9, "edge": 0.9, "clear": 1.8,
+static var RAIN := {"first": 0.15, "gap": 0.6, "ripple": 0.12, "fly": 1.0, "spacing": 2.1, "r": 0.9, "edge": 0.9, "clear": 1.8,
 	"mite_at": 0.05, "scuff": 1.2, "high": 150.0, "rx": 8.5, "ry": 8.5}
 ## THE FLOOR ARMS (art/amalgam_action_fx.ts ARMS; seconds from the slam, tiles): `n` holes, the first under the hero, the others
 ## round where he stood between `near` and `far`, no two nearer than `apart`, none within `gap` degrees of the way away from it
 ## (bosses.ts AM2.armGap); each bursting up `first` to `last` after the slam; a hero within `r` of one `up` after it begins is
 ## struck. The arms are up `time` (BIG_ARM_TIME) and their crack fades over `after` (bosses.ts AMALGAM.arms.after); the crack
 ## glows `warn` before (art/boss_shots.ts ARM_CRACK_WARN, as the game draws it).
-const ARMS := {"n": 8, "near": 1.4, "far": 3.2, "apart": 1.3, "gap": 35.0, "first": 0.5, "last": 1.1, "up": 0.12, "r": 0.9,
+static var ARMS := {"n": 8, "near": 1.4, "far": 3.2, "apart": 1.3, "gap": 35.0, "first": 0.5, "last": 1.1, "up": 0.12, "r": 0.9,
 	"time": 1.3, "after": 0.8, "warn": 0.5}
 ## DEVOUR (bosses.ts AM2.devour): its cone, from `near` tiles before it (`narrow` to either side) out to `reach` (`wide` to
 ## either side) and `end` on to its point, marked from `warn`; from its `rake` to its `bite` (DEVOUR_HITS, frames 38 and 66) what
 ## is in the cone is dragged to its maw, `maw` tiles before it, at `pull` tiles a second; the bite strikes within `r` of its maw.
 ## A bone beast eaten gives it back `heal` of its life (AMALGAM.devour.heal).
-const DEVOUR := {"warn": 0.5, "near": 1.0, "reach": 4.2, "end": 0.25, "narrow": 0.7, "wide": 2.0, "maw": 1.15, "pull": 3.6, "r": 1.3,
+static var DEVOUR := {"warn": 0.5, "near": 1.0, "reach": 4.2, "end": 0.25, "narrow": 0.7, "wide": 2.0, "maw": 1.15, "pull": 3.6, "r": 1.3,
 	"rake": 38.0 / 30.0, "bite": 66.0 / 30.0, "heal": 0.05}
 ## A BONE BEAST BURSTS OUT (bosses.ts AMALGAM.burstAt, burst): each time its life falls below one of these shares, where its
 ## picture throws it (tiles before it and to its left: behind its right flank), going that way, unless `most` already live.
 const BURST_AT := [0.8, 0.6, 0.4, 0.2]
-const BURST := {"spot": [-1.174, -1.378], "way": [-0.789, -0.614], "most": 4, "room": 0.36}
+static var BURST := {"spot": [-1.174, -1.378], "way": [-0.789, -0.614], "most": 4, "room": 0.36}
 ## (game/boss_calls.ts BOSS_CALL_LINES.amalgam, BOSS_CALLS: what it calls out as it begins each, a line at most every `gap` s)
 const CALLS := {"rain": "Fly, brothers.", "floorArms": "All our hands.", "devour": "Be one of us.", "burst": "We break. We mend."}
 const CALL_GAP := 5.0
@@ -114,8 +114,116 @@ static var MAW_LIGHT := false
 var _maw = null
 
 
+## THE GIANT IT ARRIVES AS (docs/audit/2026-12-23/amalgam-fight): the creature of its entrance, a crown of ten arms round a burning mouth, fights its
+## fight: the same moves, clocks, warnings, life and harm; its body, what it strikes and how near it comes fitted to one another (FIT). Its
+## pictures amalgam_ink.gd, what goes with it amalgam_giant.gd. OFF: `--amalgamgiant=1` (main.gd). Set before its floor is made.
+static var AMALGAM_GIANT := false:
+	set(on):
+		AMALGAM_GIANT = on
+		_fit(on)
+## (what the giant's body changes, tiles: today's kept in _was; `straight`: so near, in its sight, it goes straight at him, so that its eight
+## sides do not flick to and fro with the flow field's steps)
+const FIT := {"GAIT": {"straight": 12.0, "stopAt": 3.0, "cycle": 1.6, "setOff": 0.0, "halt": 0.0}, "FAN": {"n": 8, "near": 1.6}, "SLAM_RING": {"ahead": 2.6}, "RAIN": {"clear": 2.6, "own": true},
+	"ARMS": {"own": true}, "DEVOUR": {"near": 1.6, "narrow": 0.9, "reach": 4.8, "maw": 1.8}, "BURST": {"spot": [-1.9, -2.2]}}
+const GIANT_R := 1.6
+const GIANT_FAR := {"devour": 4.8}
+## (softer blows, in shares of its own: with today's its average blow took 26% of a hero, 23 Dec 2026, tools/amalgam_deadly.sh; the aim about 12%)
+const GIANT_DMG := {"fan": 0.5, "rain": 0.35, "floorArms": 0.45, "devour": 1.0}
+## (the fan's eight arms as they are painted, degrees to its left and tiles: src/art/amalgam_giant.ts FAN `shot`, its fingers' ends)
+const GIANT_FAN := [[-60.0, 4.31], [-43.0, 4.85], [-25.0, 4.44], [-8.0, 4.94], [9.0, 4.48], [26.0, 4.9], [43.0, 4.35], [60.0, 4.73]]
+static var _was := {}
+
+
+static func _fit(on: bool) -> void:
+	var T := {"GAIT": GAIT, "FAN": FAN, "SLAM_RING": SLAM_RING, "RAIN": RAIN, "ARMS": ARMS, "DEVOUR": DEVOUR, "BURST": BURST}
+	if _was.is_empty():
+		for k in T:
+			_was[k] = (T[k] as Dictionary).duplicate()
+		for a in ACTS:
+			_was[a["id"]] = [a["far"], a["dmg"]]
+	for k in T:
+		for w in FIT[k]:
+			if on:
+				T[k][w] = FIT[k][w]
+			elif _was[k].has(w):
+				T[k][w] = _was[k][w]
+			else:
+				T[k].erase(w)
+	for a in ACTS:
+		a["far"] = GIANT_FAR[a["id"]] if on and GIANT_FAR.has(a["id"]) else _was[a["id"]][0]
+		a["dmg"] = GIANT_DMG[a["id"]] if on and GIANT_DMG.has(a["id"]) else _was[a["id"]][1]
+	_fan = []
+	_drops = []
+
+
+var giant = null
+
+
+func _with(m) -> void:
+	if giant != null or not AMALGAM_GIANT or m.kind != "amalgam" or m.mgr == null or m.mgr.main == null or m.mgr.main.get("look") == null or m.mgr.main.look.flat_layer == null:
+		return
+	m.r = GIANT_R
+	giant = load("res://scripts/amalgam_giant.gd").new()
+	giant.m = m
+	giant.art = m.art
+	giant.look = m.mgr.main.look
+	giant.hero = m.mgr.hero
+	giant.look.flat_layer.add_child(giant)
+	m.tree_exiting.connect(giant.queue_free)
+
+
+## (touch.gd: the gold ring of whoever is aimed at is drawn by it, under it)
+func own_ring() -> bool:
+	return giant != null
+
+
+## (monster.gd _head: how high the top of it is now, game pixels; less than 0, as its figure's)
+func head_now() -> float:
+	return giant.head() if giant != null else -1.0
+
+
+## (a body as big as its own flashes fainter as it is struck: monster.gd)
+func flash_k(_m) -> float:
+	return 0.3 if giant != null else 1.0
+
+
+## No one blow of the giant's takes more than this share of the hero whole (hero.gd _hurt_by).
+func most_k() -> float:
+	return 0.29 if AMALGAM_GIANT else INF
+
+
+## (its own picture left behind it a moment, where it strikes)
+func fast_now() -> bool:
+	if act == null:
+		return false
+	var a: Dictionary = ACTS[act["i"]]
+	var t: float = act["t"] * 30.0
+	return a["id"] == "fan" and t >= 28.0 and t < 34.0 or a["id"] == "rain" and (t >= 28.0 and t < 33.0 or t >= 41.0 and t < 46.0) \
+		or a["id"] == "floorArms" and t >= 37.0 and t < 42.0 or a["id"] == "devour" and (t >= 35.0 and t < 40.0 or t >= 62.0 and t < 68.0)
+
+
+## (the picture leans up for the crown while it is up there, or on its way)
+func rears() -> bool:
+	if act == null:
+		return false
+	var id: String = ACTS[act["i"]]["id"]
+	return id != "burst" and id != "fan" and act["t"] < 1.6 or id == "devour"
+
+
+func gathers() -> bool:
+	return act != null and ACTS[act["i"]]["id"] == "fan" and act["t"] < 1.3
+
+
 ## (monster.gd _show asks each time it draws it: nothing of how it is drawn is changed here)
 func shown(m) -> Dictionary:
+	if AMALGAM_GIANT and m.kind == "amalgam":
+		_with(m)
+		# (its own pictures are looked up in its colours; those its entrance lends it are not)
+		if not m.art.has_method("pic"):
+			m._sprite.material = null
+		elif m._sprite.material == null or not m._sprite.material.has_meta("clips"):
+			m._sprite.material = m.art.body_paint()
+		return {}
 	if MAW_LIGHT and _maw == null and m.mgr != null and m.mgr.main != null and m.mgr.main.look != null and m.mgr.main.look.flat_layer != null:
 		_maw = MawLight.new()
 		_maw.m = m
@@ -178,6 +286,10 @@ class MawLight extends Node2D:
 
 ## A step of it, awake (monster.gd step hands it here).
 func step(m, dt: float, hero) -> void:
+	if AMALGAM_GIANT:
+		_with(m)
+		if giant != null:
+			giant.fighting = true
 	_clock += dt
 	if cds.is_empty():
 		for a in ACTS:
@@ -258,7 +370,7 @@ func _start(m, i: int, hero) -> void:
 	if to.length() > 0.01:
 		m.face = to.normalized()
 	m.state = "act"
-	act = {"i": i, "t": 0.0, "hand": Kit.hand_of(m.face), "rate": float(Fear.move("amalgam", str(a["id"]), "rate", 1.0)) if Fear.has("amalgam") else 1.0}
+	act = {"i": i, "t": 0.0, "hand": 1 if AMALGAM_GIANT else Kit.hand_of(m.face), "rate": float(Fear.move("amalgam", str(a["id"]), "rate", 1.0)) if Fear.has("amalgam") else 1.0}
 	m._set_list(a["clip"], true)
 	m.mgr.used[a["id"]] = m.mgr.used.get(a["id"], 0) + 1
 	if a["id"] == "devour":
@@ -285,6 +397,7 @@ func _acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 	var at := func(T: float) -> bool: return t0 < T and t1 >= T
 	var hand: int = act["hand"]
 	var perils = m.mgr.perils
+	_giant_acting(m, a, t0, t1)
 	match a["id"]:
 		"fan":
 			# (each arm's line marked on the floor, from where its reach begins out to its end)
@@ -308,7 +421,8 @@ func _acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			if not at.call(a["hit"]):
 				return
 			var c := Kit.beside(m.world, m.face, hand, SLAM_RING["ahead"], 0.0)
-			perils.am_ring(c.x, c.y, SLAM_RING["rain"], SLAM_RING)
+			if giant == null:
+				perils.am_ring(c.x, c.y, SLAM_RING["rain"], SLAM_RING)
 			hero.kick(5.0)
 			m.mgr.sfx.play("slam")
 			m.mgr.sfx.play("boss_roar", -4.0)
@@ -323,7 +437,8 @@ func _acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			if not at.call(a["hit"]):
 				return
 			var c := Kit.beside(m.world, m.face, hand, SLAM_RING["ahead"], 0.0)
-			perils.am_ring(c.x, c.y, SLAM_RING["arms"], SLAM_RING)
+			if giant == null:
+				perils.am_ring(c.x, c.y, SLAM_RING["arms"], SLAM_RING)
 			hero.kick(5.0)
 			m.mgr.sfx.play("slam")
 			# (the first where he stands, the others round him, a gap left the way away from it: the way out. One roll for them all.
@@ -413,6 +528,43 @@ func _acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			put(m.mgr, o)
 			hero.kick(3.0)
 			m.mgr.sfx.play("explode", -6.0)
+
+
+## What the giant's body does as it acts: its bones, its weight, its light (amalgam_giant.gd). Nothing here strikes anyone.
+func _giant_acting(m, a: Dictionary, t0: float, t1: float) -> void:
+	if giant == null:
+		return
+	var at := func(f: float) -> bool: return t0 < f / 30.0 and t1 >= f / 30.0
+	match a["id"]:
+		"fan":
+			if at.call(32.0):
+				giant.lands()
+				giant.leap(m.world + m.face * 3.4, 16, 0.4, 1.9, 46.0)
+		"rain":
+			for f in [18.0, 22.0, 26.0]:
+				if at.call(f):
+					giant.rips()
+					m.mgr.sfx.play("hit", -8.0)
+			if at.call(31.0):
+				giant.flings()
+				m.mgr.sfx.play("boss_roar", -7.0)
+			if at.call(44.0):
+				giant.slams(m.world + m.face * 1.2)
+		"floorArms":
+			if at.call(40.0):
+				giant.slams(m.world + m.face * 1.2)
+		"devour":
+			if at.call(38.0):
+				giant.lands()
+				giant.leap(m.world + m.face * 1.6, 14, 0.8, 2.6, 50.0)
+			if t1 > 36.0 / 30.0 and t1 < 60.0 / 30.0:
+				if Engine.get_process_frames() % 3 != 0:
+					giant.drags(float(DEVOUR["near"]), float(DEVOUR["reach"]), float(DEVOUR["wide"]))
+			if at.call(66.0):
+				giant.lands()
+		"burst":
+			if at.call(a["hit"] * 30.0):
+				giant.holed(Kit.beside(Vector2.ZERO, m.face, 1, BURST["way"][0], BURST["way"][1]).normalized())
 
 
 ## endAct: it stands as its pictures leave it, and waits its moment; a beast burst out is counted.
@@ -506,6 +658,9 @@ static func hash01(x: int, y: int, k: int) -> float:
 ## fanLines (art/amalgam_action.ts fanArmWay): each of the fan's arms, [its way (radians to its left of the way it faces), its
 ## reach (tiles)].
 static func fan_lines() -> Array:
+	if _fan.is_empty() and AMALGAM_GIANT:
+		for l in GIANT_FAN:
+			_fan.append([deg_to_rad(l[0]), l[1]])
 	if _fan.is_empty():
 		var n: int = FAN["n"]
 		for i in n:
@@ -667,7 +822,7 @@ class Kit:
 	static func carry(ai, G: Dictionary, m, dt: float, to: Vector2, dist: float, los: bool, stop: bool) -> void:
 		# (chilled, slower by the chill's share: bosses.ts step, `slow`; monster.gd slow)
 		var sp: float = m.speed * m.slow() * m.rage()
-		var v: Vector2 = to / dist if dist < 2.5 and los and dist > 0.01 else m.mgr.flow_dir(m.world)
+		var v: Vector2 = to / dist if dist < float(G.get("straight", 2.5)) and los and dist > 0.01 else m.mgr.flow_dir(m.world)
 		if ai.mode != "halt" and v != Vector2.ZERO:
 			m.face = v
 		var step: Vector2 = m.face * sp * dt
