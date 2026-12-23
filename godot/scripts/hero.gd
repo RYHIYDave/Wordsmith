@@ -534,6 +534,17 @@ var blow_by = null
 ## the top of its roll, {of, roll_k}, where the mark carries no source of its own (the Fleshmancer's, his switch off): perils.gd
 ## _hurt; nothing in the game reads it)
 var peril_by := {}
+## (ONE LIFE, one_life.gd: whose blow last reached him, by name, and what of theirs he fell of, "fire", "poison", "cold", "wounds", ""
+## the blow itself)
+var struck_by := ""
+const OneLife := preload("res://scripts/one_life.gd")
+var fell_of := ""
+## (a trap says its name here while it strikes him: traps.gd, act3's nettles, mirrors and portcullis)
+var trap_by := ""
+const STRUCK_FOR := 6.0
+const BossFallen := preload("res://scripts/boss_fallen.gd")
+var _struck_at := -99.0
+var _fell_due := false
 var bleed_at := Vector2.INF
 ## (THE HIGH CITY, FLOOR 16: in the Swan Gardens' nettles, and a moment after, his pace times this: act3/garden.gd)
 var nettle_k := 1.0
@@ -2633,8 +2644,22 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 	var was_off := harder_off
 	harder_off = true
 	var before := last_blow
+	# (ONE LIFE: whose blow it is, kept only if it reaches him)
+	# (one nobody owns, a word's work a while after its monster's blow: that monster's still, for a few seconds; else the dungeon's)
+	var struck_was := struck_by
+	var at_was := _struck_at
+	if OneLife.ONE_LIFE and alive:
+		var by := OneLife.striker(self, src)
+		if by != "":
+			struck_by = by
+			_struck_at = _clock
+		elif struck_by == "" or _clock - _struck_at > STRUCK_FOR:
+			struck_by = "the dungeon"
 	_hurt_by(raw, el, words, half, src, from, bare, hard, own)
 	harder_off = was_off
+	if OneLife.ONE_LIFE and (is_same(before, last_blow) or last_blow.get("dodged", false) or last_blow.get("blocked", false)):
+		struck_by = struck_was
+		_struck_at = at_was
 	if not is_same(before, last_blow):
 		last_blow["bo"] = bo
 		if bm != null and hard != 1.0 and not last_blow.get("dodged", false) and not last_blow.get("blocked", false):
@@ -2661,6 +2686,12 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from: Vector2, bare: bool, hard: float, own: float) -> void:
 	if not alive or _invuln > 0.0:
 		return
+	# (A BOSS THAT HAS FALLEN HURTS NOBODY: boss_fallen.gd)
+	if BossFallen.BOSS_FALLEN:
+		var why := BossFallen.spared(self, src)
+		if why != "":
+			BossFallen.kept.append({"t": _clock, "why": why, "raw": raw})
+			return
 	# (THE PACKSTRAP: a blow reached him, shield or none: its shield comes back only so long after the last)
 	if uniques != null:
 		uniques.blow_came()
@@ -3020,7 +3051,7 @@ func dots() -> void:
 			life -= _through_barrier(b)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": b, "crit": false, "el": "fire", "onHero": true})
 		if life <= 0.0:
-			_fall()
+			_fall("fire")
 			return
 	if poison_t > 0.0:
 		var p := maxf(1.0, roundf(poison_dps * 0.5))
@@ -3028,7 +3059,7 @@ func dots() -> void:
 			life -= _through_barrier(p)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": p, "crit": false, "el": "phys", "onHero": true, "poison": true})
 		if life <= 0.0:
-			_fall()
+			_fall("poison")
 			return
 	# (EVERY WORD ON A DUNGEON: Frostbite, while he is chilled by it)
 	if chill_t > 0.0 and frostbite_dps > 0.0:
@@ -3037,7 +3068,7 @@ func dots() -> void:
 			life -= _through_barrier(f)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": f, "crit": false, "el": "frost", "onHero": true})
 		if life <= 0.0:
-			_fall()
+			_fall("cold")
 			return
 	# (THE LAST WORDS: a monster's Bleeding, more while he walks)
 	if bleed_t > 0.0 and bleed_dps > 0.0:
@@ -3052,7 +3083,7 @@ func dots() -> void:
 			life -= _through_barrier(b)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": b, "crit": false, "el": "phys", "onHero": true})
 		if life <= 0.0:
-			_fall()
+			_fall("wounds")
 
 
 ## (game.ts moveOpen) Is move `i` open to him: always in the practice room; by his level while THE FIRST LEVELS hold.
@@ -3150,13 +3181,17 @@ func no_mana() -> void:
 
 ## He falls. (In THE PRACTICE ROOM he does not: game.ts die, "The practice room only knocks the wind out of you": up again at
 ## once, his life full, a moment untouchable.)
-func _fall() -> void:
+func _fall(of := "") -> void:
+	fell_of = of
 	if practice:
 		life = max_life
 		_invuln = maxf(_invuln, 1.5)
 		_tell({"t": "text", "x": world.x, "y": world.y, "text": "UP AGAIN", "color": "#9ff6ff"})
 		return
 	life = 0.0
+	# (ONE LIFE: written down as it happens, before anything of it is shown: main.gd fell_now)
+	if OneLife.ONE_LIFE and stays_down and monsters != null and is_instance_valid(monsters) and monsters.main != null:
+		_fell_due = true
 	# (THE WARLOCK: the demon falls as the man it was, its pact gone: game.ts die)
 	if kit != null and kit.has_method("turn_man"):
 		kit.turn_man()
@@ -3166,6 +3201,9 @@ func _fall() -> void:
 	sfx.play_new("death", -2.0)
 	_down_for = 0.0
 	_end_act()
+	if _fell_due:
+		_fell_due = false
+		monsters.main.fell_now()
 
 
 ## THE AD REVIVE (ad_revive.gd): fallen, he gets back up where he fell, his life full, nothing of what was on him as he fell
@@ -3207,7 +3245,14 @@ func cool_by(secs: float) -> void:
 		_lunge_cd = maxf(0.01, _lunge_cd - secs)
 
 
+## (A BOSS FALLEN, the hero has won: what burns, poisons, bleeds or chills him is out: boss_fallen.gd)
+func let_go() -> void:
+	for k in ["burn_t", "burn_dps", "poison_t", "poison_dps", "bleed_t", "bleed_dps", "chill_t", "chill_k", "hex_t"]:
+		set(k, 0.0)
+
+
 func fresh_place() -> void:
+	BossFallen.forget()
 	last.fresh_place()
 	if cw != null:
 		cw.fresh_place()

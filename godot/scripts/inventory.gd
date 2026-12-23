@@ -2486,7 +2486,7 @@ func _draw_reading(blink: bool, first: bool) -> void:
 			_lines(rows, Words.word(_word)["about"], Color.WHITE, NORMAL, inner)
 			# (THE DOOR WORDS, door_words.gd: only the Rim's door takes one)
 			if DoorWords.is_door(_word):
-				_lines(rows, "Lay it in the Rim's door: it is burned into the next endless level. %s." % DoorWords.line(_word, true).trim_suffix("."), TEXT, SMALL, inner)
+				_lines(rows, "Lay it in the Rim's door: it is burned into the next %s. %s." % ["floor" if main.OneRun.on() else "endless level", DoorWords.line(_word, true).trim_suffix(".")], TEXT, SMALL, inner)
 			elif first:
 				_lines(rows, _tap("Drag it onto an attack, or click a slot.", "Drag it onto an attack, or tap a slot."), TEXT, SMALL, inner)
 			elif _page == "attacks":
@@ -4507,7 +4507,7 @@ func _gate_side(blink: bool, x0: float, w: float) -> void:
 	# when you're putting in your words you can make the choice”)
 	if main.delve_on():
 		y = _gate_depth(blink, x0, w, y + 6.0)
-	_text(Vector2(x0, y), "Its boss waits at the end. %s." % main.ENDLESS_WARN, 10, BAD)
+	_text(Vector2(x0, y), "Its boss waits at the end." if main.OneRun.on() else "Its boss waits at the end. %s." % main.endless_warn(), 10, BAD)
 	_svc_button("ENTER %s" % where, x0, w, "gate_enter", true, blink)
 
 

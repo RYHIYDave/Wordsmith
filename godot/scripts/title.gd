@@ -87,6 +87,7 @@ func _new_label() -> String:
 	return NEW_GAME
 ## The mode the next hero is made in (the cards remember it: main.ts meta.mode).
 var mode := "normal"
+const OneLife := preload("res://scripts/one_life.gd")
 ## (a hero saved: CONFIRM pressed once, for whom and when: main.ts confirm)
 var confirm := {}
 ## THE LEVEL SELECT: the floor a test hero is picked for (0: none)
@@ -290,6 +291,9 @@ func _items() -> Array:
 	var out: Array = []
 	if resume != "":
 		out.append(["resume", "CONTINUE", resume, true, true])
+	# (THE DAILY FLOOR, its switch off: daily/daily.gd)
+	if main != null and main.Daily.open_to(main):
+		out.append(["daily", "TODAY'S FLOOR", "", false, false])
 	out.append_array([["new", _new_label(), "", resume == "", resume == ""], ["lexicon", "LEXICON", "", false, false], ["options", "OPTIONS", "", false, false]])
 	return out
 
@@ -367,6 +371,9 @@ func _process(dt: float) -> void:
 			if not confirm.is_empty() and cards.chosen != str(confirm["cls"]):
 				confirm = {}
 			cards.note = ("Press START OVER again to start over. Your saved %s will be lost." % _class_name(str(confirm["cls"]))) if not confirm.is_empty() else ""
+			# (ONE RUN: and where he stands, in the middle of a floor)
+			if not confirm.is_empty() and main != null and main.OneRun.on() and main.OneRun.mid_floor(main, str(confirm["cls"])) != "":
+				cards.note = "Your %s stands in the middle of %s. Press START OVER again to lose this hero and begin again." % [_class_name(str(confirm["cls"])), main.OneRun.mid_floor(main, str(confirm["cls"]))]
 		else:
 			cards.note = ("Press CONFIRM again to start over. Your saved %s will be lost." % _class_name(saved_cls)) if not confirm.is_empty() and saved_cls != "" else ""
 	var p = _press
@@ -402,6 +409,8 @@ func _pressed(id: String) -> void:
 			resumed.emit()
 		"new":
 			open_cards()
+		"daily":
+			preload("res://scripts/daily/daily_panel.gd").open(main, main.Daily.shown())
 		"lexicon":
 			open_lexicon()
 		"options":
@@ -460,7 +469,8 @@ func open_cards(floor := 0, room := false) -> void:
 	cards.sfx = sfx
 	cards.over_pic = true
 	cards.mode = mode
-	cards.no_mode = trial > 0 or practice
+	cards.no_mode = trial > 0 or practice or OneLife.on()
+	cards.one_life = OneLife.on() and trial == 0 and not practice
 	cards.gate = _gate
 	if trial == 0 and not practice and not saves.is_empty():
 		cards.saves = saves

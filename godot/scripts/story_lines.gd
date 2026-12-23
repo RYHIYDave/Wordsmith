@@ -65,7 +65,9 @@ static func lines(key: String) -> Array:
 		"warpedFall":
 			var w: Dictionary = d.get("warpedFall", {})
 			return [str(w.get(str(d.get("pickWarpedFall", "A")), w.get("A", "")))]
-	return [str(d.get(key, ""))]
+	# (THE QUESTS, ONE FLOOR EACH: a floor's line that stands alone)
+	var own: String = preload("res://scripts/quests_one_floor.gd").story(key)
+	return [own if own != "" else str(d.get(key, ""))]
 
 
 ## Whether this place's lines are to be said now: on, and not said before by this hero; marked said as it answers yes.

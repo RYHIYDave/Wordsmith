@@ -72,8 +72,8 @@ static var LEXICON_IN_STASH := true
 ## up, his arrival playing the film, and the save are the Build lane's: on with nothing else wired, the cage stands as it does now.
 static var CAGE_RISES := true
 const TownCage := preload("res://scripts/town_cage.gd")
-const STATION_NAME := {"gate": "GATE", "wordsmith": "WORDSMITH", "armourer": "ARMOURER", "mystic": "MYSTIC", "lexicon": "LEXICON", "stash": "STASH", "stranger": "STRANGER"}
-const NAME_LIFT := {"gate": 74.0, "stash": 26.0, "lexicon": 40.0, "mystic": 86.0, "wordsmith": 44.0, "armourer": 50.0, "stranger": 40.0}
+const STATION_NAME := {"gate": "GATE", "wordsmith": "WORDSMITH", "armourer": "ARMOURER", "mystic": "MYSTIC", "lexicon": "LEXICON", "stash": "STASH", "stranger": "STRANGER", "daystone": "DAY STONE"}
+const NAME_LIFT := {"gate": 74.0, "stash": 26.0, "lexicon": 40.0, "mystic": 86.0, "wordsmith": 44.0, "armourer": 50.0, "stranger": 40.0, "daystone": 92.0}
 ## THE TOWN'S STAIRS BLOCKED (main.gd STAIRS_BLOCKED, the rule; town_stairs.gd, the look; the Story lane's lines,
 ## docs/gameplay/town_stairs_lines.md, D): with the switch on, the prison town's waypoint has its name over it as the services
 ## have theirs, WAYPOINT, so many game pixels over its stone (its column of light rises higher; the name sits at its foot, over
@@ -204,8 +204,12 @@ func _ready() -> void:
 			for p in data.get("props", []):
 				if str(p["kind"]) == "lexicon":
 					main.map.walk[floori(float(p["y"])) * int(main.map.w) + floori(float(p["x"]))] = 1
+		var stood: Array = (data["stations"] as Array).filter(func(s): return str(s["kind"]) == "lexicon")
 		data["stations"] = (data["stations"] as Array).filter(func(s): return str(s["kind"]) != "lexicon")
 		data["props"] = (data.get("props", []) as Array).filter(func(p): return str(p["kind"]) != "lexicon")
+		# (THE DAILY FLOOR, its switch off: the Day Stone where it stood: daily/day_stone.gd)
+		if not stood.is_empty():
+			preload("res://scripts/daily/day_stone.gd").lay(self, Vector2(float(stood[0]["x"]), float(stood[0]["y"])))
 	# (DELVE DEEPER: the Shaft's Rim's record stone is used, the way deeper: main.gd delve_deeper)
 	if rim and main != null and main.delve_on() and data.get("at", {}).has("record"):
 		var r: Dictionary = data["at"]["record"]
@@ -445,7 +449,11 @@ func _process(dt: float) -> void:
 		var along: float = hero.world.x - st["x"]
 		var across: float = hero.world.y - st["y"]
 		if along >= -0.1 and along < 0.95 and across >= 0.05 and across < float(st["wide"]) - 0.05:
-			main.go_to("floor1", "stairs")
+			# (ONE RUN: to the deepest floor, by the stairs too)
+			if main.OneRun.on() and main.way_down() > 1:
+				main.go_to("floor%d" % main.way_down(), "down")
+			else:
+				main.go_to("floor1", "stairs")
 
 
 ## THE FIRST MELD (loot.gd FIRST_MELD): the wordsmith's first line over his head, once the Meldstone has settled over his slab; or,
@@ -510,7 +518,29 @@ func names_now() -> Array:
 		labels.append({"x": at.x, "y": at.y - float(s.get("lift", NAME_LIFT[k])), "text": STATION_NAME[k], "color": Color.WHITE if k == near else Color("#b0f0dc")})
 	# (THE TOWN'S STAIRS BLOCKED, its switch on: the prison town's waypoint named too; white while he stands on it awake)
 	var way = main._way if main != null else null
-	if not camp and not rim and way != null and main.stairs_blocked_on():
+	# (ONE RUN: every way down says the name of the floor it leads to: the waypoint, the stairs, the gate, the camp's way on, its hill stair)
+	if main != null and main.OneRun.on():
+		var to: String = main.OneRun.way_name(main).to_upper()
+		var ways: Array = []
+		if way != null and way.awake:
+			ways.append([way.at, WAY_LIFT, "WAYPOINT: " + to, way.here()])
+		if not camp and not rim:
+			var st = data["stair"]
+			if st != null and not stairs_blocked and main.way_down() == 1:
+				ways.append([Vector2(float(st["x"]) + 0.4, float(st["y"]) + float(st["wide"]) / 2.0), 24.0, "DOWN TO " + to, false])
+			var g = data.get("gate")
+			if g != null and not barred:
+				ways.append([Vector2(float(g["a"]) + 1.5, float(g["face"])), 74.0, "TO " + to, false])
+		if camp:
+			if data.get("onward") != null and (city_more == null or city_more.carts_open()):
+				ways.append([Vector2(data["onward"]["x"], data["onward"]["y"]), 30.0, "TO " + to, false])
+			# (the hill stair once unchained)
+			if city_stair != null and is_instance_valid(city_stair) and city_stair.state == "open":
+				ways.append([city_stair.at, 44.0, "TO " + to, false])
+		for q in ways:
+			var p: Vector2 = Iso.to_screen(q[0].x, q[0].y) / 2.0
+			labels.append({"x": p.x, "y": p.y - q[1], "text": q[2], "color": Color.WHITE if q[3] else Color("#b0f0dc")})
+	elif not camp and not rim and way != null and main.stairs_blocked_on():
 		var at: Vector2 = Iso.to_screen(way.at.x, way.at.y) / 2.0
 		labels.append({"x": at.x, "y": at.y - WAY_LIFT, "text": WAY_NAME, "color": Color.WHITE if way.here() else Color("#b0f0dc")})
 	# (THE SHAFT'S RIM: the record stone's name, the endless level reached, and the trophies wall's: render/rim.ts names)
@@ -790,7 +820,9 @@ func _use() -> void:
 				prompt = ["E: Mystic", "mystic"]
 		"gate":
 			# (THE SHAFT'S RIM: game.ts interactHint, "Gate: words for Endless N")
-			prompt = ["E: Gate: words for %s" % main.endless_name(main.endless), "gate"]
+			prompt = ["E: Gate: words for %s" % (main.OneRun.way_name(main) if main.OneRun.on() else main.endless_name(main.endless)), "gate"]
+		"daystone":
+			prompt = ["E: Day Stone", "daystone"]
 		"record":
 			# (DELVE DEEPER: the record stone, his deepest with each hero: inventory.gd _rec_side; the way deeper is at the gate)
 			prompt = ["E: Record stone", "record"]
@@ -826,6 +858,8 @@ func _rim_ready() -> void:
 
 func _do(what: String) -> void:
 	match what:
+		"daystone":
+			preload("res://scripts/daily/daily_panel.gd").open(main, main.Daily.shown())
 		"gate":
 			main._inv.open_service("gate")
 		"tablet":
@@ -998,7 +1032,8 @@ func _step_gate(dt: float) -> void:
 	# (up, walking into its doorway takes him through: out to the Quarry, floor 6)
 	var here := floori(hero.world.y) * int(main.map.w) + floori(hero.world.x)
 	if hero.alive and gate_open > 0.85 and _gate.get("tiles", []).has(here) and main.has_floor(6):
-		main.go_to("floor6", "down")
+		# (ONE FLOOR IS ONE RUN: every way down leads to the deepest floor reached)
+		main.go_to("floor%d" % (maxi(6, main.way_down()) if main.OneFloor.on() else 6), "down")
 
 
 ## The gate's strips as it stands now (render.ts standDoors): the portcullis at its height (d.open x GATE_UP, as art/gates.ts
@@ -1165,7 +1200,7 @@ func _camp_onward() -> void:
 		_told_onward = true
 		if main.has_floor(11):
 			loot.city_carts = true
-			main.go_to("floor11", "down")
+			main.go_to("floor%d" % (maxi(11, main.way_down()) if main.OneFloor.on() else 11), "down")
 		else:
 			loot.say("The way on into the city. (Floor 11 is not in the Godot version yet.)", Color(0.55, 0.6, 0.8))
 	elif d > 2.5:

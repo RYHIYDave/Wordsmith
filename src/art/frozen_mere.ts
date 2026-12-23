@@ -66,19 +66,19 @@ export function inCamp(x: number, y: number, r = 0.3): boolean {
 // THE COLOURS: a moonless night; snow, blue in its shade; ice, dark; the far shore's pines.
 
 const NIGHT = hx('#05060e');
-const SKY = ['#020309', '#05060f', '#080a18', '#0c1020', '#121828'].map(hx);
+export const SKY = ['#020309', '#05060f', '#080a18', '#0c1020', '#121828'].map(hx);
 /** Snow at night: from its deepest shade to where the light falls full on it. */
-const SNOW = ['#141a2c', '#1e2840', '#2c3a58', '#405274', '#5a6e92', '#7a8eb0', '#a2b4d0'].map(hx);
+export const SNOW = ['#141a2c', '#1e2840', '#2c3a58', '#405274', '#5a6e92', '#7a8eb0', '#a2b4d0'].map(hx);
 /** Trodden snow: greyer, flatter. */
 const TROD = ['#2a3044', '#343c54', '#3e4862', '#4c5874', '#5c6a88'].map(hx);
 /** Ice: dark, a cold grey-blue (never the friend's cyan); its cracks pale. */
-const ICE = ['#070b12', '#0c121c', '#121c2a', '#1a283a', '#24364c', '#30465e'].map(hx);
-const CRACK = hx('#6c84a4');
-const PINE = ['#04060a', '#080c12', '#0e141c'].map(hx);
+export const ICE = ['#070b12', '#0c121c', '#121c2a', '#1a283a', '#24364c', '#30465e'].map(hx);
+export const CRACK = hx('#6c84a4');
+export const PINE = ['#04060a', '#080c12', '#0e141c'].map(hx);
 const STAR = [hx('#8a90b0'), hx('#c8cce0')];
 
 /** Value noise, smooth, 0 ... 1. */
-function vn(x: number, y: number, seed: number): number {
+export function vn(x: number, y: number, seed: number): number {
   const xi = Math.floor(x);
   const yi = Math.floor(y);
   const fx = x - xi;
@@ -91,7 +91,7 @@ function vn(x: number, y: number, seed: number): number {
   return a + (b - a) * s(fx) + (c - a) * s(fy) + (a - b - c + d) * s(fx) * s(fy);
 }
 /** A tone of a ramp by bands, the dither only where two bands meet. */
-function band(r: readonly C[], k: number, px: number, py: number, dither = 0.22): C {
+export function band(r: readonly C[], k: number, px: number, py: number, dither = 0.22): C {
   const v = Math.max(0, Math.min(1, k)) * (r.length - 1);
   const i = Math.floor(v);
   const th = 0.5 + (bay(px, py) - 0.5) * dither;
@@ -181,7 +181,7 @@ function iceTop(x: number, y: number, gx: number, gy: number, px: number, py: nu
   return band(ICE, tone, px, py);
 }
 /** The sky over the far shore: night, deepening upward; stars; a low haze of cold light at the horizon. */
-function skyAt(gx: number, gy: number, px: number, py: number): C {
+export function skyAt(gx: number, gy: number, px: number, py: number): C {
   const up = Math.max(0, Math.min(1, (MERE_HORIZON - gy) / 140));
   const t = Math.floor((1 - up) * 4 + (bay(px, py) - 0.5) * 0.95);
   let c = SKY[Math.max(0, Math.min(4, t))];
@@ -190,7 +190,7 @@ function skyAt(gx: number, gy: number, px: number, py: number): C {
   return c;
 }
 /** THE FAR SHORE: low hills on the horizon, white with snow, black with pines along their tops. Null: not there. */
-function shoreAt(gx: number, gy: number, px: number, py: number): C | null {
+export function shoreAt(gx: number, gy: number, px: number, py: number): C | null {
   const hill = 9 + 7 * vn(gx / 70, 0, 141) + 4 * vn(gx / 23, 1, 142);
   const top = MERE_HORIZON - hill;
   // (pines: each a narrow spike of its own height, standing close along the hills' tops)
