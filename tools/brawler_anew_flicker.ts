@@ -2,7 +2,7 @@
 // picture before. A FLICKER: a part of 12 dots or more, gone less than a dot, its size changed less than a fifth, 14 or more brighter or darker (of 255).
 //   npx tsx tools/brawler_anew_flicker.ts <side> <move,move,...> [nocalm]     (nocalm: neither his light held nor his tones, to compare)
 import { paintWithoutCanvas } from '../tests/helpers';
-import { gone } from '../src/art/warrior_anew';
+import { gone } from '../src/art/anew_still';
 import { BRAWLER_ANEW, brawlerDrawn } from '../src/art/brawler_anew';
 import { MORE_TURN } from '../src/art/sides_more';
 import type { MoreSide } from '../src/art/sides_more';

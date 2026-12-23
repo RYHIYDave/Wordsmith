@@ -16,7 +16,7 @@ import { about, add, cross, dot, len, lerp3, mul, norm, solve, standing, sub, tr
 import type { Posed, Skeleton, V3 } from './skeleton';
 import { Sculpt, graft, onBall, onCone } from '../dev/sculpt';
 import type { Box, Cone, Ell, Hit, Prim } from '../dev/sculpt';
-import { gone, stillPose } from './warrior_anew';
+import { gone, heldPose } from './anew_still';
 import { spinAt, vetAt } from '../dev/veteran_moves';
 import type { VetMotion } from '../dev/veteran_moves';
 import type { Px } from '../engine/px';
@@ -641,7 +641,7 @@ function hung(m: VetMotion, k: number, round: number): Hung {
 const LIT_AT = new Map<object, (VetPose & { s: Skeleton })[]>(), RAW = new Map<string, BrawlerDrawn>(), NUMBER = new WeakMap<object, number>();
 let numbers = 0;
 /**
- * HIM AT A FRAME OF A MOVE, AS THE GAME SHOWS HIM (art/veteran_art.ts vetFrame): his light taken from a held pose (art/warrior_anew.ts stillPose), and his tones
+ * HIM AT A FRAME OF A MOVE, AS THE GAME SHOWS HIM (art/veteran_art.ts vetFrame): his light taken from a held pose (art/anew_still.ts heldPose), and his tones
  * held against the pictures beside this one (art/anew_solid.ts steady): up to four to each side while he has hardly left the pose, one while he moves, none
  * where he is flung or turns. `side`: how far he is turned for the side he is seen from.
  */
@@ -654,7 +654,7 @@ export function brawlerDrawn(m: VetMotion, f: number, side: number, wrap: WrapSk
     const key = `${id}|${side}|${wrap.id}|${k}`;
     let d = RAW.get(key);
     if (!d) {
-      const i = Math.floor(k + 1e-6), lit = BRAWLER_ANEW.calm ? stillPose(LIT_AT, m, i, round, (n) => vetAt(m, n)) : undefined;
+      const i = Math.floor(k + 1e-6), lit = BRAWLER_ANEW.calm ? heldPose(LIT_AT, m, i, round, (n) => vetAt(m, n)) : undefined;
       // (while he turns round the light goes over him as it does)
       const turns = Math.abs(spinAt(m, k) - spinAt(m, Math.max(0, i - 1))) > 0.5;
       RAW.set(key, (d = paintBrawlerAnew(hung(m, k, round), side + spinAt(m, k), wrap, lit && !turns ? lit : null, 'front', CYAN[2], `${id}|${side}|${k}`)));
