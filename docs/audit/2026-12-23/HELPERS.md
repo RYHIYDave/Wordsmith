@@ -87,7 +87,8 @@ differ, the brief wins.
 - Keys that are there (the header of `boss_cine.gd` says each in a line): `switch` (your scene's own static var, off), `meet` (no gate:
   the scene begins at so many tiles), `walk` (the hero walks to a mark), `cam` (the camera is yours), `open` and `flips` (for the check),
   `no_ring`, `hero_out`, `tall`, `line_at`, `breath`, `pan` (where the camera looks till the first shot), `alone` (the Warlock's Bound
-  Demon out of the picture). Use them before you add one. A new key: small, plain, off by default, one line in
+  Demon out of the picture), `hero_seen` (how much of the hero is drawn), a kick's `down` (the picture thrown down only). The stage keeps
+  every spoken line whole in the picture (monster.gd `_say_inside`). Use them before you add one. A new key: small, plain, off by default, one line in
   the header.
 - Give your scene a `switch` of its own from the first commit, so that it can lie in the game unseen until it is wanted.
 - Where the boss stands and what stands between him and the camera comes FIRST, in every live laying of his floor.

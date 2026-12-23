@@ -64,6 +64,8 @@ const TOWARD := 0.9
 ## HIS OWN FRAMING (`pan`: [[seconds, right, up], ...], none unless said): where the camera looks till the entrance's first shot, in screen units
 ## from where he stands (`right`: toward the side of the screen he faces), eased from one to the next, in place of SAFE FRAMING's own choice:
 ## for a scene that is more than he (the Fleshmancer's slab), whose file then answers for it that he is whole in the frame.
+## THE HERO NOT DRAWN (`hero_seen`: the file's function (this entrance) -> 0 to 1, none unless said): for a shot whose edge he stands on, or that
+## he would cover (the Warlock as the demon).
 ## THE WARLOCK'S BOUND DEMON OUT OF THE PICTURE (`alone`: true): as big as a boss, it walked across the scene: it fades as the framing comes in
 ## and is back as it goes. Only its picture: where it is and what it does are as they were.
 ## TALLER THAN THE BAND (`tall`): where one of his pictures alone is taller than the band, "top" (as it is unless said) keeps his
@@ -193,6 +195,7 @@ func _sweep(why: String) -> void:
 func _exit_tree() -> void:
 	_fling_off()
 	_demon_seen(1.0)
+	_hero_seen(1.0)
 	# (the floor gone with the entrance still on: its marks swept as it goes)
 	_sweep("the floor gone")
 
@@ -390,6 +393,8 @@ func _beat(b: Dictionary) -> void:
 			m.mgr.sfx.play(str(b["name"]), float(b.get("db", 0.0)))
 		"kick":
 			hero.kick(float(b["n"]))
+			# (`down`: true: it throws the picture down only, the ground toward us, never up: hero.gd kick_down)
+			hero.kick_down = bool(b.get("down", false))
 		"hold":
 			if m.mgr.fx != null and m.mgr.fx.has_method("hold_for"):
 				m.mgr.fx.hold_for(float(b["secs"]))
@@ -571,6 +576,8 @@ func _process(dt: float) -> void:
 	_k = lerpf(_k, want, 1.0 - exp(-dt * float(spec.get("ease", EASE))))
 	if _out and _k < 0.01:
 		_k = 0.0
+	if spec.has("hero_seen") and own != null:
+		_hero_seen(clampf(float(own.call(str(spec["hero_seen"]), self)), 0.0, 1.0) if not _out else 1.0)
 	if bool(spec.get("alone", false)):
 		_demon_seen(1.0 - _k if _k < 0.98 else 0.0)
 	var cam: Camera2D = hero._cam if is_instance_valid(hero) else null
@@ -616,6 +623,11 @@ func _process(dt: float) -> void:
 		var panned: bool = spec.has("pan") and _shot.is_empty() and is_instance_valid(m) and not free
 		if panned and not _out:
 			aim = _pan_at()
+			# (on a narrow screen, the least to the side that keeps his own picture whole)
+			var nb := _now_box()
+			var wide := V0.x / 2.0 / Z
+			if nb.size.x <= 2.0 * wide:
+				aim.x = clampf(aim.x, nb.end.x - wide, nb.position.x + wide)
 			_last_aim = aim
 			_last_zoom = Z
 		elif is_instance_valid(m) and not _out and not free:
@@ -893,6 +905,14 @@ func _shot_aim(V: Vector2, Z: float) -> Vector2:
 		var B := _now_box().merge(_hero_box())
 		return Vector2(m.position.x + side * V.x / 6.0 / Z, B.get_center().y)
 	return _shot_box(false).get_center()
+
+
+## (`hero_seen`) How much of the hero is drawn, 0 to 1, his shadow and his light with him (shadows.gd asks whether he is seen).
+func _hero_seen(a: float) -> void:
+	if not is_instance_valid(hero) or not spec.has("hero_seen"):
+		return
+	hero.visible = a > 0.02
+	hero.modulate.a = a
 
 
 ## (`alone`) How much of the Warlock's Bound Demon is seen, 0 to 1 (heroes/warlock_look.gd keeps `modulate` for its own coming and going).
