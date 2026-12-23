@@ -8,6 +8,7 @@ import { paintCo } from '../src/art/chained_anew';
 import { caEntrance } from '../src/art/chained_anew_entrance';
 import * as S from '../src/art/chained_scene';
 import * as P from '../src/art/chained_pillars';
+import { clean } from './chained_anew_clean';
 import { encodePng } from './png.mjs';
 import { encodeGrey } from './png_grey';
 (Px.prototype as unknown as { toCanvas: (this: Px) => unknown }).toCanvas = function (this: Px): unknown { return this; };
@@ -26,14 +27,16 @@ for (const view of views) {
     cells.push(c); seen.set(key, cells.length - 1);
     return cells.length - 1;
   };
-  const lists = E.lists.map((l) => ({ ...l, at: l.frames.map((f) => {
-    const p = paintCo(f, view), ox = p.ax + (l.on ? E.dots[0] : 0), oy = p.ay + (l.on ? E.dots[1] : 0), L: unknown[] = [], at = (q: [number, number], r: number, color: string, a: number): void => { L.push({ q, r, color, a }); };
-    if (p.eyes > 0.1) for (const e of [p.marks.eyeL, p.marks.eyeR]) at(e, Math.round((2.6 + 1.6 * Math.min(2, p.eyes)) * 10) / 10, '#ff4f8a', Math.round((0.1 + 0.2 * Math.min(2, p.eyes)) * 100) / 100);
+  const lists = E.lists.map((l) => ({ ...l, at: l.frames.map((f, i) => {
+    // (as he hangs, a picture for every two)
+    if (l.name === 'idle' && i % 2) return -1;
+    const p = paintCo(f, view); clean(p.px); const ox = p.ax + (l.on ? E.dots[0] : 0), oy = p.ay + (l.on ? E.dots[1] : 0), L: unknown[] = [], at = (q: [number, number], r: number, color: string, a: number): void => { L.push({ q, r, color, a }); };
+    if (p.eyes > 0.1) at([(p.marks.eyeL[0] + p.marks.eyeR[0]) / 2, (p.marks.eyeL[1] + p.marks.eyeR[1]) / 2], Math.round((2.6 + 1.6 * Math.min(2, p.eyes)) * 10) / 10, '#ff4f8a', Math.round((0.1 + 0.2 * Math.min(2, p.eyes)) * 100) / 100);
     for (const h of p.hot) if (h.k > 0.3) at(h.at, Math.round((4 + 7 * h.k) * 10) / 10, '#ff7a48', Math.round(0.26 * h.k * 100) / 100);
     const n = cell(p.px, ox, oy, L);
     for (const q of L as { q: [number, number]; x: number; y: number }[]) { q.x = Math.round(q.q[0] - cells[n].x0) / 2; q.y = Math.round(q.q[1] - cells[n].y0) / 2; delete (q as { q?: unknown }).q; }
     return n;
-  }) }));
+  }).map((q, i, a) => (q < 0 ? a[i - 1] : q)) }));
   const C = { ...P.PILLAR_CANVAS, ax: view === 'front' ? P.PILLAR_CANVAS.ax : P.PILLAR_CANVAS.w - P.PILLAR_CANVAS.ax }, D = P.DUST_CANVAS, run = (n: number, f: (i: number) => number): number[] => Array.from({ length: n }, (_, i) => f(i));
   const pics: Record<string, { from: number; fps: number; at: number[]; frames: number[] }> = {};
   if (!look) {

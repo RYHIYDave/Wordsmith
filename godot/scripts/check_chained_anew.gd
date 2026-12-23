@@ -154,6 +154,9 @@ func _poses() -> void:
 			await M.get_tree().process_frame
 			if boss.h2.act != null and float(boss.h2.act["t"]) >= float(q[3][i]):
 				await _snap("%s_%d" % [q[0], i])
+				if h.has_node("CoView"):
+					var v = h.get_node("CoView")
+					print("CHAINEDANEW   the camera at %.2f s: %.2f of the way, its size %.3f, the ball he holds up %d px from the top (his name and its bar end at 40)" % [float(boss.h2.act["t"]) if boss.h2.act != null else -1.0, v.k, h._cam.zoom.x, v.top])
 				i += 1
 		while boss.h2.act != null:
 			await M.get_tree().process_frame

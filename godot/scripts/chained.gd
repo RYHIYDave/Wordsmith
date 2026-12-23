@@ -590,6 +590,15 @@ func _break_off(m, hero) -> void:
 func died(m) -> void:
 	if m.mgr.hero != null:
 		m.mgr.hero.held = 0.0
+	# (painted anew he has one death, free: felled while iron still holds him, it bursts from him and lies where he stood)
+	if Anew.CHAINED_ANEW and form < 2:
+		var hand := hand_of(m.face)
+		for i in range(form, 2):
+			m.mgr.perils.co_left(m.world, m.face, hand, i)
+		m.mgr.perils.list.append({"kind": "co_snap", "x": m.world.x, "y": m.world.y, "r": SNAP["r"], "t": 0.0})
+		form = 2
+		_become(m, "chained2")
+		m._set_list("die", true)
 
 
 ## What a blow of his own does to the hero, `mult` times his blow.

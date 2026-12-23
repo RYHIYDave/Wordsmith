@@ -81,8 +81,6 @@ export interface CoFrame {
   /** The ball, if it is his to show: its middle, the way to its staple. */
   ball: { c: V3; up: V3 } | null;
   t: number;
-  /** His breath: where it left him (points gone up from the cage's front), each its age 0 to 1. */
-  breath?: readonly { p: V3; age: number }[];
 }
 
 const at3 = (c: V3, x: V3, a: number, y?: V3, b = 0, z?: V3, d = 0): V3 => {
@@ -207,8 +205,8 @@ export function gauntHand(b: Solid7, name: string, m: { skin: number; nail: numb
   finger(`${name}th`, at3(w, d, S0 * 0.34, a, side * 2.5 * big, n, -0.5 * curl * big), dir, norm(sub(n, mul(dir, dot(n, dir)))), 5.8 * big, mixn(6, 42, curl), 1.15 * big ** 0.8);
 }
 
-/** HIS CAGE: heavy, riveted, a third bigger than it was, its bars wide apart; the lowest bent outward by his own jaw when he is free (`bent`). */
-export const CAGE = 0.82;
+/** HIS CAGE: heavy, riveted, as big as it was before (a twentieth or so over), its bars wide apart; the lowest bent outward by his own jaw when he is free (`bent`). */
+export const CAGE = 0.72;
 export function cageSolid(b: Solid7, m: { iron: number; rust: number }, c0: V3, r: Rot, bent = 0): void {
   const [f, l, u] = r, q0 = CAGE, c = c0;
   // (its round: longer before than behind, a muzzle's jut low in front)
@@ -533,24 +531,10 @@ export function paintCo(fr: CoFrame, view: PaintView, bare = false): { px: Px; a
   let x0 = 0, x1 = 0, y0 = 0, y1 = 0;
   const grow = (p: V3, m = 4): void => { const [a, c] = st0.at(p); x0 = Math.min(x0, a - m); x1 = Math.max(x1, a + m); y0 = Math.min(y0, c - m); y1 = Math.max(y1, c + m); };
   for (const t of b.tris) for (const p of t.p) grow(p);
-  for (const q of fr.breath ?? []) grow(q.p, 12);
   const ax = Math.ceil(-x0 / 48) * 48, ay = Math.ceil(-y0 / 48) * 48, W = ax + Math.ceil(x1 / 48) * 48 + 1, H = ay + Math.ceil(y1 / 48) * 48 + 1;
   const st = stage(view, ax, ay, { w: W, h: H });
   const dr = paint7(b, st, [], W, H, null), out = dr.px;
   const P = (p: V3): [number, number] => st.at(p) as [number, number];
   edge(out, ENEMY_RIM);
-  // (his breath: small heaps that go up and thin away; no rim on them, and never over him)
-  for (const q of fr.breath ?? []) {
-    const [bx, by] = P(q.p), R = 2.2 + 4.2 * q.age;
-    const a = q.age < 0.45 ? 200 : q.age < 0.75 ? 140 : 80;
-    for (let y = Math.floor(by - R); y <= by + R; y++) for (let xx = Math.floor(bx - R * 1.3); xx <= bx + R * 1.3; xx++) {
-      if (xx < 1 || y < 1 || xx >= W - 1 || y >= H - 1) continue;
-      const d = Math.hypot((xx - bx) / 1.3, y - by) / R + 0.45 * (hash(xx >> 1, y >> 1, Math.floor(q.age * 7)) - 0.5);
-      const i = (y * W + xx) * 4;
-      if (d > 0.8 || dr.stuff[y * W + xx] >= 0 || out.d[i + 3] === 255) continue;
-      const up = y < by - R * 0.15;
-      out.d[i] = up ? 188 : 132; out.d[i + 1] = up ? 176 : 118; out.d[i + 2] = up ? 212 : 170; out.d[i + 3] = a;
-    }
-  }
   return { px: out, ax, ay, marks: { eyeL: P(eyeAt[0]), eyeR: P(eyeAt[1]), head: P(hc) }, eyes, hot: hots.map((h) => ({ at: P(h.at), k: h.k })), cut: false };
 }

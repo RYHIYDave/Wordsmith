@@ -14,7 +14,7 @@ const IN := 0.32
 const OUT := 0.45
 ## (his height with it held over him, and what his name and its bar and the signs under it take of the screen: pixels)
 const TALL := 222.0
-const NAME := 84.0
+const NAME := 100.0
 const MOST := 150.0
 
 var m

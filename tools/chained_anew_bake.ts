@@ -13,6 +13,7 @@ import type { CaMove } from '../src/art/chained_anew_moves';
 import { caMove, caMoves, collarRing } from '../src/art/chained_anew_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { TILE3 } from '../src/art/new_mobs3';
+import { clean } from './chained_anew_clean';
 import { encodePng } from './png.mjs';
 import { encodeGrey } from './png_grey';
 import { framesOf, workAll } from './chained_anew_work';
@@ -28,6 +29,7 @@ if (arg('worker')) {
     let x0 = W, x1 = -1, y0 = H, y1 = -1;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     if (x0 === 0 || y0 === 0 || x1 === W - 1 || y1 === H - 1) console.log(`CUT by its canvas: ${free} ${side} ${m.list} ${i}`);
+    clean(p.px);
     const w = x1 - x0 + 1, h = y1 - y0 + 1, b = Buffer.alloc(w * h * 4);
     for (let y = 0; y < h; y++) Buffer.from(d.buffer, d.byteOffset + ((y0 + y) * W + x0) * 4, w * 4).copy(b, y * w * 4);
     const L: unknown[] = [];

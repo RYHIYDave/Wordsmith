@@ -55,27 +55,27 @@ if what == 'look':
     y += 2160
     for r, (d, tag) in enumerate([(old, 'TODAY, as the phone shows it'), (new, 'NEW')]): im.paste(grab(d, 'look00'), (200 + r * 1500, y + 46)); text(im, (200 + r * 1500, y + 6), tag, 28)
 elif what == 'outline':
-    CW, CH = 330, 300
+    CW, CH = 330, 325
     im = Image.new('RGB', (CW * 8, 50 + (CH + 30) * 3), BG)
     h = json.load(open('godot/assets/heroes/warrior.json')); f = h['frames'][0]; q = h['parts'][f[5]]
     hero = Image.open('godot/assets/heroes/' + h['sheets'][f[0]]).convert('RGBA').crop((f[1], f[2], f[1] + f[3], f[2] + f[4]))
     flat = Image.new('RGBA', hero.size, (92, 196, 214, 255)); flat.putalpha(hero.getchannel('A').point(lambda v: 255 if v == 255 else 0))
     for k, t in enumerate(['IN ALL HIS CHAINS', 'THE LEFT ONE TORN', 'FREE OF THE BALL']):
         o = tempfile.mktemp('.png')
-        subprocess.run(['node', '--import', 'tsx', 'tools/chained_anew_look.ts', o, '1', ','.join(f'{k}:idle:0:{s}' for s in ROUND)], check=True, env={**os.environ, 'FLAT': '206,200,216', 'BG': ','.join(map(str, BG)), 'CROP': '160,490,110,410'})
+        subprocess.run(['node', '--import', 'tsx', 'tools/chained_anew_look.ts', o, '1', ','.join(f'{k}:idle:0:{s}' for s in ROUND)], check=True, env={**os.environ, 'FLAT': '206,200,216', 'BG': ','.join(map(str, BG)), 'CROP': '160,490,110,435'})
         im.paste(Image.open(o).convert('RGB'), (0, 50 + k * (CH + 30)))
         for j in range(8): im.paste(flat, (j * CW + 262 - round(q['ax'] * 2), 50 + k * (CH + 30) + 236 - round(q['ay'] * 2)), flat)
         text(im, (12, 44 + k * (CH + 30)), t, 22)
 elif what == 'states':
     new = sys.argv[3]
-    CW, CH = 760, 800
+    CW, CH = 760, 850
     im = Image.new('RGB', (CW * 4, 60 + CH * 3 + 640), BG)
     names = ['IN ALL HIS CHAINS', 'THE LEFT ONE TORN', 'FREE OF THE BALL']
     cols = [('idle', 'front', 'from the front'), ('idle', 'side', 'a side'), ('idle', 'back', 'behind'), ('walk', 'side', 'walking')]
     for f in range(3):
         for c, (l, s, t) in enumerate(cols):
             i = [6, 4, 0][f] if l == 'walk' else 2
-            im.paste(cell((CW, CH), (CW // 2, CH - 140), [(pic(f'chained_anew{f}', l, s, i), 0)], 3), (c * CW, 60 + f * CH))
+            im.paste(cell((CW, CH), (CW // 2 - 70, CH - 190), [(pic(f'chained_anew{f}', l, s, i), 0)], 3), (c * CW, 60 + f * CH))
             if f == 0: text(im, (c * CW + 20, 14), t, 26)
         text(im, (20, 64 + f * CH), names[f], 26)
     y = 60 + 3 * CH

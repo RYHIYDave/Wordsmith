@@ -99,7 +99,7 @@ static func dress(sprite: CanvasItem, art) -> void:
 	var mine: bool = art != null and is_his(art.name)
 	var has: bool = sprite.material != null and sprite.material.has_meta("clips")
 	if mine:
-		sprite.set_meta("top", lerpf(float(sprite.get_meta("top", 60.0)), clampf(-sprite.offset.y / 2.0 - 4.0, 0.0, 104.0), 0.2))
+		sprite.set_meta("top", lerpf(float(sprite.get_meta("top", 60.0)), clampf(-sprite.offset.y / 2.0 - 4.0, 0.0, 118.0), 0.2))
 	if mine and (not has or str(sprite.get_meta("ink_of", "")) != ink_of(art.name)):
 		sprite.material = ink(ink_of(art.name))
 		sprite.set_meta("ink_of", ink_of(art.name))

@@ -183,10 +183,10 @@ export function mixed(a: Posed, b: Posed, k: number): Posed {
 const GO = 0.389;
 function walkX(free: Free) { return (t: number): Partial<CoExtra> => ({ eyes: [1, 1.3, 1.8][free], curlL: free === 0 ? 0.8 : free === 1 ? 0.2 + 0.15 * Math.sin(t * 5) : 0.85, curlR: free === 0 ? 0.5 : 0.9, wristL: free === 1 ? -20 : 0, roar: free === 2 ? 0.5 : 0 }); }
 const walkOf = (free: Free): CaMove => { const fps = [10, 8, 7.5][free]; return { list: 'walk', long: CYCLE[free], fps, n: CYCLE[free] * fps, loop: true, ground: GROUND, pose: (t) => walkAt(free, t), x: walkX(free) }; };
-const N_GO = 7, F_GO = 18;
-const setOffOf = (free: Free): CaMove => ({ list: 'setOff', long: GO, fps: F_GO, n: N_GO, ground: GROUND, openEnd: true, x: walkX(free), pose: (t) => { const k = t / GO, a = { ...CA_REST[free], ...REST_OF[free] } as Posed; const q = mixed(a, walkAt(free, t - GO + CYCLE[free]), smooth(k)); q.pitch += 4 * Math.sin(Math.PI * k); q.pz -= 2 * Math.sin(Math.PI * k); return q; } });
+const N_GO = 7, F_GO = 18, GO_AS = (i: number): number => (i === 5 ? 4 : i);
+const setOffOf = (free: Free): CaMove => ({ list: 'setOff', long: GO, fps: F_GO, n: N_GO, as: GO_AS, ground: GROUND, openEnd: true, x: walkX(free), pose: (t) => { const k = t / GO, a = { ...CA_REST[free], ...REST_OF[free] } as Posed; const q = mixed(a, walkAt(free, t - GO + CYCLE[free]), smooth(k)); q.pitch += 4 * Math.sin(Math.PI * k); q.pz -= 2 * Math.sin(Math.PI * k); return q; } });
 /** Halting from his walk where its clock stands at the whole number `j`. */
-const haltOf = (free: Free, j: number): CaMove => ({ list: j ? `halt${j}` : 'halt', long: GO, fps: F_GO, n: N_GO, ground: GROUND, x: walkX(free), pose: (t) => { const k = t / GO, z = { ...CA_REST[free], ...REST_OF[free] } as Posed; const q = mixed(walkAt(free, j + t), z, smooth(k)); q.pitch -= (free === 2 ? 9 : 4) * Math.sin(Math.PI * k); q.lfz += 2.5 * Math.sin(Math.PI * k); q.rfz += 2.5 * Math.sin(Math.PI * k); return q; } });
+const haltOf = (free: Free, j: number): CaMove => ({ list: j ? `halt${j}` : 'halt', long: GO, fps: F_GO, n: N_GO, as: GO_AS, ground: GROUND, x: walkX(free), pose: (t) => { const k = t / GO, z = { ...CA_REST[free], ...REST_OF[free] } as Posed; const q = mixed(walkAt(free, j + t), z, smooth(k)); q.pitch -= (free === 2 ? 9 : 4) * Math.sin(Math.PI * k); q.lfz += 2.5 * Math.sin(Math.PI * k); q.rfz += 2.5 * Math.sin(Math.PI * k); return q; } });
 
 // --- STRUCK: thrown to the end of his own chain, and jerked back; the iron swings on -------------------------------------------------------------------------
 function reelOf(free: Free): CaMove {
@@ -194,7 +194,7 @@ function reelOf(free: Free): CaMove {
   const back: P = { ...R, gale: 0, shrug: 0, px: R.px - 11 * g, pz: R.pz + 2, pitch: R.pitch - 17 * g, bend: R.bend - 20 * g, hunch: (R.hunch as number) * 0.3, twist: R.twist + 20 * g, side: R.side - 7, faceUp: 24, faceTilt: 16, faceTurn: 16, lhIn: 1, lhx: 4, lhy: 24, lhz: -30, rhIn: 1, rhx: -8, rhy: -24, rhz: -34, le: 0, re: 0 };
   const yank: P = { ...R, px: R.px + 2, pz: R.pz - 3, pitch: R.pitch + 8, bend: R.bend + 10, twist: R.twist - 6, faceUp: R.faceUp - 6 };
   const keys: Key3[] = [{ at: 0, pose: R }, { at: 2 / 30, pose: back, ease: 'out' }, { at: 4.5 / 30, pose: { ...back, px: R.px - 12 * g }, ease: 'lin' }, { at: 6.5 / 30, pose: yank, ease: 'io' }, { at: 0.3, pose: R, ease: 'io' }];
-  return { list: 'reel', long: 0.3, fps: 30, n: 10, pose: (t) => ({ ...bonesAt(keys, R, t), ...REST_OF[free] }), x: (t) => ({ eyes: 1 - 0.7 * ramp(t, 0, 0.05) * (1 - ramp(t, 0.15, 0.28)), curlL: 0.1, curlR: 0.15, roar: 0.7 * (1 - ramp(t, 0.1, 0.3)) }) };
+  return { list: 'reel', long: 0.3, fps: 30, n: 10, as: (i) => (i === 3 ? 2 : i === 5 ? 4 : i === 8 ? 7 : i), pose: (t) => ({ ...bonesAt(keys, R, t), ...REST_OF[free] }), x: (t) => ({ eyes: 1 - 0.7 * ramp(t, 0, 0.05) * (1 - ramp(t, 0.15, 0.28)), curlL: 0.1, curlR: 0.15, roar: 0.7 * (1 - ramp(t, 0.1, 0.3)) }) };
 }
 
 // --- HIS OWN FOUR ---------------------------------------------------------------------------------------------------------------------------------------------
@@ -239,7 +239,8 @@ function lashOf(free: Free): CaMove {
       return null;
     },
     ghosts: (t) => H.some((h) => t > h - f(2) - 1e-6 && t <= h + f(1) + 1e-6) ? [1 / 120, 2 / 120] : [],
-    as: paced([23, 28, 1], [49, 54, 1], [85, 91, 1]),
+    // (its clock runs half as fast again: one in three of the quick ones is not missed, but for the blows' own)
+    as: ((p) => (i: number) => (i === 24 || i === 50 || i === 86 || i === 90 ? i - 1 : p(i)))(paced([23, 28, 1], [49, 54, 1], [85, 91, 1])),
   };
 }
 function whirlOf(free: Free): CaMove {
@@ -491,7 +492,7 @@ function dieOf(free: Free): CaMove {
   return {
     list: 'die', long: 2.6, fps: free === 2 ? 15 : 10, n: free === 2 ? 40 : 27, openEnd: true,
     // (once he lies still, half as many)
-    as: ((a) => (i: number) => (i > a ? i - ((i - a) % 2) : i))(free === 2 ? 33 : 22), pose: (t) => { const q = { ...bonesAt(keys, R, t), ...handed(free, 0, 2.6, feet)(t) }; q.bend += shiver(t, 2, 1) * (shake(t) + sh2(t)); q.twist += 5 * Math.sin(t * 24) * (shake(t) + sh2(t)); return q; },
+    as: (i) => (i > 33 ? i - ((i - 33) % 2) : i), pose: (t) => { const q = { ...bonesAt(keys, R, t), ...handed(free, 0, 2.6, feet)(t) }; q.bend += shiver(t, 2, 1) * (shake(t) + sh2(t)); q.twist += 5 * Math.sin(t * 24) * (shake(t) + sh2(t)); return q; },
     x: (t) => { const flick = t > 2.12 ? (t < 2.2 ? 0.35 : t < 2.3 ? 0.9 : t < 2.4 ? 0.2 : t < 2.46 ? 0.5 : 0) : 1; return { eyes: 1.4 * flick * (t < 2.0 ? 1 : 0.7), lamp: t < 2.46 ? 1 : 0, curlL: t > 1.95 ? 0.7 - 0.62 * ramp(t, 2.1, 2.5) : 0.2, curlR: 0.5, wristL: t > 2 ? -8 : 0, roar: clamp(bonesAt(keys, R, t).pt) }; },
     heap: [
       { at: 0.06, a: 150, b: -20, r: 46, along: 0.8 }, { at: 0.16, a: -140, b: 40, r: 44, along: 0.45 }, { at: 0.28, a: 100, b: -100, r: 46, along: 0.2 },
@@ -504,7 +505,7 @@ function dieOf(free: Free): CaMove {
 const MOVES: Partial<Record<Free, CaMove[]>> = {};
 export function caMoves(free: Free): CaMove[] {
   return MOVES[free] ??= [
-    idleOf(free), walkOf(free), lashOf(free), dieOf(free), reelOf(free), setOffOf(free), ...Array.from({ length: CYCLE[free] }, (_, j) => haltOf(free, j)), hookOf(free), whirlOf(free),
+    idleOf(free), walkOf(free), lashOf(free), ...(free === 2 ? [dieOf(2)] : []), reelOf(free), setOffOf(free), ...Array.from({ length: CYCLE[free] }, (_, j) => haltOf(free, j)), hookOf(free), whirlOf(free),
     ...(free < 2 ? [ballOf(free)] : []), ...(free === 0 ? [breakLOf()] : []), ...(free === 1 ? [breakBallOf()] : []),
   ];
 }
@@ -524,7 +525,7 @@ const ENDS: Record<string, CoRopeAt['end']> = { L: 'torn', R: 'hook', ball: null
 const armAt = (s: Skeleton, k: number): V3 => (k < 1 ? lerp3(s.shoulderL, s.elbowL, k) : lerp3(s.elbowL, s.handL, k - 1));
 const HAIRS = [[-0.4, 0.95], [0.35, 1.05], [-0.95, 0.7], [-1.0, -0.15], [-0.95, -0.75], [-0.35, -1.0], [0.4, -1.05], [0.75, 0.8]] as const;
 const N_RAG = 9;
-function hairRoot(s: Skeleton, i: number): { p: V3; o: V3 } { const [f0, l0] = HAIRS[i], [ff, fl, fu] = s.face, o = norm(add(mul(ff, f0), mul(fl, l0))); return { p: add(add(s.head, mul(fu, 5.5 - 7 * (i % 3) * 0.6)), mul(o, 13.4)), o }; }
+function hairRoot(s: Skeleton, i: number): { p: V3; o: V3 } { const [f0, l0] = HAIRS[i], [ff, fl, fu] = s.face, o = norm(add(mul(ff, f0), mul(fl, l0))); return { p: add(add(s.head, mul(fu, 4.5 - 3.6 * (i % 3))), mul(o, 11)), o }; }
 function ragRoot(s: Skeleton, i: number): V3 { const a = (i / N_RAG) * TAU, [hf, hl, hu] = s.hips; return add(add(s.pelvis, mul(hu, 1.5)), add(mul(hf, Math.cos(a) * 8.6), mul(hl, Math.sin(a) * 12.4))); }
 /** How a chain is usually held, as he stands at a moment. */
 function usual(name: string, s: Skeleton, ball: V3 | null): { from: V3 | null; held: (readonly [number, V3])[] } {
@@ -683,9 +684,6 @@ export function caFrame(free: Free, list: string, i: number): CoFrame {
     if (c) ball = { c, up: r ? norm(sub(r[N_BALL], c), [0, 0, 1]) : [0, 0, 1] };
   }
   if (list === 'die') x.heap = h.heap;
-  // (his breath, a heap every third of a second of the loop)
-  const breath: { p: V3; age: number }[] = [];
-  if (list === 'idle') for (let j = 0; j < 4; j++) { const per = m.long / 2, age = (((t / per + j / 4) % 1) + 1) % 1; if (j < 3) { const f0 = s.face[0]; breath.push({ p: add(add(s.head, mul(f0, 17 + 9 * age)), [2 * Math.sin(j * 2 + age * 3), 2 * Math.cos(j * 3), -5 + 17 * age]), age }); } }
-  return { s, x, free: now, ropes, hair: h.hair, rags: h.rags, ball, t, breath };
+  return { s, x, free: now, ropes, hair: h.hair, rags: h.rags, ball, t };
 }
 void CA_BODY; void dot; void WHIRL_LOOP; void BALL_LAND;
