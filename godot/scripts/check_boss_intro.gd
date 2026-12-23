@@ -16,7 +16,7 @@
 ##   it, whether his figure is drawn and his life; then his retry, as his own switch has it (act1/unfinished.gd UNF_NO_REPLAY, on
 ##   since 21 Dec 2026: out of the wall at once, the short opening; off: his whole opening again) and then the other way.
 ##   NOT WALKED HERE (each has a way in of its own: left to its own helper): the Drowned Eye (the stone's rule, floor 10), the Moth
-##   (her tower, floor 20), the Warped Wordsmith (the shaft's bottom), the pairs (the Scraper and the Quill; the Keybearers), floor
+##   (her tower, floor 20), the Warped Wordsmith (the shaft's bottom), the Keybearers (the Scraper is walked, the Quill with it), floor
 ##   9's side bosses (no fight's opening today), the Stoker (no opening today).
 ## WS_BOSSINTRO_FILM=1: for the film (Godot's own `--write-movie`, tools/boss_intro_film.sh): no blow struck, the OFF pass and the
 ## retries left out, every frame kept (shots dir/film). Lines BOSSINTRO FRAME and BOSSINTRO BARS give the frames the entrance began
@@ -31,7 +31,7 @@ const UCine := preload("res://scripts/act1/unfinished_cine.gd")
 const UF := preload("res://scripts/act1/unfinished.gd")
 
 ## (the kinds whose way in is their own: not walked here)
-const OWN_WAY := ["eye", "moth", "wsboss", "scraper", "quill", "keyblade", "keyflame", "warchief", "mistwolf", "stoker"]
+const OWN_WAY := ["eye", "moth", "wsboss", "quill", "keyblade", "keyflame", "warchief", "mistwolf", "stoker"]
 
 var M
 var h

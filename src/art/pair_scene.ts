@@ -50,7 +50,6 @@ export function lumps(x: number, y: number, size: number, seed: number): number 
   const h = (p: number, q: number): number => hash(i + p + 300, j + q + 300, seed);
   return (h(0, 0) * (1 - a) + h(1, 0) * a) * (1 - b) + (h(0, 1) * (1 - a) + h(1, 1) * a) * b;
 }
-const rgb = (c: string): [number, number, number] => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
 
 // ---------------------------------------------------------------------------------------------
 // THE FLOOR: every picture of it is FLOOR.w by FLOOR.h, its middle (where the drawing's middle lies) at FLOOR.ax, FLOOR.ay.
@@ -178,24 +177,57 @@ export function inkLine(who: HeroOf, upto = 1, rakes: readonly Rake[] = []): Hel
       }
   return { px, ax: FLOOR.ax, ay: FLOOR.ay };
 }
-/** THE GOUGES: the pulp torn up to the stone in long furrows, their near wall in the light, their far one dark, the pulp pushed up in crumbs along them. */
+/** A gouge's colour at a dot (null, none of it there). */
+function gougeColour(g: { k: number; side: number; lip: boolean }, x: number, y: number): string | null {
+  if (g.k > 0) {
+    const n = lumps(x, y * 1.7, 3, 71);
+    return g.side < -0.45 ? '#3a3734' : g.side > 0.4 ? '#d6d1c0' : n > 0.62 ? '#a7a294' : n > 0.28 ? '#8e897c' : '#6f6b61';
+  }
+  if (!g.lip) return null;
+  const n = lumps(x, y * 1.7, 3.4, 72);
+  return n <= 0.34 ? null : g.side < 0 ? (n > 0.6 ? '#dcd7c7' : PULPW[4]) : n > 0.62 ? PULPW[4] : PULPW[1];
+}
+/** THE GOUGES: the pulp torn up to its raw pale under side in long furrows, their near wall in the light, their far one dark, the pulp pushed up in crumbs along them. */
 export function gouges(rakes: readonly Rake[]): Held {
   const px = new Px(FLOOR.w, FLOOR.h);
   for (let j = 0; j < FLOOR.h; j++)
     for (let i = 0; i < FLOOR.w; i++) {
       const x = i - FLOOR.ax;
       const y = j - FLOOR.ay;
-      const g = gougeAt(rakes, x, y);
-      if (g.k > 0) {
-        const n = lumps(x, y * 1.7, 3, 71);
-        const c = g.side < -0.4 ? '#2f2d2c' : g.side > 0.45 ? PULPW[2] : n > 0.62 ? '#6b675e' : n > 0.3 ? '#57534c' : '#45423e';
-        px.set(i, j, c);
-      } else if (g.lip) {
-        const n = lumps(x, y * 1.7, 3.4, 72);
-        if (n > 0.34) px.set(i, j, g.side < 0 ? (n > 0.7 ? PULPW[4] : PULPW[3]) : n > 0.62 ? PULPW[4] : PULPW[1]);
-      }
+      const c = gougeColour(gougeAt(rakes, x, y), x, y);
+      if (c) px.set(i, j, c);
     }
   return { px, ax: FLOOR.ax, ay: FLOOR.ay };
+}
+
+/** THE LINE AS THE GAME LAYS IT: in each dot, red: when the nib comes to it (0 to 255 over the last of the line, from `s0` of its length; what was
+ *  there before, 0), green: its shade (INK_SHADES), and whether it is there. */
+export const INK_SHADES = [INK[1], INK[2], '#454258', '#a9aebf'];
+export function inkForGame(who: HeroOf, s0: number): { px: Px; nib: [number, number, number][] } {
+  const whole = inkLine(who).px;
+  const when = new Uint8Array(FLOOR.w * FLOOR.h).fill(255);
+  const nib: [number, number, number][] = [];
+  for (const q of lineOf(who, 0.35, INKED.flat)) {
+    const v = Math.max(0, Math.min(255, Math.round(((q.s - s0) / (1 - s0)) * 255)));
+    const cx = (q.x - INKED.mid[0]) * INKED.k + FLOOR.ax;
+    const cy = (q.y - INKED.mid[1] * INKED.flat) * INKED.k + FLOOR.ay;
+    if (q.s >= s0 && (nib.length === 0 || q.s - nib[nib.length - 1][0] * (1 - s0) - s0 > (1 - s0) / 90)) nib.push([(q.s - s0) / (1 - s0), cx - FLOOR.ax, cy - FLOOR.ay]);
+    const r = Math.max(0.75, q.r * INKED.k * 1.12) + 0.6;
+    for (let j = Math.floor(cy - r); j <= cy + r; j++)
+      for (let i = Math.floor(cx - r); i <= cx + r; i++) {
+        if (i < 0 || j < 0 || i >= FLOOR.w || j >= FLOOR.h || Math.hypot(i + 0.5 - cx, j + 0.5 - cy) > r) continue;
+        const at = j * FLOOR.w + i;
+        if (v < when[at]) when[at] = v;
+      }
+  }
+  const px = new Px(FLOOR.w, FLOOR.h);
+  const shades = INK_SHADES.map((c) => parseInt(c.slice(1, 3), 16));
+  for (let at = 0; at < when.length; at++) {
+    if (!whole.d[at * 4 + 3]) continue;
+    const g = shades.indexOf(whole.d[at * 4]);
+    px.d.set([when[at], Math.max(0, g) * 80, 0, 255], at * 4);
+  }
+  return { px, nib };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -406,7 +438,9 @@ export function shavings(px: Px, ax: number, ay: number, curls: readonly Curl[])
         z[at] = near;
         kind[at] = n + 1;
         const edge = Math.abs(u) > broad - 0.8;
-        px.set(x, y, out ? (lit > 0.95 ? '#8b8fa4' : lit > 0.84 ? INK[4] : lit > 0.45 ? INK[3] : lit > 0 ? INK[2] : INK[1]) : edge ? INK[1] : lit < -0.6 ? PULPW[2] : lit < 0 ? PULPW[1] : PULPW[0]);
+        // (the floor's top, black and wet, is on the inside of the roll; outside, the pulp it was torn off with, stained through)
+        const torn = lumps(i * 0.5 + 40 * q.long, u * 2, 3, 113);
+        px.set(x, y, edge ? (torn > 0.6 ? PULPW[2] : INK[0]) : out ? (lit > 0.8 ? INK[3] : lit > 0.3 || torn > 0.74 ? INK[2] : INK[1]) : lit < -0.82 ? '#a9aebf' : lit < -0.5 ? INK[4] : lit < 0 ? INK[2] : INK[0]);
       }
     }
   });
@@ -421,187 +455,407 @@ export function shavings(px: Px, ax: number, ay: number, curls: readonly Curl[])
 }
 
 // ---------------------------------------------------------------------------------------------
-// THE GREAT MOMENT
+// ITS TIMES (seconds from the first picture), read by the game too (tools/bake_pair_entrance.ts writes them out)
 
-/** Its own floor point as it comes up, from the drawing's middle (dots): under the crown of his head. */
-export const HOLE: [number, number] = [38, -90];
+/** The nib on the last of the line, from S0 of its length to its end; lifted; the drop on the floor; the heron stood back. */
+export const S0 = 0.86;
+export const WROTE = 2.3;
+export const LIFTED = 2.75;
+export const DROP = 3.0;
+export const BACK = 3.95;
+/** Under the head the floor gives; and by its own clock from then: up; the three rakes [from, to]; done. */
+export const HEAVE = 4.05;
+export const UP = 0.6;
+export const RAKES: readonly [number, number][] = [[0.85, 1.1], [1.45, 1.7], [2.15, 2.7]];
+export const RAKED = 2.95;
+/** The cut to the wide picture; they turn to him; its claws knock, and knock; they stand as their fight has them. */
+export const CUT = HEAVE + RAKED;
+export const TURN = CUT + 0.4;
+export const TURNED_BY = TURN + 0.5;
+export const KLAK: readonly [number, number] = [TURNED_BY + 0.2, TURNED_BY + 0.52];
+export const SETTLE = KLAK[1] + 0.45;
+export const STOOD = SETTLE + 0.4;
+export const LONG = STOOD + 0.35;
+
+// ---------------------------------------------------------------------------------------------
+// THE GREAT MOMENT: up behind his head, and three rakes down through it
+
+/** Each face's middle, on the sheet as it lies there (pair_portraits.ts TURNED); the floor breaks so far over it (dots). */
+const FACE: Record<HeroOf, [number, number]> = { warrior: [72, 44], ranger: [112, 62], mage: [86, 70], warlock: [106, 66], tinkerer: [90, 58], brawler: [90, 50] };
+export const holeOf = (who: HeroOf): [number, number] => {
+  const [x, y] = toFloor(...FACE[who]);
+  return [Math.round(x), Math.round(y - 42)];
+};
 const RX = 60;
 const RY = 19;
-/** It comes up at us bigger than it stands: so much, as it breaks the floor; its own size again by the time it is on its feet. */
+/** It comes up at us bigger than it stands (this one shot; its own size from the cut on). */
 export const BIG = 1.4;
-/** ITS CLAWS UP OUT OF THE FLOOR, raking inward: `k` 0 as they are set, 1 as they meet. Its fore end out of the hole, its nose up, both arms
- *  thrown wide over the broken edge and bent in like a crab's, each claw's broad side full on us and its points in the floor. */
-export function raking(k: number): SrPose {
-  const S = R.standPose(0.4);
-  const P: SrPose = { ...S, x: -4, y: 0, z: 21, pitch: -12, yaw: 0, roll: 0, open: [0.85, 0.85], glint: 0, eyes: 1.5, stalk: 10, chips: [], flares: [], ants: [[[74, 30], [80, 36], [74, 12], [60, -14]], [[80, 28], [86, 32], [80, 14], [62, -8]]] };
+
+/** ITS POSE AS IT RAKES, `t` seconds from the floor's giving. The body does it: up out of the hole and back, then its whole fore end thrown down
+ *  and forward with each blow; the claws last and furthest, broad side to us, their points in the floor from the blow's start to its end. */
+export function rakingAt(t: number): SrPose {
+  const S = R.standPose(0.4 + 0.35 * t);
+  const [[a0, a1], [b0, b1], [c0, c1]] = RAKES;
+  const P: SrPose = {
+    ...S,
+    x: R.KN(t, [[0, -14], [0.5, -6], [a0, -10], [a1, 4, 'in'], [b0, -10], [b1, 8, 'in'], [c0, -10], [c1, 8], [RAKED, 4]]),
+    y: R.KN(t, [[0, 0], [b1, 0], [c0, 20], [c1, -4], [RAKED, -4]]),
+    z: R.KN(t, [[0, -46], [0.36, 28, 'out'], [0.6, 22], [a0, 27], [a1, 15, 'in'], [b0, 27], [b1, 14, 'in'], [c0, 28], [c1, 14], [RAKED, 16]]),
+    pitch: R.KN(t, [[0, -44], [0.45, -16], [a0, -24], [a1, -2, 'in'], [b0, -24], [b1, 0, 'in'], [c0, -24], [c1, 0], [RAKED, -6]]),
+    yaw: R.KN(t, [[0, 0], [b1, 0], [c0, 16], [c1, -8], [RAKED, -6]]),
+    roll: 0,
+    glint: 0,
+    eyes: 1.5,
+    stalk: 10,
+    chips: [],
+    flares: [],
+    ants: [[[74, 30], [80, 36], [74, 12], [60, -14]], [[80, 28], [86, 32], [80, 14], [62, -8]]],
+  };
+  // (its right claw a little behind its left, so that the two are never one machine)
   const hands: V3[] = [];
   const grips: R.Grip[] = [];
+  const open: number[] = [];
   for (const side of [1, -1]) {
-    // (its left claw a little ahead of its right)
-    const q = sm(k + (side > 0 ? 0.08 : -0.08));
-    const hand: V3 = [56 + 8 * q, side * (86 - 38 * q), 29 - 3 * q];
-    const down = 0.62;
+    const u = t;
+    const at: V3 =
+      side > 0
+        ? R.KV(u, [[0, [24, 14, -44]], [0.3, [38, 58, 58], 'out'], [0.58, [50, 92, 40], 'in'], [a0, [47, 96, 44]], [a1, [53, 30, 30], 'in'], [b0 - 0.05, [58, 88, 56]], [b0, [78, 92, 46]], [b1, [84, 56, 30], 'in'], [c0 - 0.08, [50, 104, 58]], [c0, [58, 112, 44]], [c1, [98, 30, 30], 'in'], [RAKED, [98, 28, 30]]])
+        : R.KV(u, [[0, [24, 14, -44]], [0.36, [38, 58, 56], 'out'], [0.64, [50, 90, 40], 'in'], [a0, [47, 94, 44]], [a1, [55, 60, 30], 'in'], [b0 - 0.05, [58, 86, 54]], [b0, [80, 90, 46]], [b1, [90, 28, 30], 'in'], [c0 - 0.08, [54, 76, 52]], [c0, [68, 80, 44]], [c1, [72, 58, 30], 'in'], [RAKED, [72, 57, 30]]]);
+    const down = R.KN(u, [[0, -0.6], [0.3, -0.35], [0.58, 0.55], [a0, 0.6], [a1, 0.66], [b0 - 0.05, 0.2], [b0, 0.6], [b1, 0.66], [c0 - 0.08, 0.2], [c0, side > 0 ? 0.9 : 0.62], [c1, 0.66], [RAKED, 0.66]]);
     const level = Math.sqrt(1 - down * down);
-    const up: V3 = norm([EYE[1], 0, EYE[2]]);
-    // (the way it points, in the plane that is broad to us: inward, and down it)
+    const up: V3 = [EYE[1], 0, EYE[2]];
     const fwd = norm(add(mul([0, -side, 0], level), mul([EYE[2], 0, -EYE[1]], down)));
+    let hand: V3 = [at[0], side * at[1], at[2]];
+    // (from a blow's start to its end its lower point is on the floor)
+    const on = RAKES.some(([f, g]) => u >= f - 0.001 && u <= g + 0.001) || u > c1;
+    const spread = 0.85 - 0.25 * (on ? 1 : 0);
+    const grip = (h: V3): R.Grip => ({ elbow: ownOf(P, [h[0] * 0.5 + 6, side * (Math.abs(h[1]) * 0.6 + 8), Math.max(12, h[2] * 0.5 + 36)]), fwd: ownWay(P, fwd), up: ownWay(P, up) });
+    if (on) {
+      const inward = norm(cross(mul(up, side), fwd));
+      const root = add(hand, mul(fwd, 19 * 0.78));
+      const fix = add(add(root, mul(fwd, 26)), mul(inward, 2.2));
+      const mov = add(add(root, mul(inward, -3.2)), mul(norm(add(fwd, mul(inward, -0.3 - 1.2 * spread))), 26 * 0.95));
+      hand = [hand[0], hand[1], hand[2] + 0.8 - Math.min(fix[2], mov[2])];
+    }
     hands.push(ownOf(P, hand));
-    grips.push({ elbow: ownOf(P, [34, side * (60 - 14 * q), 50]), fwd: ownWay(P, fwd), up: ownWay(P, up) });
+    grips.push(grip(hand));
+    open.push(spread);
   }
   P.hands = [hands[0], hands[1]];
+  P.open = [open[0], open[1]];
   P.grip = [grips[0], grips[1]];
   return P;
 }
-/** Its claws' points on the floor (dots from its floor point), left then right, the fixed finger then the moving one. */
-export function tipsOf(P: SrPose, turn = 0): [number, number][] {
+/** Its claws' points over the floor (dots from its floor point): of its left claw, then its right, the fixed finger's and the moving one's. */
+export function tipsOf(P: SrPose): [number, number][] {
   const st = stage('front', 0, 0, CAN);
   return bitsOf(R.scraperBits, P)
     .filter((b) => /^(fixed|moving)/.test(b.piece))
     .map((b) => {
       const q = (b.shape as { b: V3 }).b;
-      const [x, y] = st.at(mul(spun([q[0], q[1], 0], facing(turn)), BIG));
+      const [x, y] = st.at(mul(spun([q[0], q[1], 0], facing(0)), BIG));
       return [x, y] as [number, number];
     });
 }
-export function breaking(k: number): { under: Held; claws: Held } {
-  const P = raking(k);
-  const all = bitsOf(R.scraperBits, P);
-  const arms = all.filter((b) => b.part.startsWith('arm'));
-  const body = all.filter((b) => !b.part.startsWith('arm') && !b.part.startsWith('leg') && b.part !== 'tail');
+
+/** ITS ARMS, SEEN SO NEAR: hoops of old page round them with dark seams between, rags of written paper pasted on, bristles, spines along the
+ *  claws, and each finger's inner edge worn to a blade. Laid over its own solids, for this one shot. */
+function dressed(bits: readonly Bit[], big = 1): Bit[] {
+  const out: Bit[] = bits.slice();
+  for (const i of [0, 1]) {
+    const part = `arm${i}`;
+    const rod = (re: RegExp): { a: V3; b: V3 } => (bits.find((q) => q.part === part && re.test(q.piece)) as Bit).shape as { a: V3; b: V3 };
+    const palm = (bits.find((q) => q.part === part && /^palm\d/.test(q.piece)) as Bit).shape as { c: V3; ax: readonly [V3, V3, V3] };
+    const { a: sh, b: el } = rod(/^upper/);
+    const wr = rod(/^fore/).b;
+    const ha = palm.c;
+    const hoops = (a: V3, b: V3, n: number, r0: number, r1: number, ink: boolean): void => {
+      const f = norm(sub(b, a));
+      const s = norm(cross(f, Math.abs(f[2]) > 0.92 ? [1, 0, 0] : [0, 0, 1]));
+      const t = cross(s, f);
+      const L = Math.hypot(...sub(b, a));
+      for (let j = 0; j < n; j++) {
+        const k = (j + 0.5) / n;
+        const r = (r0 + (r1 - r0) * k) * (0.94 + 0.12 * hash(j + i * 7, 1, 141)) * (0.6 + 0.4 * big);
+        const c = lerpV(a, b, k);
+        const half = (L / n) * 0.56;
+        // (fuller at its fore end, so that each laps the next)
+        out.push({ part, piece: `hoop${ink ? 'f' : 'u'}${j}`, shape: { k: 'rod', a: add(c, mul(f, -half)), b: add(c, mul(f, half * 0.8)), ra: r * 0.84, rb: r, ramp: ink ? INK : SODDEN } });
+        for (let m = -3; m <= 3; m++) {
+          const g = m * 0.42;
+          const rim = add(add(c, mul(f, half * 0.95)), add(mul(add(mul(t, Math.cos(g)), mul(s, Math.sin(g))), r * 1.02), [0, 0, 0]));
+          out.push({ part, piece: 'seam', shape: { k: 'mote', p: add(rim, [0.8, 0, 0]), c: ink ? '#5c5670' : '#1b1a19', size: 2 } });
+        }
+        // (a rag of page pasted on every other one)
+        if (!ink) {
+          const face = norm(add([EYE[1], 0, EYE[2]], mul(t, 0.6)));
+          const u = norm(cross(face, f));
+          out.push({ part, piece: `rag${j}`, shape: { k: 'panel', c: add(c, mul(face, r * 0.96)), u: mul(f, half * 0.95), v: mul(u, r * 0.8 * (j % 2 ? 1 : 0.7)), skin: leafSkin(940 + j + i * 9, half * 0.95, r * 0.8, j % 2 ? SODDEN : ['#34322e', '#5a564c', '#827c6c', '#a29a86', '#bdb5a0']) } });
+        }
+        // (bristles, along its under side and its outer one)
+        for (let m = 0; m < 3; m++) {
+          const g = Math.PI * (0.55 + 0.45 * m) + hash(j * 3 + m, i, 142);
+          const o = add(mul(t, Math.cos(g)), mul(s, Math.sin(g)));
+          const at = add(add(c, mul(f, (m - 1) * half * 0.5)), mul(o, r * 0.9));
+          out.push({ part, piece: 'bristle', shape: { k: 'rod', a: at, b: add(at, add(mul(o, (4.5 + 3 * hash(j, m, 143)) * big), mul(f, -2))), ra: 0.85, rb: 0.3, ramp: ink ? INK : PULPG } });
+        }
+      }
+    };
+    hoops(sh, lerpV(sh, el, 0.94), 5, 5.4, 6.0, false);
+    hoops(lerpV(el, wr, 0.1), wr, 3, 6.0, 7.2, true);
+    // (spines along the claw's back edge)
+    const f = norm(palm.ax[0]);
+    const inw = norm(palm.ax[1]);
+    const up = norm(palm.ax[2]);
+    for (let m = 0; m < 5; m++) {
+      const k = -0.75 + 0.36 * m;
+      const at = add(add(ha, mul(f, 19 * k)), mul(inw, -11 * Math.sqrt(1 - k * k) * 0.94));
+      out.push({ part, piece: 'spine', shape: { k: 'rod', a: at, b: add(at, mul(add(mul(inw, -4.6), mul(f, 2.5)), big)), ra: 1.8, rb: 0.4, ramp: INK } });
+    }
+    // (the blades: a thin worn edge along each finger, toward the other)
+    const rods = bits.filter((b) => b.part === part && /^(fixed|moving)/.test(b.piece)).map((b) => b.shape as { a: V3; b: V3 });
+    rods.forEach((q, n) => {
+      const other = rods[1 - n];
+      const along = norm(sub(q.b, q.a));
+      const to = sub(lerpV(other.a, other.b, 0.6), lerpV(q.a, q.b, 0.6));
+      const toward = norm(sub(to, mul(along, dot(to, along))));
+      const L = Math.hypot(...sub(q.b, q.a));
+      const wide = 3.1 * big;
+      const edge: PanelSkin = (a, b) => {
+        // (a: along the finger, b: out from it; worn: nicks in it, thinner to its point)
+        const k = (a + L / 2) / L;
+        const reach = wide * (1.02 - 0.75 * k) - 1.3 * (hash(Math.floor((a + L) / 2.2), n + i * 2, 144) > 0.72 ? 1 : 0);
+        if (b > reach) return null;
+        return b > reach - 0.9 ? '#e6eaf2' : b > reach - 2 ? '#9aa2b2' : '#5a6272';
+      };
+      const mid = add(lerpV(q.a, q.b, 0.5), mul(toward, 2.7 * big));
+      out.push({ part, piece: `blade${n}`, shape: { k: 'panel', c: add(add(mid, mul(toward, 0)), mul(up, 0.6)), u: mul(along, L / 2), v: mul(toward, wide), skin: edge } });
+    });
+  }
+  return out;
+}
+/** THE HOLE, and the floor thrown up round it, `u` 0 whole to 1 broken. With it, `mid`, what is in the hole (cut at its near lip), or nothing. */
+function broken(u: number, inside: Px | null): Px {
   const px = new Px(CAN.w, CAN.h);
-  // the hole: the dark under the floor
+  const w = RX * (0.35 + 0.65 * u);
+  const h = RY * (0.35 + 0.65 * u);
   for (let y = -RY; y <= RY; y++)
     for (let x = -RX; x <= RX; x++) {
-      const r = Math.hypot(x / RX, y / RY) + 0.16 * (lumps(x, y * 2, 12, 91) - 0.5);
+      const r = Math.hypot(x / w, y / h) + 0.16 * (lumps(x, y * 2, 12, 91) - 0.5);
       if (r < 1) px.set(CAN.ax + x, CAN.ay + y, r > 0.86 && y < 0 ? '#3f3c3a' : y < -8 ? '#1a181a' : '#0c0b0e');
     }
-  // the slabs thrown up behind it and round its sides, then it, then those before it
   const back: Bit[] = [];
   const fore: Bit[] = [];
   for (let i = 0; i < 15; i++) {
     const a = (i / 15) * 360 + 8 * (hash(i, 1, 92) - 0.5);
     const c = Math.cos(a * D);
     const s = Math.sin(a * D);
-    // (x toward us, y to its left: the screen's right)
     const front = c > 0.1;
     const big = 0.8 + 0.6 * hash(i, 2, 92);
-    const at: V3 = [c * (RY * 2 / ACROSS) * 1.12, (s * RX * 1.08) / ACROSS, (front ? 3.5 : 8) + 5 * hash(i, 3, 92)];
-    slab(front ? fore : back, `slab${i}`, at, 11 * big, 9 * big, 5, a + 40 * (hash(i, 4, 92) - 0.5), front ? 24 + 22 * hash(i, 5, 92) : 40 + 26 * hash(i, 5, 92), a + 180, i);
+    const lift = sm(u * 1.3 - 0.3 * hash(i, 6, 92));
+    const at: V3 = [c * ((h * 2) / ACROSS) * 1.12, (s * w * 1.08) / ACROSS, -2 + ((front ? 5.5 : 10) + 5 * hash(i, 3, 92)) * lift];
+    slab(front ? fore : back, `slab${i}`, at, 11 * big, 9 * big, 5, a + 40 * (hash(i, 4, 92) - 0.5), (front ? 24 + 22 * hash(i, 5, 92) : 40 + 26 * hash(i, 5, 92)) * lift, a + 180, i);
   }
   over(px, painted(back, 0, [0, 0, 0], null).px);
-  const wet: Bit[] = body.slice();
-  for (let i = 0; i < 7; i++) strand(wet, 'body', R.worldOf(P, [18 - 5 * i + 9, (i % 2 ? 1 : -1) * (12 - i * 0.4), -1]), 9 + 8 * hash(i, 6, 92), i);
-  hung(wet, 'body', R.worldOf(P, [12, 13, 5]), 6, 9, [0, 1, 0.2], 1);
-  hung(wet, 'body', R.worldOf(P, [2, -14, 4]), 7, 10, [0.3, 1, 0], 2);
-  const B = painted(wet, 0, [P.x, P.y, P.z], ENEMY_RIM, BIG).px;
-  for (let y = 0; y < B.h; y++)
-    for (let x = 0; x < B.w; x++) {
-      const u = (x - CAN.ax) / RX;
-      const lip = Math.abs(u) < 1 ? RY * Math.sqrt(1 - u * u) : 0;
-      if (y - CAN.ay > lip - 2) B.d[(y * B.w + x) * 4 + 3] = 0;
-    }
-  over(px, B);
+  if (inside) {
+    for (let y = 0; y < inside.h; y++)
+      for (let x = 0; x < inside.w; x++) {
+        const q = (x - CAN.ax) / w;
+        const lip = Math.abs(q) < 1 ? h * Math.sqrt(1 - q * q) : 0;
+        if (y - CAN.ay > lip - 2) inside.d[(y * inside.w + x) * 4 + 3] = 0;
+      }
+    over(px, inside);
+  }
   over(px, painted(fore, 0, [0, 0, 0], null).px);
-  const claws: Bit[] = arms.slice();
+  return px;
+}
+const held = (px: Px): Held => ({ px, ax: CAN.ax, ay: CAN.ay });
+export const holeAlone = (): Held => held(broken(1, null));
+/** Its body in the hole, `t` from the floor's giving; and its arms over it (the shavings go between the two). */
+export function bodyAt(t: number): Held {
+  const P = rakingAt(t);
+  const body = bitsOf(R.scraperBits, P).filter((b) => !b.part.startsWith('arm') && !b.part.startsWith('leg') && b.part !== 'tail');
+  for (let i = 0; i < 7; i++) strand(body, 'body', R.worldOf(P, [18 - 5 * i + 9, (i % 2 ? 1 : -1) * (12 - i * 0.4), -1]), 9 + 8 * hash(i, 6, 92), i);
+  hung(body, 'body', R.worldOf(P, [12, 13, 5]), 6, 9, [0, 1, 0.2], 1);
+  hung(body, 'body', R.worldOf(P, [2, -14, 4]), 7, 10, [0.3, 1, 0], 2);
+  return held(broken(sm(t / 0.34), painted(body, 0, [P.x, P.y, P.z], ENEMY_RIM, BIG).px));
+}
+export function armsAt(t: number): Held {
+  const P = rakingAt(t);
+  const arms = dressed(bitsOf(R.scraperBits, P).filter((b) => b.part.startsWith('arm')));
   P.hands.forEach((h, i) => {
     const w = R.worldOf(P, h);
     const G = (P.grip as [R.Grip, R.Grip])[i];
-    const o = R.worldOf(P, [0, 0, 0]);
-    const f = sub(R.worldOf(P, G.fwd), o);
-    for (let j = 0; j < 4; j++) strand(claws, `arm${i}`, add(w, add(mul(f, -14 + 11 * j), [2, 0, -7])), 7 + 9 * hash(i * 9 + j, 7, 92), 20 + i * 5 + j);
+    const f = ownWayBack(P, G.fwd);
+    for (let j = 0; j < 4; j++) strand(arms, `arm${i}`, add(w, add(mul(f, -14 + 11 * j), [2, 0, -7])), 6 + 9 * hash(i * 9 + j, 7, 92) * (1 - 0.25 * t), 20 + i * 5 + j);
     const e = R.worldOf(P, G.elbow);
     const sh = R.worldOf(P, [26, i ? -10 : 10, -3]);
-    hung(claws, `arm${i}`, add(lerpV(e, w, 0.3), [5, 0, 0]), 6, 9, [0, 1, 0], 5 + i);
-    hung(claws, `arm${i}`, add(lerpV(sh, e, 0.72), [4, 0, 2]), 7, 11, sub(e, sh), 7 + i);
-    hung(claws, `arm${i}`, add(lerpV(sh, e, 0.36), [4, 0, 2]), 5, 7, sub(e, sh), 9 + i);
+    hung(arms, `arm${i}`, add(lerpV(sh, e, 0.72), [4, 0, 1]), 6, 9, sub(e, sh), 7 + i);
+    hung(arms, `arm${i}`, add(lerpV(sh, e, 0.3), [4, 0, 1]), 4, 6, sub(e, sh), 9 + i);
   });
-  const c = painted(claws, 0, [P.x, P.y, P.z], ENEMY_RIM, BIG).px;
-  return { under: { px, ax: CAN.ax, ay: CAN.ay }, claws: { px: c, ax: CAN.ax, ay: CAN.ay } };
+  const px = painted(arms, 0, [P.x, P.y, P.z], ENEMY_RIM, BIG).px;
+  // (what of them is still under the floor: cut at the hole's near lip)
+  if (t < 0.24)
+    for (let y = 0; y < px.h; y++)
+      for (let x = 0; x < px.w; x++) {
+        const q = (x - CAN.ax) / RX;
+        const lip = Math.abs(q) < 1 ? RY * Math.sqrt(1 - q * q) : 0;
+        if (y - CAN.ay > lip - 2) px.d[(y * px.w + x) * 4 + 3] = 0;
+      }
+  return held(px);
+}
+function ownWayBack(P: SrPose, v: V3): V3 {
+  return sub(R.worldOf(P, v), R.worldOf(P, [0, 0, 0]));
 }
 
-/** The first two blows of the three (Klak. Klak.), before this one: a claw's two points across his face from either side. */
-const across = (x0: number, y0: number, x1: number, y1: number, bow: number, r: number, seed: number): Rake => ({
-  pts: Array.from({ length: 9 }, (_, i): [number, number] => [x0 + ((x1 - x0) * i) / 8, y0 + ((y1 - y0) * i) / 8 + bow * Math.sin((Math.PI * i) / 8)]),
-  r,
-  seed,
-});
-const FIRST: Rake[] = [across(-52, -62, 88, -34, 9, 6, 121), across(-46, -44, 74, -16, 9, 5, 122), across(136, -40, 10, -6, 8, 6, 123), across(128, -20, 22, 10, 8, 5, 124)];
-/** The furrows its claws have cut by `k`, over the floor (dots from the drawing's middle). */
-export function furrows(k: number): Rake[] {
-  const steps = 7;
-  const at = Array.from({ length: steps }, (_, i) => tipsOf(raking((k * i) / (steps - 1))));
-  const now = [0, 1, 2, 3].map((n): Rake => {
-    const out = n < 2 ? 1 : -1;
-    const pts = at.map((t): [number, number] => [t[n][0] + HOLE[0], t[n][1] + HOLE[1]]);
-    return { pts: [[pts[0][0] + out * 13, pts[0][1] - 5], ...pts], r: n % 2 ? 7 : 8, seed: 100 + n };
+/** THE FURROWS of the three rakes, from its claws' own points, with when each dot of them is cut. From its floor point, on a picture GOUGE. */
+export const GOUGE = { w: 380, h: 170, ax: 190, ay: 30 } as const;
+export function furrows(): { px: Px; when: Px } {
+  const px = new Px(GOUGE.w, GOUGE.h);
+  const when = new Px(GOUGE.w, GOUGE.h);
+  RAKES.forEach(([f, g], n) => {
+    const steps = 9;
+    const at = Array.from({ length: steps }, (_, i) => tipsOf(rakingAt(f + ((g - f) * i) / (steps - 1))));
+    for (const q of [0, 1, 2, 3]) {
+      const rake: Rake = { pts: at.map((t): [number, number] => t[q]), r: q % 2 ? 8 : 9, seed: 160 + n * 4 + q };
+      for (let j = 0; j < GOUGE.h; j++)
+        for (let i = 0; i < GOUGE.w; i++) {
+          const x = i - GOUGE.ax;
+          const y = j - GOUGE.ay;
+          const k = gougeAt([rake], x, y);
+          const c = gougeColour(k, x, y);
+          if (!c) continue;
+          const o = (j * GOUGE.w + i) * 4;
+          // (a lip never laid over a furrow cut before)
+          if (px.d[o + 3] && k.k === 0) continue;
+          // (when: how far along its way this dot is, of the blow's time; the points come fast at first and slower)
+          let best = Infinity;
+          let far = 0;
+          rake.pts.forEach(([a, b], m) => {
+            const d = Math.hypot(x - a, (y - b) * 1.7);
+            if (d < best) {
+              best = d;
+              far = m / (steps - 1);
+            }
+          });
+          const w = Math.round(((f + (g - f) * far) / 3) * 255);
+          px.set(i, j, c);
+          const had = when.d[o + 3] ? when.d[o] : 255;
+          const v = Math.min(had, w);
+          when.d.set([v, v, v, 255], o);
+        }
+    }
   });
-  return [FIRST[0], FIRST[1], ...now];
-}
-/** What comes up before its points, by `k`: the line and the pulp under it in long wet curls; and the scraps thrown over. */
-export function curling(k: number): Held {
-  const px = new Px(CAN.w, CAN.h);
-  const curls: Curl[] = [];
-  tipsOf(raking(k)).forEach(([x, y], n) => {
-    const inw = n < 2 ? -1 : 1;
-    const X = x / ACROSS;
-    const Y = (y * 2) / ACROSS;
-    const big = 0.5 + 0.5 * k;
-    const low = n % 2 === 0;
-    curls.push({ at: [X + inw * 2, Y + 2, 0.5], way: [inw, low ? 0.7 : 0.25, 0], up: [-inw * 0.1, 0.2, 1], long: (low ? 118 : 100) * big, broad: low ? 6 : 5, round: low ? 540 : 470, from: 30 });
-    curls.push({ at: [X - inw * 16, Y + 5, 0.5], way: [-inw * 0.5, 0.8, 0.3], up: [-inw * 0.2, 0, 1], long: 58 * big, broad: 4, round: 430, from: 20 });
-  });
-  // (scraps of it thrown over and coming down)
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * Math.PI * 2 + hash(i, 1, 111);
-    const far = 30 + 62 * hash(i, 2, 111);
-    curls.push({ at: [Math.cos(a) * far * 0.8, 112 + Math.sin(a) * far * 0.6, 10 + 30 * hash(i, 3, 111)], way: norm([Math.cos(a), 0.5, 0.7 - hash(i, 4, 111)]), up: [hash(i, 9, 111) - 0.5, 0.3, 1], long: 24 + 26 * hash(i, 5, 111), broad: 2.4 + 1.4 * hash(i, 6, 111), round: 260 + 240 * hash(i, 7, 111) });
-  }
-  shavings(px, CAN.ax, CAN.ay, curls);
-  return { px, ax: CAN.ax, ay: CAN.ay };
+  return { px, when };
 }
 
-/** THE SCRAPER, up, where the drawing was: turned `turn` to the screen's left, its claws open before it, wet paper hanging off it. */
-export function risen(turn: number, headTo = 0): Held {
-  const S = R.standPose(0.5);
-  const P: SrPose = { ...S, z: S.z + 3, pitch: -6, yaw: headTo, open: [0.5, 0.95], eyes: 1.5, stalk: 14, chips: [], hands: [[72, 27, 13], [54, -36, 47]] };
-  const bits = bitsOf(R.scraperBits, P);
-  for (let i = 0; i < 6; i++) strand(bits, 'body', R.worldOf(P, [26 - 9 * i, i % 2 ? 13 : -13, -2]), 8 + 5 * hash(i, 8, 92), 40 + i);
-  hung(bits, 'body', R.worldOf(P, [14, 13, 5]), 6, 8, [1, 0.2, 0], 11);
-  hung(bits, 'body', R.worldOf(P, [-6, 13, 6]), 7, 8, [1, 0, 0], 12);
-  hung(bits, 'tail', R.worldOf(P, [-40, 12, 3]), 6, 8, [1, 0, 0], 13);
-  P.hands.forEach((h, i) => {
-    for (let j = 0; j < 3; j++) strand(bits, `arm${i}`, R.worldOf(P, add(h, [-8 + 10 * j, 0, -7])), 6 + 7 * hash(i * 7 + j, 9, 92), 50 + i * 4 + j);
-    hung(bits, `arm${i}`, R.worldOf(P, add(h, [-14, 0, 2])), 5, 9, [1, 0, 0], 15 + i);
-  });
-  return { px: painted(bits, turn, [P.x, P.y, P.z]).px, ax: CAN.ax, ay: CAN.ay };
-}
-/** WHAT IS LEFT: the whole of it raked over, from every side. */
-export function scraped(): Rake[] {
-  const out: Rake[] = [...furrows(1)];
-  for (let i = 0; i < 13; i++) {
-    // (two points to a blow, each its own way over the floor, crossing the ones before; the fewest where there was least to scrape)
-    const x = -92 + 196 * hash(i, 1, 131);
-    const y = -70 + (i / 12) * 150 + 16 * (hash(i, 2, 131) - 0.5);
-    const a = (hash(i, 3, 131) - 0.5) * 1.5 + (i % 2 ? 0.25 : -0.25);
-    const half = 34 + 44 * hash(i, 4, 131);
+// ---------------------------------------------------------------------------------------------
+// THE THREE SHAVINGS
+
+const CURL = { w: 200, h: 150, ax: 100, ay: 110 } as const;
+const curlOf = (c: Curl[]): Held => {
+  const px = new Px(CURL.w, CURL.h);
+  shavings(px, CURL.ax, CURL.ay, c);
+  return { px, ax: CURL.ax, ay: CURL.ay };
+};
+/** Rolled up before a claw that goes to the screen's right (`way` 1) or left (-1), `k` how much of it is up. */
+export const rolled = (way: number, k: number): Held => curlOf([{ at: [0, 0, 0.5], way: [way, 0.12, 0], up: [0, 0, 1], long: 24 + 150 * k, broad: 6.5, round: 180 + 520 * k, from: 28 }]);
+/** Sprung off and turning over in the air, `k` once round. */
+export const flung = (k: number): Held => curlOf([{ at: [0, 0, 34], way: [Math.cos(k * 2 * Math.PI), 0.35, Math.sin(k * 2 * Math.PI)], up: [-Math.sin(k * 2 * Math.PI), 0.2, Math.cos(k * 2 * Math.PI)], long: 172, broad: 6, round: 640, from: 0 }]);
+/** Come down, and slowly uncoiling, `k` 0 to 1. */
+export const lain = (way: number, k: number): Held => curlOf([{ at: [-way * (18 + 26 * k), 0, 0.5], way: [way, 0.25, 0], up: [0, 0, 1], long: 165, broad: 6, round: 640 - 330 * k, from: 4 }]);
+/** Small torn scraps of it. */
+export const scrap = (i: number): Held => curlOf([{ at: [0, 0, 8], way: [1, 0.4, 0.3], up: [0.2, 0.2, 1], long: 13 + 5 * i, broad: 2.4, round: 200 + 40 * i, from: 30 * i }]);
+
+/** WHAT IS LEFT, at the cut: the whole of it raked over, from every side. */
+export function scraped(who: HeroOf): Rake[] {
+  const out: Rake[] = [];
+  const [hx, hy] = holeOf(who);
+  for (let i = 0; i < 15; i++) {
+    // (two points to a blow, each its own way over the floor; most where his face was)
+    const x = i < 6 ? hx + 70 * (hash(i, 1, 131) - 0.5) : -92 + 196 * hash(i, 1, 131);
+    const y = i < 6 ? hy + 34 + i * 9 : -76 + ((i - 6) / 8) * 158 + 14 * (hash(i, 2, 131) - 0.5);
+    const a = (hash(i, 3, 131) - 0.5) * 1.3 + (i % 2 ? 0.25 : -0.25);
+    const half = 44 + 40 * hash(i, 4, 131);
     const [dx, dy] = [Math.cos(a) * half, Math.sin(a) * half * 0.6];
     const wide = 10 + 4 * hash(i, 5, 131);
-    for (const n of [0, 1]) out.push(across(x - dx - n * Math.sin(a) * wide, y - dy + n * Math.cos(a) * wide, x + dx - n * Math.sin(a) * wide, y + dy + n * Math.cos(a) * wide, 16 * (hash(i, 6, 131) - 0.4), 5.5 + 2.5 * hash(i, 7 + n, 131), 140 + i * 2 + n));
+    const bow = 16 * (hash(i, 6, 131) - 0.4);
+    for (const n of [0, 1]) {
+      const [ox, oy] = [-n * Math.sin(a) * wide, n * Math.cos(a) * wide];
+      out.push({ pts: Array.from({ length: 9 }, (_, m): [number, number] => [x - dx + ox + (dx * m) / 4, y - dy + oy + (dy * m) / 4 + bow * Math.sin((Math.PI * m) / 8)]), r: 5.5 + 2.5 * hash(i, 7 + n, 131), seed: 140 + i * 2 + n });
+    }
   }
   return out;
 }
-/** The shavings come to rest over the floor, some still coming down (`fall` 0 none, 1 all of them high). On the floor's own picture. */
-export function strewn(fall: number): Held {
-  const px = new Px(FLOOR.w, FLOOR.h + 60);
-  const curls: Curl[] = [];
-  for (let i = 0; i < 17; i++) {
-    const a = i * 2.4;
-    const far = Math.sqrt((i + 1.5) / 18);
-    const up = i % 3 === 0 ? fall * (24 + 60 * hash(i, 1, 132)) : 1;
-    curls.push({ at: [(Math.cos(a) * far * 150) / ACROSS, (Math.sin(a) * far * 100 * 2) / ACROSS, up], way: [Math.cos(i * 1.7), Math.sin(i * 1.7) * 0.8, up > 2 ? 0.4 : 0.05], up: [0, 0.2, 1], long: 26 + 44 * hash(i, 2, 132), broad: 2.6 + 2.4 * hash(i, 3, 132), round: 330 + 230 * hash(i, 4, 132) });
-  }
-  shavings(px, FLOOR.ax, FLOOR.ay + 60, curls);
-  return { px, ax: FLOOR.ax, ay: FLOOR.ay + 60 };
+
+// ---------------------------------------------------------------------------------------------
+// THE WIDE PICTURE: the two of them, by the scene's own clock
+
+const mixN = (a: number, b: number, k: number): number => a + (b - a) * k;
+const mixQ = (a: QlPose, b: QlPose, k: number): QlPose => ({
+  ...a,
+  x: mixN(a.x, b.x, k), y: mixN(a.y, b.y, k), z: mixN(a.z, b.z, k), yaw: mixN(a.yaw, b.yaw, k), pitch: mixN(a.pitch, b.pitch, k), roll: mixN(a.roll, b.roll, k),
+  neck: a.neck.map((p, i) => lerpV(p, b.neck[i], k)), headPitch: mixN(a.headPitch, b.headPitch, k), headYaw: mixN(a.headYaw, b.headYaw, k),
+  gape: mixN(a.gape, b.gape, k), glint: mixN(a.glint, b.glint, k), spread: mixN(a.spread, b.spread, k), lift: mixN(a.lift, b.lift, k),
+  feet: [lerpV(a.feet[0], b.feet[0], k), lerpV(a.feet[1], b.feet[1], k)], ankle: [mixN(a.ankle[0], b.ankle[0], k), mixN(a.ankle[1], b.ankle[1], k)], eye: mixN(a.eye, b.eye, k), chips: [], flares: [],
+});
+const mixS = (a: SrPose, b: SrPose, k: number): SrPose => ({
+  ...a,
+  x: mixN(a.x, b.x, k), y: mixN(a.y, b.y, k), z: mixN(a.z, b.z, k), yaw: mixN(a.yaw, b.yaw, k), pitch: mixN(a.pitch, b.pitch, k), roll: mixN(a.roll, b.roll, k),
+  feet: a.feet.map((p, i) => lerpV(p, b.feet[i], k)), knee: a.knee.map((p, i) => mixN(p, b.knee[i], k)), abd: a.abd.map((p, i) => mixN(p, b.abd[i], k)), fan: mixN(a.fan, b.fan, k),
+  hands: [lerpV(a.hands[0], b.hands[0], k), lerpV(a.hands[1], b.hands[1], k)], open: [mixN(a.open[0], b.open[0], k), mixN(a.open[1], b.open[1], k)], glint: mixN(a.glint, b.glint, k),
+  ants: [0, 1].map((s) => a.ants[s].map((p, i): [number, number] => [mixN(p[0], b.ants[s][i][0], k), mixN(p[1], b.ants[s][i][1], k)])) as SrPose['ants'],
+  eyes: mixN(a.eyes, b.eyes, k), stalk: mixN(a.stalk, b.stalk, k), chips: [], flares: [],
+});
+/** Which way the heron faces while it writes; and both of them at the end: full on him, the screen's left, as their fight has them there. */
+export const WRITES = 58;
+export const AT_HIM = 90;
+/** The heron, its nib on the line, `ph` round its stride (it goes backwards: the stride runs the other way). */
+export const heronWrites = (ph: number): Held & { nib: [number, number] } => heron(writing((1 - ph) % 1), WRITES);
+/** Its beak lifted off the end of the line, `k`: its neck drawn up and back. */
+export const heronLifts = (k: number): Held & { nib: [number, number] } => heron(mixQ(writing(0), content(), sm(k)), WRITES);
+/** It steps back from it, looking down its nib at what it made. */
+export const heronBacks = (ph: number): Held => {
+  const W = Q.walkPose(((1 - ph) % 1) * Q.QL_WALK.period);
+  return heron({ ...W, neck: content().neck, headPitch: 30, headYaw: 0, chips: [] }, WRITES);
+};
+/** Its neck goes up and over like a question mark, `k`; its body comes round to him under it. */
+export function heronTurns(k: number): Held {
+  const ask: QlPose = { ...looking(0, 26), neck: [[13, 0, 7], [15, 0, 17], [11, 0, 27], [10, 0, 38], [16, 0, 47], [25, 0, 48]] };
+  const n = sm(k * 1.35);
+  return heron(mixQ(content(), ask, n), mixN(WRITES, AT_HIM, sm(k)));
 }
-export type { InkDot };
-export { rgb };
+export const heronSettles = (k: number): Held => heron(mixQ({ ...looking(0, 26), neck: [[13, 0, 7], [15, 0, 17], [11, 0, 27], [10, 0, 38], [16, 0, 47], [25, 0, 48]] }, { ...Q.standPose(0), chips: [] }, sm(k)), AT_HIM);
+
+/** THE SCRAPER in the wide picture, `t` by the scene's clock from the cut: over what is left, its claws still down in it; round to him, the near
+ *  claw up; the two knocked together before it, and again; then as its fight has it. */
+export function scraperWide(t: number): Held {
+  const S = R.standPose(0.5);
+  const F = R.standPose(0);
+  const T0 = TURN - CUT;
+  const T1 = TURNED_BY - CUT;
+  const [K0, K1] = [KLAK[0] - CUT, KLAK[1] - CUT];
+  const E0 = SETTLE - CUT;
+  const E1 = STOOD - CUT;
+  const low: SrPose = { ...S, z: S.z - 2, pitch: 7, open: [0.35, 0.4], eyes: 1.5, stalk: 14, chips: [], hands: [[74, 30, 7], [70, -34, 7]] };
+  const high: SrPose = { ...S, z: S.z + 5, pitch: -10, open: [0.8, 0.95], eyes: 1.5, stalk: 14, chips: [], hands: [[66, 34, 22], [54, -36, 47]] };
+  const knock: SrPose = { ...high, z: S.z + 2, pitch: -3, open: [0, 0], hands: [[70, 13, 34], [70, -13, 36]] };
+  let P = mixS(low, high, sm((t - T0) / (T1 - T0)));
+  for (const k of [K0, K1]) {
+    if (t > k - 0.1 && t < k + 0.2) P = mixS(high, knock, t <= k ? ((t - k + 0.1) / 0.1) ** 2 : 1 - sm((t - k - 0.04) / 0.16));
+  }
+  const e = sm((t - E0) / (E1 - E0));
+  if (t > E0) P = mixS(high, { ...F, chips: [] }, e);
+  // (its arms as they were seen near, drawn in as it settles into its fight's own picture)
+  const bits = e < 0.98 ? dressed(bitsOf(R.scraperBits, P), 1 - e) : bitsOf(R.scraperBits, P);
+  // (what hangs off it runs down and drops as it goes)
+  const left = 1 - Math.max(0, Math.min(1, (t - 0.2) / (E0 - 0.1)));
+  for (let i = 0; i < 6; i++) if (left > i / 6) strand(bits, 'body', R.worldOf(P, [26 - 9 * i, i % 2 ? 13 : -13, -2]), (8 + 5 * hash(i, 8, 92)) * (0.5 + 0.5 * left), 40 + i);
+  if (left > 0.05) hung(bits, 'body', R.worldOf(P, [14, 13, 5]), 6 * left + 1, 8 * left + 1, [1, 0.2, 0], 11);
+  if (left > 0.25) hung(bits, 'body', R.worldOf(P, [-6, 13, 6]), 7 * left + 1, 8 * left + 1, [1, 0, 0], 12);
+  if (left > 0.1)
+    P.hands.forEach((h, i) => {
+      for (let j = 0; j < 3; j++) strand(bits, `arm${i}`, R.worldOf(P, add(h, [-8 + 10 * j, 0, -7])), (5 + 6 * hash(i * 7 + j, 9, 92)) * left, 50 + i * 4 + j);
+    });
+  return held(painted(bits, mixN(40, AT_HIM, sm((t - T0) / (T1 - T0))), [P.x, P.y, P.z]).px);
+}

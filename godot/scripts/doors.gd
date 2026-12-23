@@ -501,6 +501,11 @@ func _into_ground(boss) -> bool:
 	return BossGround.inside(BossGround.of(map.depth), hero.world) or hero.world.distance_to(boss.world) <= MEET_NEAR
 
 
+## A boss's name for the card across the screen; of a pair (FLOOR 13'S DOUBLE BOSS), both.
+static func both_names(boss, other) -> String:
+	return boss.title if other == null else "%s and %s" % [boss.title, "the " + other.title.substr(4) if other.title.begins_with("The ") else other.title]
+
+
 ## His gate down behind the hero, the boss says his line, and his name comes up across the screen.
 func _intro(boss) -> void:
 	# (FLOOR 6'S UNFINISHED MADE AGAIN, his switch on: he tears himself out of the wall, his own opening, in place of the wait and the
@@ -510,7 +515,7 @@ func _intro(boss) -> void:
 		return
 	# (BOSS INTROS, boss_cine.gd, its switch on and his kind in its table: his entrance, in place of the wait and the line (his line
 	# said in it); his fight begins as it ends)
-	if BossCine.takes(boss) and _partner(boss) == null:
+	if BossCine.takes(boss) and (_partner(boss) == null or BossCine.spec_of(str(boss.kind)).get("pair", false)):
 		intro_t = BossCine.begin(boss, hero, main)
 		return
 	intro_t = INTRO
@@ -520,6 +525,5 @@ func _intro(boss) -> void:
 		boss.call_line(lines.pick_random(), SAY_FOR)
 	# (FLOOR 13'S DOUBLE BOSS: both their names come up across the screen)
 	var other = _partner(boss)
-	var name: String = boss.title if other == null else "%s and %s" % [boss.title, "the " + other.title.substr(4) if other.title.begins_with("The ") else other.title]
 	if main != null:
-		main.boss_card(name, INTRO)
+		main.boss_card(both_names(boss, other), INTRO)
