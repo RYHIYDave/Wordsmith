@@ -9,8 +9,8 @@ One switch: `desert.gd DESERT`, off. `--desert=1 --place=dunes|canyon|town|pyram
 | --- | --- | --- | --- | --- | --- | --- |
 | 21 | the open dunes: `dunes`, `_n1`, `_n2` | its own six (`dunefolk/`) | The Buried Crown (`sandking`) | in | 281 | 65 |
 | 22 | the slot canyon: `canyon`, `_n1`, `_n2` | its own four and three of the dunes' (`canyonfolk/`) | The Drowned Drover (`flood`) | in | 236 | 114 to 116 |
-| 23 | the oasis town: `oasis_town`, `_n1`, `_n2` | its own four, a rider, two of the canyon's (`townfolk/`) | The Fire Djinn (`djinn`) | in | 292 | 93 |
-| 24 | the pyramid: `pyramid_floor`, `_n1`, `_n2` | its own five (`tombfolk/`: mummies, scarabs, cobras, priests, the guardian); STAND-INS for the guards and bowmen of its packs (boneward, archer) | The Pharaoh (`pharaoh2`) | none yet | 288 | 119 |
+| 23 | the oasis town: `oasis_town`, `_n1`, `_n2` | its own four, a rider, two of the canyon's (`townfolk/`) | The Fire Djinn (`djinn`) | in | 292 | 119 to 129 |
+| 24 | the pyramid: `pyramid_floor`, `_n1`, `_n2` | its own five (`tombfolk/`: mummies, scarabs, cobras, priests, the guardian); STAND-INS for the guards and bowmen of its packs (boneward, archer) | The Pharaoh (`pharaoh2`) | none yet | 360, five flasks | 104 to 127 |
 | 25 | the salt flat: `salt`, one | its own three (`saltfolk/`), the dunes' giant; the dunes' JACKALS stand in for the scarabs and jackal priests | The Thirst (`saltworm`) | in | he comes as the hero walks in | 73 to 116; the hero won three fights of four when last weighed |
 
 "To the boss" is the first laying walked and fought by the level select's Warrior of that floor on the autopilot; "he lives" a careful Warrior.
@@ -19,8 +19,8 @@ One switch: `desert.gd DESERT`, off. `--desert=1 --place=dunes|canyon|town|pyram
 | --- | --- | --- |
 | 21 dunes | 156 | 13.0, the king 47.6, his entrance 2.8 |
 | 22 canyon | 145 | 28.0, the flood spirit 1.6 |
-| 23 town | 129 | 19.2, the djinn 7.0 |
-| 24 pyramid | 193 | 18.5, the pharaoh 1.0 |
+| 23 town | 134 | 19.2, the djinn 7.0 |
+| 24 pyramid | 185 | 18.7, the pharaoh 12.9 |
 | 25 salt flat | 146 | 10.7, the worm in it |
 
 (From the practice room's door, the check's own print. A boss's pictures come in as he is met: the king at most 46 MB, the worm 41, the djinn 43.)
@@ -54,7 +54,8 @@ entrance but the Headsman's and the Chained One's are off (`boss_cine.gd`, `boss
 9. The canyon's hall is one rock in all layings; the cleft on its right is where the floods leave. `tools/godot_canyon.ts --ground --hall` bakes only
    the blocks about it. Its rock's red number is the row times 20 and four for each fall below it: `wall_hole.gd _row_of`.
 10. `layouts.json`: keep every place's layings. `export_presets.cfg`: keep every `*.bin`. `monster.gd BOSS_AI`: keep both sides.
-11. Then: `--headless --import`, the place's own check (`rules`), its boss's, `--only=desert --which=door --floors=<its number>`; with the switch
+11. A boss whose entrance is on begins his fight out of it: a check that begins the fight by hand as well has two fights at once on one body.
+12. Then: `--headless --import`, the place's own check (`rules`), its boss's, `--only=desert --which=door --floors=<its number>`; with the switch
     off, `--only=desert --which=off`. A film of any check: `--keep=<dir>` for its pictures at the phone's size, `--write-movie` for its sound.
 
 ## Not in yet
@@ -65,4 +66,4 @@ entrance but the Headsman's and the Chained One's are off (`boss_cine.gd`, `boss
   2fb5cc96. No entrance of his is made. He cannot be fought again after a fall yet.
 - Songs of the desert's own: borrowed from floors 7, 8, 11, 13, 15.
 - The town's first look (`assets/oasis`, 3.2 MB) is still there, and no floor uses it.
-- The pyramid's monsters are in as they stood at 54055590, before their last report ("PYRAMID MONSTERS: DONE"): the rest is a short later join.
+- The pharaoh's entrance: stills only on art/desert-pharaoh-2 (f8ac30b9), its switch off there; not merged.
