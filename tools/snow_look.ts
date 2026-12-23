@@ -37,12 +37,12 @@ function part(name: string): { w: number; h: number; d: Uint8Array } {
 }
 /** The hero, his middle at (105, 95) of his cut, his feet 31 under it. */
 const FEET = 31;
-function setHero(S: Scene, pose: string, x: number, y: number): void {
+export function setHero(S: Scene, pose: string, x: number, y: number): void {
   const p = part(pose);
   over(S, p.d, p.w, p.h, x - 105, y - FEET - 95, y);
 }
 /** His own long shadow, as every man's here. */
-function heroShade(S: Scene, pose: string, x: number, y: number): void {
+export function heroShade(S: Scene, pose: string, x: number, y: number): void {
   const p = part(pose);
   for (let v = 0; v < p.h; v++) for (let u = 0; u < p.w; u++) { const o = (v * p.w + u) * 4; const h = 95 + FEET - v; if (p.d[o + 3] < 230 || h < 0 || (p.d[o] < 120 && p.d[o + 1] > 180)) continue; for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) S.shade(x + u - 105 + h * 1.42 + i, y + h * 0.36 + j); }
 }
@@ -79,7 +79,7 @@ if (what === 'beast') {
   writeFileSync(out + '/beast.png', png(s.w, s.h, s.d));
 }
 // ------------------------------------------------------------------------------------------------ THE SCENE
-const HERO = { x: 633, y: 322 } as const;
+export const HERO = { x: 633, y: 322 } as const;
 /** The army's way over the picture (its yaw 113: right, and up toward the mountain). */
 const RISE = -0.215;
 type Who = keyof typeof POSES;
@@ -90,17 +90,17 @@ const STOOD: readonly Partial<ManLook>[] = [
 const RANK: readonly Who[] = ['level', 'drive', 'high', 'stoop', 'reach', 'gape', 'call', 'knee'];
 const put = (s: Shot, C: { ax: number; ay: number }, x: number, y: number, more: Partial<Placed> = {}): Placed => ({ d: s.d, ax: C.ax, ay: C.ay, x: Math.round(x), y: Math.round(y), ...more });
 /** The men behind the prints: where each came from. */
-function trail(marks: Mark[], x: number, y: number, n: number, seed: number): void {
+export function trail(marks: Mark[], x: number, y: number, n: number, seed: number): void {
   for (let i = 1; i <= n; i++) marks.push({ x: x - i * 15 - 8 + hash(i, seed, 1) * 4, y: y - i * 15 * RISE + (i % 2 ? 3.4 : -3.4) + hash(i, seed, 2) * 2, r: 3.6, turn: -0.4 });
 }
-interface Held { at: readonly [number, number]; a: V3 | null; b: V3 | null; wide: number }
+export interface Held { at: readonly [number, number]; a: V3 | null; b: V3 | null; wide: number }
 /** (a place of the picture as the figures' own floor has it) */
-const floorOf = (x: number, y: number): [number, number] => [(x / 0.8165 + y / 0.40825) / 2, (x / 0.8165 - y / 0.40825) / 2];
-function heldOf(s: Shot, x: number, y: number, wide: number): Held {
+export const floorOf = (x: number, y: number): [number, number] => [(x / 0.8165 + y / 0.40825) / 2, (x / 0.8165 - y / 0.40825) / 2];
+export function heldOf(s: Shot, x: number, y: number, wide: number): Held {
   const f = floorOf(x, y), t = s.g.W(s.tip), b = s.butt ? s.g.W(s.butt) : null;
   return { at: f, a: b && [b[0] + f[0], b[1] + f[1], b[2]], b: b && [t[0] + f[0], t[1] + f[1], t[2]], wide };
 }
-function clash(q: Held, all: readonly Held[]): boolean {
+export function clash(q: Held, all: readonly Held[]): boolean {
   const runs = (h: Held, o: Held): boolean => {
     if (!h.a || !h.b) return false;
     for (let i = 0; i <= 30; i++) { const t = i / 30; if (h.a[2] + (h.b[2] - h.a[2]) * t < 74 && Math.hypot(h.a[0] + (h.b[0] - h.a[0]) * t - o.at[0], h.a[1] + (h.b[1] - h.a[1]) * t - o.at[1]) < o.wide + 1) return true; }
@@ -109,7 +109,7 @@ function clash(q: Held, all: readonly Held[]): boolean {
   return all.some((o) => Math.hypot(o.at[0] - q.at[0], o.at[1] - q.at[1]) < o.wide + q.wide + 8 || runs(q, o) || runs(o, q));
 }
 /** The evening, the mountain, the far plain and the thousands on it. */
-function farOff(S: Scene): number {
+export function farOff(S: Scene): number {
   paintFar(S);
   // THE FAR ARMY: ranks to the mountain's foot, smaller as they go
   let far = 0;
@@ -216,7 +216,7 @@ function start(out: string): void {
   console.log('START', stand.length, 'near', far, 'far', arrows.length, 'arrows', moved, 'moved clear', left, 'left out', Object.keys(POSES).length, 'poses');
 }
 /** The hero and the screen, cut out of the game itself (see snow_parts). */
-function finish(S: Scene, pose: string, file: string): void {
+export function finish(S: Scene, pose: string, file: string): void {
   vignette(S);
   const s = part(pose);
   over(S, s.d, s.w, s.h, 0, 0, null);
@@ -321,7 +321,7 @@ function warmth(x: number, y: number): [number, number] {
   return [Math.hypot(px / WARM.rx, py / WARM.ry) * (b > 0 ? 1 + Math.min(0.5, b / 420) : 1), b > 0 ? t : 0];
 }
 /** (which way a man must face, as the figures' own yaw, to look from one place of the picture to another) */
-function toward(x: number, y: number, X: number, Y: number): number {
+export function toward(x: number, y: number, X: number, Y: number): number {
   const a = Math.atan2(-(Y - y) * 2, X - x) * (180 / Math.PI);
   return 90 + a;
 }

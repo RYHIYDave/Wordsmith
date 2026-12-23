@@ -32,13 +32,15 @@ const FRAME: Frame = { hipU: 27.5, hipOut: 3.7, thigh: 14.2, shin: 13.6, waist: 
 
 /** What is on his head: the tall felt cap, a deep fur hood, a low iron helm with a fur flap, or nothing but his hair. */
 export type Hat = 'cap' | 'hood' | 'helm' | 'bare';
-export type Kind = 'spear' | 'officer' | 'bearer' | 'archer';
+/** (`empty`: his hands hold what somebody else draws, along `arm` and `gripL`: src/art/snowfolk_*.ts) */
+export type Kind = 'spear' | 'officer' | 'bearer' | 'archer' | 'empty';
 export interface ManLook extends Partial<ManPose> {
   kind: Kind;
   coat?: keyof typeof COAT;
   /** The way of what he holds from his right fist; held in both hands, the left one so far along it. */
   arm?: V3;
   both?: number;
+  gripL?: V3;
   /** How much of the shaft is behind the right fist, and before it. */
   shaft?: readonly [number, number];
   shout?: number;
@@ -141,7 +143,7 @@ export function man(yaw: number, L: ManLook, C: Canvas = MAN_CANVAS, k = 1): Sho
   const b = buildMan(g, L, [f[0], f[1], [0, 0, L.lift ?? 0]]);
   return { d: draw(g.sc, 'front', C.ax, C.ay, C, undefined, L.eyes === 'awake' ? ENEMY_RIM : null), g, ...b };
 }
-export function buildMan(g: Fig, L: ManLook, on: On): { mouth: V3; tip: V3; butt: V3 } {
+export function buildMan(g: Fig, L: ManLook, on: On | Seg): { mouth: V3; tip: V3; butt: V3; J: Joints } {
   const seed = L.seed ?? 1;
   const ice = L.ice ?? 0.7;
   const wind: V3 = L.wind ?? [-0.9, 0.15, 0.22];
@@ -151,7 +153,7 @@ export function buildMan(g: Fig, L: ManLook, on: On): { mouth: V3; tip: V3; butt
     hip: [0, 0, -2], hips: [6, 0, 0], chest: [14, 0, 0], head: [-10, 0, 0], footR: [-8, -4, 2.6], footL: [9, 4, 2.6], outR: -10, outL: 8,
     elbowR: [-0.8, -0.7, -0.2], elbowL: [-0.2, 0.9, -0.7], ...L, handR, handL: L.both ? add(handR, mul(way, L.both)) : L.handL ?? [8, 10, 36],
   };
-  g.whole = seg([0, 0, 0], on[0], on[1], 0, on[2]);
+  g.whole = 'to' in on ? on : seg([0, 0, 0], on[0], on[1], 0, on[2]);
   if (L.look !== undefined) {
     const body = g.yaw + P.hips[2] + P.chest[2];
     P.head = [P.head[0], P.head[1], Math.max(-82, Math.min(82, L.look - body))];
@@ -224,8 +226,8 @@ export function buildMan(g: Fig, L: ManLook, on: On): { mouth: V3; tip: V3; butt
     g.cone(coat, 'arm' + s, top, elbow, 4.0, 3.5, 1.4, 'sleeve');
     g.cone(coat, 'arm' + s, elbow, lerp3(elbow, wrist, 0.75), 3.5, 3.3, 1.0, 'sleeve');
     g.cone(fur, 'fcuff' + s, lerp3(elbow, wrist, 0.68), lerp3(elbow, wrist, 0.9), 3.7, 3.5, 0.4);
-    const holds = s === 'R' ? L.kind !== 'archer' : !!L.both;
-    const haft = L.kind === 'archer' && s === 'L' ? norm([0.1, 0.1, 1]) : holds ? way : norm(cross(norm(sub(fist, wrist)), [0.2, 1, 0.1]));
+    const holds = s === 'R' ? L.kind !== 'archer' : !!L.both || !!L.gripL;
+    const haft = L.kind === 'archer' && s === 'L' ? norm([0.1, 0.1, 1]) : s === 'L' && L.gripL ? L.gripL : holds ? way : norm(cross(norm(sub(fist, wrist)), [0.2, 1, 0.1]));
     g.hand(hide, 'hand' + s, wrist, fist, haft, 0.95, holds || L.kind === 'archer' ? 0.9 : 0.2);
     if (ice > 0.3) { drip(g, clear, add(elbow, [0, 0, -2.6]), (3 + hash(seed, 7, s === 'R' ? 1 : 2) * 5) * ice); drip(g, clear, add(lerp3(elbow, wrist, 0.6), [0, 0, -2.4]), (1 + hash(seed, 8, s === 'R' ? 1 : 2) * 4) * ice, 0.6); }
   }
@@ -349,7 +351,7 @@ export function buildMan(g: Fig, L: ManLook, on: On): { mouth: V3; tip: V3; butt
       g.tri(flag, 'flag', at(i, K(j, i)), at(i + 1, K(j + 1, i + 1)), at(i, K(j + 1, i)), 0.7, 0.4);
     }
     if (ice > 0.3) for (let i = 1; i < 9; i++) drip(g, clear, at(i, 1), (3 + hash(seed, i, 16) * 11) * ice, 1.0);
-  } else {
+  } else if (L.kind === 'archer') {
     // A BOW, its string just let go
     const up = norm([0.12, 0.05, 1]);
     const fw = norm(sub(F, J.arm.L.top));
@@ -361,7 +363,7 @@ export function buildMan(g: Fig, L: ManLook, on: On): { mouth: V3; tip: V3; butt
     for (let i = 0; i < 3; i++) g.cone(fur, 'fl' + i, J.chest.to([-8.4 - (i - 1), 3 + i * 0.7, 50]), J.chest.to([-8.8 - (i - 1) * 1.4, 4.4 + i, 57]), 0.7, 1.0, 0.2);
     tip = F;
   }
-  return { mouth: H.to([7, 0, 49.6]), tip, butt };
+  return { mouth: H.to([7, 0, 49.6]), tip, butt, J };
 }
 
 // ------------------------------------------------------------------------------------------------ THE HORSES
@@ -378,9 +380,17 @@ export interface HorseLook {
   seed: number;
   ice: number;
   hair?: number;
+  /** How far its rider leans back (degrees); burning eyes. */
+  seat?: number;
+  awake?: boolean;
 }
 export function horse(yaw: number, L: HorseLook, C: Canvas = HORSE_CANVAS, k = 1): Shot {
   const g = new Fig(yaw, undefined, k);
+  const b = buildHorse(g, L);
+  return { d: draw(g.sc, 'front', C.ax, C.ay, C, undefined, L.awake ? ENEMY_RIM : null), g, ...b };
+}
+export function buildHorse(g: Fig, L: HorseLook): { mouth: V3; tip: V3; B: Seg; N: Seg } {
+  const { yaw, k } = g;
   const { seed, ice } = L;
   g.whole = seg([0, 0, 0], 0, L.roll ?? 0, 0, [0, 0, L.lift ?? 0]);
   const M = (r: Ramp, own?: (h: Hit) => string | null, crust = 1, more = {}): number => g.sc.mat({ ramp: r, paint: iced(r, ice, seed + 20, own, crust), ...more });
@@ -408,7 +418,7 @@ export function horse(yaw: number, L: HorseLook, C: Canvas = HORSE_CANVAS, k = 1
   g.cone(teeth, 'teeth', [38, 0, 55.4], [42.4, 0, 52.9], 1.3, 1.1, 0.1, undefined, N);
   for (const s of [1, -1]) {
     g.cone(hair, 'ear' + s, [25, s * 2.6, 67], [23, s * 3.6, 74], 1.8, 0.4, 0.4, undefined, N);
-    g.ell(dark, 'eye' + s, [32.4, s * 3.9, 63.2], [1.5, 0.8, 1.2], 0.05, undefined, N);
+    g.ell(L.awake ? g.sc.mat({ ramp: ['#ff4f8a', '#ff4f8a', '#ff7aa0', '#ffb070', '#fff0a0'], crease: 0 }) : dark, 'eye' + s, [32.4, s * 3.9, 63.2], [L.awake ? 2 : 1.5, 0.8, L.awake ? 1.6 : 1.2], 0.05, undefined, N);
     g.ell(dark, 'nos' + s, [42.4, s * 1.7, 55.6], [0.9, 0.7, 0.8], 0.05, undefined, N);
     g.rod(strap, 'rein', [[37, s * 3.6, 57], [28, s * 5, 57.5], [17, s * 8.4, 55]].map((p) => N.to(p as unknown as V3)), [0.6, 0.6, 0.6], 0.1);
   }
@@ -471,12 +481,13 @@ export function horse(yaw: number, L: HorseLook, C: Canvas = HORSE_CANVAS, k = 1
     g.ell(hoofM, 'saddle', [-3, 0, 51.4], [8, 6, 2.6], 0.4, undefined, B);
     const r = new Fig(yaw, g.sc, k);
     const seat = B.to([-3, 0, 50]);
-    const m = buildMan(r, L.rider, [-L.rear * 0.45, 0, [seat[0] - 26 * Math.sin(-L.rear * 0.45 * D), seat[1], seat[2] - 26 * Math.cos(L.rear * 0.45 * D)]]);
+    const back = L.seat ?? L.rear * 0.45;
+    const m = buildMan(r, L.rider, [-back, 0, [seat[0] - 26 * Math.sin(-back * D), seat[1], seat[2] - 26 * Math.cos(back * D)]]);
     mouth = r.whole.to(m.mouth); tip = m.tip;
   }
-  return { d: draw(g.sc, 'front', C.ax, C.ay, C), g, mouth, tip };
+  return { mouth, tip, B, N };
 }
-const SIT: Partial<ManLook> = { hip: [0, 0, 0], hips: [0, 0, 0], footR: [5, -12.5, 6], footL: [5, 12.5, 6], kneeR: [1, -0.6, 0], kneeL: [1, 0.6, 0], outR: -20, outL: 20 };
+export const SIT: Partial<ManLook> = { hip: [0, 0, 0], hips: [0, 0, 0], footR: [5, -12.5, 6], footL: [5, 12.5, 6], kneeR: [1, -0.6, 0], kneeL: [1, 0.6, 0], outR: -20, outL: 20 };
 export const HORSES: Readonly<Record<string, Omit<HorseLook, 'seed' | 'ice'>>> = {
   rearing: { rear: 46, neck: 34, hoof: [[33, -6, 68], [38, 6, 54], [-24, -8, 3], [-13, 8, 3]], rider: { kind: 'officer', ...SIT, chest: [18, 0, -6], head: [0, 0, -46], handR: [-6, -16, 58], arm: norm([-0.25, -0.35, 0.9]), handL: [14, 5, 42], shout: 1 } },
   gallop: { rear: 7, neck: 14, hoof: [[36, -5, 22], [22, 6, 3], [-34, -6, 6], [-26, 7, 3]], rider: { kind: 'spear', ...SIT, chest: [26, 0, 10], head: [-14, 0, -40], handR: [2, -13, 38], arm: norm([1, 0.02, 0.14]), handL: [15, 5, 38], shaft: [34, 62], shout: 0.9 } },
