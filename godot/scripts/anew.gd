@@ -9,7 +9,7 @@ static var BOSSES_ANEW := false
 
 ## `arg` his flag; `of` his script, `on` the switch in it; `scene` his entrance (boss_cines/), `intro` its switch and its flag; `names` the figures his
 ## script draws (monsters.gd redrawn): none, he is drawn by his own rules (the Rat King: act2/ratking.gd); `quiet` how long after his fall the
-## hero's word on it waits, seconds. His script has: figure_of(figure), lists_of(name), shows(m, list, i), top(sprite, name), hold(m); all static.
+## hero's word on it waits, seconds; `alone`: not among those BOSSES_ANEW turns on (the Moth, till her own yes). His script has: figure_of(figure), lists_of(name), shows(m, list, i), top(sprite, name), hold(m); all static.
 const ROWS := {
 	"cantor": {"arg": "cantoranew", "of": "act1/cantor_anew", "on": "CANTOR_ANEW", "scene": "cantor", "intro": ["CANTOR_INTRO", "cantorintro"], "names": ["cantor_anew"], "quiet": 2.6},
 	"crier": {"arg": "crieranew", "of": "crier_anew", "on": "CRIER_ANEW", "scene": "crier", "intro": ["CRIER_INTRO", "crierintro"], "names": ["crier_anew", "crier_anew_entrance"], "quiet": 2.9},
@@ -19,10 +19,11 @@ const ROWS := {
 	"prince": {"arg": "princeanew", "of": "prince_anew", "on": "PRINCE_ANEW", "scene": "prince", "intro": ["PRINCE_INTRO", "princeintro"], "names": ["prince_anew"], "quiet": 3.7},
 	"gqueen": {"arg": "gqueenanew", "of": "gqueen_anew", "on": "GQUEEN_ANEW", "scene": "gqueen", "intro": ["GQUEEN_INTRO", "gqueenintro"], "names": ["gqueen_anew", "gqueen_anew_entrance"], "quiet": 3.5},
 	"gking": {"arg": "gkinganew", "of": "gking_anew", "on": "GKING_ANEW", "scene": "gking", "intro": ["GKING_INTRO", "gkingintro"], "names": ["gking_anew", "gking_anew_1", "gking_anew_2"], "quiet": 3.6},
+	"moth": {"arg": "mothanew", "of": "act3/moth_anew", "on": "MOTH_ANEW", "scene": "moth", "intro": ["MOTH_INTRO", "mothintro"], "names": ["moth_anew"], "quiet": 0.0, "alone": true},
 }
 ## The old figures drawn anew, and whose they are.
 const OLD := {"cantor": "cantor", "crier": "crier", "physician": "physician", "princess": "princess", "prince": "prince", "gqueen": "gqueen",
-	"gking": "gking", "gking_1": "gking", "gking_2": "gking"}
+	"gking": "gking", "gking_1": "gking", "gking_2": "gking", "moth": "moth"}
 ## What else BOSSES_ANEW turns on: [its flag, its script, its switch].
 const WITH := [["stokerarrives", "boss_cines/stoker", "STOKER_ARRIVES"], ["keysarrive", "boss_cines/keyblade", "KEYS_ARRIVE"],
 	["chiefarrives", "boss_cines/warchief", "CHIEF_ARRIVES"], ["wolfarrives", "boss_cines/mistwolf", "WOLF_ARRIVES"], ["citysmall", "city_small", "CITY_SMALL_ANEW"],
@@ -48,17 +49,17 @@ static func flags(arg: Callable) -> void:
 		BOSSES_ANEW = arg.call("bossesanew") == "1"
 	for kind in ROWS:
 		var R: Dictionary = ROWS[kind]
-		_flag(arg, R["arg"], R["of"], R["on"])
-		_flag(arg, R["intro"][1], "boss_cines/" + R["scene"], R["intro"][0])
+		_flag(arg, R["arg"], R["of"], R["on"], R.has("alone"))
+		_flag(arg, R["intro"][1], "boss_cines/" + R["scene"], R["intro"][0], R.has("alone"))
 	for w in WITH:
 		_flag(arg, w[0], w[1], w[2])
 
 
-static func _flag(arg: Callable, name: String, path: String, on: String) -> void:
+static func _flag(arg: Callable, name: String, path: String, on: String, alone := false) -> void:
 	var said: String = arg.call(name)
 	if said != "":
 		_script(path).set(on, said == "1")
-	elif BOSSES_ANEW:
+	elif BOSSES_ANEW and not alone:
 		_script(path).set(on, true)
 
 
@@ -274,7 +275,8 @@ static func picture(s: Sprite2D) -> Image:
 			img.decompress()
 	if s.material.has_meta("figure"):
 		return DesertInk.in_colour(img, s.material)
-	img.convert(Image.FORMAT_L8)
+	# (a live picture has the place in its red, and more in its green and blue: act3/moth_anew_rig.gd)
+	img.convert(Image.FORMAT_L8 if img.get_format() == Image.FORMAT_L8 or not s.material.has_meta("moth") else Image.FORMAT_R8)
 	var inks: Image = (s.material.get_shader_parameter("ink") as Texture2D).get_image()
 	if inks.is_compressed():
 		inks.decompress()
