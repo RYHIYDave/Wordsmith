@@ -79,14 +79,14 @@ for (const c of cols.slice(255)) near.set(c, INK.reduce((p, q, i) => (dist(c, q)
 // --- the sheets: a side's quiet lists together, each of its moves by itself
 const dir = 'godot/assets/monsters', NAME = 'headsman_anew';
 for (const f of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png`).test(f)) rmSync(path.join(dir, f));
-const QUIET = ['idle', 'walk', 'reel', 'setOff', 'halt', 'dashL', 'dashR', 'heavy'];
+const QUIET = ['idle', 'walk', 'setOff', 'halt'], QUICK = ['dashL', 'dashR', 'reel', 'heavy'];
 const frames: number[][] = [], parts: unknown[] = [], at: number[] = [], sheets: string[] = [], groups: Record<string, number[]> = {};
 const lens = ORDER.map(() => FA_LISTS.map(() => 0));
 let mem = 0, disk = 0;
 const partOf = new Map<string, number>();
 for (const g of got) {
   const si = ORDER.indexOf(g.s as 'front'), v = new Uint32Array(g.b.buffer.slice(g.b.byteOffset, g.b.byteOffset + g.b.length));
-  const heaps = [QUIET.filter((l) => lists.includes(l)), ...lists.filter((l) => !QUIET.includes(l) && (!SCENE_LISTS.includes(l) || g.s === SCENE_SIDE)).map((l) => [l])].filter((h) => h.length);
+  const heaps = [QUIET.filter((l) => lists.includes(l)), QUICK.filter((l) => lists.includes(l)), ...lists.filter((l) => !QUIET.includes(l) && !QUICK.includes(l) && (!SCENE_LISTS.includes(l) || g.s === SCENE_SIDE)).map((l) => [l])].filter((h) => h.length);
   for (const heap of heaps) {
     const ms = g.m.filter((m) => heap.includes(m.list)).sort((a, b) => b.h - a.h || a.at - b.at);
     const area = ms.reduce((q, m) => q + (m.w + 1) * (m.h + 1), 0);

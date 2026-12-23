@@ -11,7 +11,7 @@ const DRAWN := "headsman_anew"
 const LISTS := "res://assets/monsters/headsman_anew_lists.json"
 const INK := "res://assets/monsters/headsman_anew_ink.png"
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
-const KEEP_MS := 2500
+const KEEP_MS := 700
 static var _lists = null
 static var _shader: Shader = null
 
@@ -80,15 +80,15 @@ static func dress(sprite: CanvasItem, art) -> void:
 		sprite.material = null
 
 
-## What he may show next, held while he is near (monsters.gd): his stand, walk, reel and dashes from the side he is seen from and the two beside it
-## (he turns as the hero goes round him); his moves from the side he is seen from; his death once he is low.
+## What he may show next, held while he is near (monsters.gd): his stand and walk from the side he is seen from and the two beside it (he turns as the
+## hero goes round him); his moves, his dashes and how he is struck from the side he is seen from; his death once he is low.
 static func hold(m) -> void:
 	m.art.keep_ms = KEEP_MS
 	var here: int = m.art.side_of(m.face.x, m.face.y)[0]
 	m.art.want("idle", here)
 	if m.h2 != null and m.h2.act != null:
 		return
-	for l in ["attack", "flurry", "wheel", "vault"]:
+	for l in ["dashL", "attack", "flurry", "wheel", "vault"]:
 		m.art.want(l, here)
 	for turn in [deg_to_rad(45.0), deg_to_rad(-45.0)]:
 		var f: Vector2 = m.face.rotated(turn)

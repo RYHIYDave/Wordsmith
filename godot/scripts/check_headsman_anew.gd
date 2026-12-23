@@ -22,6 +22,7 @@ var M
 var h
 var boss
 var dir := ""
+var _from := 0
 
 
 func run(main, hero, d: String) -> void:
@@ -44,6 +45,12 @@ func run(main, hero, d: String) -> void:
 		return
 	if M._touch != null:
 		M._touch.set_process(false)
+	# (`--film=1`: every frame kept at the phone's own size, f<number>.jpg from the first here; the sound from Godot's --write-movie beside it)
+	if M._arg("film") == "1":
+		_from = Engine.get_process_frames()
+		print("HEADSMANANEW FILM FROM %d" % _from)
+		RenderingServer.frame_post_draw.connect(func() -> void:
+			M.get_viewport().get_texture().get_image().save_jpg("%s/f%05d.jpg" % [dir, Engine.get_process_frames() - _from], 0.96))
 	match what:
 		"look":
 			await _look()
@@ -253,8 +260,18 @@ func _fight() -> void:
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
 	print("HEADSFIGHT %.1f s: %s; his life %d%% left; moves %s; flasks %d; the most of his pictures held %.1f million dots; the longest frame %.0f ms" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), M._monsters.used, flasks, held / 1e6, slow])
+	# (the hero steps back from him as he dies)
 	var u := 0.0
-	while u < 6.0:
+	var dead_at: Vector2 = boss.world if is_instance_valid(boss) else h.world
+	while u < 5.0:
+		var away: Vector2 = h.world - dead_at
+		h.auto_dir = Vector2.ZERO
+		if u < 0.9 and away.length() < 2.6:
+			for turn in [0.0, 0.7, -0.7, 1.4, -1.4]:
+				var w: Vector2 = (away.normalized() if away.length() > 0.05 else Vector2(0, 1)).rotated(turn)
+				if M.map.walkable(floori(h.world.x + w.x), floori(h.world.y + w.y)):
+					_go(w)
+					break
 		await M.get_tree().process_frame
 		u += M.get_process_delta_time()
 	await _snap("after")
@@ -314,7 +331,7 @@ func _play() -> void:
 	var to: Vector2 = boss.world - p
 	h._turn(to.normalized())
 	# (he strikes for a while, then falls back out of reach and waits for an opening: nobody stands under that axe all through a fight)
-	if posmod(_n, 210) > 105:
+	if posmod(_n, 200) > 125:
 		if to.length() < 4.2:
 			var off := -to.normalized()
 			for turn in [0.0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8]:
