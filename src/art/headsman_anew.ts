@@ -2,8 +2,9 @@
 // (art/headsman2.ts, headsman2_moves.ts), as a solid of flat pieces under one light from the upper left (art/anew_solid.ts). His cloth:
 // art/headsman_anew_cloth.ts; what he is painted in and when: art/headsman_anew_moves.ts. In the game behind HEADSMAN_ANEW, off.
 // WHO HE IS stays: lean and wiry, a tall blood-red hood with nobody in it, a long close coat, a long axe with a broad solid blade.
-// WHAT IS NEW: old leather in few great folds, worn pale where it bends, lined blood-red; hands with fingers, closed round the haft; a blade
-// that takes the light as one clean plane, with a ground edge; and THE PEAK of his hood, heavy cloth that falls over and hangs behind him.
+// WHAT IS NEW: he is TALL (art/headsman_anew_tall.ts); black leather in hard folds, scuffed at its edges, lined blood-red, open before over a long wound
+// leg; hands with fingers, closed round the haft; a blade that takes the light as one clean plane, with a ground edge; A CLOSE HOOD, no peak: a seam
+// over the crown and a torn slit with two hot points in it; and A MANTLE of the same red, torn into six strips that stream from his shoulders.
 import { Px } from '../engine/px';
 import { Solid7, along, paint7, ramp7, ring } from './anew_solid';
 import type { Drawn7 } from './anew_solid';
@@ -11,7 +12,7 @@ import { edge, hash } from './kit';
 import { ENEMY_RIM } from './mkit';
 import { AXE2_LEN, BLADE_OUT, BLADE_TALL, D, H2_BODY as B, HAFT_TOP, SPIKE, axe2Of } from './headsman2';
 import type { Hung } from './headsman_anew_cloth';
-import { COLS, LINKS, ROWS, beltOf } from './headsman_anew_cloth';
+import { COLS, LINKS, ROWS, STRIPS, beltOf, edgeOf } from './headsman_anew_cloth';
 import type { Moment } from './new_mobs3';
 import { stage } from './skin';
 import type { Stage } from './skin';
@@ -152,9 +153,9 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
   const scuff = b.stuff({ ramp: SCUFF, gain: 1.4, lift: -0.05, bold: 1.5 });
   const cold = b.stuff({ ramp: COAT, gain: 1.9, lift: 0.11, bold: 1.3 });
   const lining = b.stuff({ ramp: LINING, gain: 1.2, lift: -0.03, whole: 4 });
-  const hood = b.stuff({ ramp: HOOD, gain: 1.6, lift: -0.09, edge: true, whole: 5 });
-  // (the cape's own, with a hard dark line where the peak lies on it: his banner is seen on his back as well as in the air)
-  const caped = b.stuff({ ramp: HOOD, gain: 1.5, lift: -0.13, edge: true, whole: 5, seam: 1.0 });
+  const hood = b.stuff({ ramp: HOOD, gain: 1.6, lift: -0.09, edge: true, whole: 4 });
+  // (the mantle's own)
+  const caped = b.stuff({ ramp: HOOD, gain: 1.5, lift: -0.12, edge: true, whole: 5, seam: 1.4 });
   const wrap = b.stuff({ ramp: WRAP, gain: 1.35, lift: -0.02, edge: true, whole: 3 });
   const hands = b.stuff({ ramp: WRAP, gain: 1.35, lift: 0.04, bold: 1.6, edge: true });
   const wood = b.stuff({ ramp: WOOD, gain: 1.3, lift: -0.08, bold: 1.7 });
@@ -215,11 +216,11 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
   const c0 = beltOf(s), be = s.belly;
   const N = 12, flat = (j: number): number => (j === 0 ? 0.97 : 1);
   const rows: V3[][] = [
-    ring(at3(c0, hu, -3.5), mul(hf, 6.4 + 5 * gone), mul(hl, 8.6 + 5 * gone), N, undefined, 15),
-    ring(at3(c0, hu, 1.0), mul(hf, 5.2), mul(hl, 7.1), N, undefined, 15),
-    ring(at3(s.waist, be[2], 2), mul(be[0], 5.7), mul(be[1], 7.6), N, undefined, 15),
-    ring(at3(s.ribs, cu, 1.5), mul(cf, 8.4 * slack), mul(cl, 11.2 * slack), N, (_d, j) => flat(j), 15),
-    ring(lerp3(s.ribs, s.neck, 0.62), mul(cf, 8.2 * slack), mul(cl, 14.0 * slack), N, undefined, 15),
+    ring(at3(c0, hu, -3.5), mul(hf, 7.5 + 5 * gone), mul(hl, 10.7 + 5 * gone), N, undefined, 15),
+    ring(at3(c0, hu, 1.0), mul(hf, 7.2), mul(hl, 10.6), N, undefined, 15),
+    ring(at3(s.waist, be[2], 2), mul(be[0], 7.4), mul(be[1], 11.0), N, undefined, 15),
+    ring(at3(s.ribs, cu, 1.5), mul(cf, 8.4 * slack), mul(cl, 12.6 * slack), N, (_d, j) => flat(j), 15),
+    ring(lerp3(s.ribs, s.neck, 0.62), mul(cf, 8.2 * slack), mul(cl, 14.6 * slack), N, undefined, 15),
     ring(at3(s.neck, cu, -1.0), mul(cf, 5.6), mul(cl, 9.8), N, undefined, 15),
     ring(at3(s.neck, cu, 2.0), mul(cf, 4.8), mul(cl, 5.4), N, undefined, 15),
   ];
@@ -229,7 +230,7 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
     const strapAt = (k: number, wd: number): V3 => {
       // (from his left shoulder over the chest to his right hip, lying on the coat)
       const up = mixn(1, 0, k), y = mixn(0.66, -0.86, k), row = mixn(4.7, 1.2, k), i = Math.min(5, Math.floor(row)), f = row - i;
-      const ctr = lerp3(at3(s.neck, cu, -1), c0, k), wY = mixn(11, 7.6, k), wX = mixn(7.8, 5.9, k), a = Math.asin(clamp(y, -1, 1));
+      const ctr = lerp3(at3(s.neck, cu, -1), c0, k), wY = mixn(11.6, 10.6, k), wX = mixn(8.0, 7.2, k), a = Math.asin(clamp(y, -1, 1));
       const X = norm(lerp3(cf, hf, k)), Yv = norm(lerp3(cl, hl, k)), Z = norm(lerp3(cu, hu, k));
       void up; void i; void f;
       return at3(at3(ctr, X, Math.cos(a) * wX + 1.7, Yv, y * wY), Z, wd * 0.8, Yv, wd * 0.6);
@@ -237,7 +238,7 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
     b.loft('strap', wrap, Array.from({ length: 7 }, (_, i) => [strapAt(i / 6, -1.7), strapAt(i / 6, 1.7)]), { open: true, dk: () => 0.05 });
     b.block('buckle', iron, strapAt(0.46, 0), mul(cf, 0.9), mul(norm(add(cl, mul(cu, 0.6))), 2.0), mul(norm(add(cu, mul(cl, -0.6))), 2.0));
     // the sash wound round him, blood-red, and its two tails on his left thigh, lying on the skirt as it swings
-    b.loft('sash', hood, [ring(at3(c0, hu, 2.4), mul(hf, 6.0), mul(hl, 7.9), N, undefined, 15), ring(at3(c0, hu, -0.2), mul(hf, 6.6), mul(hl, 8.7), N, undefined, 15), ring(at3(c0, hu, -2.8), mul(hf, 6.9), mul(hl, 9.1), N, undefined, 15)], { cap: [true, true], dk: (_i, j) => (j % 3 ? -0.02 : 0.05) });
+    b.loft('sash', hood, [ring(at3(c0, hu, 2.4), mul(hf, 7.8), mul(hl, 11.2), N, undefined, 15), ring(at3(c0, hu, -0.2), mul(hf, 8.2), mul(hl, 11.6), N, undefined, 15), ring(at3(c0, hu, -2.8), mul(hf, 8.1), mul(hl, 11.5), N, undefined, 15)], { cap: [true, true], dk: (_i, j) => (j % 3 ? -0.02 : 0.05) });
     for (const [k, j0, upto] of [[0, 3, 5], [1, 4, 4]] as const) {
       const g = w.L, line = Array.from({ length: upto }, (_, i) => {
         const p = g[i][j0], e = norm(sub(g[i][j0 + 1], g[i][j0 - 1])), v = norm(sub(g[Math.min(ROWS - 1, i + 1)][j0], g[Math.max(0, i - 1)][j0])), o = norm(cross(v, e));
@@ -295,8 +296,17 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
       }
       return p;
     });
-    const low = edgeAt(9.0 * k0, 9.2, 19.2, 0.9).map((p, j) => at3(p, cu, [-3.4, 1.2, -1.4, 1.8, -2.8, 0.6, -2.4, -2.4, 0.6, -2.8, 1.8, -1.4, 1.2, -3.4][j]));
-    b.loft('cape', caped, [ring(at3(s.neck, cu, 4.2), mul(cf, 5.6), mul(cl, 6.0), M, undefined, 180 / M), edgeAt(2.2, 7.2, 13.0, 2.4), edgeAt(6, 8.7, 17.8, 1.4), low], { back: lining, dk: (i, j) => [0.05, -0.1, 0.04, 0.02, -0.09, 0.03, -0.03, -0.03, 0.03, -0.09, 0.02, 0.04, -0.1, 0.05][j] + (i === 2 ? 0.02 : 0) });
+    const low = edgeAt(8.4 * k0, 9.4, 19.0, 0.9).map((p, j) => at3(p, cu, [-3.2, 1.4, -2.2, 1.6, -3.0, 1.2, -2.6, -2.6, 1.2, -3.0, 1.6, -2.2, 1.4, -3.2][j]));
+    b.loft('cape', caped, [ring(at3(s.neck, cu, 3.4), mul(cf, 4.8), mul(cl, 5.2), M, undefined, 180 / M), edgeAt(2.0, 7.2, 13.0, 2.2), edgeAt(5.4, 9.0, 17.8, 1.4), low], { back: lining, dk: (i, j) => [0.05, -0.1, 0.04, 0.02, -0.09, 0.03, -0.03, -0.03, 0.03, -0.09, 0.02, 0.04, -0.1, 0.05][j] + (i === 2 ? 0.02 : 0) });
+    // ITS SIX LONG STRIPS, torn from it: a ragged red wing behind him when he moves, each going its own way
+    for (const [n, [deg, long]] of STRIPS.entries()) {
+      const q = [lerp3(at3(s.neck, cu, -2), edgeOf(s, deg), 0.7), ...w.strips[n]], line = q.map((p, i) => {
+        const v = norm(sub(q[Math.min(q.length - 1, i + 1)], q[Math.max(0, i - 1)]), [0, 0, -1]), o = norm(sub(p, at3(s.neck, cu, -14)), mul(cf, -1)), e = norm(cross(v, o), cl);
+        const k = i / LINKS, wd = i === LINKS ? 0.35 : mixn(2.5, 1.2, k) * (0.72 + 0.56 * hash(i, n, 61)) * (long > 30 ? 1 : 0.86), off = (hash(i, n, 62) - 0.5) * 1.1;
+        return [at3(p, e, off - wd, o, 0.5), at3(p, e, off + wd, o, 0.5)];
+      });
+      b.loft(`strip${n}`, caped, line, { open: true, back: lining, dk: (i) => (n % 2 ? -0.05 : 0.02) + (i % 3 === 1 ? 0.03 : -0.02) });
+    }
   }
 
   // --- THE HOOD: tall, deep, empty; its brow a heavy fold; and THE PEAK, fallen over behind -----------------------------------------------------------
@@ -316,33 +326,23 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
     });
     const DK = [0.05, -0.04, 0.02, 0.03, -0.05, -0.02, 0, 0, 0, -0.02, -0.05, 0.03, 0.02, -0.04];
     // (the mouth of it cut back at the brow, so that the dark and the two points in it are seen from above; the crown high behind it)
-    b.loft('hood', hood, [O(-6.6, 4.8, 9.6, 9.0, 1.2, -0.8, 0.3), O(-3.6, 6.5, 12.6, 11.4, 0.8, -0.8, 0.42), O(0.6, 7.0, 12.8, 13.6, 0.4, -0.4, 0.46), O(4.8, 6.5, 11.4, 15.4, 0, 0.4, 0.44), O(8.4, 5.0, 9.4, 16.8, -0.4, 1.2, 0.36)].reverse(), { cap: [false, true], dk: (i, j) => (i < 4 ? [0.03, -0.1, -0.04, 0.03, -0.08, -0.03, 0, 0, 0, -0.03, -0.08, 0.05, 0.02, -0.08][j] : -0.04) });
-    // (its edge torn: no two places of it end alike)
-    const T = [0.2, -0.5, 0.5, -0.9, 0.3, -1.1, 0.4, -0.3, 0.6, -0.8, 0.2, -1.0, 0.5, -0.4], torn = (q: V3[], k: number): V3[] => q.map((p, j) => at3(p, ff, T[j] * k));
-    b.loft('brim', hood, [O(8.0, 5.4, 10.0, 17.2, -0.4, 1.2, 0.36), torn(O(9.7, 4.9, 9.3, 16.7, -0.4, 1.4, 0.36), 1.5), torn(O(9.0, 3.7, 7.6, 15.0, -0.6, 1.2, 0.34), 1)], { dk: (_i, j) => (j > 3 && j < 11 ? -0.05 : 0.05) });
-    b.loft('dark', black, [torn(O(8.8, 3.8, 7.7, 15.2, -0.6, 1.1, 0.34), 1), O(4.4, 4.2, 7.6, 13.0, -0.6, 0.4, 0.3)], { cap: [false, true] });
-    // the peak: as thick as the hood where it leaves it, a flat heavy tail at its end; it goes where the chain goes
-    const R = [[6.2, 5.8], [5.0, 4.6], [3.8, 3.1], [3.4, 2.4], [3.1, 1.9], [2.8, 1.6], [2.2, 1.2], [0.5, 0.4]] as const;
-    // (AND IN NO PICTURE DOES IT STAND UP: flat out behind him, seen from before, it would go up the picture like a spire; so a link that would rise
-    // there hangs lower, till it does not)
-    const pk = w.peak.slice(), ref = fl;
-    if (eye && fu[2] > 0.2) {
-      const up = norm(sub([0, 0, 1], mul(eye, eye[2])));
-      for (let i = 1; i < pk.length; i++) {
-        let d = sub(w.peak[i], w.peak[i - 1]);
-        const L = len(d);
-        for (let k = 0; k < 14 && dot(d, up) > -0.12 * L; k++) d = mul(norm(add(d, [0, 0, -0.14 * L])), L);
-        pk[i] = add(pk[i - 1], d);
-        if (pk[i][2] < 1.4) pk[i] = [pk[i][0], pk[i][1], 1.4];
-      }
+    const cap = [[-6.6, 2.6, 4.4, 4.6, 0.6], [-5.0, 4.8, 7.0, 7.6, 0.4], [-1.6, 6.0, 8.6, 9.4, 0.2], [2.2, 6.1, 8.5, 10.2, 0], [5.4, 5.3, 7.4, 10.8, -0.2], [7.4, 4.3, 5.8, 11.0, -0.5]] as const;
+    b.loft('hood', hood, cap.map(([x0, hw, up, dn, z], i) => O(x0, hw, up, dn, z, i > 3 ? 0.5 : 0, 0.12)).reverse(), { cap: [false, true], dk: (i, j) => (i < 4 ? [0.03, -0.07, -0.03, 0.03, -0.07, -0.03, 0, 0, 0, -0.03, -0.07, 0.04, 0.02, -0.06][j] : -0.03) });
+    // (one coarse seam over the crown, from the brow to the nape: a ridge, and its stitches across it)
+    {
+      const over = [[6.6, 6.6], [4.4, 8.2], [0.8, 9.1], [-2.4, 9.0], [-5.2, 7.4], [-7.0, 4.0]] as const, C = over.map(([d, u]) => at3(c, ff, d, fu, u));
+      b.loft('seam', caped, C.map((p) => [at3(p, fl, -0.75), at3(p, fu, 0.65, ff, 0.1), at3(p, fl, 0.75)]), { open: true, dk: () => 0.06 });
+      for (let i = 0; i < 9; i++) { const u = (i + 0.5) / 9 * (C.length - 1), k = Math.floor(u), p = lerp3(C[k], C[k + 1], u - k), v = norm(sub(C[k + 1], C[k])); b.block(`stitch${i}`, caped, at3(p, norm(sub(p, c)), 0.45), mul(fl, 1.9), mul(v, 0.42), mul(norm(sub(p, c)), 0.35), -0.2); }
     }
-    const mid = at3(c, ff, 0.5, fu, 4.6);
-    const line = [{ p: mid, x: 6.0, y: 7.0 }, ...pk.map((p, i) => ({ p, x: R[i][0], y: R[i][1] }))];
-    b.loft('peak', hood, along(line, ref, 8, 22.5, (i, d) => (i > 2 && Math.abs(Math.cos(d * D)) > 0.9 ? 1.08 : 1)), { cap: [true, true], dk: (i, j) => (i < 1 ? 0 : [0.05, -0.07, 0.02, 0.04, -0.06, 0.03, -0.03, 0.02][j]) });
-    void LINKS;
+    // (its mouth: a torn slit; no two places of its edge end alike)
+    const T = [0.2, -0.5, 0.5, -0.9, 0.3, -1.1, 0.4, -0.3, 0.6, -0.8, 0.2, -1.0, 0.5, -0.4], torn = (q: V3[], k: number): V3[] => q.map((p, j) => at3(p, ff, T[j] * k));
+    b.loft('brim', hood, [O(7.0, 4.6, 6.2, 11.2, -0.5, 0.5, 0.12), torn(O(8.3, 4.1, 5.6, 10.8, -0.5, 0.6, 0.12), 1.2), torn(O(7.8, 3.3, 4.4, 9.8, -0.6, 0.5, 0.12), 0.8)], { dk: (_i, j) => (j > 3 && j < 11 ? -0.05 : 0.05) });
+    b.loft('dark', black, [torn(O(7.7, 3.4, 4.5, 9.9, -0.6, 0.5, 0.12), 0.8), O(3.6, 3.6, 4.4, 8.6, -0.6, 0, 0.1)], { cap: [false, true] });
+    // (drawn tight round the neck, down into the mantle)
+    if (gone < 0.1) b.loft('throat', hood, [ring(at3(c, ff, 0.4, fu, -7.4), mul(ff, 5.8), mul(fl, 5.2), 9), ring(lerp3(at3(c, fu, -7.4), at3(s.neck, cu, 2.4), 0.5), mul(cf, 4.8), mul(cl, 4.8), 9), ring(at3(s.neck, cu, 1.6), mul(cf, 5.6), mul(cl, 6.4), 9)], { dk: (i, j) => (j % 2 ? -0.05 : 0.02) - i * 0.03 });
     const lamp = x.eyes ?? 1;
     if (lamp > 0.08) for (const S of [1, -1]) {
-      const e = at3(c, ff, 8.6, fl, S * 1.95, fu, -1.4), g = 0.72 + 0.26 * Math.min(2, lamp), t = lamp > 1.25 ? 6 : lamp > 0.5 ? 5 : 3;
+      const e = at3(c, ff, 7.9, fl, S * 1.95, fu, -0.6), g = 0.72 + 0.26 * Math.min(2, lamp), t = lamp > 1.25 ? 6 : lamp > 0.5 ? 5 : 3;
       b.quad(`eye${S}`, hot, at3(e, fl, -g * 1.35, fu, -S * 0.35), at3(e, fu, -g * 0.75), at3(e, fl, g * 1.35, fu, S * 0.35), at3(e, fu, g * 0.75), 0, -1, [t, 0, t, 0]);
       b.glows.push({ a: at3(e, ff, 1.5), b: at3(e, ff, 1.5), r: 3.4 + 1.2 * lamp, k: 0.5 * Math.min(1.5, lamp) });
       eyes.push(e);

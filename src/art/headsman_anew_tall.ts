@@ -7,7 +7,7 @@ import { H2_READY } from './headsman2_moves';
 import { about, add, cross, dot, len, lerp3, mul, norm, sub } from './skeleton';
 import type { Bones, Rot, Skeleton, V3 } from './skeleton';
 
-const SHIN = 1 / 3, BACK = 1.2, NECK = 3.4, WIDE = 1.12;
+const SHIN = 1 / 3, BACK = 1.25, NECK = 4.2, WIDE = 1.12;
 const UPPER = B.upperArm * 1.13, FORE = B.foreArm * 1.13, SHANK = B.shank * (1 + SHIN), THIGH = B.thigh;
 const clamp = (v: number, a = 0, b = 1): number => Math.max(a, Math.min(b, v)), soft = (v: number): number => { const k = clamp(v); return k * k * (3 - 2 * k); };
 /** The middle joint and the end of a limb from `a` toward `to`, bent the way `pole`. */
@@ -65,7 +65,7 @@ export function tall(s: Skeleton, q: Bones, onL: number, onR: number): Skeleton 
     elbow = add(norm(elbow, mul(s.hips[0], -1)), [0, 0, -1.1 * onL * onR]);
     if (S === 'L' && on < 1) {
       // HIS LEFT HAND, when it has nothing to do: closed on his belt at the side of the hip, the elbow out behind
-      const h = Math.max(on, leftHeld(q)), belt = add(add(add(o.pelvis as V3, mul(hu, B.waist * 0.5)), mul(hl0, 10.6)), mul(s.hips[0], 1.4));
+      const h = Math.max(on, leftHeld(q)), belt = add(add(add(o.pelvis as V3, mul(hu, B.waist * 0.5)), mul(hl0, 12.4)), mul(s.hips[0], 1.8));
       hand = lerp3(belt, hand, h); elbow = lerp3(add(mul(hl0, 1), mul(s.hips[0], -0.85)), norm(elbow, hl0), h);
     }
     const a = bent(sh, hand, UPPER, FORE, elbow);

@@ -238,7 +238,13 @@ const RISEN = 19;
 const risenAt = (list: string, t: number): number => (list === 'whet' ? RISEN : list === 'light' ? RISEN * (1 - ez((t - 0.07) / 0.15)) : 0);
 const lifted = (p: V3, h: number): V3 => [p[0], p[1], p[2] + h * c1(p[2] / 50)];
 function sceneTall(list: string, raw: Moment, t = raw.t): Moment {
-  const h = risenAt(list, t), o = tallMoment(raw);
+  const h = risenAt(list, t), k = list === 'turn' ? 1 - ez((t - 2.26) / 0.16) : 1, l = raw.s.hips[1], f = norm([raw.s.hips[0][0], raw.s.hips[0][1], 0]);
+  // (HE STANDS TO HIS WORK LIKE A MAN: his feet well apart, his weight on the one leg, that hip a little up; till he whips round)
+  if (k > 0) {
+    const w = (p: V3, a: number): V3 => add(p, add(mul([l[0], l[1], 0], a * k), mul(f, a > 0 ? 3 * k : 0))), s0 = raw.s, sway = mul([l[0], l[1], 0], -2.6 * k), hip = (v: V3): V3 => about(v, s0.hips[0], 5 * k);
+    raw = { ...raw, s: { ...s0, ankleL: w(s0.ankleL, 8), heelL: w(s0.heelL, 8), toeL: w(s0.toeL, 8), kneeL: w(s0.kneeL, 5), ankleR: w(s0.ankleR, -3), heelR: w(s0.heelR, -3), toeR: w(s0.toeR, -3), kneeR: w(s0.kneeR, -2), pelvis: add(s0.pelvis, sway), hipL: add(add(s0.pelvis, sway), hip(sub(s0.hipL, s0.pelvis))), hipR: add(add(s0.pelvis, sway), hip(sub(s0.hipR, s0.pelvis))), waist: add(s0.waist, mul(sway, 0.7)), hips: s0.hips.map(hip) as unknown as Skeleton['hips'] } };
+  }
+  const o = tallMoment(raw);
   if (h <= 0) return o;
   const up = (p: V3): V3 => [p[0], p[1], p[2] + h], a = axe2Of(raw.s, raw.q), on = (p: V3): number => 1 - ez((len(sub(p, add(a.butt, mul(raw.s.point, dot(sub(p, a.butt), raw.s.point))))) - 2.6) / 14);
   // (his left hand is at the stone all through it: held where the scene has it)
