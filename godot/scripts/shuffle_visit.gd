@@ -175,10 +175,17 @@ static func lay(data: Dictionary, map: FloorMap, seed: int, roll := {}) -> Dicti
 					set_rooms[int(r["id"])] = true
 	var roles := roles_of(map)
 	var groups := {}
+	# (THE QUESTS, ONE FLOOR EACH, `roll.royals`: one pack of each royal's kept as the files lay it, so that the royal court can be won)
+	var royals := {}
 	for pid in order:
 		var g := group_of(pid, packs[pid], map, set_rooms, roles)
 		if g == "":
 			continue
+		if bool(roll.get("royals", false)):
+			var r := str((packs[pid][0] as Dictionary).get("royal", ""))
+			if r != "" and r != "<null>" and not royals.has(r):
+				royals[r] = pid
+				continue
 		if not groups.has(g):
 			groups[g] = []
 		groups[g].append(pid)

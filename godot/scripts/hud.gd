@@ -1814,6 +1814,11 @@ func _banner_lines(b: Dictionary, W: float) -> void:
 		rows.append([9.0 * scale + 1.0, 12.0 + _width(l["how"]) * scale + 4.0 * scale + _width(l["what"]) * scale, l, scale, since])
 	var cw := _width(cap, "small")
 	var bh := 4.0 + 8.0 + 3.0
+	# (a line under them all: the ward-stone's hunt, quests_one_floor.gd)
+	var under: Array = PF.wrap(str(b.get("sub", "")), max_w) if str(b.get("sub", "")) != "" else []
+	for u in under:
+		cw = maxf(cw, _width(u))
+		bh += 9.0
 	for r in rows:
 		cw = maxf(cw, r[1])
 		bh += r[0]
@@ -1842,6 +1847,9 @@ func _banner_lines(b: Dictionary, W: float) -> void:
 			_text(l["how"], x + 12, y, T["good"] if l["done"] else (P["white"] if flash else T["accent"]), {"scale": scale, "shadow": P["ink"]})
 			_text(l["what"], x + 12 + hw + 4 * scale, y, T["good"] if l["done"] else P["white"], {"scale": scale, "shadow": P["ink"]})
 		y += r[0]
+	for u in under:
+		_text(u, cx, y + 1, T["text"], {"align": "center", "shadow": P["ink"]})
+		y += 9.0
 
 
 # --- THE BOSS'S NAME ACROSS THE SCREEN (ui/cards.ts drawBossCard) ---

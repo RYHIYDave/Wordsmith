@@ -194,6 +194,8 @@ static func run_of(main) -> Dictionary:
 		run["oneLife"] = true
 	if main.risen_on != "":
 		run["risenOn"] = main.risen_on
+	# (THE QUESTS, ONE FLOOR EACH, quests_one_floor.gd: written only with its switch on)
+	preload("res://scripts/quests_one_floor.gd").save(main, run)
 	return run
 
 
@@ -588,6 +590,7 @@ static func restore_run(main, s: Dictionary) -> void:
 			var g: Array = h.loadout.slots(clampi(int(p[0]), 0, 2), p[1])
 			if int(p[0]) >= 0 and int(p[0]) <= 2 and int(p[2]) >= 0 and int(p[2]) < g.size() and g[int(p[2])] == null:
 				h.loadout.fresh[str(key)] = true
+	preload("res://scripts/quests_one_floor.gd").restore(main, s)
 	# (back in his town, his life and his flasks full: game.ts restore)
 	h.life = h.max_life
 	loot.potions = loot.POTIONS

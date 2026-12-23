@@ -423,7 +423,8 @@ static func _clear(q) -> void:
 ## The boss dead before the game was closed: the way out open, or the waypoint risen, as it stood, nothing of it played again.
 static func _way_back(main, k: Dictionary) -> void:
 	var W = main.home_way
-	if W == null:
+	# (THE QUESTS, ONE FLOOR EACH: its boss down, a beast of the hunt still up: the way home still to come)
+	if W == null or (main.quest610 != null and main.quest610.hunt_holds()):
 		return
 	if OneFloor.ONE_FLOOR == 1:
 		var st = main._stairs
