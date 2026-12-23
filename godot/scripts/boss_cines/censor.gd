@@ -104,7 +104,12 @@ static func place(m) -> Dictionary:
 ## Where the hero stands for it: whole in the picture, clear of the page, of him and of his brush.
 static func mark(c) -> Vector2:
 	var sc = scene_of(c.m)
-	return c.hero.world if sc == null else sc.world + Vector2(4.6, -2.6)
+	if sc == null:
+		return c.hero.world
+	# (come in on his other side: round before him first, clear of his skirts)
+	if c.hero.position.x < sc.at.x + 10.0:
+		return sc.world + Vector2(2.4, 1.8)
+	return sc.world + Vector2(4.6, -2.6)
 
 
 static func _e(a: float, b: float, t: float) -> float:
@@ -126,8 +131,8 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var b := _e(T.TURN, T.TURNED, c.t)
 	z = lerpf(z, minf(wide * 1.06, room.y / 262.0), b)
 	if c.t >= T.NAME + 0.1:
-		at = sc.at + Vector2(100, -66)
-		z = minf(room.x / 420.0, room.y / 240.0)
+		at = sc.at + (Vector2(100, -66) if c.t >= T.MELT - 0.35 else Vector2(40, -74))
+		z = minf(room.x / (420.0 if c.t >= T.MELT - 0.35 else 540.0), room.y / 240.0)
 	return {"at": at, "zoom": z}
 
 
@@ -140,6 +145,8 @@ class Scene extends Node:
 	## (the page: on the floor a little further from the eye than he is)
 	const PAGE_AT := Vector2(30, -18)
 	const VOICES := ["censor_whisper_a", "censor_whisper_b", "censor_whisper_c"]
+	## (over look.gd's glows, 51)
+	const OVER_GLARE := 52
 	const LOUD := [-3.0, -5.0, -4.0]
 	const MELT := """shader_type canvas_item;
 render_mode unshaded, blend_premul_alpha;
@@ -254,8 +261,13 @@ void fragment() {
 			# (and on him, wherever along it he is)
 			look.spot((at + Vector2(on, -80)) / 2.0, 90.0, 0.9)
 			m.set_meta("drawn_on", world + Vector2(on, -on) / 64.0)
+			# (over the room's dark and its candles' glare, which else wash him out as he looks round; not while the hero goes by before him)
+			if _t >= 0.0:
+				m.z_index = OVER_GLARE if absf(c.hero.position.x - at.x - on) > 80.0 else 0
 			_strike_page()
 		else:
+			if m.z_index == OVER_GLARE:
+				m.z_index = 0
 			m.remove_meta("drawn_on")
 			look.spot((at + Vector2(0, -60)) / 2.0, 90.0, 0.95 - 0.35 * clampf((_t - T.LONG + 0.35) / 0.35, 0.0, 1.0))
 			for s in _page:
@@ -592,6 +604,8 @@ void fragment() {
 
 	func _clear() -> void:
 		_hear_again()
+		if is_instance_valid(m) and m.z_index == OVER_GLARE:
+			m.z_index = 0
 		_give_back()
 		for s in _page:
 			if is_instance_valid(s):

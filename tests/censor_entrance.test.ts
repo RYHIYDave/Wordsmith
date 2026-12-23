@@ -1,6 +1,8 @@
 // THE CENSOR'S ENTRANCE (src/art/censor_scene.ts): what cannot be seen by looking at a film once.
 //   node --import tsx --test tests/censor_entrance.test.ts
+// @ts-ignore
 import { test } from 'node:test';
+// @ts-ignore
 import assert from 'node:assert/strict';
 import { brushOf } from '../src/art/censor2_sculpt';
 import * as M from '../src/art/censor_scene';

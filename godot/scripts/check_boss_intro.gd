@@ -231,8 +231,21 @@ func run(main, hero, d: String) -> void:
 			Cine.BOSS_INTROS = false
 			await _pass(kind, false)
 		Cine.BOSS_INTROS = true
+		# (`--bosscut=5.6,7.3`: his entrance cut short so many seconds in, the hero fallen, and nothing else)
+		if M._arg("bosscut") != "":
+			for at in M._arg("bosscut").split(","):
+				await _cut_at(kind, float(at))
+			Cine.SWEEP_LOG = false
+			print("BOSSINTRO: %d checks, %d wrong" % [n, bad])
+			return
 		if not only_retry:
 			await _pass(kind, true)
+		# (`--bossend=1`: his fight gone on with from where his entrance leaves him, to its end, and no more)
+		if M._arg("bossend") == "1":
+			await _to_the_end(kind)
+			Cine.SWEEP_LOG = false
+			print("BOSSINTRO: %d checks, %d wrong" % [n, bad])
+			return
 		# (NOTHING LEFT BEHIND, cut short: an entrance that lays marks of its own, the hero fallen in the middle of it)
 		if not film and _handed_on > 0:
 			await _cut(kind)
@@ -261,6 +274,10 @@ func _ways_in(boss) -> Array:
 		var out: Vector2 = M._doors._outside(g)
 		var mid := Vector2(g["middle"]["x"], g["middle"]["y"])
 		return [{"gate": g, "from": out, "to": mid + (mid - out).normalized() * 4.0}]
+	# (`--bossfromat=x,y`: from that point of the floor, one of his ground's own doors, say)
+	if M._arg("bossfromat") != "":
+		var at: PackedStringArray = M._arg("bossfromat").split(",")
+		return [{"from": Vector2(float(at[0]), float(at[1])), "to": boss.world}]
 	# (out on open ground: a spot well back from his ground, the way from it to him clear, the nearest such)
 	var all: Array = []
 	# (nearer spots last, and more ways round: a narrow gorge (floor 8) may have none so far back)
@@ -565,6 +582,83 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 	if on:
 		print("BOSSINTRO BARS %d %d (the frames its entrance began on and its framing was gone)" % [Cine.frame_on, Cine.frame_off])
 	print("BOSSINTRO %s: %s now %.2f tiles from the hero" % [tag, boss.title, boss.world.distance_to(h.world)])
+
+
+## CUT SHORT `at` seconds in, the hero fallen: the scene's own things (its `<kind>_scene`, kept on him) gone within three frames, his fight's own
+## pictures back on him, and every sound bus as loud as it was before.
+func _cut_at(kind: String, at: float) -> void:
+	var loud := func() -> Array:
+		return range(AudioServer.bus_count).map(func(i): return snappedf(AudioServer.get_bus_volume_db(i), 0.01))
+	var was: Array = loud.call()
+	var tag := "CUT %.1f" % at
+	var w := await _go_in(kind, tag)
+	if w.is_empty():
+		return
+	var boss = w["boss"]
+	var key := kind + "_scene"
+	while Cine._on != null and is_instance_valid(Cine._on) and float(Cine._on.t) < at:
+		await M.get_tree().process_frame
+	var had: bool = boss.has_meta(key)
+	var sc = boss.get_meta(key) if had else null
+	var on_him = boss.art
+	h.stays_down = true
+	h.unhurt = false
+	h._invuln = 0.0
+	h.life = 0.0
+	h._fall()
+	await _frames(3)
+	await M._snap(dir.path_join("bossintro_%s_cut_%d.png" % [kind, roundi(at * 10.0)]))
+	_line(had and not is_instance_valid(sc) and not boss.has_meta(key) and boss.z_index == 0 and not boss.has_meta("drawn_on"), "%s: the hero fallen %.2f s in: the scene and all it had on the screen gone (there before %s)" % [tag, at, had])
+	_line(boss.art != null and boss.art.has("attack"), "%s: his fight's own pictures on him (changed now %s)" % [tag, boss.art != on_him])
+	_line(loud.call() == was, "%s: every sound as loud as before (%s, %s)" % [tag, was, loud.call()])
+	var k := 0.0
+	while k < 5.0 and M._mini.open != "death":
+		await M.get_tree().process_frame
+		k += M.get_process_delta_time()
+	if M._mini.open == "death":
+		M._mini._press("death")
+	await _secs(1.0)
+
+
+## HIS FIGHT TO ITS END, from where his entrance leaves him: the hero, who cannot fall here, keeps near him, now one side of him and now the
+## other, and he loses a fortieth of his life a second. He must use his moves, never be stuck off the floor, and die; the place his own again.
+func _to_the_end(kind: String) -> void:
+	var boss = _boss(kind)
+	if boss == null:
+		_line(false, "TO THE END: no %s after his entrance" % kind)
+		return
+	h.unhurt = true
+	var from: Vector2 = boss.world
+	var before: Dictionary = M._monsters.used.duplicate()
+	var t := 0.0
+	var off := 0
+	var far := 0.0
+	var next := 0.0
+	while t < 60.0 and is_instance_valid(boss) and not boss.dead:
+		if t >= next:
+			next += 1.0
+			boss.hurt(float(boss.max_life) / 40.0)
+			if not is_instance_valid(boss) or boss.dead:
+				break
+		if not M._doors.map.walkable(floori(boss.world.x), floori(boss.world.y)):
+			off += 1
+		far = maxf(far, boss.world.distance_to(from))
+		var a := t * 0.35
+		var to: Vector2 = boss.world + Vector2(cos(a), sin(a)) * 3.0
+		var d: Vector2 = Iso.to_screen(to.x, to.y) - Iso.to_screen(h.world.x, h.world.y)
+		_stick(d.normalized() if d.length() > 24.0 else Vector2.ZERO)
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	_stick(Vector2.ZERO)
+	var acts := {}
+	for k in M._monsters.used:
+		if str(k).begins_with(kind) and int(M._monsters.used[k]) > int(before.get(k, 0)):
+			acts[k] = int(M._monsters.used[k]) - int(before.get(k, 0))
+	_line(not is_instance_valid(boss) or boss.dead, "TO THE END: %s dead %.1f s after his entrance; his moves %s; as far as %.1f tiles from where it left him" % [kind, t, acts, far])
+	_line(off == 0 and acts.size() >= 3, "TO THE END: never off the floor (%d frames), and at least three of his moves used (%d)" % [off, acts.size()])
+	h.unhurt = false
+	await _secs(2.0)
+	await M._snap(dir.path_join("bossintro_%s_end.png" % kind))
 
 
 ## He falls in the fight, the death screen's own button (Fight again), up outside, and walks in again: the entrance whole (keep) or
