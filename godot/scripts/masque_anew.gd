@@ -334,13 +334,24 @@ func _colour() -> void:
 	(_tones as ImageTexture).update(_now_img)
 
 
-## (the polished floor gives back him and those near him; of the others only their shadow falls: each picture in it is one more to draw)
+## (each figure's picture in the polished floor, and each shadow, is one more to draw: the floor gives back him and those near him; and who stands where no
+## light lies before him throws no shadow, so none is asked for)
 func _light_one(m, dt: float, seen: Dictionary) -> void:
 	super(m, dt, seen)
-	if m != hero and m.world.distance_squared_to(hero.world) > 64.0:
-		var two = _shades.get(m.get_instance_id())
-		if two != null:
-			two[0].visible = false
+	if m == hero:
+		return
+	var two = _shades.get(m.get_instance_id())
+	if two == null:
+		return
+	if m.world.distance_squared_to(hero.world) > 42.0:
+		two[0].visible = false
+	if two[1].visible:
+		var lit := false
+		for z in [0.0, 0.25, 0.5, 0.8, 1.1, 1.45]:
+			if at_floor(m.world + FALL * float(z)).r > 0.0:
+				lit = true
+				break
+		two[1].visible = lit
 
 
 # --- the couples ---

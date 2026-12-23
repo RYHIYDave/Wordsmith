@@ -260,7 +260,10 @@ func _to(at: Vector2, fight := true, most := 14.0) -> void:
 					foe = m
 		_h.auto_attack = false
 		if foe != null:
-			if bd > 1.5:
+			# (he strikes, and steps out of what comes)
+			if fmod(t, 2.7) > 2.1:
+				_go(_screen((_h.world - foe.world).rotated(0.7)))
+			elif bd > 1.5:
 				_go(_screen(foe.world - _h.world))
 			else:
 				_go(Vector2.ZERO)
@@ -293,5 +296,70 @@ func _pack(at: Vector2, who: Array) -> void:
 				break
 
 
+## One run, cut where a FILM line says so (tools/masque_film.sh): in; a fight in the blue room; the clock stops the purple room's light; the shadows that
+## waltz in the green; the feast; the black room, his entrance and his first blows.
 func _film() -> void:
-	pass
+	_h.unhurt = false
+	_h.max_life = 900.0
+	_h.life = 900.0
+	var hall: bool = _m._arg("from") == "hall"
+	_place_him(Vector2(13.6, 44.2))
+	await _for(4.5)
+	_quiet()
+	_m.masque._next = 9999.0
+	if not hall:
+		_mark("in")
+		await _to(Vector2(12.6, 39.2), false)
+		await _for(0.5)
+		await _to(Vector2(12.6, 35.6), false)
+		await _for(0.9)
+		_mark("cut")
+		_place_him(Vector2(26.5, 47.0))
+		_pack(Vector2(27.0, 57.5), [["dancer", 0, 0], ["dancer", 1.5, 1.3], ["footman", 1.2, -1.6], ["dancer", -2.2, 0.5], ["footman", 3.2, -0.6]])
+		await _for(0.5)
+		_mark("blue")
+		await _to(Vector2(26.8, 58.0), true, 11.0)
+		_mark("cut")
+		_place_him(Vector2(35.6, 21.6))
+		_pack(Vector2(40.5, 31.0), [["dancer", 0, 0], ["dancer", -2.6, -1.4], ["dancer", 2.6, -1.9], ["dancer", 2.9, 1.8], ["dancer", -1.0, 3.2]])
+		await _for(0.5)
+		_mark("clock")
+		await _to(Vector2(38.4, 28.4), false)
+		_m.masque.chime_now()
+		await _for(1.9)
+		await _to(Vector2(42.0, 32.5), true, 6.5)
+		_mark("cut")
+		_place_him(Vector2(41.6, 43.4))
+		await _for(0.5)
+		_mark("shadows")
+		await _to(Vector2(42.4, 49.6), false, 4.0)
+		await _for(1.6)
+		await _to(Vector2(46.0, 54.0), false, 3.0)
+		await _for(0.8)
+		_mark("cut")
+		_place_him(Vector2(98.6, 71.4))
+		await _for(0.5)
+		_mark("feast")
+		await _to(Vector2(105.6, 68.6), false)
+		await _for(1.4)
+		_mark("cut")
+	# (the floor's others taken off it: laid in one heap somewhere they bring the game to a stand)
+	for m in _m._monsters.list.duplicate():
+		if is_instance_valid(m) and not m.boss:
+			_m._monsters.take_off(m)
+	_place_him(Vector2(107.4, 30.6))
+	await _for(0.5)
+	_mark("hall")
+	await _to(Vector2(118.2, 32.4), false, 5.0)
+	# (his entrance, the hands off; then the fight)
+	var boss = null
+	for m in _m._monsters.list:
+		if is_instance_valid(m) and m.boss:
+			boss = m
+	var t := 0.0
+	while t < 14.0 and boss != null and (boss.waits or (boss.cine != null and is_instance_valid(boss.cine))):
+		t += await _frame()
+	await _to(Vector2(122.5, 32.5), true, 14.0)
+	await _for(0.5)
+	_mark("end")
+	print("MASQUE FILM DONE")

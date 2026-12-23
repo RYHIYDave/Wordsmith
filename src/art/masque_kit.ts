@@ -18,7 +18,7 @@ const T = (s: string): RGB[] => s.split(' ').map((h) => [0, 2, 4].map((i) => par
 const SEVEN = [
   '10163c 1a265e 273c80 3651a6 4a6eca 6d95e4 9bbbf1 cadcf9 f3f8ff',
   '1e1036 311b52 4a2970 653a92 8353b4 a578ce c7a2e3 e4ccf2 fbf2ff',
-  '0c1d2c 113140 194a4c 24685a 378a64 60b07a 98d09a caeabf f3fce6',
+  '0c1d2c 113140 194a4c 24685a 3f9c72 60b07a 98d09a caeabf f3fce6',
   '2c1232 4a1a3e 722a42 a03e38 c85e30 e88a3e f5b464 fbdb9e fff6dc',
   '292a44 414562 5e637e 828498 a6a4ac c8c4c0 e1dcce f2eedf fffdf5',
   '16133e 24205e 383282 5048a6 6e64c6 928adb b7b1ea dad7f6 f7f6ff',
@@ -32,7 +32,7 @@ const cloth = (t: RGB[], k: number): RGB[] => t.map((c, i) => {
 /** (the shade's own two tones lie close, so that a floor's working stays quiet) */
 const near = (t: RGB[], q = 0.42, q4 = 0.45): RGB[] => { const m = (a: RGB, b: RGB, k: number): RGB => a.map((v, i) => Math.round(v + (b[i] - v) * k)) as RGB; return [t[0], t[1], t[2], m(t[2], t[3], q), m(t[3], t[4], q4), ...t.slice(5)]; };
 export const STUFFS: Stuff[] = [
-  ...SEVEN.map((s, k) => ({ tones: near(T(s), 0.42, k === 6 ? 0.9 : k === 2 ? 0.8 : 0.45) })),
+  ...SEVEN.map((s, k) => ({ tones: near(T(s), 0.42, k === 6 ? 0.9 : k === 2 ? 0.9 : 0.45) })),
   ...SEVEN.map((s, k) => ({ tones: near(cloth(T(s), k), 0.6) })),
   /* gallery floor */ { warm: true, tones: T('211c3a 322b50 483f67 61577f 7d7497 9c95b0 beb9c8 dcd9dd f7f5ef') },
   /* gallery wall  */ { warm: true, tones: T('1e1838 2d244c 413663 594b7a 746791 9389ab b5aec3 d5d1da f4f2f2') },
@@ -177,7 +177,7 @@ function stoneSkin(px: number, py: number, pz: number, u: number, nx: number, ny
       if (pz < 0.5) { S.m = k === 8 ? WOOD : WALL; S.v = pz > 0.44 ? 0.6 : pz < 0.08 ? -0.5 : -0.15; return; }
       if (pz > 2.92) { S.m = WALL; S.v = pz > 3.18 ? 0.6 : pz < 2.98 ? -0.7 : 0.1; return; }
       const r = Math.floor(pz / 0.26), q = (uu + (r & 1) * 0.4) / 0.8, f = pz - r * 0.26;
-      S.m = WALL; S.v = k === 9 ? (noise(uu * 0.8, pz * 0.8, 4) - 0.5) * 0.5 : (f < 0.03 ? -0.5 : 0) + (ab(q - Math.round(q)) < 0.02 ? -0.45 : 0) + (h2(Math.floor(q), r, 7) < 0.13 ? -0.3 : 0.05);
+      S.m = WALL; S.v = k === 9 ? (noise(uu * 0.8, pz * 0.8, 4) - 0.5) * 0.5 : (f < 0.03 ? -0.95 : 0) + (ab(q - Math.round(q)) < 0.02 ? -0.9 : 0) + (h2(Math.floor(q), r, 7) < 0.13 ? -0.4 : 0.05);
       return;
     }
     // THE SEVEN: a dado of marble, silk over it, a cornice; where light is thrown on it, its great shape
