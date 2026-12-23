@@ -87,7 +87,7 @@ export function layGallery(L0: Layout, t: Told, gallery: { mirrors: { tx: number
     if (b - a < 2.4) return;
     const her = face === 'x' && a < 44.5 && b > 44.5; // (her own glass hangs there: its wall is left dark and bare round it)
     const from = her ? 47.2 : a, n = mx(1, Math.round((b - from) / 3.6)), g = (b - from) / n;
-    for (let i = 0; i < n; i++) K.endless(face, p, from + g * (i + 0.5), g - 0.9, i + (face === 'y' ? 40 : 60));
+    for (let i = 0; i < n; i++) K.endless(face, p, from + g * (i + 0.5), g - 0.9, (face === 'y' ? [1, 0, 1, 2, 1, 0] : [0, 1])[i] ?? 1);
     for (let i = 0; i <= n; i++) K.pilaster(face, p, mn(b - 0.22, mx(from + 0.22, from + g * i)));
     K.bay(face, p, a, b);
   }

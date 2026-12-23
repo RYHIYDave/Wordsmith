@@ -16,7 +16,7 @@ const T = (s: string): RGB[] => s.split(' ').map((h) => [0, 2, 4].map((i) => par
 export const STUFFS: Stuff[] = [
   /* floor  */ { tones: T('20224a 363a61 4f5379 70759b 9196b4 b1b8ca cfd7e1 e6edf1 f9fcfb') },
   /* marble */ { tones: T('2c2c54 474a78 666b9a 868cb4 a6adc9 c4cbdb dce3ea eef3f4 fdfefc') },
-  /* silk   */ { tones: T('1a1b40 25295a 323a72 424d88 57659d 7584b2 9babca c3d0df e6eef2') },
+  /* silk   */ { tones: T('1a1b40 242857 2e3569 414b85 57659d 7584b2 9babca c3d0df e6eef2') },
   /* silver */ { tones: T('23254c 3a3f6c 565e8c 7680aa 98a4c4 bac6da d6e0ea ecf3f6 ffffff') },
   /* glass  */ { tones: T('161c44 21305f 30487d 45669a 6188b2 86abc8 b0cedd d7eaf0 fafefe') },
   /* snow   */ { tones: T('3c4a80 5768a0 7488bb 90a4ce adbedd c8d5e8 dfe8f1 f0f5f8 ffffff') },
@@ -408,7 +408,7 @@ export function endless(face: 'x' | 'y', p: number, c: number, w: number, seed: 
   put({ clear: true, stand: false, box: A.faceBox(face, p, c - w / 2, -0.14, z, c + w / 2, -0.06, z + h), f: W((u, o, zz) => mx(within(u - c, zz - z, w, h, 'r') - 0.01, ab(o + 0.1) - 0.03)), m: (x, y, zz) => {
     const u = (face === 'y' ? x : y) - c, b = zz - z;
     if (-within(u, b, w, h, 'r') < 0.07) { S.glow = 6; return GLASS; }
-    const kind = Math.floor(h2(seed, 3) * 3);
+    const kind = seed % 3; // (0 the halls, 1 the shade, 2 half blind)
     if (kind) {
       // (one looks only into the shade: broad gleams aslant; one is half blind with frost)
       const q = mn(b / 1.5, 9) + (noise(u * 3, b * 3, seed) - 0.5) * 0.7 + (kind === 2 ? -0.75 : 0.5) + ab(u) / w * -0.5;

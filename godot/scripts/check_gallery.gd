@@ -355,6 +355,10 @@ func _film() -> void:
 	_place_him(Vector2(11.2, 55.6))
 	await _for(5.0)
 	_quiet()
+	# (--from=queen: only her hall)
+	if _m._arg("from") == "queen":
+		await _film_hall()
+		return
 	_mark("in")
 	await _for(0.8)
 	await _to(Vector2(13.5, 51.5), false)
@@ -383,15 +387,18 @@ func _film() -> void:
 	_mark("glasses")
 	await _to(Vector2(108.2, 38.6), false)
 	await _for(1.1)
-	await _to(Vector2(113.4, 38.4), false)
-	await _for(2.2)
+	await _to(Vector2(114.3, 38.4), false)
+	await _for(2.4)
 	await _to(Vector2(120.5, 39.6), false)
 	_mark("cut")
-	for m in _m._monsters.list:
+	await _film_hall()
+
+
+func _film_hall() -> void:
+	# (the floor's others taken off it, as the entrance's own check does: laid in one heap somewhere they bring the game to a stand)
+	for m in _m._monsters.list.duplicate():
 		if is_instance_valid(m) and not m.boss:
-			m.world = Vector2(12.5, 56.5)
-			m.state = "sleep"
-			m._place()
+			_m._monsters.take_off(m)
 	_place_him(Vector2(126.0, 40.5))
 	await _for(0.4)
 	_mark("queen")

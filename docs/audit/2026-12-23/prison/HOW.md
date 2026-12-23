@@ -115,3 +115,17 @@ a thing's own `v`; `heights`, `film` and a mover's `again` (tools/solid_places.t
   hang the rest unlit: many soft lamps run together into one yellow floor. Godot moves the rim a little with the lantern (`_draw_rims`).
 - **A face or a figure cut in a wall is seen from above and from one side.** Lean its face back (0.4) and turn it toward the eye (0.4), or its brow hides
   its eyes. Of two figures on both sides of a way the near one hides the far: one, on the far side, and nothing higher than a knee before it.
+
+## Added with floor 18 (the Glass Gallery: src/art/gallery_kit.ts the pieces, gallery_anew.ts the floor, godot/scripts/gallery_anew.gd)
+
+- **A window in a wall that throws its own picture:** `add({ clear: true })` is glass, the light goes through it; `carve(f, box, true)` a way for the light alone; `dayFrom` in the
+  kit lays the window's picture on the floor. `setWall(i, j, h, tall)`: a wall tile as high as you like. (From floor 15, on the joined tool.)
+- **Light from behind, toward the eye** (`setLight(1.02, 0.76, ...)`; `FALL` in Godot the same numbers): every window lies whole on the floor before its wall. No wall face is lit then:
+  what stands needs a light top edge (`edge`) and a paler stuff than the wall behind it. A cold `lamp` with no flame before each window keeps the wall round it soft.
+- **A big window needs big panes** (`comes`: they grow with it): small ones turn its patch into a brick wall.
+- **Snow, its shadows, light that goes out: all in the ground's shader**, by the place of a dot on the floor; no draw call, nothing baked twice. The rows of `rows` in the head say which dots are panes.
+- **In a fragment shader COLOR already holds the picture's colour:** multiply by it and a sheet of numbers goes black. Give a tint as a uniform.
+- **A figure in a mirror** is one sprite cut to the glass by its own shader (IN_GLASS). As the eye stands, one who is `d` from the glass is seen `d` further along the wall and 32 dots higher for each tile.
+- **`kerb: true` and `setWall(i, j, 0.42, false)`**: a low parapet where something on the far side of a near wall must be seen (the skylights).
+- **What lies beyond by day must stay blue:** white roofs take the light from the windows; dark ones make it night. Look at the deep alone first.
+- **Do not bake while the game runs:** it reads the file half written, and a floor is missing.
