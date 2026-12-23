@@ -1813,6 +1813,11 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 
 ## STILLING (game.ts timeOf): how fast its time runs now: slowed by a Stilling hit, and in a bubble (a boss half as much).
 func time_of() -> float:
+	# (nothing slows it, and no ground lies that could: the common case, every frame for everyone)
+	if still_t <= 0.0:
+		var hr = mgr.hero if mgr != null else null
+		if hr == null or not is_instance_valid(hr) or hr.wakes == null or not is_instance_valid(hr.wakes) or hr.wakes.list.is_empty():
+			return 1.0
 	var S: Dictionary = Words.data().get("city", {}).get("still", {"boss": 0.5})
 	var b: float = float(S["boss"]) if boss else 1.0
 	var k := 1.0

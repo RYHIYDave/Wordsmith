@@ -160,6 +160,7 @@ func _ready() -> void:
 
 
 func _process(dt: float) -> void:
+	_held = null
 	_t += dt
 	# (THE FIRST LEVELS: a move just opened, its moment running: main.ts moveToast, gone after 3.4 s)
 	# (held, as every line at the top, while the floor's name is up: under it, it ran out unseen: the bug hunt's third round)
@@ -566,6 +567,7 @@ func _tick_box(x: float, y: float, done: bool) -> void:
 func _draw() -> void:
 	if hero == null:
 		return
+	_held = loot.held() if loot != null else null
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var W := floorf(size.x / 2.0)
 	var H := floorf(size.y / 2.0)
@@ -1184,10 +1186,14 @@ func _phrase(s: int, tight: int) -> Array:
 
 
 ## Could one of the words he holds go into that side's slots now?
+## (the words he holds, asked for once for each drawing of the HUD, not for each of its sockets; null outside one)
+var _held = null
+
+
 func _fits(group: Array) -> bool:
 	if loot == null or group.is_empty():
 		return false
-	for w in loot.held():
+	for w in (_held if _held != null else loot.held()):
 		if Words.socket_problem(group, w) == "":
 			return true
 	return false
