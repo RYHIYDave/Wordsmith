@@ -1,6 +1,9 @@
 // THE HOLLOW STAG PAINTED ANEW (art/stag_anew.ts, stag_anew_moves.ts, stag_anew_scene.ts): the same fight, the same hooves on the same spots; his eye alone has its colours.
+// @ts-ignore
 import assert from 'node:assert/strict';
+// @ts-ignore
 import { test } from 'node:test';
+// @ts-ignore
 import { readFileSync } from 'node:fs';
 import { EYE, bonesOf } from '../src/art/stag_anew';
 import { SA_LISTS, SA_MOVES, chainsOf, poseAt, shownAs } from '../src/art/stag_anew_moves';
