@@ -85,7 +85,7 @@ void fragment() {
 ## THE CLAWS: three furrows along the arc, opened from the side the paw comes from; after it the ground lies torn.
 const RAKE := """
 uniform float side = 1.0;
-uniform float warn = 1.0;
+uniform float cut = 0.0;
 void fragment() {
 	vec2 p = floor(w) + 0.5;
 	vec2 q = own(p) - vec2(22.0, 0.0);
@@ -98,15 +98,18 @@ void fragment() {
 	if (u > 0.0 && u < 1.0) {
 		for (int i = 0; i < 3; i++) {
 			float at = 38.0 + float(i) * 15.5 + (n(vec2(u * 6.0, float(i) * 5.0 + side)) - 0.5) * 7.0;
-			float to = clamp(k * 1.12 - float(i) * 0.05, 0.0, 1.0) * (0.9 + 0.1 * h(vec2(float(i), side)));
+			float to = 0.93 + 0.07 * h(vec2(float(i), side));
 			if (u > to) { continue; }
-			float wide = 5.2 * pow(max(0.0, sin(3.1416 * clamp(u / to, 0.0, 1.0))), 0.55) * (0.72 + 0.6 * n(vec2(u * 17.0, float(i))));
+			// (before the blow three hot scratches, whole and widening; the ground itself is torn only as the paw goes over it)
+			float warn = u < cut * 1.04 - float(i) * 0.02 ? 0.0 : 1.0;
+			float wide = (warn > 0.5 ? 1.2 + 3.0 * k : 5.8) * pow(max(0.0, sin(3.1416 * clamp(u / to, 0.0, 1.0))), 0.55) * (0.72 + 0.6 * n(vec2(u * 17.0, float(i))));
+			if (warn > 0.5 && n(vec2(u * 9.0 + 2.0, float(i) * 3.0)) > 0.35 + 0.75 * k) { continue; }
 			float d = (r - at) / max(wide, 0.1);
 			if (abs(d) < 0.62) { c = vec4(DEEP, 0.9); if (warn > 0.5 && d < -0.05) { c = vec4(mix(P1, P2, k), 0.95); } }
 			else if (abs(d) < 1.0) { c = warn > 0.5 ? vec4(d < 0.0 ? P3 : P4, 1.0) : vec4(d < 0.0 ? vec3(0.44, 0.435, 0.596) : vec3(0.24, 0.22, 0.36), 0.9); }
 			else if (warn < 0.5 && d > 1.0 && d < 1.0 + 1.3 * n(vec2(u * 29.0, float(i) + 3.0))) { c = vec4(0.17, 0.15, 0.27, 0.9); }
 		}
-		if (warn > 0.5) {
+		if (u > cut) {
 			float in_ = smoothstep(26.0, 34.0, r) * (1.0 - smoothstep(76.0, 88.0, r)) * smoothstep(0.0, 0.07, u) * (1.0 - smoothstep(0.93, 1.0, u));
 			c = over(c, fog(in_ * (0.36 + 0.62 * sh) * smoothstep(0.0, 0.2, k), sh * 0.8));
 		}
@@ -279,7 +282,7 @@ static func _sheet(P, p: Dictionary, key: String, code: String, box: Rect2, over
 	var F: Dictionary = Stoker.FRAMES[int(p["a"])]
 	g.material.set_shader_parameter("o", at)
 	g.material.set_shader_parameter("fw", F["f"])
-	g.material.set_shader_parameter("lf", F["l"])
+	g.material.set_shader_parameter("lf", Stoker.left_of(int(p["a"])))
 	(P.stands if over else P.look.flat_layer).add_child(g)
 	p[key] = g
 	return g
@@ -326,7 +329,7 @@ static func lay(P, p: Dictionary, move: String) -> void:
 				if t > from and t < 1.75:
 					var g := _sheet(P, p, "wf_rake%d" % i, RAKE, _box(P, p, 10.0, 114.0, 96.0), false)
 					if g != null:
-						g.give({"t": t, "side": 1.0 if i == 0 else -1.0, "warn": 1.0 if t < hit else 0.0, "k": _k(from, hit, t) if t < hit else 1.0, "left": 1.0 - _k(1.1, 1.75, t)})
+						g.give({"t": t, "side": 1.0 if i == 0 else -1.0, "cut": _k(hit - 0.05, hit + 0.02, t), "k": _k(from, hit - 0.04, t), "left": 1.0 - _k(1.1, 1.75, t)})
 				_splash(P, p, "wf_fling%d" % i, _at(P, p, 66.0, 34.0 if i == 0 else -34.0) - Vector2(0, 6), t - hit, 50.0)
 			for i in 2:
 				_splash(P, p, "wf_stomp%d" % i, _at(P, p, 62.0, 24.0 - 48.0 * i), t - float(MW.RAKES[2]), 84.0)
@@ -407,7 +410,7 @@ static func _breath(P, p: Dictionary, i: int, t: float) -> void:
 	# (its muzzle, thrown back over it; the spot; and as far again and more beyond it)
 	var o := Vector2(p["x"], p["y"])
 	var spot: Vector2 = Stoker.spot_of(int(p["a"]), o, float(F["f"]) / OWN, float(F["l"]) / OWN)
-	var way: Vector2 = Stoker.FRAMES[int(p["a"])]["l"] * signf(F["l"])
+	var way: Vector2 = Stoker.left_of(int(p["a"])) * signf(F["l"])
 	var u := (t - from) / 0.36
 	var on: Vector2 = o.lerp(spot, u) if u < 1.0 else spot + way * (u - 1.0) * 2.6
 	var high := 128.0 * pow(maxf(0.0, 1.0 - u), 1.1)

@@ -289,6 +289,9 @@ func start_act(m, A: Array, i: int, hero) -> void:
 	# (a silent boss's act: the sound of what he does, sound_families.ts ACT_SOUND; else its attack, by its family: game.ts atkSound)
 	if ACT_SOUND.has(a["id"]):
 		m.mgr.voice(ACT_SOUND[a["id"]], 0.3, linear_to_db(0.9))
+	# (one with a voice of its own for each moment of its moves: mistwolf.gd HEARD, painted anew)
+	elif has_method("own_voice") and call("own_voice", m):
+		pass
 	elif ATK.has(m.kind):
 		m.mgr.voice(ATK[m.kind], 0.25, linear_to_db(0.9 if m.boss else 0.6))
 	# (BY HIS PROFILE: his move's clock, and its pictures, run `rate` times as fast; his start may set a rate of its own over it)

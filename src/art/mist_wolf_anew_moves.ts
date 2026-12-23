@@ -57,7 +57,7 @@ const CLAW: Key<WaPose>[] = [
   [0.75, { root: [6, 0, 6], pitch: -34, turn: 24, bend: 18, roll: 14, pawFL: [0, 56, 100], pawFR: [44, 36, 6], headUp: -26, headTurn: -10 }, 'out'],
   [0.787, { root: [8, 0, 3], pitch: -26, turn: -4, bend: -10, roll: -8, pawFL: [50, 26, 58], headTurn: 6 }, 'in'],
   [0.82, { root: [11, 0, -3], pitch: -15, turn: -27, bend: -22, roll: -19, headUp: -14, headTurn: 20, pawFL: [56, -38, 6], pawFR: [34, -30, 30] }, 'lin'],
-  [0.934, { root: [-2, 0, 20], pitch: -68, turn: 0, bend: 0, roll: 0, headUp: -20, neckUp: 4, headTurn: 0, jaw: 1, pawFL: [-2, 22, 142], pawFR: [2, -22, 138], gather: 1, stretch: 0.3 }, 'out'],
+  [0.934, { root: [-2, 0, 20], pitch: -68, turn: 0, bend: 0, roll: 0, headUp: -20, neckUp: 4, headTurn: 0, jaw: 1, pawFL: [0, 22, 140], pawFR: [0, -22, 140], gather: 1, stretch: 0.3 }, 'out'],
   // (both paws either side of you, its face down past your shoulder on the side toward the eye, open)
   [1.0, { root: [12, -15, -17], pitch: 19, turn: -13, bend: -9, roll: -8, neckUp: -20, headUp: 0, headTurn: 8, headTilt: -16, pawFL: [49, 8, 0], pawFR: [49, -46, 0], pawHL: [-16, 10, 15], pawHR: [-11, -20, 12], gather: 0.4, stretch: 0, tailUp: 28 }, 'in'],
   [1.1, { root: [12, -15, -21], pitch: 21, neckUp: -23, pawHL: [-16, 12, 0], pawHR: [-10, -21, 0] }, 'out'],
@@ -229,7 +229,10 @@ function other(p: WaPose): WaPose {
 const LEFT_NEAR = ['frontL', 'backL', 'sideL'];
 /** It `t` seconds into `list` as it is painted for one of its sides. */
 export function poseOf(list: string, t: number, side = 'front'): WaPose {
-  const p = poseAt(list, t), q = (list === 'attack' || list === 'claw') && LEFT_NEAR.includes(side) ? other(p) : p;
+  const p = poseAt(list, t);
+  // (its rakes are struck with the same paws whichever way it is seen, the right one first: only the last stroke, both paws, and the bite turn over)
+  const over = !LEFT_NEAR.includes(side) ? 0 : list === 'attack' ? sm((t - 0.04) / 0.24) * (1 - sm((t - 1.2) / 0.36)) : list === 'claw' ? (t < 0.93 ? 0 : 1 - sm((t - 1.42) / 0.44)) : 0;
+  const q = over ? posed(p, [[0, {}], [1, other(p), 'lin']], over) : p;
   // (from straight behind and before: the fog and the tail blown to one side, never between its legs)
   if (side !== 'away' && side !== 'toward') return q;
   const a = 0.95, w = q.wind;

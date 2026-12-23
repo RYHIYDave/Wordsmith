@@ -14,7 +14,7 @@ const Arrival := preload("res://scripts/arrival.gd")
 
 ## [name, act, seconds into it, where the hero stands from him (tiles)]
 const POSES := [
-	["bite", 0, [0.3, 0.5, 0.61, 0.667, 0.78, 1.1], Vector2(2.0, 0.0)], ["claw", 1, [0.4, 0.56, 0.68, 0.82, 0.92, 1.0, 1.1], Vector2(2.0, 0.0)], ["lunge", 2, [0.35, 0.6, 0.74, 0.78, 0.84, 1.0, 1.2], Vector2(2.8, 0.0)],
+	["bite", 0, [0.3, 0.5, 0.61, 0.667, 0.78, 1.1], Vector2(2.0, 0.0)], ["claw", 1, [0.4, 0.55, 0.6, 0.64, 0.68, 0.72, 0.78, 0.82, 0.86, 0.93, 1.0, 1.1], Vector2(2.0, 0.0)], ["lunge", 2, [0.35, 0.6, 0.74, 0.78, 0.84, 1.0, 1.2], Vector2(2.8, 0.0)],
 	["cloud", 3, [0.35, 0.6, 0.7, 0.97, 1.37, 2.0, 2.7], Vector2(2.2, 0.3)], ["howl", 4, [0.6, 0.95, 1.12, 1.25, 1.6, 2.0], Vector2(0.4, 3.4)],
 ]
 
@@ -80,6 +80,17 @@ var home := Vector2.ZERO
 
 
 func _alone() -> void:
+	# (its chests out of the clearing: nothing to open, nothing lying under it)
+	for p in M.map.props:
+		if p["kind"] == "chest" and Vector2(p["x"], p["y"]).distance_to(boss.world) < 14.0:
+			p["state"] = 1
+			var c := Iso.to_screen(p["x"], p["y"])
+			for node in M.look.stands.get_children():
+				if node is Sprite2D and node.texture != null and node.visible:
+					var sz: Vector2 = (node.region_rect.size if node.region_enabled else node.texture.get_size()) * node.scale
+					var r := Rect2(node.position + node.offset * node.scale - (sz / 2.0 if node.centered else Vector2.ZERO), sz)
+					if sz.x < 90.0 and sz.y < 90.0 and r.get_center().distance_to(c - Vector2(0, 12)) < 26.0:
+						node.visible = false
 	for o in M._monsters.list.duplicate():
 		if is_instance_valid(o) and o != boss and not (o.boss and o.kind != "mistwolf"):
 			M._monsters.list.erase(o)
@@ -140,6 +151,8 @@ func _poses() -> void:
 			way = Vector2(way.y, way.x)
 		elif M._arg("way") == "away":
 			way = -way
+		elif M._arg("way") == "up":
+			way = Vector2(way.y, -way.x)
 		boss.world = home
 		h.world = home + way
 		h._place()

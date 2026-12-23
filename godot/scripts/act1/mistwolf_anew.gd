@@ -40,8 +40,28 @@ static func lists_of(_name := "") -> Variant:
 	return _lists
 
 
+## Its colours looked up; and where a blade lands on it (`blow`: where, world px, and how much), a third of the way to white, there and no further.
+const STRUCK := """
+uniform sampler2D ink : filter_nearest, repeat_disable;
+uniform vec3 blow = vec3(0.0);
+void fragment() {
+	if (cut_off(world)) {
+		discard;
+	}
+	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * tint;
+	if (blow.z > 0.0) {
+		vec2 d = floor(world) - blow.xy;
+		float r = length(d) * (1.0 + 0.35 * sin(atan(d.y, d.x) * 5.0 + blow.x));
+		c.rgb = mix(c.rgb, vec3(0.93, 0.94, 1.0), r < 15.0 ? blow.z : r < 27.0 ? blow.z * 0.5 : 0.0);
+	}
+	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
+}
+"""
+const WHITE := 0.33
+
+
 static func ink() -> ShaderMaterial:
-	return All.ink(load(INK))
+	return All.ink(load(INK), STRUCK)
 
 
 ## What it may show next, held while the hero is near (monsters.gd): its stand and its walk from the side it is seen from and the two beside it; its moves
@@ -88,3 +108,26 @@ static func shows(m, list: String, _i: int) -> void:
 		s.material = ink()
 	elif has and not mine(m.art):
 		s.material = null
+	if mine(m.art):
+		var k: float = WHITE if m._flash > 0.0 else 0.0
+		var hero = m.mgr.hero
+		if k > 0.0 and hero != null and is_instance_valid(hero):
+			var mid: Vector2 = m.position - Vector2(0, 62)
+			var from: Vector2 = hero.position - Vector2(0, 38)
+			var at := from + (mid - from).limit_length(46.0)
+			s.material.set_shader_parameter("blow", Vector3(at.x, at.y, k))
+		else:
+			s.material.set_shader_parameter("blow", Vector3.ZERO)
+
+
+# --- ITS VOICE: rare, and of its own stuff ---
+
+## It cries as its howl, as it dies, and as each quarter of its life goes; struck otherwise, only the fog of it gives.
+static func struck(m) -> void:
+	var left := ceili(4.0 * m.life / m.max_life)
+	var was := int(m.get_meta("wolf_quarter", 4))
+	if left < was:
+		m.set_meta("wolf_quarter", left)
+		m.mgr.voice("wolf_hurt", 0.7, -5.0)
+	else:
+		m.mgr.voice("smoke_puff", 0.3, -15.0)

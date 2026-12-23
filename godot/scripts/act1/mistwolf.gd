@@ -84,6 +84,29 @@ const CARRY := {
 }
 
 
+## (painted anew it flashes only where it is struck, and its voice is its own: mistwolf_anew.gd)
+func flash_k(m) -> float:
+	return 0.0 if WolfAnew.mine(m.art) else 1.0
+
+
+func own_voice(m) -> bool:
+	return WolfAnew.mine(m.art)
+
+
+func struck_voice(m) -> void:
+	WolfAnew.struck(m)
+
+
+## What each moment of its moves is heard as: [seconds into it, the sound, how loud, how high].
+const HEARD := {
+	"bite": [[0.57, "gust", -10.0, 1.5], [0.66, "atkBite", 0.0, 0.8], [0.7, "slam", -12.0, 1.3]],
+	"claw": [[0.61, "swing", -3.0, 0.7], [0.68, "flesh_tear", -8.0, 0.8], [0.76, "swing", -3.0, 0.8], [0.82, "flesh_tear", -8.0, 0.9], [1.0, "slam", -3.0, 0.9]],
+	"lunge": [[0.42, "smoke_puff", -8.0, 0.7], [0.7, "gust", 0.0, 1.1], [0.76, "frost", -10.0, 0.8]],
+	"cloud": [[0.3, "gust", -8.0, 0.6], [0.66, "smoke_puff", 0.0, 0.5], [0.95, "swing", -6.0, 1.0], [1.35, "swing", -6.0, 0.9], [1.75, "swing", -6.0, 1.05], [2.15, "swing", -6.0, 0.85]],
+	"howl": [[0.45, "gust", -10.0, 0.5], [0.88, "wolf_aggro", 1.0, 0.62], [2.5, "slam", -8.0, 1.0]],
+}
+
+
 func gait() -> Dictionary:
 	return GAIT
 
@@ -136,6 +159,12 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	# (painted anew it rears higher than the picture: mistwolf_anew.gd)
 	if WolfAnew.WOLF_ANEW and ((move == "howl" and t0 < 2.4) or (move == "claw" and t0 < 0.95)):
 		WolfAnew.looked_up_to(m, hero, WolfAnew.HIGH["howl" if move == "howl" else "claw"])
+	if own_voice(m):
+		for q in HEARD[move]:
+			if crossed(t0, t1, q[0]):
+				m.mgr.sfx.play(q[1], q[2])
+				if m.mgr.sfx.last_player != null:
+					m.mgr.sfx.last_player.pitch_scale = q[3]
 	var h: Vector2 = hero.world
 	var p := act_peril()
 	var x0: Vector2 = m.world
@@ -145,7 +174,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	var free := open_to(hero)
 	if crossed(t0, t1, a["hit"]):
 		beat(m, hero, move)
-		if move == "howl":
+		if move == "howl" and not own_voice(m):
 			sound(m, "boss_roar", 0.7)
 	var r := Stoker.in_frame(int(p["a"]), Vector2(p["x"], p["y"]), h)
 	var f := r.x * TILE3 / WK

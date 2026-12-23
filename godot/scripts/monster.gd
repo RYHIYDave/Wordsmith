@@ -1783,6 +1783,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		_die()
 	elif poison or dot:
 		pass
+	elif h2 != null and h2.has_method("own_voice") and h2.own_voice(self):
+		# (the Mist Wolf painted anew: act1/mistwolf_anew.gd struck)
+		h2.struck_voice(self)
 	elif boss and h2 != null and h2.has_method("hurt_voice"):
 		# (a boss with a hurt of his own: the Swamp Colossus's eye struck)
 		h2.hurt_voice(self, dmg, crit)
