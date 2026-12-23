@@ -1122,7 +1122,9 @@ func _step_tree(dt: float) -> void:
 				# (it HITS, as hard as its card says: its number, the flinch, the words of his first place; its Curse and its Burn are of
 				# that hit: on_hit)
 				_by = "soul"
-				h.hit_monster(to, 0, _rake_even() * float(T["souls"]["share"]), false)
+				# (a rake of the demon's own always has his Dread in it, whom it reaches being near him: so has the soul, however far it flew)
+				var near: float = (1.0 + float(D2["dread"]["more"])) / dread_k(to) if demon2() and form == "demon" else 1.0
+				h.hit_monster(to, 0, _rake_even() * float(T["souls"]["share"]) * near, false)
 				_by = ""
 				continue
 			_curse_one(to, float(s["dmg"]))

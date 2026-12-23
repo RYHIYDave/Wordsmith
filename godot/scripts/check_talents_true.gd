@@ -166,14 +166,18 @@ func _look() -> void:
 	TT.TALENTS_TRUE = M._arg("talentstrue") == "1"
 	var tag := "on" if TT.TALENTS_TRUE else "off"
 	await _hall("warlock")
+	await M._wait(4.0)
 	pin = false
 	M.loot.derive()
-	await _demon([[1.6, 0.0], [4.6, 0.6]], ["damnedsouls"])
+	await _demon([[1.6, 0.0], [5.4, 0.6]], ["damnedsouls"])
 	for m in pack:
 		m.max_life = 2000.0
 		m.life = 2000.0
-	pack[1].speed = 0.0
-	h.killed(pack[0])
+	# (the demon's own rake kills the first)
+	pack[0].life = 1.0
+	h.auto_attack = true
+	await _run(3.0, func(): return not K.souls.is_empty())
+	h.auto_attack = false
 	var n0 := 0
 	while not K.souls.is_empty() and n0 < 90:
 		n0 += 1
@@ -184,13 +188,18 @@ func _look() -> void:
 		await M._snap("%s/soul_%s_hit_%02d.png" % [dir, tag, f])
 		await _run(0.03)
 	print("TALENTSTRUE LOOK %s: the soul in after %d frames, the enemy's life %d of 2000" % [tag, n0, int(pack[1].life)])
+	# (the second dies of its curse, the two beside it caught)
+	await _hall("warlock")
+	pin = false
+	M.loot.derive()
+	await M._wait(4.0)
 	await _lay([[2.6, 0.0], [3.4, 0.6], [3.2, -0.8]], ["pyre"])
 	for m in pack:
 		m.max_life = 2000.0
 		m.life = 2000.0
-	pack[0].curse_t = 5.0
-	h.killed(pack[0])
-	await _run(0.05)
+	pack[0].life = 1.0
+	K._curse_one(pack[0], 5.0)
+	await _run(2.0, func(): return not is_instance_valid(pack[0]) or pack[0].dead)
 	for f in 6:
 		await M._snap("%s/pyre_%s_%02d.png" % [dir, tag, f])
 		await _run(0.05)
