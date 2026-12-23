@@ -109,8 +109,8 @@ export function cobra(yaw: number, pose: Partial<CoPose> = {}, C: Canvas = CO_CA
         }
         // ITS BACK: two rings joined by a bow, of its own scales, some of them missing
         if (Q.hood < 0.65) return scaled({ tone: h.tone - 0.1 }, HIDE, down, l);
-        const ring = Math.hypot(Math.abs(l) - 4.7, (down - 10) * 0.92);
-        const bow = down > 11 && Math.abs(l) < 5 ? Math.abs(down - 13.6 - 6 * (1 - (l / 5) ** 2)) : 9;
+        const ring = Math.hypot(Math.abs(l) - 9.6, (down - 10) * 0.92);
+        const bow = down > 11 && Math.abs(l) < 9.6 ? Math.abs(down - 13.6 - 7 * (1 - (l / 9.6) ** 2)) : 9;
         if (ring < 1.5) return shadeOf(BAND, 0.6);
         if (ring < 3.2 || bow < 1.2) return hash(Math.floor(l / 1.9), Math.floor(down / 1.9), 7) < 0.12 ? shadeOf(BAND, h.tone) : shadeOf(PALE, Math.max(2, h.tone + 0.5));
         if (ring < 4.4 || bow < 2.2) return shadeOf(BAND, h.tone - 0.4);
@@ -142,7 +142,7 @@ export function cobra(yaw: number, pose: Partial<CoPose> = {}, C: Canvas = CO_CA
   const eye = g.sc.mat({ ramp: FLAME, paint: (h) => (Q.dead > 0.5 ? BAND[0] : shadeOf(FLAME, h.tone >= 2 ? 4 : 3)) });
   // ITS BODY, thin at the tail, thickest in its coils
   for (let i = 0; i < N; i++) {
-    const r = (n: number): number => { const t = far[n] / long; return 5.7 * Q.thick * Math.min(1, 0.16 + t * 3.4) * (t > 0.8 ? lerp(1, 0.74, (t - 0.8) / 0.2) : 1); };
+    const r = (n: number): number => { const t = far[n] / long; return 5.7 * Q.thick * Math.min(1, 0.16 + t * 3.4) * (t > 0.8 ? lerp(1, 0.74, (t - 0.8) / 0.2) : 1) * (Q.hood > 0.5 && long - far[n] < 25 && long - far[n] > 3 ? lerp(1, 0.55, clamp01((Q.hood - 0.5) * 2)) : 1); };
     // (each turn of its coils a piece of its own, or they would run together)
     g.cone(hide, 'c' + Math.floor(i / 12), pts[i], pts[i + 1], r(i), r(i + 1), 1.1, 'body');
   }

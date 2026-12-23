@@ -5773,6 +5773,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE PYRAMID'S FIVE, their stills in the pyramid itself: check_tombfolk.gd, with --desert=1 --place=pyramid_floor)
+	if _arg("only") == "tombmoves":
+		await load("res://scripts/check_tombmoves.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "tombfolk":
 		await load("res://scripts/check_tombfolk.gd").new().run(self, hero, dir)
 		get_tree().quit()

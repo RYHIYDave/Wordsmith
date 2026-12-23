@@ -76,7 +76,7 @@ export function burningSign(f = 29, r = 52, C: Canvas = SC_CANVAS): Px {
     // (white where it is being cut just now)
     dot(px, x, y, tip < 0.09 || takes >= 0 ? (d < 0.8 ? '#fffbe0' : FLAME[4]) : d < 0.42 ? FLAME[4] : d < 0.72 ? FLAME[3] : FLAME[2]);
   }
-  if (takes >= 0) for (let i = 0; i < 150; i++) {
+  if (takes >= 0) for (let i = 0; i < 84; i++) {
     // THE FIRE: tongues of it off every stroke, broad at the root and torn at the point, let go of the floor as they rise
     const [x0, y0, x1, y1] = S[Math.floor(hash(i, 1, 51) * S.length)];
     const k = hash(i, 2, 51);
@@ -84,12 +84,12 @@ export function burningSign(f = 29, r = 52, C: Canvas = SC_CANVAS): Px {
     if (s > 1) continue;
     const high = (22 + hash(i, 3, 51) ** 2 * 78) * Math.min(1, 0.45 + takes / 4);
     const foot = high * s * 0.95;
-    const bend = (hash(i, 5, 51) - 0.5) * 12;
+    const bend = (hash(i, 5, 51) - 0.5) * 26;
     for (let u = foot; u < high; u += 1) {
       const q = (u - foot) / Math.max(1, high - foot);
       if (q > 0.45 && hash(i, Math.floor(u / 3), 6) < q * 0.5) continue;
-      const w = Math.max(1, Math.round((4.4 - s * 2.4) * (1 - q) ** 0.8));
-      const [x, y] = at([(x0 + (x1 - x0) * k) * r + Math.sin(u * 0.13 + i + takes * 0.5) * 3 * q + bend * q * q, (y0 + (y1 - y0) * k) * r, u]);
+      const w = Math.max(1, Math.round((9.5 - s * 5) * (0.35 + hash(i, 6, 51) * 0.65) * (1 - q) ** 0.9 * (0.8 + 0.35 * Math.sin(u * 0.45 + i))));
+      const [x, y] = at([(x0 + (x1 - x0) * k) * r + Math.sin(u * 0.16 + i * 1.7 + takes * 0.6) * 5.5 * (0.25 + q) + bend * q * q, (y0 + (y1 - y0) * k) * r, u]);
       const c = q * 0.75 + s * 0.8;
       dot(px, x - (w >> 1), y, c < 0.22 ? '#fffbe0' : c < 0.5 ? FLAME[4] : c < 0.8 ? FLAME[3] : c < 1.1 ? FLAME[2] : FLAME[1], w);
     }
@@ -124,7 +124,7 @@ const mid3 = (a: V3, b: V3): V3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] 
 for (const b of MU_BUILDS) TOMB[`mummy_${b}`] = kind<MuPose>({
   // (three of them shuffle, two limp)
   C: MU_CANVAS, clips: Object.fromEntries(Object.entries(MU_CLIPS).filter(([m]) => m !== (b === 'onearm' || b === 'dragger' ? 'walk' : 'limp')).map(([m, c]) => [m === 'limp' ? 'walk' : m, c])), paint: (y, p) => mummy(y, b, p).px, tall: 53,
-  hold: { stand: 6, walk: 3, limp: 3, attack: 3, hang: 2, cling: 2, hurt: 2, die: 2, burn: 4, raised: 3, wall: 2 }, sharp: { attack: [16, 26] }, sides: { wall: [0, 2] },
+  hold: { stand: 6, walk: 3, attack: 3, hang: 2, cling: 2, hurt: 2, die: 3, burn: 6, raised: 4, wall: 3 }, sharp: { attack: [16, 26] }, sides: { wall: [0, 2] },
   weapon: (p) => { const J = muJoints(p); return mid3(J.arm.R.fist, J.arm.L.fist); }, chest: (p) => muJoints(p).chest.to([0, 0, 39]), feet: (p) => { const J = muJoints(p); return [J.leg.R.ankle, J.leg.L.ankle]; },
 });
 TOMB.cobra = kind<CoPose>({
@@ -141,7 +141,7 @@ TOMB.venom = kind<number>({ C: CO_CANVAS, clips: { stand: still(4) }, hold: {}, 
 TOMB.sign = kind<number>({ C: SC_CANVAS, clips: { stand: { frames: 48, pose: (f) => f } }, hold: { stand: 2 }, paint: (_y, f) => burningSign(f), sides: { stand: [0] } });
 TOMB.guardian = kind<GuPose>({
   C: GU_CANVAS, clips: GU_CLIPS, paint: (y, p) => guardian(y, p).px, tall: 200 * GU_SIZE, down: 10 * GU_SIZE,
-  hold: { wake: 4, stand: 15, walk: 4, attack: 5, drum: 5, hurt: 4, felled: 4, die: 5 }, sharp: { attack: [53, 59], drum: [69, 75] }, sides: { seat: [0, 2], wake: [0, 2] },
+  hold: { wake: 5, stand: 18, walk: 5, attack: 6, drum: 6, hurt: 4, felled: 4, die: 6 }, sharp: { attack: [53, 59], drum: [69, 75] }, sides: { seat: [0, 2], wake: [0, 2] },
   weapon: guPalm, weapons: { drum: guDrum }, chest: guChest, feet: guFeet,
 });
 TOMB.throne = kind<number>({ C: GU_CANVAS, clips: { stand: still(1) }, hold: {}, paint: (y) => emptyThrone(y).px, sides: { stand: [0, 2] } });

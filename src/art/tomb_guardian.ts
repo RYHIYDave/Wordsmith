@@ -19,7 +19,7 @@ import { dot } from './desert_show';
 /** He and his brothers and their thrones, of the size they were first built. */
 export const GU_SIZE = 1.1;
 
-export const GU_CANVAS: Canvas = { w: 860, h: 720, ax: 430, ay: 500 };
+export const GU_CANVAS: Canvas = { w: 600, h: 520, ax: 300, ay: 340 };
 export const STONE: Ramp = ['#221a34', '#54424e', '#94785f', '#cfae7c', '#f8e4b0'];
 /** The throne's own stone, cooler and darker, so that he stands off it. */
 const SEAT: Ramp = ['#17132a', '#332b46', '#5a4c5c', '#8a7670', '#b8a188'];
@@ -339,8 +339,8 @@ export function drumOf(g: Fig, c: V3, ax: V3, turn: number): void {
       const w = Math.atan2(dot3(v, Z), dot3(v, X)) / TAU + turn;
       if (Math.abs(dot3(h.n, face)) > 0.72) return r > 17.5 ? shadeOf(STONE, h.tone - 1) : crack([dot3(v, X) + Math.cos(turn * TAU) * 9, a, dot3(v, Z) + Math.sin(turn * TAU) * 9], 11) < 0.9 ? shadeOf(STONE, h.tone - 1.6) : Math.abs(mod(w * 3, 1) - 0.5) < 0.05 ? shadeOf(STONE, h.tone - 1) : null;
       // (fluted stone, a gold band at each end and one of blue between, worn: what is left of them shows that it turns)
-      if (Math.abs(a) > 10.6 || Math.abs(a) < 2.6) return hash(Math.floor(w * 16), 1, 3) < 0.3 ? null : shadeOf(Math.abs(a) > 10 ? GILT : LAPIS, h.tone);
-      return mod(w * 14, 1) < 0.3 ? shadeOf(STONE, h.tone - 1.5) : null;
+      if (Math.abs(a) > 10.6 || Math.abs(a) < 2.6) return hash(mod(Math.floor(w * 32), 4), 1, 3) < 0.3 ? null : shadeOf(Math.abs(a) > 10 ? GILT : LAPIS, h.tone);
+      return mod(w * 16, 1) < 0.3 ? shadeOf(STONE, h.tone - 1.5) : null;
     },
   });
   const w0 = g.W([0, 0, 0]);
