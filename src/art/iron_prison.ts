@@ -444,7 +444,7 @@ function furrow(L: Layout, from: { x: number; y: number }, to: { x: number; y: n
 // --- what stands on its floor ---
 export type Thing = { what: string; x: number; y: number; solid: boolean };
 /** How large each is beside him (58 dots): as they were first drawn, times this. */
-const BESIDE: Record<string, number> = { pillar: 0.62, brazier: 0.72, 'the feed trough': 0.85, 'the stone bench': 0.88, 'the anvil': 0.8, 'a heap of chains': 0.72, 'the cage': 0.8, 'the chain post': 0.78, 'the great winch': 0.76, 'ball and chain': 0.85, 'a snapped chain': 0.72, 'a burst cuff': 0.72, 'a torn-out bar': 0.8, 'a bowl kicked over': 0.75, 'his pallet': 0.9 };
+const BESIDE: Record<string, number> = { pillar: 0.62, brazier: 0.85, 'the feed trough': 0.85, 'the stone bench': 0.88, 'the anvil': 0.8, 'a heap of chains': 0.72, 'the cage': 1, 'the chain post': 0.62, 'the great winch': 0.76, 'ball and chain': 0.85, 'a snapped chain': 0.72, 'a burst cuff': 0.72, 'a torn-out bar': 0.8, 'a bowl kicked over': 0.75, 'his pallet': 0.9 };
 function thing(t: Thing, from: { x: number; y: number }): void {
   const { x: X, y: Y, what } = t, s = Math.round(X * 31 + Y * 17), d = X + Y, G = A.groundAt(X, Y), N = BESIDE[what] ?? 1;
   const put = (f: F3, m: A.Obj['m'], r: number, z1: number, dd = 0, lampSafe = false, flat = !t.solid): void => {
@@ -587,18 +587,18 @@ function caskOf(X: number, Y: number, G: number, barrel: boolean, broken: boolea
 }
 
 // --- the furnace's own room, the way out ---
-/** THE FURNACE'S MOUTH in its wall: an iron face, a mouth a man could walk into bowed, its throat full of coals behind five bars; its fire falls into the room. */
+/** THE FURNACE'S MOUTH in its wall: an iron face as wide as three men (today's own opening), its throat full of coals behind thin bars; its fire falls into the room. */
 function mouth(face: 'x' | 'y', p: number, a: number): void {
   const T = A.onFace(face, p), c = a + 1.5, put = (f: F3, m: A.Obj['m'], u0: number, w0: number, z0: number, u1: number, w1: number, z1: number): void => { A.add({ f: T(f), m: typeof m === 'number' ? m : T(m), box: A.faceBox(face, p, u0, w0, z0, u1, w1, z1) }); };
-  const hole = (u: number, z: number, r: number): number => mx(ab(u - c) - 0.86 + r, 0.22 + r - z, z > 0.82 ? Math.hypot((u - c), (z - 0.82) * 1.1) - 0.86 + r : -1);
-  A.carve(T((u, w, z) => mx(hole(u, z, 0), -w - 0.9)), A.faceBox(face, p, c - 1.0, -0.95, 0.15, c + 1.0, 0.3, 1.8));
-  put((u, w, z) => mn(mx(ab(u - c) - 1.28, z - 2.05 + ab(u - c) * 0.28, w - 0.14, -w - 0.1, -hole(u, z, 0)), mx(hole(u, z, -0.13), -hole(u, z, 0), w - 0.22, -w), mx(rivet(z, ab(u - c) - 1.17, 0.25) - 0.028, w - 0.165, -w, z - 1.6), mx(ab(u - c) - 1.32, ab(w - 0.16) - 0.18, z - 0.15)), IRON, c - 1.34, 0, 0, c + 1.34, 0.36, 2.06);
-  put((u, w, z) => mx(ab(Math.hypot(u - c, mx(0, z - 0.82) * 1.1) - 1.08) - 0.035, ab(w - 0.155) - 0.035, 0.3 - z), RUST, c - 1.15, 0.1, 0.3, c + 1.15, 0.2, 1.9);
+  const hole = (u: number, z: number, r: number): number => mx(ab(u - c) - 1.15 + r, 0.22 + r - z, z > 1.05 ? Math.hypot((u - c), (z - 1.05) * 1.1) - 1.15 + r : -1);
+  A.carve(T((u, w, z) => mx(hole(u, z, 0), -w - 0.9)), A.faceBox(face, p, c - 1.3, -0.95, 0.15, c + 1.3, 0.3, 2.4));
+  put((u, w, z) => mn(mx(ab(u - c) - 1.6, z - 2.5 + ab(u - c) * 0.28, w - 0.14, -w - 0.1, -hole(u, z, 0)), mx(hole(u, z, -0.13), -hole(u, z, 0), w - 0.22, -w), mx(rivet(z, ab(u - c) - 1.5, 0.25) - 0.028, w - 0.165, -w, z - 1.95), mx(ab(u - c) - 1.64, ab(w - 0.16) - 0.18, z - 0.15)), IRON, c - 1.66, 0, 0, c + 1.66, 0.36, 2.51);
+  put((u, w, z) => mx(ab(Math.hypot(u - c, mx(0, z - 1.05) * 1.1) - 1.37) - 0.035, ab(w - 0.155) - 0.035, 0.3 - z), RUST, c - 1.45, 0.1, 0.3, c + 1.45, 0.2, 2.4);
   // (its bars, dark before the coals)
-  A.add({ f: T((u, w, z) => mx(mn(ab(((u - c) / 0.287 + 40) % 1 - 0.5) * 0.287 - 0.028, ab(z - 0.82) - 0.03), ab(w - 0.09) - 0.03, hole(u, z, 0))), m: IRON, v: () => -4.5, box: A.faceBox(face, p, c - 0.88, 0.05, 0.2, c + 0.88, 0.14, 1.65) });
-  put((u, w, z) => mx(hole(u, z, 0.02), w + 0.25 + z * 0.3, -w - 0.88), HOT, c - 0.88, -0.9, 0.2, c + 0.88, -0.2, 1.65);
+  A.add({ f: T((u, w, z) => mx(mn(ab(((u - c) / 0.256 + 40) % 1 - 0.5) * 0.256 - 0.026, mn(ab(z - 0.85), ab(z - 1.5)) - 0.026), ab(w - 0.09) - 0.03, hole(u, z, 0))), m: IRON, v: () => -4.5, box: A.faceBox(face, p, c - 1.15, 0.05, 0.2, c + 1.15, 0.14, 2.15) });
+  put((u, w, z) => mx(hole(u, z, 0.02), w + 0.25 + z * 0.3, -w - 0.88), HOT, c - 1.15, -0.9, 0.2, c + 1.15, -0.2, 2.15);
   // (a chimney's pipe on up the wall)
-  put((u, w, z) => mn(mx(oct(u - c, w - 0.13, 0.25), 1.75 - z), mx(oct(u - c, w - 0.13, 0.3), mn(ab(z - 2.2), ab(z - 3.2), ab(z - 4.2), ab(z - 5.2), ab(z - 6.2)) - 0.06)), IRON, c - 0.35, 0, 1.7, c + 0.35, 0.5, 7.4);
+  put((u, w, z) => mn(mx(oct(u - c, w - 0.13, 0.27), 2.2 - z), mx(oct(u - c, w - 0.13, 0.32), mn(ab(z - 2.6), ab(z - 3.4), ab(z - 4.2), ab(z - 5.2), ab(z - 6.2)) - 0.06)), IRON, c - 0.38, 0, 2.15, c + 0.38, 0.5, 7.4);
   const L = (u: number, w: number): [number, number] => (face === 'y' ? [u, p + w] : [p + w, u]);
   for (const s of [-0.7, 0.7]) A.lamp(...L(c + s, 0.7), 1.05, 6.5, 1.5, { fall: 3.2, hot: true, dark: true });
 }
@@ -737,9 +737,9 @@ export function layIron(q: Input): Laid {
   }
   for (const p of L.props) {
     const G = A.groundAt(p.x, p.y);
-    if (p.i === L.furnace?.crank) { movers.push({ kind: 'crank', i: 0, x: p.x, y: p.y, steps: [crankOf(p.x, p.y, G, false, 0), ...[0, 1, 2, 3, 4, 5].map((n) => crankOf(p.x, p.y, G, true, n * 0.2094))].map((q) => sized(0.76, p.x, p.y, G, q)) }); continue; }
+    if (p.i === L.furnace?.crank) { movers.push({ kind: 'crank', i: 0, x: p.x, y: p.y, steps: [crankOf(p.x, p.y, G, false, 0), ...[0, 1, 2, 3, 4, 5].map((n) => crankOf(p.x, p.y, G, true, n * 0.2094))].map((q) => sized(0.95, p.x, p.y, G, q)) }); continue; }
     if (p.kind === 'lever') { movers.push({ kind: 'prop', i: p.i, x: p.x, y: p.y, steps: [leverOf(p.x, p.y, G, false), leverOf(p.x, p.y, G, true)].map((q) => sized(0.8, p.x, p.y, G, q)) }); continue; }
-    movers.push({ kind: 'prop', i: p.i, x: p.x, y: p.y, steps: (p.kind === 'chest' ? [chestOf(p.x, p.y, G, false), chestOf(p.x, p.y, G, true)] : [caskOf(p.x, p.y, G, p.kind === 'barrel', false), caskOf(p.x, p.y, G, p.kind === 'barrel', true)]).map((q) => sized(p.kind === 'chest' ? 0.78 : 0.85, p.x, p.y, G, q)) });
+    movers.push({ kind: 'prop', i: p.i, x: p.x, y: p.y, steps: (p.kind === 'chest' ? [chestOf(p.x, p.y, G, false), chestOf(p.x, p.y, G, true)] : [caskOf(p.x, p.y, G, p.kind === 'barrel', false), caskOf(p.x, p.y, G, p.kind === 'barrel', true)]).map((q) => sized(0.85, p.x, p.y, G, q)) });
   }
   for (const h of L.hazards as any[]) if (h.slot) {
     // (the slot its darts come from: an iron face, its mouth open)
