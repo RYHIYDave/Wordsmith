@@ -2542,6 +2542,8 @@ func _kb_oval(c: Vector2, rx: float, n := 16) -> PackedVector2Array:
 # (His gear, left lying when he falls, is a thing of its own, not swept away with these when the hero falls: stoker.gd Gear.)
 
 const ST := preload("res://scripts/stoker.gd")
+## (THE STOKER PAINTED ANEW, off: what he sends out, stoker_anew_fx.gd)
+const STAnew := preload("res://scripts/stoker_anew.gd")
 ## (art/stoker_fx.ts FX_PINK's deeper pink, for a mark's beat; FIRE, the embers' own colours; soot and smoke)
 const ST_PINK := Color("#c0206a")
 const ST_EMBER := Color("#d0501a")
@@ -2742,6 +2744,9 @@ func _st_scorch(w: Vector2, r: float, left: float) -> void:
 
 
 func _draw_st(p: Dictionary) -> void:
+	if STAnew.STOKER_ANEW:
+		STAnew.Fx.draw(self, p)
+		return
 	var t: float = p["t"]
 	var k: int = p["frame"]
 	var o := Vector2(p["x"], p["y"])
@@ -2807,6 +2812,9 @@ func _draw_st_coals(t: float, k: int, o: Vector2, aim: Vector2) -> void:
 ## HIS COALS IN THE AIR (render/act1_fx/stoker.ts air; art/stoker_fx.ts coalInAir): each a burning lump among the figures
 ## at its own depth, over where it is on the floor (its trail of sparks: _draw_air).
 func _st_stands(p: Dictionary) -> void:
+	if STAnew.STOKER_ANEW:
+		STAnew.Fx.air(self, p)
+		return
 	if stands == null or not has_film("st_lump_0"):
 		return
 	var since := float(p["t"]) - ST.COALS_HIT

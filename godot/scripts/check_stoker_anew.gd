@@ -1,0 +1,286 @@
+## THE STOKER PAINTED ANEW, IN THE RUNNING GAME (`--only=stokeranew --stokeranew=1 --shots=<dir> --phone=1266x585 --touch=1`): floor 3, his arena.
+##   `--what=poses`  each of his moves begun and pictured at the seconds POSES says, the hero before him; then his death
+##   `--what=look`   him and the hero side by side, from in front and behind (`--stokeranew=0`: today's; `--burn=1`: burning, poisoned, chilled)
+##   `--what=fight`  a real fight, both their lives real, the hero played by `_play`: `--secs=70`, `--life=0.6`, `--cls=`, `--hands=good|none`, `--seed=`.
+##                   Prints STOKERFIGHT lines. For a film: `--frames=<dir>` keeps every picture as the phone shows it, the sound from --write-movie
+extends RefCounted
+
+const Iso := preload("res://scripts/iso.gd")
+const Save := preload("res://scripts/save.gd")
+const ST := preload("res://scripts/stoker.gd")
+const Anew := preload("res://scripts/stoker_anew.gd")
+
+## [name, act, seconds into it, where the hero stands from him (tiles)]
+const POSES := [
+	["coals", 0, [0.5, 1.5, 1.834, 2.15, 2.45, 2.75], Vector2(4.6, 0.8)], ["rake", 1, [0.8, 1.04, 1.24, 1.5], Vector2(2.6, 1.6)],
+	["burst", 2, [0.82, 1.3, 1.5, 1.75, 1.95], Vector2(3.4, 1.0)],
+]
+
+var M
+var h
+var boss
+var dir := ""
+var _shot := 0
+var _n := 0
+
+
+func run(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
+	var cls: String = M._arg("cls") if M._arg("cls") != "" else "warrior"
+	M.set_class(cls, true)
+	Save.restore_run(M, M.trial_run(cls, 3))
+	M.loot.derive()
+	M.go_to("floor3", "down")
+	await M._wait(1.5)
+	h = M.hero
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.kind == "stoker":
+			boss = m
+	if boss == null:
+		print("STOKERANEW WRONG: no Stoker")
+		return
+	for m in M._monsters.list.duplicate():
+		if m != boss and is_instance_valid(m) and m.world.distance_to(boss.world) < 18.0:
+			M._monsters.list.erase(m)
+			m.queue_free()
+	if M._touch != null and M._arg("frames") == "":
+		M._touch.set_process(false)
+	M.loot.taught = true
+	M.loot.meld_taught = true
+	M.loot.points = 0
+	h.walked = 9999.0
+	match M._arg("what"):
+		"look":
+			await _look()
+		"fight":
+			await _fight()
+		_:
+			await _poses()
+
+
+func _snap(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	M.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, name])
+
+
+func _wait_calm(secs: float) -> void:
+	var t := 0.0
+	while t < secs:
+		_calm()
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+
+
+func _calm() -> void:
+	boss._cd = 99.0
+	h.life = h.max_life
+
+
+## He awake in the middle of his arena, holding still.
+func _still() -> void:
+	h.unhurt = true
+	boss.waits = false
+	if M._speech != null:
+		M._speech = null
+	var R: Dictionary = M.map.arena["room"]
+	boss.world = M._free_near(Vector2(float(R["x"]) + float(R["w"]) / 2.0, float(R["y"]) + float(R["h"]) / 2.0))
+	h.world = boss.world + Vector2(2.6, 0.8)
+	h._place()
+	boss.h2.cds = [0.0, 0.0, 0.0]
+	await _wait_calm(2.6)
+
+
+func _look() -> void:
+	await _still()
+	var home: Vector2 = boss.world
+	for k in 4:
+		var w: Vector2 = [Vector2(2.2, 0.0), Vector2(0.0, 2.2), Vector2(-2.2, 0.2), Vector2(0.2, -2.2)][k]
+		boss.world = home
+		h.world = home + w
+		h._place()
+		if M._arg("burn") != "":
+			boss.burn_t = 5.0 if k == 0 else 0.0
+			boss.poison_t = 5.0 if k == 1 else 0.0
+			boss.chill_t = 5.0 if k == 2 else 0.0
+		await _wait_calm(0.8)
+		await _snap("look%d" % k)
+	print("STOKERANEW LOOK done")
+
+
+func _poses() -> void:
+	await _still()
+	var home: Vector2 = boss.world
+	for q in POSES:
+		boss.world = home
+		h.world = home + q[3]
+		h._place()
+		await _wait_calm(0.5)
+		boss.h2._start(boss, int(q[1]), h)
+		for i in q[2].size():
+			while boss.h2.act != null and float(boss.h2.act["t"]) < float(q[2][i]):
+				h.life = h.max_life
+				await M.get_tree().process_frame
+			await _snap("%s_%d" % [q[0], i])
+		while boss.h2.act != null:
+			await M.get_tree().process_frame
+		await _wait_calm(0.5)
+		M._monsters.perils.list = M._monsters.perils.list.filter(func(r): return not str(r["kind"]).begins_with("st_"))
+	h.world = home + Vector2(3.4, 1.4)
+	h._place()
+	await _wait_calm(0.8)
+	boss.hurt(1e9)
+	var t := 0.0
+	for T in [0.6, 1.35, 1.6, 1.85, 2.2, 2.6, 4.0]:
+		while t < T:
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+		await _snap("die_%d" % roundi(T * 100))
+	print("STOKERANEW POSES done")
+
+
+# --- a real fight ------------------------------------------------------------------------------------------------------------------------------
+
+func _fight() -> void:
+	h.unhurt = true
+	h.world = M._spot_near(boss.world, 9.5, boss.world)
+	h._place()
+	print("STOKERFIGHT WALKS IN %d" % Engine.get_process_frames())
+	var w := 0.0
+	# (walked up to him; from then on the scene walks the hero)
+	while w < 24.0 and (boss.waits or boss.cine != null or boss.state == "sleep"):
+		h.unhurt = true
+		if boss.cine == null or boss.cine.waiting:
+			_go(M._monsters.flow_to(h.world, boss.world) if M._monsters.has_method("flow_to") else boss.world - h.world)
+		if boss.cine == null and h.world.distance_to(boss.world) < 5.5:
+			break
+		await _frame()
+		w += M.get_process_delta_time()
+	h.auto_dir = Vector2.ZERO
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	M.loot.potions = M.loot.POTIONS
+	h.unhurt = false
+	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 70.0
+	if M._arg("life") != "":
+		boss.life = boss.max_life * float(M._arg("life"))
+	M._monsters.used = {}
+	print("STOKERFIGHT FROM %d: his life %d, the hero's %d" % [Engine.get_process_frames(), boss.life, h.life])
+	var t := 0.0
+	var flasks := 0
+	var held := 0
+	var slow := 0.0
+	var worst := 0.0
+	var last: float = h.life
+	while t < secs and is_instance_valid(boss) and not boss.dead:
+		var a := Time.get_ticks_usec()
+		await _frame()
+		slow = maxf(slow, (Time.get_ticks_usec() - a) / 1000.0)
+		t += M.get_process_delta_time()
+		var now := 0
+		for s in boss.art.sheets:
+			if s != null:
+				now += s.get_width() * s.get_height() * (1 if Anew.STOKER_ANEW else 4)
+		held = maxi(held, now)
+		if h.life < last - 0.5:
+			worst = maxf(worst, (last - h.life) / h.max_life)
+		last = h.life
+		if h.life < h.max_life * 0.4 and M.loot.potions > 0 and h.alive:
+			M.loot.drink()
+			flasks += 1
+		if not h.alive:
+			break
+		_play()
+	h.auto_dir = Vector2.ZERO
+	h.auto_attack = false
+	print("STOKERFIGHT %s %s %.1f s: %s; his life %d%% left; moves %s; flasks %d; his worst blow %d%%; the most of his pictures held %.1f MB; the longest frame %.0f ms" % [M._arg("cls"), M._arg("hands"), t, "THE HERO FELL" if not h.alive else ("HE IS DEAD" if boss.dead else "time"), roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), M._monsters.used, flasks, roundi(worst * 100), held / 1e6, slow])
+	if M._arg("frames") == "":
+		return
+	var u := 0.0
+	var fell: Vector2 = boss.world
+	while u < 5.6:
+		var off: Vector2 = h.world - fell
+		_go(off.normalized() if off.length() < 4.0 and u < 1.3 else Vector2.ZERO)
+		if h.auto_dir == Vector2.ZERO:
+			h._turn((fell - h.world).normalized())
+		await _frame()
+		u += M.get_process_delta_time()
+
+
+func _frame() -> void:
+	await M.get_tree().process_frame
+	if M._arg("frames") != "":
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), _shot], 0.95)
+		_shot += 1
+
+
+func _go(way: Vector2) -> void:
+	h.auto_dir = Iso.to_screen(way.x, way.y).normalized() if way.length() > 0.01 else Vector2.ZERO
+
+
+## Whether (`p`) will be struck, or burnt, within `soon` seconds by what he has laid.
+func _hot(p: Vector2, soon: float) -> bool:
+	for q in M._monsters.perils.list:
+		var kind := str(q["kind"])
+		if not kind.begins_with("st_") or kind == "st_blast":
+			continue
+		var o := Vector2(q["x"], q["y"])
+		var t: float = q["t"]
+		var k: int = q["frame"]
+		if kind == "st_coals":
+			if t < ST.COALS_MARK:
+				continue
+			for i in int(ST.COALS["n"]):
+				var lands := ST.COALS_HIT + ST.coal_lands(i)
+				if t > lands - soon * 2.2 and t < lands + 3.0 and p.distance_to(ST.coal_spot(k, o, q["aim"], i)) < 0.95:
+					return true
+		else:
+			var rel := ST.in_frame(k, o, p)
+			var deg := ST.way_of(rel)
+			if kind == "st_rake" and rel.length() > 1.1 and rel.length() < 4.6 and deg > -84.0 and deg < 69.0:
+				if t > ST.RAKE_HIT - soon * 1.8 and t < ST.RAKE_HIT + 3.7:
+					return true
+			if kind == "st_ring" and t > ST.BURST_HIT - soon * 2.4 and t < ST.BURST_HIT + (rel.length() - 0.6) / 8.0 and rel.length() < 6.9 and not ST.in_gap(deg):
+				return true
+	return false
+
+
+func _play() -> void:
+	h.auto_dir = Vector2.ZERO
+	h.auto_attack = false
+	var p: Vector2 = h.world
+	_n += 1
+	# (a player with their wits about them, not a machine: seen late as often as not; `--hands=none`: one who never steps out)
+	if M._arg("hands") != "none" and _hot(p, 0.42 if posmod(_n / 80, 3) > 0 else 0.12):
+		var best := Vector2.ZERO
+		var best_d := INF
+		for i in 16:
+			var w := Vector2.from_angle(i * TAU / 16.0)
+			for k in range(1, 14):
+				var q := p + w * 0.3 * k
+				if not M.map.walkable(floori(q.x), floori(q.y)):
+					break
+				if not _hot(q, 0.5):
+					if 0.3 * k < best_d:
+						best_d = 0.3 * k
+						best = w
+					break
+		if best != Vector2.ZERO:
+			_go(best)
+			return
+	var to: Vector2 = boss.world - p
+	h._turn(to.normalized())
+	var near: float = 1.5 if h.cls in ["warrior", "rogue", "templar", "guardian", "knight"] else 3.6
+	if to.length() < near - 0.55:
+		_go(-to if to.length() > 0.1 else Vector2(1, 0.2))
+		h.auto_attack = true
+		return
+	if to.length() > near:
+		if M._arg("hands") == "none" or not _hot(p + to.normalized() * 0.6, 0.35):
+			var side := Vector2(1.0, -0.25) if to.x < to.y else Vector2(-0.25, 1.0)
+			_go(boss.world + side * (near - 0.2) - p if to.length() < 5.0 else to)
+		return
+	h.auto_attack = true

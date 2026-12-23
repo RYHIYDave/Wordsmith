@@ -1,0 +1,1 @@
+{"stoker_anew":{"sides":8,"lists":[{"name":"idle","fps":10},{"name":"walk","fps":10},{"name":"attack","fps":30},{"name":"die","fps":20},{"name":"reel","fps":30},{"name":"rake","fps":30},{"name":"burst","fps":30}]}}

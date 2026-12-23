@@ -17,6 +17,8 @@ const ENTRANCE := {
 	],
 }
 const BURST := 1.3
+## (THE STOKER PAINTED ANEW, off: the same scene with him in it)
+const STAnew := preload("res://scripts/stoker_anew.gd")
 
 
 static func mark(c) -> Vector2:
@@ -58,7 +60,7 @@ class Scene:
 		var F: Dictionary = A["furnace"]
 		# (the furnace in the right far wall, "a", or in the left one, "b": all of it the other way round)
 		way = "a" if bool(F.get("alongX", true)) else "b"
-		act = "stoker_" + way
+		act = "stoker_" + way + ("_anew" if STAnew.STOKER_ANEW else "")
 		corner = Vector2(float(R["x"]), float(R["y"]))
 		var along := float(F["a"]) + 2.0
 		mouth = Vector2(along, corner.y) if way == "a" else Vector2(corner.x, along)

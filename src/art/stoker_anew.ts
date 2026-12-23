@@ -55,6 +55,8 @@ export function spadeOf(at: V3, way: V3, faceHint: V3, hold: number): Spade {
   return { top, socket, heel, lip: at3(heel, blade, SPADE.blade), way, blade, face, across };
 }
 
+/** Let go of, `k` of the way down: it falls flat at his right. */
+export const droppedAt = (k: number): Spade => { const a = mixn(-34, 0, k) * D; return spadeOf([mixn(8, -14, k), -56, mixn(66, 2.6, k * k)], norm([0.86 * Math.cos(a), -0.42 * Math.cos(a), Math.sin(a)]), [0, 0, 1], 4); };
 /** HIS FIREBOX'S MOUTH: half as wide; its foot under its middle; where its arch springs, and how high that goes. */
 export const MOUTH = { half: 15, foot: -14, spring: 4, arch: 11, deep: 15, proud: 25.5, down: 3 } as const;
 const archAt = (y: number): number => MOUTH.spring + MOUTH.arch * Math.sqrt(Math.max(0, 1 - (y / MOUTH.half) ** 2));
@@ -74,6 +76,8 @@ export interface StokeSay {
   /** His fire: 0 out; 0.55 as he breathes; 1 roaring; 1.6 white. His two barred doors, 0 shut to 1 thrown wide. */
   heat: number; doorL: number; doorR: number;
   spade: Spade | null;
+  /** Let go of: it falls and lies at his right: how far (0 to 1). */
+  dropped?: number;
   /** His left hand: 0 hanging half shut, 1 open, 2 round `gripL` (a bar, the haft); the right one's if it has let go of the shovel. */
   left: number; gripL?: V3; right?: number; gripR?: V3;
   /** Coals heaped on the shovel (0 to 1), and how hot. */
@@ -89,16 +93,16 @@ export interface StokeSay {
   /** What hangs, behind him: the skirt's hem dragged; the belly. */
   drag: V3; sway: V3;
 }
-export interface SaFrame { s: Skeleton; x: StokeSay; t: number }
+export interface SaFrame { s: Skeleton; x: StokeSay; t: number; /** Seconds since he burst (stoker_anew_fall.ts). */ fall?: number }
 
 // --- the paint of each stuff --------------------------------------------------------------------------------------------------------------
-const smooth2 = (x: number, y: number, s: number): number => {
+export const smooth2 = (x: number, y: number, s: number): number => {
   const i = Math.floor(x), j = Math.floor(y), a = sm(x - i), c = sm(y - j);
   return mixn(mixn(hash(i, j, s), hash(i + 1, j, s), a), mixn(hash(i, j + 1, s), hash(i + 1, j + 1, s), a), c);
 };
 interface Mats { scale: number; iron: number; straw: number; viol: number; blue: number; rust: number; leather: number; strap: number; coal: number; seam: number; fire: number; hole: number; wall: number; eye: number; lip: number; wire: number; [k: string]: number }
 /** A plate of cast iron: how big it is in dots (`w` along u, `h` round v), how hot it has been at a place of it (0 to 1), its own number. */
-function mats(b: Solid7, x: StokeSay): Mats & { cast: (w: number, h: number, burnt: (u: number, v: number) => number, id: number, bare?: number) => number } {
+export function mats(b: Solid7, x: StokeSay): Mats & { cast: (w: number, h: number, burnt: (u: number, v: number) => number, id: number, bare?: number) => number } {
   const M = {} as Mats;
   M.iron = b.stuff({ ramp: IRON, gain: 1.7, lift: -0.02, gloss: 0.9, shine: 1, edge: true });
   M.straw = b.stuff({ ramp: STRAW }); M.viol = b.stuff({ ramp: VIOL }); M.blue = b.stuff({ ramp: BLUE }); M.rust = b.stuff({ ramp: RUST });
@@ -118,7 +122,7 @@ function mats(b: Solid7, x: StokeSay): Mats & { cast: (w: number, h: number, bur
       const X = u * w, Y = v * h, n = smooth2(X / 5.5, Y / 5.5, 300 + id) * 0.62 + smooth2(X / 2.2, Y / 2.6, 330 + id) * 0.38;
       const e = Math.min(X, w - X), q = burnt(u, v) + (n - 0.5) * 0.34;
       // (overloaded: it glows from its edges in)
-      if (x.over > 0.02 && n + 0.3 * (1 - Math.min(1, e / 7)) > 1.16 - 0.62 * x.over) return [M.fire, clamp(2 + 4 * x.over * n, 1, 6)];
+if (x.over > 0.02) { const deep = Math.min(e, 9) / 9 + (n - 0.5) * 0.9, g = x.over * 1.35 - deep; if (g > 0) return [M.fire, clamp(1 + 9 * g, 1, 6)]; }
       // (flaked: where it glowed, much; elsewhere little. Under the black the steel in its colours, and a lit lower lip to each hole)
       const flake = n > mixn(0.76 - bare, 0.44, clamp(q * 1.3));
       if (flake) {
@@ -135,7 +139,7 @@ function mats(b: Solid7, x: StokeSay): Mats & { cast: (w: number, h: number, bur
 }
 
 /** A torn flame: its root, its way, how long, how wide there; its hottest and coolest tone. */
-function tongue(b: Solid7, name: string, m: number, p: V3, way: V3, L: number, w: number, hot: number, cool: number, t: number, id: number): void {
+export function tongue(b: Solid7, name: string, m: number, p: V3, way: V3, L: number, w: number, hot: number, cool: number, t: number, id: number): void {
   const side = sq([0.3, 1, 0.2], way), o = cross(way, side), n = 4;
   const at = (k: number): V3 => at3(at3(p, way, L * k), side, Math.sin(k * 4.6 + t * 21 + id * 2.3) * w * 0.55 * k, o, Math.cos(k * 3.7 + t * 17 + id) * w * 0.45 * k);
   const ps = Array.from({ length: n + 1 }, (_, i) => ({ p: at(i / n), x: w * [0.75, 1, 0.72, 0.4, 0.04][i], y: w * [0.55, 0.7, 0.6, 0.3, 0.04][i] }));
@@ -156,10 +160,10 @@ function lump(b: Solid7, name: string, m: number, c: V3, r: number, tone: number
   b.loft(name, m, rings);
   for (let i = T; i < b.tris.length; i++) { const v = tone + Math.floor(hash(i - T >> 1, id, 403) * 2.4 - 0.7) - (b.tris[i].n[2] > 0.5 ? 1 : 0); (b.tris[i] as { uv: readonly number[] }).uv = [v, 0, v, 0, v, 0]; }
 }
-const rivet = (b: Solid7, name: string, m: number, p: V3, n: V3, r = 1.15): void => { const a = sq([0.1, 0.2, 1], n), c = cross(n, a); b.loft(name, m, [ring(p, mul(a, r), mul(c, r), 5), ring(at3(p, n, 0.9), mul(a, r * 0.6), mul(c, r * 0.6), 5)], { cap: [false, true], dk: () => 0.12 }); };
+export const rivet = (b: Solid7, name: string, m: number, p: V3, n: V3, r = 1.15): void => { const a = sq([0.1, 0.2, 1], n), c = cross(n, a); b.loft(name, m, [ring(p, mul(a, r), mul(c, r), 5), ring(at3(p, n, 0.9), mul(a, r * 0.6), mul(c, r * 0.6), 5)], { cap: [false, true], dk: () => 0.12 }); };
 
 /** THE FIRE'S LIGHT: what of him the coals see, past the bars. `ls`: how it is laid on: null, or a step from 1 to 4. */
-export function lampOf(b: Solid7, M: Frame3, heat: number, blind: ReadonlySet<number>): (p: V3, n: V3, own?: boolean) => number {
+export function lampOf(b: Solid7, M: Frame3, heat: number, blind: ReadonlySet<number>): ((p: V3, n: V3, own?: boolean) => number) & { sees: (p: V3) => boolean } {
   const o = at3(M.c, M.f, -5.5, M.u, -3), N = 420, SPAN = 3.4, z = new Float32Array(N * N).fill(1e9);
   const see = (p: V3): V3 => { const q = sub(p, o), f = dot(q, M.f); return [dot(q, M.l) / f, dot(q, M.u) / f, f]; };
   const X = (v: number): number => ((v + SPAN) / (2 * SPAN)) * N;
@@ -182,7 +186,9 @@ export function lampOf(b: Solid7, M: Frame3, heat: number, blind: ReadonlySet<nu
   const far = 30 + 26 * heat, k = 0.5 + 1.15 * heat;
   const o2 = at3(M.c, M.f, 15, M.u, -3);
   const by = (p: V3, n: V3): number => { const to = sub(o2, p), d = len(to), e = (k * 0.95 * Math.max(0, dot(n, to) / d)) / (1 + (d / (20 + 9 * heat)) ** 2.4), q = dot(sub(p, M.c), M.f); return q < -24 ? 0 : e > 0.6 ? 3 : e > 0.36 ? 2 : e > 0.15 ? 1 : 0; };
-  return (p, n, own) => Math.max(own ? 0 : by(p, n), past(p, n));
+  // (whether the coals see it at all, however far: the bars' shadow on the floor)
+  const sees = (p: V3): boolean => { const [a, c, f] = see(p); return f > 0.8 && Math.abs(a) < SPAN && Math.abs(c) < SPAN && z[Math.floor(X(c)) * N + Math.floor(X(a))] >= f - 1.3; };
+  return Object.assign((p: V3, n: V3, own?: boolean) => Math.max(own ? 0 : by(p, n), past(p, n)), { sees });
   function past(p: V3, n: V3): number {
     const [a, c, f] = see(p);
     if (f < 0.8 || Math.abs(a) >= SPAN || Math.abs(c) >= SPAN) return 0;
@@ -197,7 +203,7 @@ export function lampOf(b: Solid7, M: Frame3, heat: number, blind: ReadonlySet<nu
 /** The parts of him that fly off whole as he bursts, by the first letters of their names (moves.ts). */
 export const PIECES = ['paulL', 'paulR', 'armL', 'armR', 'mask', 'flue', 'hood', 'doorL', 'doorR', 'bootL', 'bootR', 'bowl', 'shell', 'skirt', 'spade'] as const;
 
-export function solidOf(fr: SaFrame): { b: Solid7; mouth: Frame3; lamp: (p: V3, n: V3) => number } {
+export function solidOf(fr: SaFrame): { b: Solid7; mouth: Frame3; lamp: ReturnType<typeof lampOf> } {
   const b = new Solid7(), { s, x, t } = fr, M = mats(b, x), bf = bellyFrame(s, x.sway), mo = mouthFrame(s, x.sway);
   const [uf, ul, uu] = s.upper, [cf, cl, cu] = s.chest, H = x.heat;
   const S3 = (f: Frame3, a: number, l: number, u: number): V3 => at3(f.c, f.f, a, f.l, l, f.u, u);
@@ -288,7 +294,10 @@ export function solidOf(fr: SaFrame): { b: Solid7; mouth: Frame3; lamp: (p: V3, 
   {
     const nk = s.neck, hood = M.cast(34, 110, (u, v) => 0.06 + clamp(0.8 - Math.hypot((v - 0.44) * 6, (u - 0.45) * 2)) * 0.9, 9, 0.02);
     const rg = (f: number, u: number, fw: number, bw: number, w: number, a = 0): V3[] => round(at3(nk, uf, f, uu, u), uf, ul, fw, bw, w, 17, a, 360 - a, 2.3);
-    b.loft('hood', hood, [rg(-2, -11, 23.5, 25, 29.5), rg(-3, -3, 21.5, 26, 30), rg(-5.5, 6, 17, 24.5, 26), rg(-8.5, 14, 11.5, 18.5, 18.5), rg(-10.5, 18.5, 4, 9.5, 9)], { open: true, cap: [false, true], dk: (i, j) => bump(i + 9, j) });
+    b.loft('hood0', hood, [rg(-2, -11, 23.5, 25, 29.5), rg(-3, -3, 21.5, 26, 30.5), rg(-5, 5, 17.5, 25, 27)], { open: true, dk: (i, j) => bump(i + 9, j) * 1.6 });
+    // (the lid on it, riveted down, a hand's breadth narrower: a boiler's top, not a skull)
+    b.loft('hood1', M.cast(16, 90, (u, v) => 0.05 + clamp(0.7 - Math.hypot((v - 0.44) * 6, (u - 0.2) * 2)), 19, 0.02), [rg(-5.6, 3.4, 18.2, 24.4, 26.4), rg(-5.8, 7.2, 18, 24.2, 25.4), rg(-8.4, 13.4, 13.4, 19, 19), rg(-10, 16.4, 7.5, 12, 11.5), rg(-10, 16.8, 1, 1, 1)], { open: true, dk: (i, j) => (i === 0 ? 0.04 : i > 1 ? -0.1 : -0.03) + bump(i + 14, j) * 1.7 });
+    rg(-5.8, 5.4, 18.4, 24.6, 26.2).forEach((p, j) => { if (j % 2) rivet(b, `hrow${j}`, M.iron, p, norm(sub(p, at3(nk, uf, -5.8, uu, 0))), 1.3); });
     // (its rolled edge over the firebox; the seam down his spine, bolted)
     const lipR = (u: number, o: number): V3[] => rg(-2, u, 23.5 + o, 25 + o, 29.5 + o, 22);
     b.loft('hoodlip', M.cast(5, 110, (_u, v) => 0.3 - near(v) * 3, 10, 0.02), [lipR(-8.6, 0), lipR(-9, 2), lipR(-12.6, 2.2), lipR(-13, -0.5)], { open: true, dk: (i, j) => (i === 0 ? 0.08 : i === 2 ? -0.12 : 0) + bump(i, j) });
@@ -372,12 +381,12 @@ export function solidOf(fr: SaFrame): { b: Solid7; mouth: Frame3; lamp: (p: V3, 
     const L = S === 'L', q = L ? 1 : -1, hip = L ? s.hipL : s.hipR, kn = L ? s.kneeL : s.kneeR, an = L ? s.ankleL : s.ankleR, he = L ? s.heelL : s.heelR, to = L ? s.toeL : s.toeR;
     const ff = norm([to[0] - he[0], to[1] - he[1], 0], s.hips[0]), sd: V3 = [-ff[1], ff[0], 0], n = `boot${S}`, kd = norm(sub(an, kn)), kf = sq(ff, kd);
     b.loft(`${n}thigh`, M.leather, along([{ p: hip, x: 12.5, y: 12 }, { p: lerp3(hip, kn, 0.6), x: 12, y: 11.6 }, { p: kn, x: 10, y: 10 }], ff, 8), { dk: bump });
-    b.loft(`${n}shin`, M.cast(22, 60, () => 0.12, 41 + q, 0.05), along([{ p: at3(kn, kd, 1), x: 11, y: 11 }, { p: lerp3(kn, an, 0.4), x: 12.2, y: 11.4 }, { p: lerp3(kn, an, 0.8), x: 10.6, y: 10.4 }, { p: at3(an, kd, 1), x: 11, y: 10.8 }], kf, 9, 20), { dk: bump });
+    b.loft(`${n}shin`, M.cast(22, 60, () => -0.05, 41 + q, 0.02), along([{ p: at3(kn, kd, 1), x: 11, y: 11 }, { p: lerp3(kn, an, 0.4), x: 12.2, y: 11.4 }, { p: lerp3(kn, an, 0.8), x: 10.6, y: 10.4 }, { p: at3(an, kd, 1), x: 11, y: 10.8 }], kf, 9, 20), { dk: bump });
     // (the foot: heel to toe, broad, a cap of iron over its toes, a sole)
     const pitch = norm(sub(to, he), ff), fu = norm(cross(pitch, sd), [0, 0, 1]), F = (d: number, y: number, z: number): V3 => { const p = at3(at3(he, pitch, d), sd, y, fu, z); return [p[0], p[1], Math.max(0.15, p[2])]; };
     const sec = (d: number, w: number, h: number, z0 = 1.8): V3[] => [F(d, -w, z0), F(d, -w, h * 0.55), F(d, -w * 0.6, h), F(d, w * 0.6, h), F(d, w, h * 0.55), F(d, w, z0)];
-    b.loft(`${n}foot`, M.cast(26, 30, () => 0.05, 47 + q, 0.08), [sec(-4.5, 7, 9), sec(1, 9.4, 14), sec(9, 9.8, 13.4), sec(15, 10.4, 10.4)], { cap: [true, true], dk: bump });
-    b.loft(`${n}toe`, M.cast(10, 30, () => 0.32, 50 + q, 0.14), [sec(13, 11, 11.6), sec(20, 11, 9.8), sec(24.5, 8.4, 6)], { cap: [true, true], dk: bump });
+    b.loft(`${n}foot`, M.cast(26, 30, () => -0.1, 47 + q, 0.02), [sec(-4.5, 7, 9), sec(1, 9.4, 14), sec(9, 9.8, 13.4), sec(15, 10.4, 10.4)], { cap: [true, true], dk: bump });
+    b.loft(`${n}toe`, M.cast(10, 30, () => 0.02, 50 + q, 0.1), [sec(13, 11, 11.6), sec(20, 11, 9.8), sec(24.5, 8.4, 6)], { cap: [true, true], dk: bump });
     b.loft(`${n}sole`, M.scale, [-5.4, 4, 15, 25].map((d, i) => { const w = [7.4, 9.8, 11.4, 8.8][i]; return [F(d, -w, 0), F(d, -w, 2.4), F(d, w, 2.4), F(d, w, 0)]; }), { cap: [true, true], dk: () => -0.1 });
   }
 
@@ -410,13 +419,19 @@ export function solidOf(fr: SaFrame): { b: Solid7; mouth: Frame3; lamp: (p: V3, 
   }
 
   // --- THE SHOVEL -----------------------------------------------------------------------------------------------------------------------------------
-  if (x.spade) spadeSolid(b, M, x.spade, H, x.load, x.hot, t);
+  const held = x.dropped !== undefined ? droppedAt(x.dropped) : x.spade;
+  if (held) {
+    const n0 = b.tris.length;
+    spadeSolid(b, M, held, H, x.load, x.hot, t);
+    // (what of it is driven into the floor is not seen)
+    for (let i = n0; i < b.tris.length; i++) { const q = b.tris[i] as { p: readonly [V3, V3, V3] }; if (q.p.some((p) => p[2] < 0.2)) q.p = q.p.map((p) => [p[0], p[1], Math.max(0.2, p[2])] as V3) as unknown as [V3, V3, V3]; }
+  }
 
   // --- FIRE THAT LEAVES HIM -----------------------------------------------------------------------------------------------------------------------------
   if (x.gout > 0.02) {
     for (let i = 0; i < 26; i++) {
       const h1 = hash(i, 1, 101), h2 = hash(i, 2, 101), h3 = hash(i, 3, 101), a = (h1 - 0.5) * 78 * D, sp = Math.sin(a), z0 = 2 + 12 * h2, from = S3(mo, 1 + x.reach * 0.35 * h3, sp * 12, MOUTH.foot + z0);
-      const way = norm(add(add(mul(mo.f, Math.cos(a)), mul(mo.l, sp)), [0, 0, -0.05 + 0.34 * h2])), fl = 0.75 + 0.25 * Math.sin(t * 31 + i * 1.7);
+      const way = norm(add(add(mul(mo.f, Math.cos(a)), mul(mo.l, sp)), [0, 0, 0.1 + 0.34 * h2])), fl = 0.75 + 0.25 * Math.sin(t * 31 + i * 1.7);
       tongue(b, `gout${i}`, M.fire, from, way, x.reach * (0.4 + 0.6 * h3) * x.gout * fl, (6 + 6 * h2) * Math.sqrt(x.gout), 6 - (i % 3 === 0 ? 1 : 0), 1.5 + h2, t, 40 + i);
     }
   }
@@ -426,7 +441,7 @@ export function solidOf(fr: SaFrame): { b: Solid7; mouth: Frame3; lamp: (p: V3, 
       const h1 = hash(i, 1, 105), h2 = hash(i, 2, 105), h3 = hash(i, 3, 105), Lf = 0.24 + 0.34 * h3, u = since / Lf;
       if (u >= 1) continue;
       const v0 = norm(add(add(mul(mo.f, 1), mul(mo.l, (h1 - 0.5) * 1.8)), [0, 0, 0.2 + h2])), P1 = (w: number): V3 => { const p = at3(S3(mo, 3, (h1 - 0.5) * 22, MOUTH.foot + 24 * h2), v0, (60 + 70 * h3) * w * Lf * 2.2); return [p[0], p[1], Math.max(0.6, p[2] - 190 * (w * Lf) ** 2)]; };
-      spark(b, `sp${i}`, M.fire, P1(Math.max(0, u - 0.16)), P1(u), 1.1, u < 0.3 ? 6 : u < 0.6 ? 4 : 3);
+      spark(b, `sp${i}`, M.fire, P1(Math.max(0, u - 0.07)), P1(u), 2.2, u < 0.3 ? 6 : u < 0.6 ? 4 : 3);
     }
   }
   if (x.scrape > 0 && x.spade) {
@@ -434,17 +449,20 @@ export function solidOf(fr: SaFrame): { b: Solid7; mouth: Frame3; lamp: (p: V3, 
     for (let i = 0; i < Math.round(9 + 14 * x.scrape); i++) {
       const h1 = hash(i, 1, 109), h2 = hash(i, 2, 109), Lf = 0.22 + 0.16 * h2, u = (t / Lf + h1) % 1, out = norm([w.blade[0], w.blade[1], 0], [1, 0, 0]), s2: V3 = [-out[1], out[0], 0], y = (hash(i, 3, 109) - 0.5) * 2;
       const P2 = (v: number): V3 => { const p = at3(at3(w.lip, w.across, y * SPADE.half), out, 22 * v * h1 + 2, s2, y * 9 * v); return [p[0], p[1], 0.7 + (14 + 20 * h2) * x.scrape * v * (1 - v) * 1.7]; };
-      spark(b, `sc${i}`, M.fire, P2(Math.max(0, u - 0.22)), P2(u), 0.9, u < 0.35 ? 6 : u < 0.7 ? 4 : 2.6);
+      spark(b, `sc${i}`, M.fire, P2(Math.max(0, u - 0.14)), P2(u), 1.6, u < 0.35 ? 6 : u < 0.7 ? 4 : 2.6);
     }
   }
   // (sheets of torn air behind the blade, in his fire's own colours: broad, ragged, gone in frames)
   if (x.smear.length > 1) {
     const n = x.smear.length - 1;
-    for (let i = 0; i < n; i++) for (let j = 0; j < 6; j++) {
-      const age = 1 - (i + 1) / n, h1 = hash(i, j, 112), h2 = hash(i, j, 113);
-      if (h1 < age * 0.95 - 0.1) continue;
-      const v = clamp([2, 3, 3, 4, 5, 6][j] - age * 2.4, 0.6, 6), k0 = 0.12 + j * 0.15, k1 = k0 + 0.13 * (1 - 0.5 * age), [g0, t0] = x.smear[i], [g1, t1] = x.smear[i + 1], q = (g: V3, e: V3, k: number): V3 => lerp3(g, e, k);
-      b.quad(`smear${j}`, M.fire, q(lerp3(g0, g1, -0.7 * h2), lerp3(t0, t1, -0.7 * h2), k0 + 0.05), q(g0, t0, k1), q(g1, t1, k1 + 0.02), q(g1, t1, k0), 0, -1, [v, 0, v, 0]);
+    // (torn into tongues along the way it went: broad at the blade, each of its own length, the outermost hottest)
+    for (let i = 0; i < n; i++) for (let j = 0; j < 5; j++) {
+      const age = 1 - (i + 1) / n, h2 = hash(i, j, 113), len0 = [0.42, 0.8, 0.5, 0.95, 0.6][j] * (0.8 + 0.3 * hash(j, Math.round(t * 30), 112));
+      if (age > len0) continue;
+      // (each a torn tongue: ragged down both its sides, to a point where the air has closed again)
+      const rag = (k: number, w: number): number => { const a1 = clamp((len0 - k) / len0); return 0.13 * a1 ** 0.7 * (0.55 + 0.75 * hash(w, j, 114)); };
+      const v = clamp([1.4, 2.6, 3.4, 5, 6][j] - (age / len0) * 3.2 + (h2 > 0.7 ? -1 : 0), 0.6, 6), m = 0.1 + j * 0.205, hw = rag(age + 1 / n, i), hw1 = rag(age, i + 1), [g0, t0] = x.smear[i], [g1, t1] = x.smear[i + 1], q = (g: V3, e: V3, k: number): V3 => lerp3(g, e, k);
+      b.quad(`smear${j}`, M.fire, q(g0, t0, m - hw), q(g0, t0, m + hw), q(g1, t1, m + hw1), q(g1, t1, m - hw1), 0, -1, [v, 0, v, 0]);
     }
   }
 
@@ -459,7 +477,7 @@ export function solidOf(fr: SaFrame): { b: Solid7; mouth: Frame3; lamp: (p: V3, 
   };
   return { b, mouth: mo, lamp };
 }
-function spark(b: Solid7, n: string, m: number, p0: V3, p1: V3, w: number, v: number): void {
+export function spark(b: Solid7, n: string, m: number, p0: V3, p1: V3, w: number, v: number): void {
   const d = norm(sub(p1, p0), [0, 0, 1]), o = mul(sq([0.3, 0.2, 1], d), w * 0.6), c = lerp3(p0, p1, 0.7);
   b.quad(n, m, p0, add(c, o), at3(p1, d, 0.6), sub(c, o), 0, -1, [v, 0, v, 0]);
 }
@@ -520,13 +538,17 @@ export function smokeOn(px: Px, x0: number, y0: number, t: number, k: number, se
     }
   }
 }
-export function paintSa(fr: SaFrame, view: PaintView, turned?: (st: Stage) => Stage): { px: Px; ax: number; ay: number; at: (p: V3) => [number, number] } {
-  const C = SA_CANVAS, st0 = stage(view, C.ax, C.ay, C), st = turned ? turned(st0) : st0, { b } = solidOf(fr), dr = paint7(b, st, [], C.w, C.h, null);
-  edge(dr.px, ENEMY_RIM);
+/** What is painted of him once he has burst. */
+export interface Fallen { b: Solid7; over: (px: Px, at: (p: V3) => [number, number]) => void }
+export function paintSa(fr: SaFrame, view: PaintView, turned?: (st: Stage) => Stage, fallen?: Fallen): { px: Px; ax: number; ay: number; at: (p: V3) => [number, number] } {
+  if (fr.fall !== undefined && !fallen) throw new Error('fallen: stoker_anew_fall.ts paintFall');
+  const C = SA_CANVAS, st0 = stage(view, C.ax, C.ay, C), st = turned ? turned(st0) : st0, b = fallen ? fallen.b : solidOf(fr).b, dr = paint7(b, st, [], C.w, C.h, null);
+  if (!fallen) edge(dr.px, ENEMY_RIM);
   const at = (p: V3): [number, number] => { const q = st.at(p); return [q[0], q[1]]; };
   // (his flue's smoke; wisps off his hem)
   const [uf, ul, uu] = fr.s.upper, top = at(at3(fr.s.neck, uf, -22, ul, 20, uu, 50));
-  smokeOn(dr.px, top[0], top[1], fr.t, fr.x.smoke, 1);
+  if (fallen) fallen.over(dr.px, at);
+  else smokeOn(dr.px, top[0], top[1], fr.t, fr.x.smoke, 1);
   return { px: dr.px, ax: C.ax, ay: C.ay, at };
 }
 void B; void turn; void norm;

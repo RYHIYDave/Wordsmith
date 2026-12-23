@@ -54,7 +54,7 @@ export const STOKE = { long: 3.6, burst: 1.3 } as const;
 const HOLD: StKey = { body: { pz: R.pz - 4, px: 3, pitch: 9, bend: 12, yaw: -4, twist: 10, hunch: 16, faceUp: -12, lfx: R.lfx + 10, rfx: R.rfx - 9 }, grip: [22, -28, 60], az: 8, el: -10, hold: 14, face: [0, 0, 1], on: 1, al: 42, wl: [-0.2, 0.9, -0.4], wr: [-0.6, -0.8, -0.1] };
 const step = { lfx: R.lfx, rfx: R.rfx };
 const RAISED: StKey = { body: { ...step, pz: R.pz + 2, px: -3, pitch: -8, bend: -10, twist: -14, hunch: 2, faceUp: 10, faceTurn: 0, lfy: R.lfy + 5, rfy: R.rfy - 5 }, grip: [6, -54, 94], az: -76, el: 74, hold: 42, face: [1, 0, 0], left: [8, 26, -36], wl: [-0.4, 1, 0.1], wr: [-0.2, -1, -0.2] };
-const STOKER_KEYS: ReadonlyArray<readonly [number, StKey]> = [
+export const STOKER_KEYS: ReadonlyArray<readonly [number, StKey]> = [
   [0, HOLD],
   [0.3, { ...HOLD, body: { ...HOLD.body, px: -5, pitch: 3, bend: 6, twist: 22, yaw: -10 }, grip: [4, -34, 62], el: -8 }],
   // (IN THROUGH THE GRATE, to the end of his reach)
@@ -73,7 +73,7 @@ const STOKER_KEYS: ReadonlyArray<readonly [number, StKey]> = [
   [3.6, {}],
 ];
 /** (round to his right, a step to each third of it) */
-const ROUND_AT: ReadonlyArray<readonly [number, number, 'L' | 'R']> = [[1.6, 1.88, 'L'], [1.88, 2.18, 'R'], [2.18, 2.46, 'L']];
+export const ROUND_AT: ReadonlyArray<readonly [number, number, 'L' | 'R']> = [[1.6, 1.88, 'L'], [1.88, 2.18, 'R'], [2.18, 2.46, 'L']];
 export const stokerTurn = (t: number): number => ROUND_AT.reduce((a, [t0, t1]) => a - 60 * ease((t - t0) / (t1 - t0)), 90);
 const stokerMob3 = (shade: boolean): Mob => stokerAct(STOKE.long, STOKER_KEYS, {
   heat: (m) => (shade ? 0 : along([[0, 0.2], [0.9, 0.05], [STOKE.burst, 0.1], [1.4, 1.35], [2.9, 1.35], [3.6, 0.5]], m.t)),
