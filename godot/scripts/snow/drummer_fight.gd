@@ -33,7 +33,7 @@ const MEN := 44
 ## (once he is awake the way back is shut: a rank of his men stands across it, so far from the field's middle)
 const SHUT := 18.0
 ## (the most within three tiles of the hero; how far apart; how near him they stand to strike)
-const NEAR := 8
+const NEAR := 6
 const APART := 1.55
 const SPEAR := 2.35
 ## By look: how fast his moves go, his beat; how long he waits after a blow, and between two beats; how far a man strides at a beat.
@@ -281,6 +281,8 @@ func _process(dt: float) -> void:
 		_field()
 	_camera(dt, far)
 	_bars_go(dt)
+	if on:
+		snow._clear_him(dt)
 	if snow.jump > 0.0:
 		snow.jump = maxf(0.0, snow.jump - dt / 0.6)
 		snow._mat_g.set_shader_parameter("jump", snow.jump)
@@ -1081,9 +1083,9 @@ func _army(dt: float) -> void:
 			_all_awake()
 	# (never a heap: who is one too many gives way, outward)
 	var close := men.filter(func(m): return m.visible and not m.h2.frozen and m.world.distance_to(hero.world) < 3.0)
-	if close.size() > NEAR - 2:
+	if close.size() > NEAR:
 		close.sort_custom(func(a, b): return a.world.distance_squared_to(hero.world) < b.world.distance_squared_to(hero.world))
-		for m in close.slice(NEAR - 2):
+		for m in close.slice(NEAR):
 			if _led.has(m) and m.h2.act == null:
 				_led[m]["to"] = hero.world + (m.world - hero.world).normalized() * 4.4
 				_led[m]["pace"] = 7.0

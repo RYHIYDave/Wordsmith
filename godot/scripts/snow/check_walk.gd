@@ -7,6 +7,7 @@
 ##   entrance  the Drummer's entrance, a picture each WS_EVERY seconds (0.25)
 ##   fall      the hero falls in the Drummer's fight, and gets up: all set back
 ##   words     the words, burning and chill on each of the five, looked at
+##   round     a man awake behind each thing that lies there finds his way round it to the hero
 ##   cost      draw calls, men, script time and pictures held at the busiest places
 extends "res://scripts/snow/check_drummer_fight.gd"
 
@@ -45,6 +46,7 @@ func run(main, hero, to: String) -> void:
 		"fall": await _fall()
 		"words": await _words()
 		"cost": await _costs()
+		"round": await _round_things()
 		_: await _whole(false)
 	print("WALK DONE")
 
@@ -187,7 +189,7 @@ func _road(good: bool, reach: float, dt: float) -> void:
 	if cry != null:
 		go = cry - h.world
 		if go.length() < 1.3:
-			h._turn(Vector2(-0.7, -0.7))
+			h._turn((cry - Vector2(0.5, 0.5) - h.world).normalized())
 			h.auto_attack = true
 			go = Vector2.ZERO
 	elif foe != null:
@@ -463,6 +465,38 @@ func _words() -> void:
 				for q in S.folk.stuck:
 					q["s"].queue_free()
 				S.folk.stuck.clear()
+
+
+func _round_things() -> void:
+	h.unhurt = true
+	var bad := 0
+	var n := 0
+	for t in S.land["things"]:
+		var c: Vector2 = Iso.to_world(Vector2(t["x"], t["y"]))
+		# (on the Drummer's field nobody moves but at his beat)
+		if c.distance_to(K.at) < K.SHUT:
+			continue
+		for q in M._monsters.list.duplicate():
+			if q != K.boss and is_instance_valid(q) and q.world.distance_to(c) < 15.0:
+				M._monsters.take_off(q)
+		for a in [0.0, PI / 2, PI, -PI / 2]:
+			var u := Vector2.from_angle(a + 0.4)
+			_stand_at(c + u * 2.2)
+			if not M.map.fits(c.x - u.x * 2.4, c.y - u.y * 2.4, 0.3):
+				continue
+			var m = Folk.call_man(M._monsters, M.map, c - u * 2.4, u, 950)
+			if m == null:
+				continue
+			n += 1
+			var s := 0.0
+			while s < 6.0 and is_instance_valid(m) and m.world.distance_to(h.world) > 2.4:
+				await M.get_tree().process_frame
+				s += M.get_process_delta_time()
+			if s >= 6.0:
+				bad += 1
+				print("WALK   %s at %s: from %s to %s he stops at %s, mode %s, sees %s, flow %s, frozen %s" % [t["k"], c.round(), (c - u * 2.4).round(), h.world.round(), m.world.snapped(Vector2(0.1, 0.1)), m.h2.mode, m.sees_hero(h), M._monsters.flow_dir(m.world), m.h2.frozen])
+			M._monsters.take_off(m)
+	_is(bad == 0, "%d of %d men found their way round what lies there" % [n - bad, n])
 
 
 func _costs() -> void:

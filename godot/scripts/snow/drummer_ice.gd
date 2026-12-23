@@ -86,23 +86,31 @@ func _crack() -> void:
 		return
 	var P := PackedVector2Array()
 	var u := clampf(crack, 0.0, 1.0) * (TRUNK.size() - 1)
-	# (jagged: it goes by steps, now to one side, now to the other, and forks)
-	for i in int(u * 3.0) + 1:
-		var k := i / 3.0
+	# (jagged: straight pieces, no two as long, thrown to either side; dark in its depth, one lit lip; it forks)
+	var side := 1.0
+	var k := 0.0
+	var i := 0
+	var F := []
+	while k < u:
 		var n := mini(int(k), TRUNK.size() - 2)
 		var a: Vector2 = TRUNK[n]
 		var b: Vector2 = TRUNK[n + 1]
-		var side := (b - a).normalized().orthogonal()
-		P.append(a.lerp(b, k - n) + side * (sin(i * 12.99) * 5.0))
+		var out := (b - a).normalized().orthogonal() * side
+		var q := a.lerp(b, k - n) + out * (3.0 + 5.0 * fmod(i * 0.618, 1.0))
+		P.append(q)
+		if i % 3 == 1:
+			var w := (out + (b - a).normalized() * 0.7).normalized()
+			F.append(PackedVector2Array([q, q + w * 8.0, q + w.rotated(0.8 * side) * 15.0]))
+		side = -side
+		k += 0.42 + 0.5 * fmod(i * 0.414, 1.0)
+		i += 1
 	P.append(tip())
-	for i in range(4, P.size() - 2, 5):
-		var w := (P[i] - P[i - 1]).normalized().rotated(1.1 if i % 2 == 0 else -1.0)
-		var F := PackedVector2Array([P[i], P[i] + w * 9.0, P[i] + w.rotated(0.5) * 19.0])
-		_line.draw_polyline(F, Color(1.0, 0.96, 0.93), 2.6)
-	var off := PackedVector2Array()
+	if P.size() < 2:
+		return
+	var lip := PackedVector2Array()
 	for p in P:
-		off.append(p + Vector2(2.4, 2.8))
-	if P.size() > 1:
-		_line.draw_polyline(off, Color(0.08, 0.06, 0.2), 6.0)
-		_line.draw_polyline(P, Color(0.77, 0.72, 0.95), 5.0)
-		_line.draw_polyline(P, Color(1.0, 0.97, 0.94), 2.6)
+		lip.append(p + Vector2(-1.6, -1.6))
+	for f in F:
+		_line.draw_polyline(f, Color(1.0, 0.97, 0.94), 1.6)
+	_line.draw_polyline(lip, Color(1.0, 0.97, 0.94), 3.2)
+	_line.draw_polyline(P, Color(0.05, 0.03, 0.14), 2.4)

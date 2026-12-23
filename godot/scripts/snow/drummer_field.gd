@@ -208,7 +208,9 @@ func _put(cut: String, p: Vector2, life: float, on_floor := true, big := 1.0) ->
 	return s
 
 
+## (what is broken closes over in seconds: no carpet of cracks and slabs for the hero to be lost in)
 func crack(p: Vector2, which: int, life := 14.0) -> void:
+	life *= 0.4
 	var s := _put("crack%d" % which, p, life)
 	s.material = _mat(OPENS)
 	_shown.back()["is"] = "opens"
@@ -217,6 +219,7 @@ func crack(p: Vector2, which: int, life := 14.0) -> void:
 
 
 func slabs(p: Vector2, which: int, life := 12.0) -> void:
+	life *= 0.2
 	_put("slabs%d" % which, p, life, true)
 
 
