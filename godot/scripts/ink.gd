@@ -23,6 +23,7 @@ const TO := "res://assets/ink/"
 ## (whether any packed sheet has been taken in: until then nothing here does anything)
 static var any := false
 static var _loader: ResourceFormatLoader = null
+static var _first := Mutex.new()
 static var _plain: Shader = null
 
 
@@ -35,9 +36,12 @@ static func path(png: String) -> String:
 	var p := TO + png.substr(FROM.length()).get_basename() + ".ink"
 	if not FileAccess.file_exists(p):
 		return png
+	# (a figure may be read beside the game: chained.gd _want)
+	_first.lock()
 	if _loader == null:
 		_loader = Loader.new()
 		ResourceLoader.add_resource_format_loader(_loader)
+	_first.unlock()
 	any = true
 	return p
 
@@ -76,7 +80,7 @@ class Loader extends ResourceFormatLoader:
 
 	func _load(p: String, _original: String, _sub: bool, _cache: int) -> Variant:
 		var b := FileAccess.get_file_as_bytes(p)
-		if b.size() < 52 or b.slice(0, 4).get_string_from_ascii() != "WSK2":
+		if b.size() < 52 or b.slice(0, 4).get_string_from_ascii() != "WSK3":
 			return ERR_FILE_CORRUPT
 		var w := b.decode_u32(4)
 		var h := b.decode_u32(8)

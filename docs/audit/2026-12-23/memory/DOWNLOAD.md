@@ -36,7 +36,7 @@ them). Nothing here loses a dot.
 
 1. **Squeezing the places and the Colossus harder: about 45 MB.** Two lines in `project.godot` (WebP's `compression_method` 6 and
    `lossless_compression_factor` 100); the same dots. The build's import takes longer; how much is not measured. Not done.
-2. **Figures nobody can see any more: about 17 MB** (about 14 packed). The old Unfinished (7.1), the old Troll Chieftain (3.8), the Golem on legs
+2. **Figures nobody can see any more: about 15 MB** (about 12 packed). The old Unfinished (7.1), the old Troll Chieftain (3.8), the Golem on legs
    (1.3), and the old bat, brute, guardian, chieftain, devil, spawn, golem, leech, inkling, rubbling and wolf (2.8): each has a redrawn one that is
    switched on. They are kept only so that a switch can be turned back; their lists of moves may still be read, so each is to be tried before it goes. Not done.
 3. **The bosses painted anew** take their old sheets with them when they come in: not counted here.

@@ -14,7 +14,7 @@ What is packed: the sheets named by a figure's own .json in FOLDERS (its `sheets
 baked_hero.gd read, the Golem's, and the effects' (fx/fx.json), which only perils.gd _sheet reads. Any other picture stays as it is.
 
 The list is one for all the sheets of a figure where 256 colours are enough for it, else each sheet's own.
-The file: "WSK2", width, height, bytes a dot, colours (four bytes each, the least first), the PNG's md5, the list's md5, the colours
+The file: "WSK3", width, height, bytes a dot, colours (four bytes each, the least first), the PNG's md5, the list's md5, the colours
 (RGBA), the dots (zstd)."""
 import glob, hashlib, json, os, re, struct, sys, time
 from multiprocessing import Pool
@@ -65,11 +65,37 @@ def md5(p):
         return hashlib.md5(f.read()).digest()
 
 
+# (Godot's import, process/fix_alpha_border: core/io/image.cpp fix_alpha_edges: a dot fainter than 20 takes the colour of the nearest one
+# that is not, up to four off; the first found of those as near, row by row)
+FAINT = 20
+ROUND = sorted(((dy, dx) for dy in range(-4, 5) for dx in range(-4, 5)), key=lambda o: (o[0] ** 2 + o[1] ** 2, o))
+
+
 def dots(p):
-    """The PNG's dots, a colour to four bytes, every wholly clear dot the same (nothing of it is ever seen)."""
+    """The dots as the game has them once imported, a colour to four bytes; every wholly clear dot the same (nothing of it is ever seen)."""
     a = np.asarray(Image.open(p).convert("RGBA")).copy().view("<u4")[..., 0]
-    a[(a >> 24) == 0] = 0
+    al = a >> 24
+    y, x = np.nonzero((al > 0) & (al < FAINT))
+    if y.size:
+        h, w = a.shape
+        to = a[y, x].copy()
+        left = np.ones(y.size, bool)
+        for dy, dx in ROUND:
+            i = np.flatnonzero(left)
+            i = i[(y[i] + dy >= 0) & (y[i] + dy < h) & (x[i] + dx >= 0) & (x[i] + dx < w)]
+            near = a[y[i] + dy, x[i] + dx]
+            ok = (near >> 24) >= FAINT
+            i = i[ok]
+            to[i] = (near[ok] & 0xFFFFFF) | (to[i] & 0xFF000000)
+            left[i] = False
+        a[y, x] = to
+    a[al == 0] = 0
     return a
+
+
+def faint(rel):
+    al = np.asarray(Image.open(os.path.join(ASSETS, rel)).convert("RGBA"))[..., 3]
+    return rel, bool(((al > 0) & (al < FAINT)).any())
 
 
 def kept(rel):
@@ -79,7 +105,7 @@ def kept(rel):
             h = f.read(HEAD.size)
     except FileNotFoundError:
         return False
-    return len(h) == HEAD.size and h[:4] == b"WSK2" and HEAD.unpack(h)[5] == md5(os.path.join(ASSETS, rel))
+    return len(h) == HEAD.size and h[:4] == b"WSK3" and HEAD.unpack(h)[5] == md5(os.path.join(ASSETS, rel))
 
 
 def colours(rel):
@@ -106,7 +132,7 @@ def pack(job):
     listed = cols.astype("<u4").tobytes()
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     with open(dst + ".part", "wb") as f:
-        f.write(HEAD.pack(b"WSK2", w, h, 2 if two else 1, len(cols), md5(src), hashlib.md5(listed).digest()))
+        f.write(HEAD.pack(b"WSK3", w, h, 2 if two else 1, len(cols), md5(src), hashlib.md5(listed).digest()))
         f.write(listed)
         f.write(body)
     os.replace(dst + ".part", dst)

@@ -111,7 +111,16 @@ func row(label: String, by: Dictionary, eng: float) -> void:
 	_put("    " + ", ".join(PackedStringArray(keys.slice(0, 10).map(func(k): return "%s %.0f (%d)" % [k, fam[k] / 1048576.0, num[k]]))))
 
 
+var _unread := {}
+
+
 func _sample(best: Dictionary, label: String) -> void:
+	# (a packed sheet shown by something that does not read it: ink.gd unread)
+	if Ink.any:
+		for u in Ink.unread(M.get_tree().root):
+			if not _unread.has(u):
+				_unread[u] = true
+				print("HELD UNREAD %s: %s" % [label, u])
 	var by := held()
 	if sum(by) > float(best.get("mb", -1.0)):
 		best["mb"] = sum(by)

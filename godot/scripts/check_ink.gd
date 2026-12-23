@@ -156,14 +156,20 @@ static func _break(tex: Texture2D) -> void:
 	l.update(img)
 
 
-## The effects' sheets (perils.gd), packed and not: swapped with the rest.
+## The effects' sheets (perils.gd), packed and not: swapped with the rest. (`_had`: each taken in once, and kept for the place.)
+var _had := {}
+
+
 func _effects() -> Callable:
 	var P := preload("res://scripts/perils.gd")
 	var two := {true: [], false: []}
 	for packed in two:
 		Ink.PICTURE_LISTS = packed
 		for i in P._fx_sheets.size():
-			two[packed].append(load(Ink.path(P.FX_DIR + str(P._fx["sheets"][i]))) if P._fx_sheets[i] != null else null)
+			var at := Ink.path(P.FX_DIR + str(P._fx["sheets"][i]))
+			if P._fx_sheets[i] != null and not _had.has(at):
+				_had[at] = load(at)
+			two[packed].append(_had.get(at))
 	Ink.PICTURE_LISTS = true
 	return func(packed: bool) -> void:
 		for i in P._fx_sheets.size():
@@ -224,6 +230,7 @@ func _films() -> void:
 			# (let go of, as a phone would not hold them all)
 			for i in P._fx_sheets.size():
 				P._fx_sheets[i] = null
+			_had.clear()
 		at += 1
 	layer.queue_free()
 
@@ -232,6 +239,7 @@ func _films() -> void:
 func _boss() -> void:
 	for one in (OS.get_environment("WS_INK_BOSS") if OS.has_environment("WS_INK_BOSS") else "moth:20").split(" ", false):
 		await _one_boss(one.get_slice(":", 0), one.get_slice(":", 1))
+		_had.clear()
 		Engine.time_scale = 1.0
 
 
@@ -341,6 +349,8 @@ func _hero() -> void:
 		h._show()
 		F.afterimage(h, Color("#7ce07c"), 0.6, 0.45)
 		F.ghosts[-1]["node"].position.x += 40.0, func(): F.clear())
+	if h.roll == null:
+		h.roll = h.Roll.new(h)
 	if h.roll != null:
 		await _same(cls + "'s roll, his ghosts behind him", swap, func():
 			h.roll.make_fx()
@@ -486,6 +496,23 @@ func _cards() -> void:
 				cc._layers[c]["body"].queue_redraw()
 		await _same("the cards' heroes held, %.1f gone" % gone, swap, on)
 	print("INKSAME: cards of %d heroes, the first %s" % [cc._art.size(), c0])
+
+
+## `--inkwatch=1`, beside any other check: every third frame every sprite in the tree asked whether it reads the sheet it shows; each that
+## does not said once.
+static func watch(main) -> void:
+	var seen := {}
+	var n := [0]
+	print("INKWATCH on, lists ", Ink.PICTURE_LISTS)
+	main.get_tree().process_frame.connect(func() -> void:
+		n[0] += 1
+		if n[0] % 3 == 0:
+			for u in Ink.unread(main.get_tree().root):
+				if not seen.has(u):
+					seen[u] = true
+					print("INKWATCH UNREAD ", u)
+		if n[0] % 300 == 0:
+			print("INKWATCH %d frames, %d unread" % [n[0], seen.size()]))
 
 
 ## --only=inkfights: whole fights, WS_INK_FIGHTS="queen:mage chained:tinkerer", WS_INK_SECS (40) each, his life brought down evenly; every

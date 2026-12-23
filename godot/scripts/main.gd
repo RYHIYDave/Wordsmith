@@ -1539,6 +1539,8 @@ func _ready() -> void:
 	# (the figures' pictures at a byte a dot, off: `--picturelists=1`: ink.gd PICTURE_LISTS)
 	if _arg("picturelists") != "":
 		preload("res://scripts/ink.gd").PICTURE_LISTS = _arg("picturelists") == "1"
+	if _arg("inkwatch") == "1":
+		load("res://scripts/check_ink.gd").watch(self)
 	# (his life bar and his thumb's mark put away in every entrance, off: `--herobaroff=1`: boss_cine.gd HERO_BAR_OFF)
 	if _arg("herobaroff") != "":
 		preload("res://scripts/boss_cine.gd").HERO_BAR_OFF = _arg("herobaroff") == "1"
