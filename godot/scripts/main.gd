@@ -6568,6 +6568,12 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (THE BOSSES PAINTED AGAIN and what came with them, each one's own check: anew.gd)
 	if ANEW_CHECKS.has(_arg("only")):
+		if _arg("rec") == "1":
+			var rec = load("res://scripts/check_anew.gd").Rec.new()
+			rec.M = self
+			rec.h = hero
+			rec.dir = dir
+			add_child(rec)
 		await load("res://scripts/%s.gd" % ANEW_CHECKS[_arg("only")]).new().run(self, hero, dir)
 		get_tree().quit()
 		return

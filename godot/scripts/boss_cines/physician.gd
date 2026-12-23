@@ -167,7 +167,7 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var u := _e(Times.TAKE, Times.HOOK, c.t)
 	# (HE PAINTED ANEW, off: he is a quarter taller: a little further off and higher, his hat in it)
 	if Anew.PHYSICIAN_ANEW:
-		return {"at": TABLE * 2.0 + Vector2(-108, -48).lerp(Vector2(-92, -61), u), "zoom": lerpf(3.4, 2.95, u) * k}
+		return {"at": TABLE * 2.0 + Vector2(-108, -48).lerp(Vector2(-92, -65), u), "zoom": lerpf(3.4, 2.95, u) * k}
 	return {"at": TABLE * 2.0 + Vector2(-108, -43).lerp(Vector2(-92, -45), u), "zoom": lerpf(3.7, 3.25, u) * k}
 
 

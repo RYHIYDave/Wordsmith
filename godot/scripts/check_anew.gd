@@ -6,6 +6,7 @@
 extends RefCounted
 
 const Anew := preload("res://scripts/anew.gd")
+const Iso := preload("res://scripts/iso.gd")
 ## floor: [act begun, seconds of play, act begun after it (-1 none), seconds till he falls]
 const FALLS := {8: [2, 3.2, 0, 0.9], 11: [3, 4.5, 1, 1.6], 12: [1, 0.7, -1, 0.0], 14: [4, 3.0, 3, 1.2], 16: [2, 1.2, -1, 0.0], 17: [1, 1.0, -1, 0.0], 18: [2, 4.4, -1, 0.0], 19: [1, 4.2, -1, 0.0]}
 var M
@@ -48,6 +49,8 @@ func run(main, hero, d: String) -> void:
 	await _wait(2.0)
 	if M._arg("what") == "fall":
 		await _fall(floor_n)
+	elif M._arg("what") == "cost":
+		await _cost()
 	else:
 		await _ails(floor_n)
 	print("ANEW %s floor %d: %d checks, %d wrong" % [M._arg("what"), floor_n, n, bad])
@@ -105,6 +108,45 @@ func _ails(f: int) -> void:
 	_line(cut.get_used_rect().get_area() > 400, "%s: a picture of him in his own colours, for the cull (%s)" % [boss.kind, cut.get_used_rect()])
 
 
+## What he costs (`--what=cost`, with his switch on and off): 30 s of his fight, the hero going round him unhurt: of his pictures the most held at
+## once, what the game asks to be drawn, and how long a frame takes on this machine.
+func _cost() -> void:
+	h.unhurt = true
+	boss.state = "chase"
+	boss.life = boss.max_life * 0.3
+	var t := 0.0
+	var held := 0
+	var calls: Array = []
+	var ms: Array = []
+	var vp: RID = M.get_viewport().get_viewport_rid()
+	while t < 30.0:
+		var a := Time.get_ticks_usec()
+		await M.get_tree().process_frame
+		ms.append((Time.get_ticks_usec() - a) / 1000.0)
+		t += M.get_process_delta_time()
+		if boss.life < boss.max_life * 0.2:
+			boss.life = boss.max_life * 0.3
+		var way := Vector2.from_angle(t * 0.7) * 3.2
+		var to: Vector2 = boss.world + way - h.world
+		h.auto_dir = Iso.to_screen(to.x, to.y).normalized() if to.length() > 0.4 else Vector2.ZERO
+		var now := 0
+		var seen := {}
+		for fig in M._monsters._figures.values() + [boss.art]:
+			if fig == null or seen.has(fig) or not str(fig.name).begins_with(boss.kind):
+				continue
+			seen[fig] = true
+			for q in fig.sheets:
+				if q != null:
+					now += q.get_width() * q.get_height() * (1 if Anew.on(boss.kind) else 4)
+		held = maxi(held, now)
+		calls.append(RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_CANVAS, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME))
+	h.auto_dir = Vector2.ZERO
+	calls.sort()
+	ms.sort()
+	print("ANEWCOST %s %s: his pictures %.1f MB at most; all textures %.0f MB; draw calls %d in the middling frame, %d at most; a frame %.0f ms middling, %.0f the longest" % [boss.kind, "new" if Anew.on(boss.kind) else "today", held / 1e6,
+		Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1e6, calls[calls.size() / 2], calls[-1], ms[ms.size() / 2], ms[-1]])
+
+
 func _fall(f: int) -> void:
 	var F: Array = FALLS[f]
 	var acts: Array = boss.h2.acts()
@@ -158,3 +200,34 @@ func _fall(f: int) -> void:
 	_line(lost <= 0.0, "%s: from the moment he fell nothing hurt the hero (%.0f lost, first at %.2f)" % [boss.kind, lost, first])
 	up = M._monsters.list.filter(func(m): return is_instance_valid(m) and m != boss and not m.dead)
 	_line(up.is_empty(), "%s: nobody of his calling still up (%d)" % [boss.kind, up.size()])
+
+
+## A RUN KEPT PICTURE BY PICTURE (`--rec=1` with any of the bosses' own checks, --write-movie beside it for the sound): every picture as the phone
+## shows it in <shots>/frames/, named by its frame; and what the boss does and when the hero is struck, by the same numbers: REC lines, for the cut.
+class Rec extends Node:
+	var M
+	var h
+	var dir := ""
+	var _was := ""
+	var _life := 0.0
+
+	func _ready() -> void:
+		DirAccess.make_dir_recursive_absolute(dir + "/frames")
+		RenderingServer.frame_post_draw.connect(_keep)
+
+	func _keep() -> void:
+		var f := Engine.get_frames_drawn()
+		M.get_viewport().get_texture().get_image().save_jpg("%s/frames/%05d.jpg" % [dir, f], 0.93)
+		var b = null
+		for m in M._monsters.list if M._monsters != null and is_instance_valid(M._monsters) else []:
+			if is_instance_valid(m) and m.boss and Anew.ROWS.has(m.kind):
+				b = m
+		var now := ""
+		if b != null:
+			now = "dead" if b.dead else ("scene" if b.cine != null and not b.cine.waiting else ("waits" if b.waits else (str(b.h2.acts()[b.h2.act["i"]]["id"]) if b.h2 != null and b.h2.act != null else "-")))
+		if now != _was:
+			_was = now
+			print("REC %d %s life %d%% apart %.1f" % [f, now, roundi(100.0 * b.life / b.max_life) if b != null else 0, h.world.distance_to(b.world) if b != null else 0.0])
+		if h.life + h.barrier < _life - 1.0:
+			print("REC %d struck %d%%" % [f, roundi(100.0 * (_life - h.life - h.barrier) / (h.max_life + h.max_barrier))])
+		_life = h.life + h.barrier
