@@ -7,7 +7,7 @@
 ##   --part=look --cls=a,b,..    each hero in town, his bag open, in a fight on floor 6, beside the reflections of floor 18: whose pictures he is shown
 ##                               in (painted anew exactly with his switch on), what they hold in memory, a picture of each
 ##   --part=select               the select screen: whose pictures each card shows, what it holds in memory, a picture
-##   --part=lineup               the seven side by side in town, one picture (<dir>/lineup.png, and lineup4.png at four times)
+##   --part=lineup               the seven side by side in town, one picture (<dir>/lineup.png)
 extends "res://scripts/check_autorun.gd"
 
 const Save := preload("res://scripts/save.gd")
@@ -352,8 +352,10 @@ func _new_path(p: String) -> bool:
 func _sheets_of(arts: Array, anew: bool) -> Dictionary:
 	var seen := {}
 	for a in arts:
-		for t in a.sheets:
-			seen[t.resource_path] = t.get_width() * t.get_height() * 4 / 1048576.0
+		# (the Demon's and the Warlock's demon's come a pack at a time: those taken in now)
+		for t in a.sheets + a._ptex.values():
+			var dot: float = {Image.FORMAT_L8: 1.0, Image.FORMAT_R8: 1.0, Image.FORMAT_LA8: 2.0, Image.FORMAT_RG8: 2.0}.get(RenderingServer.texture_get_format(t.get_rid()), 4.0)
+			seen[t.resource_path] = t.get_width() * t.get_height() * dot / 1048576.0
 	var mb := 0.0
 	for k in seen:
 		mb += seen[k]
@@ -364,7 +366,7 @@ func _mem() -> float:
 	return RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0
 
 
-func _shot() -> Image:
+func _picture() -> Image:
 	await RenderingServer.frame_post_draw
 	return M.get_viewport().get_texture().get_image()
 
@@ -385,10 +387,10 @@ func _looks() -> void:
 		await M._wait(1.0)
 		var S := _sheets_of([h.arts["dungeon"], h.arts["town"]], _is_anew(c))
 		_line(S["wrong"].is_empty() and h.cls == c, "%s in town, %s: %d sheets, %.1f MB in memory (all the game's pictures %.0f) %s" % [c, "painted anew" if _is_anew(c) else "as today", S["n"], S["mb"], _mem(), S["wrong"]])
-		(await _shot()).save_png("%s/%s_town.png" % [dir, c])
+		(await _picture()).save_png("%s/%s_town.png" % [dir, c])
 		M._inv.toggle()
 		await M._wait(0.5)
-		(await _shot()).save_png("%s/%s_bag.png" % [dir, c])
+		(await _picture()).save_png("%s/%s_bag.png" % [dir, c])
 		M._inv.toggle()
 		await M._wait(0.2)
 		await M.go_to("floor6", "start")
@@ -412,7 +414,7 @@ func _looks() -> void:
 			await M._wait(0.9)
 			if k == 1:
 				h.auto_lunge = h.world + Vector2(2.0, 0.0)
-			(await _shot()).save_png("%s/%s_fight%d.png" % [dir, c, k])
+			(await _picture()).save_png("%s/%s_fight%d.png" % [dir, c, k])
 		h.auto_attack = false
 		h.auto_whirl = false
 		var left := 0.0
@@ -442,7 +444,7 @@ func _mirror(c: String) -> void:
 	h._place()
 	one.state = "chase"
 	await M._wait(0.4)
-	(await _shot()).save_png("%s/%s_mirror.png" % [dir, c])
+	(await _picture()).save_png("%s/%s_mirror.png" % [dir, c])
 	var anew: bool = _is_anew(["warrior", "ranger", "mage"][own])
 	var t := 0.0
 	while t < 5.0 and is_instance_valid(one) and one.art.sheets.any(func(x): return x == null):
@@ -451,7 +453,7 @@ func _mirror(c: String) -> void:
 	var paths: Array = one.art._paths
 	_line(paths.all(func(q): return str(q).contains("_anew") == anew) and own == int(one.form), "%s on floor 18: a reflection %s, %s (all pictures %.0f MB)" % [c, "of his own" if own > 0 or c == "warrior" else "of the Warrior, as the game has it", ", ".join(PackedStringArray(paths.map(func(q): return str(q).get_file()))), _mem()])
 	await M._wait(1.4)
-	(await _shot()).save_png("%s/%s_mirror2.png" % [dir, c])
+	(await _picture()).save_png("%s/%s_mirror2.png" % [dir, c])
 
 
 func _select() -> void:
@@ -473,43 +475,53 @@ func _select() -> void:
 		all.append(cc._art[c])
 		_line(S["wrong"].is_empty(), "his card, %s: %s, %.1f MB %s" % [c, "painted anew" if _is_anew(c) else "as today", S["mb"], S["wrong"]])
 	_line(cc.K["order"].size() == (7 if M.DemonHero.on() else 6), "the select screen: %s; its pictures %.1f MB (the game's before it %.0f, with it %.0f)" % [", ".join(PackedStringArray(cc.K["order"])), _sheets_of(all, false)["mb"], m0, _mem()])
-	(await _shot()).save_png("%s/select.png" % dir)
+	(await _picture()).save_png("%s/select.png" % dir)
 	layer.queue_free()
 
 
-## (the town held still and the camera with it: each of the seven stood at his own place in the one view, and his strip of it taken)
+## (the camera left where it was: each of the seven stood at his own place in the one view, and his strip of it taken)
 func _lineup() -> void:
+	# (the town as it stands for one who has been to floor 6: by day)
+	_bring(M.trial_run("warrior", 6))
 	await M.go_to("town", "start")
 	await M._wait(1.5)
-	var ui: Array = M.get_children().filter(func(n): return n is CanvasLayer and n.visible)
-	for n in ui:
-		n.visible = false
+	for n in M.find_children("*", "", true, false):
+		if n.get_script() != null and n.get_script().resource_path in ["res://scripts/hud.gd", "res://scripts/touch.gd"]:
+			n.visible = false
+	var names = M.find_children("*", "Node2D", true, false).filter(func(n): return n.get_script() != null and "_names" in n and n._names is Node2D)
+	for n in names:
+		n._names.visible = false
 	var who := _who()
 	var o: Vector2 = h.world
 	var p0: Vector2 = h.position
 	var out: Image = null
-	var gap := 0
+	# (the Demon first, a step behind at the free end, whole, his wings wide; the others' strips laid over that picture)
+	who.sort_custom(func(a, b): return a == "demon" and b != "demon")
+	var mid := -290.0
 	for i in who.size():
+		var big: bool = who[i] == "demon"
+		if not big:
+			mid += 25.0
 		_bring(M.trial_run(who[i], 6))
+		# (his own look with him, as a place just built lays it)
+		M._kit_look()
 		h.unhurt = true
-		var off := Vector2((i - (who.size() - 1) / 2.0) * 82.0, 0.0)
 		var tw := 0.0
 		while tw < 0.7:
-			# (his feet at his place in the view; the camera left where it was)
-			h.world = o + Iso.to_world(off)
+			h.world = o + Iso.to_world(Vector2(84.0, -4.0) if big else Vector2(mid, 22.0))
 			h._place()
 			h.lean = p0 - h.position
 			h.face = Iso.screen_dir_to_world(Vector2(0.7, 1.0)).normalized()
 			await M.get_tree().process_frame
 			tw += M.get_process_delta_time()
-		var img: Image = await _shot()
+		var img: Image = await _picture()
 		if out == null:
 			out = img.duplicate()
-			var z: float = h.get_viewport_transform().get_scale().x * h.get_global_transform().get_scale().x
-			gap = roundi(82.0 * z)
-			print("ALLHEROES lineup: a hero every %d dots, %s" % [gap, img.get_size()])
-		var x: int = roundi(img.get_width() / 2.0 + (i - (who.size() - 1) / 2.0) * gap - gap / 2.0)
-		out.blit_rect(img, Rect2i(x, 0, gap, img.get_height()), Vector2i(x, 0))
+		var at: Vector2 = h._sprite.get_global_transform_with_canvas().origin
+		print("ALLHEROES lineup: %s at %s of %s" % [who[i], at, img.get_size()])
+		if not big:
+			var left := 38 if i <= 1 else 25
+			var mine := Rect2i(roundi(at.x) - left, roundi(at.y) - 86, left + 25, 104)
+			out.blit_rect(img, mine, mine.position)
+			mid += 25.0
 	out.save_png("%s/lineup.png" % dir)
-	for n in ui:
-		n.visible = true
