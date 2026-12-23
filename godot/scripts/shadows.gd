@@ -48,7 +48,7 @@ func _draw() -> void:
 			if m.h2 != null and m.h2.has_method("shadowless") and m.h2.shadowless(m):
 				continue
 			# (BOSS INTROS: an entrance that says so (`no_ring`, boss_cine.gd) is played with no ring under him, his wait before it too)
-			var bare: bool = m.cine != null and is_instance_valid(m.cine) and bool(m.cine.spec.get("no_ring", false))
+			var bare: bool = m.cine != null and is_instance_valid(m.cine) and bool(m.cine.spec.get("no_ring", false)) or m.has_meta("ws_scene")
 			if (m.named() or m.boss) and not bare:
 				Looks.ready_up()
 				var col: Color = Looks.WORD.get(str(m.words[0]), FR4) if not m.words.is_empty() else FR4

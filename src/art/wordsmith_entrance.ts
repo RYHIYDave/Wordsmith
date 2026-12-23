@@ -48,6 +48,10 @@ export interface Work {
   eyes?: readonly [number, number];
   /** His staff in his hand again (else in its loop), his hammer hung away. */
   armed?: boolean;
+  /** His anvil folded away (1), as he goes down over the boar's brow. */
+  folded?: number;
+  /** Both his hands on the tongs (1), the hammer laid by: `fist` is where his right hand holds them. */
+  both?: number;
   t?: number;
 }
 export const HAFT_LONG = 15.5;
@@ -154,6 +158,11 @@ export function bonesOf(w: Work): Skeleton {
   return solve(WS_BODY, q as never);
 }
 
+/** Where the hammer's head is. */
+export function headOfHammer(w: Work): V3 {
+  const s = bonesOf(w);
+  return add(add(s.handR, add(mul(s.chest[0], -0.4), mul(s.chest[1], 0.2))), mul(norm(w.haft ?? [0, 1, 0]), HAFT_LONG));
+}
 /** THE WHOLE OF THEM AS SOLIDS. */
 export function workBits(st: Stage, w: Work): Bit[] {
   const bits: Bit[] = [];
@@ -176,23 +185,23 @@ export function workBits(st: Stage, w: Work): Bit[] {
     wsArm(put, s, 'R', s.chest[2], 1, 0, up);
     wsStaff(put, s, t, 64 * cast);
   } else {
-    anvil(put, P);
+    if (!w.folded) anvil(put, P);
     const jaws = w.jaws ?? anvilOf(P).at;
     const tw = norm(sub(jaws, s.handL));
-    const hw = norm(w.haft ?? [0, 1, 0]);
+    const hw = w.both ? tw : norm(w.haft ?? [0, 1, 0]);
     // (his arms, their fists closed round what they hold: the tongs' two reins in his left, the haft in his right)
     wsArm(put, s, 'R', s.chest[2], 1, 0, hw);
     const mine: Bit[] = [];
     wsArm((p, q, sh) => mine.push({ part: p, piece: q, shape: sh }), s, 'L', s.chest[2], 0.32, 1.25);
     for (const b of mine) if (b.part !== 'handL') bits.push(b);
     wsGripHand(put, 'L', s.handL, tw, norm(sub(s.handL, s.elbowL)));
-    hammer(put, add(s.handR, add(mul(s.chest[0], -0.4), mul(s.chest[1], 0.2))), hw, w.face ?? [0, 0, -1]);
+    if (!w.both) hammer(put, add(s.handR, add(mul(s.chest[0], -0.4), mul(s.chest[1], 0.2))), hw, w.face ?? [0, 0, -1]);
     tongs(put, s.handL, jaws, st.eye, w.open);
     // (his staff, in its iron loop behind him)
     const sd = saddleOf(P);
     // (leaning well back over the boar's haunch: out of the way of his arm, and its burning head low enough to be seen)
     const at = add(sd.at, add(mul(sd.f, -10), add(mul(sd.l, 12), mul(sd.u, 3))));
-    wsStaff(put, { ...s, handR: at, hips: [sd.f, sd.l, sd.u] as never }, t, -74);
+    wsStaff(put, { ...s, handR: at, hips: [sd.f, sd.l, sd.u] as never }, t, -86);
     put('loop', 'loop', { k: 'rod', a: add(sd.at, add(mul(sd.f, -5), mul(sd.l, 7))), b: at, ra: 0.9, rb: 1.5, ramp: WS_IRON });
   }
   return w.eyes ? dimEyes(bits, P, w.eyes) : bits;
