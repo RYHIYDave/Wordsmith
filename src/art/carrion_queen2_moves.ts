@@ -65,7 +65,7 @@ type Key = [number, QueenPose];
  * THROUGH HER KEY POSES, A SMOOTH CURVE: each number of her pose along a curve through its keys, its speed at a key
  * set by its neighbours (so that she never stops dead at a key and goes on), at rest at the first key and the last.
  */
-export function through(keys: ReadonlyArray<Key>, t: number): QueenPose {
+function through(keys: ReadonlyArray<Key>, t: number): QueenPose {
   const K = keys.map(([tk, P]) => [tk, flat(P)] as [number, number[]]);
   if (t <= K[0][0]) return keys[0][1];
   const last = K.length - 1;

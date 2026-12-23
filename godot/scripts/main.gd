@@ -1418,10 +1418,6 @@ func _ready() -> void:
 	if _arg("tbuilds") != "":
 		preload("res://scripts/heroes/tinkerer_builds.gd").on = _arg("tbuilds") == "1"
 		preload("res://scripts/talents.gd").D = {}
-	# (THE RANGER IS BOW AND TRAPS, off: heroes/ranger_bow.gd: `--rangerbow=1` on for a run, the trees made again)
-	if _arg("rangerbow") != "":
-		preload("res://scripts/heroes/ranger_bow.gd").RANGER_BOW_TRAPS = _arg("rangerbow") == "1"
-		preload("res://scripts/talents.gd").D = {}
 	# (THE WARLOCK'S BUILDS, heroes/warlock_builds.gd: `--wbuilds=1` on for a run, the trees made again)
 	if _arg("wbuilds") != "":
 		preload("res://scripts/heroes/warlock_builds.gd").on = _arg("wbuilds") == "1"
@@ -1538,9 +1534,6 @@ func _ready() -> void:
 	# (BOSS INTROS ON A RETRY, off at his word: `--bossintrosretry=1` plays a boss's entrance whole on the game's own retry: boss_cine.gd)
 	if _arg("bossintrosretry") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS_ON_RETRY = _arg("bossintrosretry") == "1"
-	# (THE CARRION QUEEN'S ENTRANCE, off till his yes: `--queenintro=1`: boss_cines/queen.gd)
-	if _arg("queenintro") != "":
-		load("res://scripts/boss_cines/queen.gd").QUEEN_INTRO = _arg("queenintro") == "1"
 	# (BOSS INTROS, on since 22 Dec 2026, his yes to the Headsman's film: `--bossintros=0` sets it off for a run: boss_cine.gd BOSS_INTROS)
 	if _arg("bossintros") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS = _arg("bossintros") == "1"
@@ -1717,7 +1710,7 @@ func _ready() -> void:
 	if first == "":
 		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
-	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "rangersave", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live"]
+	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live"]
 	var fresh := new_hero.duplicate()
 	new_hero = {}
 	var carried := carry_on
@@ -1811,9 +1804,6 @@ func _ready() -> void:
 		restore_talents(_restored)
 		# (THE BRAWLER'S COMBOS: a saved Brawler's talent points handed back once, his Charging made Finisher: heroes/brawler5.gd)
 		mended = preload("res://scripts/heroes/brawler5.gd").mend_save(self, _restored)
-		# (THE RANGER IS BOW AND TRAPS: a companion talent's point back, told once: heroes/ranger_bow.gd)
-		if preload("res://scripts/heroes/ranger_bow.gd").mend_save(self, _restored):
-			mended = true
 	_build(first, arrive)
 	if not _restored.is_empty():
 		Save.restore_bought(self, _restored)
@@ -5233,16 +5223,6 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# between its steps, so it quits itself)
 	if _arg("only") == "stairsrule":
 		await preload("res://scripts/check_stairs_rule.gd").new().run(self, hero, dir)
-		return
-	# (and a real save of his closed and opened again: --only=rangersave --step=write or read, each a start of the game of its own)
-	if _arg("only") == "rangersave":
-		await preload("res://scripts/check_rangerbow.gd").new().saved(self, hero, _arg("step"))
-		get_tree().quit()
-		return
-	# (THE RANGER IS BOW AND TRAPS: --only=rangerbow, check_rangerbow.gd; --part=rules, power, tree or film)
-	if _arg("only") == "rangerbow":
-		await preload("res://scripts/check_rangerbow.gd").new().run(self, hero, dir)
-		get_tree().quit()
 		return
 	# (THE TINKERER'S BUILDS: --only=tbuilds --tbuilds=1, check_tbuilds.gd)
 	if _arg("only") == "tbuilds":

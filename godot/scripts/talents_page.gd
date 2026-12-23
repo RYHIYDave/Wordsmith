@@ -295,9 +295,6 @@ func _rune_of(tree: Dictionary, t: Dictionary) -> Dictionary:
 	# (THE BRAWLER'S BUILDS: a stance's stone shows its element's rune)
 	if t.has("rune"):
 		return _word_rune(str(t["rune"]))
-	# (THE RANGER IS BOW AND TRAPS: his three new stones, heroes/ranger_bow.gd)
-	if Talents.RB.RUNE.has(t["id"]):
-		return {"rows": Talents.RB.RUNE[t["id"]], "color": color, "glow": WHITE}
 	if MOVE_RUNE.has(t["id"]):
 		return {"rows": MOVE_RUNE[t["id"]], "color": T["text"], "glow": WHITE}
 	if t["id"] == "huntcompanion" or t["id"] == "wildcompanion":

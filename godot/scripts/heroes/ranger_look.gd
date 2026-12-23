@@ -28,9 +28,6 @@ class _Air extends Node2D:
 
 
 const SwapDraw := preload("res://scripts/heroes/swap_draw.gd")
-## (BOW AND TRAPS: how his three talents look: heroes/ranger_bow_look.gd)
-const BowLook := preload("res://scripts/heroes/ranger_bow_look.gd")
-var bow_look
 var _sd
 var _sda
 
@@ -38,7 +35,6 @@ var _sda
 func _ready() -> void:
 	L.ready_up()
 	_sd = SwapDraw.new(self, kit.h.fx if kit != null else null)
-	bow_look = BowLook.new(self)
 	air = _Air.new()
 	air.look = self
 	air.z_index = 40
@@ -62,7 +58,6 @@ func _process(dt: float) -> void:
 			list[i]["t"] = float(list[i]["t"]) + dt
 			if float(list[i]["t"]) >= float(list[i]["dur"]):
 				list.remove_at(i)
-	bow_look.step(dt)
 	queue_redraw()
 	air.queue_redraw()
 
@@ -113,7 +108,6 @@ static func beam_colors(el: String, w, n: int, echo: bool) -> Array:
 ## What the fight tells of a volley (render/fx.ts volleyUp, volleyDrop, volleyFall): its arrows up off the bow, each coming down,
 ## each standing in the floor.
 func on_event(e: Dictionary, fx) -> void:
-	bow_look.on_event(e, fx)
 	match str(e.get("t", "")):
 		"volleyUp":
 			var colors := arrow_colors(e["el"], e.get("words"), 0, bool(e.get("echo", false)))
@@ -242,7 +236,6 @@ func draw_air(c: CanvasItem) -> void:
 	var sn: Dictionary = kit.snipe_draw()
 	if not sn.is_empty():
 		_sda.snipe_air(kit.h.world, sn, _t)
-	bow_look.draw_air(_sda)
 	for p in kit.shots:
 		var v := Vector2(p["vx"], p["vy"])
 		# (THE SNIPE: the streak behind the arrow it loosed, under the arrow: render/swap_fx.ts drawSnipeStreak)
@@ -282,8 +275,6 @@ func draw_air(c: CanvasItem) -> void:
 		else:
 			c.draw_rect(Rect2((roundf(sx) + jx) * 2, (roundf(sy) + jy) * 2, 4, 4), head)
 		c.draw_rect(Rect2(roundf(sx - 2) * 2, (roundf(sy) + roundf(float(A["height"]))) * 2, 8, 2), Color(P["black"], 0.35))
-		if p.has("bite"):
-			bow_look.carried(_sda, sx, sy, u, _t)
 	# (a volley's arrows coming down: each head first, its fletching last, with a pale line of the air it came through)
 	for a in falling:
 		var s := _at(a["x"], a["y"])

@@ -54,13 +54,6 @@ const TOWARD := 0.9
 ## HIS WAIT AT HIS WORK (`wait`): from the moment his floor is laid, at a place of his own and at his work, his list going round; the
 ## entrance goes on out of it (`wait`, `begin`, below).
 ## NO RING (`no_ring`: true): the dotted ring of his words is not drawn under him while he waits and through his entrance (shadows.gd).
-## KEYS OF A SCENE THAT STAGES ITSELF, each off unless said:
-##   `switch`  a static var of his file: off, he has no entrance (his opening as today)
-##   `meet`    a boss with no gate: his fight begins as the hero comes within so many tiles of him, no sooner (doors.gd)
-##   `walk`    {to, until}: till then the hero walks to where the file's function `to`(this entrance) says, instead of being held where he is
-##   `cam`     the file's function (this entrance, the screen's size) -> {at, zoom}: the camera is the scene's own, SAFE FRAMING its business
-##   `open`    [[from, to]]: seconds in which his picture may reach past the bars (coming down out of the sky); `flips`: how often the hero
-##             goes in or out of the picture by the scene's own cuts (both for the check)
 ## TALLER THAN THE BAND (`tall`): where one of his pictures alone is taller than the band, "top" (as it is unless said) keeps his
 ## top inside it; "feet" his feet, and as much over them as there is room for.
 ## HIS LINE'S PLACE (`line_at`): "beside" to have it beside him before over him (SAFE FRAMING, below, chooses where there is room).
@@ -107,9 +100,6 @@ static func spec_of(kind: String) -> Dictionary:
 	if sc == null:
 		return {}
 	var e = sc.get("ENTRANCE")
-	# (`switch`: a static var of his file that says whether his entrance is in the game yet)
-	if e is Dictionary and e.has("switch") and not bool(sc.get(str(e["switch"]))):
-		return {}
 	# (`not_in`: the layings of his floor it does not play in, his opening there as it is today)
 	if e is Dictionary and (e.get("not_in", []) as Array).any(func(l): return load("res://scripts/new_floor.gd").pick.values().has(l)):
 		return {}
@@ -526,20 +516,9 @@ func _process(dt: float) -> void:
 			m.mgr.fx.spray(hero.world.x, hero.world.y, 16, PackedColorArray([FL.P["st6"], FL.P["st5"], FL.P["st4"]]), 1.8, 40.0, 1.0)
 			m.mgr.fx.smoke(hero.world.x, hero.world.y, 0.45, 6)
 		if is_instance_valid(hero) and hero.alive and t < long:
-			var led := false
-			if spec.has("walk") and t < float(spec["walk"]["until"]) and own != null:
-				var go: Vector2 = Vector2(own.call(str(spec["walk"]["to"]), self)) - hero.world
-				if go.length() > 0.12:
-					led = true
-					hero.scene_pace = 1.0
-					hero.auto_dir = (Iso.to_screen(go.x, go.y)).normalized()
-			if not led:
-				if spec.has("walk") and hero.scene_pace > 0.0:
-					hero.scene_pace = 0.0
-					hero.auto_dir = Vector2.ZERO
-				hero.held = maxf(hero.held, 0.25)
+			hero.held = maxf(hero.held, 0.25)
 			# (the hero turned to face him, and held so)
-			if is_instance_valid(m) and not led:
+			if is_instance_valid(m):
 				var to_him: Vector2 = m.world - hero.world
 				if to_him.length() > 0.01:
 					hero.face = to_him.normalized()
@@ -549,9 +528,6 @@ func _process(dt: float) -> void:
 			m.loop_list = ""
 		if not _out:
 			_fling_off()
-			if spec.has("walk") and is_instance_valid(hero):
-				hero.scene_pace = 0.0
-				hero.auto_dir = Vector2.ZERO
 			# (`breath`: his first move of the fight begun no sooner than so many seconds after his entrance: a fair start, whichever
 			# move he rolls and however near his entrance leaves him; he comes on meanwhile)
 			_breath_due = t >= long and spec.has("breath")
@@ -593,19 +569,11 @@ func _process(dt: float) -> void:
 				var fz: float = float(_shot["fromZ"]) if float(_shot["fromZ"]) > 0.0 else _zoom_now
 				aim = fa.lerp(ta, ks)
 				_zoom_now = lerpf(fz, tz, ks)
-		# (`cam`: the scene's own camera)
-		var free: bool = spec.has("cam") and is_instance_valid(m) and not _out
-		if free:
-			var F: Dictionary = own.call(str(spec["cam"]), self, V0)
-			aim = F["at"]
-			_zoom_now = float(F["zoom"])
-			_last_aim = aim
-			_last_zoom = _zoom_now
 		var z := lerpf(1.0, _zoom_now, _k)
 		cam.zoom = Vector2(z, z)
 		var Z := _zoom_now
 		var hb := roundf(V0.y * BARS * _k)
-		if is_instance_valid(m) and not _out and not free:
+		if is_instance_valid(m) and not _out:
 			aim = _safe(aim, V0, Z, roundf(V0.y * BARS))
 			aim = _hero_whole_or_out(aim, V0, Z, roundf(V0.y * BARS))
 			_last_aim = aim
@@ -613,7 +581,7 @@ func _process(dt: float) -> void:
 		hero.lean = (aim - hero.position - Vector2(0, -24)) * _k
 		var c: Vector2 = hero.position + Vector2(0, -24) + hero.lean
 		# (and where the camera is now, at the zoom and the bars it has now, as the framing comes in: kept whole from then on)
-		if is_instance_valid(m) and not _out and not free:
+		if is_instance_valid(m) and not _out:
 			c = c.lerp(_safe(c, V0, z, hb), clampf((_k - 0.6) / 0.35, 0.0, 1.0))
 			hero.lean = c - hero.position - Vector2(0, -24)
 		# (the band he is kept in now, from where the camera is set: for the check)

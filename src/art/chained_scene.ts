@@ -21,7 +21,7 @@ import type { ChainHold, ChainSpec } from './boss_chains';
 import { GAUNT, LOOK_K, chainedLookMob, collarOf, cuffOf, lookSolids } from './chained_look';
 import { SCENE_TURN, awayOf, ringOf, sceneStage } from './chained_pillars';
 import type { Lean, SceneView } from './chained_pillars';
-import { along1 } from './along_keys';
+import { along1 } from './headsman2_scene';
 import { farSide, sphere } from './new_mobs3';
 import type { Bit, Mob, MobMove, Moment, Ropes } from './new_mobs3';
 import { FLAME } from './mkit';

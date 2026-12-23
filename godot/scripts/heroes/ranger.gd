@@ -19,14 +19,10 @@ extends "res://scripts/heroes/kit.gd"
 var volleys: Array = []
 var traps: Array = []
 var _next_volley := 0
-# (BOW AND TRAPS, its three talents' rules: heroes/ranger_bow.gd)
-const Bow := preload("res://scripts/heroes/ranger_bow.gd")
-var bow
 
 
 func _init(hero) -> void:
 	super(hero, "ranger")
-	bow = Bow.new(self)
 	# (THE RANGER'S TREE: Light Step, his roll holds three charges)
 	if h.has("lightstep") and not h.by_mana():
 		max_charges[2] = int(Talents.D["tune"]["lightStep"]["charges"])
@@ -76,18 +72,6 @@ func _step_own(dt: float) -> void:
 	_was = h.world
 	_step_volleys(dt)
 	_step_traps(dt)
-	bow.step(dt)
-
-
-## (Trap Shot; what an arrow of his does as it lands: heroes/ranger_bow.gd)
-func _shot_over(p: Dictionary) -> void:
-	if h.has("trapshot"):
-		bow.cross(p)
-
-
-func _arrow_in(p: Dictionary, m) -> void:
-	if p.has("bite") or h.has("barbedarrows"):
-		bow.arrow_hit(p, m)
 
 
 ## A kill of his (game.ts talentKill): Windrunner, a roll back.
@@ -284,7 +268,6 @@ func _fin_blast(third: bool, sk: int, at: Vector2, rad: float, fr: float) -> voi
 	if h.cw != null:
 		h.cw.fin_force = third
 	h._blast(sk, at, rad, fr, "blast", true, -4.0)
-	bow.trap_burst(sk, at, rad, fr)
 	if h.cw != null:
 		h.cw.fin_force = null
 
@@ -318,7 +301,7 @@ func _step_traps(dt: float) -> void:
 			# (THE SNARE: what is on it held fast, then it bursts)
 			traps.remove_at(i)
 			var S: Dictionary = T["swap"]["snare"]
-			var rad: float = float(S["r"]) * float(h.loadout.r(int(t["skill"]))["size"]) * float(t.get("wide", 1.0))
+			var rad: float = float(S["r"]) * float(h.loadout.r(int(t["skill"]))["size"])
 			var sat := Vector2(t["x"], t["y"])
 			h.sfx.play("trapSet")
 			for m in h.monsters.list:
@@ -348,7 +331,7 @@ func _step_traps(dt: float) -> void:
 			traps.remove_at(i)
 			h.sfx.play("trapBoom")
 			h.kick(2.0)
-			var rad: float = float(_def(int(t["skill"]))["radius"]) * float(h.loadout.r(int(t["skill"]))["size"]) * float(t.get("wide", 1.0))
+			var rad: float = float(_def(int(t["skill"]))["radius"]) * float(h.loadout.r(int(t["skill"]))["size"])
 			var tat := Vector2(t["x"], t["y"])
 			# (THE RANGER'S TREE REMADE: Wide Traps, what is near is pulled in, and then it bursts)
 			if h.has("widetraps"):
@@ -472,7 +455,6 @@ func _own_picture(side: int) -> Array:
 
 
 func _clear_own() -> void:
-	bow.clear()
 	volleys.clear()
 	traps.clear()
 	rally_t = 0.0
