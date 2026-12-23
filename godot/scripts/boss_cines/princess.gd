@@ -12,6 +12,8 @@
 ## the fight begins; her fight's files not touched.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 static var PRINCESS_INTRO := true
 
 const Iso := preload("res://scripts/iso.gd")
@@ -210,7 +212,7 @@ class Scene extends Node:
 		if not _asked.has(key):
 			_asked[key] = []
 			for f in JSON.parse_string(FileAccess.get_file_as_string(file(key)))["sheets"]:
-				_asked[key].append("%s/%s" % [DIR, f])
+				_asked[key].append(Ink.path("%s/%s" % [DIR, f]))
 				ResourceLoader.load_threaded_request(_asked[key].back())
 		for p in _asked[key]:
 			if ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
@@ -300,7 +302,7 @@ class Scene extends Node:
 			s.set_meta("tag", tag)
 			s.set_meta("base", f["offset"])
 			s.set_meta("size", f["scale"])
-			s.texture = f["tex"]
+			Ink.wear(s, f["tex"])
 			s.scale = Vector2.ONE * float(f["scale"])
 		s.offset = Vector2(s.get_meta("base")) - Vector2(0, lift / float(s.get_meta("size")))
 

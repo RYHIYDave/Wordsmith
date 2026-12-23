@@ -12,6 +12,8 @@
 ##     green or orange fire for a swipe's flying blow; a combo that is over draining away. Never pink, never gold.
 extends Node2D
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const BakedHero := preload("res://scripts/baked_hero.gd")
 
@@ -257,19 +259,26 @@ func _piece(c: CanvasItem, key: String, x: float, y: float) -> void:
 ## A layer of a play's action lines at its frame (0 the floor's, 1 behind him, 2 over everything), at where he stood (`at`, picture
 ## pixels on `c`).
 func _layer(c: CanvasItem, p: Dictionary, layer: int, at: Vector2) -> void:
+	var f := _layer_frame(p, layer)
+	if f.is_empty():
+		return
+	var tex: Texture2D = f["tex"]
+	if tex.get_width() <= 2 and tex.get_height() <= 2:
+		return
+	var sc: float = f["scale"]
+	Ink.among(c, tex, &"brawler")
+	c.draw_texture_rect(tex, Rect2(at + (f["offset"] as Vector2) * sc, tex.get_size() * sc), false)
+
+
+func _layer_frame(p: Dictionary, layer: int) -> Dictionary:
 	var art = kit.h.art
 	var F := floori(float(p["f"]))
 	# (his action lines' lists after his moves' and their halves' in the bake (art/heroes3.ts): 58 + twice as many as his moves)
 	var list: int = 58 + 2 * (V["lists"] as Array).size() + (V["lists"] as Array).find(B2.art_of(p["id"], V["lists"])) * 3 + layer
 	var side := _side_of(p["fx"], p["fy"])
 	if F < 0 or F >= art.count(side, list):
-		return
-	var f: Dictionary = art.frame(side, list, F)
-	var tex: Texture2D = f["tex"]
-	if tex.get_width() <= 2 and tex.get_height() <= 2:
-		return
-	var sc: float = f["scale"]
-	c.draw_texture_rect(tex, Rect2(at + (f["offset"] as Vector2) * sc, tex.get_size() * sc), false)
+		return {}
+	return art.frame(side, list, F)
 
 
 ## WHAT LIES ON THE FLOOR: his action lines' floor layer; the rings under his heavy blows.
@@ -343,7 +352,7 @@ func _place_ghosts() -> void:
 			var g: Sprite2D = _ghosts[used]
 			used += 1
 			var tex: AtlasTexture = fr["tex"]
-			g.texture = tex
+			Ink.wear(g, tex)
 			g.offset = fr["offset"]
 			g.scale = Vector2.ONE * float(fr["scale"])
 			g.position = Vector2(d.x * 2.0, d.y * 2.0 - h._lift)

@@ -10,6 +10,8 @@
 ##         of a row is struck, a cell is safe; then the bars stand 1.5 s as a cage the hero cannot walk through.
 extends Node2D
 
+const Ink := preload("res://scripts/ink.gd")
+
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Facings := preload("res://scripts/facings.gd")
@@ -446,7 +448,7 @@ func seen_as(name: String, view: String, flip: bool, layer := "", i := -1) -> Ar
 ## A sheet of the films' pictures: loaded when first wanted, if the floor did not fetch it as it began.
 static func _sheet(i: int) -> Texture2D:
 	if _fx_sheets[i] == null:
-		var path: String = FX_DIR + str(_fx["sheets"][i])
+		var path: String = Ink.path(FX_DIR + str(_fx["sheets"][i]))
 		if _fx_asked.has(i):
 			_fx_asked.erase(i)
 			_fx_sheets[i] = ResourceLoader.load_threaded_get(path)
@@ -464,7 +466,7 @@ func warm(kinds: Array) -> void:
 			for i in _fx.get("sets", {}).get(s, []):
 				want[int(i)] = true
 	for i in _fx_sheets.size():
-		var path: String = FX_DIR + str(_fx["sheets"][i])
+		var path: String = Ink.path(FX_DIR + str(_fx["sheets"][i]))
 		if want.has(i):
 			if _fx_sheets[i] == null and not _fx_asked.has(i):
 				_fx_asked[i] = true
@@ -501,6 +503,7 @@ func _film_pic(c: CanvasItem, name: String, layer: String, i: int, at: Vector2, 
 	if q.size() > 7:
 		_ink_pic(c, int(q[0]), r, Rect2(q[1], q[2], q[3], q[4]), int(q[7]))
 		return
+	Ink.among(c, _sheet(int(q[0])))
 	c.draw_texture_rect_region(_sheet(int(q[0])), r, Rect2(q[1], q[2], q[3], q[4]))
 
 
@@ -537,7 +540,7 @@ func _film_stands(p: Dictionary, name: String, t: float, at: Vector2) -> void:
 			continue
 		var q: Array = _fx["pics"][i]
 		var d := at.x + at.y + (-0.02 if layer == "behind" else (0.02 if layer == "before" else 0.0))
-		s.texture = _sheet(int(q[0]))
+		Ink.wear(s, _sheet(int(q[0])))
 		s.region_rect = Rect2(q[1], q[2], q[3], q[4])
 		s.position = Vector2(scr.x, d * 16.0)
 		s.offset = Vector2(q[5], q[6] + scr.y - d * 16.0)
@@ -578,7 +581,7 @@ func _film_set(s: Sprite2D, pi: int, at: Vector2, depth: float, flip := false, h
 		return
 	var q: Array = _fx["pics"][pi]
 	var scr := Iso.to_screen(at.x, at.y)
-	s.texture = _sheet(int(q[0]))
+	Ink.wear(s, _sheet(int(q[0])))
 	s.region_rect = Rect2(q[1], q[2], q[3], q[4])
 	s.flip_h = flip
 	s.position = Vector2(scr.x, depth * 16.0)
@@ -774,7 +777,7 @@ func _fm_hands(p: Dictionary) -> void:
 				continue
 			var q: Array = _fx["pics"][pi]
 			var scr := Iso.to_screen(on.x, on.y)
-			s.texture = _sheet(int(q[0]))
+			Ink.wear(s, _sheet(int(q[0])))
 			s.region_rect = Rect2(q[1], q[2], q[3], q[4])
 			s.position = scr
 			s.offset = Vector2(q[5], q[6])
@@ -826,6 +829,7 @@ func _draw_air(c: CanvasItem) -> void:
 				var q: Array = _fx["pics"][int(L[posmod(floori(float(p["t"]) * 20.0), L.size())])]
 				var sc := 1.0 + 0.6 * (1.0 - left)
 				var mid := Iso.to_screen(p["x"], p["y"]) + Vector2(0.0, -2.0 * float(p["high"]))
+				Ink.among(c, _sheet(int(q[0])))
 				c.draw_texture_rect_region(_sheet(int(q[0])), Rect2(mid + Vector2(q[5], q[6]) * sc, Vector2(q[3], q[4]) * sc), Rect2(q[1], q[2], q[3], q[4]), Color(1, 1, 1, left))
 			continue
 		if p["kind"] == "co_flung" and has_film("co_hook_front"):
@@ -966,7 +970,7 @@ func _flung_step() -> void:
 			continue
 		var q: Array = _fx["pics"][pi]
 		var at: Vector2 = p["at"]
-		s.texture = _sheet(int(q[0]))
+		Ink.wear(s, _sheet(int(q[0])))
 		s.region_rect = Rect2(q[1], q[2], q[3], q[4])
 		s.flip_h = v[1]
 		s.position = Iso.to_screen(at.x, at.y)

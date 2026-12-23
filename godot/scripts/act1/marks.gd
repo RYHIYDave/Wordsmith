@@ -22,6 +22,8 @@
 ##   unfinished:*, queen:*  floors 6 and 7's bosses': unfinished_marks.gd, queen_marks.gd.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const FmPaint := preload("res://scripts/fm_paint.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
@@ -269,7 +271,7 @@ static func _fig(P, p: Dictionary, key: String, fig, list: String, i: int, at: V
 		p[key] = s
 	var f: Dictionary = fig.frame(way.x, way.y, list, i)
 	s.visible = true
-	s.texture = f["tex"]
+	Ink.wear(s, f["tex"])
 	s.flip_h = f["flip"]
 	s.scale = Vector2.ONE * float(f["scale"])
 	s.position = Iso.to_screen(at.x, at.y)

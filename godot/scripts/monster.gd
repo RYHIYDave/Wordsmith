@@ -36,6 +36,8 @@
 ##     it carries over an elite's or a boss's head, bobbing: what its death will leave (`_Over`).
 extends Node2D
 
+const Ink := preload("res://scripts/ink.gd")
+
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const Melds52T := preload("res://scripts/melds52.gd")
 const SceneSafe := preload("res://scripts/scene_safe.gd")
@@ -2963,7 +2965,7 @@ func _show() -> void:
 	_lit_f = f
 	if had or not (f.get("lights", []) as Array).is_empty():
 		_lights.queue_redraw()
-	_sprite.texture = f["tex"]
+	Ink.wear(_sprite, f["tex"])
 	_sprite.offset = f["offset"]
 	_sprite.flip_h = f["flip"]
 	_sprite.scale = Vector2.ONE * float(f["scale"]) * look

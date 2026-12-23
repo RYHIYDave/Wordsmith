@@ -36,6 +36,8 @@
 ##   blastLand      a thud of dust where she comes down
 extends Node2D
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const MageLook := preload("res://scripts/heroes/mage_look.gd")
@@ -198,7 +200,7 @@ func _ready() -> void:
 		GUN.append(Color(c))
 	CON = f["con"]
 	paint.set_con(CON, BREW)
-	_fsheet = load("res://assets/heroes/tinkerer_fx-0.png")
+	_fsheet = load(Ink.path("res://assets/heroes/tinkerer_fx-0.png"))
 	air = _Air.new()
 	air.look = self
 	air.z_index = 40
@@ -462,6 +464,7 @@ func _piece(c: CanvasItem, key: String, x: float, y: float, a := 1.0, k := 1.0) 
 		return
 	var X := roundf(x) * 2.0
 	var Y := roundf(y) * 2.0
+	Ink.among(c, _fsheet, &"golem")
 	c.draw_texture_rect_region(_fsheet, Rect2(X - float(p[4]) * k, Y - float(p[5]) * k, float(p[2]) * k, float(p[3]) * k), Rect2(p[0], p[1], p[2], p[3]), Color(1, 1, 1, a))
 
 
@@ -473,8 +476,9 @@ func gpiece(c: CanvasItem, key: String, x: float, y: float, flip := false, a := 
 	var src := Rect2(p[0], p[1], p[2], p[3])
 	var sn: int = int(p[6]) if (p as Array).size() > 6 else 0
 	if _gsheets[sn] == null:
-		_gsheets[sn] = load("res://assets/heroes/%s-%d.png" % [_gsheet_name, sn])
+		_gsheets[sn] = load(Ink.path("res://assets/heroes/%s-%d.png" % [_gsheet_name, sn]))
 	var sheet: Texture2D = _gsheets[sn]
+	Ink.among(c, sheet, &"golem")
 	if flip:
 		# (mirrored about its anchor, as flipSprite turns a picture over)
 		c.draw_set_transform(Vector2(x, y), 0.0, Vector2(-1, 1))
@@ -1156,7 +1160,9 @@ func fpiece(c: CanvasItem, key: String, x: float, y: float, flip := false) -> vo
 	var src := Rect2(p[0], p[1], p[2], p[3])
 	if flip:
 		c.draw_set_transform(Vector2(x, y), 0.0, Vector2(-1, 1))
+		Ink.among(c, _fsheet, &"golem")
 		c.draw_texture_rect_region(_fsheet, Rect2(-float(p[4]), -float(p[5]), p[2], p[3]), src)
 		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
+		Ink.among(c, _fsheet, &"golem")
 		c.draw_texture_rect_region(_fsheet, Rect2(x - float(p[4]), y - float(p[5]), p[2], p[3]), src)
