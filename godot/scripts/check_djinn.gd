@@ -82,8 +82,22 @@ func run(m, h, d: String) -> void:
 	print("DJINN the square without him: %d draw calls" % RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	put(Vector2(-60, 250))
 	hero.unhurt = true
-	await main._wait(4.0 if B != null else 6.0)
-	P.meet()
+	if B != null and preload("res://scripts/boss_cine.gd").takes(P.m):
+		# (his entrance on: the fight begins out of it, as the game has it; begun here beside it he would be fought twice at once)
+		P.held = false
+		var way: Vector2 = (P.end - hero.world).normalized()
+		for i in 1200:
+			if P.F != null:
+				break
+			if P.m.cine == null and i < 200:
+				hero.world += way * 0.06
+			await main.get_tree().process_frame
+		if P.F == null:
+			print("DJINN WRONG: his entrance does not come to his fight")
+			P.meet()
+	else:
+		await main._wait(4.0 if B != null else 6.0)
+		P.meet()
 	D = P.D
 	if B != null:
 		await B.run(self)

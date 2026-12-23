@@ -112,6 +112,9 @@ func _process(_dt: float) -> void:
 ## He is met: his body made, his fires lit, and the fight begun.
 func meet(out := false) -> void:
 	main._doors._met = true
+	# (one fight of his at a time)
+	if F != null and is_instance_valid(F):
+		return
 	if D == null:
 		make()
 	F = load("res://scripts/djinn_fight.gd").new()
