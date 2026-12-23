@@ -251,9 +251,20 @@ func _presses(c: String, fl: int) -> void:
 		h.auto_attack = false
 		h.auto_whirl = false
 		await M._wait(1.2)
+		# (without a screen no picture ever comes: it would wait for ever)
 		if h.uses[i] == u0:
+			print("ALLHEROES not used: held %s, stunned %s, mana %.0f, ready in %s, near %s" % [h.held, h.get("stun_t"), h.mana, h.get("cooldowns"), _nearest()])
+		if h.uses[i] == u0 and DisplayServer.get_name() != "headless":
 			await M._snap("%s/press_%s_f%d_%d.png" % [dir, c, fl, i])
 		_line(h.uses[i] > u0, "%s on floor %d: button %d (%s) does something" % [c, fl, i + 1, h.loadout.id(i)])
+
+
+func _nearest() -> String:
+	var d := INF
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead:
+			d = minf(d, m.world.distance_to(h.world))
+	return "%.1f tiles" % d
 
 
 func _cards(c: String) -> void:
@@ -408,6 +419,7 @@ func _looks() -> void:
 			foes[i].world = M._free_near(h.world + Vector2(2.2, 0).rotated(-0.9 + i * 0.36))
 			foes[i].state = "chase"
 		var u: Array = h.uses.duplicate()
+		var most := 0.0
 		for k in 3:
 			h.auto_attack = k != 1
 			h.auto_whirl = k == 1
@@ -415,13 +427,14 @@ func _looks() -> void:
 			if k == 1:
 				h.auto_lunge = h.world + Vector2(2.0, 0.0)
 			(await _picture()).save_png("%s/%s_fight%d.png" % [dir, c, k])
+			most = maxf(most, _sheets_of(h.arts.values(), true)["mb"])
 		h.auto_attack = false
 		h.auto_whirl = false
 		var left := 0.0
 		for i in mini(6, foes.size()):
 			if is_instance_valid(foes[i]):
 				left += maxf(0.0, foes[i].life)
-		_line(h.uses[0] > u[0] and left < life, "%s in a fight on floor 6: his moves used %s, he took %.0f of their %.0f life (all pictures %.0f MB)" % [c, range(3).map(func(i): return h.uses[i] - u[i]), life - left, life, _mem()])
+		_line(h.uses[0] > u[0] and left < life, "%s in a fight on floor 6: his moves used %s, he took %.0f of their %.0f life (his own pictures %.1f MB at the most, all of them %.0f)" % [c, range(3).map(func(i): return h.uses[i] - u[i]), life - left, life, most, _mem()])
 		await _mirror(c)
 
 
