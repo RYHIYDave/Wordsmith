@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SIGHT, TALL } from '../src/art/pyramid';
 // (one laying a run: WS_PYRAMID=0, 1, 2)
-import { FIGURES_ON, H, LAY, MIRRORS_ON, RANKS, STUFF, STUMPS, W, dotAt, heightOf, inRow, isFloor } from '../src/art/pyramid_floor';
+import { FIGURES_ON, H, LAY, MIRRORS_ON, PAINTINGS, PATCHES, PIERS, RANKS, RUNS, STUFF, STUMPS, W, dotAt, heightOf, inRow, isFloor } from '../src/art/pyramid_floor';
 
 test('nothing of the ground hides whoever stands on any tile of the floor', () => {
   for (let y = 0; y < H; y++)
@@ -14,18 +14,34 @@ test('nothing of the ground hides whoever stands on any tile of the floor', () =
       assert.ok(high < 1.51, `${x},${y}: hidden by what is met ${high.toFixed(2)} up`);
     }
 });
-test('each rank on the walls is whole, and only ranks have pink eyes', () => {
+test('each rank on the walls is whole, no two in it alike; no painting comes twice, none runs into another, a pier or a rank', () => {
   for (const r of RANKS) assert.equal(FIGURES_ON.filter((f) => f.pack === r.pack).length, r.n, r.pack);
-  assert.ok(FIGURES_ON.every((f) => (f.k === 'spear') === RANKS.some((r) => r.pack === f.pack)));
+  assert.ok(FIGURES_ON.every((f) => f.k.startsWith('guard') === RANKS.some((r) => r.pack === f.pack)));
+  for (const r of RANKS) { const l = FIGURES_ON.filter((f) => f.pack === r.pack).map((f) => f.k); assert.equal(new Set(l).size, l.length, r.pack); }
+  assert.equal(new Set(PAINTINGS.map((p) => p.s.split('_')[0])).size, PAINTINGS.length);
+  // (about half of the walls and no more is painted, the guards counted)
+  assert.ok(PATCHES.reduce((n, p) => n + Math.max(0, p.to - p.from), 0) < 0.54 * RUNS.reduce((n, r) => n + r.to - r.from, 0), 'too much paint');
+  for (const p of PAINTINGS) {
+    const same = (q: { wall: string; at: number }): boolean => q.wall === p.wall && q.at === p.at;
+    const to = p.from + p.wide;
+    if (p.mode !== 'door' || p.s === 'waiting') assert.ok(RUNS.some((q) => same(q) && q.from <= p.from && q.to >= to), `${p.s}: no wall`);
+    for (const q of PAINTINGS) if (q !== p && same(q) && q.up === p.up) assert.ok(q.from > to || q.from + q.wide < p.from, `${p.s} and ${q.s}`);
+    for (const f of FIGURES_ON) if (same(f)) assert.ok(f.along < p.from - 1 || f.along > to + 1, `${p.s} and ${f.pack}`);
+    for (const q of PIERS) if (same(q)) assert.ok(q.along < p.from - 0.45 || q.along > to + 0.45, `${p.s}: a pier`);
+    for (const q of LAY.statues) if (same(q)) assert.ok(q.to < p.from || q.from > to, `${p.s} behind the kings`);
+  }
 });
 test('every stuff has a number under the dark\'s, and the mirrors stand on the floor', () => {
   assert.ok(STUFF.length < 31);
   for (const m of MIRRORS_ON) assert.ok(isFloor(Math.floor(m.x), Math.floor(m.y)));
 });
 test('each row of statues has its tall painted wall and its free floor, and no rank, trap, mirror or thing of the floor in it', () => {
-  assert.ok(LAY.statues.length >= 2 && LAY.statues.some((s) => s.seats.length === 5));
+  assert.ok(LAY.statues.length >= 2 && LAY.statues.some((s) => s.kings.length === 5));
   for (const s of LAY.statues) {
-    assert.ok(s.seats.length >= 3 && s.seats.every((a, i) => a - 1.1 >= s.from && a + 1.1 <= s.to && (i === 0 || a - s.seats[i - 1] >= 2.8)), `${s.name}: their seats`);
+const k = s.kings.map((q) => q.along);
+    assert.ok(k.length >= 3 && k.every((a, i) => a - 1.1 >= s.from && a + 1.1 <= s.to && (i === 0 || a - k[i - 1] >= 2.8)), `${s.name}: their seats`);
+    // (no two alike side by side, and one of them fallen or missing)
+    assert.ok(s.kings.every((q, i) => i === 0 || q.who !== s.kings[i - 1].who) && s.kings.some((q) => ['empty', 'fallen', 'gone'].includes(q.who)), `${s.name}: who they are`);
     for (let a = s.from; a < s.to; a++) {
       const at = (d: number): [number, number] => (s.wall === 'y' ? [a, s.at + d] : [s.at + d, a]);
       assert.equal(heightOf(...at(-1)), TALL, `${s.name}: the wall at ${a}`);

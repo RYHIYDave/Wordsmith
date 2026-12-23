@@ -228,75 +228,191 @@ func _quad() -> ArrayMesh:
 	return m
 
 
-## THE PROCESSION: two instances a figure, its body and its head.
+## WHAT IS PAINTED ON THE WALLS: the guards and archers (`_fig`: two instances each, body and head), and the paintings (`_paint`: one for all
+## that never moves, one for every head that can turn, one for a hand that pulls). The pictures are flat (art/pyramid_walls.ts), leant here
+## to their wall and turned over for the other way.
 func _lay_people() -> void:
 	var W: Dictionary = _json("wall")
 	_wall_at = W["at"]
+	_scene = W["scenes"]
+	var many: int = land["figures"].size() * 2
+	for q in land["paintings"]:
+		many += 1 + _scene[q["s"]]["heads"].size() + (1 if _scene[q["s"]].has("tug") else 0)
 	_figs = MultiMesh.new()
 	_figs.transform_format = MultiMesh.TRANSFORM_2D
 	_figs.use_colors = true
 	_figs.use_custom_data = true
 	_figs.mesh = _quad()
-	_figs.instance_count = land["figures"].size() * 2
+	_figs.instance_count = many
+	var n := 0
+	for q in land["paintings"]:
+		n = _lay_painting(q, n)
 	for i in land["figures"].size():
 		var f: Array = land["figures"][i]
 		var onx: bool = f[1] == "x"
 		var at := Iso.to_screen(f[3] if onx else f[2], f[2] if onx else f[3]) - Vector2(0, float(f[6]) * ZPX)
-		_fig.append({"k": f[0], "x": onx, "along": float(f[2]), "at": float(f[3]), "dir": int(f[4]), "pack": f[5], "px": at.round(), "look": "", "gone": false})
-		_dress(i, f[0], "on")
-	var n := MultiMeshInstance2D.new()
-	n.multimesh = _figs
-	n.texture = load(SHARED + "wall.png")
-	n.material = _mat(PAINTED, true)
-	n.material.set_shader_parameter("sheet", Vector2(W["size"][0], W["size"][1]))
-	_ground.add_child(n)
-	n.z_index = 0
-	_people = n
+		var F := {"k": f[0], "x": onx, "along": float(f[2]), "at": float(f[3]), "dir": int(f[4]), "pack": f[5], "px": at.round(), "gone": false, "n": n, "turned": onx == (int(f[4]) < 0), "t": 0.0, "due": 0.3 + 2.3 * fmod(float(i) * 0.618, 1.0)}
+		n += 2
+		_fig.append(F)
+		_dress(i, f[0])
+	var node := MultiMeshInstance2D.new()
+	node.multimesh = _figs
+	node.texture = load(SHARED + "wall.png")
+	node.material = _mat(PAINTED, true)
+	node.material.set_shader_parameter("sheet", Vector2(W["size"][0], W["size"][1]))
+	_ground.add_child(node)
+	node.z_index = 0
+	_people = node
 
 
 var _people: Node2D
+var _scene := {}
+var _paint: Array = []
 
 
-func _piece(n: int, key: String, f: Dictionary, bare := 0.0) -> void:
+## Picture `key` as instance `n` of wall `on` ({"px": where its zero is on the screen, "at", "x"}), its own zero at (x, y) of it; `over`: turned over.
+func _piece(n: int, key: String, on: Dictionary, x := 0.0, y := 0.0, over := false, bare := 0.0) -> void:
 	var r: Array = _wall_at[key]
-	_figs.set_instance_transform_2d(n, Transform2D(Vector2(r[2], 0), Vector2(0, r[3]), f["px"] + Vector2(r[4], r[5])))
+	# (a wall that runs along x falls away to the right on the screen; the other rises)
+	var lean := -0.5 if on["x"] else 0.5
+	var w: float = r[2]
+	var x0: float = x + (1.0 - float(r[4]) if over else float(r[4]))
+	var ax := Vector2(-w, -w * lean) if over else Vector2(w, w * lean)
+	_figs.set_instance_transform_2d(n, Transform2D(ax, Vector2(0, r[3]), (on["px"] as Vector2) + Vector2(x0, x0 * lean - y - float(r[5]))))
 	_figs.set_instance_custom_data(n, Color(r[0], r[1], r[2], r[3]))
-	_figs.set_instance_color(n, Color(f["at"], 1.0 if f["x"] else 0.0, bare))
+	_figs.set_instance_color(n, Color(on["at"], 1.0 if on["x"] else 0.0, bare))
 
 
-## Figure `i` as `kind` with its head turned `look`; "gone": only its white shape.
-func _dress(i: int, kind: String, look: String) -> void:
+func _lay_painting(q: Dictionary, n: int) -> int:
+	var onx: bool = q["wall"] == "x"
+	var S: Dictionary = _scene[q["s"]]
+	var w: float = S["w"]
+	var left: float = float(q["from"]) + (w / 32.0 if onx else 0.0)
+	var P := {"s": q["s"], "x": onx, "at": float(q["at"]), "from": float(q["from"]), "to": float(q["from"]) + w / 32.0, "mode": q["mode"], "t": 0.0, "heads": []}
+	P["px"] = (Iso.to_screen(P["at"] if onx else left, left if onx else P["at"]) - Vector2(0, float(q["up"]) * ZPX)).round()
+	var over: bool = q["turned"]
+	_piece(n, q["s"], P, w - 1.0 if over else 0.0, 0.0, over)
+	n += 1
+	for i in S["heads"].size():
+		var h: Array = S["heads"][i]
+		var x: float = w - 1.0 - float(h[0]) if over else float(h[0])
+		var H := {"n": n, "x": x, "y": float(h[1]), "f": -int(h[2]) if over else int(h[2]), "key": h[3], "look": "", "along": left - x / 32.0 if onx else left + x / 32.0, "way": "turn", "due": 0.0}
+		var way = h[4]
+		if way is String:
+			H["way"] = way
+			H["due"] = {"eyes": 1.0, "shy": 0.8, "last": 3.7}.get(way, 0.0)
+		else:
+			H["due"] = 0.35 + float(way) * 0.46 + 0.2 * fmod(float(i) * 0.618, 1.0)
+		if q["mode"] == "door":
+			# (these have long since turned to where he will come from: the last door; in his own room, the throne)
+			var gold: Array = land["gold"]
+			var to := Vector2(gold[0], gold[1]) if absf(P["at"] - float(gold[0] if onx else gold[1])) < 8.0 else Vector2((float(land["front"]["door"][0]) + float(land["front"]["door"][1])) / 2.0, land["front"]["y"])
+			H["look"] = "a" if _side(P, H["along"], to) * float(H["f"]) > 0.0 else "b"
+		else:
+			H["look"] = "a"
+		_head(P, H)
+		P["heads"].append(H)
+		n += 1
+	if S.has("tug"):
+		P["tug"] = {"n": n, "x": w - 1.0 if over else 0.0, "over": over, "before": int(S["tug"]), "is": 0}
+		_piece(n, str(q["s"]) + "_tug0", P, P["tug"]["x"], 0.0, over)
+		n += 1
+	_paint.append(P)
+	return n
+
+
+## (how far to the right of `along` on the wall, as the screen has it, `p` is)
+func _side(on: Dictionary, along: float, p: Vector2) -> float:
+	return along - p.y if on["x"] else p.x - along
+
+
+## A head as it looks: `a` its own way, `b` behind it (the same picture turned over), `o` out of the wall, `g` its own way, its eye gone back.
+func _head(P: Dictionary, H: Dictionary) -> void:
+	var over: bool = (int(H["f"]) > 0) != (H["look"] == "b")
+	_piece(H["n"], "%s_%s" % [H["key"], "a" if H["look"] == "b" else H["look"]], P, H["x"], H["y"], over)
+
+
+## Figure `i` as `kind`; "gone": only its white shape.
+func _dress(i: int, kind: String) -> void:
 	var f: Dictionary = _fig[i]
-	var side: String = "_" + ("x" if f["x"] else "y") + ("" if f["dir"] < 0 else "r")
-	f["look"] = look
 	if kind == "gone":
 		f["gone"] = true
-		_piece(i * 2, str(f["k"]) + "_gone" + side, f, 1.0)
-		_figs.set_instance_transform_2d(i * 2 + 1, Transform2D(Vector2.ZERO, Vector2.ZERO, f["px"]))
+		_piece(f["n"], str(f["k"]) + "_gone", f, 0.0, 0.0, f["turned"], 1.0)
+		_figs.set_instance_transform_2d(int(f["n"]) + 1, Transform2D(Vector2.ZERO, Vector2.ZERO, f["px"]))
 		return
-	_piece(i * 2, kind + side, f)
-	_piece(i * 2 + 1, ("bow" if kind == "bow2" else kind) + "_" + look + side, f)
+	_piece(f["n"], kind, f, 0.0, 0.0, f["turned"])
+	var h: Array = _scene[kind]["heads"][0]
+	f["head"] = {"n": int(f["n"]) + 1, "x": -float(h[0]) if f["turned"] else float(h[0]), "y": float(h[1]), "f": 1 if f["turned"] else -1, "key": h[3], "look": f["head"]["look"] if f.has("head") else "a", "along": f["along"], "way": "shy" if i % 5 == 3 else "turn", "due": f["due"]}
+	_head(f, f["head"])
 
 
-## THE PAINTED HEADS GO AFTER HIM, ten times a second, those within a screen of him.
+## Which look a head has, once its time has come; `t`: how long he has been near.
+func _look_of(P: Dictionary, H: Dictionary, t: float, h: Vector2) -> String:
+	if H["way"] == "never" or t < float(H["due"]):
+		return "a"
+	var side: float = _side(P, H["along"], h)
+	var ahead: bool = side * float(H["f"]) > 0.0
+	if H["way"] == "eyes":
+		return "a" if ahead else "g"
+	if H["way"] == "shy":
+		# (it looks at him only as long as he does not look)
+		var it := Vector2(P["at"], H["along"]) if P["x"] else Vector2(H["along"], P["at"])
+		if (it - h).normalized().dot(hero.face) > (0.25 if H.get("away", false) else 0.5):
+			H["away"] = true
+			return "b" if ahead else "a"
+		H["away"] = false
+	# (a head does not dither at the edge of a turn: it holds till he is well over it)
+	var wide: float = 3.6 if P.has("heads") else 1.7
+	if absf(side) < wide + (0.7 if H["look"] == "o" else 0.0):
+		return "o"
+	return "a" if ahead else "b"
+
+
+## THE PAINTED HEADS GO AFTER HIM, ten times a second, each in its own time: never all together.
 func _turn_heads(dt: float) -> void:
 	_look_in -= dt
 	if _look_in > 0.0:
 		return
 	_look_in = 0.1
 	var h: Vector2 = hero.world
-	for i in _fig.size():
-		var f: Dictionary = _fig[i]
+	for P in _paint:
+		if P["mode"] != "look":
+			continue
+		var along: float = h.y if P["x"] else h.x
+		var off: float = (h.x if P["x"] else h.y) - float(P["at"])
+		var near: bool = off > -1.0 and off < 13.0 and along > float(P["from"]) - 5.0 and along < float(P["to"]) + 5.0
+		if not near and P["t"] <= 0.0:
+			continue
+		P["t"] = clampf(float(P["t"]) + (0.1 if near else -0.12), 0.0, 6.0)
+		for H in P["heads"]:
+			var look := _look_of(P, H, P["t"], h)
+			if look != H["look"]:
+				H["look"] = look
+				_head(P, H)
+				_say("heads")
+		if P.has("tug"):
+			var T: Dictionary = P["tug"]
+			var now := int(P["t"] > 0.4 and P["t"] < float(P["heads"][T["before"]]["due"]) and fmod(P["t"], 0.5) < 0.25)
+			if now != T["is"]:
+				T["is"] = now
+				_piece(T["n"], "%s_tug%d" % [P["s"], now], P, T["x"], 0.0, T["over"])
+	for f in _fig:
 		if f["gone"] or f.has("up"):
 			continue
-		var past: float = (h.y if f["x"] else h.x) - float(f["along"])
-		if absf(past) > 26.0 or absf((h.x if f["x"] else h.y) - float(f["at"])) > 14.0:
-			continue
-		# (a head does not dither at the edge of a turn: it holds till he is well over it)
-		var out := 2.3 if f["look"] == "out" else 1.7
-		var look: String = "out" if absf(past) < out else ("on" if past * int(f["dir"]) > 0.0 else "back")
-		if look != f["look"]:
-			_dress(i, f["k"], look)
+		var H: Dictionary = f["head"]
+		var look: String
+		if str(f["pack"]).begins_with("hall3"):
+			look = "a" if _side(f, f["along"], Vector2((float(land["front"]["door"][0]) + float(land["front"]["door"][1])) / 2.0, land["front"]["y"])) * float(H["f"]) > 0.0 else "b"
+		else:
+			var past: float = (h.y if f["x"] else h.x) - float(f["along"])
+			var near: bool = absf(past) < 11.0 and absf((h.x if f["x"] else h.y) - float(f["at"])) < 13.0
+			if not near and f["t"] <= 0.0:
+				continue
+			f["t"] = clampf(float(f["t"]) + (0.1 if near else -0.1), 0.0, 4.0)
+			look = _look_of(f, H, f["t"], h)
+		if look != H["look"]:
+			H["look"] = look
+			_head(f, H)
 			_say("heads")
 
 
@@ -1208,12 +1324,12 @@ func _shoot(dt: float) -> void:
 
 func _raise(up: bool) -> void:
 	for i in _fig.size():
-		if _fig[i]["k"] == "bow":
+		if _fig[i]["pack"] == "archers":
 			if up:
 				_fig[i]["up"] = true
 			else:
 				_fig[i].erase("up")
-			_dress(i, "bow2" if up else "bow", "out" if up else "on")
+			_dress(i, str(_fig[i]["k"]).replace("bow", "draw") if up else str(_fig[i]["k"]))
 
 
 # --- the packs ---
@@ -1385,6 +1501,11 @@ func _come(P: Dictionary, dt: float) -> void:
 		var m = q["m"]
 		if not is_instance_valid(m) or m.dead:
 			q["is"] = 2
+			# (killed with one leg still in the wall: nothing of it is left standing there)
+			if q["pic"] != null:
+				q["pic"].queue_free()
+				q["pic"] = null
+				burst(q["foot"], 12, 90.0, "#fff3d6", 40.0)
 			continue
 		var k: float = (float(P["coming"]) - q["at"]) / (STEP if q["fig"] >= 0 else 0.34)
 		if k < 0.0:
@@ -1394,7 +1515,7 @@ func _come(P: Dictionary, dt: float) -> void:
 			q["is"] = 1
 			if q["fig"] >= 0:
 				var f: Dictionary = _fig[q["fig"]]
-				_dress(q["fig"], "gone", "")
+				_dress(q["fig"], "gone")
 				var foot := Vector2(f["at"], f["along"]) if f["x"] else Vector2(f["along"], f["at"])
 				q["foot"] = foot
 				q["pic"] = _put("mummy_%s0" % ("x" if f["x"] else "y"), foot.x, foot.y, 0.5)

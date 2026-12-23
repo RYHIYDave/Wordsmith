@@ -10,8 +10,10 @@
 //   npx tsx tools/godot_pyramid_floor.ts [ground <k> <n>] [things] [data]   (nothing given: all of it, the ground on four hands)
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
-import { FIG, MIRRORS, SIGHT, ZPX, figure, ghost, head, jar, mirror, roomAt } from '../src/art/pyramid';
-import type { FigureKind, Flat } from '../src/art/pyramid';
+import { MIRRORS, SIGHT, ZPX, jar, mirror, roomAt } from '../src/art/pyramid';
+import { BAND, headKey, headOf, placed } from '../src/art/pyramid_scenes';
+import type { Dots, Scene } from '../src/art/pyramid_scenes';
+import { GUARDS, SCENES, archer, ghostOf, guard } from '../src/art/pyramid_walls';
 import * as F from '../src/art/pyramid_floor';
 import { WM, wallMummy } from '../src/art/wall_mummy';
 import { ENEMY_RIM } from '../src/art/mkit';
@@ -82,33 +84,34 @@ if (all || args[0] === 'things' || args[0] === 'stands') {
   const tp = pic(9, 32);
   F.TONES.forEach((r, j) => r.forEach((c, i) => put(tp, i, j, c)));
   if (shared) save('tones', tp);
-  // THE PROCESSION, for each wall and each way
+  // WHAT IS PAINTED, flat (pyramid_floor.gd leans it to its wall, and turns it over for the other way): each scene without the heads that turn,
+  // each head by itself with its looks, the guards, the archers
   if (shared) {
-    const H = FIG.h + FIG.w / 2 + 2;
     const pics: Pic[] = [], key: string[] = [], off: [number, number][] = [];
-    const add = (k: string, f: Flat): void => {
-      for (const wall of ['y', 'x']) for (const dir of [-1, 1]) {
-        const flip = (wall === 'x') === (dir === -1);
-        const p = pic(FIG.w, H);
-        for (const [q, c] of f) {
-          const x = q % FIG.w, y = Math.floor(q / FIG.w), X = flip ? FIG.w - 1 - x : x;
-          put(p, X, y + Math.floor((wall === 'y' ? X - FIG.mid : FIG.mid - X) / 2) + FIG.w / 4, rgb(c));
-        }
-        const t = tight(p);
-        key.push(`${k}_${wall}${dir < 0 ? '' : 'r'}`);
-        off.push([t.x - FIG.mid, t.y - FIG.foot - FIG.w / 4]);
-        pics.push(t.p);
+    const add = (k: string, f: Dots, wide = 0): void => {
+      const l = [...f].map(([q, c]) => [...placed(q), c] as [number, number, string]).filter(([x, y]) => !wide || (x >= 0 && x < wide && y >= -3 && y < BAND));
+      const xs = l.map((q) => q[0]), ys = l.map((q) => q[1]), x0 = Math.min(...xs), y1 = Math.max(...ys);
+      const p = pic(Math.max(...xs) - x0 + 1, y1 - Math.min(...ys) + 1);
+      for (const [x, y, c] of l) put(p, x - x0, y1 - y, rgb(c));
+      pics.push(p); key.push(k); off.push([x0, y1 + 1]);
+    };
+    const scenes: Record<string, unknown> = {}, had = new Set<string>();
+    const scene = (n: string, s: Scene): void => {
+      add(n, s.d, s.w);
+      if (s.tug) s.tug.d.forEach((d, i) => add(`${n}_tug${i}`, d));
+      scenes[n] = { w: s.w, heads: s.heads.map((h) => [h.x, h.y, h.f, headKey(h.head), h.way]), ...(s.tug ? { tug: s.tug.before } : {}) };
+      for (const h of s.heads) for (const l of h.way === 'never' ? (['a'] as const) : h.way === 'eyes' ? (['a', 'g'] as const) : (['a', 'o'] as const)) {
+        const k = `${headKey(h.head)}_${l}`;
+        if (!had.has(k)) had.add(k), add(k, headOf(h.head, l));
       }
     };
-    for (const k of ['bearer', 'dancer', 'ox', 'spear', 'bow', 'bow2', 'harp', 'boat', 'hunter', 'fowler'] as FigureKind[]) {
-      add(k, figure(k));
-      if (k !== 'bow2') for (const l of ['on', 'out', 'back'] as const) add(`${k}_${l}`, head(k, l));
-      if (k === 'spear') add(`${k}_gone`, ghost(k));
-    }
-    const s = sheet(pics, 512);
+    for (const [n, f] of Object.entries(SCENES)) scene(n, f());
+    for (let i = 0; i < GUARDS; i++) { const s = guard(i); scene(`guard${i}`, s); add(`guard${i}_gone`, ghostOf(s)); }
+    for (let i = 0; i < 4; i++) { scene(`bow${i}`, archer(i, true)); scene(`draw${i}`, archer(i, false)); }
+    const s = sheet(pics, 1024);
     save('wall', s.p);
-    part('wall', { size: [s.p.w, s.p.h], at: Object.fromEntries(key.map((k, i) => [k, [...s.at[i], pics[i].w, pics[i].h, ...off[i]]])) });
-    console.log(`wall ${s.p.w} x ${s.p.h}`);
+    part('wall', { size: [s.p.w, s.p.h], at: Object.fromEntries(key.map((k, i) => [k, [...s.at[i], pics[i].w, pics[i].h, ...off[i]]])), scenes });
+    console.log(`wall ${s.p.w} x ${s.p.h}, ${pics.length} pictures, ${had.size} heads`);
   }
   // WHAT STANDS, AS NUMBERS: the door's front and its two halves cut a tile at a time by their depth; the stumps
   {
@@ -300,6 +303,7 @@ if (all || args[0] === 'data') {
     w: F.W, h: F.H, block: B, blocks: blocks(), gold: F.GOLD, dais: F.DAIS, apse: -5.2, zpx: ZPX, sight: SIGHT, way,
     figures: figs.map((f) => [f.k, f.wall, Math.round(f.along * 100) / 100, f.at, f.dir, f.pack, f.up]), ranks: F.RANKS, archers: F.ARCHERS, mirrors: F.MIRRORS_ON, beam_up: F.BEAM_UP,
     plates: F.PLATES, blades: F.BLADES, front: F.FRONT, stumps: F.STUMPS, packs, pits: F.PITS, last: F.LAY.last, statues: F.LAY.statues,
+    paintings: F.PAINTINGS.map((p) => ({ ...p, from: Math.round(p.from * 100) / 100, turned: (p.wall === 'x') === ((F.RUNS.find((q) => q.wall === p.wall && q.at === p.at && q.from < p.from + p.wide && q.to > p.from)?.rect.dir ?? -1) === -1) })),
   });
   console.log(`data: ${monsters.length} monsters in ${PACKS.length} packs, ${props.length} props, ${blocks().length} blocks, ${figs.length} painted figures`);
 }

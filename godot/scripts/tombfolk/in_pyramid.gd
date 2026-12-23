@@ -410,7 +410,7 @@ func _through(q: Dictionary, m, dt: float) -> void:
 	if f0 < 18.0 and f1 >= 18.0:
 		# (of some only the white of the plaster is left where they were painted; the others are broken through, their heads still on the wall)
 		if int(W["fig"]) >= 0 and _h(int(W["fig"]), 7) < 0.4:
-			F._dress(int(W["fig"]), "gone", "")
+			F._dress(int(W["fig"]), "gone")
 		var S := Marks.put(F._people.get_parent(), "hole", 0 if W["f"]["x"] else 2, int(W["shape"]), m.world, true)
 		S.get_parent().move_child(S, F._people.get_index() + 1)
 		F.burst(q["foot"] + out * 0.25, 9, 80.0, "#fff3d6", 50.0)
