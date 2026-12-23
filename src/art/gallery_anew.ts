@@ -74,7 +74,7 @@ export function layGallery(L0: Layout, t: Told, gallery: { mirrors: { tx: number
     const chapel = face === 'y' ? c > 83 && c < 98 && p === 35 : p === 83;
     // (what was one wide window is two side by side, or in the chapel three, each no wider than his arms reach)
     const n = chapel ? 3 : w > 1.55 ? 2 : 1, each = chapel ? 0.6 : n > 1 ? 0.8 : 1.0, step = chapel ? 0.76 : 0.98;
-    for (let q = 0; q < n; q++) { const mid = chapel && q === 1; K.window(face, p, c + (q - (n - 1) / 2) * step, chapel ? (mid ? 0.95 : 1.05) : 0.86, each, chapel ? (mid ? 2.75 : 2.3) : 2.4, chapel ? 'p' : 'r', Math.round(c * 7 + p + q * 3)); }
+    for (let q = 0; q < n; q++) { const mid = chapel && q === 1; K.window(face, p, c + (q - (n - 1) / 2) * step, chapel ? (mid ? 0.95 : 1.05) : 0.86, each, chapel ? (mid ? 2.25 : 1.9) : 2.2, chapel ? 'p' : 'r', Math.round(c * 7 + p + q * 3)); }
     K.bay(face, p, c - w / 2 - 0.2, c + w / 2 + 0.2);
     taken.push([face, p, c - w / 2 - 0.3, c + w / 2 + 0.3]);
     K.drift(face === 'y' ? c + 0.3 : p + 0.1, face === 'y' ? p + 0.1 : c + 0.3, 0.55 + 0.35 * h2(Math.round(c), p), face === 'y' ? 1.7 : 0.6);
@@ -83,7 +83,7 @@ export function layGallery(L0: Layout, t: Told, gallery: { mirrors: { tx: number
     const mid = (a + b) / 2, X = face === 'y' ? mid : p, Y = face === 'y' ? p : mid, r = roomAt(X, Y), free = (u: number, g = 0.24): boolean => !taken.some((q) => q[0] === face && q[1] === p && u > q[2] - g && u < q[3] + g);
     if (r?.id === 3) { K.bay(face, p, a, b); K.glassWall(face, p, a, b, true); return; }
     if (r === hall) { hallWall(face, p, a, b); return; }
-    if (!r) { if (b - a >= 2.8) { K.window(face, p, mid, 0.86, 0.9, 2.3, 'r', Math.round(mid * 3 + p)); K.bay(face, p, mid - 0.9, mid + 0.9); } return; }
+    if (!r) { if (b - a >= 2.8) { K.window(face, p, mid, 0.86, 0.9, 2.1, 'r', Math.round(mid * 3 + p)); K.bay(face, p, mid - 0.9, mid + 0.9); } return; }
     for (const u of [a + 0.24, b - 0.24]) if (free(u, 0.1)) K.pilaster(face, p, u);
     for (let u = a + 1.5; u < b - 1.2; u += 0.25) if (free(u) && !taken.some((q) => q[0] === 'pil' + face && q[1] === p && ab(q[2] - u) < 2.6)) { K.pilaster(face, p, u); taken.push(['pil' + face, p, u, u]); }
   });

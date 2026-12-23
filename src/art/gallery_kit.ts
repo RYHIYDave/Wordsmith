@@ -107,7 +107,7 @@ function silvered(M: Mirror, u: number, b: number): number {
     // (ferns of it: spines that fork, paler along them)
     S.glow = rime(u, b, s); return SNOW;
   }
-  if (e < 0.05) { S.glow = (u < 0) === (b < M.h * 0.6) ? 6 : 4; return GLASS; }
+  if (e < 0.05) { S.glow = (u < 0) === (b < M.h * 0.6) ? 5.6 : 4; return GLASS; }
   const g = (((u * 0.9 + b * 0.62 + h2(s, 2) * 3 + 20) % 2.3) + 2.3) % 2.3;
   S.glow = 1.7 + 1.1 * mn(1, b / M.h) + (g < 0.42 ? 1.7 : g > 0.56 && g < 0.68 ? 1.2 : 0);
   return GLASS;
@@ -256,7 +256,7 @@ export const SKIN: Skin = {
     else if (m === GLASS) S.gloss = 1.2;
     else if (m === VIOLET) S.v += 0.35;
   },
-  ripple: () => 0, mirrors: inHall,
+  ripple: () => 0, mirrors: inHall, mirrorFrom: 7,
   // (the walls' foot goes down into the falling snow, darker first, then lost)
   foot: (k, _x, _y, _z, nx) => (k < 0.36 ? 9 : k < 0.62 ? (nx > 0.5 ? 1 : 2) : k < 0.86 ? (nx > 0.5 ? 2 : 3) : -1),
 };
