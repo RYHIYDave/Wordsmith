@@ -7,7 +7,7 @@
 // office, its keyhole burning. No violet, no cyan.
 // WHAT IS NEW: HE IS THE ONLY WET THING IN A DRY WHITE HALL. The robe is soaked with ink: lacquer black that throws the hall's sun back in long hard
 // lights; at the hem it IS ink. A stole of raw linen down his front, a black bar for each he struck out, the foot of it still bare. Behind his head
-// nine plaster faces with their eyes shut, each with its stroke, on black ribs, AND ONE RIB WITH NOBODY ON IT. The hood hangs down his back. The brush's
+// a black collar, a half ring, and on it five plaster faces, their eyes shut, each struck through, AND A HOLE OF THE SAME SIZE WITH NOBODY IN IT. The hood hangs down his back. The brush's
 // head is as thick as the hero.
 // Lengths as his were: x the way he faces, y to his left, z up; 1 is a picture dot.
 import type { Px } from '../engine/px';
@@ -170,7 +170,7 @@ function face(b: Solid7, name: string, m: number, back: number, c: V3, f: V3, l:
     // (round over the brow, narrower at the chin, blunt)
     const wide = Math.max(0.16, Math.sqrt(Math.max(0, 1 - Math.abs(v) ** 2.5))) * (v < 0 ? 1 - (h > 9.5 ? 0.2 : 0.38) * v * v : 1);
     rows.push(Array.from({ length: nc + 1 }, (_, j) => {
-      const s = (2 * j) / nc - 1, y = s * wide, r2 = Math.min(1, y * y * 0.92 + v * v * (v < 0 || h < 9.5 ? 0.5 : 0.92));
+      const s = (2 * j) / nc - 1, y = s * wide, r2 = Math.min(1, y * y * 0.92 + v * v * (v < 0 ? 0.34 : h < 9.5 ? 0.5 : 0.92));
       let d = dp * Math.sqrt(1 - r2);
       // (the brow's shelf over two hollows; the nose, a low ridge; the cheeks)
       const eye = Math.exp(-(((Math.abs(y) - 0.42) / 0.26) ** 2 + ((v - 0.1) / 0.15) ** 2));
@@ -219,14 +219,14 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
   const black = b.stuff({ ramp: INKY, gain: 1.1, lift: -0.17, gloss: 0.985, shine: 3, bold: 1.4 });
   const fire = b.stuff({ ramp: FIRE7, takes: 0, glows: true, bold: 2.2, paint: (_u, _v, tn) => 3 - tn });
   // THE TALLY: bars one under another down the linen, each its own length and slant, the foot of it still bare; the hem has drunk of the ink
-  const bars = [0.13, 0.215, 0.29, 0.375, 0.45, 0.535, 0.61, 0.69];
+  const bars = [0.2, 0.31, 0.4, 0.535, 0.645], SL = [0.16, -0.22, 0.05, 0.3, -0.1], LO = [-0.46, -0.3, -0.48, -0.38, -0.2], HI = [0.3, 0.48, 0.42, 0.2, 0.47], TH = [0.029, 0.023, 0.034, 0.026, 0.03];
   const linen = b.stuff({ ramp: LINEN, gain: 1.35, lift: 0.12, least: 1, takes: 0.4, bold: 1.2, paint: (u, v, tone) => {
     if (x.pale < 1 && u > 0.93 - 0.05 * hash(Math.floor(v * 9), 2, 5) + 0.1 * x.pale) return [ink, 1];
     const s = v - 0.5;
     for (let i = 0; i < bars.length; i++) {
       if (x.bare > 0 && u < x.bare * 1.3 - 0.1 * hash(i, 1, 3)) continue;
-      const mid = bars[i] + s * (hash(i, 1, 7) - 0.5) * 0.03, hf = (0.02 + 0.006 * hash(i, 2, 7)) * (1 - 0.35 * Math.abs(s));
-      if (Math.abs(u - mid) < hf && s > -0.46 + 0.16 * hash(i, 3, 7) && s < 0.48 - 0.2 * hash(i, 4, 7)) return [ink, u < mid - hf * 0.35 && tone > 3 ? 4 : 1];
+      const w = (s - LO[i]) / (HI[i] - LO[i]), mid = bars[i] + s * SL[i] * 0.16, hf = TH[i] * (1 - 0.5 * w * w);
+      if (Math.abs(u - mid) < hf && w > 0 && w < 1) return [ink, u < mid - hf * 0.35 && tone > 3 ? 4 : 1];
     }
     return 0;
   } });
@@ -236,6 +236,7 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
   const brass = b.stuff({ ramp: BRASS, gain: 1.7, lift: 0.04, gloss: 0.9, shine: 1, bold: 1.5 });
   const iron = b.stuff({ ramp: IRON, gain: 1.5, lift: -0.02, gloss: 0.96, shine: 1, bold: 1.4 });
   const { T, F, L, U } = bodyOf(Q);
+  let mark2 = -1;
   const sink = (p: V3): V3 => (slump ? [mixn(p[0], p[0] * (1 + 0.5 * slump), slump), p[1] * (1 + 0.45 * slump), mixn(p[2], 1.5 + p[2] * 0.1, slump)] : p);
 
   // --- HIS ROBE, one skin from the floor to his throat: eleven heavy folds, straight down, soaked; the hem and the knee come after him --------------------
@@ -310,13 +311,13 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
   // --- HIS HEAD: a close wet coif; the mask before it; the hood slack down his back ----------------------------------------------------------------------------
   const nk = sink(T([1, 0, 91]));
   const hr = (v: V3): V3 => {
-    const t = (Q.headTilt ?? 0) * D, e = -(Q.headUp + 5) * D, y = Q.headTurn * D;
+    const t = (Q.headTilt ?? 0) * D, e = -(Q.headUp + 8) * D, y = Q.headTurn * D;
     const a: V3 = [v[0], v[1] * Math.cos(t) + v[2] * Math.sin(t), -v[1] * Math.sin(t) + v[2] * Math.cos(t)];
     const c: V3 = [a[0] * Math.cos(e) + a[2] * Math.sin(e), a[1], -a[0] * Math.sin(e) + a[2] * Math.cos(e)];
     const d: V3 = [c[0] * Math.cos(y) - c[1] * Math.sin(y), c[0] * Math.sin(y) + c[1] * Math.cos(y), c[2]];
     return at3(mul(F(91), d[0]), L(91), d[1], U(91), d[2]);
   };
-  const hf = hr([1, 0, 0]), hl = hr([0, 1, 0]), hu = hr([0, 0, 1]), hc = at3(nk, hf, 1.4, hu, 16);
+  const hf = hr([1, 0, 0]), hl = hr([0, 1, 0]), hu = hr([0, 0, 1]), hc = at3(nk, hf, 1.4, hu, 17.4);
   if (slump < 0.3) {
     b.loft('neck', lining, along([{ p: at3(nk, U(91), -3), x: 5.2, y: 6.2 }, { p: at3(hc, hu, -4), x: 4.9, y: 5.3 }], F(91), 8), {});
     b.ball('coif', cowl, at3(hc, hf, -1.6, hu, 0.6), mul(hf, 8.0), mul(hl, 7.9), mul(hu, 9.4), 6, 12);
@@ -338,19 +339,19 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
   // THE MASK: short, round, thick; blank; the bar of ink where a mouth would be; two slits, burning. Its lit side the lightest thing in the hall
   {
     const mo = x.mask, c = mo ? mo.c : at3(hc, hf, 3.8, hu, -0.6), f = mo ? norm(mo.f) : hf, u = mo ? sq(mo.u, f) : hu, l = mo ? cross(u, f) : hl;
-    const crack = clamp(Q.crack ?? 0), W = 9.0, H = 9.8;
+    const crack = clamp(Q.crack ?? 0), W = 9.2, H = 10.6;
     const plaster = b.stuff({ ramp: PLASTER, gain: 1.45, lift: 0.17, least: 1, takes: 0.7, whole: 3, edge: true, paint: (uu, v, tone) => {
       const Y = (v * 2 - 1), V = 1 - 2 * uu, aY = Math.abs(Y);
       // (the slits: broad, level, a little down toward the nose; their edge dark)
-      const lid = 0.2 + 0.1 * (aY - 0.44), d = Math.abs(V - lid);
+      const lid = 0.27 - 0.03 * (aY - 0.44), d = Math.abs(V - lid);
       if (aY > 0.17 && aY < 0.74) {
         if (d < 0.095 && aY > 0.22 && aY < 0.69) return Q.rimless ? [ink, 0] : [fire, 3];
         if (d < 0.2) return [ink, 0];
       }
-      // (the bar: one stroke of the brush across, its ends ragged, run in two places; it goes as he dies)
-      const run = x.bare, top = -0.3 - 1.2 * run, low = -0.54 - 0.3 * Math.min(1, run * 3);
-      const dn = 0.16 * Y * Y;
-      if (V < top - dn + 0.03 * Math.sin(Y * 9) && V > low - dn - (Math.abs(Y - 0.22) < 0.08 ? 0.3 : 0) && Y > -0.99 && Y < 0.99 - 0.1 * hash(Math.floor(V * 14), 2, 3)) return [ink, V > top - dn - 0.07 && tone > 3 ? 4 : 1];
+      // (the bar: one stroke of the brush across its lower third, the edge to edge, so that it is paint and no mouth, the white whole over it and under it, two runs of it over the chin; it goes as he dies)
+      const run = x.bare, n3 = Math.floor(Y * 6), sag = 0.27 * (1 - Math.sqrt(Math.max(0, 1 - 0.92 * Y * Y))), top = -0.13 - sag + 0.05 * Y - 1.3 * run, low = -0.46 - sag + 0.05 * Y;
+      const wet = Math.abs(Y + 0.4) < 0.06 ? 0.5 : Math.abs(Y - 0.3) < 0.06 ? 0.34 : 0;
+      if (V < top && V > low - wet && Y > -1.1) return [ink, V > top - 0.08 && tone > 3 && hash(n3, 8, 3) > 0.4 ? 4 : 1];
       if (crack > 0) for (let k = 0; k < 4; k++) {
         const a = k * 1.7 + 0.4, al = (V - 0.05) * Math.cos(a) + Y * Math.sin(a), ac = -(V - 0.05) * Math.sin(a) + Y * Math.cos(a);
         if (al > 0 && al < crack * 1.3 && Math.abs(ac - 0.07 * Math.sin(al * 14 + k)) < 0.05) return [ink, 0];
@@ -360,61 +361,66 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
       return 0;
     } });
     const lin = b.stuff({ ramp: DEAD, gain: 1.2, lift: -0.14 });
-    face(b, 'mask', plaster, lin, c, f, l, u, W, H, 6.2, 12, 12, 0.85);
+    face(b, 'mask', plaster, lin, c, f, l, u, W, H, 6.0, 14, 14, 0.3);
     // (its thickness: a rim all round, back to the coif)
     b.loft('maskrim', plaster2(), [ring(at3(c, f, 0.3), mul(l, W * 0.97), mul(u, H * 0.98), 16), ring(at3(c, f, -2.6), mul(l, W * 0.93), mul(u, H * 0.94), 16)], { back: lin });
     if (!Q.rimless && !mo) for (const s of [1, -1]) b.glows.push({ a: at3(c, f, 6.5, l, s * 4, u, 0.8), b: at3(c, f, 6.5, l, s * 4, u, 0.8), r: 2.6, k: 0.55 });
   }
   function plaster2(): number { return b.stuff({ ramp: PLASTER, gain: 1.4, lift: 0.02, least: 1, takes: 0.3 }); }
 
-  // --- THE FAN: nine faces and the place for a tenth, on black ribs; it stands up however he leans, and opens as he readies a stroke ------------------------------
+  // --- THE COLLAR behind his head: one black half ring, five faces on it edge to edge, and beside his temple the hole for a sixth. It stands up however he
+  // leans; at rest the faces overlap like a hand of cards; as he readies a stroke the ring opens and they slide apart -------------------------------------------
   {
-    const r = clamp(Q.ruff), SL = 10, EMPTY = 7;
-    const spread = r < 0.35 ? mixn(34, 90, sm(r / 0.35)) : mixn(90, 112, (r - 0.35) / 0.65), reach = r < 0.35 ? mixn(25, 34, r / 0.35) : mixn(34, 39, (r - 0.35) / 0.65);
-    const tw = Q.twist + Q.headTurn * 0.3 + (Q.ruffLag ?? 0), ln = Q.lean * 0.45 * D;
-    const o = T([-5.5, 0, 91]), kf = sm(slump * 1.15);
+    const r = clamp(Q.ruff), SL = 6, EMPTY = 4, HW = 6.9, HH = 8.6;
+    const spread = r < 0.35 ? mixn(26, 58, sm(r / 0.35)) : mixn(58, 80, (r - 0.35) / 0.65), reach = r < 0.35 ? mixn(31, 33, r / 0.35) : mixn(33, 36, (r - 0.35) / 0.65);
+    const tw = Q.twist + Q.headTurn * 0.3 + (Q.ruffLag ?? 0), ln = Q.lean * 0.45 * D, kf = sm(slump * 1.15);
+    const o = T([-5.5, 0, 92]);
     const R = (v: V3): V3 => { const f = v[0] * Math.cos(ln) + v[2] * Math.sin(ln), u = -v[0] * Math.sin(ln) + v[2] * Math.cos(ln); return [f * Math.cos(tw * D) - v[1] * Math.sin(tw * D), f * Math.sin(tw * D) + v[1] * Math.cos(tw * D), u]; };
-    const ribs = b.stuff({ ramp: LACQ, gain: 1.3, lift: -0.06, bold: 1.5 });
-    const dead = b.stuff({ ramp: DEAD, gain: 1.5, lift: 0.1, least: 1, takes: 0, whole: 6, seam: 0.4, steps: [1, 1, 2, 4, 4, 5, 5] });
-    const mark = b.stuff({ ramp: DEAD, takes: 0 });
-    const hollow = b.stuff({ ramp: DEAD, gain: 1.6, lift: 0.0, seam: 0.4 });
+    // (a bowl round his head: its two ends come forward past his ears)
+    const pt = (a: number, d: number, off = 0): V3 => { const sa = Math.sin(a * D), ca = Math.cos(a * D); return add(o, R([-3.5 + 0.42 * d * sa * sa + 0.1 * d + off, d * sa * 0.98, d * ca])); };
+    const down = (p: V3, k: number): V3 => lerp3(p, [p[0] * 0.8 - 14 - 6 * k, p[1] * 1.25, 1.2 + 0.6 * k], kf);
+    const plate = b.stuff({ ramp: LACQ, gain: 1.35, lift: -0.09, gloss: 0.985, shine: 1, whole: 6, bold: 1.2 }), backs = b.stuff({ ramp: LINING, gain: 1.6, lift: 0.0, whole: 4, seam: 0.4 });
+    const M = 22, end = Math.max(108, spread + 18), row = (d: number, off: number): V3[] => Array.from({ length: M + 1 }, (_, j) => down(pt(-end + (2 * end * j) / M, d * (1 - 0.16 * Math.max(0, Math.abs((2 * j) / M - 1) - 0.7) / 0.3), off), off < 0 ? 0 : 1));
+    b.loft('collar', plate, [row(reach - 10.5, 1.1), row(reach + 8.5, 1.1)], { open: true, back: plate });
+    b.loft('collarrim', plate, [row(reach + 8.5, 1.1), row(reach + 9.6, 0), row(reach + 8.5, -1.3)], { open: true, back: plate, dk: () => 0.02 });
+    b.loft('collarback', plate, [row(reach + 8.5, -1.3), row(reach - 10.5, -1.3)], { open: true, back: plate, dk: (_i, j) => (j % 4 === 0 ? 0.05 : -0.02) });
+    const dead = b.stuff({ ramp: DEAD, gain: 1.4, lift: 0.12, least: 1, takes: 0, whole: 8, seam: 0.4, steps: [1, 1, 2, 4, 4, 5, 5] }), mark = b.stuff({ ramp: DEAD, takes: 0 }), hole = b.stuff({ ramp: INKY, takes: 0, gain: 0, lift: -0.4 });
     for (let i = 0; i < SL; i++) {
-      const a = (-1 + (2 * i) / (SL - 1)) * spread, sa = Math.sin(a * D), ca = Math.cos(a * D);
-      // (no two look the same way, so that from his side too there are faces and not their edges)
-      // (a shallow bowl round his head: the outer ones come forward; every other one a little further back)
-      const dir = R([-0.2 + 0.34 * sa * sa, sa, ca]), rr = reach * (0.97 + 0.06 * hash(i, 1, 31)) + (i % 2 ? 2.6 : 0);
-      const lie: V3 = [Math.cos(i * 0.66 - 0.4) * (30 + 9 * hash(i, 3, 37)) * 0.9, Math.sin(i * 0.66 - 0.4) * (36 + 10 * hash(i, 4, 37)), 2.5];
-      const c = lerp3(add(at3(o, dir, rr), R([i % 2 ? -3 : 0, 0, 0])), lie, kf), root = at3(o, dir, 5);
-      const ff = norm(lerp3(R([1, sa * 0.7 + (i % 2 ? 0.55 : -0.55) * ca, 0.34]), [0.35 * hash(i, 5, 37), 0.5 * (hash(i, 6, 37) - 0.5), 1], kf)), fu = sq(norm(lerp3(add(mul(dir, 0.34), [0, 0, 0.7]), [-1, (hash(i, 7, 37) - 0.5) * 2, 0.2], kf)), ff), fl = cross(fu, ff);
-      const sd = sq(fl, dir);
-      const rib = (nm: string, p0: V3, p1: V3, w: number): void => { if (kf < 0.25) b.loft(nm, ribs, [p0, p1].map((p, k) => [at3(p, sd, w * (k ? 0.8 : 1)), at3(p, ff, -0.8), at3(p, sd, -w * (k ? 0.8 : 1)), at3(p, ff, 0.5)]), { cap: [true, true] }); };
+      const a = (-1 + (2 * i) / (SL - 1)) * spread, sa = Math.sin(a * D);
+      const n0 = norm(cross(sub(pt(a + 4, reach), pt(a - 4, reach)), sub(pt(a, reach + 4), pt(a, reach - 4))), R([1, 0, 0]));
+      const f0 = dot(n0, R([1, 0, 0])) < 0 ? mul(n0, -1) : n0;
+      const lie: V3 = [Math.cos(i * 1.15 - 0.6) * (29 + 9 * hash(i, 3, 37)), Math.sin(i * 1.15 - 0.6) * (36 + 9 * hash(i, 4, 37)), 2.8];
+      const c = lerp3(pt(a, reach, 1.8 + 0.45 * i), i === EMPTY ? down(pt(a, reach, 1.8), 1) : lie, kf);
+      const ff = norm(lerp3(add(f0, [0, 0, 0.12]), [0.35 * hash(i, 5, 37), 0.5 * (hash(i, 6, 37) - 0.5), 1], kf)), fu = sq(norm(lerp3(add(mul(R([0, sa, Math.cos(a * D)]), 0.3), [0, 0, 0.8]), [-1, (hash(i, 7, 37) - 0.5) * 2, 0.2], kf)), ff), fl = cross(fu, ff);
       if (i === EMPTY) {
-        // (nobody yet: the rib, and the black setting a face would lie in)
-        rib(`rib${i}`, root, at3(c, fu, -8.6), 1.2);
-        b.loft('setting', ribs, along(Array.from({ length: 13 }, (_, k) => { const g = (k / 12) * Math.PI * 2; return { p: at3(c, fl, Math.sin(g) * 6.4, fu, -Math.cos(g) * 8.6), x: 1.0, y: 1.0 }; }), ff, 4, 45), {});
+        // (nobody yet: a hole the size of a face, its edge caught by the light)
+        const g = at3(c, ff, -0.4);
+        b.loft('holerim', plate, [ring(g, mul(fl, HW + 0.4), mul(fu, HH + 0.2), 18), ring(at3(g, ff, 0.5), mul(fl, HW - 0.7), mul(fu, HH - 0.9), 18)], { dk: (_i, j) => (j > 3 && j < 13 ? 0.34 : 0.12) });
+        b.loft('hole', hole, [ring(at3(g, ff, 0.55), mul(fl, HW - 0.7), mul(fu, HH - 0.9), 18), ring(at3(g, ff, 0.55), mul(fl, 0.05), mul(fu, 0.05), 18)], {});
         continue;
       }
-      rib(`rib${i}`, root, at3(c, ff, -1.2), 1.2);
-      // (its stroke, each its own way across; as he dies it runs down off it, and the eyes open)
-      const sl = (i % 2 ? 1 : -1) * (1.5 + 0.8 * hash(i, 7, 5)), off = -0.1 + (hash(i, 8, 5) - 0.5) * 0.08, gone = clamp(x.bare * 1.5 - 0.5 * hash(i, 9, 5));
+      // (its stroke, one, broad, on each at another slant; as he dies it runs down off it, and the eyes open)
+      const sl = [1.3, -0.95, 0.4, -1.7, 0, 0.85][i], off = [-0.47, 0.5, -0.08, -0.65, 0, 0.46][i], gone = clamp(x.bare * 1.5 - 0.5 * hash(i, 9, 5));
       const me = b.stuff({ ...b.stuffs[dead], paint: (u, v, tone) => {
-        const Y = v * 2 - 1, V = 1 - 2 * u, e = Math.abs(Math.abs(Y) - 0.42);
-        const band = V - 0.02 - off - sl * Y + 2.2 * gone, dY = Math.abs(Y);
-        if (gone < 1 && Math.abs(band) < (0.13 + 0.04 * hash(i, 4, 5)) * Math.hypot(1, 0.8 * sl) && dY < 0.97) return [ink, 1];
+        const Y = v * 2 - 1, V = 1 - 2 * u, e = Math.abs(Math.abs(Y) - 0.44), dY = Math.abs(Y);
+        const band = V - off - sl * Y + 2.2 * gone;
+        if (gone < 1 && Math.abs(band) < 0.135 * Math.hypot(1, 0.78 * sl) && dY < 0.96 && V < 0.94) return [ink, 1];
         if (gone > 0 && gone < 1 && Math.abs(Y - sl * 0.4) < 0.12 && band > 0 && V < 0.3) return [ink, 1];
-        // (the eyes: shut, a dark line bowed down; open, light in them)
-        if (x.open > 0.2 && e < 0.24 && Math.abs(V - 0.1) < 0.14 * x.open) return [fire, Q.rimless ? 5 : 4];
-        // (a hollow under the brow, the shut lid a paler bow low in it)
-        const ey = (e / 0.27) ** 2 + ((V - 0.12) / 0.19) ** 2;
-        if (ey < 1) return [mark, V < 0.1 && V > -0.0 && e < 0.17 && x.open < 0.2 ? 4 : 1];
-        if (gone > 0 && Y > -0.02 && Y < 0.2 && V < 0.1 && V > -0.28) return [mark, 2];
-        if (dY < 0.32 && V < -0.44 && V > -0.57) return [mark, 1];
-        if (V < -0.05 && Y > 0.7 - 0.5 * (-V)) return [mark, 3];
-        return 0;
+        // (the lids: shut, a short dark bow each; open, light in them)
+        if (x.open > 0.2 && e < 0.24 && Math.abs(V - 0.12) < 0.15 * x.open) return [fire, Q.rimless ? 5 : 4];
+        const bow = 0.1 - 0.13 * (1 - (e / 0.26) ** 2);
+        if (e < 0.26 && Math.abs(V - bow) < 0.075) return [mark, 0];
+        // (the nose: its plane in the light, its plane in the shade; the mouth, closed)
+        if (V < 0.16 && V > -0.32 && Y > -0.15 && Y < 0.17) return [mark, Y < 0.02 ? 6 : 2];
+        if (dY < 0.34 && Math.abs(V + 0.56) < 0.065) return [mark, 0];
+        return Y > 0.6 && tone > 2 ? 3 - tone : 0;
       } });
-      const me0 = (): number => me;
-      face(b, `dead${i}`, me, hollow, c, ff, fl, fu, 7.0, 9.3, 1.9, 8, 8, 0.05);
+      face(b, `dead${i}`, me, backs, c, ff, fl, fu, HW, HH, 0.9, 6, 6, 0.0);
+      b.loft(`edge${i}`, me2(), [ring(c, mul(fl, HW), mul(fu, HH), 16), ring(at3(c, ff, -1.2), mul(fl, HW), mul(fu, HH), 16)], {});
+      // (and behind, its back bossed through the plate)
+      if (kf < 0.2) { const k = at3(pt(a, reach, -1.5), ff, 0); b.loft(`back${i}`, backs, [ring(k, mul(fl, HW * 0.9), mul(fu, HH * 0.92), 14), ring(at3(k, ff, -1.7), mul(fl, HW * 0.55), mul(fu, HH * 0.6), 14)], { cap: [false, true] }); }
     }
+    function me2(): number { return mark2 < 0 ? (mark2 = b.stuff({ ramp: DEAD, gain: 1.2, lift: -0.08, takes: 0 })) : mark2; }
   }
 
   // --- HIS ARMS: sleeves so wet that they hang like hides, the hand out of the dark of them ------------------------------------------------------------------------

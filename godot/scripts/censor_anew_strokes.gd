@@ -3,7 +3,7 @@
 ## the thrust drag them after him; as he dies they let go and fall. A child of his picture; its other half, behind him, a child of it in turn.
 extends Node2D
 
-const COLS := [Color("#05060e"), Color("#101828"), Color("#40587a"), Color("#e8f0f8"), Color("#8a2f62")]
+const COLS := [Color("#05060e"), Color("#101828"), Color("#40587a"), Color("#e8f0f8"), Color("#5c2148")]
 const N := 5
 var m
 var _t := 0.0
@@ -37,21 +37,21 @@ static func _dots(i: int) -> Array:
 	if _made.has(i):
 		return _made[i]
 	var out: Array = []
-	# (one pull of the brush each: come down thick, drawn out long and lifted off to a hair; no two alike)
-	var long := 17 + int(_h(i, 1) * 8.0)
-	# (its thin end always the lower: there it drips)
-	var lean := lerpf(0.22, 0.75, _h(i, 2))
-	var bow := (_h(i, 3) - 0.5) * 7.0
+	# (one pull of the brush each, straight: begun thick and blunt, run out dry, the hairs parting; no two as long or as steep)
+	var long := 27 + int(_h(i, 1) * 9.0)
+	var lean := lerpf(0.1, 0.34, _h(i, 2))
 	for x in long:
 		var u := float(x) / long
-		var half := lerpf(2.7, 0.35, pow(u, 0.8)) * minf(1.0, 0.5 + u * 6.0)
-		var mid := lean * (x - long / 2.0) + bow * sin(u * PI)
+		var half := lerpf(3.3, 1.9, u) * minf(1.0, 0.45 + u * 9.0)
+		var mid := lean * (x - long / 2.0)
 		for y in range(roundi(mid - half), roundi(mid + half) + 1):
-			if u > 0.55 and _h(y + i * 7, x / 5) < (u - 0.55) * 0.9:
+			var hair := y - roundi(mid)
+			# (hair by hair: each ends where its ink did)
+			if u > 0.56 + 0.44 * _h(hair + i * 13, 5):
 				continue
-			var c := 0 if y > mid - half * 0.4 else 1
-			if y == roundi(mid - half) and u > 0.1 and u < 0.62:
-				c = 3 if u > 0.18 and u < 0.36 else 2
+			var c := 0 if _h(hair, i + 3) > 0.3 else 1
+			if hair == -2 and u > 0.08 and u < 0.5:
+				c = 3 if u < 0.28 else 2
 			out.append([x - long / 2, y, c])
 	_made[i] = out
 	return out
@@ -95,13 +95,13 @@ func _draw() -> void:
 
 func _lay(c: Node2D, behind: bool) -> void:
 	for i in N:
-		var a := (float(i) / N + _t / 9.0) * TAU
+		var a := (float(i) / N + _t / 40.0) * TAU
 		var deep := sin(a)
 		if (deep < 0.0) != behind:
 			continue
-		var r := (84.0 + 5.0 * sin(_t * 1.1 + i)) * (1.0 - _pull)
+		var r := (84.0 + 1.5 * sin(_t * 0.8 + i)) * (1.0 - _pull)
 		# (a ring that lies aslant: low before him, high behind: none of them ever before his face)
-		var up := 92.0 - 34.0 * deep + 7.0 * sin(i * 2.4) + 4.0 * sin(_t * 1.7 + i * 1.7)
+		var up := 92.0 - 34.0 * deep + 7.0 * sin(i * 2.4) + 1.5 * sin(_t * 0.9 + i * 1.7)
 		up = lerpf(up, 116.0, clampf(_pull, 0.0, 1.0))
 		var p := Vector2(cos(a) * r, deep * r * 0.42 - up) + _drag * (0.7 + 0.12 * i)
 		if _pull > 0.93:
@@ -128,7 +128,7 @@ func _lay(c: Node2D, behind: bool) -> void:
 		# (its drop: gathers, hangs by a thread, lets go)
 		if _fell < 0.0 and _pull < 0.2:
 			var u := fposmod(_t / 1.9 + i * 0.37, 1.0)
-			var e := p + (Vector2(D[-1][0] - 1, D[-1][1]) * 2.0).round()
+			var e := p + Vector2(6, 12)
 			if u < 0.7:
 				var l := roundf(2.0 + 7.0 * smoothstep(0.25, 0.7, u))
 				c.draw_rect(Rect2(e, Vector2(2, l)), COLS[0])

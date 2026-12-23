@@ -3,9 +3,12 @@
 // HE IS A MASTER OF ONE STROKE: a long stillness, one breath, the whole tall body into it, stillness again.
 //   THE SLASH (`attack`)  sunk and wound right round to his right, the brush laid on the floor behind him, still; a breath; then FROM THE GROUND UP: hips,
 //                         back, arm, and last the hair, low across before him from his right to his left and on up over his head; and still, tall, the ink falling
-//   STRIKE-THROUGH        side on, drawn back behind the levelled brush, still; then all of him flung down the line after it
-//   REDACTION             he goes up off the floor, the ink stretching from his hem, the brush over his head; then down with him into the stone
-//   THE HUSH              shut like a fan, a finger to the bar where his mouth would be; then flung open
+//   STRIKE-THROUGH        his whole body turned away from what he will strike, till he looks at it over his shoulder, the shaft drawn back through his
+//                         hands across his breast; then feet, robe and back unwind and all of him is flung down the line after the brush
+//   REDACTION             he winds down into his own robe, and goes up off the floor turning once round, the brush laid out wide, the ink wound round him
+//                         after it, till it stands over his head; then down with him into the stone
+//   THE HUSH              shut like a fan, sunk nearly to the floor, a finger to where his mouth would be; and with the finger still there he turns once
+//                         round, the brush out at the end of his arm, and draws the ring himself
 //   HIS DEATH             the brush falls; the strokes run down off the nine faces and off his own; they open their eyes; there is nobody in the robe
 // WHAT HANGS COMES AFTER (`extOf`): hem, knee, sleeves and the brush's hair each a weight on a spring in the hall's own space, stepped 120 times a
 // second; the ink that leaves the brush goes the way the hair threw it, a rope that wears through into drops.
@@ -25,6 +28,8 @@ export interface Pose {
   hx: number; hy: number; hz: number; lean: number; twist: number; headUp: number; headTurn: number; tilt: number;
   rx: number; ry: number; rz: number; lx: number; ly: number; lz: number; az: number; el: number; grip: number; two: number; on: number;
   finger: number; flare: number; ruff: number; breath: number; crack: number; slump: number; dropped: number; press: number; bare: number; open: number; pale: number; fall: number;
+  /** All of him turned on the floor, degrees to his left. */
+  spin: number;
   eRx: number; eRy: number; eRz: number; eLx: number; eLy: number; eLz: number;
 }
 type Key = keyof Pose;
@@ -35,7 +40,7 @@ const EASE: Record<Ease, (u: number) => number> = { io: (u) => u * u * (3 - 2 * 
 /** HOW HE STANDS: a pillar; the brush in his right hand, its hair by the floor before him. */
 export const REST: Pose = {
   hx: 0, hy: 0, hz: 0, lean: 0, twist: 0, headUp: 0, headTurn: 0, tilt: 0, rx: 14, ry: -30, rz: 65, lx: 6, ly: 22, lz: 44, az: -22, el: -66, grip: 0.42, two: -0.5, on: 0,
-  finger: 0, flare: 0, ruff: 0.35, breath: 0, crack: 0, slump: 0, dropped: 0, press: 0, bare: 0, open: 0, pale: 0, fall: 0, eRx: -0.7, eRy: -0.12, eRz: -1, eLx: -0.7, eLy: 0.12, eLz: -1,
+  finger: 0, flare: 0, ruff: 0.35, breath: 0, crack: 0, slump: 0, dropped: 0, press: 0, bare: 0, open: 0, pale: 0, fall: 0, spin: 0, eRx: -0.7, eRy: -0.12, eRz: -1, eLx: -0.7, eLy: 0.12, eLz: -1,
 };
 const KEYS = Object.keys(REST) as Key[];
 function beats(long: number, list: readonly Beat[], more: Partial<Record<Key, (t: number) => number>> = {}, end: Partial<Pose> = {}): (t: number) => Pose {
@@ -60,7 +65,7 @@ export function censorOf(q: Pose): CensorPose {
   const way: V3 = [Math.cos(q.az * D) * Math.cos(q.el * D), Math.sin(q.az * D) * Math.cos(q.el * D), Math.sin(q.el * D)];
   const p: CensorPose = {
     breath: q.breath, hip: [q.hx, q.hy, q.hz], lean: q.lean, twist: q.twist, headUp: q.headUp, headTurn: q.headTurn, headTilt: q.tilt, handR: [q.rx, q.ry, q.rz], handL: [q.lx, q.ly, q.lz], brushAt: [0, 0, 0],
-    grip: q.grip, twoHand: q.on > 0.98 ? q.two : 0, finger: q.finger, swing: [0, 0, 0], flare: q.flare, ruff: q.ruff, crack: q.crack, slump: q.slump, dropped: q.dropped, rimless: q.fall > 0.35,
+    grip: q.grip, twoHand: q.on > 0.98 ? q.two : 0, finger: q.finger, swing: [0, 0, 0], flare: q.flare, ruff: q.ruff, crack: q.crack, slump: q.slump, dropped: q.dropped, rimless: q.fall > 0.35, turn: q.spin,
     elbowR: [q.eRx, q.eRy, q.eRz], elbowL: [q.eLx, q.eLy, q.eLz],
   };
   const { T } = bodyOf(p), sR = T([-0.5, -17.5, 83.5]), sL = T([-0.5, 17.5, 83.5]);
@@ -132,43 +137,47 @@ const attack: CaMove = {
 const strike: CaMove = {
   long: 2.2, fps: 30, n: 66, throws: [0.85, 0.93],
   pose: beats(2.2, [
-    [0.3, { hx: -16, hz: -7, lean: 8, twist: -66, headTurn: 62, rx: -20, ry: -28, rz: 84, az: 3, el: -3, grip: 0.36, two: 0.95, on: 1, ruff: 1, flare: 0.3, eRx: -0.8, eRy: -0.6, eRz: 0.5, eLx: 0.2, eLy: 0.5, eLz: -1 }, 'io'],
-    [0.72, { hx: -24, hz: -9, breath: 0 }, 'lin'],
-    [0.8, { hx: -45, hz: -13, lean: 4, twist: -76, headTurn: 70, grip: 0.5, two: 0.6, breath: 1 }, 'io'],
+    // (turned away: the weight first, then the back, the head left behind on you)
+    [0.34, { hx: -14, hz: -8, lean: 6, spin: -62, twist: -26, headTurn: 74, headUp: 4, rx: 31, ry: -20, rz: 80, az: 64, el: -2, grip: 0.4, two: 0.8, on: 1, ruff: 1, flare: 0.45, eRx: -0.6, eRy: -0.9, eRz: 0.5, eLx: 0.6, eLy: 0.6, eLz: -0.8 }, 'io'],
+    [0.7, { hx: -20, hz: -10, breath: 0 }, 'lin'],
+    [0.8, { hx: -70, hz: -8, lean: 4, spin: -80, twist: -34, headTurn: 80, rx: 32, ry: -30, rz: 92, az: 84, el: 12, grip: 0.58, two: 0.16, breath: 1 }, 'io'],
     // (everything down the line)
-    [0.85, { hx: -6, hz: -8, lean: 20, twist: -32, headTurn: 30, rx: 12, ry: -27, rz: 84, az: 4, el: -7, grip: 0.4, on: 0.97, lx: 30, ly: 8, lz: 70 }, 'in'],
-    [0.9, { hx: 20, hz: -10, lean: 36, twist: 30, headTurn: -26, headUp: 20, rx: 40, ry: -27, rz: 82, az: 8, el: -20, grip: 0.3, on: 0, lx: -26, ly: 42, lz: 82, flare: 0.8, ruff: 0.7, eLx: -1, eLy: 0.6, eLz: 0.4 }, 'lin'],
-    [0.98, { hx: 24, lean: 39, twist: 36, headTurn: -32 }, 'out'],
-    [1.42, { hx: 22, lean: 36, lz: 76, flare: 0.3 }, 'io'],
-    [1.8, { hx: 16, hz: -2, lean: 10, twist: 6, headTurn: 0, headUp: 0, rx: 24, ry: -26, rz: 62, az: -10, el: -40, grip: 0.34, lx: 4, ly: 26, lz: 52, ruff: 0.5, flare: 0.1, eLx: -0.7, eLy: 0.12, eLz: -1 }, 'io'],
+    [0.85, { hx: -8, hz: -10, lean: 20, spin: -30, twist: -16, headTurn: 40, rx: 30, ry: -27, rz: 82, az: 32, el: -7, grip: 0.42, on: 0.97, lx: 30, ly: 8, lz: 70 }, 'in'],
+    [0.9, { hx: 22, hz: -10, lean: 36, spin: 6, twist: 26, headTurn: -26, headUp: 20, rx: 40, ry: -27, rz: 82, az: 2, el: -20, grip: 0.3, on: 0, lx: -26, ly: 42, lz: 82, flare: 0.8, ruff: 0.7, eLx: -1, eLy: 0.6, eLz: 0.4 }, 'lin'],
+    [0.98, { hx: 28, lean: 39, twist: 36, headTurn: -32 }, 'out'],
+    [1.42, { hx: 26, lean: 36, lz: 76, flare: 0.3 }, 'io'],
+    [1.8, { hx: 16, hz: -2, lean: 10, spin: 0, twist: 6, headTurn: 0, headUp: 0, rx: 24, ry: -26, rz: 62, az: -10, el: -40, grip: 0.34, lx: 4, ly: 26, lz: 52, ruff: 0.5, flare: 0.1, eLx: -0.7, eLy: 0.12, eLz: -1 }, 'io'],
   ]),
 };
 const redact: CaMove = {
-  long: 2.6, fps: 30, n: 78, throws: [0.88, 0.985], splash: 1.0,
+  long: 2.6, fps: 30, n: 78, throws: [0.36, 0.985], splash: 1.0,
   pose: beats(2.6, [
-    [0.16, { hz: -12, lean: 14, rx: 22, ry: -18, rz: 56, az: -20, el: -20, grip: 0.36, two: -0.6, on: 1, headUp: 8, flare: 0.3 }, 'io'],
-    // (up, off the floor)
-    [0.5, { hx: -3, hz: 24, lean: -16, headUp: -8, rx: 14, ry: -9, rz: 118, az: 0, el: 84, ruff: 1, flare: 0.75, breath: 0, eRx: 0.4, eRy: -1, eRz: 0, eLx: 0.4, eLy: 1, eLz: 0 }, 'out'],
-    [0.8, { hx: -5, hz: 28, lean: -20, el: 98 }, 'lin'],
-    [0.88, { hx: -8, hz: 31, lean: -26, headUp: -2, rx: 4, rz: 120, el: 126, breath: 1 }, 'io'],
+    // (wound down into his robe, the brush low out at his right)
+    [0.2, { hz: -17, lean: 16, spin: -38, twist: -30, headTurn: 40, rx: 4, ry: -48, rz: 60, az: -108, el: -30, grip: 0.32, two: -0.6, on: 0, headUp: 6, flare: 0.5, lx: 20, ly: 10, lz: 72, ruff: 0.7 }, 'io'],
+    // (up, off the floor, once round, the brush out wide and climbing)
+    [0.45, { hx: 0, hz: 8, lean: -4, spin: 135, twist: 10, headTurn: 10, rx: 8, ry: -54, rz: 88, az: -84, el: 14, ruff: 1, flare: 1, headUp: 0 }, 'lin'],
+    [0.72, { hx: -4, hz: 27, lean: -18, spin: 330, twist: 0, headTurn: 0, rx: 14, ry: -12, rz: 118, az: 0, el: 84, on: 1, breath: 0, flare: 0.8, eRx: 0.4, eRy: -1, eRz: 0, eLx: 0.4, eLy: 1, eLz: 0 }, 'lin'],
+    [0.88, { hx: -8, hz: 31, lean: -26, spin: 360, headUp: -2, rx: 4, rz: 120, el: 122, breath: 1 }, 'io'],
     // (and down with all of him)
     [0.95, { hx: 6, hz: 14, lean: 14, rx: 38, ry: -14, rz: 104, az: 4, el: 44 }, 'in'],
     [1.0, { hx: 20, hz: -7, lean: 38, headUp: 30, rx: 38, ry: -20, rz: 60, az: 8, el: -42, flare: 1, press: 1, ruff: 0.85, eRz: -0.3, eLz: -0.3 }, 'lin'],
     [1.5, { hx: 18, hz: -8, lean: 39, headUp: 32, flare: 0.5, breath: 0 }, 'out'],
     [2.05, { hx: 6, hz: 2, lean: 10, headUp: 0, rx: 20, ry: -24, rz: 62, az: -16, el: -58, press: 0, ruff: 0.5, flare: 0.1, on: 0, grip: 0.4 }, 'io'],
-  ]),
+  ], {}, { spin: 360 }),
 };
 const hush: CaMove = {
-  long: 2.6, fps: 30, n: 78, throws: [1.0, 1.08],
+  long: 2.6, fps: 30, n: 78, throws: [1.0, 1.36],
   pose: beats(2.6, [
-    [0.34, { ruff: 0, headUp: -10, lean: 9, lx: 17, ly: 3, lz: 92, finger: 1, hz: -3, eLx: 0.1, eLy: 1, eLz: -0.7, rx: 16, ry: -24 }, 'io'],
-    [0.88, { hz: -4, breath: 0 }, 'lin'],
-    [0.98, { hz: -9, lean: 15, headUp: -14, breath: 1 }, 'io'],
-    // (the silence let go)
-    [1.06, { ruff: 1, headUp: 22, lean: -18, lx: 20, ly: 38, lz: 128, finger: 0, rx: 4, ry: -56, rz: 78, az: -96, el: 2, hz: 12, flare: 1, eLy: 0.6, eLz: -1, eRy: -0.6 }, 'lin'],
-    [1.62, { headUp: 17, lean: -13, lz: 122, rz: 74, el: -4, hz: 9, flare: 0.5, breath: 0 }, 'out'],
-    [2.1, { ruff: 0.6, lean: -2, headUp: 0, lx: 10, ly: 34, lz: 62, rx: 16, ry: -34, rz: 66, az: -40, el: -45, hz: 2, flare: 0.1, eLx: -0.7, eLy: 0.12, eRy: -0.12 }, 'io'],
-  ]),
+    [0.36, { ruff: 0, headUp: -8, lean: 12, lx: 17, ly: 3, lz: 95, finger: 1, hz: -12, eLx: 0.1, eLy: 1, eLz: -0.7, rx: 2, ry: -44, rz: 66, az: -112, el: -34, grip: 0.34, flare: 0.3 }, 'io'],
+    [0.84, { hz: -14, breath: 0, twist: -14 }, 'lin'],
+    [0.97, { hz: -22, lean: 18, headUp: -12, twist: -40, spin: -24, breath: 1, flare: 0.6, headTurn: 24 }, 'io'],
+    // (he draws the ring, all of him turning after the brush; the finger never leaves the bar)
+    [1.06, { ruff: 1, hz: -6, lean: 0, headUp: 6, twist: 24, spin: 60, rx: 8, ry: -58, rz: 80, az: -86, el: -10, flare: 1, headTurn: -20 }, 'in'],
+    [1.34, { hz: 8, lean: -8, headUp: 14, spin: 300, twist: 14, headTurn: 0, rz: 88, el: 6 }, 'lin'],
+    [1.6, { hz: 11, lean: -11, headUp: 16, spin: 360, twist: 0, el: 16, flare: 0.6, breath: 0 }, 'out'],
+    [2.0, { hz: 9, el: 12, flare: 0.3 }, 'io'],
+    [2.3, { ruff: 0.6, lean: -2, headUp: 0, finger: 0, lx: 10, ly: 26, lz: 58, rx: 16, ry: -34, rz: 66, az: -40, el: -50, hz: 2, flare: 0.1, eLx: -0.7, eLy: 0.12 }, 'io'],
+  ], {}, { spin: 360 }),
 };
 const DIE = 3.0;
 const die: CaMove = {
@@ -193,6 +202,8 @@ export const CA_LISTS = ['idle', 'walk', 'reel', 'attack', 'strike', 'redact', '
 interface Bit { p: V3; v: V3; t: number; k: number; drop: boolean; r: number }
 const EXTS = new Map<CaMove, Ext[]>();
 const G = 520;
+/** Turned on the floor by `deg`. */
+const spun = (v: V3, deg: number): V3 => { const c = Math.cos(deg * D), s = Math.sin(deg * D); return deg ? [v[0] * c - v[1] * s, v[0] * s + v[1] * c, v[2]] : v; };
 function extOf(m: CaMove): Ext[] {
   const have = EXTS.get(m);
   if (have) return have;
@@ -208,7 +219,9 @@ function extOf(m: CaMove): Ext[] {
   };
   const at = (t: number): ReturnType<typeof at0> => {
     const a = Math.floor(t * 120), k = t * 120 - a, g = at0(a), h = at0(a + 1);
-    return { hip: lerp3(g.hip, h.hip, k), tip: lerp3(g.tip, h.tip, k), ax: norm(lerp3(g.ax, h.ax, k)), wr: lerp3(g.wr, h.wr, k), wl: lerp3(g.wl, h.wl, k), tw: mixn(g.tw, h.tw, k) };
+    // (turned with him: what hangs is left behind by his turning too)
+    const sp = m.pose(m.loop ? ((t % m.long) + m.long) % m.long : clamp(t, 0, m.long)).spin, q = (v: V3): V3 => spun(v, sp);
+    return { hip: q(lerp3(g.hip, h.hip, k)), tip: q(lerp3(g.tip, h.tip, k)), ax: q(norm(lerp3(g.ax, h.ax, k))), wr: q(lerp3(g.wr, h.wr, k)), wl: q(lerp3(g.wl, h.wl, k)), tw: mixn(g.tw, h.tw, k) + sp };
   };
   /** A weight that goes after a place: `k` how hard it is drawn, `c` how the air holds it, `most` how far it may be from it. */
   const mass = (p0: V3, k: number, c: number, most: number): { to: (r: V3) => V3; v: V3 } => {
@@ -234,7 +247,7 @@ function extOf(m: CaMove): Ext[] {
     const t = -lead + n * dt, g = at(t), X = t * (m.go ?? 0), w = (v: V3): V3 => [v[0] + X, v[1], v[2]];
     const oK = knee.to(w(foot(g, 0.8))), oH = hem.to(w(foot(g, 0.62))), oR = slR.to(w(g.wr)), oL = slL.to(w(g.wl)), oB = hair.to(w(g.tip));
     v1 += ((g.tw - a1) * 160 - v1 * 13) * dt; a1 += v1 * dt;
-    v2 += ((a1 * 0.7 - a2) * 60 - v2 * 7) * dt; a2 += v2 * dt;
+    v2 += ((a1 - a2) * 60 - v2 * 7) * dt; a2 += v2 * dt;
     const perp = sub(oB, mul(g.ax, dot(oB, g.ax))), end = add(g.tip, perp), vel = mul(sub(end, past), 1 / dt);
     past = end;
     const pz = m.pose(m.loop ? ((t % m.long) + m.long) % m.long : clamp(t, 0, m.long));
@@ -255,7 +268,7 @@ function extOf(m: CaMove): Ext[] {
     for (const b of bits) {
       const age = t - b.t, p = fly(b, age);
       // (far out it is no more than a dot: gone)
-      if (Math.hypot(p[0], p[1]) > 165 || p[2] > 205) { if (!b.drop) rope.push({ p, r: 0 }); continue; }
+      if (Math.hypot(p[0], p[1]) > (m === redact || m === hush ? 118 : 165) || p[2] > (m === redact ? 178 : 205)) { if (!b.drop) rope.push({ p, r: 0 }); continue; }
       if (b.drop) {
         if (p[2] > 1) drops.push({ p, r: b.r, v: [b.v[0], b.v[1], b.v[2] - G * age] });
         else { const f = Math.max(0, (b.v[2] + Math.sqrt(b.v[2] ** 2 + 2 * G * Math.max(0, b.p[2]))) / G), gone = age - f; if (gone < 0.42 && b.r > 1.2) spill.push({ p: fly(b, Math.min(age, f)), r: b.r * 1.7 * (1 - gone / 0.42) + 0.6 }); }
@@ -272,8 +285,13 @@ function extOf(m: CaMove): Ext[] {
       if (u > 0.35 && u <= 0.62) drops.push({ p: [end[0], end[1], z - 1], r: 1.4 * ramp(u, 0.35, 0.6), v: [0, 0, 0] });
       else if (u > 0.62 && z - 0.5 * G * f * f > 0.8) drops.push({ p: [end[0], end[1], z - 0.5 * G * f * f], r: 1.4, v: [0, 0, -G * f] });
     }
-    const q = pz;
-    const e: Ext = { ...STILL, knee: oK, hem: [oH[0], oH[1], clamp(oH[2], -3, 14)], kneeTurn: a1, hemTurn: a2, slR: oR, slL: oL, hair: perp, splay: clamp(0.75 * press + 0.5 * Math.max(0, len(perp) / HAIR - 0.12)), rope, drops, spill, bare: q.bare, open: q.open, pale: q.pale };
+    // (told as he himself has it: the solid is turned with him once more)
+    const q = pz, un = (v: V3): V3 => spun(v, -q.spin), lagOf = (a: number): number => clamp(a - q.spin, -75, 75);
+    for (const z of rope) z.p = un(z.p);
+    for (const z of drops) { z.p = un(z.p); z.v = un(z.v); }
+    for (const z of spill) z.p = un(z.p);
+    const oh = un(oH);
+    const e: Ext = { ...STILL, knee: un(oK), hem: [oh[0], oh[1], clamp(oh[2], -3, 14)], kneeTurn: lagOf(a1), hemTurn: lagOf(a2), slR: un(oR), slL: un(oL), hair: un(perp), splay: clamp(0.75 * press + 0.5 * Math.max(0, len(perp) / HAIR - 0.12)), rope, drops, spill, bare: q.bare, open: q.open, pale: q.pale };
     out.push(e);
   }
   EXTS.set(m, out);

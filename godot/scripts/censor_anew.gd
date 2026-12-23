@@ -13,7 +13,7 @@ const Hall := "res://scripts/censor_anew_hall.gd"
 static var CENSOR_ANEW := false
 
 ## The top of him as he stands, game pixels from the floor (the highest face of his fan): over it go his bar, his runes, the word he holds.
-const TOP := 73.0
+const TOP := 71.0
 const HIGH := {"attack": 3.0, "redact": 16.0, "hush": 6.0, "strike": -4.0}
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
 const KEEP_MS := 1300

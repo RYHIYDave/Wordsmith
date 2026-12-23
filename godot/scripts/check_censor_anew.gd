@@ -12,8 +12,8 @@ const CE := preload("res://scripts/act2/censor.gd")
 
 ## [name, act, seconds into it, where the hero stands from him (tiles)]
 const POSES := [
-	["slash", 0, [0.55, 0.76, 0.8, 0.86, 1.1], Vector2(2.3, 0.5)], ["strike", 1, [0.7, 0.86, 0.92, 1.1], Vector2(3.6, 1.0)], ["redact", 2, [0.5, 0.86, 0.96, 1.02, 1.12, 1.4], Vector2(3.0, 1.4)],
-	["hush", 3, [0.8, 1.07, 1.2, 1.5], Vector2(3.2, 1.8)],
+	["slash", 0, [0.55, 0.76, 0.8, 0.86, 1.1], Vector2(2.3, 0.5)], ["strike", 1, [0.4, 0.8, 0.86, 0.92, 1.1], Vector2(3.6, 1.0)], ["redact", 2, [0.26, 0.48, 0.62, 0.86, 1.02, 1.12], Vector2(3.0, 1.4)],
+	["hush", 3, [0.9, 1.08, 1.2, 1.32, 1.6], Vector2(3.2, 1.8)],
 ]
 
 var M

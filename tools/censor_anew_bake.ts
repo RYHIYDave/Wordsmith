@@ -88,8 +88,13 @@ const partOf = new Map<string, number>();
 for (const g of got) {
   const si = ORDER.indexOf(g.s as 'front'), v = new Uint32Array(g.b.buffer.slice(g.b.byteOffset, g.b.byteOffset + g.b.length));
   const heaps = [QUIET.filter((l) => lists.includes(l)), ...lists.filter((l) => !QUIET.includes(l)).map((l) => [l])].filter((h) => h.length);
-  for (const heap of heaps) {
-    const ms = g.m.filter((m) => heap.includes(m.list)).sort((a, b) => b.h - a.h || a.at - b.at);
+  // (a move too big for one sheet of 2048 goes on two: its first half in time, its second)
+  const loads = heaps.flatMap((heap) => {
+    const all = g.m.filter((m) => heap.includes(m.list)), area = all.reduce((q, m) => q + (m.w + 1) * (m.h + 1), 0), n = Math.ceil(area / 3.3e6);
+    return Array.from({ length: n }, (_, k) => ({ heap, own: all.slice(Math.floor((all.length * k) / n), Math.floor((all.length * (k + 1)) / n)) }));
+  });
+  for (const { heap, own } of loads) {
+    const ms = own.sort((a, b) => b.h - a.h || a.at - b.at);
     const area = ms.reduce((q, m) => q + (m.w + 1) * (m.h + 1), 0);
     // (rows of like heights; of several widths the one that wastes least)
     let best: { w: number; h: number; pos: number[][] } | null = null;
