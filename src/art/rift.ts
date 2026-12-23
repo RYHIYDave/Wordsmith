@@ -4,7 +4,7 @@
 //   riftGroundAt   the ground inside the circle, its middle the rift's: dark ice, long pale cracks, snow blown over it in drifts
 //   riftWindowAt   what is seen through the tear standing in the air: the night sky, the far shore's pines, the ice below
 //   riftPine       a pine heavy with snow, black under it: what stands about in there
-import { mixc, rnd } from './endless_splash';
+import { bay, mixc, rnd } from './endless_splash';
 import type { C } from './endless_splash';
 import { CRACK, ICE, MERE_HORIZON, PINE, SKY, SNOW, band, shoreAt, skyAt, vn } from './frozen_mere';
 
@@ -92,4 +92,32 @@ export function riftPineAt(px: number, py: number, seed: number): C | null {
   const f = (X / 20) ** 2 + ((py - (h - 6)) / 5) ** 2;
   if (f < 1) return band(SNOW, 0.75 - 0.3 * (X / 20) - 0.2 * f, px, py);
   return null;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// THE OTHER PLACE: THE OPEN DUNES (art/dunes.ts, its sand and its light), blazing, torn into the dark.
+
+/** What is seen through the tear in the air onto the dunes: a white-hot sky, the sun in it, dune behind dune. */
+export function riftDunesWindowAt(px: number, py: number, sand: readonly (readonly [number, number, number])[]): C {
+  const { w, h } = RIFT_WINDOW;
+  const c = (i: number): C => (sand[i][0] << 16) | (sand[i][1] << 8) | sand[i][2];
+  const pick = (v: number): C => {
+    const i = Math.floor(v);
+    return c(Math.max(0, Math.min(9, i + (v - i > bay(px, py) ? 1 : 0))));
+  };
+  const x = px / w;
+  const horizon = h * 0.6;
+  // (dune behind dune: each its crest, lit on its back, violet in its lee)
+  for (let k = 3; k >= 0; k--) {
+    const at = horizon + (3 - k) * 0 + [92, 56, 26, 4][k === 3 ? 0 : k === 2 ? 1 : k === 1 ? 2 : 3];
+    const top = at - 26 * vn(x * (1.4 + k * 0.7) + k * 7, k, 231) - 10 * vn(x * 5 + k, k, 232);
+    if (py < top) continue;
+    const lee = vn(x * 3.2 + k * 3 + (py - top) * 0.012, k * 3, 233) > 0.56 && py - top > 3;
+    return lee ? pick(1.6 + 0.6 * (3 - k) * 0.4) : pick(py - top < 2 ? 9 : 6.2 + 1.2 * vn(x * 9, py / 9, 234) + (3 - k) * 0.4);
+  }
+  const d = Math.hypot(px - w * 0.36, (py - h * 0.3) * 1);
+  if (d < 30) return 0xfffdf2;
+  if (d < 44) return pick(9);
+  const t = py / horizon;
+  return pick(9 - 3.2 * Math.max(0, t - 0.35) + (d < 120 ? (120 - d) / 90 : 0) - (1 - t) * 1.4);
 }

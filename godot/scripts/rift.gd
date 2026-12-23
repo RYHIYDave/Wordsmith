@@ -20,6 +20,20 @@ const DIR := "res://assets/rift/"
 const MOST := 7.5
 ## (picture pixels to a tile's length stood upright)
 const UP := 39.0
+## THE PLACES' LOOKS (assets/rift/<place>_ground, _window, _stands, _chest .png, <place>.json): what stands about in each ([its picture,
+## tiles from the middle]), what falls or blows there (`air`: which way it goes over the floor, tiles; how high it hangs, picture pixels;
+## how quick; its size; near and far), how much of the place runs in over the torn edge (`spill`), how the air shakes over it (`heat`),
+## what light it throws into a dark floor (`sun`), its edge's shade, its glow.
+const LOOKS := {
+	"mere": {
+		"stands": [["pine0", -4.0, -3.2], ["pine1", -5.0, -1.1], ["pine2", -2.7, -4.3], ["ice2", 0.7, -4.6], ["ice1", -4.4, 2.3], ["ice0", 4.0, -2.9], ["ice2", 4.4, -2.5]],
+		"air": {"wind": Vector2(1.1, -1.1), "high": 170.0, "fall": 1.0, "quick": 1.0, "long": 1.0, "near": Color(0.95, 0.97, 1.0), "far": Color(0.68, 0.75, 0.88)},
+		"spill": 0.0, "heat": 0.0, "sun": 0.8, "glow": Color(0.62, 0.72, 1.0)},
+	"dunes": {
+		"stands": [["stone0", -3.4, -3.5], ["stone2", 0.9, -4.7], ["stone3", -4.9, 1.3], ["stone1", 4.5, -2.2]],
+		"air": {"wind": Vector2(6.5, -1.6), "high": 60.0, "fall": 0.25, "quick": 2.6, "long": 5.0, "near": Color(1.0, 0.93, 0.72), "far": Color(0.85, 0.66, 0.42)},
+		"spill": 1.0, "heat": 1.0, "sun": 1.0, "glow": Color(1.0, 0.86, 0.6)},
+}
 const FLAPS := 30
 const FLAP_STEPS := 9
 const FLAKES := 420
@@ -44,6 +58,8 @@ const GROUND_SHADER := "shader_type canvas_item;\n" + RIM_FN + """
 uniform sampler2D place : filter_nearest, repeat_disable;
 uniform sampler2D grain : filter_linear, repeat_enable;
 uniform vec2 place_size = vec2(780.0, 390.0);
+uniform float spill = 0.0;
+uniform float heat = 0.0;
 varying vec2 at;
 void vertex() { VERTEX *= clamp((R + 2.3) / 9.4, 0.0, 1.0); at = VERTEX; }
 void fragment() {
@@ -56,7 +72,9 @@ void fragment() {
 	float lip = 0.13 + max(0.0, g1) * 0.9;
 	vec4 c = vec4(0.0);
 	if (e < 0.0) {
-		c = texture(place, p / place_size + 0.5);
+		// (the air shaking over hot ground)
+		vec2 hp = p + heat * vec2(floor(1.6 * sin(p.y * 0.11 + TIME * 4.0) + 0.5), 0.0);
+		c = texture(place, hp / place_size + 0.5);
 		// (the page lies over the other place: its edge's shade on the ice, deeper under the side the light comes from)
 		vec2 q = w + vec2(-0.16, -0.62);
 		float over = length(q) - rim(atan(q.y, q.x)) + g2 * 0.42;
@@ -76,6 +94,17 @@ void fragment() {
 		float o = e - lip;
 		if (o < bleed) c = vec4(0.055, 0.05, 0.085, o < bleed * 0.6 ? 0.94 : 0.62);
 		else c = vec4(0.05, 0.02, 0.06, 0.42 * floor(4.0 * smoothstep(1.25, 0.0, o) + 0.5) / 4.0);
+	}
+	if (spill > 0.0 && e > -0.12) {
+		// (the place running out over the torn edge: sand in tongues, crawling)
+		float a = atan(w.y, w.x);
+		float tongue = texture(grain, vec2(a * 1.9, d * 0.10 - TIME * 0.035)).r;
+		float far = (tongue - 0.47) * 6.5;
+		if (e < far) {
+			float line = texture(grain, vec2(a * 7.0, d * 0.5 - TIME * 0.16)).r;
+			c = vec4(mix(vec3(0.70, 0.47, 0.36), vec3(0.93, 0.78, 0.51), step(0.44, line + 0.25 * (1.0 - e / max(far, 0.01)))), 1.0);
+			if (far - e < 0.05) c.rgb = vec3(0.45, 0.32, 0.41);
+		}
 	}
 	COLOR = c;
 }
@@ -137,17 +166,24 @@ void fragment() {
 """
 ## THE SNOW: each flake VERTEX (where in the circle, tiles), UV (its corner), COLOR (its own numbers).
 const SNOW_SHADER := "shader_type canvas_item;\n" + RIM_FN + """
+uniform vec2 wind = vec2(1.1, -1.1);
+uniform float high_most = 170.0;
+uniform float falls = 1.0;
+uniform float quick = 1.0;
+uniform float long = 1.0;
+uniform vec3 near_tint : source_color;
+uniform vec3 far_tint : source_color;
 varying vec4 tint;
 void vertex() {
 	vec2 w = VERTEX;
-	float fall = fract(COLOR.r + TIME * (0.16 + 0.22 * COLOR.g));
-	float high = (1.0 - fall) * 170.0;
-	w += vec2(0.7, -0.7) * (fall - 0.5) * 1.6 + 0.1 * vec2(sin(TIME * 2.0 + COLOR.b * 40.0), cos(TIME * 1.7 + COLOR.b * 30.0));
+	float fall = fract(COLOR.r + TIME * quick * (0.16 + 0.22 * COLOR.g));
+	float high = mix(COLOR.b, 1.0 - fall, falls) * high_most;
+	w += wind * (fall - 0.5) + 0.1 * vec2(sin(TIME * 2.0 + COLOR.b * 40.0), cos(TIME * 1.7 + COLOR.b * 30.0));
 	float size = COLOR.g > 0.93 ? 4.0 : (COLOR.g > 0.5 ? 3.0 : 2.0);
 	bool in_it = length(w) < rim(atan(w.y, w.x)) - 0.25;
 	vec2 p = vec2((w.x - w.y) * 32.0, (w.x + w.y) * 16.0 - high);
-	VERTEX = floor(p) + (in_it ? UV * size : vec2(0.0));
-	tint = vec4(COLOR.g > 0.5 ? vec3(0.95, 0.97, 1.0) : vec3(0.68, 0.75, 0.88), smoothstep(0.0, 0.12, fall));
+	VERTEX = floor(p) + (in_it ? UV * vec2(size * long, size) : vec2(0.0));
+	tint = vec4(COLOR.g > 0.5 ? near_tint : far_tint, smoothstep(0.0, 0.12, fall) * (1.0 - (1.0 - falls) * smoothstep(0.85, 1.0, fall)));
 }
 void fragment() { COLOR = tint; }
 """
@@ -161,6 +197,8 @@ var R := 5.0:
 		R = clampf(v, 0.0, MOST)
 		_sized()
 var seed_n := 1.0
+## Which of LOOKS shows through.
+var place := "mere"
 var _mats: Array = []
 var _ground: Polygon2D
 var _flaps: MeshInstance2D
@@ -207,7 +245,10 @@ func tear(M, at: Vector2, r: float) -> void:
 	var half := 9.4 * sqrt(2.0) * Vector2(32, 16)
 	_ground.polygon = PackedVector2Array([-half, Vector2(half.x, -half.y), half, Vector2(-half.x, half.y)])
 	var gm := shader("ground", GROUND_SHADER)
-	gm.set_shader_parameter("place", load(DIR + "mere_ground.png"))
+	gm.set_shader_parameter("place", load(DIR + place + "_ground.png"))
+	var L: Dictionary = LOOKS[place]
+	gm.set_shader_parameter("spill", L["spill"])
+	gm.set_shader_parameter("heat", L["heat"])
 	gm.set_shader_parameter("grain", grain())
 	_ground.material = gm
 	add_child(_ground)
@@ -220,7 +261,10 @@ func tear(M, at: Vector2, r: float) -> void:
 	add_child(_flaps)
 	_snow = MeshInstance2D.new()
 	_snow.mesh = _snow_mesh()
-	_snow.material = shader("snow", SNOW_SHADER)
+	var sm := shader("snow", SNOW_SHADER)
+	for q in [["wind", "wind"], ["high_most", "high"], ["falls", "fall"], ["quick", "quick"], ["long", "long"], ["near_tint", "near"], ["far_tint", "far"]]:
+		sm.set_shader_parameter(q[0], L["air"][q[1]])
+	_snow.material = sm
 	_snow.z_index = 48
 	add_child(_snow)
 	# (their points are the shaders' to place: always drawn while the circle may be seen)
@@ -258,6 +302,11 @@ func _sized() -> void:
 
 
 func _process(dt: float) -> void:
+	# (its own light, thrown into a dark floor: look.gd spot, a hole in the dark as wide as the circle)
+	if main != null and is_instance_valid(main) and main.look != null and R > 0.3:
+		var c := position / 2.0
+		for q in [1.75, 1.25]:
+			main.look.spot(c, R * 22.6 * q, LOOKS[place]["sun"])
 	if _surges.is_empty():
 		return
 	for g in _surges:
@@ -325,11 +374,11 @@ func rim_at(a: float) -> float:
 	return R + minf(R * 0.12, 1.0) * (0.34 * sin(a * 5.0 + seed_n) + 0.24 * sin(a * 11.0 + seed_n * 2.3) + 0.15 * sin(a * 23.0 + seed_n * 4.1))
 
 
-## What stands about in the other place: pines at its far side, blocks of ice. Seen only while the circle reaches them.
+## What stands about in the other place, at its far side. Seen only while the circle reaches them.
 func _stand_things() -> void:
-	var J: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "mere.json"))
-	var tex: Texture2D = load(DIR + "mere_stands.png")
-	for q in [["pine0", -4.0, -3.2], ["pine1", -5.0, -1.1], ["pine2", -2.7, -4.3], ["ice2", 0.7, -4.6], ["ice1", -4.4, 2.3], ["ice0", 4.0, -2.9], ["ice2", 4.4, -2.5]]:
+	var J: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + place + ".json"))
+	var tex: Texture2D = load(DIR + place + "_stands.png")
+	for q in LOOKS[place]["stands"]:
 		var b: Array = J["stands"][q[0]]
 		var s := Sprite2D.new()
 		s.texture = tex
@@ -448,8 +497,10 @@ class Rip extends Node2D:
 	var _win: Texture2D
 	var _halo: Node2D
 
+	var place := "mere"
+
 	func _ready() -> void:
-		_win = load("res://assets/rift/mere_window.png")
+		_win = load("res://assets/rift/%s_window.png" % place)
 		texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
 		_halo = Node2D.new()
 		_halo.show_behind_parent = true
@@ -532,7 +583,7 @@ class Rip extends Node2D:
 				preload("res://scripts/pixel_font.gd").draw(self, char(65 + (i * 5) % 26), -3.0, -4.0, Color(INK, fade), {"shadow": Color(PAPER[0], fade * 0.8)})
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			else:
-				draw_rect(Rect2(p.floor(), Vector2(3, 3) if own > 0.4 else Vector2(2, 2)), Color(0.95, 0.97, 1.0, fade))
+				draw_rect(Rect2(p.floor(), Vector2(3, 3) if own > 0.4 else Vector2(2, 2)), Color(LOOKS[place]["air"]["near"], fade))
 
 	func _quad(a: Vector2, b: Vector2, c: Vector2, d: Vector2, col: Color) -> void:
 		draw_primitive(PackedVector2Array([a, b, c, d]), PackedColorArray([col, col, col, col]), PackedVector2Array())
@@ -544,7 +595,7 @@ class Rip extends Node2D:
 
 	func _draw_halo() -> void:
 		var tex: Texture2D = preload("res://scripts/figure_glow.gd").tex()
-		var c := Color(0.62, 0.72, 1.0, glow * (0.85 + 0.15 * sin(t * 2.6)))
+		var c := Color(LOOKS[place]["glow"], glow * (0.85 + 0.15 * sin(t * 2.6)))
 		var size := Vector2(wide + tall * 1.1 + 40.0, tall * 1.6 + 40.0)
 		_halo.draw_texture_rect(tex, Rect2(Vector2(0, -off - tall * 0.5) - size / 2.0, size), false, c)
 		# (and on the floor under it)

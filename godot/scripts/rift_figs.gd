@@ -10,8 +10,15 @@ const SHADER := """shader_type canvas_item;
 // size on the screen, and which way it comes)
 uniform vec4 gate = vec4(0.0);
 uniform float way = 0.0;
+// (THE CROWD ROUND HIM: where he stands on the screen; the paper of those near him darkens to a cold wash, the more the nearer)
+uniform vec2 him = vec2(-99999.0);
 varying vec2 at;
-void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+varying float wash;
+void vertex() {
+	at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+	vec2 q = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xy - him;
+	wash = 1.0 - smoothstep(0.7, 3.4, length(q * vec2(1.0, 2.0)) / 45.25);
+}
 void fragment() {
 	int t = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
 	vec4 c = vec4(0.0);
@@ -20,6 +27,10 @@ void fragment() {
 	else if (t == 3) c = vec4(0.69, 0.753, 0.855, 1.0);
 	else if (t == 4) c = vec4(0.98, 0.976, 0.957, 1.0);
 	else if (t == 5) c = vec4(1.0, 0.2, 0.17, 1.0);
+	if (t >= 3 && t <= 4) {
+		float w = floor(wash * 5.0 + 0.5) / 5.0;
+		c.rgb = mix(c.rgb, t == 4 ? vec3(0.44, 0.50, 0.63) : vec3(0.27, 0.31, 0.44), w);
+	}
 	if (way != 0.0) {
 		vec2 q = (at - gate.xy) / gate.zw;
 		if (q.x * way < 0.35 && dot(q, q) > 1.0) c.a = 0.0;

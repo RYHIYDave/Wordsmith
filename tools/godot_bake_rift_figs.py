@@ -10,16 +10,24 @@ import gzip, json, os, sys
 import numpy as np
 from PIL import Image, ImageDraw
 
-G = 'godot/assets/monsters/'
+GM = 'godot/assets/monsters/'
+GD = 'godot/assets/dunefolk/'
 OUT = 'godot/assets/rift/'
-PAD = 3
+PAD = 4
 SIDE = 2048
 # name: (from, lists file, lists kept, outline in dots, how much fog is let go)
 FIGS = {
-    'riftwolf': ('mistwolf', 'lists.json', ['idle', 'walk', 'attack', 'die', 'reel'], 2, 0),
-    'riftbones': ('skeleton', 'lists.json', ['idle', 'walk', 'attack', 'die'], 2, 0),
-    'riftdeer': ('deer', 'lists.json', ['idle', 'walk', 'attack', 'die', 'reel'], 2, 0),
-    'riftbrute': ('brute4', 'brute4_lists.json', None, 2, 0),
+    'riftwolf': ('mistwolf', 'lists.json', ['idle', 'walk', 'attack', 'die', 'reel'], 3, 0),
+    'riftbones': ('skeleton', 'lists.json', ['idle', 'walk', 'attack', 'die'], 3, 0),
+    'riftdeer': ('deer', 'lists.json', ['idle', 'walk', 'attack', 'die', 'reel'], 3, 0),
+    'riftbrute': ('brute4', 'brute4_lists.json', None, 3, 0),
+    # (the open dunes' six: assets/dunefolk, art/desert-monsters)
+    'riftjackal': ('dune_jackal', 'lists.json', None, 3, 0),
+    'riftdevil': ('dune_devil', 'lists.json', None, 3, 0),
+    'riftgrub': ('dune_grub', 'lists.json', None, 3, 0),
+    'riftraider': ('dune_raider', 'lists.json', None, 3, 0),
+    'riftarcher': ('dune_archer', 'lists.json', None, 3, 0),
+    'riftgiant': ('dune_giant', 'lists.json', None, 3, 0),
     'winterwolf': ('mistwolf', 'lists.json', ['idle', 'walk', 'attack', 'die', 'reel', 'howl', 'lunge'], 3, 0.42),
 }
 # (which of a list's pictures are kept, the ones between shown as the last kept: every `n`th, but all from frame a to b)
@@ -61,6 +69,9 @@ def ink(a, cuts, line, fog):
         # (fog is dots with gaps between: where they stand thick it is body, its gaps filled; where they are thin it is let go)
         thick = near(solid, 3)
         solid = grow(near(thick > fog, 2) > 0.55, 1) & (thick > fog * 0.8)
+    else:
+        # (loose dust round it let go: outlined, each grain would be a blot)
+        solid &= near(solid, 2) > 0.26
     L = np.where(a[..., 3] > 118, lum(a), 1e3)
     t = np.zeros(L.shape, np.uint8)
     t[solid] = 4
@@ -77,6 +88,7 @@ def ink(a, cuts, line, fog):
 
 def bake(name):
     src, lists_file, keep, line, fog = FIGS[name]
+    G = GD if src.startswith('dune_') else GM
     j = json.load(open(G + src + '.json'))
     info = json.load(open(G + lists_file))
     info = info.get(src, info)
@@ -169,7 +181,8 @@ def bake(name):
 
 
 # (how much of each is ink, thinned ink, paper in shade: of a hundred dots)
-CUTS = {'riftwolf': (15, 30, 52), 'winterwolf': (13, 26, 48), 'riftbones': (24, 34, 50), 'riftdeer': (24, 36, 58), 'riftbrute': (23, 36, 58)}
+CUTS = {'riftwolf': (15, 30, 52), 'winterwolf': (13, 26, 48), 'riftbones': (24, 34, 50), 'riftdeer': (24, 36, 58), 'riftbrute': (23, 36, 58),
+        'riftjackal': (20, 32, 54), 'riftdevil': (16, 30, 54), 'riftgrub': (20, 32, 54), 'riftraider': (24, 36, 56), 'riftarcher': (24, 36, 56), 'riftgiant': (18, 32, 56)}
 TONE = np.array([[24, 36, 54], [11, 10, 20], [44, 46, 72], [176, 192, 218], [250, 249, 244], [255, 52, 44]], np.uint8)
 
 if __name__ == '__main__':
@@ -182,7 +195,7 @@ if __name__ == '__main__':
         o, boxes = bake(name)
         by = {tuple(o['at'][i:i + 3]): o['at'][i + 3] for i in range(0, len(o['at']), 4)}
         for li, l in enumerate(o['lists']['lists']):
-            for side in ((0, 1, 2) if l['name'] == 'walk' else (0,)):
+            for side in ((0, 1) if l['name'] == 'walk' else (0,)):
                 n = o['lens'][side][li] if side < len(o['lens']) else 0
                 if not n:
                     continue

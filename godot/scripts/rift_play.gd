@@ -29,6 +29,12 @@ const TOUCH := 1.25
 const OPEN := 6.2
 const OPEN_IN := 0.5
 const SHUT := 0.3
+## (and so much more by HARD seconds: the longer it is held the harder it pulls)
+const SHUT_MORE := 0.3
+const HARD := 25.0
+## (between two waves, once no more than FEW of the last are left: it draws in meanwhile)
+const LULL := 1.4
+const FEW := 4
 const MOST := 7.5
 const GIVES := {"small": 0.2, "big": 0.4, "rare": 0.8}
 const GONE := 0.9
@@ -41,14 +47,15 @@ const CHIEF_XP := 6.0
 const HEAR := 13.0
 ## (seconds of its guardian's fall seen before it goes to ink)
 const FALLS := 1.0
-const LINE := "A tear in the page. It is cold in there."
 
 ## THE PLACES THAT CAN SHOW THROUGH, one entry each: `on` the floors it opens on (empty: any); `kinds` what comes out: the game's kind and
 ## the floor whose file has its numbers, the figure it is drawn as, how many of a wave, how strong beside a plain one of the floor's
 ## (life, blow), how far it stands off its neighbour, what its death gives; `rare` the same, one a wave; `chief` its guardian.
 const PLACES := {
 	"mere": {
-		"on": [],
+		"on": [6, 7, 8, 10, 11, 12, 13, 14, 15],
+		"line": "A tear in the page. It is cold in there.",
+		"films": ["wolf", "deer", "brute", "skeleton"],
 		"kinds": [
 			{"kind": "wolf", "of": "floor9", "fig": "riftwolf", "n": 18, "life": 0.45, "dmg": 0.45, "wide": 0.95, "gives": "small"},
 			{"kind": "skeleton", "of": "floor1v4", "fig": "riftbones", "n": 10, "life": 0.45, "dmg": 0.45, "wide": 0.8, "gives": "small"},
@@ -60,12 +67,32 @@ const PLACES := {
 			"def": {"kind": "winterwolf", "name": "The Winter Wolf", "life": 320, "dmgMin": 14, "dmgMax": 20, "speed": 2.4, "radius": 0.9, "range": 2.4,
 				"windup": 0.66, "cooldown": 1.6, "xp": 240, "ranged": false, "projSpeed": 0, "keepMax": 0, "element": "phys", "aoe": 0, "size": "boss"}},
 	},
+	# (the open dunes, torn into the dark and the green: its six, art/desert-monsters)
+	"dunes": {
+		"on": [2, 3, 4, 5, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+		"line": "A tear in the page. The heat pours out of it.",
+		"films": ["devil"],
+		"kinds": [
+			{"kind": "dune_jackal", "fig": "riftjackal", "n": 14, "life": 0.45, "dmg": 0.4, "wide": 0.95, "gives": "small"},
+			{"kind": "dune_raider", "fig": "riftraider", "n": 9, "life": 0.6, "dmg": 0.6, "wide": 0.95, "gives": "small"},
+			{"kind": "dune_grub", "fig": "riftgrub", "n": 5, "life": 0.5, "dmg": 0.55, "wide": 0.95, "gives": "small"},
+			{"kind": "dune_archer", "fig": "riftarcher", "n": 5, "life": 0.5, "dmg": 0.5, "wide": 0.95, "gives": "small"},
+			{"kind": "dune_devil", "fig": "riftdevil", "n": 2, "life": 1.4, "dmg": 0.6, "wide": 1.2, "gives": "big"},
+		],
+		"rare": {"kind": "dune_raider", "fig": "riftraider", "n": 1, "life": 4.0, "dmg": 1.0, "wide": 1.3, "gives": "rare", "name": "Raider Captain", "look": 1.35},
+		"chief": {"kind": "dune_giant", "fig": "riftgiant", "life": 24.0, "dmg": 1.9, "wide": 2.2, "gives": "rare", "name": "The Sand Giant", "speed": 1.35},
+	},
 }
+const Dunefolk := preload("res://scripts/dunefolk/folk.gd")
+## (what a kind of no floor's file starts from: its own body and pace over it, dunefolk/folk.gd OWN)
+const PLAIN_DEF := {"life": 20, "dmgMin": 5, "dmgMax": 8, "speed": 3.0, "radius": 0.3, "range": 1.2, "windup": 0.5, "cooldown": 1.2, "xp": 6, "ranged": false,
+	"projSpeed": 0, "keepMax": 0, "element": "phys", "aoe": 0, "size": "small"}
 
 ## (for its checks and films: it is on this visit for sure; and where)
 static var sure := false
 static var at_for := Vector2.INF
 static var hold_for := HOLD
+static var place_for := ""
 
 var main
 var map: FloorMap
@@ -106,6 +133,10 @@ var _wind: AudioStreamPlayer
 var _rng := RandomNumberGenerator.new()
 var _rustle := 0.0
 var _thin := 0.0
+var _lull := LULL
+var _second := false
+var _strip: Strip = null
+var _him: Him = null
 var _warmed := false
 
 
@@ -128,7 +159,7 @@ func lay(mdata: Dictionary, seed: int) -> bool:
 	var can: Array = PLACES.keys().filter(func(k): return (PLACES[k]["on"] as Array).is_empty() or (PLACES[k]["on"] as Array).has(int(map.depth)))
 	if can.is_empty():
 		return false
-	place = can[_rng.randi_range(0, can.size() - 1)]
+	place = place_for if place_for != "" else can[_rng.randi_range(0, can.size() - 1)]
 	P = PLACES[place]
 	var got = at_for if at_for != Vector2.INF else _spot(mdata)
 	if got == null:
@@ -145,6 +176,7 @@ func lay(mdata: Dictionary, seed: int) -> bool:
 			_plain[q[0]] = v[v.size() / 2]
 	phase = "shimmer"
 	rip = Look.Rip.new()
+	rip.place = place
 	rip.position = Iso.to_screen(at.x, at.y)
 	monsters.stands.add_child(rip)
 	_ink = Ink.new()
@@ -339,6 +371,39 @@ func _process(dt: float) -> void:
 	if look != null and is_instance_valid(look):
 		_ground()
 		_hold_in()
+	_seen_through()
+
+
+## The line said the first time he ever comes near one, in a place of its own: ink on a strip of the torn page, low in the middle.
+func _say(text: String) -> void:
+	_strip = Strip.new()
+	_strip.text = text
+	var l := CanvasLayer.new()
+	l.layer = 5
+	l.add_child(_strip)
+	add_child(l)
+
+
+## Each frame while it is open: where he is, for the crowd's wash; his rim; how high each one's picture reaches, for its bar and name.
+func _seen_through() -> void:
+	var inside: bool = look != null and is_instance_valid(look) and hero.alive and hero.world.distance_to(at) < R()
+	if inside and _him == null:
+		_him = Him.new()
+		_him.hero = hero
+		hero.add_child(_him)
+	elif not inside and _him != null:
+		if is_instance_valid(_him):
+			_him.queue_free()
+		_him = null
+	if figs == null:
+		return
+	figs.mat().set_shader_parameter("him", hero.position)
+	for o in out:
+		var m = o["m"]
+		if is_instance_valid(m) and m._lit_f.has("offset"):
+			var top: float = -float(m._lit_f["offset"].y) * float(m._lit_f["scale"]) * m.look / 2.0
+			var had: float = float(m.get_meta("ink_top", top))
+			m.set_meta("ink_top", maxf(top, lerpf(had, top, 0.08)))
 
 
 func R() -> float:
@@ -366,7 +431,7 @@ func _shimmer() -> void:
 		figs = null
 	if d < 9.0 and not loot.rift_told:
 		loot.rift_told = true
-		loot.say(LINE, Color("#e8eefc"))
+		_say(P["line"])
 	if hero.alive and d < TOUCH and figs != null and figs.whole():
 		_to("ripping")
 		_play("page_turn", -1.0, 0.55)
@@ -383,6 +448,7 @@ func _ripping() -> void:
 		rip.curl = lerpf(21.0, 40.0, k)
 		return
 	look = Look.new()
+	look.place = place
 	look.tear(main, at, 0.4)
 	_ink.wind_t = 0.0
 	hero.kick(12.0)
@@ -393,7 +459,7 @@ func _ripping() -> void:
 	if hero.props != null and is_instance_valid(hero.props):
 		hero.props.strike(at, OPEN)
 	_make_defs()
-	monsters.perils.warm(_kinds_here() + ["wolf", "deer", "brute", "skeleton"])
+	monsters.perils.warm(_kinds_here() + P["films"])
 	_warmed = true
 	_fill()
 	_to("open")
@@ -437,7 +503,7 @@ func _open(dt: float) -> void:
 	# (what the kills have given runs out quickly; all the while it draws shut)
 	var give := minf(_owed, 3.2 * dt)
 	_owed -= give
-	look.R = minf(MOST, look.R + give - SHUT * dt)
+	look.R = minf(MOST, look.R + give - pull() * dt)
 	look.strain(clampf((OPEN - look.R) / 5.0, 0.0, 1.0) * (0.35 if give > 0.0 else 1.0), clampf((2.6 - look.R) / 1.4, 0.0, 1.0))
 	_rustle -= dt
 	if look.R < 3.6 and _rustle <= 0.0:
@@ -449,21 +515,34 @@ func _open(dt: float) -> void:
 	if held >= hold_for:
 		_call_chief()
 		return
-	if _queue.is_empty() and out.size() < 9:
-		_fill()
+	if _queue.is_empty() and out.size() <= FEW:
+		_lull -= dt
+		if _lull <= 0.0:
+			_lull = LULL
+			_fill()
+	# (in its last ten seconds a second of the great ones)
+	if not _second and held > hold_for - 10.0:
+		_second = true
+		_queue.push_front(P["rare"])
 	_come_out(dt)
 
 
 # --- what comes out ---
 
 func _make_defs() -> void:
-	for q in (P["kinds"] as Array) + [P["rare"]]:
+	for q in (P["kinds"] as Array) + [P["rare"], P["chief"]]:
 		var kind: String = q["kind"]
-		if not monsters._defs.has(kind):
+		if q.has("def"):
+			monsters._defs[kind] = q["def"]
+		elif Dunefolk.is_one(kind):
+			var W: Dictionary = PLAIN_DEF.duplicate()
+			W.merge(Dunefolk.OWN[kind], true)
+			W["kind"] = kind
+			monsters._defs[kind] = W
+		elif not monsters._defs.has(kind):
 			var D: Dictionary = JSON.parse_string(preload("res://scripts/packed.gd").text("res://assets/%s/monsters.json" % q["of"]))
 			monsters._defs[kind] = D["defs"][kind]
 			_defs_put.append(kind)
-	monsters._defs["winterwolf"] = P["chief"]["def"]
 
 
 func _kinds_here() -> Array:
@@ -499,6 +578,11 @@ func _come_out(dt: float) -> void:
 		_queue.pop_front()
 
 
+## How hard it draws shut now, tiles a second.
+func pull() -> float:
+	return SHUT + SHUT_MORE * clampf(held / HARD, 0.0, 1.0)
+
+
 ## How many may be on their feet: AT_ONCE on the whole circle, fewer as it draws in, so that the ice and its edge are seen to the last.
 func _most() -> int:
 	return AT_ONCE if phase == "chief" else clampi(roundi(AT_ONCE * pow(R() / OPEN, 1.25)), 4, AT_ONCE)
@@ -528,7 +612,7 @@ func _make(q: Dictionary, p: Vector2):
 	var rare: bool = q["gives"] == "rare"
 	# (no `xp`: the game's own mark of one that was called up, which leaves nothing)
 	var d := {"kind": kind, "x": p.x, "y": p.y, "fx": way.x, "fy": way.y, "r": float(D["radius"]), "life": life, "maxLife": life, "dmgMin": dmg, "dmgMax": dmg * 1.4,
-		"speed": float(D["speed"]), "packId": 991000, "boss": false, "champion": false, "elite": rare, "words": [], "half": [], "carries": [],
+		"speed": float(q.get("speed", D["speed"])), "packId": 991000, "boss": false, "champion": false, "elite": rare, "words": [], "half": [], "carries": [],
 		"name": q.get("name", D.get("name", kind))}
 	var m = load("res://scripts/monster.gd").new()
 	m.mgr = monsters
@@ -540,10 +624,11 @@ func _make(q: Dictionary, p: Vector2):
 	monsters.stands.add_child(m)
 	monsters.list.append(m)
 	m._sprite.material = figs.mat()
+	m.look = float(q.get("look", 1.0))
 	if kind == "deer":
 		# (its bramble lane is floor 9's own, brown and green: here it fights with its antlers alone)
 		_no_lane(m)
-	if kind != "winterwolf":
+	if q != P["chief"]:
 		# (up over the edge)
 		m.arrive(0.0, 0.62)
 		m._arrive["opened"] = true
@@ -644,6 +729,7 @@ func _call_chief() -> void:
 			score = v
 			best = p
 	_gate = Look.Rip.new()
+	_gate.place = place
 	_gate.tall = 30.0
 	_gate.wide = 4.0
 	_gate.off = 0.0
@@ -671,7 +757,8 @@ func _chief(dt: float) -> void:
 			_play("gust", 0.0, 0.7)
 			var m = _make(P["chief"], g - way * 1.5)
 			m.xp = float(_plain["xp"]) * CHIEF_XP
-			m.h2.rift = self
+			if "rift" in m.h2:
+				m.h2.rift = self
 			m.face = way
 			m.state = "rise"
 			m._t = 9.0
@@ -777,6 +864,7 @@ func _sealing(dt: float) -> void:
 		_play("page_turn", 2.0, 0.8)
 		_play("frost", -1.0, 0.8)
 		_chest = Chest.new()
+		_chest.place = place
 		_chest.position = Iso.to_screen(at.x, at.y)
 		monsters.stands.add_child(_chest)
 		set_meta("sealed_at", t)
@@ -942,6 +1030,8 @@ func _hold_in() -> void:
 
 
 func _exit_tree() -> void:
+	if _him != null and is_instance_valid(_him):
+		_him.queue_free()
 	if figs != null:
 		figs.let_go()
 	for q in [rip, _gate, _chest]:
@@ -1082,7 +1172,7 @@ class Ink extends Node2D:
 				var r0 := maxf(0.2, r1 - (2.6 + 1.6 * u2) * (1.0 - k2))
 				var e := Vector2.from_angle(a2)
 				var up := Vector2(0, 10.0 + 30.0 * u2)
-				draw_line(Iso.to_screen(e.x * r0, e.y * r0) - up, Iso.to_screen(e.x * r1, e.y * r1) - up, Color(0.93, 0.96, 1.0, (1.0 - k2) * 0.8), 2.0 + 2.0 * (1.0 - k2))
+				draw_line(Iso.to_screen(e.x * r0, e.y * r0) - up, Iso.to_screen(e.x * r1, e.y * r1) - up, Color(Look.LOOKS[play.place]["air"]["near"], (1.0 - k2) * 0.8), 2.0 + 2.0 * (1.0 - k2))
 		if seal_t >= 0.0:
 			# (the line of light the page is sealed with)
 			var k3 := seal_t / 0.9
@@ -1097,14 +1187,15 @@ class Ink extends Node2D:
 
 ## THE CHEST OF ICE (assets/rift/mere_chest.png: shut, open), standing where the page was sealed.
 class Chest extends Node2D:
+	var place := "mere"
 	var open := false
 	var t := 0.0
 	var _tex: Texture2D
 	var _box: Array
 
 	func _ready() -> void:
-		_tex = load(DIR + "mere_chest.png")
-		_box = JSON.parse_string(FileAccess.get_file_as_string(DIR + "mere.json"))["chest"]
+		_tex = load(DIR + place + "_chest.png")
+		_box = JSON.parse_string(FileAccess.get_file_as_string(DIR + place + ".json"))["chest"]
 
 	func _process(dt: float) -> void:
 		t += dt
@@ -1127,3 +1218,96 @@ class Chest extends Node2D:
 				var s := roundf(sin(PI * k / 0.3) * 5.0)
 				draw_rect(Rect2(p - Vector2(s, 0.5), Vector2(s * 2, 1)), Color(1, 1, 1, 0.9))
 				draw_rect(Rect2(p - Vector2(0.5, s), Vector2(1, s * 2)), Color(1, 1, 1, 0.9))
+
+
+## THE STRIP: the line's own place, a torn strip of the page low in the middle of the screen, ink on it; up in a moment, and gone.
+class Strip extends Control:
+	const PixelFont := preload("res://scripts/pixel_font.gd")
+	const LONG := 4.5
+	var text := ""
+	var t := 0.0
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(dt: float) -> void:
+		t += dt
+		queue_redraw()
+		if t > LONG:
+			get_parent().queue_free()
+
+	func _draw() -> void:
+		var a := minf(1.0, t / 0.25) * clampf((LONG - t) / 0.6, 0.0, 1.0)
+		var v := get_viewport_rect().size
+		var w := PixelFont.width(text) * 2.0 + 44.0
+		var x := roundf((v.x - w) / 2.0)
+		var y := roundf(v.y * 0.70)
+		var pts := PackedVector2Array()
+		for i in 15:
+			pts.append(Vector2(x + w * i / 14.0, y + 3.0 * sin(i * 2.7)))
+		for i in 15:
+			pts.append(Vector2(x + w * (14 - i) / 14.0 + 5.0 * sin(i * 1.3), y + 34.0 + 4.0 * sin(i * 3.9)))
+		var low := PackedVector2Array()
+		for p in pts:
+			low.append(p + Vector2(2, 4))
+		draw_colored_polygon(low, Color(0.04, 0.04, 0.08, 0.7 * a))
+		draw_colored_polygon(pts, Color(0.97, 0.95, 0.90, a))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+		PixelFont.draw(self, text, v.x / 4.0, y / 2.0 + 5.0, Color(0.06, 0.05, 0.1, a), {"align": "center"})
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## HIS RIM: a clean cyan line round him, over whoever stands before him, so that he is never lost in the crowd.
+class Him extends Node2D:
+	const CODE := """shader_type canvas_item;
+uniform vec4 part = vec4(0.0, 0.0, 1.0, 1.0);
+float solid(sampler2D t, vec2 u) {
+	return all(greaterThanEqual(u, part.xy)) && all(lessThanEqual(u, part.zw)) ? step(0.5, texture(t, u).a) : 0.0;
+}
+void fragment() {
+	vec2 px = TEXTURE_PIXEL_SIZE;
+	float me = solid(TEXTURE, UV);
+	float by = 0.0;
+	for (int i = 0; i < 8; i++) {
+		float a = float(i) * 0.7853982;
+		by = max(by, solid(TEXTURE, UV + vec2(cos(a), sin(a)) * px * 2.4));
+	}
+	COLOR = vec4(0.35, 0.95, 1.0, (1.0 - me) * by);
+}
+"""
+	static var _shader: Shader = null
+	var hero
+
+	func _ready() -> void:
+		if _shader == null:
+			_shader = Shader.new()
+			_shader.code = CODE
+		var m := ShaderMaterial.new()
+		m.shader = _shader
+		material = m
+		z_index = 47
+
+	func _process(_dt: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		var s: Sprite2D = hero._sprite
+		if s == null or s.texture == null or not s.visible:
+			return
+		var tex: Texture2D = s.texture
+		var part := Rect2(Vector2.ZERO, tex.get_size())
+		if tex is AtlasTexture:
+			part = tex.region
+			tex = tex.atlas
+		elif s.region_enabled:
+			part = s.region_rect
+		if tex == null:
+			return
+		var whole := tex.get_size()
+		material.set_shader_parameter("part", Vector4(part.position.x / whole.x, part.position.y / whole.y, part.end.x / whole.x, part.end.y / whole.y))
+		var at: Vector2 = s.offset - (part.size / 2.0 if s.centered else Vector2.ZERO)
+		draw_set_transform(s.position, s.rotation, s.scale)
+		var r := Rect2(at - Vector2(3, 3), part.size + Vector2(6, 6))
+		if s.flip_h:
+			r = Rect2(r.position + Vector2(r.size.x, 0), Vector2(-r.size.x, r.size.y))
+		draw_texture_rect_region(tex, r, part.grow(3.0))

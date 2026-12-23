@@ -77,6 +77,7 @@ func run(main, hero, d: String) -> void:
 	Play.sure = true
 	if part != "deal":
 		var where: String = M._arg("place") if M._arg("place") != "" else "floor8"
+		Play.place_for = M._arg("rift_place")
 		if M._arg("hold") != "":
 			Play.hold_for = float(M._arg("hold"))
 		await _go(where, 1)
