@@ -82,15 +82,17 @@ function cutOne(): Motion {
     at(17, low, { px: 15, pz: -13, yaw: 64, twist: 45, pitch: 10, bend: 19, side: -5 }, hold(13, 23, 23, 118, -14)),
     at(19.5, low, { px: 14, pz: -12, yaw: 68, twist: 47, pitch: 8, bend: 17, side: -4 }, hold(8, 21, 25, 143, -15)),
     at(22, low, { px: 13, pz: -11.4, yaw: 67, twist: 46, pitch: 8, bend: 15, side: -4 }, hold(6, 20, 26, 155, -17)),
+    // (there he stays, heaving for breath, till the next tap may come: 28 pictures at his own pace)
+    at(29, low, { px: 13, pz: -12.4, yaw: 68, twist: 47, pitch: 8, bend: 17, side: -4 }, hold(6, 20, 25, 156, -18)),
     // (nothing follows: the blade is lifted before him, over, and laid back into his guard)
-    at(25.5, { ...L(29, 1, 0, 0, 7, 6), ...B(-13, -2, 0, 46, -12, -12), px: 11, pz: -8, yaw: 42, twist: 30, pitch: 5, bend: 9 }, hold(19, 14, 33, 152, 34)),
-    at(28.5, { ...L(27, 1, 1.4, 0, 7, 6), ...B(-13, -2, 0, 30, -26, -20), px: 8, pz: -4.5, yaw: 12, twist: 10, pitch: 3, bend: 3 }, hold(23, 0, 38, 168, 76)),
-    at(32, { ...L(21, 1, 1, 0, 6, 5), ...B(-15, -2, 0.9, 10, -44, -34), px: 3, pz: -3.6, yaw: -22, twist: -16, pitch: 3, bend: 3 }, hold(8, -13, 34, 192, 32)),
-    at(36, GUARD, { wAz: 198 }),
+    at(32, { ...L(29, 1, 0, 0, 7, 6), ...B(-13, -2, 0, 46, -12, -12), px: 11, pz: -8, yaw: 42, twist: 30, pitch: 5, bend: 9 }, hold(19, 14, 33, 152, 34)),
+    at(34.5, { ...L(27, 1, 1.4, 0, 7, 6), ...B(-13, -2, 0, 30, -26, -20), px: 8, pz: -4.5, yaw: 12, twist: 10, pitch: 3, bend: 3 }, hold(23, 0, 38, 168, 76)),
+    at(38, { ...L(21, 1, 1, 0, 6, 5), ...B(-15, -2, 0.9, 10, -44, -34), px: 3, pz: -3.6, yaw: -22, twist: -16, pitch: 3, bend: 3 }, hold(8, -13, 34, 192, 32)),
+    at(42, GUARD, { wAz: 198 }),
   ], { hit: WM_HIT });
 }
 const ONE = cutOne();
-const END1 = poseAt(ONE, R, 22 * FR);
+const END1 = poseAt(ONE, R, 29 * FR);
 
 /** (his front foot in the second cut: its ball where the first cut stamped it, and he turns on it) */
 const PIV = (toes: number, turn: number, knee: number): P => ball(true, 31 - STEP + WU_STRIKE3.build.ball * cosd(8), 1 + WU_STRIKE3.build.stance + WU_STRIKE3.build.ball * sind(8), 0, toes, turn, knee);
@@ -112,13 +114,14 @@ function cutTwo(): Motion {
     at(14, up, { yaw: -43, twist: -36, pitch: -5, bend: -12, side: 5, pz: -0.4 }, hold(14, -14, 69, -118, 64)),
     at(17, up, { yaw: -45, twist: -36, pitch: -5, bend: -12, side: 4, px: 11, pz: -1.2 }, hold(8, -12, 68, -158, 46)),
     at(22, up, { yaw: -44, twist: -35, pitch: -4, bend: -11, side: 4, px: 10, pz: -2 }, hold(8, -12, 67, -160, 44)),
+    at(29, up, { yaw: -45, twist: -36, pitch: -4, bend: -10, side: 4, px: 9, pz: -3.2 }, hold(7, -12, 66, -161, 42)),
     // (nothing follows: it sinks behind his right shoulder and down into his guard)
-    at(28, { ...L(20, 1, 1.4, 0, 0, 2), ...B(-13, -4, 0, 16, -44, -32), px: 3, pz: -3, yaw: -42, twist: -32, pitch: 1, bend: 0 }, hold(-3, -15, 42, -162, 8)),
-    at(35, GUARD),
+    at(35, { ...L(20, 1, 1.4, 0, 0, 2), ...B(-13, -4, 0, 16, -44, -32), px: 3, pz: -3, yaw: -42, twist: -32, pitch: 1, bend: 0 }, hold(-3, -15, 42, -162, 8)),
+    at(42, GUARD),
   ], { hit: WM_HIT });
 }
 const TWO = cutTwo();
-const END2 = poseAt(TWO, R, 22 * FR);
+const END2 = poseAt(TWO, R, 29 * FR);
 
 function cutThree(): Motion {
   // (up on his toes, his back a bow, the blade hung down behind it: there he hangs)
@@ -136,9 +139,9 @@ function cutThree(): Motion {
     at(12, down, { pz: -18.5, bend: 33, px: 14 }, hold(37, -6, 19, 10, -31)),
     at(16, down, { pz: -18, bend: 31, px: 14 }, hold(37, -6, 19.4, 10, -31.5)),
     // (heaved free, drawn back low past his right side, and he rises into his guard)
-    at(21, down, { ...B(-14, -2, 0, 44, -16, -10), px: 9, pz: -14, yaw: -16, twist: -10, pitch: 14, bend: 24, faceUp: -4 }, hold(21, -14, 25, -40, -14)),
-    at(26, { ...L(23, 1, 1.4, 0, 5, 5), ...B(-16, -2, 0, 16, -44, -32), px: 2, pz: -7, yaw: -36, twist: -26, pitch: 7, bend: 11 }, hold(3, -17, 26, -112, -24)),
-    at(32, GUARD),
+    at(20, down, { ...B(-14, -2, 0, 44, -16, -10), px: 9, pz: -14, yaw: -16, twist: -10, pitch: 14, bend: 24, faceUp: -4 }, hold(21, -14, 25, -40, -14)),
+    at(24.5, { ...L(23, 1, 1.4, 0, 5, 5), ...B(-16, -2, 0, 16, -44, -32), px: 2, pz: -7, yaw: -36, twist: -26, pitch: 7, bend: 11 }, hold(3, -17, 26, -112, -24)),
+    at(29, GUARD),
   ], { hit: WM_HIT });
 }
 const THREE = cutThree();
@@ -359,3 +362,10 @@ for (const m of Object.values(WM_MOVES)) {
   let sway: ((t: number) => Sway) | undefined;
   WM_AROUND.set(m, (t) => ({ sway: (sway ??= swayOf(m))(t), ...(m === WM_FALL && t >= WM_STUCK.from - 1e-6 ? { stuck: { grip: WM_STUCK.grip, point: [0, 0, -1] as V3 } } : {}) }));
 }
+
+/** When a move is swept (seconds, from and to): its blow and the picture after it; the turning ones for as long as they turn. */
+export const WM_SWEPT: Readonly<Record<string, readonly [number, number]>> = {
+  [WM_CUT1.name]: [9 * FR, 11 * FR], [WM_CUT2.name]: [9 * FR, 11 * FR], [WM_CUT3.name]: [9 * FR, 11 * FR], [WM_WHIRL1.name]: [5 * FR, 11 * FR], [WM_WHIRLWIND.name]: [0, 9],
+};
+/** How many pictures a second his rests are painted at (godot/scripts/warrior_moves.gd plays them so). */
+export const WM_REST_FPS = 20;

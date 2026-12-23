@@ -4,11 +4,16 @@
 ## tools/warrior_anew_bake.mjs (assets/heroes/<group>-anew, assets/monsters/reflection*_anew), tools/warrior_anew_fx.ts (warrior_fx_anew).
 extends RefCounted
 
+const Moves := preload("res://scripts/warrior_moves.gd")
+
 static var ON := false
 
 
 ## The group of pictures a hero's group is read from (baked_hero.gd; `cls`, of a group of several heroes, which).
 static func group(g: String, cls := "") -> String:
+	# (THE WARRIOR MOVES ANEW, its own switch: his great sword's groups, painted anew too)
+	if Moves.ON and g in Moves.SWORDS:
+		return g + "-moves"
 	return g + "-anew" if ON and (g == "warrior" or g.begins_with("warrior-") or (g == "cards" and cls == "warrior")) else g
 
 

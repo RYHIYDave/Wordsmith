@@ -511,6 +511,14 @@ var _t := 0.0
 ## (ATTACK SPEED, words.gd ATTACK_SPEED: the greatsword Warrior's pictures' times, clips.json; and the pace his Whirl or Whirlwind
 ## is played at, as it was begun)
 var _clips_gs := {}
+## THE WARRIOR MOVES ANEW (warrior_moves.gd, its switch off): which of his new pictures is shown. Only `_anew()` lets it be asked.
+const Moves := preload("res://scripts/warrior_moves.gd")
+var moves := Moves.new()
+
+
+func _anew() -> bool:
+	return Moves.ON and Moves.of(self)
+
 var _spin_k := 1.0
 ## the attack he is in: "", "strike", "whirl", "lunge", and how far into it
 var _act := ""
@@ -935,7 +943,7 @@ func _strike_follow() -> float:
 ## (ATTACK SPEED) The picture of his Strike now (heroes/kit.gd attack_frame): its wind-up's pictures squeezed or stretched so that its
 ## blow's picture (clips.json `hit`) is shown as the blow lands, the pictures after it at his pace.
 func _strike_frame() -> int:
-	var c = _clips_gs.get(str(_list))
+	var c = Moves.CLIP if Moves.ON and _anew() else _clips_gs.get(str(_list))
 	if c == null:
 		return int(_t * CLIP_FPS)
 	return Kit.attack_frame(c, _act_t, _strike_windup(), tap_pace())
@@ -1947,6 +1955,9 @@ func _process(dt: float) -> void:
 		if kit != null and kit.has_method("fall_alpha"):
 			_sprite.modulate.a = kit.fall_alpha(_down_for)
 			_show()
+		elif Moves.ON and _anew():
+			_sprite.modulate.a = Moves.fall_alpha(_down_for, stays_down)
+			_show()
 		if _down_for >= BACK_AFTER and not stays_down:
 			_back()
 		return
@@ -2129,8 +2140,13 @@ func _process(dt: float) -> void:
 		"strike":
 			if not _landed and _act_t >= _strike_windup():
 				_land_strike()
-			var done := (_strike_frame() if Words.ATTACK_SPEED else int(_t * CLIP_FPS)) >= art.count(_side, _list)
+			# (THE WARRIOR MOVES ANEW: a cut is over when today's swing in its place is; its way home is seen while he stands)
+			var cut_new := Moves.ON and _anew()
+			var done := (_strike_frame() if Words.ATTACK_SPEED else int(_t * CLIP_FPS)) >= (moves.ends if cut_new else art.count(_side, _list))
 			if done or (_landed and _act_t >= _strike_windup() + _strike_follow() and way != Vector2.ZERO):
+				if cut_new and way == Vector2.ZERO:
+					_t = float(_strike_frame()) / CLIP_FPS
+					_landing = true
 				_end_act()
 				can_walk = true
 		"whirl":
@@ -2145,6 +2161,10 @@ func _process(dt: float) -> void:
 			if _act_t >= (WHIRL1["hit"] + WHIRL1["follow"]) / _spin_k:
 				_end_act()
 				can_walk = true
+				# (THE WARRIOR MOVES ANEW: he catches himself, if he stands: any step or move cuts it)
+				if Moves.ON and _anew():
+					_t = _act_t * _spin_k
+					_landing = true
 
 	if kit != null:
 		kit.walked_way = way if can_walk else Vector2.ZERO
@@ -2169,7 +2189,7 @@ func _process(dt: float) -> void:
 			sfx.play(stp, -8.0 + float(STEP_DB.get(stp, 0.0)))
 	elif _act == "":
 		_step_in = 0.0
-		if _landing and int(_t * CLIP_FPS) < art.count(_side, LAND_LIST):
+		if _landing and int(_t * CLIP_FPS) < art.count(_side, _list if Moves.ON and _anew() else LAND_LIST):
 			pass
 		else:
 			_landing = false
@@ -2195,8 +2215,15 @@ func _begin_strike() -> void:
 	# (CHARGING in front: the lunge first: class_words.gd)
 	if cw != null:
 		cw.begin(0, world + face * 2.0)
+	var held_on := _act == "strike" or (_landing and _list in Moves.CUTS and int(_t * CLIP_FPS) < 32)
 	_start(BakedHero.ATTACK2 if combo and art.count(_side, BakedHero.ATTACK2) > 0 else BakedHero.ATTACK, "strike")
+	var stood := world
 	_slide(face * STRIKE["step"])
+	# (THE WARRIOR MOVES ANEW: which of the three cuts is seen; it changes nothing of what it does)
+	if Moves.ON and _anew():
+		moves.ends = Moves.TODAY[1 if _list == BakedHero.ATTACK2 else 0]
+		_list = moves.strike(held_on)
+		moves.step = Iso.to_screen(world.x, world.y) - Iso.to_screen(stood.x, stood.y)
 
 
 ## The blow lands (game.ts release, deliver): its words told, the hit made from where he has got to, the way he faces
@@ -2264,6 +2291,7 @@ func _begin_whirl1() -> void:
 	if cw != null:
 		cw.begin(1, world + face * 2.0)
 	_start(WHIRL_LIST, "whirl1")
+	moves.turn_begins(_side)
 
 
 ## Its cut (game.ts deliver, kind burst; blast): everything within its radius round him struck, as its words make it (TWIN: twice,
@@ -2313,6 +2341,7 @@ func _begin_whirl() -> void:
 	if cw != null:
 		cw.begin(1, world + face * 2.0)
 	_start(WHIRL_LIST, "whirl")
+	moves.turn_begins(_side)
 
 
 ## game.ts updateChannel: is it over (let go after its first cut, or run its length)? then its cut, if one is due; then
@@ -2350,6 +2379,9 @@ func _spin(dt: float, held: bool) -> void:
 		_spun += dt
 		if _spun >= _stopped_at + follow:
 			_end_act()
+			if Moves.ON and _anew():
+				_t = Moves.CATCH / CLIP_FPS
+				_landing = true
 		return
 	# (ABILITIES: MANA: it goes on while he has the mana for it, paid as it goes: game.ts updateChannel)
 	var by_m: bool = float(r1["mana"]) > 0.0
@@ -2891,6 +2923,8 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		# (A BUZZ WHEN HE IS HIT: the phone's, harder for a harder blow: hit_buzz.gd)
 		preload("res://scripts/hit_buzz.gd").hit(dmg, max_life, alive)
 	_flash = 0.15
+	if Moves.ON and _anew() and src != null and is_instance_valid(src):
+		moves.struck(self, world - src.world)
 	_tell({"t": "hit", "x": world.x, "y": world.y, "amount": dmg, "crit": false, "el": el, "onHero": true})
 	kick(minf(5.0, 1.0 + dmg / 8.0))
 	sfx.play("hurt", -6.0)
@@ -3570,6 +3604,8 @@ func _show() -> void:
 	var shown: BakedHero = art
 	if shown.count(side, _list) == 0:
 		shown = _town_moves(side, _list)
+	if Moves.ON and shown == art and _anew() and _show_anew(side):
+		return
 	var n := shown.count(side, _list)
 	if n == 0:
 		return
@@ -3596,6 +3632,38 @@ func _show() -> void:
 	_sprite.scale = Vector2.ONE * float(f["scale"])
 	_sprite.self_modulate = _hit_tint()
 	_with(f, side)
+
+
+var _anew_at := 0.0
+
+
+## THE WARRIOR MOVES ANEW (warrior_moves.gd): his picture where it is not simply the list's next; false: as below.
+func _show_anew(side: int) -> bool:
+	var dt := clampf(_clock - _anew_at, 0.0, 0.1)
+	_anew_at = _clock
+	var pic: Array = []
+	if not alive:
+		pic = [_side, Moves.FALL, int(_down_for * Moves.FALL_FPS)]
+	elif _act == "whirl" or _act == "whirl1":
+		var follow: float = WHIRL["follow"] / _spin_k
+		pic = moves.turn(_act_t * CLIP_FPS * _spin_k, _act == "whirl", _act == "whirl" and _landed, (_spun - _stopped_at) / follow, _side)
+	elif _act == "" and _list == BakedHero.IDLE:
+		var own: Array = moves.standing(self, dt)
+		if not own.is_empty():
+			pic = [side, own[0], own[1]]
+	else:
+		moves.moved()
+		if _act == "strike":
+			_cam.offset -= moves.step_left(_act_t / _strike_windup() * 10.0)
+	if pic.is_empty():
+		return false
+	var f := art.frame(pic[0], pic[1], clampi(pic[2], 0, art.count(pic[0], pic[1]) - 1))
+	_sprite.texture = f["tex"]
+	_sprite.offset = f["offset"]
+	_sprite.scale = Vector2.ONE * float(f["scale"])
+	_sprite.self_modulate = _hit_tint()
+	_with(f, pic[0])
+	return true
 
 
 ## Struck, he is red for a moment. THE DEMON, whose place is in the middle of them, would be red all the time and nothing of him seen: only a short,
@@ -3640,6 +3708,9 @@ func _show_fling(side: int) -> bool:
 	if art.sides() == 2:
 		side = 1 if face.x + face.y < -0.2 else 0
 		_flip = face.x - face.y < 0.0
+	# (THE WARRIOR MOVES ANEW: his new fall ends sitting against his sword; thrown down in a scene he is caught low, as struck, and rises from that)
+	if Moves.ON and _anew() and int(fling_pic[0]) == Moves.FALL:
+		fling_pic = [Moves.REEL, clampf(float(fling_pic[1]) / 0.62, 0.0, 1.0) * 0.4]
 	var shown: BakedHero = _town_moves(side, int(fling_pic[0]))
 	var n := shown.count(side, int(fling_pic[0]))
 	if n == 0:

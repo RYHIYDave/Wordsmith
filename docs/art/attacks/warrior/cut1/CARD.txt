@@ -2,7 +2,7 @@
 THE FORCE CARD: the Warrior's Strike, cut one
 class QUICK; its measure: the Warrior's tap swing; the figure's height 30.9; the struck one 35; read in the view: facing the right of the screen, due east (his side `side`)
 the points: from the sculpt: tools/warrior_moves_force.ts; made: redrawn
-the beats the tool found: the wind-up begins at frame 0; TOP is frame 8 (the frame the strike sets off from); CONTACT is frame 10; the move ends at frame 36
+the beats the tool found: the wind-up begins at frame 0; TOP is frame 8 (the frame the strike sets off from); CONTACT is frame 10; the move ends at frame 42
  PART 1, THE BODY ALONE (every effect and the game's answer left out):
   PASS               3.28  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
   PASS                  4  >= 3     the wind-up is this many times as long as the strike [standard]
@@ -17,9 +17,9 @@ the beats the tool found: the wind-up begins at frame 0; TOP is frame 8 (the fra
   PASS               0.01  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
   PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
   PASS                  0  <= 1     going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames) [standard]
-  PASS               4.79  >= 0.74  going through: how far the weapon carries on after CONTACT before it first stops, of its height [standard]
+  PASS               1.98  >= 0.74  going through: how far the weapon carries on after CONTACT before it first stops, of its height [standard]
   PASS               0.15  <= 0.5   nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
-  PASS                 26  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  PASS                 32  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
   told, not judged: at TOP the weapon is 0.75 of its height behind his chest (away from the target); it is held at TOP 1 frame; in the strike the chest goes 0.63 toward the target; the wind-up is 8 frames
 FORCE CARD, THE BODY ALONE: the Warrior's Strike, cut one: QUICK: PASS (16 of 16); at the line: 0; exceptions: 0
 The body passes its numbers. Now a checker who did not draw it looks at the bare film (ATTACK_STANDARD.md section 5); part 2 comes after.
