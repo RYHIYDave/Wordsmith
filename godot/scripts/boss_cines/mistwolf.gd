@@ -12,7 +12,7 @@ const ENTRANCE := {
 	"walk": {"to": "mark", "until": 1.1}, "cam": "cam", "looks": "looks", "long": 3.7, "breath": 0.9, "ease": 7.0,
 	"no_line": true, "no_ring": true, "alone": true, "walks": true,
 	"beats": [
-		{"t": 2.3, "do": "name", "secs": 1.4, "at": 0.8},
+		{"t": 1.5, "do": "name", "secs": 2.2, "at": 0.8},
 	],
 }
 const SINKS := 1.15
@@ -194,6 +194,8 @@ void fragment() {
 			show(him, act, "him", t, foot)
 			deep = 150.0 * (1.0 - rise)
 		him.offset.y += roundf(deep)
+		him.modulate = Color(1.24, 1.23, 1.2)
+		spot(at + Vector2(0, -50), 90.0, 0.9 * e(1.5, 2.0, t))
 		mt.set_shader_parameter("line", foot.y - 20.0 * minf(1.0, thick * 1.4) + 60.0 * (1.0 - minf(1.0, thick * 1.4)))
 		mt.set_shader_parameter("clock", clock)
 		mt.set_shader_parameter("wet", 0.0 if t < RISE else 1.0 - e(1.95, 3.3, t))

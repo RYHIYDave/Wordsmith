@@ -13,7 +13,7 @@ const ENTRANCE := {
 	"walk": {"to": "mark", "until": 1.6}, "cam": "cam", "long": 3.6, "breath": 0.9, "ease": 7.0,
 	"no_line": true, "no_ring": true, "alone": true,
 	"beats": [
-		{"t": 1.7, "do": "name", "secs": 1.9, "at": 0.8},
+		{"t": 1.2, "do": "name", "secs": 2.4, "at": 0.8},
 	],
 }
 const BURST := 1.3
@@ -31,7 +31,7 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var f: float = -1.0 if s.side == "b" else 1.0
 	var t: float = c.t
 	# (close on him at the grate; thrown back by the burst, to take in the wall; in a little again as he comes round)
-	var a: float = s.e(BURST - 0.02, BURST + 0.3, t)
+	var a: float = s.e(BURST - 0.34, BURST + 0.1, t)
 	var b: float = s.e(2.3, 3.0, t)
 	var p: Vector2 = (s.at + Vector2(-26 * f, -66)).lerp(s.at + Vector2(-96 * f, -104), a).lerp(s.at + Vector2(-46 * f, -66), b)
 	return {"at": p, "zoom": lerpf(lerpf(1.72, 1.24, a), 1.6, b) * k}

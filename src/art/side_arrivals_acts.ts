@@ -175,7 +175,7 @@ export function blast(a: number, mirror: boolean): Shot {
   const H = 250;
   const px = new Px(W, H);
   const root: V3 = [W - 46, 104, 0];
-  const L = 215 * (1 - Math.exp(-a / 0.07));
+  const L = 160 * (1 - Math.exp(-a / 0.07));
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const dx = root[0] - x;
     const dy = y - root[1];

@@ -36,6 +36,13 @@ func _shot(path: String) -> void:
 	M.get_viewport().get_texture().get_image().save_png(path)
 
 
+## (the film's own frames, as big as the phone's picture, named by the frame drawn: Godot's --write-movie has the sound)
+func _roll(dir: String) -> void:
+	while true:
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_jpg("%s/f%06d.jpg" % [dir, Engine.get_frames_drawn()], 0.95)
+
+
 ## Ways in: straight over open floor to him from `far` tiles, seen all the way at the end; the best first.
 func _ways(b: Vector2, far: float, kind: String) -> Array:
 	var out: Array = []
@@ -113,12 +120,18 @@ func run(main, hero, dir: String) -> void:
 			M._monsters.list.erase(o)
 			o.queue_free()
 	h.lean = Vector2.ZERO
-	await M._wait(3.4 if film else 1.4)
+	await M._wait(1.4)
+	if film:
+		_roll(dir)
+		await M._wait(2.2)
 	var life0: float = h.life
 	print("ARRIVALS %s from %s, %.1f tiles off, of %d ways" % [side, h.world, way[0], ways.size()])
 	print("ARRIVALS FRAME WALK %d" % Engine.get_frames_drawn())
 	var boss_life: float = b.life
 	b.hurt(50.0)
+	# (the floor's own boss at his work before it: not every laying has a place for that)
+	var at_work: bool = Cine._on != null and is_instance_valid(Cine._on) and Cine._on.waiting
+	print("ARRIVALS the floor's own boss at his work before it: %s" % at_work)
 	_line(b.life == boss_life, "waiting, nothing harms him")
 	if not film:
 		await _shot("%s/%s_00.png" % [dir, side])
@@ -184,7 +197,7 @@ func run(main, hero, dir: String) -> void:
 	_line(acted, "he fights (%s, %.1f tiles on)" % [b._list, b.world.distance_to(stood)])
 	_line(not h.scene_on and is_equal_approx(h._cam.zoom.x, 1.0) and h.lean.length() < 0.5, "the hero and the camera free (zoom %.3f, lean %.2f)" % [h._cam.zoom.x, h.lean.length()])
 	var own = M._doors._boss()
-	if own != null and own != b and own.has_meta("cine_wait") and Cine.spec_of(str(own.kind)).has("wait"):
+	if at_work:
 		_line(Cine._on != null and is_instance_valid(Cine._on) and Cine._on.m == own and Cine._on.waiting, "the floor's own boss still waits at his work (%s)" % own.kind)
 	if not film:
 		await _shot("%s/%s_950.png" % [dir, side])

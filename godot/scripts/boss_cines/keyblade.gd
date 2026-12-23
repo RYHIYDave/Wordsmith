@@ -12,7 +12,7 @@ const ENTRANCE := {
 	"walk": {"to": "mark", "until": 2.3}, "cam": "cam", "long": 3.7, "breath": 0.7, "breath_other": 0.6, "ease": 7.0,
 	"no_line": true, "no_ring": true, "alone": true, "names": "The Keybearers",
 	"beats": [
-		{"t": 1.9, "do": "name", "secs": 1.8, "at": 0.8},
+		{"t": 1.6, "do": "name", "secs": 2.1, "at": 0.8},
 	],
 }
 const TURN := 0.72

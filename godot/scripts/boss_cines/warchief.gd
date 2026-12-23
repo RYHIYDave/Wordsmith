@@ -9,10 +9,10 @@ static var CHIEF_ARRIVES := false
 const Arrival := preload("res://scripts/arrival.gd")
 const ENTRANCE := {
 	"switch": "CHIEF_ARRIVES", "near": 6.0,
-	"walk": {"to": "mark", "until": 2.0}, "cam": "cam", "long": 3.7, "breath": 0.9, "ease": 7.0,
+	"walk": {"to": "mark", "until": 2.25}, "cam": "cam", "long": 3.7, "breath": 0.9, "ease": 7.0,
 	"no_line": true, "no_ring": true, "alone": true,
 	"beats": [
-		{"t": 1.9, "do": "name", "secs": 1.8, "at": 0.8},
+		{"t": 1.3, "do": "name", "secs": 2.4, "at": 0.8},
 	],
 }
 const ACT := 0.45
@@ -30,7 +30,7 @@ static func cam(c, V: Vector2) -> Dictionary:
 		return {}
 	var k: float = minf(V.x / 1266.0, V.y / 585.0)
 	var f: float = -1.0 if s.side == "b" else 1.0
-	var a: float = s.e(HEAVE - 0.05, UP + 0.12, c.t)
+	var a: float = s.e(HEAVE - 0.3, UP - 0.08, c.t)
 	var b: float = s.e(2.6, 3.4, c.t)
 	var p: Vector2 = (s.at + Vector2(-28 * f, -72)).lerp(s.at + Vector2(-58 * f, -122), a).lerp(s.at + Vector2(-62 * f, -88), b)
 	return {"at": p, "zoom": lerpf(lerpf(1.85, 1.34, a), 1.45, b) * k}
@@ -155,10 +155,10 @@ class Scene:
 		if t >= 1.02:
 			# (the haunch: where he laid it, thrown with the rest, down again behind)
 			var a := t - HEAVE
-			var q := Vector2(-96 * f, -18) if a < 0.0 else Vector2(-96 * f - 105 * f * minf(a, 0.95), -18 - 26 * minf(a, 0.95))
+			var q := Vector2(-96 * f, -18) if a < 0.0 else Vector2(-96 * f - 60 * f * minf(a, 0.94), -18 - 84 * minf(a, 0.94))
 			var up := 0.0 if a < 0.0 else maxf(0.0, 330.0 * a - 350.0 * a * a)
 			var F: Array = acts["chief_sits_act"]["clips"]["haunch"]
-			frame(meat, "chief_sits_act", F[int(maxf(0.0, minf(a, 0.94)) * 15.0) % F.size()], at + q)
+			frame(meat, "chief_sits_act", F[int(maxf(0.0, minf(a, 0.85)) * 15.0) % F.size()], at + q)
 			meat.offset.y -= up
 			meat.modulate.a = 1.0 - e(3.2, 3.65, t)
 		if due("gather", 1.12):
