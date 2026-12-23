@@ -30,7 +30,7 @@ const FIRST_FLOOR := 21
 const PLACES := {
 	"dunes": {"say": "dunes", "n": 0, "name": "THE OPEN DUNES", "script": "desert.gd", "own": true, "boss": "sandking", "song": "f7", "fog": true, "corners": 0.1},
 	"canyon": {"say": "canyon", "n": 1, "name": "THE SLOT CANYON", "script": "canyon.gd", "own": true, "boss": "flood", "song": "f8", "fog": true, "corners": 0.42},
-	"oasis_town": {"say": "town", "n": 2, "name": "THE OASIS TOWN", "script": "oasis_town.gd", "own": true, "boss": "", "song": "f11", "fog": true, "corners": 0.3, "veil": 0.0},
+	"oasis_town": {"say": "town", "n": 2, "name": "THE OASIS TOWN", "script": "oasis_town.gd", "own": true, "plain": "canyon_snake", "boss": "", "song": "f11", "fog": true, "corners": 0.3, "veil": 0.0},
 	"pyramid_floor": {"say": "pyramid", "n": 3, "name": "THE PYRAMID", "script": "pyramid_floor.gd", "own": false, "boss": "", "song": "f13", "fog": false, "corners": 0.45, "veil": 0.0},
 	"salt": {"say": "salt", "n": 4, "name": "THE SALT FLAT", "script": "salt.gd", "own": true, "boss": "saltworm", "song": "f15", "fog": false, "corners": 0.3},
 	# (the town's first look, five stills: no floor)
@@ -57,6 +57,9 @@ const CHECKS := {"dunes": "check_dunes.gd", "canyon": "check_canyon.gd", "oasist
 ## stands to its place's plain one. The bosses' numbers are their own (act4/sandking.gd LAID, salt_boss.gd N).
 const LAST := {"life": 275.0, "dmg": 69.9, "xp": 83.0}
 const HORDE := {"life": 0.5, "dmg": 0.9, "xp": 0.4}
+
+## NO BLOW OF A BOSS OF THESE FLOORS takes more of a whole hero (life and barrier) than this: hero.gd _hurt_by.
+const BOSS_MOST := 0.45
 
 static var laying := ""
 static var _off := {}
@@ -163,14 +166,16 @@ static func before(main, where: String, monsters, data: Dictionary) -> void:
 	if where == "dunes" and load("res://scripts/act4/sandking.gd").SANDKING_ON:
 		data["monsters"] = data["monsters"].filter(func(m): return not m["boss"])
 	# (the town's are dealt anew out of its own kinds: the rule is laid on those, not on the stand-ins)
-	var S := how_strong(load("res://scripts/dunefolk/folk.gd").dealt(monsters, data.duplicate(true), D.DIR + "monsters.json"), floor_of(where))
+	var S := how_strong(load("res://scripts/dunefolk/folk.gd").dealt(monsters, data.duplicate(true), D.DIR + "monsters.json"), floor_of(where), str(PLACES[where].get("plain", "")))
 	S["words"] = main.loot.words_found_at(20)
 	S.merge(monsters.strength)
 	monsters.strength = S
 
 
-static func how_strong(all: Array, n: int) -> Dictionary:
-	var plain := all.filter(func(m): return not m["boss"] and not m.get("elite", false) and not m.get("champion", false))
+## (`kind`: which of its kinds is the plain one, where more than half are its smallest, as the town's imps are: else the whole floor would be
+## set by those, half as strong again as the others)
+static func how_strong(all: Array, n: int, kind := "") -> Dictionary:
+	var plain := all.filter(func(m): return not m["boss"] and not m.get("elite", false) and not m.get("champion", false) and (kind == "" or m["kind"] == kind))
 	var mid := func(of: Callable) -> float:
 		var v := plain.map(of)
 		v.sort()

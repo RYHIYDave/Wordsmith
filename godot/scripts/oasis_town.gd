@@ -355,6 +355,8 @@ func _lay_stalls(map) -> void:
 		g.position = Iso.to_screen(l[0], l[1]).round()
 		flats.add_child(g)
 		S["light"] = g
+		# (and what hangs over it: `lamps`, of the place's own)
+		S["lamps"] = range(land["glows"].size()).filter(func(k): return at.distance_to(Vector2(land["glows"][k][0], land["glows"][k][1])) < 1.5)
 		_stalls.append(S)
 		_set_stall(S, 0)
 
@@ -387,6 +389,19 @@ func _set_stall(S: Dictionary, state: int) -> void:
 		S["light"].visible = false
 		if _glow != null:
 			_glow.set_instance_custom_data(_glow_n + int(S["i"]), Color(0, 0, 1, 0))
+	if state == 2:
+		_dim(S, 1.0)
+
+
+## ITS LAMPS GO OUT AS IT CHARS: its own and those that hang over it, `k` 0 as they are, 1 out.
+func _dim(S: Dictionary, k: float) -> void:
+	S["light"].modulate.a = 1.0 - k
+	if _glow == null:
+		return
+	if S["state"] == 0:
+		_glow.set_instance_custom_data(_glow_n + int(S["i"]), Color(fmod((_glow_n + int(S["i"])) * 0.618, 1.0), k, 1.0 if k >= 1.0 else 0.0, 0))
+	for i in S["lamps"]:
+		_glow.set_instance_custom_data(i, Color(fmod(i * 0.618, 1.0), k, 1.0 if k >= 1.0 else 0.0, 0))
 
 
 var _flat_mats := {}
@@ -848,6 +863,7 @@ func _catch(S: Dictionary, life: float) -> void:
 		return
 	S["fire"] = ignite(S["at"], 1.05, life, S["along"])
 	S["char"] = life * 0.55
+	S["whole"] = S["char"]
 	if S["at"].distance_to(hero.world) < 18.0:
 		main.sfx.play("fire", -4.0)
 	for C in _cloths:
@@ -868,6 +884,8 @@ func _step_stalls(dt: float) -> void:
 			_broken(S)
 		if S["fire"] != null:
 			S["char"] = float(S["char"]) - dt
+			if S["state"] != 2:
+				_dim(S, smoothstep(0.1, 0.75, 1.0 - float(S["char"]) / float(S["whole"])))
 			if S["char"] <= 0.0 and S["state"] != 2:
 				_set_stall(S, 2)
 				if S["at"].distance_to(hero.world) < 15.0:
@@ -965,6 +983,7 @@ void fragment() {
 	float r = length(UV - 0.5) * 2.0;
 	float f = 0.86 + 0.09 * sin(TIME * (5.0 + c.x * 4.0) + c.x * 40.0) + 0.05 * sin(TIME * 17.0 + c.x * 90.0);
 	COLOR = vec4(1.0, 0.62, 0.24, r < 0.3 * f ? 0.28 : (r < 0.6 * f ? 0.12 : (r < f ? 0.04 : 0.0)));
+	COLOR.a *= 1.0 - c.y;
 }
 """
 

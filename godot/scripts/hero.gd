@@ -2810,6 +2810,11 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 	var today := maxf(1.0, roundf(dmg))
 	if hard != 1.0:
 		dmg = minf(dmg * hard, maxf(dmg, BOSS_HIT_CAP * (max_barrier + max_life)))
+	# (THE DESERT: no blow of a boss of its floors past BOSS_MOST of him whole, whatever word it carries: desert.gd)
+	if monsters != null and is_instance_valid(monsters) and monsters.main != null and monsters.main.desert != null:
+		var lord = _blow_src(src)
+		if lord != null and is_instance_valid(lord) and lord.boss:
+			dmg = minf(dmg, monsters.main.Desert.BOSS_MOST * (max_barrier + max_life))
 	dmg = maxf(1.0, roundf(dmg))
 	var today_k: float = today / dmg if hard != 1.0 else 1.0
 	# (THE FIFTEEN OF THE THREE DEFENCES: the Unbowed, no blow more than a share of his life; the Burr and Workhardened, a blow that

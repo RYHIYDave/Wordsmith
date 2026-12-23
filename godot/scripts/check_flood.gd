@@ -34,7 +34,7 @@ func run(main, hero, dir: String) -> void:
 		if m.kind != "flood":
 			m.world = Vector2(D.land["spots"]["bottle"][0], D.land["spots"]["bottle"][1])
 	hero.walked = 9999.0
-	if main._arg("fight") == "1":
+	if main._arg("fight") == "1" or main._arg("only") == "desert":
 		await _fight(main, hero, D, dir)
 		return
 	# (the pictures and the film call its moves themselves: the one that fights sent away)
@@ -108,6 +108,8 @@ func run(main, hero, dir: String) -> void:
 # ------------------------------------------------------------------------------------------------------------------------- the film
 
 var _m
+## (the one that is fought: check_desert.gd asks whether it is dead)
+var boss = null
 var _h
 var _s
 
@@ -305,7 +307,7 @@ func _fight(main, hero, D, dir: String) -> void:
 		if m.kind != "flood":
 			main._monsters.list.erase(m)
 			m.queue_free()
-	var boss = main._monsters.list[0] if not main._monsters.list.is_empty() else null
+	boss = main._monsters.list[0] if not main._monsters.list.is_empty() else null
 	if boss == null:
 		print("FLOOD WRONG: no boss laid")
 		return

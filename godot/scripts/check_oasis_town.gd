@@ -112,6 +112,7 @@ func _life() -> void:
 	await _snap("stall_3")
 	await M._wait(5.5)
 	_is(T["state"] == 2 and T["fire"] == null, "and burnt out it is char")
+	_is(T["light"].modulate.a < 0.01 and T["lamps"].all(func(i): return D._glow.get_instance_custom_data(i).b > 0.5), "its lamps went out as it charred, and the %d that hang over it" % T["lamps"].size())
 	await _snap("stall_4")
 	if not D._doves.is_empty():
 		var c: Vector2 = D._doves[0]["at"]
