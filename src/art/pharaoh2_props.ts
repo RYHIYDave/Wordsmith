@@ -68,8 +68,8 @@ function slab(o: Solid, c: V3, up: V3, r: number, th: number, seed: number): voi
   for (let i = 0; i < n; i++) {
     o.tri(P(i, th / 2, 0.93), P(i + 1, th / 2, 0.93), add(c, t, th / 2), Mat.Tile, seed);
     o.quad(P(i, th / 2, 0.93), P(i + 1, th / 2, 0.93), P(i + 1, th / 2 - 0.03), P(i, th / 2 - 0.03), gold && i === 0 ? Mat.Gold : Mat.Tile, seed + 3);
-    o.quad(P(i, th / 2 - 0.03), P(i + 1, th / 2 - 0.03), P(i + 1, -th / 2), P(i, -th / 2), Mat.Stone, seed + i);
-    o.tri(P(i, -th / 2), P(i + 1, -th / 2), add(c, t, -th / 2), Mat.Stone, seed);
+    o.quad(P(i, th / 2 - 0.03), P(i + 1, th / 2 - 0.03), P(i + 1, -th / 2), P(i, -th / 2), Mat.Rubble, seed + i);
+    o.tri(P(i, -th / 2), P(i + 1, -th / 2), add(c, t, -th / 2), Mat.Rubble, seed);
   }
 }
 /** A CRACK from `a` along `d`, `l` long, `w` wide at its beginning: black deep down, its lip on the far side lit, forking; where it has heaved the
@@ -77,15 +77,15 @@ function slab(o: Solid, c: V3, up: V3, r: number, th: number, seed: number): voi
 function crack(o: Solid, a: V3, d: V3, l: number, w: number, seed: number, heave = 1, forks = 3): void {
   const t = norm(d), s: V3 = norm(cross([0, 0, 1], t)), n = Math.round(l / 0.34);
   const off = (i: number): number => (i <= 0 ? 0 : 0.95 * (vn(i * 0.42, seed, 314) - 0.5) + 0.34 * (rnd(i, seed, 315) - 0.5));
-  const wide = (i: number): number => w * (1 - i / n) ** 0.8 * (0.35 + 1.05 * rnd(i, seed, 316) ** 1.4);
+  const wide = (i: number): number => w * (1 - i / n) ** 0.8 * (0.5 + 0.7 * rnd(i, seed, 316));
   const P = (i: number, k: number, h = 0): V3 => { const p = add(add(a, t, (i / n) * l), s, off(i) + k * wide(i) * 0.5); return [p[0], p[1], h]; };
   for (let i = 0; i < n; i++) {
     o.quad(P(i, -1, 0.004), P(i + 1, -1, 0.004), P(i + 1, 1, 0.004), P(i, 1, 0.004), Mat.Void, 0);
     // (its lips: broken stone, a finger high)
-    for (const k of [-1, 1]) o.quad(P(i, k), P(i + 1, k), add(P(i + 1, k * 1.12), [0, 0, 1], 0.07), add(P(i, k * 1.12), [0, 0, 1], 0.07), Mat.Stone, seed + i);
+    for (const k of [-1, 1]) o.quad(P(i, k), P(i + 1, k), add(P(i + 1, k * 1.12), [0, 0, 1], 0.07), add(P(i, k * 1.12), [0, 0, 1], 0.07), Mat.Rubble, seed + i);
   }
   // (three or four heaps along it)
-  const heaps = heave > 0 ? 4 : 0;
+  const heaps = heave > 0 ? 3 : 0;
   for (let q = 0; q < heaps; q++) {
     const c = ((q + 0.15 + 0.5 * rnd(q, seed, 322)) / heaps) * n * 0.92, big = heave * (1 - (0.75 * c) / n), side = rnd(q, seed, 323) < 0.5 ? -1 : 1;
     for (let j = 0; j < 8; j++) {
@@ -107,15 +107,15 @@ export const FLOORS: Record<string, { yaw: number; make: (o: Solid) => Glow[] }>
   // (the flail's three cracks, fanwise from where its weights lie)
   down: { yaw: -1.1, make: (o) => {
     ([[-2.0, 8.0, -0.5], [0.05, 8.9, 0.0], [2.05, 7.9, 0.5]] as const).forEach(([x, y, a], i) => {
-      crack(o, [x * 0.8, y - 0.5, 0], [Math.sin(a), Math.cos(a), 0], 6.0, 0.95, 5 + i);
-      for (let j = 0; j < 9; j++) { const q = j * 0.7 + i, h = rnd(j, i, 320), k = 0.62 + 0.5 * h; slab(o, [x + Math.cos(q) * k, y + Math.sin(q) * k, 0.1 + 0.16 * h], [-Math.cos(q) * 0.9, -Math.sin(q) * 0.9, 0.8], 0.2 + 0.36 * rnd(j, i, 326), 0.13, 700 + i * 20 + j); }
-      thrown(o, [x, y, 0.2], 20, 1.5, 2.3, 730 + i * 30);
+      crack(o, [x * 0.9, y - 0.3, 0], [Math.sin(a * 1.25), Math.cos(a * 1.25), 0], 6.4, 1.9, 5 + i, 0.62, 2);
+      for (let j = 0; j < 6; j++) { const q = j * 1.05 + i, h = rnd(j, i, 320), k = 0.62 + 0.5 * h; slab(o, [x + Math.cos(q) * k, y + Math.sin(q) * k, 0.1 + 0.16 * h], [-Math.cos(q) * 0.9, -Math.sin(q) * 0.9, 0.8], 0.2 + 0.36 * rnd(j, i, 326), 0.13, 700 + i * 20 + j); }
+      thrown(o, [x, y, 0.2], 11, 1.7, 2.5, 730 + i * 30);
     });
     return [];
   } },
   // (the furrow the crook has ploughed on its way home, and what it pushes before it)
-  haul: { yaw: -0.85, make: (o) => {
-    crack(o, [1.6, 5.7, 0], [0.02, 1, 0], 7.4, 1.35, 21, 0.9, 2);
+  haul: { yaw: -1.15, make: (o) => {
+    crack(o, [1.6, 5.7, 0], [0.02, 1, 0], 7.4, 1.9, 21, 0.75, 2);
     for (let j = 0; j < 13; j++) { const h = (k: number): number => rnd(j, k, 321); slab(o, [1.6 + (h(0) - 0.5) * 2.0, 4.5 - h(1) * 1.0, 0.15 + 0.5 * h(2)], [(h(0) - 0.5) * 1.6, -0.9, 0.7], 0.3 + 0.26 * h(3), 0.13, 760 + j); }
     thrown(o, [1.6, 4.7, 0.2], 26, 1.5, 1.7, 790, [0, -0.6, 0]);
     return [];

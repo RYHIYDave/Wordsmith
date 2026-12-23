@@ -47,7 +47,7 @@ export function turned(F: Frame, o: V3, pitch = 0, roll = 0, yaw = 0): Frame {
   return { o, x, y, z };
 }
 
-export const enum Mat { Linen, Skin, Gold, Lapis, Red, Fire, Bone, Resin, Stripe, Mask, Beetle, Void, Tile, Wood, Stone, Hot, Collar, Coffin, Edge, Skull, Hide }
+export const enum Mat { Linen, Skin, Gold, Lapis, Red, Fire, Bone, Resin, Stripe, Mask, Beetle, Void, Tile, Wood, Stone, Hot, Collar, Coffin, Edge, Skull, Hide, Rubble }
 export const LINEN = ramp('#160c22', '#33203a', '#603f48', '#94694f', '#c59a62', '#e8cc90', '#fff4d0');
 export const SKIN = ramp('#07060f', '#14101f', '#272032', '#43353f', '#6b564e', '#9d8565', '#dcc898');
 export const GOLD = ramp('#1f0d2a', '#4a1c38', '#8a3c26', '#c8741c', '#f2ae2c', '#ffdf6c', '#fffbe2');
@@ -246,6 +246,7 @@ export function paint(o: Solid, L: Look = {}): Picture {
         const id = t.s;
         let m = k + 0.07 + 0.16 * (rnd(id, 3, 31) - 0.5);
         if (V > 0.8) m -= 0.14;
+        if (id >= 1100 && id < 1110) m += 0.2;
         const cr = vn(U * 14 + id * 3.1, V * 1.2, 32);
         if (cr > 0.72) m -= 0.11; else if (cr < 0.2) m += 0.05;
         const st = vn(P[0] * 1.7 + 9, P[2] * 1.7 + P[1], 33);
@@ -268,14 +269,14 @@ export function paint(o: Solid, L: Look = {}): Picture {
       }
       case Mat.Gold: c = metal(GOLD, 0.1); break;
       case Mat.Stripe: c = Math.floor(t.s) % 2 ? metal(GOLD, 0.05) : band(LAPIS, k * 0.95 + (spec > 0.95 ? 0.3 : 0.02), x, y); break;
-      case Mat.Lapis: c = band(LAPIS, k * 0.84 + (spec > 0.992 ? 0.4 : 0), x, y); break;
+      case Mat.Lapis: c = band(LAPIS, k * 0.84 + (spec > 0.992 ? 0.14 : 0), x, y); break;
       case Mat.Red: c = band(RED, k + 0.04 + (spec > 0.95 ? 0.3 : 0), x, y); break;
       case Mat.Collar: {
-        // (a row of long beads: U round the neck, its seed the row)
-        const w = [26, 32, 24, 36, 28][t.s % 5], f = ((U * w) % 1 + 1) % 1, row = t.s % 6;
+        // (a row of long beads: V round the neck, its seed the row)
+        const w = [26, 32, 24, 36, 28][t.s % 5], f = ((V * w) % 1 + 1) % 1, row = t.s % 6;
         if (f < 0.16) { c = band(GOLD, k * 0.35, x, y); break; }
         const bead = 0.16 * (0.5 - Math.abs(f - 0.45));
-        c = row === 1 || row === 4 ? band(LAPIS, k + bead + (spec > 0.95 ? 0.3 : 0), x, y) : row === 3 ? band(RED, k + bead + 0.05, x, y) : metal(GOLD, 0.06);
+        c = row === 1 || row === 4 ? band(LAPIS, k * 0.84 + bead + (spec > 0.985 ? 0.14 : 0), x, y) : row === 3 ? band(RED, k * 0.8 + bead, x, y) : metal(GOLD, 0.06);
         break;
       }
       case Mat.Mask: {
@@ -293,7 +294,7 @@ export function paint(o: Solid, L: Look = {}): Picture {
       }
       case Mat.Fire: {
         // (what burns in him: hottest deep down, torn)
-        const e0 = Math.hypot((U - 0.5) * 1.9, (V - 0.5) * 2.1), f = 1.02 - 0.95 * e0 + 0.5 * (vn(P[0] * 4 + t.s, P[2] * 4 + P[1] * 3, 51) - 0.5) + 0.22 * (vn(P[0] * 12, P[2] * 12, 52) - 0.5);
+        const e0 = Math.hypot((U - 0.5) * 1.9, (V - 0.5) * 2.1), sw = P[0] * 3.1 + 0.9 * Math.sin(P[2] * 3.3), f = 0.86 - 0.62 * e0 ** 3 + 1.15 * (vn(sw + t.s, P[2] * 1.5 + 4, 51) - 0.5) + 0.5 * (vn(P[0] * 7, P[2] * 3.6, 53) - 0.5) + 0.2 * (vn(P[0] * 14, P[2] * 12, 52) - 0.5);
         c = band(FIRE, f, x, y, 0.25); glowed = false; break;
       }
       case Mat.Hot: c = FIRE[t.s % 7]; glowed = false; break;
@@ -307,19 +308,20 @@ export function paint(o: Solid, L: Look = {}): Picture {
       }
       case Mat.Bone: c = band(BONE, k + 0.16 + (spec > 0.95 ? 0.15 : 0), x, y); break;
       case Mat.Beetle: { let m = k * 0.72; if (spec > 0.955) m = 1; c = band(BEETLE, m, x, y, 0.15); break; }
-      case Mat.Tile: c = band(TILE, k + 0.05 + (spec > 0.97 ? 0.2 : 0) + 0.06 * (rnd(t.s, 5, 61) - 0.5), x, y); break;
+      case Mat.Tile: c = band(TILE, Math.min(0.78, k) + 0.02 + (spec > 0.985 ? 0.08 : 0) + 0.06 * (rnd(t.s, 5, 61) - 0.5), x, y); break;
       case Mat.Stone: c = band(STONE, k + 0.12 * (vn(P[0] * 4, P[2] * 4 + P[1] * 4, 62) - 0.5), x, y, 0.3); break;
+      case Mat.Rubble: c = band(STONE, k * 0.62 + 0.1 * (vn(P[0] * 6, P[2] * 6 + P[1] * 6, 64) - 0.5), x, y); break;
       case Mat.Wood: c = band(STONE, k - 0.06 + 0.14 * (vn(P[0] * 14, P[2] * 1.5 + t.s, 63) - 0.5), x, y); break;
       case Mat.Coffin: c = band(LINEN, k, x, y); break;
       default: c = INK;
     }
     // (the curse's own light on what is near it and turned to it: hard steps, only over what the sun leaves dark)
-    if (glowed && L.glows && t.m !== Mat.Mask && t.m !== Mat.Edge) {
+    if (glowed && L.glows && t.m !== Mat.Void && t.m !== Mat.Mask && t.m !== Mat.Beetle && t.m !== Mat.Edge) {
       let e = 0;
       for (const G of L.glows) { const w = sub(G.p, P), l = len(w); e += (G.k * Math.max(0, 0.12 + 0.88 * dot(N, mul(w, 1 / (l || 1))))) / (1 + (l / G.r) ** 2); }
       e *= 1 - 0.75 * occ;
       const lum = (c[0] * 0.4 + c[1] * 0.45 + c[2] * 0.15) / 255;
-      const j = Math.floor(e * 5 + (bay(x, y) - 0.5) * 0.35 - 0.6) + (t.m === Mat.Beetle || t.m === Mat.Skin || t.m === Mat.Resin || t.m === Mat.Hide || t.m === Mat.Linen ? -1 : 0);
+      const j = Math.floor(e * 5 + (bay(x, y) - 0.5) * 0.35 - 0.6) + (t.m === Mat.Skin || t.m === Mat.Resin || t.m === Mat.Hide || t.m === Mat.Linen ? -1 : 0);
       if (j >= 0) { const G = LIT_BY[Math.min(4, j)], gl = (G[0] * 0.4 + G[1] * 0.45 + G[2] * 0.15) / 255; if (gl > lum * 0.92) c = G; }
     }
     const z = B.z[q], e = L.seam ?? 0.34;

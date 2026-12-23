@@ -217,9 +217,9 @@ function skull(o: Solid, F: Frame, jaw: number, bare: boolean): void {
   };
   o.skin(48, 40, (u, v) => face(u * 2 - 1, -0.46 + v * 1.22), Mat.Skull, 7);
   // THE JAW, hung from below the ears
-  const J = turned(F, at(F, 0, -0.06, -0.16), 0.08 + jaw * 0.66);
+  const J = turned(F, at(F, 0, -0.06 + 0.05 * jaw, -0.16 - 0.17 * jaw), 0.06 + jaw * 0.4);
   o.skin(24, 8, (u, v) => { const a = (u - 0.5) * Math.PI * 1.04, w = 0.36 + 0.05 * v - 0.05 * Math.cos(a), chin = 0.09 * Math.max(0, Math.cos(a) * 1.4 - 0.6) * (1 - v); return at(J, Math.sin(a) * w, Math.cos(a) * 0.48 - 0.02 + chin, -0.52 + 0.26 * v * (1 + 0.7 * Math.abs(Math.sin(a)) ** 3)); }, Mat.Skull, 9);
-  o.skin(8, 6, (u, v) => at(F, (u - 0.5) * 0.6, 0.22 - 0.1 * v, -0.28 - v * (0.24 + 0.36 * jaw)), Mat.Void, 0);
+  o.skin(8, 6, (u, v) => at(F, (u - 0.5) * 0.6, 0.16 - 0.1 * v, -0.28 - v * (0.24 + 0.4 * jaw)), Mat.Void, 0);
   // (his teeth: long, for the gums are gone, gaps between; one lost)
   for (let i = 0; i < 7; i++) for (const up of [1, 0]) {
     if (i === 2 && !up) continue;
@@ -405,7 +405,7 @@ export function king(o: Solid, P: Pose): Built {
     const hem = (th: number): V3 => {
       // (its hem goes round both his thighs, held off the ground)
       const tl = mix(at(pel, 0.46, 0, 0), kl, 0.62), tr = mix(at(pel, -0.46, 0, 0), kr, 0.62), sx = Math.sin(th), cy = Math.cos(th);
-      const side = (sx + 1) / 2, c = mix(tr, tl, step(0, 1, side)), w = 0.52 + 0.1 * Math.cos(th * 7);
+      const side = (sx + 1) / 2, c = mix(tr, tl, step(0, 1, side)), w = 0.59 + 0.09 * Math.cos(th * 7);
       const px = norm(add(pel.x, [0, 0, 1], -pel.x[2])), py = norm(add(pel.y, [0, 0, 1], -pel.y[2]));
       return add(add(c, px, sx * w), py, cy * (w + 0.06));
     };
@@ -448,9 +448,9 @@ export function king(o: Solid, P: Pose): Built {
       return at(ch, sx * wx * q, 0.06 + cy * wy * q + (cy > 0 ? off * 0.8 : -off * 0.8), 0.98 - down + 0.12 * r * Math.abs(sx) + off * 0.6);
     };
     const rows = 5;
-    for (let i = rows - 1; i >= 0; i--) o.thick(3, 64, (u, v) => col((i + u * 1.12) / rows, v * TAU, 0.13 + 0.05 * (1 - u)), (u, v) => col((i + u * 1.12) / rows, v * TAU, 0.04), Mat.Collar, Mat.Gold, i);
+    for (let i = rows - 1; i >= 0; i--) o.thick(3, 64, (u, v) => col((i + u * 1.12) / rows, v * TAU, 0.12 + 0.07 * u), (u, v) => col((i + u * 1.12) / rows, v * TAU, 0.04), Mat.Collar, Mat.Gold, i);
     for (let j = 0; j < 44; j++) {
-      const a = ((j + 0.5) / 44) * TAU, p = col(1.02, a, 0.13), q = add(p, ch.z, -0.24), out = norm(sub(q, at(ch, 0, 0, -0.1)));
+      const a = ((j + 0.5) / 44) * TAU, p = col(1.02, a, 0.16), q = add(p, ch.z, -0.24), out = norm(sub(q, at(ch, 0, 0, -0.1)));
       o.rod(p, add(q, out, 0.03), 0.05, 0.085, 5, j % 2 ? Mat.Gold : Mat.Lapis, 960 + j);
     }
   }
@@ -474,10 +474,10 @@ function ribs(o: Solid, trunk: Surf, ch: Frame, open: number, heart: V3): void {
   }
   // (scarabs: few and clear against the fire; more over the edge and down his belly)
   for (let i = 0; i < 26; i++) {
-    const h = (q: number): number => rnd(i, q, 83), inn = i < 11, s = inn ? 0.5 + 0.32 * h(0) : 0.2 + 0.36 * h(0), t = (h(1) - 0.5) * (inn ? 1.3 : 2);
+    const h = (q: number): number => rnd(i, q, 83), inn = i < 8, s = inn ? 0.5 + 0.33 * ((i * 0.382) % 1) : 0.2 + 0.36 * h(0), t = (h(1) - 0.5) * (inn ? 1.5 : 2);
     const e = trunk(s, t), out = norm(sub(e, trunk(s, t + Math.PI))), p = inn ? mix(e, trunk(s, Math.PI), 0.16 + 0.1 * h(2)) : add(e, out, 0.1);
     const a = h(3) * TAU, side = norm(cross(out, [0, 0, 1]));
-    scarab(o, p, add(mul(side, Math.cos(a)), [0, 0, 1], Math.sin(a)), out, 0.26 + 0.1 * h(4), Mat.Beetle, 990 + i, true);
+    scarab(o, p, add(mul(side, Math.cos(a)), [0, 0, 1], Math.sin(a)), out, (inn ? 0.27 : 0.24) + 0.1 * h(4), Mat.Beetle, 990 + i, true);
   }
   void heart;
 }

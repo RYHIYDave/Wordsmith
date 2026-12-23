@@ -12,16 +12,16 @@ const Figure := preload("res://scripts/tombfolk/figure.gd")
 const DIR := "res://assets/pharaoh2/"
 const ZPX := 39.2
 const KINDS := ["mummy_bare", "mummy_shroud", "mummy_dragger", "mummy_gilded", "mummy_onearm"]
-## at: where he stands (tiles, from his throne); hero, looks: where the hero is, which way he turns; eye: what the camera looks at (picture
+## lit: where the shaft lands, from him. at: where he stands (tiles, from his throne); hero, looks: where the hero is, which way he turns; eye: what the camera looks at (picture
 ## dots from the king's feet); zoom; sun: the shaft is on him; dead: how many coffins stand open; lies: his tools are on the floor
 const MOMENTS := {
 	"stand": {"at": Vector2(1.9, 1.9), "hero": Vector2(4.6, 4.9), "looks": Vector2(-1, -1), "eye": Vector2(0, -112), "zoom": 1.0, "sun": 3.3},
-	"up": {"at": Vector2(5.4, -2.9), "hero": Vector2(4.2, 3.1), "looks": Vector2(-0.2, 1), "eye": Vector2(-110, -165), "zoom": 1.0, "sun": 3.6},
-	"down": {"at": Vector2(5.4, -2.9), "hero": Vector2(4.4, 5.6), "looks": Vector2(0.1, 1), "eye": Vector2(-210, -30), "zoom": 1.0, "sun": 3.9, "floor": "floor_down"},
-	"haul": {"at": Vector2(3.8, -2.9), "hero": Vector2(8.0, 1.4), "looks": Vector2(1, -0.3), "eye": Vector2(-60, -95), "zoom": 1.0, "sun": 3.9, "floor": "floor_haul"},
+	"up": {"at": Vector2(5.4, -2.9), "hero": Vector2(2.9, 2.7), "looks": Vector2(-0.2, 1), "eye": Vector2(-110, -182), "zoom": 1.0, "sun": 3.6},
+	"down": {"at": Vector2(5.4, -2.9), "hero": Vector2(4.3, 6.2), "looks": Vector2(0.1, 1), "eye": Vector2(-230, -30), "zoom": 1.0, "sun": 5.3, "lit": Vector2(-1.1, 5.4), "floor": "floor_down"},
+	"haul": {"at": Vector2(5.4, -2.9), "hero": Vector2(7.6, 1.2), "looks": Vector2(1, -0.3), "eye": Vector2(-130, -112), "zoom": 1.0, "sun": 4.7, "lit": Vector2(0.2, 3.4), "floor": "floor_haul"},
 	"tear": {"at": Vector2(1.9, 1.9), "hero": Vector2(4.7, 5.3), "looks": Vector2(-1, -1), "eye": Vector2(0, -122), "zoom": 1.0, "curse": 6.0, "dead": 11, "out": 6},
-	"low": {"at": Vector2(3.4, 1.1), "hero": Vector2(3.6, 5.8), "looks": Vector2(0, -1), "eye": Vector2(-10, -50), "zoom": 1.0, "curse": 5.4, "dead": 20, "out": 13, "lies": Vector2(7.3, 1.5), "floor": "carpet"},
-	"end": {"at": Vector2(1.9, 1.9), "hero": Vector2(5.6, 3.8), "looks": Vector2(-1, -0.6), "eye": Vector2(0, -90), "zoom": 1.0, "sun": 3.0, "dead": 20, "down": 9, "lies": Vector2(6.4, 5.0), "mask": Vector2(3.3, 5.2), "rings": Vector2(5.0, 1.4)},
+	"low": {"at": Vector2(3.4, 1.1), "hero": Vector2(3.6, 5.8), "looks": Vector2(0, -1), "eye": Vector2(-10, -50), "zoom": 1.0, "curse": 5.4, "dead": 20, "out": 13, "lies": Vector2(8.6, 0.4), "floor": "carpet"},
+	"end": {"at": Vector2(1.9, 1.9), "hero": Vector2(5.6, 3.8), "looks": Vector2(-1, -0.6), "eye": Vector2(0, -90), "zoom": 1.0, "sun": 3.0, "dead": 20, "down": 9, "lies": Vector2(8.4, 2.6), "mask": Vector2(3.3, 5.2), "rings": Vector2(5.0, 1.4)},
 }
 const HALL := """
 		if (hall.z > 0.5) {
@@ -38,7 +38,7 @@ const HALL := """
 					v += up2 * (r < 1.0 ? 4.7 : (r < 1.14 ? 2.6 : 1.3 * max(0.0, 1.0 - (r - 1.2) / 1.1)));
 					vec3 t3 = vec3(sun.xy, 1.6) - vec3(q, z);
 					float m3 = dot(t3, t3);
-					v += (1.0 - up2) * (length(q - hall.xy) < 3.4 ? 1.0 : 2.0) * max(0.0, 0.1 + 0.9 * dot(t3, n) / sqrt(m3 + 0.001)) / (1.0 + m3 / 20.0);
+					v += (1.0 - up2) * (length(q - hall.xy) < 3.4 ? 0.3 : 2.0) * max(0.0, 0.1 + 0.9 * dot(t3, n) / sqrt(m3 + 0.001)) / (1.0 + m3 / 20.0);
 				}
 				if (curse.z > 0.0) {
 					vec3 t3 = vec3(curse.xy, 2.6) - vec3(q, z);
@@ -211,7 +211,9 @@ func show_moment(k: String) -> void:
 	var p: Vector2 = M["at"]
 	var w := at + p
 	var cursed := M.has("curse")
-	_light(Vector4(w.x, w.y, M["sun"], 0) if M.has("sun") else Vector4.ZERO, Vector4(w.x + 0.6, w.y + 0.6, M["curse"], 0) if cursed else Vector4.ZERO)
+	# (where the shaft lands: on him, or thrown on what he has just struck)
+	var l: Vector2 = w + M.get("lit", Vector2.ZERO)
+	_light(Vector4(l.x, l.y, M["sun"], 0) if M.has("sun") else Vector4.ZERO, Vector4(w.x + 0.6, w.y + 0.6, M["curse"], 0) if cursed else Vector4.ZERO)
 	_stand_coffins(int(M.get("dead", 0)), p, cursed)
 	if M.has("floor"):
 		_put(M["floor"], p, Color.WHITE, _floor)
@@ -224,7 +226,7 @@ func show_moment(k: String) -> void:
 			_put(q + "_shade", M[q], Color.WHITE, _floor)
 			_put(q, M[q])
 	if M.has("sun"):
-		_put_shaft(w, float(M["sun"]))
+		_put_shaft(l, float(M["sun"]), w)
 	_put(k, p)
 	_eye = Iso.to_screen(w.x, w.y) + M["eye"]
 	_zoom = M["zoom"]
@@ -270,7 +272,7 @@ func _raise_dead(out: int, down: int, king: Vector2) -> void:
 		_figs.append(f)
 
 
-func _put_shaft(w: Vector2, r: float) -> void:
+func _put_shaft(w: Vector2, r: float, him: Vector2) -> void:
 	if _shaft != null:
 		_shaft.queue_free()
 	_shaft = MeshInstance2D.new()
@@ -279,7 +281,7 @@ func _put_shaft(w: Vector2, r: float) -> void:
 	mat.shader.code = SHAFT
 	_shaft.material = mat
 	var o := Iso.to_screen(w.x, w.y)
-	var pos := Vector2(0, (w.x + w.y - 0.6) * Iso.HH)
+	var pos := Vector2(0, (him.x + him.y - 0.6) * Iso.HH)
 	var v := PackedVector2Array()
 	var uv := PackedVector2Array()
 	var n := 28

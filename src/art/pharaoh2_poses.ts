@@ -83,7 +83,7 @@ export const MOMENTS: Moment[] = [
   },
   {
     // THE CROOK HAULED HOME: thrown back on his heels, the elbow drawn far behind him, the hook ripping up the floor; the flail already rising
-    name: 'haul', yaw: -0.85,
+    name: 'haul', yaw: -1.15,
     make: (o) => {
       const P: Pose = {
         hip: [0, -1.05, 2.75], pelvis: [-0.32, 0, 0.45], chest: [-0.12, 0, 0.6], head: [-0.05, 0, -0.75],
@@ -138,8 +138,8 @@ export const MOMENTS: Moment[] = [
     make: (o) => {
       const P: Pose = {
         hip: [0, -1.5, 2.75], pelvis: [0.72, 0, 0.1], chest: [0.02, 0.1, 0.75], head: [-0.85, 0, -0.7],
-        R: { p: [-1.55, 1.95, 0.28], side: norm([1, 0.25, 0]), curl: 0.12, spread: 1, pole: [-1, -0.8, 0.8], d: [-0.2, 1, -0.02] },
-        L: { p: [1.35, 3.95, 4.3], side: norm([0.9, 0, 0.3]), curl: 0.42, spread: 1, pole: [1, -0.6, 0.9], d: [0, 1, 0.35] },
+        R: { p: [-0.9, 4.9, 3.3], side: norm([0.9, 0, -0.3]), curl: 0.42, spread: 1, pole: [-1, -0.4, 0.9], d: [0, 1, 0.3] },
+        L: { p: [2.15, 1.5, 0.28], side: norm([1, -0.25, 0]), curl: 0.12, spread: 1, pole: [1, -0.9, 0.6], d: [0.25, 1, -0.02] },
         fl: { p: [0.85, -0.7, 0], turn: 0.15, heel: 0.55, pole: [0.5, 1, 0.3] }, fr: { p: [-0.85, -4.1, 0], turn: -0.2, heel: 0.95, pole: [-0.3, 1, 0] },
         wound: false, masked: false, jaw: 0.85, open: 0.9, kilt: 0.36, shrug: [0.9, 0.2],
       };

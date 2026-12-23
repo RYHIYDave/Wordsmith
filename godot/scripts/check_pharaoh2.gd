@@ -1,5 +1,5 @@
 ## THE PHARAOH MADE AGAIN: HIS SEVEN MOMENTS as the phone shows them (`--only=pharaoh2 --desert=1 --pharaoh2=1 --place=pyramid_floor
-## --trial=13 --shots=<dir> --phone=1266x585 --touch=1`; `--moment=<name>`: one of them): <dir>/<name>.png
+## --trial=13 --shots=<dir> --phone=1266x585 --touch=1`; `--moment=<name>,<name>`: only those): <dir>/<name>.png
 extends RefCounted
 
 
@@ -29,7 +29,7 @@ func run(M, h, dir: String) -> void:
 	# (the floor's name and his first word are read and gone)
 	await M._wait(5.0)
 	for k in K.MOMENTS:
-		if M._arg("moment") != "" and M._arg("moment") != k:
+		if M._arg("moment") != "" and not k in M._arg("moment").split(","):
 			continue
 		var Q: Dictionary = K.MOMENTS[k]
 		K.show_moment(k)
