@@ -263,3 +263,26 @@ His words: “He moans way too much.  And he should have a metallic voice.  His 
    way it runs, leans as it leans, lies before or behind the body where the blade does, and ends where it ends. Never a ready-made
    crescent laid on the floor before him. The blade's path goes out with the pictures as numbers. (The heroes' own swipes are being made so on
    art/attacks-anew; do not touch fx.gd `_swing` yourselves.)
+
+## 12. THE FOUR BIG BOSSES, and a body that hits (the owner, 23 Dec, 13:20 to 14:45)
+
+His words, of the Censor painted anew: "I like his look but he needs much better moves and movement. Hes a big boss but has never fit the bill. He needs to
+be a level above a normal boss. Same with the swamp eye, the fleshmancer, and the moth." Of the Moth's film: "It's good but I don't know what it's doing in the
+fight? I see it throwing out other moths, but I don't know what the rest has to do with a moth." And then: "It doesn't need to do what I need it to be more
+than like an amorphous blob that fires out along a block, a big rectangle of hitbox. You know what I mean?"
+
+FOR EVERY BOSS from now on:
+1. EVERY MOVE IS SOMETHING THIS CREATURE DOES. Show ten pictures of it, small and without sound, to somebody who has never seen the boss: he must be able to say what it is doing and why
+   a moth, a wolf, a jailer would do that. If the answer is "it makes a shape on the floor", the move is out.
+2. THE BODY HITS. A wing, a leg, a head, a tail, a tool in its hand, comes at the hero and strikes him where it is. What hurts has the shape and the place of what comes: the wing's sweep, the six feet,
+   the length of the neck. No body that hangs in the middle and "fires" strips, rectangles and discs of floor. Things thrown are things he had.
+3. THE WARNING IS THE BODY'S OWN WIND-UP and its shadow falling where it will strike, in the limb's own shape; the floor's mark only helps.
+4. HE MOVES. After every second attack he is somewhere else; he crosses the hall, turns, climbs, lands; never a minute on one spot.
+
+A LEVEL ABOVE, for the four who end every five floors (Fleshmancer 5, Drowned Eye 10, Censor 15, Moth 20):
+5. THREE ACTS, and with each of them his body and the hall change for good; the hall at the end is not the hall of the beginning.
+6. AT LEAST EIGHT MOVES (three in the first act, two or three new ones in each of the next), all of them unlike each other at a glance.
+7. IN EVERY ACT ONE MOMENT one tells a friend about, that no other boss of this game has.
+8. He uses the whole hall and the whole height of the picture. 90 to 150 seconds with a middling hand, and no longer from more life: from what he does.
+9. An end that is a scene of its own, 4 to 6 seconds, out of what he is.
+10. Plan first, drawn: the acts and the moves as pictures over the hall with the hero in them (as the Turnkey's three moves were); the owner sees that before anything is built.
