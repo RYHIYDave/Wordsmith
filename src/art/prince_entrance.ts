@@ -20,9 +20,14 @@ const D = Math.PI / 180;
 
 /** What a picture of him says over and above his bones. */
 export interface Say {
-  /** His coat flung out by his turning: how far (0 hanging, 1 as far as it goes), which way he turns (1 to his left). */
+  /** His coat flung out by his turning: how far (0 hanging, 1 as far as it goes). */
   fling: number;
-  way?: 1 | -1;
+  /** How far its hems are behind his turn (1 as they trail in the waltz; under 0, run on past him as he stops), where the ripple in it has got to, and the way to the eye in his own turning (radians round to his left): the coat rides up there, so that his legs are seen. */
+  trail?: number;
+  ripple?: number;
+  eye?: number;
+  /** How far his left hand is in his coat's breast: the mask not yet on it. */
+  giftBig?: number;
   /** The rapier in his hand. */
   armed?: boolean;
   /** His hands open, each with the way its palm looks and how far its fingers are bent; not said, as his fight has them. */
@@ -33,14 +38,14 @@ export interface Say {
 }
 
 /** His hands, each from its own shoulder along his own forward, left and up (not his chest's). */
-function arms(body: P, l: V3, r: V3, le: number, re: number): P {
+export function arms(body: P, l: V3, r: V3, le: number, re: number): P {
   const c = chestOf({ ...R, ...body } as Bones);
   const into = (d: V3): V3 => [dot(d, c[0]), dot(d, c[1]), dot(d, c[2])];
   const a = into(l);
   const b = into(r);
   return { ...body, lhIn: 0, lhx: a[0], lhy: a[1], lhz: a[2], le, rhIn: 0, rhx: b[0], rhy: b[1], rhz: b[2], re };
 }
-const foot = (side: 'L' | 'R', at: readonly [number, number], turn: number, pitch: number, lift = 0): P => footOn(B, side, { at, turn, pitch, on: 'toe' }, lift);
+export const foot = (side: 'L' | 'R', at: readonly [number, number], turn: number, pitch: number, lift = 0): P => footOn(B, side, { at, turn, pitch, on: 'toe' }, lift);
 
 /** HE WALTZES, his right arm round the back of a partner who is not there, his left holding out a hand that is not there; his head bent to a face. `rise`: up on his toes (1) or down in the step (0). */
 export const waltz = (rise: number, sway: number, turnHead: number): P => ({
@@ -107,25 +112,32 @@ export function weave(p: Sheet, st: Stage, g: V3[][], outer: Ramp, inner: Ramp, 
   }
 }
 
-/** HIS COAT AS HIS TURNING THROWS IT OUT: its two great tails, split before and behind, torn out flat from his waist and trailing round after him, scarlet within; his legs under them. */
-export function tails(s: Skeleton, k: number, way: number): V3[][][] {
+/** HIS COAT AS HIS TURNING THROWS IT OUT: its two great tails, split wide before and behind, torn out flat from his waist and trailing round after him, scarlet within; his legs between them. */
+export function tails(s: Skeleton, say: Say): V3[][][] {
+  const k = say.fling;
+  const trail = say.trail ?? 1;
+  const ripple = say.ripple ?? 0;
   const top = add(s.pelvis, mul(s.hips[2], B.waist * 0.5));
   const f = norm([s.hips[0][0], s.hips[0][1], 0], [1, 0, 0]);
   const l: V3 = [-f[1], f[0], 0];
-  const LONG = 43;
+  const LONG = 42;
   const rows = 14;
-  const cols = 22;
-  return [[38, 172], [188, 322]].map(([a0, a1], side) =>
+  const cols = 20;
+  // (hanging, they close round him; flung, each is drawn in to a wing of its own)
+  const open = 38 + 14 * k;
+  const back = 8 + 26 * k;
+  return [[open, 180 - back], [180 + back, 360 - open]].map(([a0, a1], side) =>
     Array.from({ length: rows + 1 }, (_, i) =>
       Array.from({ length: cols + 1 }, (_, j) => {
         const h = i / rows;
         const c = j / cols;
         const a = a0 + (a1 - a0) * c;
         // (the edge that leads is torn up highest, the one that trails hangs; and a ripple runs down each)
-        const lead = way > 0 ? 1 - c : c;
-        const wave = Math.sin(c * 9 + h * 2.2 * way + side * 1.7) * h;
-        const el = (78 - (52 + 14 * lead) * k * Math.min(1, h * 2.1) ** 0.8 + 13 * wave * k) * D;
-        const az = (a - way * 58 * h * h * k) * D;
+        const lead = 1 - c;
+        const wave = Math.sin(c * 7 + h * 2.2 - ripple + side * 1.7) * h;
+        const az = (a - trail * 56 * h * h) * D;
+        const near = say.eye === undefined ? 0 : Math.max(0, Math.cos(az - say.eye)) ** 2;
+        const el = (80 - (50 + 12 * lead + 34 * near) * k * Math.min(1, h * 2.1) ** 0.8 + 11 * wave * k) * D;
         // (its length laid along that slope, steep where it leaves him)
         const r = LONG * h * Math.cos(el);
         const z = -LONG * h * Math.sin(el);
@@ -141,7 +153,9 @@ export function giftBits(hand: V3, looks: V3, big = 1): Bit[] {
   const l = norm([-f[1], f[0], 0], [0, 1, 0]);
   const u: V3 = [f[1] * l[2] - f[2] * l[1], f[2] * l[0] - f[0] * l[2], f[0] * l[1] - f[1] * l[0]];
   const c = add(hand, add([0, 0, 1.4], mul(u, 5.4 * big)));
-  const face = maskFace();
+  const own = maskFace();
+  // (a shade brighter than the one he wears: the brightest thing in the picture)
+  const face: typeof own = (q, tone, x, y) => own(q, Math.min(4, tone + 1), x, y);
   return [{ part: 'gift', piece: 'gift', shape: { k: 'ball', c, ax: [mul(f, 3.0 * big), mul(l, 5.4 * big), mul(u, 6.8 * big)], skin: (q, tone, x, y) => (q[0] >= 0.2 ? face(q, tone, x, y) : q[0] > -0.5 && (q[1] / 0.9) ** 2 + (q[2] / 0.98) ** 2 <= 1 ? GILT[1] : null) } }];
 }
 
@@ -186,19 +200,20 @@ export function bitsOf(st: Stage, pose: P, say: Say, t = 0): { bits: Bit[]; grai
     const h = side === 'L' ? say.left : say.right;
     if (h) bits = [...bits.filter((b) => b.part !== `hand${side}`), ...openHand(s, side, h[0], h[1])];
   }
-  if (say.gift) bits.push(...giftBits(add(s.handL, mul(norm(add(s.handL, mul(s.elbowL, -1))), 2.4)), say.gift));
+  if (say.gift) bits.push(...giftBits(add(s.handL, mul(norm(add(s.handL, mul(s.elbowL, -1))), 2.4)), say.gift, say.giftBig ?? 1.15));
   return { bits, grains, s };
 }
 
 /** (the game's own camera, him turned `deg` to his left before it) */
 const seenFrom = (deg: number, can: MobCanvas): Stage => stage(`turn${deg}` as PaintView, can.ax, can.ay, can);
 export const CANVAS: MobCanvas = { w: 300, h: 240, ax: 150, ay: 170 };
+
 /** One picture of him, turned `deg` to his left from the front his fight has him on. */
 export function paintHim(pose: P, say: Say, deg: number, t = 0, rim: string | null = ENEMY_RIM): Px {
   const st = seenFrom(deg, CANVAS);
   const { bits, grains, s } = bitsOf(st, pose, say, t);
   paintBits(st, bits, s.pelvis);
-  if (say.fling > 0) for (const g of tails(s, say.fling, say.way ?? 1)) weave(st.part(s.pelvis), st, g, VELVET, SCARLET, GILT, (_h, c) => (Math.abs(((c * 5) % 1) - 0.5) < 0.09 ? -1 : 0));
+  if (say.fling > 0) for (const g of tails(s, say)) weave(st.part(s.pelvis), st, g, VELVET, SCARLET, GILT, (_h, c) => (Math.abs(((c * 5) % 1) - 0.5) < 0.09 ? -1 : 0));
   const px = st.whole(rim);
   for (const [p, c, n] of grains) {
     const [x, y] = st.at(p);

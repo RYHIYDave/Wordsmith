@@ -3,7 +3,9 @@
 // (art/prince.ts maskSkin), carved here as a true relief. Nothing of the game imports this file.
 import { Px } from '../engine/px';
 import { hash } from './kit';
-import { paintGreat, salute } from './prince_entrance';
+import { along1 } from './along_keys';
+import { arms, paintGreat, salute } from './prince_entrance';
+import type { Bones } from './skeleton';
 
 type V3 = readonly [number, number, number];
 const cl01 = (v: number): number => Math.max(0, Math.min(1, v));
@@ -69,7 +71,7 @@ function stands(y: number, z: number): number {
 const inside = (y: number, z: number): boolean => (y / (0.88 - 0.16 * cl01(-z) ** 1.6)) ** 2 + z ** 2 < 1;
 
 /** THE MASK IN THE AIR, `tall` dots from brow to chin; turned `yaw` about its upright, `pitch` over its brow, `roll` in the picture (degrees). Its back is velvet, a seam down the middle. */
-export function greatMask(w: number, h: number, tall: number, yaw: number, pitch: number, roll: number): Px {
+export function greatMask(w: number, h: number, tall: number, yaw: number, pitch: number, roll: number, half: 'L' | 'R' | null = null): Px {
   const out = new Px(w, h);
   const zb = new Float32Array(w * h).fill(-1e9);
   const D = Math.PI / 180;
@@ -88,6 +90,7 @@ export function greatMask(w: number, h: number, tall: number, yaw: number, pitch
   const L = [-0.55, 0.62, 0.56];
   for (let z = -1; z <= 1; z += step)
     for (let y = -0.95; y <= 0.95; y += step) {
+      if (half && (y < 0.05 * Math.sin(z * 13) + 0.04 * Math.sin(z * 31)) !== (half === 'L')) continue;
       if (!inside(y, z) || eyeAt(y, z) < 1 || smileAt(y, z) < 1) continue;
       const g = stands(y, z);
       const n0 = [-(stands(y + E, z) - stands(y - E, z)) / (2 * E), -(stands(y, z + E) - stands(y, z - E)) / (2 * E), 1];
@@ -118,12 +121,13 @@ export function greatMask(w: number, h: number, tall: number, yaw: number, pitch
         const red = cl01(n[0] * 0.95 - n[2] * 0.42 - 0.12);
         if (red > 0.3 && !cr1 && !cr2) c = pick(REDS, 1.4 + red * 4.6);
       } else {
-        c = pick(NAP, 1.2 + 3.4 * Math.max(0, nl) + (hash(Math.round(y * 200), Math.round(z * 200), 7803) - 0.5));
+        c = pick(NAP, 1.6 + 4 * Math.max(0, nl) + (hash(Math.round(y * 200), Math.round(z * 200), 7803) - 0.5));
         if (Math.abs(y) < 0.014 && Math.floor(z * 26) % 2) c = GOLD[3];
         if (edge) c = pick(GOLD, 3 + 3 * Math.max(0, nl));
       }
       // (thick: the back of it a little behind)
-      for (const back of front ? [0, 0.05] : [0.05, 0]) {
+      const thick = front ? [0, 0.05] : [0.05, 0];
+      for (const back of thick) {
         const p = turn(y, z, g - back);
         const X = Math.round(w / 2 + p[0] * S);
         const Y = Math.round(h / 2 - p[1] * S);
@@ -132,7 +136,7 @@ export function greatMask(w: number, h: number, tall: number, yaw: number, pitch
           const yy = Y + dy;
           if (x < 0 || yy < 0 || x >= w || yy >= h || p[2] - (dx + dy) * 0.002 <= zb[yy * w + x]) continue;
           zb[yy * w + x] = p[2] - (dx + dy) * 0.002;
-          set(out, x, yy, back === 0 ? c : pick(GOLD, 2));
+          set(out, x, yy, back === thick[0] ? c : pick(GOLD, 2));
         }
       }
     }
@@ -142,7 +146,7 @@ export function greatMask(w: number, h: number, tall: number, yaw: number, pitch
 // =============================================================================================
 // FROM THE INSIDE
 
-export const INSIDE = { w: 720, h: 300 } as const;
+export const INSIDE = { w: 720, h: 480 } as const;
 const EYE = { x: 152, y: 2, a: 128, b: 74 } as const;
 /** How far into an eye hole a dot is (0 its middle, 1 its edge), and which one; from inside. */
 function hole(x: number, y: number): number {
@@ -215,9 +219,10 @@ export function insideOut(): Px {
   return p;
 }
 
-/** WHAT WE SEE THROUGH IT: the black room, its tall window red, and him, close, his rapier raised to his mask. */
+/** WHAT WE SEE THROUGH IT: the black room and its tall window, red. He is painted into it (seenAt). */
 export function throughIt(): Px {
-  const { w, h } = INSIDE;
+  const { w } = INSIDE;
+  const h = 300;
   const p = new Px(w, h);
   const wx = 196;
   for (let y = 0; y < h; y++)
@@ -237,20 +242,89 @@ export function throughIt(): Px {
       }
       set(p, x, y, c);
     }
-  const K = 5;
-  const can = { w: 380, h: 520, ax: 190, ay: 440 };
-  const him = paintGreat(salute(), { fling: 0, armed: true }, -52, K, can);
-  // (his mask in the middle of the right eye)
-  const [ox, oy] = [w / 2 + EYE.x - can.ax - 4, h / 2 - (can.ay - 70 * K) - 18];
-  for (let y = 0; y < can.h; y++) for (let x = 0; x < can.w; x++) {
-    const i = (y * can.w + x) * 4;
-    if (him.d[i + 3]) set(p, x + ox, y + oy, [him.d[i], him.d[i + 1], him.d[i + 2]]);
-  }
   return p;
 }
 
-/** THE WINDOW'S LIGHT ON THE FLOOR (the game's own floor: 32 across and 16 down to a tile each way): the tall pointed window laid out long over the boards from the wall's foot, its leads the shadows in it. Its anchor (`ax`, `ay`) is the window's foot. */
-export const POOL = { w: 420, h: 260, ax: 300, ay: 20, long: 7.4, half: 1.15 } as const;
+/** Where a dot of throughIt (300 high) stands in INSIDE (taller): so far down. */
+export const VIEW_DOWN = (INSIDE.h - 300) / 2;
+/** The part of the view the right eye shows, and so what is painted again as he moves in it. */
+export const SEEN = { x: INSIDE.w / 2 + EYE.x - EYE.a - 6, y: 150 - EYE.b - 16, w: 2 * EYE.a + 12, h: 2 * EYE.b + 30 } as const;
+/** From when the mask is over us: he raises his rapier; holds it before his face; draws back; and comes at our eye. */
+export const LOOK = { up: 0.36, there: 0.86, back: 1.42, go: 1.6, hit: 1.74 } as const;
+const KEYS: readonly (readonly [number, Partial<Bones>])[] = (() => {
+  const low = pose({ twist: 8, bend: 2, faceUp: 4 }, [-6, 13, -14], [16, -4, -15], -40, 24, [18, -34]);
+  const sal = salute();
+  const back = pose({ twist: -34, bend: 4, pitch: 6, px: -4, pz: -5, faceUp: 0 }, [16, 9, -2], [-7, -10, 5], -20, 40, [8, 24]);
+  const out = pose({ twist: 24, bend: 8, pitch: 12, px: 16, pz: -8, faceUp: 6 }, [-12, 12, -4], [26, 3, 5], -20, 10, [8, 30]);
+  return [[0, low], [LOOK.up, low], [LOOK.there - 0.12, sal], [LOOK.there, { ...sal, rhz: (sal.rhz as number) - 0.8 }], [LOOK.back - 0.1, { ...sal, rhz: (sal.rhz as number) + 0.5 }], [LOOK.go - 0.03, back], [LOOK.hit, out]];
+})();
+function pose(p: Partial<Bones>, l: V3, r: V3, le: number, re: number, w: readonly [number, number]): Partial<Bones> {
+  return { ...arms({ px: 0, py: 0, pz: 0, yaw: 0, pitch: 0, bend: 0, roll: 0, side: 0, twist: 0, faceTurn: 0, faceUp: 0, faceTilt: 0, ...p }, l, r, le, re), wAz: w[0], wEl: w[1], wRoll: 0 };
+}
+let room: Px | null = null;
+/** THE RIGHT EYE'S SHARE OF THE VIEW, `t` seconds after the mask has closed over us. */
+export function seenAt(t: number): Px {
+  room ??= throughIt();
+  const out = new Px(SEEN.w, SEEN.h);
+  for (let y = 0; y < SEEN.h; y++) out.d.set(room.d.subarray(((y + SEEN.y) * room.w + SEEN.x) * 4, ((y + SEEN.y) * room.w + SEEN.x + SEEN.w) * 4), y * SEEN.w * 4);
+  const q: Record<string, number> = { lhIn: 0, rhIn: 0 };
+  for (const k of Object.keys(KEYS[2][1])) if (!/In$/.test(k)) q[k] = along1(KEYS.map(([a]) => a), KEYS.map(([, p]) => ((p as Record<string, number>)[k] ?? 0)), t);
+  const go = cl01((t - LOOK.go) / (LOOK.hit - LOOK.go));
+  const K = 5 + 4.5 * go * go;
+  const can = { w: SEEN.w, h: SEEN.h, ax: SEEN.w / 2 - 6 - 20 * go, ay: Math.round(70 * K + SEEN.h / 2 - 12 + 46 * go) };
+  const him = paintGreat(q as Partial<Bones>, { fling: 0, armed: true }, -52, K, can, t);
+  for (let i = 0; i < him.d.length; i += 4) if (him.d[i + 3]) out.d.set(him.d.subarray(i, i + 4), i);
+  if (go > 0) point(out, SEEN.w / 2, SEEN.h / 2 - 2, 5 + 150 * go ** 2.6, [SEEN.w / 2 - 34, SEEN.h * 0.8]);
+  return out;
+}
+const STEELS = ['#26242e', '#46444f', '#757380', '#aeacb8', '#e4e2ea', '#ffffff'].map(rgb);
+/** A rapier's point coming straight at us, `r` across: its four faces, the blade behind it dwindling to his hand. */
+function point(p: Px, cx: number, cy: number, r: number, hand: readonly [number, number]): void {
+  const n = 90;
+  for (let i = 0; i <= n; i++) {
+    const k = i / n;
+    const s = i === n ? r : 2.2 + (r * 0.8 - 2.2) * k ** 3;
+    const x0 = hand[0] + (cx - hand[0]) * k;
+    const y0 = hand[1] + (cy - hand[1]) * k;
+    for (let y = Math.floor(y0 - s * 1.15); y <= y0 + s * 1.15; y++)
+      for (let x = Math.floor(x0 - s); x <= x0 + s; x++) {
+        const dx = (x + 0.5 - x0) / s;
+        const dy = (y + 0.5 - y0) / (s * 1.15);
+        const d = Math.abs(dx) + Math.abs(dy);
+        if (d > 1) continue;
+        const face = dx < 0 ? (dy < 0 ? 4 : 2) : dy < 0 ? 3 : 1;
+        set(p, x, y, i < n ? STEELS[dx < 0 ? 2 : 1] : d > 0.93 ? STEELS[0] : d < 0.1 ? STEELS[5] : STEELS[Math.min(5, face + (Math.abs(dx) < 0.03 || Math.abs(dy) < 0.03 ? 1 : 0))]);
+      }
+  }
+}
+
+/** THE INSIDE IN ITS TWO HALVES, torn down its seam: each as wide as the whole, the other half of it empty. */
+export function halves(): [Px, Px] {
+  const all = insideOut();
+  const out: [Px, Px] = [new Px(all.w, all.h), new Px(all.w, all.h)];
+  for (let y = 0; y < all.h; y++) {
+    const at = all.w / 2 + 7 * Math.sin(y * 0.09) + 5 * Math.sin(y * 0.31) + 3 * (hash(0, Math.floor(y / 5), 7841) - 0.5);
+    for (let x = 0; x < all.w; x++) {
+      const i = (y * all.w + x) * 4;
+      if (!all.d[i + 3]) continue;
+      const side = x < at ? 0 : 1;
+      out[side].d.set(all.d.subarray(i, i + 4), i);
+      if (Math.abs(x - at) < 2.2) set(out[side], x, y, pick(GOLD, 3 + 3 * hash(x, y, 7842)));
+    }
+  }
+  return out;
+}
+
+/** ITS WAY THROUGH THE AIR, `k` from his hand (0) to over our eyes (1): how tall it stands on the screen (dots), and how it is turned. Round once, quick; then the smile, great and slow; then over, its hollow to us. */
+export function flightAt(k: number): { tall: number; yaw: number; pitch: number; roll: number } {
+  const T = [0, 0.3, 0.44, 0.66, 0.86, 1];
+  return { tall: Math.exp(along1(T, [22, 70, 150, 262, 440, 800].map(Math.log), k)), yaw: along1(T, [20, 318, 364, 384, 510, 540], k), pitch: along1(T, [-24, 14, -4, -8, 6, 0], k), roll: along1(T, [-20, 26, 14, 8, 2, 0], k) };
+}
+/** As big as it is ever painted: greater, the picture is grown. */
+export const PAINTED = 300;
+
+/** THE WINDOW'S LIGHT ON THE FLOOR (the game's own floor: 32 across and 16 down to a tile each way): the tall pointed window laid out long over the boards from the wall's foot, its leads the shadows in it. It comes in at a slant (`slant`: tiles along the wall to each tile out from it), so that on the screen it runs straight down to us. Its anchor (`ax`, `ay`) is the window's foot. */
+export const POOL = { w: 320, h: 384, ax: 160, ay: 56, long: 9.7, half: 3.3, slant: 1.05 } as const;
 export function windowLight(): Px {
   const { w, h, ax, ay, long, half } = POOL;
   const p = new Px(w, h);
@@ -258,17 +332,18 @@ export function windowLight(): Px {
     for (let x = 0; x < w; x++) {
       const X = x + 0.5 - ax;
       const Y = y + 0.5 - ay;
-      const u = (X / 32 + Y / 16) / 2;
       const v = (Y / 16 - X / 32) / 2;
-      if (v < 0.15 || v > long) continue;
+      const u = (X / 32 + Y / 16) / 2 - POOL.slant * v;
+      if (v < 0.15) continue;
       // (it widens as it goes; its far end the arch's point)
-      const wide = half * (0.72 + 0.28 * (v / long)) * (v > long - 2.2 ? Math.sqrt(Math.max(0, 1 - ((v - long + 2.2) / 2.2) ** 2)) : 1);
+      const end = long - 0.55 * u * (POOL.slant ? 1 : 0);
+      const wide = half * (0.86 + 0.14 * (v / long)) * (v > end - 1.9 ? Math.sqrt(Math.max(0, 1 - ((v - end + 1.9) / 1.9) ** 2)) : 1);
       const e = Math.abs(u) / Math.max(0.01, wide);
       if (e > 1) continue;
-      const a1 = u * 2.6 + v * 1.1;
-      const a2 = u * 2.6 - v * 1.1;
-      const lead = Math.abs(a1 - Math.round(a1)) < 0.085 || Math.abs(a2 - Math.round(a2)) < 0.085 || e > 0.93;
-      const k = (1 - 0.45 * (v / long)) * (1 - 0.3 * e * e) + (noise(x / 9, y / 5, 7831) - 0.5) * 0.22;
+      const a1 = u * 1.25 + v * 0.62;
+      const a2 = u * 1.25 - v * 0.62;
+      const lead = Math.abs(a1 - Math.round(a1)) < 0.045 || Math.abs(a2 - Math.round(a2)) < 0.045 || e > 0.93;
+      const k = (1 - 0.45 * (v / long)) * (1 - 0.3 * e * e) + (noise(x / 9, y / 5, 7831) - 0.5) * 0.12;
       const c = lead ? REDS[1] : pick(REDS, 2.1 + 3.1 * k);
       set(p, x, y, c, Math.round(lead ? 120 : 215 * Math.min(1, 0.35 + 0.75 * k)));
     }
