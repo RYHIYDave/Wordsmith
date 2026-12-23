@@ -6,7 +6,7 @@ import { add, cross, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
 import { draw7 as draw } from './snow_light';
 import type { Hit, Sculpt } from '../dev/sculpt';
-import { D, Fig, clamp01, dot3, hash, len3, ramp7, shadeOf } from './snow_kit';
+import { D, Fig, clamp01, dot3, hash, len3, ramp7, seg, shadeOf } from './snow_kit';
 import type { Canvas, Joints } from './snow_kit';
 import { BRASS, COAT, ICE, LYING, MARK, STEEL, WOOD, iced, vnoise } from './snow_army';
 import type { Shot } from './snow_army';
@@ -99,7 +99,7 @@ export function bolt(g: Fig, nock: V3, way: V3, ice: number, seed: number, piece
   const vane = M(COAT.red), side = norm(cross(w, [0, 0, 1]), [0, 1, 0]), up = norm(cross(side, w));
   for (const o of [side, mul(side, -1), up]) { g.tri(vane, piece + 'v', at(1), at(12), add(at(-1), mul(o, 5)), 0.6, 0.1); g.tri(vane, piece + 'v', at(12), add(at(-1), mul(o, 5)), add(at(7), mul(o, 4.6)), 0.6, 0.1); }
 }
-export const BOLT_CANVAS: Canvas = { w: 90, h: 80, ax: 45, ay: 62 };
+export const BOLT_CANVAS: Canvas = { w: 110, h: 110, ax: 55, ay: 62 };
 /** One that missed: head down in the snow, waist high, still leaning the way it came. */
 export function stuck(yaw: number, seed: number, ice = 0.5): Shot {
   const g = new Fig(yaw);
@@ -109,12 +109,23 @@ export function stuck(yaw: number, seed: number, ice = 0.5): Shot {
   for (let i = 0; i < 5; i++) g.ell(heap, 'heap', [Math.cos(i * 1.3) * 3.4, Math.sin(i * 1.3) * 3.4, 0.4], [3.2, 2.8, 1.8 + hash(i, seed, 3) * 1.4], 1.4);
   return end(g, BOLT_CANVAS, false);
 }
-/** One on its way, `up` over the snow (its picture's foot is 40 lower: `ay` + 40). */
+/** One on its way (its middle is its picture's anchor). */
 export function flying(yaw: number, up: number): Shot {
   const g = new Fig(yaw);
-  bolt(g, [-BOLT / 2, 0, up], [1, 0, 0.04], 0, 2);
-  const C = { ...BOLT_CANVAS, ay: BOLT_CANVAS.ay + 40 };
-  return end(g, C, true);
+  g.floor = false;
+  bolt(g, [-BOLT / 2, 0, up], [1, 0, 0], 0, 2);
+  return end(g, BOLT_CANVAS, true);
+}
+/** A PIECE OF THEIR ICE, broken off, with snow on it; `wood`: a splinter of a bolt. */
+export function shard(seed: number, wood = false): Shot {
+  const g = new Fig(45);
+  g.floor = false;
+  if (wood) bolt(g, [-8, 0, 0], norm([1, 0.2, (hash(seed, 1, 1) - 0.5) * 2]), 0, seed, 'bolt', 16 + (seed % 3) * 5);
+  else {
+    const M = glass(g, [], seed, { size: 6, snow: 0.9 }), k = 2.2 + (seed % 4) * 1.5;
+    for (let i = 0; i < 3; i++) g.box(M, 'shard', [(hash(seed, i, 2) - 0.5) * k * 2, (hash(seed, i, 3) - 0.5) * k * 2, (hash(seed, i, 4) - 0.5) * k], [k * (0.7 + hash(seed, i, 5)), k * 0.8, k * (0.4 + hash(seed, i, 6) * 0.5)], 0.3, 0.2, undefined, seg([0, 0, 0], hash(seed, i, 7) * 90, hash(seed, i, 8) * 90, hash(seed, i, 9) * 90));
+  }
+  return end(g, BOLT_CANVAS, false);
 }
 export function end(g: Fig, C: Canvas, rim: boolean, more: Partial<Shot> = {}): Shot {
   return { d: draw(g.sc, 'front', C.ax, C.ay, C, undefined, rim || MARK.on ? ENEMY_RIM : null), g, mouth: [0, 0, 50], tip: [0, 0, 50], ...more };

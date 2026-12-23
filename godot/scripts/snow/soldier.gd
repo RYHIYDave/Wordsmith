@@ -26,6 +26,7 @@ const REACH := 13.0
 ## (how long a dead man lies as he fell; how long till he is under the snow)
 const COLD := 1.8
 const GONE := 5.2
+const LOOPS := ["idle", "walk", "slide"]
 const GAIT := {"pace": 3.5, "cycle": 1.0 / 30.0, "setOff": 0.0, "halt": 0.0, "stopAt": 1.7, "slack": 0.3, "trueBack": true}
 const THRUST := [{"id": "snow_spear:thrust", "clip": "attack", "long": 38.0 / 30.0, "hit": 20.0 / 30.0, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.45, "near": 0.0, "far": 2.1}]
 const CUT := [{"id": "snow_officer:cut", "clip": "attack", "long": 38.0 / 30.0, "hit": 20.0 / 30.0, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.6, "near": 0.0, "far": 1.7}]
@@ -93,7 +94,7 @@ func iced(m, dt: float) -> bool:
 		_go_t += dt * maxf(0.0, 1.0 - (ice - NONE) / (ALL - NONE))
 		var n: int = m.art.count(0, _froze[0])
 		var i := int(_go_t * m.art.fps(_froze[0]))
-		_froze[1] = i % n if _froze[0] in ["idle", "walk"] else mini(i, n - 1)
+		_froze[1] = i % n if _froze[0] in LOOPS else mini(i, n - 1)
 		_wear(m)
 		return false
 	halted = maxf(0.0, halted - dt)
@@ -142,8 +143,8 @@ func freeze(m, for_secs := 0.0) -> void:
 	else:
 		var n: int = m.art.count(0, m._list)
 		var i := int(m._anim_t * m.art.fps(m._list))
-		_froze = [m._list, i % n if m._list in ["idle", "walk"] else mini(i, n - 1)]
-		_go_t = float(_froze[1]) / m.art.fps(m._list)
+		_froze = _at_now(m, n, i)
+		_go_t = float(_froze[1]) / 30.0
 	waking = -1.0
 	_thawing = false
 	frozen = true
@@ -153,6 +154,22 @@ func freeze(m, for_secs := 0.0) -> void:
 	halted = for_secs
 	ice = maxf(ice, NONE + 0.02)
 	m.state = "sleep"
+
+
+## The picture he is in, as he is stopped in it: its list, and which of it.
+func _at_now(m, n: int, i: int) -> Array:
+	return [m._list, i % n if m._list in LOOPS else mini(i, n - 1)]
+
+
+## What he wakes into: which of his blows, and where in it (seconds); and how near the hero must be for it.
+func wakes_into() -> Array:
+	return [0, 16.0 / 30.0, 5.5]
+
+
+## He gets up off the snow (one thrown by the catapult: folk_fx.gd): his fall, backward.
+var _up_t := -1.0
+func gets_up() -> void:
+	_up_t = 0.0
 
 
 ## Off down the line (`way`, a unit) as a shout sends him.
@@ -165,11 +182,11 @@ func run_off(m, way: Vector2) -> void:
 
 
 ## The blow he was struck still in, from where it stopped; its way is the way he was going.
-func _on_with_it(m, t: float, hero) -> void:
+func _on_with_it(m, t: float, hero, which := 0) -> void:
 	var f: Vector2 = m.face
-	if t >= 34.0 / 30.0:
+	if t >= float(acts()[which]["long"]) - 0.13:
 		return
-	start_act(m, acts(), 0, hero)
+	start_act(m, acts(), which, hero)
 	m.face = f
 	if act != null:
 		act["t"] = t
@@ -184,6 +201,12 @@ func step(m, dt: float, hero) -> void:
 			B.struck_ice(m)
 		else:
 			thaw(m, true)
+	if _up_t >= 0.0:
+		_up_t += dt
+		m.state = "chase"
+		if _up_t > 0.75:
+			_up_t = -1.0
+		return
 	if shiver >= 0.0:
 		shiver -= dt
 		if shiver >= 0.0:
@@ -203,8 +226,10 @@ func step(m, dt: float, hero) -> void:
 			waking = 0.0 if _froze[0].begins_with("p") else -1.0
 			if m.mgr.main != null and m.mgr.main.snow != null and near(m):
 				m.mgr.main.snow.breath(m)
-			if waking < 0.0 and _froze[0] == "attack":
-				_on_with_it(m, float(_froze[1]) / 30.0, hero)
+			if waking < 0.0:
+				for k in acts().size():
+					if acts()[k]["clip"] == _froze[0]:
+						_on_with_it(m, float(_froze[1]) / 30.0, hero, k)
 		return
 	if waking >= 0.0:
 		m.state = "chase"
@@ -212,8 +237,8 @@ func step(m, dt: float, hero) -> void:
 		if waking >= WAKE:
 			waking = -1.0
 			# (nobody near: he does not strike the air, he comes)
-			if charge.is_empty() and m.world.distance_to(hero.world) < 5.5:
-				_on_with_it(m, 16.0 / 30.0, hero)
+			if charge.is_empty() and m.world.distance_to(hero.world) < float(wakes_into()[2]):
+				_on_with_it(m, wakes_into()[1], hero, wakes_into()[0])
 		else:
 			return
 	if not charge.is_empty():
@@ -322,7 +347,11 @@ func _wear(m) -> void:
 	var k: int = Ink.step_of(h) * 2 + (1 if m.dead else 0)
 	if k != _shown_ice:
 		_shown_ice = k
-		m._sprite.material = ink().of(_coat + COATS.size() * (int(m.own_seed * 331.0) % 3), k >> 1, m.dead)
+		m._sprite.material = _material(m, k >> 1)
+
+
+func _material(m, k: int) -> ShaderMaterial:
+	return ink().of(_coat + COATS.size() * (int(m.own_seed * 331.0) % 3), k, m.dead)
 
 
 func _undress(m) -> void:
@@ -342,6 +371,8 @@ func shown(m) -> Dictionary:
 		m._sprite.modulate.a = snappedf(GONE - m._dead_for, 0.2)
 	if m.dead:
 		return {}
+	if _up_t >= 0.0:
+		return {"list": "die", "i": int(31.0 * (1.0 - clampf(_up_t - 0.15, 0.0, 0.6) / 0.6))}
 	if frozen:
 		return {"list": _froze[0], "i": _froze[1]}
 	if shiver >= 0.0:

@@ -26,6 +26,7 @@ const Rubbling2 := preload("res://scripts/act1/rubbling2.gd")
 const Leech2 := preload("res://scripts/act1/leech2.gd")
 const Inkling2 := preload("res://scripts/act2/inkling2.gd")
 const SnowSoldier := preload("res://scripts/snow/soldier.gd")
+const SnowFolk := preload("res://scripts/snow/folk.gd")
 const Devil2 := preload("res://scripts/act1/devil2.gd")
 const Spawn2 := preload("res://scripts/act1/spawn2.gd")
 const QuarryCarvers := preload("res://scripts/act1/quarry_carvers.gd")
@@ -336,6 +337,8 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 		# (the frozen army's, behind its switch: snow/soldier.gd)
 		if not _figures.has(figure) and SnowSoldier.is_one(figure):
 			_figures[figure] = BakedFigure.new(SnowSoldier.DIR, figure, SnowSoldier.info(), false, true)
+		if not _figures.has(figure) and SnowFolk.is_folk(figure):
+			_figures[figure] = BakedFigure.new(SnowFolk.DIR, figure, SnowFolk.lists(), false, true)
 		if not _figures.has(figure):
 			_figures[figure] = BakedFigure.new(figures_dir, drawn, info, FETCH_AT.has(figure), not FETCH_AT.has(figure))
 		# (the first plain one of each kind, wordless, of no pack's rank: what a boss calls up of it is made as it is: call_up)

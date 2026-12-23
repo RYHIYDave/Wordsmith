@@ -1728,7 +1728,7 @@ func _ready() -> void:
 		trial = BossDoor.hero_floor(door_kind)
 	# (THE AUTOPILOT RUN through every floor: `--trial=N`, the level select's test hero for floor N, so that he comes to it as ready
 	# for it as the game makes him: check_autorun.gd)
-	if trial == 0 and _arg("only") in ["autorun", "snowbattle"] and int(_arg("trial")) > 0:
+	if trial == 0 and _arg("only") in ["autorun", "snowbattle", "snowfolk"] and int(_arg("trial")) > 0:
 		trial = int(_arg("trial"))
 		fresh = {"cls": _arg("cls") if _arg("cls") != "" else "warrior", "trial": trial}
 	practice = fresh.get("practice", false) == true
@@ -6462,6 +6462,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (A FINGER'S TOUCH GROWN TO THE BUTTON NEAREST IT: check_touch_targets.gd)
 	if _arg("only") == "touchtargets":
 		await preload("res://scripts/check_touch_targets.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "snowfolk":
+		await load("res://scripts/snow/check_folk.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "snowbattle":

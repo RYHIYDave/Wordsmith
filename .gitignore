@@ -10,3 +10,4 @@ node_modules
 # the unit suite run by tools/unit.mjs: its frozen copies, its results kept, its logs
 .unit/
 __pycache__/
+.bake_snow/

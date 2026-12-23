@@ -75,7 +75,11 @@ function shadowMap(sc: Sculpt, L: V3): (p: V3) => number {
   return (p) => { const k = Math.floor(dot3(p, U) / CELL) * 4096 + Math.floor(dot3(p, V) / CELL); return (m.get(k) ?? -1e9) - dot3(p, L); };
 }
 
+/** (for who asks only where the joints are, the force card: nothing is drawn) */
+export const POINTS = { only: false };
+
 export function draw7(sc: Sculpt, view: View, ax: number, ay: number, size: { readonly w: number; readonly h: number }, _extras?: undefined, rim: string | null = null): Drawn {
+  if (POINTS.only) return { px: new Px(1, 1), z: new Float32Array(1), stuff: new Int32Array(1), st: undefined as never };
   const W = size.w, H = size.h, N = W * H;
   const hit: (Hit | undefined)[] = new Array(N);
   const mats = sc.mats.slice();
@@ -84,6 +88,7 @@ export function draw7(sc: Sculpt, view: View, ax: number, ay: number, size: { re
   const D = draw(sc, view, ax, ay, size);
   mats.forEach((m, i) => { sc.mats[i] = m; });
   const B = D.st.back, L = norm([0, 1, 2].map((i) => B[i][0] * TO_LIGHT[0] + B[i][1] * TO_LIGHT[1] + B[i][2] * TO_LIGHT[2]) as unknown as V3);
+  const eye = norm([B[0][2], B[1][2], B[2][2]]);
   const away = norm([-L[0], -L[1], 0]);
   const nearer = shadowMap(sc, L), axes = new Map<Prim, V3[] | null>();
   const z = new Float32Array(N).fill(-Infinity), names = new Map<string, number>(), piece = new Int32Array(N).fill(-1), tone = new Int8Array(N).fill(-1), sun = new Uint8Array(N);
@@ -101,7 +106,7 @@ export function draw7(sc: Sculpt, view: View, ax: number, ay: number, size: { re
     if (!h) continue;
     const n = facet(h.prim, h.n, axes), l = dot3(n, L), mat = mats[mo[k]];
     const lit = l > 0.06 && nearer(add(h.p, mul(h.n, 0.7))) < 1.5;
-    let t = lit ? 3.1 + l * 3.5 : 1.05 + n[2] * 0.95 - Math.max(0, dot3(n, away)) * 0.75;
+    let t = lit ? 3.1 + l * 3.5 : 1.0 + n[2] * 0.95 - Math.max(0, dot3(n, away)) * 0.75 + Math.max(0, dot3(n, eye)) * 0.75;
     let occ = 0;
     for (let i = 0; i < 12; i++) {
       const a = i * 0.5236, r = i % 2 ? 2.4 : 4.6, X = x + Math.round(Math.cos(a) * r), Y = y + Math.round(Math.sin(a) * r);

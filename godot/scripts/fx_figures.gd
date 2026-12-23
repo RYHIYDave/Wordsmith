@@ -19,6 +19,7 @@
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
+const SnowInk := preload("res://scripts/snow/ink.gd")
 const L := preload("res://scripts/fx_looks.gd")
 const BakedHero := preload("res://scripts/baked_hero.gd")
 const Hero := preload("res://scripts/hero.gd")
@@ -306,6 +307,8 @@ func follow() -> void:
 			over.material = _flat_material()
 			m.add_child(over)
 			_tints[id] = over
+		# (THE SNOW'S FIGURES, behind their switch, off: one byte a dot, with no clear dots of their own: snow/ink.gd)
+		over.material = SnowInk.flat() if sp.material != null and sp.material.has_meta("snow_ink") else _flat_material()
 		over.visible = true
 		over.texture = sp.texture
 		over.offset = sp.offset

@@ -15,6 +15,7 @@ uniform float coat = 0.0;
 uniform float edge = 1.0;
 uniform float seed = 0.0;
 uniform float tall = 46.0;
+uniform float crack = 0.0;
 varying vec4 own;
 varying float up;
 const vec3 LYING[7] = vec3[7](vec3(0.298, 0.275, 0.565), vec3(0.416, 0.376, 0.667), vec3(0.541, 0.486, 0.737), vec3(0.706, 0.58, 0.769), vec3(0.847, 0.659, 0.729), vec3(0.949, 0.776, 0.714), vec3(1.0, 0.902, 0.824));
@@ -39,6 +40,17 @@ void fragment() {
 	else if (d == 1) { COLOR = vec4((deep > 0.0 ? vec3(0.2, 0.18, 0.42) : vec3(0.055, 0.047, 0.141)) * own.rgb, own.a); }
 	else {
 		vec3 c = texelFetch(pal, ivec2(d, int(coat + 0.5)), 0).rgb;
+		if (crack > 0.0 && d >= 234) {
+			// (THE CLEAR ICE THEY STAND IN, CRACKED: where two of its plates meet, a dark line, and light along it)
+			vec2 q = p / 13.0; vec2 cell = floor(q); float a = 9.0; float b = 9.0;
+			for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+				vec2 o = cell + vec2(float(x), float(y));
+				float l = length(o + vec2(r2(o), r2(o + 41.0)) - q);
+				if (l < a) { b = a; a = l; } else if (l < b) b = l;
+			}
+			float e = b - a;
+			c = e < 0.13 * crack ? vec3(0.11, 0.08, 0.26) : (e < 0.26 * crack ? vec3(1.0, 0.95, 0.91) : c);
+		}
 		int tone = ((d - 10) % 14) / 2;
 		bool lies = d % 2 == 1;
 		if (deep > 0.0) {
@@ -85,16 +97,28 @@ static func step_of(h: float) -> int:
 
 
 ## `dead`: no edge of light on him.
-func of(coat: int, step: int, dead := false) -> ShaderMaterial:
-	var key := coat * 64 + step * 2 + (1 if dead else 0)
+func of(coat: int, step: int, dead := false, crack := 0.0) -> ShaderMaterial:
+	var key := (coat * 64 + step * 2 + (1 if dead else 0)) * 4 + int(crack * 2.0)
 	if not _mats.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = _shader
 		m.set_shader_parameter("pal", _pals)
+		m.set_meta("snow_ink", true)
 		m.set_shader_parameter("coat", float(coat))
 		m.set_shader_parameter("seed", float(coat % 7) * 0.37)
 		m.set_shader_parameter("tall", _tall)
 		m.set_shader_parameter("line", -1.0 if step == 0 else maxf(0.001, float(step) / STEPS * 1.4 - 0.2))
+		m.set_shader_parameter("crack", crack)
 		m.set_shader_parameter("edge", 0.0 if dead else 1.0)
 		_mats[key] = m
 	return _mats[key]
+
+
+## One flat colour over one of these figures (burning, chilled, poisoned: fx_figures.gd): where it has a dot at all, and not its edge of light.
+static var _flat_mat: ShaderMaterial = null
+static func flat() -> ShaderMaterial:
+	if _flat_mat == null:
+		_flat_mat = ShaderMaterial.new()
+		_flat_mat.shader = Shader.new()
+		_flat_mat.shader.code = "shader_type canvas_item;\nvarying vec4 own;\nvoid vertex() { own = COLOR; }\nvoid fragment() { float d = texture(TEXTURE, UV).r * 255.0; if (d < 0.5 || (d > 2.5 && d < 3.5)) discard; COLOR = own; }"
+	return _flat_mat

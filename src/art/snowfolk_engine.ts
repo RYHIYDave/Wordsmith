@@ -122,5 +122,5 @@ export function catapult(yaw0: number, P: EnginePose, seed = 11, C: Canvas = ENG
   if (P.ball) balled(g, on(LAD, 9), arm * 0.5 + 30, STILL, seed + 2);
   if (P.drips) for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1; drip(g, cl, at([-64 + i * 5.1, s * 13.6, 45.6]), 3 + hash(i, 1, 24) * 13, 1.5); }
   void steel; void HIDE;
-  return end(g, C, true, { tip: on(LAD), butt: piv, chest: at([0, 0, 90]) });
+  return end(g, C, true, { tip: on(LAD), butt: at([52, 0, 50]), chest: on(-36) });
 }

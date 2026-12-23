@@ -5,7 +5,7 @@ import { mul } from './skeleton';
 import type { V3 } from './skeleton';
 import { Fig, STILL, TAU, hash, mod, seg, shadeOf } from './snow_kit';
 import type { Canvas } from './snow_kit';
-import { BRASS, COAT, FELT, IRON, MARK, STEEL, WOOD, buildMan, iced } from './snow_army';
+import { COAT, FELT, IRON, MARK, STEEL, WOOD, buildMan, iced } from './snow_army';
 import type { Hat, ManLook, Shot } from './snow_army';
 import { One, clearIce, drip, end, ghostsOf, glass } from './snowfolk_kit';
 import type { Ghost } from './snowfolk_kit';
@@ -38,21 +38,20 @@ export function shieldWall(yaw: number, P: WallPose, seed = 3, C: Canvas = WALL_
       shaft: [25, 40 + h(8) * 14], footR: [base + st - 1, -4.4, 2.6 + up], footL: [-base - st - 1, 4.4, 2.6 + up2], toeR: up > 1 ? 30 : 0, toeL: up2 > 1 ? 30 : 0, wind: [-0.7, 0, 0.1], drips: !!P.drips,
     };
     const b = buildMan(m, L, mine);
-    if (i === 2) { tip = all.to([toe, 0, 58]); chest = b.chest; }
+    if (i === 2) { tip = all.to([toe, 0, 58]); chest = m.whole.to(b.chest); }
     inIt.push(...ghostsOf(m, b.J, COAT[COATS[i]], FELT, 8));
     // HIS SHIELD: boards bent a little round him, high shoulders, narrowing to a blunt foot, so that his legs are seen; its left edge lies
     // over his neighbour's; notches hewn in its rim
     const f = 16.5 + i * 0.5, tilt = seg([f, 0, 36], -4, (h(9) - 0.5) * 9, 13, [0, 0, HIGH[i]], mine);
     const r: Ramp = COAT[PAINT[i]], r2: Ramp = i % 2 ? COAT.wine : COAT.gold;
-    const face = g.sc.mat({ ramp: r, crease: 0.3, paint: iced(r, 0, seed + i, (hit) => {
+    const face = g.sc.mat({ ramp: r, crease: 0.3, shade: -0.32, paint: iced(r, 0, seed + i, (hit) => {
       const q = tilt.back(g.own(hit)), u = q[2] - 37, v = q[1];
       if (q[0] < f - 1.5 - 0.02 * v * v) return shadeOf(WOOD, hit.tone);
-      const worn = Math.sin(u * 0.55 + i * 2) * Math.sin(v * 0.6 + u * 0.2 + i);
-      // (halved, a broad bar down it, or plain: whoever painted it; its boards show, worn to the wood where blows came)
-      const c = worn > 0.8 ? WOOD : i % 3 === 0 ? (Math.abs(v) < 3.6 ? r2 : r) : i % 3 === 1 ? (u * 0.8 + v > 2 ? r2 : r) : r;
-      return shadeOf(c, hit.tone - (mod(v + 40, 5.6) < 0.9 ? 1 : 0));
+      // (whoever painted it: plain, or halved; worn to the wood along its lower edge)
+      const c = u < -15 + Math.sin(v * 0.9 + i) * 2 ? WOOD : i === 1 ? (v > 0 ? r2 : r) : i === 4 ? (u > 6 ? r2 : r) : r;
+      return shadeOf(c, hit.tone - (mod(v + 40, 7.4) < 0.9 ? 0.7 : 0));
     }, 0.85) });
-    const iron = g.sc.mat({ ramp: IRON, paint: iced(IRON, 0, seed + i) }), boss = g.sc.mat({ ramp: STEEL, paint: iced(STEEL, 0, seed + i), shade: -0.15 }), nail = g.sc.mat({ ramp: BRASS, paint: iced(BRASS, 0, seed) });
+    const iron = g.sc.mat({ ramp: IRON, shade: -0.3, paint: iced(IRON, 0, seed + i) }), boss = g.sc.mat({ ramp: STEEL, paint: iced(STEEL, 0, seed + i), shade: -0.45 });
     const W = 11.6 + (i % 2) * 0.8;
     const rim: [number, number][] = [[0, 14], [-W * 0.55, 21], [-W * 0.86, 32], [-W, 46], [-W * 0.92, 55], [-W * 0.55, 59], [0, 60.5], [W * 0.55, 59], [W * 0.92, 55], [W, 46], [W * 0.86, 32], [W * 0.55, 21]];
     const n = Math.floor(h(11) * 8) + 3;
@@ -68,7 +67,6 @@ export function shieldWall(yaw: number, P: WallPose, seed = 3, C: Canvas = WALL_
     }
     g.ell(iron, s + 'b', [f + 0.8, 0, 42], [1.6, 5.4, 5.4], 0.3, undefined, tilt);
     g.ell(boss, s + 'c', [f + 2.6, 0, 42], [2.8, 3.2, 3.2], 0.3, undefined, tilt);
-    for (const [v, u] of [[-6.6, 52], [6.6, 52], [-5.2, 30], [5.2, 30]] as const) g.ell(nail, s + 'n' + v + u, [f + 0.2, v, u], [0.9, 1.1, 1.1], 0, undefined, tilt);
     if (P.drips) for (let k = 0; k < 5; k++) drip(g, clearIce(g), at((k - 2) * 4, 18 + Math.abs(k - 2) * 5), 2 + hash(i, k, seed + 5) * 7, 1.1);
   }
   // THE ICE BETWEEN THEM: behind the shields, up to their belts, broken at its top; in the joints before them, in teeth. It is gone as they part
@@ -79,7 +77,7 @@ export function shieldWall(yaw: number, P: WallPose, seed = 3, C: Canvas = WALL_
       const y = (2 - i) * GAP;
       if (i < 4) {
         g.box(M, 'slab', [0, y - GAP / 2, 24 + hash(i, 1, seed) * 5], [8.5, 6.5, 9 + hash(i, 2, seed) * 5], 1.6, 0.8, undefined, seg([1, y, 26], (hash(i, 3, seed) - 0.5) * 20, (hash(i, 6, seed) - 0.5) * 22, (hash(i, 4, seed) - 0.5) * 30));
-        for (let n = 0; n < 4; n++) { const u = 24 + n * 9 + hash(i, n, 9) * 4; g.box(M, 'joint' + i, [17.5 + hash(i, n, 7) * 1.5, y - GAP / 2 - 1 + (hash(i, n, 8) - 0.5) * 3, u], [2.2 + hash(i, n, 10) * 1.6, 1.6 + hash(i, n, 11) * 2, 3 + hash(i, n, 12) * 3.4], 0.5, 0.3, undefined, seg([18, y, u], hash(i, n, 13) * 50, hash(i, n, 14) * 50, hash(i, n, 15) * 60)); }
+        for (let n = 0; n < 1; n++) { const u = 27 + n * 13 + hash(i, n, 9) * 4; g.box(M, 'joint' + i, [15.2 + hash(i, n, 7) * 1.2, y - GAP / 2 - 1 + (hash(i, n, 8) - 0.5) * 3, u], [1.4 + hash(i, n, 10), 1.4 + hash(i, n, 11) * 1.4, 2.6 + hash(i, n, 12) * 2.6], 0.5, 0.3, undefined, seg([18, y, u], hash(i, n, 13) * 50, hash(i, n, 14) * 50, hash(i, n, 15) * 60)); }
       }
     }
     for (const s of [1, -1]) for (let n = 0; n < 4; n++) g.box(M, 'end' + s, [-3 + n * 4, s * (2 * GAP + 7), 20 + hash(n, s, 13) * 12], [4.4, 2.6, 5 + hash(n, s, 14) * 5], 0.8, 0.8, undefined, seg([0, s * 40, 24], hash(n, s, 15) * 40, hash(n, s, 16) * 30, hash(n, s, 17) * 60));

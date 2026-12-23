@@ -27,6 +27,9 @@ const CHARGE := Vector2(0.62, -0.785)
 const GRAINS := 700
 const ARROW_DMG := 9.0
 
+const Folk := preload("res://scripts/snow/folk.gd")
+## (what the five others throw and leave, once one of them is here: folk_fx.gd)
+var folk = null
 var main = null
 var hero = null
 var monsters = null
@@ -267,6 +270,8 @@ func _make_shouts() -> void:
 
 ## A blow of his at `at`, `rad` tiles round (hero.gd _break_props): the shout it reaches breaks, and does what it says.
 func struck(at: Vector2, rad: float) -> void:
+	if folk != null:
+		folk.struck(at, rad)
 	for q in _shouts:
 		if not q["left"]:
 			continue

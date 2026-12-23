@@ -389,7 +389,8 @@ export function buildMan(g: Fig, L: ManLook, on: On | Seg): { mouth: V3; tip: V3
 
 // ------------------------------------------------------------------------------------------------ THE HORSES
 export const HORSE_CANVAS: Canvas = { w: 420, h: 340, ax: 210, ay: 260 };
-const COATS: readonly Ramp[] = [ramp7('#1c0e24', '#361c30', '#562e34', '#7c4838', '#a46a48', '#cc9464', '#f0c894'), ramp7('#14122e', '#26244c', '#3e3c66', '#5c5a80', '#807c98', '#aca4ae', '#dcd0c6'), ramp7('#2a1e40', '#4a3856', '#6e586c', '#947c80', '#b8a094', '#dac4ac', '#f8e8cc')];
+export const SLATE_HORSE: Ramp = ramp7('#14122e', '#26244c', '#3e3c66', '#5c5a80', '#807c98', '#aca4ae', '#dcd0c6');
+const COATS: readonly Ramp[] = [ramp7('#1c0e24', '#361c30', '#562e34', '#7c4838', '#a46a48', '#cc9464', '#f0c894'), SLATE_HORSE, ramp7('#2a1e40', '#4a3856', '#6e586c', '#947c80', '#b8a094', '#dac4ac', '#f8e8cc')];
 export interface HorseLook {
   /** All of it reared up (degrees); rolled onto its side; its neck's own pitch; hooves (own lengths): fore right, fore left, hind right, hind left. */
   rear: number;
@@ -509,7 +510,8 @@ export function buildHorse(g: Fig, L: HorseLook): { mouth: V3; tip: V3; B: Seg; 
     const rk = L.riderK ?? 1, r = new Fig(yaw, g.sc, k * rk);
     const seat = mul(B.to([L.sits ?? -3, 0, 50]), 1 / rk);
     const back = L.seat ?? L.rear * 0.45;
-    const m = buildMan(r, L.rider, [-back, 0, [seat[0] - 26 * Math.sin(-back * D), seat[1], seat[2] - 26 * Math.cos(back * D)]]);
+    const all = seg([0, 0, 0], 0, L.roll ?? 0, 0, [0, 0, (L.lift ?? 0) / rk]);
+    const m = buildMan(r, L.rider, seg([0, 0, 0], -back, 0, 0, [seat[0] - 26 * Math.sin(-back * D), seat[1], seat[2] - 26 * Math.cos(back * D)], all));
     mouth = mul(r.whole.to(m.mouth), rk); tip = mul(m.tip, rk);
   }
   return { mouth, tip, B, N };

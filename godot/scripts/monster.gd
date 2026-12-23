@@ -78,6 +78,7 @@ const Turnkey := preload("res://scripts/turnkey.gd")
 const BOSS_AI := {
 	# (THE FROZEN ARMY, the snow's first floor, behind its switch, off: snow/soldier.gd)
 	"snow_spear": preload("res://scripts/snow/soldier.gd"), "snow_officer": preload("res://scripts/snow/soldier.gd"),
+	"snow_half": preload("res://scripts/snow/folk.gd"), "snow_xbow": preload("res://scripts/snow/folk.gd"), "snow_wall": preload("res://scripts/snow/folk.gd"), "snow_high": preload("res://scripts/snow/folk.gd"), "snow_engine": preload("res://scripts/snow/folk.gd"),
 	"headsman": Headsman,
 	"amalgam": Amalgam, "mite": Amalgam.Mite, "beast": Amalgam.Beast,
 	"chained": Chained,
@@ -182,7 +183,7 @@ const BODY_FADES := 1.5
 const BAR_FOR := 4.0
 ## (game.ts: the voice of each kind, sound_families.ts VOICE, and its blow's sound, ATK; each name has two takes)
 const VOICE := {
-	"snow_spear": "watch", "snow_officer": "watch",
+	"snow_spear": "watch", "snow_officer": "watch", "snow_half": "watch", "snow_xbow": "watch", "snow_wall": "watch", "snow_high": "troll", "snow_engine": "stone",
 	"skeleton": "bones", "archer": "bones", "champion": "bones", "marksman": "bones", "beast": "bones", "mite": "bones", "boneward": "bones",
 	"brute": "troll", "bat": "bat", "shade": "spirit",
 	"vulture": "vulture", "crawler": "bug", "scorpion": "bug", "rubbling": "stone", "qgolem": "stone", "foreman": "stone", "devil": "devil",
