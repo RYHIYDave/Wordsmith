@@ -1,17 +1,21 @@
 ## THE FLOOD SPIRIT FIGHTS (floor kind "flood"; the slot canyon's hall, behind flood_spirit.gd FLOOD, off). A kind of the game's own with
 ## rules of its own (act1/act1.gd), as the Swamp Colossus is: its life, its bar and its name are the game's; what is seen of it is the
 ## spirit (flood_spirit.gd), which tells this of every blow as it lands (`landed`) and of every flood as it runs (`flooded`).
-##   BEFORE IT: an empty hall in the sun. He comes near: the shafts go out one after another, it grows dark, it rains, and it rises.
+##   BEFORE IT: an empty hall in the sun, a lamp standing on the rock. He comes near: its entrance (boss_cines/flood.gd); on a retry, and
+##   with the entrances' switch off, a short one: the shafts go out one after another, it grows dark, it rains, and it rises.
 ##   ONE: it stands in its whirl and drifts after him, never still: the blow, the sweep, the throw; now and then two run together.
 ##   AT TWO THIRDS OF ITS LIFE THE FLOODS, three, and it lies spent.
 ##   TWO: a finger of water stays on the floor, the whirl goes faster; it sinks and comes up elsewhere, and leaves a small whirl that pulls.
 ##   AT ONE THIRD the floods again, four, a tree coming down out of the last. It lies spent.
 ##   THREE: rain in sheets; both trees at once; a flood across while it still stands. Its lamp burns the brighter the less it has left.
+##   SPENT, every blow counts whole; struck down to its mark (LOWEST) it rears up at once, throws him back with its water, and goes on.
 ##   NEVER MORE THAN TWO THINGS to be out of the way of at once: `_busy` counts them before another is begun.
 extends "res://scripts/act1/act1.gd"
 
 const Spirit := preload("res://scripts/flood_spirit.gd")
-const NAME := "The Flood Spirit"
+const BossCine := preload("res://scripts/boss_cine.gd")
+## ITS NAME, here and nowhere else
+const NAME := "The Drowned Drover"
 ## STRENGTH, as the boss of a floor about 22: the king's and the moth's own (floors 19 and 20, by their tuned profiles: 15,941 and 16,099
 ## life), a notch on; its
 ## blows a share of its roll each (the king's roll, by his profile: 284 to 393).
@@ -79,9 +83,16 @@ func hittable(_m) -> bool:
 	return mood != "wake"
 
 
-## (doors.gd _intro) Its own opening: the storm comes over the hall, and it rises; its name as it stands.
-func cine_intro(_m) -> bool:
-	return true
+## (doors.gd _intro) Its entrance is the stage's (false: boss_cine.gd takes it); where that has none for it now, its own short opening:
+## the storm comes over the hall, and it rises; its name as it stands.
+func cine_intro(m) -> bool:
+	return not BossCine.takes(m)
+
+
+## Its entrance has the camera now.
+func staged() -> bool:
+	var m = _m()
+	return m != null and m.cine != null
 
 
 func aloft(_m) -> bool:
@@ -96,6 +107,7 @@ func _begin(m) -> void:
 	spirit.foe = self
 	spirit.tracks = true
 	spirit.held = "none"
+	spirit.alone = 1.0
 	spirit.P = Spirit._pose("none")
 	_life = m.life
 	set_meta("m", m)
@@ -105,10 +117,23 @@ func _m():
 	return get_meta("m") if has_meta("m") and is_instance_valid(get_meta("m")) else null
 
 
+func _stormed(m) -> void:
+	var D = m.mgr.main.desert
+	D.out = 1.0
+	D.dark = 1.0
+	D.climb = 1.0
+
+
 func tick(m, dt: float, _dist: float, hero) -> bool:
 	if spirit == null:
 		_begin(m)
-	if t == 0.0:
+	if t == 0.0 and spirit.entered:
+		# (come in by its entrance: the storm is over the hall and it stands)
+		t = 10.0
+		mood = "fight"
+		_gap = 1.0
+		_stormed(m)
+	elif t == 0.0:
 		spirit.play("come")
 	t += dt
 	m._bar = 0.0
@@ -124,6 +149,7 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 			mood = "fight"
 			_gap = 1.4
 			spirit.held = ""
+			spirit.alone = 0.0
 			spirit.play("up")
 			m.mgr.main.boss_card(NAME, 3.2)
 			m.mgr.sfx.play("colossus_roar", 2.0)
@@ -156,10 +182,10 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	if mood == "floods":
 		_goal = Vector3.ZERO
 		_drift(dt, 2.0)
-		if spirit.series.is_empty() and spirit.act == "":
+		if spirit.series.is_empty() and spirit.act in ["", "rear"]:
 			mood = "fight"
 			phase += 1
-			_gap = 0.6
+			_gap = 0.6 if spirit.act == "" else 0.25
 			_dive_in = 3.0
 			_flood_in = 7.0
 		return true
@@ -167,7 +193,9 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	return true
 
 
-## Spent, it can be brought down so far and no further: so that no phase of it is over before it is begun.
+## Spent, it takes his blows whole; at this much of its life it is spent no more (_rear): so nobody strikes for nothing, and no phase of
+## it is over before it is begun. (`LEAST`: how far under its mark the one blow that brings it there may take it.)
+const LEAST := 0.05
 const LOWEST := [0.47, 0.22]
 
 
@@ -185,9 +213,23 @@ func _feel(m, _dt: float) -> void:
 			_hurt_sum = 0.0
 			spirit.play("hurt")
 			m.mgr.voice("colossus_eye_hurt", 2.0, linear_to_db(0.8))
-	if spirit.act == "spent" and phase <= 2:
-		m.life = maxf(m.life, m.max_life * LOWEST[phase - 1])
+	if spirit.act == "spent" and phase <= 2 and m.life <= m.max_life * LOWEST[phase - 1]:
+		m.life = maxf(m.life, m.max_life * (LOWEST[phase - 1] - LEAST))
+		_rear(m)
 	_life = m.life
+
+
+## Up at once, its water thrown out all round it: he is flung two steps back, unhurt; the next phase begins.
+func _rear(m) -> void:
+	spirit.play("rear")
+	_say_it("rear")
+	var hero = m.mgr.hero
+	var h: Vector3 = spirit.room(hero.world)
+	var way: Vector3 = h - spirit.base
+	way.y = 0.0
+	if way.length() < 6.5 and hero.alive:
+		var w: Vector2 = spirit.world_of(way.normalized() if way.length() > 0.2 else Vector3(-0.7, 0, 0.7)) - spirit.world_of(Vector3.ZERO)
+		hero.knock(w, 2.4)
 
 
 func _drift(dt: float, pace: float) -> void:
@@ -250,7 +292,7 @@ func _move(m, dt: float, hero, h: Vector3) -> void:
 			spirit.play("up")
 			_gap = 1.0
 		return
-	if act in ["up", "spent", "pour", "death"]:
+	if act in ["up", "rear", "spent", "pour", "death"]:
 		return
 	# (never still: it drifts after him, a little to one side)
 	_goal = h - to.normalized() * 4.6 + Vector3(sin(t * 0.5), 0, cos(t * 0.37)) * 1.2
@@ -413,6 +455,22 @@ func flooded(x: float) -> void:
 	_strike(m, hero, "flood", Vector3(1, 0, 0), 3.4)
 
 
+## (monster.gd, what it drops made) WHAT IT LEAVES is seen a second after the last of what it held has fallen, on clear floor between
+## those things (flood_spirit.gd `fallen_at`, `clear_near`).
+func keep_drops(m, from: int) -> void:
+	var L = m.mgr.loot
+	var mine: Array = []
+	for i in range(from, L._drops.size()):
+		var d: Dictionary = L._drops[i]
+		if str(d["kind"]) == "stone":
+			continue
+		d["held"] = true
+		d["age"] = -99.0
+		d["node"].visible = false
+		mine.append(d)
+	spirit.gives = mine
+
+
 func died(_m) -> void:
 	_ends = true
 	if spirit == null:
@@ -421,6 +479,7 @@ func died(_m) -> void:
 	spirit.eddies = []
 	spirit.series = {}
 	spirit.flood["h"] = 0.0
+	spirit.alone = 0.0
 	spirit._reach = {}
 	spirit.held = ""
 	spirit.quick = 1.0

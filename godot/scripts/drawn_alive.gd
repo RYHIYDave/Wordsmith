@@ -21,6 +21,8 @@ uniform sampler2D grain : filter_linear, repeat_enable;
 uniform vec4 lamp = vec4(0.0, -99.0, 0.0, 0.0);
 uniform float now = 0.0;
 uniform float flash = 0.0;
+// (lightning: for two pictures everything stands in cold light)
+uniform float bolt = 0.0;
 uniform vec3 blow = vec3(0.0);
 const vec3 SUN = vec3(-0.52, 0.74, 0.42);
 const vec3 EYE = vec3(0.0, 0.5, 0.8660254);
@@ -28,7 +30,8 @@ const vec3 EYE = vec3(0.0, 0.5, 0.8660254);
 vec3 back(vec3 c) { return c; }
 vec3 pick(float tone, float row, vec2 at) {
 	float d = (mod(floor(at.x) + floor(at.y), 2.0) - 0.5) * 0.55;
-	return texelFetch(ramps, ivec2(int(clamp(floor(tone + 0.5 + d), 0.0, 9.0)), int(row)), 0).rgb;
+	vec3 c = texelFetch(ramps, ivec2(int(clamp(floor(tone + bolt * 2.6 + 0.5 + d), 0.0, 9.0)), int(row)), 0).rgb;
+	return mix(c, vec3(0.82, 0.95, 1.0) * (0.35 + 0.65 * dot(c, vec3(0.34))), bolt * 0.45);
 }
 """
 ## WHAT IT HAS TAKEN: wood, bone, iron, rock and canvas, wet. A tree's roots bend by `grip` about its root ball.
@@ -123,6 +126,7 @@ render_mode unshaded, cull_disabled, depth_draw_never, skip_vertex_transform;
 """ + COMMON + """
 varying float tone;
 varying flat float gone;
+varying flat float row;
 void vertex() {
 	vec3 from = MODEL_MATRIX[3].xyz;
 	vec3 v = MODEL_MATRIX[0].xyz;
@@ -142,13 +146,14 @@ void vertex() {
 	if (t > down) { P = from + v * down; P.y = 0.03; long_ = q.z * 0.5; wide = q.z * (1.4 + 9.0 * (t - down)); d = vec2(0.0, 1.0); if (t > down + 0.14) gone = 1.0; }
 	vec2 o = d * VERTEX.y * long_ + vec2(d.y, -d.x) * VERTEX.x * wide;
 	P += vec3(1.0, 0.0, 0.0) * o.x + vec3(0.0, 0.8660254, -0.5) * o.y + EYE * 0.05;
-	tone = 6.0 + 3.2 * fract(q.x * 77.7 + q.z * 31.0) - 1.5 * t / q.y;
+	row = MODEL_MATRIX[2].x;
+	tone = (row > 0.5 ? 3.4 : 6.0) + 3.2 * fract(q.x * 77.7 + q.z * 31.0) - 1.5 * t / q.y;
 	VERTEX = (VIEW_MATRIX * vec4(P, 1.0)).xyz;
 	if (gone > 0.5) VERTEX = vec3(0.0, 0.0, 999.0);
 }
 void fragment() {
 	if (gone > 0.5) discard;
-	ALBEDO = back(pick(tone, 0.0, vec2(0.0)));
+	ALBEDO = back(pick(tone, row, vec2(0.0)));
 	ALPHA = 0.4;
 }
 """
@@ -173,6 +178,8 @@ shader_type canvas_item;
 render_mode unshaded;
 uniform float edge = 1.0;
 uniform float shown = 1.0;
+// (over the hero: where it would hide him it is seen through: his middle in it, how far round him)
+uniform vec4 open = vec4(0.0);
 void fragment() {
 	vec4 t = texture(TEXTURE, UV);
 	float a = t.a;
@@ -182,6 +189,12 @@ void fragment() {
 	if (t.a < 0.55 && edge > 0.0) {
 		float n = max(max(texture(TEXTURE, UV + vec2(TEXTURE_PIXEL_SIZE.x, 0.0)).a, texture(TEXTURE, UV - vec2(TEXTURE_PIXEL_SIZE.x, 0.0)).a), max(texture(TEXTURE, UV + vec2(0.0, TEXTURE_PIXEL_SIZE.y)).a, texture(TEXTURE, UV - vec2(0.0, TEXTURE_PIXEL_SIZE.y)).a));
 		if (n >= 0.55) { c = mix(c, vec3(1.0, 0.31, 0.54), a > 0.0 ? 0.5 : 1.0); a = max(a, 0.72 * edge); }
+	}
+	if (open.z > 0.0) {
+		vec2 d = (UV / TEXTURE_PIXEL_SIZE - open.xy) / open.zw;
+		float e = dot(d, d);
+		if (e < 1.0) a *= 0.34;
+		else if (e < 1.35 && mod(floor(UV.x / TEXTURE_PIXEL_SIZE.x) + floor(UV.y / TEXTURE_PIXEL_SIZE.y), 2.0) < 1.0) a *= 0.34;
 	}
 	COLOR = vec4(c, a * shown);
 }
@@ -241,6 +254,8 @@ func make_scene(size: Vector2i, foot: Vector2i, stands: Node2D, ramps: Texture2D
 	_near_cam = _cam(_near, Vector2.ZERO, WIN)
 	_lay = _layer(_view, 1.0)
 	_near_lay = _layer(_near, 0.0)
+	# (he stands 40 dots under the window's middle, and is some 60 tall)
+	_near_lay.material.set_shader_parameter("open", Vector4(WIN / 2.0, WIN / 2.0 + 40 - 30, 27, 42))
 	stands.add_child(_lay)
 	stands.add_child(_near_lay)
 
@@ -257,7 +272,7 @@ func make_drops(many: int, order: int) -> void:
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = _drops
 	mi.material_override = _mat(DROPS, order)
-	mi.custom_aabb = AABB(Vector3(-20, -5, -20), Vector3(40, 30, 40))
+	mi.custom_aabb = AABB(Vector3(-30, -5, -20), Vector3(60, 30, 40))
 	_view.add_child(mi)
 	_part["drops"] = mi
 
@@ -275,7 +290,7 @@ func lay_in() -> void:
 	if hero == null or not is_instance_valid(hero):
 		return
 	var at := room(hero.world)
-	var on := absf(at.x) < 12.0 and absf(at.z) < 12.0
+	var on := absf(at.x) < 20.0 and absf(at.z) < 12.0
 	_near.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
 	_near_lay.visible = on
 	if not on:
@@ -335,7 +350,7 @@ func _add(k: String, mesh: Mesh, code: String, order: int) -> void:
 	n.mesh = mesh
 	n.material_override = _mat(code, order)
 	if code != SOLID and code != FIRE:
-		n.custom_aabb = AABB(Vector3(-20, -5, -20), Vector3(40, 30, 40))
+		n.custom_aabb = AABB(Vector3(-30, -5, -20), Vector3(60, 30, 40))
 	else:
 		n.extra_cull_margin = 4.0
 	_view.add_child(n)
@@ -385,8 +400,9 @@ func _grid(nu: int, nv: int, uv2 := Vector2.ZERO, into = null) -> ArrayMesh:
 	return m
 
 
-func drop(at: Vector3, v: Vector3, life: float, size: float) -> void:
-	_drops.set_instance_transform(_next, Transform3D(Basis(v, Vector3(now, life, size), Vector3.ZERO), at))
+## (`row`: its colours, a row of the ramps)
+func drop(at: Vector3, v: Vector3, life: float, size: float, row := 0.0) -> void:
+	_drops.set_instance_transform(_next, Transform3D(Basis(v, Vector3(now, life, size), Vector3(row, 0, 0)), at))
 	_next = (_next + 1) % _drops.instance_count
 
 

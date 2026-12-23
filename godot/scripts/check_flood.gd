@@ -85,7 +85,7 @@ func run(main, hero, dir: String) -> void:
 		s.flood["h"] = 0.0
 		D.climb = 1.0
 		if k == "flood":
-			s.flood = {"on": true, "x": 3.0, "h": 1.0, "long": 9.5}
+			s.flood = {"on": true, "x": 3.0, "h": 1.0, "long": 9.5, "stay": true}
 			s.film = 0.9
 		elif k == "spent":
 			s.film = 0.55
@@ -217,6 +217,15 @@ func _film(main, hero, s, dir: String) -> void:
 		await _run_to(Vector3(-2.2, 0, 4.3), 1.6)
 		while s.act != "":
 			await _step()
+	if which == "tree":
+		# (the last flood of the second time, he behind a stone)
+		hero.world = s.world_of(Vector3(-0.9, 0, 3.75))
+		await _still(0.3)
+		print("FLOOD tree at %d" % Engine.get_process_frames())
+		s.pour(1, false, true)
+		while not s.series.is_empty():
+			await _step()
+		await _still(1.5)
 	if on.call("throw"):
 		await _run_to(Vector3(-7.4, 0, 1.4))
 		print("FLOOD throw at %d" % Engine.get_process_frames())
@@ -241,7 +250,7 @@ func _cost(main, s) -> void:
 		if k != "standing":
 			s.held = "fallen"
 			s.film = 0.9
-			s.flood = {"on": true, "x": 3.0, "h": 1.0, "long": 9.5}
+			s.flood = {"on": true, "x": 3.0, "h": 1.0, "long": 9.5, "stay": true}
 		await main._wait(1.0)
 		var on := await _pace(main)
 		var own := Time.get_ticks_usec()
@@ -362,6 +371,19 @@ func _fight(main, hero, D, dir: String) -> void:
 			continue
 		_s = s
 		# (not begun: he goes in till it is)
+		if F.staged():
+			# (its entrance: he is struck again and again, and nothing may come of it)
+			if not seen.has("held"):
+				seen["held"] = t
+				seen["life"] = hero.life + hero.barrier
+			hero.hurt(200.0)
+			seen["let"] = t
+			seen["bar"] = bool(seen.get("bar", true)) and (hero.bar_off or t - float(seen["held"]) < 0.1)
+			seen["safe"] = hero.scene_on and is_equal_approx(hero.life + hero.barrier, seen["life"]) and bool(seen.get("safe", true))
+			continue
+		elif seen.has("held") and not seen.has("said"):
+			seen["said"] = true
+			print("FLOOD ENTRANCE %.1f s; struck all through it, %s; his bar %s, and back %s" % [seen["let"] - seen["held"], "nothing hurt him" if seen["safe"] else "WRONG: HE WAS HURT OR LET GO", "away" if seen["bar"] else "WRONG: SHOWN", not hero.bar_off])
 		if F.t <= 0.0:
 			if t > 12.0:
 				print("FLOOD WRONG: it does not begin, he %.1f off" % hero.world.distance_to(boss.world))

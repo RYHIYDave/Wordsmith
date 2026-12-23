@@ -73,6 +73,9 @@ const ROUNDS: [number, number, number, number][] = (() => {
   return out;
 })();
 const HC = from(HALL.u, HALL.v);
+/** THE CLEFT the floods leave by, out of the hall's right side: nobody walks there (clearAt). */
+export const CLEFT: readonly V3[] = [[85.5, 0.7, 2.6], [87.8, 1.0, 2.0], [90.2, 1.2, 1.5], [93.4, 0.5, 1.45], [97, 1.1, 1.5], [101, 0.2, 1.6], [105, 0.6, 1.6]];
+const OUT: [number, number, number, number][] = CLEFT.map(([u, v, w], i) => [...from(u, v), w, 300 + 3.4 * i]);
 /** The middle of the way, for whoever walks it. */
 export const MIDDLE = ROUNDS.map((r) => [r[0], r[1]] as const);
 
@@ -91,8 +94,8 @@ function grids(): void {
     for (let i = 0; i < GW; i++) {
       const x = i / GR, y = j / GR, o = j * GW + i;
       let best = 1e9, at = 0;
-      for (let n = 1; n < ROUNDS.length; n++) {
-        const [a, b, w, s] = ROUNDS[n - 1], [a1, b1, w1, s1] = ROUNDS[n];
+      for (const L of [ROUNDS, OUT]) for (let n = 1; n < L.length; n++) {
+        const [a, b, w, s] = L[n - 1], [a1, b1, w1, s1] = L[n];
         const ex = a1 - a, ey = b1 - b;
         const t = clamp(((x - a) * ex + (y - b) * ey) / (ex * ex + ey * ey));
         const d = Math.hypot(x - a - ex * t, y - b - ey * t) - w - (w1 - w) * t;
@@ -118,7 +121,9 @@ function grids(): void {
       }
       // (past the hall's right side it comes down in a shoulder, cut open, and not in a cliff)
       const u = (i / GR - 26 - (j / GR - 92)) / R2, v = (i / GR - 26 + j / GR - 92) / R2, end = HALL.u + HALL.r;
-      const most = u > end - 3 ? KERB + 1.6 * Math.max(0, -v) + 0.5 * Math.max(0, u - end) : TOP;
+      // (and over the far side of the cleft it stands up again, so that it is seen to be one)
+      const lip = 2.2 * step(end - 0.5, end + 2, u) * step(0.4, -0.6, v);
+      const most = u > end - 3 ? KERB + 1.6 * Math.max(0, -v) + 0.5 * Math.max(0, u - end) * step(1.2, -0.2, v) + lip : TOP;
       CG[j * GW + i] = Math.min(most, t > 15.5 ? TOP : Math.max(KERB, Math.min(TOP, KERB + (t - 3) * 0.6)));
     }
 }
@@ -347,6 +352,7 @@ function ground(x: number, y: number, px: number, py: number): Dot {
 }
 /** Whether a body may stand at (x, y): clear of the wall's foot, and of the kerb, which must not hide its feet. */
 export function clearAt(x: number, y: number): boolean {
+  if ((x - 26 - (y - 92)) / R2 > HALL.u + HALL.r - 0.5) return false;
   if (way(x, y) > -0.3 || way(x + 0.45, y + 0.45) > -0.1) return false;
   for (let z = 0.1; z < 1.6; z += 0.4) if (trunkAt(x, y, z) < 0.15) return false;
   return true;

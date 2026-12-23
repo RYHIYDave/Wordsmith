@@ -274,14 +274,21 @@ void fragment() {
 	ALPHA = clamp(floor((0.68 + 0.35 * smoothstep(0.3, 0.8, dot(normalize(n0), EYE)) - 0.1 * up) * 8.0 + 0.5) / 8.0, 0.6, 1.0);
 }
 """
+## THE HALL'S TRUE FLOOR and its two ways: how far from the rock a place is, tiles (`ground`, tools/godot_flood.ts); at each x the middle
+## of the floor and half its width (`lanes`, flood_spirit.gd): so the flood comes down the passage, opens into the hall and leaves by the cleft
+const LANE := """
+uniform sampler2D ground : filter_linear, repeat_disable;
+uniform sampler2D lanes : filter_linear, repeat_disable;
+float inside_(vec2 p) { return (textureLod(ground, vec2((p.x + 24.0) / 40.0, (p.y + 10.0) / 20.0), 0.0).r * 255.0 - 128.0) / 32.0; }
+vec2 lane_(float x) { return textureLod(lanes, vec2((x + 24.0) / 40.0, 0.5), 0.0).rg; }
+"""
 ## THE FLOOD: what roars down a slot canyon after rain: low, long and fast, the whole floor of it running. A sheet of water over the hall's
 ## true floor (`ground`, tools/godot_flood.ts): its front at `front`, `long_` tiles of it behind, never cut; it strikes the standing stones
 ## (`stone`: where, how thick, 1 while it stands), piles up on them, splits, and leaves each a dry lee that closes `LEE` tiles on.
 const FLOOD := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_always;
-""" + COMMON + """
-uniform sampler2D ground : filter_linear, repeat_disable;
+""" + COMMON + LANE + """
 uniform float front = -12.0;
 uniform float long_ = 7.0;
 uniform float high = 1.0;
@@ -295,12 +302,14 @@ varying float s_;
 varying float psi_;
 varying float near_;
 float body(vec2 p, out float s, out float psi, out float near) {
-	float inside = (textureLod(ground, vec2((p.x + 14.0) / 24.0, (p.y + 10.0) / 20.0), 0.0).r * 255.0 - 128.0) / 32.0;
+	float inside = inside_(p);
+	vec2 L = lane_(p.x);
+	float narrow = 1.0 - smoothstep(3.4, 5.6, L.y);
 	float n = textureLod(grain, vec2(p.y * 0.055 + 0.1, now * 0.09), 0.0).a;
 	float n2 = textureLod(grain, vec2(p.y * 0.16, now * 0.31), 0.0).g;
 	s = front + 2.4 * (n - 0.5) + 1.1 * (n2 - 0.5) - 0.02 * p.y * p.y - p.x;
 	near = 0.0;
-	psi = p.y;
+	psi = (p.y - L.x) * mix(1.0, 8.2 / max(L.y, 1.2), 0.35 * narrow);
 	if (s <= 0.0) return 0.0;
 	float tail = 1.0 - smoothstep(long_ * 0.5, long_, s + 3.4 * (textureLod(grain, vec2(p.y * 0.11, p.x * 0.05), 0.0).g - 0.5));
 	// its lip rolls up over itself; behind it the back of it heaves in long low hills
@@ -308,7 +317,7 @@ float body(vec2 p, out float s, out float psi, out float near) {
 	vec4 a = textureLod(grain, vec2(q.x * 0.045, q.y * 0.075), 0.0);
 	vec4 b = textureLod(grain, vec2(q.x * 0.11 + 0.4, q.y * 0.17), 0.0);
 	float h = smoothstep(0.0, 0.45, s) * (0.42 + 0.26 * smoothstep(1.2, 3.0, s)) + smoothstep(0.5, 1.8, s) * (1.3 * (a.a - 0.46) + 0.9 * (b.g - 0.47) + 0.2 * sin(q.x * 3.3 + 2.4 * sin(q.y * 0.9 + 1.0) + 5.0 * a.g));
-	h = max(h, 0.16) * tail * high;
+	h = max(h, 0.16) * tail * high * (1.0 + 0.7 * narrow);
 	float open = 1.0;
 	for (int i = 0; i < 6; i++) {
 		if (stone[i].w < 0.5) continue;
@@ -334,7 +343,8 @@ float body(vec2 p, out float s, out float psi, out float near) {
 	return max(h, 0.0) * open * smoothstep(-0.15, 0.35, inside);
 }
 void vertex() {
-	vec2 p = vec2(-14.0 + 24.0 * UV.x, -9.0 + 18.0 * UV.y);
+	// (as long as the flood is, and goes with it, from dot to dot of its own net so that nothing shivers)
+	vec2 p = vec2(floor((front + 1.8 - long_ * 1.12 - 1.8) * 8.0) / 8.0 + (long_ * 1.12 + 1.8) * UV.x, -9.0 + 18.0 * UV.y);
 	float s; float psi; float near;
 	float h = body(p, s, psi, near);
 	float t; float u; float v;
@@ -350,7 +360,7 @@ void vertex() {
 void fragment() {
 	if (wp.y < 0.045) discard;
 	// (come out of the dark of the way in, not off a ruled line)
-	if (wp.x < -13.4 + 2.2 * texture(grain, vec2(wp.z * 0.13, wp.x * 0.2)).g) discard;
+	if (wp.x < -21.9 + 2.2 * texture(grain, vec2(wp.z * 0.13, wp.x * 0.2)).g) discard;
 	vec3 N = normalize(n0);
 	// (all its marks run its way, and bend round the stones)
 	vec2 q = vec2(wp.x - run, psi_);
@@ -405,19 +415,25 @@ uniform vec4 mark[3];
 uniform vec4 eddy[2];
 uniform float tell = 0.0;
 uniform vec4 stone[6];
+uniform float brook = 0.0;
+uniform float bolt = 0.0;
+""" + LANE + """
 varying vec2 at;
 void vertex() { at = VERTEX; }
 void fragment() {
 	vec2 p = floor(at);
 	vec2 w = vec2(p.x / 45.2548, p.y / 22.6274);
 	float l = length(w);
+	float inside = inside_(w);
+	if (inside < 0.05) discard;
+	vec2 L = lane_(w.x);
 	vec2 wm = w - mid;
 	float dith = (mod(p.x + p.y, 2.0) - 0.5) * 0.5;
 	float tone = -1.0;
 	float al = 0.0;
 	vec4 n = texture(grain, w * 0.09);
 	if (film > 0.0) {
-		float have = film * 1.75 - 0.45 * n.a - 0.4 * n.g - 0.9 * smoothstep(3.0, edge, l + 2.5 * (n.a - 0.5)) - 4.0 * smoothstep(7.7, 8.9, l + 1.6 * (n.g - 0.5));
+		float have = film * 1.75 - 0.45 * n.a - 0.4 * n.g - 0.9 * smoothstep(3.0, edge, length(vec2(max(abs(w.x) - 5.0, 0.0) * 0.3, w.y)) + 2.5 * (n.a - 0.5)) - 1.6 * (1.0 - smoothstep(0.05, 0.8, inside + 1.2 * (n.g - 0.5)));
 		have *= 1.0 - smoothstep(front - 2.0, front + 1.0, w.x + 2.0 * (n.g - 0.5));
 		if (have > 0.05) {
 			vec4 q = texture(grain, vec2(w.x * 0.16 - now * 0.12 + 0.05 * sin(now + w.y), w.y * 0.11));
@@ -427,9 +443,24 @@ void fragment() {
 			al = 0.55 + 0.4 * min(have * 2.0, 1.0);
 		}
 	}
+	// THE WAY IT COMES, wet and shining before it is there, and draining after: water running down the passage, and out by the cleft
+	float way = brook * max(1.0 - smoothstep(-9.5, -5.5, w.x + 2.0 * (n.a - 0.5)), smoothstep(6.0, 9.0, w.x) * (1.0 - smoothstep(10.5, 15.0, w.x + 2.0 * (n.g - 0.5))));
+	if (way > 0.02) {
+		float off = abs(w.y - L.x) / max(L.y, 1.0);
+		float psi = (w.y - L.x) * 1.4;
+		vec4 q = texture(grain, vec2(psi * 0.24 + 0.1 * n.a, w.x * 0.05 - now * 0.42));
+		vec4 q2 = texture(grain, vec2(psi * 0.6, w.x * 0.11 - now * 0.7));
+		if (off < 1.2 * way + 0.35 * (n.g - 0.5)) {
+			tone = 1.6 + 5.0 * (0.6 * q.r + 0.4 * q2.g - 0.42);
+			// (the sky's grey lying on it in long broken streaks)
+			if (q2.b * 0.5 + q.b * 0.5 < 0.13 * way) tone = 6.6;
+			else if (q.g > 0.6) tone = 5.4;
+			al = 0.62 + 0.3 * way;
+		}
+	}
 	// WHAT TELLS WHERE TO STAND: thin runnels all going the flood's way, parting round each stone and leaving its lee bare
 	if (tell > 0.0) {
-		float psi = w.y;
+		float psi = (w.y - L.x) * 8.2 / max(L.y, 2.4);
 		float open = 1.0;
 		for (int i = 0; i < 6; i++) {
 			if (stone[i].w < 0.5) continue;
@@ -443,7 +474,7 @@ void fragment() {
 		float lane = psi * 0.85 + 2.2 * (texture(grain, vec2(w.x * 0.045, psi * 0.05)).a - 0.5) + 0.5 * (texture(grain, vec2(w.x * 0.16, psi * 0.21)).g - 0.5);
 		float ln = abs(fract(lane) - 0.5);
 		float runs = texture(grain, vec2(floor(lane) * 0.37, w.x * 0.06 - now * 0.45)).g;
-		if (open > 0.5 && l < 8.6 && ln < 0.15 * tell * smoothstep(0.38, 0.62, runs)) { tone = 4.4 + 3.4 * (q.g - 0.4) + (ln < 0.05 ? 1.4 : 0.0); al = 0.92; }
+		if (open > 0.5 && inside > 0.25 && ln < 0.15 * tell * smoothstep(0.38, 0.62, runs)) { tone = 4.4 + 3.4 * (q.g - 0.4) + (ln < 0.05 ? 1.4 : 0.0); al = 0.92; }
 	}
 	for (int i = 0; i < 2; i++) if (eddy[i].z > 0.02) {
 		// (a small whirl left behind: it pulls)
@@ -486,7 +517,7 @@ void fragment() {
 	if (tone < 0.0 && told.a <= 0.0) discard;
 	float row = 0.0;
 	float warm = glow * exp(-dot(wm - vec2(0.2, 1.2), wm - vec2(0.2, 1.2)) / 9.0);
-	tone += warm * 1.4;
+	tone += warm * 1.4 + bolt * 2.4;
 	COLOR = vec4(texelFetch(ramps, ivec2(int(clamp(floor(tone + 0.5 + dith), 0.0, 9.0)), int(row)), 0).rgb, al);
 	if (told.a > 0.0) COLOR = told;
 }

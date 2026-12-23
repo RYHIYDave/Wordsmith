@@ -17,8 +17,8 @@ const Wrack := preload("res://scripts/flood_wrack.gd")
 const Packed := preload("res://scripts/packed.gd")
 const DIR := "res://assets/flood/"
 ## the drawing's size, and where the middle of its foot lies in it
-const SIZE := Vector2i(1440, 800)
-const FOOT := Vector2i(720, 560)
+const SIZE := Vector2i(1760, 800)
+const FOOT := Vector2i(1000, 560)
 const DROPS_MOST := 1400
 const PAST := 32
 const HALL := 8.2
@@ -90,6 +90,9 @@ const POSES := {
 	"under": {"waist": Vector3(0.0, 0.3, 0.0), "waist_r": 1.4, "foot_r": 3.4, "chest": Vector3(0.0, -4.2, 0.0), "chest_r": 0.8, "head": Vector3(0.0, 1.2, 0.6), "a": Vector3(2.2, -1.5, 1.0), "b": Vector3(-2.2, -1.5, 1.0), "rise": 0.0, "arm_r": 0.5, "sheet": 0.0, "spin": 3.0, "breath": 0.0, "froth": 0.3, "lamp": 0.6},
 	# NOT YET COME: the hall as it was, its stones, and nothing else
 	"none": {"waist": Vector3(0.0, 0.3, 0.0), "chest": Vector3(0.0, -4.2, 0.0), "body": 0.0, "pool": 0.0, "lamp": 0.0, "rise": 0.0, "sheet": 0.0, "arm_r": 0.0, "breath": 0.0, "there": 0.0},
+	# A FINGER OF WATER: the runnel that has found the lamp, stood up under it (its entrance)
+	"finger": {"waist": Vector3(0.0, 0.7, 0.0), "waist_r": 0.34, "foot_r": 1.5, "chest": Vector3(0.05, 1.35, 0.1), "chest_r": 0.36, "bow": 0.0, "head": Vector3(0.0, 0.8, 0.8), "a": Vector3(1.0, -1.5, 0.5), "b": Vector3(-1.0, -1.5, 0.5),
+		"rise": 0.0, "arm_r": 0.0, "sheet": 0.0, "pool": 0.3, "spin": 1.6, "breath": 0.4},
 	# STRUCK: reeling
 	"reel": {"waist": Vector3(-0.3, 2.5, -0.5), "chest": Vector3(-0.8, 5.2, -1.4), "bow": -0.45, "tilt": 0.3, "twist": -0.35, "head": Vector3(-0.3, 2.0, 0.8), "nod": 0.6, "cock": 0.45, "a": Vector3(4.8, 0.6, 0.4), "a_curl": -0.3, "a_wide": 0.5, "b": Vector3(-4.6, 1.2, 0.4), "b_curl": -0.3, "b_wide": 0.5, "rise": 1.6, "sheet": 1.0, "froth": 0.25},
 	# ITS LAST: stretched up, everything in it loose; then nothing holds
@@ -106,6 +109,10 @@ const ACTS := {
 	"both": {"long": 3.2, "hit": 1.6, "keys": [[0.0, "stand", "io"], [1.05, "over2", "io"], [1.4667, "over2", "io"], [1.5333, "mid2", "lin"], [1.6, "down2", "lin"], [2.3, "down2", "io"], [3.2, "stand", "io"]]},
 	"up": {"long": 1.3, "hit": 0.35, "keys": [[0.0, "under", "io"], [0.35, "last", "out"], [0.6, "last", "io"], [1.3, "stand", "io"]]},
 	"come": {"long": 9.0, "hit": 0.0, "keys": [[0.0, "none", "io"], [1.3, "none", "io"], [2.6, "under", "io"], [9.0, "under", "io"]]},
+	# (its entrance: boss_cines/flood.gd has the times)
+	"lamp": {"long": 9.4, "hit": 7.0, "keys": [[0.0, "none", "io"], [4.1, "none", "io"], [4.8, "none", "io"], [6.3, "finger", "io"], [6.62, "finger", "io"], [6.95, "last", "out"], [7.6, "last", "io"], [8.6, "stand", "io"], [9.4, "stand", "io"]]},
+	# SPENT NO MORE: struck down to its mark it rears up at once
+	"rear": {"long": 1.55, "hit": 0.16, "keys": [[0.0, "spent", "io"], [0.16, "last", "out"], [0.7, "last", "io"], [1.55, "stand", "io"]]},
 	"sink": {"long": 0.75, "hit": 0.0, "keys": [[0.0, "stand", "io"], [0.2, "reel", "out"], [0.75, "under", "in"]]},
 	"pour": {"long": 99.0, "hit": 0.0, "keys": [[0.0, "stand", "io"], [1.2, "drawn", "io"], [2.0, "drawn", "io"], [2.45, "fallen", "in"], [99.0, "fallen", "lin"]]},
 	"spent": {"long": 5.6, "hit": 0.0, "keys": [[0.0, "fallen", "io"], [1.15, "spent", "io"], [4.5, "spent", "io"], [5.6, "stand", "io"]]},
@@ -167,6 +174,8 @@ var aim := Vector3.INF
 
 func _init() -> void:
 	_rng.seed = 7
+	# (after the entrance's stage and the hero, so that its camera has the last word)
+	process_priority = 10
 	P = STAND.duplicate()
 
 
@@ -190,9 +199,9 @@ func set_up(D, h) -> void:
 	_add("crown", _crown_mesh(), W.CROWN, 1)
 	_add("sheet_a", _grid(26, 44), W.SHEET, 3)
 	_add("sheet_b", _grid(26, 44), W.SHEET, 3)
-	_add("flood", _grid(200, 150), W.FLOOD, 1)
-	_part["flood"].material_override.set_shader_parameter("ground", load(DIR + "floor.png"))
-	_wrack = Wrack.make(_view, _mat, load(DIR + "floor.png"))
+	_add("flood", _grid(150, 150), W.FLOOD, 1)
+	_wrack = Wrack.make(_view, _mat)
+	_lanes = _lanes_of(load(DIR + "floor.png").get_image())
 	for k in [["eye_a", 0.0, 0.46], ["eye_b", 0.0, 0.46], ["fire", 1.0, 0.62]]:
 		var q := QuadMesh.new()
 		q.size = Vector2(k[2] * 0.72, k[2])
@@ -222,8 +231,8 @@ func set_up(D, h) -> void:
 		_part["sheet_" + s].material_override.set_shader_parameter("past", _past)
 	make_drops(DROPS_MOST, 4)
 	_floor = Polygon2D.new()
-	var r := Vector2(10.5 * TILE, 10.5 * DOWN)
-	_floor.polygon = PackedVector2Array([-r, Vector2(r.x, -r.y), r, Vector2(-r.x, r.y)])
+	var r := Rect2(-22.5 * TILE, -10.0 * DOWN, 38.0 * TILE, 20.0 * DOWN)
+	_floor.polygon = PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
 	_floor.position = position
 	var fm := ShaderMaterial.new()
 	fm.shader = Shader.new()
@@ -231,6 +240,9 @@ func set_up(D, h) -> void:
 	fm.set_shader_parameter("ramps", _ramps)
 	fm.set_shader_parameter("grain", _grain)
 	_floor.material = fm
+	for m in _mats + [fm]:
+		m.set_shader_parameter("ground", load(DIR + "floor.png"))
+		m.set_shader_parameter("lanes", _lanes)
 	D.flats.add_child(_floor)
 	_halo = Polygon2D.new()
 	_halo.polygon = PackedVector2Array([Vector2(-84, -68), Vector2(84, -68), Vector2(84, 68), Vector2(-84, 68)])
@@ -247,6 +259,39 @@ func set_up(D, h) -> void:
 	fx = D.get_parent().get_parent().get("fx")
 	sfx = h.sfx
 	_solve(0.0)
+
+
+## At each half tile from the way in to the cleft: the middle of the floor there, and half its width (floor.png read across).
+var _lanes: ImageTexture
+var _lane: Array = []
+
+
+func _lanes_of(im: Image) -> ImageTexture:
+	if im.is_compressed():
+		im.decompress()
+	var o := Image.create_empty(80, 1, false, Image.FORMAT_RGH)
+	for i in 80:
+		var lo := 99.0
+		var hi := -99.0
+		for j in 200:
+			if im.get_pixel(i * 5 + 2, j).r > 0.51:
+				lo = minf(lo, j / 10.0 - 10.0)
+				hi = maxf(hi, j / 10.0 - 9.9)
+		_lane.append(Vector2((lo + hi) / 2.0, (hi - lo) / 2.0) if hi > lo else Vector2(0, 0.1))
+		o.set_pixel(i, 0, Color(_lane[i].x, _lane[i].y, 0))
+	return ImageTexture.create_from_image(o)
+
+
+func lane_at(x: float) -> Vector2:
+	var f := clampf((x + 24.0) * 2.0 - 0.5, 0.0, 78.99)
+	return (_lane[int(f)] as Vector2).lerp(_lane[int(f) + 1], f - int(f))
+
+
+## Borne along at x: a place `z` across the hall's middle, drawn in as the floor narrows.
+func borne(x: float, z: float) -> float:
+	var l := lane_at(x)
+	var k := 1.0 - smoothstep(3.6, 6.6, l.y)
+	return lerpf(z, l.x + z / 8.2 * l.y, k)
 
 
 func _exit_tree() -> void:
@@ -345,7 +390,7 @@ func _process(dt: float) -> void:
 	if stop >= 0.0 and act != "" and t >= stop:
 		return
 	now += dt
-	if tracks and hero != null and act != "death" and act != "pour" and (act == "" or t < float(ACTS[act]["hit"]) - 0.35):
+	if tracks and hero != null and act != "death" and act != "pour" and act != "lamp" and (act == "" or t < float(ACTS[act]["hit"]) - 0.35):
 		var to := room(hero.world) - base
 		yaw += clampf(wrapf(atan2(to.x, to.z) - yaw, -PI, PI), -1.1 * dt, 1.1 * dt)
 	if held != "":
@@ -362,6 +407,8 @@ func _process(dt: float) -> void:
 			P = between(_from, P, minf(1.0, _fro * 3.0))
 		_solve(dt)
 		_moment(dt)
+		if act == "lamp":
+			_lamp_scene(dt)
 		if act != "" and t >= ACTS[act]["long"]:
 			var was := act
 			act = ""
@@ -380,10 +427,12 @@ func _process(dt: float) -> void:
 			eddies.erase(e)
 	_pour_on(dt)
 	_reach_on(dt)
+	_storm(dt)
 	_look(dt)
 	_shard_fly(dt)
 	if not _loose.is_empty():
 		_fall(dt)
+		_give(dt)
 	if ring.w > 0.0:
 		ring.z = lerpf(ring.z, _ring_to, minf(1.0, dt * 7.0))
 		ring.w = maxf(0.0, ring.w - dt * 1.7)
@@ -454,6 +503,8 @@ func _solve(dt: float) -> void:
 	elif series.is_empty() and ride > 0.0:
 		fx_ = 5.5
 	var fh: float = flood["h"]
+	# (going over, it goes down into its own whirl first, everything in it; it comes again in the flood)
+	var under := act == "pour" and ride < 0.999
 	var skull := Transform3D((b["head_b"] as Basis), b["head"])
 	var arms := {}
 	for s in ["a", "b"]:
@@ -465,22 +516,15 @@ func _solve(dt: float) -> void:
 		arms[s][1] = Transform3D(Basis(ux, up, ux.cross(up)), A["shoulder"])
 	if ride > 0.0:
 		var bob := 0.16 * sin(now * 3.1)
-		skull = skull.interpolate_with(Transform3D((Basis(Vector3.UP, 0.36 + 0.14 * sin(now * 1.7)) * Basis(Vector3.RIGHT, -0.28 + 0.13 * sin(now * 2.6)) * Basis(Vector3.BACK, 0.17 * sin(now * 2.1))).scaled(Vector3.ONE * 1.12), Vector3(fx_ - 1.7, 1.15 * fh + bob + 0.55, 0.5)), ride)
+		skull = skull.interpolate_with(Transform3D((Basis(Vector3.UP, 0.3 + 0.14 * sin(now * 1.7)) * Basis(Vector3.RIGHT, -0.28 + 0.13 * sin(now * 2.6)) * Basis(Vector3.BACK, 0.17 * sin(now * 2.1))).scaled(Vector3.ONE * 1.12), Vector3(fx_ - 1.7, 1.15 * fh + bob + 0.55, borne(fx_ - 1.7, 0.5)) if not under else base + Vector3(-1.0, -4.5, -2.0)), ride)
 		for s in ["a", "b"]:
 			var sg := 1.0 if s == "a" else -1.0
 			var y := Vector3(0.93, 0.2 + 0.1 * sin(now * 2.4 + sg), 0.24 * sg).normalized()
 			var z := (Vector3(0.3, -1, 0.0) - y * Vector3(0.3, -1, 0.0).dot(y)).normalized()
-			arms[s][0] = (arms[s][0] as Transform3D).interpolate_with(Transform3D(Basis(y.cross(z), y, z), Vector3(0, 0.42 * fh + 0.12 * sin(now * 2.9 + sg * 2.0), 0) + Vector3(1, 0, 1) * _round(Vector3(fx_ - 6.4, 0, 0.6 + 2.3 * sg), 1.0)), ride)
+			arms[s][0] = (arms[s][0] as Transform3D).interpolate_with(Transform3D(Basis(y.cross(z), y, z), Vector3(0, 0.42 * fh + 0.12 * sin(now * 2.9 + sg * 2.0), 0) + Vector3(1, 0, 1) * _round(Vector3(fx_ - 6.4, 0, borne(fx_ - 6.4, 0.6 + 2.3 * sg)), 1.0) if not under else base + Vector3(-1.0 + sg, -5.5, -2.0)), ride)
 			arms[s][1].origin.y -= 6.0 * ride
 	if not _reach.is_empty():
-		var k: float = _reach["t"]
-		var at: Vector3 = _reach["at"]
-		var lift := smoothstep(0.0, 0.55, k) * (1.0 - smoothstep(1.4, 1.9, k))
-		var fall := smoothstep(0.93, 1.05, k)
-		var way := Vector3(-0.35, 0.94, -0.25).normalized().slerp(Vector3(-0.86, -0.32, 0.12).normalized(), fall)
-		var root := at + Vector3(4.6, lerpf(-5.5, 1.6, lift), 0.0)
-		var z := (Vector3(-0.7, -0.7, 0.0) - way * Vector3(-0.7, -0.7, 0.0).dot(way)).normalized()
-		arms["a"][0] = Transform3D(Basis(way.cross(z), way, z), root)
+		arms["a"][0] = _reach_at(_reach["t"], _reach["at"], _reach["side"])
 	bones["skull"] = skull
 	bones["trees"] = [arms["a"][0], arms["b"][0]]
 	var free := not _loose.is_empty()
@@ -500,26 +544,34 @@ func _solve(dt: float) -> void:
 	var cr: float = P["chest_r"] / 2.0
 	var lamp_at: Vector3 = chest.lerp(b["waist"], 0.42) + cb * Vector3(0.28, 0.0, 0.35 * cr) + Vector3(0.14 * sin(now * 1.3), 0.12 * sin(now * 1.9), 0.0)
 	if ride > 0.0:
-		lamp_at = lamp_at.lerp(Vector3(fx_ - 4.9, 0.95 * fh + 0.45 + 0.1 * sin(now * 3.3), 1.5), ride)
+		lamp_at = lamp_at.lerp(Vector3(fx_ - 4.9, 0.95 * fh + 0.45 + 0.1 * sin(now * 3.3), borne(fx_ - 4.9, 1.5)) if not under else base + Vector3(-0.5, -4.0, -1.5), ride)
+	if alone > 0.0:
+		lamp_at = lamp_at.lerp(_lone, alone)
 	if not free:
 		_part["wheel"].transform = Transform3D(cb * Basis(Vector3.UP, -0.75) * Basis(Vector3.RIGHT, -0.3) * Basis(Vector3.BACK, now * 0.35 * signf(P["spin"])), chest + cb * Vector3(-1.75 * cr, 0.1, 1.15 * cr))
 		_part["wheel"].visible = body > 0.3
 		_part["rail"].transform = Transform3D(cb * Basis(Vector3.BACK, -1.05 + 0.08 * sin(now)) * Basis(Vector3.RIGHT, 0.45), chest + cb * Vector3(1.0 * cr, 0.15, 1.4 * cr))
 		_part["rail"].visible = body > 0.3
-		_part["lamp"].transform = Transform3D(Basis(Vector3.UP, 0.7 + 0.5 * sin(now * 0.6)) * Basis(Vector3.BACK, 0.42 + 0.22 * sin(now * 1.45)) * Basis(Vector3.RIGHT, -0.25 + 0.15 * sin(now * 1.1)), lamp_at - Vector3(0, 0.55, 0))
+		# (alone on the rock it stands straight)
+		var sw := 1.0 - alone * (1.0 - clampf(_lone.y - 0.56, 0.0, 1.0) * 0.5)
+		_part["lamp"].transform = Transform3D(Basis(Vector3.UP, 0.5 + (0.2 + 0.5 * sin(now * 0.6)) * sw) * Basis(Vector3.BACK, (0.42 + 0.22 * sin(now * 1.45)) * sw) * Basis(Vector3.RIGHT, (-0.25 + 0.15 * sin(now * 1.1)) * sw), lamp_at - Vector3(0, 0.55, 0))
 	var lt: Transform3D = _part["lamp"].transform
 	var fire_at := lt * Vector3(0, 0.32, 0)
 	_part["fire"].transform = Transform3D(Basis(), fire_at)
-	_part["fire"].material_override.set_shader_parameter("k", P["lamp"] * _burn)
+	_part["fire"].material_override.set_shader_parameter("k", maxf(P["lamp"], alone) * _burn)
 	_part["fire"].visible = _burn > 0.02
 	# (what is out of the hall, or under its floor, is not drawn: leaving, it is borne down under the rock)
 	if not free:
 		if ride > 0.0:
 			for k in ["skull", "tree_a", "tree_b", "lamp"]:
 				if k != "tree_a" or _reach.is_empty():
-					(_part[k] as Node3D).position.y -= 1.3 * maxf(0.0, (_part[k] as Node3D).position.x - (3.6 if k.begins_with("tree") else 7.0))
+					(_part[k] as Node3D).position.y -= 1.3 * maxf(0.0, (_part[k] as Node3D).position.x - (11.0 if k.begins_with("tree") else 14.0))
 		for k in ["skull", "tree_a", "tree_b", "lamp"]:
-			_part[k].visible = absf((_part[k] as Node3D).position.x) < 15.0 and (_part[k] as Node3D).position.y > -2.6 and P["there"] > 0.5
+			_part[k].visible = (_part[k] as Node3D).position.x < 16.0 and (_part[k] as Node3D).position.x > -20.0 and (_part[k] as Node3D).position.y > -2.6 and P["there"] > 0.5
+		if alone > 0.0:
+			for k in ["skull", "tree_a", "tree_b", "bough_a", "bough_b", "wheel", "rail"]:
+				_part[k].visible = _part[k].visible and act == "lamp" and t > 6.6
+			_part["lamp"].visible = true
 	else:
 		for k in ["skull", "tree_a", "tree_b", "lamp"]:
 			_part[k].visible = true
@@ -534,10 +586,11 @@ func _solve(dt: float) -> void:
 	_water(b, body, dt)
 	_sheets(dt)
 	_spray(dt)
-	var L := Vector4(fire_at.x, fire_at.y, fire_at.z, P["lamp"] * bright * _burn * (0.92 + 0.08 * sin(now * 13.0)))
+	var L := Vector4(fire_at.x, fire_at.y, fire_at.z, maxf(P["lamp"], alone * 0.8) * bright * _burn * (0.92 + 0.08 * sin(now * 13.0)))
 	for m in _mats:
 		m.set_shader_parameter("now", now)
 		m.set_shader_parameter("lamp", L)
+		m.set_shader_parameter("bolt", 1.0 if _bolt > 0.0 else 0.0)
 		m.set_shader_parameter("flash", _flash)
 		m.set_shader_parameter("blow", _blow)
 	_wave_parts()
@@ -703,18 +756,18 @@ func _spray(dt: float) -> void:
 				drop((_hist[0]["p"][i] as Vector3) - v * dt * _rng.randf() + Vector3(_rng.randfn(), _rng.randfn(), _rng.randfn()) * 0.35, v * _rng.randf_range(0.15, 0.6) + Vector3(_rng.randfn(), _rng.randfn(), _rng.randfn()) * 0.7, _rng.randf_range(0.6, 1.3), _rng.randf_range(0.04, 0.1))
 	if flood["h"] > 0.3:
 		var k: float = flood["h"] * dt
-		for i in _many(420.0 * k):
+		for i in _many(260.0 * k):
 			# (off its lip, on ahead of it)
 			var z := _rng.randf_range(-7.5, 7.5)
 			var x: float = flood["x"] - 0.02 * z * z + _rng.randf_range(-1.2, 0.5)
-			if x * x + z * z < 66.0 or (x < 0.0 and absf(z) < 3.0):
-				drop(Vector3(x, _rng.randf_range(0.5, 1.1), z), Vector3(_rng.randf_range(4.0, 10.0), _rng.randf_range(0.8, 4.2), _rng.randfn() * 1.2), _rng.randf_range(0.4, 0.9), _rng.randf_range(0.04, 0.12))
+			if absf(borne(x, z) - lane_at(x).x) < lane_at(x).y:
+				drop(Vector3(x, _rng.randf_range(0.5, 1.1), borne(x, z)), Vector3(_rng.randf_range(4.0, 10.0), _rng.randf_range(0.8, 4.2), _rng.randfn() * 1.2), _rng.randf_range(0.4, 0.9), _rng.randf_range(0.04, 0.1), 10.0)
 		for s in stones:
 			# (and up off every stone it strikes)
 			if s["up"] and s["at"].x < flood["x"] and s["at"].x > flood["x"] - flood["long"] * 0.8:
 				for i in _many(130.0 * k):
 					var a := _rng.randf_range(PI * 0.55, PI * 1.45)
-					drop(Vector3(s["at"].x + cos(a) * s["r"] * 1.1, _rng.randf_range(0.8, 1.7), s["at"].y + sin(a) * s["r"] * 1.1), Vector3(_rng.randf_range(-1.5, 3.0), _rng.randf_range(1.5, 5.5), sin(a) * _rng.randf_range(0.5, 3.0)), _rng.randf_range(0.5, 1.0), _rng.randf_range(0.04, 0.13))
+					drop(Vector3(s["at"].x + cos(a) * s["r"] * 1.1, _rng.randf_range(0.8, 1.7), s["at"].y + sin(a) * s["r"] * 1.1), Vector3(_rng.randf_range(-1.5, 3.0), _rng.randf_range(1.5, 5.5), sin(a) * _rng.randf_range(0.5, 3.0)), _rng.randf_range(0.5, 1.0), _rng.randf_range(0.04, 0.13), 10.0)
 
 
 ## Dry there, a flood running: in the lee of a stone.
@@ -735,9 +788,9 @@ func _wave_parts() -> void:
 			var shake := 0.05 * sin(now * 61.0) if i == 0 and not series.is_empty() and int(series["i"]) == 0 and not series["stands"] else 0.0
 			_part["stone_%d" % i].transform = Transform3D(Basis(Vector3.BACK, shake), Vector3(s["at"].x, 0, s["at"].y))
 		elif s.has("gone") and float(s["gone"]) < 4.0:
-			var x: float = maxf(s["at"].x, flood["x"] - 1.6) if flood["h"] > 0.0 else 30.0
+			var x: float = maxf(s["at"].x, flood["x"] - 1.6) if flood["h"] > 0.0 else 40.0
 			s["gone"] = 9.0 if x > 20.0 else 0.1
-			_part["stone_%d" % i].transform = Transform3D(Basis(Vector3.BACK, -(x - s["at"].x) * 0.8), Vector3(x, 0.8, s["at"].y - 0.3 * (x - s["at"].x) * 0.3)) * Transform3D(Basis(), Vector3(0, -1.2, 0))
+			_part["stone_%d" % i].transform = Transform3D(Basis(Vector3.BACK, -(x - s["at"].x) * 0.8), Vector3(x, 0.8, borne(x, s["at"].y - 0.09 * (x - s["at"].x)))) * Transform3D(Basis(), Vector3(0, -1.2, 0))
 		else:
 			_part["stone_%d" % i].visible = false
 	_part["wagon"].visible = false
@@ -775,15 +828,16 @@ func _wave_parts() -> void:
 			var w: float = now * 1.6 + e[3]
 			# (two trunks ride on what is pushed, across it, heaving)
 			var rides: bool = e[0] == "log2" or e[0] == "log3"
-			var way := Basis(Vector3.UP, (1.05 if e[0] == "log2" else -0.85) + 0.25 * sin(now * 1.1 + e[3])) * Basis(Vector3.BACK, PI / 2.0 + 0.2 * sin(w * 1.7)) if rides else Basis(Vector3.UP, 0.5 * sin(now * 0.6 + e[3])) * Basis(Vector3.BACK, PI / 2.0 + 0.16 * sin(w)) if e[0].begins_with("log") else Basis(Vector3(0.3, 0.4, 0.9).normalized(), w)
-			var at := Vector3(flood["x"] - e[1], (1.0 if rides else 0.72) * flood["h"] + 0.14 * sin(w * 1.3), e[2])
+			var open := smoothstep(2.6, 6.0, lane_at(flood["x"] - e[1]).y)
+			var way := Basis(Vector3.UP, open * (1.05 if e[0] == "log2" else -0.85) + 0.25 * sin(now * 1.1 + e[3])) * Basis(Vector3.BACK, PI / 2.0 + 0.2 * sin(w * 1.7)) if rides else Basis(Vector3.UP, 0.5 * sin(now * 0.6 + e[3])) * Basis(Vector3.BACK, PI / 2.0 + 0.16 * sin(w)) if e[0].begins_with("log") else Basis(Vector3(0.3, 0.4, 0.9).normalized(), w)
+			var at := Vector3(flood["x"] - e[1], (1.0 if rides else 0.72) * flood["h"] + 0.14 * sin(w * 1.3), borne(flood["x"] - e[1], e[2]))
 			at = _round(at, 1.0)
-			at.y -= 1.2 * maxf(0.0, at.x - 6.2)
+			n.visible = at.x < 16.0 and at.x > -21.0
 			n.transform = Transform3D(way * Basis(Vector3.UP, w * 0.7), at)
 		if on:
 			# (a wagon's wheel, rolling and leaping before it all)
-			var at := _round(Vector3(flood["x"] - 0.55, 1.0 + 0.45 * absf(sin(now * 3.3)), 6.0), 1.0)
-			_part["wheel"].visible = at.x < 7.5
+			var at := _round(Vector3(flood["x"] - 0.55, 1.0 + 0.45 * absf(sin(now * 3.3)), borne(flood["x"] - 0.55, 5.4)), 1.0)
+			_part["wheel"].visible = at.x < 16.0 and at.x > -21.0
 			_part["wheel"].transform = Transform3D(Basis(Vector3.UP, 0.45 + 0.2 * sin(now * 1.3)) * Basis(Vector3.RIGHT, 0.25 * sin(now * 2.3)) * Basis(Vector3.BACK, -now * 6.0), at)
 
 
@@ -809,7 +863,7 @@ func _stone_list(told := false) -> PackedVector4Array:
 
 
 func _lay_in(L: Vector4) -> void:
-	_lay.material.set_shader_parameter("edge", _alive * (1.0 - clampf(flood["h"] * 3.0, 0.0, 1.0)))
+	_lay.material.set_shader_parameter("edge", _alive * (0.0 if flood["h"] > 0.0 and float(P["ride"]) > 0.5 else 1.0) * (1.0 - alone))
 	var fm: ShaderMaterial = _floor.material
 	fm.set_shader_parameter("now", fmod(now, 256.0))
 	fm.set_shader_parameter("turn", _turn)
@@ -822,7 +876,9 @@ func _lay_in(L: Vector4) -> void:
 	fm.set_shader_parameter("stone", _stone_list(true))
 	var tell: float = 0.0
 	if not series.is_empty() and not series["run"]:
-		tell = clampf(1.6 - float(series["t"]) * (0.55 if int(series["i"]) == 0 else 0.3), 0.0, 1.0)
+		tell = clampf(1.6 - (float(series["t"]) + LEAD) * (0.55 if int(series["i"]) == 0 else 0.3), 0.0, 1.0)
+	elif not series.is_empty() and flood["x"] < 6.0:
+		tell = 1.0
 	fm.set_shader_parameter("tell", tell)
 	var ml := PackedVector4Array()
 	for i in 3:
@@ -833,13 +889,20 @@ func _lay_in(L: Vector4) -> void:
 		el.append(Vector4(eddies[i]["x"], eddies[i]["z"], minf(1.0, minf(eddies[i]["t"] * 2.0, eddies[i]["left"] * 1.5)), 0.0) if i < eddies.size() else Vector4.ZERO)
 	fm.set_shader_parameter("eddy", el)
 	fm.set_shader_parameter("edge", 9.0)
+	# (the way it comes runs wet before it, and drains after)
+	var wet := 1.0 if not series.is_empty() or flood["h"] > 0.0 else (0.4 if canyon != null and canyon.climb > 0.5 else 0.0)
+	_brook = move_toward(_brook, wet, get_process_delta_time() * (1.1 if wet > _brook else 0.22))
+	fm.set_shader_parameter("brook", _brook)
+	fm.set_shader_parameter("bolt", 1.0 if _bolt > 0.0 else 0.0)
 	if canyon != null:
 		var c := Vector2(canyon.land["hall"]["x"], canyon.land["hall"]["y"])
-		canyon.lamp = Vector3(c.x + (L.x + L.z) / sqrt(2.0), c.y + (L.z - L.x) / sqrt(2.0), L.w * (0.8 if _loose.is_empty() else 1.5))
-	_halo.visible = not _loose.is_empty() and L.w > 0.02
+		canyon.grey = canyon.dark
+		canyon.bolt = 1.0 if _bolt > 0.0 else 0.0
+		canyon.lamp = Vector3(c.x + (L.x + L.z) / sqrt(2.0), c.y + (L.z - L.x) / sqrt(2.0), L.w * (0.8 if _loose.is_empty() and alone <= 0.0 else 1.5))
+	_halo.visible = (not _loose.is_empty() or alone > 0.0) and L.w > 0.02
 	if _halo.visible:
 		_halo.position = Vector2(L.x * TILE, L.z * DOWN - L.y * UP).round()
-		_halo.material.set_shader_parameter("bright", L.w * smoothstep(2.2, 4.0, t))
+		_halo.material.set_shader_parameter("bright", L.w * (smoothstep(2.2, 4.0, t) if alone <= 0.0 else alone * (0.35 + 0.65 * (canyon.dark if canyon != null else 0.0))))
 	lay_in()
 
 
@@ -915,6 +978,19 @@ func _moment(dt: float) -> void:
 			if _at(2.2, "b"): _say("colossus_burst", 0.0)
 		"spent":
 			if _at(0.05, "a"): _say("colossus_slide", -3.0)
+		"rear":
+			if _at(0.0, "a"):
+				_say("colossus_roar", 2.0)
+				_say("colossus_rise", 2.0)
+				bolt()
+			if _at(0.1, "b"):
+				_say("colossus_water_slam", 2.0)
+				splash(base, 170, 6.0, 7.0)
+				ring = Vector4(base.x, base.z, 0.6, 1.0)
+				_ring_to = 7.0
+				if fx != null:
+					fx.hold_for(0.1)
+					fx.kick(5.0)
 		"death":
 			_die(dt)
 	if act != "death" and series.is_empty():
@@ -1001,13 +1077,15 @@ func _shard_fly(dt: float) -> void:
 ## out of the last a tree comes up and down on him. Told first: everything is drawn out of the hall, the runnels run round the stones and
 ## leave their lees bare, and it goes over backward into the water that is coming.
 const FLOOD_PACE := 10.5
-const FROM := -15.5
+const FROM := -24.0
 const PAST_X := 18.0
+## (how much sooner than the hall's edge it is seen in the passage: its waits are that much shorter)
+const LEAD := 0.8
 var series := {}
 
 
 func pour(n: int, stands := false, arm := false) -> void:
-	series = {"n": n, "i": 0, "t": 1.7 if stands else 2.6, "run": false, "stands": stands, "arm": arm, "told": false}
+	series = {"n": n, "i": 0, "t": 0.9 if stands else 1.8, "run": false, "stands": stands, "arm": arm, "told": false}
 	if not stands:
 		play("pour")
 	_say("surge_warn", 2.0)
@@ -1025,10 +1103,15 @@ func _pour_on(dt: float) -> void:
 		return
 	if not series["run"]:
 		series["t"] -= dt
+		# (lightning, before every flood)
+		if series["t"] <= 0.12 and not series.has("lit"):
+			series["lit"] = true
+			bolt()
 		if series["t"] <= 0.0:
 			series["run"] = true
 			flood["x"] = FROM
 			flood["on"] = true
+			flood["long"] = LONG_ARM if _reach_due() else 8.5
 			_say("surge_wave", 3.0)
 			_say("colossus_wave", 1.0)
 		elif series["t"] < 0.9 and fx != null and fmod(series["t"], 0.1) < dt:
@@ -1038,7 +1121,9 @@ func _pour_on(dt: float) -> void:
 	var i: int = series["i"]
 	flood["x"] += FLOOD_PACE * dt
 	flood["h"] = 1.0
-	flood["long"] = 8.5
+	# (it hisses, and what it rolls knocks: on the rock, on the stones, one thing on another)
+	if _rng.randf() < 7.0 * dt:
+		_say(["break_wood", "colossus_snap", "step_stone", "break_wood", "step_wood"][_rng.randi() % 5], _rng.randf_range(-12.0, -5.0))
 	film = maxf(film, 0.75 * smoothstep(-4.0, 6.0, flood["x"]))
 	if fx != null and fmod(now, 0.1) < dt:
 		fx.kick(1.8)
@@ -1057,12 +1142,13 @@ func _pour_on(dt: float) -> void:
 		foe.flooded(flood["x"])
 	if series["arm"] and i == int(series["n"]) - 1 and not series["told"] and hero != null and flood["x"] > room(hero.world).x + 2.5:
 		series["told"] = true
-		_reach = {"t": 0.0, "at": room(hero.world)}
-		marks.append({"what": "reach", "x": _reach["at"].x, "z": _reach["at"].z, "r": 1.7, "t": 0.0, "of": 1.05})
-	if flood["x"] > PAST_X:
-		flood["h"] = 0.0
+		var at := room(hero.world)
+		_reach = {"t": 0.0, "at": at, "side": -1.0 if at.z > 0.0 else 1.0}
+		marks.append({"what": "reach", "x": _reach["at"].x, "z": _reach["at"].z, "r": 1.7, "t": 0.0, "of": REACH_HIT})
+	if flood["x"] > (PAST_X + 6.0 if _reach_due() else PAST_X):
 		series["i"] = i + 1
 		series["run"] = false
+		series.erase("lit")
 		series["t"] = 1.25
 		if series["i"] >= int(series["n"]):
 			var over: bool = series["stands"]
@@ -1071,8 +1157,122 @@ func _pour_on(dt: float) -> void:
 				play("spent")
 
 
-## The tree that comes up out of the last flood: up, hanging, and down where he stood.
+## (what is left of a flood goes on out by the cleft while the next is waited for)
+func _ebb(dt: float) -> void:
+	if flood["h"] <= 0.0 or flood.has("stay") or (not series.is_empty() and series["run"]):
+		return
+	flood["x"] += FLOOD_PACE * dt
+	if flood["x"] > 17.0 + flood["long"]:
+		flood["h"] = 0.0
+
+
+## The last flood of the second time has the tree in it.
+func _reach_due() -> bool:
+	return not series.is_empty() and bool(series["arm"]) and int(series["i"]) == int(series["n"]) - 1
+
+
+# ------------------------------------------------------------------------------------------------------------------- the storm's light
+
+var _bolt := 0.0
+var _bolt_in := 6.0
+var _brook := 0.0
+
+
+## Lightning: the whole hall lit for two pictures.
+func bolt() -> void:
+	_bolt = 0.0601
+	_bolt_in = _rng.randf_range(6.0, 11.0)
+	_say("thunder", -3.0)
+
+
+func _storm(dt: float) -> void:
+	_ebb(dt)
+	_bolt -= dt
+	if canyon == null or canyon.dark < 0.9 or act in ["death", "lamp"]:
+		return
+	_bolt_in -= dt
+	if _bolt_in <= 0.0 and series.is_empty():
+		bolt()
+
+
+# ------------------------------------------------------------------------------------------------------------------------ its entrance
+
+## THE LAMP ALONE (1: it stands on the bare rock, or hangs in the finger of water; 0: it is in its breast), and where it is then.
+var alone := 0.0
+var _lone := Vector3(0.0, 0.56, 0.0)
+var _cine = null
+var entered := false
+
+
+func enter(c) -> void:
+	_cine = c
+	entered = true
+	held = ""
+	alone = 1.0
+	play("lamp")
+
+
+## Its clock is `t`: the shafts out one after another, the drop, the rain, the runnel, up; then the body round it.
+func _lamp_scene(dt: float) -> void:
+	var E = load("res://scripts/boss_cines/flood.gd")
+	if canyon != null:
+		canyon.out = lerpf(0.72, 1.0, clampf((t - 0.5) / 2.3, 0.0, 1.0)) if t > 0.5 else 0.72 * t / 0.5
+		canyon.dark = 0.28 * smoothstep(1.4, 2.9, t) + 0.72 * smoothstep(E.DROP + 0.35, 4.9, t)
+		canyon.climb = smoothstep(E.DROP + 0.2, 6.6, t)
+	var top := _lone + Vector3(0.0, 0.5, 0.0)
+	if t < E.DROP and t > E.DROP - 0.6 and not _said.has("fall"):
+		_said["fall"] = true
+		# (one drop, straight down on it, a big one)
+		drop(top + Vector3(0, 4.6 * 0.6 * 0.6 + 0.0, 0), Vector3.ZERO, 0.6, 0.11)
+	if t >= E.DROP and not _said.has("hiss"):
+		_said["hiss"] = true
+		for i in 9:
+			drop(top, Vector3(_rng.randfn() * 0.9, _rng.randf_range(0.8, 2.2), _rng.randfn() * 0.9), 0.5, 0.05)
+		if fx != null:
+			var w := world_of(Vector3.ZERO)
+			fx.smoke(w.x, w.y, 0.5, 5)
+	_burn = 1.0 - 0.55 * exp(-(t - E.DROP) * 5.0) if t >= E.DROP else 1.0
+	# (lifted: off the rock, turning, up past his head)
+	var k := smoothstep(E.LIFTS, 6.3, t)
+	_lone = Vector3(0.16 * sin(t * 2.1) * k, 0.56 + 2.75 * k, 0.5 * k)
+	alone = 1.0 - smoothstep(E.RISES + 0.05, E.RISES + 0.45, t)
+	if t >= E.FINDS and t < E.LIFTS + 1.4:
+		for i in _many(60.0 * dt):
+			var a := _rng.randf() * TAU
+			drop(Vector3(cos(a) * 0.9, 0.1, sin(a) * 0.9), Vector3(-sin(a) * 1.6, _rng.randf_range(0.8, 2.6), cos(a) * 1.6), 0.6, _rng.randf_range(0.04, 0.09))
+	if t >= E.BOLT and not _said.has("bolt"):
+		_said["bolt"] = true
+		bolt()
+	if t >= E.RISES + 0.1 and not _said.has("up"):
+		_said["up"] = true
+		splash(base, 190, 5.5, 8.0)
+		ring = Vector4(base.x, base.z, 0.6, 1.0)
+		_ring_to = 7.0
+	if _cine != null and is_instance_valid(_cine):
+		_cine.spec["up"] = 30.0 + 34.0 * (_lone.y - 0.56) if t < E.RISES else 120.0 + 80.0 * smoothstep(E.RISES, E.RISES + 0.5, t)
+		_cine._zoom = 1.25 if t < E.RISES else FAR
+
+
+## THE TREE IN THE LAST FLOOD: it lies in it like the others, crown first, and comes down past the stone he stands behind; there it
+## catches, its crown swings away and right round, and comes in on him.
+const LONG_ARM := 18.0
+const REACH_HIT := 32.0 / 30.0
 var _reach := {}
+
+
+## Where it is, `k` seconds after he is told: its elbow where it turns, its crown (its roots, broad) out along `way`.
+static func _reach_at(k: float, at: Vector3, side: float) -> Transform3D:
+	# (caught, its crown swings right away from him; then it comes round, all of it, and jams there, on him and in the stone's back, till
+	# the water drags it off)
+	var turn := -1.8 * smoothstep(0.38, 0.76, k) + (PI / 2.0 + 1.8) * pow(clampf((k - REACH_HIT) * 7.5 + 1.0, 0.0, 1.0), 1.5)
+	turn -= 1.45 * smoothstep(REACH_HIT + 0.45, REACH_HIT + 1.0, k)
+	var off := maxf(0.0, k - REACH_HIT - 0.45)
+	var x := at.x - 0.55 - 12.0 * maxf(0.0, 0.62 - k) - 0.8 * (1.0 - smoothstep(0.62, 0.8, k)) + 9.0 * off * smoothstep(0.0, 0.4, off)
+	# (its crown heaves up out of the water as it is wound back, and comes down with the turn)
+	var heave := 0.3 * smoothstep(0.42, 0.76, k) * (1.0 - smoothstep(REACH_HIT - 0.12, REACH_HIT, k))
+	var way := Vector3(cos(turn), 0.03 + heave, -side * sin(turn)).normalized()
+	var z := (Vector3(0, -1, 0) - way * Vector3(0, -1, 0).dot(way)).normalized()
+	return Transform3D(Basis(way.cross(z), way, z), Vector3(x, 0.55 + 0.1 * sin(k * 9.0), at.z + side * 4.75))
 
 
 func _reach_on(dt: float) -> void:
@@ -1081,10 +1281,13 @@ func _reach_on(dt: float) -> void:
 	var was: float = _reach["t"]
 	_reach["t"] += dt
 	var k: float = _reach["t"]
-	if was < 1.05 and k >= 1.05:
+	if was < 0.74 and k >= 0.74:
+		_say("colossus_lunge", 0.0)
+	if was < REACH_HIT and k >= REACH_HIT:
 		_say("colossus_water_slam", 3.0)
+		_say("colossus_smash", 0.0)
 		_land("reach", _reach["at"], 5.0, 150, 5.6)
-	if k > 1.9:
+	if k > 2.7:
 		_reach = {}
 
 
@@ -1176,13 +1379,82 @@ func _landed(b: Dictionary, at: Vector3) -> void:
 	_say({"skull": "break_bone", "bone": "break_bone", "rock": "golem_boulder", "wheel": "break_wood", "lamp": "step_water"}.get(b["k"], "f4_cart" if b["k"] == "barrel" else "colossus_snap"), -4.0)
 
 
+## WHAT IT LEAVES FOR HIM (flood_fight.gd keep_drops): held till a second after the last thing has fallen (its first touch of the rock, and
+## no slower than 7 s in), then laid round the lamp's own place where nothing lies and he can walk.
+var gives: Array = []
+var fallen_at := -1.0
+
+
+func _give(dt: float) -> void:
+	if gives.is_empty() or _loose.is_empty():
+		return
+	if fallen_at < 0.0:
+		if t > 6.0 or _loose.all(func(b): return b["hit"] or b["still"] > 0.2):
+			fallen_at = 0.0
+		return
+	fallen_at += dt
+	if fallen_at < 1.0:
+		return
+	var L = foe._m().mgr.loot if foe != null and foe._m() != null else hero.get_parent().get_parent().get("loot")
+	var put: Array = []
+	for d in gives:
+		var p := clear_near(Vector3(base.x, 0, base.z + 2.4), put, L.map)
+		put.append(p)
+		d["at"] = world_of(p)
+		d["node"].position = Iso.to_screen(d["at"].x, d["at"].y)
+		d["age"] = 0.0
+	gives = []
+
+
+## The nearest place to `at` a tile and more from all that lies there and from what is laid already.
+func clear_near(at: Vector3, put: Array, map) -> Vector3:
+	for i in 220:
+		var a := i * 2.39996
+		var p := at + Vector3(cos(a), 0, sin(a)) * 0.33 * sqrt(float(i))
+		if Vector2(p.x, p.z).length() > 7.4:
+			continue
+		var free := true
+		for q in put:
+			free = free and p.distance_to(q) > 0.95
+		for s in stones:
+			free = free and (not s["up"] or Vector2(p.x, p.z).distance_to(s["at"]) > float(s["r"]) + 0.6)
+		for b in _loose:
+			var n: Array = b["p"]
+			for j in n.size():
+				var u := Vector3(n[j].x, 0, n[j].z)
+				var v := Vector3(n[(j + 1) % n.size()].x, 0, n[(j + 1) % n.size()].z)
+				free = free and Geometry3D.get_closest_point_to_segment(p, u, v).distance_to(p) > 0.95
+		if free and map != null:
+			var w := world_of(p)
+			free = map.walkable(floori(w.x), floori(w.y))
+		if free:
+			return p
+	return at
+
+
 ## THE CAMERA of its fight: drawn back as for every great boss (act1/stone.gd), holding the hall, leaning a third of the way after him.
+const FAR := 270.0 / 330.0
 var _cam_was := Vector3.INF
+var _eye: Array = []
 
 
 func _look(dt: float) -> void:
-	if foe == null or foe.t <= 0.0 or hero == null or not is_instance_valid(hero) or hero._cam == null:
+	if foe == null or hero == null or not is_instance_valid(hero) or hero._cam == null:
 		return
+	# (its entrance has the camera; as it lets go, the fight's own view goes on from where that left it)
+	if foe.staged():
+		hero.bar_off = true
+		_eye = [hero.lean, hero._cam.zoom.x]
+		if _cam_was == Vector3.INF:
+			_cam_was = Vector3(1.0, 0.0, 0.0)
+		return
+	if _cine != null:
+		hero.bar_off = false
+		_cine = null
+	if foe.t <= 0.0:
+		return
+	if _eye.is_empty():
+		_eye = [hero.lean, hero._cam.zoom.x]
 	if _cam_was == Vector3.INF:
 		_cam_was = Vector3(hero._cam.zoom.x, hero.lean.x, hero.lean.y)
 	var p := room(hero.world)
@@ -1190,6 +1462,8 @@ func _look(dt: float) -> void:
 	var low := smoothstep(2.0, 5.0, t) if act == "death" else 0.0
 	var over := smoothstep(13.0, 15.0, t) if act == "death" else 0.0
 	var want := (Vector2(here.x * 0.3 - 20.0, -108.0 + 36.0 * low + here.y * 0.25) - here).lerp(Vector2(_cam_was.y, _cam_was.z), over)
-	hero.lean = hero.lean.lerp(want, 1.0 - exp(-dt * 5.0))
-	var z: float = lerpf(270.0 / 330.0 * _cam_was.x, _cam_was.x, over)
-	hero._cam.zoom = hero._cam.zoom.lerp(Vector2(z, z), 1.0 - exp(-dt * 2.2))
+	_eye[0] = (_eye[0] as Vector2).lerp(want, 1.0 - exp(-dt * 5.0))
+	hero.lean = _eye[0]
+	var z: float = lerpf(FAR * _cam_was.x, _cam_was.x, over)
+	_eye[1] = lerpf(_eye[1], z, 1.0 - exp(-dt * 2.2))
+	hero._cam.zoom = Vector2(_eye[1], _eye[1])

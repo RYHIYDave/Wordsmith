@@ -5,11 +5,11 @@
 extends RefCounted
 
 const Alive := preload("res://scripts/drawn_alive.gd")
+const W := preload("res://scripts/flood_water.gd")
 const WRACK := """
 shader_type spatial;
 render_mode unshaded, cull_back, skip_vertex_transform;
-""" + Alive.COMMON + """
-uniform sampler2D ground : filter_linear, repeat_disable;
+""" + Alive.COMMON + W.LANE + """
 uniform float front = -12.0;
 uniform float high = 1.0;
 uniform vec4 stone[6];
@@ -31,7 +31,10 @@ void vertex() {
 	own = INSTANCE_CUSTOM.w;
 	vec3 P = mat3(MODEL_MATRIX) * VERTEX;
 	vec3 N = normalize(mat3(MODEL_MATRIX) * NORMAL);
-	float x = bow(z);
+	// (its lane: as far across the floor as the floor is wide there)
+	vec2 L = lane_(front - 1.0);
+	float lane = z / 9.0;
+	float x = bow(L.x + lane * L.y);
 	float y;
 	float a;
 	if (how < 0.5) {
@@ -51,8 +54,11 @@ void vertex() {
 		a = 0.25 * sin(now * 2.0 + ph * 40.0);
 		x -= 2.6 + 5.2 * ph * ph;
 		y = 0.62 + 0.16 * sin(now * 2.7 + ph * 31.0) + 0.1 * own;
-		z += 0.3 * sin(now * 0.9 + ph * 17.0);
+		lane += 0.03 * sin(now * 0.9 + ph * 17.0);
 	}
+	L = lane_(x);
+	z = L.x + lane * L.y * 1.02;
+	y *= 1.0 + 0.55 * (1.0 - smoothstep(3.4, 5.6, L.y));
 	float c = cos(-a), s = sin(-a);
 	P.xy = vec2(P.x * c - P.y * s, P.x * s + P.y * c);
 	N.xy = vec2(N.x * c - N.y * s, N.x * s + N.y * c);
@@ -63,7 +69,7 @@ void vertex() {
 		float far = stone[i].z * 1.3 + 0.45;
 		if (d.x > -3.0 && d.x < 5.0 && abs(d.y) < far) z = stone[i].y + (d.y >= 0.0 ? 1.0 : -1.0) * mix(abs(d.y), far, smoothstep(-1.7, -0.6, d.x) * (1.0 - smoothstep(2.6, 5.0, d.x)));
 	}
-	float inside = (textureLod(ground, vec2((x + 14.0) / 24.0, (z + 10.0) / 20.0), 0.0).r * 255.0 - 128.0) / 32.0;
+	float inside = inside_(vec2(x, z));
 	float k = smoothstep(0.0, 0.35, inside) * smoothstep(0.0, 0.3, high);
 	lp = VERTEX + own * 7.0;
 	wp = vec3(x, y * high, z) + P * k;
@@ -174,13 +180,12 @@ const MUCH := [["branch", 5, 112, 5, 9, 11.0, 2.9], ["root", 3, 56, 3, 3, 11.0, 
 
 
 ## The mat, hidden: one drawing to each shape. Its mat() is the figure's own (drawn_alive.gd _mat).
-static func make(into: Node, mat: Callable, ground: Texture2D) -> Array:
+static func make(into: Node, mat: Callable) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	var out := []
 	for M in MUCH:
 		var m: ShaderMaterial = mat.call(WRACK, 0)
-		m.set_shader_parameter("ground", ground)
 		m.set_shader_parameter("row", M[5])
 		m.set_shader_parameter("base", M[6])
 		for v in M[1]:
@@ -201,7 +206,7 @@ static func make(into: Node, mat: Callable, ground: Texture2D) -> Array:
 			var n := MultiMeshInstance3D.new()
 			n.multimesh = mm
 			n.material_override = m
-			n.custom_aabb = AABB(Vector3(-30, -5, -20), Vector3(60, 30, 40))
+			n.custom_aabb = AABB(Vector3(-34, -5, -20), Vector3(60, 30, 40))
 			n.visible = false
 			into.add_child(n)
 			out.append(n)

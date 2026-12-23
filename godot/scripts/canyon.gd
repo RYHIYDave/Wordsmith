@@ -28,6 +28,10 @@ var climb := 0.0
 var flow := 1.0
 ## (rain in sheets: how many times as much of it)
 var pour := 1.0
+## THE STORM'S OWN DAY (the flood spirit's fight sets them: flood_spirit.gd _lay_in; 0, and the canyon is as it was): how much of a cold
+## grey-green light falls in from above and lies on the wet floor; lightning, 1 while it lights the hall
+var grey := 0.0
+var bolt := 0.0
 var _ran := 40.0
 var beams: Array = []
 ## where the spirit stands (its lamp lights the floor round it), and how strongly
@@ -62,10 +66,13 @@ uniform float dark = 0.0;
 uniform float climb = 0.0;
 uniform float now = 0.0;
 uniform float ran = 0.0;
+uniform float grey = 0.0;
+uniform float bolt = 0.0;
 const float TONES = 12.0;
 varying vec2 at;
 void vertex() { at = VERTEX; }
 float r2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float n2(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(r2(i), r2(i + vec2(1.0, 0.0)), f.x), mix(r2(i + vec2(0.0, 1.0)), r2(i + 1.0), f.x), f.y); }
 void fragment() {
 	vec4 t = texture(TEXTURE, UV);
 	float row = floor(t.r * 255.0 / 20.0 + 0.5);
@@ -92,7 +99,7 @@ void fragment() {
 		vec3 v = vec3(w - beam[i].xy, z * 0.8);
 		warm += beam[i].w * beam[i].z * 2.9 / (1.0 + dot(v, v) * 0.34 / beam[i].z);
 	}
-	float near = 1.5 * exp(-dot(w - hero, w - hero) / 9.0) * exp(-z * z / 5.0);
+	float near = (1.5 + 0.8 * grey) * exp(-dot(w - hero, w - hero) / 9.0) * exp(-z * z / 5.0);
 	// (in the sun itself the rock's own tones still tell: never bleached to one)
 	float l = sun > 0.0 ? tone + 4.6 * sun + 0.6 : tone + min(warm, 3.6) * cut + near * cut;
 	vec3 to = vec3(w - lamp.xy, z - 3.0);
@@ -101,6 +108,22 @@ void fragment() {
 	float lw = l - 0.4;
 	vec3 wet = texelFetch(colours, ivec2(int(TONES) + int(clamp(floor(lw + 0.5 + dith), 0.0, TONES - 1.0)), int(row)), 0).rgb;
 	vec3 c = mix(day, wet, dark);
+	if (grey > 0.0 || bolt > 0.0) {
+		// THE STORM'S DAY: cold, falling in from above: on the floor, on what looks up, less and less up into the dark
+		bool flat_ = row == 8.0;
+		float fall = flat_ ? 1.9 : (row == 9.0 ? 0.55 : 1.15 * smoothstep(9.5, 2.0, z) + 0.3);
+		if (flat_) {
+			// (it lies on the wet in long broken streaks)
+			float lie = n2(vec2(p.x / 92.0 + 0.3 * sin(p.y * 0.05), p.y / 5.0 + now * 0.05)) * 0.62 + n2(vec2(p.x / 27.0 - now * 0.13, p.y / 3.0)) * 0.38;
+			fall += lie > 0.66 ? 3.1 : (lie > 0.6 ? 1.3 : 0.0);
+		}
+		float lg = lw + near * 0.6 * grey + fall * grey + bolt * (row == 9.0 ? 1.6 : 4.2);
+		vec3 g = texelFetch(colours, ivec2(int(TONES) + int(clamp(floor(lg + 0.5 + dith), 0.0, TONES - 1.0)), int(row)), 0).rgb;
+		float lum = dot(g, vec3(0.3, 0.55, 0.15));
+		g = mix(g, vec3(0.86, 1.06, 0.98) * (lum * 1.12 + 0.012), (flat_ ? 0.62 : 0.3) * grey);
+		g = mix(g, vec3(0.84, 0.96, 1.08) * (lum * 1.25 + 0.02), 0.6 * bolt);
+		c = mix(c, g, max(grey, bolt));
+	}
 	// THE RUNNELS: water in the beds of the folds, gathering from the foot up, and running UP
 	if (climb > 0.0 && run > 0.0 && row != 9.0 && row != 10.0) {
 		bool floor_ = row == 8.0;
@@ -273,6 +296,8 @@ func _process(dt: float) -> void:
 		m.set_shader_parameter("lamp", lamp)
 		m.set_shader_parameter("dark", dark)
 		m.set_shader_parameter("climb", climb)
+		m.set_shader_parameter("grey", grey)
+		m.set_shader_parameter("bolt", bolt)
 		m.set_shader_parameter("now", fmod(_t, 512.0))
 		m.set_shader_parameter("ran", fposmod(_ran, 512.0))
 	_rain_node.visible = dark > 0.3
@@ -301,6 +326,6 @@ func _light(who, own: float) -> void:
 		k = maxf(k, strength(i) * clampf((1.15 - d) / 0.3, 0.0, 1.0))
 	var dim := Color(0.74, 0.68, 0.84).lerp(Color(0.7, 0.68, 0.84), dark)
 	if own > 0.0:
-		dim = Color(1.06, 1.03, 1.06)
+		dim = Color(1.06, 1.03, 1.06).lerp(Color(1.5, 1.5, 1.52), grey)
 	var c := dim.lerp(Color(1.55, 1.28, 0.98) if own == 0.0 else Color(1.14, 1.06, 0.94), k)
 	who.modulate = Color(c.r, c.g, c.b, who.modulate.a)
