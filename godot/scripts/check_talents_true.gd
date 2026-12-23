@@ -281,9 +281,9 @@ func _strength(l: int) -> void:
 				M.loot.derive()
 				_words("fire" if worded else null, "lightning" if worded else null)
 				var got: Array = []
-				for scene in ["one", "six", "boss"]:
+				for scene in (["one", "six", "boss"] if M._arg("scene") == "" else [M._arg("scene")]):
 					got.append(await _fight(c, scene, float(L[2])))
-				print("STRENGTH | %d | %s | %s | %s | %s | %.0f | %.0f | %.0f" % [l, "fire and lightning in front" if worded else "no words", c, s[0], "on" if s[2] else "off", got[0], got[1], got[2]])
+				print("STRENGTH | %d | %s | %s | %s | %s | %.0f | %.0f | %.0f" % [l, "fire and lightning in front" if worded else "no words", c, s[0], "on" if s[2] else "off", got[0], got[1] if got.size() > 1 else 0.0, got[2] if got.size() > 2 else 0.0])
 	TT.TALENTS_TRUE = false
 	print("STRENGTH DONE %d" % l)
 
@@ -304,7 +304,7 @@ func _fight(c: String, scene: String, life: float) -> float:
 	for o in M._monsters.list:
 		if is_instance_valid(o):
 			o.queue_free()
-	M._monsters.list = []
+	M._monsters.list.clear()
 	h.wakes.list.clear()
 	h._later.clear()
 	K = h.kit
@@ -349,6 +349,8 @@ func _fight(c: String, scene: String, life: float) -> float:
 			else:
 				m.world = spots[k]
 				m.thrown = {}
+				# (a boss waits, unhurt, for his gate and his entrance: this one has none)
+				m.waits = false
 				_hold(m)
 			was[k] = now
 		var close: bool = c in ["warrior", "brawler"] or (c == "warlock" and K.form == "demon")

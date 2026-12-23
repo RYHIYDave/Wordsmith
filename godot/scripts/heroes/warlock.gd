@@ -944,7 +944,7 @@ func _pyre(at: Vector2) -> void:
 	h.sfx.play("fire", linear_to_db(0.6))
 	var n := 0
 	# (TALENTS_TRUE: "as hard as the hit" is a whole hit in either shape: its place's own share, his Curse's 30% or Damning's 80%, taken
-	# out of it)
+	# out of it, and the 20% more what is near the demon takes from him)
 	var k := 1.0
 	var was := _by
 	if TalentsTrue.TALENTS_TRUE:
@@ -953,7 +953,7 @@ func _pyre(at: Vector2) -> void:
 	for o in h.monsters.list:
 		if not is_instance_valid(o) or o.dead or h.monsters.shut_in(o) or o.world.distance_to(at) > float(T["r"]) + o.r:
 			continue
-		h.hit_monster(o, 1, float(T["share"]) * k, n >= 3)
+		h.hit_monster(o, 1, float(T["share"]) * (k / dread_k(o) if TalentsTrue.TALENTS_TRUE else 1.0), n >= 3)
 		n += 1
 	_by = was
 
