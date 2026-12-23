@@ -1363,6 +1363,17 @@ func _eye_retry() -> void:
 	await _secs(1.5)
 	b = _boss("eye")
 	var ok: bool = b != null and await _eye_over(b)
+	# (`--bossintrosretry=1`: the other way: his entrance again, whole, and his fight out of it)
+	if Cine.BOSS_INTROS_ON_RETRY:
+		_line(ok and b.cine != null and b.waits, "RETRY, the switch true: fallen, Fight again, over again: his entrance again")
+		var U := {"arms": -1.0, "over": -1.0}
+		await _secs(float(EyeC.OVER) + 2.0, func(q: float) -> void:
+			if float(U["over"]) < 0.0 and (b.cine == null or not is_instance_valid(b.cine)):
+				U["over"] = q
+			if float(U["arms"]) < 0.0 and _eye_arms(b) > 0:
+				U["arms"] = q)
+		_line(float(U["over"]) > 8.0 and absf(float(U["arms"]) - float(U["over"])) < 0.12 and not b.waits and _eye_fight(b).mode == "fight", "RETRY, the switch true: over at %.2f s, his tentacles standing at %.2f" % [U["over"], U["arms"]])
+		return
 	_line(ok and b.cine == null and not b.waits and _eye_fight(b).mode == "fight" and _eye_fight(b).wake_t >= 0.0, "RETRY: fallen, Fight again, over again: no entrance (%s), his own waking as today" % (b.cine if b != null else "no boss"))
 	var T := {"arms": -1.0}
 	await _secs(5.0, func(q: float) -> void:
