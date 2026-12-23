@@ -1,7 +1,8 @@
 ## THE STOKER PAINTED ANEW, IN THE RUNNING GAME (`--only=stokeranew --stokeranew=1 --shots=<dir> --phone=1266x585 --touch=1`): floor 3, his arena.
 ##   `--what=poses`  each of his moves begun and pictured at the seconds POSES says, the hero before him; then his death
 ##   `--what=look`   him and the hero side by side, from in front and behind (`--stokeranew=0`: today's; `--burn=1`: burning, poisoned, chilled)
-##   `--what=fight`  a real fight, both their lives real, the hero played by `_play`: `--secs=70`, `--life=0.6`, `--cls=`, `--hands=good|none`, `--seed=`.
+##   `--what=fight`  a real fight, both their lives real, the hero played by `_play`: `--secs=70`, `--life=0.6`, `--cls=`, `--hands=good|none|film`, `--seed=`.
+##                   `--tough=2.5`: his life so many times as much, for the film.
 ##                   Prints STOKERFIGHT lines. For a film: `--frames=<dir>` keeps every picture as the phone shows it, the sound from --write-movie
 extends RefCounted
 
@@ -46,7 +47,7 @@ func run(main, hero, d: String) -> void:
 		if m != boss and is_instance_valid(m) and m.world.distance_to(boss.world) < 18.0:
 			M._monsters.list.erase(m)
 			m.queue_free()
-	if M._touch != null and M._arg("frames") == "":
+	if M._touch != null:
 		M._touch.set_process(false)
 	M.loot.taught = true
 	M.loot.meld_taught = true
@@ -145,15 +146,26 @@ func _poses() -> void:
 
 func _fight() -> void:
 	h.unhurt = true
-	h.world = M._spot_near(boss.world, 9.5, boss.world)
+	# (from as far off over open floor as there is, straight to him: ten tiles at the most)
+	var best := 0.0
+	for i in 32:
+		var u := Vector2.from_angle(TAU * i / 32.0)
+		var d := 2.0
+		while d < 10.0 and M._monsters.clear(boss.world.x + u.x * d, boss.world.y + u.y * d, 0.45):
+			d += 0.25
+		if d > best:
+			best = d
+			h.world = boss.world + u * (d - 0.3)
 	h._place()
 	print("STOKERFIGHT WALKS IN %d" % Engine.get_process_frames())
 	var w := 0.0
 	# (walked up to him; from then on the scene walks the hero)
+	if M._arg("frames") != "":
+		await M._wait(1.6)
 	while w < 24.0 and (boss.waits or boss.cine != null or boss.state == "sleep"):
 		h.unhurt = true
 		if boss.cine == null or boss.cine.waiting:
-			_go(M._monsters.flow_to(h.world, boss.world) if M._monsters.has_method("flow_to") else boss.world - h.world)
+			_go(boss.world - h.world)
 		if boss.cine == null and h.world.distance_to(boss.world) < 5.5:
 			break
 		await _frame()
@@ -164,6 +176,10 @@ func _fight() -> void:
 	M.loot.potions = M.loot.POTIONS
 	h.unhurt = false
 	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 70.0
+	# (`--tough=2.5`: his life so many times as much, for a film long enough to show all of him)
+	if M._arg("tough") != "":
+		boss.max_life *= float(M._arg("tough"))
+		boss.life = boss.max_life
 	if M._arg("life") != "":
 		boss.life = boss.max_life * float(M._arg("life"))
 	M._monsters.used = {}
@@ -201,6 +217,10 @@ func _fight() -> void:
 	var u := 0.0
 	var fell: Vector2 = boss.world
 	while u < 5.6:
+		# (what he drops held back, for the film: it would lie over his death)
+		for d in M.loot._drops:
+			if is_instance_valid(d["node"]):
+				d["node"].visible = false
 		var off: Vector2 = h.world - fell
 		_go(off.normalized() if off.length() < 4.0 and u < 1.3 else Vector2.ZERO)
 		if h.auto_dir == Vector2.ZERO:
@@ -248,6 +268,35 @@ func _hot(p: Vector2, soon: float) -> bool:
 	return false
 
 
+## (for the film) In to him for a few blows, out again as he winds up, off to range so that he comes on and flings his coals: eleven seconds round.
+var _off := Vector2.INF
+func _film_hand(p: Vector2, to: Vector2) -> void:
+	var u := fmod(_n / 30.0, 11.0)
+	var act: Dictionary = {} if boss.h2.act == null else ST.ACTS[boss.h2.act["i"]]
+	var winds: bool = not act.is_empty() and float(boss.h2.act["t"]) < float(act["hit"]) + (0.5 if act["id"] == "rake" else 0.2) and act["id"] != "coals"
+	if u > 5.0 or winds:
+		# (the open floor furthest from where he is, five or six tiles off)
+		if _off == Vector2.INF or _off.distance_to(boss.world) < 4.8:
+			var best := -INF
+			for i in 40:
+				var q: Vector2 = boss.world + Vector2.from_angle(i * TAU / 40.0) * (5.2 + 0.4 * (i % 3))
+				if M._monsters.clear(q.x, q.y, 0.6) and not _hot(q, 0.4):
+					var v := -q.distance_to(p) + (3.0 if (q.x + q.y) > boss.world.x + boss.world.y - 1.0 else 0.0)
+					if v > best:
+						best = v
+						_off = q
+		if _off != Vector2.INF and p.distance_to(_off) > 0.4:
+			_go(_off - p)
+		return
+	_off = Vector2.INF
+	if to.length() > 1.6:
+		var side := Vector2(1.0, -0.25) if to.x < to.y else Vector2(-0.25, 1.0)
+		if not _hot(p + to.normalized() * 0.7, 0.35):
+			_go(boss.world + side * 1.35 - p)
+		return
+	h.auto_attack = true
+
+
 func _play() -> void:
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
@@ -273,7 +322,10 @@ func _play() -> void:
 			return
 	var to: Vector2 = boss.world - p
 	h._turn(to.normalized())
-	var near: float = 1.5 if h.cls in ["warrior", "rogue", "templar", "guardian", "knight"] else 3.6
+	if M._arg("hands") == "film":
+		_film_hand(p, to)
+		return
+	var near: float = 1.5 if h.cls in ["warrior", "brawler", "rogue"] else 3.6
 	if to.length() < near - 0.55:
 		_go(-to if to.length() > 0.1 else Vector2(1, 0.2))
 		h.auto_attack = true

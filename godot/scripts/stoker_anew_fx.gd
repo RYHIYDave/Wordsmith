@@ -32,6 +32,19 @@ static func _pic(c: CanvasItem, set: String, i: int, p: Vector2, tint := Color.W
 	c.draw_texture_rect_region(_tex, r, Rect2(q[0], q[1], q[2], q[3]), tint)
 
 
+## Whether the floor runs unbroken from `a` to `w`: what lies beyond a wall is not laid on the wall's face. Kept with the mark, by its number `own`.
+static func _open(c, p: Dictionary, own: int, a: Vector2, w: Vector2) -> bool:
+	var kept: Dictionary = p.get_or_add("open", {})
+	if not kept.has(own):
+		var n := ceili(a.distance_to(w) / 0.3)
+		kept[own] = true
+		for i in n + 1:
+			if not c._fm_floor(a.lerp(w, float(i) / maxi(1, n))):
+				kept[own] = false
+				break
+	return kept[own]
+
+
 ## The floor going hot at `w`: `u` 0 to 1 how near the fire is, `t` its clock (it beats, faster and faster); `own` which it is.
 static func _heat(c, w: Vector2, u: float, t: float, own: int) -> void:
 	if u <= 0.0 or not c._fm_floor(w):
@@ -69,22 +82,25 @@ static func draw(c, p: Dictionary) -> void:
 	var o := Vector2(p["x"], p["y"])
 	match p["kind"]:
 		"st_coals":
-			_coals(c, t, k, o, p["aim"])
+			_coals(c, p, t, k, o, p["aim"])
 		"st_rake":
-			_rake(c, t, k, o)
+			_rake(c, p, t, k, o)
 		"st_ring":
-			_ring(c, t, k, o)
+			_ring(c, p, t, k, o)
 		"st_blast":
 			_blast(c, t, o)
 
 
-static func _coals(c, t: float, k: int, o: Vector2, aim: Vector2) -> void:
+static func _coals(c, p: Dictionary, t: float, k: int, o: Vector2, aim: Vector2) -> void:
 	var burns: float = ST.COAL_FIRE["burns"]
 	var dies: float = ST.COAL_FIRE["dies"]
 	var fires: Array = []
 	for i in int(ST.COALS["n"]):
 		var w := ST.coal_spot(k, o, aim, i)
 		var lands := ST.COALS_HIT + ST.coal_lands(i)
+		# (where he aims is settled at the mark: asked from then on)
+		if t < ST.COALS_MARK + 0.05 or not _open(c, p, i, ST.spot_of(k, o, aim.x, aim.y), w):
+			continue
 		if t >= ST.COALS_MARK and t < lands:
 			_heat(c, w, 0.08 + 0.92 * (t - ST.COALS_MARK) / (lands - ST.COALS_MARK), t, i)
 		var age := t - lands
@@ -106,7 +122,7 @@ static func _coals(c, t: float, k: int, o: Vector2, aim: Vector2) -> void:
 	_fires(c, fires)
 
 
-static func _rake(c, t: float, k: int, o: Vector2) -> void:
+static func _rake(c, p: Dictionary, t: float, k: int, o: Vector2) -> void:
 	var burns: float = ST.RAKE_FIRE["burns"]
 	var dies: float = ST.RAKE_FIRE["dies"]
 	var a0: float = ST.RAKE_ARC[0]
@@ -123,6 +139,8 @@ static func _rake(c, t: float, k: int, o: Vector2) -> void:
 			var w: Vector2 = c._st_way(k, o, r + 0.16 * (_own(nth, 1) - 0.5), way + 3.0 * (_own(nth, 2) - 0.5))
 			var passes: float = ST.rake_passes(way)
 			nth += 1
+			if not _open(c, p, nth, o, w):
+				continue
 			if since < passes:
 				if t >= ST.RAKE_MARK and (row + j) % 2 == 0:
 					_heat(c, w, clampf((t - ST.RAKE_MARK) / (ST.RAKE_HIT - ST.RAKE_MARK), 0.0, 1.0), t, nth)
@@ -141,7 +159,7 @@ static func _rake(c, t: float, k: int, o: Vector2) -> void:
 	_fires(c, fires)
 
 
-static func _ring(c, t: float, k: int, o: Vector2) -> void:
+static func _ring(c, p: Dictionary, t: float, k: int, o: Vector2) -> void:
 	var r0: float = ST.RING["r0"]
 	var r1: float = ST.RING["r1"]
 	var deep: float = ST.RING["deep"]
@@ -159,7 +177,7 @@ static func _ring(c, t: float, k: int, o: Vector2) -> void:
 			if ST.in_gap(way) or ST.in_gap(way + 24.0 / r) or ST.in_gap(way - 24.0 / r):
 				continue
 			var w: Vector2 = c._st_way(k, o, r, way)
-			if t < ST.BURST_MARK:
+			if t < ST.BURST_MARK or not _open(c, p, nth, o, w):
 				continue
 			if since < 0.0 or front < r:
 				_heat(c, w, clampf(u * 1.7 - 0.7 * (r - r0) / (r1 - r0), 0.0, 1.0), t, nth)
@@ -177,8 +195,10 @@ static func _ring(c, t: float, k: int, o: Vector2) -> void:
 		var n2 := roundi(TAU * at / (0.46 + 0.2 * deepness))
 		for j in n2:
 			var way2 := j * 360.0 / n2 + 5.0 * _own(j, deepness)
-			if not ST.in_gap(way2):
-				fires.append([c._st_way(k, o, at + 0.22 * (_own(j, deepness + 5) - 0.5), way2), [1.0, 0.8, 0.45][deepness] * (0.6 + 0.4 * _own(j, 8)) * (1.0 - 0.4 * ST.smooth(r1 - 1.2, r1 + deep, front)), since, j + deepness * 7, 2])
+			var w2: Vector2 = c._st_way(k, o, at + 0.22 * (_own(j, deepness + 5) - 0.5), way2)
+			# (its way out to there open: asked by the way, two degrees, and by half a tile)
+			if not ST.in_gap(way2) and _open(c, p, 1000 + int(way2 / 2.0) * 20 + int(at * 2.0), o, w2):
+				fires.append([w2, [1.0, 0.8, 0.45][deepness] * (0.6 + 0.4 * _own(j, 8)) * (1.0 - 0.4 * ST.smooth(r1 - 1.2, r1 + deep, front)), since, j + deepness * 7, 2])
 	_fires(c, fires)
 
 

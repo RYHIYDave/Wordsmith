@@ -13,7 +13,7 @@ const NAME := "stoker_anew"
 ## The top of him as he stands (his flue), game pixels from the floor: over it go his bar and his runes; and lower when he is bent.
 const TOP := 78.0
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
-const KEEP_MS := 1600
+const KEEP_MS := 1100
 static var _lists = null
 static var _ink: Texture2D = null
 
@@ -51,14 +51,18 @@ static func hold(m) -> void:
 			var S = load("res://scripts/stoker.gd")
 			var sq: Vector2 = S.FRAMES[S.nearest_frame(hero.world - m.world)]["f"]
 			var to: int = m.art.side_of(sq.x, sq.y)[0]
-			m.art.want("attack", to)
-			m.art.want("rake", to)
-			if m.life < m.max_life * 0.42:
+			# (only what he may use from where the hero is: stoker.gd ACTS near, far)
+			var d: float = hero.world.distance_to(m.world)
+			if d > 3.0 or float(m.h2.cds[1] if m.h2 != null and m.h2.cds.size() > 1 else 0.0) > 0.0:
+				m.art.want("attack", to)
+			if d < 5.0:
+				m.art.want("rake", to)
+			if m.life < m.max_life * 0.37 and (m.h2 == null or m.h2.cds.size() < 3 or float(m.h2.cds[2]) < 1.2):
 				m.art.want("burst", to)
 		for turn in [PI / 4.0, -PI / 4.0]:
 			var f: Vector2 = m.face.rotated(turn)
 			m.art.want("idle", m.art.side_of(f.x, f.y)[0])
-	if m.life < m.max_life * 0.2:
+	if m.life < m.max_life * 0.16:
 		m.art.want("die", here)
 
 
