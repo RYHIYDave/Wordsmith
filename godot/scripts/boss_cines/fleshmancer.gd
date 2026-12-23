@@ -34,7 +34,7 @@ const SCENE := {
 	"zoom": 3.0, "toward": 1.0, "up": 30.0, "ease": 10.0,
 	## (the slab and all of it in the frame; then up with him as he goes up, and over to the hero's side, room there for his line)
 	"pan": [[0.0, 6.0, 30.0], [T.SAT, 14.0, 30.0], [T.FALL + 0.05, 14.0, 30.0], [T.SAY - 0.12, 95.0, 30.0], [T.CALL - 0.1, 95.0, 33.0], [T.CALL + 0.22, 95.0, 65.0]],
-	"line_beside": 26.0,
+	"line_beside": 22.0,
 	"light": {"r": 104.0, "a": 1.0, "up": 26.0, "pool": "#ff4f8a", "pool_a": 0.14, "pool_r": 62.0, "pool_from": -10.0, "pool_in": 0.2},
 	"beats": [
 		{"t": 0.0, "do": "clip", "clip": "scene"},
@@ -68,7 +68,8 @@ const SCENE := {
 		## (one cut, to the two of them: slid over to the hero, the frame had the hero half in it for a quarter of a second)
 		{"t": T.SETTLE - 0.1, "do": "shot", "kind": "both", "zoom": "fit", "most": 1.8, "secs": 0.01},
 		{"t": T.SETTLE - 0.75, "do": "name", "secs": 3.4},
-		{"t": OVER - 0.35, "do": "shot", "kind": "both", "zoom": 1.0, "secs": 0.4},
+		## (out as he folds his arms, so that his line stays by him)
+		{"t": T.SETTLE + 0.1, "do": "shot", "kind": "both", "zoom": 1.0, "secs": 0.45},
 		{"t": OVER, "do": "own", "fn": "his_own"},
 	],
 }

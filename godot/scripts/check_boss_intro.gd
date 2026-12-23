@@ -248,6 +248,38 @@ func run(main, hero, d: String) -> void:
 	print("BOSSINTRO: %d checks, %d wrong" % [n, bad])
 
 
+## How far, screen px, the rectangle `r` stands from the nearest painted dot (half solid or more: no glow) of the picture `boss` is drawn with now.
+var _pics := {}
+func _from_figure(boss, xf: Transform2D, r: Rect2) -> float:
+	var sp: Sprite2D = boss._sprite
+	if sp == null or sp.texture == null:
+		return 999.0
+	var tex: Texture2D = sp.texture
+	var at := Rect2i(Vector2i.ZERO, Vector2i(tex.get_size()))
+	if tex is AtlasTexture:
+		at = Rect2i((tex as AtlasTexture).region)
+		tex = (tex as AtlasTexture).atlas
+	elif sp.region_enabled:
+		at = Rect2i(sp.region_rect)
+	if not _pics.has(tex):
+		var im: Image = tex.get_image()
+		if im.is_compressed():
+			im.decompress()
+		_pics[tex] = im
+	var img: Image = _pics[tex]
+	var from: Vector2 = sp.position + (sp.offset - (Vector2(at.size) / 2.0 if sp.centered else Vector2.ZERO)) * sp.scale
+	var best := INF
+	for y in range(0, at.size.y, 2):
+		for x in range(0, at.size.x, 2):
+			if img.get_pixel(at.position.x + x, at.position.y + y).a < 0.5:
+				continue
+			var px: float = (at.size.x - 1 - x) if sp.flip_h else x
+			var q: Vector2 = xf * (boss.position + from + Vector2(px + 0.5, y + 0.5) * sp.scale)
+			var d := Vector2(maxf(0.0, maxf(r.position.x - q.x, q.x - r.end.x)), maxf(0.0, maxf(r.position.y - q.y, q.y - r.end.y)))
+			best = minf(best, d.length_squared())
+	return sqrt(best)
+
+
 ## Where his fight begins: {gate} behind one, else {} out on his ground.
 func _way_in(boss) -> Dictionary:
 	return _ways_in(boss)[0]
@@ -467,13 +499,12 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 						if X["leap_worst"] == "":
 							X["leap_worst"] = "%.2f s: the hero's %s, the screen between the bars %s" % [t, hr, scr]
 			if lb2.size != Vector2.ZERO and bar_h > 0.0:
-				# (his hood: the top of his head, as the game has it (monster.gd _head), 8 game px either side of his middle and 20 down)
-				var k2: float = xf.get_scale().x * 2.0
-				var hood: Rect2 = Rect2(xf * (boss.position + Vector2(0.0, -2.0 * float(boss._head()))) - Vector2(8.0 * k2, 0.0), Vector2(16.0 * k2, 20.0 * k2))
-				var r2: Rect2 = xf * lb2
-				var gx := maxf(0.0, maxf(hood.position.x - r2.end.x, r2.position.x - hood.end.x))
-				var gy := maxf(0.0, maxf(hood.position.y - r2.end.y, r2.position.y - hood.end.y))
-				X["hood_gap"] = maxf(float(X.get("hood_gap", 0.0)), sqrt(gx * gx + gy * gy))
+				# (HOW FAR HIS LINE STANDS FROM HIM: from the nearest painted dot of his figure as it is drawn this frame, an open hand or what
+				# he holds as much as his hood)
+				var gap := _from_figure(boss, xf, xf * lb2)
+				if gap > float(X.get("figure_gap", -1.0)):
+					X["figure_gap"] = gap
+					X["figure_gap_t"] = t
 			if not bool(X["thrown"]) and C.thrown_from != Vector2.INF:
 				X["thrown"] = true
 				X["throw_t"] = t
@@ -515,7 +546,7 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 			var sprang: Vector2 = P["was"]
 			var short_by: float = (from - sprang).length() - (bite - sprang).length() if from != Vector2.INF and bite != Vector2.INF else -99.0
 			_line(short_by >= -0.05, "ON: his blow bites at the hero or short of the hero, never beyond (laying %s): the hero %.2f tiles from where he sprang, the bite %.2f: %.2f tiles short" % [lay, (from - sprang).length() if from != Vector2.INF else -1.0, (bite - sprang).length() if bite != Vector2.INF else -1.0, short_by])
-		_line(int(X["line"]) > 0 and int(X["line_out"]) == 0 and float(X.get("hood_gap", 999.0)) <= 40.0, "ON: his line on the screen whole, clear of both bars, in all %d frames it was up%s; at most %.0f px from his hood" % [int(X["line"]), (" but %d (first: %s)" % [int(X["line_out"]), X["line_worst"]]) if int(X["line_out"]) > 0 else "", float(X.get("hood_gap", -1.0))])
+		_line(int(X["line"]) > 0 and int(X["line_out"]) == 0 and float(X.get("figure_gap", 999.0)) <= 40.0, "ON: his line on the screen whole, clear of both bars, in all %d frames it was up%s; at most %.0f px from the nearest of his figure (40 allowed; %.2f s)" % [int(X["line"]), (" but %d (first: %s)" % [int(X["line_out"]), X["line_worst"]]) if int(X["line_out"]) > 0 else "", float(X.get("figure_gap", -1.0)), float(X.get("figure_gap_t", -1.0))])
 		_line(int(X["bars"]) > 0 and int(X["badges"]) == 0, "ON: no badge of his drawn while the bars were on (%d frames with the bars, %d with a badge; he carries %d)" % [int(X["bars"]), int(X["badges"]), boss.carries.size()])
 		if Cine.spec_of(kind).get("beats", []).any(func(b): return str(b["do"]) == "shot"):
 			_line(int(X["leap"]) > 0 and int(X["leap_out"]) == 0, "ON: from the two-shot (%.2f s in) to the fight, the hero never cut by the screen's edge or a bar, whole or not in the shot, in all %d frames but %d%s" % [float(X.get("leap_from", -1.0)), int(X["leap"]), int(X["leap_out"]), (" (first: %s)" % X["leap_worst"]) if X["leap_worst"] != "" else ""])
