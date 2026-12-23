@@ -1,7 +1,8 @@
 // THE FORCE CARD'S POINTS OF THE CENSOR'S STROKE over his own name (src/art/censor_scene.ts HAUL to its end), from his sculpt's own joints:
-//   npx tsx tools/censor_stroke_force.ts && node tools/force_card.mjs --body docs/audit/2026-12-23/censor/force.json
-// The weapon is HIS OWN brush's point as his hands hold it (while the great brush is out over the screen too: that one is an effect, and does
-// not count here). The letters stand before him; the blow is on them as the brush crosses their middle.
+//   npx tsx tools/censor_stroke_force.ts && node tools/force_card.mjs --body docs/audit/2026-12-23/censor2/force.json
+// The weapon is his brush's point where it is, NOT as much bigger as it is drawn coming round toward us: that is the eye's, and does not count
+// here. The letters stand before him; the blow is on them as the brush crosses their middle
+// (it goes on at speed to the last of them: that is the stroke, and the card's line “nothing after the hit is fast” does not know it).
 // Prints besides how far each hand is from its shoulder, at most, against the 41 his arm is long.
 import { writeFileSync } from 'node:fs';
 import { brushOf } from '../src/art/censor2_sculpt';
@@ -18,7 +19,7 @@ for (let i = 0; i <= n; i++) {
   weapon.push(at(brushOf(p).tip, p.turn));
   chest.push(at(M.onBody(p, [1, 0, 74]), p.turn));
 }
-writeFileSync('docs/audit/2026-12-23/censor/force.json', JSON.stringify({
+writeFileSync('docs/audit/2026-12-23/censor2/force.json', JSON.stringify({
   move: 'THE CENSOR, his stroke over his own name', class: 'BOSS', made: 'new', view: 'facing you (as the scene has him)', points: 'from the sculpt: tools/censor_stroke_force.ts',
   H: 111, struckH: 62, gameHitFrame: contact, beats: { start: 0, contact, end: n }, endsOn: 'through', weapon, chest, target: weapon[contact],
 }));

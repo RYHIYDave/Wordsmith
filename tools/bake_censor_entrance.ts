@@ -2,15 +2,16 @@
 // their own, as the Queen's are (tools/bake_queen_entrance.ts): nothing of his fight's files is opened.
 //   npx tsx tools/bake_censor_entrance.ts [props]        (run again, the same bytes; `props`: only what is not him, a second)
 // Makes godot/assets/monsters/censor_entrance (him), censor_entrance_props (the
-// page, its writing, his bars, the stroke over his name, the great brush) and godot/scripts/censor_entrance_times.gd.
+// page, its writing, his bars, the stroke over his name) and godot/scripts/censor_entrance_times.gd.
 // Then: godot --headless --path godot --import
 import { existsSync, unlinkSync, writeFileSync } from 'node:fs';
 import { Px } from '../src/engine/px';
 import { toSprite } from '../src/art/kit';
 import { brushOf, censorAt, sculptCensor2 } from '../src/art/censor2_sculpt';
-import { HEAD, INKS, PAGE, RUNS, bar, broom, lit, page, shaft, stroke } from '../src/art/censor_page';
+import { INKS, PAGE, RUNS, bar, lit, page, stroke } from '../src/art/censor_page';
 import type { Piece } from '../src/art/censor_page';
 import * as M from '../src/art/censor_scene';
+import { frontOf, touchAt } from './censor_stroke_parts';
 import { encodePng } from './png.mjs';
 
 declare const process: { argv: string[] };
@@ -23,7 +24,6 @@ const picOf = (p: Piece): Pic => {
   const s = toSprite({ px: p.px, lights: [] } as never, null as never, p.ax, p.ay) as unknown as { img: Px; w: number; h: number; ax: number; ay: number; density?: number };
   return { px: s.img, part: { w: s.w, h: s.h, ax: s.ax, ay: s.ay, density: s.density ?? 1, lights: [] } };
 };
-const C = M.SCENE_CANVAS;
 const SHEET = 2048;
 /** Pictures laid in rows on sheets, the tallest first. */
 function save(name: string, pics: Pic[], more: Record<string, unknown>, lists: [string, number, number[]][]): void {
@@ -84,10 +84,13 @@ function ropes(px: Px, from: readonly number[], to: readonly number[], floor: nu
 const him: Pic[] = [];
 const lists: [string, number, number[]][] = [];
 const tips: Record<string, number[][]> = {};
-const hands: number[][] = [];
+/** His stroke, a picture at a time: his brush and hands alone, to lie before his name; and how far along it the hair has laid its ink. */
+const before: number[] = [];
+const ink: number[] = [];
 function list(name: string, from: number, to: number, fps: number): void {
   const n = Math.max(1, Math.round((to - from) * fps));
   const own: number[] = [];
+  const C = name === 'strike' ? M.STROKE_CANVAS : M.SCENE_CANVAS;
   tips[name] = [];
   for (let i = 0; i < n; i++) {
     const s = from + i / fps;
@@ -98,7 +101,12 @@ function list(name: string, from: number, to: number, fps: number): void {
     const yaw = m.pose.turn;
     const tip = censorAt(d, yaw, B.tip);
     tips[name].push([...at(tip), Math.round(m.feet * 10) / 10]);
-    if (name === 'strike') hands.push(at(censorAt(d, yaw, [m.pose.handR[0] + m.pose.hip[0], m.pose.handR[1] + m.pose.hip[1], m.pose.handR[2] + m.pose.hip[2]])));
+if (name === 'strike') {
+      him.push(picOf({ px: frontOf(d), ax: C.ax - m.feet, ay: C.ay }));
+      before.push(him.length - 1);
+      const t = touchAt(s - M.STRIKE);
+      ink.push(Math.round(Math.max(t ? t[0] : -9999, ink[i - 1] ?? -9999)));
+    }
     if (name === 'turn') ropes(d.px, censorAt(d, yaw, B.base), tip, C.ay, M.runAt(s));
     him.push(picOf({ px: d.px, ax: C.ax - m.feet, ay: C.ay }));
     own.push(him.length - 1);
@@ -112,16 +120,16 @@ list('work', 0, M.TURN, 30);
 list('turn', M.TURN, M.NAME, 30);
 list('read', M.NAME, M.HAUL, 20);
 list('haul', M.HAUL, M.STRIKE, 30);
-list('strike', M.STRIKE, M.HELD, 30);
-list('held', M.HELD, M.HELD + 0.4, 15);
-save('censor_entrance', him, { tips, hands }, lists);
+list('strike', M.STRIKE, M.HELD, 60);
+list('held', M.HELD, M.RISEN + 0.04, 30);
+save('censor_entrance', him, { tips, before, ink }, lists);
 }
-const props = [page(), ...[4, 5, 6].map(lit), ...[4, 5, 6].map(bar), stroke(), broom(), shaft()];
-save('censor_entrance_props', props.map(picOf), { pics: { page: [0], lit: [1, 2, 3], bar: [4, 5, 6], stroke: [7], broom: [8], shaft: [9] }, runs: RUNS, touch: HEAD.touch, page: PAGE }, []);
+const props = [page(), ...[4, 5, 6].map(lit), ...[4, 5, 6].map(bar), stroke()];
+save('censor_entrance_props', props.map(picOf), { pics: { page: [0], lit: [1, 2, 3], bar: [4, 5, 6], stroke: [7] }, runs: RUNS, page: PAGE }, []);
 const T: [keyof typeof M, string][] = [
   ['WORK', 'a round of his work before it'], ['A', 'the first line struck out'], ['B0', 'the brush on the second'], ['B', 'the second struck out'], ['C0', 'the brush on the third'], ['C', 'the third left half way'],
-  ['TURN', 'his head comes round'], ['TURNED', 'and all of him'], ['NAME', 'his name'], ['HAUL', 'the brush hauled out'], ['STRIKE', 'the stroke: the brush goes out to the edge'], ['OUT', 'how long that takes'],
-  ['ACROSS', 'how long from edge to edge'], ['BACK', 'how long back to his hand'], ['HELD', 'it is there'], ['MELT', 'the ink begins to run off the screen'], ['LONG', "his fight's own stand"],
+  ['TURN', 'his head comes round'], ['TURNED', 'and all of him'], ['NAME', 'his name'], ['HAUL', 'the brush hauled out'], ['STRIKE', 'the stroke: the brush comes round from behind him'], ['OUT', 'how long till it is on the first letter'],
+  ['ACROSS', 'how long from the first to the last'], ['BACK', 'how long it runs on'], ['HELD', 'it is spent: he comes up'], ['MELT', 'the ink begins to run off the screen'], ['LONG', "his fight's own stand"],
 ];
 writeFileSync('godot/scripts/censor_entrance_times.gd', `## WRITTEN BY tools/bake_censor_entrance.ts, never by hand: the times of the Censor's entrance as drawn, seconds from its start (src/art/censor_scene.ts).
 extends RefCounted

@@ -5,12 +5,13 @@
 ##   THREE LINES struck out, one after the other: each line's light goes out under his brush, and with it one layer of the whispering. In the
 ##   third the brush STOPS half way. His head comes round; what is left of the line goes out; silence. Then the disc, then the brush.
 ##   HIS NAME slams on, far too big. He tips his head and reads it.
-##   THE STROKE: the brush out of the game and across the screen, edge to edge, and his name is struck out. Held, silent.
+##   THE STROKE: his own brush, both hands on it, hauled back over his shoulder and swung round before the letters, first to last: it comes
+##   toward us and so is bigger to the eye. It takes him half a step with it; he comes up, the brush upright, and looks at you over it. Silent.
 ##   The ink runs, takes the letters with it, and is gone off the foot of the screen: behind it he stands as his fight has him.
 ## IT TOUCHES NOBODY. HE NEVER SPEAKS (`no_line`), and makes no sound of his own.
 ## THE NAME AND THE STROKE ARE ON THE SCREEN'S OWN LAYER, and so is he while they are up. The name is what he is called, THE CENSOR, as big
 ## as goes across any screen: the bar over the fight says the rest of it.
-## THE INK ENDS WHERE THE BRUSH IS: on the page by his picture's own point (`tips`), over the name by where the great brush is drawn.
+## THE INK ENDS WHERE THE BRUSH IS: on the page by his picture's own point (`tips`), over the name by where its hair is (`ink`).
 ## HIS PICTURES HERE ARE FIGURES OF THEIR OWN (censor_entrance, censor_entrance_props), as the Queen's are: his fight's files not touched.
 extends RefCounted
 
@@ -44,7 +45,8 @@ const ENTRANCE := {
 		{"t": T.HAUL, "do": "clip", "clip": "haul"},
 		{"t": T.HAUL + 0.1, "do": "sound", "name": "swing", "db": -7.0},
 		{"t": T.STRIKE, "do": "clip", "clip": "strike"},
-		{"t": T.STRIKE, "do": "sound", "name": "censor_line", "db": 5.0},
+		{"t": T.STRIKE, "do": "sound", "name": "swing", "db": -1.0},
+		{"t": T.STRIKE + T.OUT - 0.07, "do": "sound", "name": "censor_line", "db": 5.0},
 		{"t": T.STRIKE + T.OUT, "do": "sound", "name": "pitch_pour", "db": -1.0},
 		{"t": LAID, "do": "sound", "name": "explode", "db": -3.0},
 		{"t": LAID, "do": "sound", "name": "colossus_bile_splash", "db": -1.0},
@@ -91,11 +93,11 @@ static func place(m) -> Dictionary:
 	var things := json("censor_entrance_props")
 	sc.art = BakedFigure.new(DIR, "censor_entrance", him["info"])
 	sc.tips = him["tips"]
-	sc.hands = him["hands"]
+	sc.before = him["before"]
+	sc.ink = him["ink"]
 	sc.props = BakedFigure.new(DIR, "censor_entrance_props", things["info"])
 	sc.pics = things["pics"]
 	sc.runs = things["runs"]
-	sc.touch = Vector2(things["touch"][0], things["touch"][1])
 	m.art = sc.art
 	m.set_meta("censor_scene", sc)
 	m.mgr.add_child(sc)
@@ -177,9 +179,9 @@ void fragment() {
 	var props
 	var pics: Dictionary
 	var tips: Dictionary
-	var hands: Array
+	var before: Array
+	var ink: Array
 	var runs: Array
-	var touch: Vector2
 	var done := false
 	var _page: Array = []
 	var _lit: Array = []
@@ -459,9 +461,9 @@ void fragment() {
 		elif t < T.STRIKE:
 			_lay(_of("haul", T.HAUL, 30.0))
 		elif t < T.HELD:
-			_lay(_of("strike", T.STRIKE, 30.0))
+			_lay(_of("strike", T.STRIKE, 60.0))
 		else:
-			_lay(_of("held", T.HELD, 15.0))
+			_lay(_of("held", T.HELD, 30.0))
 		# (his name, lettered as every boss's is: hud.gd _boss_card; it comes at you out of the screen and stops)
 		var big := 1.0 + 0.9 * pow(1.0 - clampf(u / 0.1, 0.0, 1.0), 2.0)
 		_card.draw_set_transform(Vector2(V.x / 2.0, mid) + J, 0.0, Vector2(2, 2) * big)
@@ -473,20 +475,37 @@ void fragment() {
 		PF.draw(_card, NAME, 0, y, Color.WHITE if u < 0.14 else Hud.ENEMY_LIGHT, {"align": "center", "scale": scale})
 		if u >= 0.14:
 			PF.draw(_card, NAME, 0, y, Hud.ENEMY_GOLD, {"align": "center", "scale": scale, "from": roundf(h * 0.55)})
-		# THE STROKE, as far as the great brush has been
-		var S := _brush_at(s, V, mid, g, at_him)
-		var end: float = V.x + 40.0 if s >= T.OUT + T.ACROSS else (float(S["ink"]) if over and s >= T.OUT else -1.0)
+		# THE STROKE, as far as the hair of his brush has been; from the last letter it runs on to the edge
+		var i := int(s * 60.0 + 0.001)
+		var end := -1.0
+		if over and s >= T.OUT:
+			end = feet.x + z * float(ink[clampi(i, 0, ink.size() - 1)])
+			end = lerpf(end, V.x + 40.0, clampf((s - T.OUT - T.ACROSS) / 0.04, 0.0, 1.0))
 		if end > 0.0:
 			var f := pic("stroke", 0)
 			var R: Rect2 = f["rect"]
 			var o: Vector2 = f["offset"]
 			_card.draw_set_transform(Vector2(V.x / 2.0, mid) + J, 0.0, Vector2(2, 2) * g)
 			var w := clampf((end - V.x / 2.0) / (2.0 * g) - o.x, 0.0, R.size.x)
-			if w >= 1.0:
-				_card.draw_texture_rect_region(f["tex"], Rect2(o, Vector2(w, R.size.y)), Rect2(R.position, Vector2(w, R.size.y)))
+			# (its end is hair by hair, none further than the brush has been)
+			var y0 := 0.0
+			var n := 0
+			while y0 < R.size.y:
+				var high := minf(2.0 + floorf(4.0 * _h(n, 7)), R.size.y - y0)
+				var long := roundf(w - 34.0 * _h(n, 8) * _h(n, 9)) if w < R.size.x else w
+				if long >= 1.0:
+					_card.draw_texture_rect_region(f["tex"], Rect2(o + Vector2(0, y0), Vector2(long, high)), Rect2(R.position + Vector2(0, y0), Vector2(long, high)))
+				y0 += high
+				n += 1
 			_runs(s - T.OUT, V, g)
+		if over:
+			_thrown(s, at_him)
+		# (his brush and his hands before the letters while it crosses them)
 		if over and t < T.HELD:
-			_great(S, V)
+			_card.draw_set_transform_matrix(at_him)
+			var f: Array = art._frames[int(before[clampi(i, 0, before.size() - 1)])]
+			var p: Dictionary = art._parts[int(f[5])]
+			_card.draw_texture_rect_region(art.sheets[int(f[0])], Rect2(-Vector2(p["ax"], p["ay"]) * float(p.get("density", 1)), Vector2(f[3], f[4])), Rect2(f[1], f[2], f[3], f[4]))
 		# (the white of its coming, and of the blow)
 		var white := clampf(1.0 - (u - 0.05) / 0.13, 0.0, 1.0) if u < 0.2 else 0.0
 		if white > 0.0:
@@ -516,73 +535,31 @@ void fragment() {
 			_card.draw_rect(Rect2(x, y + long, w, 1.0 + floorf(w / 4.0)), INK[0])
 			_card.draw_rect(Rect2(x - 1, y + long - b + 1, 1, b - 1.0), INK[3] if w > 4.0 else INK[2])
 
-	## WHERE THE GREAT BRUSH IS, `s` seconds into the stroke: out from his hand to the screen's left edge, growing; across; back to his hand.
-	func _brush_at(s: float, V: Vector2, mid: float, g: float, him: Transform2D) -> Dictionary:
-		var full := 2.0 * g * 0.98
-		var small := full * 0.24
-		var y := mid - touch.y * full
-		var edge := touch.x * full
-		var a := Vector2(-edge - 30.0 * g, y)
-		var b := Vector2(V.x - edge + 60.0 * g, y - 26.0 * g)
-		var T0: Array = (tips["haul"] as Array).back()
-		var T1: Array = (tips["held"] as Array)[0]
-		# (its brass, not its point, is what he has at the end of the shaft)
-		var brass: float = 32.0 * him.get_scale().x
-		var p := Vector2.ZERO
-		var big := full
-		var tilt := 0.0
-		if s < T.OUT:
-			var k := clampf(s / T.OUT, 0.0, 1.0)
-			p = (him * Vector2(T0[0], T0[1]) + Vector2(0.79, 0.61) * brass).lerp(a, k)
-			big = lerpf(small, full, k * k)
-			tilt = lerpf(1.9, 0.25, k)
-		elif s < T.OUT + T.ACROSS:
-			var k := (s - T.OUT) / T.ACROSS
-			p = a.lerp(b, k)
-			p.y += 10.0 * g * sin(k * PI)
-			tilt = lerpf(0.25, -0.35, k)
-		else:
-			var k := clampf((s - T.OUT - T.ACROSS) / T.BACK, 0.0, 1.0)
-			p = b.lerp(him * Vector2(T1[0], T1[1]) + Vector2(-0.95, 0.3) * brass, k)
-			big = lerpf(full, small, 1.0 - (1.0 - k) * (1.0 - k))
-			tilt = lerpf(-0.35, -1.88, 1.0 - pow(1.0 - k, 3.0))
-		return {"p": p, "big": big, "tilt": tilt, "ink": p.x + (Vector2(touch.x, touch.y).rotated(tilt) * big).x, "him": him, "s": s}
+	## THE INK THROWN OFF THE BRISTLES, the way the stroke went: let go of along the letters, most of it as the brush leaves the last; it falls.
+	func _thrown(s: float, him: Transform2D) -> void:
+		_card.draw_set_transform_matrix(him)
+		for k in 44:
+			var a := _h(k, 1)
+			# (when it is let go of, and where the hair is then)
+			var born := T.OUT + T.ACROSS * (0.6 + 0.6 * sqrt(a))
+			var u := s - born
+			if u <= 0.0 or u > 1.1:
+				continue
+			var from := Vector2(float(ink[clampi(int(born * 60.0), 0, ink.size() - 1)]), -25.0 + 40.0 * (_h(k, 2) - 0.5))
+			var v := Vector2(130.0 + 330.0 * _h(k, 3), -390.0 + 370.0 * _h(k, 4))
+			var p := (from + v * u + Vector2(0, 330.0 * u * u)).round()
+			var w := (v + Vector2(0, 660.0 * u)).normalized()
+			var r := 1.0 + roundf(4.4 * pow(_h(k, 5), 1.6))
+			# (a drop, and its tail behind it, thinner)
+			for j in 4:
+				var q := (p - w * float(j) * r * 1.3).round()
+				var b := maxf(1.0, r * (1.0 - 0.24 * j))
+				_card.draw_rect(Rect2(q - Vector2(b, b) * 0.5, Vector2(b, b)), Color("#020203"))
+			if r > 2.0:
+				_card.draw_rect(Rect2(p - Vector2(1, 1), Vector2.ONE), Color("#5c5c76"))
 
-	func _great(S: Dictionary, _V: Vector2) -> void:
-		var i := clampi(int(float(S["s"]) * 30.0 + 0.001), 0, hands.size() - 1)
-		var hand: Vector2 = (S["him"] as Transform2D) * Vector2(hands[i][0], hands[i][1])
-		var p: Vector2 = S["p"]
-		var big: float = S["big"]
-		var way := (p - hand).normalized()
-		var n := Vector2(-way.y, way.x)
-		if n.y > 0.0:
-			n = -n
-		var w0 := 6.0
-		var w1 := 9.0 * big
-		# (its shaft, from his hands to the brass, wider as it comes nearer: laid in lengths, so that its bands stand square)
-		var f := pic("shaft", 0)
-		var R: Rect2 = f["rect"]
-		var size: Vector2 = (f["tex"] as Texture2D).get_size()
-		var from := hand - way * 26.0
-		_card.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		var N := 10
-		for j in N:
-			var u0 := pow(float(j) / N, 1.4)
-			var u1 := pow(float(j + 1) / N, 1.4)
-			var A := from.lerp(p, u0)
-			var B := from.lerp(p, u1)
-			var a0 := lerpf(w0, w1, u0)
-			var a1 := lerpf(w0, w1, u1)
-			var x0 := (R.position.x + R.size.x * j / N) / size.x
-			var x1 := (R.position.x + R.size.x * (j + 1) / N) / size.x
-			var y0 := (R.position.y + 0.5) / size.y
-			var y1 := (R.end.y - 0.5) / size.y
-			_card.draw_polygon(PackedVector2Array([A + n * a0, B + n * a1, B - n * a1, A - n * a0]), PackedColorArray([Color.WHITE]),
-				PackedVector2Array([Vector2(x0, y0), Vector2(x1, y0), Vector2(x1, y1), Vector2(x0, y1)]), f["tex"])
-		var hd := pic("broom", 0)
-		_card.draw_set_transform(p, float(S["tilt"]), Vector2.ONE * big)
-		_card.draw_texture_rect_region(hd["tex"], Rect2(hd["offset"], (hd["rect"] as Rect2).size), hd["rect"])
-		_card.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	func _h(a: int, b: int) -> float:
+		return fposmod(sin(float(a) * 127.1 + float(b) * 311.7 + 74.7) * 43758.5453, 1.0)
 
 	# --- his fight's own again ---
 
