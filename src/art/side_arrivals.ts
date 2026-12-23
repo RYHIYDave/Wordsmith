@@ -211,3 +211,180 @@ export function chiefArrives(up: boolean, yaw: number, k = 1.5): Drawn {
     },
   });
 }
+
+// =============================================================================================
+// THE GROUND THAT GOES UP WITH HIM: slabs of turf torn out, grass on them, earth and roots under them; clods
+
+const GRASS: Ramp = ['#26331c', '#3d4c28', '#586838', '#77874a', '#9ba862'];
+const EARTH: Ramp = ['#1c1310', '#33241a', '#4e3827', '#6e5139', '#927051'];
+const ROOT: Ramp = ['#2c2018', '#4a3828', '#74593e', '#a08460', '#c8ac84'];
+/** A slab `w` by `d` of it, `h` thick (dots), tipped `tip` degrees up on the side `way` (degrees round), its roots hanging. */
+export function turfSlab(w: number, d: number, h: number, tip: number, way: number, seed: number, size: { w: number; h: number; ax: number; ay: number }): Drawn {
+  const sc = new Sculpt();
+  const a = way * D;
+  const b = tip * D;
+  const o: V3 = [Math.cos(a), Math.sin(a), 0];
+  const U: V3 = [Math.cos(a) * Math.cos(b), Math.sin(a) * Math.cos(b), Math.sin(b)];
+  const V: V3 = [-Math.sin(a), Math.cos(a), 0];
+  const N = norm(cross(U, V));
+  void o;
+  const P = (u: number, v: number, n: number): V3 => add(add(mul(U, u), mul(V, v)), mul(N, n));
+  const grass = sc.mat({ ramp: GRASS, paint: (q) => (hash(Math.floor(q.x / 2), Math.floor(q.y / 3), seed) < 0.24 ? shadeOf(GRASS, q.tone - 1) : hash(q.x, Math.floor(q.y / 3), seed + 1) > 0.93 ? shadeOf(GRASS, q.tone + 1) : null) });
+  const earth = sc.mat({ ramp: EARTH, paint: (q) => (hash(Math.floor(q.x / 3), Math.floor(q.y / 2), seed + 2) < 0.2 ? shadeOf(EARTH, q.tone - 1) : hash(Math.floor(q.x / 2), Math.floor(q.y / 2), seed + 3) > 0.94 ? '#8a8478' : null) });
+  const root = sc.mat({ ramp: ROOT });
+  // (broken, not cut: a slab of five or six lumps, none as thick or as far out as the next)
+  for (let i = 0; i < 9; i++) {
+    const u = ((i % 3) - 1) * w * 0.3 + (hash(i, 1, seed) - 0.5) * w * 0.14;
+    const v = (Math.floor(i / 3) - 1) * d * 0.3 + (hash(i, 2, seed) - 0.5) * d * 0.14;
+    const t = h * (0.55 + hash(i, 3, seed) * 0.6);
+    const ru = w * (0.19 + hash(i, 4, seed) * 0.07);
+    const rv = d * (0.19 + hash(i, 5, seed) * 0.07);
+    sc.box(earth, 'earth', P(u, v, -t * 0.55), [mul(U, ru), mul(V, rv), mul(N, t * 0.6)], 3, 3);
+    sc.box(grass, 'grass', P(u, v, 1.4), [mul(U, ru * 1.04), mul(V, rv * 1.04), mul(N, 2.2)], 1.6, 2);
+  }
+  for (let i = 0; i < 12; i++) {
+    const u = (hash(i, 6, seed) - 0.5) * w * 0.8;
+    const v = (hash(i, 7, seed) - 0.5) * d * 0.8;
+    const p = P(u, v, -h * 0.8);
+    const q = add(p, [(hash(i, 8, seed) - 0.5) * 10, (hash(i, 9, seed) - 0.5) * 10, -8 - hash(i, 10, seed) * 16]);
+    sc.cone(root, 'root', p, q, 1.3, 0.5, 0.4);
+  }
+  for (let i = 0; i < 16; i++) {
+    const p = P((hash(i, 11, seed) - 0.5) * w * 0.9, (hash(i, 12, seed) - 0.5) * d * 0.9, 2.5);
+    sc.cone(grass, 'blade', p, add(p, add(mul(N, 5 + hash(i, 13, seed) * 5), [(hash(i, 14, seed) - 0.5) * 6, 0, 0])), 1.3, 0.3, 0.6);
+  }
+  return draw(sc, 'front' as PaintView, size.ax, size.ay, size, undefined, null);
+}
+/** A clod in the air, or a stone (`stone`), about `r` across. */
+export function clod(r: number, seed: number, stone: boolean, size: { w: number; h: number; ax: number; ay: number }): Drawn {
+  const sc = new Sculpt();
+  const R: Ramp = stone ? ['#2e2c2a', '#4a4844', '#6a6862', '#8c8a82', '#aeaca2'] : EARTH;
+  const m = sc.mat({ ramp: R, paint: (q) => (hash(Math.floor(q.x / 2), Math.floor(q.y / 2), seed) < 0.18 ? shadeOf(R, q.tone - 1) : null) });
+  for (let i = 0; i < 4; i++) {
+    const v: V3 = [(hash(i, 1, seed) - 0.5) * r, (hash(i, 2, seed) - 0.5) * r, (hash(i, 3, seed) - 0.5) * r];
+    sc.box(m, 'clod', v, [mul(norm([1, hash(i, 4, seed), 0.3]), r * 0.4), mul(norm([-hash(i, 4, seed), 1, 0.1]), r * 0.34), [0, 0, r * 0.33]], stone ? 1 : 2, 1);
+  }
+  return draw(sc, 'front' as PaintView, size.ax, size.ay, size, undefined, null);
+}
+
+// =============================================================================================
+// THE STOKER'S FIRE AND HIS SHADOW
+
+import { Px } from '../engine/px';
+import { EMBER } from './props';
+
+const smooth = (a: number, b: number, v: number): number => {
+  const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const noise = (x: number, y: number, s: number): number => {
+  const i = Math.floor(x);
+  const j = Math.floor(y);
+  const u = smooth(0, 1, x - i);
+  const v = smooth(0, 1, y - j);
+  const g = (p: number, q: number): number => hash(i + p, j + q, s);
+  return (g(0, 0) * (1 - u) + g(1, 0) * u) * (1 - v) + (g(0, 1) * (1 - u) + g(1, 1) * u) * v;
+};
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const dither = (x: number, y: number): number => (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+
+/**
+ * THE WALL THE FIRE FINDS: the bare wall beside the furnace, going up into a dark nobody had seen the top of, lit by the open mouth, and on
+ * it his shadow. A wall seen as the room's left far wall is: `long` dots along (its far corner at the right), `high` up. `shade` his
+ * outline as the fire has it, `k` times his size, its feet `at` along the wall from the corner.
+ */
+export function shadowWall(long: number, high: number, shade: Px, foot: [number, number], k: number, at: number): { px: Px; ax: number; ay: number } {
+  const W = long + 2;
+  const H = high + long / 2 + 2;
+  const px = new Px(W, Math.ceil(H));
+  const STONE = ['#1a0c0c', '#3a1710', '#6a2a12', '#a64a18', '#d8772a', '#f2a24a', '#ffc873'];
+  for (let sx = 0; sx < W; sx++) {
+    // (u: along the wall from its corner, which is at the picture's right)
+    const u = long - sx;
+    for (let v = 0; v < high; v++) {
+      const y = Math.round(high + u / 2 - v);
+      if (y < 0 || y >= px.h) continue;
+      // (its blocks: courses 18 high, blocks 36 long, broken joints)
+      const row = Math.floor(v / 18);
+      const uu = u + (row % 2) * 18;
+      const joint = v % 18 < 1.5 || uu % 36 < 1.5;
+      const lip = v % 18 > 15.5 || uu % 36 > 34;
+      const b = hash(Math.floor(uu / 36), row, 5);
+      // (the light: a ragged fan of it from the mouth, strongest round his shadow's middle, dying away up and out)
+      const cu = at;
+      const du = (u - cu) / (long * 0.56);
+      const dv = (v - high * 0.36) / (high * 0.62);
+      let L = 1.12 - Math.pow(du * du + dv * dv, 0.75) + (noise(u / 26, v / 26, 7) - 0.5) * 0.28 + (b - 0.5) * 0.16;
+      if (joint) L -= 0.24;
+      else if (lip) L += 0.08;
+      if (L < 0) continue;
+      const S: [number, number] = [foot[0] - (u - cu) / k, foot[1] - v / k];
+      // (his outline: its edge licked by the fire, a dot or two either way)
+      const wob = (noise(v / 16, 3, 11) - 0.5) * 1.4;
+      const X = Math.round(S[0] + wob);
+      const Y = Math.round(S[1]);
+      const inside = X >= 0 && Y >= 0 && X < shade.w && Y < shade.h && shade.d[(Y * shade.w + X) * 4 + 3] > 0;
+      let tone = L * 6.2 + (dither(sx, y) - 0.5) * 0.9;
+      if (inside) tone = Math.min(tone, joint ? 0.2 : 0.55 + (dither(sx, y) - 0.5) * 0.5);
+      const edge = smooth(0, 0.16, L);
+      if (edge < dither(sx, y)) continue;
+      px.set(sx, y, STONE[Math.max(0, Math.min(6, Math.floor(tone)))]);
+    }
+  }
+  return { px, ax: long, ay: high };
+}
+
+/** THE FIRE OUT OF THE BURST MOUTH: one great torn sheet of it, blown out along the floor and up, streaked from its root, its edge in long licks of many lengths. */
+export function mouthFire(w: number, h: number, seed: number): { px: Px; ax: number; ay: number } {
+  const px = new Px(w, h);
+  const root: [number, number] = [w * 0.74, h * 0.7];
+  const C = ['#7a1c0a', '#c23c10', '#f06a1a', '#ff9a34', '#ffd070', '#fff4c8'];
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      // (out of a mouth 68 wide, not a point: how far to the side of its middle a dot is, is where its lick came out)
+      const dx = x - root[0];
+      const dy = (y - root[1]) * 1.15;
+      const r = Math.hypot(dx, dy);
+      // (its way: 180 out to the left, 90 up; the licks bend up as they go)
+      let a = Math.atan2(-dy, dx) / D;
+      if (a < -90) a += 360;
+      a += 26 * Math.pow(r / h, 1.2) + (noise(x / 60, y / 60, seed) - 0.5) * 30 * Math.min(1, r / 60);
+      // (longest out along the floor before it, and up; nothing to the right but what licks the stone)
+      const out = Math.exp(-Math.pow((a - 186) / 34, 2)) * 1.0 + Math.exp(-Math.pow((a - 128) / 42, 2)) * 0.82 + Math.exp(-Math.pow((a - 70) / 26, 2)) * 0.45;
+      if (out < 0.06) continue;
+      const lick = 0.5 * noise(a / 5.5, 1, seed + 1) + 0.32 * noise(a / 2.4, 4, seed + 2) + 0.18 * noise(a / 1.2, 9, seed + 3);
+      const L = h * 0.98 * out * (0.22 + 1.1 * lick);
+      const I = 1 - r / Math.max(8, L);
+      if (I <= 0) continue;
+      const streak = noise(a / 3.4, r / 46, seed + 4) - 0.5;
+      // (torn through further out: the dark seen between the licks)
+      if (I < 0.55 && noise(a / 2.6, r / 30, seed + 6) < 0.34 * (1 - I)) continue;
+      const k = I * 4.4 + streak * 2.6 + Math.exp(-r / 46) * 3.2 + (dither(x, y) - 0.5) * 0.7;
+      px.set(x, y, C[Math.max(0, Math.min(5, Math.floor(k)))]);
+    }
+  }
+  // (what it throws: sparks as short strokes along their way, none round)
+  for (let i = 0; i < 90; i++) {
+    const a = (100 + hash(i, 6, seed) * 105) * D;
+    const r = h * (0.35 + hash(i, 7, seed) * 0.62);
+    const x = Math.round(root[0] + Math.cos(a) * r);
+    const y = Math.round(root[1] - Math.sin(a) * r - r * r * 0.0004);
+    for (let j = 0; j < 3 + (i % 4); j++) px.set(Math.round(x + Math.cos(a) * j), Math.round(y - Math.sin(a) * j), C[3 + (i % 3)]);
+  }
+  return { px, ax: Math.round(root[0]), ay: Math.round(root[1]) };
+}
+
+/** A thing of mist where it rises out of it: from `from` dots under its point down it thins, torn into rags as the mist is, to nothing. */
+export function outOfMist(pic: { px: Px; ax: number; ay: number }, from: number): { px: Px; ax: number; ay: number } {
+  const { px, ay } = pic;
+  for (let y = Math.max(0, ay + from - 110); y < px.h; y++) {
+    for (let x = 0; x < px.w; x++) {
+      const i = (y * px.w + x) * 4;
+      if (!px.d[i + 3]) continue;
+      const k = (y - (ay + from)) / 60 + (noise(x / 30, y / 15, 3) - 0.5) * 2.2 + (noise(x / 9, y / 6, 4) - 0.5) * 0.7;
+      if (k > dither(x, y)) px.d[i + 3] = 0;
+      else if (k > dither(x, y) - 0.9) px.set(x, y, MIST[noise(x / 22, y / 11, 8) > 0.5 ? 4 : 3]);
+    }
+  }
+  return pic;
+}
