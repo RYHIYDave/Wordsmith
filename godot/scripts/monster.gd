@@ -1006,15 +1006,20 @@ func _land(hero, dist: float, reach: float) -> void:
 
 ## (landMove's own part: what the move does as it lands)
 func _land_move(mv: Dictionary, hero, dist: float) -> void:
+	if _Warden2F.drawn(self):
+		_Warden2F.answered(self, hero, mv["id"])
 	match mv["id"]:
 		"swing":
 			# (VAST, on it: a move's swing reaches further too, as its one blow does: TO_LOOK_AT 27, his go-ahead of 22 Nov 2026)
 			# (FORCE: the red troll redrawn's swing answered by the game: held, kicked, the hero knocked along it: brute2.gd landed)
-			if _blow(hero, dist, _far(), mv["dmg"]) and _Brute2F.forceful(self):
+			var had: float = hero.life + hero.barrier
+			var struck := _blow(hero, dist, _far(), mv["dmg"])
+			if struck and _Brute2F.forceful(self):
 				_Brute2F.landed(self, hero, "swing", hero.world - world)
-			# (THE WARDEN DRAWN ANEW: his maul comes down on the floor: act1/warden2.gd)
+			# (THE WARDEN DRAWN ANEW: his maul comes down, on the hero or on the floor, and the game answers it: act1/warden2.gd; a hero
+			# who took nothing of it, evading, is not thrown)
 			if _Warden2F.drawn(self):
-				_Warden2F.landed(self, hero)
+				_Warden2F.landed(self, hero, struck and hero.life + hero.barrier < had)
 			_twice(hero, func() -> bool: return hero.world.distance_to(world) <= _far() + 0.45 + HERO_R, mv["dmg"])
 		"bash":
 			# (the Boneward's shield, while its spear is gone, shoves the hero back too)
@@ -2785,6 +2790,9 @@ func _show() -> void:
 		i = 0
 	# (one with rules of its own may be shown otherwise: a rubbling still a pile, a crawler under the lip, a vulture frozen aloft)
 	var own: Dictionary = h2.shown(self) if h2 != null and h2.has_method("shown") else {}
+	# (THE WARDEN DRAWN ANEW: hurt and staggered, his standing changed for them: act1/warden2.gd)
+	if art.name == _Warden2F.DRAWN:
+		own = _Warden2F.shown(self)
 	_sprite.visible = not own.has("hide")
 	if own.has("list") and art.has(own["list"]):
 		list = own["list"]

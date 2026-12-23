@@ -25,7 +25,7 @@ export const WD_SPEED = 2.5;
 
 /** A pose as a move says it: the maul by its wheel. */
 export type Mv = Omit<WdPose, 'haft' | 'strike' | 'kneeL' | 'kneeR'> & { th: number; az: number };
-const STAND: Mv = (() => { const { haft: _h, strike: _s, ...q } = WD_STAND; return { ...q, elbowL: q.elbowL ?? E(-0.55, 0.75, -0.45), elbowR: q.elbowR ?? E(-0.55, -0.75, -0.45), swingLow: E(0, 0, 0), wave: 0, keysBig: 1, th: 270, az: 0 }; })();
+const STAND: Mv = (() => { const { haft: _h, strike: _s, ...q } = WD_STAND; return { ...q, elbowL: q.elbowL ?? E(-0.55, 0.75, -0.45), elbowR: q.elbowR ?? E(-0.55, -0.75, -0.45), swingLow: E(0, 0, 0), wave: 0, keysBig: 1, great: 0, greatWay: E(0, 0, -1), greatTurn: 0, greatHot: 0, irons: 0, ironsWay: E(-0.6, 0, 0.8), cold: 0, th: 270, az: 0 }; })();
 
 const ways = (q: Mv): { haft: V3; strike: V3 } => {
   const a = norm([Math.cos(q.az * D), Math.sin(q.az * D), 0]);
@@ -224,9 +224,10 @@ const swingKeys: Key[] = [
   [9, { hip: E(-3, 0, -8), lean: 12, hipLean: 4, twist: -26, hipTwist: -16, roll: 0, grip: E(-4, -52, 74), th: 224, az: 10, elbowR: E(-0.5, -0.9, 0.2), handL: E(17, 36, 80), elbowL: E(-0.4, 1, 0), shR: E(0, -2, 1), footR: E(-15, -17, 12), toeR: 10, outR: -40, heat: 0.6 }, 'io'],
   [13, { hip: E(-6, -2, -5), lean: -6, hipLean: -4, twist: -20, hipTwist: -14, headUp: 0, headTurn: 6, grip: E(-14, -34, 107), th: 196, az: 9, gripL: 20, handL: E(-6, 42, 116), elbowL: E(0.1, 1, 0.3), elbowR: E(0, -1, 0.4), shL: E(-1, 0, 6), shR: E(0, 1, 6), footR: E(-26, -19, 7), toeR: 0, heat: 0.8 }, 'io'],
   // (and there he hangs, both hands on it, all his weight on the back foot, straining: the warning)
-  [16, { hip: E(-10, -2, -8), lean: -25, hipLean: -13, twist: -12, hipTwist: -14, headUp: -7, headTurn: 4, grip: E(-22, -8, 120), th: 208, az: 5, two: 1, handL: E(-24, 8, 120), elbowL: E(0.1, 1, 0.5), elbowR: E(0.3, -1, 0.6), footL: E(9, 17, 8.2), toeL: 12, jaw: 0.5, heat: 0.95 }, 'out'],
-  [18, { hip: E(-11, -2, -9), lean: -28, hipLean: -15, grip: E(-24, -7, 119), th: 212, jaw: 0.7, heat: 1 }, 'io'],
-  [19, { hip: E(-3, -1, -4), lean: -14, hipLean: 0, twist: -6, hipTwist: 0, headTurn: 0, grip: E(-8, -6, 127), th: 158, az: 4, footL: E(20, 15, 14), toeL: 0 }, 'lin'],
+  // (never still: the maul drags him further over all the while, his chest fills, the keys swing out from him)
+  [15, { hip: E(-9, -2, -7), lean: -20, hipLean: -11, twist: -13, hipTwist: -14, headUp: -7, headTurn: 4, grip: E(-20, -9, 121), th: 203, az: 6, two: 1, handL: E(-24, 8, 120), elbowL: E(0.1, 1, 0.5), elbowR: E(0.3, -1, 0.6), footL: E(9, 17, 8.2), toeL: 12, jaw: 0.4, heat: 0.92, breath: 0.4 }, 'out'],
+  [18, { hip: E(-12.5, -2, -10), lean: -30, hipLean: -16, grip: E(-28, -6, 118.5), th: 213, jaw: 0.9, heat: 1, breath: 2.4, keySwing: E(0.3, 0.12, 0), footL: E(10, 17, 10), toeL: 22 }, 'lin'],
+  [19, { breath: 0, keySwing: E(0.1, 0, 0), hip: E(-3, -1, -4), lean: -14, hipLean: 0, twist: -6, hipTwist: 0, headTurn: 0, grip: E(-8, -6, 127), th: 158, az: 4, footL: E(20, 15, 14), toeL: 0 }, 'lin'],
   [20, { hip: E(9, 0, -4), lean: 22, hipLean: 14, twist: 2, grip: E(27, -5, 112), th: 70, az: 3, shL: E(4, -3, 4), shR: E(4, 3, 4), elbowL: E(-0.2, 1, 0), elbowR: E(-0.2, -1, 0), footL: E(32, 15, 11), footR: E(-27, -17, 8), toeR: 14 }, 'lin'],
   [21, { hip: E(16, 0, -13), lean: 54, hipLean: 26, twist: 0, headUp: -10, grip: E(58, -5, 38), th: -13, az: 3, shL: E(4, -2, 1), shR: E(4, 2, 1), elbowL: E(-0.5, 0.35, -1), elbowR: E(-0.5, -0.6, -0.6), keySwing: E(0.1, 0.2, 0), footL: E(36, 15, 7), outL: 8, footR: foot(-20, -16, 40, 0, -20), toeR: 40, outR: -20, jaw: 1 }, 'lin'],
   // (buried: he sinks onto it)
@@ -318,6 +319,287 @@ function swingShow(f: number): Partial<WdPose> {
   }
   return { under, over };
 }
+
+// =================================================================================================
+// WHAT HIS OTHER BLOWS THROW ABOUT HIM, made of a few things: a ring run out along the floor, chips and sparks flung up, cracks
+type Dot = [V3, string, number];
+function ringOut(to: Dot[], at: V3, r: number, cols: readonly string[], seed: number, gone: number, size = 2): void {
+  const n = Math.round(r * 4.4);
+  for (let i = 0; i < n; i++) {
+    if (hash(i, seed, 51) < gone) continue;
+    const a = (i / n) * TAU;
+    const q = r - 5 * hash(i, seed, 52);
+    to.push([[at[0] + Math.cos(a) * q, at[1] + Math.sin(a) * q, at[2]], cols[Math.floor(hash(i, seed, 53) * cols.length)], size]);
+  }
+}
+function flung(to: Dot[], at: V3, t: number, n: number, speed: number, up: number, seed: number, cold = false): void {
+  for (let i = 0; i < n; i++) {
+    const a = hash(i, 1, seed) * TAU;
+    const sp = speed * (0.3 + 0.7 * hash(i, 2, seed));
+    const z = at[2] + up * (0.35 + 0.65 * hash(i, 3, seed)) * t - 260 * t * t;
+    if (z < 0.5) continue;
+    to.push([[at[0] + Math.cos(a) * sp * t, at[1] + Math.sin(a) * sp * t, z], cold || i % 3 === 0 ? (i % 2 ? '#8a849e' : '#5a5470') : t < 0.1 ? FLAME[4] : t < 0.24 ? FLAME[3] : FLAME[2], i % 4 === 0 ? 3 : 2]);
+  }
+}
+function cracked(to: Dot[], at: V3, long: number, arms: number, heat: number, seed: number): void {
+  for (let i = 0; i < arms; i++) {
+    let a = (i / arms) * TAU + (hash(i, 1, seed) - 0.5) * 0.4;
+    let p: V3 = at;
+    const L = long * (0.65 + 0.35 * hash(i, 2, seed));
+    for (let d = 0; d < L; d += 1.1) {
+      if (Math.floor(d) % 11 === 0) a += (hash(i, Math.floor(d / 11), seed + 1) - 0.5) * 1.0;
+      p = [p[0] + Math.cos(a) * 1.1, p[1] + Math.sin(a) * 1.1, 0.3];
+      const h = heat - (d / long) * 0.6;
+      to.push([p, h > 0.62 ? FLAME[4] : h > 0.4 ? FLAME[3] : h > 0.15 ? FLAME[2] : h > -0.1 ? FLAME[0] : '#0e0c18', d < L * 0.5 ? 3 : 2]);
+    }
+  }
+}
+
+// =================================================================================================
+// THE LOCKDOWN: 66 frames, the bars down on the 36th. He takes the maul in both hands, heaves it up upright before him, dips, LEAPS with it,
+// and drives it into the floor on its head with all of him behind it; the iron rings, and he hangs on it while it shakes
+export const LOCK_N = 66;
+export const LOCK_HIT = 36;
+const lockKeys: Key[] = [
+  [0, {}, 'lin'],
+  [7, { hip: E(0, 1, -7), lean: 20, hipLean: 7, twist: -8, roll: -4, headUp: -4, headTurn: 0, grip: E(16, -50, 78), th: 284, az: -40, handL: E(28, 20, 74), elbowL: E(-0.5, 1, 0), elbowR: E(-0.3, -1, -0.1), shR: E(3, 0, 2), heat: 0.4 }, 'io'],
+  // (heaved out sideways with the one arm; the left comes up to it over his horns)
+  [13, { hip: E(-3, 3, -5), lean: 2, hipLean: 0, twist: -4, roll: 4, grip: E(2, -40, 106), th: 318, az: -80, gripR: 5, gripL: 17, handL: E(0, 46, 108), elbowL: E(-0.2, 1, 0.3), elbowR: E(-0.2, -1, 0.2), footL: E(8, 21, 7), footR: E(-8, -20, 7), shL: E(0, 0, 6), shR: E(0, 1, 6), heat: 0.6 }, 'io'],
+  // (held over him, out past his right shoulder, all the weight of it hanging off him; he stands tall under it)
+  [17, { grip: E(-10, -24, 121), th: 332, az: -98, handL: E(-16, 22, 124), two: 0, elbowR: E(0.35, -1, 0.1) }, 'io'],
+  [20, { hip: E(-3, 2, 1), lean: -14, hipLean: -6, twist: 0, hipTwist: 0, roll: 3, headUp: -5, jaw: 0.6, grip: E(-16, -9, 127), th: 342, az: -104, two: 1, handL: E(-14, 4, 125), elbowL: E(-0.4, 1, 0.6), elbowR: E(0.4, -1, 0.05), heat: 0.85, breath: 1 }, 'io'],
+  [27, { lean: -19, hipLean: -8, headUp: -3, jaw: 0.9, th: 350, grip: E(-21, -8, 127.5), breath: 2.4, heat: 1 }, 'io'],
+  // (the dip, and off the floor)
+  [30, { hip: E(-4, 0, -13), lean: -8, hipLean: -2, roll: 0, grip: E(-16, -8, 113.5), th: 344 }, 'io'],
+  [33, { hip: E(5, 0, 27), lean: -14, hipLean: -8, headUp: -4, jaw: 1, th: 350, grip: E(-8, -7, 155.5), footL: foot(6, 20, 34, 27, 20), footR: foot(-12, -19, 44, 31, -20), toeL: 34, toeR: 44 }, 'out'],
+  // (round over his front and down: these two found by measure, tools/warden2_clear.ts, so that no arm goes through his head)
+  [34, { hip: E(8, 0, 24), lean: 20.4, hipLean: 0, twist: -8, headTurn: -16.7, headUp: 22.6, th: 360, az: -6, gripL: 20, grip: E(17.5, 5.3, 150), elbowL: E(-0.9, 1.18, 0.53), elbowR: E(-0.12, -1, -0.52), footL: foot(10, 21, 26, 22, 20), footR: foot(-14, -20, 40, 22, -20), toeL: 26, toeR: 40 }, 'lin'],
+  [35, { hip: E(9, 0, 4), lean: 8.1, hipLean: 4, twist: -22.6, headTurn: 8.8, headUp: 8.2, th: 290, az: -67, gripL: 24, grip: E(49.8, -9.2, 108), elbowL: E(-0.11, 2.4, -1.2), elbowR: E(-1.14, -1.33, -0.65), footL: foot(16, 23, 12, 8, 24), footR: foot(-20, -22, 40, 6, -26), toeL: 12, toeR: 40 }, 'lin'],
+  [LOCK_HIT, { hip: E(10, 0, -22), lean: 20, hipLean: 9, twist: -18, hipTwist: -4, headUp: 5, headTurn: -9, roll: 0, th: 270, az: -90, gripL: 27, grip: E(50, -26, 74.4), shL: E(9, 0, -3), shR: E(7, -2, 0), elbowL: E(-0.4, 1, -0.1), elbowR: E(-0.4, -1, 0.1), footL: E(14, 24, 7), toeL: 0, outL: 26, footR: foot(-16, -21, 30, 0, -26), toeR: 30, outR: -26, breath: 0 }, 'lin'],
+  [39, { hip: E(11, 0, -26), lean: 22, hipLean: 11, headUp: 9 }, 'out'],
+  [50, { hip: E(10, 0, -23), lean: 20, hipLean: 10, headUp: 6, jaw: 0.4, heat: 0.6 }, 'io'],
+  [51, { two: 0, handL: E(53, -18, 50) }, 'lin'],
+  // (he lets the left hand go and draws the maul home beside him, round outside his foot)
+  [55, { hip: E(5, 0, -13), lean: 20, hipLean: 8, twist: -8, headUp: -4, jaw: 0.1, grip: E(45, -48, 75), headTurn: -8, two: 0, handL: E(50, 14, 54), elbowL: E(-0.4, 1, -0.4), elbowR: E(-0.5, -0.8, -0.3), shL: E(2, 0, 0) }, 'io'],
+  [60, { hip: E(1, -1, -6), lean: 16, hipLean: 5, twist: 0, headTurn: 0, az: -20, grip: E(28, -57, 75), handL: E(28, 13, 68), elbowL: E(-0.75, 1, -0.25), shL: E(0, 0, 0), footR: E(-8, -17, 9), toeR: 0, outR: -30, jaw: 0, heat: 0.35 }, 'io'],
+  [65, { ...STAND, hipLean: STAND.lean * 0.3, hipTwist: STAND.twist * 0.35, hipRoll: STAND.roll * 0.3 }, 'io'],
+];
+const lockRaw0 = keyed(lockKeys, SWING_BASE);
+const lockRaw = (f: number): Mv => {
+  const q = lockRaw0(f);
+  const s = f - LOCK_HIT;
+  if (f >= 23 && f <= 27) { const j = Math.round(f) % 2 ? 0.6 : -0.5; return { ...q, grip: [q.grip[0] + j, q.grip[1], q.grip[2] + j] }; }
+  // (THE IRON RINGS: the haft and his arms shake with it, less and less)
+  if (s >= 0 && s < 15) { const j = 1.9 * Math.exp(-s / 5) * (Math.round(s) % 2 ? 1 : -1); return { ...q, grip: [q.grip[0], q.grip[1] + j, q.grip[2]], shL: [q.shL[0], q.shL[1] + j * 0.5, q.shL[2]], shR: [q.shR[0], q.shR[1] + j * 0.5, q.shR[2]] }; }
+  return q;
+};
+function lockShow(f: number): Partial<WdPose> {
+  const under: Dot[] = [];
+  const over: Dot[] = [];
+  const s = f - LOCK_HIT;
+  // (the way the block came down, left in the air behind it: cold iron, not fire)
+  if (f > 33 && f <= LOCK_HIT + 1) {
+    const t1 = Math.min(f, LOCK_HIT);
+    const t0 = Math.max(33, f - 1.9);
+    for (let i = 0; i <= 130; i++) {
+      const age = 1 - i / 130;
+      const q = posed(lockRaw0(t0 + (t1 - t0) * (1 - age)));
+      for (let j = 0; j <= 12; j++) {
+        if (hash(Math.floor(i / 2), Math.floor(j / 2), 64 + Math.round(f)) < Math.max(0, age - 0.4) * 1.5 + (s > 0 ? 0.5 : 0)) continue;
+        under.push([add(q.grip, mul(q.haft, MAUL - q.gripR + 11 - j * 2)), j < 2 ? '#fffaff' : j < 6 ? (age < 0.5 ? '#cdc8f6' : '#8f89cc') : age < 0.4 ? '#8f89cc' : '#5a5492', 2]);
+      }
+    }
+  }
+  if (s < 0) return { under, over };
+  if (s >= 22) return {};
+  const at: V3 = [50, -26, 0.4];
+  cracked(under, at, 62 * (1 - (1 - clamp01((s + 1) / 3)) ** 2), 8, 1 - s / 12, 61);
+  // three rings, one after another, as a bell is heard: iron first, then the fire in it
+  for (const [k, from] of [[0, 0], [1, 4], [2, 8]] as const) {
+    const u = s - from;
+    if (u < 0 || u > 8) continue;
+    ringOut(under, at, 26 + 15.5 * u, u < 3 ? ['#fffaff', '#cdc8f6', FLAME[4]] : [FLAME[3], FLAME[2]], 70 + k, u * 0.07, u < 4 ? 3 : 2);
+  }
+  // (and the ringing itself, standing off the haft: short bows of light, up its length)
+  if (s < 12) for (let k = 0; k < 4; k++) for (const side of [1, -1]) {
+    const r = 9 + ((s * 3.4 + k * 6) % 22);
+    for (let j = -5; j <= 5; j++) over.push([[at[0], at[1] + side * (r - 0.12 * j * j), 34 + k * 14 + j * 1.6], r < 18 ? '#fffaff' : '#8f89cc', 2]);
+  }
+  flung(over, [at[0], at[1], 2], (s + 0.6) / 30, 60, 210, 230, 62);
+  return { under, over };
+}
+
+// =================================================================================================
+// THE BOLTS (his list `attack`): 39 frames, loosed on the 21st. He tears a fistful of iron out from under his cape, winds all of him back
+// on his planted maul, and hurls it from the shoulder, his whole left side coming through after it
+export const BOLT_N = 39;
+export const BOLT_HIT = 21;
+const boltKeys: Key[] = [
+  [0, {}, 'lin'],
+  [5, { hip: E(-1, -2, -4), lean: 16, hipLean: 5, twist: 14, roll: -3, headUp: -3, handL: E(-2, 46, 98), elbowL: E(0.1, 1, 0.5), shL: E(-2, 0, 4), heat: 0.5 }, 'io'],
+  [8, { hip: E(-3, -3, -6), lean: 20, hipLean: 6, twist: 24, hipTwist: 8, handL: E(-20, 36, 99), elbowL: E(0, 0.6, 1), irons: 0, ironsWay: E(-0.2, 0.3, -0.9), heat: 0.65 }, 'io'],
+  [9, { irons: 1 }, 'lin'],
+  // (torn free)
+  [12, { hip: E(-7, -5, -6), lean: -2, hipLean: -2, twist: 40, hipTwist: 18, roll: -6, headUp: 0, headTurn: 0, handL: E(-26, 58, 104), elbowL: E(-0.3, 0.9, 0.3), ironsWay: E(-0.65, 0.5, 0.55), jaw: 0.5, heat: 0.85, footL: E(2, 21, 12), toeL: 12 }, 'out'],
+  // (wound back over his right leg, the left foot off the floor)
+  [18, { hip: E(-12, -7, -9), lean: -20, hipLean: -10, twist: 52, hipTwist: 26, roll: -10, handL: E(-40, 44, 110), ironsWay: E(-0.7, 0.2, 0.7), footL: E(14, 24, 24), toeL: 20, outL: 30, jaw: 0.9, heat: 1, shR: E(4, 0, 2), breath: 2 }, 'io'],
+  // (and from there in two pictures: over his shoulder, and gone)
+  [19, { lean: -21, twist: 53, breath: 2.2 }, 'lin'],
+  [20, { hip: E(3, -2, -7), lean: 6, hipLean: 5, twist: 8, hipTwist: 2, roll: -2, handL: E(16, 38, 124), ironsWay: E(0.3, 0, 0.95), footL: E(33, 19, 11), toeL: 0, breath: 0 }, 'lin'],
+  [BOLT_HIT, { hip: E(17, 2, -15), lean: 42, hipLean: 22, twist: -36, hipTwist: -22, headUp: -8, headTurn: 0, handL: E(74, 20, 68), ironsWay: E(1, -0.1, -0.05), irons: 0, footL: E(40, 17, 7), footR: foot(-12, -18, 34, 0, -24), toeR: 34, elbowL: E(-0.2, 1, 0.1), shL: E(6, 0, 0), shR: E(5, 0, 6) }, 'lin'],
+  [24, { hip: E(19, 2, -17), lean: 48, hipLean: 25, twist: -44, handL: E(72, -8, 36), elbowL: E(0, 1, -0.2), jaw: 0.5 }, 'out'],
+  [31, { hip: E(8, 0, -8), lean: 26, hipLean: 10, twist: -14, hipTwist: -6, headUp: -4, handL: E(44, 14, 52), elbowL: E(-0.5, 1, 0), jaw: 0, heat: 0.45, shL: E(1, 0, 0), footL: E(20, 18, 11), footR: E(-8, -17, 7), toeR: 0 }, 'io'],
+  [38, { ...STAND, hipLean: STAND.lean * 0.3, hipTwist: STAND.twist * 0.35, hipRoll: STAND.roll * 0.3 }, 'io'],
+];
+const boltRaw = keyed(boltKeys, SWING_BASE);
+function boltShow(f: number): Partial<WdPose> {
+  const under: Dot[] = [];
+  const over: Dot[] = [];
+  if (f >= 9 && f < 13) flung(over, [-14, 34, 92], (f - 8) / 30, 30, 120, 120, 71);
+  if (f > 19 && f <= BOLT_HIT + 1) {
+    // (seven streaks, one behind each point)
+    const t1 = Math.min(f, BOLT_HIT);
+    for (let j = -3; j <= 3; j++) for (let i = 0; i <= 60; i++) {
+      const k = i / 60;
+      const q = boltRaw(Math.max(19, f - 1.8) + (t1 - Math.max(19, f - 1.8)) * k);
+      const w = norm(q.ironsWay as V3);
+      if (hash(i, j + 5, 72) < (1 - k) * 0.6) continue;
+      under.push([add(q.handL, add(mul(w, 24 - Math.abs(j)), [0, j * 4.2 * w[0], j * 4.2 * (1 - Math.abs(w[2])) * 0.5])), k > 0.7 ? FLAME[4] : k > 0.4 ? FLAME[3] : FLAME[2], 2]);
+    }
+  }
+  const s = f - BOLT_HIT;
+  if (s >= 0 && s < 5) for (let j = -3; j <= 3; j++) for (let i = 0; i < 26; i++) {
+    const d = 18 + s * 22 + i * 1.7;
+    if (hash(i, j + 5, 73 + s) < s * 0.2) continue;
+    over.push([[74 + d * Math.cos(j * 0.14), 16 + d * Math.sin(j * 0.14), 68 - d * 0.15], i > 18 ? FLAME[4] : i > 8 ? FLAME[3] : FLAME[2], i > 14 ? 3 : 2]);
+  }
+  if (s >= 0 && s < 9) flung(under, [40, 17, 1], (s + 1) / 30, 26, 110, 90, 74, true);
+  return { under, over };
+}
+
+// =================================================================================================
+// CALLING THE DEAD (his list `summon`): 60 frames, the dead rise on the 33rd. He takes the great key from his ring, holds it up, then
+// lunges and drives it into the empty air as into a lock, and TURNS it: a keyhole of light, and every cell in the hall gives
+export const CALL_N = 60;
+export const CALL_HIT = 33;
+const callKeys: Key[] = [
+  [0, {}, 'lin'],
+  [7, { hip: E(0, -1, -4), lean: 18, hipLean: 6, twist: -6, headUp: -8, headTurn: 14, handL: E(40, 29, 60), elbowL: E(-0.8, 1, 0), heat: 0.35 }, 'io'],
+  [8, { great: 0, greatWay: E(0.2, 0.1, -1) }, 'lin'],
+  [9, { great: 1, greatHot: 0.05 }, 'lin'],
+  [14, { hip: E(-1, -2, -2), lean: 4, hipLean: 0, twist: 4, roll: -6, headUp: 2, handL: E(38, 50, 98), elbowL: E(-0.4, 1, -0.2), greatWay: E(1, 0.3, 0.1), greatHot: 0.35 }, 'in'],
+  // (up, over his horns, the bit catching fire)
+  [20, { hip: E(-3, -3, 1), lean: -12, hipLean: -5, twist: 12, roll: -10, headUp: 14, headTurn: 8, handL: E(14, 45, 136), elbowL: E(-0.3, 1, -0.2), greatWay: E(0.12, 0.1, 1), greatHot: 0.7, shL: E(3, -2, 8), jaw: 0.6, heat: 0.8 }, 'io'],
+  [25, { lean: -15, handL: E(11, 45, 138), greatHot: 0.9, jaw: 0.9, breath: 2 }, 'io'],
+  // (drawn back, its bit toward you)
+  [28, { hip: E(-8, -4, -5), lean: -8, hipLean: -5, twist: 34, hipTwist: 12, roll: -4, headUp: -2, headTurn: 0, handL: E(-14, 48, 106), elbowL: E(-0.7, 0.7, 0.3), greatWay: E(1, -0.05, 0.12), shL: E(0, 0, 3), footL: E(12, 22, 16), toeL: 10, breath: 0 }, 'io'],
+  // (into the lock)
+  [30, { hip: E(12, 0, -10), lean: 24, hipLean: 14, twist: -22, hipTwist: -14, headUp: -2, headTurn: 14, handL: E(62, 44, 80), elbowL: E(-0.3, 1, -0.1), greatWay: E(1, -0.12, 0.08), greatTurn: 0, greatHot: 1, shL: E(6, -3, 2), footL: E(34, 18, 7), toeL: 0, outL: 12, footR: foot(-12, -18, 30, 0, -24), toeR: 30, heat: 1 }, 'in'],
+  // (and turned, his shoulder and his back in it)
+  [CALL_HIT, { greatTurn: 104, elbowL: E(-0.2, 1, 0.35), twist: -30, roll: 8, shL: E(7, 0, 3), hip: E(14, 1, -13), lean: 28, jaw: 1 }, 'in'],
+  [35, { greatTurn: 116 }, 'out'],
+  [42, { greatTurn: 112, hip: E(13, 1, -12), jaw: 0.5, greatHot: 0.8 }, 'io'],
+  [49, { hip: E(4, -1, -6), lean: 18, hipLean: 7, twist: -4, hipTwist: -2, roll: -2, headTurn: 10, headUp: -6, handL: E(48, 41, 58), elbowL: E(-0.8, 1, 0), greatWay: E(0.55, 0.1, -1), greatTurn: 20, greatHot: 0.2, shL: E(0, 0, 0), footL: E(20, 18, 11), footR: E(-7, -17, 7), toeR: 0, jaw: 0, heat: 0.45 }, 'io'],
+  [50, { great: 0 }, 'lin'],
+  [59, { ...STAND, hipLean: STAND.lean * 0.3, hipTwist: STAND.twist * 0.35, hipRoll: STAND.roll * 0.3 }, 'io'],
+];
+const callRaw = keyed(callKeys, SWING_BASE);
+function callShow(f: number): Partial<WdPose> {
+  const under: Dot[] = [];
+  const over: Dot[] = [];
+  const s = f - CALL_HIT;
+  const lock: V3 = [94, 40, 83];
+  // (the keyhole: a ring in the air square to the key, a slot under it)
+  if (f >= 30 && f < 44) {
+    const k = clamp01((f - 29) / 2) * (f > 38 ? 1 - (f - 38) / 6 : 1);
+    const R = (s >= 0 ? 17 + 2 * Math.sin(s * 2) : 11) * k;
+    for (let i = 0; i < 90; i++) { const a = (i / 90) * TAU; over.push([[lock[0], lock[1] + Math.cos(a) * R, lock[2] + Math.sin(a) * R], s >= 0 && s < 4 ? FLAME[4] : i % 5 ? FLAME[3] : FLAME[4], 3]); }
+    for (let u = 0; u < 26 * k; u += 1.2) for (const w of [-1, 0, 1]) over.push([[lock[0], lock[1] + w * (2 + u * 0.22), lock[2] - R - u], FLAME[u < 12 ? 3 : 2], 2]);
+  }
+  if (s >= 0 && s < 14) {
+    // rays out of it, and the call run out along the floor to the cells
+    for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU + 0.2; const r0 = 22 + s * 7; const long = 26 * (1 - s / 14); for (let d = 0; d < long; d += 1.6) over.push([[lock[0], lock[1] + Math.cos(a) * (r0 + d), lock[2] + Math.sin(a) * (r0 + d)], d < 8 ? FLAME[4] : FLAME[3], s < 5 ? 3 : 2]); }
+    for (const [k, from] of [[0, 0], [1, 5]] as const) { const u = s - from; if (u >= 0 && u < 9) ringOut(under, [40, 4, 0.4], 30 + 14 * u, u < 3 ? [FLAME[4], FLAME[3]] : [FLAME[2], FLAME[1]], 80 + k, u * 0.09, 3); }
+  }
+  if (f >= 12 && f < 30) { const q = posed(callRaw(f)); const tip = add(q.handL, mul(norm(q.greatWay as V3), 30)); for (let i = 0; i < 9; i++) { const l = (f / 9 + hash(i, 1, 82)) % 1; over.push([[tip[0] + (hash(i, 2, 82) - 0.5) * 12, tip[1] + (hash(i, 3, 82) - 0.5) * 12, tip[2] + 18 * l], l < 0.4 ? FLAME[4] : FLAME[3], 2]); } }
+  return { under, over };
+}
+
+// =================================================================================================
+// STRUCK: a grunt of the shoulders, no more: he is a wall. STAGGERED: rocked onto his heels, he hangs on his maul, his head down
+export const HURT_N = 10;
+const hurtRaw = keyed([[0, {}, 'lin'], [2, { shL: E(5, -4, 5), shR: E(5, 2, 6), headUp: -16, lean: 20, hipLean: STAND.lean * 0.3, twist: 10, heat: 0.5, keySwing: E(0.24, 0.1, 0) }, 'out'], [9, { ...SWING_BASE }, 'io']], SWING_BASE);
+export const STAG_N = 24;
+/** Where its round begins, gone round for as long as he is staggered. */
+export const STAG_LOOP = 12;
+const stagRaw = (f: number): Mv => {
+  const down = keyed([
+    [0, {}, 'lin'],
+    [3, { hip: E(-9, -4, -5), lean: -14, hipLean: -8, twist: 22, roll: -8, headUp: 18, headTilt: -8, jaw: 0.8, handL: E(-4, 60, 92), elbowL: E(-0.4, 1, 0.3), shR: E(4, 0, 6), footL: E(-6, 22, 12), heat: 0.7 }, 'out'],
+    [7, { hip: E(-6, 1, -12), lean: 20, hipLean: 6, twist: -4, roll: -3, shR: E(4, -3, 8), headUp: -26, headTilt: 6, jaw: 0.4, handL: E(20, 28, 46), elbowL: E(-0.5, 1, 0.4), footL: E(2, 21, 7), heat: 0.35 }, 'io'],
+    [STAG_LOOP, { hip: E(-6, 1, -14), lean: 24, hipLean: 8, headUp: -30, handL: E(19, 25, 43), heat: 0.25 }, 'io'],
+    [STAG_N, {}, 'lin'],
+  ], SWING_BASE)(f);
+  if (f < STAG_LOOP) return down;
+  const b = 0.5 - 0.5 * Math.cos(TAU * (f - STAG_LOOP) / (STAG_N - STAG_LOOP));
+  return { ...down, breath: 2.2 * b, lean: down.lean - 3 * b, headUp: down.headUp + 4 * b };
+};
+
+// =================================================================================================
+// HIS DEATH: 45 frames at 20 a second. Down on one knee, on his maul and on the great key driven into the floor; he tries to rise; the
+// light goes out of him from his feet up; and there is nobody in the armour: it comes down round the key, which stands, and topples last
+export const DIE_N = 45;
+const OPENS = 19;
+const KEY_FOOT: V3 = [51, 14, 0];
+const dieKeys: Key[] = [
+  [0, { heat: 1, great: 0 }, 'lin'],
+  [3, { hip: E(-7, -2, -4), lean: -14, hipLean: -8, twist: 14, headUp: 18, jaw: 1, handL: E(26, 34, 76), elbowL: E(-0.4, 1, 0), shR: E(4, 0, 4), heat: 1, footR: E(-16, -14, 9), toeR: 10, outR: -8 }, 'out'],
+  [4, { great: 1, greatWay: E(0.3, 0, -1), greatHot: 0.4 }, 'lin'],
+  [7, { hip: E(4, 4, -20), lean: 22, hipLean: 6, twist: -4, headUp: -8, jaw: 0.6, handL: E(KEY_FOOT[0], KEY_FOOT[1], 33.5), greatWay: E(0, 0, -1), elbowL: E(-0.4, 1, 0.2), footL: E(20, 25, 7), outL: 22, footR: foot(-15, -10, 58, 0, 6), toeR: 58, outR: 6, shR: E(5, 0, 8), elbowR: E(-0.6, -1, 0), heat: 0.9 }, 'in'],
+  [9, { hip: E(4, 4, -25), lean: 32, hipLean: 10, headUp: -18 }, 'out'],
+  // (he tries)
+  [13, { hip: E(7, 3, -15), lean: 24, hipLean: 7, headUp: 4, jaw: 0.9, heat: 0.7 }, 'io'],
+  [15, { hip: E(7, 3, -16), headUp: 6 }, 'lin'],
+  [OPENS, { hip: E(4, 4, -26), lean: 34, hipLean: 11, headUp: -34, jaw: 1, heat: 0, greatHot: 0.15 }, 'io'],
+  [DIE_N - 1, { greatHot: 0 }, 'lin'],
+];
+const dieRaw0 = keyed(dieKeys, SWING_BASE);
+const dieRaw = (f: number): Mv => {
+  const q = dieRaw0(f);
+  const cold = 6 + 112 * smooth(clamp01((f - 7) / (OPENS - 8)));
+  const shake = f > 9 && f < OPENS ? (Math.round(f) % 2 ? 0.7 : -0.7) : 0;
+  const o: Mv = { ...q, cold: f < 6 ? 0 : cold, hip: [q.hip[0], q.hip[1], q.hip[2] + shake] };
+  if (f >= 7) {
+    // (the key where he drove it, from then on; the last thing standing; it leans, and goes over toward you)
+    const t = clamp01((f - 36) / 6);
+    const g = 90 * t * t * t + (f > 42 ? 0 : 0) + (f > 32 && f <= 36 ? 2.2 * Math.sin((f - 32) * 1.6) : 0);
+    const up: V3 = [Math.sin(g * D), 0.12 * Math.sin(g * D), Math.cos(g * D)];
+    const foot0: V3 = [KEY_FOOT[0], KEY_FOOT[1], 0.4 + 2.4 * Math.sin(g * D)];
+    o.greatWay = mul(up, -1);
+    o.keyAt = add(foot0, mul(up, 46));
+    o.greatY = E(0, 1, 0);
+  }
+  if (f >= OPENS) o.apart = (f - OPENS) / 20 + 0.001;
+  return o;
+};
+function dieShow(f: number): Partial<WdPose> {
+  const under: Dot[] = [];
+  const over: Dot[] = [];
+  const t = (f - OPENS) / 20;
+  if (f >= 7 && f < 12) cracked(under, [KEY_FOOT[0], KEY_FOOT[1], 0.3], 26, 6, 1 - (f - 7) / 5, 91);
+  // (what burned in him goes up out of the open helm, and is gone)
+  if (t >= 0 && t < 1.1) for (let i = 0; i < 40; i++) {
+    const born = 0.45 * hash(i, 1, 92);
+    const l = t - born;
+    if (l < 0 || l > 0.6) continue;
+    const a = hash(i, 2, 92) * TAU;
+    over.push([[14 + Math.cos(a + l * 5) * (5 + 14 * l), Math.sin(a + l * 5) * (5 + 14 * l), 66 + 120 * l * (0.6 + 0.4 * hash(i, 3, 92))], l < 0.2 ? FLAME[4] : l < 0.4 ? FLAME[2] : FLAME[1], l < 0.3 ? 3 : 2]);
+  }
+  // (dust, as the big pieces strike)
+  for (const [at, when] of [[E(6, -60, 1), 0.45], [E(-14, 0, 1), 0.85], [E(46, -20, 1), 1.0], [E(80, 16, 1), 1.12]] as const) { const l = t - when; if (l >= 0 && l < 0.3) ringOut(under, at, 12 + 80 * l, ['#565068', '#78728c'], 93 + Math.round(when * 100), l * 2.6, 3); }
+  return { under, over };
+}
+
 /** The body alone, every effect off (the attack standard's bare film). */
 export const WD_BARE = { on: false };
 
@@ -334,10 +616,16 @@ function made(name: string, n: number, fps: number, raw: (f: number) => Mv, loop
     },
   };
 }
-/** His moves so far, in the old one's order of lists. */
+/** His moves, in the old one's order of lists (his `heavy` left out: nothing plays it); and two that are pictures only (act1/warden2.gd shown). */
 export const WD_MOVES: readonly WdMove[] = [
   made('idle', IDLE_N, 8, idleRaw, true, 0),
   made('walk', WALK_N, 15, walkRaw, true, WD_SPEED * TILE, grind),
+  made('attack', BOLT_N, 30, boltRaw, false, 0, (_q, f) => boltShow(f), BOLT_HIT),
+  made('die', DIE_N, 20, dieRaw, false, 0, (_q, f) => dieShow(f)),
   made('swing', SWING_N, 30, swingRaw, false, 0, (_q, f) => swingShow(f), SWING_HIT),
+  made('summon', CALL_N, 30, callRaw, false, 0, (_q, f) => callShow(f), CALL_HIT),
+  made('lockdown', LOCK_N, 30, lockRaw, false, 0, (_q, f) => lockShow(f), LOCK_HIT),
+  made('hurt', HURT_N, 30, hurtRaw, false, 0),
+  made('stagger', STAG_N, 15, stagRaw, false, 0),
 ];
 export const moveOf = (name: string): WdMove => { const m = WD_MOVES.find((x) => x.name === name); if (!m) throw new Error(`no move ${name}`); return m; };

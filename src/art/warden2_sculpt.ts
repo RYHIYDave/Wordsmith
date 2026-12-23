@@ -21,6 +21,7 @@ import { add, cross, lerp3, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
 import { Sculpt, draw, graft, primDist } from '../dev/sculpt';
 import type { Drawn, Hit, Prim } from '../dev/sculpt';
+import { capeDown, comeApart } from './warden2_fall';
 
 const D = Math.PI / 180;
 const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -73,6 +74,8 @@ export const SHIN = 23;
 /** The maul: its butt to the middle of its head; its head's half-lengths (along the way it strikes, across, along the haft). */
 export const MAUL = 64;
 export const MAUL_HEAD: V3 = [22.5, 13.6, 13.6];
+/** The great key: from the middle of its bow to the end of its bit. */
+export const GREAT = 46;
 /** The ring of keys: its radius. */
 const RING = 11;
 
@@ -126,6 +129,21 @@ export interface WdPose {
   wave?: number;
   /** The ring of keys this many times as big. */
   keysBig?: number;
+  /** THE GREAT KEY, taken off its ring (1): in his left fist, the way it points, how far it is turned about that way (degrees), how hot;
+   *  or, `keyAt` given, stood where that says (its bow's middle). */
+  great?: number;
+  greatWay?: V3;
+  greatTurn?: number;
+  greatHot?: number;
+  /** ... and the way its bit stands out, if it is to be held to one. */
+  greatY?: V3;
+  keyAt?: V3;
+  /** A FISTFUL OF IRON in his left hand: seven spikes, the way they point. */
+  irons?: number;
+  ironsWay?: V3;
+  /** No fire in him below this height (his death: it goes out from his feet up); and his armour let go, so many seconds ago. */
+  cold?: number;
+  apart?: number;
   /** What flies or lies about him, painted with him: over him, or under him on the floor (a point, a colour, how many pixels). */
   over?: readonly (readonly [V3, string, number])[];
   under?: readonly (readonly [V3, string, number])[];
@@ -239,7 +257,7 @@ export function wardenJoints(Q: WdPose): WdJoints {
 // HIM, SCULPTED
 
 type Tagged = Prim & { fr?: Fr };
-export interface WdDrawn extends Drawn { at: (p: V3) => readonly [number, number]; near: (p: V3) => number; eyes: V3[]; rune: V3; keys: V3; prims: Prim[]; joints: WdJoints; cape: V3[][] }
+export interface WdDrawn extends Drawn { at: (p: V3) => readonly [number, number]; near: (p: V3) => number; eyes: V3[]; rune: V3; keys: V3; great: V3; prims: Prim[]; joints: WdJoints; cape: V3[][] }
 
 /** THE WARDEN at `pose`, turned `yaw` degrees to his left of facing the eye's lower right. `capeless` for a check. */
 export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: number; h: number; ax: number; ay: number } = WD_CANVAS, view: PaintView = 'front', capeless = false): WdDrawn {
@@ -261,7 +279,7 @@ export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: num
     if (t === 'lip') return shadeOf(WORN, h.tone);
     const [f, l, u] = local(h);
     if (t === 'breast' || t === 'dome') {
-      const c = crackAt(t, f, l, u) * (t === 'dome' ? 1.7 : 1);
+      const c = (t === 'dome' ? u + 6 : u) < (Q.cold ?? 0) ? 9 : crackAt(t, f, l, u) * (t === 'dome' ? 1.7 : 1);
       if (c < 0.75) return Q.heat > 0.6 ? (c < 0.35 ? FLAME[4] : FLAME[3]) : c < 0.45 || Q.heat > 0.2 ? FLAME[Q.heat > 0.15 ? 2 : 1] : FLAME[1];
       if (c < 1.5) return FLAME[0];
     }
@@ -335,6 +353,7 @@ export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: num
       const x = Math.abs(side ? q[0] : q[1]);
       const d = (x + y) / K;
       const hot = Q.heat;
+      if (hot <= 0.02) return d < 2.6 || Math.abs(d - 7) < 1.4 ? shadeOf(BLACK, 0) : null;
       if (d < 2.6) return FLAME[hot > 0.5 ? 4 : 3];
       const ring = Math.abs(d - 7);
       if (ring < (hot > 0.6 ? 0.8 : 1.4)) return FLAME[hot > 0.6 ? 4 : 2];
@@ -464,7 +483,7 @@ export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: num
   ell(bone, 'skull', head, [23.6, 0, 95.4], [2.2, 1.2, 1.7], { carve: true, blend: 0.2 });
   for (const s of [1, -1]) ell(dark, 'socket', head, [17.8, s * 3.7, 99.0], [1.8, 2.9, 2.7]);
   const eyes: V3[] = [];
-  for (const s of [1, -1]) { const e: V3 = [20.6, s * 3.6, 98.8]; ell(fire, 'eye', head, e, [1.7, 1.7, 1.5], { blend: 0 }); eyes.push(head.at(e)); }
+  if ((Q.cold ?? 0) < 104) for (const s of [1, -1]) { const e: V3 = [20.6, s * 3.6, 98.8]; ell(fire, 'eye', head, e, [1.7, 1.7, 1.5], { blend: 0 }); eyes.push(head.at(e)); }
   // his horns: out from the sides of the helm, forward a little, and up
   for (const s of [1, -1]) {
     const H: V3[] = [[10, 8, 105], [11.4, 16.5, 105.6], [13, 24, 109.4], [14, 28, 117], [13.4, 28, 125.6], [11.4, 25.4, 133]];
@@ -526,7 +545,8 @@ export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: num
     if (s > 0) { spikeAt = G.at([1.6, 7.6, 17]); domeAt = G.at([0, 2.4, 0]); hangWay = norm(add(mul(chest.way([1, 0, 0]), 1), mul(chest.way([0, 1, 0]), 0.22))); hangWay = norm([hangWay[0], hangWay[1], 0]); }
 
     // HIS HAND: plate over the back of it, bone fingers closed round what it holds, one by one, his thumb over them
-    const tool = s < 0 || Q.two > 0.5 ? norm(Q.haft) : norm(cross([0, 0, 1], sub(fist, wrist)), [0, 1, 0]);
+    const held = s > 0 && Q.two <= 0.5 ? ((Q.great ?? 0) > 0.5 ? Q.greatWay : (Q.irons ?? 0) > 0.5 ? Q.ironsWay : undefined) : undefined;
+    const tool = held ? norm(held) : s < 0 || Q.two > 0.5 ? norm(Q.haft) : norm(cross([0, 0, 1], sub(fist, wrist)), [0, 1, 0]);
     const rs = s < 0 || Q.two > 0.5 ? 2.7 : 1.9;
     const dW = sub(fist, wrist);
     const ah = norm(dW);
@@ -592,18 +612,19 @@ export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: num
           q = add(path[r], mul(norm(sub(q, path[r])), seg));
         }
         // (last, clear of him whatever its length: heavy cloth gives a little before it goes through a leg)
-        for (let pass = 0; pass < 9; pass++) {
+        for (let pass = 0; pass < 16; pass++) {
           const d = inHim(q);
-          if (d >= 3.6) break;
+          if (d >= 4.1) break;
           const e = 0.4;
           const g: V3 = [inHim([q[0] + e, q[1], q[2]]) - d, inHim([q[0], q[1] + e, q[2]]) - d, inHim([q[0], q[1], q[2] + e]) - d];
-          q = add(q, mul(norm(add(norm(g, bw), mul(bw, 2.6)), bw), 3.8 - d));
+          q = add(q, mul(norm(add(norm(g, bw), mul(bw, 2.6)), bw), 4.4 - d));
           if (q[2] < 2.2) q = [q[0], q[1], 2.2];
         }
         path.push(q);
       }
       rope.push(path);
     }
+    if ((Q.apart ?? 0) > 0) { const down = capeDown(rope, Q.apart as number); down.forEach((q, i) => (rope[i] = q)); }
     const all = frame((q) => q);
     // (gathered along its top in a thick roll of cloth, clasped to him at both ends)
     for (let i = 0; i + 1 < COLS; i++) me.cone(cape, 'collar', rope[i][0], rope[i + 1][0], 2.6, 2.6, 0.8, opts(all, {}));
@@ -651,6 +672,17 @@ export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: num
     } else {
       nrm = hangWay;
       c = sum([domeAt[0], domeAt[1], domeAt[2]], mul(hangWay, 18.6), [0, 0, 0.5]);
+      // (they hang free: his own arm coming by, or his breast as he bows, pushes them aside, and never goes through them)
+      const by = me.prims.filter((p) => /^(armL|foreL|cuffL|elbowL|handL|wristL|breast|plack|legLt|pl1L)/.test(p.piece) && !p.carve);
+      const acr = norm(cross(down, nrm));
+      const pts: V3[] = [];
+      for (let i = 0; i < 12; i++) { const g = (i / 12) * 2 * Math.PI; pts.push(add(mul(acr, Math.cos(g) * RING), mul(down, Math.sin(g) * RING))); }
+      for (const [g, long] of [[-54, 15], [-27, 19], [2, 27], [30, 18], [56, 14]] as const) for (const u of [0.35, 0.7, 1]) pts.push(add(mul(acr, Math.sin(g * D) * (RING + long * u * 0.3)), mul(down, Math.cos(g * D) * RING + long * u)));
+      const aside = norm(add(hangWay, mul(chest.way([0, 1, 0]), 0.35)));
+      let off = 0;
+      const near = (o: number): number => { let d = 9; for (const q of pts) { const w = sum(c, q, mul(aside, o)); for (const p of by) d = Math.min(d, primDist(p, w)); } return d; };
+      while (off < 26 && near(off) < 3.4) off += 1.2;
+      c = add(c, mul(aside, off));
       const topAt = sum(c, [0, 0, RING]);
       const A = across(norm(sub(spikeAt, topAt)));
       const n = 4;
@@ -668,6 +700,7 @@ export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: num
     // (each key: a bow the ring goes through, a shank, a bit with its wards; THE GREAT KEY in the middle, half as long again)
     const KEYS: readonly (readonly [number, number, number])[] = [[-54, 15, 1.1], [-27, 19, 1.1], [2, 25, 1.65], [30, 18, 1.1], [56, 14, 1.1]];
     KEYS.forEach(([g, long0, big0], i) => {
+      if (i === 2 && (Q.great ?? 0) > 0.5) return;
       const long = long0 * big;
       const k = big0 * big;
       const at0: V3 = [i % 2 ? 1.5 : -0.4, Math.sin(g * D) * RR, -Math.cos(g * D) * RR];
@@ -681,6 +714,43 @@ export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: num
       for (const [u, w] of [[-long + 0.8 * k, 3.4], [-long + 3.6 * k, 2.5]] as const) box(brass, 'key' + i, Y, [0, e * (w * k) / 2, u * 1], [0.9 * k, (w * k) / 2 + 0.5, 0.95 * k], 0.3, { blend: 0.2 });
     });
   }
+
+  // THE GREAT KEY, by itself: a bow like a wheel, a shank as thick as a wrist, a bit of four wards; it burns from the bit up
+  let greatTip: V3 = [0, 0, 0];
+  if ((Q.great ?? 0) > 0.5) {
+    const w = norm(Q.greatWay ?? [1, 0, 0]);
+    const [x0, y0] = across(w);
+    const g = (Q.greatTurn ?? 0) * D;
+    const x = Q.greatY ? norm(cross(Q.greatY, w)) : add(mul(x0, Math.cos(g)), mul(y0, Math.sin(g)));
+    const y = cross(w, x);
+    const bowAt = Q.keyAt ?? sub(J.arm[1].fist, mul(w, 13));
+    const K = framed(bowAt, x, y, w);
+    const hot = Q.greatHot ?? 0;
+    const gm = me.mat({ ramp: BRASS, paint: (h) => { const u = local(h)[2]; const k = hot * 1.3 - (GREAT - u) / GREAT; return k > 0.75 ? FLAME[4] : k > 0.45 ? FLAME[3] : k > 0.2 ? shadeOf(BRASS, h.tone + 1) : null; } });
+    const p = (t: number): V3 => [0, Math.cos((t / 12) * 2 * Math.PI) * 8.5, Math.sin((t / 12) * 2 * Math.PI) * 8.5];
+    for (let t = 0; t < 12; t++) rod(gm, 'great', K, p(t), p(t + 1), 2.1, 2.1, { blend: 0.3 });
+    for (const t of [1.5, 4.5, 7.5, 10.5]) rod(gm, 'great', K, [0, 0, 0], p(t), 1.2, 1.2, { blend: 0.3 });
+    rod(gm, 'great', K, [0, 0, 8], [0, 0, GREAT], 2.5, 2.3, { blend: 0.5 });
+    lip(gm, 'great', K, [0, 0, 20.5], [2.6, 2.6], 1.3, 0, 360, 8);
+    lip(gm, 'great', K, [0, 0, GREAT - 17], [2.6, 2.6], 1.2, 0, 360, 8);
+    for (const [u, long] of [[GREAT - 1.8, 13], [GREAT - 6.4, 9], [GREAT - 11, 13]] as const) box(gm, 'great', K, [0, long / 2, u], [1.6, long / 2, 1.8], 0.4, { blend: 0.2 });
+    box(gm, 'great', K, [0, 4, GREAT - 6.4], [1.6, 3.5, 6.4], 0.4, { blend: 0.2 });
+    greatTip = K.at([0, 5, GREAT - 5]);
+  }
+  // SEVEN SPIKES OF IRON in his fist, torn out from under his cape, burning at their points
+  if ((Q.irons ?? 0) > 0.5) {
+    const w = norm(Q.ironsWay ?? [0, 0, 1]);
+    const [, y] = across(w);
+    const sm = me.mat({ ramp: WORN, paint: (h) => { const u = local(h)[2]; return u > 18 ? FLAME[4] : u > 12 ? FLAME[3] : u > 6 ? FLAME[2] : null; } });
+    for (let i = -3; i <= 3; i++) {
+      const d = norm(add(w, mul(y, i * 0.17)));
+      const [a, b] = across(d);
+      const K = framed(add(J.arm[1].fist, mul(y, i * 0.9)), a, b, d);
+      rod(sm, 'iron' + i, K, [0, 0, -9], [0, 0, 14], 1.9, 1.8, { blend: 0 });
+      rod(sm, 'iron' + i, K, [0, 0, 14], [0, 0, 27 - Math.abs(i)], 1.8, 0.4, { blend: 0 });
+    }
+  }
+  if ((Q.apart ?? 0) > 0) comeApart(me.prims, Q.apart as number);
 
   const sc = new Sculpt();
   graft(sc, me, out, [0, 0, 0]);
@@ -715,7 +785,7 @@ export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: num
       d.px.d[k] = r; d.px.d[k + 1] = g; d.px.d[k + 2] = bl; d.px.d[k + 3] = 255;
     }
   }
-  return { ...d, at: (p) => d.st.at(out(p)) as unknown as readonly [number, number], near: (p) => d.st.near(out(p)), eyes, rune: maul.at([0, 0, MAUL]), keys: keysAt, prims: me.prims, joints: J, cape: rope };
+  return { ...d, at: (p) => d.st.at(out(p)) as unknown as readonly [number, number], near: (p) => d.st.near(out(p)), eyes, rune: maul.at([0, 0, MAUL]), keys: keysAt, great: greatTip, prims: me.prims, joints: J, cape: rope };
 }
 
 /** THE CRACKS in his plate the fire shows through: down the left of his breastplate, and from the brow of his helm; how far a point of the piece is from the nearest. */

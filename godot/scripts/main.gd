@@ -6159,6 +6159,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_warden2_film.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE WARDEN DRAWN ANEW, a whole fight on film: check_warden2_fight.gd)
+	if _arg("only") == "warden2fight":
+		await load("res://scripts/check_warden2_fight.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE WARDEN DRAWN ANEW, in his hall beside the hero and the old one: check_warden2.gd)
 	if _arg("only") == "warden2":
 		await load("res://scripts/check_warden2.gd").new().run(self, hero, dir)

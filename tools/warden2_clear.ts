@@ -1,6 +1,7 @@
 // THE WARDEN DRAWN ANEW, MEASURED (art/warden2_sculpt.ts): at each of his looks, whether anything of him goes through anything else,
 // whether each foot and the maul stand on the floor and each fist is where it is told, by the solids themselves.
 // and every frame of every move he has so far (art/warden2_moves.ts), or of the moves named: only the frames at fault are told.
+// (his armour as it comes apart is left out: it falls on itself.)
 //   npx tsx tools/warden2_clear.ts [looks|idle|walk|swing ..]
 import { sculptWarden } from '../src/art/warden2_sculpt';
 import { WD_LOOKS } from '../src/art/warden2_looks';
@@ -21,6 +22,13 @@ function points(p: Prim): V3[] {
   }
   return out.filter((q) => primDist(p, q) < 0.05 && q[2] >= 0);
 }
+/** A ball round a solid: nothing of it is nearer a point than that ball is. */
+function ball(p: Prim): readonly [V3, number] {
+  const far = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  if (p.k === 'cone') { const c: V3 = [(p.a[0] + p.b[0]) / 2, (p.a[1] + p.b[1]) / 2, (p.a[2] + p.b[2]) / 2]; return [c, far(p.a, p.b) / 2 + Math.max(p.ra, p.rb)]; }
+  if (p.k === 'tri') return [p.a, Math.max(far(p.a, p.b), far(p.a, p.c)) + p.thick];
+  return [p.c, Math.hypot(...p.axes.map((v) => Math.hypot(...v)))];
+}
 const GROUPS: [string, RegExp, RegExp][] = [
   ['cape / legs', /^cape|^collar/, /^leg/],
   ['cape / trunk and arms', /^cape/, /^(fauld|breast|back|plack|arm|fore|elbow|mail|pl\d)/],
@@ -28,6 +36,7 @@ const GROUPS: [string, RegExp, RegExp][] = [
   ['haft / him', /^haft/, /^(leg|fauld|breast|plack|helm|horn|pl\d|arm|elbow|skull|jaw)/],
   ['keys / him', /^(ring|key)/, /^(leg|breast|fauld|helm|horn|pl\d|arm|elbow|fore|cuff)/],
   ['arms / head', /^(arm|fore|elbow|cuff|hand)/, /^(helm|horn|skull)/],
+  ['great key, irons / him', /^(great|iron\d)/, /^(helm|horn|breast|leg|pl\d|armL|elbowL|maul|fauld)/],
   ['horns / pauldrons', /^horn/, /^(pl\d|spike)/],
 ];
 let bad = 0;
@@ -35,19 +44,19 @@ WD_BARE.on = true;
 const asked = process.argv.slice(2);
 const all: [string, Parameters<typeof sculptWarden>[0], boolean][] = [];
 if (!asked.length || asked.includes('looks')) for (const [n, p] of Object.entries(WD_LOOKS)) all.push([n, p, true]);
-for (const m of WD_MOVES) if (!asked.length || asked.includes(m.name)) for (let f = 0; f < m.n; f++) all.push([`${m.name} ${f}`, m.at(f), false]);
+for (const m of WD_MOVES) if (!asked.length || asked.includes(m.name)) for (let f = 0; f < m.n; f++) if (!((m.at(f).apart ?? 0) > 0)) all.push([`${m.name} ${f}`, m.at(f), false]);
 const least = new Map<string, [number, string]>();
 let off = 0;
 for (const [name, pose, tell] of all) {
-  const d = sculptWarden(pose, 0, { w: 8, h: 8, ax: 4, ay: 4 });
+  const d = sculptWarden(pose, 0, { w: 40, h: 340, ax: 20, ay: 300 });
   const was = bad;
   const of = (r: RegExp): Prim[] => d.prims.filter((p) => r.test(p.piece) && !p.carve && p.tag !== 'top');
   const say: string[] = [];
   for (const [what, a, b] of GROUPS) {
     let worst = Infinity;
     let who = '';
-    const B = of(b);
-    for (const p of of(a)) for (const q of points(p)) for (const o of B) { const x = primDist(o, q); if (x < worst) { worst = x; who = `${p.piece}>${o.piece}`; } }
+    const B = of(b).map((o) => [o, ...ball(o)] as const);
+    for (const p of of(a)) for (const q of points(p)) for (const [o, c, r] of B) { const lb = Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]) - r; if (lb > 1.5 && lb * 0.5 > worst) continue; const x = primDist(o, q); if (x < worst) { worst = x; who = `${p.piece}>${o.piece}`; } }
     if (worst < -0.4) bad++;
     if (worst < (least.get(what)?.[0] ?? Infinity)) least.set(what, [worst, name]);
     say.push(`${what} ${worst.toFixed(1)}${worst < -0.4 ? ` THROUGH (${who})` : ''}`);

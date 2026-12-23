@@ -1,7 +1,7 @@
 // THE GODOT PORT: THE WARDEN DRAWN ANEW (art/warden2_sculpt.ts, art/warden2_moves.ts), his pictures baked into
 // godot/assets/monsters/warden2.json, warden2-<n>.png and warden2_lists.json, from ALL EIGHT SIDES, each truly turned
 // (godot/scripts/baked_figure.gd EIGHT_ORDER):
-//   npx tsx tools/godot_bake_warden2.ts [folder]        (paints on four cores; about two minutes for his first three lists)
+//   npx tsx tools/godot_bake_warden2.ts [folder]        (paints on four cores; about nine minutes for all of him; WD2_ONLY=walk,swing paints those lists again and keeps the rest)
 // Each list of each side lies on sheets of its own (`groups`), so that the game takes in only what he is playing (baked_figure.gd).
 // Drawn in the game only behind his switch (act1/warden2.gd WARDEN_REDRAW, off) and only once he has every list his fight plays.
 import { spawn } from 'node:child_process';
@@ -41,25 +41,35 @@ function paint(l: number, f: number, v: number): { d: Uint8ClampedArray } & Pic 
   const put = (p: V3, r: number, color: string, a: number, through: number): void => {
     const [sx, sy] = d.at(p);
     const k = Math.floor(sy) * P.w + Math.floor(sx);
-    if (!(k >= 0 && k < d.z.length) || d.z[k] > d.near(p) + through) return;
+    if (through < 900 && (!(k >= 0 && k < d.z.length) || d.z[k] > d.near(p) + through)) return;
     lights.push({ x: r1((sx - x0) / 2), y: r1((sy - y0) / 2), r: r1(r), color, a: Math.round(a * 100) / 100 });
   };
   const heat = pose.heat ?? 0.25;
+  const lit = heat > 0.02;
   // his lights: each eye, the rune, the keys, each only where the eye sees it
   for (const e of d.eyes) put(e, 2.5 + heat, SOCKET, 0.5, 3);
-  put(d.rune, 4 + 1.6 * heat, SOCKET, 0.13 + 0.12 * heat, 34);
+  if (lit) put(d.rune, 4 + 1.6 * heat, SOCKET, 0.13 + 0.12 * heat, 34);
   // (where the maul grinds on the flags as he drags it: the sparks light the stone)
   if (M.name === 'walk') put(grindAt(M.raw(f)), 9 + 2 * ((f * 7) % 3), '#ff8a3a', 0.34 + 0.08 * ((f * 5) % 3), 999);
-  put(d.keys, 6.8, '#ff9a10', 0.42, 12);
+  if (!pose.apart) put(d.keys, 6.8, '#ff9a10', 0.42, 12);
+  if ((pose.great ?? 0) > 0.5) put(d.great, 7 + 9 * (pose.greatHot ?? 0), '#ffa030', 0.3 + 0.35 * (pose.greatHot ?? 0), 20);
   // (THE DARK KEPT OFF HIM: he is twice the hero's height, and the hero's light ends at his belt. A light of 7 or more cuts the dark
   // round it, monster.gd cut_lights: at his breast, his head and the maul's; a low red, against the blue his hall's moon lays on him)
   const pool = (p: V3, r: number, a: number, c = '#1c0a10'): void => put(p, r, c, a, 999);
   pool(d.joints.chest.at([4, 0, 72]), 30, 0.86);
   pool(d.joints.head.at([14, 0, 106]), 24, 0.88, '#120c0a');
   pool(d.rune, 16, 0.55 + 0.25 * heat);
+  // (WHAT IS HIS LIGHTS HIM, anywhere in the hall: a low pink-violet from his eyes on his breast and his pauldrons, and from the runes on
+  // the floor round the maul: his outline is there before he comes into the hero's light)
+  if (lit && d.eyes.length) {
+    const g = 0.75 + 0.35 * heat;
+    put(d.joints.head.at([20, 0, 96]), 21 * g, '#8a2a74', 0.2 * g, 999);
+    for (const e of [1, -1] as const) put(d.joints.arm[e].top, 13 * g, '#7a2a80', 0.15 * g, 999);
+    put([d.rune[0], d.rune[1], 2], 19 * g, '#a02a70', 0.2 * g, 999);
+  }
   // (his blow lights the hall)
   const s = M.hit === undefined ? -1 : f - M.hit;
-  if (s >= 0 && s < 8) put([d.rune[0], d.rune[1], 4], 44 - 3 * s, '#ff7a4a', 0.75 * (1 - s / 8), 999);
+  if (s >= 0 && s < 8) put(M.name === 'attack' ? [80, 14, 60] : M.name === 'summon' ? [94, 40, 80] : [d.rune[0], d.rune[1], 4], (M.name === 'attack' ? 30 : 44) - 3 * s, '#ff7a4a', 0.75 * (1 - s / 8), 999);
   return { d: cut, w, h, part: { w: w / 2, h: h / 2, ax: (ax - x0) / 2, ay: (ay - y0) / 2, density: 2, lights } };
 }
 
@@ -70,17 +80,20 @@ if (process.argv[2] === '--paint') {
     const all: Pic[] = [];
     const px: Buffer[] = [];
     for (let f = 0; f < WD_MOVES[l].n; f++) { const p = paint(l, f, v); all.push({ w: p.w, h: p.h, part: p.part }); px.push(Buffer.from(p.d.buffer)); }
-    fs.writeFileSync(path.join(dir, `${v}_${l}.bin`), Buffer.concat(px));
-    fs.writeFileSync(path.join(dir, `${v}_${l}.json`), JSON.stringify(all));
+    fs.writeFileSync(path.join(dir, `${v}_${WD_MOVES[l].name}.bin`), Buffer.concat(px));
+    fs.writeFileSync(path.join(dir, `${v}_${WD_MOVES[l].name}.json`), JSON.stringify(all));
   }
 } else {
   const dir = path.resolve(process.argv[2] ?? 'godot/assets/monsters');
   const t0 = Date.now();
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wd2-'));
+  // (what was painted is kept beside, out of the repository, so that a list may be painted again alone)
+  const tmp = path.join(os.tmpdir(), 'wd2-painted');
+  fs.mkdirSync(tmp, { recursive: true });
+  const only = process.env.WD2_ONLY?.split(',');
   const N = Math.min(4, os.cpus().length);
   const jobs: string[][] = Array.from({ length: N }, () => []);
   const load = new Array(N).fill(0);
-  const all = ORDER.flatMap((_, v) => WD_MOVES.map((M, l) => ({ j: `${v}:${l}`, n: M.n }))).sort((a, b) => b.n - a.n);
+  const all = ORDER.flatMap((_, v) => WD_MOVES.map((M, l) => ({ j: `${v}:${l}`, n: M.n, name: M.name }))).filter((a) => !only || only.includes(a.name)).sort((a, b) => b.n - a.n);
   for (const a of all) { const k = load.indexOf(Math.min(...load)); jobs[k].push(a.j); load[k] += a.n; }
   await Promise.all(jobs.map((js) => new Promise<void>((ok, no) => spawn('npx', ['tsx', 'tools/godot_bake_warden2.ts', '--paint', tmp, ...js], { stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error(`painting ${js.join(' ')} failed`)) : ok())))));
   for (const f of fs.readdirSync(dir)) if (/^warden2-\d+\.png$/.test(f)) fs.rmSync(path.join(dir, f));
@@ -89,8 +102,8 @@ if (process.argv[2] === '--paint') {
   const size: Record<string, number> = {};
   let bytes = 0;
   ORDER.forEach((_, v) => WD_MOVES.forEach((M, l) => {
-    const pics = JSON.parse(fs.readFileSync(path.join(tmp, `${v}_${l}.json`), 'utf8')) as Pic[];
-    const raw = fs.readFileSync(path.join(tmp, `${v}_${l}.bin`));
+    const pics = JSON.parse(fs.readFileSync(path.join(tmp, `${v}_${M.name}.json`), 'utf8')) as Pic[];
+    const raw = fs.readFileSync(path.join(tmp, `${v}_${M.name}.bin`));
     // (laid in rows, the tallest first, on one sheet: as wide as makes it near square, no side over 2,048)
     const area = pics.reduce((n, p) => n + p.w * p.h, 0);
     const wide = Math.min(2048, Math.max(Math.ceil(Math.sqrt(area) * 1.12), ...pics.map((p) => p.w)));
@@ -122,7 +135,6 @@ if (process.argv[2] === '--paint') {
   for (const f of fs.readdirSync(dir)) { const m = /^warden2-(\d+)\.png\.import$/.exec(f); if (m && Number(m[1]) >= sheets.length) fs.rmSync(path.join(dir, f)); }
   fs.writeFileSync(path.join(dir, 'warden2.json'), JSON.stringify({ mark: 'godot', figure: 'warden2', frames, parts, lens: ORDER.map(() => WD_MOVES.map((M) => M.n)), at, sheets, groups }));
   fs.writeFileSync(path.join(dir, 'warden2_lists.json'), JSON.stringify({ sides: 8, lists: WD_MOVES.map((L) => ({ name: L.name, fps: L.fps })) }));
-  fs.rmSync(tmp, { recursive: true });
   const of = (l: number): string => { const m = ORDER.map((_, v) => size[`${v}:${l}`]); return `${WD_MOVES[l].name} ${(m.reduce((a, b) => a + b, 0)).toFixed(1)} MB (the most of one side ${Math.max(...m).toFixed(1)})`; };
   console.log(`baked warden2: ${frames.length} pictures, ${sheets.length} sheets, ${(bytes / 1048576).toFixed(1)} MB of PNG; in memory ${WD_MOVES.map((_, l) => of(l)).join(', ')}; ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 }

@@ -1,1 +1,1 @@
-{"sides":8,"lists":[{"name":"idle","fps":8},{"name":"walk","fps":15},{"name":"swing","fps":30}]}
+{"sides":8,"lists":[{"name":"idle","fps":8},{"name":"walk","fps":15},{"name":"attack","fps":30},{"name":"die","fps":20},{"name":"swing","fps":30},{"name":"summon","fps":30},{"name":"lockdown","fps":30},{"name":"hurt","fps":30},{"name":"stagger","fps":15}]}
