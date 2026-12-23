@@ -44,6 +44,11 @@ func absorbs(m) -> bool:
 	return K != null and K.turns_away(m)
 
 
+## (no word rises: the ring, the beam and the glass say it)
+func wordless() -> bool:
+	return true
+
+
 ## (half his life is his till the great moment is over)
 func life_floor(m) -> float:
 	var K = king(m)

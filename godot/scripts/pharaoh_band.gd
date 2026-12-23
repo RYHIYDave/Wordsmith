@@ -419,7 +419,8 @@ func lay() -> void:
 		while i1 < JOINTS:
 			var n0 := minf(d0, deep[i1 + 1])
 			var n1 := maxf(d1, deep[i1 + 1])
-			if i1 - i0 >= EACH and n1 - n0 > span:
+			# (high up nobody stands among it: one long piece will do; low down, where they walk, each its own)
+			if i1 - i0 >= EACH and n1 - n0 > (span if minf(at[i1].z, at[i1 + 1].z) < 1.7 else maxf(span, 9.0)):
 				break
 			if i1 - i0 >= 2 and (at[i1 + 1].z < 0.12) != low:
 				break

@@ -51,7 +51,7 @@ func run(main, hero, to: String) -> void:
 			M.map.props.erase(c)
 			P._props.erase(i)
 	for m in M._monsters.list.duplicate():
-		if is_instance_valid(m) and m != K.boss:
+		if is_instance_valid(m) and m != K.boss and m != K.glass:
 			M._monsters.take_off(m)
 	h.world = K.at + Vector2(1.0, 14.0)
 	h.home = h.world
@@ -142,6 +142,9 @@ func _fight(film: bool) -> void:
 	var begun := -1.0
 	var over := 0.0
 	var tick := 0
+	var low := 1.0
+	var bled := 0.0
+	var fell_was: int = 0
 	if film:
 		DirAccess.make_dir_recursive_absolute(dir + "/f")
 		RenderingServer.frame_post_draw.connect(_frame)
@@ -170,6 +173,7 @@ func _fight(film: bool) -> void:
 			if src != null and is_instance_valid(src) and is_same(src, m) or t - begun < 0.0 or (K._clock - K._hit_at) < 0.02:
 				who = K._hit_by
 			took += share
+			bled += float(lb.get("dmg", 0.0)) / h.max_life
 			by[who] = int(by.get(who, 0)) + 1
 			worst[who] = maxf(float(worst.get(who, 0.0)), share)
 			if t - last_t < 0.4 and last_by != who and (who != "the dead" or last_by != "the dead"):
@@ -178,7 +182,8 @@ func _fight(film: bool) -> void:
 			last_t = t
 			last_by = who
 		h.blow_log.clear()
-		if not film and h.life >= h.max_life - 0.5 and pl < h.max_life * 0.5:
+		low = minf(low, h.life / h.max_life)
+		if not film and h.life >= h.max_life - 0.5 and pl < h.max_life * 0.6:
 			falls += 1
 		pl = h.life
 		if h.life < h.max_life * 0.35 and M.loot.potions > 0 and h.alive:
@@ -188,7 +193,7 @@ func _fight(film: bool) -> void:
 		if not h.alive:
 			break
 		if OS.has_environment("WS_TRACE") and tick % 30 == 0:
-			print("PHARAOH TRACE %.0f move %s %s turned %s guard %.1f boss %d%% hero %s life %d told %s" % [t, K.move, K.face.get("is", "-"), K.turned, K._guard, m.life / m.max_life * 100.0 if is_instance_valid(m) else 0, _rel(h.world).snapped(Vector2(0.1, 0.1)), h.life, str(K._told.get("turned", 0))])
+			print("PHARAOH TRACE %.1f move %s %s turned %s guard %.1f boss %d%% hero %s life %d told %s" % [t, K.move, K.face.get("is", "-"), K.turned, K._guard, m.life / m.max_life * 100.0 if is_instance_valid(m) else 0, _rel(h.world).snapped(Vector2(0.1, 0.1)), h.life, str(K._told.get("turned", 0))])
 		_hands(good, melee, reach, t, last_evade)
 		if h.auto_lunge != Vector2.INF:
 			last_evade = t
@@ -200,8 +205,8 @@ func _fight(film: bool) -> void:
 	var w := []
 	for k in by:
 		w.append("%s %d (most %.0f%%)" % [k, by[k], worst[k] * 100.0])
-	print("PHARAOH FIGHT %s %s: %s in %.0f s (half at %.0f s); falls %d, flasks %d; took %.0f%% of a whole hero; mirror turned %d times, blows turned away %d, he was hurt %d times; dead raised %d; two at once %d; by: %s; whole %d" % [
-		M._arg("cls"), "good" if good else "careless", "WON" if K.state == "dead" else ("FELL" if not h.alive else "NOT WON, his life at %.0f%%" % (m.life / m.max_life * 100.0)), t - begun - over, half_at, falls, flasks, took * 100.0,
+	print("PHARAOH FIGHT %s %s: %s in %.0f s (half at %.0f s); falls %d, flasks %d; took %.0f%% of a whole hero, bled %.0f%% of his life, lowest %.0f%%; mirror turned %d times, blows turned away %d, he was hurt %d times; dead raised %d; two at once %d; by: %s; whole %d" % [
+		M._arg("cls"), "good" if good else "careless", "WON" if K.state == "dead" else ("FELL" if not h.alive else "NOT WON, his life at %.0f%%" % (m.life / m.max_life * 100.0)), t - begun - over, half_at, falls, flasks, took * 100.0, bled * 100.0, low * 100.0,
 		int(K._told.get("mirrors", 0)), int(K._told.get("turned", 0)), int(K._told.get("hurt", 0)), int(K._told.get("raised", 0)), close_two, ", ".join(w), whole])
 
 
@@ -235,7 +240,7 @@ func _hands(good: bool, melee: bool, reach: float, t: float, last_evade: float) 
 	var boss_open: bool = K.state == "throne" and K.turned or K.state == "storm" and K.reached()
 	var foe = null
 	for m in M._monsters.list:
-		if is_instance_valid(m) and not m.dead and m != K.boss and m.state != "rise" and (foe == null or m.world.distance_to(h.world) < foe.world.distance_to(h.world)):
+		if is_instance_valid(m) and not m.dead and m != K.boss and m != K.glass and m.state != "rise" and (foe == null or m.world.distance_to(h.world) < foe.world.distance_to(h.world)):
 			foe = m
 	if K.state == "dead":
 		_way(Vector2.ZERO)
@@ -245,11 +250,11 @@ func _hands(good: bool, melee: bool, reach: float, t: float, last_evade: float) 
 		return
 	if boss_open:
 		at = _rel(K.boss.world)
-		near = reach + 0.95
+		near = minf(reach, 2.0) + 0.95
 		swing = true
 	elif K.state == "throne" and not K.turned and K.move != "tear" and K._guard <= 0.0 and (good and int(K._told.get("turned", 0)) >= 1 or int(K._told.get("turned", 0)) >= 3):
 		at = K.mirror
-		near = 0.95
+		near = reach + 0.3
 		swing = true
 	elif foe != null and foe.world.distance_to(h.world) < (5.0 if good else 3.0):
 		at = _rel(foe.world)
@@ -306,7 +311,11 @@ func _force() -> void:
 	K.begin("tear")
 	await M._wait(9.0)
 	K.move = ""
-	for e in ["slap", "clap", "blow"]:
+	for e in K.risen:
+		if is_instance_valid(e["m"]):
+			M._monsters.take_off(e["m"])
+	await M._wait(1.5)
+	for e in ["clap", "slap", "blow"]:
 		h.world = K.at + Vector2(4.8, 4.6)
 		await M._wait(0.8)
 		await _points(e, K.seen(Vector3(h.world.x - K.at.x, h.world.y - K.at.y, 0)), (func() -> void: K.slap(1)) if e == "slap" else (func() -> void: K.begin(e)))
@@ -322,11 +331,14 @@ func _points(what: String, foot0: Vector2, go: Callable) -> void:
 	for T in K.threats:
 		strike = float(T["strike"]) - K._clock
 	if what == "sweep":
-		strike = 1.44
-	var n := roundi((strike + 0.95) * 30.0)
+		strike = 1.42
+	var n := roundi((strike + (0.6 if what == "blow" else (0.45 if what in ["slap", "clap"] else 0.75))) * 30.0)
 	var target: Vector2 = K.seen(K.hero_at() + Vector3(0, 0, 0.4)) - foot0
+	var f0 := Engine.get_process_frames()
 	for i in n:
 		h.world = hw
+		# (no blow lands on him here: the game's hold at a hit would stretch the frames)
+		h._invuln = 9.0
 		var w: Vector3
 		var c: Vector3
 		match what:
@@ -348,7 +360,11 @@ func _points(what: String, foot0: Vector2, go: Callable) -> void:
 			W.append([snappedf(ws.x, 0.1), snappedf(ws.y, 0.1)])
 			C.append([snappedf(cs.x, 0.1), snappedf(cs.y, 0.1)])
 		await M.get_tree().process_frame
-	var hit := roundi(strike * 30.0) - (n - W.size())
+	var hit: int = clampi(int(K._told.get("landed", 0)) - f0 + 1 - (n - W.size()), 2, W.size() - 2)
+	# (CONTACT: the frame it is first where it lands; the game's own hit may be a frame after)
+	var land := hit
+	while land > 2 and Vector2(W[land - 1][0], W[land - 1][1]).distance_to(Vector2(W[hit][0], W[hit][1])) < 10.0:
+		land -= 1
 	# (where the thing itself is at the hit: what it lands on)
 	if what in ["whip", "sweep"]:
 		target = Vector2(W[hit][0], W[hit][1])
@@ -356,7 +372,7 @@ func _points(what: String, foot0: Vector2, go: Callable) -> void:
 		target = Vector2(W[hit][0], W[hit][1])
 	var f := FileAccess.open("%s/force_%s.json" % [dir, what], FileAccess.WRITE)
 	f.store_string(JSON.stringify({"move": "the Pharaoh's " + what, "class": "BOSS", "made": "new", "view": "facing you (he has that side only)", "points": "from the game itself: godot/scripts/check_pharaoh.gd _points (his breast and his fists from the sculpt, by tools/godot_pharaoh.ts)",
-		"H": 173, "struckH": 76, "gameHitFrame": hit, "beats": {"start": 0, "contact": hit, "end": W.size() - 1}, "endsOn": "buried", "weapon": W, "chest": C, "target": [target.x, target.y],
+		"H": 173, "struckH": 76, "gameHitFrame": hit, "beats": {"start": 0, "contact": land, "end": W.size() - 1}, "endsOn": "buried", "weapon": W, "chest": C, "target": [target.x, target.y],
 		"fx": {"smear": 0, "burst": 290 if what != "clap" else 280, "hold": 0.1, "kick": 5, "thrown": 24, "flash": true}}))
 	f.close()
 	await M._wait(1.5)
@@ -378,6 +394,10 @@ func _time(what: String) -> void:
 		for i in 60:
 			K._process(1.0 / 60.0)
 		own = (Time.get_ticks_usec() - b) / 1000.0 / 60.0
+	var pieces := 0
+	for b in K.bands:
+		pieces += (b._up + b._low).filter(func(q: Node2D) -> bool: return q.visible).size()
+	print("PHARAOH COST   (%s: his bands in %d pieces, %d of the dead up, %d things for a while)" % [what, pieces, K.risen.filter(func(e: Dictionary) -> bool: return not e["gone"]).size(), K._fx.size()])
 	print("PHARAOH COST %s: %.1f ms a frame, %d draw calls, his own reckoning %.2f ms, pictures held %d MB" % [what, ms, int(draws / n), own, int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1e6)])
 
 

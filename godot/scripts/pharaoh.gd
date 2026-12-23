@@ -75,6 +75,8 @@ var _lean := Vector2.ZERO
 var _clock := 0.0
 ## His life in the game (monster.gd, kind pharaoh), once he is laid down in his room.
 var boss = null
+## (his mirror, as the hero's blows find it: pharaoh_glass.gd)
+var glass = null
 var threats: Array = []
 var shades_changed := false
 var _shades: Node2D
@@ -94,6 +96,8 @@ func lay(floor_of_it) -> void:
 	_inks = load(DIR + "king_inks.png")
 	_under = Node2D.new()
 	P.flats.add_child(_under)
+	_rounds = Node2D.new()
+	_under.add_child(_rounds)
 	P.stands.add_child(self)
 	_paint = P._kings[0]
 	_gone = _on_wall("paint_gone", _mat("wall", 0.0, 0.0, 0.93))
@@ -107,7 +111,7 @@ func lay(floor_of_it) -> void:
 	_fists = pic("k0", Vector2.ZERO, 0.0)
 	_glass = P._put("mirror2", at.x + mirror.x, at.y + mirror.y)
 	_glint = P._glare(90.0)
-	for i in 7:
+	for i in 5:
 		var n := Node2D.new()
 		n.material = P._beam_mat
 		P.stands.add_child(n)
@@ -271,13 +275,30 @@ func _on_wall(name: String, m: ShaderMaterial) -> Sprite2D:
 
 ## A soft dark place on the floor.
 func shade(wide: float) -> Node2D:
+	if _soft == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.62, 0.64, 0.9, 0.92])
+		g.colors = PackedColorArray([Color(0.03, 0.015, 0.09, 0.46), Color(0.03, 0.015, 0.09, 0.46), Color(0.03, 0.015, 0.09, 0.24), Color(0.03, 0.015, 0.09, 0.24), Color(0.03, 0.015, 0.09, 0.0)])
+		_soft = GradientTexture2D.new()
+		_soft.gradient = g
+		_soft.width = 128
+		_soft.height = 128
+		_soft.fill = GradientTexture2D.FILL_RADIAL
+		_soft.fill_from = Vector2(0.5, 0.5)
+		_soft.fill_to = Vector2(1.0, 0.5)
+	# (all of them one picture, one after another: laid in one go)
 	var n := Node2D.new()
-	n.draw.connect(func() -> void:
-		n.draw_circle(Vector2.ZERO, wide, Color(0.03, 0.015, 0.09, 0.24))
-		n.draw_circle(Vector2.ZERO, wide * 0.72, Color(0.03, 0.015, 0.09, 0.28)))
+	var s := Sprite2D.new()
+	s.texture = _soft
+	s.scale = Vector2.ONE * wide / 58.0
+	n.add_child(s)
 	n.scale = Vector2(1, 0.5)
-	floor_of(n)
+	_rounds.add_child(n)
 	return n
+
+
+var _soft: GradientTexture2D
+var _rounds: Node2D
 
 
 func say(name: String, db := 0.0) -> void:
@@ -489,6 +510,11 @@ func _hits(what: String, share: float, way: Vector2, far: float) -> bool:
 	return true
 
 
+## (a blow of his comes down: the instant, for the force card)
+func _lands() -> void:
+	_told["landed"] = Engine.get_process_frames()
+
+
 ## Something of his will strike in `secs`, wherever `f`(a place of the room) says so. His dead hold their own blows till it is past.
 func _threat(what: String, secs: float, f: Callable, lasts := 0.12) -> void:
 	threats.append({"what": what, "born": _clock, "strike": _clock + secs, "until": _clock + secs + lasts, "in": f})
@@ -545,6 +571,7 @@ func _do_whip() -> void:
 		say("lunge", -2.0)
 		b.wear({"turns": 0.12, "tight": 0.6, "lit": 0.4}, 0.1))
 	_then(1.27, func() -> void:
+		_lands()
 		b.ripple = 0.0
 		_broken(E, way, minf(4.6, far * 0.55))
 		say("chain_snap", 0.0)
@@ -552,7 +579,7 @@ func _do_whip() -> void:
 		P.hero.kick(5.0)
 		var q := Geometry2D.get_closest_point_to_segment(Vector2(hero_at().x, hero_at().y), o, e)
 		if q.distance_to(Vector2(hero_at().x, hero_at().y)) < 0.75:
-			_hits("whip", 1.0, way.orthogonal() * (1.0 if way.orthogonal().dot(Vector2(hero_at().x, hero_at().y) - q) >= 0.0 else -1.0) + way * 0.6, 1.5))
+			_hits("whip", 2.6, way.orthogonal() * (1.0 if way.orthogonal().dot(Vector2(hero_at().x, hero_at().y) - q) >= 0.0 else -1.0) + way * 0.6, 1.5))
 	_then(1.75, _to_rest.bind(1, 1.2))
 	_then(2.9, func() -> void: pass)
 
@@ -569,44 +596,44 @@ func _do_sweep() -> void:
 	var mid := clampf(rad_to_deg(atan2((h.x - h.y) * S, (h.x + h.y) * S)) + (26.0 if h.x < h.y else -26.0), -24.0, 24.0)
 	var half := 15.0
 	var hit := [false]
-	_threat("sweep", 1.12, func(p: Vector2) -> bool:
+	_threat("sweep", 1.22, func(p: Vector2) -> bool:
 		var a := rad_to_deg(atan2((p.x - p.y) * S, (p.x + p.y) * S))
-		return absf(a - mid) > half - 3.0 and absf(a) < 84.0 and p.length() < 8.8 and p.length() > 1.2, 0.5)
+		return absf(a - mid) > half - 3.0 and absf(a) < 84.0 and p.length() < 8.8 and p.length() > 1.2, 0.2)
 	for i in 2:
 		var m := -1.0 if i == 0 else 1.0
 		var b = bands[i]
 		b.hold_to(part.bind("right" if i == 0 else "left"))
 		b.wear({"wide": Vector3(18, 38, 34), "turn": 0.1, "turns": 0.5 if i == 0 else 0.3, "tight": 0.2, "lit": 0.3}, 0.4)
 		var a_of := func(t: float, k: float) -> float:
-			return lerpf(82.0 * m, mid + half * m, Band.eased((t - 1.02 - 0.12 * k) / 0.42, "io"))
+			return lerpf(82.0 * m, mid + half * m, clampf((t - 1.20 - 0.02 * k) / 0.13, 0.0, 1.0))
 		b.follow(func(t: float) -> Array:
 			var out: Array[Vector3] = []
-			var up := 1.0 - smoothstep(0.75, 1.02, t)
+			var up := 1.0 - smoothstep(0.85, 1.2, t)
 			for j in Band.HOLD:
 				var k := float(j) / (Band.HOLD - 1)
 				var a: float = deg_to_rad(a_of.call(t, k))
 				# (their ends curl up and away from the gap they leave)
-				if t > 1.3 and k > 0.72:
-					a += deg_to_rad(30.0 * m * (k - 0.72) / 0.28 * smoothstep(1.3, 1.6, t))
+				if t > 1.55 and k > 0.72:
+					a += deg_to_rad(30.0 * m * (k - 0.72) / 0.28 * smoothstep(1.55, 2.0, t))
 				var r := lerpf(1.0, 8.6, k)
-				var z := lerpf(2.1, 0.42, smoothstep(0.0, 0.3, k)) + up * (2.6 * sin(k * PI * 0.8) + 0.4 * sin(t * 6.0 + k * 5.0)) + 0.2 * sin(k * 9.0 - t * 14.0) * k + (1.1 * (k - 0.72) / 0.28 * smoothstep(1.3, 1.6, t) if k > 0.72 else 0.0)
+				var z := lerpf(2.1, 0.42, smoothstep(0.0, 0.3, k)) + up * (2.6 * sin(k * PI * 0.8) + 0.4 * sin(t * 6.0 + k * 5.0)) + 0.2 * sin(k * 9.0 - minf(t, 1.4) * 14.0) * k + (1.1 * (k - 0.72) / 0.28 * smoothstep(1.55, 2.0, t) if k > 0.72 else 0.0)
 				var p := fl(cos(a) * r, sin(a) * r, maxf(0.05, z))
 				p.x = minf(p.x, 9.0)
 				p.y = minf(p.y, 9.0)
 				out.append(Vector3(maxf(p.x, -5.9), maxf(p.y, -5.9), p.z))
 			return out, 0.6)
 		_then(1.05, func() -> void: pass)
-		for q in 9:
-			var t := 1.06 + q * 0.06
+		for q in 5:
+			var t := 1.24 + q * 0.035
 			_then(t, func() -> void:
 				var w := hero_at()
 				var a := rad_to_deg(atan2((w.x - w.y) * S, (w.x + w.y) * S))
 				var now: float = a_of.call(t, 0.6)
-				var before: float = a_of.call(t - 0.06, 0.6)
+				var before: float = a_of.call(t - 0.035, 0.6)
 				burst(fl(cos(deg_to_rad(now)) * 7.0, sin(deg_to_rad(now)) * 7.0, 0.2), 3, "#d8c48e", 60.0)
 				if not hit[0] and absf(now - before) > 0.2 and (a - now) * m >= -2.0 and (a - before) * m <= 2.0 and Vector2(w.x, w.y).length() < 8.6:
 					hit[0] = true
-					_hits("sweep", 0.85, Vector2(fl(0, -m).x, fl(0, -m).y), 2.0))
+					_hits("sweep", 2.3, Vector2(fl(0, -m).x, fl(0, -m).y), 2.0))
 	# THE GAP, told by something of its own: the floor there stays bright, and brightens
 	var glow := _fx_new(1.75, func(n: Node2D, t: float) -> void:
 		var q := PackedVector2Array([seen(fl(cos(deg_to_rad(mid)) * 1.9, sin(deg_to_rad(mid)) * 1.9))])
@@ -617,7 +644,7 @@ func _do_sweep() -> void:
 		n.draw_colored_polygon(q, Color(0.55, 0.62, 0.9, 0.30 * k))
 		n.draw_polyline(q, Color(0.9, 0.95, 1.0, 0.8 * k), 2.0), true)
 	glow["node"].material = _spark.material
-	_warn(1.45, func(n: Node2D, t: float) -> void:
+	_warn(1.4, func(n: Node2D, t: float) -> void:
 		for m in [-1.0, 1.0]:
 			var q := [Vector2.ZERO]
 			var a0 := deg_to_rad(mid + half * m)
@@ -627,20 +654,21 @@ func _do_sweep() -> void:
 				q.append(Vector2(clampf(p.x, -6.0, 9.0), clampf(p.y, -6.0, 9.0)))
 			q[0] = Vector2(fl(cos(a0) * 2.4, sin(a0) * 2.4).x, fl(cos(a0) * 2.4, sin(a0) * 2.4).y)
 			_lane(n, q, 0.08 + 0.12 * t))
-	_then(1.02, func() -> void:
+	_then(1.15, func() -> void:
 		say("whirl", 0.0)
 		say("wave", -4.0))
-	_then(1.55, func() -> void:
+	_then(1.39, func() -> void:
+		_lands()
 		say("slam", -3.0)
-		P.hero.kick(3.0)
+		P.hero.kick(5.0)
 		for m in [-1.0, 1.0]:
 			var a := deg_to_rad(mid + half * m)
 			for r in [4.0, 6.0, 8.0]:
 				burst(fl(cos(a) * r, sin(a) * r, 0.1), 6, "#d8c48e", 90.0))
-	_then(1.95, func() -> void:
+	_then(2.35, func() -> void:
 		_to_rest(0, 1.1)
 		_to_rest(1, 1.1))
-	_then(3.1, func() -> void: pass)
+	_then(3.4, func() -> void: pass)
 
 
 ## IT TAKES HOLD: thrown at him; round him it goes, a turn at a time; then he is hauled in to the throne. Every blow tears a turn off.
@@ -760,7 +788,7 @@ func _hold_on(dt: float) -> void:
 		var near: bool = hero_at().length() < 5.2
 		_let_go()
 		if near:
-			_hits("haul", 0.8, Vector2(1, 1), 3.2)
+			_hits("haul", 2.3, Vector2(1, 1), 3.2)
 			say("slam", -2.0)
 		return
 	if held.has("go") and held["go"] < 1.0:
@@ -868,7 +896,7 @@ func _do_hurl() -> void:
 		for q in 3:
 			burst(to, 8, "#d8c48e", 100.0)
 		if hero_at().distance_to(to) < 0.95:
-			_hits("hurl", 0.8, Vector2(1, 1), 1.2)
+			_hits("hurl", 2.2, Vector2(1, 1), 1.2)
 		# (what he threw gets up)
 		_raise(to + Vector3(0.3, 0.3, 0)))
 	_then(1.8, func() -> void:
@@ -996,6 +1024,9 @@ func _do_tear() -> void:
 		say("f13_whirl", -2.0)
 		P.hero.kick(5.0)
 		_glass_up = false
+		if glass != null and is_instance_valid(glass):
+			P.monsters.take_off(glass)
+			glass = null
 		burst(Vector3(mirror.x, mirror.y, 1.4), 26, "#fff0b0", 220.0)
 		say("mirror_break", -2.0)
 		P._trace()
@@ -1170,8 +1201,8 @@ func _unwound(dt: float) -> void:
 			var ct: float = o["t"]
 			var out := fl(0.15, o["s"], 0.0)
 			if ct < 0.88:
-				o["to"] = o["aim"] + out * (2.5 + 0.5 * smoothstep(0.55, 0.88, ct)) + Vector3(0, 0, 1.25)
-				_spring(o, dt, 11.0)
+				o["to"] = o["aim"] + out * (4.4 + 2.5 * smoothstep(0.4, 0.86, ct)) + Vector3(0, 0, 1.6 + 1.3 * smoothstep(0.4, 0.86, ct))
+				_spring(o, dt, 14.0)
 			else:
 				var k := clampf((ct - 0.88) / 0.12, 0.0, 1.0)
 				if not o.has("cf") or ct - dt < 0.88:
@@ -1184,17 +1215,18 @@ func _unwound(dt: float) -> void:
 			if t < 0.72:
 				if t < 0.6:
 					o["aim"] = h
-				o["to"] = o["aim"] + Vector3(-0.25, -0.25, 3.3 + 0.7 * smoothstep(0.5, 0.72, t))
+				o["to"] = o["aim"] + Vector3(-0.7, -0.7, 4.6 + 1.7 * smoothstep(0.35, 0.72, t))
 				o["f"] = move_toward(o["f"], 3.0, dt * 6.0)
 				_spring(o, dt, 9.0)
 			elif t < 0.92:
-				o["p"] = o["p"].lerp(o["aim"] + Vector3(-0.25, -0.25, 4.1 + 0.04 * sin(t * 90.0)), minf(1.0, dt * 16.0))
+				o["p"] = o["p"].lerp(o["aim"] + Vector3(-1.35, -1.35, 6.5 + 0.04 * sin(t * 90.0)), minf(1.0, dt * 16.0))
 			elif t < 1.04:
-				var k := (t - 0.92) / 0.12
-				o["p"] = (o["aim"] + Vector3(-0.35, -0.35, 4.1)).lerp(o["aim"] + Vector3(-0.35, -0.35, 0.32), k * k)
+				var k := minf(1.0, (t - 0.92) / 0.1)
+				o["p"] = (o["aim"] + Vector3(-1.35, -1.35, 6.5)).lerp(o["aim"] + Vector3(-0.35, -0.35, 0.32), k * k)
 				o["f"] = lerpf(3.0, 7.0, k)
 			elif not o["hit"]:
 				o["hit"] = true
+				_lands()
 				o["p"] = o["aim"] + Vector3(-0.35, -0.35, 0.32)
 				o["v"] = Vector3.ZERO
 				o["f"] = 7.0
@@ -1207,8 +1239,8 @@ func _unwound(dt: float) -> void:
 				for q in 4:
 					burst(o["aim"], 9, "#d8c48e", 140.0)
 				if h.distance_to(o["aim"]) < 1.15:
-					_hits("slap", 1.0, Vector2(h.x - o["aim"].x + 0.01, h.y - o["aim"].y), 1.6)
-			elif t > 1.55:
+					_hits("slap", 2.5, Vector2(h.x - o["aim"].x + 0.01, h.y - o["aim"].y), 1.6)
+			elif t > 1.5:
 				o["is"] = "roam"
 		o["grow"] = minf(1.0, o["grow"] + dt * 1.4)
 		if o["is"] in ["roam", "slap", "clap", "gather"]:
@@ -1253,6 +1285,7 @@ func _do_clap() -> void:
 		_lane(n, q, 0.10 + 0.18 * t))
 	_then(shut - 0.12, func() -> void: say("whirl", -2.0))
 	_then(shut + 0.02, func() -> void:
+		_lands()
 		say("slam", 0.0)
 		say("golem_hammer", -3.0)
 		P.hero.kick(6.0)
@@ -1267,7 +1300,7 @@ func _do_clap() -> void:
 				n.draw_colored_polygon(PackedVector2Array([u - w, u + d * (120.0 if i % 2 else 80.0) * (0.6 + t * 3.0), u + w]), Color("#fff6d0") if i % 2 else PINK), false, h.x + h.y + 1.2)
 		var d := hero_at() - h
 		if absf(d.dot(side)) < 2.9 and absf(d.x * S + d.y * S) < 0.95:
-			_hits("clap", 1.1, Vector2(1, 1), 1.8))
+			_hits("clap", 2.7, Vector2(1, 1), 1.8))
 	_then(shut + 0.5, func() -> void:
 		for o in hands:
 			if o["is"] == "clap":
@@ -1333,7 +1366,7 @@ func _do_scream() -> void:
 			var d := Vector2(hero_at().x, hero_at().y) - from
 			var f := d.dot(way)
 			if f > 0.0 and f < 1.5 + (0.03 + q * 0.06) * 24.0 and absf(d.dot(way.orthogonal())) < 0.95 and not face.get("spent", false):
-				if _hits("scream", 0.95, way, 2.4):
+				if _hits("scream", 2.5, way, 2.4):
 					face["spent"] = true)
 	_then(goes + 0.65, func() -> void:
 		face["spent"] = false
@@ -1359,6 +1392,7 @@ func _do_blow() -> void:
 		n.draw_circle(Vector2.ZERO, 95.0, Color(PINK, 0.08 + 0.12 * t))
 		n.draw_arc(Vector2.ZERO, 95.0, 0, TAU, 56, PINK, 4.0)
 		n.draw_arc(Vector2.ZERO, lerpf(170.0, 95.0, minf(1.0, t / (tell + 1.1))), 0, TAU, 56, Color(PINK, 0.6), 3.0))
+	_told["fall"] = _clock + tell + 1.12
 	for i in 10:
 		_then(i * tell / 10.0, func() -> void:
 			if i < 7:
@@ -1380,6 +1414,7 @@ func _do_blow() -> void:
 		say("lunge", 0.0))
 	_then(tell + 1.12, func() -> void:
 		var c: Vector3 = _told["blow"]
+		_lands()
 		say("slab_quake", 0.0)
 		say("slam", 0.0)
 		say("break_pottery", -3.0)
@@ -1389,7 +1424,7 @@ func _do_blow() -> void:
 		for q in 6:
 			burst(c + fl(randf_range(-1, 1), randf_range(-1, 1), 0.1), 10, "#d8c48e", 170.0)
 		if hero_at().distance_to(c) < 2.2:
-			_hits("blow", 1.45, _flat(hero_at() - c) + Vector2(0.05, 0.05), 2.8))
+			_hits("blow", 3.3, _flat(hero_at() - c) + Vector2(0.05, 0.05), 2.8))
 	for i in 9:
 		_then(tell + 1.75 + i * 0.045, func() -> void: _mat("undone").set_shader_parameter("eat", (i + 1) / 9.0))
 	_then(tell + 1.85, func() -> void:
@@ -1435,9 +1470,12 @@ func _ring(c: Vector3) -> void:
 
 # --- HIS MIND: a king who never hurries, and what is left of him, who does ---
 
-const OPEN := 6.4
+const OPEN := 8.6
 const GUARDS := 6.5
-const LAUGHS := 2.9
+const LAUGHS := 4.4
+## (the most of his life an opening, and a laugh, is let cost him before he ends it)
+const OPEN_MOST := 0.084
+const LAUGH_MOST := 0.066
 const DEAD_MOST := 12
 var _rest := 0.0
 var _guard := 0.0
@@ -1445,6 +1483,8 @@ var _bag: Array = []
 var _song := 0
 var _verse := 0
 var _open_t := 0.0
+var _open_life := 0.0
+var _laugh_life := -1.0
 var _calls := 0.0
 var _dead_wait := 0.0
 var _shiver := 0.0
@@ -1461,6 +1501,9 @@ func begun_in(mgr) -> void:
 		"boss": true, "xp": 1400, "words": [], "half": [], "carries": []}, at + Vector2(1.3, 1.3), -7, Vector2(S, S))
 	m.state = "sleep"
 	boss = m
+	mgr._defs["pharaoh_glass"] = DEF
+	glass = mgr.call_up_as({"kind": "pharaoh_glass", "name": "", "figure": "skeleton", "r": 0.55, "life": 1.0e6, "maxLife": 1.0e6, "dmgMin": 0.0, "dmgMax": 0.0, "speed": 0.0,
+		"boss": false, "words": [], "half": [], "carries": []}, at + mirror, -8, Vector2(S, S))
 	for e in [[-2.6, 7.4, 0], [3.0, 8.4, 0], [7.9, 5.6, 1], [6.6, -2.4, 1], [8.2, 2.2, 1]]:
 		lay_dead(Vector3(e[0], e[1], 0), "lain", e[2])
 	# (THE SPEARMEN ON HIS WALLS, painted among the rest: two on either side)
@@ -1473,7 +1516,7 @@ func begun_in(mgr) -> void:
 			lay_dead(Vector3(-6.2, a, 0) if f["x"] else Vector3(a, -6.2, 0), "wall", 0, "x" if f["x"] else "y", i)
 
 
-const LIFE := 9000
+const LIFE := 7700
 const DEF := {"kind": "pharaoh", "name": "The Pharaoh", "life": 600, "dmgMin": 20, "dmgMax": 26, "speed": 0, "radius": 1.15, "range": 3.0, "windup": 1.0, "cooldown": 2,
 	"xp": 300, "ranged": false, "projSpeed": 0, "keepMax": 0, "element": "phys", "aoe": 0, "minDepth": 99, "weight": 0, "size": "boss"}
 
@@ -1548,6 +1591,11 @@ func mind(m, dt: float) -> void:
 		w = _flat(_foot + Vector3(0.7, 0.7, 0)) if _formed else _flat(face["p"])
 	m.world = at + w
 	m.face = Vector2(S, S)
+	# (the glass is there to be struck only while a blow would turn it: else it would draw his aim from what matters)
+	if glass != null and is_instance_valid(glass):
+		var up: bool = state == "throne" and not turned and _guard <= 0.0 and move != "right" and move != "tear"
+		glass.state = "chase" if up else "rise"
+		glass._t = 99.0
 	if not P.hero.alive or move == "die":
 		return
 	_calls += dt
@@ -1565,8 +1613,11 @@ func _on_throne(m, dt: float) -> void:
 		begin("tear")
 		return
 	if turned:
+		if _open_t == 0.0:
+			_open_life = m.life
 		_open_t += dt
-		if move == "sag" and _open_t > OPEN:
+		# (he is let go of when the time is up, or once he has lost a good piece of himself: no hero ends him in one opening)
+		if move == "sag" and (_open_t > OPEN or (_open_t > 1.9 and _open_life - m.life > m.max_life * OPEN_MOST)):
 			right_mirror()
 		return
 	_open_t = 0.0
@@ -1614,8 +1665,11 @@ func _in_storm(dt: float) -> void:
 		_rest = 0.32
 		return
 	if face["is"] == "laugh":
-		if face["t"] > LAUGHS:
+		if _laugh_life < 0.0:
+			_laugh_life = boss.life
+		if face["t"] > LAUGHS or (face["t"] > 0.9 and _laugh_life - boss.life > boss.max_life * LAUGH_MOST):
 			face["is"] = "roam"
+			_laugh_life = -1.0
 			_rest = 0.45
 		return
 	_rest -= dt
@@ -1755,6 +1809,12 @@ func _dying(dt: float) -> void:
 
 var _blow_in := 0.0
 
+func glass_struck() -> void:
+	if _blow_in > 0.0 or not held.is_empty() or state != "throne" or not _glass_up or move == "right" or move == "tear":
+		return
+	_blow_in = 0.3
+	turn_mirror()
+
 func struck(where: Vector2, rad: float) -> void:
 	if not awake or _blow_in > 0.0:
 		return
@@ -1762,7 +1822,12 @@ func struck(where: Vector2, rad: float) -> void:
 	if not held.is_empty():
 		_tear_off()
 		return
-	if state == "throne" and _glass_up and not turned and w.distance_to(mirror) < rad + 0.7:
+	if state == "throne" and _guard > 0.0 and w.distance_to(mirror) < rad + 0.7:
+		_blow_in = 0.3
+		say("colossus_ward_ping", -6.0)
+		_glint_t = 0.25
+		return
+	if glass == null and state == "throne" and _glass_up and not turned and w.distance_to(mirror) < rad + 0.7:
 		_blow_in = 0.3
 		turn_mirror()
 		return
@@ -2178,6 +2243,11 @@ func _process(dt: float) -> void:
 			_storming = minf(1.0, _storming + dt / 1.3)
 	if move == "tear" and _clip == "rise":
 		_told["lift"].call(mt)
+	if _formed:
+		# (borne up by what is left of his bands, and let fall with his fists)
+		var left: float = _told["fall"] - _clock
+		var up := 3.6 * Band.eased((1.2 - left) / 0.95, "io") if left > 0.125 else 3.6 * (1.0 - pow(clampf((0.125 - left) / 0.125, 0.0, 1.0), 2.0))
+		_foot.z = up if move == "blow" else 0.0
 	if state == "throne" or _formed:
 		_show()
 		_foot_shade.visible = _foot != Vector3(0, 0, dais) and _body.visible

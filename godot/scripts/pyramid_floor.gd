@@ -639,7 +639,7 @@ func _burn(dt: float) -> void:
 	_burn_in = TICK
 	var now := {}
 	for m in monsters.list:
-		if not is_instance_valid(m) or m.dead or m.held_in or m._sprite == null or m.world.distance_squared_to(hero.world) > 900.0:
+		if not is_instance_valid(m) or m.dead or m.held_in or m.kind == "pharaoh_glass" or m._sprite == null or m.world.distance_squared_to(hero.world) > 900.0:
 			continue
 		for s in _segs:
 			if s[2] and _off(s, m.world) < 0.36 + m.r * 0.4 and not (s[1].z > 3.0 and m.world.distance_to(Vector2(s[1].x, s[1].y)) < _off(s, m.world) + 5.0):
