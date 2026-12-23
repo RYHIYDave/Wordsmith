@@ -161,6 +161,7 @@ export const carve = (f: F3, b: number[]): void => { carves.push({ f, x0: b[0], 
 export const lamp = (x: number, y: number, z: number, r = 3.4, k = 1, dark = false): void => { lamps.push({ x, y, z, r, k, dark }); };
 export const lampList = (): Lamp[] => lamps;
 export const open = (o: Opening): void => { openings.push(o); };
+export const objsNow = (): Obj[] => objs;
 export const openingsNow = (): Opening[] => openings;
 export const shut = (x0: number, y0: number, x1: number, y1: number): void => { openings = openings.filter((h) => { const x = (h.x0 + h.x1) / 2, y = (h.y0 + h.y1) / 2; return x < x0 || x > x1 || y < y0 || y > y1; }); };
 
@@ -396,7 +397,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
     if (k > 0.25 && q > 0.45) { lampsAway = true; if (march(px + nx * 0.02, py + ny * 0.02, pz + nz * 0.02, ax / q, ay / q, az / q, q - 0.35, ground)) k *= 0.15; lampsAway = false; }
     warm += k;
   }
-  v += warm * 1.1;
+  v += warm * (skin.sky && lit ? 0.4 : 1.1); // (in the open a torch by a moonlit wall adds little: else it burns white)
   // THE AIR between the eye and it, where the light goes through: a shaft in two flat steps, its top lost under the vault
   if (!mirrored && !skin.sky && pz > -0.2) {
     let air = 0;
@@ -450,6 +451,11 @@ export function blocks(B: number): [number, number][] {
     if (!kind[c] && !cut[c]) continue;
     const X = (i - j) * 32, Y = (i + j) * 16;
     for (let y = Y - (TOP === 5.3 ? 210 : TOP * ZPX); y <= Y + 32 + (TOP === 5.3 ? 205 : -FOOT * ZPX) + 100; y += 100) for (const x of [X - 32, X + 32]) s.add(`${Math.floor(x / B)},${Math.floor(y / B)}`);
+  }
+  // (and what stands out past the map's own ground: a pier, a gallows)
+  for (const o of objs) {
+    const x0 = (o.x0 - o.y1) * 32, x1 = (o.x1 - o.y0) * 32, y0 = (o.x0 + o.y0) * 16 - o.z1 * ZPX, y1 = (o.x1 + o.y1) * 16 - o.z0 * ZPX;
+    for (let y = Math.floor(y0 / B); y <= Math.floor(y1 / B); y++) for (let x = Math.floor(x0 / B); x <= Math.floor(x1 / B); x++) s.add(`${x},${y}`);
   }
   return [...s].map((q) => q.split(',').map(Number) as [number, number]).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
 }

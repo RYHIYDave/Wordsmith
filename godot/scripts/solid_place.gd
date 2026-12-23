@@ -744,7 +744,8 @@ func _windows(dt: float) -> void:
 	var foe = null
 	if monsters != null:
 		for m in monsters.list:
-			if is_instance_valid(m) and not m.dead and m.seen and m.visible:
+			# (none for one that waits inside a wall: floor 2's wall climbers)
+			if is_instance_valid(m) and not m.dead and m.seen and m.visible and (main == null or main.map == null or main.map.walkable(floori(m.world.x), floori(m.world.y))):
 				var d: float = m.position.distance_squared_to(hp)
 				if d < minf(best, 490000.0) and _hidden(m.position - Vector2(0, 36), m.position.y, Vector2(18, 26)):
 					best = d

@@ -351,7 +351,21 @@ function thing(t: Thing): void {
     gallows(X, Y - 0.05, 'x', 1.55, 0.86, 4.35, 3, 1, d + 0.05);
     return;
   }
-  if (is(/gallows|^noose/)) {
+  if (/^noose/.test(what)) {
+    // (hung on a peg in the wall: he can walk under it)
+    const f: 'x' | 'y' = ab(Y - Math.round(Y)) < 0.05 ? 'y' : 'x', q = uw(f, f === 'y' ? Y : X), c = f === 'y' ? X : Y;
+    put(q((u, w, z) => mx(oct(u - c, z - 2.2, 0.05), w - 0.3, -w)), IRON, ubox(f, f === 'y' ? Y : X, c - 0.06, 0, 2.1, c + 0.06, 0.3, 2.3), false);
+    put(q((u, w, z) => mn(capsule(u, w, z, [c, 0.24, 2.24], [c, 0.24, 1.6], 0.035, 0.035), mx(ab(Math.hypot(u - c, (z - 1.32) * 0.8) - 0.19) - 0.036, ab(w - 0.24) - 0.04))), STRAW, ubox(f, f === 'y' ? Y : X, c - 0.24, 0.16, 1.0, c + 0.24, 0.32, 2.28), false);
+    return;
+  }
+  if (is(/the chute/)) {
+    if (ab(Y - Math.round(Y)) > 0.05) return;
+    // (a stone chute out of the wall, and what has come down it)
+    put((x, y, z) => { const w = y - Y, a = ab(x - X), t = z - 1.7 + w * 1.5; return mx(mn(mx(a - 0.42, ab(t) - 0.1), mx(ab(a - 0.38) - 0.07, ab(t - 0.12) - 0.2)), -w, w - 0.8) * 0.55; }, STONE, [X - 0.46, Y, 0.3, X + 0.46, Y + 0.8, 2.05], true, X + Y + 0.9);
+    put((x, y, z) => { const a = x - X, b = y - Y - 0.55; return mx(Math.hypot(a * 0.9, b * 1.1) - 0.5 + z * 0.9, z - 0.42) * 0.7; }, STRAW, [X - 0.6, Y, 0, X + 0.6, Y + 1.05, 0.44], true, X + Y + 0.95);
+    return;
+  }
+  if (is(/gallows/)) {
     put((x, y, z) => mn(mx(ab(x - X) - 0.8, ab(y - Y) - 0.6, z - 0.24 + planks(0.3)(x - X)), mx(ab(x - X + 0.35) - 0.17, ab(y - Y) - 0.17, ab(z - 0.42) - 0.18)), WOOD, [X - 0.8, Y - 0.6, 0, X + 0.8, Y + 0.6, 0.6], true, d);
     put((x, y, z) => mn(mx(ab(x - X - 0.55) - 0.11, ab(y - Y) - 0.11, z - 3), mx(x - X - 0.75, X - 0.55 - x, ab(y - Y) - 0.1, ab(z - 3) - 0.11), mx(ab((x - X - 0.55 + (z - 2.3)) * 0.7071 + 0.0) - 0.06, ab(y - Y) - 0.06, 2.2 - z, z - 3)), WOOD, [X - 0.6, Y - 0.15, 0, X + 0.8, Y + 0.15, 3.15], true, d + 0.02);
     noose(X - 0.35, Y, 2.95, 1.0, 'x', d + 0.03);
@@ -415,7 +429,7 @@ function thing(t: Thing): void {
   }
   if (is(/bones in irons/)) {
     // (sat against what is behind them, if there is a wall there; else fallen on their side)
-    if (!isWall(Math.floor(X), Math.floor(Y - 1)) && !isWall(Math.floor(X - 1), Math.floor(Y))) {
+    if (is(/lying/) || !isWall(Math.floor(X), Math.floor(Y - 1)) && !isWall(Math.floor(X - 1), Math.floor(Y))) {
       const c = Math.cos(s), q = Math.sin(s);
       put((x, y, z) => { const a = (x - X) * c + (y - Y) * q, b = -(x - X) * q + (y - Y) * c; return mn(skull(a - 0.32, b - 0.04, z - 0.09), mx(ab(a - 0.02) - 0.18, ab(b) - 0.13 + z * 0.4, z - 0.15, 0.02 - ab((((a / 0.075 + 20) % 1) - 0.5) * 0.075)), capsule(a, b, z, [-0.2, 0.05, 0.03], [-0.52, 0.13, 0.03], 0.03, 0.035), capsule(a, b, z, [-0.18, -0.08, 0.03], [-0.44, -0.24, 0.03], 0.03, 0.035), capsule(a, b, z, [0.15, -0.14, 0.03], [-0.05, -0.36, 0.03], 0.025, 0.03)); }, BONE, [X - 0.6, Y - 0.6, 0, X + 0.6, Y + 0.6, 0.24], false, d);
       return;
@@ -533,7 +547,7 @@ function floorSkin(px: number, py: number, i: number, j: number): void {
     }
     cobble(px, py, 0.62);
     const gap = f2 - f1, big = noise(px * 0.32, py * 0.32, 2);
-    let v = (ci - 0.5) * 0.7 + (big - 0.5) * 1.0 - 0.45;
+    let v = (ci - 0.5) * 0.7 + (big - 0.5) * 1.0 - 0.9;
     // (each is a low dome: its side to the moon lit, its far side in its own shade)
     const s = (-(px / 0.62 - cx) * 0.9 + (py / 0.62 - cy) * 0.43) / 0.4;
     if (gap < 0.075) v -= 1.25;
@@ -565,7 +579,7 @@ function stoneSkin(px: number, py: number, pz: number, flat: number, nx: number,
     q.m = SLATE;
     const u = ab(nx) > ab(ny) ? py : px, r = (pz - 1.7) / 0.13, c = Math.floor(r), w = u / 0.34 + (c & 1) * 0.5 + h2(c, 4) * 0.2, b = Math.floor(w);
     const s = h2(b, c, 41);
-    q.v = (s - 0.5) * 0.75 - 0.25;
+    q.v = (s - 0.5) * 0.75 - 0.7;
     if (r - c < 0.24) q.v -= 0.95; else if (r - c > 0.86) q.v += 0.4;
     if (w - b < 0.1) q.v -= 0.8;
     if (s > 0.97) q.v -= 1.6;
@@ -640,7 +654,7 @@ export function day(c: RGB, i: number, m: number): RGB {
   const g = c[0] * 0.3 + c[1] * 0.5 + c[2] * 0.2, sun = mx(0, (i - 4) / 4);
   if (m === MIST) return [c[0] * 0.7 + 96, c[1] * 0.7 + 92, c[2] * 0.55 + 92];
   if (m === FIRE) return c;
-  const shade: RGB = [g * 0.58 + c[0] * 0.52 + 26, g * 0.6 + c[1] * 0.46 + 26, g * 0.56 + c[2] * 0.42 + 26], gold: RGB = [mn(255, g * 0.52 + c[0] * 0.52 + 16), mn(255, g * 0.52 + c[1] * 0.45 + 5), mn(255, g * 0.36 + c[2] * 0.38)];
+  const shade: RGB = [g * 0.55 + c[0] * 0.46 + 24, g * 0.54 + c[1] * 0.38 + 22, g * 0.52 + c[2] * 0.5 + 34], gold: RGB = [mn(255, g * 0.62 + c[0] * 0.55 + 22), mn(255, g * 0.52 + c[1] * 0.38 + 8), mn(255, g * 0.36 + c[2] * 0.3 + 4)];
   return [0, 1, 2].map((q) => mn(255, shade[q] * (1 - sun) + gold[q] * sun)) as RGB;
 }
 const stuffs = (): Stuff[] => RAMPS.map((tones, m) => ({ tones, warm: ![MOSS, WATER, FIRE, MIST].includes(m), steady: m === FIRE || m === MIST }));

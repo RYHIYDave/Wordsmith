@@ -116,6 +116,10 @@ func _process(dt: float) -> void:
 	# (today's floor 2 sets the dark round the glass by where he is, each frame: main.gd, look.gd vignette_now)
 	if not _indoors and main != null and main._veil != null:
 		main._veil.material.set_shader_parameter("deep", 0.1)
+	# (indoors no torch of the yards is seen: the row's own burn there)
+	if _indoors:
+		for f in _flames:
+			f[1].visible = false
 	if _warp >= 0.0:
 		_warp += dt
 		if _warp > 0.6:

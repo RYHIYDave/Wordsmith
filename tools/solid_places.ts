@@ -53,7 +53,7 @@ function once(items: { kind: string; what?: string; x: number; y: number }[]): T
   for (const i of items) {
     if (!['prop', 'wallpiece', 'other'].includes(i.kind) || !i.what) continue;
     const a = i.x / 16, b = i.y / 8, x = (a + b) / 2, y = (b - a) / 2, k = `${i.what} ${x.toFixed(2)} ${y.toFixed(2)}`;
-    if (!seen.has(k)) (seen.add(k), out.push({ what: i.what, x, y }));
+    if (!seen.has(k)) (seen.add(k), out.push({ what: i.kind === 'other' ? `${i.what}, lying` : i.what, x, y }));
   }
   return out;
 }

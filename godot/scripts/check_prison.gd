@@ -31,6 +31,9 @@ func run(M, hero, dir: String) -> void:
 	NewFloor.on = true
 	var lay: String = M._arg("laying") if M._arg("laying") != "" else ("floor2v3" if M._arg("floor") == "2" else "floor1v4")
 	var on: String = "floor2" if M._arg("floor") == "2" else "floor1"
+	# (`--day=1`: by the morning, as after the ride up from floor 5)
+	if M._arg("day") == "1":
+		M.loot.morning = true
 	M.visit_keep = {"place": on, "seed": 4242, "layout": lay}
 	await M.go_to(on, "down")
 	await M._wait(1.0)
@@ -346,16 +349,15 @@ func _film2() -> void:
 	_quiet()
 	_mark("in")
 	await _for(2.2)
-	await _to(Vector2(12.8, 36.0), false)
-	await _for(0.5)
-	await _to(Vector2(29.0, 37.0), true, 17.0)
-	await _to(Vector2(33.0, 36.6), true, 5.0)
+	await _to(Vector2(20.5, 36.6), false)
+	await _to(Vector2(27.0, 37.0), true, 16.0)
+	await _to(Vector2(31.0, 36.6), true, 6.0)
 	_mark("edge")
 	_clear(Vector2(27, 77), 14.0)
-	_h.world = Vector2(22.4, 74.5)
-	await _for(0.5)
-	await _to(Vector2(31.4, 81.0), false)
-	await _for(2.6)
+	_h.world = Vector2(23.4, 72.5)
+	await _for(0.3)
+	await _to(Vector2(32.4, 82.0), false)
+	await _for(2.4)
 	_mark("second")
 	_clear(Vector2(113, 36), 15.0)
 	_pack(Vector2(112.5, 36.0), [["skeleton", 0, 0], ["skeleton", 1.8, 1.4], ["skeleton", -1.6, 2.0], ["skeleton", 0.6, 3.4], ["skeleton", 3.0, -1.6], ["archer", 5.2, 1.5], ["archer", 1.5, -5.0], ["skeleton", -0.8, -2.4]])
@@ -382,7 +384,7 @@ func _quiet() -> void:
 
 func _clear(at: Vector2, r: float) -> void:
 	for m in _m._monsters.list:
-		if is_instance_valid(m) and not m.boss and m.world.distance_to(at) < r and not m.has_meta("row"):
+		if is_instance_valid(m) and not m.boss and m.world.distance_to(at) < r and not m.held_in:
 			m.world = Vector2(76.5, 111.5) if at.distance_to(Vector2(76.5, 111.5)) > 30.0 else Vector2(6.0, 57.0)
 			m.state = "sleep"
 			m._place()

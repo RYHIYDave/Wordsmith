@@ -1383,6 +1383,13 @@ func lay_floor(main, cr: Dictionary) -> void:
 	_lay_pieces_floor()
 	_lay_gate()
 	_lay_dark()
+	# (floor 2 made solid under the open sky, yard_anew.gd: its row is dark, never black: the night blue of the yards round it, its stones lifted)
+	if M.look != null and M.look.anew != null:
+		dark.material.set_shader_parameter("dark_col", Color(0.085, 0.125, 0.25, 0.5))
+		floor_node.modulate = Color(1.5, 1.42, 1.3)
+		for n in row_nodes:
+			if is_instance_valid(n) and n is CanvasItem and not n.get_meta("gate", false):
+				n.modulate = Color(1.5, 1.42, 1.3)
 	for part in ["hallA", "hallB"]:
 		var r: Rect2i = rooms[part]
 		var ds: Array = []
