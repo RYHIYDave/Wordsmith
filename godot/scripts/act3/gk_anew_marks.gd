@@ -83,16 +83,26 @@ static func _stroke(c: CanvasItem, a: Vector2, b: Vector2, wide: float, hot: flo
 static func _score(c: CanvasItem, line: PackedVector2Array, k: float, hot: float, seed: int, long := 0.8, wide := 0.05) -> void:
 	if k <= 0.0 or line.size() < 2:
 		return
-	var L := 0.0
-	for i in range(1, line.size()):
-		L += line[i].distance_to(line[i - 1])
-	var n := maxi(1, roundi(L / long))
+	# (where each stroke goes, worked out once: `_mem`)
+	var key := hash([line[0], line[line.size() >> 1], line.size(), seed, 1])
+	if not _mem.has(key):
+		var L := 0.0
+		for i in range(1, line.size()):
+			L += line[i].distance_to(line[i - 1])
+		var m := maxi(1, roundi(L / long))
+		var all: Array = []
+		for j in m:
+			var u := (j + 0.16 * (_h(j, seed, 12) - 0.5)) / m
+			all.append([u, _along(line, L, maxf(0.0, u - 0.10 / m)), _along(line, L, minf(1.0, (j + 1.1) / m))])
+		_keep(key, all)
+	var strokes: Array = _mem[key]
+	var n := strokes.size()
 	for j in n:
-		var u0 := (j + 0.16 * (_h(j, seed, 12) - 0.5)) / n
+		var u0: float = strokes[j][0]
 		if u0 > k:
 			break
-		var a := _along(line, L, maxf(0.0, u0 - 0.10 / n))
-		var b := _along(line, L, minf(1.0, (j + 1.1) / n))
+		var a: Vector2 = strokes[j][1]
+		var b: Vector2 = strokes[j][2]
 		var born := clampf((k - u0) * n * 1.4, 0.0, 1.0)
 		var o := (b - a).normalized().orthogonal() * (_h(j, seed, 13) - 0.5) * 0.15
 		b = a.lerp(b, born) + o
@@ -102,6 +112,16 @@ static func _score(c: CanvasItem, line: PackedVector2Array, k: float, hot: float
 			for i in 3:
 				var s := _at(b, 2.0 + 9.0 * _h(j, i, 15))
 				_quad(c, s, s + Vector2(-5 + 4 * i, -4), s + Vector2(-4 + 5 * i, -6), s + Vector2(1, -1), HOT[5])
+
+
+## What was worked out for a mark that lies still, by its place: the last two dozen.
+static var _mem := {}
+
+
+static func _keep(key: int, what: Array) -> void:
+	if _mem.size() > 24:
+		_mem.clear()
+	_mem[key] = what
 
 
 static func _along(line: PackedVector2Array, L: float, u: float) -> Vector2:
@@ -125,6 +145,38 @@ static func _circle(m: Vector2, r: float, n: int, turn := 0.0) -> PackedVector2A
 static func _joints(c: CanvasItem, region: PackedVector2Array, k: float, hot: float, clock: float) -> void:
 	if k <= 0.0:
 		return
+	var key := hash([region[0], region[region.size() >> 1], region.size(), 2])
+	if not _mem.has(key):
+		_keep(key, _bed(region))
+	var bed: Array = _mem[key]
+	_poly(c, bed[0], Color(STONE[0], 0.2 * k + 0.1 * hot))
+	var col: Color = Color(HOT[1].lerp(HOT[3], hot), (0.5 + 0.4 * hot) * k)
+	var core: Color = Color(HOT[3].lerp(HOT[5], hot), k * _e(0.35, 0.9, hot))
+	var most := 0.12 + 0.5 * k
+	var dull := PackedVector2Array()
+	var bright := PackedVector2Array()
+	for q in bed[1]:
+		# (not every joint: broken, uneven; the more as it comes)
+		if q[0] > most:
+			continue
+		dull.append(q[1])
+		dull.append(q[2])
+		if core.a > 0.02 and q[0] < hot:
+			bright.append(q[3])
+			bright.append(q[4])
+	if dull.size() > 1:
+		c.draw_multiline(dull, col, 2.0)
+	if bright.size() > 1:
+		c.draw_multiline(bright, core, 2.0)
+	if hot > 0.05:
+		for q in bed[2]:
+			var h: float = q[1]
+			var up := absf(sin(clock * (26.0 + 30.0 * h) + h * 90.0)) * (1.0 + 6.0 * hot) * hot
+			_slab(c, q[0], 0.23, up, 0.0, 0.0, 0.8 * hot, false)
+
+
+## What of the hall's floor is inside `region`: its outline on the screen; the joints in it, each with its own chance and its hot middle; its loose stones.
+static func _bed(region: PackedVector2Array) -> Array:
 	var lo := region[0]
 	var hi := region[0]
 	for q in region:
@@ -135,9 +187,7 @@ static func _joints(c: CanvasItem, region: PackedVector2Array, k: float, hot: fl
 		dark.append(_at(q))
 	if dark[0].distance_to(dark[dark.size() - 1]) < 1.0:
 		dark.remove_at(dark.size() - 1)
-	_poly(c, dark, Color(STONE[0], 0.2 * k + 0.1 * hot))
-	var col: Color = Color(HOT[1].lerp(HOT[3], hot), (0.5 + 0.4 * hot) * k)
-	var core: Color = Color(HOT[3].lerp(HOT[5], hot), k * _e(0.35, 0.9, hot))
+	var lines: Array = []
 	for axis in 2:
 		# (the hall's flagstones are half a tile)
 		var from := ceilf(lo[axis] * 2.0) / 2.0
@@ -149,24 +199,21 @@ static func _joints(c: CanvasItem, region: PackedVector2Array, k: float, hot: fl
 					continue
 				var n := maxi(1, ceili(piece[0].distance_to(piece[1])))
 				for i in n:
-					# (not every joint: broken, uneven)
 					var h := _h(i + roundi(from * 6.0), axis + 5, 16)
-					if h > 0.12 + 0.5 * k:
+					if h > 0.62:
 						continue
 					var p := piece[0].lerp(piece[1], (i + 0.12 * h) / n)
 					var q := piece[0].lerp(piece[1], (i + 0.7 + 0.3 * h) / n)
-					c.draw_line(_at(p), _at(q), col, 2.0)
-					if core.a > 0.02 and h < hot:
-						c.draw_line(_at(p.lerp(q, 0.2)), _at(p.lerp(q, 0.75)), core, 2.0)
+					lines.append([h, _at(p), _at(q), _at(p.lerp(q, 0.2)), _at(p.lerp(q, 0.75))])
 			from += 0.5
-	if hot > 0.05:
-		for x in range(floori(lo.x * 2.0), ceili(hi.x * 2.0)):
-			for y in range(floori(lo.y * 2.0), ceili(hi.y * 2.0)):
-				var h := _h(x, y, 17)
-				if h > 0.17 or not Geometry2D.is_point_in_polygon(Vector2(x + 0.5, y + 0.5) / 2.0, region):
-					continue
-				var up := absf(sin(clock * (26.0 + 30.0 * h) + h * 90.0)) * (1.0 + 6.0 * hot) * hot
-				_slab(c, Vector2(x + 0.5, y + 0.5) / 2.0, 0.23, up, 0.0, 0.0, 0.8 * hot, false)
+	var loose: Array = []
+	for x in range(floori(lo.x * 2.0), ceili(hi.x * 2.0)):
+		for y in range(floori(lo.y * 2.0), ceili(hi.y * 2.0)):
+			var h := _h(x, y, 17)
+			var m := Vector2(x + 0.5, y + 0.5) / 2.0
+			if h <= 0.17 and Geometry2D.is_point_in_polygon(m, region):
+				loose.append([m, h])
+	return [dark, lines, loose]
 
 
 ## A FLAGSTONE lifted `z` and tipped (`tx`, `ty`), its worn top, its lit edge, its broken side; `glow`: what burns under it.
@@ -438,7 +485,9 @@ static func _weight(P, p: Dictionary) -> void:
 		var spin := t * 0.55 * (1.0 - hot * 0.5)
 		if k <= 0.0:
 			return
-		_joints(P, _circle(m, r, 40), k * (0.35 + 0.65 * hot), hot, P._clock)
+		# (it burns into the floor only where it has stopped)
+		if hot > 0.01:
+			_joints(P, _circle(m, r, 32), k * (0.35 + 0.65 * hot), hot, P._clock)
 		var n := 8
 		for i in n:
 			var a0 := spin + i * TAU / n
@@ -456,7 +505,7 @@ static func _weight(P, p: Dictionary) -> void:
 			var g: Color = HOT[2].lerp(HOT[3], minf(1.0, hot * 2.0)) if hot < 0.5 else HOT[3].lerp(HOT[5], hot * 2.0 - 1.0)
 			P.draw_line(_at(A), _at(C), Color(g, k), 2.0)
 			P.draw_line(_at(B), _at(C), Color(g, k * 0.8), 2.0)
-		_score(P, _circle(m, r * k, 40, spin), 1.0, hot, 21, 1.3, 0.065)
+		_score(P, _circle(m, r * k, 32, spin), 1.0, hot, 21, 1.3, 0.065)
 		return
 	var s := t - land
 	if s > 1.1:
@@ -490,26 +539,26 @@ static func _fog(P, p: Dictionary) -> void:
 		dark.append(_at(at + Vector2.from_angle(i * TAU / 26.0) * r * g * (0.8 + 0.2 * _h(i, 2, 72))))
 	_poly(P, dark, Color(ASH[0], 0.62 * a))
 	# (long low banks of it, one behind another, creeping past each other; the floor between them)
-	for i in 13:
+	for i in 9:
 		var u := fposmod(_h(i, 3, 72) + P._clock * (0.045 + 0.04 * _h(i, 4, 72)) * (1.0 if i % 2 else -1.0), 1.0)
-		var y := (float(i) / 12.0 - 0.5) * 1.72
+		var y := (float(i) / 8.0 - 0.5) * 1.66 + 0.1 * (_h(i, 7, 72) - 0.5)
 		var half := sqrt(maxf(0.0, 1.0 - y * y))
 		var m := _at(at) + Vector2((u - 0.5) * 1.5 * half * r * 45.0, y * r * 22.6) * g
 		var L := r * 45.0 * half * (0.34 + 0.3 * _h(i, 5, 72)) * g
 		var show := a * smoothstep(0.0, 0.18, u) * smoothstep(1.0, 0.82, u)
 		if L < 4.0 or show <= 0.02:
 			continue
-		var tall := 6.0 + 7.0 * _h(i, 6, 72)
+		var tall := 8.0 + 13.0 * _h(i, 6, 72)
 		var n := 7
 		for k in n:
 			var x0 := lerpf(-L, L, float(k) / n)
 			var x1 := lerpf(-L, L, float(k + 1) / n)
 			var t0 := tall * pow(sin(PI * (0.04 + 0.92 * k / n)), 0.7) * (0.6 + 0.4 * _h(i, k, 73))
 			var t1 := tall * pow(sin(PI * (0.04 + 0.92 * (k + 1) / n)), 0.7) * (0.6 + 0.4 * _h(i, k + 1, 73))
-			_quad(P, m + Vector2(x0, 2), m + Vector2(x1, 2), m + Vector2(x1 + 3, -t1), m + Vector2(x0 + 3, -t0), Color(ASH[2 if i % 3 else 1], 0.78 * show))
-			_quad(P, m + Vector2(x0 + 2, -t0 * 0.55), m + Vector2(x1 + 2, -t1 * 0.7), m + Vector2(x1 + 3, -t1), m + Vector2(x0 + 3, -t0), Color(ASH[3], 0.8 * show))
-			if _h(i, k, 74) > 0.35:
-				P.draw_line(m + Vector2(x0 + 3, -t0), m + Vector2(x1 + 3, -t1), Color(ASH[4], 0.85 * show), 2.0)
+			_quad(P, m + Vector2(x0, 2), m + Vector2(x1, 2), m + Vector2(x1 + 3, -t1), m + Vector2(x0 + 3, -t0), Color(ASH[2 if i % 3 else 1], 0.62 * show))
+			_quad(P, m + Vector2(x0 + 2, -t0 * 0.55), m + Vector2(x1 + 2, -t1 * 0.7), m + Vector2(x1 + 3, -t1), m + Vector2(x0 + 3, -t0), Color(ASH[3], 0.5 * show))
+			if _h(i, k, 74) > 0.72:
+				P.draw_line(m + Vector2(x0 + 3, -t0), m + Vector2(x1 + 3, -t1), Color(ASH[4], 0.6 * show), 2.0)
 
 
 ## THE HUSH'S REACH: four long scratches of its fingers down the floor, as wide as its arms catch, running out from it.
@@ -781,9 +830,9 @@ static func _arms(P, c: CanvasItem, p: Dictionary) -> void:
 	for side in [1.0, -1.0]:
 		var a: Vector2 = s0 + o * 5.0 * side
 		var b: Vector2 = s1 + o * 8.0 * side
-		var bow: Vector2 = (o * (10.0 + 4.0 * sin(P._clock * 17.0 + side)) + Vector2(0, -8)) * (1.0 if side > 0.0 else 0.35)
+		var bow: Vector2 = (o * (17.0 + 6.0 * sin(P._clock * 17.0 + side)) + Vector2(0, -8)) * (1.0 if side > 0.0 else 0.35)
 		var pts: Array[Vector2] = [a, a.lerp(b, 0.3) + bow * 0.9, a.lerp(b, 0.52) + bow * 0.5, a.lerp(b, 0.8) + bow * 0.55, b]
-		var w: Array[float] = [4.0, 3.0, 4.4, 2.6, 2.4]
+		var w: Array[float] = [6.0, 4.0, 6.4, 3.6, 4.2]
 		for i in 4:
 			var n := (pts[i + 1] - pts[i]).normalized().orthogonal()
 			if n.y > 0.0:
@@ -802,8 +851,8 @@ static func _arms(P, c: CanvasItem, p: Dictionary) -> void:
 		for j in 4:
 			var sp := (j - 1.5) * 0.36
 			var g: Vector2 = f.rotated(sp * (0.35 if done else 1.0))
-			var k0: Vector2 = b + fo * (j - 1.5) * 2.4
-			var k1: Vector2 = k0 + g * 10.0
-			var k2: Vector2 = k1 + g.rotated((-0.9 if j < 2 else 0.9) * (1.0 if done else 0.25)) * 9.0
-			_shard(c, k0, k1 + g * 2.0, 2.4, ASH[3])
-			_shard(c, k1, k2, 2.0, ASH[4])
+			var k0: Vector2 = b + fo * (j - 1.5) * 3.4
+			var k1: Vector2 = k0 + g * 13.0
+			var k2: Vector2 = k1 + g.rotated((-0.9 if j < 2 else 0.9) * (1.0 if done else 0.25)) * 12.0
+			_shard(c, k0, k1 + g * 2.0, 3.4, ASH[3])
+			_shard(c, k1, k2, 2.8, ASH[4])

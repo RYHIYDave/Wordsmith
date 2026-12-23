@@ -433,7 +433,7 @@ export function solidOf(fr: KaFrame): { b: Solid7 } {
       // (round his back above; flat on the stones below)
       const low = clamp((16 - c[2]) / 12), wrap = (i === 0 ? 9 : Math.max(3, 15 - 0.6 * i)) * (1 - low);
       // (four or five great folds, none like the next, one running into another lower down)
-      const w1 = Math.sin(u * 7.3 + 0.9 + i * 0.055) + 0.75 * Math.sin(u * 12.1 + 2.6 - i * 0.08) + 0.4 * (hash(j, 1, 53) - 0.5), fold = half(MANTLE.fold, i) * w1;
+      const w1 = Math.sin(u * 7.3 + 0.9 + i * 0.055) + 0.75 * Math.sin(u * 12.1 + 2.6 - i * 0.08) + 0.4 * (hash(j, 1, 53) - 0.5), fold = Math.max(-half(MANTLE.fold, i) * w1 < 0 ? -9 : i < 9 ? -0.8 : -4, half(MANTLE.fold, i) * w1);
       let p = at3(c, ls[i], u * half(MANTLE.wide, i), N[i], fold - wrap * u * u * (0.7 + 0.3 * u * u));
       if (low > 0) p = add(p, [0, 0, low * (1.6 + 1.7 * w1 + 1.6 * hash(j, i, 54))]);
       void e;
@@ -444,8 +444,8 @@ export function solidOf(fr: KaFrame): { b: Solid7 } {
     rows.push(rows[n - 1].map((p, j) => { const d = norm(sub(p, rows[n - 2][j])), q = at3(p, d, 3 + 7 * hash(j, 9, 55)); return [q[0], q[1], Math.max(0.7, q[2])] as V3; }));
     const swan = b.stuff({ ramp: VELVET, gain: 1.5, lift: -0.1, paint: (u, v, t) => {
       // the swan, wings raised, as wide as his shoulders
-      const a = (v - 0.5) / 0.27, q = (0.36 - u) / 0.14;
-      if (Math.abs(a) < 1.02 && Math.abs(q) < 1.02 && royalSwan(-a, q)) return [M.gold, clamp(t + 1, 2, 6)];
+      const a = (v - 0.5) / 0.36, q = (0.35 - u) / 0.17;
+      if (Math.abs(a) < 1.02 && Math.abs(q) < 1.02 && royalSwan(-a, q)) return [M.gold, clamp(t + 2, 4, 6)];
       if (v < 0.03 || v > 0.97) return [M.gold, clamp(t, 1, 5)];
       return hash(Math.floor(u * 40), Math.floor(v * 30), 57) > 0.9 ? -1 : 0;
     } });

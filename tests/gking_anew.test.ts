@@ -25,6 +25,7 @@ test('neither his feet nor what is seen of his sword go under the stones', () =>
 test('both his hands are on the hilt as he heaves it up and drives it in', () => {
   for (let i = 19; i <= 52; i++) { const g = stoodAt(KA_MOVES.decree, i / 30); assert.ok(len(sub(g.s.handL, g.s.handR)) < 9.5, `${i}: ${len(sub(g.s.handL, g.s.handR)).toFixed(1)} apart`); }
 });
+test('what stands for a picture is painted', () => { for (const l of KA_LISTS) for (let i = 0; i < KA_MOVES[l].n; i++) { const j = shownAs(KA_MOVES[l], i); assert.equal(shownAs(KA_MOVES[l], j), j, `${l} ${i}`); } });
 test('the blow\'s own pictures are painted each for itself', () => {
   for (const [l, a, b] of [['attack', 23, 50], ['decree', 37, 44], ['weight', 119, 126], ['curtains', 30, 38]] as const) for (let i = a; i <= b; i++) assert.equal(shownAs(KA_MOVES[l], i), i, `${l} ${i}`);
 });

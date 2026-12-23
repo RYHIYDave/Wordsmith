@@ -522,7 +522,7 @@ export function hangsOf(m: KaMove, at0?: (t: number) => Stood, key = '', ground:
   /** Where its two fastened rings are: behind his neck, and over the hump. */
   const root = (n: Now): [V3, V3] => {
     const b = norm([-n.uf[0], -n.uf[1], 0], [-1, 0, 0]);
-    return [at3(at3(n.neck, b, 6), [0, 0, 1], 6), at3(at3(n.neck, n.uf, -21), n.uu, -6)];
+    return [at3(at3(n.neck, b, 6), [0, 0, 1], 6), at3(at3(n.neck, n.uf, -23.5), n.uu, -5)];
   };
   const n0 = now(m.loop ? 0 : 0), r0 = root(n0);
   let P: V3[] = [r0[0], r0[1]];
@@ -550,7 +550,7 @@ export function hangsOf(m: KaMove, at0?: (t: number) => Stood, key = '', ground:
       const lie = q.uu[2] < 0.25;
       if (!lie) {
         const c = z > s.pelvis[2] ? lerp3(s.pelvis, s.neck, clamp((z - s.pelvis[2]) / Math.max(1, s.neck[2] - s.pelvis[2]))) : (() => { const l = legAt(s, 'L', z), r = legAt(s, 'R', z); return dot(l, bf) > dot(r, bf) ? l : r; })();
-        const need = z > s.pelvis[2] - 6 ? 21 : z > 16 ? 15 : 9, have2 = dot(sub(N[i], add(c, off)), bf);
+        const need = z > s.pelvis[2] - 6 ? 24 : z > 16 ? 16 : 9, have2 = dot(sub(N[i], add(c, off)), bf);
         if (have2 < need) { const by = (need - have2) * 0.12 * ramp(q.uu[2], 0.2, 0.55); N[i] = at3(N[i], bf, by); P[i] = at3(P[i], bf, by * 0.92); }
       } else {
         // (he lies: it lies on him)
@@ -593,7 +593,8 @@ export function shownAs(m: { fps: number; n: number; slow?: Slow }, i: number): 
   if (i === m.n - 1) return i;
   for (const [a, b, every] of m.slow ?? []) {
     const i0 = Math.ceil(a * m.fps - 1e-6), i1 = Math.floor(b * m.fps + 1e-6), k = every ?? 2;
-    if (i >= i0 && i <= i1) return i0 + Math.floor((i - i0) / k) * k;
+    // (where two stretches meet: the picture that stands for the one that stands for it)
+    if (i >= i0 && i <= i1) { const j = i0 + Math.floor((i - i0) / k) * k; return j === i ? i : shownAs(m, j); }
   }
   return i;
 }
