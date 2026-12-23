@@ -106,6 +106,7 @@ export function paintRangerAnew(s: Skeleton, q: Posed, side: RuSide, B: Build, a
   // (HIS MOUSTACHE, the thing to know him by: darker than any side of his face, in the light and out of it)
   const tash = b.stuff({ ramp: TASH, bold: 2.2, gain: 0.8 });
   const skin = b.stuff({ ramp: FACE, lift: 0.21, gain: 0.85, least: 2 });
+  const chin = b.stuff({ ramp: FACE, lift: 0.36, gain: 0.7, least: 3 });
   const wood = b.stuff({ ramp: BOWWOOD, bold: 1.8, lift: 0.05, least: 2 });
   const ash = b.stuff({ ramp: ASH, lift: 0.03, bold: 1.6 });
   const steel = b.stuff({ ramp: STEEL, gain: 1.4, gloss: 0.9, shine: 2, bold: 1.4 });
@@ -269,8 +270,8 @@ export function paintRangerAnew(s: Skeleton, q: Posed, side: RuSide, B: Build, a
 
   // ---- THE NECKERCHIEF: rolled round his neck, knotted at his right, its corner folded down on his chest ----
   {
-    const c = add(s.neck, add(mul(cf, 0.35), mul(cu, -0.2)));
-    const r = (z: number, o: number, sag: number): V3[] => ring(add(c, mul(cu, z)), mul(cf, 2.4 + o), mul(cl, 2.7 + o), 12, undefined, 15).map((p) => add(p, mul(cu, -sag * Math.max(0, dot(norm(sub(p, c)), cf)))));
+    const c = add(s.neck, add(mul(cf, 0.35), mul(cu, -0.95)));
+    const r = (z: number, o: number, sag: number): V3[] => ring(add(c, mul(cu, z)), mul(cf, 3.0 + o), mul(cl, 3.3 + o), 12, undefined, 15).map((p) => add(p, mul(cu, -sag * Math.max(0, dot(norm(sub(p, c)), cf)))));
     b.loft('kerchief', pink, [r(1.3, -0.4, 0.5), r(1.0, 0.55, 0.8), r(-0.2, 1.35, 1.1), r(-1.2, 1.1, 1.2), r(-1.5, 0.2, 1.0)], { dk: (_, j) => (j % 3 === 1 ? -0.1 : 0) });
     const f = onBody(6.7, 0, 1.3);
     const lft = onBody(6.9, 42, 0.9), rgt = onBody(6.9, -42, 0.9), tip = onBody(4.9, -6, 0.9);
@@ -414,7 +415,7 @@ export function paintRangerAnew(s: Skeleton, q: Posed, side: RuSide, B: Build, a
   const [ff, fl, fu] = s.face;
   const R: V3 = [B.headR[0] * HEAD_K, B.headR[1] * HEAD_K, B.headR[2] * HEAD_K];
   const HC = add(s.head, mul(fu, HEAD_UP));
-  b.loft('neck', skin, along([{ p: add(s.neck, mul(cu, -0.8)), x: 2.0, y: 2.0 }, { p: add(HC, mul(fu, -R[2] * 0.5)), x: 1.9, y: 1.9 }], cf, 8, 22.5));
+  b.loft('neck', chin, along([{ p: add(s.neck, mul(cu, -0.8)), x: 2.0, y: 2.0 }, { p: add(HC, mul(fu, -R[2] * 0.5)), x: 1.9, y: 1.9 }], cf, 8, 22.5));
   // (his face is turned a little toward whoever looks, as the game has always turned it: a third of the way now, for it is a whole face)
   const eyes = eyesToward(st, s);
   const turn = ((eyes[0] + eyes[1]) / 2) * 0.55 * D;
@@ -434,9 +435,12 @@ export function paintRangerAnew(s: Skeleton, q: Posed, side: RuSide, B: Build, a
       [-0.95, [[0.78, 0], [0.7, 0.22], [0.5, 0.36], [0.15, 0.46], [-0.15, 0.4], [-0.3, 0.2], [-0.35, 0]]],
       [-1.0, [[0.4, 0], [0.36, 0.1], [0.28, 0.16], [0.1, 0.2], [-0.1, 0.2], [-0.15, 0.1], [-0.2, 0]]],
     ];
-    b.loft('face', skin, H.map(([u, r]) => [...r.map(([f, l]) => at(f, l, u)), ...r.slice(1, 6).reverse().map(([f, l]) => at(f, -l, u))]), { cap: [true, true] });
+    const faceRings = H.map(([u, r]) => [...r.map(([f, l]) => at(f, l, u)), ...r.slice(1, 6).reverse().map(([f, l]) => at(f, -l, u))]);
+    b.loft('face', skin, faceRings.slice(0, 6), { cap: [true, false] });
+    // (his chin, bare under the moustache: its shadow lies on it only softly, so that it is seen as skin)
+    b.loft('face', chin, faceRings.slice(5), { cap: [false, true] });
     // (the nose: a ridge and two sides, its foot turned under)
-    const br = at(0.9, 0, 0.14), tip = at(1.3, 0, -0.2), wl = at(0.88, 0.24, -0.24), wr = at(0.88, -0.24, -0.24), under = at(0.92, 0, -0.32);
+    const br = at(0.9, 0, 0.14), tip = at(1.3, 0, -0.12), wl = at(0.88, 0.24, -0.16), wr = at(0.88, -0.24, -0.16), under = at(0.92, 0, -0.24);
     b.tri('face', skin, br, wl, tip, 0.03);
     b.tri('face', skin, br, tip, wr, 0.03);
     b.tri('face', skin, tip, wl, under, -0.05);
@@ -449,9 +453,12 @@ export function paintRangerAnew(s: Skeleton, q: Posed, side: RuSide, B: Build, a
       return at(Math.cos(a) * (1 + o) - 0.02, Math.sin(a) * (0.95 + o), u - (ragged ? lock[j] : 0) - (ragged ? 0.12 * Math.max(0, -Math.cos(a)) : 0));
     });
     b.loft('hair', hair, [hs(0.7, 0.02, 0), hs(0.35, 0.13, 0), hs(-0.1, 0.15, 0), hs(-0.42, 0.06, 1)], { open: true, dk: (_, j) => (j % 2 ? -0.07 : 0.05) });
-    // HIS MOUSTACHE: two full wings from under the nose, broad across his lip and past the corners of his mouth, their ends down
-    for (const k of [1, -1]) b.loft('tash', tash, along([{ p: at(1.1, k * 0.0, -0.4), x: 1.15, y: 0.95 }, { p: at(1.1, k * 0.34, -0.45), x: 1.3, y: 1.0 }, { p: at(0.95, k * 0.64, -0.54), x: 1.1, y: 0.8 }, { p: at(0.78, k * 0.8, -0.84), x: 0.5, y: 0.4 }], fu, 6), { cap: [true, true] });
+    // HIS MOUSTACHE, not a beard: two wings from close under the nose, two dots deep, their ends hanging a little past the corners of his
+    // mouth; under it his mouth's line and a bare lit chin, his cheeks and jaw bare (the owner's pick: “10 for ranger but a brown mustache”)
+    for (const k of [1, -1]) b.loft('tash', tash, along([{ p: at(1.08, 0, -0.27), x: 0.85, y: 0.8 }, { p: at(1.06, k * 0.36, -0.31), x: 0.95, y: 0.8 }, { p: at(0.96, k * 0.56, -0.38), x: 0.8, y: 0.65 }, { p: at(0.88, k * 0.68, -0.58), x: 0.4, y: 0.35 }], fu, 6), { cap: [true, true] });
     for (const k of [1, -1]) b.loft('brow', hair, along([{ p: at(1.0, k * 0.16, 0.2), x: 0.4, y: 0.4 }, { p: at(0.94, k * 0.5, 0.27), x: 0.42, y: 0.4 }, { p: at(0.76, k * 0.74, 0.2), x: 0.2, y: 0.2 }], fu, 4), { cap: [true, true], dk: () => -0.14 });
+    // (his mouth: a short dark line in the skin under the moustache)
+    for (const k of [0, 1]) b.dot(at(0.9, 0, -0.74), skin, 2, 'face', k);
     for (const k of [1, -1]) {
       const e = at(0.84, k * 0.42, 0.04);
       if (dot(sub(e, HC), eye) > 0.4) b.dot(e, hair, 0, 'face');
