@@ -5,7 +5,8 @@
 ##   `--what=ails`   burning, poisoned, chilled, tinted by a word, cut off by a block: none lays a box over him
 ##   `--what=rules`  his numbers, his blow's reach and moment, his irons', as counted in the running game: TKANEW lines
 ##   `--what=hands`  how deadly he is: `--hand=fair` steps out of what he sees, half of it late; `--hand=never` never does. Six heroes, twice each
-##   `--what=fight`  a real fight, the hero played: `--secs=60`. The film's; prints TKFIGHT lines
+##   `--what=fight`  a real fight, the hero played: `--secs=60`. Prints TKFIGHT lines. The film's: `--frames=<dir>` keeps every
+##     picture as the phone shows it, by its number, the sound from --write-movie (30 a second, from picture 0)
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
@@ -140,6 +141,9 @@ func _put(rel: Vector2) -> void:
 func _frame() -> void:
 	await M.get_tree().process_frame
 	M.loot.offer = ""
+	if M._arg("frames") != "":
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), Engine.get_process_frames()], 0.95)
 
 
 func _look() -> void:
