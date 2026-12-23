@@ -6,7 +6,7 @@
 ##   strength  him and the Warrior, the same gear and attributes, by the same player: one enemy, a pack, a horde, at levels 2, 10, 20
 ##   cards     each of his twenty talents alone: what its card says, and what the game does (docs/audit/2026-12-23/demon-tree/CARDS.md)
 ##   boss      the real boss of `--floor=6` or 10, with `--who=<warrior|beast|damnation|bonfire>`: how long, and what it took from him
-##   floor     that whole floor, from its first hall to its boss dead, on his own feet and his own life
+##   floor     that whole floor, from its first hall to its boss dead, on his own feet, unhurt
 ##   tour      his tree in play, a scene a run (--scene=1 to 5, with --write-movie; docs/audit/2026-12-23/demon-tree/his_tree.mp4)
 ##   tree      his tree as the phone shows it; a point spent and taken back; his tree kept in a saved game
 ##   hot       two frames: one enemy alone, burning hot; a horde, with the one number for all its Burn
@@ -820,6 +820,8 @@ func _real_boss() -> void:
 func _whole_floor() -> void:
 	var n_f := int(str(M._arg("floor")))
 	var who := await _one_of(n_f)
+	# (nothing hurts him: a player who never steps aside dies of the first big pack, whichever hero he is; only the time is told)
+	h.unhurt = true
 	var mons = M._monsters
 	var first: int = mons.list.filter(func(m): return is_instance_valid(m) and not m.dead).size()
 	var t := 0.0
@@ -828,6 +830,9 @@ func _whole_floor() -> void:
 	var stuck := 0.0
 	var was: Vector2 = h.world
 	var bossed := false
+	# (those no way on foot leads to, left)
+	var far_off := {}
+	var told := 0.0
 	_last_life = h.life
 	while t < 600.0:
 		var live: Array = mons.list.filter(func(m): return is_instance_valid(m) and not m.dead and not mons.shut_in(m))
@@ -835,13 +840,23 @@ func _whole_floor() -> void:
 		if not boss_there and live.is_empty() or (bossed and not boss_there):
 			break
 		bossed = bossed or boss_there
+		live = live.filter(func(m): return not far_off.has(m.get_instance_id()))
 		var near: Array = live.filter(func(m): return m.world.distance_to(h.world) < 9.0 and mons.sees(h.world, m.world))
 		again -= M.get_process_delta_time()
 		if h.scene_pace > 0.0:
 			_walk(Vector2.ZERO)
-		elif not near.is_empty():
+		elif not near.is_empty() and stuck < 2.0:
 			_play(near)
-			again = 0.0
+			# (by the floor's own way to the nearest, not straight at it over a gap)
+			near.sort_custom(func(a, b): return a.world.distance_squared_to(h.world) < b.world.distance_squared_to(h.world))
+			if near[0].world.distance_to(h.world) - near[0].r > 2.0:
+				if again <= 0.0:
+					again = 0.4
+					field = mons.flow_to(near[0].world)
+				if field[floori(h.world.y) * M.map.w + floori(h.world.x)] >= 0:
+					_walk(mons.flow_dir(h.world, field))
+				else:
+					far_off[near[0].get_instance_id()] = true
 		else:
 			if again <= 0.0:
 				again = 0.6
@@ -858,21 +873,27 @@ func _whole_floor() -> void:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
 		_keep_alive()
-		# (held at a corner: a step to a side)
-		if near.is_empty() and h.world.distance_to(was) < 0.02 and h.scene_pace <= 0.0:
+		# (held at a corner, no enemy in his reach: a step to a side)
+		var idle: bool = near.is_empty() or near[0].world.distance_to(h.world) - near[0].r > 2.6
+		if idle and h.world.distance_to(was) < 0.02 and h.scene_pace <= 0.0:
 			stuck += M.get_process_delta_time()
 			if stuck > 1.5:
+				if not near.is_empty():
+					far_off[near[0].get_instance_id()] = true
 				for k in 20:
 					_walk(Vector2.RIGHT.rotated(t * 7.0))
 					await M.get_tree().process_frame
 				stuck = 0.0
 		else:
 			stuck = 0.0
+		if t > told + 100.0:
+			told = t
+			_say("FLOOR at %.0f s: %d left, he at %s" % [t, live.size(), str(h.world.round())])
 		was = h.world
 	_walk(Vector2.ZERO)
 	var left: int = mons.list.filter(func(m): return is_instance_valid(m) and not m.dead).size()
-	_say("FLOOR %d, level %d, %s: %.0f s, %d of its %d left, its boss %s; it took %.1f lives of him" % [n_f, M.loot.level, who, t, left, first,
-		"dead" if bossed and not mons.list.any(func(m): return is_instance_valid(m) and m.boss and not m.dead) else "not", _lost / h.max_life])
+	_say("FLOOR %d, level %d, %s: %.0f s, %d of its %d left, its boss %s" % [n_f, M.loot.level, who, t, left, first,
+		"dead" if bossed and not mons.list.any(func(m): return is_instance_valid(m) and m.boss and not m.dead) else "not"])
 
 
 # --- the cards ---
