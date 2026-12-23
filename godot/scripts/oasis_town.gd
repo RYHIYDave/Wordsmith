@@ -175,6 +175,9 @@ func begin() -> void:
 		m.held_in = true
 		if _packs[id]["how"] == "under":
 			m.set_meta("row_hidden", true)
+	# (THE DESERT'S OWN MONSTERS, behind its switch: the ovens its lizards sleep in, the imps on the lamp strings: townfolk/fx.gd)
+	if preload("res://scripts/townfolk/deal.gd").here:
+		preload("res://scripts/townfolk/fx.gd").of(monsters).settle(self)
 	_stream(true)
 
 

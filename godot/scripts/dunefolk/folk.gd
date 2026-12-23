@@ -33,8 +33,18 @@ const FPS := 30.0
 static var _info = null
 
 
+## THE OASIS TOWN'S KINDS (the desert's third floor): townfolk/deal.gd deals them out, town.gd is what they share.
+const Town := preload("res://scripts/townfolk/deal.gd")
+
+
 static func is_one(kind: String) -> bool:
-	return OWN.has(kind)
+	return OWN.has(kind) or Town.is_one(kind)
+
+
+## A floor's monsters as they are laid: the town's dealt anew (`path` its file), any other's as they stand in it.
+static func dealt(mgr, data: Dictionary, path: String) -> Array:
+	Town.here = ON and Town.is_town(path)
+	return Town.dealt(mgr, data, as_one) if Town.here else data["monsters"]
 
 
 ## The figures' lists as baked: {dune_jackal: {sides, lists}, ...}.
@@ -42,12 +52,13 @@ static func info() -> Dictionary:
 	if _info == null:
 		_info = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/lists.json"))
 		_info.merge(JSON.parse_string(FileAccess.get_file_as_string(CANYON_DIR + "/lists.json")))
+		_info.merge(JSON.parse_string(FileAccess.get_file_as_string(Town.DIR + "/lists.json")))
 	return _info
 
 
 ## The folder its pictures are in.
 static func dir_of(kind: String) -> String:
-	return CANYON_DIR if kind.begins_with("canyon_") else DIR
+	return CANYON_DIR if kind.begins_with("canyon_") else (Town.DIR if Town.is_one(kind) else DIR)
 
 
 ## A monster of a floor's file (`path`) as this floor has it: one of the six in its stand-in's place, on the dunes only.
@@ -60,7 +71,7 @@ static func dress(m: Dictionary, path: String, defs: Dictionary) -> Dictionary:
 
 
 static func as_one(m: Dictionary, kind: String, defs: Dictionary) -> Dictionary:
-	var W: Dictionary = OWN[kind]
+	var W: Dictionary = OWN[kind] if OWN.has(kind) else Town.OWN[kind]
 	if not defs.has(kind):
 		var D: Dictionary = (defs[m["kind"]] as Dictionary).duplicate(true)
 		D["kind"] = kind

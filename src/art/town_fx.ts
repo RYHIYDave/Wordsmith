@@ -3,14 +3,15 @@
 //   flame   a patch of fire on the floor (the strip a burning imp leaves is many of these)
 //   gob     the camel's spit in the air; splat: where it lands, and lies
 //   stamp   the ring of grit and the cracked stone under an iron foot; puff: dust, broken dots
+//   oven    a bread oven of clay, its mouth full of embers, and in them the eyes of who sleeps there
 //   burst   a blow landing: torn sparks of the enemy's fire
 import { Px } from '../engine/px';
 import type { V3 } from './skeleton';
 import { Sculpt, draw } from '../dev/sculpt';
-import type { Drawn } from '../dev/sculpt';
-import { Fig, TAU, hash } from './desert_kit';
+import type { Drawn, Hit } from '../dev/sculpt';
+import { Fig, TAU, crack, hash } from './desert_kit';
 import { dot } from './desert_show';
-import { FIRE, fire } from './town_kit';
+import { COAL, EMBER, FIRE, SOOT, fire } from './town_kit';
 import { ember } from './town_imp';
 
 const bare = (w: number, h: number, ax: number, ay: number): Drawn => draw(new Sculpt(), 'front', ax, ay, { w, h }, undefined, null);
@@ -27,6 +28,26 @@ function wet(px: Px, x: number, y: number, rx: number, ry: number, s: number): v
     dot(px, x + i, y + j, SPIT[r > 0.82 ? 0 : l > 0.62 ? 4 : l > 0.2 ? 3 : l > -0.3 ? 2 : 1]);
   }
 }
+function leaning(f: number, s: number): Px {
+  const d = bare(60, 70, 30, 54);
+  const T = [[-6, 9, 5], [1, 32, 7], [8, 13, 5.4]] as const;
+  fire(d, new Fig(45), T.map(([x, up, w], i) => ({ at: [x * 0.8 * s, x * 0.8 * s, 0] as V3, way: [s * (7 + up * 0.42 + 5 * hash(i, f, 21)), -up * (0.75 + 0.4 * hash(i, f, 22))] as const, w, seed: i * 4 + 9 + s, bend: 0.3 * s })), f / 9 + s * 0.2, { near: 1 });
+  return d.px;
+}
+const CLAY = ['#4a2838', '#7c4640', '#b4724c', '#d89c64', '#f0c68c'] as const;
+function oven(f: number): Px {
+  const g = new Fig(0);
+  const mouth = (p: V3): number => Math.hypot(p[1] / 11, (p[2] - 7) / 12);
+  const clay = g.sc.mat({ ramp: CLAY, crease: 0.4, paint: (h: Hit) => { const p = g.own(h); if (p[0] > 8) { const m = mouth(p); if (m < 1) return p[2] < 6.5 + 2.6 * hash(Math.round(p[1]), 3, 5) ? FIRE[(hash(Math.round(p[1]), Math.round(p[2]), 7 + f) * 3.4 + (p[2] < 4 ? 1 : 0)) | 0] : SOOT[p[2] < 12 ? 2 : 0]; if (m < 1.22) return CLAY[h.tone > 1 ? 4 : 3]; if (m < 1.7 && p[2] > 14 && hash(Math.round(p[1]), Math.round(p[2]), 4) < 0.6) return SOOT[3]; } return crack(p, 13) < 0.24 ? CLAY[0] : null; } });
+  const ash = g.sc.mat({ ramp: SOOT, crease: 0, paint: (h: Hit) => { const p = g.own(h); const n = hash(Math.round(p[0]), Math.round(p[1]), 9); return n > 0.93 ? FIRE[1 + ((f + Math.round(p[0])) & 1)] : n > 0.8 ? COAL[3] : n > 0.5 ? SOOT[3] : null; } });
+  g.ell(clay, 'dome', [0, 0, 8], [26, 26, 29], 0.1);
+  g.cone(clay, 'neck', [-3, 0, 34], [-3, 0, 42], 6.5, 5.2, 2);
+  g.ell(ash, 'ash', [33, 0, 0], [17, 19, 2.2], 0.1);
+  const d = draw(g.sc, 'front', 60, 74, { w: 120, h: 110 }, undefined, null);
+  // (two of them looking out)
+  for (const [x, y] of [[-6, 0], [3, -2]] as const) if ((f + (x < 0 ? 0 : 3)) % 8 !== 0) { dot(d.px, 60 + x, 74 + 8 + y - 6, FIRE[4], 1); dot(d.px, 60 + x + 4, 74 + 8 + y - 6, FIRE[4], 1); }
+  return d.px;
+}
 export const TOWN_FX: Record<string, Fx> = {
   ember: { w: 80, h: 80, ax: 40, ay: 40, frames: 4, loop: true, step: 2, paint: (f) => ember([1, 0], f * 0.13).px },
   flame: { w: 60, h: 70, ax: 30, ay: 54, frames: 6, loop: true, step: 3, paint: (f) => {
@@ -36,6 +57,9 @@ export const TOWN_FX: Record<string, Fx> = {
     fire(d, g, [-10, -5, 0, 5, 10].map((x, i) => ({ at: [x * 0.8, x * 0.8, 0] as V3, way: [(hash(i, 1, 4) - 0.6) * 10, -(26 - Math.abs(x) * 1.3) * (0.7 + 0.5 * hash(i, f, 5))] as const, w: 6.6 - Math.abs(x) * 0.22, seed: i * 3 + 1 })), f / 9, { near: 1 });
     return d.px;
   } },
+  // (one tall tongue leaning hard over, a low one behind it; and the same the other way: no two alike in a row)
+  lean: { w: 60, h: 70, ax: 30, ay: 54, frames: 6, loop: true, step: 3, paint: (f) => leaning(f, 1) },
+  leant: { w: 60, h: 70, ax: 30, ay: 54, frames: 6, loop: true, step: 3, paint: (f) => leaning(f, -1) },
   // (and a small one, torn off to a side: a strip is made of both)
   lick: { w: 60, h: 60, ax: 30, ay: 48, frames: 6, loop: true, step: 3, paint: (f) => {
     const d = bare(60, 60, 30, 48);
@@ -43,6 +67,7 @@ export const TOWN_FX: Record<string, Fx> = {
     fire(d, g, [-13, -6, 3, 12].map((x, i) => ({ at: [x * 0.8 + (i % 2) * 3, x * 0.8 - (i % 2) * 3, 0] as V3, way: [-3 + (hash(i, 1, 14) - 0.5) * 12, -(6 + 11 * hash(i, f, 15))] as const, w: 3.2 + 1.8 * hash(i, 2, 14), seed: i * 5 + 2 })), f / 9 + 0.4, { near: 1, heat: 0.86 });
     return d.px;
   } },
+  oven: { w: 120, h: 110, ax: 60, ay: 74, frames: 8, loop: true, step: 7, paint: oven },
   gob: { w: 40, h: 40, ax: 20, ay: 20, frames: 4, loop: true, step: 2, paint: (f) => { const px = new Px(40, 40); wet(px, 22, 20, 6.5, 5, f * 1.6); wet(px, 13 - (f % 2), 21 + (f % 3) - 1, 3.4, 2.4, f); wet(px, 7, 20 + (f % 2), 1.8, 1.4, f + 2); return px; } },
   splat: { w: 100, h: 60, ax: 50, ay: 34, frames: 8, loop: false, step: 2, paint: (f) => {
     const px = new Px(100, 60);

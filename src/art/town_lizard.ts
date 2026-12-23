@@ -92,8 +92,11 @@ export function lizard(yaw: number, pose: Partial<LzPose> = {}, C: Canvas = LZ_C
   const H = headOf(Q);
   /** How hot it is so far along it (0 the jaw, 1 the tail's end). */
   const hot = (k: number): number => Math.max(0, Math.min(1, (k - 1 + Q.lit * 1.25) * 5)) * (Q.out > 0 ? Math.max(0, Math.min(1, (1 - k - Q.out * 1.35 + 0.35) * 4)) : 1);
+  // (AT REST ONE EMBER LIVES IN IT, at the tail's end, breathing, so that the eye finds it among the others; it goes out with it)
+  const lives = (k: number): number => (k > 0.84 && Q.out < 0.05 ? 0.85 + 0.15 * Math.sin(Q.t * 5) : 0);
   const glow = (k: number, near: number, tone: number): string | null => {
-    const h = hot(k);
+    const h = Math.max(hot(k), lives(k));
+    if (k > 0.9 && lives(k) > 0) return FIRE[tone > 2 ? 4 : tone > 0 ? 3 : 2];
     const w = 0.42 + h * 0.36;
     if (near > w) return h > 0.5 && near < w + 0.3 ? EMBER[0] : null;
     return h > 0.6 ? FIRE[near < w * 0.45 ? 4 : 2] : h > 0.1 ? EMBER[1] : tone > 2 ? COAL[2] : COAL[1];

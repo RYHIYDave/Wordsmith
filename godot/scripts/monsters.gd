@@ -299,7 +299,7 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 	boss_recs = []
 	# (FLOOR 6 LONGER: the Foreman himself, laid apart once the rest are: act1/quarry_carvers.gd his_own, lay_foreman)
 	var foremen: Array = []
-	for m0 in data["monsters"]:
+	for m0 in Dunefolk.dealt(self, data, path):
 		if QuarryCarvers.his_own(m0, path):
 			foremen.append(m0)
 			continue
