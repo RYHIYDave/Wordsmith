@@ -45,6 +45,8 @@ var bodies: Array = []
 var _nodes: Array = []
 ## (its light on the floor: the picture so far, copied only while there is one)
 var _copy: BackBufferCopy
+## (and the shadows it throws)
+var _dim: Node2D
 var _warm: Node2D
 var _burst_at := -1.0
 var _bursts := 0
@@ -87,6 +89,11 @@ func _ready_up() -> void:
 	_warm.material = ShaderMaterial.new()
 	_warm.material.shader = load("res://scripts/fire_floor.gdshader")
 	fx.add_child(_warm)
+	_dim = Node2D.new()
+	_dim.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_dim.material = ShaderMaterial.new()
+	_dim.material.shader = load("res://scripts/fire_shadow.gdshader")
+	fx.add_child(_dim)
 	for z in [0, 41, 53]:
 		var n := Node2D.new()
 		n.material = _mat
@@ -186,6 +193,7 @@ func light(m, from: Vector2, secs: float) -> void:
 		if q["m"] == m:
 			q["t"] = 0.0
 			q["dur"] = secs
+			q["from"] = from.normalized()
 			q["on"].material.set_shader_parameter("from", from.normalized())
 			return
 	if lights.size() >= 8 or sp.material != null:
@@ -200,7 +208,7 @@ func light(m, from: Vector2, secs: float) -> void:
 	o.material = mt
 	sp.add_child(o)
 	o.show_behind_parent = false
-	lights.append({"m": m, "on": o, "t": 0.0, "dur": secs})
+	lights.append({"m": m, "on": o, "t": 0.0, "dur": secs, "from": from.normalized()})
 
 
 ## It burns: told afresh each frame (fx.gd ambient).
@@ -501,15 +509,52 @@ func _draw_light() -> void:
 		var b := _p.size()
 		_p.append_array([box.position, box.position + Vector2(box.size.x, 0), box.end, box.position + Vector2(0, box.size.y)])
 		_u.append_array([Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)])
-		var c := Color(on, float(q["seed"]) / 1000.0, 0.0, 1.0)
+		var c := Color(on, float(q["seed"]) / 1000.0, r / 512.0, 1.0)
 		_c.append_array([c, c, c, c])
 		_i.append_array([b, b + 1, b + 2, b, b + 2, b + 3])
-	if _i.is_empty():
+	RenderingServer.canvas_item_clear(_dim.get_canvas_item())
+	if _i.is_empty() and lights.is_empty():
 		_copy.copy_mode = BackBufferCopy.COPY_MODE_DISABLED
 		return
 	# (the whole picture: with a piece of it alone the shader here reads the wrong place)
 	_copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
-	RenderingServer.canvas_item_add_triangle_array(ci, _i, _p, _c, _u)
+	if not _i.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(ci, _i, _p, _c, _u)
+	for q in lights:
+		_shadow(q)
+
+
+## The shadow of one the fire lights: his picture laid down on the floor, away from it: its height along that way, its breadth across it.
+func _shadow(q: Dictionary) -> void:
+	var m = q["m"]
+	if not is_instance_valid(m) or not is_instance_valid(m._sprite):
+		return
+	var sp: Sprite2D = m._sprite
+	if sp.texture == null:
+		return
+	var k: float = q["t"] / q["dur"]
+	var way: Vector2 = -q["from"]
+	# (over his head or under him the fire still stands to one side: never straight down his own legs)
+	var on := Vector2(way.x, way.y * 0.5)
+	on = (on.normalized() if on.length() > 0.05 else Vector2(1.0, 0.2)) * Vector2(1.0, 0.62)
+	var across := Vector2(-on.y * 2.0, on.x * 0.5)
+	if across.x < 0.0:
+		across = -across
+	var tex: Texture2D = sp.texture
+	var region: Rect2 = tex.region if tex is AtlasTexture else (sp.region_rect if sp.region_enabled else Rect2(Vector2.ZERO, tex.get_size()))
+	var sheet: Texture2D = tex.atlas if tex is AtlasTexture else tex
+	var s := sp.scale.abs()
+	var o := sp.offset
+	var feet: Vector2 = screen(m.world.x, m.world.y)
+	var pts := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	for c in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+		var p: Vector2 = (o + c * region.size) * s
+		pts.append(feet + across * p.x * 0.8 - on * p.y * 1.15)
+		var x: float = 1.0 - c.x if sp.flip_h or sp.scale.x < 0.0 else c.x
+		uvs.append((region.position + Vector2(x, c.y) * region.size) / sheet.get_size())
+	var a := Color(1, 1, 1, 0.5 if k < 0.5 else (0.34 if k < 0.8 else 0.17))
+	RenderingServer.canvas_item_add_triangle_array(_dim.get_canvas_item(), PackedInt32Array([0, 1, 2, 0, 2, 3]), pts, PackedColorArray([a, a, a, a]), uvs, PackedInt32Array(), PackedFloat32Array(), sheet.get_rid())
 
 
 func _draw() -> void:

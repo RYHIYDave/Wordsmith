@@ -59,7 +59,7 @@ func _place_him(zoom: float, keep := 0) -> void:
 	for first in [0, 1, 2]:
 		for o in M._monsters.list:
 			# (whoever goes in iron or behind a shield last of all: a blow is hardly seen on him)
-			var plain: bool = str(o.kind) == "dagger" if first == 0 else (first == 2 or not (str(o.kind).contains("knight") or str(o.kind).contains("guard") or str(o.kind).contains("shield") or str(o.kind).contains("captain")))
+			var plain: bool = str(o.kind) == "dagger" if first == 0 else (first == 2 or not (str(o.kind).contains("knight") or str(o.kind).contains("guard") or str(o.kind).contains("shield") or str(o.kind).contains("captain") or str(o.kind).contains("golem") or float(o.r) > 0.42))
 			if pack.size() < keep and is_instance_valid(o) and not pack.has(o) and plain and not o.boss and not o.dead and not o.elite and not o.champion and o.words.is_empty():
 				pack.append(o)
 	print("PACK ", pack.map(func(o): return o.kind))

@@ -159,7 +159,11 @@ func fire_fight(check) -> void:
 	C.with_all = true
 	Swipe.ON = true
 	Kit.ON = true
-	await C._place_him(1.0, 11)
+	await C._place_him(1.45, 6)
+	# (for the film alone: a wider pool of light round him than the game gives, so that he and whoever he strikes are seen)
+	M.get_tree().process_frame.connect(func() -> void:
+		if h.fx.look != null:
+			h.fx.look.spot(Vector2(h.fx.gx(h.world.x, h.world.y), h.fx.gy(h.world.x, h.world.y) - 8.0), 190.0, 0.8))
 	var F = load("res://scripts/film_warrior_moves.gd").new()
 	F.M = M
 	F.h = h
@@ -174,11 +178,13 @@ func fire_fight(check) -> void:
 		o._place()
 	seed(11)
 	await C.frames(20)
-	F.life = 11.0
+	# (enough of it that some still stand as the film ends)
+	F.life = 60.0
 	var a := Engine.get_process_frames()
 	_words(false)
 	await F._play(7.6)
 	_words(true)
 	await F._play(6.4)
+	print("STANDING ", M._monsters.list.filter(func(o): return is_instance_valid(o) and not o.dead and o.world.distance_to(h.world) < 6.0).size())
 	print("KEEP %d %d FIGHT" % [a, Engine.get_process_frames()])
 	print("FILM done")
