@@ -426,7 +426,7 @@ func _kind() -> String:
 	var sum := 0.0
 	for o in own:
 		sum += float(o["weight"])
-	var r := randf() * sum
+	var r: float = (randf() if main.daily == null else main.daily.die("the Hush", risen)) * sum
 	for o in own:
 		r -= float(o["weight"])
 		if r <= 0.0:

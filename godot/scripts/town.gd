@@ -72,8 +72,8 @@ static var LEXICON_IN_STASH := true
 ## up, his arrival playing the film, and the save are the Build lane's: on with nothing else wired, the cage stands as it does now.
 static var CAGE_RISES := true
 const TownCage := preload("res://scripts/town_cage.gd")
-const STATION_NAME := {"gate": "GATE", "wordsmith": "WORDSMITH", "armourer": "ARMOURER", "mystic": "MYSTIC", "lexicon": "LEXICON", "stash": "STASH", "stranger": "STRANGER"}
-const NAME_LIFT := {"gate": 74.0, "stash": 26.0, "lexicon": 40.0, "mystic": 86.0, "wordsmith": 44.0, "armourer": 50.0, "stranger": 40.0}
+const STATION_NAME := {"gate": "GATE", "wordsmith": "WORDSMITH", "armourer": "ARMOURER", "mystic": "MYSTIC", "lexicon": "LEXICON", "stash": "STASH", "stranger": "STRANGER", "daystone": "DAY STONE"}
+const NAME_LIFT := {"gate": 74.0, "stash": 26.0, "lexicon": 40.0, "mystic": 86.0, "wordsmith": 44.0, "armourer": 50.0, "stranger": 40.0, "daystone": 92.0}
 ## THE TOWN'S STAIRS BLOCKED (main.gd STAIRS_BLOCKED, the rule; town_stairs.gd, the look; the Story lane's lines,
 ## docs/gameplay/town_stairs_lines.md, D): with the switch on, the prison town's waypoint has its name over it as the services
 ## have theirs, WAYPOINT, so many game pixels over its stone (its column of light rises higher; the name sits at its foot, over
@@ -204,8 +204,12 @@ func _ready() -> void:
 			for p in data.get("props", []):
 				if str(p["kind"]) == "lexicon":
 					main.map.walk[floori(float(p["y"])) * int(main.map.w) + floori(float(p["x"]))] = 1
+		var stood: Array = (data["stations"] as Array).filter(func(s): return str(s["kind"]) == "lexicon")
 		data["stations"] = (data["stations"] as Array).filter(func(s): return str(s["kind"]) != "lexicon")
 		data["props"] = (data.get("props", []) as Array).filter(func(p): return str(p["kind"]) != "lexicon")
+		# (THE DAILY FLOOR, its switch off: the Day Stone where it stood: daily/day_stone.gd)
+		if not stood.is_empty():
+			preload("res://scripts/daily/day_stone.gd").lay(self, Vector2(float(stood[0]["x"]), float(stood[0]["y"])))
 	# (DELVE DEEPER: the Shaft's Rim's record stone is used, the way deeper: main.gd delve_deeper)
 	if rim and main != null and main.delve_on() and data.get("at", {}).has("record"):
 		var r: Dictionary = data["at"]["record"]
@@ -817,6 +821,8 @@ func _use() -> void:
 		"gate":
 			# (THE SHAFT'S RIM: game.ts interactHint, "Gate: words for Endless N")
 			prompt = ["E: Gate: words for %s" % (main.OneRun.way_name(main) if main.OneRun.on() else main.endless_name(main.endless)), "gate"]
+		"daystone":
+			prompt = ["E: Day Stone", "daystone"]
 		"record":
 			# (DELVE DEEPER: the record stone, his deepest with each hero: inventory.gd _rec_side; the way deeper is at the gate)
 			prompt = ["E: Record stone", "record"]
@@ -852,6 +858,8 @@ func _rim_ready() -> void:
 
 func _do(what: String) -> void:
 	match what:
+		"daystone":
+			preload("res://scripts/daily/daily_panel.gd").open(main, main.Daily.shown())
 		"gate":
 			main._inv.open_service("gate")
 		"tablet":

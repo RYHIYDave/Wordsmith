@@ -144,6 +144,9 @@ var home_way = null
 ## (a floor left halfway, as the save has it, while it is being put back: floor_keep.gd; {} none)
 const FloorKeep := preload("res://scripts/floor_keep.gd")
 var kept_floor := {}
+## THE DAILY FLOOR (daily/daily.gd, its switch off): the day's try while this game is one (daily/daily_run.gd), else null
+const Daily := preload("res://scripts/daily/daily.gd")
+var daily = null
 ## (THE SAVED GAME: written while he plays (never by the checks and shot modes, but the saved game's own); the run read back as
 ## the app opened, for what is put back once his town is laid out)
 var saving := false
@@ -513,7 +516,7 @@ func endless_floor_for(level: int, prev: int) -> int:
 
 ## (game.ts storyHere) Where the story and the quests are played: every floor but an endless level, and town.
 func story_here() -> bool:
-	return not in_endless
+	return not in_endless and daily == null
 
 
 ## ENDLESS MODE'S FANFARE (endless_splash.gd; main.ts the panel 'endless', on the event endlessOpens): once he is in his town (as the
@@ -1749,7 +1752,7 @@ func _ready() -> void:
 	if first == "":
 		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
-	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun", "onerunfilm", "runsaves", "runfilm"]
+	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only").begins_with("daily") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun", "onerunfilm", "runsaves", "runfilm"]
 	var fresh := new_hero.duplicate()
 	new_hero = {}
 	var carried := carry_on
@@ -1771,6 +1774,8 @@ func _ready() -> void:
 		trial = int(_arg("trial"))
 		fresh = {"cls": _arg("cls") if _arg("cls") != "" else "warrior", "trial": trial}
 	practice = fresh.get("practice", false) == true
+	if fresh.has("daily"):
+		daily = preload("res://scripts/daily/daily_run.gd").begin(self, int(fresh["daily"]))
 	hero.practice = practice
 	# (THE FIRST LEVELS: in play, for a test hero, and in their own check; a check of anything else has every move open)
 	hero.first_levels = saving or trial > 0 or _arg("only") in ["openings"]
@@ -1822,9 +1827,11 @@ func _ready() -> void:
 		Save.restore_run(self, _restored)
 		first = BossDoor.place_of(door_kind)
 	elif trial >= 2:
-		_restored = trial_run(str(fresh["cls"]), trial)
+		_restored = trial_run(str(fresh["cls"]), trial) if daily == null else daily.run
 		Save.restore_run(self, _restored)
 		first = "floor%d" % trial
+		if daily != null:
+			kept_floor = FloorKeep.begin(self, _restored)
 	elif trial == 1:
 		first = "floor1"
 	elif practice:
@@ -1898,13 +1905,13 @@ func _ready() -> void:
 				loot.say(dl, Color("#ff6e80") if dl.begins_with("Fell") else (Color("#8af078") if dl.contains("beaten") else Color("#f0e8ff")))
 		if boss_fight != null:
 			loot.say("Boss door: %s. You can fall here. Nothing is saved." % boss_fight.name_of, Color("#7af8f0"))
-		elif trial > 0:
+		elif trial > 0 and daily == null:
 			# (game.ts readyFor: what he is told)
 			loot.say("Test hero, level %d. Not saved. Your words are in the INVENTORY." % loot.level if trial >= 2 else "Test hero. Not saved.", Color("#7af8f0"))
 	elif carried != "" and not _restored.is_empty():
 		# (A SAVE EACH: another hero carried on from his card: in his town as CONTINUE leaves him, the start screen not raised again)
 		_resume()
-	elif saving and _arg("cls") == "" and _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live", "onerun", "onerunfilm", "runsaves", "runfilm"] + (["onelife_live"] if preload("res://scripts/check_one_life.gd").stage > 0 else []) and wake_note == "" and not woke:
+	elif saving and _arg("cls") == "" and (_arg("only").begins_with("daily") or _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live", "onerun", "onerunfilm", "runsaves", "runfilm"] + (["onelife_live"] if preload("res://scripts/check_one_life.gd").stage > 0 else [])) and wake_note == "" and not woke:
 		# (THE HANNAR MANOR GAMES SPLASH first, as the game begins for him: splash.gd; not in the checks' runs)
 		if OneLife.to_cards:
 			# (ONE LIFE: from a lost hero straight to the hero cards, for the next)
@@ -1915,6 +1922,8 @@ func _ready() -> void:
 		else:
 			title_up(first)
 	woke = false
+	if daily != null:
+		daily.ready_up()
 	if shots != "":
 		_shoot(hero, shots)
 
@@ -2001,6 +2010,8 @@ func _title_carried(c: String) -> void:
 ## THE WORDS THE PAID HEROES UNLOCK (class_words.gd settle): each hero bought whose word this save has not had, its word into his
 ## words, once; the save written with it.
 func settle_class_words() -> Array:
+	if daily != null:
+		return []
 	# (A BOUGHT HERO'S OWN WORD, EACH, off: class_words.gd own_word, his own copy first; then the one copy, as it was)
 	var own := ClassWords.own_word(self, _restored.is_empty())
 	var got: Array = ClassWords.settle(self)
@@ -2312,6 +2323,9 @@ func set_swipehold(v: bool) -> void:
 ## THE PAUSE PANEL'S THIRD BUTTON (main.ts: "End run", or for a test hero "Leave"): back to the start screen. A hero of one's own is
 ## given up (main.ts clearSave: the run gone from the save, the Lexicon and the stash kept); a test hero leaves the save as it was.
 func end_run() -> void:
+	if daily != null:
+		daily.leave()
+		return
 	# (THE BOSS DOOR'S FIGHT left: back in the practice room)
 	if boss_fight != null:
 		door_back("You left the fight.")
@@ -2839,6 +2853,9 @@ func _build(where: String, arrive: String) -> void:
 		# (FLOOR 2'S WALL CLIMBERS, behind WALL_CLIMBERS: on its courtyards' outer walls, laid after its packs: climbers.gd)
 		if where == "floor2" and wall_climbers_on():
 			Climbers.lay(mdata, map, "res://assets/looks/%s_tops.json" % files_of(where))
+		if daily != null:
+			daily.dice("the foes")
+			daily.bare(mdata)
 		monsters.load_floor(dir + "/monsters.json", MONSTER_DIR, mdata, held)
 		_chained_mdata = mdata
 		floor_mdata = mdata
@@ -3072,6 +3089,8 @@ func _build(where: String, arrive: String) -> void:
 	elif _hud != null:
 		_hud.floor_card = {}
 	loot.enter_place(map, stands, monsters, where == "floor1")
+	if daily != null:
+		daily.dice("what else is laid")
 	# (XP_BY_LEVEL_SHOWN: the floor's hero level on its card, the endless level's too, by the depth loot counts it at: loot.gd)
 	if _hud != null and not _hud.floor_card.is_empty() and Loot.xp_by_level_shown():
 		_hud.floor_card["hero"] = str(Loot.XP_BY_LEVEL_SHOWN["line"]) % Loot.level_target(loot.power())
@@ -3392,6 +3411,8 @@ func _floor_gate(flats: Node2D) -> void:
 ## THE SAVED GAME written: every 5 s while he is up and about and not between places (main.ts saveT), and whenever the app is
 ## put away or closed (visibilitychange, pagehide).
 func save_now() -> bool:
+	if daily != null:
+		return daily.save()
 	if not saving or hero == null or not hero.alive or _going or not is_home(place) and map == null:
 		return false
 	# (nothing while the start screen or the hero cards are up: with no hero saved, the one standing in for him there was written as a
@@ -3695,6 +3716,9 @@ func floor_reached(n: int) -> void:
 ## flown home, endless mode opened by the last floor.
 func go_home() -> void:
 	if _going:
+		return
+	if daily != null:
+		daily.home()
 		return
 	var good := Color("#8af078")
 	var n := int(map.depth)
@@ -6011,6 +6035,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "onelife":
 		await preload("res://scripts/check_one_life.gd").new().run(self, hero, dir)
 		get_tree().quit()
+		return
+	# (THE DAILY FLOOR: check_daily.gd: its proof, its chain, its pictures and film; tools/daily_check.sh)
+	if _arg("only").begins_with("daily"):
+		await load("res://scripts/daily/check_daily.gd").new().go(self, hero, dir)
 		return
 	# (ONE RUN, ONE LIFE: check_one_run.gd, one long chain through several runs of the app: tools/one_run_check.sh)
 	if _arg("only") == "onerun":
@@ -11664,6 +11692,9 @@ func _retry_wake() -> void:
 ## that closing the game on the screen changes nothing; a Hardcore hero gone); then, seen falling a while (main.ts FALL_SEEN), the
 ## screen that says what it cost.
 func _fallen(dt: float) -> void:
+	if daily != null:
+		daily.fell(dt)
+		return
 	if _fell_for < 0.0:
 		_fell_for = 0.0
 		var w := will_wake()
@@ -11712,6 +11743,9 @@ func fell_now() -> void:
 ## as he will wake, a Hardcore hero gone, counted among the fallen), so that closing the game on the question, or while the ad plays,
 ## is the fall and not a way round it. Got back up, the run is saved again as it stands (save_now).
 func revive_hold_save() -> void:
+	if daily != null:
+		daily.save_fallen()
+		return
 	if not saving:
 		return
 	# (ONE LIFE: a game closed on the question, or by the phone while the ad plays, is no death: his run kept, the fall with it, and the

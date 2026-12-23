@@ -31,6 +31,8 @@ static func begin(main) -> void:
 		preload("res://scripts/boss_fallen.gd").BOSS_FALLEN = true
 	if main._arg("bossfallen") != "":
 		preload("res://scripts/boss_fallen.gd").BOSS_FALLEN = main._arg("bossfallen") == "1"
+	# (THE DAILY FLOOR: only with RUN on)
+	preload("res://scripts/daily/daily.gd").begin(main)
 
 
 static func on() -> bool:

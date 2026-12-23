@@ -52,6 +52,12 @@ static func targets(main) -> Array:
 	var out: Array = []
 	if main == null:
 		return out
+	# (THE DAILY FLOOR's panel, over whatever else is up: daily/daily_panel.gd)
+	if main.has_node("DailyPanel"):
+		var dp = main.get_node("DailyPanel").get_child(0)
+		for h in dp._hits:
+			_named(out, Rect2((h[0] as Rect2).position * 2.0 + dp.global_position, (h[0] as Rect2).size * 2.0), "daily:" + str(h[1]))
+		return out
 	if main._title != null and main._title.get_child_count() > 0:
 		var ts = main._title.get_child(0)
 		var cc = ts.get("cards")

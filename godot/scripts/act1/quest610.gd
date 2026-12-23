@@ -564,6 +564,8 @@ func hunt_banner(seen: bool, dt: float) -> Dictionary:
 ## (`wait`: seconds it lies hidden under the floor first, its age counted up from -wait: the Fleshmancer's, loot.gd FLESH_DUST,
 ## DUST_WAIT; the strongholds' and the Bells' none)
 func drop_dust(at: Vector2, n: int, wait := 0.0) -> void:
+	if main.daily != null:
+		return
 	_thing("dust", main.loot._scatter(at), n, wait)
 
 
@@ -969,6 +971,9 @@ func pick_taken(by: String) -> void:
 
 ## What E would do here, of the quest line: [shown, what].
 func prompt() -> Array:
+	# (THE DAILY FLOOR: nothing drops in it, so no altar asks for his words)
+	if main.daily != null:
+		return ["", ""]
 	if holds != null and is_instance_valid(holds) and str(holds.prompt[0]) != "":
 		return [holds.prompt[0], "altar"]
 	if rooms != null and is_instance_valid(rooms) and str(rooms.prompt[0]) != "":
