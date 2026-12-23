@@ -77,13 +77,13 @@ const PLACES := {
 		"line": "A tear in the page. The heat pours out of it.",
 		"films": ["devil"],
 		"kinds": [
-			{"kind": "dune_jackal", "fig": "riftjackal", "n": 23, "life": 0.45, "dmg": 0.7, "wide": 0.95, "gives": "small"},
-			{"kind": "dune_raider", "fig": "riftraider", "n": 4, "life": 0.6, "dmg": 0.9, "wide": 0.95, "gives": "small"},
-			{"kind": "dune_grub", "fig": "riftgrub", "n": 3, "life": 0.5, "dmg": 0.85, "wide": 0.95, "gives": "small"},
-			{"kind": "dune_archer", "fig": "riftarcher", "n": 3, "life": 0.5, "dmg": 0.75, "wide": 0.95, "gives": "small"},
+			{"kind": "dune_jackal", "rush": "res://scripts/rift_jackal.gd", "fig": "riftjackal", "n": 17, "life": 0.45, "dmg": 0.7, "wide": 0.95, "gives": "small"},
+			{"kind": "dune_raider", "rush": "res://scripts/rift_raider.gd", "fig": "riftraider", "n": 8, "life": 0.6, "dmg": 0.9, "wide": 0.95, "gives": "small"},
+			{"kind": "dune_grub", "fig": "riftgrub", "n": 4, "life": 0.5, "dmg": 0.85, "wide": 0.95, "gives": "small"},
+			{"kind": "dune_archer", "fig": "riftarcher", "n": 4, "life": 0.5, "dmg": 0.75, "wide": 0.95, "gives": "small"},
 			{"kind": "dune_devil", "fig": "riftdevil", "n": 2, "life": 1.4, "dmg": 0.95, "wide": 1.2, "gives": "big"},
 		],
-		"rare": {"kind": "dune_raider", "fig": "riftraider", "n": 1, "life": 4.0, "dmg": 1.5, "wide": 1.3, "gives": "rare", "name": "Raider Captain", "look": 1.35},
+		"rare": {"kind": "dune_raider", "rush": "res://scripts/rift_raider.gd", "fig": "riftraider", "n": 1, "life": 4.0, "dmg": 1.5, "wide": 1.3, "gives": "rare", "name": "Raider Captain", "look": 1.35},
 		"chief": {"kind": "dune_giant", "fig": "riftgiant", "life": 24.0, "dmg": 1.9, "wide": 2.2, "gives": "rare", "name": "The Sand Giant", "speed": 1.35},
 	},
 }
@@ -622,6 +622,10 @@ func _make(q: Dictionary, p: Vector2):
 	var m = load("res://scripts/monster.gd").new()
 	m.mgr = monsters
 	m.setup(d, D, figs.figs[q["fig"]])
+	if q.has("rush"):
+		# (one that comes straight in, in place of its own floor's waiting game)
+		m.h2 = load(q["rush"]).new()
+		m.h2.begun(m)
 	m.state = "chase"
 	m._cd = _rng.randf_range(0.5, 1.1)
 	m.xp = 0.0
