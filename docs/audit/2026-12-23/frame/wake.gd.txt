@@ -1,0 +1,197 @@
+## THE READY COMMIT'S OWN CHECK (docs/audit/2026-12-23/frame/READY.md), not in the game: put in place of check_frame_cost.gd in two --still
+## copies (tools/frame_cost_copy.py), old and new, and run with `--only=framecost`. Every frame, as it was drawn, a line for each monster
+## seen: where it stands, its picture, how it is laid, cut and coloured; and who is shut in. The two logs must be the same, and the pictures.
+##   wake <floor> sight|edge: he runs at a sleeping pack from 16 tiles or more; `edge`: the whole floor in sight, so that they come in
+##     over the screen's own edge; door <floor>: up to three shut doors with monsters behind, walked up to; tour: floors and town in turn.
+extends "res://scripts/check_autorun.gd"
+
+const SaveS := preload("res://scripts/save.gd")
+var log_f: FileAccess
+var fr := 0
+var was := {}
+var came := 0
+var edge := 0
+var woke := 0
+var freed := 0
+var pics := 0
+var on_view := {}
+
+
+func run(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	for job in OS.get_environment("WS_WAKE").split(",", false):
+		var a := job.split(" ", false)
+		log_f = FileAccess.open("%s/%s.log" % [d, job.replace(" ", "_")], FileAccess.WRITE)
+		seed(77)
+		fr = 0
+		came = 0
+		edge = 0
+		woke = 0
+		freed = 0
+		if a[0] == "tour":
+			for where in ["floor3", "floor5", "town", "floor5", "floor3"]:
+				await M.go_to(where, "start")
+				was = {}
+				on_view = {}
+				for k in 45:
+					await _watch_one(job, 15)
+				print("WAKE tour: %s come into, %d monsters" % [where, M._monsters.list.size() if M._monsters != null else 0])
+			continue
+		M.set_class("warrior", true)
+		SaveS.restore_run(M, M.trial_run("warrior", int(a[1])))
+		M.loot.derive()
+		await M.go_to("floor" + a[1], "start")
+		await M._wait(1.0)
+		h.unhurt = true
+		h.practice = true
+		if a[0] == "door":
+			await _doors_run(job)
+		else:
+			await _pack_run(job, a[2] == "edge")
+		log_f.close()
+		print("WAKE %s: %d frames, %d came into sight, %d over the screen's edge, %d woke in sight, %d let out from behind a door" % [job, fr, came, edge, woke, freed])
+	print("WAKE DONE")
+
+
+func _pack_run(job: String, all: bool) -> void:
+	# (the biggest pack asleep that he can be set 16 to 26 steps from)
+	var packs := {}
+	for m in M._monsters.list:
+		if not m.dead and not m.boss and m.state == "sleep" and not M._monsters.shut_in(m):
+			packs.get_or_add(m.pack_id, []).append(m)
+	var ids := packs.keys()
+	ids.sort_custom(func(x, y): return packs[x].size() > packs[y].size() or (packs[x].size() == packs[y].size() and int(x) < int(y)))
+	for id in ids:
+		var m0 = packs[id][0]
+		var fl := _flood(Vector2i(m0.world))
+		var dist: PackedInt32Array = fl[0]
+		var from: PackedInt32Array = fl[1]
+		var best := -1
+		for i in dist.size():
+			if dist[i] == 22:
+				var p := Vector2(i % M.map.w + 0.5, i / M.map.w + 0.5)
+				if p.distance_to(m0.world) > 15.0:
+					best = i
+					break
+		if best < 0:
+			continue
+		var path: Array = []
+		var at := best
+		while at >= 0:
+			path.append(Vector2(at % M.map.w + 0.5, at / M.map.w + 0.5))
+			at = from[at]
+		h.world = path[0]
+		h._place()
+		if all and M.sight != null:
+			M.sight.see_all()
+		was = {}
+		on_view = {}
+		for k in 10:
+			await _watch_one(job, 0)
+		var k := 0
+		var t := 0
+		while t < 230:
+			t += 1
+			while k < path.size() - 1 and h.world.distance_to(path[k]) < 0.4:
+				k += 1
+			var w: Vector2 = path[k] - h.world
+			h.auto_dir = Iso.to_screen(w.x, w.y).normalized() if w.length() > 0.1 else Vector2.ZERO
+			h.auto_attack = k > path.size() - 4
+			await _watch_one(job, 6)
+		h.auto_dir = Vector2.ZERO
+		print("WAKE %s: a pack of %d, %.0f tiles off as he set out" % [job, packs[id].size(), path[0].distance_to(m0.world)])
+		return
+
+
+func _doors_run(job: String) -> void:
+	var done := 0
+	for d in M.map.doors:
+		if d["kind"] != "door" or int(d["want"]) != 0 or done >= 3:
+			continue
+		var r: Dictionary = M.map.room(int(d["room"]))
+		if r.is_empty() or not M._monsters.list.any(func(m): return is_instance_valid(m) and not m.dead and M._monsters.FloorMap.in_room(r, m.world)):
+			continue
+		var mid := Vector2(d["middle"]["x"], d["middle"]["y"])
+		var start := Vector2.INF
+		var way: Array = []
+		for y in M.map.h:
+			for x in M.map.w:
+				var p := Vector2(x + 0.5, y + 0.5)
+				if start != Vector2.INF or p.distance_to(mid) < 5.0 or p.distance_to(mid) > 7.0 or not M.map.walkable(x, y) or M._monsters.FloorMap.in_room(r, p):
+					continue
+				var fl := _flood(Vector2i(x, y))
+				var dist: PackedInt32Array = fl[0]
+				for oy in range(-2, 3):
+					for ox in range(-2, 3):
+						var i: int = (int(mid.y) + oy) * M.map.w + int(mid.x) + ox
+						if way.is_empty() and i >= 0 and i < dist.size() and dist[i] >= 0 and dist[i] < 14 and not M._monsters.FloorMap.in_room(r, Vector2(i % M.map.w + 0.5, i / M.map.w + 0.5)):
+							var at: int = i
+							while at >= 0:
+								way.push_front(Vector2(at % M.map.w + 0.5, at / M.map.w + 0.5))
+								at = fl[1][at]
+				if not way.is_empty():
+					start = p
+		if start == Vector2.INF:
+			continue
+		done += 1
+		h.world = start
+		h._place()
+		way.append(mid)
+		var k := 0
+		var f0 := freed
+		for t in 110:
+			while k < way.size() - 1 and h.world.distance_to(way[k]) < 0.4:
+				k += 1
+			var w: Vector2 = way[k] - h.world
+			h.auto_dir = Iso.to_screen(w.x, w.y).normalized() if w.length() > 0.2 else Vector2.ZERO
+			await _watch_one(job, 10)
+		h.auto_dir = Vector2.ZERO
+		print("WAKE %s: the door at %s, want now %d, %d let out" % [job, mid, int(d["want"]), freed - f0])
+
+
+func _watch_one(job: String, every: int) -> void:
+	await M.get_tree().process_frame
+	# (what lies here now is the frame that has been drawn)
+	h.life = h.max_life
+	fr += 1
+	if M._monsters == null:
+		return
+	var view: Rect2 = M.get_viewport().get_canvas_transform().affine_inverse() * M.get_viewport().get_visible_rect()
+	var shut := PackedInt32Array()
+	for m in M._monsters.list:
+		if not is_instance_valid(m):
+			continue
+		var si: bool = M._monsters.shut_in(m)
+		if si:
+			shut.append(m.id)
+		var s: Sprite2D = m._sprite
+		var on: bool = m.is_visible_in_tree()
+		var w: Array = was.get(m.id, [on, m.state, si])
+		if on and not w[0]:
+			came += 1
+		if on and w[1] == "sleep" and m.state != "sleep" and not m.dead:
+			woke += 1
+		if w[2] and not si:
+			freed += 1
+		was[m.id] = [on, m.state, si]
+		if not on:
+			continue
+		var iv: bool = view.has_point(m.position)
+		if iv and not on_view.get(m.id, true):
+			edge += 1
+		on_view[m.id] = iv
+		var tex := ""
+		if s.texture is AtlasTexture:
+			tex = "%s%s" % [s.texture.atlas.resource_path.get_file() if s.texture.atlas != null else "", s.texture.region]
+		var cut := ""
+		if s.material is ShaderMaterial and s.material.shader == M._monsters.Monster.HideClip.shader():
+			cut = "%s %s" % [s.material.get_shader_parameter("n"), hash(s.material.get_shader_parameter("pts")) if int(s.material.get_shader_parameter("n")) > 0 else 0]
+			if cut.begins_with("0"):
+				cut = ""
+		log_f.store_line("%d %d %s %s %s|%s|%s %s %s %s %s %s|%s" % [fr, m.id, m.state, m.position, m._lift, s.visible, tex, s.offset, s.flip_h, s.position, s.scale, s.self_modulate, cut])
+	log_f.store_line("%d shut %s hero %s" % [fr, shut, h.world])
+	if every > 0 and fr % every == 0 and DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_png("%s/%s_%03d.png" % [dir, job.replace(" ", "_"), fr])
