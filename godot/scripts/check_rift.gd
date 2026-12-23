@@ -57,6 +57,9 @@ func _quiet() -> void:
 
 
 func _go(where: String, seed: int) -> void:
+	# (the page a word found has opened stops the game: shut first, or he never goes)
+	if M._inv != null and M._inv.visible:
+		M._inv.toggle()
 	M.visit_keep = {}
 	M.go_to(where, "start")
 	await M._wait(2.5)
@@ -237,6 +240,8 @@ func _walk_to(p: Vector2, near: float, most: float) -> bool:
 
 
 func _win(r) -> void:
+	# (an easy pull, so that its end is seen whatever the luck of the day; how often it is held is `sims`' to say; a film has the real one)
+	Play.pull_for = 0.0 if M._arg("calm") == "1" else 0.7
 	_strong()
 	_beside(r, 8.0)
 	if M._arg("calm") == "1":
@@ -343,6 +348,7 @@ func _as_it_was(r) -> void:
 
 
 func _shut(r) -> void:
+	Play.pull_for = 0.0
 	h.unhurt = true
 	_beside(r, 5.0)
 	var before: PackedByteArray = M.map.walk.duplicate()
@@ -764,6 +770,10 @@ func _blow(r) -> void:
 	for o in r.out:
 		r._melts(o["m"])
 	r.out = []
+	# (nor any of the floor's own, who might come by)
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m) and not m.boss:
+			M._monsters.take_off(m)
 	var c = r._make(r.P["chief"], r.at + Vector2(2.6, 0.0))
 	h.unhurt = false
 	h.home = h.world
@@ -896,9 +906,25 @@ func _cost(r) -> void:
 	r.set_process(true)
 	await M._wait(1.5)
 	var none: Array = await _draws()
-	await _walk_to(r.at, 1.2, 9.0)
-	while r.phase != "open" or r.held < 3.0:
-		await M.get_tree().process_frame
+	# (the longest frame, the game's own work and the whole of it: beside it, near it as its pictures are read, and through its opening)
+	var worst_of := func(until: Callable) -> Array:
+		var a := 0.0
+		var b := 0.0
+		var t0 := Time.get_ticks_usec()
+		var n := 0
+		while not until.call(n):
+			await RenderingServer.frame_post_draw
+			var t1 := Time.get_ticks_usec()
+			if n > 1:
+				a = maxf(a, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+				b = maxf(b, (t1 - t0) / 1000.0)
+			t0 = t1
+			n += 1
+		return [a, b]
+	var calm: Array = await worst_of.call(func(n): return n > 90)
+	h.world = r.at + Vector2(1.0, 0.0)
+	var opens: Array = await worst_of.call(func(n): return r.phase == "open" and r.held > 3.0 or n > 400)
+	print("RIFT COST  the longest frame on this machine, no graphics card: beside it %.0f ms of the game's own, %.0f in all; its opening and first 3 s %.0f and %.0f" % (calm + opens))
 	var open: Array = await _draws()
 	print("RIFT COST  the floor's own worst: %d draws, %.1f ms of the game's own a frame, %.0f MB of pictures" % worst)
 	print("RIFT COST  the same place, none:  %d draws, %.1f ms, %.0f MB" % none)
