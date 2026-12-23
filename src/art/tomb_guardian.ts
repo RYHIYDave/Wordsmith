@@ -352,6 +352,38 @@ export function drumOf(g: Fig, c: V3, ax: V3, turn: number): void {
   const t = norm(add(n, mul(norm(sub(g.W(X), w0)), 0.22)));
   g.sc.prims[from] = { ...g.sc.prims[from], cuts: [{ n: [0, 0, -1], o: 0 }, { n: mul(t, -1), o: -dot3(g.W(c), t) + 14.5 }, { n, o: m + 14.5 }] };
 }
+/** THE PILLAR HE TAKES IT FROM: a fluted shaft, and lying over it where it has slid the drum he wants (`f` 0); that gone, the shaft alone, its head broken
+ *  in steps, a long split down it, its paint knocked off, crumbs of it about its foot (`f` 1). */
+export function pillar(yaw: number, f: number, C: Canvas = GU_CANVAS): Px {
+  const g = new Fig(yaw);
+  const top = 78 - DRUM_R;
+  const st = g.sc.mat({
+    ramp: STONE, crease: 0.3,
+    paint: (h) => {
+      const v = g.own(h);
+      if (h.n[2] > 0.72) return crack([v[0], v[1], 0], 8) < 1 ? shadeOf(STONE, h.tone - 2) : null;
+      const w = Math.atan2(v[1], v[0]) / TAU;
+      if (f && Math.abs(w * 40 + 7 + Math.sin(v[2] * 0.4) * 1.6) < 0.5 && v[2] > 14) return STONE[0];
+      if (v[2] > 12 && v[2] < 17) return shadeOf(GILT, h.tone);
+      if (v[2] > 19 && v[2] < 23) return shadeOf(LAPIS, h.tone);
+      if (v[2] > top - 13 && v[2] < top - 5 && !(f && hash(Math.floor(w * 14), Math.floor(v[2] / 4), 3) < 0.55)) return shadeOf(v[2] > top - 10 ? GILT : LAPIS, h.tone);
+      return mod(w * 16, 1) < 0.3 ? shadeOf(STONE, h.tone - 1.5) : null;
+    },
+  });
+  // (stone broken or sawn off flat, or on a slant)
+  const flat = (o: number, n: V3 = [0, 0, 1]): void => { const i = g.sc.prims.length - 1; g.sc.prims[i] = { ...g.sc.prims[i], cuts: [{ n: norm(n), o }, { n: [0, 0, -1], o: 0 }] }; };
+  g.cone(st, 'base', [0, 0, 0], [0, 0, 20], 25, 24, 0);
+  flat(9);
+  if (!f) { g.cone(st, 'shaft', [0, 0, 6], [0, 0, top + 18], 19.5, 19, 0); flat(top); drumOf(g, [0, 0, 78], [0, 1, 0], 0); } else {
+    // (what is left of its head: broken off on a slant in three pieces, the highest behind)
+    g.cone(st, 'shaft', [0, 0, 6], [0, 0, top + 18], 19.5, 19, 0);
+    flat(top - 15, [0.16, 0.1, 1]);
+    for (const [a, q, u] of [[2.4, 10, -2], [3.9, 9, -8], [0.9, 11, -11]] as const) { g.cone(st, 'head' + a, [Math.cos(a) * q, Math.sin(a) * q, top - 34], [Math.cos(a) * q, Math.sin(a) * q, top + 18], 8.6, 8.2, 0); flat(top + u, [Math.cos(a * 3) * 0.3, Math.sin(a * 3) * 0.3, 1]); }
+    for (let i = 0; i < 12; i++) { const a = hash(i, 1, 61) * TAU; const r = 2 + hash(i, 2, 61) ** 2 * 5; const q = 27 + hash(i, 3, 61) * 16; g.boxOn(st, 'crumb' + i, [Math.cos(a) * q, Math.sin(a) * q, r * 0.5], [Math.cos(a + 1) * r, Math.sin(a + 1) * r, 0], [-Math.sin(a + 1) * r * 0.8, Math.cos(a + 1) * r * 0.8, 0], [0, 0, r * 0.55], r * 0.15, 0); }
+  }
+  grow(g, GU_SIZE);
+  return draw(g.sc, 'front', C.ax, C.ay, C, undefined, null).px;
+}
 /** IT ROLLS: one eighth of its round (its strokes are eight), over and over. */
 export function rolling(yaw: number, f: number, C: Canvas = GU_CANVAS): Px {
   const g = new Fig(yaw);

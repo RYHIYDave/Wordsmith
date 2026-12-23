@@ -55,18 +55,28 @@ for (const [m, c] of Object.entries(K.clips)) {
 if (colours.size > 256) throw new Error(`${name}: ${colours.size} colours`);
 // laid tallest first, in shelves, on sheets as wide as is needed and no more
 const total = pics.reduce((a, p) => a + (p.w + 1) * (p.h + 1), 0);
-const W = Math.min(4096, Math.max(...pics.map((p) => p.w + 1), 2 ** Math.ceil(Math.log2(Math.sqrt(total)))));
-const sheets: { shelves: { y: number; h: number; x: number }[]; high: number }[] = [];
-for (const p of [...pics].sort((a, b) => b.h - a.h || b.w - a.w)) {
-  let done = false;
-  for (let s = 0; s < sheets.length && !done; s++) {
-    const S = sheets[s];
-    let shelf = S.shelves.find((q) => q.h >= p.h + 1 && q.x + p.w + 1 <= W);
-    if (!shelf && S.high + p.h + 1 <= 4096) { shelf = { y: S.high, h: p.h + 1, x: 0 }; S.shelves.push(shelf); S.high += p.h + 1; }
-    if (shelf) { [p.sheet, p.sx, p.sy] = [s, shelf.x, shelf.y]; shelf.x += p.w + 1; done = true; }
+type Sheets = { shelves: { y: number; h: number; x: number }[]; high: number }[];
+const least = Math.max(...pics.map((p) => p.w + 1));
+/** (all of them laid on sheets `W` wide) */
+function laid(W: number): Sheets {
+  const sheets: Sheets = [];
+  for (const p of [...pics].sort((a, b) => b.h - a.h || b.w - a.w)) {
+    let done = false;
+    for (let s = 0; s < sheets.length && !done; s++) {
+      const S = sheets[s];
+      let shelf = S.shelves.find((q) => q.h >= p.h + 1 && q.x + p.w + 1 <= W);
+      if (!shelf && S.high + p.h + 1 <= 4096) { shelf = { y: S.high, h: p.h + 1, x: 0 }; S.shelves.push(shelf); S.high += p.h + 1; }
+      if (shelf) { [p.sheet, p.sx, p.sy] = [s, shelf.x, shelf.y]; shelf.x += p.w + 1; done = true; }
+    }
+    if (!done) { sheets.push({ shelves: [{ y: 0, h: p.h + 1, x: p.w + 1 }], high: p.h + 1 }); [p.sheet, p.sx, p.sy] = [sheets.length - 1, 0, 0]; }
   }
-  if (!done) { sheets.push({ shelves: [{ y: 0, h: p.h + 1, x: p.w + 1 }], high: p.h + 1 }); [p.sheet, p.sx, p.sy] = [sheets.length - 1, 0, 0]; }
+  return sheets;
 }
+// (of the widths there are, the one that wastes least)
+const wide = 2 ** Math.ceil(Math.log2(Math.sqrt(total)));
+const cost = (w: number): number => { const S = laid(w); return S.reduce((a, q) => a + q.high, 0) * w + S.length * 65536; };
+const W = [wide / 2, wide, wide * 0.75, wide * 1.5, 4096].map((w) => Math.min(4096, Math.max(least, w))).sort((a, b) => cost(a) - cost(b))[0];
+const sheets = laid(W);
 /** A grey picture, eight bits a dot. */
 function grey(w: number, h: number, d: Uint8Array): Buffer {
   const raw = Buffer.alloc((w + 1) * h);

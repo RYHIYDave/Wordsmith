@@ -22,8 +22,11 @@ export const MU_CANVAS: Canvas = { w: 300, h: 280, ax: 150, ay: 190 };
 export const MU_BUILDS = ['bare', 'gilded', 'onearm', 'dragger', 'shroud'] as const;
 export type MuBuild = (typeof MU_BUILDS)[number];
 const FRAME: Frame = { hipU: 25, hipOut: 3.3, thigh: 12.8, shin: 12.4, waist: [0, 0, 28], shoulder: [0, 7.8, 41], neck: [0.8, 0, 43], armUp: 12, armFore: 12.5 };
+/** (a stuff a step lighter, its darkest left dark: on the floor's brown they are seen by it) */
+const pale = (r: Ramp): Ramp => r.map((c, i) => (i === 0 ? c : mixHex(c, r[i + 1] ?? '#fffaf0', i === 1 ? 0.35 : 0.5))) as unknown as Ramp;
+const mixHex = (a: string, b: string, k: number): string => '#' + [1, 3, 5].map((o) => Math.round(lerp(parseInt(a.slice(o, o + 2), 16), parseInt(b.slice(o, o + 2), 16), k)).toString(16).padStart(2, '0')).join('');
 /** (each one's linen of its own age: so a crowd is not of one tone) */
-const AGE: Record<MuBuild, Ramp> = {
+const AGED: Record<MuBuild, Ramp> = {
   bare: LINEN, gilded: ['#2a1a20', '#644238', '#a47a52', '#e6c288', '#fff0c4'], onearm: ['#20151e', '#4e3a3a', '#847058', '#c8b48c', '#f2e4bc'],
   dragger: ['#241420', '#5c3230', '#985a3e', '#d89a62', '#fcd8a0'], shroud: ['#1e1620', '#463844', '#786458', '#bea684', '#f0dcb0'],
 };
@@ -59,6 +62,25 @@ export const MU_LUNGE: MuPose = {
   elbowR: [0, -1, -0.5], elbowL: [0, 0.8, -0.8], jaw: 1, curl: 0.62, wind: [-1.5, 0.1, 0.5], flap: 1, fall: [0, 0], dead: 0, wall: -999, bulge: 0, burst: -1, torn: -1, bands: -1, smoke: -1,
 };
 
+/** A DARK LINE ROUND ALL OF IT, one dot, outside its own edge. */
+function lined(px: Px): void {
+  const a = new Uint8Array(px.w * px.h);
+  for (let i = 0; i < a.length; i++) a[i] = px.d[i * 4 + 3] > 100 ? 1 : 0;
+  for (let y = 1; y < px.h - 1; y++) for (let x = 1; x < px.w - 1; x++) { const i = y * px.w + x; if (!a[i] && (a[i - 1] || a[i + 1] || a[i - px.w] || a[i + px.w])) dot(px, x, y, '#120914'); }
+}
+/** THE EMBER IN ITS SOCKET, where one is seen: white at its heart, its glow on the bone about it. */
+function ember(px: Px, C: Canvas, p: readonly [number, number] | readonly number[]): void {
+  const X = Math.round(C.ax + p[0]);
+  const Y = Math.round(C.ay + p[1]);
+  const lit: [number, number][] = [];
+  const own = [3, 4].map((i) => parseInt(FLAME[i].slice(1), 16));
+  for (let y = Y - 3; y <= Y + 3; y++) for (let x = X - 3; x <= X + 3; x++) { const o = (y * px.w + x) * 4; if (px.d[o + 3] && own.includes((px.d[o] << 16) + (px.d[o + 1] << 8) + px.d[o + 2])) lit.push([x, y]); }
+  if (!lit.length) return;
+  const mx = Math.round(lit.reduce((a, q) => a + q[0], 0) / lit.length);
+  const my = Math.round(lit.reduce((a, q) => a + q[1], 0) / lit.length);
+  for (let y = -2; y <= 2; y++) for (let x = -3; x <= 3; x++) { const r = Math.hypot(x * 0.8, y * 1.1); if (r < 2.1) { const o = ((my + y) * px.w + mx + x) * 4; if (px.d[o + 3]) dot(px, mx + x, my + y, r < 0.9 ? '#fffbe0' : r < 1.7 ? FLAME[4] : FLAME[2]); } }
+}
+
 /** (its joints, for what is measured of it) */
 export const muJoints = (Q: MuPose): ReturnType<typeof jointsOf> => jointsOf(FRAME, Q);
 export function mummy(yaw: number, build: MuBuild, pose: Partial<MuPose> = {}, C: Canvas = MU_CANVAS): Drawn {
@@ -69,7 +91,7 @@ export function mummy(yaw: number, build: MuBuild, pose: Partial<MuPose> = {}, C
   const T = J.chest;
   const H = J.head;
   const n = MU_BUILDS.indexOf(build);
-  const R = AGE[build];
+  const R = pale(AGED[build]);
   const cloth = g.sc.mat({ ramp: R, crease: 0.45, paint: linen(R, 2.9, n + 1) });
   const under = g.sc.mat({ ramp: UNDER, crease: 0.4, paint: linen(UNDER, 2.4, n + 7) });
   const band = g.sc.mat({ ramp: R, crease: 0.15, paint: (h) => (hash(Math.floor(h.x / 2), Math.floor(h.y / 3), 9) < 0.16 ? shadeOf(R, h.tone - 1) : null) });
@@ -271,6 +293,8 @@ export function mummy(yaw: number, build: MuBuild, pose: Partial<MuPose> = {}, C
     for (const p of g.sc.prims) (p as { cuts?: { n: V3; o: number }[] }).cuts = [{ n: [0, 0, -1], o: 0 }, { n: mul(g.F, -1), o: -Q.wall }];
   }
   const d = draw(g.sc, 'front', C.ax, C.ay, C, undefined, Q.dead >= 1 || Q.torn > 6 || Q.wall > -900 && Q.bulge > 0 ? null : ENEMY_RIM);
+  if (!(Q.wall > -900 && Q.bulge > 0)) lined(d.px);
+  if (Q.dead < 0.5) for (const s of [1, -1]) if (!(build === 'dragger' && s > 0) && !(build === 'gilded' && s < 0)) ember(d.px, C, project(g.W(H.to(build === 'gilded' ? [6.4, 2.1, 51] : [6.6, s * 2.15, 50.5])), 'front'));
   if (Q.torn >= 0) { dustOut(d.px, g, C, [-4, 0, 26], Q.torn, 34, 5, 0.6); dustOut(d.px, g, C, [-2, 0, 1], Q.torn - 9, 46, 6, 0.8); }
   if (Q.burst >= 0) dustOut(d.px, g, C, [Q.wall + 3, 0, 2], Q.burst - 6, 34, 8, 0.8);
   if (Q.smoke >= 0) smoke(d.px, g, C, [H.to([0, 0, 54]), H.to([2, 3, 49]), J.arm.R.top, J.arm.L.top, J.arm.R.elbow, J.arm.L.elbow, T.to([0, 0, 38])], Q.smoke, 40, 4);
@@ -373,6 +397,20 @@ const HURT: Clip<MuPose> = {
   frames: 14,
   pose: keyed<MuPose>(MU_STAND, [[0, {}], [2, { hip: [-6, 0, -4], hips: [-14, 6, 18], chest: [-20, 9, 24], head: [-32, -10, 20], handR: [18, -22, 44], handL: [22, 18, 48], jaw: 1, wind: [1.2, 0.3, 0.5] }, easeOut], [7, { hip: [-3, 0, -6], chest: [32, -6, -6], head: [-10, 16, 0], handR: [-2, -22, 25], handL: [17, 15, 27], wind: [-0.6, 0, -0.4] }], [14, { ...MU_STAND }]]),
 };
+/** TORN LOOSE FROM HIM, 34 frames: in two frames both its arms are flung out to its sides and its bands with them, its head thrown back, its feet
+ *  off the floor (held so, 2 to 9); it comes down on its heels 46 further back, goes on over them, and hangs forward again. */
+const THROWN: Clip<MuPose> = {
+  frames: 34, carry: (f) => [-46 * easeOut(clamp01(f / 13)), 0],
+  pose: (() => {
+    const out: Partial<MuPose> = { hip: [-6, 0, 5], hips: [-20, 0, 6], chest: [-30, 0, 8], head: [-34, 6, 10], handR: [-3, -34, 60], handL: [1, 35, 57], elbowR: [-0.6, -0.3, -1], elbowL: [-0.6, 0.3, -1], footR: [5, -8, 9], footL: [16, 6, 13], toeR: -16, toeL: -24, kneeR: [1, -0.2, 0.2], kneeL: [1, 0.2, 0.2], jaw: 1, curl: 0.1, wind: [1.7, 0.2, 0.9] };
+    const b = keyed<MuPose>(MU_STAND, [
+      [0, { hip: [-7, 0, -8], chest: [10, 0, 0], head: [-20, 0, 0], handR: [17, -3.4, 37], handL: [17, 3.6, 40], curl: 1 }], [2, out, linear], [9, { ...out, hip: [-7, 0, 3], handR: [-6, -34, 55], handL: [-2, 35, 52], wind: [1.5, 0.2, 0.6] }],
+      [13, { hip: [-8, 0, -12], hips: [-12, 0, 0], chest: [-6, 0, 4], head: [-6, 4, 6], handR: [6, -31, 34], handL: [10, 30, 34], footR: [-9, -7, 2.4], footL: [3, 6, 2.4], toeR: 0, toeL: 0, wind: [0.9, 0, 0.7] }, easeIn],
+      [21, { hip: [-2, 0, -8], hips: [10, 4, 6], chest: [34, -6, -8], head: [0, 14, 10], handR: [2, -22, 22], handL: [16, 16, 25], wind: [-0.5, 0, -0.6] }], [34, { ...MU_STAND }],
+    ]);
+    return (f) => ({ ...b(f), flap: f * 0.5 });
+  })(),
+};
 /** TORN OPEN, 48 frames. */
 const DIE: Clip<MuPose> = {
   frames: 48,
@@ -426,24 +464,58 @@ const OUT: Clip<MuPose> = {
     return (f) => { const q = b(f); return { ...q, wall: f > 46 ? -999 : -22, burst: f >= 18 ? f - 18 : -1, footL: f > 59 && f < 66 ? add(q.footL, [0, 0, Math.sin(((f - 59) / 7) * Math.PI) * 3]) : q.footL, footR: f > 66 && f < 76 ? add(q.footR, [0, 0, Math.sin(((f - 66) / 10) * Math.PI) * 6]) : q.footR, flap: f * 0.2 }; };
   })(),
 };
-export const MU_CLIPS = { stand: STAND, walk: WALK, limp: LIMP, attack: RUSH, hang: HANG, cling: CLING, hurt: HURT, die: DIE, burn: BURN, raised: RAISED, wall: OUT };
+export const MU_CLIPS = { stand: STAND, walk: WALK, limp: LIMP, attack: RUSH, hang: HANG, cling: CLING, thrown: THROWN, hurt: HURT, die: DIE, burn: BURN, raised: RAISED, wall: OUT };
 void easeIn;
 
-/** THE HOLE IT LEAVES in the painted wall: the dark behind the plaster, its broken edge pale; its floor point the mummy's own, 22 before it. */
-export function wallHole(yaw: number, C: Canvas = MU_CANVAS): Px {
+/** THE HOLES THEY LEAVE in the painted wall, ten of them: five breaches, no two alike, and each of them the other way round (`n` 0 to 9). The dark
+ *  behind the plaster; its broken edge pale and thick; cracks run out from it; flaps of the painted face still hanging by a thread. Their
+ *  floor point is the mummy's own, 22 before the wall. */
+type Blob = readonly [l: number, u: number, rl: number, ru: number, lean?: number];
+const BREACHES: readonly { blobs: readonly Blob[]; flaps: readonly (readonly [number, number, number, number])[]; cracks: readonly (readonly [number, number, number, number])[] }[] = [
+  // a man's own shape, an arm put through beside it
+  { blobs: [[0, 26, 11, 30], [1, 54, 7.5, 9], [13, 47, 5.5, 6]], flaps: [[-7, 58, 8, 12], [9, 42, 6, 8], [-11, 34, 5, 9]], cracks: [[2, 62, 8, 78], [18, 48, 29, 52], [-11, 20, -22, 12]] },
+  // low and broad: it came out on its belly
+  { blobs: [[-3, 14, 17, 17], [9, 20, 9, 13], [-12, 24, 6, 8]], flaps: [[-4, 33, 11, 10], [12, 33, 6, 11]], cracks: [[-2, 32, -9, 58], [-9, 58, -3, 70], [18, 22, 28, 34]] },
+  // a long slant from the foot to over its head
+  { blobs: [[-6, 14, 8, 16, 0.2], [0, 36, 8, 18, 0.34], [9, 60, 7, 13, 0.3]], flaps: [[1, 62, 6, 16], [-8, 34, 5, 7], [14, 50, 5, 12]], cracks: [[14, 72, 24, 80], [-13, 22, -24, 30]] },
+  // one great piece fallen out, a small hole over it where a hand went first
+  { blobs: [[2, 22, 13, 23], [-4, 38, 8, 9], [10, 61, 5, 5.5]], flaps: [[4, 44, 13, 9], [10, 66, 5, 6]], cracks: [[5, 47, 10, 56], [-9, 44, -20, 62], [14, 14, 25, 8]] },
+  // broad at the foot and torn to a point
+  { blobs: [[0, 10, 15, 12], [-3, 28, 11, 17], [-7, 50, 6, 13], [-10, 66, 2.6, 8]], flaps: [[4, 40, 9, 14], [-13, 46, 4, 9], [10, 20, 5, 8]], cracks: [[-10, 72, -8, 84], [8, 34, 22, 44]] },
+];
+export function wallHole(yaw: number, n = 0, C: Canvas = MU_CANVAS): Px {
   const px = new Px(C.w, C.h);
   const g = new Fig(yaw);
+  const B = BREACHES[mod(n, 5)];
+  const way = n >= 5 ? -1 : 1;
+  const put = (l: number, u: number, c: string, out = 0): void => { const p = project(g.W([-22 + out, l * way * 1.3, u]), 'front'); dot(px, C.ax + p[0], C.ay + p[1], c, 1); };
   const inside = (l: number, u: number): number => {
-    const e = (hash(Math.floor(u / 4), Math.floor(l / 5), 71) - 0.5) * 4 + Math.sin(u * 0.45 + l * 0.2) * 1.4;
-    const body = 11 - Math.abs(l - 0.5) + e - Math.max(0, u - 52) * 1.1 - Math.max(0, 10 - u) * 0.35;
-    const arm = 5 - Math.hypot(l - 12, (u - 47) * 0.8) + e * 0.7;
-    return Math.max(body, arm);
+    const e = (hash(Math.floor(u / 4), Math.floor(l / 5), 71 + n) - 0.5) * 4.4 + Math.sin(u * 0.45 + l * 0.2 + n) * 1.4;
+    let d = -9;
+    for (const [a, b, rl, ru, lean = 0] of B.blobs) { const q = l - a - (u - b) * lean; d = Math.max(d, (1 - Math.hypot(q / rl, (u - b) / ru)) * Math.min(rl, ru) + e * 0.6); }
+    return d;
   };
-  for (let l = -20; l <= 22; l += 0.4) for (let u = 1; u <= 64; u += 0.4) {
+  for (const [a, b, c, d] of B.cracks) for (let k = 0; k < 1; k += 0.02) { const w = Math.sin(k * 11 + a) * 1.5; put(a + (c - a) * k + w, b + (d - b) * k, k < 0.7 ? '#3a2a3c' : '#6c5660'); if (k < 0.4) put(a + (c - a) * k + w + 0.9, b + (d - b) * k, '#57444e'); }
+  for (let l = -24; l <= 24; l += 0.4) for (let u = 1; u <= 80; u += 0.4) {
     const d = inside(l, u);
     if (d < 0) continue;
-    const p = project(g.W([-22, l, u]), 'front');
-    dot(px, C.ax + p[0], C.ay + p[1], d < 0.9 ? '#fffaea' : d < 1.9 ? '#c4b09e' : d < 2.8 ? '#4a3850' : hash(Math.round(l), Math.round(u), 5) < 0.06 ? HOLLOW[4] : HOLLOW[1], 1);
+    // (the plaster's own thickness is seen on the edge that looks to us: under and beside)
+    const lip = inside(l, u - 2.2) < 0.4 ? 3.4 : 2.1;
+    put(l, u, d < 0.8 ? (hash(Math.floor(l / 3), Math.floor(u / 4), 6 + n) < 0.5 ? '#f4e6cc' : '#a48c80') : d < lip ? '#c4b09e' : d < lip + 1 ? '#4a3850' : hash(Math.round(l), Math.round(u), 5) < 0.06 ? HOLLOW[4] : HOLLOW[1]);
   }
+  // THE PAINTED FACE STILL HANGING: a flap by its upper edge, swung a little out of the wall, its paint on it, dark under it
+  B.flaps.forEach(([a, b, w, h], i) => {
+    const swing = (hash(i, n, 31) - 0.5) * 0.7;
+    const paint = [['#a8502c', '#7e3420'], ['#ead9b4', '#b99c74'], ['#2f56b4', '#1c2f78'], ['#d08a2c', '#8c4e20'], ['#2f7f60', '#1c5044']][Math.floor(hash(i, n, 32) * 5)];
+    for (const pass of [0, 1]) for (let v = 0; v <= h * 1.35; v += 0.35) for (let q = -w * 0.65; q <= w * 0.65; q += 0.35) {
+      const torn = h * 1.35 * (0.62 + 0.38 * hash(Math.floor((q + 20) / 2.2), i, 33 + n));
+      const half = w * 0.65 * (1 - 0.25 * (v / h / 1.35));
+      if (v > torn || Math.abs(q) > half) continue;
+      const l = a + q + v * swing;
+      if (!pass) { put(l + 0.8, b - v - 1.8, HOLLOW[0]); continue; }
+      const edge = v > torn - 1.1 || Math.abs(q) > half - 0.7;
+      put(l, b - v, edge ? '#d8c4a4' : v % 5 < 1.1 ? paint[1] : (Math.floor((q + 20) / 3) + i) % 4 === 0 ? '#ead9b4' : paint[0], 1.5 + v * 0.22);
+    }
+  });
   return px;
 }

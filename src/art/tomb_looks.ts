@@ -13,7 +13,7 @@ import { CO_CANVAS, CO_CLIPS, CO_COILED, CO_OUT, CO_REAR, coChest, coJaws, cobra
 import type { CoPose } from './tomb_cobra';
 import { PR_CALL, PR_CANVAS, PR_CLIPS, PR_RAISE, PR_STAND, prChest, prFeet, prFoot, priest } from './tomb_priest';
 import type { PrPose } from './tomb_priest';
-import { GU_CANVAS, GU_CLIPS, GU_DOWN, GU_SEAT, GU_SIZE, GU_STAND, GU_TOP, brokenFloor, emptyThrone, guChest, guDrum, guFeet, guPalm, guardian, handDust, rolling } from './tomb_guardian';
+import { GU_CANVAS, GU_CLIPS, GU_DOWN, GU_SEAT, GU_SIZE, GU_STAND, GU_TOP, brokenFloor, emptyThrone, guChest, guDrum, guFeet, guPalm, guardian, handDust, pillar, rolling } from './tomb_guardian';
 import type { GuPose } from './tomb_guardian';
 
 export const SIDES = { f: 45, b: 135, fl: -45, bl: 225 } as const;
@@ -124,7 +124,7 @@ const mid3 = (a: V3, b: V3): V3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] 
 for (const b of MU_BUILDS) TOMB[`mummy_${b}`] = kind<MuPose>({
   // (three of them shuffle, two limp)
   C: MU_CANVAS, clips: Object.fromEntries(Object.entries(MU_CLIPS).filter(([m]) => m !== (b === 'onearm' || b === 'dragger' ? 'walk' : 'limp')).map(([m, c]) => [m === 'limp' ? 'walk' : m, c])), paint: (y, p) => mummy(y, b, p).px, tall: 53,
-  hold: { stand: 6, walk: 3, attack: 3, hang: 2, cling: 2, hurt: 2, die: 3, burn: 6, raised: 4, wall: 3 }, sharp: { attack: [16, 26] }, sides: { wall: [0, 2] },
+  hold: { stand: 6, walk: 3, attack: 3, hang: 2, cling: 2, thrown: 2, hurt: 2, die: 3, burn: 6, raised: 4, wall: 3 }, sharp: { attack: [16, 26] }, sides: { wall: [0, 2] },
   weapon: (p) => { const J = muJoints(p); return mid3(J.arm.R.fist, J.arm.L.fist); }, chest: (p) => muJoints(p).chest.to([0, 0, 39]), feet: (p) => { const J = muJoints(p); return [J.leg.R.ankle, J.leg.L.ankle]; },
 });
 TOMB.cobra = kind<CoPose>({
@@ -135,7 +135,7 @@ TOMB.priest = kind<PrPose>({
 });
 /** Things of theirs that are no one's body: the jar a cobra keeps, its spit. */
 const still = (frames: number): Clip<number> => ({ frames, loop: true, pose: (f) => f });
-TOMB.hole = kind<number>({ C: MU_CANVAS, clips: { stand: still(1) }, hold: {}, paint: (y) => wallHole(y), sides: { stand: [0, 2] } });
+TOMB.hole = kind<number>({ C: MU_CANVAS, clips: { stand: still(10) }, hold: {}, paint: (y, f) => wallHole(y, f), sides: { stand: [0, 2] } });
 TOMB.jar = kind<number>({ C: CO_CANVAS, clips: { stand: still(1) }, hold: {}, paint: (y) => jar(y).px });
 TOMB.venom = kind<number>({ C: CO_CANVAS, clips: { stand: still(4) }, hold: {}, paint: (y, f) => venom(y, f) });
 TOMB.sign = kind<number>({ C: SC_CANVAS, clips: { stand: { frames: 48, pose: (f) => f } }, hold: { stand: 2 }, paint: (_y, f) => burningSign(f), sides: { stand: [0] } });
@@ -147,6 +147,7 @@ TOMB.guardian = kind<GuPose>({
 TOMB.throne = kind<number>({ C: GU_CANVAS, clips: { stand: still(1) }, hold: {}, paint: (y) => emptyThrone(y).px, sides: { stand: [0, 2] } });
 for (const i of [1, 2, 3]) TOMB[`brother${i}`] = kind<number>({ C: GU_CANVAS, clips: { stand: still(1) }, hold: {}, paint: (y) => guardian(y, { ...GU_SEAT, brother: i }).px, sides: { stand: [0, 2] } });
 TOMB.drum = kind<number>({ C: GU_CANVAS, clips: { stand: still(6) }, hold: {}, paint: (y, f) => rolling(y, f) });
+TOMB.pillar = kind<number>({ C: GU_CANVAS, clips: { stand: still(2) }, hold: {}, paint: (y, f) => pillar(y, f) });
 TOMB.floor = kind<number>({ C: GU_CANVAS, clips: { stand: { frames: 60, pose: (f) => f } }, hold: { stand: 3 }, sharp: { stand: [0, 5] }, paint: (_y, f) => brokenFloor(f), sides: { stand: [0] } });
 TOMB.dust = kind<number>({ C: GU_CANVAS, clips: { stand: { frames: 38, pose: (f) => f } }, hold: { stand: 2 }, paint: (_y, f) => handDust(f), sides: { stand: [0] } });
 export function tombFrame(name: string, move: string, f: number, side: number): Px {
