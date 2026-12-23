@@ -11,7 +11,7 @@ static var CRIER_ANEW := false
 
 ## The top of him as he stands, game pixels from the floor (the crown of his hat): over it go his bar, his runes, the word he holds.
 const TOP := 62.0
-const HIGH := {"attack": 12.0, "shout": 8.0, "proclaim": 22.0, "crowd": 6.0}
+const HIGH := {"attack": 12.0, "shout": 38.0, "proclaim": 24.0, "crowd": 42.0}
 ## How long after his fall the hero's word on it waits, seconds.
 const QUIET := 2.9
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
