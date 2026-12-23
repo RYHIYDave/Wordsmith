@@ -4,6 +4,7 @@
 ##            How long, falls, flasks, what each move of his begun and landed; the most held of him in memory; the longest frame.
 ##   moth     the Moth fought the same way on her own floor, for the longest frame beside his (her marks not read)
 ##   film     about a minute of him, for --write-movie: the ripple, the coming up, each blow, one taken, one chance used, the sinking sand, his death
+##   still    a hero who does not move, on each line between two of his eight sides: he must go on, the longest he did nothing told
 ##   off      the switch off: where he would lie, no king, and none of his pictures taken in
 ##   poses    his entrance's five stills (WS_SK_SCENE: where tools/sandking_scene.ts and .py left their pictures), laid in the bowl
 ##   look     stills of each move and mark
@@ -36,6 +37,7 @@ func run(main, hero, d: String) -> void:
 		"look": await _look()
 		"moth": await _moth()
 		"off": await _off()
+		"still": await _still_hero()
 		"poses": await _poses()
 		_:
 			var cl := OS.get_environment("WS_SK_CLS") if OS.has_environment("WS_SK_CLS") else "warrior ranger mage warlock brawler tinkerer"
@@ -256,6 +258,7 @@ func _fight(cls: String, player: String) -> void:
 	Eye.cut = 0
 	Eye.seen = 0
 	Eye.cut_in = {}
+	Eye.fastest = 0.0
 	Eye.least = 1.0
 	var low := 1.0
 	h.stats["dodge"] = 0.0
@@ -342,7 +345,7 @@ func _fight(cls: String, player: String) -> void:
 	print("SANDKING   his sheets' formats (0: one byte a dot): %s; held once he lies under the sand: %.1f MB" % [kinds.keys(), SK.held(boss) / 1e6 if is_instance_valid(boss) else 0.0])
 	print("SANDKING %s %-8s %s in %.0f s (his life %d; by phase %s); falls %d, flasks %d, evades %d" % [player, cls, "won" if won else "NOT WON (his life %d left)" % boss.life, t, life0,
 		", ".join(phases.keys().map(func(k): return "%.0f" % phases[k])), falls, flasks, evades])
-	print("SANDKING   blows x%.2f; his life lowest %.0f%%; the camera: he was cut by the edge %d frames of %d within 8 tiles %s, drawn back to %.2f" % [blow, low * 100.0, Eye.cut, Eye.seen, Eye.cut_in, Eye.least])
+	print("SANDKING   blows x%.2f; his life lowest %.0f%%; the camera: he was cut by the edge %d frames of %d within 8 tiles %s, drawn back to %.2f; it moves at most %.0f a second, picture pixels" % [blow, low * 100.0, Eye.cut, Eye.seen, Eye.cut_in, Eye.least, Eye.fastest])
 	print("SANDKING   begun %s; landed %s; the most of him a blow took %s" % [begun, landed, ", ".join(share.keys().map(func(k): return "%s %.0f%%" % [k, share[k] * 100.0]))])
 	print("SANDKING   held at most %.1f MB (%s); frames: longest %.0f ms (%s), 99 in 100 under %.0f, half under %.0f; sheets waited for: his %d (%.0f ms), his sand %d (%.0f ms); moves that waited for their pictures %d (%.2f s at most)" % [
 		most / 1e6, most_at, longest, longest_at, frames[int(frames.size() * 0.99)], frames[frames.size() / 2], BF.at_once, BF.at_once_ms, FX.at_once, FX.at_once_ms, SK.waits, SK.wait_longest])
@@ -461,6 +464,37 @@ func _poses() -> void:
 		await _shot("pose%d" % (i + 1))
 		for s in made:
 			s.queue_free()
+
+
+func _still_hero() -> void:
+	await _begin("warrior")
+	h.unhurt = true
+	var worst := 0.0
+	for k in 8:
+		while boss.h2.act != null or boss.h2.a1.get("under") != null:
+			await M.get_tree().process_frame
+		var spot: Vector2 = boss.world + Vector2.from_angle(TAU * (k + 0.5) / 8.0) * 5.0
+		if not M.map.walkable(floori(spot.x), floori(spot.y)):
+			continue
+		var t := 0.0
+		var idle := 0.0
+		var long := 0.0
+		var begun := 0
+		var prev = null
+		while t < 11.0:
+			h.world = spot
+			await M.get_tree().process_frame
+			var dt: float = M.get_process_delta_time()
+			t += dt
+			var busy: bool = boss.h2.act != null or (boss.h2.a1.get("under") != null and float(boss.h2.a1["under"]["t"]) < 9.0)
+			idle = 0.0 if busy else idle + dt
+			long = maxf(long, idle)
+			if boss.h2.act != null and not is_same(boss.h2.act, prev):
+				begun += 1
+				prev = boss.h2.act
+		print("SANDKING STILL on the line at %.1f degrees: %d moves begun in 11 s, at most %.1f s with nothing" % [(k + 0.5) * 45.0, begun, long])
+		worst = maxf(worst, long)
+	print("SANDKING STILL: %s (at most %.1f s with nothing)" % ["PASS" if worst < 3.0 else "FAIL", worst])
 
 
 func _off() -> void:
@@ -668,6 +702,7 @@ func _film() -> void:
 	while H.act != null:
 		await M.get_tree().process_frame
 	# (his second phase: the sweep, run in under; he lies spent)
+	H.a1["ph"] = 0
 	boss.life = boss.max_life * 0.6
 	while H._id() != "hurt" and not H.a1.get("under"):
 		await M.get_tree().process_frame
@@ -682,6 +717,7 @@ func _film() -> void:
 	await _make("sweep")
 	await _dodge_act(true)
 	# (his third: the bowl)
+	H.a1["ph"] = 1
 	boss.life = boss.max_life * 0.3
 	while H.a1.get("under") == null:
 		H.a1["again"] = 0

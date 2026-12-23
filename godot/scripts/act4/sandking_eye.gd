@@ -10,6 +10,10 @@ const Iso := preload("res://scripts/iso.gd")
 const Cine := preload("res://scripts/boss_cine.gd")
 const BACK := 0.8
 const EASE := 2.2
+const SOFT := 4.6
+const QUICK := 6.6
+## (picture pixels a second, at most: he may come up far from the hero)
+const FASTEST := 520.0
 const TOWARD := 0.34
 const TOWARD_UNDER := 0.2
 ## (picture pixels: how far his pictures reach over, under and to either side of the ground he stands on: tail and sweep at their widest)
@@ -26,12 +30,14 @@ var m
 var hero
 ## (how far it looks from the hero now)
 var look := Vector2.ZERO
+var going := Vector2.ZERO
 var held := false
 ## (for the checks: how often his picture was cut by the edge while within 8 tiles, frames of how many)
 static var cut := 0
 static var seen := 0
 static var cut_in := {}
 static var least := 1.0
+static var fastest := 0.0
 
 
 func _process(dt: float) -> void:
@@ -40,6 +46,7 @@ func _process(dt: float) -> void:
 		return
 	if Cine._on != null and is_instance_valid(Cine._on):
 		look = Vector2.ZERO
+		going = Vector2.ZERO
 		held = false
 		return
 	var here: bool = hero.alive and m.state != "sleep" and not m.waits and m.h2.a1.get("grave") == null and hero.world.distance_to(m.world) < FAR
@@ -54,7 +61,13 @@ func _process(dt: float) -> void:
 		z = want
 	cam.zoom = Vector2(z, z)
 	var to := _toward(get_viewport().get_visible_rect().size / 2.0 / z, z) if here else Vector2.ZERO
-	look += (to - look) * (1.0 - exp(-dt * EASE * 1.3))
+	# (as on a spring that does not swing back: it sets off softly as well as comes to rest softly)
+	var w := QUICK if _rising() else SOFT
+	var h := minf(dt, 0.05)
+	going += ((to - look) * w * w - going * 2.0 * w) * h
+	going = going.limit_length(FASTEST)
+	look += going * h
+	fastest = maxf(fastest, going.length())
 	if not here and look.length() < 0.6 and z == 1.0:
 		_let_go()
 		return
@@ -68,12 +81,16 @@ func _process(dt: float) -> void:
 func _toward(half: Vector2, z: float) -> Vector2:
 	var b: Vector2 = m.position - hero.position
 	var A: Dictionary = m.h2.a1
-	# (the ground marked where he will come up: it looks there already, high enough for him)
-	var rising: bool = A.get("rise") != null or (A.get("under") != null and float(A.get("up_at", -1.0)) >= 0.0 and float(A["up_at"]) < 1.2)
+	var rising := _rising()
 	var under: bool = A.get("under") != null and not rising
 	if rising:
 		b = Iso.to_screen(float(A["ux"]), float(A["uy"])) - Iso.to_screen(hero.world.x, hero.world.y)
 	var tall: float = TALL["comeup"] if rising else float(TALL.get(m.h2._id(), TALL[""]))
+	# (down on his feet again, he is no taller than he stands)
+	if m.h2._id() == "comeup" and float(m.h2.act["t"]) > 0.8:
+		tall = TALL[""]
+	if m.dead:
+		tall = 455.0
 	var at := b * (TOWARD_UNDER if under else TOWARD)
 	if not under:
 		# (all of him in it, his feet over the buttons where there is room for both, else his tail before his feet)
@@ -84,6 +101,12 @@ func _toward(half: Vector2, z: float) -> Vector2:
 	at.y = clampf(at.y, 24.0 - half.y + FOOT / z + 12.0, 24.0 + half.y - TOP / z - HERO)
 	at.x = clampf(at.x, -half.x + 150.0, half.x - 150.0)
 	return at
+
+
+## The ground marked where he will come up: it looks there already, high enough for him.
+func _rising() -> bool:
+	var A: Dictionary = m.h2.a1
+	return A.get("rise") != null or (A.get("under") != null and float(A.get("up_at", -1.0)) >= 0.0 and float(A["up_at"]) < 1.2)
 
 
 func _count(half: Vector2, _z: float) -> void:
@@ -101,6 +124,7 @@ func _count(half: Vector2, _z: float) -> void:
 
 func _let_go() -> void:
 	look = Vector2.ZERO
+	going = Vector2.ZERO
 	if held and is_instance_valid(hero):
 		hero.lean = Vector2.ZERO
 		if hero._cam != null:

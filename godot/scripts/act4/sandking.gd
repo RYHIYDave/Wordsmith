@@ -186,8 +186,23 @@ static func two(f: Vector2) -> Vector2:
 	return Vector2(1, 0) if f.x >= f.y else Vector2(0, 1)
 
 
-func _way_for(id: String, f: Vector2) -> Vector2:
-	return two(f) if id == "burrow" or id == "comeup" else f
+func _way_for(id: String) -> Vector2:
+	return a1["tw"] if id == "burrow" or id == "comeup" else a1["ax"]
+
+
+## THE WAY HE FACES THE HERO, one of the eight (`ax`) and one of the two (`tw`), and he keeps to it: only a hero well past the line
+## between two of them turns him, so that he neither sidles to and fro nor asks for one side's pictures and the other's by turns
+## (check_sandking.gd --sk=still).
+func _turned(to: Vector2) -> void:
+	if to.length() < 0.05:
+		to = a1.get("ax", Vector2(1, 0))
+	var ax: Vector2 = a1.get("ax", Vector2.ZERO)
+	if ax == Vector2.ZERO or absf(ax.angle_to(to)) > deg_to_rad(31.0):
+		a1["ax"] = eighth(to)
+	var tw: Vector2 = a1.get("tw", Vector2.ZERO)
+	var f := to.normalized()
+	if tw == Vector2.ZERO or (tw.x > 0.5 and f.y - f.x > 0.25) or (tw.y > 0.5 and f.x - f.y > 0.25):
+		a1["tw"] = two(to)
 
 
 ## The sheets of these [list, side] kept, those of every other let go of now.
@@ -268,9 +283,13 @@ func _shown(m) -> Dictionary:
 		if a1.get("rise") != null:
 			m.face = a1["rise"]
 		elif clip == "burrow" or clip == "comeup":
-			m.face = two(m.face)
+			m.face = a1["tw"]
+		elif float(act["t"]) == 0.0:
+			m.face = a1["ax"]
 		a1["was"] = [clip, mini(int(m._anim_t * 30.0), m.art.count(0, clip) - 1)]
 		return {}
+	if mode == "stand" and a1.has("ax"):
+		m.face = a1["ax"]
 	var list: String = m._list if m._list in ["idle", "walk"] else "idle"
 	var i0 := int(m._anim_t * 30.0)
 	if a1.get("sidle") != null:
@@ -358,8 +377,7 @@ func _next(m, dist: float, hero) -> void:
 	if n < 0:
 		return
 	var id := str(acts()[n]["id"]).trim_prefix("sandking:")
-	var to: Vector2 = hero.world - m.world
-	m.art.want(id, _side(m, _way_for(id, to)))
+	m.art.want(id, _side(m, _way_for(id)))
 	match id:
 		"tail": FX.want("strike")
 		"burrow": FX.want("dive")
@@ -370,7 +388,7 @@ func can(m, a: Dictionary, _dist: float, _los: bool) -> bool:
 	if int(a1.get("next", -1)) < 0 or acts()[int(a1["next"])]["id"] != a["id"]:
 		return false
 	var id := str(a["id"]).trim_prefix("sandking:")
-	var ok: bool = m.art.ready(id, _side(m, _way_for(id, m.mgr.hero.world - m.world)))
+	var ok: bool = m.art.ready(id, _side(m, _way_for(id)))
 	if not ok:
 		if float(a1.get("asked", 0.0)) == 0.0:
 			waits += 1
@@ -382,7 +400,7 @@ func can(m, a: Dictionary, _dist: float, _los: bool) -> bool:
 func forced(m) -> int:
 	if a1.get("rise") != null:
 		return _at("comeup")
-	if int(a1.get("hurt", 0)) != 0 and m.art.ready("hurt", _side(m, m.mgr.hero.world - m.world)):
+	if int(a1.get("hurt", 0)) != 0 and m.art.ready("hurt", _side(m, a1["ax"])):
 		return _at("hurt")
 	return -1
 
@@ -392,6 +410,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	for q in ["foot", "clamp", "gust0", "gust1", "gust2"]:
 		FX.want(q)
 	FX.tidy()
+	_turned(hero.world - m.world)
 	var ph := phase_of(m)
 	if a1.get("under") != null:
 		_under(m, dt, hero, ph)
@@ -402,8 +421,8 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 		a1["hurt"] = 1
 		a1["next"] = -1
 	if int(a1.get("hurt", 0)) != 0:
-		m.art.want("hurt", _side(m, hero.world - m.world))
-		m.art.want("burrow", _side(m, two(hero.world - m.world)))
+		m.art.want("hurt", _side(m, a1["ax"]))
+		m.art.want("burrow", _side(m, a1["tw"]))
 		FX.want("dive")
 		m._cd = maxf(m._cd, 0.05)
 	elif act == null and a1.get("rise") == null:
@@ -426,7 +445,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	else:
 		for l in ["idle", "walk"]:
 			keep.append([l, here])
-			keep.append([l, _side(m, hero.world - m.world)])
+			keep.append([l, _side(m, a1["ax"])])
 			if a1.has("fx"):
 				keep.append([l, _side(m, Vector2(a1["fx"], a1["fy"]))])
 		if mode != "stand":
@@ -434,16 +453,16 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	var n := int(a1.get("next", -1))
 	if n >= 0:
 		var id := str(acts()[n]["id"]).trim_prefix("sandking:")
-		keep.append([id, _side(m, _way_for(id, hero.world - m.world))])
+		keep.append([id, _side(m, _way_for(id))])
 	if int(a1.get("hurt", 0)) != 0 or _id() == "hurt":
-		keep.append(["hurt", _side(m, hero.world - m.world)])
-		keep.append(["burrow", _side(m, two(hero.world - m.world))])
+		keep.append(["hurt", _side(m, a1["ax"])])
+		keep.append(["burrow", _side(m, a1["tw"])])
 	_keep_only(m, keep)
 	# (he sidles into line)
-	var off := aside(m, hero.world)
+	var off: float = (a1["ax"] as Vector2).cross(hero.world - m.world)
 	var line: bool = act == null and mode == "stand" and hero.alive and dist < float(gait()["stopAt"]) + 5.0 and absf(off) > (0.15 if a1.get("sidle") != null else float(LINE["off"])) and m.art.ready("walk", here)
 	if line:
-		slide(m, eighth(hero.world - m.world).orthogonal() * -signf(off) * minf(absf(off), float(LINE["pace"]) * m.slow() * dt))
+		slide(m, (a1["ax"] as Vector2).orthogonal() * -signf(off) * minf(absf(off), float(LINE["pace"]) * m.slow() * dt))
 		a1["sidle"] = float(a1.get("sidle") if a1.get("sidle") != null else 0.0) + dt * 1.3
 	else:
 		a1["sidle"] = null
@@ -464,12 +483,6 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 ## The way nearest `f` of the eight he is painted from.
 static func eighth(f: Vector2) -> Vector2:
 	return Vector2.from_angle(roundf(f.angle() / (PI / 4.0)) * PI / 4.0)
-
-
-## How far to one side of the nearest of his eight ways `at` lies from him (more than 0: along that way turned a quarter round).
-static func aside(m, at: Vector2) -> float:
-	var to: Vector2 = at - m.world
-	return eighth(to).cross(to)
 
 
 ## The place `ahead` tiles before him and `left` tiles to his left.
@@ -548,7 +561,7 @@ func start(m, a: Dictionary, hero) -> void:
 	var from: Vector2 = m.world
 	a1["over"] = 0.0
 	if id != "burrow" and id != "comeup":
-		m.face = eighth(m.face)
+		m.face = a1["ax"]
 		if LINE["most"].has(id):
 			var most := float(LINE["most"][id])
 			a1["over"] = clampf(m.face.cross(hero.world - m.world), -most, most)
@@ -578,7 +591,7 @@ func start(m, a: Dictionary, hero) -> void:
 			_heard(m, [["slab_quake", 0.6], ["crank_turn", 0.9]])
 			m.mgr.sfx.play("bug_aggro", linear_to_db(1.0))
 		"burrow":
-			m.face = two(m.face)
+			m.face = a1["tw"]
 			cds[_at("burrow")] = 99.0
 			a1["dug"] = 0
 			a1["diving"] = 1
