@@ -4,6 +4,7 @@
 //                          tools/godot_solid_pack.py; `*.solid` is in every export's own list.)
 //   npx tsx tools/godot_solid.ts <place> [laying ...] [deep]          all of it, on four hands: some five minutes a laying
 //   WS_MOVERS=1 before it: only what moves baked again, the rest as it was last (seconds)
+//   WS_ONLY='x,y;x,y' before it: only the ground's blocks a screen round these places shows ($WS_TMP/<laying>_0.json to _3; put into a baked laying by tools/solid_patch.py)
 //   npx tsx tools/godot_solid.ts <place> <laying> --at=x,y [--day]    one screen round (x, y) to look at: $WS_TMP/look.png, seconds (WS_STEP=8 before it: all of the place, small)
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -65,7 +66,7 @@ if (args[1] === 'hand') {
     if (place.beam) out.beam = place.beam();
     if (place.sky) (out.cloud = A.CLOUD), (out.cloud_day = A.CLOUD_DAY);
   } else {
-    const laid = place.lay(name), blocks = A.blocks(B), cut = new Cut();
+    const laid = place.lay(name), seen = (process.env.WS_ONLY ?? '').split(';').filter(Boolean).map((q) => q.split(',').map(Number)).map(([a, b]) => [(a - b) * 32, (a + b) * 16]), blocks = A.blocks(B).filter(([bx, by]) => !seen.length || seen.some(([X, Y]) => (bx + 1) * B > X - 660 && bx * B < X + 660 && (by + 1) * B > Y - 360 && by * B < Y + 330)), cut = new Cut();
     if (!again) out.blocks = [];
     // (dealt out one after another, so that each hand has near ones and far ones)
     blocks.forEach(([bx, by], n) => {
@@ -82,6 +83,7 @@ if (args[1] === 'hand') {
     });
     if (!again) out.pieces = told(cut.out());
     out.movers = [];
+    if (seen.length) { fs.writeFileSync(`${TMP}/${name}_${k}.json`, JSON.stringify(out)); process.exit(0); }
     laid.movers.forEach((m, n) => {
       if (n % HANDS !== k) return;
       const steps = m.steps.map((things) => {
@@ -133,7 +135,8 @@ if (at) {
   const names = args.slice(1).filter((q) => !q.startsWith('--'));
   for (const name of names.length ? names : ['deep', ...place.layings]) {
     const t = Date.now();
-    if (!args.includes('--pack')) await hands('hand', name); // (--pack: what was baked last, packed again)
+    if (!args.includes('--pack')) await hands('hand', name);
+    if (process.env.WS_ONLY) continue; // (--pack: what was baked last, packed again)
     console.log(execFileSync('python3', ['tools/godot_solid_pack.py', TMP, name, place.out, JSON.stringify(place.layings)]).toString().trim(), `${((Date.now() - t) / 1000).toFixed(0)} s`);
   }
 }

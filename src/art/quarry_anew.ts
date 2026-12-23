@@ -10,6 +10,7 @@
 import * as A from './solid/world';
 import { isFloor } from './solid/world';
 import * as G from './solid/land';
+import { blockLong, course } from './solid/hewn';
 import type { Layout, Obj, RGB, Skin, Stuff } from './solid/world';
 import { box, capsule, h2, noise, oct } from './solid/shapes';
 import type { F3 } from './solid/shapes';
@@ -44,6 +45,8 @@ const LIFTS = [-4.7, -3.0, -1.4, 0.42, 1.55, 2.95, 4.35, 6.3, 8.3];
 let standing: number[][] = [], perch: number[] = [0, 0], lanes: number[][] = [], lcell: number[][][] = [], hold: number[] = [0, 0], start: number[] = [0, 0], bossR = 0, seed = 0;
 /** (while a thing is stood: the number all its parts bear, so that they are one piece) */
 let one = 0;
+/** (whether the walls are cut in blocks: solid/hewn.ts) */
+let hewn = false;
 const near2 = (x: number, y: number, p: number[]): number => Math.hypot(x - p[0], y - p[1]);
 const put = (f: F3, m: Obj['m'], b: number[], stand = true, d = b[0] + b[1]): Obj => A.add({ f, m, box: b, stand, d, id: stand && one ? one : undefined });
 
@@ -153,10 +156,11 @@ function stoneSkin(x: number, y: number, z: number, _u: number, nx: number, ny: 
     }
     const d = noise(x * 0.4, y * 0.4, 56);
     S.v = z < -0.5 ? -0.3 + z * 0.12 : d > 0.6 ? 0.45 : 0;
+    if (hewn && z < 0.5) S.v -= z > 0 ? 0.75 : 0.9; // (a kerb or a ledge is no floor: a tone darker)
     const i = Math.floor(x / 1.3 + Math.floor(y / 0.9) * 0.4), fx = (x / 1.3 + Math.floor(y / 0.9) * 0.4 - i) * 1.3, fy = y - Math.floor(y / 0.9) * 0.9;
     if (d < 0.6 && mn(fx, fy) < 0.03) S.v -= 1;
     // (the drill's holes along an edge where the next lift is to be split off)
-    if (e > 0.1 && e < 0.16 && ab((((x + y) / 0.2 + 90) % 1) - 0.5) < 0.17 && noise(x * 0.2, y * 0.2, 57) > 0.5) S.v -= 1.7;
+    if (e > 0.1 && e < 0.16 && ab((((x + y) / 0.2 + 90) % 1) - 0.5) < 0.17 && noise(x * 0.2, y * 0.2, 57) > (hewn ? 0.7 : 0.5)) S.v -= 1.7;
     return;
   }
   const right = nx > 0.5, along = right ? y : x;
@@ -164,7 +168,15 @@ function stoneSkin(x: number, y: number, z: number, _u: number, nx: number, ny: 
   if (land && z > 0.05 && ab(x - perch[0]) < 4.2 && y < perch[1] + 1 && y > perch[1] - 4.3 && hole(x, y, z) < 0.12) { S.v = y < perch[1] - 2.85 ? 9 : right ? 2.4 : 1.2; return; }
   // (what the blazing floor throws back into the shade)
   let v = right ? 1.5 : 0.1;
-  if (land) {
+  if (land && hewn) {
+    v = right ? (z < 0 ? 0.95 : 0.35) : 0.85; // (a corner is seen: its side to the lower right is the dark one, in the shade as in the sun)
+    // HEWN IN BLOCKS: what the shape does the skin leaves alone: joints on the shape's own, one block in fourteen another tone, the drill's half holes on few
+    const co = course(z), q = Math.floor(z / co + 40), f0 = (z / co + 40 - q) * co, wide = blockLong(q, right), k = along / wide + (q & 1) * 0.5, i = Math.floor(k), f = (k - i) * wide, r = h2(i, q, right ? 62 : 63), big = noise(along * 0.33, z * 0.33, 67);
+    v += r < 0.05 ? -0.6 : r > 0.95 ? 0.5 : 0;
+    if (big < 0.55 || r > 0.8) { if (f < 0.028 || f0 < 0.026) v -= 0.8; else if (f0 > co - 0.03) v += 0.35; }
+    if (big > 0.72 && z - Math.floor(z / 1.45) * 1.45 > 0.85 && ab((((along / 0.15) % 1) + 1) % 1 - 0.5) < 0.2) v -= 0.6;
+    if (right && z > 0 && z < 0.7) v += 0.5 * (1 - z / 0.7);
+  } else if (land) {
     // courses as high as today's, their blocks no longer; the joints quiet, gone in half the shade; the half holes of the drill down some of them
     const co = z < 0 ? 0.36 : 0.29, q = Math.floor(z / co + 40), f0 = z / co + 40 - q, wide = 0.6 + h2(q, right ? 1 : 2, 61) * 0.35, i = Math.floor(along / wide + (q & 1) * 0.5), f = (along / wide + (q & 1) * 0.5 - i) * wide, r = h2(i, q, right ? 62 : 63), quiet = right && noise(along * 0.5, z * 0.5, 67) > 0.45;
     v += r < 0.07 ? -0.7 : r > 0.94 ? 0.5 : 0;
@@ -277,14 +289,19 @@ function block(X: number, Y: number, r: number, h: number, s: number, z0 = 0, st
   const t = (h2(s, 3) - 0.5) * 0.7, c = Math.cos(t), q = Math.sin(t), k = r * (0.75 + 0.35 * h2(s, 4)), g = h2(s, 5) * 0.5 + 1.1, w = r * 1.5;
   put((x, y, z) => { const a = (x - X) * c + (y - Y) * q, b = -(x - X) * q + (y - Y) * c; return mx(ab(a) - r, ab(b) - k, z - z0 - h, z0 - z, (a / r + b / k + ((z - z0) / h) * 0.9 - g - 0.95) * r * 0.5, -(mx(ab(z - z0 - h * 0.62) - 0.02, 0)) - 9); }, m, [X - w, Y - w, z0, X + w, Y + w, z0 + h], stand, d);
 }
+/** A chip of a broken corner. */
+function chip(X: number, Y: number, z0: number, r: number, s: number, m: number): void {
+  const t = h2(s, 3) * 3, c = Math.cos(t), q = Math.sin(t), k = r * (0.6 + 0.4 * h2(s, 4)), h = r * (0.8 + 0.5 * h2(s, 5));
+  put((x, y, z) => { const a = (x - X) * c + (y - Y) * q, b = -(x - X) * q + (y - Y) * c, u = z - z0; return mx(ab(a) - r, ab(b) - k, u - h, -u, (a + b * 0.5 + u * 1.2 - r * 0.9) * 0.61, (-a + b + u * 0.8 - r * 1.1) * 0.61); }, m, [X - r * 1.5, Y - r * 1.5, z0, X + r * 1.5, Y + r * 1.5, z0 + h], false);
+}
 /** A cone of scree at a wall's foot, lying against it: out of such the small ones break. */
 function scree(X: number, Y: number, z0: number, R: number, h: number, s: number): void {
   // (broken stones on a cone of dust, the big ones rolled furthest)
   const m = hardAt(X, Y, 0) ? HARD : LIME;
-  put((x, y, z) => { const a = x - X, b = y - Y, q = mx(oct(a, b, 0), Math.hypot(a, b) * 0.97); return mx((z - z0 - h * 0.7 * (1 - q / R)) * 0.6, z0 - z); }, m, [X - R, Y - R, z0, X + R, Y + R, z0 + h], false);
+  put((x, y, z) => { const a = x - X, b = y - Y, q = mx(oct(a, b, 0), Math.hypot(a, b) * 0.97); return mx((z - z0 - h * (hewn ? 0.3 : 0.7) * (1 - q / R)) * 0.6, z0 - z); }, m, [X - R, Y - R, z0, X + R, Y + R, z0 + h], false);
   for (let i = 0; i < 22; i++) {
     const a = h2(i, s, 1) * 6.28, q = R * (0.02 + 1.05 * h2(i, s, 2)), r = 0.09 + 0.13 * h2(i, s, 3) + (q / R) * 0.08, x = X + Math.cos(a) * q, y = Y + Math.sin(a) * q;
-    block(x, y, r, r * 1.5, i * 13 + s, mx(z0, z0 + h * 0.7 * (1 - q / R) - r * 0.5), false, m);
+    block(x, y, r, r * 1.5, i * 13 + s, mx(z0, z0 + h * (hewn ? 0.3 : 0.7) * (1 - q / R) - r * 0.5), false, m);
   }
 }
 const beam = (x: number, y: number, z: number, a: number[], b: number[], r: number): number => { // (square: between two points, upright or lying)
@@ -479,6 +496,32 @@ function thing(t: Thing): void {
   }
 }
 
+/** WHAT TELLS HOW BIG A WALL IS: a mason's things, at the size they have beside him, on a ledge or a kerb where nobody walks. `face`: where the wall is (0 behind it to the upper left, 1 to the upper right). */
+function masons(kind: number, X: number, Y: number, z0: number, face: number, wall: number, s: number): void {
+  const b = (r: number, h: number): number[] => [X - r, Y - r, z0, X + r, Y + r, z0 + h];
+  const wedges = (): void => { // (a row of iron wedges in the stone, the mallet laid down beside them)
+    const V = turn(X, Y, face ? 'x' : 'y');
+    put(V((u, w, z) => mx(ab(((u + 8 * 0.15) / 0.15 % 1) - 0.5) * 0.15 - 0.032, ab(w + 0.08) - 0.045, z - z0 - 0.1, ab(u) - 0.37)), IRON, b(0.42, 0.12), false);
+    put(V((u, w, z) => mn(mx(ab(u + 0.1) - 0.075, ab(w - 0.14) - 0.1, ab(z - z0 - 0.08) - 0.08), capsule(u, w, z, [-0.05, 0.14, z0 + 0.08], [0.34, 0.18, z0 + 0.04], 0.024, 0.024))), WOOD, b(0.42, 0.18), false);
+  };
+  switch (kind) {
+    case 0: { const wx = face ? X : X - 0.25, wy = face ? Y - 0.25 : Y; return ladder(wx, wy, mn(wall + 0.3, 2.1), face ? 'y' : 'x', z0); }
+    case 1: return wedges();
+    case 2: // (a bucket, its rope in a coil by it)
+      put((x, y, z) => { const r = Math.hypot(x - X + 0.12, y - Y), t = z - z0; return mn(mx(r - 0.1 - t * 0.14, t - 0.27, -mx(r - 0.08 - t * 0.14, 0.06 - t)), mx(ab(Math.hypot(x - X + 0.12, t - 0.27) - 0.13) - 0.014, ab(y - Y) - 0.014)); }, (x, y, z) => (ab(z - z0 - 0.2) < 0.022 || z - z0 > 0.275 ? IRON : WOOD), b(0.36, 0.42), false);
+      put((x, y, z) => { const q = Math.hypot(x - X - 0.2, y - Y - 0.06); return mn(Math.hypot(q - 0.11, z - z0 - 0.035) - 0.036, Math.hypot(q - 0.1, z - z0 - 0.1) - 0.036); }, ROPE, b(0.4, 0.16), false);
+      return;
+    case 3: // (a stool of three legs, a chisel on it)
+      put((x, y, z) => { const p = x - X, q = y - Y, t = z - z0; let d = mx(Math.hypot(p, q) - 0.17, ab(t - 0.32) - 0.03); for (let k = 0; k < 3; k++) d = mn(d, capsule(p, q, t, [Math.cos(k * 2.1 + s) * 0.09, Math.sin(k * 2.1 + s) * 0.09, 0.3], [Math.cos(k * 2.1 + s) * 0.16, Math.sin(k * 2.1 + s) * 0.16, 0], 0.024, 0.024)); return d; }, WOOD, b(0.22, 0.36), false);
+      put((x, y, z) => capsule(x - X, y - Y, z - z0, [-0.1, 0.05, 0.37], [0.12, -0.02, 0.37], 0.02, 0.02), IRON, b(0.2, 0.42), false);
+      return;
+    default: { // (a basket of chips)
+      const f = (x: number, y: number, z: number): number => { const r = Math.hypot(x - X, y - Y), t = z - z0; return mn(mx(oct(x - X, y - Y, 0.13 + t * 0.2), t - 0.24), mx(r - 0.16, t - 0.36 + r * 0.6 - h2(Math.floor(x * 11), Math.floor(y * 11), 3) * 0.06) * 0.7); };
+      put(f, (_x, _y, z) => (z - z0 > 0.235 ? LIME : ROPE), b(0.26, 0.42), false);
+    }
+  }
+}
+
 // --- what can be opened or broken ---
 function chest(X: number, Y: number, open: boolean): Put[] {
   const f = (a: number, b: number, z: number): number => {
@@ -515,7 +558,7 @@ export function paint(): void {
     T[i] = [c[0] * (1 - 0.02 * k) + 8 * k, c[1] * (1 - 0.17 * k) + 6 * k, c[2] * (1 - 0.34 * k) + 10 * k].map((q) => Math.round(mn(255, q))) as RGB;
   }
 }
-export function layQuarry(q: { name: string; layout: Layout; things: Thing[]; land: any; boss: any; holds: any; sight: { at: number[]; seen: number[][] }; way: number[][] }): Laid {
+export function layQuarry(q: { name: string; layout: Layout; things: Thing[]; land: any; boss: any; holds: any; sight: { at: number[]; seen: number[][] }; way: number[][]; round?: boolean }): Laid {
   paint();
   const L = { ...q.layout, tiles: q.layout.tiles.slice(), cut: q.layout.cut.slice() };
   // (all that is not floor is nothing till the land is made; a stronghold's own hall has its own look, and is not of this place)
@@ -533,6 +576,9 @@ export function layQuarry(q: { name: string; layout: Layout; things: Thing[]; la
   strips = new Map(); wayC = new Map(); beds.clear(); hallAt = [(q.layout as any).boss.x, (q.layout as any).boss.y + 0.8];
   for (const [x, y] of q.way) { const i = Math.floor(across(x, y) / WIDE); (wayC.get(i) ?? wayC.set(i, []).get(i)!).push(along(x, y)); }
   G.shape(LIFTS, lift, (x, y) => { const c = G.highest(G.sight(x, y, -1, 16)); let k = LIFTS.length - 1; while (k > 3 && LIFTS[k] > c) k--; return k; });
+  // (THE WALLS CUT IN BLOCKS, solid/hewn.ts; `round`: smooth, as they were)
+  const cutWalls = !q.round ? G.cutInBlocks((x, y) => G.highest(G.sight(x, y, -1, 16)), (x, y) => near2(x, y, perch) < 5.5) : null;
+  hewn = !!cutWalls;
   // the pines, in stands with gaps between; none so high that it hides the floor
   G.strew(0.85, 101, (x, y, z, r) => {
     if (z < 2.5 || G.fromFloor(x, y) < 1.7 || noise(x * 0.24, y * 0.24, 102) + r * 0.12 < 0.5 || near2(x, y, perch) < 9) return;
@@ -564,11 +610,28 @@ export function layQuarry(q: { name: string; layout: Layout; things: Thing[]; la
   const heaps: number[][] = [];
   G.strew(1.6, 121, (x, y, z, r) => {
     const D = G.fromFloor(x, y);
-    if (z < 1 || D > 0.75 || r > 0.62 || G.sight(x, y, 1, 3) > 1.5 || heaps.some((s) => near2(x, y, s) < 6.5) || near2(x, y, hold) < 6 || near2(x, y, start) < 4 || q.things.some((t) => near2(x, y, [t.x, t.y]) < 2)) return;
+    if (G.plainHeight(x, y) < 1 || D > 0.75 || r > 0.62 || G.sight(x, y, 1, 3) > 1.5 || heaps.some((s) => near2(x, y, s) < 6.5) || near2(x, y, hold) < 6 || near2(x, y, start) < 4 || q.things.some((t) => near2(x, y, [t.x, t.y]) < 2)) return;
     heaps.push([x, y]);
     scree(x, y, 0, 1.15 + r * 0.7, 0.95 + r * 0.7, Math.round(r * 999));
     for (let i = 0; i < 4; i++) { const a = h2(i, heaps.length, 122) * 6.28, d = 0.9 + h2(i, heaps.length, 123) * 0.7; block(x + Math.cos(a) * d, y + Math.sin(a) * d, 0.1 + 0.12 * h2(i, heaps.length, 124), 0.16, i * 7 + heaps.length, 0, false); }
   });
+  if (cutWalls) {
+    // (at the foot of a corner that broke, its pieces)
+    cutWalls.breaks.forEach((b, i) => {
+      if (b.foot < -3 || b.z - b.foot > 3.2) return;
+      for (let k = 0; k < 3; k++) { const x = b.x + 0.1 + 0.24 * h2(i, k, 151), y = b.y + 0.1 + 0.24 * h2(i, k, 152), z = G.fromFloor(x, y) === 0 ? 0 : G.heightAt(x, y); if (ab(z - b.foot) < 0.01) chip(x, y, z, 0.06 + 0.08 * h2(i, k, 153), i * 5 + k, hardAt(x, y, z) ? HARD : LIME); }
+    });
+    // (the masons' things: a ladder where there is a wall to lean it on, the rest in turn, none near another)
+    const set: number[][] = [];
+    let turnOf = 0;
+    for (const l of cutWalls.ledges.sort((a, b) => (b.wall > 0.8 ? 1 : 0) - (a.wall > 0.8 ? 1 : 0) || a.r - b.r)) {
+      if (near2(l.x, l.y, perch) < 7 || near2(l.x, l.y, start) < 3 || G.fromFloor(l.x, l.y) > 2.5) continue;
+      const lean = l.wall > 0.8 && l.wall < 6 && l.z > 0;
+      if (set.some((p) => near2(l.x, l.y, p) < (lean && p[2] ? 13 : 3.6)) || heaps.some((p) => near2(l.x, l.y, p) < 2)) continue;
+      masons(lean && !set.some((p) => p[2] && near2(l.x, l.y, p) < 13) ? 0 : 1 + (turnOf++ % 4), l.x, l.y, l.z, l.face, l.wall, Math.round(l.r * 99));
+      set.push([l.x, l.y, lean ? 1 : 0]);
+    }
+  }
   // (chips in a low heap where a piece is half worked)
   for (const t of q.things) if (/obelisk|scaffolding|sledge/.test(t.what) && isFloor(Math.floor(t.x + 1.5), Math.floor(t.y + 1))) scree(t.x + 1.5, t.y + 1, 0, 0.95, 0.34, Math.round(t.x * 7 + t.y * 13));
   for (const t of q.things) { one = A.objsNow().length + 1 + A.W * A.H; thing(t); one = 0; }

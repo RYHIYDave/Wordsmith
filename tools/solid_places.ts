@@ -78,7 +78,7 @@ PLACES.quarry = {
   out: 'godot/assets/quarry_anew', layings: ['', '_n1', '_n2', '_n3'].map((n) => `floor6v3${n}`), mist: QUARRY_MIST, beam: () => (QA.paint(), QA.BEAM),
   lay: (name) => {
     const f = `godot/assets/${name}/`, T = JSON.parse(fs.readFileSync('tools/quarry_things.json', 'utf8'))[name] as [string, number, number][];
-    return layQuarry({ name, layout: read(`${f}layout.json`) as Layout, things: T.map(([what, x, y]) => ({ what, x, y })), land: read(`${f}land.json`), boss: read(`${f}boss.json`), holds: read(`${f}holds.json`), sight: fs.existsSync('tools/quarry_sight.json') ? JSON.parse(fs.readFileSync('tools/quarry_sight.json', 'utf8'))[name] : { at: [0, 330, 0, 0], seen: [] }, way: wayOf(read(`${f}layout.json`)) });
+    return layQuarry({ name, layout: read(`${f}layout.json`) as Layout, things: T.map(([what, x, y]) => ({ what, x, y })), land: read(`${f}land.json`), boss: read(`${f}boss.json`), holds: read(`${f}holds.json`), sight: fs.existsSync('tools/quarry_sight.json') ? JSON.parse(fs.readFileSync('tools/quarry_sight.json', 'utf8'))[name] : { at: [0, 330, 0, 0], seen: [] }, way: wayOf(read(`${f}layout.json`)), round: process.env.WS_ROUND === '1' });
   },
   sky: {
     // (`him0` to `him3`: the piece of the far wall he is in, each time more of him; `scaff`: the scaffold on his chest)

@@ -6,6 +6,8 @@
 import { isFloor } from './world';
 import * as A from './world';
 import { h2 } from './shapes';
+import { hew } from './hewn';
+import type { Hewn } from './hewn';
 
 const mx = Math.max, mn = Math.min;
 /** Dots of the grids to a tile: the levels are told by halves, the distances kept by quarters. */
@@ -50,14 +52,21 @@ function smooth(a: Float32Array, r: number): Float32Array {
 }
 const signed = (f: Uint8Array): Float32Array => { const g = f.map((v) => 1 - v), p = edt(f), q = edt(g); for (let c = 0; c < p.length; c++) p[c] = p[c] > 0 ? p[c] - 0.125 : 0.125 - q[c]; return p; };
 /** Whether a quarter's middle is on the floor (its slanting corners too). */
-const onFloor = (i: number, j: number): boolean => {
-  const x = (i + 0.5) / Q, y = (j + 0.5) / Q, a = Math.floor(x), b = Math.floor(y);
+const onFloor = (i: number, j: number, x = (i + 0.5) / Q, y = (j + 0.5) / Q): boolean => {
+  const a = Math.floor(x), b = Math.floor(y);
   if (isFloor(a, b)) return true;
   const c = A.cutAt(a, b), u = x - a, v = y - b;
   return !!c && (c === 1 || c === 5 ? u + v < 1 : c === 2 || c === 6 ? u + v > 1 : c === 4 || c === 8 ? v < u : u < v);
 };
+/** A place whose benches are hewn in blocks (hewn.ts) says so after `shape`; every other is as `shape` left it. */
+let hewn: Hewn | null = null;
+export function cutInBlocks(most: (x: number, y: number) => number, keep: (x: number, y: number) => boolean): Hewn {
+  hewn = hew(lev, w2, most, (x, y) => onFloor(Math.floor(x * Q), Math.floor(y * Q), x, y), keep);
+  return hewn;
+}
 /** First: the floor is known (after world.begin). */
 export function measure(): void {
+  hewn = null;
   w4 = A.W * Q; h4 = A.H * Q;
   const f = new Uint8Array(w4 * h4);
   for (let j = 0; j < h4; j++) for (let i = 0; i < w4; i++) f[j * w4 + i] = onFloor(i, j) ? 1 : 0;
@@ -103,10 +112,17 @@ export function shape(levels: number[], at: (x: number, y: number) => number, mo
   sd = zs.map((_, k) => { const f = new Uint8Array(w4 * h4); for (let c = 0; c < f.length; c++) f[c] = ext[c] >= k ? 1 : 0; return smooth(smooth(signed(f), 2), 1); });
 }
 /** Which level a spot is on, and how high that is (-99: none). */
-export const levelAt = (x: number, y: number): number => { const i = Math.floor(x * CELL), j = Math.floor(y * CELL); return i < 0 || j < 0 || i >= w2 || j >= h2n || fromFloor(x, y) === 0 ? -1 : lev[j * w2 + i]; };
-export const heightAt = (x: number, y: number): number => { const l = levelAt(x, y); return l < 0 ? -99 : zs[l]; };
+export const levelAt = (x: number, y: number): number => {
+  if (hewn) return fromFloor(x, y) === 0 ? -1 : hewn.level(x, y);
+  const i = Math.floor(x * CELL), j = Math.floor(y * CELL); return i < 0 || j < 0 || i >= w2 || j >= h2n || fromFloor(x, y) === 0 ? -1 : lev[j * w2 + i]; };
+/** (as `shape` left it, hewn or not: for what must not move) */
+export const plainHeight = (x: number, y: number): number => { const i = Math.floor(x * CELL), j = Math.floor(y * CELL); return i < 0 || j < 0 || i >= w2 || j >= h2n || fromFloor(x, y) === 0 || lev[j * w2 + i] < 0 ? -99 : zs[lev[j * w2 + i]]; };
+export const heightAt = (x: number, y: number): number => {
+  if (hewn) return fromFloor(x, y) === 0 ? -99 : hewn.height(x, y);
+  const l = levelAt(x, y); return l < 0 ? -99 : zs[l]; };
 /** How far inside its own level's edge a spot lies. */
 export function rim(x: number, y: number, k: number): number {
+  if (hewn) return hewn.rim(x, y);
   const u = x * Q - 0.5, v = y * Q - 0.5, i = Math.floor(u), j = Math.floor(v);
   if (i < 0 || j < 0 || i >= w4 - 1 || j >= h4 - 1) return 9;
   const a = u - i, b = v - j, c = j * w4 + i, S = sd[k];
@@ -114,6 +130,7 @@ export function rim(x: number, y: number, k: number): number {
 }
 /** How far a point is from the land. */
 export function near(x: number, y: number, z: number): number {
+  if (hewn) return hewn.near(x, y, z);
   const u = x * Q - 0.5, v = y * Q - 0.5, i = Math.floor(u), j = Math.floor(v);
   if (i < 0 || j < 0 || i >= w4 - 1 || j >= h4 - 1) return 0.9;
   const a = u - i, b = v - j, c = j * w4 + i, p = (1 - a) * (1 - b), q = a * (1 - b), r = (1 - a) * b, s = a * b;
