@@ -38,7 +38,7 @@ import { paintColossus } from '../src/art/eye_colossus';
 import type { ColossusPicture, ColossusPose } from '../src/art/eye_colossus';
 import { ARM_STAND_FRAMES, EYE_ENTRANCE, EYE_FPS, EYE_LURK, EYE_STAND, armBurst, armLayer, armStand, armStandLayer, eyeFrame, standAnim } from '../src/art/eye_moves';
 import type { EyeFrame, EyeLayer } from '../src/art/eye_moves';
-import { FLINCH, DEATH, SLAM, SMASH, armDeath, armFlinch, armSlam, armSmash, dense, even, evenly, liftOver, rootOf, turnsOf } from '../src/art/eye_arms';
+import { FLINCH, DEATH as ARM_DEATH, SLAM, SMASH, armDeath, armFlinch, armSlam, armSmash, dense, even, evenly, liftOver, rootOf, turnsOf } from '../src/art/eye_arms';
 import type { ArmPose } from '../src/art/eye_colossus';
 import { SHOVEL as ART_SHOVEL, SNAP as ART_SNAP, atEnd, shovelFrame } from '../src/art/eye_shovel';
 import { BILE as ART_BILE, BODY_TAKE, GAZE as ART_GAZE, TILE, beamLine, bodyFrame, eyeAngle, gazeLids, gazeSwell, tipEye } from '../src/art/eye_body';
@@ -484,7 +484,7 @@ function plan(want: readonly string[]): { moves: MoveSpec[]; layers: { key: stri
     const { squash: _sq, squashFrom: _sf, ...round } = from;
     void _sq;
     void _sf;
-    one(`${fig}.death`, fig, DEATH.frames, (g) => ({ key: `A${w}.de.${pad(g)}`, pose: armLayer(fine({ ...round, path: armDeath(w, even(from.path), g) }), g / EYE_FPS) }));
+    one(`${fig}.death`, fig, ARM_DEATH.frames, (g) => ({ key: `A${w}.de.${pad(g)}`, pose: armLayer(fine({ ...round, path: armDeath(w, even(from.path), g) }), g / EYE_FPS) }));
     // its slams on the stone at every 15 degrees; the left and right ones' water slams
     const strikeAt = (g: number, wind: number, hit: number): boolean => g === wind || g === hit;
     for (const ang of turns15(w)) {
