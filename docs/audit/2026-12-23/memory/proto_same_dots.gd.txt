@@ -1,0 +1,95 @@
+extends Node2D
+const FM := "/tmp/claude-0/s/482893909805/scratchpad/fmt/"
+const HEAD := """
+shader_type canvas_item;
+%s uniform sampler2D pal : filter_nearest;
+varying vec4 own;
+void vertex() { own = COLOR; }
+"""
+const LIST := """
+void fragment() { COLOR = texelFetch(pal, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * own; }
+"""
+const PLAIN := """
+void fragment() { COLOR = texture(TEXTURE, UV) * own; }
+"""
+func rss() -> float:
+	var o: Array = []
+	OS.execute("grep", ["VmRSS", "/proc/%d/status" % OS.get_process_id()], o)
+	return float(str(o[0]).split(":")[1].strip_edges().split(" ")[0]) / 1024.0
+func eng() -> float: return Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0
+func wait(n: int) -> void:
+	for i in n: await get_tree().process_frame
+func shot() -> Image:
+	await wait(3)
+	await RenderingServer.frame_post_draw
+	return get_viewport().get_texture().get_image()
+func _ready() -> void:
+	RenderingServer.set_default_clear_color(Color(0.2, 0.3, 0.25))
+	await wait(5)
+	var only := OS.get_environment("FMT")
+	if only != "":
+		var spec: Array = {"RGBA8": [Image.FORMAT_RGBA8, 4], "LA8": [Image.FORMAT_LA8, 2], "RG8": [Image.FORMAT_RG8, 2], "L8": [Image.FORMAT_L8, 1], "R8": [Image.FORMAT_R8, 1]}[only]
+		var r0 := rss(); var e0 := eng(); var k: Array = []
+		for i in 40:
+			var g := Image.create(2048, 2048, false, spec[0]); g.fill(Color(0.1 + i * 0.02, 0.5, 0.3, 0.7))
+			k.append(ImageTexture.create_from_image(g))
+		await wait(5)
+		print("TRUTH %s true %d MB engine %.0f process grew %.0f" % [only, 160 * int(spec[1]), eng() - e0, rss() - r0])
+		get_tree().quit(); return
+	var mats: Array = []
+	for code in [LIST, PLAIN]:
+		var mt := ShaderMaterial.new(); mt.shader = Shader.new(); mt.shader.code = HEAD.replace("%s ", "") + code; mats.append(mt)
+	var pads := OS.get_environment("PAD") == "1"
+	var bad := 0; var n := 0
+	for f in DirAccess.get_files_at(FM):
+		if not f.ends_with(".bin"): continue
+		var b := FileAccess.get_file_as_bytes(FM + f)
+		var w := b.decode_u32(0); var h := b.decode_u32(4); var c := b.decode_u32(8)
+		if h > 4090: continue
+		var now := Image.load_from_file(FM + f.get_basename() + ".now.png"); now.convert(Image.FORMAT_RGBA8)
+		var raw := b.slice(12 + c * 4).decompress(w * h, FileAccess.COMPRESSION_DEFLATE)
+		var pal := b.slice(12, 12 + c * 4); var rows := 1023 / w + 1; var pt := pal.duplicate(); pt.resize(1024)
+		mats[0].set_shader_parameter("pal", ImageTexture.create_from_image(Image.create_from_data(256, 1, false, Image.FORMAT_RGBA8, pt)))
+		if h > 4096: continue
+		var a := ImageTexture.create_from_image(now)
+		var q := ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_L8, raw))
+		var pics: Array = []
+		for way in 3:
+			var ns: Array = []
+			for i in 6:
+				var s := Sprite2D.new(); var at := AtlasTexture.new(); at.atlas = [a, q, a][way]
+				at.region = Rect2((i * 97) % maxi(1, w - 400), (i * 211) % maxi(1, h - 300), mini(400, w), mini(300, h)); s.texture = at
+				s.centered = false; s.position = Vector2(20 + 200 * i, 10 + 40.3 * i); s.scale = Vector2.ONE * [1.0, 1.0, 0.75, 1.3, 0.5, 1.0][i]; s.flip_h = i % 2 == 1
+				s.self_modulate = [Color.WHITE, Color(2.4, 2.4, 2.4), Color(1, 1, 1, 0.4), Color(2.0, 0.7, 0.7), Color(0.3, 0.2, 0.5, 0.8), Color.WHITE][i]
+				s.modulate = Color(0.9, 1, 0.8, 0.7) if i == 5 else Color.WHITE
+				if way > 0: s.material = mats[way - 1]
+				add_child(s); ns.append(s)
+			pics.append(await shot())
+			if way == 0 and n == 0: pics[0].save_png(FM + "../proto.png")
+			for s in ns: s.queue_free()
+		if pads:
+			var bigger := Image.create(w, h + 1, false, Image.FORMAT_RGBA8); bigger.blit_rect(now, Rect2i(0, 0, w, h), Vector2i.ZERO)
+			var ns2: Array = []
+			for i in 6:
+				var s := Sprite2D.new(); var at := AtlasTexture.new(); at.atlas = ImageTexture.create_from_image(bigger)
+				at.region = Rect2((i * 97) % maxi(1, w - 400), (i * 211) % maxi(1, h - 300), mini(400, w), mini(300, h)); s.texture = at
+				s.centered = false; s.position = Vector2(20 + 200 * i, 10 + 40.3 * i); s.scale = Vector2.ONE * [1.0, 1.0, 0.75, 1.3, 0.5, 1.0][i]; s.flip_h = i % 2 == 1
+				s.self_modulate = [Color.WHITE, Color(2.4, 2.4, 2.4), Color(1, 1, 1, 0.4), Color(2.0, 0.7, 0.7), Color(0.3, 0.2, 0.5, 0.8), Color.WHITE][i]
+				s.modulate = Color(0.9, 1, 0.8, 0.7) if i == 5 else Color.WHITE
+				add_child(s); ns2.append(s)
+			pics.append(await shot())
+			for s in ns2: s.queue_free()
+		var x: PackedByteArray = pics[0].get_data(); var y: PackedByteArray = pics[1].get_data(); var d := 0; var most := 0
+		for i in x.size():
+			if x[i] != y[i]: d += 1; most = maxi(most, absi(x[i] - y[i]))
+		var line := ""
+		for p in range(2, pics.size()):
+			var v: PackedByteArray = pics[p].get_data(); var dd := 0
+			for i in x.size():
+				if x[i] != v[i]: dd += 1
+			line += " | %s %d" % [["", "", "plain shader", "no shader, sheet one row taller"][p], dd]
+		print(line)
+		n += 1; bad += 1 if d > 0 else 0
+		print("SAME %s: %d bytes of %d differ (most %d)" % [f, d, x.size(), most])
+	print("PROTO: %d sheets, %d differ" % [n, bad])
+	get_tree().quit()

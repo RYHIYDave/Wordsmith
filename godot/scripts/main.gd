@@ -5107,6 +5107,19 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_barrierlook.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (WHAT THE GAME HOLDS IN PICTURES, PLACE BY PLACE: --only=memheld; the engine's count held against the process's: memtruth; check_memory.gd)
+	if _arg("only") == "memheld":
+		await preload("res://scripts/check_memory.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "memtruth":
+		await preload("res://scripts/check_memory.gd").new().truth(self, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "memformats":
+		await preload("res://scripts/check_memory.gd").new().formats(self, dir)
+		get_tree().quit()
+		return
 	# (WHAT A FLOOR'S FRAME COSTS, PART BY PART: --only=floorcost, check_floor_cost.gd)
 	if _arg("only") == "floorcost":
 		await preload("res://scripts/check_floor_cost.gd").new().run(self, hero, dir)
