@@ -143,6 +143,17 @@ export class Comp {
       this.put(x, y, v >> 16, (v >> 8) & 255, v & 255, c[1] * this.D, id);
     }
   }
+  /** How many parts are in it; and whether a pixel is, or lies `by` a pixel or two beside, one of the parts from `n0` on. */
+  count(): number { return this.n; }
+  near(n0: number, by: number): (x: number, y: number) => boolean {
+    return (x, y) => {
+      for (let dy = -by; dy <= by; dy++) for (let dx = -by; dx <= by; dx++) {
+        const xx = x + dx, yy = y + dy;
+        if (xx >= 0 && yy >= 0 && xx < this.w && yy < this.h && this.id[yy * this.w + xx] >= n0) return true;
+      }
+      return false;
+    };
+  }
   /** The picture: seams, and his edge of light if `rim`. */
   done(rim: string | null): Px {
     const out = new Px(this.w, this.h);

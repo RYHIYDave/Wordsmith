@@ -64,6 +64,46 @@ function joint(a: V3, b: V3, l1: number, l2: number, way: V3): V3 {
   return add(add(a, mul(u, x)), mul(w, Math.sqrt(Math.max(0, l1 * l1 - x * x))));
 }
 
+/** His tail through points, in rings. */
+export function tailOf(T: V3[], r0: number, r1: number, many = 14 * (T.length - 1)): Bit[] {
+  const bits: Bit[] = [];
+  const on = (q: number): V3 => {
+    const x = q * (T.length - 1);
+    const i = Math.min(T.length - 2, Math.floor(x));
+    const k = x - i;
+    const p0 = T[Math.max(0, i - 1)], p1 = T[i], p2 = T[i + 1], p3 = T[Math.min(T.length - 1, i + 2)];
+    const cr = (a: number, b: number, cc: number, dd: number): number => 0.5 * (2 * b + (cc - a) * k + (2 * a - 5 * b + 4 * cc - dd) * k * k + (3 * b - a - 3 * cc + dd) * k * k * k);
+    return [cr(p0[0], p1[0], p2[0], p3[0]), cr(p0[1], p1[1], p2[1], p3[1]), cr(p0[2], p1[2], p2[2], p3[2])];
+  };
+  for (let i = 0; i < many; i++) {
+    const r = lerp(r0, r1, i / many);
+    bits.push({ part: 'tail', piece: 'tail', shape: { k: 'rod', a: on(i / many), b: on((i + 1) / many), ra: r * (i % 2 ? 1 : 0.88), rb: r * (i % 2 ? 1 : 0.88), ramp: i % 2 ? PINKS : SKIN } });
+  }
+  return bits;
+}
+
+/** The scrap of paper. */
+export function paperBits(paper: NonNullable<HeraldPose['paper']>): Bit[] {
+  const bits: Bit[] = [];
+  const put: Put = (part, piece, shape) => bits.push({ part, piece, shape });
+    const { c: pc, u, v, curl } = paper;
+    const n = norm(cross(u, v));
+    const M = 9;
+    for (let j = 0; j < M; j++) {
+      const q = ((j + 0.5) / M) * 2 - 1;
+      const bow = curl * (q * q) * (q < 0 ? 1.4 : 1);
+      put('paper', 'paper', { k: 'panel', c: add(add(pc, mul(v, q)), mul(n, bow)), u, v: mul(add(v, mul(n, 2 * curl * q * 0.9)), 1.25 / M), skin: ((ua: number, va: number) => {
+        const uu = ua / len(u), vv = (va / len(v)) * (M / 1.25);
+        const edge0 = 0.9 + 0.1 * hash(Math.floor((q + vv / M) * 9), uu > 0 ? 1 : 2, 93);
+        if (Math.abs(uu) > edge0) return null;
+        // (the writing on it shows through, line under line)
+        if (j > 0 && j < M - 1 && j % 2 === 1 && Math.abs(vv) < 0.45 && Math.abs(uu) < 0.72 && hash(Math.floor(uu * 7), j, 94) > 0.25) return PAPER[1];
+        return PAPER[Math.max(0, Math.min(4, 3 + (q > 0.6 ? 1 : 0) - (hash(Math.floor(uu * 6), j, 95) < 0.15 ? 1 : 0)))];
+      }) as never });
+    }
+  return bits;
+}
+
 /** HIM AS SOLIDS, in his own lengths. */
 export function heraldBits(P: HeraldPose): Bit[] {
   const bits: Bit[] = [];
@@ -201,40 +241,8 @@ export function heraldBits(P: HeraldPose): Bit[] {
       put(part, 'finger', { k: 'rod', a: add(to, mul(q, 0.6)), b: add(to, mul(q, 2.0 - Math.abs(k) * 0.3)), ra: 0.36, rb: 0.24, ramp: PINKS });
     }
   });
-  // --- the scrap of paper ---
-  if (P.paper) {
-    const { c: pc, u, v, curl } = P.paper;
-    const n = norm(cross(u, v));
-    const M = 9;
-    for (let j = 0; j < M; j++) {
-      const q = ((j + 0.5) / M) * 2 - 1;
-      const bow = curl * (q * q) * (q < 0 ? 1.4 : 1);
-      put('paper', 'paper', { k: 'panel', c: add(add(pc, mul(v, q)), mul(n, bow)), u, v: mul(add(v, mul(n, 2 * curl * q * 0.9)), 1.25 / M), skin: ((ua: number, va: number) => {
-        const uu = ua / len(u), vv = (va / len(v)) * (M / 1.25);
-        const edge0 = 0.9 + 0.1 * hash(Math.floor((q + vv / M) * 9), uu > 0 ? 1 : 2, 93);
-        if (Math.abs(uu) > edge0) return null;
-        // (the writing on it shows through, line under line)
-        if (j > 0 && j < M - 1 && j % 2 === 1 && Math.abs(vv) < 0.45 && Math.abs(uu) < 0.72 && hash(Math.floor(uu * 7), j, 94) > 0.25) return PAPER[1];
-        return PAPER[Math.max(0, Math.min(4, 3 + (q > 0.6 ? 1 : 0) - (hash(Math.floor(uu * 6), j, 95) < 0.15 ? 1 : 0)))];
-      }) as never });
-    }
-  }
-  // --- his tail, in rings ---
-  const T = P.tail;
-  const many = 14 * (T.length - 1);
-  const on = (q: number): V3 => {
-    const x = q * (T.length - 1);
-    const i = Math.min(T.length - 2, Math.floor(x));
-    const k = x - i;
-    const p0 = T[Math.max(0, i - 1)], p1 = T[i], p2 = T[i + 1], p3 = T[Math.min(T.length - 1, i + 2)];
-    const cr = (a: number, b: number, cc: number, dd: number): number => 0.5 * (2 * b + (cc - a) * k + (2 * a - 5 * b + 4 * cc - dd) * k * k + (3 * b - a - 3 * cc + dd) * k * k * k);
-    return [cr(p0[0], p1[0], p2[0], p3[0]), cr(p0[1], p1[1], p2[1], p3[1]), cr(p0[2], p1[2], p2[2], p3[2])];
-  };
-  for (let i = 0; i < many; i++) {
-    const q = i / many;
-    const r = lerp(1.15, P.tailEnd ?? 0.6, q);
-    put('tail', 'tail', { k: 'rod', a: on(q), b: on((i + 1) / many), ra: r * (i % 2 ? 1 : 0.88), rb: r * (i % 2 ? 1 : 0.88), ramp: i % 2 ? PINKS : SKIN });
-  }
+  if (P.paper) bits.push(...paperBits(P.paper));
+  if (P.tail.length > 1) bits.push(...tailOf(P.tail, 1.15, P.tailEnd ?? 0.6));
   void BELLY; void CORD;
   return bits;
 }

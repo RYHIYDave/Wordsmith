@@ -158,7 +158,9 @@ export function leapers(c: Comp): void {
   for (const [p, w, k] of L) c.add(ratSolids(ratAt(p, w, [0, 0, 1], { s: 2.3, look: [1, -0.4, 0], gape: 1, claw: true, tailTo: [122, 0, 80], bow: [0, 0, 6], seed: k }), `L${k}`));
 }
 /** WHAT IS BEHIND THE BARS: faces pressed to the iron, eyes over eyes to the crown of the arch. */
-export function behindBars(c: Comp, bulge: (y: number, z: number) => number): void {
+export function behindBars(c: Comp, bulge: (y: number, z: number) => number, open = 1): void {
+  // (`open`: how many of the eyes are open, 0 none; the first two near the middle)
+  const seen = (i: number, y: number, z: number): boolean => open >= 1 || (hash(i, 7, 63) * 0.5 + 0.5 * Math.min(1, Math.hypot(y - 8, z - 27) / 60)) < open;
   const at: [number, number][] = [[-37, 9], [-22, 12], [-7, 10], [8, 12], [23, 9], [38, 12], [-30, 27], [-15, 29], [0, 27], [15, 30], [31, 27], [-23, 46], [-7, 47], [8, 45], [23, 47], [-1, 61]];
   at.forEach(([y, z], i) => {
     const s = 2.15 + 0.4 * hash(i, 1, 61);
@@ -166,13 +168,14 @@ export function behindBars(c: Comp, bulge: (y: number, z: number) => number): vo
     const p: V3 = [bulge(y, z) - 9.5 * s + 4, y, z];
     const P = ratAt(p, [1, 0.12 * (hash(i, 2, 61) - 0.5), 0.05], [0, 0, 1], { s, look: [1, -0.45 + 0.3 * hash(i, 4, 61), 0.25], gape: i % 3 === 0 ? 0.8 : 0.2, claw: i % 2 === 0, tailTo: [-60, 0, 20], seed: i });
     // (their bodies in the dark, their eyes burning in it)
-    c.add(ratSolids(P, `B${i}`, 1, { eyes: false }), { shade: 0.3 });
-    c.add(ratSolids(P, `B${i}`, 1, { body: false }));
+    c.add(ratSolids(P, `B${i}`, 1, { eyes: false }), { shade: 0.1 + 0.2 * Math.min(1, open * 1.5) });
+    if (seen(i, y, z)) c.add(ratSolids(P, `B${i}`, 1, { body: false }));
   });
   for (let i = 0; i < 46; i++) {
     const y = (hash(i, 1, 62) - 0.5) * 108;
     const z = 6 + hash(i, 2, 62) * 62;
     if (z > 34 && Math.hypot(y / 54, (z - 34) / 36) > 0.96) continue;
+    if (!seen(i + 100, y, z)) continue;
     const x = bulge(y, z) - 8 - 5 * hash(i, 3, 62);
     const r = 1.0 + 0.7 * hash(i, 4, 62);
     const eye = (sd: number): Bit => ({ part: `x${i}${sd}`, piece: 'eye', shape: { k: 'ball', c: [x, y + sd * 2.6, z], ax: [[r, 0, 0], [0, r, 0], [0, 0, r]], skin: [FLAME[1], FLAME[1], FLAME[2], FLAME[2], FLAME[3]] } });

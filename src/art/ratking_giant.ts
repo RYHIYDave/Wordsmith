@@ -29,16 +29,17 @@ function deep(P: Part, p: V3): number {
   return Math.hypot(...d) / lerp(P.ra, P.rb, q);
 }
 /** His coat under the rats: dark fur, hair by hair, so that what no rat covers is dark. */
-function under(P: Part): Bit[] {
+function under(P0: Part, k: number): Bit[] {
+  const P = { ...P0, ra: P0.ra * k, rb: P0.rb * k };
   return [{ part: `u${P.id}`, piece: 'coat', shape: { k: 'rod', a: P.a, b: P.b, ra: P.ra * 0.8, rb: P.rb * 0.8, ramp: COAT } },
     { part: `u${P.id}`, piece: 'coat', shape: { k: 'ball', c: P.a, ax: [[P.ra * 0.8, 0, 0], [0, P.ra * 0.8, 0], [0, 0, P.ra * 0.8]], skin: COAT } },
     { part: `u${P.id}`, piece: 'coat', shape: { k: 'ball', c: P.b, ax: [[P.rb * 0.8, 0, 0], [0, P.rb * 0.8, 0], [0, 0, P.rb * 0.8]], skin: COAT } }];
 }
 /** THE RATS ON HIM. `turn`: what he is turned by as he is set down (so that his outline is the eye's). */
-export function cover(c: Comp, parts: Part[], place: (b: Bit[]) => Bit[], eye: V3, o: { dark?: number; wild?: number } = {}): number {
+export function cover(c: Comp, parts: Part[], place: (b: Bit[]) => Bit[], eye: V3, o: { dark?: number; keep?: number } = {}): number {
   let n = 0;
   for (const P of parts) {
-    c.add(place(under(P)));
+    c.add(place(under(P, 0.35 + 0.65 * (o.keep ?? 1))));
     if (P.bare) continue;
     const ax = norm(sub(P.b, P.a));
     const e1 = norm(cross(ax, Math.abs(ax[2]) > 0.9 ? [0, 1, 0] : [0, 0, 1]));
@@ -65,6 +66,8 @@ export function cover(c: Comp, parts: Part[], place: (b: Bit[]) => Bit[], eye: V
         const rim = Math.abs(facing) < 0.42;
         const s = P.s * (rim ? P.big * (0.9 + 0.2 * hash(id, 2, 40)) : 0.85 + 0.25 * hash(id, 2, 40));
         if (rim && hash(id, 3, 40) < 0.28) continue;
+        // (`keep`: how many of them are still on him, the rest run off)
+        if (hash(id, 13, 40) > (o.keep ?? 1)) continue;
         // (along him as fur lies; on his outline its head and shoulders lifted out of him)
         const out = rim ? 0.75 + 0.35 * hash(id, 4, 40) : 0.12;
         const f = norm(add(add(mul(ax, 1), mul(nrm, out)), mul(cross(ax, nrm), 0.7 * (hash(id, 5, 40) - 0.5))));
@@ -124,7 +127,8 @@ export const REARED: GiantPose = {
   hips: [-28, 0, 38], chest: [-4, 0, 96], head: [54, 0, 132], nod: 12, jaw: 42,
   arms: [[[34, 42, 74], [80, 44, 76]], [[20, -52, 66], [62, -66, 74]]], claws: 1.25,
   feet: [[22, 40, 0], [26, -42, 0]],
-  tail: [[-56, 0, 18], [-92, 10, 10], [-120, 38, 7], [-152, 44, 6], [-190, 20, 6]],
+  // (back to the hole in the wall he came out of)
+  tail: [[-56, 0, 18], [-82, 14, 10], [-104, 40, 9], [-117, 68, 10], [-124, 86, 16]],
 };
 /** Its head's own lines, and a point of it. */
 export function headFrame(P: GiantPose): (x: number, y: number, z: number) => V3 {
@@ -136,7 +140,7 @@ export function headFrame(P: GiantPose): (x: number, y: number, z: number) => V3
 export const browOf = (P: GiantPose): V3 => headFrame(P)(2, 0, 25);
 
 /** THE KING, painted into `c`, set down at `at`, turned `yaw`. */
-export function giantInto(c: Comp, P: GiantPose, at: V3, yaw: number): number {
+export function giantInto(c: Comp, P: GiantPose, at: V3, yaw: number, keep = 1): number {
   const place = (b: Bit[]): Bit[] => placedBits(b, at, yaw);
   const eye = about(EYE, [0, 0, 1], -yaw);
   const h = headFrame(P);
@@ -166,7 +170,8 @@ export function giantInto(c: Comp, P: GiantPose, at: V3, yaw: number): number {
     part(add(P.chest, [4, sd * 22, -8]), el, 16, 11, 1.35, 1.25, { tone, lit: 0.1 });
     part(el, hd, 11, 8, 1.15, 1.2, { tone, lit: 0.1 });
   });
-  const n = cover(c, parts, place, eye);
+  const n = cover(c, parts, place, eye, { keep });
+  if (keep < 0.75) return n;
   const put = (bits: Bit[], shade = 1): void => c.add(place(bits), { shade });
   // --- his feet's and his hands' claws: tails wound to points ---
   P.arms.forEach(([el, hd], i) => {
@@ -273,7 +278,18 @@ export function knotInto(c: Comp, k: number): number {
   return cover(c, [neck, body, crest], (b) => b, EYE);
 }
 /** Rats flung out ahead of the knot, on the ends of their tails, each a clear shape against the dark. */
-export function leapers(c: Comp): void {
+export function leapers(c: Comp, k = 1): void {
   const L: [V3, V3, number][] = [[[206, -30, 92], [1, -0.35, 0.15], 1], [[158, 62, 122], [0.8, 0.8, 0.4], 2], [[124, -92, 62], [0.5, -1, 0.2], 3], [[186, 26, 34], [1, 0.25, -0.3], 4], [[112, 10, 168], [0.5, -0.2, 0.9], 5]];
-  for (const [p, w, k] of L) c.add(ratSolids(ratAt(p, w, [0, 0, 1], { s: 2.7, look: [1, -0.5, 0], gape: 1, claw: true, tailTo: [lerp(110, p[0], 0.25), p[1] * 0.35, lerp(88, p[2], 0.3)], bow: [0, 0, 7], seed: k }), `L${k}`));
+  for (const [p1, w, i] of L) {
+    const p = lerpV([60, p1[1] * 0.3, 60], p1, k);
+    c.add(ratSolids(ratAt(p, w, [0, 0, 1], { s: 2.7, look: [1, -0.5, 0], gape: 1, claw: true, tailTo: [lerp(110, p[0], 0.25), p[1] * 0.35, lerp(88, p[2], 0.3)], bow: [0, 0, 7], seed: i }), `L${i}`));
+  }
+}
+/** One of the rats too many, running along `w`, `u` round its stride (0 to 1). */
+export function runner(w: V3, u: number): Bit[] {
+  const s = 2.05;
+  const l: V3 = [-w[1], w[0], 0];
+  const c: V3 = [0, 0, 4.4 * s + 1.4 * Math.abs(Math.sin(u * 2 * Math.PI))];
+  const foot = (fx: number, fy: number, ph: number): V3 => { const q = (u + ph) % 1; const k = q < 0.5 ? lerp(3, -3, q * 2) : lerp(-3, 3, (q - 0.5) * 2); return add(add(mul(w, (fx + k) * s), mul(l, fy * s)), [0, 0, q < 0.5 ? 0 : 5 * Math.sin((q - 0.5) * 2 * Math.PI)]); };
+  return ratSolids(ratAt(c, w, [0, 0, 1], { s, gape: 0.3, tailTo: add(c, add(mul(w, -16 * s), [0, 0, -3])), feet: [foot(4, 2.6, 0), foot(4, -2.6, 0.5), foot(-3, 3, 0.5), foot(-3, -3, 0)], seed: 4 }), 'run');
 }
