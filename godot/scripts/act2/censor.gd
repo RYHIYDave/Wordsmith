@@ -592,7 +592,7 @@ func start(m, a: Dictionary, _hero) -> void:
 				var to := _ahead(m)
 				if to != Vector2.INF and to.distance_to(m.world) > 0.5:
 					m.face = (to - m.world).normalized()
-					act["hand"] = hand_of(GAIT["trueBack"], m.face)
+					act["hand"] = hand_of(GAIT["trueBack"], m.face, m.art)
 			# (the line he will draw: from his brush's line, the way he faces now, to the first wall)
 			act["a"] = strike_reach(m, act["hand"])
 			# (its aim marked through its warning: act2/censor_marks.gd)
