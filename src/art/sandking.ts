@@ -95,14 +95,14 @@ function packed(c: string): number {
 }
 
 /** A skin: where on the patch (`s` round or across, `t` along, both 0 to 1), the light it takes, and the pixel. */
-type Hide = (s: number, t: number, nl: number) => string | null;
+export type Hide = (s: number, t: number, nl: number) => string | null;
 const toneAt = (nl: number, by = 0): number => {
   const v = nl + by;
   return v > 0.92 ? 4 : v > 0.56 ? 3 : v > 0.2 ? 2 : v > -0.22 ? 1 : 0;
 };
 
 /** How strongly he is lit from below as he is painted now (SkPose.under), and what his dark shell goes to in that light. */
-let UNDER = 0;
+let UNDER = 0, BACK = 0;
 const WARMED: Record<string, string> = {
   '#0b0714': '#3a1230', '#191024': '#5a1e3c', '#301d34': '#8c3a40', '#50313a': '#b8643e',
   '#0a0716': '#3a1230', '#160e2a': '#561c40', '#271a42': '#823450', '#3b2a5c': '#a85448',
@@ -155,9 +155,14 @@ export function patch(p: Ink, st: Stage, g: V3[][], hide: Hide, wrap = false): v
         if (UNDER > 0) {
           // (what faces down the screen, and a little what faces the eye, takes the light off the pit)
           const low = (ny * 0.86 + nz * 0.2 + nx * 0.16) / nn;
-          col = hide(s, t, nl + UNDER * 0.5 * Math.max(0, low));
+          col = hide(s, t, nl - BACK * 0.62 + UNDER * 0.5 * Math.max(0, low));
           if (col && low > 0.34 - 0.2 * (UNDER - 1) && nl < 0.4) col = WARMED[col] ?? col;
-        } else col = hide(s, t, nl);
+        } else col = hide(s, t, nl - BACK * 0.62);
+        // (the light behind him: what turns away from the eye, upward or to the light's side, burns)
+        if (BACK > 0 && col) {
+          const e = (1 - nz / nn) * 0.9 + Math.max(0, -ny / nn) * 0.28 + Math.max(0, nx / nn) * 0.16;
+          if (e > 1.02 - 0.12 * BACK && ny / nn < 0.45) col = SAND[e > 1.16 ? 4 : e > 1.04 ? 3 : 2];
+        }
         if (col) p.put(x, y, col, Z[a[0]][a[1]] * ka + Z[b[0]][b[1]] * kb + Z[c[0]][c[1]] * kc);
       }
     }
@@ -169,7 +174,7 @@ export function patch(p: Ink, st: Stage, g: V3[][], hide: Hide, wrap = false): v
 }
 
 /** A line of points made smooth (`n` to each step). */
-function curve(pts: V3[], n = 5): V3[] {
+export function curve(pts: V3[], n = 5): V3[] {
   const out: V3[] = [];
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(pts.length - 1, i + 2)];
@@ -182,7 +187,7 @@ function curve(pts: V3[], n = 5): V3[] {
   return out;
 }
 /** A TUBE along `path`: `size(t)` its half-width (along `side`) and half-thickness there; `form(a, t)` its shape round (1 a plain oval). */
-function tubeGrid(path: V3[], side0: V3, size: (t: number) => readonly [number, number], form: (a: number, t: number) => number = () => 1, n = 20): V3[][] {
+export function tubeGrid(path: V3[], side0: V3, size: (t: number) => readonly [number, number], form: (a: number, t: number) => number = () => 1, n = 20): V3[][] {
   const g: V3[][] = [];
   let side = side0;
   for (let i = 0; i < path.length; i++) {
@@ -297,6 +302,13 @@ export interface SkPose {
   spray?: Spray[];
   /** Curtains of sand torn up along a way (his tail swept round): each place of it, how high it was thrown there, how long ago (seconds). */
   curtain?: { p: V3; up: number; t: number }[][];
+  /** (his entrance, sandking_scene.ts) The light behind him: dark toward the eye, his edges burning in it (0 none, 1 full). */
+  back?: number;
+  /** No wind: his rag hangs from its pole (0 blown out as ever, 1 straight down). */
+  limp?: number;
+  /** Things painted among him as he is, and sand among his sand. */
+  extra?: (put: Paint, st: Stage) => void;
+  sand?: (p: Ink, st: Stage, ground: (x: number, y: number) => number) => void;
 }
 /** A ring of thrown sand: its middle, its reach, how high it goes behind and in front, how far it leans out, its grains. */
 export interface Spray { c: V3; r: number; up: number; front: number; lean: number; grains: number; seed: number;
@@ -432,7 +444,7 @@ export const SPEAR_AT = 190;
 // ---------------------------------------------------------------------------------------------
 // HIS PARTS. Each `put` is a part of its own (the seams fall between them).
 
-type Paint = (name: string, where: V3, draw: (p: Ink) => void) => void;
+export type Paint = (name: string, where: V3, draw: (p: Ink) => void) => void;
 /** What the checks read of him: his limbs as rods with a thickness. */
 export interface Bone { part: string; a: V3; b: V3; r: number }
 
@@ -724,13 +736,13 @@ export function sandkingParts(P: SkPose, st: Stage, put: Paint, bones: Bone[], l
     // the banner's pole, a cross-piece near its head and a torn rag of red hung off it, blown out to his side
     const base = top(-50, 0.36), tip: V3 = [-62, 90, 156];
     stick('pole', base, tip, 3.6, WOOD, 206, 'broken');
-    const a = lerp(base, tip, 0.93), fly = norm([-1, 0.25, 0.02]);
+    const a = lerp(base, tip, 0.93), hang = P.limp ?? 0, fly = norm([-1 + 0.93 * hang, 0.25 - 0.2 * hang, 0.02 - 1.02 * hang]), calm = 1 - 0.9 * hang;
     put('rag', W(add(a, mul(fly, 24))), (p) => {
       const g: V3[][] = [];
       for (let i = 0; i <= 14; i++) {
         const t = i / 14;
-        const c = add(a, add(mul(fly, 84 * t), [2 * Math.sin(t * 6 - T * 7), 9 * t * Math.sin(t * 6 - T * 7), -16 * t * t + 5 * t * Math.sin(t * 7 - T * 8)]));
-        g.push(Array.from({ length: 9 }, (_, j) => W(add(c, [0, 2.2 * Math.sin(j * 0.8 + t * 5 - T * 6), -(j / 8) * mix(58, 40, t)]))));
+        const c = add(a, add(mul(fly, 84 * t), mul([2 * Math.sin(t * 6 - T * 7), 9 * t * Math.sin(t * 6 - T * 7), -16 * t * t + 5 * t * Math.sin(t * 7 - T * 8)], calm)));
+        g.push(Array.from({ length: 9 }, (_, j) => W(add(c, [-hang * (j / 8) * mix(34, 22, t) , (2.2 + 3.4 * hang) * Math.sin(j * (0.8 + 0.7 * hang) + t * 5 - T * 6 * calm), -(j / 8) * mix(58, 40, t) * (1 - 0.72 * hang)]))));
       }
       patch(p, st, g, (s, t, nl) => (t > 0.78 + 0.3 * lumps(s * 5, 1, 7) || s > 0.78 + 0.22 * lumps(t * 7, 2, 8) || hash(Math.floor(t * 9), Math.floor(s * 5), 77) > 0.96 ? null : (Math.abs(s - 0.42) < 0.09 && t < 0.7 ? LIP : RAG)[toneAt(nl, hash(Math.floor(t * 40), Math.floor(s * 26), 6) < 0.12 ? -0.35 : 0.08)]));
     });
@@ -876,7 +888,7 @@ function curtain(p: Ink, st: Stage, C: { p: V3; up: number; t: number }[], seed:
     return SAND[v > 0.95 ? 4 : v > 0.55 ? 3 : v > 0.26 ? 2 : 1];
   });
 }
-function speck(p: Ink, st: Stage, q: V3, c: string, size: number): void {
+export function speck(p: Ink, st: Stage, q: V3, c: string, size: number): void {
   const [x, y] = st.at(q);
   const xi = Math.round(x / 2) * 2, yi = Math.round(y / 2) * 2, z = st.near(q);
   for (let a = 0; a < size; a++) for (let b = 0; b < size; b++) if (size < 4 || !((a === 0 || a === size - 1) && (b === 0 || b === size - 1))) p.put(xi + a, yi + b, c, z);
@@ -922,7 +934,7 @@ export interface SkPainted extends Painted { bones: Bone[]; /** How near the eye
 const inks = new Map<string, [Ink, Ink]>();
 const TOOK = /^(spear[A-E]|pole|rag|wheel|stone)$/;
 /** `him`: all of him; only what he took, standing out of the sand (the ripple); or none of him. */
-export function paintSandking(P: SkPose, side: MoreSide, can: { w: number; h: number; ax: number; ay: number } = SK_CANVAS, him: boolean | 'took' = true): SkPainted {
+export function paintSandking(P: SkPose, side: MoreSide, can: { w: number; h: number; ax: number; ay: number } = SK_CANVAS, him: boolean | 'took' | RegExp = true): SkPainted {
   const st = skStage(side, can);
   const bones: Bone[] = [], lights: Light[] = [];
   const ground = P.ground ?? ((): number => 0);
@@ -934,8 +946,10 @@ export function paintSandking(P: SkPose, side: MoreSide, can: { w: number; h: nu
   sand.wipe();
   let n = 0;
   UNDER = P.under ?? 0;
-  if (him) sandkingParts(P, st, (name, _where, draw) => { if (him === 'took' && !TOOK.test(name)) return; fig.part = n++; draw(fig); }, bones, lights);
-  UNDER = 0;
+  BACK = P.back ?? 0;
+  if (him) sandkingParts(P, st, (name, _where, draw) => { if ((him === 'took' && !TOOK.test(name)) || (him instanceof RegExp && !him.test(name))) return; fig.part = n++; draw(fig); }, bones, lights);
+  P.extra?.((_name, _where, draw) => { fig.part = n++; draw(fig); }, st);
+  UNDER = BACK = 0;
   // what is under the sand is not seen
   const ex = st.seen([1, 0, 0]), ey = st.seen([0, 1, 0]), ez = st.seen([0, 0, 1]);
   const inv = inverse([[ex[0], ey[0], ez[0]], [ex[1], ey[1], ez[1]], [ex[2], ey[2], ez[2]]]);
@@ -964,12 +978,26 @@ export function paintSandking(P: SkPose, side: MoreSide, can: { w: number; h: nu
     if (seam) lay(k, ink);
     else if (id >= 0) lay(k, fig.rgb[k]);
   }
+  if (P.back) {
+    // (the light behind him runs along his edge, broad where he faces it, over him and to its side)
+    const lit = [packed(SAND[4]), packed('#fbf2da'), packed(SAND[3]), packed(SAND[2])], reach = Math.round(5 * P.back);
+    for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k++) {
+      if (fig.id[k] < 0) continue;
+      let d = 99;
+      for (let q = 1; q <= reach && d === 99; q++) {
+        const up = y - q < 0 || fig.id[k - q * w] < 0, side = x + q < w && fig.id[k + q] < 0;
+        if (up || (side && q <= reach - 1) || (x - q >= 0 && fig.id[k - q] < 0 && q <= reach - 3)) d = q;
+      }
+      if (d < 99 && !(d > 2 && hash(x >> 1, y >> 1, 91) < 0.18 * d)) lay(k, lit[d <= 1 ? 1 : d <= 2 ? 0 : d <= 3 ? 2 : 3]);
+    }
+  }
   if (P.alive !== false) edge(out, ENEMY_RIM);
   // the sand, among him by how near it is
   for (const q of P.heap ?? []) heaped(sand, st, ground, q.c, q.r, 3);
   if (him === true) P.feet.forEach((f, i) => { if (Math.abs(f[2] - ground(f[0], f[1])) < 0.5) heaped(sand, st, (x, y) => ground(x, y) + 5.5 * Math.max(0, 1 - ((x - f[0]) ** 2 + (y - f[1]) ** 2) / 90) ** 0.8, f, 11, 60 + i); });
   if (him === true && P.pour > 0) pouring(sand, st, P, ground);
   for (const q of P.spray ?? []) if (q.t >= 0) thrown(sand, st, q);
+  P.sand?.(sand, st, ground);
   (P.curtain ?? []).forEach((q, i) => curtain(sand, st, q, 21 + i));
   for (let k = 0; k < w * h; k++) if (sand.id[k] >= 0 && sand.z[k] >= fig.z[k]) { lay(k, sand.rgb[k]); fig.z[k] = sand.z[k]; }
   return { px: out, lights: him === 'took' ? [] : lights, bones, near: fig.z };
