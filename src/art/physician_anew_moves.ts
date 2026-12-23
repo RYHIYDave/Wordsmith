@@ -172,6 +172,11 @@ const FOLDED: Partial<Pose> = {
   lhx: -7, lhy: 8, lhz: 0, lo: 0.6, lu: 0.1, lb: 1, sa: 0, se: 2, cp: 0, ca: 178, ce: 18, rhx: -9, rhy: -8, rhz: -14, ro: 0.8, ru: 0, rb: 0.6,
   lfx: 14, lfy: 2, lft: 4, rfx: -20, rfy: -4, rft: -62, lk: 2, rk: -48, wL: 0, wR: 0, eyes: 1.8,
 };
+/** Wound right back over his hind leg, his fore foot off the boards, the syringe drawn past his hip behind him; the free arm out before him. */
+const COILED: Partial<Pose> = {
+  ...FOLDED, px: -30, pz: -27, yaw: -52, pitch: 12, bend: 26, twist: -36, nx: 13, fu: -2, lhx: -27, lhy: 15, lhz: 8, lo: 1, lb: 0.8, se: 74, rhx: 22, rhy: -6, rhz: 2, ru: 0.2, rb: 0,
+  ca: 30, ce: -20, lfx: 2, lfz: 9, lfp: -14, rfx: -44, rft: -66, wL: 0.12, wR: 0.12,
+};
 const LUNGED: Partial<Pose> = {
   px: 14, pz: -23, yaw: -26, pitch: 42, bend: 14, twist: -26, side: 0, nx: 12, ny: -3, nz: 15, ft: 0, fu: 2, fr: 0,
   lhx: 33, lhy: 1, lhz: -8, lo: 1, lu: 0.1, lb: 0, sa: 0, se: 3, cp: 0, ca: 238, ce: 26, rhx: -10, rhy: -31, rhz: 9, ro: 1, ru: 0.4, rb: 0.6,
@@ -187,8 +192,8 @@ const heldDr = held(f(11), DR[0]);
 const draw: PaMove = {
   long: f(100), fps: 30, n: 101,
   pose: beats(f(100), [
-    [f(4), { px: -4, pz: -6, cp: 0, ca: -20, ce: -50, se: 40, lhz: -8 }], [f(11), FOLDED], [DR[0], { ...FOLDED, px: -17, pz: -28, bend: 38, lhx: -12 }, 'lin'],
-    [f(31), { ...LUNGED, px: 2, pz: -22, pitch: 36, lhx: 15, lhz: -8, rfp: 12, wL: 0.5, wR: 0.5, lfx: 36 }, 'lin'], [DR[1], LUNGED, 'lin'], [f(35), { ...LUNGED, px: 16, pz: -25, lhx: 34 }, 'out'],
+    [f(4), { px: -4, pz: -6, cp: 0, ca: -20, ce: -50, se: 40, lhz: -8 }], [f(11), FOLDED], [f(24), COILED], [DR[0], { ...COILED, px: -33, bend: 28, lhx: -30, se: 80 }, 'lin'],
+    [f(31), { ...LUNGED, px: -8, pz: -22, pitch: 30, lhx: 2, lhz: -3, se: 28, rfp: 12, wL: 0.5, wR: 0.5, lfx: 30, lfz: 6, rfx: -45 }, 'lin'], [DR[1], LUNGED, 'lin'], [f(35), { ...LUNGED, px: 16, pz: -25, lhx: 34 }, 'out'],
     [FILL[1], { px: 13, lhx: 30, lhz: -6, wL: 0.5, wR: 0.5, nz: 14, fr: 22 }], [f(58), { ...HIGH, px: 0, pz: -6, lhz: 14, lhx: 16, se: 60, fu: 8, wL: 0.3, wR: 0.2, bend: 6 }], [f(66), HIGH], [PUSH[1], { ...HIGH, bend: -17, fu: 36 }],
     [f(88), { cp: 0, bend: 14, pitch: 6, fu: 0, fr: 0, nx: 12, nz: 10, lhx: 12, lhy: 8, lhz: -4, se: 82, ca: -16, ce: -72, rhx: 14, rhy: -9, wL: 0.04, wR: 0.04 }],
   ], { lhz: (t) => shiver(t, 0.5, 2) * heldDr(t), pz: (t) => shiver(t, 0.5, 4) * heldDr(t), se: (t) => shiver(t, 1.0, 1) * heldDr(t), plunger: drawPl, fill: drawPl }),
@@ -251,6 +256,10 @@ const HOIST = (k: number): Partial<Pose> => ({
   px: -5, pz: 4 - 0.6 * k, py: -3, yaw: -6, pitch: -9, bend: -17, twist: -10, nx: 10, ny: 0, nz: 14, ft: 0, fu: 12 - 3 * k, fr: 0, cp: 0, ca: -8, ce: -82, rhx: 17, rhy: -7, rhz: 27, ro: 1, ru: 0.2, rb: 0,
   lhx: 9, lhy: 21, lhz: -6, lo: 1, lu: -0.4, lb: 0, sa: 60, se: 40, lfx: 15, lfz: 25, lfp: 38, rfx: -4, rfz: 0, rfp: 0, wL: 0.5, wR: 0.5, eyes: 1.7,
 });
+/** THE THIRD: as high as he goes, back over his heel, both arms up, the whole cane flung up over the hall, its tip over his head. */
+const FLUNG: Partial<Pose> = {
+  ...HOIST(0), px: -13, pz: 5, yaw: -12, pitch: -18, bend: -26, twist: -22, nx: 13, fu: 2, ce: 78, rhx: 4, rhy: -8, rhz: 34, ru: 0.6, lhx: 12, lhy: 24, lhz: 16, lo: 1, sa: 40, se: 70, lfx: 20, lfz: 32, lfp: 44, rfx: -9, rft: -18, rfp: 6, wL: 0.8, wR: 0.8, eyes: 2,
+};
 const RAMMED = (k: number): Partial<Pose> => ({
   px: 4 + k, pz: -13 - 2 * k, py: 0, yaw: 4, pitch: 22 + 2 * k, bend: 30 + 2 * k, twist: 8, nx: 15, ny: 0, nz: 6, ft: 0, fu: -4, cp: 1, cx: ROUND_AT[0], cy: ROUND_AT[1], ca: -8, ce: -86, rhx: 14, rhy: -4, rhz: -14, ru: 0.4,
   lhx: -6, lhy: 25, lhz: 8, sa: 110, se: 18, lfx: 16, lfz: 0, lfp: 0, rfx: -14, rfz: 2.6, rfp: 18, wL: 0.75 + 0.1 * k, wR: 0.75 + 0.1 * k, eyes: 2,
@@ -265,7 +274,8 @@ const rounds: PaMove = {
   pose: beats(f(116), [
     [f(4), { pz: -8, bend: 30, cp: 0, ce: -80, rhz: -14 }], [f(11), HOIST(0)], [RO[0][0], { ...HOIST(0), bend: -20 }, 'lin'], [RO[0][1], RAMMED(0), 'lin'], [f(31), { ...RAMMED(0), pz: -16, bend: 34, wL: 0.5, wR: 0.5 }, 'out'],
     [f(40), HOIST(1)], [RO[1][0], HOIST(1), 'lin'], [RO[1][1], RAMMED(1), 'lin'], [f(49), { ...RAMMED(1), pz: -18, bend: 36, wL: 0.5, wR: 0.5 }, 'out'],
-    [f(58), HOIST(0)], [RO[2][0], { ...HOIST(0), bend: -22 }, 'lin'], [RO[2][1], RAMMED(2.5), 'lin'], [f(67), { ...RAMMED(2.5), pz: -23, bend: 40, wL: 0.6, wR: 0.6 }, 'out'], [f(72), { wL: 0.3, wR: 0.3 }],
+    [f(58), FLUNG], [RO[2][0], { ...FLUNG, px: -14, bend: -29, ce: 84 }, 'lin'],
+    [f(63), { ...RAMMED(2.5), px: -3, pz: -6, pitch: 4, bend: 4, twist: -6, cp: 0, ce: 14, rhx: 16, rhz: 12, lfz: 10, wL: 0.9, wR: 0.9 }, 'lin'], [RO[2][1], RAMMED(2.5), 'lin'], [f(67), { ...RAMMED(2.5), pz: -23, bend: 40, wL: 0.6, wR: 0.6 }, 'out'], [f(72), { wL: 0.3, wR: 0.3 }],
     [f(80), POINT(-1)], [f(90), POINT(0.1)], [f(100), POINT(1)], [f(108), { ...POINT(0.4), cp: 0, ce: -60, rhx: 18, rhy: -4, rhz: -12, ft: 10, wR: 0.05, wL: 0.02 }],
   ], { rhz: (t) => shiver(t, 0.6, 1) * heldRo(t), pz: (t) => shiver(t, 0.4, 3) * heldRo(t) }),
 };

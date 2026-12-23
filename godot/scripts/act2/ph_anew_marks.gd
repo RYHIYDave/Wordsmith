@@ -439,6 +439,7 @@ static func _shadow(P, p: Dictionary, t: float, FR: float) -> void:
 		sh.code = SHADOW
 		var mat := ShaderMaterial.new()
 		mat.shader = sh
+		mat.set_meta("looks_up", true)
 		s.material = mat
 		P.add_child(s)
 		p["shade"] = s

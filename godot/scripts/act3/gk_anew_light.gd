@@ -40,6 +40,7 @@ void fragment() {
 """
 	material = ShaderMaterial.new()
 	material.shader = _shader
+	material.set_meta("looks_up", true)
 	material.set_shader_parameter("ink", load(INK))
 
 

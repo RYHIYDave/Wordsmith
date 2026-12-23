@@ -211,8 +211,8 @@ const cl = (r: readonly number[]): readonly [number, number, number] => [r[0], r
 const legs = (keys: readonly (readonly [number, readonly number[]])[]): ((t: number) => readonly [number, number, number]) => { const a = [0, 1, 2].map((j) => track(keys.map(([t, l]) => [t, l[j]] as const))); return (t) => cl(a.map((f) => f(t))); };
 const FORE = STEED_READY.legs[0], HIND = STEED_READY.legs[2];
 const LP: [number, number] = [f30(24), f30(26)];
-const pZ = track([[0, 0], [0.08, -4], [0.17, -9], [0.27, -10], [0.36, 12], [0.46, 38], [0.57, 49], [0.68, 57], [LP[0], 75], [LP[1], 13], [0.93, 1], [1, 0]]);
-const pPitch = track([[0, 0], [0.17, 25], [0.27, 31], [0.36, 27], [0.48, 13], [0.58, 2], [0.7, 1], [LP[0], 24], [LP[1], -31], [0.93, -19], [1, 0]]);
+const pZ = track([[0, 0], [0.08, -4], [0.17, -9], [0.27, -10], [0.36, 12], [0.46, 38], [0.57, 49], [0.68, 57], [LP[0], 88], [LP[1], 13], [0.93, 1], [1, 0]]);
+const pPitch = track([[0, 0], [0.17, 25], [0.27, 31], [0.36, 27], [0.48, 13], [0.58, 2], [0.7, 1], [LP[0], 38], [LP[1], -31], [0.93, -19], [1, 0]]);
 const pX = track([[0, 0], [0.17, -9], [0.27, -12], [0.42, 4], [LP[1], 5], [1, 0]]);
 const pArch = track([[0, 1], [0.17, 0.95], [0.27, 0.9], [0.42, 0.25], [0.6, 0], [LP[0], 0.12], [LP[1], 0.05], [0.93, 0.3], [1, 1]]);
 const pTail = track([[0, 14], [0.2, 6], [0.4, 60], [0.6, 82], [LP[1], 104], [0.93, 70], [1, 14]]);
@@ -239,7 +239,7 @@ function seated(S: SteedAt, lean: P, ph: number, up = 1): P {
     ...hands([17, 3, -15], [3 + 5 * Math.cos(a) * up, -9 + 5 * Math.sin(a) * up, 25 * up], -30, 60), ...lean,
   };
 }
-const lKeys: readonly (readonly [number, P])[] = [[0, {}], [0.17, { bend: 8, side: 0 }], [0.27, { bend: 14, faceUp: 8 }], [0.4, { bend: 4, faceUp: 10 }], [0.58, { bend: -16, faceUp: 8 }], [LP[0], { bend: -20, faceUp: -10 }], [LP[1], { bend: 10, faceUp: -8 }], [0.92, { bend: 15, faceUp: -4 }], [1, {}]];
+const lKeys: readonly (readonly [number, P])[] = [[0, {}], [0.17, { bend: 8, side: 0 }], [0.27, { bend: 14, faceUp: 8 }], [0.4, { bend: 4, faceUp: 10 }], [0.58, { bend: -16, faceUp: 8 }], [LP[0], { bend: -26, faceUp: -12 }], [LP[1], { bend: 10, faceUp: -8 }], [0.92, { bend: 15, faceUp: -4 }], [1, {}]];
 const lBend = track(lKeys.map(([t, p]) => [t, (p.bend as number) ?? -3])), lUp = track(lKeys.map(([t, p]) => [t, (p.faceUp as number) ?? 3]));
 const mixP = (a: P, b: P, k: number): P => { const o: Record<string, number> = { lhIn: 1, rhIn: 1 }, A = { ...R, ...a } as never as Record<string, number>, Z = { ...R, ...b } as never as Record<string, number>; for (const f of FIELDS) o[f] = (A[f] ?? 0) + ((Z[f] ?? 0) - (A[f] ?? 0)) * k; return o as P; };
 const SPREAD: P = { pz: 13, bend: -16, pitch: -8, faceUp: 28, faceTurn: 0, ...hands([2, 26, 6], [2, -26, 6], -70, 70), ...feet([-5, -1.6, 13], [-11, 1.6, 17], 70, 78) };

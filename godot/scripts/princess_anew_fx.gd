@@ -106,6 +106,128 @@ static func bed(ways: Array, area: PackedVector2Array, every: float, seed: int, 
 	return {"leaves": leaves, "runs": runs, "ground": ground, "wide": wide}
 
 
+# --- many shapes in one ----------------------------------------------------------------------------------------------------------------------------------
+
+## THE ELEVEN'S LANES ARE A THOUSAND LINES AND THORNS: each drawn by itself is a call of its own to the phone's graphics. Laid one after another into one
+## list of triangles, a colour to each corner, they are one call and the same picture.
+class Heap:
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+
+	func lay(tris: PackedVector2Array, col: Color) -> void:
+		var q := PackedColorArray()
+		q.resize(tris.size())
+		q.fill(col)
+		pts.append_array(tris)
+		cols.append_array(q)
+
+	## (a shape with no corner turned in)
+	func shape(at: PackedVector2Array, col: Color) -> void:
+		var tris := PackedVector2Array()
+		for i in range(2, at.size()):
+			tris.append(at[0])
+			tris.append(at[i - 1])
+			tris.append(at[i])
+		lay(tris, col)
+
+	## (as CanvasItem.draw_line lays it)
+	func stroke(a: Vector2, b: Vector2, col: Color, wide: float) -> void:
+		var o := (a - b).orthogonal().normalized() * wide * 0.5
+		lay(PackedVector2Array([a + o, a - o, b - o, a + o, b - o, b + o]), col)
+
+	func show(c: CanvasItem) -> void:
+		if not pts.is_empty():
+			RenderingServer.canvas_item_add_triangle_array(c.get_canvas_item(), PackedInt32Array(), pts, cols)
+			pts = PackedVector2Array()
+			cols = PackedColorArray()
+
+
+## A line of points as a band `wide` across, its corners as CanvasItem.draw_polyline turns them: six points of triangles to each piece of it.
+static func band(line: PackedVector2Array, wide: float) -> PackedVector2Array:
+	var n := line.size()
+	var off := PackedVector2Array()
+	var was := Vector2.ZERO
+	for i in n:
+		var d := (line[i + 1] - line[i]).normalized() if i < n - 1 else was
+		if d.is_zero_approx():
+			d = was
+		var o := d.orthogonal()
+		if i > 0 and i < n - 1 and not d.is_equal_approx(was):
+			var half := (was - d).normalized()
+			var k := sin(atan2(half.cross(was), half.dot(was)))
+			if not is_zero_approx(k):
+				o = half * clampf(1.0 / k, -3.0, 3.0)
+		off.append(o * wide * 0.5)
+		was = d
+	var out := PackedVector2Array()
+	for i in n - 1:
+		var a := line[i] + off[i]
+		var b := line[i] - off[i]
+		var c := line[i + 1] + off[i + 1]
+		out.append_array([a, b, c, b, c, line[i + 1] - off[i + 1]])
+	return out
+
+
+## The piece of such a band from the line's point `i0` to its point `i1`, each end cut square.
+static func piece(whole: PackedVector2Array, line: PackedVector2Array, wide: float, i0: int, i1: int) -> PackedVector2Array:
+	var out := whole.slice(i0 * 6, i1 * 6)
+	var o := (line[i0 + 1] - line[i0]).normalized().orthogonal() * wide * 0.5
+	out[0] = line[i0] + o
+	out[1] = line[i0] - o
+	out[3] = out[1]
+	o = (line[i1] - line[i1 - 1]).normalized().orthogonal() * wide * 0.5
+	var z := out.size()
+	out[z - 4] = line[i1] + o
+	out[z - 2] = out[z - 4]
+	out[z - 1] = line[i1] - o
+	return out
+
+
+## The bands a runner `wide` across is laid of, worked out once: its shade, its bark, its body and the light along its top, `low` dots down.
+static func bands(line: PackedVector2Array, wide: float, low := 0.0) -> Dictionary:
+	var out := {"wide": wide, "line": Transform2D(0.0, Vector2(0, low)) * line, "of": []}
+	for q in [[Vector2(0, 2), wide + 3.0], [Vector2.ZERO, wide + 2.0], [Vector2.ZERO, wide], [Vector2(-0.5, -wide * 0.22), maxf(1.0, wide * 0.26)]]:
+		var l: PackedVector2Array = Transform2D(0.0, q[0]) * (out["line"] as PackedVector2Array)
+		out["of"].append({"line": l, "wide": q[1], "all": band(l, q[1])})
+	return out
+
+
+## `runner`, laid into a heap: the same shapes in the same order.
+static func heap_runner(H: Heap, B: Dictionary, n0: int, n1: int, a: float, dead := false, head := false) -> void:
+	var m := n1 - n0
+	if m < 2 or a <= 0.0:
+		return
+	var line: PackedVector2Array = B["line"]
+	var wide: float = B["wide"]
+	var tip := mini(4, m - 1)
+	var last := n1 - 1 - tip
+	var bark := Color("#2a2838") if dead else BARK
+	var mid := Color("#5c5866") if dead else Color("#4c5a30")
+	var cols := [Color(BARK, 0.7 * a), Color(bark, a), Color(mid, a), Color(Color("#8a8690") if dead else Color("#a2ac54"), a)]
+	for j in 4:
+		if j == 2:
+			for i in range(n0 + 2, n1 - 1, 4):
+				var d := (line[i + 1] - line[i - 1]).normalized()
+				var o := d.orthogonal() * (1.0 if i % 8 < 4 else -1.0)
+				var b := line[i] + o * wide * 0.4
+				H.lay(PackedVector2Array([b - d * 2.5, b + d * 2.5, b + o * (wide * 0.5 + 3.0) + d * 3.0]), cols[1])
+		if last > n0:
+			var q: Dictionary = B["of"][j]
+			H.lay(piece(q["all"], q["line"], q["wide"], n0, last), cols[j])
+	var end := line[n1 - 1]
+	var neck := line[last]
+	var side := (end - neck).normalized().orthogonal()
+	var w := wide * 0.5 + 1.0
+	H.lay(PackedVector2Array([neck - side * w, end, neck + side * w]), Color(PINK if head else bark, a))
+	if not head:
+		H.lay(PackedVector2Array([neck - side * (w - 1.0), neck.lerp(end, 0.8), neck + side * (w - 1.0)]), Color(mid, a))
+	else:
+		var round := PackedVector2Array()
+		for i in 24:
+			round.append(neck.lerp(end, 0.35) + Vector2.from_angle(TAU * i / 24.0) * w * 0.55)
+		H.shape(round, Color("#ffd0b0", a))
+
+
 ## How far along a runner is, 0 to 1, the warning `k` of the way through.
 static func _out(r: Dictionary, k: float) -> float:
 	return clampf((k - float(r["late"]) * 0.6) / maxf(0.05, float(r["span"]) * 0.85), 0.0, 1.0)
@@ -278,12 +400,15 @@ static func _eleven(M, P, p: Dictionary) -> void:
 		for i in (p["lines"] as Array).size():
 			var l: Dictionary = p["lines"][i]
 			var a: Vector2 = o + v * float(l["v"])
-			p["beds"].append(bed([{"pts": _line(a + u * float(l["u0"]), a + u * float(l["u1"])), "late": 0.05 * absf(i - (p["lines"] as Array).size() / 2), "span": 0.72}], PackedVector2Array(), 2.4, i * 7 + 1, 8.0))
+			var laid := bed([{"pts": _line(a + u * float(l["u0"]), a + u * float(l["u1"])), "late": 0.05 * absf(i - (p["lines"] as Array).size() / 2), "span": 0.72}], PackedVector2Array(), 2.4, i * 7 + 1, 8.0)
+			laid["up"] = bands(laid["runs"][0]["line"], float(laid["wide"]))
+			laid["down"] = bands(laid["runs"][0]["line"], 5.0, 3.0)
+			p["beds"].append(laid)
+	var H := Heap.new()
 	for i in (p["lines"] as Array).size():
 		var l: Dictionary = p["lines"][i]
 		var b: Dictionary = p["beds"][i]
-		var line: PackedVector2Array = b["runs"][0]["line"]
-		var n := line.size()
+		var n: int = (b["runs"][0]["line"] as PackedVector2Array).size()
 		var long: float = float(l["u1"]) - float(l["u0"])
 		var out := _out(b["runs"][0], k)
 		# (how far the swan is through it, and how far behind the swan the last of it has sunk: shares of the lane)
@@ -291,14 +416,13 @@ static func _eleven(M, P, p: Dictionary) -> void:
 		var sunk := clampf(es * (t - float(l["go"]) - SINK) / long, 0.0, 1.0)
 		if sunk >= 1.0:
 			continue
-		_lane(P, l, o, u, v, eh, maxf(gone, 0.0), out, 1.0, _e(0.8, 0.88, k), i)
+		_lane(H, l, o, u, v, eh, maxf(gone, 0.0), out, 1.0, _e(0.8, 0.88, k), i)
 		if gone > sunk:
-			_lane(P, l, o, u, v, eh, sunk, gone, 0.45, 0.0, i)
-			P.draw_set_transform(Vector2(0, 3.0))
-			runner(P, line, int(sunk * n), int(gone * n), 5.0, 0.6, true)
-			P.draw_set_transform(Vector2.ZERO)
+			_lane(H, l, o, u, v, eh, sunk, gone, 0.45, 0.0, i)
+			heap_runner(H, b["down"], int(sunk * n), int(gone * n), 0.6, true)
 		if gone < out:
-			runner(P, line, int(gone * n), int(out * n), float(b["wide"]), 1.0, false, false, out < 1.0)
+			heap_runner(H, b["up"], int(gone * n), int(out * n), 1.0, false, out < 1.0)
+		H.show(P)
 		for q in b["leaves"]:
 			var at: float = q["u"]
 			if at < sunk:
@@ -307,7 +431,7 @@ static func _eleven(M, P, p: Dictionary) -> void:
 
 
 ## A lane as wide as it strikes, from `k0` to `k1` of its length: the grass dark in it and laid flat the way the swan will come. `hot`: its edges burning.
-static func _lane(P, l: Dictionary, o: Vector2, u: Vector2, v: Vector2, eh: float, k0: float, k1: float, a: float, hot: float, seed: int) -> void:
+static func _lane(H: Heap, l: Dictionary, o: Vector2, u: Vector2, v: Vector2, eh: float, k0: float, k1: float, a: float, hot: float, seed: int) -> void:
 	var u0: float = lerpf(l["u0"], l["u1"], k0)
 	var to: float = lerpf(l["u0"], l["u1"], k1)
 	if to - u0 < 0.3:
@@ -315,17 +439,17 @@ static func _lane(P, l: Dictionary, o: Vector2, u: Vector2, v: Vector2, eh: floa
 	var c := o + v * float(l["v"])
 	var s := func(x: float, y: float) -> Vector2: return Iso.to_screen(c.x + u.x * x + v.x * y, c.y + u.y * x + v.y * y)
 	# (its end torn where the grass is still going down)
-	P.draw_colored_polygon(PackedVector2Array([s.call(u0, eh), s.call(to - 0.35, eh), s.call(to, 0.0), s.call(to - 0.35, -eh), s.call(u0, -eh)]), Color(DARK, 0.72 * a))
+	H.shape(PackedVector2Array([s.call(u0, eh), s.call(to - 0.35, eh), s.call(to, 0.0), s.call(to - 0.35, -eh), s.call(u0, -eh)]), Color(DARK, 0.72 * a))
 	# (the blades, laid down: long soft strokes, all one way)
 	var j0 := floori(u0 / 0.8)
 	for j in range(j0, ceili(to / 0.8)):
 		var y := (_h(j, seed) - 0.5) * 1.6 * eh
 		var x := (j + _h(j, seed + 20)) * 0.8
 		if x > u0 and x + 0.7 < to:
-			P.draw_line(s.call(x, y), s.call(x + 0.7, y * 0.9), Color(LAID, 0.8 * a), 2.0)
+			H.stroke(s.call(x, y), s.call(x + 0.7, y * 0.9), Color(LAID, 0.8 * a), 2.0)
 	if hot > 0.0:
 		for q in [eh, -eh]:
-			P.draw_line(s.call(u0, q), s.call(to, q), Color(PINK, hot * a), 2.0)
+			H.stroke(s.call(u0, q), s.call(to, q), Color(PINK, hot * a), 2.0)
 
 
 ## THE VOW'S RING OF SILENCE: the light goes out of the grass inside it; round it one thick thorny stem that closes.

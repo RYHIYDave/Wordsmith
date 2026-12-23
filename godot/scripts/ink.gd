@@ -214,9 +214,9 @@ static func _reads(m: ShaderMaterial, l: Texture2D) -> void:
 
 
 ## Whether a material looks its picture's colours up by itself: the bosses painted anew and the small ones of the city, the palace and the mountain
-## (anew.gd ink, dunefolk/ink.gd: their light, their cut and their tint are in the same shader). It is left as it is.
+## (anew.gd ink, dunefolk/ink.gd: their light, their cut and their tint are in the same shader); and their shadows and kept lights, which read the places alone (`looks_up`). It is left as it is.
 static func looks_up(m: Material) -> bool:
-	return m != null and (m.has_meta(&"clips") or m.has_meta(&"figure"))
+	return m != null and (m.has_meta(&"clips") or m.has_meta(&"figure") or m.has_meta(&"looks_up"))
 
 
 static func wear(node: Node2D, tex: Texture2D) -> void:
