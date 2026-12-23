@@ -57,6 +57,7 @@ var _mirrors: Array = []
 var _segs: Array = []
 var _beam_key := ""
 var _beam_nodes: Array = []
+var _beam_of := {}
 var _beam_mat: ShaderMaterial
 var _burn_in := 0.0
 var _burning := {}
@@ -451,7 +452,7 @@ func _lay_mirrors() -> void:
 		var outs: Array = []
 		for o in q["outs"]:
 			outs.append(Vector2(o[0], o[1]))
-		var M := {"at": Vector2(q["x"], q["y"]), "outs": outs, "i": int(q["start"]), "right": int(q["right"]), "turns": q["turns"], "way": outs[int(q["start"])], "from": Vector2.ZERO, "swing": 1.0, "rest": 0.0, "lit": false, "caught": not q["turns"], "back": Vector2.ZERO}
+		var M := {"at": Vector2(q["x"], q["y"]), "outs": outs, "i": int(q["start"]), "right": int(q["right"]), "turns": q["turns"], "way": outs[int(q["start"])], "from": Vector2.ZERO, "swing": 1.0, "rest": 0.0, "lit": false, "caught": not q["turns"], "itch": 0.0, "back": Vector2.ZERO}
 		M["pic"] = _put("mirror0", q["x"], q["y"])
 		M["glare"] = _glare(105.0 if q["turns"] else 70.0)
 		_mirrors.append(M)
@@ -532,7 +533,7 @@ func _trace() -> void:
 		if next >= 0:
 			_mirrors[next]["back"] = -way
 		disc = disc or (hit and M["caught"])
-		if (next >= 0 or hit) and M["swing"] >= 1.0 and not M["caught"]:
+		if (next >= 0 or hit) and M["swing"] >= 1.0 and int(M["i"]) == int(M["right"]) and not M["caught"]:
 			_catch(k)
 			break
 		k = next
@@ -611,19 +612,30 @@ func _facing(M: Dictionary) -> int:
 
 
 func _show_beam() -> void:
-	for n in _beam_nodes:
-		n.queue_free()
-	_beam_nodes = []
+	# (a piece that has not moved keeps its picture)
+	var had := _beam_of
+	_beam_of = {}
 	for s in _segs:
 		var a: Vector3 = s[0]
 		var b: Vector3 = s[1]
 		# (his own leg of it he draws himself: pharaoh.gd)
 		if s.size() > 3:
 			continue
+		var key := [a, b]
+		if had.has(key):
+			_beam_of[key] = had[key]
+			had.erase(key)
+			continue
+		_beam_nodes = []
+		_beam_of[key] = _beam_nodes
 		_strip(Iso.to_screen(a.x, a.y) - Vector2(0, a.z * ZPX), Iso.to_screen(b.x, b.y) - Vector2(0, b.z * ZPX), a.x + a.y, b.x + b.y, 1.0 if s[2] else 1.5)
+	for key in had:
+		for n in had[key]:
+			n.queue_free()
 	_sky_at()
 	for M in _mirrors:
 		_swap(M["pic"], ("caught%d" if M["caught"] and M["turns"] else "mirror%d") % _facing(M), M["at"].x, M["at"].y)
+		M["pic"].position.x = M.get("lean", 0.0)
 		M["pic"].self_modulate = Color.WHITE if M["lit"] else Color(0.42, 0.36, 0.44)
 		M["glare"].visible = M["lit"]
 		_glare_at(M["glare"], Iso.to_screen(M["at"].x, M["at"].y) - Vector2(0, 1.6 * ZPX), M["at"].x + M["at"].y + 0.6)
@@ -637,7 +649,7 @@ func _sky_at() -> void:
 	_glare_at(_sky, Iso.to_screen(last.x, last.y) - Vector2(0, last.z * ZPX), last.x + last.y + 0.6)
 
 
-func _strip(a: Vector2, b: Vector2, da: float, db: float, wide: float) -> void:
+func _strip(a: Vector2, b: Vector2, da: float, db: float, wide: float, mat: ShaderMaterial = null) -> void:
 	var n := maxi(1, int(ceilf(absf(db - da) / 1.5)))
 	var side := (b - a).normalized().orthogonal() * 12.0 * wide
 	var long := a.distance_to(b)
@@ -655,7 +667,7 @@ func _strip(a: Vector2, b: Vector2, da: float, db: float, wide: float) -> void:
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLE_STRIP, arr)
 		var node := MeshInstance2D.new()
 		node.mesh = m
-		node.material = _beam_mat
+		node.material = mat if mat != null else _beam_mat
 		node.position = pos
 		stands.add_child(node)
 		_beam_nodes.append(node)
@@ -740,6 +752,151 @@ func _swing(dt: float) -> void:
 		_trace()
 
 
+## A LIT MIRROR THAT DOES NOT STAND RIGHT IS RESTLESS: it shivers on its stand, and its beam swings a hand's breadth to and fro over
+## the floor, again and again, while he is anywhere near; AND THE ONE IT LOOKS FOR ANSWERS: once the light is within a notch of it,
+## the next glass (or the door's disc) glints, once, and a thread of light runs from it to this one.
+const SHIVER := 1.3
+const STILL := 0.9
+const WIDE := 0.055
+var _shake_in := 0.0
+var _glints: Array = []
+func _tempt(dt: float) -> void:
+	_shake_in -= dt
+	var tick := _shake_in <= 0.0
+	if tick:
+		_shake_in = 0.045
+	var moved := false
+	for k in _mirrors.size():
+		var M: Dictionary = _mirrors[k]
+		if not M["turns"] or not M["lit"] or M["caught"] or M["swing"] < 1.0 or int(M["i"]) == int(M["right"]):
+			M["itch"] = 0.0
+			M["lean"] = 0.0
+			continue
+		var was: float = M["itch"]
+		M["itch"] = was + dt
+		if M["itch"] > 0.12 and (int(M["i"]) + 1) % M["outs"].size() == int(M["right"]) and int(M.get("glint", -1)) != int(M["i"]):
+			M["glint"] = M["i"]
+			_glint(k)
+		if not tick or M["at"].distance_squared_to(hero.world) > 26.0 * 26.0:
+			continue
+		var c := fmod(M["itch"], SHIVER + STILL) - STILL
+		var a := 0.0 if c < 0.0 else sin(c * TAU * 2.3) * sin(PI * c / SHIVER) * WIDE
+		var way: Vector2 = (M["outs"][M["i"]] as Vector2).rotated(a)
+		if way != M["way"]:
+			M["way"] = way
+			moved = true
+			M["lean"] = 0.0 if absf(a) < WIDE * 0.3 else signf(a)
+		if c >= 0.0 and c < 0.05 and M["at"].distance_squared_to(hero.world) < 81.0:
+			main.sfx.play("mirror_swing", -19.0)
+	if moved:
+		_trace()
+	for g in _glints:
+		g["t"] += dt
+		var t: float = g["t"]
+		var on := clampf(1.0 - t / 1.1, 0.0, 1.0)
+		g["star"].scale = Vector2.ONE * (0.4 + 1.5 * sin(PI * clampf(t / 0.6, 0.0, 1.0)))
+		g["star"].visible = t < 0.6
+		g["mat"].set_shader_parameter("k", 1.7 * on * on)
+		if t >= 1.1:
+			g["star"].get_meta("hold").queue_free()
+			for n in g["thread"]:
+				n.queue_free()
+	_glints = _glints.filter(func(g): return g["t"] < 1.1)
+
+
+func _glint(k: int) -> void:
+	var at: Vector2 = _mirrors[k]["at"]
+	var to: Vector2
+	var up: float = land["beam_up"]
+	if k + 1 < _mirrors.size():
+		to = _mirrors[k + 1]["at"]
+	else:
+		to = Vector2((float(land["front"]["door"][0]) + float(land["front"]["door"][1])) / 2.0, float(land["front"]["y"]))
+		up = 4.35
+	var s := Iso.to_screen(to.x, to.y) - Vector2(0, up * ZPX)
+	var star := _glare(120.0)
+	_glare_at(star, s, to.x + to.y + 0.7)
+	var mat := _mat(BEAM)
+	_beam_nodes = []
+	_strip(s, Iso.to_screen(at.x, at.y) - Vector2(0, float(land["beam_up"]) * ZPX), to.x + to.y, at.x + at.y, 0.55, mat)
+	_glints.append({"t": 0.0, "star": star, "mat": mat, "thread": _beam_nodes})
+	_beam_nodes = []
+	main.sfx.play("bell_ring", -12.0)
+	_say("glints")
+
+
+# --- the pit ---
+
+## ONE THROWN OVER THE EDGE IS GONE (asked by monster.gd _fly, for every throw the game has): its cry, a long while nothing, a thud.
+## It dies where it left the floor, so what it drops lies beside the pit. Never a boss, nor the great guardian: too heavy.
+var _falling: Array = []
+func over_edge(m, step: Vector2) -> bool:
+	if land["pits"].is_empty() or m.dead or m.boss or m.kind == "qgolem" or step.length() < 0.001:
+		return false
+	var p: Vector2 = m.world + step + step.normalized() * (minf(m.r, 0.42) + 0.05)
+	if map.tile(floori(p.x), floori(p.y)) != 3:
+		return false
+	var pit: Dictionary = {}
+	for q in land["pits"]:
+		if p.x >= q["x"] and p.y >= q["y"] and p.x < q["x"] + q["w"] and p.y < q["y"] + q["h"]:
+			pit = q
+	if pit.is_empty():
+		return false
+	_say("into the pit")
+	var pic: Sprite2D = null
+	if m._sprite != null and m._sprite.texture != null:
+		pic = m._sprite.duplicate(0)
+		pic.material = null
+		stands.add_child(pic)
+		pic.global_position = m._sprite.global_position
+	# (well in, whatever threw it)
+	var c := Vector2(pit["x"] + pit["w"] / 2.0, pit["y"] + pit["h"] / 2.0)
+	var land_at: Vector2 = m.world + step.normalized() * 2.1
+	land_at = Vector2(clampf(land_at.x, pit["x"] + 1.3, pit["x"] + pit["w"] - 0.9), clampf(land_at.y, pit["y"] + 1.3, pit["y"] + pit["h"] - 0.9))
+	_falling.append({"pic": pic, "t": 0.0, "from": pic.position if pic != null else Vector2.ZERO, "go": Iso.to_screen(land_at.x, land_at.y) - Iso.to_screen(m.world.x, m.world.y), "pit": pit, "at": m.world, "c": c, "deep": false})
+	m.thrown = {}
+	m.set_meta("row_hidden", true)
+	m.visible = false
+	m.life = 0.0
+	m._die()
+	return true
+
+
+const OVER := 0.26
+const DROP := 0.62
+const THUD := 1.75
+func _plunge(dt: float) -> void:
+	for f in _falling:
+		f["t"] += dt
+		var t: float = f["t"]
+		var pic: Sprite2D = f["pic"]
+		if pic != null:
+			if t < OVER + DROP:
+				var k := minf(1.0, t / OVER)
+				var d := maxf(0.0, t - OVER)
+				pic.position = f["from"] + (f["go"] as Vector2) * (k + d * 0.35) + Vector2(0, -26.0 * sin(PI * k * 0.8) + 620.0 * d * d)
+				var dark := clampf(1.0 - d / DROP * 1.1, 0.0, 1.0)
+				pic.modulate = Color(dark, dark, dark, minf(1.0, dark * 3.0))
+				if d > 0.0 and not f["deep"]:
+					f["deep"] = true
+					# (from here on the pit's near edge hides it)
+					var q: Dictionary = f["pit"]
+					var l := Iso.to_screen(q["x"], q["y"] + q["h"])
+					var b := Iso.to_screen(q["x"] + q["w"], q["y"] + q["h"])
+					var e := Iso.to_screen(q["x"] + q["w"], q["y"])
+					var under := Vector2(0, 700)
+					HideClip.apply(pic, PackedVector2Array([l, b, b + under, b + under, l + under, l + under, b, e, e + under, e + under, b + under, b + under]))
+			else:
+				pic.queue_free()
+				f["pic"] = null
+		if t >= THUD:
+			main.sfx.play("gate_fall", -11.0)
+			if hero.world.distance_to(f["c"]) < 14.0:
+				hero.kick(0.8)
+			burst(f["c"], 7, 90.0, "#7a5a48", -10.0)
+	_falling = _falling.filter(func(f): return f["t"] < THUD)
+
+
 const TICK := 0.2
 ## WHAT STANDS IN IT BURNS, white and gold: monsters only, a tenth of its life each fifth of a second; the great ones a hundredth.
 func _burn(dt: float) -> void:
@@ -749,7 +906,7 @@ func _burn(dt: float) -> void:
 	_burn_in = TICK
 	var now := {}
 	for m in monsters.list:
-		if not is_instance_valid(m) or m.dead or m.held_in or m.kind == "pharaoh_glass" or m._sprite == null or m.world.distance_squared_to(hero.world) > 900.0:
+		if not is_instance_valid(m) or m.dead or (m.held_in and not _packs.get(m.pack_id, {}).get("bait", false)) or m.kind == "pharaoh_glass" or m._sprite == null or m.world.distance_squared_to(hero.world) > 900.0:
 			continue
 		for s in _segs:
 			if s[2] and _off(s, m.world) < 0.36 + m.r * 0.4 and not (s[1].z > 3.0 and m.world.distance_to(Vector2(s[1].x, s[1].y)) < _off(s, m.world) + 5.0):
@@ -759,6 +916,9 @@ func _burn(dt: float) -> void:
 		if not _burning.has(m):
 			m._sprite.material = _burn_mat
 			_say("burned")
+			if m.held_in:
+				_packs[m.pack_id]["burnt"] = true
+				_say("the first burned as they waited")
 			if fmod(_t, 0.6) < 0.25:
 				main.sfx.play("seal_burn", -12.0)
 		m.damage(maxf(1.0, m.max_life * (0.012 if m.boss or m.kind == "qgolem" else 0.1)), "fire", false, false, [], false, true)
@@ -781,6 +941,7 @@ void fragment() {
 const BEAM := """
 shader_type canvas_item;
 render_mode blend_add, unshaded;
+uniform float k = 1.0;
 varying vec2 at;
 void vertex() { at = UV; }
 float r2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
@@ -791,7 +952,7 @@ void fragment() {
 	float a = body * (0.86 + 0.14 * sin(at.x / 37.0 - now * 1.3) * sin(at.x / 17.0 + now * 0.7));
 	float m = r2(vec2(floor(at.x / 2.0 - now * 3.0), floor(at.y * 6.0)) + 7.0);
 	a += m > 0.955 ? 0.8 * step(0.35, fract(m * 91.0 + now * 0.4)) : 0.0;
-	COLOR = vec4(vec3(1.0, 0.89, 0.62) * a, 1.0);
+	COLOR = vec4(vec3(1.0, 0.89, 0.62) * a * k, 1.0);
 }
 """
 const GLARE := """
@@ -1084,7 +1245,7 @@ func begin() -> void:
 		var id: int = m.pack_id
 		if not _packs.has(id):
 			var w: Dictionary = land["packs"][str(id)]
-			_packs[id] = {"name": w["name"], "how": w["how"], "at": Vector2(w["x"], w["y"]), "figs": w["figs"], "all": [], "out": false}
+			_packs[id] = {"name": w["name"], "how": w["how"], "at": Vector2(w["x"], w["y"]), "figs": w["figs"], "all": [], "out": false, "bait": w.get("bait", false)}
 			# (one that waits by a mirror lets him come to it)
 			_packs[id]["glass"] = _mirrors.any(func(M): return M["turns"] and M["at"].distance_to(_packs[id]["at"]) < 4.6)
 		_packs[id]["all"].append(m)
@@ -1125,7 +1286,8 @@ func _wait_and_wake(dt: float) -> void:
 		var go := false
 		match P["how"]:
 			"stand":
-				go = near < 4.5 or (near < (6.5 if P["glass"] else 11.0) and monsters.sees(who.world, h))
+				# (THE FIRST the sun is to show him: it waits, till it burns or he is upon it)
+				go = near < 3.4 or P.has("burnt") if P["bait"] else near < 4.5 or (near < (6.5 if P["glass"] else 11.0) and monsters.sees(who.world, h))
 			"under":
 				go = near < 3.0 and P["at"].distance_to(h) < 5.0
 			"wall":
@@ -1302,6 +1464,8 @@ func _process(dt: float) -> void:
 	_stream()
 	_turn_heads(dt)
 	_swing(dt)
+	_tempt(dt)
+	_plunge(dt)
 	_light()
 	_burn(dt)
 	_slide_door(dt)

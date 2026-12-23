@@ -41,3 +41,11 @@ test('each row of statues has its tall painted wall and its free floor, and no r
   // (nor does his way go through where they sit)
   LAY.way.slice(1).forEach(([x, y], i) => { const [a, b] = LAY.way[i]; for (let t = 0; t <= 1; t += 0.01) assert.ok(!inRow(LAY.statues, a + (x - a) * t, b + (y - b) * t), `the way at ${x},${y}`); });
 });
+test('the first mirror\'s first notch throws the sun through a pack that waits', () => {
+  const m = MIRRORS_ON[0], p = LAY.packs.find((q) => q[0] === LAY.bait)!;
+  const i = (m.start + 1) % m.outs.length, [a, b] = m.outs[i];
+  assert.notEqual(i, m.right);
+  const along = (p[1] - m.x) * a + (p[2] - m.y) * b, off = Math.abs((p[1] - m.x) * b - (p[2] - m.y) * a);
+  assert.ok(along > 6 && off < 0.8, `${along.toFixed(1)} along it, ${off.toFixed(1)} off it`);
+  for (let t = 0.5; t < along; t += 0.25) assert.ok(isFloor(Math.floor(m.x + a * t), Math.floor(m.y + b * t)), 'a wall between');
+});

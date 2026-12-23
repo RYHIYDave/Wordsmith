@@ -121,13 +121,15 @@ export const jar = (x: number, y: number, k: number, hue: string): Block[] => {
   const free = `jar${x.toFixed(1)}_${y.toFixed(1)}`;
   return [round('jar', x, y, 0.16 * k, 0.34 * k, 0, 0.42 * k, { free, hue }), round('jar', x, y, 0.34 * k, 0.17 * k, 0.42 * k, 0.72 * k, { free, hue }), round('jar', x, y, 0.13 * k, 0.2 * k, 0.72 * k, 0.86 * k, { free, hue })];
 };
-/** A mirror on its stand: bronze, tilted to face `n`. */
-export const mirror = (name: string, x: number, y: number, z: number, n: V3, r: number): Block[] => {
+/** A mirror on its stand: bronze, tilted to face `n`; `both`: polished on both its sides. */
+export const mirror = (name: string, x: number, y: number, z: number, n: V3, r: number, both = false): Block[] => {
   const l = Math.hypot(...n);
-  const back: V3 = [x - (n[0] / l) * 0.07, y - (n[1] / l) * 0.07, z - (n[2] / l) * 0.07];
+  const behind = (d: number): V3 => [x - (n[0] / l) * d, y - (n[1] / l) * d, z - (n[2] / l) * d];
+  const back = behind(0.07);
   return [
     round('bronze', x, y, 0.5, 0.42, 0, 0.12, { free: name }), round('bronze', x, y, 0.3, 0.09, 0.12, 0.34, { free: name }), round('bronze', x, y, 0.08, 0.07, 0.34, z - r * 0.9, { free: name }, 8),
     disc('bronze', back, n, r + 0.1, 0.05, { free: name }), disc('glass', [x, y, z], n, r, 0.05, { free: name }),
+    ...(both ? [disc('glass', behind(0.14), [-n[0], -n[1], -n[2]], r, 0.05, { free: name })] : []),
   ];
 };
 
