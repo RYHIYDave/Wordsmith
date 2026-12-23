@@ -48,7 +48,7 @@ static func floor_laid(main) -> void:
 # --- written ---
 
 static func of(main) -> Dictionary:
-	if not OneFloor.here(main) or main.map == null or main.hero == null or main.trial > 0 or laid.is_empty():
+	if not OneFloor.here(main) or main.map == null or main.hero == null or (main.trial > 0 and main.daily == null) or laid.is_empty():
 		return {}
 	var h = main.hero
 	var map = main.map

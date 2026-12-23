@@ -17,3 +17,5 @@ static func begin(main) -> void:
 	if RUN:
 		preload("res://scripts/one_floor.gd").ONE_FLOOR = 2
 		preload("res://scripts/one_life.gd").ONE_LIFE = true
+	# (THE DAILY FLOOR: only with RUN on)
+	preload("res://scripts/daily/daily.gd").begin(main)

@@ -1027,6 +1027,9 @@ func from_breakable(at: Vector2) -> void:
 ## before it; and now and then a word (TUNE.chestWord; the first chest opened in a treasure vault, TUNE.vaultWord: the
 ## likeliest place on a floor to find one).
 func from_chest(at: Vector2, vault: bool) -> void:
+	if main != null and main.daily != null:
+		_orb(at + Vector2(0, 0.6))
+		return
 	var before := at + Vector2(0, 0.6)
 	var n: int = 1 + (1 if vault and randf() < 0.5 else 0) + (hero.uniques.chest_more() if hero.uniques != null else 0)
 	for i in n:
@@ -1665,6 +1668,8 @@ func take_back(by: String) -> void:
 
 ## A WORD FALLS (game.ts addDrop 'word'; the event wordDrop): within 0.7 of where it fell, or just there; it is heard.
 func _word(at: Vector2, w: String, just_there := false) -> void:
+	if main != null and main.daily != null:
+		return
 	# (a word that is not one of floors 1 to 5's has no rune stone here yet)
 	if not pics.has("word:" + w):
 		return
@@ -1693,6 +1698,9 @@ func word_color(w: String) -> Color:
 
 
 func _drop(kind: String, at: Vector2, pic: String, extra: Dictionary) -> void:
+	# (THE DAILY FLOOR: nothing drops but the fight's life orbs)
+	if main != null and main.daily != null and kind != "orb":
+		return
 	var n := Node2D.new()
 	var s := Sprite2D.new()
 	s.texture = _pic_tex(pic)
@@ -2075,6 +2083,9 @@ func xp_to_next(l: int) -> float:
 
 
 func gain_xp(n: float) -> void:
+	# (THE DAILY FLOOR: nothing is gained in it)
+	if main != null and main.daily != null:
+		return
 	# (10% more for each word burned into the dungeon at the Rim's gate: game.ts gainXp)
 	if main != null and main.burned_weight() > 0.0:
 		n = roundf(n * (1.0 + 0.1 * main.burned_weight()))
@@ -2946,6 +2957,8 @@ func _giver_says(who: String, line: String) -> void:
 ## THE FLESHMANCER DEAD (fleshmancer.gd died; game.ts dropLoot): until it has been brought to the wordsmith, and while none lies
 ## there yet, the Meldstone, under the floor just where he went down (STONE_RISE), to burst up out of it.
 func meldstone_rises(at: Vector2) -> void:
+	if main != null and main.daily != null:
+		return
 	if meld != "" or stands == null or map == null:
 		return
 	for d in _drops:
@@ -3825,6 +3838,8 @@ func royal_floor() -> bool:
 ## A royal's card lying face up where a touched one died (render.ts: the card, popping up as it lands; named in its royal's colour,
 ## render/royal_cards.ts royalLabelColor).
 func _card(at: Vector2, r: String) -> void:
+	if main != null and main.daily != null:
+		return
 	if not pics.has("card:" + r):
 		return
 	var p := _scatter(at)
