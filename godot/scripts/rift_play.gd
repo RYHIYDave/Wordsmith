@@ -52,7 +52,7 @@ const FEW := 4
 const MOST := 7.5
 const GIVES := {"small": 0.2, "big": 0.4, "rare": 0.8, "chief": 3.0}
 ## HOW HARD IT PULLS AT EACH HERO (times SHUT): measured, so that a steady hand holds it about two times in three with every one of them
-const PULL_AT := {"warrior": 1.45, "mage": 1.62, "brawler": 1.2, "tinkerer": 1.08, "warlock": 1.32, "ranger": 1.25}
+const PULL_AT := {"warrior": 1.42, "mage": 1.73, "brawler": 1.2, "tinkerer": 1.08, "warlock": 1.3, "ranger": 1.28}
 ## (and on the first floors softer, the same for all: SOFT of it on floor 2, all of it from floor 8)
 const SOFT := 0.9
 ## (how much harder than its kind's share a blow of theirs is: who stands still among them pays for it)
@@ -443,8 +443,11 @@ func _process(dt: float) -> void:
 
 ## The line said the first time he ever comes near one, in a place of its own: ink on a strip of the torn page, low in the middle.
 func _say(text: String) -> void:
+	if _strip != null and is_instance_valid(_strip):
+		_strip.get_parent().queue_free()
 	_strip = Strip.new()
 	_strip.text = text
+	_strip.page = main._inv
 	var l := CanvasLayer.new()
 	l.layer = 5
 	l.add_child(_strip)
@@ -1484,11 +1487,18 @@ class Strip extends Control:
 	const LONG := 4.5
 	var text := ""
 	var t := 0.0
+	## (his own pages: open, they are not written over)
+	var page = null
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# (his pages stop the game: it must see them open all the same)
+		process_mode = Node.PROCESS_MODE_ALWAYS
 
 	func _process(dt: float) -> void:
+		visible = page == null or not is_instance_valid(page) or not page.visible
+		if get_tree().paused:
+			return
 		t += dt
 		queue_redraw()
 		if t > LONG:

@@ -114,6 +114,8 @@ func run(main, hero, d: String) -> void:
 					await _chest_alone(r)
 				"names":
 					await _names(r)
+				"blow":
+					await _blow(r)
 				_:
 					await _win(r)
 					await _go(where, 2)
@@ -152,6 +154,8 @@ func _strong() -> void:
 
 func _hand() -> void:
 	var r = M.rift
+	# (with the touch's own hand put by, its last mark is put by too: he aims at the nearest, as its aim help would have him)
+	h.touch_aim = {}
 	if hand == "run":
 		h.auto_attack = false
 		h.auto_whirl = false
@@ -226,6 +230,10 @@ func _walk_to(p: Vector2, near: float, most: float) -> bool:
 func _win(r) -> void:
 	_strong()
 	_beside(r, 8.0)
+	if M._arg("calm") == "1":
+		# (for a film: what is said as he comes in, said and gone first)
+		await M._wait(8.0)
+		M.loot.msgs.clear()
 	var lv: int = M.loot.level
 	var xp0: float = M.loot.xp
 	print("RIFT FILM from %d" % Engine.get_process_frames())
@@ -294,13 +302,16 @@ func _win(r) -> void:
 	_line(names_over == 0, "names lying over each other: %d of %d pairs looked at" % [names_over, names_n])
 	await _as_it_was(r)
 	await M._wait(0.6)
-	var ok: bool = await _walk_to(r.at + Vector2(0.4, 0.5), 1.0, 8.0)
+	# (for a film he stops as he has broken it, so that what it held is seen lying there)
+	var calm: bool = M._arg("calm") == "1"
+	var ok: bool = await _walk_to(r.at if calm else r.at + Vector2(0.4, 0.5), 1.5 if calm else 1.0, 8.0)
 	await M._wait(2.0)
 	var got: Array = M.loot._drops.slice(mini(drops0, M.loot._drops.size())).map(func(q): return str(q["kind"]))
 	_line(ok and r.phase == "done", "the chest opened: %s lie by it; carried: %d" % [", ".join(got), M.loot.bag.size() if "bag" in M.loot else -1])
 	print("RIFT FILM to %d" % (Engine.get_process_frames() + 45))
 	var plain: float = r._plain["xp"]
 	print("RIFT     he: level %d, life %.0f; lost %.0f in all, at the least %.0f%% of it left, %d flasks drunk, %s; words %d to %d" % [lv, h.max_life, hurt, low * 100.0, flasks, "alive" if h.alive else "FALLEN", words0, M.loot.words.values().reduce(func(a, b): return a + b, 0)])
+	await M._wait(1.5 if M._arg("calm") == "1" else 0.0)
 	print("RIFT     what it paid: level %d to %d, experience %.0f to %.0f; a plain one here gives %.0f" % [lv, M.loot.level, xp0, M.loot.xp, plain])
 	await M._wait(1.5)
 
@@ -628,6 +639,42 @@ func _frames(r) -> void:
 			await _snap("m_chest")
 			break
 		await M.get_tree().process_frame
+
+
+## Its guardian alone with him, who only stands where it can strike him: what each blow of its costs him.
+func _blow(r) -> void:
+	h.unhurt = true
+	await _opened(r, 0.6)
+	r._queue = []
+	for o in r.out:
+		r._melts(o["m"])
+	r.out = []
+	var c = r._make(r.P["chief"], r.at + Vector2(2.6, 0.0))
+	h.unhurt = false
+	h.home = h.world
+	var had: float = h.life
+	var costs: Array = []
+	for f in 1500:
+		r._queue = []
+		r._lull = 99.0
+		r.held = 2.0
+		r.look.R = 6.0
+		c.life = c.max_life
+		# (three tiles before it: under the giant's pillar, in the wolf's reach)
+		var d: Vector2 = h.world - c.world
+		if c.state != "act":
+			var to: Vector2 = c.world + d.normalized() * 2.6 - h.world
+			h.auto_dir = Iso.to_screen(to.x, to.y).normalized() if to.length() > 0.4 else Vector2.ZERO
+		else:
+			h.auto_dir = Vector2.ZERO
+		await M.get_tree().process_frame
+		if h.life < had - 1.0:
+			costs.append((had - h.life) / h.max_life)
+			h.life = h.max_life
+		had = h.life
+		if costs.size() >= 6:
+			break
+	_line(not costs.is_empty() and costs.min() >= 0.2 and costs.max() <= 0.345, "%s, %s on %s: a blow of its costs him %s of his life" % [r.P["chief"]["name"], h.cls, M.place, ", ".join(costs.map(func(q): return "%.0f%%" % (q * 100.0)))])
 
 
 ## Three of the great ones of a kind and its guardian, crowding him: no name over another, frame by frame (names_<n>.png).
