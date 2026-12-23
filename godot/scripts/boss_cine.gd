@@ -75,6 +75,8 @@ const TOWARD := 0.9
 ## for a scene that is more than he (the Fleshmancer's slab), whose file then answers for it that he is whole in the frame.
 ## THE WARLOCK'S BOUND DEMON OUT OF THE PICTURE (`alone`: true): as big as a boss, it walked across the scene: it fades as the framing comes in
 ## and is back as it goes. Only its picture: where it is and what it does are as they were.
+##   `looks`   the file's function (this entrance): where the hero, held, looks, instead of at him
+##   `at_once` true: his scene begins the moment his fight does, not as his work comes round (`wait`)
 ##   `walks`   true: he himself walks in it, his place going on with his steps (for the check, which else asks that it change once at most)
 ##   `no_sound` {from, to}: every sound in the game cut dead between those seconds, and given back whole, whatever becomes of the scene (Silence)
 ## TALLER THAN THE BAND (`tall`): where one of his pictures alone is taller than the band, "top" (as it is unless said) keeps his
@@ -401,7 +403,7 @@ static func begin(boss, h, mn) -> float:
 		# (`out`: how far round his work, seconds, the scene takes over; without it, at the round's end)
 		var out_at: float = float(w.spec["wait"].get("out", L))
 		w.lead = 0.0
-		if boss._list == str(w.spec["wait"]["clip"]) and L > 0.0:
+		if boss._list == str(w.spec["wait"]["clip"]) and L > 0.0 and not w.spec.get("at_once", false):
 			w.lead = fposmod(out_at - fmod(float(boss._anim_t), L), L)
 			if w.lead >= L - 0.001:
 				w.lead = 0.0
@@ -634,6 +636,9 @@ func _process(dt: float) -> void:
 			# (the hero turned to face him, and held so)
 			if is_instance_valid(m) and not led:
 				var to_him: Vector2 = m.world - hero.world
+				# (`looks`: the hero turned to where his file's function says, not to him)
+				if spec.has("looks") and own != null:
+					to_him = Vector2(own.call(str(spec["looks"]), self)) - hero.world
 				if to_him.length() > 0.01:
 					hero.face = to_him.normalized()
 	if not is_instance_valid(m) or m.dead or not is_instance_valid(hero) or not hero.alive or t >= long:

@@ -249,7 +249,7 @@ func run(main, hero, d: String) -> void:
 			print("BOSSINTRO: %d checks, %d wrong" % [n, bad])
 			return
 		# (NOTHING LEFT BEHIND, cut short: an entrance that lays marks of its own, the hero fallen in the middle of it)
-		if not film and _handed_on > 0:
+		if not film:
 			await _cut(kind)
 		if not film:
 			for keep in [true, false]:
@@ -844,7 +844,8 @@ func _cut(kind: String) -> void:
 	var whole: float = M._doors.intro_t
 	while t < whole and Cine._on != null and is_instance_valid(Cine._on):
 		on_floor = _floor_marks(boss)
-		if on_floor > 0 and t > 0.2:
+		# (one that lays no marks of its own: cut in the middle of it all the same)
+		if (on_floor > 0 and t > 0.2) or (_handed_on == 0 and t > float(Cine.spec_of(kind).get("long", 4.0)) * 0.55):
 			break
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
@@ -856,7 +857,7 @@ func _cut(kind: String) -> void:
 	await _frames(3)
 	var S: Dictionary = Cine.last_sweep
 	var fl := _floor_marks(boss)
-	_line(on_floor > 0 and str(S.get("why", "")) == "the hero fallen" and int(S.get("before", 0)) > 0 and int(S["after"]) == 0 and fl == 0, "CUT: the hero fallen %.2f s into his entrance with %d of its marks on the floor: swept (%s) at %.2f s, %d before, %d after; on the floor now, the entrance's marks: %d" % [t, on_floor, S.get("why", "never"), float(S.get("t", -1.0)), int(S.get("before", 0)), int(S.get("after", -1)), fl])
+	_line((on_floor > 0 or _handed_on == 0) and str(S.get("why", "")) == "the hero fallen" and (int(S.get("before", 0)) > 0 or _handed_on == 0) and int(S["after"]) == 0 and fl == 0, "CUT: the hero fallen %.2f s into his entrance with %d of its marks on the floor: swept (%s) at %.2f s, %d before, %d after; on the floor now, the entrance's marks: %d" % [t, on_floor, S.get("why", "never"), float(S.get("t", -1.0)), int(S.get("before", 0)), int(S.get("after", -1)), fl])
 	var k := 0.0
 	while k < 5.0 and M._mini.open != "death":
 		await M.get_tree().process_frame
