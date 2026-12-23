@@ -31,7 +31,7 @@ const PLACES := {
 	"dunes": {"say": "dunes", "n": 0, "name": "THE OPEN DUNES", "script": "desert.gd", "own": true, "boss": "sandking", "song": "f7", "fog": true, "corners": 0.1},
 	"canyon": {"say": "canyon", "n": 1, "name": "THE SLOT CANYON", "script": "canyon.gd", "own": true, "boss": "flood", "song": "f8", "fog": true, "corners": 0.42},
 	"oasis_town": {"say": "town", "n": 2, "name": "THE OASIS TOWN", "script": "oasis_town.gd", "own": true, "plain": "canyon_snake", "boss": "", "song": "f11", "fog": true, "corners": 0.3, "veil": 0.0},
-	"pyramid_floor": {"say": "pyramid", "n": 3, "name": "THE PYRAMID", "script": "pyramid_floor.gd", "own": false, "boss": "", "song": "f13", "fog": false, "corners": 0.45, "veil": 0.0},
+	"pyramid_floor": {"say": "pyramid", "n": 3, "name": "THE PYRAMID", "script": "pyramid_floor.gd", "own": false, "boss": "pharaoh", "song": "f13", "fog": false, "corners": 0.45, "veil": 0.0},
 	"salt": {"say": "salt", "n": 4, "name": "THE SALT FLAT", "script": "salt.gd", "own": true, "boss": "saltworm", "song": "f15", "fog": false, "corners": 0.3},
 	# (the town's first look, five stills: no floor)
 	"oasis": {"say": "oasis", "n": -1, "script": "oasis.gd", "song": "", "fog": false, "corners": 0.3, "veil": 0.0},
@@ -40,17 +40,17 @@ const PLACES := {
 const HANGS := {
 	"ownfolk": ["dunefolk/folk.gd", "ON"], "sandking": ["act4/sandking.gd", "SANDKING_ON"], "oasis": ["oasis.gd", "OASIS"],
 	"saltflat": ["salt.gd", "DESERT"], "saltfight": ["salt.gd", "FIGHT"],
-	"flood": ["flood_spirit.gd", "FLOOD"],
+	"flood": ["flood_spirit.gd", "FLOOD"], "pharaohking": ["pyramid_floor.gd", "PHARAOH"],
 	# (the bosses' entrances, boss_cines/)
 	"sandkingintro": ["boss_cines/sandking.gd", "SANDKING_INTRO"], "floodintro": ["boss_cines/flood.gd", "FLOOD_INTRO"],
 	"saltintro": ["boss_cines/saltworm.gd", "SALT_INTRO"],
-	# (THE DJINN, THE PHARAOH: a line each here, and their places' `boss` above; laid in `begun`)
+	# (THE DJINN: a line here, and his place's `boss` above; laid in `begun`)
 }
 ## (the place that is there only while its own switch is on)
 const NEEDS := {"oasis_town": "oasis", "oasis": "oasis", "salt": "saltflat"}
 const CHECKS := {"dunes": "check_dunes.gd", "canyon": "check_canyon.gd", "oasistown": "check_oasis_town.gd", "oasis": "check_oasis.gd", "pyramidfloor": "check_pyramid_floor.gd",
 	"salt": "check_salt.gd", "saltmoves": "check_salt_moves.gd", "saltfight": "check_salt_fight.gd", "sandking": "check_sandking.gd", "dunefolk": "check_dunefolk.gd", "townfolk": "check_townfolk.gd",
-	"canyonfolk": "check_canyonfolk.gd", "saltfolk": "check_salt_folk.gd", "saltland": "check_salt_land.gd", "flood": "check_flood.gd", "desert": "check_desert.gd"}
+	"canyonfolk": "check_canyonfolk.gd", "saltfolk": "check_salt_folk.gd", "saltland": "check_salt_land.gd", "pharaoh": "check_pharaoh.gd", "flood": "check_flood.gd", "desert": "check_desert.gd"}
 ## HOW STRONG THEY ARE, one rule for the five: a place's plain monster is set at floor 20's plain one (LAST: the middle one's life and
 ## blow, assets/floor20), carried on up the game's own line (life 0.35 a floor, blows 0.22) to its own floor; and, there being three
 ## times as many of them, at HORDE of that (weighed by the open dunes walked by the level select's hero: at 0.73 of the life he was 335 s to the bowl). Each kind keeps how it
@@ -202,6 +202,9 @@ static func how_strong(all: Array, n: int, kind := "") -> Dictionary:
 static func begun(main, where: String, monsters, veil: ShaderMaterial) -> void:
 	var P: Dictionary = PLACES[where]
 	var D = main.desert
+	# (a boss's numbers are his own: the horde's strength is not laid on him)
+	var strong: Dictionary = monsters.strength
+	monsters.strength = {}
 	if "monsters" in D:
 		D.monsters = monsters
 	if D.has_method("begin"):
@@ -210,11 +213,9 @@ static func begun(main, where: String, monsters, veil: ShaderMaterial) -> void:
 	if P.has("veil"):
 		veil.set_shader_parameter("veil_a", P["veil"])
 	if int(P["n"]) < 0:
+		monsters.strength = strong
 		return
 	var end: Vector2 = main.map.end
-	# (a boss's numbers are his own: the horde's strength is not laid on him)
-	var strong: Dictionary = monsters.strength
-	monsters.strength = {}
 	match where:
 		"dunes":
 			if load("res://scripts/act4/sandking.gd").SANDKING_ON:
@@ -225,7 +226,7 @@ static func begun(main, where: String, monsters, veil: ShaderMaterial) -> void:
 		"oasis_town":
 			pass  # THE DJINN comes out here, of the lamp in the square (`end`; land.json `spots.lamp`)
 		"pyramid_floor":
-			pass  # THE PHARAOH wakes here, on his throne (`end`; pyramid_floor.gd `_lay_king`, his sleeping picture, goes then: `_kings`)
+			pass  # (THE PHARAOH: laid by his floor, pyramid_floor.gd `begin`, on his throne)
 	monsters.strength = strong
 	var way = load("res://scripts/desert_way.gd").new()
 	way.main = main

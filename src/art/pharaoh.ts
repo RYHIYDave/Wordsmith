@@ -19,7 +19,7 @@ import type { Drawn, Hit } from '../dev/sculpt';
 import { rnd } from './endless_splash';
 
 export const LINEN: Ramp = ['#3b2c48', '#6f5668', '#ad8f7c', '#dfc9a0', '#fbf0d2'];
-const INSIDE: Ramp = ['#1c1430', '#2a1e3c', '#43304c', '#634a5c', '#80646a'];
+export const INSIDE: Ramp = ['#1c1430', '#2a1e3c', '#43304c', '#634a5c', '#80646a'];
 export const GOLD: Ramp = ['#4e2030', '#8c4a20', '#d28a26', '#f8c846', '#fff4b4'];
 export const LAPIS: Ramp = ['#12143c', '#1b2668', '#2a45a6', '#4468cc', '#86a4ec'];
 export const OCHRE: Ramp = ['#3a101e', '#6c1e26', '#a6382c', '#cc5c3c', '#ea9064'];
@@ -41,7 +41,7 @@ export function ways(yaw: number): { F: V3; L: V3; P: (f: number, l: number, u: 
   return { F, L, P: (f, l, u) => [F[0] * f + L[0] * l, F[1] * f + L[1] * l, u] };
 }
 /** The joint between `a` and `b`, of limbs `la` and `lb` long, bent toward `hint`. */
-function bend(a: V3, b: V3, la: number, lb: number, hint: V3): V3 {
+export function bend(a: V3, b: V3, la: number, lb: number, hint: V3): V3 {
   const ab = sub(b, a);
   const dir = norm(ab);
   const d = Math.min(Math.hypot(...ab), la + lb - 0.5);
@@ -140,7 +140,7 @@ export function ribbon(st: Stage, b: Band): Sheet {
 // WOUND LINEN ON A BODY
 
 /** A linen painter: turns of cloth, each a little up over the one below it, at a slant that differs from limb to limb. */
-const wound = (along: (h: Hit) => number, round: (h: Hit) => number, turn: number, seed: number) => (h: Hit): string | null => {
+export const wound = (along: (h: Hit) => number, round: (h: Hit) => number, turn: number, seed: number) => (h: Hit): string | null => {
   const q = along(h) / turn + 0.42 * round(h);
   const i = Math.floor(q);
   const v = q - i;
@@ -157,7 +157,7 @@ export const KING_K = 1.06;
 export const KING_CANVAS = { w: 1180, h: 640, ax: 590, ay: 420 } as const;
 
 /** HIS FACE, `at` its middle, `up` and `fwd` its ways: laid into `sc`. A mask 21 wide and 40 tall. */
-function face(sc: Sculpt, at: V3, fwd: V3, left: V3, up: V3, k: number, empty: boolean): void {
+export function face(sc: Sculpt, at: V3, fwd: V3, left: V3, up: V3, k: number, empty: boolean, mouth = 0, bearded = true, shut = false): void {
   const loc = (p: V3): V3 => {
     const v = sub(p, at);
     return [dot(v, fwd) / k, dot(v, left) / k, dot(v, up) / k];
@@ -185,11 +185,15 @@ function face(sc: Sculpt, at: V3, fwd: V3, left: V3, up: V3, k: number, empty: b
       const a = Math.abs(l);
       // the eyes: long, painted round in lapis, burning in the dark
       const ey = 5.6 + (a - 4.6) * 0.16;
+      // (closed: a lid, and its long lashes' line)
+      if (shut && a > 1 && a < 10 && Math.abs(u - ey) < 3) return Math.abs(u - (ey - 1 + (a - 5) ** 2 * 0.06)) < 0.8 ? LAPIS[1] : null;
       if (a > 1.7 && a < 8 && Math.abs(u - ey) < 1.9 * Math.sqrt(Math.max(0, 1 - ((a - 4.8) / 3.3) ** 2))) return a > 3.2 && a < 6.6 && Math.abs(u - ey) < 1.05 ? (a > 4 && a < 5.7 ? FLAME[4] : FLAME[2]) : '#1c0a20';
       if (a > 1.3 && a < 10 && Math.abs(u - ey) < 2.9 * Math.sqrt(Math.max(0, 1 - ((a - 5.4) / 4.6) ** 2))) return LAPIS[1];
       if (a > 1.6 && a < 9 && Math.abs(u - (10.4 + a * 0.1 - (a - 5) ** 2 * 0.05)) < 0.75) return LAPIS[1];
       // the smile: far too wide, its corners turned up
       const sm = -9.6 + (a * a) * 0.075;
+      // (the mask split open along it: he laughs)
+      if (mouth > 0 && a < 7.6 && u < sm + 1 && u > sm - 7.5 * mouth * (1 - (a / 8) ** 2)) return u > sm - 0.9 && Math.floor(a / 1.5) % 2 === 0 ? GOLD[3] : u < sm - 3.4 * mouth && a < 4.5 ? FLAME[1] : '#1c0a20';
       if (a < 7.4 && Math.abs(u - sm) < (a < 5.6 ? 0.95 : 0.6)) return '#2c0c1c';
       if (a < 5.5 && u < sm && u > sm - 2.4) return GOLD[Math.max(1, h.tone - 1)];
       return null;
@@ -203,12 +207,13 @@ function face(sc: Sculpt, at: V3, fwd: V3, left: V3, up: V3, k: number, empty: b
   sc.cone(gold, 'face', P(8.4, 0, 9), P(10.2, 0, -2.4), 0.8 * k, 1.7 * k, 1.6 * k);
   for (const s of [1, -1]) sc.ell(gold, 'face', P(6.2, s * 5.4, -1.5), A(2.4, 3, 2.6), 3 * k);
   // (the plaited beard, gold and lapis)
+  if (!bearded) return;
   const beard = sc.mat({ ramp: GOLD, paint: (h) => (Math.floor((loc(h.p)[2] + 60) / 2.6) % 2 ? LAPIS[clamp(h.tone, 0, 4)] : null) });
   sc.cone(beard, 'beard', P(6.6, 0, -19), P(9.5, 0, -36), 2.1 * k, 2.8 * k, 0);
 }
 
 /** A hand of gold, its long fingers `open` (0 a fist round a band, 1 spread); its wrist at `w`, pointing `to`, its palm facing `palm`. */
-function hand(sc: Sculpt, mat: number, name: string, w: V3, to: V3, palm: V3, open: number, thumb: 1 | -1, k: number): V3 {
+export function hand(sc: Sculpt, mat: number, name: string, w: V3, to: V3, palm: V3, open: number, thumb: 1 | -1, k: number): V3 {
   const d = norm(to);
   const n = norm(sub(palm, mul(d, dot(palm, d))));
   const side = cross(d, n);
@@ -230,7 +235,7 @@ function hand(sc: Sculpt, mat: number, name: string, w: V3, to: V3, palm: V3, op
 }
 
 /** THE LAST MIRROR: the disc on his head, held in a gold cradle. */
-function sunDisc(sc: Sculpt, at: V3, fwd: V3, left: V3, up: V3, k: number): void {
+export function sunDisc(sc: Sculpt, at: V3, fwd: V3, left: V3, up: V3, k: number): void {
   const bronze = sc.mat({
     ramp: ['#6a3018', '#b86a20', '#f6c04a', '#fff0b0', '#fffdf0'],
     paint: (h) => {
@@ -243,7 +248,7 @@ function sunDisc(sc: Sculpt, at: V3, fwd: V3, left: V3, up: V3, k: number): void
 }
 
 /** THE KING, wound. `yaw` 0 faces the eye. */
-export function sculptKing(pose: KingPose, yaw = 0, size: { w: number; h: number; ax: number; ay: number } = KING_CANVAS, rim: string | null = null, k = KING_K): Drawn {
+export function sculptKing(pose: KingPose, yaw = 0, size: { w: number; h: number; ax: number; ay: number } = KING_CANVAS, rim: string | null = null, k = KING_K, shut = false): Drawn {
   const sc = new Sculpt();
   const { F, L, P: P0 } = ways(yaw);
   const P = (f: number, l: number, u: number): V3 => P0(f * k, l * k, u * k);
@@ -372,7 +377,7 @@ export function sculptKing(pose: KingPose, yaw = 0, size: { w: number; h: number
   }
   sc.cone(gold, 'brow', h3(4.6, -11, 15.5), h3(4.6, 11, 15.5), 1.7 * k, 1.7 * k, 0);
   sc.cone(gold, 'brow', h3(6.4, 0, 16), h3(9.5, 0, 22), 1.5 * k, 1.0 * k, 1);
-  face(sc, h3(4, 0, -1), hf, L, hu, k, false);
+  face(sc, h3(4, 0, -1), hf, L, hu, k, false, 0, true, shut);
   for (const s of [1, -1]) {
     sc.cone(gold, 'horn', h3(-1, s * 4, 24), h3(-1, s * 12.5, 30), 1.8 * k, 1.6 * k, 1);
     sc.cone(gold, 'horn', h3(-1, s * 12.5, 30), h3(-1, s * 15.5, 41), 1.6 * k, 1.1 * k, 1.4);

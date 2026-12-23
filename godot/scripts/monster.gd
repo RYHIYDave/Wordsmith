@@ -163,6 +163,8 @@ const BOSS_AI := {
 	# (the salt flat's three: saltfolk/)
 	"salt_worm": preload("res://scripts/saltfolk/young.gd"), "salt_crab": preload("res://scripts/saltfolk/crab.gd"),
 	"salt_cultist": preload("res://scripts/saltfolk/cultist.gd"),
+	# (THE DESERT'S FOURTH FLOOR, behind its switch, off: the Pharaoh, laid down in his room by pharaoh.gd)
+	"pharaoh": preload("res://scripts/pharaoh_boss.gd"), "pharaoh_glass": preload("res://scripts/pharaoh_glass.gd"),
 }
 ## (floors 6 to 8's: the chanter's ward over the cult near it, the jostle of those up in the air or under the lip: act1.gd)
 const Act1 := preload("res://scripts/act1/act1.gd")
@@ -1708,7 +1710,8 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		# (the Drowned Eye's ward while an obelisk burns: in the siege's pink, game.ts damageMonster)
 		if kind == "eye":
 			_told_word("Shielded", 0.7, "#ff5fa8")
-		else:
+		# (the Pharaoh's mirror, and he in his armour of light: a ring and a glint say it, no word)
+		elif not h2.has_method("wordless"):
 			_told_word("Shielded", 0.4)
 		return
 	# (WORDMELDING, SUNDER: stunned since a Sunder hit, it takes more from everything while the stun lasts; a blow on it while its
