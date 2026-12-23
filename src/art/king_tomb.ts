@@ -39,7 +39,7 @@ export const RAMPS: RGB[][] = [
   /* marble */ [[22, 18, 46], [34, 29, 68], [49, 44, 94], [68, 65, 120], [94, 96, 150], [130, 136, 182], [174, 180, 208], [216, 218, 226], [248, 245, 236]],
   /* bark   */ [[24, 16, 38], [40, 25, 54], [60, 37, 66], [84, 54, 76], [112, 78, 86], [146, 110, 102], [184, 152, 126], [218, 196, 162], [242, 230, 202]],
   /* moss   */ [[16, 24, 42], [20, 37, 54], [28, 54, 62], [40, 74, 66], [60, 98, 68], [92, 130, 76], [122, 148, 112], [162, 182, 146], [208, 218, 190]],
-  /* bronze */ [[16, 26, 46], [22, 41, 62], [31, 60, 76], [44, 86, 90], [62, 116, 106], [94, 152, 128], [138, 188, 158], [190, 220, 190], [236, 246, 224]],
+  /* bronze */ [[16, 26, 46], [22, 41, 62], [31, 60, 76], [44, 86, 90], [62, 116, 106], [94, 152, 128], [126, 170, 144], [168, 196, 162], [212, 222, 192]],
   /* iron   */ [[18, 16, 36], [25, 24, 50], [35, 35, 66], [48, 50, 84], [66, 70, 104], [92, 98, 132], [132, 140, 168], [184, 192, 210], [234, 240, 248]],
   /* cloth  */ [[28, 14, 44], [46, 20, 60], [70, 28, 72], [98, 38, 80], [128, 52, 84], [158, 76, 92], [190, 110, 110], [216, 154, 142], [238, 200, 182]],
   /* bone   */ [[32, 25, 50], [50, 41, 70], [74, 63, 92], [102, 92, 114], [134, 124, 134], [168, 158, 156], [200, 192, 178], [228, 222, 202], [250, 246, 228]],
@@ -354,7 +354,7 @@ function gateUp(g: { x: number; y0: number; y1: number }): void {
 }
 function torch(x: number, y: number, z: number, face: 'x' | 'y'): void {
   const dx = face === 'x' ? 0.24 : 0, dy = face === 'y' ? 0.24 : 0;
-  add({ f: (a, b, c) => mn(capsule(a, b, c, [x, y, z - 0.42], [x + dx, y + dy, z - 0.08], 0.035, 0.05), mx(oct(a - x - dx, b - y - dy, 0.09), ab(c - z + 0.05) - 0.05)), m: IRON, box: [x - 0.1, y - 0.1, z - 0.5, x + dx + 0.1, y + dy + 0.1, z + 0.02] });
+  add({ f: (a, b, c) => mn(capsule(a, b, c, [x, y, z - 0.42], [x + dx, y + dy, z - 0.08], 0.035, 0.05), mx(oct(a - x - dx, b - y - dy, 0.09), ab(c - z + 0.05) - 0.05)), m: IRON, paint: 9, box: [x - 0.1, y - 0.1, z - 0.5, x + dx + 0.1, y + dy + 0.1, z + 0.02] });
   lamps.push({ x: x + dx, y: y + dy, z: z + 0.12, r: 3.4, k: 1 });
 }
 
@@ -363,17 +363,18 @@ function bossGate(g: { x: number; y0: number; y1: number }): void {
   const X = g.x, c = (g.y0 + g.y1) / 2, r = (g.y1 - g.y0) / 2;
   const hole: F3 = (x, y, z) => mx(ab(y - c) - r, z > 1.9 ? Math.hypot(y - c, z - 1.9) - r : -1);
   for (const s of [-1, 1]) {
-    const y0 = c + s * (r + 0.42);
-    add({ f: (x, y, z) => { let d = mx(ab(x - X) - 0.46, ab(y - y0) - 0.42, z - 3.5, (ab(x - X) + ab(y - y0)) * 0.7071 - 0.56); d = mn(d, mx(ab(x - X) - 0.58, ab(y - y0) - 0.52, z - 0.5)); d = mn(d, mx(ab(x - X) - 0.56, ab(y - y0) - 0.52, ab(z - 3.55) - 0.13)); return d; }, m: MARBLE, box: [X - 0.6, y0 - 0.55, 0, X + 0.6, y0 + 0.55, 3.7], stand: true, d: X + y0 });
-    for (const zb of [0.95, 2.35]) add({ f: (x, y, z) => mn(mx(ab(x - X) - 0.49, ab(y - y0) - 0.45, ab(z - zb) - 0.09, (ab(x - X) + ab(y - y0)) * 0.7071 - 0.585), Math.hypot(x - X - 0.5, ((y - y0) * 3 + 30.5) % 1 / 3 - 0.16, z - zb) - 0.05), m: IRON, box: [X - 0.5, y0 - 0.46, zb - 0.1, X + 0.55, y0 + 0.46, zb + 0.1], stand: true, d: X + y0 });
+    const y0 = c + s * (r + 0.5);
+    add({ f: (x, y, z) => { const a = x - X, b = y - y0; let d = mx(ab(a) - 0.5, ab(b) - 0.5, z - 4.0, (ab(a) + ab(b)) * 0.7071 - 0.62); d = mn(d, mx(ab(a) - 0.64, ab(b) - 0.62, z - 0.5)); d = mn(d, mx(ab(a) - 0.62 + mx(0, 4.05 - z) * 0.6, ab(b) - 0.62 + mx(0, 4.05 - z) * 0.6, ab(z - 4.02) - 0.18)); return d; }, m: MARBLE, box: [X - 0.65, y0 - 0.65, 0, X + 0.65, y0 + 0.65, 4.22], stand: true, d: X + y0 });
+    for (const zb of [0.95, 2.35, 3.5]) add({ f: (x, y, z) => mn(mx(ab(x - X) - 0.54, ab(y - y0) - 0.54, ab(z - zb) - 0.1, (ab(x - X) + ab(y - y0)) * 0.7071 - 0.65), Math.hypot(x - X - 0.54, ((y - y0) * 3 + 30.5) % 1 / 3 - 0.16, z - zb) - 0.06), m: IRON, box: [X - 0.55, y0 - 0.55, zb - 0.1, X + 0.61, y0 + 0.55, zb + 0.1], stand: true, d: X + y0 });
     // a spiked crown on each pier
-    add({ f: (x, y, z) => { let d = 9; for (let i = -1; i <= 1; i++) d = mn(d, mx(oct(x - X, y - y0 - i * 0.28, 0.09 * (1 - (z - 3.68) / (i ? 0.45 : 0.75))), 3.66 - z) * 0.8); return d; }, m: IRON, box: [X - 0.2, y0 - 0.45, 3.66, X + 0.2, y0 + 0.45, 4.45], stand: true, d: X + y0 });
-    lamps.push({ x: X + 0.75, y: y0, z: 1.75, r: 3.6, k: 1.1 });
-    add({ f: (x, y, z) => mn(capsule(x, y, z, [X + 0.45, y0, 1.3], [X + 0.75, y0, 1.52], 0.04, 0.05), mx(oct(x - X - 0.75, y - y0, 0.13 - mx(0, 1.62 - z) * 0.4), ab(z - 1.57) - 0.07)), m: IRON, box: [X + 0.4, y0 - 0.15, 1.2, X + 0.95, y0 + 0.15, 1.66], stand: true, d: X + y0 + 0.4 });
+    add({ f: (x, y, z) => { let d = mx(oct(x - X, y - y0, 0.36), ab(z - 4.27) - 0.07); for (let i = 0; i < 6; i++) d = mn(d, mx(oct(x - X - Math.cos(i * 1.047) * 0.29, y - y0 - Math.sin(i * 1.047) * 0.29, 0.085 * (1 - (z - 4.25) / (i & 1 ? 0.5 : 0.85))), 4.25 - z) * 0.8); return d; }, m: IRON, box: [X - 0.42, y0 - 0.42, 4.2, X + 0.42, y0 + 0.42, 5.15], stand: true, d: X + y0 });
+    lamps.push({ x: X + 0.86, y: y0, z: 2.95, r: 3.9, k: 1.35 });
+    add({ f: (x, y, z) => mn(capsule(x, y, z, [X + 0.45, y0, 2.35], [X + 0.86, y0, 2.62], 0.045, 0.055), mx(oct(x - X - 0.86, y - y0, 0.17 - mx(0, 2.74 - z) * 0.5), ab(z - 2.7) - 0.09)), m: IRON, paint: 9, box: [X + 0.4, y0 - 0.2, 2.25, X + 1.05, y0 + 0.2, 2.8], stand: true, d: X + y0 + 0.4 });
   }
-  add({ f: (x, y, z) => mx(ab(x - X) - 0.36, ab(y - c) - r - 0.05, ab(z - 2.95) - 0.85 + ab(y - c) * 0.12, -hole(x, y, z)), m: MARBLE, box: [X - 0.4, g.y0, 1.9, X + 0.4, g.y1, 3.85], stand: true, d: X + c + 0.2 });
-  // his mauls, crossed, and the king's face in irons between them
-  add({ f: (x, y, z) => { const v = z - 3.42; let d = 9; for (const s of [-1, 1]) { const along = (y - c) * 0.8 * s + v * 0.6, off = -(y - c) * 0.6 * s + v * 0.8; d = mn(d, mx(ab(along) - 0.9, ab(off) - 0.045, ab(x - X - 0.42) - 0.05), mx(ab(along - 0.86) - 0.17, ab(off) - 0.24, ab(x - X - 0.44) - 0.12)); } return d; }, m: IRON, box: [X + 0.3, c - 1.2, 2.6, X + 0.6, c + 1.2, 4.3], stand: true, d: X + c + 0.3 });
+  add({ f: (x, y, z) => mx(ab(x - X) - 0.4, ab(y - c) - r - 0.05, z - 4.45 + ab(y - c) * 0.34, 1.9 - z, -hole(x, y, z)), m: MARBLE, box: [X - 0.42, g.y0, 1.9, X + 0.42, g.y1, 4.5], stand: true, d: X + c + 0.2 });
+  add({ f: (x, y, z) => mx(ab(Math.hypot(y - c, z > 1.9 ? z - 1.9 : 0) - r - 0.1) - 0.11, ab(x - X) - 0.47, 1.4 - z), m: IRON, box: [X - 0.5, g.y0 - 0.2, 1.4, X + 0.5, g.y1 + 0.2, 3.7], stand: true, d: X + c + 0.22 });
+  // his mauls, crossed over the arch
+  add({ f: (x, y, z) => { const v = z - 3.75; let d = 9; for (const s of [-1, 1]) { const along = (y - c) * 0.82 * s + v * 0.57, off = -(y - c) * 0.57 * s + v * 0.82; d = mn(d, mx(ab(along) - 1.15, ab(off) - 0.06, ab(x - X - 0.47) - 0.06), mx(ab(along - 1.1) - 0.24, ab(off) - 0.33, ab(x - X - 0.5) - 0.15), mx(ab(ab(along - 1.1) - 0.2) - 0.035, ab(off) - 0.36, ab(x - X - 0.5) - 0.18)); } return d; }, m: IRON, box: [X + 0.3, c - 1.5, 2.6, X + 0.72, c + 1.5, 5.0], stand: true, d: X + c + 0.3 });
   add({ f: (x, y, z) => { let d = 9; if (hole(x, y, z) > 0.03) return 0.3; const u = ab(((y - c) / 0.42 + 40.5) % 1 - 0.5) * 0.42, v = ab(((z - 0.15) / 0.55 + 40.5) % 1 - 0.5) * 0.55; d = mx(u - 0.055, ab(x - X) - 0.055); d = mn(d, mx(v - 0.05, ab(x - X) - 0.045)); d = mn(d, mx(mx(u, v) - 0.085, ab(x - X) - 0.085)); return mx(d, z - 3.4, 0.03 - z); }, m: IRON, box: [X - 0.1, g.y0, 0, X + 0.1, g.y1, 3.4], stand: true, d: X + c });
 }
 
@@ -415,7 +416,7 @@ function thing(t: Thing): void {
     return;
   }
   if (what === 'cresset') {
-    add({ f: (x, y, z) => { const a = x - X, b = y - Y; let q = mx(oct(a, b, 0.045), z - 0.95); for (const k of [0, 1, 2]) q = mn(q, capsule(x, y, z, [X, Y, 0.4], [X + Math.cos(k * 2.1 + 0.6) * 0.27, Y + Math.sin(k * 2.1 + 0.6) * 0.27, 0.02], 0.03, 0.035)); q = mn(q, mx(oct(a, b, 0.24 - mx(0, 1.12 - z) * 0.6), 0.88 - z, z - 1.12), mx(oct(a, b, 0.27), ab(z - 1.1) - 0.03)); return q; }, m: IRON, box: [X - 0.35, Y - 0.35, 0, X + 0.35, Y + 0.35, 1.2], stand: true, d });
+    add({ f: (x, y, z) => { const a = x - X, b = y - Y; let q = mx(oct(a, b, 0.045), z - 0.95); for (const k of [0, 1, 2]) q = mn(q, capsule(x, y, z, [X, Y, 0.4], [X + Math.cos(k * 2.1 + 0.6) * 0.27, Y + Math.sin(k * 2.1 + 0.6) * 0.27, 0.02], 0.03, 0.035)); q = mn(q, mx(oct(a, b, 0.24 - mx(0, 1.12 - z) * 0.6), 0.88 - z, z - 1.12), mx(oct(a, b, 0.27), ab(z - 1.1) - 0.03)); return q; }, m: IRON, paint: 9, box: [X - 0.35, Y - 0.35, 0, X + 0.35, Y + 0.35, 1.2], stand: true, d });
     lamps.push({ x: X, y: Y, z: 1.32, r: 4, k: 1.25 });
     return;
   }
@@ -496,9 +497,9 @@ function hole(cx: number, cy: number, r: number, k: number, s: number): Hole {
     }
   }
   const C: number[][] = [];
-  if (k === 3) for (let i = 0; i < 5; i++) {
+  if (k === 3) for (let i = 0; i < 4; i++) {
     // (the Warden's chains hang in it: each falls across the floor the way the light goes, a shackle at its end)
-    const l = r * (0.7 + 0.9 * h2(i, s, 31)), ay = cy + (i - 2) * r * 0.36 + (h2(i, s, 32) - 0.5) * 0.7;
+    const l = r * [1.45, 0.75, 1.65, 1.0][i], ay = cy + (i - 1.6) * r * 0.42 + (h2(i, s, 32) - 0.5) * 0.7;
     C.push([cx + r * 1.7, ay - r * 0.55, cx + r * 1.7 - l * 1.7, ay - r * 0.55 + l * 1.7 * (-AY / AX), 1]);
   }
   const a0 = h2(s, 3) * 6.28;
@@ -510,10 +511,10 @@ function hole(cx: number, cy: number, r: number, k: number, s: number): Hole {
     if (!inn) return false;
     for (const q of C) {
       const ux = q[2] - q[0], uy = q[3] - q[1], l = Math.hypot(ux, uy), t = ((x - q[0]) * ux + (y - q[1]) * uy) / l, off = ((x - q[0]) * -uy + (y - q[1]) * ux) / l;
-      if (t < 0 || t > l + 0.5) continue;
-      if (t > l) { const e = Math.hypot(t - l - 0.24, off); if (e < 0.27 && e > 0.15) return false; continue; }
-      const g = t / 0.46, n = Math.floor(g), f = (g - n - 0.5) * 0.46, w = n & 1 ? 0.05 : 0.135, e = Math.hypot(mx(0, ab(f) - 0.12), off);
-      if (e < w && !(w > 0.1 && e < 0.06)) return false;
+      if (t < 0 || t > l + 0.9) continue;
+      if (t > l) { const e = Math.hypot(t - l - 0.42, off); if (e < 0.46 && e > 0.28) return false; continue; }
+      const g = t / 0.6, n = Math.floor(g), f = (g - n - 0.5) * 0.6, w = n & 1 ? 0.085 : 0.23, e = Math.hypot(mx(0, ab(f) - 0.17), off);
+      if (e < w && !(w > 0.1 && e < 0.1)) return false;
     }
     for (const q of B) {
       const ux = q[2] - q[0], uy = q[3] - q[1], t = mn(1, mx(0, ((x - q[0]) * ux + (y - q[1]) * uy) / (ux * ux + uy * uy)));
@@ -581,7 +582,7 @@ function near(x: number, y: number, z: number, ground: boolean): number {
   const L = cells[here];
   for (let q = 0; q < L.length; q++) {
     const o = L[q];
-    if (ground && o.stand) continue;
+    if ((ground && o.stand) || (lampsAway && o.paint === 9)) continue;
     const e0 = mx(o.x0 - x, x - o.x1, o.y0 - y, y - o.y1, o.z0 - z, z - o.z1);
     if (e0 > 0.25) { if (e0 < d) { d = e0; hitWhat = 3; hit = o; } continue; }
     const e = o.f(x, y, z);
@@ -601,6 +602,7 @@ function brokenWall(i: number, j: number, x: number, y: number, z: number, p: nu
 }
 
 let mt = 0;
+let lampsAway = false; // (a torch's light is not stopped by what holds it)
 function march(x: number, y: number, z: number, dx: number, dy: number, dz: number, far: number, ground: boolean): boolean {
   let t = 0;
   for (let n = 0; n < 220 && t < far; n++) {
@@ -793,7 +795,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
     if (q > l.r) continue;
     const f = (ax * nx + ay * ny + az * nz) / q;
     let k = (l.k * 3.6 * mx(0, 0.18 + 0.82 * f)) / (1 + (q * q) / 1.1) * mn(1, (l.r - q) / 0.9);
-    if (k > 0.25 && q > 0.45 && march(px + nx * 0.02, py + ny * 0.02, pz + nz * 0.02, ax / q, ay / q, az / q, q - 0.35, ground)) k *= 0.15;
+    if (k > 0.25 && q > 0.45) { lampsAway = true; if (march(px + nx * 0.02, py + ny * 0.02, pz + nz * 0.02, ax / q, ay / q, az / q, q - 0.35, ground)) k *= 0.15; lampsAway = false; }
     warm += k;
   }
   v += warm * 1.1;

@@ -4,7 +4,7 @@ extends RefCounted
 
 const NewFloor := preload("res://scripts/new_floor.gd")
 const Anew := preload("res://scripts/prison_anew.gd")
-const VIEWS := {"first": Vector2(108.2, 54.5), "fight": Vector2(92.5, 73.5), "edge": Vector2(123.5, 60.5), "warden": Vector2(68.5, 163.5)}
+const VIEWS := {"first": Vector2(108.2, 54.5), "fight": Vector2(90.3, 74.8), "edge": Vector2(125.6, 63.2), "warden": Vector2(68.5, 163.5)}
 ## (who stands where: a kind, tiles from the hero)
 const WHO := {
 	"fight": [["skeleton", -1.6, 0.9], ["skeleton", 1.5, 1.2], ["skeleton", 1.9, -0.9], ["skeleton", -0.6, -2.2], ["archer", -5.5, -1.4], ["archer", 0.8, -5.2], ["brute", -3.3, 2.4], ["skeleton", 3.6, 1.1]],

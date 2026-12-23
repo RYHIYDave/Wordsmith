@@ -1,6 +1,6 @@
 ## THE KING'S TOMB ANEW (src/art/king_tomb.ts painted it, tools/godot_king_tomb.ts baked it: assets/prison_anew/), floor 1 under one
 ## moon. Behind PRISON_ANEW, off (`--prisonanew=1`): off, nothing here is ever made. STEP 1, FOUR STILLS: only the four places of
-## king_tomb_views.ts are painted; `show_view` lays one (check_prison.gd), and the floor's look of today is put out of sight whole.
+## tools/godot_king_tomb_views.ts are painted; `show_view` lays one (check_prison.gd), and the floor's look of today is put out of sight whole.
 ##   THE DEEP: two pictures laid end to end under everything, each sliding slower than he goes.
 ##   THE GROUND and WHAT STANDS: pictures of numbers, coloured by one row of colours (tones.png). A wall between him and the eye is
 ##     seen through in one soft window round him, as today.
@@ -16,7 +16,7 @@ static var ON := false
 const FALL := Vector2(1.25, -0.52)
 const ZPX := 39.2
 const CULL := 14
-const IN_SHADE := Color(0.74, 0.76, 1.02)
+const IN_SHADE := Color(0.86, 0.87, 1.08)
 const IN_MOON := Color(1.2, 1.2, 1.16)
 
 var main = null
@@ -131,7 +131,7 @@ func lay(place: Node2D, back: Node2D) -> void:
 		_deep.append([s, 0.5 if f == "deep_far" else 0.26])
 	_under = Node2D.new()
 	place.add_child(_under)
-	place.move_child(_under, back.get_index() + 1)
+	place.move_child(_under, _deep[1][0].get_index() + 1)
 	_cast = Node2D.new()
 	place.add_child(_cast)
 	place.move_child(_cast, stands.get_index())
@@ -205,9 +205,12 @@ func _today_away() -> void:
 		main.look.set_cull(CULL)
 	get_viewport().canvas_cull_mask &= ~(1 << CULL)
 	for n in stands.get_children():
-		if n == hero or n.has_meta("anew") or (monsters != null and monsters.list.has(n)):
+		if n == hero or n.has_meta("anew") or ("state" in n and "world" in n):
 			continue
 		if n is CanvasItem:
+			n.visibility_layer = 1 << CULL
+	for n in [main.look._grade] + main.look._glows1 if main.look != null else []:
+		if n != null and is_instance_valid(n):
 			n.visibility_layer = 1 << CULL
 	if main._hero_light != null and is_instance_valid(main._hero_light) and main._hero_light is CanvasItem:
 		main._hero_light.visibility_layer = 1 << CULL

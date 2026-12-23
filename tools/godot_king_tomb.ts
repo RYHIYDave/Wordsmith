@@ -9,7 +9,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import { deflateSync, inflateSync } from 'node:zlib';
 import * as T from '../src/art/king_tomb';
-import { VIEWS, layTomb } from '../src/art/king_tomb_views';
+import { VIEWS, layTomb } from './godot_king_tomb_views';
 import * as D from '../src/art/king_tomb_deep';
 import { encodePng } from './png.mjs';
 

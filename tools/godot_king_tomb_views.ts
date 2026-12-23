@@ -1,11 +1,11 @@
 // THE FOUR STILLS of the king's tomb anew: where each stands on floor 1's own map, and the light its room is given by hand.
 import fs from 'node:fs';
-import * as T from './king_tomb';
+import * as T from '../src/art/king_tomb';
 
 export const VIEWS: Record<string, { x: number; y: number }> = {
   first: { x: 108.2, y: 54.5 },
-  fight: { x: 92.5, y: 73.5 },
-  edge: { x: 123.5, y: 60.5 },
+  fight: { x: 90.3, y: 74.8 },
+  edge: { x: 125.6, y: 63.2 },
   warden: { x: 68.5, y: 163.5 },
 };
 export function layTomb(name: string): void {
