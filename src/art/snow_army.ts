@@ -1,5 +1,9 @@
 // THE BATTLE THAT STOPPED: ITS ARMY, frozen in the middle of its charge. An army of no country that ever was: long quilted coats of red
 // and gold, tall felt caps, fur, long spears; their faces glazed over with ice. Pictures only (tools/snow_look.ts).
+// WHAT THE FLOOR'S BAKERS NEED OF THIS FILE (tools/godot_bake_snow.ts, godot_snow_battle.ts; art/snow_soldier.ts, snow_drummer.ts), whoever
+// dresses the army anew: MARK, and `iced` telling by it what looks up; `drips` and `plain` in ManLook; `hat`, `girth`, `eyes`; `chest` and `butt`
+// from buildMan; `standard`; the ramps by name (COAT, FELT, FURRY, HIDE, SKINS, STEEL, WOOD, BRASS, ICE), no colour in two of them that are to be
+// dyed apart. Then: both bakers, `godot --headless --path godot --import`, tools/snow_force.ts and its card, soldier.gd COATS for the new colours.
 import type { Ramp } from './kit';
 import { add, cross, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
