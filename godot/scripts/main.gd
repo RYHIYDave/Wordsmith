@@ -1533,6 +1533,9 @@ func _ready() -> void:
 	# (THE CARRION QUEEN'S ENTRANCE, off till his yes: `--queenintro=1`: boss_cines/queen.gd)
 	if _arg("queenintro") != "":
 		load("res://scripts/boss_cines/queen.gd").QUEEN_INTRO = _arg("queenintro") == "1"
+	# (THE PHYSICIAN'S ENTRANCE, off till his yes: `--physicianintro=1`: boss_cines/physician.gd)
+	if _arg("physicianintro") != "":
+		load("res://scripts/boss_cines/physician.gd").PHYSICIAN_INTRO = _arg("physicianintro") == "1"
 	# (BOSS INTROS, on since 22 Dec 2026, his yes to the Headsman's film: `--bossintros=0` sets it off for a run: boss_cine.gd BOSS_INTROS)
 	if _arg("bossintros") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS = _arg("bossintros") == "1"
@@ -5770,6 +5773,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (BOSS INTROS: --only=bossintro [--bosskind=unfinished], check_boss_intro.gd)
 	if _arg("only") == "bossintro":
 		await preload("res://scripts/check_boss_intro.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE PHYSICIAN'S ENTRANCE, its stills: --only=physposes, check_physician_poses.gd)
+	if _arg("only") == "physposes":
+		await preload("res://scripts/check_physician_poses.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE BOSS FOUGHT AGAIN: --only=bossretry --bossretry=0|1, check_boss_retry.gd)
