@@ -198,7 +198,7 @@ func _rules() -> void:
 		var p := _way(s)
 		clear = clear and M.map.fits(p.x, p.y, 0.3)
 		if not M.map.fits(p.x, p.y, 0.3):
-			print("TOWN   the way is shut at %s" % p)
+			print("TOWN   the way is shut at %s: open %s, shut %s; ovens %s" % [p, M.map.walkable(int(p.x), int(p.y)), M.map.shut[int(p.y) * M.map.w + int(p.x)], preload("res://scripts/townfolk/fx.gd").of(M._monsters).ovens.map(func(q): return q.get("p", q.get("at", "?")))])
 			break
 		s += 0.25
 	_is(clear, "the way through is clear, %d tiles long" % int(way_long))
@@ -237,7 +237,7 @@ func _rules() -> void:
 	for id in D._packs:
 		if D._packs[id]["at"].distance_to(h.world) < 30.0:
 			D._packs[id]["out"] = true
-	var m = M._monsters.list.filter(func(v): return is_instance_valid(v) and not v.dead and v.r < 0.5 and v.kind == "rubbling")[0]
+	var m = M._monsters.list.filter(func(v): return is_instance_valid(v) and not v.dead and v.r < 0.5 and v.kind in ["rubbling", "town_guard"])[0]
 	m.held_in = false
 	var bz: Array = D.land["bazaar"]
 	var amid := Vector2(float(bz[0]) + float(bz[2]), float(bz[1]) + float(bz[3])) / 2.0

@@ -180,15 +180,14 @@ func lay_ovens(D) -> void:
 			var p: Vector2 = P["at"] + Vector2.from_angle(k * 2.39996) * 0.34 * sqrt(float(k)) * 1.35
 			if at.size() >= 3:
 				break
-			if mgr.map.fits(p.x, p.y, 0.85) and _off_way(D, p) > 1.7 and at.all(func(q): return q.distance_to(p) > 3.9) and mgr.list.all(func(m): return m.pack_id == id or m.world.distance_to(p) > 1.5):
+			if mgr.map.fits(p.x, p.y, 0.85) and _off_way(D, p) > 1.9 and at.all(func(q): return q.distance_to(p) > 3.9) and mgr.list.all(func(m): return m.pack_id == id or m.world.distance_to(p) > 1.5) and _leaves_room(p):
 				at.append(p)
+				for q in _stands_on(p):
+					mgr.map.walk[q.y * mgr.map.w + q.x] = 0
 		for p in at:
 			var q := put("oven", p, 0.0, 0.0)
 			_all.erase(q)
 			ovens.append(q)
-			for y in range(floori(p.y - 0.5), floori(p.y + 0.4) + 1):
-				for x in range(floori(p.x - 0.5), floori(p.x + 0.4) + 1):
-					mgr.map.walk[y * mgr.map.w + x] = 0
 		if at.is_empty():
 			continue
 		# (they get up out of the embers: each before the mouth of its own)
@@ -199,6 +198,53 @@ func lay_ovens(D) -> void:
 				if mgr.map.fits(p.x, p.y, 0.4):
 					L[i].world = p
 					break
+
+
+## The tiles an oven at `p` stands on.
+static func _stands_on(p: Vector2) -> Array:
+	var out: Array = []
+	for y in range(floori(p.y - 0.5), floori(p.y + 0.4) + 1):
+		for x in range(floori(p.x - 0.5), floori(p.x + 0.4) + 1):
+			out.append(Vector2i(x, y))
+	return out
+
+
+## Whether, with an oven at `p`, a ground four tiles square still goes by it: every such ground within 7 tiles that hung together
+## before hangs together after (tools/godot_oasis_town.ts asks four tiles' width of the town, and the crowds need it).
+func _leaves_room(p: Vector2) -> bool:
+	var shut := _stands_on(p)
+	var c := Vector2i(p.floor())
+	var was := {}
+	var now := {}
+	for y in range(c.y - 9, c.y + 7):
+		for x in range(c.x - 9, c.x + 7):
+			var ok := true
+			var kept := true
+			for b in 4:
+				for a in 4:
+					ok = ok and mgr.map.walkable(x + a, y + b)
+					kept = kept and not shut.has(Vector2i(x + a, y + b))
+			if ok:
+				was[Vector2i(x, y)] = true
+				if kept:
+					now[Vector2i(x, y)] = true
+	return _parts(was) == _parts(now)
+
+
+static func _parts(of: Dictionary) -> int:
+	var left := of.duplicate()
+	var n := 0
+	while not left.is_empty():
+		n += 1
+		var todo: Array = [left.keys()[0]]
+		left.erase(todo[0])
+		while not todo.is_empty():
+			var q: Vector2i = todo.pop_back()
+			for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				if left.has(q + d):
+					left.erase(q + d)
+					todo.append(q + d)
+	return n
 
 
 static func _off_way(D, p: Vector2) -> float:
