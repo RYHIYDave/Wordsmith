@@ -47,7 +47,7 @@ const TOWARD := 0.9
 ##          the hero as it begins
 ##   idle   back to his stand
 ##   sound  the game's sound `name` at `db`
-##   kick   the screen kicked `n`
+##   kick   the screen kicked `n` (`down`: true: the picture thrown down only, never up)
 ##   hold   the game held `secs` (fx.gd hold_for: the art rulebook's Movement 7)
 ##   still  the picture he is in held `secs` (the beats after it are told their times with it in)
 ##   slam   (`behind`: its fire behind him, not over him) the Headsman's slam on the floor (perils.gd vault_slam), `fwd` tiles before him and `left` to his left as he is drawn
@@ -79,6 +79,8 @@ const TOWARD := 0.9
 ##   `open`    [[from, to]]: seconds in which his picture may reach past the bars (coming down out of the sky); `flips`: how often the hero
 ##             goes in or out of the picture by the scene's own cuts (both for the check)
 ##   `line_gap` how far from the nearest of his figure his line may stand, dots of the screen (for the check: 40 unless said)
+##   `hero_seen` the file's function (this entrance) -> 0 to 1: how much of the hero is drawn: for a shot whose edge they stand on, or that they would
+##             cover (the Warlock as the demon)
 ##   `alone`   true: the Warlock's Bound Demon, as big as a boss, out of the picture: it fades as the framing comes in and is back as it goes.
 ##             Only its picture: where it is and what it does are as they were
 ##   `looks`   the file's function (this entrance): where the hero, held, looks, instead of at him
@@ -280,6 +282,7 @@ func _exit_tree() -> void:
 	SceneSafe.let_go(self)
 	_fling_off()
 	_demon_seen(1.0)
+	_hero_seen(1.0)
 	# (the floor gone with the entrance still on: its marks swept as it goes)
 	_sweep("the floor gone")
 
@@ -485,6 +488,8 @@ func _beat(b: Dictionary) -> void:
 			m.mgr.sfx.play(str(b["name"]), float(b.get("db", 0.0)))
 		"kick":
 			hero.kick(float(b["n"]))
+			# (`down`: true: it throws the picture down only, the ground toward us, never up: hero.gd kick_down)
+			hero.kick_down = bool(b.get("down", false))
 		"hold":
 			if m.mgr.fx != null and m.mgr.fx.has_method("hold_for"):
 				m.mgr.fx.hold_for(float(b["secs"]))
@@ -670,6 +675,8 @@ func _process(dt: float) -> void:
 	_k = lerpf(_k, want, 1.0 - exp(-dt * float(spec.get("ease", EASE))))
 	if _out and _k < 0.01:
 		_k = 0.0
+	if spec.has("hero_seen") and own != null:
+		_hero_seen(clampf(float(own.call(str(spec["hero_seen"]), self)), 0.0, 1.0) if not _out else 1.0)
 	if bool(spec.get("alone", false)):
 		_demon_seen(1.0 - _k if _k < 0.98 else 0.0)
 	var cam: Camera2D = hero._cam if is_instance_valid(hero) else null
@@ -995,6 +1002,14 @@ func _shot_aim(V: Vector2, Z: float) -> Vector2:
 	return _shot_box(false).get_center()
 
 
+## (`hero_seen`) How much of the hero is drawn, 0 to 1, his shadow and his light with him (shadows.gd asks whether he is seen).
+func _hero_seen(a: float) -> void:
+	if not is_instance_valid(hero) or not spec.has("hero_seen"):
+		return
+	hero.visible = a > 0.02
+	hero.modulate.a = a
+
+
 ## (`alone`) How much of the Warlock's Bound Demon is seen, 0 to 1 (heroes/warlock_look.gd keeps `modulate` for its own coming and going).
 func _demon_seen(a: float) -> void:
 	if not is_instance_valid(hero) or hero.kit == null or hero.kit.get("look") == null or not is_instance_valid(hero.kit.look):
@@ -1190,7 +1205,7 @@ static func line_box(boss) -> Rect2:
 	# (a line that stands by his head (monster.gd _say_place, every boss's entrance): its slip where it is drawn)
 	if bool(boss._say_clear) and boss.say_over:
 		var at: Dictionary = boss._say_place()
-		var r: Rect2 = boss.say_grown(Rect2(float(at["x"]) - floorf(w / 2.0), float(at["y"]) - rise - 3.0, w, 17.0), float(at["x"]), float(at["y"]), bool(at["tail"]), boss.say_big())
+		var r: Rect2 = boss.say_grown(Rect2(float(at["x"]) - floorf(w / 2.0), float(at["y"]) - rise - 3.0, w, 17.0), at, boss.say_big())
 		return Rect2(boss.position + 2.0 * r.position, 2.0 * r.size)
 	var y: float = float(boss.say_off.y) - float(boss._said_lift) - rise
 	return Rect2(boss.position + 2.0 * Vector2(float(boss.say_off.x) - floorf(w / 2.0), y - 3.0), 2.0 * Vector2(w, 17.0))

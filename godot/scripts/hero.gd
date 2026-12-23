@@ -517,6 +517,8 @@ var _flash := 0.0
 var _shake := 0.0
 ## (render/fx.ts shake: the screen kicked so many game pixels, falling off 22 a second; a film's jolts kick it: kick())
 var _kick := 0.0
+## (the kick on now throws the picture down only: boss_cine.gd `kick`, `down`; off again as it has died away)
+var kick_down := false
 ## (game.ts slowT, slowBy: the Shade's rime underfoot, a while and how much slower he walks)
 var _slow_t := 0.0
 var _slow_by := 0.0
@@ -1905,7 +1907,14 @@ func _process(dt: float) -> void:
 		cw.step(dt)
 	_cam.offset = Vector2(0, -24 - (_lift - ride_lift - fling_lift)) + lean + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if _shake > 0.0 else Vector2.ZERO)
 	if _kick > 0.3:
-		_cam.offset += Vector2(roundf(randf_range(-_kick, _kick)), roundf(randf_range(-_kick, _kick) * 0.6)) * 2.0
+		var kv := Vector2(roundf(randf_range(-_kick, _kick)), roundf(randf_range(-_kick, _kick) * 0.6)) * 2.0
+		# (KICKED ONE WAY, a boss's entrance (boss_cine.gd `kick`, `down`): the picture thrown down only, the ground toward us; what would have
+		# thrown it up throws it sideways instead: as hard as ever)
+		if kick_down and kv.y > 0.0:
+			kv = Vector2(kv.x + (kv.y if kv.x >= 0.0 else -kv.y), 0.0)
+		_cam.offset += kv
+	else:
+		kick_down = false
 	if not alive:
 		_down_for += dt
 		_sprite.modulate.a = clampf(1.0 - _down_for, 0.0, 1.0)

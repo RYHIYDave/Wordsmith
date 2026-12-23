@@ -563,7 +563,9 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 					W["open"] = int(W.get("open", 0)) + 1
 				elif not B1.encloses(pic):
 					bad = "his picture %s" % pic
-				elif lb.size != Vector2.ZERO and not Cine.band.grow(1.0).encloses(lb):
+				# (a line under the upper bar is fixed to the screen, not to the place: on a cut of the camera its box here is a frame behind the
+				# band; it is read off the screen itself below, every frame)
+				elif lb.size != Vector2.ZERO and str(boss._say_moved.get("how", "")) != "band" and not Cine.band.grow(1.0).encloses(lb):
 					bad = "his line %s" % lb
 				if OS.get_environment("WS_BOSSINTRO_DBG") == "1" and int(W["framed"]) % 10 == 1:
 					var Vv: Vector2 = M.get_viewport().get_visible_rect().size
@@ -587,6 +589,8 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 			var lb2: Rect2 = Cine.line_box(boss)
 			if lb2.size != Vector2.ZERO and bar_h > 0.0:
 				X["line"] = int(X["line"]) + 1
+				if boss._say_moved.get("frame", -1) == boss._said_frame:
+					X["said_at"] = str(boss._say_moved["how"])
 				var r: Rect2 = xf * lb2
 				if r.position.x < 0.0 or r.end.x > Vs.x or r.position.y < bar_h or r.end.y > Vs.y - bar_h:
 					X["line_out"] = int(X["line_out"]) + 1
@@ -597,7 +601,7 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 			# (THE CAMERA DOES NOT GO TO AND FRO: how often the hero goes from whole in the frame to out of it, or back, the framing in)
 			if float(C._k) >= 0.95 and not C._out and bar_h > 0.0:
 				var hb: Rect2 = xf * C._hero_box()
-				var on_scr: bool = Rect2(0.0, bar_h, Vs.x, Vs.y - 2.0 * bar_h).intersects(hb)
+				var on_scr: bool = Rect2(0.0, bar_h, Vs.x, Vs.y - 2.0 * bar_h).intersects(hb) and h.visible and h.modulate.a > 0.5
 				if X.has("hero_on") and bool(X["hero_on"]) != on_scr:
 					X["flips"] = int(X.get("flips", 0)) + 1
 					print("BOSSINTRO FLIP %.2f s: the hero %s the frame, his box %s, the band %s" % [t, "into" if on_scr else "out of", hb, Rect2(0.0, bar_h, Vs.x, Vs.y - 2.0 * bar_h)])
@@ -673,13 +677,15 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 			var sprang: Vector2 = P["was"]
 			var short_by: float = (from - sprang).length() - (bite - sprang).length() if from != Vector2.INF and bite != Vector2.INF else -99.0
 			_line(short_by >= -0.05, "ON: his blow bites at the hero or short of the hero, never beyond (laying %s): the hero %.2f tiles from where he sprang, the bite %.2f: %.2f tiles short" % [lay, (from - sprang).length() if from != Vector2.INF else -1.0, (bite - sprang).length() if bite != Vector2.INF else -1.0, short_by])
+		if X.get("said_at", "") != "":
+			print("BOSSINTRO LINE: no room for it by him on this screen: %s" % {"band": "under the upper bar, in the middle", "pushed": "pushed in from the edge", "other": "on his other side"}[X["said_at"]])
 		# (A BOSS WHO NEVER SPEAKS, his file's `no_line`: no line of his up in any frame of it, and none said)
 		var silent: bool = bool(Cine.spec_of(kind).get("no_line", false))
 		if silent:
 			_line(int(X["line"]) == 0, "ON: he has no line by his file's own say (`no_line`), and none was up in it (%d frames with one)" % int(X["line"]))
 		else:
 			var far := float(Cine.spec_of(kind).get("line_gap", 40.0))
-			_line(int(X["line"]) > 0 and int(X["line_out"]) == 0 and float(X.get("figure_gap", 999.0)) <= far, "ON: his line on the screen whole, clear of both bars, in all %d frames it was up%s; at most %.0f px from the nearest of his figure (%.0f allowed; %.2f s)" % [int(X["line"]), (" but %d (first: %s)" % [int(X["line_out"]), X["line_worst"]]) if int(X["line_out"]) > 0 else "", float(X.get("figure_gap", -1.0)), far, float(X.get("figure_gap_t", -1.0))])
+			_line(int(X["line"]) > 0 and int(X["line_out"]) == 0 and (float(X.get("figure_gap", 999.0)) <= far or X.get("said_at", "") == "band"), "ON: his line on the screen whole, clear of both bars, in all %d frames it was up%s; at most %.0f px from the nearest of his figure (%.0f allowed; %.2f s)" % [int(X["line"]), (" but %d (first: %s)" % [int(X["line_out"]), X["line_worst"]]) if int(X["line_out"]) > 0 else "", float(X.get("figure_gap", -1.0)), far, float(X.get("figure_gap_t", -1.0))])
 		_line(int(X["bars"]) > 0 and int(X["badges"]) == 0, "ON: no badge of his drawn while the bars were on (%d frames with the bars, %d with a badge; he carries %d)" % [int(X["bars"]), int(X["badges"]), boss.carries.size()])
 		if Cine.spec_of(kind).get("beats", []).any(func(b): return str(b["do"]) == "shot"):
 			_line(int(X["leap"]) > 0 and int(X["leap_out"]) == 0, "ON: from the two-shot (%.2f s in) to the fight, the hero never cut by the screen's edge or a bar, whole or not in the shot, in all %d frames but %d%s" % [float(X.get("leap_from", -1.0)), int(X["leap"]), int(X["leap_out"]), (" (first: %s)" % X["leap_worst"]) if X["leap_worst"] != "" else ""])

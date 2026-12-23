@@ -199,6 +199,7 @@ by the key. `c` is the entrance: `c.m` the boss, `c.hero`, `c.t` its clock (belo
 
 ONE SIZE ON THE GLASS in every scene, whatever the camera does: `LINE_BIG` in `boss_cine.gd`, drawn by `monster.gd` `say_big`. There is
 no key for it. It grows from the end nearest him, so leave room for its length away from him: about 25 dots of the screen a letter at most.
+It never leaves the picture: with no room by him it is pushed in, or stands on his other side, or under the upper bar.
 
 | key | what it does |
 |---|---|
@@ -218,6 +219,7 @@ marks are put away in every scene by `HERO_BAR_OFF` (off; `--herobaroff=1`): fil
 | `walk` {to, until} | the hero walks to where the file's function (c) says, till then | most |
 | `looks` | the file's function (c): the point of the floor the hero, held, looks at, instead of at him | Cantor, Moth |
 | `throw` beats | the hero flung back, no harm done | Headsman |
+| `hero_seen` | the file's function (c) -> 0 to 1: how much of the hero is drawn | Queen |
 | `alone` | the Warlock's Bound Demon out of the picture | Queen, Fleshmancer |
 | `tails.pull` | a wind of the scene's own on the scarf, any way; put it back to nothing | Moth |
 | `hero.scene_wind` | a wind on the hero's scarf; put it back to 0 | Crier |

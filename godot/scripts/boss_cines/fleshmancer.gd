@@ -78,7 +78,7 @@ const ENTRANCE := {
 const LOOKS_AT := [[0.0, 6.0, 30.0], [T.SAT, 14.0, 30.0], [T.FALL + 0.05, 14.0, 30.0], [T.SAY - 0.12, 95.0, 30.0], [T.CALL - 0.1, 95.0, 33.0], [T.CALL + 0.22, 95.0, 65.0]]
 
 
-static func cam(c, _V: Vector2) -> Dictionary:
+static func cam(c, V: Vector2) -> Dictionary:
 	if not c._shot.is_empty():
 		return {}
 	var i := 0
@@ -88,7 +88,14 @@ static func cam(c, _V: Vector2) -> Dictionary:
 	var b: Array = LOOKS_AT[mini(i + 1, LOOKS_AT.size() - 1)]
 	var k: float = c._ease(clampf((c.t - float(a[0])) / maxf(0.01, float(b[0]) - float(a[0])), 0.0, 1.0))
 	var side := -1.0 if c.m.face.x - c.m.face.y < 0.0 else 1.0
-	return {"at": c.m.position + Vector2(side * lerpf(float(a[1]), float(b[1]), k), -lerpf(float(a[2]), float(b[2]), k)), "zoom": float(ENTRANCE["zoom"])}
+	var z := float(ENTRANCE["zoom"])
+	var at: Vector2 = c.m.position + Vector2(side * lerpf(float(a[1]), float(b[1]), k), -lerpf(float(a[2]), float(b[2]), k))
+	# (on a narrow screen, the least to the side that keeps his own picture whole)
+	var him: Rect2 = c._now_box()
+	var wide := V.x / 2.0 / z
+	if him.size.x <= 2.0 * wide:
+		at.x = clampf(at.x, him.end.x - wide, him.position.x + wide)
+	return {"at": at, "zoom": z}
 
 
 
