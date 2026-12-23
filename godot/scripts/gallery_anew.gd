@@ -17,7 +17,7 @@ const AX := 1.02
 const AY := 0.76
 ## (how many patches gone out the shader knows at once: those nearest; how far behind the glass she goes; how far ahead of him; from how near he is seen)
 const PANES := 6
-const BEHIND := 0.5
+const BEHIND := 0.3
 const AHEAD := 3.1
 const SEEN := 6.5
 ## (the glasses that never show her: she is not in every one)
@@ -97,7 +97,7 @@ void fragment() {
 	else { float R = shape.x * 1.05; float up = b - (shape.y - sqrt(R * R - (R - r) * (R - r))); e = up > 0.0 ? max(length(vec2(abs(u) + R - r, up)) - R, abs(u) - r) : max(abs(u) - r, -b); }
 	float g = mod(u * 0.9 + b * 0.62 + shape.w + 20.0, 2.3);
 	float keep = g < 0.42 ? 0.72 : (g > 0.56 && g < 0.68 ? 0.8 : 0.95);
-	COLOR = e < -0.075 ? vec4(c.rgb * tint.rgb, c.a * keep * tint.a) : vec4(0.0);
+	COLOR = e < -0.05 ? vec4(c.rgb * tint.rgb, c.a * keep * tint.a) : vec4(0.0);
 }
 """
 

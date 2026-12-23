@@ -52,16 +52,19 @@ export function layGallery(L0: Layout, t: Told, gallery: { mirrors: { tx: number
   /** A patch of day from a window higher than the picture, its middle on (x, y). */
   const dayOn = (x: number, y: number, w: number, h: number, s: number, face: 'x' | 'y' = 'y', head: K.Head = 'r', who = -1): void => {
     const z = 5.2, k = z + h / 2, p = (face === 'y' ? y - A.AY * k : x - A.AX * k), c = face === 'y' ? x - A.AX * k : y - A.AY * k;
-    K.dayFrom(face, p, c, z, w, h, (u, b) => K.comes(u, b, w, h, head, s, 0.3) === 1);
+    K.dayFrom(face, p, c, z, w, h, (u, b) => K.comes(u, b, w, h, head, s, 0.3, 0.62 * mx(1, w / 2.3)) === 1);
     if (who !== -1) panes.push({ face, p, c, z, w, h, who });
   };
 
+  // (how each room's floor is laid today)
+  const LAID: Record<number, number> = { 3: 2, 5: 1, 7: 4, 9: 3, 10: 3, 11: 3, 12: 3, 13: 3 };
+  K.setLaid((x, y) => { for (const q of rooms) if (x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h) return LAID[q.id] ?? 0; return 0; });
   // THE MIRRORS where they hang today; three sizes; one blind with frost
   gallery.mirrors.forEach((q, i) => {
-    const face = q.variant & 1 ? 'x' : 'y', s = h2(q.tx, q.ty, 9), n = EMPTY.includes(i) ? Math.floor(s * 2) : 2, big = [2.7, 3.05, 3.4][n], M: K.Mirror & { i: number } = { i, face, p: face === 'x' ? q.tx : q.ty, c: (face === 'x' ? q.ty : q.tx) + 0.5, z: 0.32, w: [1.42, 1.54, 1.72][n], h: big, head: s * 7 % 1 < 0.35 ? 'p' : 'r', seed: q.tx * 7 + q.ty, frost: i === 8 };
+    const face = q.variant & 1 ? 'x' : 'y', s = h2(q.tx, q.ty, 9), n = EMPTY.includes(i) ? Math.floor(s * 2) : 2, big = [2.3, 2.5, 2.72][n], M: K.Mirror & { i: number } = { i, face, p: face === 'x' ? q.tx : q.ty, c: (face === 'x' ? q.ty : q.tx) + 0.5, z: 0.26, w: [1.4, 1.55, 1.72][n], h: big, head: s * 7 % 1 < 0.35 ? 'p' : 'r', seed: q.tx * 7 + q.ty, frost: i === 8 };
     mirrors.push(M);
     K.mirror(M, true);
-    K.bay(face, M.p, M.c - 0.9, M.c + 0.9);
+    K.bay(face, M.p, M.c - 0.85, M.c + 0.85);
     panes.push({ face, p: M.p, c: M.c, z: M.z, w: M.w, h: M.h, who: i });
     movers.push({ kind: 'mirror', i, x: q.tx + 0.5, y: q.ty + 0.5, steps: [null, K.broken(M, 1), K.broken(M, 2)] });
   });
@@ -69,7 +72,9 @@ export function layGallery(L0: Layout, t: Told, gallery: { mirrors: { tx: number
   const taken: [string, number, number, number][] = mirrors.map((m) => [m.face, m.p, m.c - 0.95, m.c + 0.95]);
   for (const [face, p, c, w] of WINDOWS) {
     const chapel = face === 'y' ? c > 83 && c < 98 && p === 35 : p === 83;
-    K.window(face, p, c, 0.82, w, chapel ? 3.05 : 2.75, chapel ? 'p' : 'r', Math.round(c * 7 + p));
+    // (what was one wide window is two side by side, or in the chapel three, each no wider than his arms reach)
+    const n = chapel ? 3 : w > 1.55 ? 2 : 1, each = chapel ? 0.6 : n > 1 ? 0.8 : 1.0, step = chapel ? 0.76 : 0.98;
+    for (let q = 0; q < n; q++) { const mid = chapel && q === 1; K.window(face, p, c + (q - (n - 1) / 2) * step, chapel ? (mid ? 0.95 : 1.05) : 0.86, each, chapel ? (mid ? 2.75 : 2.3) : 2.4, chapel ? 'p' : 'r', Math.round(c * 7 + p + q * 3)); }
     K.bay(face, p, c - w / 2 - 0.2, c + w / 2 + 0.2);
     taken.push([face, p, c - w / 2 - 0.3, c + w / 2 + 0.3]);
     K.drift(face === 'y' ? c + 0.3 : p + 0.1, face === 'y' ? p + 0.1 : c + 0.3, 0.55 + 0.35 * h2(Math.round(c), p), face === 'y' ? 1.7 : 0.6);
@@ -78,7 +83,7 @@ export function layGallery(L0: Layout, t: Told, gallery: { mirrors: { tx: number
     const mid = (a + b) / 2, X = face === 'y' ? mid : p, Y = face === 'y' ? p : mid, r = roomAt(X, Y), free = (u: number, g = 0.24): boolean => !taken.some((q) => q[0] === face && q[1] === p && u > q[2] - g && u < q[3] + g);
     if (r?.id === 3) { K.bay(face, p, a, b); K.glassWall(face, p, a, b, true); return; }
     if (r === hall) { hallWall(face, p, a, b); return; }
-    if (!r) { if (b - a >= 2.8) { K.window(face, p, mid, 0.95, 1.4, 2.4, 'r', Math.round(mid * 3 + p)); K.bay(face, p, mid - 0.9, mid + 0.9); } return; }
+    if (!r) { if (b - a >= 2.8) { K.window(face, p, mid, 0.86, 0.9, 2.3, 'r', Math.round(mid * 3 + p)); K.bay(face, p, mid - 0.9, mid + 0.9); } return; }
     for (const u of [a + 0.24, b - 0.24]) if (free(u, 0.1)) K.pilaster(face, p, u);
     for (let u = a + 1.5; u < b - 1.2; u += 0.25) if (free(u) && !taken.some((q) => q[0] === 'pil' + face && q[1] === p && ab(q[2] - u) < 2.6)) { K.pilaster(face, p, u); taken.push(['pil' + face, p, u, u]); }
   });
@@ -86,8 +91,8 @@ export function layGallery(L0: Layout, t: Told, gallery: { mirrors: { tx: number
   function hallWall(face: 'x' | 'y', p: number, a: number, b: number): void {
     if (b - a < 2.4) return;
     const her = face === 'x' && a < 44.5 && b > 44.5; // (her own glass hangs there: its wall is left dark and bare round it)
-    const from = her ? 47.2 : a, n = mx(1, Math.round((b - from) / 3.6)), g = (b - from) / n;
-    for (let i = 0; i < n; i++) K.endless(face, p, from + g * (i + 0.5), g - 0.9, (face === 'y' ? [1, 0, 1, 2, 1, 0] : [0, 1])[i] ?? 1);
+    const from = her ? 47.2 : a, n = mx(1, Math.round((b - from) / 2.3)), g = (b - from) / n;
+    for (let i = 0; i < n; i++) K.endless(face, p, from + g * (i + 0.5), g - 0.72, (face === 'y' ? [1, 1, 0, 1, 2, 1, 1, 0, 1, 1] : [1, 0, 1])[i] ?? 1);
     for (let i = 0; i <= n; i++) K.pilaster(face, p, mn(b - 0.22, mx(from + 0.22, from + g * i)));
     K.bay(face, p, a, b);
   }

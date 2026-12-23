@@ -16,7 +16,7 @@ const T = (s: string): RGB[] => s.split(' ').map((h) => [0, 2, 4].map((i) => par
 export const STUFFS: Stuff[] = [
   /* floor  */ { tones: T('20224a 363a61 4f5379 70759b 9196b4 b1b8ca cfd7e1 e6edf1 f9fcfb') },
   /* marble */ { tones: T('2c2c54 474a78 666b9a 868cb4 a6adc9 c4cbdb dce3ea eef3f4 fdfefc') },
-  /* silk   */ { tones: T('1a1b40 242857 2e3569 414b85 57659d 7584b2 9babca c3d0df e6eef2') },
+  /* silk   */ { tones: T('1a1b40 252a5a 303870 424c87 57659d 7584b2 9babca c3d0df e6eef2') },
   /* silver */ { tones: T('23254c 3a3f6c 565e8c 7680aa 98a4c4 bac6da d6e0ea ecf3f6 ffffff') },
   /* glass  */ { tones: T('161c44 21305f 30487d 45669a 6188b2 86abc8 b0cedd d7eaf0 fafefe') },
   /* snow   */ { tones: T('3c4a80 5768a0 7488bb 90a4ce adbedd c8d5e8 dfe8f1 f0f5f8 ffffff') },
@@ -29,6 +29,7 @@ export const STUFFS: Stuff[] = [
   /* stone  */ { tones: T('20224a 2c305a 3a4069 4f5682 717aa2 9ba4c1 bcc4d6 dae0e8 f3f6f7') },
 ];
 
+// EVERYTHING BUILT KEEPS TODAY'S SIZE AGAINST THE HERO (docs/audit/2026-12-23/scale/THE_SCALE.md; he is 58 dots, 1.48 high): only the light is large.
 // --- the day ---
 /** A window's shape: `r` round-headed, `p` pointed (the chapel), `s` square (the glasshouse). Below 0 inside: u across from its middle, b up from its sill. */
 export type Head = 'r' | 'p' | 's';
@@ -40,16 +41,16 @@ export function within(u: number, b: number, w: number, h: number, head: Head): 
   return up > 0 ? mx(hy(a + R - r, up) - R, a - r) : mx(a - r, -b);
 }
 /** Where the day comes through a window: not where its bars are, nor where snow lies on its sill and in the corners of its panes. */
-export function comes(u: number, b: number, w: number, h: number, head: Head, seed: number, snow = 0.42): number {
+export function comes(u: number, b: number, w: number, h: number, head: Head, seed: number, snow = 0.3, pane = 0.29): number {
   if (within(u, b, w, h, head) > -0.01) return 0;
-  const big = mx(1, w / 2.3), cols = mx(2, Math.round(w / 0.62 / big)), g = w / cols, rows = mx(2, Math.round(h / 0.86 / big)), q = h / rows, th = 0.05 * big;
+  const cols = mx(2, Math.round(w / pane)), g = w / cols, rows = mx(2, Math.round(h / (pane * 1.35))), q = h / rows, th = mx(0.02, pane * 0.08);
   const du = ab(u / g - Math.round(u / g + (cols & 1 ? 0.5 : 0)) + (cols & 1 ? 0.5 : 0)) * g, db = ab(b / q - Math.round(b / q)) * q;
   if (du < (cols > 2 && ab(u) > g * 1.2 ? th * 0.8 : th) || db < th * 0.9) return 0;
   // (snow: heaped on the sill, higher to one side; a wedge of it in the foot of some panes)
   const side = h2(seed, 1) < 0.5 ? 1 : -1, heap = snow * (0.55 + 0.75 * (0.5 + (u * side) / w)) + (noise(u * 2.4, seed, 3) - 0.5) * 0.3;
   if (b < heap) return 2;
   const i = Math.floor(u / g + 20), j = Math.floor(b / q), k = h2(i, j, seed + 9), fb = b - j * q, fu = (u / g + 20 - i) * g;
-  if (k < 0.45 && fb < 0.05 + 0.2 * k + 0.22 * mx(0, 1 - ((k < 0.22 ? fu : g - fu) / g) * 1.8)) return 2;
+  if (k < 0.45 && fb < q * (0.06 + 0.2 * k + 0.24 * mx(0, 1 - ((k < 0.22 ? fu : g - fu) / g) * 1.8))) return 2;
   return 1;
 }
 /** The light's way from a window on a wall (`face`, its line p, its middle c, its sill z) down to the floor: it falls there in its own picture. */
@@ -74,16 +75,16 @@ export function window(face: 'x' | 'y', p: number, c: number, z: number, w: numb
   const W = A.onFace(face, p), B = (g: number, w0: number, w1: number, k = 0): number[] => A.faceBox(face, p, c - w / 2 - g, w0, z - g - k, c + w / 2 + g, w1, z + h + g);
   const inn = (u: number, zz: number): number => within(u - c, zz - z, w, h, head);
   A.carve(W((u, o, zz) => mx(inn(u, zz), -o - 0.3)), B(0, -0.34, 0.2));
-  A.add({ f: W((u, o, zz) => mx(inn(u, zz) - 0.17, -inn(u, zz), o - 0.1 + ab(inn(u, zz) - 0.09) * 0.4, -o - 0.1)), m: MARBLE, box: B(0.18, -0.1, 0.12) });
-  A.add({ f: W((u, o, zz) => mn(mx(ab(u - c) - w / 2 - 0.26, ab(zz - z + 0.08) - 0.08, o - 0.24, -o - 0.3), mx(ab(u - c) - 0.13, ab(zz - z - h - 0.1) - 0.2 + ab(u - c) * 0.3, o - 0.2, -o - 0.1))), m: MARBLE, box: A.faceBox(face, p, c - w / 2 - 0.27, -0.3, z - 0.17, c + w / 2 + 0.27, 0.25, z + h + 0.32) });
+  A.add({ f: W((u, o, zz) => mx(inn(u, zz) - 0.085, -inn(u, zz), o - 0.06, -o - 0.1)), m: MARBLE, box: B(0.18, -0.1, 0.12) });
+  A.add({ f: W((u, o, zz) => mn(mx(ab(u - c) - w / 2 - 0.13, ab(zz - z + 0.045) - 0.045, o - 0.14, -o - 0.3), mx(ab(u - c) - 0.055, ab(zz - z - h - 0.05) - 0.09, o - 0.1, -o - 0.1))), m: MARBLE, box: A.faceBox(face, p, c - w / 2 - 0.27, -0.3, z - 0.17, c + w / 2 + 0.27, 0.25, z + h + 0.32) });
   A.add({ clear: true, f: W((u, o, zz) => mx(inn(u, zz), ab(o + 0.24) - 0.03)), m: (x, y, zz) => {
     const u = (face === 'y' ? x : y) - c, k = comes(u, zz - z, w, h, head, seed);
-    if (!k) { S.glow = comes(u - 0.03, zz - z - 0.03, w, h, head, seed) ? 5 : 2.4; return SILVER; }
+    if (!k) { S.glow = comes(u - 0.025, zz - z - 0.025, w, h, head, seed) ? 4.6 : 2.6; return SILVER; }
     // (the day itself: white, softer to its edges; the snow against the glass is in its own shade)
     if (k > 1) { S.glow = comes(u, zz - z + 0.06, w, h, head, seed) === 1 ? 5.4 : 3.6 + noise(u * 3, zz * 4, seed); return SNOW; }
-    S.glow = inn((face === 'y' ? x : y), zz) > -0.2 ? 6 : 7; return PANE;
+    S.glow = inn((face === 'y' ? x : y), zz) > -0.12 ? 6 : 7; return PANE;
   }, box: B(0, -0.28, -0.2) });
-  if (light) { through(face, p, c, z, w, h); dayFrom(face, p, c, z, w, h, (u, b) => comes(u, b, w, h, head, seed) === 1); }
+  if (light) { through(face, p, c, z, w, h); dayFrom(face, p, c, z, w, h, (u, b) => comes(u, b, w, h, head, seed, 0.3, 0.42) === 1); }
   // (a little of it stays in the air round the window)
   const g = face === 'y' ? [c, p + 1.1] : [p + 1.1, c];
   A.lamp(g[0], g[1], z + h * 0.45, 3.1, 0.3, { dark: true, cold: true, fall: 5 });
@@ -106,7 +107,7 @@ function silvered(M: Mirror, u: number, b: number): number {
     // (ferns of it: spines that fork, paler along them)
     S.glow = rime(u, b, s); return SNOW;
   }
-  if (e < 0.075) { S.glow = (u < 0) === (b < M.h * 0.6) ? 6 : 4; return GLASS; }
+  if (e < 0.05) { S.glow = (u < 0) === (b < M.h * 0.6) ? 6 : 4; return GLASS; }
   const g = (((u * 0.9 + b * 0.62 + h2(s, 2) * 3 + 20) % 2.3) + 2.3) % 2.3;
   S.glow = 1.7 + 1.1 * mn(1, b / M.h) + (g < 0.42 ? 1.7 : g > 0.56 && g < 0.68 ? 1.2 : 0);
   return GLASS;
@@ -116,14 +117,14 @@ export function mirror(M: Mirror, light: boolean): void {
   const { face, p, c, z, w, h, head } = M, W = A.onFace(face, p), inn = (u: number, zz: number): number => within(u - c, zz - z, w, h, head);
   A.carve(W((u, o, zz) => mx(inn(u, zz), -o - 0.1)), A.faceBox(face, p, c - w / 2, -0.14, z, c + w / 2, 0.2, z + h));
   A.add({ clear: true, f: W((u, o, zz) => mx(inn(u, zz) - 0.01, ab(o + 0.08) - 0.03)), m: (x, y, zz) => silvered(M, (face === 'y' ? x : y) - c, zz - z), box: A.faceBox(face, p, c - w / 2, -0.11, z, c + w / 2, -0.05, z + h) });
-  A.add({ f: W((u, o, zz) => { const e = inn(u, zz); return mx(e - 0.16, -e, o - 0.15 + ab(e - 0.07) * 0.9, -o - 0.1) * 0.9; }), m: SILVER, box: A.faceBox(face, p, c - w / 2 - 0.17, -0.1, z - 0.17, c + w / 2 + 0.17, 0.17, z + h + 0.17) });
+  A.add({ f: W((u, o, zz) => { const e = inn(u, zz); return mx(e - 0.09, -e, o - 0.1 + ab(e - 0.04) * 0.9, -o - 0.1) * 0.9; }), m: SILVER, box: A.faceBox(face, p, c - w / 2 - 0.17, -0.1, z - 0.17, c + w / 2 + 0.17, 0.17, z + h + 0.17) });
   A.add({ f: W((u, o, zz) => {
     const top = z + h + 0.1;
-    let d = mx(ab(u - c) - 0.3 + mx(0, zz - top) * 0.6, ab(zz - top) - 0.09, o - 0.17, -o - 0.1);
-    for (const [a, l] of [[-0.62, 0.42], [-0.24, 0.66], [0.12, 0.5], [0.46, 0.6], [0.8, 0.3]]) { const cs = Math.cos(a), sn = Math.sin(a), q = (u - c) * cs - (zz - top) * sn, r = (u - c) * sn + (zz - top) * cs; d = mn(d, mx(ab(q) - 0.075 * (1 - r / l), -r, r - l, o - 0.1, -o - 0.1)); }
+    let d = mx(ab(u - c) - 0.17 + mx(0, zz - top) * 0.6, ab(zz - top) - 0.055, o - 0.17, -o - 0.1);
+    for (const [a, l] of [[-0.62, 0.24], [-0.24, 0.38], [0.12, 0.3], [0.46, 0.35], [0.8, 0.2]]) { const cs = Math.cos(a), sn = Math.sin(a), q = (u - c) * cs - (zz - top) * sn, r = (u - c) * sn + (zz - top) * cs; d = mn(d, mx(ab(q) - 0.045 * (1 - r / l), -r, r - l, o - 0.1, -o - 0.1)); }
     return d * 0.8;
   }), m: SILVER, box: A.faceBox(face, p, c - 0.62, -0.1, z + h - 0.02, c + 0.62, 0.18, mn(4.3, z + h + 0.8)) });
-  A.add({ f: W((u, o, zz) => mx(ab(u - c) - w / 2 - 0.24, ab(zz - z + 0.2) - 0.1, o - 0.24, -o - 0.1)), m: MARBLE, box: A.faceBox(face, p, c - w / 2 - 0.25, -0.1, z - 0.31, c + w / 2 + 0.25, 0.25, z - 0.09) });
+  A.add({ f: W((u, o, zz) => mx(ab(u - c) - w / 2 - 0.13, ab(zz - z + 0.12) - 0.05, o - 0.15, -o - 0.1)), m: MARBLE, box: A.faceBox(face, p, c - w / 2 - 0.25, -0.1, z - 0.31, c + w / 2 + 0.25, 0.25, z - 0.09) });
   if (light) { through(face, p, c, z, w, h); dayFrom(face, p, c, z, w, h, (u, b) => within(u, b, w, h, head) < -0.07); }
 }
 type Add = Parameters<typeof A.add>[0];
@@ -170,30 +171,47 @@ export const rug = (r: Rug): void => { rugs.push(r); };
 export const drift = (x: number, y: number, r: number, k = 1): void => { drifts.push({ x, y, r, k }); };
 export const told = (): void => { near = new Uint8Array(A.W * A.H); for (const d of drifts) for (let j = Math.floor(d.y - d.r * 1.8); j <= d.y + d.r * 1.8; j++) for (let i = Math.floor(d.x - d.r * 1.8 * d.k); i <= d.x + d.r * 1.8 * d.k; i++) if (i >= 0 && j >= 0) near[j * A.W + i] = 1; };
 export const inHall = (x: number, y: number): boolean => ab(x - hall.x) <= hall.a && ab(y - hall.y) <= hall.b;
+/** How the floor of each room is laid (gallery_anew.ts says which): 0 the galleries' marble, slabs of half a tile and at every tile's corner a small dark square; 1 the chapel's
+ *  grey flags, a tile by a half; 2 the glasshouse's tiles, half a tile, worn joints; 3 the dressing rooms' violet, a small figure in it; 4 her hall's chequer. */
+export let laidAt: (x: number, y: number) => number = () => 0;
+export const setLaid = (f: typeof laidAt): void => { laidAt = f; };
 function floorSkin(px: number, py: number, i: number, j: number): void {
-  // GREAT SLABS of polished marble, three tiles wide, laid like bricks; cool grey into violet; a vein in one of three
-  const n = 3, bj = Math.floor(py / n), off = (bj & 1) * 1.5, bi = Math.floor((px + off) / n), fx = px + off - bi * n, fy = py - bj * n, e = mn(fx, fy, n - fx, n - fy), s = h2(bi, bj, 3);
-  S.m = FLOOR;
-  let v = (s - 0.5) * 0.6;
-  if (e < 0.03) v -= 0.95; else if (e < 0.075) v += fx < 0.08 || fy < 0.08 ? 0.4 : -0.15;
-  else { const a = ab(noise(px * 0.5 + py * 0.32 + s * 9, py * 0.62 - px * 0.2, 6) - 0.5); if (s > 0.62 && a < 0.011) v += 0.7; else if (s < 0.2 && a < 0.008) v -= 0.7; }
-  S.gloss = 0.25; S.mirror = 0.42;
-  if (inHall(px, py)) {
-    // THE MIRROR HALL: one great oval let into it, a band of silver round it, rays of a paler stone
-    const u = (px - hall.x) / (hall.a - 0.9), w = (py - hall.y) / (hall.b - 0.9), q = hy(u, w), an = (Math.atan2(w, u) / 6.2832 + 0.5) * 16, ray = ab(an - Math.round(an)) * q;
-    S.mirror = 0.32;
-    if (q < 0.985) v = (Math.floor(an + 0.5) & 1 ? -0.32 : 0.2) + (q > 0.52 ? 0 : 0.12);
-    if (ab(q - 0.99) < 0.018 || ab(q - 0.52) < 0.012) { S.m = SILVER; v = 0.4; } else if (q > 0.52 && q < 0.985 && ray < 0.012) v -= 0.8;
+  const how = laidAt(px, py);
+  S.m = FLOOR; S.gloss = 0.25; S.mirror = 0.42;
+  let v = 0;
+  const cut = (nx: number, ny: number, off: number, deep: number): number => {
+    const b = Math.floor(py / ny), o = (b & 1) * off, a = Math.floor((px + o) / nx), fx = px + o - a * nx, fy = py - b * ny, s = h2(a, b, 3);
+    v = 0.1 + (s < 0.1 ? -0.7 : s > 0.88 ? 0.6 : (s - 0.5) * 0.24);
+    // (one joint in five is lost in the shade; a lit edge, a dark one)
+    if (mn(fx, fy) < 0.024) { if (h2(a, b, fx < fy ? 5 : 6) > 0.2) v -= deep; } else if (mn(fx, fy) < 0.055) v += 0.3; else if (mn(nx - fx, ny - fy) < 0.03) v -= 0.2;
+    return s;
+  };
+  if (how === 3) {
+    S.m = VIOLET; S.gloss = 0; S.mirror = 0;
+    const b = Math.floor(py * 2), a = Math.floor(px * 2 + (b & 1) * 0.5), fx = ab(px * 2 + (b & 1) * 0.5 - a - 0.5), fy = ab(py * 2 - b - 0.5);
+    v = 0.1 + (mx(fx, fy) < 0.09 ? 1 : ab(mx(fx, fy) - 0.32) < 0.045 ? -0.55 : 0);
+  } else if (how === 4) {
+    // (today's chequer, a tile to a square, its two marbles near each other so that no warning is lost on it)
+    const k = (i + j) & 1, fx = px - i, fy = py - j, e = mn(fx, fy, 1 - fx, 1 - fy);
+    S.mirror = 0.34; v = (k ? 0.42 : -0.62) + (h2(i, j, 3) - 0.5) * 0.25;
+    if (e < 0.022) v -= 0.5; else if (k && ab(noise(px * 1.3 + py * 0.8, py * 1.5 - px * 0.5, 6) - 0.5) < 0.012) v -= 0.45;
+  } else if (how === 1) cut(1, 0.5, 0.5, 1);
+  else if (how === 2) { cut(0.5, 0.5, 0, 0.9); S.mirror = 0.3; }
+  else {
+    cut(0.5, 0.5, 0, 0.75);
+    const qx = ab(px - Math.round(px)), qy = ab(py - Math.round(py)), q = mx(qx, qy);
+    if (q < 0.145) v = q > 0.12 ? -1.8 : -1.5 - 0.2 * h2(Math.round(px), Math.round(py), 8);
+    else if (ab(noise(px * 1.1 + py * 0.7, py * 1.4 - px * 0.4, 6) - 0.5) < 0.012) v += 0.45;
   }
   for (const r of rugs) {
     const a = mn(px - r.x, r.x + r.w - px), b = mn(py - r.y, r.y + r.h - py), d = mn(a, b);
-    if (d < 0) { if (d > -0.05) v -= 0.8; continue; }
+    if (d < 0) { if (d > -0.03) v -= 0.7; continue; }
     // (a runner of violet: a silver line along its edge, a dark one within, worn along its middle)
     S.m = VIOLET; S.gloss = 0; S.mirror = 0;
     const along = r.w > r.h ? px : py, o = (r.w > r.h ? py - r.y - r.h / 2 : px - r.x - r.w / 2) / mn(r.w, r.h);
     v = 0.3 + (noise(along * 0.35, o * 2, 21) - 0.5) * 0.7;
-    if (d < 0.07) v -= 0.5; else if (d < 0.15) { S.m = SILVER; v = -0.2; } else if (d < 0.24) v -= 0.7;
-    else { const g = ab(((along / 1.5 + 30) % 1) - 0.5) * 1.5 + ab(o) * 1.7; if (g < 0.3) v += 0.55; else if (g < 0.36) v -= 0.5; }
+    if (d < 0.04) v -= 0.5; else if (d < 0.075) { S.m = SILVER; v = -0.5; } else if (d < 0.2) { v -= 0.6; if (ab(d - 0.135) < 0.025 && ab(((along * 3 + 30) % 1) - 0.5) < 0.2) { S.m = SILVER; v = -0.4; } }
+    else { const A = along * 2, C = (r.w > r.h ? py : px) * 2, k = Math.floor(C), g = ab(A + (k & 1) * 0.5 - Math.floor(A + (k & 1) * 0.5) - 0.5) + ab(C - k - 0.5); if (g < 0.16) v += 0.6; else if (g < 0.24) v -= 0.4; }
   }
   if (near[j * A.W + i]) for (const d of drifts) {
     const q = hy((px - d.x) / d.k, py - d.y) / d.r + (noise(px * 2.1, py * 2.1, 61) - 0.5) * 0.7 + (noise(px * 7, py * 7, 62) - 0.5) * 0.22;
@@ -209,24 +227,24 @@ function stoneSkin(px: number, py: number, pz: number, u: number, nx: number, ny
     const uu = Number.isNaN(u) ? px + py : u, inside = A.isTall(Math.floor(px - nx * 0.2), Math.floor(py - ny * 0.2));
     if (!inside) {
       // the palace's own outside: pale stone in big courses, blue in the shade
-      const r = Math.floor(pz / 0.65), f = pz - r * 0.65;
-      S.m = STONE; S.v = (f < 0.045 ? -0.9 : f > 0.6 ? 0.4 : 0) + (ab((((uu + (r & 1) * 0.8) / 1.6) % 1)) < 0.03 ? -0.9 : 0) + (h2(Math.floor((uu + (r & 1) * 0.8) / 1.6), r, 7) - 0.5) * 0.4;
+      const r = Math.floor(pz / 0.26), f = pz - r * 0.26, a = (uu + (r & 1) * 0.4 + 0.12 * h2(r, 5)) / 0.8, bl = h2(Math.floor(a), r, 7);
+      S.m = STONE; S.v = (f < 0.028 ? -0.95 : f > 0.23 ? 0.45 : a - Math.floor(a) < 0.036 ? -0.95 : 0) + (bl < 0.09 ? -0.6 : bl > 0.93 ? 0.5 : 0);
       return;
     }
-    if (pz < 0.5) { S.m = MARBLE; S.v = pz > 0.43 ? 0.8 : pz < 0.1 ? -0.4 : -0.1; return; }
-    if (pz > 3.86) { S.m = MARBLE; S.v = pz > 4.06 ? 0.7 : pz < 3.92 ? -0.9 : 0; return; }
+    if (pz < 0.42) { S.m = MARBLE; S.v = pz > 0.37 ? 0.8 : pz > 0.34 ? -0.7 : pz < 0.06 ? -0.4 : (ab(uu - Math.round(uu)) < 0.014 ? -0.9 : -0.1); return; }
+    if (pz > 4.02) { S.m = MARBLE; S.v = pz > 4.12 ? 0.7 : pz < 4.05 ? -0.9 : 0; return; }
     // blue silk in tall panels, a thin silver line round each
     S.m = WALL;
-    const n = Math.floor(uu / 1.5), f = uu - n * 1.5, e = mn(f, 1.5 - f, pz - 0.5, 3.86 - pz);
+    const n = Math.floor(uu / 0.95), f = uu - n * 0.95, e = mn(f, 0.95 - f, pz - 0.42, 4.02 - pz);
     S.v = 0.15 + (pz - 2) * 0.12;
     if (panels.has(`${ab(ny) > 0.5 ? 'y' : 'x'}${Math.round(ab(ny) > 0.5 ? py : px)},${Math.floor(uu * 4)}`)) return;
-    if (ab(e - 0.17) < 0.026) { S.m = SILVER; S.v = -0.4; return; }
-    if (e > 0.2) { const g = ab(((f / 0.75) % 1) - 0.5) + ab(((pz / 1.05 + (Math.floor(f / 0.75) & 1) * 0.5) % 1) - 0.5) * 0.7; S.v += g < 0.13 ? 0.6 : g < 0.17 ? -0.35 : 0; } else S.v -= 0.25;
+    if (ab(e - 0.09) < 0.014) { S.m = SILVER; S.v = -0.9; return; }
+    if (e > 0.11) { const k = Math.floor((f - 0.11) / 0.243), a = ab((f - 0.11) / 0.243 - k - 0.5), b = ab((((pz + (k & 1) * 0.21) / 0.42) % 1) - 0.5), g = hy(a * 1.25, b); S.v += g < 0.12 ? 0.5 : ab(g - 0.36) < 0.05 ? 0.42 : 0; } else S.v -= 0.25;
     return;
   }
-  if (what === 2 && pz < 1) { S.m = MARBLE; S.v = nz > 0.5 ? (mn(ab(px / 1.5 - Math.round(px / 1.5)), ab(py / 1.5 - Math.round(py / 1.5))) < 0.02 ? -1.2 : -0.6) : -0.3; return; }
-  if (what === 2) { S.m = WALL; S.v = -0.9 + (mn(ab(px / 2 - Math.round(px / 2)), ab(py / 2 - Math.round(py / 2))) < 0.012 ? -0.6 : 0); return; }
-  if (what === 1) { S.m = STONE; S.v = pz - Math.floor(pz / 0.8) * 0.8 < 0.05 ? -0.9 : 0; return; }
+  if (what === 2 && pz < 1) { S.m = MARBLE; S.v = nz > 0.5 ? (mn(ab(px / 0.6 - Math.round(px / 0.6)), ab(py / 0.5 - Math.round(py / 0.5))) < 0.03 ? -1.2 : -0.6) : -0.3; return; }
+  if (what === 2) { S.m = WALL; S.v = -0.9 + (mn(ab(px / 0.8 - Math.round(px / 0.8)), ab(py / 0.8 - Math.round(py / 0.8))) < 0.016 ? -0.5 : 0); return; }
+  if (what === 1) { S.m = STONE; { const c = Math.floor(pz / 0.33), uu = Number.isNaN(u) ? px + py : u, a = (uu + (c & 1) * 0.5) / 1.0; S.v = pz - c * 0.33 < 0.028 || a - Math.floor(a) < 0.028 ? -0.9 : h2(Math.floor(a), c, 9) < 0.125 ? -0.5 : 0; } return; }
   S.v += nz > 0.75 ? 0.05 : 0;
 }
 export const SKIN: Skin = {
@@ -248,12 +266,12 @@ export type Things = Add[];
 const put = (o: Add): void => { A.add(o); };
 const B = (x: number, y: number, r: number, h: number): number[] => [x - r, y - r, 0, x + r, y + r, h];
 /** A flat pillar of marble on the wall. */
-export function pilaster(face: 'x' | 'y', p: number, c: number, top = 3.86): void {
-  put({ f: A.onFace(face, p)((u, w, z) => { const g = ab(u - c), k = mx(0, z - top + 0.4) * 0.28; return mn(mx(g - 0.17, w - 0.11, -w - 0.1, z - top), mx(g - 0.23, w - 0.18, -w - 0.1, z - 0.5), mx(g - 0.19 - k, w - 0.13 - k, -w - 0.1, ab(z - top + 0.2) - 0.2)); }), m: MARBLE, box: A.faceBox(face, p, c - 0.34, -0.1, 0, c + 0.34, 0.28, top + 0.02) });
+export function pilaster(face: 'x' | 'y', p: number, c: number, top = 4.02): void {
+  put({ f: A.onFace(face, p)((u, w, z) => { const g = ab(u - c), k = mx(0, z - top + 0.2) * 0.25; return mn(mx(g - 0.08, w - 0.06, -w - 0.1, z - top), mx(g - 0.115, w - 0.1, -w - 0.1, z - 0.42), mx(g - 0.09 - k, w - 0.07 - k, -w - 0.1, ab(z - top + 0.1) - 0.1)); }), m: MARBLE, box: A.faceBox(face, p, c - 0.34, -0.1, 0, c + 0.34, 0.28, top + 0.02) });
 }
 /** A CANDELABRUM NOBODY HAS LIT: five arms of silver, stumps of wax, icicles under them. */
 export function candelabrum(x: number, y: number, s: number): void {
-  const H = 1.75 + 0.2 * h2(s, 1);
+  const H = 1.55 + 0.12 * h2(s, 1);
   put({ stand: true, d: x + y, box: B(x, y, 0.58, H + 0.4), m: (a, b, z) => { const r = hy(a - x, b - y); return z > H - 0.02 + 0.06 && r > 0.02 ? SNOW : z < H - 0.2 && r > 0.38 && z > 1 ? SNOW : SILVER; }, f: (a, b, z) => {
     const X = a - x, Y = b - y, r = hy(X, Y);
     let d = mn(mx(oct(X, Y, 0.3 - z * 0.9), z - 0.22), mx(oct(X, Y, 0.045 + 0.03 * (ab(((z * 1.6) % 1) - 0.5) < 0.12 ? 1 : 0)), z - H));
@@ -269,36 +287,36 @@ export function candelabrum(x: number, y: number, s: number): void {
     return d * 0.8;
   } });
 }
-/** A bench of violet velvet on silver legs. */
+/** A long low seat of violet velvet, buttoned, on six silver legs. */
 export function banquette(x: number, y: number, alongX: boolean): void {
-  put({ stand: true, d: x + y, box: B(x, y, 0.55, 0.95), m: (a, b, z) => { const w = alongX ? b - y : a - x, u = alongX ? a - x : b - y; if (z < 0.3 || z > 0.9 || (w < -0.2 && z > 0.84)) return SILVER; S.v = ab(((u * 4.2 + 20) % 1) - 0.5) < 0.08 ? -0.7 : 0.25; return VIOLET; }, f: (a, b, z) => {
-    const u = ab(alongX ? a - x : b - y), w = alongX ? b - y : a - x;
-    return mn(mx(u - 0.5, ab(w) - 0.28, ab(z - 0.42) - 0.12), mx(u - 0.5, ab(w + 0.26) - 0.06, z - 0.9 + u * u * 0.3, 0.3 - z), mx(ab(u - 0.42) - 0.045, ab(ab(w) - 0.22) - 0.045, z - 0.32));
+  put({ stand: true, d: x + y, box: alongX ? [x - 0.72, y - 0.27, 0, x + 0.72, y + 0.27, 0.5] : [x - 0.27, y - 0.72, 0, x + 0.27, y + 0.72, 0.5], m: (a, b, z) => { const w = alongX ? b - y : a - x, u = alongX ? a - x : b - y; if (z < 0.29) return SILVER; S.v = z > 0.42 && hy(ab(((u * 5 + 20) % 1) - 0.5), (w * 5 + 0.5 + 20) % 1 - 0.5) < 0.16 ? -0.9 : 0.25; return VIOLET; }, f: (a, b, z) => {
+    const u = ab(alongX ? a - x : b - y), w = ab(alongX ? b - y : a - x);
+    return mn(mx(u - 0.7, w - 0.24, ab(z - 0.37) - 0.09 + mx(0, w - 0.16) * 0.5), mx(u - 0.7, w - 0.25, ab(z - 0.27) - 0.02), mx(mn(ab(u - 0.64), u) - 0.03, ab(w - 0.2) - 0.03, z - 0.28));
   } });
 }
-/** A vase as high as a man's chest, twigs in it with ice on them. */
+/** A vase on its plinth, together as high as he is; a few twigs in it with ice on them. */
 export function vase(x: number, y: number, s: number): void {
-  const tw = Array.from({ length: 6 }, (_, i) => { const a = h2(i, s, 1) * 6.28; return [Math.cos(a) * 0.34, Math.sin(a) * 0.34, 1.5 + 0.55 * h2(i, s, 2)]; });
-  put({ stand: true, d: x + y, box: B(x, y, 0.5, 2.1), m: (a, b, z) => (z > 1.02 ? (h2(Math.floor(a * 14), Math.floor(z * 9), s) < 0.35 ? SNOW : DEAD) : z > 0.94 || ab(z - 0.3) < 0.03 ? SILVER : MARBLE), f: (a, b, z) => {
-    const X = a - x, Y = b - y, r = z < 0.3 ? 0.13 + ab(z - 0.12) * 0.5 : z < 0.72 ? 0.16 + 0.17 * Math.sin(((z - 0.3) / 0.42) * 1.9) : 0.32 - (z - 0.72) * 0.75 + mx(0, z - 0.9) * 1.5;
-    let d = mx(oct(X, Y, mx(0.05, r)), z - 1.0) * 0.8;
-    for (const t of tw) d = mn(d, capsule(X, Y, z, [t[0] * 0.15, t[1] * 0.15, 0.9], [t[0], t[1], t[2]], 0.026, 0.012));
+  const P = 0.62, tw = Array.from({ length: 5 }, (_, i) => { const a = h2(i, s, 1) * 6.28; return [Math.cos(a) * 0.2, Math.sin(a) * 0.2, 1.42 + 0.3 * h2(i, s, 2)]; });
+  put({ stand: true, d: x + y, box: B(x, y, 0.28, 1.75), m: (a, b, z) => (z < P ? STONE : z > 1.24 ? (h2(Math.floor(a * 18), Math.floor(z * 12), s) < 0.35 ? SNOW : DEAD) : z > 1.2 || ab(z - 0.8) < 0.02 ? SILVER : MARBLE), f: (a, b, z) => {
+    const X = a - x, Y = b - y, q = z - P, r = q < 0.18 ? 0.07 + ab(q - 0.07) * 0.5 : q < 0.44 ? 0.11 + 0.1 * Math.sin(((q - 0.18) / 0.26) * 1.9) : 0.2 - (q - 0.44) * 0.8 + mx(0, q - 0.55) * 1.7;
+    let d = mn(mx(ab(X) - 0.155, ab(Y) - 0.155, z - P), mx(ab(X) - 0.19, ab(Y) - 0.19, mn(z - 0.08, ab(z - P + 0.04) - 0.04)), mx(oct(X, Y, mx(0.03, r)), q - 0.6, -q) * 0.8);
+    for (const t of tw) d = mn(d, capsule(X, Y, z, [t[0] * 0.15, t[1] * 0.15, 1.18], [t[0], t[1], t[2]], 0.018, 0.01));
     return d;
   } });
 }
 /** ONE OF THE COURT IN MARBLE, taller than a man, on her block: a long robe in few great folds, her hands before her; `bust`: only head and shoulders on a pillar.
  *  Frost has come down over her. */
 export function statue(x: number, y: number, s: number, bust = false): void {
-  const z0 = bust ? 1.05 : 0.42, up = bust ? -1.12 : 0, side = h2(s, 1) < 0.5 ? 1 : -1;
-  put({ stand: true, d: x + y, box: B(x, y, 0.52, bust ? 1.95 : 2.55), m: (a, b, z) => { S.v = 0.2; return z < z0 ? STONE : noise(a * 5, b * 5 + z * 3, s) + (z - z0) * 0.25 > 0.98 ? SNOW : MARBLE; }, f: (a, b, z) => {
-    const u = ((a - x) - (b - y)) * 0.7071, w = ((a - x) + (b - y)) * 0.7071, q = z - z0 - up;
-    let d = bust ? mn(mx(oct(a - x, b - y, 0.22), z - z0), mx(oct(a - x, b - y, 0.29), mn(ab(z - z0 + 0.05) - 0.05, z - 0.12))) : mx(ab(a - x) - 0.38, ab(b - y) - 0.38, z - z0);
+  const z0 = bust ? 0.92 : 0.55, K0 = 0.76, up = bust ? -1.12 : 0, side = h2(s, 1) < 0.5 ? 1 : -1;
+  put({ stand: true, d: x + y, box: B(x, y, 0.42, bust ? 1.6 : 2.1), m: (a, b, z) => { S.v = 0.2; return z < z0 ? STONE : noise(a * 5, b * 5 + z * 3, s) + (z - z0) * 0.25 > 0.98 ? SNOW : MARBLE; }, f: (a, b, z) => {
+    const u = (((a - x) - (b - y)) * 0.7071) / K0, w = (((a - x) + (b - y)) * 0.7071) / K0, q = (z - z0) / K0 - up;
+    let d = (bust ? mn(mx(oct(a - x, b - y, 0.16), z - z0), mx(oct(a - x, b - y, 0.21), mn(ab(z - z0 + 0.04) - 0.04, z - 0.09))) : mx(ab(a - x) - 0.3, ab(b - y) - 0.3, z - z0)) / K0;
     const fold = 0.028 * Math.sin(Math.atan2(w, u) * 9 + q * 1.2);
     if (!bust) d = mn(d, mx(hy(u / 1.1, w) - (0.31 - q * 0.13 + mx(0, 0.25 - q) * 0.18) - fold, q - 1.15, -q) * 0.8);
     d = mn(d, mx(hy(u / 1.5, w * 1.15) - 0.17 - mx(0, q - 1.1) * 0.12, q - 1.5 + ab(u) * 0.35, 1.05 - q) * 0.8);
     d = mn(d, capsule(ab(u), w, q, [0.24, 0, 1.36], [0.27, 0.12, 1.02], 0.075, 0.06), bust ? 9 : capsule(ab(u), w, q, [0.27, 0.12, 1.02], [0.03, 0.27, 1.06], 0.06, 0.045));
     d = mn(d, mx(hy(u, w) - 0.065, ab(q - 1.52) - 0.12), (hy((u - side * 0.02) / 0.105, (w - 0.02) / 0.125, (q - 1.75) / 0.155) - 1) * 0.1, (hy(u / 0.1, (w + 0.1) / 0.08, (q - 1.82) / 0.09) - 1) * 0.08);
-    return d;
+    return d * K0;
   } });
 }
 /** A dressing table: marble top, a glass in three leaves, little flasks. */
@@ -337,18 +355,18 @@ export function pew(x: number, y: number, s: number): void {
 }
 /** THE COFFIN OF GLASS on its bier, two tiles long: nobody in it; on the pillow the apple. */
 export function coffin(x: number, y: number): void {
-  const z0 = 0.72, h = 0.74, L = 0.94, R = 0.44;
+  const z0 = 0.58, h = 0.52, L = 0.84, R = 0.33;
   // (a bier of stone under violet that hangs to the floor in folds; pale cushions)
-  put({ stand: true, d: x + y - 0.02, box: [x - 0.6, y - 1.1, 0, x + 0.6, y + 1.1, z0 + 0.02], m: (a, b, z) => { S.v = 0.35; if (z > z0 - 0.1 && z < z0 - 0.04) return SILVER; if (z < 0.1) return MARBLE; return VIOLET; }, f: (a, b, z) => { const u = ab(a - x), w = ab(b - y), f = 0.022 * Math.sin((a + b) * 17); return mn(mx(u - 0.46 - f - (z0 - z) * 0.06, w - 0.98 - f - (z0 - z) * 0.06, z - z0, 0.05 - z) * 0.85, mx(u - 0.56, w - 1.08, z - 0.1)); } });
-  put({ stand: true, d: x + y, box: [x - R, y - L, z0, x + R, y + L, z0 + 0.3], m: SNOW, f: (a, b, z) => { const u = ab(a - x), w = b - y; return mn(mx(u - R + 0.07, ab(w) - L + 0.07, z - z0 - 0.09 - 0.015 * Math.sin(w * 9 + u * 6)), taper(a - x, w + 0.5, z, z0, z0 + 0.24, 0.31, 0.24, 0.8)) * 0.8; } });
-  put({ stand: true, d: x + y + 0.01, box: [x - 0.26, y - 0.78, z0 + 0.15, x + 0.26, y - 0.22, z0 + 0.7], m: (a, b, z) => { S.gloss = 0.8; S.v = 1.7 + (z > z0 + 0.4 ? 0.6 : 0); return hy(a - x, b - y + 0.5) < 0.035 && z > z0 + 0.5 ? WOOD : RED; }, f: (a, b, z) => { const r = hy(a - x, b - y + 0.5), q = z - z0 - 0.38; return mn((hy(r / 0.235, q / (0.2 - 0.02 * mx(0, -q * 6))) - 1) * 0.18 + mx(0, 0.06 - r) * (q > 0 ? 0.9 : 0), mx(r - 0.018, q - 0.25, 0.1 - q)); } });
+  put({ stand: true, d: x + y - 0.02, box: [x - 0.6, y - 1.1, 0, x + 0.6, y + 1.1, z0 + 0.02], m: (a, b, z) => { S.v = 0.35; if (z > z0 - 0.1 && z < z0 - 0.04) return SILVER; if (z < 0.1) return MARBLE; return VIOLET; }, f: (a, b, z) => { const u = ab(a - x), w = ab(b - y), f = 0.022 * Math.sin((a + b) * 17); return mn(mx(u - 0.36 - f - (z0 - z) * 0.06, w - 0.88 - f - (z0 - z) * 0.06, z - z0, 0.05 - z) * 0.85, mx(u - 0.44, w - 0.96, z - 0.07)); } });
+  put({ stand: true, d: x + y, box: [x - R, y - L, z0, x + R, y + L, z0 + 0.3], m: SNOW, f: (a, b, z) => { const u = ab(a - x), w = b - y; return mn(mx(u - R + 0.07, ab(w) - L + 0.07, z - z0 - 0.09 - 0.015 * Math.sin(w * 9 + u * 6)), taper(a - x, w + 0.5, z, z0, z0 + 0.18, 0.22, 0.17, 0.8)) * 0.8; } });
+  put({ stand: true, d: x + y + 0.01, box: [x - 0.26, y - 0.78, z0 + 0.15, x + 0.26, y - 0.22, z0 + 0.7], m: (a, b, z) => { S.gloss = 0.8; S.v = 1.7 + (z > z0 + 0.27 ? 0.6 : 0); return hy(a - x, b - y + 0.5) < 0.025 && z > z0 + 0.36 ? WOOD : RED; }, f: (a, b, z) => { const r = hy(a - x, b - y + 0.5), q = z - z0 - 0.26; return mn((hy(r / 0.125, q / 0.11) - 1) * 0.1 + mx(0, 0.04 - r) * (q > 0 ? 0.9 : 0), mx(r - 0.012, q - 0.15, 0.06 - q)); } });
   // (its glass: only the silver that holds the panes, a lid like a low roof, and a gleam on two of them)
-  const lid = (u: number): number => z0 + h - mx(0, u - 0.16) * 0.85;
-  put({ stand: true, clear: true, d: x + y + 0.02, box: [x - R - 0.03, y - L - 0.03, z0, x + R + 0.03, y + L + 0.03, z0 + h + 0.05], m: (a, b, z) => { const u = ab(a - x), w = ab(b - y); if (mx(u - 0.4, w - 0.92) < 0 && z < lid(u) - 0.03) return SILVER; return (((b - y) * 1.0 + z + 9) % 0.7) < 0.09 && mn(L - w, 9) > 0.06 && z < lid(u) - 0.05 ? (S.glow = 7, GLASS) : SILVER; }, f: (a, b, z) => {
-    const u = ab(a - x), w = ab(b - y), g = 0.026, top = lid(u);
+  const lid = (u: number): number => z0 + h - mx(0, u - 0.12) * 0.85;
+  put({ stand: true, clear: true, d: x + y + 0.02, box: [x - R - 0.03, y - L - 0.03, z0, x + R + 0.03, y + L + 0.03, z0 + h + 0.05], m: (a, b, z) => { const u = ab(a - x), w = ab(b - y); if (mx(u - R + 0.04, w - L + 0.04) < 0 && z < lid(u) - 0.03) return SILVER; return (((b - y) * 1.0 + z + 9) % 0.7) < 0.09 && mn(L - w, 9) > 0.06 && z < lid(u) - 0.05 ? (S.glow = 7, GLASS) : SILVER; }, f: (a, b, z) => {
+    const u = ab(a - x), w = ab(b - y), g = 0.018, top = lid(u);
     const e1 = mx(ab(u - R) - g, ab(w - L) - g, z - lid(R)), rail = mx(u - R - g, w - L - g, ab(z - z0 - 0.03) - 0.03, -mx(u - R + g, w - L + g)), eave = mx(u - R - g, w - L - g, ab(z - lid(R)) - g, -mx(u - R + g, w - L + g));
-    const rib = mx(ab(z - top) - g, u - R, mn(ab(w - L) - g, ab(w - 0.31) - g * 0.8)), ridge = mx(ab(u - 0.16) - g, w - L, ab(z - z0 - h) - g);
-    const streak = mx(ab(a - x - R) - 0.006, w - L + 0.05, ab(z - z0 - 0.17) - 0.13, ab((((b - y) + (z - z0) * 0.9 + 9.3) % 0.8) - 0.1) - 0.05), st2 = mx(ab(b - y - L) - 0.006, u - R + 0.05, ab(z - z0 - 0.17) - 0.13, ab((((a - x) + (z - z0) * 0.9 + 9.1) % 0.8) - 0.1) - 0.05);
+    const rib = mx(ab(z - top) - g, u - R, mn(ab(w - L) - g, ab(w - 0.28) - g * 0.8)), ridge = mx(ab(u - 0.12) - g, w - L, ab(z - z0 - h) - g);
+    const streak = mx(ab(a - x - R) - 0.006, w - L + 0.05, ab(z - z0 - 0.12) - 0.09, ab((((b - y) + (z - z0) * 0.9 + 9.3) % 0.8) - 0.1) - 0.05), st2 = mx(ab(b - y - L) - 0.006, u - R + 0.05, ab(z - z0 - 0.12) - 0.09, ab((((a - x) + (z - z0) * 0.9 + 9.1) % 0.8) - 0.1) - 0.05);
     return mn(e1, rail, eave, rib, ridge, streak, st2);
   } });
 }
@@ -381,8 +399,8 @@ export function fallenPane(x: number, y: number, s: number): void {
 // --- the glasshouse ---
 /** ITS WALL: thin silver ribs from a low kerb to the roof, great panes between them; the day white behind, snow leaning on it from without, frost. */
 export function glassWall(face: 'x' | 'y', p: number, a: number, b: number, light: boolean): void {
-  const W = A.onFace(face, p), z0 = 0.5, z1 = 3.82, n = mx(1, Math.round((b - a) / 1.85)), g = (b - a) / n, s = Math.round(a * 3 + p);
-  const bar = (u: number, z: number): number => { const q = (u - a) / g, e = ab(q - Math.round(q)) * g, k = ab(ab(((q % 1) + 1) % 1 - 0.5)) * g; return mn(e - 0.055, z > z0 + 0.95 ? 9 : k - 0.02, ab(z - z0 - 0.95) - 0.03, ab(z - 2.72) - 0.045, z > 2.72 ? ab(e - (z - 2.72) * 0.55) - 0.025 : 9); };
+  const W = A.onFace(face, p), z0 = 0.5, z1 = 3.82, n = mx(1, Math.round((b - a) / 0.52)), g = (b - a) / n, s = Math.round(a * 3 + p);
+  const bar = (u: number, z: number): number => { const q = (u - a) / g, e = ab(q - Math.round(q)) * g, k = ab(ab(((q % 1) + 1) % 1 - 0.5)) * g; void k; const main = Math.round(q) % 4 === 0; return mn(e - (main ? 0.045 : 0.018), ab((z - z0) / 0.83 - Math.round((z - z0) / 0.83)) * 0.83 - 0.018, ab(z - 2.99) - 0.04); };
   const snow = (u: number): number => z0 + 0.3 + 0.75 * noise(u * 0.42, s, 3) + 0.2 * noise(u * 1.9, s, 4), gone = (u: number): boolean => h2(Math.floor((u - a) / g), s, 8) < 0.16;
   const clean = (u: number, z: number): boolean => u > a + 0.06 && u < b - 0.06 && z > snow(u) && z < z1 && bar(u, z) > 0;
   A.carve(W((u, o, z) => mx(a + 0.04 - u, u - b + 0.04, z0 - z, z - z1, -o - 0.24)), A.faceBox(face, p, a, -0.3, z0, b, 0.2, z1));
@@ -390,24 +408,25 @@ export function glassWall(face: 'x' | 'y', p: number, a: number, b: number, ligh
     const u = face === 'y' ? x : y, t = snow(u);
     if (z < t) { S.glow = z > t - 0.07 ? 5.8 : 3.4 + noise(u * 2, z * 3, s); return SNOW; }
     if (noise(u * 1.3, z * 1.6, s + 5) > 0.7 && !gone(u)) { S.glow = 5 + noise(u * 6, z * 6, s); return SNOW; }
-    S.glow = gone(u) ? 8 : z > 2.72 ? 5.6 : 6.6; return PANE;
+    S.glow = gone(u) ? 8 : z > 2.99 ? 5.6 : 6.6; return PANE;
   } });
-  put({ clear: true, stand: false, m: SILVER, box: A.faceBox(face, p, a, -0.16, z0, b, 0.09, z1), f: W((u, o, z) => { const q = (u - a) / g, e = ab(q - Math.round(q)) * g; return mx(bar(u, z), a - u, u - b, z0 - z, z - z1, o - (e < 0.06 ? 0.07 : -0.04), -o - 0.16) * 0.8; }) });
-  put({ stand: false, m: MARBLE, box: A.faceBox(face, p, a, -0.1, z0 - 0.1, b, 0.16, z0 + 0.02), f: W((u, o, z) => mx(a - u, u - b, ab(z - z0 + 0.04) - 0.055, o - 0.15, -o - 0.1)) });
+  put({ clear: true, stand: false, m: SILVER, box: A.faceBox(face, p, a, -0.16, z0, b, 0.09, z1), f: W((u, o, z) => { const q = (u - a) / g, e = ab(q - Math.round(q)) * g; return mx(bar(u, z), a - u, u - b, z0 - z, z - z1, o - (e < 0.05 && Math.round(q) % 4 === 0 ? 0.05 : -0.08), -o - 0.16) * 0.8; }) });
+  put({ stand: false, m: MARBLE, box: A.faceBox(face, p, a, -0.1, z0 - 0.1, b, 0.16, z0 + 0.02), f: W((u, o, z) => mx(a - u, u - b, ab(z - z0 + 0.02) - 0.035, o - 0.1, -o - 0.1)) });
   if (!light) return;
   // (one stretch of it lets the day in on the floor; before the rest the snow lies too high without)
-  for (let i = 0; i < n; i++) if (h2(i, s, 5) < 0.34) { const c = a + g * (i + 0.5); through(face, p, c, z0, g, z1 - z0); dayFrom(face, p, c, z0, g, z1 - z0, (u, q) => clean(c + u, z0 + q)); }
+  const N = mx(1, Math.round((b - a) / 1.85)), G = (b - a) / N;
+  for (let i = 0; i < N; i++) if (h2(i, s, 5) < 0.34) { const c = a + G * (i + 0.5); through(face, p, c, z0, G, z1 - z0); dayFrom(face, p, c, z0, G, z1 - z0, (u, q) => clean(c + u, z0 + q)); }
 }
 
 // --- the mirror hall ---
 /** A GREAT GLASS LET INTO THE WALL, floor to cornice: it looks at the glass across from it, and that at this one: arch in arch, each a little
  *  smaller, dimmer and greener, down a hall that has no end. */
 export function endless(face: 'x' | 'y', p: number, c: number, w: number, seed: number): void {
-  const W = A.onFace(face, p), z = 0.5, h = 3.2, lean = face === 'y' ? 0.16 : -0.16;
+  const W = A.onFace(face, p), z = 0.46, h = 2.7, lean = face === 'y' ? 0.16 : -0.16;
   A.carve(W((u, o, zz) => mx(within(u - c, zz - z, w, h, 'r'), -o - 0.12)), A.faceBox(face, p, c - w / 2, -0.16, z, c + w / 2, 0.2, z + h));
   put({ clear: true, stand: false, box: A.faceBox(face, p, c - w / 2, -0.14, z, c + w / 2, -0.06, z + h), f: W((u, o, zz) => mx(within(u - c, zz - z, w, h, 'r') - 0.01, ab(o + 0.1) - 0.03)), m: (x, y, zz) => {
     const u = (face === 'y' ? x : y) - c, b = zz - z;
-    if (-within(u, b, w, h, 'r') < 0.07) { S.glow = 6; return GLASS; }
+    if (-within(u, b, w, h, 'r') < 0.045) { S.glow = 6; return GLASS; }
     const kind = seed % 3; // (0 the halls, 1 the shade, 2 half blind)
     if (kind) {
       // (one looks only into the shade: broad gleams aslant; one is half blind with frost)
@@ -427,7 +446,7 @@ export function endless(face: 'x' | 'y', p: number, c: number, w: number, seed: 
     }
     S.glow = 5.5; return GLASS;
   } });
-  put({ stand: false, box: A.faceBox(face, p, c - w / 2 - 0.12, -0.1, z - 0.12, c + w / 2 + 0.12, 0.12, z + h + 0.12), f: W((u, o, zz) => { const e = within(u - c, zz - z, w, h, 'r'); return mx(e - 0.1, -e, o - 0.1, -o - 0.1); }), m: SILVER });
+  put({ stand: false, box: A.faceBox(face, p, c - w / 2 - 0.12, -0.1, z - 0.12, c + w / 2 + 0.12, 0.12, z + h + 0.12), f: W((u, o, zz) => { const e = within(u - c, zz - z, w, h, 'r'); return mx(e - 0.06, -e, o - 0.07, -o - 0.1); }), m: SILVER });
   void seed;
 }
 
