@@ -268,6 +268,9 @@ func after_blow(k: Callable, by, dmg: float, parts: Array) -> void:
 
 ## (foeTick) A monster's turn, awake and near: Hailstorm's hail round him; Cauterize, once, low on life; Fervor wearing off.
 func tick(m, dt: float, dist: float) -> void:
+	# (one with no word, and nothing of his melds' on it: there is nothing below for it)
+	if m.words.is_empty() and m.m52.is_empty() and m.fervor_t <= 0.0:
+		return
 	var U := T()
 	Foe52.tick(self, m, dt, dist)
 	if m.fervor_t > 0.0:
@@ -322,6 +325,9 @@ func blast(m) -> Dictionary:
 
 ## (foeRage) Its pace and the quickness of its blows, as Fervor's feeding hurries it.
 func rage(m) -> float:
+	# (one with no word, and nothing of his melds' on it: all that can hurry it is his own gaping wound)
+	if m.words.is_empty() and m.m52.is_empty() and m.fervor_n <= 0:
+		return Foe52.FH.gaping(self) if on() else 1.0
 	var k52: float = Foe52.rage(self, m) if on() else 1.0
 	# (GREED on it: faster for what it carries)
 	if m.word_share("greed") > 0.0:
