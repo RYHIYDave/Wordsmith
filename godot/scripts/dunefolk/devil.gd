@@ -37,7 +37,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	if cds.size() != 1:
 		cds = [float(ACTS[0]["first"]) + randf() * 2.0]
 	cds[0] -= dt * m.rage()
-	if m._cd <= 0.0 and cds[0] <= 0.0 and dist >= float(ACTS[0]["near"]) and dist <= float(ACTS[0]["far"]) and my_turn(m, 2, 0.6):
+	if m._cd <= 0.0 and cds[0] <= 0.0 and dist >= float(ACTS[0]["near"]) and dist <= float(ACTS[0]["far"]) and my_turn(m, 1 if others_on(m, hero) >= 3 else 2, 0.6, 38.0 / FPS):
 		start_act(m, ACTS, 0, hero)
 		return true
 	# WHERE IT LIKES: a new way every so often, more often than not one that keeps it between two and five tiles of him
@@ -70,7 +70,10 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	if crossed(t0, t1, 20.0 / FPS):
 		sound(m, "gust", 1.0)
 		puff(m, m.world, 26.0)
-	if t1 * FPS < 20.0 or t1 * FPS > 46.0 or int(a1["struck"]) != 0:
+	if crossed(t0, t1, 38.0 / FPS):
+		# (its line goes out as soon as it can strike no one on it)
+		m.mgr.perils.drop(m, ["lane"])
+	if t1 * FPS < 20.0 or t1 * FPS > 38.0 or int(a1["struck"]) != 0:
 		return
 	# (whoever is in what it has just run over, and a little before it)
 	var r: Vector2 = hero.world - was
@@ -78,5 +81,10 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	var side: float = r.dot(left_of(m.face))
 	if along_it > -0.3 and along_it < m.world.distance_to(was) + 0.55 and absf(side) <= HALF:
 		a1["struck"] = 1
+		m.mgr.perils.drop(m, ["lane"])
 		var off := left_of(m.face) * (1.0 if side >= 0.0 else -1.0)
 		hit_hero(m, hero, a, off + m.face * 0.35, THROWN, 4.0)
+
+
+func broken(m, _a: Dictionary, _hero) -> void:
+	m.mgr.perils.drop(m, ["lane"])

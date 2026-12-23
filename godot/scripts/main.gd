@@ -5814,6 +5814,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_boss_intro.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE SLOT CANYON'S OWN, their rules, pictures and films: check_canyonfolk.gd, with --desert=1)
+	if _arg("only") == "canyonfolk":
+		await load("res://scripts/check_canyonfolk.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE OPEN DUNES' SIX, their rules, pictures and film: check_dunefolk.gd, with --desert=1)
 	if _arg("only") == "dunefolk":
 		await load("res://scripts/check_dunefolk.gd").new().run(self, hero, dir)
