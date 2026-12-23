@@ -2854,13 +2854,26 @@ func _show() -> void:
 ## its reach across in its colour and strength. Not while it is frozen (ice gives off no light), nor dead, nor unseen.
 func _draw_lights() -> void:
 	var ls: Array = _lit_f.get("lights", [])
-	if ls.is_empty() or dead or frozen_t > 0.0 or not _sprite.visible or not _arrive.is_empty() and state == "rise":
+	var last := _last_light()
+	if ls.is_empty() or last <= 0.0 or frozen_t > 0.0 or not _sprite.visible or not _arrive.is_empty() and state == "rise":
 		return
 	var k: float = 2.0 * look
 	for l in ls:
 		var r: float = float(l["r"]) * k
 		var at: Vector2 = _sprite.position + Vector2(float(l["dx"]), float(l["dy"])) * k
-		_lights.draw_texture_rect(Glow.tex(), Rect2(at.x - r, at.y - r, r * 2.0, r * 2.0), false, Glow.tint(l))
+		_lights.draw_texture_rect(Glow.tex(), Rect2(at.x - r, at.y - r, r * 2.0, r * 2.0), false, Glow.tint(l) if last >= 1.0 else Glow.tint(l) * Color(1, 1, 1, last))
+
+
+## How much of its light it still gives: all while it lives, none once dead; the Warden drawn anew falls in his own (his death is his great
+## key's and his armour's, and would be played in the dark: act1/warden2.gd), and it goes out over the body, LAST_LIT to LAST_OUT s on.
+const LAST_LIT := 3.0
+const LAST_OUT := 5.0
+
+
+func _last_light() -> float:
+	if not dead:
+		return 1.0
+	return clampf((LAST_OUT - _dead_for) / (LAST_OUT - LAST_LIT), 0.0, 1.0) if art.name == _Warden2F.DRAWN else 0.0
 
 
 ## What of it lights the floor round it (render.ts light, MONSTER_LIGHT_MIN): a light of its picture 7 or more across cuts a pool in
@@ -2870,12 +2883,13 @@ func cut_lights(dark) -> void:
 	if cine != null and is_instance_valid(cine):
 		cine.cut(self, dark)
 	var ls: Array = _lit_f.get("lights", [])
-	if ls.is_empty() or dark == null or dead or frozen_t > 0.0 or not visible or not _sprite.visible:
+	var last := _last_light()
+	if ls.is_empty() or dark == null or last <= 0.0 or frozen_t > 0.0 or not visible or not _sprite.visible:
 		return
 	var at: Vector2 = (position + _sprite.position) / 2.0
 	for l in ls:
 		if float(l["r"]) >= 7.0:
-			dark.spot(at + Vector2(float(l["dx"]), float(l["dy"]) * 1.0 + 6.0 / look) * look, float(l["r"]) * 2.6 * look, float(l.get("a", 0.5)) * 1.1)
+			dark.spot(at + Vector2(float(l["dx"]), float(l["dy"]) * 1.0 + 6.0 / look) * look, float(l["r"]) * 2.6 * look, float(l.get("a", 0.5)) * 1.1 * last)
 
 
 ## (whether its last drawing put a boss's bar over him: what is on the screen until he is drawn again; step, check_dead_bars.gd)

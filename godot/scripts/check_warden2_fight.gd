@@ -27,7 +27,9 @@ class Late extends Node:
 ## THE OLD ONE'S FIGHT BESIDE THE NEW ONE'S (`WS_W2_TALLY="1 2 3"`, headless, --fixed-fps 60; run it with --wardenredraw=0 and =1): the six
 ## test heroes of his floor, careless and good, a fight each for every number given (its seed), his own life; one line a fight: seconds,
 ## his moves, his blows that landed and what they took, as a share of that hero whole.
+## (`WS_W2_NOFORCE=1`: he neither holds nor throws, so that what those two do is told from what the pictures do)
 func _tally(P, seeds: PackedStringArray) -> void:
+	W2.answer = OS.get_environment("WS_W2_NOFORCE") != "1"
 	for player in ["careless", "good"]:
 		for cls in ["warrior", "brawler", "mage", "ranger", "warlock", "tinkerer"]:
 			for n in seeds:
@@ -37,7 +39,7 @@ func _tally(P, seeds: PackedStringArray) -> void:
 				var took := 0.0
 				for b in rec.get("blows", []):
 					took += float(b["share"])
-				print("WARDEN2TALLY %s %s %s %s secs %.1f begun %d landed %d took %.3f falls %d thrown %d" % ["new" if W2.WARDEN_REDRAW else "old", player, cls, n,
+				print("WARDEN2TALLY %s %s %s %s secs %.1f begun %d landed %d took %.3f falls %d thrown %d" % [("new" if W2.answer else "bare") if W2.WARDEN_REDRAW else "old", player, cls, n,
 					rec["t"], rec["begun_ids"].size(), rec["blows"].size(), took, rec["falls"], W2.force_n])
 	print("WARDEN2TALLY DONE")
 

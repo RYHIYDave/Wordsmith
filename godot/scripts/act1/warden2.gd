@@ -51,8 +51,9 @@ static func drawn(m) -> bool:
 ## the hero knocked a heavy step (0.6 tile, 12 game px) the way the blow goes. Only when it strikes, and only for him drawn anew: with
 ## the switch off his swing is as it was. What it hurts is the fight's own, untouched.
 const FORCE := {"hold": 0.1, "kick": 5.0, "throw": 0.6}
-## (the last one answered, for a check)
+## (how many answered so far; and `answer` false: neither held nor thrown, for a check that tells what they do from what the pictures do)
 static var force_n := 0
+static var answer := true
 
 
 ## HIS SWING HAS COME DOWN, on the hero (`struck`) or on the floor: the screen shakes with it and the flags break under it.
@@ -60,7 +61,7 @@ static func landed(m, hero, struck := false) -> void:
 	if hero != null and hero.world.distance_to(m.world) < 9.0:
 		hero.kick(float(FORCE["kick"]))
 	m.mgr.sfx.play("slam", -2.0)
-	if not struck or hero == null:
+	if not struck or hero == null or not answer:
 		return
 	if m.mgr.fx != null and m.mgr.fx.has_method("hold_for"):
 		m.mgr.fx.hold_for(float(FORCE["hold"]))

@@ -122,5 +122,26 @@ func run(main, hero, dir: String) -> void:
 		_still(new, shot[1], shot[2])
 		await _run(0.4)
 		await M._snap(dir + "/%s.png" % shot[0])
+	# (hurt and staggered: pictures of his standing only; nothing of him in the fight changed by them)
+	_still(new, "idle", Vector2(1, 0))
+	var seen := {}
+	new.stagger_t = 1.6
+	for i in 200:
+		await M.get_tree().process_frame
+		if i == 60:
+			new.stagger_t = 0.0
+			await M._snap(dir + "/stagger.png")
+		if i == 150:
+			new.struck_t = 0.0
+		if i == 152:
+			new.struck_t = 1.0
+		var q: Dictionary = W2.shown(new)
+		seen[q.get("list", "idle")] = int(seen.get(q.get("list", "idle"), 0)) + 1
+		if i == 145:
+			print("WARDEN2 staggered: shown ", seen, ", standing again: ", not q.has("list"))
+	print("WARDEN2 struck as he stands: shown ", seen, "; his state still ", new.state, ", his list still ", new._list)
+	print("WARDEN2 the cell doors of his hall that jump: ", W2.cells(new, 9.0, true))
+	await _run(0.35)
+	await M._snap(dir + "/cells.png")
 	print("WARDEN2 his top on the screen: ", new._head(), " game pixels over his feet")
 	print("WARDEN2 DONE")
