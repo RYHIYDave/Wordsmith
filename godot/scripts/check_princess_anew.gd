@@ -44,6 +44,8 @@ func run(main, hero, d: String) -> void:
 	match what:
 		"look":
 			await _look()
+		"hall":
+			await _hall()
 		"ailing":
 			await _ailing()
 		"fight":
@@ -112,6 +114,29 @@ func _look() -> void:
 		await _wait_calm(0.7)
 		await _snap("look%d" % k)
 	print("PRINCESSANEW LOOK done")
+
+
+## The empty hall, for her drawn fight (tools/princess_fight_drawn.py): nobody in it, no buttons (`--zoom=0.6`: from further off). Prints where a tile lies in the picture.
+func _hall() -> void:
+	await _still()
+	boss.set_process(false)
+	M._monsters.set_process(false)
+	for m in M._monsters.list:
+		if is_instance_valid(m):
+			m.set_process(false)
+			m.visible = false
+	h.visible = false
+	M._monsters.perils.list.clear()
+	for c in M.get_children():
+		if c is CanvasLayer:
+			c.visible = false
+	var cam: Camera2D = M.get_viewport().get_camera_2d()
+	if cam != null and M._arg("zoom") != "":
+		cam.zoom *= float(M._arg("zoom"))
+	for i in 3:
+		await M.get_tree().process_frame
+	print("PRINCESSHALL hero at ", h.get_global_transform_with_canvas().origin, " zoom ", cam.zoom if cam != null else 0, " view ", M.get_viewport().get_visible_rect().size)
+	await _snap("hall" + str(M._arg("zoom")))
 
 
 ## Her with each of the three on her: her tint must lie on her alone. Told by the lawn at the corners of her picture: the same with it as without.
