@@ -1729,7 +1729,7 @@ func _ready() -> void:
 		trial = BossDoor.hero_floor(door_kind)
 	# (THE AUTOPILOT RUN through every floor: `--trial=N`, the level select's test hero for floor N, so that he comes to it as ready
 	# for it as the game makes him: check_autorun.gd)
-	if trial == 0 and _arg("only") in ["autorun", "dunes"] and int(_arg("trial")) > 0:
+	if trial == 0 and _arg("only") in ["autorun", "dunes", "canyon"] and int(_arg("trial")) > 0:
 		trial = int(_arg("trial"))
 		fresh = {"cls": _arg("cls") if _arg("cls") != "" else "warrior", "trial": trial}
 	practice = fresh.get("practice", false) == true
@@ -2423,6 +2423,8 @@ func _armed() -> void:
 ## the town's stairs).
 ## THE DESERT (desert.gd DESERT, off; `--desert=1` for a run): the open dunes, the place "dunes", while he is on it; null anywhere else.
 const Desert := preload("res://scripts/desert.gd")
+## (and its second floor, the slot canyon, the place "canyon": canyon.gd; `desert` is whichever of the two he is on)
+const Canyon := preload("res://scripts/canyon.gd")
 var desert = null
 
 
@@ -2508,6 +2510,8 @@ func _build(where: String, arrive: String) -> void:
 	var floor_layer: Node2D
 	if Desert.DESERT and where == "dunes":
 		desert = Desert.new(dir + "/")
+	elif Desert.DESERT and where == "canyon":
+		desert = Canyon.new(dir + "/")
 	if looked or desert != null:
 		floor_layer = Node2D.new()
 	else:
@@ -2593,7 +2597,8 @@ func _build(where: String, arrive: String) -> void:
 		f10gate = F10Gate.dress(self, look, look_flats, stands)
 
 	if desert != null:
-		map.dunes = desert
+		if where == "dunes":
+			map.dunes = desert
 		desert.flats = flats
 		desert.stands = stands
 		desert.hero = hero
@@ -3128,7 +3133,7 @@ func _build(where: String, arrive: String) -> void:
 		if desert != null:
 			desert.monsters = monsters
 			desert.begin()
-			_veil.material.set_shader_parameter("deep", 0.1)
+			_veil.material.set_shader_parameter("deep", 0.1 if where == "dunes" else 0.42)
 	if is_home(where):
 		_veil.material.set_shader_parameter("veil_a", 0.0)
 	# (THE OPEN DUNES' BOSS, behind his switch, in the bowl at their end: act4/sandking.gd)
@@ -5557,6 +5562,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (SEEN THROUGH THE SAME WAY ON EVERY FLOOR, its films: check_see_one.gd, --floor=N [--seeone=1] [--route=...])
 	if _arg("only") == "seeone":
 		await load("res://scripts/check_see_one.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "canyon":
+		await load("res://scripts/check_canyon.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "dunes":
