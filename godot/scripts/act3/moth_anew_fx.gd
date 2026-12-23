@@ -17,6 +17,20 @@ static var _scales := {}
 static var _ph: Texture2D = null
 
 
+static func ready_up() -> void:
+	if _ph == null:
+		_ph = load(SHEET)
+	for hind in [false, true]:
+		if not _plates.has(hind):
+			_plates[hind] = load("res://assets/act3/moth_anew/plate_%s.png" % ("hind" if hind else "fore"))
+		scales_of(hind)
+
+
+static func let_go() -> void:
+	_ph = null
+	_plates.clear()
+
+
 ## A scale: a little slate, lying along (dx, dy) on the screen, its worn end light.
 static func scale(g: Pen, x: float, y: float, dx: float, dy: float, long: int, tone: int, wide := 2) -> void:
 	for k in long:
@@ -103,7 +117,7 @@ static func ghost_on(c: CanvasItem, x: float, y: float, fx: float, fy: float, t:
 	for w in ghost_wings(R):
 		var hind: bool = w["hind"]
 		if not _plates.has(hind):
-			_plates[hind] = load("res://assets/act3/moth_anew/plate_%s.png" % ("hind" if hind else "fore"))
+			ready_up()
 		var box: Array = Rig.BOX_H if hind else Rig.BOX_F
 		var most: float = 0.85 if hind else 0.5
 		var pts := PackedVector2Array()

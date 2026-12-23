@@ -733,6 +733,11 @@ func pose(at: Callable, t: float, yaw: float) -> void:
 		_bone[B_LEG + leg * 3 + 1] = Transform3D(_axes(an - kn, (kn - coxa) * 1.0 + Vector3.UP * 0.1), kn)
 		_bone[B_LEG + leg * 3 + 2] = Transform3D(_axes(foot - an, Vector3.UP + (foot - an).normalized() * 0.2), an)
 	# --- her wings: the root ahead of the move, the tip last
+	# (both sides of her beat together: their moments worked out once)
+	var beats: Array = [[], []]
+	for hd in 2:
+		for j in NODES:
+			beats[hd].append(at.call(t + lead * (1.0 - j / float(NODES - 1)) - (HIND_LATE if hd == 1 else 0.0)))
 	for wg in 4:
 		var hind := wg % 2 == 1
 		var s := -1.0 if wg < 2 else 1.0
@@ -742,7 +747,7 @@ func pose(at: Callable, t: float, yaw: float) -> void:
 		var first := 0.0
 		for j in NODES:
 			var u := j / float(NODES - 1)
-			var Q: Dictionary = at.call(t + lead * (1.0 - u) - (HIND_LATE if hind else 0.0))
+			var Q: Dictionary = beats[wg % 2][j]
 			var el: float = Q["wing"] - (4.0 if hind else 0.0)
 			# (its bend never more than a wing bears)
 			if j == 0:

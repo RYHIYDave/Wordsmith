@@ -70,6 +70,10 @@ static func shows(m, list: String, _i: int) -> void:
 		rig = Rig.new()
 		m.add_child(rig)
 		m.set_meta("moth_rig", rig)
+		# (what her blows show, in hand before the first of them; let go of with her)
+		var Fx = load("res://scripts/act3/moth_anew_fx.gd")
+		Fx.ready_up()
+		rig.tree_exiting.connect(Fx.let_go)
 		rig.set_meta("yaw", atan2(m.face.y, m.face.x))
 		rig.set_meta("at", m.world)
 	if s.material == null or not s.material.has_meta("moth"):
@@ -160,7 +164,12 @@ static func step(rig, m, move: String, t: float, dt: float) -> void:
 	# (she turns, and is never seen to jump from one side to another)
 	var yaw: float = rig.get_meta("yaw")
 	var to: float = atan2(m.face.y, m.face.x)
-	yaw = to if m.dead else lerp_angle(yaw, to, 1.0 - exp(-dt * (9.0 if move != "idle" else 5.0)))
+	# (down on the stones her feet stand where they stand: she faces the eye, whatever her rules turn her to for a blow)
+	if m.h2 != null and (m.h2.perched() or move == "land"):
+		var B: Dictionary = m.h2.book_of(m.mgr.map)
+		if not B.is_empty():
+			to = atan2(B["f"].y, B["f"].x)
+	yaw = to if m.dead and not m.h2.perched() else lerp_angle(yaw, to, 1.0 - exp(-dt * (9.0 if move != "idle" else 5.0)))
 	rig.set_meta("yaw", yaw)
 	# (what hangs on her loosely is behind her way)
 	var F := Vector3(cos(yaw), 0, sin(yaw))

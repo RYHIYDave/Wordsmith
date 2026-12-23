@@ -262,7 +262,7 @@ func _fight() -> void:
 	print("MOTHFIGHT END %d: %.1f s: %s; moves %s; flasks %d; script time all told" % [Engine.get_process_frames(), t, "SHE IS DEAD" if boss.dead else "time", did, flasks])
 	var u := 0.0
 	var fell: Vector2 = boss.world
-	while u < 7.5:
+	while u < 6.4:
 		var off: Vector2 = h.world - fell
 		_go((Vector2(1, 1) if off.length() < 4.4 and u < 1.6 else Vector2.ZERO))
 		if h.auto_dir == Vector2.ZERO:
@@ -309,6 +309,17 @@ func _hot(p: Vector2, soon: float) -> bool:
 	return false
 
 
+## (her phantoms go only at one who stands off: he steps back for them, as one does who has seen them once)
+func _phantoms_due() -> bool:
+	if boss.h2.perched() or int(boss.h2.a1.get("toLand", 0)) != 0:
+		return false
+	var A: Array = boss.h2.acts()
+	for i in A.size():
+		if str(A[i]["id"]) == "moth:swarm":
+			return float(boss.h2.cds[i]) < 1.8
+	return false
+
+
 var _n := 0
 
 func _play(_t: float) -> void:
@@ -346,12 +357,19 @@ func _play(_t: float) -> void:
 			return
 	var to: Vector2 = boss.world - p
 	h._turn(to.normalized())
-	# (before her or beside her, on the side toward the eye, so that both are in the picture)
-	var spot: Vector2 = boss.world + (Vector2(1.0, 0.15) if p.x - p.y > boss.world.x - boss.world.y else Vector2(0.15, 1.0)) * 1.5
-	if to.length() > 2.0 and p.distance_to(spot) > 0.5:
-		if not _hot(p + (spot - p).normalized() * 0.7, 0.4):
-			_go(spot - p)
+	# (before her or beside her, on the side toward the eye, a blade's reach from her and not under her: both are in the picture)
+	var spot: Vector2 = boss.world + (Vector2(1.0, 0.1) if p.x - p.y > boss.world.x - boss.world.y else Vector2(0.1, 1.0)) * (4.6 if _phantoms_due() else 2.5)
+	if _phantoms_due() and to.length() < 3.4 and not _hot(p - to.normalized() * 0.7, 0.4):
+		_go(-to)
 		return
+	if spot.distance_to(top) > 6.4:
+		spot = top + (spot - top).normalized() * 6.4
+	if to.length() > (5.2 if _phantoms_due() else 2.9) or to.length() < 1.7 or p.x + p.y < boss.world.x + boss.world.y:
+		if p.distance_to(spot) > 0.35 and not _hot(p + (spot - p).normalized() * 0.7, 0.4):
+			_go(spot - p)
+			h.auto_attack = to.length() < 2.9
+			return
+	h._turn(to.normalized())
 	h.auto_attack = true
 
 
