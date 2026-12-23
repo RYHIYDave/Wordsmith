@@ -17,18 +17,25 @@ const Act1 := preload("res://scripts/act1/act1.gd")
 const Drummer := preload("res://scripts/snow/drummer.gd")
 const Field := preload("res://scripts/snow/drummer_field.gd")
 const TILE := Drummer.TILE
-const LIFE := 21000.0
+const LIFE := 15500.0
+## (thick hide: what comes faster than this share of his life in a second goes only half as deep, beyond the first THICK of it)
+const PACE_MOST := 1.0 / 172.0
+const THICK := 0.02
 const DMG := [185.0, 212.0]
 ## (his men strike so many times as hard as on the road: there one meets them two and three at a time, here in turn)
 const MEN_HIT := 1.9
 const DEF := {"kind": "drummer", "name": "The Drummer", "life": 600, "dmgMin": 20, "dmgMax": 26, "speed": 0, "radius": 1.3, "range": 3.0, "windup": 1.0, "cooldown": 2,
 	"xp": 300, "ranged": false, "projSpeed": 0, "keepMax": 0, "element": "phys", "aoe": 0, "minDepth": 99, "weight": 0, "size": "boss"}
 const FINDS := 11.0
+## (how high over his feet his club goes, by move: for the camera)
+const TALL := {"beat": 500.0, "slam": 480.0, "lift": 440.0, "stamp": 500.0, "smash": 530.0, "pound": 530.0, "fall": 420.0}
 const MEN := 44
+## (once he is awake the way back is shut: a rank of his men stands across it, so far from the field's middle)
+const SHUT := 18.0
 ## (the most within three tiles of the hero; how far apart; how near him they stand to strike)
 const NEAR := 8
 const APART := 1.55
-const SPEAR := 2.15
+const SPEAR := 2.35
 ## By look: how fast his moves go, his beat; how long he waits after a blow, and between two beats; how far a man strides at a beat.
 const RATE := [0.0, 1.0, 1.12, 1.16]
 const BEAT_RATE := [0.0, 1.0, 1.32, 1.0]
@@ -61,9 +68,14 @@ var _lift_in := 2.0
 var _stamp_in := 0.0
 var _last := ""
 var _want := ""
+## (the side he runs off to, rid of whoever is under him; NONE: at the hero)
+const NONE := 999
+var _run_side := NONE
 var _turn_t := 0.0
 var _side := -45
 var _rung := 0.0
+var _hushed := 0
+var _deep := 0.0
 var _rung_t := -9.0
 var _hit_at := -9.0
 var hit_by := ""
@@ -74,6 +86,7 @@ var _struck_in_charge := false
 var _led := {}
 var _turn_of_blow := 0.0
 var _places_t := 0.0
+var _stray_t := 0.0
 var _down := -1.0
 var _zoom := 1.0
 var _focus := Vector2.INF
@@ -125,9 +138,9 @@ static func _screen(w: Vector2) -> Vector2:
 	return Iso.to_screen(w.x, w.y)
 
 
-func _call(p: Vector2) -> void:
+func _call(p: Vector2):
 	if not mgr._plain.has("snow_spear"):
-		return
+		return null
 	var d: Dictionary = mgr._plain["snow_spear"].duplicate(true)
 	d["xp"] = 0
 	var K: Array = ["snow_a", "snow_b", "snow_c", "snow_d"]
@@ -143,6 +156,7 @@ func _call(p: Vector2) -> void:
 		m.dmg_min *= MEN_HIT
 		m.dmg_max *= MEN_HIT
 	men.append(m)
+	return m
 
 
 func _stands_free(p: Vector2, r := 0.4) -> bool:
@@ -151,6 +165,8 @@ func _stands_free(p: Vector2, r := 0.4) -> bool:
 
 ## (he himself has room there)
 func _room(p: Vector2) -> bool:
+	if p.distance_to(at) > SHUT - 3.6 and p.distance_to(at) > D.world.distance_to(at):
+		return false
 	for o in [Vector2.ZERO, Vector2(2.2, 0), Vector2(-2.2, 0), Vector2(0, 2.2), Vector2(0, -2.2)]:
 		if not mgr.map.walkable(floori(p.x + o.x), floori(p.y + o.y)):
 			return false
@@ -175,18 +191,28 @@ func bears() -> float:
 func pained(dmg: float, crit: bool) -> void:
 	D._flash = maxf(D._flash, 0.3 if crit else 0.16)
 	told["hurt"] = int(told.get("hurt", 0)) + 1
+	# (without his drum and his ice he is torn deeper with every blow: the last third is short; what comes too fast goes half as deep)
+	var more := dmg * 1.8 if D.look == 3 and state == "fights" else 0.0
+	_deep += dmg + more
+	var over := clampf(_deep - boss.max_life * THICK, 0.0, dmg + more)
+	_deep -= over
+	# (at a third of his life he is where the next look begins: nothing takes him back from there)
+	if D.look == 3 or boss.life > boss.max_life * bears() + 1.0:
+		boss.life = clampf(boss.life - more + over * 0.5, minf(1.0, boss.life), maxf(boss.life, 1.0) if more > 0.0 else boss.max_life)
 	var r := rel(hero.world)
-	if D.look == 3 or state != "fights" or r.x < 20.0 or absf(rad_to_deg(atan2(r.y, r.x - 20.0))) > 42.0 or r.length() > 190.0:
+	if D.look == 3 or state != "fights" or r.x < 20.0 or absf(rad_to_deg(atan2(r.y, r.x - 20.0))) > 42.0 or r.length() > 125.0:
 		if clock - float(told.get("cried", -9.0)) > 2.2 and (crit or randf() < 0.2):
 			told["cried"] = clock
 			F.say("chained_hurt", -11.0, 0.6)
 		return
-	_rung = (0.0 if clock - _rung_t > 1.6 else _rung) + dmg
+	_rung += dmg
 	if clock - _rung_t > 0.18:
 		F.rings(D, not spoiled)
 	_rung_t = clock
-	if not spoiled and _rung > boss.max_life * 0.011:
+	# (once spoiled, he strikes the harder for it: the next takes nearly twice as much, till a beat has sounded)
+	if not spoiled and _rung > boss.max_life * 0.03 * (1.0 + 0.9 * _hushed):
 		spoiled = true
+		_hushed += 1
 		_rung = 0.0
 		told["spoiled"] = int(told.get("spoiled", 0)) + 1
 		F.say("bell_muffled", -5.0, 1.25)
@@ -208,10 +234,14 @@ func _process(dt: float) -> void:
 	if hero == null or not is_instance_valid(hero) or D == null:
 		return
 	clock += dt
+	_deep = maxf(0.0, _deep - LIFE * PACE_MOST * dt)
+	_rung = maxf(0.0, _rung - LIFE * 0.01 * dt)
 	var far: float = hero.world.distance_to(D.world)
 	if far < 46.0 and D.look == 1 and state == "frozen":
 		for m in Drummer.IN_LOOK[1]:
 			Drummer.ready_up(m, 1)
+	if far < 30.0:
+		_field()
 	_camera(dt, far)
 	if state == "frozen":
 		if is_instance_valid(boss) and (boss.state != "sleep" or found_by(hero)):
@@ -237,18 +267,41 @@ func _enter() -> void:
 	on = true
 	if is_instance_valid(boss) and boss.state == "sleep":
 		mgr.wake(boss)
-	F = Field.new()
-	main._place.add_child(F)
-	F.mind = self
-	F.set_up(snow, men)
+	_field()
+	F.set_process(true)
 	# (whoever followed him here off the road is ice again: here one moves at the beat)
 	for m in mgr.list:
 		if is_instance_valid(m) and not m.dead and m.kind.begins_with("snow_") and not m.h2.frozen:
 			m.h2.freeze(m, 1e9)
 	D.field = F
+	_shut_the_way()
 	_enter_t = 0.0
 	_heads = true
 	F.say("ice_crack" if main.sfx.has_method("has") and main.sfx.has("ice_crack") else "break_glass", -4.0, 0.5)
+
+
+## (made as the hero comes near: the camera draws back before the fight begins, and the evening must go on over its picture)
+func _field() -> void:
+	if F != null:
+		return
+	F = Field.new()
+	main._place.add_child(F)
+	F.mind = self
+	F.set_up(snow, men)
+	F.set_process(false)
+
+
+func _shut_the_way() -> void:
+	var last := Vector2.INF
+	for i in 240:
+		var p := at + Vector2.from_angle(0.1 + i * PI * 0.9 / 240.0) * (SHUT + 0.9)
+		if not _stands_free(p, 0.2) or (last != Vector2.INF and last.distance_to(p) < 1.5) or mgr.list.any(func(o): return is_instance_valid(o) and not o.dead and o.world.distance_to(p) < 1.1):
+			continue
+		last = p
+		var m = _call(p)
+		if m != null:
+			men.erase(m)
+			m.face = (at - p).normalized()
 
 
 func _entering(dt: float) -> void:
@@ -296,6 +349,8 @@ func _mind(dt: float) -> void:
 	var goal: int = D.side_to(to, _want if _want != "" else "idle")
 	if _want == "beat" or _want == "smash" or _want == "shake" or _want == "pound":
 		goal = D.side_to(to, _want)
+	if _want == "charge" and _run_side != NONE:
+		goal = _run_side
 	_turn_t -= dt
 	if D.side != goal and not (_want == "stamp"):
 		if _turn_t <= 0.0:
@@ -320,7 +375,7 @@ static func _known(a: int) -> int:
 ## (nothing to do yet: nearer to him, never on to him)
 func _go(_dt: float) -> void:
 	var r := rel(hero.world)
-	var on_way: bool = r.length() > 175.0 and _room(D.world + D.way(24, 0))
+	var on_way: bool = r.length() > (175.0 if D.look < 3 else 120.0) and _room(D.world + D.way(24, 0))
 	D.still = not on_way
 	if on_way and D.move != "walk":
 		D.play("walk")
@@ -340,13 +395,21 @@ func _choose() -> String:
 	# (under him, or right before his breast, where the club cannot come: his feet; and the drum, which one may spoil from there)
 	if absf(r.y) < 27.0 and r.x > -46.0 and r.x < 78.0:
 		# (rid of him: he runs, over whoever is there, and has his distance)
-		if _charge_in <= 0.0 and r.x > -10.0 and _runs(D.way(1, 0)) >= 9.0:
-			return "charge"
+		if _charge_in <= 0.0:
+			var best := 10.5
+			for k in Drummer.info("charge")["sides"]:
+				var far_on := _runs(D.way_of(int(k), 1, 0))
+				if far_on > best:
+					best = far_on
+					_run_side = int(k)
+			if _run_side != NONE:
+				return "charge"
 		if _stamp_in <= 0.0:
 			return "pound" if D.look == 3 else "stamp"
 		return "beat" if D.look < 3 and _beat_in <= 0.0 else ("sweep" if r.x > 50.0 else "")
 	var pool := {}
-	if D.look == 3:
+	# (without a drum the ground is all he beats: and for that he comes to the hero)
+	if D.look == 3 and far < 150.0:
 		pool["pound"] = 2.4
 	if far < 205.0:
 		pool["sweep"] = 1.0
@@ -356,7 +419,7 @@ func _choose() -> String:
 			if _lift_in <= 0.0 and hero.world.distance_to(_spot("lift", 29, "hold")) < 2.4:
 				pool["lift"] = 1.6
 		# (long without a beat, he remembers what he is)
-		if D.look < 3 and _beat_in < (-11.0 if D.look == 1 else -7.0):
+		if D.look < 3 and _beat_in < (-5.0 if D.look == 1 else -3.5):
 			pool["beat"] = 3.0
 	else:
 		if D.look < 3 and _beat_in <= 0.0:
@@ -390,7 +453,7 @@ func _runs(d: Vector2) -> float:
 func _begin(m: String) -> void:
 	_want = ""
 	_last = m
-	_rest = RESTS[D.look]
+	_rest = RESTS[D.look] if m != "pound" else 1.0
 	_club = Vector2.INF
 	_took = false
 	D.still = false
@@ -400,7 +463,7 @@ func _begin(m: String) -> void:
 	var s: int = D.side_to(hero.world - D.world, m if m != "charge" else "gather")
 	match m:
 		"charge":
-			D.play("gather", s, "charge")
+			D.play("gather", s if _run_side == NONE else _run_side, "charge")
 			_charge_in = 11.0 if D.look == 1 else 8.0
 			_struck_in_charge = false
 			_aim_run()
@@ -423,6 +486,9 @@ func _begin(m: String) -> void:
 		"pound":
 			_stamp_in = 2.0
 			_threat(m, 40.0 / 30.0 / D.rate, func(p: Vector2) -> bool: return _tiles(p, 52, 0) < 2.8 or p.distance_to(_lands("pound", 40)) < 1.9 or _tiles(p, 8, 0) < 1.7)
+		"smash":
+			# (what he will not do again without a drum is let go of first)
+			Drummer.keep(2, ["idle", "walk", "sweep", "gather", "charge", "slide", "smash"])
 		"beat":
 			_beat_in = BEATS[D.look] + 2.4 / D.rate
 	D.play(m, s)
@@ -439,6 +505,8 @@ func _threat(what: String, secs: float, f: Callable, lasts := 0.12) -> void:
 
 func _aim_run() -> void:
 	var u: Vector2 = D.way(1, 0).normalized()
+	if _run_side != NONE:
+		return
 	D.veer = clampf(u.angle_to((hero.world - D.world).normalized()), -0.3, 0.3)
 
 
@@ -475,7 +543,8 @@ func _aim(dt: float) -> void:
 		"slide":
 			# (and from there he drums)
 			D.rate = 1.0
-			_beat_in = 0.0
+			_beat_in = -6.0
+			_run_side = NONE
 			return
 	if need.length() > 0.05:
 		var s := need.limit_length(pace * dt * D.rate)
@@ -620,6 +689,10 @@ func _body() -> void:
 	boss.face = D.way(1, 0).normalized()
 	if boss.state == "sleep":
 		boss.state = "chase"
+	# (and the rank behind the hero does not let him by)
+	var off: Vector2 = hero.world - at
+	if off.length() > SHUT and hero.held <= 0.0:
+		hero._slide(-off.normalized() * minf(0.4, off.length() - SHUT))
 	# (his legs are in the way)
 	if D.move in ["idle", "walk", "beat", "sweep", "slam", "lift"] and hero._act != "lunge" and hero.held <= 0.0:
 		for q in [[32, 18], [22, -18], [-38, 17], [-50, -16]]:
@@ -649,6 +722,9 @@ func _camera(dt: float, far: float) -> void:
 	var mid: Vector2 = hero.position.lerp(beast, 0.55 if state != "frozen" else 0.5 * smoothstep(22.0, 12.0, far))
 	var half: Vector2 = get_viewport_rect().size / 2.0 / _zoom
 	mid = hero.position + (mid - hero.position).clamp(-half + Vector2(230, 190), half - Vector2(230, 120))
+	# (his club at its highest is in the picture too, as long as the hero is)
+	if state != "frozen":
+		mid.y = maxf(minf(mid.y, D.position.y - float(TALL.get(D.move, 390.0)) + half.y - 24.0), hero.position.y - half.y + 112.0)
 	if _focus == Vector2.INF:
 		_focus = hero.position
 	_focus = _focus.lerp(mid, 1.0 - exp(-dt * 4.0))
@@ -696,10 +772,10 @@ func _place_for(m, stride: float) -> Vector2:
 	var d: Vector2 = m.world - h
 	var close := others.filter(func(q): return q.distance_to(h) < 3.05).size()
 	var free := func(p: Vector2) -> bool: return _stands_free(p, 0.3) and others.all(func(q): return q.distance_to(p) >= APART)
-	if d.length() < 2.55 and free.call(m.world):
+	if d.length() < 2.55 and close < NEAR and free.call(m.world):
 		return m.world
 	var beast: Vector2 = D.world - h
-	if close < (6 if D.look == 1 else NEAR) and d.length() < stride + SPEAR:
+	if close < 6 and d.length() < stride + SPEAR:
 		var best := Vector2.INF
 		for k in 24:
 			var u := d.normalized().rotated((k + 1) / 2 * 0.2618 * (1.0 if k % 2 == 0 else -1.0))
@@ -711,12 +787,14 @@ func _place_for(m, stride: float) -> Vector2:
 				break
 		if best != Vector2.INF:
 			return best
-	var far := maxf(3.3, d.length() - stride)
+	# (those who wait stand wider)
+	var wide := func(p: Vector2) -> bool: return _stands_free(p, 0.3) and others.all(func(q): return q.distance_to(p) >= (2.1 if q.distance_to(h) > 3.05 else APART))
+	var far := maxf(3.5 if D.look < 3 else 4.6, d.length() - stride)
 	for k in 13:
 		var u := d.normalized().rotated((k + 1) / 2 * 0.16 * (1.0 if k % 2 == 0 else -1.0))
 		for more in [0.0, 1.2]:
 			var p: Vector2 = h + u * (far + more)
-			if p.distance_to(m.world) <= stride + 0.8 and free.call(p):
+			if p.distance_to(m.world) <= stride + 0.8 and wide.call(p):
 				return p
 	return m.world
 
@@ -752,7 +830,7 @@ func lead(s, m, dt: float) -> bool:
 	if q["on"]:
 		# (the last half minute: all awake, and they strike by turns)
 		if can and _turn_of_blow <= 0.0 and not _near_blow(0.75):
-			_turn_of_blow = 0.85
+			_turn_of_blow = 1.5
 			s.start_act(m, s.acts(), 0, hero)
 		return true
 	if can and not q["struck"]:
@@ -786,11 +864,27 @@ func _army(dt: float) -> void:
 			_led.erase(m)
 	men = men.filter(func(m): return is_instance_valid(m) and not m.dead)
 	F.men = men
+	# (whoever is out of his ice and led by nobody is ice again)
+	_stray_t -= dt
+	if _stray_t <= 0.0:
+		_stray_t = 0.3
+		for m in mgr.list:
+			if is_instance_valid(m) and not m.dead and m.kind.begins_with("snow_") and not m.h2.frozen and not _led.has(m):
+				m.h2.led = null
+				m.h2.freeze(m, 1e9)
 	if D.look == 3 and state == "fights":
 		_places_t -= dt
 		if _places_t <= 0.0:
-			_places_t = 0.4
+			_places_t = 0.25
 			_all_awake()
+	# (never a heap: who is one too many gives way, outward)
+	var close := men.filter(func(m): return m.visible and not m.h2.frozen and m.world.distance_to(hero.world) < 3.0)
+	if close.size() > NEAR - 2:
+		close.sort_custom(func(a, b): return a.world.distance_squared_to(hero.world) < b.world.distance_squared_to(hero.world))
+		for m in close.slice(NEAR - 2):
+			if _led.has(m) and m.h2.act == null:
+				_led[m]["to"] = hero.world + (m.world - hero.world).normalized() * 4.4
+				_led[m]["pace"] = 7.0
 	told["near_most"] = maxi(int(told.get("near_most", 0)), men.filter(func(m): return m.visible and not m.h2.frozen and m.world.distance_to(hero.world) < 3.0).size())
 
 
@@ -844,6 +938,7 @@ func beat_is_dead() -> bool:
 		_rest = 1.1
 		return true
 	told["beats"] = int(told.get("beats", 0)) + 1
+	_hushed = 0
 	fill.call_deferred()
 	return false
 

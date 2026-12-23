@@ -11,7 +11,7 @@ const RUNS := 620.0
 const FAR := 900.0
 const STRIDE := 0.5
 ## (all his noises are so much under what is written at each: together they stay under the top)
-const LOUD := -5.0
+const LOUD := -8.0
 
 var snow = null
 ## (his fight, when he fights: drummer_fight.gd; null while he only shows his moves)
@@ -431,6 +431,8 @@ func _fly(dt: float) -> void:
 			q["h"] += q["up"] * dt
 			q["p"] += q["v"] * dt
 			q["a"] += q["w"] * dt
+			# (he comes down on the snow, not in the evening behind it)
+			q["p"].y = maxf(q["p"].y, snow.ridge(q["p"].x) + 26.0)
 			if q["h"] <= 0.0 and q["up"] < 0.0:
 				q["h"] = 0.0
 				q["down"] = true
@@ -472,6 +474,9 @@ func near(p: Vector2, rad: float) -> Array:
 func _furrow_on(D) -> void:
 	var c: Array = D.part("club")
 	var p: Vector2 = D.under(c)
+	# (over the ridge there is no snow to cut)
+	if p.y < snow.ridge(p.x) + 30.0:
+		return
 	if _furrow == null:
 		var n := Polygon2D.new()
 		n.material = _mat(FURROW)
@@ -709,7 +714,9 @@ func beat_of(D, m: String, f: int) -> void:
 					mind.told["cracks"] = n
 					for k in mini(3, n):
 						var a := n * 2.4 + k * 2.1
-						crack(foot + Vector2(cos(a) * 2.0, sin(a)) * (90.0 + 34.0 * n), k % 2, 60.0)
+						var o: Vector2 = foot + Vector2(cos(a) * 2.0, sin(a)) * (90.0 + minf(260.0, 24.0 * n))
+						if o.y > snow.ridge(o.x) + 90.0:
+							crack(o, k % 2, 60.0)
 					mind.fill()
 				say("thunder", -3.0, 0.7)
 		"shake":

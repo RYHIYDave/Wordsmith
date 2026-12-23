@@ -93,8 +93,9 @@ func _stills() -> void:
 	await _snap("7_field")
 
 
+## (the men: the Drummer on the last field is none of them)
 func _men(f: Callable) -> Array:
-	return M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and f.call(m))
+	return M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.kind.begins_with("snow_") and f.call(m))
 
 
 func _rules() -> void:

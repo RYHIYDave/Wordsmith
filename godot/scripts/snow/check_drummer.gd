@@ -59,9 +59,9 @@ const LIST := [
 	["beat", "THE BEAT", "strike 3 pictures, path 3.12 (bar 1.34), body 0.50 (bar 0.24)", [8, 30, 36, 38, 44, 54]],
 	["sweep", "THE SWEEP", "strike 3 pictures, path 1.89 (bar 1.34), body 0.36 (bar 0.24)", [26, 31, 33, 37, 45]],
 	["slam", "THE CLUB COMES DOWN, AND STICKS", "strike 4 pictures, path 3.39 (bar 1.34), body 0.55 (bar 0.24)", [28, 33, 35, 40, 60]],
-	["lift", "THE LIFT", "a throw: 2 pictures, path 2.09, body 0.37 (a kind that has no bar yet)", [18, 30, 37, 42, 52]],
+	["lift", "THE LIFT", "a throw (a kind that has no bar yet)", [12, 30, 46, 54, 80]],
 	["charge", "THE CHARGE", "no card: a run", [30, 44, 56, 66, 84]],
-	["stamp", "THE STAMP", "strike 2 pictures, path 0.85 (bar 1.34: a foot has no further to fall), body 0.72 (bar 0.24)", [14, 30, 35, 40]],
+	["stamp", "THE STAMP", "strike 2 pictures, path 0.85 (excepted: it is his body that falls), body 0.72 (bar 0.24)", [14, 30, 35, 40]],
 	["shake", "AT TWO THIRDS: THE ICE AND THE TOWER GO", "", [20, 27, 33, 44]],
 	["smash", "AT ONE THIRD: HE BREAKS HIS OWN DRUM", "strike 3 pictures, path 3.42 (bar 1.34), body 0.69 (bar 0.24)", [30, 38, 41, 56]],
 	["pound", "FROM THEN ON HE BEATS THE GROUND", "strike 3 pictures, path 3.31 (bar 1.34), body 0.91 (bar 0.24)", [30, 38, 41, 46]],
@@ -71,6 +71,13 @@ const LIST := [
 
 func _set_stage() -> void:
 	S.set_process(false)
+	# (his fight is not for this check: he is shown here by himself)
+	if S.fight != null:
+		S.fight.set_process(false)
+		S.fight.D.visible = false
+		S.fight.D._cast.visible = false
+		S.fight.D.set_process(false)
+		M._monsters.take_off(S.fight.boss)
 	for i in S._shouts:
 		if i["left"] and (i["at"] as Vector2).distance_to(C) < 40.0:
 			i["node"].visible = false
@@ -301,11 +308,11 @@ func _lift(q: Array) -> void:
 		D.look = 1
 		D.side = -45
 		# (he stands where the trunk will close)
-		var at: Array = Drummer.info("lift")["sides"]["-45"][3]["hold"]
+		var at: Array = Drummer.at_frame("lift", -45, 29, "hold")
 		var g := Iso.to_screen(D.way(at[0], at[1]).x, D.way(at[0], at[1]).y)
 		_hero_at(Vector2(-190, 160))
 		_army([Vector2(140, -60) + g] + _ranks([[140, -60, 330], [0, 20, 260], [-190, 160, 150], [-300, 160, 300]], 22)),
-		func(): D.play("lift", -45), 3.0, {33: func(): _jump(Vector2(110, 50))})
+		func(): D.play("lift", -45), 3.6, {47: func(): _jump(Vector2(110, 50))})
 
 
 func _charge(q: Array) -> void:

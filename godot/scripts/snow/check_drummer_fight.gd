@@ -166,6 +166,9 @@ func _fight(film: bool) -> void:
 			var share: float = (float(lb.get("barrier", 0.0)) + float(lb.get("dmg", 0.0))) / whole
 			var who: String = K.hit_by if K.clock - K._hit_at < 0.05 else "?"
 			took += share
+			if who == "?" and int(by.get("?", 0)) < 6:
+				var o = lb.get("by")
+				print("DRUMMER WHOSE at %.1f: %s %s" % [t, str(lb).left(260), "%s led %s frozen %s his %s act %s" % [o.kind, K._led.has(o), o.h2.frozen, o in K.men, o.h2.act] if o != null and is_instance_valid(o) and o.h2 != null and o.h2.get("frozen") != null else str(o)])
 			by[who] = int(by.get(who, 0)) + 1
 			worst[who] = maxf(float(worst.get(who, 0.0)), share)
 			if t - last_t < 0.4:
@@ -184,7 +187,7 @@ func _fight(film: bool) -> void:
 		if not h.alive:
 			break
 		if OS.has_environment("WS_TRACE") and tick % 30 == 0:
-			print("DRUMMER TRACE [%d ms] %.1f %s %s %.0f look %d side %d boss %d%% hero r %s life %d awake %d shown %d frozen %d near %d men %d held %.1f MB" % [Time.get_ticks_msec(), t, K.state, K.D.move, K.D.t, K.D.look, K.D.side, m.life / m.max_life * 100.0 if is_instance_valid(m) else 0, K.rel(h.world).round(), h.life, K._led.size(), K.men.filter(func(q): return is_instance_valid(q) and q.visible).size(), K.men.filter(func(q): return is_instance_valid(q) and q.h2.frozen).size(), K.men.filter(func(q): return is_instance_valid(q) and q.visible and q.world.distance_to(h.world) < 3.0).size(), K.men.size(), Drummer.bytes_held() / 1048576.0])
+			print("DRUMMER TRACE [%d ms] %.1f %s %s %.0f look %d side %d boss %d%% hero at %s r %s life %d awake %d shown %d frozen %d near %d men %d held %.1f MB" % [Time.get_ticks_msec(), t, K.state, K.D.move, K.D.t, K.D.look, K.D.side, m.life / m.max_life * 100.0 if is_instance_valid(m) else 0, h.world.round(), K.rel(h.world).round(), h.life, K._led.size(), K.men.filter(func(q): return is_instance_valid(q) and q.visible).size(), K.men.filter(func(q): return is_instance_valid(q) and q.h2.frozen).size(), K.men.filter(func(q): return is_instance_valid(q) and q.visible and q.world.distance_to(h.world) < 3.0).size(), K.men.size(), Drummer.bytes_held() / 1048576.0])
 		_hands(good, reach, t, last_evade)
 		if h.auto_lunge != Vector2.INF:
 			last_evade = t
@@ -227,7 +230,7 @@ func _hands(good: bool, reach: float, t: float, last_evade: float) -> void:
 	var foe = K.boss
 	var near := reach + 1.0
 	for m in K.men:
-		if is_instance_valid(m) and not m.dead and m.visible and not m.h2.frozen and m.world.distance_to(h.world) < (2.2 if good else 1.6):
+		if is_instance_valid(m) and not m.dead and m.visible and not m.h2.frozen and m.world.distance_to(h.world) < (2.2 if good else 1.6) and (K.D.look < 3 or K.boss.world.distance_to(h.world) > reach + 1.6):
 			foe = m
 			near = reach
 			break
