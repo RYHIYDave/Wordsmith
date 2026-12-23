@@ -17,7 +17,7 @@ import { HOT7, IRON7, SLATE7, at3, sq } from './wsboss_anew';
 
 const D = Math.PI / 180, TAU = Math.PI * 2;
 const FIRE7 = ramp7('#4a0c30', '#9a1c34', '#d8441c', '#ff7c18', '#ffb038', '#ffe07a', '#fffbe0'), SLAG7 = ramp7('#120c28', '#241834', '#3c2840', '#5a3c48', '#80564e', '#ac7c60', '#dcb088');
-const REDHOT7 = ramp7('#240a2a', '#4c0e30', '#82142e', '#bc2430', '#ee4a36', '#ff8c50', '#ffd89a'), ICE7 = ramp7('#1a2458', '#2a4488', '#4474bc', '#74a8e2', '#aed2f2', '#dceefa', '#ffffff');
+const REDHOT7 = ramp7('#0c0610', '#2c0a14', '#6c1414', '#c43410', '#ff7a1c', '#ffc050', '#fff2c0'), ICE7 = ramp7('#1a2458', '#2a4488', '#4474bc', '#74a8e2', '#aed2f2', '#dceefa', '#ffffff');
 const BOLT7 = ramp7('#a01a60', '#e83a80', '#ff7a5a', '#ffc02a', '#ffe848', '#fff8a8', '#ffffff'), GAS7 = ramp7('#1c2a30', '#304434', '#4c6434', '#728a34', '#9cb040', '#c4d060', '#e8ec9a'), POIS7 = ramp7('#142a08', '#2c5410', '#52881a', '#8ec422', '#bae434', '#def674', '#f8ffc4');
 const BARK7 = ramp7('#0e0c24', '#1c1a34', '#322e40', '#4e4a4a', '#70705a', '#9a9c78', '#cccca8'), GONE7 = ramp7('#2a2a3c', '#3e3e4e', '#565662', '#72727a', '#909096', '#b0b0b2', '#d0d0ce');
 
@@ -63,20 +63,23 @@ function hammer(t: number): Thing {
   if (hm.formed <= 0 || hm.gone >= 1) return painted(b, null);
   const k = 1 - hm.swing / -165, up = 128 + 5 * Math.sin(t * 3.1), sc = (0.35 + 0.65 * sm(hm.formed)) * (1 - 0.6 * hm.gone), c: V3 = [0, 0, up + (25 - up) * k], a = (1 - k) * 2.5 * Math.sin(t * 23) * D;
   const X0 = norm([1, 0.55, 0] as V3), Y = norm([-0.55, 1, 0] as V3), X = add(mul(X0, Math.cos(a)), [0, 0, Math.sin(a)] as V3), Z = cross(X, Y), P = (x: number, y: number, z: number): V3 => at3(at3(c, X, x * sc), Y, y * sc, Z, z * sc);
-  const heat = 0.5 + 0.5 * Math.sin(t * 9), red = b.stuff({ ramp: REDHOT7, gain: 1.5, lift: 0.04, edge: true, whole: 6, paint: (u, v) => (hash(Math.floor(u * 7), Math.floor(v * 24), 65) < 0.12 ? -1 : 0) }), iron = b.stuff({ ramp: IRON7, gain: 1.6, lift: -0.02, edge: true, gloss: 0.93 }), hot = hotOf(b, HOT7, 0.32 + 0.12 * heat);
+  // (GLOWING IRON: white gold in its middle, red toward its corners, and black where it has cooled, in broken plates of scale that come off it as it hangs)
+  const heat = 0.5 + 0.5 * Math.sin(t * 9), SEV = seven(b, REDHOT7), sm1 = (x: number, y: number, s: number): number => { const i = Math.floor(x), j = Math.floor(y), a = x - i, e = y - j, A = a * a * (3 - 2 * a), E = e * e * (3 - 2 * e), h = (p: number, q: number): number => hash(p, q, s); return (h(i, j) * (1 - A) + h(i + 1, j) * A) * (1 - E) + (h(i, j + 1) * (1 - A) + h(i + 1, j + 1) * A) * E; }, scaleAt = (u: number, v: number): number => 0.62 * sm1(u * 9 + v * 4, v * 13 - u * 3, 65) + 0.38 * sm1(u * 22, v * 34 + u * 9, 67);
+  const red = b.stuff({ ramp: REDHOT7, gain: 0.7, lift: 0.1, takes: 0, glows: true, paint: (u, v, tone) => { const q = scaleAt(u, v), edgeU = Math.abs(u - 0.5) * 2, cool = 0.2 + 0.42 * edgeU ** 2; return q < cool ? [SEV[q > cool - 0.05 ? 1 : 0], q > cool - 0.05 ? 1 : 0] : q < cool + 0.07 ? [SEV[3], 3] : Math.max(-2, Math.min(1, Math.round(1.2 - 2 * edgeU + 0.6 * heat))); } }), iron = b.stuff({ ramp: IRON7, gain: 1.6, lift: -0.08, edge: true, gloss: 0.94 }), hot = hotOf(b, REDHOT7, 0.4);
   // (its head: a sledge's, eight-sided, drawn in at the cheeks, the two faces spread by use)
   const R = (x: number, r: number, h: number): V3[] => [[1, 0.5], [0.5, 1], [-0.5, 1], [-1, 0.5], [-1, -0.5], [-0.5, -1], [0.5, -1], [1, -0.5]].map(([y, z]) => P(x, y * r, z * h));
-  b.loft('ham', red, [R(-37, 20, 22), R(-34, 24, 26), R(-24, 23, 25), R(-14, 19, 21), R(14, 19, 21), R(24, 23, 25), R(34, 24, 26), R(37, 20, 22)], { cap: [true, true], dk: (i, j) => (i === 0 || i === 6 ? 0.07 : 0) + (j % 2 ? -0.05 : 0.03) });
-  for (const x of [-21, 21]) b.loft(`ham${x}`, iron, [R(x - 5, 24, 26), R(x + 5, 24, 26)], { cap: [true, true] });
+  b.loft('ham', red, [R(-41, 19, 20), R(-38, 24, 25), R(-30, 25, 26), R(-17, 17, 19), R(-9, 19, 21), R(9, 19, 21), R(17, 17, 19), R(30, 25, 26), R(38, 24, 25), R(41, 19, 20)], { cap: [true, true], dk: (i, j) => (i === 0 || i === 8 ? 0.07 : 0) + (j % 2 ? -0.05 : 0.03) });
   // (the haft: up out of its eye, bound in iron, a ring at its end)
   b.loft('hamhaft', iron, along([{ p: P(0, 0, 18), x: 6.4 * sc, y: 6.4 * sc }, { p: P(0, 0, 30), x: 5.0 * sc, y: 5.0 * sc }, { p: P(0, 0, 76), x: 4.4 * sc, y: 4.4 * sc }], X, 8), { cap: [true, true], dk: (_i, j) => (j % 2 ? -0.05 : 0.03) });
-  for (const z of [36, 50, 64]) b.loft(`hamband${z}`, red, along([{ p: P(0, 0, z), x: 5.8 * sc, y: 5.8 * sc }, { p: P(0, 0, z + 4), x: 5.8 * sc, y: 5.8 * sc }], X, 8), { cap: [true, true] });
+  for (const z of [36, 50, 64]) b.loft(`hamband${z}`, iron, along([{ p: P(0, 0, z), x: 5.8 * sc, y: 5.8 * sc }, { p: P(0, 0, z + 4), x: 5.8 * sc, y: 5.8 * sc }], X, 8), { cap: [true, true] });
   b.ball('hamend', iron, P(0, 0, 80), mul(X, 7.6 * sc), mul(Y, 7.6 * sc), mul(Z, 6.6 * sc), 4, 8);
   // (cracked, and burning in the cracks: on each side that is seen)
   const crack = (f: (x: number, z: number) => V3, n: V3, L: readonly (readonly [number, number])[], w: number): void => { for (let i = 0; i + 1 < L.length; i++) { const p = f(L[i][0], L[i][1]), e = f(L[i + 1][0], L[i + 1][1]), s = mul(norm(cross(sub(e, p), n)), w * sc * (1 - 0.12 * i)); b.quad('hamcrack', hot, add(p, s), add(e, s), sub(e, s), sub(p, s)); } };
   for (const [q, n] of [[1, Y], [-1, mul(Y, -1)]] as const) { const f = (x: number, z: number): V3 => P(x, q * 21.4, z); crack(f, n, [[-13, 6], [-6, 2], [-1, 7], [5, -1], [12, 3]], 1.5); crack(f, n, [[5, -1], [2, -9], [7, -14]], 1.2); crack(f, n, [[-6, 2], [-9, -8]], 1.1); }
   crack((x, z) => P(x, z, 22.6), Z, [[-13, -4], [-7, 2], [6, 6], [13, 1]], 1.4);
-  for (const q of [1, -1]) crack((x, z) => P(q * 38, x, z), X, [[-12, 9], [-3, 2], [2, 8], [10, -4], [4, -13]], 1.6);
+  for (const q of [1, -1]) crack((x, z) => P(q * 42, x, z), X, [[-12, 9], [-3, 2], [2, 8], [10, -4], [4, -13]], 1.6);
+  // (its scale flaking off: black plates, their undersides still red, turning as they fall)
+  for (let i = 0; i < 13; i++) { const u = (t * (0.8 + 0.5 * hash(i, 1, 68)) + hash(i, 2, 68)) % 1, a = hash(i, 3, 68) * TAU, o: V3 = [Math.cos(a) * (30 + 9 * u), Math.sin(a) * (30 + 9 * u), 16 - 70 * u * u], q = add(c, mul(o, sc)), sp = t * 9 + i * 2, d: V3 = [Math.cos(sp), Math.sin(sp) * 0.6, Math.sin(sp) * 0.8], e: V3 = [-Math.sin(sp * 0.7), Math.cos(sp * 0.7), 0.3], z = (6.4 - 3 * u) * sc * (0.6 + 0.6 * hash(i, 4, 68)); if (q[2] > 1 && z > 0.6) b.quad(`flake${i}`, SEV[u < 0.35 ? 3 : u < 0.6 ? 2 : i % 3 ? 0 : 1], at3(q, d, z), at3(q, e, z * 0.7), at3(q, d, -z), at3(q, e, -z * 0.7)); }
   b.glows.push({ a: P(-14, -26, 0), b: P(14, -26, 0), r: 14 * sc, k: 0.35 }); b.fire = HOT7;
   // (forming, and breaking: splinters of its own iron)
   const go = Math.max(1 - hm.formed, hm.gone);

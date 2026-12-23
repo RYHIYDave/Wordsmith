@@ -49,7 +49,7 @@ static func shows(m, list: String, i: int) -> void:
 	if not mine:
 		if has:
 			s.material = null
-		for n in ["his_shade", "shade"]:
+		for n in ["his_shade", "shade", "fire_pool"]:
 			var c = s.get_node_or_null(n)
 			if c != null:
 				c.visible = false
@@ -59,6 +59,7 @@ static func shows(m, list: String, i: int) -> void:
 	var to: float = FOOT if list in ON_FOOT or (list == "fall" and i > 40) else SADDLE + float(HIGH.get(list, 0.0))
 	s.set_meta("top", lerpf(top(s), to, 0.16))
 	_shadow(s)
+	_pool(m, s, list, i)
 	_his_shade(m, s, list, i)
 
 
@@ -76,6 +77,55 @@ static func _shadow(s: Sprite2D) -> void:
 	sh.texture = s.texture
 	sh.offset = s.offset
 	sh.transform = Transform2D(Vector2(1.0, 0.0), Vector2(-0.5, 0.26), Vector2.ZERO)
+
+
+## THE FIRE'S LIGHT ON THE FLOOR under his stone: five torn steps from gold to deep red, laid on the flags; less of it the higher the stone is held.
+const POOL := """
+shader_type canvas_item;
+render_mode blend_add;
+uniform float strong = 0.8;
+varying vec2 at;
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+float h(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }
+void fragment() {
+	vec2 q = (UV - 0.5) * 2.0;
+	float d = length(q) + 0.16 * (h(at / vec2(5.0, 2.0)) - 0.5) + 0.1 * (h(at / vec2(13.0, 5.0)) - 0.5) + 0.02 * sin(TIME * 9.0);
+	float e = floor((1.0 - d) * 5.6 * (0.75 + 0.25 * strong));
+	if (e < 1.0) discard;
+	vec3 c = e < 2.0 ? vec3(0.17, 0.02, 0.03) : e < 3.0 ? vec3(0.32, 0.06, 0.03) : e < 4.0 ? vec3(0.5, 0.16, 0.04) : e < 5.0 ? vec3(0.66, 0.31, 0.08) : vec3(0.8, 0.5, 0.18);
+	COLOR = vec4(c * strong, 1.0);
+}
+"""
+static var _pools: ShaderMaterial = null
+
+
+static func _pool(m, s: Sprite2D, list: String, i: int) -> void:
+	var g = s.get_node_or_null("fire_pool")
+	var all := bones("stone_" + list)
+	if all.is_empty() or (list == "death" and i > 40):
+		if g != null:
+			g.visible = false
+		return
+	if g == null:
+		if _pools == null:
+			_pools = ShaderMaterial.new()
+			_pools.shader = Shader.new()
+			_pools.shader.code = POOL
+		g = Polygon2D.new()
+		g.name = "fire_pool"
+		g.polygon = PackedVector2Array([Vector2(-150, -75), Vector2(150, -75), Vector2(150, 75), Vector2(-150, 75)])
+		g.uv = PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
+		g.show_behind_parent = true
+		var im := Image.create(1, 1, false, Image.FORMAT_L8)
+		im.fill(Color.WHITE)
+		g.texture = ImageTexture.create_from_image(im)
+		g.material = _pools
+		s.add_child(g)
+		s.move_child(g, 0)
+	var q: Array = all[mini(i, all.size() - 1)]
+	g.visible = true
+	g.position = spun(Vector3(q[0], q[1], 0.0), m)
+	g.scale = Vector2.ONE * clampf(0.86 - 0.0016 * float(q[2]), 0.56, 0.84)
 
 
 static var _shade: ShaderMaterial = null
@@ -200,7 +250,7 @@ static var _bones := {}
 static func bones(move: String) -> Array:
 	if _bones.is_empty():
 		_bones = JSON.parse_string(FileAccess.get_file_as_string("res://assets/act3/wsboss_anew_bones.json"))
-	return _bones[move]
+	return _bones.get(move, [])
 
 
 # --- his entrance (boss_cines/wsboss.gd): the same scene on the greater pair, seen so much further off (tools/wsboss_anew_scene_bake.ts) ---

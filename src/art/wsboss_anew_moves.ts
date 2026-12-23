@@ -86,10 +86,10 @@ export const seatAt = (B: BoarN): { at: V3; f: V3; l: V3; u: V3 } => ({ at: boar
 
 // === HIM ==================================================================================================================================================
 /** Broad, old, heavy in the shoulder and the forearm; a head and more over the knight when he stands. */
-export const WN_BODY: Build = { ...buildOf(73, 0.98, { shoulders: 1.24, chest: 1.24, depth: 1.3, waist: 1.02, hips: 1.0, legs: 1.05, arms: 1.06, trunk: 1.0, limbs: 1.18 }), pad: 0.6, neck: 7.4 };
+export const WN_BODY: Build = { ...buildOf(73, 1.16, { shoulders: 1.62, chest: 1.42, depth: 1.36, waist: 1.12, hips: 1.02, legs: 1.1, arms: 1.12, trunk: 1.0, limbs: 1.3 }), pad: 0.6, neck: 7.4 };
 const B0 = WN_BODY;
 /** The tongs, from butt to the middle of the stone in their jaw. */
-export const TONGS = 94;
+export const TONGS = 84;
 const PELVIS0 = solve(B0, { ...standing(B0) } as never).pelvis[2];
 
 /** All that a pose of his says. Hands from their own shoulders, along his own forward, left and up. */
@@ -106,20 +106,20 @@ const FIELDS = ['px', 'py', 'pz', 'yaw', 'pitch', 'roll', 'twist', 'bend', 'hunc
 const mixP = (a: Pose, b: Partial<Pose>, k: number): Pose => { const o = { ...a } as Pose; for (const f of FIELDS) if (b[f] !== undefined) o[f] = a[f] + ((b[f] as number) - a[f]) * k; return o; };
 
 // --- IN THE SADDLE -----------------------------------------------------------------------------------------------------------------------------------------
-export interface Cast { raise: number; hammer: number; write: number; stroke: number }
+export interface Cast { raise: number; hammer: number; write: number; stroke: number; /** The tongs levelled along its neck (the charge). */ lance?: number }
 /** What he does in the saddle over the boar's own move: his feet are its stirrups'. */
 export function rider(B: BoarN, t: number, c: Cast): Pose {
-  const q = seatAt(B), P = B.P, lean = P.ride?.lean ?? 0, brace = P.ride?.brace ?? 0, a = (t / WS_STAND_LONG) * TAU, r = c.raise * (1 - Math.min(1, c.hammer)), h = c.hammer, w = c.write;
+  const q = seatAt(B), P = B.P, lean = P.ride?.lean ?? 0, brace = P.ride?.brace ?? 0, a = (t / WS_STAND_LONG) * TAU, r = c.raise * (1 - Math.min(1, c.hammer)), h = c.hammer, w = c.write, la = c.lance ?? 0, up = Math.max(r, Math.min(1, h)), rest = 1 - up;
   const at = add(q.at, add(mul(q.u, 3.4 + 7 * r - 1.5 * h), mul(q.f, 5 * h - 2.5 * r)));
   const foot = (y: number): V3 => add(add(add(q.at, mul(q.f, 1.5)), mul(q.l, y * BS)), [0, 0, -12.6 * BS]);
   const L = foot(12.6), R = foot(-12.6);
   return {
     px: at[0] + 0.8 * Math.sin(a + 0.9), py: at[1], pz: at[2] - PELVIS0 + 0.7 * Math.sin(a * 3), yaw: P.yaw, roll: 0.5 * P.roll,
-    pitch: 4 + 0.6 * lean - 0.55 * brace - 0.5 * P.pitch - 10 * r + 14 * h, twist: 4 + 2 * Math.sin(a + 0.5) - 26 * r + 22 * h + 8 * w, bend: 13 + 0.8 * lean - 0.6 * brace - 26 * r + 24 * h - 5 * w,
-    hunch: 17 + 2 * Math.sin(a * 3) + 0.35 * lean - 16 * r + 4 * h, faceTurn: 6 * Math.sin(a), faceUp: 0 + 0.5 * lean + 0.3 * brace + 15 * r - 4 * h, faceTilt: 3 + 3 * Math.sin(a * 2),
-    rx: 15 - 19 * r + 6 * h + 0.2 * lean, ry: -9 + 3 * r + 5 * h, rz: -3 + 0.6 * Math.sin(a * 3) + 25 * r - 6 * h, re: 22 + 20 * r,
+    pitch: 11 * rest + 4 + 9 * la + 0.6 * lean - 0.55 * brace - 0.5 * P.pitch - 10 * r + 14 * h, twist: 4 + 2 * Math.sin(a + 0.5) - 26 * r + 22 * h + 8 * w, bend: 13 + 4 * rest + 0.8 * lean - 0.6 * brace - 26 * r + 24 * h - 5 * w,
+    hunch: 17 - 11 * rest + 2 * Math.sin(a * 3) + 0.35 * lean - 16 * r + 4 * h, faceTurn: 6 * Math.sin(a), faceUp: 17 * rest + 8 * la + 0.5 * lean + 0.3 * brace + 15 * r - 4 * h, faceTilt: 3 + 3 * Math.sin(a * 2),
+    rx: 15 - 19 * r + 6 * h + 0.2 * lean - 6 * la, ry: -9 + 3 * r + 5 * h + 3 * rest * (1 - la) - 3 * la, rz: -3 - 6 * rest - 6 * la + 0.6 * Math.sin(a * 3) + 25 * r - 6 * h, re: 22 + 20 * r,
     lx: 13 + 2 * w + 3 * w * Math.sin(c.stroke), ly: -1 + 5 * w + 3 * w * Math.cos(c.stroke), lz: -13 + 17 * w + 3 * w * Math.sin(c.stroke * 2) + 0.5 * Math.sin(a * 3), le: 6,
-    both: clamp(1.6 * Math.max(r, Math.min(1, h)) - 0.3) * (1 - w), tilt: 5 + 0.35 * lean - 0.8 * brace - 42 * r + 94 * h, out: 9 - 7 * Math.max(r, h), low: 38 - 3 * Math.max(r, h), plant: 0, floor: 0,
+    both: clamp(1.6 * Math.max(r, Math.min(1, h)) - 0.3) * (1 - w), tilt: 5 - 71 * rest * (1 - la) + 82 * la + 0.35 * lean - 0.8 * brace - 42 * r + 94 * h, out: 9 + 14 * rest - 14 * la - 7 * up, low: 30 - 2 * rest * (1 - la), plant: 0, floor: 0,
     lfx: L[0], lfy: L[1], lfz: L[2], lfp: 6, lk: 50 + P.yaw, lft: 14 + P.yaw, rfx: R[0], rfy: R[1], rfz: R[2], rfp: 6, rk: -50 + P.yaw, rft: -14 + P.yaw,
   };
 }
@@ -135,15 +135,15 @@ function castAt(list: string, t: number, P: BoarPose): Cast {
 
 // --- ON FOOT ------------------------------------------------------------------------------------------------------------------------------------------------
 const TALL: Pose = {
-  px: 0, py: 0, pz: -0.6, yaw: 0, pitch: 0, roll: 0, twist: 8, bend: -4, hunch: -3, faceTurn: 0, faceUp: 5, faceTilt: 0, rx: 14, ry: -14, rz: -5, re: 26, lx: 10, ly: 7, lz: -13, le: -20, both: 0,
-  tilt: 4, out: 17, low: 40, plant: 1, floor: 0, lfx: 7, lfy: 7, lfz: 0, lfp: 0, rfx: -7, rfy: -7.5, rfz: 0, rfp: 0, lk: 14, rk: -18, lft: 14, rft: -22,
+  px: 0, py: 0, pz: -2.4, yaw: 0, pitch: 0, roll: 0, twist: 10, bend: -2, hunch: -2, faceTurn: 4, faceUp: 0, faceTilt: 0, rx: 2, ry: -8, rz: -27, re: 10, lx: 5, ly: 10, lz: -25, le: 14, both: 0,
+  tilt: -50, out: 24, low: 27, plant: 0, floor: 0, lfx: 9, lfy: 13, lfz: 0, lfp: 0, rfx: -9, rfy: -14, rfz: 0, rfp: 0, lk: 14, rk: -18, lft: 14, rft: -22,
 };
 const WRITE: Partial<Pose> = { pitch: 3, bend: 5, twist: -14, faceUp: 3, lx: 17, ly: 2, lz: 3, le: 0 };
 /** All of him drawn back behind the blow: up on his toes and off them, the stone hanging behind his back. */
 const COCKED: Partial<Pose> = { px: -7, pz: 8, pitch: -15, bend: -27, twist: -20, hunch: -4, faceUp: 22, rx: -9, ry: -2, rz: 20, re: 46, both: 1, tilt: -68, out: 0, low: 34, plant: 0, floor: 0, lfx: 5, lfz: 7, lfp: 34, rfx: -9, rfz: 4, rfp: 40, lk: 10, rk: -12 };
 /** Struck: a long stride forward, bent double over it, both arms straight, the stone in the floor. */
 const STRUCK: Partial<Pose> = { px: 17, pz: -14, pitch: 27, bend: 33, twist: 10, hunch: 12, faceUp: 22, rx: 21, ry: 3, rz: -12, re: 6, both: 1, tilt: 108, out: 0, low: 34, plant: 0, floor: 1, lfx: 27, lfy: 8, lfz: 0, lfp: 0, rfx: -10, rfy: -9, rfz: 0, rfp: 26, lk: 10, rk: -14 };
-const SAGGED: Partial<Pose> = { px: 3, pz: -6, pitch: 20, bend: 24, twist: 0, hunch: 22, faceUp: -20, faceTilt: 8, rx: 15, ry: 5, rz: 0, re: 20, both: 1, tilt: 7, out: -2, low: 44, plant: 1, lk: 20, rk: -20 };
+const SAGGED: Partial<Pose> = { px: 3, pz: -6, pitch: 20, bend: 24, twist: 0, hunch: 22, faceUp: -20, faceTilt: 8, rx: 15, ry: 5, rz: 0, re: 20, both: 1, tilt: -20, out: 14, low: 30, plant: 0, lk: 20, rk: -20 };
 /** A smith's blow over the head, landing at `hit`: from `up0` to `up1` drawn up, two frames down, driven on, dragged back by `back`. */
 function smithBlow(p: Pose, t: number, up0: number, up1: number, hit: number, back: number): Pose {
   let o = mixP(p, COCKED, sm((t - up0) / (up1 - up0)));
@@ -324,7 +324,7 @@ export function momentAt(m: WnMove, t0: number): Moment7 {
     const p = fallPose(t, B), dx = (fallCarry(FALL.long) - fallCarry(t)) * WS_TILE;
     return { ...boned(p, t, t > FELL.off, dx), boar: (P.crumble ?? 0) < 1 ? B : null, yaw: p.yaw };
   }
-  const p = rider(B, t, castAt(m.name, t, P));
+  const p = rider(B, t, { ...castAt(m.name, t, P), lance: m.name === 'charge' ? sm((t - 0.16) / 0.42) * (1 - sm((t - (CHARGE.long - 0.5)) / 0.45)) : 0 });
   return { ...boned(p, t, false, 0), boar: B, yaw: p.yaw };
 }
 
@@ -343,7 +343,7 @@ export function lockRoot(s: Skeleton, i: number): { at: V3; out: V3 } {
 }
 export const plaitRoot = (s: Skeleton): V3 => { const [f, l, u] = s.face, r = B0.headR; return add(s.head, add(mul(f, r[0] * 0.86), add(mul(l, r[1] * 0.42), mul(u, -r[2] * 1.12)))); };
 export function apronRoot(s: Skeleton, i: number): { at: V3; out: V3 } {
-  const a = (-78 + (i / (APRON - 1)) * 156) * D, [f, l, u] = s.hips, o = add(mul(f, Math.cos(a) * (B0.waistDeep + 1.6)), mul(l, Math.sin(a) * (B0.waistHalf + 1.6)));
+  const a = (-31 + (i / (APRON - 1)) * 62) * D, [f, l, u] = s.hips, o = add(mul(f, Math.cos(a) * (B0.waistDeep + 1.6)), mul(l, Math.sin(a) * (B0.waistHalf + 1.6)));
   return { at: add(add(s.pelvis, mul(u, 4.4)), o), out: norm(o) };
 }
 const KEPT = new Map<string, Hung[]>();
@@ -354,7 +354,7 @@ export function hungOf(m: WnMove): Hung[] {
   const dt = 1 / 120, lead = m.loop ? m.long : 1.2, out: Hung[] = [], s0 = momentAt(m, 0);
   const mk = (at: V3, way: V3, n: number, link: number): Chain => ({ p: Array.from({ length: n }, (_, i) => add(at, mul(way, i * link))), v: Array.from({ length: n }, () => [0, 0, 0] as V3), link });
   const rags = RAG_LONG.map((L, i) => mk(ragRoot(s0.s, i).at, [-0.2, 0, -0.98], RAG_N, L / (RAG_N - 1))), locks = Array.from({ length: LOCKS }, (_, i) => mk(lockRoot(s0.s, i).at, [-0.2, 0, -0.98], LOCK_N, (17 + 4 * ((i * 3) % 4)) / (LOCK_N - 1)));
-  const plait = mk(plaitRoot(s0.s), [0.2, 0, -0.98], PLAIT_N, 3.5), apron = Array.from({ length: APRON }, (_, i) => mk(apronRoot(s0.s, i).at, [0.1, 0, -0.99], APRON_N, (20 + 3 * ((i * 5) % 3)) / (APRON_N - 1))), stone = mk(add(s0.s.neck, [6, 0, -4]), [0, 0, -1], 4, 2.6);
+  const plait = mk(plaitRoot(s0.s), [0.2, 0, -0.98], PLAIT_N, 3.5), apron = Array.from({ length: APRON }, (_, i) => mk(apronRoot(s0.s, i).at, [0.1, 0, -0.99], APRON_N, (21 + 4 * ((i * 5) % 3)) / (APRON_N - 1))), stone = mk(add(s0.s.neck, [6, 0, -4]), [0, 0, -1], 4, 2.6);
   let next = 0;
   const cap = (v: V3, most: number): V3 => { const L = len(v); return L > most ? mul(v, most / L) : v; }, steps = Math.round((lead + m.long) / dt) + 6;
   for (let n = 0; n <= steps && out.length < m.n; n++) {
@@ -374,8 +374,8 @@ export function hungOf(m: WnMove): Hung[] {
     { const root = W(plaitRoot(s)); chain(plait, root, 640, 3.2, trunk, (k) => [add(root, mul(norm(add(mul(s.face[0], 0.35), [0, 0, -1])), k * plait.link)), 0.01]); }
     apron.forEach((c, i) => { const r = apronRoot(s, i), root = W(r.at), way = norm(add(mul(r.out, 0.3), [0, 0, -1])); chain(c, root, 620, 4.0, [...legs, ...beast], (k) => [add(root, mul(way, k * c.link)), 0.05]); });
     // (its strips side by side, never further apart than the leather is wide)
-    for (let k = 1; k < APRON_N; k++) for (let i = 0; i + 1 < APRON; i++) { const a = apron[i].p[k], b = apron[i + 1].p[k], d = sub(b, a), L = len(d) || 1, most = 4.6 + 0.4 * k; if (L > most) { const e = mul(d, (0.4 * (L - most)) / L); apron[i].p[k] = add(a, e); apron[i + 1].p[k] = sub(b, e); } }
-    { const root = W(add(s.neck, add(mul(cf, B0.ribDeep * 0.72), add(mul(cl, -2.6), mul(s.chest[2], -5))))); chain(stone, root, 640, 3.0, trunk, () => null); }
+    for (let k = 1; k < APRON_N; k++) for (let i = 0; i + 1 < APRON; i++) { const a = apron[i].p[k], b = apron[i + 1].p[k], d = sub(b, a), L = len(d) || 1, most = 2.4 + 0.25 * k; if (L > most) { const e = mul(d, (0.4 * (L - most)) / L); apron[i].p[k] = add(a, e); apron[i + 1].p[k] = sub(b, e); } }
+    { const root = W(add(s.pelvis, add(mul(s.hips[0], B0.waistDeep * 0.7), add(mul(s.hips[1], B0.waistHalf + 2.4), mul(s.hips[2], 2))))); chain(stone, root, 640, 3.0, trunk, () => null); }
     if (t >= next / m.fps - 1e-9 && t >= -1e-9) {
       const bk = (p: V3): V3 => [p[0] - X, p[1], p[2]], all = (cs: Chain[]): V3[][] => cs.map((c) => c.p.map(bk));
       out.push({ rags: all(rags), locks: all(locks), plait: plait.p.map(bk), apron: all(apron), stone: stone.p.map(bk) });

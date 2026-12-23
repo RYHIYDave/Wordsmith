@@ -64,7 +64,7 @@ if (arg('worker')) {
     for (const i of own(list)) {
       if (RUNES(list, i) && side !== 'front') continue;
       const f = frameOf(m, i), p = paintWn(f, view), st = stage(view, p.ax, p.ay, { w: 8, h: 8 }), [x, y] = st.at(f.M.held.head), k = wordIn(m, f.t);
-      put('him', list, i, p, RUNES(list, i) ? [] : [{ x, y, r: 9, color: k > 0.3 && m.word ? WORDC[m.word] : '#ff4f8a', a: 0.2 }]);
+      put('him', list, i, p, RUNES(list, i) ? [] : [{ x, y, r: 9, color: k > 0.3 && m.word ? WORDC[m.word] : '#ffa834', a: 0.22 }]);
     }
     const s = SH[list];
     if (s) for (let i = 0; i < s.n; i++) {
