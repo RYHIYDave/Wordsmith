@@ -189,12 +189,27 @@ function data(): void {
   const def = src.defs.dagger;
   const charge = [1 / Math.SQRT2 + 0.1, -1 / Math.SQRT2 + 0.1 - 0.28];
   const l = Math.hypot(charge[0], charge[1]);
+  // WHO STANDS BY WHOM: his head (four), his pose (ten: the last four stand out: shielding his eyes, on a knee, leaning, struck by an arrow; about one
+  // in six and a half) and his coat (seven) are read off his figure and his seed (soldier.gd spawned): each is chosen unlike his neighbours'
+  const who: { f: number; seed: number }[] = [];
+  men.forEach((m, i) => {
+    const by = who.map((q, j) => ({ q, d: Math.hypot(men[j].X - m.X, (men[j].Y - m.Y) * 2) })).filter((o) => o.d < 210), odd = hash(i, 9, 21) < 1 / 6.5;
+    let best = { f: 0, seed: 0 }, least = Infinity;
+    for (let t = 0; t < 90; t++) {
+      const f = Math.floor(hash(i, t, 31) * 4), seed = Math.round(hash(i, t, 32) * 1e9) / 1e9, pose = Math.floor(seed * 997) % 10, coat = Math.floor(seed * 7919) % 7;
+      let bad = hash(i, t, 33) * 0.5 + (pose > 5 !== odd ? 9 : 0);
+      for (const { q, d } of by) { const p = Math.floor(q.seed * 997) % 10; bad += (120 / (d + 60)) * ((q.f === f ? 2 : 0) + (p === pose ? 2.4 : 0) + (p > 5 && pose > 5 ? 2 : 0) + (Math.floor(q.seed * 7919) % 7 === coat ? 0.7 : 0)); }
+      if (bad < least) { least = bad; best = { f, seed }; }
+    }
+    who.push(best);
+  });
   const monsters: Mon[] = men.map((m, i) => {
     const [x, y] = toTile(m.X, m.Y);
-    const fig = m.officer ? 'snow_o' : `snow_${'abcd'[Math.floor(hash(i, 1, 21) * 4)]}`;
+    const fig = m.officer ? 'snow_o' : `snow_${'abcd'[who[i].f]}`;
+    if (!m.officer && i === men.length - 1) { let same = 0; const P = who.map((q) => Math.floor(q.seed * 997) % 10); men.forEach((a, j) => { const near = men.map((b, n) => ({ n, d: Math.hypot(b.X - a.X, (b.Y - a.Y) * 2) })).filter((o) => o.n !== j).sort((p, q) => p.d - q.d).slice(0, 2); if (near.every((o) => who[o.n].f === who[j].f && P[o.n] === P[j])) same++; }); console.log(`men: ${P.filter((p) => p > 5).length} of ${men.length} stand out; three neighbours the same: ${same}`); }
     const life = m.officer ? 310 : 104, dmg = m.officer ? 42 : 29, turn = (hash(i, 2, 21) - 0.5) * 0.5;
     const fx = (charge[0] * Math.cos(turn) - charge[1] * Math.sin(turn)) / l, fy = (charge[0] * Math.sin(turn) + charge[1] * Math.cos(turn)) / l;
-    return { ...model, id: i + 1, kind: m.officer ? 'snow_officer' : 'snow_spear', figure: fig, name: m.officer ? 'Frozen Officer' : 'Frozen Spearman', x, y, r: 0.3, fx, fy, packId: m.pack, life, maxLife: life, dmgMin: dmg * 0.8, dmgMax: dmg * 1.2, speed: m.officer ? 3.0 : 3.5, xp: m.officer ? 60 : 20, seed: hash(i, 3, 21), animT: 0, state: 'sleep' };
+    return { ...model, id: i + 1, kind: m.officer ? 'snow_officer' : 'snow_spear', figure: fig, name: m.officer ? 'Frozen Officer' : 'Frozen Spearman', x, y, r: 0.3, fx, fy, packId: m.pack, life, maxLife: life, dmgMin: dmg * 0.8, dmgMax: dmg * 1.2, speed: m.officer ? 3.0 : 3.5, xp: m.officer ? 60 : 20, seed: m.officer ? hash(i, 3, 21) : who[i].seed, animT: 0, state: 'sleep' };
   });
   const own = (name: string, kind: string): Mon => ({ ...def, kind, name, speed: 3.5, radius: 0.3 });
   fs.writeFileSync(`${OUT}/monsters.json`, JSON.stringify({ hero: { x: toTile(...at(150))[0], y: toTile(...at(150))[1] }, monsters, defs: { snow_spear: own('Frozen Spearman', 'snow_spear'), snow_officer: own('Frozen Officer', 'snow_officer') } }));

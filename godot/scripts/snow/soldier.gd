@@ -76,7 +76,7 @@ func acts() -> Array:
 var _officer := false
 func spawned(m) -> void:
 	_officer = m.kind == "snow_officer"
-	pose = "p0" if _officer else "p%d" % (int(m.own_seed * 997.0) % 6)
+	pose = "p0" if _officer else "p%d" % (int(m.own_seed * 997.0) % 10)
 	_froze = [pose, 0]
 	_coat = int(m.own_seed * 7919.0) % COATS.size()
 
@@ -317,10 +317,13 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 
 ## (coat, trim, felt, fur: rust, undyed wool, slate and the dun, by the names their slots have; and three skins to each)
 const DUN := ["#22142a", "#40263a", "#614044", "#866052", "#a88464", "#caa882", "#f0d6ac"]
+## (a hood is of darker cloth than any coat)
+const PITCH := ["#120e26", "#1e1a38", "#2e2a48", "#444058", "#5e5a6a", "#807a80", "#b4a89c"]
+const BARK := ["#180e20", "#2a1a2c", "#402a38", "#5a3e42", "#76564e", "#987260", "#c8a082"]
 const GREY := ["#1c1a34", "#343250", "#504e68", "#74727e", "#989490", "#bcb4a4", "#e8dcc4"]
 const COATS := [
-	{}, {"coat": "trim", "trim": "wine"}, {"coat": "wine"}, {"felt": "wine", "trim": GREY},
-	{"coat": "trim", "trim": "coat", "felt": DUN}, {"coat": "wine", "trim": DUN, "felt": GREY, "fur": GREY}, {"coat": DUN, "trim": "wine", "fur": GREY},
+	{}, {"coat": "trim", "trim": "wine"}, {"coat": "wine"}, {"felt": PITCH, "trim": GREY},
+	{"coat": "trim", "trim": "coat", "felt": BARK}, {"coat": "wine", "trim": DUN, "felt": PITCH, "fur": GREY}, {"coat": DUN, "trim": "wine", "fur": GREY},
 ]
 static var _ink = null
 

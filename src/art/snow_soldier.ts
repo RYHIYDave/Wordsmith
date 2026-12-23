@@ -75,6 +75,7 @@ export const WAKE = 14, WAKE_INTO = 16;
 const loose = (p: P, held: boolean): P => { const w = norm(p.arm ?? [1, 0, 0.2]), h = p.handR ?? [6, -9, 33]; return { ...p, arm: w, handR: h, handL: p.both ? [h[0] + w[0] * p.both, h[1] + w[1] * p.both, h[2] + w[2] * p.both] : p.handL ?? [8, 10, 36], both: 0, ...(held ? { gripL: w } : {}) }; };
 const wake = (from: Omit<P, 'seed' | 'ice'>, into: Move): Move => ({ frames: WAKE, hold: 2, pose: (f) => {
   const two = !!into.pose(WAKE_INTO).both, a = loose({ ...from, toeR: from.toeR ?? 0, toeL: from.toeL ?? 0, outR: from.outR ?? -10, outL: from.outL ?? 8, head: from.head ?? [0, 0, 0], wind: from.wind ?? [-0.9, 0.15, 0.22], shout: 0.8 } as P, two), b = loose({ toeL: 0, outR: -26, outL: 6, ...into.pose(WAKE_INTO) }, two);
+  a.arrow = undefined; a.fall = a.fall ?? [0, 0];
   const breath = Math.sin(clamp01(f / 7) * Math.PI), k = smooth((f - 5) / 8);
   const q = mix(a, b, k), up = Math.sin(k * Math.PI) * 4, add3 = (v: V3, d: V3): V3 => [v[0] + d[0], v[1] + d[1], v[2] + d[2]];
   return { ...q, chest: add3(q.chest as V3, [-13 * breath, 0, 0]), head: add3(q.head as V3, [-9 * breath, 0, 0]), hip: add3(q.hip as V3, [0, 0, 1.8 * breath]), footR: add3(q.footR as V3, [0, 0, up]), footL: q.footL, shout: breath > 0.4 ? 1 : q.shout, eyes: f < 6 ? 'shut' : 'awake' };
@@ -105,15 +106,15 @@ const OFF: Record<string, Move> = {
 for (const n of ['p0', 'p1', 'p2']) OFF['w' + n[1]] = wake(OFF[n].pose(0), OFF.attack);
 const MEN: Record<string, Move> = {
   idle: IDLE, walk: RUN, attack: THRUST, die: DIE, reel: REEL,
-  p0: still(POSES.level), p1: still(POSES.drive), p2: still(POSES.high), p3: still(POSES.stoop), p4: still(POSES.gape), p5: still(POSES.reach),
+  p0: still(POSES.level), p1: still(POSES.drive), p2: still(POSES.high), p3: still(POSES.stoop), p4: still(POSES.gape), p5: still(POSES.reach), p6: still(POSES.shield), p7: still(POSES.fallen), p8: still(POSES.lean), p9: still(POSES.struck),
 };
-for (let i = 0; i < 6; i++) MEN['w' + i] = wake(MEN['p' + i].pose(0), THRUST);
+for (let i = 0; i < 10; i++) MEN['w' + i] = wake(MEN['p' + i].pose(0), THRUST);
 export interface Shape { look: Partial<P>; moves: Record<string, Move> }
 /** Four men by head, beard and breadth, and the officer. */
 export const SOLDIERS: Readonly<Record<string, Shape>> = {
   a: { look: { hat: 'cap', girth: 1.0, seed: 4 }, moves: MEN },
   b: { look: { hat: 'hood', girth: 1.18, seed: 8 }, moves: MEN },
-  c: { look: { hat: 'helm', girth: 0.94, seed: 3 }, moves: MEN },
+  c: { look: { hat: 'helm', cocked: 34, girth: 0.94, seed: 3 }, moves: MEN },
   d: { look: { hat: 'bare', girth: 1.07, seed: 5 }, moves: MEN },
   o: { look: { hat: 'cap', girth: 1.08, seed: 7 }, moves: OFF },
 };

@@ -53,6 +53,13 @@ void fragment() {
 		}
 		int tone = ((d - 10) % 14) / 2;
 		bool lies = d % 2 == 1;
+		// (THE LOW SUN along whatever of him ends toward it, up and to the left: what tells one man from the next on dark ground)
+		if (deep <= 0.0 && edge > 0.5 && d < 234) {
+			float l = texture(TEXTURE, UV - vec2(TEXTURE_PIXEL_SIZE.x, 0.0)).r * 255.0;
+			float t = texture(TEXTURE, UV - vec2(0.0, TEXTURE_PIXEL_SIZE.y)).r * 255.0;
+			if (t < 5.0) c = mix(c, vec3(1.0, 0.83, 0.56), 0.72);
+			else if (l < 5.0) c = mix(c, vec3(1.0, 0.72, 0.48), 0.5);
+		}
 		if (deep > 0.0) {
 			// (snow where he looks up; over the rest a glaze, broken, his own colour deep in it; the front of it all white)
 			if (deep < 0.055) c = ICE[6];

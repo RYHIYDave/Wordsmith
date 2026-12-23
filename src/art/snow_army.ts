@@ -67,6 +67,9 @@ export interface ManLook extends Partial<ManPose> {
   girth?: number;
   /** Awake: his eyes burn as every enemy's do. Shut: still asleep in it. */
   eyes?: 'awake' | 'shut' | 'open';
+  /** His hat pushed back off his brow (degrees); an arrow in him, where on his chest and the way it came. */
+  cocked?: number;
+  arrow?: readonly [V3, V3];
   /** Which way his face looks (a yaw as the figures' own), as far as his neck goes. */
   look?: number;
   /** How deep in ice and snow he is (0 thawed to 1), and his own dice. */
@@ -276,43 +279,62 @@ export function buildMan(g: Fig, L: ManLook, on: On | Seg): { mouth: V3; tip: V3
     }
     g.ell(rime, 'brow' + s, [5.4, s * 2.6, 57.4], [1.0, 1.9, 0.7], 0.1, undefined, H);
   }
+  // (standing still for a hundred years, he has more of it on him)
+  const heaped = icy;
   const lies = g.sc.mat({ ramp: LYING, paint: iced(LYING, 0, seed) });
   if (hat === 'hood') {
     // a short heavy hood, its edge thick, falling in one fold on a mantle over his shoulders
-    const cloth = M(feltR, undefined, 1);
+    const cloth = M(feltR, undefined, 1, { shade: 0.2 });
     g.ell(cloth, 'hood', [-1.6, 0, 56.0], [6.3, 6.6, 6.6], 1.2, undefined, H);
     g.ell(cloth, 'hood', [-5.0, 0, 50.0], [4.0, 6.2, 5.2], 1.8, undefined, H);
     for (let i = 0; i < 11; i++) { const a = -0.55 + (i / 10) * (Math.PI + 1.1); g.ell(cloth, 'rim', [3.4 + Math.sin(a) * 0.8, Math.cos(a) * 6.0, 54.6 + Math.sin(a) * 6.3], [1.9, 1.7, 1.7], 1, undefined, H); }
     for (let i = 0; i < 9; i++) { const a = 0.5 + (i / 8) * (TAU - 1); g.cone(cloth, 'cape', [Math.cos(a) * 3.6 - 1, Math.sin(a) * 4.6, 48.5], [Math.cos(a) * 6.8 - 0.8, Math.sin(a) * 11.0, 39.5 + (i % 2) * 1.6], 2.6, 2.3, 1, undefined, J.chest); }
-    g.ell(lies, 'lies', [-3.6, 0.6, 61.6], [3.2, 3.8, 1.5], 0.6, undefined, H);
+    // (one long fold of it down his back, from the crown to under the shoulder blades, a dark hollow to each side)
+    const F = ([[-6.2, 0, 60.0], [-9.0, 0.3, 54], [-10.4, 0.6, 47.5]] as V3[]).map((q) => H.to(q)), end2 = J.chest.to([-9.4, 1.0, 34]);
+    g.rod(cloth, 'fold', [...F, end2], [2.4, 3.5, 4.0, 2.6], 0.8);
+    const hollow = M(feltR, (h) => shadeOf(feltR, h.tone - 1.6), 1);
+    for (const s of [-1.35]) g.rod(hollow, 'hollow' + s, [H.to([-8.0, s * 3.4, 53]), H.to([-8.6, s * 3.8, 47]), J.chest.to([-8.2, s * 4.0, 38])], [0.7, 1.1, 0.8], 0.2);
+    g.ell(lies, 'lies', [-3.0, 0.6, 61.8], [3.2, 3.8, 1.5], 0.6, undefined, H);
+    if (heaped) { g.ell(lies, 'lies', [-1.8, 0.8, 63.6], [5.2, 5.6, 3.4], 1, undefined, H); g.ell(lies, 'lies', [-2.4, -0.6, 66.0], [3.0, 3.2, 2.2], 1, undefined, H); for (const s of [1, -1]) g.ell(lies, 'lies', [-1.6, s * 8.4, 47.4], [3.4, 3.6, 1.7], 0.8, undefined, J.chest); }
   } else if (hat === 'bare') {
     // his hair in a short thick tail, blown
     const hairM = M(HAIR, undefined, 0.9);
     g.ell(hairM, 'hair', [-1.6, 0, 57.6], [5.7, 5.9, 5.0], 0.8, undefined, H);
     g.ell(hairM, 'hair', [-4.0, 0, 53.6], [3.0, 5.0, 4.2], 0.8, undefined, H);
     for (let i = 0; i < 4; i++) g.cone(hairM, 'lock' + i, [2.6, -3.6 + i * 2.4, 61.4], [5.4, -4.2 + i * 2.7, 58.0 + (i % 2)], 1.7, 0.4, 0.5, undefined, H);
+    // (stiff with rime: it stands off him in spikes, white at their ends)
+    if (heaped) for (let i = 0; i < 9; i++) { const a = 1.0 + (i / 8) * 4.3, up = 0.35 + (i % 3) * 0.3, r0: V3 = [-1.8 + Math.cos(a) * 4.4, Math.sin(a) * 4.8, 59.6 + (i % 2)], r1 = add(r0, mul(norm([Math.cos(a), Math.sin(a), up]), 6.4 + (i % 3) * 1.4)); g.cone(hairM, 'spike' + i, r0, lerp3(r0, r1, 0.6), 1.7, 1.0, 0.3, undefined, H); g.cone(lies, 'rimeh' + i, lerp3(r0, r1, 0.55), r1, 1.1, 0.3, 0.1, undefined, H); }
     const t = H.to([-5.6, 0, 57]);
     g.rod(hairM, 'tailh', [0, 1, 2, 3].map((i) => add(t, add(mul(norm(add(wind, [0, 0, 0.1])), i * 4.2), [0, 0, 1 - i * i * 0.8]))), [2.0, 2.4, 1.9, 0.4], 0.9);
   } else {
     // A KETTLE HAT of iron: a bowl with a ridge over it, and a broad brim that falls a little all round; the low one sits on a cloth that
     // hangs over his neck; an officer's has a piece hewn out of its brim
+    const T = L.cocked ? seg([-3.6, 0, 58.4], -L.cocked, 0, 0, [-1.2, 0, 0.6], H) : H;
+    if (L.cocked) { const hairM = M(HAIR); g.ell(hairM, 'hair', [-0.6, 0, 58.2], [5.6, 5.2, 4.0], 0.8, undefined, H); for (let i = 0; i < 4; i++) g.cone(hairM, 'lock' + i, [3.0, -3.4 + i * 2.2, 60.8], [5.6, -4.0 + i * 2.6, 57.8], 1.6, 0.4, 0.5, undefined, H); }
     const iron = M(IRON, undefined, 0.8, { crease: 0.2 });
     const off = L.kind === 'officer', low = hat === 'helm', R = off ? 11.2 : low ? 9.8 : 10.8, top = low ? 4.2 : 6.0;
-    g.ell(iron, 'bowl', [-0.8, 0, 60.2], [5.7, 5.5, top], 0.4, undefined, H);
-    g.rod(iron, 'ridge', [-5.4, -3, -0.6, 2, 4.2].map((f) => H.to([f, 0, 60.3 + (top + 0.1) * Math.sqrt(Math.max(0, 1 - ((f + 0.6) / 6.1) ** 2))])), [0.8, 0.9, 1, 0.9, 0.8], 0.2);
-    const N = 14, at = (i: number, k: number): V3 => { const a = (i / N) * TAU, f = Math.max(0, Math.cos(a)); return H.to([Math.cos(a) * (5.0 + (R * (1 - 0.2 * f) - 5.0) * k) - 0.8, Math.sin(a) * (4.9 + (R - 4.9) * k) * 0.96, 60.6 - k * k * (1.9 - f * 3.4)]); };
+    g.ell(iron, 'bowl', [-0.8, 0, 60.2], [5.7, 5.5, top], 0.4, undefined, T);
+    g.rod(iron, 'ridge', [-5.4, -3, -0.6, 2, 4.2].map((f) => T.to([f, 0, 60.3 + (top + 0.1) * Math.sqrt(Math.max(0, 1 - ((f + 0.6) / 6.1) ** 2))])), [0.8, 0.9, 1, 0.9, 0.8], 0.2);
+    const N = 14, at = (i: number, k: number): V3 => { const a = (i / N) * TAU, f = Math.max(0, Math.cos(a)); return T.to([Math.cos(a) * (5.0 + (R * (1 - 0.2 * f) - 5.0) * k) - 0.8, Math.sin(a) * (4.9 + (R - 4.9) * k) * 0.96, 60.6 - k * k * (1.9 - f * 3.4)]); };
     for (let i = 0; i < N; i++) {
       if (off && (i === 4 || i === 5)) continue;
       g.tri(iron, 'brim', at(i, 0), at(i + 1, 0), at(i + 1, 1), 0.65, 0.5);
       g.tri(iron, 'brim', at(i, 0), at(i + 1, 1), at(i, 1), 0.65, 0.5);
     }
-    if (low) { g.ell(sash, 'coif', [-2.6, 0, 53.6], [5.0, 6.2, 5.6], 0.8, undefined, H); g.ell(sash, 'coif', [-4.4, 0, 47.6], [3.6, 6.4, 4.4], 1.4, undefined, H); }
+    if (low) { g.ell(sash, 'coif', [-2.6, 0, 53.6], [5.0, 6.2, 5.6], 0.8, undefined, T); g.ell(sash, 'coif', [-4.4, 0, 47.6], [3.6, 6.4, 4.4], 1.4, undefined, T); }
     // (the snow that lies on it, driven up on the side the wind left it)
-    for (const [a, r, w] of [[2.7, 7.6, 3.0], [3.6, 7.8, 2.6], [1.7, 7.7, 2.2]] as const) g.ell(lies, 'lies', [Math.cos(a) * r - 0.7, Math.sin(a) * r * 0.96, 60.0], [w * 0.7, w, 1.0], 0.8, undefined, H);
-    g.ell(lies, 'lies', [-3.6, 1.4, 59.8 + top * 0.84], [1.9, 2.5, 1.0], 0.8, undefined, H);
+    for (const [a, r, w] of [[2.7, 7.6, 3.0], [3.6, 7.8, 2.6], [1.7, 7.7, 2.2]] as const) g.ell(lies, 'lies', [Math.cos(a) * r - 0.7, Math.sin(a) * r * 0.96, 60.0], [w * 0.7, w, 1.0], 0.8, undefined, T);
+    if (heaped) { g.ell(lies, 'lies', [-2.6, 2.6, 59.6 + top], [4.4, 4.8, 2.6], 1, undefined, T); g.ell(lies, 'lies', [-7.6, 0, 61.0], [2.6, 5.4, 2.0], 1, undefined, T); }
+    g.ell(lies, 'lies', [-3.6, 1.4, 59.8 + top * 0.84], [1.9, 2.5, 1.0], 0.8, undefined, T);
   }
   if (icy) for (let i = 0; i < 4; i++) { const a = (hash(seed, i, 11) - 0.5) * 4; drip(g, clear, H.to([Math.cos(a) * 5.6, Math.sin(a) * 5.8, 55.4]), (1.5 + hash(seed, i, 12) * 3.5) * ice, 0.6); }
 
+  // (an arrow that found him: its shaft standing out of him, its feathers)
+  if (L.arrow) {
+    const at = J.chest.to(L.arrow[0]), w0 = norm(L.arrow[1]), out = (t: number): V3 => add(at, mul(w0, -t));
+    g.cone(wood, 'arrow', out(-3), out(25), 0.8, 0.8, 0.1);
+    for (const o of [[0, 0, 1], [0, 1, 0.2]] as V3[]) g.tri(M(COAT.red), 'vane', out(18), out(26), add(out(26), mul(o, 3.4)), 0.6, 0.1);
+  }
   // WHAT HE HOLDS
   const R = J.arm.R.fist, F = J.arm.L.fist;
   const w = L.both ? norm(sub(F, R)) : way;
@@ -560,6 +582,11 @@ export const POSES: Readonly<Record<string, Omit<ManLook, 'seed' | 'ice' | 'coat
   knee: { kind: 'spear', hip: [-1, 0, -13.5], hips: [6, 0, 0], chest: [18, 0, 16], head: [-26, 0, -24], handR: [2, -10, 21], arm: [1, 0.12, 0.42], both: 15, footR: [-15, -4, 3], footL: [11, 5, 2.6], toeR: 60, kneeR: [0.4, 0, -1], shaft: [24, 68] },
   reach: { kind: 'spear', hip: [6, 0, -8], hips: [18, 0, 20], chest: [30, 0, 40], head: [-26, 0, -52], handR: [18, -8, 40], arm: [1, 0.05, 0.16], handL: [-14, 13, 38], footR: [-21, -5, 3.4], footL: [20, 4, 2.6], toeR: 34, shaft: [36, 56] },
   gape: { kind: 'spear', hip: [-1, 0, -1], hips: [-2, 0, -14], chest: [-8, 0, -24], head: [-22, 0, -20], handR: [6, -11, 36], arm: [0.34, 0.05, 0.94], handL: [5, 13, 33], footR: [-7, -5, 2.6], footL: [8, 5, 2.6], shaft: [32, 56], shout: 1 },
+  // (HE SHIELDS HIS EYES, his spear upright; ON A KNEE, hanging on his spear; LEANING so far that only the ice holds him; STRUCK by an arrow)
+  shield: { kind: 'spear', hip: [-1, 0, -2], hips: [2, 0, 10], chest: [6, 0, 18], head: [-12, 0, 6], handR: [6, -13, 38], arm: [0.12, -0.05, 1], handL: [13, 5, 58], elbowL: [0.2, 1, 0], footR: [-10, -5, 2.6], footL: [10, 5, 2.6], shaft: [34, 46], shout: 0.2 },
+  fallen: { kind: 'spear', hip: [-3, 0, -14.5], hips: [16, 0, 8], chest: [34, 0, 6], head: [22, 0, 10], handR: [16, -5, 34], arm: [0.16, 0.05, 1], both: 11, footR: [-17, -5, 3], footL: [9, 6, 2.6], toeR: 64, kneeR: [0.4, 0, -1], shaft: [31, 44], shout: 0.1 },
+  lean: { kind: 'spear', fall: [27, -6], hip: [2, 0, -4], hips: [12, 0, -6], chest: [20, 0, -12], head: [-34, 0, 10], handR: [-3, -15, 28], arm: [0.8, -0.15, -0.35], handL: [16, 15, 42], footR: [-14, -4, 4], footL: [8, 4, 2.6], toeR: 50, shaft: [30, 54], shout: 0.9 },
+  struck: { kind: 'spear', hip: [-5, 0, -5], hips: [-8, 0, -14], chest: [-24, 6, -22], head: [-26, 6, 14], handR: [-6, -17, 47], arm: [0.5, -0.25, 0.85], handL: [9, 13, 45], footR: [-15, -6, 2.6], footL: [12, 6, 6], toeL: -20, shaft: [30, 54], arrow: [[5, 1.5, 42], [-0.94, 0.12, -0.32]], shout: 1 },
   // (officers)
   point: { kind: 'officer', hip: [3, 0, -3], hips: [6, 0, 14], chest: [10, 0, 34], head: [-10, 0, -60], handR: [18, -8, 53], arm: [1, 0.06, 0.32], handL: [-11, 14, 32], footR: [-15, -5, 3], footL: [13, 4, 2.6], toeR: 34, shout: 1 },
   turned: { kind: 'officer', hip: [0, 0, -2], hips: [2, 0, -44], chest: [2, 0, -84], head: [-6, 0, -62], handR: [3, -17, 58], arm: [0.86, -0.1, 0.52], handL: [-19, 5, 47], footR: [9, -6, 2.6], footL: [-10, 5, 2.6], outL: 50, outR: -20, shout: 1, elbowR: [0, -0.8, -0.6] },

@@ -81,7 +81,7 @@ shader_type canvas_item;
 uniform vec4 snow[18] : source_color;
 uniform sampler2D wet : filter_nearest, repeat_disable;
 uniform vec2 been[10];
-const vec3 EARTH[7] = vec3[7](vec3(0.102, 0.071, 0.149), vec3(0.173, 0.11, 0.173), vec3(0.259, 0.165, 0.204), vec3(0.369, 0.243, 0.243), vec3(0.494, 0.337, 0.275), vec3(0.784, 0.439, 0.353), vec3(0.941, 0.627, 0.439));
+const vec3 EARTH[7] = vec3[7](vec3(0.173, 0.157, 0.267), vec3(0.243, 0.227, 0.345), vec3(0.337, 0.314, 0.439), vec3(0.459, 0.412, 0.541), vec3(0.690, 0.518, 0.533), vec3(0.878, 0.604, 0.486), vec3(1.000, 0.800, 0.627));
 const vec3 CAUGHT[7] = vec3[7](vec3(0.165, 0.157, 0.314), vec3(0.227, 0.227, 0.424), vec3(0.329, 0.329, 0.549), vec3(0.478, 0.471, 0.69), vec3(0.659, 0.627, 0.8), vec3(0.847, 0.769, 0.863), vec3(1.0, 0.941, 0.918));
 varying vec2 world;
 void vertex() { world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
