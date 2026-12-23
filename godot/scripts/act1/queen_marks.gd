@@ -318,7 +318,9 @@ static func draw(P, p: Dictionary) -> void:
 		"queen:burst":
 			# (her crater, and the half of the rock's burst behind where she struck: the game's film, its floor point where her
 			# talons struck)
-			if P.has_film("qn_burst"):
+			if Anew2.QUEEN_ANEW:
+				Anew2.burst(P, at + Vector2(cos(float(p["b"])), sin(float(p["b"]))) * float(QR.DIVE["at"]), float(p["b"]), float(QR.DIVE["r"]), t, float(QR.DIVE["crater"]))
+			elif P.has_film("qn_burst"):
 				P._film_floor("qn_burst", t, at + Vector2(cos(float(p["b"])), sin(float(p["b"]))) * float(QR.DIVE["at"]))
 		"queen:eclipse":
 			# (each pool's rim, where it is)
@@ -352,7 +354,9 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 				Anew2.feathers_up(c, Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), t)
 		"queen:burst":
 			# (the half of the rock's burst before where she struck, over the figures)
-			if P.has_film("qn_burst"):
+			if Anew2.QUEEN_ANEW:
+				Anew2.stones(c, _floor_at(p), t, 170.0, 18, 193)
+			elif P.has_film("qn_burst"):
 				var at := Vector2(p["x"], p["y"]) + Vector2(cos(float(p["b"])), sin(float(p["b"]))) * float(QR.DIVE["at"])
 				P._film_pic(c, "qn_burst", "air", P._film_frame("qn_burst", t), Iso.to_screen(at.x, at.y))
 		"queen:vdive":
@@ -378,13 +382,19 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 			c.draw_texture_rect(tex, Rect2(o.x + size.x, o.y, -size.x, size.y) if fr["flip"] else Rect2(o, size), false)
 
 
+## (where her talons struck, on the screen)
+static func _floor_at(p: Dictionary) -> Vector2:
+	return Iso.to_screen(float(p["x"]) + cos(float(p["b"])) * float(QR.DIVE["at"]), float(p["y"]) + sin(float(p["b"])) * float(QR.DIVE["at"]))
+
+
 static func spots(_P, _p: Dictionary) -> void:
 	pass
 
 
 ## (taken away before its time: nothing of hers is left in the floor)
 static func gone(_P, _p: Dictionary) -> void:
-	pass
+	if _p["a1"] == "queen:loose":
+		Anew2.loose_gone(_P)
 
 
 # --- her painters, brought over (art/carrion_queen_action_fx.ts): each lays whole game pixels, `out` [rect, colour] in picture

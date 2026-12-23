@@ -52,7 +52,10 @@ static func ink(figure: String) -> ShaderMaterial:
 	return All.ink(inks_of(figure))
 
 
-static func top(sprite: CanvasItem, _name := "") -> float:
+## (in her entrance as today's stands: the scene is framed by it)
+static func top(sprite: CanvasItem, name := "") -> float:
+	if name in SCENES:
+		return 78.0
 	return float(sprite.get_meta("top", TOP))
 
 
@@ -126,6 +129,7 @@ static func hold(m) -> void:
 
 const ROCK: Array[Color] = [Color("#3a3346"), Color("#5e5664"), Color("#7d7284"), Color("#a196a6")]
 const HOT: Array[Color] = [Color("#7a1058"), Color("#c0206a"), Color("#ff4f8a"), Color("#ffb070"), Color("#fff0a0")]
+const PALE: Array[Color] = [Color("#8f8398"), Color("#a99eae"), Color("#c3b9c4")]
 const DEEP := Color("#0d0a1c")
 
 
@@ -150,8 +154,12 @@ static func quill(c: CanvasItem, p: Vector2, a: float, long: float, wide: float,
 	var m1 := t0.lerp(t1, 0.78) + bend
 	var A := Color("#8f9cb4") if under else Color("#1a4652")
 	var B := Color("#5c6480") if under else Color("#3b2868")
-	c.draw_colored_polygon(PackedVector2Array([t0, m0 + v * 0.8, m1 + v, t1, m1, m0]), Color(A, alpha))
-	c.draw_colored_polygon(PackedVector2Array([t0, m0, m1, t1, m1 - v * 0.75, m0 - v]), Color(B, alpha))
+	_quad(c, t0, m0 + v * 0.8, m0, m0, Color(A, alpha))
+	_quad(c, m0, m0 + v * 0.8, m1 + v, m1, Color(A, alpha))
+	_quad(c, m1, m1 + v, t1, t1, Color(A, alpha))
+	_quad(c, t0, m0, m0 - v, m0 - v, Color(B, alpha))
+	_quad(c, m0, m1, m1 - v * 0.75, m0 - v, Color(B, alpha))
+	_quad(c, m1, t1, m1 - v * 0.75, m1 - v * 0.75, Color(B, alpha))
 	c.draw_polyline(PackedVector2Array([t0 - u * long * 0.12, m0, m1, t1]), Color(Color("#8d99ba"), alpha), 1.5)
 
 
@@ -159,7 +167,7 @@ static func quill(c: CanvasItem, p: Vector2, a: float, long: float, wide: float,
 static func dust(c: CanvasItem, p: Vector2, k: float, far: float, n: int, seed: int, way := Vector2.ZERO, high := 1.0) -> void:
 	if k <= 0.0 or k >= 1.0:
 		return
-	var out := 1.0 - pow(1.0 - k, 2.6)
+	var out := 1.0 - pow(1.0 - k, 4.5)
 	for i in n:
 		var h := GP.hash(i, 1, seed)
 		var h2 := GP.hash(i, 2, seed)
@@ -170,13 +178,19 @@ static func dust(c: CanvasItem, p: Vector2, k: float, far: float, n: int, seed: 
 		if way != Vector2.ZERO:
 			d = way * far * (0.3 + 0.7 * h) * out + Vector2(-way.y, way.x * 0.6) * (h2 - 0.5) * far * 0.7 * (0.3 + out)
 		var m := p + d - Vector2(0, (6.0 + 20.0 * h2 * out) * high)
-		var w := (9.0 + 15.0 * h) * (0.5 + 0.7 * out) * (1.0 - 0.45 * k)
+		var w := (13.0 + 21.0 * h) * (0.5 + 0.7 * out) * (1.0 - 0.45 * k)
 		var pts := PackedVector2Array()
 		for j in 7:
 			var b := j * TAU / 7.0 + h * 3.0
 			var q := 0.6 + 0.55 * GP.hash(i, j, seed + 5)
 			pts.append(m + Vector2(cos(b) * w * q * 1.35, sin(b) * w * q * 0.62))
-		c.draw_colored_polygon(pts, Color(ROCK[1 + i % 3], 0.85 * (1.0 - k * k)))
+		# (dark under, the light on top of it)
+		var low := PackedVector2Array()
+		for q in pts:
+			low.append(q + Vector2(2.0, 4.0 + w * 0.12))
+		var a1 := 0.95 * (1.0 - k * k)
+		c.draw_colored_polygon(low, Color(ROCK[1], a1))
+		c.draw_colored_polygon(pts, Color(PALE[i % 3], a1))
 
 
 ## Stones: a dozen, thrown up and back down, gone within half a second.
@@ -209,7 +223,7 @@ static func torn(c: CanvasItem, p: Vector2, t: float, n: int, far: float, seed: 
 		var out := 1.0 - pow(1.0 - k, 2.2)
 		var d := Vector2(cos(a), sin(a) * 0.55) * far * (0.4 + 0.6 * h) * out * (0.5 if way != Vector2.ZERO else 1.0) + way * far * (0.4 + 0.6 * h2) * out
 		var q := p + d + Vector2(sin(t * 7.0 + i) * 9.0 * k, 46.0 * k * k - 14.0 * h2 * out)
-		quill(c, q, a + t * (3.0 - 6.0 * h) + h2, 20.0 + 26.0 * h * h, 4.0 + 3.0 * h2, t * 9.0 + h * 6.0, clampf((1.0 - k) * 4.0, 0.0, 1.0))
+		quill(c, q, a + t * (3.0 - 6.0 * h) + h2, 24.0 + 26.0 * h * h, 7.0 + 5.0 * h2, t * 9.0 + h * 6.0, clampf((1.0 - k) * 4.0, 0.0, 1.0))
 
 
 ## Her fire's sparks, off `p`, rising.
@@ -232,16 +246,24 @@ static func _shadowed(P: CanvasItem, rim: PackedVector2Array, mid: Vector2, k: f
 	var inn := PackedVector2Array()
 	for i in n:
 		inn.append(rim[i].lerp(mid, 0.03 + 0.1 * GP.hash(i, 1, seed)))
-	P.draw_colored_polygon(rim, Color(DEEP, 0.3 * show))
-	P.draw_colored_polygon(inn, Color(DEEP, (0.22 + 0.2 * k) * show))
+	P.draw_colored_polygon(rim, Color(DEEP, 0.24 * show))
+	P.draw_colored_polygon(inn, Color(DEEP, (0.16 + 0.16 * k) * show))
 	var hot := HOT[2].lerp(HOT[4], clampf(k * 1.5 - 0.6, 0.0, 1.0))
+	# (scratched along it by a claw: long strokes and short, thick and thin, none of them alike)
 	for i in n:
-		if GP.hash(i, 2, seed) > 0.24 + show * 0.62:
-			continue
-		var a := rim[i]
-		var b := rim[(i + 1) % n].lerp(a, 0.12)
-		var into := (mid - a).normalized() * (3.0 + 6.0 * GP.hash(i, 3, seed) * (0.5 + k))
-		P.draw_colored_polygon(PackedVector2Array([a, b, a.lerp(b, 0.6) + into]), Color(hot, show))
+		var a0 := rim[i]
+		var b0 := rim[(i + 1) % n]
+		var into := (mid - a0).normalized()
+		var from := 0.0
+		for j in 3:
+			var h := GP.hash(i, j, seed + 3)
+			var to := minf(1.0, from + 0.22 + 0.4 * h)
+			if h < 0.2 + 0.7 * show:
+				var w := 1.5 + 3.5 * GP.hash(i, j, seed + 4) * (0.6 + 0.6 * k)
+				_quad(P, a0.lerp(b0, from), a0.lerp(b0, to), a0.lerp(b0, to) + into * w * 0.3, a0.lerp(b0, from + 0.04) + into * w, Color(hot, show))
+			from = to + 0.03
+			if from >= 1.0:
+				break
 
 
 ## A score of a claw in the rock from `a` to `b`, `w` dots across at its widest, `k` how much of it is there; `heat` 0 cold to 1 white.
@@ -261,15 +283,17 @@ static func _score(P: CanvasItem, a: Vector2, b: Vector2, w: float, k: float, he
 		up.append(q - side * h)
 		lo.append(q + side * h)
 		core.append(q + side * h * 0.25)
-	var ring := up.duplicate()
-	for i in range(n, -1, -1):
-		ring.append(lo[i])
-	P.draw_colored_polygon(ring, Color(DEEP, 0.92 * alpha))
+	for i in n:
+		_quad(P, up[i], up[i + 1], lo[i + 1], lo[i], Color(DEEP, 0.92 * alpha))
 	# (its near lip, turned up and lit)
 	P.draw_polyline(lo, Color(ROCK[3], 0.9 * alpha), 2.0)
 	if heat > 0.0:
 		var c: Color = HOT[1].lerp(HOT[2], clampf(heat * 3.0, 0.0, 1.0)).lerp(HOT[4], clampf(heat * 1.6 - 0.6, 0.0, 1.0))
-		P.draw_polyline(core, Color(c, alpha * clampf(heat * 3.0, 0.0, 1.0)), maxf(2.0, w * (0.18 + 0.3 * heat)))
+		P.draw_polyline(core, Color(c, alpha * clampf(heat * 3.0, 0.0, 1.0)), maxf(1.5, w * (0.08 + 0.26 * heat)))
+
+
+static func _quad(c: CanvasItem, a: Vector2, b: Vector2, d: Vector2, e: Vector2, col: Color) -> void:
+	c.draw_primitive(PackedVector2Array([a, b, d, e]), PackedColorArray([col, col, col, col]), PackedVector2Array())
 
 
 static func _rim(at: Vector2, pts: Array) -> PackedVector2Array:
@@ -346,7 +370,7 @@ static func _gust(P, QR, at: Vector2, aim: float, t: float) -> void:
 				var p := _floor(at, _from(aim, f, l))
 				var way := _floor(at, _from(aim, f + 0.5, l * (f + 0.5) / f)) - p
 				var q := sin(t * 46.0 + i * 3.0 + j) * 0.16 * k
-				quill(P, p - Vector2(0, 3.0 * k), way.angle() + (h - 0.5) * 0.3 + q, 34.0 + 16.0 * h, 6.0, 0.5 + q, 1.0)
+				quill(P, p - Vector2(0, 3.0 * k), way.angle() + (h - 0.5) * 0.3 + q, 42.0 + 18.0 * h, 9.0 + 3.0 * h, 0.3 + q, 1.0)
 		return
 	var s := t - hit
 	if s < 0.0 or s > 0.6:
@@ -360,7 +384,7 @@ static func _gust(P, QR, at: Vector2, aim: float, t: float) -> void:
 				continue
 			var p := _floor(at, _from(aim, f, l * side.call(f)))
 			var way := (_floor(at, _from(aim, f + 1.0, l * side.call(f + 1.0))) - p).normalized()
-			dust(P, p, 0.18 + s * 1.2 + j * 0.1, 46.0, 5, 95 + i * 3 + j, way, 0.8)
+			dust(P, p, 0.12 + s * 1.1 + j * 0.08, 56.0, 6, 95 + i * 3 + j, way, 0.8)
 
 
 static func _dive(P, QR, at: Vector2, aim: float, t: float) -> void:
@@ -375,13 +399,15 @@ static func _dive(P, QR, at: Vector2, aim: float, t: float) -> void:
 	var k := clampf((t - w0) / (hit - w0), 0.0, 1.0)
 	# (all she strikes: her line out to the ring, and the ring)
 	var open := asin(H / R)
-	var e: Array = [_from(aim, float(D["line"]), -H), _from(aim, (float(D["line"]) + A - R * cos(open)) * 0.5, -H)]
+	# (her line stands out before the ring only where the ring does not cover it)
+	var line: bool = A - R * cos(open) > float(D["line"]) + 0.1
+	var e: Array = [_from(aim, float(D["line"]), -H)] if line else []
 	var c := _from(aim, A, 0.0)
 	for i in 49:
 		var a := PI - open - (TAU - 2.0 * open) * i / 48.0
 		e.append(c + _from(aim, cos(a) * R, -sin(a) * R))
-	e.append(_from(aim, (float(D["line"]) + A - R * cos(open)) * 0.5, H))
-	e.append(_from(aim, float(D["line"]), H))
+	if line:
+		e.append(_from(aim, float(D["line"]), H))
 	_shadowed(P, _rim(at, e), _floor(at, c), k, 101)
 	# (and she in it, as the sun throws her: small when she is high, all of it as she comes)
 	var plan: Texture2D = load(DIR + "queen_entrance_shadow.png")
@@ -394,11 +420,66 @@ static func _dive(P, QR, at: Vector2, aim: float, t: float) -> void:
 	var ex := (_floor(Vector2.ZERO, x) - o) * R * 2.0 * big / cell.x * 1.15
 	var ey := (_floor(Vector2.ZERO, y) - o) * R * 2.0 * big / cell.x * 1.15
 	P.draw_set_transform_matrix(Transform2D(ex, ey, _floor(at, c)))
-	P.draw_texture_rect_region(plan, Rect2(-cell / 2.0, cell), Rect2(Vector2(n % 4, n / 4) * cell, cell), Color(DEEP, 0.75 * clampf(k * 4.0, 0.0, 1.0)))
+	for shape in _plan(plan, n, Vector2i(cell)):
+		P.draw_colored_polygon(shape, Color(DEEP, 0.92 * clampf(k * 4.0, 0.0, 1.0)))
 	P.draw_set_transform_matrix(Transform2D.IDENTITY)
 	for j in 3:
 		var l := (j - 1) * 0.55
 		_score(P, _floor(at, c + _from(aim, -1.1, l)), _floor(at, c + _from(aim, 1.1, l * 1.7)), 8.0 + 6.0 * k, clampf(k * 1.4, 0.0, 1.0), 0.1 + 0.6 * k, 0.9, 110 + j)
+
+
+static var _plans := {}
+
+
+## Her shadow's shape, beat `n` of its twelve, as pieces round its middle.
+static func _plan(plan: Texture2D, n: int, cell: Vector2i) -> Array:
+	if not _plans.has(n):
+		var im := plan.get_image().get_region(Rect2i(Vector2i(n % 4, n / 4) * cell, cell))
+		var bits := BitMap.new()
+		bits.create_from_image_alpha(im, 0.45)
+		var out: Array = []
+		for q in bits.opaque_to_polygons(Rect2i(Vector2i.ZERO, cell), 1.2):
+			if q.size() > 8:
+				var moved := PackedVector2Array()
+				for v in q:
+					moved.append(v - Vector2(cell) / 2.0)
+				out.append(moved)
+		_plans[n] = out
+	return _plans[n]
+
+
+## WHERE HER DIVE STRUCK: the rock stove in, cracks run out of it to the edge of what she struck, her three furrows; `t` since. Drawn on the floor.
+static func burst(P, at: Vector2, aim: float, r: float, t: float, stays: float) -> void:
+	var here := Iso.to_screen(at.x, at.y)
+	var out := clampf(t / 0.08, 0.0, 1.0)
+	var a := clampf((stays - t) / 0.5, 0.0, 1.0)
+	for i in 11:
+		var h := GP.hash(i, 1, 151)
+		var w := aim + i * TAU / 11.0 + (h - 0.5) * 0.4
+		var far := r * (0.55 + 0.42 * h) * out
+		var m := Vector2.from_angle(w + (h - 0.5) * 0.5) * far * 0.5
+		_score(P, _floor(at, Vector2.from_angle(w) * 0.3), _floor(at, m), 9.0, 1.0, 0.0, a, 160 + i)
+		_score(P, _floor(at, m), _floor(at, Vector2.from_angle(w) * far), 5.0, 1.0, 0.0, a, 180 + i)
+		# (slabs tipped up round it, their tops lit)
+		var q := _floor(at, Vector2.from_angle(w + 0.25) * (0.75 + 0.3 * h))
+		var s := 10.0 + 8.0 * h
+		var up := (5.0 + 8.0 * h) * out
+		var u := Vector2.from_angle(h * 6.0) * Vector2(s, s * 0.5)
+		var v := Vector2(-u.y * 1.4, u.x * 0.4)
+		_quad(P, q - u, q + v, q + v - Vector2(0, up), q - u - Vector2(0, up), Color(ROCK[0], a))
+		_quad(P, q - u - Vector2(0, up), q + v - Vector2(0, up), q + u, q - v, Color(ROCK[3] if i % 2 else ROCK[2], a))
+	var hole := PackedVector2Array()
+	for i in 14:
+		var b := i * TAU / 14.0
+		hole.append(here + Vector2(cos(b), sin(b) * 0.5) * 34.0 * out * (0.8 + 0.4 * GP.hash(i, 2, 151)))
+	if out > 0.3:
+		P.draw_colored_polygon(hole, Color(DEEP, 0.85 * a))
+	for j in 3:
+		var l := (j - 1) * 0.5
+		_score(P, _floor(at, _from(aim, -0.9, l)), _floor(at, _from(aim, 1.5, l * 1.8)), 15.0, out, clampf(1.0 - t / 0.8, 0.0, 1.0), a, 110 + j)
+	# (the owner, 2 Nov 2026: “really sell it with dirt and dust on the impact”: thrown up out of the hole, and rolled out to the edge of all she struck)
+	dust(P, here, t / 1.0, r * 48.0, 58, 191, Vector2.ZERO, 1.2)
+	dust(P, here + Vector2(0, -8), t / 0.72, r * 26.0, 34, 192, Vector2.ZERO, 5.0)
 
 
 ## Where one of her flock will strike out of the dark, and after it: the same shadow, the same claws, smaller.
@@ -490,9 +571,34 @@ static func loose_air(c: CanvasItem, QR, p: Dictionary) -> void:
 			torn(c, here + Vector2(0, -120), t - float(QR.ECLIPSE["hit"]), 18, 260.0, 229, Vector2.ZERO, 1.1)
 
 
+## THE CAMERA GOES UP TO HER while she hangs over him or rears (her face stays in the picture while she strikes), and back.
+static func _lean(m, act: bool, t: float, hit: float, id: String, dt: float) -> void:
+	var h = m.mgr.hero if m != null and is_instance_valid(m) else null
+	if h == null or not is_instance_valid(h) or m.cine != null:
+		return
+	var want := Vector2.ZERO
+	if act and t < hit + 0.12 and id in ["queen:rake", "queen:gust", "queen:call", "queen:eclipse"]:
+		var d: Vector2 = m.position - h.position
+		want = Vector2(clampf(d.x * 0.25, -70.0, 70.0), clampf(minf(0.0, d.y) * 0.55 - 62.0, -130.0, 0.0))
+	h.lean = h.lean.lerp(want, 1.0 - exp(-7.0 * dt)) if want != Vector2.ZERO or h.lean.length() > 0.5 else Vector2.ZERO
+	h.set_meta("boss_lean", h.lean)
+
+
+## Taken away before its time: the camera is his again.
+static func loose_gone(P) -> void:
+	if P.hero != null and is_instance_valid(P.hero):
+		P.hero.lean = Vector2.ZERO
+		P.hero.set_meta("boss_lean", Vector2.ZERO)
+
+
 ## Its clock: her move's own while she is at it, then its own.
 static func loose_step(p: Dictionary, dt: float) -> bool:
 	var m = p.get("src")
+	if m != null and is_instance_valid(m):
+		var on: bool = not m.dead and m.h2.act != null and is_same(m.h2.act, p.get("act"))
+		# (one of these at a time moves the camera: the one of the move she is at, or the last)
+		if on or m.h2.act == null or m.dead:
+			_lean(m, on, float(p["T"]), float(m.h2.acts()[int(m.h2.act["i"])]["hit"]) if on else 0.0, str(p["id"]), dt)
 	if m != null and is_instance_valid(m) and not m.dead and m.h2.act != null and is_same(m.h2.act, p.get("act")):
 		p["T"] = float(m.h2.act["t"])
 		if str(p["id"]) == "queen:home" and int(m.h2.a1.get("homing", 0)) == 1:
@@ -519,4 +625,4 @@ static func feathers_up(c: CanvasItem, at: Vector2, f: Vector2, t: float) -> voi
 			continue
 		var out := 1.0 - pow(1.0 - k, 1.8)
 		var q := edge + Vector2((h - 0.5) * 230.0 * (0.4 + 0.9 * out) + sin(s * 3.2 + i) * 22.0, 90.0 - (210.0 + 130.0 * h2) * out)
-		quill(c, q, sin(s * 2.4 + i) * 1.1 + h * 6.0, 26.0 + 26.0 * h * h2 + 8.0, 5.0 + 3.0 * h, s * 5.0 + i, clampf(minf(k * 6.0, (1.0 - k) * 3.0), 0.0, 1.0))
+		quill(c, q, sin(s * 2.4 + i) * 1.1 + h * 6.0, 26.0 + 26.0 * h * h2 + 8.0, 7.0 + 5.0 * h, s * 5.0 + i, clampf(minf(k * 6.0, (1.0 - k) * 3.0), 0.0, 1.0))

@@ -33,8 +33,9 @@ if (job) {
     if (x0 <= 1 || y0 <= 1 || x1 >= W - 2 || y1 >= H - 2) console.log(`CUT by its canvas: ${what} ${si} ${li} ${i}: ${x0} ${x1} ${y0} ${y1}`);
     const w = x1 - x0 + 1, h = y1 - y0 + 1, b = Buffer.alloc(w * h * 4);
     for (let y = 0; y < h; y++) Buffer.from(d.buffer, d.byteOffset + ((y0 + y) * W + x0) * 4, w * 4).copy(b, y * w * 4);
+    // (`r2`: to game pixels, two dots each)
     const r2 = (v: number): number => Math.round(v * 50) / 100, dim = what === 'fight' ? 1 : 0.28 + 0.72 * Math.max(0, Math.min(1, (s - 4.23) / 0.5));
-    metas.push({ si: +si, li: +li, i, w, h, ax: p.ax - x0, ay: p.ay - y0, at, lights: p.lights.map((q) => ({ x: r2(q.x - x0 / 2), y: r2(q.y - y0 / 2), r: r2(q.r), color: q.color, a: Math.round(q.a * dim * 100) / 100 })) });
+    metas.push({ si: +si, li: +li, i, w, h, ax: p.ax - x0, ay: p.ay - y0, at, lights: p.lights.map((q) => ({ x: r2(q.x - x0), y: r2(q.y - y0), r: r2(q.r), color: q.color, a: Math.round(q.a * dim * 100) / 100 })) });
     bufs.push(b); at += b.length;
   }
   writeFileSync(`${out}.bin`, Buffer.concat(bufs)); writeFileSync(`${out}.json`, JSON.stringify(metas));

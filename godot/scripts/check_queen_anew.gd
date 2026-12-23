@@ -11,7 +11,7 @@ const QN := preload("res://scripts/act1/queen.gd")
 ## [name, act, seconds into it (her move's own clock), where the hero stands from her (tiles)]
 const POSES := [
 	["rake", 0, [0.4, 0.9, 1.04, 1.07, 1.17, 1.4], Vector2(2.8, 0.3)], ["gust", 1, [0.45, 0.9, 1.07, 1.2], Vector2(4.0, 0.6)],
-	["dive", 2, [0.45, 0.8, 1.45, 1.57, 1.62, 1.75, 2.2], Vector2(4.0, 1.2)], ["call", 3, [0.3, 0.8, 1.2], Vector2(3.0, 1.4)], ["eclipse", 4, [0.3, 1.3, 1.74, 2.2], Vector2(3.0, 1.6)],
+	["dive", 2, [0.45, 0.8, 1.45, 1.57, 1.64, 1.8, 2.2], Vector2(4.0, 1.2)], ["call", 3, [0.3, 0.8, 1.2], Vector2(3.0, 1.4)], ["eclipse", 4, [0.3, 1.3, 1.74, 2.2], Vector2(3.0, 1.6)],
 ]
 
 var M
@@ -130,7 +130,8 @@ func _poses() -> void:
 	await _snap("eclipse_9")
 	var p = boss.h2._perch(boss)
 	_put(Vector2(p["x"], p["y"]))
-	h.world = boss.world + Vector2(2.8, 0.4)
+	# (far enough off that he picks up nothing of what she drops)
+	h.world = boss.world + Vector2(4.6, 1.6)
 	h._place()
 	await _calm_for(0.9)
 	boss.h2.a1["home"] = 1

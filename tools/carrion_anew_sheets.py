@@ -28,7 +28,7 @@ if what == 'look':
     d.text((10, 5), 'TODAY, twelve times', fill=(236, 230, 214), font=font(34)); d.text((a.width + 10, 5), 'NEW', fill=(236, 230, 214), font=font(34)); d.text((10, a.height + 55), 'in the running game, one times', fill=(236, 230, 214), font=font(34))
     o2.crop((0, 0, W, a.height + 100 + g[0].height)).save(f'{O}/look_near.png', optimize=True)
 else:
-    rows = [r.split(',') for r in sys.argv[4:]]
+    rows = [r.split('|') for r in sys.argv[4:]]
     w, h = 844, 390
     out = Image.new('RGB', (w * max(map(len, rows)), h * len(rows)), (16, 14, 26))
     for j, r in enumerate(rows):

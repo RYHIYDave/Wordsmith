@@ -117,7 +117,7 @@ export function carrionSolid(P: CPose, S: CLoose, t: number): { b: Solid7; light
   const claw = b.stuff({ ramp: CLAW, low: SCALELOW, lows: 0.6, gain: 1.4, gloss: 0.82, shine: 2, takes: 0.7 });
   const scale = b.stuff({ ramp: SCALE7, low: SCALELOW, lows: 0.95, gain: 1.35, edge: true, takes: 0.5 });
   const bone = b.stuff({ ramp: BONE, low: HORNLOW, lows: 0.5, gain: 1.35, lift: 0.04, edge: true, takes: 0.9 });
-  const iron = b.stuff({ ramp: IRON, low: SCALELOW, lows: 0.7, gain: 1.6, gloss: 0.8, shine: 2, edge: true, takes: 0.4, paint: (u, v) => (hash(Math.floor(u * 6), Math.floor(v * 5), 921) > 0.8 ? [rust, 3] : 0) });
+  const iron = b.stuff({ ramp: IRON, low: IRON, lows: 0.35, gain: 1.4, gloss: 0.94, shine: 1, edge: true, takes: 0.4, paint: (u, v) => (hash(Math.floor(u * 6), Math.floor(v * 5), 921) > 0.8 ? [rust, 3] : 0) });
   const rust = b.stuff({ ramp: RUST, low: RUST, gain: 1.3 });
   const fire = b.stuff({ ramp: PINK, glows: true, takes: 0, lift: 0.3, bold: 1.6 });
   const wet = b.stuff({ ramp: EYE, low: EYE, lift: -0.06, gain: 1.0, least: 2, lows: 0.3, takes: 0 });
@@ -431,5 +431,5 @@ export function paintCarrion(P: CPose, S: CLoose, t: number, view: PaintView, li
   const dr = paint7(b, st, [], can.w, can.h, null);
   if (fall?.dark) { const d = dr.px.d, k = fall.dark; for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { d[i] += (17 - d[i]) * k; d[i + 1] += (13 - d[i + 1]) * k; d[i + 2] += (38 - d[i + 2]) * k; } }
   if (living) edge(dr.px, ENEMY_RIM);
-  return { px: dr.px, ax: can.ax, ay: can.ay, st, dr, lights: lights.map((q) => { const [x, y] = st.at(q.p); return { x: x / 2, y: y / 2, r: q.r / 2, color: q.color, a: q.a }; }) };
+  return { px: dr.px, ax: can.ax, ay: can.ay, st, dr, lights: lights.map((q) => { const [x, y] = st.at(q.p); return { x, y, r: q.r, color: q.color, a: q.a * 0.45 }; }) };
 }
