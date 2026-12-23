@@ -13,6 +13,7 @@ const DOWN := {"z": 122.0, "pitch": 17.0, "wing": 20.0, "sweep": 2.0, "twist": 4
 ## How far her wings' roots go before the tips in her blows, seconds (moth_anew_rig.gd LEAD in all else).
 const LEADS := {"attack": 0.05, "dust": 0.05, "eyes": 0.05, "swarm": 0.05, "beat": 0.05, "land": 0.10, "die": 0.10}
 
+const LOW := 26.0
 ## When each blow lands (assets/act3/moth.json, the same).
 const HITS := {"attack": 1.0, "dust": 0.967, "eyes": 1.167, "swarm": 1.167, "beat": 1.067}
 
@@ -116,6 +117,13 @@ static var _tracks := {}
 
 ## Its numbers at `t`: through its keys smoothly, held at a key where it turns back; straight and quickening through a strike.
 static func at(move: String, t: float) -> Dictionary:
+	var P := _at(move, t)
+	# (in the air she hangs LOW lower than her keys say: her face is to be in the picture)
+	P["z"] = float(P["z"]) - LOW * (1.0 - clampf(float(P["plant"]), 0.0, 1.0))
+	return P
+
+
+static func _at(move: String, t: float) -> Dictionary:
 	var M: Array = moves()[move]
 	var K: Array = M[2]
 	if not _tracks.has(move):

@@ -116,9 +116,38 @@ static func _eye_up(m, rig) -> void:
 	var h = m.mgr.hero if m.mgr != null else null
 	if h == null or not is_instance_valid(h) or m.waits or m.state == "sleep" or h.scene_on or not h.alive or (m.dead and m._anim_t > 4.4):
 		return
-	var d: Vector2 = m.position - Vector2(0, 2.0 * float(rig.get_meta("top", 160.0))) - h.position
-	if m.world.distance_to(h.world) < 13.0:
-		h.look_want = Vector2(clampf(d.x * 0.30, -130.0, 130.0), clampf(d.y * 0.5, -128.0, 40.0))
+	if m.world.distance_to(h.world) > 13.0:
+		return
+	# (her brow and both eyes under the bar of her name, between the buttons on the left and the map on the right; he in the lower third if need be,
+	# never on the buttons; and where the two are too far apart for one picture, it stands a little further off)
+	var F := face_on(m, rig)
+	var V: Vector2 = m.get_viewport_rect().size
+	var top := 92.0
+	var low := V.y - 82.0
+	var hp: Vector2 = h.position
+	var z := clampf((low - top) / maxf(1.0, hp.y - F.position.y), 0.70, 1.0)
+	var c := hp + Vector2(0, -24)
+	var at := Vector2(c.x + clampf((F.get_center().x - c.x) * 0.30, -130.0, 130.0), minf(c.y - 70.0, F.position.y + (V.y * 0.5 - top) / z))
+	# (it goes up with her at once and comes down slowly: her next beat must not find it low)
+	var held: float = minf(at.y - c.y, float(rig.get_meta("held", 0.0)) + 45.0 * m.get_process_delta_time())
+	rig.set_meta("held", held)
+	at.y = c.y + held
+	at.y = maxf(at.y, hp.y - (low - V.y * 0.5) / z)
+	at.x = clampf(at.x, F.end.x - (V.x * 0.5 - 190.0) / z, F.position.x + (V.x * 0.5 - 245.0) / z)
+	at.x = clampf(at.x, hp.x - (V.x * 0.5 - 90.0) / z, hp.x + (V.x * 0.5 - 90.0) / z)
+	h.look_want = at - c
+	h.look_zoom_want = 1.0 if z > 0.985 else z
+
+
+## Her brow and her two eyes, a box in the place's own dots.
+static func face_on(m, rig) -> Rect2:
+	var H: Transform3D = rig.bone(Rig.B_HEAD)
+	var R := Rect2()
+	for i in 3:
+		var d: Vector2 = Rig.dot_of(H * [Vector3(20, 33, 0), Vector3(20, 3, -30), Vector3(20, 3, 30)][i]) - Vector2(Rig.AX, Rig.AY)
+		var q: Vector2 = m.position + m._sprite.position + d * m._sprite.scale
+		R = Rect2(q, Vector2.ZERO) if i == 0 else R.expand(q)
+	return R
 
 
 ## The place that keeps the last word as a flame of its own (floor 20 anew: quiet_anew.gd), or null: today's.

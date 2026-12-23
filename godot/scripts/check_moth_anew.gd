@@ -17,6 +17,7 @@ const MP := preload("res://scripts/act3/moth_paint.gd")
 const Anew := preload("res://scripts/act3/moth_anew.gd")
 const Rig := preload("res://scripts/act3/moth_anew_rig.gd")
 const Mv := preload("res://scripts/act3/moth_anew_moves.gd")
+const Fx := preload("res://scripts/act3/moth_anew_fx.gd")
 ## [name, her act, seconds into it (past its end: seconds after it lands counted on), where the hero stands from her]
 const POSES := [["ghost", "moth:buffet", [0.8, 0.97, 1.03, 1.2, 1.45], Vector2(4.6, 0.6)], ["hush", "moth:dust", [0.62, 0.97, 1.4, 2.2], Vector2(4.4, 0.4)],
 	["eclipse", "moth:eyes", [0.7, 1.1, 1.18, 1.4], Vector2(4.6, 1.4)], ["phantoms", "moth:swarm", [0.95, 1.2, 1.5, 1.95], Vector2(5.6, 1.6)],
@@ -74,6 +75,8 @@ func run(main, hero, d: String) -> void:
 			_force()
 		"cost":
 			await _cost()
+		"hands":
+			await _hands()
 		_:
 			await _poses()
 
@@ -129,6 +132,66 @@ func _look() -> void:
 			await _wait_calm(0.01, top + Vector2(-1.6, -1.6), f)
 		await _snap("look%d" % k)
 	print("MOTHANEW LOOK done")
+
+
+## (`--what=hands`: her wings' blow from four sides, ten pictures a second round the blow; `--face=1` one of them. And, of her Swarm, whether the
+## ground that is marked is the ground her phantoms strike, as they were laid in the game: from each side, a grid of places)
+func _hands() -> void:
+	await _wake(Vector2(3.4, 0.6))
+	var home := top + Vector2(-0.5, -0.5)
+	var ids: Array = boss.h2.acts().map(func(a): return str(a["id"]))
+	for k in 4:
+		if M._arg("face") != "" and int(M._arg("face")) != k:
+			continue
+		var f := Vector2.from_angle(PI / 4.0 + k * PI / 2.0)
+		h.world = home + f * 4.0
+		h._place()
+		await _wait_calm(0.6, home, f)
+		boss.h2.start_act(boss, boss.h2.acts(), ids.find("moth:swarm"), h)
+		var got := {}
+		while boss.h2.act != null and got.is_empty():
+			await M.get_tree().process_frame
+			for q in M._monsters.perils.list:
+				if str(q.get("a1", "")) == "moth:phantoms":
+					got = q
+		var PH: Dictionary = MO.D()["phantoms"]
+		var half := float(got.get("ph", PH["half"]))
+		var at := Vector2(got["x"], got["y"])
+		var way := Vector2(got["fx"], got["fy"])
+		var both := 0
+		var bare := 0
+		var idle := 0
+		for gx in range(-28, 29):
+			for gy in range(-28, 29):
+				var p := at + Vector2(gx, gy) * 0.25
+				var hit := false
+				var marked := false
+				for i in int(PH["n"]):
+					var w := MP.phantom_way(way.x, way.y, i)
+					marked = marked or Geometry2D.is_point_in_polygon(p, PackedVector2Array(Fx.strip_of(at, Vector2(w[0], w[1]), PH["start"], PH["long"], -half, half)))
+					for u in 80:
+						hit = hit or MP.phantom_over(at.x, at.y, way.x, way.y, i, u / 40.0, p.x, p.y, half)
+				both += int(hit and marked)
+				bare += int(hit and not marked)
+				idle += int(marked and not hit)
+		print("MOTHHANDS swarm, side %d: aim %s, places struck and marked %d, struck but not marked %d, marked but not struck %d" % [k, way, both, bare, idle])
+		while boss.h2.act != null:
+			await _wait_calm(0.05)
+		M._monsters.perils.list = M._monsters.perils.list.filter(func(r): return str(r.get("a1", "")) == "moth:book")
+		h.life = h.max_life
+		h.world = home + f * 4.6
+		h._place()
+		await _wait_calm(0.8, home, f)
+		while boss.h2.beat() > 0.05:
+			await _wait_calm(0.01, home, f)
+		boss.h2.start_act(boss, boss.h2.acts(), ids.find("moth:buffet"), h)
+		for j in 9:
+			while boss.h2.act != null and float(boss.h2.act["t"]) < 0.7 + 0.1 * j:
+				await M.get_tree().process_frame
+			await _snap("hand%d_%d" % [k, j])
+		while boss.h2.act != null:
+			await _wait_calm(0.05)
+	print("MOTHHANDS DONE")
 
 
 func _poses() -> void:
@@ -244,6 +307,7 @@ func _fight() -> void:
 	while t < secs and is_instance_valid(boss) and not boss.dead:
 		await _frame()
 		t += M.get_process_delta_time()
+		_head_seen(t)
 		if boss.h2.act != null and not is_same(boss.h2.act, was):
 			was = boss.h2.act
 			var id := str(boss.h2.acts()[was["i"]]["id"])
@@ -267,6 +331,7 @@ func _fight() -> void:
 		_play(t)
 	_go(Vector2.ZERO)
 	h.auto_attack = false
+	print("MOTHHEAD her brow and both eyes in the free part of the picture in %.1f of 100 frames (%d); the longest away %.2f s: %s" % [100.0 * _seen / maxi(1, _of), _of, _worst, "OK" if _seen >= 0.95 * _of and _worst <= 0.34 else "WRONG"])
 	print("MOTHFIGHT END %d: %.1f s: %s; moves %s; flasks %d; script time all told" % [Engine.get_process_frames(), t, "SHE IS DEAD" if boss.dead else "time", did, flasks])
 	var u := 0.0
 	var fell: Vector2 = boss.world
@@ -278,6 +343,32 @@ func _fight() -> void:
 		await _frame()
 		u += M.get_process_delta_time()
 	await _snap("after")
+
+
+## HER FACE IS IN THE PICTURE: brow and both eyes below the bar of her name, over the words of his hands, right of the buttons, left of the map.
+var _seen := 0
+var _of := 0
+var _away := 0.0
+var _worst := 0.0
+
+
+func _head_seen(t: float) -> void:
+	var rig = Anew.rig_of(boss)
+	if rig == null or boss.dead:
+		return
+	var C: Transform2D = M.get_viewport().get_canvas_transform()
+	var F := Anew.face_on(boss, rig)
+	var R := Rect2(C * F.position, Vector2.ZERO).expand(C * F.end)
+	var V: Vector2 = M.get_viewport().get_visible_rect().size
+	_of += 1
+	if Rect2(205, 40, V.x - 205 - 146, V.y - 40 - 62).encloses(R):
+		_seen += 1
+		_away = 0.0
+	else:
+		if _away == 0.0:
+			print("MOTHHEAD   away at %.1f s: %s, %s" % [t, R, str(boss._list)])
+		_away += M.get_process_delta_time()
+		_worst = maxf(_worst, _away)
 
 
 ## Whether (`p`) will be struck within `soon` seconds.

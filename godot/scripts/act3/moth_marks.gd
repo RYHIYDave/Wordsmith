@@ -252,10 +252,10 @@ static func _eclipse(P, g: MP.Pen, top: MP.Pen, at: Callable, x: float, y: float
 
 
 ## (THE MOTH PAINTED ANEW: her warnings laid in her own scales, where and when marks16.gd draw lays today's)
-static func _laid(P, shape: Array, k: float) -> void:
+static func _laid(P, shape: Array, k: float, thick := 1.0) -> void:
 	var g := MP.Pen.new()
 	var T: Dictionary = P.map.land["tower"]["top"] if P.map != null and P.map.land != null and P.map.land.get("tower") != null else {}
-	Fx.warned(g, func(x: float, y: float) -> Array: return _at(x, y), shape[0], shape[1], k, P._clock, [] if T.is_empty() else [float(T["cx"]), float(T["cy"]), float(T["r"])])
+	Fx.warned(P, g, func(x: float, y: float) -> Array: return _at(x, y), shape, k, [] if T.is_empty() else [float(T["cx"]), float(T["cy"]), float(T["r"])], thick)
 	g.draw(P)
 
 
@@ -267,7 +267,7 @@ static func _scales(P, p: Dictionary) -> void:
 	if k < 0.0:
 		return
 	for fa in p["fans"]:
-		_laid(P, Fx.fan_of(src.world + src.face * (float(fa[3]) if fa.size() >= 4 else 0.0), src.face, fa[0], fa[1], fa[2]), k)
+		_laid(P, Fx.fan_of(src.world + src.face * (float(fa[3]) if fa.size() >= 4 else 0.0), src.face, fa[0], fa[1], fa[2]), k, float(p.get("kmul", 1.0)))
 
 
 ## On the floor, under the figures.
