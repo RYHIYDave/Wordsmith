@@ -36,6 +36,13 @@ export const TOWN_FX: Record<string, Fx> = {
     fire(d, g, [-10, -5, 0, 5, 10].map((x, i) => ({ at: [x * 0.8, x * 0.8, 0] as V3, way: [(hash(i, 1, 4) - 0.6) * 10, -(26 - Math.abs(x) * 1.3) * (0.7 + 0.5 * hash(i, f, 5))] as const, w: 6.6 - Math.abs(x) * 0.22, seed: i * 3 + 1 })), f / 9, { near: 1 });
     return d.px;
   } },
+  // (and a small one, torn off to a side: a strip is made of both)
+  lick: { w: 60, h: 60, ax: 30, ay: 48, frames: 6, loop: true, step: 3, paint: (f) => {
+    const d = bare(60, 60, 30, 48);
+    const g = new Fig(45);
+    fire(d, g, [-13, -6, 3, 12].map((x, i) => ({ at: [x * 0.8 + (i % 2) * 3, x * 0.8 - (i % 2) * 3, 0] as V3, way: [-3 + (hash(i, 1, 14) - 0.5) * 12, -(6 + 11 * hash(i, f, 15))] as const, w: 3.2 + 1.8 * hash(i, 2, 14), seed: i * 5 + 2 })), f / 9 + 0.4, { near: 1, heat: 0.86 });
+    return d.px;
+  } },
   gob: { w: 40, h: 40, ax: 20, ay: 20, frames: 4, loop: true, step: 2, paint: (f) => { const px = new Px(40, 40); wet(px, 22, 20, 6.5, 5, f * 1.6); wet(px, 13 - (f % 2), 21 + (f % 3) - 1, 3.4, 2.4, f); wet(px, 7, 20 + (f % 2), 1.8, 1.4, f + 2); return px; } },
   splat: { w: 100, h: 60, ax: 50, ay: 34, frames: 8, loop: false, step: 2, paint: (f) => {
     const px = new Px(100, 60);
