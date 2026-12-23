@@ -6084,6 +6084,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_mage_anew.gd").new().rest(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "heroglow":
+		await preload("res://scripts/check_mage_anew.gd").new().glow(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "mageanew":
 		await preload("res://scripts/check_mage_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()

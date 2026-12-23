@@ -15,7 +15,6 @@ import type { Light } from '../engine/px';
 import { Px } from '../engine/px';
 import type { TailDef, TailRoot } from '../engine/tails';
 import { Sculpt } from '../dev/sculpt';
-import { crookOf } from './staff_skins';
 import { MAGE_TAILS, mageLight } from './hero_mage';
 import { CYAN, SPARK, edge, hash } from './kit';
 import { MU_BENT, MU_BRIM, MU_CAPE, MU_HEM, MU_POINT, PLAIN_STAFF } from './mage_up';
@@ -997,7 +996,8 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     const grow = 0.45 * Math.min(2, burn - 1);
     const face = (j: number): number => [0.2, -0.08, 0.12, -0.2, 0.04, -0.06][j % 6] + 0.05 * Math.min(2, burn - 1);
     if (skin.id === 'crook') {
-      const { end } = crookOf(staffAt);
+      // (hung from the knob at the hook's end, the last of its solids)
+      const end = (sc.prims[sc.prims.length - 1] as { c: V3 }).c;
       stone3 = add(end, [0, 0, -3.4]);
       size = 2.4 + grow;
       const g = size / S, hang = (z1: number, w: number): { c: V3; u: V3; v: V3 } => ({ c: add(stone3, [0, 0, z1 * g * 1.35]), u: [w * g, 0, 0], v: [0, w * g, 0] });

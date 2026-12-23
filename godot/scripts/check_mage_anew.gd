@@ -130,3 +130,29 @@ func rest(M, h, dir: String) -> void:
 	await M._wait(0.8)
 	await M._snap("%s/card.png" % dir)
 	print("MAGEANEWREST: right %d / wrong %d" % [right, wrong])
+
+
+## HERO_GLOW_BEHIND ON EVERY HERO: --only=heroglow. Each of the six, standing alone on floor 6 and on floor 1, his light as it is and behind him.
+func glow(M, h, dir: String) -> void:
+	h.unhurt = true
+	h.walked = 50.0
+	for fl in [6, 1]:
+		await M.go_to("floor%d" % fl, "start")
+		for m in M._monsters.list:
+			if is_instance_valid(m):
+				m.world = h.world + Vector2(60, 60)
+				m._place()
+		h.world = M._free_near(h.world + Vector2(2.6, 2.6))
+		for c in ["warrior", "ranger", "mage", "warlock", "tinkerer", "brawler"]:
+			M.set_class(c, true)
+			h._turn(Vector2(1, 0))
+			await M._wait(0.5)
+			Engine.time_scale = 0.0
+			for on in [false, true]:
+				h.HERO_GLOW_BEHIND = on
+				for i in 3:
+					await M.get_tree().process_frame
+				await M._snap("%s/glow_%d_%s_%d.png" % [dir, fl, c, int(on)])
+			h.HERO_GLOW_BEHIND = false
+			Engine.time_scale = 1.0
+	print("HEROGLOW done")

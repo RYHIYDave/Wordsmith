@@ -9,6 +9,11 @@ var M
 var h
 var _casting := 0.0
 var _orb_in := 1.5
+var _off_in := 3.0
+var _it = null
+var _way := Vector2.ZERO
+var _way_for := 0.0
+var _home := Vector2.ZERO
 var _taps := 0
 var _orbs := 0
 var _fell := 0
@@ -31,7 +36,7 @@ func _go(world: Vector2) -> void:
 
 
 func _let_go() -> void:
-	for a in ["move_left", "move_right", "move_up", "move_down", "attack", "whirl"]:
+	for a in ["move_left", "move_right", "move_up", "move_down", "attack", "whirl", "lunge"]:
 		Input.action_release(a)
 
 
@@ -47,6 +52,8 @@ func _fight(secs: float) -> void:
 		h.life = maxf(h.life, h.max_life * 0.45)
 		_casting = maxf(0.0, _casting - dt)
 		_orb_in -= dt
+		_off_in -= dt
+		Input.action_release("lunge")
 		turn -= dt
 		if turn <= 0.0:
 			turn = 1.6
@@ -55,7 +62,11 @@ func _fight(secs: float) -> void:
 		if near.is_empty():
 			_go(Vector2.ZERO)
 			continue
-		var m = near[0]
+		# (one of them at a time: another only when he has fallen, or is by far the nearer)
+		if _it == null or not is_instance_valid(_it) or _it.dead or near[0].world.distance_to(h.world) < _it.world.distance_to(h.world) - 2.5:
+			_it = near[0]
+		var m = _it
+		_way_for -= dt
 		var to: Vector2 = m.world - h.world
 		var far := to.length()
 		if M._touch != null:
@@ -64,10 +75,22 @@ func _fight(secs: float) -> void:
 			_go(Vector2.ZERO)
 			continue
 		Input.action_release("whirl")
+		if far < 1.9 and _off_in <= 0.0:
+			# (hard pressed: her swipe, away from him)
+			Input.action_release("attack")
+			h._turn(-to)
+			_go(-to.normalized() + side * Vector2(-to.y, to.x).normalized() * 0.5)
+			Input.action_press("lunge")
+			_off_in = 4.0
+			_casting = 0.0
+			continue
 		if far > 6.0:
 			Input.action_release("attack")
 			# (round what stands in the way: the floor's own path where it has one)
-			_go(to)
+			if _way_for <= 0.0:
+				_way = to
+				_way_for = 0.25
+			_go(_way)
 		elif _orb_in <= 0.0 and near.size() > 1:
 			_go(Vector2.ZERO)
 			Input.action_release("attack")
@@ -76,10 +99,13 @@ func _fight(secs: float) -> void:
 			_casting = 0.75
 			_orb_in = 3.4
 			_orbs += 1
-		elif far < 2.2 or fmod(t, 2.6) < 0.7:
+		elif _way_for > 0.0 or far < 2.2 or fmod(t, 2.6) < 0.1:
 			# (a few steps off and round, running)
 			Input.action_release("attack")
-			_go(-to.normalized() + side * Vector2(-to.y, to.x).normalized() * 0.9)
+			if _way_for <= 0.0:
+				_way = -to.normalized() + side * Vector2(-to.y, to.x).normalized() * 0.9
+				_way_for = 0.7
+			_go(_way)
 		else:
 			_go(Vector2.ZERO)
 			h._turn(to)
@@ -94,13 +120,20 @@ func _to(fl: int) -> void:
 	await M._wait(0.4)
 	if M.sight != null:
 		M.sight.see_all()
+	# (the quarry's golems and the gorge's guardians, each far bigger than she is and in the way of the eye, are left out of the film)
+	for m in M._monsters.list:
+		if is_instance_valid(m) and ("golem" in str(m.kind).to_lower() or "guardian" in str(m.kind).to_lower()):
+			m.world = h.world + Vector2(90, 90)
+			m._place()
+	_home = h.world
 	var near := _near()
 	# (beside the thickest of the monsters not far in)
 	var best = null
 	var most := -1
 	for m in near.slice(0, 40):
 		var n: int = near.filter(func(o): return o.world.distance_to(m.world) < 5.0).size()
-		if n > most:
+		# (a real pack, not a wall of them)
+		if n > most and n <= 6:
 			most = n
 			best = m
 	if best != null:
@@ -170,10 +203,22 @@ func run(main, hero, _dir: String) -> void:
 	await _to(6)
 	print("MAGEANEWFILM begins at %.2f" % (Engine.get_process_frames() / 30.0))
 	await _fight(21.0)
-	# (the moment: the crystal raised over her in the Wave, a monster before her)
+	# (the moment: she turns on the nearest, to the lower right, with room round her, and the crystal goes up over her in the Wave)
 	var near := _near()
 	if not near.is_empty():
-		h._turn(near[0].world - h.world)
+		var it = near[0]
+		# (on the clear ground by the stair she came up)
+		h.world = M._free_near(_home + Vector2(2.6, 2.6))
+		it.world = M._free_near(h.world + Vector2(3.6, 0.4))
+		it._place()
+		for m in near.slice(1):
+			if m.world.distance_to(h.world) < 5.0:
+				m.world = M._free_near(h.world + (m.world - h.world).normalized() * 5.5 + Vector2(-1.0, -1.0))
+				m._place()
+		if M._touch != null:
+			M._touch.lock = it
+		h._turn(it.world - h.world)
+		await M._wait(0.2)
 	Input.action_press("attack")
 	await M._wait(0.1)
 	Input.action_release("attack")

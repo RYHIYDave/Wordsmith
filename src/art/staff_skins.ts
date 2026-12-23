@@ -103,7 +103,7 @@ const CROOK_PAST = 0.75;
  * FROM EVERY SIDE: up and over toward the way she faces, square to the staff (her body's, not the eye's). His words, 14 Nov 2026,
  * shown it laid across the staff as the eye sees it: “the hook gets inverted when she tunrs”.
  */
-export function crookOf(at: StaffAt): { top: V3; c: V3; r: number; end: V3; way: V3 } {
+function crookOf(at: StaffAt): { top: V3; c: V3; r: number; end: V3; way: V3 } {
   const { p3, tip3 } = at;
   const r = 3.4;
   const top = add(tip3, mul(p3, -3.6));
