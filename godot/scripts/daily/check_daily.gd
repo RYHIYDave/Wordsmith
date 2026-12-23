@@ -353,7 +353,8 @@ func _chain_1_2() -> void:
 	await _close()
 	_line(_bytes() == kept["save"], "THE APP CLOSED in the middle: the save the same to the byte")
 	var r: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Daily.FILE))["run"]
-	_line(absf(float(r["clock"]) - D.clock) < 0.1 and r["keep"]["place"] == M.place, "kept in the day's own file: %s, the clock %.2f" % [r["keep"]["place"], r["clock"]])
+	# (the app is seen closing for a tenth of a second after it is written: three pictures at 30 a second, and the clock runs in them)
+	_line(absf(float(r["clock"]) - D.clock) < 0.15 and r["keep"]["place"] == M.place, "kept in the day's own file: %s, the clock %.2f (it stands at %.3f now)" % [r["keep"]["place"], r["clock"], D.clock])
 	_end()
 
 

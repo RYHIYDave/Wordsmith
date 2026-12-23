@@ -37,7 +37,7 @@ H=$(mktemp -d); save "$H" 0
   one "$H4" step4 $(at 2 3660) 30 daily --daily=1 --touch=1 --step=4 &
   one "$H" step3 $(at 2 1800) 30 daily --daily=1 --touch=1 --step=3; wait ) &
 ( H5=$(mktemp -d); save "$H5" 0; one "$H5" step5 $(at 5) 30 daily --daily=1 --touch=1 --step=5
-  HO=$(mktemp -d); save "$HO" 0; one "$HO" stepoff $(at 5) 30 daily --step=off
+  HO=$(mktemp -d); save "$HO" 0; one "$HO" stepoff $(at 5) 30 daily --daily=0 --step=off
   one "$(mktemp -d)" clock20 $(at 2) 20 daily --daily=1 --step=clock; one "$(mktemp -d)" clock60 $(at 2) 60 daily --daily=1 --step=clock ) &
 wait
 grep -hE "^DAILY |SCRIPT ERROR" "$OUT"/step*.txt "$OUT"/clock*.txt
