@@ -289,10 +289,10 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				stop_writing(m, "")
 				return
 			if _struck < t1 - t0 + 1e-6:
-				stop_writing(m, "%s is struck from its writing" % m.title)
+				stop_writing(m, Pair.words("%s is struck from its writing", "%s is struck from its sewing") % m.title)
 				return
 			if s.burn_t > 0.0:
-				stop_writing(m, "The fresh writing burns on %s" % (("the " + s.title.substr(4)) if s.title.begins_with("The ") else s.title))
+				stop_writing(m, Pair.words("The fresh writing burns on %s", "The fresh stitches burn on %s") % (("the " + s.title.substr(4)) if s.title.begins_with("The ") else s.title))
 				return
 			a1["wrote"] = float(a1["wrote"]) + (t1 - t0)
 			if float(a1["wrote"]) >= float(OVERWRITE["most"]):

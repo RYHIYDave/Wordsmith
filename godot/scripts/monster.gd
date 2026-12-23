@@ -1786,6 +1786,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 	elif boss and h2 != null and h2.has_method("hurt_voice"):
 		# (a boss with a hurt of his own: the Swamp Colossus's eye struck)
 		h2.hurt_voice(self, dmg, crit)
+	elif boss and (kind == "scraper" or kind == "quill") and Anew.on(kind):
+		# (floor 13's pair painted anew: struck, it rings; it seldom cries: pair_anew.gd)
+		Anew.script_of(kind).struck(self)
 	elif boss and BOSS_VOICE.has(kind):
 		# (ITS VOICE AS IT IS HURT, game.ts damageMonster: a boss who roars, on a critical hit or a blow of a twenty-fifth of his
 		# life or more, no oftener than every 2.5 s; another, on a big blow only, a critical hit, a quarter of its life or more,

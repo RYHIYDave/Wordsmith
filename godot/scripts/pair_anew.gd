@@ -6,6 +6,8 @@
 extends RefCounted
 
 const All := preload("res://scripts/anew.gd")
+const Iso := preload("res://scripts/iso.gd")
+const Facings := preload("res://scripts/facings.gd")
 
 static var PAIR_ANEW := false
 
@@ -58,11 +60,71 @@ static func shows(m, list: String, _i: int) -> void:
 	if mine and str(s.get_meta("ink_of", "")) != name:
 		s.material = ink(name)
 		s.set_meta("ink_of", name)
+	if mine:
+		_meets(m, s)
 	if m.kind == "quill":
 		_cast(m, s, mine)
 	if not mine and s.has_meta("ink_of"):
 		s.material = null
 		s.remove_meta("ink_of")
+
+
+## THE BLOW GOES WHERE ITS MARK LIES. Each is painted from eight sides and strikes any way: seen between two of them, its shears shut up to a tile and
+## a third beside the place that counts, and tore the ground there apart from themselves. So as it strikes it is thrown over by so much, all of it: a lunge
+## at him, not past him. [tiles before it, tiles to its left; seconds of the act: from, there, till, back]
+const MEETS := {"scraper:snap": [3.4, -0.3, 0.36, 0.5, 0.68, 0.95], "scraper:strip": [3.7, 0.0, 0.88, 1.0, 1.9, 2.4], "quill:stab": [2.4, 0.0, 0.46, 0.6, 0.82, 1.2],
+	"quill:swoop": [1.84, 0.0, 0.5, 0.75, 1.62, 1.85]}
+
+
+static func _meets(m, s: Sprite2D) -> void:
+	var id := _doing(m)
+	if m.dead or not MEETS.has(id):
+		return
+	var Q: Array = MEETS[id]
+	var t: float = m.h2.act["t"]
+	var k := _sm((t - float(Q[2])) / (float(Q[3]) - float(Q[2]))) * (1.0 - _sm((t - float(Q[4])) / (float(Q[5]) - float(Q[4]))))
+	if k <= 0.0:
+		return
+	var way := func(d: Vector2) -> Vector2: return d * float(Q[0]) + Vector2(d.y, -d.x) * float(Q[1])
+	var off: Vector2 = way.call(m.face.normalized()) - way.call(Facings.axis(m.art, m.face).normalized())
+	var by: Vector2 = (Iso.to_screen(off.x, off.y) * k).round()
+	s.offset += by / s.scale.x
+	if not (m._lit_f.get("lights", []) as Array).is_empty():
+		# (and the light on its edges with it)
+		var L: Array = []
+		for l in m._lit_f["lights"]:
+			var q: Dictionary = l.duplicate()
+			q["dx"] = float(l["dx"]) + by.x / 2.0
+			q["dy"] = float(l["dy"]) + by.y / 2.0
+			L.append(q)
+		m._lit_f = m._lit_f.duplicate()
+		m._lit_f["lights"] = L
+
+
+# --- ITS VOICE IS RARE, AND OF WHAT IT IS MADE OF ---
+
+## Struck (monster.gd): the blow rings on the Scraper's shell, and rustles in the Quill's linen. The Scraper cries out three times in a fight, as each
+## quarter of its life goes; the Quill, that makes no sound at all, never.
+static func struck(m) -> void:
+	var sfx = m.mgr.sfx
+	if m.kind == "scraper":
+		var quarter := clampi(ceili(4.0 * m.life / m.max_life), 1, 4)
+		if quarter < int(m.get_meta("quarter", 4)):
+			m.set_meta("quarter", quarter)
+			sfx.play("scraper_hurt", -2.0)
+			return
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - float(m.get_meta("rang", -9.0)) < 0.45:
+		return
+	m.set_meta("rang", now)
+	sfx.play("atkShield" if m.kind == "scraper" else "owl_ruffle", -10.0)
+	if sfx.last_player != null:
+		sfx.last_player.pitch_scale = 1.45 if m.kind == "scraper" else 1.2
+
+
+## (what is said on the screen: of cloth, with the switch on)
+static func words(old: String, anew: String) -> String:
+	return anew if PAIR_ANEW else old
 
 
 ## THE HERON'S OWN SHADOW, long over the floor from the light at the upper left, that it is not lost beside the Scraper. (A place made solid throws every
@@ -135,7 +197,7 @@ static func _doing(q) -> String:
 
 ## Up there, coming down on it, or hopping off: it is not jostled (monsters.gd _part, by act1.gd `away`).
 static func perched(q) -> bool:
-	return PAIR_ANEW and q.h2 != null and (float(q.h2.a1.get("perch", 0.0)) > 0.0 or _doing(q) == "quill:write")
+	return PAIR_ANEW and q.h2 != null and (float(q.h2.a1.get("perch", 0.0)) > 0.0 or q.h2.a1.has("hop") or _doing(q) == "quill:write")
 
 
 ## How high it stands, game pixels.
@@ -153,13 +215,13 @@ static func lift(q) -> float:
 		k["perch"] = 1.0
 	if k.has("hop"):
 		var u: float = float(k["hop"]["t"]) / HOP
-		return PERCH * (1.0 - u * u) + 16.0 * sin(PI * clampf(u, 0.0, 1.0))
+		return PERCH * float(k.get("perch", 0.0)) * (1.0 - u * u) + (16.0 if float(k.get("perch", 0.0)) > 0.0 else 30.0) * sin(PI * clampf(u, 0.0, 1.0))
 	return PERCH * float(k.get("perch", 0.0))
 
 
 ## Drawn over the Scraper while it is up there: so much later in depth, tiles (monster.gd `over`).
 static func over(q, s) -> float:
-	if s == null or not perched(q):
+	if s == null or not perched(q) or float(q.h2.a1.get("perch", 0.0)) <= 0.0:
 		return 0.0
 	return maxf(0.0, (s.world.x + s.world.y) - (q.world.x + q.world.y) + 0.6)
 
@@ -167,18 +229,17 @@ static func over(q, s) -> float:
 ## It hops off, wings out, to beside it: true while it does (nothing else of it is stepped).
 static func step(q, dt: float) -> bool:
 	var k: Dictionary = q.h2.a1
-	if not PAIR_ANEW or float(k.get("perch", 0.0)) <= 0.0:
+	if not PAIR_ANEW:
 		return false
+	if float(k.get("perch", 0.0)) <= 0.0 and not k.has("hop"):
+		_stands_clear(q, k, dt)
+		if not k.has("hop"):
+			return false
 	if not k.has("hop"):
 		var to: Vector2 = q.world
 		var s = q.h2._partner(q)
 		if s != null:
-			var a0: float = (q.world - s.world).angle()
-			for da in [0.0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.4, -2.4, PI]:
-				var p: Vector2 = s.world + Vector2.from_angle(a0 + da) * OFF
-				if q.mgr.clear(p.x, p.y, 0.35):
-					to = p
-					break
+			to = _far_side(q, s, 99.0)
 		k["hop"] = {"t": 0.0, "from": q.world, "to": to}
 	var H: Dictionary = k["hop"]
 	H["t"] = float(H["t"]) + dt
@@ -188,6 +249,36 @@ static func step(q, dt: float) -> bool:
 		k.erase("hop")
 		k["perch"] = 0.0
 	return true
+
+
+## THE FAR SIDE of the Scraper from us, clear of it, and within `reach` of the hero: where the heron stands over the Scraper's back and covers neither its
+## shears nor its face. Where it is now, if there is no such place.
+static func _far_side(q, s, reach: float) -> Vector2:
+	var hero = q.mgr.hero
+	var a0: float = Vector2(-1, -1).angle()
+	for da in [0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]:
+		var p: Vector2 = s.world + Vector2.from_angle(a0 + (da if q.world.x - q.world.y < s.world.x - s.world.y else -da)) * OFF
+		if q.mgr.clear(p.x, p.y, 0.35) and (hero == null or hero.world.distance_to(p) <= reach):
+			return p
+	return q.world
+
+
+## Between two moves, standing before the Scraper or on one spot with it, it hops over to the far side, once in five seconds at most.
+static func _stands_clear(q, k: Dictionary, dt: float) -> void:
+	k["clear"] = float(k.get("clear", 1.0)) - dt
+	var s = q.h2._partner(q)
+	if float(k["clear"]) > 0.0 or s == null or int(k["mode"]) != 0 or s.state == "sleep" or q.waits or q.frozen_t > 0.0 or q.stun_t > 0.0:
+		return
+	if s.world.distance_to(q.world) > 2.7 or (q.world.x + q.world.y) < (s.world.x + s.world.y) - 0.5:
+		return
+	var to := _far_side(q, s, 3.4)
+	if to.distance_to(q.world) < 0.8:
+		return
+	k["clear"] = 5.0
+	k["hop"] = {"t": 0.0, "from": q.world, "to": to}
+	if q.mgr.hero != null:
+		q.face = (q.mgr.hero.world - to).normalized()
+	q.mgr.sfx.play("quill_swoop", -10.0)
 
 
 ## What it shows as it hops: the end of its landing.

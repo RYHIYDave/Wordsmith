@@ -274,8 +274,10 @@ static func _snap(c: CanvasItem, o: Vector2, d: Vector2, t: float) -> void:
 	var m := SR.SNAP_AT
 	for s in [1.0, -1.0]:
 		var ps: Array = []
+		# (it opens as the blades shut, from their rivet to their points: with the edge, never ahead of it)
+		var run := 0.35 + 0.65 * _sm(t / 0.09)
 		for i in 8:
-			var u := i / 7.0
+			var u := i / 7.0 * run
 			ps.append([m.x - 1.05 + 2.1 * u, m.y + s * (0.62 * sin(u * PI * 0.72) - 0.12 + 0.05 * sin(u * 19.0))])
 		_slit(c, o, d, ps, 0.13, a, 6111 + int(s))
 	if t < 0.07:
@@ -469,7 +471,7 @@ static func _stab(c: CanvasItem, o: Vector2, d: Vector2, t: float) -> void:
 	# (the ground starred round the hole: five torn cracks of unlike length)
 	for i in 5:
 		var g := TAU * i / 5.0 + 0.6 * GP.hash(i, 1, 6511)
-		var L: float = QL.STAB_R * (0.55 + 0.42 * GP.hash(i, 2, 6511))
+		var L: float = QL.STAB_R * (0.55 + 0.42 * GP.hash(i, 2, 6511)) * (0.25 + 0.75 * _sm(t / 0.1))
 		var ps: Array = []
 		for j in 5:
 			var u := j / 4.0

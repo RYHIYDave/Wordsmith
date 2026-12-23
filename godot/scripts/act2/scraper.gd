@@ -268,8 +268,11 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 				a1["round"] = 0
 				a1["combo"] = COMBO["every"]
 				plan_strip(m, q, line)
-				m.mgr.loot.say("%s and %s make their Palimpsest" % [m.title, ("the " + q.title.substr(4)) if q.title.begins_with("The ") else q.title], FOE)
-				m.mgr.voice("scraper_roar", 0.0, linear_to_db(0.6))
+				m.mgr.loot.say(Pair.words("%s and %s make their Palimpsest", "%s and %s lay out their sheet") % [m.title, ("the " + q.title.substr(4)) if q.title.begins_with("The ") else q.title], FOE)
+				# (painted anew it cries out at the first of them only)
+				if not Pair.PAIR_ANEW or not a1.has("cried"):
+					a1["cried"] = 1
+					m.mgr.voice("scraper_roar", 0.0, linear_to_db(0.6))
 			else:
 				a1["combo"] = 2.0
 		elif float(a1["heal"]) <= 0.0 and m.life < m.max_life * float(OVERWRITE["below"]):
@@ -278,7 +281,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 			if not side.is_empty():
 				a1["heal"] = OVERWRITE["every"]
 				send_quill(q, side["at"], side["face"], 2, m)
-				m.mgr.loot.say("%s comes to write over %s's wounds" % [q.title, ("the " + m.title.substr(4)) if m.title.begins_with("The ") else m.title], FOE)
+				m.mgr.loot.say(Pair.words("%s comes to write over %s's wounds", "%s comes to sew up %s's wounds") % [q.title, ("the " + m.title.substr(4)) if m.title.begins_with("The ") else m.title], FOE)
 			else:
 				a1["heal"] = 2.0
 	# HOLDING ITS GROUND: it strikes from where it stands, and goes nowhere
@@ -326,6 +329,9 @@ func start(m, a: Dictionary, hero) -> void:
 	elif a["id"] == "scraper:snap":
 		peril(m, "scraper:aim", m.world, {"dur": SNAP_HIT, "c": I_SNAP})
 	elif a["id"] == "scraper:scour":
+		if Pair.PAIR_ANEW:
+			# (squared to the side it is seen from: its shears come down on the very edges of what they tear, whichever way it faces)
+			m.face = Pair.Facings.axis(m.art, m.face)
 		peril(m, "scraper:aim", m.world, {"dur": SCOUR["slam"], "c": I_SCOUR})
 
 

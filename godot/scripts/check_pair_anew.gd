@@ -1,6 +1,8 @@
 ## THE PAIR PAINTED ANEW, IN THE RUNNING GAME (`--only=pairpainted --pairanew=1 --shots=<dir> --phone=1266x585 --touch=1`): floor 13, their ground.
 ##   `--what=poses`  each of their moves begun and pictured at the seconds POSES says, the hero before them; the sheet, the sewing; both deaths (`--pose=<name>`: one)
 ##   `--what=look`   the two and the hero side by side, standing (with `--pairanew=0` for today's); `--burn=1`: burning, poisoned, chilled
+##   `--what=sides`  blade and torn cloth side by side: `--pose=snap|scour|stab` from six ways it may face (two of them midway between two of its painted
+##     sides, the worst there is), some ten pictures a second round the blow; cut to what is round it: sides_<move>_<way>_<n>.png
 ##   `--what=fight`  a real fight, all three lives real, the hero played by `_play`: `--secs=70`. Prints PAIRFIGHT lines. For a film: `--frames=<dir>` keeps
 ##     every picture as the phone shows it, the sound from --write-movie. `--hold=1`: neither falls before each of their moves has been seen
 extends RefCounted
@@ -51,6 +53,8 @@ func run(main, hero, d: String) -> void:
 	match what:
 		"look":
 			await _look()
+		"sides":
+			await _sides()
 		"fight":
 			await _fight()
 		_:
@@ -210,6 +214,39 @@ func _poses() -> void:
 	print("PAIRPAINTED POSES done")
 
 
+const SIDES := {"snap": [0.36, 0.44, 0.5, 0.56, 0.68, 0.8], "scour": [0.95, 1.02, 1.15, 1.3, 1.45, 1.6], "stab": [0.45, 0.55, 0.6, 0.66, 0.78, 0.95]}
+
+func _sides() -> void:
+	await _still()
+	for q in POSES:
+		if not SIDES.has(q[0]) or not _want(q[0]):
+			continue
+		var m = boss if q[1] == "scraper" else quill
+		var o = quill if q[1] == "scraper" else boss
+		for deg in [0, 67, 135, 180, 247, 315]:
+			var f := Vector2.from_angle(deg_to_rad(float(deg)))
+			m.world = home
+			o.world = home - f * 5.0
+			h.world = home + f * float(q[4].x)
+			h._place()
+			h.life = h.max_life
+			await _wait_calm(0.5)
+			m.world = home
+			m.face = f
+			m.h2.start_act(m, SR.ACTS if q[1] == "scraper" else QL.ACTS, int(q[2]), h)
+			for i in 6:
+				while m.h2.act != null and float(m.h2.act["t"]) < float(SIDES[q[0]][i]) - 0.01:
+					_calm()
+					await M.get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				var c: Vector2 = M.get_viewport().get_canvas_transform() * m.global_position
+				M.get_viewport().get_texture().get_image().get_region(Rect2i(int(c.x) - 210, int(c.y) - 170, 420, 300)).save_png("%s/sides_%s_%03d_%d.png" % [dir, q[0], deg, i])
+			while m.h2.act != null:
+				_calm()
+				await M.get_tree().process_frame
+	print("PAIRPAINTED SIDES done")
+
+
 func _film(name: String, secs: float, every: float) -> void:
 	var t := 0.0
 	var i := 0
@@ -272,6 +309,7 @@ func _fight() -> void:
 	while t < secs and after < 4.6:
 		await _frame()
 		t += M.get_process_delta_time()
+		_clock(t)
 		var now := 0
 		for m in [boss, quill]:
 			if is_instance_valid(m) and m.art != null:
@@ -301,8 +339,48 @@ func _fight() -> void:
 		_play()
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
+	_paces()
 	print("PAIRFIGHT ENDS %d" % Engine.get_process_frames())
 	print("PAIRFIGHT %.1f s: lives %d%% and %d%%; moves %s; flasks %d; the most of their pictures held %.1f MB" % [t, _left(boss), _left(quill), M._monsters.used.keys(), flasks, held / 1e6])
+
+
+## THE STOPWATCH: every move of theirs as it is fought: when it begins, when its blow falls, when it ends (tools/pair_anew_clock.py makes the
+## table of them); and how far each walks a second, at his most and as a rule, and the hero beside them.
+var _on := {}
+var _was := {}
+var _going := {}
+
+func _clock(t: float) -> void:
+	var dt: float = M.get_process_delta_time()
+	for m in [boss, quill, h]:
+		if not is_instance_valid(m) or (m != h and m.dead):
+			continue
+		var k: String = "hero" if m == h else m.kind
+		if m != h:
+			var act = m.h2.act
+			var o = _on.get(k)
+			if o != null and (act == null or not is_same(act, o["act"])):
+				print("PAIRACT %s %s %.2f %.2f %.2f" % [k, o["id"], o["from"], o["blow"], t])
+				_on.erase(k)
+				o = null
+			if act != null and o == null:
+				var a: Dictionary = (SR.ACTS if k == "scraper" else QL.ACTS)[int(act["i"])]
+				_on[k] = {"act": act, "id": str(a["id"]).get_slice(":", 1), "hit": float(a["hit"]), "from": t, "blow": -1.0}
+				o = _on[k]
+			if o != null and o["blow"] < 0.0 and float(act["t"]) >= o["hit"]:
+				o["blow"] = t
+		if _was.has(k) and dt > 0.0 and (m == h or m.h2.act == null):
+			var v: float = m.world.distance_to(_was[k]) / dt
+			if v > 0.3 and v < 9.0:
+				(_going.get_or_add(k, []) as Array).append(v)
+		_was[k] = m.world
+
+
+func _paces() -> void:
+	for k in _going:
+		var a: Array = _going[k]
+		a.sort()
+		print("PAIRPACE %s: as a rule %.2f tiles a second, one in ten above %.2f (%d pictures)" % [k, a[a.size() / 2], a[a.size() * 9 / 10], a.size()])
 
 
 func _left(m) -> int:
@@ -382,6 +460,17 @@ func _play() -> void:
 					break
 		if best != Vector2.ZERO:
 			_go(best)
+			return
+	# (for a film: as the Quill comes to sew he stays by the Scraper and holds his sword (gone from it, it would rush after him and leave
+	# the Quill behind, and that ends the sewing); it sewing, he stands off a moment, that it is seen; then he strikes it from it)
+	if M._arg("hold") == "1" and is_instance_valid(quill) and not quill.dead and quill.h2.act != null and is_instance_valid(boss) and not boss.dead:
+		var qa: Dictionary = quill.h2.act
+		var comes: bool = int(qa["i"]) in [QL.I_TAKEOFF, QL.I_FLY, QL.I_LAND] and int(quill.h2.a1.get("what", 0)) == 2
+		if comes or int(qa["i"]) == QL.I_WRITE and float(qa["t"]) < 2.2:
+			var off: Vector2 = p - boss.world
+			h._turn(-off.normalized())
+			if not comes and off.length() < 3.0:
+				_go(off if off.length() > 0.1 else Vector2(1, 0))
 			return
 	var foe = null
 	var near := INF
