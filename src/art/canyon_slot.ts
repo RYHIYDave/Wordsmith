@@ -378,7 +378,7 @@ export function dotAt(px: number, py: number): Dot {
   const X = (a + b) / 2, Y = (b - a) / 2;
   let z = TOP + 0.05;
   let what = 0;
-  for (let n = 0; n < 420; n++) {
+  for (let n = 0; n < 2400; n++) {
     const x = X + z * SIGHT, y = Y + z * SIGHT;
     const r = rockAt(x, y, z), t = trunkAt(x, y, z);
     const d = Math.min(r, t);
@@ -386,7 +386,7 @@ export function dotAt(px: number, py: number): Dot {
       what = t < r ? 2 : 1;
       break;
     }
-    z -= Math.max(0.004, d * 0.21);
+    z -= Math.max(0.003, d * 0.045); // (small: a longer step goes over the thin edge between two folds, and leaves it torn)
     if (z <= 0) {
       z = 0;
       break;
