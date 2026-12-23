@@ -69,7 +69,7 @@ export interface CoExtra {
   heap?: readonly (readonly V3[])[];
 }
 /** A chain as it hangs this moment: its points from its held end to its free one, and what is at that end. */
-export interface CoRopeAt { pts: readonly V3[]; end: 'torn' | 'hook' | 'ball' | null; hot?: number; hotFrom?: number }
+export interface CoRopeAt { pts: readonly V3[]; end: 'torn' | 'hook' | 'ball' | null; hot?: number; hotFrom?: number; /** Hot from `hotFrom` all along to here, not round `hotFrom` alone. */ hotTo?: number }
 export interface CoFrame {
   s: Skeleton;
   x: CoExtra;
@@ -251,8 +251,10 @@ export function paintCo(fr: CoFrame, view: PaintView, bare = false): { px: Px; a
   b.fire = WARM;
   // (scars: a few old pale lines; and on what the chain has left, the print of its links)
   const print = (u: number, v: number, t: number): number => { const q = (((u * 5.2 + v) % 1) + 1) % 1, r = (((v * 4 + u * 3) % 1) + 1) % 1; return q < 0.26 ? (r < 0.62 ? -2 : -1) : t > 4 && q < 0.36 ? 0 : 0; };
-  const skin = b.stuff({ ramp: SKIN, gain: 1.5, lift: 0.0, edge: true, whole: 9 });
-  const mark = b.stuff({ ramp: SKIN, gain: 1.5, lift: 0.0, edge: true, whole: 6, paint: print });
+  // (his light in few, big planes: his ribs, his shoulders, and of his limbs the thigh and the shin nearer to us; the rest of him in the middle tones of the ash)
+  const skin = b.stuff({ ramp: SKIN, gain: 1.4, lift: 0.0, edge: true, whole: 16 });
+  const dim = b.stuff({ ramp: SKIN, gain: 1.4, lift: -0.02, edge: true, whole: 14, steps: [0, 1, 2, 3, 4, 4, 4] });
+  const mark = b.stuff({ ramp: SKIN, gain: 1.4, lift: 0.0, edge: true, whole: 8, paint: print, steps: [0, 1, 2, 3, 4, 5, 5] });
   const iron = b.stuff({ ramp: IRON7, gain: 1.35, lift: -0.03, edge: true, gloss: 0.94, shine: 2, whole: 4, takes: 0.9, bold: 1.15, steps: [1, 1, 2, 2, 3, 4, 4] });
   const rust = b.stuff({ ramp: RUSTY, gain: 1.3, lift: 0.06, edge: true });
   const rag = b.stuff({ ramp: RAG, gain: 1.4, lift: 0.02, edge: true, whole: 9 });
@@ -316,7 +318,7 @@ export function paintCo(fr: CoFrame, view: PaintView, bare = false): { px: Px; a
   for (let i = 0; i < 9; i++) {
     const h = -1.0 + i * 0.235, { c, r } = spineAt(h);
     const back = h < -0.3 ? 6.6 : 9.4 - 2.2 * clamp((h - 0.62) / 0.3) * 1.4;
-    b.block(`sp${i}`, skin, at3(c, r[0], -back, r[2], 0.6), mul(r[0], 1.5), mul(r[1], 1.35), mul(r[2], 1.35), 0.05);
+    b.block(`sp${i}`, dim, at3(c, r[0], -back, r[2], 0.6), mul(r[0], 1.5), mul(r[1], 1.35), mul(r[2], 1.35), 0.05);
   }
   for (const S of [1, -1]) {
     const el = S > 0 ? s.elbowL : s.elbowR, sh = S > 0 ? s.shoulderL : s.shoulderR;
@@ -332,7 +334,7 @@ export function paintCo(fr: CoFrame, view: PaintView, bare = false): { px: Px; a
     const nb = at3(s.neck, uu, -3.5), nt = at3(s.skull, s.face[2], 1);
     limb(b, 'neck', skin, nb, nt, uf, [[-0.1, 7.6, 9.4], [0.2, 6.6, 7.2], [0.55, 5.2, 5.4], [0.8, 4.6, 4.8], [1, 4.6, 5.0]], 8);
     for (const S of [1, -1]) {
-      sinew(b, `cord${S}`, skin, [at3(nb, uf, 5.8, ul, S * 1.6, uu, 2.4), at3(lerp3(nb, nt, 0.5), uf, 4.6, ul, S * 3.6), at3(nt, uf, 1.0, ul, S * 5.0, uu, 1)], 1.25 + 0.5 * x.roar, 0.08);
+      sinew(b, `cord${S}`, dim, [at3(nb, uf, 5.8, ul, S * 1.6, uu, 2.4), at3(lerp3(nb, nt, 0.5), uf, 4.6, ul, S * 3.6), at3(nt, uf, 1.0, ul, S * 5.0, uu, 1)], 1.25 + 0.5 * x.roar, 0.08);
       const sh = S > 0 ? s.shoulderL : s.shoulderR;
       // (the slope from neck to shoulder: a thin wing of skin over the bone, hollow above the collar bone)
       const tipS = at3(sh, uu, 3.4, ul, S * 1.0);
@@ -353,9 +355,9 @@ export function paintCo(fr: CoFrame, view: PaintView, bare = false): { px: Px; a
     const ud = norm(sub(el, sh), [0, 0, -1]), fd = norm(sub(ha, el), ud);
     const bend = sq(sub(lerp3(sh, ha, 0.5), el), ud), inn = len(sub(lerp3(sh, ha, 0.5), el)) > 0.8 ? bend : sq(uf, ud);
     const bareArm = left && free >= 1;
-    const sk = bareArm ? mark : skin;
+    const sk = bareArm ? mark : dim;
     // (a bony cap; pinched; a string of muscle; thin above the elbow)
-    limb(b, `up${S}`, sk, sh, el, inn, [[-0.09, 3.6, 3.6], [0.0, 6.4, 6.2, 0, 0], [0.12, 5.9, 5.8, 0.2], [0.26, 4.7, 4.5, 0.4], [0.46, 5.0, 4.3, 0.9], [0.66, 4.1, 3.8, 0.4], [0.86, 3.3, 3.8], [0.97, 4.1, 4.9, -0.7], [1.04, 3.4, 4.0, -0.7]], 8, (_i, j) => (j === 2 || j === 5 ? -0.05 : 0));
+    limb(b, `up${S}`, bareArm ? mark : skin, sh, el, inn, [[-0.09, 3.6, 3.6], [0.0, 6.4, 6.2, 0, 0], [0.12, 5.9, 5.8, 0.2], [0.26, 4.7, 4.5, 0.4], [0.46, 5.0, 4.3, 0.9], [0.66, 4.1, 3.8, 0.4], [0.86, 3.3, 3.8], [0.97, 4.1, 4.9, -0.7], [1.04, 3.4, 4.0, -0.7]], 8, (_i, j) => (j === 2 || j === 5 ? -0.05 : 0));
     const fi = sq(mul(ud, -1), fd), fs = cross(fd, fi), L = len(sub(ha, el));
     limb(b, `fo${S}`, sk, el, ha, fi, [[-0.05, 3.4, 3.8, -0.6], [0.04, 4.3, 4.8, -0.4], [0.2, 4.9, 5.0, 0.5], [0.38, 4.4, 4.5, 0.4], [0.6, 3.3, 3.6], [0.8, 2.8, 3.3], [0.93, 2.9, 3.6], [1.0, 2.6, 3.2]], 8, (_i, j) => (j === 1 || j === 6 ? -0.06 : 0));
     // (the sinews that stand out as he hauls)
@@ -371,31 +373,32 @@ export function paintCo(fr: CoFrame, view: PaintView, bare = false): { px: Px; a
     const curl = left ? x.curlL : x.curlR, wr = left ? x.wristL : x.wristR;
     const n0 = sq(at3(mul(fi, -0.35), ul, sg * 0.9, [0, 0, 1], 0.35 * (1 - Math.abs(fd[2]))), fd), axis = cross(n0, fd);
     const d2 = turnv(fd, axis, -wr), n2 = turnv(n0, axis, -wr);
-    gauntHand(b, `hand${S}`, { skin, nail }, at3(ha, fd, -1.2), d2, n2, left ? -1 : 1, curl, 1.52);
+    gauntHand(b, `hand${S}`, { skin: dim, nail }, at3(ha, fd, -1.2), d2, n2, left ? -1 : 1, curl, 1.52);
   }
 
   // --- HIS LEGS -----------------------------------------------------------------------------------------------------------------------------------------
+  const near = eye[1] > -0.05;
   for (const S of ['L', 'R'] as const) {
-    const left = S === 'L', sg = left ? 1 : -1;
+    const left = S === 'L', sg = left ? 1 : -1, leg = left === near ? skin : dim;
     const hp = left ? s.hipL : s.hipR, kn = left ? s.kneeL : s.kneeR, an = left ? s.ankleL : s.ankleR, he = left ? s.heelL : s.heelR, to = left ? s.toeL : s.toeR;
     const kf = sq(sub(kn, lerp3(hp, an, 0.5)), norm(sub(an, hp))), kfw = len(sub(kn, lerp3(hp, an, 0.5))) > 0.8 ? kf : hf;
-    limb(b, `th${S}`, skin, hp, kn, kfw, [[-0.05, 6.4, 6.4], [0.14, 6.7, 6.0, 0.6], [0.36, 5.8, 5.0, 1.1], [0.6, 4.4, 4.1, 0.7], [0.82, 3.5, 3.6, 0.2], [0.96, 4.4, 4.6, 0.6], [1.03, 3.6, 4.0, 0.4]], 8, (_i, j) => (j === 1 || j === 6 ? -0.06 : 0));
-    limb(b, `sh${S}`, skin, kn, an, kfw, [[-0.05, 3.6, 4.0, 0.6], [0.03, 4.7, 4.9, 0.9], [0.12, 3.6, 4.0, 0.2], [0.28, 4.5, 4.3, -1.6, 0.3 * sg], [0.45, 4.0, 3.7, -1.5], [0.68, 2.8, 2.9, -0.4], [0.88, 2.5, 2.8], [0.97, 3.0, 3.8], [1.04, 2.6, 3.2]], 8, (_i, j) => (j === 3 || j === 4 ? -0.05 : 0));
+    limb(b, `th${S}`, leg, hp, kn, kfw, [[-0.05, 6.4, 6.4], [0.14, 6.7, 6.0, 0.6], [0.36, 5.8, 5.0, 1.1], [0.6, 4.4, 4.1, 0.7], [0.82, 3.5, 3.6, 0.2], [0.96, 4.4, 4.6, 0.6], [1.03, 3.6, 4.0, 0.4]], 8, (_i, j) => (j === 1 || j === 6 ? -0.06 : 0));
+    limb(b, `sh${S}`, leg, kn, an, kfw, [[-0.05, 3.6, 4.0, 0.6], [0.03, 4.7, 4.9, 0.9], [0.12, 3.6, 4.0, 0.2], [0.28, 4.5, 4.3, -1.6, 0.3 * sg], [0.45, 4.0, 3.7, -1.5], [0.68, 2.8, 2.9, -0.4], [0.88, 2.5, 2.8], [0.97, 3.0, 3.8], [1.04, 2.6, 3.2]], 8, (_i, j) => (j === 3 || j === 4 ? -0.05 : 0));
     {
       const td = norm(sub(kn, hp)), ts = cross(td, kfw), TL = len(sub(kn, hp)), sdn0 = norm(sub(an, kn)), s2 = cross(sdn0, kfw), SL = len(sub(an, kn));
-      for (const q of [1, -1]) sinew(b, `quad${S}${q}`, skin, [at3(hp, td, 0.16 * TL, kfw, 5.6, ts, q * 3.4), at3(hp, td, 0.48 * TL, kfw, 5.4, ts, q * 2.0), at3(hp, td, 0.93 * TL, kfw, 4.0, ts, q * 1.6)], 1.5, 0.05);
-      sinew(b, `shinb${S}`, skin, [at3(kn, sdn0, 2, kfw, 4.0), at3(kn, sdn0, 0.4 * SL, kfw, 2.9, s2, 0.4 * sg), at3(kn, sdn0, 0.86 * SL, kfw, 2.3, s2, 0.8 * sg)], 1.15, 0.1);
-      sinew(b, `heel${S}`, skin, [at3(kn, sdn0, 0.3 * SL, kfw, -5.4), at3(kn, sdn0, 0.62 * SL, kfw, -3.4), at3(kn, sdn0, 1.0 * SL, kfw, -4.0)], 1.0, 0.0);
+      for (const q of [1, -1]) sinew(b, `quad${S}${q}`, dim, [at3(hp, td, 0.16 * TL, kfw, 5.6, ts, q * 3.4), at3(hp, td, 0.48 * TL, kfw, 5.4, ts, q * 2.0), at3(hp, td, 0.93 * TL, kfw, 4.0, ts, q * 1.6)], 1.5, 0.05);
+      sinew(b, `shinb${S}`, dim, [at3(kn, sdn0, 2, kfw, 4.0), at3(kn, sdn0, 0.4 * SL, kfw, 2.9, s2, 0.4 * sg), at3(kn, sdn0, 0.86 * SL, kfw, 2.3, s2, 0.8 * sg)], 1.15, 0.1);
+      sinew(b, `heel${S}`, dim, [at3(kn, sdn0, 0.3 * SL, kfw, -5.4), at3(kn, sdn0, 0.62 * SL, kfw, -3.4), at3(kn, sdn0, 1.0 * SL, kfw, -4.0)], 1.0, 0.0);
     }
-    b.block(`cap${S}`, skin, at3(kn, kfw, 4.6), mul(kfw, 1.3), mul(cross(norm(sub(an, kn)), kfw), 2.3), mul(norm(sub(an, kn)), 2.7), 0.08);
+    b.block(`cap${S}`, dim, at3(kn, kfw, 4.6), mul(kfw, 1.3), mul(cross(norm(sub(an, kn)), kfw), 2.3), mul(norm(sub(an, kn)), 2.7), 0.08);
     // the foot: heel, arch, five long toes
     const fw = norm(sub(to, he), [1, 0, 0]), up = sq(sub(an, he), fw), sd = cross(up, fw), FL = len(sub(to, he));
     const F = (h: number, wd: number, hi: number, z = 0): V3[] => [[-1, 0], [-0.8, 0.75], [0, 1], [0.8, 0.75], [1, 0]].map(([a, v]) => at3(he, fw, h * FL, sd, a * wd, up, z + v * hi));
-    b.loft(`foot${S}`, skin, [F(-0.14, 2.2, 3.2, 0.4), F(0.02, 3.4, 6.6), F(0.3, 3.3, 6.6), F(0.62, 4.4, 4.6), F(0.94, 5.6, 2.8)], { cap: [true, true] });
+    b.loft(`foot${S}`, dim, [F(-0.14, 2.2, 3.2, 0.4), F(0.02, 3.4, 6.6), F(0.3, 3.3, 6.6), F(0.62, 4.4, 4.6), F(0.94, 5.6, 2.8)], { cap: [true, true] });
     for (let i = 0; i < 5; i++) {
       const a = (i - 2) * 2.2, big = i === (left ? 0 : 4) ? 1.35 : 1, L = [4.4, 5.4, 5.4, 4.8, 3.8][left ? i : 4 - i] * 1.0;
       const p0 = at3(to, fw, -0.8, sd, a, up, 1.4), p1 = at3(p0, fw, L * 0.55, up, 0.7, sd, a * 0.06), p2 = at3(p0, fw, L, up, -0.6, sd, a * 0.1);
-      b.loft(`toe${S}${i}`, skin, along([{ p: p0, x: 1.3 * big, y: 1.25 * big }, { p: p1, x: 1.25 * big, y: 1.2 * big }, { p: p2, x: 0.8 * big, y: 0.9 * big }], up, 5), { cap: [true, true] });
+      b.loft(`toe${S}${i}`, dim, along([{ p: p0, x: 1.3 * big, y: 1.25 * big }, { p: p1, x: 1.25 * big, y: 1.2 * big }, { p: p2, x: 0.8 * big, y: 0.9 * big }], up, 5), { cap: [true, true] });
     }
     // an iron on each ankle, its own chain long gone
     const sdn = norm(sub(an, kn)), c0 = at3(an, sdn, -4.2), sf = sq(kfw, sdn), ss = cross(sdn, sf);
@@ -512,11 +515,11 @@ export function paintCo(fr: CoFrame, view: PaintView, bare = false): { px: Px; a
     if (r.pts.length < 2) continue;
     if (name.startsWith('ghost')) { const j = Number(name[5]), g = j < 2 ? ghost : ghost2; chainOn(b, `g${name}`, { iron: g, hot: g }, r.pts, eye, { pitch: PITCH * (1 + 0.55 * j), long: 9 - j * 0.7, wide: 5.6 - j * 0.5, r: 1.1 - 0.06 * j }); continue; }
     const h = r.hot ?? 0, from = r.hotFrom ?? 0;
-    const cs = chainOn(b, `c${name}`, M, r.pts, eye, { hot: h > 0.05 ? (k) => h * clamp(1.25 - Math.abs(k - from) * 3.2) : undefined, until: r.end === 'ball' ? 1 : 0 });
+    const cs = chainOn(b, `c${name}`, M, r.pts, eye, { hot: h > 0.05 ? (k) => (r.hotTo !== undefined ? (k > r.hotTo + 0.02 ? 0 : h * clamp((k - from) / 0.07)) : h * clamp(1.25 - Math.abs(k - from) * 3.2)) : undefined, until: r.end === 'ball' ? 1 : 0 });
     if (h > 0.2 && cs.length) {
-      const i = Math.round(from * (cs.length - 1)), j = clamp(i + (from > 0.5 ? -2 : 2), 0, cs.length - 1);
-      b.glows.push({ a: cs[i], b: cs[j], r: 7 + 9 * h, k: 0.95 * Math.min(1.3, h * 1.3) });
-      hots.push({ at: cs[i], k: h });
+      const i = clamp(Math.round(from * (cs.length - 1)), 0, cs.length - 1), j = clamp(i + (from > 0.5 ? -2 : 2), 0, cs.length - 1);
+      b.glows.push({ a: cs[i], b: cs[j], r: 7 + 9 * Math.min(1.2, h), k: 0.95 * Math.min(1.3, h * 1.3) });
+      hots.push({ at: cs[i], k: Math.min(1.3, h) });
     }
     const e = r.pts[r.pts.length - 1], t = norm(sub(e, r.pts[r.pts.length - 2]), [0, 0, -1]);
     if (r.end === 'hook') hookOnEnd(b, 'hook', M, at3(e, t, -1), t, sq(e[2] < 6 ? [0.2, 0.9, 0.35] : at3(uf, [0, 0, 1], 0.5), t));

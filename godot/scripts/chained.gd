@@ -105,6 +105,8 @@ const BALL := {"warn": 1.5}
 const BREAK_AT := [0.66, 0.33]
 const FASTER := [1.0, 1.5, 2.2]
 const SNAP := {"at": 0.8, "r": 2.3}
+## (painted anew he strains a whole second before a chain goes: so much later it snaps, and the whole of it so much longer; src/art/chained_anew_moves.ts SNAP_AT)
+const BREAK_LATER := 0.7
 ## (art/chained_action_fx.ts RING: a slam's ring goes out to its edge over `wave`, breaks up over `fade` more, its cracks gone
 ## by `long`; how far round the whirl's, the ball's and the blow waiting's strike. CRACK: along the way he faced, from where
 ## he stood: it splits the floor from `from` to `to`, `half` to either side, run out in `run`, gone by `long`)
@@ -180,9 +182,13 @@ static func extra() -> float:
 	return float(fear("whirlExtra", WHIRL_LOOP["extra"]))
 
 
+static func break_late() -> float:
+	return BREAK_LATER if Anew.CHAINED_ANEW else 0.0
+
+
 ## How long move `a` is in its own clock (the whirl's with his spin as long as it now is).
 static func long_of(a: Dictionary) -> float:
-	return WHIRL_LONG + extra() if a["id"] == "whirl" else float(a["long"])
+	return WHIRL_LONG + extra() if a["id"] == "whirl" else float(a["long"]) + (break_late() if a.get("forced", false) else 0.0)
 
 
 ## A step of him, awake (monster.gd step hands him here).
@@ -314,12 +320,12 @@ func _start(m, i: int, hero) -> void:
 				AnewView.begin(m, hero)
 		"breakL":
 			# (his own roar, and the chain snapping: the new sound batch, sfx.gd NEW_SOUNDS)
-			m.mgr.sfx.play_new("chained_roar", linear_to_db(0.9), "boss_roar", linear_to_db(0.9))
-			m.mgr.sfx.play_new("chain_snap", 0.0)
+			if not Anew.CHAINED_ANEW:
+				_tear_sound(m)
 			_tell(m, "%s tears a chain loose" % m.title)
 		"breakBall":
-			m.mgr.sfx.play_new("chained_roar", linear_to_db(0.9), "boss_roar", linear_to_db(0.9))
-			m.mgr.sfx.play_new("chain_snap", 0.0)
+			if not Anew.CHAINED_ANEW:
+				_tear_sound(m)
 			_tell(m, "%s tears free of the ball" % m.title)
 	if CALLS.has(a["id"]) and _clock - _last_call >= CALL_GAP:
 		_last_call = _clock
@@ -515,9 +521,17 @@ func _ball(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 		_hand(m, "BALL", t1, COLLAR), _hand_up("BALL", t1, COLLAR), spot, clampf((t1 - BALL_LET) / (BALL_LAND - BALL_LET), 0.0, 1.0))
 
 
+func _tear_sound(m) -> void:
+	m.mgr.sfx.play_new("chained_roar", linear_to_db(0.9), "boss_roar", linear_to_db(0.9))
+	m.mgr.sfx.play_new("chain_snap", 0.0)
+
+
 ## A CHAIN BREAKS: as it snaps, whoever is near him is struck and thrown back; what is left of it lies where he stood.
 func _snap(m, a: Dictionary, t0: float, t1: float, hero) -> void:
-	if not _at(t0, t1, SNAP["at"]):
+	# (the roar and the chain, as long before it goes as they were made for)
+	if Anew.CHAINED_ANEW and _at(t0, t1, BREAK_LATER):
+		_tear_sound(m)
+	if not _at(t0, t1, float(SNAP["at"]) + break_late()):
 		return
 	if hero.world.distance_to(m.world) <= SNAP["r"]:
 		_blow(m, hero, a["dmg"])

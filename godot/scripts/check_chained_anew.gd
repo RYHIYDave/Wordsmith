@@ -1,7 +1,7 @@
 ## THE CHAINED ONE PAINTED ANEW, IN THE RUNNING GAME (`--only=chainedanew --chainedanew=1 --bossintros=0 --shots=<dir> --phone=1266x585 --touch=1`): floor 3, his hall.
 ##   `--what=poses`  each of his moves begun and pictured at the seconds POSES says, as free as it says, the hero before him; then his death (`--pose=<name>` one of them)
 ##   `--what=look`   him and the hero side by side, standing and walking, in each of his three states (with `--chainedanew=0` for today's)
-##   `--what=fight`  a real fight, both their lives real, the hero played by `_play`: `--secs=70`, `--ahead=8` (the hero's gear of floor 8), `--in=60` (of every 270 pictures, how many he presses in), `--opens=ball` (his first move). Prints CHAINFIGHT lines. For a film: --write-movie
+##   `--what=fight`  a real fight, both their lives real, the hero played by `_play`: `--secs=70`, `--ahead=8` (the hero's gear of floor 8), `--in=60` (of every 270 pictures, how many he presses in), `--opens=ball,hook` (his first moves), `--entrance=1 --bossintros=1` (his entrance before it). Prints CHAINFIGHT lines. For a film: --write-movie
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
@@ -12,11 +12,11 @@ const Talents := preload("res://scripts/talents.gd")
 
 ## [name, act, how free, seconds of its own clock, where the hero stands from him (tiles)]
 const POSES := [
-	["lash", 0, 0, [0.80, 0.88, 1.74, 2.72, 2.95, 3.1], Vector2(3.0, -0.4)], ["lash2", 0, 2, [0.88, 1.74, 2.95], Vector2(3.0, 0.6)],
-	["whirl", 1, 0, [0.9, 1.35, 1.6, 2.78, 2.83, 2.95], Vector2(2.6, 0.6)], ["whirl2", 1, 2, [1.4, 2.83], Vector2(2.6, 0.6)],
+	["lash", 0, 0, [0.70, 0.80, 0.88, 1.60, 1.74, 2.72, 2.95, 3.1], Vector2(3.0, -0.4)], ["lash2", 0, 2, [0.88, 2.72, 2.95], Vector2(3.0, 0.6)],
+	["whirl", 1, 0, [0.9, 1.35, 1.6, 2.62, 2.83, 2.95], Vector2(2.6, 0.6)], ["whirl2", 1, 2, [1.4, 2.83], Vector2(2.6, 0.6)],
 	["hook", 2, 0, [1.45, 1.70, 1.82, 2.1, 2.4, 2.95, 3.08, 3.2], Vector2(5.0, -0.6)], ["hook2", 2, 2, [2.95, 3.08], Vector2(4.4, 0.6)],
 	["ball", 3, 1, [0.62, 1.12, 1.85, 2.4, 2.5, 2.62, 3.1, 3.4], Vector2(4.5, 0.3)],
-	["breakL", 4, 0, [0.76, 0.84, 1.0, 1.45], Vector2(3.4, 0.8)], ["breakBall", 5, 1, [0.76, 0.84, 1.1, 1.9], Vector2(3.4, 0.8)],
+	["breakL", 4, 0, [1.0, 1.38, 1.52, 1.72, 2.2], Vector2(3.4, 0.8)], ["breakBall", 5, 1, [1.0, 1.38, 1.52, 1.8, 2.6], Vector2(3.4, 0.8)],
 ]
 
 var M
@@ -193,7 +193,22 @@ func _poses() -> void:
 
 func _fight() -> void:
 	h.unhurt = true
-	h.world = M._spot_near(boss.world, 6.0, boss.world)
+	# (`--entrance=1` with `--bossintros=1`: the hero set down outside his gate, to walk in on his own feet and meet his entrance first)
+	var way_in := {}
+	var guide = preload("res://scripts/check_boss_intro.gd").new()
+	guide.M = M
+	guide.h = h
+	if M._arg("entrance") == "1":
+		guide._fire_out()
+		for o in M._monsters.list.duplicate():
+			if is_instance_valid(o) and not o.boss:
+				M._monsters.take_off(o)
+		if M.sight != null:
+			M.sight.see_all()
+		way_in = guide._way_in(boss)
+		h.world = way_in["from"]
+	else:
+		h.world = M._spot_near(boss.world, 6.0, boss.world)
 	h._place()
 	_taught()
 	# (as a player that far on: his talent points spent)
@@ -217,8 +232,16 @@ func _fight() -> void:
 		DirAccess.make_dir_recursive_absolute(dir + "/film")
 		RenderingServer.frame_post_draw.connect(func():
 			M.get_viewport().get_texture().get_image().save_png("%s/film/f%06d.png" % [dir, Engine.get_frames_drawn()]))
-	# (`--opens=ball`: his first move the ball, the others his own to choose from then on)
-	var opens: bool = M._arg("opens") == "ball"
+	if not way_in.is_empty():
+		await M._wait(0.7)
+		await guide._walk(way_in["to"], 12.0, func() -> bool: return guide._begun(way_in))
+		var w := 0.0
+		while (boss.waits or boss.state == "sleep") and w < 20.0:
+			await M.get_tree().process_frame
+			w += M.get_process_delta_time()
+		print("CHAINFIGHT MET %d: his entrance over, %.1f s after the gate fell; %.1f tiles between them" % [Engine.get_frames_drawn(), w, h.world.distance_to(boss.world)])
+	# (`--opens=ball,hook`: his first moves, the others his own to choose from then on)
+	var opens: Array = Array(M._arg("opens").split(",", false))
 	print("CHAINFIGHT FROM %d: his life %d, the hero's %d and %d" % [Engine.get_process_frames(), boss.life, h.life, h.max_barrier])
 	var t := 0.0
 	var flasks := 0
@@ -231,12 +254,15 @@ func _fight() -> void:
 	while t < secs and is_instance_valid(boss) and not boss.dead:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
-		if opens and not boss.waits:
-			if M._monsters.used.is_empty():
-				for k in boss.h2.cds.size():
-					boss.h2.cds[k] = 0.0 if k == 3 else 2.0
-			elif boss.h2.act == null:
-				opens = false
+		if not opens.is_empty() and not boss.waits:
+			if M._monsters.used.has(opens[0]):
+				if boss.h2.act == null or opens.size() > 1:
+					opens.pop_front()
+			elif t > 14.0:
+				opens.clear()
+			for k in boss.h2.cds.size():
+				if not opens.is_empty():
+					boss.h2.cds[k] = 0.0 if CO.ACTS[k]["id"] == opens[0] else 2.0
 		var now := 0
 		var figs := [boss.art]
 		if boss.h2._next != null:

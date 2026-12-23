@@ -39,7 +39,7 @@ export const CA_REST: Readonly<Record<Free, Bones>> = {
   0: whole(K.coElbows({ pz: -6, px: -8, yaw: -10, pitch: 14, bend: 22, hunch: 34, shrug: 0.25, twist: -5, roll: 2, side: 3, faceTurn: 6, faceUp: 0, faceTilt: -5, gale: 1, lhIn: 0, lhx: 20, lhy: -9, lhz: -9, rhIn: 1, rhx: 6, rhy: -9, rhz: HANG * 0.94 }, [0.35, 0.95, -0.3], [-0.6, -0.6, -0.3])),
   1: whole(K.coElbows({ pz: -7, px: -2, yaw: 10, pitch: 14, bend: 20, hunch: 24, shrug: 0.3, twist: 12, roll: -3, side: -4, faceTurn: 0, faceUp: 4, faceTilt: 5, gale: 0.7, lhIn: 1, lhx: 24, lhy: 38, lhz: 6, rhIn: 1, rhx: -4, rhy: -11, rhz: HANG * 0.92, lk: 26, rk: -26 }, [-0.3, 0.8, -0.6], [-0.7, -0.5, -0.4])),
   // (free, he cannot keep still: up on the balls of his feet, all of him forward over them, his shoulders up round his cage, his hands open before him)
-  2: whole(K.coElbows({ pz: -5, px: 5, yaw: -6, pitch: 15, bend: 9, hunch: 20, shrug: 0.85, twist: 4, roll: 0, side: 0, faceTurn: 2, faceUp: 2, faceTilt: 0, gale: 0.45, lhIn: 1, lhx: 30, lhy: 30, lhz: -30, rhIn: 1, rhx: 20, rhy: -34, rhz: -40, lk: 24, rk: -24 }, [-0.5, 0.9, 0.1], [-0.6, -0.9, 0.1])),
+  2: whole(K.coElbows({ pz: -5, px: 5, yaw: -6, pitch: 15, bend: 9, hunch: 20, shrug: 0.85, twist: 4, roll: 0, side: 0, faceTurn: 2, faceUp: 2, faceTilt: 0, gale: 0.45, lhIn: 1, lhx: 30, lhy: 30, lhz: -30, rhIn: 1, rhx: 8, rhy: -26, rhz: -57, lk: 24, rk: -24 }, [-0.5, 0.9, 0.1], [-0.6, -0.9, 0.1])),
 };
 /** A key of today's as this state throws it: all of it from HIS stand; his body further into it the freer he is. */
 const GAIN: Readonly<Record<Free, number>> = { 0: 1.05, 1: 1.18, 2: 1.32 };
@@ -74,7 +74,9 @@ export interface CaMove {
   /** Where the ball is, if not where it lies. */
   ball?: (t: number, s: Skeleton) => V3 | null;
   /** How hot each chain is, and where along it (0 its held end). */
-  hot?: (name: string, t: number) => [number, number];
+  hot?: (name: string, t: number) => [number, number, number?];
+  /** When a chain of his goes. */
+  snap?: number;
   /** Chains it begins with or ends with, if they are not his stand's. */
   names?: (t: number) => string[];
   endFree?: Free; shift?: number; openEnd?: boolean;
@@ -124,8 +126,10 @@ function idleOf(free: Free): CaMove {
       // (the freed arm: opening, clawing at the air, drawn back, flung out again)
       return { ...R, ...REST_OF[free], pz: R.pz + 1.6 * s2, px: R.px + 2 * c1, twist: R.twist + 7 * s1, bend: R.bend + 2.4 * s2, side: R.side + 3 * c1, faceTurn: R.faceTurn - 10 * s1 + 4 * s3, faceUp: R.faceUp + 3 * s2, faceTilt: R.faceTilt + 6 * c1, lhx: R.lhx + 9 * c1 + 2 * s3, lhy: R.lhy + 7 * s1, lhz: R.lhz + 11 * Math.sin(a + 0.9) + 3 * s3, rhx: R.rhx - 5 * s1, rhy: R.rhy - 2 * c1 } as Posed;
     }
+    // (a shudder through his shoulders once in every round)
+    const sh = ramp(t, 1.15, 1.3) * (1 - ramp(t, 1.6, 1.8)) * Math.sin(t * TAU * 4.3);
     // (never at rest: rocking from foot to foot, his shoulders heaving, his hands opening and closing on nothing, one flung out and then the other)
-    return { ...R, ...REST_OF[free], pz: R.pz + 2.6 * s2 - 2 * Math.abs(c1), px: R.px + 3 * s2, py: 4.5 * c1, roll: -3 * c1, side: 4 * c1, pitch: R.pitch + 4 * s1, bend: R.bend - 5 * s2, hunch: (R.hunch as number) + 5 * s2, twist: R.twist + 15 * Math.sin(a + 0.5), yaw: R.yaw + 6 * s1, faceTurn: R.faceTurn - 13 * Math.sin(a + 0.4) + 5 * s3, faceUp: R.faceUp + 4 * s2, faceTilt: 9 * c1, lhx: R.lhx + 13 * s1 + 3 * s3, lhy: R.lhy + 8 * c1, lhz: R.lhz + 16 * Math.sin(a + 0.7) + 4 * s3, rhx: R.rhx - 13 * s1, rhy: R.rhy + 8 * c1, rhz: R.rhz - 16 * Math.sin(a + 0.7) + 4 * Math.sin(3 * a) } as Posed;
+    return { ...R, ...REST_OF[free], pz: R.pz + 2.6 * s2 - 2 * Math.abs(c1), px: R.px + 3 * s2, py: 4.5 * c1, roll: -3 * c1, side: 4 * c1, pitch: R.pitch + 4 * s1, bend: R.bend - 5 * s2 + 4 * sh, shrug: (R.shrug as number) + 0.35 * sh, hunch: (R.hunch as number) + 5 * s2 + 6 * sh, twist: R.twist + 15 * Math.sin(a + 0.5), yaw: R.yaw + 6 * s1, faceTurn: R.faceTurn - 13 * Math.sin(a + 0.4) + 5 * s3, faceUp: R.faceUp + 4 * s2, faceTilt: 9 * c1, lhx: R.lhx + 13 * s1 + 3 * s3, lhy: R.lhy + 8 * c1, lhz: R.lhz + 16 * Math.sin(a + 0.7) + 4 * s3, rhx: R.rhx - 12 * s1, rhy: R.rhy + 8 * c1, rhz: R.rhz - 6 * Math.sin(a + 0.7) + 2 * Math.sin(3 * a) } as Posed;
   };
   return {
     list: 'idle', long, fps, n: Math.round(long * fps), loop: true, pose,
@@ -154,21 +158,27 @@ function step(free: Free, p0: number, home: Plant): { p: Plant; lift: number } {
   const high = [6, 11, 25][free];
   return { p: { ...home, at: [mid - half + 2 * half * e, narrow], pitch: [26, 34, 48][free] * (1 - ramp(k, 0.25, 0.75)) + (free === 2 ? 26 * Math.sin(Math.PI * clamp(k * 1.6)) : 0) - 9 * ramp(k, 0.7, 1), on: 'toe' }, lift: high * Math.sin(Math.PI * k ** 0.8) };
 }
+/** Where in the haul he is: 0 as the ball has just come, 1 as it is about to. */
+const haulAt = (u: number): number => ((((u - 0.32) * 2) % 1) + 1) % 1;
+const pullAt = (u: number): number => { const q = haulAt(u); return q < 0.16 ? 1 - smooth(q / 0.16) : smooth((q - 0.4) / 0.55); };
+const came = (u: number): number => { const q = haulAt(u); return ramp(q, 0.02, 0.12) * (1 - ramp(q, 0.14, 0.4)); };
+/** The ball behind him as he walks: it lies, falls back from him, and is jerked after him. */
+const dragged = (free: Free, g: number): V3 => { const q = haulAt(g / CYCLE[free]), far = [27, 34, 0][free], k = q < 0.16 ? smooth(q / 0.16) : 1 - (q - 0.16) / 0.84; return [BALL_HOME[0] - far * 0.62 + far * k, BALL_HOME[1], BALL_HOME[2] + (q < 0.16 ? 3.2 * Math.sin((q / 0.16) * Math.PI) : 0)]; };
 function walkAt(free: Free, g: number): Posed {
   const R = CA_REST[free], u = g / CYCLE[free], a = u * TAU;
   const r = step(free, u, R0), l = step(free, u + 0.5, L0);
   const ft = feetAt(l.p, r.p, l.lift, r.lift);
   const c1 = Math.cos(a), s1 = Math.sin(a), c2 = Math.cos(2 * a), s2 = Math.sin(2 * a);
   if (free === 0) {
-    // (every other step the ball comes to the end of its chain and stops him: a jerk through his neck)
-    const jerk = Math.exp(-(((u % 1) - 0.32) ** 2) / 0.004) + Math.exp(-(((u % 1) - 0.82) ** 2) / 0.004) * 0.6;
-    return { ...R, ...ft, px: R.px + 3 - 2.4 * jerk, py: -3.4 * s1, pz: R.pz - 2 - 2.2 * c2, yaw: R.yaw + 7 * c1, twist: R.twist - 9 * c1, pitch: R.pitch + 9 + 2.6 * c2 - 3 * jerk, bend: R.bend + 4, roll: 4 * s1, side: 3 * s1, hunch: (R.hunch as number) + 5 * jerk, faceUp: R.faceUp + 2 + 7 * jerk, faceTurn: R.faceTurn - 4 * c1, rhx: R.rhx - 16 * c1, rhz: R.rhz + 2 } as Posed;
+    // (the ball is what he hauls: his whole back goes down into the pull, twice a round, till it comes, and jerks after him)
+    const pull = pullAt(u), go = came(u);
+    return { ...R, ...ft, px: R.px + 5 - 5 * pull + 3 * go, py: -3.4 * s1, pz: R.pz - 1 - 1.6 * c2 - 5 * pull, yaw: R.yaw + 6 * c1, twist: R.twist - 7 * c1, pitch: R.pitch + 6 + 10 * pull, bend: R.bend + 2 + 8 * pull, roll: 4 * s1, side: 3 * s1, hunch: (R.hunch as number) + 6 * pull, faceUp: R.faceUp + 2 + 6 * go, faceTurn: R.faceTurn - 4 * c1, rhx: R.rhx - 5 * c1, rhz: R.rhz + 12 + 5 * pull } as Posed;
   }
   if (free === 1) {
     return { ...R, ...ft, px: 3, py: -3 * s1, pz: R.pz - 1 - 3 * c2, yaw: 9 * c1, twist: -13 * c1, pitch: 25 + 3 * c2, bend: 22 + 3 * s2, roll: 4 * s1, side: 3 * s1, hunch: 10, faceUp: 6 - 3 * c2, faceTurn: -4 * c1, faceTilt: 5 * s1, lhx: 26 + 14 * c1, lhy: 20 + 6 * s1, lhz: -2 + 14 * Math.sin(a + 0.8), rhx: -12 - 22 * c1, rhy: -12, rhz: HANG * 0.8 } as Posed;
   }
-  // (he RUNS: off the floor between one foot and the other, his arms flung, the chains flying behind him)
-  return { ...R, ...ft, px: 4, py: -2 * s1, pz: -12 + 6.5 * Math.cos(2 * a - 0.9 * Math.PI - 0.72 * Math.PI), yaw: 11 * c1, twist: -26 * c1, gale: 0.3, shrug: 0.5, pitch: 17 + 2 * c2, bend: 12, roll: 2 * s1, side: 2 * s1, hunch: 0, faceUp: 4, faceTurn: 0, lhIn: 1, lhx: 4 + 40 * c1, lhy: 17 - 4 * c1, lhz: -32 + 24 * Math.max(0, c1) + 6 * Math.max(0, -c1), rhIn: 1, rhx: 4 - 40 * c1, rhy: -15 - 4 * c1, rhz: -30 + 22 * Math.max(0, -c1) + 6 * Math.max(0, c1), le: 0, re: 0 } as Posed;
+  // (he RUNS: off the floor between one foot and the other, his left arm flung, the right hung back by the long chain that drags after him)
+  return { ...R, ...ft, px: 4, py: -2 * s1, pz: -12 + 6.5 * Math.cos(2 * a - 0.9 * Math.PI - 0.72 * Math.PI), yaw: 11 * c1, twist: -26 * c1, gale: 0.3, shrug: 0.5, pitch: 17 + 2 * c2, bend: 12, roll: 2 * s1, side: 2 * s1, hunch: 0, faceUp: 4, faceTurn: 0, lhIn: 1, lhx: 4 + 40 * c1, lhy: 17 - 4 * c1, lhz: -32 + 24 * Math.max(0, c1) + 6 * Math.max(0, -c1), rhIn: 1, rhx: -14 - 16 * c1, rhy: -20 - 3 * c1, rhz: -58 + 5 * Math.max(0, -c1), le: 0, re: 0 } as Posed;
 }
 /** Every number of two poses mixed (hands measured from the same things in both of a state's stand and walk, or worked out). */
 export function mixed(a: Posed, b: Posed, k: number): Posed {
@@ -182,11 +192,11 @@ export function mixed(a: Posed, b: Posed, k: number): Posed {
 }
 const GO = 0.389;
 function walkX(free: Free) { return (t: number): Partial<CoExtra> => ({ eyes: [1, 1.3, 1.8][free], curlL: free === 0 ? 0.8 : free === 1 ? 0.2 + 0.15 * Math.sin(t * 5) : 0.85, curlR: free === 0 ? 0.5 : 0.9, wristL: free === 1 ? -20 : 0, roar: free === 2 ? 0.5 : 0 }); }
-const walkOf = (free: Free): CaMove => { const fps = [10, 8, 7.5][free]; return { list: 'walk', long: CYCLE[free], fps, n: CYCLE[free] * fps, loop: true, ground: GROUND, pose: (t) => walkAt(free, t), x: walkX(free) }; };
+const walkOf = (free: Free): CaMove => { const fps = [10, 8, 7.5][free]; return { list: 'walk', long: CYCLE[free], fps, n: CYCLE[free] * fps, loop: true, ground: GROUND, pose: (t) => walkAt(free, t), x: walkX(free), ...(free < 2 ? { ball: (t: number) => dragged(free, t) } : {}) }; };
 const N_GO = 7, F_GO = 18, GO_AS = (i: number): number => (i === 5 ? 4 : i);
-const setOffOf = (free: Free): CaMove => ({ list: 'setOff', long: GO, fps: F_GO, n: N_GO, as: GO_AS, ground: GROUND, openEnd: true, x: walkX(free), pose: (t) => { const k = t / GO, a = { ...CA_REST[free], ...REST_OF[free] } as Posed; const q = mixed(a, walkAt(free, t - GO + CYCLE[free]), smooth(k)); q.pitch += 4 * Math.sin(Math.PI * k); q.pz -= 2 * Math.sin(Math.PI * k); return q; } });
+const setOffOf = (free: Free): CaMove => ({ list: 'setOff', long: GO, fps: F_GO, n: N_GO, as: GO_AS, ground: GROUND, openEnd: true, x: walkX(free), ...(free < 2 ? { ball: (t: number) => lerp3(BALL_HOME, dragged(free, t - GO + CYCLE[free]), smooth(t / GO)) } : {}), pose: (t) => { const k = t / GO, a = { ...CA_REST[free], ...REST_OF[free] } as Posed; const q = mixed(a, walkAt(free, t - GO + CYCLE[free]), smooth(k)); q.pitch += 4 * Math.sin(Math.PI * k); q.pz -= 2 * Math.sin(Math.PI * k); return q; } });
 /** Halting from his walk where its clock stands at the whole number `j`. */
-const haltOf = (free: Free, j: number): CaMove => ({ list: j ? `halt${j}` : 'halt', long: GO, fps: F_GO, n: N_GO, as: GO_AS, ground: GROUND, x: walkX(free), pose: (t) => { const k = t / GO, z = { ...CA_REST[free], ...REST_OF[free] } as Posed; const q = mixed(walkAt(free, j + t), z, smooth(k)); q.pitch -= (free === 2 ? 9 : 4) * Math.sin(Math.PI * k); q.lfz += 2.5 * Math.sin(Math.PI * k); q.rfz += 2.5 * Math.sin(Math.PI * k); return q; } });
+const haltOf = (free: Free, j: number): CaMove => ({ list: j ? `halt${j}` : 'halt', long: GO, fps: F_GO, n: N_GO, as: GO_AS, ground: GROUND, x: walkX(free), ...(free < 2 ? { ball: (t: number) => lerp3(dragged(free, j + t), BALL_HOME, smooth(t / GO)) } : {}), pose: (t) => { const k = t / GO, z = { ...CA_REST[free], ...REST_OF[free] } as Posed; const q = mixed(walkAt(free, j + t), z, smooth(k)); q.pitch -= (free === 2 ? 9 : 4) * Math.sin(Math.PI * k); q.lfz += 2.5 * Math.sin(Math.PI * k); q.rfz += 2.5 * Math.sin(Math.PI * k); return q; } });
 
 // --- STRUCK: thrown to the end of his own chain, and jerked back; the iron swings on -------------------------------------------------------------------------
 function reelOf(free: Free): CaMove {
@@ -394,6 +404,25 @@ function ballOf(free: Free): CaMove {
   };
 }
 
+/** WHEN A CHAIN GOES, in the picture's clock: he strains at it for a whole second first (chained.gd BREAK_LATER has the game wait as long). */
+export const SNAP_AT = 1.5;
+const LATER = SNAP_AT - 0.8;
+/** A breaking as it is keyed (its strain a third of a second), with the strain drawn out: 0.46 to 0.8 of it takes from 0.46 to SNAP_AT. */
+function strained(m: CaMove, chain: string, to: number): CaMove {
+  const q = (t: number): number => (t < 0.46 ? t : t < SNAP_AT - 1e-9 ? Math.min(0.8 - 1e-6, 0.46 + ((t - 0.46) * 0.34) / (SNAP_AT - 0.46)) : t - LATER), k = (t: number): number => ramp(t, 0.5, SNAP_AT - 0.05) * (t < SNAP_AT ? 1 : 0);
+  return {
+    ...m, long: m.long + LATER, n: m.n + Math.round(LATER * m.fps), snap: SNAP_AT,
+    // (he shakes with it, more and more)
+    pose: (t) => { const p = { ...m.pose(q(t)) } as Posed, g = k(t); if (g > 0) { p.pz += shiver(t, 1.5 * g, 3); p.pitch += shiver(t, 2.2 * g, 1); p.twist += shiver(t, 1.8 * g, 5); } return p; },
+    x: (t) => m.x(q(t)), hold: (n, s, t) => m.hold?.(n, s, q(t)), ...(m.ball ? { ball: (t: number, s: Skeleton) => m.ball!(q(t), s) } : {}),
+    // (its links go white one after the other, from where it is held fast up to him)
+    hot: (n, t) => (n === chain && t < SNAP_AT ? [t > 0.5 ? 1.75 : 0, mixn(to, -0.05, ramp(t, 0.5, SNAP_AT - 0.08)), to] : m.hot!(n, q(t))),
+    // (and what is left of it on his wrist whips round him)
+    aim: (n, t) => (n === 'stubL' && t >= SNAP_AT && t < SNAP_AT + 0.42 ? { az: 100 + 470 * smooth((t - SNAP_AT) / 0.42), el: 12, k: 0.05 * (1 - ramp(t, SNAP_AT + 0.3, SNAP_AT + 0.42)) } : null),
+    ghosts: (t) => (t > SNAP_AT + 0.02 && t < SNAP_AT + 0.34 ? [1 / 120, 2 / 120] : []),
+    as: (i) => { const s0 = Math.round(SNAP_AT * m.fps); return i >= s0 - 1 && i <= s0 + 6 ? i : i - (i % 2); },
+  };
+}
 // --- A CHAIN BREAKS ----------------------------------------------------------------------------------------------------------------------------------------------
 /** He sets his foot on the chain of his left wrist and pulls until its links stretch and glow; it goes; the recoil throws him round. */
 function breakLOf(): CaMove {
@@ -506,7 +535,7 @@ const MOVES: Partial<Record<Free, CaMove[]>> = {};
 export function caMoves(free: Free): CaMove[] {
   return MOVES[free] ??= [
     idleOf(free), walkOf(free), lashOf(free), ...(free === 2 ? [dieOf(2)] : []), reelOf(free), setOffOf(free), ...Array.from({ length: CYCLE[free] }, (_, j) => haltOf(free, j)), hookOf(free), whirlOf(free),
-    ...(free < 2 ? [ballOf(free)] : []), ...(free === 0 ? [breakLOf()] : []), ...(free === 1 ? [breakBallOf()] : []),
+    ...(free < 2 ? [ballOf(free)] : []), ...(free === 0 ? [strained(breakLOf(), 'L', 0.62)] : []), ...(free === 1 ? [strained(breakBallOf(), 'ball', 1)] : []),
   ];
 }
 export const caMove = (free: Free, list: string): CaMove => caMoves(free).find((m) => m.list === list) as CaMove;
@@ -518,7 +547,7 @@ const WRIST = 63, N_WRIST = 18, N_BALL = 40, BALL_CHAIN = 158;
 const wristSpec = (long: number, n: number, end: number): ChainSpec => ({ long, n, endMass: end, r: 2.4, endR: 2.6, ...(end > 3 ? { endPad: 6 } : {}) });
 const SPEC: Record<string, ChainSpec> = {
   L: wristSpec(WRIST, N_WRIST, 1.6), R: wristSpec(WRIST, N_WRIST, 5), ball: { long: BALL_CHAIN, n: N_BALL, endMass: 30, r: 2.4, endR: 2.4, air: 0.997 },
-  stubL: wristSpec(20, 6, 1), stubBall: wristSpec(17, 5, 1), tail: wristSpec(40, 12, 1.4), loop1: { long: 62, n: 16, endMass: 1, r: 2.2, endR: 2.2 }, loop2: { long: 58, n: 15, endMass: 1, r: 2.2, endR: 2.2 },
+  stubL: wristSpec(34, 10, 1), stubBall: wristSpec(17, 5, 1), tail: wristSpec(40, 12, 1.4), loop1: { long: 62, n: 16, endMass: 1, r: 2.2, endR: 2.2 }, loop2: { long: 58, n: 15, endMass: 1, r: 2.2, endR: 2.2 },
 };
 const NAMES: Readonly<Record<Free, readonly string[]>> = { 0: ['L', 'R', 'ball'], 1: ['R', 'ball', 'stubL', 'loop1', 'loop2'], 2: ['R', 'tail', 'stubBall'] };
 const ENDS: Record<string, CoRopeAt['end']> = { L: 'torn', R: 'hook', ball: null, stubL: 'torn', stubBall: 'torn', tail: 'torn', loop1: null, loop2: null };
@@ -542,7 +571,7 @@ function firstLine(name: string, s: Skeleton): V3[] {
   if (name === 'ball') { const e = h.held[0][1], m1 = add(s.waist, mul(s.belly[0], -16)), m2: V3 = [s.pelvis[0] - 20, s.pelvis[1] + 6, 26]; return [a, m1, m2, [m2[0] - 4, m2[1] + 14, 2.4], [e[0] - 20, e[1] - 10, 2.4], e]; }
   if (name.startsWith('loop')) { const e = h.held[0][1], m = lerp3(a, e, 0.5); return [a, [m[0], m[1], m[2] - 24], e]; }
   const L = SPEC[name].long, down = Math.min(L, Math.max(4, a[2] - 2.4)), sg = name === 'R' ? -1 : 1;
-  return down < L - 1 ? [a, [a[0], a[1], a[2] - down], [a[0] - (L - down) * 0.8, a[1] + sg * (L - down) * 0.6, 2.4]] : [a, [a[0], a[1], a[2] - L]];
+  return down < L - 1 ? [a, [a[0], a[1], a[2] - down], [a[0] - (L - down) * 0.97, a[1] - sg * (L - down) * 0.2, 2.4]] : [a, [a[0], a[1], a[2] - L]];
 }
 interface Held { ropes: Record<string, V3[] | null>; hair: V3[][]; rags: V3[][]; heap: V3[][] }
 /** The body the chains are kept out of, as big as he is. */
@@ -601,8 +630,7 @@ export function worked(free: Free, list: string): Held[] {
   for (let k = 1; k <= steps; k++) {
     const t0 = (k - 1) * KEEP, t1 = k * KEEP, u1 = uAt(t1), s1 = scaleS(u1), body = solidsOf(u1);
     // (a chain broken: what is left of it on him begins to hang from where it was)
-    if (m.endFree !== undefined && t0 < 0.8 && t1 >= 0.8 - 1e-9) for (const n of NAMES[m.endFree]) if (!names.includes(n)) { names.push(n); const old = n === 'stubL' ? rope.L : n === 'stubBall' ? rope.ball : null; rope[n] = make(n, null, s1); if (old) rope[n].lay(old.now().slice(0, 5)); }
-    if (list === 'breakL' && t1 >= 0.8 && names.includes('L')) { /* it lies where it falls, till he is done */ }
+    if (m.endFree !== undefined && t0 < SNAP_AT - 1e-9 && t1 >= SNAP_AT - 1e-9) for (const n of NAMES[m.endFree]) if (!names.includes(n)) { names.push(n); const old = n === 'stubL' ? rope.L : n === 'stubBall' ? rope.ball : null; rope[n] = make(n, null, s1); if (old) rope[n].lay(old.now().slice(0, n === 'stubL' ? 9 : 5)); }
     for (const h of m.heap ?? []) if (t0 < h.at && t1 >= h.at) {
       const late = h.at > 1.3, mid0 = lerp3(s1.pelvis, s1.neck, h.along), P0 = (d: number): V3 => [late ? mid0[0] + 16 + Math.cos(d * D) * h.r * 0.55 : s1.pelvis[0] * 0.3 + Math.cos(d * D) * h.r + h.along * 40 - 12, (late ? mid0[1] : s1.pelvis[1] * 0.3) + Math.sin(d * D) * h.r, 2.4], a = P0(h.a), b = P0(h.b);
       const over = add(lerp3(s1.pelvis, s1.neck, h.along), [0, 0, 26]);
@@ -670,14 +698,14 @@ export function worked(free: Free, list: string): Held[] {
 export function caFrame(free: Free, list: string, i: number): CoFrame {
   const m = caMove(free, list), t = i / m.fps, H = worked(free, list), at = (q: number): Held => H[clamp(Math.round(q / KEEP), 0, H.length - 1)], h = at(t);
   const s = stood(m, t), x: CoExtra = { eyes: 1, roar: 0, curlL: 0.5, curlR: 0.5, wristL: 0, wristR: 0, hotL: 0, hotR: 0, hotBall: 0, lamp: 1, ...m.x(t) };
-  const now: Free = m.endFree !== undefined && t >= 0.8 - 1e-6 ? m.endFree : free;
+  const now: Free = m.endFree !== undefined && t >= SNAP_AT - 1e-6 ? m.endFree : free;
   const ropes: Record<string, CoRopeAt> = {};
   for (const [n, p] of Object.entries(h.ropes)) {
     if (!p) continue;
-    const [k, w] = m.hot?.(n, t) ?? (n === 'stubL' ? [0.75 + 0.12 * Math.sin((t / m.long) * TAU), 1] : [0, 0]);
-    ropes[n] = { pts: p, end: ENDS[n], hot: k, hotFrom: w };
+    const [k, w, run] = m.hot?.(n, t) ?? (n === 'stubL' ? [0.75 + 0.12 * Math.sin((t / m.long) * TAU), 1] : [0, 0]);
+    ropes[n] = { pts: p, end: ENDS[n], hot: k, hotFrom: w, ...(run !== undefined ? { hotTo: run } : {}) };
   }
-  for (const [j, ago] of (m.ghosts?.(t) ?? []).entries()) for (const n of ['L', 'R', 'tail']) { const p = at(t - ago).ropes[n]; if (p && t - ago > 0) ropes[`ghost${j}${n}`] = { pts: p.slice(4), end: null }; }
+  for (const [j, ago] of (m.ghosts?.(t) ?? []).entries()) for (const n of ['L', 'R', 'tail', ...(m.snap ? ['stubL'] : [])]) { const p = at(t - ago).ropes[n]; if (p && t - ago > 0) ropes[`ghost${j}${n}`] = { pts: p.slice(4), end: null }; }
   let ball: CoFrame['ball'] = null;
   if (now < 2 || list === 'breakBall') {
     const c = m.ball ? m.ball(t, s) : BALL_HOME, r = h.ropes.ball;

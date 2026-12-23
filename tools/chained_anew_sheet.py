@@ -82,10 +82,12 @@ elif what == 'states':
     for f in range(3): im.paste(grab(new, f'look{f}1', (260, 0, 260 + 1000, 585)), (f * 1013, y + 44)); text(im, (f * 1013 + 8, y + 8), names[f] + ', at one times', 24)
 else:
     d = sys.argv[3]
-    P = [('lash_1', 'THE LASH: across'), ('lash_2', 'and back across'), ('lash_4', 'and down, two rails'), ('lash2_2', 'the same, free'), ('whirl_1', 'THE WHIRL'), ('whirl2_0', 'the same, free'), ('whirl_4', 'the wheel of chain comes down'), ('whirl_5', 'a star of eight'),
-         ('hook_1', 'THE HOOK flung'), ('hook_3', 'hauled hand over hand'), ('hook_5', 'the blow that waits'), ('hook_6', 'with the cage'), ('ball_0', 'THE BALL hauled in'), ('ball_1', 'swung round low'), ('ball_2', 'held'), ('ball_4', 'whipped down'),
-         ('ball_5', 'the floor caves in'), ('ball_6', 'dragged home'), ('breakL_0', 'A CHAIN BREAKS: he pulls'), ('breakL_1', 'it goes'), ('breakBall_0', 'THE BALL\'S'), ('breakBall_1', 'it goes'), ('breakBall_3', 'he stands up'), ('die_40', 'HIS DEATH: they come over him'),
-         ('die_80', 'he gets up, once'), ('die_142', 'twice, less'), ('die_190', 'a third time, his head'), ('die_270', 'the light goes out')]
+    # (of each blow the moment before it, and the moment it lands)
+    P = [('lash_0', 'THE LASH: before'), ('lash_2', 'across'), ('lash_3', 'before'), ('lash_4', 'and back across'), ('lash_5', 'THE TWO RAILS: before'), ('lash_6', 'down'), ('lash2_1', 'the same, free: before'), ('lash2_2', 'down'),
+         ('whirl_1', 'THE WHIRL'), ('whirl2_0', 'the same, free'), ('whirl_3', 'THE WHEEL: before'), ('whirl_5', 'down, a star of eight'), ('hook_0', 'THE HOOK: before'), ('hook_2', 'flung'), ('hook_3', 'hauled hand over hand'), ('hook_4', 'closer'),
+         ('hook_5', 'THE CAGE: before'), ('hook_6', 'down'), ('ball_0', 'THE BALL hauled in'), ('ball_1', 'swung round low'), ('ball_2', 'held: before'), ('ball_4', 'down, the floor caves in'), ('ball_5', 'the hole'), ('ball_6', 'dragged home'),
+         ('breakL_0', 'A CHAIN BREAKS: he pulls'), ('breakL_1', 'a second on: before'), ('breakL_2', 'it goes'), ('breakL_3', 'what is left whips round him'), ('breakBall_0', "THE BALL'S: he pulls"), ('breakBall_1', 'before'), ('breakBall_2', 'it goes'), ('breakBall_4', 'he stands up'),
+         ('die_40', 'HIS DEATH: they come over him'), ('die_80', 'he gets up, once'), ('die_142', 'twice, less'), ('die_270', 'the light goes out')]
     N, w, h = 4, 620, 430
     im = Image.new('RGB', (w * N, (h + 34) * ((len(P) + N - 1) // N)), (18, 16, 26))
     for j, (n, t) in enumerate(P):
