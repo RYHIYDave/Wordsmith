@@ -7,6 +7,7 @@ import type { Thing } from '../src/art/jungle_camp';
 import { shoots } from '../src/art/jungle_folk';
 import * as K from '../src/art/jungle_who';
 import { hash } from '../src/art/jungle_kit';
+import { pierced } from './camp_through';
 import { STANDS, SWUNG, foreman } from '../src/art/jungle_foreman';
 
 export function png(w: number, h: number, d: Uint8ClampedArray | Uint8Array): Buffer {
@@ -331,18 +332,10 @@ function outline(): C.Scene {
   return S;
 }
 const save = (S: C.Scene, f: string): void => { mkdirSync(a3, { recursive: true }); writeFileSync(`${a3}/${f}.png`, png(S.w, S.h, S.rgb)); };
-/** NOTHING PASSES THROUGH ANYTHING, by a sum: along each haft, blade and hook, how many places lie inside the man's own body, head or legs; and how far each sole is from the floor. */
+/** Every pose of the stills, by the sum of tools/camp_through.ts. */
 function through(): void {
   let bad = 0, worst = 0;
-  for (const n of Object.keys(K.MEN)) for (const seed of [0, 1, 2]) {
-    const b = K.logger(0, { ...K.MEN[n], seed }), names = b.partNames(), of = (r: RegExp): (typeof b.tris)[number][] => b.tris.filter((t) => r.test(names[t.g]));
-    const solid = ['body', 'head', 'thighR', 'thighL', 'hips'].map((k) => [k, of(new RegExp(`^${k}$`))] as const);
-    // (inside: an odd number of its sides straight above)
-    const inside = (p: readonly number[], T: (typeof b.tris)[number][]): boolean => T.filter(({ p: [A, B, D] }) => { const d = (B[0] - A[0]) * (D[1] - A[1]) - (D[0] - A[0]) * (B[1] - A[1]); if (Math.abs(d) < 1e-9) return false; const x = p[0] - A[0], y = p[1] - A[1], u = (x * (D[1] - A[1]) - (D[0] - A[0]) * y) / d, v = ((B[0] - A[0]) * y - x * (B[1] - A[1])) / d; return u >= 0 && v >= 0 && u + v <= 1 && A[2] + (B[2] - A[2]) * u + (D[2] - A[2]) * v > p[2]; }).length % 2 === 1;
-    for (const t of of(/^(haft|axe|bit|claw|clawt|spike|sock)$/)) for (let i = 0; i <= 12; i++) { const k = i / 12, p = [0, 1, 2].map((j) => t.p[0][j] * (1 - k) + t.p[1][j] * k); for (const [w, T] of solid) if (inside(p, T)) { bad++; console.log('through', n, seed, names[t.g], w, p.map(Math.round).join()); break; } }
-    const low = ['R', 'L'].map((e) => Math.min(...of(new RegExp(`^(foot|toe)${e}$`)).flatMap((t) => t.p.map((p) => p[2])))), m = Math.min(...low); worst = Math.max(worst, Math.abs(m));
-    if (Math.abs(m) > 1.5) console.log('floor', n, seed, low.map((v) => v.toFixed(1)).join(' '));
-  }
+  for (const n of Object.keys(K.MEN)) for (const seed of [0, 1, 2]) { const q = pierced(K.logger(0, { ...K.MEN[n], seed })); if (q.bad) { bad += q.bad; console.log('through', n, seed, q.where); } worst = Math.max(worst, q.sole); if (q.sole > 1.5) console.log('floor', n, seed, q.sole.toFixed(1)); }
   console.log(`THROUGH DONE: ${Object.keys(K.MEN).length * 3} men, places inside ${bad}, the lower sole at most ${worst.toFixed(1)} off the floor`);
 }
 /** The friend's cyan in the finished pictures: only on him and on the glass. */

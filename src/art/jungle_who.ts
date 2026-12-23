@@ -11,13 +11,16 @@ import { HORNET, limb } from './herd_folk_small';
 import type { Thing } from './jungle_camp';
 import { add, cross, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
-import { D, STILL, TAU, dot3, hash, jointsOf, lerp, lerp3, mod, seg, vnoise } from './jungle_kit';
+import { D, STILL, TAU, dot3, hash, len3, offRod, jointsOf, lerp, lerp3, mod, seg, vnoise } from './jungle_kit';
 import type { Canvas, Frame, ManPose, Seg } from './jungle_kit';
 
 // ------------------------------------------------------------------------------------------------ WHAT THEY ARE MADE OF
 const WOOL = ramp7('#2a1a40', '#5a3e5c', '#967470', '#ccaa8c', '#f0d8ac', '#fcecc8', '#fffaea');
 const RUST = ramp7('#240c30', '#541434', '#92202e', '#cc3a2a', '#f06430', '#ff9a4c', '#ffd890');
+/** (the shirt of the camp's men: a stuff of its own, so that a list of colours can give another man another shirt: SHIRTS) */
+export const SHIRT = ramp7('#250c30', '#551434', '#93202e', '#cd3a2a', '#f16430', '#fe9a4c', '#ffd891');
 const OCHRE = ramp7('#22122e', '#4c2834', '#80482e', '#b8742e', '#e0a03c', '#f6cc68', '#fff0b0');
+export const SHIRTS = [OCHRE, WOOL] as const;
 const EARTH = ramp7('#150c28', '#281a3c', '#40294a', '#5c3e50', '#80595a', '#ac8068', '#dcb48c');
 const HIDE = ramp7('#140922', '#28122e', '#401c30', '#5e2c30', '#824432', '#ac6a40', '#dca468');
 const SKIN = [ramp7('#3a1a34', '#6a3440', '#9c5a4c', '#c88464', '#e6ac84', '#f8ceaa', '#fff0d8'), ramp7('#2a1430', '#50263a', '#7a4240', '#a4644c', '#c88a64', '#e6b48a', '#fce0bc'), ramp7('#221030', '#40203a', '#60343c', '#885044', '#ac7454', '#d09c74', '#f0ccA0')] as const;
@@ -40,6 +43,8 @@ const WOODY = ramp7('#100e2a', '#221e40', '#3e3448', '#665048', '#94744e', '#c49
 const BARK = ramp7('#0c0c28', '#1a1a3c', '#302c48', '#524450', '#7c6450', '#ac8c5c', '#dcc084');
 const MOSS = ramp7('#0a1230', '#122c48', '#1c5048', '#3c7840', '#7ca23c', '#bcc850', '#f0ee94');
 const RAW = ramp7('#4a1e34', '#7c3a34', '#b46838', '#e0964c', '#f8c470', '#ffe6a0', '#fff8d8');
+const ASH = ramp7('#0c0818', '#181226', '#282034', '#3c3242', '#544a54', '#746a6c', '#9c948e');
+const EMBER = ramp7('#7a1c1c', '#a82c18', '#d84818', '#f87824', '#ffa83c', '#ffd468', '#fff4b8');
 const DEAD = ramp7('#1e1030', '#46203a', '#7a3a34', '#b0642e', '#d8963a', '#f2c45c', '#fff0a8');
 
 /** Sawdust lying on whatever the light finds. `s`: the stuff it is. */
@@ -88,14 +93,36 @@ export interface Look extends Partial<ManPose> {
   arm: V3; both?: number; back?: number; shaft?: number;
   seed?: number; big?: boolean; k?: number;
   /** his head turned to this yaw; how far up he looks */
-  look?: number; fall?: readonly [number, number];
+  look?: number; fall?: readonly number[];
+  /** he wears a hat as broad as his shoulders (the camp's own men do) */
+  hat?: boolean;
+}
+/** THE HANDS GIVE WAY TO THE BODY: wherever the haft would lie in his chest, hips, thighs or head, both hands are moved out of it, as far as his arms go. */
+function giveWay(P: ManPose, L: Look, G: number, big: boolean, way: V3): void {
+  const cb = big ? 1.12 : 1, hr = big ? 6.6 : 7.4, M = 2.6;
+  for (let n = 0; n < 40; n++) {
+    const J = jointsOf(FRAME, P), R = J.arm.R.fist, w0 = L.both ? norm(sub(J.arm.L.fist, R)) : way, w = L.both && L.both < 0 ? mul(w0, -1) : w0, a = -(L.back ?? 6), b = L.shaft ?? 30;
+    let most = 0.05, out: V3 = [0, 0, 0], at = 0;
+    const say = (d: number, o: V3, t: number): void => { if (d > most) { most = d; out = o; at = t; } };
+    for (let i = 0; i <= 26; i++) {
+      const t = a + ((b - a) * i) / 26, p = add(R, mul(w, t));
+      for (const [s, lo, hi, f, l] of [[J.chest, 38, 51.5, 8 * G * cb, 11.4 * G], [J.waist, 32, 40, 7.4 * G, 9 * G], [J.hips, 24, 34, 7 * G, 8.6 * G]] as const) { const q = s.back(p); if (q[2] < lo || q[2] > hi) continue; const e = Math.hypot(q[0] / (f + M), q[1] / (l + M)), d = Math.hypot(q[0], q[1]); if (e < 1) say(d > 0.5 ? d * (1 / e - 1) : f, s.way(d > 0.5 ? [q[0] / d, q[1] / d, 0] : [1, 0, 0]), t); }
+      for (const e of ['R', 'L'] as const) { const g = J.leg[e], o = offRod(p, g.hip, g.knee), rr = 6.2 * G + M; if (o.d < rr) say(rr - o.d, o.out, t); }
+      const c = J.head.to([1, 0, 60]), v = sub(p, c), d = len3(v); if (d < hr + M) say(hr + M - d, norm(v, [1, 0, 0]), t);
+    }
+    if (most <= 0.05) return;
+    // (the hand nearer to where it presses gives most)
+    const lt = L.both ?? 0, k = L.both ? Math.max(0, Math.min(1, at / lt)) : 0, step = Math.min(most, 2.4);
+    P.handR = add(R, mul(out, step * (L.both ? 1.15 - 0.6 * k : 1)));
+    if (L.both) P.handL = add(J.arm.L.fist, mul(out, step * (0.55 + 0.6 * k)));
+  }
 }
 export const MAN7: Canvas = { w: 380, h: 330, ax: 190, ay: 240 };
 export function logger(yaw: number, L: Look): Solid7 {
   const b = new Solid7(), sd = L.seed ?? 1, big = !!L.big, G = big ? 1.26 : [1, 1.08, 0.96][sd % 3], k = L.k ?? (big ? 1.2 : 1);
-  const kind = big ? 3 : sd % 3;
+  const kind = big ? 3 : L.hat ? 0 : sd % 3;
   let dust = 0;
-  const S = (): number => dust, cloth = [WOOL, RUST, OCHRE][(sd * 2 + (sd >> 2)) % 3], scarfR = cloth === RUST ? OCHRE : RUST;
+  const S = (): number => dust, cloth = L.hat || (big && L.hat === false) ? SHIRT : [WOOL, RUST, OCHRE][(sd * 2 + (sd >> 2)) % 3], scarfR = cloth === RUST ? OCHRE : RUST;
   dust = b.stuff({ ramp: SAWDUST, lift: 0.1 });
   const shirt = b.stuff({ whole: 4, ramp: cloth, lift: 0.13, gain: 1.15, edge: true, paint: dusted(S, 0.62, sd, (_u, _v, t, p) => (vnoise([p[0], p[1], p[2] * 0.4], 2.8, sd + 5) < 0.27 ? -1 : t > 9 ? 1 : 0)) });
   const trou = b.stuff({ whole: 4, ramp: EARTH, lift: 0.05, gain: 1.1, paint: dusted(S, 0.3, sd + 2) });
@@ -107,6 +134,9 @@ export function logger(yaw: number, L: Look): Solid7 {
   const way = norm(L.arm), handR = L.handR ?? ([8, -8, 36] as V3);
   const P: ManPose = { hip: [0, 0, -2], hips: [6, 0, 0], chest: [12, 0, 0], head: [-6, 0, 0], footR: [-9, -5, 3], footL: [10, 5, 3], elbowR: [-0.6, -0.8, -0.3], elbowL: [-0.2, 0.9, -0.6], ...L, handR, handL: L.both ? add(handR, mul(way, L.both)) : L.handL ?? [4, 13, 34] };
   if (L.look !== undefined) P.head = [P.head[0], P.head[1], Math.max(-74, Math.min(74, mod(L.look - (yaw + P.hips[2] + P.chest[2]) + 180, 360) - 180))];
+  // (no sole under the floor, however he stands on his toes or his heels)
+  for (const e of ['R', 'L'] as const) { const a = ((e === 'R' ? P.toeR : P.toeL) ?? 0) * D, foot = e === 'R' ? P.footR : P.footL, low = Math.min(...[[-4, -3], [10.6, -3]].map(([x, z]) => -Math.sin(a) * x + Math.cos(a) * z)); if (foot[2] + low < 0) P[e === 'R' ? 'footR' : 'footL'] = [foot[0], foot[1], -low]; }
+  if (L.tool !== 'none') giveWay(P, L, G, big, way);
   const J = jointsOf(FRAME, P), H0 = J.head, hs = big ? 0.86 : 0.96, no = FRAME.neck;
   const H: Seg = { to: (q) => H0.to(add(no, mul(sub(q, no), hs))), way: (v) => mul(H0.way(v), hs), back: H0.back };
 
@@ -170,7 +200,7 @@ export function logger(yaw: number, L: Look): Solid7 {
   for (const e of [-1, 1]) { const q = ([[-7, e * 0.8 + 0.4, 56], [-10.6, e * 2.4, 53.4], [-12.4 - e, e * 3.6, 47.6]] as V3[]).map(H.to); b.loft('tail' + e, rag, q.map((p, i) => [-1, 1].map((v) => add(p, H.way([0.3 * v, v * [1, 2, 1.5][i], v * 0.6])))), { open: true }); }
   if (kind === 0) { // A HAT of felt, its brim broad, sagging, burnt through at one side
     const at = (a: number, r: number, u: number): V3 => H.to([-0.4 + Math.cos(a) * r, Math.sin(a) * r, u]), felt = b.stuff({ ramp: sd % 2 ? EARTH : OCHRE, lift: 0.06, edge: true, paint: dusted(S, 0.66, sd + 8) }), under = b.stuff({ ramp: EARTH, lift: -0.18 });
-    const N = 14, brim = (r: number, u: number, w: number): V3[] => Array.from({ length: N }, (_, i) => { const a = (i / N) * TAU, q = hash(i, sd, 5); return at(a, r + (w ? (q - 0.5) * 2.2 - (i === 9 || i === 10 ? 3.4 : 0) : 0), u - w * (1.6 + 2.2 * Math.abs(Math.sin(a)) + q)); });
+    const N = 14, brim = (r: number, u: number, w: number): V3[] => Array.from({ length: N }, (_, i) => { const a = (i / N) * TAU, q = hash(i, sd, 5); return at(a, r * (L.hat ? 1.3 : 1) + (w ? (q - 0.5) * 2.2 - (i === 9 || i === 10 ? 3.4 : 0) - (L.hat && Math.cos(a) > 0.5 ? 4.4 : 0) : 0), u - w * (1.6 + 2.2 * Math.abs(Math.sin(a)) + q)); });
     b.loft('brim', felt, [brim(5.4, 64.6, 0), brim(9.4, 64.8, 0.3), brim(12.6, 64.6, 1)], { back: under, dk: (_i, j) => (hash(j, sd, 6) - 0.5) * 0.14 });
     b.loft('crown', felt, [belt(H, -0.4, 64, 6.4, 6.0), belt(H, -0.6, 68, 5.9, 5.4), belt(H, -0.8, 71.4, 4.4, 4.6), belt(H, -0.4, 70.2, 1.6, 2.6)], { cap: [false, true] });
     b.loft('band', dark, [belt(H, -0.4, 64.6, 6.8, 6.3), belt(H, -0.4, 66.2, 6.6, 6.1)], {});
@@ -202,7 +232,18 @@ export function logger(yaw: number, L: Look): Solid7 {
     limb(b, 'ring', iron, [q(-10, 0), q(-7.6, 0)], [3.2, 3.2], 7, sd0);
     limb(b, 'claw', iron, [q(-9, 2), q(-7, 8.6), q(-1, 14), q(7, 15), q(12.4, 10.6), q(13.4, 5.4)], [1.7, 2.1, 2.1, 1.9, 1.4, 0.3], 5, sd0); limb(b, 'clawt', steel, [q(12.2, 11), q(13.6, 4.8)], [1.5, 0.3], 4, sd0);
   }
-  return whole(b, L.fall ? seg([0, 0, 0], L.fall[0], L.fall[1], 0, [0, 0, 5]) : STILL, k);
+  const own = L.fall && (L.fall[0] || L.fall[1]) ? seg([0, 0, 0], L.fall[0], L.fall[1], 0) : STILL;
+  bones.tip = mul(own.to(L.tool === 'hook' ? add(b0, mul(W, 6)) : add(add(b0, mul(W, -2.6)), mul(norm(sub([0.5, 0, -1], mul(W, dot3([0.5, 0, -1], W)))), 11.6))), k); bones.chest = mul(own.to(J.chest.to([0, 0, 42])), k); bones.off = Math.max(len3(sub(J.arm.R.fist, handR)), L.both ? len3(sub(J.arm.L.fist, P.handL)) : 0);
+  return settle(whole(b, own, k), own !== STILL);
+}
+/** Where the last figure built had its weapon's point and the middle of its chest, and how far a hand was from where the pose wanted it (for the checks). */
+export const bones = { tip: [0, 0, 0] as V3, chest: [0, 0, 0] as V3, off: 0 };
+/** Nothing of it under the floor: what lies is lifted till its lowest place touches. */
+function settle(b: Solid7, on = true): Solid7 {
+  if (!on) return b;
+  const low = Math.min(...b.tris.flatMap((t) => t.p.map((p) => p[2])));
+  b.tris.forEach((t, i) => { b.tris[i] = { ...t, p: [add(t.p[0], [0, 0, -low]), add(t.p[1], [0, 0, -low]), add(t.p[2], [0, 0, -low])] }; });
+  return b;
 }
 /** (their blows, their work, and how they run) */
 export const MEN: Readonly<Record<string, Look>> = {
@@ -221,19 +262,21 @@ export const MEN: Readonly<Record<string, Look>> = {
 // ------------------------------------------------------------------------------------------------ THE GUARD DOG
 export const DOG7: Canvas = { w: 230, h: 180, ax: 115, ay: 120 };
 /** Deep in the chest, thin in the flank, cropped ears, iron on its neck. `gait` 0 gathered under itself to 1 flung out; `air` off the ground; `jaw` open. */
-export function dog(gait: number, sd: number, o: { air?: number; pitch?: number; jaw?: number; look?: number; k?: number } = {}): Solid7 {
+export function dog(gait: number, sd: number, o: { air?: number; pitch?: number; jaw?: number; look?: number; k?: number; low?: number; roll?: number } = {}): Solid7 {
   const b = new Solid7(), air = o.air ?? 0, jaw = o.jaw ?? 1, j = lerp(-1, 1, gait), R = COAT[sd % 2];
   let du = 0;
   du = b.stuff({ ramp: SAWDUST, lift: 0.08 });
   const m = b.stuff({ ramp: R, lift: 0.03, gain: 1.2, edge: true, whole: 5, paint: dusted(() => du, 0.2, sd, (_u, _v, _t, p) => (mod(p[0] * 0.13 + vnoise(p, 7, sd) * 1.4, 1) < 0.24 && p[2] > 24 ? -1 : 0)) });
   const hide = b.stuff({ ramp: HIDE, lift: 0.03, edge: true, gloss: 0.92, shine: 1 }), iron = b.stuff({ ramp: IRON, gloss: 0.8, shine: 2, lift: 0.05, bold: 1.5 }), maw = b.stuff({ ramp: MAW, lift: 0.1 }), tooth = b.stuff({ ramp: TOOTH, lift: 0.25, bold: 2 }), eye = b.stuff({ ramp: BURN, lift: 0.4 }), nose = b.stuff({ ramp: BLACK, gloss: 0.8, shine: 3 });
   const arch = (1 - gait) * 5;
-  const spine: { p: V3; x: number; y: number }[] = [{ p: [-23, 0, 28 - arch * 0.4], x: 4.4, y: 4.2 }, { p: [-17, 0, 29], x: 8, y: 6.6 }, { p: [-8, 0, 30 + arch], x: 6.6, y: 5.8 }, { p: [1, 0, 29 + arch], x: 8.4, y: 6.6 }, { p: [10, 0, 28 + arch * 0.4], x: 10.6, y: 7.8 }, { p: [17, 0, 30], x: 9, y: 7 }];
+  const spine: { p: V3; x: number; y: number }[] = [{ p: [-23, 0, 28 - arch * 0.4], x: 4.4, y: 4.2 }, { p: [-17, 0, 29], x: 8, y: 6.6 }, { p: [-8, 0, 30 + arch], x: 6.6, y: 5.8 }, { p: [1, 0, 29 + arch], x: 8.4, y: 6.6 }, { p: [9, 0, 30 + arch * 0.4], x: 12, y: 9.6 }, { p: [16, 0, 32], x: 10.4, y: 9 }];
   b.loft('body', m, along(spine, [0, 0, 1], 8, 22.5), { cap: [true, true] });
   // (a coat of quilted hide girt on it, for the thorns)
-  b.loft('coat', hide, along([{ p: [-3, 0, 30.4 + arch], x: 8, y: 7 }, { p: [4, 0, 29.6 + arch * 0.8], x: 10.2, y: 8 }, { p: [12, 0, 28.8 + arch * 0.3], x: 11.4, y: 8.8 }], [0, 0, 1], 8, 22.5), { dk: (_i, q) => (q % 2 ? -0.05 : 0.05) });
+  b.loft('coat', hide, along([{ p: [-3, 0, 30.4 + arch], x: 8, y: 7 }, { p: [4, 0, 29.6 + arch * 0.8], x: 10.8, y: 8.8 }, { p: [11, 0, 30.6 + arch * 0.3], x: 13, y: 10.8 }], [0, 0, 1], 8, 22.5), { dk: (_i, q) => (q % 2 ? -0.05 : 0.05) });
   for (const e of [1, -1]) {
-    const f = e > 0 ? 1 : 0.74, w = 5.4 * e, lift = Math.max(0, j) * 6 * f;
+    // (its shoulders stand higher than its head)
+    b.ball('sh' + e, m, [12, e * 7.6, 36], [6.4, 0, 0], [0, 4.6, 0], [0, 0, 7], 5, 8);
+    const f = e > 0 ? 1 : 0.74, w = 8.2 * e, lift = Math.max(0, j) * 6 * f;
     const el: V3 = [10 + 4 * j * f, w, 19.5], wr: V3 = [14 + 15 * j * f, w, 11 + lift * 0.9], pa: V3 = [16 + 21 * j * f, w, 3 + lift];
     b.loft('fu' + e, m, along([{ p: [12, w * 0.9, 30], x: 5.4, y: 4.2 }, { p: el, x: 4.2, y: 3.4 }], [1, 0, 0], 6, 30), { cap: [true, true] });
     b.loft('fl' + e, m, along([{ p: el, x: 3.7, y: 3 }, { p: wr, x: 2.7, y: 2.4 }, { p: pa, x: 2.4, y: 2.2 }], [1, 0, 0], 6, 30), { cap: [true, true] });
@@ -245,25 +288,25 @@ export function dog(gait: number, sd: number, o: { air?: number; pitch?: number;
   }
   limb(b, 'tail', m, [[-23, 0, 31], [-30, 1, 35], [-36, 2, 41], [-39, 2, 47]], [2.4, 2, 1.5, 0.5], 5);
   // THE HEAD low and forward on a neck like a post
-  const nk = seg([18, 0, 33], 0, 0, o.look ?? 0), hd: V3 = [29, 0, 38];
+  const nk = seg([18, 0, 33], o.low ?? 14, 0, o.look ?? 0), hd: V3 = [29, 0, 36];
   b.loft('neck', m, along([{ p: [12, 0, 32], x: 8.4, y: 6.6 }, { p: [19, 0, 35.4], x: 7, y: 5.8 }, { p: nk.to([26, 0, 38]), x: 6, y: 5.4 }], [0, 0, 1], 8, 22.5), { cap: [true, true] });
-  const box = (f: number, u: number, w: number, h: number): V3[] => ([[-w, -h], [w, -h], [w, h * 0.5], [w * 0.62, h], [-w * 0.62, h], [-w, h * 0.5]] as const).map(([l, z]) => nk.to([hd[0] + f, l, hd[2] + u + z]));
+  const box = (f: number, u: number, w0: number, h: number): V3[] => ((w: number) => [[-w, -h], [w, -h], [w, h * 0.5], [w * 0.62, h], [-w * 0.62, h], [-w, h * 0.5]] as const)(w0 * 1.22).map(([l, z]) => nk.to([hd[0] + f, l, hd[2] + u + z]));
   b.loft('skull', m, [box(-6, 0, 4.4, 4.2), box(-1, 1, 6, 5.4), box(4, 0.4, 5.4, 4.6)], { cap: [true, true] });
-  b.loft('snout', m, [box(3.4, -0.6, 4.6, 3.4), box(8, -0.8, 4.2, 3), box(11.8, -1, 3.6, 2.5)], { cap: [true, true] });
-  b.block('nose', nose, nk.to([hd[0] + 12.2, 0, hd[2] + 0.8]), nk.way([1, 0, 0]), nk.way([0, 1.7, 0]), [0, 0, 1.1]);
+  b.loft('snout', m, [box(3.4, -0.4, 4.4, 3.4), box(6.6, -0.8, 3.9, 2.9), box(9.6, -1, 3.4, 2.4)], { cap: [true, true] });
+  b.block('nose', nose, nk.to([hd[0] + 10, 0, hd[2] + 0.6]), nk.way([1, 0, 0]), nk.way([0, 1.7, 0]), [0, 0, 1.1]);
   const dn = jaw * 6.4, lo = (f: number, u: number, w: number): V3[] => [nk.to([hd[0] + f, -w, hd[2] + u]), nk.to([hd[0] + f, w, hd[2] + u]), nk.to([hd[0] + f, w * 0.8, hd[2] + u - 2.4]), nk.to([hd[0] + f, -w * 0.8, hd[2] + u - 2.4])];
-  b.loft('maw', maw, [lo(1.4, -2.6, 3.6), lo(6, -3 - dn * 0.4, 2.8), lo(10.6, -3.2 - dn * 0.8, 2)], { cap: [true, true] });
-  b.loft('jaw', m, [lo(0, -3.4, 4.4), lo(5.6, -4.4 - dn * 0.55, 3.6), lo(11.4, -3.8 - dn, 2.4)], { cap: [true, true] });
+  b.loft('maw', maw, [lo(1.4, -2.6, 3.6), lo(6, -3 - dn * 0.4, 2.8), lo(9, -3.2 - dn * 0.8, 2)], { cap: [true, true] });
+  b.loft('jaw', m, [lo(0, -3.4, 4.4), lo(5.6, -4.4 - dn * 0.55, 3.6), lo(9.4, -3.8 - dn, 2.6)], { cap: [true, true] });
   for (const e of [1, -1]) {
-    for (const [f, l] of [[12, 3.4], [8.4, 2.2], [5.6, 1.8]] as const) limb(b, `up${f}${e}`, tooth, [nk.to([hd[0] + f, e * 2.6, hd[2] - 2.6]), nk.to([hd[0] + f + 0.3, e * 2.6, hd[2] - 2.6 - l])], [0.95, 0.2], 3);
-    for (const [f, l] of [[10.6, 3], [7, 1.8]] as const) limb(b, `dn${f}${e}`, tooth, [nk.to([hd[0] + f, e * 2, hd[2] - 3.6 - dn * (f / 11.4)]), nk.to([hd[0] + f - 0.3, e * 2, hd[2] - 3.6 - dn * (f / 11.4) + l])], [0.9, 0.2], 3);
+    for (const [f, l] of [[9, 3.6], [6.6, 2.2], [4.6, 1.8]] as const) limb(b, `up${f}${e}`, tooth, [nk.to([hd[0] + f, e * 2.6, hd[2] - 2.6]), nk.to([hd[0] + f + 0.3, e * 2.6, hd[2] - 2.6 - l])], [0.95, 0.2], 3);
+    for (const [f, l] of [[8.6, 3.2], [6, 1.8]] as const) limb(b, `dn${f}${e}`, tooth, [nk.to([hd[0] + f, e * 2, hd[2] - 3.6 - dn * (f / 11.4)]), nk.to([hd[0] + f - 0.3, e * 2, hd[2] - 3.6 - dn * (f / 11.4) + l])], [0.9, 0.2], 3);
     b.block('eye' + e, eye, nk.to([hd[0] + 4.2, e * 4.6, hd[2] + 2.6]), nk.way([1.4, 0, 0]), nk.way([0, 0.9, 0]), [0, 0, 0.95]);
-    b.loft('ear' + e, m, [[nk.to([hd[0] - 1, e * 3, hd[2] + 5]), nk.to([hd[0] - 4.6, e * 4.6, hd[2] + 4])], [nk.to([hd[0] - 6.4, e * 6.2, hd[2] + 9.6]), nk.to([hd[0] - 7.4, e * 6.6, hd[2] + 8.4])]], { open: true });
+    b.loft('ear' + e, m, [[nk.to([hd[0] - 1, e * 3, hd[2] + 5]), nk.to([hd[0] - 4.6, e * 4.6, hd[2] + 4])], [nk.to([hd[0] - 7.4, e * 9, hd[2] + 12]), nk.to([hd[0] - 9.6, e * 9.4, hd[2] + 9.6])]], { open: true });
   }
   const c0: V3 = [19.6, 0, 35.6], cw = norm([1, 0, 0.5]), cu = norm(cross(cw, [0, 1, 0]));
   b.loft('collar', hide, [ring(add(c0, mul(cw, -1.8)), mul(cu, 7.9), [0, 6.8, 0], 10), ring(add(c0, mul(cw, 1.8)), mul(cu, 7.6), [0, 6.5, 0], 10)], {});
   for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU, q = add(mul(cu, Math.cos(a)), [0, Math.sin(a) * 0.88, 0]); limb(b, 'spk' + i, iron, [add(c0, mul(q, 7)), add(c0, mul(q, 11.8))], [1.4, 0.2], 4, cw); }
-  return whole(b, seg([0, 0, 26], o.pitch ?? 0, 0, 0, [0, 0, air]), o.k ?? 1.06);
+  return settle(whole(b, seg([0, 0, 26], o.pitch ?? 0, o.roll ?? 0, 0, [0, 0, air]), o.k ?? 1.06), !!o.roll);
 }
 
 // ------------------------------------------------------------------------------------------------ THE FOREST
@@ -274,9 +317,12 @@ function blade(b: Solid7, name: string, m: number, back: number, at: V3, d: V3, 
   b.loft(name, m, [row(0, 0.12), row(0.22, 0.8), row(0.5, 1), row(0.78, 0.66), row(1, 0.04)], { open: true, back, dk: (_i, j) => (j ? -0.05 : 0.06) + dk });
 }
 interface Greens { leaf: number; young: number; under: number; vine: number; root: number; sky: number; pit: number; glint: number; dead: number }
-function greens(b: Solid7, sd: number): Greens {
+function greens(b: Solid7, sd: number, burnt = 0): Greens {
   const G = {} as Greens;
   G.sky = b.stuff({ ramp: SKY, lift: 0.05 });
+  // (burning: black where the fire has been, a red edge where it is)
+  const ash = burnt ? b.stuff({ ramp: ASH, lift: 0.02 }) : 0, ember = burnt ? b.stuff({ ramp: EMBER, lift: 0.3 }) : 0;
+  const fired = (own: NonNullable<Stuff['paint']>): NonNullable<Stuff['paint']> => !burnt ? own : (u, v, t, p) => { const n = vnoise(p, 7, sd + 40) * 0.7 + vnoise(p, 2.6, sd + 41) * 0.3 - burnt * 1.05 + 0.02; return n < 0 ? (n > -0.07 ? [ember, n > -0.03 ? 5 : 3] : [ash, Math.max(0, t - 1)]) : own(u, v, t, p); };
   // (the rim of a leaf that has light on it holds the sky; its rib is pale; a wet one shines across one half)
   const wet: NonNullable<Stuff['paint']> = (u, v, t, p) => {
     if ((v < 0.09 || v > 0.91) && u > 0.1) return [G.sky, Math.min(5, t + 1)];
@@ -284,14 +330,14 @@ function greens(b: Solid7, sd: number): Greens {
     if (v < 0.42 && v > 0.16 && t >= 3 && u > 0.3 && u < 0.62 && vnoise(p, 9, sd) > 0.56) return [G.sky, Math.min(6, t + 1)];
     return mod(u * 7 - Math.abs(v - 0.5) * 3, 1) < 0.16 ? -1 : 0;
   };
-  G.leaf = b.stuff({ ramp: LEAFY, lift: 0.19, gain: 1.15, paint: wet }); G.young = b.stuff({ ramp: YOUNG, lift: 0.1, paint: wet }); G.under = b.stuff({ ramp: LEAFY, lift: -0.13, paint: (_u, v) => (Math.abs(v - 0.5) < 0.05 ? 1 : 0) });
-  G.vine = b.stuff({ ramp: VINE, lift: 0.14, gain: 1.2, edge: true, bold: 1.3, paint: (u, v, t, p) => (mod(u * 13 + v * 2, 1) < 0.12 ? -2 : v > 0.3 && v < 0.42 && t > 3 ? [G.sky, t] : vnoise(p, 3, sd) < 0.3 ? -1 : 0) });
+  G.leaf = b.stuff({ ramp: LEAFY, lift: 0.19, gain: 1.15, paint: fired(wet) }); G.young = b.stuff({ ramp: YOUNG, lift: 0.1, paint: fired(wet) }); G.under = b.stuff({ ramp: LEAFY, lift: -0.13, paint: fired((_u, v) => (Math.abs(v - 0.5) < 0.05 ? 1 : 0)) });
+  G.vine = b.stuff({ ramp: VINE, lift: 0.14, gain: 1.2, edge: true, bold: 1.3, paint: fired((u, v, t, p) => (mod(u * 13 + v * 2, 1) < 0.12 ? -2 : v > 0.3 && v < 0.42 && t > 3 ? [G.sky, t] : vnoise(p, 3, sd) < 0.3 ? -1 : 0)) });
   G.root = b.stuff({ ramp: WOODY, lift: 0.1, gain: 1.2, edge: true, bold: 1.3, paint: (u, v) => (mod(v * 4 + Math.sin(u * 20) * 0.3, 1) < 0.24 ? -1 : 0) });
   G.pit = b.stuff({ ramp: BLACK, lift: -0.2 }); G.glint = b.stuff({ ramp: BURN, lift: 0.5 });
   G.dead = b.stuff({ ramp: DEAD, lift: 0.08, paint: (u, v) => (Math.abs(v - 0.5) < 0.06 ? 1 : mod(u * 6 - Math.abs(v - 0.5) * 3, 1) < 0.2 ? -1 : 0) });
   return G;
 }
-export interface VinePose { /** how far it bows forward (0 upright to 1) and to its left */ bow: number; side: number; /** where the ends of its two lashes are */ right: V3; left: V3; /** how high they arch on the way */ hump: readonly [number, number]; seed: number; /** its hollow turned (degrees to its left) and up */ turn: number; up: number; stride: number; k?: number }
+export interface VinePose { /** how far it bows forward (0 upright to 1) and to its left */ bow: number; side: number; /** where the ends of its two lashes are */ right: V3; left: V3; /** how high they arch on the way */ hump: readonly [number, number]; seed: number; /** its hollow turned (degrees to its left) and up */ turn: number; up: number; stride: number; k?: number; /** 0 a bush on the ground, 1 stood up */ rise?: number; /** struck apart: 0 whole, 1 all its leaves on the ground */ apart?: number; /** burnt: 0 to 1 */ burnt?: number }
 export const VINES: Readonly<Record<string, VinePose>> = {
   // THE LASH: one arm flung over and forward, all of it gone after it, the other wound back
   lash: { bow: 1, side: 0.1, right: [62, -10, 24], left: [-20, 32, 30], hump: [46, 12], seed: 2, turn: 0, up: 0, stride: 1 },
@@ -303,17 +349,19 @@ export const VINE7: Canvas = { w: 300, h: 260, ax: 150, ay: 185 };
 /** A VINE SPIRIT: six creepers, woody and green, that stand up out of the ground on their own roots, wind round nothing, and at the top hold broad wet leaves
  * laid over one another like slates; under them a black hollow, and in the hollow something looks out. No head, no shoulders, no face of a man. */
 export function vine(q: VinePose): Solid7 {
-  const b = new Solid7(), sd = q.seed, G = greens(b, sd);
-  const sp = (t: number): V3 => [q.bow * (22 * t * t) - 3 * Math.sin(t * 3.1) * (1 + q.bow), q.side * 24 * t + 3.4 * Math.sin(t * 4.4 + sd), 15 + t * (47 - 7 * Math.abs(q.bow))];
-  const rad = (t: number): number => 3.6 + 5.2 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.9)) ** 1.4 + (t > 0.62 ? (t - 0.62) * 9 : 0);
+  const b = new Solid7(), sd = q.seed, up = q.rise ?? 1, uh = Math.min(1, up / 0.72), ap = q.apart ?? 0, G = greens(b, sd, q.burnt ?? 0);
+  const sp = (t: number): V3 => [(q.bow * (22 * t * t) - 3 * Math.sin(t * 3.1) * (1 + q.bow)) * up, (q.side * 24 * t + 3.4 * Math.sin(t * 4.4 + sd)) * up, (4 + 11 * up + t * (47 - 7 * Math.abs(q.bow)) * up) * (1 - 0.86 * ap)];
+  // (a leaf struck off: out from the body, over, and down on the ground)
+  const off = (p: V3, i: number): V3 => { if (!ap) return p; const a = hash(sd, i, 50) * TAU, d = (14 + 34 * hash(sd, i, 51)) * Math.sqrt(ap), g = p[2] + 26 * hash(sd, i, 52) * Math.sin(Math.min(1, ap * 1.2) * Math.PI); return [p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d, lerp(g, 1.4, ap * ap)]; };
+  const rad = (t: number): number => (1 + 0.9 * ap) * (3.6 + 5.2 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.9)) ** 1.4 + (t > 0.62 ? (t - 0.62) * 9 : 0));
   // (what stands between the strands is dark)
-  b.loft('core', G.pit, [0, 0.25, 0.5, 0.75, 1].map((t) => ring(sp(t), [rad(t) * 0.72, 0, 0], [0, rad(t) * 0.72, 0], 6)), { cap: [true, true] });
+  if (ap < 0.3) b.loft('core', G.pit, [0, 0.25, 0.5, 0.75, 1].map((t) => ring(sp(t), [rad(t) * 0.72, 0, 0], [0, rad(t) * 0.72, 0], 6)), { cap: [true, true] });
   const N = 6;
   for (let c = 0; c < N; c++) {
-    const woody = c % 3 === 1, a0 = (c / N) * TAU + 0.4, tw = c % 2 ? 3.4 : -2.9, pts: { p: V3; x: number; y: number }[] = [], out = 17 + 9 * hash(sd, c, 1), r0 = woody ? 3.3 : 2.9;
+    const woody = c % 3 === 1, a0 = (c / N) * TAU + 0.4, tw = c % 2 ? 3.4 : -2.9, pts: { p: V3; x: number; y: number }[] = [], out = (17 + 9 * hash(sd, c, 1)) * (0.62 + 0.38 * up) * (1 + 0.5 * ap), r0 = woody ? 3.3 : 2.9;
     // (its root: out over the ground, a knee, then up into the body)
     const ga = a0 + (hash(sd, c, 2) - 0.5) * 0.5, gx = Math.cos(ga) * (1 + 0.35 * q.stride) - 0.12 * q.stride, gy = Math.sin(ga) * 0.9;
-    for (const [d, z, r] of [[1.5, 0.9, 0.5], [1.12, 1.6, 0.62], [0.72, 6 + 4 * hash(sd, c, 3), 0.95]] as const) pts.push({ p: [gx * out * d, gy * out * d, z], x: r0 * r, y: r0 * r });
+    for (const [d, z, r] of [[1.5, 0.9, 0.5], [1.12, 1.6, 0.62], [0.72, (6 + 4 * hash(sd, c, 3)) * (0.4 + 0.6 * up) * (1 - 0.7 * ap), 0.95]] as const) pts.push({ p: [gx * out * d, gy * out * d, z], x: r0 * r, y: r0 * r });
     for (let i = 0; i <= 11; i++) { const t = i / 11, a = a0 + tw * t, p = sp(t), R = rad(t) * (0.86 + 0.2 * Math.sin(c * 2.1 + t * 5)); pts.push({ p: [p[0] + Math.cos(a) * R, p[1] + Math.sin(a) * R, p[2]], x: r0 * (1.1 - t * 0.35), y: r0 * (1.1 - t * 0.35) }); }
     b.loft('c' + c, woody ? G.root : G.vine, along(pts, [0.3, 0.2, 1], 5, 18), { cap: [true, true] });
     const g = pts[1].p, h = [Math.cos(ga + 0.9), Math.sin(ga + 0.9), 0] as V3; limb(b, 'r' + c, woody ? G.root : G.vine, [pts[2].p, add(lerp3(pts[2].p, g, 0.8), [0, 0, 0.6]), add(g, add(mul(h, 8), [0, 0, -0.8]))], [1.8, 1.4, 0.4], 4);
@@ -322,19 +370,19 @@ export function vine(q: VinePose): Solid7 {
   }
   // THE LASHES: two creepers laid round each other from the back of the body, thick at the root, splitting at the end into hooks
   for (const e of [-1, 1]) {
-    const end = e < 0 ? q.right : q.left, hump = q.hump[e < 0 ? 0 : 1], s0 = add(sp(0.78), [-1, e * 6, 1]), M = 11, line = (t: number): V3 => add(lerp3(s0, end, t), [0, e * Math.sin(t * Math.PI) * 9, Math.sin(Math.min(1, t * 1.06) * Math.PI) * hump]);
+    const end = e < 0 ? q.right : q.left, hump = q.hump[e < 0 ? 0 : 1], s0 = add(sp(0.78), [-1, e * 6, 1]), M = 11, line = (t: number): V3 => flr( add(lerp3(s0, end, t), [0, e * Math.sin(t * Math.PI) * 9, Math.sin(Math.min(1, t * 1.06) * Math.PI) * hump]));
     for (const o of [0, 1]) {
-      const pts = Array.from({ length: M + 1 }, (_, i) => { const t = i / M, p = line(t), a = t * 8 + o * Math.PI, R = 2.5 * (1 - t * 0.75), r = (o ? 2.7 : 3.3) * (1 - t * 0.68); return { p: add(p, [Math.sin(a) * R * 0.5, Math.cos(a) * R, Math.sin(a) * R]), x: r, y: r }; });
+      const pts = Array.from({ length: M + 1 }, (_, i) => { const t = i / M, p = line(t), a = t * 8 + o * Math.PI, R = 2.5 * (1 - t * 0.75), r = (o ? 2.7 : 3.3) * (1 - t * 0.68); return { p: flr(add(p, [Math.sin(a) * R * 0.5, Math.cos(a) * R, Math.sin(a) * R])), x: r, y: r }; });
       b.loft(`l${e}${o}`, o ? G.root : G.vine, along(pts, [0.2, 0.4, 1], 5, 18), { cap: [true, true] });
     }
     const dir = norm(sub(line(1), line(0.88)));
     for (const [y, z] of [[-0.7, 0.3], [0.6, 0.5], [0, -0.8]] as const) { const d = norm(add(dir, [0, y, z])); limb(b, `h${e}${y}`, G.root, [line(0.97), add(line(1), mul(d, 6)), add(add(line(1), mul(d, 10)), add(mul(dir, 1), [0, -y * 5, -z * 4 - 2]))], [1.6, 1.3, 0.25], 4); }
-    for (const [t, y] of [[0.3, 1], [0.52, -1], [0.72, 1]] as const) blade(b, `al${e}${t}`, y > 0 ? G.young : G.leaf, G.under, line(t), norm([-0.3 + dir[0] * 0.3, e * y * 0.8, 0.5]), [0.1, 0.1, 1], 13, 4.6, 0.8);
+    for (const [t, y] of [[0.3, 1], [0.52, -1], [0.72, 1]] as const) blade(b, `al${e}${t}`, y > 0 ? G.young : G.leaf, G.under, off(line(t), e * 7 + t * 20), norm([-0.3 + dir[0] * 0.3, e * y * 0.8, 0.5]), [0.1, 0.1, 1], 13, 4.6, 0.8);
   }
   // THE HOLLOW and what looks out of it
   const o = sp(1), HS = seg(add(o, [0, 0, 2]), -q.up + q.bow * 9, q.side * 14, q.turn), O: V3 = add(o, [4, 0, 6]), hol = HS.to(O);
-  b.ball('hollow', G.pit, hol, HS.way([8.4, 0, 0]), HS.way([0, 8.6, 0]), HS.way([0, 0, 9.6]), 5, 9);
-  for (const [f, l, u, r] of [[8.6, -2.6, 1.6, 2.1], [8.6, 3.4, 5.4, 1.1], [8.4, 2.6, -3.6, 0.9]] as const) b.block('glint' + l, G.glint, HS.to(add(O, [f, l, u])), HS.way([0.9, 0, 0]), HS.way([0, r, 0.3]), HS.way([0, 0, r * 0.8]));
+  if (uh > 0.96 && ap < 0.3) b.ball('hollow', G.pit, hol, HS.way([8.4, 0, 0]), HS.way([0, 8.6, 0]), HS.way([0, 0, 9.6]), 5, 9);
+  for (const [f, l, u, r] of [[8.6, -2.6, 1.6, 2.1], [8.6, 3.4, 5.4, 1.1], [8.4, 2.6, -3.6, 0.9]] as const) if (uh > 0.96 && ap < 0.15) b.block('glint' + l, G.glint, HS.to(add(O, [f, l, u])), HS.way([0.9, 0, 0]), HS.way([0, r, 0.3]), HS.way([0, 0, r * 0.8]));
   // (its leaves: three rows from the nape forward, the hindmost longest, hanging down its back; none of them stands up to a point)
   let i = 0;
   for (const [n, R, len, wide, rise, back, f] of [[9, 7.4, 34, 9.4, 0.5, -1.0, 0.95], [7, 7, 26, 8.6, 0.62, -0.5, 1.1], [7, 6.2, 17, 6.8, 0.5, 0.26, 1.0]] as const) for (let j = 0; j < n; j++) {
@@ -342,26 +390,45 @@ export function vine(q: VinePose): Solid7 {
     const a = ((j - (n - 1) / 2) / (n - 1)) * Math.PI * (back > 0 ? 1.45 : 1.62), c = Math.cos(a), s = Math.sin(a), h = hash(sd, i, 6);
     // (`a` 0 is straight up over it; the side ones hang)
     const at = add(O, [back * 6 + 3, s * R, c * R * 1.05]), d = norm([back > 0 ? 0.3 + 0.2 * h : back * (0.6 + 0.3 * h), s * 1.0, c * 0.6 * rise + 0.12]);
-    blade(b, 'm' + i, h > 0.8 ? G.young : G.leaf, G.under, HS.to(at), HS.way(d), HS.way(norm([back > 0 ? 0.9 : -0.2, s * 0.5, c * 0.7 + 0.5])), len * (0.8 + 0.4 * h), wide * (0.85 + 0.3 * h), f + (1 - c) * 0.35, (h - 0.5) * 0.12);
+    // (lying low it is a rosette: every leaf out from the root and up, as any bush's)
+    const a1 = i * 2.4, dB: V3 = norm([Math.cos(a1), Math.sin(a1), 0.35 + 0.9 * h * (i > 12 ? 1.6 : 0.6)]), dd = uh > 0.98 ? HS.way(d) : norm(lerp3(dB, HS.way(d), uh)), at1: V3 = uh > 0.98 ? HS.to(at) : lerp3([Math.cos(a1) * 5, Math.sin(a1) * 5, 5 + (i > 12 ? 7 : 0)], HS.to(at), uh);
+    blade(b, 'm' + i, h > 0.8 ? G.young : G.leaf, G.under, off(at1, i), ap > 0.4 ? norm([dd[0], dd[1], dd[2] * (1 - ap)]) : dd, up > 0.6 ? HS.way(norm([back > 0 ? 0.9 : -0.2, s * 0.5, c * 0.7 + 0.5])) : [0.01, 0, 1], len * (0.8 + 0.4 * h) * (0.72 + 0.28 * up) * (1 - 0.35 * (q.burnt ?? 0)), wide * (0.85 + 0.3 * h), f + (1 - c) * 0.35, (h - 0.5) * 0.12);
   }
   // (leaves on the body, few, large)
-  for (const [t, a] of [[0.3, 0.8], [0.44, 3.6], [0.58, 5.2], [0.2, 2.4], [0.66, 2.2]] as const) { const p = sp(t), d: V3 = [Math.cos(a), Math.sin(a), 0]; blade(b, 'b' + t, t > 0.5 ? G.young : G.leaf, G.under, add(p, mul(d, rad(t))), norm(add(d, [0, 0, 0.25])), norm(add(d, [0, 0, 1])), 16, 5.6, 1.1); }
+  for (const [t, a] of [[0.3, 0.8], [0.44, 3.6], [0.58, 5.2], [0.2, 2.4], [0.66, 2.2]] as const) { const p = sp(t), d: V3 = [Math.cos(a), Math.sin(a), 0]; blade(b, 'b' + t, t > 0.5 ? G.young : G.leaf, G.under, off(add(p, mul(d, rad(t))), t * 90), norm(add(d, [0, 0, 0.25])), norm(add(d, [0, 0, 1])), 16, 5.6, 1.1); }
+  bones.tip = mul(q.right, q.k ?? 1); bones.chest = mul(sp(0.8), q.k ?? 1);
   return whole(b, STILL, q.k ?? 1);
+}
+/** (never under the floor) */
+const flr = (p: V3): V3 => [p[0], p[1], Math.max(1.2, p[2])];
+/** ONE CREEPER OF IT, got away: it draws itself together and out again, a few leaves on it. `k` 0 to 1, a crawl. */
+export function creeper(k: number, sd = 4): Solid7 {
+  const b = new Solid7(), G = greens(b, sd, 0), M = 12, l = 30 + 10 * Math.cos(k * TAU), hump = 9 - 7 * Math.cos(k * TAU);
+  const at = (t: number): V3 => [(t - 0.5) * l, 3.4 * Math.sin(t * 7 + k * TAU), 1.8 + hump * Math.sin(t * Math.PI) ** 2 + 5 * Math.max(0, t - 0.85) * 4];
+  b.loft('c', G.vine, along(Array.from({ length: M + 1 }, (_, i) => { const t = i / M, r = 0.7 + 2.2 * Math.sin(Math.PI * Math.min(1, 0.15 + t * 0.8)); return { p: at(t), x: r, y: r }; }), [0.1, 0.3, 1], 5, 18), { cap: [true, true] });
+  for (const [t, y] of [[0.25, 1], [0.45, -1], [0.68, 1], [0.86, -1]] as const) blade(b, 'l' + t, t > 0.6 ? G.young : G.leaf, G.under, at(t), norm([-0.4, y, 0.6]), [0, 0, 1], 12, 4.2, 0.7);
+  return b;
 }
 
 /** THE FELLED ONE. They cut it down and it came back up, on what is left of its branches, crown down. What it turns to you is where they sawed it: a
  * disc as wide as a table, pale, all its years in it, split across by the fall. Behind it, by the strip of bark that never tore, comes its own stump.
  * `step`: -1 to 1, which legs are forward; `slam`: its fore legs drawn up and the face thrown forward (0 to 1). */
 export const FELLED7: Canvas = { w: 560, h: 400, ax: 310, ay: 275 };
-export function felled(sd = 3, step = 0.4, slam = 0, k = 1): Solid7 {
+export interface FelledPose { /** its walk, 0 to 1; how much of it (0: it stands) */ walk: number; gait: number; /** its fore limbs up, the face thrown forward */ slam: number; /** its trunk moved on its limbs, forward and up */ sway: readonly number[]; /** turned broadside (degrees to its left), let down on the ground (0 to 1), rolled about itself (degrees), limbs laid along it (0 to 1) */ turn: number; flat: number; spin: number; fold: number; /** where its stump is on the round it swings (degrees: 197 dragged behind, 90 over it, -18 before it); 0 of `up`: on the ground behind */ flail: number; up: number; /** the shoot out of its cut */ shoot: number }
+export const STANDS7: FelledPose = { walk: 0, gait: 0, slam: 0, sway: [0, 0], turn: 0, flat: 0, spin: 0, fold: 0, flail: 197, up: 0, shoot: 0 };
+export function felled(sd = 3, step = 0.4, slam = 0, k = 1): Solid7 { return felledOne({ ...STANDS7, walk: Math.acos(Math.max(-1, Math.min(1, step))) / TAU, gait: 1, slam }, sd, k); }
+export function felledOne(q: FelledPose, sd = 3, k = 1): Solid7 {
+  const slam = q.slam;
   const b = new Solid7(), G = greens(b, sd);
   let mo = 0;
   mo = b.stuff({ ramp: MOSS, lift: 0.1, gain: 1.2, soft: 0.9 });
   const bark = b.stuff({ ramp: BARK, lift: 0.09, gain: 1.3, edge: true, paint: barked(15, 3, sd, () => mo, 0.42) }), limbS = b.stuff({ ramp: BARK, lift: 0.02, gain: 1.25, edge: true, paint: barked(5, 3, sd + 4, () => mo, 0.4) });
-  const base: V3 = [-30, 0, 46], face: V3 = add([42, 0, 88], mul([10, 0, 12], slam)), ax = norm(sub(face, base)), side: V3 = [0, 1, 0], U = norm(cross(ax, side))[2] < 0 ? mul(norm(cross(ax, side)), -1) : norm(cross(ax, side)), R = 34;
+  const base: V3 = [-30 + q.sway[0], 0, 46 + q.sway[1] * 0.6], face: V3 = add([42 + q.sway[0], 0, 88 + q.sway[1]], mul([10, 0, 12], slam)), ax = norm(sub(face, base)), side: V3 = [0, 1, 0], U = norm(cross(ax, side))[2] < 0 ? mul(norm(cross(ax, side)), -1) : norm(cross(ax, side)), R = 34;
   // (its years: ring in ring, close together where they were lean, off the middle toward one side; the saw's own strokes across)
-  const sc: V3 = [-150, 16, 24], sa = norm([0.8, 0.3, 0.16]), sx = norm(cross(sa, [0, 0, 1])), sz = norm(cross(sx, sa));
-  const years: NonNullable<Stuff['paint']> = (_u, _v, t, p) => { const own = p[0] > -100, v = sub(p, own ? face : sc), x = dot3(v, own ? side : sx), y = dot3(v, own ? U : sz), r = Math.hypot(x - 5, y + 4) + vnoise(p, 9, sd) * 4.4, w = 3.6 + 1.2 * Math.sin(r * 0.21); if (r < 4) return -2; if (Math.hypot(x, y) > (own ? R - 3.4 : 20)) return -2; return mod(r, w) < 1.3 ? -2 : mod(x * 0.8 + y * 0.6, 7) < 0.7 && t > 3 ? 1 : 0; };
+  const fa = q.flail * D, sc: V3 = lerp3([-150, 16, 24], [-24 + q.sway[0] + 128 * Math.cos(fa), 6, Math.max(26, 62 + 128 * Math.sin(fa))], q.up), sa = norm(lerp3([0.8, 0.3, 0.16], [-Math.cos(fa), 0.1, -Math.sin(fa)], q.up)), sx = norm(cross(sa, [0, 0, 1])), sz = norm(cross(sx, sa));
+  // (where the cut is and how it lies, once the whole trunk has been turned: its rings go with it)
+  const cutAt = { o: face, x: side, y: U };
+  const years: NonNullable<Stuff['paint']> = (_u, _v, t, p0) => { const p = mul(p0, 1 / k), own = len3(sub(p, cutAt.o)) < len3(sub(p, sc)), v = sub(p, own ? cutAt.o : sc), x = dot3(v, own ? cutAt.x : sx), y = dot3(v, own ? cutAt.y : sz), r = Math.hypot(x - 5, y + 4) + vnoise([x, y, own ? 0 : 40], 9, sd) * 4.4, w = 3.6 + 1.2 * Math.sin(r * 0.21); if (r < 4) return -2; if (Math.hypot(x, y) > (own ? R - 3.4 : 20)) return -2; return mod(r, w) < 1.3 ? -2 : mod(x * 0.8 + y * 0.6, 7) < 0.7 && t > 3 ? 1 : 0; };
   const cut = b.stuff({ ramp: RAW, lift: 0.1, gain: 0.8, paint: years }), raw = b.stuff({ ramp: RAW, lift: 0.1, bold: 1.5, edge: true }), deep = b.stuff({ ramp: MAW, lift: -0.3 }), hot = b.stuff({ ramp: BURN, lift: 0.4, paint: (_u, _v, _t, p) => (vnoise(p, 3, 5) > 0.55 ? 0 : -3) });
   const at = (t: number): V3 => lerp3(base, face, t), rib = (deg: number, s: number): number => 1 + 0.055 * Math.sin(deg * D * 7 + s) + 0.03 * Math.sin(deg * D * 3 + s * 2);
   b.loft('trunk', bark, [[-0.1, 0.74], [0.08, 0.92], [0.4, 0.93], [0.75, 0.98], [1, 1]].map(([t, r], i) => ring(at(t), mul(side, R * r), mul(U, R * r), 18, (d) => rib(d, i * 0.35))), { cap: [true, false] });
@@ -377,9 +444,14 @@ export function felled(sd = 3, step = 0.4, slam = 0, k = 1): Solid7 {
   for (const [t, y, l] of [[0.3, 0.55, 26], [0.6, -0.75, 20], [0.82, 0.3, 14]] as const) { const p = add(add(at(t), mul(U, R * 0.72)), mul(side, y * R * 0.6)), e = add(p, add(mul(U, l), add(mul(ax, -l * 0.5), mul(side, y * l * 0.6)))); b.loft('stub' + t, limbS, along([{ p, x: 8, y: 7.4 }, { p: lerp3(p, e, 0.6), x: 6, y: 5.6 }, { p: e, x: 5.4, y: 5 }], ax, 7), { cap: [true, false] }); const n = norm(sub(e, p)); b.loft('stubc' + t, raw, [ring(e, mul(norm(cross(n, side)), 5.2), mul(norm(cross(n, norm(cross(n, side)))), 5), 7), ring(add(e, n), [0.1, 0, 0], [0, 0.1, 0], 7)], {}); }
   { const p = add(at(0.45), mul(U, R * 0.85)), pts: V3[] = [p, add(p, [-12, 6, 20]), add(p, [-30, 14, 30]), add(p, [-46, 16, 32])]; b.loft('bough', limbS, along(pts.map((q, i) => ({ p: q, x: [6, 4.4, 3, 1][i], y: [6, 4.4, 3, 1][i] })), [0, 1, 0], 6), {}); for (let i = 0; i < 9; i++) { const t = 0.3 + i * 0.085, q = t < 0.66 ? lerp3(pts[1], pts[2], (t - 0.3) * 2.7) : lerp3(pts[2], pts[3], (t - 0.66) * 2.7), e = i % 2 ? 1 : -1; blade(b, 'bl' + i, i % 3 === 2 ? G.dead : G.leaf, G.under, q, norm([-0.5, e * 0.9, 0.35 - 0.2 * (i % 3)]), [-0.2, 0, 1], 19, 6.2, 0.9, (hash(i, sd, 7) - 0.5) * 0.1); } }
   // WHAT IT WALKS ON: the great limbs of its crown, an elbow in each, their ends broken into forks that dig in
-  const f = step * 13, up = slam * 34;
-  const legs: readonly (readonly V3[])[] = [[[8, 22, 58], [30, 50, 66 + up * 0.8], [50 + f, 60, 30 + up], [56 + f, 66, up * 0.7]], [[8, -22, 58], [34, -48, 64 + up], [58 - f, -56, 32 + up * 1.2], [68 - f, -58, up]], [[-28, 20, 46], [-34, 54, 58], [-48 - f, 66, 26], [-48 - f, 74, 0]], [[-28, -20, 46], [-32, -54, 60], [-42 + f, -70, 26], [-38 + f, -78, 0]], [[-38, 4, 44], [-66, 10, 58], [-86, 16, 26], [-92, 20, 0]]];
-  legs.forEach((p, i) => {
+  const up = slam * 34, last = b.tris.length;
+  const legs: readonly (readonly V3[])[] = [[[8, 22, 58], [30, 50, 66 + up * 0.8], [50, 60, 30 + up], [56, 66, up * 0.7]], [[8, -22, 58], [34, -48, 64 + up], [58, -56, 32 + up * 1.2], [68, -58, up]], [[-28, 20, 46], [-34, 54, 58], [-48, 66, 26], [-48, 74, 0]], [[-28, -20, 46], [-32, -54, 60], [-42, -70, 26], [-38, -78, 0]], [[-38, 4, 44], [-66, 10, 58], [-86, 16, 26], [-92, 20, 0]]];
+  legs.forEach((p0, i) => {
+    // (its walk: no two of them up at once; the trunk goes over those that stand)
+    const ph = mod(q.walk + [0, 0.5, 0.7, 0.2, 0.4][i], 1), on1 = ph < 0.7, go = q.gait * 13 * (on1 ? 1 - 2 * (ph / 0.7) : -1 + 2 * ((ph - 0.7) / 0.3)), lift = q.gait * (on1 ? 0 : 17 * Math.sin(((ph - 0.7) / 0.3) * Math.PI));
+    // (laid along the trunk: every joint drawn in to it, one behind the other)
+    const o0 = p0[1][1] > 0 ? 1 : -1, hug: readonly V3[] = [p0[0], [p0[0][0] - 14, o0 * (i === 4 ? 6 : 32), p0[0][2] + 14], [p0[0][0] - 40, o0 * (i === 4 ? 14 : 26), p0[0][2] - 4], [p0[0][0] - 62, o0 * 16, p0[0][2] - 14]];
+    const p = p0.map((v, j) => { const w: V3 = [v[0] + (j === 3 ? go : j === 2 ? go * 0.9 : j === 1 ? go * 0.3 : 0) + q.sway[0] * [1, 0.7, 0.25, 0][j], v[1], v[2] + (j === 3 ? lift : j === 2 ? lift * 0.8 : j === 1 ? lift * 0.3 : 0) + q.sway[1] * [0.8, 0.6, 0.2, 0][j]]; return lerp3(w, hug[j], q.fold); });
     const o = p[1][1] > 0 ? 1 : -1, wob = (a: V3, c: V3, n: number, q: number): V3 => add(lerp3(a, c, 0.5), [(hash(sd + i, n, 31) - 0.5) * q, (hash(sd + i, n, 32) - 0.5) * q, (hash(sd + i, n, 33) - 0.4) * q]);
     const w1 = wob(p[0], p[1], 1, 10), w2 = wob(p[1], p[2], 2, 12), w3 = wob(p[2], p[3], 3, 8);
     b.loft('leg' + i, limbS, along(([[p[0], 13], [w1, 10.4], [p[1], 11.6], [w2, 8], [p[2], 9], [w3, 6.6], [add(p[3], [0, 0, 3]), 6.4]] as const).map(([q, r]) => ({ p: q, x: r, y: r * 0.92 })), [1, 0.2, 0.3], 8, 10, (j, d) => 1 + 0.12 * Math.sin(d * D * 3 + j * 1.7 + i)), { cap: [true, true] });
@@ -392,12 +464,26 @@ export function felled(sd = 3, step = 0.4, slam = 0, k = 1): Solid7 {
     const k1 = lerp3(p[1], p[2], 0.55), tx = add(k1, [i % 2 ? 9 : -9, o * 11, 5]); limb(b, 'tx' + i, limbS, [k1, tx, add(tx, [i % 2 ? 6 : -6, o * 5, -3])], [3.6, 2.4, 0.7], 5);
     for (let n = 0; n < 3; n++) blade(b, `lx${i}${n}`, n === 1 ? G.dead : G.leaf, G.under, lerp3(k1, tx, 0.6 + n * 0.25), norm([(i % 2 ? 0.5 : -0.5) + n * 0.2, o * (1 - n * 0.4), 0.2 - n * 0.2]), [0, 0, 1], 15, 5, 1.3);
   });
+  // (a shoot out of the cut, once it lies still: two leaves, then four)
+  if (q.shoot > 0) { const g0 = on(-3, 2, 1), h = 40 * q.shoot, st: V3[] = [g0, add(g0, add(mul(ax, h * 0.4), [0, 0, h * 0.2])), add(g0, add(mul(ax, h * 0.5), [0, 0, h * 0.75]))]; limb(b, 'shoot', G.vine, st, [2.4, 2, 1], 5); for (let i = 0; i < (q.shoot > 0.6 ? 5 : 2); i++) blade(b, 'sprig' + i, G.young, G.under, lerp3(st[1], st[2], i < 2 ? 1 : 0.2 + i * 0.15), norm([Math.cos(i * 2.6), Math.sin(i * 2.6 + 1), 0.7]), [0, 0, 1], 18 * q.shoot, 6 * q.shoot, 0.6); }
+  // ITS TRUNK AND ITS LIMBS AS ONE BODY: rolled about its own length, let down level, turned broadside
+  if (q.spin || q.flat || q.turn) {
+    const mid = lerp3(base, face, 0.45), sl = Math.asin(ax[2]) * q.flat, cs = Math.cos(q.spin * D), sn = Math.sin(q.spin * D), cl = Math.cos(sl), s1 = Math.sin(sl), tw = seg([0, 0, 0], 0, 0, q.turn);
+    const way = (v: V3): V3 => { const a = dot3(v, ax), y = dot3(v, side), z = dot3(v, U), y1 = y * cs - z * sn, z1 = y * sn + z * cs, w = add(add(mul(ax, a), mul(side, y1)), mul(U, z1)); return tw.way([w[0] * cl + w[2] * s1, w[1], -w[0] * s1 + w[2] * cl]); };
+    b.tris.forEach((t, i) => { const X = (p: V3): V3 => add(way(sub(p, mid)), [mid[0] * (1 - q.flat), 0, mid[2]]); b.tris[i] = { ...t, p: [X(t.p[0]), X(t.p[1]), X(t.p[2])], n: way(t.n) }; });
+    const low = Math.min(...b.tris.flatMap((t) => t.p.map((p) => p[2])));
+    cutAt.o = add(add(way(sub(face, mid)), [mid[0] * (1 - q.flat), 0, mid[2]]), [0, 0, -low * Math.max(q.flat, low < 0 ? 1 : 0)]); cutAt.x = way(side); cutAt.y = way(U);
+    // (it lies on the ground, and nothing of it under it)
+    b.tris.forEach((t, i) => { const dz = -low * Math.max(q.flat, low < 0 ? 1 : 0); b.tris[i] = { ...t, p: t.p.map((p) => add(p, [0, 0, dz])) as unknown as [V3, V3, V3] }; });
+  }
+  void last;
   // THE STUMP IT DRAGS, over on its side, its roots clawing the air, and the strip that never tore
   b.loft('stump', bark, ([[-16, 27], [-4, 25], [16, 24]] as const).map(([u, r], i) => ring(add(sc, mul(sa, u)), mul(sx, r), mul(sz, r), 14, (d) => rib(d, i))), { cap: [true, false] });
   b.loft('stumpc', cut, [ring(add(sc, mul(sa, 16.4)), mul(sx, 23), mul(sz, 23), 14, (d) => rib(d, 2)), ring(add(sc, mul(sa, 17)), mul(sx, 0.1), mul(sz, 0.1), 14)], {});
   for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU, o = add(mul(sx, Math.cos(a)), mul(sz, Math.sin(a))), c = add(add(sc, mul(sa, -14)), mul(o, 17)), l = 0.7 + 0.6 * hash(sd, i, 8), g = (v: V3): V3 => [v[0], v[1], Math.max(1.6, v[2])]; limb(b, 'rt' + i, limbS, [c, g(add(c, add(mul(sa, -12 * l), mul(o, 10 * l)))), g(add(c, add(mul(sa, -17 * l), mul(o, 22 * l)))), g(add(c, add(mul(sa, -28 * l), mul(o, 27 * l))))], [8, 5.4, 3.4, 0.6], 6); }
-  { const pts: V3[] = [add(at(-0.02), [-8, 0, -16]), [-66, 6, 26], [-92, 10, 10], [-116, 14, 12], add(sc, add(mul(sa, 14), mul(sz, -10)))]; b.loft('strip', raw, pts.map((p, i) => [-1, 0, 1].map((v) => add(p, [0, v * [8, 6, 4.6, 5, 8][i], v ? 0 : 1.6]))), { open: true, back: bark, dk: (_i, j) => (j ? -0.07 : 0.07) }); }
+  { const s0: V3 = q.flat ? [mul(seg([0, 0, 0], 0, 0, q.turn).way(ax), -30)[0], mul(seg([0, 0, 0], 0, 0, q.turn).way(ax), -30)[1], lerp(30, 24, q.flat)] : add(at(-0.02), [-8, 0, -16]), e0 = add(sc, add(mul(sa, 14), mul(sz, -10))), low = lerp(1, 0, q.up), pts: V3[] = [s0, ...[0.32, 0.55, 0.78].map((t, i): V3 => { const p = lerp3(s0, e0, t); return add(p, [0, 0, -low * [10, 16, 9][i] + q.up * 14 * Math.sin(t * Math.PI)]); }).map((p): V3 => [p[0], p[1], Math.max(5, p[2])]), e0]; b.loft('strip', raw, pts.map((p, i) => [-1, 0, 1].map((v) => add(p, [0, v * [8, 6, 4.6, 5, 8][i], v ? 0 : 1.6]))), { open: true, back: bark, dk: (_i, j) => (j ? -0.07 : 0.07) }); }
   for (let i = 0; i < 5; i++) blade(b, 'sh' + i, G.young, G.under, add(sc, [-4 + i * 3, -6 + i * 4, 24]), norm([-0.5 + i * 0.25, -0.6 + i * 0.3, 1]), [0.4, 0.3, 0.6], 16, 4.6, 0.5);
+  bones.tip = mul(sc, k); bones.chest = mul(lerp3(base, face, 0.6), k);
   return whole(b, STILL, k);
 }
 /** THE HORNET is the walking herd's own, laid in here as it is: `clip` and picture of it. */
