@@ -8,8 +8,8 @@ the beats the tool found: the wind-up begins at frame 0; TOP is frame 16 (the fr
   PASS                 16  >= 3     the wind-up is this many times as long as the strike [standard]
   PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
   PASS                  1  <= 2     the strike: frames from TOP to CONTACT [standard]
-  SETS THE BAR       0.58           THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height
-  SETS THE BAR       0.58           THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height
+  SETS THE BAR       0.55           THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height
+  SETS THE BAR       0.55           THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height
   PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
   PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
   SETS THE BAR       0.12           THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height
@@ -17,9 +17,152 @@ the beats the tool found: the wind-up begins at frame 0; TOP is frame 16 (the fr
   SETS THE BAR          0           going through: how far the weapon carries on after CONTACT before it first stops, of its height
   SETS THE BAR       0.11           nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave)
   PASS                  9  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
-  told, not judged: at TOP the weapon is 0.19 of its height behind his chest (away from the target); it is held at TOP 3 frames; in the strike the chest goes 0.02 toward the target; the wind-up is 16 frames
+  told, not judged: at TOP the weapon is 0.17 of its height behind his chest (away from the target); it is held at TOP 3 frames; in the strike the chest goes 0.02 toward the target; the wind-up is 16 frames
   told, not judged: a stop part-way through the wind-up, away from TOP: 1 frame (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
 FORCE CARD, THE BODY ALONE: the bone archer's shot; its weapon the arrow's nock: on his back, on the string, home at the loose: NEW: PASS (6 of 6); at the line: 0; exceptions: 0
+The body passes its numbers. Now a checker who did not draw it looks at the bare film (ATTACK_STANDARD.md section 5); part 2 comes after.
+
+THE FORCE CARD: the boneward's bash, up through the boards; its weapon the shield's middle
+class NEW (shield); its measure: none yet: the owner's pick among its three strengths sets the bar of its kind (ATTACK_STANDARD.md 2.3); the figure's height 31.91; the struck one 31; read in the view: facing you, turned right (side 0)
+the points: from the bones: tools/dead_force.ts; made: new
+the beats the tool found: the wind-up begins at frame 3; TOP is frame 15 (the frame the strike sets off from); CONTACT is frame 17; the move ends at frame 33
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  SETS THE BAR       0.14           the wind-up moves the weapon: its path from READY to TOP, of its height
+  PASS                  6  >= 3     the wind-up is this many times as long as the strike [standard]
+  PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
+  PASS                  2  <= 2     the strike: frames from TOP to CONTACT [standard]
+  SETS THE BAR       0.33           THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height
+  SETS THE BAR       0.21           THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height
+  PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
+  SETS THE BAR       0.39           THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height
+  PASS                  0  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
+  SETS THE BAR          8           buried: frames the weapon stays where it landed (within a tenth of its height)
+  SETS THE BAR       0.29           nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave)
+  PASS                 16  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  told, not judged: at TOP the weapon is -0.2 of its height behind his chest (away from the target); it is held at TOP 7 frames; in the strike the chest goes 0.24 toward the target; the wind-up is 12 frames
+  told, not judged: a stop part-way through the wind-up, away from TOP: 0 frames (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
+FORCE CARD, THE BODY ALONE: the boneward's bash, up through the boards; its weapon the shield's middle: NEW: PASS (8 of 8); at the line: 0; exceptions: 0
+The body passes its numbers. Now a checker who did not draw it looks at the bare film (ATTACK_STANDARD.md section 5); part 2 comes after.
+
+THE FORCE CARD: the boneward's throw; its weapon the fist the spear leaves
+class NEW (throw); its measure: none yet: the owner's pick among its three strengths sets the bar of its kind (ATTACK_STANDARD.md 2.3); the figure's height 31.91; the struck one 31; read in the view: facing you, turned right (side 0)
+the points: from the bones: tools/dead_force.ts; made: new
+the beats the tool found: the wind-up begins at frame 1; TOP is frame 21 (the frame the strike sets off from); CONTACT is frame 23; the move ends at frame 40
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  SETS THE BAR       0.69           the wind-up moves the weapon: its path from READY to TOP, of its height
+  PASS                 10  >= 3     the wind-up is this many times as long as the strike [standard]
+  PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
+  PASS                  2  <= 2     the strike: frames from TOP to CONTACT [standard]
+  SETS THE BAR       1.14           THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height
+  SETS THE BAR       0.72           THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height
+  PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
+  SETS THE BAR       0.66           THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height
+  PASS                  0  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
+  SETS THE BAR          0           going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames)
+  SETS THE BAR       0.37           going through: how far the weapon carries on after CONTACT before it first stops, of its height
+  SETS THE BAR       0.19           nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave)
+  PASS                 17  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  told, not judged: at TOP the weapon is 0.45 of its height behind his chest (away from the target); it is held at TOP 9 frames; in the strike the chest goes 0.62 toward the target; the wind-up is 20 frames
+  told, not judged: a stop part-way through the wind-up, away from TOP: 1 frame (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
+FORCE CARD, THE BODY ALONE: the boneward's throw; its weapon the fist the spear leaves: NEW: PASS (8 of 8); at the line: 0; exceptions: 0
+The body passes its numbers. Now a checker who did not draw it looks at the bare film (ATTACK_STANDARD.md section 5); part 2 comes after.
+
+THE FORCE CARD: the boneward's thrust, through where his shield was; its weapon the spear's point
+class NEW (thrust); its measure: none yet: the owner's pick among its three strengths sets the bar of its kind (ATTACK_STANDARD.md 2.3); the figure's height 31.91; the struck one 31; read in the view: facing you, turned right (side 0)
+the points: from the bones: tools/dead_force.ts; made: new
+the beats the tool found: the wind-up begins at frame 1; TOP is frame 19 (the frame the strike sets off from); CONTACT is frame 21; the move ends at frame 38
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  SETS THE BAR       0.51           the wind-up moves the weapon: its path from READY to TOP, of its height
+  PASS                  9  >= 3     the wind-up is this many times as long as the strike [standard]
+  PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
+  PASS                  2  <= 2     the strike: frames from TOP to CONTACT [standard]
+  SETS THE BAR       0.89           THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height
+  SETS THE BAR       0.48           THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height
+  PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
+  SETS THE BAR       0.68           THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height
+  PASS               0.15  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
+  SETS THE BAR          6           buried: frames the weapon stays where it landed (within a tenth of its height)
+  SETS THE BAR       0.55           nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave)
+  PASS                 17  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  told, not judged: at TOP the weapon is -0.2 of its height behind his chest (away from the target); it is held at TOP 3 frames; in the strike the chest goes 0.61 toward the target; the wind-up is 18 frames
+  told, not judged: a stop part-way through the wind-up, away from TOP: 3 frames (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
+FORCE CARD, THE BODY ALONE: the boneward's thrust, through where his shield was; its weapon the spear's point: NEW: PASS (8 of 8); at the line: 0; exceptions: 0
+The body passes its numbers. Now a checker who did not draw it looks at the bare film (ATTACK_STANDARD.md section 5); part 2 comes after.
+
+THE FORCE CARD: the champion's cleave, both hands, into the floor; its weapon the great sword's point
+class MONSTER; its measure: the Foreman's carver's blow; the figure's height 33.2; the struck one 31; read in the view: facing you, turned right (side 0)
+the points: from the bones: tools/dead_force.ts; made: new
+the beats the tool found: the wind-up begins at frame 1; TOP is frame 22 (the frame the strike sets off from); CONTACT is frame 24; the move ends at frame 43
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  PASS               2.95  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
+  PASS               10.5  >= 3     the wind-up is this many times as long as the strike [standard]
+  PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
+  PASS                  2  <= 2     the strike: frames from TOP to CONTACT [standard]
+  PASS               3.24  >= 0.69  THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height [measure]
+  PASS               2.03  >= 0.69  THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height [measure]
+  PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
+  PASS               0.84  >= 0.21  THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height [measure]
+  PASS                0.1  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
+  PASS                  9  >= 4     buried: frames the weapon stays where it landed (within a tenth of its height) [measure]
+  PASS               0.18  <= 0.5   nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
+  PASS                 19  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  told, not judged: at TOP the weapon is 1.07 of its height behind his chest (away from the target); it is held at TOP 0 frames; in the strike the chest goes 0.78 toward the target; the wind-up is 21 frames
+  told, not judged: a stop part-way through the wind-up, away from TOP: 3 frames (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
+FORCE CARD, THE BODY ALONE: the champion's cleave, both hands, into the floor; its weapon the great sword's point: MONSTER: PASS (14 of 14); at the line: 0; exceptions: 0
+The body passes its numbers. Now a checker who did not draw it looks at the bare film (ATTACK_STANDARD.md section 5); part 2 comes after.
+
+THE FORCE CARD: the marksman's great shot, on one knee; its weapon the arrow's nock
+class NEW (shot); its measure: none yet: the owner's pick among its three strengths sets the bar of its kind (ATTACK_STANDARD.md 2.3); the figure's height 32.99; the struck one 31; read in the view: facing you, turned right (side 0)
+the points: from the bones: tools/dead_force.ts; made: new
+the beats the tool found: the wind-up begins at frame 1; TOP is frame 47 (the frame the strike sets off from); CONTACT is frame 48; the move ends at frame 80
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  SETS THE BAR       1.89           the wind-up moves the weapon: its path from READY to TOP, of its height
+  PASS                 46  >= 3     the wind-up is this many times as long as the strike [standard]
+  PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
+  PASS                  1  <= 2     the strike: frames from TOP to CONTACT [standard]
+  SETS THE BAR       0.51           THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height
+  SETS THE BAR       0.51           THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height
+  PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
+  SETS THE BAR       0.22           THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height
+  SETS THE BAR          1           going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames)
+  SETS THE BAR       0.07           going through: how far the weapon carries on after CONTACT before it first stops, of its height
+  SETS THE BAR       0.13           nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave)
+  PASS                 32  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  told, not judged: at TOP the weapon is 0.08 of its height behind his chest (away from the target); it is held at TOP 5 frames; in the strike the chest goes 0.04 toward the target; the wind-up is 46 frames
+  told, not judged: a stop part-way through the wind-up, away from TOP: 5 frames (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
+FORCE CARD, THE BODY ALONE: the marksman's great shot, on one knee; its weapon the arrow's nock: NEW: PASS (6 of 6); at the line: 0; exceptions: 0
+The body passes its numbers. Now a checker who did not draw it looks at the bare film (ATTACK_STANDARD.md section 5); part 2 comes after.
+
+THE FORCE CARD: the marksman's shot; its weapon the arrow's nock: on his back, on the string, home at the loose
+class NEW (shot); its measure: none yet: the owner's pick among its three strengths sets the bar of its kind (ATTACK_STANDARD.md 2.3); the figure's height 32.99; the struck one 31; read in the view: facing you, turned right (side 0)
+the points: from the bones: tools/dead_force.ts; made: new
+the beats the tool found: the wind-up begins at frame 0; TOP is frame 20 (the frame the strike sets off from); CONTACT is frame 21; the move ends at frame 38
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  SETS THE BAR       1.71           the wind-up moves the weapon: its path from READY to TOP, of its height
+  PASS                 20  >= 3     the wind-up is this many times as long as the strike [standard]
+  PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
+  PASS                  1  <= 2     the strike: frames from TOP to CONTACT [standard]
+  SETS THE BAR       0.55           THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height
+  SETS THE BAR       0.55           THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height
+  PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
+  SETS THE BAR       0.13           THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height
+  SETS THE BAR          6           going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames)
+  SETS THE BAR          0           going through: how far the weapon carries on after CONTACT before it first stops, of its height
+  SETS THE BAR       0.06           nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave)
+  PASS                 17  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  told, not judged: at TOP the weapon is 0.17 of its height behind his chest (away from the target); it is held at TOP 3 frames; in the strike the chest goes 0.02 toward the target; the wind-up is 20 frames
+  told, not judged: a stop part-way through the wind-up, away from TOP: 2 frames (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
+FORCE CARD, THE BODY ALONE: the marksman's shot; its weapon the arrow's nock: on his back, on the string, home at the loose: NEW: PASS (6 of 6); at the line: 0; exceptions: 0
 The body passes its numbers. Now a checker who did not draw it looks at the bare film (ATTACK_STANDARD.md section 5); part 2 comes after.
 
 THE FORCE CARD: the skeleton's heave, over the shoulder and into the floor; its weapon the sword's point
@@ -27,7 +170,7 @@ class MONSTER; its measure: the Foreman's carver's blow; the figure's height 27.
 the points: from the bones: tools/dead_force.ts; made: new
 the beats the tool found: the wind-up begins at frame 0; TOP is frame 10 (the frame the strike sets off from); CONTACT is frame 12; the move ends at frame 21
  PART 1, THE BODY ALONE (every effect and the game's answer left out):
-  PASS                2.1  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
+  PASS               2.02  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
   PASS                  5  >= 3     the wind-up is this many times as long as the strike [standard]
   PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
   PASS                  2  <= 2     the strike: frames from TOP to CONTACT [standard]
@@ -39,7 +182,7 @@ the beats the tool found: the wind-up begins at frame 0; TOP is frame 10 (the fr
   PASS               0.12  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
   PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
   PASS                  5  >= 4     buried: frames the weapon stays where it landed (within a tenth of its height) [measure]
-  PASS               0.25  <= 0.5   nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
+  PASS               0.29  <= 0.5   nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
   PASS                  9  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
   told, not judged: at TOP the weapon is 0.85 of its height behind his chest (away from the target); it is held at TOP 0 frames; in the strike the chest goes 0.73 toward the target; the wind-up is 10 frames
   told, not judged: a stop part-way through the wind-up, away from TOP: 1 frame (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
@@ -51,7 +194,7 @@ class MONSTER; its measure: the Foreman's carver's blow; the figure's height 27.
 the points: from the bones: tools/dead_force.ts; made: new
 the beats the tool found: the wind-up begins at frame 0; TOP is frame 10 (the frame the strike sets off from); CONTACT is frame 12; the move ends at frame 21
  PART 1, THE BODY ALONE (every effect and the game's answer left out):
-  PASS               2.38  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
+  PASS                2.4  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
   PASS                  5  >= 3     the wind-up is this many times as long as the strike [standard]
   PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
   PASS                  2  <= 2     the strike: frames from TOP to CONTACT [standard]
@@ -63,7 +206,7 @@ the beats the tool found: the wind-up begins at frame 0; TOP is frame 10 (the fr
   PASS               0.17  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
   PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
   PASS                  0  <= 1     going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames) [standard]
-  PASS               2.01  >= 0.23  going through: how far the weapon carries on after CONTACT before it first stops, of its height [standard]
+  PASS               1.95  >= 0.23  going through: how far the weapon carries on after CONTACT before it first stops, of its height [standard]
   PASS               0.39  <= 0.5   nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
   PASS                  9  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
   told, not judged: at TOP the weapon is 0.19 of its height behind his chest (away from the target); it is held at TOP 1 frame; in the strike the chest goes 0.38 toward the target; the wind-up is 10 frames
@@ -71,4 +214,4 @@ the beats the tool found: the wind-up begins at frame 0; TOP is frame 10 (the fr
 FORCE CARD, THE BODY ALONE: the skeleton's backhand, wide and through him; its weapon the sword's point: MONSTER: PASS (15 of 15); at the line: 0; exceptions: 0
 The body passes its numbers. Now a checker who did not draw it looks at the bare film (ATTACK_STANDARD.md section 5); part 2 comes after.
 
-FORCE CARDS, THE BODY ALONE: 3 of 3 pass
+FORCE CARDS, THE BODY ALONE: 9 of 9 pass

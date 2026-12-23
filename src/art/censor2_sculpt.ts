@@ -107,7 +107,7 @@ export interface CensorPose {
   brushAt: V3;
   /** Where along the brush his right hand holds it, from its butt (0 to 1). */
   grip: number;
-  /** His left hand on the brush too, `twoHand` along from the right toward the head (0: not on it). */
+  /** His left hand on the brush too, `twoHand` along from the right toward the head (0: not on it; less than 0, toward the butt: his entrance's). */
   twoHand: number;
   /** His left forefinger raised (to the ink bar of his mouth: the Hush), 0 to 1. */
   finger: number;
@@ -126,6 +126,13 @@ export interface CensorPose {
   rimless?: boolean;
   /** (his death) The brush let go of and fallen to the floor, 0 (in his hand) to 1 (lying there). */
   dropped?: number;
+  /** (his entrance, art/censor_scene.ts) Which way each elbow goes, his own lengths, in place of hanging down: held wide. Unsaid: as ever. */
+  elbowR?: V3;
+  elbowL?: V3;
+  /** (his entrance) His head tipped to his left shoulder, degrees. */
+  headTilt?: number;
+  /** (his entrance) The brush not drawn: it is out over the screen, a picture of its own. */
+  noBrush?: boolean;
 }
 
 /** HIM STANDING: the brush in his right hand resting low, its point by his feet, dripping (Monsters 5: weapons rest low); his left hand at his side, half open. */
@@ -214,13 +221,15 @@ export function sculptCensor2(view: PaintView, pose: Partial<CensorPose> = {}, y
     const l1 = -q[0] * st + q[1] * ct;
     return [f1 * cl - q[2] * sl, l1, f1 * sl + q[2] * cl];
   };
-  const headRot = (q: V3): V3 => {
+  const roll = (q: V3, d: number): V3 => (d ? [q[0], q[1] * Math.cos(d * D) + q[2] * Math.sin(d * D), -q[1] * Math.sin(d * D) + q[2] * Math.cos(d * D)] : q);
+  const headRot = (q0: V3): V3 => {
+    const q = roll(q0, Q.headTilt ?? 0);
     const p: V3 = [q[0] * ch + q[2] * sh, q[1], -q[0] * sh + q[2] * ch];
     return [p[0] * cy - p[1] * sy, p[0] * sy + p[1] * cy, p[2]];
   };
   const headUnrot = (q: V3): V3 => {
     const p: V3 = [q[0] * cy + q[1] * sy, -q[0] * sy + q[1] * cy, q[2]];
-    return [p[0] * ch - p[2] * sh, p[1], p[0] * sh + p[2] * ch];
+    return roll([p[0] * ch - p[2] * sh, p[1], p[0] * sh + p[2] * ch], -(Q.headTilt ?? 0));
   };
   // (as he slumps in death his body sinks into his robe, which settles empty on the floor)
   const sink: V3 = [0, 0, -slump * 62];
@@ -445,7 +454,7 @@ export function sculptCensor2(view: PaintView, pose: Partial<CensorPose> = {}, y
     handAt('handR', wrist, dir, norm(cross([0, 0, 1], dir)), 0.2, 0);
   } else {
     const wrist = sub(handR, mul(norm(sub(handR, shoulder(-1))), 3.5));
-    armTo(-1, wrist, rot([-0.7, -0.15, -1]));
+    armTo(-1, wrist, rot(Q.elbowR ?? [-0.7, -0.15, -1]));
     const side = norm(cross(B.axis, [0, 0, 1]));
     sc.ell(hand, 'handR', W(handR), [mul(W(B.axis), 3.6), mul(W(side), 3.2), mul(W(norm(cross(side, B.axis))), 3.4)], 1.2);
     for (let k = 0; k < 4; k++) {
@@ -455,10 +464,10 @@ export function sculptCensor2(view: PaintView, pose: Partial<CensorPose> = {}, y
   }
   // (his left arm: on the brush, or to his mouth, or at his side)
   {
-    const onBrush = Q.twoHand > 0;
+    const onBrush = Q.twoHand !== 0;
     const target = onBrush ? add(handR, mul(B.axis, Q.twoHand * 30)) : add(Q.handL, Q.hip);
     const wrist = onBrush ? target : sub(target, [0, 0, 3]);
-    armTo(1, wrist, rot([-0.7, 0.15, -1]));
+    armTo(1, wrist, rot(Q.elbowL ?? [-0.7, 0.15, -1]));
     if (onBrush) {
       const side = norm(cross(B.axis, [0, 0, 1]));
       sc.ell(hand, 'handL', W(target), [mul(W(B.axis), 3.6), mul(W(side), 3.2), mul(W(norm(cross(side, B.axis))), 3.4)], 1.2);
@@ -510,11 +519,13 @@ export function sculptCensor2(view: PaintView, pose: Partial<CensorPose> = {}, y
     sc.tri(page, 'ruff', bl, tr, br, 0.45, 0.3, { tag: 'page' });
   }
   // THE GREAT INK BRUSH: bamboo banded in lacquer; the brass ferrule; the fat head of bristles, its wet point burning
-  sc.cone(bamboo, 'brush', W(B.butt), W(B.ferrule), 2.0, 2.3, 0.4);
-  sc.ell(brass, 'brush', W(B.butt), X(2.4, 2.4, 2.4), 0.4);
-  sc.cone(brass, 'brush', W(B.ferrule), W(B.base), 3.0, 3.6, 0.6);
-  sc.cone(bristle, 'brush', W(sub(B.base, mul(B.axis, 1))), W(B.tip), 5.6, 0.6, 1.2);
-  sc.ell(bristle, 'brush', W(add(B.base, mul(B.axis, 6))), [mul(W(B.axis), 8), mul(W(norm(cross(B.axis, [0, 0, 1]))), 6.2), mul(W(norm(cross(norm(cross(B.axis, [0, 0, 1])), B.axis))), 6.2)], 1.2);
+  if (!Q.noBrush) {
+    sc.cone(bamboo, 'brush', W(B.butt), W(B.ferrule), 2.0, 2.3, 0.4);
+    sc.ell(brass, 'brush', W(B.butt), X(2.4, 2.4, 2.4), 0.4);
+    sc.cone(brass, 'brush', W(B.ferrule), W(B.base), 3.0, 3.6, 0.6);
+    sc.cone(bristle, 'brush', W(sub(B.base, mul(B.axis, 1))), W(B.tip), 5.6, 0.6, 1.2);
+    sc.ell(bristle, 'brush', W(add(B.base, mul(B.axis, 6))), [mul(W(B.axis), 8), mul(W(norm(cross(B.axis, [0, 0, 1]))), 6.2), mul(W(norm(cross(norm(cross(B.axis, [0, 0, 1])), B.axis))), 6.2)], 1.2);
+  }
   void F;
   void L;
   grow(sc, CS);

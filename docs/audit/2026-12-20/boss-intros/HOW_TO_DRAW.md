@@ -150,6 +150,8 @@ From `docs/art/RULEBOOK.md` and `docs/art/ATTACK_STANDARD.md`:
 - **Crisp pixels, his pink edge, real shapes** (Pixels 1, 5; How art is made 9).
 - **Readable at phone size** (How art is made 6, 10): his silhouette and the action read at the game's own size, beside the
   Brawler.
+- **An entrance strikes the hero only where that is its idea; no two in a row alike.** The owner's words, 22 Dec 2026: “It doesn't
+  always need to hit the character.  It's fine if that's the idea, but let's not fall into a pattern”.
 - **The body first, bare** (ATTACK_STANDARD 3): the effects are drawn only with `m.bare` false, so the move is checked without them.
 - **Checked by someone who did not draw it** (ATTACK_STANDARD 7), and **one version** shown to him beside its measure.
 
@@ -265,3 +267,19 @@ The second try at his scene, built on the first try's moves (round two, above). 
   back three tiles (mended: `m._place()`; the check's new line "he is never seen to change place" measures it).
 - **A prop on the floor must be held to open floor as the eye sees it**, clear of the near wall's top and of the yard's
   brazier. Look at the frame, full size, where it lies.
+
+## The Chained One's (`feat/entrance-chained`): what is new in how it is made
+
+- **A figure of its own, not lists beside his fight's.** `tools/bake_chained_entrance.ts` bakes each front as `chained_entrance_<front>`; `boss_cines/chained.gd`
+  puts it on him as he is hung up (`work_at`, `hang_up`) and takes it off as his fight begins. His fight's files are never opened, his ordinary bake
+  wipes nothing, and only the front his hall shows is read (about 41 MB raw). Its waiting list is named `idle`, a name his fight's figure has too, so
+  that the stage's `wait` finds it.
+- **Big props are pictures of their own** (the pillars, the dust, the rubble: `pics` in the same file), each hung from its own point on the floor and played by the scene's clock.
+- **His place moves on at the end of his stride** (list `rise`, hung from there), so his light, his ring and his line are with him from then.
+- **The camera went to and fro** while the hero was half in the close frame's corner: stand him far enough off, or far enough round, that the hero is wholly in or out.
+- **Look at what burns near his place**, on the floor and behind him: fires are drawn over whoever stands there.
+- **A lean must be seen from the side.** Turned toward the eye his haul read as a squat; seen from his front as the game has it, the same lean is a slant. Turn the scene, not the pose.
+- **If his reach stops the pose, let the thing that holds him give**: his chains run out through the rings (`linkAt`), so he can lean.
+- **The hall can give him the light** (`chained.gd` `_hall`, `_light`): its floor grates sink to a third while he has the scene, its hanging chains fade where they cross him; all of it back as the fight begins.
+- **Stay close on him through his great moment, and come out once**: `hero_out` in an `ENTRANCE` keeps the hero out of the frame till its first `shot` (`boss_cine.gd`). Only as his arms come down does the camera ease back to both of them, there before his line.
+- **`no_ring`** in an `ENTRANCE`: the dotted ring of his words is not drawn under him (`shadows.gd`).

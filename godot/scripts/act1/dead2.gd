@@ -1,14 +1,19 @@
 ## THE PRISON'S DEAD ANEW: the skeleton and the bone archer painted again from the bones up (src/art/dead_*.ts, baked by
 ## tools/godot_bake_dead.ts into assets/dead/). DEAD_ANEW, OFF till the yes; `--deadanew=1` for a run. With it off nothing here is reached.
 ##   What they ARE is untouched: their life, their pace, their reach, their blows' moments. Only their pictures are new, and which of them
-##   is shown: three looks each; two blows for the skeleton; struck, he is seen struck; held, he goes down on a knee or on his back; two
+##   is shown: three looks each; two blows for the skeleton; the big three (the champion, the boneward, the marksman) a sixth taller in their own iron; struck, he is seen struck; held, he goes down on a knee or on his back; two
 ##   deaths; the first steps at him run; the risen come up out of the floor, or out of the wall where they are raised beside one.
 ##   THEIR SHEETS ARE NUMBERS, one byte a dot; a shader gives the colours back (assets/dead/pal.png).
 extends RefCounted
 
 static var DEAD_ANEW := false
 const DIR := "res://assets/dead"
-const KINDS := ["skeleton", "archer"]
+const KINDS := ["skeleton", "archer", "champion", "boneward", "marksman", "shade", "golem", "bat"]
+## (the champion, the boneward and the marksman: a sixth taller, each one look, and not so easily moved)
+const BIG := ["champion", "boneward", "marksman", "golem"]
+## How many looks each has (one, if it is not here): the shade tall, noosed, crawling (src/art/dead_shade.ts); the golem with one arm heavy or the
+## other (dead_golem.ts). The bat (dead_bat.ts) has its own moves frame for frame and only a new skin.
+const LOOKS := {"skeleton": 3, "archer": 3, "shade": 3, "golem": 2}
 const FPS := 30.0
 const COLOURS := """
 shader_type canvas_item;
@@ -35,11 +40,20 @@ void fragment() {
 }
 """
 static var _ink: ShaderMaterial = null
+static var _others := {}
 static var _info = null
 static var _pal: Image = null
 
 
-static func ink() -> ShaderMaterial:
+## (`pal` "pal_robe": the teal of its rag the violet of a robe, for the Fleshmancer's own three: boss_cines/fleshmancer.gd)
+static func ink(pal := "pal") -> ShaderMaterial:
+	if pal != "pal":
+		if not _others.has(pal):
+			var other: ShaderMaterial = ink().duplicate()
+			other.set_shader_parameter("pal", load("%s/%s.png" % [DIR, pal]))
+			other.set_meta("dead2", true)
+			_others[pal] = other
+		return _others[pal]
 	if _ink == null:
 		var sh := Shader.new()
 		sh.code = COLOURS
@@ -50,34 +64,58 @@ static func ink() -> ShaderMaterial:
 	return _ink
 
 
+## The colours a sprite of theirs is shown in, its own where it has some (its meta "pal").
+static func own_ink(c: CanvasItem) -> ShaderMaterial:
+	return ink(c.get_meta("pal", "pal"))
+
+
 static func inked(c: CanvasItem) -> bool:
 	return c.material != null and c.material.has_meta("dead2")
+
+
+## The pictures of the kind `name` in its look `n`, kept by the floor's monsters.
+static func figure(mgr, baked: Script, name: String, n: int, who := ""):
+	var key := "dead_%s_%d" % [who if who != "" else name, n]
+	if not mgr._figures.has(key):
+		if _info == null:
+			_info = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/lists.json"))
+		var fig = baked.new(DIR, key, _info, false, true)
+		fig.name = name
+		fig.set_meta("dead2", key)
+		mgr._figures[key] = fig
+	return mgr._figures[key]
 
 
 ## One just made (monster.gd setup): its pictures the new ones, one of three looks by its number. The figure keeps the old one's NAME, so
 ## that whatever asks a monster's figure by name (its size, its moves' pictures) has the answer it always had.
 static func dress(m) -> void:
-	if m.art == null or m.mgr == null or m.art.has_meta("dead2") or not str(m.art.name) in KINDS or not str(m.kind) in KINDS:
+	if m.art == null or m.mgr == null or m.art.has_meta("dead2"):
 		return
-	var key := "dead_%s_%d" % [m.art.name, absi(hash(m.id)) % 3]
-	if not m.mgr._figures.has(key):
-		if _info == null:
-			_info = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/lists.json"))
-		var fig = m.art.get_script().new(DIR, key, _info, false, true)
-		fig.name = m.art.name
-		fig.set_meta("dead2", key)
-		m.mgr._figures[key] = fig
-	m.art = m.mgr._figures[key]
-	m.dead2 = {"n": absi(hash(m.id * 7 + 3)), "die": "die" if absi(hash(m.id * 13 + 5)) % 5 < 3 else "die2", "was": -1.0, "blow": 0, "held": 0.0, "left": 0.0, "down": "", "slept": true, "run": 0.0, "at": 0.0}
+	# (the bat's figure is bat4 since it was redrawn: act1/bat2.gd)
+	var who := "bat" if str(m.art.name) == "bat4" else str(m.art.name)
+	if not who in KINDS or not str(m.kind) in KINDS:
+		return
+	m.art = figure(m.mgr, m.art.get_script(), m.art.name, absi(hash(m.id)) % int(LOOKS.get(who, 1)), who)
+	m.dead2 = {"n": absi(hash(m.id * 7 + 3)), "die": "die" if absi(hash(m.id * 13 + 5)) % 5 < 3 or m.kind in BIG else "die2", "was": -1.0, "blow": 0, "held": 0.0, "left": 0.0, "down": "", "slept": true, "run": 0.0, "at": 0.0}
 
 
 ## What is shown of it now, in place of the list the game's rules set: {} for that list as it is.
 static func shown(m) -> Dictionary:
+	# (one given another figure since it was made, as an entrance may (fleshmancer.gd raised_already): that figure as it is, in its own colours)
+	if not m.art.has_meta("dead2"):
+		if inked(m._sprite):
+			m._sprite.material = null
+		return {}
 	if not inked(m._sprite):
-		m._sprite.material = ink()
+		m._sprite.material = own_ink(m._sprite)
 	var d: Dictionary = m.dead2
 	var list: String = m._list
 	var t: float = m._anim_t
+	# (the bat: the game's own lists, as they are)
+	if m.kind == "bat":
+		return {}
+	if m.dead and m.kind == "shade":
+		return {"list": d["die"], "i": int(t * FPS)}
 	if m.dead:
 		# (once the light in the skull has gone, the bones go dull: what lies is never taken for what stands)
 		m._sprite.modulate = Color.WHITE.lerp(Color(0.62, 0.62, 0.7), clampf((t - 1.7) / 0.8, 0.0, 1.0))
@@ -92,32 +130,32 @@ static func shown(m) -> Dictionary:
 	var left := maxf(m.stun_t, m.stagger_t)
 	if left > 0.0:
 		if float(d["held"]) <= 0.0:
-			d["down"] = "back" if left >= 0.75 or not m.thrown.is_empty() else "down"
+			d["down"] = "back" if (left >= 0.75 or not m.thrown.is_empty()) and m.art.has("back") else ("downBare" if m.bare and m.art.has("downBare") else "down")
 		d["held"] = float(d["held"]) + (maxf(0.0, float(d["left"]) - left) if float(d["held"]) > 0.0 else 0.001)
 		d["left"] = left
 		var n: int = m.art.count(0, d["down"])
 		var up := 13 if d["down"] == "back" else 7
 		return {"list": d["down"], "i": n - 1 - int(left * FPS) if left * FPS < up else mini(int(float(d["held"]) * FPS), n - 1 - up)}
 	d["held"] = 0.0
-	if m.state == "recover" and m.struck_t * FPS < m.art.count(0, "reel"):
+	if m.state == "recover" and not m.kind in BIG and m.struck_t * FPS < m.art.count(0, "reel"):
 		return {"list": "reel", "i": int(m.struck_t * FPS)}
 	# TWO BLOWS, now one, now the other, begun by its own number: two of them side by side do not move as one
 	if list == "attack":
 		if m.state == "windup" and t < float(d["was"]):
 			d["blow"] = int(d["blow"]) + 1
 		d["was"] = t
-		if m.kind == "skeleton" and (int(d["n"]) + int(d["blow"])) % 2 == 1:
+		if m.kind in ["skeleton", "shade"] and (int(d["n"]) + int(d["blow"])) % 2 == 1:
 			return {"list": "sweep", "i": int(t * FPS)}
 		return {}
 	d["was"] = 1e9
 	# STRUCK: the skull half round, the ribs flung open. What it is doing it goes on doing, as ever
-	if m.state == "chase" and m.struck_t * FPS < m.art.count(0, "reel"):
-		return {"list": "reel", "i": int(m.struck_t * FPS)}
+	if m.state == "chase" and m._list != "glance" and m.struck_t * FPS < m.art.count(0, "reel"):
+		return {"list": "reelBare" if m.bare and m.art.has("reelBare") else "reel", "i": int(m.struck_t * FPS)}
 	# THE FIRST STEPS AT HIM, a run, till it is near
 	if d["slept"] and m.state != "sleep":
 		d["slept"] = false
 		d["run"] = 1.0
-	if list == "walk" and float(d["run"]) > 0.0:
+	if list == "walk" and m.art.has("run") and float(d["run"]) > 0.0:
 		if m.mgr.hero == null or m.world.distance_to(m.mgr.hero.world) < 3.2:
 			d["run"] = 0.0
 		else:
@@ -140,8 +178,11 @@ static func rising(m, list: String) -> void:
 		var by := ty - (1 if k == 1 else 0)
 		if not _wall(m.mgr.map, bx, by):
 			continue
-		m.dead2["niche"] = k
 		m.face = Vector2(1, 0) if k == 0 else Vector2(0, 1)
+		# (the shade breaks no wall: it runs out of its foot, along the floor)
+		if not m.art.has("niche"):
+			return
+		m.dead2["niche"] = k
 		# (laid once it stands in the world: _ready)
 		return
 
@@ -188,14 +229,14 @@ static func tinted(S: Sprite2D, col: Color) -> void:
 
 static func untinted(S: Sprite2D) -> void:
 	if S.material.has_meta("tinted"):
-		S.material = ink()
+		S.material = own_ink(S)
 
 
 ## (what of it falls inside the blocks `pts`, six corners each, is not drawn: hide_clip.gd apply)
 static func clipped(S: CanvasItem, pts: PackedVector2Array) -> void:
 	if pts.is_empty():
 		if S.material.has_meta("cut"):
-			S.material = ink()
+			S.material = own_ink(S)
 		return
 	if not S.material.has_meta("cut"):
 		S.material = S.material.duplicate()
