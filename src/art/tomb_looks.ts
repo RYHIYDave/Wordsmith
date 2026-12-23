@@ -15,6 +15,7 @@ import { PR_CALL, PR_CANVAS, PR_CLIPS, PR_RAISE, PR_STAND, prChest, prFeet, prFo
 import type { PrPose } from './tomb_priest';
 import { GU_CANVAS, GU_CLIPS, GU_DOWN, GU_SEAT, GU_SIZE, GU_STAND, GU_TOP, brokenFloor, emptyThrone, guChest, guDrum, guFeet, guPalm, guardian, handDust, pillar, rolling } from './tomb_guardian';
 import type { GuPose } from './tomb_guardian';
+import { BO_CANVAS, BO_FRAMES, FA_CANVAS, FA_KINDS, FA_STEPS, bound, fallen } from './tomb_fallen';
 
 export const SIDES = { f: 45, b: 135, fl: -45, bl: 225 } as const;
 export interface Still { C: Canvas; paint: () => Px }
@@ -136,6 +137,8 @@ TOMB.priest = kind<PrPose>({
 /** Things of theirs that are no one's body: the jar a cobra keeps, its spit. */
 const still = (frames: number): Clip<number> => ({ frames, loop: true, pose: (f) => f });
 TOMB.hole = kind<number>({ C: MU_CANVAS, clips: { stand: still(10) }, hold: {}, paint: (y, f) => wallHole(y, f), sides: { stand: [0, 2] } });
+TOMB.fallen = kind<number>({ C: FA_CANVAS, clips: { stand: still(FA_KINDS * FA_STEPS) }, hold: {}, paint: (_y, f) => fallen(f), sides: { stand: [0] } });
+TOMB.bound = kind<number>({ C: BO_CANVAS, clips: { stand: still(BO_FRAMES) }, hold: {}, paint: (_y, f) => bound(f), sides: { stand: [0] } });
 TOMB.jar = kind<number>({ C: CO_CANVAS, clips: { stand: still(1) }, hold: {}, paint: (y) => jar(y).px });
 TOMB.venom = kind<number>({ C: CO_CANVAS, clips: { stand: still(4) }, hold: {}, paint: (y, f) => venom(y, f) });
 TOMB.sign = kind<number>({ C: SC_CANVAS, clips: { stand: { frames: 48, pose: (f) => f } }, hold: { stand: 2 }, paint: (_y, f) => burningSign(f), sides: { stand: [0] } });
@@ -144,6 +147,22 @@ TOMB.guardian = kind<GuPose>({
   hold: { wake: 5, stand: 18, walk: 5, attack: 6, drum: 6, hurt: 4, felled: 4, die: 6 }, sharp: { attack: [53, 59], drum: [69, 75] }, sides: { seat: [0, 2], wake: [0, 2] },
   weapon: guPalm, weapons: { drum: guDrum }, chest: guChest, feet: guFeet,
 });
+/** HALF HIS FACE GONE: only what of each of his pictures is changed by it, to be laid over that picture. */
+const halved = (y: number, p: GuPose): Px => {
+  const a = guardian(y, p).px;
+  const b = guardian(y, { ...p, half: 1 }).px;
+  const out = new Px(a.w, a.h);
+  for (let i = 0; i < a.w * a.h; i++) {
+    const o = i * 4;
+    if ([0, 1, 2, 3].every((k) => a.d[o + k] === b.d[o + k])) continue;
+    if (b.d[o + 3]) out.d.set(b.d.subarray(o, o + 4), o); else dot(out, i % a.w, Math.floor(i / a.w), '#22142a');
+  }
+  return out;
+};
+TOMB.halfface = kind<GuPose>({
+  C: GU_CANVAS, clips: Object.fromEntries(Object.entries(GU_CLIPS).filter(([m]) => !['seat', 'wake', 'looks'].includes(m))), paint: halved, hold: { stand: 18, walk: 5, attack: 6, drum: 6, hurt: 4, felled: 4, die: 6 }, sharp: { attack: [53, 59], drum: [69, 75] },
+});
+TOMB.guardhalf = kind<GuPose>({ C: GU_CANVAS, clips: { stand: GU_CLIPS.stand, attack: GU_CLIPS.attack }, hold: {}, paint: (y, p) => guardian(y, { ...p, half: 1 }).px });
 TOMB.throne = kind<number>({ C: GU_CANVAS, clips: { stand: still(1) }, hold: {}, paint: (y) => emptyThrone(y).px, sides: { stand: [0, 2] } });
 for (const i of [1, 2, 3]) TOMB[`brother${i}`] = kind<number>({ C: GU_CANVAS, clips: { stand: still(1) }, hold: {}, paint: (y) => guardian(y, { ...GU_SEAT, brother: i }).px, sides: { stand: [0, 2] } });
 TOMB.drum = kind<number>({ C: GU_CANVAS, clips: { stand: still(6) }, hold: {}, paint: (y, f) => rolling(y, f) });
