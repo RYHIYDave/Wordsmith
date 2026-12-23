@@ -66,7 +66,7 @@ func run(main, hero, dir: String) -> void:
 					for h in ["near", "far"]:
 						W._pose_thing(W._thing(h, 1.3 if h == "near" else -1.6), 3, q)
 			W.over(W.off(at, 0.0, -1.0), 1)
-			await main._wait(W.BULGE + W.RISEN + W.PART + 0.42)
+			await main._wait(W.BULGE + W.RISEN + W.PART + 0.06)
 		await main.get_tree().process_frame
 		await main.get_tree().process_frame
 		await RenderingServer.frame_post_draw

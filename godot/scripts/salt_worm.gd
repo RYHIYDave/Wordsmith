@@ -62,12 +62,13 @@ void fragment() {
 	float v = floor(textureLod(TEXTURE, uv, 0.0).r * 255.0 + 0.5);
 	if (v < 0.5) discard;
 	// (what burns: each tone of it goes up and down the fire's own list, in tongues)
-	if (v >= fire.x && v <= fire.y) v = clamp(v + floor(0.5 + heat + 0.9 * sin(now * 13.0 + q.y * 0.5 + 3.0 * r2(vec2(floor(q.x / 3.0), 2.0)))), fire.x, fire.y);
+	if (v >= fire.x && v <= fire.y) v = clamp(v + floor(0.5 + heat + 0.9 * sin(now * 13.0 + q.y * 0.17 + 1.6 * sin(q.x * 0.13 + now * 5.0))), fire.x, fire.y);
 	vec4 c = texelFetch(inks, ivec2(int(v), 0), 0);
-	if (at.x > lit) {
+	float edge = 26.0 * r2(vec2(floor(q.y / 3.0), 1.0)) + 10.0 * sin(q.y * 0.21);
+	if (at.x + edge > lit) {
 		bool gem = v >= gems.x && v <= gems.y;
-		float since = at.x - lit;
-		if (gem) c.rgb = mix(vec3(1.0, 0.98, 0.9), v > (gems.x + gems.y) * 0.5 ? vec3(0.80, 0.70, 1.0) : vec3(1.0, 0.80, 0.72), clamp(since / 170.0, 0.0, 1.0) * 0.6);
+		float since = max(at.x + edge - lit, 0.0);
+		if (gem) c.rgb = mix(vec3(1.0, 0.98, 0.9), v > (gems.x + gems.y) * 0.5 ? vec3(0.80, 0.70, 1.0) : vec3(1.0, 0.80, 0.72), clamp(since / 170.0, 0.0, 1.0) * 0.5) * (0.62 + 0.55 * dot(texelFetch(inks, ivec2(int(v), 0), 0).rgb, vec3(0.33)));
 		else c.rgb = mix(c.rgb, vec3(1.0, 0.95, 0.9), 0.6 * (1.0 - clamp(since / 90.0, 0.0, 1.0)));
 	}
 	if (at.x > gone) {
@@ -428,7 +429,8 @@ func burst(at: Vector2, stay := 0.55) -> void:
 ## His coming up at `at`, for any move of his that begins so: `t` from the mirror's breaking.
 func _come_up(m: Dictionary, t: float, hard: float) -> void:
 	var at: Vector2 = m["at"]
-	if m.get("fig") == null:
+	if not m.has("up"):
+		m["up"] = true
 		m["fig"] = _figure()
 		m["near"] = _thing("near", 1.3)
 		m["far"] = _thing("far", -1.6)
@@ -494,7 +496,8 @@ func _do_burst(m: Dictionary, _dt: float) -> bool:
 	var t: float = m["t"] - BULGE
 	if t < 0.0:
 		return false
-	_come_up(m, t, 1.0)
+	if t < 1.0:
+		_come_up(m, t, 1.0)
 	if t >= RISEN and t < RISEN + m["stay"]:
 		# (winding on, and slower)
 		var u: float = t - RISEN
@@ -598,6 +601,7 @@ func gates(from: Vector2, n := 4, way := -1, last_falls := true) -> void:
 	for i in n:
 		var step_a := (absf(GATE.x) + GAP) * way
 		_start("gate", {"at": off(from, step_a * i, (sin(i * 1.9) * 0.7)), "wait": EVERY * i, "g": "gate1" if way < 0 else "gate2", "way": way, "drops": last_falls and i == n - 1})
+	tell("heat", 0.0)
 	_say("colossus_rise", -2.0)
 
 
@@ -620,7 +624,7 @@ func _do_gate(m: Dictionary, _dt: float) -> bool:
 		_say("mirror_break", -6.0)
 		_say("colossus_tentacle_slam", -4.0)
 		_hit("gate_up", m["at"], 1.6)
-	_crown(m, "crown", m["at"], t * 1.2, 0.8)
+	_crown(m, "crown", m["at"], t * 1.9, 0.8)
 	var g: String = m["g"]
 	if t >= LEAD * 0.86 and m.get("hole2") == null:
 		m["hole2"] = salt.shatter(out, 4.0)
@@ -631,7 +635,7 @@ func _do_gate(m: Dictionary, _dt: float) -> bool:
 		_say("colossus_water_slam", -3.0)
 		_hit("gate_in", out, 1.9)
 	if m.get("crown2") != null:
-		_crown(m, "crown2", out, (t - m["hit"]) * 1.2, 0.8)
+		_crown(m, "crown2", out, (t - m["hit"]) * 1.9, 0.8)
 	var pass_t := 2.35 if not m["drops"] else 0.75
 	if t < LEAD:
 		_pose(m["fig"], g, "lead", int(t / LEAD * 21.0), m["at"])
@@ -823,7 +827,7 @@ const FIRE := [Color("#7a1058"), Color("#c0206a"), Color("#ff4f8a"), Color("#ffb
 
 func _draw_beam() -> void:
 	for m in moves:
-		if m["kind"] != "breath" or m.get("beam", 0.0) <= 0.0:
+		if m["kind"] != "breath" or m.get("beam", 0.0) <= 0.12:
 			continue
 		var k: float = m["beam"]
 		var at: Vector2 = m["at"]

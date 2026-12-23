@@ -513,7 +513,8 @@ func _mend(dt: float) -> void:
 	for b in _bulges.duplicate():
 		b["t"] += dt
 		b["node"].material.set_shader_parameter("k", clampf(b["t"] / b["long"], 0.0, 1.0) ** 1.4)
-		if b["t"] >= b["long"]:
+		# (held till he is through it: no moment of whole water between)
+		if b["t"] >= b["long"] + 0.07:
 			_drop(b["node"])
 			_bulges.erase(b)
 
