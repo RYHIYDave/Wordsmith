@@ -214,6 +214,12 @@ const ENDLESS_SOFT_FROM := 20
 const ENDLESS_GROW_PAST := 0.03
 const ENDLESS_WARN := "Hardcore"
 const ENDLESS_CARD_MORE := 1.5
+## (ONE LIFE, one_life.gd: whether this hero has been told of it; the floor he last rose on; a fall the game was closed on, to be
+## asked of again: {place, depth, by, of}, {} none)
+const OneLife := preload("res://scripts/one_life.gd")
+var one_told := false
+var risen_on := ""
+var fallen_run := {}
 const ENDLESS_OPENS := "Endless mode is open: the waypoint leads on, each level harder. Hardcore."
 const ENDLESS_OPENS_DELVE := "Endless mode is open: the waypoint leads on. For harder levels and better finds, delve deeper at the gate in the Shaft's Rim. Hardcore."
 var endless := 0
@@ -546,7 +552,7 @@ func open_endless(from: int) -> bool:
 	# (THE STORY'S LINES, the ending: between the last floor's "cleared" and endless mode's line; once)
 	if not preload("res://scripts/story_lines.gd").ending_on_card():
 		preload("res://scripts/story_lines.gd").say_once(loot, "ending", Loot.MSG_QUEST)
-	loot.say(ENDLESS_OPENS_DELVE if delve_on() else ENDLESS_OPENS, Color("#7af8f0"))
+	loot.say((OneLife.ENDLESS_OPENS_DELVE if delve_on() else OneLife.ENDLESS_OPENS) if OneLife.on() else (ENDLESS_OPENS_DELVE if delve_on() else ENDLESS_OPENS), Color("#7af8f0"))
 	return true
 
 
@@ -1318,6 +1324,8 @@ func _ready() -> void:
 	if DiagPage.on():
 		add_child(DiagPage.Sampler.new())
 	# (THE BOSS FOUGHT AGAIN, BOSS_RETRY: `--bossretry=1` for its check and film, `=0` off)
+	if _arg("onelife") != "":
+		OneLife.ONE_LIFE = _arg("onelife") == "1"
 	if _arg("bossretry") != "":
 		BOSS_RETRY = _arg("bossretry") == "1"
 	# (THE MONSTERS' TRUE FACINGS, facings.gd FACINGS: `--facings=1` for its checks and films, set before any figure is drawn)
@@ -1703,7 +1711,7 @@ func _ready() -> void:
 	if first == "":
 		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
-	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live"]
+	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live", "onelife_live"]
 	var fresh := new_hero.duplicate()
 	new_hero = {}
 	var carried := carry_on
@@ -1737,6 +1745,7 @@ func _ready() -> void:
 			and not (_arg("only") == "brawlersave_live" and preload("res://scripts/check_brawler_save_live.gd").stage == 0) \
 			and not (_arg("only") == "stairsrule" and preload("res://scripts/check_stairs_rule.gd").stage == 0) \
 			and not (_arg("only") == "death610" and not preload("res://scripts/check_death_610.gd").started) \
+			and not (_arg("only") == "onelife_live" and preload("res://scripts/check_one_life.gd").stage == 0) \
 			and not (_arg("only") == "bossretry_live" and preload("res://scripts/check_boss_retry.gd").stage == 0):
 		var file := Save.read()
 		if file.get("meta") is Dictionary:
@@ -1791,6 +1800,7 @@ func _ready() -> void:
 		cls = str(_restored.get("cls", fresh.get("cls", "warrior")))
 	if not fresh.is_empty():
 		hero_mode = str(fresh.get("mode", "normal"))
+		_one_life_new()
 	set_class(cls, _restored.is_empty())
 	var mended := false
 	if not _restored.is_empty():
@@ -1817,7 +1827,7 @@ func _ready() -> void:
 		boss_fight.begin()
 	# (NORMAL OR HARDCORE: fallen, he stays down and the screen says what comes of it; in a check of something else he is up again
 	# where he came in. Woken in town from a fall, the line of what it cost: main.ts wake)
-	hero.stays_down = saving or trial > 0 or _arg("only") in ["fall", "fall_live", "bossretry", "bossretry_live"]
+	hero.stays_down = saving or trial > 0 or _arg("only") in ["fall", "fall_live", "bossretry", "bossretry_live", "onelife", "onelife_live"]
 	if wake_note != "":
 		loot.say(wake_note, hud.T.get("text", Color.WHITE) if hud != null and hud.T is Dictionary else Color.WHITE)
 		wake_note = ""
@@ -1849,9 +1859,13 @@ func _ready() -> void:
 	elif carried != "" and not _restored.is_empty():
 		# (A SAVE EACH: another hero carried on from his card: in his town as CONTINUE leaves him, the start screen not raised again)
 		_resume()
-	elif saving and _arg("cls") == "" and _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live"] and wake_note == "" and not woke:
+	elif saving and _arg("cls") == "" and _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live"] + (["onelife_live"] if preload("res://scripts/check_one_life.gd").stage > 0 else []) and wake_note == "" and not woke:
 		# (THE HANNAR MANOR GAMES SPLASH first, as the game begins for him: splash.gd; not in the checks' runs)
-		if SPLASH and _arg("only") == "" and _arg("splash") != "0":
+		if OneLife.to_cards:
+			# (ONE LIFE: from a lost hero straight to the hero cards, for the next)
+			OneLife.to_cards = false
+			title_up(first).open_cards()
+		elif SPLASH and _arg("only") == "" and _arg("splash") != "0":
 			_splash_up(first)
 		else:
 			title_up(first)
@@ -1888,7 +1902,7 @@ func title_up(first: String) -> Node:
 	if not _restored.is_empty():
 		var cn: Dictionary = Words.data()["classes"].get(hero.cls, {})
 		ts.saved_cls = hero.cls
-		ts.resume = preload("res://scripts/phone_words.gd").f("%s, level %d, dungeon %d%s", [cn.get("name", hero.cls.capitalize()), loot.level, maxi(1, last_floor), ", Hardcore" if hero_mode == "hardcore" else ""])
+		ts.resume = preload("res://scripts/phone_words.gd").f("%s, level %d, dungeon %d%s", [cn.get("name", hero.cls.capitalize()), loot.level, maxi(1, last_floor), ", Hardcore" if hero_mode == "hardcore" and not OneLife.on() else ""])
 	# (A SAVE EACH, its switch on: every hero with a save of his own, the one in play among them, for the class cards)
 	if Save.each_on(self):
 		for c in Save.others:
@@ -2032,6 +2046,7 @@ func _title_picked(c: String, m: String, first: String, floor := 0, room := fals
 		_title_down()
 		set_class(c, true)
 		hero_mode = m
+		_one_life_new()
 		_build(first, "start")
 		_warp_in()
 		settle_class_words()
@@ -2307,6 +2322,8 @@ func cards_up(first: String) -> Node:
 	var cc := preload("res://scripts/class_cards.gd").new()
 	cc.main = self
 	cc.sfx = sfx
+	cc.no_mode = OneLife.on()
+	cc.one_life = OneLife.on()
 	layer.add_child(cc)
 	add_child(layer)
 	_cards = layer
@@ -2325,6 +2342,7 @@ func _picked(c: String, m: String, first: String) -> void:
 	get_tree().paused = false
 	set_class(c, true)
 	hero_mode = m
+	_one_life_new()
 	_build(first, "start")
 	_warp_in()
 
@@ -2951,7 +2969,7 @@ func _build(where: String, arrive: String) -> void:
 			if where == "final":
 				_hud.floor_card["name"] = str(map.title.get("name", "The Bottom of the Shaft"))
 			_hud.floor_card["level"] = endless_name(endless)
-			_hud.floor_card["warn"] = ENDLESS_WARN
+			_hud.floor_card["warn"] = endless_warn()
 			_hud.floor_card["secs"] = float(_hud.floor_card["secs"]) + ENDLESS_CARD_MORE
 	elif _hud != null:
 		_hud.floor_card = {}
@@ -3406,6 +3424,8 @@ func _input(event: InputEvent) -> void:
 func _process(dt: float) -> void:
 	_wake_lines(dt)
 	_way_he_came(dt)
+	if OneLife.ONE_LIFE:
+		_one_life_step()
 	if hero != null and not hero.alive and hero.stays_down and boss_fight == null:
 		# (THE AD REVIVE: the question first, the fall held while it is up; ad_revive.gd)
 		if _revive == null or not _revive.holds(dt):
@@ -5751,6 +5771,14 @@ func _shoot(hero: Hero, dir: String) -> void:
 			await _wait(1.0)
 		print("CLICKOVER done")
 		get_tree().quit()
+		return
+	# (ONE LIFE: check_one_life.gd; with --onelife=1 (or 0, the switch off) --ad=fake --shop=fake)
+	if _arg("only") == "onelife":
+		await preload("res://scripts/check_one_life.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "onelife_live":
+		await preload("res://scripts/check_one_life.gd").new().live(self, hero, dir)
 		return
 	# (A FALLEN HERO, Normal and Hardcore: check_fall.gd; and the real way of it, the game begun again from its save: fall_live)
 	if _arg("only") == "fall_live":
@@ -10930,9 +10958,48 @@ func _b67_queen(boss: Monster, perch: Vector2, base: Vector2) -> Array:
 # =====================================================================================================================
 # A FALLEN HERO (game/modes.ts; game.ts die, wakes, wakeSave, losses; main.ts writeSave, wake; ui/panels.ts drawDeath, wakeLine)
 
+## What the endless levels' cards warn of (ONE LIFE: every hero has one life; there he may not rise again).
+func endless_warn() -> String:
+	return OneLife.ENDLESS_WARN if OneLife.on() else ENDLESS_WARN
+
+
+## (ONE LIFE) A hero made with it on: of the one kind, and nothing to tell him.
+func _one_life_new() -> void:
+	if OneLife.on() and not practice:
+		hero_mode = "normal"
+		one_told = true
+		risen_on = ""
+		fallen_run = {}
+
+
+## (ONE LIFE) Once he is in play, nothing over the game: a fall the game was closed on asked of again; a Normal hero saved before it
+## told of it, once.
+func _one_life_step() -> void:
+	if _title != null or _cards != null or hero == null or not hero.alive or practice or trial > 0 or _going or get_tree().paused \
+			or _mini == null or _mini.open != "" or (_inv != null and _inv.visible):
+		return
+	if not fallen_run.is_empty():
+		var f := fallen_run
+		fallen_run = {}
+		if _revive != null:
+			_revive.take_up(f)
+		return
+	if hero_mode == "normal" and not one_told and not _restored.is_empty():
+		_mini.show_panel("onelife")
+
+
+## (ONE LIFE) The panel read.
+func one_life_told() -> void:
+	one_told = true
+	save_now()
+
+
 ## Whether he would wake from a fall here (in his town; or, THE TOWN'S STAIRS BLOCKED, at floor 1's start: wakes_below): a Normal
 ## hero, in a floor he came into (not his town).
 func will_wake() -> bool:
+	# (ONE LIFE, one_life.gd: no fall is woken from, a boss's hall among them: retry_here asks this)
+	if OneLife.on():
+		return false
 	# (ENDLESS MODE: a death on an endless level is the hero's end, Normal or Hardcore: his pick, “The hero too”)
 	return hero_mode == "normal" and not is_home(place) and not entry.is_empty() and not in_endless
 
@@ -11313,7 +11380,7 @@ func _fallen(dt: float) -> void:
 		fall_retry = retry_here()
 		fall_below = wakes_below() and not fall_retry
 		fall_lost = ({"items": 0, "words": 0, "gold": 0, "share": retry_share()} if fall_retry else losses()) if w else {}
-		fall_depth = depth_of(place)
+		fall_depth = depth_of(place) if _revive == null or _revive.fell_before.is_empty() else int(_revive.fell_before.get("depth", 1))
 		fall_endless = endless if in_endless else 0
 		if not w:
 			deaths += 1
@@ -11328,6 +11395,11 @@ func _fallen(dt: float) -> void:
 		return
 	_fell_for += dt
 	var press := _fell_for > 0.4 and (Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("interact") or Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_SPACE))
+	if OneLife.on():
+		# (ONE LIFE: no press skips it; seen fallen already while the question was up, the last screen comes the sooner)
+		if _fell_for >= (0.6 if _revive != null and _revive.state == "declined" else FALL_SEEN):
+			_mini.show_panel("death")
+		return
 	if _fell_for >= FALL_SEEN or press:
 		_mini.show_panel("death")
 
@@ -11337,6 +11409,13 @@ func _fallen(dt: float) -> void:
 ## is the fall and not a way round it. Got back up, the run is saved again as it stands (save_now).
 func revive_hold_save() -> void:
 	if not saving:
+		return
+	# (ONE LIFE: a game closed on the question, or by the phone while the ad plays, is no death: his run kept, the fall with it, and the
+	# question there again when he is carried on: _one_life_step)
+	if OneLife.on():
+		var run := Save.run_of(self)
+		run["fallen"] = _revive.fall_now()
+		Save.write(self, run)
 		return
 	var w := will_wake()
 	if not w:
@@ -11363,6 +11442,17 @@ func death_info() -> Dictionary:
 			words += int(loot.lexicon[k])
 		var kept: int = loot.stash.filter(func(it): return it != null).size()
 		after = "The Lexicon keeps %d word%s, the stash %d item%s" % [words, "" if words == 1 else "s", kept, "" if kept == 1 else "s"]
+	# (ONE LIFE: what killed him, and what stays for the next hero)
+	if OneLife.on():
+		var by := OneLife.killed_line(hero)
+		if by != "":
+			rows.insert(1, by)
+		var left: int = loot.stash.filter(func(it): return it != null).size()
+		var known := 0
+		for k in loot.lexicon:
+			known += int(loot.lexicon[k])
+		after = "The stash holds %d item%s for the next hero. The Lexicon keeps %d word%s." % [left, "" if left == 1 else "s", known, "" if known == 1 else "s"]
+		return {"wakes": false, "title": "YOU DIED", "rows": rows, "after": after, "line": "", "button": "Next hero", "guard": OneLife.GUARD}
 	# (THE TOWN'S STAIRS BLOCKED, the Story lane's lines, C: fallen on floor 1 before floor 2 is reached, he wakes at its start)
 	var below: bool = w and fall_below
 	# (THE BOSS FOUGHT AGAIN, BOSS_RETRY: he wakes outside the boss's hall)
@@ -11389,6 +11479,12 @@ func death_done() -> void:
 	if not fall_lost.is_empty():
 		wake_note = ((preload("res://scripts/phone_words.gd").f("You wake in dungeon 1. ") if fall_below else "You wake in town. ") + wake_line(fall_lost, fall_depth)).strip_edges()
 	get_tree().paused = false
+	if OneLife.on():
+		# (the hero cards for the next; a test hero of the level select, the same made again)
+		OneLife.to_cards = trial == 0
+		if trial > 0:
+			trial_file = {}
+			new_hero = {"cls": hero.cls, "trial": trial}
 	if saving or trial > 0:
 		_begin_again()
 	else:

@@ -75,6 +75,9 @@ var hud  # hud.gd: its colours
 var inv  # inventory.gd
 ## ("": the game goes on; "map": the large map; "pause": the pause panel; "death": a fallen hero's screen, main.gd death_info)
 var open := ""
+## (how long what is open has been up: ONE LIFE's second in which nothing answers, one_life.gd GUARD)
+var _shown_t := 0.0
+const OneLife := preload("res://scripts/one_life.gd")
 
 var T := {}
 var P := {}
@@ -139,7 +142,15 @@ func _process(dt: float) -> void:
 		open = ""
 		if Input.is_action_just_pressed("pause"):
 			inv.toggle()
+	elif open == "onelife":
+		# (ONE LIFE: read, by its own button; Esc does nothing)
+		_shown_t += get_process_delta_time()
+		var enter := Input.is_key_pressed(KEY_ENTER)
+		if (enter and not _enter_was) or Input.is_action_just_pressed("interact"):
+			_press("onelife")
+		_enter_was = enter
 	elif open == "death":
+		_shown_t += get_process_delta_time()
 		# (the fallen hero's screen: Enter presses its button, as in the game, but not one already held as it came up; Esc does
 		# nothing)
 		var enter := Input.is_key_pressed(KEY_ENTER)
@@ -163,6 +174,7 @@ func show_panel(what: String) -> void:
 		return
 	end_armed = false
 	open = what
+	_shown_t = 0.0
 	_enter_was = Input.is_key_pressed(KEY_ENTER)
 	if audio:
 		_audio_back()
@@ -223,7 +235,7 @@ func _input(e: InputEvent) -> void:
 		show_panel("")
 		get_viewport().set_input_as_handled()
 		return
-	if open == "pause" or open == "death":
+	if open == "pause" or open == "death" or open == "onelife":
 		var hit := false
 		for h in _hits:
 			if h[0].has_point(p):
@@ -264,7 +276,15 @@ func _press(what: String) -> void:
 	match what:
 		"resume":
 			show_panel("")
+		"onelife":
+			if _shown_t < OneLife.GUARD:
+				return
+			show_panel("")
+			main.one_life_told()
 		"death":
+			# (ONE LIFE: nothing tapped by accident as it comes up)
+			if OneLife.on() and _shown_t < OneLife.GUARD:
+				return
 			open = ""
 			main.death_done()
 		"sound":
@@ -412,6 +432,8 @@ func _draw() -> void:
 		_pause(W, H)
 	elif open == "death":
 		_death(W, H)
+	elif open == "onelife":
+		_one_life(W, H)
 	elif main.hero != null and not main.hero.alive and main.hero.stays_down and main._fell_for >= 0.0:
 		# (he is falling: the screen darkens a little round him as he goes down: main.ts)
 		_rect(0, 0, W, H, Color(P["black"], 0.3 * minf(1.0, main._fell_for / main.FALL_SEEN)))
@@ -1007,7 +1029,47 @@ func _death(W: float, H: float) -> void:
 		y += 7.0
 	var by := py + ph - bh - 6.0
 	_hits = [[Rect2(px + 40, by, pw - 80, bh), "death"]]
-	_button(px + 40, by, pw - 80, bh, str(d["button"]), false, true)
+	if _shown_t < float(d.get("guard", 0.0)):
+		_waiting_button(px + 40, by, pw - 80, bh, str(d["button"]))
+	else:
+		_button(px + 40, by, pw - 80, bh, str(d["button"]), false, true)
+
+
+## (ONE LIFE) A button that answers nothing yet: dim, filling as its second goes by.
+func _waiting_button(x: float, y: float, w: float, h: float, label: String) -> void:
+	_box(x, y, w, h, T["bg2"], T["edge"])
+	_rect(x + 1, y + h - 2, (w - 2) * clampf(_shown_t / OneLife.GUARD, 0.0, 1.0), 1, T["dim"])
+	_text(label, x + floorf(w / 2.0), y + floorf((h - 8.0) / 2.0) + 1.0, T["dim"], {"align": "center"})
+
+
+## ONE LIFE (one_life.gd): the panel a hero saved before it is told by, once.
+func _one_life(W: float, H: float) -> void:
+	var pw := minf(W - 8, 236.0)
+	var paras: Array = OneLife.TOLD.map(func(s): return PF.wrap(s, pw - 20.0))
+	var n := 0
+	for p in paras:
+		n += p.size()
+	var bh := 16.0
+	var ph := 34.0 + n * 9.0 + paras.size() * 5.0 + bh + 8.0
+	var px := floorf((W - pw) / 2.0)
+	var py := maxf(3.0, floorf((H - ph) / 2.0))
+	_rect(0, 0, W, H, Color(P["black"], 0.7))
+	_block(px + 2, py + 2, pw, ph, Color(P["black"], 0.55))
+	_box(px, py, pw, ph, T["bg"], T["edge"])
+	_rect(px + 2, py + 0.5, pw - 4, 0.5, T["accentLo"])
+	_text(OneLife.TOLD_TITLE, px + floorf(pw / 2.0), py + 8, T["bad"], {"align": "center", "scale": 2, "shadow": T["lifeLo"]})
+	var y := py + 32.0
+	for i in paras.size():
+		for l in paras[i]:
+			_text(l, px + floorf(pw / 2.0), y, T["bad"] if i == 1 else T["text"], {"align": "center"})
+			y += 9.0
+		y += 5.0
+	var by := py + ph - bh - 6.0
+	_hits = [[Rect2(px + 40, by, pw - 80, bh), "onelife"]]
+	if _shown_t < OneLife.GUARD:
+		_waiting_button(px + 40, by, pw - 80, bh, OneLife.TOLD_BUTTON)
+	else:
+		_button(px + 40, by, pw - 80, bh, OneLife.TOLD_BUTTON, false, true)
 
 
 ## Words broken into lines no wider than `w` (ui/text.ts wrapText, the small letters).

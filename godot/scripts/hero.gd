@@ -528,6 +528,11 @@ var blow_by = null
 ## the top of its roll, {of, roll_k}, where the mark carries no source of its own (the Fleshmancer's, his switch off): perils.gd
 ## _hurt; nothing in the game reads it)
 var peril_by := {}
+## (ONE LIFE, one_life.gd: whose blow last reached him, by name, and what of theirs he fell of, "fire", "poison", "cold", "wounds", ""
+## the blow itself)
+var struck_by := ""
+const OneLife := preload("res://scripts/one_life.gd")
+var fell_of := ""
 var bleed_at := Vector2.INF
 ## (THE HIGH CITY, FLOOR 16: in the Swan Gardens' nettles, and a moment after, his pace times this: act3/garden.gd)
 var nettle_k := 1.0
@@ -2616,8 +2621,14 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 	var was_off := harder_off
 	harder_off = true
 	var before := last_blow
+	# (ONE LIFE: whose blow it is, kept only if it reaches him)
+	var struck_was := struck_by
+	if OneLife.ONE_LIFE and alive:
+		struck_by = OneLife.striker(self, src, bare)
 	_hurt_by(raw, el, words, half, src, from, bare, hard, own)
 	harder_off = was_off
+	if OneLife.ONE_LIFE and (is_same(before, last_blow) or last_blow.get("dodged", false) or last_blow.get("blocked", false)):
+		struck_by = struck_was
 	if not is_same(before, last_blow):
 		last_blow["bo"] = bo
 		if bm != null and hard != 1.0 and not last_blow.get("dodged", false) and not last_blow.get("blocked", false):
@@ -3003,7 +3014,7 @@ func dots() -> void:
 			life -= _through_barrier(b)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": b, "crit": false, "el": "fire", "onHero": true})
 		if life <= 0.0:
-			_fall()
+			_fall("fire")
 			return
 	if poison_t > 0.0:
 		var p := maxf(1.0, roundf(poison_dps * 0.5))
@@ -3011,7 +3022,7 @@ func dots() -> void:
 			life -= _through_barrier(p)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": p, "crit": false, "el": "phys", "onHero": true, "poison": true})
 		if life <= 0.0:
-			_fall()
+			_fall("poison")
 			return
 	# (EVERY WORD ON A DUNGEON: Frostbite, while he is chilled by it)
 	if chill_t > 0.0 and frostbite_dps > 0.0:
@@ -3020,7 +3031,7 @@ func dots() -> void:
 			life -= _through_barrier(f)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": f, "crit": false, "el": "frost", "onHero": true})
 		if life <= 0.0:
-			_fall()
+			_fall("cold")
 			return
 	# (THE LAST WORDS: a monster's Bleeding, more while he walks)
 	if bleed_t > 0.0 and bleed_dps > 0.0:
@@ -3035,7 +3046,7 @@ func dots() -> void:
 			life -= _through_barrier(b)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": b, "crit": false, "el": "phys", "onHero": true})
 		if life <= 0.0:
-			_fall()
+			_fall("wounds")
 
 
 ## (game.ts moveOpen) Is move `i` open to him: always in the practice room; by his level while THE FIRST LEVELS hold.
@@ -3133,7 +3144,8 @@ func no_mana() -> void:
 
 ## He falls. (In THE PRACTICE ROOM he does not: game.ts die, "The practice room only knocks the wind out of you": up again at
 ## once, his life full, a moment untouchable.)
-func _fall() -> void:
+func _fall(of := "") -> void:
+	fell_of = of
 	if practice:
 		life = max_life
 		_invuln = maxf(_invuln, 1.5)

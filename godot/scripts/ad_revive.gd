@@ -23,6 +23,7 @@ const FakeAd := preload("res://scripts/fake_ad.gd")
 const AdMob := preload("res://scripts/admob_ads.gd")
 const PF := preload("res://scripts/pixel_font.gd")
 const Iso := preload("res://scripts/iso.gd")
+const OneLife := preload("res://scripts/one_life.gd")
 
 ## THE SWITCH: off until his yes to the pictures.
 static var AD_REVIVE := false
@@ -64,6 +65,11 @@ var how := ""
 ## (what the burst did: each monster near, its distance from him before and the way it was sent; for the checks)
 var pushed: Array = []
 var _hits: Array = []
+## (ONE LIFE: how long the question has been up, its buttons dead for OneLife.GUARD; what it says of an ad that did not come; and the
+## fall the game was closed on, asked of again ({} none): {place, depth, by, of})
+var _asked_for := 0.0
+var _note := ""
+var fell_before := {}
 var _enter_was := true
 var _ward: Node2D = null
 var _ward_front: Node2D = null
@@ -75,11 +81,14 @@ var _muted_was := false
 static func switched(m) -> bool:
 	if m != null and m.has_method("_arg") and str(m._arg("adrevive")) != "":
 		return m._arg("adrevive") == "1"
-	return AD_REVIVE
+	# (ONE LIFE, one_life.gd: on with it)
+	return AD_REVIVE or OneLife.on()
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if OneLife.on() and main != null:
+		used_on = main.risen_on
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -121,6 +130,8 @@ func has_pass() -> bool:
 
 
 func _floor_id() -> String:
+	if not fell_before.is_empty():
+		return str(fell_before.get("place", ""))
 	return str(main.place) if main != null else ""
 
 
@@ -165,6 +176,8 @@ func holds(dt: float) -> bool:
 
 func _ask() -> void:
 	state = "asking"
+	_asked_for = 0.0
+	_note = ""
 	# (the question heard as it comes up: the new sound batch, sfx.gd NEW_SOUNDS)
 	if main.sfx != null:
 		main.sfx.play_new_held("revive_offer", -3.0)
@@ -183,10 +196,11 @@ func _process(dt: float) -> void:
 	if state == "watching" and _ads != null and _ads.has_method("step"):
 		_ads.step(dt)
 	if state == "asking":
+		_asked_for += dt
 		var enter := Input.is_key_pressed(KEY_ENTER)
 		if (enter and not _enter_was) or Input.is_action_just_pressed("interact"):
 			_press("yes")
-		elif Input.is_action_just_pressed("pause"):
+		elif Input.is_action_just_pressed("pause") and not OneLife.on():
 			_press("no")
 		_enter_was = enter
 	if shield_t > 0.0 and not get_tree().paused:
@@ -228,6 +242,8 @@ func _input(e: InputEvent) -> void:
 ## The NO button's words: what saying no does. His words, 11 Dec 2026, to the pictures: “Have it say respawn in town or end run in
 ## hardcore”. (Where a Normal fall wakes him in dungeon 1 instead of town, it says so.)
 func no_label() -> String:
+	if OneLife.on():
+		return "LET GO"
 	if main != null and str(main.hero_mode) == "hardcore":
 		return "END RUN"
 	if main != null and main.has_method("wakes_below") and main.wakes_below():
@@ -241,7 +257,7 @@ func press(what: String) -> void:
 
 
 func _press(what: String) -> void:
-	if state != "asking":
+	if state != "asking" or (OneLife.on() and _asked_for < OneLife.GUARD):
 		return
 	if main.sfx != null:
 		main.sfx.play("click")
@@ -253,7 +269,7 @@ func _press(what: String) -> void:
 		_revive()
 		return
 	if _ads == null:
-		_decline()
+		_no_ad()
 		return
 	how = "ad"
 	state = "watching"
@@ -271,7 +287,34 @@ func _watched(ok: bool) -> void:
 	if ok:
 		_revive()
 	else:
+		_no_ad()
+
+
+## The ad not come, or shut before its end: the fall goes on (_decline); under ONE LIFE the question again, and why: only LET GO loses
+## him.
+func _no_ad() -> void:
+	if not OneLife.on():
 		_decline()
+		return
+	state = "asking"
+	_asked_for = 0.0
+	_note = OneLife.NO_AD
+
+
+## (ONE LIFE) The fall as it is kept with his run while the question is up (main.gd revive_hold_save).
+func fall_now() -> Dictionary:
+	if not fell_before.is_empty():
+		return fell_before
+	return {"place": str(main.place), "depth": main.depth_of(main.place), "by": main.hero.struck_by, "of": main.hero.fell_of}
+
+
+## (ONE LIFE) The game was closed on the question: he lies fallen where the game brought him back, and it is asked again.
+func take_up(f: Dictionary) -> void:
+	fell_before = f
+	main.hero.struck_by = str(f.get("by", ""))
+	main.hero.life = 0.0
+	main.hero._fall(str(f.get("of", "")))
+	_ask()
 
 
 ## No, or the ad not watched: the fall goes on as before (main.gd _fallen), the game going on under the fallen hero's screen as it
@@ -288,9 +331,13 @@ func _revive() -> void:
 	var h = main.hero
 	state = ""
 	used_on = _floor_id()
+	fell_before = {}
 	revived += 1
 	shield_t = SHIELD
 	h.revive(SHIELD)
+	if OneLife.on():
+		h.life = maxf(1.0, h.max_life * OneLife.LIFE_BACK)
+		main.risen_on = used_on
 	_push(h)
 	_burst(h)
 	_ward_on(h)
@@ -480,6 +527,9 @@ func _draw() -> void:
 	if state == "watching" and _ads != null and _ads.get("playing") and _ads is FakeAd:
 		_draw_fake_ad(W, H, T, P)
 		return
+	if OneLife.on():
+		_draw_one_life(W, H, T, P)
+		return
 	var pass_ := has_pass()
 	var hard: bool = str(main.hero_mode) == "hardcore"
 	var lines: Array = []
@@ -531,6 +581,44 @@ func _draw() -> void:
 		_button(no, no_label, false, T, P)
 	if hard:
 		_text("This hero is lost.", px + floorf(pw / 2.0), py + ph - 11.0, T["bad"], {"align": "center", "font": "small"})
+
+
+## ONE LIFE's question: the game dark behind it; YOU FELL, what killed him, who he is; WATCH AND RISE (with the pass, RISE AGAIN), and
+## LET GO, plain and apart from it, what it costs in red under it. For a second neither answers: dim, filling.
+func _draw_one_life(W: float, H: float, T: Dictionary, P: Dictionary) -> void:
+	var pass_ := has_pass()
+	var pw := minf(W - 8, 236.0)
+	var ph := 132.0
+	var px := floorf((W - pw) / 2.0)
+	var py := maxf(3.0, floorf((H - ph) / 2.0))
+	var mid := px + floorf(pw / 2.0)
+	_rect(0, 0, W, H, Color(P["black"], 0.72))
+	_block(px + 2, py + 2, pw, ph, Color(P["black"], 0.55))
+	_box(px, py, pw, ph, T["bg"], T["bad"])
+	_text("YOU FELL", mid, py + 8, T["bad"], {"align": "center", "scale": 2, "shadow": T["lifeLo"]})
+	var by := OneLife.killed_line(main.hero)
+	if by != "":
+		_text(by, mid, py + 31, T["text"], {"align": "center", "font": "small" if PF.width(by, "normal") > pw - 10.0 else "normal"})
+	_text("No-ads pass: rise again, no ad to watch." if pass_ else "Watch an ad and rise again?", mid, py + 47, T["text"], {"align": "center", "font": "small" if pass_ else "normal"})
+	var gives := "Half your life, right where you fell. Once per floor."
+	if not fell_before.is_empty():
+		gives = "Half your life, back on your feet. Once per floor."
+	_text(_note if _note != "" else gives, mid, py + 59, T["bad"] if _note != "" else T["accent"], {"align": "center", "font": "small"})
+	var yes := Rect2(px + 30, py + 70, pw - 60, 18)
+	var no := Rect2(px + 68, py + 98, pw - 136, 14)
+	_hits = [[yes, "yes"], [no, "no"]]
+	var yl := "RISE AGAIN" if pass_ else "WATCH AND RISE"
+	if state == "watching" or _asked_for < OneLife.GUARD:
+		for b in [[yes, "WAIT..." if state == "watching" else yl], [no, no_label()]]:
+			var r: Rect2 = b[0]
+			_box(r.position.x, r.position.y, r.size.x, r.size.y, T["bg2"], T["edge"])
+			if state != "watching":
+				_rect(r.position.x + 1, r.end.y - 2, (r.size.x - 2) * clampf(_asked_for / OneLife.GUARD, 0.0, 1.0), 1, T["dim"])
+			_text(b[1], r.position.x + floorf(r.size.x / 2.0), r.position.y + floorf((r.size.y - 8.0) / 2.0) + 1.0, T["dim"], {"align": "center"})
+	else:
+		_button(yes, yl, true, T, P, "" if pass_ else "play")
+		_button(no, no_label(), false, T, P)
+	_text("Let go, and this hero is lost for good.", mid, py + ph - 14.0, T["bad"], {"align": "center", "font": "small"})
 
 
 ## THE STAND-IN AD (fake_ad.gd, the checks only): the screen taken over as an ad takes it, TEST AD and the time left.

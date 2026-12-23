@@ -4507,7 +4507,7 @@ func _gate_side(blink: bool, x0: float, w: float) -> void:
 	# when you're putting in your words you can make the choice”)
 	if main.delve_on():
 		y = _gate_depth(blink, x0, w, y + 6.0)
-	_text(Vector2(x0, y), "Its boss waits at the end. %s." % main.ENDLESS_WARN, 10, BAD)
+	_text(Vector2(x0, y), "Its boss waits at the end. %s." % main.endless_warn(), 10, BAD)
 	_svc_button("ENTER %s" % where, x0, w, "gate_enter", true, blink)
 
 
