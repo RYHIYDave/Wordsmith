@@ -10,14 +10,14 @@ import { Body, TILE, X, add, clamp, cross, hash, keyed, lerp, mul, norm, ofFloor
 import type { Clip, M, Pose, V3 } from './mountain_solid';
 
 const TAU = Math.PI * 2, H = Math.SQRT1_2;
-const REST: Pose = { high: 41, foot: 3, top: 14, n: 4, turns: 0.95, band: 0.25, spin: 0, lean: 0, sway: 1.5, wob: 0, bell: 17, tilt: 0, tiltd: 0, glow: 0.8, torn: 0.1, fall: 0, flat: 0, bx: 0, skirt: 1, heap: 0, ring: 0, grains: 16, lit: 1 };
+const REST: Pose = { high: 43, foot: 1.6, top: 13.5, n: 4, turns: 1.35, band: 0.17, spin: 0, lean: 0, sway: 4.2, wob: 0, bell: 23.5, tilt: 0, tiltd: 0, glow: 0.8, torn: 0.1, fall: 0, flat: 0, bx: 0, skirt: 1, heap: 0, ring: 0, grains: 16, lit: 1 };
 function build(P: Pose, v: number, f: number, t = -1): Body {
   const o = new Body(), W = (a: number, b: number, u: number): V3 => ofFloor(a, b, u, v);
   // (its line: swaying, and leant back as it travels)
   const mid = (u: number): readonly [number, number] => { const k = clamp(u / P.high); return [Math.sin(P.wob + k * 3) * P.sway * k + P.flat * 16 * k * k, Math.cos(P.wob * 1 + k * 3) * P.sway * 0.6 * k]; };
   const lean = (p: V3, u: number): V3 => add(p, [-P.lean * (u / P.high) ** 1.5, 0, 0]);
-  const rad = (u: number): number => { const k = clamp(u / P.high, 0, 1.2); return lerp(P.foot, P.top, k ** 1.35) * (1 + 0.07 * Math.sin(k * 9 + P.spin * TAU)); };
-  const n = Math.round(P.n), NT = P.high > 60 ? 40 : 24, NB = 4, B = P.bell;
+  const rad = (u: number): number => { const k = clamp(u / P.high, 0, 1.2); return lerp(P.foot, P.top, P.high > 60 ? k ** 1.2 : k ** 0.85) * (1 + 0.09 * Math.sin(k * 9 + P.spin * TAU)); };
+  const n = Math.round(P.n), NT = P.high > 60 ? 48 : 34, NB = 4, B = P.bell;
   if (P.fall < 0.97) for (let s = 0; s < n; s++) {
     const pt = (i: number, j: number): V3 & { a?: number } => {
       const k = i / NT, u0 = k * P.high * (1 - P.band * 0.5) + P.band * P.high * (j / NB) * Math.sin(Math.PI * clamp(k * 0.94 + 0.05)) ** 0.6, u = u0 * (1 - P.fall * 0.9), a = (s / n + P.spin + k * P.turns) * TAU + 0.12 * j;
@@ -31,16 +31,24 @@ function build(P: Pose, v: number, f: number, t = -1): Body {
       const edge = j === 0 || j === NB - 1 ? 0.24 : 0.03;
       if (hash(i, j + s * 7, 31) < edge + P.torn + P.fall * 0.5) continue;
       const da = Math.cos(a) * rad(u), du = u - B;
-      if (near && P.fall < 0.2 && Math.abs(da) < 8.6 && Math.abs(du) < 8.6 + 1.6 * hash(i, j, 5) && Math.sin(a) > 0.2) continue;
-      o.s = 1 + s * 50 + (near ? 0 : 25) + (j >> 1); o.k = (near ? 0.12 + 0.1 * (hash(i >> 2, j, s) - 0.5) : -0.04) + (j === NB - 1 ? 0.12 : 0);
+      if (near && P.fall < 0.2 && Math.abs(da) < 7.4 && du > -6.6 && du < 6.4 + 1.6 * hash(i, j, 5) && Math.sin(a) > 0.2) continue;
+      o.s = 1 + s * 50 + (near ? 0 : 25) + (j >> 1); o.k = (near ? 0.24 + 0.1 * (hash(i >> 2, j, s) - 0.5) : -0.04) + (j === NB - 1 ? 0.12 : 0);
       o.quad(pt(i, j), pt(i, j + 1), pt(i + 1, j + 1), pt(i + 1, j), near ? X.sand : X.sandin);
     }
   }
   // THE DARK of its hollow: the far wall of the wind, its top torn
-  if (P.fall < 0.3 && P.torn < 0.6) for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) {
-    const q = (i1: number, j1: number): V3 => { const u = P.high * (0.08 + 0.1 * i1), a = Math.PI * (1.02 + (0.96 * j1) / 9), [mx, my] = mid(u), r1 = rad(u) * 0.8; return lean(W(mx + Math.cos(a) * r1, my + Math.sin(a) * r1, u), u); };
-    if (i > 5 && hash(j, i, 61 + Math.floor(P.spin * 6)) < (i - 5) * 0.24) continue;
-    o.s = 900; o.k = -0.08 - 0.02 * (9 - i); o.quad(q(i, j), q(i, j + 1), q(i + 1, j + 1), q(i + 1, j), i < 6 && j > 0 && j < 8 ? X.void : X.sandin);
+  if (P.fall < 0.3 && P.torn < 0.6) for (let i = 0; i < (P.high > 60 ? 7 : 8); i++) for (let j = 0; j < 20; j++) {
+    const q = (i1: number, j1: number): V3 => { const u = P.high > 60 ? P.high * (0.08 + 0.1 * i1) : B - 11 + 3 * i1, a = clamp(Math.PI * (1.02 + (0.96 * j1) / 20) + 0.075 * i1 * (P.high > 60 ? 1 : 0.6), 0, Math.PI * 1.99), [mx, my] = mid(u), r1 = rad(Math.max(0, u)) * 0.8; return lean(W(mx + Math.cos(a) * r1, my + Math.sin(a) * r1, u), u); };
+    if (i > 5 && hash(Math.floor(j / 3 + P.spin * 9), i > 7 ? 1 : 0, 61) < (i - 5) * 0.24) continue;
+    o.s = 900; o.k = -0.2 + 0.035 * i; o.quad(q(i, j), q(i, j + 1), q(i + 1, j + 1), q(i + 1, j), (P.high > 60 ? i < 4 : i > 0 && i < 7) && j > 2 && j < 17 ? X.void : X.sandin);
+  }
+  // STREAMERS: tongues of sand flung off it, along the way it turns, the longest at its top; no rim is whole
+  if (P.fall < 0.4) for (let i = 0; i < 11; i++) {
+    const k = i < 6 ? 0.86 + 0.16 * hash(i, 51) : 0.3 + 0.5 * hash(i, 51), u = k * P.high, a = (hash(i, 52) + P.spin * 1.0) * TAU, r = rad(u), [mx, my] = mid(u), big = P.high > 60 ? 2 : 1, l = (7 + 8 * hash(i, 53)) * k * big, near = Math.sin(a) > 0;
+    const q = (d: number, r1: number, z: number): V3 => lean(W(mx + Math.cos(a + d) * r1, my + Math.sin(a + d) * r1, u + z), u), w = 2.4 * big, d1 = l / r;
+    if (i >= 6 && (near || Math.sin(a + d1) > -0.1)) continue;
+    o.s = 700 + i; o.k = near ? 0.14 : 0; const m = near ? X.sand : X.sandin;
+    o.quad(q(0, r, -w), q(0, r, w), q(d1 * 0.5, r * 1.12 + l * 0.12, w * 1.3 + l * 0.12), q(d1 * 0.5, r * 1.12 + l * 0.12, -w * 0.5 + l * 0.1), m); o.tri(q(d1 * 0.5, r * 1.12 + l * 0.12, -w * 0.5 + l * 0.1), q(d1 * 0.5, r * 1.12 + l * 0.12, w * 1.3 + l * 0.12), q(d1, r * 1.3 + l * 0.45, l * 0.42), m);
   }
   // THE BELL: a cast bell with a crown, a waist and a wide lip, its clapper; hung from nothing, swinging
   {
@@ -51,7 +59,7 @@ function build(P: Pose, v: number, f: number, t = -1): Body {
     o.next(0.05); o.rod([add(c, up, 4.6), add(add(c, up, 6.4), x, 1.4), add(add(c, up, 7.6), x, 0), add(add(c, up, 6.4), x, -1.4), add(c, up, 4.6)], [0.9, 0.8, 0.8, 0.8, 0.9], X.bronze, 5);
     if (P.lit > 0) { o.next(); o.shell(F, [[-5.9, 5.8, 5.8], [-3.4, 0.1, 0.1]], X.ember, 0, 9); }
     const cl = add(add(c, up, -6.8), x, Math.sin(P.wob * 2) * 2.4); o.next(-0.1); o.ball({ ...F, o: cl }, [0, 0, 0], [1.7, 1.7, 1.8], P.lit > 0 ? X.ember : X.iron, 6, 4);
-    if (P.glow > 0.05) { o.fires.push({ p: add(c, up, -8.4), r: 12 + 5 * P.glow, k: 0.36 * P.glow, mute: true }); o.shines.push({ p: add(c, up, -5), r: 9 + 5 * P.glow, color: '#ff4f8a', a: clamp(0.34 * P.glow), always: true }); }
+    if (P.glow > 0.05) { o.fires.push({ p: add(c, up, -8.4), r: 12 + 5 * P.glow, k: 0.36 * P.glow, mute: true }); o.shines.push({ p: add(c, up, -5), r: 6 + 3 * P.glow, color: '#ff4f8a', a: clamp(0.17 * P.glow), always: true }); }
     // (it rings: broken arcs of dust thrown off along the floor)
     if (P.ring > 0 && P.ring < 1) for (let i = 0; i < 26; i++) { const a = (i / 26) * TAU, r = 6 + 22 * P.ring; if (hash(i, 77) < 0.25 + P.ring * 0.6) continue; const q = W(mx + P.bx + Math.cos(a) * r, my + Math.sin(a) * r, 0.5); o.mark(q, X.grain, 5 - Math.floor(P.ring * 3), 2, 1, 99); }
   }
@@ -86,19 +94,19 @@ function build(P: Pose, v: number, f: number, t = -1): Body {
 }
 const M0: M = X.sand; void M0;
 const idle = (f: number): Pose => { const k = f / 24; return { ...REST, spin: 2 * k, wob: TAU * k, tilt: 26 * Math.sin(TAU * 2 * k), tiltd: 14 * Math.cos(TAU * 2 * k), glow: 0.8 + 0.25 * Math.cos(TAU * 2 * k) }; };
-const weave = (f: number): Pose => { const k = f / 16; return { ...REST, high: 42, spin: 2 * k, wob: TAU * k, lean: 9 + 2 * Math.sin(TAU * k), tilt: 34 * Math.sin(TAU * 2 * k), tiltd: 10, glow: 0.95, skirt: 1.12, grains: 20 }; };
+const weave = (f: number): Pose => { const k = f / 16; return { ...REST, high: 44, spin: 2 * k, wob: TAU * k, lean: 9 + 2 * Math.sin(TAU * k), tilt: 34 * Math.sin(TAU * 2 * k), tiltd: 10, glow: 0.95, skirt: 1.12, grains: 20 }; };
 /** (how far it has turned by picture `f` of its twister, its turning now fast, now faster) */
 const spun = (f: number): number => { let s = 0; for (let i = 0; i < f; i++) { const t = i / 30; s += (t < 0.8 ? 1.3 + 2.4 * smooth(t / 0.8) : t < 4.4 ? 2 : lerp(2, 1.33, (t - 4.4) / 0.6)) / 30; } return s; };
 const grow = keyed(REST, [
-  [0, {}], [10, { high: 33, top: 17, foot: 5, glow: 1.4, bell: 14, skirt: 1.5 }, 'out'], [23, { high: 45, top: 8.5, foot: 3, glow: 2, torn: 0.02, bell: 20, skirt: 1.8, sway: 0.8 }], [24, {}],
-  [26, { high: 108, foot: 7, top: 35, n: 5, turns: 1.3, band: 0.17, bell: 40, sway: 5, glow: 1.6, torn: 0.08, skirt: 1.5, grains: 46 }, 'lin'], [29, { high: 100, top: 38 }, 'out'], [40, { high: 104, top: 34 }], [131, { sway: 7 }], [142, { high: 58, top: 26, bell: 24, torn: 0.25, glow: 1, skirt: 2 }, 'in'], [150, { ...REST, spin: 0, wob: 0 }], [157, {}],
+  [0, {}], [10, { high: 36, top: 17, foot: 4, glow: 1.4, bell: 20, skirt: 1.5 }, 'out'], [23, { high: 58, top: 9, foot: 2.5, glow: 2, torn: 0.02, bell: 30, skirt: 1.8, sway: 0.8 }], [24, {}],
+  [26, { high: 108, foot: 7, top: 35, n: 5, turns: 1.3, band: 0.17, bell: 40, sway: 5, glow: 1.6, torn: 0.08, skirt: 1.5, grains: 46 }, 'lin'], [29, { high: 100, top: 38 }, 'out'], [40, { high: 104, top: 34 }], [131, { sway: 7 }], [142, { high: 59, top: 24, bell: 30, torn: 0.25, glow: 1, skirt: 2 }, 'in'], [150, { ...REST, spin: 0, wob: 0 }], [157, {}],
 ]);
 const twister = (f: number): Body => { const t = f / 30, q = grow(f); return build({ ...q, spin: spun(f), wob: t * 3.2 * (f > 26 && f < 150 ? 1 : 0.6), tilt: 40 * Math.sin(t * 9), tiltd: 25 * Math.cos(t * 7) }, 0, f, t); };
-const reel = (f: number): Pose => { const k = 1 - smooth(f / 15), st = f % 4 < 2; return { ...REST, spin: f < 4 ? 0 : (f - 4) * 0.045, torn: 0.1 + 0.5 * k, top: 14 + 9 * k, high: 41 - 7 * k, tilt: 85 * k * (st ? 1 : -0.6), bx: 4 * k * (st ? 1 : -1), glow: st && f < 9 ? 0.15 : 1.1, sway: 1.5 + 5 * k, wob: f * 0.5, grains: 34 }; };
-const fell = keyed({ ...REST, spin: 0, wob: 0 }, [[0, {}], [2, { torn: 0.3, top: 19, high: 45, glow: 1.6, tilt: 50, spin: 0.18 }, 'out'], [6, { torn: 0.12, spin: 0.4, high: 42, top: 12, tilt: 10, glow: 1 }], [15, { fall: 0.75, spin: 0.75, torn: 0.35, bell: 8.5, tilt: 62, heap: 0.75, skirt: 1.5 }, 'in'], [17, { fall: 1, bell: 9.5, tilt: 78, heap: 1, glow: 1.9, ring: 0.02, skirt: 0.5 }], [18.5, { bell: 12, tilt: 96, bx: 3 }, 'out'], [21, { bell: 7.6, tilt: 104, bx: 5, ring: 0.45, skirt: 0 }, 'in'], [28, { ring: 1.01, glow: 0.7 }], [33, { glow: 0, lit: 0, grains: 0 }], [43, {}]]);
+const reel = (f: number): Pose => { const k = 1 - smooth(f / 15), st = f % 4 < 2; return { ...REST, spin: f < 4 ? 0 : (f - 4) * 0.045, torn: 0.1 + 0.5 * k, top: 14 + 9 * k, high: 43 - 7 * k, tilt: 85 * k * (st ? 1 : -0.6), bx: 4 * k * (st ? 1 : -1), glow: st && f < 9 ? 0.15 : 1.1, sway: 4.2 + 4 * k, wob: f * 0.5, grains: 34 }; };
+const fell = keyed({ ...REST, spin: 0, wob: 0 }, [[0, {}], [2, { torn: 0.3, top: 18, high: 46, glow: 1.6, tilt: 50, spin: 0.18 }, 'out'], [6, { torn: 0.12, spin: 0.4, high: 42, top: 12, tilt: 10, glow: 1 }], [15, { fall: 0.75, spin: 0.75, torn: 0.35, bell: 8.5, tilt: 62, heap: 0.75, skirt: 1.5 }, 'in'], [17, { fall: 1, bell: 9.5, tilt: 78, heap: 1, glow: 1.9, ring: 0.02, skirt: 0.5 }], [18.5, { bell: 12, tilt: 96, bx: 3 }, 'out'], [21, { bell: 7.6, tilt: 104, bx: 5, ring: 0.45, skirt: 0 }, 'in'], [28, { ring: 1.01, glow: 0.7 }], [33, { glow: 0, lit: 0, grains: 0 }], [43, {}]]);
 const asleep = (f: number): Pose => { const k = f / 8; return { ...REST, fall: 1, heap: 0.85, bell: 6.6, tilt: 66, bx: 2, glow: 0.35 + 0.15 * Math.sin(TAU * k), spin: k, skirt: 1.3, grains: 5, ring: 0 }; };
-const wake = keyed({ ...asleep(0), spin: 0 }, [[0, {}], [5, { spin: 0.4, bell: 9, tilt: 20, skirt: 2, glow: 1.2, fall: 0.9 }], [12, { spin: 1.2, fall: 0.05, bell: 20, tilt: -30, heap: 0, high: 46, top: 17, skirt: 1.6, grains: 30, torn: 0.2, bx: 0 }, 'in'], [18, { ...REST, spin: 2, wob: 0 }]]);
-const down = keyed({ ...REST, spin: 0, wob: 0 }, [[0, {}], [3, { flat: 1, high: 26, torn: 0.4, tilt: 80, bell: 13, spin: 0.2, top: 19 }, 'out'], [8, { fall: 0.85, flat: 0.6, bell: 7.4, tilt: 100, bx: 5, heap: 0.5, spin: 0.5, glow: 0.3 }, 'in'], [16, { spin: 0.9, skirt: 1.8 }], [24, { fall: 0, flat: 0, high: 45, bell: 19, tilt: -30, bx: 0, heap: 0, torn: 0.2, spin: 2, glow: 1.2, top: 16 }], [30, { ...REST, spin: 3, wob: 0 }]]);
+const wake = keyed({ ...asleep(0), spin: 0 }, [[0, {}], [5, { spin: 0.4, bell: 9, tilt: 20, skirt: 2, glow: 1.2, fall: 0.9 }], [12, { spin: 1.2, fall: 0.05, bell: 25, tilt: -30, heap: 0, high: 47, top: 16, skirt: 1.6, grains: 30, torn: 0.2, bx: 0 }, 'in'], [18, { ...REST, spin: 2, wob: 0 }]]);
+const down = keyed({ ...REST, spin: 0, wob: 0 }, [[0, {}], [3, { flat: 1, high: 26, torn: 0.4, tilt: 80, bell: 13, spin: 0.2, top: 19 }, 'out'], [8, { fall: 0.85, flat: 0.6, bell: 7.4, tilt: 100, bx: 5, heap: 0.5, spin: 0.5, glow: 0.3 }, 'in'], [16, { spin: 0.9, skirt: 1.8 }], [24, { fall: 0, flat: 0, high: 46, bell: 24, tilt: -30, bx: 0, heap: 0, torn: 0.2, spin: 2, glow: 1.2, top: 16 }], [30, { ...REST, spin: 3, wob: 0 }]]);
 const one = (g: (f: number) => Pose) => (f: number): Body => build(g(f), 0, f);
 export const DEVIL: Record<string, Clip> = {
   idle: { frames: 24, fps: 16, draw: one(idle), one: true }, walk: { frames: 16, fps: 16, draw: (f, v) => build(weave(f), v, f) },

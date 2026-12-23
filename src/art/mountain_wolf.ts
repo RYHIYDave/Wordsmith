@@ -31,16 +31,16 @@ function build(P: Pose, f: number): Body {
   };
   // ITS TRUNK: its flank open between the ribs
   const rings = TRUNK.map((r) => ring(Fk(r[0]), [0, ...r.slice(1)] as number[]));
-  const open = (i: number, j: number): boolean => { const a = ((j + 1) / SEC) * 360; return i >= 2 && i <= 4 && ((a > 175 && a < 250) || (a > 290 || a < 5)); };
+  const open = (i: number, j: number): boolean => { const a = ((j + 1) / SEC) * 360; return i >= 2 && i <= 4 && ((a > 190 && a < 250) || (a > 290 && a < 350)); };
   o.next(0);
   o.loft(rings, (i, j) => (open(i, j) ? null : ((j + 1) / SEC) * 360 > 200 && ((j + 1) / SEC) * 360 < 340 ? X.fogdark : X.fog));
   // (the dark in it, and its ribs over the dark)
-  o.next(-0.1);
-  o.loft(TRUNK.slice(1, 7).map((r) => ring(Fk(r[0]), [0, r[1], r[2] * 0.72, r[3] * 0.7, r[4] * 0.86])), () => X.void);
-  for (const y of [-1, 1]) for (let i = 0; i < 5; i++) {
-    const x = -7.4 + i * 3.4, t = clamp((x + 10) / 21), w = lerp(4.5, 5.4, t), lo = lerp(4.4, 9.2, t), F = Fk(x);
-    o.next(0.1);
-    o.rod([add(add(F.o, T.y, y * w * 0.7), T.z, 29.6), add(add(add(F.o, T.y, y * w * 1.08), T.z, 26), T.x, 0.6), add(add(add(F.o, T.y, y * w * 0.86), T.z, 26 - lo * 0.62), T.x, 2), add(add(add(F.o, T.y, y * w * 0.3), T.z, 26 - lo), T.x, 3)], [0.7, 0.95, 0.85, 0.5], X.fog, 4);
+  o.next(-0.16);
+  o.loft(TRUNK.slice(1, 7).map((r) => ring(Fk(r[0]), [0, r[1], r[2] * 0.72, r[3] * 0.7, r[4] * 0.86])), () => X.fogdark);
+  for (const y of [-1, 1]) for (let i = 0; i < 4; i++) {
+    const x = -7 + i * 4.1, t = clamp((x + 10) / 21), w = lerp(4.5, 5.4, t), lo = lerp(4.4, 9.2, t), F = Fk(x);
+    o.next(-0.04);
+    o.rod([add(add(F.o, T.y, y * w * 0.7), T.z, 29.6), add(add(add(F.o, T.y, y * w * 1.08), T.z, 26), T.x, 0.6), add(add(add(F.o, T.y, y * w * 0.86), T.z, 26 - lo * 0.62), T.x, 2), add(add(add(F.o, T.y, y * w * 0.3), T.z, 26 - lo), T.x, 3)], [0.9, 1.25, 1.1, 0.6], X.fog, 4);
   }
   // ITS LEGS: long, thin, hocks behind; the thigh and the shoulder flat plates on its side
   const leg = (fore: boolean, y: number, swing: number): void => {
@@ -87,7 +87,7 @@ function build(P: Pose, f: number): Body {
     }
     // (its ears: tall, sharp, laid back as it strikes; one of them left out in some looks)
     for (const y of [-1, 1]) {
-      const m: M = y > 0 ? X.fog : X.ear, b = P.ears, tip = h([-1.4 - 5.4 * b, y * (3.3 + b * 0.6), 9.6 - 5 * b]);
+      const m: M = y > 0 ? X.fog : X.ear, b = P.ears, tip = h([-1.4 - 5.4 * b, y * (4 + b * 0.6), 10 - 5 * b]);
       o.next(0.06); o.tri(h([1.8, y * 2, 3.3]), h([0.2, y * 4, 2.6]), tip, m); o.tri(h([-1.8, y * 2.4, 3]), h([1.8, y * 2, 3.3]), tip, m); o.next(-0.25); o.tri(h([0.2, y * 4, 2.6]), h([-1.8, y * 2.4, 3]), tip, m);
     }
     // ITS EYES, burning: a slant of two dots, and what they throw off
@@ -108,6 +108,7 @@ function build(P: Pose, f: number): Body {
   const all = P.gone;
   for (let i = 0; i < 40; i++) {
     const age = (hash(i, 11) + f / 24) % 1, y = (hash(i, 12) - 0.5) * (9 + 22 * all), x0 = lerp(3, -19, hash(i, 13)), z0 = lerp(12, 31, hash(i, 14));
+    if (age > 0.8) continue;
     const c = add(at([x0 - age * (20 + 16 * st + 8 * all) + all * 14 * (hash(i, 17) - 0.3), y, z0]), [0, 0, 1], age * (4 + 9 * all)), s = (3 + 5.4 * hash(i, 15)) * (1 - age * 0.55) * (1 + all * 0.7) * (all > 0.8 ? 1 - (all - 0.8) * 4 : 1);
     if (s <= 0.4) continue;
     o.next(0.12 * (0.5 - age)); o.blade(add(c, T.x, s * 1.3), add(add(c, T.x, -s * 2), T.z, (hash(i, 16) - 0.4) * 3), [0, 0.2, 1], s, age > 0.45 ? X.haze : X.mist);
@@ -139,8 +140,8 @@ const lunge = keyed(idle(0), [
 const reel = keyed(idle(0), [[0, {}], [1.6, { x: -9, pitch: 16, bend: 1, neck: 28, turn: -48, ears: 1, gape: 0.8, torn: 0.55, fl: 40, fr: 10, hl: 22, hr: 34, crouch: 0.4, eyes: 1.4 }, 'snap'], [5, { x: -11, torn: 0.42, neck: 6, turn: -20 }], [9, { x: -5, torn: 0.15, crouch: 0.2 }], [15, { ...idle(0) }]]);
 const die = keyed(idle(0), [[0, {}], [3, { x: -10, up: 6, pitch: 26, bend: 1.2, neck: 34, turn: -30, gape: 1.2, ears: 1, torn: 0.35, eyes: 1.6, fl: 62, fr: 36, hl: -20, hr: 12, stretch: 0.3 }, 'snap'], [9, { x: -14, up: 8, gone: 0.1, torn: 0.35 }], [16, { gone: 0.45 }, 'lin'], [24, { gone: 1, x: -20, up: 10, stretch: 0.8 }], [26, { eyes: 1.3 }], [33, { eyes: 0 }], [43, {}]]);
 // (asleep: curled in its own fog, its nose under its tail; it comes up out of it, shaking the rags off)
-const sleep = (f: number): Pose => { const a = (f / 8) * Math.PI * 2; return { ...REST, crouch: 2.35 + 0.07 * Math.sin(a), bend: 0.5, neck: -50, tilt: 30, turn: 46, ears: 0.8, gape: 0, eyes: 0, tail: -30, wag: 58, fl: 74, fr: 66, hl: 62, hr: 50 }; };
-const wake = keyed(sleep(0), [[0, {}], [3, { eyes: 1.2, ears: 0, turn: 20 }], [9, { crouch: 0.6, neck: 10, turn: 0, tilt: 0, fl: 20, fr: 10, hl: 12, hr: 4, wag: 10, gape: 0.2 }], [12, { crouch: 0, turn: 24, torn: 0.25, neck: -6, wag: -20 }], [15, { turn: -20, wag: 20 }], [20, { ...idle(0) }]]);
+const sleep = (f: number): Pose => { const a = (f / 8) * Math.PI * 2; return { ...REST, up: -13.5 + 0.5 * Math.sin(a), crouch: 0.7, bend: 0.3, neck: -44, tilt: 34, turn: 40, ears: 0.8, gape: 0, eyes: 0, tail: -30, wag: 62, fl: 78, fr: 70, hl: 40, hr: 26 }; };
+const wake = keyed(sleep(0), [[0, {}], [3, { eyes: 1.2, ears: 0, turn: 20 }], [9, { up: -4, crouch: 0.6, neck: 10, turn: 0, tilt: 0, fl: 20, fr: 10, hl: 12, hr: 4, wag: 10, gape: 0.2 }], [12, { up: 1, crouch: 0, turn: 24, torn: 0.25, neck: -6, wag: -20 }], [15, { turn: -20, wag: 20 }], [20, { ...idle(0) }]]);
 // (THROWN: rolled over on its side, its legs after it; up again front first)
 const down = keyed({ ...idle(0), roll: 0, hop: 0 }, [[0, {}], [3, { roll: 60, hop: 12, pitch: 12, torn: 0.35, neck: 24, gape: 0.8, fl: 50, fr: 20, hl: -30, hr: -50 }, 'out'], [8, { roll: 92, hop: 0, pitch: 0, neck: -4, fl: 20, fr: 44, hl: -14, hr: 16, torn: 0.2 }, 'in'], [17, { fl: 36, fr: 26, hl: 8, hr: -8, gape: 0.4 }], [22, { roll: 40, crouch: 0.6, fl: 30, fr: 30, hl: 40, hr: 40 }], [27, { roll: 0, crouch: 0.5, neck: -16 }], [32, { ...idle(0), roll: 0, hop: 0 }]]);
 export function tipped(o: Body, x: number, roll: number, mid: number, hop: number): Body {

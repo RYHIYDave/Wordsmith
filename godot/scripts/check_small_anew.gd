@@ -66,6 +66,37 @@ func one(kind: String, at: Vector2, state := "chase"):
 	return m
 
 
+## Its floor, and there the most open of the places where the game itself lays one of its kind.
+func _place(who: String) -> void:
+	await M.go_to("town", "down")
+	await M._wait(0.3)
+	await M.go_to(WHERE[who], "down")
+	await M._wait(0.8)
+	M.sight.see_all()
+	var at: Array = []
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.kind == who:
+			at.append(m.world)
+	C.clear()
+	if at.is_empty():
+		at.append(C._wide())
+	var best: Vector2 = h.world
+	var most := -1
+	for p in at.slice(0, 60):
+		var open := 0
+		for j in range(-6, 7):
+			for i in range(-6, 7):
+				if M._monsters.clear(p.x + i * 0.8, p.y + j * 0.8, 0.3):
+					open += 1
+		if open > most:
+			most = open
+			best = p
+	h.world = best
+	h._place()
+	print("  %s at %s, open %d of 169 (%d places)" % [who, best, most, at.size()])
+	await M._wait(1.2)
+
+
 ## Places round him, `count` of them, ring by ring, on open floor.
 func _round(count: int, from := 1.7, step := 1.15) -> Array:
 	var out: Array = []
@@ -82,7 +113,7 @@ func _round(count: int, from := 1.7, step := 1.15) -> Array:
 
 
 func _look(who: String, dir: String) -> void:
-	await C._floor(WHERE[who])
+	await _place(who)
 	for on in [false, true]:
 		Small.MOUNTAIN_SMALL_ANEW = on
 		for count in [8, 20]:
@@ -107,7 +138,7 @@ func _look(who: String, dir: String) -> void:
 
 
 func _burn(who: String, dir: String) -> void:
-	await C._floor(WHERE[who])
+	await _place(who)
 	Small.MOUNTAIN_SMALL_ANEW = true
 	C.clear()
 	var at := _round(6, 2.0)
@@ -142,9 +173,13 @@ func _rules(who: String) -> void:
 	await C._floor(WHERE[who])
 	var got := {}
 	var was = null
+	var stood: Vector2 = h.world
 	for on in [false, true]:
 		Small.MOUNTAIN_SMALL_ANEW = on
 		C.clear()
+		# (a twister drags him off: back to where he stood)
+		h.world = stood
+		h._place()
 		var a = one(who, h.world + Vector2(3, 0), "sleep")
 		if not on:
 			was = a.art
@@ -243,7 +278,7 @@ func _fight() -> void:
 
 func _film(who: String) -> void:
 	Small.MOUNTAIN_SMALL_ANEW = true
-	await C._floor(WHERE[who])
+	await _place(who)
 	h.max_life = 4000.0
 	h.life = 4000.0
 	h.unhurt = false
