@@ -240,7 +240,7 @@ func _rules() -> void:
 	h.life = h.max_life
 	var one = null
 	for m in M._monsters.list:
-		if is_instance_valid(m) and not m.dead and m.kind == "skeleton" and m.world.distance_to(h.world) > 24.0:
+		if is_instance_valid(m) and not m.dead and m.kind in ["skeleton", "tomb_mummy"] and m.world.distance_to(h.world) > 24.0:
 			one = m
 	for m in M._monsters.list.duplicate():
 		if is_instance_valid(m) and not m.dead and m != one and m.world.distance_to(h.world) < 22.0:
@@ -310,7 +310,7 @@ func _rules() -> void:
 		for m in M._monsters.list:
 			if is_instance_valid(m) and not m.dead and m.world.distance_to(h.world) < 24.0:
 				m.damage(99999.0)
-		var K: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss and m.kind != "qgolem")
+		var K: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss and not m.kind in ["qgolem", "tomb_guardian", "tomb_scarab"])
 		var q = K[-1]
 		q.held_in = false
 		q.set_meta("row_hidden", false)

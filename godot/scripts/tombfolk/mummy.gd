@@ -39,9 +39,38 @@ static func hangs(m) -> bool:
 	return m.h2 != null and float(m.h2.a1.get("on", -1.0)) >= 0.0
 
 
-## Those who hang on him; `coming`: and those throwing themselves at him.
+## Those who hang on him; `coming`: and those throwing themselves at him. Gone through once a frame, for all of them: who is awake, who hangs on
+## him, who is on the way.
+static var _seen_at := -1
+static var _of := 0
+static var _awake: Array = []
+static var _hung: Array = []
+static var _coming: Array = []
+static func _look(mgr) -> void:
+	var f := Engine.get_process_frames()
+	if f == _seen_at and _of == mgr.get_instance_id():
+		return
+	_seen_at = f
+	_of = mgr.get_instance_id()
+	_awake = []
+	_hung = []
+	_coming = []
+	for o in mgr.list:
+		if not is_instance_valid(o) or o.dead or o.held_in or o.state == "sleep":
+			continue
+		_awake.append(o)
+		if o.kind != "tomb_mummy":
+			continue
+		if hangs(o):
+			_hung.append(o)
+		elif o.state == "act" and o.h2.act != null and float(o.h2.act["t"]) < 23.0 / FPS:
+			_coming.append(o)
+
+
 static func on_him(mgr, coming := false) -> Array:
-	return mgr.list.filter(func(o): return is_instance_valid(o) and not o.dead and o.kind == "tomb_mummy" and (hangs(o) or (coming and o.state == "act" and o.h2.act != null and float(o.h2.act["t"]) < 23.0 / FPS)))
+	_look(mgr)
+	var ok := func(o): return is_instance_valid(o) and not o.dead
+	return (_hung + _coming if coming else _hung).filter(ok)
 
 
 func reachable(m) -> bool:
@@ -73,6 +102,7 @@ func shown(m) -> Dictionary:
 ## THROWN OFF HIM.
 func let_go(m, hard := true) -> void:
 	a1["on"] = -1.0
+	_hung.erase(m)
 	a1["off"] = 0.0 if hard else 12.0
 	m._cd = randf_range(1.3, 2.0)
 	_to("stand")
@@ -154,10 +184,14 @@ func _apart(m, dt: float) -> void:
 		return
 	a1["look"] = 0.12 + 0.05 * m.own_seed
 	var v := Vector2.ZERO
-	for o in m.mgr.list:
-		if o == m or not is_instance_valid(o) or o.dead or o.held_in:
+	_look(m.mgr)
+	var at: Vector2 = m.world
+	for o in _awake:
+		if not is_instance_valid(o) or o == m or o.dead:
 			continue
-		var d: Vector2 = m.world - o.world
+		var d: Vector2 = at - o.world
+		if absf(d.x) > 1.05 or absf(d.y) > 1.05:
+			continue
 		var l := d.length()
 		if l < 1.05 and l > 0.001:
 			v += d / l * (1.05 - l) * 1.6
@@ -166,6 +200,7 @@ func _apart(m, dt: float) -> void:
 
 func start(m, _a: Dictionary, hero) -> void:
 	turn(m, hero.world - m.world)
+	_coming.append(m)
 	sound(m, "hushed_aggro", 0.5)
 	a1["far"] = 1.0
 
@@ -200,7 +235,9 @@ func _take_hold(m, hero) -> void:
 	act = null
 	m.state = "chase"
 	a1["on"] = 0.0
-	a1["low"] = on_him(m.mgr).size() >= 3 or m.art.name == "mummy_onearm"
+	_coming.erase(m)
+	a1["low"] = on_him(m.mgr).size() >= 2 or m.art.name == "mummy_onearm"
+	_hung.append(m)
 	a1["hx"] = hero.world
 	a1["was"] = m.struck_t
 	m._cd = 1.5

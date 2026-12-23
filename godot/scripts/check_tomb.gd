@@ -310,16 +310,23 @@ func _cost_of() -> void:
 				_out(m, h.world + Vector2(randf_range(-6, 6), randf_range(1, 6)))
 	await M._wait(1.0)
 	var awake: int = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.held_in).size()
-	var t0 := Time.get_ticks_usec()
-	for i in 60:
+	var own := 0
+	var each := {}
+	for i in 30:
+		await M.get_tree().process_frame
+		var t0 := Time.get_ticks_usec()
 		P._tomb.step(0.0001)
-	var own := (Time.get_ticks_usec() - t0) / 60000.0
-	t0 = Time.get_ticks_usec()
-	for i in 60:
+		own += Time.get_ticks_usec() - t0
 		for m in M._monsters.list:
 			if is_instance_valid(m) and not m.dead and not m.held_in:
+				t0 = Time.get_ticks_usec()
 				m.step(0.0001, h)
-	print("TOMB   %d awake: the floor's part of it %.2f ms a frame, the monsters' steps %.2f ms" % [awake, own, (Time.get_ticks_usec() - t0) / 60000.0])
+				var e: Array = each.get(m.kind, [0, 0])
+				each[m.kind] = [e[0] + Time.get_ticks_usec() - t0, e[1] + 1]
+	var said := []
+	for k in each:
+		said.append("%s %.3f" % [k, each[k][0] / 1000.0 / each[k][1]])
+	print("TOMB   %d awake: the floor's part of it %.2f ms a frame; one monster's step, ms: %s" % [awake, own / 30000.0, ", ".join(said)])
 
 
 ## (pictures of one place: `--at=x,y --secs=`)

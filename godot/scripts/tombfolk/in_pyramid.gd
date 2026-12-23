@@ -193,6 +193,9 @@ func passed(P: Dictionary, near: float, h: Vector2) -> bool:
 	if row.is_empty():
 		return near < 6.0
 	row["least"] = minf(row["least"], near)
+	# (or his way has brought him on past the seat, in sight of it)
+	if near < 17.0 and _tick % 5 == 0 and _by_way(h)[1] > _by_way(row["at"])[1] + 5.0 and _by_way(h)[0] < 6.0 and F.monsters.sees(row["at"] + row["out"] * 2.4, h):
+		return true
 	return near < 2.4 or (row["least"] < 11.5 and near > row["least"] + 1.8 and near < 15.0 and F.monsters.sees(row["at"] + row["out"] * 2.4, h)) or (near < 9.0 and str(row["q"]["name"]) == "hall3" and F._alone(P))
 
 
@@ -377,7 +380,7 @@ func step(dt: float) -> void:
 	_tick += 1
 	_wake(dt)
 	minds = minds.filter(func(q): return q.step(dt))
-	if _tick % 3 == 0:
+	if _tick % 4 == 0:
 		Tomb.others(F.monsters)
 	# WHAT HANGS ON HIM SLOWS HIM: one mummy, two, three; a swarm a little
 	var n := Mummy.on_him(F.monsters).size()
@@ -393,6 +396,10 @@ func gone() -> void:
 	if _slowed and is_instance_valid(F.hero):
 		F.hero.nettle_k = 1.0
 	minds = []
+	Mummy._awake = []
+	Mummy._hung = []
+	Mummy._coming = []
+	Mummy._seen_at = -1
 	Tomb._hot = {}
 	Tomb._due = {}
 	Sheets.forget()

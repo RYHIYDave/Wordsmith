@@ -62,6 +62,9 @@ static func burns(m) -> bool:
 func shown(m) -> Dictionary:
 	if m.held_in and m._sprite.material != null and m._sprite.material.has_meta("cut"):
 		return {}
+	# (the fallen go dim where they lie, so that nobody living is lost among them; not the king: he is a statue)
+	if m.dead and m.kind != "tomb_guardian":
+		m._sprite.modulate = Color.WHITE.lerp(Color(0.46, 0.4, 0.5), clampf((m._dead_for - 1.4) / 1.6, 0.0, 1.0))
 	m._sprite.material = hot(m.art.name) if burns(m) else Ink.ink(TDIR, m.art.name)
 	return {}
 
@@ -155,7 +158,9 @@ func strikes(m, hero, a: Dictionary, way: Vector2, far: float, shake: float) -> 
 
 ## Dust knocked up where something lands.
 func dust(m, at: Vector2, size: float) -> void:
-	peril(m, "dune:puff", at, {"dur": 0.8, "a": size, "b": randf() * 100.0})
+	var D = floor_of(m)
+	if D != null and D.has_method("burst"):
+		D.burst(at, clampi(int(size / 3.0), 3, 16), 40.0 + size, "#b08a62", 3.0)
 
 
 ## The five are quiet about each other: none of a pack begins while one of it has just begun.
