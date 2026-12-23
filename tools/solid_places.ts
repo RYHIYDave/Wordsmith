@@ -8,6 +8,9 @@ import type { Laid, Thing } from '../src/art/king_tomb';
 import { TOMB_DEEP } from '../src/art/king_tomb_deep';
 import * as LAIR from '../src/art/lair_mine';
 import type { Mover as LairMover } from '../src/art/lair_mine';
+import { FACES_DEEP } from '../src/art/face_deep';
+import * as FACES from '../src/art/face_hall';
+import * as WORKS from '../src/art/face_works';
 import { PIT_DEEP, TEMPLE_DEEP } from '../src/art/lair_mine_deep';
 
 /** `deep2`, `mist2`: what lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
@@ -43,4 +46,7 @@ export const PLACES: Record<string, Place> = {
     out: 'godot/assets/lair_anew', layings: ['floor5v4', 'floor5v4_n1', 'floor5v4_n2', 'floor5v4_n3'], deep: PIT_DEEP, mist: LAIR.MIST, deep2: TEMPLE_DEEP, mist2: LAIR.MIST2,
     lay: (name) => LAIR.layLair(read(`godot/assets/${name}/layout.json`) as Layout, read(`tools/floor5_things/${name}.json`)),
   },
+  // (floor 15, first pictures: godot/scripts/faces_look.gd; its files are not in the game: godot/assets/faces_look is made by this tool)
+  faces: { out: 'godot/assets/faces_look', layings: ['floor15'], deep: FACES_DEEP, mist: FACES.MIST, lay: () => FACES.layFaces(read('godot/assets/floor15/layout.json') as Layout) },
+  works: { out: 'godot/assets/works_look', layings: ['floor15'], deep: FACES_DEEP, mist: WORKS.MIST, lay: () => WORKS.layWorks(read('godot/assets/floor15/layout.json') as Layout) },
 };

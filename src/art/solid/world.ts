@@ -71,8 +71,8 @@ export type Skin = {
   ripple: (x: number, y: number) => number;
 };
 let skin: Skin;
-export type Obj = { f: F3; m: number | F3; x0: number; y0: number; x1: number; y1: number; z0: number; z1: number; stand: boolean; d: number; id: number; lampSafe: boolean };
-type Carve = { f: F3; x0: number; y0: number; x1: number; y1: number };
+export type Obj = { f: F3; m: number | F3; x0: number; y0: number; x1: number; y1: number; z0: number; z1: number; stand: boolean; d: number; id: number; lampSafe: boolean; clear?: boolean };
+type Carve = { f: F3; x0: number; y0: number; x1: number; y1: number; light?: boolean };
 /** `fall`: how slowly it grows weaker (a torch 1.1, a lamp that lights a room 6); below 0: A POOL WITH A HARD EDGE, `r` round on the floor, three
  *  flat rings of light in it and nothing past its rim; `sort`: what godot draws there (0 a flame). */
 export type Lamp = { x: number; y: number; z: number; r: number; k: number; fall: number; sort: number };
@@ -94,6 +94,8 @@ export const isFloor = (i: number, j: number): boolean => kindAt(i, j) === 1;
 export const cutAt = (i: number, j: number): number => (i < 0 || j < 0 || i >= W || j >= H ? 0 : cut[j * W + i]);
 export const raisedAt = (i: number, j: number): boolean => i >= 0 && j >= 0 && i < W && j < H && raised[j * W + i] === 1;
 export const wallHeight = (i: number, j: number): number => wh[j * W + i];
+/** A wall tile made so high (0: none there), whatever it was laid as; tall: it hides nobody, and lies in the ground's picture. */
+export const setWall = (i: number, j: number, h: number, high = true): void => { const c = j * W + i; wh[c] = h; tall[c] = h && high ? 1 : 0; };
 export const isTall = (i: number, j: number): boolean => i >= 0 && j >= 0 && i < W && j < H && tall[j * W + i] === 1;
 
 /** The map laid out: `low` as high as a wall stands that he may be behind, `fallen(i, j, along, line)` how high it is where it has nothing but the deep before it. */
@@ -140,14 +142,15 @@ export const faceBox = (face: 'x' | 'y', p: number, u0: number, w0: number, z0: 
 
 /** A thing stood in the place: its shape, its stuff, the box it is in. `stand`: he can be behind it (it is a piece of its own, sorted by d);
  *  otherwise it is of the ground's picture. `lampSafe`: a torch's light goes past it (what holds the torch). */
-export function add(o: { f: F3; m: Obj['m']; box: number[]; stand?: boolean; d?: number; lampSafe?: boolean }): Obj {
+export function add(o: { f: F3; m: Obj['m']; box: number[]; stand?: boolean; d?: number; lampSafe?: boolean; clear?: boolean }): Obj {
   const [x0, y0, z0, x1, y1, z1] = o.box;
-  const q: Obj = { f: o.f, m: o.m, x0, y0, z0, x1, y1, z1, stand: !!o.stand, d: o.d ?? (x0 + y0 + x1 + y1) / 2, id: objs.length + 1 + W * H, lampSafe: !!o.lampSafe };
+  const q: Obj = { f: o.f, m: o.m, x0, y0, z0, x1, y1, z1, stand: !!o.stand, d: o.d ?? (x0 + y0 + x1 + y1) / 2, id: objs.length + 1 + W * H, lampSafe: !!o.lampSafe, clear: !!o.clear };
   objs.push(q);
   return q;
 }
-/** A hollow cut in the walls. */
-export const carve = (f: F3, b: number[]): void => { carves.push({ f, x0: b[0], y0: b[1], x1: b[3], y1: b[4] }); };
+/** A hollow cut in the walls; `light`: only the light goes through it (a window's way through a wall: what is seen of the window is a thing
+ *  that is `clear`, glass, which the light passes). */
+export const carve = (f: F3, b: number[], light = false): void => { carves.push({ f, x0: b[0], y0: b[1], x1: b[3], y1: b[4], light }); };
 export const lamp = (x: number, y: number, z: number, r = 3.4, k = 1, fall = 1.1, sort = 0): void => { lamps.push({ x, y, z, r, k, fall, sort }); };
 export const vein = (v: Vein): void => { veins.push(v); };
 export const veinList = (): Vein[] => veins;
@@ -228,7 +231,7 @@ export const groundAt = (x: number, y: number): number => { const i = Math.floor
 
 // --- how far the nearest thing is ---
 let hit: Obj | null = null, hitTile = -1, hitWhat = 0; // 1 the ground and its foot, 2 a wall, 3 a thing
-let lampsAway = false;
+let lampsAway = false, forLight = false;
 function part(i: number, j: number, x: number, y: number, wall: boolean): number {
   const c = cut[j * W + i], fx = x - i, fy = y - j;
   let d = mx(ab(fx - 0.5), ab(fy - 0.5)) - 0.5;
@@ -276,7 +279,7 @@ function near(x: number, y: number, z: number, ground: boolean): number {
     const e = mx(part(i + a, j + b, x, y, kind[c] !== 1), z - (raised[c] ? RAISE : 0), FOOT - z);
     if (e < d) { d = e; hitWhat = 1; hitTile = c; }
   }
-  if (z < 4.7) {
+  if (z < TOP - 0.6) {
     let dw = 9, tw = -1;
     for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
       const c = here + b * W + a, h = wh[c];
@@ -288,13 +291,13 @@ function near(x: number, y: number, z: number, ground: boolean): number {
       if (e < dw) { dw = e; tw = c; }
     }
     if (skin.rough && dw < 0.95) dw = roughWall(tw, x, y, z, dw);
-    if (dw < 0.7) for (const c of ccells[here]) { const e = -c.f(x, y, z); if (e > dw) dw = e; }
+    if (dw < 0.7) for (const c of ccells[here]) { if (c.light && !forLight) continue; const e = -c.f(x, y, z); if (e > dw) dw = e; }
     if (dw < d) { d = dw; hitWhat = 2; hitTile = tw; }
   }
   const L = cells[here];
   for (let q = 0; q < L.length; q++) {
     const o = L[q];
-    if ((ground && o.stand) || (lampsAway && o.lampSafe)) continue;
+    if ((ground && o.stand) || (lampsAway && o.lampSafe) || (forLight && o.clear)) continue;
     const e0 = mx(o.x0 - x, x - o.x1, o.y0 - y, y - o.y1, o.z0 - z, z - o.z1);
     if (e0 > 0.25) { if (e0 < d) { d = e0; hitWhat = 3; hit = o; } continue; }
     const e = o.f(x, y, z);
@@ -346,7 +349,10 @@ function march(x: number, y: number, z: number, dx: number, dy: number, dz: numb
 export function sees(x: number, y: number, z: number, nx: number, ny: number, nz: number): boolean {
   if (!passes(x, y, z)) return false;
   const px = x + nx * 0.02 + LX * 0.012, py = y + ny * 0.02 + LY * 0.012, pz = z + nz * 0.02 + LZ * 0.012;
-  return !march(px, py, pz, LX, LY, LZ, mx(0.1, (4.9 - pz) / LZ), false);
+  forLight = true;
+  const dark = march(px, py, pz, LX, LY, LZ, mx(0.1, (TOP - 0.4 - pz) / LZ), false);
+  forLight = false;
+  return !dark;
 }
 
 // --- a dot ---

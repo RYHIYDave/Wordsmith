@@ -1616,6 +1616,11 @@ func _ready() -> void:
 	# (THE KING'S TOMB ANEW, floor 1 under one moon, prison_anew.gd, off till his yes to its pictures: `--prisonanew=1` for a run)
 	if _arg("prisonanew") != "":
 		PrisonAnew.ON = _arg("prisonanew") == "1"
+	# (FLOORS 6 TO 20 PAINTED AGAIN, places_anew.gd, none yet: `--placesanew=12`, `6,12` or `all` for a run)
+	if _arg("placesanew") != "":
+		preload("res://scripts/places_anew.gd").ON = range(6, 21) if _arg("placesanew") == "all" else Array(_arg("placesanew").split(",", false)).map(func(q): return int(q))
+	if _arg("idea") != "":
+		FacesLook.idea = _arg("idea")
 	if _arg("cutawayclean") != "":
 		preload("res://scripts/look.gd").CUTAWAY_CLEAN = _arg("cutawayclean") == "1"
 	# (THE TOWNS' EDGES, look.gd TOWN_EDGE, off till his yes to its pictures: `--townedge=1` for a run)
@@ -2483,6 +2488,7 @@ func _armed() -> void:
 ## THE KING'S TOMB ANEW (prison_anew.gd ON, off; `--prisonanew=1`): floor 1's new place while he is on it; null anywhere else.
 const PrisonAnew := preload("res://scripts/prison_anew.gd")
 const LairAnew := preload("res://scripts/lair_anew.gd")
+const FacesLook := preload("res://scripts/faces_look.gd")
 var prison_anew = null
 
 
@@ -2645,7 +2651,7 @@ func _build(where: String, arrive: String) -> void:
 		look.stands = stands
 		# (THE KING'S TOMB ANEW, prison_anew.gd, off: floor 1 made solid under one moon stands in for its look)
 		# (and floor 5, the mine that becomes his temple: lair_anew.gd, the same switch)
-		var anew = PrisonAnew if PrisonAnew.here(where, look.place) else LairAnew if LairAnew.here(where, look.place) else null
+		var anew = PrisonAnew if PrisonAnew.here(where, look.place) else LairAnew if LairAnew.here(where, look.place) else FacesLook if FacesLook.here(where, look.place) else null
 		if anew != null:
 			prison_anew = anew.new()
 			prison_anew.main = self
@@ -6246,6 +6252,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (A WALL CUT AWAY SHOWS WHAT IS BEHIND IT: check_cutaway.gd, its pictures, with --cutawayclean=0 or 1)
 	if _arg("only") == "lair":
 		await load("res://scripts/check_lair.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "faces":
+		await load("res://scripts/check_faces.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "prison":

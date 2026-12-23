@@ -3,6 +3,7 @@
 //                          step, how its floor is lit; every dot one byte. <out>/shared.solid: the colours, the deep. (Packed by
 //                          tools/godot_solid_pack.py; `*.solid` is in every export's own list.)
 //   npx tsx tools/godot_solid.ts <place> [laying ...] [deep]          all of it, on four hands: some five minutes a laying
+//                                                                      --crop=x0,y0,x1,y1;...: only the blocks round those tiles (for pictures)
 //   npx tsx tools/godot_solid.ts <place> <laying> --at=x,y [--day]    one screen round (x, y) to look at: $WS_TMP/look.png, seconds
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -54,7 +55,8 @@ if (args[1] === 'hand') {
     }
     out.night = A.NIGHT; out.day = A.DAY;
   } else {
-    const laid = place.lay(name), blocks = A.blocks(B), cut = new Cut();
+    const laid = place.lay(name), crops = process.env.WS_CROP?.split(';').map((q) => q.split(',').map(Number)), cut = new Cut();
+    const blocks = A.blocks(B).filter(([bx, by]) => !crops || crops.some((q) => { const [x0, y0, x1, y1] = onScreen([q[0], q[1], 0, q[2], q[3], 3]); return bx * B <= x1 && bx * B + B > x0 && by * B <= y1 && by * B + B > y0; }));
     out.blocks = [];
     // (dealt out one after another, so that each hand has near ones and far ones)
     blocks.forEach(([bx, by], n) => {
@@ -111,6 +113,8 @@ const hands = (...a: string[]): Promise<void> => Promise.all(Array.from({ length
   spawn(process.execPath, ['--max-old-space-size=3000', '--import', 'tsx', 'tools/godot_solid.ts', args[0], ...a, String(k)], { stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error(`${a} ${k}`)) : ok()));
 }))).then(() => {});
 const at = args.find((q) => q.startsWith('--at='));
+const crop = args.find((q) => q.startsWith('--crop='));
+if (crop) process.env.WS_CROP = crop.slice(7);
 if (at) {
   const [x, y] = at.slice(5).split(',');
   await hands('look', args[1], x, y);
