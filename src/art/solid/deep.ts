@@ -37,7 +37,8 @@ export function deepDot(sx: number, sy: number): number {
   if (t < 0) return far ? put(1) : 0;
   const px = x + dx * t, py = y + dy * t, pz = D.top + dz * t;
   if (D.near(wrap(px), wrap(py), pz, far) > pz && pz < 0.05) {
-    if (!far) return 0;
+    // (the near one's water lets the far one through, but where a light of its own lies in it)
+    if (!far) { const w = D.glow ? D.glow(wrap(px), wrap(py), 0) : 0; return w > 0 ? put(1.15 + w) : 0; }
     const rip = Math.sin(Y * 0.75 + noise(X * 0.02, Y * 0.1, 2) * 9);
     if (D.moon) {
       const [mx0, my0, r] = D.moon, u = sx - mx0 + (rip > 0.5 ? 7 : 0) + noise(3, sy * 0.35, 4) * 12 - 6, v = sy - my0, q0 = Math.hypot(u, v);
