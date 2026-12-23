@@ -1,14 +1,15 @@
-## THE RIFT (its name in files only; players are shown none): a tear in the page the world is written on, another place showing
-## through. BEHIND ITS SWITCH, OFF (`--rift=1`). So far: HOW IT LOOKS, laid by its check (check_rift.gd); no floor deals one yet.
+## THE RIFT, HOW IT LOOKS (its name in files only; players are shown none): a tear in the page the world is written on, another place
+## showing through. How it plays: rift_play.gd. BEHIND ITS SWITCH, OFF (`--rift=1`).
 ##   THE SHIMMER (`Rip`): a hairline rip standing in the air, its edges curling like paper, the other place's cold light behind it.
 ##   THE TEAR (`tear`): the page ripped open in a circle, `R` tiles from its middle. Inside it the other place: its ground
 ##     (assets/rift/mere_ground.png, src/art/rift.ts), its trees and its falling snow; the rim torn paper: a white fibrous edge with
 ##     ink run along it, the page itself peeled back in flaps, letters come loose and blowing off.
-##   WHAT COMES OUT (`pale`): the game's own monsters made pale for the cold, their eyes left burning.
-## WHAT IT COSTS: one quad of ground, 806 by 402 picture pixels at the most whatever its radius (three or four looks into pictures
-## for each of its pixels, one blend), one mesh of flaps (600 points) and one of snow (1,680 points, 420 flakes), each one draw, moved
-## by their shaders: the processor only hands them the radius. The letters and scraps are drawn by hand each frame, 34 at most.
-## No light, no look back at the screen. Its pictures: 1.9 MB.
+##   THE RIM IS NEVER STILL: it runs outward where a letter lands in it (`surge`), its flaps roll in as it draws shut (`closing`), and
+##     it shudders when it is nearly shut (`shudder`).
+##   WHAT THE FLOOR STANDS THERE is hidden while the circle is over it, and shown again as it draws back past it.
+## WHAT IT COSTS: one quad of ground, as big as the circle and its flaps (at 6.2 tiles 730 by 365 picture pixels), three or four looks
+## into pictures for each of its pixels, one blend; one mesh of flaps (600 points) and one of snow (1,680 points, 420 flakes), each one
+## draw, moved by their shaders. The letters and scraps are drawn by hand each frame, 34 at most. No light, no look back at the screen.
 extends Node2D
 
 static var RIFT := false
@@ -16,7 +17,7 @@ static var RIFT := false
 const Iso := preload("res://scripts/iso.gd")
 const DIR := "res://assets/rift/"
 ## (tiles: it is never wider)
-const MOST := 7.0
+const MOST := 7.5
 ## (picture pixels to a tile's length stood upright)
 const UP := 39.0
 const FLAPS := 30
@@ -27,8 +28,16 @@ const FLAKES := 420
 const RIM_FN := """
 uniform float R = 5.0;
 uniform float tear_seed = 0.0;
+uniform float shake = 0.0;
+// (where it runs outward: each the way it lies, how wide, how far)
+uniform vec4 surges[5];
 float rim(float a) {
-	return R + min(R * 0.12, 1.0) * (0.34 * sin(a * 5.0 + tear_seed) + 0.24 * sin(a * 11.0 + tear_seed * 2.3) + 0.15 * sin(a * 23.0 + tear_seed * 4.1));
+	vec2 u = vec2(cos(a), sin(a));
+	float out_by = shake * sin(a * 9.0 + TIME * 47.0) * 0.16;
+	for (int i = 0; i < 5; i++) {
+		if (surges[i].w > 0.0) out_by += surges[i].w * smoothstep(surges[i].z, 1.0, dot(u, surges[i].xy));
+	}
+	return R + out_by + min(R * 0.12, 1.0) * (0.34 * sin(a * 5.0 + tear_seed) + 0.24 * sin(a * 11.0 + tear_seed * 2.3) + 0.15 * sin(a * 23.0 + tear_seed * 4.1));
 }
 """
 const GROUND_SHADER := "shader_type canvas_item;\n" + RIM_FN + """
@@ -36,7 +45,7 @@ uniform sampler2D place : filter_nearest, repeat_disable;
 uniform sampler2D grain : filter_linear, repeat_enable;
 uniform vec2 place_size = vec2(780.0, 390.0);
 varying vec2 at;
-void vertex() { at = VERTEX; }
+void vertex() { VERTEX *= clamp((R + 2.3) / 9.4, 0.0, 1.0); at = VERTEX; }
 void fragment() {
 	vec2 p = floor(at) + 0.5;
 	vec2 w = vec2(p.y / 16.0 + p.x / 32.0, p.y / 16.0 - p.x / 32.0) * 0.5;
@@ -76,6 +85,7 @@ void fragment() {
 const FLAP_SHADER := "shader_type canvas_item;\n" + RIM_FN + """
 uniform sampler2D grain : filter_linear, repeat_enable;
 uniform float flutter = 0.0;
+uniform float closing = 0.0;
 varying vec3 n;
 varying vec3 k;
 varying float own;
@@ -89,7 +99,7 @@ void vertex() {
 	// (nearer the eye they are laid further over, their white side up)
 	float near = clamp((cos(a) + sin(a)) * 0.9, 0.0, 1.0);
 	float from = 1.25 + 0.45 * COLOR.b + 0.75 * near;
-	float roll = 1.7 + 1.9 * COLOR.b + 0.14 * sin(TIME * (3.0 + own * 4.0) + own * 40.0) * flutter;
+	float roll = 1.7 + 1.9 * COLOR.b + closing * (1.1 + 0.5 * sin(TIME * 5.0 + own * 60.0)) + 0.14 * sin(TIME * (3.0 + own * 4.0) + own * 40.0) * flutter;
 	// (the way it goes: 0 toward the middle, a quarter turn straight up, a half turn outward; summed along it)
 	float th = from + roll * s;
 	float inw = len * (sin(th) - sin(from)) / roll;
@@ -141,23 +151,8 @@ void vertex() {
 }
 void fragment() { COLOR = tint; }
 """
-## MADE PALE FOR THE COLD: its picture's light and dark laid on ice and snow; what burns in it (its eyes) left as it is.
-const PALE_SHADER := """shader_type canvas_item;
-void fragment() {
-	vec4 t = texture(TEXTURE, UV);
-	float hot = max(t.r - max(t.g, t.b * 0.75), 0.0);
-	float l = pow(clamp(dot(t.rgb, vec3(0.35, 0.45, 0.2)) * 1.95, 0.0, 1.0), 0.72) * 4.0;
-	vec3 c = mix(vec3(0.03, 0.045, 0.10), vec3(0.15, 0.21, 0.34), clamp(l, 0.0, 1.0));
-	c = mix(c, vec3(0.36, 0.47, 0.63), clamp(l - 1.0, 0.0, 1.0));
-	c = mix(c, vec3(0.67, 0.76, 0.87), clamp(l - 2.0, 0.0, 1.0));
-	c = mix(c, vec3(0.95, 0.97, 1.0), clamp(l - 3.0, 0.0, 1.0));
-	COLOR = vec4(hot > 0.42 && t.r > 0.72 ? t.rgb : c, t.a);
-}
-"""
-
 static var _shaders := {}
 static var _grain: Texture2D = null
-static var _pale: ShaderMaterial = null
 
 var main
 var world := Vector2.ZERO
@@ -172,6 +167,11 @@ var _flaps: MeshInstance2D
 var _snow: MeshInstance2D
 var _letters: Letters
 var _stood: Array = []
+## (what the floor's look stands on each tile within reach: tile -> [its nodes]; those hidden now, each with whether it was seen)
+var _on_tile := {}
+var _hid := {}
+var _surges: Array = []
+var _hid_at := -1.0
 
 
 static func shader(name: String, code: String) -> ShaderMaterial:
@@ -195,13 +195,6 @@ static func grain() -> Texture2D:
 	return _grain
 
 
-## A monster made pale: one material for all of them.
-static func pale(m) -> void:
-	if _pale == null:
-		_pale = shader("pale", PALE_SHADER)
-	m._sprite.material = _pale
-
-
 ## The circle torn open at `at`, `r` tiles from its middle, on the floor `M` has laid.
 func tear(M, at: Vector2, r: float) -> void:
 	main = M
@@ -211,7 +204,7 @@ func tear(M, at: Vector2, r: float) -> void:
 	M._place.add_child(self)
 	M._place.move_child(self, M._perils.get_index())
 	_ground = Polygon2D.new()
-	var half := (MOST + 1.9) * sqrt(2.0) * Vector2(32, 16)
+	var half := 9.4 * sqrt(2.0) * Vector2(32, 16)
 	_ground.polygon = PackedVector2Array([-half, Vector2(half.x, -half.y), half, Vector2(-half.x, half.y)])
 	var gm := shader("ground", GROUND_SHADER)
 	gm.set_shader_parameter("place", load(DIR + "mere_ground.png"))
@@ -243,20 +236,6 @@ func tear(M, at: Vector2, r: float) -> void:
 		m.set_shader_parameter("tear_seed", seed_n)
 	_stand_things()
 	R = r
-	_clear_in()
-
-
-## What of the floor's own look stands in the circle, taken away while the other place is there.
-func _clear_in() -> void:
-	if main.look == null:
-		return
-	var tiles := {}
-	var W: int = main.map.w
-	for y in range(floori(world.y - R), ceili(world.y + R)):
-		for x in range(floori(world.x - R), ceili(world.x + R)):
-			if Vector2(x + 0.5, y + 0.5).distance_to(world) < R + 0.4:
-				tiles[y * W + x] = true
-	main.look.hide_tiles(tiles)
 
 
 func _exit_tree() -> void:
@@ -264,13 +243,82 @@ func _exit_tree() -> void:
 		if is_instance_valid(s[0]):
 			s[0].queue_free()
 	_stood = []
+	R = 0.0
+	_hide_in()
 
 
 func _sized() -> void:
 	for m in _mats:
 		m.set_shader_parameter("R", R)
 	for s in _stood:
-		s[0].visible = float(s[1]) < R - 0.75
+		if is_instance_valid(s[0]):
+			s[0].visible = float(s[1]) < R - 0.75
+	if absf(R - _hid_at) > 0.1:
+		_hide_in()
+
+
+func _process(dt: float) -> void:
+	if _surges.is_empty():
+		return
+	for g in _surges:
+		g["t"] += dt
+	_surges = _surges.filter(func(g): return g["t"] < 0.75)
+	var out: Array = []
+	for g in _surges:
+		var k: float = g["t"] / 0.75
+		# (it breaks out where the letter lands, and runs along the rim both ways as it dies down)
+		out.append(Vector4(cos(g["a"]), sin(g["a"]), lerpf(0.992, 0.80, sqrt(k)), g["by"] * minf(1.0, k * 7.0) * (1.0 - k) * (1.0 - k)))
+	while out.size() < 5:
+		out.append(Vector4.ZERO)
+	for m in _mats:
+		m.set_shader_parameter("surges", out)
+
+
+## The rim runs outward from where it lies at angle `a`, `by` tiles at first.
+func surge(a: float, by: float) -> void:
+	if _surges.size() >= 5:
+		_surges.pop_front()
+	_surges.append({"a": a, "t": 0.0, "by": by})
+
+
+## How hard it is drawing shut (0 to 1: its flaps rolled in), and how it shudders (0 to 1).
+func strain(closing: float, shudder: float) -> void:
+	_mats[1].set_shader_parameter("closing", closing)
+	for m in _mats:
+		m.set_shader_parameter("shake", shudder)
+
+
+## What the floor's own look stands within the circle hidden; what it no longer covers shown again.
+func _hide_in() -> void:
+	_hid_at = R
+	if main == null or not is_instance_valid(main) or main.look == null or not is_instance_valid(main.look):
+		return
+	if _on_tile.is_empty():
+		var near := {}
+		var reach := MOST + 0.4
+		for y in range(floori(world.y - reach), ceili(world.y + reach)):
+			for x in range(floori(world.x - reach), ceili(world.x + reach)):
+				near[y * int(main.map.w) + x] = true
+		_on_tile = main.look.stands_on(near)
+		_on_tile[-1] = []
+	for t in _on_tile:
+		var at := Vector2(int(t) % int(main.map.w) + 0.5, floorf(float(t) / main.map.w) + 0.5)
+		var inside: bool = R > 0.0 and at.distance_to(world) < R + 0.4
+		if inside == _hid.has(t):
+			continue
+		if inside:
+			_hid[t] = true
+		else:
+			_hid.erase(t)
+		for n in _on_tile[t]:
+			if is_instance_valid(n):
+				if inside:
+					n.set_meta("rift_was", n.visible or n.get_meta("fog", false))
+					n.set_meta("hid", true)
+					n.visible = false
+				else:
+					n.set_meta("hid", false)
+					n.visible = bool(n.get_meta("rift_was", true)) and not n.get_meta("fog", false) and not n.get_meta("blank", false)
 
 
 func rim_at(a: float) -> float:

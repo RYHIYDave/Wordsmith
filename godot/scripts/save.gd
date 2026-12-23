@@ -189,6 +189,9 @@ static func run_of(main) -> Dictionary:
 	# (THE STORY'S LINES said to him, story_lines.gd: written only once one has been said)
 	if not loot.story_said.is_empty():
 		run["storySaid"] = loot.story_said.keys()
+	# (THE RIFT: its one line told: written only once it has been: rift_play.gd)
+	if loot.rift_told:
+		run["riftTold"] = true
 	return run
 
 
@@ -497,6 +500,7 @@ static func restore_run(main, s: Dictionary) -> void:
 	loot.burn_tut = str(s.get("burnTut", "")) if s.get("burnTut", "") in ["due", "done"] else ""
 	loot.told_carrier = s.get("toldCarrier", false) == true
 	loot.chained_told = s.get("chainedTold", false) == true
+	loot.rift_told = s.get("riftTold", false) == true
 	loot.mallet_taken = s.get("malletTaken", false) == true
 	loot.chained_beaten = (s.get("chainedBeaten") as Array).filter(func(f): return f is float or f is int).map(func(f): return int(f)) if s.get("chainedBeaten") is Array else []
 	if q != null:

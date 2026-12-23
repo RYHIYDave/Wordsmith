@@ -433,6 +433,8 @@ var told_carrier := false
 var chained_beaten: Array = []
 ## (THE CHAINED FOE MADE PLAIN: whether this hero has been shown the banner the first time he met one: chained_rare.gd)
 var chained_told := false
+## (THE RIFT, rift_play.gd: whether this hero has been told the one line of it, the first time he comes near one)
+var rift_told := false
 ## (FLOOR 6 LONGER, THE CARVERS' FLOOR: the master mason's mallet has fallen for this hero, the first time the foreman fell: it falls
 ## once for each hero; kept in his save as `malletTaken`: act1/quarry_carvers.gd)
 var mallet_taken := false

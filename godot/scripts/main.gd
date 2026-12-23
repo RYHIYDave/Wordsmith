@@ -45,6 +45,10 @@ const Furnace := preload("res://scripts/furnace.gd")
 ## (FLOOR 2'S WALL CLIMBERS, behind WALL_CLIMBERS: climbers.gd lays them)
 const Climbers := preload("res://scripts/climbers.gd")
 const ChainedRare := preload("res://scripts/chained_rare.gd")
+## (THE RIFT, another place torn open on the floor: rift.gd its look and its switch, rift_play.gd)
+const Rift := preload("res://scripts/rift.gd")
+const RiftPlay := preload("res://scripts/rift_play.gd")
+var rift = null
 const BellsAny := preload("res://scripts/act2/bells_any.gd")
 const ShuffleVisit := preload("res://scripts/shuffle_visit.gd")
 const NewFloor := preload("res://scripts/new_floor.gd")
@@ -2561,7 +2565,7 @@ func _build(where: String, arrive: String) -> void:
 		if _arg("chainsigns") == "1":
 			preload("res://scripts/chained_rare.gd").signs_now = true
 		# (THE SONGBIRD MADE PLAIN: `--songbirdsigns=1` for its pictures and the other checks with it on: act3/quest1620.gd)
-		# (THE RIFT: `--rift=1`: rift.gd, off; no floor deals one yet)
+		# (THE RIFT: `--rift=1`: rift.gd RIFT, off; rift_play.gd)
 		if _arg("rift") == "1":
 			preload("res://scripts/rift.gd").RIFT = true
 		if _arg("songbirdsigns") == "1":
@@ -2992,6 +2996,21 @@ func _build(where: String, arrive: String) -> void:
 			else:
 				cr.queue_free()
 		chained_rare = chained_rares[0] if not chained_rares.is_empty() else null
+	# (THE RIFT, behind rift.gd RIFT, off: one visit in three from floor 2 on, after the other encounters, clear of them: rift_play.gd)
+	rift = null
+	if not is_home(where) and Rift.RIFT and RiftPlay.wanted(self, where, visit_seed):
+		var rp := RiftPlay.new()
+		rp.main = self
+		rp.map = map
+		rp.hero = hero
+		rp.monsters = monsters
+		rp.loot = loot
+		rp.sfx = sfx
+		_place.add_child(rp)
+		if rp.lay(_chained_mdata, visit_seed):
+			rift = rp
+		else:
+			rp.queue_free()
 	_chained_mdata = {}
 	# (the ways on from a floor that has no stairwell: floor 3's door, floor 4's cave, floor 5's cage: ways.gd)
 	ways = null
@@ -5819,7 +5838,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_f10gate.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	# (THE RIFT'S LOOK, its stills: check_rift.gd, scripts/rift.gd)
+	# (THE RIFT, both its endings played: check_rift.gd, scripts/rift_play.gd)
 	if _arg("only") == "rift":
 		await load("res://scripts/check_rift.gd").new().run(self, hero, dir)
 		get_tree().quit()

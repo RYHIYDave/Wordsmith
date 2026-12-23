@@ -649,6 +649,27 @@ func hide_tiles(tiles: Dictionary) -> int:
 	return n
 
 
+## (THE RIFT, rift.gd) What the look stands on each of these tiles, tile -> [its sprites], less what is already hidden for good: for
+## hiding a while and showing again.
+func stands_on(tiles: Dictionary) -> Dictionary:
+	var pairs: Array = []
+	if _format == 2:
+		for i in mini(data["items"].size(), _s_node.size()):
+			if _s_node[i] is Sprite2D:
+				pairs.append([_s_node[i], data["items"][i]])
+	else:
+		pairs = _stand1
+	var out := {}
+	for p in pairs:
+		var it: Dictionary = p[1]
+		var t := int(it["wall"][3]) if it.has("wall") and (it["wall"] as Array).size() > 3 else _tile_at1(float(it["x"]), float(it["y"]))
+		if tiles.has(t) and is_instance_valid(p[0]) and not p[0].get_meta("hid", false):
+			if not out.has(t):
+				out[t] = []
+			out[t].append(p[0])
+	return out
+
+
 ## THE CELL ROW: the place's glows (its torches' and fires', the main building's, the yard gate's mark), every one of them outside
 ## the row's walls, hidden while he is inside it, where the row has its own dark and its own glows: beyond its walls is plain dark,
 ## not the courtyards' torches floating in it. Shown again as he comes out.

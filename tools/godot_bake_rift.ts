@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Px } from '../src/engine/px';
-import { mereIceBlock } from '../src/art/mere_stalls';
+import { mereChest, mereIceBlock } from '../src/art/mere_stalls';
 import { RIFT_GROUND, RIFT_PINE, RIFT_REACH, RIFT_WINDOW, riftGroundAt, riftPineAt, riftWindowAt } from '../src/art/rift';
 import { paintWithoutCanvas } from '../tests/helpers';
 import { encodePng } from './png.mjs';
@@ -44,5 +44,16 @@ for (let v = 0; v < 3; v++) {
   x0 += p.w + 2;
 }
 save('mere_stands.png', W, H, d);
-fs.writeFileSync(path.join(OUT, 'mere.json'), `${JSON.stringify({ reach: RIFT_REACH, stands })}\n`);
+// (the chest it leaves: shut, open, side by side)
+const chests = [mereChest(false), mereChest(true)];
+const cw = (chests[0].img as unknown as Px).w;
+const ch = (chests[0].img as unknown as Px).h;
+const cd = new Uint8Array(cw * 2 * ch * 4);
+chests.forEach((s, n) => {
+  const p = s.img as unknown as Px;
+  for (let y = 0; y < ch; y++) cd.set(p.d.subarray(y * cw * 4, (y + 1) * cw * 4), (y * cw * 2 + n * cw) * 4);
+});
+save('mere_chest.png', cw * 2, ch, cd);
+const chest = [cw, ch, chests[0].ax * (chests[0].density ?? 1), chests[0].ay * (chests[0].density ?? 1)];
+fs.writeFileSync(path.join(OUT, 'mere.json'), `${JSON.stringify({ reach: RIFT_REACH, stands, chest })}\n`);
 console.log('BAKED', RIFT_GROUND, RIFT_WINDOW, stands);
