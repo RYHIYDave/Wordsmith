@@ -462,17 +462,20 @@ func wall_from(at: Vector2, way: Vector2) -> float:
 # --- HIS END -----------------------------------------------------------------------------------------------------------------------------------------------
 
 ## He turns to the gate, side by side; goes two steps to it; what follows is in his pictures.
+const TURN := 0.7
 func _end(dt: float) -> void:
 	_dying += dt
 	var g: Vector2 = h.gate(m) - m.world
 	var a0 := _from.angle()
-	var k := clampf((_dying - 0.1) / 0.75, 0.0, 1.0)
+	var k := clampf((_dying - 0.1) / 0.6, 0.0, 1.0)
 	m.face = Vector2.from_angle(a0 + wrapf(g.angle() - a0, -PI, PI) * k)
-	if _dying > 0.9 and _dying < 2.45:
+	if k >= 1.0 and m._list != "die":
+		m._set_list("die", true)
+	if _dying > TURN + 0.9 and _dying < TURN + 2.4:
 		var p: Vector2 = m.world + g.normalized() * 1.05 * dt
 		if g.length() > 2.0 and m.mgr.clear(p.x, p.y, 0.35):
 			m.world = p
-	if _dying < 6.0:
+	if _dying < 7.0:
 		m._place()
 
 

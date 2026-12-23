@@ -27,13 +27,13 @@ const BakedFigure := preload("res://scripts/baked_figure.gd")
 const HERO_R := 0.3
 
 ## His life against today's (450 at floor 3, before the floor's own scale), and how hard each of his blows is against his roll (boss_fear.gd's "hit" on top).
-const LIFE := 1.0
-const HIT := {"lash": 0.72, "sweep": 0.45, "charge": 0.95, "round": 0.85, "maul": 0.85, "snap": 0.4, "slam": 1.2, "towed": 0.95}
+const LIFE := 2.1
+const HIT := {"lash": 0.2, "sweep": 0.3, "charge": 0.7, "round": 0.6, "maul": 0.6, "snap": 0.3, "slam": 0.85, "towed": 0.7}
 ## The great moves: never the same one again within GREAT seconds. `first`: from the fight's (or his form's) beginning.
 const GREAT := 14.0
 const ACTS := [
 	{"id": "lash", "clip": "lash", "near": 0.0, "far": 3.9, "first": 0.0}, {"id": "sweep", "clip": "wind", "near": 0.0, "far": 16.0, "first": 1.0},
-	{"id": "charge", "clip": "charge", "near": 2.6, "far": 9.0, "first": 3.0}, {"id": "round", "clip": "gather", "near": 0.0, "far": 6.0, "first": 9.0},
+	{"id": "charge", "clip": "charge", "near": 0.0, "far": 14.0, "first": 3.0}, {"id": "round", "clip": "gather", "near": 0.0, "far": 6.0, "first": 9.0},
 	{"id": "maul", "clip": "maul", "near": 0.0, "far": 1.7, "first": 0.0}, {"id": "cage", "clip": "cage", "forced": true, "near": 0.0, "far": 0.0, "first": 0.0},
 	{"id": "tear", "clip": "tear", "forced": true, "near": 0.0, "far": 0.0, "first": 0.0}, {"id": "slam", "clip": "slam", "near": 0.0, "far": 7.0, "first": 1.0},
 	{"id": "towed", "clip": "heave", "near": 0.0, "far": 7.0, "first": 6.0}, {"id": "caught", "clip": "caught", "near": 0.0, "far": 0.0, "first": 0.0},
@@ -56,12 +56,12 @@ const NOSE := 3.1
 const RUN := 6.6
 const STOP := 1.55
 ## THE LASH, on its pictures' clock (30 a second; `rate` times as fast): its two blows; he turns with the hero till AIM_TILL before each.
-const LASH := {"rate": 1.15, "hits": [26.0 / 30.0, 52.0 / 30.0], "long": 2.2, "reach": 4.15, "half": 1.15, "after": 0.3}
-const AIM_TILL := 0.3
+const LASH := {"rate": 1.15, "hits": [26.0 / 30.0, 52.0 / 30.0], "long": 2.2, "reach": 4.15, "half": 0.95, "after": 0.75}
+const AIM_TILL := 0.5
 const CAUGHT := 2.0
 ## THE SWEEP: wound up; once round; from where the chain bites (nearer to him it goes over one); how much of a turn before the hero it begins
-const SWEEP := {"wind": 1.05, "round": 1.3, "near": 0.9, "far": 15.0, "lead": 0.55, "rest": 0.45, "drag": 15.0}
-const CHARGE := {"set": 0.45, "ahead": 0.4, "r": 1.05, "most": 1.7}
+const SWEEP := {"wind": 1.05, "round": 1.3, "near": 0.9, "far": 15.0, "lead": 0.45, "rest": 0.45, "drag": 15.0}
+const CHARGE := {"set": 0.6, "ahead": 0.4, "r": 1.05, "most": 1.7}
 const YANK := {"long": 2.8, "up": 2.1}
 const ROUND := {"gather": 0.8, "round": 1.25, "r": 2.6, "claws": 1.5, "rest": 0.35}
 const BOUND_FOR := 2.2
@@ -227,6 +227,8 @@ func step(m, dt: float, hero) -> void:
 	if cds.is_empty():
 		for a in ACTS:
 			cds.append(float(a["first"]))
+		m.max_life *= LIFE
+		m.life *= LIFE
 		_life_was = m.life
 		m._cd = 0.6
 	for k in cds.size():
@@ -313,7 +315,7 @@ func _choose(m, hero) -> String:
 		if ready.call("slam"):
 			return "slam"
 	if form < 2:
-		if ready.call("charge") and hero.world.distance_to(post) < reach() + 2.0 and between(m.world, hero.world, 0.9) == null:
+		if ready.call("charge") and between(m.world, hero.world, 0.9) == null:
 			return "charge"
 		if ready.call("round") and hero.world.distance_to(post) < float(ROUND["r"]) + float(ROUND["claws"]):
 			return "round"
@@ -620,7 +622,7 @@ func _round(m, t0: float, t: float, dt: float, hero) -> void:
 		act["seen"] = true
 		_sound(m, "cf_round")
 	var d: Vector2 = hero.world - post
-	if hero.alive and _clock - float(act.get("last", -9.0)) > 0.7 and d.length() < float(ROUND["r"]) + float(ROUND["claws"]) and s * wrapf(d.angle() - a0, -PI, PI) >= -0.35 and s * wrapf(d.angle() - float(act["a"]), -PI, PI) <= 0.35 and _swiped <= 0.0:
+	if hero.alive and _clock - float(act.get("last", -9.0)) > 1.2 and d.length() < float(ROUND["r"]) + float(ROUND["claws"]) and s * wrapf(d.angle() - a0, -PI, PI) >= -0.35 and s * wrapf(d.angle() - float(act["a"]), -PI, PI) <= 0.35 and _swiped <= 0.0:
 		act["last"] = _clock
 		act["hit"] = true
 		_blow(m, hero, "round")
@@ -772,10 +774,11 @@ func _towed(m, t0: float, t: float, dt: float, hero) -> void:
 	act["done"] = float(act.get("done", 0.0)) + TAU * dt / float(TOWED["turn"])
 	_spin(m, "towed", act["a"])
 	var to: Vector2 = hero.world - m.world
-	if to.length() > 1.2:
-		_co._carry(m, to.normalized() * float(TOWED["pace"]) * dt)
+	# (the stone goes for the hero, not he: he is dragged to where it reaches him, away from one at his feet as well)
+	if absf(to.length() - 3.4) > 0.3 and to.length() > 0.05:
+		_co._carry(m, to.normalized() * signf(to.length() - 3.4) * float(TOWED["pace"]) * dt)
 	var at := stone_at(m)
-	if hero.alive and not act["hit"] and _swiped <= 0.0 and to.length() > 1.6 and to.length() < float(TOWED["r"]) + float(TOWED["band"]) and s * wrapf(to.angle() - a0, -PI, PI) >= -0.2 and s * wrapf(to.angle() - float(act["a"]), -PI, PI) <= 0.2:
+	if hero.alive and not act["hit"] and _swiped <= 0.0 and to.length() > 1.3 and to.length() < float(TOWED["r"]) + float(TOWED["band"]) and s * wrapf(to.angle() - a0, -PI, PI) >= -0.2 and s * wrapf(to.angle() - float(act["a"]), -PI, PI) <= 0.2:
 		act["hit"] = true
 		_blow(m, hero, "towed")
 		_co._knock(m.world, hero, 1.6)
@@ -811,7 +814,11 @@ func _go(m, dt: float, hero) -> void:
 			if d.length() > leash() - 0.12 and d.dot(v) > 0.0:
 				var n := d.normalized()
 				var side := v - n * v.dot(n)
-				v = side if side.length() > 0.25 else Vector2.ZERO
+				# (nothing to be had there: he walks his circle, this way and that, as he has for years)
+				if side.length() < 0.3:
+					side = n.orthogonal() * (1.0 if fmod(_clock, 5.0) < 2.5 else -1.0)
+					sp *= 0.7
+				v = side
 	_walk(m, dt, v, sp, to)
 
 
@@ -967,6 +974,33 @@ func hurt_voice(m, _dmg: float, _crit: bool) -> void:
 var _quarter := 4
 
 
+## A PLAIN HIT LIGHTS HIM WHERE THE BLADE LANDS (monster.gd asks how much of him is lit whole: nothing): on the hero's side of him, at the hero's own height.
+func flash_k(m) -> float:
+	var mat = m._sprite.material
+	if mat == null or m.mgr.hero == null:
+		return 0.0
+	if m._flash <= 0.0:
+		if _lit:
+			_lit = false
+			mat.set_shader_parameter("hit", Vector4.ZERO)
+		return 0.0
+	if not _lit:
+		_lit = true
+		var d: Vector2 = Iso.to_screen(m.mgr.hero.world.x - m.world.x, m.mgr.hero.world.y - m.world.y)
+		_lit_at = Vector2(clampf(d.x * 0.45, -17.0, 17.0) + randf_range(-4, 4), clampf(d.y * 0.4, -8.0, 7.0) - randf_range(20, 34))
+	mat.set_shader_parameter("hit", Vector4(m.global_position.x + _lit_at.x * 2.0, m.global_position.y + _lit_at.y * 2.0, 26.0, clampf(m._flash / 0.1, 0.0, 1.0)))
+	return 0.0
+
+
+var _lit := false
+var _lit_at := Vector2.ZERO
+
+
+## (sfx_log.gd and the checks ask for his moves so)
+func acts() -> Array:
+	return ACTS
+
+
 func _become(m, figure: String) -> void:
 	var was = m.art
 	m.art = BakedFigure.new(m.mgr._figures_dir, Anew.figure_of(figure), Anew.info(), false, true)
@@ -986,9 +1020,7 @@ func hold(m) -> void:
 	var side := func(v: Vector2) -> int: return art.side_of(v.x, v.y)[0]
 	var here: int = side.call(m.face)
 	if m.life < m.max_life * 0.12 and form == 2:
-		var g: Vector2 = gate(m) - m.world
-		art.want("die", side.call(g))
-		art.want("die", here)
+		art.want("die", side.call(gate(m) - m.world))
 	if act != null:
 		art.want(str(act["clip"]), here)
 		var id := str(act["id"])
@@ -996,12 +1028,16 @@ func hold(m) -> void:
 			art.want("swing", side.call(Vector2.from_angle(float(act.get("now", m.face.angle())) + float(act["s"]) * 0.9)))
 			art.want("swing", here)
 		elif id == "towed":
-			for k in 3:
+			for k in 2:
 				art.want("towed", side.call(Vector2.from_angle(float(act["a"]) + float(act["s"]) * 0.8 * k)))
-			art.want("sat", side.call(Vector2.from_angle(float(act["a"]) + float(act["s"]) * 0.8)))
+			if float(act.get("done", 0.0)) > TAU * float(TOWED["turns"]) - 1.6:
+				art.want("sat", side.call(Vector2.from_angle(float(act["a"]) + float(act["s"]) * (TAU * float(TOWED["turns"]) - float(act["done"])))))
+			return
 		elif id == "round":
 			for k in 3:
 				art.want("round", side.call(_along(float(act["a"]) + float(act["s"]) * 0.8 * k, act["s"])))
+			if float(act["t"]) > float(ROUND["gather"]):
+				return
 		elif id == "charge":
 			art.want("yank", here)
 		elif id in ["lash", "sweep"]:
@@ -1072,8 +1108,9 @@ func died(m) -> void:
 			m.mgr.perils.co_ring(post.x, post.y, 2.5)
 		form = 2
 		_become(m, "chained2")
-	m._set_list("die", true)
-	m._anim_t = 0.0
+	# (he turns from the hero to the gate first, as he stands: chained_fight_fx.gd _end)
+	m._set_list("idle", true)
+	m.art.want("die", m.art.side_of((gate(m) - m.world).x, (gate(m) - m.world).y)[0])
 	if fx != null:
 		fx.dying()
 	_sound(m, "cf_end")
@@ -1141,5 +1178,5 @@ func dangers(m) -> Array:
 				var left: float = maxf(0.2, float(TOWED["heave"]) - t + 0.3)
 				return [{"shape": "fn", "fn": func(p: Vector2) -> bool:
 					var d := p.distance_to(m.world)
-					return d > 1.4 and d < float(TOWED["r"]) + float(TOWED["band"]) + pad, "len": left, "until_in": left + float(TOWED["turn"]) * float(TOWED["turns"])}]
+					return d > 1.1 and d < float(TOWED["r"]) + float(TOWED["band"]) + pad, "len": left, "until_in": left + float(TOWED["turn"]) * float(TOWED["turns"])}]
 	return []

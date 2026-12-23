@@ -79,6 +79,8 @@ shader_type canvas_item;
 uniform sampler2D ink : filter_nearest, repeat_disable;
 uniform int n = 0;
 uniform vec2 pts[48];
+// (his new fight: where a blow landed, dots of the world, how wide, how bright: he is lit there and nowhere else)
+uniform vec4 hit = vec4(0.0);
 varying vec2 world;
 varying vec4 tint;
 void vertex() {
@@ -103,6 +105,10 @@ void fragment() {
 		}
 	}
 	COLOR = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * tint;
+	if (hit.w > 0.0) {
+		float d = length((floor(world / 2.0) * 2.0 - hit.xy) * vec2(1.0, 1.3)) / hit.z;
+		COLOR.rgb = d < 0.55 ? mix(COLOR.rgb, vec3(1.0, 0.97, 0.9), hit.w) : (d < 1.0 ? COLOR.rgb * (1.0 + 0.8 * hit.w) : COLOR.rgb);
+	}
 }
 """
 	var m := ShaderMaterial.new()

@@ -5,6 +5,7 @@
 ##   `--sounds=<file>` what he is heard with, as a list
 extends "res://scripts/check_chained_anew.gd"
 
+const BF := preload("res://scripts/baked_figure.gd")
 const CF := preload("res://scripts/chained_fight.gd")
 
 ## [name, act, how free, seconds of its own clock, where the hero stands from the post (tiles), where he does]
@@ -20,6 +21,7 @@ const SHOTS := [
 ]
 var hits := 0
 var falls := 0
+var _shot := 0
 
 
 func run(main, hero, d: String) -> void:
@@ -152,6 +154,10 @@ func _hush(secs: float) -> void:
 
 func _go_at_it() -> void:
 	h.unhurt = true
+	var ears = null
+	if M._arg("soundlog") != "":
+		ears = preload("res://scripts/sfx_log.gd").put_on(M, func(): return Engine.get_process_frames())
+		ears.boss = boss
 	await _ready_him()
 	_spend()
 	var hand: String = M._arg("hand") if M._arg("hand") != "" else "knows"
@@ -173,6 +179,9 @@ func _go_at_it() -> void:
 	var whole: float = h.max_life + h.max_barrier
 	var last: float = h.life + h.barrier
 	var flasks := 0
+	var most := 0
+	var blank := 0
+	var late: int = BF.at_once
 	print("CHAINEDFIGHT FROM %d: his life %d, the hero's %d and %d" % [Engine.get_process_frames(), boss.life, h.life, h.max_barrier])
 	while t < secs and is_instance_valid(boss) and not boss.dead:
 		await M.get_tree().process_frame
@@ -185,21 +194,42 @@ func _go_at_it() -> void:
 			M.loot.drink()
 			flasks += 1
 			last = h.life + h.barrier
+		var mem := 0
+		for s in boss.art.sheets:
+			if s != null:
+				mem += s.get_width() * s.get_height()
+		if mem > most + 1500000 and mem > 26000000:
+			var what := {}
+			for g in boss.art._groups:
+				for i in boss.art._groups[g]:
+					if boss.art.sheets[i] != null:
+						var k: String = "%s:%s" % [g.get_slice(":", 0), boss.art._names.find_key(int(g.get_slice(":", 1)))]
+						what[k] = snappedf(boss.art.sheets[i].get_width() * boss.art.sheets[i].get_height() / 1e6, 0.1)
+			print("CHAINEDFIGHT   %.1f s, %s: %.1f MB held: %s" % [t, B.act["id"] if B.act != null else B.mode, mem / 1e6, what])
+		most = maxi(most, mem)
+		if boss._sprite.texture == null:
+			blank += 1
 		if not h.alive:
 			falls += 1
 			print("CHAINEDFIGHT   he fell at %.1f s" % t)
 			break
 		if M._arg("trace") == "1" and Engine.get_process_frames() % 30 == 0:
 			print("CHAINEDFIGHT   %.1f s: he %s %s, %.1f off; the post gave %d, wound %.1f, dark %.1f, away %.1f; lives %d, %d" % [t, B.act["id"] if B.act != null else B.mode, boss._list, h.world.distance_to(boss.world), B.given, B.wound, B.dark, B._away, boss.life, h.life])
+		if M._arg("frames") != "":
+			M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), _shot], 0.95)
+			_shot += 1
 		_steer = Vector2.ZERO
 		_hand(hand, M.get_process_delta_time())
 		guide._stick(_steer)
 	guide._stick(Vector2.ZERO)
 	h.auto_attack = false
 	h.auto_whirl = false
-	print("CHAINEDFIGHT DONE %s %s: %.1f s, %s; his life %d of %d; the hero %s, worst blow %.0f%%, flasks %d; used %s; struck %s" % [h.cls, hand, t, "HE IS DEAD" if boss.dead else ("FELL" if not h.alive else "time"), boss.life, life0, "alive" if h.alive else "dead", worst * 100.0, flasks, JSON.stringify(B.used), JSON.stringify(B.struck)])
+	print("CHAINEDFIGHT DONE %s %s: %.1f s, %s; his life %d of %d; the hero %s, worst blow %.0f%%, flasks %d; %.1f MB of his pictures held at most, %d waited for, %d frames without one; used %s; struck %s" % [h.cls, hand, t, "HE IS DEAD" if boss.dead else ("FELL" if not h.alive else "time"), boss.life, life0, "alive" if h.alive else "dead", worst * 100.0, flasks, most / 1e6, BF.at_once - late, blank, JSON.stringify(B.used), JSON.stringify(B.struck)])
 	if boss.dead:
-		await M._wait(6.6)
+		await M._wait(7.4)
+	if ears != null:
+		ears.write(M._arg("soundlog"))
+		print("CHAINEDFIGHT SOUNDS %d written" % ears.log.size())
 	if M._arg("sounds") != "":
 		var f := FileAccess.open(M._arg("sounds"), FileAccess.WRITE)
 		f.store_string(JSON.stringify(B.heard))
@@ -230,11 +260,13 @@ func _hand(hand: String, dt: float) -> void:
 	h.auto_attack = false
 	h.auto_whirl = false
 	var B = boss.h2
-	for d in B.dangers(boss):
+	for d in (B.dangers(boss) if hand != "beats" else []):
 		d["born"] = _clk
 		d["strike"] = _clk + float(d["len"])
 		d["until"] = _clk + float(d["until_in"])
 		d["act"] = B.act
+		# (a middling hand is not a machine: quick at one, late at the next)
+		d["react"] = 0.25 if hand == "knows" else randf_range(0.28, 0.72)
 		_warn.append(d)
 	_warn = _warn.filter(func(d): return _clk < float(d["until"]))
 	var p: Vector2 = h.world
@@ -242,10 +274,9 @@ func _hand(hand: String, dt: float) -> void:
 	var far := to.length()
 	h._turn(to.normalized())
 	var ranged: bool = not h.cls in ["warrior", "brawler"]
-	var react := 0.25 if hand == "knows" else 0.4
 	if hand in ["knows", "good", "shy"]:
 		for d in _warn:
-			if _clk < float(d["born"]) + react or not _inside(d, p):
+			if _clk < float(d["born"]) + float(d["react"]) or not _inside(d, p):
 				continue
 			var way := _out_of(d, p)
 			var left: float = float(d["strike"]) - _clk
@@ -259,8 +290,13 @@ func _hand(hand: String, dt: float) -> void:
 	var act = B.act
 	var id := str(act["id"]) if act != null else ""
 	var reach := 1.5 if not ranged else 4.6
+	if hand == "beats":
+		_beat(B, id, p, to, far)
+		return
 	if hand == "shy":
-		if far < 5.6:
+		if B.between(p, boss.world, 0.7) != null:
+			_go(to.orthogonal())
+		elif far < 5.6:
 			_go(_away(p))
 		elif far > 7.0:
 			_go(to)
@@ -273,6 +309,73 @@ func _hand(hand: String, dt: float) -> void:
 		_go(to)
 	h.auto_attack = far <= reach + 0.4
 	h.auto_whirl = h.auto_attack
+
+
+## THE CIRCLE AND THE SWEEP (`--hand=beats`): the run baited from a step outside; the sweep swiped over; the sweep caught on a column; the sweep that catches him.
+const BEATS := [["charge", 0], ["sweep", 0], ["charge", 0], ["sweep", 1], ["sweep", 2]]
+var _n := 0
+var _since := 0.0
+var _set := false
+var _col = null
+
+
+func _beat(B, id: String, p: Vector2, to: Vector2, far: float) -> void:
+	for k in B.cds.size():
+		B.cds[k] = 9.0
+	boss.life = maxf(boss.life, boss.max_life * 0.7)
+	if _n >= BEATS.size():
+		if id == "":
+			boss._cd = 9.0
+		if far > 1.5:
+			_go(to)
+		else:
+			h.auto_attack = true
+		return
+	var b: Array = BEATS[_n]
+	if not _set:
+		# (to his mark, he walking his circle the while)
+		boss._cd = 9.0
+		var a: float = [-0.42, -0.36, -1.15, -0.7, -0.4][_n]
+		var spot: Vector2 = B.post + Vector2.from_angle(a) * (B.reach() + 1.1)
+		if int(b[1]) == 1:
+			var best = null
+			for c in B.columns:
+				if int(c["hp"]) > 0 and (best == null or p.distance_to(c["at"]) < p.distance_to(best["at"])):
+					best = c
+			_col = best
+			spot = best["at"] + (best["at"] - B.post).normalized() * 1.5
+		if p.distance_to(spot) > (0.3 if int(b[1]) != 1 else 0.5):
+			_go(spot - p)
+		elif id == "":
+			_set = true
+			B._start(boss, b[0], h)
+		return
+	if id in ["sweep", "charge"]:
+		if id == "sweep" and int(b[1]) == 1:
+			var spot: Vector2 = _col["at"] + (_col["at"] - boss.world).normalized() * 1.4
+			if p.distance_to(spot) > 0.15:
+				_go(spot - p)
+		if id == "sweep" and int(b[1]) == 0 and B.act.has("now"):
+			var gap: float = float(B.act["s"]) * wrapf((p - boss.world).angle() - float(B.act["now"]), -PI, PI)
+			if gap > 0.0 and gap < 0.55 and _clk - _swipe_at > 2.0:
+				_swipe_at = _clk
+				h.auto_lunge = p - Vector2.from_angle(float(B.act["now"])).orthogonal() * float(B.act["s"]) * 3.0
+		return
+	# (what it left him open for)
+	_since += M.get_process_delta_time()
+	if id == "":
+		boss._cd = 9.0
+	if _since > [2.4, 1.2, 2.4, 1.9, 0.9][_n] and id in ["", "lash"]:
+		_n += 1
+		_since = 0.0
+		_set = false
+		return
+	if int(b[1]) == 2:
+		return
+	if far > 1.5:
+		_go(to)
+	else:
+		h.auto_attack = true
 
 
 func _inside(d: Dictionary, p: Vector2) -> bool:
