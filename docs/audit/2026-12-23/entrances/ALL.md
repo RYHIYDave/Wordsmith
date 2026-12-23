@@ -81,13 +81,14 @@ Turning one on is one line: `false` to `true`.
 ## The other checks
 
 - The pair cut short and their fight to its end, `--only=pairintro`: `PAIRINTRO: 8 checks, 0 wrong`.
-- NOBODY TOUCHES THE HERO, `--only=scenesafe`, on the ready commits: the Headsman, the Chained One, the Crier, the Carrion Queen `17 checks, 0 wrong`. The Cantor, the Princess and the Prince
+- NOBODY TOUCHES THE HERO, `--only=scenesafe`, on the commits made ready for the updates, not on this branch's own head: the Headsman, the Chained One, the Crier, the Carrion Queen `17 checks, 0 wrong`. The Cantor, the Princess and the Prince
   now and then `1 wrong`, never while a scene plays whole: with no scene, that nobody happened to hurt him in the short opening; cut short, that no arrow was in the air.
 - The other five heroes in the Prince's, Crier's, Cantor's and Princess's: 0 wrong, but the two corners above, mended since. The Cantor and the Carrion Queen in all four layings.
-- Unit tests of the entrances: all pass. `tests/crier.test.ts` and `tests/prince.test.ts` fail one line each, a list of who may read a painter which does not name the scenes': as before this joining.
+- Unit tests of the entrances: all pass. `tests/crier.test.ts` and `tests/prince.test.ts` fail one line each, a list of who may read a painter which does not name the scenes' painters; those came with the first joining. Not run on the base to prove it.
 - `tsc`: 30 errors, the same 30 as the live game.
 
 ## Not checked
 
-A real phone, its speed, the sound by ear, an exported build, other screens; the other layings and heroes of the scenes that are off, but where said; scenesafe on the eight. The King's and the Stag's
-`REAR` pictures ship with every build, switched off or not: all the scenes' pictures together are about 31 MB, 11 of them the Warden's.
+A real phone, its speed, the sound by ear, an exported build, other screens; the other layings and heroes of the scenes that are off, but where said; scenesafe on the eight. 
+
+A scene's pictures ship with every build of this branch, switched off or not: all of them together about 31 MB, 11 of them the Warden's.
