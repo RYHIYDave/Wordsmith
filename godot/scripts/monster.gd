@@ -2994,7 +2994,7 @@ func _altar_layout() -> void:
 			for b in placed:
 				if box.grow(k * 0.5).intersects(b.grow(k * 0.5)):
 					clear = false
-					# (never by nothing: two boxes just a dot apart, at a zoom that is no whole number, would keep it here for ever)
+					# (by one at the least: two that touch to the hair are, by rounding, one apart, and it was lifted by nothing for ever: the game stood still)
 					lift += maxf(1.0, ceilf((box.end.y - b.position.y) / k) + 1.0)
 					box = o._altar_box(lift)
 					break
@@ -3357,7 +3357,7 @@ func _names_layout() -> void:
 					continue
 				if box.grow(k * 0.5).intersects(b.grow(k * 0.5)):
 					clear = false
-					# (never by nothing: two boxes just a dot apart, at a zoom that is no whole number, would keep it here for ever)
+					# (by one at the least: two that touch to the hair are, by rounding, one apart, and it was lifted by nothing for ever: the game stood still)
 					lift += maxf(1.0, ceilf((box.end.y - b.position.y) / k) + 1.0)
 					box = o._room_box(lift)
 					break
