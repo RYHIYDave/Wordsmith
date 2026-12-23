@@ -127,7 +127,8 @@ func _dps(count: int, reach: float) -> float:
 			ms[k].world = _knot(at, k, count)
 			D._hold(ms[k])
 			if ms[k].life < was[k] - 1e5:
-				print("TINKDMG ODD at %.2f: one lost %.0f at a blow, state %s" % [t, was[k] - ms[k].life, ms[k].state])
+				# (the hall's own trap, a share of the life of what stands on it: not hers, given back)
+				ms[k].life = was[k]
 			was[k] = ms[k].life
 		if from < 0.0 and t >= 4.0:
 			from = _left(ms)
