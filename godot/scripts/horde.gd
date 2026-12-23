@@ -173,11 +173,11 @@ func _plan(depth: int, kind: String, rng: RandomNumberGenerator) -> void:
 		for k in range(maxi(a, int(mid - span)), mini(b, int(mid + span)) + 1, 2):
 			# (not on the way itself, which cuts corners: the most open place a few steps from it, with the fewest of the packs about)
 			var on := Vector2(way[k] % int(map.w) + 0.5, way[k] / int(map.w) + 0.5)
-			for q in 6:
-				var p := on + Vector2(rng.randi_range(-5, 5), rng.randi_range(-5, 5)) * (0.0 if q == 0 else 1.0)
+			for q in 10:
+				var p := on + Vector2(rng.randi_range(-8, 8), rng.randi_range(-8, 8)) * (0.0 if q == 0 else 1.0)
 				if not map.walkable(int(p.x), int(p.y)) or absi(_far[int(p.y) * int(map.w) + int(p.x)] - _far[way[k]]) > 14 or q > 0 and not mgr.sees(on, p):
 					continue
-				var open := _open(p) + rng.randf() * 6.0 - 3.0 * _packs(p)
+				var open := _open(p) + rng.randf() * 6.0 - 6.0 * _packs(p)
 				for c in crowds:
 					if p.distance_to(c["at"]) < 13.0:
 						open -= 200.0
@@ -202,6 +202,12 @@ func _open(p: Vector2) -> float:
 		for x in range(-6, 7):
 			if map.walkable(int(p.x) + x, int(p.y) + y):
 				c += 1.0
+	# (in the wood, the trees below a place on the screen stand before it: it wants open ground there)
+	if map.land != null:
+		for k in range(1, 8):
+			for x in [-1, 0, 1]:
+				if not map.walkable(int(p.x) + k + x, int(p.y) + k - x):
+					c -= 9.0
 	return c
 
 
@@ -599,6 +605,12 @@ func _bear(c: Dictionary, b: Dictionary, hero) -> bool:
 			var e := _edge(hero.world, float(c["mouths"][side]) + randf_range(-1.0, 1.0) * (0.2 + 0.12 * k) * (1.0 if str(c["shape"]) == "stream" else 2.6), 4.2, 13.0)
 			if not e.is_empty():
 				return one(c["kind"], e[0], c, "wood", e[1]) != null
+		# (none there: out from under any trees about, however far, the nearest first)
+		for hi in [13.0, 19.0]:
+			for k in 16:
+				var e := _edge(hero.world, float(c["mouths"][side]) + (k + randf()) * TAU / 16.0, 3.6, hi)
+				if not e.is_empty():
+					return one(c["kind"], e[0], c, "wood", e[1]) != null
 	var m = c["mouths"].get(side) if not wood else null
 	if m == null or mgr.sees(hero.world, m) or hero.world.distance_to(m) < 4.0:
 		m = mouth(c, side, hero)

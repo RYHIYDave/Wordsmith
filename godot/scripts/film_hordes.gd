@@ -68,6 +68,7 @@ func play(c: Dictionary, secs: float, after: float) -> void:
 	var swipe := 2.0
 	var hold := 0.0
 	var side := 1.0
+	var fire := 0.0
 	while t < secs and tail < after:
 		await frame()
 		t += 1.0 / 30.0
@@ -102,7 +103,7 @@ func play(c: Dictionary, secs: float, after: float) -> void:
 		var to: Vector2 = by.world - h.world
 		var l := to.length()
 		if melee:
-			if close >= 5 and hold <= -0.6:
+			if close >= 6 and hold <= -0.6:
 				hold = 1.5
 			hold -= 1.0 / 30.0
 			h.auto_whirl = hold > 0.0
@@ -118,6 +119,14 @@ func play(c: Dictionary, secs: float, after: float) -> void:
 				h.auto_lunge = h.world + (mid - h.world).normalized() * 3.2
 				swipe = 4.0
 		else:
+			# (he lets them come together, then strikes till that lot is down)
+			fire -= 1.0 / 30.0
+			if near(5.0).size() >= 13 or l < 1.5:
+				fire = 1.6
+			if fire <= 0.0 and t < secs - 5.0:
+				h.auto_whirl = false
+				walk((c["at"] - h.world).normalized() if h.world.distance_to(c["at"]) > 1.0 else Vector2.ZERO)
+				continue
 			var aim: Vector2 = (mid if foes.size() > 4 and l > 2.0 else by.world) - h.world
 			h._turn(aim.normalized())
 			h.auto_attack = true
@@ -185,18 +194,17 @@ func run(main, hero, _dir: String) -> void:
 	var want := _env("WS_CROWDS", "1 2" if mage else "0 1").split(" ", false)
 	for i in want:
 		var c: Dictionary = H.crowds[int(i)]
-		# (this crowd alone; and in the wood the packs right about it put away, so that the horde is what is seen)
+		# (this crowd alone; and the packs right about it put away, so that the horde is what is seen)
 		for o in H.crowds:
 			o["state"] = "wait" if is_same(o, c) else "done"
-		if mage:
-			for m in M._monsters.list.duplicate():
-				if is_instance_valid(m) and not m.boss and not m.rabble and m.world.distance_to(c["at"]) < 15.0:
-					M._monsters.take_off(m)
+		for m in M._monsters.list.duplicate():
+			if is_instance_valid(m) and not m.boss and m.world.distance_to(c["at"]) < 16.0:
+				M._monsters.take_off(m)
 		before(c, int(_env("WS_BACK", "9")))
 		H._figure(c["kind"])
 		await M._wait(3.5 if i == want[0] else 0.7)
 		cut(c["shape"])
-		await play(c, float(_env("WS_SECS", "24")), 1.8)
+		await play(c, float(_env("WS_SECS", "24").split(" ")[mini(want.find(i), _env("WS_SECS", "24").split(" ").size() - 1)]), 1.8)
 		cut_end(c["shape"])
 		print("HORDEFILM told ", H.told(), " life %.0f of %.0f" % [h.life, h.max_life])
 	print("HORDEFILM DONE")
