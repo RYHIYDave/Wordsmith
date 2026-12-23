@@ -257,6 +257,9 @@ func _frame() -> float:
 		_m.get_viewport().get_texture().get_image().save_jpg("%s/f%06d.jpg" % [_dir, Engine.get_frames_drawn()], 0.95)
 	else:
 		await _m.get_tree().process_frame
+	# (a new level reckons his life anew: the film's own, every frame)
+	if _m._arg("part") == "film":
+		_h.max_life = 1400.0
 	_h.life = maxf(_h.life, _h.max_life * 0.6)
 	return _m.get_process_delta_time()
 
@@ -310,9 +313,12 @@ func _to(at: Vector2, fight := true, most := 14.0) -> void:
 
 func _pack(at: Vector2, who: Array) -> void:
 	for w in who:
-		for m in _kinds(w[0]):
+		var L := _kinds(w[0])
+		L.sort_custom(func(a, b): return a.max_life < b.max_life)
+		for m in L:
 			if not m.boss and not m.has_meta("used"):
 				m.set_meta("used", true)
+				m.life = minf(m.life, 150.0)
 				m.world = at + Vector2(w[1], w[2])
 				m.face = (_h.world - m.world).normalized()
 				m.state = "sleep"
@@ -333,22 +339,29 @@ func _film() -> void:
 	await _to(Vector2(38.5, 126.5), false)
 	await _to(Vector2(38.5, 116.5), false)
 	_mark("cut")
-	_place_him(Vector2(27.5, 79.0))
-	_pack(Vector2(27.0, 72.0), [["order", 0, 0], ["kknight", 1.3, -1.2], ["order", -1.4, -1.6], ["order", 0.6, -3.0]])
+	_place_him(Vector2(27.5, 69.4))
 	await _for(0.7)
 	_mark("vigil")
-	await _to(Vector2(27.0, 66.0), true, 13.0)
+	await _to(Vector2(26.5, 65.5), false, 4.0)
+	await _for(2.2)
+	await _to(Vector2(27.5, 56.5), false, 6.0)
 	_mark("cut")
 	_place_him(Vector2(26.5, 99.0))
 	await _for(0.6)
 	_mark("walk")
-	await _to(Vector2(26.5, 88.0), false, 5.0)
+	await _to(Vector2(26.5, 87.0), false, 5.0)
 	_mark("cut")
 	_place_him(Vector2(27.5, 53.5))
-	_pack(Vector2(32.0, 49.0), [["order", 0, 0], ["order", 1.5, 1.3], ["kknight", -1.4, 1.6], ["order", 0.5, -2.4], ["kknight", 3.0, 2.0]])
+	_pack(Vector2(32.0, 49.0), [["footman", 0, 0], ["order", 1.5, 1.3], ["footman", -1.4, 1.6], ["order", 0.5, -2.4], ["footman", 3.0, 2.0]])
 	await _for(0.7)
 	_mark("fight")
 	await _to(Vector2(33.0, 50.0), true, 12.0)
+	_mark("cut")
+	_place_him(Vector2(56.5, 48.0))
+	_pack(Vector2(51.5, 47.5), [["order", 0, 0], ["footman", 1.5, 1.3], ["kknight", -2.4, 0.6], ["order", 0.5, -1.6]])
+	await _for(0.7)
+	_mark("fight2")
+	await _to(Vector2(49.5, 47.5), true, 11.0)
 	_mark("cut")
 	_place_him(Vector2(44.0, 47.5))
 	await _for(0.7)
@@ -362,6 +375,6 @@ func _film() -> void:
 		var boss: Array = _m._monsters.list.filter(func(m): return is_instance_valid(m) and m.boss)
 		if t > 3.0 and not boss.is_empty() and boss[0].cine == null and boss[0].state != "sleep" and not boss[0].waits:
 			break
-	await _to(Vector2(53.0, 28.0), true, 13.0)
+	await _to(Vector2(53.0, 28.0), true, 14.0)
 	_mark("end")
 	print("KEEP FILM DONE")
