@@ -4,7 +4,7 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 d, out = sys.argv[1:3]
 P = [('comb_0', 'THE COMB: a statue'), ('comb_1', 'full length, two frames later'), ('glass_0', 'LOOKING GLASS: her hand on it'), ('glass_1', 'she breaks into eight panes'),
-     ('glass_2', 'drawn through the frame'), ('out_1', 'out of the other: the panes fly together'), ('out_2', 'her face last'), ('reflect_0', 'REFLECTIONS: she calls them'),
+     ('glass_2', 'drawn through the frame'), ('out_0', 'out of the other: the panes fly together'), ('out_2', 'her face last'), ('reflect_0', 'REFLECTIONS: she calls them'),
      ('ring_24', 'THE RING: images comb in the LEFT hand'), ('shatter_1', 'SHATTER: every glass shows HIM'), ('shatter_2', 'the blow'), ('shatter_3', 'they go'),
      ('die_130', 'HER DEATH: the crack is at her crown'), ('die_195', 'from the top down'), ('die_220', 'her crown hangs'), ('die_360', 'and lies'),
      ('f_1', 'THE ENTRANCE: she is there, in the glass'), ('f_2', '"on the wall"'), ('f_3', 'out, and her glass with her'), ('f_4', 'she comes down')]
