@@ -248,11 +248,14 @@ void fragment() {
 			var edge := Color(q[2], q[3], 0.0, 1.0)
 			var deep := Color(q[2], q[3], 1.0, 1.0)
 			var S := Vector2(TILE)
-			if inn.size() >= 3 and not Geometry2D.triangulate_polygon(inn).is_empty():
-				var uv := PackedVector2Array()
-				for p in inn:
-					uv.append(p / S)
-				draw_colored_polygon(inn, deep, uv, made())
+			# (from its middle out: every one of her fields can be seen whole from there, and a corner's points that cross do no harm)
+			var mid := Vector2.ZERO
+			for p in inn:
+				mid += p / inn.size()
+			for i in inn.size():
+				var t := PackedVector2Array([mid, inn[i], inn[(i + 1) % inn.size()]])
+				if absf((t[1] - t[0]).cross(t[2] - t[0])) > 0.5:
+					draw_primitive(t, PackedColorArray([deep, deep, deep]), PackedVector2Array([t[0] / S, t[1] / S, t[2] / S]), made())
 			for i in rim.size():
 				var j := (i + 1) % rim.size()
 				for tri in [[rim[i], rim[j], inn[j], edge, edge, deep], [rim[i], inn[j], inn[i], edge, deep, deep]]:
@@ -277,7 +280,14 @@ static func warned(P, g: Pen, at: Callable, pts: Array, k: float, top: Array, th
 	var was := g.alpha
 	var n := 0
 	var lift := _sm((k - 0.80) / 0.20)
-	for shape in shapes:
+	for raw in shapes:
+		# (no two of its points on one spot: their corner has no way)
+		var shape := PackedVector2Array()
+		for q in raw:
+			if shape.is_empty() or (shape[-1].distance_to(q) > 0.06 and shape[0].distance_to(q) > 0.06):
+				shape.append(q)
+		if shape.size() < 3:
+			continue
 		# (its points half a tile in, along the middle of their corner)
 		var way := 1.0 if Geometry2D.is_polygon_clockwise(shape) else -1.0
 		var rim := PackedVector2Array()
