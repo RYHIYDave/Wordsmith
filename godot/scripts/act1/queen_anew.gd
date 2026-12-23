@@ -67,10 +67,10 @@ const ACTS := [
 
 
 ## Whether she may make act `a` now, besides today's rules. HER RAKE IS HER EVERYDAY BLOW, about half of all she does: never a third in a row, and one at least between two of the
-## others while he is near enough for it. The drop: on a hero in her reach, or on one who has kept more than 6 tiles off for 2 s (then at once).
+## others while he is near enough for it (and it can be made). The drop: on a hero in her reach, or on one who has kept more than 6 tiles off for 2 s (then at once).
 static func may(r, _m, a: Dictionary, dist: float) -> bool:
 	var kept_off: bool = float(r.a1.get("offT", 0.0)) >= 2.0
-	var due: bool = int(r.a1.get("rakes", 0)) < 1 and int(r.a1.get("others", 0)) > 0
+	var due: bool = int(r.a1.get("rakes", 0)) < 1 and int(r.a1.get("others", 0)) > 0 and r.cds.size() > 0 and float(r.cds[0]) <= 1.0
 	match str(a["id"]):
 		"queen:rake":
 			return int(r.a1.get("rakes", 0)) < 2
@@ -131,6 +131,9 @@ static func tick(r, m, dt: float, dist: float, hero) -> bool:
 		if m.life <= r.last_of(m):
 			return false
 		a1["roamT"] = float(a1.get("roamT", 1.0)) - dt
+		# (he keeps far off and her drop is ready: she stands and watches him, and it comes)
+		if dist > 6.0 and float(r.cds[2]) <= 0.0:
+			a1["roamT"] = maxf(float(a1["roamT"]), 0.1)
 		if float(a1["roamT"]) <= 0.0:
 			a1["roamT"] = randf_range(0.5, 1.0)
 			var to = _next_spot(r, m, hero, dist)

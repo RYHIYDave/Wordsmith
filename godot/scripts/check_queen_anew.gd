@@ -48,6 +48,8 @@ func run(main, hero, d: String) -> void:
 			await _sides()
 		"walkdrop":
 			await _walkdrop()
+		"far":
+			await _far()
 		_:
 			await _poses()
 
@@ -204,6 +206,38 @@ func _walkdrop() -> void:
 			await _roll(1.0 / 30.0, go, T > hit and boss.world.distance_to(h.world) <= 1.9)
 		await _roll(0.9 if k == 0 else 1.6, Vector2.ZERO)
 	print("CQFILM done, birds left %d, crushed by her %d" % [r._flock_alive(boss), int(r.a1.get("crushed", 0))])
+
+
+## He keeps far off: does she answer with her drop? (her moves by her own rules; he only runs from her) Prints CQFAR lines.
+func _far() -> void:
+	await _still()
+	h.unhurt = true
+	var E: Dictionary = QN.BG.of(M.map.depth)["area"]
+	var mid := Vector2(float(E["x"]), float(E["y"]))
+	_put(mid)
+	# (the furthest open ground from her that she sees)
+	var spot: Vector2 = h.world
+	for i in 48:
+		for k in range(12, 25):
+			var q: Vector2 = mid + Vector2.from_angle(i * TAU / 48.0) * k * 0.5
+			if M.map.walkable(floori(q.x), floori(q.y)) and M._monsters.sees(mid, q) and q.distance_to(mid) > spot.distance_to(mid):
+				spot = q
+	h.world = spot
+	h._place()
+	for k in boss.h2.cds.size():
+		# (her call and her Eclipse, which reach him anywhere, not yet ready)
+		boss.h2.cds[k] = 20.0 if k in [3, 4] else 0.0
+	boss._cd = 0.0
+	boss.h2.a1["offT"] = 0.0
+	var t := 0.0
+	var was = null
+	while t < 9.0:
+		if boss.h2.act != null and not is_same(was, boss.h2.act):
+			was = boss.h2.act
+			print("CQFAR %.2f s: %s begun, he %.1f tiles off, more than 6 for %.2f s" % [t, boss.h2.acts()[int(was["i"])]["id"], h.world.distance_to(boss.world), float(boss.h2.a1.get("offT", 0.0))])
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	print("CQFAR done, he stood %.1f tiles from the middle" % spot.distance_to(mid))
 
 
 ## So long filmed, he going `go`, striking her or not; she makes no move of her own.
