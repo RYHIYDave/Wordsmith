@@ -321,6 +321,7 @@ func _walk(film: bool) -> void:
 	var on := 0
 	var slow := 0.0
 	var pots := 0
+	var fills := 0
 	var fell := {}
 	var low := 1.0
 	var gone := {}
@@ -336,13 +337,14 @@ func _walk(film: bool) -> void:
 	if film:
 		M.loot.msgs.clear()
 	var falls := 0
+	# (kept from turn to turn: in the film a blow falls while the picture is saved)
+	var was: float = h.life + h.barrier
 	while t < secs and i < way.size():
 		if not h.alive:
 			falls += 1
 			print("SALTLAND he fell at %.0f s" % t)
 			if film:
 				break
-		var was: float = h.life
 		var a := Time.get_ticks_usec()
 		var dt := await _frame()
 		var took := (Time.get_ticks_usec() - a) / 1000.0
@@ -352,16 +354,18 @@ func _walk(film: bool) -> void:
 		n += 1
 		if M._inv != null and M._inv.visible:
 			M._inv.toggle()
-		if h.life < was:
-			most = maxf(most, (was - h.life) / h.max_life)
+		most = maxf(most, (was - h.life - h.barrier) / (h.max_life + h.max_barrier))
+		was = h.life + h.barrier
 		low = minf(low, h.life / h.max_life)
-		if h.life < h.max_life * 0.3 and film and M.loot.potions > 0:
-			h.life = h.max_life
-			M.loot.potions -= 1
+		# (his flask, the game's own; the walk that counts goes on with a full one when they are spent)
+		if h.life < h.max_life * 0.4 and M.loot.potions > 0:
+			M.loot.drink()
 			pots += 1
-		elif h.life < h.max_life * 0.3:
+			was = h.life + h.barrier
+		elif h.life < h.max_life * 0.3 and not film:
 			h.life = h.max_life
-			pots += 1
+			was = h.life + h.barrier
+			fills += 1
 		var target = null
 		var best := 99.0
 		var awake := 0
@@ -415,8 +419,12 @@ func _walk(film: bool) -> void:
 				h.auto_attack = true
 				var round_: int = L.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.world.distance_to(h.world) < 2.2).size()
 				h.auto_whirl = not mage and round_ >= 3 and fmod(swing, 3.5) < 1.6
-				go = Vector2.ZERO if not mage else -to * 0.4
-			else:
+				# (the ones who strike from afar go on as they do, and give way only to what is upon them)
+				if not mage:
+					go = Vector2.ZERO
+				elif best < 2.2:
+					go = -to
+			elif not mage:
 				go = to
 		if out != Vector2.ZERO:
 			go = out
@@ -431,5 +439,5 @@ func _walk(film: bool) -> void:
 			gone["n"] = int(gone.get("n", 0)) + 1
 			if is_instance_valid(m):
 				fell[m.kind] = int(fell.get(m.kind, 0)) + 1
-	print("SALTLAND %s walked %d s to stop %d of %d; %d of %d fallen %s; awake at once at most %d, living within 14 tiles at most %d; hardest blow %.0f%% of him, lowest life %d%%, flasks %d; caught on the salt %d, shells %d, called %d; pictures held at most %d MB; longest frame %d ms" % [
-		h.cls, int(t), i, way.size(), int(gone.get("n", 0)), start.size(), fell, worst, on, most * 100.0, int(low * 100.0), pots, int(L.used.get("salt_caught", 0)), int(L.used.get("salt_shell", 0)), int(L.used.get("salt_called", 0)), int(mem), int(slow)])
+	print("SALTLAND %s walked %d s to stop %d of %d; %d of %d fallen %s; awake at once at most %d, living within 14 tiles at most %d; hardest blow %.0f%% of him, lowest life %d%%, flasks %d, filled up %d times besides; caught on the salt %d, shells %d, called %d; pictures held at most %d MB; longest frame %d ms" % [
+		h.cls, int(t), i, way.size(), int(gone.get("n", 0)), start.size(), fell, worst, on, most * 100.0, int(low * 100.0), pots, fills, int(L.used.get("salt_caught", 0)), int(L.used.get("salt_shell", 0)), int(L.used.get("salt_called", 0)), int(mem), int(slow)])

@@ -31,8 +31,8 @@ const OWN := {
 	"canyon_bat": {"name": "Brown Bat", "radius": 0.26, "speed": 5.4, "size": "small"},
 	"canyon_vulture": {"name": "Dust Vulture", "radius": 0.3, "speed": 3.4, "size": "small"},
 	"canyon_snake": {"name": "Sand Snake", "radius": 0.28, "speed": 2.4, "size": "small"},
-	"salt_worm": {"name": "Salt Worm's Young", "radius": 0.3, "speed": 3.9, "size": "small", "element": "phys"},
-	"salt_crab": {"name": "Salt Crab", "radius": 0.42, "speed": 3.5, "size": "small", "element": "phys"},
+	"salt_worm": {"name": "Salt Worm's Young", "radius": 0.42, "speed": 3.9, "size": "small", "element": "phys"},
+	"salt_crab": {"name": "Salt Crab", "radius": 0.56, "speed": 3.5, "size": "small", "element": "phys"},
 	"salt_cultist": {"name": "Worm Cultist", "radius": 0.32, "speed": 1.9, "size": "small", "element": "phys"},
 	"canyon_golem": {"name": "Sandstone Golem", "radius": 0.8, "speed": 0.8, "size": "large"},
 }
