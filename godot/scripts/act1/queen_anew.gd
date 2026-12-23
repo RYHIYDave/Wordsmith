@@ -559,24 +559,39 @@ static func cry(c: CanvasItem, k: float, far: float, seed: int, at := Vector2.ZE
 	if k <= 0.0 or k >= 1.0:
 		return
 	var r := far * (0.14 + 0.86 * sqrt(k))
-	var a := 0.0
+	var a := GP.hash(3, 1, seed)
+	var end := a + TAU
 	var i := 0
-	while a < TAU:
+	while a < end:
 		var h := GP.hash(i, 1, seed)
 		var h2 := GP.hash(i, 2, seed)
-		var wide := 0.1 + 0.26 * h
-		if h2 > 0.3 + 0.5 * k:
-			var rr := r * (0.9 + 0.2 * h2)
-			var deep := (10.0 + 26.0 * h) * (1.0 - 0.55 * k)
-			for lay in 2:
-				var col: Color = HOT[clampi(4 - lay * 2 - int(k * 3.0), 0, 4)]
-				var d := deep * (1.0 - 0.45 * (1 - lay))
-				var u := func(b: float, q: float) -> Vector2: return at + Vector2(cos(b) * q * 1.15, sin(b) * q * 0.58)
-				var tip: Vector2 = u.call(a + wide * (0.4 + 0.3 * h2), rr + 7.0)
-				_quad(c, u.call(a, rr - d * 0.5), tip, u.call(a + wide * 0.55, rr - d), u.call(a + wide * 0.2, rr - d * 0.7), Color(col, 0.9))
-				_quad(c, tip, u.call(a + wide, rr - d * 0.35), u.call(a + wide * 0.75, rr - d * 0.6), u.call(a + wide * 0.55, rr - d), Color(col, 0.9))
-		a += wide + 0.06 + 0.12 * h2
+		var wide := 0.3 + 0.55 * h
+		if h2 > 0.12 + 0.6 * k:
+			_sheet(c, at, a, wide, r * (0.93 + 0.12 * h2), (12.0 + 24.0 * h2) * (1.0 - 0.6 * k), k, seed + i * 7)
+		a += wide * 0.9 + 0.08 + 0.2 * h2
 		i += 1
+
+
+## One low sheet of fire along the arc from `a`, `wide` of it, `high` at its middle: hot at its foot, its top torn into tongues that lean outward and flicker.
+static func _sheet(c: CanvasItem, at: Vector2, a: float, wide: float, r: float, high: float, k: float, seed: int) -> void:
+	var n := maxi(5, roundi(wide * r / 9.0))
+	var flick := floori(k * 9.0)
+	for lay in 3:
+		var tall: float = [1.0, 0.62, 0.3][lay]
+		var col: Color = [HOT[1], HOT[2], HOT[4] if k < 0.35 else HOT[3]][lay]
+		var last := Vector2.ZERO
+		var last_top := Vector2.ZERO
+		for j in n + 1:
+			var u := float(j) / n
+			var b := a + wide * u
+			var foot := at + Vector2(cos(b) * r * 1.15, sin(b) * r * 0.58)
+			var tongue := 0.35 + 0.65 * GP.hash(j, flick, seed) if j % 2 == 1 else 0.3
+			var up := high * tall * sin(PI * u) * tongue
+			var tip := foot + Vector2(cos(b) * up * 0.45, sin(b) * up * 0.2 - up)
+			if j > 0:
+				_quad(c, last, foot, tip, last_top, Color(col, 0.95 - 0.35 * k))
+			last = foot
+			last_top = tip
 
 
 ## HER FEATHERS AND HER FIRE, over the figures.

@@ -193,6 +193,8 @@ func _fight() -> void:
 		boss.life = boss.max_life * float(M._arg("life"))
 	var t := 0.0
 	var held := 0
+	var sum_held := 0.0
+	var frames := 0
 	var most := 0.0
 	var drunk := 0
 	var last_life: float = h.life
@@ -207,6 +209,8 @@ func _fight() -> void:
 				if s != null:
 					now += s.get_width() * s.get_height()
 		held = maxi(held, now)
+		sum_held += now / 1e6
+		frames += 1
 		most = maxf(most, (last_life - h.life) / h.max_life)
 		last_life = h.life
 		if boss.h2.act != null:
@@ -219,8 +223,8 @@ func _fight() -> void:
 		_play(M._arg("hand") if M._arg("hand") != "" else "middling")
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
-	print("CQFIGHT %s %s %.1f s: %s; her life %d%%; the greatest blow %d%%; flasks %d; moves %s; the most of her pictures held %.1f MB" % [h.cls if h.get("cls") != null else M._arg("cls"), M._arg("hand"), t, "SHE IS DEAD" if boss.dead else "HE FELL" if not h.alive else "time",
-		roundi(100.0 * boss.life / boss.max_life), roundi(100 * most), drunk, seen.keys(), held / 1e6])
+	print("CQFIGHT %s %s %.1f s: %s; her life %d%%; the greatest blow %d%%; flasks %d; moves %s; the most of her pictures held %.1f MB, mostly %.1f" % [h.cls if h.get("cls") != null else M._arg("cls"), M._arg("hand"), t, "SHE IS DEAD" if boss.dead else "HE FELL" if not h.alive else "time",
+		roundi(100.0 * boss.life / boss.max_life), roundi(100 * most), drunk, seen.keys(), held / 1e6, sum_held / maxi(1, frames)])
 	var u := 0.0
 	while u < 5.6:
 		# (for a film: what she drops lies over her death, and is held back)
