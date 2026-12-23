@@ -47,6 +47,8 @@ const TALENTS := {
 	},
 	"ranger": {
 		"snipe": "Volley becomes Snipe: HOLD to draw, up to 1.5 seconds. Snipe pierces all enemies and knocks them back. Deals 72% to 312% damage, the longer you draw. Fully drawn: 230% wider, 70% faster, knocks back 1.4 tiles.",
+		# (his bow and traps, heroes/ranger_bow.gd: the 100% is of the arrow's own hit, which is 130% on Shot's card here)
+		"barbedarrows": "Arrows stick in the enemies they hit. The 3rd arrow in an enemy rips all 3 out, hitting enemies within 2 tiles for 100% of attack damage.",
 		"splitshot": "An arrow that kills splits into 3 arrows that fly on 6 tiles for 100% of attack damage.",
 	},
 	"mage": {

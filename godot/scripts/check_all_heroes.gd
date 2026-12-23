@@ -3,17 +3,22 @@
 ##   --part=saves --out=<file>   those read back with the switches on, then off again: every point, word, piece and coin still his; told once
 ##   --part=play --cls= --floors=1,8,15 --secs=60   the hero played by the game's own player (check_autorun.gd), his swipe among his
 ##                               moves; first his cards read (none empty) and each of his moves pressed (each does something)
-##   --part=frames --out=<file>  300 frames on floors 2, 6 and 12, a line each: where he and every monster is, and the picture's own sum
+##   --part=frames --out=<file>  300 frames on floors 2, 6 and 12, a line each: where he and every monster is, and the picture, small (none without a screen)
 extends "res://scripts/check_autorun.gd"
 
 const Save := preload("res://scripts/save.gd")
 const HAD := {
 	"warrior": ["greatsword"],
 	"ranger": ["fleet", "windrunner", "wildcompanion", "rally", "keeneye", "venom", "huntcompanion"],
-	"mage": ["kindling", "flamewarp"],
+	"mage": ["kindling"],
 	"warlock": ["branded"],
 	"tinkerer": ["bombsaway", "clustervials", "contraptions", "teslafence", "tar", "fortune"],
 	"brawler": ["vstiffjab", "vviperjab"],
+}
+## (taken first, so that what is new in a tree is among his: where one is not in it, it is passed by)
+const FIRST := {
+	"ranger": ["keeneye", "venom", "barbedarrows", "fleet", "windrunner", "leapingtraps", "trapshot"],
+	"tinkerer": ["bombsaway", "clustervials", "contraptions", "teslafence", "fortune", "cointoss"],
 }
 const WEARS := {"ranger": ["packcollar"], "tinkerer": ["stickywrench", "foremanswrench", "companyscrip", "towline", "secondwhistle"]}
 ## Words that name what is gone, by the switch that takes it away.
@@ -83,7 +88,7 @@ func _write() -> void:
 	f.store_string(JSON.stringify(out))
 
 
-func _set(on: bool) -> void:
+func _switches(on: bool) -> void:
 	preload("res://scripts/cards_true.gd").CARDS_TRUE = on
 	preload("res://scripts/heroes/ranger_bow.gd").RANGER_BOW_TRAPS = on
 	preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS = on
@@ -128,12 +133,13 @@ func _saves() -> void:
 	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(M._arg("out")))
 	for c in all:
 		var was: Dictionary = all[c]
-		_set(false)
+		_switches(false)
 		var n0 := _read(was)
 		var same := _kept(Save.run_of(M))
-		var differ: Array = was.keys().filter(func(k): return JSON.stringify(was[k]) != JSON.stringify(same.get(k)))
+		# (`visit`: the dice of the place this start of the game stands in, nothing of his)
+		var differ: Array = was.keys().filter(func(k): return k != "visit" and JSON.stringify(was[k]) != JSON.stringify(same.get(k)))
 		_line(n0.is_empty() and differ.is_empty() and same.size() == was.size(), "%s, all off: read and written again, the save is the same key for key (%s), nothing told" % [c, differ])
-		_set(true)
+		_switches(true)
 		var n1 := _read(was)
 		var on := _kept(Save.run_of(M))
 		var gone: Array = (was["talents"] as Array).filter(func(x): return not h.talents.has(x))
@@ -147,7 +153,7 @@ func _saves() -> void:
 		on = _kept(Save.run_of(M))
 		var took: Array = h.talents.duplicate()
 		_line(_read(on).is_empty() and h.talents.size() == took.size(), "%s, all on, his points spent on %d talents: saved and read back whole" % [c, took.size()])
-		_set(false)
+		_switches(false)
 		var n3 := _read(on)
 		var off := _kept(Save.run_of(M))
 		var lost: Array = took.filter(func(x): return not h.talents.has(x))
@@ -156,6 +162,9 @@ func _saves() -> void:
 
 
 func _fill(c: String, level: int) -> void:
+	for id in FIRST.get(c, []):
+		if Talents.take_problem(c, level, h.talents, id) == "":
+			h.talents.append(id)
 	for p in 12:
 		for t in Talents.tree(c)["talents"]:
 			if Talents.take_problem(c, level, h.talents, t["id"]) == "":
@@ -265,7 +274,9 @@ func _cards(c: String) -> void:
 
 func _frames300() -> void:
 	var out := PackedStringArray()
-	for fl in [2, 6, 12]:
+	var drawn: bool = DisplayServer.get_name() != "headless"
+	for fs in (str(M._arg("floors")) if M._arg("floors") != "" else "2,6,12").split(","):
+		var fl := int(fs)
 		for k in ["visit_seed", "royal_seed", "chained_seed", "bells_seed"]:
 			if k in M:
 				M.set(k, 77)
@@ -274,13 +285,22 @@ func _frames300() -> void:
 		await M.go_to("floor%d" % fl, "down")
 		seed(7)
 		for q in 300:
-			await RenderingServer.frame_post_draw
+			if drawn:
+				await RenderingServer.frame_post_draw
+			else:
+				await M.get_tree().process_frame
 			var s := PackedStringArray([str(h.world), str(h.life)])
 			for m in M._monsters.list:
 				if is_instance_valid(m):
 					s.append("%s %s %s" % [m.kind, m.world, m.life])
-			var img: Image = M.get_viewport().get_texture().get_image()
-			out.append("floor %d frame %d game %s picture %s" % [fl, q, "|".join(s).md5_text(), str(hash(img.get_data()))])
+			# (the picture, small: 48 by 27, so that how far two runs differ can be read)
+			var pic := "-"
+			if drawn:
+				var img: Image = M.get_viewport().get_texture().get_image()
+				img.convert(Image.FORMAT_RGB8)
+				img.resize(48, 27, Image.INTERPOLATE_BILINEAR)
+				pic = img.get_data().hex_encode()
+			out.append("floor %d frame %d game %s picture %s" % [fl, q, "|".join(s).md5_text(), pic])
 			h.auto_dir = Vector2.RIGHT.rotated(q * 0.02)
 			h.auto_attack = q % 60 < 30
 			h.auto_whirl = q % 100 > 80

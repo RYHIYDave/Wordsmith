@@ -1269,13 +1269,13 @@ func _moves_turrets() -> void:
 	await _lay([[4.0, 0.0]], [])
 	await _tap(_at(4.0))
 	await _run(4.0)
-	_row("contraption", "for (\\d+)% damage where it lands", _pa(_nth(0), "int"), "%", "as it lands")
-	_row("contraption", "7 tiles for (\\d+)% damage", _pa(_nth(0, 1), "int"), "%", "a bomb")
+	_row("contraption", "for (\\d+)% damage where it lands", _pc(_nth(0)), "%", "as it lands")
+	_row("contraption", "7 tiles for (\\d+)% damage", _pc(_nth(0, 1)), "%", "a bomb")
 	K.vials.clear()
 	_fresh()
 	K._blow_turret(K.contraptions[0])
 	await _run(0.1)
-	_row("contraption", "2.3 tiles for (\\d+)% damage", _pa(_nth(0), "int"), "%", "it blows up")
+	_row("contraption", "2.3 tiles for (\\d+)% damage", _pc(_nth(0)), "%", "it blows up")
 	if h.move_open(1):
 		await _lay([[4.0, 0.0]], [])
 		await _hold_it(_at(4.0))
@@ -1298,17 +1298,23 @@ func _tree_turrets() -> void:
 	for q in [2.0, -2.0]:
 		K.contraptions.append({"x": _at(3.0, q).x, "y": _at(3.0, q).y, "x0": 0.0, "y0": 0.0, "t": 2.0, "next": 1e9, "shot_age": 9.0, "fx": 1.0, "fy": 0.0, "broke": -1.0, "echo": 0.0, "woke": true, "skill": 0, "frac": 1.0, "id": 91 + int(q)})
 	await _run(3.0)
-	_row("t:teslafence", "for (\\d+)% damage", _pa(_nth(0), "int"), "%", "a strike")
+	_row("t:teslafence", "for (\\d+)% damage", _pc(_nth(0)), "%", "a strike")
 	M.loot.gold = 1000
 	await _lay([[4.0, 0.0]], ["cointoss"])
 	await _tap(_at(4.0))
 	await _run(0.5)
+	# (its coins fly eight ways from a turn of the dice: seven stand all round it)
+	var o := Vector2(K.contraptions[0]["x"], K.contraptions[0]["y"])
+	for q in 7:
+		_put(pack[q], o + Vector2(cos(q * TAU / 7.0), sin(q * TAU / 7.0)) * 1.4)
 	K.vials.clear()
 	_fresh()
 	K._blow_turret(K.contraptions[0])
 	await _run(0.8)
-	var got := _of(0, false)
-	_row("t:cointoss", "for (\\d+)% damage", _pa(got.min() if got.size() > 1 else 0.0, "int"), "%", "a coin")
+	var got: Array = []
+	for q in 7:
+		got.append_array(_of(q, false))
+	_row("t:cointoss", "for (\\d+)% damage", _pc(got.min() if got.size() > 1 else 0.0), "%", "a coin")
 	M.loot.gold = 0
 	await _lay([[4.0, 0.0]], ["gunarm"])
 	await _hold_it(_at(4.0))
@@ -1331,12 +1337,16 @@ func _moves_demon() -> void:
 		await _lay([[1.6, 0.0]], [])
 		pack[0].burn_t = 1.5
 		pack[0].burn_dps = 0.001
-		K._use_skill(1, _at(1.6))
+		h._turn(way)
+		var u1: int = h.uses[1]
+		h.auto_whirl = true
 		each_frame = func() -> void:
 			pack[0].burn_dps = 0.001
 			pack[0].burn_t = 1.5
-		await _run(1.2)
+		await _run(4.0, func(): return h.uses[1] > u1)
+		await _run(0.3)
 		each_frame = Callable()
+		print("CARDSTRUE NOTE dmdamning: %s, uses %d, windup %s, roar %.1f, fuel %d, charges %s, mana %.0f of %.0f" % [ev, h.uses[1], K.windup, K.roar_t, K._fuel().size(), K.charges, h.mana, h.mana_to_begin(1)])
 		_row("dmdamning", "takes (\\d+)% damage", _pc(_of(0, false).max() if not _of(0, false).is_empty() else 0.0), "%", "its blow")
 	if h.move_open(2):
 		await _lay([[3.0, 0.0], [6.0, 1.2]], [])
