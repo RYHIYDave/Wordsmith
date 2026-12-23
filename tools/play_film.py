@@ -17,7 +17,7 @@ if what in ('play', 'try'):  # (try: without a screen or pictures, quickly: how 
     open(f'{u}/owned.cfg', 'w').write('[owned]\n\nclasses=["warlock", "tinkerer", "brawler"]\n')
     now = 20810 * 86400 + 8 * 3600 + (int(os.environ.get('DAY', '5')) - 1) * 86400
     seen = ['xvfb-run', '-a', 'godot', '--rendering-driver', 'opengl3', '--write-movie', f'{D}/sound.avi'] if what == 'play' else ['godot', '--headless']
-    subprocess.run(['timeout', '3000'] + seen + ['--path', f'{ROOT}/godot', '--fixed-fps', '30', '--',
+    subprocess.run(['timeout', '5400'] + seen + ['--path', f'{ROOT}/godot', '--fixed-fps', '30', '--',
         '--only=playfilm', '--run=1', '--splash=0', '--phone=1266x585', '--touch=1', '--shop=fake', '--ad=fake', '--whirl1=1', f'--now={now}', f'--shots={D}',
         '--warrioranew=1', '--rangeranew=1', '--mageanew=1', '--heroglowbehind=1', '--demonhero=1', '--tinkturrets=1', '--cardstrue=1', '--talentstrue=1', '--truehand=1'],
         stdout=open(f'{D}/log.txt', 'w'), stderr=subprocess.STDOUT, env={**os.environ, 'XDG_DATA_HOME': x})
