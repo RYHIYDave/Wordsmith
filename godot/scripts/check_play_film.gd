@@ -49,7 +49,9 @@ func _watch() -> void:
 		return
 	var b = _the_boss()
 	var w = M.home_way
-	if over != null and over.in_scene():
+	if not h.alive:
+		_mark("fallen_%s" % R.state)
+	elif over != null and over.in_scene():
 		_mark("scene")
 	elif w != null and is_instance_valid(w) and w.state != "" and (b == null or w.open()):
 		_mark("way_%s" % w.state)
@@ -90,7 +92,7 @@ func go(main, hero, d: String) -> void:
 	over = Until.new()
 	over.film = self
 	RenderingServer.frame_post_draw.connect(_keep)
-	rec = true
+	rec = DisplayServer.get_name() != "headless"
 	if M._touch != null:
 		M._touch.set_process(false)
 		M._touch.set_physics_process(false)
@@ -128,6 +130,9 @@ func _stage0() -> void:
 	over.t0 = Engine.get_frames_drawn() / 30.0
 	var got: Dictionary = await race(M, h)
 	print("PLAYFILM RACE %s" % got)
+	if not rec and M._arg("whole") != "1":
+		M.get_tree().quit()
+		return
 	await _go(6.0, func() -> bool: return M.is_home(M.place) and not M._going and h.scene_pace == 0.0)
 	_mark("home")
 	await _go(2.5)
