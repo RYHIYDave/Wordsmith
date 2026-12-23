@@ -39,7 +39,7 @@ if (arg('worker')) {
       // (what he gives off: the furnace in his trumpet; game pixels from the picture's corner)
       const L: unknown[] = [], r2 = (v: number): number => Math.round(v * 50) / 100;
       const gives = (q: readonly [number, number, number], r: number, color: string, a: number): void => { const [gx, gy] = p.at(q); L.push({ x: r2(gx - x0), y: r2(gy - y0), r: Math.round(r * 10) / 10, color, a: Math.round(a * 100) / 100 }); };
-      if (fr.x.burn > 0.04) { const q = rimOf(fr.x); gives([q[0] - fr.x.way[0] * 6, q[1] - fr.x.way[1] * 6, q[2] - fr.x.way[2] * 6], 7 + 9 * fr.x.burn, '#ff5a86', 0.12 + 0.2 * Math.min(1, fr.x.burn)); }
+      if (fr.x.burn > 0.04) { const q = rimOf(fr.x); gives([q[0] - fr.x.way[0] * 6, q[1] - fr.x.way[1] * 6, q[2] - fr.x.way[2] * 6], 6 + 5 * fr.x.burn, '#ff5a86', 0.07 + 0.07 * Math.min(1, fr.x.burn)); }
       metas.push({ list, i, w, h, ax: p.ax - x0, ay: p.ay - y0, at, lights: L });
       bufs.push(b);
       at += b.length;

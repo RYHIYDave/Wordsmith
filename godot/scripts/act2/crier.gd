@@ -281,6 +281,9 @@ func died(m) -> void:
 	for p in m.mgr.perils.list:
 		if p.get("kind") == "a1" and str(p.get("a1", "")).begins_with("crier:") and p.get("src") == m:
 			p["dur"] = minf(float(p["dur"]), float(p["t"]))
+	# (HE PAINTED ANEW, off: the Hush going up out of him: crier_anew_marks.gd _pours)
+	if m.art != null and m.art.name == "crier_anew":
+		peril(m, "crier:pours", m.world, {"hit": 0.0, "dur": 3.6, "dmg": 0.0})
 
 
 ## render/act1_fx/crier.ts sprite: struck as he marches, he marches on (his flinch a standing one).

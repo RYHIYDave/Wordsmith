@@ -135,6 +135,13 @@ static func apply(node: CanvasItem, pts: PackedVector2Array) -> void:
 		if node.material is ShaderMaterial and node.material.shader == shader():
 			node.material.set_shader_parameter("n", 0)
 		return
+	# (one whose own shader leaves it out itself, by the same numbers: crier_anew.gd ink)
+	if node.material is ShaderMaterial and node.material.has_meta("clips"):
+		var most := pts.duplicate()
+		most.resize(48)
+		node.material.set_shader_parameter("pts", most)
+		node.material.set_shader_parameter("n", mini(pts.size() / 6, 8))
+		return
 	if not (node.material is ShaderMaterial and node.material.shader == shader()):
 		var m := ShaderMaterial.new()
 		m.shader = shader()

@@ -1536,6 +1536,9 @@ func _ready() -> void:
 	# (BOSS INTROS ON A RETRY, off at his word: `--bossintrosretry=1` plays a boss's entrance whole on the game's own retry: boss_cine.gd)
 	if _arg("bossintrosretry") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS_ON_RETRY = _arg("bossintrosretry") == "1"
+	# (THE CRIER PAINTED ANEW, off: `--crieranew=1`: crier_anew.gd CRIER_ANEW)
+	if _arg("crieranew") != "":
+		preload("res://scripts/crier_anew.gd").CRIER_ANEW = _arg("crieranew") == "1"
 	# (THE CRIER'S ENTRANCE, off till his yes: `--crierintro=1`: boss_cines/crier.gd)
 	if _arg("crierintro") != "":
 		load("res://scripts/boss_cines/crier.gd").CRIER_INTRO = _arg("crierintro") == "1"
@@ -6572,6 +6575,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE KNIGHT ASLEEP IN THE KNIGHT-CAPTAIN: --only=captainknight, check_captain_knight.gd)
 	if _arg("only") == "captainknight":
 		await preload("res://scripts/check_captain_knight.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE CRIER PAINTED ANEW, his moves pictured and fought: check_crier_anew.gd)
+	if _arg("only") == "crieranew":
+		await load("res://scripts/check_crier_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (PICTURES CUT OFF AT THEIR OWN EDGE, as the phone shows them: --only=cutpictures --bosskind=<kind>, check_cut_pictures.gd)

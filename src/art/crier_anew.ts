@@ -178,18 +178,18 @@ export function solidOf(fr: CnFrame): { b: Solid7 } {
   const b = new Solid7();
   b.fire = WARM;
   // (the wet: the lowest of his coat black with it, its edge uneven, a cold light on it)
-  const wool = b.stuff({ ramp: WOOL, gain: 1.45, lift: -0.02, whole: 4 });
+  const wool = b.stuff({ ramp: WOOL, gain: 1.45, lift: 0.05, whole: 4 });
   const wet = (u: number, v: number, tone: number): number => { const e = 0.76 + 0.1 * hash(Math.floor(v * 17), 4, 9) - 0.07 * hash(Math.floor(v * 7), 2, 9); return u > e + 0.09 ? (tone >= 5 ? -1 : -tone + (tone >= 4 ? 2 : 0)) : u > e ? -2 : 0; };
-  const skirtM = b.stuff({ ramp: WOOL, gain: 1.45, lift: -0.02, whole: 3, paint: wet });
+  const skirtM = b.stuff({ ramp: WOOL, gain: 1.45, lift: 0.05, whole: 3, paint: wet });
   const lining = b.stuff({ ramp: WOOL, gain: 1.0, lift: -0.24 });
   const cuffM = b.stuff({ ramp: WOOL, gain: 1.4, lift: -0.2, whole: 3 });
-  const cream = b.stuff({ ramp: CREAM, gain: 1.4, lift: 0.04, whole: 3, bold: 1.2 });
-  const vest = b.stuff({ ramp: VEST, gain: 1.45, lift: 0.0, whole: 3 });
+  const cream = b.stuff({ ramp: CREAM, gain: 1.4, lift: 0.08, whole: 3, bold: 1.2 });
+  const vest = b.stuff({ ramp: VEST, gain: 1.45, lift: 0.07, whole: 3 });
   const felt = b.stuff({ ramp: FELT, gain: 1.35, lift: -0.08, whole: 4 });
   const braid = b.stuff({ ramp: CREAM, gain: 1.4, lift: 0.0, bold: 1.8 });
   const plume = b.stuff({ ramp: CREAM, gain: 1.3, lift: 0.1, least: 1, bold: 1.7 });
   const boot = b.stuff({ ramp: BOOT, gain: 1.5, lift: -0.08, gloss: 0.9, shine: 1, whole: 3 });
-  const breech = b.stuff({ ramp: BREECH, gain: 1.4, lift: -0.08, whole: 3 });
+  const breech = b.stuff({ ramp: BREECH, gain: 1.4, lift: -0.02, whole: 3 });
   const skin = b.stuff({ ramp: SKIN, gain: 1.35, lift: 0.22 - 0.12 * x.red, least: 2, whole: 2, bold: 1.1, paint: (_u, _v, t) => (x.red > 0.45 && t > 1 ? -1 : 0), takes: 0.7 });
   const hair = b.stuff({ ramp: HAIR, gain: 1.4, lift: 0.12, least: 1, bold: 1.5, whole: 2, takes: 0.7 });
   const glove = b.stuff({ ramp: GLOVE, gain: 1.4, lift: 0.06, bold: 1.4 });

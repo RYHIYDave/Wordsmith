@@ -1,6 +1,6 @@
 // THE CRIER'S STILLS, one dot to a dot, for tools/crier_anew_sheet.py:  npx tsx tools/crier_anew_sheet.ts <out dir>
-// today.png and new.png: standing, eight sides, cells of 170 by 180, his floor point at (85, 148); flat.png: rows of his outline in one colour, standing,
-// marching, the shout and the call, cells of 300 by 230, his floor point at (150, 176).
+// today.png and new.png: standing, eight sides, cells of 200 by 180, his floor point at (112, 148); flat.png: rows of his outline in one colour, standing,
+// marching, the shout and the call, cells of 340 by 290, his floor point at (170, 232).
 import { writeFileSync } from 'node:fs';
 import { CN_CANVAS as C, paintCn } from '../src/art/crier_anew';
 import { CN_MOVES, frameOf } from '../src/art/crier_anew_moves';
@@ -29,6 +29,6 @@ const sheet = (name: string, rows: Pic[][], W: number, H: number, FX: number, FY
   writeFileSync(`${process.argv[2]}/${name}.png`, encodePng(W * n, H * rows.length, o));
 };
 const now = (l: string, i: number, v: (typeof ROUND)[number]): Pic => ({ d: paintCn(frameOf(CN_MOVES[l], i), EIGHT_VIEW[v]).px.d, w: C.w, ax: C.ax, ay: C.ay });
-sheet('new', [ROUND.map((v) => now('idle', 0, v))], 170, 180, 85, 148, false);
-sheet('today', [ROUND.map((v) => ({ d: paintMobOn(crierActionMob(), 'stand', 0, stage(EIGHT_VIEW[v], A.ax, A.ay, A)).px.d, w: A.w, ax: A.ax, ay: A.ay }))], 170, 180, 85, 148, false);
-sheet('flat', [ROUND.map((v) => now('idle', 0, v)), ROUND.map((v) => now('walk', 2, v)), ROUND.map((v) => now('shout', 52, v)), ROUND.map((v) => now('crowd', 48, v))], 300, 230, 150, 176, true);
+sheet('new', [ROUND.map((v) => now('idle', 0, v))], 200, 180, 112, 148, false);
+sheet('today', [ROUND.map((v) => ({ d: paintMobOn(crierActionMob(), 'stand', 0, stage(EIGHT_VIEW[v], A.ax, A.ay, A)).px.d, w: A.w, ax: A.ax, ay: A.ay }))], 200, 180, 112, 148, false);
+sheet('flat', [ROUND.map((v) => now('idle', 0, v)), ROUND.map((v) => now('walk', 2, v)), ROUND.map((v) => now('shout', 52, v)), ROUND.map((v) => now('crowd', 48, v))], 340, 290, 170, 232, true);

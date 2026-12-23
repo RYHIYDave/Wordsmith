@@ -2745,7 +2745,14 @@ func _die() -> void:
 		mgr.hero.killed(self)
 		# (and his word on a big kill: game.ts quip, speech.gd)
 		if mgr.main != null and mgr.main._speech != null:
-			mgr.main._speech.killed(self)
+			if art != null and art.name == CrierAnew.DRAWN:
+				# (the hero holds his tongue till the Hush has gone up out of him: his line stood over the whole of that death)
+				var talk = mgr.main._speech
+				get_tree().create_timer(CrierAnew.QUIET).timeout.connect(func() -> void:
+					if is_instance_valid(self) and is_instance_valid(mgr):
+						talk.killed(self))
+			else:
+				mgr.main._speech.killed(self)
 	# (THE WARLOCK: a cursed one dying spreads every burn on it to those near it: game.ts kill, spreadBurns)
 	if curse_t > 0.0:
 		mgr.spread_burns(self)
@@ -2914,6 +2921,9 @@ func _show() -> void:
 	_sprite.texture = f["tex"]
 	_sprite.offset = f["offset"]
 	_sprite.flip_h = f["flip"]
+	# (THE CRIER PAINTED ANEW, off: his pictures are places in a list of colours: crier_anew.gd)
+	if kind == "crier":
+		CrierAnew.dress(_sprite, art, _list)
 	_sprite.scale = Vector2.ONE * float(f["scale"]) * look
 	# (a body as big as the Moth's flashes fainter: render.ts, its kind's own Act1Fx.flash)
 	var fk: float = h2.flash_k(self) if h2 != null and h2.has_method("flash_k") else 1.0
@@ -3046,6 +3056,7 @@ const BLUE_NAME := Color("#6f8cff")
 const YELLOW_NAME := Color("#ffe070")
 ## (the game's looks: art/bestiary.ts FIGURE_SIZE, art/icons.ts WORD_COLOR: fx_looks.gd)
 const Looks := preload("res://scripts/fx_looks.gd")
+const CrierAnew := preload("res://scripts/crier_anew.gd")
 const BarsByFigure := preload("res://scripts/bars_by_figure.gd")
 const BossFear := preload("res://scripts/boss_fear.gd")
 var _over: _Over
@@ -3054,6 +3065,9 @@ var _over: _Over
 ## How far up its head is from the floor point under it, game pixels (FIGURE_SIZE[figureOf(m)].top).
 func _head() -> float:
 	Looks.ready_up()
+	# (THE CRIER PAINTED ANEW, off: over the crown of his hat)
+	if art != null and (art.name == CrierAnew.DRAWN or art.name == CrierAnew.NEXT):
+		return CrierAnew.top(_sprite)
 	# (THE BARS BY THE FIGURE, behind its switch, off: a redrawn figure's own top: bars_by_figure.gd)
 	var own: float = BarsByFigure.top_of(art.name) if art != null else -1.0
 	if own >= 0.0:

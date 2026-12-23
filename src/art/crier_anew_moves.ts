@@ -39,7 +39,7 @@ export const REST: Pose = {
   nx: 4.5, ny: 0, nz: 16.5, ft: 4, fu: 13, fr: 0,
   lhx: -20, lhy: -15, lhz: -31, lo: 1, lu: -0.2, lb: 0.7, rhx: 18, rhy: -14, rhz: -20, ro: 0.9, ru: -0.5, rb: 0.5,
   lfx: 5.5, lfy: 1, lfz: 0, lfp: 0, lft: 18, rfx: -4, rfy: -1, rfz: 0, rfp: 0, rft: -22, lk: 14, rk: -16,
-  ca: -38, ce: 70, gd: 1, cx: 6, cy: -33, lp: 0, gr: 60, gl: 20, tw: 0, sa: 0, se: 80, spin: 0,
+  ca: -54, ce: 69, gd: 1, cx: 8, cy: -33, lp: 0, gr: 60, gl: 20, tw: 0, sa: 0, se: 80, spin: 0,
   air: 0.12, jaw: 0.82, red: 0, burn: 0.4, out: 0, smoke: 1, lift: 0, gale: 0, roll7: 0,
 };
 const KEYS = Object.keys(REST) as Key[];
@@ -117,7 +117,7 @@ function step(u0: number): { x: number; z: number; p: number } {
   const k = (u - ST) / (1 - ST);
   return { x: far * mixn(-0.5, 0.5, k < 0.75 ? 1.06 * sm(k / 0.75) : 1.06 - 0.06 * ((k - 0.75) / 0.25)), z: k < 0.45 ? mixn(3.1, 19, sm(k / 0.45)) : 19 * (1 - sm((k - 0.45) / 0.55) ** 1.6), p: k < 0.4 ? mixn(24, 14, k / 0.4) : k < 0.85 ? mixn(14, -16, (k - 0.4) / 0.45) : mixn(-16, 0, (k - 0.85) / 0.15) };
 }
-const CARRIED: Partial<Pose> = { gd: 0, ca: -36, ce: 71, rhx: 23, rhy: -15, rhz: -14 };
+const CARRIED: Partial<Pose> = { gd: 0, ca: -52, ce: 71, rhx: 22, rhy: -16, rhz: -14 };
 function walkAt(u: number): Pose {
   const Rr = step(u), L = step(u + 0.5), a = u * Math.PI * 2;
   // (he drops onto each boot as it comes down, and his belly after him)
@@ -127,7 +127,7 @@ function walkAt(u: number): Pose {
     ft: 2 * Math.cos(a), fu: 11 - 2 * late, fr: -2 * Math.sin(a), nz: R.nz - 0.5 * late, air: 0.34 + 0.08 * late,
     rfx: Rr.x, rfz: Rr.z, rfp: Rr.p, rft: -12, lfx: L.x, lfz: L.z, lfp: L.p, lft: 10, lk: 14, rk: -14,
     lhx: 15 + 13 * Math.cos(a), lhy: 7 - 6 * Math.max(0, Math.cos(a)), lhz: -25 + 8 * Math.max(0, Math.cos(a)), lo: 1, lu: -0.4, lb: 0.4,
-    rhx: 23 - 3 * Math.cos(a), rhz: -14 + 1.8 * late, ce: 71 + 5 * Math.cos(a), ca: -36, burn: 0.45, jaw: 0.9,
+    rhx: 23 - 3 * Math.cos(a), rhz: -14 + 1.8 * late, ce: 71 + 5 * Math.cos(a), ca: -52, burn: 0.45, jaw: 0.9,
   };
 }
 const belling = (t: number): readonly [number, number] => [20 * Math.sin((t / WALK) * Math.PI * 2 + 0.6), 9 * Math.sin((t / WALK) * Math.PI * 2 + 2)];
@@ -158,9 +158,9 @@ const TOLL_DOWN = (k: number): Partial<Pose> => ({
 const tollBeats: Beat[] = [[f(5), { ...BELL_AT, bend: 4, pitch: 3, twist: 8, fu: 2, ft: 16, air: 0.05 }], [f(10), { ...BELL_AT, bend: 5, pitch: 4, twist: 8, ft: 16, sa: 0, se: -80 }], [f(18), TOLL_UP(0)], [f(27), { ...TOLL_UP(1), bend: -20, se: 121 }, 'lin']];
 TOLL_FRAMES.forEach((n, i) => {
   const D0 = TOLL_DOWN(i * 0.7);
-  if (i) tollBeats.push([f(n - 7), { ...TOLL_UP(i), pitch: -8, bend: -13, px: -5 }], [f(n - 2), { ...TOLL_UP(i), px: -7, bend: -16, se: 121 }, 'lin']);
+  if (i) tollBeats.push([f(n - 6), { ...TOLL_UP(i), pitch: -8, bend: -13, px: -5 }], [f(n - 2), { ...TOLL_UP(i), px: -7, bend: -16, se: 121 }, 'lin']);
   // (the foot and the hips first; the bell last)
-  tollBeats.push([f(n - 1), { ...D0, px: 4, pz: -6, pitch: 6, bend: 2, twist: -2, yaw: 0, lhx: 17, lhy: 2, lhz: 31, sa: 0, se: 74, lfx: 20, air: 0.3 }, 'lin'], [f(n), D0, 'lin'], [f(n + 3), { ...D0, pz: -17, bend: 31, lhx: 28, lhz: -27, se: -62 }, 'out']);
+  tollBeats.push([f(n - 1), { ...D0, px: 4, pz: -6, pitch: 6, bend: 2, twist: -2, yaw: 0, lhx: 17, lhy: 2, lhz: 31, sa: 0, se: 74, lfx: 20, air: 0.3 }, 'lin'], [f(n), D0, 'lin'], [f(n + 5), { ...D0, pz: -15.6 - i * 0.7, bend: 28.5, lhx: 32, lhz: -21, se: -43 }, 'out']);
 });
 tollBeats.push([f(101), { ...BELL_AT, px: 2, pz: -5, bend: 6, pitch: 5, twist: 6, lfx: 12, sa: 0, se: -80, lhx: 14, ft: 10, air: 0, fu: 0, gale: 0, rfp: 0, rfz: 0, burn: 0.2, smoke: 0.7 }], [f(108), { ...BELL_AT, px: 0, pz: -3, bend: 4, pitch: 2, twist: 8, lfx: 5.5, ft: 14, air: -0.1, sa: 0, se: -80 }]);
 const heldToll = (t: number): number => held(f(18), f(27))(t) + TOLL_FRAMES.slice(1).reduce((q, n) => q + held(f(n - 7), f(n - 2))(t), 0);
@@ -175,7 +175,7 @@ export const SH = { lips: f(12), full: f(20), strike: f(50), hit: f(52), stop: f
 const RAISING: Partial<Pose> = { gd: 0, lp: 0, ca: -24, ce: 66, gr: 34, tw: 0, rhx: 27, rhy: 4, rhz: -9, lhx: 26, lhy: -4, lhz: -2, fu: 6, jaw: 0.5, smoke: 0.5, ro: 0.9, ru: -0.5, rb: 0.2, lo: 0.9, lu: -0.6, lb: 0 };
 const AT_LIPS: Partial<Pose> = { gd: 0, lp: 1, ca: 0, ce: 22, gr: 9.5, gl: 21, tw: 1, jaw: 0.35, smoke: 0, lo: 1, lu: -0.5, lb: 0, ro: 1, ru: -0.4, rb: 0, ft: 0, fr: 0, yaw: 0, twist: 0 };
 /** As full as he goes, and fuller: up on his toes, bent back round it like a bow, the bell at the sky's edge. */
-const FULL: Partial<Pose> = { ...AT_LIPS, px: -13, pz: 5.5, pitch: -13, bend: -17, shrug: 0.5, nx: 3, nz: 13.5, fu: 30, ce: 47, lfx: 9, rfx: -9, lfp: 24, rfp: 24, lfz: 3, rfz: 3, lft: 14, rft: -20, air: 1, red: 0.55, burn: 1, lift: 1, gale: 0 };
+const FULL: Partial<Pose> = { ...AT_LIPS, px: -13, pz: 5.5, pitch: -13, bend: -17, shrug: 0.5, nx: 3, nz: 13.5, fu: 32, ce: 54, lfx: 9, rfx: -9, lfp: 24, rfp: 24, lfz: 3, rfz: 3, lft: 14, rft: -20, air: 1, red: 0.55, burn: 1, lift: 1, gale: 0 };
 /** ALL OF IT GONE: one line from his back heel to the bell; he is half as broad behind it. */
 const SHOUTED: Partial<Pose> = { ...AT_LIPS, px: 24, pz: -17, pitch: 27, bend: 14, shrug: 0, nx: 11, nz: 9, fu: -2, ce: -5, lfx: 46, lfp: 0, lfz: 0, lft: 6, rfx: -34, rfp: 32, rfz: 5, rft: -26, lk: 6, rk: -14, air: -1, red: 1, burn: 1.25, out: 1, lift: 0, gale: 1 };
 const drawing = (t: number): number => (t > SH.lips && t < SH.strike ? Math.sin((t - SH.lips) * 15) * ramp(t, SH.lips, f(24)) * (1 - ramp(t, SH.strike - f(2), SH.strike)) : 0);
@@ -184,7 +184,7 @@ const shBlow = blowing(SH.hit, SH.stop);
 const shout: CnMove = {
   long: SH.long, fps: 30, n: 101, drift: (t) => t,
   pose: beats(SH.long, [
-    [f(6), { ...RAISING, pz: -3, pitch: 2, bend: 2, air: -0.15 }], [SH.lips, { ...AT_LIPS, px: -3, pz: -1, pitch: -4, bend: -5, fu: 14, air: 0.1, burn: 0.3 }], [SH.full, { ...FULL, air: 0.78, burn: 0.55, red: 0.3, ce: 40, lift: 0.7 }], [SH.strike, { ...FULL, px: -16, bend: -20 }, 'lin'],
+    [f(6), { ...RAISING, pz: -3, pitch: 2, bend: 2, air: -0.15 }], [SH.lips, { ...AT_LIPS, px: -3, pz: -1, pitch: -4, bend: -5, fu: 14, air: 0.1, burn: 0.3 }], [SH.full, { ...FULL, air: 0.78, burn: 0.55, red: 0.3, ce: 40, lift: 0.7 }], [SH.strike, { ...FULL, px: -18, bend: -22, ce: 57 }, 'lin'],
     [f(51), { ...SHOUTED, px: 6, pz: -7, pitch: 4, bend: -4, ce: 24, nx: 7, nz: 12, lfx: 38, lfz: 5, rfx: -26, rfp: 26, air: 0.1, fu: 12 }, 'lin'], [SH.hit, SHOUTED, 'lin'], [f(56), { ...SHOUTED, px: 27, pz: -19, pitch: 30 }, 'out'],
     [SH.stop, { ...SHOUTED, px: 24, pz: -17, gale: 0.5, burn: 0.8, out: 0.5 }, 'lin'], [f(82), { ...AT_LIPS, px: 14, pz: -12, pitch: 20, bend: 18, fu: -14, ce: -8, lfx: 40, rfx: -24, rfp: 16, air: -0.7, red: 0.6, burn: 0.3, gale: 0, nx: 10, nz: 9 }],
     [f(90), { ...RAISING, px: 4, pz: -7, pitch: 10, bend: 12, lfx: 16, rfx: -6, rfp: 0, rfz: 0, air: -0.35, red: 0.25, fu: -6, jaw: 1 }],
@@ -195,6 +195,7 @@ const shout: CnMove = {
 };
 
 // --- THE PROCLAMATION: the city's banner out of his coat, held high on its rod; flung down the lane with his whole back ----------------------------------------------------
+/** (the banner leaves his hand on the frame after the blow) */
 export const PR = { got: f(10), high: f(18), strike: f(40), hit: f(42), long: f(84) } as const;
 const HOISTED: Partial<Pose> = {
   px: -10, pz: 4, yaw: 10, pitch: -13, bend: -20, twist: 16, side: -3, shrug: 0.3, nx: 2, nz: 14, ft: 0, fu: 26, fr: 0, lhx: -6, lhy: 11, lhz: 38, lo: 1, lu: 0.1, lb: 0.2, roll7: 1, sa: 12, se: 118,
@@ -209,10 +210,10 @@ const proclaim: CnMove = {
   long: PR.long, fps: 30, n: 85, drift: (t) => t,
   pose: beats(PR.long, [
     [f(7), { lhx: 19, lhy: -17, lhz: -15, lo: 1, lu: -0.2, lb: -0.2, bend: 5, pitch: 2, fu: -4, twist: -6, air: -0.05, sa: 0, se: 40 }], [PR.got, { lhx: 27, lhy: -8, lhz: -8, bend: 2, roll7: 0.6, air: 0.2, sa: 0, se: 62 }], [PR.high, HOISTED], [PR.strike, { ...HOISTED, px: -13, bend: -24, lhx: -10, se: 126 }, 'lin'],
-    [f(41), { ...FLUNG, px: 5, pz: -8, pitch: 8, bend: 0, twist: -2, yaw: 0, lhx: 16, lhz: 33, se: 74, lfx: 34, lfz: 6, rfp: 18, nx: 6, nz: 12, air: 0.2, ca: -80, ce: 60 }, 'lin'], [PR.hit, FLUNG, 'lin'], [f(46), { ...FLUNG, pz: -24, bend: 31, lhx: 30, lhy: -12, lhz: -25, roll7: 0 }, 'out'],
+    [f(41), { ...FLUNG, px: 5, pz: -8, pitch: 8, bend: 0, twist: -2, yaw: 0, lhx: 16, lhz: 33, se: 74, lfx: 34, lfz: 6, rfp: 18, nx: 6, nz: 12, air: 0.2, ca: -80, ce: 60 }, 'lin'], [PR.hit, FLUNG, 'lin'], [f(48), { ...FLUNG, px: 22, pz: -23, bend: 28, lhx: 34, lhz: -19 }, 'out'],
     [f(56), { ...FLUNG, px: 18, pz: -17, pitch: 26, bend: 20, lhx: 22, lhz: -24, roll7: 0, gale: 0, burn: 0.5, smoke: 0.6, rhx: 4, rhz: -12, ca: -70, ce: 60, air: -0.5 }],
     [f(70), { px: 5, pz: -7, pitch: 8, bend: 8, twist: 0, yaw: 0, lfx: 14, rfx: -6, rfz: 0, rfp: 0, rhx: 18, rhy: -14, rhz: -16, gd: 0, ca: -62, ce: 74, lhx: 24, lhy: -4, lhz: -18, air: -0.2, burn: 0.2, smoke: 1, nx: 7, nz: 12, fu: 2 }],
-  ], { lhz: (t) => shiver(t, 0.9, 23) * heldPr(t), pz: (t) => shiver(t, 0.45, 21) * heldPr(t), roll7: (t) => (t < PR.got - 1e-6 ? -9 : 0) }),
+  ], { lhz: (t) => shiver(t, 0.9, 23) * heldPr(t), pz: (t) => shiver(t, 0.45, 21) * heldPr(t), roll7: (t) => (t < PR.got - 1e-6 || t > PR.hit + 1e-6 ? -9 : 0) }),
 };
 
 // --- HE CALLS THE CROWD: sunk down round the breath, the bell to the stones; flung up to the sky -------------------------------------------------------------------------------
