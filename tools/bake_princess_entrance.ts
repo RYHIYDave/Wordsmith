@@ -113,10 +113,24 @@ LIE.forEach(([x, y, off], i) => {
 });
 S.STORM.forEach((q, i) => (pics[`up${i}`] = [swan(W.flying(Z, 0, q.pitch, q.roll, q.beat, i * 13 + 5, q.gape ?? 0), q.deg, S.SWAN_K)]));
 S.NEAR.forEach((q, i) => (pics[`near${i}`] = [swan(W.flying(Z, 0, q.pitch, q.roll, q.beat, i * 19 + 7, 0), q.deg, q.K)]));
+S.DOWNFALL.forEach(([K, a, b], i) => {
+  const can: S.Can = { w: Math.round(30 * K), h: Math.round(30 * K), ax: Math.round(15 * K), ay: Math.round(15 * K) };
+  const r = (a * Math.PI) / 180;
+  pics[`feather${i}`] = [fine(S.paintFine((st) => {
+    const bits: Bit[] = [];
+    // (its way across the picture, its face turned from the eye by how it lies)
+    const X: S.V = [Math.SQRT1_2, -Math.SQRT1_2, 0], Y: S.V = [-0.35, -0.35, 0.87];
+    const mixv = (p: S.V, q: S.V, u: number, v: number): S.V => [p[0] * u + q[0] * v, p[1] * u + q[1] * v, p[2] * u + q[2] * v];
+    const way = mixv(X, Y, Math.cos(r), Math.sin(r));
+    const flat = mixv(mixv(X, Y, -Math.sin(r), Math.cos(r)), st.eye, b, Math.sqrt(1 - b * b));
+    W.featherSolids([0, 0, 0], way, flat, (part, piece, shape) => bits.push({ part, piece, shape }));
+    return bits;
+  }, K, 0, can, [0, 0, 0], null), can, K)];
+});
 const lists: [string, number, number[]][] = [
   ['idle', 10, [her(S.knitting(0, 0.2), S.DEG_KNIT, 2)]],
-  ['fit', 10, [her(S.heldUp(0), S.DEG_HIM, 4)]],
-  ['hush', 10, [her(S.hushing(0), S.DEG_HIM, 4)]],
+  ['fit', 10, [her(S.heldUp(0), S.DEG_HIM, 5)]],
+  ['hush', 10, [her(S.hushing(0), S.DEG_HIM, 5)]],
   ['risen', 10, [her(S.risen(0), S.DEG_HIM, 2, 1.25)]],
 ];
 const name = 'princess_entrance';

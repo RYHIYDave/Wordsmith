@@ -124,7 +124,7 @@ export function swanSolids(P: SwanAt, put0: Put, name = 'sw'): void {
   const blade = (part: string, piece: string, a: V3, way: V3, long: number, flat: V3, wide: number, ramp: Ramp, seed: number): void => {
     const w = norm(way);
     const f = norm(sub(flat, mul(w, dot(flat, w))), [0, 1, 0]);
-    ball(part, piece, add(a, mul(w, long * 0.5)), [mul(w, long * 0.52), mul(f, wide), mul(norm(cross(w, f)), 0.45)], vane(ramp, seed));
+    ball(part, piece, add(a, mul(w, long * 0.5)), [mul(w, long * 0.52), mul(f, wide), mul(norm(cross(w, f)), 0.45)], P.hid ? plain : vane(ramp, seed));
   };
   const s0 = P.seed;
 
@@ -165,7 +165,7 @@ export function swanSolids(P: SwanAt, put0: Put, name = 'sw'): void {
       // (its eye: in the black, lit: a rim of deep pink, a bright heart)
       const e = h(1.7, q * 1.85, 0.75);
       if (P.lit > 0.05) {
-        put(name + 'neck', 'eye', { k: 'ball', c: W(e), ax: F(mul(f, 1.05), mul(l, 0.55), mul(u, 0.9)), skin: () => FLAME[P.lit > 0.5 ? 2 : 1] });
+        put(name + 'neck', 'eye', { k: 'ball', c: W(e), ax: F(mul(f, 1.25), mul(l, 0.7), mul(u, 1.1)), skin: () => FLAME[P.lit > 0.5 ? 2 : 1] });
         put(name + 'neck', 'dot', { k: 'dot', p: W(h(1.9, q * 2.2, 0.85)), c: P.lit > 0.5 ? FLAME[4] : FLAME[2], facing: T(add(mul(l, q), mul(f, 0.4))) });
       } else put(name + 'neck', 'lid', { k: 'ball', c: W(e), ax: F(mul(f, 1.0), mul(l, 0.5), mul(u, 0.3)), skin: BLACK });
     }
@@ -179,7 +179,7 @@ export function swanSolids(P: SwanAt, put0: Put, name = 'sw'): void {
       // (folded: the long feathers laid back along its side and crossed over the rump, the small ones in rows over them, a little lifted)
       for (let i = 0; i < 6; i++) blade(part, 'prim', [-5 - i * 0.7, q * (6.9 - i * 0.75), 13.2 + i * 0.5], [-1, -q * (0.13 + 0.02 * i), 0.1 + 0.03 * i], 16.5 - i * 1.3, [0, q * 0.55, 0.8], 1.9, quill, s0 + i + 20 * j);
       for (let i = 0; i < 6; i++) blade(part, 'sec', [1 - i * 1.4, q * (8.3 - i * 0.55), 9.2 + i * 1.25], [-1, -q * 0.1, 0.12], 13.5 - i * 0.7, [0, q * 0.35, 0.9], 2.0, quill, s0 + 6 + i + 20 * j);
-      ball(part, 'cover', [0.5, q * 5.8, 11.4], [[11.0, -q * 0.8, 0.5], [0, q * 4.1, -2.0], [0, q * 1.8, 5.0]], scales(3.4, 2.2, s0 % 7));
+      ball(part, 'cover', [0.5, q * 5.8, 11.4], [[11.0, -q * 0.8, 0.5], [0, q * 4.1, -2.0], [0, q * 1.8, 5.0]], P.hid ? plain : scales(3.4, 2.2, s0 % 7));
       continue;
     }
     // (open: shoulder, elbow, wrist, the ends of the fingers)
@@ -249,6 +249,25 @@ void INK;
 
 // ---------------------------------------------------------------------------------------------
 // ITS NECKS
+
+/** ONE LOOSE FEATHER, its middle at `at`, lying along `way` with its face to `flat`: bowed, its vane whole to the tip and torn to down at the quill. */
+export function featherSolids(at: V3, way: V3, flat: V3, put: Put): void {
+  const w = norm(way);
+  const f = norm(sub(flat, mul(w, dot(flat, w))));
+  const n = norm(cross(w, f));
+  const N = 22;
+  const p = (k: number): V3 => add(at, add(mul(w, (k - 0.5) * 15), mul(f, 1.9 * (1 - 4 * (k - 0.5) * (k - 0.5)))));
+  for (let i = 0; i < N; i++) {
+    const k = i / (N - 1);
+    const a = p(k);
+    const wide = k < 0.2 ? 1.3 : 3.7 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.16 + k * 0.8)), 0.7) * (k > 0.93 ? 0.6 : 1);
+    for (const q of [1, -1]) {
+      const torn = k < 0.24 || hash(i, q + 2, 91) < 0.1 ? 0.55 : 1;
+      put('feather', 'barb', { k: 'rod', a, b: add(a, add(mul(f, q * wide * torn), mul(w, 1.9 + 0.5 * k))), ra: 0.5, rb: 0.34, ramp: q > 0 ? DOWN : QUILL });
+    }
+  }
+  for (let i = 0; i < 12; i++) put('feather', 'shaft', { k: 'rod', a: add(p(-0.12 + i * 0.09), mul(n, 0.3)), b: add(p(-0.03 + i * 0.09), mul(n, 0.3)), ra: 0.3, rb: 0.26, ramp: DOWN });
+}
 
 /** Asleep: the neck laid back along its own back, the head pushed under the wing. */
 const N_SLEEP: V3[] = [[11, 0, 11.5], [14.2, 0.6, 15.6], [11.4, 2.2, 18.6], [5.5, 3.4, 18.2], [0.5, 4.3, 16.4], [-3.4, 5.0, 14.2]];

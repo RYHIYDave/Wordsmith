@@ -18,6 +18,7 @@ import { add, cross, dot, lerp3, mul, norm, solve, sub } from './skeleton';
 import type { Bones, Posed, Skeleton, V3 } from './skeleton';
 import { spun, turnedStage } from './warrior_up';
 
+export type V = V3;
 const B = PRINCESS_BODY;
 const TAU = Math.PI * 2;
 
@@ -568,15 +569,16 @@ export function risen(t: number): HerAt {
 // WHERE EVERYTHING IS, from where she sits
 
 /** Where the hero is stood for it, tiles from her on the floor: down the screen and to its left, so that what she holds out to him is seen broad. */
-const HIM = 84;
-export const MARK: readonly [number, number] = [3.15 * Math.cos((HIM * Math.PI) / 180), 3.15 * Math.sin((HIM * Math.PI) / 180)];
+const HIM = 92;
+export const MARK: readonly [number, number] = [2.75 * Math.cos((HIM * Math.PI) / 180), 2.75 * Math.sin((HIM * Math.PI) / 180)];
 /** Her facings (paintFine `deg`): to him; and at her knitting, her back half to him and to us. */
-export const DEG_HIM = -HIM;
+// (her body a little less far round than he is: her arms and her eyes make up the rest)
+export const DEG_HIM = -84;
 export const DEG_KNIT = 38;
 export const SWAN_K = 2;
 /** THE ELEVEN on the ground: across and down the screen from her (dots at zoom 1), and how far each lies turned from the hero (degrees). */
 export const ELEVEN: ReadonlyArray<readonly [number, number, number]> = [
-  [-196, 104, 62], [28, 112, -58], [-232, 22, -70], [142, 78, 48], [-132, -46, 66], [112, -22, -52], [-262, -66, 40], [238, 22, 74], [-28, -98, -38], [214, -74, 34], [112, -122, -66],
+  [-192, 74, 62], [52, 84, -58], [-240, 2, -70], [148, 66, 48], [-146, -26, -62], [112, -20, -52], [-262, -74, 40], [240, 14, 74], [-44, -86, -38], [212, -78, 34], [84, -86, -66],
 ];
 export interface UpAt {
   x: number;
@@ -592,16 +594,18 @@ export interface UpAt {
 export const STORM: ReadonlyArray<UpAt> = [
   { x: -196, y: 58, z: 36, deg: -160, pitch: -35, roll: 14, beat: 0.95 },
   { x: 168, y: 66, z: 30, deg: 20, pitch: -30, roll: -14, beat: 0.02, gape: 0.6 },
-  { x: -250, y: -20, z: 96, deg: 100, pitch: -38, roll: 10, beat: 0.45 },
+  { x: -262, y: -20, z: 84, deg: 100, pitch: -38, roll: 10, beat: 0.45 },
   { x: 236, y: 4, z: 96, deg: 60, pitch: -30, roll: 12, beat: 0.1 },
-  { x: -118, y: -48, z: 100, deg: -110, pitch: -30, roll: 10, beat: 0.12, gape: 0.8 },
-  { x: 128, y: -40, z: 118, deg: 160, pitch: -36, roll: 0, beat: 0.5 },
-  { x: -196, y: -84, z: 118, deg: 130, pitch: -36, roll: -15, beat: 0.02 },
-  { x: 262, y: -84, z: 122, deg: 30, pitch: -30, roll: -6, beat: 0.04 },
+  { x: -128, y: -44, z: 74, deg: -110, pitch: -30, roll: 10, beat: 0.12, gape: 0.8 },
+  { x: 124, y: -52, z: 62, deg: 160, pitch: -36, roll: 0, beat: 0.5 },
+  { x: -212, y: -92, z: 74, deg: 130, pitch: -36, roll: -15, beat: 0.02 },
+  { x: 236, y: -96, z: 78, deg: 30, pitch: -30, roll: -6, beat: 0.04 },
 ];
 /** The three that go up close by us, past the picture's edge: where, from the picture's middle (its half-width and half-height 1), and how big. */
 export const NEAR: ReadonlyArray<UpAt & { K: number }> = [
-  { x: -0.6, y: 1.0, z: 0, deg: 60, pitch: -30, roll: 12, beat: 0.06, K: 6 },
+  { x: -0.84, y: 1.0, z: 0, deg: 60, pitch: -30, roll: 12, beat: 0.06, K: 6 },
   { x: 0.66, y: 1.12, z: 0, deg: -160, pitch: -32, roll: 14, beat: 0.96, K: 5 },
-  { x: 1.12, y: -0.5, z: 0, deg: 150, pitch: -36, roll: 0, beat: 0.5, K: 5 },
+  { x: 1.16, y: -0.42, z: 0, deg: 150, pitch: -36, roll: 0, beat: 0.5, K: 5 },
 ];
+/** FEATHERS shaken out of them: how fine each is painted, and how it lies in the picture (degrees), its turn toward us (1 broad, 0 on its edge). */
+export const DOWNFALL: ReadonlyArray<readonly [number, number, number]> = [[2, 20, 1], [2, -50, 0.85], [2, 110, 1], [3.5, -20, 1], [3.5, 70, 0.85], [6, 35, 1], [6, -65, 0.95]];

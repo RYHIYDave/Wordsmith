@@ -28,11 +28,13 @@ const ENTRANCE := {
 	"breath": 1.4,
 	"no_ring": true,
 	"zoom": 1.0, "ease": 7.0,
+	## (the moon on her; no pool of the enemy's fire)
+	"light": {"r": 230.0, "a": 1.0, "up": 20.0, "pool": "#8a96d8", "pool_a": 0.0, "pool_r": 60.0},
 	"beats": [
 		{"t": STILL[2], "do": "clip", "clip": "fit"},
 		{"t": STILL[3], "do": "clip", "clip": "hush"},
 		{"t": STILL[4], "do": "clip", "clip": "risen"},
-		{"t": STILL[4] - 0.9, "do": "name", "secs": 2.4, "at": 0.84},
+		{"t": STILL[4], "do": "name", "secs": 2.4, "at": 0.84},
 	],
 }
 
@@ -81,13 +83,13 @@ static func cam(c, V: Vector2) -> Dictionary:
 	if sc == null:
 		return {"at": c.hero.position + Vector2(0, -24), "zoom": 1.0}
 	var k := minf(V.x / 1266.0, V.y / 585.0)
-	var at: Vector2 = sc.at + Vector2(-6, -12)
+	var at: Vector2 = sc.at + Vector2(-6, -22)
 	var z := 2.0
 	var b := _e(STILL[2] - 0.3, STILL[2] + 0.1, t)
-	at = at.lerp(sc.at + Vector2(-46, -31), b)
-	z = lerpf(z, 4.0, b)
+	at = at.lerp(sc.at + Vector2(-46, -36), b)
+	z = lerpf(z, 5.0, b)
 	b = _e(STILL[4] - 0.3, STILL[4] + 0.1, t)
-	at = at.lerp(sc.at + Vector2(0, -52), b)
+	at = at.lerp(sc.at + Vector2(0, -56), b)
 	z = lerpf(z, 2.0, b)
 	return {"at": at, "zoom": z * k}
 
@@ -222,11 +224,20 @@ class Scene extends Node:
 		_layer.layer = 1
 		add_child(_layer)
 		var V: Vector2 = get_viewport().get_visible_rect().size
+		_feathers(V)
 		var nr: Array = data["near"]
 		for i in nr.size():
 			var s := put(_layer, "near%d" % i, 0, V * 0.5 * (Vector2.ONE + Vector2(nr[i][0], nr[i][1])))
 			s.scale = Vector2.ONE * (V.y / 585.0)
 			_near.append(s)
+
+	## (feathers shaken out of them: which, where in the picture from its middle, its half-width and half-height 1)
+	const FEATHERS := [[0, -0.62, -0.25], [1, 0.36, -0.42], [2, -0.3, -0.52], [0, 0.55, 0.12], [1, -0.42, 0.2], [2, 0.22, 0.46], [0, 0.12, -0.6], [2, -0.72, -0.62], [1, 0.78, -0.12],
+		[3, -0.2, -0.24], [4, 0.44, 0.3], [3, 0.3, -0.1], [4, -0.5, -0.4], [5, 0.62, -0.62], [6, -0.12, 0.56]]
+	func _feathers(V: Vector2) -> void:
+		for f in FEATHERS:
+			_near.append(put(_layer, "feather%d" % int(f[0]), 0, V * 0.5 * (Vector2.ONE + Vector2(f[1], f[2]))))
+			_near.back().scale = Vector2.ONE * (V.y / 585.0)
 
 	func _give_back() -> void:
 		if done:
