@@ -402,16 +402,16 @@ func _make_flames() -> void:
 		if l.size() < 5 or int(l[4]) != 1:
 			continue
 		var at := Iso.to_screen(l[0], l[1]) - Vector2(0, float(l[2]) * ZPX)
-		# (it turns about its hook, 14 dots over its flame)
+		# (it turns about its hook, 11 dots over its flame)
 		var s := Sprite2D.new()
 		s.texture = _sheet
 		s.material = _stand_mat
 		s.self_modulate = Color(0, 1, 1)
 		s.region_enabled = true
-		s.region_rect = Rect2(_flame_at + Vector2i(170, 0), Vector2(16, 27))
+		s.region_rect = Rect2(_flame_at + Vector2i(170, 0), Vector2(12, 19))
 		s.centered = false
-		s.offset = Vector2(-8, 0)
-		var hook := (at - Vector2(0, 17)).round()
+		s.offset = Vector2(-6, 0)
+		var hook := (at - Vector2(0, 11)).round()
 		var y := (float(l[0]) + float(l[1]) + 0.2) * Iso.HH
 		var n := Node2D.new()
 		n.position = Vector2(hook.x, y)
@@ -422,10 +422,10 @@ func _make_flames() -> void:
 		_hung.append([Vector2(l[0], l[1]), float(l[2]), s, _rand(int(float(l[0]) * 7.0), int(float(l[1]) * 7.0)), hook])
 
 
-## A miner's lantern, sixteen dots by twenty-six: ring, cap, four wires, the flame behind them (its colours: solid_place.gd LIVE, from the fifth).
+## A miner's lantern, eleven dots by nineteen (today's size): ring, cap, four wires, the flame behind them (its colours: solid_place.gd LIVE, from the fifth).
 func _live(sheet: Image, at: Vector2i) -> void:
 	super(sheet, at)
-	for q in [[7, 0, 2, 5, 6], [5, 4, 6, 2, 5], [3, 6, 10, 3, 6], [2, 8, 12, 2, 5], [3, 10, 10, 11, 7], [4, 11, 8, 9, 8], [5, 13, 6, 6, 9], [6, 14, 4, 4, 10], [3, 10, 1, 11, 5], [12, 10, 1, 11, 5], [7, 10, 1, 3, 6], [7, 19, 1, 2, 6], [2, 21, 12, 2, 5], [3, 23, 10, 3, 6], [3, 25, 10, 1, 5]]:
+	for q in [[5, 0, 1, 4, 6], [4, 3, 3, 1, 5], [2, 4, 7, 2, 6], [1, 6, 9, 1, 5], [2, 7, 7, 8, 7], [3, 8, 5, 6, 8], [4, 9, 3, 4, 9], [4, 10, 3, 2, 10], [2, 7, 1, 8, 5], [8, 7, 1, 8, 5], [1, 15, 9, 1, 5], [2, 16, 7, 2, 6], [2, 18, 7, 1, 5]]:
 		sheet.fill_rect(Rect2i(at.x + 170 + q[0], at.y + q[1], q[2], q[3]), Color8(q[4], 0, 0))
 
 
