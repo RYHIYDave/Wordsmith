@@ -279,8 +279,12 @@ func _go(to: Vector2) -> void:
 	var here: Vector2 = K.hero_at()
 	var way := to.normalized()
 	var c: Vector2 = K.kp - here
-	if c.length() < 1.8 and way.dot(c) > 0.3 and to.length() > c.length():
-		way = way.rotated(0.9 if way.cross(c) < 0.0 else -0.9)
+	if c.length() < 2.8 and way.dot(c) > 0.3 and to.length() > c.length():
+		var turn := 1.35 if way.cross(c) < 0.0 else -1.35
+		var by := way.rotated(turn)
+		if absf((here + by * 1.2).x - 1.5) > 7.2 or absf((here + by * 1.2).y - 1.5) > 7.2:
+			by = way.rotated(-turn)
+		way = by
 	var next := here + way * 0.55
 	if K.threats.any(func(x: Dictionary) -> bool: return K._clock - float(x["born"]) >= REACT and x["in"].call(next)):
 		_way(Vector2.ZERO)

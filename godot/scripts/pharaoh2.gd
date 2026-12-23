@@ -63,6 +63,8 @@ uniform vec3 him = vec3(0.0);
 // (a crack that runs: seen as far as `run` from `from`, tiles; gone again by `fade`)
 uniform vec3 from = vec3(0.0, 0.0, 999.0);
 uniform float fade = 0.0;
+// (what lies on the floor lies on this room's: its middle's own corner, tiles; 0: not asked)
+uniform vec2 room = vec2(0.0);
 varying vec2 at;
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
@@ -70,6 +72,7 @@ void fragment() {
 	vec4 c = texelFetch(inks, ivec2(i, 0), 0);
 	vec2 g = floor(at);
 	if (him.z > 0.5 && length((at - him.xy) * vec2(1.0, 0.62)) < 27.0 && mod(g.x + g.y, 2.0) < 0.5) { c.a = 0.0; }
+	if (room.x > 0.0) { vec2 q = vec2(at.x / 64.0 + at.y / 32.0, at.y / 32.0 - at.x / 64.0) - room; if (q.x < -6.5 || q.y < -6.5 || q.x > 9.45 || q.y > 9.45) { c.a = 0.0; } }
 	if (from.z < 900.0 && length((at - from.xy) * vec2(1.0, 2.0)) / 45.25 > from.z) { c.a = 0.0; }
 	if (fade > 0.0 && fract(sin(dot(floor(g / 2.0), vec2(12.9898, 78.233))) * 43758.5453) < fade) { c.a = 0.0; }
 	COLOR = vec4(mix(c.rgb * tint.rgb, vec3(1.0, 0.95, 0.82), white * step(0.5, c.a)), c.a);
@@ -552,6 +555,7 @@ func _floor_pic(k: String, from: Vector2, speed: float, first := 0.6, stays := 5
 	var s := _put(k, kp, Color.WHITE, _floor)
 	var m: ShaderMaterial = _ink(Color(1.2, 1.2, 1.24)).duplicate()
 	s.material = m
+	m.set_shader_parameter("room", at)
 	var o := seen(from)
 	_fx_new(stays + 1.2, func(_n: Node2D, t: float) -> void:
 		m.set_shader_parameter("from", Vector3(o.x, o.y, first + t * speed if t < 2.0 else 999.0))
@@ -581,12 +585,14 @@ func dust(p: Vector2, r: float, n := 16, colour := Color(0.36, 0.33, 0.50)) -> v
 
 ## A piece of floor told in the enemy's pink.
 func _lane(n: Node2D, q: Array, a: float) -> void:
-	var p := PackedVector2Array()
-	for v in q:
-		p.append(seen(v))
-	n.draw_colored_polygon(p, Color(PINK, a))
-	p.append(p[0])
-	n.draw_polyline(p, Color(PINK, minf(1.0, 0.35 + a * 2.0)), 2.0)
+	# (only on this room's floor, never up its walls)
+	for part in Geometry2D.intersect_polygons(PackedVector2Array(q), PackedVector2Array([Vector2(-6.4, -6.4), Vector2(9.4, -6.4), Vector2(9.4, 9.4), Vector2(-6.4, 9.4)])):
+		var p := PackedVector2Array()
+		for v in part:
+			p.append(seen(v))
+		n.draw_colored_polygon(p, Color(PINK, a))
+		p.append(p[0])
+		n.draw_polyline(p, Color(PINK, minf(1.0, 0.35 + a * 2.0)), 2.0)
 
 
 func _band(a: Vector2, b: Vector2, w: float) -> Array:
@@ -1096,6 +1102,7 @@ func _dies() -> void:
 		say("breeze", 0.0)
 		say("choir_silent", -4.0))
 	_then(6.4, func() -> void:
+		_shut_in(false)
 		clip = ""
 		_figure.queue_redraw()
 		_shadow.queue_redraw())
@@ -1104,10 +1111,11 @@ func _dies() -> void:
 	if m != null and is_instance_valid(m):
 		_then(5.6, func() -> void:
 			say("coin", -4.0)
+			var y0: float = m.position.y
 			_fx_new(2.6, func(_n: Node2D, t: float) -> void:
 				var a := 0.16 * exp(-t * 1.3) * sin(t * 8.0)
 				var piv := Vector2(m.offset.x + m.texture.get_width() * 0.5, m.offset.y + m.texture.get_height() * 0.86)
-				m.transform = Transform2D(0.0, Vector2(0, m.position.y)) * Transform2D(0.0, piv) * Transform2D(a, Vector2.ZERO) * Transform2D(0.0, -piv)))
+				m.transform = Transform2D(0.0, Vector2(0, y0)) * Transform2D(0.0, piv) * Transform2D(a, Vector2.ZERO) * Transform2D(0.0, -piv)))
 
 
 func _ring_falls(i: int) -> void:
@@ -1181,7 +1189,30 @@ func come_in(hero) -> bool:
 		awake = true
 		_rest = 1.0
 		say("colossus_rise", -2.0)
+		_shut_in()
 	return true
+
+
+## THE WAY OUT IS SHUT as he wakes: two coffins come down across it, and lie there till he is dust.
+var _bars: Array = []
+func _shut_in(yes := true) -> void:
+	var land: Dictionary = P.land["front"]
+	for x in range(int(land["door"][0]) - 1, int(land["door"][1]) + 1):
+		P.map.shut[(int(at.y + 9.5)) * P.map.w + x] = 1 if yes else 0
+	if yes:
+		for i in 2:
+			var p := Vector2(-2.3 + 2.5 * i, 9.3)
+			_then(0.12 + 0.2 * i, func() -> void:
+				_bars.append(_put("lid_x%d" % i, p, Color(0.86, 0.8, 0.88)))
+				say("slam", -2.0)
+				P.hero.kick(3.0)
+				dust(p + Vector2(1.2, 0), 1.6, 14, Color(0.5, 0.42, 0.38)))
+	else:
+		for b in _bars:
+			if is_instance_valid(b):
+				burst(Vector2(0, 9.3), 0.4, 10, "#c8a26a", 90.0)
+				b.queue_free()
+		_bars = []
 
 
 ## His ribs lie bare: after a lunge, while he heaves himself up; and while he screams.
@@ -1196,9 +1227,9 @@ func ripe() -> bool:
 
 ## ONE STAY IN THE SUN, ONE OPENING OF HIS RIBS costs him so much of his life at the most, whoever strikes him; then the shaft goes out and
 ## comes in elsewhere, or his ribs clap shut (seen, both). Beside that he can be struck at any time, for less, and less the faster it comes.
-const STAY := 0.095
-const GAPE := 0.021
-const CHIP := 0.0022
+const STAY := 0.092
+const GAPE := 0.0175
+const CHIP := 0.0024
 var _deep := STAY
 var _chip := 0.02
 var _life_was := -1.0
@@ -1629,7 +1660,7 @@ func _process(dt: float) -> void:
 	if clip != "":
 		_show()
 	_white = maxf(0.0, _white - dt / 0.14)
-	_body_mat.set_shader_parameter("white", 0.7 if _white > 0.6 else (0.3 if _white > 0.1 else 0.0))
+	_body_mat.set_shader_parameter("white", 0.38 if _white > 0.6 else (0.16 if _white > 0.1 else 0.0))
 	var hp: Vector2 = P.hero.position
 	var behind: bool = P.hero.world.x + P.hero.world.y < at.x + at.y + kp.x + kp.y and state != "tearing"
 	_body_mat.set_shader_parameter("him", Vector3(hp.x, hp.y - 34.0, 1.0 if behind else 0.0))
@@ -1640,6 +1671,12 @@ func _process(dt: float) -> void:
 			var to: Vector2 = P.hero.world + (d.normalized() if d.length() > 0.01 else Vector2(S, S)) * minf(0.95 - d.length(), dt * 6.0)
 			if P.monsters != null and P.monsters.clear(to.x, to.y, 0.3):
 				P.hero.world = to
+	# (fallen, he gets up elsewhere: the way in is open again, and the king waits)
+	if awake and not scripted and state in ["wound", "bare"] and hero_at().length() > 16.0:
+		awake = false
+		_shut_in(false)
+		if boss != null and is_instance_valid(boss):
+			boss.state = "sleep"
 	_sunshine(dt)
 	_open_them(dt)
 	_swarm(dt)
