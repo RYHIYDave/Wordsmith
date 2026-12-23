@@ -30,6 +30,8 @@ const VEIN: { at: [number, number][]; from: number; to: number; into: number }[]
   { from: 0.04, to: 0.05, into: 3, at: [[7, 102], [7, 84], [17, 84], [17, 92], [19, 92], [19, 85], [25, 85]] },
   { from: 0.04, to: 0.05, into: 0, at: [[24, 118], [24, 100], [28, 100], [28, 97], [34, 97], [34, 92], [40, 92]] },
   { from: 0.045, to: 0.06, into: 0, at: [[55, 144], [55, 139]] },
+  // (its beginning, in the first room: out of the wall by which he stands, and on ahead of him)
+  { from: 0.045, to: 0.055, into: 0, at: [[36, 17], [36, 19], [43, 19], [43, 30], [42, 30], [42, 46], [43, 46], [43, 51], [38, 51]] },
   { from: 0.045, to: 0.06, into: 0, at: [[101, 113], [90, 113], [90, 120], [87, 120]] },
 ];
 
@@ -114,6 +116,8 @@ export function layHouse(L0: Layout, t: Told, beds: { tx: number; ty: number }[]
   movers.push({ kind: 'muffled', i: 0, x: 26.5, y: 90.5, steps: [0, 1, 2, 3].map((k) => K.chapelBell(26.5, 90.5, k)) });
   for (const w of [L.ways.way, L.ways.onward]) if (w) K.waystone(w.x, w.y);
 
+  // (where it begins: a collar of brass in the whitewash, a thin pipe out of it and up)
+  { const c = 17.5, T = heads('x', 37, c), q = (w: number, z: number): number[] => [37 + w, c, z]; taps.push(['x', 37, c]); if (T > 1) { K.pipe(q(-0.05, 1.45), q(0.1, 1.45), 0.05); K.pipe(q(0.1, 1.45), q(0.1, T + 0.1), 0.045); K.pipe(q(0.1, T + 0.1), q(-0.5, T + 0.1), 0.045); } }
   // THE GLASS VEIN on the walls' heads
   const ways: { p: number[][]; into: number; at: number }[] = [];
   const headAt = (x: number, y: number): number => { const h = A.kindAt(x, y) === 2 ? A.wallHeight(x, y) : 0; return h || 1.9; };
@@ -145,7 +149,7 @@ export function layHouse(L0: Layout, t: Told, beds: { tx: number; ty: number }[]
   const panes: number[][] = [];
   const throwsOne = (q: K.Window): void => { K.throws(q); panes.push([q.face === 'y' ? 1 : 0, q.p, q.c, q.z, q.w, q.h]); };
   for (const r of R) {
-    const face = r.turned ? 'y' : 'x', p = r.turned ? r.y : r.x, a = r.turned ? r.x : r.y, b = a + (r.turned ? r.w : r.h), gap = r.zone === 'ward' ? 4 : 3, w = r.id === 11 ? 1.2 : 1.08;
+    const face = r.turned ? 'y' : 'x', p = r.turned ? r.y : r.x, a = r.turned ? r.x : r.y, b = a + (r.turned ? r.w : r.h), gap = r.zone === 'ward' ? 4 : r.zone === 'theatre' ? 3 : 2.4, w = r.id === 1 ? 1.45 : r.id === 11 ? 1.2 : 1.08;
     let c = a + (b - a < 5 ? (b - a) / 2 : 1.5 + (r.zone === 'ward' ? 0 : h2(r.id, 2) * 0.8));
     const over = taps.filter((q) => q[0] === face && q[1] === p).map((q) => q[2]).sort((u, v) => u - v);
     if (r.zone === 'ward' && over.length) c = over[0] + 0.76;
@@ -197,7 +201,7 @@ layHouse.told = '';
 const ROOFS: [number, number, number, number, number, number, number][] = [ // (along x or y, its middle x, y, half its length, half its breadth, eaves, ridge)
   [0, 6, 4.4, 6.6, 2.3, 2.3, 4.6], [0, 18.6, 6.4, 4.0, 2.2, 3.0, 5.4], [1, 4.6, 15.6, 6.2, 2.4, 2.8, 5.2], [1, 14.4, 17.6, 4.4, 2.2, 1.8, 4.0], [1, 21, 17.4, 5.2, 2.0, 3.4, 5.6],
 ];
-const LAMPS: [number, number][] = [[9.6, 10.6], [18.0, 12.4], [10.2, 21.4], [1.6, 9.4], [14.6, 1.2]];
+const LAMPS: [number, number][] = [[9.6, 10.6], [18.0, 12.4], [10.2, 21.4], [1.6, 9.4], [14.6, 1.2], [9.4, 16.4], [22.4, 10.2]];
 export const CITY: Deep = {
   top: 6.4, moon: null, shafts: [],
   near: (x, y, z, far) => {
@@ -217,11 +221,11 @@ export const CITY: Deep = {
     if (!far) for (const [a, b] of LAMPS) {
       const p = about(x, a), q = about(y, b), e = hy(p, q);
       if (z > 1.75 && z < 2.25 && e < 0.3) return 8;
-      if (e < 3.1) warm = mx(warm, z < 0.1 ? (e < 0.9 ? 7 : e < 1.7 ? 6.2 : e < 2.6 ? 4.6 : 0) - (h2(Math.floor(x * 4), Math.floor(y * 4), 9) < 0.3 ? 1.2 : 0) : z < 2.8 && nz < 0.3 && nx * p + ny * q < 0 ? (e < 2 ? 5.4 : 4.4) : 0);
+      if (e < 3.4) warm = mx(warm, z < 0.1 ? (e < 1.0 ? 8 : e < 2.1 ? 7 : e < 3.0 ? 5.4 : 0) - (e > 1 && h2(Math.floor(x * 2), Math.floor(y * 3), 9) < 0.22 ? 1.6 : 0) : z < 2.8 && nz < 0.3 && nx * p + ny * q < 0 ? (e < 1.9 ? 7 : e < 2.6 ? 6 : 4.8) : 0);
     }
     if (warm > v) return warm;
     // (a window lit here and there under the eaves)
-    if (nz < 0.2 && z > 0.9 && z < 1.7) { const u = ab(ny) > ab(nx) ? x : y, n = Math.round(u / 1.3); if (ab(u / 1.3 - n) < 0.15) return h2(n, Math.floor(z), far ? 7 : 5) > 0.66 ? 7 : v - 0.8; }
+    if (nz < 0.2 && z > 0.9 && z < 1.7) { const u = ab(ny) > ab(nx) ? x : y, n = Math.round(u / 1.3); if (ab(u / 1.3 - n) < 0.15) return h2(n, Math.floor(z), far ? 7 : 5) > (far ? 0.6 : 0.5) ? 7 : v - 0.8; }
     const k = Math.round(mn(1, mx(0, 1 - z / 5)) * 3) / 3;
     v = v * (1 - k * 0.4) + 2.2 * k * 0.4;
     return far ? v * 0.4 + 2.2 : v;

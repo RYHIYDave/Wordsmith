@@ -122,6 +122,8 @@ export type Skin = {
   air?: (x: number, y: number) => boolean;
   /** How finely the air is asked after along the eye's line (0.09 if not told): finer where a shaft lies nearly along it. */
   airStep?: number;
+  /** The shafts in one flat step, not two. */
+  airOne?: boolean;
   /** Where its light may fall at all (not on what is outside such a place, nor on the heads of walls cut off for the eye). */
   within?: (x: number, y: number, z: number) => boolean;
   /** Where a near wall over the deep has come down, a level kerb is left, not stumps. */
@@ -617,7 +619,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
     const fx = px + WX * pz, fy = py + WY * pz; // (its place on the mask, and how that goes as the eye's line rises)
     for (let h = 0.15; h < 4.6 - pz; h += st) if (!skin.air || skin.air(px + K * h, py + K * h)) air += within(fx + (K + WX) * h, fy + (K + WY) * h);
     const thick = air * st;
-    if (!lit) v += thick > 1.7 ? 1.7 : thick > 0.35 ? 1.0 : 0;
+    if (!lit) v += thick > 1.7 && !skin.airOne ? 1.7 : thick > 0.35 ? 1.0 : 0;
   }
   const pinker = glow > warm, wk = pinker ? glow : warm, wf = wk / (wk + (lit ? (within0 ? 0.55 + 2.2 * lk : 3) : 0.55) + cold)
     + (unders.length ? 0 : skin.fineRim ? (h2(sx, sy, 33) - 0.5) * 0.05 : (noise(px * 3.5 + pz * 2, py * 3.5 - pz * 2, 34) - 0.5) * 0.22 + (h2(sx >> 1, sy >> 1, 33) - 0.5) * 0.07);

@@ -136,7 +136,7 @@ function stoneSkin(x: number, y: number, z: number, u: number, nx: number, ny: n
   }
   // WHITEWASH over blocks: hardly a joint; damp down from its head; fallen to the stone in a few places
   S.m = WASH;
-  S.v = 2.9 + face + blocks(u, z, 0, 0.3) + (noise(u * 0.6, z * 0.6, 44) - 0.5) * 0.5;
+  S.v = 2.6 + face + blocks(u, z, 0, 0.3) + (noise(u * 0.6, z * 0.6, 44) - 0.5) * 0.5;
   const damp = noise(u * 1.5, 7.7, 45) * 0.8 + noise(u * 6, z * 0.5, 46) * 0.2;
   if (damp > 0.6 && z > 2.7 - (damp - 0.6) * 7) S.v -= 0.62;
   const gone = noise(u * 0.95, z * 1.2, 47) + (noise(u * 5, z * 5, 48) - 0.5) * 0.12;
@@ -144,10 +144,10 @@ function stoneSkin(x: number, y: number, z: number, u: number, nx: number, ny: n
   if (z < rail + 0.07) { S.m = zone === 'theatre' ? OAK : zone === 'chapel' ? FLAG : DADO; S.v = 1.5 + face * 0.8; }
 }
 export const SKIN: Skin = {
-  water: GLASS, mist: MIST, worked: [WASH, FLAG], floor: floorSkin, stone: stoneSkin, crisp: true, fineRim: true, footLies: true, kerb: true, litRow: 2, litBy: 0.74, airStep: 0.045,
+  water: GLASS, mist: MIST, worked: [WASH, FLAG], floor: floorSkin, stone: stoneSkin, crisp: true, fineRim: true, footLies: true, kerb: true, litRow: 2, litBy: 0.74, airStep: 0.045, airOne: true,
   // (not on the walls' heads, nor outside)
   // (nor on the windows' own frames)
-  within: (x, y, z) => z < 3.4 && (regionAt(x, y)?.turned ? A.isFloor(Math.floor(x + 0.03), Math.floor(y - 0.07)) : A.isFloor(Math.floor(x - 0.07), Math.floor(y + 0.03))),
+  within: (x, y, z) => z < 3.4 && A.isFloor(Math.floor(x + 0.07), Math.floor(y + 0.07)) && (regionAt(x, y)?.turned ? A.isFloor(Math.floor(x + 0.03), Math.floor(y - 0.07)) : A.isFloor(Math.floor(x - 0.07), Math.floor(y + 0.03))),
   air: (x, y) => A.isFloor(Math.floor(x), Math.floor(y)),
   turned: (x, y) => regionAt(x, y)?.turned ?? false,
   other: (m, x, y, z, nz) => {
@@ -294,7 +294,7 @@ export function wallLamp(face: 'x' | 'y', p: number, c: number, on: boolean): vo
   const T = A.onFace(face, p), z = 1.72, b = A.faceBox(face, p, c - 0.16, 0, z - 0.25, c + 0.16, 0.36, z + 0.2);
   A.add({ f: T((u, w, h) => mn(mx(ab(u - c) - 0.018, ab(w - 0.11) - 0.12, ab(h - z + 0.1) - 0.018), mx(ab(u - c) - 0.06, w - 0.03, ab(h - z + 0.08) - 0.1), mx(oct(u - c, w - 0.22, 0.03), ab(h - z + 0.02) - 0.12))), m: BRASS, box: b, lampSafe: true });
   A.add({ f: T((u, w, h) => mx(oct(u - c, w - 0.22, 0.12 - (h - z) * 0.45), ab(h - z) - 0.085)), m: on ? LAMP : DADO, box: b, lampSafe: true });
-  if (on) face === 'y' ? A.lamp(c, p + 0.45, z - 0.05, 2.7, 0.62, { fall: 1.0, dark: true }) : A.lamp(p + 0.45, c, z - 0.05, 2.7, 0.62, { fall: 1.0, dark: true });
+  if (on) face === 'y' ? A.lamp(c, p + 0.45, z - 0.05, 3.1, 0.78, { fall: 1.0, dark: true }) : A.lamp(p + 0.45, c, z - 0.05, 3.1, 0.78, { fall: 1.0, dark: true });
 }
 /** The ward's doors, shut, in the wall: two leaves of painted wood, a round pane in each. `n`: so far open (0 shut, 1: one leaf ajar and dark behind). */
 export function doors(face: 'x' | 'y', p: number, c: number, wide = 0.46, zone = DADO): void {

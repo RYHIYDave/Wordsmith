@@ -5,6 +5,7 @@
 ##   THE GLASS VEIN (`_beads`): beads of pale warm light go along it, all to the Theatre, into the bulb over the table (`_bulb`). When he is dead the bulb
 ##     bursts and the light runs back through the house: pane after pane flares, outward from it (`waved`).
 ##   Each room has its light from one of its two far walls: a figure's shadow falls as its room's does (`_fall_at`).
+##   Its shadow runs over the hero too (`_water_on_him`).
 ##   Sheets that stir on beds nobody lies in; the bells' states; the dark of his entrance (`scene_dark`).
 extends "res://scripts/solid_place.gd"
 
@@ -281,6 +282,54 @@ func _motes_of(c: Vector2i) -> Array:
 	return _motes[c]
 
 
+# --- the water on him ---
+
+## THE RAIN'S SHADOW ON THE HERO: his own picture once more over him, and of it only what the water darkens where he stands in a pane's light. A dot of him
+## is as high as it stands over his feet; the panes and the water are asked there, as for a bed.
+const ON_HIM := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D ground : filter_nearest;
+uniform vec2 size = vec2(1.0);
+uniform vec2 foot = vec2(0.0);
+varying vec2 at;
+""" + WET + """
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	float a = texture(TEXTURE, UV).a;
+	vec2 w = floor(at / 2.0) * 2.0 + 1.0;
+	float z = clamp((foot.y - w.y) / 39.2, 0.0, 1.6);
+	vec2 f = vec2(foot.y / 16.0 + w.x / 32.0, foot.y / 16.0 - w.x / 32.0) * 0.5;
+	bool turn = texelFetch(turns, ivec2(f), 0).r > 0.5;
+	vec2 m = f + (turn ? vec2(-0.36, 1.2) : vec2(1.2, -0.36)) * z;
+	bool lit = texture(ground, m * 8.0 / size).r * 255.0 > 127.5;
+	vec2 q = turn ? m.yx : m;
+	int k = lit ? water(q.y + 0.3 * q.x, q.x / 1.2) : 0;
+	COLOR = k == 1 ? vec4(0.17, 0.09, 0.24, 0.5 * step(0.5, a)) : (k == 2 ? vec4(1.0, 0.93, 0.76, 0.38 * step(0.5, a)) : vec4(0.0));
+}
+"""
+var _on_him: Sprite2D
+func _water_on_him() -> void:
+	var spr: Sprite2D = hero._sprite
+	if _on_him == null or not is_instance_valid(_on_him):
+		_on_him = Sprite2D.new()
+		var m := ShaderMaterial.new()
+		m.shader = Shader.new()
+		m.shader.code = ON_HIM
+		m.set_shader_parameter("ground", _floor_tex)
+		m.set_shader_parameter("size", Vector2(_floor.get_size()))
+		_on_him.material = m
+		spr.add_child(_on_him)
+		_tell(m)
+	_on_him.visible = _dusk <= 0.0 and spr.material == null and spr.modulate.a > 0.5 and _light_at(hero.world) > 0.0
+	if not _on_him.visible:
+		return
+	for p in ["texture", "region_enabled", "region_rect", "hframes", "vframes", "frame", "offset", "centered", "flip_h"]:
+		_on_him.set(p, spr.get(p))
+	_on_him.material.set_shader_parameter("foot", Iso.to_screen(hero.world.x, hero.world.y))
+	_on_him.material.set_shader_parameter("now", _t)
+
+
 # --- the glass vein ---
 
 func _lay_veins(more: Dictionary) -> void:
@@ -450,6 +499,7 @@ func _process(dt: float) -> void:
 		return
 	for m in _mats:
 		m.set_shader_parameter("now", _t)
+	_water_on_him()
 	# (the figures in the dark of his entrance)
 	if _dusk > 0.0 and monsters != null:
 		for m in [hero] + monsters.list:

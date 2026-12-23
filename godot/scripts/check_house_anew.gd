@@ -158,6 +158,26 @@ func _fall_out(tag: String) -> void:
 	await _jpg("wayon_%s" % tag)
 
 
+## Where within `r` tiles of a place he stands most in a pane's light, foot to head.
+func _in_pane(at: Vector2, r: float) -> Vector2:
+	var P = _m.prison_anew
+	var best := at
+	var most := -1.0
+	for j in range(-int(r * 5.0), int(r * 5.0) + 1):
+		for i in range(-int(r * 5.0), int(r * 5.0) + 1):
+			var w := at + Vector2(i, j) * 0.2
+			if not _m.map.walkable(int(w.x), int(w.y)):
+				continue
+			var k := 0.0
+			for z in 8:
+				k += P.at_floor(w + P._fall_at(w) * (z * 0.19)).r
+			k -= w.distance_to(at) * 0.05
+			if k > most:
+				most = k
+				best = w
+	return best
+
+
 func _still(at: Vector2, r: float) -> void:
 	var k := 0
 	for m in _m._monsters.list:
@@ -191,9 +211,12 @@ func _film_house() -> void:
 	await _for(5.0)
 	_quiet()
 	_mark("in")
-	await _for(3.4)
-	await _to(Vector2(45.5, 17.5), false)
-	await _for(0.6)
+	await _for(1.6)
+	# (into the light of a window: the water runs over the floor and over him)
+	await _to(_in_pane(Vector2(43.0, 15.5), 3.0), false)
+	await _for(3.2)
+	await _to(Vector2(45.5, 18.0), false)
+	await _for(0.3)
 	_mark("ward")
 	_pack(Vector2(44.5, 62.0), [["patient", 0, 0], ["patient", 1.6, 1.4], ["patient", -1.4, 1.8], ["orderly", 2.4, -0.8], ["patient", 0.4, 3.0], ["patient", 2.6, 2.6], ["orderly", -0.6, 4.2], ["patient", -2.0, 0.2]])
 	_h.world = Vector2(45.5, 53.5)
@@ -224,7 +247,7 @@ func _film_house() -> void:
 	while b.cine != null and w < 24.0:
 		w += await _frame()
 	var t := 0.0
-	while t < 13.0:
+	while t < 11.0:
 		if not is_instance_valid(b) or b.dead:
 			break
 		var d: Vector2 = b.world - _h.world
