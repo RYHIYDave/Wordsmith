@@ -6493,6 +6493,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_captain_knight.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE FLESHMANCER PAINTED ANEW, his moves pictured and fought: check_flesh_anew.gd)
+	if _arg("only") == "fleshanew":
+		await preload("res://scripts/check_flesh_anew.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "boss":
 		await _boss_shots(hero, dir)
 		get_tree().quit()

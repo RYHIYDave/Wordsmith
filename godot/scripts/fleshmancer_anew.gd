@@ -9,6 +9,14 @@ const LISTS := "res://assets/monsters/fleshmancer_anew_lists.json"
 
 static var FLESH_ANEW := false
 
+## The top of him as he stands, game pixels from the floor: over it go the runes of what he carries (monster.gd _head).
+const TOP := 51.0
+const HIGH := {"rings": 28.0, "rise": 20.0, "raise": 9.0, "sink": 6.0, "attack": 5.0}
+
+
+static func top(sprite: CanvasItem) -> float:
+	return float(sprite.get_meta("top", TOP))
+
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
 const KEEP_MS := 2500
 static var _lists = null
@@ -73,7 +81,9 @@ void fragment() {
 
 
 ## The look-up put on what shows him (monster.gd), and taken off it when it shows another figure (his entrance's).
-static func dress(sprite: CanvasItem, art) -> void:
+static func dress(sprite: CanvasItem, art, list := "") -> void:
+	# (his runes ride up out of his way as he rises off the floor: `top`)
+	sprite.set_meta("top", lerpf(top(sprite), TOP + float(HIGH.get(list, 0.0)), 0.18))
 	var mine: bool = art != null and (art.name == DRAWN or art.name == "fleshmancer_anew_entrance")
 	var has: bool = sprite.material != null and sprite.material.has_meta("clips")
 	if mine and not has:

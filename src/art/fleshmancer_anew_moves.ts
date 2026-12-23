@@ -18,7 +18,7 @@ const ramp = (t: number, a: number, b: number): number => smooth((t - a) / (b - 
 /** What a beat can say: the bones, and what the bones do not know. `phi`: the staff's swing fore and aft (90 upright, 0 back, 180 forward), `lean`: to
  * his left; `spin`: all of him turned on the floor; `lon`: his left hand on the staff (0 to 1), `lat`: how far under the right; `rw`: his staff
  * planted in the floor (`PLANT`), `rg`, `lg`: how high on it his hands are, `rl`: his right hand off it. */
-interface Pose {
+export interface Pose {
   px: number; py: number; pz: number; yaw: number; pitch: number; roll: number; twist: number; bend: number; side: number;
   faceTurn: number; faceUp: number; faceTilt: number; rhx: number; rhy: number; rhz: number; re: number; lhx: number; lhy: number; lhz: number; le: number;
   phi: number; lean: number; spin: number; lon: number; lat: number; rw: number; rg: number; lg: number; rl: number; lp: number;
@@ -39,7 +39,7 @@ export const REST: Pose = {
 const KEYS = Object.keys(REST) as Key[];
 const R = REST;
 
-function beats(long: number, list: readonly Beat[], more: Partial<Record<Key, (t: number) => number>> = {}, ends: { start?: Partial<Pose>; end?: Partial<Pose> } = {}): (t: number) => Pose {
+export function beats(long: number, list: readonly Beat[], more: Partial<Record<Key, (t: number) => number>> = {}, ends: { start?: Partial<Pose>; end?: Partial<Pose> } = {}): (t: number) => Pose {
   const all: Beat[] = [[0, { ...REST, ...ends.start }], ...list, [long, { ...REST, ...ends.end }]];
   const tr = KEYS.map((k) => {
     const pts: [number, number, Ease][] = [];
@@ -79,6 +79,8 @@ export interface FaMove {
   pit?: (t: number) => { r: number; seed: number; lit: number } | null;
   dead?: (t: number, s: Skeleton) => DeadArm[];
   out?: (t: number) => number;
+  /** How he stands at a moment, where that is said another way than by `pose` (his entrance). */
+  stood?: (t: number) => Stood;
 }
 
 // --- STANDING AND GLIDING -------------------------------------------------------------------------------------------------------------------
@@ -124,14 +126,14 @@ const HAMMERED: Partial<Pose> = {
   pz: -4, px: 13, yaw: 15, pitch: 22, bend: 32, twist: 22, side: -3, faceUp: 12, faceTurn: 0, rhx: 16, rhy: 3, rhz: -4, re: 24, phi: 197, lean: 0.05,
   lon: 1, lat: 13, le: 24, jaw: 1, heat: 2,
 };
-const DIPPED: Partial<Pose> = { ...HAMMERED, pz: -7, px: 15, bend: 37, pitch: 25, twist: 28, phi: 202, rhz: -6, heat: 1.7 };
+const DIPPED: Partial<Pose> = { ...HAMMERED, pz: -6, px: 13.5, bend: 35, pitch: 23.5, twist: 25, phi: 198, rhz: -3.5, heat: 1.7 };
 const SH = [[f(24), f(26)], [f(50), f(52)]] as const;
 const heldSh = (t: number): number => held(f(14), SH[0][0])(t) + held(f(44), SH[1][0])(t);
 const attack: FaMove = {
   long: f(80), fps: 30, n: 81,
   pose: beats(f(80), [
     [f(5), { pz: 1, px: 4, pitch: 9, bend: 14, phi: 118, lon: 0.6, rhx: 13, rhz: -8, jaw: 0.4, palm: 0.4, curl: 0.8 }],
-    [f(14), COCKED], [SH[0][0], { ...COCKED, px: -8.5, bend: -29, phi: 8 }, 'lin'], [SH[0][1], HAMMERED, 'lin'], [f(33), DIPPED, 'out'],
+    [f(14), COCKED], [SH[0][0], { ...COCKED, px: -8.5, bend: -29, phi: 8 }, 'lin'], [SH[0][1], HAMMERED, 'lin'], [f(34), DIPPED, 'out'],
     [f(44), { ...COCKED, twist: -34 }], [SH[1][0], { ...COCKED, px: -8.5, bend: -29, phi: 8, twist: -36 }, 'lin'], [SH[1][1], HAMMERED, 'lin'], [f(60), DIPPED, 'out'],
     [f(71), { pz: 3, px: 3, pitch: 5, bend: 8, phi: 122, lon: 0.4, jaw: 0.3, heat: 0.8, rhx: 11, rhz: -10, curl: 0.7, palm: 0.2 }],
   ], { rhz: (t) => shiver(t, 0.7, 2) * heldSh(t), phi: (t) => shiver(t, 1.4, 1) * heldSh(t), pz: (t) => shiver(t, 0.5, 4) * heldSh(t) }),
@@ -141,20 +143,20 @@ const attack: FaMove = {
 const RI = [[f(34), f(36)], [f(58), f(60)]] as const;
 /** Risen half his height, both arms flung up, hanging there; then down on the staff with all of himself. */
 const HUNG: Partial<Pose> = {
-  pz: 37, px: -4, yaw: -4, pitch: -12, bend: -17, twist: 0, faceUp: -12, rhx: 3, rhy: -10, rhz: 21, re: 70, phi: 92, lean: -0.16, lhx: 4, lhy: 13, lhz: 21, le: 70,
+  pz: 49, px: -4, yaw: -4, pitch: -12, bend: -17, twist: 0, faceUp: -12, rhx: 3, rhy: -10, rhz: 23, re: 70, phi: 92, lean: -0.16, lhx: 4, lhy: 13, lhz: 21, le: 70,
   curl: 0, wrist: 18, turnh: 0, palm: 2, jaw: 0.8, heat: 1.8, eyes: 2, lon: 0,
 };
 const RAMMED: Partial<Pose> = {
   pz: -14, px: 3, yaw: 10, pitch: 13, bend: 23, twist: 10, faceUp: 16, rhx: 13, rhy: 1, rhz: -9, re: 40, phi: 93, lean: 0.02, lon: 1, lat: -10, le: 40, palm: 0, curl: 1, jaw: 1, heat: 2,
 };
-const PRESSED: Partial<Pose> = { ...RAMMED, pz: -18, bend: 28, pitch: 16, rhz: -13, heat: 1.5 };
+const PRESSED: Partial<Pose> = { ...RAMMED, pz: -17, bend: 27, pitch: 14.5, rhz: -8, heat: 1.5 };
 const heldRi = (t: number): number => held(f(16), RI[0][0])(t) + held(f(52), RI[1][0])(t);
 const rings: FaMove = {
   long: f(92), fps: 30, n: 93,
   pose: beats(f(92), [
     [f(5), { pz: -6, pitch: 9, bend: 18, px: 2, rhz: -13, lhz: -15, lhx: 11, curl: 0.9, palm: 0.6 }],
-    [f(16), HUNG], [RI[0][0], { ...HUNG, pz: 40, bend: -20 }, 'lin'], [RI[0][1], RAMMED, 'lin'], [f(43), PRESSED, 'out'],
-    [f(52), { ...HUNG, pz: 27, bend: -22, twist: -10 }], [RI[1][0], { ...HUNG, pz: 29, bend: -25, twist: -12 }, 'lin'], [RI[1][1], RAMMED, 'lin'], [f(68), PRESSED, 'out'],
+    [f(16), HUNG], [RI[0][0], { ...HUNG, pz: 53, bend: -20 }, 'lin'], [RI[0][1], RAMMED, 'lin'], [f(43), PRESSED, 'out'],
+    [f(52), { ...HUNG, pz: 48, bend: -22, twist: -10 }], [RI[1][0], { ...HUNG, pz: 52, bend: -25, twist: -12 }, 'lin'], [RI[1][1], RAMMED, 'lin'], [f(68), PRESSED, 'out'],
     [f(80), { pz: 2, bend: 9, pitch: 4, phi: 90, lon: 0.5, lat: -4, rhx: 9, rhz: -12, jaw: 0.3, heat: 0.9, curl: 0.7, palm: 0.3 }],
   ], { rhz: (t) => shiver(t, 0.6, 2) * heldRi(t), lhz: (t) => shiver(t, 0.8, 5) * heldRi(t), pz: (t) => shiver(t, 0.5, 3) * heldRi(t) }),
 };
@@ -291,7 +293,7 @@ const DYING: Grab[] = [
   { a: 25, r: 13, of: 'hem', at: 0.16, got: 0.34 }, { a: 200, r: 13, of: 'hem', at: 0.2, got: 0.38 }, { a: 110, r: 14, of: 'robe', at: 0.26, got: 0.46 },
   { a: -70, r: 15, of: 'air', at: 0.36, got: 0.5, go: 0.72, h: 30 }, { a: 60, r: 16, of: 'air', at: 0.5, got: 0.62, go: 1.02, h: 33 },
   { a: 85, r: 15, of: 'armL', at: 0.95, got: 1.14 }, { a: 160, r: 14, of: 'mantleL', at: 0.8, got: 1.0 }, { a: -150, r: 14, of: 'mantleR', at: 1.0, got: 1.2 },
-  { a: 178, r: 11, of: 'hood', at: 1.12, got: 1.34, big: 1.12 }, { a: -105, r: 15, of: 'robe', at: 0.75, got: 0.95 }, { a: 5, r: 15, of: 'robe', at: 1.05, got: 1.25 }, { a: 130, r: 16, of: 'air', at: 1.3, got: 1.5, h: 36 }, { a: -35, r: 16, of: 'air', at: 1.45, got: 1.62, h: 24 },
+  { a: 178, r: 11, of: 'hood', at: 1.12, got: 1.34, big: 1.12 }, { a: -105, r: 15, of: 'robe', at: 0.75, got: 0.95 }, { a: 130, r: 16, of: 'air', at: 1.3, got: 1.5, h: 36 }, { a: -35, r: 16, of: 'air', at: 1.45, got: 1.62, h: 24 },
 ];
 const die: FaMove = {
   long: 3, fps: 20, n: 61,
@@ -303,8 +305,8 @@ const die: FaMove = {
     [0.9, { px: -2, pz: -13, bend: -14, twist: 24, pitch: -6, rhx: 3, rhy: 0, rhz: 16, phi: 30, lean: 0.5 }], [1.0, { px: 4, pz: -16, bend: 28, twist: 34, pitch: 9, rhx: 13, rhy: 7, rhz: 0, phi: 184, lean: 0.8 }, 'lin'], [1.08, { bend: 31 }, 'out'],
     // rams it in, and holds on
     [1.25, { px: 0, pz: -19, bend: -2, twist: -16, pitch: -4, rw: 1, rg: 46, lg: 37, lp: 1, phi: 92, lean: -0.05, curl: 1, palm: 0, faceUp: 8, roll: -8 }],
-    [1.5, { pz: -26, bend: -16, twist: -8, pitch: -10, faceUp: 18, rg: 45, lg: 36, roll: 4 }], [1.75, { pz: -36, bend: -8, faceUp: 26, rg: 42, lg: 33, roll: -8, heat: 1.8 }],
-    [1.95, { pz: -52, bend: -18, rg: 38, lg: 28, lp: 1, faceUp: 34 }, 'in'], [2.08, { pz: -70, rg: 28, lg: 18, lp: 0.3, rl: 0 }, 'lin'], [2.2, { pz: -104, rl: 1, lp: 0, rg: 14, rhz: 22, lhz: 22, heat: 1.3, jaw: 0.8 }, 'lin'],
+    [1.5, { pz: -21, bend: -16, twist: -8, pitch: -10, faceUp: 18, rg: 45, lg: 36, roll: 4 }], [1.75, { pz: -29, bend: -8, faceUp: 26, rg: 42, lg: 33, roll: -8, heat: 1.8 }],
+    [1.95, { pz: -43, bend: -18, rg: 38, lg: 28, lp: 1, faceUp: 34 }, 'in'], [2.08, { pz: -64, rg: 28, lg: 18, lp: 0.3, rl: 0 }, 'lin'], [2.2, { pz: -104, rl: 1, lp: 0, rg: 14, rhz: 22, lhz: 22, heat: 1.3, jaw: 0.8 }, 'lin'],
     [2.35, { pz: -150, heat: 1.0 }, 'lin'], [2.6, { heat: 0.55, jaw: 0.5 }], [2.72, { heat: 0.8 }, 'lin'], [2.86, { heat: 0.2, jaw: 0.35 }],
   ], {
     twist: (t) => 8 * Math.sin(t * 17) * held(1.2, 2.0)(t), roll: (t) => 5 * Math.sin(t * 13) * held(0.4, 2.0)(t), rg: (t) => shiver(t, 0.4, 1) * held(1.25, 1.95)(t),
@@ -319,7 +321,7 @@ export const FA_LISTS = ['idle', 'walk', 'attack', 'die', 'reel', 'setOff', 'hal
 
 // --- A POSE MADE A SKELETON ---------------------------------------------------------------------------------------------------------------------------
 const STAND = standing(FA_BODY);
-function boned(p: Pose): Bones {
+export function boned(p: Pose): Bones {
   const w = [Math.atan2(p.lean, -Math.cos(p.phi * D)) / D, Math.asin(clamp(Math.sin(p.phi * D) / Math.hypot(Math.cos(p.phi * D), p.lean, Math.sin(p.phi * D)), -1, 1)) / D];
   return {
     ...STAND, px: p.px, py: p.py, pz: p.pz, yaw: p.yaw, pitch: p.pitch, roll: p.roll, twist: p.twist, bend: p.bend, side: p.side, faceTurn: p.faceTurn, faceUp: p.faceUp, faceTilt: p.faceTilt,
@@ -328,7 +330,7 @@ function boned(p: Pose): Bones {
   } as Bones;
 }
 /** All of a skeleton turned on the floor by `deg`. */
-function turned(s: Skeleton, deg: number): Skeleton {
+export function turned(s: Skeleton, deg: number): Skeleton {
   if (!deg) return s;
   const c = Math.cos(deg * D), q = Math.sin(deg * D);
   const v = (a: V3): V3 => [a[0] * c - a[1] * q, a[0] * q + a[1] * c, a[2]];
@@ -339,6 +341,7 @@ function turned(s: Skeleton, deg: number): Skeleton {
 export interface Stood { s: Skeleton; x: Extra; spin: number; yaw: number }
 export function stoodAt(m: FaMove, t0: number): Stood {
   const t = m.loop ? ((t0 % m.long) + m.long) % m.long : clamp(t0, 0, m.long);
+  if (m.stood) return m.stood(t);
   const p = m.pose(t);
   const q = boned(p);
   let s = solve(FA_BODY, q as never);

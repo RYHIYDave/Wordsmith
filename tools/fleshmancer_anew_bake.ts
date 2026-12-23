@@ -40,10 +40,10 @@ if (arg('worker')) {
       const L: unknown[] = [];
       const [sx, sy] = p.marks.skull, [hx, hy] = p.marks.hand, r2 = (v: number): number => Math.round(v * 50) / 100;
       if (p.heat > 0.05 && sy < p.ay + 30) {
-        L.push({ x: r2(sx - x0), y: r2(sy - y0 - 6), r: Math.round((9 + 8 * Math.min(2, p.heat)) * 10) / 10, color: '#ff5a86', a: Math.round((0.2 + 0.13 * p.heat) * 100) / 100 });
-        L.push({ x: r2(sx - x0), y: r2(sy - y0 - 8), r: Math.round((4 + 3 * p.heat) * 10) / 10, color: '#ffc070', a: 0.26 });
+        L.push({ x: r2(sx - x0), y: r2(sy - y0 - 6), r: Math.round((9 + 8 * Math.min(2, p.heat)) * 10) / 10, color: '#ff5a86', a: Math.round((0.12 + 0.09 * p.heat) * 100) / 100 });
+        L.push({ x: r2(sx - x0), y: r2(sy - y0 - 8), r: Math.round((4 + 3 * p.heat) * 10) / 10, color: '#ffc070', a: 0.1 });
       }
-      if (p.palm > 0.2) L.push({ x: r2(hx - x0), y: r2(hy - y0), r: Math.round((4 + 2.4 * p.palm) * 10) / 10, color: '#ff6a8a', a: Math.round(0.2 * Math.min(2, p.palm + 0.4) * 100) / 100 });
+      if (p.palm > 0.2) L.push({ x: r2(hx - x0), y: r2(hy - y0), r: Math.round((4 + 2.4 * p.palm) * 10) / 10, color: '#ff6a8a', a: Math.round(0.13 * Math.min(2, p.palm + 0.4) * 100) / 100 });
       metas.push({ list, i, w, h, ax: p.ax - x0, ay: p.ay - y0, at, lights: L });
       bufs.push(b);
       at += b.length;

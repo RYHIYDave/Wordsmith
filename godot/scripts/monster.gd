@@ -2897,7 +2897,7 @@ func _show() -> void:
 	if had or not (f.get("lights", []) as Array).is_empty():
 		_lights.queue_redraw()
 	if kind == "fleshmancer":
-		FleshAnew.dress(_sprite, art)
+		FleshAnew.dress(_sprite, art, _list)
 	_sprite.texture = f["tex"]
 	_sprite.offset = f["offset"]
 	_sprite.flip_h = f["flip"]
@@ -3028,6 +3028,9 @@ var _over: _Over
 func _head() -> float:
 	Looks.ready_up()
 	# (THE BARS BY THE FIGURE, behind its switch, off: a redrawn figure's own top: bars_by_figure.gd)
+	# (THE FLESHMANCER PAINTED ANEW, off: over the skull on his staff)
+	if art != null and art.name == FleshAnew.DRAWN:
+		return FleshAnew.top(_sprite)
 	var own: float = BarsByFigure.top_of(art.name) if art != null else -1.0
 	if own >= 0.0:
 		return own

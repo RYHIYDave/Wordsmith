@@ -1019,6 +1019,7 @@ func _process(dt: float) -> void:
 	list = keep
 	if _flesh_fx != null:
 		_flesh_fx.floor_node.queue_redraw()
+		_flesh_fx.light_node.queue_redraw()
 	_flung_step()
 	if not _fm_tasks.is_empty():
 		_fm_claim(false)

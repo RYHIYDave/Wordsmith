@@ -16,6 +16,9 @@ const BakedFigure := preload("res://scripts/baked_figure.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const DIR := "res://assets/monsters"
 const FIGURE := "fleshmancer_entrance_bones"
+## (HE PAINTED ANEW, off: he and the cloth's flight from a figure of its own; his three dead stay the scene's: fleshmancer_anew.gd)
+const Anew := preload("res://scripts/fleshmancer_anew.gd")
+const ANEW_FIGURE := "fleshmancer_anew_entrance"
 const T := preload("res://scripts/fleshmancer_entrance_times.gd")
 const LINE := "Your bones will serve."
 
@@ -136,9 +139,15 @@ static func place_at(m) -> Dictionary:
 	b.side = P["side"]
 	b.look = look
 	b.art = BakedFigure.new(DIR, FIGURE, data["info"])
+	b.his = b.art
+	if Anew.FLESH_ANEW:
+		var own: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, ANEW_FIGURE]))
+		b.his = BakedFigure.new(DIR, ANEW_FIGURE, own["info"])
+		data["stream"] = own["stream"]
+		data["stream_from"] = own["stream_from"]
 	b.bone = BakedFigure.new(DIR, "skeleton_bones", {"skeleton_bones": m.mgr._info["skeleton"]})
 	b.own_art = m.art
-	m.art = b.art
+	m.art = b.his
 	m.set_meta("bones", b)
 	m.set_meta("fleshmancer_scene", b)
 	m.mgr.add_child(b)
@@ -192,6 +201,8 @@ class Bones extends Node:
 	var look
 	var data: Dictionary
 	var art
+	## (him: the scene's own figure, or the one painted anew)
+	var his
 	var bone
 	var own_art
 	var at: Vector2
@@ -224,6 +235,8 @@ class Bones extends Node:
 			spr.append(_stand(w))
 		# (what is torn off them goes behind them all: sorted a hair behind the farthest of them, its place on the screen his)
 		stream = _stand(at)
+		if his != art:
+			stream.material = Anew.ink("%s/%s_ink.png" % [DIR, ANEW_FIGURE])
 		stream.position = _on_floor(at) + Vector2(0, -31)
 		lights = Node2D.new()
 		lights.z_index = 51
@@ -249,11 +262,12 @@ class Bones extends Node:
 		return s
 
 	func _put(s: Sprite2D, i: int) -> void:
-		var f: Array = art._frames[i]
-		var p: Dictionary = art._parts[int(f[5])]
+		var of = his if s == stream else art
+		var f: Array = of._frames[i]
+		var p: Dictionary = of._parts[int(f[5])]
 		var d := float(p.get("density", 1))
 		var tex := AtlasTexture.new()
-		tex.atlas = art.sheets[int(f[0])]
+		tex.atlas = of.sheets[int(f[0])]
 		tex.region = Rect2(f[1], f[2], f[3], f[4])
 		s.texture = tex
 		s.scale = Vector2.ONE * 2.0 / d
@@ -347,7 +361,7 @@ class Bones extends Node:
 			m.mgr.main.music.quiet(0.2)
 		if _t >= T.STOOD:
 			_round(_t)
-			if m.art == art and _t >= LOWER + T.LOWER_LONG:
+			if m.art == his and _t >= LOWER + T.LOWER_LONG:
 				own(true)
 		_show(_t)
 		_spots()
@@ -361,7 +375,7 @@ class Bones extends Node:
 		look.spot((m.mgr.hero.position + Vector2(0, -24)) / 2.0, 40.0, 0.7)
 
 	func lower() -> void:
-		m.art = art
+		m.art = his
 		m._list = ""
 		m._set_list("lowerR" if side == "right" else "lowerL", true)
 		m._show()

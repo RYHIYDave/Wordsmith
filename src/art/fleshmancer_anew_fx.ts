@@ -185,12 +185,13 @@ export function paintStream(way: number, k: number): Pic {
 export const FLAME_KINDS = 4, FLAME_N = 8;
 export function paintFlame(k: number, kind: number): Pic {
   const W = 70, H = 60, fl = new Flames(W, H), ph = (k / FLAME_N) * TAU;
-  const n = 3 + (kind % 2);
+  // (no two tufts alike: one tall and leaning, one low and broad, one torn in two, one a mere lick of it)
+  const n = [5, 6, 4, 3][kind], big = [1.45, 0.85, 1.15, 0.65][kind], apart = [4.2, 6, 7, 5][kind];
   for (let j = 0; j < n; j++) {
-    const x = 35 + (j - (n - 1) / 2) * 8 + (hash(j, kind, 1) - 0.5) * 5, y = 46 + (hash(j, kind, 2) - 0.5) * 7, tall = (13 + 14 * hash(j, kind, 3)) * (0.82 + 0.22 * Math.sin(ph + j * 2.1 + kind));
+    const x = 35 + (j - (n - 1) / 2) * apart + (hash(j, kind, 1) - 0.5) * 6, y = 46 + (hash(j, kind, 2) - 0.5) * 7, tall = big * (13 + 14 * hash(j, kind, 3)) * (0.82 + 0.22 * Math.sin(ph + j * 2.1 + kind));
     const pts: [number, number][] = [];
-    for (let i = 0; i <= 5; i++) { const q = i / 5; pts.push([x + Math.sin(q * 4 - ph + j) * 3.5 * q + (hash(j, kind, 5) - 0.5) * 8 * q * q, y - tall * q]); }
-    fl.tongue(pts, 9.5 + 4 * hash(j, kind, 4), 0.98, j * 5 + kind * 17 + Math.floor(k / 2) * 61, 0.22);
+    for (let i = 0; i <= 5; i++) { const q = i / 5; pts.push([x + Math.sin(q * 5 - ph + j * 1.7) * 4.6 * q + ((hash(j, kind, 5) - 0.5) * 10 + [5, 0, -4, 3][kind]) * q * q, y - tall * q]); }
+    fl.tongue(pts, (0.6 + 0.4 * big) * (5.2 + 4.4 * hash(j, kind, 4)), 0.9 - 0.14 * hash(j, kind, 12), j * 5 + kind * 17 + Math.floor(k / 2) * 61, 0.22);
   }
   // (the bed it stands in: embers in the cracks)
   const px = new Px(W, H);

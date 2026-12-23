@@ -292,7 +292,7 @@ export function fireOn(fl: Flames, x: number, y: number, tall: number, wide: num
     const pts: [number, number][] = [];
     for (let i = 0; i <= 7; i++) {
       const k = i / 7;
-      pts.push([x + mid * wide * 0.34 * (1 - 0.35 * k) + sway * k * k * wide * 0.28 + Math.sin(k * 4.2 + ph + j * 2) * wide * 0.09 * k + vx * k ** 1.5, y - T * k + vy * k ** 1.5]);
+      pts.push([x + mid * wide * 0.34 * (1 - 0.35 * k) + sway * k * k * wide * 0.28 + Math.sin(k * 4.2 + ph + j * 2) * wide * 0.09 * k + vx * k ** 1.5, y - 0.16 * wide * (mid * mid + 0.6 * r) * (1 - k) * 2 - T * k + vy * k ** 1.5]);
     }
     fl.tongue(pts, wide * (0.62 - 0.12 * Math.abs(mid)), hot * (1 - 0.12 * Math.abs(mid)), seed * 13 + j + Math.floor(((ph / 6.2832) * 8 + 80) % 8) * 31, 0.2);
   }
@@ -478,7 +478,9 @@ export function paintFa(fr: FaFrame, view: PaintView): { px: Px; ax: number; ay:
 
   // --- THE RIBS that close over his hood: three pairs out of his spine, up and over; real bone, lit and throwing shadow --------------------------
   {
-    const base = at3(s.neck, cf, -5.4, cu, -1.0);
+    // (sprung from his back, but closed over his HOOD: they go most of the way with it as he bends, or they would stand before his face like jaws)
+    const cu = norm(lerp3(s.chest[2], s.face[2], 0.72)), cl = sq(lerp3(s.chest[1], s.face[1], 0.6), cu), cf = cross(cl, cu);
+    const base = add(lerp3(at3(s.neck, s.chest[0], -5.4, s.chest[2], -1.0), at3(s.head, cf, -8.4, cu, -11.5), 0.45), mul(cu, 0.4));
     boneOf(b, 'spine', bone, at3(base, cu, -4.5), at3(base, cu, 4.5, cf, -1.6), 1.7, 1.35);
     // (how far up his spine it springs, how wide, how tall, how far its tip comes forward: the widest is the lowest, so that all three are seen from before)
     const RIBS = [[0.0, 17.5, 19.0, 5.5], [3.5, 14.0, 26.0, 7.5], [7.0, 8.6, 31.0, 5.0]] as const;
@@ -611,7 +613,8 @@ export function paintFa(fr: FaFrame, view: PaintView): { px: Px; ax: number; ay:
   const vv = st.seen(fr.skullV);
   const bl = (q: number): number => clamp(-q * 0.05, -26, 26);
   if (heat > 0.05 && vis(sk.crown)) {
-    const [cx, cy] = P(sk.crown);
+    // (thrown head down, it burns up round the skull from its middle)
+    const [cx, cy] = P(sf.way[2] > 0.2 ? sk.crown : at3(sf.skull, [0, 0, 1], 1));
     const tall = 9 + 11 * heat;
     fireOn(f1, cx, cy + 6, tall + 6, 14 + 2.5 * heat, 6, t * Math.PI * 2 * 1.25, 0.9 + 0.12 * heat, bl(vv[0]), Math.min(8, bl(vv[1])), 2);
   }

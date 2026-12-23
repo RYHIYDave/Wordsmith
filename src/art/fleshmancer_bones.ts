@@ -641,7 +641,10 @@ export function paintStream(t: number): Pic | null {
 }
 const SKULLS = new Map<number, readonly [number, number]>();
 /** Where the skull on his staff is, picture dots from his place. */
+/** (he painted anew is another height: where the skull is on him then, said by art/fleshmancer_anew_entrance.ts as it bakes the cloth's flight) */
+export const HIS_SKULL: { at: ((t: number) => readonly [number, number]) | null } = { at: null };
 function paintedSkull(t: number): readonly [number, number] {
+  if (HIS_SKULL.at) return HIS_SKULL.at(t);
   const k = Math.round(t * 30);
   let p = SKULLS.get(k);
   if (!p) {
