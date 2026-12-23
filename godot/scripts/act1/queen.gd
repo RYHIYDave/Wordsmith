@@ -357,6 +357,11 @@ func reachable(_m) -> bool:
 	return not ((id == "queen:dive" or id == "queen:home") and t >= float(DIVE["up"][0]) and t < float(DIVE["up"][1]))
 
 
+## (painted anew her wings are silver from below: struck she whitens by a third of what the others do, or she is one white shape)
+func flash_k(_m) -> float:
+	return 0.3 if Anew2.QUEEN_ANEW else 1.0
+
+
 ## Her death is her fall (queen_marks.gd): nothing of her lies on the eyrie after, for she has gone down the drop.
 func shown(m) -> Dictionary:
 	return {"hide": true} if m.dead else {}

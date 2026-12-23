@@ -624,6 +624,10 @@ void fragment() {
 	# --- her voice: the rings of the cult's fire her fight's call sends out over the rock ---
 
 	func _draw_rings() -> void:
+		if Anew.QUEEN_ANEW:
+			for i in 4:
+				Anew.cry(_rings, (_t - CRY - 0.04 - 0.2 * i) / 0.55, 300.0, 300 + i)
+			return
 		for i in 4:
 			var k: float = (_t - CRY - 0.04 - 0.2 * i) / 0.55
 			if k <= 0.0 or k >= 1.0:

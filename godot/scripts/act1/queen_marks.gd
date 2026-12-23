@@ -115,12 +115,15 @@ static func stands(P, p: Dictionary) -> void:
 		# (painted anew her pictures are places in a list of colours)
 		if fig.name == Anew2.DRAWN:
 			mat.set_shader_parameter("listed", true)
+			mat.set_shader_parameter("behind", not back)
 			mat.set_shader_parameter("ink", Anew2.inks_of(fig.name))
 		s.material = mat
 		P.stands.add_child(s)
 		p["fx_stand"] = s
 	s.visible = fig.name != Anew2.DRAWN or t < Anew2.GONE
 	var at := Vector2(p["x"], p["y"])
+	if fig.name == Anew2.DRAWN:
+		at = Anew2.fall_at(P, p, t)
 	var scr := Iso.to_screen(at.x, at.y)
 	var depth := at.x + at.y
 	var tex: AtlasTexture = fr["tex"]
@@ -141,7 +144,7 @@ static func stands(P, p: Dictionary) -> void:
 		m.set_shader_parameter("anchor", Vector2(off.x + w if fr["flip"] else -off.x, -off.y))
 		m.set_shader_parameter("flip", fr["flip"])
 		m.set_shader_parameter("at", at)
-		m.set_shader_parameter("edge", 64.0 * EDGE)
+		m.set_shader_parameter("edge", 64.0 * (EDGE - (Anew2.drift(t) if fig.name == Anew2.DRAWN else 0.0)))
 		var D = g.get("drop")
 		if D != null:
 			m.set_shader_parameter("box", Vector4(D["dx0"], D["dy0"], D["dw"], D["dh"]))
@@ -162,6 +165,7 @@ static func _bury_shader() -> Shader:
 		_shader.code = """
 shader_type canvas_item;
 uniform bool listed = false;
+uniform bool behind = false;
 uniform sampler2D ink : filter_nearest, repeat_disable;
 uniform bool bury = false;
 uniform vec2 sheet;
@@ -191,6 +195,20 @@ void fragment() {
 				vec2 cell = floor(w) - box.xy;
 				if (cell.x >= 0.0 && cell.y >= 0.0 && cell.x < box.z && cell.y < box.w) {
 					is_drop = texture(drop, (cell + 0.5) / box.zw).r > 0.5;
+				}
+			}
+			// (painted anew she is longer in the drop behind the ledge: where rock stands anywhere up the screen from here to the edge, its face is before her)
+			if (behind && has_drop) {
+				for (int i = 1; i < 56 && is_drop; i++) {
+					float dy2 = dy - 10.0 * float(i);
+					if (16.0 * dx + 32.0 * dy2 + 16.0 * edge <= 0.0) {
+						break;
+					}
+					float gy2 = floor(dy2 / 2.0);
+					vec2 cell = floor(at + vec2((gx / 16.0 + gy2 / 8.0) / 2.0, (gy2 / 8.0 - gx / 16.0) / 2.0)) - box.xy;
+					if (cell.x >= 0.0 && cell.y >= 0.0 && cell.x < box.z && cell.y < box.w && texture(drop, (cell + 0.5) / box.zw).r <= 0.5) {
+						is_drop = false;
+					}
 				}
 			}
 			if (!is_drop) {
@@ -351,7 +369,7 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 			Anew2.loose_air(c, QR, p)
 		"queen:fall":
 			if Anew2.QUEEN_ANEW:
-				Anew2.feathers_up(c, Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), t)
+				Anew2.feathers_up(c, Anew2.fall_at(P, p, 9.0), Vector2(p["fx"], p["fy"]), t)
 		"queen:burst":
 			# (the half of the rock's burst before where she struck, over the figures)
 			if Anew2.QUEEN_ANEW:

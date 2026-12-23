@@ -130,6 +130,10 @@ test('her switch is off by itself, and of the game only her figure imports her',
     const name = f.replace(/\\/g, '/');
     // (and art/carrion_queen_action*.ts, her moves done the action way: a mock-up behind QUEEN_ACTION, off, nothing of the game importing it)
     // (and her entrance's painters, drawn by tools/bake_queen_entrance.ts alone: nothing else of the game may import them, below)
+    // (and she painted anew on the same bones, art/carrion_anew*.ts: drawn by tools/carrion_anew_bake.ts alone, imported by nothing of the game, below)
+    const anew = /^art\/carrion_anew(_moves)?\.ts$/.test(name);
+    if (name.endsWith('.ts') && !anew) assert.ok(!/from ['"][^'"]*carrion_anew(_moves)?['"]/.test(fs.readFileSync(`src/${f}`, 'utf8')), `src/${f} imports her painted anew`);
+    if (anew) continue;
     const entrance = /^art\/(carrion_queen2_entrance|queen_scene|queen_perch)\.ts$/.test(name);
     if (name.endsWith('.ts') && !entrance) assert.ok(!/from ['"][^'"]*(carrion_queen2_entrance|queen_scene|queen_perch)['"]/.test(fs.readFileSync(`src/${f}`, 'utf8')), `src/${f} imports her entrance`);
     if (entrance) continue;

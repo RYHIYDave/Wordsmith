@@ -20,7 +20,7 @@ static var QUEEN_ANEW := false
 const TOP := 92.0
 const HIGH := {"attack": 34.0, "gust": 16.0, "call": 20.0, "eclipse": 22.0}
 ## How long her sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
-const KEEP_MS := 700
+const KEEP_MS := 350
 ## Her fall: over the edge, her wing torn loose of it, gone; her feathers up and away (carrion_anew_moves.ts DIE).
 const OVER := 0.85
 const TORN := 1.62
@@ -98,7 +98,7 @@ static func shade() -> ShaderMaterial:
 	return _shade
 
 
-## What she may show next, held while he is near: her stand and her hop from the side she is seen from and the two beside it; her moves from the side she is
+## What she may show next, held while he is near: her stand from the side she is seen from and the two beside it; her hop and her moves from the side she is
 ## seen from, each only as it comes near; her fall once she is low. In a move she turns no more.
 static func hold(m) -> void:
 	if m.art.name != DRAWN:
@@ -111,17 +111,24 @@ static func hold(m) -> void:
 		if float(m.h2.act["t"]) < 1.0:
 			return
 	m.art.want("walk", here)
-	m.art.want("attack", here)
-	if m.h2 != null:
-		for i in m.h2.cds.size():
-			if float(m.h2.cds[i]) < 1.6 and not m.h2.acts()[i].get("forced", false):
-				m.art.want(str(m.h2.acts()[i]["clip"]), here)
+	# (her moves only once she has been on this side a moment: her rake, and the one of the others that comes next)
+	if int(m.get_meta("cq_side", -1)) != here:
+		m.set_meta("cq_side", here)
+		m.set_meta("cq_since", Time.get_ticks_msec())
+	if Time.get_ticks_msec() - int(m.get_meta("cq_since")) > 120:
+		m.art.want("attack", here)
+		var next := -1
+		if m.h2 != null:
+			for i in range(1, m.h2.cds.size()):
+				if not m.h2.acts()[i].get("forced", false) and (next < 0 or float(m.h2.cds[i]) < float(m.h2.cds[next])):
+					next = i
+		if next > 0 and float(m.h2.cds[next]) < 0.5:
+			m.art.want(str(m.h2.acts()[next]["clip"]), here)
 	for turn in [deg_to_rad(45.0), deg_to_rad(-45.0)]:
 		var f: Vector2 = m.face.rotated(turn)
 		var side: int = m.art.side_of(f.x, f.y)[0]
 		m.art.want("idle", side)
-		m.art.want("walk", side)
-	if m.life < m.max_life * 0.12:
+	if m.life < m.max_life * 0.05:
 		m.art.want("fall", here)
 
 
@@ -177,18 +184,18 @@ static func dust(c: CanvasItem, p: Vector2, k: float, far: float, n: int, seed: 
 		var d := Vector2(cos(a), sin(a) * 0.5) * far * (0.45 + 0.55 * h) * out
 		if way != Vector2.ZERO:
 			d = way * far * (0.3 + 0.7 * h) * out + Vector2(-way.y, way.x * 0.6) * (h2 - 0.5) * far * 0.7 * (0.3 + out)
-		var m := p + d - Vector2(0, (6.0 + 20.0 * h2 * out) * high)
+		var m := p + d - Vector2(0, (8.0 + 24.0 * h2 * out + 14.0 * k) * high)
 		var w := (13.0 + 21.0 * h) * (0.5 + 0.7 * out) * (1.0 - 0.45 * k)
 		var pts := PackedVector2Array()
 		for j in 7:
 			var b := j * TAU / 7.0 + h * 3.0
 			var q := 0.6 + 0.55 * GP.hash(i, j, seed + 5)
-			pts.append(m + Vector2(cos(b) * w * q * 1.35, sin(b) * w * q * 0.62))
+			pts.append(m + Vector2(cos(b) * w * q * 1.15, sin(b) * w * q * 0.85))
 		# (dark under, the light on top of it)
 		var low := PackedVector2Array()
 		for q in pts:
 			low.append(q + Vector2(2.0, 4.0 + w * 0.12))
-		var a1 := 0.95 * (1.0 - k * k)
+		var a1 := 0.92 * pow(1.0 - k, 0.8)
 		c.draw_colored_polygon(low, Color(ROCK[1], a1))
 		c.draw_colored_polygon(pts, Color(PALE[i % 3], a1))
 
@@ -284,7 +291,7 @@ static func _score(P: CanvasItem, a: Vector2, b: Vector2, w: float, k: float, he
 		lo.append(q + side * h)
 		core.append(q + side * h * 0.25)
 	for i in n:
-		_quad(P, up[i], up[i + 1], lo[i + 1], lo[i], Color(DEEP, 0.92 * alpha))
+		_quad(P, up[i], up[i + 1], lo[i + 1], lo[i], Color(DEEP.lerp(ROCK[0], 0.45 * (1.0 - clampf(heat * 3.0, 0.0, 1.0))), 0.92 * alpha))
 	# (its near lip, turned up and lit)
 	P.draw_polyline(lo, Color(ROCK[3], 0.9 * alpha), 2.0)
 	if heat > 0.0:
@@ -458,8 +465,8 @@ static func burst(P, at: Vector2, aim: float, r: float, t: float, stays: float) 
 		var w := aim + i * TAU / 11.0 + (h - 0.5) * 0.4
 		var far := r * (0.55 + 0.42 * h) * out
 		var m := Vector2.from_angle(w + (h - 0.5) * 0.5) * far * 0.5
-		_score(P, _floor(at, Vector2.from_angle(w) * 0.3), _floor(at, m), 9.0, 1.0, 0.0, a, 160 + i)
-		_score(P, _floor(at, m), _floor(at, Vector2.from_angle(w) * far), 5.0, 1.0, 0.0, a, 180 + i)
+		_score(P, _floor(at, Vector2.from_angle(w) * 0.3), _floor(at, m), 4.5, 1.0, 0.0, a * 0.75, 160 + i)
+		_score(P, _floor(at, m), _floor(at, Vector2.from_angle(w) * far), 2.5, 1.0, 0.0, a * 0.6, 180 + i)
 		# (slabs tipped up round it, their tops lit)
 		var q := _floor(at, Vector2.from_angle(w + 0.25) * (0.75 + 0.3 * h))
 		var s := 10.0 + 8.0 * h
@@ -471,9 +478,9 @@ static func burst(P, at: Vector2, aim: float, r: float, t: float, stays: float) 
 	var hole := PackedVector2Array()
 	for i in 14:
 		var b := i * TAU / 14.0
-		hole.append(here + Vector2(cos(b), sin(b) * 0.5) * 34.0 * out * (0.8 + 0.4 * GP.hash(i, 2, 151)))
+		hole.append(here + Vector2(cos(b), sin(b) * 0.5) * 28.0 * out * (0.8 + 0.4 * GP.hash(i, 2, 151)))
 	if out > 0.3:
-		P.draw_colored_polygon(hole, Color(DEEP, 0.85 * a))
+		P.draw_colored_polygon(hole, Color(ROCK[0].darkened(0.45), 0.85 * a))
 	for j in 3:
 		var l := (j - 1) * 0.5
 		_score(P, _floor(at, _from(aim, -0.9, l)), _floor(at, _from(aim, 1.5, l * 1.8)), 15.0, out, clampf(1.0 - t / 0.8, 0.0, 1.0), a, 110 + j)
@@ -515,7 +522,7 @@ static func pool(P, q: Dictionary, t: float) -> void:
 			var a := i * TAU / 26.0
 			var b := r * (1.0 - g * 0.24) * (0.9 + 0.1 * sin(i * 2.6 + t * 1.7 + g) + 0.08 * (GP.hash(i, g, 141) - 0.5))
 			pts.append(_floor(at, Vector2(cos(a), sin(a)) * b))
-		P.draw_colored_polygon(pts, Color(Color("#dfe6f2"), 0.13))
+		P.draw_colored_polygon(pts, Color(Color("#dfe6f2"), 0.08))
 
 
 # --- what her moves throw off ---------------------------------------------------------------------------------------------------------------------------------------
@@ -541,8 +548,35 @@ static func loose_floor(P, QR, p: Dictionary) -> void:
 		"queen:call":
 			for i in 3:
 				dust(P, here, (t - 0.45 - 0.35 * i) / 0.6, 190.0, 18, 210 + i)
+				cry(P, (t - 0.45 - 0.35 * i) / 0.5, 240.0, 310 + i, here)
 		"queen:eclipse":
 			dust(P, here, (t - float(QR.ECLIPSE["hit"])) / 0.6, 200.0, 26, 214)
+
+
+## A CRY OF HERS over the rock, `k` 0 to 1, out to `far` dots round the canvas's own middle: low torn sheets of the cult's fire driven out before it, gaps between
+## them, no two as long; never a ring.
+static func cry(c: CanvasItem, k: float, far: float, seed: int, at := Vector2.ZERO) -> void:
+	if k <= 0.0 or k >= 1.0:
+		return
+	var r := far * (0.14 + 0.86 * sqrt(k))
+	var a := 0.0
+	var i := 0
+	while a < TAU:
+		var h := GP.hash(i, 1, seed)
+		var h2 := GP.hash(i, 2, seed)
+		var wide := 0.1 + 0.26 * h
+		if h2 > 0.3 + 0.5 * k:
+			var rr := r * (0.9 + 0.2 * h2)
+			var deep := (10.0 + 26.0 * h) * (1.0 - 0.55 * k)
+			for lay in 2:
+				var col: Color = HOT[clampi(4 - lay * 2 - int(k * 3.0), 0, 4)]
+				var d := deep * (1.0 - 0.45 * (1 - lay))
+				var u := func(b: float, q: float) -> Vector2: return at + Vector2(cos(b) * q * 1.15, sin(b) * q * 0.58)
+				var tip: Vector2 = u.call(a + wide * (0.4 + 0.3 * h2), rr + 7.0)
+				_quad(c, u.call(a, rr - d * 0.5), tip, u.call(a + wide * 0.55, rr - d), u.call(a + wide * 0.2, rr - d * 0.7), Color(col, 0.9))
+				_quad(c, tip, u.call(a + wide, rr - d * 0.35), u.call(a + wide * 0.75, rr - d * 0.6), u.call(a + wide * 0.55, rr - d), Color(col, 0.9))
+		a += wide + 0.06 + 0.12 * h2
+		i += 1
 
 
 ## HER FEATHERS AND HER FIRE, over the figures.
@@ -609,6 +643,28 @@ static func loose_step(p: Dictionary, dt: float) -> bool:
 	else:
 		p["T"] = float(p["T"]) + dt
 	return float(p["T"]) < 3.6
+
+
+## WHERE SHE STANDS IN HER FALL, `t` into it: the edge her pictures have 1.7 tiles behind her is further off in some layings; she staggers back to the true one,
+## so that it is the rock's own edge her wing catches.
+static func fall_at(P, p: Dictionary, t: float) -> Vector2:
+	var f := Vector2(p["fx"], p["fy"])
+	var from := Vector2(p["x"], p["y"])
+	if not p.has("back_to"):
+		var d := 0.0
+		while d < 5.0:
+			var q := from - f * d
+			if not P.map.walkable(floori(q.x), floori(q.y)):
+				break
+			d += 0.1
+		p["back_to"] = clampf(d - 60.0 * 1.12 / 39.19, 0.0, 3.0) if d < 5.0 else 0.0
+	var k := clampf((t - 0.15) / 0.65, 0.0, 1.0)
+	return from - f * (float(p["back_to"]) * k * k * (3.0 - 2.0 * k) + drift(t))
+
+
+## (torn loose she falls away from the rock, out into the light: tiles)
+static func drift(t: float) -> float:
+	return 3.4 * clampf((t - TORN) / (GONE - TORN), 0.0, 1.0) ** 0.8 if t < GONE else 0.0
 
 
 ## HER FEATHERS COME UP AFTER HER, out of the drop past its edge, turning over, slower and slower, gone (`t` seconds into her fall; `at` where she went over,

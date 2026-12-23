@@ -150,8 +150,13 @@ func _poses() -> void:
 
 var _shot := 0
 
+## (`--frames=<dir>`: every picture kept as the phone shows it, from CQFILM FROM on; the sound from --write-movie)
 func _frame() -> void:
 	await M.get_tree().process_frame
+	if M._arg("frames") != "":
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), _shot], 0.94)
+		_shot += 1
 
 
 func _fight() -> void:
@@ -218,6 +223,11 @@ func _fight() -> void:
 		roundi(100.0 * boss.life / boss.max_life), roundi(100 * most), drunk, seen.keys(), held / 1e6])
 	var u := 0.0
 	while u < 5.6:
+		# (for a film: what she drops lies over her death, and is held back)
+		if M._arg("nodrops") == "1":
+			for q in M.loot._drops:
+				if q.get("node") != null and is_instance_valid(q["node"]):
+					q["node"].visible = false
 		if is_instance_valid(boss):
 			h._turn((boss.world - h.world).normalized())
 		await _frame()
@@ -285,6 +295,16 @@ func _play(hand: String) -> void:
 		return
 	var to: Vector2 = foe.world - p
 	h._turn(to.normalized())
+	# (played for a film: in for some blows, then out to where she can come at him again; never standing under her)
+	if hand == "good" and foe == boss and fmod(_n / 30.0, 6.5) > 3.9:
+		var out: Vector2 = (p - boss.world).normalized()
+		if to.length() < 3.4:
+			for turn in [0.0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8]:
+				var q: Vector2 = p + out.rotated(turn) * 1.2
+				if M.map.walkable(floori(q.x), floori(q.y)):
+					_go(out.rotated(turn))
+					return
+		return
 	var near := 1.4 if str(h.get("cls")) in ["", "warrior", "guardian"] else 4.0
 	if to.length() > near:
 		if not _hot(p + to.normalized() * 0.6, 0.35):
