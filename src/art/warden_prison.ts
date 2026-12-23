@@ -220,8 +220,8 @@ export function spikeWall(T: number, lift: number, seed: number): Solid7 {
  *  carries them. `up`: hanging, its tip on the floor's own height; or driven into the floor to half its head, the flags heaved up round it. */
 export function wallPoint(T: number, up: boolean, seed: number): Solid7 {
   const b = new Solid7(), rust = b.stuff({ ramp: RUST, gain: 1.4 }), iron = b.stuff({ ramp: IRON, gain: 1.6, lift: 0.1, least: 1, paint: (_u, _v, t, p) => (hash(Math.floor((p[0] - p[1]) / 5), Math.floor(p[2] / 7), 19 + seed) < 0.13 ? [rust, Math.min(4, t)] : 0) }), bright = b.stuff({ ramp: WORN, gain: 1.5, lift: 0.1, least: 1 }), st = b.stuff({ ramp: STONE, gain: 1.25, lift: 0.06, least: 1 }), hot = b.stuff({ ramp: FIRE, takes: 0, glows: true, paint: (u, _v, t) => Math.round(u) - t });
-  const S = up ? 0 : 27, TOP = 138 - S, R = (z: number, r: number): V3[] => ring([0, 0, z], [r, 0, 0], [0, r, 0], 4, undefined, 45);
-  for (const [x, y] of [[1, 0], [0, 1]] as const) b.block(`b${x}`, iron, [0, 0, TOP + x * 4], [x * T + y * 2.6, 0, 0], [0, y * T + x * 2.6, 0], [0, 0, 2.4]);
+  const beam = b.stuff({ ramp: IRON, gain: 1.1, lift: -0.16, least: 1, paint: (_u, _v, t) => (t > 3 ? 3 - t : 0) }), S = up ? 0 : 27, TOP = 138 - S, R = (z: number, r: number): V3[] => ring([0, 0, z], [r, 0, 0], [0, r, 0], 4, undefined, 45);
+  for (const [x, y] of [[1, 0], [0, 1]] as const) b.block(`b${x}`, beam, [0, 0, TOP + x * 3], [x * T + y * 1.7, 0, 0], [0, y * T + x * 1.7, 0], [0, 0, 1.7]);
   b.loft('shaft', iron, [R(TOP, 4.4), R(70 - S, 4.4)], { cap: [true, false] });
   b.loft('collar', bright, [R(74 - S, 6.5), R(68 - S, 7.6), R(66 - S, 5)], { cap: [true, false] });
   if (up) b.loft('head', bright, [R(67, 5), R(50, 14.5), R(0.2, 0.3)]);
@@ -409,8 +409,10 @@ export function prisonSolid(pose: Partial<WpPose>, base: WpPose): { b: Solid7; J
     plate('helmbox', [row(110, -2.4, 9, 12.6, 3), row(98, -3, 9, 13, 3), row(85, -1.6, 9, 12.4, 3)], { cap: [false, true], dome: true });
     plate('helmlid', [row(117.4, 4, 14, 4.6, 1.6), row(113.4, -1.4, 21, 11.4, 3), row(109, -3.4, 23.6, 13.6, 3)], { cap: [true, true], dome: true });
     // (the wall's own frame round the window: sill, two jambs, the lintel is the lid)
-    box('sill', M.worn, H(19.6, 0, 86.6), mul(X, 4.4), mul(Yh, 12.8), mul(Zh, 2.6));
-    for (const s of [1, -1]) box(`jamb${s}`, M.worn, H(15.6, s * 11.8, 98.6), mul(X, 7.8), mul(Yh, 1.5), mul(Zh, 10.6), -0.1);
+    // (however the light stands on it, his window's frame is iron and not white)
+    M.frame ??= b.stuff({ ramp: WORN, gain: 1.4, lift: -0.12, bold: 1.25, paint: (_u, _v, t) => (t > 4 ? 4 - t : 0) });
+    box('sill', M.frame, H(19.6, 0, 86.6), mul(X, 4.4), mul(Yh, 12.8), mul(Zh, 2.6));
+    for (const s of [1, -1]) box(`jamb${s}`, M.frame, H(15.6, s * 11.8, 98.6), mul(X, 7.8), mul(Yh, 1.5), mul(Zh, 10.6), -0.1);
     box('dark', M.black, H(9.6, 0, 98.8), mul(X, 1), mul(Yh, 10.6), mul(Zh, 11));
     box('darkt', M.black, H(16, 0, 109.4), mul(X, 7), mul(Yh, 10.6), mul(Zh, 0.6));
     for (let i = 0; i < 4; i++) { const y = (i - 1.5) * 5.6; b.loft(`hbar${i}`, M.bar, [ring(H(22, y, 88), mul(X, 1.0), mul(Yh, 1.0), 4), ring(H(22, y, 110), mul(X, 1.0), mul(Yh, 1.0), 4)]); }

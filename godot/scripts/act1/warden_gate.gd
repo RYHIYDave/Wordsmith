@@ -2,7 +2,7 @@
 ## two and one half of it struck:
 ##   falls   0.7 s   the chains scream; a gate drops across the middle row of the hall and strikes the floor. One door stands open in it, two tiles
 ##                   wide. Its bars are a wall to every body and every shot (floor_map.gd shut); he and the hero see through them (bars).
-##   red     5 s the first time, 4 s after     the half the hero stands in: the joints of its floor light one after another from the far wall to the
+##   red     5 s the first time, 4.2 s after     the half the hero stands in: the joints of its floor light one after another from the far wall to the
 ##                   gate, and the shadows of the points that hang over it grow and sharpen.
 ##   down    1.1 s   the wall of spikes comes down out of the dark: 30% of the hero's life, and half a second between the points; the Warden 12% of
 ##                   his and 2.5 s on his face; his dead under it are gone. It stands in the floor.
@@ -16,7 +16,7 @@ const Hall := preload("res://scripts/act1/warden2_hall.gd")
 const FALLS := 0.7
 const DROP := 0.3
 const RED_FIRST := 5.0
-const RED := 4.0
+const RED := 4.2
 const DOWN := 1.1
 const RISE := 1.5
 const HERO_LOSES := 0.3
@@ -308,7 +308,7 @@ class Lamp extends Node2D:
 				var a := j * TAU / 40.0
 				var n := 1.0 + 0.04 * sin(j * 2.3 + i)
 				P.append((Vector2(cos(a) * w * n, sin(a) * w * 0.5 * n) / 2.0).floor() * 2.0)
-			draw_colored_polygon(P, Color(0.95, 0.55, 0.2, 0.13 * k))
+			draw_colored_polygon(P, Color(0.95, 0.5, 0.16, 0.075 * k))
 
 
 # --- what it does ---
@@ -468,7 +468,18 @@ func _process(dt: float) -> void:
 			_lamp.queue_redraw()
 			if k >= 1.0:
 				_clear_all()
+	_thin(dt)
 	_camera(dt)
+
+
+## (the hero beyond the bars is seen: those right before him let him through)
+func _thin(dt: float) -> void:
+	var h = mgr.hero
+	var at := Iso.to_screen(h.world.x, h.world.y)
+	for b in _bars:
+		var s: Sprite2D = b[0]
+		var over: bool = h.world.y < row + 0.4 and absf(s.position.x - at.x) < 44.0 and s.position.y - at.y < 170.0
+		s.modulate.a = move_toward(s.modulate.a, 0.38 if over else 1.0, dt * 5.0)
 
 
 ## (the points in the air, `k` of the way down; the far edge of the wall a hair before the near)
@@ -562,7 +573,8 @@ func _camera(dt: float) -> void:
 	if not on and lean.length() < 1.0:
 		lean = Vector2.ZERO
 	cam.zoom = Vector2(zoom, zoom)
-	cam.offset += lean
+	# (told to the hero's own camera, which puts it there with his next step: whatever is laid by where the camera looks goes with it)
+	mgr.hero.lean = lean
 
 
 func _exit_tree() -> void:
@@ -570,3 +582,4 @@ func _exit_tree() -> void:
 		_open()
 	if mgr != null and is_instance_valid(mgr) and mgr.hero != null and is_instance_valid(mgr.hero) and mgr.hero._cam != null and zoom != 1.0:
 		mgr.hero._cam.zoom = Vector2.ONE
+		mgr.hero.lean = Vector2.ZERO

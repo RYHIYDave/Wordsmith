@@ -16,7 +16,7 @@ const DRAWN := "warden_anew"
 const KEEP_MS := 3000
 ## (src/art/warden_prison_moves.ts: the pictures of each move, 30 a second; LIE to RISE he lies)
 const FPS := 30.0
-const SLAM := {"n": 47, "hit": 0.75, "aims": 0.42, "near": 2.9, "from": 0.4, "to": 3.75, "half": 1.0, "after": 1.15}
+const SLAM := {"n": 47, "hit": 0.75, "aims": 0.42, "near": 2.9, "from": 0.4, "to": 3.75, "half": 1.2, "after": 1.15}
 const GATE := {"n": 67, "hit": 0.667}
 const LIE := 12
 const LIES := 14
@@ -157,6 +157,11 @@ func _turn(m, to: Vector2, most: float) -> void:
 	m.face = look
 
 
+## The way his picture faces, of the eight there are: what is struck is what is seen struck.
+func seen() -> Vector2:
+	return Vector2.from_angle(roundf(look.angle() / (PI / 4.0)) * PI / 4.0)
+
+
 func _begin(m, id: String) -> void:
 	act = {"id": id, "t": 0.0}
 	m.state = "act"
@@ -183,8 +188,9 @@ func _acting(m, dt: float, hero, g) -> void:
 			if t0 < GATE["hit"] and t >= GATE["hit"]:
 				m.mgr.sfx.play("heavyKick", -3.0)
 				hero.kick(4.0)
-				g.crack(m.world + look * 1.33 + Vector2(look.y, -look.x) * 0.5, 0)
-				g.dust(m.world + look * 1.33 + Vector2(look.y, -look.x) * 0.5, 9, 1.0)
+				var foot: Vector2 = m.world + seen() * 1.33 + Vector2(-seen().y, seen().x) * 0.5
+				g.crack(foot, 0)
+				g.dust(foot, 9, 1.0)
 				g.begin()
 			if t >= GATE["n"] / FPS:
 				act = null
@@ -203,13 +209,14 @@ static func _pinned_long() -> float:
 func _slam(m, hero, g) -> void:
 	slams += 1
 	last_blow = clock
-	var at: Vector2 = m.world + look * 3.2
+	var way := seen()
+	var at: Vector2 = m.world + way * 3.2
 	m.mgr.sfx.play("heavyKick", 0.0)
 	g.crack(at, 1)
 	g.dust(at, 12, 1.25)
 	var to: Vector2 = hero.world - m.world
-	var on := to.dot(look)
-	var off := absf(to.cross(look))
+	var on := to.dot(way)
+	var off := absf(to.cross(way))
 	hero.kick(5.0)
 	if hero.alive and on >= SLAM["from"] and on <= SLAM["to"] and off <= SLAM["half"] and m.mgr.sees(m.world, hero.world):
 		var had: float = hero.life + hero.barrier
@@ -217,7 +224,7 @@ func _slam(m, hero, g) -> void:
 		m.harm_hero(hero, m._roll())
 		m.fear_move = ""
 		if hero.life + hero.barrier < had:
-			hero.knock(to.normalized() if to.length() > 0.1 else look, 1.1)
+			hero.knock(to.normalized() if to.length() > 0.1 else way, 1.1)
 			_tell("slam hits")
 
 

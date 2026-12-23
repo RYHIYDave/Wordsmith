@@ -105,8 +105,12 @@ func _check() -> void:
 		h.world = g.door + Vector2(0, 3.0 * side)
 		b.world = g.door + Vector2(1.0, -4.0 * side)
 		g.begin()
+		var waited := 0.0
 		while g.phase != "red":
-			await _frame()
+			waited += await _frame()
+			if waited > 4.0:
+				print("WARDENGATE the gate does not fall: %s, paused %s, hero alive %s, at %s  WRONG" % [g.phase, M.get_tree().paused, h.alive, h.world - g.room.position])
+				return
 		var f: PackedInt32Array = M._monsters.flow_to(out)
 		var far := Vector2.ZERO
 		var most := -1
@@ -139,7 +143,7 @@ func _check() -> void:
 			var bad := left < 0.5
 			if bad:
 				print("WARDENGATE he is at ", h.world - g.room.position, " held ", h.scene_on, " ", h.scene_after, " root ", h.root_t, " alive ", h.alive, " act ", h._act, " process ", h.is_processing(), " paused ", M.get_tree().paused, " way ", M._monsters.flow_dir(h.world, f), " pace ", h.walk_pace())
-			print("WARDENGATE %s half, from its farthest place %s (%.1f tiles): %.2f s to be through, %.2f s of %.0f to spare%s" % ["near" if side > 0 else "far", str(far - g.room.position), most / 10.0, t, left, secs, "  WRONG" if bad else ""])
+			print("WARDENGATE %s half, from its farthest place %s (%.1f tiles): %.2f s to be through, %.2f s of %.1f to spare%s" % ["near" if side > 0 else "far", str(far - g.room.position), most / 10.0, t, left, secs, "  WRONG" if bad else ""])
 			wrong += 1 if bad else 0
 		if past > 0:
 			wrong += 1
@@ -166,7 +170,48 @@ func _check() -> void:
 		for x in range(int(g.room.position.x), int(g.room.end.x)):
 			if mp.shut[g.row * mp.w + x] != 0 and mp.walkable(x, g.row):
 				wrong += 1
+	wrong += await _others()
 	print("WARDENGATE %s" % ("OK" if wrong == 0 else "%d WRONG" % wrong))
+
+
+## Left alone he makes the door himself from where he strikes it; one of his dead under the points is gone, one beyond the gate is not; no shot passes.
+func _others() -> int:
+	var wrong := 0
+	var mgr = M._monsters
+	h.practice = true
+	h.world = g.door + Vector2(3.0, 5.0)
+	b.world = g.door + Vector2(-4.0, 5.0)
+	g.times = 1
+	b.set_process(true)
+	mgr.set_process(true)
+	b.life = b.max_life
+	b.h2.act = {"id": "gate", "t": 0.0}
+	b.state = "act"
+	b.h2.wait = 99.0
+	while g.phase != "red":
+		await _frame()
+	h.world = g.door + Vector2(4.0, -6.0)
+	var from: float = g.way_to_door(b.world)
+	var under = mgr.call_up("skeleton", g.door + Vector2(-6.0, 6.0), 900, Vector2(1, 0))
+	var past = mgr.call_up("skeleton", g.door + Vector2(-6.0, -6.0), 901, Vector2(1, 0))
+	for m in [under, past]:
+		if m != null:
+			m.set_process(false)
+	var bar := Vector2(g.door.x + 4.5, g.row + 0.5)
+	var shot: bool = h.shot_clear(bar.x, bar.y) or mgr.clear(bar.x, bar.y, 0.1, true)
+	print("WARDENGATE a shot %s the bars" % ("passes  WRONG" if shot else "does not pass"))
+	wrong += 1 if shot else 0
+	Anew.told.clear()
+	while g.phase == "red":
+		h.world = g.door + Vector2(4.0, -6.0)
+		await _frame()
+	var out: bool = Anew.told.any(func(e): return e[1] == "he is out of it")
+	print("WARDENGATE left alone, %.1f tiles from the door as it goes red, he is %s" % [from, "out in time" if out else "under it  WRONG"])
+	wrong += 0 if out else 1
+	await _frame()
+	var ok: bool = under != null and past != null and (not is_instance_valid(under) or under.dead) and is_instance_valid(past) and not past.dead
+	print("WARDENGATE one of his dead under it is %s, one beyond the gate %s%s" % ["gone" if not is_instance_valid(under) or under == null or under.dead else "there", "gone" if past == null or not is_instance_valid(past) or past.dead else "there", "" if ok else "  WRONG"])
+	return wrong + (0 if ok else 1)
 
 
 ## A way on the floor as the thumb has it.
