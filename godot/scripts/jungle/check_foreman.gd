@@ -539,6 +539,16 @@ func _film_arrives() -> void:
 				h.auto_dir = Vector2.ZERO
 				print("EVENT %d fight" % _shot)
 			after += 1.0 / 30.0
-			hand2(1.0 / 30.0)
+			# (he draws him out into the open first)
+			if after < 5.0 and h.world.distance_to(spot(-60, 20)) > 0.4:
+				h.auto_dir = scr(W.round_about(h.world, spot(-60, 20), 0.26))
+			elif M._arg("trace") != "" and after < 12.0:
+				# (`--trace=1`: he only stands there: does the Foreman come out from behind his stump?)
+				h.auto_dir = Vector2.ZERO
+			else:
+				hand2(1.0 / 30.0)
 		await count()
+		if after > 0.0 and _shot % 15 == 0 and M._arg("trace") != "":
+			var q: Vector2 = Iso.to_screen(B.world.x, B.world.y) - W.mid()
+			print("TRACE %d him (%d, %d) %s, the hero %.1f tiles off" % [_shot, q.x, q.y, F.act, B.world.distance_to(h.world)])
 	print("EVENT %d over" % _shot)

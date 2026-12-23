@@ -491,6 +491,13 @@ func keep_off(w: Vector2, r: float) -> Vector2:
 func round_about(w: Vector2, to: Vector2, r: float) -> Vector2:
 	var a := Gear.plane(w)
 	var b := Gear.plane(to)
+	# (THE STUMP HE ARRIVES BY and the giant left of it stand too close for one as broad as he is: from behind them he goes round by the left, never between)
+	if r > 0.6 and not big.is_empty():
+		var o := Gear.plane(Iso.to_world(mid()))
+		var p := a - o
+		var q := b - o
+		if p.y < -395.0 and p.x > -175.0 and p.x < 330.0 and q.y > p.y + 30.0 and q.y > -440.0:
+			return Gear.world((Vector2(-195, -545) if p.x > -125.0 else Vector2(-195, -300)) - p).normalized()
 	# (a trunk or a stump that stands between: round it, by the side that is nearer)
 	for T in trees:
 		var c := Vector2(T["at"].x, T["at"].y * 2.0)
@@ -613,6 +620,26 @@ void fragment() {
 	return m
 
 
+## Whether what stands at `at`, so wide, is between the eye and `q`.
+func _hides(at: Vector2, q: Vector2, wide: float) -> bool:
+	return at.y > q.y + 1.0 and at.y < q.y + 210.0 and absf(at.x - q.x) < wide
+
+
+## The opening in one of the trees round the hero and round the Foreman (`who`), each while `hid` says so.
+func _open(T: Dictionary, who: Array, dt: float, hid: Callable) -> void:
+	var g := stands.get_global_transform()
+	for i in 2:
+		var key: String = ["open_a", "open_b"][i]
+		var was: float = T.get(key, 0.0)
+		var now := move_toward(was, 0.8 if i < who.size() and hid.call(who[i]) else 0.0, dt * 4.0)
+		if now <= 0.0 and was <= 0.0:
+			continue
+		T[key] = now
+		var c: Vector2 = g * ((who[i] if i < who.size() else Vector2.ZERO) + Vector2(0, -34))
+		(T["m"] as ShaderMaterial).set_shader_parameter(["hole_a", "hole_b"][i], Vector3(c.x, c.y, now if i < who.size() else 0.0))
+		(T["m"] as ShaderMaterial).set_shader_parameter("dots", g.get_scale().x)
+
+
 func _process(dt: float) -> void:
 	super(dt)
 	if hero == null or not is_instance_valid(hero) or monsters == null:
@@ -630,7 +657,7 @@ func _process(dt: float) -> void:
 		var want := 0.0
 		for q in seen:
 			var d: Vector2 = T["at"] - q
-			if T["s"] in ["stands", "shade"] and d.y > 6.0 and absf(d.x) < 66.0 and d.y < 640.0:
+			if T["s"] in ["stands", "shade"] and d.y > 6.0 and absf(d.x) < 84.0 and d.y < 640.0:
 				want = 0.72
 		var now: float = T.get("thin", 0.0)
 		now = move_toward(now, want, dt * 4.0)
@@ -638,25 +665,14 @@ func _process(dt: float) -> void:
 			T["thin"] = now
 			(T["m"] as ShaderMaterial).set_shader_parameter("thin", now)
 			(T["m"] as ShaderMaterial).set_shader_parameter("from_y", -52.0)
-		# (and one that lies is opened round who stands behind it)
+		# (and it is opened round whoever stands behind it: a trunk's foot and roots, the leaves of one that lies)
 		if T["s"] == "lies":
-			var G2 := stands.get_global_transform()
-			for i in 2:
-				var hid := false
-				if i < who.size():
-					for n in T["nodes"].slice(1):
-						if n.position.y > who[i].y - 8.0 and n.position.y < who[i].y + 190.0 and absf(T["at"].x + float(n.get_meta("sx")) - who[i].x) < 60.0 and float(n.get_meta("x")) >= 0.6:
-							hid = true
-				var key: String = ["open_a", "open_b"][i]
-				var was: float = T.get(key, 0.0)
-				var open := move_toward(was, 0.8 if hid else 0.0, dt * 4.0)
-				T[key] = open
-				if i < who.size() and (open > 0.0 or was > 0.0):
-					var c: Vector2 = G2 * (who[i] + Vector2(0, -34))
-					(T["m"] as ShaderMaterial).set_shader_parameter(["hole_a", "hole_b"][i], Vector3(c.x, c.y, open))
-					(T["m"] as ShaderMaterial).set_shader_parameter("dots", G2.get_scale().x)
-				elif open <= 0.0 and was > 0.0:
-					(T["m"] as ShaderMaterial).set_shader_parameter(["hole_a", "hole_b"][i], Vector3.ZERO)
+			_open(T, who, dt, func(q): return (T["nodes"] as Array).slice(1).any(func(n): return n.position.y > q.y - 8.0 and n.position.y < q.y + 190.0 and absf(T["at"].x + float(n.get_meta("sx")) - q.x) < 60.0 and float(n.get_meta("x")) >= 0.6))
+		elif T["s"] in ["stands", "shade", "stump"]:
+			_open(T, who, dt, func(q): return (boss == null or boss.me == null or not is_instance_valid(boss.me) or boss.me.cine == null) and _hides(T["at"], q, 112.0))
+	if not big.is_empty():
+		var scene: bool = boss != null and boss.me != null and is_instance_valid(boss.me) and boss.me.cine != null
+		_open(big, who, dt, func(q): return not scene and _hides(big["at"], q, 150.0))
 	if not big.is_empty():
 		_big_step(dt)
 	if hero._act != "lunge":
