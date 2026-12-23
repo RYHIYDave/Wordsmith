@@ -89,6 +89,8 @@ var _info := {}
 var _figures_dir := ""
 var _flow := PackedInt32Array()
 var _flow_in := 0.0
+## (A PACK COMES ABREAST on this floor: lanes.gd PLACES; main.gd sets it as the place is laid)
+var lanes := false
 var _arrows: Array = []  # {pos, dir, speed, left, dmg, node}
 var _figures := {}
 ## THE BOSS FOUGHT AGAIN (main.gd BOSS_RETRY): each boss of the floor as it was laid, {m, def, figure, drawn}, so that he can be made

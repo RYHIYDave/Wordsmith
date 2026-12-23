@@ -12,7 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { spawn } from 'node:child_process';
-import { BANK_END, GATES, GR, LAND, LAYING, LETTERS, PANS, SAND, SOFT, SPOTS, STONES, WAY, WAY_LONG, ZPX, along, beyond, clearAt, crests, foldAt, gridRows, heightAt, letterHit, openAt, quickHeight, ridgeAt, sandAt, shadeAt, useGrid } from '../src/art/dunes';
+import { BANK_END, GATES, GR, LAND, LAYING, LETTERS, PANS, SAND, SOFT, SPOTS, STONES, WAY, WAY_LONG, ZPX, along, beyond, clearAt, crests, foldAt, gridRows, heightAt, letterHit, openAt, quickHeight, ridgeAt, sandAt, shadeAt, useGrid, wordsOf } from '../src/art/dunes';
 import { Px } from '../src/engine/px';
 import { trunk } from '../src/art/props';
 import { encodePng } from './png.mjs';
@@ -163,19 +163,21 @@ function packLetters(): void {
   let penned = 0;
   for (let i = 0; i < w * h; i++) if (!seen[i] && !shut.has(i) && openAt((i % w) + 0.5, Math.floor(i / w) + 0.5) && STONES.some((s) => Math.hypot(s[0] - (i % w), s[1] - Math.floor(i / w)) < 8)) solid.push(i), penned++;
   fs.writeFileSync(`${OUT}/letters.json`, JSON.stringify({ solid, tones, tone: INK, slices: slices.map((s, n) => ({ id: s.id, d: s.d, x: s.x, y: s.y, w: s.w, h: s.h, ...put[n] })) }));
-  console.log(`letters: ${LETTERS.length}, ${slices.length} slices on ${W} x ${H}; ${solid.length} tiles stood on, ${penned} of them pens closed`);
+  const said = wordsOf(LETTERS.map((L) => L.ch));
+  if (said.length) throw new Error(`the letters spell ${said.join(', ')}`);
+  console.log(`letters: ${LETTERS.map((L) => L.ch).join(' ')} (no word of two or three among them), ${slices.length} slices on ${W} x ${H}; ${solid.length} tiles stood on, ${penned} of them pens closed`);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
 // WHO IS ON IT. THE SIX KINDS OF THE DESERT, and who stands in for each till it is in the game: change this table alone.
 
 const KINDS: Record<string, { from: string; kind: string; name: string; life: number; dmg: number; speed: number; xp: number }> = {
-  jackal: { from: 'floor11', kind: 'hound', name: 'Jackal', life: 150, dmg: 20, speed: 3.1, xp: 20 },
-  dust_devil: { from: 'floor8v3', kind: 'devil', name: 'Dust Devil', life: 135, dmg: 20, speed: 2.6, xp: 20 },
-  grub: { from: 'floor6v3', kind: 'rubbling', name: 'Beetle Grub', life: 90, dmg: 15, speed: 2.1, xp: 13 },
-  raider: { from: 'floor10v3', kind: 'dagger', name: 'Raider', life: 190, dmg: 26, speed: 2.6, xp: 26 },
-  raider_archer: { from: 'floor3v4', kind: 'archer', name: 'Raider Archer', life: 120, dmg: 19, speed: 2.4, xp: 22 },
-  giant: { from: 'floor6v3', kind: 'qgolem', name: 'Sand Giant', life: 1300, dmg: 58, speed: 1.1, xp: 150 },
+  jackal: { from: 'floor11', kind: 'hound', name: 'Jackal', life: 52, dmg: 20, speed: 3.1, xp: 20 },
+  dust_devil: { from: 'floor8v3', kind: 'devil', name: 'Dust Devil', life: 48, dmg: 20, speed: 2.6, xp: 20 },
+  grub: { from: 'floor6v3', kind: 'rubbling', name: 'Beetle Grub', life: 38, dmg: 15, speed: 2.1, xp: 13 },
+  raider: { from: 'floor10v3', kind: 'dagger', name: 'Raider', life: 70, dmg: 26, speed: 2.6, xp: 26 },
+  raider_archer: { from: 'floor3v4', kind: 'archer', name: 'Raider Archer', life: 46, dmg: 19, speed: 2.4, xp: 22 },
+  giant: { from: 'floor6v3', kind: 'qgolem', name: 'Sand Giant', life: 480, dmg: 58, speed: 1.1, xp: 150 },
 };
 type Mon = Record<string, unknown>;
 const floorOf = (f: string): { monsters: Mon[]; defs: Record<string, unknown> } => JSON.parse(fs.readFileSync(`godot/assets/${f}/monsters.json`, 'utf8'));

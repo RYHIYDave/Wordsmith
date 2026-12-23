@@ -56,6 +56,7 @@ func run(main, hero, d: String) -> void:
 		"play": await _go(false)
 		"film": await _go(true)
 		"over": await _over()
+		"lanes": await _lanes()
 		_: await _stills()
 	print("DUNES DONE%s" % ("" if _bad == 0 else ": %d WRONG" % _bad))
 
@@ -234,7 +235,7 @@ func _go(film: bool) -> void:
 	h.unhurt = film
 	var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead)
 	var all := L.size()
-	var long: float = D.land["way_long"] - (3.0 if film else 1.0)
+	var long: float = D.land["way_long"] - (12.5 if film else 1.0)
 	var s := 1.0
 	var t := 0.0
 	var worst := 0
@@ -248,7 +249,11 @@ func _go(film: bool) -> void:
 	var last: Vector2 = h.world
 	var marks: Array = []
 	var lowest := 1.0
+	if M._arg("lanes") == "0":
+		M._monsters.lanes = false
+	# (the film ends on the bowl: the boss's stand-in is not in it)
 	if film:
+		_no_boss()
 		M.loot.msgs.clear()
 		M._hud.floor_card_for("dunes")
 		await M._wait(1.5)
@@ -265,7 +270,7 @@ func _go(film: bool) -> void:
 				h.life = h.max_life
 				pots += 1
 		var target = null
-		var best := (2.6 if film else 9.0)
+		var best := (2.6 if film else 5.5)
 		var awake := 0
 		var seen := 0
 		var drawn := 0
@@ -283,6 +288,9 @@ func _go(film: bool) -> void:
 				continue
 			if not m.boss:
 				awake += 1
+			# (what cannot be struck now, a grub under the sand, is not gone after)
+			if m.h2 != null and m.h2.has_method("reachable") and not m.h2.reachable(m) and d > 1.2:
+				continue
 			if d < best and M.map.walkable(floori(m.world.x), floori(m.world.y)):
 				best = d
 				target = m
@@ -297,7 +305,7 @@ func _go(film: bool) -> void:
 		while s < long and p.distance_to(h.world) < (3.4 if film else 1.6):
 			s += 0.4
 			p = _way(s)
-		if s >= long and p.distance_to(h.world) < 1.5 and (film or awake == 0):
+		if s >= long and p.distance_to(h.world) < 1.5 and (film or target == null):
 			break
 		var close: bool = target != null and best < 1.7 + float(target.r)
 		h.auto_attack = close
@@ -340,12 +348,20 @@ func _go(film: bool) -> void:
 			dead += 1
 	print("DUNES walked to the bowl in %d s (%s); %d of %d fallen; %d awake at once at most, %d living on his screen at most; %d MB of pictures held at most; a monster in sight %d%% of the time; flasks %d, lowest life %d%%" % [int(t), ", ".join(marks), dead, all, worst, drawn_most, int(held_most), int(100.0 * shown / maxf(0.1, shown + no_one)), pots, int(lowest * 100)])
 	if film:
-		await M._wait(2.5)
+		await M._wait(2.0)
+
+
+func _no_boss() -> void:
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.boss:
+			m.held_in = true
+			m.set_meta("row_hidden", true)
 
 
 ## The whole floor from above: the camera drawn out, everything of the ground up at once.
 func _over() -> void:
 	h.unhurt = true
+	_no_boss()
 	await M._wait(0.6)
 	D.set_process(false)
 	for k in D._all_blocks:
@@ -377,6 +393,87 @@ func _over() -> void:
 	await RenderingServer.frame_post_draw
 	vp.get_texture().get_image().save_png(dir + "/over.png")
 	print("DUNES the whole floor, %d x %d picture pixels, at %.2f of its size" % [int(size.x), int(size.y), k])
+
+
+## THE LANES' COST: sixty of the packs' own round him, all awake and coming, the frame and the monsters' own step with lanes and without,
+## turn about, so that both have the same machine.
+func _lanes() -> void:
+	h.unhurt = true
+	# ONE PACK AFTER HIM as he runs straight down the valley, with lanes and without: how wide it comes, and how deep
+	for id in [3, 1, 6]:
+		var said := ""
+		for on in [false, true]:
+			await _at(_way(66.0), 0.1)
+			D.set_process(false)
+			M._monsters.lanes = on
+			var P: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.pack_id == id)
+			for i in P.size():
+				P[i].held_in = false
+				P[i].set_meta("row_hidden", false)
+				P[i].lane_look = 0.0
+				P[i].world = _way(70.0 + 1.1 * (i / 4)) + Vector2(0.8 * (i % 4 - 1.5), 0)
+				P[i].wake_up()
+			var s := 66.0
+			var t := 0.0
+			var sum := Vector2.ZERO
+			var n := 0
+			while t < 6.0:
+				await M.get_tree().process_frame
+				t += M.get_process_delta_time()
+				while s > 12.0 and _way(s).distance_to(h.world) < 1.5:
+					s -= 0.4
+				_push(_way(s) - h.world)
+				var q: Array = preload("res://scripts/lanes.gd").shape(M._monsters.list, id, h)
+				if t > 2.5 and not q.is_empty():
+					sum += Vector2(q[0], q[1])
+					n += 1
+			_push(Vector2.ZERO)
+			await M._snap_plain(dir + "/pack%d_%s.png" % [id, "lanes" if on else "file"])
+			said += "; %s %.1f wide, %.1f deep" % ["with lanes" if on else "without", sum.x / maxf(1, n), sum.y / maxf(1, n)]
+			for m in P:
+				m.held_in = true
+				m.state = "sleep"
+				m.set_meta("row_hidden", true)
+		print("DUNES LANES a pack of %s after him down the valley (mean spread, tiles)%s" % [M._monsters.list.filter(func(m): return is_instance_valid(m) and m.pack_id == id)[2].kind, said])
+	await _at(_way(150.0), 0.2)
+	D.set_process(false)
+	var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss)
+	L.sort_custom(func(a, b): return a.world.distance_squared_to(h.world) < b.world.distance_squared_to(h.world))
+	for i in L.size():
+		if i < 60:
+			L[i].held_in = false
+			L[i].set_meta("row_hidden", false)
+			L[i].wake_up()
+	var T := {true: [], false: []}
+	for turn in 8:
+		var on := turn % 2 == 0
+		M._monsters.lanes = on
+		for i in 60:
+			L[i].world = M._free_near(h.world + Vector2.from_angle(i * 2.4) * (7.0 + (i % 12) * 0.5))
+		var last := Time.get_ticks_usec()
+		for f in 36:
+			await M.get_tree().process_frame
+			var now := Time.get_ticks_usec()
+			if f >= 6:
+				T[on].append((now - last) / 1000.0)
+			last = now
+	var ask := {}
+	for on in [true, false]:
+		T[on].sort()
+		M._monsters.lanes = on
+		var t0 := Time.get_ticks_usec()
+		for k in 50:
+			for i in 60:
+				preload("res://scripts/lanes.gd").way(L[i], h)
+		ask[on] = (Time.get_ticks_usec() - t0) / 50000.0
+	M._monsters.lanes = true
+	var t1 := Time.get_ticks_usec()
+	for k in 50:
+		for i in 60:
+			L[i].lane_look = 0.0
+			preload("res://scripts/lanes.gd").way(L[i], h)
+	ask["look"] = (Time.get_ticks_usec() - t1) / 50000.0
+	print("DUNES LANES 60 awake: a frame %.1f ms without, %.1f ms with; the way asked for all 60: %.2f ms without, %.2f ms with, %.2f ms were every one to look whether its lane is open that frame (one in six does)" % [T[false][T[false].size() / 2], T[true][T[true].size() / 2], ask[false], ask[true], ask["look"]])
 
 
 ## WHAT A FRAME COSTS on its worst screens: each floor's fights stood in with all awake that a fight there wakes.

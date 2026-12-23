@@ -2668,6 +2668,7 @@ func _build(where: String, arrive: String) -> void:
 	monsters.perils = perils
 	monsters.loot = loot
 	monsters.main = self
+	monsters.lanes = preload("res://scripts/lanes.gd").PLACES.has(where)
 	perils.hero = hero
 	perils.sfx = sfx
 	perils.look = look if looked else null

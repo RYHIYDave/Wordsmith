@@ -487,6 +487,11 @@ var cw_lost_t := 0.0
 ## (FLOOR 2 LONGER, THE CELL ROW: shut in his cell till its door bangs open and his turn comes to come out of it, asleep and out
 ## of everything's reach; coming out, he is walked through the doorway by the row: cell_row.gd)
 var held_in := false
+## (A PACK COMES ABREAST, lanes.gd: its lane, tiles to the side; whether it is open, and when it looks again)
+const Lanes := preload("res://scripts/lanes.gd")
+var lane := INF
+var lane_open := false
+var lane_look := 0.0
 ## (FLOOR 4 LONGER, THE DIGGERS' BREACH: what it shows asleep, if not its idle: the lesser fleshmancer at work at his heap, "atHeap")
 var sleep_list := ""
 ## (BOSS INTROS, boss_cine.gd `wait`: a list of his that goes round as his stand does while he waits at his work for his entrance;
@@ -1440,7 +1445,7 @@ func _aim_end(f: Vector2) -> Vector2:
 ## A step toward him: straight when it sees him close, else down the flow field; a bat weaves as it flies.
 func _go(dt: float, to: Vector2, dist: float, sees: bool, given := false) -> bool:
 	# (`given`: the way is `to` itself, a unit step: SMOKE FAIR's way to where it last saw him, lost_way)
-	var way: Vector2 = to if given else (to / dist if sees and dist < 2.5 else mgr.flow_dir(world))
+	var way: Vector2 = to if given else (to / dist if sees and dist < 2.5 else Lanes.way(self, mgr.hero))
 	if way == Vector2.ZERO:
 		return false
 	if kind == "bat":

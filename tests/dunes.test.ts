@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import zlib from 'node:zlib';
 // @ts-ignore
 import { test } from 'node:test';
-import { BANK_END, LAND, beyond, SPOTS, ZPX, clearAt, foldAt, heightAt, letterAt, LETTERS } from '../src/art/dunes';
+import { BANK_END, LAND, beyond, SPOTS, ZPX, clearAt, foldAt, heightAt, letterAt, LETTERS, wordsOf } from '../src/art/dunes';
 
 test('no slope falls away from the eye steeper than the line of sight', () => {
   let worst = 0;
@@ -28,4 +28,8 @@ test('the baked heights are the painter’s own', () => {
   const w = land.w * land.hg + 1;
   assert.equal(b.length, w * (land.h * land.hg + 1) * 4);
   for (const [x, y] of [[45, 116], [90, 70], [115, 111], [157, 68]]) assert.ok(Math.abs(b.readFloatLE((y * land.hg * w + x * land.hg) * 4) - heightAt(x, y) * ZPX) < 0.05);
+});
+test('the letters near each other make no word', () => {
+  assert.deepEqual(wordsOf(LETTERS.map((L) => L.ch)), []);
+  assert.ok(wordsOf(LETTERS.map((_, i) => (i === 5 ? 'N' : i === 7 ? 'A' : null))).length > 0, 'and it would be told');
 });

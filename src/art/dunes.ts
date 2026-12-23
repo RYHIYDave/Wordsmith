@@ -265,7 +265,13 @@ function mound(P: readonly [number, number, number], x: number, y: number): numb
 type Seg = readonly [number, number, number, number];
 /** The game's own capitals as strokes on the font's grid (five across, seven up; a stroke a dot wide). */
 const STROKES: Record<string, readonly Seg[]> = {
-  A: [[0.5, 0, 0.5, 4.5], [0.5, 4.5, 1.8, 6.5], [1.8, 6.5, 3.2, 6.5], [3.2, 6.5, 4.5, 4.5], [4.5, 4.5, 4.5, 0], [0.5, 2.9, 4.5, 2.9]],
+  // (its shoulders drawn in toward its head, more than the font's: broad and half sunk it was taken for an O)
+  A: [[0.5, 0, 0.5, 2.2], [0.5, 2.2, 2.1, 6.5], [2.1, 6.5, 2.9, 6.5], [2.9, 6.5, 4.5, 2.2], [4.5, 2.2, 4.5, 0], [0.6, 2.2, 4.4, 2.2]],
+  K: [[0.5, 0, 0.5, 6.5], [0.5, 3.0, 4.4, 6.5], [1.7, 3.8, 4.5, 0]],
+  X: [[0.5, 0, 4.5, 6.5], [0.5, 6.5, 4.5, 0]],
+  Z: [[0.5, 6.5, 4.6, 6.5], [4.4, 6.4, 0.6, 0.6], [0.4, 0.5, 4.6, 0.5]],
+  V: [[0.5, 6.7, 0.5, 4.0], [0.5, 4.0, 2.5, 0.5], [2.5, 0.5, 4.5, 4.0], [4.5, 4.0, 4.5, 6.7]],
+  H: [[0.5, 0, 0.5, 6.7], [4.5, 0, 4.5, 6.7], [0.5, 3.4, 4.5, 3.4]],
   R: [[0.5, 0, 0.5, 6.5], [0.5, 6.5, 3.5, 6.5], [3.5, 6.5, 4.5, 5.7], [4.5, 5.7, 4.5, 4.3], [4.5, 4.3, 3.5, 3.4], [3.5, 3.4, 0.5, 3.4], [2.3, 3.4, 4.4, 0]],
   E: [[0.5, 0, 0.5, 6.5], [0.5, 6.5, 4.6, 6.5], [0.5, 3.4, 3.7, 3.4], [0.5, 0.5, 4.6, 0.5]],
   N: [[0.5, 0, 0.5, 6.7], [0.5, 6.3, 4.5, 0.7], [4.5, 0, 4.5, 6.7]],
@@ -306,9 +312,67 @@ const LYING: readonly [string, number, number, number, number, number, V3[]?][] 
   ['A', 0.75, 1.42, -24, 50, 13], ['R', 2.15, 1.36, 4, 12, 9, [[1, -0.9, 1.9]]], ['N', 0.35, 1.25, -22, 58, -26], ['N', 1.3, 1.25, -6, 30, 14], ['A', 0.85, 1.25, 6, 24, -21],
   ['E', 0.8, 1.3, -26, 46, 16], ['A', 0.3, 1.2, -16, 62, -30],
 ];
-export const LETTERS: readonly Letter[] = LYING.map(([ch, z, size, yaw, lean, roll, cut], i) => ({
+/** What each may be taken for, sunk and seen in passing. */
+const LOOKS: Record<string, string> = { A: 'AO', R: 'RPD', E: 'EFCL', N: 'N', S: 'S', K: 'K', X: 'X', Z: 'Z', V: 'VU', H: 'H' };
+/** NO WORD ON THE SAND: small words two or three letters near each other must not make. */
+const WORDS = new Set(('AM AN AS AT AX AH AD BE BY DO ED EH EL EN EX GO HA HE HI HO ID IF IN IS IT LA LO MA ME MY NO OF OH ON OR OW OX PA PI RE SO TO UH UM UN UP US WE YE YO '
+  + 'ACE ACT ADD ADO AGE AGO AID AIM AIR ALE ALL AND ANT ANY APE ARC ARE ARK ARM ART ASH ASK ATE AXE BAD BAG BAN BAR BAT BED BEE BET BIG BIT BOX BOY BUT BUY CAN CAP CAR CAT COD COP COR COS CUE CUP CUR CUD CUL DEN DES DUE DUO DUN EAR EAT EEL EGG EGO ELF ELK END ERA EVE EYE FAN FAR FAX FED FEE FEN FEZ FOR FOE FOX FUN FUR HAD HAS HAZ HEN HER HOE HOP HUE LAD LAP LAX LED LEE LEO LOX NAP NOD NOR NOS NUN ODE OLE ONE ORE OUR OWE OWN PAD PAL PAN PAR PAX PEA PEN POD POP PRE PRO PUP PUN PUS RAD RAN RAP RED REF REP REV ROD ROE RUE RUN SAC SAD SAP SAX SEA SEC SEE SEN SHE SHY SOD SON SOP SUE SUN SUP THE THY TOE TON TWO USE VAN VEX VOX WAS WHO WHY YES YET YOU ZAP ZED ZEN NOT NOW OLD OUT OFF ADS ELS ENS ORS PAS PEE PER POX').split(' '));
+/** The tiles within which two of them are read together. */
+const TOGETHER = 20;
+/** Every word the letters `at` the stones may be taken to make, of those already chosen: read from the left of the screen, and in the row he walks through. */
+export function wordsOf(chosen: readonly (string | null)[]): string[] {
+  const here = chosen.flatMap((ch, i) => (ch ? [{ ch, i, x: STONES[i][0], y: STONES[i][1], s: nearestOnWay(STONES[i][0], STONES[i][1]) }] : []));
+  const out: string[] = [];
+  for (const order of [(a: { x: number; y: number }) => a.x - a.y, (a: { s: number }) => a.s] as ((a: (typeof here)[number]) => number)[]) {
+    const L = [...here].sort((a, b) => order(a) - order(b));
+    const near = (a: (typeof here)[number], b: (typeof here)[number]): boolean => Math.hypot(a.x - b.x, a.y - b.y) < TOGETHER;
+    for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
+      if (!near(L[a], L[b])) continue;
+      for (const p of LOOKS[L[a].ch]) for (const q of LOOKS[L[b].ch]) {
+        if (WORDS.has(p + q)) out.push(p + q);
+        for (let c = b + 1; c < L.length; c++) if (near(L[b], L[c]) && near(L[a], L[c])) for (const t of LOOKS[L[c].ch]) if (WORDS.has(p + q + t)) out.push(p + q + t);
+      }
+    }
+  }
+  return out;
+}
+/** How far along the way the place nearest to (x, y) is. */
+function nearestOnWay(x: number, y: number): number {
+  let best = 1e9, at = 0;
+  for (let s = 0; s < WAY_LONG; s += 1) {
+    const [a, b] = along(s);
+    const d = Math.hypot(a - x, b - y);
+    if (d < best) (best = d), (at = s);
+  }
+  return at;
+}
+/** Each stone's letter: its own where that makes no word, else another. The hollow's great standing R and its thrown A are chosen first. */
+const CHOSEN: string[] = (() => {
+  const out: (string | null)[] = LYING.map(() => null);
+  const turn = [6, 5, ...LYING.map((_, i) => i).filter((i) => i !== 5 && i !== 6)];
+  const used: Record<string, number> = {};
+  const pick = (n: number): boolean => {
+    if (n === turn.length) return true;
+    const i = turn[n];
+    // (its own first; before any, those that no stone near it has yet, and have been used least)
+    const by = (c: string): number => 10 * out.filter((o, k) => o === c && Math.hypot(STONES[k][0] - STONES[i][0], STONES[k][1] - STONES[i][1]) < TOGETHER * 1.3).length + (c === LYING[i][0] ? 0 : 1 + (used[c] ?? 0));
+    for (const ch of i === 6 ? ['R'] : ['A', 'E', 'N', 'S', 'R', 'K', 'Z', 'V', 'H', 'X'].sort((a, b) => by(a) - by(b))) {
+      out[i] = ch;
+      if (wordsOf(out).length === 0) {
+        used[ch] = (used[ch] ?? 0) + 1;
+        if (pick(n + 1)) return true;
+        used[ch]--;
+      }
+    }
+    out[i] = null;
+    return false;
+  };
+  if (!pick(0)) throw new Error('no letters that make no word');
+  return out as string[];
+})();
+export const LETTERS: readonly Letter[] = LYING.map(([, z, size, yaw, lean, roll, cut], i) => ((ch) => ({
   id: `${ch.toLowerCase()}${i}`, ch, at: [STONES[i][0], STONES[i][1], z] as const, size, half: size * 0.75, ...axes(yaw + lay(40 + i, -7, 7), lean, roll + lay(60 + i, -6, 6)), cut, seed: 3 + i * 4,
-}));
+}))(CHOSEN[i]));
 /** The land's own level under each letter's middle. */
 const LEVEL = new Map<string, number>();
 const groundOf = (L: Letter): number => {
