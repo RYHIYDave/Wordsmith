@@ -33,7 +33,9 @@ export type WpPose = WnPose & {
   doorAz: number;
   doorHang: V3;
   barsGone: number;
-  /** His left hand on the door's inner handle (1), or where the pose has it. */
+  /** The door held out from where it hangs. */
+  doorOut?: V3;
+  /** His left hand on the door's inner handle (1), on the key in its lock (2), or where the pose has it (0). */
   doorHeld: number;
   /** The chunks at the ends of his chains, and how each is turned. */
   chunkR: V3;
@@ -45,6 +47,8 @@ export type WpPose = WnPose & {
   look: number;
   /** The key turned in the lock (degrees). */
   keyTurn: number;
+  /** What flies, breaks and burns with this moment, in his own lengths (`fxSolid`). */
+  fx?: Fx;
   /** His eyes gone out. */
   eyesDark?: number;
 };
@@ -66,8 +70,70 @@ const FIRE = ramp7('#3c0a3c', '#6c1050', '#b01c64', '#ff3f86', '#ff7ab0', '#ffc4
 const PINK = ramp7('#2c0838', '#5a0e4c', '#98205e', '#e23c78', '#ff6ca0', '#ffb0c8', '#fff0f0');
 const DARK = ramp7('#05031a', '#05031a', '#07051c', '#0a0720', '#0d0924', '#110c2a', '#161030');
 const COLD_METAL = [186, 184, 222] as const, COLD_CLOTH = [150, 92, 140] as const;
+const way = { eye: norm([1, -1, 0.8]) as V3 };
 interface Mats { [k: string]: number }
 type PlateOf = { u: number; v: number; rough: number };
+
+/** What a moment throws off: stones (where, how big), sparks (from, the way they fly), cracks in the floor (round where, how far), a furrow (its points), the
+ *  sheet the stone itself sweeps (its near and its far edge, oldest first), bars of iron in flight (where, their way). */
+export interface Fx { stones?: readonly (readonly [V3, number])[]; sparks?: readonly (readonly [V3, V3])[]; cracks?: readonly (readonly [V3, number])[]; furrow?: readonly V3[]; sheet?: readonly (readonly [V3, V3, V3])[]; irons?: readonly (readonly [V3, V3])[]; glow?: readonly V3[] }
+const DUST = ramp7('#2a2444', '#3c365a', '#5a5474', '#807a92', '#aaa4b2', '#d2ccd0', '#fbf6ee');
+const SPARK = ramp7('#5a1a2a', '#8c3020', '#d06018', '#ffa028', '#ffd860', '#fff2b0', '#ffffff');
+/** The effects as a solid of their own. */
+export function fxSolid(fx: Fx): Solid7 {
+  const b = new Solid7(), st = b.stuff({ ramp: STONE, gain: 1.25, lift: 0.08, least: 1 }), sp = b.stuff({ ramp: SPARK, takes: 0, glows: true, bold: 2.2, paint: (u, _v, t) => Math.round(u) - t }), ck = b.stuff({ ramp: DARK, takes: 0, bold: 1.4 });
+  const du = b.stuff({ ramp: DUST, takes: 0, glows: true, paint: (u, _v, t) => Math.round(u) - t }), ir = b.stuff({ ramp: WORN, gain: 1.4, lift: 0.1, least: 2, bold: 1.6 }), pk = b.stuff({ ramp: FIRE, takes: 0, glows: true, bold: 1.6, paint: (u, _v, t) => Math.round(u) - t });
+  (fx.stones ?? []).forEach(([p, k], i) => {
+    const h = (n: number): number => hash(i, n, 17) - 0.5, z = norm([h(1), h(2), h(3) + 0.3]), x = sq([h(4), h(5), h(6)], z), y = cross(z, x);
+    b.block(`s${i}`, st, p, mul(x, k * (1 + h(7) * 0.5)), mul(y, k * 0.8), mul(z, k * (0.7 + h(8) * 0.3)), h(9) * 0.1);
+  });
+  (fx.sparks ?? []).forEach(([p, d], i) => { const n = norm(d), y = mul(sq([0, 0, 1], n), 0.75), t = i % 3 ? 4 : 5; b.quad(`k${i}`, sp, at3(p, y, -1), add(p, d), add(p, d), at3(p, y, 1), 0, -1, [t, 0, t - 1, 0]); });
+  (fx.cracks ?? []).forEach(([c, R], i) => {
+    for (let j = 0; j < 9; j++) {
+      let a = (j / 9) * 6.283 + hash(i, j, 5) * 0.5, p: V3 = [c[0] + Math.cos(a) * 9, c[1] + Math.sin(a) * 9, 0.2], w = 2.0;
+      const n = 3 + Math.floor(hash(j, i, 6) * 2);
+      for (let k = 0; k < n; k++) { a += (hash(j, k, 7) - 0.5) * 1.3; const l = (R / n) * (0.7 + 0.6 * hash(j, k, 8)), q: V3 = [p[0] + Math.cos(a) * l, p[1] + Math.sin(a) * l, 0.2], s: V3 = [-Math.sin(a), Math.cos(a), 0], w1 = w * 0.62; b.quad(`c${i}${j}`, ck, at3(p, s, -w), at3(q, s, -w1), at3(q, s, w1), at3(p, s, w)); p = q; w = w1; }
+    }
+  });
+  if (fx.furrow) { const F = fx.furrow; for (let i = 0; i + 1 < F.length; i++) { const d = norm(sub(F[i + 1], F[i])), s: V3 = [-d[1], d[0], 0], w = (k: number): number => 3 + 2.4 * hash(k, 1, 9); b.quad('fur', ck, at3(F[i], s, -w(i)), at3(F[i + 1], s, -w(i + 1)), at3(F[i + 1], s, w(i + 7)), at3(F[i], s, w(i + 6))); } }
+  if (fx.sheet) {
+    const F = fx.sheet, n = F.length - 1, R = 6;
+    for (let i = 0; i < n; i++) for (let r = 0; r < R; r++) {
+      const k = i / n, h = hash(i >> 1, (r + (i >> 2)) >> 1, 12);
+      // (torn at its old end and along its near edge; its far edge the brightest)
+      if (h > 0.25 + k * 1.1 + r * 0.06) continue;
+      const at = (e: readonly [V3, V3, V3], q: number): V3 => lerp3(e[0], e[1], q), t = clamp(Math.round(k * 4.2 + (r === R - 1 ? 1.6 : r * 0.25) - 0.8), 0, 6);
+      b.quad('sheet', r === R - 1 && k > 0.45 ? pk : du, at(F[i], r / R), at(F[i + 1], r / R), at(F[i + 1], (r + 1) / R), at(F[i], (r + 1) / R), 0, -1, [r === R - 1 && k > 0.45 ? 3 + (k > 0.8 ? 1 : 0) : t, 0, r === R - 1 && k > 0.45 ? 3 + (k > 0.8 ? 1 : 0) : t, 0]);
+    }
+  }
+  // (and its far side, as broad as the stone is: from in front of him the sweep is streaks that run down after it, no line)
+  if (fx.sheet) {
+    const F = fx.sheet, n = F.length - 1, R = 9, at = (e: readonly [V3, V3, V3], q: number): V3 => at3(e[1], e[2], (q - 0.5) * 31);
+    for (let r = 0; r < R; r++) { const from = 0.4 + 0.45 * hash(r, 3, 14), out = r === 0 || r === R - 1; for (let i = 0; i < n; i++) { const k = i / n; if (k < from) continue; const hotRim = out && k > 0.78, t = hotRim ? 3 : clamp(Math.round((k - from) * 5 + 1), 0, 5); b.quad(`wall${r}`, hotRim ? pk : du, at(F[i], (r + 0.1) / R), at(F[i + 1], r / R), at(F[i + 1], (r + 1) / R), at(F[i], (r + 0.9) / R), 0, -1, [t, 0, t, 0]); } }
+  }
+  (fx.irons ?? []).forEach(([p, d], i) => { const n = norm(d), x = sq([0, 0, 1], n), y = cross(n, x), S = (u: number, r: number): V3[] => ring(at3(p, n, u), mul(x, r), mul(y, r), 5); b.loft(`i${i}`, ir, [S(-13, 1.6), S(9, 1.7)], { cap: [true, true] }); b.loft(`j${i}`, pk, [S(9, 1.8), S(16, 0.3)], { cap: [true, true] }); for (const t of b.tris) if (t.m === pk) (t as unknown as { uv: number[] }).uv = [4, 0, 4, 0, 4, 0]; });
+  return b;
+}
+
+/** ONE STRETCH OF THE LOCKDOWN'S GATES, `long` lengths along the way it runs, `up` (0 to 1) out of the floor: the brothers of the one on his back. */
+export function gateSolid(long: number, up: number): Solid7 {
+  const b = new Solid7(), iron = b.stuff({ ramp: IRON, gain: 1.5, lift: 0.02 }), bright = b.stuff({ ramp: WORN, gain: 1.4, lift: 0, bold: 1.3 }), st = b.stuff({ ramp: STONE, gain: 1.25, lift: 0.06, least: 1 }), n = 8, H = 58, z = (v: number): number => Math.max(0.1, v - H * 1.3 * (1 - up));
+  for (let i = 0; i < n; i++) {
+    const x = (i + 0.5) / n * long - long / 2, S = (u: number, r: number, k = 1): V3[] => [[x - r, -1.8 * k, u], [x + r, -1.8 * k, u], [x + r, 1.8 * k, u], [x - r, 1.8 * k, u]];
+    if (z(H) > 0.2) b.loft(`u${i}`, iron, [S(z(H), 1.9), S(0.1, 1.9)], { cap: [true, false] });
+    b.loft(`p${i}`, bright, [S(z(H + 14), 0.2, 0.1), S(z(H + 4), 3.6, 0.9), S(z(H), 1.9)]);
+    // (the flags it broke through)
+    for (let j = 0; j < 2; j++) { const q = hash(i, j, 77), y = (j ? 1 : -1) * (4 + 4 * q); b.block(`f${i}${j}`, st, [x + (q - 0.5) * 6, y, 1 + q], [2.4 + 2 * q, 0.6, 0.8], [-0.5, 1.8 + q, 0.3], [-0.4, 0, 1.2], 0); }
+  }
+  for (const u of [14, 34, 50]) if (z(u) > 2) b.loft(`r${u}`, iron, [-long / 2, long / 2].map((x) => [[x, -2.6, z(u - 2)], [x, 2.6, z(u - 2)], [x, 2.6, z(u + 2)], [x, -2.6, z(u + 2)]] as V3[]), { cap: [true, true] });
+  return b;
+}
+export function paintGate(long: number, up: number, yaw: number, C: { w: number; h: number; ax: number; ay: number } = WD_CANVAS): Px {
+  const a = yaw * D, [F0, L0]: [V3, V3] = [norm([1, -1, 0]), norm([1, 1, 0])], F = add(mul(F0, Math.cos(a)), mul(L0, Math.sin(a))), L = add(mul(F0, -Math.sin(a)), mul(L0, Math.cos(a))), b = gateSolid(long, up);
+  const out = (q: V3): V3 => [F[0] * q[0] + L[0] * q[1], F[1] * q[0] + L[1] * q[1], q[2]];
+  for (const t of b.tris as unknown as { p: V3[]; n: V3 }[]) { t.p = t.p.map(out); t.n = out(t.n); }
+  return paint7(b, stage('front', C.ax, C.ay, C), [], C.w, C.h, ENEMY_RIM).px;
+}
 
 export function prisonSolid(pose: Partial<WpPose>, base: WpPose): { b: Solid7; J: WdJoints; Q: WpPose; rune: V3; eyes: V3[]; keys: V3; door: V3 } {
   const Q: WpPose = { ...base, ...pose };
@@ -88,17 +154,18 @@ export function prisonSolid(pose: Partial<WpPose>, base: WpPose): { b: Solid7; J
     // (black iron: what lies between the worn edges never goes white, however the light stands on it)
     return t >= 6 ? -1 : 0;
   };
-  M.iron = b.stuff({ ramp: IRON, gain: 1.55, lift: -0.06, gloss: 0.94, shine: 1, paint: worn });
+  M.iron = b.stuff({ ramp: IRON, gain: 1.55, lift: -0.06, paint: worn });
   M.dome = b.stuff({ ramp: IRON, gain: 1.4, lift: -0.07, gloss: 0.95, shine: 1, paint: worn });
   M.worn = b.stuff({ ramp: WORN, gain: 1.5, lift: -0.08, gloss: 0.86, shine: 1, bold: 1.25 });
   // (the gate's bars and the chains: iron, never lost against the dark)
   M.bar = b.stuff({ ramp: WORN, gain: 1.35, lift: -0.2, least: 1, gloss: 0.92, shine: 1, bold: 1.5 });
   M.link = b.stuff({ ramp: WORN, gain: 1.4, lift: -0.06, least: 1, gloss: 0.9, shine: 1, bold: 1.6 });
   M.mail = b.stuff({ ramp: MAIL, gain: 1.4, lift: -0.06, paint: (u, v) => ((Math.floor(u * 9) + Math.floor(v * 22)) % 2 ? 0 : -1) });
-  M.glove = b.stuff({ ramp: GLOVE, gain: 1.4, lift: 0.04, least: 1, gloss: 0.95, shine: 1, bold: 1.3 });
+  const cap = (_u: number, _v: number, t: number): number => (t > 4 ? 4 - t : 0);
+  M.glove = b.stuff({ ramp: GLOVE, gain: 1.25, lift: 0.02, least: 1, bold: 1.3, paint: cap });
   // (four fingers, one block: three thin lines on it)
-  M.fing = b.stuff({ ramp: GLOVE, gain: 1.35, lift: 0.08, least: 2, bold: 1.4, paint: (_u, v, t) => { const f = (v * 4) % 1, on = v > 0.25 && v < 0.5; return on && [0.25, 0.5, 0.75].some((k) => Math.abs(f - k) < 0.055) ? 1 - t : 0; } });
-  M.thumb = b.stuff({ ramp: GLOVE, gain: 1.35, lift: 0.14, least: 2, bold: 1.4, seam: 0.4 });
+  M.fing = b.stuff({ ramp: GLOVE, gain: 1.35, lift: 0.08, least: 2, bold: 1.4, paint: (_u, v, t) => { const f = (v * 4) % 1, on = v > 0.25 && v < 0.5; return on && [0.25, 0.5, 0.75].some((k) => Math.abs(f - k) < 0.05) ? Math.max(1, Math.min(4, t) - 2) - t : cap(0, 0, t); } });
+  M.thumb = b.stuff({ ramp: GLOVE, gain: 1.25, lift: 0.1, least: 2, bold: 1.4, seam: 0.4, paint: cap });
   M.stone = b.stuff({ ramp: STONE, gain: 1.25, lift: 0.04, least: 1, whole: 3, paint: (u, v, t) => { const c = hash(Math.floor(u * 5), Math.floor(v * 21), 41); return c < 0.07 && t > 1 ? -1 : 0; } });
   M.black = b.stuff({ ramp: DARK, takes: 0.25 });
   M.oak = b.stuff({ ramp: OAK, gain: 1.45, lift: 0.0, paint: (u, v, t) => { const g = hash(Math.floor(v * 16), Math.floor(u * 3), 23); return t > 1 && g < 0.13 ? -1 : g > 0.96 && t < 5 ? 1 : 0; } });
@@ -226,10 +293,10 @@ export function prisonSolid(pose: Partial<WpPose>, base: WpPose): { b: Solid7; J
     const E = (y: number, z: number, w: number, h: number, f: number, n: string, m: number, v: number): void => b.quad(n, m, H(f, y - w, z - h), H(f, y + w, z - h), H(f, y + w, z + h), H(f, y - w, z + h), 0, -1, [v, 0, v, 0]);
     for (const s of [1, -1]) {
       E(s * 3.7, 99.8, 2.7, 2.6, 15.9, `sock${s}`, M.black, 0);
-      if ((Q.eyesDark ?? 0) < 0.5) { E(s * 3.7 + gy * 0.5, 99.8, 2.3, 2.0, 18.4, `eye${s}`, M.fire, 4); eyes.push(H(16.6, s * 3.7 + gy * 0.5, 99.8)); }
+      if ((Q.eyesDark ?? 0) < 0.5) { E(s * 5 + gy * 0.5, 99.6, 3.5, 3.0, 19.2, `halo${s}`, M.fire, 2); E(s * 5 + gy * 0.5, 99.6, 2.5, 2.2, 19.6, `eye${s}`, M.fire, 4); E(s * 5 + gy * 0.5, 99.8, 1.1, 1.0, 19.9, `eyec${s}`, M.fire, 6); eyes.push(H(16.6, s * 3.7 + gy * 0.5, 99.8)); }
     }
     E(0, 91.8, 3.6, 0.9, 15.9, 'teeth', M.black, 0);
-    b.glows.push({ a: H(17, -4, 99.8), b: H(17, 4, 99.8), r: 7, k: 0.5 });
+    b.glows.push({ a: H(17, -4, 99.8), b: H(17, 4, 99.8), r: 9, k: 0.7 });
     for (const s of [1, -1]) {
       const P: V3[] = ([[9, 10, 105], [10, 18, 105.4], [11.6, 26, 108.6], [12.4, 31.6, 115.6], [11.6, 33.4, 124.6], [10, 31.6, 133], [8, 28.8, 141]] as const).map(([f, l, u]) => H(f, s * l, u));
       const r = [6.2, 5.9, 5.1, 4.3, 3.2, 2.0, 0.3];
@@ -261,7 +328,7 @@ export function prisonSolid(pose: Partial<WpPose>, base: WpPose): { b: Solid7; J
   // =============================================================================================
   // THE CELL DOOR at his left: oak boards bound in iron, a barred window one sees through, its hinges and its lock still on
   const hang = norm(Q.doorHang), U = mul(hang, -1);
-  const DW = 19.5, DH = 36, pin = chest.at([13, 33, 95 + br]);
+  const DW = 19.5, DH = 36, pin = add(chest.at([13, 33, 95 + br]), Q.doorOut ?? [0, 0, 0]);
   const caz = Math.atan2(chest.way([1, 0, 0])[1], chest.way([1, 0, 0])[0]) + Q.doorAz * D;
   const DN = sq([Math.cos(caz), Math.sin(caz), 0], U), DX = cross(U, DN);
   let DC = at3(pin, hang, DH + 2, DN, 3);
@@ -295,19 +362,19 @@ export function prisonSolid(pose: Partial<WpPose>, base: WpPose): { b: Solid7; J
     // (its handle within, where his left hand has it)
     b.loft('handle', M.worn, along([DP(-4, 2, -2.6), DP(-4, 2, -8), DP(-4, -14, -8), DP(-4, -14, -2.6)].map((p) => ({ p, x: 1.5, y: 1.5 })), DX, 5), { cap: [true, true] });
   }
-  if (Q.doorHeld > 0) J = wardenJoints({ ...Q, two: Q.two * (1 - Q.doorHeld), handL: lerp3(Q.handL, DP(-4, -6, -8), Q.doorHeld), handLWay: U });
+  if (Q.doorHeld > 1.5) J = wardenJoints({ ...Q, two: 0, handL: at3(lock, DN, 10.5) });
+  else if (Q.doorHeld > 0) J = wardenJoints({ ...Q, two: Q.two * (1 - Q.doorHeld), handL: lerp3(Q.handL, DP(-4, -6, -8), Q.doorHeld), handLWay: U });
 
   // THE KEYS
   const keys = at3(lock, DN, 5.4);
   {
     const q = Q.keyTurn * D, ky = add(mul(DX, Math.cos(q)), mul(U, Math.sin(q))), kz = cross(DN, ky);
-    b.loft('lkey', M.gold, [ring(at3(lock, DN, -1), mul(ky, 1.3), mul(kz, 1.3), 5), ring(at3(lock, DN, 5), mul(ky, 1.3), mul(kz, 1.3), 5)], { cap: [true, true] });
+    b.loft('lkey', M.gold, [ring(at3(lock, DN, -1), mul(ky, 1.3), mul(kz, 1.3), 5), ring(at3(lock, DN, Q.doorHeld > 1.5 ? 14 : 5), mul(ky, 1.3), mul(kz, 1.3), 5)], { cap: [true, true] });
     const loop = (n: string, c: V3, x: V3, y: V3, r: number, th: number): void => b.loft(n, M.gold, along(Array.from({ length: 11 }, (_, j) => { const a = (j / 10) * 2 * Math.PI; return { p: at3(c, x, Math.cos(a) * r, y, Math.sin(a) * r), x: th, y: th }; }), cross(x, y), 4, 45));
-    loop('lbow', at3(lock, DN, 7.4), DN, kz, 2.6, 1.1);
-    const rc = at3(lock, DN, 6.4, [0, 0, -1], 5.6);
-    loop('lring', rc, DX, [0, 0, 1], 5.6, 0.9);
-    [[-0.34, 11], [0.02, 15], [0.36, 12]].forEach(([g, long], i) => {
-      const lean = g + (Q.keySwing?.[0] ?? 0), at = at3(rc, DX, Math.sin(g * 1.3) * 5.6, [0, 0, 1], -Math.cos(g * 1.3) * 5.6), dn = norm(add([0, 0, -1], mul(DX, lean * 0.45))), o = at3(at, DN, 1.2 - Math.abs(i - 1) * 1.4), x = sq(DX, dn), e = i === 0 ? -1 : 1;
+    const RR = 6.6, rc = at3(lock, DN, 3.4, [0, 0, -1], RR - 0.6);
+    loop('lring', rc, DX, [0, 0, 1], RR, 1.05);
+    [[-0.62, 12], [0, 15.5], [0.62, 10.5]].forEach(([g, long], i) => {
+      const lean = g + (Q.keySwing?.[0] ?? 0), at = at3(rc, DX, Math.sin(g) * RR, [0, 0, 1], -Math.cos(g) * RR), dn = norm(add([0, 0, -1], mul(DX, (lean - g) + g * 0.12))), o = at3(at, DN, 1.2 - Math.abs(i - 1) * 1.4), x = sq(DX, dn), e = i === 0 ? -1 : 1;
       loop(`kb${i}`, at3(o, dn, 1.4), x, dn, 2.1, 0.95);
       b.loft(`ks${i}`, M.gold, along([{ p: at3(o, dn, 3.2), x: 1.15, y: 1.15 }, { p: at3(o, dn, long), x: 1.15, y: 1.15 }], x, 4, 45), { cap: [true, true] });
       box(`kt${i}`, M.gold, at3(o, dn, long - 1.6, x, e * 1.9), mul(x, 1.9), mul(dn, 1.7), mul(cross(x, dn), 0.95));
@@ -326,7 +393,7 @@ export function prisonSolid(pose: Partial<WpPose>, base: WpPose): { b: Solid7; J
     const fl = len(sub(wrist, elbow));
     plate(`fore${N}`, along([{ p: at3(elbow, fa, 4), x: 8.6, y: 8.4 }, { p: at3(elbow, fa, fl * 0.5), x: 9, y: 8.6 }, { p: at3(wrist, fa, -1), x: 7.0, y: 6.8 }], eb, 7, 0), { cap: [true, true] });
     // (a prisoner's shackle on it, broken)
-    b.loft(`shackle${N}`, M.worn, along([{ p: at3(wrist, fa, -8), x: 9.2, y: 9 }, { p: at3(wrist, fa, -3.4), x: 9.0, y: 8.8 }], eb, 8), { cap: [true, true] });
+    b.loft(`shackle${N}`, M.bar, along([{ p: at3(wrist, fa, -8), x: 9.2, y: 9 }, { p: at3(wrist, fa, -3.4), x: 9.0, y: 8.8 }], eb, 8), { cap: [true, true] });
 
     // THE SHOULDER: three great lames, the uppermost with a rolled rim; the left one carries the door
     const rest = chest.way(norm([0.05, s * 0.32, -0.95] as V3)), c = cross(rest, ua), cs = len(c), g = (Math.atan2(cs, dot(rest, ua)) * 0.3) / D;
@@ -341,9 +408,21 @@ export function prisonSolid(pose: Partial<WpPose>, base: WpPose): { b: Solid7; J
 
     // THE HAND
     const open = s > 0 ? Q.openL ?? 0 : Q.openR ?? 0;
-    const rod = s > 0 ? (Q.doorHeld > 0.5 ? U : Q.two > 0.5 ? Q.haft : Q.handLWay ?? null) : Q.handR ? Q.handRWay ?? null : Q.haft;
-    const tw = (s > 0 ? (Q.doorHeld > 0.5 ? U : Q.thumbL) : Q.thumbR) ?? rod ?? sq(add([0, 0, 1], mul(fa, 0.2)), fa);
-    gauntlet(b, M, N, s, fist, norm(sub(fist, elbow)), norm(tw), s > 0 && Q.doorHeld > 0.5 ? 1.8 : rod ? 3.7 : 1.6, open);
+    const rod = s > 0 ? (Q.doorHeld > 1.5 ? DN : Q.doorHeld > 0.5 ? U : Q.two > 0.5 ? Q.haft : Q.handLWay ?? null) : Q.handR ? Q.handRWay ?? null : Q.haft;
+    const tw = (s > 0 ? (Q.doorHeld > 1.5 ? mul(DN, -1) : Q.doorHeld > 0.5 ? U : Q.thumbL) : Q.thumbR) ?? rod ?? sq(add([0, 0, 1], mul(fa, 0.2)), fa);
+    gauntlet(b, M, N, s, fist, norm(sub(fist, elbow)), norm(tw), s > 0 && Q.doorHeld > 1.5 ? 1.5 : s > 0 && Q.doorHeld > 0.5 ? 1.8 : rod ? 3.7 : 1.6, open);
+  }
+
+  // THE SEVEN BARS out of his own door, a fan in his fist
+  if ((Q.irons ?? 0) > 0.5) {
+    const f = J.arm[1].fist, w = norm(Q.ironsWay ?? [0, 0, 1]), y = sq(way.eye[0] ? cross(w, way.eye) : [0, 1, 0], w), x = cross(y, w);
+    for (let i = -3; i <= 3; i++) {
+      const d = norm(at3(w, y, i * 0.19)), o = at3(f, y, i * 1.0), R = (u: number, r: number): V3[] => ring(at3(o, d, u), mul(sq(y, d), r), mul(x, r), 5), tip = 35 - Math.abs(i) * 1.6;
+      b.loft(`iron${i}`, M.link, [R(-11, 1.4), R(tip - 7, 1.6)], { cap: [true, true] });
+      const from = b.tris.length;
+      b.loft(`ipt${i}`, M.fire, [R(tip - 7, 1.8), R(tip, 0.3)], { cap: [false, true] });
+      for (let j = from; j < b.tris.length; j++) (b.tris[j] as unknown as { uv: number[] }).uv = [4, 0, 4, 0, 4, 0];
+    }
   }
 
   // =============================================================================================
@@ -362,7 +441,7 @@ export function prisonSolid(pose: Partial<WpPose>, base: WpPose): { b: Solid7; J
       box(n, hot ? M.fire : M.black, W(MAUL + (u0 + u1) / 2, (x0 + x1) / 2), mul(ms, (x1 - x0) / 2), mul(ma, A - 1.5), mul(mw, (u1 - u0) / 2));
       if (hot) for (let i = from; i < b.tris.length; i++) (b.tris[i] as unknown as { uv: number[] }).uv = [v, 0, v, 0, v, 0];
     };
-    core('core0', -S + 4, S - 1.6, -H3 + 1.2, -h + 0.4); core('core1', 9.4, S - 1.6, -h, H3 - 1.6); core('core2', -S + 3, -9.4, -h, h - 0.6);
+    core('core0', -S + 4, S - 1.6, -H3 + 1.2, -h - 1.4); core('core1', 9.4, S - 1.6, -h, H3 - 1.6); core('core2', -S + 3, -9.4, -h, h - 0.6);
     // (a course: its long stones and its short ones by turns at the corner; toward -S it is torn off, each course somewhere else)
     const G = hot ? 0.8 : 0.4;
     const stone = (n: string, x0: number, x1: number, y0: number, y1: number, c: number, seed: number, up = 0): void => ashlar(n, W(MAUL + (c - 1) * 2 * h + up / 2, (x0 + x1) / 2, (y0 + y1) / 2), mul(ms, (x1 - x0) / 2 - G), mul(ma, (y1 - y0) / 2 - G), mul(mw, h - G + up / 2), seed);
@@ -430,6 +509,7 @@ export interface WpDrawn { px: Px; dr: Drawn7; at: (p: V3) => readonly [number, 
 export function paintPrison(pose: Partial<WpPose>, base: WpPose, yaw = 0, C: { w: number; h: number; ax: number; ay: number } = WD_CANVAS): WpDrawn {
   const a = yaw * D;
   const [F0, L0]: [V3, V3] = [norm([1, -1, 0]), norm([1, 1, 0])], F = add(mul(F0, Math.cos(a)), mul(L0, Math.sin(a))), L = add(mul(F0, -Math.sin(a)), mul(L0, Math.cos(a)));
+  { const e = norm([1, -1, 0.8]); way.eye = [dot(e, F), dot(e, L), e[2]]; }
   const r = prisonSolid(pose, base), b = r.b;
   const out = (q: V3): V3 => [F[0] * q[0] + L[0] * q[1], F[1] * q[0] + L[1] * q[1], q[2]];
   for (const t of b.tris as unknown as { p: V3[]; n: V3 }[]) { t.p = t.p.map((p) => out([p[0], p[1], Math.max(0.1, p[2])])); t.n = out(t.n); }
@@ -437,6 +517,12 @@ export function paintPrison(pose: Partial<WpPose>, base: WpPose, yaw = 0, C: { w
   const st = stage('front', C.ax, C.ay, C), dr = paint7(b, st, [], C.w, C.h, null);
   coldEdge(b, dr);
   if (!r.Q.rimless) edge(dr.px, ENEMY_RIM);
+  if (r.Q.fx) {
+    const e = fxSolid(r.Q.fx);
+    for (const t of e.tris as unknown as { p: V3[]; n: V3 }[]) { t.p = t.p.map(out); t.n = out(t.n); }
+    const dx = paint7(e, stage('front', C.ax, C.ay, C), [], C.w, C.h, null), d = dr.px.d, f = dx.px.d;
+    for (let k = 0; k < C.w * C.h; k++) if (f[k * 4 + 3] && (!d[k * 4 + 3] || dr.stuff[k] < 0 || dx.z[k] > dr.z[k] + 1)) d.set(f.subarray(k * 4, k * 4 + 4), k * 4);
+  }
   return { px: dr.px, dr, at: (p) => st.at(out(p)) as [number, number], J: r.J, rune: r.rune, eyes: r.eyes, keys: r.keys, door: r.door };
 }
 
@@ -458,7 +544,14 @@ function gauntlet(b: Solid7, M: Mats, N: string, s: 1 | -1, g: V3, fa: V3, tw: V
     const th = 3.4 - i * 0.25, wide = W - i * 0.22, c = lerp3(P(deg, r + 0.2 + th / 2, 0), at3(k0, way, i * 5.2), open), out = norm(lerp3(norm(sub(P(deg, 1, 0), g)), nn, open), nn);
     return [at3(c, ax, -wide, out, -th / 2), at3(c, ax, -wide, out, th / 2), at3(c, ax, wide, out, th / 2), at3(c, ax, wide, out, -th / 2)];
   });
-  b.loft(`fing${N}`, M.fing, sec, { cap: [true, true], dk: (i, j) => (j === 1 ? [0.06, 0.02, -0.02, -0.04][i] : 0) });
+  if (open > 0.3) {
+    // (open: each finger its own, spread and a little bent)
+    for (let i = 0; i < 4; i++) {
+      const h = (i - 1.5) * 3.3, side = (i - 1.5) * 0.2, d = norm(at3(way, ax, side)), long = [11.5, 14, 15, 13][i], root = at3(k0, ax, h, way, -1.5);
+      const pts = [root, at3(root, d, long * 0.45), at3(root, d, long * 0.78, nn, -1.8), at3(root, d, long, nn, -4.2)];
+      b.loft(`fo${N}${i}`, M.thumb, along(pts.map((p, j) => ({ p, x: 1.85 - j * 0.2, y: 1.75 - j * 0.2 })), nn, 5), { cap: [true, true] });
+    }
+  } else b.loft(`fing${N}`, M.fing, sec, { cap: [true, true], dk: (i, j) => (j === 1 ? [0.06, 0.02, -0.02, -0.04][i] : 0) });
   // (the thumb: from the wrist's inner side, across the tips)
   const T = [P(-42, r + 3.4, W * 0.5), P(-88, r + 4.4, W * 0.62), P(-134, r + 5.0, W * 0.3)], away = [T[0], at3(T[0], ax, 7, t, -2), at3(T[0], ax, 13, t, -3)];
   b.loft(`thumb${N}`, M.thumb, along(T.map((p, i) => ({ p: lerp3(p, away[i], open), x: 2.7 - i * 0.3, y: 2.9 - i * 0.35 })), ax, 6), { cap: [true, true] });

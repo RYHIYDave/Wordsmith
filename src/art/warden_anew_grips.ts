@@ -33,7 +33,7 @@ export interface Hands { side: 1 | -1; k?: number; g0?: number; g1?: number; out
 
 /** HIS ELBOWS through a list, each where his arm lets it be: round the line from shoulder to fist, the forearm turned no further than a man's, never up beside
  *  his ear while the fist is low, near where the pose has it, and going on smoothly from picture to picture. `turned`: the forearm's turn at each. */
-function elbows(ps: WnPose[], s: 1 | -1, thumb: (f: number) => V3 | null): number[] {
+export function elbows(ps: WnPose[], s: 1 | -1, thumb: (f: number) => V3 | null): number[] {
   const G = Array.from({ length: 72 }, (_, i) => i * 5);
   const F = ps.map((p, f) => {
     const J = wardenJoints(p), { top, elbow, fist } = J.arm[s], ax = norm(sub(fist, top)), c = add(top, mul(ax, dot(sub(elbow, top), ax))), h = len(sub(elbow, c)), o = J.chest.at([0, 0, 0]), e0 = norm(sub(elbow, c), [0, 0, -1]), tw = thumb(f);
