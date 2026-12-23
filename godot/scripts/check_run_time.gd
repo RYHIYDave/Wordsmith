@@ -19,6 +19,10 @@ var last_ev := -99.0
 var winds := {}
 var met := {}
 var over := -1.0
+var _was := Vector2.INF
+var _held := 0.0
+var _side_t := 0.0
+var _turns := 0
 
 
 func _now() -> float:
@@ -156,6 +160,20 @@ func _mid(_dt: float, t: float) -> bool:
 		M._fell_for = -1.0
 		h._place()
 		return true
+	# (caught on a corner: he feels his way round it, one side, then the other, as a thumb does)
+	if _side_t > 0.0:
+		_side_t -= _dt
+		return true
+	if h.auto_attack or h.auto_dir == Vector2.ZERO or h.world.distance_to(_was) > 0.15:
+		_was = h.world
+		_held = 0.0
+	else:
+		_held += _dt
+		if _held > 0.8:
+			_held = 0.0
+			_side_t = 0.35
+			_turns += 1
+			h.auto_dir = h.auto_dir.rotated([1.2, -1.2, 2.2, -2.2][_turns % 4])
 	if h.life < h.max_life * 0.35 and M.loot.potions > 0:
 		M.loot.drink()
 		flasks += 1
