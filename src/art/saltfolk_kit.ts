@@ -6,7 +6,6 @@
 // white of its own AND something nearly black of its own: on the water the white is seen, on the salt the dark.
 import { Px } from '../engine/px';
 import type { Ramp } from './kit';
-import { FLAME } from './mkit';
 import { add, cross, mul, norm, project, sub } from './skeleton';
 import type { V3 } from './skeleton';
 import type { Box, Hit } from '../dev/sculpt';
@@ -54,65 +53,97 @@ export function shard(g: Fig, m: number, piece: string, p: V3, d: V3, long: numb
   g.cone(m, piece, add(p, mul(w, long * 0.7)), add(p, mul(w, long)), r * 0.85, 0.15, 0.4);
 }
 
-/** THE WORM'S MOUTH, a flower of five leaves with teeth down their edges: the young have it, and the cultists wear it and hide it. */
-export interface Flower { at: V3; F: V3; U: V3; r: number; long: number; open: number; turn?: number; teeth?: number; fire?: number; angles?: readonly number[] }
-export interface FlowerMats { skin: number; tooth: number; throat: number; leaf: Map<string, { c: V3; n: V3 }> }
-export function flowerMats(g: Fig, skin: Ramp, inner: Ramp, fire = 1): FlowerMats {
+/** THE WAY TO THE EYE, on the figures' stage. */
+export const EYE: V3 = norm([1, -1, Math.SQRT2 * Math.tan(30 * D)]);
+/** The same in a figure's own lengths. */
+export const eyeOf = (g: Fig): V3 => [dot3(EYE, g.F), dot3(EYE, g.L), EYE[2]];
+
+/** THE WORM'S MOUTH: A THROAT with leaves round it, never a flat star with a bright dot. Its leaves are of unlike length, curled outward and
+ *  back, the one nearest the eye short and coming at it; between them a hole one looks DOWN, rows of teeth going into the dark, black at the
+ *  bottom, and there, small and off the middle, what is left of a red glow. (The mother's is so: art/salt_worm.ts head.) */
+export interface Flower { at: V3; F: V3; U: V3; r: number; long: number; open: number; turn?: number; teeth?: number; dead?: number; angles?: readonly number[] }
+interface Hole { at: V3; F: V3; U: V3; A: V3; r: number }
+interface Leaf { c: V3; n: V3; d: V3; sl: number; i: number }
+export interface FlowerMats { skin: number; tooth: number; throat: number; leaf: Map<string, Leaf>; hole: Map<string, Hole>; dead: { k: number } }
+export function flowerMats(g: Fig, skin: Ramp, inner: Ramp): FlowerMats {
   const leaf: FlowerMats['leaf'] = new Map();
-  const eyes = new Map<string, { at: V3; F: V3; r: number }>();
-  const M = {
-    leaf,
+  const hole: FlowerMats['hole'] = new Map();
+  const dead = { k: 0 };
+  return {
+    leaf, hole, dead,
     skin: g.sc.mat({ ramp: skin, crease: 0.4, paint: (h) => {
       const l = leaf.get(h.prim.tag ?? '');
-      if (!l) return null;
-      if (dot3(h.n, l.n) < 0.12) return null;
-      // (within: wet red, ribbed across, a dark line down its middle)
-      return shadeOf(inner, Math.max(1.6, h.tone + 0.5) + (hash(h.x, h.y, 6) < 0.08 ? 1 : 0));
+      if (!l || dot3(h.n, l.n) < 0.12) return null;
+      // (within: wet red, ribbed across, darker toward the throat)
+      const t = dot3(sub(h.p, l.c), l.d) / l.sl;
+      return shadeOf(inner, Math.max(l.i < 2 ? 1 : 1.5, h.tone + 0.4 - (l.i === 0 ? 1 : 0) - (Math.abs(t) > 0.34 ? 1 : 0)));
     } }),
     tooth: g.sc.mat({ ramp: TOOTH, crease: 0 }),
     throat: g.sc.mat({ ramp: inner, crease: 0, paint: (h) => {
-      const e = eyes.get(h.prim.tag ?? '');
-      if (!e) return null;
-      const v = sub(h.p, e.at);
-      const k = Math.hypot(...sub(v, mul(e.F, dot3(v, e.F)))) / e.r;
-      return k < 0.3 * fire ? FLAME[4] : k < 0.46 * fire ? FLAME[2] : k < 0.62 ? inner[0] : k < 0.76 ? inner[2] : inner[1];
+      const o = hole.get(h.prim.tag ?? '');
+      if (!o) return null;
+      // (the eye's own way on into the hole, to where it meets the wall: a tube that narrows and bends down)
+      const L = o.r * 3.4;
+      const v = sub(h.p, o.at);
+      const p = [dot3(v, o.U), dot3(v, o.A)];
+      const e = [dot3(EYE, o.U), dot3(EYE, o.A), Math.max(0.2, dot3(EYE, o.F))];
+      if (Math.hypot(p[0], p[1]) > o.r * 0.86) return shadeOf(inner, h.tone >= 2 ? 3 : 2);
+      const st = o.r * 0.06;
+      for (let z = 0; z < L; z += st) {
+        const x = p[0] - (e[0] / e[2]) * z + 0.05 * z * (z / o.r);
+        const y = p[1] - (e[1] / e[2]) * z;
+        const R = o.r * (0.88 - 0.13 * (z / o.r));
+        if (Math.hypot(x, y) < R) continue;
+        const k = z / o.r;
+        const a = ((Math.atan2(y, x) / TAU + 1) * 9) % 1;
+        // (two rows of teeth, leaning in, each paler than the one below it)
+        if (k > 0.12 && k < 0.62 && a < 0.62 - (k - 0.12) * 0.8) return TOOTH[k < 0.36 ? 2 : 1];
+        if (k > 0.95 && k < 1.4 && (a + 0.5) % 1 < 0.6 - (k - 0.95) * 0.8) return '#8c6470';
+        return k < 0.95 ? inner[1] : k < 1.5 ? inner[0] : '#12040e';
+      }
+      const g0 = Math.hypot(p[0] - (e[0] / e[2]) * L * 0.3 + o.r * 0.1, p[1] - (e[1] / e[2]) * L * 0.3 - o.r * 0.12);
+      return dead.k < 0.5 && g0 < o.r * 0.24 ? '#c0206a' : dead.k < 0.5 && g0 < o.r * 0.42 ? '#5a0c3c' : '#0c0410';
     } }),
   };
-  (M as unknown as { eyes: typeof eyes }).eyes = eyes;
-  return M;
 }
+const UNLIKE = [1.22, 0.78, 1.08, 0.7, 1.14] as const;
 export function flower(g: Fig, M: FlowerMats, o: Flower, piece = 'fl'): V3[] {
   const { at, r, long, open } = o;
+  M.dead.k = o.dead ?? 0;
   const F = norm(o.F);
   const U = norm(sub(o.U, mul(F, dot3(o.U, F))));
   const A = cross(U, F);
-  const N = 7;
+  const N = 8;
+  const W = (v: V3): V3 => { const q = g.whole.way(v); return add(mul(g.F, q[0]), add(mul(g.L, q[1]), [0, 0, q[2]])); };
+  const eye = eyeOf(g);
   const tips: V3[] = [];
   for (let j = 0; j < (o.angles?.length ?? 5); j++) {
     const a = o.angles ? o.angles[j] * D : ((j + (o.turn ?? 0)) / 5) * TAU;
     const rad = add(mul(U, Math.cos(a)), mul(A, Math.sin(a)));
     const lat = cross(F, rad);
-    // (each leaf a little its own: none opens quite as far as the next)
-    const op = open * (0.9 + 0.2 * hash(j, 1, 31));
-    let p = add(at, mul(rad, r * 0.82));
+    // (how much this one comes toward the eye rather than across it)
+    const near = o.angles ? 0 : clamp01((dot3(rad, eye) - 0.25) / 0.5);
+    const op = open * (0.9 + 0.2 * hash(j, 1, 31)) * (1 - 0.3 * near);
+    const L = long * (o.angles ? 1 : lerp(1, UNLIKE[j] * (1 - 0.18 * near), open));
+    let p = add(at, mul(rad, r * 0.86));
     const shut = -Math.asin(Math.min(0.95, (r * 0.82) / long)) / D;
     for (let i = 0; i < N; i++) {
       const k = (i + 0.5) / N;
-      const wideOpen = lerp(62, 100, Math.sin(Math.min(1, k * 1.5) * Math.PI * 0.5)) - 78 * Math.max(0, k - 0.5) * 2;
-      const th = lerp(shut * (0.35 + 1.3 * k), wideOpen, op) * D;
+      // (out from the lip, over, and back on itself: 40 degrees off its forward at the root, past square half way, curled behind at its tip)
+      const wide = o.angles ? 88 - 40 * Math.max(0, k - 0.5) : 34 + 112 * k ** 0.8 + 14 * hash(j, 2, 31);
+      const th = lerp(shut * (0.35 + 1.3 * k), wide, op) * D;
       const d = add(mul(F, Math.cos(th)), mul(rad, Math.sin(th)));
       const n = sub(mul(F, Math.sin(th)), mul(rad, Math.cos(th)));
-      const sl = long / N;
+      const sl = L / N;
       const c = add(p, mul(d, sl / 2));
-      const w = r * 0.8 * Math.sin(Math.PI * (0.3 + 0.68 * k)) * (1 + 0.25 * op);
+      const w = r * 0.8 * Math.sin(Math.PI * (0.32 + 0.66 * k)) ** 0.8 * (1 + 0.2 * op);
       const tag = `${piece}${j}.${i}`;
-      const W = (v: V3): V3 => add(mul(g.F, v[0]), add(mul(g.L, v[1]), [0, 0, v[2]]));
-      M.leaf.set(tag, { c, n: W(g.whole.way(n)) });
+      M.leaf.set(tag, { c: g.W(c), n: W(n), d: W(d), sl, i });
       g.ellOn(M.skin, piece + j, c, mul(d, sl * 0.95), mul(lat, Math.max(0.7, w)), mul(n, 0.95), 0.5, tag);
-      if ((o.teeth ?? 1) > 0 && op > 0.12 && i % 2 === 1) for (const s of [1, -1]) {
-        const e = add(c, mul(lat, s * w * 0.95));
-        const tl = (o.teeth ?? 1) * (3.6 + 1.4 * hash(j * 7 + i, s, 32));
-        g.cone(M.tooth, piece + 't' + j, e, add(e, add(mul(n, tl * 0.85), add(mul(lat, s * tl * 0.5), mul(d, tl * 0.3)))), 1.15, 0.25, 0);
+      if ((o.teeth ?? 1) > 0 && op > 0.12 && i > 0 && i < N - 1) for (const s of [1, -1]) {
+        const e = add(c, mul(lat, s * w * 0.92));
+        const tl = (o.teeth ?? 1) * (2.6 + 1.2 * hash(j * 7 + i, s, 32)) * (r / 7);
+        if ((i + (s > 0 ? 1 : 0)) % 2) g.cone(M.tooth, piece + 't' + j, e, add(e, add(mul(n, tl), add(mul(lat, -s * tl * 0.1), mul(d, tl * 0.35)))), 0.95, 0.25, 0);
       }
       p = add(p, mul(d, sl));
     }
@@ -120,10 +151,8 @@ export function flower(g: Fig, M: FlowerMats, o: Flower, piece = 'fl'): V3[] {
   }
   if (open > 0.1 && !o.angles) {
     const tag = piece + 'throat';
-    const W = g.W(add(at, mul(F, r * 0.4)));
-    const w = add(mul(g.F, g.whole.way(F)[0]), add(mul(g.L, g.whole.way(F)[1]), [0, 0, g.whole.way(F)[2]]));
-    (M as unknown as { eyes: Map<string, { at: V3; F: V3; r: number }> }).eyes.set(tag, { at: W, F: w, r: r * 0.95 });
-    g.ellOn(M.throat, piece + 'th', add(at, mul(F, r * 0.12)), mul(F, r * 0.4), mul(U, r * 0.98), mul(A, r * 0.98), 0, tag);
+    M.hole.set(tag, { at: g.W(add(at, mul(F, r * 0.3))), F: W(F), U: W(U), A: W(A), r });
+    g.ellOn(M.throat, piece + 'th', add(at, mul(F, r * 0.12)), mul(F, r * 0.2), mul(U, r), mul(A, r), 0, tag);
   }
   return tips;
 }
@@ -172,31 +201,6 @@ export function splinters(px: Px, x: number, y: number, dx: number, dy: number, 
   }
 }
 export function shadeAll(r: Ramp, k: number): Ramp { return r.map((_, i) => shadeOf(r, i + k)) as unknown as Ramp; }
-/** THE V OF RIPPLES a thing leaves that swims just under: two arms of short broken dashes in the sky's colours, dark beside light, and the
- *  thin crust cracked along its way. Lies on the floor (never mirrored). `yaw` the way it goes. */
-export function ripples(px: Px, x: number, y: number, yaw: number, long: number, seed = 1): void {
-  const at = (f: number, l: number): readonly [number, number] => { const q = floorAt(yaw, f, l); return [x + q[0], y + q[1]]; };
-  for (const s of [1, -1]) for (let k = 0; k < 4; k++) for (let t = 0; t < long; t += 1.2) {
-    const q = t / long;
-    if (hash(Math.floor(t / 7), k * 3 + s, seed) < 0.1 + q * 0.4 + k * 0.1) continue;
-    const l = s * (4 + t * (0.5 - k * 0.1));
-    const [X, Y] = at(18 - t - k * 7, l + Math.sin(t * 0.3 + k) * 0.8);
-    const a = Math.round(235 * (1 - q) ** 0.5);
-    dot(px, X, Y, k % 2 ? '#ecb888' : '#f6e6dc', q < 0.75 ? 2 : 1, a);
-    if (k < 2) dot(px, X, Y + 2, '#2f2147', q < 0.5 ? 2 : 1, a);
-  }
-  // (the crack: it runs before it, forked)
-  for (let b = 0; b < 2; b++) {
-    let l = 0;
-    for (let f = 14; f < 14 + 24 - b * 6; f += 0.6) {
-      l += (b - 0.5) * 0.3 + (hash(Math.floor(f / 3), b, seed + 5) > 0.5 ? 0.42 : -0.42);
-      if (hash(Math.floor(f / 2), b, seed + 8) < 0.2) continue;
-      const [X, Y] = at(f, l);
-      dot(px, X, Y, '#f1e4dd', f < 24 ? 2 : 1, 190);
-      dot(px, X, Y + 1, '#33264e', 1);
-    }
-  }
-}
 /** A place on the floor, `f` before it and `l` to its left, on the picture (from the floor point under it). */
 export function floorAt(yaw: number, f: number, l: number): readonly [number, number] {
   const g = new Fig(yaw);
@@ -213,15 +217,26 @@ export function drip(px: Px, seed = 1): void {
     for (let i = 0; i < n; i++) if (hash(x, i + 2, seed) < 0.4) dot(px, x, low[x] + 2 + hash(x, i + 9, seed) ** 1.6 * 34, DROPS[Math.floor(hash(x, i, seed) * 4)], hash(x, i + 20, seed) < 0.35 ? 2 : 1, 255, true);
   }
 }
-/** WHERE IT GOES INTO THE WATER: its lowest dots broken up by the water's own, so that it lies in it and not on it. */
-export function waterline(px: Px, deep: number, seed = 1): void {
-  for (let x = 0; x < px.w; x++) {
-    let y = px.h - 1;
-    while (y >= 0 && !px.d[(y * px.w + x) * 4 + 3]) y--;
-    if (y < 0) continue;
-    const cut = Math.round(deep * (0.5 + 0.5 * Math.sin(x * 0.55 + seed)) + 2);
-    for (let i = 0; i < cut; i++) px.d[((y - i) * px.w + x) * 4 + 3] = 0;
-    if (hash(Math.floor(x / 3), 1, seed) < 0.7) dot(px, x, y - cut + 1, DROPS[1 + Math.floor(hash(x, 2, seed) * 3)], hash(x, 3, seed) < 0.3 ? 2 : 1);
-    if (hash(x, 4, seed) < 0.16) dot(px, x, y - cut - 3 - hash(x, 5, seed) * 9, DROPS[Math.floor(hash(x, 6, seed) * 4)], 2);
+/** WHERE A THING GOES INTO THE WATER: whatever of it is under the floor is not drawn (`Fig.floor` cuts it), and its edge there is broken up
+ *  by the water's own dots. `f0` to `f1`, the stretch of its own forward where it breaks the water. */
+export function waterline(px: Px, x: number, y: number, yaw: number, f0: number, f1: number, wide: number, seed = 1): void {
+  for (let i = 0; i < (f1 - f0) * 2.4; i++) {
+    const f = lerp(f0, f1, hash(i, 1, seed));
+    const q = floorAt(yaw, f, (hash(i, 2, seed) - 0.5) * 2 * wide);
+    dot(px, x + q[0], y + q[1] - hash(i, 3, seed) ** 3 * 5, DROPS[Math.floor(hash(i, 4, seed) * 4)], hash(i, 5, seed) < 0.3 ? 2 : 1);
   }
+}
+/** A thing's points on a curve through `S` (Catmull-Rom), 0 to 1. */
+export function curve(S: readonly V3[]): (t: number) => V3 {
+  const n = S.length - 1;
+  return (t) => {
+    const x = Math.max(0, Math.min(n - 1e-4, t * n));
+    const i = Math.floor(x);
+    const k = x - i;
+    const p = (j: number): V3 => S[Math.max(0, Math.min(n, j))];
+    return [0, 1, 2].map((c) => {
+      const [a, b, d, e] = [p(i - 1)[c], p(i)[c], p(i + 1)[c], p(i + 2)[c]];
+      return 0.5 * (2 * b + (d - a) * k + (2 * a - 5 * b + 4 * d - e) * k * k + (3 * b - a - 3 * d + e) * k ** 3);
+    }) as unknown as V3;
+  };
 }
