@@ -26,6 +26,8 @@ static func hang(arg: Callable) -> void:
 		JUNGLE_CAMP = arg.call("camp") == "1"
 	if arg.call("foreman") != "":
 		JUNGLE_FOREMAN = arg.call("foreman") == "1"
+	if arg.call("foremanintro") != "":
+		load("res://scripts/boss_cines/camp_foreman.gd").FOREMAN_INTRO = arg.call("foremanintro") == "1"
 
 
 static func has(where: String) -> bool:

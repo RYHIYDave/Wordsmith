@@ -23,7 +23,7 @@ const TILE := 45.2548
 ## ALL HIS NUMBERS. `dmg`: shares of his roll; `throw`: tiles.
 const D := {
 	"swing": {"dmg": 1.15, "throw": 2.0}, "whip": {"dmg": 1.2, "throw": 1.2}, "whip2": {"dmg": 0.8, "throw": 1.2},
-	"out": {"dmg": 0.6, "throw": 0.8}, "home": {"dmg": 1.05, "throw": -1.6}, "tree": {"dmg": 1.35, "throw": 1.8},
+	"out": {"dmg": 0.5, "throw": 0.8}, "home": {"dmg": 1.05, "throw": -1.6}, "tree": {"dmg": 1.35, "throw": 1.8},
 	"taut": {"dmg": 1.2, "throw": 1.6},
 }
 ## (no blow over this share of a whole hero)
@@ -35,12 +35,14 @@ const FOUR := 4
 ## (how hard he must be struck while he saws, a share of his life; what he feels of a blow, open and not)
 const BIND_AT := 0.022
 const OPEN := 1.6
-const SHUT := 1.0
+const SHUT := 0.4
 const PACE := 2.3
 const SWING_R := [1.95, 7.3]
 const WHIP_R := [0.9, 8.3, 0.75]
 const WHIP2_R := 4.4
-const PUSH_R := [1.0, 8.9, 0.75]
+const PUSH_R := [1.0, 9.9, 0.75]
+## (he goes out with it, and is hauled home by it: tiles)
+const LUNGE := 1.0
 const TAUT_D := 9.0
 const FAST := 1.26
 const SAWS := 191.5
@@ -80,6 +82,7 @@ var called := 0
 var open_t := 0.0
 var clock := 0.0
 var strokes := 0
+var _at := Vector2.ZERO
 var over_q: Array = []
 var _own_q: Array = []
 var _spin := 0.0
@@ -89,6 +92,8 @@ var log: Array = []
 var posed: Array = []
 var ended := {}
 var held_still_ := false
+## (his entrance: how far out his hands are in their stroke, dots)
+var arr := 0.0
 ## (so much of the blade's length is sunk in a stump: its teeth not seen there)
 var sunk := Vector2(-1, -1)
 
@@ -166,15 +171,25 @@ func step(m, dt: float, h) -> void:
 		return
 	dt *= m.wind_chill()
 	clock += dt
-	if clock <= dt:
+	if not m.has_meta("met"):
+		m.set_meta("met", true)
 		m._cd = 0.0
-		if m.mgr.main != null and not m.has_meta("met"):
+		if m.mgr.main != null:
 			m.mgr.main.boss_card(m.title, 2.6)
 	open_t = maxf(0.0, open_t - dt)
 	rate = FAST if alone else 1.0
 	at += dt * rate
 	ct += dt * rate
 	since_cut += dt
+	# (his marks are kept at once: he does not stand and let his life stand still)
+	var k: float = me.life / me.max_life
+	if not act in ["bound", "rung", "over", "taken", "taut", "rip"] and hero.alive:
+		if k <= 0.2 and not alone:
+			_drop()
+			_taut_go(true)
+		elif k <= 0.5 and next_forest == 0.0 and not alone:
+			_drop()
+			_taut_go(false)
 	if act == "":
 		_between(dt)
 	else:
@@ -182,6 +197,23 @@ func step(m, dt: float, h) -> void:
 	m.world = S.keep_off(m.world, 0.72) if not act in ["saw", "bound", "taut"] else m.world
 	_shove(dt)
 	m.face = Gear.world(Vector2.from_angle(turn)).normalized()
+
+
+## What he was at is left where it is.
+func _drop() -> void:
+	S.marks.off(mark, false)
+	S.marks.off(mark2, false)
+	mark = null
+	mark2 = null
+	_own_q = []
+	tree = null
+
+
+## (monster.gd) His life goes no lower before the forest has had hold of him, nor before he has torn himself loose.
+func life_floor(m) -> float:
+	if not alone:
+		return m.max_life * (0.3 if next_forest == 0.0 else 0.12)
+	return 0.0
 
 
 ## (nobody stands in him)
@@ -295,17 +327,26 @@ func _walk(dt: float, off: float, to := Vector2.INF, speed := PACE) -> bool:
 func _choose() -> void:
 	var d := far()
 	var dir := to_hero().angle()
-	var free: float = S.free_run(me.world, Vector2.from_angle(dir), 9.4)
+	var free: float = S.free_run(me.world, Vector2.from_angle(dir), 10.4)
 	var L: Array = []
 	if d < 7.6:
 		L.append("swing")
-	if d > 1.6 and d < 8.6 and free > 8.6:
+	if d > 1.0 and d < 8.6 and free > 8.6:
 		L.append("whip")
-	if d > 1.2 and d < 8.8 and free > 9.2:
+	if d > 1.0 and d < 9.6 and free > 10.2:
 		L.append("push")
-	# (wood between them: he swings all the same)
-	if free < d and d < 7.4:
-		L = ["swing"]
+	if d < 7.6:
+		var wood: bool = not S.first_wood(me.world, dir + WOUND, -(TAU + WOUND), 2.3, SWING_R[1] - 0.3).is_empty()
+		if free < d:
+			# (wood between them: now and then he swings all the same; else he comes round it)
+			if last == "swing" or randf() < 0.5:
+				rest = 0.9
+				last = ""
+				return
+			L = ["swing"]
+		# (nor often at one who stands at his knees, where it goes over)
+		elif L.size() > 1 and (wood or d < 2.2 and randf() < 0.75):
+			L.erase("swing")
 	if not alone and not chained and since_cut > (9.0 if made.is_empty() else 15.0) and _tree_for() != null:
 		L = ["cut"]
 	if L.size() > 1:
@@ -392,7 +433,7 @@ func _swing(dt: float) -> void:
 	if clip == "swing" and ct >= 0.2:
 		play("round")
 	if clip == "round":
-		turn -= dt * TAU / 0.6
+		turn -= dt * TAU / 0.86
 	if clip in ["swing", "round"]:
 		_sweeps("swing", SWING_R[0], SWING_R[1])
 		if not stop.is_empty() and travelled >= float(stop["a"]) - 0.05:
@@ -402,7 +443,7 @@ func _swing(dt: float) -> void:
 		if travelled >= TAU + WOUND:
 			play("after")
 			dust(blade_at(20), 14, Vector2.ZERO)
-	if clip == "after" and ct >= 0.93:
+	if clip == "after" and ct >= 1.2:
 		finish(0.9)
 
 
@@ -528,7 +569,7 @@ func _whip(dt: float) -> void:
 			play("after")
 			ct = 0.1
 		return
-	if clip == "after" and ct >= 0.93:
+	if clip == "after" and ct >= 1.2:
 		finish(0.95)
 
 
@@ -554,8 +595,12 @@ func _push(dt: float) -> void:
 			_out()
 		return
 	var d := Vector2.from_angle(turn)
+	# (his whole body goes with it, out and home: `_at` where he stood)
+	var k := clampf(ct / 0.133, 0.0, 1.0) if clip == "out" else (1.0 - clampf(ct / 0.1, 0.0, 1.0) if clip == "home" else 0.0)
+	if clip != "unflat":
+		me.world = _at + Gear.world(d * LUNGE * TILE * k)
 	if clip == "out":
-		if not hit and ct >= 0.15:
+		if not hit and ct >= 0.12:
 			hit = true
 			gear.ring(4.0, 44.0)
 			hero.kick(3.0)
@@ -585,22 +630,23 @@ func _push(dt: float) -> void:
 			if ct >= 0.3 and is_same(mark, mark2) == false and mark["gone"] >= 0.0:
 				# (each a little turned: toward him, no more than a third of a quarter)
 				turn_to(to_hero().angle(), 0.52)
-				if S.free_run(me.world, Vector2.from_angle(turn), 9.4) < 9.2:
+				if S.free_run(me.world, Vector2.from_angle(turn), 10.4) < 10.2:
 					strokes = 3
 				else:
 					mark = S.marks.put("lane", {"c": me.world, "a": turn, "r0": PUSH_R[0], "r1": PUSH_R[1], "half": PUSH_R[2]}, 0.95 / rate)
-			if ct >= 1.1 and strokes < 3:
+			if ct >= 1.05 and strokes < 3:
 				_out()
 				return
 		if strokes >= 3 and ct >= 0.57:
 			play("unflat")
 		return
-	if clip == "unflat" and ct >= 0.52:
+	if clip == "unflat" and ct >= 0.6:
 		finish(1.0)
 
 
 func _out() -> void:
 	strokes += 1
+	_at = me.world
 	hit = false
 	hit2 = false
 	play("out")
@@ -1103,6 +1149,13 @@ func lay_now(dt: float) -> void:
 		var q0 := _q(clip, t)
 		gear.lay(hand, a, q0, dt, true)
 		return
+	if act == "arrive":
+		# (through the trunk toward us, level; as he takes it up, his own again)
+		hand.y += arr
+		var up := smoothstep(0.0, 0.3, ct) if clip == "shoulder" else 0.0
+		if up <= 0.0:
+			gear.taut(hand, Vector3(hand.x * 0.4, hand.y + 300.0, float(S.G["cut"]) + 8.0), dt, 0.0)
+			return
 	if act in ["taut", "taken", "rip"] and taut.has("A") and not (act == "rip" and hit) and (taut.get("b", 1.0) > 0.0):
 		var p := Gear.plane(taut["A"]) - Gear.plane(me.world)
 		var to := Vector3(p.x, p.y, 60.0)
@@ -1199,7 +1252,11 @@ func paint(dt: float) -> void:
 		var hy: float = (hero.position.y - me.position.y) * 2.0 if hero != null else 9999.0
 		var sawing := clip in ["set", "saw", "bind", "tear"]
 		var near := hy > 26.0 and not sawing
+		var trunk: float = float(S.BEHIND) if act == "arrive" and clip != "shoulder" else -1.0
 		var pick := func(p: Vector3):
+			if trunk > 0.0:
+				# (so much of it is in the wood; our side of it lies over the trunk)
+				return H_ahead if p.y > trunk + float(S.G["big"]) * 0.9 else (null if p.y > trunk - float(S.G["big"]) * 0.8 else H_front)
 			if near and p.y > hy + 4.0:
 				return H_ahead
 			return H_front if p.y > 6.0 or (sawing and p.y > -30.0) else H_back
@@ -1221,7 +1278,7 @@ func paint(dt: float) -> void:
 	back.queue_redraw()
 	front.queue_redraw()
 	if hero != null:
-		ahead.position = Vector2(me.position.x, maxf(hero.position.y, me.position.y) + 0.5)
+		ahead.position = Vector2(me.position.x, (maxf(hero.position.y, me.position.y) + 0.5) if act != "arrive" else me.position.y + float(S.BEHIND) * 0.5 + 2.0)
 		ahead_in.position = Vector2(0, me.position.y - ahead.position.y)
 	ahead_in.queue_redraw()
 	ahead.visible = me.visible
@@ -1262,7 +1319,7 @@ func _draw_shade() -> void:
 			var w: float = roundf(r[0] * sqrt(maxf(0.0, 1.0 - pow(y / (r[0] * 0.5), 2.0))))
 			shade.draw_rect(Rect2((o + Vector2(6.0 - w, y)).round(), Vector2(w * 2.0, 2)), Color(0.05, 0.03, 0.16, r[1]))
 			y += 2.0
-	if gear.line.size() > 1 and float(info_(clip)["held"][_was[1]]) > 0.5 and not ended.get("free", false):
+	if gear.line.size() > 1 and float(info_(_was[0])["held"][_was[1]]) > 0.5 and not ended.get("free", false):
 		var P := PackedVector2Array()
 		var Q := PackedVector2Array()
 		for q in gear.line:

@@ -1,7 +1,7 @@
 // THE FOREMAN'S CLEARING, at the forest's edge by the mill's stream, and ITS SIX GIANTS (godot/scripts/jungle/foreman_ground.gd), painted by jungle_camp.ts:
 // godot/assets/foremanground/ ground.bin; tree.bin (the giant standing, its stump, and going over six ways, cut in upright strips), their colours, ground.json (where all lies,
 // where the giants stand), layout.json, monsters.json.
-//   npx esbuild tools/foreman_ground2.ts --bundle --platform=node --format=esm --outfile=$T/g.mjs && node $T/g.mjs [ground|trees]
+//   npx esbuild tools/foreman_ground2.ts --bundle --platform=node --format=esm --outfile=$T/g.mjs && node $T/g.mjs [ground|trees|big]
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
@@ -29,7 +29,7 @@ function save(name: string, w: number, h: number, img: Uint8Array, row: Uint8Arr
   console.log(name, w, h, `${((w * h) / 1e6).toFixed(2)} MB held, ${(fs.statSync(`${OUT}/${name}.bin`).size / 1e6).toFixed(2)} on disk`);
 }
 /** THE GIANT GOING OVER, any way: jungle_camp.ts falling(), its foot at (0, 0). */
-function over(way: readonly [number, number], deg: number, seed: number): Falling {
+function over(way: readonly [number, number], deg: number, seed: number, R0 = 35, LONG = 640): Falling {
   const a = (deg * Math.PI) / 180, c = Math.cos(a), k = 1 - deg / 90, foot = R0 * 1.5 * k, r = (t: number): number => R0 * (1 - 0.3 * t), low = lerp(CUT + 6, R0 * 0.62, Math.min(1, k * 1.15) ** 2);
   const at = (t: number): V3 => [way[0] * (foot + LONG * c * t), -way[1] * (foot + LONG * c * t), low + LONG * Math.sin(a) * t];
   const g = new Fig(90), m = g.sc.mat({ ramp: C.BARK, paint: barky(1.35, 0.4, seed) }), raw = g.sc.mat({ ramp: C.RAW, crease: 0.2, paint: (h) => (vnoise([h.p[0] * 0.25, h.p[1] * 0.25, h.p[2] * 1.6], 3, seed) < 0.36 ? shadeOf(C.RAW, h.tone - 1) : null) }), v = g.sc.mat({ ramp: C.BARKG, paint: (h) => (mod(h.p[2] * 0.5 + h.p[0], 7) < 1.2 ? shadeOf(C.BARKG, h.tone - 1) : null) });
@@ -50,24 +50,38 @@ function over(way: readonly [number, number], deg: number, seed: number): Fallin
   return { t: { d: draw(g.sc, 'front', cv.ax, cv.ay, cv), C: cv, g } as Thing, at, r, boughs };
 }
 const cutOut = (d: Uint8ClampedArray, w: number, h: number, ax: number, ay: number): { w: number; h: number; x: number; y: number; d: Uint8ClampedArray } => { let x0 = w, x1 = 0, y0 = h, y1 = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } const W2 = x1 - x0 + 1, H2 = y1 - y0 + 1, o = new Uint8ClampedArray(W2 * H2 * 4); for (let y = 0; y < H2; y++) o.set(d.subarray(((y + y0) * w + x0) * 4, ((y + y0) * w + x0 + W2) * 4), y * W2 * 4); return { w: W2, h: H2, x: x0 - ax, y: y0 - ay, d: o }; };
-if (cmd === 'part') {
+type Cut = { name: string; w: number; h: number; x: number; y: number; d: Uint8ClampedArray };
+/** Pictures cut in upright strips into one sheet; where each lies (`key`: written into ground.json at once). */
+function pack(name: string, cuts: Cut[], key?: string): Record<string, number[]> {
+  const L = list(cuts), S: { c: Cut; u: number; w: number; v: number; h: number; x: number; y: number }[] = [];
+  // (the strips stand on lines of the picture's own, so that a lying trunk is the same strips on any day)
+  for (const c of cuts) for (let u = -mod(c.x, 32); u < c.w; u += 32) { const p = Math.max(0, u), w = Math.min(c.w, u + 32) - p; let a = c.h, b = -1; for (let y = 0; y < c.h; y++) for (let x = p; x < p + w; x++) if (c.d[(y * c.w + x) * 4 + 3]) { a = Math.min(a, y); b = y; break; } if (b >= a) S.push({ c, u: p, w, v: a, h: b - a + 1, x: 0, y: 0 }); }
+  const tw = Math.min(4092, Math.ceil(Math.sqrt(S.reduce((n, s) => n + (s.w + 1) * (s.h + 1), 0)) / 33 * 1.04) * 33); let x = 0, y = 0, high = 0; for (const s of [...S].sort((p, q) => q.h - p.h)) { if (x + s.w > tw) { x = 0; y += high + 1; high = 0; } s.x = x; s.y = y; x += s.w + 1; high = Math.max(high, s.h); }
+  const th = y + high, img = new Uint8Array(tw * th), at: Record<string, number[]> = {}; if (th > 4096) throw new Error('trees too high');
+  for (const s of S) { for (let v = 0; v < s.h; v++) for (let u = 0; u < s.w; u++) { const o = ((v + s.v) * s.c.w + u + s.u) * 4; if (s.c.d[o + 3]) img[(s.y + v) * tw + s.x + u] = L.of((s.c.d[o] << 16) | (s.c.d[o + 1] << 8) | s.c.d[o + 2]); } (at[s.c.name] ??= []).push(s.x, s.y, s.w, s.h, s.c.x + s.u, s.c.y + s.v); }
+  save(name, tw, th, img, L.row);
+  if (key) { const J = JSON.parse(fs.readFileSync(`${OUT}/ground.json`, 'utf8')); J[key] = at; J.big = BIG; fs.writeFileSync(`${OUT}/ground.json`, JSON.stringify(J)); }
+  return at;
+}
+/** THE HOUSE-THICK ONE he comes in behind (his entrance only): its radius; it goes over up and right, across the stream. */
+const BIG = 62;
+if (cmd === 'big') {
+  // (its own sheet, held only while he comes)
+  const cuts: { name: string; w: number; h: number; x: number; y: number; d: Uint8ClampedArray }[] = [], one = (name: string, t: Thing): void => { cuts.push({ name, ...cutOut(t.d.px.d as Uint8ClampedArray, t.d.px.w, t.d.px.h, t.C.ax, t.C.ay) }); };
+  one('big', C.giant(BIG * 1.02, 700, 12)); one('bigstump', C.stump(BIG * 1.06, CUT, 12, 0.4));
+  for (const [j, deg] of DEGS.entries()) if (j < Number(a1 ?? 99)) { const F = over(WAYS[5], deg, 12, BIG, 760), S = new C.Scene(1700, 1300); C.lay(S, { d: F.t.d, ax: F.t.C.ax, ay: F.t.C.ay, x: 850, y: 900 }); C.crown(S, F, 850, 900, 5); cuts.push({ name: `big_5_${j}`, ...cutOut(S.rgb, 1700, 1300, 850, 900) }); }
+  pack('bigtree', cuts, 'at_big');
+} else if (cmd === 'part') {
   const n = Number(a1); WAYS.forEach((way, i) => DEGS.forEach((deg, j) => { if ((i * DEGS.length + j) % 4 !== n) return; const F = over(way, deg, 7), S = new C.Scene(1700, 1300); C.lay(S, { d: F.t.d, ax: F.t.C.ax, ay: F.t.C.ay, x: 850, y: 900 }); C.crown(S, F, 850, 900, 5); const c = cutOut(S.rgb, 1700, 1300, 850, 900); fs.writeFileSync(`${a2}/${i}_${j}`, c.d); fs.writeFileSync(`${a2}/${i}_${j}.json`, JSON.stringify({ w: c.w, h: c.h, x: c.x, y: c.y })); }));
 } else {
   const J: Record<string, unknown> = fs.existsSync(`${OUT}/ground.json`) ? JSON.parse(fs.readFileSync(`${OUT}/ground.json`, 'utf8')) : {};
   Object.assign(J, { ground: [W, H, CX, CY], cut: CUT, r: R0, long: LONG, ways: WAYS, giants: GIANTS });
   if (cmd !== 'ground') {
     const dir = fs.mkdtempSync('/tmp/fgiants-'); await Promise.all([0, 1, 2, 3].map((i) => new Promise<void>((ok, no) => spawn(process.execPath, [process.argv[1], 'part', String(i), dir], { stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error(`part ${i}`)) : ok())))));
-    type Cut = { name: string; w: number; h: number; x: number; y: number; d: Uint8ClampedArray };
     const cuts: Cut[] = [], one = (name: string, t: Thing): void => { cuts.push({ name, ...cutOut(t.d.px.d as Uint8ClampedArray, t.d.px.w, t.d.px.h, t.C.ax, t.C.ay) }); };
     one('stands', C.giant(R0 * 1.02, 700, 7)); one('stump', C.stump(R0 * 1.06, CUT, 7, 0.4));
     WAYS.forEach((_, i) => DEGS.forEach((_d, j) => cuts.push({ name: `go_${i}_${j}`, ...JSON.parse(fs.readFileSync(`${dir}/${i}_${j}.json`, 'utf8')), d: new Uint8ClampedArray(fs.readFileSync(`${dir}/${i}_${j}`)) })));
-    const L = list(cuts), S: { c: Cut; u: number; w: number; v: number; h: number; x: number; y: number }[] = [];
-    // (the strips stand on lines of the picture's own, so that a lying trunk is the same strips on any day)
-    for (const c of cuts) for (let u = -mod(c.x, 32); u < c.w; u += 32) { const p = Math.max(0, u), w = Math.min(c.w, u + 32) - p; let a = c.h, b = -1; for (let y = 0; y < c.h; y++) for (let x = p; x < p + w; x++) if (c.d[(y * c.w + x) * 4 + 3]) { a = Math.min(a, y); b = y; break; } if (b >= a) S.push({ c, u: p, w, v: a, h: b - a + 1, x: 0, y: 0 }); }
-    const tw = Math.min(4092, Math.ceil(Math.sqrt(S.reduce((n, s) => n + (s.w + 1) * (s.h + 1), 0)) / 33 * 1.04) * 33); let x = 0, y = 0, high = 0; for (const s of [...S].sort((p, q) => q.h - p.h)) { if (x + s.w > tw) { x = 0; y += high + 1; high = 0; } s.x = x; s.y = y; x += s.w + 1; high = Math.max(high, s.h); }
-    const th = y + high, img = new Uint8Array(tw * th), at: Record<string, number[]> = {}; if (th > 4096) throw new Error('trees too high');
-    for (const s of S) { for (let v = 0; v < s.h; v++) for (let u = 0; u < s.w; u++) { const o = ((v + s.v) * s.c.w + u + s.u) * 4; if (s.c.d[o + 3]) img[(s.y + v) * tw + s.x + u] = L.of((s.c.d[o] << 16) | (s.c.d[o + 1] << 8) | s.c.d[o + 2]); } (at[s.c.name] ??= []).push(s.x, s.y, s.w, s.h, s.c.x + s.u, s.c.y + s.v); }
-    save('tree', tw, th, img, L.row); J.at = at; J.moments = DEGS.length; fs.rmSync(dir, { recursive: true });
+    J.at = pack('tree', cuts); J.moments = DEGS.length; fs.rmSync(dir, { recursive: true });
   }
   // ---- the ground: the forest round its left and its far side, the mill's stream along the right of the far side, the camp's logs beyond the right
   const oval = (x: number, y: number): number => Math.hypot((x - CX) / 640, (y - CY) / 318), slope = (x: number): number => CY - 372 + 0.5 * (x - CX - 90) + 5 * Math.sin(x / 70);
@@ -94,7 +108,7 @@ if (cmd === 'part') {
   fs.writeFileSync(`${OUT}/layout.json`, JSON.stringify({ depth: 9, seed: 1, w: N, h: N, title: { name: 'The Logging Camp', level: '' }, ways: null, body: null, tiles, variant: flat(0), cut: null, height: null, walk: tiles.map((t) => (t === 1 ? 1 : 0)), low: flat(0), stair: null, step: null, open: flat(1), start, boss: { x: b0[0], y: b0[1] }, rooms: [{ id: 0, x: 2, y: 2, w: N - 4, h: N - 4, kind: 'start', path: 0 }], props: [], doors: [], stairs: [], waypoint: null, hazards: [], levers: [], packs: [], arena: null }));
   fs.writeFileSync(`${OUT}/ground.json`, JSON.stringify(J));
   const camp = JSON.parse(fs.readFileSync('godot/assets/logcamp/monsters.json', 'utf8')), def = (name: string, life: number, lo: number, hi: number, r: number, xp: number, size: string): object => ({ kind: 'foreman_camp', name, life, dmgMin: lo, dmgMax: hi, speed: 2.4, radius: r, range: 2, windup: 0.8, cooldown: 2, xp, ranged: false, projSpeed: 0, keepMax: 0, element: 'phys', aoe: 0, minDepth: 99, weight: 0, size });
-  const LIFE = 9000, defs = { ...camp.defs, camp_foreman: { ...def('The Foreman', LIFE, 60, 76, 1.0, 900, 'boss'), kind: 'camp_foreman' }, camp_root: { ...def('The Forest\'s Hold', 400, 1, 1, 0.7, 0, 'medium'), kind: 'camp_root' } };
-  fs.writeFileSync(`${OUT}/monsters.json`, JSON.stringify({ hero: { x: start.x, y: start.y }, defs, monsters: [{ id: 1, kind: 'camp_foreman', name: 'The Foreman', x: b0[0], y: b0[1], r: 1.0, fx: 0.7, fy: 0.7, life: LIFE, maxLife: LIFE, dmgMin: 60, dmgMax: 76, speed: 2.4, elite: false, champion: false, boss: true, packId: -1, xp: 5400, seed: 0.5, figure: 'skeleton', words: [], half: [], carries: [], state: 'sleep', dead: false, seen: false }] }));
+  const LIFE = 12500, LO = 140, HI = 176, defs = { ...camp.defs, camp_foreman: { ...def('The Foreman', LIFE, LO, HI, 1.0, 900, 'boss'), kind: 'camp_foreman' }, camp_root: { ...def('The Forest\'s Hold', 400, 1, 1, 0.7, 0, 'medium'), kind: 'camp_root' } };
+  fs.writeFileSync(`${OUT}/monsters.json`, JSON.stringify({ hero: { x: start.x, y: start.y }, defs, monsters: [{ id: 1, kind: 'camp_foreman', name: 'The Foreman', x: b0[0], y: b0[1], r: 1.0, fx: 0.7, fy: 0.7, life: LIFE, maxLife: LIFE, dmgMin: LO, dmgMax: HI, speed: 2.4, elite: false, champion: false, boss: true, packId: -1, xp: 5400, seed: 0.5, figure: 'skeleton', words: [], half: [], carries: [], state: 'sleep', dead: false, seen: false }] }));
 }
 void TAU;

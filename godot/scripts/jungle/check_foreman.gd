@@ -251,9 +251,200 @@ func until(name: String, when: Callable, each: Callable) -> void:
 	M.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, name])
 
 
-func _film2() -> void:
-	pass
+# ------------------------------------------------------------------------------------------------ A HAND
+
+const RANGED := ["mage", "ranger", "warlock", "tinkerer"]
+## (how long after a mark shows the good one moves; how far off its edge he stands)
+var react := 0.5
+var _seen := {}
+var _flee := Vector2.INF
+
+
+## What will strike at `w` of what is shown, this long shown already.
+func danger(w: Vector2, seen_for: float) -> bool:
+	for q in W.marks.list:
+		if q["gone"] < 0.0 and q["t"] >= seen_for and near_mark(q, w):
+			return true
+	for T in W.trees:
+		if (T["s"] == "shade" or T["s"] == "falls") and not T.get("away", false) and T["t"] >= seen_for and W._under(T, w, 0.35):
+			return true
+	return false
+
+
+## (inside a mark, or so near its edge that one would not stand there)
+func near_mark(q: Dictionary, w: Vector2) -> bool:
+	if Marks.inside(q, w):
+		return true
+	for k in 8:
+		if Marks.inside(q, w + Vector2.from_angle(k * TAU / 8.0) * 0.32):
+			return true
+	return false
+
+
+func can_stand(w: Vector2) -> bool:
+	return W.monsters.clear(w.x, w.y, 0.3) and W.keep_off(w, 0.24).distance_to(w) < 0.05 and w.distance_to(B.world) > (1.1 if B.life > 0.0 else 0.0)
+
+
+## The nearest place out of it all.
+func way_out() -> Vector2:
+	var best := Vector2.INF
+	var b := INF
+	for r in [0.6, 1.0, 1.5, 2.0, 2.6, 3.2, 4.0, 5.0, 6.2, 7.6]:
+		for k in 20:
+			var w: Vector2 = h.world + Vector2.from_angle(k * TAU / 20.0) * r
+			if not can_stand(w) or danger(w, 0.0):
+				continue
+			var half: Vector2 = h.world.lerp(w, 0.5)
+			var c: float = r + (1.5 if not can_stand(half) else 0.0)
+			if c < b:
+				b = c
+				best = w
+		if best != Vector2.INF:
+			break
+	return best
+
+
+## What he strikes: the creepers' end while two pull; else the Foreman; one of his men who stands at him first.
+func target():
+	if not F.taut.is_empty() and F.act == "taut":
+		var R = F.taut.get("root")
+		if R != null and is_instance_valid(R) and not R.dead and good:
+			return R
+	var best = B
+	var b: float = h.world.distance_to(B.world) - 1.2
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and m != B and m.kind != "camp_root" and m.world.distance_to(h.world) < minf(b, 2.6) and F.open_t <= 0.0:
+			best = m
+			b = m.world.distance_to(h.world)
+	return best
+
+
+func hand2(_dt: float) -> void:
+	h.auto_dir = Vector2.ZERO
+	h.auto_attack = false
+	h.auto_whirl = false
+	if B == null or not is_instance_valid(B) or B.dead:
+		return
+	if h.life < h.max_life * 0.35 and M.loot.potions > 0:
+		M.loot.drink()
+	if good:
+		if _flee != Vector2.INF and (h.world.distance_to(_flee) < 0.25 or danger(_flee, 0.0)):
+			_flee = Vector2.INF
+		if _flee == Vector2.INF and danger(h.world, react):
+			_flee = way_out()
+		if _flee != Vector2.INF:
+			go_to(_flee)
+			return
+		# (his men's blows, as in the camp's check)
+		_dodge -= _dt
+		if _aside():
+			return
+	var g = target()
+	var v: Vector2 = g.world - h.world
+	var d := v.length()
+	var far: float = (4.4 if h.cls in RANGED else 1.2) + (g.r as float)
+	h.face = v.normalized()
+	if d > far:
+		var step: Vector2 = W.round_about(h.world, g.world, 0.26)
+		if not good or not danger(h.world + step * 0.5, 0.0):
+			h.auto_dir = scr(step)
+		return
+	h.auto_whirl = true
+	h.auto_attack = true
+
+
+func go_to(w: Vector2) -> void:
+	h.auto_dir = scr(W.round_about(h.world, w, 0.26))
 
 
 func _hands2() -> void:
-	pass
+	var fights := int(M._arg("fights")) if M._arg("fights") != "" else 2
+	for cls in M._arg("cls").split(","):
+		for who in (["good", "careless"] if M._arg("hand") == "" else [M._arg("hand")]):
+			for k in fights:
+				seed(hash("%s %s %d" % [cls, who, k]) + int(rng.seed))
+				await fight(cls)
+				good = who == "good"
+				h.loadout.front[0] = ["fire"]
+				h.loadout.front[1] = ["power"]
+				M.loot.derive()
+				h.practice = true
+				h.stats.erase("dodge")
+				h.life = h.max_life
+				h.barrier = h.max_barrier
+				M.loot.potions = M.loot.POTIONS
+				h.world = spot(90, 150)
+				W.monsters.wake(B)
+				_flee = Vector2.INF
+				var t := 0.0
+				var falls := 0
+				var was: float = h.life
+				var pots: int = M.loot.potions
+				while t < 240.0 and not B.dead:
+					hand2(1.0 / 30.0)
+					var p0: int = M.loot.potions
+					await M.get_tree().process_frame
+					t += 1.0 / 30.0
+					if h.life > was + h.max_life * 0.4 and p0 == M.loot.potions and was < h.max_life * 0.45:
+						falls += 1
+					was = h.life
+				var by := {}
+				var top := 0.0
+				for q in F.log:
+					by[q[1]] = int(by.get(q[1], 0)) + 1
+					top = maxf(top, q[2])
+				var did := {}
+				for q in F.made:
+					did[q[1]] = int(did.get(q[1], 0)) + 1
+				print("HAND " + JSON.stringify({"cls": cls, "hand": who, "k": k, "t": roundi(t), "won": B.dead, "falls": falls, "flasks": pots - M.loot.potions, "top": snappedf(top, 0.01), "left": snappedf(B.life / B.max_life, 0.01), "struck": by, "made": did, "whole": roundi(h.max_life + h.max_barrier)}))
+
+
+# ------------------------------------------------------------------------------------------------ THE FILM
+
+## ONE WHOLE FIGHT, played by the good hand, from a few tiles off to his end and a while after. What he drops is held back (it would lie across his end). `EVENT` lines say
+## in which picture of the film what begins.
+func _film2() -> void:
+	good = true
+	react = 0.42
+	h.loadout.front[0] = ["power"]
+	h.loadout.front[1] = ["power"]
+	M.loot.derive()
+	h.stats.erase("dodge")
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	h.world = spot(150, 190)
+	h.practice = true
+	for i in 60:
+		B.state = "sleep"
+		B.world = spot(-120, -60)
+		await frame()
+	print("EVENT %d begin" % Engine.get_frames_drawn())
+	W.monsters.wake(B)
+	var n := 0
+	var end := 0.0
+	while end < 20.5:
+		if not B.dead:
+			hand2(1.0 / 30.0)
+		else:
+			end += 1.0 / 30.0
+			for d in M.loot._drops:
+				if is_instance_valid(d["node"]):
+					d["node"].modulate.a = 0.0
+			# (he steps back a little and looks on)
+			h.auto_attack = false
+			h.auto_whirl = false
+			var look: Vector2 = W.trees[W.KEPT]["at"] + Vector2(20, 210)
+			var to: Vector2 = Iso.to_world(look) - h.world
+			h.auto_dir = scr(to) if to.length() > 0.4 and end < 5.0 else Vector2.ZERO
+			if to.length() <= 0.4:
+				h.face = (B.world - h.world).normalized()
+		await M.get_tree().process_frame
+		while n < F.made.size():
+			print("EVENT %d %s life %.2f him %.2f" % [Engine.get_frames_drawn(), F.made[n][1], B.life / B.max_life, h.life / h.max_life])
+			n += 1
+		if n == F.made.size() and B.dead:
+			n += 1
+			print("EVENT %d DEAD" % Engine.get_frames_drawn())
+	print("EVENT %d over" % Engine.get_frames_drawn())
+	for q in F.log:
+		print("EVENT struck by %s %.2f at %.1f" % [q[1], q[2], q[0]])

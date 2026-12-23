@@ -7,6 +7,7 @@ extends "res://scripts/jungle/logcamp.gd"
 const Gear := preload("res://scripts/jungle/foreman_gear.gd")
 const Marks := preload("res://scripts/jungle/foreman_marks.gd")
 const Boss := preload("res://scripts/jungle/foreman.gd")
+const Cine := preload("res://scripts/boss_cines/camp_foreman.gd")
 const GD := "res://assets/foremanground/"
 const TILE := 45.2548
 ## Six ways they go: right and toward the eye.
@@ -142,9 +143,8 @@ func people() -> void:
 			boss.n = m.id
 			m.h2 = boss
 			boss.begin(m)
-	var had: Dictionary = monsters._defs.get("camp_logger", {})
-	if had.is_empty():
-		push_warning("the clearing has no loggers")
+	if Cine.FOREMAN_INTRO and load("res://scripts/boss_cine.gd").BOSS_INTROS and boss != null:
+		_big_lay()
 
 
 ## (his people run in, made like the camp's own)
@@ -457,7 +457,7 @@ func _wood(low := false) -> Array:
 func _axis(T: Dictionary) -> Array:
 	var a := Vector2(T["at"].x, T["at"].y * 2.0)
 	if T["s"] != "lies":
-		return [a, a + Vector2(1, 0), float(G["r"]) + 2.0]
+		return [a, a + Vector2(1, 0), float(T.get("r", G["r"])) + 2.0]
 	var v := way_of(T)
 	return [a + v * 40.0, a + v * float(G["long"]) * SOLID, 27.0]
 
@@ -468,7 +468,7 @@ func keep_off(w: Vector2, r: float) -> Vector2:
 	for T in trees:
 		var a := Vector2(T["at"].x, T["at"].y * 2.0)
 		var d := p - a
-		var need := float(G["r"]) * 1.05 + r * TILE
+		var need := float(T.get("r", G["r"])) * 1.05 + r * TILE
 		if d.length() < need:
 			p = a + (d.normalized() if d.length() > 0.5 else Vector2(0, 1)) * need
 		if T["s"] == "lies":
@@ -626,6 +626,8 @@ func _process(dt: float) -> void:
 						hid = true
 			for n in crown:
 				n.self_modulate.a = move_toward(n.self_modulate.a, 0.3 if hid else 1.0, dt * 4.0)
+	if not big.is_empty():
+		_big_step(dt)
 	if hero._act != "lunge":
 		hero.world = keep_off(hero.world, 0.24)
 	for m in monsters.list:
@@ -642,7 +644,7 @@ func mgr_clear(w: Vector2) -> bool:
 		return false
 	var p := Gear.plane(w)
 	for T in trees:
-		if T["s"] != "lies" and p.distance_to(Vector2(T["at"].x, T["at"].y * 2.0)) < 70.0:
+		if T["s"] != "lies" and p.distance_to(Vector2(T["at"].x, T["at"].y * 2.0)) < 35.0 + float(T.get("r", G["r"])):
 			return false
 		if T["s"] == "lies":
 			var X := _axis(T)
@@ -935,3 +937,156 @@ func _make_end(F) -> void:
 	stands.add_child(_end_saw)
 	F.ended["rang"] = end_t
 	F.gear._t = PI * 0.5
+
+
+# ------------------------------------------------------------------------------------------------ HE ARRIVES (boss_cines/camp_foreman.gd)
+
+## A tree as thick as a house at the clearing's edge, a saw going to and fro through it, and only our side of it seen: {at, node, k ..}. It is there only while his entrance is
+## in the game; what is left of it in the fight is its stump.
+const BIG_AT := Vector2(92, -236)
+## (how far behind its middle he stands, dots of the plane)
+const BEHIND := 112.0
+var big := {}
+var _big_n: Array = []
+
+
+func _big_lay() -> void:
+	big = {"at": mid() + BIG_AT, "s": "stands", "f": 0, "t": 0.0, "cut": 0.45, "m": _matter("bigtree", TREE_LOOK), "met": false}
+	var T := {"i": 9, "at": big["at"], "w": Iso.to_world(big["at"]), "s": "stump", "cut": 0.0, "nodes": [], "m": big["m"], "t": 0.0, "f": 0, "way": 0, "r": float(G["big"])}
+	trees.append(T)
+	big["T"] = T
+	_big_draw()
+	var m = boss.me
+	m.world = Gear.world(Vector2(big["at"].x, big["at"].y * 2.0 - BEHIND))
+	m.state = "sleep"
+	m.position = Iso.to_screen(m.world.x, m.world.y)
+	boss.turn = PI * 0.5
+	boss.act = "arrive"
+	boss.play("behind")
+	Ink.ask("folk_foreman_come")
+
+
+func _big_rects(n: Node2D, name: String, off := Vector2.ZERO, only := -1) -> void:
+	var L: Array = G["at_big"][name]
+	var tex := _pic("bigtree")
+	for i in L.size() / 6:
+		if only < 0 or only == i:
+			var k := i * 6
+			n.draw_texture_rect_region(tex, Rect2(Vector2(L[k + 4], L[k + 5]) + off, Vector2(L[k + 2], L[k + 3])), Rect2(L[k], L[k + 1], L[k + 2], L[k + 3]))
+
+
+func _big_draw() -> void:
+	for n in _big_n:
+		n.queue_free()
+	_big_n = []
+	var st := Node2D.new()
+	st.position = big["at"]
+	st.material = big["m"]
+	var up: bool = big["s"] == "stands"
+	st.draw.connect(func():
+		_big_rects(st, "big" if up else "bigstump")
+		if up:
+			# (the cut in our side of it, as deep as it is)
+			var r: float = G["big"]
+			for x in range(-int(r), int(r), 2):
+				var y := -float(G["cut"]) * 0.866 + r * 0.5 * sqrt(maxf(0.0, 1.0 - pow(x / r, 2.0)))
+				st.draw_rect(Rect2(x, y - 2.0, 2, 4), Color(0.02, 0.02, 0.02)))
+	stands.add_child(st)
+	_big_n.append(st)
+	if big["s"] in ["falls", "lies"]:
+		var name := "big_5_%d" % big["f"]
+		var v := Vector2(G["ways"][5][0], G["ways"][5][1])
+		var L: Array = G["at_big"][name]
+		for k in L.size() / 6:
+			var x: float = L[k * 6 + 4] + L[k * 6 + 2] * 0.5
+			var y := clampf(x / v.x, 0.0, 860.0) * v.y * 0.5 - 3.0
+			var n := Node2D.new()
+			n.position = big["at"] + Vector2(0, y)
+			n.material = big["m"]
+			n.draw.connect(func(): _big_rects(n, name, Vector2(0, -y), k))
+			stands.add_child(n)
+			_big_n.append(n)
+
+
+func big_goes() -> void:
+	big["s"] = "falls"
+	big["t"] = 0.0
+	sfx.play("break_wood", 3.0)
+	sfx.play("gust", 0.0)
+	leaves(Iso.to_world(big["at"]), 20)
+	_big_draw()
+
+
+func _big_step(dt: float) -> void:
+	var m = boss.me
+	var c = m.cine
+	if not big["met"]:
+		m.waits = true
+		if hero.alive and hero.world.distance_to(Iso.to_world(big["at"])) < Cine.MEET and main._doors != null:
+			big["met"] = true
+			m.waits = true
+			m.set_meta("met", true)
+			main._doors._intro(m)
+	if big["s"] == "falls":
+		big["t"] += dt
+		var k := clampf(big["t"] / 1.12, 0.0, 1.0)
+		var last := int(G["moments"]) - 1
+		var f := mini(last, int((last + 0.99) * k * k * (0.35 + 0.65 * k)))
+		if f != big["f"]:
+			big["f"] = f
+			_big_draw()
+		if k >= 1.0:
+			big["s"] = "lies"
+			hero.kick(9.0)
+			sfx.play("slam", 2.0)
+			sfx.play("slab_quake", 0.0)
+			sfx.play("colossus_water_slam", 0.0)
+			var v := Vector2(G["ways"][5][0], G["ways"][5][1])
+			for i in 14:
+				var p: Vector2 = Iso.to_world(big["at"]) + Gear.world(v * (110.0 + i * 46.0))
+				# (where it lies in the stream the water goes up)
+				var wet := i in [2, 3, 4, 5]
+				burst(p, 12 if wet else 5, [Color("#c4c0e8"), Color("#8f93c0"), Color("#5f669c")] if wet else [Color("#8e5636"), Color("#d8a262"), Color("#4a2a2e")], 60, 230 if wet else 120)
+			leaves(Iso.to_world(big["at"]) + Gear.world(v * 620.0), 50)
+	if big["s"] in ["falls", "lies"]:
+		light = move_toward(light, 1.0, dt * 0.7) if c != null else move_toward(light, 0.0, dt * 0.5)
+		light_at = big["at"] + Vector2(10, 4)
+		if light <= 0.0 and c == null:
+			_shaft.visible = false
+	if boss.act == "arrive":
+		_arrive(dt, c)
+
+
+## Him, by the scene's clock: behind the trunk he saws; then he looks along the blade, at the hero, and takes it on his shoulder.
+func _arrive(dt: float, c) -> void:
+	var t: float = c.t if c != null else 0.0
+	boss.clock += dt
+	boss.turn = PI * 0.5
+	if c != null and t < Cine.GOES or c == null:
+		# (to and fro, long and slow; the gloves draw back of themselves)
+		var ph: float = boss.clock * TAU / 1.7
+		boss.arr = 36.0 * sin(ph)
+		if int(ph / PI) != int((ph - dt * TAU / 1.7) / PI):
+			boss.low("scraper_claw", -5.0 if c != null else -13.0, 0.5 if int(ph / PI) % 2 == 0 else 0.62)
+		if c != null and randf() < 0.8 and absf(cos(ph)) > 0.3:
+			pour(big["at"] + Vector2(randf_range(-24, 24), -24.0), 1)
+	else:
+		boss.arr = move_toward(boss.arr, 0.0, dt * 60.0)
+	if t < Cine.GLOVES:
+		boss.clip = "behind"
+		boss.ct = 0.0
+	elif t < Cine.TAKES:
+		boss.clip = "behind"
+		boss.ct = t - Cine.GLOVES + 0.9 if t >= Cine.LOOKS - 0.0 else 0.4 * (t - Cine.GLOVES)
+	elif t < Cine.OVER:
+		if boss.clip != "shoulder":
+			boss.gear.ring(8.0, 44.0)
+		boss.clip = "shoulder"
+		boss.ct = t - Cine.TAKES
+	if big["met"] and c == null:
+		# (over: the fight goes on from this picture)
+		boss.act = ""
+		boss.arr = 0.0
+		boss.rest = 1.0
+		boss.play("stand")
+		Ink.drop("folk_foreman_come")
