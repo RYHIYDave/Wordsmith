@@ -43,11 +43,11 @@ export function flame(kind: number, t: number): Uint8Array {
   return o;
 }
 
-export const TONGUE = { w: 184, h: 76, n: 6, kinds: 6 };
+export const TONGUE = { w: 184, h: 76, n: 6, kinds: 8 };
 /** A TONGUE OF FIRE THAT FLIES: long, torn, licking back against its way, hottest at its root, in rags at its tip, black soot after it. It
- *  flies to the picture's right (the game turns it to its own way); `kind` 0 to 5: three sizes, two of each; `t` 0..1 its life. */
+ *  flies to the picture's right (the game turns it to its own way); `kind` 0 to 7: four sizes, two of each, the last a lantern's; `t` 0..1 its life. */
 export function tongue(kind: number, t: number): Uint8Array {
-  const { w, h } = TONGUE, o = new Uint8Array(w * h), size = [1, 0.66, 0.4][kind >> 1], s = 80 + kind * 13, L = w * 0.95 * size * (0.62 + 0.38 * Math.sin(Math.min(1, t * 1.7 + 0.25) * Math.PI * 0.5)), R = h * 0.46 * size;
+  const { w, h } = TONGUE, o = new Uint8Array(w * h), size = [1, 0.66, 0.4, 0.2][kind >> 1], s = 80 + kind * 13, L = w * 0.95 * size * (0.62 + 0.38 * Math.sin(Math.min(1, t * 1.7 + 0.25) * Math.PI * 0.5)), R = h * 0.46 * size;
   // its strands: where across the root each starts, how far back it reaches, how thick it is, how it whips
   const S = Array.from({ length: 6 }, (_, i) => ({ y: (rnd(i, kind, 21) - 0.5) * 0.95, back: 0.45 + 0.55 * rnd(i, kind, 22), thick: 0.2 + 0.24 * rnd(i, kind, 23), from: 0.34 * rnd(i, kind, 24), whip: 0.2 + 0.45 * rnd(i, kind, 25), ph: rnd(i, kind, 26) * 6.3 }));
   S[0] = { y: 0.05, back: 1, thick: 0.46, from: 0, whip: 0.3, ph: kind };
@@ -181,6 +181,12 @@ export const THINGS: Record<string, Thing> = {
     r: 0.9,
     f: (a, b, c) => { const an = Math.atan2(b, a), rim = 0.26 + 0.2 * vn(an * 2.4 + 7, 3, 5) + 0.1 * Math.sin(an * 7); const lie = Math.min(...[0.7, 2.4, 4.3, 5.5].map((k, i) => box((a - Math.cos(k) * 0.72) * Math.cos(k * 3) + (b - Math.sin(k) * 0.66) * Math.sin(k * 3), -(a - Math.cos(k) * 0.72) * Math.sin(k * 3) + (b - Math.sin(k) * 0.66) * Math.cos(k * 3), c - 0.05 - 0.03 * i, 0.14 + 0.03 * i, 0.1, 0.035))); return Math.min(Math.max(jarShape(a, b, c), c - rim, -(Math.hypot(a, b) - 0.2 - 0.36 * Math.min(1, c * 2))) * 0.8, lie); },
     paint: (o, a, b, c, x, y, z) => { jarPaint(o, a, b, c, x, y, z); if (Math.hypot(a, b) < 0.3) o.c = [0.2, 0.13, 0.16]; },
+  },
+  /** the lid of his lamp by itself, as big as he wears it (djinn_body.ts THE LID) */
+  lid: {
+    r: 1.75,
+    f: (a, b, h) => { const R = Math.hypot(a, b), dome = Math.max(egg(a, b, h, 1.0, 0.96, 0.62), -h), hollow = Math.max(egg(a, b, h, 0.9, 0.86, 0.5), -h - 0.2), rim = Math.hypot(Math.max(0, Math.abs(R - 1.02) - 0.07), h) - 0.06; const knob = Math.min(rod(a, b, h, 0, 0, 0.58, 0, 0, 0.78, 0.13, 0.09), egg(a, b, h - 0.92, 0.19, 0.19, 0.17), rod(a, b, h, 0, 0, 1.02, 0.02, 0, 1.2, 0.07, 0.02)); return Math.min(Math.max(dome, -hollow), rim, Math.max(Math.abs(R - 0.56) - 0.05, Math.abs(h - 0.52) - 0.05), knob, Math.max(Math.abs(a - 1.24) - 0.2, Math.abs(b + 0.05) - 0.12, Math.abs(h - 0.02 + 0.4 * (a - 1.1)) - 0.045)) * 0.78; },
+    paint: (o, a, b, c, x, y, z, nx, ny, nz) => { brass(o, x, y, z, nx, ny, nz); void a; void b; void c; },
   },
   lamp: {
     r: 1.35,

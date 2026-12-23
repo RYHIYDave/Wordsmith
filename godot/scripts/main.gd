@@ -1533,6 +1533,9 @@ func _ready() -> void:
 	# (BOSS INTROS ON A RETRY, off at his word: `--bossintrosretry=1` plays a boss's entrance whole on the game's own retry: boss_cine.gd)
 	if _arg("bossintrosretry") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS_ON_RETRY = _arg("bossintrosretry") == "1"
+	# (THE FIRE DJINN'S ENTRANCE, off till his yes: `--djinnintro=1`: boss_cines/djinn.gd)
+	if _arg("djinnintro") != "":
+		load("res://scripts/boss_cines/djinn.gd").DJINN_INTRO = _arg("djinnintro") == "1"
 	# (THE CRIER'S ENTRANCE, off till his yes: `--crierintro=1`: boss_cines/crier.gd)
 	if _arg("crierintro") != "":
 		load("res://scripts/boss_cines/crier.gd").CRIER_INTRO = _arg("crierintro") == "1"

@@ -122,7 +122,7 @@ func _floor(n: int) -> void:
 	print("DESERT   %s as he comes in: pictures %d MB, memory %d MB" % [where, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, OS.get_static_memory_usage() / 1048576.0])
 	await _snap("in_%d" % n)
 	if P["boss"] != "":
-		var C = load("res://scripts/check_sandking.gd" if where == "dunes" else "res://scripts/check_salt_fight.gd").new()
+		var C = load("res://scripts/check_%s.gd" % {"dunes": "sandking", "oasis_town": "djinn"}.get(where, "salt_fight")).new()
 		await C.run(M, M.hero, dir)
 		_is(C.boss != null and (not is_instance_valid(C.boss) or C.boss.dead), "%s fought to his death" % P["boss"])
 		await M._wait(1.0)

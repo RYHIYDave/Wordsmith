@@ -29,6 +29,8 @@ uniform float white = 0.0;
 uniform float t = 0.0;
 // (his double, which is smoke: thinner, and without the lid)
 uniform float smoke = 0.0;
+// (the lid not yet on his head)
+uniform float bare = 0.0;
 // HE LEANS TO WHERE THE HERO STANDS: each row of him slid whole dots aside, the higher the further; `cut` his picture on the sheet, `foot`
 // its row where he stands
 uniform float lean = 0.0;
@@ -44,6 +46,7 @@ void fragment() {
 	if (b > 0.5) {
 		vec2 q = at;
 		float n = texture(boil, (q + vec2(0.0, floor(t * 90.0))) / 128.0).r * 0.65 + texture(boil, (q * 2.0 + vec2(31.0, floor(t * 150.0))) / 128.0).r * 0.35 - 0.5;
+		if (bare > 0.5 && b > 128.5 && b < 156.5 && at.y < head.y + 6.0 && abs(at.x - head.x) < 90.0) { b = 1.0 + 10.0 * 8.0 + 3.0; }
 		if (smoke > 0.5) {
 			if (b > 128.5 && b < 156.5 && at.y < head.y + 6.0 && abs(at.x - head.x) < 90.0) { b = 1.0 + 9.0 * 8.0 + 3.0; }
 			if (b < 41.0 && n > 0.14) { b = 0.0; }
@@ -82,7 +85,10 @@ var air: Fires.Air
 var boil: Texture2D
 ## his fight (djinn_fight.gd), or null: what his blows do is its
 var fight = null
+## (hushed: he is not out yet; what he does strikes nobody)
+var quiet := false
 var breath_far := 0.0
+var hero_safe := false
 var lamp_down := false
 var doors: Array = []
 var burning: Array = []
@@ -120,6 +126,7 @@ func begin(m, h, oasis) -> void:
 	map = JSON.parse_string(FileAccess.get_file_as_string(DIR + "djinn.json"))
 	for i in int(map["fight"]):
 		sheets.append(load(DIR + "body_%d.png" % i))
+	sheets.resize(int(map["sheets"]) + 1)
 	things = load(DIR + "things.png")
 	mat = ShaderMaterial.new()
 	mat.shader = Shader.new()
@@ -165,9 +172,43 @@ func begin(m, h, oasis) -> void:
 	lamp.add_child(_thing())
 	town.stands.add_child(lamp)
 	_place_of(lamp.get_child(0), "lamp_7", Vector2(6, -34), 1.0)
+	lamp.visible = false
 	stand_at(HEAP, null)
 	town.stands.add_child(self)
 	_show()
+	hush()
+
+
+## Before he is out: nothing of the square burns, and there is no body yet.
+func hush() -> void:
+	quiet = true
+	body.visible = false
+	held.visible = false
+	ring_on = 0.0
+	ring_to = 0.0
+	for b in doors + burning:
+		b.power = 0.0
+		b.to = 0.0
+
+
+## He is there, and the market catches round him.
+func wake() -> void:
+	quiet = false
+	body.visible = true
+	ring_to = 1.0
+	for b in doors + burning:
+		b.pace = 1.4
+		b.to = 1.0
+
+
+## THE TOWN'S OWN LAMP on its heap (one slice of the square's pictures): it, for his entrance to play with, and out of sight once he is out.
+func town_lamp() -> Sprite2D:
+	var at_: Vector2 = town.arena + HEAP
+	for k in town.town._blocks:
+		for n in town.town._blocks[k]["nodes"]:
+			if n is Sprite2D and n.region_enabled and n.region_rect.size.y == 35.0 and absf(n.position.y + n.offset.y - at_.y + 67.0) < 1.5 and absf(n.position.x + n.offset.x - at_.x + 41.0) < 8.0:
+				return n
+	return null
 
 
 ## He goes, and all that was his: the square as it was.
@@ -274,9 +315,9 @@ func play(name: String, then := "stand") -> void:
 	at = 0.0
 	next = then
 	told = []
-	if (name == "swell" or name == "torn") and sheets.size() < int(map["sheets"]):
-		for i in range(sheets.size(), int(map["sheets"])):
-			sheets.append(load(DIR + "body_%d.png" % i))
+	if (name == "swell" or name == "torn") and sheets[int(map["fight"])] == null:
+		for i in range(int(map["fight"]), int(map["sheets"])):
+			sheets[i] = load(DIR + "body_%d.png" % i)
 	_show()
 
 
@@ -293,6 +334,9 @@ func dress(sp: Sprite2D, ma: ShaderMaterial, mv: String, when: float, sd: float,
 		if float(P[i][0]) <= when + 0.001:
 			n = i
 	var q: Array = P[n]
+	# (his entrance's own pictures are fetched as they are first shown: let go of by it)
+	if sheets[int(q[1])] == null:
+		sheets[int(q[1])] = load(DIR + "body_%d.png" % int(q[1]))
 	sp.texture = sheets[int(q[1])]
 	sp.region_rect = Rect2(q[2] - LEAN, q[3], q[4] + LEAN * 2, q[5])
 	sp.scale.x = sd
@@ -519,6 +563,8 @@ func _burst_of(p: Vector2, n: int, fast: float) -> void:
 
 ## What stands within `r` dots of a place on the ground is hurt and thrown from it. Pictures only: he is never let die of it.
 func _strike(p: Vector2, r: float, dmg: float, kind := "") -> bool:
+	if quiet or hero_safe:
+		return false
 	if fight != null:
 		return fight.struck_by(kind, {"kind": 0, "at": p, "r": r})
 	if hero == null or hero.life <= 0.0:
@@ -721,6 +767,7 @@ func _blowing(dt: float) -> void:
 
 ## (more lights on the ground, given by his fight: the lanterns he lights again)
 var lights: Array = []
+var his_light := 0.0
 var _step := 0.0
 var _scorched := false
 
@@ -811,6 +858,10 @@ func die() -> void:
 	_say("gate_fire_out", 3.0)
 	# the lamp, thrown off its heap by the last of him, spins on the stones and comes to rest
 	lamp_down = true
+	lamp.visible = true
+	var L0 := town_lamp()
+	if L0 != null:
+		L0.visible = false
 	var from := lamp.position
 	var h: Vector2 = Iso.to_screen(hero.world.x, hero.world.y) if hero != null else from + Vector2(-132, 40)
 	var to := h + (from - h).normalized() * 52.0 + Vector2(0, 6)
@@ -927,7 +978,7 @@ func _lights(dt: float) -> void:
 	var hue: Array = [1.0]
 	for q in lights:
 		f.append(q)
-		hue.append(0.0)
+		hue.append(his_light)
 	for q in _flown:
 		f.append(Vector4(q["n"].position.x, q["n"].position.y + 90.0, 230.0, 0.8))
 		hue.append(1.0)

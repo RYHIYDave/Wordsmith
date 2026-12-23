@@ -66,13 +66,15 @@ const pics = jobs(all).map(([m, i]): Pic => JSON.parse(fs.readFileSync(`${TMP}/$
 for (const f of fs.readdirSync(OUT)) if (/^body_\d+\.png$/.test(f)) fs.rmSync(`${OUT}/${f}`);
 let bytes = 0;
 // (his death lies on sheets of its own, fetched when he dies: not in memory while he fights)
-const LAST = ['swell', 'torn'], BW = 2048, highs = pack(pics.filter((p) => !LAST.includes(p.move)), BW), fight = highs.length, dying = pics.filter((p) => LAST.includes(p.move));
+const LAST = ['swell', 'torn'], FIRST = ['hat'], BW = 2048, highs = pack(pics.filter((p) => !LAST.includes(p.move) && !FIRST.includes(p.move)), BW), fight = highs.length, dying = pics.filter((p) => LAST.includes(p.move));
 highs.push(...pack(dying, BW)); for (const p of dying) p.sheet += fight;
-let late = 0;
+// (and his hat, of his entrance alone, on one of its own, the last)
+const all_ = highs.length, hats = pics.filter((p) => FIRST.includes(p.move)); highs.push(...pack(hats, BW)); for (const p of hats) p.sheet += all_;
+let late = 0, early = 0;
 highs.forEach((h, s) => {
   const px = new Uint8Array(BW * h);
   for (const p of pics) if (p.sheet === s) { const d = fs.readFileSync(`${TMP}/${p.move}_${p.i}.dots`); for (let y = 0; y < p.h; y++) px.set(d.subarray(y * p.w, (y + 1) * p.w), (p.sy + y) * BW + p.sx); }
-  fs.writeFileSync(`${OUT}/body_${s}.png`, grey(BW, h, px)); if (s < fight) bytes += BW * h; else late += BW * h;
+  fs.writeFileSync(`${OUT}/body_${s}.png`, grey(BW, h, px)); if (s < fight) bytes += BW * h; else if (s < all_) late += BW * h; else early += BW * h;
 });
 // THE FIRES
 const strip = (file: string, w: number, h: number, n: number, cols: number, f: (i: number) => Uint8Array): void => {
@@ -92,6 +94,7 @@ for (const p of pics) if (p.stall) thing(`${p.move}_${p.i}`, { ...p.stall, px: n
 for (let i = 0; i < 8; i++) thing(`fly_${i}`, paintThing('stall', { at: [0, 0, 0], F: turn(0.3, -0.5 + (i / 8) * Math.PI * 2, 0.12) }, YAW));
 for (const [n, tip, roll, k] of [['stall', 0.12, 0.16, 0.72], ['kettle', 0.2, 0.22, 1.15], ['rug', 0.1, 0.3, 1], ['cage', 0.1, 0.2, 1.1]] as const) for (let i = 0; i < 8; i++) thing(`${n}_${i}`, paintThing(n, { at: [0, 0, 0], F: turn((i / 8) * Math.PI * 2, tip, roll), k }, YAW));
 for (let i = 0; i < 12; i++) thing(`lamp_${i}`, paintThing('lamp', { at: [0, 0, 0], F: turn((i / 12) * Math.PI * 2, 0, 0), k: 0.72 }, 0));
+for (let i = 0; i < 8; i++) thing(`lid_${i}`, paintThing('lid', { at: [0, 0, 0], F: turn(0.4 + (i / 8) * 2, (i / 8) * Math.PI * 2, 0.35), k: 1.015 }, 0));
 for (const [i, a] of [0.3, 1.5, 4.1].entries()) { thing(`jar_${i}`, paintThing('jar', { at: [0, 0, 0], F: turn(a, 0, 0), k: 1.24 }, 0)); thing(`shard_${i}`, paintThing('shard', { at: [0, 0, 0], F: turn(a, 0, 0), k: 1.24 }, 0)); }
 {
   const TW = 1024, [h] = pack(things, TW), px = new Uint8Array(TW * h * 4);
@@ -114,6 +117,6 @@ for (const [i, a] of [0.3, 1.5, 4.1].entries()) { thing(`jar_${i}`, paintThing('
 }
 const moves: Record<string, unknown> = {};
 for (const m of all) moves[m] = { end: MOVES[m].end, loop: !!MOVES[m].loop, marks: MOVES[m].marks ?? {}, pics: pics.filter((p) => p.move === m).map((p) => [p.at, p.sheet, p.sx, p.sy, p.w, p.h, p.x, p.y, ...p.J]) };
-fs.writeFileSync(`${OUT}/djinn.json`, JSON.stringify({ sheets: highs.length, fight, moves, things: Object.fromEntries(things.map((q) => [q.name, [q.sx, q.sy, q.w, q.h, q.x, q.y]])) }));
+fs.writeFileSync(`${OUT}/djinn.json`, JSON.stringify({ sheets: all_, fight, moves, things: Object.fromEntries(things.map((q) => [q.name, [q.sx, q.sy, q.w, q.h, q.x, q.y]])) }));
 const disk = fs.readdirSync(OUT).filter((f) => !f.endsWith('.import')).reduce((a, f) => a + fs.statSync(`${OUT}/${f}`).size, 0);
-console.log(`DJINN BAKED: ${pics.length} pictures on ${highs.length} sheets, ${things.length} things; ${(bytes / 1e6).toFixed(1)} MB in memory as he fights, ${(late / 1e6).toFixed(1)} MB more for his death, ${(disk / 1e6).toFixed(1)} MB on disk; ${Math.round((Date.now() - t0) / 1000)} s`);
+console.log(`DJINN BAKED: ${pics.length} pictures on ${highs.length} sheets, ${things.length} things; ${(bytes / 1e6).toFixed(1)} MB in memory as he fights, ${(late / 1e6).toFixed(1)} MB more for his death, ${(early / 1e6).toFixed(1)} for his entrance, ${(disk / 1e6).toFixed(1)} MB on disk; ${Math.round((Date.now() - t0) / 1000)} s`);

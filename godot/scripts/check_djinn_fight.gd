@@ -241,7 +241,7 @@ func run(c) -> void:
 	var taken := 0.0
 	var kept := 1.0
 	var life0: float = hero.max_life
-	while t < 200.0:
+	while t < 230.0:
 		if OS.get_environment("DJINN_TRACE") == "2" and int(t * 3.0) != int((t - 0.0334) * 3.0):
 			print("DJINN bot %.1f at %s he %s %s %s life %d; dir %s strike %s act %s doing %s mana %d" % [t, (at() - F.A).round(), F.st, D.move, (D.position - F.A).round(), F.m.life, hero.auto_dir.snapped(Vector2(0.1, 0.1)), hero.auto_attack, hero._act, doing, hero.mana])
 		for q in hero.blow_log:
@@ -261,7 +261,7 @@ func run(c) -> void:
 		if F.over and end < 0.0:
 			end = t
 			print("DJINN his end begins at %.1f s" % t)
-			if not film:
+			if not film and main._arg("only") != "desert":
 				break
 		if F.left:
 			break

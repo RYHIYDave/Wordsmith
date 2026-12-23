@@ -8,6 +8,8 @@ var main
 var hero
 var D
 var P = null
+## (for check_desert.gd: him; and a whole fight whatever is asked)
+var boss = null
 var dir := ""
 var A := Vector2.ZERO
 
@@ -35,15 +37,44 @@ func run(m, h, d: String) -> void:
 	if P == null:
 		print("DJINN WRONG: he is not here (--desert=1 --place=town; --djinn=0 leaves him out)")
 		return
+	boss = P.m
+	var whole: bool = main._arg("only") == "desert"
 	main.loot.taught = true
 	hero.walked = 9999.0
 	A = P.arena
 	P.held = true
 	var B = null
-	if main._arg("fight") != "":
+	if main._arg("fight") != "" or whole:
 		B = load("res://scripts/check_djinn_fight.gd").new()
 		B.begin(self)
 	print("DJINN lies in %s: the lamp at %s, his life %d, asleep: %s, hidden from blows: %s" % [main.dir_of("oasis_town").get_file(), P.end, P.m.life, P.m.state == "sleep", not P.m.h2.reachable(P.m)])
+	if main._arg("still") == "again":
+		# (the hero falls and fights again: the floor lays him anew, as main.gd _retry_wake does; everything of the first fight gone)
+		hero.unhurt = true
+		put(Vector2(-60, 250))
+		P.meet()
+		await main._wait(6.0)
+		var n0: int = P.stands.get_child_count()
+		main._monsters.take_off(P.m)
+		main._monsters.remake(main._monsters.boss_recs.filter(func(r): return r["m"]["kind"] == "djinn")[0])
+		await main._wait(0.6)
+		print("DJINN again: his body gone %s, asleep %s, whole life %s, %d jars whole, %d things fewer in the square, the light off %s" % [P.D == null, P.m.state == "sleep", P.m.life == P.m.max_life, P.jars.filter(func(j): return int(j["prop"]["state"]) == 0).size(),
+			n0 - P.stands.get_child_count(), P.town.lit.all(func(q): return not q.get_shader_parameter("shine"))])
+		P.held = true
+		P.meet()
+		await main._wait(6.0)
+		print("DJINN again: he fights %s, out of %d fires" % [P.F != null and P.F.st != "lamp", P.D.doors.size()])
+		print("DJINN DONE")
+		return
+	if main._arg("still") == "entrance":
+		await entrance()
+		return
+	if main._arg("still") == "before":
+		hero.world = P.end + Vector2(3.2, 4.4)
+		hero._place()
+		await main._wait(3.0)
+		main.get_viewport().get_texture().get_image().save_png(dir + "/before.png")
+		return
 	print("DJINN the square without him: %d draw calls" % RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	put(Vector2(-60, 250))
 	hero.unhurt = true
@@ -148,3 +179,39 @@ func till_move(mv: String, at: float) -> void:
 	while (D.move != mv or D.at < at) and n < 400:
 		n += 1
 		await main.get_tree().process_frame
+
+
+## HIS ENTRANCE'S POSES (`--still=entrance --djinnintro=1`): the hero walks into the square as the game has it; pictures at the moments asked
+## (`--at=1.6,4.2,...`), and the tenth second of his fight.
+func entrance() -> void:
+	P.held = false
+	load("res://scripts/boss_cine.gd").HERO_BAR_OFF = true
+	main._touch.on = true
+	hero.unhurt = true
+	hero.world = Iso.to_world(A + Vector2(-330, 250))
+	hero.home = hero.world
+	await main._wait(4.0)
+	var way: Vector2 = (P.end - hero.world).normalized()
+	var n := 0
+	while P.m.cine == null and n < 200:
+		n += 1
+		hero.world += way * 0.06
+		await main.get_tree().process_frame
+	if P.m.cine == null:
+		print("DJINN WRONG: no entrance began")
+		return
+	var c = P.m.cine
+	for q in (main._arg("at") if main._arg("at") != "" else "1.6,4.75,6.35,7.95").split(","):
+		while is_instance_valid(c) and c.t < float(q):
+			await main.get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		main.get_viewport().get_texture().get_image().save_png(dir + "/e_%05.2f.png" % float(q))
+		print("DJINN entrance at %.2f: %d draw calls, %.1f MB of pictures" % [c.t, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1e6])
+	while P.F == null:
+		await main.get_tree().process_frame
+	print("DJINN the fight has begun")
+	while P.F.clock < 9.5 or P.F.st != "act" or P.D.at < 12.0 or P.D.at > 22.0:
+		await main.get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	main.get_viewport().get_texture().get_image().save_png(dir + "/e_fight10.png")
+	print("DJINN DONE")

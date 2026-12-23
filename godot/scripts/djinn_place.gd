@@ -4,6 +4,7 @@ extends Node
 
 const Iso := preload("res://scripts/iso.gd")
 const Monster := preload("res://scripts/monster.gd")
+const BossCine := preload("res://scripts/boss_cine.gd")
 const NAME := "The Fire Djinn"
 const NEAR := 30.0
 const MEETS := 11.5
@@ -30,6 +31,8 @@ var lit: Array:
 var held := false
 var room := Rect2()
 var _asked := false
+var jars: Array = []
+var _map := {}
 
 
 static func lay(main_, at: Vector2) -> Node:
@@ -75,6 +78,7 @@ func _process(_dt: float) -> void:
 			if is_instance_valid(q) and q.kind == "djinn" and not q.dead:
 				m = q
 				_mine()
+				_jars_again()
 		return
 	if D != null or m.dead:
 		return
@@ -83,16 +87,26 @@ func _process(_dt: float) -> void:
 		_asked = true
 		for f in ["body_0", "body_1", "body_2", "body_3", "body_4", "things", "flame", "tongue", "tones", "puff"]:
 			ResourceLoader.load_threaded_request("res://assets/djinn/%s.png" % f)
+		_lay_jars()
+	# (a jar broken before he is met: its water runs away between the stones)
+	for j in jars:
+		if F == null and int(j["prop"]["state"]) != 0 and not j.has("spilt"):
+			j["spilt"] = true
+			_pic(j["s"], "shard_%d" % j["k"])
+	# (with his entrance on, the floor's doors open it: doors.gd, boss_cine.gd; again after a fall, without it)
+	if BossCine.takes(m):
+		return
 	if far < MEETS and hero.alive and not held and room.grow(-1.0).has_point(hero.world):
 		meet()
 
 
 ## He is met: his body made, his fires lit, and the fight begun.
-func meet() -> void:
-	make()
+func meet(out := false) -> void:
+	if D == null:
+		make()
 	F = load("res://scripts/djinn_fight.gd").new()
 	D.add_child(F)
-	F.begin(D, m, room)
+	F.begin(self, out)
 
 
 func make() -> void:
@@ -109,3 +123,49 @@ func _away() -> void:
 
 func _exit_tree() -> void:
 	_away()
+
+
+# --- the bazaar's water jars about the square ---
+func _pic(s: Sprite2D, name: String) -> void:
+	var q: Array = _map["things"][name]
+	s.region_rect = Rect2(q[0], q[1], q[2], q[3])
+	s.position = Vector2(float(q[4]) * s.scale.x, q[5]).round()
+
+
+func _lay_jars() -> void:
+	if not jars.is_empty():
+		return
+	_map = JSON.parse_string(FileAccess.get_file_as_string("res://assets/djinn/djinn.json"))
+	var map = main._monsters.map
+	for p in load("res://scripts/djinn_fight.gd").JARS:
+		var w := Iso.to_world(arena + p)
+		var tx := int(floor(w.x))
+		var ty := int(floor(w.y))
+		if not map.walkable(tx, ty):
+			continue
+		var prop := {"kind": "urn", "state": 0, "tx": tx, "ty": ty, "x": tx + 0.5, "y": ty + 0.5, "i": map.props.size(), "solid": true}
+		map.props.append(prop)
+		map.walk[ty * map.w + tx] = 0
+		var n := Node2D.new()
+		n.position = Iso.to_screen(tx + 0.5, ty + 0.5)
+		var s := Sprite2D.new()
+		s.centered = false
+		s.region_enabled = true
+		s.texture = load("res://assets/djinn/things.png")
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		s.scale.x = 1.0 if jars.size() % 2 else -1.0
+		n.add_child(s)
+		_pic(s, "jar_%d" % (jars.size() % 3))
+		stands.add_child(n)
+		jars.append({"prop": prop, "at": n.position, "n": n, "s": s, "k": jars.size() % 3})
+
+
+## (fought again: every jar stands whole)
+func _jars_again() -> void:
+	for j in jars:
+		j.erase("spilt")
+		j.erase("his")
+		j["prop"]["state"] = 0
+		j["prop"]["solid"] = true
+		main._monsters.map.walk[int(j["prop"]["ty"]) * main._monsters.map.w + int(j["prop"]["tx"])] = 0
+		_pic(j["s"], "jar_%d" % j["k"])

@@ -1337,12 +1337,14 @@ func calm(on: bool, at := Vector2.ZERO) -> void:
 			if (P["at"] as Vector2).distance_to(at) < 34.0:
 				P["away"] = true
 				for m in P["all"]:
+					m.set_meta("row_hidden", true)
 					m.visible = false
 					m.seen = false
 		elif P.has("away"):
 			P.erase("away")
 			for m in P["all"]:
 				if is_instance_valid(m):
+					m.set_meta("row_hidden", false)
 					m.visible = true
 
 

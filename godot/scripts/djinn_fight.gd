@@ -46,6 +46,7 @@ var low_n := 0
 var ghost = null
 var over := false
 var room := Rect2()
+var place = null
 ## the fires that shut the ways out of the square, and the strings of lanterns over it
 var gates: Array = []
 var strings: Array = []
@@ -63,7 +64,6 @@ var called := 0
 var volleys: Array = []
 var _volley_in := 0.0
 var _volleys_left := 0
-var _called_at := -99.0
 ## (for the pictures: what he does next)
 var force := ""
 var _twice := false
@@ -77,8 +77,12 @@ var _immune := false
 var _taken := 0.0
 
 
-func begin(d, his: Monster, r: Rect2) -> void:
-	D = d
+## `out`: he is out already, his entrance has shown him
+func begin(p, out := false) -> void:
+	place = p
+	D = p.D
+	var his: Monster = p.m
+	var r: Rect2 = p.room
 	m = his
 	room = r
 	m.h2.fight = self
@@ -110,11 +114,21 @@ func begin(d, his: Monster, r: Rect2) -> void:
 		props.sfx = main.sfx
 		M.get_parent().add_child(props)
 		hero.props = props
-	for p in JARS:
-		_jar(p)
+	jars = place.jars
+	for j in jars:
+		if int(j["prop"]["state"]) != 0:
+			j["spilt"] = true
+	D.fight = self
+	D.wake()
 	add_child(Eye.new(self))
-	D.play("laugh", "laugh")
-	D._say("stoker_roar", 1.0)
+	if out:
+		t = 1.5
+	else:
+		D.play("laugh", "laugh")
+		D._say("stoker_roar", 1.0)
+	var L: Sprite2D = D.town_lamp()
+	if L != null:
+		L.visible = false
 
 
 ## The double's own monster: what the hero's blows know him by, his picture his own.
@@ -181,11 +195,6 @@ func _strings() -> void:
 func _exit_tree() -> void:
 	if is_instance_valid(town) and is_instance_valid(town.town):
 		town.town.calm(false)
-	for j in jars:
-		j["n"].queue_free()
-		j["prop"]["state"] = 1
-		j["prop"]["solid"] = false
-		main._monsters.map.walk[int(j["prop"]["ty"]) * main._monsters.map.w + int(j["prop"]["tx"])] = 1
 	for b in ring + gates:
 		if is_instance_valid(b):
 			b.gone()
@@ -253,26 +262,6 @@ func dangers() -> Array:
 
 
 # --- the jars and their water ---
-
-func _jar(p: Vector2) -> void:
-	var w := _world(p)
-	var tx := int(floor(w.x))
-	var ty := int(floor(w.y))
-	var map = main._monsters.map
-	if not map.walkable(tx, ty):
-		return
-	var prop := {"kind": "urn", "state": 0, "tx": tx, "ty": ty, "x": tx + 0.5, "y": ty + 0.5, "i": map.props.size(), "solid": true}
-	map.props.append(prop)
-	map.walk[ty * map.w + tx] = 0
-	var n := Node2D.new()
-	n.position = Iso.to_screen(tx + 0.5, ty + 0.5)
-	var s: Sprite2D = D._thing()
-	n.add_child(s)
-	n.material = null
-	D._place_of(s, "jar_%d" % (jars.size() % 3), Vector2.ZERO, 1.0 if jars.size() % 2 else -1.0)
-	town.stands.add_child(n)
-	jars.append({"prop": prop, "at": n.position, "n": n, "s": s, "k": jars.size() % 3})
-
 
 func _spill(j: Dictionary) -> void:
 	j["spilt"] = true
@@ -470,6 +459,9 @@ func _singe() -> void:
 
 
 func _process(dt: float) -> void:
+	# (taken off the floor to be laid anew: djinn_place.gd puts all of this away)
+	if not is_instance_valid(m) and not over:
+		return
 	clock += dt
 	t += dt
 	omens = omens.filter(func(o): return is_instance_valid(o) and not o.is_queued_for_deletion())
@@ -501,7 +493,7 @@ func _process(dt: float) -> void:
 		"sink":
 			if not D.body.visible:
 				var was = D.home_fire
-				if called < CALLS.size() and m.life / m.max_life < CALLS[called] and clock - _called_at > 20.0:
+				if called < CALLS.size() and m.life / m.max_life < CALLS[called]:
 					_call(was)
 					return
 				door = _choose([was])
@@ -686,7 +678,6 @@ func _act_over() -> void:
 # --- the lanterns ---
 func _call(was) -> void:
 	called += 1
-	_called_at = clock
 	count("call")
 	_twice = false
 	_part_ghost()
@@ -811,6 +802,13 @@ func hurt(dmg: float) -> void:
 		_phase(2)
 	if phase < 3 and k < 0.30:
 		_phase(3)
+	# (THE MARK: at once he breaks off and goes home to call the lanterns; burnt low, he lies till he may rise, or till the next mark)
+	var at_: int = called + (1 if st == "low" else 0)
+	if at_ < CALLS.size() and k < CALLS[at_] and st in ["burst", "tell", "act", "open", "low", "rise"] and not over:
+		_drop_omens()
+		D._blow = 0.0
+		D.fire_to = 1.0
+		_sink()
 	if clock - _hurt_at > 1.4 and dmg > m.max_life * 0.012:
 		_hurt_at = clock
 		D._say("chained_hurt", -3.0)
