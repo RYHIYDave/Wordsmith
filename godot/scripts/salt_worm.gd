@@ -67,7 +67,8 @@ uniform vec4 glare = vec4(0.0);
 uniform float bright = 0.0;
 varying vec2 at;
 varying flat float through;
-void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; through = 1.0 - COLOR.r; }
+varying flat float his;
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; through = 1.0 - COLOR.r; his = COLOR.g; }
 float r2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 void fragment() {
 	vec2 uv = UV;
@@ -78,7 +79,7 @@ void fragment() {
 	// (what burns: each tone of it goes up and down the fire's own list, in tongues)
 	if (v >= fire.x && v <= fire.y) v = clamp(v + floor(0.5 + heat + 0.9 * sin(now * 13.0 + q.y * 0.17 + 1.6 * sin(q.x * 0.13 + now * 5.0))), fire.x, fire.y);
 	float inside = 0.0, lit_by = 0.0;
-	if (rise.y > 0.0 && water < 0.5 && v < 19.0 || v == 55.0 && rise.y > 0.0 && water < 0.5) {
+	if (rise.y > 0.0 && water < 0.5 && his > 0.5 && (v < 19.0 || v == 55.0)) {
 		// (it comes up plate by plate: strongest where it is now, a glow left behind it)
 		float up = at.y + 30.0 * r2(vec2(floor(q.x / 11.0), floor(q.y / 9.0))) + 9.0 * sin(q.x * 0.16) - rise.x;
 		inside = up < 0.0 ? 0.0 : rise.y * (up < 34.0 ? 1.0 : 0.62);
@@ -141,6 +142,8 @@ class Piece extends Node2D:
 	var over := false
 	## (how far it is seen through round the hero, 0 to 1)
 	var through := 0.0
+	## (the piece that breathes glows from within: not an arch of his that still stands by)
+	var glows := false
 
 	func _draw() -> void:
 		if tex == null:
@@ -151,7 +154,7 @@ class Piece extends Node2D:
 		while i < f.size():
 			var x: float = f[i + 4]
 			if x >= x0 and x < x1:
-				draw_texture_rect_region(tex, Rect2(x * big, f[i + 5] * big - up, f[i + 2] * big, f[i + 3] * big), Rect2(f[i], f[i + 1], f[i + 2], f[i + 3]), Color(1.0 - through, 1, 1, 1))
+				draw_texture_rect_region(tex, Rect2(x * big, f[i + 5] * big - up, f[i + 2] * big, f[i + 3] * big), Rect2(f[i], f[i + 1], f[i + 2], f[i + 3]), Color(1.0 - through, 1.0 if glows else 0.0, 1, 1))
 			i += 6
 
 
@@ -1061,6 +1064,8 @@ func _do_breath(m: Dictionary, dt: float) -> bool:
 	var at: Vector2 = m["at"]
 	if t < 1.0:
 		_come_up(m, t, 0.65)
+		for p in m["fig"]["parts"]:
+			p.glows = true
 	t -= RISEN
 	if t < 0.0:
 		return false
