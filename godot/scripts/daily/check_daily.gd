@@ -104,7 +104,7 @@ func _panel():
 
 
 ## He stands before the stone.
-func _at_stone(off := Vector2(0.4, 1.15)) -> void:
+func _at_stone(off := Vector2(0.15, 1.4)) -> void:
 	h.world = M._free_near(_daystone() + off)
 	h.face = Vector2(-0.3, -1).normalized()
 	h._place()
@@ -180,6 +180,7 @@ func _dailyshots() -> void:
 			await _pic("9_risen")
 		if part == "fall":
 			await _fight(3.0)
+			M.daily.clock += 448.0
 			h.unhurt = true
 			var b = _boss()
 			h.world = M._free_near(b.world + b.face * 1.8)
@@ -198,6 +199,8 @@ func _dailyshots() -> void:
 					break
 			await _go(4.0, func() -> bool: return M.daily.panel != null)
 		else:
+			# (staged: the clock put on as if he had walked there)
+			M.daily.clock += 317.0
 			print("boss ", await _beat_boss(), " home ", await _finish())
 		await _go(1.2)
 		await _pic({"first": "10_end_risen", "clean": "11_end_clean", "fall": "12_fell"}[part])
@@ -574,7 +577,7 @@ func _dailyfilm() -> void:
 		M.loot.msgs = []
 		_cut_on("stone")
 		await _go(0.8)
-		await _walk_to(_daystone() + Vector2(0.4, 1.15))
+		await _walk_to(_daystone() + Vector2(0.15, 1.4))
 		h.face = Vector2(-0.3, -1).normalized()
 		await _go(1.2)
 		M.town._do("daystone")
@@ -659,7 +662,7 @@ func _dailyfilm() -> void:
 		return
 	_plain()
 	M.loot.msgs = []
-	h.world = M._free_near(_daystone() + Vector2(0.6, 1.8))
+	h.world = M._free_near(_daystone() + Vector2(0.15, 1.4))
 	h.face = Vector2(-0.3, -1).normalized()
 	h._place()
 	await _go(0.5)
