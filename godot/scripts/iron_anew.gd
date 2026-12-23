@@ -536,9 +536,12 @@ func _make_deep(sh: Array) -> void:
 		_deep[1].add_child(s)
 		four.append(s)
 	_wheel = [pics, four, Vector2(W["x"], W["y"])]
+	var bank := _heap(3)
 	for i in 7:
 		var s := Sprite2D.new()
-		s.texture = _heap(i)
+		s.texture = bank
+		s.flip_h = i % 2 == 1
+		s.scale = Vector2.ONE * (1.0 if i % 3 else 1.5)
 		s.modulate = Color(1, 1, 1, 0.82)
 		_deep[0].add_child(s)
 		_smoke.append([s, i])
@@ -612,7 +615,8 @@ func _draw_doors() -> void:
 				_doors.draw_set_transform(o.round())
 				_doors.draw_colored_polygon(fall, Color("#7c2c34"))
 				_doors.draw_colored_polygon(face, Color("#d8602c"))
-				_doors.draw_colored_polygon(core, Color("#ffc26a"))
+				if up > 0.6:
+					_doors.draw_colored_polygon(core, Color("#ffc26a"))
 	_doors.draw_set_transform(Vector2.ZERO)
 
 

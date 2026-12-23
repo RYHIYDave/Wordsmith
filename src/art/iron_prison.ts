@@ -198,6 +198,7 @@ const SKIN: Skin = {
 // --- its walls: a shaft of cells ---
 /** What moves of its own in the walls: filled as they are built. */
 let live: Mover[] = [], lantern = false;
+const dark: { face: 'x' | 'y'; p: number; u: number }[] = [];
 type Put = (f: F3, m: A.Obj['m'], u0: number, w0: number, z0: number, u1: number, w1: number, z1: number) => void;
 let lit: { face: 'x' | 'y'; p: number; u: number; half: number }[] = [];
 /** A figure behind bars, seen from its breast up: `k` 0 with its hands on the bars, 1 drawn back into the dark. */
@@ -641,6 +642,8 @@ export function layIron(q: Input): Laid {
     }
     for (const l of lit.slice(n)) { const q = Math.floor(l.u); hangs(f, p, l.u, (f === 'y' ? A.wallHeight(q, p - 1) : A.wallHeight(p - 1, q)) + 0.3, Math.round(l.u * 7 + p)); }
   });
+  // (where no other light reaches, in the narrow ways above all: a basket on the wall)
+  dark.push(...(() => { const o: typeof dark = []; A.faces((f, p, a, b) => { for (let u = a + 1.5; u < b - 1; u += 1) if (!lit.some((l) => l.face === f && l.p === p && ab(l.u - u) < l.half + 1.5) && !keep.some((k) => k.face === f && k.p === p && u > k.a - 1 && u < k.b + 1)) o.push({ face: f, p, u }); }); return o; })());
   furrow(L, from, L.boss as any);
   // (to each tile its nearest grate, whose fire its plates' edges catch)
   near = new Int16Array(N);
@@ -672,6 +675,13 @@ export function layIron(q: Input): Laid {
   });
   for (const t of q.things) thing(t, from);
   for (const r of L.rooms) if (r !== boss) fires(r, q.things, from);
+  dark.forEach(({ face, p, u }) => {
+    const x = face === 'y' ? u : p + 0.86, y = face === 'y' ? p + 0.86 : u;
+    if ((face === 'y' ? A.wallHeight(Math.floor(u), p - 1) : A.wallHeight(p - 1, Math.floor(u))) < 3.7 || inRoom(boss, x, y) || (L.arena && inRoom(L.arena.room, x, y))) return;
+    if (A.lampList().some((l) => l.r > 3 && Math.hypot(l.x - x, l.y - y) < 7.5) || grates.some((g) => Math.hypot(mx(0, g.x0 - x, x - g.x1), mx(0, g.y0 - y, y - g.y1)) < 3)) return;
+    basketOn((g, m, u0, w0, z0, u1, w1, z1) => { A.add({ f: A.onFace(face, p)(g), m: typeof m === 'number' ? m : A.onFace(face, p)(m), box: A.faceBox(face, p, u0, w0, z0, u1, w1, z1) }); }, face, p, u, 2.15, 6.4, 1.6, 4);
+  });
+  dark.length = 0;
   const crown = [boss.x + boss.w / 2 - 1, boss.y + boss.h / 2 - 1, 4.3];
   movers.push(crownOf(crown[0], crown[1], crown[2]));
   posts();
