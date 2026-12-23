@@ -2,12 +2,14 @@
 import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import type { Deep } from '../src/art/solid/deep';
-import type { Layout } from '../src/art/solid/world';
+import type { Layout, RGB } from '../src/art/solid/world';
 import { MIST, layTomb } from '../src/art/king_tomb';
 import type { Laid, Thing } from '../src/art/king_tomb';
 import { TOMB_DEEP } from '../src/art/king_tomb_deep';
 
-export type Place = { out: string; layings: string[]; lay: (name: string) => Laid; deep: Deep; mist: number };
+export type Place = { out: string; layings: string[]; lay: (name: string) => Laid; deep?: Deep; mist: number; sky?: Sky };
+/** An open place's own pictures, in place of a deep: each its name, how wide and high, and a dot of it; their colours by night and by day. */
+export type Sky = { pictures: [string, number, number, (x: number, y: number) => number][]; tones: () => { night: RGB[]; day: RGB[] }; more: Record<string, unknown> };
 export const read = (f: string): any => JSON.parse(fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : gunzipSync(fs.readFileSync(f + '.gz')).toString());
 /** What a floor of today has in it, by its own files: its map, and what stands where (its look's items). */
 export function today(name: string): { layout: Layout; things: Thing[]; arches: { alongX: boolean; a: number; p: number }[]; gate: any } {

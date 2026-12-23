@@ -47,7 +47,17 @@ def sheet(P, W=2048):
 
 if name == 'deep':
     head = {'layings': json.loads(layings)}
-    for f in ('near', 'far'):
+    # (an open place: its sky's pictures, closing on themselves or not, and their colours by night and by day)
+    for f in H[0].get('pictures', {}):
+        w, h = H[0]['pictures'][f]['w'], H[0]['pictures'][f]['h']
+        a = np.zeros((h, w), dtype=np.uint8)
+        for k in range(4):
+            a[[y for y in range(h) if (y >> 3) % 4 == k]] = raw(H[k]['pictures'][f]['c'], w)
+        head[f] = {'w': w, 'h': h, 'at': pic(a)}
+    for f in ('sky', 'sky_more', 'cloud', 'cloud_day'):
+        if f in H[0]:
+            head[f] = H[0][f]
+    for f in ('near', 'far') if 'near' in H[0] else ():
         a = np.zeros((768, 1536), dtype=np.uint8)
         for k in range(4):
             r = raw(H[k][f], 1536)
@@ -74,7 +84,7 @@ else:
             t = a[p['y'] - y0:p['y'] - y0 + p['h'], p['x'] - x0:p['x'] - x0 + p['w']]
             t[q > 0] = q[q > 0]
         P.append(a)
-        info.append((x0, y0, L[0]['d']))
+        info.append((x0, y0, L[0]['d'], L[0].get('tag', 0)))
     n = len(P)
     movers = []
     for h in H:
@@ -84,14 +94,14 @@ else:
                 pics = []
                 for p in s['pics']:
                     P.append(raw(p['c'], p['w']))
-                    info.append((p['x'], p['y'], p['d']))
+                    info.append((p['x'], p['y'], p['d'], 0))
                     pics.append(len(P) - 1)
                 steps.append({'stand': s['stand'], 'pics': pics})
             movers.append({**{k: m[k] for k in ('kind', 'i', 'x', 'y')}, 'steps': steps})
     s, at = sheet(P)
     if s.shape[0] > 4096:
         sys.exit(f'{name}: the sheet of what stands is {s.shape[0]} high')
-    where = lambda i: [at[i][0], at[i][1], P[i].shape[1], P[i].shape[0], info[i][0], info[i][1], round(info[i][2], 3)]
+    where = lambda i: [at[i][0], at[i][1], P[i].shape[1], P[i].shape[0], info[i][0], info[i][1], round(info[i][2], 3)] + ([info[i][3]] if info[i][3] else [])
     head['sheet'] = {'w': s.shape[1], 'h': s.shape[0], 'at': pic(s)}
     head['pieces'] = [where(i) for i in range(n)]
     for m in movers:
