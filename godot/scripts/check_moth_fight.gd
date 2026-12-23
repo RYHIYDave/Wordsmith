@@ -118,7 +118,7 @@ func _jump(t: float) -> void:
 		return
 	var at: PackedStringArray = M._arg("jumps").split(",")
 	if F.stage <= at.size() and t > float(at[F.stage - 1]) and boss.life > F.life_floor(boss) + boss.max_life * 0.004:
-		boss.life = F.life_floor(boss) + boss.max_life * 0.004
+		boss.life = F.life_floor(boss)
 		F._last_life = boss.life
 
 
@@ -258,7 +258,7 @@ func _play(dt: float) -> void:
 		elif to.length() < reach - 1.4 and p.distance_to(top) < 6.8:
 			_go(-to)
 		h._turn(to.normalized())
-		h.auto_attack = to.length() < reach + 1.4
+		h.auto_attack = to.length() < reach + 1.4 and not F.invulnerable(boss)
 		h.auto_whirl = h.auto_attack
 		return
 	if F.move == "cling":
@@ -272,10 +272,10 @@ func _play(dt: float) -> void:
 	if p.distance_to(spot) > 0.5 and to.length() > 1.9 or F.move == "cling" and p.distance_to(spot) > 0.4:
 		if hand == "never" or not F.danger(boss, p + (spot - p).normalized() * 0.6, 0.5):
 			_go(spot - p)
-		h.auto_attack = to.length() < 2.9
+		h.auto_attack = to.length() < 2.9 and not F.invulnerable(boss)
 		return
 	h._turn(to.normalized())
-	h.auto_attack = true
+	h.auto_attack = not F.invulnerable(boss)
 	h.auto_whirl = M._arg("frames") == ""
 
 
