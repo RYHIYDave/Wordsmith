@@ -1320,6 +1320,9 @@ func _ready() -> void:
 	# (THE BOSS FOUGHT AGAIN, BOSS_RETRY: `--bossretry=1` for its check and film, `=0` off)
 	if _arg("bossretry") != "":
 		BOSS_RETRY = _arg("bossretry") == "1"
+	# (THE PYRAMID, the desert's fourth floor, pyramid.gd DESERT, off: `--desert=1 --place=pyramid` for its pictures)
+	if _arg("desert") != "":
+		Pyramid.DESERT = _arg("desert") == "1"
 	# (THE MONSTERS' TRUE FACINGS, facings.gd FACINGS: `--facings=1` for its checks and films, set before any figure is drawn)
 	if _arg("facings") == "1":
 		preload("res://scripts/facings.gd").FACINGS = true
@@ -2413,7 +2416,13 @@ func _armed() -> void:
 
 ## Lay a place out, and set him down in it: `arrive` says where (the town's start, the foot of floor 1's gate, the top of
 ## the town's stairs).
+## THE PYRAMID (pyramid.gd DESERT, off): the desert's fourth floor, the place "pyramid", while he is on it; null anywhere else.
+const Pyramid := preload("res://scripts/pyramid.gd")
+var pyramid = null
+
+
 func _build(where: String, arrive: String) -> void:
+	pyramid = null
 	# (THE BOSS FOUGHT AGAIN: a boss's fight is of the floor it was begun on; a new place, none begun)
 	retry = {}
 	fall_retry = false
@@ -2492,7 +2501,9 @@ func _build(where: String, arrive: String) -> void:
 	var back := Node2D.new()
 	_place.add_child(back)
 	var floor_layer: Node2D
-	if looked:
+	if Pyramid.DESERT and where == "pyramid":
+		pyramid = Pyramid.new()
+	if looked or pyramid != null:
 		floor_layer = Node2D.new()
 	else:
 		var fl := FloorLayer.new()
@@ -2519,7 +2530,7 @@ func _build(where: String, arrive: String) -> void:
 	perils.stands = stands
 	stands.map = map
 	stands.art = ground
-	stands.build_walls = not looked
+	stands.build_walls = not looked and pyramid == null
 	# (every wall stands and fades round him on floors 1 to 5; the town's hall leaves its near walls out)
 	stands.fade = not is_home(where)
 	_place.add_child(stands)
@@ -2576,6 +2587,12 @@ func _build(where: String, arrive: String) -> void:
 		# (FLOOR 10'S WAY IN TO ITS BOSS: the causeway under all that stands, the gate among it, the mist over: act1/f10_gate.gd)
 		f10gate = F10Gate.dress(self, look, look_flats, stands)
 
+	if pyramid != null:
+		pyramid.flats = flats
+		pyramid.stands = stands
+		pyramid.hero = hero
+		pyramid.lay(floor_layer)
+		_place.add_child(pyramid)
 	hero.map = map
 	# (what of the look stands behind raised ground, cut off by it: look.gd clip_behind)
 	if look != null:
@@ -3096,6 +3113,11 @@ func _build(where: String, arrive: String) -> void:
 			_veil.material.set_shader_parameter("deep", day["vignette"])
 			_veil.material.set_shader_parameter("veil_rgb", Color8(day["tint"][0], day["tint"][1], day["tint"][2]))
 		_veil.material.set_shader_parameter("veil_a", float(day.get("dark", 0.0)))
+		# (the pyramid: its dark is in its own painting; only the screen's corners fall away)
+		if pyramid != null:
+			pyramid.monsters = monsters
+			_veil.material.set_shader_parameter("veil_a", 0.0)
+			_veil.material.set_shader_parameter("deep", 0.45)
 	if is_home(where):
 		_veil.material.set_shader_parameter("veil_a", 0.0)
 	# (FLOORS 6 TO 10 BESIDES THEIR FIGHTS: the floor's strongholds, its part of the quest line, the quest marks: act1/quest610.gd)
@@ -5522,6 +5544,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_see_one.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "pyramid":
+		await load("res://scripts/check_pyramid.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (FLOOR 4 LONGER WITH THE DIGGERS' BREACH, on the floor itself: check_breach_floor.gd, with --longer=4)
 	if _arg("only") == "breachfloor":
 		await preload("res://scripts/check_breach_floor.gd").new().run(self, hero, dir)
@@ -6743,6 +6769,11 @@ func _click(at: Vector2) -> void:
 
 func _wait(s: float) -> void:
 	await get_tree().create_timer(s).timeout
+
+
+func _snap_plain(path: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(path)
 
 
 func _snap(path: String) -> void:
