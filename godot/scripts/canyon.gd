@@ -10,6 +10,16 @@
 ##   THE FLOOD COMES NEARER with every bend (`gone`, how much of the way is behind him): thunder, then a trickle, then gusts with spray.
 ##   THE TURN, in the hall (`turn`, its clock): the shafts go out one after another toward him, the hall's own last; a drop; the rain
 ##     (`dark`), the runnels up the walls (`climb`); then `flood_comes`, once, for whoever rises there.
+##   ITS LAYINGS (new_floor.gd deals them: canyon, canyon_n1, canyon_n2; art/canyon_slot.ts PLANS): the hall is one and the same in all.
+##     THE FALLS (canyon_n1: land.json `falls`): the bed drops over a worn lip, true height (`at`, as the dunes'): he goes over it by
+##       walking on (`_over`), never back up; who was after him comes over behind him (`_follow`), and packs above or below him sleep.
+##     THE ARCHES (canyon_n2: `arches`): each a picture of the rock's own numbers over all who walk; clear round him while he is behind
+##       or under it; whoever is under one is in the night (`_night`).
+##     OPEN SKY (`skies`): no shaft, the floor lit: the glare at the way in, the arches' yards; its edge broken as light on rough stone is.
+##   THE BREATH: past the pack that comes off the wall nobody waits; there his flasks are filled (`_breathe`), once. And the turn waits till
+##     nobody is after him.
+##   NOTHING GLOWS BEHIND THE BUTTONS: rock in the picture's lowest fifth is never lighter than the path (the shader's `low`), nor does a
+##     shaft whose foot is under the picture's edge shine up into it.
 ##   A PHONE THAT RUNS SLOW is given the plain rock and the shafts painted still (`set_plain`).
 extends "res://scripts/desert.gd"
 
@@ -55,6 +65,16 @@ var _drip := 3.0
 var _told := 0
 var _look_again := 0.0
 var _chart_of := PackedByteArray()
+var _falls: Array = []
+var _arches: Array = []
+## (the fall he is going over: from, to, how high at each, how long since)
+var _drop := {}
+## (those coming over after him: [who, from, when, where to])
+var _after: Array = []
+## (packs on another step of the bed than his, asleep till he is on theirs)
+var _aside := {}
+var _step := -1
+var _breathed := false
 
 
 func _init(from := "res://assets/canyon/") -> void:
@@ -62,13 +82,24 @@ func _init(from := "res://assets/canyon/") -> void:
 	hall = Vector3(land["hall"]["x"], land["hall"]["y"], land["hall"]["r"])
 	for b in land["beams"]:
 		beams.append({"at": Vector2(b[0], b[1]), "home": Vector2(b[0], b[1]), "r": float(b[2]), "k": float(b[3]), "lit": 1.0, "out": 0.0, "wait": 0.0, "seed": float(beams.size())})
-	var g: Array = land["glare"]
-	beams.append({"at": Vector2(g[0], g[1]), "home": Vector2(g[0], g[1]), "r": float(g[2]), "k": float(g[3]), "lit": 1.0, "out": 0.0, "wait": 0.0, "seed": 0.0, "sky": true})
+	for g in land["skies"]:
+		beams.append({"at": Vector2(g[0], g[1]), "home": Vector2(g[0], g[1]), "r": float(g[2]), "k": float(g[3]), "lit": 1.0, "out": 0.0, "wait": 0.0, "seed": 0.0, "sky": true})
+	for f in land["falls"]:
+		_falls.append({"lip": Vector2(f["lip"][0], f["lip"][1]), "to": Vector2(f["to"][0], f["to"][1]), "half": float(f["half"])})
+	for b in beams:
+		b["high"] = float(step_of(b["home"])) * float(land["fall"])
+	for a in land["arches"]:
+		_arches.append({"at": Vector2(a["at"][0], a["at"][1]), "half": float(a["half"]), "box": Rect2(a["x"], a["y"], a["w"], a["h"]), "foot": float(a["foot"]), "node": null, "open": 0.0})
 
 
-## (the floor is level)
-func at(_x: float, _y: float) -> float:
-	return 0.0
+## (the floor is level, but where the bed falls)
+func at(x: float, y: float) -> float:
+	return 0.0 if _falls.is_empty() else super(x, y)
+
+
+## How many falls are still below `p`.
+func step_of(p: Vector2) -> int:
+	return 0 if _falls.is_empty() else roundi(at(p.x, p.y) / (float(land["fall"]) * ZPX))
 
 
 func shaded(_x: float, _y: float) -> bool:
@@ -86,50 +117,74 @@ uniform float climb = 0.0;
 uniform float trickle = 0.0;
 uniform vec3 hall;
 uniform float now = 0.0;
+uniform float fall = 0.0;
+// (an arch: over whoever walks, clear round him while he is under it or behind: where he is, how open)
+uniform float over = 0.0;
+uniform vec3 win;
 const float TONES = 12.0;
 varying vec2 at;
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 float r2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float n2(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(r2(i), r2(i + vec2(1.0, 0.0)), f.x), mix(r2(i + vec2(0.0, 1.0)), r2(i + vec2(1.0, 1.0)), f.x), f.y); }
 void fragment() {
 	vec4 t = texture(TEXTURE, UV);
-	float row = floor(t.r * 255.0 / 20.0 + 0.5);
+	if (over > 0.5 && t.a < 0.01) discard;
+	float row = floor((t.r * 255.0 + 1.5) / 20.0);
+	// (how high the bed is that its height is counted from)
+	float bed = floor((t.r * 255.0 - row * 20.0) / 4.0 + 0.5) * fall;
 	float tone = t.g * 255.0 / 21.0;
 	float z = t.b * 255.0 / 26.0;
 	float run = (t.a * 255.0 - 8.0) / 247.0;
 	vec2 p = floor(at);
 	float dith = (mod(floor(at.x) + floor(at.y), 2.0) - 0.5) * 0.45;
 	// (where on the floor, and how high, this dot truly is)
-	vec2 q = vec2(p.x / 32.0, (p.y + z * 39.2) / 16.0);
+	vec2 q = vec2(p.x / 32.0, (p.y + (z + bed) * 39.2) / 16.0);
 	vec2 w = vec2(q.x + q.y, q.y - q.x) * 0.5;
 	float cut = row == 9.0 ? 0.35 : 1.0;
 	float sun = 0.0;
 	float warm = 0.0;
-	vec2 foot = w - vec2(-0.24, 0.24) * z;
+	vec2 wb = w - vec2(-0.24, 0.24) * bed;
+	vec2 foot = wb - vec2(-0.24, 0.24) * z;
 	for (int i = 0; i < 5; i++) {
 		if (beam[i].w <= 0.0) continue;
 		vec2 d = foot - beam[i].xy;
 		// (its edge a little out of round: no angle is worked out for it)
 		float l2 = dot(d, d) + 0.0001;
-		float r = beam[i].z * (1.0 + 0.16 * d.x * d.y / l2 + 0.07 * (d.x * d.x - d.y * d.y) / l2 + 0.05 * sin(d.x * 4.0 / beam[i].z + beam[i].y));
+		float br = abs(beam[i].z);
+		float r = br * (1.0 + 0.16 * d.x * d.y / l2 + 0.07 * (d.x * d.x - d.y * d.y) / l2 + 0.05 * sin(d.x * 4.0 / br + beam[i].y));
 		float e = sqrt(l2) / r;
-		sun = max(sun, e < 0.86 ? beam[i].w : (e < 1.0 ? beam[i].w * 0.62 : 0.0));
+		if (beam[i].z < 0.0) {
+			// (OPEN SKY: its edge is the rim's far overhead, and breaks on every ledge and stone it falls across)
+			if (e > 0.5 && e < 1.4) {
+				vec2 g = foot + vec2(z * 0.5, z * 1.1);
+				e += 0.44 * (n2(g * 0.75 + 3.0) - 0.5) + 0.24 * (n2(g * 2.3) - 0.5) + 0.12 * (n2(g * vec2(6.0, 6.0) + 9.0) - 0.5) - 0.012 * (tone - 4.0);
+			}
+			sun = max(sun, beam[i].w * (e < 0.8 ? 1.0 : (e < 0.93 ? 0.66 : (e < 1.04 ? 0.3 : 0.0))));
+		} else sun = max(sun, e < 0.86 ? beam[i].w : (e < 1.0 ? beam[i].w * 0.62 : 0.0));
 		// (the pool throws its own light up the walls about it)
-		vec3 v = vec3(w - beam[i].xy, z * 0.8);
-		warm += beam[i].w * beam[i].z * 2.9 / (1.0 + dot(v, v) * 0.34 / beam[i].z);
+		vec3 v = vec3(wb - beam[i].xy, z * 0.8);
+		warm += beam[i].w * br * 2.9 / (1.0 + dot(v, v) * 0.34 / br);
 	}
 	float near = 1.5 * exp(-dot(w - hero, w - hero) / 9.0) * exp(-z * z / 5.0);
 	// (in the sun itself the rock's own tones still tell: never bleached to one)
 	float l = sun > 0.0 ? tone + 4.6 * sun + 0.6 : tone + min(warm, 3.6) * cut + near * cut;
 	vec3 to = vec3(w - lamp.xy, z - 3.0);
 	l += lamp.z * 3.2 * cut / (1.0 + dot(to, to) * 0.05);
+	// (OLD WATER: slow light sliding over it)
+	if (row == 12.0) {
+		float s = n2(vec2(w.x * 2.2 + now * 0.22, w.y * 2.2 - now * 0.17)) + n2(vec2(w.x * 4.1 - now * 0.31, w.y * 4.1 + 7.0));
+		l += (s > 1.25 ? 1.6 : (s < 0.7 ? -0.8 : 0.0)) * (sun > 0.0 ? 1.0 : 0.6);
+	}
+	// (nothing behind the buttons brighter than the path: the next row's walls there stay down)
+	if (row < 8.0 || row == 9.0) l = min(l, mix(10.5, 2.6, smoothstep(0.52, 0.81, SCREEN_UV.y + 0.05 * (n2(q * 0.8) - 0.5))));
 	vec3 day = texelFetch(colours, ivec2(int(clamp(floor(l + 0.5 + dith), 0.0, TONES - 1.0)), int(row)), 0).rgb;
 	float lw = l - 0.4;
 	vec3 wet = texelFetch(colours, ivec2(int(TONES) + int(clamp(floor(lw + 0.5 + dith), 0.0, TONES - 1.0)), int(row)), 0).rgb;
 	vec3 c = mix(day, wet, dark);
 	// THE RUNNELS: water in the beds of the folds, gathering from the foot up, and running UP
 	bool floor_ = row == 8.0;
-	bool way = floor_ && distance(w, hall.xy) > hall.z + 0.6;
-	if ((climb > 0.0 || (way && trickle > 0.0)) && run > 0.0 && row != 9.0 && row != 10.0) {
+	bool way = (floor_ && distance(w, hall.xy) > hall.z + 0.6) || row == 11.0;
+	if ((climb > 0.0 || (way && trickle > 0.0)) && run > 0.0 && row != 9.0 && row != 10.0 && row != 12.0) {
 		float have = way ? 0.3 + 0.7 * trickle : floor_ ? smoothstep(0.0, 0.3, climb) : smoothstep(0.0, 1.0, climb * 10.5 - z);
 		float go = floor_ ? 0.0 : z;
 		float side = floor(p.x / 9.0);
@@ -142,7 +197,7 @@ void fragment() {
 			else if (!floor_ && s > 0.7 && core > 0.6) mud = vec3(0.82, 0.63, 0.49);
 			if (way) {
 				// (THE TRICKLE: thin water over the sand, catching what light there is)
-				float glint = r2(vec2(floor(p.x / 14.0 - now * 2.6 + 9.0 * r2(vec2(p.y, 1.0))), p.y));
+				float glint = row == 11.0 ? r2(vec2(floor(p.x / 2.0), floor(p.y / 11.0 - now * 9.0 + 7.0 * r2(vec2(floor(p.x / 2.0), 2.0))))) + 0.12 : r2(vec2(floor(p.x / 14.0 - now * 2.6 + 9.0 * r2(vec2(p.y, 1.0))), p.y));
 				mud = mix(c * 0.86 + vec3(0.05, 0.045, 0.10), vec3(0.86, 0.76, 0.74), glint > 0.93 ? 0.7 : 0.0);
 			}
 			c = mix(c, mud, 0.9);
@@ -159,7 +214,12 @@ void fragment() {
 		float shine = r2(floor(vec2(p.x / 7.0, p.y / 2.0)));
 		if (shine > 0.975 && tone > 3.4) c += vec3(0.10, 0.09, 0.12) * dark;
 	}
-	COLOR = vec4(c, 1.0);
+	float a = 1.0;
+	if (over > 0.5) {
+		vec2 o = at - win.xy;
+		a -= 0.88 * win.z * (1.0 - smoothstep(0.5, 1.0, length(o / vec2(230.0, o.y > 0.0 ? 190.0 : 150.0))));
+	}
+	COLOR = vec4(c, a);
 }
 """
 ## (THE PLAIN ROCK, for a phone that cannot keep up: its colours only, day and storm; the shafts painted still over it)
@@ -167,11 +227,23 @@ const PLAIN_ROCK := """
 shader_type canvas_item;
 uniform sampler2D colours : filter_nearest;
 uniform float dark = 0.0;
+uniform float over = 0.0;
+uniform vec3 win;
+varying vec2 at;
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	vec4 t = texture(TEXTURE, UV);
-	int row = int(t.r * 255.0 / 20.0 + 0.5);
-	int l = int(clamp(t.g * 255.0 / 21.0 + 0.5, 0.0, 11.0));
-	COLOR = vec4(mix(texelFetch(colours, ivec2(l, row), 0).rgb, texelFetch(colours, ivec2(12 + l, row), 0).rgb, dark), 1.0);
+	if (over > 0.5 && t.a < 0.01) discard;
+	int row = int((t.r * 255.0 + 1.5) / 20.0);
+	float tone = t.g * 255.0 / 21.0;
+	if (row < 8 || row == 9) tone = min(tone, mix(10.5, 2.6, smoothstep(0.52, 0.81, SCREEN_UV.y)));
+	int l = int(clamp(tone + 0.5, 0.0, 11.0));
+	float a = 1.0;
+	if (over > 0.5) {
+		vec2 o = at - win.xy;
+		a -= 0.88 * win.z * (1.0 - smoothstep(0.5, 1.0, length(o / vec2(230.0, o.y > 0.0 ? 190.0 : 150.0))));
+	}
+	COLOR = vec4(mix(texelFetch(colours, ivec2(l, row), 0).rgb, texelFetch(colours, ivec2(12 + l, row), 0).rgb, dark), a);
 }
 """
 const SHAFT_SHADER := """
@@ -272,7 +344,14 @@ func lay(ground: Node2D, map) -> void:
 	for m in [_rock, _plain_rock]:
 		m.set_shader_parameter("colours", load(DIR + "colours.png"))
 	_rock.set_shader_parameter("hall", hall)
+	_rock.set_shader_parameter("fall", float(land["fall"]))
 	_ground_mat = _rock
+	for a in _arches:
+		for k in ["full", "plain"]:
+			a[k] = (_rock if k == "full" else _plain_rock).duplicate()
+			a[k].set_shader_parameter("over", 1.0)
+	if not _falls.is_empty():
+		Iso.land = self
 	for b in beams:
 		if b.has("sky"):
 			continue
@@ -308,6 +387,179 @@ func set_plain(on: bool) -> void:
 	for b in beams:
 		if b.has("node"):
 			b["node"].material = b["plain" if on else "full"]
+	for a in _arches:
+		if a["node"] is Sprite2D:
+			a["node"].material = a["plain" if on else "full"]
+
+
+# --- the falls ---
+
+## Down the screen: the way every fall goes.
+const DOWN := Vector2(0.70710678, 0.70710678)
+const DROP_FOR := 0.62
+
+func _over(dt: float) -> void:
+	if _falls.is_empty():
+		return
+	var H: float = float(land["fall"]) * ZPX
+	if not _drop.is_empty():
+		_drop["t"] += dt
+		var k := clampf(_drop["t"] / DROP_FOR, 0.0, 1.0)
+		hero.world = (_drop["a"] as Vector2).lerp(_drop["b"], k)
+		# (a short leap off the lip, then down: his height over the bed right under him)
+		var z: float = _drop["za"] + 62.0 * k - (_drop["za"] - _drop["zb"] + 62.0) * k * k
+		hero.fling_lift = maxf(0.0, z - at(hero.world.x, hero.world.y))
+		hero.held = maxf(hero.held, 0.05)
+		if k >= 1.0:
+			hero.fling_lift = 0.0
+			_drop = {}
+			hero.kick(3.2)
+			burst(hero.world, 34, 120.0)
+			main.sfx.play("ledge_crumble", -5.0)
+	elif hero.alive:
+		var way: Vector2 = Iso.screen_dir_to_world(Input.get_vector("move_left", "move_right", "move_up", "move_down") + hero.auto_dir)
+		for f in _falls:
+			var r: Vector2 = hero.world - f["lip"]
+			var p := r.dot(DOWN)
+			var u := r.dot(Vector2(DOWN.x, -DOWN.y))
+			if absf(u) > f["half"] + 1.2:
+				continue
+			if p < 0.3 and p > -1.5 and way.dot(DOWN) > 0.35:
+				var b: Vector2 = main._free_near(f["to"] + Vector2(DOWN.x, -DOWN.y) * clampf(u, -1.6, 1.6))
+				_drop = {"a": hero.world, "b": b, "za": at(hero.world.x, hero.world.y), "zb": at(b.x, b.y), "t": 0.0}
+				_call_after(f)
+				main.sfx.play("gust", -14.0)
+				break
+	# (no way back, whatever carries him: set down again where he landed)
+	if _drop.is_empty():
+		var s := step_of(hero.world)
+		if _step >= 0 and s == _step + 1 and hero.alive and hero.world.distance_to(_falls[_falls.size() - s]["lip"]) < 7.0:
+			hero.world = main._free_near(_falls[_falls.size() - s]["to"])
+			s = _step
+		if s != _step:
+			_step = s
+			_sort_steps()
+	_follow(dt, H)
+
+
+## Who was after him as he went over: they come over too, the nearest first.
+func _call_after(f: Dictionary) -> void:
+	var L: Array = monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss and not m.held_in and m.state != "sleep" and step_of(m.world) == _step and m.world.distance_to(f["lip"]) < 13.0)
+	L.sort_custom(func(a, b): return a.world.distance_squared_to(f["lip"]) < b.world.distance_squared_to(f["lip"]))
+	for i in mini(L.size(), 30):
+		var m = L[i]
+		var side := Vector2(DOWN.x, -DOWN.y)
+		var u := clampf((m.world - f["lip"]).dot(side), -2.0, 2.0)
+		var lip: Vector2 = f["lip"] + side * u - DOWN * 0.45
+		m.held_in = true
+		_after.append({"who": m, "from": m.world, "lip": lip, "run": m.world.distance_to(lip) / 7.5, "t": -0.3 - 0.1 * i, "to": main._free_near(f["to"] + side * (u * 1.3) + DOWN * randf_range(-0.2, 1.6))})
+
+
+func _follow(dt: float, H: float) -> void:
+	for i in range(_after.size() - 1, -1, -1):
+		var q: Dictionary = _after[i]
+		var m = q["who"]
+		if not is_instance_valid(m) or m.dead:
+			_after.remove_at(i)
+			continue
+		q["t"] += dt
+		var t: float = q["t"]
+		if t < 0.0:
+			continue
+		if t < q["run"]:
+			m.world = (q["from"] as Vector2).lerp(q["lip"], t / q["run"])
+			m.face = DOWN
+			continue
+		var k: float = clampf((t - q["run"]) / 0.5, 0.0, 1.0)
+		m.world = (q["lip"] as Vector2).lerp(q["to"], k)
+		var z: float = at(q["lip"].x, q["lip"].y) + 40.0 * k - (H + 40.0) * k * k
+		m.pop = maxf(0.0, z - at(m.world.x, m.world.y)) / 2.0
+		if k >= 1.0:
+			m.pop = 0.0
+			m.held_in = false
+			m.wake_up()
+			burst(m.world, 7, 80.0)
+			_after.remove_at(i)
+
+
+## The packs on his own step of the bed wait for him as ever; those above and below it sleep.
+func _sort_steps() -> void:
+	for id in _aside:
+		_packs[id] = _aside[id]
+	_aside = {}
+	for id in _packs.keys():
+		var P: Dictionary = _packs[id]
+		if step_of(P["at"]) == _step:
+			continue
+		if P["out"]:
+			# (come over after him, or left behind on a step he has gone from)
+			var L: Array = P["all"].filter(func(m): return is_instance_valid(m) and not m.dead and not m.held_in and step_of(m.world) != _step)
+			if L.is_empty() or L.size() < P["all"].size():
+				continue
+			_rest(P)
+		_aside[id] = P
+		_packs.erase(id)
+
+
+# --- the arches ---
+
+func _overhead(dt: float) -> void:
+	var here := on_screen(hero.world)
+	for a in _arches:
+		var d: float = hero.world.distance_to(a["at"])
+		var path: String = DIR + "a_%d.png" % _arches.find(a)
+		if d < 40.0 and a["node"] == null:
+			ResourceLoader.load_threaded_request(path)
+			a["node"] = false
+		if a["node"] is bool and (d < 24.0 or ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED):
+			var n := Sprite2D.new()
+			n.texture = ResourceLoader.load_threaded_get(path)
+			n.centered = false
+			n.material = a["plain" if plain else "full"]
+			# (its place among what stands is its near foot's)
+			n.position = Vector2(0, a["foot"])
+			n.offset = a["box"].position - n.position
+			stands.add_child(n)
+			a["node"] = n
+		if not a["node"] is Sprite2D:
+			continue
+		if d > 48.0:
+			a["node"].queue_free()
+			a["node"] = null
+			continue
+		var behind: bool = here.y < a["foot"] and a["box"].grow_individual(20, 70, 20, 60).has_point(here)
+		a["open"] = move_toward(a["open"], 1.0 if behind else 0.0, dt / 0.25)
+		a["node"].material.set_shader_parameter("win", Vector3(here.x, here.y - 26.0, a["open"]))
+
+
+## How deep in the night under an arch `p` is (art/canyon_slot.ts nightAt).
+func _night(p: Vector2) -> float:
+	var n := 0.0
+	for a in _arches:
+		var r: Vector2 = p - a["at"]
+		n = maxf(n, (1.0 - smoothstep(2.2, 4.1, absf(r.dot(DOWN) + 0.6))) * (1.0 - smoothstep(a["half"] + 1.0, a["half"] + 4.0, absf(r.dot(Vector2(DOWN.x, -DOWN.y))))))
+	return n
+
+
+# --- the breath before the hall ---
+
+## Whether anyone is after him.
+func hunted() -> bool:
+	return not _after.is_empty() or monsters.list.any(func(m): return is_instance_valid(m) and not m.dead and not m.boss and not m.held_in and m.state != "sleep" and m.world.distance_to(hero.world) < 14.0)
+
+
+## The door's fight behind him and nobody left of it: his flasks are filled, as between a great boss's phases (act1/colossus.gd).
+func _breathe() -> void:
+	if _breathed or not hero.alive:
+		return
+	var d: float = hero.world.distance_to(Vector2(hall.x, hall.y))
+	if d > hall.z + 8.5 or hunted():
+		return
+	_breathed = true
+	var loot = monsters.loot
+	if loot != null and loot.potions < loot.POTIONS:
+		loot.potions = loot.POTIONS
+		loot.say("Flasks refilled", preload("res://scripts/act1/colossus.gd").MSG_LIFE)
 
 
 ## Begun once everyone is on the floor: the packs held where they wait.
@@ -334,6 +586,10 @@ func begin() -> void:
 			m.pop = HANG / 2.0
 		elif _mine[id]["how"] == "wall" and m.kind == "qgolem":
 			m.set_meta("row_hidden", true)
+	if not _falls.is_empty():
+		_step = step_of(hero.world)
+		_sort_steps()
+	_overhead(0.0)
 
 
 # --- each frame ---
@@ -343,14 +599,19 @@ func _process(dt: float) -> void:
 	_grain_mat.set_shader_parameter("now", _t)
 	if hero == null or not is_instance_valid(hero) or monsters == null:
 		return
+	_over(dt)
 	_stream()
+	_overhead(dt)
 	_wait_and_wake(dt)
 	_wait_mine(dt)
 	if not held:
 		_come_nearer(dt)
+		_breathe()
 		_turn(dt)
 	_shine(dt)
 	_wet()
+	if not _falls.is_empty():
+		_lift_loot()
 	for i in _chests:
 		var q: Array = _chests[i]
 		if int(q[0]["state"]) != 0 and q[1].region_rect.position.x == 0.0:
@@ -369,6 +630,9 @@ func _shine(dt: float) -> void:
 	var here: Vector2 = hero.world
 	var now := fmod(_t, 512.0)
 	var near: Array = []
+	var edge_y := INF
+	if hero._cam != null:
+		edge_y = hero._cam.get_screen_center_position().y + get_viewport().get_visible_rect().size.y / hero._cam.zoom.y / 2.0
 	for b in beams:
 		# (out a moment as something passes over it: `wait` till it comes, then `out` seconds of dark)
 		if b["wait"] > 0.0:
@@ -381,12 +645,17 @@ func _shine(dt: float) -> void:
 			var c: float = CREEP * sin(TAU * (_t - 1000.0) / CREEP_FOR + b["seed"]) - CREEP * sin(b["seed"])
 			b["at"] = b["home"] + Vector2(c, -c) * 0.7071 * (0.35 if b["r"] > 2.0 else 1.0)
 		var k := strength(b)
+		# (one whose foot is under the picture's edge does not shine up behind the buttons)
+		var foot := on_screen(b["at"])
+		b["seen"] = 1.0 - 0.85 * smoothstep(edge_y - 10.0, edge_y + 70.0, foot.y)
+		if not b.has("sky"):
+			k *= b["seen"]
 		var d: float = b["at"].distance_to(here)
 		var on := k > 0.01 and d < 27.0
 		if b.has("node"):
 			b["node"].visible = on
 			if on:
-				b["node"].position = Iso.to_screen(b["at"].x, b["at"].y).round()
+				b["node"].position = foot.round()
 				b["node"].material.set_shader_parameter("beam", Vector4(b["at"].x, b["at"].y, b["r"], k))
 				if not plain:
 					b["node"].material.set_shader_parameter("now", now)
@@ -398,17 +667,26 @@ func _shine(dt: float) -> void:
 	for i in near.size():
 		lit.append(near[i][1])
 	for i in MOST:
-		list.append(Vector4(lit[i]["at"].x, lit[i]["at"].y, lit[i]["r"], strength(lit[i])) if i < lit.size() else Vector4.ZERO)
-	if plain:
-		_plain_rock.set_shader_parameter("dark", dark)
-	else:
-		_rock.set_shader_parameter("beam", list)
-		_rock.set_shader_parameter("hero", here)
-		_rock.set_shader_parameter("lamp", lamp)
-		_rock.set_shader_parameter("dark", dark)
-		_rock.set_shader_parameter("climb", climb)
-		_rock.set_shader_parameter("trickle", trickle)
-		_rock.set_shader_parameter("now", now)
+		if i >= lit.size():
+			list.append(Vector4.ZERO)
+			continue
+		# (where it would meet the lowest bed; open sky is told by a width less than nothing)
+		var q: Vector2 = lit[i]["at"] - LEAN * lit[i]["high"]
+		list.append(Vector4(q.x, q.y, -lit[i]["r"] if lit[i].has("sky") else lit[i]["r"], strength(lit[i])))
+	var mats: Array = [_plain_rock if plain else _rock]
+	for a in _arches:
+		if a["node"] is Sprite2D:
+			mats.append(a["plain" if plain else "full"])
+	for m in mats:
+		m.set_shader_parameter("dark", dark)
+		if plain:
+			continue
+		m.set_shader_parameter("beam", list)
+		m.set_shader_parameter("hero", here)
+		m.set_shader_parameter("lamp", lamp)
+		m.set_shader_parameter("climb", climb)
+		m.set_shader_parameter("trickle", trickle)
+		m.set_shader_parameter("now", now)
 	_light(hero, lit, true)
 	for m in monsters.list:
 		if is_instance_valid(m) and not m.dead and m.visible:
@@ -423,6 +701,10 @@ func _light(who, lit: Array, own: bool) -> void:
 		if d < 1.15:
 			k = maxf(k, strength(b) * clampf((1.15 - d) / 0.3, 0.0, 1.0))
 	var dim := Color(1.06, 1.03, 1.06) if own else Color(1.0, 0.94, 1.06).lerp(Color(0.92, 0.9, 1.06), dark)
+	var night := 0.0 if _arches.is_empty() else _night(who.world)
+	if night > 0.0:
+		dim = dim.lerp(Color(0.86, 0.84, 0.98) if own else Color(0.5, 0.42, 0.66), night)
+		k *= 1.0 - night
 	if not own and who.held_in and who.pop > 20.0:
 		dim = Color(0.62, 0.5, 0.72)
 		k = 0.0
@@ -460,7 +742,7 @@ func _wait_mine(dt: float) -> void:
 			_mine.erase(id)
 			continue
 		if P["t"] < 0.0:
-			if h.distance_squared_to(P["at"]) > 900.0:
+			if h.distance_squared_to(P["at"]) > 900.0 or (_step >= 0 and step_of(P["at"]) != _step):
 				continue
 			var near := 99.0
 			for m in L:
@@ -594,7 +876,7 @@ const COMES_AT := 11.9
 
 func _turn(dt: float) -> void:
 	if turn < 0.0:
-		if hero.alive and hero.world.distance_to(Vector2(hall.x, hall.y)) < hall.z - 4.2:
+		if hero.alive and hero.world.distance_to(Vector2(hall.x, hall.y)) < hall.z - 4.2 and not hunted():
 			turn = 0.0
 			_told = 0
 			main.sfx.play("thunder", -8.0)

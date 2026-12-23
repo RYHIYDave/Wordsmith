@@ -88,8 +88,8 @@ static func choose(where: String, base: String, seed: int, kept: String = "") ->
 ## As he comes onto place `where`: its laying for this visit set (pick), and remembered as the last it had. Off a floor, none.
 static func enter(where: String, base: String, seed: int, kept: String = "") -> String:
 	pick = {}
-	# (the open dunes, desert.gd, are dealt as the numbered floors are)
-	if not on or not (where.begins_with("floor") or where == "dunes"):
+	# (the desert's floors, desert.gd and canyon.gd, are dealt as the numbered floors are)
+	if not on or not (where.begins_with("floor") or where in ["dunes", "canyon"]):
 		return base
 	var nm := choose(where, base, seed, kept)
 	pick[where] = nm

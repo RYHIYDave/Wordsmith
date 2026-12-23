@@ -4,6 +4,8 @@
 ##   play     `--trial=10`: a hero as the level select makes him walks and fights it to the hall: how long, how many awake at once
 ##   film     a minute, from the glare to the hall gone dark (with --write-movie)
 ##   cost     its worst screens: draw calls, frame times, and how many of the screen's dots each part touches, whole and plain
+##   layings  a film of this laying's own places, with a horde in them (WS_LAYING=canyon_n1 --newfloor=1, or canyon_n2)
+## Each is of the laying WS_LAYING names (with --newfloor=1), the first where none is named.
 ## The monsters stand in for the canyon's own.
 extends RefCounted
 
@@ -27,6 +29,25 @@ func _is(ok: bool, what: String) -> void:
 ## (right, down) of the hall's middle, as the screen has them, tiles
 func _by_hall(u: float, v: float) -> Vector2:
 	return Vector2(D.hall.x, D.hall.y) + Vector2(u + v, v - u) / sqrt(2.0)
+
+
+## A place as art/canyon_slot.ts's plans have it.
+func _uv(u: float, v: float) -> Vector2:
+	return _by_hall(u - 92.5, v - 59.5)
+
+
+## How far along the way it is nearest to.
+func _s_of(p: Vector2) -> float:
+	var best := 0.0
+	var near := 1e9
+	var s := 0.0
+	while s < float(D.land["way_long"]):
+		var d := _way(s).distance_to(p)
+		if d < near:
+			near = d
+			best = s
+		s += 0.5
+	return best
 
 
 func _pack(how: String, n := 0) -> Dictionary:
@@ -71,6 +92,7 @@ func run(main, hero, d: String) -> void:
 		"rules": await _rules()
 		"play": await _play()
 		"film": await _film()
+		"layings": await _layings()
 		"cost": await _cost()
 		_: await _stills()
 	print("CANYON DONE%s" % ("" if _bad == 0 else ": %d WRONG" % _bad))
@@ -79,6 +101,8 @@ func run(main, hero, d: String) -> void:
 func _at(p: Vector2, secs := 0.8) -> void:
 	h.world = M._free_near(p)
 	h.home = h.world
+	D._step = -1
+	D._drop = {}
 	D._stream(true)
 	await M._wait(secs)
 
@@ -102,6 +126,10 @@ func _stills() -> void:
 	var W: Dictionary = {}
 	for s in [["entrance", 2.0], ["narrow", 34.0], ["bottle", 78.0], ["turn", 122.0], ["bed", 158.0], ["kidney", 190.0], ["lanes", 252.0], ["long_room", 283.0], ["door", 311.0]]:
 		W[s[0]] = _way(s[1])
+	if D._falls.size() > 0:
+		W = {"entrance": _way(2.0), "lip": _uv(-2.5, -18.6), "falls1": _uv(1.2, -8.6), "ring": _uv(30, -1.2), "falls2": _uv(57.4, 20.4), "bed": _uv(14.6, 24.6), "slot": _uv(37, -23), "falls3": _uv(4.2, 47.6), "lanes": _uv(34, 51.6)}
+	elif D._arches.size() > 0:
+		W = {"entrance": _way(2.0), "arch1_behind": _uv(65.6, -4), "arch1": _uv(66, 1.4), "yard1": _uv(64.6, 11), "ring": _uv(31, 7.6), "arch2": _uv(-6, 28), "yard2": _uv(-4.6, 38), "bed": _uv(32, 36.4), "arch3": _uv(43.2, 47), "blocks": _uv(43.6, 58)}
 	W["hall_sun"] = _by_hall(-1.7, -0.5)
 	W["hall_rain"] = _by_hall(-1.7, -0.5)
 	W["spirit"] = _by_hall(-6.0, 4.1)
@@ -148,6 +176,10 @@ func _rules() -> void:
 			if not seen.has(n) and M.map.walkable(n.x, n.y):
 				seen[n] = true
 				todo.append(n)
+		for f in D._falls:
+			if (Vector2(c) + Vector2(0.5, 0.5)).distance_to(f["lip"]) < 2.2 and not seen.has(Vector2i(f["to"].floor())):
+				seen[Vector2i(f["to"].floor())] = true
+				todo.append(Vector2i(f["to"].floor()))
 	var floors := 0
 	for i in M.map.w * M.map.h:
 		if M.map.walkable(i % M.map.w, i / M.map.w):
@@ -170,6 +202,9 @@ func _rules() -> void:
 	var s := 14.0
 	while s < float(D.land["way_long"]) - 8.0:
 		var p := _way(s)
+		if D._falls.any(func(f): return p.distance_to(f["lip"]) < 3.5):
+			s += 0.5
+			continue
 		var side := (_way(s + 0.8) - _way(s - 0.8)).normalized().orthogonal()
 		var wide := 0.0
 		for q in [side, -side]:
@@ -182,6 +217,14 @@ func _rules() -> void:
 			where = p
 		s += 0.5
 	_is(least >= 4.0, "the narrowest lane %.1f tiles, at %s" % [least, where.round()])
+	# the breath: nobody waits by the hall
+	var nearest := 99.0
+	for m in M._monsters.list:
+		if not m.boss:
+			nearest = minf(nearest, m.world.distance_to(Vector2(D.hall.x, D.hall.y)))
+	_is(nearest > 16.0, "the nearest who waits is %.1f tiles from the hall's middle" % nearest)
+	await _falls()
+	await _arches()
 	# bats
 	var B := _pack("hang")
 	_is(not B.is_empty() and B["all"].all(func(m): return m.held_in and m.pop > 60.0), "the bats hang")
@@ -192,6 +235,8 @@ func _rules() -> void:
 	_is(B["all"].all(func(m): return not is_instance_valid(m) or (not m.held_in and m.pop == 0.0)), "and are down on him in two seconds")
 	# something passes over
 	var P := _pack("shadow", 1)
+	if P.is_empty():
+		P = _pack("shadow")
 	await _at(P["at"] + Vector2(-9, 9), 0.1)
 	var low := 1.0
 	var held := true
@@ -215,8 +260,15 @@ func _rules() -> void:
 	_is(g.visible and not g.held_in and g.modulate.a == 1.0 and g.pop == 0.0, "and stands clear of it")
 	# the shafts on whoever walks
 	_is(D._t > 0.0 and D.beams[0]["at"] != D.beams[0]["home"], "the shafts creep")
-	# the turn
+	# the breath
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and not m.held_in and m.state != "sleep":
+			m.held_in = true
 	D.held = false
+	M.loot.potions = 0
+	await _at(_by_hall(-14.0, -2.0), 0.5)
+	_is(M.loot.potions == M.loot.POTIONS and D.turn < 0.0, "past the door's fight his flasks are filled")
+	# the turn
 	var got := [false]
 	D.flood_comes.connect(func(): got[0] = true)
 	await _at(_by_hall(0, 0.4), 2.4)
@@ -224,6 +276,53 @@ func _rules() -> void:
 	_is(D.turn > 0.0 and last["lit"] == 1.0, "he steps in: the hall's own shaft stands while the others go out")
 	await M._wait(11.0)
 	_is(D.dark == 1.0 and D.climb == 1.0 and last["lit"] == 0.0 and got[0], "every shaft out, rain, the runnels up, and the flood is called")
+
+
+## Over each lip, those after him over behind him; and no way back up.
+func _falls() -> void:
+	for i in D._falls.size():
+		var f: Dictionary = D._falls[i]
+		var high: float = D.at(f["lip"].x - 1.4, f["lip"].y - 1.4)
+		await _at(f["lip"] - D.DOWN * 1.6, 0.3)
+		var was: int = D._step
+		# (three of the packs below him, set down behind him and woken)
+		var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.kind == "dagger" and m.held_in).slice(0, 3)
+		for k in 3:
+			L[k].world = M._free_near(f["lip"] - D.DOWN * (4.0 + k))
+			L[k].held_in = false
+			L[k].wake_up()
+		var top := 0.0
+		for n in 26:
+			_push(D.DOWN)
+			await M.get_tree().process_frame
+			top = maxf(top, h.fling_lift)
+			if n == 14:
+				await M._snap_plain(dir + "/fall_%d.png" % (i + 1))
+		_push(Vector2.ZERO)
+		await M._wait(0.3)
+		_is(D._step == was - 1 and h.fling_lift == 0.0 and top > 30.0 and high > D.at(h.world.x, h.world.y) + 80.0, "fall %d: he is down it, one step of the bed lower" % (i + 1))
+		await M._wait(2.2)
+		_is(L.all(func(m): return is_instance_valid(m) and D.step_of(m.world) == was - 1 and not m.held_in and M.map.fits(m.world.x, m.world.y, 0.3)), "fall %d: and those after him are down it too" % (i + 1))
+		for m in L:
+			if not is_instance_valid(m) or D.step_of(m.world) != was - 1 or m.held_in:
+				print("CANYON   %s" % ("gone" if not is_instance_valid(m) else "%s at %s, step %d, held %s, dead %s" % [m.name, m.world, D.step_of(m.world), m.held_in, m.dead]))
+		h.world = M._free_near(f["to"])
+		for n in 40:
+			_push(-D.DOWN)
+			await M.get_tree().process_frame
+		_push(Vector2.ZERO)
+		_is(D._step == was - 1, "fall %d: no way back up" % (i + 1))
+		for m in L:
+			m.held_in = true
+
+
+## Each arch: clear round him under it, whole again behind him; and it is night there.
+func _arches() -> void:
+	for a in D._arches:
+		await _at(a["at"], 0.8)
+		_is(a["node"] is Sprite2D and a["open"] == 1.0 and D._night(h.world) > 0.9, "the arch at %s: clear round him, and night under it" % a["at"].round())
+		await _at(a["at"] + D.DOWN * 8.0, 0.8)
+		_is(a["node"] is Sprite2D and a["open"] == 0.0 and D._night(h.world) == 0.0, "and whole once he is in the yard")
 
 
 # --- walked and fought ---
@@ -280,7 +379,10 @@ func _play() -> void:
 			go = Vector2.ZERO if close else target.world - h.world
 			if close:
 				h._turn((target.world - h.world).normalized())
-		if go.length() > 0.1:
+		var over: bool = D._falls.any(func(f): return h.world.distance_to(f["lip"]) < 2.4 and (h.world - f["lip"]).dot(D.DOWN) < 0.3)
+		if over and target == null:
+			_push(D.DOWN)
+		elif go.length() > 0.1:
 			var w := go.normalized()
 			for a in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6]:
 				var v := w.rotated(a)
@@ -383,6 +485,67 @@ func _film() -> void:
 		var go: Vector2 = _by_hall(-1.0, 0.6) - h.world
 		_push(go if go.length() > 0.4 else Vector2.ZERO)
 	_push(Vector2.ZERO)
+
+
+## From `s0` to `s1` along the way at his run, striking as he goes, for at most `secs`; `stay`: how much of the time he stands to fight.
+func _run(s0: float, secs: float, stay: float, at_end := Vector2.INF) -> void:
+	D._step = -1
+	h.world = M._free_near(_way(s0))
+	h.home = h.world
+	D._stream(true)
+	M._curtain.color.a = 1.0
+	M.create_tween().tween_property(M._curtain, "color:a", 0.0, 0.3)
+	var s := s0 + 1.0
+	var t := 0.0
+	while t < secs:
+		await M.get_tree().process_frame
+		if M._inv != null and M._inv.visible:
+			M._inv.toggle()
+		t += M.get_process_delta_time()
+		if t > secs - 0.25:
+			M._curtain.color.a = minf(1.0, (t - secs + 0.25) / 0.25)
+		var target = null
+		var best := 3.4
+		for m in M._monsters.list:
+			if is_instance_valid(m) and not m.dead and not m.held_in and m.world.distance_to(h.world) < best:
+				best = m.world.distance_to(h.world)
+				target = m
+		var p := _way(s)
+		while p.distance_to(h.world) < 2.2 and s < float(D.land["way_long"]):
+			s += 0.3
+			p = _way(s)
+		var there: bool = at_end != Vector2.INF and h.world.distance_to(at_end) < 1.6
+		var close: bool = target != null and best < 1.9 + float(target.r)
+		h.auto_attack = close
+		h.auto_whirl = close and fmod(t, 3.0) < 1.6
+		if D._falls.any(func(f): return h.world.distance_to(f["lip"]) < 2.4 and (h.world - f["lip"]).dot(D.DOWN) < 0.3):
+			_push(D.DOWN)
+		elif there or (close and fmod(t, 2.0) < 2.0 * stay):
+			if target != null:
+				h._turn((target.world - h.world).normalized())
+			_push(Vector2.ZERO)
+			at_end = h.world if there else at_end
+		else:
+			_push(p - h.world)
+	h.auto_attack = false
+	h.auto_whirl = false
+	_push(Vector2.ZERO)
+
+
+func _layings() -> void:
+	h.unhurt = true
+	M.loot.msgs.clear()
+	M._hud.floor_card = {}
+	if D._falls.size() > 0:
+		await _run(_s_of(_uv(3.5, -30.5)), 11.5, 0.3, _uv(1.4, -8.0))
+		D.gone = 0.4
+		await _run(_s_of(_uv(59, 2.5)), 9.0, 0.4)
+		await _run(_s_of(_uv(5, 28)), 8.0, 0.35)
+	else:
+		await _run(_s_of(_uv(61, -10.8)), 10.0, 0.2)
+		D.gone = 0.5
+		await _run(_s_of(_uv(-4, 19.6)), 7.5, 0.35)
+		await _run(_s_of(_uv(42, 40.4)), 12.0, 0.45, _uv(43.6, 57.6))
 
 
 # --- what it costs ---
