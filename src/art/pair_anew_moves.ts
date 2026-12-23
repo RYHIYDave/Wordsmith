@@ -53,15 +53,17 @@ const whips = (P: SaPose, k: number, u: number): void => { P.ants = P.ants.map((
 /** Its feet as its body goes `dx` (lengths, its own way): each steps after it, a set of four at a time, `up` off the floor while they do. */
 const steps = (P: SaPose, dx: number, up: number, wide = 1): void => { P.feet = SA_FEET.map((f, i): V3 => [f[0] + dx * (((i >> 1) + i) % 2 ? 1 : 0.75), f[1] * wide, Math.max(0, up * (((i >> 1) + i) % 2 ? 1 : 0.55))]); };
 
+/** How much farther a step takes them than it did: they walk three tiles a second (godot/scripts/pair_anew.gd WALK) and take their time over it. */
+export const STRIDE = { sa: 2, ql: 1.5 } as const;
 function saWalk(t: number): SaPose {
   const ph = (t / SR_WALK.period) % 1, a = Math.PI * 2 * ph, P = { ...saStand(((t / SR_WALK.period) % 1) * SR_STAND.period) };
   // A WAVE from its last legs to its first, the two sides half a round apart
-  const half = (SR_PACE * T3 * SR_WALK.period) / 4;
+  const half = (SR_PACE * STRIDE.sa * T3 * SR_WALK.period) / 4;
   P.feet = SA_FEET.map((r, i): V3 => { const u = (ph + (3 - (i >> 1)) * 0.25 * -1 + (i % 2 ? 0.5 : 0) + 2) % 1; if (u < 0.5) return [r[0] + half * (1 - 4 * u), r[1], 0]; const v = (u - 0.5) * 2; return [r[0] + half * (-1 + 2 * sm(v)), r[1] * (1 + 0.06 * Math.sin(Math.PI * v)), 9 * Math.sin(Math.PI * v)]; });
   P.knee = P.feet.map((f) => 10 + 0.7 * f[2]);
-  P.z = SR_BODY_Z + 1.4 * Math.sin(2 * a); P.yaw = 4 * Math.sin(a); P.roll = 4 * Math.sin(a + 0.6); P.pitch = 1.6 * Math.sin(2 * a + 1);
-  P.abd = REST.map((d, i) => d + 5 * Math.sin(2 * a - i * 0.7) * (i / 5));
-  P.hands = [[HAND[0] + 5 * Math.sin(a), HAND[1] + 2, HAND[2] + 4 * Math.sin(a + 0.5)], [HAND[0] - 5 * Math.sin(a), -HAND[1] - 2, HAND[2] - 4 * Math.sin(a + 0.5)]];
+  P.z = SR_BODY_Z + 1.4 * Math.sin(2 * a); P.yaw = 2 * Math.sin(a); P.roll = 2 * Math.sin(a + 0.6); P.pitch = 0.8 * Math.sin(2 * a + 1);
+  P.abd = REST.map((d, i) => d + 2.5 * Math.sin(a - i * 0.5) * (i / 5));
+  P.hands = [[HAND[0] + 2 * Math.sin(a), HAND[1] + 2, HAND[2] + 1.6 * Math.sin(a + 0.5)], [HAND[0] - 2 * Math.sin(a), -HAND[1] - 2, HAND[2] - 1.6 * Math.sin(a + 0.5)]];
   P.open = [0.18 + 0.1 * Math.sin(a), 0.18 - 0.1 * Math.sin(a)];
   return P;
 }
@@ -186,7 +188,7 @@ function saDie(t: number): SaPose {
 }
 export const SA_MOVES: Record<string, Move & { pose: (t: number) => SaPose }> = {
   idle: { n: SR_STAND.frames, fps: SR_STAND.fps, loop: SR_STAND.period, pose: saStand },
-  walk: { n: SR_WALK.frames, fps: SR_WALK.fps, loop: SR_WALK.period, pose: saWalk, carried: () => SR_PACE * T3 },
+  walk: { n: SR_WALK.frames, fps: SR_WALK.fps, loop: SR_WALK.period, pose: saWalk, carried: () => SR_PACE * STRIDE.sa * T3 },
   attack: { n: 31, fps: 30, pose: saSnap, fine: [[0.34, 0.6]] },
   die: { n: 97, fps: 30, pose: saDie, fine: [[0.3, 0.7]] },
   reel: { n: 17, fps: 30, pose: saReel },
@@ -260,14 +262,14 @@ function qaStand(t: number): QaPose {
   return onOne(P, 1);
 }
 function qaWalk(t: number): QaPose {
-  const W = Q.QL_WALK, ph = (t / W.period) % 1, a = Math.PI * 2 * ph, P = qaFresh(), half = (Q.QL_PACE * T3 * W.period) / 4;
+  const W = Q.QL_WALK, ph = (t / W.period) % 1, a = Math.PI * 2 * ph, P = qaFresh(), half = (Q.QL_PACE * STRIDE.ql * T3 * W.period) / 4;
   // IT WADES: one leg lifted, folded, held, and set down without a sound
   const foot = (k: number, u: number): V3 => { const r = FEET0[k]; if (u < 0.5) return [r[0] + half * (1 - 4 * u), r[1], 0]; const v = (u - 0.5) * 2; return [r[0] + half * (-1 + 2 * sm(clamp(v * 1.1))) - 6 * Math.sin(Math.PI * clamp(v * 1.3)), r[1], 25 * Math.sin(Math.PI * clamp(v)) ** 0.7]; };
   P.feet = [foot(0, ph), foot(1, (ph + 0.5) % 1)];
   P.ankle = [1 + 1.6 * clamp(P.feet[0][2] / 25), 1 + 1.6 * clamp(P.feet[1][2] / 25)];
-  P.z = BZ + 1.8 * Math.cos(2 * a); P.roll = 4 * Math.sin(a); P.yaw = 3 * Math.sin(a); P.pitch = 2 * Math.sin(2 * a);
+  P.z = BZ - 2.4 + 1.8 * Math.cos(2 * a); P.roll = 2.4 * Math.sin(a); P.yaw = 2 * Math.sin(a); P.pitch = 1.4 * Math.sin(2 * a);
   // (its head stays where it is in the air while it goes under it, then is thrust on)
-  const hp = (ph * 2) % 1, held = hp < 0.72 ? hp / 0.72 : 1 - (hp - 0.72) / 0.28, step = (Q.QL_PACE * T3 * W.period) / 2;
+  const hp = (ph * 2) % 1, held = hp < 0.72 ? hp / 0.72 : 1 - (hp - 0.72) / 0.28, step = (Q.QL_PACE * T3 * W.period) / 2 * 0.8;
   headStill(P, [26 - step * 0.62 * sm(held) + 4, 0, BZ + NECK_REST[5][2] - 2]);
   P.headPitch = 9;
   return P;
@@ -414,7 +416,7 @@ function qaDie(t: number): QaPose {
 }
 export const QA_MOVES: Record<string, Move & { pose: (t: number) => QaPose }> = {
   idle: { n: Q.QL_STAND.frames, fps: Q.QL_STAND.fps, loop: Q.QL_STAND.period, pose: qaStand },
-  walk: { n: Q.QL_WALK.frames, fps: Q.QL_WALK.fps, loop: Q.QL_WALK.period, pose: qaWalk, carried: () => Q.QL_PACE * T3 },
+  walk: { n: Q.QL_WALK.frames, fps: Q.QL_WALK.fps, loop: Q.QL_WALK.period, pose: qaWalk, carried: () => Q.QL_PACE * STRIDE.ql * T3 },
   attack: { n: 40, fps: 30, pose: stood(qaStab, Q.QL_STAB.long), fine: [[0.44, 0.68], [0.8, 0.96]] },
   die: { n: 103, fps: 30, pose: stood(qaDie, 9, true, false) },
   reel: { n: 16, fps: 30, pose: stood(qaReel, Q.QL_REEL.long) },

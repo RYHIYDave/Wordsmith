@@ -69,6 +69,11 @@ var _struck := INF
 
 # --- what each kind gives (Act1Rules) ---
 
+## (an act that one sounds in a way of his own: he has done it)
+func own_sound(_m, _id: String) -> bool:
+	return false
+
+
 ## Its gait: {pace, cycle, setOff, halt, stopAt, slack, trueBack}.
 func gait() -> Dictionary:
 	return {}
@@ -287,7 +292,9 @@ func start_act(m, A: Array, i: int, hero) -> void:
 	var named: String = str(a["id"]).replace(":", "_")
 	m.mgr.used[named] = m.mgr.used.get(named, 0) + 1
 	# (a silent boss's act: the sound of what he does, sound_families.ts ACT_SOUND; else its attack, by its family: game.ts atkSound)
-	if ACT_SOUND.has(a["id"]):
+	if own_sound(m, a["id"]):
+		pass
+	elif ACT_SOUND.has(a["id"]):
 		m.mgr.voice(ACT_SOUND[a["id"]], 0.3, linear_to_db(0.9))
 	elif ATK.has(m.kind):
 		m.mgr.voice(ATK[m.kind], 0.25, linear_to_db(0.9 if m.boss else 0.6))

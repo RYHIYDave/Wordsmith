@@ -55,7 +55,20 @@ const I_SWOOP := 6
 
 
 func gait() -> Dictionary:
-	return GAIT
+	return Pair.gait("quill", GAIT)
+
+
+## (painted anew it is a needle, no nib on paper)
+func own_sound(m, id: String) -> bool:
+	if not Pair.PAIR_ANEW or not id in ["quill:stab", "quill:lines", "quill:write"]:
+		return false
+	Pair.needle(m.mgr.sfx)
+	return true
+
+
+## (painted anew only the place struck goes light: pair_anew.gd)
+func flash_k(_m) -> float:
+	return 0.0 if Pair.PAIR_ANEW else 1.0
 
 
 func acts() -> Array:

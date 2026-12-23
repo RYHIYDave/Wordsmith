@@ -66,7 +66,12 @@ const I_STRIP := 3
 
 
 func gait() -> Dictionary:
-	return GAIT
+	return Pair.gait("scraper", GAIT)
+
+
+## (painted anew only the place struck goes light: pair_anew.gd)
+func flash_k(_m) -> float:
+	return 0.0 if Pair.PAIR_ANEW else 1.0
 
 
 func acts() -> Array:

@@ -45,10 +45,53 @@ static func top(sprite: CanvasItem, name := "") -> float:
 	return float(sprite.get_meta("top", TOP.get(name, 34.0)))
 
 
+## STRUCK: it goes light where the blade lands and there alone (a ball of `flash_r` dots, less than a third of it), two pictures long; never all of it.
+const FLASH_FOR := 2.0 / 30.0
+const FLASH_R := {"scraper_anew": 24.0, "quill_anew": 17.0}
+const INK := """
+uniform sampler2D ink : filter_nearest, repeat_disable;
+uniform vec2 flash_at = vec2(0.0);
+uniform float flash_r = 0.0;
+void fragment() {
+	if (cut_off(world)) {
+		discard;
+	}
+	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * tint;
+	vec2 d = floor(world - flash_at);
+	float a = atan(d.y, d.x);
+	if (flash_r > 0.0 && length(d) < flash_r * (0.78 + 0.22 * sin(a * 7.0))) c.rgb = mix(c.rgb, vec3(1.0, 0.96, 0.84), 0.72);
+	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
+}
+"""
+## How fast they walk, tiles a second (2.2 as painted today); and how much farther a step takes them (src/art/pair_anew_moves.ts STRIDE).
+const WALK := 3.0
+const WALKED := 2.2
+const STRIDE := {"scraper": 2.0, "quill": 1.5}
+
+
+static func gait(kind: String, old: Dictionary) -> Dictionary:
+	if not PAIR_ANEW:
+		return old
+	if not _gaits.has(kind):
+		_gaits[kind] = old.duplicate()
+		_gaits[kind]["pace"] = float(old["pace"]) * float(STRIDE[kind])
+	return _gaits[kind]
+
+
+static var _gaits := {}
+
+
+## The needle, where the nib scratched: steel on stone, high and short.
+static func needle(sfx, db := 0.0, pitch := 1.0) -> void:
+	sfx.play("atkShield", db - 7.0)
+	if sfx.last_player != null:
+		sfx.last_player.pitch_scale = 2.1 * pitch
+
+
 static func ink(name: String) -> ShaderMaterial:
 	if not _inks.has(name):
 		_inks[name] = load("%s%s_ink.png" % [DIR, name])
-	return All.ink(_inks[name])
+	return All.ink(_inks[name], INK)
 
 
 static func shows(m, list: String, _i: int) -> void:
@@ -62,11 +105,24 @@ static func shows(m, list: String, _i: int) -> void:
 		s.set_meta("ink_of", name)
 	if mine:
 		_meets(m, s)
+		_flashes(m, s, name)
 	if m.kind == "quill":
 		_cast(m, s, mine)
 	if not mine and s.has_meta("ink_of"):
 		s.material = null
 		s.remove_meta("ink_of")
+
+
+static func _flashes(m, s: Sprite2D, name: String) -> void:
+	var on: bool = m.struck_t < FLASH_FOR and not m.dead and m.mgr != null and m.mgr.hero != null
+	if on or s.get_meta("flashed", false):
+		s.material.set_shader_parameter("flash_r", float(FLASH_R[name]) if on else 0.0)
+		s.set_meta("flashed", on)
+	if on:
+		# (on the side of it he stands on, as high as his arm)
+		var way: Vector2 = m.mgr.hero.world - m.world
+		var at: Vector2 = Iso.to_screen(way.x, way.y).limit_length(26.0 if m.kind == "scraper" else 12.0)
+		s.material.set_shader_parameter("flash_at", (m.to_global(at + Vector2(0.0, -17.0 if m.kind == "scraper" else -34.0))).round())
 
 
 ## THE BLOW GOES WHERE ITS MARK LIES. Each is painted from eight sides and strikes any way: seen between two of them, its shears shut up to a tile and
@@ -154,6 +210,9 @@ static func _cast(m, s: Sprite2D, mine: bool) -> void:
 ## What each may show next, held while he is near (monsters.gd): its stand and walk from the side it is seen from and the two beside it; its moves from
 ## the side it is seen from, those with a wait on them only as the wait runs out; its death once it is low.
 static func hold(m) -> void:
+	if not m.has_meta("walks"):
+		m.set_meta("walks", true)
+		m.speed *= WALK / WALKED
 	m.art.keep_ms = KEEP_MS
 	var here: int = m.art.side_of(m.face.x, m.face.y)[0]
 	if m.h2 == null:
