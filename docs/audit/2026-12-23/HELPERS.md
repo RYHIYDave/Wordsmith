@@ -378,3 +378,14 @@ The owner, of the Princess's shirts of nettles: "Whatever this fairy tale is wit
 - Nobody who plays has read the book. A move, a thing in a hand, a figure that must be explained by a tale is out, however pretty it is drawn. What stays is what one SEES: swans, a horse, a great bell, a long needle.
 - The test for every move and for every entrance: tell it in one sentence to somebody who knows neither the tale nor the game ("she throws her swans at you, and they fly back to her"). If the sentence needs "because in the story", the move goes.
 - One idea carries a fight, and it is one a child sees: the flock is her spear, her shield and her wings.
+
+## 18. A MONSTER IS NOT A MAN; AND A YES TO A PICTURE IS NO YES TO THE THING IN MOTION (23 Dec, evening)
+
+The owner, of the swamp eye's new standing body, once he saw it fight: "I hate the standing body ... He should not be humanoid in any way", and: "I like how I made him, the mouth that opens and the tongue with the eye. You just did a bad job
+reimagining the fight."
+
+- WHAT MAKES A MONSTER A MAN: a trunk that stands upright, shoulders, two limbs that hang at its sides alike (hands on the hips), a head on top, a belly in front, and that it stands there and waits. Draw it black at 100 dots: if one can see a
+  person, it goes back. Limbs come from anywhere, uneven in number and height, each busy with something else.
+- IT DOES NOT STAND THERE between its moves: it lies, dives, coils, circles, chews, looks.
+- WHERE HE HAS DRAWN A CREATURE HIMSELF (docs/ref/), its idea stays. New are paint, movement, size and what it does.
+- OLD MOVES IN A NEW BODY ARE NO NEW FIGHT. A fight is thought anew from one idea that a child sees ("he eats the floor you stand on"), and drawn first.
