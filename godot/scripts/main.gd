@@ -1569,7 +1569,7 @@ func _ready() -> void:
 	# (one size on the glass for every line said in an entrance: `--lineonesize=0` for a run without: boss_cine.gd LINE_ONE_SIZE)
 	if _arg("lineonesize") != "":
 		preload("res://scripts/boss_cine.gd").LINE_ONE_SIZE = _arg("lineonesize") == "1"
-	# (his life bar and his thumb's mark put away in every entrance, off: `--herobaroff=1`: boss_cine.gd HERO_BAR_OFF)
+	# (his life bar and his thumb's mark put away in every entrance, ON: `--herobaroff=0` for a run with them: boss_cine.gd HERO_BAR_OFF)
 	if _arg("herobaroff") != "":
 		preload("res://scripts/boss_cine.gd").HERO_BAR_OFF = _arg("herobaroff") == "1"
 	# (THE FLESHMANCER'S ENTRANCE, ON since 24 Dec 2026: `--fleshintro=0` sets it off for a run: boss_cines/fleshmancer.gd FLESH_INTRO)
@@ -2465,6 +2465,17 @@ func _armed() -> void:
 		loot.all_for_him()
 
 
+## WHAT A PLACE LEAVES BEHIND IS LET GO OF WITH IT: what the bosses' own scripts keep between frames, not in the place itself, and so not
+## gone with it: the Censor's ink (each of its marks holds his whole figure, 663 MB: act2/censor.gd pool), the Colossus's pictures, those
+## asked for and not yet come too (act1/colossus_art.gd), the Unfinished's and the Warped Wordsmith's sheets of pieces.
+func _leave_nothing() -> void:
+	preload("res://scripts/act2/censor.gd").pool = {}
+	preload("res://scripts/act1/colossus_art.gd").let_go_all()
+	preload("res://scripts/act1/colossus_draw.gd").forget()
+	preload("res://scripts/act1/unfinished_marks.gd").forget()
+	preload("res://scripts/act3/ws_paint.gd").forget()
+
+
 ## Lay a place out, and set him down in it: `arrive` says where (the town's start, the foot of floor 1's gate, the top of
 ## the town's stairs).
 func _build(where: String, arrive: String) -> void:
@@ -2482,6 +2493,7 @@ func _build(where: String, arrive: String) -> void:
 		hero.get_parent().remove_child(hero)
 	if _place != null:
 		_place.free()
+	_leave_nothing()
 	# (THE SKILL TREES: Unbreakable once in each dungeon: game.ts enterDungeon, from his town or the camp into a floor)
 	if is_home(place) and not is_home(where):
 		hero.unbroken = false
@@ -5163,6 +5175,27 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_barrierlook.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (WHAT THE GAME HOLDS IN PICTURES, PLACE BY PLACE: --only=memheld; the engine's count held against the process's: memtruth; check_memory.gd)
+	if _arg("only") == "memheld":
+		await preload("res://scripts/check_memory.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "memleft":
+		await preload("res://scripts/check_memory.gd").new().left(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "memforms":
+		await preload("res://scripts/check_memory.gd").new().forms(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "memtruth":
+		await preload("res://scripts/check_memory.gd").new().truth(self, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "memformats":
+		await preload("res://scripts/check_memory.gd").new().formats(self, dir)
+		get_tree().quit()
+		return
 	# (WHAT A FLOOR'S FRAME COSTS, PART BY PART: --only=floorcost, check_floor_cost.gd)
 	if _arg("only") == "floorcost":
 		await preload("res://scripts/check_floor_cost.gd").new().run(self, hero, dir)
@@ -6488,6 +6521,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE KNIGHT ASLEEP IN THE KNIGHT-CAPTAIN: --only=captainknight, check_captain_knight.gd)
 	if _arg("only") == "captainknight":
 		await preload("res://scripts/check_captain_knight.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (PICTURES CUT OFF AT THEIR OWN EDGE, as the phone shows them: --only=cutpictures --bosskind=<kind>, check_cut_pictures.gd)
+	if _arg("only") == "cutpictures":
+		await preload("res://scripts/check_cut_pictures.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "boss":

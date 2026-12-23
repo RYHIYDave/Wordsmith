@@ -14,8 +14,8 @@ extends Node
 static var BOSS_INTROS := true
 ## HIS BAR AND HIS THUMB'S MARK PUT AWAY, in every entrance (the Unfinished's opening too): the life bar over the hero's head (hero.gd
 ## bar_off) while the black bars are on, as the monsters' are; the mark of the thumb on the screen, and the guide's ghost of a gesture
-## (touch.gd _draw_screen), while the scene holds him; the thumb itself is read as ever. The one way it is done: no scene has a key of its own for it. OFF: `--herobaroff=1` for a run (main.gd).
-static var HERO_BAR_OFF := false
+## (touch.gd _draw_screen), while the scene holds him; the thumb itself is read as ever. The one way it is done: no scene has a key of its own for it. The bar is back in the fight's first frame. ON; `--herobaroff=0` for a run (main.gd).
+static var HERO_BAR_OFF := true
 
 ## ONE SIZE FOR THE SPOKEN LINE on the glass, in every entrance, whatever its camera does (monster.gd say_big): as big as the game's own
 ## lines would be with the camera LINE_BIG times as close as in the fight (whole dots: 4 to one of the letters' own). `--lineonesize=0` for
@@ -745,7 +745,7 @@ func _process(dt: float) -> void:
 	var V: Vector2 = get_viewport().get_visible_rect().size
 	_bars_at(roundf(V.y * BARS * _k), V)
 	if HERO_BAR_OFF and is_instance_valid(hero):
-		hero.bar_off = _k >= 0.05
+		hero.bar_off = hero.scene_on and _k >= 0.05
 	if main != null:
 		# (the screen's writing put away while the framing holds, his name alone drawn: hud.gd card_only)
 		if main._hud != null:
