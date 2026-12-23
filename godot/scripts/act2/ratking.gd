@@ -21,17 +21,50 @@
 extends "res://scripts/act1/act1.gd"
 
 const FloorMap := preload("res://scripts/floor_map.gd")
-const GAIT := {"pace": 1.2, "cycle": 0.25, "setOff": 0.0, "halt": 0.0, "stopAt": 1.9, "slack": 0.5, "trueBack": true}
+const Ink := preload("res://scripts/act2/ratking_ink.gd")
+const Rats := preload("res://scripts/act2/ratking_rats.gd")
+## THE GIANT (the owner's word on the film of his entrance, 22 Dec 2026: “It’s very cool but it makes the actual boss look inadequate
+## lol”): the King his entrance ends with, one enormous rat made of three hundred, fights his fight: the same moves, clocks, warnings,
+## life and harm; his body, what he strikes and how near he comes fitted to one another (FIT). His pictures act2/ratking_ink.gd, what goes
+## with him act2/ratking_rats.gd. OFF: `--ratkinggiant=1` (main.gd). Set before his floor is made.
+static var RATKING_GIANT := false:
+	set(on):
+		RATKING_GIANT = on
+		_fit(on)
+## (what the giant's body changes, tiles, degrees: today's kept in WAS)
+const FIT := {"GAIT": {"stopAt": 3.6, "cycle": 0.25}, "BITE9": {"near": 1.6, "reach": 5.1, "arc": 68.0}, "ROLL9": {"half": 1.4, "endR": 2.6},
+	"UNKNOT9": {"ring": 4.3}, "WORDS": {"from": 2.7, "rise": 25.0}, "UNKNOT": {"near": 3.4, "far": 5.4, "apart": 5.0, "room": 1.5},
+	"far": [4.8, 12.0, 0.0, 9.0], "near": [0.0, 3.2, 3.4, 0.0], "r": 1.9}
+## (HARDER BY WHAT HE DOES, not by more life: under two thirds of it a bite is followed by another at once, he turned on the hero afresh;
+## under a third his roll comes back)
+const AGAIN := {"bite": 0.66, "roll": 0.34}
+static var _was := {}
+## (how hard each lands: the hold, the kick, how far whoever it strikes is thrown, in shares of a heavy blow's step)
+const LANDS := {"hold": 0.1, "kick": 7.0, "throw": 1.5}
+
+
+static func _fit(on: bool) -> void:
+	var T := {"GAIT": GAIT, "BITE9": BITE9, "ROLL9": ROLL9, "UNKNOT9": UNKNOT9, "WORDS": WORDS, "UNKNOT": UNKNOT}
+	if _was.is_empty():
+		for k in T:
+			_was[k] = (T[k] as Dictionary).duplicate()
+	for k in T:
+		for q in FIT[k]:
+			T[k][q] = FIT[k][q] if on else _was[k][q]
+	_acts9 = []
+
+
+static var GAIT := {"pace": 1.2, "cycle": 0.25, "setOff": 0.0, "halt": 0.0, "stopAt": 1.9, "slack": 0.5, "trueBack": true}
 ## (art/ratking_action.ts BITE9, ROLL9, WORDS9, UNKNOT9; their hits)
-const BITE9 := {"mark": 3.0 / 30.0, "rear": 12.0 / 30.0, "hit": 29.0 / 30.0, "long": 66.0 / 30.0, "near": 0.6, "reach": 3.4, "arc": 130.0}
-const ROLL9 := {"mark": 3.0 / 30.0, "curl": 15.0 / 30.0, "rocked": 24.0 / 30.0, "hit": 41.0 / 30.0, "strike": [39.0 / 30.0, 41.0 / 30.0], "back": 0.5, "burst": 2.2,
+static var BITE9 := {"mark": 3.0 / 30.0, "rear": 12.0 / 30.0, "hit": 29.0 / 30.0, "long": 66.0 / 30.0, "near": 0.6, "reach": 3.4, "arc": 130.0}
+static var ROLL9 := {"mark": 3.0 / 30.0, "curl": 15.0 / 30.0, "rocked": 24.0 / 30.0, "hit": 41.0 / 30.0, "strike": [39.0 / 30.0, 41.0 / 30.0], "back": 0.5, "burst": 2.2,
 	"pace": 13.0, "brake": 60.0 / 30.0, "stop": 66.0 / 30.0, "long": 96.0 / 30.0, "half": 1.2, "endR": 2.2}
 const WORDS9 := {"aim": 6.0 / 30.0, "lock": 30.0 / 30.0, "hit": 41.0 / 30.0, "long": 78.0 / 30.0, "speed": 14.0, "reach": 12.0, "r": 0.7, "burst": 2.0, "burstFor": 0.7}
-const UNKNOT9 := {"hit": 32.0 / 30.0, "land": 36.0 / 30.0, "out": 48.0 / 30.0, "ring": 2.6}
+static var UNKNOT9 := {"hit": 32.0 / 30.0, "land": 36.0 / 30.0, "out": 48.0 / 30.0, "ring": 2.6}
 ## (RK.words, RK.roll.knock, RK.unknot)
-const WORDS := {"from": 0.572, "rise": 40.8, "reach": 10.0}
+static var WORDS := {"from": 0.572, "rise": 40.8, "reach": 10.0}
 const KNOCK := 1.4
-const UNKNOT := {"knot": 0.95, "formed": 0.55, "near": 2.5, "far": 4.5, "apart": 3.5, "room": 1.0, "across": 0.5, "every": 0.25}
+static var UNKNOT := {"knot": 0.95, "formed": 0.55, "near": 2.5, "far": 4.5, "apart": 3.5, "room": 1.0, "across": 0.5, "every": 0.25}
 ## (SWARM9; SLUICES; FLOOD; LANE)
 const SWARM9 := {"rats": 36, "for": 1.0, "half": 1.5, "late": 0.3}
 const SLUICES := {"mark": 0.0, "gates": 0.6, "burst": 2.0, "every": 14.0, "first": 9.0}
@@ -60,6 +93,11 @@ func acts() -> Array:
 	if _acts9.is_empty():
 		_acts9 = ACTS.duplicate(true)
 		_acts9[2]["far"] = roll9_along(ROLL9["stop"])
+		if RATKING_GIANT:
+			for i in 4:
+				_acts9[i]["near"] = FIT["near"][i]
+				if i != 2:
+					_acts9[i]["far"] = FIT["far"][i]
 	return _acts9
 
 
@@ -111,7 +149,44 @@ func reachable(_m) -> bool:
 	return not unknotted()
 
 
+## (what goes with the giant: made as he first wakes)
+var rats = null
+var _again := false
+
+
+## BY HIS PROFILE, as act1.gd has it; but how near and how far the giant reaches is his body's.
+func fear_a(m, a: Dictionary, key: String):
+	if RATKING_GIANT and (key == "near" or key == "far"):
+		return a[key]
+	return super.fear_a(m, a, key)
+
+
+## (touch.gd: the gold ring of whoever is aimed at is drawn by him, under his feet)
+func own_ring() -> bool:
+	return rats != null
+
+
+## (monster.gd _head: how high the top of him is now, game pixels; less than 0, as his figure's)
+func head_now() -> float:
+	return rats.head() if rats != null else -1.0
+
+
+func _with(m) -> void:
+	if rats != null or not RATKING_GIANT or m.mgr == null or m.mgr.main == null or m.mgr.main.get("look") == null:
+		return
+	rats = Rats.new()
+	rats.m = m
+	rats.art = m.art
+	rats.look = m.mgr.main.look
+	rats.hero = m.mgr.hero
+	rats.look.flat_layer.add_child(rats)
+	m.tree_exiting.connect(rats.queue_free)
+
+
 func spawned(_m) -> void:
+	if RATKING_GIANT:
+		_m.art = Ink.new()
+		_m.r = FIT["r"]
 	a1 = {"word": 0, "run": 0.0, "sx": 0.0, "sy": 0.0, "bx": 0.0, "by": 0.0, "bit": -1.0, "fight": 0.0}
 
 
@@ -200,6 +275,13 @@ func tick(m, dt: float, _dist: float, _hero) -> bool:
 		return false
 	var was := float(a1.get("fight", 0.0))
 	a1["fight"] = was + dt
+	if RATKING_GIANT:
+		_with(m)
+		if rats != null:
+			rats.fighting = true
+			# (one that cannot keep up, now and then, as he goes)
+			if mode == "walk" and floori(was / 0.5) != floori(a1["fight"] / 0.5):
+				rats.spill(1, 1.3, -m.face, 30.0)
 	var s = sluice_at(a1["fight"])
 	var before = sluice_at(was)
 	if s != null and (before == null or float(s) < float(before)):
@@ -317,7 +399,7 @@ func can(m, a: Dictionary, dist: float, _los: bool) -> bool:
 		return true
 	var hero = m.mgr.hero
 	var f: Vector2 = (hero.world - m.world) / maxf(0.01, dist)
-	return clear_for(m, m.world, f, 0.6, 4.0) >= 3.6
+	return clear_for(m, m.world, f, 1.4 if RATKING_GIANT else 0.6, 4.0) >= 3.6
 
 
 func start(m, a: Dictionary, hero) -> void:
@@ -335,7 +417,7 @@ func start(m, a: Dictionary, hero) -> void:
 			act["x"] = m.world.x
 			act["y"] = m.world.y
 			var far := roll9_along(ROLL9["stop"])
-			a1["run"] = clear_for(m, m.world, m.face, 0.6, far + 0.6)
+			a1["run"] = clear_for(m, m.world, m.face, 1.4 if RATKING_GIANT else 0.6, far + 0.6)
 			peril(m, "ratking:roll9", m.world, {"hit": ROLL9["hit"], "dur": float(ROLL9["stop"]) + 0.6, "d": minf(a1["run"], far)})
 		"ratking:unknot":
 			a1["sx"] = m.world.x
@@ -355,6 +437,10 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			var d := r.length()
 			if free and d >= float(BITE9["near"]) - HERO_R and d <= float(BITE9["reach"]) + HERO_R * 0.5 and absf(atan2(r.y, r.x)) <= deg_to_rad(float(BITE9["arc"]) / 2.0):
 				blow(m, hero, float(a["dmg"]))
+				_throws(m, hero)
+			if RATKING_GIANT:
+				_lands(m, 16, 2.6, 0.8)
+				return
 			hero.kick(2.0)
 			sound(m, "hit", 0.6)
 		"ratking:words":
@@ -374,6 +460,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				"dmg": m._roll() * float(a["dmg"]), "el": harm["el"], "by": by, "fear_move": "words"})
 			sound(m, "fire", 0.7)
 			hero.kick(1.0)
+			if RATKING_GIANT:
+				_lands(m, 9, 2.0, 0.45)
 		"ratking:roll":
 			if crossed(t0, t1, ROLL9["mark"]):
 				m.mgr.voice("ratking_roar", 0.0, linear_to_db(0.5))
@@ -385,6 +473,13 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				m.world = from + m.face * c1
 				if floori(t1 * 4.0) != floori(t0 * 4.0) and t1 > float(ROLL9["hit"]):
 					hero.kick(1.0)
+			if RATKING_GIANT and rats != null:
+				if crossed(t0, t1, ROLL9["hit"]):
+					hero.kick(5.0)
+					sound(m, "slam", 0.6)
+				# (some are left lying in his wake, and run after him)
+				if t1 > float(ROLL9["hit"]) and t1 < float(ROLL9["brake"]) and floori(t1 * 9.0) != floori(t0 * 9.0):
+					rats.spill(2, 1.5, -m.face, 50.0)
 			# (run down as the ball comes by: once, thrown aside)
 			var b := int(act.get("b", 0))
 			if free and (b & 1) == 0 and c1 > c0 and t1 > float(ROLL9["strike"][0]):
@@ -406,6 +501,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 					knock(hero, m.world, 0.8)
 				hero.kick(3.0)
 				sound(m, "slam", 0.7)
+				if RATKING_GIANT:
+					_lands(m, 14, 2.8, 0.0)
 		"ratking:unknot":
 			if crossed(t0, t1, 0.12):
 				m.mgr.voice("ratking_roar", 0.0, linear_to_db(0.45))
@@ -413,14 +510,24 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				# (THEY BURST OUTWARD: whoever is within its ring)
 				if free and hero.world.distance_to(m.world) <= float(UNKNOT9["ring"]) + HERO_R * 0.5:
 					blow(m, hero, float(a["dmg"]) * 2.0)
+					_throws(m, hero)
 				hero.kick(3.0)
+				if RATKING_GIANT:
+					_lands(m, 0, 0.0, 0.7)
 				a1["bx"] = m.world.x
 				a1["by"] = m.world.y
 				peril(m, "ratking:ring", m.world, {"dur": 0.6})
+			if RATKING_GIANT and rats != null and crossed(t0, t1, BURST_OVER):
+				# (they are down, and rats on the floor: where they will heap themselves up again known from now)
+				a1["to"] = knot_spot(m, hero)
+				var mine = act
+				var out0 := float(UNKNOT9["out"])
+				rats.flood(m.world, a1["to"], hero.world, func(): return float(mine["t"]) - out0 if act != null and is_same(act, mine) else INF, func(tau): return swarm9_span(tau), out0 - BURST_OVER)
 			if crossed(t0, t1, UNKNOT9["out"]):
 				a1["sx"] = m.world.x
 				a1["sy"] = m.world.y
-				m.world = knot_spot(m, hero)
+				m.world = a1["to"] if RATKING_GIANT and a1.get("to") != null else knot_spot(m, hero)
+				a1["to"] = null
 				var to: Vector2 = hero.world - m.world
 				if to.length() > 0.01:
 					m.face = to.normalized()
@@ -447,8 +554,50 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				m.mgr.voice("ratking_roar", 0.0, linear_to_db(0.3))
 
 
+## (from when his burst is rats on the floor: art/ratking_fight_moves.ts BURST_OVER)
+const BURST_OVER := 1.32
+
+
+## WHAT HIS WEIGHT DOES as he comes down: the hold, the kick, the sound, and some of him shaken off, that run back in.
+func _lands(m, n: int, far: float, loud: float) -> void:
+	m.mgr.fx.hold_for(float(LANDS["hold"]))
+	m.mgr.hero.kick(float(LANDS["kick"]))
+	if loud > 0.0:
+		sound(m, "slam", loud)
+	if rats != null and n > 0:
+		rats.spill(n, far)
+
+
+func _throws(m, hero) -> void:
+	if RATKING_GIANT:
+		knock(hero, m.world, float(LANDS["throw"]))
+
+
+## (AGAIN: the more he is hurt)
+func end(m, a: Dictionary, hero) -> void:
+	if not RATKING_GIANT or m.dead or not hero.alive:
+		return
+	var was := _again
+	_again = false
+	var id := fear_id(a)
+	if was or not AGAIN.has(id) or m.life > m.max_life * float(AGAIN[id]) or not m.sees_hero(hero):
+		return
+	var i: int = 0 if id == "bite" else 2
+	var A := acts()
+	var dist: float = hero.world.distance_to(m.world)
+	if dist < float(A[i]["near"]) * 0.6 or dist > float(A[i]["far"]) or not can(m, A[i], dist, true):
+		return
+	start_act(m, A, i, hero)
+	_again = true
+
+
 ## (a word of his still in the air goes out with him)
 func died(m) -> void:
+	if RATKING_GIANT:
+		_with(m)
+		if rats != null:
+			rats.clear()
+			rats.flee(110, 1.45, 1.75)
 	for p in m.mgr.perils.list:
 		if p.get("kind") == "a1" and p.get("a1") == "ratking:word" and p.get("src") == m and int(p["done"]) == 0:
 			p["dur"] = minf(float(p["dur"]), float(p["t"]))
@@ -456,10 +605,16 @@ func died(m) -> void:
 
 ## render/act1_fx/ratking.ts sprite: unknotting, its pictures; while his swarm runs, none of him; knotting again, the knot's.
 func shown(m) -> Dictionary:
+	if RATKING_GIANT and m._sprite.material == null:
+		m._sprite.material = Ink.paint()
+		# (his pictures held only near him, as every figure's: monsters.gd _hold_near; the knot's never taken in)
+		m.mgr._figures["ratking"] = m.art
 	if m.dead or act == null or acts()[act["i"]]["id"] != "ratking:unknot":
 		return {}
 	var t: float = act["t"]
 	var out := float(UNKNOT9["out"])
+	if RATKING_GIANT and t >= BURST_OVER and t < out:
+		return {"hide": true}
 	if t < out:
 		return {}
 	if t < out + float(SWARM9["for"]):

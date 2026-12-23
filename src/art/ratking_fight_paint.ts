@@ -94,8 +94,8 @@ export function runnerAt(kind: 'rat' | 'king' | 'thief', way: number, u: number,
     const bits = placedBits(H.heraldBits({ ...H.CROWNED, crown: { tilt: lean, up: 0 } }).filter((b) => b.piece === 'crown'), [0, 0, 0], 0, 1);
     c.add(placedBits(bits, at, way * 45, H.HERALD_S * k), { shade: 1.5 });
   };
-  if (kind === 'rat') c.add(F.runner(w, u, 2.15, seed), { shade: 1.25 });
-  else if (kind === 'thief') { c.add(F.runner(w, u, 2.5, seed), { shade: 1.25 }); crown(add([0, 0, -26 + 2 * Math.abs(Math.sin(u * 2 * Math.PI))], about([24, 0, 0], Z, way * 45)), 1.15, 40); }
+  if (kind === 'rat') c.add(F.runner(w, u, 2.15, seed), { shade: 0.98 });
+  else if (kind === 'thief') { c.add(F.runner(w, u, 2.5, seed), { shade: 1.05 }); crown(add([0, 0, -26 + 2 * Math.abs(Math.sin(u * 2 * Math.PI))], about([24, 0, 0], Z, way * 45)), 1.15, 40); }
   else {
     const a = u * Math.PI * 2;
     const P: H.HeraldPose = { ...H.CROWNED, lean: 30, hunch: 8, hp: 24, gape: 0.8, lids: 0, brow: -1, hips: [0, 0, 4 + 0.5 * Math.abs(Math.sin(a))], hands: [[3.4 + 3 * Math.sin(a), 5.6, 9], [1.8, -3.6, 17.6]], elbows: [[-0.4, 1, 0.1], [-0.3, -1, 0.3]], fists: [true, true], feet: [[1 + 4.6 * Math.cos(a), 2.6, Math.max(0, 2.4 * Math.sin(a))], [1 - 4.6 * Math.cos(a), -2.7, Math.max(0, -2.4 * Math.sin(a))]], heels: [20, 20], crown: { tilt: 14, up: 0.2 }, tail: FLOOR_TAIL };

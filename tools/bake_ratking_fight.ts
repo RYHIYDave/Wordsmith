@@ -27,7 +27,7 @@ const L: Record<string, { fps: number; n: number; at: number[] }> = {
   unknot: { fps: 30, n: 40, at: [0.06, 0.15, 0.25, 0.35, 0.48, 0.6, 0.72, 0.84, 0.96] },
   knot: { fps: 30, n: 30, at: [0, 0.09, 0.18, 0.27, 0.38, 0.48, 0.57, 0.66, 0.73, 0.79, 0.85, 0.92] },
   reel: { fps: 30, n: 13, at: [0, 0.1, 0.2, 0.31] },
-  die: { fps: 30, n: 85, at: [0.05, 0.13, 0.24, 0.4, 0.54, 0.68, 0.8, 0.92, 1.04, 1.16, 1.3, 1.44, 1.58] },
+  die: { fps: 30, n: 135, at: [0.05, 0.13, 0.24, 0.4, 0.54, 0.68, 0.8, 0.92, 1.04, 1.16, 1.3, 1.44, 1.58] },
 };
 const ALONE = [0, 0.08, 0.16, 0.42, 0.54, 0.72, 0.84, 0.96].map((u) => M.ALONE + u);
 type Pic = { px: Px; ax: number; ay: number; key: string };
@@ -103,7 +103,18 @@ if (process.argv[2] === '--part') {
     for (const l of [b.l.slice(0, cut), b.l.slice(cut)]) { const q = { l, s: [0, 0] as [number, number] }; q.s = score(q); boxes.push(q); }
   }
   const mean = (b: Box): number[] => { let n = 0; const s = [0, 0, 0]; for (const [c, w] of b.l) { n += w; for (let k = 0; k < 3; k++) s[k] += w * chan(c, k); } return s.map((v) => Math.round(v / n)); };
-  const inks = boxes.map((b) => ({ rgb: mean(b), l: b.l })).sort((a, b) => a.rgb[0] + a.rgb[1] * 2 + a.rgb[2] - b.rgb[0] - b.rgb[1] * 2 - b.rgb[2]);
+  // (then each colour given to the nearest of them, and each of them moved to the middle of its own, a few times over: a rare colour is
+  // not swallowed by a crowd of another hue)
+  const all = [...count].map(([c, w]) => ({ c, r: chan(c, 0), g: chan(c, 1), b: chan(c, 2), w: Math.sqrt(w), at: 0 }));
+  let mids = boxes.map(mean);
+  for (let turn = 0; turn < 9; turn++) {
+    for (const q of all) { let best = 1e9; for (let i = 0; i < mids.length; i++) { const m = mids[i]; const d = 2 * (q.r - m[0]) ** 2 + 4 * (q.g - m[1]) ** 2 + 3 * (q.b - m[2]) ** 2; if (d < best) { best = d; q.at = i; } } }
+    if (turn === 8) break;
+    const sum = mids.map(() => [0, 0, 0, 0]);
+    for (const q of all) { const s = sum[q.at]; s[0] += q.r * q.w; s[1] += q.g * q.w; s[2] += q.b * q.w; s[3] += q.w; }
+    mids = mids.map((m, i) => (sum[i][3] ? [sum[i][0] / sum[i][3], sum[i][1] / sum[i][3], sum[i][2] / sum[i][3]] : m));
+  }
+  const inks = mids.map((m, i) => ({ rgb: m.map(Math.round), l: all.filter((q) => q.at === i).map((q) => [q.c, 1] as [number, number]) })).sort((a, b) => a.rgb[0] + a.rgb[1] * 2 + a.rgb[2] - b.rgb[0] - b.rgb[1] * 2 - b.rgb[2]);
   const inkOf = new Map<number, number>();
   inks.forEach((q, i) => q.l.forEach(([c]) => inkOf.set(c, i + 1)));
   mkdirSync(DIR, { recursive: true });
