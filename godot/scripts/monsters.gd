@@ -15,12 +15,15 @@ const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const ChainAnew := preload("res://scripts/chained_anew.gd")
+const FleshAnew := preload("res://scripts/fleshmancer_anew.gd")
+const CultAnew := preload("res://scripts/cult_anew.gd")
 const Warchief := preload("res://scripts/act1/warchief.gd")
 const Crawler := preload("res://scripts/act1/crawler.gd")
 const Unfinished := preload("res://scripts/act1/unfinished.gd")
 ## (floor 7's Carrion Queen: the moves held while he is near her, act1/queen.gd WANT_MOVES)
 const Queen := preload("res://scripts/act1/queen.gd")
 const Brute2 := preload("res://scripts/act1/brute2.gd")
+const Warden2 := preload("res://scripts/act1/warden2.gd")
 const Qgolem2 := preload("res://scripts/act1/qgolem2.gd")
 const Bat2 := preload("res://scripts/act1/bat2.gd")
 const Wolf2 := preload("res://scripts/act1/wolf2.gd")
@@ -277,6 +280,10 @@ func _fetch_lairs() -> void:
 			if m.world.distance_to(hero.world) <= FETCH_NEAR:
 				ChainAnew.hold(m)
 			continue
+		if FleshAnew.anew(m.art):
+			if m.world.distance_to(hero.world) <= FETCH_NEAR:
+				FleshAnew.hold(m)
+			continue
 		if not (FETCH_AT.has(m.kind) or (m.kind == "unfinished" and Unfinished.UF2) or m.kind == "queen"):
 			continue
 		var area = map.area(str(FETCH_AT[m.kind])) if FETCH_AT.has(m.kind) else null
@@ -402,6 +409,7 @@ func _process(dt: float) -> void:
 		_crests()
 	_fetch_lairs()
 	_hold_near(dt)
+	CultAnew.tick(list, hero, dt)
 	_flow_in -= dt
 	if _flow_in <= 0.0:
 		_flow_in = FLOW_EVERY
@@ -1345,13 +1353,15 @@ func arrive(m: Monster) -> void:
 ## THE TEN REDRAWN (his card “Upgrade the ten dumbest-looking enemies to the new art rules”): the figure a monster of `figure` is drawn
 ## from, each one's switch as it is (act1/brute2.gd, qgolem2.gd, bat2.gd, wolf2.gd, rubbling2.gd, leech2.gd, devil2.gd, spawn2.gd, act2/inkling2.gd).
 static func redrawn(figure: String) -> String:
-	return ChainAnew.figure_of(Spawn2.figure_of(Devil2.figure_of(Inkling2.figure_of(Leech2.figure_of(Rubbling2.figure_of(Wolf2.figure_of(Bat2.figure_of(Qgolem2.figure_of(Brute2.figure_of(figure))))))))))
+	return ChainAnew.figure_of(FleshAnew.figure_of(Spawn2.figure_of(Devil2.figure_of(Inkling2.figure_of(Leech2.figure_of(Rubbling2.figure_of(Wolf2.figure_of(Bat2.figure_of(Qgolem2.figure_of(Brute2.figure_of(Warden2.figure_of(figure))))))))))))
 
 
 ## A redrawn figure's lists as baked ({sides, lists}); null for any other figure.
 static func redrawn_lists(drawn: String) -> Variant:
 	if Brute2.is_drawn(drawn):
 		return Brute2.lists_of(drawn)
+	if drawn == Warden2.DRAWN:
+		return Warden2.lists_of()
 	if drawn == Qgolem2.DRAWN:
 		return Qgolem2.lists_of()
 	if drawn == Bat2.DRAWN:
@@ -1371,6 +1381,9 @@ static func redrawn_lists(drawn: String) -> Variant:
 	# (the Chained One painted anew, off, each of his three: chained_anew.gd)
 	if ChainAnew.is_his(drawn):
 		return ChainAnew.info().get(drawn)
+	# (the Fleshmancer painted anew, off: fleshmancer_anew.gd)
+	if drawn == FleshAnew.DRAWN or drawn == FleshAnew.APPRENTICE:
+		return FleshAnew.lists_of(drawn)
 	return null
 
 

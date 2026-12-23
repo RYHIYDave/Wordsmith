@@ -107,7 +107,7 @@ export interface CensorPose {
   brushAt: V3;
   /** Where along the brush his right hand holds it, from its butt (0 to 1). */
   grip: number;
-  /** His left hand on the brush too, `twoHand` along from the right toward the head (0: not on it). */
+  /** His left hand on the brush too, `twoHand` along from the right toward the head (0: not on it; less than 0, toward the butt: his entrance's). */
   twoHand: number;
   /** His left forefinger raised (to the ink bar of his mouth: the Hush), 0 to 1. */
   finger: number;
@@ -126,7 +126,48 @@ export interface CensorPose {
   rimless?: boolean;
   /** (his death) The brush let go of and fallen to the floor, 0 (in his hand) to 1 (lying there). */
   dropped?: number;
+  /** (his entrance, art/censor_scene.ts) Which way each elbow goes, his own lengths, in place of hanging down: held wide. Unsaid: as ever. */
+  elbowR?: V3;
+  elbowL?: V3;
+  /** (his entrance) His head tipped to his left shoulder, degrees. */
+  headTilt?: number;
+  /** (his entrance) The brush not drawn: it is out over the screen, a picture of its own. */
+  noBrush?: boolean;
+  /** (his entrance's stroke) THE BRUSH COMING ROUND TOWARD US, as an eye near him sees it: from his hand out, each part as much bigger as it is nearer
+   * (0 as ever, 1 in full). It changes where nothing is: what points at a place still does. */
+  near?: number;
+  /** (his entrance's stroke) Its bristles at work, 0 to 1: pressed out broad; bent back by the drag, away from where they go (`drag`, his own lengths). */
+  fan?: number;
+  drag?: V3;
+  /** (his entrance's stroke) His ruff left behind by his shoulders, degrees. */
+  ruffLag?: number;
 }
+/** How far that eye is from his hand, his own lengths. */
+export const EYE_FAR = 100;
+/** A point `q` of the brush, seen from there: where it is drawn (own lengths; `yaw` all of him is turned by), and how many times as big. */
+export function nearer(q: V3, hand: V3, yaw: number, w: number): { p: V3; k: number } {
+  const d = sub(q, hand);
+  const { P } = frame(yaw);
+  const v = P(d[0], d[1], d[2]);
+  const n = Math.max(0, 0.612 * (v[0] - v[1]) + 0.5 * v[2]);
+  const k = 1 + w * (EYE_FAR / Math.max(30, EYE_FAR - n) - 1);
+  return { p: add(hand, mul(d, k)), k };
+}
+/** THE BRUSH AT WORK (`fan`): the middle line of its bristles, base to point, a part at a time; the way they are pressed out. */
+export function bristlesOf(Q: CensorPose): { line: V3[]; wide: V3; back: V3 } {
+  const B = brushOf(Q);
+  const fan = Q.fan ?? 0;
+  const go = Q.drag ?? [0, 1, 0];
+  const back = norm(sub(mul(B.axis, dot3(go, B.axis)), go));
+  const wide = norm(cross(B.axis, back));
+  const line = Array.from({ length: 7 }, (_, i): V3 => {
+    const v = i / 6;
+    return add(add(B.base, mul(B.axis, BRISTLES * (v - 0.42 * fan * v * v))), mul(back, BRISTLES * 1.05 * fan * v ** 1.8));
+  });
+  return { line, wide, back };
+}
+/** Whose pixels the brush and his two hands are (`Drawn.stuff`): what goes before his name while he strikes. */
+export const BRUSH_STUFF: ReadonlySet<number> = new Set([5, 6, 7, 9]);
 
 /** HIM STANDING: the brush in his right hand resting low, its point by his feet, dripping (Monsters 5: weapons rest low); his left hand at his side, half open. */
 export const CENSOR_STAND: CensorPose = {
@@ -214,13 +255,15 @@ export function sculptCensor2(view: PaintView, pose: Partial<CensorPose> = {}, y
     const l1 = -q[0] * st + q[1] * ct;
     return [f1 * cl - q[2] * sl, l1, f1 * sl + q[2] * cl];
   };
-  const headRot = (q: V3): V3 => {
+  const roll = (q: V3, d: number): V3 => (d ? [q[0], q[1] * Math.cos(d * D) + q[2] * Math.sin(d * D), -q[1] * Math.sin(d * D) + q[2] * Math.cos(d * D)] : q);
+  const headRot = (q0: V3): V3 => {
+    const q = roll(q0, Q.headTilt ?? 0);
     const p: V3 = [q[0] * ch + q[2] * sh, q[1], -q[0] * sh + q[2] * ch];
     return [p[0] * cy - p[1] * sy, p[0] * sy + p[1] * cy, p[2]];
   };
   const headUnrot = (q: V3): V3 => {
     const p: V3 = [q[0] * cy + q[1] * sy, -q[0] * sy + q[1] * cy, q[2]];
-    return [p[0] * ch - p[2] * sh, p[1], p[0] * sh + p[2] * ch];
+    return roll([p[0] * ch - p[2] * sh, p[1], p[0] * sh + p[2] * ch], -(Q.headTilt ?? 0));
   };
   // (as he slumps in death his body sinks into his robe, which settles empty on the floor)
   const sink: V3 = [0, 0, -slump * 62];
@@ -317,7 +360,9 @@ export function sculptCensor2(view: PaintView, pose: Partial<CensorPose> = {}, y
     ramp: BAMBOO,
     paint: (h) => {
       if (h.prim.k !== 'cone') return null;
-      const { t } = onCone(h.prim as Cone, h.p, U);
+      let { t } = onCone(h.prim as Cone, h.p, U);
+      // (drawn in lengths, his stroke's: which length this is)
+      if (h.prim.tag) { const [a, c] = h.prim.tag.split(',').map(Number); t = a + (c - a) * t; }
       // (black lacquer bands, and the bamboo's nodes)
       for (const c of [0.06, 0.32, 0.58, 0.84]) if (Math.abs(t - c) < 0.035) return shadeOf(BRISTLE, h.tone + 1);
       for (const c of [0.19, 0.45, 0.71]) if (Math.abs(t - c) < 0.008) return shadeOf(BAMBOO, h.tone - 1);
@@ -330,9 +375,11 @@ export function sculptCensor2(view: PaintView, pose: Partial<CensorPose> = {}, y
     ramp: BRISTLE,
     paint: (h) => {
       if (h.prim.k !== 'cone') return null;
-      const { t, around } = onCone(h.prim as Cone, h.p, U);
+      let { t, around } = onCone(h.prim as Cone, h.p, U);
+      let least = 0;
+      if (h.prim.tag) { const [a, c, wet] = h.prim.tag.split(',').map(Number); t = 1 - (1 - (a + (c - a) * t)) / wet; least = wet; }
       // (its wet point burning the enemy's pink to gold; streaks of wet ink down the bristles)
-      if (t > 0.78) return t > 0.92 ? EYE[4] : t > 0.86 ? EYE[3] : EYE[2];
+      if (t > 0.78) return t > 0.92 ? EYE[least && least < 0.6 ? 3 : 4] : t > 0.86 && !(least && least < 0.6) ? EYE[3] : EYE[2];
       if (t > 0.62 && Math.floor(around * 5) % 2 === 0) return EYE[1];
       return Math.floor(around * 7) % 3 === 0 ? shadeOf(BRISTLE, h.tone + 1) : null;
     },
@@ -445,7 +492,7 @@ export function sculptCensor2(view: PaintView, pose: Partial<CensorPose> = {}, y
     handAt('handR', wrist, dir, norm(cross([0, 0, 1], dir)), 0.2, 0);
   } else {
     const wrist = sub(handR, mul(norm(sub(handR, shoulder(-1))), 3.5));
-    armTo(-1, wrist, rot([-0.7, -0.15, -1]));
+    armTo(-1, wrist, rot(Q.elbowR ?? [-0.7, -0.15, -1]));
     const side = norm(cross(B.axis, [0, 0, 1]));
     sc.ell(hand, 'handR', W(handR), [mul(W(B.axis), 3.6), mul(W(side), 3.2), mul(W(norm(cross(side, B.axis))), 3.4)], 1.2);
     for (let k = 0; k < 4; k++) {
@@ -455,10 +502,10 @@ export function sculptCensor2(view: PaintView, pose: Partial<CensorPose> = {}, y
   }
   // (his left arm: on the brush, or to his mouth, or at his side)
   {
-    const onBrush = Q.twoHand > 0;
+    const onBrush = Q.twoHand !== 0;
     const target = onBrush ? add(handR, mul(B.axis, Q.twoHand * 30)) : add(Q.handL, Q.hip);
     const wrist = onBrush ? target : sub(target, [0, 0, 3]);
-    armTo(1, wrist, rot([-0.7, 0.15, -1]));
+    armTo(1, wrist, rot(Q.elbowL ?? [-0.7, 0.15, -1]));
     if (onBrush) {
       const side = norm(cross(B.axis, [0, 0, 1]));
       sc.ell(hand, 'handL', W(target), [mul(W(B.axis), 3.6), mul(W(side), 3.2), mul(W(norm(cross(side, B.axis))), 3.4)], 1.2);
@@ -499,7 +546,7 @@ export function sculptCensor2(view: PaintView, pose: Partial<CensorPose> = {}, y
     const neckAt = T(NECK);
     const R = (q: V3): V3 => {
       const d = sub(q, NECK);
-      const tw = (Q.twist + Q.headTurn * 0.3) * D;
+      const tw = (Q.twist + Q.headTurn * 0.3 + (Q.ruffLag ?? 0)) * D;
       return add(neckAt, [d[0] * Math.cos(tw) - d[1] * Math.sin(tw), d[0] * Math.sin(tw) + d[1] * Math.cos(tw), d[2]]);
     };
     const bl = W(R(add(base, mul(side, -w0 * 0.5))));
@@ -510,11 +557,55 @@ export function sculptCensor2(view: PaintView, pose: Partial<CensorPose> = {}, y
     sc.tri(page, 'ruff', bl, tr, br, 0.45, 0.3, { tag: 'page' });
   }
   // THE GREAT INK BRUSH: bamboo banded in lacquer; the brass ferrule; the fat head of bristles, its wet point burning
-  sc.cone(bamboo, 'brush', W(B.butt), W(B.ferrule), 2.0, 2.3, 0.4);
-  sc.ell(brass, 'brush', W(B.butt), X(2.4, 2.4, 2.4), 0.4);
-  sc.cone(brass, 'brush', W(B.ferrule), W(B.base), 3.0, 3.6, 0.6);
-  sc.cone(bristle, 'brush', W(sub(B.base, mul(B.axis, 1))), W(B.tip), 5.6, 0.6, 1.2);
-  sc.ell(bristle, 'brush', W(add(B.base, mul(B.axis, 6))), [mul(W(B.axis), 8), mul(W(norm(cross(B.axis, [0, 0, 1]))), 6.2), mul(W(norm(cross(norm(cross(B.axis, [0, 0, 1])), B.axis))), 6.2)], 1.2);
+  if (Q.fan !== undefined && !Q.noBrush) {
+    // (his stroke: the same brush, seen from near him, its bristles pressed out and dragged)
+    const yaw1 = yaw + (Q.turn ?? 0);
+    const far = (q: V3): { p: V3; k: number } => nearer(q, handR, yaw1, Q.near ?? 0);
+    const shaft = BRUSH_LONG - BRISTLES - 8;
+    sc.cone(bamboo, 'brush', W(B.butt), W(handR), 2.0, 2.0 + 0.3 * ((BRUSH_LONG * Q.grip) / shaft), 0.4, { tag: `0,${(BRUSH_LONG * Q.grip) / shaft}` });
+    sc.ell(brass, 'brush', W(B.butt), X(2.4, 2.4, 2.4), 0.4);
+    for (let i = 0; i < 9; i++) {
+      const [t0, t1] = [i / 9, (i + 1) / 9].map((v) => Q.grip * (BRUSH_LONG / shaft) + (1 - Q.grip * (BRUSH_LONG / shaft)) * v);
+      const [a, c] = [far(add(B.butt, mul(B.axis, shaft * t0))), far(add(B.butt, mul(B.axis, shaft * t1)))];
+      sc.cone(bamboo, 'brush', W(a.p), W(c.p), (2 + 0.3 * t0) * a.k, (2 + 0.3 * t1) * c.k, 0.4, { tag: `${t0},${t1}` });
+    }
+    const [f0, f1] = [far(B.ferrule), far(B.base)];
+    sc.cone(brass, 'brush', W(f0.p), W(f1.p), 3.0 * f0.k, 3.6 * f1.k, 0.6);
+    const { line, wide, back } = bristlesOf(Q);
+    const fan = Q.fan;
+    // (pressed out, only the very ends of it burn)
+    const wet = 1 - 0.72 * Math.min(1, fan * 1.5);
+    // (its body of hair: round, and flat as it is pressed)
+    const thick = [4.6, 6.2, 6.4, 5.4, 4.0, 2.4, 0.6];
+    for (let i = 0; i < 6; i++) {
+      const [a, c] = [far(line[i]), far(line[i + 1])];
+      sc.cone(bristle, 'brush', W(a.p), W(c.p), thick[i] * a.k * (1 - 0.25 * fan), thick[i + 1] * c.k * (1 - 0.25 * fan), 1.2, { tag: `${i / 6},${(i + 1) / 6},${wet}` });
+    }
+    // (its locks, out to either side of that and each its own length, wet at their points)
+    if (fan > 0.02) for (let j = 0; j < 22; j++) {
+      const u = (j / 21) * 2 - 1;
+      const long = 0.86 + 0.3 * hash(j, 1, 61);
+      const lag = 3.4 * (hash(j, 2, 61) - 0.35);
+      const at = (v: number): V3 => {
+        const i = Math.min(5, Math.floor(v * 6));
+        const m = add(mul(line[i], 1 - (v * 6 - i)), mul(line[i + 1], v * 6 - i));
+        return add(add(m, mul(wide, u * fan * (3 + 11.5 * v ** 0.8))), mul(back, lag * v * fan));
+      };
+      const N = 4;
+      for (let i = 0; i < N; i++) {
+        const [v0, v1] = [i / N, (i + 1) / N];
+        const [a, c] = [far(at(v0 * long * 0.86)), far(at(v1 * long * 0.86))];
+        const r = (v: number): number => (1.9 - 1.5 * v) * (0.4 + 0.6 * Math.min(1, fan * 2));
+        sc.cone(bristle, 'brush', W(a.p), W(c.p), r(v0) * a.k, r(v1) * c.k, 0.5, { tag: `${v0},${v1},${wet}` });
+      }
+    }
+  } else if (!Q.noBrush) {
+    sc.cone(bamboo, 'brush', W(B.butt), W(B.ferrule), 2.0, 2.3, 0.4);
+    sc.ell(brass, 'brush', W(B.butt), X(2.4, 2.4, 2.4), 0.4);
+    sc.cone(brass, 'brush', W(B.ferrule), W(B.base), 3.0, 3.6, 0.6);
+    sc.cone(bristle, 'brush', W(sub(B.base, mul(B.axis, 1))), W(B.tip), 5.6, 0.6, 1.2);
+    sc.ell(bristle, 'brush', W(add(B.base, mul(B.axis, 6))), [mul(W(B.axis), 8), mul(W(norm(cross(B.axis, [0, 0, 1]))), 6.2), mul(W(norm(cross(norm(cross(B.axis, [0, 0, 1])), B.axis))), 6.2)], 1.2);
+  }
   void F;
   void L;
   grow(sc, CS);

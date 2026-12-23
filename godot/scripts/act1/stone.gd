@@ -19,6 +19,7 @@ const F := preload("res://scripts/act1/colossus_fight.gd")
 const Colossus := preload("res://scripts/act1/colossus.gd")
 const Art := preload("res://scripts/act1/colossus_art.gd")
 const Gate := preload("res://scripts/act1/f10_gate.gd")
+const BossCine := preload("res://scripts/boss_cine.gd")
 
 ## (game.ts STONE_LANDING: how near the landing carries him across)
 const LANDING := 0.8
@@ -90,6 +91,10 @@ func _meet() -> void:
 	# its gateway (act1/f10_gate.gd, on), or beside the landing)
 	if main != null:
 		main.boss_fight_begun(wake_spot(), {}, true)
+	# (BOSS INTROS, his own switch on, boss_cines/eye.gd: he sleeps on, and his line and his name are kept for his entrance, on the stone)
+	if BossCine.takes(b):
+		load("res://scripts/boss_cines/eye.gd").ahead()
+		return
 	if b.state == "sleep":
 		monsters.wake(b)
 	b.call_line(Colossus.LINES.pick_random(), Colossus.INTRO["sayFor"])
@@ -160,7 +165,16 @@ func _carry(inward: bool) -> void:
 		hero._turn(Vector2(-sqrt(0.5), -sqrt(0.5)))
 		var b = _boss()
 		if b != null and b.state == "sleep":
-			monsters.wake(b)
+			# (his entrance to come: awake without his roar)
+			if BossCine.takes(b):
+				b.wake_up()
+			else:
+				monsters.wake(b)
+		# (and its scene made ready now, while nothing is seen)
+		if b != null and BossCine.takes(b):
+			load("res://scripts/boss_cines/eye.gd").ready_up(b, stone)
+			for i in 4:
+				await get_tree().process_frame
 	elif G != null:
 		# (back onto the causeway, a little short of its end, facing the clearing)
 		hero.world = G.at(G.len - Gate.BACK_AT)
@@ -208,6 +222,12 @@ func _camera(dt: float) -> void:
 	lean += (to - lean) * k
 	# (the picture leaned: what was drawn so far toward him is seen; picture pixels, two to a game pixel)
 	cam.offset += lean * 2.0
+	# (BOSS INTROS: his entrance has the camera, and gives it back: boss_cines/eye.gd framed)
+	var b2 = _boss()
+	if b2 != null and b2.has_meta("eye_scene") and is_instance_valid(b2.get_meta("eye_scene")):
+		var out: Array = b2.get_meta("eye_scene").framed(cam.global_position + cam.offset, zoom, get_viewport().get_visible_rect().size, dt)
+		cam.zoom = Vector2.ONE * float(out[1])
+		cam.offset = (out[0] as Vector2) - cam.global_position
 
 
 ## Gone with its floor: the picture as ever, and his pictures let go (a phone holds only what the fight wants while it is on).

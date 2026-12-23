@@ -29,6 +29,9 @@ const FR4 := Color("#ff8a2a")
 var hero
 var monsters
 var _t := 0.0
+## Only those near the screen drawn: what is off it is not seen, but each cost a draw call (floor 4: 278 monsters, 200 calls). On where a place made
+## solid is laid (main.gd); it changes nothing to see, and may be on everywhere.
+var near_only := false
 
 
 func _process(dt: float) -> void:
@@ -38,8 +41,11 @@ func _process(dt: float) -> void:
 
 func _draw() -> void:
 	var tex := MageLook.blot()
+	var see := Rect2(get_viewport().get_canvas_transform().affine_inverse() * Vector2.ZERO, get_viewport_rect().size).grow(320.0)
 	if monsters != null:
 		for m in monsters.list:
+			if near_only and is_instance_valid(m) and not see.has_point(m.position):
+				continue
 			if not is_instance_valid(m) or m.dead or not m.seen or not m.is_visible_in_tree():
 				continue
 			if m._sprite == null or not m._sprite.visible:
@@ -48,12 +54,17 @@ func _draw() -> void:
 			if m.h2 != null and m.h2.has_method("shadowless") and m.h2.shadowless(m):
 				continue
 			# (BOSS INTROS: an entrance that says so (`no_ring`, boss_cine.gd) is played with no ring under him, his wait before it too)
-			var bare: bool = m.cine != null and is_instance_valid(m.cine) and bool(m.cine.spec.get("no_ring", false))
+			var asks: Dictionary = m.cine.spec if m.cine != null and is_instance_valid(m.cine) else {}
+			var bare: bool = bool(asks.get("no_ring", false)) or m.has_meta("ws_scene")
 			if (m.named() or m.boss) and not bare:
 				Looks.ready_up()
 				var col: Color = Looks.WORD.get(str(m.words[0]), FR4) if not m.words.is_empty() else FR4
 				_ring_dots(m.world, m.r * (1.5 + 0.12 * sin(_t * 5.0)), col)
-			_shadow(tex, m.world, m.r * 0.75, SHADOW)
+			# (`no_shadow`, the same: a scene that lays its own under what it shows)
+			if bare and bool(asks.get("no_shadow", false)):
+				continue
+			# (a boss's entrance whose pictures carry him over the floor says where he is in them: `drawn_on`, a point of the floor)
+			_shadow(tex, m.get_meta("drawn_on") if m.has_meta("drawn_on") else m.world, m.r * 0.75, SHADOW)
 	# (coming up in the town's cage, still under the hall's floor, he throws no shadow on it: hero.gd ride_lift)
 	if hero != null and is_instance_valid(hero) and hero.is_visible_in_tree() and hero.ride_lift > -0.5:
 		var up := hero_up()

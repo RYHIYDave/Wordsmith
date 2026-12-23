@@ -8,7 +8,9 @@
 extends RefCounted
 
 const FloorMap := preload("res://scripts/floor_map.gd")
+const Dead2 := preload("res://scripts/act1/dead2.gd")
 const MOST := 8
+const DesertInk := preload("res://scripts/dunefolk/ink.gd")
 
 static var _shader: Shader = null
 
@@ -137,6 +139,14 @@ static func apply(node: CanvasItem, pts: PackedVector2Array) -> void:
 		most.resize(48)
 		node.material.set_shader_parameter("pts", most)
 		node.material.set_shader_parameter("n", mini(pts.size() / 6, 8))
+		return
+	# (the prison's dead anew, whose pictures are numbers: cut off by their own shader, act1/dead2.gd)
+	if Dead2.inked(node):
+		Dead2.clipped(node, pts)
+		return
+	# (the desert's own, whose pictures are numbers with their colours beside them: cut off by their own shader, dunefolk/ink.gd)
+	if node.material != null and node.material.has_meta("figure"):
+		DesertInk.clipped(node, pts)
 		return
 	if pts.is_empty():
 		if node.material is ShaderMaterial and node.material.shader == shader():

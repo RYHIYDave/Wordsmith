@@ -347,7 +347,14 @@ func _button(x: float, y: float, w: float, h: float, label: String, small := fal
 	_text(label, x + floorf(w / 2.0), y + floorf((h - th) / 2.0) + (0.0 if small else 1.0), P["white"] if primary else T["text"], {"align": "center", "font": "small" if small else "normal"})
 
 
+## THE HUD'S WORDS EDGED: every small word of it that has a shadow gets a dark edge one picture dot wide all round, so that it reads over a
+## bright floor as over a dark one (LV, TAP, HOLD, SWIPE, the place's name). OFF till the yes; `--hudwordsedged=1` for a run (main.gd).
+static var HUD_WORDS_EDGED := false
+
+
 func _text(s: String, x: float, y: float, c: Color, opts := {}) -> float:
+	if HUD_WORDS_EDGED and opts.get("shadow") != null and int(opts.get("scale", 1)) == 1:
+		opts["edge"] = true
 	return PF.draw(_ci, s, x, y, c, opts)
 
 
@@ -1855,12 +1862,18 @@ const ENEMY_INK := Color("#0d0716")
 const NAME_AT := 1.0
 
 
+## (how large a name is: the largest that leaves `free` of the screen's width clear, 40 unless its card says: half of it either side)
+func card_scale(name: String, W: float) -> int:
+	var scale := 3
+	while scale > 1 and _width(name) * scale > W - float(card.get("free", 40)):
+		scale -= 1
+	return scale
+
+
 func _boss_card(W: float, H: float) -> void:
 	var n: String = card["name"]
 	var name := n.to_upper() if n.to_lower().begins_with("the ") else "THE " + n.to_upper()
-	var scale := 3
-	while scale > 1 and _width(name) * scale > W - 40:
-		scale -= 1
+	var scale := card_scale(name, W)
 	var w := _width(name) * scale
 	var h := 9.0 * scale
 	var t: float = card["t"] - NAME_AT

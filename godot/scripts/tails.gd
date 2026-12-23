@@ -22,6 +22,8 @@ var defs: Dictionary = {}
 ## id -> {p, q (PackedFloat32Array, x, y pairs, world pixels: now and one step ago), over, def, rx, ry (where its fixed end was)}
 var chains: Dictionary = {}
 var clock := 0.0
+## (a wind of a scene's own on them, game pixels a second a second: boss_cines/moth.gd; none, as before)
+var pull := Vector2.ZERO
 var left := 0.0
 var ox := 0.0
 var oy := 0.0
@@ -179,6 +181,9 @@ func _sub(c: Dictionary, rx: float, ry: float, facing: float, k: int, blast := 0
 		var gust := 1.0 + 0.25 * sin(clock * 1.7 + k) + blast * 2.4
 		nx += -facing * wind * gust * SUB * SUB
 		ny += (gravity + ripple) * SUB * SUB
+		if pull != Vector2.ZERO:
+			nx += pull.x * SUB * SUB
+			ny += pull.y * SUB * SUB
 		q[i * 2] = x
 		q[i * 2 + 1] = y
 		p[i * 2] = nx
@@ -192,9 +197,9 @@ func _sub(c: Dictionary, rx: float, ry: float, facing: float, k: int, blast := 0
 			var s := _rest_step(d, i, facing)
 			tx += s[0]
 			ty += s[1]
-			var pull := stiff * (1.0 - 0.6 * (float(i) / n)) * 0.2
-			p[i * 2] += (tx - p[i * 2]) * pull
-			p[i * 2 + 1] += (ty - p[i * 2 + 1]) * pull
+			var pull_ := stiff * (1.0 - 0.6 * (float(i) / n)) * 0.2
+			p[i * 2] += (tx - p[i * 2]) * pull_
+			p[i * 2 + 1] += (ty - p[i * 2 + 1]) * pull_
 	# and it does not stretch: neighbours pulled back to their distance, each giving half the way (the fixed end nothing), a few times
 	for pass_ in 5:
 		for i in range(1, n + 1):

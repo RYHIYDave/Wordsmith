@@ -80,9 +80,10 @@ function bolts(S: Scene, x: number, y: number, z: number, id: number): void {
  * sloping down toward the street, its scalloped valance; goods on the counter. `smashed`: the siege went
  * through it: a front post snapped and fallen across, the awning torn and hanging in strips from the back
  * beam, the counter split, its goods spilled. Its front looks along +y. 120 x 140 at (60, 112).
+ * `blown` (the Crier's entrance alone, art/crier_square.ts): its awning thrown up and over its back beam, inside out, 0 as it is to 1.
  */
-function stall(variant: number, smashed: boolean, facing = 0): Sprite {
-  const S0 = scene(120, 140, 60, 112);
+export function stall(variant: number, smashed: boolean, facing = 0, blown = 0): Sprite {
+  const S0 = blown > 0 ? scene(200, 210, 100, 182) : scene(120, 140, 60, 112);
   const S = turned(S0, facing);
   const [STRIPE, PLAIN] = AWNINGS[variant % AWNINGS.length];
   const goods: Goods = (['apples', 'greens', 'bread', 'cloth'] as const)[variant % 4];
@@ -128,7 +129,14 @@ function stall(variant: number, smashed: boolean, facing = 0): Sprite {
   timber(S, [-30, -14, 82], [30, -14, 82], 1.3, 66);
   if (!smashed) timber(S, [-30, 18, 66], [30, 18, 66], 1.3, 67);
   // THE AWNING: canvas from the back beam down to the front, striped across, sagging a little between the posts
-  const aw = (u: number, v: number): V3 => [-30 + 60 * u, -14 + 34 * v, 82 - 16 * v - 3 * Math.sin(Math.PI * u) * Math.sin(Math.PI * v)];
+  const aw = (u: number, v: number): V3 => {
+    if (blown > 0) {
+      const a = ((-25 + 120 * blown) * Math.PI) / 180;
+      const belly = (-3 + 15 * blown) * Math.sin(Math.PI * u) * Math.sin(Math.PI * v);
+      return [-30 + 60 * u + Math.sin(v * 7 + u * 3) * blown, -14 + 37 * v * Math.cos(a) - belly * Math.sin(a), 82 + 37 * v * Math.sin(a) + belly * Math.cos(a)];
+    }
+    return [-30 + 60 * u, -14 + 34 * v, 82 - 16 * v - 3 * Math.sin(Math.PI * u) * Math.sin(Math.PI * v)];
+  };
   const N = 12;
   for (let i = 0; i < N; i++) {
     for (let j = 0; j < 6; j++) {
@@ -147,7 +155,7 @@ function stall(variant: number, smashed: boolean, facing = 0): Sprite {
   }
   if (!smashed) {
     // its valance, hanging along the front, cut in scallops
-    S.quad([aw(0, 1), aw(1, 1), [30, 20, 54], [-30, 20, 54]], (u, v) => {
+    S.quad([aw(0, 1), aw(1, 1), ...(blown > 0 ? [aw(1, 1.34), aw(0, 1.34)] : [[30, 20, 54] as V3, [-30, 20, 54] as V3])] as [V3, V3, V3, V3], (u, v) => {
       const sc = Math.abs(Math.sin(u * Math.PI * 10));
       if (v > 0.55 + 0.45 * sc) return null;
       const R = fr(u * 5) < 0.5 ? STRIPE : PLAIN;
@@ -163,7 +171,7 @@ function stall(variant: number, smashed: boolean, facing = 0): Sprite {
       S.quad([top, [top[0] + 4, top[1], top[2]], [top[0] + 5, top[1] + 4, top[2] - len], [top[0] + 1, top[1] + 4, top[2] - len * 0.8]], (_u, v) => (v > 0.9 ? R[1] : R[2]), 72 + k);
     }
   }
-  return done(S0, 60, 112);
+  return blown > 0 ? done(S0, 100, 182) : done(S0, 60, 112);
 }
 
 /**

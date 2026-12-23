@@ -80,6 +80,9 @@ var _keep_glows: Array = []   # [sprite, its own alpha]: the glows of the lights
 var _keep_hidden: Array = []  # (WALL_TOPS) the wall tops inside it: under its roof, seen only while it is clear
 
 var place := ""
+## (A PLACE MADE SOLID stands in for this look: solid_place.gd, main.gd. Then the look lays nothing and loads nothing of its own, and passes on
+## what it is told; null on every other floor)
+var anew = null
 ## (THE CULT'S GATES AT THE MAP'S EDGE, act1/altar_rooms.gd: a hall of the Wilds laid past another floor's edge, this many tiles from
 ## where its look was recorded; and that floor's width, its walls' tiles counted on its grid)
 var shift := Vector2i.ZERO
@@ -218,6 +221,15 @@ func _cage_out() -> void:
 
 
 func _ready() -> void:
+	if anew != null:
+		data = anew.look_data()
+		# (what the floor's traps are drawn with: traps.gd takes its pictures from here)
+		if anew.has_method("small_pics"):
+			var small: Array = anew.small_pics()
+			_sheet = small[0]
+			_pics = small[1]
+		_fogged = true
+		return
 	data = JSON.parse_string(Packed.text(DIR + place + ".json"))
 	_format = int(data.get("format", 1))
 	if mend and Packed.has(DIR + place + "_mend.json"):
@@ -448,6 +460,9 @@ func _ready() -> void:
 
 ## THE WAYPOINT WAKES (game.ts: as he first comes near it): its dais awake, its loop at 10 a second, the motes rising over it.
 func wake_waypoint() -> void:
+	if anew != null:
+		anew.way_woken()
+		return
 	# (a look recorded from the game has its waypoint awake as it stands: he comes in beside it)
 	if _format == 2:
 		return
@@ -462,6 +477,9 @@ func wake_waypoint() -> void:
 ## A WARP on the waypoint (render.ts standWays): the column of light, its frames at 20 a second from `from` seconds in (0 as he
 ## goes; 0.25 as he comes out of it, its second half), in place of the motes while it plays.
 func play_warp(from: float) -> void:
+	if anew != null:
+		anew.play_variant("warp", from)
+		return
 	if _format == 2:
 		play_variant("warp", from)
 		return
@@ -615,6 +633,9 @@ var _block_nodes: Array = []
 ## (`keep`: tiles of the block whose look stays drawn all the same: cell_row.gd ROW_MEND's walls at the back of the ground seen through
 ## its ways out)
 func hide_block(r: Rect2i, hidden: bool, keep := {}) -> void:
+	if anew != null:
+		anew.hide_marked(hidden)
+		return
 	if _block_nodes.is_empty():
 		for e in _stand1:
 			var it: Dictionary = e[1]
@@ -963,6 +984,9 @@ func _make_doors() -> void:
 
 ## Show door `i` so far open (0 shut, 1 open), at the nearest of its steps (render.ts: the leaf's turn in SWING_STEPS).
 func show_door(i: int, open: float) -> void:
+	if anew != null:
+		anew.show_door(i, open)
+		return
 	if _format == 2:
 		show_variant("door%d" % i, open)
 		return
@@ -1132,6 +1156,9 @@ func _draw_yard_lights() -> void:
 
 ## A chest opened: shown standing open (look's `props`).
 func prop_opened(i: int) -> void:
+	if anew != null:
+		anew.prop_opened(i)
+		return
 	if _format == 2:
 		show_variant("prop%d" % i, 1.0)
 		return
@@ -1149,6 +1176,9 @@ func prop_opened(i: int) -> void:
 
 ## A barrel or an urn broken: gone from where it stood, its leavings lying on the floor.
 func prop_broken(i: int) -> void:
+	if anew != null:
+		anew.prop_broken(i)
+		return
 	if _format == 2:
 		show_variant("prop%d" % i, 1.0)
 		return
@@ -1169,6 +1199,9 @@ func prop_broken(i: int) -> void:
 
 ## The stairwell opened at its place `k`: what lay there gone down it (game.ts openStair).
 func stair_opened(k: int) -> void:
+	if anew != null:
+		anew.stair_opened(k)
+		return
 	for s in _under.get(k, []):
 		if is_instance_valid(s):
 			s.visible = false
@@ -1186,6 +1219,8 @@ func _pic_on(s: Sprite2D, key: String) -> void:
 ## for this frame round a point of the screen (`at`, game pixels), `r` across its half and 0.62 of that up and down, as strong
 ## as `a`. Asked for afresh every frame by whatever shines (perils.gd); no more than SPOTS_MOST at once.
 func spot(at: Vector2, r: float, a: float) -> void:
+	if anew != null:
+		return
 	if _dark == null or a <= 0.0 or r <= 0.0 or _spots_at.size() >= SPOTS_MOST:
 		return
 	_spots_at.append(at * 2.0)
@@ -1210,6 +1245,8 @@ func _send_spots() -> void:
 
 
 func _process(dt: float) -> void:
+	if anew != null:
+		return
 	_t += dt
 	_send_spots()
 	if _format == 2:
@@ -1325,6 +1362,8 @@ void fragment() {
 ## Put the place's dark over it: its veil with every light's hole cut, the hero's pool cut round him as he goes, the glows
 ## added over it. `hero_pool`: the hero's pool's radius, game px (render.ts: 165 in the dungeon, 170 in town).
 func lighting(root: Node2D, hero: Node2D, hero_pool: float) -> Node:
+	if anew != null:
+		return null
 	if TOWN_EDGE and place in ["town", "rim"]:
 		_town_edge(root)
 	if _format == 2:
@@ -2182,7 +2221,23 @@ func hide_stands_at(p: Vector2, tol := 0.75, for_good := false) -> int:
 	return n
 
 
+## (THE KING'S ENTRANCE, boss_cines/gking.gd) What stands or lies with its anchor at `p` (as hide_stands_at), its nodes, nothing done to them.
+func stands_at(p: Vector2, tol := 0.75) -> Array:
+	var out: Array = []
+	var items: Array = data.get("items", [])
+	for si in mini(items.size(), _s_node.size()):
+		var it: Dictionary = items[si]
+		if it.has("g") or _s_node[si] == null:
+			continue
+		if Vector2(float(it["x"]), float(it["y"])).distance_to(p) <= tol:
+			out.append(_s_node[si])
+	return out
+
+
 func show_variant(name: String, k: float) -> void:
+	if anew != null:
+		anew.show_variant(name, k)
+		return
 	var V: Dictionary = data.get("variants", {})
 	if not V.has(name):
 		return
@@ -2190,6 +2245,8 @@ func show_variant(name: String, k: float) -> void:
 
 
 func has_variant(name: String) -> bool:
+	if anew != null:
+		return anew.has_variant(name)
 	return data.get("variants", {}).has(name)
 
 
@@ -2201,6 +2258,9 @@ func _show_variant(name: String, v: Dictionary, k: float) -> void:
 ## A state played by the clock (the warp's column of light on the waypoint: its frames at its own pace from `from` seconds in);
 ## once, and then it is gone; or round and round (`loop`).
 func play_variant(name: String, from := 0.0, loop := false) -> void:
+	if anew != null:
+		anew.play_variant(name, from, loop)
+		return
 	var V: Dictionary = data.get("variants", {})
 	if not V.has(name):
 		return
@@ -2229,6 +2289,9 @@ func _step_plays(dt: float) -> void:
 
 ## A state taken away again: what it put in is taken out, what it hid is shown.
 func clear_variant(name: String) -> void:
+	if anew != null:
+		anew.clear_variant(name)
+		return
 	var was: Dictionary = _shown.get(name, {})
 	if was.is_empty():
 		return
