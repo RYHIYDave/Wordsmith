@@ -59,6 +59,7 @@ const TOWARD := 0.9
 ##   `meet`    a boss with no gate: his fight begins as the hero comes within so many tiles of him, no sooner (doors.gd)
 ##   `walk`    {to, until}: till then the hero walks to where the file's function `to`(this entrance) says, instead of being held where he is
 ##   `cam`     the file's function (this entrance, the screen's size) -> {at, zoom}: the camera is the scene's own, SAFE FRAMING its business
+##   `way`     (the check's) the file's function (the boss) -> {from, to}: where the hero is set down, and walks to, to come in as the game has him come
 ##   `open`    [[from, to]]: seconds in which his picture may reach past the bars (coming down out of the sky); `flips`: how often the hero
 ##             goes in or out of the picture by the scene's own cuts (both for the check)
 ## TALLER THAN THE BAND (`tall`): where one of his pictures alone is taller than the band, "top" (as it is unless said) keeps his

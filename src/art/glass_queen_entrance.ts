@@ -1,186 +1,318 @@
-// THE QUEEN OF THE HIGH CITY'S ENTRANCE (floor 18): SHE IS BEHIND YOU, BUT ONLY IN THE GLASS. Her poses for it, on her own bones and in her
-// own clothes (art/queen.ts), and the glasses of her hall as the scene has them (art/queen_fx.ts paints them for her fight). Baked by
-// tools/bake_gqueen_entrance.ts, played by godot/scripts/boss_cines/gqueen.gd. Nothing of the game imports this file; her fight's
-// pictures are not touched by it.
-//   HER GLASS stands across the figure's own x = 0, facing +x: what is in it is at x < 0, a mirror's image of the hall before it.
-//   `shoulder`  in the glass, behind his reflection: her long hand on his shoulder, her face to us
-//   `through`   half out: her face, a hand on each side of the frame, the glass giving round her like cold water
-//   `full`      before her glass, drawn up to her full height, her mantle thrown wide, the glass come out with her in a great fan of splinters
+// THE QUEEN OF THE HIGH CITY'S ENTRANCE (floor 18): SHE IS BEHIND YOU, BUT ONLY IN THE GLASS. Her move for it, on her own bones and in her own
+// clothes (art/queen.ts), and the glasses of her hall as the scene has them (art/queen_fx.ts paints them for her fight). Baked by
+// tools/bake_gqueen_entrance.ts, played by godot/scripts/boss_cines/gqueen.gd. Nothing of the game imports this file; her fight's pictures are
+// not touched by it.
+//   HER GLASS stands across the figure's own x = 0, facing +x, its foot's middle at 0, 0: what is in it is at x < 0, a mirror's image of the hall.
+//   THE CLOCK is the scene's own, built on her voice (LINE: her line spoken from there):
+//   LINE    she is there, behind his image, her hand on his shoulder, looking down at him
+//   WALL    "on the wall": her face to us
+//   ROUND   her hand off him, round him, to the glass
+//   FACE    her face through it; her hands on the frame; the whole of her drawn out after them
+//   GREAT   out: high over the hero, turned to him, one hand still on the frame, the other at her hair: her comb is drawn out of it
+//   CRACK   she comes down on the floor, the comb brought down with her: every glass in the hall
+//   LONG    her fight's own stand
 import type { Px } from '../engine/px';
-import { Px as Pix } from '../engine/px';
 import { hash } from './kit';
-import { momentOf, paintBits } from './new_mobs3';
+import { TILE3, momentOf, paintBits, skeletonAt } from './new_mobs3';
 import type { Bit, Mob } from './new_mobs3';
-import { QN_GLASS, QN_GOWN, QN_MIRROR, QN_SILVER, QUEEN_REST, queenPainter } from './queen';
+import { QN_GLASS, QN_MIRROR, QUEEN_BODY, QUEEN_REST, queenPainter, queenStand } from './queen';
 import { QUEEN } from './queen_moves';
 import { HALL_GLASS, TALK_GLASS, hallMirrorPainted, talkingMirrorPainted } from './queen_fx';
 import { stage } from './skin';
-import type { Sheet, Stage } from './skin';
-import { GRID, add, dot, lerp3, mul, norm } from './skeleton';
-import type { Bones, V3 } from './skeleton';
+import type { Ring, Sheet, Stage } from './skin';
+import { GRID, add, dot, mul } from './skeleton';
+import type { Bones, Skeleton, V3 } from './skeleton';
 
 type P = Partial<Bones>;
 const R = QUEEN_REST;
-export const GQ_CANVAS = { w: 340, h: 300, ax: 170, ay: 236 } as const;
-/** His reflection's near shoulder from where she stands behind him (her own lengths): what her right hand lies on. */
-export const SHOULDER_AT: V3 = [18, -13, 49];
-
-/** Both hands at points on the floor's axes (forward, to her left, up). */
-const at = (l: V3, r: V3, le: number, re: number): P => ({ lhIn: 2, lhx: l[0], lhy: l[1], lhz: l[2], le, rhIn: 2, rhx: r[0], rhy: r[1], rhz: r[2], re });
-
-/** AT HIS SHOULDER: over him, bowed a little to him from behind; her face turned from him, out at us. */
-export const SHOULDER: P = { ...R, pz: 5, yaw: -14, twist: 6, pitch: 5, bend: 5, faceTurn: -44, faceUp: -3, faceTilt: 8, ...at([7, 5, 44], SHOULDER_AT, -8, 34) };
-/** THROUGH THE GLASS: her face first, both hands round the frame, pulling herself out of it. */
-export const THROUGH_AT = 2;
-export const THROUGH: P = { ...R, px: 0, pz: 25, yaw: -10, twist: 0, pitch: 15, bend: 15, faceTurn: -34, faceUp: 0, faceTilt: 5, ...at([2, 32.5, 104], [2, -32.5, 90], 50, 60), lfx: -9, rfx: -11 };
-/** HER FULL HEIGHT: turned square to us, her arms thrown out and down, her mantle spread from them. */
-export const FULL_YAW = -45;
-export const FULL: P = { ...R, pz: 13, yaw: FULL_YAW, pitch: -5, bend: -7, faceTurn: FULL_YAW + 14, faceUp: -9, faceTilt: -4 };
-
-export type QueenPose = 'shoulder' | 'through' | 'full';
-const NAMES: Record<QueenPose, P> = { shoulder: SHOULDER, through: THROUGH, full: FULL };
-
-const LINED = ['#2a2638', '#4a4462', '#77709a', '#aaa3c8', '#d6d0ec'] as const;
-const turnOf = (deg: number): { f: V3; l: V3 } => {
-  const a = (deg * Math.PI) / 180;
-  return { f: [Math.cos(a), Math.sin(a), 0], l: [-Math.sin(a), Math.cos(a), 0] };
+const B = QUEEN_BODY;
+const cl01 = (v: number): number => Math.max(0, Math.min(1, v));
+const sm = (a: number, b: number, t: number): number => {
+  const k = cl01((t - a) / (b - a));
+  return k * k * (3 - 2 * k);
 };
-const HANDS_OUT = { out: 27, up: 47 };
 
-/** HER MANTLE THROWN WIDE from her arms to the floor, its pale lining to us; and the fan of splinters the glass has come out with her as. */
-function great(bits: Bit[], open: number): void {
-  const { f, l } = turnOf(FULL_YAW);
-  const HX = 12 + (HANDS_OUT.out + 3) * open;
-  const top = 76;
-  const zh = HANDS_OUT.up + 2;
-  const wide = HX + 20 * open;
-  const c: V3 = add(mul(f, -5), [0, 0, top / 2]);
-  const topAt = (x: number): number => {
-    if (x < 8) return top;
-    if (x < HX) {
-      const k = (x - 8) / (HX - 8);
-      return top + (zh - top) * k - 5 * Math.sin(Math.PI * k);
-    }
-    const k = (x - HX) / (wide - HX);
-    return k > 1 ? -1 : zh * (1 - k ** 1.6) + 3;
+export const LINE = 2.65;
+export const WALL = LINE + 2.22;
+export const ROUND = LINE + 3.15;
+export const FACE = 6.75;
+export const GREAT = 8.1;
+export const CRACK = 9.05;
+export const LONG = 10.0;
+/** Where she stands as the fight begins: a tile before her glass. */
+export const SPOT = TILE3;
+/** Where he stands before it, tiles: out from it, and along it (up the screen). */
+export const HIM = { out: 1.05, along: 1.27 } as const;
+/** His image's place. */
+export const IMAGE: V3 = [-HIM.out * TILE3, HIM.along * TILE3, 0];
+/** Hers behind it, and his near shoulder. */
+const BEHIND: V3 = [IMAGE[0] - 14.1, IMAGE[1] + 5.5, 0];
+const SHOULDER_AT: V3 = [BEHIND[0] + 18, BEHIND[1] - 13, 49];
+/** The frame's two posts, where her hands take them. */
+const POST_FAR: V3 = [2.2, 32.4, 94];
+const POST_NEAR: V3 = [2.2, -32.4, 90];
+
+export const GQ_CANVAS = { w: 330, h: 300, ax: 150, ay: 240 } as const;
+
+/** A point of her own (forward, left, up from the floor) where she stands, turned `yaw`. */
+const own = (x: number, y: number, yaw: number, f: number, l: number, z: number): V3 => {
+  const a = (yaw * Math.PI) / 180;
+  return [x + Math.cos(a) * f - Math.sin(a) * l, y + Math.sin(a) * f + Math.cos(a) * l, z];
+};
+const hands = (l: V3, r: V3, le: number, re: number): P => ({ lhIn: 2, lhx: l[0], lhy: l[1], lhz: l[2], le, rhIn: 2, rhx: r[0], rhy: r[1], rhz: r[2], re });
+
+const KEYS: [number, P][] = (() => {
+  const st = skeletonAt(QUEEN, 'stand', 0);
+  const S0 = { ...R, ...(queenStand().keys[0].pose as P) };
+  const last: P = { ...S0, px: (S0.px as number) + SPOT, ...hands(add(st.handL, [SPOT, 0, 0]), add(st.handR, [SPOT, 0, 0]), S0.le as number, S0.re as number) };
+  const [bx, by] = BEHIND;
+  const at: P = { px: bx, py: by, pz: 5, yaw: -14, twist: 6, pitch: 5, bend: 5, ...hands([bx + 7, by + 6, 44], SHOULDER_AT, -8, 34) };
+  const him: P = { ...at, faceTurn: 4, faceUp: -26, faceTilt: 10 };
+  const us: P = { ...at, faceTurn: -46, faceUp: -3, faceTilt: 7 };
+  const low = (x: number, y: number, yaw: number): P => hands(own(x, y, yaw, 7, 9, 44), own(x, y, yaw, 6, -10, 42), -10, 10);
+  const great: P = { px: 10, py: 1.5, pz: 37, yaw: 6, twist: -10, pitch: -4, bend: -7, faceTurn: 2, faceUp: -20, faceTilt: 3, ...hands([2.4, 32.4, 104], [3, -3, 116], 30, 76) };
+  return [
+    [LINE, him],
+    [WALL - 0.03, { ...him, pz: 5.6 }],
+    [WALL + 0.36, us],
+    [ROUND - 0.05, { ...us, pz: 5.4 }],
+    [ROUND + 0.4, { px: bx + 10, py: 31, pz: 6, yaw: -46, pitch: 4, bend: 2, faceTurn: -40, faceUp: 0, faceTilt: 2, ...low(bx + 10, 31, -46) }],
+    [FACE - 0.18, { px: -19, py: 2, pz: 12, yaw: -6, pitch: 10, bend: 8, faceTurn: -34, faceUp: 0, faceTilt: 3, ...hands([-5, 24, 78], [-5, -24, 70], 20, 20) }],
+    [FACE + 0.16, { px: -8, py: 0, pz: 20, yaw: -8, pitch: 15, bend: 14, faceTurn: -34, faceUp: 2, faceTilt: 5, ...hands([2.2, 32.4, 86], [2.2, -32.4, 85], 40, 50) }],
+    [FACE + 0.6, { px: 0, py: 1, pz: 29, yaw: -8, pitch: 14, bend: 14, faceTurn: -30, faceUp: 2, faceTilt: 5, ...hands(POST_FAR, POST_NEAR, 46, 56) }],
+    [GREAT - 0.36, { px: 6, py: 2, pz: 32, yaw: 2, twist: -4, pitch: 5, bend: 4, faceTurn: -8, faceUp: -6, faceTilt: 4, ...hands([2.4, 32.4, 100], [13, -16, 92], 34, 40) }],
+    [GREAT + 0.1, great],
+    [CRACK - 0.2, { ...great, px: 10.5, pz: 38.5, faceUp: -22, ...hands([2.4, 32.4, 105], [4, -15, 126], 30, 60) }],
+    [CRACK - 0.07, { ...great, px: 22, pz: 30, pitch: 2, bend: 0, ...hands([9, 24, 96], [22, -14, 108], 30, 60) }],
+    [CRACK, { px: 31, py: 0, pz: -5, yaw: 12, twist: 12, pitch: 11, bend: 12, faceTurn: 10, faceUp: -8, faceTilt: 2, ...hands([16, 21, 42], [55, -9, 40], -30, 10) }],
+    [CRACK + 0.14, { px: 32, py: 0, pz: -6, yaw: 12, twist: 14, pitch: 12, bend: 13, faceTurn: 10, faceUp: -6, faceTilt: 2, ...hands([14, 21, 40], [54, -11, 35], -30, 10) }],
+    [CRACK + 0.55, { ...last, pz: 1, pitch: 3, bend: 2, faceTurn: 2, ...hands([SPOT + 6, 6, 44], [SPOT + 13, -13, 38], -14, 10) }],
+    [LONG, last],
+  ];
+})();
+
+/** A smooth curve through keyed values, never past a key; the blow (CRACK) straight. */
+function track(keys: ReadonlyArray<readonly [number, number]>): (t: number) => number {
+  const n = keys.length;
+  const d = keys.slice(1).map((k, i) => (k[1] - keys[i][1]) / (k[0] - keys[i][0]));
+  const m = keys.map((_, i) => {
+    if (i === 0 || i === n - 1 || d[i - 1] * d[i] <= 0) return 0;
+    const w1 = 2 * (keys[i + 1][0] - keys[i][0]) + (keys[i][0] - keys[i - 1][0]);
+    const w2 = keys[i + 1][0] - keys[i][0] + 2 * (keys[i][0] - keys[i - 1][0]);
+    return (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]);
+  });
+  return (t) => {
+    if (t <= keys[0][0]) return keys[0][1];
+    if (t >= keys[n - 1][0]) return keys[n - 1][1];
+    let i = 0;
+    while (t > keys[i + 1][0]) i++;
+    const h = keys[i + 1][0] - keys[i][0];
+    const u = (t - keys[i][0]) / h;
+    return (2 * u ** 3 - 3 * u ** 2 + 1) * keys[i][1] + (u ** 3 - 2 * u ** 2 + u) * h * m[i] + (-2 * u ** 3 + 3 * u ** 2) * keys[i + 1][1] + (u ** 3 - u ** 2) * h * m[i + 1];
   };
-  const skin = (a: number, b: number, _front: boolean, tone: number): string | null => {
-    const x = Math.abs(a);
-    const z = b + top / 2;
-    const hi = topAt(x);
-    const lo = 1.2 + 1.2 * Math.sin(a * 0.42);
-    if (z > hi || z < lo || x > wide) return null;
-    const d = Math.min(hi - z, (wide - x) * 0.9 + (z < 8 ? 0 : 2), z - lo);
-    if (d < 1.3) return QN_SILVER[4];
-    if (d < 4.2) return QN_GOWN[d < 2.4 ? 3 : 2];
-    // (its folds hang from her hand and her shoulder and open to the floor)
-    const from = x > HX * 0.55 ? [HX, zh + 12] : [6, top + 14];
-    const ang = Math.atan2(x - from[0], from[1] - z);
-    const fold = Math.sin(ang * 21 + (a > 0 ? 0.6 : 0));
-    let k = fold > 0.45 ? 3 : fold > -0.35 ? 2 : 1;
-    if (fold > 0.86) k = 4;
-    if (x < 16) k = Math.max(0, k - 2);
-    return LINED[Math.max(0, Math.min(4, k + (tone > 3 ? 1 : 0)))];
-  };
-  bits.push({ part: 'wide', piece: 'mantle', shape: { k: 'panel', c, u: mul(l, wide + 1), v: [0, 0, top / 2 + 1], skin } });
-  // THE FAN: long and short by turns, none of them even
-  const mid: V3 = add(mul(f, -9), [0, 0, 70]);
-  const N = 25;
-  for (let i = 0; i < N; i++) {
-    const s = i / (N - 1) - 0.5;
-    const deg = s * 232 + (hash(i, 1, 7911) - 0.5) * 5;
-    const a = (deg * Math.PI) / 180;
-    const way: V3 = add(mul(l, Math.sin(a)), [0, 0, Math.cos(a)]);
-    const long = (i % 2 ? 40 : 60) * (0.82 + 0.3 * hash(i, 2, 7911)) * (1 - 0.32 * Math.abs(s * 2) ** 2) * open;
-    const from = add(mid, mul(way, 11));
-    const to = add(mid, mul(way, 11 + long));
-    const knee = lerp3(from, to, 0.3);
-    const w = i % 2 ? 1.9 : 2.9;
-    bits.push({ part: `fan${i % 2}`, piece: 'splinter', shape: { k: 'rod', a: from, b: knee, ra: w * 0.5, rb: w, ramp: QN_GLASS } });
-    bits.push({ part: `fan${i % 2}`, piece: 'splinter', shape: { k: 'rod', a: knee, b: to, ra: w, rb: 0.15, ramp: QN_GLASS } });
+}
+const FULL = KEYS.map(([t, p]) => [t, { ...R, ...p } as unknown as Record<string, number>] as const);
+const TRACKS = Object.keys(FULL[0][1]).filter((k) => typeof FULL[0][1][k] === 'number' && k !== 'lhIn' && k !== 'rhIn').map((k) => [k, track(FULL.map(([t, p]) => [t, p[k]]))] as const);
+/** Her bones at a moment: her feet under her, on the floor however high she is drawn up (her gown falls to it). */
+export function poseAt(t: number): Bones {
+  const o: Record<string, number> = { lhIn: 2, rhIn: 2 };
+  for (const [k, f] of TRACKS) o[k] = f(t);
+  const c = Math.cos((o.yaw * Math.PI) / 180);
+  const sn = Math.sin((o.yaw * Math.PI) / 180);
+  for (const [side, sg] of [['l', 1], ['r', -1]] as const) {
+    const x0 = o[`${side}fx`];
+    const y0 = o[`${side}fy`] + sg * B.stance;
+    o[`${side}fx`] = c * x0 - sn * y0 + o.px;
+    o[`${side}fy`] = sn * x0 + c * y0 - sg * B.stance + o.py;
+    o[`${side}ft`] += o.yaw;
+  }
+  return o as unknown as Bones;
+}
+
+/** How far her mantle is thrown open by her coming: up as she steps out, up again over her as she drops, down round her as she stands. */
+const flung = (t: number): number => sm(GREAT - 0.4, GREAT + 0.14, t) * (1 - sm(CRACK + 0.12, CRACK + 0.62, t));
+/** The foot of the frame: what of her hangs over it lies over it. */
+const SILL = 11.5;
+const drape = (p: V3): V3 => {
+  const d = Math.abs(p[0] - 1) / 9;
+  return d >= 1 ? p : [p[0], p[1], Math.max(p[2], SILL * (1 - d * d))];
+};
+/** What she wears, hung as this frame has it: over the foot of the frame, and, once she is out, before the frame and not through it. */
+function worn(b: Bit, t: number): Bit {
+  const sh = b.shape;
+  if (sh.k !== 'cloth' || !['mantle', 'skirt', 'underskirt'].includes(b.piece) || t < FACE - 0.2) return b;
+  const free = sm(GREAT - 0.5, GREAT - 0.1, t);
+  // (however high she is drawn up her gown falls to the floor: let down from her knees, the hem the most)
+  const zs = sh.rings.map((r) => r.c[2]);
+  const hem = Math.min(...zs);
+  const low = Math.max(0, hem - 1.2) * sm(FACE - 0.2, FACE + 0.2, t) * (1 - sm(CRACK + 0.3, LONG - 0.1, t));
+  const span = Math.max(1, Math.max(...zs) - hem);
+  const rings = sh.rings.map((r: Ring): Ring => {
+    const fall = low * (1 - (r.c[2] - hem) / span) ** 1.2;
+    return { ...r, c: [r.c[0], r.c[1], r.c[2] - fall], ...(r.pts ? { pts: r.pts.map((p) => drape([p[0] + (Math.max(p[0], 3 + 0.12 * p[0]) - p[0]) * free, p[1], p[2] - fall])) } : {}) };
+  });
+  return { ...b, shape: { ...sh, rings } };
+}
+const LINED = ['#2a2638', '#443e5c', '#6c6590', '#9c95bc', '#c8c1e0'];
+/** HER MANTLE THROWN OPEN behind her as she steps: a wing of it to each side, the nearer the longer, its pale lining to us, its ends still in the air. */
+function wings(bits: Bit[], t: number, s: Skeleton): void {
+  const k = flung(t);
+  if (k < 0.04) return;
+  // (as she drops it is left behind her, up)
+  const up = 26 * sm(CRACK - 0.12, CRACK + 0.03, t);
+  const x = Math.max(3.4, s.ribs[0] - 7);
+  const mid = s.ribs[1];
+  const zs = s.shoulderL[2] - 3;
+  for (const sd of [1, -1] as const) {
+    const wide = (sd > 0 ? 50 : 62) * k;
+    const high = zs + up + 4;
+    const sway = 1.6 * Math.sin(t * 7 + sd);
+    const skin = (a: number, b: number, _f: boolean, tone: number): string | null => {
+      const u = (a + wide / 2 + 1) / wide;
+      const z = b + high / 2;
+      if (u < 0 || u > 1) return null;
+      const top = zs * (1 - u) ** 0.62 * (1 - 0.25 * u) + 34 * u * (1 - u) + (26 + up) * u + sway * u;
+      const foot = 1.2 + 21 * u ** 2.2 + up * 0.9 * u + 1.7 * Math.sin(u * 15 + t * 5);
+      if (z > top || z < foot) return null;
+      const d = Math.min(top - z, z - foot, (1 - u) * wide);
+      if (d < 1.2) return '#f0f0f8';
+      if (d < 3.6) return d < 2.2 ? '#66488e' : '#47306a';
+      // (its folds run from her shoulder out to its hem)
+      const ang = Math.atan2(zs + 6 - z, u * wide + 3);
+      const f = Math.sin(ang * 17 + 0.8 * sd);
+      const n = (f > 0.5 ? 3 : f > -0.3 ? 2 : 1) + (f > 0.88 ? 1 : 0) - (u < 0.2 ? 2 : u < 0.34 ? 1 : 0) + (tone > 3 ? 0 : 0);
+      return LINED[Math.max(0, Math.min(4, n))];
+    };
+    bits.push({ part: `wing${sd}`, piece: 'wing', shape: { k: 'panel', c: [x, mid + sd * (wide / 2), high / 2], u: [0, sd * (wide / 2 + 1), 0], v: [0, 0, high / 2 + 1], skin } });
   }
 }
 
-export interface Painted {
-  px: Px;
-  /** Only what lies over another figure (her hand on his shoulder). */
-  over?: Px;
+const rgb = (c: string): [number, number, number] => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+/** Her skin, tone by tone, as her fight has it and as the light on her has it here. */
+const SKIN = ['#5a5060', '#867a88', '#ada2ae', '#cec4cc', '#e6dee2'];
+const FAIR = ['#a8929e', '#d8c6cc', '#f4e8ea', '#fff8f6', '#ffffff'];
+const PALE = new Map(SKIN.map((c, i) => [rgb(c).join(), rgb(FAIR[i])]));
+/** (the last frames give her her own colours back) */
+const fair = (t: number): number => 1 - sm(CRACK + 0.3, LONG - 0.1, t);
+
+type Layer = 'under' | 'over' | 'out';
+export interface Frame {
+  under: Px;
+  over: Px;
+  out: Px;
+  /** Where on the glass she comes through it (across, up). */
+  line: [number, number][];
 }
+const RIM = '#ff5a96';
 
-/** What of a frame is kept: every point of it (its place in her own lengths, its part), asked before the parts are put together. */
-type Keep = (p: V3, part: string) => boolean;
-
-function paintOne(pose: QueenPose, keep: Keep | null, rim: string | null, touched?: V3[]): Px {
+/** ONE MOMENT OF HER, in its three layers: in the glass behind his image; in the glass before it; out of the glass. */
+export function framePainted(t: number): Frame {
   const can = GQ_CANVAS;
-  const q = { ...NAMES[pose] };
-  if (pose === 'full') {
-    const { f, l } = turnOf(FULL_YAW);
-    const h = (sd: number): V3 => add(add(mul(f, 5), mul(l, sd * HANDS_OUT.out)), [0, 0, HANDS_OUT.up]);
-    Object.assign(q, at(h(1), h(-1), 14, 14));
-  }
+  const q = poseAt(t);
   const mob: Mob = { ...QUEEN, more: { scene: { name: 'scene', rest: R, motion: { keys: [{ at: 0, pose: q }, { at: 1, pose: q }] } } } } as Mob;
   const m = momentOf(mob, (mob.more as Record<string, never>).scene, 0.5);
-  const st: Stage = stage('front', can.ax, can.ay, can);
-  let bits = queenPainter({}).bits(st, m);
-  if (pose !== 'full') bits = bits.filter((b) => !/^comb/.test(b.piece));
-  if (pose === 'full') {
-    bits = bits.filter((b) => b.piece !== 'mantle');
-    great(bits, 1);
-  }
-  const made: [string, Sheet][] = [];
-  const make = st.part;
-  const names: string[] = [];
-  for (const b of bits) if (!['dot', 'mote', 'glow', 'teeth'].includes(b.shape.k) && !names.includes(b.part)) names.push(b.part);
-  st.part = (w) => {
-    const s = make(w);
-    made.push([names[made.length] ?? '', s]);
-    return s;
-  };
-  paintBits(st, bits, m.s.pelvis);
-  if (keep) {
+  const line: [number, number][] = [];
+  const paint = (layer: Layer): Px => {
+    const st: Stage = stage('front', can.ax, can.ay, can);
+    let bits = queenPainter({}).bits(st, m);
+    // (her comb: out of her hair at GREAT, and in her hand from there)
+    if (t < GREAT + 0.08) bits = bits.filter((b) => !/^comb/.test(b.piece));
+    bits = bits.map((b) => worn(b, t));
+    wings(bits, t, m.s);
+    const made: Sheet[] = [];
+    const make = st.part;
+    st.part = (w) => {
+      const s = make(w);
+      made.push(s);
+      return s;
+    };
+    paintBits(st, bits, m.s.pelvis);
     const [r0, r1, r2] = st.back;
-    for (const [part, s] of made) {
-      for (let y = 0; y < can.h; y++) {
-        for (let x = 0; x < can.w; x++) {
-          if (!s.has(x, y)) continue;
-          const v: V3 = [x + 0.5 - can.ax, y + 0.5 - can.ay, s.nearAt(x, y)];
-          const p: V3 = [dot(r0, v), dot(r1, v), dot(r2, v)];
-          if (touched && Math.abs(p[0]) < 1.6) touched.push(p);
-          if (!keep(p, part)) {
-            s.erase(x, y);
-            s.z[y * can.w + x] = NaN;
-          }
+    const wet: [number, number, number][] = [];
+    const f = fair(t);
+    for (const s of made) {
+      for (let y = 0; y < can.h; y++) for (let x = 0; x < can.w; x++) {
+        if (!s.has(x, y)) continue;
+        const v: V3 = [x + 0.5 - can.ax, y + 0.5 - can.ay, s.nearAt(x, y)];
+        const p: V3 = [dot(r0, v), dot(r1, v), dot(r2, v)];
+        if (layer === 'out' && Math.abs(p[0]) < 1.6) line.push([p[1], p[2]]);
+        const is: Layer = p[0] > 0 ? 'out' : p[0] - p[1] > IMAGE[0] - IMAGE[1] + 2 ? 'over' : 'under';
+        if (is !== layer) {
+          s.erase(x, y);
+          s.z[y * can.w + x] = NaN;
+          continue;
         }
+        const i = (y * can.w + x) * 4;
+        const pale = f > 0 ? PALE.get(`${s.d[i]},${s.d[i + 1]},${s.d[i + 2]}`) : undefined;
+        if (pale) for (let c = 0; c < 3; c++) s.d[i + c] = Math.round(s.d[i + c] + (pale[c] - s.d[i + c]) * f);
+        // (still wet with the glass's light where she has only just come out of it)
+        if (layer === 'out' && t < GREAT && p[0] < 9) wet.push([x, y, p[0]]);
+      }
+      for (const [x, y, d] of wet.splice(0)) {
+        const i = (y * can.w + x) * 4;
+        const k = 0.8 * (1 - d / 9) * (1 - sm(GREAT - 0.4, GREAT, t));
+        for (let c = 0; c < 3; c++) s.d[i + c] = Math.round(s.d[i + c] + ([214, 210, 255][c] - s.d[i + c]) * k);
       }
     }
-  }
-  return st.whole(rim);
+    return st.whole(RIM);
+  };
+  return { under: paint('under'), over: paint('over'), out: paint('out'), line };
 }
 
-const RIM = '#ff5a96';
-/** What her glass gives her edge as she comes out of it: its own cold light. */
-const COLD = '#e6e2ff';
+// =============================================================================================
+// HER GLASS COME OUT WITH HER: splinters of it standing out past its frame, in its own plane, as she steps from it; broken as she lands
 
-/** In the glass, her hand on his shoulder: she, and (over him) that hand and its forearm. */
-export function shoulderPainted(): Painted {
-  const hand = (_p: V3, part: string): boolean => part === 'handR' || part === 'foreR';
-  return { px: paintOne('shoulder', null, RIM), over: paintOne('shoulder', hand, RIM) };
+export const BURST = GREAT - 0.42;
+export function burstPainted(t: number): Px {
+  const can = GQ_CANVAS;
+  const st = stage('front', can.ax, can.ay, can);
+  const bits: Bit[] = [];
+  const out = 1 - (1 - cl01((t - BURST) / 0.24)) ** 3;
+  const fall = Math.max(0, t - CRACK);
+  // (no two alike, none of them low: over the arch and out from its sides)
+  const S: [number, number, number][] = [[-104, 62, 2.6], [-84, 40, 2], [-66, 86, 3.4], [-43, 44, 2.5], [-24, 46, 3], [-6, 24, 2.1], [15, 48, 3.3], [35, 38, 2.4], [55, 76, 3.3], [77, 44, 2.1], [98, 66, 2.7]];
+  S.forEach(([deg, long, w], i) => {
+    const a = (deg * Math.PI) / 180;
+    const way: V3 = [0, Math.sin(a), Math.cos(a)];
+    // (from the frame's own edge: its sides 32 out, its arch round at 113 up)
+    const root = Math.cos(a) > 0.02 ? (() => {
+      for (let r = 20; r < 90; r++) {
+        const y = way[1] * r;
+        const z = 84 + way[2] * r;
+        if (Math.abs(y) > 32 || (z > 115 && y * y + (z - 115) ** 2 > 33 * 33)) return r;
+      }
+      return 60;
+    })() : 33;
+    const c: V3 = [1, 0, 84];
+    const L = long * out;
+    const seg = (r0: number, r1: number, w0: number, w1: number, drop: V3, part: string): void => {
+      if (r1 - r0 < 0.5) return;
+      bits.push({ part, piece: 'splinter', shape: { k: 'rod', a: add(add(c, mul(way, r0)), drop), b: add(add(c, mul(way, r1)), drop), ra: w0, rb: w1, ramp: QN_GLASS } });
+    };
+    if (fall <= 0) {
+      seg(root - 4, root + L * 0.22, w * 0.55, w, [0, 0, 0], `s${i % 3}`);
+      seg(root + L * 0.22, root + L, w, 0.15, [0, 0, 0], `s${i % 3}`);
+      return;
+    }
+    // (broken in three, each piece out and down)
+    for (let j = 0; j < 3; j++) {
+      const v = 26 + 40 * hash(i, j, 7951);
+      const z = v * 0.5 * fall - 330 * fall * fall;
+      const mid = 84 + way[2] * (root + (L * (j + 0.5)) / 3);
+      if (mid + z < 4 + Math.abs(way[2]) * L * 0.17 || fall > 0.62) continue;
+      seg(root + (L * j) / 3 + 1, root + (L * (j + 1)) / 3 - 2, [0.15, w * 0.9, w * 0.6][j], [w * 0.85, 0.2, 0.06][j], [v * fall * 1.4, way[1] * v * fall, z], `s${i % 3}`);
+    }
+  });
+  paintBits(st, bits, [0, 0, 60]);
+  return st.whole(null);
 }
-/** Half through: what is out of the glass; what is in it yet; where on the glass (across, up) she comes through it. */
-export function throughPainted(): { out: Px; into: Px; line: [number, number][] } {
-  const touched: V3[] = [];
-  const out = paintOne('through', (p) => p[0] > 0, RIM, touched);
-  const into = paintOne('through', (p) => p[0] <= 0, null);
-  return { out, into, line: touched.map((p) => [p[1], p[2]]) };
-}
-export function fullPainted(): Px {
-  return paintOne('full', null, COLD);
-}
+/** Her fight's own stand, its first bones; and her as her fight has her. */
+export const standBones = (): Skeleton => skeletonAt(QUEEN, 'stand', 0);
+export { QUEEN };
 
 // =============================================================================================
 // THE GLASSES
 
-const rgb = (c: string): [number, number, number] => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
 const FOGS = ['#2c2e40', '#44465c', '#66687e', '#8c8ea2', '#b6b8c8'];
 const isGlass = (() => {
   const s = new Set([...QN_MIRROR, ...FOGS].map((c) => rgb(c).join()));
@@ -221,19 +353,18 @@ function paint(px: Px, i: number, c: string | null): void {
   px.d[i + 3] = c ? 255 : 0;
 }
 
-/** THE RINGS where she comes through: bright, close to her, and running out from her, thinning, as in water. */
-export function rings(line: ReadonlyArray<readonly [number, number]>): Colour {
+/** THE RINGS where she comes through (`line`: where on the glass, across and up): bright, close to her, and running out from her as in water, `s` seconds on. */
+export function rings(line: ReadonlyArray<readonly [number, number]>, s: number): Colour {
   return (a, b) => {
     let d = Infinity;
     for (const [y, z] of line) d = Math.min(d, Math.hypot(a - y, b - z));
-    const w = d + 1.1 * Math.sin(a * 0.31 + b * 0.17);
+    if (d > 44) return null;
+    const w = d + 1.1 * Math.sin(a * 0.31 + b * 0.17 + s * 5);
     if (w < 1.5) return '#ffffff';
     if (w < 3) return QN_GLASS[2];
-    if (w > 6 && w < 7.6) return '#ffffff';
-    if (w > 7.6 && w < 9) return QN_GLASS[2];
-    if (w > 14 && w < 15.2) return QN_GLASS[4];
-    if (w > 15.2 && w < 16.4) return QN_GLASS[2];
-    if (w > 24 && w < 25) return QN_GLASS[3];
+    const r = (((w - s * 26) % 13) + 13) % 13;
+    if (r < 1.5) return w < 14 ? '#ffffff' : w < 26 ? QN_GLASS[4] : QN_GLASS[3];
+    if (r < 2.8) return w < 26 ? QN_GLASS[2] : null;
     return null;
   };
 }
@@ -272,4 +403,3 @@ export function crackedAt(ca: number, cb: number, seed: number, k = 1): Colour {
     return QN_MIRROR[Math.min(4, t + sheen)];
   };
 }
-export { norm, Pix };
