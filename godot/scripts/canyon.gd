@@ -332,7 +332,7 @@ func begin() -> void:
 		m.held_in = true
 		if _mine[id]["how"] == "hang":
 			m.pop = HANG / 2.0
-		elif _mine[id]["how"] == "wall" and m.kind == "qgolem":
+		elif _mine[id]["how"] == "wall" and m.kind in ["qgolem", "canyon_golem"]:
 			m.set_meta("row_hidden", true)
 
 
@@ -479,7 +479,7 @@ func _wait_mine(dt: float) -> void:
 					if near < GOLEM_AT:
 						P["t"] = 0.0
 						for m in L:
-							if m.kind == "qgolem":
+							if m.kind in ["qgolem", "canyon_golem"]:
 								m.set_meta("row_hidden", false)
 								m.modulate.a = 0.0
 								m.set_meta("from", m.world)
@@ -530,7 +530,7 @@ func _pass_over(p: Vector2) -> void:
 func _peel(L: Array, t: float) -> bool:
 	var k := clampf(t / PEEL, 0.0, 1.0)
 	for m in L:
-		if m.kind != "qgolem" or not m.held_in:
+		if not m.kind in ["qgolem", "canyon_golem"] or not m.held_in:
 			continue
 		m.modulate.a = clampf(k * 2.2, 0.0, 1.0)
 		m.pop = 26.0 * (1.0 - k) * (1.0 - k)

@@ -207,7 +207,7 @@ func _rules() -> void:
 	_is(P["all"].all(func(m): return not is_instance_valid(m) or not m.held_in), "then it comes")
 	# the golem
 	var G := _pack("wall")
-	var g = G["all"].filter(func(m): return m.kind == "qgolem")[0]
+	var g = G["all"].filter(func(m): return m.kind in ["qgolem", "canyon_golem"])[0]
 	_is(not g.visible, "the golem is not seen in the wall")
 	await _at(g.world + Vector2(-3.4, 3.4), 0.7)
 	await M._snap_plain(dir + "/golem.png")

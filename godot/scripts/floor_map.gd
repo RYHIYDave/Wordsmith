@@ -31,6 +31,8 @@ var walk := PackedByteArray()
 var height := PackedInt32Array()
 var stair := PackedByteArray()
 var step := PackedByteArray()
+## (where its boss waits: desert.gd begun)
+var end := Vector2.ZERO
 var start := Vector2.ZERO
 ## (the way he faces as he comes in, where the export says: tools/godot_export.ts)
 var start_face := Vector2.ZERO
@@ -166,6 +168,7 @@ func _init(path: String) -> void:
 	if data.get("open") is Array:
 		water_open = _bytes(data["open"])
 	start = Vector2(data["start"]["x"], data["start"]["y"])
+	end = Vector2(data["boss"]["x"], data["boss"]["y"]) if data.get("boss") is Dictionary else start
 	if data["start"].has("fx"):
 		start_face = Vector2(data["start"]["fx"], data["start"]["fy"])
 	rooms = data["rooms"]

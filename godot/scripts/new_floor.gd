@@ -70,6 +70,8 @@ static func choose(where: String, base: String, seed: int, kept: String = "") ->
 	# (for the checks and films only: `WS_LAYING=<name>` lays that one where it is one of this floor's)
 	if OS.has_environment("WS_LAYING") and all.has(OS.get_environment("WS_LAYING")):
 		return OS.get_environment("WS_LAYING")
+	if all.has(preload("res://scripts/desert.gd").laying):
+		return preload("res://scripts/desert.gd").laying
 	if kept != "" and all.has(kept):
 		return kept
 	# (none held back dealt anew: HELD_BACK)
@@ -89,7 +91,7 @@ static func choose(where: String, base: String, seed: int, kept: String = "") ->
 static func enter(where: String, base: String, seed: int, kept: String = "") -> String:
 	pick = {}
 	# (the open dunes, desert.gd, are dealt as the numbered floors are)
-	if not on or not (where.begins_with("floor") or where in ["dunes", "pyramid_floor"]):
+	if not on or not (where.begins_with("floor") or preload("res://scripts/desert.gd").has(where)):
 		return base
 	var nm := choose(where, base, seed, kept)
 	pick[where] = nm

@@ -922,6 +922,8 @@ func _spot_at(p: Vector2) -> Dictionary:
 	var bd = main.get("practice_door")
 	if bd != null and is_instance_valid(bd):
 		test.call("bossdoor", "bossdoor", bd.AT, bd.spot())
+	if main.get("desert_door") != null and is_instance_valid(main.desert_door):
+		test.call("bossdoor", "bossdoor", main.desert_door.at, main.desert_door.stand())
 	# (THE CHAINED RARE, while his chains hold him: touched, he is walked to and his chains broken there: chained_rare.gd)
 	for cr in main.get("chained_rares"):
 		if town == null and cr != null and is_instance_valid(cr) and cr.held():

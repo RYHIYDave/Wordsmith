@@ -16,8 +16,223 @@
 ##     under the sand and up round him. AWAKE_MOST are awake at once: a pack past that waits till he is on it.
 extends Node2D
 
-## PICTURES FIRST: off until the yes.
+## PICTURES FIRST: off until the yes. THE WHOLE DESERT hangs on it: its five floors (PLACES), their own monsters, their bosses.
 static var DESERT := false
+
+# --- THE DESERT'S FIVE FLOORS, ONE TABLE (main.gd asks only here; how a branch's next commit comes in: docs/audit/2026-12-23/desert/JOIN.md)
+
+## (the number of the desert's first floor)
+const FIRST_FLOOR := 21
+## Each by its folder in assets/ (the name main.gd builds it by): `say`, what `--place=` calls it; `n`, which of the five; `own`, its
+## monsters: true its own, false stand-ins of the game's still; `boss`, his kind, "" none yet; `song`, music.json's (the desert has none
+## of its own yet: borrowed); `fog`, only what he has seen is shown; `corners`, how dark the screen's corners; `veil`, 0 where its light
+## is painted in it. A place's layings: assets/newfloor/layouts.json, `<folder>_n1`, `_n2`.
+const PLACES := {
+	"dunes": {"say": "dunes", "n": 0, "name": "THE OPEN DUNES", "script": "desert.gd", "own": true, "boss": "sandking", "song": "f7", "fog": true, "corners": 0.1},
+	"canyon": {"say": "canyon", "n": 1, "name": "THE SLOT CANYON", "script": "canyon.gd", "own": true, "boss": "", "song": "f8", "fog": true, "corners": 0.42},
+	"oasis_town": {"say": "town", "n": 2, "name": "THE OASIS TOWN", "script": "oasis_town.gd", "own": false, "boss": "", "song": "f11", "fog": true, "corners": 0.3, "veil": 0.0},
+	"pyramid_floor": {"say": "pyramid", "n": 3, "name": "THE PYRAMID", "script": "pyramid_floor.gd", "own": false, "boss": "", "song": "f13", "fog": false, "corners": 0.45, "veil": 0.0},
+	"salt": {"say": "salt", "n": 4, "name": "THE SALT FLAT", "script": "salt.gd", "own": true, "boss": "saltworm", "song": "f15", "fog": false, "corners": 0.3},
+	# (the town's first look, five stills: no floor)
+	"oasis": {"say": "oasis", "n": -1, "script": "oasis.gd", "song": "", "fog": false, "corners": 0.3, "veil": 0.0},
+}
+## What hangs on DESERT, each turned off alone by its own argument (`--folk=0`: the stand-ins): [script, its switch].
+const HANGS := {
+	"folk": ["dunefolk/folk.gd", "ON"], "sandking": ["act4/sandking.gd", "SANDKING_ON"], "oasis": ["oasis.gd", "OASIS"],
+	"saltflat": ["salt.gd", "DESERT"], "saltfight": ["salt.gd", "FIGHT"],
+	# (THE FLOOD SPIRIT, THE DJINN, THE PHARAOH: a line each here, and their places' `boss` above; laid in `begun`)
+}
+## (the place that is there only while its own switch is on)
+const NEEDS := {"oasis_town": "oasis", "oasis": "oasis", "salt": "saltflat"}
+const CHECKS := {"dunes": "check_dunes.gd", "canyon": "check_canyon.gd", "oasistown": "check_oasis_town.gd", "oasis": "check_oasis.gd", "pyramidfloor": "check_pyramid_floor.gd",
+	"salt": "check_salt.gd", "saltmoves": "check_salt_moves.gd", "saltfight": "check_salt_fight.gd", "sandking": "check_sandking.gd", "dunefolk": "check_dunefolk.gd",
+	"canyonfolk": "check_canyonfolk.gd", "desert": "check_desert.gd"}
+## HOW STRONG THEY ARE, one rule for the five: a place's plain monster is set at floor 20's plain one (LAST: the middle one's life and
+## blow, assets/floor20), carried on up the game's own line (life 0.35 a floor, blows 0.22) to its own floor; and, there being three
+## times as many of them, at HORDE of that (the open dunes' own share of floor 10's, whose fight was weighed). Each kind keeps how it
+## stands to its place's plain one. The bosses' numbers are their own (act4/sandking.gd LAID, salt_boss.gd N).
+const LAST := {"life": 275.0, "dmg": 69.9, "xp": 83.0}
+const HORDE := {"life": 0.73, "dmg": 0.9, "xp": 0.4}
+
+static var laying := ""
+static var _off := {}
+
+
+static func hang(arg: Callable) -> void:
+	if arg.call("desert") != "":
+		DESERT = arg.call("desert") == "1"
+	# (floor 25's boss asked for by his number)
+	if arg.call("only") == "saltfight" or (arg.call("only") == "boss" and arg.call("floor") == str(FIRST_FLOOR + 4)):
+		DESERT = true
+	for k in HANGS:
+		var v: String = arg.call(k)
+		_off[k] = v == "0"
+		if DESERT or v != "":
+			load("res://scripts/" + HANGS[k][0]).set(HANGS[k][1], v == "1" or (DESERT and v == ""))
+	if arg.call("plainsky") == "1":
+		load("res://scripts/salt.gd").PLAIN_SKY = true
+
+
+static func has(where: String) -> bool:
+	return DESERT and PLACES.has(where) and not _off.get(NEEDS.get(where, ""), false)
+
+
+## What `--place=` asks for, as main.gd names it: "town", the oasis town; "pyramid_n2", the pyramid's third laying.
+static func asked(what: String) -> String:
+	if not DESERT:
+		return what
+	for k in PLACES:
+		for said in [PLACES[k]["say"], k]:
+			if what == said:
+				return k
+			if what.begins_with(said + "_n"):
+				laying = k + what.trim_prefix(said)
+				return k
+	return what
+
+
+## The place that is floor `n` of the way down.
+static func place_at(n: int) -> String:
+	for k in PLACES:
+		if DESERT and int(PLACES[k]["n"]) >= 0 and n == FIRST_FLOOR + int(PLACES[k]["n"]):
+			return k
+	return "floor%d" % n
+
+
+static func floor_of(where: String) -> int:
+	return FIRST_FLOOR + int(PLACES[where]["n"])
+
+
+static func last_floor(n: int) -> int:
+	return FIRST_FLOOR + 4 if DESERT and n >= FIRST_FLOOR - 1 else n
+
+
+static func rows(all: Array) -> Array:
+	return all + [["THE DESERT", FIRST_FLOOR, FIRST_FLOOR + 4]] if DESERT else all
+
+
+## A test hero for a floor past the story's last: floor 20's, a level and five points of his best a floor more.
+static func grown(run: Dictionary, last: Dictionary, d: int) -> Dictionary:
+	var up := d - (FIRST_FLOOR - 1)
+	if up <= 0 or last.is_empty():
+		return run
+	run["level"] = int(last["level"]) + up
+	run["gear"] = last["gear"]
+	run["words"] = last["words"]
+	run["attrs"] = (last["attrs"] as Dictionary).duplicate()
+	var best := ""
+	for k in run["attrs"]:
+		if best == "" or float(run["attrs"][k]) > float(run["attrs"][best]):
+			best = k
+	run["attrs"][best] = float(run["attrs"][best]) + 5.0 * up
+	return run
+
+
+## main.gd _build, in its order: made (`open`), laid (`put`), its monsters made ready (`before`), begun (`begun`).
+static func open(where: String, dir: String):
+	return load("res://scripts/" + PLACES[where]["script"]).new(dir + "/") if has(where) else null
+
+
+static func put(main, where: String, ground: Node2D, parts: Dictionary) -> void:
+	var D = main.desert
+	for k in parts:
+		if k in D:
+			D.set(k, parts[k])
+	if where == "dunes":
+		main.map.dunes = D
+	if int(PLACES[where]["n"]) >= 0:
+		main.map.depth = floor_of(where)
+	D.lay(ground, main.map)
+	main._place.add_child(D)
+
+
+static func before(main, where: String, monsters, data: Dictionary) -> void:
+	if int(PLACES[where]["n"]) < 0:
+		return
+	if where == "salt" and load("res://scripts/salt.gd").FIGHT:
+		load("res://scripts/salt_boss.gd").lay(main.map, data, main.loot.words_found_at(20), Array(main._arg("words").split(",", false)))
+		main.map.depth = floor_of(where)
+		return
+	# (the open dunes' king comes himself: his stand-in goes)
+	if where == "dunes" and load("res://scripts/act4/sandking.gd").SANDKING_ON:
+		data["monsters"] = data["monsters"].filter(func(m): return not m["boss"])
+	var S := how_strong(data["monsters"], floor_of(where))
+	S["words"] = main.loot.words_found_at(20)
+	S.merge(monsters.strength)
+	monsters.strength = S
+
+
+static func how_strong(all: Array, n: int) -> Dictionary:
+	var plain := all.filter(func(m): return not m["boss"] and not m.get("elite", false) and not m.get("champion", false))
+	var mid := func(of: Callable) -> float:
+		var v := plain.map(of)
+		v.sort()
+		return maxf(0.1, float(v[v.size() / 2])) if not v.is_empty() else 1.0
+	var line := func(a: float) -> float: return (1.0 + a * (n - 1)) / (1.0 + a * (FIRST_FLOOR - 2))
+	var life: float = LAST["life"] * HORDE["life"] * line.call(0.35) / mid.call(func(m): return float(m["life"]))
+	return {"life": life, "boss": life, "dmg": LAST["dmg"] * HORDE["dmg"] * line.call(0.22) / mid.call(func(m): return (float(m["dmgMin"]) + float(m["dmgMax"])) / 2.0),
+		"xp": LAST["xp"] * HORDE["xp"] * line.call(0.25) / mid.call(func(m): return float(m["xp"]))}
+
+
+static func begun(main, where: String, monsters, veil: ShaderMaterial) -> void:
+	var P: Dictionary = PLACES[where]
+	var D = main.desert
+	if "monsters" in D:
+		D.monsters = monsters
+	if D.has_method("begin"):
+		D.begin()
+	veil.set_shader_parameter("deep", P["corners"])
+	if P.has("veil"):
+		veil.set_shader_parameter("veil_a", P["veil"])
+	if int(P["n"]) < 0:
+		return
+	var end: Vector2 = main.map.end
+	match where:
+		"dunes":
+			if load("res://scripts/act4/sandking.gd").SANDKING_ON:
+				load("res://scripts/act4/sandking.gd").lay(main, end, Vector2(0, 1))
+		"canyon":
+			pass  # THE FLOOD SPIRIT rises here, in the hall at the canyon's end (`end`; land.json `hall`, its size)
+		"oasis_town":
+			pass  # THE DJINN comes out here, of the lamp in the square (`end`; land.json `spots.lamp`)
+		"pyramid_floor":
+			pass  # THE PHARAOH wakes here, on his throne (`end`; pyramid_floor.gd `_lay_king`, his sleeping picture, goes then: `_kings`)
+	var way = load("res://scripts/desert_way.gd").new()
+	way.main = main
+	way.hero = main.hero
+	way.sfx = main.sfx
+	way.at = main._free_near(Vector2(D.land["home"][0], D.land["home"][1]) if "land" in D and D.land.has("home") else end + Vector2(3.4, -3.4))
+	main._way = way
+	main._place.add_child(way)
+
+
+static func song(where: String) -> String:
+	return str(PLACES[where]["song"]) if has(where) else ""
+
+
+## THE WAY IN, testers only: a door in the practice room (desert_door.gd); none with the switch off. The level select has the five too (title.gd).
+static func door(main, stands: Node2D):
+	if not DESERT:
+		return null
+	var d = load("res://scripts/desert_door.gd").new()
+	d.main = main
+	d.hero = main.hero
+	stands.add_child(d)
+	return d
+
+
+## (`--only=<name>`: a check of the desert's, run whole; false, none of them)
+static func check(main, hero, dir: String) -> bool:
+	var only: String = main._arg("only")
+	if only == "boss" and main._arg("floor") == str(FIRST_FLOOR + 4):
+		only = "saltfight"
+	if not CHECKS.has(only):
+		return false
+	await load("res://scripts/" + CHECKS[only]).new().run(main, hero, dir)
+	return true
+
+
+# --- the open dunes themselves ---
 
 const Iso := preload("res://scripts/iso.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")

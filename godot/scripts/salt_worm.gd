@@ -56,8 +56,11 @@ uniform float flash = 0.0;
 uniform float lit = 1e6;
 uniform float gone = 1e6;
 uniform float water = 0.0;
+// (where the hero is, and by how much this piece of him is seen through round there)
+uniform vec2 him = vec2(1e6);
 varying vec2 at;
-void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+varying flat float through;
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; through = 1.0 - COLOR.r; }
 float r2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 void fragment() {
 	vec2 uv = UV;
@@ -82,6 +85,7 @@ void fragment() {
 	}
 	c.rgb = mix(c.rgb, vec3(1.0), flash);
 	if (water > 0.5) { c.rgb = mix(c.rgb, vec3(0.42, 0.30, 0.46), 0.26) * vec3(0.86, 0.8, 0.9); c.a *= 0.86; }
+	if (through > 0.0 && water < 0.5) c.a *= 1.0 - 0.78 * through * (1.0 - smoothstep(44.0, 104.0, length((q * 2.0 - him) * vec2(1.0, 0.8))));
 	COLOR = c * vec4(1.0, 1.0, 1.0, COLOR.a);
 }
 """
@@ -96,6 +100,8 @@ class Piece extends Node2D:
 	var up := 0.0
 	var big := 1.0
 	var over := false
+	## (how far it is seen through round the hero, 0 to 1)
+	var through := 0.0
 
 	func _draw() -> void:
 		if tex == null:
@@ -106,7 +112,7 @@ class Piece extends Node2D:
 		while i < f.size():
 			var x: float = f[i + 4]
 			if x >= x0 and x < x1:
-				draw_texture_rect_region(tex, Rect2(x * big, f[i + 5] * big - up, f[i + 2] * big, f[i + 3] * big), Rect2(f[i], f[i + 1], f[i + 2], f[i + 3]))
+				draw_texture_rect_region(tex, Rect2(x * big, f[i + 5] * big - up, f[i + 2] * big, f[i + 3] * big), Rect2(f[i], f[i + 1], f[i + 2], f[i + 3]), Color(1.0 - through, 1, 1, 1))
 			i += 6
 
 
@@ -221,35 +227,24 @@ func _pose(fig: Dictionary, g: String, list: String, i: int, at: Vector2) -> voi
 		w.queue_redraw()
 
 
-## WHAT OF HIM STANDS BETWEEN THE HERO AND THE EYE GOES CLEAR, as the game's trees do: the parts of him nearer the eye than the hero, over
-## the hero or beside what is.
-const FAINT := 0.3
-
+## WHAT OF HIM STANDS BETWEEN THE HERO AND THE EYE GOES CLEAR, as the game's trees do: only round the hero, softly, the rest of him whole.
 func _clear(fig: Dictionary, o: Vector2) -> void:
 	if hero == null or not is_instance_valid(hero):
 		return
 	var him := Rect2(hero.position + Vector2(-20, -74), Vector2(40, 78))
 	var cover := false
-	var before: Array = []
 	for p in fig["parts"]:
-		var hide := false
-		if p.position.y > hero.position.y + 3.0:
-			var i := 0
-			while i < p.f.size():
-				var x: float = p.f[i + 4]
-				if x >= p.x0 and x < p.x1:
-					var r := Rect2(o + Vector2(x, p.f[i + 5]), Vector2(p.f[i + 2], p.f[i + 3]))
-					before.append([p, r.get_center().x])
-					if r.intersects(him):
-						hide = true
-						break
-				i += 6
-		cover = cover or hide
+		if cover or p.position.y <= hero.position.y + 3.0:
+			continue
+		var i := 0
+		while i < p.f.size():
+			var x: float = p.f[i + 4]
+			if x >= p.x0 and x < p.x1 and Rect2(o + Vector2(x, p.f[i + 5]), Vector2(p.f[i + 2], p.f[i + 3])).intersects(him):
+				cover = true
+				break
+			i += 6
 	for p in fig["parts"]:
-		var want := 1.0
-		if cover and before.any(func(q): return q[0] == p and absf(q[1] - hero.position.x) < 96.0):
-			want = FAINT
-		p.modulate.a = move_toward(p.modulate.a, want, 0.09)
+		p.through = move_toward(p.through, 1.0 if cover and p.position.y > hero.position.y + 3.0 else 0.0, 0.1)
 
 
 func _away(fig) -> void:
@@ -305,7 +300,7 @@ func _step_slabs(dt: float) -> void:
 			s["water"].queue_free()
 			_slabs.erase(s)
 			if s.has("strikes"):
-				_hit("slab", s["strikes"], 1.2)
+				_hit(s["kind"], s["strikes"], 1.2)
 				_kick(3.0)
 				_say("slab_quake", -8.0)
 			salt.ring(s["at"], 30.0 if s["bit"] else 66.0)
@@ -408,6 +403,8 @@ func busy(kind := "") -> bool:
 func step(dt: float) -> void:
 	_t += dt
 	tell("now", _t)
+	if hero != null and is_instance_valid(hero):
+		_mat.set_shader_parameter("him", hero.position + Vector2(0, -34))
 	for m in moves.duplicate():
 		m["t"] += dt
 		if call("_do_" + m["kind"], m, dt):
@@ -798,7 +795,7 @@ func _do_stand(m: Dictionary, dt: float) -> bool:
 
 
 ## A slab heaved up out of the water by `from`, to come down on `to` in `secs`: it strikes there.
-func heave(from: Vector2, to: Vector2, secs: float) -> void:
+func heave(from: Vector2, to: Vector2, secs: float, kind := "slab") -> void:
 	var n := _slabs.size()
 	throw_slabs(from, 1, 8.0, 1.0)
 	if _slabs.size() > n:
@@ -809,6 +806,7 @@ func heave(from: Vector2, to: Vector2, secs: float) -> void:
 		s["z"] = 0.6
 		s["vz"] = 10.5 * secs - 0.6 / secs
 		s["strikes"] = to
+		s["kind"] = kind
 	_spray(from, 16, 5.0, Color("#fff4e6"), 0.5)
 	_say("colossus_tentacle_slam", -7.0)
 

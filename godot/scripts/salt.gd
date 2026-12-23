@@ -305,7 +305,7 @@ void fragment() {
 """
 
 
-func _init() -> void:
+func _init(_from := "") -> void:
 	land = JSON.parse_string(FileAccess.get_file_as_string(DIR + "land.json"))
 	far = land["far"]
 
@@ -323,7 +323,7 @@ func _made(code: String) -> ShaderMaterial:
 
 
 ## Laid as the place is built: the sky, what the water shows, the rings, the salt over them.
-func lay(ground: Node2D) -> void:
+func lay(ground: Node2D, _map = null) -> void:
 	_sky = Node2D.new()
 	_sky.material = _made(SKY + GROUND)
 	_sky.material.set_shader_parameter("plain", PLAIN_SKY)

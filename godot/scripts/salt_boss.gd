@@ -33,6 +33,8 @@ const N := {
 	"burst": {"dmg": 2.4, "throw": 2.6}, "fall": {"dmg": 2.9, "throw": 3.0},
 	"gate_up": {"dmg": 1.9, "throw": 1.6}, "gate_in": {"dmg": 2.1, "throw": 1.6}, "crush": {"dmg": 2.8, "throw": 2.2},
 	"slab": {"dmg": 1.8, "throw": 0.5},
+	# (those that come out of the broken places while he is at something else: softer)
+	"rained": {"dmg": 1.1, "throw": 0.3},
 	# (a beam strikes no oftener than BEAM_AGAIN; open water bites every CRACK_EVERY, whoever stands in it)
 	"beam": {"dmg": 1.7, "throw": 1.2}, "crack": {"dmg": 0.45, "throw": 0.0}, "beam_again": 0.8,
 	# (the water boiling under his chin while he breathes: so far round him, so often)
@@ -42,7 +44,7 @@ const N := {
 	# HIS YOUNG: how many at most, and how often he sends for them, by phase; their life and blows, shares of his own
 	"young": [0, 3, 4], "young_every": 8.0, "young_life": 0.022, "young_hit": 0.3,
 	# (slabs out of the broken places while he is at something else: how often, by phase)
-	"rain": [0.0, 2.4, 1.6],
+	"rain": [0.0, 2.2, 1.6],
 	# (how long each is told before it, seconds: at 4.6 tiles a second he is out of the widest in 0.6)
 	"lock": 0.5, "slab_air": 1.15, "gate_lead": 0.85,
 	# (how long he stands, and the slabs he heaves the while: when, from his head's coming round)
@@ -77,8 +79,16 @@ var made: Array = []
 
 
 ## Him alone on the flat (main.gd _build, FIGHT): the floor's own data made his.
-static func lay(map, data: Dictionary) -> void:
+## `pool`: the words found this deep; he carries WORDS of them, new each visit, and what they make of him as of any boss (shuffle_visit.gd
+## boss_made: his name, Power's life and blows, Guarding's shield). `only`: these words instead (the checks; ["none"], none).
+const Visit := preload("res://scripts/shuffle_visit.gd")
+const WORDS := 3
+
+static func lay(map, data: Dictionary, pool: Array = [], only: Array = []) -> void:
 	map.depth = 20
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var ws: Array = Visit.draw_words(pool, WORDS, rng) if only.is_empty() else only.filter(func(w): return w != "none")
 	var T: float = N["tough"]
 	var life := roundf(float(N["life"]) * (1.0 + 0.4 * (float(N["power"]) - 1.0)) * T)
 	var hit := (1.0 + 0.22 * (float(N["power"]) - 1.0)) * T
@@ -88,7 +98,14 @@ static func lay(map, data: Dictionary) -> void:
 	# (his figure is never shown: the flat draws him; a small one of the game's stands in for it)
 	data["monsters"] = [{"id": 1, "kind": "saltworm", "name": N["name"], "x": at["x"], "y": at["y"], "r": N["r"], "fx": 0.7071, "fy": 0.7071, "life": life, "maxLife": life,
 		"dmgMin": float(N["dmgMin"]) * hit, "dmgMax": float(N["dmgMax"]) * hit, "speed": 0.0, "elite": false, "champion": false, "boss": true, "packId": -1, "xp": roundf(float(N["xp"]) * 6.0),
-		"seed": 0.5, "figure": "skeleton", "words": [], "half": [], "carries": []}]
+		"seed": 0.5, "figure": "skeleton", "words": ws, "half": [], "carries": ws.slice(0, 1)}]
+	var W0: Dictionary = data["monsters"][0]
+	var made := Visit.boss_made(W0, ws, data["defs"]["saltworm"], 21)
+	var bare := Visit.boss_made(W0, [], data["defs"]["saltworm"], 21)
+	W0["name"] = made["name"]
+	for k in ["life", "maxLife", "dmgMin", "dmgMax"]:
+		W0[k] = roundf(float(W0[k]) * float(made[k]) / float(bare[k]))
+	W0["shield"] = roundf(float(W0["life"]) * float(made["shield"]) / float(made["life"]))
 
 
 func gait() -> Dictionary:
@@ -220,13 +237,12 @@ func _between() -> void:
 		_young()
 	# (slabs out of them, unless he stands and heaves his own)
 	if _of("rain") > 0.0 and clock >= _rain_at:
-		_rain_at = clock + _of("rain")
-		if not W.busy("stand") and not S.broken.is_empty() and not W.moves.any(func(q): return q.get("salt") != null):
-			var from: Vector2 = S.broken.pick_random()["at"]
-			if from.distance_to(hero.world) < 14.0 and from.distance_to(hero.world) > 1.5:
-				var at: Vector2 = hero.world
-				S.tell(at, 1.2, float(N["slab_air"]))
-				W.heave(from, at, float(N["slab_air"]))
+		if not W.moves.any(func(q): return (q["kind"] == "stand" and q["t"] < Worm.BULGE + Worm.RISEN + float(q["stay"])) or (q.get("salt") != null and not q.has("broke"))):
+			_rain_at = clock + _of("rain")
+			var near: Array = S.broken.map(func(b): return b["at"]).filter(func(p): return p.distance_to(hero.world) < 13.0 and p.distance_to(hero.world) > 1.5)
+			var from: Vector2 = near.pick_random() if not near.is_empty() else W.off(hero.world, randf_range(-6.0, 6.0), -5.0)
+			S.tell(hero.world, 1.2, float(N["slab_air"]))
+			W.heave(from, hero.world, float(N["slab_air"]), "rained")
 
 
 ## Whoever is loose drawn toward him while he draws in his breath.

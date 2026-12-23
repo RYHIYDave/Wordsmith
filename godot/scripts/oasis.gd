@@ -52,7 +52,7 @@ void fragment() {
 """
 
 
-func _init() -> void:
+func _init(_from := "") -> void:
 	land = JSON.parse_string(FileAccess.get_file_as_string(DIR + "land.json"))
 
 
@@ -63,7 +63,7 @@ static func _mat(code: String) -> ShaderMaterial:
 	return m
 
 
-func lay(ground: Node2D) -> void:
+func lay(ground: Node2D, _map = null) -> void:
 	_roofs = _mat(ROOFS)
 	var lights: Array = []
 	for name in land["places"]:

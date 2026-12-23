@@ -10,6 +10,8 @@ const PF := preload("res://scripts/pixel_font.gd")
 const Door := preload("res://scripts/boss_door.gd")
 
 var main
+## (the desert's door has its own: desert_list.gd)
+var title := "BOSS DOOR"
 var T := {}
 var P := {}
 var _press = null
@@ -82,10 +84,14 @@ func _process(_dt: float) -> void:
 	for b in L["buttons"]:
 		if (b["r"] as Rect2).has_point(p):
 			_click()
-			main.door_fight(str(b["kind"]))
+			pick(str(b["kind"]))
 			return
 	if not (L["panel"] as Rect2).has_point(p):
 		close()
+
+
+func pick(kind: String) -> void:
+	main.door_fight(kind)
 
 
 func _click() -> void:
@@ -201,7 +207,7 @@ func _draw() -> void:
 	var pr: Rect2 = L["panel"]
 	_box(pr.position.x, pr.position.y, pr.size.x, pr.size.y, Color(T["bg"], 0.96), T["edgeHi"])
 	var cx := floorf(pr.position.x + pr.size.x / 2.0)
-	_text("BOSS DOOR", cx, L["titleY"], T["accent"], {"align": "center", "shadow": T["ink"]})
+	_text(title, cx, L["titleY"], T["accent"], {"align": "center", "shadow": T["ink"]})
 	var y: float = L["linesY"]
 	for line in L["lines"]:
 		_text(line, cx, y, T["dim"], {"align": "center", "font": "small"})
