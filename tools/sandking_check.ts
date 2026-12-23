@@ -4,7 +4,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { CRUSH_AT, SPEAR_AT, sandkingParts, skClaw, skLimbs, skStage, skSting, skTail, skWorld } from '../src/art/sandking';
 import type { Bone, SkPose } from '../src/art/sandking';
-import { SK_MOVES } from '../src/art/sandking_moves';
+import { SK_FIGHT, SK_MOVES } from '../src/art/sandking_moves';
 import type { V3 } from '../src/art/skeleton';
 
 const dir = process.argv[2];
@@ -73,6 +73,15 @@ for (const [k, [name, tip]] of Object.entries(WEAPON)) {
   if (k === 'sweep') console.log('sweep lands at', skSting(fr[hit]).tip.map(Math.round).join(','));
   const [hx, hy] = at([m.at as number, 0, 0]);
   const target = [hx, Math.max(hy - struckH, Math.min(hy, weapon[hit][1]))];
-  writeFileSync(`${dir}/${k}.json`, JSON.stringify({ move: `the king of the open dunes: ${name}`, class: 'BOSS', made: 'new', view: 'facing you, turned right (his side `front`)', points: 'from the sculpt: tools/sandking_check.ts', H, struckH, gameHitFrame: hit, beats: { start: 0, contact: hit, end: m.frames - 1 }, endsOn: m.endsOn, weapon, chest: fr.map((P) => at(skWorld(P, [30, 0, 10]))), target, fx: {}, notes: { hit: 'the frame the move is made to land on; no fight of his is built yet', at: `the hero ${m.at} ahead of his floor point` } }));
+  // (PART 2, what the game adds, from act4/sandking.gd and sandking_fx.gd, picture pixels as his own lengths are: the trail along his
+  // point's way (Smear; the sweep's is its wall of sand), the sand thrown where it lands (its widest picture), FORCE's hold and kick, and
+  // its throw of 2.2 tiles; the hero flashes as any blow makes him. The crusher holds first and throws as it lets go.)
+  const top = k === 'sweep' ? 27 : (SK_FIGHT[k as 'tail']).top, run = weapon.slice(top, hit + 1);
+  const smear = Math.round(Math.max(...run.map((p) => Math.hypot(p[0] - run[run.length - 1][0], p[1] - run[run.length - 1][1]))));
+  const fx = { smear, burst: { tail: 732, snap: 316, thrust: 284, sweep: 218 }[k], hold: 0.12, kick: 6, thrown: 79, flash: true };
+  const card = { move: `the king of the open dunes: ${name}`, class: 'BOSS', made: 'new', view: 'facing you, turned right (his side `front`)', points: 'from the sculpt: tools/sandking_check.ts', H, struckH, gameHitFrame: hit, beats: { start: 0, contact: hit, end: m.frames - 1 }, endsOn: m.endsOn, weapon, chest: fr.map((P) => at(skWorld(P, [30, 0, 10]))), target, fx, notes: { hit: 'the frame his fight lands it on (act4/sandking.gd acts)', at: `the hero ${m.at} ahead of his floor point` } };
+  writeFileSync(`${dir}/${k}.json`, JSON.stringify(card));
+  // (a thrust is of no kind measured yet: judged as a new kind too)
+  if (k === 'thrust') writeFileSync(`${dir}/thrust-new.json`, JSON.stringify({ ...card, class: 'NEW', kind: 'thrust', whose: 'enemy' }));
 }
 console.log(`${faults} faults`);

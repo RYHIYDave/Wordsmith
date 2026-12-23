@@ -12,6 +12,7 @@ const Iso := preload("res://scripts/iso.gd")
 const SK := preload("res://scripts/act4/sandking.gd")
 const FX := preload("res://scripts/act4/sandking_fx.gd")
 const BF := preload("res://scripts/baked_figure.gd")
+const Talents := preload("res://scripts/talents.gd")
 const Save := preload("res://scripts/save.gd")
 const REACT := 0.25
 const PACE := 4.6
@@ -39,7 +40,7 @@ func run(main, hero, d: String) -> void:
 
 
 ## The test hero of the story's end, on his ground, the boss before him.
-func _set(cls: String, wake := true) -> void:
+func _begin(cls: String, wake := true) -> void:
 	M.set_class(cls, true)
 	Save.restore_run(M, M.trial_run(cls, 20))
 	M.loot.derive()
@@ -65,8 +66,20 @@ func _set(cls: String, wake := true) -> void:
 	h.barrier = h.max_barrier
 	h.stats.erase("dodge")
 	M.loot.potions = M.loot.POTIONS
-	h.world = M._free_near(boss.world + Vector2(1, 1).normalized() * 8.0)
+	M.loot.taught = true
+	h.walked = 9999.0
+	# (onto his ground, and the wait of a boss's entrance over: doors.gd)
+	h.world = M._free_near(boss.world + Vector2(1, 1).normalized() * 5.4)
 	h._place()
+	h.unhurt = true
+	var w0 := 0.0
+	while w0 < 8.0 and (w0 < 0.3 or boss.waits):
+		await M.get_tree().process_frame
+		w0 += M.get_process_delta_time()
+	h.unhurt = false
+	h.world = M._free_near(boss.world + Vector2(1, 1).normalized() * 7.5)
+	h.life = h.max_life
+	h.barrier = h.max_barrier
 	if M._touch != null:
 		M._touch.on = false
 	if wake:
@@ -87,6 +100,30 @@ func _open_ground() -> Vector2:
 				best = Vector2(x + 0.5, y + 0.5)
 	print("SANDKING ground: %s, open %d tiles round" % [best, most])
 	return best
+
+
+## As a player that far on (check_city_stair.gd, check_foreman.gd `_seasoned`): his lessons done, his talent points spent, no spare
+## word held: no lesson over the top, no NEW TALENT, no WORDSMITHING banner.
+func _seasoned() -> void:
+	M.loot.taught = true
+	h.walked = 1000.0
+	M.loot.meld_taught = true
+	M.loot.points = 0
+	for w in M.loot.words.keys():
+		M.loot.words[w] = 0
+	var guard := 0
+	while Talents.spent(h.cls, h.talents) < Talents.points(M.loot.talent_level()) and guard < 40:
+		guard += 1
+		var took := false
+		for tl in Talents.tree(h.cls)["talents"]:
+			var id: String = tl["id"]
+			if Talents.ported(h.cls, id) and not h.talents.has(id) and Talents.take_problem(h.cls, M.loot.talent_level(), h.talents, id) == "":
+				h.talents.append(id)
+				took = true
+				break
+		if not took:
+			break
+	h.talents_changed()
 
 
 # --- a player's hands ---
@@ -180,11 +217,11 @@ func _play(t: float, good: bool, cls: String) -> void:
 		return
 	if d > 0.01:
 		h._turn(to.normalized())
-	var go := d > reach + boss.r
+	var go: bool = d > reach + boss.r
 	if go and good and seen.any(func(p): return _in(p, h.world + to.normalized() * 0.7)):
 		go = false
 	h.auto_dir = Iso.to_screen(to.x, to.y).normalized() if go else Vector2.ZERO
-	var swing := d <= reach + boss.r + 0.3
+	var swing: bool = d <= reach + boss.r + 0.3
 	h.auto_attack = swing
 	h.auto_whirl = swing
 
@@ -194,6 +231,7 @@ func _still() -> void:
 	h.auto_attack = false
 	h.auto_whirl = false
 	h.auto_lunge = Vector2.INF
+	_steer()
 
 
 var flasks := 0
@@ -201,7 +239,7 @@ var evades := 0
 
 
 func _fight(cls: String, player: String) -> void:
-	await _set(cls)
+	await _begin(cls)
 	h.stats["dodge"] = 0.0
 	h.stats["block_chance"] = 0.0
 	h.blow_log = []
@@ -269,11 +307,26 @@ func _fight(cls: String, player: String) -> void:
 	_still()
 	frames.sort()
 	var won: bool = not is_instance_valid(boss) or boss.dead
+	# (and through his death: what is held then)
+	var after := 0.0
+	var kinds := {}
+	while after < 8.0 and is_instance_valid(boss):
+		await M.get_tree().process_frame
+		after += M.get_process_delta_time()
+		var n3: int = SK.held(boss)
+		if n3 > most:
+			most = n3
+			most_at = "his death"
+		for q in boss.art.sheets:
+			if q != null and kinds.size() < 3:
+				kinds[q.get_image().get_format()] = true
+	print("SANDKING   his sheets' formats (0: one byte a dot): %s; held once he lies under the sand: %.1f MB" % [kinds.keys(), SK.held(boss) / 1e6 if is_instance_valid(boss) else 0.0])
 	print("SANDKING %s %-8s %s in %.0f s (his life %d; by phase %s); falls %d, flasks %d, evades %d" % [player, cls, "won" if won else "NOT WON (his life %d left)" % boss.life, t, life0,
 		", ".join(phases.keys().map(func(k): return "%.0f" % phases[k])), falls, flasks, evades])
 	print("SANDKING   begun %s; landed %s; the most of him a blow took %s" % [begun, landed, ", ".join(share.keys().map(func(k): return "%s %.0f%%" % [k, share[k] * 100.0]))])
 	print("SANDKING   held at most %.1f MB (%s); frames: longest %.0f ms (%s), 99 in 100 under %.0f, half under %.0f; sheets waited for: his %d (%.0f ms), his sand %d (%.0f ms); moves that waited for their pictures %d (%.2f s at most)" % [
 		most / 1e6, most_at, longest, longest_at, frames[int(frames.size() * 0.99)], frames[frames.size() / 2], BF.at_once, BF.at_once_ms, FX.at_once, FX.at_once_ms, SK.waits, SK.wait_longest])
+	print("SANDKING   his sand waited for: ", FX.why)
 	h.practice = false
 
 
@@ -301,7 +354,7 @@ func _moth() -> void:
 	var frames: Array = []
 	var last := Time.get_ticks_usec()
 	var most := 0
-	while t < 60.0 and is_instance_valid(boss) and not boss.dead:
+	while t < 50.0 and is_instance_valid(boss) and not boss.dead:
 		await M.get_tree().process_frame
 		var now := Time.get_ticks_usec()
 		if t > 1.0:
@@ -340,6 +393,8 @@ func _make(id: String, cap := 6.0) -> void:
 		boss._cd = 0.0
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
+	if t >= cap:
+		_say("never began " + id)
 
 
 func _until(f: float) -> void:
@@ -352,11 +407,13 @@ func _until(f: float) -> void:
 func _go_to(at: Vector2, secs: float) -> void:
 	var t := 0.0
 	while t < secs and h.world.distance_to(at) > 0.4:
-		var to := at - h.world
+		var to: Vector2 = at - h.world
 		h.auto_dir = Iso.to_screen(to.x, to.y).normalized()
+		_steer()
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
 	h.auto_dir = Vector2.ZERO
+	_steer()
 
 
 func _shot(name: String) -> void:
@@ -365,13 +422,16 @@ func _shot(name: String) -> void:
 
 
 func _look() -> void:
-	await _set("brawler")
+	await _begin("brawler")
+	_seasoned()
 	h.unhurt = true
 	await M._wait(0.6)
 	await _shot("stand")
 	for q in [["thrust", 14, 22], ["snap", 14, 26], ["tail", 26, 42], ["sweep", 20, 31]]:
 		boss.life = boss.max_life * (0.5 if q[0] == "sweep" else 1.0)
 		boss.h2.a1["ph"] = SK.phase_of(boss)
+		while boss.h2.act != null:
+			await M.get_tree().process_frame
 		h.world = M._free_near(boss.world + Vector2(1, 0.2).normalized() * 7.4)
 		await _make(q[0])
 		await _until(q[1])
@@ -413,8 +473,29 @@ func _look() -> void:
 		await _shot("death%d" % n)
 
 
+## A frame of the player's hands, the phone's stick going with them.
+func _hands(t: float, good: bool, cls: String) -> void:
+	_play(t, good, cls)
+	_steer()
+
+
+## (THE PHONE'S CONTROLS SHOWN AND USED: touch.gd writes over `auto_dir` each frame from its stick, so the stick is moved)
+func _steer() -> void:
+	if not filming or M._touch == null:
+		return
+	var d: Vector2 = h.auto_dir
+	M._touch.stick = {"active": d.length() > 0.1, "id": 77, "ox": 96.0, "oy": 210.0, "dx": d.x, "dy": d.y, "t0": Time.get_ticks_msec(), "moved": 40.0}
+
+
+var filming := false
+
+
 func _film() -> void:
-	await _set("brawler", false)
+	await _begin("brawler", false)
+	_seasoned()
+	filming = true
+	if M._touch != null:
+		M._touch.on = true
 	boss.wake_up()
 	print("SANDKING FILM from %d" % Engine.get_frames_drawn())
 	var H = boss.h2
@@ -440,9 +521,12 @@ func _film() -> void:
 	boss.life = boss.max_life * 0.6
 	while H._id() != "hurt" and not H.a1.get("under"):
 		await M.get_tree().process_frame
+	while H.a1.get("under") == null:
+		H.a1["again"] = 0
+		await M.get_tree().process_frame
 	await _dodge_till_up()
 	while H.a1.get("under") != null or H.act != null:
-		_play(99.0, true, "brawler")
+		_hands(99.0, true, "brawler")
 		await M.get_tree().process_frame
 	await _stand_off(6.0)
 	await _make("sweep")
@@ -450,13 +534,13 @@ func _film() -> void:
 	# (his third: the bowl)
 	boss.life = boss.max_life * 0.3
 	while H.a1.get("under") == null:
-		_play(99.0, true, "brawler")
+		_hands(99.0, true, "brawler")
 		await M.get_tree().process_frame
 	await _dodge_till_up()
 	await _fight_for(3.0)
 	_still()
 	while H.a1.get("under") != null:
-		_play(99.0, true, "brawler")
+		_hands(99.0, true, "brawler")
 		await M.get_tree().process_frame
 	_still()
 	boss.life = 1.0
@@ -470,7 +554,7 @@ func _fight_for(secs: float) -> void:
 	while t < secs:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
-		_play(t, true, "brawler")
+		_hands(t, true, "brawler")
 
 
 func _stand_off(d: float) -> void:
@@ -491,7 +575,7 @@ func _dodge_act(after: bool) -> void:
 	while boss.h2.act != null and t < 8.0:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
-		_play(t, true, "brawler")
+		_hands(t, true, "brawler")
 		if not after and h.auto_attack:
 			h.auto_attack = false
 			h.auto_whirl = false
@@ -504,9 +588,14 @@ func _dodge_till_up() -> void:
 	while t < 16.0:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
-		_play(t, true, "brawler")
+		_hands(t, true, "brawler")
 		if boss.h2.a1.get("under") != null:
 			gone = true
 		elif gone and boss.h2._id() == "comeup" and float(boss.h2.act["t"]) > 1.2:
 			break
 	_still()
+
+
+func _say(what: String) -> void:
+	var H = boss.h2
+	print("SANDKING dbg %s: state %s mode %s cd %.2f next %s cds %s dist %.1f sees %s act %s" % [what, boss.state, H.mode, boss._cd, str(H.a1.get("next")), str(H.cds.map(func(c): return snappedf(c, 0.1))), h.world.distance_to(boss.world), str(boss.sees_hero(h)), H._id()])

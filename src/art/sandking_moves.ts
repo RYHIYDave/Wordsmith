@@ -8,7 +8,7 @@
 // THE REAL ACTIONS (the attack standard, 2.2): the tail, a pickaxe swung over the head by a whole back, that sticks and is heaved
 // out; the crusher, a gate slammed on a man; the spear, a harpooner's lunge; the sweep, a hammer thrower's turn.
 
-import { SK_FEET, SK_STAND, SK_Z, skClear, skLimbs, skReach, skSting, skTail, skWorld } from './sandking';
+import { CRUSH_AT, SPEAR_AT, skClaw, SK_FEET, SK_STAND, SK_Z, skClear, skLimbs, skReach, skSting, skTail, skWorld } from './sandking';
 import type { Claw, SkPose, Spray } from './sandking';
 import { hash } from './kit';
 import type { V3 } from './skeleton';
@@ -509,10 +509,13 @@ const ALL = { stand, walk, walkOn, tail, snap, thrust, sweep, hurt, burrow, trav
 export const SK_MOVES = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, k === 'travel' ? m : cleared(m)])) as Readonly<Record<keyof typeof ALL, SkMove>>;
 /** The most any leg is asked to stretch at a moment (1: not at all), for the checks. */
 /** WHAT THE FIGHT READS OF HIM (tools/sandking_bake.ts writes it; the frames 30 to the second): when each blow lands, the stretch played round again while he is stuck or spent, how far off his floor point it lands (his own lengths). */
+/** The way a blow's point goes as it strikes, every half frame from `from`: [ahead, left, up] of its point, and of a point `back` behind it
+ *  in the limb: what the game trails after it (godot act4/sandking_fx.gd Smear). */
+const path = (from: number, hit: number, two: (f: number) => [V3, V3]): { from: number; at: number[][] } => ({ from, at: Array.from({ length: (hit - from) * 2 + 1 }, (_, i) => two(from + i / 2).flat().map(Math.round)) });
 export const SK_FIGHT = {
-  tail: { top: S_TOP, hit: S_HIT, loop: [S_HIT + 9, S_HIT + 15], at: S_TIP[0] },
-  snap: { top: C_TOP, hit: C_HIT, off: C_HIT + 13, at: 360 },
-  thrust: { top: P_TOP, hit: P_HIT, at: 424 },
+  tail: { top: S_TOP, hit: S_HIT, loop: [S_HIT + 9, S_HIT + 15], at: S_TIP[0], path: path(S_TOP, S_HIT, (f) => { const P = SK_MOVES.tail.pose(f); return [skSting(P).tip, skTail(P).pts[skTail(P).pts.length - 1]]; }) },
+  snap: { top: C_TOP, hit: C_HIT, off: C_HIT + 13, at: 360, path: path(C_TOP, C_HIT, (f) => { const P = SK_MOVES.snap.pose(f); return [skClaw(P, 'crusher', CRUSH_AT), skClaw(P, 'crusher', 40)]; }) },
+  thrust: { top: P_TOP, hit: P_HIT, at: 424, path: path(P_TOP, P_HIT, (f) => { const P = SK_MOVES.thrust.pose(f); return [skClaw(P, 'spear', SPEAR_AT), skClaw(P, 'spear', 130)]; }) },
   sweep: { top: W_TOP, hit: W_HIT, round: W_ROUND, loop: [W_LIE, W_UP], tail: Array.from({ length: W_ROUND - 23 }, (_, i) => skTail(sweepPose(24 + i)).pts.slice(1).concat([skSting(sweepPose(24 + i)).tip]).map((q) => [Math.round(q[0]), Math.round(q[1])])), from: 24 },
   burrow: { hole: HOLE[0], gone: 50 },
   comeup: { out: U_OUT - 2, hit: U_OUT + 1, down: U_DOWN },

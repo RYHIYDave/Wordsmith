@@ -32,21 +32,24 @@ const DEF := {"kind": "sandking", "name": "", "life": 780, "dmgMin": 29, "dmgMax
 	"cooldown": 1.0, "xp": 1350, "ranged": false, "projSpeed": 0, "keepMax": 0, "element": "phys", "aoe": 0, "minDepth": 99, "weight": 0, "size": "boss"}
 const LAID := {"life": 17000.0, "dmg": [148.0, 206.0], "xp": 7600.0}
 ## (each blow's share of his blow; what it covers, tiles; the game's answer to it: held, kicked, thrown: ATTACK_STANDARD 4.2 part 2)
-const SPEAR := {"dmg": 0.85, "from": 1.8, "to": 11.4, "half": 0.8}
-const CRUSH := {"dmg": 1.05, "from": 1.8, "to": 9.8, "half": 1.35, "hold": 0.85}
-const TAIL := {"dmg": 1.35, "r": 1.5, "near": 5.2, "far": 9.8, "slide": 2.2}
-const SWEEP := {"dmg": 1.4, "from": 3.4, "to": 12.4, "slow": 0.68}
-const UP := {"dmg": 1.45, "r": 3.1}
-const RUN := {"dmg": 0.35, "r": 1.15, "every": 1.4}
-const FORCE := {"hold": 0.1, "kick": 6.0, "throw": 2.2}
+const SPEAR := {"dmg": 1.25, "from": 1.8, "to": 11.4, "half": 0.8}
+const CRUSH := {"dmg": 1.5, "from": 1.8, "to": 9.8, "half": 1.35, "hold": 0.85}
+const TAIL := {"dmg": 2.1, "r": 1.5, "near": 5.2, "far": 9.8, "slide": 2.2}
+const SWEEP := {"dmg": 2.2, "from": 3.4, "to": 12.4, "slow": 0.68}
+const UP := {"dmg": 2.1, "r": 3.1}
+const RUN := {"dmg": 0.45, "r": 1.15, "every": 1.4}
+## (HE LINES HIMSELF UP: his pictures strike eight ways and no other, so he sidles till the hero lies on one of them, `pace` tiles a
+## second, and slides what is left as he winds up, `most` tiles: where his claw is seen to fall, it falls, and there the mark is)
+const LINE := {"pace": 2.6, "off": 0.45, "most": {"thrust": 1.2, "snap": 1.3, "tail": 1.8}}
+const FORCE := {"hold": 0.12, "kick": 6.0, "throw": 2.2}
 ## (by phase: his wait after a blow; the ripple's pace, tiles a second (the hero's 4.6); how long the ground is marked before he comes
 ## up; how long he circles; how many feints; how often he burrows; heaves at a stuck sting; breaths he lies spent)
-const WAIT := [1.0, 0.7, 0.45]
+const WAIT := [0.65, 0.45, 0.25]
 const PACE := [6.2, 7.6, 8.6]
 const WARN := [0.95, 0.85, 0.78]
 const CIRCLE := [1.9, 1.5, 1.2]
 const FEINTS := [1, 1, 2]
-const BURROW_EVERY := [15.0, 10.0, 8.0]
+const BURROW_EVERY := [9.0, 7.0, 5.5]
 const HEAVES := [7, 6, 5]
 const BREATHS := [4, 4, 3]
 ## (THE BOWL MOVING: how long, how hard it draws him, how far it reaches)
@@ -79,7 +82,7 @@ func acts() -> Array:
 		one.call("snap", "snap", F["snap"]["hit"], CRUSH["dmg"], 5.0, 1.5, 0.0, 9.4)
 		one.call("tail", "tail", F["tail"]["hit"], TAIL["dmg"], 5.5, 1.0, TAIL["near"], TAIL["far"])
 		one.call("sweep", "sweep", F["sweep"]["hit"], SWEEP["dmg"], 11.0, 2.0, 0.0, 11.5)
-		one.call("burrow", "burrow", 1e6, 0.0, 14.0, 9.0, 0.0, 40.0)
+		one.call("burrow", "burrow", 1e6, 0.0, 14.0, 6.5, 0.0, 40.0)
 		one.call("comeup", "comeup", float(F["comeup"]["hit"]) - float(F["comeup"]["out"]), UP["dmg"], 0.0, 0.0, 0.0, 99.0, true)
 		one.call("hurt", "hurt", 1e6, 0.0, 0.0, 0.0, 0.0, 99.0, true)
 	return _acts
@@ -125,6 +128,10 @@ static func lay(main, at: Vector2, face := Vector2(1, 0)):
 
 
 func spawned(m) -> void:
+	# (what the game lays over his picture, fx_figures.gd `follow`: in his own flat colour)
+	m.child_entered_tree.connect(func(c: Node) -> void:
+		if c is Sprite2D and c.material == preload("res://scripts/fx_figures.gd")._flat_material():
+			c.material = FX.flat())
 	a1["home_x"] = m.world.x
 	a1["home_y"] = m.world.y
 	a1["ph"] = 0
@@ -136,9 +143,14 @@ func _home() -> Vector2:
 	return Vector2(a1["home_x"], a1["home_y"])
 
 
+## No phase of his is passed over: at two thirds of his life and at one he is stopped there till he has been seen hurt and gone under.
+func life_floor(m) -> float:
+	return m.max_life * ([2.0, 1.0][int(a1.get("ph", 0))] / 3.0 - 0.001) if int(a1.get("ph", 0)) < 2 else 0.0
+
+
 ## Under the sand nothing reaches him.
 func reachable(_m) -> bool:
-	return a1.get("under") == null and not (_id() == "burrow" and float(act["t"]) > 0.9)
+	return a1.get("under") == null and a1.get("rise") == null and not (_id() == "burrow" and float(act["t"]) > 0.6) and not (_id() == "comeup" and float(act["t"]) < 0.6)
 
 
 func aloft(m) -> bool:
@@ -199,13 +211,28 @@ static func held(m) -> int:
 
 ## His picture, and the side of it: turned only to a side whose pictures are in hand.
 func shown(m) -> Dictionary:
+	var own := _shown(m)
+	FX.flat().set_shader_parameter("seen", 0.0 if own.has("hide") else 1.0)
+	return own
+
+
+func _shown(m) -> Dictionary:
 	if m._sprite != null and m._sprite.material == null:
 		m._sprite.material = FX.material()
+	# (unseen, his picture is taken all the same, monster.gd _show: one that is in hand, that none be loaded for nothing)
 	if a1.get("grave") != null:
-		return {"hide": true}
+		return {"hide": true, "list": "hurt", "i": 0}
 	if m.dead:
-		m.face = Vector2(a1["die_x"], a1["die_y"])
-		var t: float = m._anim_t
+		var way := Vector2(a1["die_x"], a1["die_y"])
+		if a1.get("die0") == null:
+			# (as he was, the few frames till his death's pictures are in)
+			m.art.want("die", _side(m, way))
+			if a1.has("was") and m._anim_t < 1.0 and not m.art.ready("die", _side(m, way)):
+				return {"list": a1["was"][0], "i": a1["was"][1]}
+			a1["die0"] = m._anim_t
+		m.face = way
+		m.art.want("die", _side(m, way))
+		var t: float = m._anim_t - float(a1["die0"])
 		var long: float = m.art.length("die")
 		var s := _side(m, m.face)
 		if t >= long - 0.8:
@@ -213,27 +240,39 @@ func shown(m) -> Dictionary:
 		if t < long:
 			_keep_only(m, [["die", s], ["sink", s]])
 			return {"list": "die", "i": int(t * 30.0)}
-		_keep_only(m, [["sink", s]])
+		_keep_only(m, [["sink", s], ["hurt", s]])
+		m.art.want("hurt", s)
 		var i := int((t - long) * 30.0)
 		if i >= m.art.count(s, "sink") - 1:
 			_grave(m)
 		return {"list": "sink", "i": i}
+	if int(a1.get("diving", 0)) != 0 and act == null:
+		return {"hide": true, "list": "burrow", "i": 999}
 	if a1.get("under") != null:
-		return {"hide": true}
+		return {"hide": true, "list": "comeup" if a1.get("up_side") != null else "burrow", "i": 0 if a1.get("up_side") != null else 999}
 	if act != null:
+		var clip: String = acts()[act["i"]]["clip"]
+		a1["was"] = [clip, mini(int(m._anim_t * 30.0), m.art.count(0, clip) - 1)]
 		return {}
 	var list: String = m._list if m._list in ["idle", "walk"] else "idle"
+	var i0 := int(m._anim_t * 30.0)
+	if a1.get("sidle") != null:
+		list = "walk"
+		i0 = int(float(a1["sidle"]) * 30.0)
 	var s2 := _side(m, m.face)
 	if m.art.ready(list, s2):
 		a1["fx"] = m.face.x
 		a1["fy"] = m.face.y
 		a1["fl"] = list
+		a1["was"] = [list, i0 % m.art.count(s2, list)]
+		if a1.get("sidle") != null:
+			return {"list": list, "i": i0 % m.art.count(s2, list)}
 	else:
 		m.art.want(list, s2)
 		if a1.has("fx"):
 			m.face = Vector2(a1["fx"], a1["fy"])
 			var l0: String = a1["fl"]
-			return {"list": l0, "i": int(m._anim_t * 30.0) % m.art.count(0, l0)}
+			return {"list": l0, "i": i0 % m.art.count(0, l0)}
 	return {}
 
 
@@ -251,7 +290,7 @@ func _grave(m) -> void:
 	s.position = m.position
 	s.offset.y += m._sprite.position.y
 	m.get_parent().add_child(s)
-	_keep_only(m, [])
+	_keep_only(m, [["hurt", _side(m, m.face)]])
 	FX.tidy(true)
 
 
@@ -329,6 +368,9 @@ func forced(m) -> int:
 
 
 func tick(m, dt: float, dist: float, hero) -> bool:
+	# (small, and wanted at any moment)
+	for q in ["foot", "clamp", "gust0", "gust1", "gust2"]:
+		FX.want(q)
 	FX.tidy()
 	var ph := phase_of(m)
 	if a1.get("under") != null:
@@ -344,15 +386,20 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 		m.art.want("burrow", _side(m, two(hero.world - m.world)))
 		FX.want("dive")
 		m._cd = maxf(m._cd, 0.05)
-	elif act == null:
+	elif act == null and a1.get("rise") == null:
 		_next(m, dist, hero)
-	elif float(act["t"]) > float(acts()[act["i"]]["long"]) - 0.8 and _id() != "burrow":
+	elif act != null and float(act["t"]) > float(acts()[act["i"]]["long"]) - 0.8 and _id() != "burrow":
 		_next(m, dist, hero)
 	# (what is held: what he does, his stand, what he does next)
 	var keep: Array = []
 	var here := _side(m, m.face)
+	if a1.get("rise") != null:
+		keep.append(["comeup", here])
 	if act != null:
-		keep.append([str(acts()[act["i"]]["clip"]), here])
+		var clip: String = acts()[act["i"]]["clip"]
+		keep.append([clip, here])
+		# (asked for again each frame: one not shown a while is let go of, and a long move's last pictures are)
+		m.art.want(clip, here)
 		if float(act["t"]) > float(acts()[act["i"]]["long"]) - 0.8:
 			m.art.want("idle", here)
 			keep.append(["idle", here])
@@ -372,8 +419,16 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 		keep.append(["hurt", _side(m, hero.world - m.world)])
 		keep.append(["burrow", _side(m, two(hero.world - m.world))])
 	_keep_only(m, keep)
+	# (he sidles into line)
+	var off := aside(m, hero.world)
+	var line: bool = act == null and mode == "stand" and hero.alive and dist < float(gait()["stopAt"]) + 5.0 and absf(off) > (0.15 if a1.get("sidle") != null else float(LINE["off"])) and m.art.ready("walk", here)
+	if line:
+		slide(m, eighth(hero.world - m.world).orthogonal() * -signf(off) * minf(absf(off), float(LINE["pace"]) * m.slow() * dt))
+		a1["sidle"] = float(a1.get("sidle") if a1.get("sidle") != null else 0.0) + dt * 1.3
+	else:
+		a1["sidle"] = null
 	# (the sand off his feet as he goes)
-	if act == null and mode == "walk":
+	if act == null and (mode == "walk" or line):
 		a1["step"] = float(a1.get("step", 0.0)) - dt
 		if float(a1["step"]) <= 0.0:
 			a1["step"] = 0.27
@@ -386,6 +441,17 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 
 # --- where things are ---
 
+## The way nearest `f` of the eight he is painted from.
+static func eighth(f: Vector2) -> Vector2:
+	return Vector2.from_angle(roundf(f.angle() / (PI / 4.0)) * PI / 4.0)
+
+
+## How far to one side of the nearest of his eight ways `at` lies from him (more than 0: along that way turned a quarter round).
+static func aside(m, at: Vector2) -> float:
+	var to: Vector2 = at - m.world
+	return eighth(to).cross(to)
+
+
 ## The place `ahead` tiles before him and `left` tiles to his left.
 static func _place(m, ahead: float, left: float) -> Vector2:
 	return m.world + m.face * ahead + Vector2(m.face.y, -m.face.x) * left
@@ -395,8 +461,10 @@ func _screen(m, w: Vector2) -> Vector2:
 	return MK.on(m.mgr.perils, w)
 
 
-func _puff(m, name: String, w: Vector2, k := 1.0, half := 0, over := 0.0) -> void:
-	FX.burst(m.get_parent(), name, _screen(m, w), half, over, k, randf() < 0.5)
+## `flat`: at the height of his own ground, where his pictures have his claws come down, not the place's.
+func _puff(m, name: String, w: Vector2, k := 1.0, half := 0, over := 0.0, flat := false) -> void:
+	var at: Vector2 = Iso.to_screen(w.x, w.y) + Vector2(0, m._sprite.position.y) if flat else _screen(m, w)
+	FX.burst(m.get_parent(), name, at, half, over, k, randf() < 0.5)
 
 
 ## Sand thrown round a place, the half beyond it under him, the half before it over him; both beyond him where the place is well up the
@@ -420,6 +488,29 @@ func _answer(m, hero, way: Vector2, k := 1.0) -> void:
 	a1["force"] = {"hold": float(FORCE["hold"]) * k, "kick": float(FORCE["kick"]) * k, "throw": float(FORCE["throw"]) * k}
 
 
+## The trail of blow `id`, from the top of its wind-up: begun as that is reached.
+func _smear(m, id: String) -> void:
+	var F: Dictionary = fight()[id]["path"]
+	var s := FX.Smear.new()
+	var base := Iso.to_screen(m.world.x, m.world.y)
+	for q in F["at"]:
+		var two_of: Array = []
+		for k in [0, 3]:
+			var w := _place(m, float(q[k]) / U, float(q[k + 1]) / U)
+			two_of.append(Iso.to_screen(w.x, w.y) - base - Vector2(0, float(q[k + 2])))
+		s.way.append(two_of)
+	s.act = act
+	s.from = 0.0
+	s.hot = id == "tail"
+	# (sorted with the blow: over him, but where it goes up the screen from him, behind)
+	var low := 3.0 if m.face.x + m.face.y > -0.2 else -3.0
+	s.position = m.position + Vector2(0, low)
+	for w in s.way:
+		w[0] += Vector2(0, m._sprite.position.y - low)
+		w[1] += Vector2(0, m._sprite.position.y - low)
+	m.get_parent().add_child(s)
+
+
 func _heard(m, names: Array) -> void:
 	for n in names:
 		sound(m, n[0], n[1])
@@ -433,18 +524,28 @@ func start(m, a: Dictionary, hero) -> void:
 	a1["last"] = id
 	a1["done"] = 0
 	var hit: float = a["hit"]
+	# (one of his eight ways, and how far he slides to bring it on the hero as he winds up)
+	var from: Vector2 = m.world
+	a1["over"] = 0.0
+	if id != "burrow" and id != "comeup":
+		m.face = eighth(m.face)
+		if LINE["most"].has(id):
+			var most := float(LINE["most"][id])
+			a1["over"] = clampf(m.face.cross(hero.world - m.world), -most, most)
+			from = m.world - m.face.orthogonal() * float(a1["over"])
 	match id:
 		"thrust":
-			peril(m, "sandking:lane", m.world, {"act": act, "from": SPEAR["from"], "to": SPEAR["to"], "half": SPEAR["half"], "lead": hit, "dur": hit})
+			peril(m, "sandking:lane", from, {"act": act, "from": SPEAR["from"], "to": SPEAR["to"], "half": SPEAR["half"], "lead": hit, "dur": hit})
 			_heard(m, [["crank_turn", 0.5], ["atkSting", 0.8]])
 		"snap":
-			peril(m, "sandking:lane", m.world, {"act": act, "from": CRUSH["from"], "to": CRUSH["to"], "half": CRUSH["half"], "lead": hit, "dur": hit})
+			peril(m, "sandking:lane", from, {"act": act, "from": CRUSH["from"], "to": CRUSH["to"], "half": CRUSH["half"], "lead": hit, "dur": hit})
 			_heard(m, [["scraper_claw", 0.8], ["crank_gear", 0.7]])
 		"tail":
 			# (he shuffles as he sinks to load it, so that it comes down where the hero stood)
+			FX.want("strike")
 			var reach := float(fight()["tail"]["at"]) / U
-			var d: float = clampf(hero.world.distance_to(m.world), reach - float(TAIL["slide"]), reach + float(TAIL["slide"]))
-			var spot: Vector2 = m.world + m.face * d
+			var d: float = clampf((hero.world - from).dot(m.face), reach - float(TAIL["slide"]), reach + float(TAIL["slide"]))
+			var spot: Vector2 = from + m.face * d
 			a1["sx"] = spot.x
 			a1["sy"] = spot.y
 			a1["slide"] = d - reach
@@ -460,9 +561,11 @@ func start(m, a: Dictionary, hero) -> void:
 			m.face = two(m.face)
 			cds[_at("burrow")] = 99.0
 			a1["dug"] = 0
+			a1["diving"] = 1
+			FX.want("dive")
 			_heard(m, [["ledge_crumble", 0.8], ["bug_aggro", 0.8]])
 		"comeup":
-			m.face = two(hero.world - m.world)
+			m.face = Vector2(a1["rise"])
 			a1["rise"] = null
 			m.world = Vector2(a1["ux"], a1["uy"])
 			_throw(m, "up", _place(m, -14.0 / U, 0.0))
@@ -476,20 +579,28 @@ func start(m, a: Dictionary, hero) -> void:
 func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 	var hit: float = a["hit"]
 	var F := fight()
-	match str(a["id"]).trim_prefix("sandking:"):
+	var id := str(a["id"]).trim_prefix("sandking:")
+	if float(a1.get("over", 0.0)) != 0.0 and LINE["most"].has(id):
+		var top0 := float(F[id]["top"]) / 30.0
+		if t0 < top0:
+			slide(m, -m.face.orthogonal() * float(a1["over"]) * (smooth(minf(t1, top0) / top0) - smooth(t0 / top0)))
+	if F.has(id) and F[id].has("path") and crossed(t0, t1, float(F[id]["top"]) / 30.0):
+		_smear(m, id)
+	match id:
 		"thrust":
 			if not crossed(t0, t1, hit):
 				return
 			_heard(m, [["pierce_lance", 0.9], ["gust", 0.6]])
 			for k in [-1.0, 1.0]:
 				_puff(m, "foot", _place(m, -2.2, k * 2.8), 1.5)
+			_puff(m, "clamp", _place(m, 444.0 / U, 0.0), 0.9, 0, 4.0, true)
 			hero.kick(2.0)
 			_strike(m, a, hero, SPEAR)
 		"snap":
 			if crossed(t0, t1, hit):
 				_heard(m, [["scraper_claw", 1.0], ["portcullis", 0.7], ["slam", 0.6]])
 				var at := _place(m, 336.0 / U, 0.0)
-				_puff(m, "clamp", at, 1.0, 0, 4.0)
+				_puff(m, "clamp", at, 1.0, 0, 4.0, true)
 				hero.kick(3.0)
 				if _strike(m, a, hero, CRUSH) and int(a1.get("held", 0)) == 0 and hero.alive:
 					# (shut on him: held, a moment, never the next time too)
@@ -514,6 +625,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 						hero.world = hero.world.lerp(g, minf(1.0, dt * 14.0))
 		"tail":
 			var top := float(F["tail"]["top"]) / 30.0
+			if t0 < hit:
+				FX.want("strike")
 			if t0 < top:
 				# (sliding the while)
 				var k := smooth(minf(t1, top) / top) - smooth(t0 / top)
@@ -544,6 +657,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 		"sweep":
 			_sweep(m, a, t0, t1, hero)
 		"burrow":
+			if int(a1["dug"]) == 0:
+				FX.want("dive")
 			if int(a1["dug"]) == 0 and t1 >= 13.0 / 30.0:
 				a1["dug"] = 1
 				_throw(m, "dive", _place(m, float(F["burrow"]["hole"]) / U, 0.0))
@@ -651,6 +766,9 @@ func _over(m, a: Array, b: Array, h: Vector2) -> bool:
 func end(m, a: Dictionary, hero) -> void:
 	var id := str(a["id"]).trim_prefix("sandking:")
 	var ph := phase_of(m)
+	a1["fx"] = m.face.x
+	a1["fy"] = m.face.y
+	a1["fl"] = "idle"
 	m._cd = float(WAIT[ph]) * randf_range(0.9, 1.15)
 	# (his last phase: two blows, one on the heels of the other)
 	if ph == 2 and id in ["thrust", "snap", "tail"]:
@@ -691,11 +809,14 @@ func broken(m, a: Dictionary, _hero) -> void:
 			m.mgr.hero.held = 0.0
 	if str(a["id"]) == "sandking:burrow" and float(act["t"] if act != null else 9.0) > 0.9:
 		_go_under(m, phase_of(m))
+	a1["diving"] = 0
 
 
 # --- under the sand ---
 
 func _go_under(m, ph: int) -> void:
+	a1["up_side"] = null
+	a1["diving"] = 0
 	var at := _place(m, 2.4, 0.0)
 	var h: Vector2 = m.mgr.hero.world
 	var way: float = 1.0 if randf() < 0.5 else -1.0
@@ -723,9 +844,12 @@ func _under(m, dt: float, hero, ph: int) -> void:
 	var want := float(u["a"])
 	var pace := float(PACE[ph])
 	var spin := 3.4
-	for l in ["comeup"]:
-		m.art.want(l, _side(m, two(to)))
-	_keep_only(m, [["comeup", 0], ["comeup", 3], ["burrow", _side(m, m.face)]] if float(u["t"]) < 0.2 else [["comeup", _side(m, two(to))]])
+	var next := _side(m, two(to))
+	m.art.want("comeup", next)
+	if a1.get("up_side") != next and m.art.ready("comeup", next):
+		a1["up_side"] = next
+		m.face = two(to)
+	_keep_only(m, [["comeup", next], ["comeup" if a1.get("up_side") != null else "burrow", _side(m, m.face)]])
 	match str(u["mode"]):
 		"circle":
 			# (round him, the ground heaving; he wonders when)
@@ -814,14 +938,16 @@ func _under(m, dt: float, hero, ph: int) -> void:
 		if float(a1["up_at"]) < 0.9:
 			FX.want("up")
 		if float(a1["up_at"]) <= 0.0:
-			var side := _side(m, two(hero.world - Vector2(a1["ux"], a1["uy"])))
+			var up := two(hero.world - Vector2(a1["ux"], a1["uy"]))
+			var side := _side(m, up)
 			if not m.art.ready("comeup", side) or not FX.ready("up"):
 				waits += 1
 				a1["up_at"] = 0.001
 				return
 			a1["up_at"] = -1.0
 			a1["under"] = null
-			a1["rise"] = 1
+			a1["rise"] = up
+			m.face = up
 			m.world = Vector2(a1["ux"], a1["uy"])
 			m._cd = 0.0
 			if a1.get("ripple") != null and is_instance_valid(a1["ripple"]):
@@ -859,7 +985,7 @@ func _ripple(m, u: Dictionary, at: Vector2) -> void:
 	var name := "ripple%d" % (k / 4)
 	if FX.ready(name) or s.texture == null:
 		FX.lay(s, name, (k % 4) * 4 + i, 0)
-	s.modulate.a = move_toward(s.modulate.a, 0.0 if str(u["mode"]) == "pit" else 1.0, 0.09)
+	s.modulate.a = move_toward(s.modulate.a, 0.0 if str(u["mode"]) == "pit" else (0.3 if str(u["mode"]) == "mark" and float(u["mt"]) > 0.25 else 1.0), 0.07)
 	s.position = _screen(m, at)
 
 

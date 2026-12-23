@@ -17,12 +17,27 @@ void fragment() {
 }
 """
 
+## (the colour of a state laid over him, poisoned, burning, chilled: fx_figures.gd's own is told by a picture's clearness, and his have
+## none, only the nought that is nothing)
+const FLAT := """
+shader_type canvas_item;
+uniform float seen = 1.0;
+varying vec4 tint;
+void vertex() { tint = COLOR; }
+void fragment() {
+	int i = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	COLOR = vec4(tint.rgb, i > 1 ? tint.a * seen : 0.0);
+}
+"""
+
 static var _D := {}
 static var _mat: ShaderMaterial
+static var _flat: ShaderMaterial
 static var _tex := {}  # file -> Texture2D
 static var _asked := {}
 static var _used := {}
 ## (for the checks: times a sheet was waited for in the middle of the game, and the longest, ms)
+static var why := {}
 static var at_once := 0
 static var at_once_ms := 0.0
 
@@ -41,6 +56,15 @@ static func material() -> ShaderMaterial:
 		_mat.shader = sh
 		_mat.set_shader_parameter("pal", load(DIR + "sandking_pal.png"))
 	return _mat
+
+
+static func flat() -> ShaderMaterial:
+	if _flat == null:
+		var sh := Shader.new()
+		sh.code = FLAT
+		_flat = ShaderMaterial.new()
+		_flat.shader = sh
+	return _flat
 
 
 static func want(name: String) -> void:
@@ -70,6 +94,7 @@ static func sheet(f: String) -> Texture2D:
 	else:
 		_tex[f] = load(DIR + f)
 	if waited:
+		why[f] = int(why.get(f, 0)) + 1
 		at_once += 1
 		at_once_ms = maxf(at_once_ms, (Time.get_ticks_usec() - t0) / 1000.0)
 	return _tex[f]
@@ -104,6 +129,9 @@ static func lay(s: Sprite2D, name: String, i: int, h: int) -> bool:
 		s.visible = false
 		return i < F.size()
 	var q: Array = F[i][h]
+	for f in S["sheets"]:
+		if _used.has(f):
+			_used[f] = Time.get_ticks_msec()
 	s.visible = true
 	s.texture = sheet(S["sheets"][int(q[0])])
 	s.region_enabled = true
@@ -155,3 +183,46 @@ static func burst(stands: Node2D, name: String, at: Vector2, half := 0, over := 
 	b.scale = Vector2(-k if flip else k, k)
 	b.shift = over
 	stands.add_child(b)
+
+
+## WHAT A BLOW OF HIS TRAILS AFTER IT: a blade of light and sand along the way its point goes (`way`, the bake's fight[..]["path"]: every
+## half frame, its point and one behind it), drawn as far as the blow has come and gone from its tail end within four frames of landing.
+class Smear extends Node2D:
+	const TAIL := 5.0
+	var way: Array = []     # [[point, behind it], ..] on the screen, from this node
+	var act: Dictionary = {}
+	var from := 0.0         # seconds into the act
+	var hot := false
+	var t := 0.0
+
+	func _process(dt: float) -> void:
+		t = maxf(t + dt * float(act.get("rate", 1.0)), 0.0)
+		if t > from + (way.size() / 2.0 + TAIL) / 30.0:
+			queue_free()
+		queue_redraw()
+
+	func _draw() -> void:
+		var now := (t - from) * 60.0
+		var head := minf(now, way.size() - 1.0)
+		if head <= 0.0:
+			return
+		var gone := maxf(0.0, now - (way.size() - 1.0)) / (TAIL * 2.0)
+		var a := head * clampf(gone * 1.15, 0.0, 1.0)
+		var n := 16
+		for band in [[0.0, 1.0, Color("#8c4f68"), 0.55], [0.0, 0.62, Color("#d8447c") if hot else Color("#d9a566"), 0.75], [0.0, 0.26, Color("#ffe9c4"), 0.95]]:
+			for i in n:
+				var u0 := lerpf(a, head, float(i) / n)
+				var u1 := lerpf(a, head, float(i + 1) / n)
+				# (a point at its tail, broad where the blow is now)
+				var w0: float = float(band[1]) * (float(i) / n)
+				var w1: float = float(band[1]) * (float(i + 1) / n)
+				var p0 := _on(u0)
+				var p1 := _on(u1)
+				var q := PackedVector2Array([p0[0], p1[0], p1[0].lerp(p1[1], w1), p0[0].lerp(p0[1], w0)])
+				if absf((q[1] - q[0]).cross(q[2] - q[0])) + absf((q[2] - q[0]).cross(q[3] - q[0])) > 1.0 and not Geometry2D.triangulate_polygon(q).is_empty():
+					draw_colored_polygon(q, Color(band[2], float(band[3])))
+
+	func _on(u: float) -> Array:
+		var i := clampi(int(u), 0, way.size() - 1)
+		var j := mini(i + 1, way.size() - 1)
+		return [(way[i][0] as Vector2).lerp(way[j][0], u - i), (way[i][1] as Vector2).lerp(way[j][1], u - i)]
