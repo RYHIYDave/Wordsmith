@@ -72,8 +72,11 @@ func lay(ground: Node2D) -> void:
 		var R: Dictionary = land["rooms"][k]
 		for f in R["walls"]:
 			var onx: bool = f["wall"] == "x"
-			var at := _at(R, f["at"] if onx else f["along"], f["along"] if onx else f["at"], land["figUp"])
+			var at := _at(R, f["at"] if onx else f["along"], f["along"] if onx else f["at"], f.get("up", land["figUp"]))
 			var lit := Color(f["lit"][0], f["lit"][1], f["lit"][2])
+			# (bare plaster takes more of the light than paint does)
+			if f.get("gone", false):
+				lit = lit.lerp(Color.WHITE, 0.6)
 			var name: String = f["k"] + ("_gone" if f.get("gone", false) else "") + "_" + f["wall"]
 			_figure(ground, sheet, name, at, lit)
 			if not f.get("gone", false):

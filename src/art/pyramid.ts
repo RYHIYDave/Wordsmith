@@ -148,13 +148,15 @@ export interface Room {
   /** Whether (x, y) is floor. */
   floor: (x: number, y: number) => boolean;
   /** The painted figures along its walls: which, the wall ('y': its face looks down and left, 'x': down and right), where along it. */
-  walls: { k: FigureKind; wall: 'x' | 'y'; along: number; at: number; gone?: boolean }[];
+  walls: { k: FigureKind; wall: 'x' | 'y'; along: number; at: number; gone?: boolean; up?: number }[];
   view: { x: number; y: number; w: number; h: number };
 }
 const TALL = 4.5;
 const GTALL = 7.3;
 const LOW = 0.42;
 export const FIG_UP = 0.62;
+/** The upper row's ground, in the gold room. */
+export const ROW2 = 3.36;
 const file = (wall: 'x' | 'y', at: number, from: number, by: number, list: (FigureKind | '-' | '*')[]): Room['walls'] => {
   const out: Room['walls'] = [];
   let a = from;
@@ -175,7 +177,10 @@ export const CORRIDOR: Room = {
   at: [40, 40],
   blocks: [
     box('wall', -40, 40, -40, -2.3, 0, TALL, { face: 1 }),
-    box('mass', -5.6, 40, 2.8, 30, 0, LOW), box('mass', -40, -8.6, 2.8, 30, 0, LOW),
+    box('mass', -5.6, 40, 2.8, 8.4, 0, LOW), box('mass', -40, -8.6, 2.8, 8.4, 0, LOW), box('mass', -40, 40, 14.2, 40, 0, LOW),
+    // (the next stretch of it, doubling back below: its wall no thicker than leaves this one in sight)
+    box('mass', -5.6, 0.1, 8.3, 9.6, 0, LOW), box('wall', 0.1, 40, 8.4, 9.6, 0, TALL, { face: 1 }), box('wall', -40, -8.6, 8.4, 9.6, 0, TALL, { face: 1 }),
+    box('frame', 0.1, 1.0, 9.6, 10.1, 0, TALL), box('frame', -9.5, -8.6, 9.6, 10.1, 0, TALL),
     // (two piers standing out from the wall: the corridor's old doorways)
     box('frame', 11.4, 12.6, -2.3, -1.75, 0, TALL), box('frame', -11.6, -10.4, -2.3, -1.75, 0, TALL),
     box('frame', 11.4, 12.6, 2.3, 2.8, 0, LOW + 0.18), box('frame', -11.6, -10.4, 2.3, 2.8, 0, LOW + 0.18),
@@ -186,8 +191,12 @@ export const CORRIDOR: Room = {
   beam: [[[30, -0.9, 1.5], [-7.1, -0.9, 1.5]], [[-7.1, -0.9, 1.5], [-7.1, 16, 1.5]]],
   glow: [[[-6.6, -0.4, 1.5], 1.7, 3]],
   dim: 1.45,
-  floor: (_x, y) => y > -2.3 && y < 2.8,
-  walls: file('y', -2.3, -9.7, 1.24, ['bearer', 'dancer', 'dancer', 'bearer', 'ox', 'bearer', 'spear', 'spear', '*', 'spear', 'spear', '-', 'dancer', 'ox', 'bearer', 'bearer']),
+  floor: (x, y) => (y > -2.3 && y < 2.8) || (y > 9.6 && y < 14.2) || (x > -8.6 && x < -5.6 && y > 0 && y < 12),
+  walls: [
+    ...file('y', -2.3, -9.7, 1.24, ['bearer', 'dancer', 'dancer', 'bearer', 'ox', 'bearer', 'spear', '*', 'spear', 'spear', '*', 'spear', 'dancer', 'ox', 'bearer', 'bearer']),
+    ...file('y', -2.3, 13.3, 1.24, ['dancer', 'bearer', 'spear', 'spear', 'spear', 'ox']), ...file('y', -2.3, -16.6, 1.24, ['spear', 'spear', 'bearer', 'dancer']),
+    ...file('y', 9.6, 1.8, 1.24, ['ox', 'bearer', 'dancer', 'dancer', 'bearer', 'spear', 'spear', 'spear']), ...file('y', 9.6, -15.2, 1.24, ['bearer', 'spear', 'spear', 'ox']),
+  ],
   view: { x: -832, y: -512, w: 1664, h: 1024 },
 };
 
@@ -238,7 +247,10 @@ export const GOLDROOM: Room = {
   dim: 1.45,
   floor: (x, y) => x > -6.2 && y > -6.2 && x < 9.2 && y < 9.2 && x + y > APSE && !((x + y) * H < 1.86 && Math.abs(x - y) * H < 2.5),
   // (nor behind his throne: it would hide whoever stood there)
-  walls: [...file('y', -6.2, 2.4, 1.24, ['bearer', 'dancer', 'bearer', 'spear', 'spear']), ...file('x', -6.2, 2.4, 1.24, ['bearer', 'dancer', 'bearer', 'spear', 'spear'])],
+  walls: (['x', 'y'] as const).flatMap((w) => [
+    ...file(w, -6.2, 2.4, 1.24, ['bearer', 'dancer', 'bearer', 'spear', 'spear']),
+    ...file(w, -6.2, 2.4, 1.24, ['dancer', 'ox', 'bearer', 'dancer']).map((f) => ({ ...f, up: ROW2 })),
+  ]),
   view: { x: -880, y: -400, w: 1760, h: 1024 },
 };
 export const ROOMS = [CORRIDOR, MIRRORS, GOLDROOM] as const;
@@ -394,6 +406,7 @@ function goldwall(a: number, z: number, throne: boolean): Paint {
     if (r > 76 && ray > 0.62) return ['#d9a860', 0];
     return [PAINT.plaster, 0.1];
   }
+  if (!throne && z > ROW2 - 0.1 && z < ROW2) return [z > ROW2 - 0.045 ? PAINT.white : PAINT.lapis, 0];
   // sheets of beaten gold, pinned at their corners, each dented its own way
   const w = 1.6, h = 1.25;
   const i = Math.floor(a / w), j = Math.floor(z / h);
@@ -551,9 +564,9 @@ function mirrored(R: Room, x: number, y: number): Met | null {
   return out;
 }
 /** How a painted figure on a wall is lit: what its colours are multiplied by. */
-export function figureLight(R: Room, wall: 'x' | 'y', along: number, at: number): RGB {
+export function figureLight(R: Room, wall: 'x' | 'y', along: number, at: number, up = FIG_UP): RGB {
   let v = 0;
-  for (const z of [0.9, 1.7, 2.5]) v += lightAt(R, wall === 'y' ? [along, at + 0.01, z] : [at + 0.01, along, z], wall === 'y' ? [0, 1, 0] : [1, 0, 0]) / 3;
+  for (const z of [up + 0.3, up + 1.1, up + 1.9]) v += lightAt(R, wall === 'y' ? [along, at + 0.01, z] : [at + 0.01, along, z], wall === 'y' ? [0, 1, 0] : [1, 0, 0]) / 3;
   const r = tones(PAINT.plaster);
   const q = clamp(v, 0, 7.99);
   const c = mixc(r[Math.floor(q)], r[Math.floor(q) + 1], q % 1);
@@ -647,8 +660,8 @@ export function figure(kind: FigureKind): Flat {
     // his shield: tall, round at the top, an ox's hide on it
     b.poly([[-29, 22], [-12, 22], [-12, 58], [-14, 65], [-18, 69], [-23, 69], [-27, 65], [-29, 58]], C.ochre);
     b.poly([[-26, 25], [-15, 25], [-15, 57], [-18, 64], [-23, 64], [-26, 57]], C.white);
-    b.oval(-22, 52, 3.4, 6, C.dark, null);
-    b.oval(-18.5, 36, 3, 5, C.dark, null);
+    // (one round boss and no other mark: two of them read as a figure 2)
+    b.oval(-20.5, 45, 5, 6.5, C.ochre);
   } else if (kind === 'bearer') {
     legs(b, C.dark, 8);
     chest(b, C.dark);
@@ -752,7 +765,9 @@ export function ghost(kind: FigureKind): Flat {
     const x = q % FIG.w, y = Math.floor(q / FIG.w);
     const edge = !on.has(q - 1) || !on.has(q - FIG.w);
     const lit = !on.has(q + 1) || !on.has(q + FIG.w);
-    d.set(q, edge ? '#8d6a5c' : lit ? '#ffffff' : vn(x / 6, y / 6, 121) > 0.72 ? '#e9dcc4' : '#fff9ea');
+    d.set(q, edge ? '#7a5048' : lit ? '#ffffff' : vn(x / 6, y / 6, 121) > 0.74 ? '#efe4d2' : '#fffdf4');
+    for (const o of [-1, 1, -FIG.w, FIG.w, -FIG.w - 1, FIG.w + 1]) if (!on.has(q + o)) d.set(q + o, '#43283a');
+    if (rnd(x >> 1, y >> 1, 124) > 0.6) for (const o of [-2, 2, -FIG.w * 2]) if (!on.has(q + o)) d.set(q + o, '#43283a');
   }
   for (let i = 0; i < 9; i++) {
     let a = rnd(i, 1, 122) * 6.28;

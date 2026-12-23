@@ -171,7 +171,7 @@ if (on('data')) {
   });
   part('pyramid', {
     zpx: ZPX, dais: DAIS, apse: APSE, figUp: FIG_UP,
-    rooms: Object.fromEntries(ROOMS.map((R) => [R.name, { at: R.at, view: R.view, beam: R.beam, walls: R.walls.map((f) => ({ ...f, lit: figureLight(R, f.wall, f.along, f.at).map((v) => Math.round(v * 1000) / 1000) })) }])),
+    rooms: Object.fromEntries(ROOMS.map((R) => [R.name, { at: R.at, view: R.view, beam: R.beam, walls: R.walls.map((f) => ({ ...f, lit: figureLight(R, f.wall, f.along, f.at, f.up).map((v) => Math.round(v * 1000) / 1000) })) }])),
     paintLit: figureLight(ROOMS[2], 'y', 4, -6.2),
   });
   // (the game's own monsters standing in for the mummies)
