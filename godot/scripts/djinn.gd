@@ -1,0 +1,713 @@
+## THE FIRE DJINN, the boss of the oasis town: his body, his moves, his fires, and what he throws (art/djinn_body.ts painted him,
+## tools/godot_djinn.ts baked him: assets/djinn/). Behind DJINN: off, nothing here is ever made (`--djinn=1 --place=oasis`; the pictures
+## and the film: check_djinn.gd). There is no fight yet: he does what he is told (`play`, `go_to`), and what he does hurts.
+##   HE COMES OUT OF FIRES: `doors` are the fires of the square he can go into; each stall he flings lands burning, and is one more.
+##   HIS PICTURES ARE A BYTE A DOT: what the dot is and how it is lit. The shader gives the colour and lets the fire boil in his smoke.
+extends Node2D
+
+## PICTURES FIRST: off until the yes.
+static var DJINN := false
+
+const Iso := preload("res://scripts/iso.gd")
+const Fires := preload("res://scripts/djinn_fires.gd")
+const DIR := "res://assets/djinn/"
+## his foot over the ground when he stands in his lamp, on its heap
+const LAMP_UP := 40.0
+## where the lamp's heap is, and the fires, from the middle of the arena, in dots
+const HEAP := Vector2(250, 173)
+const DOORS := [[Vector2(-185, 84), 46.0, 7], [Vector2(70, 10), 44.0, 7], [Vector2(345, 34), 44.0, 7]]
+## the market burning round them: where, how wide, how many flames; the last, how high over the ground
+const BURNING := [[Vector2(-430, -52), 40.0, 5, 0], [Vector2(-250, -148), 34.0, 4, 0], [Vector2(-70, -138), 30.0, 4, 0], [Vector2(520, -30), 36.0, 5, 0],
+	[Vector2(560, 128), 34.0, 4, 0], [Vector2(-540, 214), 40.0, 5, 0], [Vector2(560, 268), 34.0, 4, 0], [Vector2(-40, 300), 30.0, 4, 0],
+	[Vector2(420, -150), 30.0, 3, 0]]
+
+const BODY := """
+shader_type canvas_item;
+uniform sampler2D tones : filter_nearest;
+uniform sampler2D boil : filter_nearest, repeat_enable;
+uniform float heat = 0.0;
+uniform float ash = 0.0;
+uniform float white = 0.0;
+uniform float t = 0.0;
+void fragment() {
+	float b = floor(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	COLOR = vec4(0.0);
+	if (b > 0.5) {
+		vec2 q = floor(UV / TEXTURE_PIXEL_SIZE);
+		float n = texture(boil, (q + vec2(0.0, floor(t * 90.0))) / 128.0).r * 0.65 + texture(boil, (q * 2.0 + vec2(31.0, floor(t * 150.0))) / 128.0).r * 0.35 - 0.5;
+		if (b < 128.5) {
+			float h = floor((b - 1.0) / 8.0);
+			float s = mod(b - 1.0, 8.0);
+			h = clamp(floor(h + 0.5 + n * (h > 4.5 ? 7.0 : 2.6) + heat), 0.0, 15.0);
+			b = 1.0 + h * 8.0 + s;
+		}
+		vec3 mine = texelFetch(tones, ivec2(int(b), 0), 0).rgb;
+		vec3 cold = texelFetch(tones, ivec2(int(b), 2), 0).rgb;
+		// (he goes to ash in patches, not all at once)
+		COLOR = vec4(mix(n + 0.5 < ash ? cold : mine, vec3(1.0, 0.95, 0.84), white), 1.0);
+	}
+}
+"""
+
+signal mark(name: String)
+
+var main
+var hero
+var town
+var map := {}
+var sheets: Array = []
+var things: Texture2D
+var body: Sprite2D
+var held: Sprite2D
+var lamp: Node2D
+var mat: ShaderMaterial
+var behind: Fires.Air
+var before: Fires.Air
+var doors: Array = []
+var burning: Array = []
+var ring: Array = []
+var ring_on := 0.0
+var ring_to := 1.0
+## 1 while he strikes: what circles him keeps behind him, out of the way of his arms and his face
+var rear := 0.0
+## +1 as he was painted, toward the picture's left; -1 turned over, toward its right
+var side := 1.0
+var move := "stand"
+var at := 0.0
+var pic: Array = []
+var told: Array = []
+var next := "stand"
+## how he burns: 1 as he stands, 0 burnt low
+var fire := 1.0
+var fire_to := 1.0
+var night := 0.0
+var home_fire = null
+var _t := 0.0
+var _hit := 0.0
+var _blow := 0.0
+var _street: Array = []
+var _flown: Array = []
+var _shine := 1.0
+var _cam_low := 100000.0
+
+
+func begin(m, h, oasis) -> void:
+	main = m
+	hero = h
+	town = oasis
+	map = JSON.parse_string(FileAccess.get_file_as_string(DIR + "djinn.json"))
+	for i in int(map["fight"]):
+		sheets.append(load(DIR + "body_%d.png" % i))
+	things = load(DIR + "things.png")
+	mat = ShaderMaterial.new()
+	mat.shader = Shader.new()
+	mat.shader.code = BODY
+	mat.set_shader_parameter("tones", load(DIR + "tones.png"))
+	mat.set_shader_parameter("boil", _noise())
+	behind = Fires.Air.new()
+	add_child(behind)
+	for k in ["stall", "kettle", "rug", "cage"]:
+		var a := _thing()
+		var b := _thing()
+		add_child(a)
+		ring.append({"k": k, "far": a, "near": b, "spin": randf() * 8.0, "pace": [2.6, 4.2, 3.4, -3.8][ring.size()]})
+	# (behind his arms, before the rest of the square)
+	smear = Smear.new()
+	add_child(smear)
+	held = _thing()
+	add_child(held)
+	body = _thing()
+	body.material = mat
+	add_child(body)
+	for q in ring:
+		add_child(q["near"])
+	before = Fires.Air.new()
+	before.z_index = 1
+	add_child(before)
+	for d in DOORS:
+		doors.append(_door(d[0], d[1], d[2]))
+	for i in BURNING.size():
+		var q: Array = BURNING[i]
+		var b := Fires.Blaze.new(town.arena + q[0], q[1], q[2], 40 + i)
+		b.stand_in(town.stands)
+		burning.append(b)
+	# (the lamp on its heap, before the foot of his spout)
+	lamp = Node2D.new()
+	lamp.position = (town.arena + HEAP + Vector2(0, 2)).round()
+	lamp.add_child(_thing())
+	town.stands.add_child(lamp)
+	_place_of(lamp.get_child(0), "lamp_7", Vector2(6, -34), 1.0)
+	stand_at(HEAP, null)
+	town.stands.add_child(self)
+	_show()
+
+
+func _thing() -> Sprite2D:
+	var s := Sprite2D.new()
+	s.centered = false
+	s.region_enabled = true
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	return s
+
+
+func _door(p: Vector2, w: float, n: int) -> Fires.Blaze:
+	var b := Fires.Blaze.new(town.arena + p, w, n, 7 + doors.size() * 3)
+	b.stand_in(town.stands)
+	return b
+
+
+## Soft lumps that come round again every 128 dots.
+static func _noise() -> ImageTexture:
+	var r := RandomNumberGenerator.new()
+	r.seed = 5
+	var c := PackedFloat32Array()
+	for i in 16 * 16:
+		c.append(r.randf())
+	var img := Image.create(128, 128, false, Image.FORMAT_L8)
+	for y in 128:
+		for x in 128:
+			var X := x >> 3
+			var Y := y >> 3
+			var u := smoothstep(0.0, 1.0, (x & 7) / 8.0)
+			var v := smoothstep(0.0, 1.0, (y & 7) / 8.0)
+			var f := lerpf(lerpf(c[Y * 16 + X], c[Y * 16 + (X + 1) % 16], u), lerpf(c[(Y + 1) % 16 * 16 + X], c[(Y + 1) % 16 * 16 + (X + 1) % 16], u), v)
+			img.set_pixel(x, y, Color(f, f, f))
+	return ImageTexture.create_from_image(img)
+
+
+## Put down in a fire (`b`), or in his lamp's place (null).
+func stand_at(p: Vector2, b) -> void:
+	if home_fire != null:
+		home_fire.tones = 1
+		home_fire.to = 1.0
+		home_fire.low = false
+	home_fire = b
+	position = (town.arena + p).round()
+	body.position.y = 0.0 if b != null else -LAMP_UP
+	held.position.y = body.position.y
+	if b != null:
+		b.tones = 0
+		b.low = true
+
+
+func face(p: Vector2) -> void:
+	side = 1.0 if p.x < position.x + 30.0 else -1.0
+
+
+func _place_of(s: Sprite2D, name: String, p: Vector2, flip: float) -> void:
+	var q: Array = map["things"][name]
+	s.texture = things
+	s.region_rect = Rect2(q[0], q[1], q[2], q[3])
+	s.scale.x = flip
+	s.position = (p + Vector2(float(q[4]) * flip, q[5])).round()
+	s.visible = true
+
+
+## A joint of his as this picture has it (0 left hand, 1 right, 2 head, 3 breast, 4 mouth), from his node.
+func joint(i: int) -> Vector2:
+	return Vector2(float(pic[8 + i * 2]) * side, float(pic[9 + i * 2]) + body.position.y) if pic.size() else Vector2.ZERO
+
+
+func play(name: String, then := "stand") -> void:
+	move = name
+	at = 0.0
+	next = then
+	told = []
+	if (name == "swell" or name == "torn") and sheets.size() < int(map["sheets"]):
+		for i in range(sheets.size(), int(map["sheets"])):
+			sheets.append(load(DIR + "body_%d.png" % i))
+	_show()
+
+
+func done(name: String) -> void:
+	while move == name:
+		await get_tree().process_frame
+
+
+func _show() -> void:
+	var P: Array = map["moves"][move]["pics"]
+	pic = P[0]
+	var n := 0
+	for i in P.size():
+		if float(P[i][0]) <= at + 0.001:
+			pic = P[i]
+			n = i
+	body.texture = sheets[int(pic[1])]
+	body.region_rect = Rect2(pic[2], pic[3], pic[4], pic[5])
+	body.scale.x = side
+	body.offset = Vector2(pic[6], pic[7])
+	var k := "%s_%d" % [move, n]
+	held.visible = map["things"].has(k)
+	if held.visible:
+		_place_of(held, k, Vector2(0, body.position.y), side)
+
+
+func _process(dt: float) -> void:
+	_t += dt
+	var M: Dictionary = map["moves"][move]
+	at += dt * 30.0
+	if at < float(M["end"]):
+		_show()
+	for k in M["marks"]:
+		if at >= float(M["marks"][k]) and not told.has(k):
+			told.append(k)
+			_marked(k)
+			mark.emit(k)
+	if at >= float(M["end"]):
+		if M["loop"]:
+			at = fmod(at, float(M["end"]))
+		else:
+			var over := at - float(M["end"])
+			move = next
+			at = over
+			told = []
+			if next in ["stand", "low", "blow"]:
+				next = "stand"
+	_show()
+	fire = move_toward(fire, fire_to, dt * 1.2)
+	_hit = maxf(0.0, _hit - dt)
+	mat.set_shader_parameter("t", _t)
+	mat.set_shader_parameter("heat", (fire - 1.0) * 0.6)
+	mat.set_shader_parameter("ash", (1.0 - fire) * 0.7)
+	mat.set_shader_parameter("white", 0.8 if _hit > 0.05 else (0.35 if _hit > 0.0 else 0.0))
+	smear.step(joint(0), joint(1), body.visible and (move == "fists" or move == "throw"))
+	_burns(dt)
+	_turning(dt)
+	_blowing(dt)
+	_flying(dt)
+	_lights(dt)
+
+
+# --- what his fists and his palms leave in the air when they go fast: a comet's tail of his own fire ---
+class Smear:
+	extends Node2D
+	var past: Array = [[], []]
+	const FAR := 58.0
+
+	## the hands now (from this node), and whether what he does is a blow
+	func step(l: Vector2, r: Vector2, on: bool) -> void:
+		for i in 2:
+			var p: Array = past[i]
+			p.push_front([l, r][i])
+			while p.size() > 5:
+				p.pop_back()
+			if not on:
+				p.resize(1)
+		queue_redraw()
+
+	func _draw() -> void:
+		for p in past:
+			# only what went fast; the newest end broad, the oldest a point
+			var n := 1
+			while n < p.size() and (p[n - 1] as Vector2).distance_to(p[n]) > FAR:
+				n += 1
+			if n < 2:
+				continue
+			var pts := PackedVector2Array()
+			for i in n - 1:
+				var a: Vector2 = p[maxi(0, i - 1)]
+				var b: Vector2 = p[i]
+				var c: Vector2 = p[i + 1]
+				var d: Vector2 = p[mini(n - 1, i + 2)]
+				for k in 10:
+					pts.append(b.cubic_interpolate(c, a, d, k / 10.0))
+			pts.append(p[n - 1])
+			var N := pts.size()
+			for band in [[46.0, Color("#7a1058"), 0], [37.0, Color("#ff4f8a"), 0], [25.0, Color("#ffb070"), 4], [13.0, Color("#fff0a0"), 9]]:
+				var M: int = N - band[2]
+				if M < 3:
+					continue
+				var L := PackedVector2Array()
+				var R := PackedVector2Array()
+				for i in M:
+					var d: Vector2 = (pts[mini(N - 1, i + 1)] - pts[maxi(0, i - 1)]).normalized()
+					var u := float(i) / (M - 1)
+					# (torn at its edges, as fire is)
+					var w: float = band[0] * (1.0 - u) ** 0.8 * (1.0 + 0.22 * sin(i * 1.9 + band[0]))
+					L.append((pts[i] + d.orthogonal() * w).round())
+					R.append((pts[i] - d.orthogonal() * w).round())
+				for i in M - 1:
+					draw_primitive(PackedVector2Array([L[i], L[i + 1], R[i + 1], R[i]]), PackedColorArray([band[1], band[1], band[1], band[1]]), PackedVector2Array())
+
+
+var smear: Smear
+
+
+# --- what comes off him of itself ---
+var _owed := 0.0
+
+
+func _burns(dt: float) -> void:
+	var there: bool = body.visible and pic[5] > 60
+	_owed += dt * (26.0 if there else 0.0)
+	while _owed > 1.0:
+		_owed -= 1.0
+		var foot := Vector2(0, body.position.y)
+		if fire > 0.5:
+			# (sparks up out of the spout and off his hands; now and then a tongue of smoke from his shoulders)
+			before.spark(foot + Vector2(randf_range(-16, 16), randf_range(-20, 4)), Vector2(randf_range(-90, 90), randf_range(-260, -90)), randf_range(0.5, 1.1), 0, 60.0)
+			if randf() < 0.5:
+				before.spark(joint(randi() % 2) + Vector2(randf_range(-20, 20), randf_range(-14, 14)), Vector2(randf_range(-40, 40), randf_range(-150, -50)), randf_range(0.4, 0.9), 0, -40.0)
+			if randf() < 0.16:
+				behind.gout(joint(3) + Vector2(randf_range(-110, 110), randf_range(-60, -20)), Vector2(randf_range(-20, 20), -50), 1.3, 0, 0.0, 60.0, 0.42)
+			if randf() < 0.09 and not move in ["burst", "sink", "torn"]:
+				before.gout(foot + Vector2(randf_range(-22, 22), randf_range(-6, 6)), Vector2(randf_range(-50, 50), -70), 0.42, 0, -2.0, 40.0, 0.12, 0.45)
+		elif randf() < 0.8:
+			# (burnt low: he smokes like a wet fire)
+			behind.gout(joint(3) + Vector2(randf_range(-130, 130), randf_range(-40, 20)), Vector2(randf_range(-14, 14), -60), 2.0, 2, -9.0, 34.0, 0.3)
+
+
+# --- the market's things, going slowly round him in his heat ---
+func _turning(dt: float) -> void:
+	ring_on = move_toward(ring_on, ring_to if fire > 0.5 else 0.0, dt * 1.6)
+	rear = move_toward(rear, 0.0 if move in ["stand", "laugh", "swell"] else 1.0, dt * 3.0)
+	for i in ring.size():
+		var q: Dictionary = ring[i]
+		q["far"].visible = false
+		q["near"].visible = false
+		if ring_on <= 0.02 or q.get("gone", 0.0) > 0.0:
+			q["gone"] = q.get("gone", 0.0) - dt
+			continue
+		var a := _t * 0.55 + i * TAU / 4.0 + 0.6
+		var deep := lerpf(sin(a), -0.35 - 0.65 * absf(sin(a)), rear)
+		var near := deep > 0.0
+		# (high behind him, low before him, wide of his hands)
+		var up := lerpf(205.0, 62.0, (deep + 1.0) / 2.0) + 9.0 * sin(_t * 2.1 + i * 2.0)
+		var p := Vector2(cos(a) * 318.0 * ring_on, deep * 78.0 * ring_on - up * (0.25 + 0.75 * ring_on)) + Vector2(0, body.position.y)
+		var n := posmod(int(floor(_t * q["pace"] + q["spin"])), 8)
+		_place_of(q["near"] if near else q["far"], "%s_%d" % [q["k"], n], p, 1.0)
+		if randf() < dt * 7.0:
+			(before if near else behind).spark(p + Vector2(randf_range(-30, 30), randf_range(-30, 30)), Vector2(-sin(a) * 60.0, -40), 0.7, 0, 30.0)
+
+
+# --- a beat of a move ---
+func _marked(k: String) -> void:
+	var fx = main.fx
+	match move + ":" + k:
+		"sink:gone":
+			body.visible = false
+			_burst_of(Vector2(0, body.position.y), 14, 210.0)
+		"burst:slap":
+			_say("slam", -3.0)
+			fx.kick(3.0)
+			# (from under his palm, behind the hand: the hand on the stones is what is to be seen)
+			for i in 9:
+				var a := PI + i * PI / 8.0
+				behind.gout(joint(0) + Vector2(cos(a) * 40.0, 10.0 + sin(a) * 16.0), Vector2(cos(a) * 330.0, sin(a) * 90.0), 0.5, 0, 0.0, 20.0, 0.05, 0.6)
+		"burst:out":
+			_say("explode", 0.0)
+			_say("fire", 2.0)
+			_say("boss_roar", 0.0)
+			fx.kick(5.0)
+			_burst_of(Vector2(0, body.position.y - 60.0), 26, 420.0)
+			_strike(position + Vector2(0, 10), 150.0, 12.0)
+		"throw:grab":
+			_say("break_wood", -6.0)
+			for q in ring:
+				if q["k"] == "stall":
+					q["gone"] = 6.0
+		"throw:loose":
+			_say("punchWhoosh", 2.0)
+			_say("fire", -2.0)
+			fx.kick(2.5)
+			_loose_stall()
+		"fists:land":
+			_land_fists()
+		"draw:blow":
+			_say("fire", 3.0)
+			_say("chained_roar", -2.0)
+			_blow = 1.0
+			_from_mouth = 0.0
+		"fall:down":
+			_say("slam", 0.0)
+			fx.kick(3.6)
+			for i in 12:
+				before.gout(joint(i % 2) + Vector2(randf_range(-30, 30), 0), Vector2(randf_range(-160, 160), randf_range(-60, 0)), 1.0, 2, -9.0, 20.0, 0.5)
+		"torn:claw":
+			_say("slam", 0.0)
+			fx.kick(5.0)
+		"torn:gone":
+			body.visible = false
+
+
+func _say(name: String, db: float) -> void:
+	if main.sfx != null:
+		main.sfx.play(name, db)
+
+
+func _burst_of(p: Vector2, n: int, fast: float) -> void:
+	for i in n:
+		var a := randf() * TAU
+		before.gout(p + Vector2(cos(a) * 30.0, sin(a) * 14.0), Vector2(cos(a), sin(a) * 0.5) * randf_range(0.3, 1.0) * fast + Vector2(0, -fast * 0.4), randf_range(0.45, 0.85), 0, 0.0, 60.0, 0.05, 0.8 if i % 3 == 0 else 0.55)
+	for i in n * 2:
+		var a := randf() * TAU
+		before.spark(p, Vector2(cos(a), sin(a) * 0.6) * randf_range(0.4, 1.6) * fast + Vector2(0, -fast * 0.7), randf_range(0.5, 1.2))
+
+
+## What stands within `r` dots of a place on the ground is hurt and thrown from it. Pictures only: he is never let die of it.
+func _strike(p: Vector2, r: float, dmg: float) -> bool:
+	if hero == null or hero.life <= 0.0:
+		return false
+	var h: Vector2 = Iso.to_screen(hero.world.x, hero.world.y)
+	var o := h - p
+	if Vector2(o.x, o.y * 1.9).length() > r:
+		return false
+	var w: Vector2 = Iso.to_world(o if o.length() > 4.0 else Vector2(-side, 0.4)).normalized()
+	hero.hurt(dmg, true)
+	hero.knock(w, 2.6)
+	main.fx.hold_for(0.1)
+	return true
+
+
+func _land_fists() -> void:
+	var p := (joint(0) + joint(1)) / 2.0 + Vector2(0, 8)
+	_say("colossus_smash", 2.0)
+	_say("explode", 0.0)
+	main.fx.kick(7.0)
+	main.fx.hold_for(0.1)
+	# (its cracks lie on the stones, under all that stands)
+	var c := Sprite2D.new()
+	c.texture = load(DIR + "crack.png")
+	c.material = Fires.Kit.mat(Vector2.ONE)
+	(c.material as ShaderMaterial).shader = _still_cells()
+	c.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	c.position = (position + p).round()
+	c.set_meta("t", 0.0)
+	town.under.add_child(c)
+	_cracks.append(c)
+	# a ring of fire runs out over the stones; sparks and chips go up
+	# (it opens from under the fists outward, along the ground: his face and the hero stay in sight)
+	for i in 30:
+		var a := i * TAU / 30.0
+		(before if sin(a) > -0.2 else behind).gout(p + Vector2(cos(a) * 120.0, sin(a) * 40.0), Vector2(cos(a) * 760.0, sin(a) * 300.0), randf_range(0.4, 0.62), 0, 0.0, 14.0, 0.1, 0.72)
+	for i in 6:
+		var k := -1.0 if i % 2 else 1.0
+		before.gout(p + Vector2(k * randf_range(110, 150), 0), Vector2(k * randf_range(120, 260), randf_range(-420, -240)), 0.6, 0, 0.0, 30.0, 0.1, 0.66)
+	for i in 60:
+		var a := randf() * TAU
+		before.spark(p + Vector2(randf_range(-80, 80), 0), Vector2(cos(a) * 340.0, sin(a) * 120.0 - randf_range(160, 520)), randf_range(0.6, 1.3))
+	_strike(position + p, 235.0, 18.0)
+
+
+var _cracks: Array = []
+static var _still: Shader
+
+
+## (the same shader for one lone picture: its numbers uniforms, not an instance's)
+static func _still_cells() -> Shader:
+	if _still == null:
+		_still = Shader.new()
+		_still.code = Fires.CELLS.replace("varying vec4 c;", "uniform vec4 c;").replace("\tc = INSTANCE_CUSTOM;\n", "").replace("if (hole < c.w)", "").replace("0).rgb, 1.0)", "0).rgb, c.w)")
+	return _still
+
+
+# --- THE STALL IN THE AIR: over and over, burning; where it comes down, one more fire he can come out of ---
+var aim := Vector2.INF
+
+
+func _loose_stall() -> void:
+	var from := joint(0) * 0.5 + joint(1) * 0.5
+	var goal: Vector2 = aim if aim != Vector2.INF else (Iso.to_screen(hero.world.x, hero.world.y) if hero != null else position + Vector2(-side * 300, 60))
+	var s := _thing()
+	var n := Node2D.new()
+	n.add_child(s)
+	var fl := Fires.Blaze.new(Vector2.ZERO, 34.0, 4, 77)
+	fl.tones = 0
+	n.add_child(fl)
+	n.add_child(fl.front)
+	n.z_index = 1
+	town.stands.add_child(n)
+	_flown.append({"n": n, "s": s, "fl": fl, "from": position + from, "to": goal, "t": 0.0, "last": 0.62, "side": side})
+
+
+func _flying(dt: float) -> void:
+	for c in _cracks:
+		c.set_meta("t", c.get_meta("t") + dt)
+		var u: float = c.get_meta("t")
+		(c.material as ShaderMaterial).set_shader_parameter("c", Vector4(0, 0, -maxf(0.0, u - 0.5) * 3.2, clampf(3.4 - u * 0.8, 0.0, 1.0)))
+		if u > 4.5:
+			c.queue_free()
+	_cracks = _cracks.filter(func(c): return c.get_meta("t") <= 4.5)
+	for q in _flown:
+		q["t"] += dt
+		var u: float = minf(1.0, q["t"] / q["last"])
+		var p: Vector2 = (q["from"] as Vector2).lerp(q["to"], u) - Vector2(0, 90.0 * 4.0 * u * (1.0 - u) * 0.6)
+		q["n"].position = p
+		_place_of(q["s"], "fly_%d" % (int(q["t"] * 17.0) % 8), Vector2.ZERO, q["side"])
+		q["fl"].position = Vector2(0, 26)
+		q["fl"].front.position = Vector2(0, 40)
+		q["fl"].power = 1.0
+		var o := p - position
+		before.gout(o + Vector2(randf_range(-40, 40), randf_range(-30, 30)), Vector2(randf_range(-30, 30), -20), 0.6, 0, 0.0, 40.0, 0.1)
+		before.spark(o, Vector2(randf_range(-120, 120), randf_range(-160, 40)), 0.8)
+		if u >= 1.0:
+			_crashed(q)
+	_flown = _flown.filter(func(q): return q["t"] < q["last"])
+
+
+func _crashed(q: Dictionary) -> void:
+	q["n"].queue_free()
+	_say("break_wood", 3.0)
+	_say("explode", 1.0)
+	_say("break_pottery", 0.0)
+	main.fx.kick(6.0)
+	var p: Vector2 = q["to"]
+	_burst_of(p - position, 26, 460.0)
+	_strike(p, 175.0, 16.0)
+	# the wreck: on its side, and burning
+	var w := _thing()
+	_place_of(w, "fly_3", Vector2.ZERO, q["side"])
+	var n := Node2D.new()
+	n.position = p.round()
+	w.position.y += -34.0
+	w.material = _sunk()
+	n.add_child(w)
+	n.set_meta("wreck", true)
+	town.stands.add_child(n)
+	var d := _door(p - town.arena, 52.0, 8)
+	d.tones = 0
+	d.power = 1.9
+	d.to = 1.0
+	d.pace = 0.5
+	doors.append(d)
+	get_tree().create_timer(1.4).timeout.connect(func(): if is_instance_valid(d) and d != home_fire: d.tones = 1)
+
+
+## (the wreck charred: its colours drunk by the fire)
+static var _char: ShaderMaterial
+
+
+static func _sunk() -> ShaderMaterial:
+	if _char == null:
+		_char = ShaderMaterial.new()
+		_char.shader = Shader.new()
+		_char.shader.code = "shader_type canvas_item;\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tCOLOR = vec4(c.rgb * vec3(0.5, 0.36, 0.4), c.a);\n}\n"
+	return _char
+
+
+# --- THE BREATH: out of his mouth onto the stones, and down the street ---
+var _from_mouth := 0.0
+var _run := 0.0
+
+
+## Which way it runs: from under his mouth toward `aim` (or the hero), on the ground.
+func _way() -> Vector2:
+	var goal: Vector2 = aim if aim != Vector2.INF else Iso.to_screen(hero.world.x, hero.world.y)
+	return goal - position
+
+
+func _blowing(dt: float) -> void:
+	for f in _street:
+		f["t"] += dt
+		if f["t"] > 0.75:
+			f["b"].to = 0.0
+		if f["t"] > 1.5:
+			f["b"].gone()
+	_street = _street.filter(func(f): return f["t"] <= 1.5)
+	if _blow <= 0.0:
+		_run = 0.0
+		return
+	if move == "blow" or (move == "draw" and at > 21.0):
+		var m := joint(4)
+		var w := _way()
+		var hits := w.normalized() * 120.0
+		_from_mouth += dt * 70.0
+		while _from_mouth > 1.0:
+			_from_mouth -= 1.0
+			var to := hits + Vector2(randf_range(-30, 30), randf_range(-14, 14)) - m
+			before.gout(m + to * randf() * 0.25, to * randf_range(2.6, 3.4) , randf_range(0.42, 0.6), 0, 1.0, 10.0)
+		_run += dt * 620.0
+		var n := w.normalized()
+		var across := Vector2(-n.y, n.x * 0.5)
+		while _step < _run:
+			_step += 34.0
+			if _step < w.length() + 420.0:
+				var wide := 26.0 + _step * 0.07
+				var p := position + hits + n * _step
+				if absf(p.x - town.arena.x) < 700.0 and absf(p.y - town.arena.y) < 380.0:
+					var b := Fires.Blaze.new(p + across * randf_range(-wide, wide), 30.0, 4, int(_step))
+					b.tones = 0
+					b.power = 1.7
+					b.to = 1.0
+					b.white = 0.25
+					b.stand_in(town.stands)
+					_street.append({"b": b, "t": 0.0})
+					_strike(p, 70.0, 6.0)
+					main.fx.kick(2.2)
+					for i in 3:
+						before.gout(p - position + Vector2(randf_range(-40, 40), -10), n * 260.0 + Vector2(randf_range(-60, 60), -90), 0.7, 0)
+	else:
+		_blow = 0.0
+		_step = 0.0
+
+
+var _step := 0.0
+
+
+# --- INTO ONE FIRE, OUT OF ANOTHER ---
+func go_to(b: Fires.Blaze, warn := 0.75) -> void:
+	ring_to = 0.0
+	if home_fire != null:
+		home_fire.to = 1.7
+	_say("fire", -2.0)
+	play("sink", "sink")
+	while body.visible:
+		await get_tree().process_frame
+	# (the fire he will come out of flares white first)
+	b.pace = 3.0
+	b.to = 1.9
+	_say("fire_pop", 2.0)
+	var t := 0.0
+	while t < warn:
+		var dt := get_process_delta_time()
+		t += dt
+		b.white = minf(1.0, t / warn * 1.6) * (0.82 + 0.18 * sin(t * 40.0))
+		if randf() < dt * 40.0:
+			before.spark(b.position - position + Vector2(randf_range(-40, 40), -20), Vector2(randf_range(-60, 60), randf_range(-420, -200)), 0.7)
+		await get_tree().process_frame
+	b.tones = 0
+	stand_at(b.position - town.arena, b)
+	if hero != null:
+		face(Iso.to_screen(hero.world.x, hero.world.y))
+	body.visible = true
+	play("burst")
+	get_tree().create_tween().tween_property(b, "white", 0.0, 0.2)
+	b.pace = 1.0
+	b.to = 1.0
+	await done("burst")
+	ring_to = 1.0
+
+
+func struck() -> void:
+	_hit = 0.12
+	_say("chained_hurt", 0.0)
+	play("hurt")
+
+
+# --- THE LIGHT: his, and the market's, on the ground and the walls ---
+func _lights(dt: float) -> void:
+	if town.lit.is_empty():
+		return
+	_shine = move_toward(_shine, (0.35 + 0.65 * fire) if body.visible else 0.0, dt * 4.0)
+	var flick := 1.0 + 0.07 * sin(_t * 13.0) + 0.05 * sin(_t * 31.0)
+	var f: Array = [Vector4(position.x, position.y, 470.0, _shine * 1.7 * flick)]
+	var hue: Array = [1.0]
+	for q in _flown:
+		f.append(Vector4(q["n"].position.x, q["n"].position.y + 90.0, 230.0, 0.8))
+		hue.append(1.0)
+	for d in doors + burning:
+		if f.size() >= 10:
+			break
+		f.append(Vector4(d.position.x, d.position.y, 230.0 + d.white * 120.0, minf(1.6, d.power) * (0.85 + d.white * 0.7)))
+		hue.append(1.0 if d.tones == 0 else 0.0)
+	if _blow > 0.0 and _street.size() and f.size() < 11:
+		var s = _street[_street.size() - 1]["b"]
+		f[f.size() - 1] = Vector4(s.position.x, s.position.y, 300.0, 1.1)
+		hue[f.size() - 1] = 1.0
+	while f.size() < 10:
+		f.append(Vector4.ZERO)
+		hue.append(0.0)
+	for m in town.lit:
+		m.set_shader_parameter("fires", PackedVector4Array(f.slice(0, 10)))
+		m.set_shader_parameter("hue", PackedFloat32Array(hue.slice(0, 10)))
+		m.set_shader_parameter("night", night)

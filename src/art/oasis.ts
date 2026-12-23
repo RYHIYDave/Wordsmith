@@ -220,7 +220,7 @@ function bazaar(): Place {
 }
 
 /** THE BAZAAR'S SQUARE, laid round (cx, cy): the heap of brass in its middle, on it the lamp. `lost`: the fight, everything alight. */
-function square(name: string, cx: number, cy: number, lost: boolean): Place {
+function square(name: string, cx: number, cy: number, lost: boolean, arena = false): Place {
   const W = new World(), walls: Place['walls'] = [];
   const X = (v: number): number => v + cx, Y = (v: number): number => v + cy;
   const hs: House[] = [
@@ -237,8 +237,8 @@ function square(name: string, cx: number, cy: number, lost: boolean): Place {
   balcony(W, X(-7.9), Y(-11.4), 2.4, 1.6, 1.3);
   hungCarpet(W, 'y', X(-3.2), Y(-11.4), 0.6, 2.8, 1.1, 5); hungCarpet(W, 'y', X(3.5), Y(-11.5), 0.6, 2.9, 1.2, 9); hungCarpet(W, 'x', Y(-3.1), X(-14), 0.6, 3, 1.1, 2); hungCarpet(W, 'x', Y(3.9), X(-14), 0.6, 2.9, 1.2, 14);
   heap(W, cx, cy, lost ? 1.85 : 2.05, 0.95, 7, 30); walls.push([cx - 1.2, cy - 1.2, cx + 1.2, cy + 1.2]);
-  // THE LAMP: small, plain, dull; no brass of its own shine
-  {
+  // THE LAMP: small, plain, dull; no brass of its own shine (in the arena it is a picture of its own: art/djinn_fire.ts)
+  if (!arena) {
     W.next();
     const lx = cx + 0.05, ly = cy + 0.05, lz = 0.98, s = 0.42, dull = hex('#a8a490');
     W.add([lx - 1.05, ly - 1.05, lz - 0.1, lx + 1.05, ly + 1.05, lz + 0.9], (px, py, pz) => {
@@ -246,9 +246,9 @@ function square(name: string, cx: number, cy: number, lost: boolean): Place {
       return Math.min(Math.hypot(Math.hypot(a, b * 1.15) * 0.62, (c - 0.2) * 1.15) - 0.17, Math.hypot(a, b, (c - 0.02) * 3) * 0.6 - 0.09, (() => { const t = clamp((-a - 0.15) / 0.42); return Math.hypot(a + 0.15 + 0.42 * t, b, c - 0.2 - 0.2 * t * t) - 0.075 + 0.03 * t; })(), Math.hypot(Math.hypot(a - 0.32, c - 0.24) - 0.13, b) - 0.03, Math.hypot(a, b, c - 0.42) - 0.05) * 1.1;
     }, (o, px, py, pz) => { o.c = vn(px * 9, py * 9 + pz * 8, 4) < 0.38 ? mul(dull, 0.66) : vn(px * 5, pz * 9, 6) > 0.68 ? hex('#7c9078') : dull; o.lift = 0.1; });
   }
-  const B = lost ? 1 : 0;
+  const B = lost && !arena ? 1 : 0;
   // stalls round the square (in the fight three of them are gone)
-  stall(W, X(-5.4), Y(-9.3), 'x', 2.8, 0, 81, 0, !lost, 0.55 * B); stall(W, X(6.0), Y(-9.4), 'x', 2.8, 2, 82, 1); stall(W, X(-11.9), Y(-5.8), 'y', 2.8, 4, 83, 2, !lost, 0.3 * B); stall(W, X(-11.8), Y(6.4), 'y', 2.8, 1, 84, 5, !lost, 0.5 * B);
+  stall(W, X(-5.4), Y(-9.3), 'x', 2.8, 0, 81, 0, !lost || arena, 0.55 * B); stall(W, X(6.0), Y(-9.4), 'x', 2.8, 2, 82, 1); stall(W, X(-11.9), Y(-5.8), 'y', 2.8, 4, 83, 2, !lost || arena, 0.3 * B); stall(W, X(-11.8), Y(6.4), 'y', 2.8, 1, 84, 5, !lost || arena, 0.5 * B);
   if (!lost) stall(W, X(11.8), Y(-8.8), 'x', 2.8, 3, 85, 4);
   heap(W, X(-7.6), Y(-9.1), 0.8, 0.5, 3, 8); heap(W, X(3.2), Y(-9.6), 0.8, 0.55, 5, 8);
   const roofs: [RGB, RGB, number, number, number, number, number][] = [
@@ -270,13 +270,14 @@ function square(name: string, cx: number, cy: number, lost: boolean): Place {
   const G: Ground = { rose: { x: cx, y: cy, r: 5.6 }, laid: [{ x: X(-8), y: Y(1.0), a: 1.5, w: 2.6, h: 1.5, seed: 3 }, { x: X(1.2), y: Y(-8.6), a: 0.05, w: 2.8, h: 1.5, seed: 11 }], sand: -0.02 };
   let foes = FOES([]);
   if (lost) {
-    // THE MARKET BURNING ROUND THEM
-    for (const [x, y, r, s] of [[11.4, -8.2, 1.1, 1], [12.4, -7.0, 0.8, 2], [-8.8, -8.9, 1.0, 3], [-11.9, 4.6, 0.8, 4], [-11.4, 7.6, 1.0, 9], [-3.6, 9.2, 1.0, 6], [6.0, -9.0, 0.8, 7], [3.6, 7.8, 0.75, 8], [-5.6, -8.4, 0.9, 10], [0.6, -9.6, 1.0, 12], [-10.6, -9.8, 1.0, 13], [8.8, -9.6, 0.9, 14], [13.6, -3.4, 0.9, 15], [-7.0, 10.6, 0.9, 16], [-11.4, -6.4, 0.9, 11]]) blaze(W, X(x), Y(y), 0, r, s);
+    // THE MARKET BURNING ROUND THEM (the arena's fires are the game's own, and move: godot/scripts/djinn.gd)
+    if (!arena) for (const [x, y, r, s] of [[11.4, -8.2, 1.1, 1], [12.4, -7.0, 0.8, 2], [-8.8, -8.9, 1.0, 3], [-11.9, 4.6, 0.8, 4], [-11.4, 7.6, 1.0, 9], [-3.6, 9.2, 1.0, 6], [6.0, -9.0, 0.8, 7], [3.6, 7.8, 0.75, 8], [-5.6, -8.4, 0.9, 10], [0.6, -9.6, 1.0, 12], [-10.6, -9.8, 1.0, 13], [8.8, -9.6, 0.9, 14], [13.6, -3.4, 0.9, 15], [-7.0, 10.6, 0.9, 16], [-11.4, -6.4, 0.9, 11]]) blaze(W, X(x), Y(y), 0, r, s);
     planks(W, X(11), Y(-6.6), 9, 3.4, 5); planks(W, X(-3), Y(8.4), 9, 3.4, 8); planks(W, X(3.6), Y(7.0), 6, 2.6, 9);
-    W.lamp(X(11), Y(-8), 2.8, 7.5, 1.1, 0, true).lamp(X(-9), Y(-8.6), 3.2, 6.5, 1, 0, true);
+    if (!arena) W.lamp(X(11), Y(-8), 2.8, 7.5, 1.1, 0, true).lamp(X(-9), Y(-8.6), 3.2, 6.5, 1, 0, true);
     G.burnt = [[X(11.4), Y(-7.8), 2.4], [X(3.6), Y(7.6), 1.7], [X(-3.6), Y(9), 2.2], [X(-11.4), Y(7), 2.2], [X(-8.8), Y(-8), 2.4], [cx, cy, 3.1]];
     G.spilt = [[X(5.2), Y(5.0), 1.0, 1, 0.8, 0.5], [X(-6.4), Y(3.6), 0.9, 0, -0.8, 0.5]];
     W.sky = 0.95;
+    if (arena) { W.ground = groundOf(G); return { W, name, walls, foes }; }
     // WHAT HE FLINGS: a stall, whole, over the hero's head, and all that was on it
     const at = (sx: number, sy: number, z: number): RGB => { const d = (sy + z * 39.2) / 16, e = sx / 32; return [(d + e) / 2, (d - e) / 2, z]; };
     const f = at(-104, -128, 6.8); W.next(); blaze(W, f[0] + 0.7, f[1] + 0.2, f[2] + 0.1, 0.5, 31);
@@ -297,6 +298,7 @@ export const PLACES: Record<string, () => Place> = {
   street, pool, bazaar,
   square: () => square('square', 0.6, -4.2, false),
   djinn: () => square('djinn', 9.3, 1.5, true),
+  arena: () => square('arena', 9.3, 1.5, true, true),
 };
 export { blend, step };
 

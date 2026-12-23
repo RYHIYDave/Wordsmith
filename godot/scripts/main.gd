@@ -1323,6 +1323,10 @@ func _ready() -> void:
 	# (THE MONSTERS' TRUE FACINGS, facings.gd FACINGS: `--facings=1` for its checks and films, set before any figure is drawn)
 	if _arg("oasis") != "":
 		Oasis.OASIS = _arg("oasis") == "1"
+	# (THE FIRE DJINN, djinn.gd DJINN, off: `--djinn=1 --place=oasis` for his square, his pictures and his film)
+	if _arg("djinn") == "1":
+		Oasis.OASIS = true
+		preload("res://scripts/djinn.gd").DJINN = true
 	if _arg("facings") == "1":
 		preload("res://scripts/facings.gd").FACINGS = true
 	elif _arg("facings") == "0":
@@ -5539,6 +5543,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (SEEN THROUGH THE SAME WAY ON EVERY FLOOR, its films: check_see_one.gd, --floor=N [--seeone=1] [--route=...])
 	if _arg("only") == "seeone":
 		await load("res://scripts/check_see_one.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "djinn":
+		await load("res://scripts/check_djinn.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "oasis":
