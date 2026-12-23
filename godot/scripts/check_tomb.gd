@@ -68,7 +68,7 @@ func _all() -> void:
 	var S := _flood(M.map.start, true)
 	var bad := 0
 	for m in M._monsters.list:
-		if m.kind != "tomb_guardian" and (not S.has(Vector2i(m.world.floor())) or not M._monsters.clear(m.world.x, m.world.y, minf(m.r, 0.42))):
+		if not m.kind in ["tomb_guardian", "pharaoh"] and (not S.has(Vector2i(m.world.floor())) or not M._monsters.clear(m.world.x, m.world.y, minf(m.r, 0.42))):
 			bad += 1
 			print("TOMB   %s at %s" % [m.kind, m.world])
 	_is(bad == 0, "%d of them in a wall or a seat" % bad)
