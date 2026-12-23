@@ -156,7 +156,9 @@ void fragment() {
 }
 """
 
-## THE WARNING: the line of him coming under the water: `tip` and `dir` on the floor, `len` tiles behind it.
+## THE WARNING: the line of him coming under the water: `tip` and `dir` on the floor, `len` tiles behind it. It is the lake itself, lifted: a
+## V of water with the sky still lying in it, drawn up over its two sides, which curl over; foam in broken dots along them; the water behind
+## him heaved in cross waves. (The crystals of his back that cut through at its point are pictures of their own: `_draw_fins`.)
 const WAKE := """
 uniform vec2 tip;
 uniform vec2 dir;
@@ -165,43 +167,48 @@ float nz(vec2 p) {
 	vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(r2(i), r2(i + vec2(1, 0)), f.x), mix(r2(i + vec2(0, 1)), r2(i + vec2(1, 1)), f.x), f.y);
 }
-float heap(float along, float over) {
-	// (the finest chop lies level on the screen, as slivers on water do)
-	vec2 q2 = vec2(dir.x * -along - dir.y * over, dir.y * -along + dir.x * over);
-	vec2 p2 = vec2((q2.x - q2.y) * 32.0, (q2.x + q2.y) * 16.0);
-	float v = along * 4.2 - sqrt(over * over + 0.12) * 4.0 + 5.0 * nz(vec2(along * 0.8, over * 0.9 + 40.0)) - now * 6.0;
-	return 0.45 * sin(v) + 1.05 * (nz(vec2(along * 2.6 + now, over * 2.6 + 70.0)) - 0.5) + 0.5 * (nz(vec2(p2.x, p2.y) * vec2(0.055, 0.17) + vec2(-now * 2.0, 0.0)) - 0.5) + 0.9 * exp(-1.6 * (along * along + over * over));
+// (how far along him, and how far to a side, a dot of the screen is; how far out from the middle of the side's crest)
+vec3 where(vec2 p) {
+	vec2 f = (vec2(p.x / 32.0 + p.y / 16.0, p.y / 16.0 - p.x / 32.0) * 0.5) - tip;
+	float along = -dot(f, dir), over = dot(f, vec2(-dir.y, dir.x));
+	float arm = 0.3 + 0.34 * max(along, 0.0) + 0.22 * (nz(vec2(along * 1.1 - now * 1.5, sign(over) * 9.0)) - 0.5) * smoothstep(0.0, 2.0, along);
+	return vec3(along, over, abs(over) - arm);
+}
+float high(vec2 p) {
+	vec3 w = where(p);
+	float life = (1.0 - smoothstep(len * 0.35, len, w.x)) * smoothstep(-0.55, 0.35, w.x);
+	// (its sides: steep without, where they curl; long within)
+	float side = exp(-pow(w.z / (w.z > 0.0 ? 0.2 : 0.62), 2.0));
+	float cross_w = sin((w.x + 0.5 * w.y * w.y / (0.6 + max(w.x, 0.0) * 0.4)) * 4.6 - now * 8.0) * (1.0 - smoothstep(-0.5, 0.0, w.z));
+	return life * (side + 0.24 * cross_w + 0.16 * (nz(p * vec2(0.06, 0.16) + vec2(-now * 1.5, now)) - 0.5)) + 0.9 * exp(-2.6 * (w.x * w.x + w.y * w.y));
 }
 void fragment() {
 	vec2 p = floor(wp) + 0.5;
-	vec2 f = (vec2(p.x / 32.0 + p.y / 16.0, p.y / 16.0 - p.x / 32.0) * 0.5) - tip;
-	float along = -dot(f, dir), over = dot(f, vec2(-dir.y, dir.x)), side = abs(over);
-	float wide = 1.0 + 0.3 * max(along, 0.0);
-	if (along < -0.9 || along > len || side > wide || length(vec2(along, side)) > 1.0 && along < 0.0) discard;
-	float k = 1.0 - side / wide;
-	float fade = 1.0 - smoothstep(len * 0.5, len, along);
-	// (the water as it is heaped: a V of waves behind his head, chop over them; the sky is seen where its slope throws it)
-	float e = 0.09;
-	float h = heap(along, over), ha = heap(along + e, over) - h, ho = heap(along, over + e) - h;
-	vec2 slope = vec2(ha, ho) / e * fade * smoothstep(0.0, 0.22, k);
-	float up = slope.x * -0.7 + slope.y * dir.x * 0.4;
-	vec3 c = water(p + vec2(slope.y * 60.0 + slope.x * 24.0, slope.x * 78.0));
-	// (a face turned to the sun takes the gold from low on the horizon; one turned away, the dark overhead)
-	vec3 low = air(p.x + h * 90.0, 135.0 + 80.0 * h + 40.0 * r2(floor(p / 5.0)));
-	c *= mix(vec3(1.0), vec3(0.6, 0.55, 0.7), fade * smoothstep(0.0, 0.3, k));
-	if (up > 1.7) c = mix(c, low, 0.95);
-	else if (up > 0.9) c = mix(c, low, 0.45);
-	else if (up < -1.9) c = c * vec3(0.62, 0.58, 0.74);
-	else if (up < -1.0) c = c * vec3(0.82, 0.78, 0.88);
-	if (h > 0.98 && fade > 0.15) c = mix(c, vec3(1.0, 0.96, 0.9), 0.9);
-	// (his two bow waves, running off to either side)
-	float bow = side - (wide - 0.2);
-	float run = 1.0 - along / 7.5;
-	if (abs(bow + 0.12 * (nz(vec2(along * 3.0, 9.0)) - 0.5)) < 0.05 + 0.1 * run && r2(vec2(floor(along * 7.0), sign(over))) < 0.3 + 1.4 * run) c = vec3(1.0, 0.98, 0.93);
-	else if (bow < 0.0 && bow > -0.3) c *= mix(vec3(1.0), vec3(0.42, 0.37, 0.52), max(run, 0.0));
-	// (toward its sides it is only a shiver of the picture that lies there)
-	else if (bow > 0.0) c = water(p + vec2(0.0, 10.0 * sin(along * 9.0)));
-	COLOR = vec4(c, 1.0);
+	vec3 w = where(p);
+	if (w.x < -1.0 || w.x > len || w.z > 0.8) discard;
+	float h = high(p);
+	vec2 g = vec2(high(p + vec2(3.0, 0.0)) - h, high(p + vec2(0.0, 2.0)) - h);
+	// (the sky lies in it still, drawn up over what is lifted)
+	vec3 c = water(p + vec2(g.x * 80.0, g.y * 70.0 - h * 58.0));
+	float lit = dot(-g, vec2(-0.62, -0.78)) * 9.5 + 0.2 * (r2(p) - 0.5);
+	if (lit > 0.75) c = mix(c, vec3(0.98, 0.80, 0.84), 0.62);
+	else if (lit > 0.34) c = mix(c, vec3(0.86, 0.62, 0.78), 0.4);
+	else if (lit > 0.14) c = mix(c, vec3(0.74, 0.54, 0.76), 0.2);
+	else if (lit < -0.7) c = mix(c, vec3(0.15, 0.10, 0.31), 0.72);
+	else if (lit < -0.3) c = mix(c, vec3(0.19, 0.13, 0.36), 0.48);
+	else if (lit < -0.12) c = mix(c, vec3(0.22, 0.15, 0.40), 0.24);
+	// (under the curl, its own shade on the still water)
+	float run = 1.0 - w.x / len;
+	if (w.z > 0.16 && w.z < 0.18 + 0.5 * run && w.x > -0.1) c = mix(c, vec3(0.12, 0.07, 0.26), 0.72 * sqrt(run));
+	// (foam: broken dots along the crest, thrown off it, thick by him and gone behind)
+	vec2 cell = floor(p / 2.0);
+	float torn = nz(vec2(w.x * 3.4 - now * 2.4, sign(w.y) * 7.0));
+	float foam = (1.0 - smoothstep(0.02, 0.2, abs(w.z - 0.05))) * smoothstep(0.2, 0.5, torn) * (0.35 + 1.0 * run);
+	foam = max(foam, 0.42 * run * (1.0 - smoothstep(0.0, 0.6, abs(w.z + 0.12))) * torn);
+	foam = max(foam, 1.1 * exp(-5.0 * (w.x * w.x + w.y * w.y)) * nz(p * 0.2 + now * 3.0));
+	if (r2(cell + floor(now * 7.0) * 0.37) < foam * 0.8 && w.x > -0.6) c = r2(cell + 5.0) > 0.3 ? vec3(1.0, 0.97, 0.95) : vec3(0.88, 0.80, 0.90);
+	// (toward its end only a shiver of the picture that lies there)
+	COLOR = vec4(c, 1.0 - step(1.0 - smoothstep(len * 0.7, len, w.x), r2(cell + 3.0)) * step(len * 0.7, w.x));
 }
 """
 
@@ -212,6 +219,8 @@ uniform float wide = 6.0;
 // (how far it has run out, 0 to 1; how far it has mended)
 uniform float grown = 1.0;
 uniform float whole = 0.0;
+// (his last phase: it stays open; black water to `open` tiles, what burns in him lighting its edge)
+uniform float open = 0.0;
 void fragment() {
 	vec2 p = floor(wp) + 0.5;
 	vec2 f = (vec2(p.x / 32.0 + p.y / 16.0, p.y / 16.0 - p.x / 32.0) * 0.5) - mid;
@@ -238,6 +247,14 @@ void fragment() {
 	else if (edge < 0.075) c = mix(c, vec3(0.16, 0.11, 0.27), 0.7 * pale);
 	// (the hole itself, black water)
 	if (r < 1.55 * (1.0 - whole)) c = vec3(0.09, 0.06, 0.17);
+	if (open > 0.0) {
+		float R = open + 0.35 * (r2(vec2(n, 21.0)) - 0.5) + 0.06 * sin(now * 3.0 + n);
+		float glow = 0.75 + 0.25 * sin(now * 4.0 + n * 1.7);
+		if (r < R - 0.16) {
+			c = mix(vec3(0.07, 0.04, 0.15), vec3(0.30, 0.05, 0.24), 0.55 * smoothstep(R - 1.1, R, r) * glow);
+			if (r2(floor(p / vec2(9.0, 2.0)) + floor(now * 2.0)) > 0.985) c = vec3(0.72, 0.20, 0.44);
+		} else if (r < R) c = r < R - 0.08 ? vec3(1.0, 0.31, 0.54) * glow : vec3(1.0, 0.80, 0.55) * glow;
+	}
 	COLOR = vec4(c, 1.0);
 }
 """
@@ -360,6 +377,16 @@ func lay(ground: Node2D) -> void:
 	_tell_n = Node2D.new()
 	_tell_n.draw.connect(_draw_tells)
 	ground.add_child(_tell_n)
+	for i in FINS.size():
+		var fin := Node2D.new()
+		fin.material = _made(FIN)
+		fin.material.set_shader_parameter("worm_inks", load(DIR + "worm_inks.png"))
+		var wj: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "worm_inks.json"))
+		fin.material.set_shader_parameter("gems", Vector2(wj["rose"][0], wj["violet"][1]))
+		fin.draw.connect(_draw_fin.bind(fin, i))
+		fin.visible = false
+		stands.add_child(fin)
+		_fins.append(fin)
 	_drops = Node2D.new()
 	_drops.draw.connect(_draw_drops)
 	flats.add_child(_drops)
@@ -373,7 +400,7 @@ func _wedge() -> PackedVector2Array:
 	var d: Vector2 = wake["dir"]
 	var s := d.orthogonal()
 	var far_end: Vector2 = wake["tip"] - d * float(wake["len"])
-	var w := 1.2 + 0.3 * float(wake["len"])
+	var w := 1.6 + 0.38 * float(wake["len"])
 	var out := PackedVector2Array()
 	for p in [wake["tip"] + d * 1.0 + s * 1.3, wake["tip"] + d * 1.0 - s * 1.3, far_end - s * w, far_end + s * w]:
 		out.append(Iso.to_screen(p.x, p.y))
@@ -413,6 +440,7 @@ func _process(dt: float) -> void:
 			if is_instance_valid(m) and not m.dead and m.kind != "saltworm" and m.kind != "vulture" and m.kind != "bat" and m.is_visible_in_tree():
 				_walked(m, m.r)
 	worm.step(dt * pace)
+	_step_fins()
 	if deep != null:
 		deep.step(dt * pace)
 	_step_tells(dt * pace)
@@ -533,14 +561,44 @@ func shatter(p: Vector2, wide: float) -> Dictionary:
 	n.draw.connect(func(): n.draw_rect(Rect2(o - Vector2(wide * 46.0, wide * 23.0), Vector2(wide * 92.0, wide * 46.0)), Color.WHITE))
 	_marks.add_child(n)
 	_marks.move_child(n, broken.size())
-	var b := {"at": p, "wide": wide, "node": n, "t": 0.0, "heal": 0.0, "h": 0.0}
+	var b := {"at": p, "wide": wide, "node": n, "t": 0.0, "heal": 0.0, "h": 0.0, "open": 0.0}
 	broken.append(b)
 	return b
 
 
 func heal(b, long: float) -> void:
 	if b != null and b["heal"] == 0.0:
+		if keep:
+			b["stay"] = true
+			# (so many at once: the oldest mends)
+			var stay := broken.filter(func(q): return q.get("stay", false) and q["heal"] == 0.0)
+			if stay.size() > OPEN_MOST:
+				stay[0]["heal"] = 2.5
+			return
 		b["heal"] = long
+
+
+## (his last phase:) what breaks stays broken, black and burning at its edge; how many at once.
+var keep := false
+const OPEN_MOST := 9
+
+
+## The round of open water a break has come to, tiles.
+static func open_of(b: Dictionary) -> float:
+	return float(b["open"]) * (1.0 if b["heal"] == 0.0 else maxf(0.0, 1.0 - 1.6 * b["h"] / b["heal"]))
+
+
+## Whether open water lies at a place (salt over it holds).
+func sunk(p: Vector2) -> bool:
+	return broken.any(func(b): return p.distance_to(b["at"]) < open_of(b) - 0.1) and salt_at(p) == null
+
+
+## All of it whole again.
+func mend_all(long: float) -> void:
+	keep = false
+	for b in broken:
+		if b["heal"] == 0.0:
+			b["heal"] = long
 
 
 ## The mirror swelling at `p`, `long` seconds till it breaks.
@@ -558,6 +616,9 @@ func _mend(dt: float) -> void:
 	for b in broken.duplicate():
 		b["t"] += dt
 		b["node"].material.set_shader_parameter("grown", minf(1.0, 0.25 + b["t"] / 0.13))
+		if b.get("stay", false):
+			b["open"] = move_toward(b["open"], float(b["wide"]) * 0.42, dt * 0.9)
+			b["node"].material.set_shader_parameter("open", open_of(b))
 		if b["heal"] > 0.0:
 			b["h"] += dt
 			b["node"].material.set_shader_parameter("whole", b["h"] / b["heal"])
@@ -587,6 +648,59 @@ func slow_at(p: Vector2) -> float:
 
 
 ## Water thrown up off the crests of the line that comes.
+## THE CRYSTALS OF HIS BACK, cut out of his picture under the mirror, standing out of the water behind the line's point.
+const FINS := [[Rect2(268, 5, 125, 118), 0.55], [Rect2(452, 15, 112, 112), 2.0], [Rect2(628, 20, 110, 104), 3.3]]
+const FIN := """
+shader_type canvas_item;
+uniform sampler2D worm_inks : filter_nearest;
+uniform vec2 gems;
+uniform float now = 0.0;
+void fragment() {
+	float v = floor(textureLod(TEXTURE, UV, 0.0).r * 255.0 + 0.5);
+	bool gem = v >= gems.x && v <= gems.y;
+	if (!gem) {
+		// (his crystals' own dark line, not his plates')
+		vec2 e = TEXTURE_PIXEL_SIZE;
+		float n = 0.0;
+		for (int i = 0; i < 4; i++) { float q = floor(textureLod(TEXTURE, UV + e * vec2(i == 0 ? 1.0 : (i == 1 ? -1.0 : 0.0), i == 2 ? 1.0 : (i == 3 ? -1.0 : 0.0)), 0.0).r * 255.0 + 0.5); if (q >= gems.x && q <= gems.y) n += 1.0; }
+		if (n < 0.5) discard;
+		COLOR = vec4(0.13, 0.08, 0.24, COLOR.a);
+	} else {
+		vec3 c = texelFetch(worm_inks, ivec2(int(v), 0), 0).rgb;
+		COLOR = vec4(c * (1.0 + 0.18 * sin(now * 7.0 + UV.x * 60.0)), COLOR.a);
+	}
+}
+"""
+var _fins: Array = []
+
+
+func _step_fins() -> void:
+	for i in _fins.size():
+		var fin: Node2D = _fins[i]
+		var back: float = FINS[i][1]
+		fin.visible = not wake.is_empty() and float(wake["len"]) > back + 1.6
+		if fin.visible:
+			var p: Vector2 = wake["tip"] - (wake["dir"] as Vector2) * back
+			fin.position = Iso.to_screen(p.x, p.y).round()
+			fin.queue_redraw()
+
+
+func _draw_fin(fin: Node2D, i: int) -> void:
+	var t: Texture2D = Ink.sheet("worm_deep")
+	var r: Rect2 = FINS[i][0]
+	# (up and down as he swims; what is under the water is not drawn)
+	var up := roundf(r.size.y * (0.66 + 0.12 * sin(_t * 5.0 - i * 1.1)) * clampf((float(wake["len"]) - float(FINS[i][1]) - 1.6) / 1.4, 0.2, 1.0))
+	var src := Rect2(r.position, Vector2(r.size.x, up))
+	fin.draw_texture_rect_region(t, Rect2(Vector2(-roundf(r.size.x / 2.0), -up), src.size), src)
+	fin.draw_set_transform(Vector2.ZERO, 0.0, Vector2(1, -1))
+	fin.draw_texture_rect_region(t, Rect2(Vector2(-roundf(r.size.x / 2.0), -up), src.size), src, Color(1, 1, 1, 0.3))
+	fin.draw_set_transform(Vector2.ZERO)
+	var w := r.size.x * 0.46
+	for k in 26:
+		var u := fmod(k * 0.618 + _t * (0.7 + 0.5 * fmod(k * 0.37, 1.0)), 1.0)
+		fin.draw_rect(Rect2((Vector2(lerpf(-w, w, fmod(k * 0.754, 1.0)), 3.0 + 7.0 * fmod(k * 0.29, 1.0) - 16.0 * u * (1.0 - u) * 2.0)).round(), Vector2(3, 2) if k % 3 else Vector2(2, 2)), Color("#fff6f0") if k % 4 else Color("#d9c6e2"))
+
+
 func _draw_drops() -> void:
 	if wake.is_empty():
 		return
@@ -598,7 +712,7 @@ func _draw_drops() -> void:
 		var along := h * h * float(wake["len"]) * 0.7 - 0.3
 		var p: Vector2 = wake["tip"] - d * along + d.orthogonal() * (g - 0.5) * (1.2 + 0.4 * along)
 		var s := (Iso.to_screen(p.x, p.y) - Vector2(0, (26.0 + 34.0 * g) * (1.0 - 0.5 * h) * 4.0 * u * (1.0 - u))).round()
-		_drops.draw_rect(Rect2(s, Vector2.ONE * (3.0 if i % 5 == 0 else 2.0)), Color("#fff4e0") if i % 3 else Color("#eab6a0"))
+		_drops.draw_rect(Rect2(s, Vector2.ONE * (3.0 if i % 5 == 0 else 2.0)), Color("#fff6f0") if i % 3 else Color("#e2bcd2"))
 
 
 # --- his fight: the salt ---

@@ -11,6 +11,7 @@ extends RefCounted
 const Iso := preload("res://scripts/iso.gd")
 const Save := preload("res://scripts/save.gd")
 const Talents := preload("res://scripts/talents.gd")
+const Ink := preload("res://scripts/salt_ink.gd")
 const Worm := preload("res://scripts/salt_worm.gd")
 const REACT := 0.25
 const PACE := 4.6
@@ -39,6 +40,8 @@ func run(main, hero, d: String) -> void:
 	for c in classes:
 		for p in players:
 			await _fight(c, p, secs)
+			if M._arg("blows") != "":
+				await _blows()
 	print("SALTFIGHT DONE")
 
 
@@ -88,11 +91,24 @@ func _fight(cls: String, player: String, secs: float) -> void:
 	var life0: float = boss.life
 	var slow := 0.0
 	var fell_t := 0.0
+	var most := 0
+	var ph := 1
+	var slow_at := 0.0
+	var young_hits := 0
+	if M._arg("life") != "":
+		boss.life = boss.max_life * float(M._arg("life"))
 	print("SALTFIGHT FROM %d" % Engine.get_process_frames())
 	while t < secs and is_instance_valid(boss) and not boss.dead:
 		var a := Time.get_ticks_usec()
 		await _frame()
-		slow = maxf(slow, (Time.get_ticks_usec() - a) / 1000.0) if film == "" else slow
+		var took := (Time.get_ticks_usec() - a) / 1000.0
+		if film == "" and took > slow:
+			slow = took
+			slow_at = t
+		most = maxi(most, Ink.held())
+		if boss.h2.phase != ph:
+			ph = boss.h2.phase
+			print("SALTFIGHT   phase %d at %.1f s; the hero's life %d; pictures of him held %.1f MB" % [ph, t, h.life, Ink.held() / 1e6])
 		var dt := 1.0 / 30.0
 		t += dt
 		# (felled on the salt he is the hero's: that quiet is the prize, and counted apart)
@@ -124,14 +140,17 @@ func _fight(cls: String, player: String, secs: float) -> void:
 			continue
 		by[q[1]] = int(by.get(q[1], 0)) + 1
 		told[q[1]] = maxf(float(told.get(q[1], 0.0)), float(q[2]) / (h.max_life + h.max_barrier))
-	print("SALTFIGHT   %s %s: %.1f s, %s; his life %d%% left (%.0f a second); up %.0f%% of it, in reach %.0f%%; moves %s; struck him %s (besides %s), the hardest %s of a whole hero; %d flasks; nothing coming at the longest %.2f s (besides %.1f s felled on the salt); the longest frame %.0f ms" % [
+	print("SALTFIGHT   %s %s: %.1f s, %s; his life %d%% left (%.0f a second); up %.0f%% of it, in reach %.0f%%; moves %s; struck him %s (besides %s), the hardest %s of a whole hero; %d flasks; nothing coming at the longest %.2f s (besides %.1f s felled on the salt); the longest frame %.0f ms at %.1f s; pictures of him held at the most %.1f MB" % [
 		cls, player, t, "HE IS DEAD" if boss.dead else ("the hero fell" if falls > 0 else "time"), roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), (life0 - boss.life) / maxf(t, 0.1),
-		100.0 * up_t / t, 100.0 * reach_t / t, " ".join(boss.h2.made.map(func(q): return str(q[1]))), by, aside, told, flasks, worst, fell_t, slow])
+		100.0 * up_t / t, 100.0 * reach_t / t, " ".join(boss.h2.made.map(func(q): return str(q[1]))), by, aside, told, flasks, worst, fell_t, slow, slow_at, most / 1e6])
 	if boss.dead or M._arg("after") != "":
 		var u := 0.0
-		while u < 9.0:
+		while u < 10.0:
+			var a2 := Time.get_ticks_usec()
 			await _frame()
+			slow = maxf(slow if u > 0.0 else 0.0, (Time.get_ticks_usec() - a2) / 1000.0)
 			u += 1.0 / 30.0
+		print("SALTFIGHT   his death: the longest frame %.0f ms; pictures of him held %.1f MB; the horde left %d" % [slow, Ink.held() / 1e6, M._monsters.list.filter(func(q): return is_instance_valid(q) and not q.dead).size()])
 
 
 ## As a player that far on: his lessons done, his talent points spent (check_foreman.gd); no word waiting for a place.
@@ -172,7 +191,9 @@ func _play(player: String, _t: float) -> bool:
 	if good:
 		# (on the salt, and he is about to come over: stay, and be gone only when he falls)
 		if S.salt_at(p) != null:
-			if not S.wake.is_empty() or W.moves.is_empty() or W.moves.any(func(q): return q["kind"] == "over" and q["t"] < Worm.BULGE + Worm.RISEN + Worm.PART * 0.6) and _safe(p, true):
+			if _seen().any(func(q): return q["r"] < 2.5 and _in(q, p) and q["to"] != Vector2.INF):
+				pass
+			elif not S.wake.is_empty() or W.moves.is_empty() or W.moves.any(func(q): return q["kind"] == "over" and q["t"] < Worm.BULGE + Worm.RISEN + Worm.PART * 0.6) and _safe(p, true):
 				return false
 		var way := _out(p)
 		if way != Vector2.ZERO:
@@ -182,6 +203,15 @@ func _play(player: String, _t: float) -> bool:
 	var melee: bool = h.cls in ["warrior", "brawler"]
 	var reach := 1.2 if melee else 4.5
 	var to: Vector2 = boss.world - p
+	# (his young in reach, before him)
+	var small = null
+	for o in M._monsters.list:
+		if is_instance_valid(o) and not o.dead and o.has_meta("young") and o.world.distance_to(p) < reach + 1.0 and (small == null or o.world.distance_to(p) < small.world.distance_to(p)):
+			small = o
+	if small != null and (not up or to.length() > reach + boss.r + 0.6):
+		h._turn((small.world - p).normalized())
+		h.auto_attack = true
+		return false
 	if up and to.length() < 14.0:
 		h._turn(to.normalized())
 		if to.length() > reach + boss.r:
@@ -210,8 +240,15 @@ func _in(q: Dictionary, p: Vector2, more := 0.15) -> bool:
 	return p.distance_to(c) < float(q["r"]) + more
 
 
+## What he keeps out of: the places told; the beams, where they are and where they will be; open water.
 func _seen() -> Array:
-	return S.tells.filter(func(q): return q["t"] >= REACT and q["t"] < q["secs"])
+	var out: Array = S.tells.filter(func(q): return q["t"] >= REACT and q["t"] < q["secs"])
+	for q in W.rays() + (W.rays(0.4) if not W.rays().is_empty() else []):
+		out.append({"at": q[0], "to": q[1], "r": 1.0})
+	for b in S.broken:
+		if S.open_of(b) > 0.3:
+			out.append({"at": b["at"], "to": Vector2.INF, "r": S.open_of(b)})
+	return out
 
 
 ## (`but_him`: his fall left out of it)
@@ -243,3 +280,57 @@ func _out(p: Vector2) -> Vector2:
 			var side: Vector2 = (S.wake["dir"] as Vector2).orthogonal()
 			return side if side.dot(d) >= 0.0 else -side
 	return Vector2.ZERO
+
+
+## `--blows=1`, after a fight of no seconds: each blow of his in turn, brought down on the hero where he stands: whether it lands, and how hard.
+func _blows() -> void:
+	var F = boss.h2
+	while not F._begun:
+		await _frame()
+	F._begun = false
+	h.auto_dir = Vector2.ZERO
+	var hold := func(secs: float, stand: Vector2) -> void:
+		var u := 0.0
+		while u < secs:
+			F._later.clear()
+			h.stats["dodge"] = 0.0
+			h.stats["block_chance"] = 0.0
+			h._invuln = 0.0
+			if stand != Vector2.INF and F.log.is_empty():
+				h.world = stand
+			await _frame()
+			u += 1.0 / 30.0
+	await hold.call(5.0, Vector2.INF)
+	for s in S.salts.duplicate():
+		S.unsalt(s)
+	for k in ["burst", "slab", "fall", "gate_up", "gate_in", "crush", "beam", "crack"]:
+		var at := Vector2(65, 65)
+		h.world = at
+		W.clear()
+		S.mend_all(0.1)
+		await hold.call(0.6, at)
+		h.life = h.max_life
+		h.barrier = h.max_barrier
+		F.log.clear()
+		F._begun = k in ["beam", "crack"]
+		F.phase = 1
+		match k:
+			"burst":
+				W.burst(at)
+			"slab":
+				W.heave(W.off(at, 4.0, 0.0), at, 1.15)
+			"fall":
+				W.over(at, 1)
+			"gate_up":
+				W.gates(at, 1, -1)
+			"gate_in", "crush":
+				W.gates(W.off(at, 5.9 if k == "gate_in" else 2.95, 0.5 if k == "gate_in" else -0.6), 1, -1)
+			"beam":
+				W.breath2(W.off(at, 0.0, -8.0), -30.0, 30.0, 52.0, 2.0, 0.4)
+			"crack":
+				S.keep = true
+				S.heal(S.shatter(at, 6.4), 1.0)
+		await hold.call(6.0 if k == "beam" else 4.6, at)
+		var r: Array = F.log.filter(func(q): return q[1] == k)
+		print("SALTFIGHT BLOW %s: %s" % [k, "NOT LANDED" if r.is_empty() else "struck %d time(s), %d harm, %.0f%% of a whole hero (life and barrier)" % [r.size(), r[0][2], 100.0 * float(r[0][2]) / (h.max_life + h.max_barrier)]])
+		F._begun = false

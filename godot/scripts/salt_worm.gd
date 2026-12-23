@@ -158,6 +158,13 @@ func ready_for(groups: Array) -> void:
 		_group(g)
 
 
+## Let go of these (none of his moves now is drawn from them), and of theirs only.
+func let_go(groups: Array) -> void:
+	for g in groups:
+		_groups.erase(g)
+		Ink.drop("worm_" + g)
+
+
 func count(g: String, list: String) -> int:
 	return _group(g)["lists"][list].size()
 
@@ -203,6 +210,8 @@ func _pose(fig: Dictionary, g: String, list: String, i: int, at: Vector2) -> voi
 		p.up = p.position.y - o.y
 		p.visible = true
 		p.queue_redraw()
+	if not fig.has("list"):
+		_clear(fig, o)
 	var w: Piece = fig["water"]
 	w.position = o
 	w.visible = G["water"].has(list)
@@ -210,6 +219,37 @@ func _pose(fig: Dictionary, g: String, list: String, i: int, at: Vector2) -> voi
 		w.tex = G["tex"]
 		w.f = G["water"][list][i]
 		w.queue_redraw()
+
+
+## WHAT OF HIM STANDS BETWEEN THE HERO AND THE EYE GOES CLEAR, as the game's trees do: the parts of him nearer the eye than the hero, over
+## the hero or beside what is.
+const FAINT := 0.3
+
+func _clear(fig: Dictionary, o: Vector2) -> void:
+	if hero == null or not is_instance_valid(hero):
+		return
+	var him := Rect2(hero.position + Vector2(-20, -74), Vector2(40, 78))
+	var cover := false
+	var before: Array = []
+	for p in fig["parts"]:
+		var hide := false
+		if p.position.y > hero.position.y + 3.0:
+			var i := 0
+			while i < p.f.size():
+				var x: float = p.f[i + 4]
+				if x >= p.x0 and x < p.x1:
+					var r := Rect2(o + Vector2(x, p.f[i + 5]), Vector2(p.f[i + 2], p.f[i + 3]))
+					before.append([p, r.get_center().x])
+					if r.intersects(him):
+						hide = true
+						break
+				i += 6
+		cover = cover or hide
+	for p in fig["parts"]:
+		var want := 1.0
+		if cover and before.any(func(q): return q[0] == p and absf(q[1] - hero.position.x) < 96.0):
+			want = FAINT
+		p.modulate.a = move_toward(p.modulate.a, want, 0.09)
 
 
 func _away(fig) -> void:
@@ -373,10 +413,27 @@ func step(dt: float) -> void:
 		if call("_do_" + m["kind"], m, dt):
 			_end(m)
 		m["was"] = m["t"]
+	for m in moves:
+		_lie_low(m)
 	_step_slabs(dt)
 	_step_motes(dt)
 	_dust.queue_redraw()
 	_beams.queue_redraw()
+
+
+## The slabs stood up round his hole lie down on the water once he is up, clear of his face.
+func _lie_low(m: Dictionary) -> void:
+	if m.get("near") == null or m["t"] < BULGE + 0.42:
+		return
+	var i := maxi(0, 2 - int((m["t"] - BULGE - 0.42) / 0.11))
+	_pose_thing(m["near"], i, m["at"])
+	_pose_thing(m["far"], i, m["at"])
+	# (then they float off, and under)
+	var gone := clampf((m["t"] - BULGE - 0.8) / 1.3, 0.0, 1.0)
+	for k in ["near", "far"]:
+		for p in m[k]["parts"]:
+			p.position.y += roundf(22.0 * gone * (1.0 if k == "near" else -0.4))
+			p.modulate.a = 1.0 - gone
 
 
 func _end(m: Dictionary) -> void:
@@ -498,7 +555,7 @@ func _go_down(m: Dictionary, t: float) -> bool:
 func _ring_down(m: Dictionary, t: float) -> bool:
 	if t < 0.0:
 		return false
-	var i := 2 - int(t / 0.09)
+	var i := 0 - int(t / 0.16)
 	for k in ["near", "far"]:
 		if m.get(k) != null:
 			if i < 0:
@@ -677,8 +734,12 @@ func _break_salt(s: Dictionary) -> void:
 
 const LOOK_UP := 0.5
 
-func stand(at: Vector2, stay := 3.0) -> void:
-	_start("stand", {"at": at, "stay": stay, "look": 0.0})
+## (`way`: 0 hanging over the hero, the hand open; 1 swaying from side to side, looking, the hand half shut; 2 as 0, and reared straight up
+## with the petals wide before he goes)
+const REAR := 0.95
+
+func stand(at: Vector2, stay := 3.0, way := 0) -> void:
+	_start("stand", {"at": at, "stay": stay, "look": 0.0, "way": way})
 	salt.bulge(at, BULGE)
 	_say("mirror_crack", -4.0)
 	_say("colossus_boil", -8.0)
@@ -697,10 +758,26 @@ func _do_stand(m: Dictionary, dt: float) -> bool:
 	m["hurt"] = maxf(0.0, m.get("hurt", 0.0) - dt)
 	tell("flash", 0.2 if m["hurt"] > 0.19 else 0.0)
 	if t < LOOK_UP:
-		_pose(m["fig"], "breath", "turn", int(t / LOOK_UP * 6.0), at)
+		_pose(m["fig"], "breath", "turn", int(t / LOOK_UP * (6.0 if m["way"] != 1 else 4.0)), at)
 		tell("heat", lerpf(-2.0, 0.0, t / LOOK_UP))
 		return false
 	t -= LOOK_UP
+	if m["way"] == 1 and t < m["stay"]:
+		if _now(m, BULGE + RISEN + LOOK_UP):
+			_say("colossus_growl", -3.0)
+		_pose(m["fig"], "sway", "sway", clampi(roundi(2.0 + 2.3 * sin(t * 2.6)), 0, 4), at)
+		tell("heat", -1.0 + 0.6 * sin(t * 4.0))
+		return false
+	if m["way"] == 2 and t >= m["stay"] - REAR and t < m["stay"]:
+		var r: float = t - m["stay"] + REAR
+		if not m.has("reared"):
+			m["reared"] = true
+			_say("colossus_roar", 0.0)
+			_spray(at, 30, 6.0, Color("#fff4e6"), 1.6)
+			_kick(4.0)
+		_pose(m["fig"], "sway", "rear", 0 if r < 0.1 else (1 if r < 0.24 else 2), at)
+		tell("heat", 2.0)
+		return false
 	if t < m["stay"]:
 		if _now(m, BULGE + RISEN + LOOK_UP):
 			_say("colossus_growl", -1.0)
@@ -870,9 +947,31 @@ const REACH := 17.0
 
 ## His neck out at `at`; the beam goes from `from` to `to` (degrees round from straight at the eye, 64 at the most either way).
 func breath(at: Vector2, from := -60.0, to := 60.0, spent := 2.6) -> void:
-	_start("breath", {"at": at, "from": from, "to": to, "spent": spent})
+	_start("breath", {"at": at, "from": from, "to": to, "spent": spent, "sweep": SWEEP, "twin": 0.0})
 	salt.bulge(at, BULGE)
 	_say("mirror_crack", -4.0)
+
+
+## (his fight's: DOUBLED IN THE MIRROR. His reflection breathes too, `twin` degrees round from him, and both burn: the two go over the
+## water together, slowly, and the hero stands between them)
+func breath2(at: Vector2, from: float, to: float, twin: float, sweep: float, spent: float) -> void:
+	breath(at, from, to, spent)
+	moves[-1]["twin"] = twin
+	moves[-1]["sweep"] = sweep
+
+
+## What burns now: each beam along the water, [from, to]; and where they will be `soon` from now.
+func rays(soon := 0.0) -> Array:
+	var out: Array = []
+	for m in moves:
+		if m["kind"] != "breath" or (m.get("beam", 0.0) <= 0.12 and not (soon > 0.0 and not m.has("line"))):
+			continue
+		var a: float = m.get("ang", m["from"]) if m.get("beam", 0.0) > 0.12 else m["from"]
+		a += soon * (m["to"] - m["from"]) / m["sweep"]
+		for e in ([0.0, m["twin"]] if m["twin"] != 0.0 else [0.0]):
+			var d := _way(a + e)
+			out.append([off(m["at"], d.x * 4.4, d.y * 4.4), off(m["at"], d.x * REACH, d.y * REACH)])
+	return out
 
 
 ## How strongly he draws whoever is loose toward him now, tiles a second (0: not), and from where.
@@ -912,6 +1011,7 @@ func _do_breath(m: Dictionary, dt: float) -> bool:
 			_pose(m["fig"], "breath", "suck", 0 if ang < 0.0 else 1, at)
 		else:
 			_pose(m["fig"], "breath", "look", roundi(a / 16.0) + 4, at)
+		_twin_look(m, a)
 		tell("heat", lerpf(0.0, 3.0, u * u))
 		m["pull"] = 3.4 * smoothstep(0.0, 0.25, u)
 		for i in 3:
@@ -920,15 +1020,17 @@ func _do_breath(m: Dictionary, dt: float) -> bool:
 			_motes.append({"at": b, "v": (mouth[0] - b) / 0.55, "z": 0.1, "vz": 3.6 / 0.55, "g": 0.0, "t": 0.0, "life": 0.55, "c": Color("#fff4e6") if i else Color("#f0b0a8"), "s": 3.0})
 		return false
 	t -= SUCK
-	if t < SWEEP:
-		var u := t / SWEEP
+	var SW: float = m["sweep"]
+	if t < SW:
+		var u := t / SW
 		if _now(m, BULGE + RISEN + TURN + SUCK):
 			_say("colossus_gaze_beam", 3.0)
 			_say("beam", 0.0)
-		ang = lerpf(m["from"], m["to"], clampf((t - 0.22) / (SWEEP - 0.42), 0.0, 1.0))
+		ang = lerpf(m["from"], m["to"], clampf((t - 0.22) / (SW - 0.42), 0.0, 1.0))
 		m["ang"] = ang
-		m["beam"] = minf(1.0, minf(t / 0.09, (SWEEP - t) / 0.12))
+		m["beam"] = minf(1.0, minf(t / 0.09, (SW - t) / 0.12))
 		_pose(m["fig"], "breath", "look", roundi(ang / 16.0) + 4, at)
+		_twin_look(m, ang)
 		tell("heat", 3.0)
 		var d := _way(ang)
 		var L := off(at, d.x, d.y) - at
@@ -941,12 +1043,12 @@ func _do_breath(m: Dictionary, dt: float) -> bool:
 		if u < 0.96:
 			_hit("beam", at + L * 4.6, REACH - 4.6)
 		return false
-	t -= SWEEP
+	t -= SW
 	if t < 0.55:
 		const D := [0.13, 0.22, 0.28, 0.34, 0.42, 0.55]
 		_pose(m["fig"], "spent", "down", _by(D, t), at)
 		tell("heat", lerpf(1.0, -3.0, t / 0.55))
-		if _now(m, BULGE + RISEN + TURN + SUCK + SWEEP + 0.28):
+		if _now(m, BULGE + RISEN + TURN + SUCK + SW + 0.28):
 			_kick(3.0)
 			_say("slam", 0.0)
 			_say("colossus_retch", -3.0)
@@ -961,7 +1063,7 @@ func _do_breath(m: Dictionary, dt: float) -> bool:
 		m["hurt"] = maxf(0.0, m.get("hurt", 0.0) - dt)
 		if m["hurt"] > 0.0:
 			_pose(m["fig"], "spent", "hit", 0 if m["hurt"] > 0.12 else 1, at)
-			tell("flash", 0.75 if m["hurt"] > 0.19 else 0.0)
+			tell("flash", 0.3 if m["hurt"] > 0.19 else 0.0)
 		else:
 			tell("flash", 0.0)
 			_pose(m["fig"], "spent", "lie", int(t * 5.0) % 4, at)
@@ -977,6 +1079,15 @@ func _do_breath(m: Dictionary, dt: float) -> bool:
 		_pose(m["fig"], "breath", "turn", 5 - int(t / 0.35 * 6.0), at)
 		return false
 	return _go_down(m, t - 0.35)
+
+
+## His reflection turned its own way: its own frame of the water's.
+func _twin_look(m: Dictionary, ang: float) -> void:
+	if m["twin"] == 0.0:
+		return
+	var w: Piece = m["fig"]["water"]
+	w.f = _group("breath")["water"]["look"][clampi(roundi((ang + m["twin"]) / 16.0) + 4, 0, 8)]
+	w.queue_redraw()
 
 
 ## A blow on his head while he lies there.
@@ -1020,18 +1131,32 @@ func _draw_beam() -> void:
 		var end: Vector2 = px.call(REACH, 0.0)
 		var under: Vector2 = px.call(2.7, -4.2)
 		# (the mirror doubles it: the same beam coming up at the same place from below)
-		_ray(under, strike, 20.0 * k, 34.0 * k, 0.42)
+		if m["twin"] != 0.0:
+			# (the reflection's own: up out of its mouth, under the water, and along it another way)
+			var e := _way(m["ang"] + m["twin"])
+			var qx := func(far: float, z: float) -> Vector2: return o + Vector2(e.x * far * PXA, e.y * far * PXB - z * PXZ)
+			var s2: Vector2 = qx.call(5.6, 0.0)
+			_ray(qx.call(2.7, -4.2), s2, 20.0 * k, 36.0 * k, 0.6)
+			_ray(s2, qx.call(REACH, 0.0), 38.0 * k, 26.0 * k, 0.92)
+			_burn(s2, k)
+		_ray(under, strike, 20.0 * k, 34.0 * k, 0.42 if m["twin"] == 0.0 else 0.0)
 		_ray(strike, end, 40.0 * k, 26.0 * k, 1.0)
 		_ray(mouth, strike, 24.0 * k, 44.0 * k, 1.0)
-		for i in 5:
-			var r := (34.0 - i * 6.0 + 4.0 * sin(_t * 37.0 + i)) * k
-			_beams.draw_set_transform(strike.round(), 0.0, Vector2(1.0, 0.52))
-			_beams.draw_circle(Vector2.ZERO, r * 1.35, FIRE[i + 1])
-		_beams.draw_set_transform(Vector2.ZERO)
+		_burn(strike, k)
+
+
+func _burn(at: Vector2, k: float) -> void:
+	for i in 5:
+		var r := (34.0 - i * 6.0 + 4.0 * sin(_t * 37.0 + i)) * k
+		_beams.draw_set_transform(at.round(), 0.0, Vector2(1.0, 0.52))
+		_beams.draw_circle(Vector2.ZERO, r * 1.35, FIRE[i + 1])
+	_beams.draw_set_transform(Vector2.ZERO)
 
 
 ## A shaft of it from `a` to `b`, `wa` and `wb` half as wide at its ends, burning from pink at its edge to gold and white within.
 func _ray(a: Vector2, b: Vector2, wa: float, wb: float, alpha: float) -> void:
+	if alpha <= 0.0:
+		return
 	var side := (b - a).normalized().orthogonal()
 	const N := 18
 	for i in 6:

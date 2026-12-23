@@ -176,7 +176,7 @@ static func _static_init() -> void:
 
 ## (the kinds left as today under it: the Drowned Eye's death is drawn by his fight on its mark, 12.5 s, not by his own pictures,
 ## which have no "die": held for 0 s, his drops were laid round him at once, seen all through his death. Remove a kind to give it way 3.)
-const BOSS_DEATHS_NOT := ["eye", "saltworm"]
+const BOSS_DEATHS_NOT := ["eye"]
 const BODY_LIES := 30.0
 const BODY_FADES := 1.5
 const BAR_FOR := 4.0
@@ -2673,7 +2673,7 @@ func _die() -> void:
 		mgr.loot.on_kill(self)
 		# (BOSS_DEATHS: what a boss drops held back till his death has played, or laid clear of his body)
 		if boss and BOSS_DEATHS > 0 and not kind in BOSS_DEATHS_NOT:
-			mgr.loot.boss_drops(drops0, world, art.length("die") if art != null and art.has("die") else 0.0, BOSS_DEATHS)
+			mgr.loot.boss_drops(drops0, world, h2.death_long() if h2 != null and h2.has_method("death_long") else (art.length("die") if art != null and art.has("die") else 0.0), BOSS_DEATHS)
 		# (GREED in front of the move that killed it: its drops made with the better magic find; done. PLUNDER_PULL: its gold flying)
 		mgr.loot.kill_mf = 0.0
 		mgr.loot.kill_fly = false

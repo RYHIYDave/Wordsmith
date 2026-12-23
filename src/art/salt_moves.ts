@@ -157,6 +157,12 @@ export function frames(group: string): Frame[] {
     for (let i = -4; i <= 4; i++) him('look', breath(i * 16), near, OPEN, 0.95);
     for (const i of [-4, 4]) him('suck', blend(breath(i * 16), at(up, up.S), 0.13), near, OPEN.map((q) => q * 0.84), 0.95);
   }
+  // (HIS WAYS OF STANDING: looking for the hero from side to side, the hand half shut; and reared straight up, the petals wide)
+  if (group === 'sway') {
+    for (let i = -2; i <= 2; i++) him('sway', blend(up, breath(i * 27), 0.86), near, OPEN.map((q, j) => q * (0.5 + 0.07 * (j % 2))), 0.95);
+    const tall = ends([[0, 0, -16], [0, 0, -8], [0, 0, -2], [0, 0, 0], [0.05, -0.1, 2.6], [0, 0.35, 5.3]], [0, -0.9, 0.3]);
+    [[0.45, 0.85], [1.06, 1.12], [1, 1.04]].forEach(([k, op]) => him('rear', blend(breath(0), tall, k), near, OPEN.map((q) => q * op), 0.95));
+  }
   if (group === 'spent') {
     const D = [0.1, 0.34, 0.7, 1.05, 0.98, 1];
     D.forEach((k, i) => him('down', blend(breath(0), at(lying, lying.S), k), near, OPEN.map((q, j) => q * mix(0.95, 0.42 + 0.12 * (j % 3), i / 5)), 0.95));
@@ -203,4 +209,4 @@ export function deep(o: Solid): void {
     reefs: Array.from({ length: 9 }, (_, i) => [1.4 + i * 1.85, i % 2 ? 0.3 : -0.3, 1.15 - 0.05 * i, i % 4] as [number, number, number, number]) });
   head(o, P.w, P.S, 1.85, five(0), 0.5, 11, true);
 }
-export const GROUPS = ['rise', 'over1', 'over2', 'gate1', 'gate2', 'breath', 'spent', 'felled1', 'felled2', 'death', 'broken'] as const;
+export const GROUPS = ['rise', 'over1', 'over2', 'gate1', 'gate2', 'breath', 'sway', 'spent', 'felled1', 'felled2', 'death', 'broken'] as const;
