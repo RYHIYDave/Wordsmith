@@ -4,11 +4,15 @@ sheet's own list of colours, one byte a dot (two where a sheet has over 256 colo
 bakes a figure goes on writing PNGs and need not know: this runs as the game is built, before Godot's import. Nothing it writes is kept
 in git (godot/assets/ink/).
 
-  python3 tools/pack_pictures.py                 pack every sheet not packed yet, or whose PNG has changed; packs without a PNG go
+  python3 tools/pack_pictures.py                 pack every sheet not packed yet, or whose PNG or list has changed; packs without a PNG go
   python3 tools/pack_pictures.py moth warrior    only the figures so named
   python3 tools/pack_pictures.py --check         every pack opened and held against its PNG, dot by dot; says which sheet has none
-  python3 tools/pack_pictures.py --build         for the build machines: does nothing while ink.gd's PICTURE_LISTS is off; else packs all,
-                                                 checks all, and takes the packed PNGs away, so that they are not in the app twice
+  python3 tools/pack_pictures.py --build         for the build machines (CI set): nothing while ink.gd's PICTURE_LISTS is off; else packs all,
+                                                 and, last of all, takes the packed PNGs away, so that they are not in the app twice
+
+A BUILD NEVER FAILS ON THIS. The packs are made in .ink-cache/ (kept between builds: a pack is used again where its PNG, its list and this
+file's format are the same), every one is held against its PNG there, and only then do they come into the game's folder, all at once; only
+after that do the PNGs go. Stopped at any moment, the game's folder is whole: the PNGs alone, or the packs with some PNGs still beside them.
 
 What is packed: the sheets named by a figure's own .json in FOLDERS (its `sheets`, its `packs`), which only baked_figure.gd and
 baked_hero.gd read, the Golem's, and the effects' (fx/fx.json), which only perils.gd _sheet reads. Any other picture stays as it is.
@@ -16,7 +20,7 @@ baked_hero.gd read, the Golem's, and the effects' (fx/fx.json), which only peril
 The list is one for all the sheets of a figure where 256 colours are enough for it, else each sheet's own.
 The file: "WSK3", width, height, bytes a dot, colours (four bytes each, the least first), the PNG's md5, the list's md5, the colours
 (RGBA), the dots (zstd)."""
-import glob, hashlib, json, os, re, struct, sys, time
+import glob, hashlib, json, os, re, shutil, signal, struct, sys, time
 from multiprocessing import Pool
 import numpy as np
 from PIL import Image
@@ -26,9 +30,13 @@ Image.MAX_IMAGE_PIXELS = None
 GODOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "godot")
 ASSETS = os.path.join(GODOT, "assets")
 INK = os.path.join(ASSETS, "ink")
+KEPT = os.path.join(GODOT, "..", ".ink-cache")
+MADE = os.path.join(KEPT, "packs")
 FOLDERS = ["monsters", "heroes", "companions", "foreman"]
 LEVEL = int(os.environ.get("INK_LEVEL", "19"))
 HEAD = struct.Struct("<4sIIII16s16s")
+# (the file's format, which ink.gd knows it by: another mark for any change to what a pack holds)
+MARK = b"WSK3"
 
 
 def figures():
@@ -57,7 +65,7 @@ def figures():
 
 
 def ink_of(rel):
-    return os.path.join(INK, rel[:-4] + ".ink")
+    return os.path.join(MADE, rel[:-4] + ".ink")
 
 
 def md5(p):
@@ -99,13 +107,15 @@ def faint(rel):
 
 
 def kept(rel):
-    """Whether its pack is there and made of this very PNG."""
+    """[the PNG's md5, whether its pack was made of this very PNG, the md5 of the list it was made with]"""
+    sig = md5(os.path.join(ASSETS, rel))
     try:
         with open(ink_of(rel), "rb") as f:
             h = f.read(HEAD.size)
     except FileNotFoundError:
-        return False
-    return len(h) == HEAD.size and h[:4] == b"WSK3" and HEAD.unpack(h)[5] == md5(os.path.join(ASSETS, rel))
+        return sig, False, b""
+    ok = len(h) == HEAD.size and h[:4] == MARK and HEAD.unpack(h)[5] == sig
+    return sig, ok, HEAD.unpack(h)[6] if ok else b""
 
 
 def colours(rel):
@@ -132,7 +142,7 @@ def pack(job):
     listed = cols.astype("<u4").tobytes()
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     with open(dst + ".part", "wb") as f:
-        f.write(HEAD.pack(b"WSK3", w, h, 2 if two else 1, len(cols), md5(src), hashlib.md5(listed).digest()))
+        f.write(HEAD.pack(MARK, w, h, 2 if two else 1, len(cols), md5(src), hashlib.md5(listed).digest()))
         f.write(listed)
         f.write(body)
     os.replace(dst + ".part", dst)
@@ -146,16 +156,87 @@ def check(rel):
         return rel, "" if n > most(rel) else "no pack"
     with open(dst, "rb") as f:
         b = f.read()
-    mark, w, h, two, n, sig, _ = HEAD.unpack(b[:HEAD.size])
+    mark, w, h, two, n, sig, key = HEAD.unpack(b[:HEAD.size])
     if sig != md5(src):
         return rel, "its PNG has changed since"
+    if mark != MARK or hashlib.md5(b[HEAD.size:HEAD.size + 4 * n]).digest() != key:
+        return rel, "its list is not the one it names"
     cols = np.frombuffer(b, "<u4", n, HEAD.size)
-    raw = zstandard.ZstdDecompressor().decompress(b[HEAD.size + 4 * n:])
+    try:
+        raw = zstandard.ZstdDecompressor().decompress(b[HEAD.size + 4 * n:])
+    except zstandard.ZstdError:
+        return rel, "it cannot be opened"
     a = dots(src)
     p = np.frombuffer(raw, "<u2" if two == 2 else "u1")
     if a.shape != (h, w) or p.size != a.size or not np.array_equal(cols[p].reshape(h, w), a):
         return rel, "NOT THE SAME PICTURE"
     return rel, ""
+
+
+def stop_at(where):
+    """(INK_BREAK, the packer's own trial: the machine gone at this very moment)"""
+    if os.environ.get("INK_BREAK") == where:
+        print("PICTURES: broken on purpose at: " + where, flush=True)
+        os.kill(os.getpid(), signal.SIGKILL)
+
+
+def make(pool, figs):
+    """Every pack there is to make; those that stay PNGs, by their colours."""
+    t = time.time()
+    todo = [r for v in figs.values() for r in v]
+    have = dict(zip(todo, pool.map(kept, todo, chunksize=8)))
+    old = {k: v for k, v in figs.items() if not all(have[r][1] for r in v)}
+    own = dict(pool.imap_unordered(colours, [r for v in old.values() for r in v], chunksize=2))
+    jobs, singly, none = [], [], []
+    for k, v in old.items():
+        one = np.unique(np.concatenate([own[r] for r in v]))
+        if len(one) > 256:
+            singly.append("%s (%d)" % (k, len(one)))
+        for r in v:
+            cols = one if len(one) <= 256 else own[r]
+            if len(own[r]) > most(r):
+                none.append(r)
+                print("PICTURES: %s: %d colours, left as it is" % (r, len(own[r])))
+            elif not have[r][1] or have[r][2] != hashlib.md5(cols.astype("<u4").tobytes()).digest():
+                jobs.append((r, cols))
+    was = now = 0
+    for n, (rel, a, b) in enumerate(pool.imap_unordered(pack, jobs)):
+        was, now = was + a, now + b
+        if n == 20:
+            stop_at("pack")
+    print("PICTURES: %d of %d packed anew, %.1f MB of PNG now %.1f, %.0f s" % (len(jobs), len(todo), was / 1048576, now / 1048576, time.time() - t))
+    if singly:
+        print("PICTURES: a list for each sheet, not one for the figure: " + ", ".join(singly))
+    return none
+
+
+def held_against(pool, todo):
+    return [(r, why) for r, why in pool.imap_unordered(check, todo, chunksize=4) if why]
+
+
+def bring_in(todo, beside=False):
+    """The packs into the game's folder, all at once: laid out beside it first, then the folder changed for the other. (`beside`:
+    those there already stay.)"""
+    stage, old = os.path.join(KEPT, "stage"), os.path.join(KEPT, "old")
+    for d in (stage, old):
+        shutil.rmtree(d, ignore_errors=True)
+    if beside and os.path.isdir(INK):
+        shutil.copytree(INK, stage)
+    os.makedirs(stage, exist_ok=True)
+    for r in todo:
+        to = os.path.join(stage, r[:-4] + ".ink")
+        os.makedirs(os.path.dirname(to), exist_ok=True)
+        if os.path.exists(to):
+            os.remove(to)
+        try:
+            os.link(ink_of(r), to)
+        except OSError:
+            shutil.copyfile(ink_of(r), to)
+    stop_at("stage")
+    if os.path.isdir(INK):
+        os.replace(INK, old)
+    os.replace(stage, INK)
+    shutil.rmtree(old, ignore_errors=True)
 
 
 def main():
@@ -167,55 +248,48 @@ def main():
             if not re.search(r"^static var PICTURE_LISTS := true", f.read(), re.M):
                 print("PICTURES: PICTURE_LISTS is off: nothing packed, the game is built as before")
                 return 0
+        if not os.environ.get("CI"):
+            print("PICTURES: --build takes PNGs away and is for the build machines only (CI is not set): nothing done")
+            return 2
     figs = {k: v for k, v in figures().items() if not names or k.split("/")[1] in names}
     todo = [r for v in figs.values() for r in v]
-    t = time.time()
-    none, bad = [], []
     with Pool(os.cpu_count()) as pool:
-        if not only_check:
-            have = dict(zip(todo, pool.map(kept, todo, chunksize=8)))
-            old = {k: v for k, v in figs.items() if not all(have[r] for r in v)}
-            own = dict(pool.imap_unordered(colours, [r for v in old.values() for r in v], chunksize=2))
-            jobs, singly = [], []
-            for k, v in old.items():
-                one = np.unique(np.concatenate([own[r] for r in v]))
-                if len(one) > 256:
-                    singly.append("%s (%d)" % (k, len(one)))
-                for r in v:
-                    if len(own[r]) > most(r):
-                        none.append(r)
-                        print("PICTURES: %s: %d colours, left as it is" % (r, len(own[r])))
-                    else:
-                        jobs.append((r, one if len(one) <= 256 else own[r]))
-            was = now = two = 0
-            for rel, a, b in pool.imap_unordered(pack, jobs):
-                was, now, two = was + a, now + b, two + (len(own[rel]) > 256)
-            print("PICTURES: %d of %d packed anew, %d at two bytes, %.1f MB of PNG now %.1f, %.0f s" % (len(jobs), len(todo), two, was / 1048576, now / 1048576, time.time() - t))
-            if singly:
-                print("PICTURES: a list for each sheet, not one for the figure: " + ", ".join(singly))
-            if not names:
-                # (a pack whose sheet is gone)
-                keep = {os.path.abspath(ink_of(r)) for r in todo}
-                for f in glob.glob(os.path.join(INK, "*", "*")):
-                    if f.endswith((".ink", ".part")) and os.path.abspath(f) not in keep:
-                        os.remove(f)
-        if only_check or build:
-            bad = [(r, why) for r, why in pool.imap_unordered(check, [r for r in todo if r not in none], chunksize=4) if why]
+        none = [] if only_check else make(pool, figs)
+        todo = [r for r in todo if r not in none]
+        stop_at("check")
+        bad = held_against(pool, todo)
+        if bad and not only_check:
+            # (a pack kept from before and spoilt since: made once more)
+            print("PICTURES: %d packs not right, made again" % len(bad))
+            for r, _ in bad:
+                if os.path.exists(ink_of(r)):
+                    os.remove(ink_of(r))
+            make(pool, figs)
+            bad = held_against(pool, todo)
     for r, why in bad[:40]:
         print("PICTURES: %s: %s" % (r, why))
-    if only_check or build:
-        print("PICTURES CHECKED: %d right, %d wrong, %d left as they are" % (len(todo) - len(bad) - len(none), len(bad), len(none)))
+    print("PICTURES CHECKED: %d right, %d wrong, %d left as they are" % (len(todo) - len(bad), len(bad), len(none)))
     if bad:
         return 1
+    if only_check:
+        return 0
+    if not names:
+        # (a pack whose sheet is gone)
+        keep = {os.path.abspath(ink_of(r)) for r in todo}
+        for f in glob.glob(os.path.join(MADE, "*", "*")):
+            if os.path.abspath(f) not in keep:
+                os.remove(f)
+    bring_in([r for r in todo if os.path.exists(ink_of(r))], beside=bool(names))
     if build:
         gone = 0
-        for r in todo:
-            if r not in none:
-                p = os.path.join(ASSETS, r)
-                gone += os.path.getsize(p)
-                os.remove(p)
-                if os.path.exists(p + ".import"):
-                    os.remove(p + ".import")
+        for n, r in enumerate(todo):
+            p = os.path.join(ASSETS, r)
+            gone += os.path.getsize(p)
+            os.remove(p)
+            if os.path.exists(p + ".import"):
+                os.remove(p + ".import")
+            if n == 1000:
+                stop_at("take")
         print("PICTURES: %.1f MB of packed PNGs taken out of this build" % (gone / 1048576))
     return 0
 
