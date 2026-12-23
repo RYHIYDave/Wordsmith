@@ -18,6 +18,7 @@ const arg = (k: string): string | undefined => process.argv.find((a) => a.starts
 /** The first of the fixed places, and how a dot of kind `k`, tone `t` is told on the way there: a colour nobody has, its fourth 254. */
 const FIXED = 158;
 const told = (k: number, t: number): number[] => [k, t, 77, 254];
+const RIM = [1, 3, 5].map((k) => parseInt(ENEMY_RIM.slice(k, k + 2), 16));
 const lists = arg('lists')?.split(',') ?? [...PA_LISTS];
 const sides = arg('sides')?.split(',') ?? [...ORDER];
 
@@ -32,7 +33,11 @@ if (arg('worker')) {
     for (let i = 0; i < m.n; i++) {
       const p = paintPf(list, i, side as 'front');
       edge(p.px, ENEMY_RIM);
+      const late: number[][] = [];
       const { w: W, h: H, d } = p.px;
+      // (the thin edge round him goes with the cloth it goes round: beside a rent it is that rent's own)
+      for (let k = W + 1; k < W * H - W - 1; k++) if (!p.kind[k] && d[k * 4 + 3] && d[k * 4] === RIM[0] && d[k * 4 + 1] === RIM[1] && d[k * 4 + 2] === RIM[2]) { let of = 0, other = false; for (const q of [k - 1, k + 1, k - W, k + W]) if (d[q * 4 + 3] && !(d[q * 4] === RIM[0] && d[q * 4 + 1] === RIM[1] && d[q * 4 + 2] === RIM[2])) { if (p.kind[q] >= 2 && p.kind[q] <= 7) of = p.kind[q]; else other = true; } if (of && !other) { late.push([k, of]); } }
+      for (const [k, of] of late) { p.kind[k] = of; p.tone[k] = 0; }
       for (let k = 0; k < W * H; k++) if (p.kind[k] && d[k * 4 + 3]) d.set(told(p.kind[k], p.tone[k]), k * 4);
       let x0 = W, x1 = -1, y0 = H, y1 = -1;
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }

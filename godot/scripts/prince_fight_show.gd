@@ -21,6 +21,11 @@ uniform float dim = 0.0;
 uniform vec3 hit = vec3(0.0);
 const vec3 EMBER[9] = vec3[9](vec3(0.075, 0.02, 0.07), vec3(0.118, 0.027, 0.094), vec3(0.259, 0.039, 0.125), vec3(0.463, 0.059, 0.125), vec3(0.675, 0.102, 0.118), vec3(0.847, 0.196, 0.118), vec3(0.957, 0.361, 0.149), vec3(1.0, 0.56, 0.22), vec3(1.0, 0.76, 0.40));
 const vec3 FOG[7] = vec3[7](vec3(0.2, 0.18, 0.30), vec3(0.31, 0.29, 0.41), vec3(0.44, 0.42, 0.53), vec3(0.50, 0.48, 0.59), vec3(0.59, 0.56, 0.66), vec3(0.70, 0.68, 0.76), vec3(0.82, 0.80, 0.88));
+// (a rent open in the cloak, or its edge, at this place of the sheet)
+bool open_at(sampler2D tex, vec2 uv) {
+	int i = int(texture(tex, uv).r * 255.0 + 0.5) - 158;
+	return i >= 7 && i < 91 && (i / 7 - 1) % 6 + 1 <= rents;
+}
 float rnd(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void fragment() {
 	if (cut_off(world)) {
@@ -46,7 +51,13 @@ void fragment() {
 			float live = rnd(floor(g / vec2(3.0, 2.0)) + floor(TIME * 9.0)) * 1.1 * heat;
 			float t = float(tone) + 1.0 + (heat - 0.42) * 2.7 + (live > 0.86 ? 1.0 : 0.0);
 			if (torn) {
-				t = 6.4 + 1.5 * rnd(floor(g / 2.0) + floor(TIME * 6.0));
+				t = 7.0 + 1.4 * rnd(floor(g / 2.0) + floor(TIME * 6.0));
+			} else if (rents > 0) {
+				// (the cloth round a rent glows with it, and breathes)
+				vec2 q = TEXTURE_PIXEL_SIZE * 3.0;
+				if (open_at(TEXTURE, UV + vec2(q.x, 0.0)) || open_at(TEXTURE, UV - vec2(q.x, 0.0)) || open_at(TEXTURE, UV + vec2(0.0, q.y)) || open_at(TEXTURE, UV - vec2(0.0, q.y))) {
+					t = max(t, 5.6 + 0.8 * sin(TIME * 6.0) + 0.6 * live);
+				}
 			}
 			c = vec4(EMBER[clamp(int(t + 0.5), 0, 8)], 1.0);
 		}

@@ -382,10 +382,10 @@ func _step_guests(dt: float) -> void:
 			"ring":
 				# (an arc of them on the one side, a step nearer each beat, their blades out from the second on)
 				var far: float = [5.2, 4.4, 3.5, 2.75][mini(3, _g_beat)]
-				g["to"] = within(r._mid + Vector2.from_angle(_g_way + (i - 2) * 0.42) * far, 0.5)
+				g["to"] = within(r._mid + Vector2.from_angle(_g_way + (i - 2) * 0.5) * far, 0.5)
 				pace = 6.5
 			"thrust":
-				g["to"] = within(r._mid + Vector2.from_angle(_g_way + (i - 2) * 0.42) * (1.75 if _g_t < 0.45 else 2.3), 0.5)
+				g["to"] = within(r._mid + Vector2.from_angle(_g_way + (i - 2) * 0.5) * (1.9 if _g_t < 0.45 else 2.4), 0.5)
 				pace = 14.0 if _g_t < 0.45 else 3.0
 				if _g_t > 0.7:
 					_g_state = "go"
@@ -410,7 +410,7 @@ func _step_guests(dt: float) -> void:
 			g["t"] = float(g["t"]) + dt
 			Show.put(s, g["look"] + ":fall:0", mini(7, int(maxf(0.0, float(g["t"]) - 0.25 * i) * 7.0)))
 		elif out_:
-			Show.put(s, "%s:thrust:%d" % [g["look"], _thrust_side(g["face"])], 3 if _g_state == "thrust" else 1)
+			Show.put(s, "%s:thrust:%d" % [g["look"], posmod(roundi((g["face"] as Vector2).angle() / (PI / 4.0)) + 1, 8)], (1 if _g_t < 0.45 else 2) if _g_state == "thrust" else 0)
 		else:
 			if not still:
 				g["f"] = float(g["f"]) + dt * 11.0
@@ -420,26 +420,6 @@ func _step_guests(dt: float) -> void:
 		s.self_modulate = Color(low, low, low).lerp(Color(0.62, 0.62, 0.70), grey * 0.8)
 	if _g_state == "go" and _g_t > 1.2:
 		send_guests(true)
-
-
-## The dancers' four sides as they are drawn: down right, up right, down left, up left.
-func _thrust_side(f: Vector2) -> int:
-	var right := f.x - f.y >= 0.0
-	var up := f.x + f.y < 0.0
-	return (1 if up else 0) if right else (3 if up else 2)
-
-
-## (their blades, drawn over them: from the hand that is out, on the way they face)
-func _blade_of(g: Dictionary) -> void:
-	var at := Iso.to_screen(g["at"].x, g["at"].y) + Vector2(0, -46)
-	var f: Vector2 = g["face"]
-	var d := Iso.to_screen(f.x, f.y).normalized()
-	var a := at + d * 15.0
-	var L := 40.0 if _g_state == "thrust" and _g_t < 0.45 else 30.0
-	var e := a + d * L + Vector2(0, 4)
-	_sheet.draw_line(a, e, Color(0.11, 0.06, 0.16), 5.0)
-	_sheet.draw_line(a, e, Color(1.0, 0.95, 0.82) if _g_state == "thrust" else Color(0.86, 0.88, 0.95), 2.0)
-	_sheet.draw_line(a + Vector2(-d.y, d.x) * 4.0, a - Vector2(-d.y, d.x) * 4.0, Color(0.95, 0.76, 0.28), 2.0)
 
 
 # --- the mask on another's face ---
@@ -482,6 +462,8 @@ func _show_mask(dt: float) -> void:
 	var hero = m.mgr.hero
 	if not _fly.is_empty():
 		_fly["t"] += dt
+		# (it finds him where he goes; only one who is rolling as it comes lets it by)
+		_fly["to"] = hero.world
 		var k := clampf(float(_fly["t"]) / 0.32, 0.0, 1.0)
 		var to: Vector2 = Iso.to_screen(_fly["to"].x, _fly["to"].y) + Vector2(0, -58)
 		_mask.visible = true
@@ -491,7 +473,7 @@ func _show_mask(dt: float) -> void:
 		_mask.offset += Vector2(0, at.y - _mask.position.y)
 		_mask.scale = Vector2.ONE * 1.4
 		if k >= 1.0:
-			var on: bool = hero.alive and hero.world.distance_to(_fly["to"]) < 0.95 and r.open_to(hero) and not m.dead
+			var on: bool = hero.alive and hero._act != "lunge" and not m.dead
 			_fly = {}
 			_mask.scale = Vector2.ONE
 			_mask.visible = false
@@ -581,7 +563,7 @@ func _sweep(dt: float) -> void:
 		var n := maxi(1, ceili((t - _was_t) * 120.0))
 		for i in n:
 			var u := lerpf(_was_t, t, (i + 1.0) / n)
-			var on: bool = (u > 0.33 and u < 0.47) or (u > 0.64 and u < 1.06) or (u > 1.49 and u < 1.68) if list == "three" else (u > 0.06 and u < 0.24)
+			var on: bool = (u > 0.33 and u < 0.52) or (u > 0.76 and u < 1.05) or (u > 1.49 and u < 1.72) if list == "three" else (u > 0.06 and u < 0.24)
 			if not on:
 				continue
 			var x := u * 60.0
@@ -598,7 +580,7 @@ func _sweep(dt: float) -> void:
 	for q in _swept:
 		if q != null:
 			q[2] += dt
-	while not _swept.is_empty() and (_swept[0] == null or _swept[0][2] > 0.15):
+	while not _swept.is_empty() and (_swept[0] == null or _swept[0][2] > 0.17):
 		_swept.pop_front()
 
 
@@ -612,18 +594,29 @@ func _draw_sheet() -> void:
 		var b = _swept[i]
 		if a == null or b == null:
 			continue
-		var age: float = b[2] / 0.15
-		var c: Color = SWEPT[mini(3, int(age * 4.0))]
-		c.a = 0.92 * (1.0 - age * 0.55)
-		for j in 7:
-			# (torn: it breaks up from its root and from its old end)
-			if fposmod(sin(float(int(b[3]) * 7 + j * 131)) * 4375.5, 1.0) > 0.55 + 0.5 * (j / 6.0) + 0.35 * (1.0 - age) - 0.25 * age:
-				continue
-			var u := 0.30 + 0.10 * j
-			var v := u + 0.10
-			var p := PackedVector2Array([a[0].lerp(a[1], u), a[0].lerp(a[1], v), b[0].lerp(b[1], v), b[0].lerp(b[1], u)])
-			if absf(_area(p)) > 0.6:
-				_sheet.draw_primitive(p, PackedColorArray([c, c, c, c]), PackedVector2Array())
+		# (four steps between two pictures of him, the point carried round his hand and not straight across)
+		var va: Vector2 = a[1] - a[0]
+		var vb: Vector2 = b[1] - b[0]
+		var turn := angle_difference(va.angle(), vb.angle())
+		for k in 4:
+			var k0 := k / 4.0
+			var k1 := (k + 1) / 4.0
+			var r0: Vector2 = (a[0] as Vector2).lerp(b[0], k0)
+			var r1: Vector2 = (a[0] as Vector2).lerp(b[0], k1)
+			var v0 := Vector2.from_angle(va.angle() + turn * k0) * lerpf(va.length(), vb.length(), k0)
+			var v1 := Vector2.from_angle(va.angle() + turn * k1) * lerpf(va.length(), vb.length(), k1)
+			var age: float = lerpf(a[2], b[2], k1) / 0.17
+			for j in 8:
+				var u := 0.28 + 0.09 * j
+				# (hottest and longest at its edge; it breaks up from its root and from its old end)
+				var old := age + (0.34 - 0.34 * j / 7.0)
+				if fposmod(sin(float((int(b[3]) * 4 + k) * 9 + j * 131)) * 4375.5, 1.0) < old * 1.15 - 0.42 or old >= 1.0:
+					continue
+				var c: Color = SWEPT[mini(3, int(old * 4.0))]
+				c.a = 0.94 - 0.5 * old
+				var p := PackedVector2Array([r0 + v0 * u, r0 + v0 * (u + 0.09), r1 + v1 * (u + 0.09), r1 + v1 * u])
+				if absf(_area(p)) > 0.2:
+					_sheet.draw_primitive(p, PackedColorArray([c, c, c, c]), PackedVector2Array())
 	for q in _sparks:
 		var at: Vector2 = Iso.to_screen(q["at"].x, q["at"].y)
 		var k: float = float(q["t"]) / 0.32
@@ -632,9 +625,6 @@ func _draw_sheet() -> void:
 			var d := Vector2.from_angle(i * TAU / 12.0 + h) * Vector2(1.0, 0.5)
 			var e := at + d * (12.0 + 44.0 * h) * (0.35 + 0.65 * k) - Vector2(0, 26.0 * h * sin(k * PI))
 			_sheet.draw_line(e, e + d * 7.0 * (1.0 - k), SWEPT[1 if h > 0.5 else 2], 2.0)
-	if _g_state in ["ring", "thrust"] and (_g_state == "thrust" or _g_beat >= 2) and _end < 0.0:
-		for g in _guests:
-			_blade_of(g)
 	_sheet.draw_set_transform(Vector2.ZERO)
 
 

@@ -17,10 +17,10 @@ extends "res://scripts/act3/hc.gd"
 const Hall := preload("res://scripts/prince_fight_hall.gd")
 const GAIT := {"pace": 4.5, "cycle": 0.4, "setOff": 0.0, "halt": 0.0, "stopAt": 3.4, "slack": 0.8, "trueBack": true}
 ## (src/art/prince_fight.ts TIMES: his first cut, his second, off the floor, landed)
-const T3 := {"one": 0.42, "two": 0.98, "off": 1.5, "land": 1.6, "long": 1.9}
+const T3 := {"one": 0.4, "two": 0.967, "off": 1.5, "land": 1.6, "long": 1.9}
 const RATE := [1.0, 1.14, 1.32]
 const BLAZE := 0.5
-const REACH := {"cut": 2.0, "turn": 2.15, "half": 0.75, "past": 0.7, "far": 5.2, "short": 1.35}
+const REACH := {"cut": 2.0, "turn": 2.15, "half": 0.75, "past": 0.7, "far": 5.2, "short": 2.3, "slide": 1.35}
 const BOW := {"long": 1.0, "more": 0.5}
 const DANCE := {"first": 20.0, "every": 28.0, "ask": 0.8, "from": 4.6, "reach": 2.3, "beats": 3.5, "strike": 3.2, "apart": 0.83, "turn": 5.4, "lead": 1.25, "his": 0.05}
 const WHICH := {"whirl": 0.95, "time": 3.0, "r": 2.7, "n": 6}
@@ -52,6 +52,7 @@ const ACTS := [
 
 ## His hall, for as long as he fights in it (prince_fight_hall.gd); null where he is met anywhere else: then he fights without its windows and its clock.
 var hall = null
+var me = null
 ## How long the fight has gone; when his great ones ended last, each by name; how many of each he has made.
 var t := 0.0
 var great_end := -99.0
@@ -84,6 +85,7 @@ var clock_at := 9.0
 var strokes := 0
 var _stood := Vector2.ZERO
 var _cut := false
+var _at := ""
 ## The mask on the hero's face, for so long.
 var worn := -1.0
 var _fast := 0.0
@@ -134,12 +136,23 @@ func reachable(_m) -> bool:
 	return doing() != "which"
 
 
+## (the words he carries, over his head: not while he has the hero in his arms, stands among the six, or is dead)
+func badges_off() -> bool:
+	return doing() in ["ask", "dance", "hold", "which", "choose", "all", "down"]
+
+
 # --- his step ---
 
 func tick(m, dt: float, dist: float, hero) -> bool:
 	if hall == null:
 		hall = Hall.of(m, self)
+		# (no ring of dots under him, nor under the six: shadows.gd)
+		m.set_meta("own_ring", true)
+	me = m
 	t += dt
+	# (the hall's own chime holds its peace: in his fight the clock strikes when he has it strike)
+	if hall != null and hall.masque != null:
+		hall.masque._next = maxf(hall.masque._next, hall.masque._t + 6.0)
 	var ph := phase_of(m)
 	# (the cloak is fanned by his turning, and cools slowly)
 	var want := 0.0
@@ -397,6 +410,10 @@ func _three(m, t0: float, t1: float, hero) -> void:
 		var go: float = maxf(0.0, _from.distance_to(_spot) - float(REACH["short"]))
 		var k: float = (minf(t1, float(T3["land"])) - maxf(t0, float(T3["off"]))) / (float(T3["land"]) - float(T3["off"]))
 		carry(m, m.face * go * k)
+	# (and on past it, his heel tearing along the floor: whoever stands in that is struck too)
+	if t1 > float(T3["land"]) and t0 < 1.85:
+		var e := func(x: float) -> float: return 1.0 - pow(1.0 - clampf((x - float(T3["land"])) / 0.25, 0.0, 1.0), 2.0)
+		carry(m, m.face * float(REACH["slide"]) * (e.call(t1) - e.call(maxf(t0, float(T3["land"])))))
 	if crossed(t0, t1, float(T3["land"])):
 		if hall != null:
 			hall.landed(m, _spot)
@@ -459,9 +476,11 @@ func _hold(m, t0: float, t1: float, dt: float, hero) -> void:
 		_mid = hall.within(_mid + _drift * dt, 2.6)
 	var d := Vector2.from_angle(_way)
 	var apart := float(DANCE["apart"]) * smooth(0.4 + t1 * 3.0)
-	m.world = _mid - d * apart / 2.0
+	# (behind him on the picture nothing would be seen of the hero: there he dances at his elbow, a step to the side)
+	var aside := Vector2(1.0, -1.0) * 0.42 * smooth(clampf(-(d.x + d.y) * 0.9 + 0.25, 0.0, 1.0)) * smooth(t1 * 3.0)
+	m.world = _mid - d * apart / 2.0 - aside * 0.4
 	m.face = d
-	hero.world = _mid + d * apart / 2.0
+	hero.world = _mid + d * apart / 2.0 + aside
 	hero._turn(-d)
 	hero._place()
 	for b in 4:
@@ -536,6 +555,16 @@ class Double extends "res://scripts/act3/hc.gd":
 		m._anim_t = q["t"] + (0.37 * slot if q["list"] == "idle" else 0.0)
 	func flash_k(_m) -> float:
 		return 0.0
+	func call_to_chime(_m) -> void:
+		pass
+	## (nobody in them: they fall in a heap at once, and are gone before the next thing begins)
+	func shown(m) -> Dictionary:
+		if not m.dead:
+			return {}
+		m.modulate.a = clampf((1.15 - m._dead_for) / 0.35, 0.0, 1.0)
+		if m._dead_for > 1.2:
+			m.mgr.take_off.call_deferred(m)
+		return {"list": "die", "i": clampi(17 + int(m._dead_for * 24.0), 17, 36)}
 	func died(m) -> void:
 		if hall != null:
 			hall.puff(m)
@@ -543,6 +572,7 @@ class Double extends "res://scripts/act3/hc.gd":
 
 
 var _slot := 0
+var _carried = null
 var _turned := 0.0
 var _round := Vector2.ZERO
 
@@ -578,8 +608,14 @@ func pose_of(slot: int) -> Dictionary:
 func _ring(m, t0: float, t1: float, hero) -> void:
 	if t0 <= 0.0:
 		_round = hall.within(hero.world, 3.3)
-		_turned = randf() * TAU
-		_slot = randi() % 6
+		# (they come to stand with a gap toward the player's eye, so that the hero is seen between them; and he never where he would face that eye and hide his cloak)
+		_slot = [0, 1, 4, 5][randi() % 4]
+		# (nothing over him or on him that the others have not: the runes he carries, what burns on him)
+		_carried = m.carries
+		m.carries = []
+		for k in ["burn_t", "poison_t", "bleed_t", "chill_t", "shock_t"]:
+			if m.get(k) != null:
+				m.set(k, 0.0)
 		for i in 5:
 			var d = m.mgr.call_up("dancer", m.world, m.pack_id, m.face)
 			if d == null:
@@ -596,9 +632,10 @@ func _ring(m, t0: float, t1: float, hero) -> void:
 			d.r = m.r
 			d.title = ""
 			d.set_meta("prince_double", true)
-			d.set_meta("own_ring", m.get_meta("own_ring") if m.has_meta("own_ring") else null)
+			d.set_meta("own_ring", true)
 			doubles.append(d)
-	_turned += (t1 - t0) * 3.4 * (1.0 - smooth(t1 / 0.95))
+	var u := clampf(t1 / 0.95, 0.0, 1.0)
+	_turned = PI * 5.0 / 12.0 - 3.4 * 0.95 * ((1.0 - u) - (1.0 - u * u * u) + (1.0 - u * u * u * u) / 2.0)
 	# (the hero stands in the middle of it: what whirls about him moves with him till it stops)
 	if t1 < 0.7:
 		_round = _round.lerp(hall.within(hero.world, 3.3), 0.2)
@@ -644,6 +681,9 @@ func _right(m) -> void:
 
 
 func _undouble(fall: bool) -> void:
+	if _carried != null and me != null and is_instance_valid(me):
+		me.carries = _carried
+		_carried = null
 	var was := doubles
 	doubles = []
 	for d in was:
@@ -700,6 +740,7 @@ func _clock(m, dt: float, hero) -> void:
 			strokes += 1
 			_cut = false
 			_stood = hero.world
+			_at = hero._act
 			hall.strikes(strokes)
 			sound(m, "prince_clock", 1.0)
 			if strokes == 1:
@@ -717,7 +758,10 @@ func _clock(m, dt: float, hero) -> void:
 			# (a move of the hero's begun before the stroke is stopped for him)
 			hero.held = maxf(hero.held, 0.12)
 		2:
-			if clock_t < float(CLOCK["grace"]):
+			# (what he was at as it struck is forgiven him till it is over; only what he begins now counts)
+			if _at != "" and hero._act != _at:
+				_at = ""
+			if clock_t < float(CLOCK["grace"]) or _at != "":
 				_stood = hero.world
 			elif not _cut and hero.alive and (hero.world.distance_to(_stood) > 0.16 or hero._act != ""):
 				_cut = true

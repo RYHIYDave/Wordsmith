@@ -49,11 +49,13 @@ function stuffs(b: Solid7): { burn: number; lining: number; glow: number } {
   };
 }
 /** Which rent a place on it belongs to, 1 to 6 (0: none), and whether it is that rent's smouldering edge. */
-const NR = 13, NC = 36;
-function rentAt(i: number, j: number): [number, boolean] {
+const FINE = 2, NR = 13 * FINE, NC = 36 * FINE;
+function rentAt(i0: number, j0: number): [number, boolean] {
+  // (as told on a net of 13 by 36, whatever the cloth's own is)
+  const i = i0 / FINE, j = j0 / FINE, NR = 13;
   for (let k = 0; k < RENTS; k++) {
-    const at = 5 + ((k * 13 + 4) % 27), up = NR * (0.4 + 0.4 * hash(k, 3, 9)), w = (1.2 + 2.0 * hash(k, 5, 9)) * ((i + 1 - (NR - up)) / up), off = Math.abs(j + 0.5 - at - (NR - i) * 0.3 * (hash(k, 7, 9) - 0.5));
-    if (i > NR - up && off < w) return [k + 1, off > w - 0.95 || i < NR - up + 1.2];
+    const at = 5 + ((k * 13 + 4) % 27), up = NR * (0.4 + 0.4 * hash(k, 3, 9)), w = (1.2 + 2.0 * hash(k, 5, 9)) * ((i + 1 - (NR - up)) / up), jag = 0.7 * (hash(i0, k, 41) - 0.5), off = jag + Math.abs(j + 0.5 / FINE - at - (NR - i) * 0.3 * (hash(k, 7, 9) - 0.5));
+    if (i > NR - up && off < w) return [k + 1, off > w - 0.42 || i < NR - up + 0.8];
   }
   return [0, false];
 }
@@ -71,14 +73,14 @@ export function cloak(b: Solid7, s: Skeleton, c: Cloak, view: View): void {
       const v = i / NR, q = a + lag * D * v ** 1.2, o: V3 = add(mul(f0, Math.cos(q)), mul(l0, Math.sin(q))), w = v ** 1.3 / 14;
       const th = (6 + 84 * c.open * (0.45 + 0.55 * Math.min(1, v * 1.6)) + (1 - c.open) * 9 * v) * D;
       let d: V3 = norm(add([o[0] * Math.sin(th), o[1] * Math.sin(th), -Math.cos(th) + c.wind[2] * w], add(mul(f0, c.wind[0] * w), mul(l0, c.wind[1] * w)))), n: V3 = add(p, mul(d, step));
-      if (n[2] < 0.9) { d = norm([d[0] + o[0] * 0.7, d[1] + o[1] * 0.7, 0], o); n = [p[0] + d[0] * step, p[1] + d[1] * step, 0.9 + 0.5 * (j % 2)]; }
+      if (n[2] < 0.9) { d = norm([d[0] + o[0] * 0.7, d[1] + o[1] * 0.7, 0], o); n = [p[0] + d[0] * step, p[1] + d[1] * step, 0.9 + 0.5 * ((j >> 1) % 2)]; }
       p = n; col.push(n);
     }
-    for (let i = 1; i <= NR; i++) { const v = i / NR, q = a + lag * D * v, amp = (1.2 + 5.2 * v) * fold * (0.95 - 0.45 * c.open); col[i] = add(col[i], [(Math.cos(q) * f0[0] + Math.sin(q) * l0[0]) * amp, (Math.cos(q) * f0[1] + Math.sin(q) * l0[1]) * amp, c.open * amp * 0.8]); if (col[i][2] < 0.8) col[i][2] = 0.8; }
+    for (let i = 1; i <= NR; i++) { const v = i / NR, q = a + lag * D * v, amp = (1.2 + 5.2 * v) * fold * (0.95 - 0.45 * c.open); col[i] = add(col[i], [(Math.cos(q) * f0[0] + Math.sin(q) * l0[0]) * amp, (Math.cos(q) * f0[1] + Math.sin(q) * l0[1]) * amp, c.open * amp * 0.8]); if (col[i][2] < 0.8) col[i] = [col[i][0], col[i][1], 0.8]; }
     cols.push(col);
   }
   for (let j = 0; j < NC; j++) for (let i = 0; i < NR; i++) {
-    const u = (j % 5.54) / 5.54, dk = (u < 0.5 ? 0.06 : -0.07) + (i === 0 ? -0.05 : 0), rim = j < 1 || j >= NC - 1, [r, e] = rentAt(i, j), name = r ? `${e ? 'edge' : 'rent'}${r}` : 'cloak';
+    const u = ((j / FINE) % 5.54) / 5.54, dk = (u < 0.5 ? 0.06 : -0.07) + (i === 0 ? -0.05 : 0), rim = j < FINE || j >= NC - FINE, [r, e] = rentAt(i, j), name = r ? `${e ? 'edge' : 'rent'}${r}` : 'cloak';
     b.quad(name, st.lining, cols[j][i], cols[j + 1][i], cols[j + 1][i + 1], cols[j][i + 1], rim ? dk - 0.12 : dk, st.burn, [j / NC, i / NR, (j + 1) / NC, (i + 1) / NR]);
   }
   void st.glow;
@@ -98,7 +100,7 @@ function wrap(b: Solid7, s: Skeleton, t: number): void {
       return add(add(mul(f, c + Math.cos(a - 0.5 * v) * ax), mul(l, Math.sin(a - 0.5 * v) * bx)), [0, 0, top + (hem - top) * v]);
     }));
   }
-  for (let i = 0; i < 9; i++) for (let j = 0; j < N; j++) { const [r, e] = rentAt(4 + i, (j * 5 + 3) % 36), dk = Math.cos(((j + 0.5) / N) * 22 * Math.PI + i * 0.25) > 0 ? 0.07 : -0.08; b.quad(r && i > 3 ? `${e ? 'edge' : 'rent'}${r}` : 'cloak', st.lining, rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j], dk, st.burn); }
+  for (let i = 0; i < 9; i++) for (let j = 0; j < N; j++) { const [r, e] = rentAt((4 + i) * FINE, ((j * 5 + 3) % 36) * FINE), dk = Math.cos(((j + 0.5) / N) * 22 * Math.PI + i * 0.25) > 0 ? 0.07 : -0.08; b.quad(r && i > 3 ? `${e ? 'edge' : 'rent'}${r}` : 'cloak', st.lining, rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j], dk, st.burn); }
 }
 /** His face gone: the grey stands where the mask was. */
 function faceless(b: Solid7, s: Skeleton): void {
@@ -113,7 +115,9 @@ function faceless(b: Solid7, s: Skeleton): void {
 type Foot = readonly [number, number, number, number, number?];
 const feet = (l: Foot, r: Foot): P => ({ ...footOn(B, 'L', { at: [l[0], l[1]], turn: l[2], pitch: l[3], on: 'toe' }, l[4] ?? 0), ...footOn(B, 'R', { at: [r[0], r[1]], turn: r[2], pitch: r[3], on: 'toe' }, r[4] ?? 0) });
 const CUT_A: P = { ...arms({ px: -8, pz: -7, yaw: 10, twist: -40, pitch: 0, bend: -8, faceUp: 4, ...knee(30, -10) }, [16, 14, 2], [-6, -25, 12], -30, 30), ...blade(-120, 16), ...feet([-14, 10, 40, 20], [14, -8, -10, 10]) };
-const CUT_B: P = { ...arms({ px: 14, pz: -14, yaw: 14, twist: 46, pitch: 14, bend: 12, side: -4, faceTurn: -20, faceUp: 4, ...knee(30, -10) }, [-14, 24, 6], [20, 14, -4], -30, -20), ...blade(64, -6), ...feet([-30, 12, 50, 46], [34, -4, -6, 2]) };
+/** Its blow: the blade goes by before him, the whole back behind it; and it goes on round. */
+const CUT_M: P = { ...arms({ px: 10, pz: -13, yaw: 6, twist: 22, pitch: 14, bend: 10, side: -4, faceTurn: -14, faceUp: 4, ...knee(30, -10) }, [-10, 25, 6], [27, 0, -2], -30, -6), ...blade(20, -4), ...feet([-28, 12, 50, 44], [36, -4, -6, 2]) };
+const CUT_B: P = { ...arms({ px: 14, pz: -14, yaw: 14, twist: 46, pitch: 14, bend: 12, side: -4, faceTurn: -20, faceUp: 4, ...knee(30, -10) }, [-14, 24, 6], [20, 14, -4], -30, -20), ...blade(112, -6), ...feet([-30, 12, 50, 46], [34, -4, -6, 2]) };
 /** Turning, at `yaw`: both arms out, the blade level round him, one toe down. */
 const spun = (yaw: number, lift: number, foot: number): P => { const w = (x: number, y: number): [number, number] => { const a = (yaw - 40) * D; return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]; }, L = w(2, 3), Rr = w(-16 - 4 * foot, -12), A = yaw * D, v = (x: number, y: number, z: number): V3 => [x * Math.cos(A) - y * Math.sin(A), x * Math.sin(A) + y * Math.cos(A), z]; return { ...arms({ px: 2, pz: lift, yaw, twist: 20, pitch: 3, bend: -12, side: 5, faceUp: 5, faceTurn: yaw - 16, ...knee(20, -20) }, v(-10, 24, 13), v(6, -27, 6), -30, 10), ...blade(yaw - 86, 6), ...feet([L[0], L[1], yaw + 20, 52], [Rr[0], Rr[1], yaw - 30, 60, 22]) }; };
 const LINE_B: P = { px: 22, py: -1, pz: -20, yaw: 14, twist: 8, pitch: 34, bend: 7, side: -2, faceTurn: -4, faceUp: 3, faceTilt: 0, ...knee(64, 2) };
@@ -138,8 +142,8 @@ const WOUND: P = { ...arms({ px: -10, pz: -8, yaw: 40, twist: 34, pitch: -8, ben
 export interface PfMove extends PaMove { cloak: (t: number) => Cloak; mask?: readonly [number, number]; hold?: 'b' | 'f'; blade?: boolean }
 const T1 = TILE3;
 const move = (name: string, fps: number, long: number, keys: readonly (readonly [number, P])[], cl: readonly Key[], more: Partial<PfMove> = {}, strike?: readonly [number, number]): PfMove => ({ name, fps, n: Math.round(long * fps), long, pose: through(keys, strike), cloak: cloakKeys(cl), strike, ...more });
-const ONE = 0.36, TWO = 0.98, LAND = 1.6, OFF = 1.5;
-export const TIMES = { one: 0.42, two: TWO, off: OFF, land: LAND };
+const TWO = 0.967, LAND = 1.6, OFF = 1.5;
+export const TIMES = { one: 0.4, two: TWO, off: OFF, land: LAND };
 const walk0 = PA_MOVES.walk, idle0 = PA_MOVES.idle, dart0 = PA_MOVES.dart, die0 = PA_MOVES.die;
 const holdPose = (t: number): P => { const a = (t / 0.8) * 2 * Math.PI; return { ...HOLD, pz: 1 + 2 * Math.sin(a), roll: 2.5 * Math.sin(a), ...feet([10 + 5 * Math.sin(a), 7, 10, 34, Math.max(0, 5 * Math.cos(a))], [-12 - 5 * Math.sin(a), -7, -30, 46, Math.max(0, -5 * Math.cos(a))]) }; };
 const TURN = 0.7;
@@ -149,11 +153,12 @@ export const PF_MOVES: Record<string, PfMove> = {
   walk: { ...walk0, name: 'pf_walk', cloak: (t) => ({ ...HANG, open: 0.3, wind: [-44, 5 * Math.sin((t / 0.4) * 2 * Math.PI), 0], wide: 82 }) },
   dart: { ...dart0, name: 'pf_dart', fps: 15, n: 12, cloak: cloakKeys([[0, {}], [0.2, { ...FLY, open: 0.6 }], [0.45, FLY], [0.66, { ...FLY, open: 0.5, aside: 0.5 }], [0.8, {}]]) },
   three: move('pf_three', 20, 1.9, [
-    [0, GARDE], [0.2, CUT_A], [ONE - 0.02, { ...CUT_A, bend: -12, twist: -46 }], [TIMES.one, CUT_B], [0.52, { ...CUT_B, px: 16, pz: -15 }], [0.68, spun(130, 4, 0.4)], [0.82, spun(262, 8, 1)], [TWO, spun(388, 6, 1)], [1.06, spun(396, 2, 0.5)],
+    [0, GARDE], [0.15, { ...CUT_A, bend: -4 }], [0.333, { ...CUT_A, bend: -16, twist: -52, px: -12, wAz: -138 }], [TIMES.one, CUT_M], [0.52, CUT_B], [0.6, { ...CUT_B, px: 16, pz: -16, wAz: 122 }],
+    [0.833, { ...spun(196, 3, 0.6), wAz: 96 }], [TWO, spun(388, 7, 1)], [1.06, spun(398, 2, 0.5)],
     [1.22, { ...COIL, yaw: 66 + 360, faceTurn: 354, wAz: 360, pz: -14 }], [1.42, { ...shake({ ...COIL, bend: -22, px: -25 }, 1), yaw: 66 + 360, faceTurn: 354, wAz: 360 }], [OFF, { ...HIPS, yaw: 390, faceTurn: 354, wAz: 360 }],
     [LAND, { ...LINE, yaw: 374, faceTurn: 356, wAz: 360 }], [LAND + 0.08, { ...LINE2, yaw: 374, faceTurn: 356, wAz: 360 }], [1.9, { ...LINE2, px: 25, yaw: 374, faceTurn: 356, wAz: 360 }],
   ], [[0, {}], [0.3, { open: 0.3, wind: [-30, 0, 0] }], [0.44, { open: 0.6, lag: 40, wind: [-40, -14, 6], wide: 78 }], [0.7, { ...FLY, open: 0.7, aside: 0.7 }], [0.9, FLY], [1.08, { ...FLY, open: 0.66 }], [1.3, { open: 0.2, wind: [-26, 0, 0], wide: 90 }], [OFF, { open: 0.2, wind: [-30, 0, 0], wide: 80 }], [LAND, BACK], [1.74, { ...BACK, open: 0.7 }], [1.9, { ...BACK, open: 0.4, wind: [-44, 0, 2] }]],
-  { blade: true, go: (t) => T1 * (t > 0.2 && t < 0.42 ? 3.6 : t > 0.6 && t < 0.98 ? 2.4 : t > OFF && t < LAND ? 28 : 0) }, [OFF, LAND]),
+  { blade: true, go: (t) => T1 * (t > 0.2 && t < 0.42 ? 3.6 : t > 0.6 && t < 0.98 ? 2.4 : t > OFF && t < LAND ? 28 : t > LAND && t < 1.82 ? 5 : 0) }, [OFF, LAND]),
   bow: move('pf_bow', 15, 1.0, [[0, { ...LINE2, px: 25 }], [0.2, { ...mixP(LINE2, BOWED, 0.5), pz: -8 }], [0.34, BOWED], [0.55, { ...BOWED, bend: 43, pz: -11 }], [0.76, BOWED], [1.0, {}]], [[0, { ...BACK, open: 0.4, wind: [-44, 0, 2] }], [0.34, { open: 0.1, wind: [-34, 0, 4], wide: 78 }], [0.76, { open: 0.08, wind: [-30, 0, 2], wide: 80 }], [1.0, {}]]),
   offer: move('pf_offer', 15, 0.8, [[0, {}], [0.18, { ...arms({ pz: -4, bend: -6, faceUp: 8, yaw: -6 }, [12, 20, 14], [-4, -24, 8], -20, 20), ...blade(-130, 40) }], [0.42, OFFER], [0.8, { ...OFFER, bend: 24, pz: -12 }]], [[0, {}], [0.2, { open: 0.3, wind: [-20, 20, 0] }], [0.45, { open: 0.13, wind: [-24, 4, 0] }], [0.8, { open: 0.11, wind: [-22, 0, 0] }]]),
   holdb: { name: 'pf_hold', fps: 10, n: 8, long: 0.8, loop: true, pose: holdPose, cloak: () => HANG, hold: 'b' },
@@ -210,6 +215,8 @@ export function paintPf(mv: string, i: number, view: View): PaintedPf {
     if (/^(cloak|rent|edge)/.test(n)) { const r = n === 'cloak' ? 0 : Number(n.slice(4)); if (e !== undefined) { kind[k] = r === 0 ? 1 : n[0] === 'r' ? 1 + r : 7 + r; tone[k] = e; } else if (r) { kind[k] = n[0] === 'r' ? 1 + r : 7 + r; tone[k] = 0; } }
     else if (/^mask/.test(n)) { kind[k] = 14; const l = 0.3 * was[k * 4] + 0.59 * was[k * 4 + 1] + 0.11 * was[k * 4 + 2]; tone[k] = Math.max(0, Math.min(6, Math.floor(l / 37))); }
   }
+  // (the dark line round him goes with the cloth it goes round)
+  for (let k = W + 1; k < W * H - W - 1; k++) if (dr.piece[k] < 0 && was[k * 4 + 3]) { let of = 0, other = false; for (const q of [k - 1, k + 1, k - W, k + W, k - W - 1, k - W + 1, k + W - 1, k + W + 1]) if (dr.piece[q] >= 0) { if (kind[q] >= 2 && kind[q] <= 7) of = kind[q]; else if (kind[q] < 8 || kind[q] > 13) other = true; } if (of && !other) { kind[k] = of; tone[k] = 0; } }
   let top = H;
   for (let k = 0; k < W * H && top === H; k++) if (dr.px.d[k * 4 + 3]) top = Math.floor(k / W);
   const hd = st.at(mul(s.head, PF_K)) as [number, number];

@@ -8,6 +8,7 @@ extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
 const Save := preload("res://scripts/save.gd")
+const Talents := preload("res://scripts/talents.gd")
 const PF := preload("res://scripts/act3/prince_fight.gd")
 
 var M
@@ -60,6 +61,7 @@ func _meet(cls: String) -> void:
 	M.loot.meld_taught = true
 	M.loot.points = 0
 	h.walked = 9999.0
+	_seasoned()
 	h.loadout.front[0] = ["fire"]
 	if h.loadout.front.size() > 1:
 		h.loadout.front[1] = ["power"]
@@ -70,6 +72,36 @@ func _meet(cls: String) -> void:
 			o.queue_free()
 	if M.sight != null:
 		M.sight.see_all()
+	# (his opening line said, by today's way of meeting him; with his entrance on, the fight's own walk in: _fight)
+	if M._arg("princeintro") != "1":
+		h.unhurt = true
+		h.world = Vector2(121.0, 34.0)
+		h._place()
+		var t := 0.0
+		while boss.waits and t < 14.0:
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+		boss.waits = false
+
+
+## As a player that far on: his walking lesson long done, his talent points spent (no lesson over the top, no NEW TALENT).
+func _seasoned() -> void:
+	h.walked = 50.0
+	M.loot.meld_taught = true
+	M.loot.points = 0
+	var guard := 0
+	while Talents.spent(h.cls, h.talents) < Talents.points(M.loot.talent_level()) and guard < 40:
+		guard += 1
+		var took := false
+		for tl in Talents.tree(h.cls)["talents"]:
+			var id: String = tl["id"]
+			if Talents.ported(h.cls, id) and not h.talents.has(id) and Talents.take_problem(h.cls, M.loot.talent_level(), h.talents, id) == "":
+				h.talents.append(id)
+				took = true
+				break
+		if not took:
+			break
+	h.talents_changed()
 
 
 func _frame() -> float:
@@ -401,7 +433,7 @@ func _play(dt: float) -> void:
 	if sees:
 		if d == "three" and R._aimed and float(R.act["t"]) < 1.62:
 			var f: Vector2 = boss.face
-			var off := (p - boss.world).cross(f)
+			var off: float = (p - boss.world).cross(f)
 			if absf(off) < 1.3 and (p - boss.world).dot(f) > -0.4:
 				_go(Vector2(f.y, -f.x) * (1.0 if off >= 0.0 else -1.0))
 				if absf(off) < 0.5 and float(R.act["t"]) > 1.3 and h._lunge_cd <= 0.0:
