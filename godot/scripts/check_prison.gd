@@ -53,6 +53,9 @@ func run(M, hero, dir: String) -> void:
 			else:
 				await _film()
 			return
+		"moves":
+			await _moves()
+			return
 		"things":
 			await _things(tag)
 			return
@@ -212,6 +215,76 @@ func _things(tag: String) -> void:
 	print("PRISON THINGS DONE (%s)" % tag)
 
 
+## WHAT MOVES: the stairs caving in behind him, a door, a chest, an urn, the stairwell in the Warden's hall.
+func _moves() -> void:
+	var M = _m
+	M.loot.stairs_caved = false
+	M.visit_keep = {"place": "floor1", "seed": 4242, "layout": M._arg("laying") if M._arg("laying") != "" else "floor1v4"}
+	await M.go_to("floor1", "stairs")
+	for i in 8:
+		await M._wait(0.9)
+		await _keep("cave_%d" % i)
+	var map = M.map
+	var foes: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead)
+	for m in foes:
+		if not m.boss:
+			m.world = Vector2(20.5, 28.5)
+			m._place()
+	# (the first door: before it, then through it)
+	for i in map.doors.size():
+		var d: Dictionary = map.doors[i]
+		if d["kind"] == "door":
+			var t := int(d["way"][0])
+			var mid := Vector2(t % map.w + 0.5, t / map.w + 0.5)
+			_h.world = mid + (Vector2(0, 5.0) if d["alongX"] else Vector2(5.0, 0))
+			_h._place()
+			await M._wait(0.8)
+			await _keep("door_shut")
+			_h.world = mid + (Vector2(0, 1.2) if d["alongX"] else Vector2(1.2, 0))
+			_h._place()
+			await M._wait(1.2)
+			await _keep("door_open")
+			break
+	for kind in ["chest", "urn"]:
+		for p in map.props:
+			if p["kind"] == kind:
+				_h.world = M._free_near(Vector2(p["x"], p["y"]) + Vector2(1.6, 1.0))
+				_h._place()
+				await M._wait(0.7)
+				await _keep(kind + "_whole")
+				if kind == "chest":
+					M.look.prop_opened(int(p["i"]))
+				else:
+					M.look.prop_broken(int(p["i"]))
+				await M._wait(0.12)
+				await _keep(kind + "_after")
+				break
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.boss:
+			_h.world = m.world + Vector2(4.0, 4.0)
+			_h._place()
+			await M._wait(1.0)
+			# (his entrance first; then he is struck till he falls)
+			var t := 0.0
+			while not m.dead and t < 30.0:
+				await M._wait(0.25)
+				t += 0.25
+				_h.life = _h.max_life
+				m.life = 1.0
+				m.hurt(50.0)
+			print("PRISON: the Warden fell after %.1f s: %s; the stairs opened at %d" % [t, m.dead, M._stairs.opened])
+			for i in 12:
+				await M._wait(0.4)
+				await _keep("stair_%d" % i)
+			break
+	print("PRISON MOVES DONE")
+
+
+func _keep(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	_m.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_dir, name])
+
+
 # --- the film ---
 
 func _mark(name: String) -> void:
@@ -272,8 +345,11 @@ func _to(at: Vector2, fight := true, most := 14.0) -> void:
 			if int(t * 60.0) % 30 == 0:
 				way = _way(_h.world, at)
 			continue
-		while way.size() > 1 and _h.world.distance_to(way[0]) < 1.1:
-			way.pop_front()
+		# (whatever he has come to of the way is behind him, and all before it: he cuts corners)
+		for q in range(mini(4, way.size() - 1), -1, -1):
+			if _h.world.distance_to(way[q]) < 0.9:
+				way = way.slice(mini(q + 1, way.size() - 1))
+				break
 		if way.size() == 1 and _h.world.distance_to(way[0]) < 0.5:
 			break
 		# (a few tiles ahead, so that he goes as a hand on the stick would take him)
@@ -317,11 +393,11 @@ func _film() -> void:
 	_mark("first")
 	_h.world = Vector2(98.5, 50.5)
 	_pack(Vector2(90.5, 50.5), [["skeleton", 0, 0], ["skeleton", 1.2, 1.6], ["skeleton", -1, -1.8], ["archer", -4.5, 0.5], ["archer", -3.5, -4.5]])
-	await _to(Vector2(88.5, 51.5), true, 13.0)
+	await _to(Vector2(88.5, 51.5), true, 16.0)
 	_mark("second")
 	_h.world = Vector2(84.5, 69.5)
 	_pack(Vector2(90.5, 75.5), [["skeleton", 0, 0], ["skeleton", 1.8, 1.2], ["skeleton", -1.8, 1.4], ["skeleton", 0.4, 3], ["skeleton", 3.4, -0.4], ["archer", 5.5, 3], ["archer", 1.5, 5.6]])
-	await _to(Vector2(91.5, 77.5), true, 16.0)
+	await _to(Vector2(91.5, 77.5), true, 18.0)
 	await _for(0.5)
 	_mark("door")
 	for m in _m._monsters.list:
@@ -330,8 +406,8 @@ func _film() -> void:
 	_h.world = Vector2(88.5, 158.5)
 	await _to(Vector2(80.5, 162.5))
 	await _for(0.6)
-	await _to(Vector2(69.5, 163.5), false)
-	await _for(5.0)
+	await _to(Vector2(68.5, 164.5), false)
+	await _for(7.0)
 	_mark("end")
 	print("PRISON FILM DONE")
 

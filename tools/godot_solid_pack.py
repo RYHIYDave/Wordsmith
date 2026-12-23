@@ -28,18 +28,19 @@ def put(b):
 def raw(s, w):
     return np.frombuffer(base64.b64decode(s), dtype=np.uint8).reshape(-1, w)
 
-def sheet(P, W=2048):
-    """Pieces laid on one sheet; (sheet, where each is)."""
-    order = sorted(range(len(P)), key=lambda i: -P[i].shape[0])
-    at, x, y, row = {}, 0, 0, 0
-    for i in order:
+def sheet(P, W=2560):
+    """Pieces laid on one sheet in rows, each in the first row that has room for it; (sheet, where each is)."""
+    rows, at, y = [], {}, 0  # (a row: how far it is filled, its top, its height)
+    for i in sorted(range(len(P)), key=lambda i: -P[i].shape[0]):
         h, w = P[i].shape
-        if x + w > W:
-            x, y, row = 0, y + row + 1, 0
-        at[i] = (x, y)
-        x += w + 1
-        row = max(row, h)
-    s = np.zeros((y + row, W), dtype=np.uint8)
+        r = next((r for r in rows if r[0] + w <= W), None)
+        if r is None:
+            r = [0, y, h]
+            rows.append(r)
+            y += h + 1
+        at[i] = (r[0], r[1])
+        r[0] += w + 1
+    s = np.zeros((y, W), dtype=np.uint8)
     for i, (a, b) in at.items():
         h, w = P[i].shape
         s[b:b + h, a:a + w] = P[i]

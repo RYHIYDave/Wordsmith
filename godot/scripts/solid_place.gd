@@ -764,6 +764,13 @@ func _windows(dt: float) -> void:
 		for p in stands.map.props:
 			if str(p.get("kind", "")) == "chest" and int(p.get("state", 1)) == 0:
 				by.append(Vector2(float(p["x"]), float(p["y"])))
+		# (a door still shut, near him)
+		for d in stands.map.doors:
+			if str(d["kind"]) == "door" and float(d["open"]) < 0.6 and not (d["way"] as Array).is_empty():
+				var t := int(d["way"][0])
+				var w := Vector2(t % stands.map.w + 0.8, t / stands.map.w + 0.8)
+				if w.distance_squared_to(hero.world) < 60.0:
+					by.append(w)
 	var near_by: Array = []
 	for w in by:
 		var s := Iso.to_screen(w.x, w.y)
@@ -855,6 +862,18 @@ func _draw_air() -> void:
 				at += Vector2(cos(u) * 9.0, sin(u) * 5.0 - float(m[1]) * ZPX)
 				var big := 2.0 if r > 0.4 else 1.0
 				_air.draw_rect(Rect2(at.round(), Vector2(big, big)), Color(0.9, 0.95, 1.0, 0.18 + 0.6 * maxf(0.0, sin(u * 3.0))))
+	# (a chest not yet opened glints now and then, in the dark as in the light)
+	if stands.map != null:
+		for p in stands.map.props:
+			if str(p.get("kind", "")) == "chest" and int(p.get("state", 1)) == 0:
+				var at := Iso.to_screen(float(p["x"]), float(p["y"]))
+				if absf(at.x - mid.x) < 660.0 and absf(at.y - mid.y) < 330.0:
+					var u := fposmod(_t * 0.45 + float(p["x"]) * 0.37, 1.0) * 6.0
+					if u < 1.0:
+						at += Vector2(-8.0 + 16.0 * u, -34.0 - main.map.lift_at(float(p["x"]), float(p["y"]))).round()
+						var s := roundf(5.0 * sin(u * PI)) * 2.0
+						_air.draw_rect(Rect2(at - Vector2(s / 2.0, 1), Vector2(s, 2)), Color("#fff0c0"))
+						_air.draw_rect(Rect2(at - Vector2(1, s / 2.0), Vector2(2, s)), Color("#fff0c0"))
 	var left: Array = []
 	for b in _bits:
 		var u: float = _t - b[2]
