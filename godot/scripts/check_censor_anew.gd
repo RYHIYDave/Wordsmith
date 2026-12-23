@@ -2,6 +2,7 @@
 ##   `--what=poses`  each of his moves begun and pictured at the seconds POSES says, the hero before him; then his death (`--pose=<name>`: one of them)
 ##   `--what=look`   him and the hero side by side, standing (with `--censoranew=0` for today's)
 ##   `--what=sides`  each blow and what it lays, side by side, from four facings, every tenth of a second round the blow
+##   `--what=plates` his hall with nobody in it, piece by piece, by day, half struck out, dark, and with its faces clean (for tools/censor_fight_drawn.py)
 ##   `--what=ink`    five strokes of his crossing, close: marked, struck, lying, a sixth struck and the oldest soaking in
 ##   `--what=fight`  a real fight, both their lives real, the hero played by `_play`: `--secs=70`. Prints CENSFIGHT lines. For a film:
 ##     `--frames=<dir>` keeps every picture as the phone shows it from the frame CENSFIGHT FROM says, the sound from --write-movie
@@ -47,6 +48,8 @@ func run(main, hero, d: String) -> void:
 			await _look()
 		"sides":
 			await _sides()
+		"plates":
+			await _plates()
 		"ink":
 			await _ink()
 		"fight":
@@ -146,6 +149,65 @@ func _sides() -> void:
 				boss.h2.a1["sn"] = 0
 				await M.get_tree().process_frame
 	print("CENSANEW SIDES done")
+
+
+func _plates() -> void:
+	await _still()
+	var P = M.get("prison_anew")
+	var hall = boss.get_meta("censor_hall")
+	var mid := Vector2.ZERO
+	for r in M.map.rooms:
+		if r["kind"] == "boss":
+			mid = Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0)
+			print("PLATE room %s" % [r])
+	boss.mgr.set_process(false)
+	boss.set_process(false)
+	boss.visible = false
+	boss._sprite.visible = false
+	h.set_process(false)
+	h.visible = false
+	hall.set_process(false)
+	boss.world = Vector2(-50, -50)
+	M._monsters.perils.list.clear()
+	M._monsters.perils.queue_redraw()
+	var c0: Vector2 = Iso.to_screen(mid.x, mid.y)
+	print("PLATE middle %s at %s" % [mid, c0])
+	print("PLATE faces " + JSON.stringify(P._drip.filter(func(f): return Vector2(float(f[0]), float(f[1])).distance_to(mid) < 26.0)))
+	print("PLATE panes " + JSON.stringify(P._panes.filter(func(f): return f["mid"].distance_to(mid) < 30.0).map(func(f): return f["q"])))
+	print("PLATE sun %s %s %s" % [P._sun_now, P._sun["w"], P._sun["h"]])
+	for look in ["day", "half", "dark", "clean"]:
+		if look == "half" or look == "dark":
+			if hall._whole == null:
+				hall._whole = P._sun_img.duplicate()
+			hall._k = 0.55 if look == "half" else 1.0
+			hall._shade(P)
+			if look == "dark":
+				for q in P._panes:
+					if q["mid"].distance_to(mid) < 24.0:
+						q["k"] = 1.0
+				P._tell_all()
+		if look == "clean":
+			hall._k = 0.0
+			hall._shade(P)
+			for q in P._panes:
+				q["k"] = 0.0
+			P._tell_all()
+			hall._clean(P, 0.999)
+		for iy in range(-2, 3):
+			for ix in range(-1, 2):
+				var at := (c0 + Vector2(ix * 1100, iy * 460)).round()
+				P._t = 0.0
+				for n in 14:
+					h._cam.global_position = at
+					h._cam.reset_smoothing()
+					for l in M.find_children("*", "CanvasLayer", true, false):
+						l.visible = false
+					await M.get_tree().process_frame
+				P._t = 0.0
+				await M.get_tree().process_frame
+				await _snap("%s_%d_%d" % [look, ix + 1, iy + 2])
+				var o: Vector2 = M.get_viewport().get_canvas_transform().affine_inverse() * Vector2.ZERO
+				print("PLATE %s %d %d %s %s" % [look, ix + 1, iy + 2, o, M.get_viewport().get_canvas_transform().get_scale()])
 
 
 func _ink() -> void:
