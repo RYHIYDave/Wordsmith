@@ -65,6 +65,8 @@ var _ground: Node2D
 var _ground_mat: ShaderMaterial
 var _blocks := {}
 var _coming := {}
+## (how far past the screen a block is kept once it is up, blocks)
+var keep := 1.1
 var _all_blocks := {}
 var _letter_mat: ShaderMaterial
 var _letter_boxes: Array = []
@@ -251,7 +253,7 @@ func _stream(now := false) -> void:
 			put += 1
 		elif st != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			_coming.erase(k)
-	var far := Rect2(c - half, half * 2.0).grow(size * 1.1)
+	var far := Rect2(c - half, half * 2.0).grow(size * keep)
 	for k in _blocks.keys():
 		if not far.intersects(Rect2(Vector2(k) * size, Vector2(size, size))):
 			_blocks[k].queue_free()

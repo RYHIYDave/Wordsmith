@@ -131,7 +131,7 @@ func _stills() -> void:
 	if D._falls.size() > 0:
 		W = {"entrance": _way(2.0), "lip": _uv(-2.5, -18.6), "falls1": _uv(1.2, -8.6), "ring": _uv(30, -1.2), "falls2": _uv(57.4, 20.4), "bed": _uv(14.6, 24.6), "slot": _uv(37, -23), "falls3": _uv(4.2, 47.6), "lanes": _uv(34, 51.6)}
 	elif D._arches.size() > 0:
-		W = {"entrance": _way(2.0), "arch1_behind": _uv(65.6, -4), "arch1": _uv(66, 1.4), "yard1": _uv(64.6, 11), "ring": _uv(31, 7.6), "arch2": _uv(-6, 28), "yard2": _uv(-4.6, 38), "bed": _uv(32, 36.4), "arch3": _uv(43.2, 47), "blocks": _uv(43.6, 58)}
+		W = {"entrance": _way(2.0), "arch1_behind": _uv(65.6, -4), "arch1": _uv(66, 1.4), "arch1_out": _uv(66, 4.4), "yard1": _uv(64.6, 11), "arch3_out": _uv(43.4, 51.4), "ring": _uv(31, 7.6), "arch2": _uv(-6, 28), "yard2": _uv(-4.6, 38), "bed": _uv(32, 36.4), "arch3": _uv(43.2, 47), "blocks": _uv(43.6, 58)}
 	W["hall_sun"] = _by_hall(-1.7, -0.5)
 	W["hall_rain"] = _by_hall(-1.7, -0.5)
 	W["spirit"] = _by_hall(-6.0, 4.1)
@@ -266,6 +266,9 @@ func _rules() -> void:
 	for m in M._monsters.list:
 		if is_instance_valid(m) and not m.dead and not m.held_in and m.state != "sleep":
 			m.held_in = true
+	# (as if every pack on the way had fallen: none left to come after him)
+	for L in [D._packs, D._mine, D._aside, D._after]:
+		L.clear()
 	D.held = false
 	M.loot.potions = 0
 	await _at(_by_hall(-11.6, -1.2), 0.5)
@@ -569,6 +572,24 @@ func _cost() -> void:
 	h.unhurt = true
 	D.held = true
 	await M._wait(1.0)
+	# (the whole way run down, two tiles a frame: the most blocks up at once, and an arch's picture with them)
+	var most := 0
+	var arch := 0.0
+	var s := 2.0
+	while s < float(D.land["way_long"]):
+		h.world = M._free_near(_way(s))
+		D._step = -1
+		await M.get_tree().process_frame
+		most = maxi(most, D._blocks.size())
+		var mb := 0.0
+		for a in D._arches:
+			if a["node"] is Sprite2D:
+				mb += a["box"].size.x * a["box"].size.y * 4.0 / 1048576.0
+		arch = maxf(arch, mb)
+		s += 2.0
+	print("CANYON BLOCKS at most %d up along the way, %d MB; arches %.1f MB" % [most, most, arch])
+	if M._arg("which") == "blocks":
+		return
 	var spots := [["narrow", 34.0], ["bottle", 78.0], ["long room", 283.0], ["hall", 0.0]]
 	if D._falls.size() > 0:
 		spots = [["the first fall", _s_of(_uv(1.4, -8))], ["the third fall", _s_of(_uv(5, 47))]]

@@ -79,6 +79,7 @@ var _breathed := false
 
 func _init(from := "res://assets/canyon/") -> void:
 	super(from)
+	keep = 0.45
 	hall = Vector3(land["hall"]["x"], land["hall"]["y"], land["hall"]["r"])
 	for b in land["beams"]:
 		beams.append({"at": Vector2(b[0], b[1]), "home": Vector2(b[0], b[1]), "r": float(b[2]), "k": float(b[3]), "lit": 1.0, "out": 0.0, "wait": 0.0, "seed": float(beams.size())})
@@ -175,8 +176,8 @@ void fragment() {
 		float s = n2(vec2(w.x * 2.2 + now * 0.22, w.y * 2.2 - now * 0.17)) + n2(vec2(w.x * 4.1 - now * 0.31, w.y * 4.1 + 7.0));
 		l += (s > 1.25 ? 1.6 : (s < 0.7 ? -0.8 : 0.0)) * (sun > 0.0 ? 1.0 : 0.6);
 	}
-	// (nothing behind the buttons brighter than the path: the next row's walls there stay down)
-	if ((row < 8.0 || row == 9.0) && SCREEN_UV.y > 0.55) l *= mix(1.0, 0.3, smoothstep(0.58, 0.82, SCREEN_UV.y + 0.05 * (n2(q * 0.8) - 0.5)));
+	// (nothing behind the buttons brighter than the path: the next row's walls there stay down, from over a man's height up)
+	if ((row < 8.0 || row == 9.0) && SCREEN_UV.y > 0.55) l *= 1.0 - 0.7 * smoothstep(1.7, 2.5, z) * smoothstep(0.58, 0.82, SCREEN_UV.y + 0.05 * (n2(q * 0.8) - 0.5));
 	vec3 day = texelFetch(colours, ivec2(int(clamp(floor(l + 0.5 + dith), 0.0, TONES - 1.0)), int(row)), 0).rgb;
 	float lw = l - 0.4;
 	vec3 wet = texelFetch(colours, ivec2(int(TONES) + int(clamp(floor(lw + 0.5 + dith), 0.0, TONES - 1.0)), int(row)), 0).rgb;
@@ -245,7 +246,7 @@ void fragment() {
 		vec2 d = vec2(q.x + q.y, q.y - q.x) * 0.5 - vec2(-0.24, 0.24) * z - sky.xy;
 		if (dot(d, d) + 3.0 * sin(q.x * 3.1) * sin(q.y * 2.3) < sky.z * sky.z * 0.92) tone += 4.4 * sky.w;
 	}
-	if (row < 8 || row == 9) tone *= mix(1.0, 0.3, smoothstep(0.58, 0.82, SCREEN_UV.y));
+	if (row < 8 || row == 9) tone *= 1.0 - 0.7 * smoothstep(1.7, 2.5, t.b * 255.0 / 26.0) * smoothstep(0.58, 0.82, SCREEN_UV.y);
 	int l = int(clamp(tone + 0.5, 0.0, 11.0));
 	float a = 1.0;
 	if (over > 0.5) {
