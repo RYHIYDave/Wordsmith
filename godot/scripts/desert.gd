@@ -36,9 +36,9 @@ const PLACES := {
 	# (the town's first look, five stills: no floor)
 	"oasis": {"say": "oasis", "n": -1, "script": "oasis.gd", "song": "", "fog": false, "corners": 0.3, "veil": 0.0},
 }
-## What hangs on DESERT, each turned off alone by its own argument (`--folk=0`: the stand-ins): [script, its switch].
+## What hangs on DESERT, each turned off alone by its own argument (`--ownfolk=0`: the stand-ins): [script, its switch].
 const HANGS := {
-	"folk": ["dunefolk/folk.gd", "ON"], "sandking": ["act4/sandking.gd", "SANDKING_ON"], "oasis": ["oasis.gd", "OASIS"],
+	"ownfolk": ["dunefolk/folk.gd", "ON"], "sandking": ["act4/sandking.gd", "SANDKING_ON"], "oasis": ["oasis.gd", "OASIS"],
 	"saltflat": ["salt.gd", "DESERT"], "saltfight": ["salt.gd", "FIGHT"],
 	# (THE FLOOD SPIRIT, THE DJINN, THE PHARAOH: a line each here, and their places' `boss` above; laid in `begun`)
 }
@@ -246,6 +246,9 @@ const AWAKE_MOST := 50
 ## (one he walks right into may wake past that, never past this)
 const AWAKE_CEILING := 62
 const GIVE_UP := 22.0
+## (past this many living on his screen, the pack furthest behind him, LEFT tiles off or more, gives him up: under the sand, and home)
+const SEEN_MOST := 70
+const LEFT := 8.5
 const WAKE := {"open": 13.0, "over": 14.0, "under": 3.6}
 const SOFT_PACE := 0.42
 const KNEE := 13.0
@@ -424,8 +427,9 @@ func begin() -> void:
 		var id: int = m.pack_id
 		if not _packs.has(id):
 			var w: Dictionary = land["waits"][str(id)]
-			_packs[id] = {"how": str(w["how"]), "at": Vector2(w["x"], w["y"]), "all": [], "out": false}
+			_packs[id] = {"how": str(w["how"]), "first": str(w["how"]), "home": Vector2(w["x"], w["y"]), "at": Vector2(w["x"], w["y"]), "all": [], "out": false}
 		_packs[id]["all"].append(m)
+		m.set_meta("laid", m.world)
 		m.held_in = true
 		if _packs[id]["how"] == "under":
 			m.set_meta("row_hidden", true)
@@ -850,8 +854,12 @@ func _wait_and_wake(dt: float) -> void:
 		if is_instance_valid(m) and not m.dead and not m.held_in and m.state != "sleep":
 			awake += 1
 	var h: Vector2 = hero.world
+	_thin(h, dt)
 	for id in _packs:
 		var P: Dictionary = _packs[id]
+		if P.has("sinking"):
+			_sink(P, dt)
+			continue
 		if P["out"]:
 			if P.has("rising"):
 				_rise(P, dt)
@@ -901,6 +909,7 @@ func _wait_and_wake(dt: float) -> void:
 ## A pack gives him up: held again where its own stand, in plain sight.
 func _rest(P: Dictionary) -> void:
 	P["out"] = false
+	P["gave"] = true
 	P["how"] = "open"
 	var c := Vector2.ZERO
 	for m in P["all"]:
@@ -924,6 +933,77 @@ func _rest_far(h: Vector2, n: int) -> int:
 		out += P["all"].size()
 		_rest(P)
 	return out
+
+
+static func _in_sight(d: Vector2) -> bool:
+	return absf(d.x - d.y) < 20.5 and absf(d.x + d.y) < 19.0
+
+
+## TOO MANY ON HIS SCREEN (he has run past pack after pack): the one furthest behind him goes under the sand where it is.
+var _thin_t := 0.0
+func _thin(h: Vector2, dt: float) -> void:
+	_thin_t -= dt
+	if _thin_t > 0.0:
+		return
+	_thin_t = 0.3
+	var seen := 0
+	for m in monsters.list:
+		if is_instance_valid(m) and not m.dead and not m.get_meta("row_hidden", false) and _in_sight(m.world - h):
+			seen += 1
+	if seen <= SEEN_MOST:
+		return
+	var worst = null
+	var far := LEFT
+	for P in _packs.values():
+		if P.has("sinking") or P.has("rising") or not (P["out"] or P.has("gave")):
+			continue
+		var near := 99.0
+		var shown := false
+		for m in P["all"]:
+			if is_instance_valid(m) and not m.dead:
+				near = minf(near, m.world.distance_to(h))
+				shown = shown or _in_sight(m.world - h)
+		if shown and near > far:
+			far = near
+			worst = P
+	if worst != null:
+		worst["all"] = worst["all"].filter(func(m): return is_instance_valid(m) and not m.dead)
+		worst["out"] = true
+		worst["sinking"] = 0.0
+		for i in worst["all"].size():
+			worst["all"][i].held_in = true
+			worst["all"][i].state = "sleep"
+			burst(worst["all"][i].world, 8, 80.0, i * 0.045)
+
+
+## Down into it one after another, as they come up; then each at its own place again, unseen till he is well away from there.
+func _sink(P: Dictionary, dt: float) -> void:
+	P["sinking"] = float(P["sinking"]) + dt
+	var k_all := 1.0
+	for i in P["all"].size():
+		var m = P["all"][i]
+		if not is_instance_valid(m) or m.dead:
+			continue
+		var k := clampf((float(P["sinking"]) - i * 0.045) / RISE, 0.0, 1.0)
+		k_all = minf(k_all, k)
+		m.set_meta("row_hidden", k >= 1.0)
+		m.pop = -30.0 * k * k if k < 1.0 else 0.0
+		if k < 1.0:
+			var s := on_screen(m.world) + Vector2(0, 3)
+			HideClip.apply(m._sprite, PackedVector2Array([s + Vector2(-90, 0), s + Vector2(0, 0), s + Vector2(90, 0), s + Vector2(90, 130), s + Vector2(0, 130), s + Vector2(-90, 130)]))
+		else:
+			HideClip.apply(m._sprite, PackedVector2Array())
+	if k_all < 1.0 or P["home"].distance_to(hero.world) < 24.0:
+		return
+	for m in P["all"]:
+		if is_instance_valid(m) and not m.dead:
+			m.world = m.get_meta("laid", m.world)
+			m.set_meta("row_hidden", P["first"] == "under")
+	for k in ["sinking", "gave"]:
+		P.erase(k)
+	P["out"] = false
+	P["how"] = P["first"]
+	P["at"] = P["home"]
 
 
 ## UP OUT OF THE SAND, round him: one after another, each in a spray of it.

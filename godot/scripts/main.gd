@@ -5571,7 +5571,8 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	if await Desert.check(self, hero, dir):
-		get_tree().quit()
+		if not _beginning_again:
+			get_tree().quit()
 		return
 	# (FLOOR 4 LONGER WITH THE DIGGERS' BREACH, on the floor itself: check_breach_floor.gd, with --longer=4)
 	if _arg("only") == "breachfloor":

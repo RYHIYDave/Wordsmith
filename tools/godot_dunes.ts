@@ -277,9 +277,9 @@ function data(): void {
     const list = Object.entries(who).flatMap(([k, n]) => Array.from({ length: n }, () => k)).sort((a, b) => (a === 'giant' ? -1 : 0) - (b === 'giant' ? -1 : 0));
     const at: [number, number][] = [];
     for (let k = 0; at.length < list.length && k < 900; k++) {
-      const a = k * 2.39996, r = 0.62 * Math.sqrt(k);
+      const a = k * 2.39996, r = 0.8 * Math.sqrt(k);
       const x = cx + Math.cos(a) * r + (dice(k, pid) - 0.5) * 0.5, y = cy + Math.sin(a) * r + (dice(k, pid + 50) - 0.5) * 0.5;
-      const room = list[at.length] === 'giant' ? 1.3 : 0.86;
+      const room = list[at.length] === 'giant' ? 1.8 : 1.36;
       if (free(x, y) && at.every(([p, q]) => Math.hypot(p - x, q - y) > room)) at.push([x, y]);
     }
     if (at.length < list.length) throw new Error(`pack ${pid}: room for ${at.length} of ${list.length}`);
