@@ -320,3 +320,41 @@ Heavy things are carried on the shoulder or in both hands before the body, held 
 
 STAGING OF A FIGHT'S FILM: the hero stands beside the boss, not between him and the camera; the film shows both from the side for most of the time. Loot falls only when the boss is gone. A struck boss flashes where the
 blade lands, a third of him at most. Films for the owner: under 12 MB, 50 to 75 seconds.
+
+## 14. HOW A FIGHT SOUNDS (the owner, 23 Dec, 15:34, of the Stag's whole film)
+
+"He's good but the fight sounds like a bag of bolts being thrown on the floor."
+None of us can hear. So a fight's sound is LISTED and MEASURED every time, before its film goes out.
+What the bolts were: one borrowed file, the creak of an iron cage (f2_gibbet), taken for creaking wood, 40 times in 63 seconds: 37% of the energy of all effects, two thirds of
+everything above 2,000 Hz. Besides it six slams in half a second for a raking hoof, and a clatter at the start of every move. 8.3 sounds a second in all, 3.1 of them his.
+
+1. A SOUND IS WHAT THE THING IS MADE OF: wood for wood, wet cloth for wet cloth, metal only for metal. Before you borrow a file look up what it was made for (its name, the line that first played it).
+2. The hero's own steps, swings and blows are about 3.6 a second in every fight, and stay. So a boss has at most 1.2 a second over the whole fight and all his helpers together 0.6; and there are
+   moments in which he is not heard at all.
+3. ONE ACT, ONE SOUND. Never three files at the same instant for one blow. Raking, scraping, trembling, spinning: one sound for the whole of it, not one for each stroke.
+4. GREAT BLOWS ARE DEEP: more than half of their energy under 250 Hz (explode, monster_die_2, slam_1 played low). Bright files (centre above 2,500 Hz: shatter, atkBones, atkBite, crit_2,
+   f2_gibbet, step_water_4) only where glass, bone or teeth are to be heard, and never two of them within a quarter of a second.
+5. monster.gd plays ATK.get(kind, "atkBones") as an attack begins: a kind WITHOUT an entry rattles like loose bones at every move. Give yours an entry of its own, or an empty one.
+6. Twelve effects play at once, no more: every new one beyond that cuts another short. Look for it in the list.
+7. A wrong sound is worse than none.
+
+WITH EVERY FIGHT'S FILM: sounds.json beside it ({t, name, file, pitch, db, who}); in the report one line: his sounds a second, his helpers', the five most often, and what
+docs/audit/2026-12-23/sound/film_sound.py says of the film's sound track (centre at most about 1,000 Hz, at least 40% under 250 Hz, at most 10% above 3,000 Hz, -16 to -18.5 dB; the Stoker: 870, 50%, 7%).
+WHAT THE GAME HAS NOT GOT: write it down in plain words, what is heard, how long, how deep ("one giant hoof in soft soil, half a second, very deep"). The main chat has it made. No helper generates anything.
+
+## 15. THE FIGHT DRAWN FIRST; AND A WALK IS CALM
+
+Five fights in a row were shown to the owner as DRAWINGS before a line of them was built (the Moth, the Drowned Eye's third act, the Censor, the Warden, Scraper and Quill): five times yes at first sight.
+Films of finished fights came back again and again. So every boss's fight is drawn first. How such a page looks:
+1. One page or two, 2400 wide, not over 3000 tall. A light ground, dark words. Each move is one row: three or four moments side by side, out of his live painter, over his own hall as the game shows it, the
+   hero in it at his true size and beside him, not in front; what the move does to the hall (light, cracks, fire, ice) painted in.
+2. Over each row: the move's name in two or three words and one plain line of what happens. "What you work out:" one line, the clever answer. "To build:" small, middling or large, and what of it is new.
+   Under each picture one line of at most twelve words. Everything for someone who PLAYS: no numbers, no file names, no percent.
+3. In the order of the fight. Where the hall or his body changes, a dark bar with one line. His end is the last row.
+4. The same moves as BLACK SHAPES in a picture of their own (shapes.png), for us: what he does must be plain without light, colour or words.
+5. Where the owner has not passed his new look yet: a strip at the top, today's figure and the new one, both large, on the same floor.
+Look at one before you begin: git fetch origin art/wsboss-anew; git show 6f2aa1a8d475ddee9b38ebbcd2a79e05d8dbe6cf:docs/audit/2026-12-23/wsboss-anew/fight_drawn.png
+(and the Moth's: art/moth-anew 451ec0aaad376211d54225350dc054d7d98ae5c5; the Censor's: art/censor-anew 9c393d4760b4c54f1f87d90f242888732cede604; the Warden's: art/warden-redraw aae732246bc89da872af8f726f22b0d9a3485aaa).
+
+A WALK IS CALM (the owner, 15:22, of the Carrion Queen): "I don't like the walking animation, it's too much movement, really jerky in the wings." So: few things move, each of them larger and slower; what is
+folded stays folded and still; the head stands still between two steps; long steps from the hip. Look at eight pictures of one step side by side: if you cannot say at once which two things move, it is too much.
