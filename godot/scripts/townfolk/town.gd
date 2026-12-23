@@ -4,8 +4,9 @@ extends "res://scripts/dunefolk/folk.gd"
 
 const Deal := preload("res://scripts/townfolk/deal.gd")
 const Fx := preload("res://scripts/townfolk/fx.gd")
-## (no more than so many things burning near him at one time)
-const BURNING := 5
+## (no more than five things burning near him at one time: a run counts only from its first flame on, and one more may be under way, so
+## the next is begun only while there are fewer than this)
+const BURNING := 4
 var _push := Vector2.ZERO
 var _push_in := 0
 
