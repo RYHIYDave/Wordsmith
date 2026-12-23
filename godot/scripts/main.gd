@@ -1584,6 +1584,9 @@ func _ready() -> void:
 	# (THE WARPED WORDSMITH'S ENTRANCE, off till his yes: `--wsintro=1`: boss_cines/wsboss.gd)
 	if _arg("wsintro") != "":
 		load("res://scripts/boss_cines/wsboss.gd").WS_INTRO = _arg("wsintro") == "1"
+	# (THE PRINCESS'S ENTRANCE, off till his yes: `--princessintro=1`: boss_cines/princess.gd)
+	if _arg("princessintro") != "":
+		load("res://scripts/boss_cines/princess.gd").PRINCESS_INTRO = _arg("princessintro") == "1"
 	if _arg("wayhomeopen") != "":
 		preload("res://scripts/quest_guard.gd").WAYHOME_OPEN = _arg("wayhomeopen") == "1"
 	if _arg("piecescome") != "":

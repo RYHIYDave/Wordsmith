@@ -206,7 +206,7 @@ It never leaves the picture: with no room by him it is pushed in, or stands on h
 | `line` beats, or an `own` beat that calls `c.m.call_line` | his line said and shown; give the beat `says: true` |
 | `line_beside` | how far from his middle it begins, game pixels |
 | `line_at` | "beside": beside him before over him |
-| `no_line` | he never speaks (Censor, Moth) |
+| `no_line` | he never speaks (Censor, Moth, Princess) |
 | `c.m._say_kept` | set after `call_line`: a place of the scene's own for the line (Rat King, Drowned Eye) |
 
 **The hero**
