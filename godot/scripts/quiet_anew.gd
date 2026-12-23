@@ -256,7 +256,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		var q := Polygon2D.new()
 		var pts := PackedVector2Array()
 		for c in [[-1.0, 0.0], [1.0, 0.0], [1.0, 1.0], [-1.0, 1.0]]:
-			var u: float = float(w[2]) - 0.62 + float(c[0]) * (float(w[3]) + 0.12)
+			var u: float = float(w[2]) - 0.62 + float(c[0]) * (float(w[3]) + 0.42)
 			var z: float = lerpf(float(w[4]) - 0.9, float(w[5]) - 0.35, float(c[1]))
 			var at := Vector2(u, float(w[1]) - 0.86) if str(w[0]) == "y" else Vector2(float(w[1]) - 0.86, u)
 			pts.append(Iso.to_screen(at.x, at.y) - Vector2(0, z * ZPX))

@@ -414,7 +414,7 @@ func _film() -> void:
 		await _for(0.8)
 		P._next = 2.2
 		_mark("hands")
-		await _to(Vector2(17.0, 35.4), false)
+		await _to(Vector2(17.4, 34.2), false)
 		await _for(2.8)
 		_mark("cut")
 	_place_him(Vector2(28.6, 14.0))
