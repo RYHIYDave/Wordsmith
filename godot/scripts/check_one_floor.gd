@@ -234,7 +234,7 @@ func _home() -> String:
 		return "not walked onto: he at %s, it at %s" % [h.world, w.at]
 	if not await _run(6.0, func(): return M.is_home(M.place)):
 		return "not taken home (%s)" % M.place
-	await _run(0.6)
+	await _run(12.0 if int(M.last_floor) in [5, 10] else 0.6, func(): return not M._going and h.scene_pace == 0.0 and not h._riding)
 	return "" if h.scene_pace == 0.0 and h.visible and h.ride_lift == 0.0 else "he is not his own again"
 
 
@@ -308,14 +308,20 @@ func _loop(f: int) -> void:
 		return
 	_line(M.way_down() == f + 1, "the way down leads to floor %d (%d)" % [f + 1, M.way_down()])
 	if f == 5:
+		_line(M.way_depth == 5 and M.town.barred, "the gate down the mountain barred still, till the Meldstone is handed in")
+		_line(OF.ONE_FLOOR == 2 or M.loot.cage_up, "home %s" % ("by the cage, its film with it" if M.loot.cage_up else "by the light"))
 		_line(M.loot.morning, "the morning after floor 5; the Meldstone %s" % ("his" if M.loot.meld != "" else "NOT his"))
 	if f == 10 or f == 15:
 		_line(M.place == "camp", "his town the camp")
+	# (the cage's film, the gate's drop, played out)
+	await _run(12.0, func(): return not M._going and h.scene_pace == 0.0 and not h._riding)
 	if M._way != null:
 		_line(M._way.target() == f + 1, "its waypoint: %s" % str(M._way.prompt()[0]))
 		if M._way.awake:
 			await _by_waypoint()
 			_line(M.place == "floor%d" % (f + 1), "down by it: %s" % M.place)
+			if f == 5:
+				_line(M.way_depth == 5 and M.way_down() == 6, "gone on without handing it in: the gate's scene waits for him still")
 
 
 func _endless() -> void:
@@ -602,3 +608,25 @@ func stills(main, hero, d: String) -> void:
 		await RenderingServer.frame_post_draw
 		M.get_viewport().get_texture().get_image().save_jpg("%s/still_%d_%02d.jpg" % [d, OF.ONE_FLOOR, int(f)], 0.9)
 		print("ONEFLOOR STILL %s %s" % [f, M.home_way.at])
+
+
+## `--only=onefloorin --onefloor=1|2 --floors=3,8`: the way in: down by the town's waypoint, the light closing behind him.
+func way_in(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	for f in M._arg("floors").split(",", false):
+		_hero_for(int(f))
+		M._build(M.home_place(), "start")
+		M._arrived()
+		await _run(0.5)
+		h.world = M._way.at
+		h._place()
+		await _run(0.2)
+		M._way.warp()
+		await _run(3.0, func(): return M.place == "floor%s" % f)
+		M._hud.floor_card = {}
+		for k in 4:
+			await RenderingServer.frame_post_draw
+			M.get_viewport().get_texture().get_image().save_jpg("%s/in_%02d_%d.jpg" % [d, int(f), k], 0.92)
+			await _run(0.3)
+		print("ONEFLOOR IN %s" % M.place)

@@ -396,13 +396,14 @@ func _banner_now(seen: bool, dt: float) -> Dictionary:
 	if _speak.is_empty():
 		# (QUESTS610, F9_LAIRS: the ward-stone's hunt, DEFEAT each boss, when nothing else is to be said: ui/guide.ts huntBanner)
 		return main.quest610.hunt_banner(seen and not main.get_tree().paused, dt) if main.quest610 != null else {}
+	# (ONE FLOOR IS ONE RUN: no way to town from inside a floor while its boss lives: "Return to ...", "Speak to ..." a townsman wait,
+	# their time kept, till the waypoint home is awake; the knight-captain stands on the floor itself)
+	if main.OneFloor.here(main) and str(_speak["who"]) != "knight-captain" and (main.home_way == null or not main.home_way.open()):
+		return {}
 	if seen and not main.get_tree().paused:
 		_speak["t"] -= dt
 	var who: String = _speak["who"]
 	var where: String = main.loot.quest_text["speakWhere"].get(who, "") if main.is_home(main.place) else main.loot.quest_text["speakBack"]
-	# (ONE FLOOR IS ONE RUN: no way to town from inside a floor while its boss lives)
-	if main.OneFloor.here(main) and (main.home_way == null or not main.home_way.open()):
-		where = "The waypoint home wakes as this floor's boss falls."
 	# (QUESTS1620: the knight-captain, where he stands: quests1620.ts CAPTAIN_WHERE)
 	if who == "knight-captain" and main.quest1620 != null:
 		where = str(main.quest1620.Q.get("captainWhere", ""))

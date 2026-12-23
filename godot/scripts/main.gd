@@ -2954,7 +2954,8 @@ func _build(where: String, arrive: String) -> void:
 	_way = null
 	# (ONE FLOOR IS ONE RUN: none at a floor's start: once in, he is in it)
 	if one:
-		way_depth = maxi(way_depth, map.depth) if not in_endless else way_depth
+		if not in_endless:
+			floor_reached(map.depth)
 		if looked:
 			look.no_waypoint()
 	elif looked and look.data.has("waypoint"):
@@ -3566,6 +3567,9 @@ func go_warp(where: String) -> void:
 	if _going:
 		return
 	_build(where, "way")
+	# (ONE FLOOR IS ONE RUN: no dais at the floor's start: the light he came by closes behind him: home_way.gd arrive)
+	if OneFloor.here(self) and home_way != null:
+		home_way.arrive()
 	# (as by any other way: by the waypoint the floor's burns, poisons, roots, the demon, the melds' bursts to come went home with him,
 	# and a normal hero dying of them in town lost his run; the bug hunt's sixth round, 25 Nov 2026)
 	_arrived()
@@ -3589,10 +3593,21 @@ func floor_won() -> void:
 	if in_endless:
 		return
 	var n := int(map.depth)
-	loot.cleared = maxi(int(loot.cleared), n)
+	# (floor 5's counts once he is home, the morning come with it: go_home, save.gd `morning`)
+	if n != 5:
+		loot.cleared = maxi(int(loot.cleared), n)
 	# (floor 5's way on is the gate down the mountain, unbarred as the Meldstone is handed in: town.gd; 19's the song's: way_down)
 	if n != 5 and n != 19 and has_floor(n + 1):
-		way_depth = maxi(way_depth, n + 1)
+		floor_reached(n + 1)
+
+
+## (ONE FLOOR IS ONE RUN) Floor `n` reached. The gate down the mountain, the mystic's first asks and the wordsmith's go by way_depth
+## against 6: till the Meldstone is handed in it is not raised past 5 by a hero who has gone on down without that (the way down knows
+## where he is by what he has beaten: way_down), so that the gate's scene waits for him; from the camp on it no longer matters.
+func floor_reached(n: int) -> void:
+	if way_depth < 6 and n >= 6 and n < 11 and loot.meld != "open":
+		return
+	way_depth = maxi(way_depth, n)
 
 
 ## (ONE FLOOR IS ONE RUN) Taken by the waypoint home's light: out of the light of his town's, the floor (or the endless level) done,
@@ -3618,6 +3633,7 @@ func go_home() -> void:
 	var opens := false
 	match n:
 		5:
+			loot.cleared = maxi(int(loot.cleared), 5)
 			if loot.meld == "open" and way_depth < 6:
 				way_depth = 6
 				unbar_due = true
@@ -3631,6 +3647,11 @@ func go_home() -> void:
 		loot.say(quest1620._t("towerShut"), quest1620.MSG_QUEST)
 	if not has_floor(n + 1):
 		opens = open_endless(n)
+	# (the waypoint lying in the cage, or on the causeway: he comes in as that way out brings him, with its own film: town_cage_ride.gd,
+	# city_gate.gd)
+	if OneFloor.ONE_FLOOR == 1 and (n == 5 or n == 10):
+		go_to(home_place(), "cage" if n == 5 else "in_gate")
+		return
 	_into_light()
 	# (the camp's moments, as he comes into it: main.gd go_to)
 	if place == "camp":
@@ -6208,9 +6229,9 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (ONE FLOOR IS ONE RUN: --only=onefloorfilm, its films, --floor=N; --only=onefloor, its check: check_one_floor.gd)
-	if _arg("only") in ["onefloor", "onefloor_write", "onefloor_read", "onefloorstills"]:
+	if _arg("only") in ["onefloor", "onefloor_write", "onefloor_read", "onefloorstills", "onefloorin"]:
 		var one_check = load("res://scripts/check_one_floor.gd").new()
-		await one_check.call({"onefloor": "run", "onefloor_write": "write", "onefloor_read": "read", "onefloorstills": "stills"}[_arg("only")], self, hero, dir)
+		await one_check.call({"onefloor": "run", "onefloor_write": "write", "onefloor_read": "read", "onefloorstills": "stills", "onefloorin": "way_in"}[_arg("only")], self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "onefloorfilm":

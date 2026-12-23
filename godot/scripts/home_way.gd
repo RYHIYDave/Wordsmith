@@ -180,6 +180,8 @@ func _boss_down() -> bool:
 func _process(dt: float) -> void:
 	if hero == null or monsters == null or main == null or state == "gone":
 		return
+	if _in_t >= 0.0:
+		_step_in(dt)
 	_clock += dt
 	if state == "":
 		if not _boss_down():
@@ -210,6 +212,41 @@ func _process(dt: float) -> void:
 		_take()
 	if state == "taking":
 		_taking(dt)
+
+
+# --- THE LIGHT HE CAME BY, at the floor's start: standing over him as the floor is laid, thinning off him
+
+const ARRIVE := 1.1
+var _in_t := -1.0
+var _in_beam: Sprite2D = null
+var _in_pool: Sprite2D = null
+var _in_at := Vector2.ZERO
+
+
+func arrive() -> void:
+	_in_at = hero.world
+	_in_t = 0.0
+	var p: Vector2 = Iso.to_screen(_in_at.x, _in_at.y) - Vector2(0, map.lift_at(_in_at.x, _in_at.y))
+	_in_beam = _beam(p, Vector2(40, 20), 250.0, _in_at.x + _in_at.y + 0.6, false)
+	_in_pool = _pool(p, 230.0)
+	_step_in(0.0)
+
+
+func _step_in(dt: float) -> void:
+	_in_t += dt
+	var k := clampf(_in_t / ARRIVE, 0.0, 1.0)
+	var left := 1.0 - k * k
+	var m: ShaderMaterial = _in_beam.material
+	m.set_shader_parameter("k", left)
+	m.set_shader_parameter("t", _in_t)
+	m.set_shader_parameter("flare", clampf(1.0 - _in_t / 0.5, 0.0, 1.0))
+	_in_pool.modulate.a = left * 0.9
+	if look != null:
+		look.spot(Iso.to_screen(_in_at.x, _in_at.y) / 2.0, 120.0, 0.9 * left)
+	if k >= 1.0:
+		_in_t = -1.0
+		_in_beam.queue_free()
+		_in_pool.queue_free()
 
 
 func _hear(key: String, sound: String, vol: float, kick := 0.0) -> void:
