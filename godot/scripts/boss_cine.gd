@@ -1088,6 +1088,10 @@ func _lit() -> float:
 	return 1.0 if spec.has("wait") and not _out else _k
 
 
+func _pool_under() -> bool:
+	return m.kind == "headsman" and preload("res://scripts/headsman_anew.gd").HEADSMAN_ANEW
+
+
 ## The pool on the floor under him, in the enemy's colour, laid on ADDED over the dark (figure_glow.gd), as strong as the framing.
 func _pool_at() -> void:
 	if not spec.has("light") or not is_instance_valid(m):
@@ -1103,8 +1107,14 @@ func _pool_at() -> void:
 			var pin := clampf((t - float(L.get("pool_from", 0.0))) / maxf(0.01, float(L.get("pool_in", 0.01))), 0.0, 1.0)
 			c.a = float(L["pool_a"]) * _lit() * pin
 			_pool.draw_texture_rect(Glow.tex(), Rect2(-r, -r * 0.5, r * 2.0, r), false, c))
-		m.get_parent().add_child(_pool)
-	_pool.position = _drawn_at()
+		# (THE HEADSMAN PAINTED ANEW, off: on the floor under him, not over his boots)
+		if _pool_under():
+			_pool.z_index = 0
+			m.add_child(_pool)
+			m.move_child(_pool, 0)
+		else:
+			m.get_parent().add_child(_pool)
+	_pool.position = _drawn_at() - (m.position if _pool_under() else Vector2.ZERO)
 	_pool.queue_redraw()
 
 
