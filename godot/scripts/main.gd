@@ -1569,7 +1569,7 @@ func _ready() -> void:
 	# (one size on the glass for every line said in an entrance: `--lineonesize=0` for a run without: boss_cine.gd LINE_ONE_SIZE)
 	if _arg("lineonesize") != "":
 		preload("res://scripts/boss_cine.gd").LINE_ONE_SIZE = _arg("lineonesize") == "1"
-	# (his life bar and his thumb's mark put away in every entrance: `--herobaroff=0` for a run without: boss_cine.gd HERO_BAR_OFF)
+	# (his life bar and his thumb's mark put away in every entrance, off: `--herobaroff=1`: boss_cine.gd HERO_BAR_OFF)
 	if _arg("herobaroff") != "":
 		preload("res://scripts/boss_cine.gd").HERO_BAR_OFF = _arg("herobaroff") == "1"
 	# (THE FLESHMANCER'S ENTRANCE, ON since 24 Dec 2026: `--fleshintro=0` sets it off for a run: boss_cines/fleshmancer.gd FLESH_INTRO)
@@ -1581,6 +1581,9 @@ func _ready() -> void:
 	# (THE LIGHT OF ITS MOUTH in its fight, off: `--mawlight=1`: amalgam.gd MAW_LIGHT)
 	if _arg("mawlight") != "":
 		preload("res://scripts/amalgam.gd").MAW_LIGHT = _arg("mawlight") == "1"
+	# (THE WARPED WORDSMITH'S ENTRANCE, off till his yes: `--wsintro=1`: boss_cines/wsboss.gd)
+	if _arg("wsintro") != "":
+		load("res://scripts/boss_cines/wsboss.gd").WS_INTRO = _arg("wsintro") == "1"
 	if _arg("wayhomeopen") != "":
 		preload("res://scripts/quest_guard.gd").WAYHOME_OPEN = _arg("wayhomeopen") == "1"
 	if _arg("piecescome") != "":
@@ -1749,7 +1752,7 @@ func _ready() -> void:
 	if first == "" and _arg("only") == "breach":
 		first = "floor4"
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "wsintro", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
 	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live"]
 	var fresh := new_hero.duplicate()
@@ -5105,6 +5108,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "shards":
 		await preload("res://scripts/check_glows.gd").new().shards(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE WARPED WORDSMITH'S ENTRANCE, checked and filmed: check_ws_intro.gd)
+	if _arg("only") == "wsintro":
+		await preload("res://scripts/check_ws_intro.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "final":

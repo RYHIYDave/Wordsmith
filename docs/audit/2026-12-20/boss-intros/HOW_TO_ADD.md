@@ -182,6 +182,7 @@ by the key. `c` is the entrance: `c.m` the boss, `c.hero`, `c.t` its clock (belo
 | `wait` {at, clip, out, min_lead, sound, db, near, far} | he is at his work, or not to be seen, from the moment the floor is laid. `at`: the file's function (boss) -> {at, face}, or {} to open as ever | Headsman, Rat King |
 | `at_once` | the scene begins the moment his fight does, not as his work comes round | Cantor |
 | `meet` | no gate: his fight begins as the hero comes within so many tiles, on every floor out in the open | Queen, Crier, Censor |
+| `no_roar` | out on his ground he wakes without his roar as it begins | Moth |
 | `breath` | his first move no sooner than so many seconds after the scene | most |
 
 **The camera: `cam`, or the stage's own**
@@ -204,20 +205,21 @@ no key for it. It grows from the end nearest him, so leave room for its length a
 | `line` beats, or an `own` beat that calls `c.m.call_line` | his line said and shown; give the beat `says: true` |
 | `line_beside` | how far from his middle it begins, game pixels |
 | `line_at` | "beside": beside him before over him |
-| `no_line` | he never speaks (Censor) |
+| `no_line` | he never speaks (Censor, Moth) |
 | `c.m._say_kept` | set after `call_line`: a place of the scene's own for the line (Rat King, Drowned Eye) |
 
 **The hero**
 
-The life bar and the thumb's marks are put away, nothing hurts the hero and the other monsters stand aside, in every scene, by the stage
-(`HERO_BAR_OFF`, `scene_safe.gd`). There is no key for it.
+Nothing hurts the hero and the other monsters stand aside, in every scene, by the stage (`scene_safe.gd`). The life bar and the thumb's
+marks are put away in every scene by `HERO_BAR_OFF` (off; `--herobaroff=1`): film with it. There is no key for either.
 
 | key | what it does | an example |
 |---|---|---|
 | `walk` {to, until} | the hero walks to where the file's function (c) says, till then | most |
-| `looks` | the file's function (c): where the hero, held, looks, instead of at him | Cantor |
+| `looks` | the file's function (c): the point of the floor the hero, held, looks at, instead of at him | Cantor, Moth |
 | `throw` beats | the hero flung back, no harm done | Headsman |
 | `alone` | the Warlock's Bound Demon out of the picture | Queen, Fleshmancer |
+| `tails.pull` | a wind of the scene's own on the scarf, any way; put it back to nothing | Moth |
 | `hero.scene_wind` | a wind on the hero's scarf; put it back to 0 | Crier |
 | `hero_echo.gd` | a second hero, in the hero's own pictures, late | Cantor |
 
@@ -229,6 +231,7 @@ The life bar and the thumb's marks are put away, nothing hurts the hero and the 
 | `light` | a hole in the dark and a pool on the floor round him | Headsman, Crier |
 | meta `drawn_on` on the boss | his shadow lies where his pictures have him | Censor |
 | meta `cine_unseen` on the boss | nothing of him drawn: not there yet | Amalgamation |
+| `music.quiet(secs)` | the music alone let down, asked for again each frame; it comes back by itself | Moth |
 | `no_sound` {from, to} | every sound cut dead between those seconds, and always given back (its check: `--only=silence`) | Crier |
 
 **For the check only**
@@ -246,4 +249,8 @@ The life bar and the thumb's marks are put away, nothing hurts the hero and the 
 short so many seconds in, and nothing else (for a scene kept on the boss as the meta `<kind>_scene`); `--bossend=1` his fight to its end;
 `--eyepart=off,on,cut,retry` the Drowned Eye's parts; `--cls=`, `--companion=1`. Every scene is cut short once in a whole run.
 
-**The switches of all scenes**: `docs/audit/2026-12-23/entrances/ALL.md`. For a run: `--herobaroff=0`, `--lineonesize=0`.
+**The switches of all scenes**: `docs/audit/2026-12-23/entrances/ALL.md`. For a run: `--herobaroff=1`, `--lineonesize=0`.
+
+**A boss met some other way than by a gate or his ground**: what meets him calls `boss_cine.gd` `begin(boss, hero, main)` and the stage does the
+rest: the Drowned Eye (`act1/colossus.gd` tick), the Moth (`act3/tower.gd`, her pictures taken in while the screen is dark), the Warped
+Wordsmith (`final_arena.gd`; his check is `--only=wsintro`).

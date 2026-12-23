@@ -14,8 +14,8 @@ extends Node
 static var BOSS_INTROS := true
 ## HIS BAR AND HIS THUMB'S MARK PUT AWAY, in every entrance (the Unfinished's opening too): the life bar over the hero's head (hero.gd
 ## bar_off) while the black bars are on, as the monsters' are; the mark of the thumb on the screen, and the guide's ghost of a gesture
-## (touch.gd _draw_screen), while the scene holds him; the thumb itself is read as ever. The one way it is done: no scene has a key of its own for it. `--herobaroff=0` for a run without (main.gd).
-static var HERO_BAR_OFF := true
+## (touch.gd _draw_screen), while the scene holds him; the thumb itself is read as ever. The one way it is done: no scene has a key of its own for it. OFF: `--herobaroff=1` for a run (main.gd).
+static var HERO_BAR_OFF := false
 
 ## ONE SIZE FOR THE SPOKEN LINE on the glass, in every entrance, whatever its camera does (monster.gd say_big): as big as the game's own
 ## lines would be with the camera LINE_BIG times as close as in the fight (whole dots: 4 to one of the letters' own). `--lineonesize=0` for
