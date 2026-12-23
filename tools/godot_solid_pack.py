@@ -30,24 +30,53 @@ def raw(s, w):
 
 def sheet(P, W=2048):
     """Pieces laid on one sheet; (sheet, where each is)."""
-    order = sorted(range(len(P)), key=lambda i: -P[i].shape[0])
-    at, x, y, row = {}, 0, 0, 0
+    order = sorted(range(len(P)), key=lambda i: (-P[i].shape[0], -P[i].shape[1]))
+    # (each laid where it comes to lie highest: `sky`, how far down each column is taken)
+    at, sky = {}, np.zeros(W, dtype=np.int32)
     for i in order:
         h, w = P[i].shape
-        if x + w > W:
-            x, y, row = 0, y + row + 1, 0
-        at[i] = (x, y)
-        x += w + 1
-        row = max(row, h)
+        top = np.lib.stride_tricks.sliding_window_view(sky, w + 1 if w < W else w).max(axis=1)
+        x = int(top.argmin())
+        at[i] = (x, int(top[x]))
+        sky[x:x + w + 1] = top[x] + h + 1
+    y, row = int(sky.max()), 0
     s = np.zeros((y + row, W), dtype=np.uint8)
     for i, (a, b) in at.items():
         h, w = P[i].shape
         s[b:b + h, a:a + w] = P[i]
     return s, at
 
+def strips(P, info, wide=32):
+    """Each piece cut into upright strips, each as high as what is in it: half of what a wall's corner takes on the sheet is empty."""
+    Q, J = [], []
+    for a, (x, y, d) in zip(P, info):
+        for c in range(0, a.shape[1], wide):
+            q = a[:, c:c + wide]
+            rows, cols = np.nonzero(q.any(axis=1))[0], np.nonzero(q.any(axis=0))[0]
+            if len(rows):
+                Q.append(q[rows[0]:rows[-1] + 1, cols[0]:cols[-1] + 1])
+                J.append((x + c + int(cols[0]), y + int(rows[0]), d))
+    return Q, J
+
+def movers_in(P, info):
+    """What moves, its pictures put after those of what stands."""
+    movers = []
+    for h in H:
+        for m in h['movers']:
+            steps = []
+            for s in m['steps']:
+                pics = []
+                for p in s['pics']:
+                    P.append(raw(p['c'], p['w']))
+                    info.append((p['x'], p['y'], p['d']))
+                    pics.append(len(P) - 1)
+                steps.append({'stand': s['stand'], 'pics': pics})
+            movers.append({**{k: m[k] for k in ('kind', 'i', 'x', 'y')}, 'steps': steps})
+    return movers
+
 if name == 'deep':
     head = {'layings': json.loads(layings)}
-    for f in ('near', 'far'):
+    for f in [f for f in ('near', 'far', 'near2', 'far2') if f in H[0]]:
         a = np.zeros((768, 1536), dtype=np.uint8)
         for k in range(4):
             r = raw(H[k][f], 1536)
@@ -75,20 +104,17 @@ else:
             t[q > 0] = q[q > 0]
         P.append(a)
         info.append((x0, y0, L[0]['d']))
-    n = len(P)
-    movers = []
-    for h in H:
-        for m in h['movers']:
-            steps = []
-            for s in m['steps']:
-                pics = []
-                for p in s['pics']:
-                    P.append(raw(p['c'], p['w']))
-                    info.append((p['x'], p['y'], p['d']))
-                    pics.append(len(P) - 1)
-                steps.append({'stand': s['stand'], 'pics': pics})
-            movers.append({**{k: m[k] for k in ('kind', 'i', 'x', 'y')}, 'steps': steps})
-    s, at = sheet(P)
+    whole_P, whole_info = P, info
+    for wide in (0, 32, 24, 16):
+        # (too much for one sheet of 4096: cut smaller, no smaller than it must be)
+        P, info = strips(whole_P, whole_info, wide) if wide else (list(whole_P), list(whole_info))
+        n = len(P)
+        movers = movers_in(P, info)
+        if sum(a.shape[0] * (a.shape[1] + 1) for a in P) > 2048 * 4096:
+            continue
+        s, at = sheet(P)
+        if s.shape[0] <= 4096:
+            break
     if s.shape[0] > 4096:
         sys.exit(f'{name}: the sheet of what stands is {s.shape[0]} high')
     where = lambda i: [at[i][0], at[i][1], P[i].shape[1], P[i].shape[0], info[i][0], info[i][1], round(info[i][2], 3)]

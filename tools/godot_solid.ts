@@ -45,12 +45,12 @@ if (args[1] === 'hand') {
   if (name === 'deep') {
     A.colours([], [], (c) => c);
     place.lay(place.layings[0]);
-    for (const far of [false, true]) {
-      D.layDeep(place.deep, far, A.rowOf(place.mist));
+    for (const two of place.deep2 ? [false, true] : [false]) for (const far of [false, true]) {
+      D.layDeep(two ? place.deep2! : place.deep, far, A.rowOf(two ? place.mist2! : place.mist));
       const a = new Uint8Array(D.PW * D.PH / HANDS);
       let r = 0;
       for (let y = 0; y < D.PH; y++) if ((y >> 3) % HANDS === k) { for (let x = 0; x < D.PW; x++) a[r * D.PW + x] = D.deepDot(x, y); r++; }
-      out[far ? 'far' : 'near'] = Buffer.from(a).toString('base64');
+      out[(far ? 'far' : 'near') + (two ? '2' : '')] = Buffer.from(a).toString('base64');
     }
     out.night = A.NIGHT; out.day = A.DAY;
   } else {
@@ -78,8 +78,8 @@ if (args[1] === 'hand') {
         if (m.well) {
           const w = m.well;
           A.withWell(w, () => { const [x0, y0, x1, y1] = onScreen([w.x0, w.y0, 0, w.x1, w.y1, 0]); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const o = A.look(x, y, true); if (o.c) c.put(1, 0, x, y, o.c); } });
-        } else A.withThings(things!, () => {
-          for (const t of things!) { const [x0, y0, x1, y1] = onScreen(t.box); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const o = A.look(x, y, false); if (o.c) c.put(1, t.d ?? 0, x, y, o.c); } }
+        } else if (things) A.withThings(things, () => {
+          for (const t of things!) { const [x0, y0, x1, y1] = onScreen(t.box); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const o = A.look(x, y, false); if (o.c) c.put(o.id, o.d, x, y, o.c); } }
         });
         return { stand: !!things?.[0].stand, pics: told(c.out()) };
       });

@@ -2422,6 +2422,7 @@ func _armed() -> void:
 
 ## THE KING'S TOMB ANEW (prison_anew.gd ON, off; `--prisonanew=1`): floor 1's new place while he is on it; null anywhere else.
 const PrisonAnew := preload("res://scripts/prison_anew.gd")
+const LairAnew := preload("res://scripts/lair_anew.gd")
 var prison_anew = null
 
 
@@ -2583,8 +2584,10 @@ func _build(where: String, arrive: String) -> void:
 		look.flat_layer = look_flats
 		look.stands = stands
 		# (THE KING'S TOMB ANEW, prison_anew.gd, off: floor 1 made solid under one moon stands in for its look)
-		if PrisonAnew.here(where, look.place):
-			prison_anew = PrisonAnew.new()
+		# (and floor 5, the mine that becomes his temple: lair_anew.gd, the same switch)
+		var anew = PrisonAnew if PrisonAnew.here(where, look.place) else LairAnew if LairAnew.here(where, look.place) else null
+		if anew != null:
+			prison_anew = anew.new()
 			prison_anew.main = self
 			prison_anew.hero = hero
 			prison_anew.stands = stands
@@ -6143,6 +6146,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (A WALL CUT AWAY SHOWS WHAT IS BEHIND IT: check_cutaway.gd, its pictures, with --cutawayclean=0 or 1)
+	if _arg("only") == "lair":
+		await load("res://scripts/check_lair.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "prison":
 		await load("res://scripts/check_prison.gd").new().run(self, hero, dir)
 		get_tree().quit()

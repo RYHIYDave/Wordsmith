@@ -6,8 +6,12 @@ import type { Layout } from '../src/art/solid/world';
 import { MIST, layTomb } from '../src/art/king_tomb';
 import type { Laid, Thing } from '../src/art/king_tomb';
 import { TOMB_DEEP } from '../src/art/king_tomb_deep';
+import * as LAIR from '../src/art/lair_mine';
+import type { Mover as LairMover } from '../src/art/lair_mine';
+import { PIT_DEEP, TEMPLE_DEEP } from '../src/art/lair_mine_deep';
 
-export type Place = { out: string; layings: string[]; lay: (name: string) => Laid; deep: Deep; mist: number };
+/** `deep2`, `mist2`: what lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
+export type Place = { out: string; layings: string[]; lay: (name: string) => { movers: (Laid['movers'][number] | LairMover)[]; more: Record<string, unknown> }; deep: Deep; mist: number; deep2?: Deep; mist2?: number };
 export const read = (f: string): any => JSON.parse(fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : gunzipSync(fs.readFileSync(f + '.gz')).toString());
 /** What a floor of today has in it, by its own files: its map, and what stands where (its look's items). */
 export function today(name: string): { layout: Layout; things: Thing[]; arches: { alongX: boolean; a: number; p: number }[]; gate: any } {
@@ -33,5 +37,10 @@ export const PLACES: Record<string, Place> = {
       const t = today(name), ys = t.gate.tiles.map((q: number[]) => q[1]);
       return layTomb({ name, layout: t.layout, things: t.things, arches: t.arches, up: { x: t.gate.up.x, y0: Math.min(...ys), y1: Math.max(...ys) + 1 } });
     },
+  },
+  // (floor 5, the mine that becomes his temple: what stands on it by name, tools/floor5_things.ts)
+  lair: {
+    out: 'godot/assets/lair_anew', layings: ['floor5v4', 'floor5v4_n1', 'floor5v4_n2', 'floor5v4_n3'], deep: PIT_DEEP, mist: LAIR.MIST, deep2: TEMPLE_DEEP, mist2: LAIR.MIST2,
+    lay: (name) => LAIR.layLair(read(`godot/assets/${name}/layout.json`) as Layout, read(`tools/floor5_things/${name}.json`)),
   },
 };

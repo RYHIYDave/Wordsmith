@@ -1,0 +1,387 @@
+## FLOOR 5 ANEW: THE MINE THAT BECOMES HIS TEMPLE (src/art/lair_mine.ts made it; solid_place.gd draws it: read its head). Behind the prison's one
+## switch, PRISON_ANEW, off (`--prisonanew=1`). What only this place has:
+##   THE LANTERNS swing on their hooks, each in its own time, and whoever stands near one throws his shadow away from it: as it swings the shadow
+##     swings. In the temple the braziers and the rift's cracks throw it the same way.
+##   THE RIFT BREATHES: what burns in the cracks and all it lights goes brighter and dimmer, all together, as if something slept under the floor
+##     (a few rows of the colours are changed, nothing is drawn for it). While a blow is on its way near him it holds its breath, so that a
+##     warning on the ground is the brightest thing there.
+##   THE POLISHED STONE mirrors him and whoever fights there.
+##   TWO DEEPS: under the mine the open pit, under the temple the rows of the bowed; the one goes over into the other as he crosses the threshold.
+extends "res://scripts/solid_place.gd"
+
+const HERE := "res://assets/lair_anew/"
+const Prison := preload("res://scripts/prison_anew.gd")
+const REACH := 6.5
+
+var _part := PackedByteArray()
+var _part_w := 1
+var _rows := {}
+var _night: Image
+var _now: Image
+var _breath := 0.6
+var _hush := 0.0
+var _deep2: Array = []
+var _in_temple := 0.0
+var _temple_door := -1
+var _way: Node2D
+var _warp := -9.0
+var _hung: Array = []   # the lanterns: [place, height, node, own time]
+var _light_at := {}     # what gives light, by cells of eight tiles: [place, height, strength, sort, own time]
+
+
+static func here(where: String, name: String) -> bool:
+	return Prison.ON and where == "floor5" and made(HERE, name)
+
+
+func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
+	dir = HERE
+	in_shade = Color(0.92, 0.9, 1.02)
+	day_shade = in_shade
+	deep_far = [0.5, Vector2(300, 40)]
+	deep_near = [0.24, Vector2(-289, -96)]
+	super(place, back, floor_layer)
+	var more: Dictionary = head["more"]
+	_part_w = int(more["part"]["w"])
+	var runs: Array = more["part"]["runs"]
+	for i in range(0, runs.size(), 2):
+		var n := PackedByteArray()
+		n.resize(int(runs[i + 1]))
+		n.fill(int(runs[i]))
+		_part.append_array(n)
+	var sh: Array = _open(dir + "shared.solid")
+	for f in ["far2", "near2"]:
+		var s: Polygon2D = _deep[0].duplicate()
+		s.texture = ImageTexture.create_from_image(_numbers(dir + "shared.solid", sh[1], sh[0][f]["at"]))
+		s.material = _mat(DEEP)
+		place.add_child(s)
+		place.move_child(s, _deep[1].get_index() + 1 + _deep2.size())
+		_deep2.append(s)
+	_in_temple = 1.0 if hero != null and part_at(hero.world) == 2 else 0.0
+	_temple_door = -1
+	for i in main.map.doors.size():
+		if str(main.map.doors[i]["kind"]) == "templedoor":
+			_temple_door = i
+	_way = Node2D.new()
+	_way.position = Iso.to_screen(float(main.map.waypoint["x"]), float(main.map.waypoint["y"])) if main.map.get("waypoint") is Dictionary else Vector2.INF
+	_way.draw.connect(_draw_way)
+	_flat.add_child(_way)
+	# (the rows that breathe)
+	_rows = more["breathes"]
+	_night = _tones.get_image()
+	_now = _night.duplicate()
+
+
+## 1 the mine, 2 the temple.
+func part_at(w: Vector2) -> int:
+	var i := int(w.y) * _part_w + int(w.x)
+	return _part[i] if i >= 0 and i < _part.size() else 1
+
+
+func _process(dt: float) -> void:
+	super(dt)
+	if hero == null or not is_instance_valid(hero) or _part.is_empty():
+		return
+	_in_temple = move_toward(_in_temple, 1.0 if part_at(hero.world) == 2 else 0.0, dt / 0.7)
+	for i in 2:
+		_deep[i].material.set_shader_parameter("shown", 1.0 if _in_temple < 1.0 else 0.0)
+		_deep2[i].visible = _in_temple > 0.0
+		_deep2[i].position = _deep[i].position
+		_deep2[i].material.set_shader_parameter("slid", _deep[i].material.get_shader_parameter("slid"))
+		_deep2[i].material.set_shader_parameter("shown", _in_temple)
+	_breathe(dt)
+	var mid := _mid()
+	for l in _hung:
+		var on: bool = absf(l[4].x - mid.x) < 700.0 and absf(l[4].y - mid.y) < 420.0
+		l[2].visible = on
+		if on:
+			l[2].rotation = snappedf(_swing(l[3]) * 0.2, 0.02)
+	if _way.position != Vector2.INF and _way.position.distance_squared_to(mid) < 640000.0:
+		_way.queue_redraw()
+	_mats_wet()
+
+
+## How far a lantern has swung, -1 to 1: a long slow swing that dies and is taken up again by the draught.
+func _swing(own: float) -> float:
+	return sin(_t * 1.9 + own * 40.0) * (0.55 + 0.45 * sin(_t * 0.31 + own * 17.0))
+
+
+# --- the temple's door, the waypoint ---
+
+func look_data() -> Dictionary:
+	var d: Dictionary = super()
+	# (its traps are here, so the floor's traps are laid: traps.gd)
+	d["traps"] = {"steps": 6, "spots": [], "spikes": []}
+	# (and its waypoint: waypoint.gd)
+	if main != null and main.map != null and main.map.waypoint is Dictionary:
+		d["waypoint"] = {"wx": float(main.map.waypoint["x"]), "wy": float(main.map.waypoint["y"])}
+	return d
+
+
+## Spikes: as they are about to come their points show and tremble; then up through the grid. A plate: up, or trodden down.
+func show_trap(i: int, beat: String, k: float, pressed: bool) -> void:
+	if beat == "":
+		_show("trap%d" % i, 1 if pressed else 0)
+	elif beat == "up":
+		_show("trap%d" % i, clampi(ceili(k * 6.0), 0, 6))
+	else:
+		_show("trap%d" % i, (2 if int(_t * 14.0) % 2 == 0 else 1) if beat == "warn" else 0)
+
+
+## Its unlocking (temple.gd): the first chain falls, the second, then the leaves slide apart into the front.
+func show_variant(name: String, k: float) -> void:
+	if name == "shaft":
+		# (the cage comes down the shaft: slow at the last)
+		_show("shaft0", 1 + roundi(12.0 * sqrt(clampf(k, 0.0, 1.0))) if k > 0.0 else 0)
+		return
+	if name != "temple":
+		return
+	var t := k * 4.5
+	_show("chain0", 1 if t > 0.5 else 0)
+	_show("chain1", 1 if t > 1.6 else 0)
+	show_door(_temple_door, clampf((t - 2.9) / 1.6, 0.0, 1.0))
+
+
+func has_variant(name: String) -> bool:
+	return name in ["temple", "shaft"]
+
+
+## A warp on the waypoint: a column of the friend's light.
+func play_variant(name: String, from := 0.0, _loop := false) -> void:
+	if name in ["warp", "onwarp"]:
+		_warp = _t - from
+
+
+## What is alive in the waypoint's stone: a ring, eight marks in it, and light that goes up.
+func _draw_way() -> void:
+	if _way.position == Vector2.INF:
+		return
+	var up := Vector2(0, -0.2 * ZPX)
+	var a := 0.7 + 0.3 * sin(_t * 2.2)
+	for i in 72:
+		var u := TAU * i / 72.0
+		var c := Color(0.42, 0.95, 1.0, a) if i % 9 < 7 else Color(0.85, 1.0, 1.0, a)
+		_way.draw_rect(Rect2((up + Vector2(cos(u) * 28.0, sin(u) * 14.0)).snapped(Vector2(2, 2)) - Vector2(1, 1), Vector2(4, 2)), c)
+	for i in 8:
+		var u := TAU * (i + 0.5) / 8.0
+		for r in range(8, 22, 3):
+			_way.draw_rect(Rect2((up + Vector2(cos(u) * r, sin(u) * r * 0.5)).snapped(Vector2(2, 2)), Vector2(2, 2)), Color(0.25, 0.75, 0.86, a))
+	for i in 9:
+		var r := _rand(i, 77)
+		var u := fposmod(_t * (0.25 + 0.2 * r) + r * 5.0, 1.0)
+		_way.draw_rect(Rect2((up + Vector2(cos(r * 40.0) * 26.0, sin(r * 40.0) * 13.0 - u * 58.0)).round(), Vector2(2, 2 if r < 0.5 else 4)), Color(0.55, 0.97, 1.0, (1.0 - u) * 0.9))
+
+
+# --- the rift ---
+
+func _breathe(dt: float) -> void:
+	var held := false
+	if monsters != null and _in_temple > 0.0:
+		for m in monsters.list:
+			if is_instance_valid(m) and not m.dead and m.state in ["windup", "charge"] and m.world.distance_squared_to(hero.world) < 90.0:
+				held = true
+				break
+	_hush = move_toward(_hush, 1.0 if held else 0.0, dt / 0.25)
+	var b := (0.5 + 0.5 * sin(_t * 1.05)) * 0.8 + 0.2 * (0.5 + 0.5 * sin(_t * 2.6 + 1.0))
+	b = snappedf(lerpf(b, 0.25, _hush), 0.04)
+	if is_equal_approx(b, _breath):
+		return
+	_breath = b
+	var k := 0.9 + 0.2 * b
+	for r in [_rows["rift"]] + _rows["glow"]:
+		for i in 9:
+			var c := _night.get_pixel(int(r) + i, 0)
+			# (dimmer it goes to violet, not to grey)
+			_now.set_pixel(int(r) + i, 0, Color(minf(1.0, c.r * k), minf(1.0, c.g * k * k), minf(1.0, c.b * lerpf(k, 1.0, 0.35))))
+	(_tones as ImageTexture).update(_now)
+
+
+# --- the light on whoever moves ---
+
+func _lights_near(w: Vector2) -> Array:
+	var c := Vector2i((w / 8.0).floor())
+	if not _light_at.has(c):
+		var out: Array = []
+		for l in head["lamps"]:
+			var p := Vector2(l[0], l[1])
+			if p.distance_to((Vector2(c) + Vector2(0.5, 0.5)) * 8.0) < 16.0:
+				out.append([p, float(l[2]), float(l[3]), int(l[4]) if l.size() > 4 else 0, _rand(int(p.x * 7.0), int(p.y * 7.0))])
+		_light_at[c] = out
+	return _light_at[c]
+
+
+func _light_one(m, dt: float, seen: Dictionary) -> void:
+	var spr: Sprite2D = m._sprite
+	if spr == null or not spr.visible or spr.texture == null:
+		return
+	var id: int = m.get_instance_id()
+	seen[id] = true
+	var here := at_floor(m.world)
+	var pink := here.r > 0.5
+	# (warm by a lantern, pink over a crack, else the dark of the place)
+	# (his own stand dark on dark stone: in the temple they have more light on them than the floor)
+	var want: Color = in_shade.lerp(Color(1.2, 1.13, 1.24), 1.0 if part_at(m.world) == 2 else 0.0) + (Color(0.34, -0.02, 0.2, 0.0) if pink else Color(0.36, 0.2, -0.16, 0.0)) * here.g
+	var now: Color = _lit.get(id, want)
+	now = now.lerp(want, minf(1.0, dt * 10.0))
+	_lit[id] = now
+	spr.modulate = Color(now.r, now.g, now.b, spr.modulate.a)
+	if not _shades.has(id):
+		var two: Array = []
+		for i in 2:
+			var s := Sprite2D.new()
+			_cast.add_child(s)
+			two.append(s)
+		_shades[id] = two
+	# (the lamp that is strongest on him)
+	var best := 0.0
+	var from := Vector2.ZERO
+	var high := 1.5
+	for l in _lights_near(m.world):
+		var p: Vector2 = l[0]
+		if l[3] == 1:
+			p += Vector2(0.35, -0.35) * _swing(l[4])
+		var d := p.distance_to(m.world)
+		var k: float = l[2] / (1.0 + d * d / 7.0) * clampf((REACH + 1.5 - d) / 2.0, 0.0, 1.0)
+		if k > best:
+			best = k
+			from = p
+			high = l[1]
+	var lift: float = main.map.lift_at(m.world.x, m.world.y) if main != null and main.map != null else 0.0
+	var foot := Iso.to_screen(m.world.x, m.world.y) - Vector2(0, lift)
+	var home: Transform2D = Transform2D(0.0, -foot) * (_cast.global_transform.affine_inverse() * spr.global_transform)
+	for i in 2:
+		var s: Sprite2D = _shades[id][i]
+		s.visible = spr.modulate.a > 0.5 and (here.b > 0.5 or at_floor(m.world + Vector2(1.2, 1.2)).b > 0.5 if i == 0 else best > 0.12)
+		if not s.visible:
+			continue
+		s.material = _cast_mat(spr, i == 0)
+		s.texture = spr.texture
+		s.region_enabled = spr.region_enabled
+		s.region_rect = spr.region_rect
+		s.hframes = spr.hframes
+		s.vframes = spr.vframes
+		s.frame = spr.frame
+		s.offset = spr.offset
+		s.centered = spr.centered
+		s.flip_h = spr.flip_h
+		if i == 0:
+			s.self_modulate = Color(lift / 100.0, 1, 1)
+			s.transform = _laid(foot, true) * home
+			continue
+		# (away from the lamp: long where it hangs low or far)
+		var away: Vector2 = m.world - from
+		var d := maxf(0.4, away.length())
+		var long := clampf(d / maxf(0.5, high - 0.7), 0.35, 1.9)
+		var to := Iso.to_screen(away.x / d * long, away.y / d * long) / ZPX
+		var side := Iso.to_screen(-away.y / d, away.x / d).normalized() * 0.55
+		if side.x < 0.0:
+			side = -side
+		s.self_modulate = Color(lift / 100.0, clampf(best * 1.1, 0.0, 0.72), 1)
+		s.transform = Transform2D(side, -to, foot) * home
+
+
+func _cast_of(sort: int, pal, water: bool) -> ShaderMaterial:
+	var m := super(sort, pal, water)
+	if not m.has_meta("lair"):
+		m.set_meta("lair", true)
+		m.set_shader_parameter("every", 1.0)
+		m.set_shader_parameter("shade", Vector3(0.09, 0.07, 0.17))
+	return m
+
+
+func _mats_wet() -> void:
+	var t := _in_temple
+	for k in _cast_mats:
+		if k.ends_with("w"):
+			_cast_mats[k].set_shader_parameter("wet_by", Vector3(0.45, 0.6, 0.72).lerp(Vector3(0.62, 0.5, 0.72), t))
+			_cast_mats[k].set_shader_parameter("wet_and", Vector3(0.02, 0.05, 0.08).lerp(Vector3(0.05, 0.02, 0.09), t))
+
+
+## (a chest and a keg stand in many lights here: the soft dark under them is enough)
+func _prop_shadow(_m: Dictionary) -> void:
+	pass
+
+
+# --- what burns ---
+
+func _make_flames() -> void:
+	var all: Array = head["lamps"]
+	head["lamps"] = all.filter(func(l): return l.size() < 5)
+	super()
+	head["lamps"] = all
+	var tex := _lantern()
+	for l in all:
+		if l.size() < 5 or int(l[4]) != 1:
+			continue
+		var at := Iso.to_screen(l[0], l[1]) - Vector2(0, float(l[2]) * ZPX)
+		# (it turns about its hook, 14 dots over its flame)
+		var s := Sprite2D.new()
+		s.texture = tex
+		s.centered = false
+		s.offset = Vector2(-8, 0)
+		var hook := (at - Vector2(0, 17)).round()
+		var y := (float(l[0]) + float(l[1]) + 0.2) * Iso.HH
+		var n := Node2D.new()
+		n.position = Vector2(hook.x, y)
+		n.set_meta("anew", true)
+		s.position = Vector2(0, hook.y - y)
+		n.add_child(s)
+		stands.add_child(n)
+		_hung.append([Vector2(l[0], l[1]), float(l[2]), s, _rand(int(float(l[0]) * 7.0), int(float(l[1]) * 7.0)), hook])
+
+
+## A miner's lantern, sixteen dots by twenty-six: ring, cap, four wires, the flame behind them.
+static func _lantern() -> Texture2D:
+	var i := Image.create(16, 27, false, Image.FORMAT_RGBA8)
+	var dark := Color("#1c1626")
+	var iron := Color("#5a4a4c")
+	for q in [[7, 0, 2, 5, iron], [5, 4, 6, 2, dark], [3, 6, 10, 3, iron], [2, 8, 12, 2, dark], [3, 10, 10, 11, Color("#f0a040")], [4, 11, 8, 9, Color("#ffd070")], [5, 13, 6, 6, Color("#fff4cc")], [6, 14, 4, 4, Color("#ffffff")], [3, 10, 1, 11, dark], [12, 10, 1, 11, dark], [7, 10, 1, 3, iron], [7, 19, 1, 2, iron], [2, 21, 12, 2, dark], [3, 23, 10, 3, iron], [3, 25, 10, 1, dark]]:
+		i.fill_rect(Rect2i(q[0], q[1], q[2], q[3]), q[4])
+	return ImageTexture.create_from_image(i)
+
+
+# --- what falls and what rises ---
+
+## In the mine water drips from the dark, and dust hangs round the lanterns; in the temple flakes of light go up out of the cracks.
+func _draw_air() -> void:
+	var here := Vector2i((hero.world / 8.0).floor())
+	var u0 := (_t - _warp) / 0.6
+	if u0 >= 0.0 and u0 < 1.0 and _way != null and _way.position != Vector2.INF:
+		for c in [[26.0, Color(0.2, 0.7, 0.85, 0.5)], [16.0, Color(0.45, 0.95, 1.0, 0.75)], [7.0, Color(0.95, 1.0, 1.0, 0.95)]]:
+			var w: float = roundf(c[0] * (1.0 - u0) / 2.0) * 2.0
+			if w > 0.0:
+				_air.draw_rect(Rect2(_way.position - Vector2(w, 230.0), Vector2(w * 2.0, 224.0)), c[1])
+	var mid := _mid()
+	for cy in range(here.y - 2, here.y + 3):
+		for cx in range(here.x - 2, here.x + 3):
+			for q in 26:
+				var s := cx * 7919 + cy * 104729 + q
+				var w := Vector2(cx + _rand(s, 1), cy + _rand(s, 2)) * 8.0
+				var at := Iso.to_screen(w.x, w.y)
+				if absf(at.x - mid.x) > 680.0 or absf(at.y - mid.y) > 480.0:
+					continue
+				var f := at_floor(w)
+				var r := _rand(s, 3)
+				if part_at(w) == 2:
+					if f.r > 0.5 and f.g > 0.35:
+						var u := fposmod(_t * (0.1 + 0.12 * r) + r * 9.0, 1.0)
+						var a := (1.0 - u) * minf(1.0, u * 6.0) * (0.5 + 0.5 * _breath)
+						_air.draw_rect(Rect2((at + Vector2(sin(u * 7.0 + r * 30.0) * 7.0, -u * 120.0)).round(), Vector2(2, 2 if r > 0.4 else 4)), Color(1.0, 0.62, 0.78, a))
+				elif q < 2 and main.map.walk[int(w.y) * main.map.w + int(w.x)] == 1:
+					var z := fposmod(_t * 0.55 + r * 9.0, 1.7) * 5.0
+					if z < 4.2:
+						_air.draw_rect(Rect2((at - Vector2(0, (4.2 - z) * ZPX)).round(), Vector2(2, 9)), Color(0.75, 0.86, 0.9, 0.75))
+					elif z < 5.0:
+						var e := (z - 4.2) / 0.8
+						_air.draw_rect(Rect2((at + Vector2(-2.0 - 5.0 * e, -4.0 * e)).round(), Vector2(2, 2)), Color(0.75, 0.86, 0.9, 1.0 - e))
+						_air.draw_rect(Rect2((at + Vector2(1.0 + 5.0 * e, -5.0 * e)).round(), Vector2(2, 2)), Color(0.75, 0.86, 0.9, 1.0 - e))
+				elif f.g > 0.3 and q > 1 and q < 14:
+					var u := _t * (0.15 + 0.2 * r) + r * 60.0
+					_air.draw_rect(Rect2((at + Vector2(cos(u) * 12.0, sin(u) * 6.0 - 20.0 - 60.0 * _rand(s, 4))).round(), Vector2(2, 2)), Color(1.0, 0.86, 0.56, (0.1 + 0.5 * maxf(0.0, sin(u * 3.0))) * f.g))
+	var left: Array = []
+	for b in _bits:
+		var u: float = _t - b[2]
+		if u < b[3]:
+			left.append(b)
+			var s: float = b[4] * (1.0 + 1.5 * u / b[3])
+			_air.draw_rect(Rect2(((b[0] + b[1] * u + Vector2(0, 90.0 * u * u) - Vector2(s, s) / 2.0) / 2.0).round() * 2.0, Vector2(s, s).snapped(Vector2(2, 2))), Color(b[5], b[5].a * (1.0 - u / b[3])))
+	_bits = left

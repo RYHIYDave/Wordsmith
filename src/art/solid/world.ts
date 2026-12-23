@@ -17,7 +17,10 @@ export const K = ZPX / 32; // x and y gained for each unit of height along the e
 export const AX = 1.25, AY = -0.52;
 const LL = Math.hypot(AX, AY, 1);
 export const LX = -AX / LL, LY = -AY / LL, LZ = 1 / LL; // toward it
-export const TOP = 5.3, FOOT = -5.2;
+/** The highest anything reaches (`reach`: a place with greater things says so before it is laid). */
+export let TOP = 5.3;
+export const FOOT = -5.2;
+export const reach = (top: number): void => { TOP = top; };
 /** How high a level of raised ground stands (the game's own: floor_map.gd LEDGE_H, 24 dots). */
 export const RAISE = 24 / ZPX;
 const NN = Math.sqrt(2 * K * K + 1), EX = -K / NN, EY = -K / NN, EZ = -1 / NN;
@@ -59,6 +62,9 @@ export type Skin = {
   stone: (x: number, y: number, z: number, u: number, nx: number, ny: number, nz: number, what: number) => void;
   worked: number[];
   other: (m: number, x: number, y: number, z: number, nz: number) => void;
+  /** What of a near wall is below the floor, and a near wall with no floor close enough behind it to hide anybody, lie in the ground's picture,
+   *  so that what stands stays small. */
+  footLies?: boolean;
   /** RAW ROCK in place of dressed stone: how far wall tile (i, j) is broken back at a place (0 to 0.6), `top` how far its head is; below 0: a wall as built. */
   rough?: (i: number, j: number, x: number, y: number, z: number, top: boolean) => number;
   /** Rings on the water. */
@@ -75,7 +81,7 @@ export type Opening = { x0: number; y0: number; x1: number; y1: number; f: (x: n
 
 export let W = 0, H = 0;
 let kind: Uint8Array, cut: Uint8Array, raised: Uint8Array, stair: Uint8Array;
-let wh: Float32Array, tall: Uint8Array;
+let wh: Float32Array, tall: Uint8Array, alone: Uint8Array;
 let well: { x0: number; y0: number; x1: number; y1: number; down: 'x' | 'y'; deep: number } | null = null;
 let objs: Obj[] = [], carves: Carve[] = [], lamps: Lamp[] = [], openings: Opening[] = [];
 let veins: Vein[] = [], vcells: Vein[][] = [];
@@ -96,7 +102,7 @@ export function begin(L: Layout, sk: Skin, low = 2, fallen: (i: number, j: numbe
   W = L.w + 12; H = L.h + 12;
   const wide = (a: number[]): Uint8Array => { const o = new Uint8Array(W * H); for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) o[j * W + i] = a[j * L.w + i]; return o; };
   kind = wide(L.tiles); cut = wide(L.cut); raised = wide(L.height); stair = wide(L.stair);
-  wh = new Float32Array(W * H); tall = new Uint8Array(W * H);
+  wh = new Float32Array(W * H); tall = new Uint8Array(W * H); alone = new Uint8Array(W * H);
   objs = []; carves = []; lamps = []; openings = []; veins = [];
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const c = j * W + i;
@@ -105,6 +111,7 @@ export function begin(L: Layout, sk: Skin, low = 2, fallen: (i: number, j: numbe
     for (; k <= 6; k++) if (isFloor(i - k, j - k) || isFloor(i - k, j - k + 1) || isFloor(i - k + 1, j - k)) break;
     const h = k >= 6 ? 3.9 : k >= 5 ? 3.1 : low;
     tall[c] = h > low ? 1 : 0;
+    alone[c] = sk.footLies && k >= 4 ? 1 : 0;
     wh[c] = h > low ? h + (Math.floor(noise(i * 0.55, j * 0.55, 5) * 3) - 1) * 0.42 : h;
     if (h <= low && (isFloor(i - 1, j) || isFloor(i, j - 1))) {
       let open = true;
@@ -272,14 +279,14 @@ function near(x: number, y: number, z: number, ground: boolean): number {
     let dw = 9, tw = -1;
     for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
       const c = here + b * W + a, h = wh[c];
-      if (h === 0 || (ground && !tall[c])) continue;
+      if (h === 0 || (ground && !tall[c] && !alone[c])) continue;
       const p = part(i + a, j + b, x, y, true);
       let e = mx(p, z - h);
-      if (h < 1.9) e = brokenWall(i + a, j + b, x, y, z, p, h);
+      if (h < 1.9) e = skin.rough && skin.rough(i + a, j + b, x, y, z, false) >= 0 ? mx(p, z - h - 0.3) : brokenWall(i + a, j + b, x, y, z, p, h);
       else if (!tall[c]) e = mn(e, mx(p - 0.05, ab(z - h + 0.07) - 0.07));
       if (e < dw) { dw = e; tw = c; }
     }
-    if (skin.rough && dw < 0.95 && wh[tw] >= 1.9) dw = roughWall(tw, x, y, z, dw);
+    if (skin.rough && dw < 0.95) dw = roughWall(tw, x, y, z, dw);
     if (dw < 0.7) for (const c of ccells[here]) { const e = -c.f(x, y, z); if (e > dw) dw = e; }
     if (dw < d) { d = dw; hitWhat = 2; hitTile = tw; }
   }
@@ -305,12 +312,12 @@ function roughWall(tw: number, x: number, y: number, z: number, dw: number): num
     for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
       const c = (j + b) * W + i + a;
       let e = mx(ab(x - i - a - 0.5), ab(y - j - b - 0.5)) - 0.5;
-      if (wh[c] && !cut[c]) continue;
-      if (wh[c]) { const o = part(i + a, j + b, x, y, true); e = o > 0 ? e : mx(e, -o); }
+      if (wh[c] > z && !cut[c]) continue;
+      if (wh[c] > z) { const o = part(i + a, j + b, x, y, true); e = o > 0 ? e : mx(e, -o); }
       if (-e > q) q = -e;
     }
   }
-  return mx(q + back, z - wh[tw] + skin.rough!(ti, tj, x, y, z, true)) * 0.72;
+  return mx(q + back, z - (wh[tw] < 1.9 ? wh[tw] + 0.45 : wh[tw]) + skin.rough!(ti, tj, x, y, z, true)) * 0.72;
 }
 /** A wall that has fallen: what is left of its courses, block by block. */
 function brokenWall(i: number, j: number, x: number, y: number, z: number, p: number, h: number): number {
@@ -357,7 +364,7 @@ export function look(sx: number, sy: number, ground: boolean): Dot {
   const what = hitWhat, o = hit, tile = hitTile;
   if (only && !(what === 3 && only.has(o!.id))) return out;
   if (well && !(what === 1 && px > well.x0 - 0.02 && px < well.x1 + 0.02 && py > well.y0 - 0.02 && py < well.y1 + 0.02 && pz < -0.01)) return out;
-  out.stand = what === 3 ? o!.stand : what === 2 ? !tall[tile] : false;
+  out.stand = what === 3 ? o!.stand : what === 2 ? !tall[tile] && !alone[tile] && !(skin.footLies && pz < 0) : false;
   out.id = what === 3 ? o!.id : tile + 1;
   out.d = what === 3 ? o!.d : (tile % W) + Math.floor(tile / W) + 1;
   out.c = shade(px, py, pz, what, o, ground, sx, sy, false);
@@ -493,7 +500,7 @@ export function blocks(B: number): [number, number][] {
     const c = j * W + i;
     if (!kind[c] && !cut[c]) continue;
     const X = (i - j) * 32, Y = (i + j) * 16;
-    for (let y = Y - 210; y <= Y + 32 + 205 + 100; y += 100) for (const x of [X - 32, X + 32]) s.add(`${Math.floor(x / B)},${Math.floor(y / B)}`);
+    for (let y = Y - Math.ceil(TOP * ZPX) - 2; y <= Y + 32 + 205 + 100; y += 100) for (const x of [X - 32, X + 32]) s.add(`${Math.floor(x / B)},${Math.floor(y / B)}`);
   }
   return [...s].map((q) => q.split(',').map(Number) as [number, number]).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
 }
