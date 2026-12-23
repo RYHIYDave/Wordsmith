@@ -47,6 +47,7 @@ func run(main, hero, d: String) -> void:
 	await B._onto(12)
 	# (Power, not Flame: he is to be seen in his own colours)
 	h.loadout.front[0] = ["power"]
+	h.loadout.front[1] = ["power"]
 	M.loot.derive()
 	var boss = B._boss("ratking")
 	M.trial = 1
@@ -126,6 +127,7 @@ func _fights(boss) -> void:
 	var far := 0.0
 	var off_at := 2.0
 	var off_for := 0.0
+	var twice := false
 	while is_instance_valid(boss) and not boss.dead and t < 150.0:
 		await M.get_tree().process_frame
 		var dt: float = M.get_process_delta_time()
@@ -139,6 +141,7 @@ func _fights(boss) -> void:
 			seen[id] = int(seen.get(id, 0)) + 1
 			print("RKKING %5.1f %s%s (his life %d%%, the hero %.1f from the middle)" % [t, id, " AGAIN" if boss.h2._again else "", roundi(100.0 * boss.life / boss.max_life), h.world.distance_to(HOME)])
 			_act_danger(boss, act, t, dangers, warned)
+			twice = twice or (id == "bite" and boss.h2._again)
 		prev = act
 		for b in h.blow_log:
 			if not b.get("dodged", false) and not b.get("blocked", false) and b.get("bo", false):
@@ -186,7 +189,7 @@ func _fights(boss) -> void:
 		var rem: float = boss.h2._open if act == null else 9.0
 		if _id_of(boss, act) == "ratking:bite" and float(act["t"]) > float(RK.BITE9["hit"]) + 0.1:
 			rem = (float(RK.BITE9["long"]) - float(act["t"])) / float(act.get("rate", 1.0)) + 0.06
-		if rem > 0.25 and rem < 2.0 and int(seen.get("words", 0)) < 1 and cd.size() == 4 and cd[2] > rem + 0.1 and cd[3] > rem + 0.1 and t > off_at:
+		if (boss.life > 0.7 * boss.max_life or twice) and rem > 0.25 and rem < 2.0 and int(seen.get("words", 0)) < 1 and cd.size() == 4 and cd[2] > rem + 0.1 and cd[3] > rem + 0.1 and t > off_at:
 			off_for = 2.8
 			off_at = t + 2.0
 		if _id_of(boss, act) == "ratking:words":
@@ -255,6 +258,9 @@ func _escape(boss, dangers: Array, t: float) -> Dictionary:
 		var clean := not others.any(func(x): return _inside(boss, x, end))
 		# (of the ways out, the one that keeps him about the middle)
 		var c := s + 0.8 * end.distance_to(HOME)
+		# (out of a bite to its side, still by him, not a long way back)
+		if str(best.get("label", "")) == "ratking:bite" and end.distance_to(boss.world) > 4.3:
+			c += 4.0
 		if clean and (pick.is_empty() or c < float(pick["c"])):
 			pick = {"way": w, "dist": s, "c": c}
 		if fallback.is_empty() or s < float(fallback["dist"]):
