@@ -26,7 +26,7 @@ const N := {
 	"power": 21.0, "tough": 1.4675,
 	# (his kind's own, before that: beside the Moth's 780 x 1.5 x 0.8, 27 to 38)
 	"life": 1300.0, "dmgMin": 28.0, "dmgMax": 38.0, "xp": 1400.0,
-	"r": 1.45,
+	"r": 1.45, "most": 0.55,
 	# (his phases, by his life)
 	"phases": [0.66, 0.33],
 	# EACH BLOW: its share of his roll; how far it throws whoever it strikes, tiles
@@ -231,6 +231,10 @@ func _between() -> void:
 	if clock - _crack_at >= float(N["crack_every"]) and S.keep and S.sunk(hero.world) and open_to(hero):
 		_crack_at = clock
 		_strike("crack", hero.world + Vector2(0.01, 0.0))
+	# (his young's dead sink soon: they would lie thirty seconds)
+	for o in m.mgr.list:
+		if is_instance_valid(o) and o.dead and o.has_meta("young") and o._dead_for > 1.4 and o._dead_for < 28.5:
+			o._dead_for = 28.5
 	# (his young, up out of the broken places)
 	if int(N["young"][phase - 1]) > 0 and clock >= _young_at:
 		_young_at = clock + float(N["young_every"])
@@ -676,7 +680,10 @@ func _strike(kind: String, from: Vector2) -> void:
 	var B: Dictionary = N[kind]
 	var before: float = hero.life + hero.barrier
 	m.fear_move = kind
-	blow(m, hero, B["dmg"])
+	# (whatever word he carries, no blow of his past MOST of a whole hero: the game's own rule for its bosses is three fifths, hero.gd
+	# BOSS_HIT_CAP)
+	var whole: float = (hero.max_life + hero.max_barrier) * float(N["most"])
+	blow(m, hero, minf(float(B["dmg"]), whole / maxf(1.0, m.dmg_max * (1.0 - hero.armour_cut()))))
 	m.fear_move = ""
 	var how: Dictionary = hero.last_blow
 	log.append([clock, kind, before - hero.life - hero.barrier, "blocked" if how.get("blocked", false) else ("dodged" if how.get("dodged", false) else "")])
@@ -697,8 +704,10 @@ func died(mon) -> void:
 	hero.surge_k = 1.0
 	W.let_go(["over1", "over2", "gate1", "gate2", "felled1", "felled2", "sway", "spent"])
 	for o in mon.mgr.list.duplicate():
-		if is_instance_valid(o) and o != mon and not o.dead and o.has_meta("young"):
-			o.hurt(1e9)
+		if is_instance_valid(o) and o != mon and o.has_meta("young"):
+			if not o.dead:
+				o._die()
+			o._dead_for = maxf(o._dead_for, 28.3)
 	# (his length along the flat, up the screen from the hero, off the horizon)
 	var at: Vector2 = W.off(hero.world, 0.6, -4.2)
 	if at.x + at.y < 52.0:

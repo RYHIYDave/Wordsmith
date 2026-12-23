@@ -1134,7 +1134,7 @@ func _draw_beam() -> void:
 			var e := _way(m["ang"] + m["twin"])
 			var qx := func(far: float, z: float) -> Vector2: return o + Vector2(e.x * far * PXA, e.y * far * PXB - z * PXZ)
 			var s2: Vector2 = qx.call(5.6, 0.0)
-			_ray(qx.call(2.7, -4.2), s2, 20.0 * k, 36.0 * k, 0.6)
+			_ray(qx.call(2.7, -4.2), s2, 2.0 * k, 36.0 * k, 0.6)
 			_ray(s2, qx.call(REACH, 0.0), 38.0 * k, 26.0 * k, 0.92)
 			_burn(s2, k)
 		_ray(under, strike, 20.0 * k, 34.0 * k, 0.42 if m["twin"] == 0.0 else 0.0)
@@ -1165,9 +1165,11 @@ func _ray(a: Vector2, b: Vector2, wa: float, wb: float, alpha: float) -> void:
 			var u := float(j) / N
 			var c := a.lerp(b, u)
 			var wob := 1.0 + 0.16 * sin(u * 21.0 - _t * 46.0 + i * 1.3) + 0.1 * sin(u * 53.0 - _t * 71.0)
-			var h := lerpf(wa, wb, u) * w * wob * (1.0 if u < 0.9 else 1.0 - (u - 0.9) * 6.0)
-			l.append((c + side * h).round())
-			r.append((c - side * h).round())
+			var h: float = lerpf(wa, wb, u) * w * wob * (1.0 if u < 0.9 else 1.0 - (u - 0.9) * 6.0)
+			# (never so thin that its two sides meet: a shape that cannot be drawn)
+			h = maxf(h, 0.7)
+			l.append((c + side * h).round() if h > 3.0 else c + side * h)
+			r.append((c - side * h).round() if h > 3.0 else c - side * h)
 		r.reverse()
 		l.append_array(r)
 		var c: Color = FIRE[i]
