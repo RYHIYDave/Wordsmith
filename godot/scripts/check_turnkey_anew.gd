@@ -415,6 +415,8 @@ func _takes(i: int) -> bool:
 
 ## In his lock: out by the gap while there is one; shut in, to the far side from him as he swings, and else at the bars or at him. Whether it had a say.
 func _locked(p: Vector2) -> bool:
+	if not New.TURNKEY_ANEW:
+		return false
 	var L = tk.h2.lock if is_instance_valid(tk) else null
 	if L == null or not is_instance_valid(L) or L.down >= 0.0 or p.distance_to(L.at) > L.R + 0.15:
 		return false
@@ -426,7 +428,12 @@ func _locked(p: Vector2) -> bool:
 			# (past the Turnkey, not into him)
 			_go(by)
 			return true
-		return not _takes(2) and fair
+		if _takes(2):
+			# (the film's: caught in the middle of it)
+			if p.distance_to(L.at) > 0.25:
+				_go(L.at - p)
+			return true
+		return fair
 	if fair and _hot(p, 0.45):
 		var far: Vector2 = L.at + (L.at - tk.world).normalized() * 1.05
 		if p.distance_to(far) > 0.12:
@@ -456,7 +463,7 @@ func _play() -> void:
 	var p: Vector2 = h.world
 	if _locked(p):
 		return
-	if fair and _hot(p, 0.5 if posmod(_n / 75, 2) == 0 else 0.16):
+	if fair and _hot(p, 0.5 if posmod(_n / 75, 2) == 0 else (0.05 if film else 0.16)):
 		var best := Vector2.ZERO
 		var most := INF
 		for i in 16:
@@ -482,6 +489,11 @@ func _play() -> void:
 	var turn := posmod(_n / 190, 3)
 	# (once his irons are ready again he goes off to their reach, so that they are seen)
 	var far: bool = foe == tk and tk.h2.cds.size() > 1 and float(tk.h2.cds[1]) < 0.4 and (tk.h2.act == null or (int(tk.h2.act["i"]) == 1 and float(tk.h2.act["t"]) < 1.9) or int(tk.h2.act["i"]) == 3)
+	if film and foe == tk and New.TURNKEY_ANEW:
+		# (the film's: after his second swing he goes off, that the irons and the leap are seen from their own reach)
+		var a = tk.h2.act
+		var made: Array = tk.h2.made
+		far = (made.slice(-2) == [0, 0] and (a == null or float(a["t"]) > 1.2)) or (a != null and ((int(a["i"]) == 1 and float(a["t"]) < 1.9) or int(a["i"]) == 3)) or made.is_empty()
 	var off := 3.7 if far else 1.35
 	var way := (Vector2(1.0, -0.35) if posmod(_n / 570 + turn, 2) == 0 else Vector2(-0.35, 1.0)).normalized()
 	var spot: Vector2 = foe.world + way * off

@@ -172,7 +172,7 @@ func _process(dt: float) -> void:
 
 
 ## One held to the side of the bars it is on.
-func _hold(o, _r: float) -> void:
+func _hold(o, r: float) -> void:
 	var id: int = o.get_instance_id()
 	var d: Vector2 = o.world - at
 	var l := d.length()
@@ -191,9 +191,14 @@ func _hold(o, _r: float) -> void:
 		o.world = at + d / maxf(l, 0.01) * (R - HOLD)
 		o._place()
 	elif not into and l < R + HOLD:
-		var q := at + (d / l if l > 0.01 else Vector2.from_angle(gap)) * (R + HOLD)
-		o.world = q
-		o._place()
+		# (never into a wall: round the ring to the nearest place there is floor)
+		var a := d.angle() if l > 0.01 else gap
+		for k in 24:
+			var q := at + Vector2.from_angle(a + (1.0 if k % 2 == 0 else -1.0) * ceilf(k / 2.0) * 0.13) * (R + HOLD)
+			if row.map.fits(q.x, q.y, r):
+				o.world = q
+				o._place()
+				break
 
 
 ## A blow of the hero's falls at `p`, `rad` round: on the bar nearest it.

@@ -93,6 +93,8 @@ func step(m, dt: float, hero) -> void:
 		irons = null
 	if lock != null and (not is_instance_valid(lock) or lock.over()):
 		lock = null
+	if act == null:
+		_free(m, dt)
 	if cds.is_empty():
 		for a in acts:
 			cds.append(float(a["first"]))
@@ -104,6 +106,19 @@ func step(m, dt: float, hero) -> void:
 		return
 	super.step(m, dt, hero)
 	_steps(m, mode == "walk" and act == null)
+
+
+## (his leap may have set him down closer to a wall than his body may walk: off it, to the nearest clear floor, at his pace)
+func _free(m, dt: float) -> void:
+	var rr := minf(m.r, 0.42)
+	if m.mgr.clear(m.world.x, m.world.y, rr):
+		return
+	for far in [0.15, 0.3, 0.45, 0.6, 0.8, 1.0]:
+		for i in 12:
+			var p: Vector2 = m.world + Vector2.from_angle(TAU * i / 12.0) * far
+			if m.mgr.clear(p.x, p.y, rr):
+				m.world = m.world.move_toward(p, PACE * 1.6 * dt)
+				return
 
 
 ## His feet, heard: every key on him at each.
