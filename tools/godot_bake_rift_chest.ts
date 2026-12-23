@@ -140,7 +140,7 @@ const SAND = ['#8c5f68', '#b07c5c', '#c48f5a', '#d3a163', '#e0b26c', '#edc682', 
 const ridge = (x: number): number => 17 * Math.exp(-(((x + 20) / 22) ** 2)) + 7 * Math.exp(-(((x - 26) / 20) ** 2)) + 1.6 * Math.sin(x * 0.19);
 function drift(under: Px | null, p: Px, near: boolean, run: number): void {
   for (let x = -56; x < 57; x++) {
-    const rim = Math.sqrt(Math.max(0, 1 - (x / 56) ** 2)) * 27;
+    const rim = Math.sqrt(Math.max(0, 1 - (x / 56) ** 2)) * (24 + 3 * Math.sin(x * 0.4) + 3 * rnd(x >> 1, 3, 5));
     const from = near ? OY + 15 - ridge(x) - Math.abs(x) * 0.12 : OY + 2 - rim;
     for (let y = Math.round(from); y < OY + 4 + rim; y++) {
       const v = (y - from) / Math.max(1, OY + 4 + rim - from);
@@ -175,7 +175,8 @@ function sunk(open: boolean, run: number, heap: number): Px {
       for (let y = Math.round(base - t); y < base + t * 0.55; y++) put(p, OX + x, y, SAND[y < base - t + 2 ? 6 : x > -4 ? 3 : 5]);
     }
   drift(c, p, true, run);
-  return inked(p, '#4c3a58');
+  // (no line round the drift: it lies in the greater one the tear leaves)
+  return p;
 }
 const dunes = [sunk(false, 0, 1), sunk(false, 0, 0.75), sunk(false, 0, 0.45), sunk(false, 0, 0.2), sunk(true, 1, 0)];
 

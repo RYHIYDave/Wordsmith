@@ -114,6 +114,8 @@ func run(main, hero, d: String) -> void:
 					await _chest_alone(r)
 				"names":
 					await _names(r)
+				"look":
+					await _look_at(r)
 				"blow":
 					await _blow(r)
 				_:
@@ -639,6 +641,61 @@ func _frames(r) -> void:
 			await _snap("m_chest")
 			break
 		await M.get_tree().process_frame
+
+
+## THE LOOK, for its stills: the crack before it opens, torn wide with its crowd, him at the rim, and shut (look_<n>.png).
+func _look_at(r) -> void:
+	h.unhurt = true
+	_beside(r, 3.2)
+	await M._wait(9.0)
+	M.loot.msgs.clear()
+	await _snap("look_crack")
+	h.auto_dir = Vector2.ZERO
+	await _walk_to(r.at, 1.2, 9.0)
+	await _until(func(): return r.phase == "open", 6.0)
+	for k in 4:
+		await M._wait(0.12)
+		await _snap("look_opens_%d" % k)
+	var t := 0.0
+	while t < 5.0:
+		_hand()
+		r.look.R = maxf(r.look.R, 5.6)
+		# (he keeps to its middle, so that all of it is in the picture)
+		if h.world.distance_to(r.at) > 1.4:
+			h.world = r.at + (h.world - r.at).normalized() * 1.4
+		t += DT
+		await M.get_tree().process_frame
+	await _snap("look_open")
+	# (him outside it, in its light)
+	r._lull = 99.0
+	r._queue = []
+	h.auto_attack = false
+	h.auto_whirl = false
+	var best := Vector2.ZERO
+	for k in 24:
+		var p: Vector2 = r.at + Vector2.from_angle(k * TAU / 24.0) * 8.0
+		if M.map.fits(p.x, p.y, 0.4) and (best == Vector2.ZERO or Iso.to_screen(p.x - r.at.x, p.y - r.at.y).x < Iso.to_screen(best.x - r.at.x, best.y - r.at.y).x):
+			best = p
+	if best != Vector2.ZERO:
+		h.world = best
+	h.auto_dir = Vector2.ZERO
+	t = 0.0
+	while t < 1.6:
+		r.look.R = 5.6
+		t += DT
+		await M.get_tree().process_frame
+	await _snap("look_outside")
+	r._melt_all()
+	r.ending = "sealed"
+	r._to("sealing")
+	h.world = r.at + Vector2(-2.6, 0.4)
+	await _until(func(): return r.has_meta("sealed_at"), 6.0)
+	for k in 5:
+		await _snap("look_shuts_%d" % k)
+		await M._wait(0.3)
+	await _until(func(): return r.phase == "chest", 6.0)
+	await M._wait(1.0)
+	await _snap("look_shut")
 
 
 ## Its guardian alone with him, who only stands where it can strike him: what each blow of its costs him.

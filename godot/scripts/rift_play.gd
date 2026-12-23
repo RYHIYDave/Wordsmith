@@ -74,6 +74,8 @@ const LIGHT := 0.34
 const PAID := 40
 const CHIEF_XP := 6.0
 const HEAR := 13.0
+## (how wide its drift and its fallen stones lie once it is shut, tiles)
+const LEFT_R := 2.0
 ## (how near its chest's middle he can stand, tiles)
 const CHEST_R := 1.05
 ## (seconds of its guardian's fall seen before it goes to ink)
@@ -85,35 +87,35 @@ const FALLS := 1.0
 const PLACES := {
 	"mere": {
 		"on": [6, 7, 8, 10, 11, 12, 13, 14, 15],
-		"line": "A tear in the page. It is cold in there.",
+		"line": "The air tears open. It is cold in there.",
 		"held": "In the ice: %s.",
 		"films": ["wolf", "deer", "brute", "skeleton"],
 		"kinds": [
-			{"kind": "wolf", "of": "floor9", "fig": "riftwolf", "n": 18, "life": 0.45, "dmg": 0.75, "wide": 0.95, "gives": "small"},
-			{"kind": "skeleton", "of": "floor1v4", "fig": "riftbones", "n": 10, "life": 0.45, "dmg": 0.75, "wide": 0.8, "gives": "small"},
-			{"kind": "deer", "of": "floor9", "fig": "riftdeer", "n": 5, "life": 0.8, "dmg": 0.95, "wide": 1.15, "gives": "small"},
-			{"kind": "brute", "of": "floor1v4", "fig": "riftbrute", "n": 2, "life": 1.8, "dmg": 1.2, "wide": 1.5, "gives": "big"},
+			{"kind": "wolf", "of": "floor9", "fig": "wolf", "n": 18, "life": 0.45, "dmg": 0.75, "wide": 0.95, "gives": "small"},
+			{"kind": "skeleton", "of": "floor1v4", "fig": "skeleton", "n": 10, "life": 0.45, "dmg": 0.75, "wide": 0.8, "gives": "small"},
+			{"kind": "deer", "of": "floor9", "fig": "deer", "n": 5, "life": 0.8, "dmg": 0.95, "wide": 1.15, "gives": "small"},
+			{"kind": "brute", "of": "floor1v4", "fig": "brute", "n": 2, "life": 1.8, "dmg": 1.2, "wide": 1.5, "gives": "big"},
 		],
-		"rare": {"kind": "brute", "of": "floor1v4", "fig": "riftbrute", "n": 1, "life": 4.0, "dmg": 1.5, "wide": 1.6, "gives": "rare", "name": "Winter Troll"},
-		"chief": {"kind": "winterwolf", "fig": "winterwolf", "life": 24.0, "dmg": 1.9, "wide": 2.0, "gives": "chief", "name": "The Winter Wolf",
+		"rare": {"kind": "brute", "of": "floor1v4", "fig": "brute", "n": 1, "life": 4.0, "dmg": 1.5, "wide": 1.6, "gives": "rare", "name": "Winter Troll"},
+		"chief": {"kind": "winterwolf", "fig": "mistwolf", "life": 24.0, "dmg": 1.9, "wide": 2.0, "gives": "chief", "name": "The Winter Wolf",
 			"def": {"kind": "winterwolf", "name": "The Winter Wolf", "life": 320, "dmgMin": 14, "dmgMax": 20, "speed": 2.4, "radius": 0.9, "range": 2.4,
 				"windup": 0.66, "cooldown": 1.6, "xp": 240, "ranged": false, "projSpeed": 0, "keepMax": 0, "element": "phys", "aoe": 0, "size": "boss"}},
 	},
 	# (the open dunes, torn into the dark and the green: its six, art/desert-monsters)
 	"dunes": {
 		"on": [1, 2, 3, 4, 5, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
-		"line": "A tear in the page. The heat pours out of it.",
+		"line": "The air tears open. Heat pours out.",
 		"held": "Under the sand: %s.",
 		"films": ["devil"],
 		"kinds": [
-			{"kind": "dune_jackal", "rush": "res://scripts/rift_jackal.gd", "fig": "riftjackal", "n": 17, "life": 0.45, "dmg": 0.7, "wide": 0.95, "gives": "small"},
-			{"kind": "dune_raider", "rush": "res://scripts/rift_raider.gd", "fig": "riftraider", "n": 8, "life": 0.6, "dmg": 0.9, "wide": 0.95, "gives": "small"},
-			{"kind": "dune_grub", "fig": "riftgrub", "n": 4, "life": 0.5, "dmg": 0.85, "wide": 0.95, "gives": "small"},
-			{"kind": "dune_archer", "fig": "riftarcher", "n": 4, "life": 0.5, "dmg": 0.75, "wide": 0.95, "gives": "small"},
-			{"kind": "dune_devil", "fig": "riftdevil", "n": 2, "life": 1.4, "dmg": 0.95, "wide": 1.2, "gives": "big"},
+			{"kind": "dune_jackal", "rush": "res://scripts/rift_jackal.gd", "fig": "dune_jackal", "n": 17, "life": 0.45, "dmg": 0.7, "wide": 0.95, "gives": "small"},
+			{"kind": "dune_raider", "rush": "res://scripts/rift_raider.gd", "fig": "dune_raider", "n": 8, "life": 0.6, "dmg": 0.9, "wide": 0.95, "gives": "small"},
+			{"kind": "dune_grub", "fig": "dune_grub", "n": 4, "life": 0.5, "dmg": 0.85, "wide": 0.95, "gives": "small"},
+			{"kind": "dune_archer", "fig": "dune_archer", "n": 4, "life": 0.5, "dmg": 0.75, "wide": 0.95, "gives": "small"},
+			{"kind": "dune_devil", "fig": "dune_devil", "n": 2, "life": 1.4, "dmg": 0.95, "wide": 1.2, "gives": "big"},
 		],
-		"rare": {"kind": "dune_raider", "rush": "res://scripts/rift_raider.gd", "fig": "riftraider", "n": 1, "life": 4.0, "dmg": 1.5, "wide": 1.3, "gives": "rare", "name": "Raider Captain", "look": 1.35},
-		"chief": {"kind": "dune_giant", "rush": "res://scripts/rift_giant.gd", "fig": "riftgiant", "life": 24.0, "dmg": 1.9, "wide": 2.2, "gives": "chief", "blow": 1.15, "name": "The Sand Giant", "speed": 1.35},
+		"rare": {"kind": "dune_raider", "rush": "res://scripts/rift_raider.gd", "fig": "dune_raider", "n": 1, "life": 4.0, "dmg": 1.5, "wide": 1.3, "gives": "rare", "name": "Raider Captain", "look": 1.35},
+		"chief": {"kind": "dune_giant", "rush": "res://scripts/rift_giant.gd", "fig": "dune_giant", "life": 24.0, "dmg": 1.9, "wide": 2.2, "gives": "chief", "blow": 1.15, "name": "The Sand Giant", "speed": 1.35},
 	},
 }
 const Dunefolk := preload("res://scripts/dunefolk/folk.gd")
@@ -144,8 +146,11 @@ var phase := ""
 var t := 0.0
 var held := 0.0
 var look = null
+## (once shut: what of it stays lying there for the rest of the visit)
+var lies = null
 var rip = null
 var figs = null
+var pics = null
 var kills := 0
 var whole := false
 ## (how much of the circle is the floor's own, 0 to 1)
@@ -441,7 +446,7 @@ func _process(dt: float) -> void:
 	_seen_through()
 
 
-## The line said the first time he ever comes near one, in a place of its own: ink on a strip of the torn page, low in the middle.
+## The line said the first time he ever comes near one, in a place of its own: low in the middle.
 func _say(text: String) -> void:
 	if _strip != null and is_instance_valid(_strip):
 		_strip.get_parent().queue_free()
@@ -467,7 +472,6 @@ func _seen_through() -> void:
 		_him = null
 	if figs == null:
 		return
-	figs.mat().set_shader_parameter("him", hero.position)
 	for o in out:
 		var m = o["m"]
 		if is_instance_valid(m) and m._lit_f.has("offset"):
@@ -496,15 +500,22 @@ func _shimmer() -> void:
 		names[P["rare"]["fig"]] = true
 		names[P["chief"]["fig"]] = true
 		figs.fetch(names.keys())
+		pics = Look.Pics.new()
+		pics.main = main
+		pics.at = at
+		add_child(pics)
 	elif d > 26.0 and figs != null:
 		figs.let_go()
 		figs = null
+		pics.queue_free()
+		pics = null
 	if d < 9.0 and not loot.rift_told:
 		loot.rift_told = true
 		_say(P["line"])
-	if hero.alive and d < TOUCH and figs != null and figs.whole():
+	if hero.alive and d < TOUCH and figs != null and figs.whole() and pics.light_pic != null:
 		_to("ripping")
-		_play("page_turn", -1.0, 0.55)
+		pics.again()
+		_play("ledge_crumble", -1.0, 0.7)
 		_play("mirror_crack", -6.0, 0.8)
 
 
@@ -512,19 +523,20 @@ func _shimmer() -> void:
 func _ripping() -> void:
 	if t < 0.22:
 		var k := t / 0.22
-		rip.tall = lerpf(124.0, 230.0, k * k)
-		rip.off = lerpf(10.0, 0.0, k)
-		rip.wide = lerpf(17.0, 34.0, k)
-		rip.curl = lerpf(21.0, 40.0, k)
+		rip.tall = lerpf(122.0, 250.0, k * k)
+		rip.off = lerpf(6.0, 0.0, k)
+		rip.wide = lerpf(34.0, 46.0, k)
+		rip.curl = lerpf(14.0, 40.0, k)
 		return
 	look = Look.new()
 	look.place = place
+	look.pics = pics
 	look.tear(main, at, 0.4)
 	_ink.wind_t = 0.0
 	hero.kick(12.0)
 	monsters.fx.hold(0.09)
 	_play("gust", 1.0, 0.8)
-	_play("page_turn", 2.0, 0.42)
+	_play("slab_quake", 1.0, 0.8)
 	_play("shatter", -5.0, 0.7)
 	if hero.props != null and is_instance_valid(hero.props):
 		hero.props.strike(at, OPEN)
@@ -596,7 +608,7 @@ func _drawn_in(dt: float, by: float) -> bool:
 	_rustle -= dt
 	if look.R < 3.6 and _rustle <= 0.0:
 		_rustle = lerpf(0.35, 1.3, clampf((look.R - 1.0) / 2.6, 0.0, 1.0))
-		_play("page_turn", -9.0, _rng.randf_range(1.1, 1.5))
+		_play("ledge_crumble", -11.0, _rng.randf_range(1.0, 1.4))
 	if look.R <= GONE:
 		_snap()
 		return true
@@ -726,7 +738,6 @@ func _make(q: Dictionary, p: Vector2):
 	m.seen = true
 	monsters.stands.add_child(m)
 	monsters.list.append(m)
-	m._sprite.material = figs.mat()
 	m.look = float(q.get("look", 1.0))
 	if kind == "deer":
 		# (its bramble lane is floor 9's own, brown and green: here it fights with its antlers alone)
@@ -776,12 +787,10 @@ func _fallen() -> void:
 		if m != chief:
 			if kills <= PAID:
 				loot.gain_xp(float(_plain["xp"]) * SHARE * loot.kill_xp_scale())
-			m.visible = false
 			var big: float = {"small": 1.0, "big": 1.6, "rare": 2.2}[o["gives"]]
 			_ink.burst(m.world - at, big)
 			_ink.letter(m.world - at, float(GIVES[o["gives"]]) * float(o.get("left", 1.0)), big)
-			sfx.play("atkInk", -11.0)
-			monsters.after(1.0, _gone.bind(m))
+			monsters.after(2.2, _gone.bind(m))
 	out = keep
 	for i in out.size():
 		var a = out[i]["m"]
@@ -815,7 +824,6 @@ func lands(a: float, by: float) -> void:
 	look.surge(a, 0.55 + by * 1.1)
 	if phase in ["open", "chief"]:
 		_owed = minf(_owed + by, MOST)
-	sfx.play("quill_nib", -13.0)
 
 
 # --- its guardian ---
@@ -847,7 +855,7 @@ func _call_chief() -> void:
 	_gate.position = Iso.to_screen(best.x, best.y)
 	_gate.set_meta("at", best)
 	monsters.stands.add_child(_gate)
-	_play("page_turn", 2.0, 0.4)
+	_play("slab_quake", 1.0, 0.6)
 	_play("mirror_crack", -3.0, 0.6)
 
 
@@ -887,7 +895,7 @@ func _chief(dt: float) -> void:
 			m.state = "rise"
 			m._t = 9.0
 			m._set_list("walk", true)
-			m._sprite.material = Figs.material()
+			m.modulate.a = 0.0
 			chief = m
 			_chief_t = 0.0
 			_gate.set_meta("way", way)
@@ -897,14 +905,9 @@ func _chief(dt: float) -> void:
 			var k2 := clampf(_chief_t / 1.5, 0.0, 1.0)
 			chief.world = g + way * lerpf(-1.9, 1.7, k2 * k2 * (3.0 - 2.0 * k2))
 			chief.face = way
-			var side := signf(Iso.to_screen(way.x, way.y).x)
-			var c: Vector2 = _gate.position + Vector2(0, -_gate.tall * 0.5)
-			var mt: ShaderMaterial = chief._sprite.material
-			mt.set_shader_parameter("gate", Vector4(c.x, c.y, _gate.wide * 0.5, _gate.tall * 0.52))
-			mt.set_shader_parameter("way", side if side != 0.0 else 1.0)
+			chief.modulate.a = smoothstep(0.30, 0.46, k2)
 			if _chief_t >= 1.5:
-				mt.set_shader_parameter("way", 0.0)
-				# (its own still, so that the crowd's grey wash never falls on it)
+				chief.modulate.a = 1.0
 				chief._t = 0.0
 				chief.state = "chase"
 				chief._set_list("idle")
@@ -961,14 +964,16 @@ func _snap() -> void:
 	chief = null
 	ending = "shut"
 	hero.kick(6.0)
-	_play("page_turn", 3.0, 0.7)
+	_play("slab_quake", 1.0, 1.0)
 	_play("chain_snap", -8.0, 0.8)
 	_ink.scraps(1.0)
 	_melt_all()
 
 
 func _snapping(dt: float) -> void:
-	look.R = maxf(0.0, look.R - dt * 9.0)
+	look.R = maxf(1.0, look.R - dt * 9.0)
+	look.shine(clampf(1.0 - (t - 0.2) / 0.6, 0.0, 1.0))
+	look.rest(clampf((t - 0.1) / 0.6, 0.0, 1.0))
 	_melting(dt)
 	if t > 1.1:
 		_over()
@@ -988,25 +993,32 @@ func _sealing(dt: float) -> void:
 				_ink.burst(p + Vector2.from_angle(i * 2.1) * 0.5, 4.0)
 			for i in 12:
 				_ink.letter(p, 0.0, 2.2, i * TAU / 12.0)
-			sfx.play("atkInk", -3.0)
+			_play("ledge_crumble", -3.0, 0.8)
 			hero.kick(7.0)
 	if t < FALLS + 0.45:
 		return
-	var had: float = look.R
-	look.R = maxf(0.0, look.R - dt * lerpf(4.0, 22.0, minf(1.0, (t - FALLS - 0.45) / 0.4)))
-	look.strain(1.0, 0.25)
-	if had > 0.0 and look.R <= 0.0:
-		_ink.seal_t = 0.0
-		_ink.scraps(1.6)
-		hero.kick(8.0)
-		_play("page_turn", 2.0, 0.8)
-		_play("frost", -1.0, 0.8)
+	# (it draws in to the last of it; the light goes; the stones come down)
+	if not has_meta("sealed_at"):
+		look.R = maxf(LEFT_R, look.R - dt * lerpf(4.0, 14.0, minf(1.0, (t - FALLS - 0.45) / 0.4)))
+		look.strain(0.0, 0.2)
+		if look.R <= LEFT_R:
+			set_meta("sealed_at", t)
+			look.strain(0.0, 0.0)
+			hero.kick(8.0)
+			_play("frost" if place == "mere" else "gust", -1.0, 0.8)
+		return
+	var k: float = t - float(get_meta("sealed_at"))
+	look.shine(clampf(1.0 - (k - 0.5) / 0.9, 0.0, 1.0))
+	look.rest(clampf(k / 0.55, 0.0, 1.0))
+	if k >= 0.4 and _chest == null:
+		hero.kick(6.0)
+		_play("ledge_crumble", 0.0, 0.8)
+		_ink.scraps(1.3)
 		_chest = Chest.new()
 		_chest.place = place
 		_chest.position = Iso.to_screen(at.x, at.y)
 		monsters.stands.add_child(_chest)
-		set_meta("sealed_at", t)
-	elif look.R <= 0.0 and t > float(get_meta("sealed_at", 0.0)) + 1.0:
+	if k > 1.5:
 		_over()
 
 
@@ -1044,10 +1056,10 @@ func _melting(dt: float) -> void:
 
 ## The page whole again: everything of it let go of but the chest.
 func _over() -> void:
-	look.R = 0.0
-	_ground()
-	_hold_in()
-	look.queue_free()
+	# (the floor's own ground again; what lies on it, the stones and the drift, stays: rift.gd rest)
+	_shut_ground()
+	look.rest(1.0)
+	lies = look
 	look = null
 	for q in [rip, _gate]:
 		if q != null and is_instance_valid(q):
@@ -1155,8 +1167,13 @@ func prize() -> void:
 # --- the ice is ground ---
 
 ## The floor under the circle: every tile it covers is ground while it covers it, and what it was again as it draws back.
-func _ground() -> void:
-	var r := R()
+func _shut_ground() -> void:
+	_ground(0.0)
+	_hold_in()
+
+
+func _ground(at_r := -1.0) -> void:
+	var r: float = R() if at_r < 0.0 else at_r
 	if absf(r - _ground_r) < 0.08 and r > 0.0:
 		return
 	_ground_r = r
@@ -1277,57 +1294,51 @@ func _sounds(_dt: float) -> void:
 	_wind.volume_db = linear_to_db(maxf(0.001, near * (0.35 if phase == "shimmer" else 0.7)))
 
 
-# --- ink, letters, the cold air, the line of light ---
+# --- grit, stone, the air thrown out of it ---
 
+## WHAT FLIES: the other place's grains and this floor's stone, thrown up and fallen; a streak of its dust run out to the rim where life was
+## taken; its air thrown out along the floor as it opens.
 class Ink extends Node2D:
-	const PixelFont := preload("res://scripts/pixel_font.gd")
-	const INK := Color("#0b0a14")
-	const PAPER := Color("#faf9f4")
 	var play
 	var drops: Array = []    # {p, z, v, vz, t, life, s, c}
-	var letters: Array = []  # {from, a, by, t, ch, big}
-	var stains: Array = []   # {p, t, s, k}
+	var letters: Array = []  # {from, a, by, t, big}
 	var wind_t := -1.0
-	var seal_t := -1.0
 
-	func burst(p: Vector2, big: float, snow := false) -> void:
-		var n := int(9 + 5 * big)
-		for i in n:
-			var v := Vector2.from_angle(randf() * TAU) * randf_range(0.8, 3.4) * sqrt(big)
-			drops.append({"p": p, "z": randf_range(10, 34) * sqrt(big), "v": v, "vz": randf_range(60, 190), "t": 0.0, "life": randf_range(0.35, 0.65),
-				"s": randf_range(3, 7) * sqrt(big), "c": PAPER if snow or i % 5 == 0 else INK})
-		if not snow:
-			stains.append({"p": p, "t": 0.0, "s": 15.0 * sqrt(big), "k": randi()})
+	func _grain() -> Color:
+		return (Look.LOOKS[play.place]["grain"] as Array)[randi() % 3]
+
+	func _stone() -> Color:
+		var c: Color = play.pics.rock if play.pics != null else Color(0.3, 0.26, 0.26)
+		return c.lightened(randf() * 0.25)
+
+	func burst(p: Vector2, big: float, _snow := false) -> void:
+		for i in int(9 + 5 * big):
+			var v := Vector2.from_angle(randf() * TAU) * randf_range(0.6, 2.8) * sqrt(big)
+			drops.append({"p": p, "z": randf_range(6, 28) * sqrt(big), "v": v, "vz": randf_range(60, 180), "t": 0.0, "life": randf_range(0.4, 0.8), "s": randf_range(2, 4.6) * sqrt(big), "c": _grain()})
 		if drops.size() > 260:
 			drops = drops.slice(drops.size() - 260)
 
 	func letter(p: Vector2, by: float, big: float, way := INF) -> void:
-		letters.append({"from": p, "a": way if way != INF else (p.angle() if p.length() > 0.05 else randf() * TAU), "by": by, "t": 0.0, "ch": char(65 + randi() % 26), "big": big})
+		letters.append({"from": p, "a": way if way != INF else (p.angle() if p.length() > 0.05 else randf() * TAU), "by": by, "t": 0.0, "big": big})
 
 	func scraps(big: float) -> void:
-		for i in int(26 * big):
+		for i in int(30 * big):
 			var a := randf() * TAU
-			drops.append({"p": Vector2.from_angle(a) * randf_range(0.1, 0.9), "z": randf_range(0, 20), "v": Vector2.from_angle(a) * randf_range(1.0, 4.5), "vz": randf_range(90, 280),
-				"t": 0.0, "life": randf_range(0.6, 1.1), "s": randf_range(5, 11), "c": PAPER if i % 4 else INK})
+			var stone := i % 2 == 0
+			drops.append({"p": Vector2.from_angle(a) * randf_range(0.4, 2.0), "z": randf_range(0, 26), "v": Vector2.from_angle(a) * randf_range(0.6, 3.0), "vz": randf_range(60, 230),
+				"t": 0.0, "life": randf_range(0.6, 1.2), "s": randf_range(4, 9) if stone else randf_range(2, 5), "c": _stone() if stone else _grain()})
 
 	func _process(dt: float) -> void:
 		if wind_t >= 0.0:
 			wind_t += dt
 			if wind_t > 0.7:
 				wind_t = -1.0
-		if seal_t >= 0.0:
-			seal_t += dt
-			if seal_t > 0.9:
-				seal_t = -1.0
 		for d in drops:
 			d["t"] += dt
 			d["p"] += d["v"] * dt
 			d["vz"] -= 620.0 * dt
 			d["z"] = maxf(0.0, d["z"] + d["vz"] * dt)
 		drops = drops.filter(func(d): return d["t"] < d["life"])
-		for s in stains:
-			s["t"] += dt
-		stains = stains.filter(func(s): return s["t"] < 1.6)
 		var keep: Array = []
 		for l in letters:
 			l["t"] += dt
@@ -1336,56 +1347,36 @@ class Ink extends Node2D:
 			else:
 				keep.append(l)
 		letters = keep
-		visible = not (drops.is_empty() and letters.is_empty() and stains.is_empty() and wind_t < 0.0 and seal_t < 0.0)
+		visible = not (drops.is_empty() and letters.is_empty() and wind_t < 0.0)
 		if visible:
 			queue_redraw()
 
 	func _draw() -> void:
-		for s in stains:
-			# (the splash it leaves on the ice, soaking away)
-			var a := clampf(1.6 - s["t"], 0.0, 1.0) * 0.85
-			var c := Iso.to_screen(s["p"].x, s["p"].y)
-			var g := minf(1.0, 0.4 + s["t"] * 7.0)
-			var pts := PackedVector2Array()
-			for i in 14:
-				var u := TAU * i / 14.0
-				var r: float = s["s"] * g * (0.6 + 0.65 * fposmod(sin(i * 12.9 + int(s["k"]) % 97) * 437.5, 1.0))
-				pts.append((c + Vector2(cos(u) * r, sin(u) * r * 0.5)).round())
-			draw_colored_polygon(pts, Color(INK, a))
 		for d in drops:
 			var q := Iso.to_screen(d["p"].x, d["p"].y) - Vector2(0, d["z"])
 			var z: float = d["s"] * (1.0 - 0.6 * d["t"] / d["life"])
 			draw_rect(Rect2((q - Vector2(z, z) / 2.0).round(), Vector2(z, z).ceil()), d["c"])
+		var G: Array = Look.LOOKS[play.place]["grain"]
 		for l in letters:
 			var k: float = l["t"] / 0.38
 			var rim: float = play.look.rim_at(l["a"]) if play.look != null and is_instance_valid(play.look) else 1.0
-			var w: Vector2 = (l["from"] as Vector2).lerp(Vector2.from_angle(l["a"]) * rim, k * k)
-			var q2 := Iso.to_screen(w.x, w.y) - Vector2(0, 26.0 * (1.0 - k) + 60.0 * sin(PI * k))
-			var sc := 2 if l["big"] < 1.5 else 3
-			draw_set_transform(q2, k * 5.0, Vector2(2, 2))
-			PixelFont.draw(self, l["ch"], -3.0 * sc, -4.0 * sc, INK, {"scale": sc, "shadow": PAPER})
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			var to := Vector2.from_angle(l["a"]) * rim
+			for i in int(7 + 4 * l["big"]):
+				var own := fposmod(i * 0.618, 1.0)
+				var u := clampf(k * 1.25 - own * 0.25, 0.0, 1.0)
+				var w: Vector2 = (l["from"] as Vector2).lerp(to, u * u) + Vector2.from_angle(i * 2.4) * 0.22 * own
+				var z := 2.0 + 3.0 * own
+				draw_rect(Rect2((Iso.to_screen(w.x, w.y) - Vector2(0, 8.0 + 10.0 * own)).round(), Vector2(z, z).ceil()), G[i % 3])
 		if wind_t >= 0.0:
-			# (the cold blown out of it: white streaks along the floor)
+			# (its air thrown out over the floor: low rolls of its dust, torn)
 			var k2 := wind_t / 0.7
-			for i in 46:
-				var a2 := i * TAU / 46.0 + 0.2 * sin(i * 7.0)
+			for i in 90:
 				var u2 := fposmod(i * 0.618, 1.0)
-				var r1 := lerpf(0.5, 11.0 + 3.0 * u2, 1.0 - pow(1.0 - k2, 2.0))
-				var r0 := maxf(0.2, r1 - (2.6 + 1.6 * u2) * (1.0 - k2))
-				var e := Vector2.from_angle(a2)
-				var up := Vector2(0, 10.0 + 30.0 * u2)
-				draw_line(Iso.to_screen(e.x * r0, e.y * r0) - up, Iso.to_screen(e.x * r1, e.y * r1) - up, Color(Look.LOOKS[play.place]["air"]["near"], (1.0 - k2) * 0.8), 2.0 + 2.0 * (1.0 - k2))
-		if seal_t >= 0.0:
-			# (the line of light the page is sealed with)
-			var k3 := seal_t / 0.9
-			var tall := 330.0 * minf(1.0, seal_t / 0.12)
-			var wide := maxf(1.0, 14.0 * (1.0 - k3) * (1.0 - k3))
-			var al := clampf(2.0 - 2.0 * k3, 0.0, 1.0)
-			draw_rect(Rect2(-wide * 1.6, -tall, wide * 3.2, tall + 6.0), Color(0.82, 0.88, 1.0, 0.35 * al))
-			draw_rect(Rect2(-wide / 2.0, -tall, wide, tall + 6.0), Color(1, 1, 1, al))
-			var long := 150.0 * minf(1.0, seal_t / 0.15)
-			draw_rect(Rect2(-long, -wide * 0.25, long * 2.0, maxf(1.0, wide * 0.5)), Color(1, 1, 1, al))
+				var a2 := i * TAU / 90.0 + 0.3 * sin(i * 7.0)
+				var r1 := lerpf(0.5, 8.5 + 3.5 * u2, 1.0 - pow(1.0 - k2, 2.0))
+				var e := Vector2.from_angle(a2) * r1
+				var z := (3.0 + 7.0 * fposmod(i * 0.377, 1.0)) * (1.0 - 0.5 * k2)
+				draw_rect(Rect2((Iso.to_screen(e.x, e.y) - Vector2(0, 6.0 + 22.0 * u2 * k2)).round(), Vector2(z * 1.6, z).ceil()), Color(G[i % 3], (1.0 - k2) * 0.85))
 
 
 ## THE CHEST IT LEAVES (assets/rift/<place>_chest.png, five pictures: shut, giving, giving more, burst, open), standing where the page was
@@ -1481,7 +1472,7 @@ class Chest extends Node2D:
 				draw_rect(Rect2(p - Vector2(0.5, s), Vector2(1, s * 2)), Color(1, 1, 1, 0.9))
 
 
-## THE STRIP: the line's own place, a torn strip of the page low in the middle of the screen, ink on it; up in a moment, and gone.
+## THE LINE, in a place of its own: low in the middle of the screen, on a plain dark band as what is spoken is; up in a moment, and gone.
 class Strip extends Control:
 	const PixelFont := preload("res://scripts/pixel_font.gd")
 	const LONG := 4.5
@@ -1510,18 +1501,9 @@ class Strip extends Control:
 		var w := PixelFont.width(text) * 2.0 + 44.0
 		var x := roundf((v.x - w) / 2.0)
 		var y := roundf(v.y * 0.70)
-		var pts := PackedVector2Array()
-		for i in 15:
-			pts.append(Vector2(x + w * i / 14.0, y + 3.0 * sin(i * 2.7)))
-		for i in 15:
-			pts.append(Vector2(x + w * (14 - i) / 14.0 + 5.0 * sin(i * 1.3), y + 34.0 + 4.0 * sin(i * 3.9)))
-		var low := PackedVector2Array()
-		for p in pts:
-			low.append(p + Vector2(2, 4))
-		draw_colored_polygon(low, Color(0.04, 0.04, 0.08, 0.7 * a))
-		draw_colored_polygon(pts, Color(0.97, 0.95, 0.90, a))
+		draw_rect(Rect2(x, y - 2.0, w, 34.0), Color(0.03, 0.03, 0.06, 0.72 * a))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
-		PixelFont.draw(self, text, v.x / 4.0, y / 2.0 + 5.0, Color(0.06, 0.05, 0.1, a), {"align": "center"})
+		PixelFont.draw(self, text, v.x / 4.0, y / 2.0 + 5.0, Color(0.97, 0.96, 0.92, a), {"align": "center"})
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
