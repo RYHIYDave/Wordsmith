@@ -37,6 +37,7 @@
 extends Node2D
 
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
+const _Warden2F := preload("res://scripts/act1/warden2.gd")
 const Melds52T := preload("res://scripts/melds52.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
@@ -1011,6 +1012,9 @@ func _land_move(mv: Dictionary, hero, dist: float) -> void:
 			# (FORCE: the red troll redrawn's swing answered by the game: held, kicked, the hero knocked along it: brute2.gd landed)
 			if _blow(hero, dist, _far(), mv["dmg"]) and _Brute2F.forceful(self):
 				_Brute2F.landed(self, hero, "swing", hero.world - world)
+			# (THE WARDEN DRAWN ANEW: his maul comes down on the floor: act1/warden2.gd)
+			if _Warden2F.drawn(self):
+				_Warden2F.landed(self, hero)
 			_twice(hero, func() -> bool: return hero.world.distance_to(world) <= _far() + 0.45 + HERO_R, mv["dmg"])
 		"bash":
 			# (the Boneward's shield, while its spear is gone, shoves the hero back too)
@@ -2763,6 +2767,9 @@ func _show() -> void:
 				_lit_f = {}
 				_lights.queue_redraw()
 			return
+	# (THE WARDEN DRAWN ANEW: the scratch his maul leaves as he drags it: act1/warden2.gd)
+	if art.name == _Warden2F.DRAWN:
+		_Warden2F.drag(self)
 	var list := _list
 	# (FROZEN, it is its first standing picture, held: render.ts `m.frozenT > 0`; a Boneward whose spear is gone, its bare one)
 	var held := frozen_t > 0.0 and not dead

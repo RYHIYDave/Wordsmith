@@ -8,8 +8,8 @@ static var WARDEN_REDRAW := false
 ## (for a check only: drawn so though he has not every list yet)
 static var PARTIAL_OK := false
 const DRAWN := "warden2"
-## (the old Warden's lists: godot/assets/monsters/lists.json "warden")
-const NEEDS := ["idle", "walk", "attack", "heavy", "die", "swing", "summon", "lockdown"]
+## (what his fight plays of the old Warden's lists, godot/assets/monsters/lists.json "warden": his `heavy` nothing plays)
+const NEEDS := ["idle", "walk", "attack", "die", "swing", "summon", "lockdown"]
 
 static var _lists = null
 
@@ -39,3 +39,31 @@ static func ready() -> bool:
 ## The figure a monster is drawn from, the switch as it is (monsters.gd redrawn).
 static func figure_of(figure: String) -> String:
 	return DRAWN if WARDEN_REDRAW and figure == "warden" and (ready() or (PARTIAL_OK and lists_of() is Dictionary)) else figure
+
+
+## Whether this one is drawn anew.
+static func drawn(m) -> bool:
+	return m != null and is_instance_valid(m) and m.get("art") != null and m.art.name == DRAWN
+
+
+## HIS SWING HAS COME DOWN, on the hero or on the floor: the screen shakes with it, and the flags break under it. Only what is seen
+## and heard: whom it strikes, how hard and when are the fight's own, untouched.
+static func landed(m, hero) -> void:
+	if hero != null and hero.world.distance_to(m.world) < 9.0:
+		hero.kick(5.0)
+	m.mgr.sfx.play("slam", -2.0)
+
+
+## HE DRAGS HIS MAUL as he walks: a scratch left along the flags under its head (warden2_scratch.gd), made for him the first time.
+static func drag(m) -> void:
+	if m._list != "walk" and not m.has_meta("scratch"):
+		return
+	if not m.has_meta("scratch") or not is_instance_valid(m.get_meta("scratch")):
+		if m.mgr.perils == null:
+			return
+		var n = load("res://scripts/act1/warden2_scratch.gd").new()
+		n.who = m
+		var floor_: Node = m.mgr.perils.get_parent()
+		floor_.add_child(n)
+		floor_.move_child(n, m.mgr.perils.get_index())
+		m.set_meta("scratch", n)

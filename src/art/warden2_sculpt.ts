@@ -14,7 +14,7 @@
 // a picture's pixel) and turned to the eye once, at the end (`sculptWarden`).
 
 import type { Ramp } from './kit';
-import { INK } from './kit';
+import { INK, edge } from './kit';
 import { ENEMY_RIM, FLAME } from './mkit';
 import type { PaintView } from './skin';
 import { add, cross, lerp3, mul, norm, sub } from './skeleton';
@@ -37,7 +37,7 @@ export const WD_CANVAS = { w: 560, h: 480, ax: 280, ay: 330 } as const;
 
 // HIS COLOURS
 /** His plate: black-violet, its worn edges catching the light. */
-const PLATE: Ramp = ['#180f2a', '#2a1c42', '#4a3464', '#76548e', '#b294d0'];
+const PLATE: Ramp = ['#1c0d26', '#341a3e', '#5c305e', '#905684', '#cc9ac4'];
 /** Iron worn bright: rolled edges, rivets, the maul's bands. */
 const WORN: Ramp = ['#1c1a3a', '#2f2b58', '#565092', '#8f89cc', '#cdc8f6'];
 /** Mail and leather in his joints: nearly black. */
@@ -54,7 +54,7 @@ const BLACK: Ramp = ['#100e22', '#1e1b3a', '#343060', '#565090', '#8680c0'];
 /** Its haft, and the leather wound round it. */
 const HAFT: Ramp = ['#1c1420', '#33222e', '#523644', '#74505a', '#946c70'];
 /** The keys: old brass. */
-const BRASS: Ramp = ['#3a2030', '#6a4038', '#a87446', '#dcae62', '#fbe6a0'];
+const BRASS: Ramp = ['#5a2c00', '#a05e08', '#eaa010', '#ffd21e', '#fff070'];
 const RUST: Ramp = ['#2a1430', '#44203e', '#64304c', '#86485a', '#a0606a'];
 
 // HIS LENGTHS
@@ -98,8 +98,8 @@ export interface WdPose {
   strike: V3;
   gripR: number;
   gripL: number;
-  /** His left fist on the haft (true), or where `handL` puts it, and the way his palm's knuckles then point. */
-  two: boolean;
+  /** His left fist on the haft (1; between, on its way), or where `handL` puts it, and the way his palm's knuckles then point. */
+  two: number;
   handL: V3;
   /** THE KEYS: hung from his left pauldron's spike, or in his left fist. */
   keys: 'spike' | 'hand';
@@ -121,22 +121,30 @@ export interface WdPose {
   elbowR?: V3;
   /** What his cape is left behind by, and how far it is flung (his lengths a length down). */
   swing: V3;
+  /** ... its hem's own, later than its shoulders' (his `swing` if not said); and how far round its ripple is (turns). */
+  swingLow?: V3;
+  wave?: number;
+  /** The ring of keys this many times as big. */
+  keysBig?: number;
+  /** What flies or lies about him, painted with him: over him, or under him on the floor (a point, a colour, how many pixels). */
+  over?: readonly (readonly [V3, string, number])[];
+  under?: readonly (readonly [V3, string, number])[];
   /** How hot he burns, 0 to 1: the cracks in his plate, the rune, his eyes. */
   heat: number;
   rimless?: boolean;
 }
 
-/** HIM STANDING: broad on both feet, sunk on bent knees, his head low between his pauldrons, looking at you from under his brow; the maul across him in both hands, its head on the floor by his left foot. */
+/** HIM STANDING: broad on both feet, sunk on bent knees, his head low between his pauldrons, looking at you from under his brow; the maul stood on its head beside him, his right fist closed round the top of its haft, that shoulder a little up; his left fist closed on his breast, its elbow out. */
 export const WD_STAND: WdPose = {
   breath: 0,
   hip: [0, 0, 0],
-  lean: 15, twist: -8, roll: 0,
-  headUp: 4, headTurn: -10, headTilt: 0, jaw: 0,
-  grip: [21, -14, 63], haft: norm([20, 34, -42]), strike: norm([1, -0.1, 0.1]), gripR: 6, gripL: 27, two: true,
-  handL: [20, 12, 40],
-  keys: 'spike', keySwing: [0, 0, 0],
-  shL: [0, 0, 0], shR: [0, 0, 0],
-  footL: [-7, 17, 7], footR: [5, -17, 7], outL: 34, outR: -20, toeL: 0, toeR: 0,
+  lean: 13, twist: 6, roll: -4,
+  headUp: -2, headTurn: -4, headTilt: 0, jaw: 0,
+  grip: [15, -47, 74.4], haft: [0, 0, -1], strike: [1, 0, 0], gripR: 5, gripL: 24, two: 0,
+  handL: [25, 13, 70], elbowL: [-0.75, 1, -0.25],
+  keys: 'spike', keySwing: [0.09, 0, 0],
+  shL: [0, 0, 0], shR: [1, 0, 3],
+  footL: [4, 18, 7], footR: [-5, -17, 7], outL: 30, outR: -30, toeL: 0, toeR: 0,
   swing: [0, 0, 0],
   heat: 0.25,
 };
@@ -212,7 +220,7 @@ export function wardenJoints(Q: WdPose): WdJoints {
   const leg = {} as WdJoints['leg'];
   for (const s of [1, -1] as const) {
     const top = chestAt(sum([SHOULDER[0], s * SHOULDER[1], SHOULDER[2] + Q.breath], s > 0 ? Q.shL : Q.shR));
-    const want = s > 0 ? (Q.two ? m.at([0, 0, Q.gripL]) : Q.handL) : Q.grip;
+    const want = s > 0 ? lerp3(Q.handL, m.at([0, 0, Q.gripL]), Q.two) : Q.grip;
     const d = sub(want, top);
     const most = ARM_UP + ARM_FORE - 0.6;
     const fist = len(d) <= most ? want : add(top, mul(norm(d), most));
@@ -231,7 +239,7 @@ export function wardenJoints(Q: WdPose): WdJoints {
 // HIM, SCULPTED
 
 type Tagged = Prim & { fr?: Fr };
-export interface WdDrawn extends Drawn { at: (p: V3) => readonly [number, number]; near: (p: V3) => number; eyes: V3[]; rune: V3; prims: Prim[]; joints: WdJoints; cape: V3[][] }
+export interface WdDrawn extends Drawn { at: (p: V3) => readonly [number, number]; near: (p: V3) => number; eyes: V3[]; rune: V3; keys: V3; prims: Prim[]; joints: WdJoints; cape: V3[][] }
 
 /** THE WARDEN at `pose`, turned `yaw` degrees to his left of facing the eye's lower right. `capeless` for a check. */
 export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: number; h: number; ax: number; ay: number } = WD_CANVAS, view: PaintView = 'front', capeless = false): WdDrawn {
@@ -518,8 +526,8 @@ export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: num
     if (s > 0) { spikeAt = G.at([1.6, 7.6, 17]); domeAt = G.at([0, 2.4, 0]); hangWay = norm(add(mul(chest.way([1, 0, 0]), 1), mul(chest.way([0, 1, 0]), 0.22))); hangWay = norm([hangWay[0], hangWay[1], 0]); }
 
     // HIS HAND: plate over the back of it, bone fingers closed round what it holds, one by one, his thumb over them
-    const tool = s < 0 || Q.two ? norm(Q.haft) : norm(cross([0, 0, 1], sub(fist, wrist)), [0, 1, 0]);
-    const rs = s < 0 || Q.two ? 2.7 : 1.9;
+    const tool = s < 0 || Q.two > 0.5 ? norm(Q.haft) : norm(cross([0, 0, 1], sub(fist, wrist)), [0, 1, 0]);
+    const rs = s < 0 || Q.two > 0.5 ? 2.7 : 1.9;
     const dW = sub(fist, wrist);
     const ah = norm(dW);
     let ax = sub(dW, mul(tool, dot(dW, tool)));
@@ -548,16 +556,19 @@ export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: num
   const rope: V3[][] = [];
   if (!capeless) {
     const inHim = (q: V3): number => { let d = Infinity; for (const p of body) { const x = primDist(p, q); if (x < d) d = x; } return d; };
+    const plates = body.filter((p) => /^pl\d/.test(p.piece));
     const COLS = 13;
     const ROWS = 10;
     const back = J.hips.way([-1, 0, 0]);
     const bw = norm([back[0], back[1], 0], [-1, 0, 0]);
     const lw = norm(cross(bw, [0, 0, 1]), [0, 1, 0]);
     const left = dot(lw, chest.way([0, 1, 0])) > 0 ? lw : mul(lw, -1);
-    const CLEAR = 4.2;
+    const CLEAR = 4.6;
     for (let i = 0; i < COLS; i++) {
       const w = (i / (COLS - 1)) * 2 - 1;
-      const at0 = chest.at([-7.5 - 8.5 * (1 - w * w), w * 21.5, 88 + b + 5 * w * w - 1.5 * w ** 4]);
+      let at0 = chest.at([-7.5 - 8.5 * (1 - w * w), w * 21.5, 88 + b + 5 * w * w - 1.5 * w ** 4]);
+      // (where it hangs, too: pressed back by a pauldron drawn back into it)
+      for (let pass = 0; pass < 6; pass++) { let d = Infinity; for (const p of plates) d = Math.min(d, primDist(p, at0)); if (d >= 2.4) break; at0 = add(at0, mul(norm(add(bw, [0, 0, 0.5])), 2.6 - d)); }
       const LONG = 80 - 2 * w * w + (hash(i, 3, 61) - 0.5) * 14;
       const seg = LONG / ROWS;
       const path: V3[] = [at0];
@@ -565,20 +576,29 @@ export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: num
       for (let r = 0; r < ROWS; r++) {
         const j = (r + 1) / ROWS;
         const fold = (i % 2 ? 1 : -1) * 0.1 * j;
-        const want = norm(sum([0, 0, -1], mul(bw, 0.16 + fold), mul(left, w * 0.26), mul(Q.swing, j)));
+        const want = norm(sum([0, 0, -1], mul(bw, 0.16 + fold), mul(left, w * 0.26), mul(lerp3(Q.swing, Q.swingLow ?? Q.swing, j), j), mul(bw, 0.07 * j * Math.sin(2 * Math.PI * ((Q.wave ?? 0) - j * 0.9 + i * 0.09)))));
         v = norm(lerp3(v, want, 0.55), want);
         let q = add(path[r], mul(v, seg));
-        for (let pass = 0; pass < 16; pass++) {
+        for (let pass = 0; pass < 28; pass++) {
           const d = inHim(q);
           if (d >= CLEAR && q[2] >= 2.2) break;
           if (d < CLEAR) {
             const e = 0.4;
             const g: V3 = [inHim([q[0] + e, q[1], q[2]]) - d, inHim([q[0], q[1] + e, q[2]]) - d, inHim([q[0], q[1], q[2] + e]) - d];
             // (out of him the way he is nearest, and always a little behind him: it never comes round before his legs)
-            q = add(q, mul(norm(add(norm(g, bw), mul(bw, 0.7)), bw), CLEAR - d + 0.2));
+            q = add(q, mul(norm(add(norm(g, bw), mul(bw, 1.5)), bw), CLEAR - d + 0.2));
           }
           if (q[2] < 2.2) q = [q[0] + bw[0] * (2.2 - q[2]) * 0.6, q[1] + bw[1] * (2.2 - q[2]) * 0.6, 2.2];
           q = add(path[r], mul(norm(sub(q, path[r])), seg));
+        }
+        // (last, clear of him whatever its length: heavy cloth gives a little before it goes through a leg)
+        for (let pass = 0; pass < 9; pass++) {
+          const d = inHim(q);
+          if (d >= 3.6) break;
+          const e = 0.4;
+          const g: V3 = [inHim([q[0] + e, q[1], q[2]]) - d, inHim([q[0], q[1] + e, q[2]]) - d, inHim([q[0], q[1], q[2] + e]) - d];
+          q = add(q, mul(norm(add(norm(g, bw), mul(bw, 2.6)), bw), 3.8 - d));
+          if (q[2] < 2.2) q = [q[0], q[1], 2.2];
         }
         path.push(q);
       }
@@ -618,6 +638,7 @@ export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: num
 
   // =============================================================================================
   // THE RING OF KEYS, as big as a plate: hung by a link from his left pauldron's spike, lying down the front of the dome; or in his fist
+  let keysAt: V3 = [0, 0, 0];
   {
     const inHand = Q.keys === 'hand';
     const down = norm(add([0, 0, -1], mul(Q.keySwing, 1)));
@@ -626,7 +647,7 @@ export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: num
     if (inHand) {
       const g = J.arm[1].fist;
       nrm = norm([chest.way([1, 0, 0])[0], chest.way([1, 0, 0])[1], 0]);
-      c = add(g, mul(down, RING));
+      c = add(g, mul(down, RING * (Q.keysBig ?? 1)));
     } else {
       nrm = hangWay;
       c = sum([domeAt[0], domeAt[1], domeAt[2]], mul(hangWay, 18.6), [0, 0, 0.5]);
@@ -638,28 +659,63 @@ export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: num
       const S = framed(spikeAt, A[0], A[1], norm(sub(spikeAt, topAt)));
       void S;
     }
+    keysAt = add(c, mul(down, 16 * (Q.keysBig ?? 1)));
     const side = norm(cross(down, nrm));
+    const big = Q.keysBig ?? 1;
+    const RR = RING * big;
     const K = framed(c, nrm, side, mul(down, -1));
-    { const p = (i: number): V3 => [0, Math.cos((i / 18) * 2 * Math.PI) * RING, Math.sin((i / 18) * 2 * Math.PI) * RING]; for (let i = 0; i < 18; i++) rod(worn, 'ring', K, p(i), p(i + 1), 1.35, 1.35, { blend: 0.3 }); }
+    { const p = (i: number): V3 => [0, Math.cos((i / 18) * 2 * Math.PI) * RR, Math.sin((i / 18) * 2 * Math.PI) * RR]; for (let i = 0; i < 18; i++) rod(worn, 'ring', K, p(i), p(i + 1), 1.35 * big, 1.35 * big, { blend: 0.3 }); }
     // (each key: a bow the ring goes through, a shank, a bit with its wards; THE GREAT KEY in the middle, half as long again)
     const KEYS: readonly (readonly [number, number, number])[] = [[-54, 15, 1.1], [-27, 19, 1.1], [2, 25, 1.65], [30, 18, 1.1], [56, 14, 1.1]];
-    KEYS.forEach(([g, long, big], i) => {
-      const at0: V3 = [i % 2 ? 1.5 : -0.4, Math.sin(g * D) * RING, -Math.cos(g * D) * RING];
+    KEYS.forEach(([g, long0, big0], i) => {
+      const long = long0 * big;
+      const k = big0 * big;
+      const at0: V3 = [i % 2 ? 1.5 : -0.4, Math.sin(g * D) * RR, -Math.cos(g * D) * RR];
       const spread = (inHand ? 0.62 : 0.2) * Math.sin(g * D);
       const Y = framed(K.at(at0), nrm, norm(add(side, mul(down, -spread))), norm(sub(mul(down, -1), mul(side, spread))));
-      const R = 2.5 * big;
+      const R = 2.5 * k;
       const q = (t: number): V3 => [0, Math.cos((t / 8) * 2 * Math.PI) * R, -R * 0.75 + Math.sin((t / 8) * 2 * Math.PI) * R];
-      for (let t = 0; t < 8; t++) rod(brass, 'key' + i, Y, q(t), q(t + 1), 0.8 * big, 0.8 * big, { blend: 0.2 });
-      rod(brass, 'key' + i, Y, [0, 0, -R * 1.7], [0, 0, -long], 0.95 * big, 0.95 * big, { blend: 0.3 });
+      for (let t = 0; t < 8; t++) rod(brass, 'key' + i, Y, q(t), q(t + 1), 0.8 * k, 0.8 * k, { blend: 0.2 });
+      rod(brass, 'key' + i, Y, [0, 0, -R * 1.7], [0, 0, -long], 0.95 * k, 0.95 * k, { blend: 0.3 });
       const e = i % 2 ? 1 : -1;
-      for (const [u, w] of [[-long + 0.8, 3.4], [-long + 3.6, 2.5]] as const) box(brass, 'key' + i, Y, [0, e * (w * big) / 2, u * 1], [0.9 * big, (w * big) / 2 + 0.5, 0.95 * big], 0.3, { blend: 0.2 });
+      for (const [u, w] of [[-long + 0.8 * k, 3.4], [-long + 3.6 * k, 2.5]] as const) box(brass, 'key' + i, Y, [0, e * (w * k) / 2, u * 1], [0.9 * k, (w * k) / 2 + 0.5, 0.95 * k], 0.3, { blend: 0.2 });
     });
   }
 
   const sc = new Sculpt();
   graft(sc, me, out, [0, 0, 0]);
-  const d = draw(sc, view, size.ax, size.ay, size, undefined, Q.rimless ? null : ENEMY_RIM);
-  return { ...d, at: (p) => d.st.at(out(p)) as unknown as readonly [number, number], near: (p) => d.st.near(out(p)), eyes, rune: maul.at([0, 0, MAUL]), prims: me.prims, joints: J, cape: rope };
+  // (drawn without its edge first: the dark seams the style draws inside the cape, where one fold stands over the next, are flecks at
+  // his size; each is given the cape's own dark, then the edge is drawn round him)
+  const d = draw(sc, view, size.ax, size.ay, size, undefined, null);
+  {
+    const W = size.w;
+    const px = d.px.d;
+    const ink = [0x0e, 0x0c, 0x24];
+    const dk = [[0x4a, 0x0c, 0x24], [0x24, 0x08, 0x18]];
+    for (let y = 1; y < size.h - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const k = y * W + x;
+      if (d.stuff[k] !== cape || px[k * 4] !== ink[0] || px[k * 4 + 1] !== ink[1] || px[k * 4 + 2] !== ink[2]) continue;
+      if ([k - 1, k + 1, k - W, k + W].some((j) => d.stuff[j] !== cape)) continue;
+      const c = dk[0];
+      px[k * 4] = c[0]; px[k * 4 + 1] = c[1]; px[k * 4 + 2] = c[2];
+    }
+  }
+  if (!Q.rimless) edge(d.px, ENEMY_RIM);
+  // (what flies and lies about him, after his edge, so that it gets none of its own: under him only where nothing of him is)
+  for (const [list, under] of [[Q.under ?? [], true], [Q.over ?? [], false]] as const) for (const [p, c, n] of list) {
+    const [x, y] = d.st.at(out(p));
+    const nz = d.st.near(out(p));
+    const [r, g, bl] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const [X, Y] = [Math.round(x) + i, Math.round(y) + j];
+      if (X < 0 || Y < 0 || X >= size.w || Y >= size.h) continue;
+      const k = (Y * size.w + X) * 4;
+      // (and what flies behind him is hidden by him)
+      if (d.stuff[k >> 2] >= 0 && (under || d.z[k >> 2] > nz + 1)) continue;
+      d.px.d[k] = r; d.px.d[k + 1] = g; d.px.d[k + 2] = bl; d.px.d[k + 3] = 255;
+    }
+  }
+  return { ...d, at: (p) => d.st.at(out(p)) as unknown as readonly [number, number], near: (p) => d.st.near(out(p)), eyes, rune: maul.at([0, 0, MAUL]), keys: keysAt, prims: me.prims, joints: J, cape: rope };
 }
 
 /** THE CRACKS in his plate the fire shows through: down the left of his breastplate, and from the brow of his helm; how far a point of the piece is from the nearest. */

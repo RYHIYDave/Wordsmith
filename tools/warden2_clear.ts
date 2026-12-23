@@ -1,8 +1,10 @@
 // THE WARDEN DRAWN ANEW, MEASURED (art/warden2_sculpt.ts): at each of his looks, whether anything of him goes through anything else,
 // whether each foot and the maul stand on the floor and each fist is where it is told, by the solids themselves.
-//   npx tsx tools/warden2_clear.ts
+// and every frame of every move he has so far (art/warden2_moves.ts), or of the moves named: only the frames at fault are told.
+//   npx tsx tools/warden2_clear.ts [looks|idle|walk|swing ..]
 import { sculptWarden } from '../src/art/warden2_sculpt';
 import { WD_LOOKS } from '../src/art/warden2_looks';
+import { WD_BARE, WD_MOVES } from '../src/art/warden2_moves';
 import { primDist, primLow } from '../src/dev/sculpt';
 import type { Prim } from '../src/dev/sculpt';
 import type { V3 } from '../src/art/skeleton';
@@ -29,8 +31,16 @@ const GROUPS: [string, RegExp, RegExp][] = [
   ['horns / pauldrons', /^horn/, /^(pl\d|spike)/],
 ];
 let bad = 0;
-for (const [name, pose] of Object.entries(WD_LOOKS)) {
-  const d = sculptWarden(pose, 0);
+WD_BARE.on = true;
+const asked = process.argv.slice(2);
+const all: [string, Parameters<typeof sculptWarden>[0], boolean][] = [];
+if (!asked.length || asked.includes('looks')) for (const [n, p] of Object.entries(WD_LOOKS)) all.push([n, p, true]);
+for (const m of WD_MOVES) if (!asked.length || asked.includes(m.name)) for (let f = 0; f < m.n; f++) all.push([`${m.name} ${f}`, m.at(f), false]);
+const least = new Map<string, [number, string]>();
+let off = 0;
+for (const [name, pose, tell] of all) {
+  const d = sculptWarden(pose, 0, { w: 8, h: 8, ax: 4, ay: 4 });
+  const was = bad;
   const of = (r: RegExp): Prim[] => d.prims.filter((p) => r.test(p.piece) && !p.carve && p.tag !== 'top');
   const say: string[] = [];
   for (const [what, a, b] of GROUPS) {
@@ -39,11 +49,14 @@ for (const [name, pose] of Object.entries(WD_LOOKS)) {
     const B = of(b);
     for (const p of of(a)) for (const q of points(p)) for (const o of B) { const x = primDist(o, q); if (x < worst) { worst = x; who = `${p.piece}>${o.piece}`; } }
     if (worst < -0.4) bad++;
+    if (worst < (least.get(what)?.[0] ?? Infinity)) least.set(what, [worst, name]);
     say.push(`${what} ${worst.toFixed(1)}${worst < -0.4 ? ` THROUGH (${who})` : ''}`);
   }
   const low = (r: RegExp): string => { const l = Math.min(...of(r).map((p) => { const c = p.cuts?.length ? p.cuts : undefined; const q = { ...p, cuts: c?.filter((x) => x.n[2] !== -1) } as Prim; return primLow(q); })); return l.toFixed(1); };
   const J = d.joints;
   const miss = ([1, -1] as const).map((s) => Math.hypot(...J.arm[s].fist.map((v, i) => v - J.arm[s].want[i])).toFixed(1));
-  console.log(`${name}: ${say.join('; ')}; lowest: foot L ${low(/^legLf/)}, R ${low(/^legRf/)}, maul ${low(/^maul(end)?$/)}; fists off by L ${miss[0]}, R ${miss[1]}; top ${Math.max(...of(/^horn/).map((p) => (p.k === 'cone' ? p.b[2] : 0))).toFixed(0)}`);
+  off = Math.max(off, Number(miss[0]), Number(miss[1]));
+  if (tell || bad > was) console.log(`${name}: ${say.join('; ')}; lowest: foot L ${low(/^legLf/)}, R ${low(/^legRf/)}, maul ${low(/^maul(end)?$/)}; fists off by L ${miss[0]}, R ${miss[1]}; top ${Math.max(...of(/^horn/).map((p) => (p.k === 'cone' ? p.b[2] : 0))).toFixed(0)}`);
 }
+console.log(`the nearest of each, over ${all.length} pictures: ${[...least].map(([k, [v, n]]) => `${k} ${v.toFixed(1)} (${n})`).join('; ')}; a fist off by at most ${off.toFixed(1)}`);
 console.log(bad ? `WARDEN2 CLEAR: ${bad} THROUGH` : 'WARDEN2 CLEAR: OK, nothing through anything');

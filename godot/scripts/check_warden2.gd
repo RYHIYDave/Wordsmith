@@ -1,7 +1,6 @@
 ## THE WARDEN DRAWN ANEW, IN HIS OWN HALL (act1/warden2.gd). `--only=warden2 --shots=<dir> --phone=1266x585 --touch=1`. Floor 1, everyone
 ## but him taken away; the hero before him. The switch off: he is the old one. On, with his looks only: still the old one (he has not
-## every list). Then the new one stands beside the old in the same light (both.png), stands alone (stand.png), and at each of his three
-## great moments (top.png, landed.png, lockdown.png), where his fight would have him. Each line WARDEN2 ...; the last WARDEN2 DONE.
+## every list). Then the new one stands beside the old in the same light (both.png) and stands alone (stand.png). His moves: check_warden2_film.gd. Each line WARDEN2 ...; the last WARDEN2 DONE.
 extends RefCounted
 
 const W2 := preload("res://scripts/act1/warden2.gd")
@@ -116,7 +115,7 @@ func run(main, hero, dir: String) -> void:
 	h.world = new.world + Vector2(0.5, 2.9)
 	h.face = Vector2(0.1, -1)
 	h._place()
-	for shot in [["stand", "idle", Vector2(1, 0)], ["top", "top", Vector2(1, 0)], ["landed", "landed", Vector2(0.7071, -0.7071), Vector2(3.5, -2.1)], ["lockdown", "lockdown", Vector2(1, 0)]]:
+	for shot in [["stand", "idle", Vector2(1, 0)], ["stand_toward", "idle", Vector2(0.7071, 0.7071)]]:
 		h.world = new.world + (shot[3] if shot.size() > 3 else Vector2(0.5, 2.9))
 		h.face = (new.world - h.world).normalized()
 		h._place()
