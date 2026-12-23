@@ -17,4 +17,4 @@ const over = (a: Px, b: Px): Px => { const o = new Px(a.w, a.h); for (let i = 0;
 const L = windowLight();
 sheet('m_waltz', Array.from({ length: 16 }, (_, i) => { const w = S.waltzAt((i / 16) * S.ROUND); return paintHim(w.pose, w.say, S.TURN); }), 8, 75, 65, 150, 130, [40, 24, 32]);
 sheet('m_offer', Array.from({ length: 24 }, (_, i) => { const w = S.offerAt((i / 24) * 3.2); return paintHim(w.pose, w.say, S.TURN); }), 8, 75, 65, 150, 130, [40, 24, 32]);
-sheet('m_shadow', [...Array.from({ length: 8 }, (_, i) => over(L, S.waltzShadow((i / 8) * S.ROUND))), ...[0.4, 1.4, 1.75, 2.15].map((s) => over(L, S.offerShadow(s)))], 12, 0, 0, POOL.w, POOL.h, [16, 14, 18]);
+sheet('m_shadow', [...Array.from({ length: 8 }, (_, i) => over(L, S.waltzShadow((i / 8) * S.ROUND))), ...[0.4, 1.35, 1.75, 2.25].map((s) => over(L, S.offerShadow(s)))], 12, 0, 0, POOL.w, POOL.h, [16, 14, 18]);

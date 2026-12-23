@@ -101,6 +101,13 @@ const pics: Record<string, number[]> = {
   half1: run(9, (i) => props.add(cut(K.greatMask(80, 80, 35, 12, -26 - (i - 4) * 6, 38 + (i - 4) * 4, 'R'), 40, 44))),
 };
 props.save('prince_entrance_props', [], pics);
+const PALM0 = S.PALM_FROM;
+const palm: (readonly [number, number])[] = [];
+for (let i = Math.round(PALM0 * 30); ; i++) {
+  const q = S.palmAt(i / 30);
+  if (!q) break;
+  palm.push(q);
+}
 const T: [string, number, string][] = [
   ['ROUND', S.ROUND, 'one round of the waltz, four steps'], ['REACH', S.REACH, 'his hand into his coat'], ['BOW', S.BOW, 'he begins to bow'], ['HELD', S.HELD, 'the bow, held'],
   ['LETGO', S.LETGO, 'the mask leaves his hand'], ['SALUTE', K.LOOK.there, 'through its eyes: his blade before his face'], ['GO', K.LOOK.go, 'he lunges'], ['HIT', K.LOOK.hit, 'the point at our eye'],
@@ -113,6 +120,9 @@ ${T.map(([n, v, w]) => `## ${w}\nconst ${n} := ${v.toFixed(4)}`).join('\n')}
 ## (how tall the mask in the air stands on the screen, dots, picture by picture; and how tall it is ever painted)
 const TALL := [${run(FLIGHT, (i) => Math.round(K.flightAt(i / (FLIGHT - 1)).tall)).join(', ')}]
 const PAINTED := ${K.PAINTED}
+## (where the mask lies on his palm, dots from his feet, every thirtieth of a second from PALM_FROM till he lets it go)
+const PALM_FROM := ${PALM0.toFixed(4)}
+const PALM := [${palm.map((q) => `Vector2(${q[0].toFixed(1)}, ${q[1].toFixed(1)})`).join(', ')}]
 ## (when each picture of what is seen through it comes)
 const SEEN_AT := [${seen.map((t) => t.toFixed(3)).join(', ')}]
 `);

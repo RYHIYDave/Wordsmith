@@ -139,6 +139,7 @@ class Scene extends Node:
 	var _whole: Sprite2D
 	var _halves: Array = []
 	var _held := false
+	var _voice: Array = []
 	var _beat := -1
 	var _did := {}
 	var _t := -99.0
@@ -205,6 +206,7 @@ class Scene extends Node:
 		var t: float = c.t
 		if c.waiting or t < 0.0:
 			_waltz(c)
+			_read_ahead()
 			if not c.waiting:
 				_hold_clock()
 			_lamps(1.0)
@@ -285,9 +287,14 @@ class Scene extends Node:
 
 	# --- the mask on his palm: the brightest thing there ---
 
+	## (where it lies on his palm, from his feet; Vector2.INF when it does not)
+	func palm(t: float) -> Vector2:
+		var i := roundi((t - T.PALM_FROM) * 30.0)
+		return T.PALM[i] if i >= 0 and i < T.PALM.size() else Vector2.INF
+
 	func _offer(t: float) -> void:
-		var a := _e(T.BOW + 0.25, T.HELD, t) * (1.0 - _e(T.LETGO - 0.06, T.LETGO, t))
-		if a <= 0.0:
+		var a := _e(T.PALM_FROM, T.HELD, t) * (1.0 - _e(T.LETGO - 0.06, T.LETGO, t))
+		if a <= 0.0 or palm(t) == Vector2.INF:
 			if _gleam != null:
 				_gleam.visible = false
 			return
@@ -300,7 +307,7 @@ class Scene extends Node:
 			_gleam.scale = Vector2.ONE * 78.0 / _gleam.texture.get_width()
 			look.flat_layer.get_parent().add_child(_gleam)
 		_gleam.visible = true
-		_gleam.position = at + Vector2(-31, -39)
+		_gleam.position = at + palm(t)
 		_gleam.modulate = Color(1.0, 0.78, 0.36, 0.36 * a)
 
 	# --- the mask in the air, over us, and what we see through it ---
@@ -309,8 +316,54 @@ class Scene extends Node:
 	func _dot(V: Vector2) -> float:
 		return maxf(V.x / 633.0, V.y / 480.0)
 
+	## READ AHEAD, while he waltzes: every sound of the scene, his voice, and the great pictures drawn once, too faint to be seen, so that
+	## nothing halts when they come.
+	const SOUNDS := ["ward_tick", "step_carpet", "clock_chime", "step_wood", "dodge", "whirl", "punchWhoosh", "mirror_swing", "door", "breeze", "atkSteel", "lunge", "break_wood", "mirror_crack"]
+	var _ahead := 0
+
+	func _read_ahead() -> void:
+		_ahead += 1
+		if _ahead <= SOUNDS.size():
+			m.mgr.sfx._takes_of(SOUNDS[_ahead - 1])
+		elif _ahead == SOUNDS.size() + 1:
+			for f in m.mgr.voices()["voices"].get("prince", {}).values():
+				for v in f:
+					_voice.append(load("res://assets/voices/" + str(v)))
+		elif _ahead == SOUNDS.size() + 2:
+			_make_over()
+			for s in _over.get_children():
+				s.visible = true
+				s.modulate.a = 0.004
+		elif _ahead == SOUNDS.size() + 5:
+			for s in _over.get_children():
+				s.visible = s == _dark or s == _fly
+				s.modulate.a = 1.0
+			_over.visible = false
+
+	func _make_over() -> void:
+		if _over != null:
+			return
+		var mid: Vector2 = get_viewport().get_visible_rect().size / 2.0
+		_over = CanvasLayer.new()
+		_over.layer = 120
+		add_child(_over)
+		_dark = ColorRect.new()
+		_dark.color = Color(0.012, 0.006, 0.02, 0.0)
+		_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_over.add_child(_dark)
+		_view = put(_over, "view", 0, mid)
+		_seen = put(_over, "seen", 0, mid)
+		_in = [put(_over, "inside", 0, mid), put(_over, "inside", 1, mid)]
+		_whole = put(_over, "whole", 0, mid)
+		_fly = put(_over, "flight", 0, mid)
+		for s in [_view, _seen, _whole] + _in:
+			s.visible = false
+
 	func _mask(t: float, c) -> void:
 		if t < T.LETGO or t > SPLIT + 0.24:
+			if t < T.LETGO and _over != null and _over.visible and _ahead > SOUNDS.size() + 5:
+				_over.visible = false
 			if t > SPLIT and _over != null:
 				_over.queue_free()
 				_over = null
@@ -318,26 +371,13 @@ class Scene extends Node:
 		var V: Vector2 = get_viewport().get_visible_rect().size
 		var d := _dot(V)
 		if _over == null:
-			_over = CanvasLayer.new()
-			_over.layer = 120
-			add_child(_over)
-			_dark = ColorRect.new()
-			_dark.color = Color(0.012, 0.006, 0.02, 0.0)
-			_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
-			_over.add_child(_dark)
-			_view = put(_over, "view", 0, V / 2.0)
-			_seen = put(_over, "seen", 0, V / 2.0)
-			_in = [put(_over, "inside", 0, V / 2.0), put(_over, "inside", 1, V / 2.0)]
-			_whole = put(_over, "whole", 0, V / 2.0)
-			_fly = put(_over, "flight", 0, V / 2.0)
-			for s in [_view, _seen, _whole] + _in:
-				s.visible = false
+			_make_over()
+		_over.visible = true
 		if t < OVER_US:
 			var i := clampi(int((t - T.LETGO) * 30.0), 0, T.TALL.size() - 1)
 			var k := i / float(T.TALL.size() - 1)
 			show_pic(_fly, "flight", i)
-			var hand: Vector2 = get_viewport().get_canvas_transform() * (at + Vector2(-30, -62))
+			var hand: Vector2 = get_viewport().get_canvas_transform() * (at + T.PALM.back())
 			_fly.position = hand.lerp(V / 2.0, _e(0.0, 0.62, k)) + Vector2(0, -0.13 * V.y * sin(PI * minf(1.0, k / 0.62)))
 			# (its eyes brought down to where ours are)
 			_fly.position.y += 68.0 * d * _e(0.66, 1.0, k)

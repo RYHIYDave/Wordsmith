@@ -1741,7 +1741,8 @@ func _prince() -> void:
 	P.list.clear()
 	struck = 0
 	h.world = M._spot_near(boss.world, 5.0, h.world)
-	var met: bool = await _run(8.0, func(): return boss.state != "sleep" and not boss.waits)
+	# (his entrance in the game, boss_cines/prince.gd: the fight begins as it ends)
+	var met: bool = await _run(18.0 if load("res://scripts/boss_cine.gd").takes(boss) else 8.0, func(): return boss.state != "sleep" and not boss.waits)
 	await _snap("prince_met")
 	_line(met, "the Prince met in the Black Room: %s, %.0f life" % [boss.title, boss.max_life])
 	# NEVER STILL: his darts

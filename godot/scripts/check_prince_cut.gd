@@ -44,11 +44,32 @@ func run(main, hero, dir: String) -> void:
 		var over = null
 		var had := false
 		var t := 0.0
+		var on_palm := 0
+		var under := 0
+		var slow := 0.0
+		var slow_at := 0.0
+		var last := Time.get_ticks_usec()
 		while t < 14.0:
 			await M.get_tree().process_frame
 			t += M.get_process_delta_time()
 			if b.cine == null:
 				break
+			# (the longest a frame of the scene took, and when: what is read as it is wanted would halt it)
+			var now := Time.get_ticks_usec()
+			if not b.cine.waiting and (now - last) / 1000.0 > slow and not had:
+				slow = (now - last) / 1000.0
+				slow_at = b.cine.t
+			if not b.cine.waiting and (now - last) > 140000:
+				print("PRINCECUT    %s: %.0f ms at %.2f s" % [how, (now - last) / 1000.0, b.cine.t])
+			last = now
+			# (his line never over the mask on his palm)
+			if not b.cine.waiting and is_instance_valid(sc) and sc.palm(b.cine.t) != Vector2.INF:
+				var lb: Rect2 = Cine.line_box(b)
+				if lb.size != Vector2.ZERO:
+					on_palm += 1
+					if lb.intersects(Rect2(sc.at + sc.palm(b.cine.t) - Vector2(8, 9), Vector2(16, 18))):
+						under += 1
+						print("PRINCECUT    %s: over it at %.2f s (palm %s, his line's end %s)" % [how, b.cine.t, sc.palm(b.cine.t), lb.end - sc.at])
 			if not b.cine.waiting and b.cine.t > 0.0:
 				M.masque._next = 0.0
 			if b.cine.t > S.OVER_US + 1.0 and not had:
@@ -67,6 +88,8 @@ func run(main, hero, dir: String) -> void:
 					b.dead = true
 				if how != "whole":
 					break
+		_ok(on_palm > 0 and under == 0, "%s: his line up in %d frames with the mask on his palm, over it in %d" % [how, on_palm, under])
+		print("PRINCECUT    %s: the longest frame before the mask is over us %.0f ms, at %.2f s" % [how, slow, slow_at])
 		for i in 3:
 			await M.get_tree().process_frame
 		print("PRINCECUT    %s: paused %s, speed %.2f, his cine %s" % [how, M.get_tree().paused, Engine.time_scale, b.cine])
