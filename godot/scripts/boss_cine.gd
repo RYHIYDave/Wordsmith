@@ -64,7 +64,6 @@ const TOWARD := 0.9
 ## HIS OWN FRAMING (`pan`: [[seconds, right, up], ...], none unless said): where the camera looks till the entrance's first shot, in screen units
 ## from where he stands (`right`: toward the side of the screen he faces), eased from one to the next, in place of SAFE FRAMING's own choice:
 ## for a scene that is more than he (the Fleshmancer's slab), whose file then answers for it that he is whole in the frame.
-## A NARROW SCREEN (`narrow`: [wide, zoom], none unless said): on a screen narrower than `wide` (a tablet's) that zoom in place of `zoom`.
 ## THE WARLOCK'S BOUND DEMON OUT OF THE PICTURE (`alone`: true): as big as a boss, it walked across the scene: it fades as the framing comes in
 ## and is back as it goes. Only its picture: where it is and what it does are as they were.
 ## TALLER THAN THE BAND (`tall`): where one of his pictures alone is taller than the band, "top" (as it is unless said) keeps his
@@ -344,10 +343,6 @@ static func begin(boss, h, mn) -> float:
 	c.hero = h
 	c.main = mn
 	c.spec = spec_of(str(boss.kind))
-	# (`narrow`: on a screen narrower than so many dots, his zoom so much)
-	if c.spec.has("narrow") and h.get_viewport().get_visible_rect().size.x < float(c.spec["narrow"][0]):
-		c.spec = c.spec.duplicate()
-		c.spec["zoom"] = float(c.spec["narrow"][1])
 	c.own = load("%s/%s.gd" % [DIR, str(boss.kind)])
 	c.long = float(c.spec["long"])
 	frame_on = Engine.get_frames_drawn()

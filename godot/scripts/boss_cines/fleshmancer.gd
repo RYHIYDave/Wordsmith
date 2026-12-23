@@ -30,8 +30,6 @@ const ENTRANCE := {
 	"no_ring": true,
 	"alone": true,
 	"hero_out": true,
-	## (a tablet's screen: at 3 his line has no room beside him)
-	"narrow": [1150.0, 2.0],
 	"zoom": 3.0, "toward": 1.0, "up": 30.0, "ease": 10.0,
 	## (the slab and all of it in the frame; then up with him as he goes up, and over to the hero's side, room there for his line)
 	"pan": [[0.0, 6.0, 30.0], [T.SAT, 14.0, 30.0], [T.FALL + 0.05, 14.0, 30.0], [T.SAY - 0.12, 95.0, 30.0], [T.CALL - 0.1, 95.0, 33.0], [T.CALL + 0.22, 95.0, 65.0]],
