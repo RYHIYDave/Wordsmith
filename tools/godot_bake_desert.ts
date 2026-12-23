@@ -1,0 +1,110 @@
+// THE OPEN DUNES' SIX BAKED FOR THE GAME, as the other monsters are (godot/scripts/baked_figure.gd): godot/assets/dunefolk/<kind>.json, its
+// sheets <kind>-<n>.png, from their four true sides; and lists.json beside them (sides, lists, paces).
+//   node --import tsx tools/godot_bake_desert.ts <kind> [folder]        one of them; prints what it takes in memory
+//   node --import tsx tools/godot_bake_desert.ts lists [folder]         lists.json, once all are baked
+// MEMORY: every list plays at 30 a second, but not every frame of it is a picture of its own: a slow stretch holds each picture two, three
+// or more frames (STEP), the frames round the blow never. A picture is cropped to what is drawn in it, and laid tallest first.
+import fs from 'node:fs';
+import path from 'node:path';
+import type { Px } from '../src/engine/px';
+import { DESERT, desertFrame } from '../src/art/desert_looks';
+import type { Kind, Move } from '../src/art/desert_looks';
+import { encodePng } from './png.mjs';
+
+/** The game's names for the lists, and the clip each is. */
+const LISTS: readonly (readonly [string, Move])[] = [['idle', 'stand'], ['walk', 'walk'], ['attack', 'attack'], ['die', 'die'], ['reel', 'hurt']];
+/** How many frames a picture is held in each list; `sharp`: the frames of the attack that are all pictures of their own. */
+const STEP: Record<string, { idle: number; walk: number; attack: number; die: number; reel: number; sharp: readonly [number, number] }> = {
+  jackal: { idle: 4, walk: 1, attack: 2, die: 2, reel: 1, sharp: [25, 34] },
+  devil: { idle: 2, walk: 2, attack: 3, die: 3, reel: 2, sharp: [19, 26] },
+  grub: { idle: 3, walk: 2, attack: 2, die: 2, reel: 2, sharp: [16, 32] },
+  raider: { idle: 4, walk: 2, attack: 2, die: 3, reel: 2, sharp: [21, 28] },
+  archer: { idle: 4, walk: 1, attack: 3, die: 3, reel: 2, sharp: [34, 40] },
+  giant: { idle: 9, walk: 4, attack: 6, die: 8, reel: 4, sharp: [50, 54] },
+};
+const [name, dir0] = process.argv.slice(2);
+const dir = path.resolve(dir0 ?? 'godot/assets/dunefolk');
+fs.mkdirSync(dir, { recursive: true });
+if (name === 'lists') {
+  fs.writeFileSync(path.join(dir, 'lists.json'), JSON.stringify(Object.fromEntries(Object.keys(DESERT).map((k) => [k, { sides: 4, lists: LISTS.map(([n]) => ({ name: n, fps: 30 })) }]))));
+  process.exit(0);
+}
+const K = DESERT[name] as unknown as Kind<unknown>;
+const S = STEP[name];
+interface Pic { px: Px; x: number; y: number; w: number; h: number; sheet: number; sx: number; sy: number }
+const pics: Pic[] = [];
+const at: number[] = [];
+const count: Record<string, number> = {};
+const t0 = Date.now();
+let cut = 0;
+for (let v = 0; v < 4; v++) LISTS.forEach(([list, move], l) => {
+  const n = K.clips[move].frames;
+  const had = new Map<number, number>();
+  for (let f = 0; f < n; f++) {
+    const st = S[list as 'idle'];
+    let q = f - (f % st);
+    if (list === 'attack' && f >= S.sharp[0] && f <= S.sharp[1]) q = f;
+    // (what it ends on is its last picture: a body as it lies)
+    if (!K.clips[move].loop && f === n - 1) q = f;
+    let i = had.get(q);
+    if (i === undefined) {
+      const px = desertFrame(name, move, q, v);
+      const b = px.bounds(2) ?? { x: 0, y: 0, w: 2, h: 2 };
+      if (b.x <= 0 || b.y <= 0 || b.x + b.w >= px.w || b.y + b.h >= px.h) { cut++; console.log(`CUT OFF: ${name} ${list} ${q} side ${v}`); }
+      i = pics.length;
+      pics.push({ px, ...b, sheet: 0, sx: 0, sy: 0 });
+      had.set(q, i);
+      count[list] = (count[list] ?? 0) + 1;
+    }
+    at.push(v, l, f, i);
+  }
+});
+// laid tallest first, in shelves
+const SHEET = 2048;
+const order = pics.map((_, i) => i).sort((a, b) => pics[b].h - pics[a].h || pics[b].w - pics[a].w);
+interface Shelf { sheet: number; y: number; h: number; x: number }
+const shelves: Shelf[] = [];
+const high: number[] = [];
+const wide: number[] = [];
+for (const i of order) {
+  const p = pics[i];
+  let s = shelves.find((q) => q.h >= p.h && q.x + p.w <= SHEET);
+  if (!s) {
+    let k = high.findIndex((h) => h + p.h <= SHEET);
+    if (k < 0) { k = high.length; high.push(0); wide.push(0); }
+    s = { sheet: k, y: high[k], h: p.h, x: 0 };
+    high[k] += p.h;
+    shelves.push(s);
+  }
+  p.sheet = s.sheet;
+  p.sx = s.x;
+  p.sy = s.y;
+  s.x += p.w;
+  wide[s.sheet] = Math.max(wide[s.sheet], s.x);
+}
+for (const f of fs.readdirSync(dir)) if (new RegExp(`^${name}-\\d+\\.png(\\.import)?$`).test(f)) fs.rmSync(path.join(dir, f));
+let bytes = 0;
+let mem = 0;
+const sheets = high.map((h, k) => {
+  const w = wide[k];
+  const d = Buffer.alloc(w * h * 4);
+  for (const p of pics) if (p.sheet === k) for (let y = 0; y < p.h; y++) d.set(p.px.d.subarray(((p.y + y) * p.px.w + p.x) * 4, ((p.y + y) * p.px.w + p.x + p.w) * 4), ((p.sy + y) * w + p.sx) * 4);
+  const png = encodePng(w, h, d);
+  bytes += png.length;
+  mem += w * h * 4;
+  fs.writeFileSync(path.join(dir, `${name}-${k}.png`), png);
+  return `${name}-${k}.png`;
+});
+// (its parts: sizes and feet in game pixels, two dots each)
+const parts: { w: number; h: number; ax: number; ay: number; density: number }[] = [];
+const partOf = new Map<string, number>();
+const frames = pics.map((p) => {
+  const q = { w: p.w / 2, h: p.h / 2, ax: (K.C.ax - p.x) / 2, ay: (K.C.ay - p.y) / 2, density: 2 };
+  const key = JSON.stringify(q);
+  let i = partOf.get(key);
+  if (i === undefined) { partOf.set(key, (i = parts.length)); parts.push(q); }
+  return [p.sheet, p.sx, p.sy, p.w, p.h, i];
+});
+const lens = [0, 1, 2, 3].map(() => LISTS.map(([, m]) => K.clips[m].frames));
+fs.writeFileSync(path.join(dir, `${name}.json`), JSON.stringify({ mark: 'godot', figure: name, frames, parts, lens, at, sheets }));
+console.log(`${name}: ${pics.length} pictures (${Object.entries(count).map(([k, v]) => `${k} ${v / 4}`).join(', ')} a side), ${sheets.length} sheets, IN MEMORY ${(mem / 1048576).toFixed(1)} MB, on disk ${(bytes / 1048576).toFixed(2)} MB${cut ? `, ${cut} CUT OFF` : ''}, ${((Date.now() - t0) / 1000).toFixed(0)} s`);

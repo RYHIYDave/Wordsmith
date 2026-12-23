@@ -37,11 +37,13 @@ export interface JkPose {
   /** All of it turned about up (a turn in the air) and fallen over onto its right side (degrees); its eyes out (0 to 1). */
   spin: number;
   fall: number;
+  /** Its bristles stood on end (0 to 1). */
+  mane: number;
   dead: number;
 }
 export const JK_STAND: JkPose = {
   at: [0, 0, 0], pitch: 0, roll: 0, twist: 0, arch: 0, long: 1, neck: 26, turn: 0, gape: 0.22, ears: 0.1, tail: -58,
-  paws: [[13, 3, 1.1], [7, -3, 1.1], [-14, 3, 1.1], [-19, -3, 1.1]], spin: 0, fall: 0, dead: 0,
+  paws: [[13, 3, 1.1], [7, -3, 1.1], [-14, 3, 1.1], [-19, -3, 1.1]], spin: 0, fall: 0, mane: 0, dead: 0,
 };
 const PIV: V3 = [0, 0, 26];
 const L_FORE = [12.6, 14] as const;
@@ -112,7 +114,7 @@ export function jackal(yaw: number, pose: Partial<JkPose> = {}, C: Canvas = JK_C
     const f = (13 - i * 2.35) * k;
     const u = i < 3 ? 32.6 + i * 0.6 : lerp(34, 25.4, (i - 2) / 9) + (Q.arch * Math.max(0, 1 - Math.abs(f + 1.5) / 11));
     const tall = 9.6 - Math.abs(i - 2.5) * 0.75 + (hash(i, 1, 4) - 0.5) * 2;
-    g.cone(bristle, 'crest', [f, 0, u - 0.6], [f - 2.6 - Q.ears * 2.5, (hash(i, 2, 4) - 0.5) * 1.6, u + tall * (1 - Q.ears * 0.25)], 1.05, 0.22, 0.3, undefined, T);
+    g.cone(bristle, 'crest', [f, 0, u - 0.6], [f - 2.6 - Q.ears * 2.5 * (1 - Q.mane), (hash(i, 2, 4) - 0.5) * 1.6, u + tall * (1 - Q.ears * 0.25 * (1 - Q.mane) + Q.mane * 0.55)], 1.05, 0.22, 0.3, undefined, T);
   }
   // ITS NECK, ITS HEAD: thin, slung low; a needle of a muzzle, its lips drawn back off its teeth
   g.cone(clay, 'body', [9 * k, 0, 31], [18.5 * k, 0, 31], 3.0, 2.0, 1.4, 'head', H);
@@ -183,21 +185,27 @@ const RUN: Clip<JkPose> = {
     };
   },
 };
-/** THE LEAP, 64 frames: down into a crouch, held trembling; the bite two frames after its hind feet leave the sand (frame 20); on through
+/** THE LEAP, 72 frames: THE WARNING: its chest dropped to the sand between its forepaws, its haunches up, every bristle on end, its jaws
+ *  wide, held trembling from frame 9 to 26; the bite two frames after its hind feet leave the sand (frame 28); on through
  *  the air over him, down past him on its forefeet, its hind feet under it, and round to face him in one spring. */
-export const JK_HIT = 20;
-const FLY = keyed({ x: 0 }, [[0, { x: 0 }], [18, { x: 0 }, linear], [19, { x: 28 }, linear], [20, { x: 62 }, linear], [31, { x: 160 }, linear], [36, { x: 172 }, easeOut], [64, { x: 172 }]]);
+export const JK_HIT = 28;
+/** (how many frames of its warning were put in before the leap as it was) */
+const W = 8;
+const FLY = keyed({ x: 0 }, [[0, { x: 0 }], [18 + W, { x: 0 }, linear], [19 + W, { x: 28 }, linear], [20 + W, { x: 62 }, linear], [31 + W, { x: 160 }, linear], [36 + W, { x: 172 }, easeOut], [64 + W, { x: 172 }]]);
 const LEAP: Clip<JkPose> = {
-  frames: 64, hit: JK_HIT,
+  frames: 64 + W, hit: JK_HIT,
   carry: (f) => [FLY(f).x, 0],
   pose: (() => {
     const S = JK_STAND.paws;
+    // (its forepaws out along the sand, its hind ones set wide under it: each in a step of its own)
+    const G0 = [planted(S[0], [[1 - W, 6 - W, [23, 4.4, 1.1], 3]]), planted(S[1], [[3 - W, 8 - W, [18, -4.4, 1.1], 3]]), planted(S[2], [[5 - W, 9 - W, [-13, 4, 1.1], 2]]), planted(S[3], [[2 - W, 6 - W, [-17, -4, 1.1], 2]])];
+    const LOW = G0.map((p) => p(9)) as unknown as JkPose['paws'];
     const body = keyed<JkPose>(JK_STAND, [
-      [0, {}],
-      [10, { at: [-8, 0, -11.5], pitch: 9, arch: 3.4, long: 0.92, neck: 4, gape: 0.35, ears: 1, tail: -20 }],
-      [16, { at: [-10.5, 0, -13.5], pitch: 11, arch: 4.2, neck: -2, gape: 0.5 }],
-      [18, { at: [-11, 0, -14], pitch: 7 }, linear],
-      [19, { at: [2, 0, 5], pitch: -25, arch: -0.6, long: 1.16, neck: 4, gape: 1, tail: 10 }, linear],
+      [-W, {}],
+      [9 - W, { at: [-5, 0, -9.5], pitch: 31, arch: 1.5, long: 0.95, neck: -34, gape: 0.95, ears: 0.9, tail: 40, mane: 1 }],
+      [17, { at: [-7, 0, -10.5], pitch: 33, neck: -36, gape: 1 }],
+      [18, { at: [-9, 0, -12.5], pitch: 26, neck: -28, mane: 1 }, linear],
+      [19, { at: [2, 0, 5], pitch: -25, arch: -0.6, long: 1.16, neck: 4, gape: 1, ears: 1, tail: 10, mane: 0.3 }, linear],
       [20, { at: [6, 0, 16], pitch: -15, long: 1.24, neck: 2, gape: 0.72, tail: 8 }, linear],
       [21, { gape: 0.12, at: [4, 0, 21], pitch: -6 }],
       [25, { at: [2, 0, 23], pitch: 8, long: 1.1, arch: 1.5, neck: 14, turn: 24, tail: 12 }],
@@ -209,8 +217,8 @@ const LEAP: Clip<JkPose> = {
       [64, { ...JK_STAND, spin: 180, paws: JK_STAND.paws }],
     ]);
     // (its paws: on the sand where they stood till it leaves; flung out in the air; down fore first, hind after)
-    const air = (f: number): JkPose['paws'] => keyed<{ p: JkPose['paws'] }>({ p: S }, [
-      [18, { p: S }],
+    const air = (f: number): JkPose['paws'] => keyed<{ p: JkPose['paws'] }>({ p: LOW }, [
+      [18, { p: LOW }],
       [19, { p: [[24, 3, 26], [19, -3, 20], [-26, 3, 1.4], [-31, -3, 1.4]] }, linear],
       [20, { p: [[36, 4, 44], [31, -4, 38], [-36, 3, 20], [-39, -3, 14]] }, linear],
       [24, { p: [[27, 3.5, 38], [22, -3.5, 33], [-34, 3, 36], [-37, -3, 31]] }],
@@ -218,8 +226,8 @@ const LEAP: Clip<JkPose> = {
     ])(f).p;
     // (down: places on the sand, told from where its body will have stopped)
     const down = (at: V3, land: number, from: V3): ((f: number) => V3) => (f) => {
-      const x = FLY(f).x - 172;
-      if (f < land) return [lerp(from[0], at[0] - (FLY(land).x - 172), smooth((f - 30) / (land - 30))), at[1], lerp(from[2], 1.1, easeIn((f - 30) / (land - 30)))];
+      const x = FLY(f + W).x - 172;
+      if (f < land) return [lerp(from[0], at[0] - (FLY(land + W).x - 172), smooth((f - 30) / (land - 30))), at[1], lerp(from[2], 1.1, easeIn((f - 30) / (land - 30)))];
       return [at[0] - x, at[1], 1.1];
     };
     const G = [down([13, 3, 1.1], 31, [17, 3, 4]), down([7, -3, 1.1], 32, [11, -3, 6]), down([-9, 3, 1.1], 35, [-20, 3, 24]), down([-14, -3, 1.1], 35, [-25, -3, 20])];
@@ -228,10 +236,11 @@ const LEAP: Clip<JkPose> = {
       const up = Math.sin(k * Math.PI) * 11;
       return S.map((s, i): V3 => { const a = G[i](36); return [lerp(a[0], s[0], k), lerp(a[1], s[1], k), 1.1 + up]; }) as unknown as JkPose['paws'];
     };
-    return (f: number): JkPose => {
+    return (g: number): JkPose => {
+      const f = g - W;
       const q = body(f);
-      const shake = f > 10 && f <= 18 ? Math.sin(f * 2.6) * 0.5 : 0;
-      const paws = f <= 18 ? S : f <= 30 ? air(f) : f <= 36 ? (G.map((p) => p(f)) as unknown as JkPose['paws']) : hop(f);
+      const shake = f > 1 && f < 18 ? Math.sin(f * 2.6) * 0.55 : 0;
+      const paws = f <= 18 ? (G0.map((p) => p(f)) as unknown as JkPose['paws']) : f <= 30 ? air(f) : f <= 36 ? (G.map((p) => p(f)) as unknown as JkPose['paws']) : hop(f);
       return { ...q, at: [q.at[0], q.at[1] + shake, q.at[2]], paws };
     };
   })(),

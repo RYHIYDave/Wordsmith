@@ -32,19 +32,21 @@ export interface GsPose extends ManPose {
   apart: number;
   let?: V3;
   gone: number;
+  /** The stones on his shoulders jolted loose, each its own way (0 seated to 1). */
+  loose: number;
 }
 /** STANDING: bowed under his own shoulders, the pillar dragged behind him with its end in the sand. */
 export const GS_STAND: GsPose = {
   hip: [0, 0, -3], hips: [4, 0, 0], chest: [9, 0, -6], head: [-22, 0, 8],
   handR: [6, -56, 53], handL: [24, 52, 46], footR: [-12, -21, 9], footL: [10, 19, 9], outR: -22, outL: 18,
-  elbowR: [-0.8, -0.8, 0], elbowL: [-0.6, 1, 0], pillar: norm([-0.86, -0.1, -0.46]), grip: 11, both: 6, join: 0, pour: 0.6, at: 0, apart: -1, gone: 0,
+  elbowR: [-0.8, -0.8, 0], elbowL: [-0.6, 1, 0], pillar: norm([-0.86, -0.1, -0.46]), grip: 11, both: 6, join: 0, pour: 0.6, at: 0, apart: -1, gone: 0, loose: 0,
 };
 /** THE TOP OF HIS SWING: both arms up, all of him bent back like a bow under the pillar, his weight on his rear foot, the other come off
  *  the ground for the step he will bring it down with. */
 export const GS_TOP: GsPose = {
   hip: [4, 0, -2], hips: [-8, 0, -8], chest: [-17, -6, 4], head: [14, 4, -4],
-  handR: [-18, -26, 204], handL: [-8, 12, 190], footR: [-30, -22, 9], footL: [36, 20, 26], toeL: -20, outR: -30, outL: 6,
-  elbowR: [0.15, -1, 0.1], elbowL: [0.3, 1, 0.1], kneeL: [1, 0.25, 0.6], pillar: norm([-0.42, -0.66, 0.62]), grip: 34, both: 6, join: 1, pour: 1, at: 0, apart: -1, gone: 0,
+  handR: [-18, -26, 204], handL: [-8, 12, 190], footR: [-21, -23, 9], footL: [36, 20, 26], toeL: -20, outR: -30, outL: 6,
+  elbowR: [0.15, -1, 0.1], elbowL: [0.3, 1, 0.1], kneeL: [1, 0.25, 0.6], pillar: norm([-0.42, -0.66, 0.62]), grip: 34, both: 6, join: 1, pour: 1, at: 0, apart: -1, gone: 0, loose: 0,
 };
 /** The pillar's length and its half across. */
 const LONG = 104;
@@ -122,12 +124,12 @@ export function sandGiant(yaw: number, pose: Partial<GsPose> = {}, C: Canvas = G
   const eye = g.sc.mat({ ramp: FLAME, paint: (h) => (out0 ? '#1e1028' : shadeOf(FLAME, h.tone >= 2 ? 4 : 3)) });
   const dark = g.sc.mat({ ramp: ['#120a1c', '#120a1c', '#1e1028', '#2a1630', '#3a2038'] });
   /** A squared block set in him, tilted its own way. */
-  const slab = (c: V3, r: V3, s: number, on = T, piece = 'block'): void => {
+  const slab = (c: V3, r: V3, s: number, on = T, piece = 'block', stuff = block): void => {
     const t = (n: number): number => (hash(s, n, 6) - 0.5) * 0.5;
     const x = norm([1, t(1), t(2)]);
     const y = norm(cross([t(3), t(4), 1], x));
     const z = cross(x, y);
-    g.boxOn(block, piece + s, on.to(c), on.way(mul(x, r[0])), on.way(mul(y, r[1])), on.way(mul(z, r[2])), 1.4, 0.4);
+    g.boxOn(stuff, piece + s, on.to(c), on.way(mul(x, r[0])), on.way(mul(y, r[1])), on.way(mul(z, r[2])), stuff === block ? 1.4 : 4, stuff === block ? 0.4 : 0, stuff === block ? undefined : 'chest');
   };
 
   // HIS LEGS: two columns of beds, spreading into the ground he stands in
@@ -137,26 +139,40 @@ export function sandGiant(yaw: number, pose: Partial<GsPose> = {}, C: Canvas = G
     g.cone(packed, 'leg' + s, hip, knee, 15, 11.5, 4);
     g.cone(packed, 'leg' + s, knee, ankle, 11, 14.5, 4);
     g.ellOn(packed, 'leg' + s, add(ankle, [5, 0, -3]), [20, 0, 0], [0, 15.5, 0], [0, 0, 7.5], 5);
-    slab(add(knee, [9.5, y * 2, 1]), [4, 8, 7.5], y + 3, { to: (q) => q, way: (v) => v, back: (p) => p }, 'knee');
+    slab(add(knee, mul(norm(sub(knee, mul(add(hip, ankle), 0.5)), [1, 0, 0]), 10)), [5, 8.5, 8], y + 3, { to: (q) => q, way: (v) => v, back: (p) => p }, 'knee');
+    slab(add(ankle, [-13, 0, -1]), [4.5, 8, 6], y + 7, { to: (q) => q, way: (v) => v, back: (p) => p }, 'heel');
     for (const k of [-1, 0, 1]) g.boxOn(block, 'toe' + s + k, add(ankle, [23 - Math.abs(k) * 3, k * 9, -5]), [5, k, 0], [-k * 0.6, 3.8, 0], [0, 0, 4], 1.4, 0.3);
   }
   // HIS TRUNK: a narrow worn waist under a cliff of a chest
-  g.ell(packed, 'body', [0, 0, 64], [16, 23, 13], 5, 'trunk', J.hips);
-  g.cone(packed, 'body', [0, 0, 68], [1, 0, 96], 15, 18, 6, 'trunk', J.waist);
-  g.ell(packed, 'body', [2, 0, 112], [22, 35, 22], 7, 'chest', T);
-  g.ell(packed, 'body', [-7, 0, 126], [17, 31, 13], 6, 'trunk', T);
+  if (Q.apart < 0) {
+    g.ell(packed, 'body', [0, 0, 64], [16, 23, 13], 5, 'trunk', J.hips);
+    g.cone(packed, 'body', [0, 0, 68], [1, 0, 96], 15, 18, 6, 'trunk', J.waist);
+    g.ell(packed, 'body', [2, 0, 112], [22, 35, 22], 7, 'chest', T);
+    g.ell(packed, 'body', [-7, 0, 126], [17, 31, 13], 6, 'trunk', T);
+  } else {
+    // (COMING APART: his trunk is cracked through from the first moment, in rough blocks of packed sand that work away from each other)
+    const open = 1 + 0.16 * smooth(Q.apart / 10) + 0.1 * smooth((Q.apart - 10) / 25);
+    PARTS.forEach(([c, r], i) => {
+      const m: V3 = [c[0] * open, c[1] * open, 64 + (c[2] - 64) * (1 + (open - 1) * 0.6)];
+      const on = c[2] < 76 ? J.hips : T;
+      slab(m, [r[0] * 0.97, r[1] * 0.97, r[2] * 0.97], 40 + i, on, 'part', packed);
+    });
+  }
   // (two great carved lintels for shoulders, one broken shorter; one block in his back, one in his ribs: no more, or he is a heap of boxes)
-  const lintel = (c: V3, x: V3, y: V3, z: V3, n: string): void => {
-    g.boxOn(block, 'lintel' + n, T.to(c), T.way(x), T.way(y), T.way(z), 2.4, 0.4, 'carved');
+  const lintel = (c: V3, x: V3, y: V3, z: V3, n: string, off: V3, tilt: number): void => {
+    // (jolted: each lifted off its own way, and tipped)
+    const k = Q.loose;
+    const t = (v: V3): V3 => { const q = tilt * k; return [v[0], v[1] * Math.cos(q) - v[2] * Math.sin(q), v[1] * Math.sin(q) + v[2] * Math.cos(q)]; };
+    g.boxOn(block, 'lintel' + n, T.to(add(c, mul(off, k))), T.way(t(x)), T.way(t(y)), T.way(t(z)), 2.4, 0.4, 'carved');
   };
-  lintel([1, -39, 134], [19, 2, 1], [-1.5, 15, -5], [0, 2.6, 7.4], 'R');
-  lintel([-1, 39, 133], [14, -3, 0], [2, 13, 4], [0, -2.2, 6.6], 'L');
-  lintel([-5, -30, 146], [8, 3, 0], [-2, 6, -2], [1, 2, 6], 'R2');
-  lintel([-24, 6, 116], [5, 1, -1], [-1, 15, 3], [1, -3, 12], 'B');
+  lintel([1, -39, 134], [19, 2, 1], [-1.5, 15, -5], [0, 2.6, 7.4], 'R', [-6, -9, 3], 0.45);
+  lintel([-1, 39, 133], [14, -3, 0], [2, 13, 4], [0, -2.2, 6.6], 'L', [2, 9, 4], -0.5);
+  lintel([-5, -30, 146], [8, 3, 0], [-2, 6, -2], [1, 2, 6], 'R2', [-12, -2, 13], 0.9);
+  lintel([-24, 6, 116], [5, 1, -1], [-1, 15, 3], [1, -3, 12], 'B', [-9, 6, -4], 0.3);
   slab([17, -21, 102], [6, 8, 6], 16);
   // HIS HEAD: thrust out between them on a thick neck: a jaw of sand, a stone brow broken at one corner, two burning pits
   const H = J.head;
-  g.cone(packed, 'body', T.back(T.to([2, 0, 126])), T.back(H.to([14, 0, 139])), 17, 12, 4, 'trunk', T);
+  g.cone(packed, Q.apart < 0 ? 'body' : 'headn', T.back(T.to([2, 0, 126])), T.back(H.to([14, 0, 139])), 17, 12, 4, 'trunk', T);
   g.ell(packed, 'head', [19, 0, 141], [14, 13.5, 12.5], 4, 'head', H);
   g.box(packed, 'jaw', [27, 0, 131.5], [9.5, 11.5, 6], 3, 2, 'head', H);
   g.box(dark, 'pit', [30.5, 0, 144], [4, 11.4, 4.6], 1.4, 0.2, undefined, H);
@@ -199,7 +215,7 @@ export function sandGiant(yaw: number, pose: Partial<GsPose> = {}, C: Canvas = G
   const d = draw(g.sc, 'front', C.ax, C.ay, C, undefined, Q.apart > 60 ? null : ENEMY_RIM);
 
   // SAND POURING OFF HIM, in threads that widen as they fall, and what has fallen lying round his feet
-  const from: [V3, number][] = [[J.arm.R.elbow, 7], [J.arm.L.elbow, 7], [J.waist.to([12, 15, 80]), 5], [T.to([8, -40, 112]), 6], [T.to([8, 40, 112]), 6], [H.to([28, 0, 122]), 5], [J.arm.R.fist, 5], [J.arm.L.fist, 5], [J.leg.L.knee, 5]];
+  const from: [V3, number][] = [[J.arm.R.elbow, 7], [J.arm.L.elbow, 7], [J.waist.to([12, 15, 80]), 5], [T.to([8, -40, 112]), Q.loose > 0 ? 0 : 6], [T.to([8, 40, 112]), Q.loose > 0 ? 0 : 6], [H.to([28, 0, 122]), Q.loose > 0 ? 0 : 5], [J.arm.R.fist, 5], [J.arm.L.fist, 5], [J.leg.L.knee, 5]];
   const under = new Px(C.w, C.h);
   const put = (px: Px, x: number, y: number, col: string): void => {
     if (x < 0 || y < 0 || x >= C.w || y >= C.h) return;
@@ -214,6 +230,7 @@ export function sandGiant(yaw: number, pose: Partial<GsPose> = {}, C: Canvas = G
   }
   const falls: [number, number, string][] = [];
   from.forEach(([o, w], n) => {
+    if (w === 0) return;
     for (let i = 0; i < 80 * Q.pour; i++) {
       const k = mod(hash(i, n, 22) + Q.at / 26, 1) ** 1.6;
       const u = o[2] * (1 - k);
@@ -234,10 +251,17 @@ export function sandGiant(yaw: number, pose: Partial<GsPose> = {}, C: Canvas = G
   return { ...d, px: out };
 }
 
-/** WHICH OF HIM GOES WHEN (frames), stone by stone from the shoulders down; the pillar is the last thing standing. */
+/** His trunk's blocks as he comes apart: where each is, its half sizes. */
+const PARTS: readonly (readonly [V3, V3])[] = [
+  [[4, -26, 124], [15, 11, 12]], [[4, 24, 125], [14, 13, 11]], [[2, 0, 128], [15, 13, 10]], [[8, -14, 106], [14, 13, 10]], [[8, 14, 105], [13, 14, 11]],
+  [[-10, 2, 108], [9, 20, 13]], [[3, -8, 88], [14, 10, 10]], [[3, 10, 87], [13, 9, 9]], [[0, -11, 66], [13, 11, 11]], [[0, 11, 65], [13, 11, 11]],
+];
+/** WHICH OF HIM GOES WHEN (frames), stone by stone: the stones on his shoulders, an arm, his head, then his trunk from the top, block by
+ *  block, the other arm, his legs; the pillar is the last thing standing. */
 const GOES: readonly (readonly [RegExp, number])[] = [
-  [/^lintelL|^block16/, 3], [/^foreL|^handL|^cuff.?L|^clod/, 9], [/^armL/, 13], [/^brow|^nose|^eye|^pit|^mouth/, 17], [/^head|^jaw/, 20], [/^lintelR2/, 24], [/^lintelR/, 28], [/^lintelB/, 32],
-  [/^foreR|^handR|^cuff.?R/, 40], [/^armR/, 38], [/^body/, 42], [/^kneeR?|^legR|^toeR/, 50], [/^legL|^toeL/, 54],
+  [/^lintelR2/, 0], [/^lintelL|^block16/, 3], [/^lintelR/, 7], [/^lintelB/, 10], [/^foreL|^handL|^cuff.?L|^clod/, 11], [/^armL/, 15], [/^brow|^nose|^eye|^pit|^mouth|^head|^jaw/, 19],
+  [/^part42/, 23], [/^part41/, 25], [/^part40/, 28], [/^part45/, 31], [/^part44/, 33], [/^part43/, 36], [/^armR/, 38], [/^foreR|^handR|^cuff.?R/, 40], [/^part47/, 42], [/^part46/, 44], [/^part/, 48],
+  [/^knee|^legR|^toeR|^heel/, 51], [/^legL|^toeL/, 54],
 ];
 /** Each piece let go in its turn: it drops, thrown a little outward, and lies; what was packed sand goes to sand as it lands. */
 function crumble(g: Fig, t: number, packed: number, loose: number): void {
@@ -318,7 +342,7 @@ export const GS_HIT = 52;
 const SLAM: Clip<GsPose> = {
   frames: 116, hit: GS_HIT,
   pose: (() => {
-    const down: V3 = [88, -8, 35];
+    const down: V3 = [79, -9, 40];
     const b = keyed<GsPose>(GS_STAND, [
       [0, { at: 0 }],
       [12, { hip: [-3, -4, -13], hips: [8, 0, -12], chest: [22, -8, -18], head: [-28, 0, 14], handR: [4, -60, 50], grip: 18, pillar: trailing([-0.97, -0.24, 0], 50, 18), handL: [34, 40, 66], pour: 0.9 }],
@@ -326,14 +350,14 @@ const SLAM: Clip<GsPose> = {
       [38, { ...GS_TOP, chest: [-10, -4, 2] }],
       [44, { chest: [-18, -6, 4] }], [50, { ...GS_TOP, chest: [-21, -6, 4], hip: [1, 0, -4], head: [10, 4, -4] }],
       [51, { hip: [13, 0, -5], hips: [8, 0, 0], chest: [14, 0, 2], head: [-10, 0, 0], handR: [44, -18, 172], pillar: norm([0.42, -0.2, 0.88]) }, linear],
-      [52, { hip: [26, 0, -15], hips: [20, 0, 0], chest: [42, 0, 4], head: [-34, 0, 0], handR: down, pillar: norm([0.955, 0.06, -0.3]), pour: 1.6 }, linear],
-      [58, { hip: [31, 0, -25], hips: [26, 0, 0], chest: [47, 0, 4], head: [-20, 0, 0] }, easeOut], [68, { hip: [30, 0, -22] }],
-      [74, { hip: [20, 0, -17], hips: [16, 0, 0], chest: [32, 0, -4], join: 0.99, head: [-30, 0, 0], pour: 1 }],
-      [86, { hip: [4, 0, -8], hips: [6, 0, -8], chest: [16, -4, -14], handR: [46, -40, 56], grip: 24, pillar: trailing([0.8, -0.6, 0], 56, 24), join: 0, handL: [40, 34, 62], head: [-26, 0, 8] }],
+      [52, { hip: [19, 0, -17], hips: [12, 0, 0], chest: [24, 0, 2], head: [-68, 0, -4], handR: down, pillar: norm([0.93, 0.02, -0.37]), pour: 1.6, loose: 0.7 }, linear],
+      [55, { hip: [22, 0, -25], hips: [15, 0, 0], chest: [28, 0, 2], head: [-72, 0, -4], loose: 1 }, easeOut], [60, { loose: 0.6 }], [70, { hip: [21, 0, -23], head: [-68, 0, 0], loose: 0.5 }],
+      [76, { hip: [15, 0, -17], hips: [12, 0, 0], chest: [26, 0, -4], join: 0.99, head: [-54, 0, 4], pour: 1 }],
+      [87, { hip: [4, 0, -8], hips: [6, 0, -8], chest: [16, -4, -14], handR: [46, -40, 56], grip: 24, pillar: trailing([0.8, -0.6, 0], 56, 24), join: 0, handL: [40, 34, 62], head: [-26, 0, 8], loose: 0 }],
       [100, { hip: [0, 0, -6], chest: [13, 0, -14], handR: [12, -64, 54], grip: 15, pillar: trailing([-0.35, -0.93, 0], 54, 15) }],
       [116, { ...GS_STAND, pillar: GS_STAND.pillar }],
     ]);
-    const R = planted(GS_STAND.footR, [[14, 25, [-30, -22, 9], 9], [92, 104, GS_STAND.footR, 9]]);
+    const R = planted(GS_STAND.footR, [[14, 25, [-21, -23, 9], 9], [92, 104, GS_STAND.footR, 9]]);
     const L = planted(GS_STAND.footL, [[36, 46, [38, 20, 27], 4], [50, 52, [40, 19, 9], 0], [78, 91, GS_STAND.footL, 9]]);
     return (f) => {
       const q = b(f);

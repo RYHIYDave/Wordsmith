@@ -285,7 +285,7 @@ export const AH_STAND: AhPose = {
 /** FULL DRAW: side-on to his mark, leant back over his rear foot, the string at his jaw, the bow bent like a hoop. (His chest is turned
  *  away to his right, so that his left arm lies along the shot.) */
 export const AH_DRAW: AhPose = {
-  hip: [-3, 0, -5], hips: [0, 0, -58], chest: [-6, -8, -24], head: [0, 6, 78],
+  hip: [-6, 0, -7], hips: [0, 0, -60], chest: [-9, -16, -26], head: [0, 12, 80],
   handL: [27, 1.5, 56], handR: [-3.2, -3.0, 55.4], footR: [-19, -5, 2.6], footL: [15, 3, 2.6], outR: -84, outL: -14,
   elbowL: [0, 0.3, -1], elbowR: [-1, -0.5, 0.45], kneeR: [-0.3, -1, 0], kneeL: [1, -0.5, 0],
   bow: norm([0.05, -0.16, 1]), drawn: 1, arrow: true, wind: [-0.95, 0.15, 0.3], flap: 0, fall: [0, 0], dead: 0,
@@ -485,10 +485,11 @@ const CUT: Clip<RdPose> = {
       [22, { hip: [-12.5, -1, -10], chest: [0, -9, -52], handR: [-26, -13, 59], sword: norm([-0.92, 0.2, -0.16]) }],
       [23, { hip: [0, 0, -8], hips: [10, 0, -4], chest: [12, 0, -14], head: [-14, 0, 14], handR: [10, -16, 64], sword: norm([-0.1, -0.2, 0.97]), edge: norm([0.98, 0.1, 0.1]), handL: [2, 14, 48], swept: 30, wind: [-0.9, -0.2, 0.3] }, linear],
       [24, { ...RD_CUT }, linear],
-      [25, { handR: [43, 9, 26], sword: norm([0.86, 0.34, -0.38]), edge: norm([-0.3, 0.6, -0.72]), swept: 80, chest: [36, 4, 48] }],
-      [27, { handR: [34, 19, 20], sword: norm([0.5, 0.78, -0.36]), edge: norm([-0.7, 0.5, -0.5]), swept: 0, chest: [40, 4, 58], hip: [10, 0, -12], head: [-32, 0, -86] }],
-      [31, { handR: [24, 24, 22], sword: norm([0.0, 0.97, -0.24]), edge: norm([-0.9, 0, -0.42]), chest: [38, 2, 60], wind: [-0.4, -0.6, 0.1] }, easeOut],
+      [25, { handR: [43, 9, 26], sword: norm([0.86, 0.34, -0.38]), edge: norm([-0.2, 0.2, -0.95]), swept: 80, chest: [36, 4, 48] }],
+      [27, { handR: [34, 19, 20], sword: norm([0.42, 0.88, -0.2]), edge: norm([0, 0, -1]), elbowR: [-0.2, -0.6, 0.8], swept: 0, chest: [40, 4, 58], hip: [10, 0, -12], head: [-32, 0, -86] }],
+      [31, { handR: [26, 24, 25], sword: norm([0.02, 0.98, -0.12]), edge: norm([0.1, 0, -1]), chest: [38, 2, 60], wind: [-0.4, -0.6, 0.1] }, easeOut],
       [34, {}],
+      [36, { sword: norm([0.3, 0.93, -0.16]), handR: [27, 19, 26], edge: norm([0.1, 0, -1]) }],
       [41, { hip: [3, 0, -6], hips: [8, 0, 0], chest: [18, 0, 10], head: [-14, 0, 4], handR: [22, -6, 28], sword: norm([0.88, -0.25, -0.4]), edge: norm([0.3, -0.1, -0.95]), handL: [11, 12, 36] }],
       [48, { ...RD_STAND }],
     ]);
@@ -556,7 +557,7 @@ const SHOT: Clip<AhPose> = {
       [19, { arrow: true, drawn: 0.01 }],
       [20, { drawn: 0.02 }],
       [31, { ...AH_DRAW }, (k) => smooth(k) ** 1.25],
-      [35, { hip: [-4, 0, -5.6], chest: [-8, -9, -27], handR: [-4.4, -3.6, 55.4] }],
+      [35, { hip: [-7.5, 0, -7.6], chest: [-11, -18, -29], handR: [-4.4, -3.6, 55.4] }],
       [36, { drawn: 0, arrow: false, handR: [-13, -9, 57], chest: [-10, -10, -34], handL: [28, 1.5, 56] }, linear],
       [40, { hip: [-11, 0, -7], hips: [-4, 0, -56], chest: [-12, -8, -32], handR: [-19, -9, 48], handL: [18, 3, 52], bow: norm([0.62, -0.1, 0.78]), wind: [-0.2, 0.1, 0.3] }, easeOut],
       [46, { hip: [-9, 0, -4], chest: [2, -2, -14], handR: [-8, -10, 38], handL: [17, 5, 46], bow: norm([0.4, 0, 0.92]), wind: [-0.6, 0.1, 0.1] }],
