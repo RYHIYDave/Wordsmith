@@ -53,6 +53,7 @@ const TOWARD := 0.9
 ##   slam   (`behind`: its fire behind him, not over him) the Headsman's slam on the floor (perils.gd vault_slam), `fwd` tiles before him and `left` to his left as he is drawn
 ##   name   his name across the screen, `secs` (main.gd boss_card: it comes up 1 s in, hud.gd NAME_AT), low (`at`, 0.8 of the
 ##          screen down) so that its band is clear of him
+##          (`as`: this and no more, where the words he carries would run it from edge to edge)
 ##   move   he is where his move has carried him: `fwd`, `left` tiles (headsman.gd SHIFT), if he may stand there
 ##   own    a static function of his own file, `fn`, called with (this entrance, the beat): anything his alone (a mark of his own,
 ##          a sound of his own), without touching this file. A mark it lays on the floor it hands to the stage as it lays it
@@ -541,7 +542,7 @@ func _beat(b: Dictionary) -> void:
 			_shot["Z"] = _shot_fit(get_viewport().get_visible_rect().size) if str(_shot["zoom"]) == "fit" else float(_shot["zoom"])
 		"name":
 			if main != null:
-				main.boss_card(m.title, float(b["secs"]))
+				main.boss_card(str(b.get("as", m.title)), float(b["secs"]))
 				# (low on the screen, just over the bottom bar, so that its band is clear of him: hud.gd `at`)
 				if main._hud != null:
 					main._hud.card["at"] = float(b.get("at", 0.8))

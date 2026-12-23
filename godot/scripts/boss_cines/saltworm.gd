@@ -55,7 +55,7 @@ const ENTRANCE := {
 		{"t": CRACK, "do": "own", "fn": "crack"},
 		{"t": CRACK2, "do": "own", "fn": "crack2"},
 		{"t": BREAK - Worm.BULGE, "do": "own", "fn": "comes"},
-		{"t": BREAK + 0.75, "do": "name", "secs": 2.2, "at": 0.832},
+		{"t": BREAK + 0.75, "do": "name", "as": "The Thirst", "secs": 2.2, "at": 0.832},
 	],
 }
 

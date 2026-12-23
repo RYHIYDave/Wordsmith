@@ -1,23 +1,59 @@
-# The joined desert: how the next commit of a branch comes in
+# The joined desert: what is in it, and how the next commit of a branch comes in
 
-1. One switch: `desert.gd DESERT`, off. `--desert=1 --place=dunes|canyon|town|pyramid|salt`; a laying by name: `--place=dunes_n2`.
-2. One table: `desert.gd PLACES` (folder, number, monsters, boss, song, corners). `FIRST_FLOOR` is the only place the number 21 stands.
-3. Turned off alone: `--ownfolk=0 --sandking=0 --oasis=0 --saltflat=0 --saltfight=0` (`HANGS`); a new part's switch gets one line there.
-4. Merge the branch. A place's own files (its script, its check, its assets, its baker) come in as they are.
-5. In `main.gd` always keep this branch's side: it knows no place by name. What a branch did there goes in its row of `PLACES`, or in `put`, `before`, `begun`.
-6. A place's script has `_init(dir)`, `lay(ground, map)`; if it needs them `begin()`, `chart()`, `var monsters`. Its check gets a line in `CHECKS`.
-7. A boss: his row in `PLACES` (`boss`), his switch in `HANGS`, and one line in `begun`, where his place says he goes (flood spirit: canyon; djinn: town; pharaoh: pyramid, whose sleeping king, `_kings`, then goes). `end` is his spot.
-8. Monsters of a place's own: `dunefolk/folk.gd dress` gives them by the stand-in's kind and the floor's file; then `own: true` in the row. How strong they are is reckoned as the floor is laid (`how_strong`): bake them as they stand to each other.
-9. The pyramid's first look (`assets/pyramid`, `pyramid.gd`, `check_pyramid.gd`) stays deleted if git asks. `layouts.json`: keep every place's layings. `export_presets.cfg`: keep every `*.bin` line. `monster.gd BOSS_AI`: keep both sides.
-10. Then: `--headless --import`, the place's own check (`rules`), and `--only=desert --which=door --floors=<its number>`; with the switch off, `--only=desert --which=off`.
+One switch: `desert.gd DESERT`, off. `--desert=1 --place=dunes|canyon|town|pyramid|salt`; a laying by name: `--place=dunes_n2` (or
+`WS_LAYING=dunes_n2 --newfloor=1`). In play: the practice room's desert door, or the level select's fifth row (21 to 25).
 
-## Which file takes what
+## What is in
 
-| What comes | Where it goes |
+| floor | place, layings | its monsters | its boss (kind) | his entrance | to the boss, s | he lives, s |
+| --- | --- | --- | --- | --- | --- | --- |
+| 21 | the open dunes: `dunes`, `_n1`, `_n2` | its own six (`dunefolk/`) | The Buried Crown (`sandking`) | in | 281 | @K@ |
+| 22 | the slot canyon: `canyon`, `_n1`, `_n2` | its own four and three of the dunes' (`canyonfolk/`) | The Drowned Drover (`flood`) | in | 236 | @F@ |
+| 23 | the oasis town: `oasis_town`, `_n1`, `_n2` | its own four, a rider, two of the canyon's (`townfolk/`) | The Fire Djinn (`djinn`) | off: only its poses are made | 292 | @D@ |
+| 24 | the pyramid: `pyramid_floor`, `_n1`, `_n2` | STAND-INS (skeleton, rubbling, boneward, archer, priest, scorpion, qgolem); the pharaoh's own mummies | The Pharaoh (`pharaoh`) | none yet | 255 | @P@ |
+| 25 | the salt flat: `salt`, one | its own three (`saltfolk/`), the dunes' giant; the dunes' JACKALS stand in for the scarabs and jackal priests | The Thirst (`saltworm`) | in | he comes as the hero walks in | @W@ |
+
+"To the boss" is the first laying walked and fought by the level select's Warrior of that floor on the autopilot; "he lives" a careful Warrior.
+
+| | pictures in memory as he comes in, MB | on disk, MB |
+| --- | --- | --- |
+@MEM@
+
+## Switches, all hanging on DESERT (`HANGS`); each turned off alone
+
+| `--ownfolk=0` every floor's own monsters (the stand-ins) | `--sandking=0` `--flood=0` `--djinn=0` `--pharaohking=0` `--saltfight=0` the bosses |
 | --- | --- |
-| The canyon's two layings | `assets/canyon_n1`, `_n2`; a `canyon` entry in `assets/newfloor/layouts.json`, as the dunes'. No code. |
-| The town's, the pyramid's, the salt's monsters | their figures and scripts in a folder of their own; `BOSS_AI` in `monster.gd`; stand-in to own kind in `dunefolk/folk.gd` (`OWN`, `dress`, as `IN_CANYON`); `own: true` in `desert.gd PLACES`. What each must offer: `docs/audit/2026-12-23/oasis/MONSTERS.md`, `pyramid/MONSTERS.md`. The salt flat lays its worm alone while `FIGHT` is on (`salt_boss.gd lay` sets the list): a horde there is added in that function. |
-| A boss's fight | his script in `act4/`; `BOSS_AI`; `boss` in `PLACES`; his switch in `HANGS`; his line in `desert.gd begun`; his check in `CHECKS`; his name in `desert_list.gd BOSS_NAMES`. |
-| A boss's entrance | not joined: the king's and the worm's sit on fix/scene-safe and the entrances' stage, which touch `hero.gd`, `doors.gd`, `monsters.gd`. Those come in first, by themselves; then the branch merges as any other. |
-| A place's own song | `song` in `PLACES`. |
-| Another place's quests | none come up here: `quest610.gd` leaves off where `main.desert` is set. `--only=desert --which=quests` says so for every laying. |
+| `--sandkingintro=0` `--floodintro=0` `--saltintro=0` their entrances | `--oasis=0` `--saltflat=0` the two places themselves |
+
+`--djinnintro=1` is by itself: off until his scene is made. Not the desert's: HERO_BAR_OFF is on, LINE_ONE_SIZE and every other boss's
+entrance but the Headsman's and the Chained One's are off (`boss_cine.gd`, `boss_cines/`).
+
+## How the next commit of a branch comes in
+
+1. One table: `desert.gd PLACES` (folder, number, monsters, boss, song, corners). `FIRST_FLOOR` is the only place the number 21 stands.
+2. A new part's switch gets one line in `HANGS`; its file is held there (`_held`), or its switch is let go of with it.
+3. Merge the branch, leaving its films and pictures under `docs/` out. A place's own files come in as they are.
+4. In `main.gd` always keep this branch's side: it knows no place by name. What a branch did there goes in its row of `PLACES`, or in `put`,
+   `before`, `begun`, `check`. In `boss_cine.gd`, `check_boss_intro.gd`, `doors.gd` too: the one stage's side.
+5. A place's script has `_init(dir)`, `lay(ground, map)`; if it needs them `begin()`, `chart()`, `var monsters`, `again()` (the hero has fallen
+   to its boss and wakes: everything as before the fight). Its check gets a line in `CHECKS`.
+6. A boss: `boss` in `PLACES`, `BOSS_AI`, `HANGS`, his line in `begun`, `BOSS_NAMES` (`desert_list.gd`), his check in `check_desert.gd _floor` (it
+   has `var boss`), `RETRY_KINDS` in `main.gd` and `boss_recs` if he is fought again after a fall. His numbers are his own; no blow of his
+   takes more than `BOSS_MOST` (45%) of a whole hero, whatever he carries (`hero.gd _hurt_by`).
+7. His entrance: the stage's keys, not a branch's own: `looks` (a point, not a way), `no_roar`, `no_line`, `switch`. His kind in the three
+   lists of `check_boss_intro.gd`.
+8. Monsters of a place's own: `dunefolk/folk.gd dress` by the stand-in's kind, or dealt anew (`townfolk/deal.gd`); `own: true` in the row. How
+   strong they are is reckoned as the floor is laid (`how_strong`): bake them as they stand to each other. Where more than half are its
+   smallest, name the plain one (`plain`), or the whole floor is set by those.
+9. The canyon's hall is one rock in all layings; the cleft on its right is where the floods leave. `tools/godot_canyon.ts --ground --hall` bakes only
+   the blocks about it. Its rock's red number is the row times 20 and four for each fall below it: `wall_hole.gd _row_of`.
+10. `layouts.json`: keep every place's layings. `export_presets.cfg`: keep every `*.bin`. `monster.gd BOSS_AI`: keep both sides.
+11. Then: `--headless --import`, the place's own check (`rules`), its boss's, `--only=desert --which=door --floors=<its number>`; with the switch
+    off, `--only=desert --which=off`. A film of any check: `--keep=<dir>` for its pictures at the phone's size, `--write-movie` for its sound.
+
+## Not in yet
+
+- The pyramid's own five monsters (art/desert-pyramid-monsters): their last report is not written. They go in `folk.gd` as the salt flat's do.
+- The djinn's entrance (made as poses, never seen moving) and the pharaoh's (only proposed). The pharaoh cannot be fought again after a fall.
+- Songs of the desert's own: borrowed from floors 7, 8, 11, 13, 15.
+- The town's first look (`assets/oasis`, 3.2 MB) is still there, and no floor uses it.
