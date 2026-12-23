@@ -62,7 +62,12 @@ vec3 night(vec2 p) {
 void fragment() {
 	vec2 p = floor(w * 2.0) / 2.0 + 0.25;
 	vec2 m = (p - tower_at) / tower_size;
-	if (m.x > 0.0 && m.y > 0.0 && m.x < 1.0 && m.y < 1.0 && texture(tower, m).r > 0.5) discard;
+	// (before the tower's foot alone: it is lost in what is under it)
+	float over = 1.0;
+	if (m.x > 0.0 && m.y > 0.0 && m.x < 1.0 && m.y < 1.0 && texture(tower, m).r > 0.5) {
+		over = smoothstep(34.0, 82.0, p.y + 0.10 * abs(p.x) + 26.0 * pow(abs(p.x) / 215.0, 2.0));
+		if (over <= 0.0) discard;
+	}
 	vec3 col = night(p);
 	float glow = exp(-length((p - halo) * vec2(0.8, 1.0)) / 330.0);
 	if (slit > 0.0) glow = mix(glow, 1.5 * exp(-abs(p.x) / 105.0) * exp(-max(0.0, p.y - halo.y) / 300.0), slit);
@@ -100,6 +105,7 @@ void fragment() {
 		c += vec3(0.74, 0.82, 1.0) * back * (0.30 + glow) * (edge * 0.85 + fringe * 0.30 * (0.3 + 2.0 * lum));
 		col = c;
 	}
+	if (m.x > 0.0 && m.y > 0.0 && m.x < 1.0 && m.y < 1.0 && texture(tower, m).r > 0.5) col = vec3(0.020, 0.024, 0.045);
 	// THE STILL GREY: soft, large, very faintly breathing; nothing in it that says what it is
 	if (grey > 0.0) {
 		vec2 q = p - vec2(0.0, -40.0);
@@ -111,7 +117,7 @@ void fragment() {
 		v = floor(v * 96.0 + 0.5) / 96.0;
 		col = mix(col, vec3(0.97, 0.985, 1.05) * v, grey);
 	}
-	COLOR = vec4(col, 1.0);
+	COLOR = vec4(col, over);
 }"""
 
 ## (what of the tower is dark, and what of it the book, he and her own light keep from the dark)
@@ -124,7 +130,6 @@ uniform float dark = 0.5;
 uniform vec4 book;   // (where, how wide, how strong)
 uniform vec4 him;
 uniform vec4 sky;    // (the light over the wall)
-uniform vec4 foot;   // (the colour the tower's foot is lost in, and how far)
 varying vec2 w;
 void vertex() { w = VERTEX; }
 float pool(vec4 l, vec2 p) { return l.w * pow(max(0.0, 1.0 - length((p - l.xy) * vec2(1.0, 1.7)) / l.z), 1.5); }
@@ -134,10 +139,7 @@ void fragment() {
 	if (m.x < 0.0 || m.y < 0.0 || m.x > 1.0 || m.y > 1.0 || texture(tower, m).r < 0.5) discard;
 	float k = clamp(pool(book, p) + pool(him, p) + pool(sky, p), 0.0, 1.0);
 	COLOR = vec4(0.012, 0.014, 0.030, dark * (1.0 - floor(k * 12.0 + 0.5) / 12.0));
-	// (its foot lost, as a tower's is)
-	float f = foot.a * smoothstep(40.0, 88.0, p.y + 0.10 * abs(p.x) - 26.0 * pow(abs(p.x) / 215.0, 2.0) * -1.0);
-	f = floor(f * 14.0 + 0.5) / 14.0;
-	COLOR = vec4(mix(COLOR.rgb * COLOR.a, foot.rgb, f) / max(0.001, mix(COLOR.a, 1.0, f)), mix(COLOR.a, 1.0, f));
+	COLOR.a *= 1.0 - smoothstep(34.0, 82.0, p.y + 0.10 * abs(p.x) + 26.0 * pow(abs(p.x) / 215.0, 2.0));
 }"""
 
 ## (what of her hangs down behind the wall)
@@ -163,19 +165,19 @@ const CYAN := Color("#3fe0e8")
 
 ## THE FIVE STILLS OF STEP 1: each a moment, and where the camera is for it (`at`, from the lectern's foot, game pixels; `zoom`).
 const STILLS := {
-	"1  HE COMES UP: A GREY SKY, AND THE LAST LIGHT": {"at": Vector2(0, -26), "zoom": 0.72, "him": Vector2(-36, 40), "t": 0.6,
+	"1  HE COMES UP: A GREY SKY, AND THE LAST LIGHT": {"at": Vector2(0, -26), "zoom": 0.72, "him": Vector2(-34, 26), "t": 0.6,
 		"put": {"grey": 1.0, "dark": 0.46, "lines": 6.0, "cyan": 0.05}},
-	"2  DUST SIFTS DOWN, THE LINES GO OUT": {"at": Vector2(-10, -44), "zoom": 2.6, "him": Vector2(-36, 6), "t": 3.6,
+	"2  DUST SIFTS DOWN, THE LINES GO OUT": {"at": Vector2(-10, -34), "zoom": 2.6, "him": Vector2(-37, 4), "t": 3.6,
 		"put": {"grey": 1.0, "dark": 0.74, "lines": 2.7, "dust": "sift", "cyan": 0.10}},
-	"3  DARK. AND THE GREY PARTS": {"at": Vector2(0, -146), "zoom": 0.94, "him": Vector2(-36, 6), "t": 6.0,
-		"put": {"back": 1.0, "ahead": 0.16, "slit": 1.0, "turn": [18.0, 80.0], "size": [840.0, 600.0], "root": [Vector2(12, 90), Vector2(20, 90)],
-			"dark": 0.95, "over": 0.45, "page": 0.13, "cyan": 0.34}},
-	"4  SHE OPENS": {"at": Vector2(0, -142), "zoom": 0.70, "him": Vector2(-36, 6), "t": 7.4,
+	"3  DARK. AND THE GREY PARTS": {"at": Vector2(0, -126), "zoom": 0.86, "him": Vector2(-37, 4), "t": 6.0,
+		"put": {"back": 1.0, "ahead": 0.16, "slit": 1.0, "turn": [21.0, 82.0], "size": [840.0, 600.0], "root": [Vector2(12, 90), Vector2(20, 90)],
+			"dark": 0.95, "over": 0.30, "page": 0.11, "cyan": 0.40}},
+	"4  SHE OPENS": {"at": Vector2(0, -151), "zoom": 0.70, "him": Vector2(-37, 4), "t": 7.4,
 		"put": {"back": 1.0, "ahead": 0.62, "turn": [77.0, 126.0], "size": [446.0, 330.0], "dark": 0.58, "over": 0.95, "body": "clung", "body_lit": 1.2,
 			"body_at": Vector2(0, -184), "page": 0.34, "dust": "pour", "cyan": 0.26}},
-	"5  ONE BEAT: THE BOOK IS THROWN": {"at": Vector2(0, -140), "zoom": 0.72, "him": Vector2(-44, 12), "t": 8.9,
+	"5  ONE BEAT: THE BOOK IS THROWN": {"at": Vector2(0, -151), "zoom": 0.70, "him": Vector2(-44, 6), "t": 8.9,
 		"put": {"back": 0.9, "ahead": 0.66, "turn": [106.0, 148.0], "size": [430.0, 330.0], "smear": 18.0, "dark": 0.5, "over": 0.95, "body": "lifted",
-			"body_lit": 1.2, "body_at": Vector2(0, -202), "book": "flung", "book_at": Vector2(62, -74), "dust": "beat", "cyan": 0.26}},
+			"body_lit": 1.2, "body_at": Vector2(0, -193), "book": "flung", "book_at": Vector2(62, -74), "dust": "beat", "cyan": 0.26}},
 }
 
 
@@ -227,15 +229,15 @@ class Scene extends Node2D:
 		s.scale = Vector2.ONE / float(a["density"])
 
 	func _ready() -> void:
-		_sky = _quad(SKY, 0)
+		# (the near wall and the wall's top, which the floor leaves black; under the grey, over all that stands)
+		_pic("coping", 57)
+		_sky = _quad(SKY, 58)
 		var m: ShaderMaterial = _sky.material
 		for k in ["fore", "hind"]:
 			var a: Dictionary = art["wing_" + k]
 			m.set_shader_parameter(k, a["tex"])
 			m.set_shader_parameter(k + "_at", Vector4(a["ax"], a["ay"], a["len"], 0))
-		# (the wall's top, which the floor leaves black)
-		_pic("coping", 59)
-		_aft = _pic("body_aft", 0)
+		_aft = _pic("body_aft", 59)
 		var am := ShaderMaterial.new()
 		am.shader = Shader.new()
 		am.shader.code = BEHIND
@@ -306,8 +308,6 @@ class Scene extends Node2D:
 		d.set_shader_parameter("book", Vector4(0, -34, 50.0 + 130.0 * lit, 1.1 * sqrt(lit)))
 		d.set_shader_parameter("him", Vector4(him.x, him.y - 14, 34, 0.5))
 		d.set_shader_parameter("sky", Vector4(0, -120, 330, float(n.get("over", 0.0))))
-		var g := float(n.get("grey", 0.0))
-		d.set_shader_parameter("foot", Vector4(lerpf(0.02, 0.255, g), lerpf(0.024, 0.258, g), lerpf(0.045, 0.275, g), 0.99))
 		for c in _book.get_children():
 			c.queue_free()
 			_book.remove_child(c)
@@ -359,23 +359,23 @@ class Scene extends Node2D:
 			"sift":
 				# (out of the grey, thickest over the book; and lying on the page over the lines it has put out)
 				var lit := float(now.get("lines", 0.0)) / LINES
-				for i in 420:
-					var near := i < 300
+				for i in 1100:
+					var near := i < 800
 					var x := (_r(i, 1) + _r(i, 2) - 1.0) * (46.0 if near else 330.0)
 					var top := -330.0
 					var foot := -38.0 + (_r(i, 3) - 0.5) * 24.0 if near else 60.0 * (_r(i, 3) * 2.0 - 1.0)
 					var k := fposmod(_r(i, 4) + t * (0.10 + 0.05 * _r(i, 5)), 1.0)
 					var p := Vector2(x * (0.55 + 0.45 * k) + 5.0 * sin(t * 1.3 + i), lerpf(top, foot, k))
 					var warm := clampf(1.0 - p.distance_to(Vector2(0, -38)) / 90.0, 0.0, 1.0) * lit
-					_speck(p, 1.0 if _r(i, 6) < 0.7 else 1.5, Color(0.60, 0.60, 0.68).lerp(CANDLE, warm) * Color(1, 1, 1, 0.42 + 0.5 * warm))
-				for i in 170:
+					_speck(p, 0.5 if _r(i, 6) < 0.72 else 1.0, Color(0.66, 0.66, 0.74).lerp(CANDLE, warm) * Color(1, 1, 1, 0.42 + 0.5 * warm))
+				for i in 520:
 					var v := _r(i, 8)
 					if v > (1.0 - lit) * 1.02:
 						continue
 					var u := _r(i, 7)
 					# (over the pages, from their top: moth_scene.ts A, B)
 					var p := Vector2(-27.0 + 36.0 * u + 19.0 * (1.0 - v), -35.0 + 18.0 * u - 19.0 * (1.0 - v) - 3.0)
-					_speck(p, 1.0 if i % 3 else 2.0, Color(0.52, 0.51, 0.58, 0.9))
+					_speck(p, 0.5 if i % 3 else 1.0, Color(0.55, 0.54, 0.61, 0.95))
 			"pour":
 				# (off her wings as they open: down from their edges in long falls)
 				for i in 1700:

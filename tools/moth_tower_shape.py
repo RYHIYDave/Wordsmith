@@ -58,7 +58,7 @@ for x in range(W):
     if len(c) and c.min() < 330: far[max(0, c.min() - 5):c.min() + 9, x] = True
 full |= far; ring |= far
 # (and what the far wall's own jags left black at its two ends)
-ring |= nd.binary_opening(full & ~nd.binary_dilation(a >= 24, iterations=2), iterations=2) & (yy < 380) & (np.abs(xx - AX) > 330)
+ends = full & (a < 24) & (yy > 236) & (yy < 384) & (np.abs(xx - AX) > 334); ring |= ends
 rng = np.random.default_rng(20)
 S = np.array([[0x36, 0x36, 0x3c], [0x5a, 0x59, 0x58], [0x73, 0x71, 0x6d], [0x86, 0x83, 0x7e], [0xaa, 0xa6, 0x9d]])
 ang = np.arctan2((yy - AY) * 2.0, xx - AX); block = np.floor(ang * 26).astype(int)
@@ -68,7 +68,8 @@ tone = np.where((rng.random((H, W)) < 0.05) & (tone > 0), tone - 1, tone)
 edge = ring & ~nd.binary_erosion(ring, iterations=2)
 up = np.zeros_like(ring); up[2:] = ring[2:] & ~ring[:-2]
 tone = np.where(up, 4, np.where(edge, 0, tone))
-C = np.zeros((H, W, 4), 'uint8'); C[ring, :3] = S[tone[ring]]; C[ring, 3] = 255
+# (and the near wall under it, whole: the floor thins it away near him)
+C = np.zeros((H, W, 4), 'uint8'); wall = full & ~inner; C[wall, :3] = np.asarray(im.convert('RGB'))[wall]; C[wall, 3] = 255; C[ring, :3] = S[tone[ring]]; C[ring, 3] = 255
 Image.fromarray((full * 255).astype('uint8')).save(out + '/tower.png'); Image.fromarray(C).save(out + '/coping.png')
 info = json.load(open(out + '/moth_scene.json')); info['coping'] = {'w': W, 'h': H, 'ax': AX, 'ay': AY, 'density': 2}; json.dump(info, open(out + '/moth_scene.json', 'w'))
 if len(sys.argv) > 2:

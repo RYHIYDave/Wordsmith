@@ -40,8 +40,10 @@ func run(M, h, dir: String) -> void:
 	shape.convert(Image.FORMAT_L8)
 	bytes += shape.get_data_size()
 	if boss != null:
-		boss.visible = false
-		boss.process_mode = Node.PROCESS_MODE_DISABLED
+		# (her fight's own figure off the floor: nothing of her fight is in the stills)
+		M._monsters.take_off(boss)
+	M._monsters.perils.list.clear()
+	h.life = h.max_life
 	var sc = Mothc.Scene.new()
 	sc.art = art
 	sc.tower = ImageTexture.create_from_image(shape)
@@ -86,4 +88,8 @@ func run(M, h, dir: String) -> void:
 		await RenderingServer.frame_post_draw
 		M.get_viewport().get_texture().get_image().save_png("%s/moth_%d.png" % [dir, n])
 		print("MOTHPOSES %d: %s, zoom %.2f" % [n, k, float(S["zoom"])])
+	var Cine = load("res://scripts/boss_cine.gd")
+	var shut: bool = Cine.spec_of("moth").is_empty()
+	Mothc.MOTH_INTRO = true
+	print("MOTHPOSES: her opening as it is today, the switch off %s, on %s (no ENTRANCE yet)" % [shut, Cine.spec_of("moth").is_empty()])
 	print("MOTHPOSES: %d stills, %d pictures, %.1f MB in memory" % [n, art.size() + 1, bytes / 1e6])
