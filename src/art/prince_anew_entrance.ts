@@ -1,12 +1,13 @@
 // THE PRINCE'S ENTRANCE WITH THE FIGURE PAINTED ANEW: the same scene, the same poses at the same times (art/prince_scene.ts), worn by the new body, his
 // coat's cloth stepped through them. Baked by tools/prince_anew_entrance_bake.ts; played by godot/scripts/boss_cines/prince.gd while PRINCE_ANEW is on.
 import type { Px } from '../engine/px';
-import { paint7 } from './anew_solid';
+import { Solid7, paint7, ramp7 } from './anew_solid';
+import type { RGB } from './anew_solid';
 import { edge } from './kit';
 import { ENEMY_RIM } from './mkit';
 import type { MobCanvas } from './new_mobs3';
 import { PRINCE_REST } from './prince';
-import { build, paintPa } from './prince_anew';
+import { GOLD7, build, maskSolid, paintPa } from './prince_anew';
 import type { Told } from './prince_anew';
 import { PA_BODY, bonesAt, clothOf, frameOf, smooth } from './prince_anew_moves';
 import type { PaFrame, PaMove } from './prince_anew_moves';
@@ -14,7 +15,7 @@ import type { Say } from './prince_entrance';
 import * as S from './prince_scene';
 import { stage } from './skin';
 import type { PaintView } from './skin';
-import { mul, norm, sub } from './skeleton';
+import { cross, dot, mul, norm, sub } from './skeleton';
 import type { Bones, V3 } from './skeleton';
 
 type P = Partial<Bones>;
@@ -48,12 +49,32 @@ export function palmAnew(t: number): readonly [number, number] | null {
 export function greatAnew(pose: P, k: number, can: MobCanvas, deg: number, t: number): Px {
   const m: PaMove = { name: 'esalute', fps: 30, n: 1, long: 1, pose: () => ({ ...grown(pose), ...{} }), x: () => ({ fog: 0 }) };
   const f: PaFrame = { ...frameOf(m, 0), t };
-  const { b } = build(f), big = (p: V3): V3 => mul(p, k), st = stage(`turn${deg}` as PaintView, can.ax, can.ay, can);
+  const { b } = build(f, { fine: true }), big = (p: V3): V3 => mul(p, k), st = stage(`turn${deg}` as PaintView, can.ax, can.ay, can);
   for (const q of b.tris) (q as { p: unknown }).p = q.p.map(big);
   b.glows.length = 0;
   const px = paint7(b, st, [], can.w, can.h, null).px;
   edge(px, ENEMY_RIM);
   return px;
+}
+/** THE MASK IN THE AIR, great (as prince_mask.ts greatMask, with the new face): `tall` dots from brow to chin; turned `yaw` about its upright, `pitch` over
+ * its brow, `roll` in the picture (degrees); `half`: only that side of it, broken. */
+export function greatMaskAnew(w: number, h: number, tall: number, yaw: number, pitch: number, roll: number, half: 'L' | 'R' | null = null): Px {
+  const can = { w, h, ax: Math.round(w / 2), ay: Math.round(h / 2) }, st = stage('front', can.ax, can.ay, can), b = new Solid7(), k = tall / 14;
+  const [x0, y0] = st.at([0, 0, 0]), rx = norm([st.at([1, 0, 0])[0] - x0, st.at([0, 1, 0])[0] - x0, 0]), tw = norm([st.at([1, 0, 0])[1] - y0, st.at([0, 1, 0])[1] - y0, 0]);
+  const E = norm([tw[0] * 0.866, tw[1] * 0.866, 0.5]), U = norm(cross(E, rx));
+  const s = (d: number): number => Math.sin((d * Math.PI) / 180), c = (d: number): number => Math.cos((d * Math.PI) / 180);
+  const turn = (x: number, y: number, d: number): V3 => {
+    const x1 = x * c(yaw) + d * s(yaw), d1 = -x * s(yaw) + d * c(yaw), y2 = y * c(pitch) - d1 * s(pitch), d2 = y * s(pitch) + d1 * c(pitch), X = x1 * c(roll) - y2 * s(roll), Y = x1 * s(roll) + y2 * c(roll);
+    return [rx[0] * X + U[0] * Y + E[0] * d2, rx[1] * X + U[1] * Y + E[1] * d2, rx[2] * X + U[2] * Y + E[2] * d2];
+  };
+  const f = turn(0, 0, 1), l = turn(1, 0, 0), u = turn(0, 1, 0), flat = (q: string): readonly RGB[] => ramp7(...Array(7).fill(q));
+  const gold = b.stuff({ ramp: GOLD7, gain: 1.4, lift: 0.1 }), black = b.stuff({ ramp: flat('#0b0614') }), dull = b.stuff({ ramp: flat('#120a1c') }), inside = b.stuff({ ramp: ramp7('#07040c', '#0c0714', '#150d20', '#20142e', '#2e1e40', '#40295a', '#523872'), gain: 1.2, lift: 0.02 });
+  maskSolid(b, 'mask', { gold, black, dull, inside }, mul(f, -2.6 * k), f, l, u, k, 0, 0, tall > 60 ? 56 : 30, tall > 60 ? 44 : 24);
+  if (half) {
+    const o = mul(f, -2.6 * k), keep = b.tris.filter((q) => { const m = sub(mul([q.p[0][0] + q.p[1][0] + q.p[2][0], q.p[0][1] + q.p[1][1] + q.p[2][1], q.p[0][2] + q.p[1][2] + q.p[2][2]], 1 / 3), o), y = dot(m, l) / k, z = dot(m, u) / k, jag = 0.5 * Math.sin(z * 1.7) + 0.35 * Math.sin(z * 4.1); return half === 'L' ? y < jag : y > jag; });
+    b.tris.length = 0; b.tris.push(...keep);
+  }
+  return paint7(b, st, [], w, h, null).px;
 }
 /** Him as the window's light sees him, turned `deg` on the floor: for his shadow. `bare`: his coat left out of it. */
 export function shadeAnew(t: number, offer: boolean, deg: number, can: MobCanvas, bare: boolean): Px {

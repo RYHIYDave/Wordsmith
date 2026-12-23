@@ -15,10 +15,11 @@ import { cross, lerp3, mul, norm } from './skeleton';
 import type { V3 } from './skeleton';
 
 const TAU = Math.PI * 2;
-const DARKFOG = ramp7('#141026', '#241e3e', '#3a3358', '#565072', '#7a7494', '#a29cb4', '#cfcad8');
+/** Two tones darker than the grey that runs out of him: only their masks are bright. */
+const PALEFOG = ramp7('#100c22', '#1b1634', '#2a2446', '#3e385a', '#565072', '#746e90', '#928cae'), DARKFOG = ramp7('#0c091c', '#15112b', '#211b3b', '#322c4e', '#474064', '#625c80', '#7e789a');
 const stuffs = (b: Solid7): Stuffs & { fog: number; dim: number } => {
   const gold = b.stuff({ ramp: GOLD7, gain: 1.4, lift: 0.16, gloss: 0.95, shine: 1, whole: 3, least: 2 }), black = b.stuff({ ramp: ramp7(...Array(7).fill('#0a0512')) }), dull = b.stuff({ ramp: ramp7(...Array(7).fill('#c45488')) }), inside = b.stuff({ ramp: GOLD7, gain: 0.6, lift: -0.22 });
-  return { gold, black, dull, inside, fog: b.stuff({ ramp: FOG7, gain: 1.35, lift: 0.05, edge: true, soft: 0.5 }), dim: b.stuff({ ramp: DARKFOG, gain: 1.35, lift: 0.05, edge: true, soft: 0.5 }) };
+  return { gold, black, dull, inside, fog: b.stuff({ ramp: PALEFOG, gain: 1.35, lift: 0.05, edge: true, soft: 0.5 }), dim: b.stuff({ ramp: DARKFOG, gain: 1.35, lift: 0.05, edge: true, soft: 0.5 }) };
 };
 
 export const RING_CANVAS = { w: 540, h: 420, ax: 270, ay: 262 };
@@ -37,7 +38,7 @@ function partner(b: Solid7, m: ReturnType<typeof stuffs>, i: number, at: V3, to:
   const hd = at3(P(1, 0, 73), z, 0), mf = norm([f0[0], f0[1], -0.05]), mu = cross(mf, l0);
   b.ball(`${N}head`, fog, at3(hd, f0, -1.5), mul(f0, 5.6), mul(l0, 5.2), [0, 0, 6.4], 5, 8, -0.06);
   if (her) { b.ball(`${N}knot`, fog, at3(hd, f0, -5, z, 6), mul(f0, 3.8), mul(l0, 3.8), [0, 0, 3.6], 4, 7); } else b.loft(`${N}tail`, fog, along([{ p: at3(hd, f0, -6, z, 1), x: 2.4, y: 2.2 }, { p: at3(hd, f0, -9, z, -8), x: 1.8, y: 1.8 }, { p: at3(hd, f0, -8, z, -15), x: 0.5, y: 0.6 }], l0, 5), { cap: [true, true] });
-  if (up > 0.35) maskSolid(b, `${N}mask`, m, at3(hd, f0, 1.2), mf, l0, mu, 0.96, 0, t > 1.3 ? 1 : 0, 10, 10);
+  if (up > 0.35) maskSolid(b, `${N}mask`, m, at3(hd, f0, 1.2), mf, l0, mu, 1.12, 0, t > 1.3 ? 1 : 0, 10, 10);
   // (its arms: held round nobody; lifted; flung in, the hands spread)
   for (const s of [1, -1]) {
     const sh = P(0, s * 7.5, her ? 59 : 62), hold: V3 = P(15, s * 9, s > 0 ? 62 : 55), lift: V3 = at3(at3(at, f0, 13), l0, s * 17, z, 84 - sink), into: V3 = at3(at3(at, f0, 38), l0, s * 7, z, 58 - sink);
@@ -52,7 +53,7 @@ export function ringAt(t: number): Px {
   const F = DANCE_FX, { w: W, h: H, ax, ay } = RING_CANVAS, st = stage('front', ax, ay, RING_CANVAS), q = danceRing(t), puffs: Puff[] = [], fade = clamp((t - F.hit) / (F.long - F.hit)), n = F.n;
   const place = (i: number, r = q.r, tn = q.turn): V3 => [r * Math.cos((i / n) * TAU + tn), r * Math.sin((i / n) * TAU + tn), 0];
   let out = new Px(W, H), z: Float32Array = new Float32Array(W * H).fill(-Infinity);
-  if (fade < 0.34) {
+  if (fade < 0.3) {
     const b = new Solid7(), m = stuffs(b), arms = smooth(F.hold[0] - 0.08, F.hold[0] + 0.08, t);
     for (let i = 0; i < n; i++) { const p = place(i); partner(b, m, i, p, mul(p, -1), q.up, t * 5.2 + i * 0.8, arms, q.snapK, t); }
     // (what is under the floor is not there)
@@ -60,28 +61,56 @@ export function ringAt(t: number): Px {
     b.tris.length = 0; b.tris.push(...above);
     const d = paint7(b, st, [], W, H, null);
     z = d.z; out = d.px;
-    // (those between the eye and the hero are gone first)
-    const mine = (nm: string): boolean => { const w = /^p(\d)/.exec(nm); if (!w) return false; const p = place(+w[1]); return p[0] + p[1] > 0; };
-    // (fog: rags out of them where they rise, and all of them in rags as they go)
+    // (fog: rags out of them where they rise; their hems dissolve, all the while; and as the ring has shut they are in rags at once, those between the
+    // eye and the hero first, their masks last)
+    const foot = Array.from({ length: n }, (_, i) => { const p = place(i); return { y: st.at(p)[1], fore: p[0] + p[1] > 0 }; });
     for (let k = 0; k < W * H; k++) {
-      const x = (k % W) - ax, y = ((k / W) | 0) - ay, nm = d.piece[k] >= 0 ? d.names[d.piece[k]] : '';
-      const thin = Math.max(fade * (mine(nm) ? 7 : 3.2), (1 - q.up) * 0.75) * (nm.endsWith('mask') ? 0.5 : 1);
-      if (thin > 0.02 && hash(x >> 1, y >> 2, 31) * 0.6 + hash(x >> 3, y >> 3, 32) * 0.4 < thin) out.d[k * 4 + 3] = 0;
+      if (d.piece[k] < 0) { if (!out.d[k * 4 + 3]) continue; }
+      const x = (k % W) - ax, y = ((k / W) | 0) - ay, nm = d.piece[k] >= 0 ? d.names[d.piece[k]] : '', who = nm ? foot[+nm[1]] : null, mask = nm.endsWith('mask') || nm.endsWith('maskrim');
+      const hem = who && !mask ? 0.95 * clamp(1 - (who.y + 8 - ((k / W) | 0)) / 34) ** 0.8 : 0;
+      const thin = Math.max(fade > 0 ? fade * (mask ? 4 : who?.fore ? 14 : 7) + 0.2 : 0, (1 - q.up) * 0.75 * (mask ? 0.5 : 1), hem);
+      const g = hash(x >> 1, (y >> 1) + Math.floor(t * 15) * 3, 31) * 0.45 + hash(x >> 2, y >> 3, 32) * 0.55;
+      if (thin > 0.02 && g < thin) { out.d[k * 4 + 3] = 0; d.z[k] = -Infinity; }
     }
-    if (fade < 0.12) edge(out, ENEMY_RIM);
+    // (an ink line left round what is gone: none)
+    for (let k = W; k < W * H; k++) if (d.piece[k] < 0 && out.d[k * 4 + 3] && !((d.piece[k - 1] >= 0 && out.d[k * 4 - 1]) || (d.piece[k - W] >= 0 && out.d[(k - W) * 4 + 3]))) out.d[k * 4 + 3] = 0;
+    // (the enemy's edge round them, but not round the rags of their hems)
+    if (fade < 0.12) {
+      const was = new Uint8Array(W * H);
+      for (let k = 0; k < W * H; k++) was[k] = out.d[k * 4 + 3] ? 1 : 0;
+      edge(out, ENEMY_RIM);
+      for (let k = 0; k < W * H; k++) {
+        if (was[k] || !out.d[k * 4 + 3]) continue;
+        const x = k % W, y = (k / W) | 0;
+        for (let i = 0; i < n; i++) { const p = st.at(place(i)); if (Math.abs(x - p[0]) < 34 && y > p[1] - 24 * q.up && y < p[1] + 24) out.d[k * 4 + 3] = 0; }
+      }
+    }
   }
   // THE FOG: it boils where each will stand; and as the ring snaps, all that is left of them
   for (let i = 0; i < n; i++) {
     const p = place(i);
-    if (t < 0.62) for (let j = 0; j < 9; j++) { const a = hash(i, j, 41) * TAU, age = clamp(t / 0.62 - 0.35 * hash(i, j, 42)), c: V3 = [p[0] + Math.cos(a) * (6 + 16 * age), p[1] + Math.sin(a) * (6 + 16 * age), 3 + 34 * age * hash(i, j, 43)]; if (age > 0.02) puffs.push({ p: c, q: at3(c, [0, 0, 1], -4), r: 4 + 7 * age, age, k: i * 13 + j }); }
-    // (low and thin before the hero, high behind him)
-    const fore = p[0] + p[1] > 0;
-    if (fade > 0) for (let j = 0; j < (fore ? 6 : 14); j++) { const a = hash(i, j, 44) * TAU, sp = 14 + 46 * hash(i, j, 45), c: V3 = [p[0] + Math.cos(a) * sp * fade ** 0.6, p[1] + Math.sin(a) * sp * fade ** 0.6, fore ? 3 + 12 * hash(i, j, 46) : 10 + 56 * hash(i, j, 46) + 34 * fade]; puffs.push({ p: c, q: at3(c, [Math.cos(a), Math.sin(a), 0.6], -6), r: 6 + 8 * fade ** 0.5, age: 0.15 + 0.85 * fade, k: i * 17 + j }); }
+    if (t < 0.55) for (let j = 0; j < 9; j++) { const a = hash(i, j, 41) * TAU, age = clamp(t / 0.62 - 0.35 * hash(i, j, 42)), c: V3 = [p[0] + Math.cos(a) * (6 + 16 * age), p[1] + Math.sin(a) * (6 + 16 * age), 3 + 34 * age * hash(i, j, 43)]; if (age > 0.02) puffs.push({ p: c, q: at3(c, [0, 0, 1], -4), r: 4 + 7 * age, age, k: i * 13 + j }); }
   }
   layFog(out, st, z, puffs);
+  // IT SNAPS SHUT: torn rags of them, flying in at the hero and up round him, thinner and shorter, gone within the half second
+  const s0 = (t - F.snap[0]) / 0.5;
+  if (s0 > 0 && s0 < 1) {
+    const b = new Solid7(), m = stuffs(b), pale = b.stuff({ ramp: FOG7, gain: 1.2, lift: 0.06, edge: true, bold: 1.6 }), mid = b.stuff({ ramp: FOG7, gain: 1.2, lift: -0.06, bold: 1.6 });
+    for (let i = 0; i < 34; i++) {
+      const a = (i / 34) * TAU + 0.5 * hash(i, 1, 71), late = 0.3 * hash(i, 2, 71), k = clamp((s0 - late) / (1 - late));
+      if (k <= 0 || k >= 1) continue;
+      const fore = Math.cos(a) + Math.sin(a) > 0.2, far = 26 + 70 * hash(i, 3, 71), high = fore ? 2 + 10 * hash(i, 4, 71) : 8 + 58 * hash(i, 4, 71), long = (22 + 30 * hash(i, 5, 71)) * (1 - k) ** 0.7, wide = (3.2 + 4.6 * hash(i, 6, 71)) * (1 - 0.65 * k) * (fore ? 0.6 : 1);
+      // (it streams in head first, curling round him as it comes)
+      const at = (q: number): V3 => { const rr = Math.max(3, far * (1 - k) ** 1.6 + q * long), an = a + 1.5 * k * (1 - q * 0.4); return [Math.cos(an) * rr, Math.sin(an) * rr, high + 16 * k * (1 - q) + 5 * Math.sin(q * 4 + i)]; };
+      const rows: V3[][] = [0, 0.25, 0.5, 0.75, 1].map((q, j) => { const c = at(q), w = wide * [0.35, 1, 0.8, 0.9, 0.2][j] * (0.7 + 0.6 * hash(i, 10 + j, 71)), e0 = at(Math.max(0, q - 0.1)), e1 = at(Math.min(1, q + 0.1)), side: V3 = norm(cross([e1[0] - e0[0], e1[1] - e0[1], e1[2] - e0[2]], st.eye)); return [at3(c, side, w), at3(c, side, -w)]; });
+      b.loft(`rag${i}`, i % 3 ? mid : pale, rows, { open: true, back: mid });
+    }
+    const d = paint7(b, st, [], W, H, null);
+    for (let k = 0; k < W * H; k++) if (d.piece[k] >= 0 && d.z[k] > z[k] && hash((k % W) >> 1, ((k / W) | 0) >> 1, 72) > 0.12 + 0.5 * s0) for (let c = 0; c < 4; c++) out.d[k * 4 + c] = d.px.d[k * 4 + c];
+  }
   return out;
 }
-export const RING_N = Math.ceil(DANCE_FX.long * 15);
+export const RING_N = Math.ceil((DANCE_FX.snap[0] + 0.5) * 15);
 
 export const MASK_CANVAS = { w: 56, h: 56, ax: 28, ay: 28 }, MASK_N = 16, BURST_N = 7;
 /** A mask in the air: it turns over as it flies, its face, its edge, its hollow back. */
@@ -90,7 +119,7 @@ export function flungAt(i: number): Px {
   let f = norm([0.78, 0.52, 0.42]), l = norm(cross([0, 0, 1], f)), u = cross(f, l);
   const ax = norm(at3(mul(u, 1), l, 0.35));
   f = spinAbout(f, ax, a); l = spinAbout(l, ax, a); u = spinAbout(u, ax, a);
-  maskSolid(b, 'mask', m, mul(f, -3), f, l, u, 1.14, 0, 1);
+  maskSolid(b, 'mask', m, mul(f, -3), f, l, u, 1.5, 0, 1);
   // (its ribbon, late for everything)
   for (const s of [1, -1]) b.loft(`rib${s}`, m.dull, along([0, 1, 2, 3].map((k) => ({ p: at3(at3(mul(l, s * 8), u, 2 - k * 0.6), spinAbout(l, ax, -28 * k), s * k * 3.4), x: 0.7, y: 0.7 })), u, 4), {});
   const px = paint7(b, st, [], MASK_CANVAS.w, MASK_CANVAS.h, null).px;

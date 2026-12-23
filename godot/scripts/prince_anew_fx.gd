@@ -12,7 +12,7 @@ const EMBER := Color("#e08a3c")
 
 
 static func mine(name: String) -> bool:
-	return PA.PRINCE_ANEW and (name == "prince:mask" or name == "prince:dance" or name == "prince:chime")
+	return PA.PRINCE_ANEW and (name == "prince:mask" or name == "prince:dance" or name == "prince:chime" or name == "prince:warn")
 
 
 static func _put(P, p: Dictionary, what: String, i: int, at: Vector2, depth: float, high := 0.0) -> void:
@@ -69,11 +69,11 @@ static func stands(M17, P, p: Dictionary) -> void:
 static func draw(P, p: Dictionary) -> void:
 	var t: float = p["t"]
 	match str(p["a1"]):
+		"prince:warn":
+			_warn(P, p)
 		"prince:dance":
-			if t < float(PC.DANCE["snap"]):
-				var k := GW.warn_k(t, PC.DANCE["close"], PC.DANCE["snap"])
-				if k >= 0.0:
-					GW.fan(P, Vector2(p["x"], p["y"]), Vector2(1, 0), 1, -PI, PI, float(p.get("dc", PC.DANCE["caught"])), k, P._clock)
+			var k := GW.warn_k(t, PC.DANCE["close"], PC.DANCE["snap"]) if t < float(PC.DANCE["snap"]) else -1.0
+			dress(glass(P, p, 0), Vector2(p["x"], p["y"]), k, float(p.get("dc", PC.DANCE["caught"])))
 		"prince:chime":
 			_band(P, p)
 
@@ -185,3 +185,149 @@ static func _ink() -> ShaderMaterial:
 		_one = PA.ink("prince_anew_fx")
 	return _one
 
+
+# --- HIS WARNINGS: the red window's light with its lead lozenges (his entrance's), fallen on the boards where he will strike -------------------------------
+
+const A1 := preload("res://scripts/act1/act1.gd")
+static var _glass_shader: Shader = null
+
+
+## A pane of that light on the floor: a polygon whose dots know where they lie. Its edges are exactly where today's dashes run.
+static func pane(parent: Node) -> Polygon2D:
+	if _glass_shader == null:
+		_glass_shader = Shader.new()
+		_glass_shader.code = """
+shader_type canvas_item;
+uniform vec2 o;
+uniform vec2 f = vec2(1.0, 0.0);
+uniform vec2 l = vec2(0.0, 1.0);
+uniform vec4 box;
+uniform float r = 0.0;
+uniform vec2 cell = vec2(0.8, 0.5);
+uniform float k = 0.0;
+uniform float shown = 1.0;
+uniform float beat = 0.0;
+varying vec2 world;
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+}
+float rnd(vec2 p) {
+	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+}
+void fragment() {
+	vec2 w = floor(world) + 0.5;
+	vec2 p = vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5 - o;
+	float u = dot(p, f), v = dot(p, l), e, most;
+	if (r > 0.0) {
+		e = r - length(p);
+		most = min(r, 1.7);
+	} else {
+		e = min(min(u - box.x, box.y - u), min(v - box.z, box.w - v));
+		most = (box.w - box.z) * 0.5;
+		v -= (box.z + box.w) * 0.5;
+	}
+	float a = u / cell.x + v / cell.y, b = u / cell.x - v / cell.y;
+	float lead = min(abs(a - floor(a + 0.5)), abs(b - floor(b + 0.5)));
+	vec2 id = vec2(floor(a), floor(b));
+	// (each pane its own red, uneven, as old glass; the light burns from the edge inward as the blow comes)
+	float burn = clamp((k * 1.25 * most - max(e, 0.0)) / (0.35 * most) + 0.35, 0.0, 1.0) * step(0.04, k);
+	float tone = 0.7 + 1.5 * rnd(id) + 0.45 * rnd(floor(w / 2.0)) + 2.0 * burn * (0.45 + 0.55 * k) + 0.5 * k * sin(beat * 9.0 + 6.0 * rnd(id + 3.0));
+	vec3 c = tone < 1.5 ? vec3(0.36, 0.07, 0.06) : tone < 2.4 ? vec3(0.54, 0.11, 0.08) : tone < 3.3 ? vec3(0.72, 0.19, 0.11) : tone < 4.3 ? vec3(0.87, 0.33, 0.15) : vec3(0.97, 0.60, 0.29);
+	float al = (0.36 + 0.3 * burn) * shown;
+	// (a great ring: panes along its edge, the middle left to the boards till the end)
+	if (r > 0.0) {
+		al *= clamp(1.0 - (e - most * (0.55 + 0.45 * k)) / (0.4 * most), 0.0, 1.0);
+	}
+	if (lead < 0.055) {
+		c = vec3(0.07, 0.02, 0.03);
+		al *= 0.85;
+	}
+	if (e < 0.075) {
+		c = k > 0.72 ? vec3(1.0, 0.70, 0.36) : k > 0.0 ? vec3(0.90, 0.30, 0.15) : vec3(0.62, 0.15, 0.10);
+		al = shown * (0.72 + 0.28 * k);
+	}
+	COLOR = vec4(c, al);
+}
+"""
+	var g := Polygon2D.new()
+	var m := ShaderMaterial.new()
+	m.shader = _glass_shader
+	g.material = m
+	parent.add_child(g)
+	return g
+
+
+## The mark `p`'s own pane number `i` (gone with it: perils.gd _film_free).
+static func glass(P, p: Dictionary, i: int) -> Polygon2D:
+	var pool: Array = p.get("fx_pool", [])
+	p["fx_pool"] = pool
+	while pool.size() <= i:
+		pool.append(pane(P))
+	return pool[i]
+
+
+static func _lit(g: Polygon2D, k: float) -> ShaderMaterial:
+	g.visible = k >= 0.0 and k <= 1.0
+	var m: ShaderMaterial = g.material
+	if g.visible:
+		m.set_shader_parameter("k", k)
+		m.set_shader_parameter("shown", GW._sm(k / 0.25))
+		m.set_shader_parameter("beat", Time.get_ticks_msec() / 1000.0)
+	return m
+
+
+## A round one, `r` tiles, at `at`.
+static func dress(g: Polygon2D, at: Vector2, k: float, r: float, calm := false) -> void:
+	var m := _lit(g, k)
+	if calm:
+		# (his own circle: the glass unlit)
+		m.set_shader_parameter("shown", 0.75)
+	if not g.visible:
+		return
+	m.set_shader_parameter("o", at)
+	m.set_shader_parameter("r", r)
+	m.set_shader_parameter("cell", Vector2(1.15, 0.8) if r > 2.0 else Vector2(0.8, 0.56))
+	var pts := PackedVector2Array()
+	for i in 64:
+		pts.append(Iso.to_screen(at.x + cos(i * TAU / 64.0) * r * 1.0013, at.y + sin(i * TAU / 64.0) * r * 1.0013))
+	g.polygon = pts
+
+
+static func _strip(g: Polygon2D, at: Vector2, f: Vector2, hand: int, s: Array, k: float) -> void:
+	var m := _lit(g, k)
+	if not g.visible:
+		return
+	m.set_shader_parameter("o", at)
+	m.set_shader_parameter("r", 0.0)
+	m.set_shader_parameter("f", f)
+	m.set_shader_parameter("l", A1.beside(at, f, hand, 0.0, 1.0) - at)
+	m.set_shader_parameter("box", Vector4(s[0], s[1], s[2], s[3]))
+	var wide: float = float(s[3]) - float(s[2])
+	m.set_shader_parameter("cell", Vector2(0.92, 0.62) if wide > 1.0 else Vector2(1.0, wide * 0.72))
+	var pts := PackedVector2Array()
+	for c in [[s[0], s[2]], [s[1], s[2]], [s[1], s[3]], [s[0], s[3]]]:
+		var q: Vector2 = A1.beside(at, f, hand, c[0], c[1])
+		pts.append(Iso.to_screen(q.x, q.y))
+	g.polygon = pts
+
+
+## (what act3/marks16.gd draws for every other, at the same places and times)
+static func _warn(P, p: Dictionary) -> void:
+	var src = p.get("src")
+	var k := -1.0
+	if src != null and is_instance_valid(src) and not src.dead and src.h2 != null and src.h2.act != null and is_same(src.h2.act, p["act"]):
+		k = GW.warn_k(src.h2.act["t"], float(p["w0"]), float(p["hit"]))
+	var n := 0
+	for s in p["strips"]:
+		var g := glass(P, p, n)
+		n += 1
+		if k < 0.0:
+			g.visible = false
+			continue
+		var f0: Vector2 = src.face
+		var f: Vector2 = Vector2(f0.x * float(s[4]) + f0.y * float(s[5]), f0.y * float(s[4]) - f0.x * float(s[5])) if s.size() >= 6 else f0
+		_strip(g, src.world, f, src.h2.act["hand"], s, k)
+	for fa in p["fans"]:
+		var at: Vector2 = P.hero.world if p.get("on_hero", false) else (src.world if k >= 0.0 else Vector2.ZERO)
+		dress(glass(P, p, n), at, k * float(p.get("kmul", 1.0)) if k >= 0.0 else -1.0, float(fa[2]))
+		n += 1

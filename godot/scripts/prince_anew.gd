@@ -98,6 +98,17 @@ static func dress(m, sprite: CanvasItem, art, list: String) -> void:
 	# (the room's own dark let up a little where he dances: he is black, and it is the Black Room)
 	if art != null and art.name == DRAWN and m.mgr != null and m.mgr.main != null and m.mgr.main.look != null and m.seen:
 		m.mgr.main.look.spot((m.global_position + Vector2(0, -50)) / 2.0, 58.0, 0.5)
+	if art != null and art.name == DRAWN and m.mgr != null and m.mgr.perils != null:
+		# (his own circle: the red window's light with him in it, where the ring of dots of one named runs: shadows.gd)
+		var Fx = load("res://scripts/prince_anew_fx.gd")
+		if not m.has_meta("own_ring"):
+			m.set_meta("own_ring", Fx.pane(m.mgr.perils))
+			m.tree_exiting.connect(func() -> void:
+				if is_instance_valid(m.get_meta("own_ring")):
+					m.get_meta("own_ring").queue_free())
+		var g = m.get_meta("own_ring")
+		if is_instance_valid(g):
+			Fx.dress(g, m.world, 0.0 if not m.dead and m.seen and m.cine == null else -1.0, m.r * 1.5, true)
 	if art != null and art.name == DRAWN and not m.has_meta("prince_wisps"):
 		var w := Wisps.new()
 		w.m = m

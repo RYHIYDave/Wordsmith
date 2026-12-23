@@ -14,8 +14,8 @@ export const clamp = (v: number): number => Math.max(0, Math.min(1, v));
 export const smooth = (a: number, b: number, t: number): number => { const u = clamp((t - a) / (b - a)); return u * u * (3 - 2 * u); };
 type P = Partial<Bones>;
 
-/** His body: a quarter over today's 66; the head 1.5 of life, so that the mask is read first. */
-export const PA_BODY: Build = buildOf(82, 1.5, { shoulders: 1.24, chest: 1.0, depth: 0.95, waist: 0.6, hips: 0.78, legs: 1.1, arms: 1.03, trunk: 1.0, limbs: 0.8, pad: 1.4 });
+/** His body: a quarter over today's 66: a tall young man, more than half of him leg, his mask not a sixth of him. */
+export const PA_BODY: Build = buildOf(82, 1.06, { shoulders: 1.2, chest: 1.0, depth: 0.95, waist: 0.6, hips: 0.78, legs: 1.17, arms: 1.03, trunk: 0.92, limbs: 0.78, pad: 1.4 });
 const B = PA_BODY;
 /** The rapier's blade: as long as his leg. */
 export const BLADE = 57;
@@ -321,15 +321,17 @@ export const extraAt = (m: PaMove, t: number): Extra => ({ ...LIVE, ...(m.x?.(m.
 // --- HIS COAT AND HIS PLUME ------------------------------------------------------------------------------------------------------------------------------
 export const PANELS = 4, COLS = 5, ROWS = 8;
 /** Its length from the waist, how far round each panel is held at the waist, how wide it is at the hem (its own lengths). */
-const LONG = 38, HELD = 84, HEM = 50;
+const LONG = 33, HELD = 84, HEM = 46;
+/** How wide a panel is cut at row `i`. */
+export const panelWide = (i: number): number => { const w0 = HELD * D * 8.2, k = i / (ROWS - 1); return w0 + (HEM - w0) * k ** 0.9; };
 /** The net as it hangs: [panel][row][column], row 0 at the waist; the plume's points. `slack`: how gathered each row is (0 drawn flat to 1). */
 export interface Cloth { g: V3[][][]; plume: V3[] }
 export const HATROOT = (s: Skeleton): { at: V3; way: V3 } => {
   const [f, l, u] = s.face, r = B.headR;
-  return { at: add(s.head, add(mul(f, -r[0] * 0.7), add(mul(l, r[1] * 0.7), mul(u, r[2] * 1.45)))), way: norm(add(mul(f, -0.6), add(mul(l, 0.34), mul(u, 1.15)))) };
+  return { at: add(s.head, add(mul(f, -r[0] * 0.75), add(mul(l, r[1] * 1.0), mul(u, r[2] * 1.6)))), way: norm(add(mul(f, -0.42), add(mul(l, 0.5), mul(u, 1.3)))) };
 };
 const waistRing = (s: Skeleton): { c: V3; f: V3; l: V3; u: V3; rx: number; ry: number } => ({ c: add(s.pelvis, mul(s.hips[2], 3.2)), f: s.hips[0], l: s.hips[1], u: s.hips[2], rx: B.waistDeep + 2.6, ry: B.waistHalf + 2.6 });
-const PL = 10, PLINK = 4.6;
+const PL = 13, PLINK = 4.4;
 const KEPT = new Map<PaMove, Cloth[]>();
 export function clothOf(m: PaMove): Cloth[] {
   const have = KEPT.get(m);
@@ -339,7 +341,7 @@ export function clothOf(m: PaMove): Cloth[] {
   let X = 0;
   const pos: V3[][][] = [], vel: V3[][][] = [];
   const link = LONG / (ROWS - 1);
-  const wide = (i: number): number => { const w0 = (HELD * D * 8.2), k = i / (ROWS - 1); return (w0 + (HEM - w0) * k ** 0.9) / (COLS - 1); };
+  const wide = (i: number): number => panelWide(i) / (COLS - 1);
   const s0 = bonesAt(m, m.loop || m.before ? -lead : 0);
   const tops = (s: Skeleton, p: number, j: number): V3 => { const w = waistRing(s), a = colAng(p, j); return add(w.c, add(mul(w.f, Math.cos(a) * w.rx), mul(w.l, Math.sin(a) * w.ry))); };
   for (let p = 0; p < PANELS; p++) {
@@ -415,14 +417,14 @@ export function clothOf(m: PaMove): Cloth[] {
     const bk = mul(s.face[0], -1);
     let way = hr.way;
     for (let it = 0; it < 3; it++) { way = hr.way; for (let i = 1; i < PL; i++) {
-      way = norm(add(way, add(mul(bk, 0.2), [0, 0, -0.1 - 0.05 * i])));
+      way = norm(add(way, add(add(mul(bk, 0.13), mul(s.face[1], 0.06)), [0, 0, -0.05 - 0.02 * i])));
       const home = add(pp[i - 1], mul(way, PLINK));
-      let q = lerp3(pp[i], home, 0.11 - 0.008 * i);
+      let q = lerp3(pp[i], home, 0.1 - 0.006 * i);
       const d = sub(q, pp[i - 1]);
       q = add(pp[i - 1], mul(d, PLINK / (len(d) || 1)));
       // (never through his head or back)
       const hd = W(s.head), e = sub(q, hd), L = len(e);
-      if (L < 10.5) q = add(hd, mul(e, 10.5 / (L || 1)));
+      if (L < 8) q = add(hd, mul(e, 8 / (L || 1)));
       pp[i] = q;
     } }
     pv = pp.map((p, i) => { const q = mul(sub(p, oldp[i]), 1 / dt), L = len(q); return L > 700 ? mul(q, 700 / L) : q; });
@@ -455,7 +457,7 @@ export function fogOf(m: PaMove, t: number): Puff[] {
       if (age < 0 || age >= 1) continue;
       s ??= bonesAt(m, tb);
       const a = rnd(id, 3 + q) * TAU, open = x.off !== null;
-      const from = open ? add(s.neck, [Math.cos(a) * 2.5, Math.sin(a) * 2.5, 3]) : add(s.head, add(mul(s.face[2], -B.headR[2] * 0.95), add(mul(s.face[1], Math.cos(a) * 4.4), mul(s.face[0], 1.2 - 2.5 * rnd(id, 9)))));
+      const from = open ? add(s.neck, [Math.cos(a) * 2.5, Math.sin(a) * 2.5, 3]) : add(s.head, add(mul(s.face[2], -B.headR[2] * 0.95), add(mul(s.face[1], Math.cos(a) * 3.2), mul(s.face[0], 1.2 - 2.5 * rnd(id, 9)))));
       // (what he goes through leaves it behind him, drawn out; the air takes it along a little)
       const go = m.go ? m.go(m.loop ? 0 : tb) * 0.42 : 0, up = open ? 60 : 19, side = open ? 16 : 6;
       const at = (u: number): V3 => [from[0] - go * u + Math.cos(a) * side * u, from[1] + Math.sin(a) * side * u + 1.5 * Math.sin(u * 7 + a), from[2] + up * u - (open ? 0 : 3 * Math.sin((Math.PI * u) / span))];

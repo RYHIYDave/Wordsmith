@@ -204,11 +204,11 @@ static func stands(P, p: Dictionary) -> void:
 
 static func draw(P, p: Dictionary) -> void:
 	var name := str(p["a1"])
-	if name.ends_with(":warn"):
-		M16.draw(P, p)
-		return
 	if PrinceFx.mine(name):
 		PrinceFx.draw(P, p)
+		return
+	if name.ends_with(":warn"):
+		M16.draw(P, p)
 		return
 	var t: float = p["t"]
 	match name:
