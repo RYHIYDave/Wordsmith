@@ -82,6 +82,13 @@ func step(m, dt: float, who) -> void:
 		look(o)
 		play(run_clip)
 		return
+	if act == "" and m.state != "sleep" and up_ <= 0.0 and m.get_meta("waits", false) and S.hero.alive:
+		cd = maxf(cd, 0.3)
+		go(m, S.wait_way(m), S.WAIT_PACE, dt)
+		look(S.hero.world - m.world)
+		play(walk_clip)
+		up_ = 0.0
+		return
 	super(m, dt, who)
 
 

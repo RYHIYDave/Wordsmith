@@ -28,4 +28,6 @@ func step(m, dt: float, who) -> void:
 		go(m, o, 5.0, dt, 0.2)
 		look(o)
 		return
+	if act == "" and m.state != "sleep" and m.get_meta("waits", false):
+		cd = maxf(cd, 0.3)
 	super(m, dt, who)

@@ -190,9 +190,10 @@ export function foremanAnew(q: Fore, k = K): Solid7 {
   const end = saw(1), dw = norm(sub(saw(1), saw(0.97))), u1 = mul(up(0.99), -1), P1 = add(end, mul(dw, 1.6)), sd1 = norm(cross(dw, u1));
   limb(b, 'peg1', wood, [add(P1, mul(u1, -5)), add(P1, mul(u1, 16))], [1.7, 1.5], 6); b.block('ferr1', iron, end, mul(dw, 2.6), mul(u1, 3), mul(sd1, 1.8));
   const glove = b.stuff({ ramp: GLOVE, lift: 0.03, gain: 1.2, edge: true, whole: 4, paint: (_u, _v, _t, p) => (vnoise(mul(p, 1 / k), 2, 31) < 0.28 ? -1 : 0) }), hole = b.stuff({ ramp: HOLE, lift: -0.1 }), rag = b.stuff({ ramp: DENIM, edge: true, lift: 0.04, paint: (u) => (mod(u * 5, 1) < 0.3 ? 2 : 0) });
-  const hang = norm(add(dw, [0, 0, -0.4]));
+  const hang = norm(add(dw, [0, 0, -0.4])); const cuffs: V3[][] = [];
   for (const [z, sg] of [[2.6, 1], [10, -1]] as const) {
     const c = add(P1, mul(u1, z)), wr = add(c, add(mul(hang, 5.6), mul(sd1, sg * 1.4))), cf = add(wr, add(mul(hang, 8.4), [0, 0, -2 - sg]));
+    cuffs.push([lerp3(c, wr, 0.9), lerp3(wr, cf, 0.6), cf]);
     grip(b, 'g' + sg, glove, c, u1, mul(dw, -1), mul(sd1, -sg), 1.1);
     // (laced tight round fingers and wood, thirty years ago)
     for (const v of [-1.4, 0.4, 2.2]) { const pts = Array.from({ length: 10 }, (_, i): V3 => { const a = (i / 9) * TAU; return add(add(c, mul(u1, v + 0.5 * Math.sin(a))), add(mul(dw, 0.2 + Math.cos(a) * 5.6), mul(sd1, Math.sin(a) * 5.4))); }); limb(b, `gr${sg}${v}`, rope, pts, pts.map(() => 0.75), 4); }
@@ -201,17 +202,19 @@ export function foremanAnew(q: Fore, k = K): Solid7 {
     // (what is left of his sleeves)
     for (const o of [0, 1]) b.loft(`rg${sg}${o}`, rag, [cf, add(cf, add(mul(hang, 5), [0, 0, -2])), add(cf, add(mul(hang, 9), [0, 0, -8 - o * 3])), add(cf, add(mul(hang, 11), [0, 0, -15 - o * 3]))].map((p, i) => [-1, 1].map((v) => add(p, mul(sd1, (o - 0.5) * 4 + v * [2.2, 2.4, 1.9, 0.5][i])))), { open: true });
   }
-  // THE FOREST ON THE OTHER GRIP: creepers wound over the empty gloves, drawn tight to where they come from
+  // THE FOREST ON THE OTHER GRIP: creepers grown into the empty gloves, drawn tight to where they come from
   if (q.taken > 0) {
     const vn = b.stuff({ ramp: VINE, lift: 0.1, gain: 1.2, edge: true, paint: (u, v) => (mod(u * 22 + v * 2, 1) < 0.14 ? -2 : 0) }), wn = b.stuff({ ramp: WOODY, lift: 0.08, gain: 1.2, edge: true, paint: (_u, v) => (mod(v * 4, 1) < 0.24 ? -1 : 0) }), lf = b.stuff({ ramp: LEAFY, lift: 0.14, gain: 1.15, paint: (_u, v) => (Math.abs(v - 0.5) < 0.07 ? 2 : 0) });
     const to = sub(q.from, P1), dir = norm(to), sA = norm(cross(dir, [0, 0, 1])), sB = cross(dir, sA);
     for (let c = 0; c < 5; c++) {
-      const pts: { p: V3; x: number; y: number }[] = [], r = [3.4, 2.8, 3, 2.2, 2.4][c], a0 = c * 1.26;
-      // (round the grip and the gloves first)
-      for (let i = 0; i <= 10; i++) { const t = i / 10, a = a0 + t * 7 * (c % 2 ? 1 : -1); pts.push({ p: add(add(P1, mul(u1, -3 + t * 15 * (c % 2 ? 1 : 0.7) + c * 0.5)), add(mul(dw, 1 + Math.cos(a) * 5.4), mul(sd1, Math.sin(a) * 5.8))), x: r * (0.4 + 0.5 * t), y: r * (0.4 + 0.5 * t) }); }
-      for (let i = 1; i <= 12; i++) { const t = i / 12, a = a0 + t * (4 + c); pts.push({ p: add(add(P1, mul(to, t * q.taken)), add(add(mul(sA, Math.cos(a) * (4 + t * 9)), mul(sB, Math.sin(a) * (4 + t * 9))), [0, 0, -14 * Math.sin(t * Math.PI) * (0.25 + (c % 3) * 0.25)])), x: r * (0.9 + 0.7 * t), y: r * (0.9 + 0.7 * t) }); }
+      const pts: { p: V3; x: number; y: number }[] = [], r = [3.4, 2.8, 3, 2.2, 2.4][c], a0 = c * 1.26, [w0, w1, w2] = cuffs[c % 2];
+      // (it has crept into the empty gloves from behind: three come out of the cuffs, two are wound round them; the gloves themselves stay to be seen, holding on)
+      if (c < 3) for (const [p, w] of [[w0, 1], [w1, 1.7], [w2, 2.4]] as const) pts.push({ p, x: w, y: w });
+      else for (let i = 0; i <= 8; i++) { const t = i / 8, a = a0 + t * 9 * (c % 2 ? 1 : -1); pts.push({ p: add(lerp3(w1, w2, t * 1.2), add(mul(u1, Math.cos(a) * 5.6), mul(sd1, Math.sin(a) * 5.4))), x: 0.7 + 1.1 * t, y: 0.7 + 1.1 * t }); }
+      const st = pts[pts.length - 1].p, go = sub(q.from, st);
+      for (let i = 1; i <= 12; i++) { const t = i / 12, a = a0 + t * (4 + c), o = Math.min(1, t * 4); pts.push({ p: add(add(st, mul(go, t * q.taken)), add(add(mul(sA, (Math.cos(a) * (4 + t * 9)) * o), mul(sB, (Math.sin(a) * (4 + t * 9)) * o)), [0, 0, -14 * Math.sin(t * Math.PI) * (0.25 + (c % 3) * 0.25)])), x: r * (0.9 + 0.7 * t), y: r * (0.9 + 0.7 * t) }); }
       b.loft('vine' + c, c % 3 === 1 ? wn : vn, along(pts, [0.2, 0.3, 1], 6, 18), { cap: [true, true] });
-      for (let i = 13; i < pts.length; i += 3) { const p = pts[i].p, s = (i + c) % 2 ? 1 : -1, d = norm(add(mul(sA, s), [0, 0, 0.5])); b.loft(`vl${c}${i}`, lf, [0, 0.3, 0.7, 1].map((t, j) => [-1, 0, 1].map((v) => add(add(p, mul(d, t * 17)), add(mul(dir, v * [0.5, 5.4, 4.2, 0.2][j]), [0, 0, -t * t * 5 + (v ? 0 : 0.8)])))), { open: true, dk: (_i, j) => (j ? -0.05 : 0.06) }); }
+      for (let i = pts.length - 10; i < pts.length; i += 3) { const p = pts[i].p, s = (i + c) % 2 ? 1 : -1, d = norm(add(mul(sA, s), [0, 0, 0.5])); b.loft(`vl${c}${i}`, lf, [0, 0.3, 0.7, 1].map((t, j) => [-1, 0, 1].map((v) => add(add(p, mul(d, t * 17)), add(mul(dir, v * [0.5, 5.4, 4.2, 0.2][j]), [0, 0, -t * t * 5 + (v ? 0 : 0.8)])))), { open: true, dk: (_i, j) => (j ? -0.05 : 0.06) }); }
     }
   }
   // THE TRUNK HE CUTS: bark, the cut in it raw and bleeding sawdust, a wedge open on the side it will fall to

@@ -29,6 +29,7 @@ func run(main, _hero, to: String) -> void:
 			await _hands()
 		_:
 			await _stills()
+	print("KNOT: pictures with 0, 1, 2.. of them at him %s; the felled one between him and the eye in %d" % [_knot, _hid])
 	print("CAMP DONE")
 
 
@@ -100,8 +101,23 @@ func scr(v: Vector2) -> Vector2:
 
 ## (`--frames=<dir>`: every picture at the phone's own size, for the film; its sound from --write-movie beside it)
 var _shot := 0
+## How many stood at him, meaning him, in each picture: [0, 1, 2, ...]; and pictures with the great one on the near side, right at him.
+var _knot: Array = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+var _hid := 0
+func _count() -> void:
+	var c := 0
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and W.KINDS.has(m.kind) and m.state != "sleep" and m.get_meta("at_him", false) and not m.get_meta("waits", false) and m.world.distance_to(h.world) < 2.6:
+			c += 1
+			if m.kind == "camp_felled" and (m.world - h.world).dot(Vector2(0.7071, 0.7071)) > 0.6:
+				_hid += 1
+	_knot[mini(c, 9)] += 1
+
+
 func frame() -> void:
 	await M.get_tree().process_frame
+	if W != null and h != null:
+		_count()
 	if M._arg("frames") == "" or _shot < 0:
 		return
 	await RenderingServer.frame_post_draw
@@ -332,62 +348,97 @@ func till(done: Callable, most: float, each := Callable(), after := 1.1) -> void
 		if h.life < h.max_life * 0.35:
 			h.life = h.max_life
 		await frame()
-	await play(after, func(_t): return true)
+	# (and he is on his way again)
+	var on: Vector2 = scr(h.face)
+	await play(after, func(_t):
+		h.auto_dir = on
+		return true)
+
+
+## He goes for it and round it, never still, without striking yet.
+func _prowl(m, off := 2.0, straight := false) -> bool:
+	var v: Vector2 = m.world - h.world
+	var d := maxf(v.length(), 0.01)
+	h.face = v / d
+	h.auto_dir = scr((v / d * clampf((d - off) * 1.5, -1.0, 1.0) + v.orthogonal() / d * (0.0 if straight or d > off + 0.6 else 0.9)).normalized())
+	return true
 
 
 func _film() -> void:
 	seed(7)
+	var m = null
+	var saw := {}
 	h.world = spot(-60, 20)
 	_shot = -1
 	for i in 150:
 		await frame()
 	_shot = 0
 	h.life = h.max_life
-	var stands_ := func(_t) -> bool: return true
+	say("war")
+	h.world = spot(-20, 60)
+	army(50.0)
+	W.blows = {"hero": 0, "wood": 0, "men": 0}
+	# (he goes in at once; the tree; he again)
+	await till(func(): return false, 7.0, Callable(), 0.0)
+	# (through the thick of them: the line that has most of them under it)
+	var y := 0.0
+	var k := -1
+	var y0 := Iso.to_screen(h.world.x, h.world.y).y - Iso.to_screen(W.map.w * 0.5, W.map.h * 0.5).y
+	for c in range(int(y0) - 100, int(y0) + 41, 20):
+		var n_ := 0
+		for q in M._monsters.list:
+			if is_instance_valid(q) and not q.dead and absf(Iso.to_screen(q.world.x, q.world.y).y - Iso.to_screen(W.map.w * 0.5, W.map.h * 0.5).y - c) < 26.0:
+				n_ += 0 if q.kind == "camp_felled" else (4 if q.h2.get("deaf") == true else 1)
+		if n_ > k:
+			k = n_
+			y = c
+	W.fell(spot(-480, y))
+	say("tree")
+	await till(func(): return false, 5.6, Callable(), 0.0)
+	print("TREE took men %s, forest %s, him %s" % [W.tree.get("men", 0), W.tree.get("wood", 0), W.tree.get("him", false)])
+	await till(func(): return left("men") + left("wood") == 0, 17.0)
+	print("BLOWS in the war: on him %d, on loggers %d, on the forest %d; left: loggers %d, forest %d" % [W.blows["hero"], W.blows["men"], W.blows["wood"], left("men"), left("wood")])
+	clear()
 	say("logger")
 	# (he steps aside from the first; the axe is fast; that is his moment)
-	var m = one("camp_logger", 200, -20, Vector2(-1, 0.2))
+	m = one("camp_logger", 200, -20, Vector2(-1, 0.2))
 	await till(func(): return m.dead, 9.0, func(_t):
 		if m.h2.act != "stuck" and m.life == m.max_life and m.h2.act != "free":
 			_dodge -= 1.0 / 30.0
-			if not _aside():
-				h.face = (m.world - h.world).normalized()
-			return true
+			return _aside() or _prowl(m, 1.5)
 		return false)
 	clear()
 	say("hookman")
 	h.world = spot(-140, 20)
 	m = one("camp_hookman", 120, 0, Vector2(-1, 0))
-	var saw := {"n": 0, "was": ""}
+	saw = {"n": 0, "was": ""}
 	await till(func(): return m.dead, 11.0, func(_t):
 		if m.h2.act != saw["was"]:
 			saw["was"] = m.h2.act
 			saw["n"] += 1 if m.h2.act != "" else 0
-		h.face = (m.world - h.world).normalized()
-		return saw["n"] < 3 and not (saw["n"] == 2 and m.h2.act == ""))
+		return saw["n"] < 3 and not (saw["n"] == 2 and m.h2.act == "") and _prowl(m, 2.4, m.h2.act == "grab"))
 	clear()
 	say("hounds")
 	h.world = spot(0, 20)
-	one("camp_hound", 250, -60, Vector2(-1, 0))
+	var dog = one("camp_hound", 250, -60, Vector2(-1, 0))
 	one("camp_hound", 280, 40, Vector2(-1, 0))
-	await till(func(): return left("men") == 0, 9.0, func(t): return t < 4.4)
+	await till(func(): return left("men") == 0, 9.0, func(t): return t < 3.4 and is_instance_valid(dog) and _prowl(dog, 1.2))
 	clear()
 	say("vine")
 	h.world = spot(-190, 30)
 	var v1 = one("camp_vine", 10, 20, Vector2(-1, 0), "sleep")
 	var v2 = one("camp_vine", 200, -110, Vector2(-1, 0), "sleep")
 	await till(func(): return v1.dead, 9.0, func(t):
-		if t > 0.5 and v1.state == "sleep":
+		if v1.state == "sleep":
 			h.auto_dir = Vector2(1, 0)
-		h.face = (v1.world - h.world).normalized()
-		return t < 4.6, 1.6)
+			h.face = (v1.world - h.world).normalized()
+		return t < 4.2 and (v1.state == "sleep" or _prowl(v1, 1.7)), 1.6)
 	v2.wake_up()
 	await till(func(): return v2.dead, 7.0, func(_t):
 		if v2.world.distance_to(h.world) < 2.4 and v2.burn_t <= 0.0:
 			v2.set_alight(46.0, 6.0)
 			h.sfx.play("fire", -4.0)
-		h.face = (v2.world - h.world).normalized()
-		return true, 1.0)
+		return _prowl(v2, 2.0), 1.0)
 	clear()
 	say("hornets")
 	h.world = spot(-40, 40)
@@ -398,7 +449,7 @@ func _film() -> void:
 	say("felled")
 	h.world = spot(-190, 40)
 	m = one("camp_felled", 120, 0, Vector2(-1, 0.1), "sleep")
-	await play(0.9, stands_)
+	await play(0.9, func(_t): return _prowl(m, 2.6))
 	m.wake_up()
 	saw = {"roll": false, "stamp": 0, "was": ""}
 	await till(func(): return m.dead, 14.0, func(_t):
@@ -412,29 +463,13 @@ func _film() -> void:
 			m.h2.cd = minf(m.h2.cd, 0.1)
 		if saw["stamp"] >= 2 and m.h2.act == "" and m.life > 80.0:
 			m.life = 80.0
-		return false, 4.4)
+		return false, 0.3)
+	# (round the near side of it, so that what grows out of the cut is seen)
+	await play(4.0, func(t):
+		var to: Vector2 = m.world + Vector2(0.7071, 0.7071) * 2.2 + Vector2(-0.7071, 0.7071) * (2.4 - t) - h.world
+		if to.length() > 0.25:
+			h.auto_dir = scr(to)
+			h.face = to.normalized()
+		return true)
 	clear()
-	say("war")
-	h.world = spot(-10, 120)
-	army(50.0)
-	W.blows = {"hero": 0, "wood": 0, "men": 0}
-	# (he watches; he goes in; the tree; he again)
-	await play(3.0, stands_)
-	# (through the thick of them: the line that has most of them under it)
-	var y := 0.0
-	var k := -1
-	for c in range(-160, 161, 20):
-		var n_ := 0
-		for q in M._monsters.list:
-			if is_instance_valid(q) and not q.dead and absf(Iso.to_screen(q.world.x, q.world.y).y - Iso.to_screen(W.map.w * 0.5, W.map.h * 0.5).y - c) < 26.0:
-				n_ += 1
-		if n_ > k:
-			k = n_
-			y = c
-	W.fell(spot(-480, y))
-	say("tree")
-	await till(func(): return false, 5.6, Callable(), 0.0)
-	print("TREE took men %s, forest %s, him %s" % [W.tree.get("men", 0), W.tree.get("wood", 0), W.tree.get("him", false)])
-	await till(func(): return left("men") + left("wood") == 0, 17.0)
-	print("BLOWS in the war: on him %d, on loggers %d, on the forest %d; left: loggers %d, forest %d" % [W.blows["hero"], W.blows["men"], W.blows["wood"], left("men"), left("wood")])
 	say("end")

@@ -20,7 +20,7 @@ const RUST = ramp7('#240c30', '#541434', '#92202e', '#cc3a2a', '#f06430', '#ff9a
 /** (the shirt of the camp's men: a stuff of its own, so that a list of colours can give another man another shirt: SHIRTS) */
 export const SHIRT = ramp7('#250c30', '#551434', '#93202e', '#cd3a2a', '#f16430', '#fe9a4c', '#ffd891');
 const OCHRE = ramp7('#22122e', '#4c2834', '#80482e', '#b8742e', '#e0a03c', '#f6cc68', '#fff0b0');
-export const SHIRTS = [OCHRE, WOOL] as const;
+
 const EARTH = ramp7('#150c28', '#281a3c', '#40294a', '#5c3e50', '#80595a', '#ac8068', '#dcb48c');
 const HIDE = ramp7('#140922', '#28122e', '#401c30', '#5e2c30', '#824432', '#ac6a40', '#dca468');
 const SKIN = [ramp7('#3a1a34', '#6a3440', '#9c5a4c', '#c88464', '#e6ac84', '#f8ceaa', '#fff0d8'), ramp7('#2a1430', '#50263a', '#7a4240', '#a4644c', '#c88a64', '#e6b48a', '#fce0bc'), ramp7('#221030', '#40203a', '#60343c', '#885044', '#ac7454', '#d09c74', '#f0ccA0')] as const;
@@ -30,6 +30,13 @@ const HAFT = ramp7('#1e1028', '#44243a', '#744438', '#a86c3c', '#d49a50', '#f2c8
 const IRON = ramp7('#12102a', '#26264a', '#444870', '#6c7296', '#9ca2c0', '#d0d2e2', '#fffcf4');
 const EDGE = ramp7('#4a4c74', '#6e7298', '#989cbc', '#c0c4d8', '#e4e4ee', '#fdf8f2', '#ffffff');
 const COAT = [ramp7('#160c26', '#301a36', '#54303a', '#80503e', '#ac784c', '#d4a468', '#f4d49a'), ramp7('#140a22', '#2a1430', '#482436', '#6c3a3a', '#945844', '#c08656', '#e8bc84')] as const;
+const SADDLE = ramp7('#06061a', '#0e0e28', '#1a1a3a', '#2c2c4e', '#444468', '#686a8c', '#9ca0b8');
+const PALE = ramp7('#3a2a44', '#6a5464', '#a08c8a', '#ccbcaa', '#e8dcc4', '#f8f0dc', '#fffcf2');
+/** (canvas, a cold grey blue: nothing of the mud is in it; and boots white with dried mud) */
+const CANVAS = ramp7('#141a3a', '#263256', '#42547c', '#667ca0', '#90a6be', '#bccad4', '#e6ecea');
+const CAKED = ramp7('#2c2240', '#54445a', '#8a7678', '#b8a494', '#d8c8b0', '#f0e4cc', '#fffaea');
+const PLUM = ramp7('#120a34', '#281452', '#472474', '#6a3a96', '#9058b4', '#b886cc', '#e4bee8');
+export const SHIRTS = [PLUM, WOOL] as const;
 const MAW = ramp7('#1c0820', '#3a0e2a', '#641a32', '#92303c', '#c0504a', '#e08468', '#f8c0a0');
 const TOOTH = ramp7('#5a4858', '#8c7878', '#c0ac98', '#e6d6b8', '#f8eed4', '#fffaea', '#ffffff');
 const BURN = ramp7('#c0206a', '#ff4f8a', '#ff4f8a', '#ff7a80', '#ffb070', '#fff0a0', '#fff8d0');
@@ -122,12 +129,12 @@ export function logger(yaw: number, L: Look): Solid7 {
   const b = new Solid7(), sd = L.seed ?? 1, big = !!L.big, G = big ? 1.26 : [1, 1.08, 0.96][sd % 3], k = L.k ?? (big ? 1.2 : 1);
   const kind = big ? 3 : L.hat ? 0 : sd % 3;
   let dust = 0;
-  const S = (): number => dust, cloth = L.hat || (big && L.hat === false) ? SHIRT : [WOOL, RUST, OCHRE][(sd * 2 + (sd >> 2)) % 3], scarfR = cloth === RUST ? OCHRE : RUST;
+  const S = (): number => dust, cloth = L.hat || (big && L.hat === false) ? SHIRT : [WOOL, RUST, PLUM][(sd * 2 + (sd >> 2)) % 3], scarfR = cloth === RUST ? OCHRE : RUST;
   dust = b.stuff({ ramp: SAWDUST, lift: 0.1 });
   const shirt = b.stuff({ whole: 4, ramp: cloth, lift: 0.13, gain: 1.15, edge: true, paint: dusted(S, 0.62, sd, (_u, _v, t, p) => (vnoise([p[0], p[1], p[2] * 0.4], 2.8, sd + 5) < 0.27 ? -1 : t > 9 ? 1 : 0)) });
-  const trou = b.stuff({ whole: 4, ramp: EARTH, lift: 0.05, gain: 1.1, paint: dusted(S, 0.3, sd + 2) });
+  const trou = b.stuff({ whole: 4, ramp: CANVAS, lift: 0.05, gain: 1.15, edge: true, paint: dusted(S, 0.12, sd + 2) });
   const hide = b.stuff({ whole: 4, ramp: HIDE, lift: 0.04, gain: 1.2, edge: true, gloss: 0.93, shine: 1, paint: dusted(S, 0.42, sd + 3, (_u, _v, _t, p) => { const n = vnoise([p[0] + p[2] * 0.6, p[1], p[2] * 0.5], 4, sd + 9); return Math.abs(n - 0.5) < 0.022 ? 2 : n < 0.26 ? -1 : 0; }) });
-  const boot = b.stuff({ ramp: HIDE, lift: -0.05, gloss: 0.9, shine: 1, paint: dusted(S, 0.2, sd + 4) }), dark = b.stuff({ ramp: HIDE, lift: -0.2 });
+  const boot = b.stuff({ ramp: CAKED, lift: -0.02, gain: 1.15, edge: true }), dark = b.stuff({ ramp: HIDE, lift: -0.2 });
   const skin = b.stuff({ ramp: SKIN[sd % 3], least: 1, lift: 0.05 }), hair = b.stuff({ ramp: HAIR[(sd >> 1) % 3], edge: true, lift: 0.04, paint: dusted(S, 0.4, sd + 6, (_u, v) => (mod(v * 9, 1) < 0.3 ? -1 : 0)) });
   const rag = b.stuff({ ramp: scarfR, edge: true, lift: 0.1, gain: 1.1, paint: dusted(S, 0.35, sd + 7, (u, v) => (mod(u * 2 + v * 0.5, 1) < 0.2 ? -1 : 0)), whole: 3 }), wound = b.stuff({ ramp: WOOL, lift: 0.02, paint: (u) => (mod(u * 3.4, 1) < 0.28 ? -2 : 0) });
   const wood = b.stuff({ ramp: HAFT, bold: 1.7, lift: 0.06 }), iron = b.stuff({ ramp: IRON, gloss: 0.8, shine: 1, lift: -0.02 }), steel = b.stuff({ ramp: EDGE, lift: 0.16, bold: 1.6 }), eye = b.stuff({ ramp: BURN, lift: 0.5, bold: 2.5 }), pit = b.stuff({ ramp: SKIN[2], lift: -0.36 });
@@ -146,7 +153,7 @@ export function logger(yaw: number, L: Look): Solid7 {
     const mid = lerp3(knee, ankle, 0.28);
     b.loft('thigh' + s, trou, along([{ p: hip, x: 6.3 * G, y: 5.8 * G }, { p: lerp3(hip, knee, 0.55), x: 6.2 * G, y: 5.4 * G }, { p: knee, x: 5.2 * G, y: 4.9 * G }, { p: mid, x: 5.4 * G, y: 5.1 * G }], [1, 0, 0], 6, 30), { cap: [true, true] });
     b.loft('boot' + s, boot, along([{ p: lerp3(knee, ankle, 0.2), x: 4.5 * G, y: 4.2 * G }, { p: lerp3(knee, ankle, 0.55), x: 4.3 * G, y: 4.0 * G }, { p: ankle, x: 3.1, y: 3 }], [1, 0, 0], 6, 30), { cap: [true, true] });
-    b.loft('cuff' + s, hide, along([{ p: lerp3(knee, ankle, 0.3), x: 5.6 * G, y: 5.2 * G }, { p: lerp3(knee, ankle, 0.5), x: 5.0 * G, y: 4.7 * G }], [1, 0, 0], 6, 30), { cap: [true, true] });
+    b.loft('cuff' + s, boot, along([{ p: lerp3(knee, ankle, 0.3), x: 5.6 * G, y: 5.2 * G }, { p: lerp3(knee, ankle, 0.5), x: 5.0 * G, y: 4.7 * G }], [1, 0, 0], 6, 30), { cap: [true, true] });
     const ft = (x: number, y: number, z: number): V3 => add(ankle, add(add(mul(fx, x), mul(sx, y)), mul(ux, z)));
     b.loft('foot' + s, boot, [[ft(-4, -2.6, -3), ft(-4, 2.6, -3), ft(-3.2, 2.1, 2.4), ft(-3.2, -2.1, 2.4)], [ft(3, -3.4, -3), ft(3, 3.4, -3), ft(2.6, 2.6, 2), ft(2.6, -2.6, 2)], [ft(8, -3.2, -3), ft(8, 3.2, -3), ft(7.6, 2.4, 0.2), ft(7.6, -2.4, 0.2)]], { cap: [true, true] });
     b.loft('toe' + s, iron, [[ft(7, -3.3, -3), ft(7, 3.3, -3), ft(6.8, 2.6, 0.7), ft(6.8, -2.6, 0.7)], [ft(10.6, -2, -3), ft(10.6, 2, -3), ft(10, 1.6, -1), ft(10, -1.6, -1)]], { cap: [true, true] });
@@ -157,14 +164,14 @@ export function logger(yaw: number, L: Look): Solid7 {
   b.loft('body', shirt, [belt(J.waist, 0, 33, 6.6 * G, 8.2 * G), belt(J.waist, 0.4, 36.5, 7.4 * G, 9.2 * G), belt(J.chest, -0.2, 42, 7.8 * G * cb, 10.8 * G), belt(J.chest, -1, 47, 7.0 * G * cb, 11.6 * G), belt(J.chest, -0.6, 50.6, 4.4 * G, 6.4 * G)], { cap: [false, true] });
   b.loft('belt', dark, [belt(J.hips, 0, 31.6, 7.4 * G, 8.9 * G), belt(J.hips, 0, 34.6, 7.2 * G, 8.7 * G)], {});
   // THE APRON: stiff ox hide, a bib and two flaps that go with the legs
-  const kn = [J.leg.R.knee, J.leg.L.knee] as const, an = [J.leg.R.ankle, J.leg.L.ankle] as const, ys = [-1, -0.5, 0, 0.5, 1];
+  const kn = [J.leg.R.knee, J.leg.L.knee] as const, ys = [-1, -0.5, 0, 0.5, 1];
   const bib = (s: Seg, u: number, w: number, f: number): V3[] => ys.map((y) => s.to([f * G * cb - y * y * 1.8, y * w * G, u]));
   b.loft('bib', hide, [bib(J.chest, 47, 4.2, 7.6), bib(J.chest, 42, 6, 8.7), bib(J.waist, 37, 7.4, 8.9), bib(J.hips, 33, 8.6, 8.2)], { open: true, back: dark });
   for (const i of [0, 1]) {
-    const o = i ? 1 : -1, K0 = kn[i], hipF = J.hips.to([8.4 * G, o * 4.2 * G, 33]), low = lerp3(K0, an[i], 0.3), fr = norm(add(sub(K0, J.leg[i ? 'L' : 'R'].hip), [2, 0, -2]));
+    const o = i ? 1 : -1, K0 = kn[i], hipF = J.hips.to([8.4 * G, o * 4.2 * G, 33]), fr = norm(add(sub(K0, J.leg[i ? 'L' : 'R'].hip), [2, 0, -2]));
     const outF = norm([Math.max(0.5, 1 - Math.abs(fr[0]) * 0.3), 0, 0.35]);
     const row = (c: V3, w: number, d: number, z: readonly number[]): V3[] => [-1, 0, 1].map((y, j) => add(add(c, mul(outF, d - (j === 1 ? 0 : 1.4))), [0, y * w * G, z[j]]));
-    b.loft('flap' + i, hide, [row(hipF, 4.7, 0.4, [0, 0, 0]), row(lerp3(hipF, K0, 0.6), 5.4, 4.2, [0, 0, 0]), row(add(K0, [0, 0, 1]), 5.8, 6.8, [0, 0, 0]), row(low, 5.6, 7, [hash(sd, i, 2) * 3, -1, hash(sd, i, 3) * 4 - 2])], { open: true, back: dark, dk: (_r, j) => (j ? -0.05 : 0.05) });
+    b.loft('flap' + i, hide, [row(hipF, 4.7, 0.4, [0, 0, 0]), row(lerp3(hipF, K0, 0.3), 5, 2.6, [0, 0, 0]), row(lerp3(hipF, K0, 0.62), 5.2, 4.4, [hash(sd, i, 2) * 3, -1, hash(sd, i, 3) * 4 - 2])], { open: true, back: dark, dk: (_r, j) => (j ? -0.05 : 0.05) });
   }
   // (its straps crossed on his back, and what hangs at his belt: wedges, a coil of line)
   for (const e of [-1, 1]) {
@@ -267,45 +274,52 @@ export function dog(gait: number, sd: number, o: { air?: number; pitch?: number;
   let du = 0;
   du = b.stuff({ ramp: SAWDUST, lift: 0.08 });
   const m = b.stuff({ ramp: R, lift: 0.03, gain: 1.2, edge: true, whole: 5, paint: dusted(() => du, 0.2, sd, (_u, _v, _t, p) => (mod(p[0] * 0.13 + vnoise(p, 7, sd) * 1.4, 1) < 0.24 && p[2] > 24 ? -1 : 0)) });
-  const hide = b.stuff({ ramp: HIDE, lift: 0.03, edge: true, gloss: 0.92, shine: 1 }), iron = b.stuff({ ramp: IRON, gloss: 0.8, shine: 2, lift: 0.05, bold: 1.5 }), maw = b.stuff({ ramp: MAW, lift: 0.1 }), tooth = b.stuff({ ramp: TOOTH, lift: 0.25, bold: 2 }), eye = b.stuff({ ramp: BURN, lift: 0.4 }), nose = b.stuff({ ramp: BLACK, gloss: 0.8, shine: 3 });
+  const black = b.stuff({ ramp: SADDLE, lift: 0.02, gain: 1.15, edge: true, whole: 5, paint: dusted(() => du, 0.1, sd + 3) }), pale = b.stuff({ ramp: PALE, lift: 0.04, gain: 1.15, edge: true }), red = b.stuff({ ramp: RUST, lift: 0.14, gain: 1.15, edge: true });
+  const hide = b.stuff({ ramp: SADDLE, lift: 0.06, edge: true, gloss: 0.92, shine: 1 }), iron = b.stuff({ ramp: IRON, gloss: 0.8, shine: 2, lift: 0.05, bold: 1.5 }), maw = b.stuff({ ramp: MAW, lift: 0.1 }), tooth = b.stuff({ ramp: TOOTH, lift: 0.25, bold: 2 }), eye = b.stuff({ ramp: BURN, lift: 0.4 }), nose = b.stuff({ ramp: BLACK, gloss: 0.8, shine: 3 });
   const arch = (1 - gait) * 5;
-  const spine: { p: V3; x: number; y: number }[] = [{ p: [-23, 0, 28 - arch * 0.4], x: 4.4, y: 4.2 }, { p: [-17, 0, 29], x: 8, y: 6.6 }, { p: [-8, 0, 30 + arch], x: 6.6, y: 5.8 }, { p: [1, 0, 29 + arch], x: 8.4, y: 6.6 }, { p: [9, 0, 30 + arch * 0.4], x: 12, y: 9.6 }, { p: [16, 0, 32], x: 10.4, y: 9 }];
+  const spine: { p: V3; x: number; y: number }[] = [{ p: [-23, 0, 28 - arch * 0.4], x: 5, y: 6 }, { p: [-17, 0, 29], x: 8.4, y: 9.4 }, { p: [-8, 0, 30 + arch], x: 6.8, y: 7.4 }, { p: [1, 0, 29 + arch], x: 9, y: 9.6 }, { p: [9, 0, 30 + arch * 0.4], x: 12.4, y: 13.4 }, { p: [16, 0, 31], x: 10.8, y: 12.4 }, { p: [20, 0, 31], x: 7, y: 8 }];
   b.loft('body', m, along(spine, [0, 0, 1], 8, 22.5), { cap: [true, true] });
   // (a coat of quilted hide girt on it, for the thorns)
-  b.loft('coat', hide, along([{ p: [-3, 0, 30.4 + arch], x: 8, y: 7 }, { p: [4, 0, 29.6 + arch * 0.8], x: 10.8, y: 8.8 }, { p: [11, 0, 30.6 + arch * 0.3], x: 13, y: 10.8 }], [0, 0, 1], 8, 22.5), { dk: (_i, q) => (q % 2 ? -0.05 : 0.05) });
+  b.loft('coat', hide, along([{ p: [-3, 0, 30.4 + arch], x: 8.2, y: 9.2 }, { p: [4, 0, 29.6 + arch * 0.8], x: 11.2, y: 12.2 }, { p: [10, 0, 30.4 + arch * 0.35], x: 13.2, y: 14.4 }], [0, 0, 1], 8, 22.5), { dk: (_i, q) => (q % 2 ? -0.05 : 0.05) });
+  // (a black saddle from the withers to the root of the tail, a pale chest: it is seen on any ground)
+  b.loft('saddle', black, spine.slice(0, 6).map(({ p, x, y }) => [-78, -52, -26, 0, 26, 52, 78].map((q) => add(p, [0, Math.sin(q * D) * (y + 1.1), Math.cos(q * D) * (x + 1.1)] as V3))), { open: true, back: black, dk: (_i, q) => [-0.1, -0.04, 0.02, 0.05, 0, -0.06][q] });
+  b.ball('breast', pale, [17.4, 0, 27], [5.4, 0, 0], [0, 8.6, 0], [1.4, 0, 8.4], 5, 9);
   for (const e of [1, -1]) {
     // (its shoulders stand higher than its head)
-    b.ball('sh' + e, m, [12, e * 7.6, 36], [6.4, 0, 0], [0, 4.6, 0], [0, 0, 7], 5, 8);
-    const f = e > 0 ? 1 : 0.74, w = 8.2 * e, lift = Math.max(0, j) * 6 * f;
+    b.ball('sh' + e, m, [12, e * 11, 34.6], [6.8, 0, 0], [0, 5.4, 0], [0, 0, 7.6], 5, 8);
+    const f = e > 0 ? 1 : 0.74, w = 11.6 * e, wh = 9.6 * e, lift = Math.max(0, j) * 6 * f;
     const el: V3 = [10 + 4 * j * f, w, 19.5], wr: V3 = [14 + 15 * j * f, w, 11 + lift * 0.9], pa: V3 = [16 + 21 * j * f, w, 3 + lift];
-    b.loft('fu' + e, m, along([{ p: [12, w * 0.9, 30], x: 5.4, y: 4.2 }, { p: el, x: 4.2, y: 3.4 }], [1, 0, 0], 6, 30), { cap: [true, true] });
-    b.loft('fl' + e, m, along([{ p: el, x: 3.7, y: 3 }, { p: wr, x: 2.7, y: 2.4 }, { p: pa, x: 2.4, y: 2.2 }], [1, 0, 0], 6, 30), { cap: [true, true] });
-    b.block('fp' + e, m, add(pa, [2.2, 0, -0.9]), [3.6, 0, 0], [0, 2.7, 0], [0.4, 0, 1.9]);
-    const kn: V3 = [-10 - 4 * j * f, w, 18], ho: V3 = [-21 - 9 * j * f, w, 13 + 2 * j], hp: V3 = [-19 - 19 * j * f, w, 3 + Math.max(0, j) * 2.4 * f];
-    b.loft('hu' + e, m, along([{ p: [-17, w * 0.9, 30], x: 7.6, y: 5 }, { p: lerp3([-17, w * 0.9, 30], kn, 0.6), x: 6.2, y: 4.4 }, { p: kn, x: 3.8, y: 3.4 }], [1, 0, 0], 6, 30), { cap: [true, true] });
+    b.loft('fu' + e, m, along([{ p: [12, w * 0.95, 30], x: 5.8, y: 5 }, { p: el, x: 4.6, y: 4.1 }], [1, 0, 0], 6, 30), { cap: [true, true] });
+    b.loft('fl' + e, m, along([{ p: el, x: 4, y: 3.7 }, { p: wr, x: 3, y: 2.9 }, { p: pa, x: 2.7, y: 2.7 }], [1, 0, 0], 6, 30), { cap: [true, true] });
+    b.block('fp' + e, pale, add(pa, [2.2, 0, -0.9]), [3.6, 0, 0], [0, 3.2, 0], [0.4, 0, 1.9]);
+    const kn: V3 = [-10 - 4 * j * f, wh, 18], ho: V3 = [-21 - 9 * j * f, wh, 13 + 2 * j], hp: V3 = [-19 - 19 * j * f, wh, 3 + Math.max(0, j) * 2.4 * f];
+    b.loft('hu' + e, m, along([{ p: [-17, wh * 0.8, 30], x: 7.8, y: 5.8 }, { p: lerp3([-17, wh * 0.8, 30], kn, 0.6), x: 6.2, y: 4.4 }, { p: kn, x: 3.8, y: 3.4 }], [1, 0, 0], 6, 30), { cap: [true, true] });
     b.loft('hl' + e, m, along([{ p: kn, x: 3.7, y: 3.2 }, { p: ho, x: 2.4, y: 2.2 }, { p: hp, x: 2.3, y: 2.1 }], [1, 0, 0], 6, 30), { cap: [true, true] });
     b.block('hp' + e, m, add(hp, [1.6, 0, -0.9]), [3.6, 0, 0], [0, 2.6, 0], [0, 0, 1.9]);
   }
   limb(b, 'tail', m, [[-23, 0, 31], [-30, 1, 35], [-36, 2, 41], [-39, 2, 47]], [2.4, 2, 1.5, 0.5], 5);
   // THE HEAD low and forward on a neck like a post
-  const nk = seg([18, 0, 33], o.low ?? 14, 0, o.look ?? 0), hd: V3 = [29, 0, 36];
-  b.loft('neck', m, along([{ p: [12, 0, 32], x: 8.4, y: 6.6 }, { p: [19, 0, 35.4], x: 7, y: 5.8 }, { p: nk.to([26, 0, 38]), x: 6, y: 5.4 }], [0, 0, 1], 8, 22.5), { cap: [true, true] });
+  const nk = seg([18, 0, 31], o.low ?? 14, 0, o.look ?? 0), hd: V3 = [30, 0, 30.5];
+  b.loft('neck', m, along([{ p: [12, 0, 33], x: 9, y: 9.4 }, { p: [19, 0, 33.4], x: 7.6, y: 7.4 }, { p: nk.to([26, 0, 32.4]), x: 6.2, y: 5.8 }], [0, 0, 1], 8, 22.5), { cap: [true, true] });
   const box = (f: number, u: number, w0: number, h: number): V3[] => ((w: number) => [[-w, -h], [w, -h], [w, h * 0.5], [w * 0.62, h], [-w * 0.62, h], [-w, h * 0.5]] as const)(w0 * 1.22).map(([l, z]) => nk.to([hd[0] + f, l, hd[2] + u + z]));
   b.loft('skull', m, [box(-6, 0, 4.4, 4.2), box(-1, 1, 6, 5.4), box(4, 0.4, 5.4, 4.6)], { cap: [true, true] });
-  b.loft('snout', m, [box(3.4, -0.4, 4.4, 3.4), box(6.6, -0.8, 3.9, 2.9), box(9.6, -1, 3.4, 2.4)], { cap: [true, true] });
+  b.loft('snout', pale, [box(3.4, -0.4, 4.4, 3.4), box(6.6, -0.8, 3.9, 2.9), box(9.6, -1, 3.4, 2.4)], { cap: [true, true] });
   b.block('nose', nose, nk.to([hd[0] + 10, 0, hd[2] + 0.6]), nk.way([1, 0, 0]), nk.way([0, 1.7, 0]), [0, 0, 1.1]);
   const dn = jaw * 6.4, lo = (f: number, u: number, w: number): V3[] => [nk.to([hd[0] + f, -w, hd[2] + u]), nk.to([hd[0] + f, w, hd[2] + u]), nk.to([hd[0] + f, w * 0.8, hd[2] + u - 2.4]), nk.to([hd[0] + f, -w * 0.8, hd[2] + u - 2.4])];
   b.loft('maw', maw, [lo(1.4, -2.6, 3.6), lo(6, -3 - dn * 0.4, 2.8), lo(9, -3.2 - dn * 0.8, 2)], { cap: [true, true] });
-  b.loft('jaw', m, [lo(0, -3.4, 4.4), lo(5.6, -4.4 - dn * 0.55, 3.6), lo(9.4, -3.8 - dn, 2.6)], { cap: [true, true] });
+  b.loft('jaw', pale, [lo(0, -3.4, 4.4), lo(5.6, -4.4 - dn * 0.55, 3.6), lo(9.4, -3.8 - dn, 2.6)], { cap: [true, true] });
   for (const e of [1, -1]) {
     for (const [f, l] of [[9, 3.6], [6.6, 2.2], [4.6, 1.8]] as const) limb(b, `up${f}${e}`, tooth, [nk.to([hd[0] + f, e * 2.6, hd[2] - 2.6]), nk.to([hd[0] + f + 0.3, e * 2.6, hd[2] - 2.6 - l])], [0.95, 0.2], 3);
     for (const [f, l] of [[8.6, 3.2], [6, 1.8]] as const) limb(b, `dn${f}${e}`, tooth, [nk.to([hd[0] + f, e * 2, hd[2] - 3.6 - dn * (f / 11.4)]), nk.to([hd[0] + f - 0.3, e * 2, hd[2] - 3.6 - dn * (f / 11.4) + l])], [0.9, 0.2], 3);
-    b.block('eye' + e, eye, nk.to([hd[0] + 4.2, e * 4.6, hd[2] + 2.6]), nk.way([1.4, 0, 0]), nk.way([0, 0.9, 0]), [0, 0, 0.95]);
-    b.loft('ear' + e, m, [[nk.to([hd[0] - 1, e * 3, hd[2] + 5]), nk.to([hd[0] - 4.6, e * 4.6, hd[2] + 4])], [nk.to([hd[0] - 7.4, e * 9, hd[2] + 12]), nk.to([hd[0] - 9.6, e * 9.4, hd[2] + 9.6])]], { open: true });
+    b.block('eye' + e, eye, nk.to([hd[0] + 4.4, e * 4.4, hd[2] + 4.2]), nk.way([1.5, 0, 0]), nk.way([0, 1.3, 0]), [0, 0, 1.2]);
+    b.loft('ear' + e, black, [[nk.to([hd[0] - 1, e * 3, hd[2] + 5]), nk.to([hd[0] - 4.6, e * 4.6, hd[2] + 4])], [nk.to([hd[0] - 7.4, e * 9, hd[2] + 12]), nk.to([hd[0] - 9.6, e * 9.4, hd[2] + 9.6])]], { open: true });
   }
-  const c0: V3 = [19.6, 0, 35.6], cw = norm([1, 0, 0.5]), cu = norm(cross(cw, [0, 1, 0]));
-  b.loft('collar', hide, [ring(add(c0, mul(cw, -1.8)), mul(cu, 7.9), [0, 6.8, 0], 10), ring(add(c0, mul(cw, 1.8)), mul(cu, 7.6), [0, 6.5, 0], 10)], {});
-  for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU, q = add(mul(cu, Math.cos(a)), [0, Math.sin(a) * 0.88, 0]); limb(b, 'spk' + i, iron, [add(c0, mul(q, 7)), add(c0, mul(q, 11.8))], [1.4, 0.2], 4, cw); }
+  const c0: V3 = [20.6, 0, 33], cw = norm([1, 0, 0.1]), cu = norm(cross(cw, [0, 1, 0]));
+  b.loft('collar', red, [ring(add(c0, mul(cw, -2.6)), mul(cu, 8.7), [0, 8.5, 0], 10), ring(add(c0, mul(cw, 2.6)), mul(cu, 7.9), [0, 7.6, 0], 10)], {});
+  for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU, q = add(mul(cu, Math.cos(a)), [0, Math.sin(a) * 0.96, 0]); limb(b, 'spk' + i, iron, [add(c0, mul(q, 7.6)), add(c0, mul(q, 12.4))], [1.4, 0.2], 4, cw); }
+  // (its back is never one straight line: the hindquarters go a little to one side, so that from before and behind there is more of it than a chest)
+  const bent = (p: V3): V3 => [p[0], p[1] + (p[0] < 4 ? 9 * ((4 - p[0]) / 27) ** 1.3 : 0), p[2]];
+  b.tris.forEach((t, i) => { b.tris[i] = { ...t, p: [bent(t.p[0]), bent(t.p[1]), bent(t.p[2])] }; });
   return settle(whole(b, seg([0, 0, 26], o.pitch ?? 0, o.roll ?? 0, 0, [0, 0, air]), o.k ?? 1.06), !!o.roll);
 }
 

@@ -334,12 +334,13 @@ function outline(): C.Scene {
 }
 // ------------------------------------------------------------------------------------------------ 5: THE FOREMAN ANEW
 const anew = (n: string, yaw: number): Thing => K.shown(foremanAnew(FORE[n]), yaw, FOREC);
-/** His outline in one flat colour, eight sides, one times, the hero beside: the old painting, the new one, and two of his moves. */
+/** His outline in one flat colour, eight sides, one times, the hero and the hook man beside: the old painting, the new one, and two of his moves. */
 function anewOutline(): C.Scene {
-  const S = sheet(3640, 1660, [150, 138, 128]), INK: C.RGB = [38, 30, 60], h = part('hero_stand');
+  const S = sheet(3800, 1660, [150, 138, 128]), INK: C.RGB = [38, 30, 60], h = part('hero_stand');
   ([[(a) => foreman(a, STANDS), 290], [(a) => anew('stands', a), 610], [(a) => anew('swing_lands', a), 1020], [(a) => anew('whip_loose', a), 1500]] as [(a: number) => Thing, number][]).forEach(([at, y]) => {
     C.over(S, h.d, h.w, h.h, 50 - 105, y - FEET - 95, null);
-    for (let i = 0; i < 8; i++) { const t = at(i * 45); onSheet(S, t, Math.round(110 + i * 440 + (440 - box(t)[2]) / 2), y, 1, INK); }
+    onSheet(S, K.man(45, 'hook', 6), 110, y, 1, INK);
+    for (let i = 0; i < 8; i++) { const t = at(i * 45); onSheet(S, t, Math.round(270 + i * 440 + (440 - box(t)[2]) / 2), y, 1, INK); }
   });
   return S;
 }

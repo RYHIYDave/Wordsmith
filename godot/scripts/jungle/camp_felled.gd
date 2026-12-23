@@ -8,6 +8,8 @@ const HEAVES := 0.95
 const FAR := 7.0
 var log_ := false
 var over_ := {}
+## (how long it has been on the near side of him, where it would hide what stands there)
+var near_ := 0.0
 
 
 func _init() -> void:
@@ -149,7 +151,12 @@ func acts(m, dt: float, who) -> void:
 	if not who.alive:
 		play("idle")
 		return
-	if cd <= 0.0 and d < 3.1 and S.turn(m, 1.2):
+	var his: bool = m.get_meta("at_him", true)
+	# (whomever it fights, it does not stand between him and the eye)
+	var h_: Vector2 = m.world - S.hero.world
+	var hides: bool = S.hero.alive and h_.dot(S.BEHIND_HIM) < -0.3 and h_.length() < (4.5 if his else 3.0)
+	near_ = near_ + dt if hides else 0.0
+	if cd <= 0.0 and d < 3.1 and (not hides or near_ > 5.0) and S.turn(m, 1.2):
 		look(to, 0.0)
 		way = to.normalized()
 		begin_act(m, "stamp", "stamp")
@@ -161,6 +168,15 @@ func acts(m, dt: float, who) -> void:
 		say_wood(-1.0)
 		return
 	var v := to_him(m, who)
+	if (his and d < 6.0 and d >= 1.5) or hides:
+		var g: Vector2 = S.far_side(m)
+		if g.length() > 0.5 or hides:
+			go(m, g.normalized(), SPEED * (2.0 if hides else 1.3), dt, 0.7)
+			play("walk")
+		else:
+			play("idle")
+		look(to, 0.7)
+		return
 	if d < 1.5:
 		# (too near for its stump: it goes back a step, its face to him)
 		go(m, -to.normalized(), SPEED * 1.3, dt, 0.7)

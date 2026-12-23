@@ -15,6 +15,11 @@ const SIGHT := 11.0
 const WANTS := 7.0
 const MATES := 4.0
 const CROSSED := 2.6
+## At most so many stand at him at once; who comes after them goes for the other side, or waits so far off, moving.
+const ROUND_HIM := 4
+const CLOSE := 4.6
+const WAITS := 3.6
+const WAIT_PACE := 1.6
 const FAR_OFF := Vector2(300, 300)
 
 var hero = null
@@ -31,6 +36,7 @@ var blows := {"hero": 0, "wood": 0, "men": 0}
 ## (true while the blow that falls is one of their own on each other, not his)
 var own_blow := false
 var _wants := {}
+var _ring: Array = []
 var _foes := {}
 var _held := {}
 var _turns: Array = []
@@ -155,16 +161,7 @@ func aim(m):
 		if f != null and is_instance_valid(f.m) and not f.m.dead and f.m.world.distance_to(m.world) < SIGHT and t2 < f.until:
 			got = f
 		else:
-			var best := SIGHT
-			var mine := side_of(m)
-			for o in monsters.list:
-				if not is_instance_valid(o) or o.dead or o.state == "sleep" or not KINDS.has(o.kind) or side_of(o) == mine:
-					continue
-				# (those already well beset count as further off, so that they pair off and do not heap)
-				var d: float = o.world.distance_to(m.world) + 1.3 * _on(o, m)
-				if d < best:
-					best = d
-					got = Foe.new(self, o)
+			got = _nearest(m, SIGHT)
 			if got != null:
 				got.until = t2 + 3.0
 				_foes[m] = got
@@ -176,8 +173,68 @@ func aim(m):
 			if d0 < 2.3 and d0 < got.world.distance_to(m.world) and Geometry2D.get_closest_point_to_segment(hero.world, m.world, got.world).distance_to(hero.world) < 0.6:
 				_wants[m] = t2 + CROSSED
 				got = null
+	# (a fifth has no room there: it turns on the nearest of the other side, however he has angered it; if there is none, it waits its turn)
+	m.set_meta("waits", false)
+	if got == null and not _room(m):
+		got = _nearest(m, SIGHT)
+		if got == null:
+			m.set_meta("waits", true)
+		else:
+			got.until = t2 + 2.0
+			_foes[m] = got
+			_wants.erase(m)
+	elif got != null:
+		_ring.erase(m)
 	m.set_meta("at_him", got == null)
 	return hero if got == null else got
+
+
+func _nearest(m, best: float):
+	var got = null
+	for o in monsters.list:
+		if not is_instance_valid(o) or o.dead or o.state == "sleep" or not KINDS.has(o.kind) or side_of(o) == side_of(m):
+			continue
+		# (those already well beset count as further off, so that they pair off and do not heap)
+		var d: float = o.world.distance_to(m.world) + 1.3 * _on(o, m)
+		if d < best:
+			best = d
+			got = o
+	return null if got == null else Foe.new(self, got)
+
+
+## Whether there is a place at him for `m`: one that has it keeps it till it goes for another, dies or is left behind; the nearer of two comes first.
+func _room(m) -> bool:
+	_ring = _ring.filter(func(q): return is_instance_valid(q) and not q.dead and q.world.distance_to(hero.world) < _close(q) + 1.0)
+	if _ring.has(m) or m.world.distance_to(hero.world) > _close(m):
+		return true
+	if _ring.size() < ROUND_HIM:
+		_ring.append(m)
+		return true
+	return false
+
+
+## (the great one rolls in from far: its place is kept from there)
+func _close(m) -> float:
+	return 7.5 if m.kind == "camp_felled" else CLOSE
+
+
+## Waiting: round him, a step and a half off from those at him, each its own way about.
+func wait_way(m) -> Vector2:
+	var v: Vector2 = m.world - hero.world
+	var d := maxf(v.length(), 0.01)
+	return (v.orthogonal() / d * (1.0 if m.id % 2 == 0 else -1.0) + v / d * clampf((WAITS - d) * 1.6, -1.0, 1.6)).normalized()
+
+
+## The way for the great one: to the far side of him from the eye (up the picture), round him and never over him, so that it hides nobody.
+const BEHIND_HIM := Vector2(-0.7071, -0.7071)
+func far_side(m) -> Vector2:
+	var goal: Vector2 = hero.world + BEHIND_HIM * 2.5
+	var to: Vector2 = goal - m.world
+	var v: Vector2 = m.world - hero.world
+	if v.length() < 3.4 and Geometry2D.get_closest_point_to_segment(hero.world, m.world, goal).distance_to(hero.world) < 1.9:
+		var a := v.orthogonal().normalized()
+		return (a * (1.0 if a.dot(to) >= 0.0 else -1.0) + v.normalized() * clampf(2.7 - v.length(), -0.5, 1.0)).normalized()
+	return to
 
 
 func _on(o, but) -> int:
