@@ -17,6 +17,7 @@
 ## listed. A line a blow and facing, LEFTRIGHT <OK|WRONG> ...; at the end LEFTRIGHT DONE.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Mons := preload("res://scripts/monsters.gd")
 const Monster := preload("res://scripts/monster.gd")
@@ -80,7 +81,8 @@ func _sheet_image(path: String) -> Image:
 		return _img[path]
 	if _img_order.size() >= 10:
 		_img.erase(_img_order.pop_front())
-	var im := Image.load_from_file(ProjectSettings.globalize_path(path))
+	# (a packed sheet: its colours looked up, ink.gd)
+	var im: Image = Ink.image(load(path)) if path.ends_with(".ink") else Image.load_from_file(ProjectSettings.globalize_path(path))
 	im.convert(Image.FORMAT_RGBA8)
 	_img[path] = im
 	_img_order.append(path)
