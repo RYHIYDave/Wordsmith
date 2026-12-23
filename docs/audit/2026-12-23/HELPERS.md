@@ -78,3 +78,20 @@ differ, the brief wins.
   already stand in the repository. What a brief marks PRIVATE stays out of files, commits and names.
 - Never skip or switch off a test to get green. Never touch another boss's scene or fight. `BOSS_INTROS_ON_RETRY` stays false.
 - Never merge into `main` or push to it. Never open a pull request.
+
+## 7. For a boss's entrance: what the stage already does
+
+- Three are made and on this branch: the Headsman (`boss_cines/headsman.gd`), the Chained One (`chained.gd`) and the Carrion Queen
+  (`queen.gd`, behind her own switch). The Queen's is the best model of a boss WITHOUT a gate, and the bar for the great moment: broad,
+  lit, edge to edge, held for most of a second.
+- Keys that are there (the header of `boss_cine.gd` says each in a line): `switch` (your scene's own static var, off), `meet` (no gate:
+  the scene begins at so many tiles), `walk` (the hero walks to a mark), `cam` (the camera is yours), `open` and `flips` (for the check),
+  `no_ring`, `hero_out`, `tall`, `line_at`, `breath`. Use them before you add one. A new key: small, plain, off by default, one line in
+  the header.
+- Give your scene a `switch` of its own from the first commit, so that it can lie in the game unseen until it is wanted.
+- Where the boss stands and what stands between him and the camera comes FIRST, in every live laying of his floor.
+- The pictures: count what a scene adds in memory (width x height x 4 of every sheet). 40 to 65 MB is where the three are; let it go as
+  the fight begins. More than that needs a reason in the report.
+- No two scenes share an idea, and most of them do not strike the hero. Taken: the axe honed and held to the light; pillars pulled down;
+  the shadow and the landing; bones that pour together; the thread and the man who sits up; a choir of echoes round a bowl; the wood that
+  walks; the water that looks for you; the shout nobody hears; the knot of tails through a grate.

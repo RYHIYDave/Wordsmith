@@ -295,7 +295,7 @@ func _golem() -> void:
 						others[i].frozen_t = 9.0
 						got["life"].append(others[i].life)
 			if got["row"] != null and stays:
-				for k in [["golem_mark", 1.2], ["golem_strikes", 1.56], ["golem_row", 1.93]]:
+				for k in [["golem_mark", 1.2], ["golem_strikes", 1.56], ["golem_row", 1.93], ["row_lies", 2.6], ["row_goes", 4.1]]:
 					if float(got["row"]["t"]) >= float(k[1]) and not got.has(k[0]):
 						got[k[0]] = true
 						_look = k[0]
@@ -344,10 +344,54 @@ func _the_wall() -> void:
 	for i in 4:
 		await M._wait(0.42)
 		await M._snap(dir + "/wall_%d.png" % (i + 1))
-	var S0 = g.h2.a1.get("shape")
+	var H = g.h2.a1.get("hole")
 	await M._wait(1.0)
-	_is(S0 != null and is_instance_valid(S0) and S0.visible, "his shape is left in the rock")
+	_is(H != null and is_instance_valid(H) and H._open >= 0.0 and H._hole.visible and not H._bulge.visible, "his shape is left in the rock")
+	if H != null and is_instance_valid(H):
+		# (every dot of it that is not the wall's own as it was: was that dot wall, or floor?)
+		var im: Image = H._hole.texture.get_image()
+		var was: Image = Image.create(im.get_width(), im.get_height(), false, Image.FORMAT_RGBA8)
+		var o := Vector2i(H._hole.position)
+		var size := int(D.land["block"])
+		for by in range(floori(float(o.y) / size), floori(float(o.y + im.get_height()) / size) + 1):
+			for bx in range(floori(float(o.x) / size), floori(float(o.x + im.get_width()) / size) + 1):
+				var path := "%sg_%d_%d.png" % [D.DIR, bx, by]
+				if ResourceLoader.exists(path):
+					var g0: Image = (load(path) as Texture2D).get_image()
+					g0.convert(Image.FORMAT_RGBA8)
+					was.blit_rect(g0, Rect2i(0, 0, size, size), Vector2i(bx, by) * size - o)
+		var on_floor := 0
+		var on_wall := 0
+		for y in im.get_height():
+			for x in im.get_width():
+				if im.get_pixel(x, y) != was.get_pixel(x, y):
+					if roundi(was.get_pixel(x, y).r8 / 20.0) >= 8:
+						on_floor += 1
+					else:
+						on_wall += 1
+		_is(on_floor == 0 and on_wall > 4000, "the hole is in the wall: %d dots of it changed, %d of them floor" % [on_wall, on_floor])
 	_is(not g.held_in and g.state != "sleep", "and he is awake and clear of it")
+	# (its picture: the hole, he come away from it, nobody else)
+	for m in S.list.duplicate():
+		if is_instance_valid(m) and m != g and m.world.distance_to(h.world) < 16.0:
+			S.take_off(m)
+	if H != null and is_instance_valid(H):
+		h.world = M._free_near(H.before(20.0) + Vector2(-1.0, 1.0) * 2.4)
+		g.world = M._free_near(H.before(20.0) + Vector2(-1.0, 1.0) * 5.4)
+	await M._wait(2.0)
+	await M._snap(dir + "/hole.png")
+	# WHERE THERE IS NO WALL FOR HIM he is not dealt: one held where there is no rock at all
+	var none = _put("canyon_golem", 1, 3.0)[0]
+	none.held_in = true
+	none.h2.a1["laid"] = false
+	none.world = Vector2(-300.0, 300.0)
+	none.h2.shown(none)
+	for i in 90:
+		await M.get_tree().process_frame
+		if not is_instance_valid(none) or not S.list.has(none):
+			break
+		none.h2.shown(none)
+	_is(not is_instance_valid(none) or not S.list.has(none), "no wall that will do: he is not dealt")
 	h.unhurt = false
 
 
@@ -364,11 +408,16 @@ func _come_to(id: String, back: float) -> Array:
 func _film_of(fights: bool) -> void:
 	h.max_life = 4000.0
 	h.life = 4000.0
+	# (the golem's pack is whichever the laying has him in)
+	var his := "25"
+	for m in S.list:
+		if m.kind == "canyon_golem":
+			his = str(m.pack_id)
 	# (only those the film is of: the canyon's other packs sent away before they come and join in)
 	for m in S.list.duplicate():
-		if is_instance_valid(m) and not m.pack_id in [1, 7, 23, 25]:
+		if is_instance_valid(m) and not m.pack_id in [1, 7, 23, int(his)]:
 			S.take_off(m)
-	var W := [["1", 6.5, 9.0], ["7", 9.0, 10.5], ["23", 6.0, 10.0], ["25", 10.0, 12.0]]
+	var W := [["1", 6.5, 9.0], ["7", 9.0, 10.5], ["23", 6.0, 10.0], [his, 10.0, 12.0]]
 	for k in W:
 		var all: Array = await _come_to(k[0], k[1])
 		# (the vultures and the golem by themselves the first time: their raiders sent away)
@@ -377,7 +426,7 @@ func _film_of(fights: bool) -> void:
 				S.take_off(m)
 				all.erase(m)
 		# (and eight snakes of the pack's fourteen)
-		if k[0] == "23":
+		if k[0] == "23" and all.size() > 8:
 			while all.size() > 8:
 				var m = all.pop_back()
 				D._packs[23]["all"].erase(m)
@@ -406,7 +455,7 @@ func _film_of(fights: bool) -> void:
 				if is_instance_valid(m) and not m.dead:
 					m.life = minf(m.life, 5.0)
 					m._take(9.0, "phys", false, false, [], false, false)
-			await M._wait(0.6 if k[0] != "25" else 3.0)
+			await M._wait(0.6 if k[0] != his else 3.0)
 		else:
 			for m in all:
 				if is_instance_valid(m):
@@ -417,7 +466,7 @@ func _film_of(fights: bool) -> void:
 	var c := Vector2(D.land["waits"]["22"]["x"], D.land["waits"]["22"]["y"])
 	_clear()
 	await _stand_at(_before(c, 0.0)[0])
-	for k in [["canyon_bat", 9, 6.0], ["canyon_vulture", 2, 4.0], ["canyon_snake", 6, 3.0], ["canyon_golem", 1, 5.0], ["dune_jackal", 6, 6.5], ["dune_raider", 3, 5.0], ["dune_archer", 2, 7.0]]:
+	for k in [["canyon_golem", 1, 5.0], ["dune_raider", 3, 5.0], ["dune_archer", 2, 7.0], ["canyon_bat", 5, 6.0], ["canyon_vulture", 2, 4.0]]:
 		_put(k[0], k[1], k[2])
 	_soften()
 	var t := 0.0

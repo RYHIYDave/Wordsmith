@@ -378,7 +378,7 @@ func _film_pic(c: CanvasItem, name: String, layer: String, i: int, at: Vector2, 
 
 ## A film's floor layer at its frame, drawn at a place on the floor (in _draw: under the figures); `flip`: turned over about it.
 func _film_floor(name: String, t: float, at: Vector2, flip := false) -> void:
-	_film_pic(self, name, "floor", _film_frame(name, t), Iso.to_screen(at.x, at.y), flip)
+	_film_pic(self, name, "floor", _film_frame(name, t), Iso.on_land(at.x, at.y), flip)
 
 
 ## A film's layers that stand among the figures: `behind` and `before`, just behind and just before one standing at its
@@ -389,7 +389,7 @@ func _film_stands(p: Dictionary, name: String, t: float, at: Vector2) -> void:
 		return
 	var k := _film_frame(name, t)
 	var F: Dictionary = _fx["films"][name]
-	var scr := Iso.to_screen(at.x, at.y)
+	var scr := Iso.on_land(at.x, at.y)
 	for layer: String in ["behind", "before", "stand"]:
 		if not F["layers"].has(layer):
 			continue
@@ -449,7 +449,7 @@ func _film_set(s: Sprite2D, pi: int, at: Vector2, depth: float, flip := false, h
 	if pi < 0:
 		return
 	var q: Array = _fx["pics"][pi]
-	var scr := Iso.to_screen(at.x, at.y)
+	var scr := Iso.on_land(at.x, at.y)
 	s.texture = _sheet(int(q[0]))
 	s.region_rect = Rect2(q[1], q[2], q[3], q[4])
 	s.flip_h = flip
@@ -649,7 +649,7 @@ func _fm_hands(p: Dictionary) -> void:
 			s.texture = _sheet(int(q[0]))
 			s.region_rect = Rect2(q[1], q[2], q[3], q[4])
 			s.position = scr
-			s.offset = Vector2(q[5], q[6])
+			s.offset = Vector2(q[5], q[6] - Iso.up(on.x, on.y))
 
 
 ## A dotted line of the warning along the floor from `a` to `b` (tiles), `k` (0 to 1) of the way to its full strength, as the
@@ -659,7 +659,7 @@ func _dot_line(a: Vector2, b: Vector2, k: float) -> void:
 	var alpha := minf(1.0, 0.25 + 0.75 * k)
 	for i in n + 1:
 		var w := a.lerp(b, float(i) / n)
-		var q := Iso.to_screen(w.x, w.y) / 2.0
+		var q := Iso.on_land(w.x, w.y) / 2.0
 		draw_rect(Rect2(roundf(q.x) * 2.0, roundf(q.y) * 2.0, 2.0, 2.0), Color(FLAME3 if i % 3 == 0 else FLAME2, alpha))
 
 
@@ -697,7 +697,7 @@ func _draw_air(c: CanvasItem) -> void:
 				var L: Array = _fx["films"]["kb_ball"]["layers"]["stand"]
 				var q: Array = _fx["pics"][int(L[posmod(floori(float(p["t"]) * 20.0), L.size())])]
 				var sc := 1.0 + 0.6 * (1.0 - left)
-				var mid := Iso.to_screen(p["x"], p["y"]) + Vector2(0.0, -2.0 * float(p["high"]))
+				var mid := Iso.on_land(p["x"], p["y"]) + Vector2(0.0, -2.0 * float(p["high"]))
 				c.draw_texture_rect_region(_sheet(int(q[0])), Rect2(mid + Vector2(q[5], q[6]) * sc, Vector2(q[3], q[4]) * sc), Rect2(q[1], q[2], q[3], q[4]), Color(1, 1, 1, left))
 			continue
 		if p["kind"] == "co_flung" and has_film("co_hook_front"):
@@ -706,7 +706,7 @@ func _draw_air(c: CanvasItem) -> void:
 			var e: Vector2 = p["at"]
 			var ball: bool = p["what"] == "ball"
 			var sag := (8.0 if ball else 6.0) if p["flying"] else (2.0 if ball else 1.0)
-			_chain_out(c, Iso.to_screen(h.x, h.y) / 2.0 - Vector2(0, float(p["hand_high"])), Iso.to_screen(e.x, e.y) / 2.0 - Vector2(0, float(p["high"])), sag)
+			_chain_out(c, Iso.on_land(h.x, h.y) / 2.0 - Vector2(0, float(p["hand_high"])), Iso.on_land(e.x, e.y) / 2.0 - Vector2(0, float(p["high"])), sag)
 		if p["kind"] == "am_drop" and has_film("am_skull"):
 			# (the skull in flight, out of its niche and down onto its shadow, tumbling: art/amalgam_action_fx.ts dropAt)
 			var n: Dictionary = p["n"]
@@ -719,7 +719,7 @@ func _draw_air(c: CanvasItem) -> void:
 			var z: float = 46.0 * (1.0 - k) + n["high"] * sin(PI * minf(1.0, k * 0.62 + 0.38 * k * k)) * (1.0 - k) + 300.0 * k * (1.0 - k) * (1.0 - k)
 			var frames := int(_fx["films"]["am_skull"]["n"])
 			var i := posmod(floori((t + n["fly"]) * frames * 2.2) + int(p["which"]), frames)
-			var at := Iso.to_screen(w.x, w.y) / 2.0
+			var at := Iso.on_land(w.x, w.y) / 2.0
 			_film_pic(c, "am_skull", "air", i, Vector2(roundf(at.x), roundf(at.y - maxf(0.0, z))) * 2.0)
 
 
@@ -735,8 +735,8 @@ func _aim_line(a: Vector2, b: Vector2, k: float, t: float) -> void:
 	var kk := clampf(k, 0.0, 1.0)
 	if kk <= 0.01:
 		return
-	var A := Iso.to_screen(a.x, a.y) / 2.0
-	var B := Iso.to_screen(b.x, b.y) / 2.0
+	var A := Iso.on_land(a.x, a.y) / 2.0
+	var B := Iso.on_land(b.x, b.y) / 2.0
 	var full := A.distance_to(B)
 	if full < 1.0:
 		return
@@ -767,7 +767,7 @@ func _sweep_ring(x: float, y: float, r: float, k: float, t: float) -> void:
 	var run := fmod(t * 1.6, 1.0)
 	for i in n:
 		var a := float(i) / n * TAU
-		var q := Iso.to_screen(x + cos(a) * r, y + sin(a) * r) / 2.0
+		var q := Iso.on_land(x + cos(a) * r, y + sin(a) * r) / 2.0
 		var lead := 1.0 - fposmod(float(i) / n - run, 1.0)
 		var hot := (lead - 0.85) / 0.15 if lead > 0.85 else 0.0
 		var al := minf(1.0, 0.25 + 0.6 * k + 0.4 * hot)
@@ -778,8 +778,8 @@ func _sweep_ring(x: float, y: float, r: float, k: float, t: float) -> void:
 
 ## WHAT IS DRAGGED SCRAPES THE FLOOR (art/boss_shots.ts drawScrape): a pale scratch from where it is back the way it came.
 func _scrape(a: Vector2, b: Vector2, k: float) -> void:
-	var A := Iso.to_screen(a.x, a.y) / 2.0
-	var B := Iso.to_screen(b.x, b.y) / 2.0
+	var A := Iso.on_land(a.x, a.y) / 2.0
+	var B := Iso.on_land(b.x, b.y) / 2.0
 	var n := maxi(1, ceili(A.distance_to(B)))
 	for i in n + 1:
 		var f := float(i) / n
@@ -842,7 +842,7 @@ func _flung_step() -> void:
 		s.region_rect = Rect2(q[1], q[2], q[3], q[4])
 		s.flip_h = v[1]
 		s.position = Iso.to_screen(at.x, at.y)
-		s.offset = Vector2(-(float(q[5]) + float(q[3])) if v[1] else float(q[5]), float(q[6]) - 2.0 * float(p["high"]))
+		s.offset = Vector2(-(float(q[5]) + float(q[3])) if v[1] else float(q[5]), float(q[6]) - 2.0 * float(p["high"]) - Iso.up(at.x, at.y))
 	for src in _flung.keys():
 		if not live.has(src):
 			if is_instance_valid(_flung[src]):
@@ -1246,7 +1246,7 @@ func _fm_pictures(p: Dictionary) -> void:
 	s.visible = tex != null
 	if tex == null:
 		return
-	var scr := Iso.to_screen(p["x"], p["y"])
+	var scr := Iso.on_land(p["x"], p["y"])
 	var depth: float = float(p["x"]) + float(p["y"]) + 0.01
 	s.texture = tex
 	s.position = Vector2(scr.x, depth * 16.0)
@@ -1282,7 +1282,7 @@ func _draw_fm(p: Dictionary) -> void:
 			# (THE GAME'S OWN PICTURE of what of it is on the floor, as it stands this frame of its clock: _fm_pictures)
 			var live = p.get("fm_live")
 			if live != null and live.tex[0] != null:
-				draw_texture(live.tex[0], Iso.to_screen(at.x, at.y) + live.lies[0])
+				draw_texture(live.tex[0], Iso.on_land(at.x, at.y) + live.lies[0])
 			if p["kind"] == "fm_rings" and not has_film("fm_hand_0"):
 				_draw_fm_hands(p, t, at)
 		"fm_heap", "fm_pit", "fm_rise":
@@ -1317,7 +1317,7 @@ func _draw_fm_hands(p: Dictionary, t: float, at: Vector2) -> void:
 			var on := at + Vector2(cos(aim + a), sin(aim + a)) * r
 			if not _fm_floor(on):
 				continue
-			var foot := Iso.to_screen(on.x, on.y)
+			var foot := Iso.on_land(on.x, on.y)
 			draw_line(foot, foot + Vector2(0, -tall), FM_HOT if hot else FM_FLESH_LIT, 3.0)
 			draw_line(foot + Vector2(-4, -tall), foot + Vector2(4, -tall), FM_BONE, 3.0)
 
@@ -1392,14 +1392,14 @@ func _ring(x: float, y: float, r: float, n := 40) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	for i in n + 1:
 		var a := TAU * i / n
-		pts.append(Iso.to_screen(x + cos(a) * r, y + sin(a) * r))
+		pts.append(Iso.on_land(x + cos(a) * r, y + sin(a) * r))
 	return pts
 
 
 func _band(a: Vector2, b: Vector2, half: float) -> PackedVector2Array:
 	var d := (b - a).normalized()
 	var s := Vector2(-d.y, d.x) * half
-	return PackedVector2Array([Iso.to_screen((a + s).x, (a + s).y), Iso.to_screen((b + s).x, (b + s).y), Iso.to_screen((b - s).x, (b - s).y), Iso.to_screen((a - s).x, (a - s).y)])
+	return PackedVector2Array([Iso.on_land((a + s).x, (a + s).y), Iso.on_land((b + s).x, (b + s).y), Iso.on_land((b - s).x, (b - s).y), Iso.on_land((a - s).x, (a - s).y)])
 
 
 func _draw() -> void:
@@ -1448,7 +1448,7 @@ func _draw() -> void:
 				else:
 					var fade := clampf(1.0 - (t - delay - MM.RAIN["stuck"]) / MM.RAIN["gone"], 0.0, 1.0)
 					for s in p["sticks"]:
-						var at := Iso.to_screen(s.x, s.y)
+						var at := Iso.on_land(s.x, s.y)
 						draw_line(at, at + Vector2(3, -14), Color(0.8, 0.72, 0.58, fade), 2.0)
 			"bars":
 				if has_film("lock_shadow_x"):
@@ -1468,8 +1468,8 @@ func _draw() -> void:
 				# its shadow, its shaft two pixels thick with its upper side in the light, its iron head)
 				var w: Vector2 = p["way"]
 				var c := Vector2(p["x"], p["y"])
-				var b := Iso.to_screen(c.x - w.x * 0.435, c.y - w.y * 0.435) / 2.0
-				var tp := Iso.to_screen(c.x + w.x * 0.435, c.y + w.y * 0.435) / 2.0
+				var b := Iso.on_land(c.x - w.x * 0.435, c.y - w.y * 0.435) / 2.0
+				var tp := Iso.on_land(c.x + w.x * 0.435, c.y + w.y * 0.435) / 2.0
 				_px_line(b + Vector2(0, 2), tp + Vector2(0, 2), Color(Color("#07050a"), 0.5))
 				_px_line(b + Vector2(0, 1), tp + Vector2(0, 1), Color("#2a2466"))
 				_px_line(b, tp, Color("#6e68cc"))
@@ -1518,8 +1518,8 @@ func _draw_slam_ring(p: Dictionary) -> void:
 	var left := clampf(1.0 - t / MM.RING["long"], 0.0, 1.0)
 	for i in 9:
 		var a := TAU * i / 9.0 + 0.3
-		var from := Iso.to_screen(p["x"] + cos(a) * 0.35, p["y"] + sin(a) * 0.35)
-		var to := Iso.to_screen(p["x"] + cos(a + 0.12) * p["r"] * (0.55 + 0.3 * sin(i * 2.7)), p["y"] + sin(a + 0.12) * p["r"] * (0.55 + 0.3 * sin(i * 2.7)))
+		var from := Iso.on_land(p["x"] + cos(a) * 0.35, p["y"] + sin(a) * 0.35)
+		var to := Iso.on_land(p["x"] + cos(a + 0.12) * p["r"] * (0.55 + 0.3 * sin(i * 2.7)), p["y"] + sin(a + 0.12) * p["r"] * (0.55 + 0.3 * sin(i * 2.7)))
 		draw_line(from, to, Color(SHADOW, 0.55 * left), 2.0)
 
 
@@ -1535,13 +1535,13 @@ func _draw_smoke(p: Dictionary) -> void:
 	for i in 7:
 		var ang := i * 2.4 + t * 0.7
 		var d := R * (0.25 + 0.6 * fmod(i * 0.37 + t * 0.21, 1.0))
-		var at := Iso.to_screen(p["x"] + cos(ang) * d, p["y"] + sin(ang) * d) + Vector2(0, -6.0 - 22.0 * fmod(t * 0.9 + i * 0.31, 1.0))
+		var at := Iso.on_land(p["x"] + cos(ang) * d, p["y"] + sin(ang) * d) + Vector2(0, -6.0 - 22.0 * fmod(t * 0.9 + i * 0.31, 1.0))
 		draw_rect(Rect2(at, Vector2(2, 2)), Color(1.0, 0.72, 0.3, 0.8 * a))
 
 
 ## (render.ts ringDots) A ring of single game pixels round a circle of `r` tiles on the floor, every `gap`th of them.
 func _ring_dots(x: float, y: float, r: float, c: Color, gap := 1) -> void:
-	var o := Iso.to_screen(x, y) / 2.0
+	var o := Iso.on_land(x, y) / 2.0
 	var n := maxi(16, roundi(r * 44.0))
 	for i in range(0, n, gap):
 		var a := float(i) / n * TAU
@@ -1589,7 +1589,7 @@ func _lane_at(a: Vector2, b: Vector2, h: float, k: float, gone: float) -> void:
 	# (a point `along` tiles along it and `across` across it: on the screen, picture pixels; and in game pixels)
 	var pt := func(along: float, across: float) -> Vector2:
 		var w: Vector2 = a + f * along + c * across
-		return Iso.to_screen(w.x, w.y)
+		return Iso.on_land(w.x, w.y)
 	draw_colored_polygon(PackedVector2Array([pt.call(from, h), pt.call(len, h), pt.call(len, -h), pt.call(from, -h)]), Color(BL3, (0.16 + 0.3 * k) * fade))
 	var run := maxf(from, len * k)
 	if run > from + 0.01:
@@ -1627,7 +1627,7 @@ func _draw_sigil(p: Dictionary) -> void:
 	var pillar: float = MM.SIGIL["pillar"] + MM.SIGIL["fall"]
 	if t < pillar:
 		var up := 1.0 - clampf((t - MM.SIGIL["pillar"]) / MM.SIGIL["fall"], 0.0, 1.0)
-		var base := Iso.to_screen(p["x"], p["y"])
+		var base := Iso.on_land(p["x"], p["y"])
 		var half := R * 32.0 * 0.8
 		var tall := 200.0 * up
 		draw_colored_polygon(PackedVector2Array([base + Vector2(-half, 0), base + Vector2(-half * 0.7, -tall), base + Vector2(half * 0.7, -tall), base + Vector2(half, 0)]), Color(fire, 0.55 * up))
@@ -1645,7 +1645,7 @@ func _draw_rime(p: Dictionary) -> void:
 	for k in 40:
 		var a := TAU * k / 40.0
 		var e := MM.rime_edge(t, a)
-		pts.append(Iso.to_screen(p["x"] + cos(a) * e, p["y"] + sin(a) * e))
+		pts.append(Iso.on_land(p["x"] + cos(a) * e, p["y"] + sin(a) * e))
 	if MM.rime_edge(t, 0.0) <= 0.01:
 		return
 	var frost := Color(0.78, 0.8, 0.9)
@@ -1705,9 +1705,9 @@ func _draw_bars(p: Dictionary) -> void:
 		var k := clampf(1.0 + t, 0.0, 1.0)
 		var c := Color(SHADOW, 0.25 + 0.5 * k)
 		for ry in p["rx"]:
-			draw_line(Iso.to_screen(x0, ry), Iso.to_screen(x1, ry), c, 6.0)
+			draw_line(Iso.on_land(x0, ry), Iso.on_land(x1, ry), c, 6.0)
 		for rx in p["ry"]:
-			draw_line(Iso.to_screen(rx, y0), Iso.to_screen(rx, y1), c, 6.0)
+			draw_line(Iso.on_land(rx, y0), Iso.on_land(rx, y1), c, 6.0)
 		return
 	# (standing: iron bars along every row, 52 game pixels tall, sinking away at the end)
 	var stand: float = MM.LOCKDOWN["stand"]
@@ -1718,17 +1718,17 @@ func _draw_bars(p: Dictionary) -> void:
 	for ry in p["rx"]:
 		var x := x0 + 0.25
 		while x < x1:
-			var at := Iso.to_screen(x, ry)
+			var at := Iso.on_land(x, ry)
 			draw_line(at, at + Vector2(0, -tall), iron, 3.0)
 			x += 0.5
-		draw_line(Iso.to_screen(x0, ry) + Vector2(0, -tall), Iso.to_screen(x1, ry) + Vector2(0, -tall), hot, 3.0)
+		draw_line(Iso.on_land(x0, ry) + Vector2(0, -tall), Iso.on_land(x1, ry) + Vector2(0, -tall), hot, 3.0)
 	for rx in p["ry"]:
 		var y := y0 + 0.25
 		while y < y1:
-			var at := Iso.to_screen(rx, y)
+			var at := Iso.on_land(rx, y)
 			draw_line(at, at + Vector2(0, -tall), iron, 3.0)
 			y += 0.5
-		draw_line(Iso.to_screen(rx, y0) + Vector2(0, -tall), Iso.to_screen(rx, y1) + Vector2(0, -tall), hot, 3.0)
+		draw_line(Iso.on_land(rx, y0) + Vector2(0, -tall), Iso.on_land(rx, y1) + Vector2(0, -tall), hot, 3.0)
 
 
 # =============================================================================================
@@ -1822,7 +1822,7 @@ func _am_step(p: Dictionary) -> bool:
 
 ## A point (tiles before it, tiles to the left it is drawn with) of a figure at `world` facing `f`, on the screen.
 func _am_at(world: Vector2, f: Vector2, hand: float, v: Vector2) -> Vector2:
-	return Iso.to_screen(world.x + f.x * v.x + f.y * hand * v.y, world.y + f.y * v.x - f.x * hand * v.y)
+	return Iso.on_land(world.x + f.x * v.x + f.y * hand * v.y, world.y + f.y * v.x - f.x * hand * v.y)
 
 
 ## The same place, on the floor (tiles).
@@ -1857,7 +1857,7 @@ func _am_draw(p: Dictionary) -> void:
 				var wb := _am_world(src.world, src.face, p["hand"], b)
 				_dot_line(wa, wb, k)
 				if p["claws"] and k > 0.95:
-					var e := Iso.to_screen(wb.x, wb.y) / 2.0
+					var e := Iso.on_land(wb.x, wb.y) / 2.0
 					for j in [-1, 0, 1]:
 						for i in range(-3, 4):
 							draw_rect(Rect2(roundf(e.x + i + j * 3) * 2.0, roundf(e.y + i * 0.5 - j) * 2.0, 2.0, 2.0), FLAME3)
@@ -1881,7 +1881,7 @@ func _am_draw(p: Dictionary) -> void:
 				var from := 0.35 * r
 				var to := minf(reach, r * (0.7 + 0.25 * sin(i * 3.1)))
 				if to > from:
-					draw_line(Iso.to_screen(p["x"] + d.x * from, p["y"] + d.y * from), Iso.to_screen(p["x"] + d.x * to, p["y"] + d.y * to), Color(SHADOW, 0.55 * left), 2.0)
+					draw_line(Iso.on_land(p["x"] + d.x * from, p["y"] + d.y * from), Iso.on_land(p["x"] + d.x * to, p["y"] + d.y * to), Color(SHADOW, 0.55 * left), 2.0)
 		"am_drop":
 			var n: Dictionary = p["n"]
 			if t < -n["fly"]:
@@ -1892,7 +1892,7 @@ func _am_draw(p: Dictionary) -> void:
 				# itself over everything: _draw_air)
 				_film_floor(fm[0], t, fm[2])
 				return
-			var at := Iso.to_screen(p["x"], p["y"])
+			var at := Iso.on_land(p["x"], p["y"])
 			if t < 0.0:
 				# (its shadow, growing and darkening as it comes down; the reach of its burst ringed round it, filling in)
 				var k := clampf(1.0 + t / n["fly"], 0.0, 1.0)
@@ -1904,7 +1904,7 @@ func _am_draw(p: Dictionary) -> void:
 				var from: Vector2 = p["from"]
 				var w := from.lerp(Vector2(p["x"], p["y"]), 1.0 - pow(1.0 - k, 2.2))
 				var z: float = 46.0 * (1.0 - k) + n["high"] * sin(PI * minf(1.0, k * 0.62 + 0.38 * k * k)) * (1.0 - k) + 300.0 * k * (1.0 - k) * (1.0 - k)
-				var s := Iso.to_screen(w.x, w.y) - Vector2(0, maxf(0.0, z) * 2.0)
+				var s := Iso.on_land(w.x, w.y) - Vector2(0, maxf(0.0, z) * 2.0)
 				draw_line(s + Vector2(0, -8), s + Vector2(0, -30), Color(ENEMY, 0.5), 3.0)
 				draw_circle(s, 9.0, AM_BONE)
 				draw_circle(s + Vector2(-3, 0), 2.0, ENEMY)
@@ -1929,7 +1929,7 @@ func _am_draw(p: Dictionary) -> void:
 				# figures: _film_of)
 				_film_floor("am_arm_crack", u, Vector2(p["x"], p["y"]))
 				return
-			var at := Iso.to_screen(p["x"], p["y"])
+			var at := Iso.on_land(p["x"], p["y"])
 			var stay: float = n["time"]
 			# (the floor cracking open there, out every way, its cracks glowing brighter and longer as the arms come; dark round
 			# the hole while they are up; fading after: art/boss_shots.ts drawArmCrack)
@@ -1939,7 +1939,7 @@ func _am_draw(p: Dictionary) -> void:
 			for i in 6:
 				var ang: float = TAU * i / 6.0 + 0.7 * AM_RAG[i]
 				var long: float = (0.28 + 0.2 * AM_RAG[5 - i]) * (0.35 + 0.65 * coming)
-				var tip := Iso.to_screen(p["x"] + cos(ang) * long, p["y"] + sin(ang) * long)
+				var tip := Iso.on_land(p["x"] + cos(ang) * long, p["y"] + sin(ang) * long)
 				draw_line(at, tip, Color(GOLD if hot > 0.6 else ENEMY, fade) if hot > 0.1 else Color(SHADOW, 0.8 * fade), 2.0)
 			if u < 0.0:
 				draw_circle(at, 3.0 + 4.0 * coming, Color(GOLD, 0.25 + 0.35 * coming))
@@ -2098,7 +2098,7 @@ func _draw_co_crack(p: Dictionary, t: float) -> void:
 		for sg in [-1.0, 1.0]:
 			var e0: Vector2 = o + way * 0.5 + side * (half * sg)
 			var e1: Vector2 = o + way * reach + side * (half * sg)
-			draw_line(Iso.to_screen(e0.x, e0.y), Iso.to_screen(e1.x, e1.y), Color(ENEMY, 0.75 * heave), 2.0)
+			draw_line(Iso.on_land(e0.x, e0.y), Iso.on_land(e1.x, e1.y), Color(ENEMY, 0.75 * heave), 2.0)
 	# (the crack: a jagged split from where his fists came down, as far as it has run; red-hot at first, closing at the last)
 	var hot := 1.0 - clampf(t / 0.6, 0.0, 1.0)
 	var left := 1.0 - clampf((t - 1.1) / (float(c["long"]) - 1.1), 0.0, 1.0)
@@ -2107,7 +2107,7 @@ func _draw_co_crack(p: Dictionary, t: float) -> void:
 	for i in n + 1:
 		var a := from + (reach - from) * i / n
 		var q: Vector2 = o + way * a + side * (0.1 * sin(i * 2.4 + 1.3) if i > 0 and i < n else 0.0)
-		pts.append(Iso.to_screen(q.x, q.y))
+		pts.append(Iso.on_land(q.x, q.y))
 	draw_polyline(pts, Color(CO_INK, 0.95 * left), 5.0)
 	if hot > 0.0:
 		draw_polyline(pts, Color(1.0, 0.55, 0.4, hot), 2.0)
@@ -2133,8 +2133,8 @@ func _draw_co_ring(p: Dictionary, t: float) -> void:
 		if far <= 0.25:
 			continue
 		var way := Vector2(cos(a), sin(a))
-		var e0 := Iso.to_screen(o.x + way.x * 0.22, o.y + way.y * 0.22)
-		var e1 := Iso.to_screen(o.x + way.x * far, o.y + way.y * far)
+		var e0 := Iso.on_land(o.x + way.x * 0.22, o.y + way.y * 0.22)
+		var e1 := Iso.on_land(o.x + way.x * far, o.y + way.y * far)
 		draw_line(e0, e1, Color(CO_INK, 0.85 * left), 3.0)
 		if hot > 0.0:
 			draw_line(e0, e1, Color(1.0, 0.55, 0.4, 0.9 * hot), 1.0)
@@ -2156,7 +2156,7 @@ func _draw_co_left(p: Dictionary) -> void:
 	var film := "co_left_%d_%s" % [int(p["which"]), v[0]]
 	if has_film(film):
 		# (THE GAME'S OWN picture of what his breaking chain left lying, as he was seen then: art/bosses3.ts makeLeftBehindArt)
-		_film_pic(self, film, "floor", 0, Iso.to_screen(o.x, o.y), v[1])
+		_film_pic(self, film, "floor", 0, Iso.on_land(o.x, o.y), v[1])
 		return
 	if int(p["which"]) == 0:
 		# (his left chain, lying where it fell beside him)
@@ -2165,7 +2165,7 @@ func _draw_co_left(p: Dictionary) -> void:
 	# (the ball where it lay behind him, and its chain run out from where he stood)
 	var b := Chained.beside(o, way, hand, -0.87, 0.46)
 	_co_chain(_co_lying(o, way, hand, Vector2(-0.15, 0.05), Vector2(-0.75, 0.42)))
-	_co_ball(Iso.to_screen(b.x, b.y) + Vector2(0.0, -8.0))
+	_co_ball(Iso.on_land(b.x, b.y) + Vector2(0.0, -8.0))
 
 
 func _draw_co_flung(p: Dictionary) -> void:
@@ -2173,7 +2173,7 @@ func _draw_co_flung(p: Dictionary) -> void:
 	var far: Vector2 = p["far"]
 	var flying: bool = p["flying"]
 	var ball: bool = p["what"] == "ball"
-	var s := Iso.to_screen(at.x, at.y)
+	var s := Iso.on_land(at.x, at.y)
 	var end := s + Vector2(0.0, -2.0 * float(p["high"]))
 	if ball and flying:
 		# (the ball's shadow where it will come down, darker and wider as it nears)
@@ -2187,7 +2187,7 @@ func _draw_co_flung(p: Dictionary) -> void:
 		return
 	# (its chain, out from his hand)
 	var h: Vector2 = p["hand"]
-	var from := Iso.to_screen(h.x, h.y) + Vector2(0.0, -2.0 * float(p["hand_high"]))
+	var from := Iso.on_land(h.x, h.y) + Vector2(0.0, -2.0 * float(p["hand_high"]))
 	draw_line(from, end, Color(CO_INK, 0.9), 5.0)
 	draw_dashed_line(from, end, CO_IRON, 2.0, 4.0)
 	if ball:
@@ -2209,7 +2209,7 @@ func _co_lying(o: Vector2, way: Vector2, hand: int, a: Vector2, b: Vector2) -> P
 		var u := i / 8.0
 		var q := a.lerp(b, u) + Vector2(0.07 * sin(u * 9.0), 0.07 * cos(u * 7.0))
 		var w := Chained.beside(o, way, hand, q.x, q.y)
-		pts.append(Iso.to_screen(w.x, w.y))
+		pts.append(Iso.on_land(w.x, w.y))
 	return pts
 
 
@@ -2385,7 +2385,7 @@ func _draw_kb(p: Dictionary) -> void:
 ## The knife or a ball of fire in flight, over its shadow; where it ended, the knife's glint, the ball going out.
 func _draw_kb_flown(p: Dictionary, t: float) -> void:
 	var knife: bool = p["kind"] == "kb_knife"
-	var foot := Iso.to_screen(p["x"], p["y"])
+	var foot := Iso.on_land(p["x"], p["y"])
 	var c := foot + Vector2(0.0, -2.0 * float(p["high"]))
 	if has_film("kb_knife"):
 		# (THE GAME'S OWN: on the floor only its shadow under it as it flies, thrownShadow, 3 game pixels across its half
@@ -2451,13 +2451,13 @@ func _draw_kb_sigil(p: Dictionary, t: float) -> void:
 			draw_polyline(_ring(x, y, rad * 0.66, 48), Color(KB_FIRE[2], 0.35 + 0.55 * k), 2.0)
 			for j in 6:
 				var a := TAU * j / 6.0 + 0.5
-				draw_line(Iso.to_screen(x + cos(a) * rad * 0.72, y + sin(a) * rad * 0.72), Iso.to_screen(x + cos(a) * rad * 0.94, y + sin(a) * rad * 0.94), Color(KB_GOLD, 0.3 + 0.6 * k), 2.0)
+				draw_line(Iso.on_land(x + cos(a) * rad * 0.72, y + sin(a) * rad * 0.72), Iso.on_land(x + cos(a) * rad * 0.94, y + sin(a) * rad * 0.94), Color(KB_GOLD, 0.3 + 0.6 * k), 2.0)
 		return
 	var stand: float = n["pillar"]
 	var fall: float = n["fall"]
 	if t < stand + fall:
 		var up := 1.0 - clampf((t - stand) / fall, 0.0, 1.0)
-		var base := Iso.to_screen(x, y)
+		var base := Iso.on_land(x, y)
 		var half := rad * 32.0 * 0.8
 		var tall := 196.0 * up
 		var shares := [1.0, 0.6, 0.3]
@@ -2472,7 +2472,7 @@ func _draw_kb_sigil(p: Dictionary, t: float) -> void:
 		for i in 9:
 			var a := i * 2.4 + 0.7
 			var d := burns * (0.2 + 0.7 * fmod(i * 0.37, 1.0))
-			var foot := Iso.to_screen(x + cos(a) * d, y + sin(a) * d)
+			var foot := Iso.on_land(x + cos(a) * d, y + sin(a) * d)
 			var tall := 10.0 + 8.0 * sin(t * 11.0 + i * 1.9)
 			draw_colored_polygon(PackedVector2Array([foot + Vector2(-4, 0), foot + Vector2(4, 0), foot + Vector2(2.0 * sin(t * 7.0 + i), -tall)]), Color(KB_FIRE[1], 0.85))
 
@@ -2501,7 +2501,7 @@ func _draw_kb_ring(p: Dictionary, t: float) -> void:
 		var tall := (6.0 + 5.0 * sin(i * 2.7 + t * 13.0) + 3.0 * sin(i * 1.3)) * dying * (1.15 - 0.3 * (r / end))
 		if tall < 1.0:
 			continue
-		var foot := Iso.to_screen(x + r * cos(a), y + r * sin(a))
+		var foot := Iso.on_land(x + r * cos(a), y + r * sin(a))
 		var sway := 3.0 * sin(i * 1.6 + floorf(t * 20.0))
 		draw_colored_polygon(PackedVector2Array([foot + Vector2(-4, 0), foot + Vector2(4, 0), foot + Vector2(sway, -2.0 * tall)]), Color(KB_FIRE[1], dying))
 		draw_colored_polygon(PackedVector2Array([foot + Vector2(-2.5, 0), foot + Vector2(2.5, 0), foot + Vector2(sway * 0.5, -1.1 * tall)]), Color(KB_FIRE[2], dying))
@@ -2673,7 +2673,7 @@ func _st_arc(k: int, o: Vector2, r: float, a0: float, a1: float, col: Color, wid
 	for i in n + 1:
 		var w := _st_way(k, o, r, lerpf(a0, a1, float(i) / n))
 		if _fm_floor(w):
-			pts.append(Iso.to_screen(w.x, w.y))
+			pts.append(Iso.on_land(w.x, w.y))
 			continue
 		if pts.size() > 1:
 			draw_polyline(pts, col, wide)
@@ -2695,10 +2695,10 @@ func _st_mark(w: Vector2, r: float, u: float, t: float) -> void:
 		var dash := PackedVector2Array()
 		for s in 4:
 			var a := TAU * (j + (0.5 + 0.5 * u) * s / 3.0) / 12.0
-			dash.append(Iso.to_screen(w.x + cos(a) * r, w.y + sin(a) * r))
+			dash.append(Iso.on_land(w.x + cos(a) * r, w.y + sin(a) * r))
 		draw_polyline(dash, col, 2.0)
 	if u > 0.5:
-		var c := Iso.to_screen(w.x, w.y)
+		var c := Iso.on_land(w.x, w.y)
 		draw_line(c + Vector2(-5, 0), c + Vector2(5, 0), ST_PINK, 2.0)
 		draw_line(c + Vector2(0, -3), c + Vector2(0, 3), ST_PINK, 2.0)
 
@@ -2711,7 +2711,7 @@ func _st_fire(w: Vector2, r: float, live: float, age: float, own: int, tongues: 
 		return
 	draw_colored_polygon(_ring(w.x, w.y, bed, 14), Color(ST_EMBER, 0.85))
 	draw_colored_polygon(_ring(w.x, w.y, bed * 0.6, 12), ST_FLAME)
-	var c := Iso.to_screen(w.x, w.y)
+	var c := Iso.on_land(w.x, w.y)
 	for i in tongues:
 		var a := own * 1.7 + i * TAU / tongues
 		var foot := c + Vector2(cos(a) * bed * 20.0, sin(a) * bed * 10.0)
@@ -2836,7 +2836,7 @@ static func _noise3(a: int, b: int, c: int) -> float:
 ## Where a coal in the air is on the screen: `q` its place (tiles along his forward, to his left, up), as the game lifts it.
 func _st_coal(k: int, o: Vector2, q: Vector3) -> Vector2:
 	var w := ST.spot_of(k, o, q.x, q.y)
-	return Iso.to_screen(w.x, w.y) + Vector2(0.0, -q.z * ST.TILE3 * 0.82)
+	return Iso.on_land(w.x, w.y) + Vector2(0.0, -q.z * ST.TILE3 * 0.82)
 
 
 ## His rake: its band's edges and its ends dashed in his pink while he holds the shovel up, filling in, beating faster; then
@@ -2888,7 +2888,7 @@ func _st_spoke(k: int, o: Vector2, deg: float, from: float, to: float, col: Colo
 	var way := _st_dir(k, deg)
 	var far := _fm_floor_to(o, way, from, to)
 	if far > from + 0.05:
-		draw_dashed_line(Iso.to_screen(o.x + way.x * from, o.y + way.y * from), Iso.to_screen(o.x + way.x * far, o.y + way.y * far), col, 2.0, dash)
+		draw_dashed_line(Iso.on_land(o.x + way.x * from, o.y + way.y * from), Iso.on_land(o.x + way.x * far, o.y + way.y * far), col, 2.0, dash)
 
 
 ## His furnace's ring: marked round him at its start while he roars, its dashes filling in, each gap marked out along the floor,
@@ -3030,9 +3030,9 @@ func _draw_glow(c: CanvasItem) -> void:
 		if p["kind"] == "fm_circle":
 			if _fm2_lit(p):
 				var w: Vector2 = p["src"].world
-				_fm2_motes(c, Iso.to_screen(w.x, w.y) / 2.0, 38.0, _clock)
+				_fm2_motes(c, Iso.on_land(w.x, w.y) / 2.0, 38.0, _clock)
 		elif p["kind"] == "fm_death" and has_film("fm_death_pillar"):
-			_film_pic(c, "fm_death_pillar", "air", _film_frame("fm_death_pillar", p["t"]), Iso.to_screen(p["x"], p["y"]))
+			_film_pic(c, "fm_death_pillar", "air", _film_frame("fm_death_pillar", p["t"]), Iso.on_land(p["x"], p["y"]))
 		elif p["kind"] == "a1":
 			# (floors 9 and 10's: a side boss's blow flashing the screen, its rage, the mist rolling in: act1/marks9.gd)
 			A1M.glow(self, c, p)
@@ -3081,7 +3081,7 @@ func _fm2_circle(o: Vector2, t: float) -> void:
 	for i in 90:
 		var a := _hash(i, 1, 6101) * TAU + t * 0.2
 		var d := sqrt(_hash(i, 2, 6101)) * R * 0.95
-		var q := Iso.to_screen(o.x + cos(a) * d, o.y + sin(a) * d) / 2.0
+		var q := Iso.on_land(o.x + cos(a) * d, o.y + sin(a) * d) / 2.0
 		_fm2_dot(self, q.x, q.y, FM2_FLAME[1], 0.35 * beat * (1.0 - d / R), 2, 1)
 	for ring in [[R, FM2_FLAME[2], 0.75, t * 0.35], [R * 0.72, FM2_FLAME[1], 0.55, -t * 0.5]]:
 		var r: float = ring[0]
@@ -3090,12 +3090,12 @@ func _fm2_circle(o: Vector2, t: float) -> void:
 			if _hash(i, floori(t * 6.0), 6102) < 0.12:
 				continue
 			var a := float(i) / n * TAU + float(ring[3])
-			var q := Iso.to_screen(o.x + cos(a) * r, o.y + sin(a) * r) / 2.0
+			var q := Iso.on_land(o.x + cos(a) * r, o.y + sin(a) * r) / 2.0
 			_fm2_dot(self, q.x, q.y, ring[1], float(ring[2]) * beat)
 	var runes: int = FM2_CIRCLE["runes"]
 	for k in runes:
 		var a := float(k) / runes * TAU + t * 0.35
-		var q := Iso.to_screen(o.x + cos(a) * R * 0.86, o.y + sin(a) * R * 0.86) / 2.0
+		var q := Iso.on_land(o.x + cos(a) * R * 0.86, o.y + sin(a) * R * 0.86) / 2.0
 		var rune: String = FM2_RUNES[k % FM2_RUNES.size()]
 		for j in 12:
 			if rune[j] == "1":
@@ -3131,7 +3131,7 @@ static func _imul(a: int, b: int) -> int:
 
 ## A place on the floor as the screen has it, game pixels.
 func _px(w: Vector2) -> Vector2:
-	return Iso.to_screen(w.x, w.y) / 2.0
+	return Iso.on_land(w.x, w.y) / 2.0
 
 
 func _spots_of(p: Dictionary) -> void:

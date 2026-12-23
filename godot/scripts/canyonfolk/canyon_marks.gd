@@ -2,7 +2,8 @@
 ##   canyon:gob     a bat's gob of sand in the air, and the small pink ring where it will burst; on him, grit over the screen (grit.gd).
 ##   canyon:shadow  a vulture's shadow on the floor, great and soft, its wings beating; darker and smaller as it stoops.
 ##   canyon:row     THE ROW from wall to wall where the golem's rock will come down (half as long as `a`, as deep as `b`), pink, brighter as it
-##                  comes; the blocks falling; then the blocks lying, which go to sand. Gone at once if he is stopped before his fists strike (`c`).
+##                  comes; then A PIECE OF THE CANYON'S WALL in it: five to seven slabs, no two of a size, the longest as long as he is high, one
+##                  leaning on another, small stuff and dust between; they crack through as they land, lie, and go to sand (art/canyon_slabs.ts). Gone at once if he is stopped before his fists strike (`c`).
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
@@ -11,12 +12,24 @@ const Grit := preload("res://scripts/canyonfolk/grit.gd")
 const Act1 := preload("res://scripts/act1/act1.gd")
 const PINK := Color("#ff4f8a")
 const EDGE := Color("#c0206a")
-## (a block's top, its face lit, its face in shade, by bed: the red, the cream, the wine)
-const BEDS := [[Color("#ee8b50"), Color("#cc5c33"), Color("#6b2838")], [Color("#ffecaf"), Color("#f6c88e"), Color("#a4596c")], [Color("#d07868"), Color("#a84e58"), Color("#472a4c")]]
+const RED: Array[Color] = [Color("#6b2838"), Color("#a2413d"), Color("#cc5c33"), Color("#ee8b50"), Color("#f6c88e")]
+const Ink := preload("res://scripts/dunefolk/ink.gd")
+const DIR := "res://assets/canyonfolk"
+## (the slabs as baked: half as long as each is, tiles; canyon_slabs.ts SLABS)
+const HALF := [1.58, 1.17, 1.15, 0.79, 0.61, 0.43]
+const LEANS := 2
+## (they lie so long after they have landed, and are so long going)
+const LIE := 1.7
+const GO := 1.3
+static var _slabs = null
+static var _sheet: Texture2D = null
 
 
-static func gone(_P, _p: Dictionary) -> void:
-	pass
+static func gone(_P, p: Dictionary) -> void:
+	for b in p.get("slabs", []):
+		if is_instance_valid(b["node"]):
+			b["node"].queue_free()
+	p["slabs"] = []
 
 
 static func stands(_P, _p: Dictionary) -> void:
@@ -55,6 +68,10 @@ static func step(P, p: Dictionary, _dt: float) -> bool:
 			if t >= float(p["hit"]) and int(p["done"]) == 0:
 				p["done"] = 1
 				_lands(P, p)
+			if t >= float(p["hit"]) - 0.55:
+				_bring_down(P, p)
+			if t >= float(p["dur"]):
+				gone(P, p)
 			return t < float(p["dur"])
 	return t < float(p["dur"])
 
@@ -85,43 +102,108 @@ static func _lands(P, p: Dictionary) -> void:
 		h.knock(f * (s if s != 0.0 else 1.0), 1.5)
 
 
-## The blocks of the row: each where (tiles along it and across), how big, which bed, how much later than the first it lands.
-static func _blocks(p: Dictionary) -> Array:
-	if not p.has("blocks"):
-		var out := []
-		var n := maxi(4, int(float(p["a"]) * 2.0 / 0.5))
-		for i in n:
-			var k := (i + 0.5) / n * 2.0 - 1.0
-			out.append({"l": k * float(p["a"]), "f": (Dune._h(i, 1, float(p["d"])) - 0.5) * float(p["b"]) * 1.3, "w": 17.0 + Dune._h(i, 2, float(p["d"])) * 13.0, "bed": int(Dune._h(i, 3, float(p["d"])) * 2.99), "late": Dune._h(i, 4, float(p["d"])) * 0.12, "s": i})
-		out.sort_custom(func(a, b): return a["f"] < b["f"])
-		p["blocks"] = out
-	return p["blocks"]
+# --- the slabs ---
+
+## A slab's picture: which, which way it lies (of eight, 22.5 degrees apart), whole or cracked.
+static func _slab_pic(n: int, way: int, cracked: bool) -> Dictionary:
+	if _slabs == null:
+		var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/canyon_slabs.json"))
+		_sheet = load("%s/%s" % [DIR, j["sheets"][0]])
+		_slabs = {}
+		for i in range(0, j["at"].size(), 4):
+			var f: Array = j["frames"][int(j["at"][i + 3])]
+			var q: Dictionary = j["parts"][int(f[5])]
+			var T := AtlasTexture.new()
+			T.atlas = _sheet
+			T.region = Rect2(f[1], f[2], f[3], f[4])
+			_slabs[Vector3i(int(j["at"][i + 2]), int(j["at"][i]), int(j["at"][i + 1]))] = {"tex": T, "off": -Vector2(q["ax"], q["ay"]) * 2.0}
+	return _slabs[Vector3i(n, way, 1 if cracked else 0)]
 
 
-static func _block(c: CanvasItem, P, p: Dictionary, b: Dictionary, up: float, small: float) -> void:
-	if small < 0.3:
-		return
-	var f := _way(p)
-	var l := Vector2(f.y, -f.x)
-	var at := Vector2(p["x"], p["y"]) + f * float(b["f"]) + l * float(b["l"])
-	var o := (Dune._px(P, at.x, at.y) - Vector2(0, up)).round()
-	var w: float = b["w"] * small
-	var h := w * (0.62 + 0.2 * Dune._h(int(b["s"]), 6, 2.0))
-	var q := w * 0.42
-	var C: Array = BEDS[int(b["bed"])]
-	var C2: Array = BEDS[(int(b["bed"]) + 1) % 3]
-	var j := (Dune._h(int(b["s"]), 7, 2.0) - 0.5) * w * 0.4
-	# (a block of the wall: its top, its two faces, a bed of another colour through it, an edge of ink)
-	var top := PackedVector2Array([o + Vector2(-w, -h), o + Vector2(j, -h - q), o + Vector2(w, -h), o + Vector2(-j, -h + q)])
-	var left := PackedVector2Array([o + Vector2(-w, -h), o + Vector2(-j, -h + q), o + Vector2(-j, q), o + Vector2(-w, 0)])
-	var right := PackedVector2Array([o + Vector2(-j, -h + q), o + Vector2(w, -h), o + Vector2(w, 0), o + Vector2(-j, q)])
-	var all := PackedVector2Array([o + Vector2(-w, -h), o + Vector2(j, -h - q), o + Vector2(w, -h), o + Vector2(w, 0), o + Vector2(-j, q), o + Vector2(-w, 0), o + Vector2(-w, -h)])
-	c.draw_polyline(all, Color("#120a1a"), 4.0)
-	c.draw_colored_polygon(top, C[0])
-	c.draw_colored_polygon(left, C[1])
-	c.draw_colored_polygon(right, C[2])
-	c.draw_line(o + Vector2(-w, -h * 0.5), o + Vector2(-j, q - h * 0.5), C2[1], maxf(2.0, h * 0.2))
-	c.draw_line(o + Vector2(-j, q - h * 0.5), o + Vector2(w, -h * 0.5), C2[2], maxf(2.0, h * 0.2))
+## WHICH OF THEM, AND WHERE: the two great ones end to end along the row or as near as it is long, the leaning one with its high end on the
+## first, the small ones in what is left. Five in a short row, seven in a long one.
+static func _lay(p: Dictionary) -> Array:
+	var A: float = p["a"]
+	var B: float = p["b"]
+	var seed: float = p["d"]
+	var s := 1.0 if Dune._h(1, 1, seed) < 0.5 else -1.0
+	var out := [
+		{"n": 0, "l": s * maxf(0.0, A - HALF[0]) * 0.8, "f": -0.12 * B, "turn": 0.08, "late": 0.0},
+		{"n": 1, "l": -s * maxf(0.35, A - HALF[1]), "f": 0.3 * B, "turn": -0.22, "late": 0.05},
+		{"n": 2, "l": s * (A * 0.15 - 0.3), "f": 0.62 * B, "turn": 0.75, "late": 0.13},
+		{"n": 3, "l": -s * A * 0.22, "f": -0.62 * B, "turn": 0.5, "late": 0.09},
+		{"n": 4, "l": s * A * 0.92, "f": 0.6 * B, "turn": -0.7, "late": 0.16}]
+	if A < 1.75:
+		# (by a wall the row is short: smaller ones, that nothing lies where the mark was not)
+		out = [
+			{"n": 3, "l": s * A * 0.4, "f": -0.35 * B, "turn": 0.1, "late": 0.0},
+			{"n": 3, "l": -s * A * 0.42, "f": 0.05 * B, "turn": -0.35, "late": 0.06},
+			{"n": 2 if A > 1.2 else 4, "l": s * A * 0.08, "f": 0.4 * B, "turn": 0.4, "late": 0.13},
+			{"n": 4, "l": -s * A * 0.55, "f": 0.6 * B, "turn": 0.5, "late": 0.16},
+			{"n": 5, "l": s * A * 0.75, "f": 0.6 * B, "turn": -0.7, "late": 0.1}]
+	if A > 1.9:
+		out.append({"n": 5, "l": -s * A * 0.9, "f": -0.55 * B, "turn": 0.3, "late": 0.12})
+	if A > 2.4:
+		out.append({"n": 4, "l": s * A * 0.42, "f": -0.75 * B, "turn": 1.1, "late": 0.18})
+	# (and none past the row's ends)
+	for q in out:
+		var room := maxf(0.0, A + 0.15 - float(HALF[int(q["n"])]) * absf(cos(float(q["turn"]))))
+		q["l"] = clampf(q["l"], -room, room)
+	return out
+
+
+## They come down out of the dark overhead, each to its own place, and stand among whoever stands there; cracked through as each lands.
+static func _bring_down(P, p: Dictionary) -> void:
+	var src = p.get("src")
+	if not p.has("slabs"):
+		p["slabs"] = []
+		var into = P.monsters.stands if P.get("monsters") != null else (src.mgr.stands if src != null and is_instance_valid(src) else null)
+		if into == null:
+			return
+		var f := _way(p)
+		var l := Vector2(f.y, -f.x)
+		for b in _lay(p):
+			var at: Vector2 = Vector2(p["x"], p["y"]) + l * float(b["l"]) + f * float(b["f"])
+			var S := Sprite2D.new()
+			S.centered = false
+			S.material = Ink.ink(DIR, "canyon_slabs")
+			S.position = Dune._px(P, at.x, at.y).round()
+			# (baked way 0 lies straight down the screen, 2 along the tiles' x, 4 across the screen, 6 along their y)
+			var a: float = 45.0 - rad_to_deg(l.angle() + float(b["turn"]))
+			b["way"] = posmod(roundi(a / 22.5), 8)
+			b["node"] = S
+			b["landed"] = false
+			into.add_child(S)
+			p["slabs"].append(b)
+	var dim: Color = Color(1.0, 0.94, 1.06)
+	for b in p["slabs"]:
+		var S: Sprite2D = b["node"]
+		if not is_instance_valid(S):
+			continue
+		var s := float(p["t"]) - float(p["hit"]) - float(b["late"]) + 0.05
+		var pic := _slab_pic(int(b["n"]), int(b["way"]), s >= 0.0)
+		S.texture = pic["tex"]
+		var up := 0.0
+		if s < 0.0:
+			up = 700.0 * -s + 1500.0 * s * s
+		else:
+			up = maxf(0.0, sin(s * 17.0)) * (9.0 - int(b["n"])) * exp(-s * 10.0)
+			if not bool(b["landed"]):
+				b["landed"] = true
+				if int(b["n"]) < 3 and src != null and is_instance_valid(src):
+					Act1.sound(src, "slam", 0.7 - 0.12 * int(b["n"]))
+		S.offset = pic["off"] - Vector2(0, roundf(up))
+		S.modulate = Color(dim, clampf((s + 0.5) * 6.0, 0.0, 1.0))
+		# (it crumbles where it lies: the sand's own way with the dead)
+		var k := (s - LIE - float(b["late"]) * 3.0) / GO
+		if k > 0.0:
+			if not b.has("ink"):
+				b["ink"] = S.material.duplicate()
+				var r: Rect2 = S.texture.region
+				b["ink"].set_shader_parameter("part", Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
+				S.material = b["ink"]
+			b["ink"].set_shader_parameter("sunk", clampf(k, 0.001, 1.0))
+			S.visible = k < 1.0
 
 
 static func draw(P, p: Dictionary) -> void:
@@ -222,25 +304,34 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 						c.draw_rect(Rect2((to + Vector2(cos(a) * 60.0 * v * age, sin(a) * 30.0 * v * age - 12.0 - up)).round(), Vector2(4 if i % 4 == 0 else 2, 2)), Dune.SAND[1 + i % 4])
 		"canyon:row":
 			var hit: float = p["hit"]
-			if t < hit - 0.42:
-				return
-			for b in _blocks(p):
-				var s := t - hit - float(b["late"]) + 0.06
-				if s < 0.0:
-					# (falling, faster and faster, from out of sight)
-					_block(c, P, p, b, 1500.0 * s * s + 700.0 * -s, 1.0)
-				else:
-					var goes := clampf((t - hit - 1.8 - Dune._h(int(b["s"]), 9, 1.0) * 0.7) / 0.8, 0.0, 1.0)
-					if goes < 1.0:
-						_block(c, P, p, b, maxf(0.0, sin(s * 16.0)) * 7.0 * exp(-s * 9.0), 1.0 - goes * goes)
 			var age := t - hit
-			if age > 0.0 and age < 0.7:
-				var f := _way(p)
-				var l := Vector2(f.y, -f.x)
-				for i in 90:
-					var u := Dune._h(i, 21, float(p["d"])) * 2.0 - 1.0
-					var w: Vector2 = Vector2(p["x"], p["y"]) + l * float(p["a"]) * u + f * float(p["b"]) * (Dune._h(i, 22, 1.0) * 2.0 - 1.0)
-					var up := (120.0 + 220.0 * Dune._h(i, 23, 1.0)) * age - 480.0 * age * age
+			var f := _way(p)
+			var l := Vector2(f.y, -f.x)
+			var o := Vector2(p["x"], p["y"])
+			if age > -0.4 and age < 0.0:
+				# (small stuff ahead of the rest)
+				for i in 26:
+					var w: Vector2 = o + l * float(p["a"]) * (Dune._h(i, 31, float(p["d"])) * 2.0 - 1.0) + f * float(p["b"]) * (Dune._h(i, 32, 1.0) * 2.0 - 1.0)
+					var up := 560.0 * -(age - Dune._h(i, 33, 1.0) * 0.12)
+					var big := 3.0 + 7.0 * Dune._h(i, 34, 2.0)
+					c.draw_rect(Rect2((Dune._px(P, w.x, w.y) - Vector2(0, up)).round(), Vector2(big, big * 0.8).round()), RED[i % 5])
+			if age >= 0.0 and age < 1.0:
+				# (chips off them as they crack)
+				for i in 80:
+					var w: Vector2 = o + l * float(p["a"]) * (Dune._h(i, 21, float(p["d"])) * 2.0 - 1.0) + f * float(p["b"]) * (Dune._h(i, 22, 1.0) * 2.0 - 1.0)
+					var up := (120.0 + 240.0 * Dune._h(i, 23, 1.0)) * age - 480.0 * age * age
 					if up > 0.0:
-						var big := 6.0 if i % 9 == 0 else (4.0 if i % 3 == 0 else 2.0)
-						c.draw_rect(Rect2((Dune._px(P, w.x, w.y) + Vector2((Dune._h(i, 24, 1.0) - 0.5) * 160.0 * age, -up)).round(), Vector2(big, big)), BEDS[i % 3][i % 2])
+						var big := 7.0 if i % 9 == 0 else (4.0 if i % 3 == 0 else 2.0)
+						c.draw_rect(Rect2((Dune._px(P, w.x, w.y) + Vector2((Dune._h(i, 24, 1.0) - 0.5) * 190.0 * age, -up)).round(), Vector2(big, big * 0.8).round()), RED[i % 5])
+			if age >= 0.0 and age < 1.5:
+				# THE DUST: rolled out low from under them to both sides, in dots, thinning
+				var thin := 1.0 - age / 1.5
+				var out := 1.0 - exp(-age * 4.0)
+				for i in 190:
+					if Dune._h(i, 41, 3.0) > thin:
+						continue
+					var side := 1.0 if i % 2 == 0 else -1.0
+					var w: Vector2 = o + l * float(p["a"]) * (Dune._h(i, 42, float(p["d"])) * 2.2 - 1.1) + f * side * (float(p["b"]) * 0.7 + out * (0.3 + 0.9 * Dune._h(i, 43, 1.0)))
+					var up := 8.0 + 34.0 * Dune._h(i, 44, 1.0) * out * (1.0 - absf(Dune._h(i, 43, 1.0) - 0.4))
+					var big := 6.0 if i % 5 == 0 else 4.0
+					c.draw_rect(Rect2(((Dune._px(P, w.x, w.y) - Vector2(0, up)) / 2.0).round() * 2.0, Vector2(big, big)), Color(Dune.SAND[1 + i % 4], 0.75))

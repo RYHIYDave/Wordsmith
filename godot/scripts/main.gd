@@ -165,6 +165,8 @@ var practice := false
 ## THE BOSS DOOR (boss_door.gd, behind BossDoor.BOSS_DOOR): the practice room's door (null none), its list while it is up (a
 ## CanvasLayer, null none), and a boss's fight picked from it (boss_fight.gd, null none: there the hero can fall).
 var practice_door = null
+## (and the desert's, behind its switch: desert_door.gd)
+var desert_door = null
 var door_list = null
 var boss_fight = null
 ## THE FIRST LEVELS' MOMENT: a move just opened with a level, {skill, t} (main.ts moveToast: the HUD's NEW MOVE and its plate's
@@ -1320,15 +1322,8 @@ func _ready() -> void:
 	# (THE BOSS FOUGHT AGAIN, BOSS_RETRY: `--bossretry=1` for its check and film, `=0` off)
 	if _arg("bossretry") != "":
 		BOSS_RETRY = _arg("bossretry") == "1"
-	if _arg("desert") != "":
-		Salt.DESERT = _arg("desert") == "1"
-	# (HIS FIGHT on it: salt_boss.gd; `--saltfight=1`, or his floor's own number to the boss's check)
-	if _arg("saltfight") == "1" or _arg("only") == "saltfight" or (_arg("only") == "boss" and _arg("floor") == "25"):
-		Salt.FIGHT = true
-		Salt.DESERT = true
-	if _arg("plainsky") == "1":
-		Salt.PLAIN_SKY = true
 	# (THE MONSTERS' TRUE FACINGS, facings.gd FACINGS: `--facings=1` for its checks and films, set before any figure is drawn)
+	Desert.hang(_arg)
 	if _arg("facings") == "1":
 		preload("res://scripts/facings.gd").FACINGS = true
 	elif _arg("facings") == "0":
@@ -1538,6 +1533,9 @@ func _ready() -> void:
 	# (BOSS INTROS ON A RETRY, off at his word: `--bossintrosretry=1` plays a boss's entrance whole on the game's own retry: boss_cine.gd)
 	if _arg("bossintrosretry") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS_ON_RETRY = _arg("bossintrosretry") == "1"
+	# (THE CARRION QUEEN'S ENTRANCE, off till his yes: `--queenintro=1`: boss_cines/queen.gd)
+	if _arg("queenintro") != "":
+		load("res://scripts/boss_cines/queen.gd").QUEEN_INTRO = _arg("queenintro") == "1"
 	# (BOSS INTROS, on since 22 Dec 2026, his yes to the Headsman's film: `--bossintros=0` sets it off for a run: boss_cine.gd BOSS_INTROS)
 	if _arg("bossintros") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS = _arg("bossintros") == "1"
@@ -1563,9 +1561,6 @@ func _ready() -> void:
 	# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER, off till he has seen its pictures: `--shootover=1` turns it on for a run)
 	if _arg("shootover") != "":
 		FloorMap.SHOOT_OVER = _arg("shootover") == "1"
-	# (THE DESERT, off till the yes: `--desert=1` turns it on for a run; here, its first floor's own monsters: dunefolk/folk.gd)
-	if _arg("desert") != "":
-		preload("res://scripts/dunefolk/folk.gd").ON = _arg("desert") == "1"
 	# (THE PHONE'S WORDS, phone_words.gd PHONE_WORDS, off till his yes: `--phonewords=1` turns them on for a run)
 	if _arg("phonewords") != "":
 		preload("res://scripts/phone_words.gd").PHONE_WORDS = _arg("phonewords") == "1"
@@ -1705,7 +1700,7 @@ func _ready() -> void:
 
 	var shots := _arg("shots")
 	# (a new game begins in town: game.ts constructor, enterTown; shot mode's fights begin on floor 1)
-	var first := _arg("place")
+	var first := Desert.asked(_arg("place"))
 	# (how he arrives there: at the place's start; beginning below, as by floor 1's fallen stairs: open_at)
 	var arrive := "start"
 	# (floor 4's diggers' breach, its test room laid in floor 4's rock: check_breach.gd)
@@ -1732,7 +1727,7 @@ func _ready() -> void:
 		trial = BossDoor.hero_floor(door_kind)
 	# (THE AUTOPILOT RUN through every floor: `--trial=N`, the level select's test hero for floor N, so that he comes to it as ready
 	# for it as the game makes him: check_autorun.gd)
-	if trial == 0 and _arg("only") == "autorun" and int(_arg("trial")) > 0:
+	if trial == 0 and (_arg("only") == "autorun" or Desert.CHECKS.has(_arg("only"))) and int(_arg("trial")) > 0:
 		trial = int(_arg("trial"))
 		fresh = {"cls": _arg("cls") if _arg("cls") != "" else "warrior", "trial": trial}
 	practice = fresh.get("practice", false) == true
@@ -1783,7 +1778,7 @@ func _ready() -> void:
 	elif trial >= 2:
 		_restored = trial_run(str(fresh["cls"]), trial)
 		Save.restore_run(self, _restored)
-		first = "floor%d" % trial
+		first = Desert.place_at(trial)
 	elif trial == 1:
 		first = "floor1"
 	elif practice:
@@ -2062,8 +2057,9 @@ func _title_picked(c: String, m: String, first: String, floor := 0, room := fals
 func trial_run(c: String, d: int) -> Dictionary:
 	var T: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/loot/trials.json"))["trials"]
 	var h: Dictionary = T.get(c, T["warrior"]).get(str(d), {})
-	return {"cls": c, "mode": "normal", "level": h.get("level", 1), "xp": 0, "points": 0, "attrs": h.get("attrs", {}), "gear": h.get("gear", {}),
+	var run := {"cls": c, "mode": "normal", "level": h.get("level", 1), "xp": 0, "points": 0, "attrs": h.get("attrs", {}), "gear": h.get("gear", {}),
 		"bag": [], "words": h.get("words", {}), "gold": 0, "depth": d, "cleared": d - 1, "way": d, "ring": true}
+	return Desert.grown(run, T.get(c, T["warrior"]).get("20", {}), d)
 
 
 ## THE PRACTICE ROOM'S HERO for a class (game.ts forPractice, beginPractice: made by the game itself, assets/loot/trials.json
@@ -2300,6 +2296,16 @@ func door_fight(kind: String) -> void:
 	_begin_again()
 
 
+## (THE DESERT'S DOOR, desert_door.gd, and the level select's own way) The game begun again on floor `n` with its test hero; never saved.
+func door_floor(n: int) -> void:
+	if _beginning_again:
+		return
+	new_hero = {"cls": hero.cls, "trial": n}
+	door_list = null
+	get_tree().paused = false
+	_begin_again()
+
+
 ## (THE BOSS DOOR'S FIGHT over: won, fallen or left) Back in the practice room, the game begun again there, told `line`.
 func door_back(line: String) -> void:
 	if _beginning_again:
@@ -2422,15 +2428,24 @@ func _armed() -> void:
 		loot.all_for_him()
 
 
-## THE SALT FLAT (salt.gd DESERT, off; `--desert=1` for a run): the desert's last floor, the place "salt", while he is on it; else null.
-const Salt := preload("res://scripts/salt.gd")
-var salt = null
+## THE DESERT (desert.gd DESERT, off; `--desert=1` for a run): whichever of its five floors he is on (desert.gd PLACES), null anywhere else;
+## by two of them's own names, for what is asked of them alone (hero.gd, salt_boss.gd, their checks).
+const Desert := preload("res://scripts/desert.gd")
+var desert = null
+var pyramid:
+	get: return desert if place == "pyramid_floor" else null
+var salt:
+	get: return desert if place == "salt" else null
+var oasis:
+	get: return desert if place == "oasis" else null
 
 
 ## Lay a place out, and set him down in it: `arrive` says where (the town's start, the foot of floor 1's gate, the top of
 ## the town's stairs).
+
+
 func _build(where: String, arrive: String) -> void:
-	salt = null
+	desert = null
 	# (THE BOSS FOUGHT AGAIN: a boss's fight is of the floor it was begun on; a new place, none begun)
 	retry = {}
 	fall_retry = false
@@ -2461,7 +2476,7 @@ func _build(where: String, arrive: String) -> void:
 	# read; a game brought back onto this floor lays the one it was on: new_floor.gd)
 	_visit_early = -1
 	NewFloor.pick = {}
-	if NewFloor.on and where.begins_with("floor"):
+	if NewFloor.on and (where.begins_with("floor") or Desert.has(where)):
 		_visit_early = _visit_seed_for(where)
 		var kept := str(_visit_kept.get("layout", "")) if str(_visit_kept.get("place", "")) == where else ""
 		NewFloor.enter(where, _files_today(where), _visit_early, kept)
@@ -2509,9 +2524,8 @@ func _build(where: String, arrive: String) -> void:
 	var back := Node2D.new()
 	_place.add_child(back)
 	var floor_layer: Node2D
-	if Salt.DESERT and where == "salt":
-		salt = Salt.new()
-	if looked or salt != null:
+	desert = Desert.open(where, dir)
+	if looked or desert != null:
 		floor_layer = Node2D.new()
 	else:
 		var fl := FloorLayer.new()
@@ -2538,7 +2552,7 @@ func _build(where: String, arrive: String) -> void:
 	perils.stands = stands
 	stands.map = map
 	stands.art = ground
-	stands.build_walls = not looked and salt == null
+	stands.build_walls = not looked and desert == null
 	# (every wall stands and fades round him on floors 1 to 5; the town's hall leaves its near walls out)
 	stands.fade = not is_home(where)
 	_place.add_child(stands)
@@ -2595,13 +2609,8 @@ func _build(where: String, arrive: String) -> void:
 		# (FLOOR 10'S WAY IN TO ITS BOSS: the causeway under all that stands, the gate among it, the mist over: act1/f10_gate.gd)
 		f10gate = F10Gate.dress(self, look, look_flats, stands)
 
-	if salt != null:
-		salt.flats = flats
-		salt.stands = stands
-		salt.hero = hero
-		salt.sfx = hero.sfx
-		salt.lay(floor_layer)
-		_place.add_child(salt)
+	if desert != null:
+		Desert.put(self, where, floor_layer, {"flats": flats, "stands": stands, "hero": hero, "main": self, "sfx": sfx})
 	hero.map = map
 	# (what of the look stands behind raised ground, cut off by it: look.gd clip_behind)
 	if look != null:
@@ -2673,6 +2682,7 @@ func _build(where: String, arrive: String) -> void:
 	monsters.perils = perils
 	monsters.loot = loot
 	monsters.main = self
+	monsters.lanes = preload("res://scripts/lanes.gd").PLACES.has(where)
 	perils.hero = hero
 	perils.sfx = sfx
 	perils.look = look if looked else null
@@ -2717,8 +2727,8 @@ func _build(where: String, arrive: String) -> void:
 			# (Plundering burned in is carried by none of them: its gold is the level's instead, loot.gd DOOR_GOLD_WORDS)
 			monsters.strength["laid"] = FoeWords.foe_words_of(dungeon_words.filter(func(w): return not loot.DOOR_WORDS.has(str(w))))
 		var mdata: Dictionary = JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/monsters.json"))
-		if salt != null and Salt.FIGHT:
-			preload("res://scripts/salt_boss.gd").lay(map, mdata, loot.words_found_at(20), Array(_arg("words").split(",", false)))
+		if desert != null:
+			Desert.before(self, where, monsters, mdata)
 		# (the kinds of which the floor's file itself lays a plain one, before this visit's rolls: monsters.gd CRIER_CALLS)
 		monsters.file_plain = Monsters.plain_kinds(mdata)
 		# (A FLOOR'S PACKS LAID ANEW EACH VISIT: its ordinary packs dealt out afresh by the visit's number, before any grows: shuffle_visit.gd)
@@ -2828,6 +2838,7 @@ func _build(where: String, arrive: String) -> void:
 		# (THE BOSS DOOR at the back of the arena, behind its switch: boss_door.gd)
 		practice_door = null
 		# (the testers' alone, BOSS_DOOR_TESTERS: no door here; the hidden page's BOSSES opens its list: diag_page.gd)
+		desert_door = Desert.door(self, stands)
 		if BossDoor.on() and not BossDoor.testers(self):
 			practice_door = BossDoor.new()
 			practice_door.main = self
@@ -3060,6 +3071,9 @@ func _build(where: String, arrive: String) -> void:
 		# (and who may be behind a wall, and see it through: stands.gd)
 		stands.foes = monsters
 		sight.all = _arg("seeall") != "" or not (looked and look._fogged)
+		if desert != null and Desert.PLACES[where]["fog"]:
+			sight.all = false
+			sight.open_to = 17
 		_place.add_child(sight)
 		if looked:
 			look.sight = sight
@@ -3124,10 +3138,8 @@ func _build(where: String, arrive: String) -> void:
 			_veil.material.set_shader_parameter("deep", day["vignette"])
 			_veil.material.set_shader_parameter("veil_rgb", Color8(day["tint"][0], day["tint"][1], day["tint"][2]))
 		_veil.material.set_shader_parameter("veil_a", float(day.get("dark", 0.0)))
-		# (the salt flat: open sky, the screen's corners a little darker only)
-		if salt != null:
-			salt.monsters = monsters
-			_veil.material.set_shader_parameter("deep", 0.3)
+		if desert != null:
+			Desert.begun(self, where, monsters, _veil.material)
 	if is_home(where):
 		_veil.material.set_shader_parameter("veil_a", 0.0)
 	# (FLOORS 6 TO 10 BESIDES THEIR FIGHTS: the floor's strongholds, its part of the quest line, the quest marks: act1/quest610.gd)
@@ -3481,6 +3493,8 @@ func _music_place() -> String:
 	# boss's arena, the title theme: music.gd `final`)
 	if place == "final":
 		return "final"
+	if desert != null:
+		return Desert.song(place)
 	return "town" if place == "town" else "vellum" if place == "camp" else "f%d" % depth_of(place)
 
 
@@ -3569,6 +3583,8 @@ func prompt() -> Array:
 	# (THE BOSS DOOR, in the practice room: boss_door.gd)
 	if practice_door != null and is_instance_valid(practice_door) and practice_door.here():
 		return practice_door.prompt()
+	if desert_door != null and is_instance_valid(desert_door) and desert_door.here():
+		return desert_door.prompt()
 	# (a stronghold's altar; an obelisk in the Fen: act1/quest610.gd)
 	if quest610 != null and str(quest610.prompt()[0]) != "":
 		return quest610.prompt()
@@ -5554,22 +5570,9 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_see_one.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	if _arg("only") == "saltfight" or (_arg("only") == "boss" and _arg("floor") == "25"):
-		await load("res://scripts/check_salt_fight.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
-	if _arg("only") == "saltmoves":
-		await load("res://scripts/check_salt_moves.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
-	# (THE SALT FLAT'S OWN MONSTERS, their moves: scripts/saltfolk/, `--desert=1 --place=salt`)
-	if _arg("only") == "saltfolk":
-		await load("res://scripts/check_salt_folk.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
-	if _arg("only") == "salt":
-		await load("res://scripts/check_salt.gd").new().run(self, hero, dir)
-		get_tree().quit()
+	if await Desert.check(self, hero, dir):
+		if not _beginning_again:
+			get_tree().quit()
 		return
 	# (FLOOR 4 LONGER WITH THE DIGGERS' BREACH, on the floor itself: check_breach_floor.gd, with --longer=4)
 	if _arg("only") == "breachfloor":
@@ -5816,16 +5819,6 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (BOSS INTROS: --only=bossintro [--bosskind=unfinished], check_boss_intro.gd)
 	if _arg("only") == "bossintro":
 		await preload("res://scripts/check_boss_intro.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
-	# (THE SLOT CANYON'S OWN, their rules, pictures and films: check_canyonfolk.gd, with --desert=1)
-	if _arg("only") == "canyonfolk":
-		await load("res://scripts/check_canyonfolk.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
-	# (THE OPEN DUNES' SIX, their rules, pictures and film: check_dunefolk.gd, with --desert=1)
-	if _arg("only") == "dunefolk":
-		await load("res://scripts/check_dunefolk.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE BOSS FOUGHT AGAIN: --only=bossretry --bossretry=0|1, check_boss_retry.gd)
@@ -6802,6 +6795,11 @@ func _click(at: Vector2) -> void:
 
 func _wait(s: float) -> void:
 	await get_tree().create_timer(s).timeout
+
+
+func _snap_plain(path: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(path)
 
 
 func _snap(path: String) -> void:

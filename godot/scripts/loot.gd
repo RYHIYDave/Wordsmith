@@ -2973,7 +2973,7 @@ func meldstone_rises(at: Vector2) -> void:
 func _show_stone(d: Dictionary) -> void:
 	var R := rise_of(d["age"], _clock)
 	var at: Vector2 = d["at"]
-	var scr := Iso.to_screen(at.x, at.y)
+	var scr := Iso.on_land(at.x, at.y)
 	var dd := at.x + at.y
 	var pics: Array = d["pics"]
 	var c = R["crack"]
@@ -3027,7 +3027,7 @@ func _show_taken(dt: float) -> void:
 				q.queue_free()
 		_taken = {}
 		return
-	var scr := Iso.to_screen(T["x"], T["y"])
+	var scr := Iso.on_land(T["x"], T["y"])
 	var hd := hero.world.x + hero.world.y
 	var z: float = T["z"]
 	pics[0].put(_stone_film(T), _stone_frame(T), scr, hd + 0.05, z * 2.0, T["scale"])
@@ -3509,7 +3509,7 @@ func _lay_tags() -> void:
 			tags.append(d)
 	if tags.size() < 2:
 		for d in tags:
-			d["tag"].position.y = 0.0
+			d["tag"].position.y = -float(d["node"].get_meta("up", 0.0))
 		return
 	tags.sort_custom(func(a, b): return a["node"].position.y > b["node"].position.y)
 	var placed: Array = []
@@ -3530,7 +3530,8 @@ func _lay_tags() -> void:
 				break
 			y -= 8.0
 		placed.append(Vector3(x, y, w))
-		tag.position.y = (y - y0) * 2.0
+		# (`up`: raised with the sand under it, on the open dunes only: desert.gd)
+		tag.position.y = (y - y0) * 2.0 - float(d["node"].get_meta("up", 0.0))
 
 
 ## A piece's name over it as it lies on the floor (render.ts labels): in the small letters on a dark strip, 20 game pixels up,

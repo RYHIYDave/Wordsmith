@@ -799,7 +799,7 @@ func _last_floor() -> int:
 	var n := 1
 	while n < 20 and main != null and main.has_floor(n + 1):
 		n += 1
-	return n
+	return preload("res://scripts/desert.gd").last_floor(n)
 
 
 ## Where the floors' page puts things: the lines over them, each row's name and its floors' buttons, BACK.
@@ -815,7 +815,7 @@ func _floors_layout() -> Dictionary:
 	var lines_y := y
 	y += 7.0 * lines.size() + 6.0
 	var last := _last_floor()
-	var rows: Array = FLOOR_ROWS.filter(func(r): return int(r[1]) <= last)
+	var rows: Array = preload("res://scripts/desert.gd").rows(FLOOR_ROWS).filter(func(r): return int(r[1]) <= last)
 	var per := 5
 	var gap := 4.0
 	var head_h := 9.0

@@ -459,7 +459,7 @@ func wave(n: int, k: int) -> void:
 			var pic := _RiserPic.new()
 			pic.r = r
 			pic.holds = self
-			pic.position = Iso.to_screen(r["at"].x, r["at"].y)
+			pic.position = Iso.on_land(r["at"].x, r["at"].y)
 			stands.add_child(pic)
 			r["node"] = pic
 			_risers.append(r)
@@ -679,7 +679,7 @@ class _RiftLayer extends Node2D:
 	func _rift(at: Vector2, k: float, size: float, seed: int) -> void:
 		if k <= 0.02:
 			return
-		var c := Iso.to_screen(at.x, at.y) / 2.0
+		var c := Iso.on_land(at.x, at.y) / 2.0
 		var r := size * k
 		var flick := floori(_clock * 14.0)
 		_ellipse(c.round(), r * 26.0, r * 13.0, Color(VOID, 0.35 * minf(1.0, k)))

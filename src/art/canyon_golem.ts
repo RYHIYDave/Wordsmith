@@ -21,6 +21,20 @@ const DARK: Ramp = ['#0a0612', '#0f0a1c', '#1a102b', '#2a173a', '#3a2048'];
 /** THE BEDS, from the floor up: how thick each is, and of what; they come round again. */
 const BEDS: readonly (readonly [number, Ramp])[] = [[9, WINE], [2.4, CREAM], [7, RED], [4.4, CREAM], [11, RED], [1.8, WINE], [3, CREAM], [8, WINE], [5.6, RED], [2.2, CREAM], [9.5, RED], [6, CREAM], [3, RED]];
 const BEDS_ALL = BEDS.reduce((s, b) => s + b[0], 0);
+/** The rock's colour at a height `u` it had when it was wall (`l`, `f`: across, and into it), at a tone of light. */
+export function bedPaint(u: number, l: number, f: number, tone: number): string {
+  const w = mod(u + Math.sin(l * 0.055 + 0.6) * 3.4 + Math.sin(f * 0.13 + l * 0.02) * 1.3, BEDS_ALL);
+  let b = 0;
+  let x = w;
+  while (x >= BEDS[b][0]) { x -= BEDS[b][0]; b = (b + 1) % BEDS.length; }
+  const R = BEDS[b][1];
+  // (each bed undercut where a softer one lies below it; thin laminae in the thick ones; chips out of it)
+  if (x < 0.9) return shadeOf(R, tone - 1.6);
+  if (x > BEDS[b][0] - 1 && tone >= 2) return shadeOf(R, tone + 0.8);
+  if (BEDS[b][0] > 6 && mod(x, 2.9) < 0.62) return shadeOf(R, tone - 0.8);
+  if (hash(Math.floor(l / 2.6 + f / 3.1), Math.floor(u / 1.7), 4) < 0.05) return shadeOf(R, tone - 1);
+  return shadeOf(R, tone);
+}
 const FRAME: Frame = { hipU: 46, hipOut: 18, thigh: 23, shin: 22, waist: [0, 0, 56], shoulder: [1, 46, 102], neck: [8, 0, 100], armUp: 42, armFore: 46 };
 
 export interface CgPose extends ManPose {
@@ -73,17 +87,7 @@ export function canyonGolem(yaw: number, pose: Partial<CgPose> = {}, C: Canvas =
     crease: 0.34,
     paint: (h) => {
       const { u, l, f } = was(h);
-      const w = mod(u + Math.sin(l * 0.055 + 0.6) * 3.4 + Math.sin(f * 0.13 + l * 0.02) * 1.3, BEDS_ALL);
-      let b = 0;
-      let x = w;
-      while (x >= BEDS[b][0]) { x -= BEDS[b][0]; b = (b + 1) % BEDS.length; }
-      const R = BEDS[b][1];
-      // (each bed undercut where a softer one lies below it; thin laminae in the thick ones; chips out of it)
-      if (x < 0.9) return shadeOf(R, h.tone - 1.6);
-      if (x > BEDS[b][0] - 1 && h.tone >= 2) return shadeOf(R, h.tone + 0.8);
-      if (BEDS[b][0] > 6 && mod(x, 2.9) < 0.62) return shadeOf(R, h.tone - 0.8);
-      if (hash(Math.floor(l / 2.6 + f / 3.1), Math.floor(u / 1.7), 4) < 0.05) return shadeOf(R, h.tone - 1);
-      return R === RED ? null : shadeOf(R, h.tone);
+      return bedPaint(u, l, f, h.tone);
     },
   });
   const dark = g.sc.mat({ ramp: DARK });
