@@ -82,6 +82,9 @@ func _things() -> Dictionary:
 
 
 func _none(t: Dictionary) -> bool:
+	# (THE TINKERER without her turrets: her Golem walks with her wherever she goes, into town too, as it always has)
+	if not preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS:
+		t.erase("golems")
 	return t.values().all(func(v): return float(v) < 0.02)
 
 
