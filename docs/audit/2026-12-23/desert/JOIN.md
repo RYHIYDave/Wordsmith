@@ -9,8 +9,8 @@ One switch: `desert.gd DESERT`, off. `--desert=1 --place=dunes|canyon|town|pyram
 | --- | --- | --- | --- | --- | --- | --- |
 | 21 | the open dunes: `dunes`, `_n1`, `_n2` | its own six (`dunefolk/`) | The Buried Crown (`sandking`) | in | 281 | 65 |
 | 22 | the slot canyon: `canyon`, `_n1`, `_n2` | its own four and three of the dunes' (`canyonfolk/`) | The Drowned Drover (`flood`) | in | 236 | 114 to 116 |
-| 23 | the oasis town: `oasis_town`, `_n1`, `_n2` | its own four, a rider, two of the canyon's (`townfolk/`) | The Fire Djinn (`djinn`) | off: only its poses are made | 292 | 93 |
-| 24 | the pyramid: `pyramid_floor`, `_n1`, `_n2` | its own five (`tombfolk/`: mummies, scarabs, cobras, priests, the guardian); STAND-INS for the guards and bowmen of its packs (boneward, archer) | The Pharaoh (`pharaoh`) | none yet | 288 | 119 |
+| 23 | the oasis town: `oasis_town`, `_n1`, `_n2` | its own four, a rider, two of the canyon's (`townfolk/`) | The Fire Djinn (`djinn`) | in | 292 | 93 |
+| 24 | the pyramid: `pyramid_floor`, `_n1`, `_n2` | its own five (`tombfolk/`: mummies, scarabs, cobras, priests, the guardian); STAND-INS for the guards and bowmen of its packs (boneward, archer) | The Pharaoh (`pharaoh2`) | none yet | 288 | 119 |
 | 25 | the salt flat: `salt`, one | its own three (`saltfolk/`), the dunes' giant; the dunes' JACKALS stand in for the scarabs and jackal priests | The Thirst (`saltworm`) | in | he comes as the hero walks in | 73 to 116; the hero won three fights of four when last weighed |
 
 "To the boss" is the first laying walked and fought by the level select's Warrior of that floor on the autopilot; "he lives" a careful Warrior.
@@ -27,11 +27,11 @@ One switch: `desert.gd DESERT`, off. `--desert=1 --place=dunes|canyon|town|pyram
 
 ## Switches, all hanging on DESERT (`HANGS`); each turned off alone
 
-| `--ownfolk=0` every floor's own monsters (the stand-ins) | `--sandking=0` `--flood=0` `--djinn=0` `--pharaohking=0` `--saltfight=0` the bosses |
+| `--ownfolk=0` every floor's own monsters (the stand-ins) | `--sandking=0` `--flood=0` `--djinn=0` `--pharaoh2=0` `--saltfight=0` the bosses |
 | --- | --- |
-| `--sandkingintro=0` `--floodintro=0` `--saltintro=0` their entrances | `--oasis=0` `--saltflat=0` the two places themselves |
+| `--sandkingintro=0` `--floodintro=0` `--djinnintro=0` `--saltintro=0` their entrances | `--oasis=0` `--saltflat=0` the two places themselves |
 
-`--djinnintro=1` is by itself: off until his scene is made. Not the desert's: HERO_BAR_OFF is on, LINE_ONE_SIZE and every other boss's
+Not the desert's: HERO_BAR_OFF is on, LINE_ONE_SIZE and every other boss's
 entrance but the Headsman's and the Chained One's are off (`boss_cine.gd`, `boss_cines/`).
 
 ## How the next commit of a branch comes in
@@ -61,9 +61,8 @@ entrance but the Headsman's and the Chained One's are off (`boss_cine.gd`, `boss
 
 - STAND-INS LEFT: the dunes' jackals for the salt flat's 46 scarabs and 17 jackal priests (`place` in `assets/salt/monsters.json`): the pyramid has
   both now, but its scarabs go by the pyramid's own swarm (`pyramid_floor.gd _tomb`), so they do not simply move over. The pyramid's guards, bowmen.
-- The djinn's entrance (made as poses, never seen moving) and the pharaoh's (only proposed). The pharaoh cannot be fought again after a fall.
+- THE FIRST PHARAOH (art/desert-pharaoh) IS TURNED DOWN AND OUT: nothing of him comes back in. The one that stands there is art/desert-pharaoh-2
+  2fb5cc96. No entrance of his is made. He cannot be fought again after a fall yet.
 - Songs of the desert's own: borrowed from floors 7, 8, 11, 13, 15.
 - The town's first look (`assets/oasis`, 3.2 MB) is still there, and no floor uses it.
-- Newer than what is in, seen as this was closed: art/desert-pyramid 15b59900 (finished: walls that tell something, new names for the painted
-  guards, which `tombfolk/` still has to learn), art/desert-pyramid-monsters 3734009d (at work on just that) and art/desert-djinn b4ae89d7 (at work).
-  In are: pyramid 1787b741, its monsters def68dc4, the djinn c701a449. Bring the pyramid and its monsters in together.
+- The pyramid's monsters are in as they stood at 54055590, before their last report ("PYRAMID MONSTERS: DONE"): the rest is a short later join.

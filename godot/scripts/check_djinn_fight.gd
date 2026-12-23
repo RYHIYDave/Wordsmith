@@ -215,7 +215,8 @@ func run(c) -> void:
 	F = c.P.F
 	whole = hero.max_life + hero.max_barrier
 	hero.unhurt = false
-	hero.practice = false
+	# (from the desert's door the whole way is asked after, to his end and home: a fall there only knocks the wind out of the hero)
+	hero.practice = main._arg("only") == "desert"
 	main.loot.points = 0
 	hero.walked = 9999.0
 	main.loot.taught = true
