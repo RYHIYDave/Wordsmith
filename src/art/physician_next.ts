@@ -57,22 +57,22 @@ export const skeletonOf = (q: Said): Skeleton => solve(B, { ...R, ...posed(q) } 
 export const counts: Said = {
   way: 'sideL',
   pose: { px: 3, pz: R.pz - 1.5, pitch: 12, bend: 26, twist: -8, faceUp: -22, faceTurn: 4, faceTilt: 16, lfx: 4, lfy: 4, rfx: -9, rfy: -4 },
-  l: fromTable('sideL', WRIST), r: [33, -3, 57],
+  l: fromTable('sideL', WRIST), r: [36, -3, 56],
   wl: [0, 0.75, -0.65], wr: [-0.2, -0.6, -0.8],
   watch: true, cane: 'stood',
 };
 /** HE DRAGS THE LAMP OVER: his whole length behind the cane, the chain in the crook of it. */
 export const drags: Said = {
   way: 'side',
-  pose: { px: 9, pz: R.pz - 4.5, pitch: 13, bend: 9, twist: 22, side: 0, faceUp: 10, faceTurn: -10, faceTilt: 0, lfx: -17, lfy: 3, rfx: 19, rfy: -3, wAz: 0, wEl: 54 },
-  l: [-14, 14, 44], r: [46, -8, 60],
+  pose: { px: 9, pz: R.pz - 4.5, pitch: 13, bend: 9, twist: 22, side: 0, faceUp: 10, faceTurn: -10, faceTilt: 0, lfx: -17, lfy: 3, rfx: 19, rfy: -3, wAz: 0, wEl: 61 },
+  l: [-14, 14, 44], r: [45, -8, 64],
   wl: [-0.4, 0.7, -0.4], wr: [0, -0.6, -0.8],
   cane: 'hand',
 };
 /** THE NEXT BED: drawn up to his whole height, the cane at the empty table, his beak round to the hero. */
 export const points: Said = {
   way: 'side',
-  pose: { px: 1, pz: R.pz + 1, pitch: 0, bend: -3, twist: 14, faceUp: -10, faceTurn: -48, faceTilt: -8, lfx: -6, lfy: 3, rfx: 6, rfy: -3, wAz: -4, wEl: -9 },
+  pose: { px: 1, pz: R.pz + 1, pitch: 0, bend: -3, twist: 14, faceUp: -10, faceTurn: -48, faceTilt: -8, lfx: -6, lfy: 3, rfx: 6, rfy: -3, wAz: -4, wEl: -14 },
   l: [-3, 9, 34], r: [36, -7, 61],
   wl: [-0.6, 0.7, -0.3], wr: [0, -0.5, -0.85],
   cane: 'hand',
@@ -84,7 +84,7 @@ function watch(put: Put, s: Skeleton, st: Stage): void {
   const u = norm(cross([0, 0, 1], n));
   const v = norm(cross(n, u));
   const c = add(s.handR, [2.2, 0, 4.6]);
-  const RR = 4;
+  const RR = 4.6;
   put('watch', 'back', { k: 'ball', c: add(c, mul(n, -0.8)), ax: [mul(u, RR + 1), mul(v, RR + 1), mul(n, 1)], skin: BRASS });
   put('watch', 'face', { k: 'panel', c: add(c, mul(n, 0.5)), u: mul(u, RR), v: mul(v, RR), skin: (a, b) => {
     const r = Math.hypot(a, b) / RR;
@@ -120,6 +120,17 @@ export function paintNext(q: Said, arm = false): Painted {
   const bits = (st: Stage, m: Moment): Bit[] => {
     if (m.move !== NAME) return G.bits(st, m);
     const own = G.bits(st, m).filter((b) => b.part !== 'syringe' && (q.cane === 'hand' || b.part !== 'cane'));
+    // (his cuffs are wide and round at their ends, and close over his gloves: drawn back up the arm here, and the gloves a little fuller, so that
+    // each hand is seen on what it holds)
+    for (let i = 0; i < own.length; i++) {
+      const b = own[i];
+      const sd = b.part.endsWith('L') ? 'L' : 'R';
+      const [el, hand] = sd === 'L' ? [m.s.elbowL, m.s.handL] : [m.s.elbowR, m.s.handR];
+      const back = mul(norm(sub(el, hand)), 1);
+      if (b.part === `fore${sd}` && b.shape.k === 'rod') own[i] = { ...b, shape: { ...b.shape, b: add(b.shape.b, mul(back, b.piece.startsWith('cuff') ? 4.4 : 3)) } };
+      else if (b.part === `hand${sd}` && b.shape.k === 'ball') own[i] = { ...b, shape: { ...b.shape, c: add(b.shape.c, mul(back, 1)), ax: [mul(b.shape.ax[0], 1.9), mul(b.shape.ax[1], 1.35), mul(b.shape.ax[2], 1.6)] } };
+      else if (b.part === `hand${sd}` && b.shape.k === 'rod') own[i] = { ...b, shape: { ...b.shape, ra: b.shape.ra * 1.7, rb: b.shape.rb * 1.7 } };
+    }
     const put: Put = (part, piece, shape) => own.push({ part, piece, shape });
     if (q.watch) watch(put, m.s, st);
     if (q.cane === 'stood') stood(put);

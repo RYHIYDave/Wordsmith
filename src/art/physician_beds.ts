@@ -16,6 +16,8 @@ const B = 12;
 const I: readonly [V3, V3, V3] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 const PALLID: Ramp = ['#4e403a', '#7a675c', '#a18c7c', '#bfa998', '#d2beac'];
 const SHEET: Ramp = ['#66645c', '#8e8b82', '#b4b1a6', '#d2cfc2', '#e8e5d8'];
+/** The straps, of pale webbing. */
+const STRAP: Ramp = ['#4a3a26', '#6e5636', '#94764c', '#b69868', '#cdb284'];
 const HAIR: Ramp = ['#1c1814', '#2a241e', '#3a3228', '#4a4034', '#5a5040'];
 
 function table(S: Scene): void {
@@ -25,17 +27,20 @@ function table(S: Scene): void {
   slab(S, -L + 1, -B + 1, L - 1, B - 1, 21, 23.6, LEATHER, 4, -0.2, (f, u, v) => (f === 4 && fr(u * 8) < 0.12 && fr(v * 3) < 0.25 ? -0.8 : 0));
   S.egg([-L + 4, 0, 25], I, [3, 6, 1.8], (n) => toneAt(n, LEATHER, 0.1), 5);
 }
-/** THE EMPTY TABLE: its three straps undone, thrown open, their buckled ends hanging down its near side. */
+/** THE EMPTY TABLE, made ready: its three straps undone, their buckled ends hanging down its near side. */
 export function emptyBed(): Sprite {
   const S = scene(BED.w, BED.h, BED.ax, BED.ay);
   table(S);
-  [-12, 4, 18].forEach((x, i) => {
-    const lean = [1.5, -1, 2][i];
-    const low = [7, 4.5, 8][i];
+  // (a clean pillow, and a clean sheet folded at its foot: the next one's)
+  S.egg([-L + 6, 0, 26.4], I, [5, 9.4, 3], (n) => toneAt(n, SHEET, 0.1), 5);
+  for (let i = 0; i < 3; i++) slab(S, L - 14 + i * 0.4, -B + 2.2, L - 3 - i * 0.4, B - 2.2, 23.8 + i * 1.7, 25.3 + i * 1.7, SHEET, 8 + i, i === 2 ? 0.2 : -0.1);
+  [-13, -3, 8].forEach((x, i) => {
+    const lean = [2, -1.5, 2.5][i];
+    const low = [5.5, 3, 6.5][i];
     // (lying open over the edge; hung down over the side, swung a little; the buckle at its end)
-    S.quad([[x - 1.8, 2, 24.1], [x + 1.8, 2, 24.1], [x + 1.8, B + 0.7, 24], [x - 1.8, B + 0.7, 24]], () => LEATHER[4], 6);
-    S.quad([[x - 1.8, B + 0.8, 24], [x + 1.8, B + 0.8, 24], [x + lean + 1.8, B + 2.4, low], [x + lean - 1.8, B + 2.4, low]], (u) => (u < 0.2 ? LEATHER[2] : LEATHER[4]), 6);
-    S.box([x + lean, B + 2.6, low - 1], I, [2.2, 0.6, 1.5], (_f, _u, _v, n) => toneAt(n, BRASS, 0.5), 7);
+    S.quad([[x - 2, -3, 24.1], [x + 2, -3, 24.1], [x + 2, B + 0.9, 24], [x - 2, B + 0.9, 24]], () => STRAP[3], 16);
+    S.quad([[x - 2, B + 1, 24], [x + 2, B + 1, 24], [x + lean + 2, B + 2.6, low], [x + lean - 2, B + 2.6, low]], (u) => (u < 0.25 ? STRAP[1] : STRAP[2]), 17 + i);
+    S.box([x + lean, B + 2.9, low - 1], I, [2.6, 0.6, 1.8], (_f, _u, _v, n) => toneAt(n, BRASS, 0.6), 20 + i);
   });
   return done(S, BED.ax, BED.ay);
 }
