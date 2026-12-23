@@ -438,7 +438,7 @@ export function layQuarry(q: { name: string; layout: Layout; things: Thing[]; la
   for (let i = 0; i < L.tiles.length; i++) if (L.tiles[i] !== 1) L.tiles[i] = 0;
   const h = q.holds.holds[0], inside = h.inside, way = h.way;
   for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) if ((i >= inside.x - 3 && i <= inside.x + inside.w + 3 && j >= inside.y - 6 && j <= way.y + way.h + 3)) { L.tiles[j * L.w + i] = 0; L.cut[j * L.w + i] = 0; }
-  perch = [q.boss.perch.x, q.boss.perch.y]; hold = [h.gx, h.gy]; start = [q.layout.waypoint ? (q.layout as any).start.x : 0, (q.layout as any).start.y]; seed = q.name.length * 3 + perch[0]; bossR = 13; void bossR;
+  perch = [q.boss.perch.x, q.boss.perch.y]; hold = [h.gx, h.gy]; start = [(q.layout as any).waypoint ? (q.layout as any).start.x : 0, (q.layout as any).start.y]; seed = q.name.length * 3 + perch[0]; bossR = 13; void bossR;
   A.begin(L as Layout, SKIN, 2, undefined, () => [0, false]);
   lanes = [];
   for (const l of q.land.lanes) for (let i = 1; i < l.pts.length; i++) lanes.push([...l.pts[i - 1], ...l.pts[i]]);
@@ -461,6 +461,11 @@ export function layQuarry(q: { name: string; layout: Layout; things: Thing[]; la
   const cranes: number[][] = [];
   G.strew(1.1, 131, (x, y, z) => {
     if (z > -1 || z < -2 || G.fromFloor(x, y) < 0.7 || G.sight(x, y, 1, 4) > 3 || G.highest(G.sight(x, y, -1, 16)) < 6 || !opened(x, y, G.sight(x, y, -1, 16)) || cranes.some((c) => near2(x, y, c) < 17) || near2(x, y, start) < 16) return;
+    // (none where, from a place the way shows him from, it would stand before his face over the pit)
+    if (q.sight.seen.some(([a, b]) => {
+      const cx = (a - b) * 32, cy = (a + b) * 16 - 24, S = q.sight.at, hx = ((1002 - S[0] - cx * S[2] + 1100) % 1792 + 1792) % 1792 - 1100, hy = 175 - S[1] - cy * S[3], u = (x - y) * 32 - cx, v = (x + y) * 16 - z * A.ZPX - cy;
+      return ab(u - hx) < 230 && v > hy - 110 && v - 270 < hy + 130;
+    })) return;
     cranes.push([x, y]);
     // (its arm goes out along the edge as the eye sees it, to the side where the pit is deeper)
     const deep = (a: number, b: number): number => (G.fromFloor(a, b) < 0.6 ? 99 : G.levelAt(a, b)), s = deep(x + 1.7, y - 1.7) < deep(x - 1.7, y + 1.7) ? 1 : -1;
@@ -488,5 +493,5 @@ export function layQuarry(q: { name: string; layout: Layout; things: Thing[]; la
   // (his wall whole again: what fills the hole till he is out of it)
   movers.push({ kind: 'wall', i: 0, x: perch[0], y: perch[1], steps: [[{ f: (x, y, z) => mx(G.near(x, y, z) * 0.95 + 0.01, hole(x, y, z) - 0.06, 0.02 - z), m: HARD, stand: false, box: [perch[0] - 4.2, perch[1] - 4.2, 0, perch[0] + 4.2, perch[1] + 2, 8.3] }], []] });
   A.seal();
-  return { movers, more: { marks: q.layout.waypoint ? [[q.layout.waypoint.x + 0.0, q.layout.waypoint.y + 0.0]] : [], scree: heaps.map((s) => s.map((v) => Math.round(v * 100) / 100)), perch, start, sight: q.sight.at, seen: q.sight.seen } };
+  return { movers, more: { marks: (q.layout as any).waypoint ? [[(q.layout as any).waypoint.x + 0.0, (q.layout as any).waypoint.y + 0.0]] : [], scree: heaps.map((s) => s.map((v) => Math.round(v * 100) / 100)), perch, start, sight: q.sight.at, seen: q.sight.seen } };
 }

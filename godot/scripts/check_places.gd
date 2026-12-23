@@ -9,7 +9,7 @@ const FLOORS := {
 		"laying": "floor6v3_n2",
 		"views": {"first": Vector2(22.5, 91.8), "fight": Vector2(43.5, 96.5), "great": Vector2(33.5, 92.6), "hall": Vector2(110.6, 71.6)},
 		"who": {
-			"fight": [["rubbling", -2.0, -1.2], ["rubbling", 0.6, 2.2], ["rubbling", 2.4, 1.4], ["rubbling", -1.2, 2.6], ["qgolem", 3.6, -2.4], ["cultist", -4.4, 0.8], ["dagger", 1.4, -3.4], ["chanter", -4.6, -3.6]],
+			"fight": [["rubbling", -2.0, -1.2], ["rubbling", 0.6, 2.2], ["rubbling", 2.4, 1.4], ["rubbling", -1.2, 2.6], ["qgolem", -3.4, 3.4], ["cultist", -4.4, 0.8], ["dagger", 1.0, 3.8], ["chanter", -4.6, -3.6]],
 		},
 	},
 }
@@ -135,9 +135,6 @@ func _clear(at: Vector2, r: float) -> void:
 ## Floor 6's (laying floor6v3_n2): the first step in, he over the pit and a slab that breaks from him, a pack among the blocks, the cult's
 ## camp, his hall: his entrance and his first blows.
 func _film_6() -> void:
-	_h.unhurt = false
-	_h.max_life = 1500.0
-	_h.life = 1500.0
 	_h.world = Vector2(22.0, 91.6)
 	_clear(_h.world, 60.0)
 	_pack(Vector2(43.5, 96.0), [["rubbling", 0, 0], ["rubbling", 1.4, 1.6], ["rubbling", -0.6, 2.0], ["rubbling", 2.2, -0.6], ["cultist", 4.0, 2.4], ["dagger", 3.0, 0.8]])

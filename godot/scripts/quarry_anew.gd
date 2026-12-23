@@ -184,13 +184,14 @@ func _process(dt: float) -> void:
 		return
 	_step_boss(dt)
 	# (a great blow throws up the dust: the sun goes copper, then it clears)
-	if float(hero._kick) > 5.5 and not _out:
+	if float(hero._kick) > 5.5 and (not _out or _out_t >= 1e6):
 		_thrown = maxf(_thrown, 3.4)
 	_thrown = maxf(0.0, _thrown - dt)
 	# (never in his own scene, as he tears himself out)
 	if _boss != null and not _out and _boss.h2 != null and _boss.h2.a1.get("called", false):
 		_thrown = 0.0
-	var want := 1.0 if (_out and _since > AFTER and _out_t < 1e6) else smoothstep(0.0, 1.6, _thrown)
+	# (and in his hall alone: whoever wakes again far from it has a clear noon)
+	var want := 1.0 if (_out and _since > AFTER and _out_t < 1e6 and hero.world.distance_squared_to(_perch) < 900.0) else smoothstep(0.0, 1.6, _thrown)
 	gloom = move_toward(gloom, want, dt * (2.2 if want > gloom else 0.5))
 	super(dt)
 	_step_him(dt)
