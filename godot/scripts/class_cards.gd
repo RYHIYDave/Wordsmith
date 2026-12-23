@@ -776,7 +776,11 @@ func _draw_front() -> void:
 func _saved_tag(ci: CanvasItem, r: Rect2, cls: String) -> void:
 	var parts: Array = []
 	for part in str(saves[cls]).split(", "):
-		parts.append(part.to_upper())
+		# (ONE RUN: no wider than the hero's own half of the card, so that it lies over none of what is written beside him)
+		if main != null and main.OneRun.on():
+			parts.append_array(PF.wrap(part.to_upper(), minf(70.0, floorf(r.size.x * 0.42)) - 11.0, "small"))
+		else:
+			parts.append(part.to_upper())
 	var w := 0.0
 	for part in parts:
 		w = maxf(w, _width(part, "small"))

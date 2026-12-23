@@ -195,7 +195,8 @@ var _warmed := false
 
 ## Is there one here this visit: by the visit's own number.
 static func wanted(game, where: String, seed: int) -> bool:
-	if not Look.RIFT or not where.begins_with("floor") or game.map == null:
+	# (THE DAILY FLOOR: the same for everyone, and nothing else on it)
+	if not Look.RIFT or not where.begins_with("floor") or game.map == null or game.daily != null:
 		return false
 	if sure:
 		return true

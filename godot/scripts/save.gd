@@ -195,6 +195,9 @@ static func run_of(main) -> Dictionary:
 	# (ONE RUN, one_run.gd: the step of difficulty his floors past the last built go on from; with its switch off never written)
 	if main.OneRun.on() and int(main.endless) > 0:
 		run["steps"] = main.steps.duplicate()
+		# (at the bottom of the shaft, its boss not yet beaten: brought back into its landing: main.gd _ready)
+		if main.place == "final" and main.final_open:
+			run["atBottom"] = true
 	if main.risen_on != "":
 		run["risenOn"] = main.risen_on
 	# (THE QUESTS, ONE FLOOR EACH, quests_one_floor.gd: written only with its switch on)

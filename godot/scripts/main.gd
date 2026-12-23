@@ -1410,9 +1410,6 @@ func _ready() -> void:
 	# (ONE FLOOR IS ONE RUN: `--onefloor=1` or `=2`, its two endings, `=0` off: one_floor.gd)
 	if _arg("onefloor") != "":
 		OneFloor.ONE_FLOOR = int(_arg("onefloor"))
-	# (THE QUESTS, ONE FLOOR EACH: `--questsonefloor=1`: quests_one_floor.gd)
-	if _arg("questsonefloor") != "":
-		QuestsOneFloor.QUESTS_ONE_FLOOR = _arg("questsonefloor") == "1"
 	# (A FLOOR LAID NEW ON EACH VISIT: `--newfloor=1` or `=0`, the switch on or off for a run: new_floor.gd)
 	NewFloor.on = NEW_FLOOR if _arg("newfloor") == "" else _arg("newfloor") == "1"
 	# (THE CANYON WALLS ROUND, floors 6 to 10: `--canyonwalls=0` for a run without it: floor_map.gd ROUND_ROCK)
@@ -1811,6 +1808,11 @@ func _ready() -> void:
 			if not kept_floor.is_empty():
 				first = str(kept_floor["place"])
 				arrive = "start"
+			elif OneRun.on() and file["run"].get("atBottom", false) == true and final_open and endless > 0:
+				# (ONE RUN: closed at the bottom of the shaft, he comes back into its landing, its boss waiting as at first)
+				first = "final"
+				arrive = "start"
+				in_endless = true
 	if not tf.is_empty():
 		Save.restore_meta(self, tf["meta"])
 		if tf.get("run") is Dictionary:
@@ -2674,9 +2676,6 @@ func _build(where: String, arrive: String) -> void:
 		if _arg("chainsigns") == "1":
 			preload("res://scripts/chained_rare.gd").signs_now = true
 		# (THE SONGBIRD MADE PLAIN: `--songbirdsigns=1` for its pictures and the other checks with it on: act3/quest1620.gd)
-		# (THE RIFT: `--rift=1`: rift.gd RIFT, off; rift_play.gd)
-		if _arg("rift") == "1":
-			preload("res://scripts/rift.gd").RIFT = true
 		if _arg("songbirdsigns") == "1":
 			preload("res://scripts/act3/quest1620.gd").signs_now = true
 		look.back_layer = back
