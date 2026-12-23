@@ -1536,7 +1536,7 @@ func _ready() -> void:
 	# (BOSS INTROS, on since 22 Dec 2026, his yes to the Headsman's film: `--bossintros=0` sets it off for a run: boss_cine.gd BOSS_INTROS)
 	if _arg("bossintros") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS = _arg("bossintros") == "1"
-	# (the figures' pictures at a byte a dot, off: `--picturelists=1`: ink.gd PICTURE_LISTS)
+	# (the figures' pictures at a byte a dot, on: `--picturelists=0` the PNGs: ink.gd PICTURE_LISTS)
 	if _arg("picturelists") != "":
 		preload("res://scripts/ink.gd").PICTURE_LISTS = _arg("picturelists") == "1"
 	if _arg("inkwatch") == "1":

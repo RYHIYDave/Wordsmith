@@ -178,8 +178,18 @@ says. The packing does the same (17 sheets have such dots; 0 differ from Godot's
 
 **For whoever adds a figure:** go on writing PNGs. To show a figure's picture write `Ink.wear(sprite, tex)` and not `sprite.texture = tex`; drawn by
 hand, say `Ink.among(node, tex)` first; after giving its sprite a material, `Ink.dress(sprite, sprite.texture)`. The head of `scripts/ink.gd` says it in
-a line each. `--inkwatch=1` beside any check names every sprite that forgot; `--only=inksame` holds the screen against the PNGs. A figure that
-is one byte a dot by a way of its own (the salt worm, the Physician painted anew) is not touched by any of this and keeps its own.
+a line each. `--inkwatch=1` beside any check names every sprite that forgot; `--only=inksame` holds the screen against the PNGs.
+
+**How a figure that is one byte a dot from birth joins this road** (the bosses painted anew: `<figure>-N.png` in grey, its colours in `<figure>_ink.png`). It is
+already met: `baked_figure.gd` looks for `<figure>_ink.png` beside the figure (`Ink.list_beside`), tells each sheet of its list as it is taken in
+(`_own`, `Ink.told`), and from there `Ink.wear`, `dress`, `among`, `over`, `taught` and `image` treat it as any packed sheet; the packing tool leaves it
+alone. What the figure must do: call its list that and nothing else (the Cantor's is `cantor_anew_inks.png`: rename it), be made by `BakedFigure.new`,
+and be shown with `Ink.wear`. What can then go, all together and in the same commit (one left standing would look a colour up twice): the figure's own
+`ink()`, `flat()`, `coloured()` and the material half of its `dress()` (its other half, the height of his bar, stays) with the call in `monster.gd _show`; the
+`clips` lines in `hide_clip.gd apply`, for a taught shader cuts and looks up in one; the `listed` lines in `fx_figures.gd follow`; the `clips` lines in
+`fx_words7.gd _cut_show`. Pictures that no `BakedFigure` holds (an entrance's, a boss's effects, `*_fx_ink.png`) join by hand: `Ink.told(sheet, Ink.list_beside(path))`
+once, then `wear` or `among`. A figure whose colours are moved while it is shown (the salt worm) keeps its own way. Then `--only=inkfights`
+with his name must say 0 unread. Tried on a trial pair only (a bat made so by hand), not on any of the branches.
 
 ## The plan for step 2
 

@@ -471,6 +471,40 @@ func _gear() -> void:
 	await _wait(5)
 
 
+## A figure painted one byte a dot from birth, its list beside it, against the same figure as a PNG of colours: WS_INK_BORN="born png" (a trial:
+## both made by hand from one figure; the game has no such pair).
+func _born() -> void:
+	var w := OS.get_environment("WS_INK_BORN").split(" ")
+	await _wait(20)
+	Ink.PICTURE_LISTS = false
+	var info: Dictionary = M._monsters._info.duplicate()
+	info[w[0]] = info[w[1]]
+	var two := {true: BakedFigure.new(M._monsters._figures_dir, w[0], info), false: BakedFigure.new(M._monsters._figures_dir, w[1], info)}
+	Ink.PICTURE_LISTS = true
+	if not Ink.listed(two[true].sheets[0]) or Ink.listed(two[false].sheets[0]):
+		push_error("INKSAME: the two are not one with a list and one without")
+		wrong += 1
+	var s := Sprite2D.new()
+	s.centered = false
+	s.z_index = 100
+	s.position = h.position
+	h.get_parent().add_child(s)
+	Engine.time_scale = 0.0
+	var flat := preload("res://scripts/fx_figures.gd")
+	for list in ["idle", "attack", "die"]:
+		for look in ["plain", "white", "flat"]:
+			var on := func(p2: bool) -> void:
+				var f: Dictionary = two[p2].frame(1.0, 0.0, list, 2)
+				s.material = flat._flat_material() if look == "flat" else null
+				s.self_modulate = Color(2.4, 2.4, 2.4) if look == "white" else Color.WHITE
+				s.modulate = Color(0.4, 0.8, 1.0, 0.5) if look == "flat" else Color.WHITE
+				s.offset = f["offset"]
+				s.scale = Vector2.ONE * float(f["scale"])
+				Ink.wear(s, f["tex"])
+			await _same("%s, %s: its own list against its PNG" % [list, look], on)
+	s.queue_free()
+
+
 ## The class cards: the six heroes, standing, and warping away.
 func _cards() -> void:
 	var cc = M.cards_up("town")

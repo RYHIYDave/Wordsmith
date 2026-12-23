@@ -46,6 +46,9 @@ def figures():
         for f in sorted(glob.glob(os.path.join(ASSETS, d, "*.json"))):
             with open(f, encoding="utf-8") as h:
                 j = json.load(h)
+            if os.path.exists(f[:-5] + "_ink.png"):
+                # (painted one byte a dot, its list beside it: nothing to pack; ink.gd list_beside)
+                continue
             if not isinstance(j, dict) or "frames" not in j or not isinstance(j.get("sheets"), list):
                 continue
             names = ["%s/%s" % (d, n) for n in list(j["sheets"]) + [p["sheet"] for p in j.get("packs", [])] if n.endswith(".png")]

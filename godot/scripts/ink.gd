@@ -13,9 +13,9 @@
 ## A picture that is not packed goes through them all as if they were not there.
 extends RefCounted
 
-## PICTURE_LISTS: the packed sheets are used. OFF; `--picturelists=1` for a run (main.gd). (With it off a packed sheet is still used
-## where its PNG is not in the app.)
-static var PICTURE_LISTS := false
+## PICTURE_LISTS: the packed sheets are used, where there are any (a build machine makes them: tools/pack_pictures.py --build). ON; the PNGs with
+## `--picturelists=0` for a run (main.gd). (With it off a packed sheet is still used where its PNG is not in the app.)
+static var PICTURE_LISTS := true
 
 const FROM := "res://assets/"
 const TO := "res://assets/ink/"
@@ -93,6 +93,28 @@ class Loader extends ResourceFormatLoader:
 		var tex := ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_LA8 if each == 2 else Image.FORMAT_L8, dots))
 		tex.set_meta(&"ink_list", list_of(b.slice(36, 52).hex_encode(), b.slice(52, at)))
 		return tex
+
+
+# --- a figure whose own sheets are places in a list already (painted so: the bosses painted anew) ---
+
+## The list of colours a figure keeps in a picture beside its sheets (at most 256, one row), or null where it has none.
+static func list_beside(png: String) -> Texture2D:
+	if not ResourceLoader.exists(png):
+		return null
+	var img: Image = (load(png) as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	var cols := img.get_data()
+	return Loader.list_of(cols.hex_encode().md5_text(), cols)
+
+
+## Such a sheet told of its list.
+static func told(tex: Texture2D, list: Texture2D) -> Texture2D:
+	if tex != null and not tex.has_meta(&"ink_list"):
+		tex.set_meta(&"ink_list", list)
+		any = true
+	return tex
 
 
 ## The sheet a picture is cut from.
