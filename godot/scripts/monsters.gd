@@ -81,6 +81,8 @@ func decoy_for(m):
 ## (the game itself, main.gd: what of a floor's own a kind's rules reach for, the Masque's clock)
 var main = null
 var list: Array[Monster] = []
+## (HORDES, horde.gd: the floor's crowds; null with the switch off)
+var horde = null
 ## (shot mode: how many times each move was made)
 var used := {}
 var _defs := {}
@@ -370,6 +372,8 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 
 func _process(dt: float) -> void:
 	_run_later(dt)
+	if horde != null:
+		horde.tick(dt)
 	if Monster.CREST_FEW == 1 or Monster.CREST_FEW == 2:
 		_crests()
 	_fetch_lairs()
@@ -387,6 +391,10 @@ func _process(dt: float) -> void:
 	var dark = perils.look if perils != null else null
 	for m in list:
 		if is_instance_valid(m):
+			# (HORDES: one asleep out of his sight steps every sixth frame: it only waits, and hundreds of them cost more than any crowd)
+			if horde != null and m.state == "sleep" and horde.lets_lie(m):
+				standing.append(m)
+				continue
 			m.step(dt, hero)
 			standing.append(m)
 			# (what its picture gives off lights the floor round it: render.ts light, monsterLit)
@@ -1485,6 +1493,10 @@ func _fly(dt: float) -> void:
 ## Amalgamation: a boss is not jostled by the small fry about him, the other gives way the whole way; and a monster is held off
 ## the hero by four fifths of its own radius and his, so that the hero can be dragged to a maw 1.15 before a body 1.1 round.)
 func _part() -> void:
+	# (HORDES: the rabble keep apart by their own grid: horde.gd push)
+	var list: Array[Monster] = self.list
+	if horde != null and horde.n > 0:
+		list = list.filter(func(m: Monster) -> bool: return not m.rabble)
 	for i in list.size():
 		var a := list[i]
 		# (nor one up in the air or under the lip, floors 6 to 8's: it neither jostles nor is jostled, nor is held off the hero)

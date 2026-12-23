@@ -14,6 +14,10 @@ const AWAKE := 11.0
 const TELL := 30.0
 
 var falls := 0
+## (of them, before his boss was awake; and the lowest his life was before that)
+var falls_way := 0
+var low_way := 1.0
+var level_way := 0
 var flasks := 0
 var last_ev := -99.0
 var winds := {}
@@ -23,6 +27,8 @@ var _was := Vector2.INF
 var _held := 0.0
 var _side_t := 0.0
 var _turns := 0
+## (`--hand=careless`: he never gets out of a blow's way)
+var evades := true
 
 
 func _now() -> float:
@@ -34,12 +40,13 @@ func run(main, hero, d: String) -> void:
 	h = hero
 	dir = d
 	hurts = true
+	evades = M._arg("hand") != "careless"
 	var cls: String = M._arg("cls") if M._arg("cls") != "" else "warrior"
 	if M._touch != null:
 		M._touch.on = false
 	for fs in M._arg("floors").split(",", false):
 		var f := int(fs)
-		seed(7000 + f)
+		seed(7000 + f + 100 * int(M._arg("turn")))
 		M.set_class(cls, true)
 		var r: Dictionary = M.trial_run(cls, f)
 		if f == 1:
@@ -87,6 +94,8 @@ func run(main, hero, d: String) -> void:
 					c.visible = false
 		print("RUNTIME   .. down: at %s, going %s, paused %s, the way awake %s, here %s, he at %s, the way at %s" % [M.place, M._going, M.get_tree().paused, M._way.awake if M._way != null else "-", M._way.here() if M._way != null else "-", h.world, to])
 		falls = 0
+		falls_way = 0
+		low_way = 1.0
 		flasks = 0
 		last_ev = -99.0
 		winds = {}
@@ -97,9 +106,10 @@ func run(main, hero, d: String) -> void:
 		var dead := _boss_down()
 		var t1 := _now()
 		var home := false
+		var horde_told = M._monsters.horde.told() if M._monsters != null and M._monsters.horde != null else {}
 		if dead:
 			home = await _home()
-		print("RUNTIME " + JSON.stringify({"f": f, "cls": cls, "all_s": snappedf(_now() - t0, 0.1), "to_boss_dead_s": snappedf((over if over > 0.0 else t1) - on, 0.1), "boss": dead, "home": home, "met": met.size(), "slain": p["dead"], "on_floor": p["all"], "falls": falls, "flasks": flasks, "stalls": p["stalls"]}))
+		print("RUNTIME " + JSON.stringify({"f": f, "cls": cls, "all_s": snappedf(_now() - t0, 0.1), "to_boss_dead_s": snappedf((over if over > 0.0 else t1) - on, 0.1), "boss": dead, "home": home, "falls_way": falls_way, "low_way": snappedf(low_way, 0.01), "evades": evades, "horde": horde_told, "met": met.size(), "slain": p["dead"], "on_floor": p["all"], "falls": falls, "flasks": flasks, "stalls": p["stalls"]}))
 
 
 func _boss_off() -> float:
@@ -153,8 +163,16 @@ func _mid(_dt: float, t: float) -> bool:
 	for m in M._monsters.list:
 		if is_instance_valid(m) and not m.dead and m.state != "sleep" and m.world.distance_to(h.world) < AWAKE:
 			met[m.get_instance_id()] = true
+	var up := false
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.boss and (m.dead or m.state != "sleep"):
+			up = true
+	if not up:
+		low_way = minf(low_way, h.life / maxf(1.0, h.max_life))
 	if not h.alive:
 		falls += 1
+		if not up:
+			falls_way += 1
 		h.revive(4.0)
 		h.life = h.max_life * 0.5
 		M._fell_for = -1.0
@@ -177,7 +195,7 @@ func _mid(_dt: float, t: float) -> bool:
 	if h.life < h.max_life * 0.35 and M.loot.potions > 0:
 		M.loot.drink()
 		flasks += 1
-	if h.cls != "brawler" and t - last_ev > 4.0 and h.held <= 0.0:
+	if evades and h.cls != "brawler" and t - last_ev > 4.0 and h.held <= 0.0:
 		for m in M._monsters.list:
 			if not is_instance_valid(m):
 				continue

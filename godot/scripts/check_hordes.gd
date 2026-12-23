@@ -1,0 +1,207 @@
+## THE HORDE'S CHECKS (horde.gd): `--only=hordes --hordes=1 --shots=<dir>`, WS_HORDES="moves words still" which of them, WS_CLS the heroes
+## (all six), WS_FLOORS the floors ("2 9"). A line each, HORDES; the last, HORDES DONE, says how many were wrong.
+##   moves: each hero's tap, hold and swipe at a dozen of the rabble round him: how many fell, how many of his blows left one standing.
+##   words: every word and every meld, in front of and behind his tap and his hold: that they fall to it, and to what it leaves.
+##   still: he stands and does nothing in the thick of the floor's biggest crowd: how long he lives.
+extends RefCounted
+
+const SaveT := preload("res://scripts/save.gd")
+const Words := preload("res://scripts/words.gd")
+const CLS := ["warrior", "brawler", "mage", "ranger", "warlock", "tinkerer"]
+
+var M
+var h
+var wrong := 0
+
+
+func _env(k: String, d: String) -> String:
+	return OS.get_environment(k) if OS.has_environment(k) else d
+
+
+func ready_hero(cls: String, f: int) -> void:
+	M.set_class(cls, true)
+	var r: Dictionary = M.trial_run(cls, f)
+	r["front"] = [["fire"], [], []] if f <= 5 else [["fire"], ["power"], []]
+	r["asked"] = true
+	SaveT.restore_run(M, r)
+	M.loot.taught = true
+	h.walked = 1000.0
+	if M._touch != null:
+		M._touch.on = false
+
+
+func place(f: int) -> void:
+	M._build("floor%d" % f, "start")
+	M._arrived()
+	await M._wait(0.3)
+	M.loot.derive()
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+
+
+## The floor's packs put away, he in an open place, nothing else going on.
+func clearing(f: int) -> void:
+	await place(f)
+	var mgr = M._monsters
+	for m in mgr.list.duplicate():
+		if not m.boss:
+			mgr.take_off(m)
+	var best = null
+	for c in mgr.horde.crowds:
+		c["state"] = "done"
+		if best == null or mgr.horde._open(c["at"]) > mgr.horde._open(best["at"]):
+			best = c
+	h.world = best["at"]
+	h._place()
+	mgr.horde._figure(best["kind"])
+	await M._wait(0.6)
+
+
+func ring(n: int, lo := 1.0, hi := 2.4) -> Array:
+	var out: Array = []
+	var H = M._monsters.horde
+	var k := 0
+	while out.size() < n and k < 900:
+		k += 1
+		var p: Vector2 = h.world + Vector2.from_angle(k * 2.39996) * lerpf(lo, hi, randf())
+		if M._monsters.clear(p.x, p.y, 0.25):
+			out.append(H.one(H.FOLK[int(M.map.depth)], p, {}))
+	return out
+
+
+func wipe() -> void:
+	for m in M._monsters.list.duplicate():
+		if m.rabble:
+			M._monsters.take_off(m)
+	M._monsters.horde._fell.clear()
+	M._monsters.horde._resting.clear()
+
+
+func press(i: int, secs: float, them: Array) -> int:
+	var t := 0.0
+	var again := 0.0
+	while t < secs:
+		var near = null
+		for m in them:
+			if is_instance_valid(m) and not m.dead and (near == null or m.world.distance_to(h.world) < near.world.distance_to(h.world)):
+				near = m
+		if near == null:
+			break
+		h.life = h.max_life
+		var way: Vector2 = near.world - h.world
+		if way.length() > 0.05 and i != 2:
+			h._turn(way.normalized())
+		match i:
+			0: h.auto_attack = true
+			1: h.auto_whirl = true
+			2:
+				if again <= 0.0:
+					# (the Warrior's and the Mage's strike where they come down, the others' what they pass or leave)
+					h.auto_lunge = h.world + (way.normalized() if way.length() > 0.05 else h.face) * (1.3 if h.cls in ["warrior", "mage"] else 3.0)
+					again = 0.5
+		again -= 1.0 / 30.0
+		await M.get_tree().process_frame
+		t += 1.0 / 30.0
+	h.auto_whirl = false
+	h.auto_attack = false
+	return them.filter(func(m): return not is_instance_valid(m) or m.dead).size()
+
+
+func run(main, hero, _dir: String) -> void:
+	M = main
+	h = hero
+	seed(int(_env("WS_SEED", "11")))
+	var which := _env("WS_HORDES", "moves words still")
+	for cls in _env("WS_CLS", " ".join(CLS)).split(" ", false):
+		for fs in _env("WS_FLOORS", "2 9").split(" ", false):
+			var f := int(fs)
+			ready_hero(cls, f)
+			if which.contains("moves") or which.contains("swipe"):
+				await clearing(f)
+				h.unhurt = true
+				for i in ([2] if which.contains("swipe") else [0, 1, 2]):
+					var H = M._monsters.horde
+					H.seen["held"] = 0
+					H.seen["best"] = 0
+					var them := ring(14)
+					if i == 2 and cls == "brawler":
+						# (his swipe strikes with a globe lit: two punches first, at one that stands further off)
+						await press(0, 0.7, them)
+					var n: int = await press(i, 3.0, them)
+					await M._wait(0.4)
+					print("HORDES moves %-8s floor %d %-5s %2d of %d fell in 3 s, at most %d in one frame, %d blows left one standing (their life %d, his blow %s)" % [cls, f, ["tap", "hold", "swipe"][i], n, them.size(), H.seen["best"], H.seen["held"], them[0].max_life if is_instance_valid(them[0]) else 0, h.hit_span(i)])
+					if n < (1 if cls == "tinkerer" and i == 1 else 3):
+						wrong += 1
+						print("HORDES WRONG: %s's %s hardly reaches them" % [cls, ["tap", "hold"][i]])
+					wipe()
+					await M._wait(0.3)
+			if which.contains("words") and f == int(_env("WS_WORDS_FLOOR", "9")):
+				await words(cls, f)
+			if which.contains("still"):
+				await still(cls, f)
+	print("HORDES DONE: %d wrong" % wrong)
+
+
+func words(cls: String, f: int) -> void:
+	await clearing(f)
+	h.unhurt = true
+	var all: Array = []
+	all.append_array(Words.data()["ids"])
+	for k in Words.data()["words"]:
+		if not all.has(k):
+			all.append(k)
+	for k in JSON.parse_string(FileAccess.get_file_as_string("res://assets/words/melds52.json"))["order"]:
+		if not all.has(k):
+			all.append(k)
+	for k in JSON.parse_string(FileAccess.get_file_as_string("res://assets/words/class_melds.json"))["order"]:
+		if not all.has(k):
+			all.append(k)
+	var none: Array = []
+	var tried := 0
+	var L = h.loadout
+	for w in all:
+		for side in ["front", "behind"]:
+			for i in 2:
+				L.front[i] = [null, null, null]
+				L.behind[i] = [null, null, null]
+				(L.front if side == "front" else L.behind)[i] = [w, null, null]
+				L.refresh()
+				if L.r(i).is_empty():
+					continue
+				tried += 1
+				var them := ring(9)
+				var n: int = await press(i, 1.0, them)
+				if n == 0:
+					# (a move with a wait of its own: once more)
+					n = await press(i, 2.0, them)
+				if n == 0:
+					none.append("%s %s %s" % [w, side, ["tap", "hold"][i]])
+				wipe()
+				L.front[i] = [null, null, null]
+				L.behind[i] = [null, null, null]
+				L.refresh()
+	print("HORDES words %-8s floor %d: %d words and melds, %d ways tried; none fell to: %s" % [cls, f, all.size(), tried, none])
+	wrong += none.size()
+
+
+func still(cls: String, f: int) -> void:
+	await clearing(f)
+	h.unhurt = false
+	var H = M._monsters.horde
+	var size := 0
+	for c in H.crowds:
+		size = maxi(size, int(c["size"]))
+	ring(size, 2.0, 5.5)
+	var t := 0.0
+	while t < 32.0 and h.alive:
+		await M.get_tree().process_frame
+		t += 1.0 / 30.0
+	print("HORDES still %-8s floor %d: in a crowd of %d he stands %.1f s (%d blows begun; life %d, barrier %d)" % [cls, f, size, t, H.seen["blows"], h.max_life, h.max_barrier])
+	if t < 10.0:
+		wrong += 1
+		print("HORDES WRONG: %s falls in under ten seconds" % cls)
+	if not h.alive:
+		h.revive(4.0)
+		h.life = h.max_life
+	await M._wait(0.3)
+	wipe()

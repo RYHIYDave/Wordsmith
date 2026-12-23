@@ -71,6 +71,9 @@ static func of(main) -> Dictionary:
 			continue
 		foes.append([q[0], 1, snappedf(m.world.x, 0.01), snappedf(m.world.y, 0.01), snappedf(float(m.life) / maxf(1.0, float(m.max_life)), 0.001), 0 if m.state == "sleep" else 1])
 	k["foes"] = foes
+	# (HORDES: the crowds he has put down)
+	if main._monsters.horde != null:
+		k["hordes"] = main._monsters.horde.done()
 	if not boss_up and main._monsters.boss_fell:
 		k["fell"] = [main._monsters.boss_at.x, main._monsters.boss_at.y]
 	# (his boss's fight begun and not won: he is set back before it)
@@ -191,6 +194,8 @@ static func put_back(main, k: Dictionary) -> void:
 	var L = main.loot
 	if k.get("entry") is Dictionary and not (k["entry"] as Dictionary).is_empty():
 		main.entry = k["entry"]
+	if M.horde != null:
+		M.horde.put_down(k.get("hordes", []))
 	# --- the foes: each found by its kind and its post
 	var by := {}
 	for q in laid:
