@@ -358,3 +358,15 @@ Look at one before you begin: git fetch origin art/wsboss-anew; git show 6f2aa1a
 
 A WALK IS CALM (the owner, 15:22, of the Carrion Queen): "I don't like the walking animation, it's too much movement, really jerky in the wings." So: few things move, each of them larger and slower; what is
 folded stays folded and still; the head stands still between two steps; long steps from the hip. Look at eight pictures of one step side by side: if you cannot say at once which two things move, it is too much.
+
+## 16. A MOVE MUST BE ABLE TO HIT; AND THE ONE WHO SHOOTS FROM AFAR (23 Dec, evening)
+
+The owner, of the Chained One's hook as it is today: "I have never been hit by that chain ever in the entire time that I've been playing this game." And of his drawn post: what keeps one from simply standing outside the circle and shooting?
+
+- FOR EVERY BOSS, PER MOVE, a line in the report: how often used, how often it hit, for the middling hand and for the one who never dodges. A move that hits the middling hand less than once in eight, or the never-dodging one less than twice in
+  three, is a show and no move. Then change its SHAPE or its AIM, never its harm: a sweep in place of a point; aimed ahead of the way the hero runs; it closes the way out instead of striking where he stood; less time from its first sign to
+  the blow (0.5 to 0.8 s for the everyday one, 0.8 to 1.2 s for a great one).
+- NOTHING IS AIMED AT THE SPOT WHERE THE HERO STOOD more than 0.7 s before, unless it follows him or holds him there.
+- THE ONE WHO KEEPS HIS DISTANCE. For every boss there must be an answer to: what happens to a Ranger who stays six tiles off for five seconds? At least one move reaches him there, soon, and wants something from him (a swipe over it, a
+  pillar, a way in). Play it once with the Ranger and once with the Mage who do just that, and write down how often they were hit.
+- The numbers for how hard a boss is (section 10 and your order) stay as they are: more moves that hit, each a little less hard.
