@@ -10,6 +10,7 @@ const PLACES := {
 	"floor2": preload("res://scripts/yard_anew.gd"),
 	"floor3": preload("res://scripts/iron_anew.gd"),
 	"floor4": preload("res://scripts/chapel_anew.gd"),
+	"floor5": preload("res://scripts/lair_anew.gd"),
 }
 
 

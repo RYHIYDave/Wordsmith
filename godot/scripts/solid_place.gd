@@ -91,7 +91,7 @@ var _floor_tex: Texture2D
 var _shades := {}
 var _lit := {}
 var _flames: Array = []
-var _flame_tex: Array = []
+var _flame_at := Vector2i.ZERO # where on the sheet the flames' eight pictures lie, side by side
 var _motes := {}
 var _blocks := {}      # Vector2i -> {rect, at, node, asked}
 var _ready_blocks: Array = []
@@ -179,6 +179,7 @@ void fragment() {
 	COLOR = vec4(c, 1.0);
 }
 """
+## (red 0 on a piece: it is coloured by the tones' third row, the live things' own colours: flames, and what a place adds)
 ## (a window: where, x and y; the depth of what is to be seen; its half width, half height, how far open)
 const STANDS := """
 shader_type canvas_item;
@@ -188,8 +189,9 @@ uniform vec4 win[6];
 uniform vec4 wide[6];
 varying vec2 at;
 varying flat float deep;
+varying flat int live;
 //CLOUDED
-void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; deep = MODEL_MATRIX[3].y; }
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; deep = MODEL_MATRIX[3].y; live = COLOR.r < 0.5 ? 1 : 0; }
 void fragment() {
 	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
 	if (n == 0) discard;
@@ -200,7 +202,7 @@ void fragment() {
 			a = min(a, 1.0 - wide[i].z * (1.0 - wide[i].w) * (1.0 - smoothstep(0.55, 1.0, q)));
 		}
 	}
-	COLOR = vec4(texelFetch(tones, ivec2(n, ROW), 0).rgb, a);
+	COLOR = vec4(texelFetch(tones, ivec2(n, ROWS), 0).rgb, a);
 }
 """
 ## A deep's picture laid end to end, held to its own dots.
@@ -288,7 +290,7 @@ func _mat(code: String) -> ShaderMaterial:
 	var clouds := open_sky and (code == STANDS or code == NUMBERS or code == CAST)
 	if open_sky and code == NUMBERS:
 		code = NUMBERS_OPEN
-	m.shader.code = code.replace("//CLOUDED", CLOUDED if clouds else "").replace("ROW", "under(at) ? 1 : 0" if clouds else "0").replace("DIM", "under(at) ? 0.3 : 1.0" if clouds else "1.0")
+	m.shader.code = code.replace("//CLOUDED", CLOUDED if clouds else "").replace("ROWS", "live > 0 ? 2 : (under(at) ? 1 : 0)" if clouds else "live > 0 ? 2 : 0").replace("DIM", "under(at) ? 0.3 : 1.0" if clouds else "1.0")
 	if not code.contains("uniform vec3 shade"):
 		m.set_shader_parameter("tones", _tones)
 	if clouds:
@@ -316,7 +318,9 @@ func look_data() -> Dictionary:
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	var sh: Array = _open(dir + "shared.solid")
 	open_sky = sh[0].has("sky") and not bare
-	_tones = _colours([sh[0]["day" if by_day else "night"]] + ([sh[0]["cloud_day" if by_day else "cloud"]] if open_sky else []))
+	# (three rows: its colours; under an open sky, a cloud's shade; the live things' own)
+	var first: Array = sh[0]["day" if by_day else "night"]
+	_tones = _colours([first, sh[0]["cloud_day" if by_day else "cloud"] if open_sky else first, [[0, 0, 0]] + LIVE.map(func(c): return [c.r8, c.g8, c.b8])])
 	_path = dir + laying + ".solid"
 	var own: Array = _open(_path)
 	head = own[0]
@@ -345,7 +349,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	place.add_child(_air)
 	for b in head["blocks"]:
 		_blocks[Vector2i(int(b[0] / BLOCK), int(b[1] / BLOCK))] = {"at": [b[2], b[3]], "node": null, "asked": false}
-	_sheet = ImageTexture.create_from_image(_sheet_with(_numbers(_path, _base, head["sheet"]["at"])))
+	_sheet = ImageTexture.create_from_image(_with_live(_sheet_with(_numbers(_path, _base, head["sheet"]["at"]))))
 	_floor = _numbers(_path, _base, head["floor"]["at"])
 	_floor_tex = ImageTexture.create_from_image(_floor)
 	for p in head["pieces"]:
@@ -543,6 +547,19 @@ func _block_in(k: Vector2i, i: Image) -> void:
 	s.material = _ground_mat
 	_under.add_child(s)
 	_blocks[k]["node"] = s
+	_most = maxi(_most, _under.get_child_count())
+
+
+## What this place holds in the picture memory at the most, told in megabytes (a byte a dot): for the checks.
+func held() -> String:
+	var ground := _most * BLOCK * BLOCK / 1048576.0
+	var sheet := _sheet.get_width() * _sheet.get_height() / 1048576.0
+	var light := _floor.get_width() * _floor.get_height() / 1048576.0
+	var deeps := 0.0
+	for n in _deep[0].get_parent().get_children():
+		if n is Polygon2D and n.texture != null and n.texture.get_width() == 1536:
+			deeps += 1536 * 768 / 1048576.0
+	return "%.1f MB held (ground %d blocks %.1f, what stands %.1f, the light %.1f, the deep %.1f)" % [ground + sheet + light + deeps, _most, ground, sheet, light, deeps]
 
 
 # --- what the look is told ---
@@ -790,7 +807,7 @@ func _process(dt: float) -> void:
 		var on: bool = absf(f[0].x - mid.x) < 760.0 and absf(f[0].y - mid.y) < 420.0
 		f[1].visible = on
 		if on:
-			f[1].texture = _flame_tex[(n + int(f[2])) % _flame_tex.size()]
+			f[1].region_rect.position.x = _flame_at.x + 21 * ((n + int(f[2])) % 8)
 	_step_stair(dt)
 	if _dais != null:
 		if _dais_warp >= 0.0:
@@ -804,13 +821,16 @@ func _process(dt: float) -> void:
 ## (what he throws his shadow with: his picture's sort is told by the material it is drawn with)
 func _cast_mat(spr: Sprite2D, water: bool) -> ShaderMaterial:
 	var pal = null
-	if spr.material is ShaderMaterial and spr.material.shader.code.contains("uniform sampler2D pal"):
-		pal = spr.material.get_shader_parameter("pal")
+	if spr.material is ShaderMaterial:
+		# (the list its numbers are looked up in: `pal`, or the Fleshmancer's `ink`)
+		for list in ["pal", "ink"]:
+			if spr.material.shader.code.contains("uniform sampler2D " + list):
+				pal = spr.material.get_shader_parameter(list)
 	return _cast_of(1 if pal != null else 0, pal, water)
 
 
 func _cast_of(sort: int, pal, water: bool) -> ShaderMaterial:
-	var key := "%d%s" % [sort, "w" if water else ""]
+	var key := "%d_%d%s" % [sort, pal.get_instance_id() if pal != null else 0, "w" if water else ""]
 	if not _cast_mats.has(key):
 		var m := _mat(CAST)
 		m.set_shader_parameter("ground", _floor_tex)
@@ -994,29 +1014,46 @@ func _windows(dt: float) -> void:
 
 # --- what burns, and what floats in the light ---
 
-const FIRE := [Color("#b03a20"), Color("#f6882e"), Color("#ffd67a"), Color("#fffce8")]
+## (the live things' own colours, the tones' second row: the flames' four first; what a place adds after them)
+const LIVE := [Color("#b03a20"), Color("#f6882e"), Color("#ffd67a"), Color("#fffce8"), Color("#1c1626"), Color("#5a4a4c"), Color("#f0a040"), Color("#ffd070"), Color("#fff4cc"), Color("#ffffff")]
 
 
-## A flame of torn tongues: eight pictures, made once.
-func _make_flames() -> void:
+## The sheet with the live things' pictures under its last row, so that they are drawn in one go with what stands about them.
+func _with_live(sheet: Image) -> Image:
+	var out := Image.create(sheet.get_width(), mini(4096, sheet.get_height() + 34), false, Image.FORMAT_R8)
+	out.blit_rect(sheet, Rect2i(Vector2i.ZERO, sheet.get_size()), Vector2i.ZERO)
+	_flame_at = Vector2i(0, out.get_height() - 33)
+	_live(out, _flame_at)
+	return out
+
+
+## A flame of torn tongues: eight pictures, made once, laid on the sheet at `at` side by side.
+func _live(sheet: Image, at: Vector2i) -> void:
 	for n in 8:
-		var i := Image.create(20, 32, false, Image.FORMAT_RGBA8)
+		var i := Image.create(20, 32, false, Image.FORMAT_R8)
 		for c in 4:
 			var wide: int = [8, 6, 4, 2][c]
 			var high: float = [27.0, 19.0, 12.0, 6.0][c]
 			for x in range(-wide, wide, 2):
 				var h := roundf(high * (1.0 - absf(x + 1) / (wide + 1.0)) * (0.55 + 0.75 * _rand(x + 40, n)) / 2.0) * 2.0 + 2.0
 				var lean := int(roundf(_rand(n, 3) * 2.0 - 1.0 + wind * (0.35 + 0.65 * _rand(n, 5)))) * 2
-				i.fill_rect(Rect2i(10 + x, 30 - int(h * 0.55), 2, int(h * 0.55) + 2), FIRE[c])
-				i.fill_rect(Rect2i(10 + x + lean, 30 - int(h), 2, int(h * 0.5)), FIRE[c])
+				i.fill_rect(Rect2i(10 + x, 30 - int(h * 0.55), 2, int(h * 0.55) + 2), Color8(c + 1, 0, 0))
+				i.fill_rect(Rect2i(10 + x + lean, 30 - int(h), 2, int(h * 0.5)), Color8(c + 1, 0, 0))
 				if absf(lean) > 2:
-					i.fill_rect(Rect2i(10 + x + lean / 2, 30 - int(h * 0.72), 2, int(h * 0.3)), FIRE[c])
-		_flame_tex.append(ImageTexture.create_from_image(i))
+					i.fill_rect(Rect2i(10 + x + lean / 2, 30 - int(h * 0.72), 2, int(h * 0.3)), Color8(c + 1, 0, 0))
+		sheet.blit_rect(i, Rect2i(0, 0, 20, 32), at + Vector2i(21 * n, 0))
+
+
+func _make_flames() -> void:
 	for l in head["lamps"]:
 		var at := Iso.to_screen(l[0], l[1]) - Vector2(0, float(l[2]) * ZPX)
 		var s := Sprite2D.new()
 		s.centered = false
-		s.texture = _flame_tex[0]
+		s.texture = _sheet
+		s.material = _stand_mat
+		s.self_modulate = Color(0, 1, 1)
+		s.region_enabled = true
+		s.region_rect = Rect2(_flame_at, Vector2(20, 32))
 		s.scale = Vector2.ONE * (1.0 if float(l[3]) > 0.8 else 0.5)
 		s.position = Vector2(0, (float(l[0]) + float(l[1]) + 0.3) * Iso.HH)
 		s.offset = ((at - s.position - Vector2(10, 28) * s.scale) / s.scale).round()

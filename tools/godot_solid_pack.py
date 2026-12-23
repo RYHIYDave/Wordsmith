@@ -9,7 +9,7 @@ from PIL import Image
 
 tmp, name, out, layings = sys.argv[1:5]
 widest = int(sys.argv[5]) if len(sys.argv) > 5 else 4096
-HIGHEST = 4040  # (a place may lay some rows more under it: solid_place.gd _sheet_with)
+HIGHEST = 4000  # (a place may lay some rows more under it: solid_place.gd _sheet_with)
 import os
 H = [json.load(open(f'{tmp}/{name}_{k}.json' if os.path.exists(f'{tmp}/{name}_{k}.json') else f'{tmp}/film_{k}.json')) for k in range(4)]
 blob = bytearray()

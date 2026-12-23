@@ -92,7 +92,7 @@ void fragment() {
 		n = turned(n, vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5, z);
 	}"""))
 	_stand_mat = _mat(STANDS.replace("varying vec2 at;", TURNING + "varying vec2 at;").replace("	float a = 1.0;", """	float z = clamp((deep - at.y) / 39.2, 0.0, 4.6);
-	n = turned(n, vec2(at.x / 32.0 + deep / 16.0, deep / 16.0 - at.x / 32.0) * 0.5, z);
+	if (live < 1) n = turned(n, vec2(at.x / 32.0 + deep / 16.0, deep / 16.0 - at.x / 32.0) * 0.5, z);
 	float a = 1.0;"""))
 
 

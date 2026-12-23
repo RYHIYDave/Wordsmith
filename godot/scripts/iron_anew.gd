@@ -59,7 +59,7 @@ vec3 tone(int n, vec2 w) {
 
 func _mat(code: String) -> ShaderMaterial:
 	if code == NUMBERS or code == STANDS:
-		code = code.replace("texelFetch(tones, ivec2(n, 0), 0).rgb", "tone(n, at)").replace("texelFetch(tones, ivec2(n, ROW), 0).rgb", "tone(n, at)")
+		code = code.replace("texelFetch(tones, ivec2(n, 0), 0).rgb", "tone(n, at)").replace("texelFetch(tones, ivec2(n, ROWS), 0).rgb", "(live > 0 ? texelFetch(tones, ivec2(n, 2), 0).rgb : tone(n, at))")
 		if not code.contains("varying vec2 at;"):
 			code = code.replace("void fragment()", "varying vec2 at;\nvoid vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }\nvoid fragment()")
 		code = code.replace("void vertex()", LOOKUP + "void vertex()")
@@ -80,10 +80,12 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	var sh: Dictionary = _open(dir + "shared.solid")[0]
 	_rows = sh["rows"]
 	_night = sh["night"].map(func(c): return Color8(int(c[0]), int(c[1]), int(c[2])))
-	_table = Image.create(256, 2, false, Image.FORMAT_RGB8)
+	_table = Image.create(256, 3, false, Image.FORMAT_RGB8)
 	for i in _night.size():
 		_table.set_pixel(i, 0, _night[i])
 		_table.set_pixel(i, 1, _night[i])
+	for i in LIVE.size():
+		_table.set_pixel(i + 1, 2, LIVE[i])
 	# (a candle's flame is drawn with the sparks, not as a piece of its own: that spares two draw calls each)
 	for f in _flames.duplicate():
 		if f[1].scale.x < 1.0:
@@ -259,7 +261,7 @@ func _process(dt: float) -> void:
 		_way.queue_redraw()
 		_column.queue_redraw()
 	_go_out(dt)
-	_live(dt)
+	_alive(dt)
 	_deep_live()
 	if _wall_of_fire != null:
 		_wall_of_fire.visible = main != null and main.furnace != null and dead < 1.0 and Iso.to_screen(_gate_at.x, _gate_at.y).distance_squared_to(_mid()) < 1.0e6
@@ -338,7 +340,7 @@ const NEAR_CELL := 5.0
 
 ## Who is held behind the bars draws back into the dark as he comes by, and comes to the bars again when he has gone; the winches' wheels turn, a
 ## cog at a time, stop, and turn again; the cages sway.
-func _live(dt: float) -> void:
+func _alive(dt: float) -> void:
 	for a in _alive:
 		if absf(a[2].x - hero.world.x) + absf(a[2].y - hero.world.y) > 40.0:
 			continue
