@@ -119,7 +119,8 @@ func wholly(dir: String) -> void:
 	await M._wait(0.6)
 	var want := Anew.DIR if on else "res://assets/heroes/"
 	say(h.art.sheets[0].resource_path.begins_with(want), "in the dungeon: " + h.art.sheets[0].resource_path)
-	for f in ["golem.json", "golem_wheel.json", "tinkerer_fx.json"]:
+	# (golem.json, her tune and the look with legs that is no longer shown, is always read from today's place: heroes/tinkerer.gd)
+	for f in ["golem_wheel.json", "tinkerer_fx.json"]:
 		say(FileAccess.file_exists(Anew.file(f)) or ResourceLoader.exists(Anew.file(f)), "her %s: %s" % [f, Anew.file(f)])
 	var tag := "new" if on else "today"
 	await M._snap("%s/wholly_%s.png" % [dir, tag])
@@ -192,7 +193,18 @@ func _to_crowd() -> bool:
 	var c := Vector2.ZERO
 	for o in best:
 		c += o.world / best.size()
-	h.world = M._free_near(c + Iso.screen_dir_to_world(Vector2(-1, -0.6)).normalized() * 5.0)
+	# (on open ground some way off, nothing of the floor's within two tiles: she is to be seen)
+	var at: Vector2 = M._free_near(c + Iso.screen_dir_to_world(Vector2(-1, -0.6)).normalized() * 5.0)
+	for k in 72:
+		var p: Vector2 = c + Iso.screen_dir_to_world(Vector2.UP.rotated((k % 12 - 6) * PI / 6.0)).normalized() * (5.0 + 0.6 * (k / 12))
+		var open := true
+		for d in [Vector2.ZERO, Vector2(2, 0), Vector2(-2, 0), Vector2(0, 2), Vector2(0, -2), Vector2(1, 1), Vector2(-1, -1)]:
+			if not M.map.walkable(floori(p.x + d.x), floori(p.y + d.y)):
+				open = false
+		if open and not M._monsters.map.props.any(func(pr): return p.distance_to(Vector2(float(pr["x"]), float(pr["y"]))) < 2.4):
+			at = p
+			break
+	h.world = at
 	h._place()
 	h.face = (c - h.world).normalized()
 	return true
@@ -211,6 +223,10 @@ func _fight(secs: float, boss: bool) -> void:
 		turn -= dt
 		stay -= dt
 		h.life = h.max_life
+		for o in M._monsters.list:
+			if is_instance_valid(o) and not o.boss:
+				o.life = minf(o.life, 16.0)
+				o.speed = minf(o.speed, 1.1)
 		var foe = _foe(boss)
 		if foe == null or (not boss and foe.world.distance_to(h.world) > 11.0):
 			h.auto_dir = Vector2.ZERO
@@ -223,9 +239,9 @@ func _fight(secs: float, boss: bool) -> void:
 		var near: float = to.length()
 		var scr: Vector2 = Iso.to_screen(to.x, to.y).normalized()
 		if turn <= 0.0:
-			turn = 1.0
+			turn = 0.8
 			side = -side
-			way = (-scr * 0.9 + scr.orthogonal() * side * 0.45).normalized() if near < 3.5 else (scr.orthogonal() * side if fmod(t, 4.0) < 2.0 else (scr if near > 6.0 else Vector2.ZERO))
+			way = (-scr * 0.9 + scr.orthogonal() * side * 0.45).normalized() if near < 4.8 else (scr.orthogonal() * side if fmod(t, 4.0) < 2.0 else (scr if near > 7.0 else Vector2.ZERO))
 			var ahead: Vector2 = h.world + Iso.screen_dir_to_world(way).normalized() * 1.5
 			if way != Vector2.ZERO and not M.map.walkable(floori(ahead.x), floori(ahead.y)):
 				way = -way

@@ -17,6 +17,6 @@ static func group(g: String) -> String:
 	return "cards-tinkerer" if g == "cards" else g
 
 
-## A file of her Golem's or her machines' (`golem.json`, `golem_wheel-0.png`, `tinkerer_fx.json`), where it is read from.
+## A file of her Golem's or her machines' (`golem_wheel.json`, `golem_wheel-0.png`, `tinkerer_fx.json`), where it is read from.
 static func file(f: String) -> String:
 	return (DIR if ON else "res://assets/heroes") + "/" + f

@@ -15,7 +15,8 @@ import { TINK_RATE, makeTinkererArt, makeTinkererCardArt } from '../src/art/tink
 import { WRENCH_SKIN_OF } from '../src/art/wrench_skins';
 import { paintWithoutCanvas, paintingOf } from '../tests/helpers';
 import { gameSwitches } from './godot_switches';
-import { pngRGBA } from './mage_up_sheet';
+// @ts-ignore - plain JavaScript
+import { encodePng } from './png.mjs';
 
 type Frame = { w: number; h: number; d: Uint8Array; part: string };
 /** One side's pictures, and where each stands: list, picture, which. */
@@ -69,15 +70,15 @@ if (what !== 'join') {
     });
     for (let i = 0; i < side.at.length; i += 3) lists.push([v, side.at[i], side.at[i + 1], own[side.at[i + 2]]]);
   }
-  // (laid row by row, the tallest first, so that little of a sheet is empty)
-  const frames: number[][] = [], order = all.map((_, i) => i).sort((a, b) => all[b].h - all[a].h || all[b].w - all[a].w);
+  // (laid row by row, the tallest first by eights, so that little of a sheet is empty, and in their own order within that: neighbours look alike and pack well)
+  const frames: number[][] = [], order = all.map((_, i) => i).sort((a, b) => (all[b].h >> 3) - (all[a].h >> 3) || a - b);
   const sheets: string[] = [];
   let px = new Px(SIZE, SIZE), x = 0, y = 0, row = 0, bytes = 0, dots = 0;
   for (const f of readdirSync(`${root}heroes_anew`)) if (new RegExp(`^${name}-\\d+\\.png$`).test(f)) rmSync(`${root}heroes_anew/${f}`);
   const close = (): void => {
     const out = new Px(SIZE, y + row);
     out.d.set(px.d.subarray(0, SIZE * (y + row) * 4));
-    const png = pngRGBA(out);
+    const png = encodePng(out.w, out.h, Buffer.from(out.d.buffer, 0, out.w * out.h * 4)) as Uint8Array;
     writeFileSync(`${root}heroes_anew/${name}-${sheets.length}.png`, png);
     sheets.push(`${name}-${sheets.length}.png`);
     bytes += png.length;
