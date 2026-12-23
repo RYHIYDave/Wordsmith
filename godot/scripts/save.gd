@@ -153,6 +153,10 @@ static func run_of(main) -> Dictionary:
 		run["talents"] = h.talents.duplicate()
 	if not h.picks.is_empty():
 		run["picks"] = h.picks.duplicate()
+	# (A TREE CHANGED BY A SWITCH: which are on, so that a talent gone since gives its point back; nothing while they are off: tree_change.gd)
+	var trees: Array = preload("res://scripts/tree_change.gd").marks(h.cls)
+	if not trees.is_empty():
+		run["trees"] = trees
 	# (THE BRAWLER'S COMBOS: his save mended once, heroes/brawler5.gd mend_save)
 	if h.cls == "brawler" and preload("res://scripts/heroes/brawler5.gd").on():
 		run["b5Mended"] = true
@@ -337,6 +341,11 @@ static func read() -> Dictionary:
 			for c in d[HEROES]:
 				if d[HEROES][c] is Dictionary and str(c) != in_play:
 					others[str(c)] = d[HEROES][c]
+		# (THE DEMON's save with his switch off, heroes/demon.gd: there is no such hero. Kept among the others, not opened: opened, he came
+		# back a Warrior, and the next write went over the real Warrior's own save)
+		if d.get("run") is Dictionary and str(d["run"].get("cls", "")) == "demon" and not load("res://scripts/heroes/demon.gd").on():
+			others["demon"] = d["run"]
+			d["run"] = null
 		return d
 	others = {}
 	return {}

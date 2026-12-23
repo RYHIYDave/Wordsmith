@@ -26,6 +26,9 @@ extends "res://scripts/heroes/kit.gd"
 const SHOT_WAIT := 0.5
 ## (THE TINKERER'S BUILDS, heroes/tinkerer_builds.gd: her vials her bombs; off, as she was)
 const TB := preload("res://scripts/heroes/tinkerer_builds.gd")
+## (HER TURRETS FROM HER FIRST LEVEL, heroes/tinkerer_turrets.gd: off, as she was)
+const TK := preload("res://scripts/heroes/tinkerer_turrets.gd")
+var _con_tune := {}
 
 ## (assets/heroes/golem.json: tools/godot_tinkerer.ts, her tune and its rocket jump's frames, as the game has them)
 ## THE BIG ONE NOW AND THEN (his pick, 26 Nov 2026, “Fix the balance (Recommended)”, after the speed and tank test found her
@@ -70,9 +73,11 @@ func _T() -> Dictionary:
 ## (game.ts brewVial) What her tree puts in a vial leaving her hand: The Big One, every fifth a big one; Mad Mixture, a brew.
 func _brew(v: Dictionary) -> void:
 	# (UNIQUE ITEMS: the Sticky Wrench, her vials stick to what they hit and burst a moment later, twice as wide)
-	if h.uniques != null and h.uniques.wears("stickywrench") and not v.get("bomb", false):
+	if h.uniques != null and h.uniques.wears("stickywrench") and (not v.get("bomb", false) or TK.TINK_TURRETS):
 		v["sticky"] = true
-	if h.has("thebigone"):
+		if TK.TINK_TURRETS:
+			v.erase("fuse")
+	if h.has("thebigone") and not TK.TINK_TURRETS:
 		vials_thrown += 1
 		if _big_now(int(_T()["bigOne"]["every"])):
 			v["big"] = true
@@ -93,6 +98,11 @@ func _big_now(every: int) -> bool:
 	return false
 
 
+## (HER TURRETS' NEW TALENTS: Totem, Assembly Line, Crossfire, Saddle Guns, On the March: heroes/tinkerer_rigs.gd)
+const Rigs := preload("res://scripts/heroes/tinkerer_rigs.gd")
+var rigs
+
+
 func _init(hero) -> void:
 	super(hero, "tinkerer")
 	G = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/golem.json"))
@@ -100,6 +110,8 @@ func _init(hero) -> void:
 	GT = TT["golem"]
 	RK = G["rocket"]
 	TB.words(Words.data()["skills"])
+	TK.words(Words.data()["skills"])
+	rigs = Rigs.new(self)
 
 
 func step(dt: float, way: Vector2, hooked: bool) -> bool:
@@ -254,6 +266,9 @@ func _fence() -> void:
 	var C := _C()
 	var F: Dictionary = TB.FENCE
 	var up: Array = contraptions.filter(func(q): return float(q["broke"]) < 0.0 and float(q["t"]) >= float(C["set"]))
+	if TK.TINK_TURRETS:
+		# (a totem is one post of the fence, and so is a Golem with turrets on him)
+		up = up.filter(func(q): return Rigs.grounded(q) or (q.has("ride") and int(q["seat"]) == 0))
 	if up.size() < 2 or h.monsters == null:
 		return
 	var struck: Array = []
@@ -273,7 +288,7 @@ func _fence() -> void:
 				var q: Vector2 = Geometry2D.get_closest_point_to_segment(m.world, p0, p1)
 				if q.distance_to(m.world) <= float(F["near"]) + m.r:
 					struck.append(m)
-					h.hit_monster(m, i, float(up[a]["frac"]) * float(C["boltShare"]) * float(F["share"]), struck.size() > 3)
+					h.hit_monster(m, i, float(up[a]["frac"]) * float(C["boltShare"]) * (float(TK.FENCE) if TK.TINK_TURRETS else float(F["share"])), struck.size() > 3)
 	if lashed:
 		_sfx("zap", 0.25)
 
@@ -346,7 +361,7 @@ func _vial_bursts(v: Dictionary) -> void:
 		rad *= float(T["bigOne"]["wide"])
 	var at := Vector2(v["x1"], v["y1"])
 	_say({"t": "vialBurst", "x": at.x, "y": at.y, "r": rad, "little": little, "big": big, "brew": brew, "bomb": v.get("bomb", false) or TB.on,
-		"k": float(TB.BLAST["little"] if little else (TB.BLAST["big"] if big else TB.BLAST["plain"])) if TB.on else 1.0})
+		"k": TK.LITTLE * (0.7 if little else 1.0) * (float(h.uniques.ut["sticky"]["wide"]) if v.get("sticky", false) else 1.0) if TK.TINK_TURRETS else float(TB.BLAST["little"] if little else (TB.BLAST["big"] if big else TB.BLAST["plain"])) if TB.on else 1.0})
 	_sfx("explode" if TB.on else "shatter", (0.15 if little else 0.3) if TB.on else (0.2 if little else 0.35))
 	if big:
 		_shake(4.0)
@@ -358,7 +373,7 @@ func _vial_bursts(v: Dictionary) -> void:
 			if is_instance_valid(m) and not m.dead and not h.monsters.shut_in(m) and m.world.distance_to(at) <= rad + m.r:
 				caught.append(m)
 	# (ALCHEMY: what it kills drops gold)
-	brewing = true
+	brewing = not TK.TINK_TURRETS
 	# (TWIN: the how-manyth vial of its use, as hard as the melds of Twin make it: melds52_rules.gd blow)
 	var bk: float = h.m52.blow(i, int(v.get("n", 0))) if h.m52 != null else 1.0
 	h._blast(i, at, rad, float(v["frac"]) * bk, "vial", bool(v["wake"]), linear_to_db(0.8))
@@ -378,7 +393,7 @@ func _vial_bursts(v: Dictionary) -> void:
 		tars.append({"x": at.x, "y": at.y, "r": tr, "t": 0.0})
 		_say({"t": "tar", "x": at.x, "y": at.y, "r": tr, "secs": T["tar"]["secs"]})
 	# (GROWTH SERUM: bursting by her Golem, it makes it grow)
-	if h.has("growthserum"):
+	if h.has("growthserum") and not TK.TINK_TURRETS:
 		for g in _up():
 			if Vector2(g["x"], g["y"]).distance_to(at) <= rad + golem_body(g) + float(T["growth"]["near"]):
 				_grow(g)
@@ -430,7 +445,7 @@ func tar_k(m) -> float:
 		return 1.0
 	for p in tars:
 		if m.world.distance_to(Vector2(p["x"], p["y"])) <= float(p["r"]) + m.r * 0.5:
-			return float(_T()["tar"]["crawl"])
+			return float(p.get("crawl", _T()["tar"]["crawl"]))
 	return 1.0
 
 
@@ -512,11 +527,14 @@ func _move_step(dt: float) -> void:
 					continue
 				_pounds(int(g["skill"]), Vector2(g["x"], g["y"]), float(h.loadout.r(int(g["skill"]))["count_dmg"]) * float(h.uniques.ut["tow"]["share"]), 0, false, g)
 		# (DEFENCE IN EVERY TREE: Smoke Screen, smoke where she lands, and in it one blow in two misses her: hero.gd dodge_floor)
-		if Talents.DEFENCE_TALENTS and h.has("smokescreen") and h.wakes != null:
+		if Talents.DEFENCE_TALENTS and h.has("smokescreen") and h.wakes != null and not TK.TINK_TURRETS:
 			var SS: Dictionary = Talents.def("smokescreen")
 			h.wakes.add_patch(-1, "smoke", h.world, float(SS["r"]), float(SS["secs"]), 0.0, "phys")
 		# (her tree's BOMBS AWAY: a second bomb goes off where she lands)
-		if h.has("bombsaway"):
+		if h.has("bombsaway") and TK.TINK_TURRETS:
+			# (HER TURRETS: Drop In, a turret where she lands)
+			drop_turret(h.world + h.face * 0.7 if _open(h.world + h.face * 0.7) else h.world)
+		elif h.has("bombsaway"):
 			var B: Dictionary = _T()["bombsAway"]
 			var r2: Dictionary = h.loadout.r(2)
 			var rad: float = float(_def(2)["radius"]) * float(r2["size"]) * float(B["size"])
@@ -575,7 +593,7 @@ func _golem_idle(g: Dictionary) -> void:
 
 ## (game.ts golemFrac) What a Golem's hits come to: her tap and hold's hit, as its blows share it.
 func _golem_frac(g: Dictionary) -> float:
-	return float(h.loadout.r(int(g["skill"]))["count_dmg"])
+	return float(h.loadout.r(int(g["skill"]))["count_dmg"]) * (float(TK.GOLEM) if TK.TINK_TURRETS else 1.0)
 
 
 func _turn_golem(g: Dictionary, to: Vector2) -> void:
@@ -589,6 +607,9 @@ func _turn_golem(g: Dictionary, to: Vector2) -> void:
 ## and charges its big shot at where she points, firing as she lets go (one charging or firing already goes on with it: a held
 ## button asks again and again). Twin, a second shot after the first.
 func _whistle(i: int, to: Vector2, frac: float, count: int) -> void:
+	if TK.TINK_TURRETS:
+		_plant(i, to, frac)
+		return
 	var up := _up()
 	# (all she may have out: one; two with her tree's MARK II, the second at her other side)
 	if up.size() < golems_most():
@@ -633,6 +654,158 @@ func _whistle(i: int, to: Vector2, frac: float, count: int) -> void:
 		_say({"t": "golemCharge", "x": g["x"], "y": g["y"]})
 	_sfx("slam", 0.4)
 	_overdrive()
+
+
+## (HER TURRETS) Her hold: the Golem planted where she aims, no farther than PLANT.range. None out: he drops there. Out already: he
+## rocket-jumps there (dropped anew, from too far off); with two (Mark II), the one planted longest ago.
+func _plant(i: int, to: Vector2, frac: float) -> void:
+	var P: Dictionary = TK.PLANT
+	var p := _stand_near(_short_of(h.world, _reach_point(to, float(P["range"]))))
+	var up := _up()
+	if up.size() < golems_most() or not up.any(func(q): return Vector2(q["x"], q["y"]).distance_to(p) <= float(P["stay"])):
+		p = _stand_near(_room_by(p, 1.2))
+	var g = null
+	if up.size() < golems_most():
+		golems = up
+		_next_golem += 1
+		var seat := 0
+		while up.any(func(q): return int(q["seat"]) == seat):
+			seat += 1
+		g = {"id": _next_golem, "x": p.x, "y": p.y, "fx": h.face.x, "fy": h.face.y, "act": "arrive", "act_t": 0.0, "did": false, "target": null, "ax": p.x, "ay": p.y,
+			"cannon_cd": 0.0, "jump_cd": 0.0, "walked": 0.0, "skill": i, "seat": seat, "jx": p.x, "jy": p.y, "twin": 0, "echo": 0.0, "grow_t": 0.0, "over_t": 0.0,
+			"zap_t": float(_T()["tesla"]["every"]), "held": -1.0, "ch_frac": frac, "skid": 0.0}
+		golems.append(g)
+	else:
+		var free := up.filter(func(q): return q["act"] != "jump")
+		if free.is_empty():
+			return
+		free.sort_custom(func(a, b): return int(a.get("set_n", 0)) < int(b.get("set_n", 0)))
+		g = free[0]
+		# (asked to where he stands: he keeps his ground, and his big shot comes now)
+		if Vector2(g["x"], g["y"]).distance_to(p) <= float(P["stay"]) and g["act"] != "arrive":
+			_next_set += 1
+			g["set_n"] = _next_set
+			g["skill"] = i
+			g["big_cd"] = 0.0
+			_sfx("whistle", 0.6)
+			_plant_over()
+			return
+		# (his big shot charging: he fires it first, and then goes)
+		if g["act"] == "charge" and not g["did"]:
+			g["go"] = p
+			_sfx("whistle", 0.5)
+			return
+		var at := Vector2(g["x"], g["y"])
+		_turn_golem(g, p)
+		g["act_t"] = 0.0
+		g["did"] = false
+		g["held"] = -1.0
+		if at.distance_to(p) > float(P["leap"]):
+			g["act"] = "arrive"
+			g["x"] = p.x
+			g["y"] = p.y
+		else:
+			g["act"] = "jump"
+			g["jx"] = at.x
+			g["jy"] = at.y
+			g["ax"] = p.x
+			g["ay"] = p.y
+	_next_set += 1
+	g["set_n"] = _next_set
+	g["skill"] = i
+	g["ch_frac"] = frac
+	g["big_cd"] = float(P["first"])
+	_sfx("whistle", 0.7)
+	_plant_over()
+
+
+## (HER TURRETS, Overdrive) As he is planted: he and her turrets twice as fast for a while.
+func _plant_over() -> void:
+	_overdrive()
+	if h.has("overdrive"):
+		_over_turrets = float(_T()["overdrive"]["secs"])
+
+
+var _next_set := 0
+var _over_turrets := 0.0
+
+
+## (HER TURRETS) The Golem where she planted him, each step: he drops there and slams down; he stands, turning on what comes near;
+## his small shots; and, its wait over, his big shot at the thickest of them.
+func _step_planted(g: Dictionary, gdt: float) -> void:
+	var P: Dictionary = TK.PLANT
+	var at := Vector2(g["x"], g["y"])
+	if g["act"] == "arrive":
+		if not g["did"] and float(g["act_t"]) >= float(P["fall"]):
+			g["did"] = true
+			_say({"t": "golemArrive", "x": at.x, "y": at.y})
+			_pounds(int(g["skill"]), at, _golem_frac(g) * float(P["slam"]), 0, false, g)
+		if float(g["act_t"]) >= float(P["fall"]) + 0.4:
+			_golem_idle(g)
+		return
+	if g["act"] != "stand" or float(g.get("shake", 0.0)) > 0.0:
+		return
+	var arm := arm_of()
+	var far: float = float(GT["cannon"]["far"])
+	var near: Array = []
+	if h.monsters != null:
+		for m in h.monsters.list:
+			if not is_instance_valid(m) or m.dead or not m.seen or m.state == "sleep" or m.state == "rise" or h.monsters.shut_in(m) or not h.monsters.friend_hurts(m):
+				continue
+			if at.distance_to(m.world) - m.r <= far and h.monsters.friend_sees(at, m):
+				near.append(m)
+	if near.is_empty():
+		return
+	near.sort_custom(func(a, b): return at.distance_to(a.world) - a.r < at.distance_to(b.world) - b.r)
+	if float(g["big_cd"]) <= 0.0:
+		var r: Dictionary = h.loadout.r(int(g["skill"]))
+		g["big_cd"] = float(P["every"])
+		g["mark"] = _thickest(near)
+		g["act"] = "charge"
+		g["act_t"] = 0.0
+		g["did"] = false
+		g["held"] = float(GT["charge"]["build"])
+		g["ch_frac"] = _golem_frac(g)
+		g["skid"] = 0.0
+		g["twin"] = int(r["count"])
+		g["echo"] = float(r["echo"]) * float(TK.GOLEM)
+		_aim_big(g)
+		_say({"t": "golemCharge", "x": at.x, "y": at.y})
+		return
+	_turn_golem(g, near[0].world)
+	if arm == "cannon" and float(g["cannon_cd"]) <= 0.0:
+		g["act"] = "cannon"
+		g["act_t"] = 0.0
+		g["did"] = false
+		g["target"] = near[0]
+		g["ax"] = near[0].world.x
+		g["ay"] = near[0].world.y
+
+
+## (HER TURRETS) Of `near`, the one with the most of them within the big shot's blast.
+func _thickest(near: Array):
+	var best = near[0]
+	var most := 0
+	var r: float = GT["charge"]["blast"]
+	for m in near:
+		var n := 0
+		for o in near:
+			if o.world.distance_to(m.world) <= r:
+				n += 1
+		if n > most:
+			most = n
+			best = m
+	return best
+
+
+## (HER TURRETS) His big shot's aim follows the one he marked till he fires.
+func _aim_big(g: Dictionary) -> void:
+	var m = g.get("mark")
+	if m == null or not is_instance_valid(m) or m.dead:
+		return
+	g["ax"] = m.world.x
+	g["ay"] = m.world.y
+	_turn_golem(g, m.world)
 
 
 ## (game.ts towRide) THE TOW LINE: her Golems ride her Blast Jump, each to its own side of where she comes down, landing in a ground
@@ -747,7 +920,7 @@ func _pounds(i: int, at: Vector2, frac: float, n: int, echo: bool, _g = null) ->
 	if h.monsters != null:
 		for m in h.monsters.list:
 			if is_instance_valid(m) and not m.dead and m.world.distance_to(at) <= rad + m.r:
-				m.throw_from(at, 1.2, 0.2)
+				m.throw_from(at, float(TK.PLANT["throw"]) if TK.TINK_TURRETS else 1.2, 0.2)
 
 
 ## (game.ts stepCharge, HER TREE'S GUN ARM in the game; every Golem's in the port) Golem `g` charging its big shot, each step.
@@ -771,6 +944,8 @@ func _step_charge(g: Dictionary, gdt: float) -> void:
 			g["held"] = minf(float(g["act_t"]), float(C["most"]))
 		return
 	var fire_t := maxf(float(C["build"]), float(g["held"]))
+	if TK.TINK_TURRETS and not g["did"]:
+		_aim_big(g)
 	var power := minf(1.0, float(g["held"]) / float(C["build"]))
 	if not g["did"] and float(g["act_t"]) >= fire_t:
 		g["did"] = true
@@ -786,8 +961,8 @@ func _step_charge(g: Dictionary, gdt: float) -> void:
 			_after(0.22 * maxi(1, int(g["twin"])), func() -> void:
 				if g["act"] != "down" and golems.has(g):
 					_charged_shot(g, kind, power, echo, aim))
-	# (thrown back by its own shot, easing to a stop: the art's chargeSkid)
-	if g["did"]:
+	# (thrown back by its own shot, easing to a stop: the art's chargeSkid; HER TURRETS: planted, he holds his ground)
+	if g["did"] and not TK.TINK_TURRETS:
 		var k := minf(1.0, (float(g["act_t"]) - fire_t) / ((12.0 if kind == "shell" else 18.0) / 30.0))
 		var want: float = float(C["skid"][kind]) * (1.0 - pow(1.0 - k, 3.0) if kind == "shell" else 1.0 - pow(1.0 - k, 2.0))
 		var stp: float = want - float(g["skid"])
@@ -798,6 +973,11 @@ func _step_charge(g: Dictionary, gdt: float) -> void:
 			g["y"] = now.y
 			var moved := now.distance_to(was)
 			g["skid"] = float(g["skid"]) + moved + (stp if moved < stp * 0.5 else 0.0)
+	if g.has("go") and g["did"] and float(g["act_t"]) >= fire_t + 0.35:
+		var to: Vector2 = g["go"]
+		g.erase("go")
+		_plant(int(g["skill"]), to, float(g["ch_frac"]))
+		return
 	if float(g["act_t"]) >= fire_t + float(C["shellEnd" if kind == "shell" else "beamEnd"]):
 		g["held"] = -1.0
 		g["skid"] = 0.0
@@ -811,7 +991,10 @@ func _charged_shot(g: Dictionary, kind: String, power: float, frac: float, aim =
 	var might: float = frac * golem_might(g) * (float(C["least"]) + (1.0 - float(C["least"])) * power)
 	var i: int = g["skill"]
 	var at := Vector2(g["x"], g["y"])
-	_shake(3.0 + 3.0 * power)
+	if TK.TINK_TURRETS:
+		_thump(3.0 + 3.0 * power, at)
+	else:
+		_shake(3.0 + 3.0 * power)
 	if kind == "shell":
 		var to: Vector2 = aim if aim != null else Vector2(g["ax"], g["ay"])
 		var flight: float = at.distance_to(to) / float(C["speed"])
@@ -919,7 +1102,7 @@ func _tesla_coil(g: Dictionary, gdt: float) -> void:
 	# (a zap of lightning, her hit as the Golem's shots share it, and as her talents make it; not her words)
 	var i: int = g["skill"]
 	var r: Dictionary = h.loadout.r(i)
-	var frac: float = _golem_frac(g) * golem_might(g) * float(Z["share"])
+	var frac: float = _golem_frac(g) * golem_might(g) * (0.36 if TK.TINK_TURRETS else float(Z["share"]))
 	var base: Array = h.base_for("lightning")
 	for m in hit:
 		var dmg: float = randf_range(base[0], base[1]) * float(r["dmg_mult"]) * frac * (1.0 + (float(h.stats["dmg_pct"]) + float(h.stats.get("light_pct", 0.0)) + h.might) / 100.0)
@@ -969,6 +1152,8 @@ func _step_own(dt: float) -> void:
 			var d: Dictionary = h.monsters.decoys[k]
 			d["t"] = float(d["t"]) - (0.0 if h.scene_on else dt)
 			var g = d.get("golem")
+			if d.has("turret") and (float(d["turret"]["broke"]) >= 0.0 or not contraptions.has(d["turret"])):
+				d["t"] = 0.0
 			if g != null and (g["act"] == "down" or not golems.has(g)):
 				d["t"] = 0.0
 			elif g != null:
@@ -979,7 +1164,11 @@ func _step_own(dt: float) -> void:
 	# (her tree's TAR: its puddles dry up)
 	for k in range(tars.size() - 1, -1, -1):
 		tars[k]["t"] = float(tars[k]["t"]) + (0.0 if h.scene_on else dt)
-		if float(tars[k]["t"]) >= float(_T()["tar"]["secs"]):
+		var on = tars[k].get("on")
+		if on != null and is_instance_valid(on) and not on.dead:
+			tars[k]["x"] = on.world.x
+			tars[k]["y"] = on.world.y
+		if float(tars[k]["t"]) >= float(tars[k].get("secs", _T()["tar"]["secs"])):
 			tars.remove_at(k)
 
 
@@ -1009,6 +1198,9 @@ func _step_golem(g: Dictionary, dt: float) -> void:
 	g["over_t"] = maxf(0.0, over - dt)
 	g["grow_t"] = maxf(0.0, float(g.get("grow_t", 0.0)) - dt)
 	g["act_t"] = float(g["act_t"]) + gdt
+	# (HER TURRETS: his big shot's wait, whatever else he does once he is down)
+	if g.has("big_cd") and not g["act"] in ["arrive", "jump"]:
+		g["big_cd"] = float(g["big_cd"]) - gdt
 	g["cannon_cd"] = maxf(0.0, float(g["cannon_cd"]) - gdt)
 	g["jump_cd"] = maxf(0.0, float(g["jump_cd"]) - gdt)
 	var at := Vector2(g["x"], g["y"])
@@ -1016,8 +1208,13 @@ func _step_golem(g: Dictionary, dt: float) -> void:
 		if float(g["act_t"]) >= float(GT["down"]):
 			golems.erase(g)
 		return
-	# (left far behind, or in another place: whistled up beside her again)
-	if at.distance_to(h.world) > float(GT["lost"]) or (not _stands(at) and at.distance_to(h.world) > 0.5):
+	# (left far behind, or in another place: whistled up beside her again; HER TURRETS: planted, he stays)
+	if TK.TINK_TURRETS and g["act"] in ["arrive", "stand"]:
+		if g["act"] == "stand" and arm_of() == "tesla":
+			_tesla_coil(g, gdt)
+		_step_planted(g, gdt)
+		return
+	if not TK.TINK_TURRETS and at.distance_to(h.world) > float(GT["lost"]) or (not _stands(at) and at.distance_to(h.world) > 0.5):
 		var p := _stand_near(_golem_spot(int(g["seat"]), 0.0))
 		g["x"] = p.x
 		g["y"] = p.y
@@ -1051,7 +1248,10 @@ func _step_golem(g: Dictionary, dt: float) -> void:
 			var to: Vector2 = m.world if live else Vector2(g["ax"], g["ay"])
 			var flight: float = at.distance_to(to) / float(C["speed"])
 			_say({"t": "golemShot", "x0": at.x, "y0": at.y, "x1": to.x, "y1": to.y, "flight": flight})
-			_shake(1.5)
+			if TK.TINK_TURRETS:
+				_thump(1.5, at)
+			else:
+				_shake(1.5)
 			_sfx("slam", 0.5)
 			var frac: float = _golem_frac(g) * golem_might(g) * float(C["share"])
 			var i: int = g["skill"]
@@ -1178,7 +1378,7 @@ func _step_rocket(g: Dictionary, gdt: float) -> void:
 	if was < float(RK["land"]) and f >= float(RK["land"]):
 		_say({"t": "golemArrive", "x": p.x, "y": p.y, "rocket": rocket})
 		# (ITS FIST SLAM: it lands as its ground pound strikes)
-		_pounds(int(g["skill"]), p, _golem_frac(g), 0, false, g)
+		_pounds(int(g["skill"]), p, _golem_frac(g) * (float(TK.PLANT["slam"]) if TK.TINK_TURRETS else 1.0), 0, false, g)
 		# (UNIQUE ITEMS: the Tow Line's ride is free: its jump's wait set back to none)
 		g["jump_cd"] = 0.0 if g.get("towed", false) else float(GT["jump"]["wait"])
 		g.erase("towed")
@@ -1347,6 +1547,9 @@ func _clear_own() -> void:
 	vials.clear()
 	tars.clear()
 	contraptions.clear()
+	# (HER TURRETS: he stays behind in the place she planted him)
+	if TK.TINK_TURRETS:
+		golems.clear()
 	land_t = -1.0
 
 
@@ -1367,11 +1570,19 @@ func _shrapnel(i: int, at: Vector2, frac: float, not_this) -> void:
 # HER TREE'S CONTRAPTION (game.ts throwContraption, updateTinkerer, lobVial, contraptionBolt, boltStrikes, breakContraption)
 
 func _C() -> Dictionary:
+	if TK.TINK_TURRETS:
+		if _con_tune.is_empty():
+			_con_tune = (TT["contraption"] as Dictionary).duplicate()
+			_con_tune.merge(TK.CON, true)
+		_con_tune["most"] = rigs.most()
+		return _con_tune
 	return TT["contraption"]
 
 
 ## (game.ts contraptionAmmo) What her Contraptions fire, her pick: "bombs" or "energy".
 func ammo() -> String:
+	if TK.TINK_TURRETS:
+		return str(Talents.of("tinkerer", "contraptions")["pick"]["ids"][0] if not h.picks.has("contraptions") else h.picks["contraptions"]) if h.has("contraptions") else "bombs"
 	var p = h.picks.get("contraptions")
 	return "energy" if str(p) == "energy" else "bombs"
 
@@ -1383,25 +1594,234 @@ func ammo() -> String:
 func _contraption_refused() -> bool:
 	var C := _C()
 	var standing: Array = contraptions.filter(func(q): return float(q["broke"]) < 0.0)
+	if TK.TINK_TURRETS:
+		return false
 	return standing.size() >= int(C["most"]) and float(standing[0]["t"]) < float(C["set"]) + float(C["first"])
 
 
-func _throw_contraption(i: int, from: Vector2, to: Vector2, frac: float) -> void:
+func _throw_contraption(i: int, from: Vector2, to: Vector2, frac: float, there := false) -> void:
 	var C := _C()
 	var reach: float = _def(i)["range"]
 	var p := _reach_point(from + h.face * 2.0, reach) if to.distance_to(from) < 0.6 else _reach_point(to, reach)
+	var handed := false
+	var seat := {}
+	if TK.TINK_TURRETS:
+		frac *= rigs.share()
+		var want: Vector2 = to if there else _short_of(from, p)
+		# (on her Golem's shoulder, or bolted on another turret; else on the floor, clear of them)
+		seat = rigs.seat_for(want, next_to_blow())
+		if seat.has("ride"):
+			frac *= 1.0 + float(TK.SADDLE["hit"])
+		if seat.is_empty():
+			p = _room_by(want)
+		else:
+			var q0: Dictionary = seat["ride"] if seat.has("ride") else seat["on"]
+			p = Vector2(q0["x"], q0["y"])
+			if seat.has("on"):
+				# (a fourth on a totem of three: the lowest goes, whatever stands elsewhere)
+				var all: Array = rigs.tower(seat["on"])
+				if all.size() >= int(TK.TOTEM["high"]):
+					seat["on"] = all[1]
+					_blow_turret(all[0])
 	var standing: Array = contraptions.filter(func(q): return float(q["broke"]) < 0.0)
 	var ready: float = float(C["set"]) + float(C["first"])
 	while standing.size() >= int(C["most"]):
+		if TK.TINK_TURRETS:
+			# (the blast for where it counts: nobody by the oldest, it folds up; thrown at enemies, its bomb goes to the new one)
+			var old: Dictionary = standing.pop_front()
+			var o := Vector2(old["x"], old["y"])
+			if seat.has("on") and is_same(seat["on"], old):
+				seat["on"] = rigs.tower(old)[1]
+			if _foes_by(o):
+				_blow_turret(old)
+			else:
+				_break_contraption(old)
+				rigs.settle()
+				if not handed and _foes_by(p, 0.8):
+					handed = true
+					_say({"t": "vial", "id": -1, "x0": o.x, "y0": o.y, "x1": p.x, "y1": p.y, "flight": 12.0 / 30.0, "n": 0, "big": true, "bomb": 0.0})
+			continue
 		if float(standing[0]["t"]) < ready:
 			return
 		_break_contraption(standing.pop_front())
 	_next_con += 1
 	var c := {"id": _next_con, "x0": from.x, "y0": from.y, "x": p.x, "y": p.y, "t": 0.0, "next": float(C["first"]), "shot_age": 9.0,
-		"fx": h.face.x, "fy": h.face.y, "broke": -1.0, "echo": 0.0, "woke": false, "skill": i, "frac": frac}
+		"fx": h.face.x, "fy": h.face.y, "broke": -1.0, "echo": 0.0, "woke": TK.TINK_TURRETS, "skill": i, "frac": frac}
 	contraptions.append(c)
+	if not seat.is_empty():
+		rigs.sit(c, seat)
+	# (UNIQUE ITEMS: the Foreman's Wrench, HER TURRETS: each Golem throws a bomb where she throws one)
+	if TK.TINK_TURRETS and h.uniques != null and h.uniques.wears("foremanswrench"):
+		for g in _up():
+			if g["act"] == "arrive":
+				continue
+			var gv := {"x0": float(g["x"]), "y0": float(g["y"]), "x1": p.x, "y1": p.y, "t": 0.0, "flight": float(TT["toss"]["flight"]), "skill": i,
+				"frac": frac * float(h.uniques.ut["foreman"]["share"]), "wake": false, "foreman": true, "bomb": true}
+			_brew(gv)
+			vials.append(gv)
+			_say({"t": "vial", "id": -1, "x0": g["x"], "y0": g["y"], "x1": p.x, "y1": p.y, "flight": float(TT["toss"]["flight"]), "n": 0, "bomb": 0.0})
+			h.uniques._say({"id": "foremanswrench", "what": "lob"})
 	_say({"t": "contraption", "id": c["id"], "x0": from.x, "y0": from.y, "x": p.x, "y": p.y})
+	if TK.TINK_TURRETS:
+		# (thrown; its weight as it comes down; the clank as it is set up)
+		_sfx("swing", 0.45)
+		_after(12.0 / 30.0, func() -> void:
+			_thump(1.8, Vector2(p.x, p.y))
+			# (it lands on them: a knock as hard as a bomb of its own)
+			var q := Vector2(c["x"], c["y"])
+			for m in (h.monsters.list.duplicate() if h.monsters != null else []):
+				if is_instance_valid(m) and not m.dead and m.world.distance_to(q) <= float(TK.LAND["r"]) + m.r:
+					h.hit_monster(m, i, frac * float(TK.LAND["share"]), true)
+				# (and all within a tile of it reel)
+				if float(TK.LAND["secs"]) > 0.0 and is_instance_valid(m) and not m.dead and m.world.distance_to(q) <= float(TK.LAND["reel"]) + m.r:
+					m.rare_stagger(float(TK.LAND["secs"]))
+			# (it draws eyes: all near it go at it, not at her, a moment)
+			if TK.EYES_ON and h.monsters != null and float(c["broke"]) < 0.0 and contraptions.has(c):
+				var only: Array = []
+				for m in h.monsters.list:
+					if is_instance_valid(m) and not m.dead and not m.boss and m.world.distance_to(q) <= float(TK.EYES["r"]) + m.r \
+						and h._clock - float(m.get_meta("turret_eye", -1e9)) >= float(TK.EYES["again"]):
+						m.set_meta("turret_eye", h._clock)
+						only.append(m)
+				if not only.is_empty():
+					# (held to it wherever it is pushed meanwhile: its reach wide)
+					h.monsters.decoys.append({"x": q.x, "y": q.y, "t": float(TK.EYES["secs"]), "r": 5.0, "size": float(TK.EYES["size"]), "turret": c, "only": only})
+			if handed:
+				_blow_at(q, i, frac, false)
+			# (what the words behind her tap leave)
+			h._wake(i, q, float(_def(i)["radius"]) * float(h.loadout.r(i)["size"]), frac * float(TK.LEAVES))
+			_sfx("anvil", 0.35)
+			if not seat.is_empty():
+				# (bolted on: iron on iron)
+				_sfx("anvil", 0.7)
+				_say({"t": "rigClang", "x": c["x"], "y": c["y"], "k": 1.0, "on": c["id"]}))
+		_after(0.62, func() -> void: _sfx("trapSet", 0.7))
+		return
 	_sfx("trapSet", 0.6)
+
+
+## (HER TURRETS) `p`, or short of it, on `from`'s side, where an enemy stands there: ahead of it, not inside it.
+func _short_of(from: Vector2, p: Vector2) -> Vector2:
+	if h.monsters == null:
+		return p
+	for m in h.monsters.list:
+		if is_instance_valid(m) and not m.dead and m.world.distance_to(p) < 0.6:
+			var d: float = p.distance_to(from)
+			if d < 0.3:
+				return p
+			# (one coming at her: as far again as it runs while the turret is set up, so that it is ready as they reach it)
+			var ahead: float = TK.SHORT + (m.speed * float(TK.AHEAD) if m.state == "chase" else 0.0)
+			var q: Vector2 = p.lerp(from, minf(ahead, d * 0.6) / d)
+			return q if _open(q) else p
+	return p
+
+
+## (HER TURRETS) `p`, or the nearest open spot to it clear of her other turrets (the oldest of three, on its way out, not counted) and
+## of her Golems: nothing of hers comes down on another.
+func _room_by(p: Vector2, wide := 0.9) -> Vector2:
+	var goes = next_to_blow()
+	var free := func(q: Vector2) -> bool:
+		for c in contraptions:
+			if c != goes and float(c["broke"]) < 0.0 and q.distance_to(Vector2(c["x"], c["y"])) < wide:
+				return false
+		for g in _up():
+			var at := Vector2(g["ax"], g["ay"]) if g["act"] == "jump" else Vector2(g["x"], g["y"])
+			if q.distance_to(at) < 1.2:
+				return false
+		return true
+	if free.call(p):
+		return p
+	for r in [0.5, 0.9, 1.3, 1.7]:
+		for a in 12:
+			var q := p + Vector2.from_angle(a / 12.0 * TAU) * float(r)
+			if _open(q) and free.call(q):
+				return q
+	return p
+
+
+## (HER TURRETS) A kick of the camera for what happens at `at`, less the farther off it is.
+func _thump(amount: float, at: Vector2) -> void:
+	var k := 1.0 - at.distance_to(h.world) / float(TK.FAR)
+	if k > 0.0:
+		_shake(amount * minf(1.0, k * 1.6))
+
+
+## (HER TURRETS) How many stand now.
+func turrets_up() -> int:
+	return contraptions.filter(func(q): return float(q["broke"]) < 0.0).size()
+
+
+## (HER TURRETS) The one that goes next: the oldest of as many as may stand; null while there is room for another.
+func next_to_blow():
+	if not TK.TINK_TURRETS:
+		return null
+	var up: Array = contraptions.filter(func(q): return float(q["broke"]) < 0.0)
+	return up[0] if up.size() >= int(_C()["most"]) else null
+
+
+## (HER TURRETS) Whether any enemy, awake, is within a turret's blast of `at`.
+func _foes_by(at: Vector2, more := 0.0) -> bool:
+	if h.monsters == null:
+		return false
+	for m in h.monsters.list:
+		if is_instance_valid(m) and not m.dead and m.state != "sleep" and m.state != "rise" and not h.monsters.shut_in(m) and m.world.distance_to(at) <= float(TK.BLOW["r"]) + m.r + more:
+			return true
+	return false
+
+
+## (HER TURRETS) One blows up where it stands.
+var blown := 0
+func _blow_turret(c: Dictionary) -> void:
+	var under: bool = rigs.on_top(c) > 0
+	contraptions.erase(c)
+	rigs.shaken(c)
+	rigs.settle()
+	_blow_at(Vector2(c["x"], c["y"]), int(c["skill"]), float(c["frac"]) * (float(TK.TOTEM["blast"]) if under else 1.0), not c["woke"], float(TK.SADDLE["wide"]) if c.has("ride") else 1.0)
+
+
+## (HER TURRETS) A turret's blast: a hit of her tap's, with her tap's words (Twin: one more for each), throwing all by it; and what her
+## tree hangs on it: The Big One, every 3rd twice as wide and stunning; Growth Serum on a Golem beside it.
+func _blow_at(at: Vector2, i: int, frac: float, leaves: bool, more := 1.0) -> void:
+	blown += 1
+	var B: Dictionary = TK.BLOW
+	var big: bool = h.has("thebigone") and blown % int(TK.BIG["every"]) == 0
+	var wide: float = more * float(h.loadout.r(i)["size"]) * (float(TK.BIG["wide"]) if big else 1.0)
+	var rad: float = float(B["r"]) * wide
+	var bang := func(k: int) -> void:
+		_say({"t": "turretBlow", "x": at.x, "y": at.y, "r": rad, "k": float(B["look"]) * wide, "n": k})
+		_thump((8.0 if big else 5.0) if k == 0 else 2.0, at)
+		var near := clampf(1.3 - at.distance_to(h.world) / float(TK.FAR), 0.0, 1.0)
+		if near > 0.0:
+			_sfx("explode", 0.95 * near)
+			if big and k == 0:
+				_sfx("slam", 0.8 * near)
+		h._blast(i, at, rad, frac * float(B["share"]), "bomb", k == 0 and leaves, linear_to_db(0.8 * maxf(0.05, near)), k)
+		if h.monsters != null:
+			for m in h.monsters.list:
+				if is_instance_valid(m) and not m.dead and m.world.distance_to(at) <= rad + m.r:
+					m.throw_from(at, float(B["throw"]), 0.18)
+					if big and k == 0:
+						m.stun_for(float(_T()["bigOne"]["down"]), "", true)
+	bang.call(0)
+	for k in range(1, int(h.loadout.r(i)["count"])):
+		_after(0.16 * k, func() -> void: bang.call(k))
+	if h.has("growthserum"):
+		for g in _up():
+			if Vector2(g["x"], g["y"]).distance_to(at) <= rad + golem_body(g) + float(_T()["growth"]["near"]):
+				_grow(g)
+
+
+## (HER TURRETS: Drop In, Parting Gift) A turret set down just there.
+func drop_turret(at: Vector2) -> void:
+	_throw_contraption(0, at, at, float(h.loadout.r(0)["count_dmg"]), true)
+
+
+## (HER TURRETS) Its time up: it blows if there is anything by it to hit, else it falls apart.
+func _turret_over(c: Dictionary) -> void:
+	if h.alive and _foes_by(Vector2(c["x"], c["y"])):
+		_blow_turret(c)
+	else:
+		_break_contraption(c)
 
 
 ## (game.ts breakContraption) Put out of action: it falls apart where it stands.
@@ -1418,7 +1838,10 @@ func _step_contraptions(dt: float) -> void:
 	# (a boss's entrance holds her, scene_safe.gd: they hold their fire, their time standing still)
 	if h.scene_on:
 		return
+	_over_turrets = maxf(0.0, _over_turrets - dt)
 	var C := _C()
+	if TK.TINK_TURRETS:
+		rigs.step(dt)
 	# (THE TINKERER'S BUILDS: Tesla Fence, lightning between every two set up near each other)
 	if TB.on and h.has("teslafence"):
 		_fence_t -= dt
@@ -1437,15 +1860,27 @@ func _step_contraptions(dt: float) -> void:
 		var i: int = c["skill"]
 		var r: Dictionary = h.loadout.r(i)
 		if str(_def(i)["kind"]) != "contraption" or float(c["t"]) >= float(C["set"]) + float(C["life"]) * float(r["last"]) or not h.alive:
-			_break_contraption(c)
+			if TK.TINK_TURRETS and str(_def(i)["kind"]) == "contraption":
+				_turret_over(c)
+			else:
+				_break_contraption(c)
 			continue
 		if float(c["t"]) < float(C["set"]):
 			continue
-		c["next"] = float(c["next"]) - dt
+		# (HER TURRETS: Overdrive, twice as fast for a while after she plants the Golem)
+		c["next"] = float(c["next"]) - dt * (float(_T()["overdrive"]["fast"]) if _over_turrets > 0.0 else 1.0)
 		if float(c["next"]) > 0.0:
 			continue
 		var energy := ammo() == "energy"
-		var shot: bool = _contraption_bolt(c, float(c["frac"])) if energy else _lob_vial(c, float(c["frac"]))
+		# (a totem's hit harder; its last breath's flame may be a quarter second old: heroes/tinkerer_rigs.gd)
+		var fr: float = float(c["frac"]) * (rigs.hard(c) if TK.TINK_TURRETS else 1.0)
+		if TK.TINK_TURRETS and ammo() == "flames":
+			var far: float = float(TK.FLAME["reach"]) + rigs.far(c)
+			var lit: bool = rigs.breathe(c, rigs.choose(c, _near_con(c, far)), far, fr)
+			var fast: float = (float(r["rate"]) if float(r["rate"]) > 0.0 else 1.0) * h.frenzy_pace() * float(r["pace"])
+			c["next"] = float(c["next"]) + float(TK.FLAME["every"]) / fast if lit and float(c["next"]) > -0.2 else (float(TK.FLAME["every"]) / fast if lit else 0.1)
+			continue
+		var shot: bool = _contraption_bolt(c, fr) if energy else _lob_vial(c, fr)
 		if shot and float(c["echo"]) > 0.0:
 			# ("of Echoes": with its first shot, a weaker one after it)
 			var share: float = c["echo"]
@@ -1479,21 +1914,29 @@ func _near_con(c: Dictionary, reach: float) -> Array:
 ## says, at as many), aimed where it is going; it goes off a moment after it lands. False, nothing near.
 func _lob_vial(c: Dictionary, frac: float, echo := false) -> bool:
 	var C := _C()
-	var near := _near_con(c, float(C["reach"]))
+	var near := _near_con(c, float(C["reach"]) + (rigs.far(c) if TK.TINK_TURRETS else 0.0))
+	if TK.TINK_TURRETS and not near.is_empty():
+		near = rigs.choose(c, near)
+		rigs.marks(c, near[0])
 	if near.is_empty():
 		return false
 	var count: int = int(h.loadout.r(int(c["skill"]))["count"])
 	for n in (1 if echo else count):
 		var m = near[mini(n, near.size() - 1)]
 		var lead := 0.35 if m.speed > 0.0 and m.state == "chase" else 0.0
+		# (HER TURRETS: where it will be as the bomb goes off, if it is running)
+		if TK.TINK_TURRETS and lead > 0.0:
+			lead = m.speed * (float(C["bombFlight"]) + float(C["bombFuse"])) * 0.9
+			lead = minf(lead, maxf(0.35, m.world.distance_to(h.world) - 1.0))
 		var to: Vector2 = m.world + m.face * lead
-		var v := {"x0": c["x"], "y0": c["y"], "x1": to.x, "y1": to.y, "t": 0.0, "flight": float(C["bombFlight"]), "skill": c["skill"], "frac": frac,
+		var v := {"x0": c["x"], "y0": c["y"], "x1": to.x, "y1": to.y, "t": 0.0, "flight": float(C["bombFlight"]), "skill": c["skill"], "frac": frac * (TK.SHOT if TK.TINK_TURRETS else 1.0),
 			"wake": not c["woke"] and not echo and n == 0, "bomb": true, "fuse": float(C["bombFuse"])}
 		if v["wake"]:
 			c["woke"] = true
 		_brew(v)
 		vials.append(v)
-		_say({"t": "vial", "id": c["id"], "x0": c["x"], "y0": c["y"], "x1": to.x, "y1": to.y, "flight": float(C["bombFlight"]), "n": n, "echo": echo, "big": v.get("big", false), "bomb": float(C["bombFuse"])})
+		_say({"t": "vial", "id": c["id"], "x0": c["x"], "y0": c["y"], "x1": to.x, "y1": to.y, "flight": float(C["bombFlight"]), "n": n, "echo": echo, "big": v.get("big", false),
+			"bomb": float(h.uniques.ut["sticky"]["fuse"]) if TK.TINK_TURRETS and v.get("sticky", false) else float(C["bombFuse"])})
 		var far := (to - Vector2(c["x"], c["y"])).length()
 		if far > 0.0:
 			c["fx"] = (to.x - float(c["x"])) / far
@@ -1507,7 +1950,10 @@ func _lob_vial(c: Dictionary, frac: float, echo := false) -> bool:
 ## nothing near.
 func _contraption_bolt(c: Dictionary, frac: float, echo := false) -> bool:
 	var C := _C()
-	var near := _near_con(c, float(C["boltReach"]))
+	var near := _near_con(c, float(C["boltReach"]) + (rigs.far(c) if TK.TINK_TURRETS else 0.0))
+	if TK.TINK_TURRETS and not near.is_empty():
+		near = rigs.choose(c, near)
+		rigs.marks(c, near[0])
 	if near.is_empty():
 		return false
 	var count: int = int(h.loadout.r(int(c["skill"]))["count"])
@@ -1524,10 +1970,31 @@ func _contraption_bolt(c: Dictionary, frac: float, echo := false) -> bool:
 		var second := n > 0
 		_after(flight, func() -> void:
 			if is_instance_valid(m) and not m.dead:
-				_bolt_strikes(m, i, frac * float(C["boltShare"]), second, false))
+				var from: Vector2 = m.world
+				_bolt_strikes(m, i, frac * float(C["boltShare"]) * (TK.BOLT if TK.TINK_TURRETS else 1.0), second, false)
+				if TK.TINK_TURRETS:
+					_bolt_leaps(m, from, i, frac * float(C["boltShare"]) * TK.BOLT * float(TK.LEAP["share"])))
 	c["shot_age"] = 0.0
 	_sfx("zap", 0.25 if echo else 0.4)
 	return true
+
+
+## (HER TURRETS) A bolt that has struck `m` at `from` leaps on to the nearest other enemy.
+func _bolt_leaps(m, from: Vector2, i: int, frac: float) -> void:
+	var best = null
+	var bd: float = TK.LEAP["r"]
+	for q in h.monsters.list:
+		if q != m and is_instance_valid(q) and not q.dead and q.state != "rise" and not h.monsters.shut_in(q) and h.monsters.friend_hurts(q) \
+			and q.world.distance_to(from) < bd and h.monsters.friend_sees(from, q):
+			bd = q.world.distance_to(from)
+			best = q
+	if best == null:
+		return
+	var flight: float = bd / float(_C()["boltSpeed"])
+	_say({"t": "contraptionBolt", "id": -1, "x0": from.x, "y0": from.y, "x1": best.world.x, "y1": best.world.y, "flight": flight})
+	_after(flight, func() -> void:
+		if is_instance_valid(best) and not best.dead:
+			h.hit_monster(best, i, frac, true))
 
 
 ## (game.ts boltStrikes) Her energy bolt striking `t`, and what her tree's vial talents do with it as with a vial (his words of 6
@@ -1539,14 +2006,14 @@ func _bolt_strikes(t, i: int, frac: float, second: bool, little: bool) -> void:
 	if little:
 		rad *= float(T["cluster"]["size"])
 	var big := false
-	if not little and h.has("thebigone"):
+	if not little and h.has("thebigone") and not TK.TINK_TURRETS:
 		vials_thrown += 1
 		big = _big_now(int(T["bigOne"]["every"]))
 	var brew := ""
 	if h.has("madmixture"):
 		brew = ["burn", "freeze", "poison"][randi() % 3]
 	var at: Vector2 = t.world
-	brewing = true
+	brewing = not TK.TINK_TURRETS
 	h.hit_monster(t, i, frac * float(T["cluster"]["share"]) if little else frac, second)
 	if big:
 		h._blast(i, at, rad * float(T["bigOne"]["wide"]), frac, "bomb", false, linear_to_db(0.8))
@@ -1566,11 +2033,34 @@ func _bolt_strikes(t, i: int, frac: float, second: bool, little: bool) -> void:
 			if is_instance_valid(m) and not m.dead:
 				m.throw_from(at, float(T["bigOne"]["far"]), 0.2)
 				m.stun_for(float(T["bigOne"]["down"]), "", true)
+	_bolt_leaves(t, i, frac, rad, little)
+
+
+## (game.ts boltStrikes; HER TURRETS' flames, once a second: heroes/tinkerer_rigs.gd breathe) What her tree does where one strikes.
+func flame_does(t, i: int, frac: float) -> void:
+	var rad: float = float(_def(i)["radius"]) * float(h.loadout.r(i)["size"])
+	if h.has("madmixture"):
+		_brew_on([t], ["freeze", "poison"][randi() % 2], i, frac * float(TK.SHOT))
+	_bolt_leaves(t, i, frac * float(_C()["boltShare"]) * float(TK.BOLT), rad, false)
+
+
+func _bolt_leaves(t, i: int, frac: float, rad: float, little: bool) -> void:
+	var T := _T()
+	var at: Vector2 = t.world
 	if not little and h.has("tar"):
 		var tr: float = rad * float(T["tar"]["size"])
 		tars.append({"x": at.x, "y": at.y, "r": tr, "t": 0.0})
 		_say({"t": "tar", "x": at.x, "y": at.y, "r": tr, "secs": T["tar"]["secs"]})
-	if h.has("growthserum"):
+	# (UNIQUE ITEMS: the Tarwrench, HER TURRETS: a drop of tar that sticks to what the bolt strikes; one at a time on each)
+	if TK.TINK_TURRETS and h.uniques != null and h.uniques.wears("stickywrench") and is_instance_valid(t) and not t.dead:
+		tars = tars.filter(func(q): return q.get("on") != t)
+		var Dp: Dictionary = TK.DROP
+		tars.append({"x": at.x, "y": at.y, "r": float(Dp["r"]), "t": 0.0, "on": t, "secs": Dp["secs"], "crawl": Dp["crawl"]})
+		if look != null and is_instance_valid(look):
+			look.tars = look.tars.filter(func(q): return q.get("on") != t)
+		_say({"t": "tar", "x": at.x, "y": at.y, "r": Dp["r"], "secs": Dp["secs"], "on": t})
+		h.uniques._say({"id": "stickywrench", "what": "stuck"})
+	if h.has("growthserum") and not TK.TINK_TURRETS:
 		for g in _up():
 			if Vector2(g["x"], g["y"]).distance_to(at) <= rad + golem_body(g) + float(T["growth"]["near"]):
 				_grow(g)

@@ -798,6 +798,9 @@ var cls := "warrior"
 
 func set_class(c: String, fresh: bool) -> void:
 	cls = c
+	# (THE DEMON's finds: talons where another finds wraps: heroes/demon_talons.gd)
+	if DemonHero.on():
+		DemonHero.Talons.install(self, c == "demon")
 	var C: Dictionary = Words.data()["classes"][c]
 	if fresh:
 		for k in ["str", "dex", "int"]:
@@ -1402,6 +1405,8 @@ func _lists_at(p: int) -> Array:
 	if _depths.has(key):
 		here = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/depth/" + key + ".json"))
 	var lists: Array = [[], [], []]
+	if cls == "demon" and here != _pools:
+		DemonHero.Talons.turn(here, true)
 	for q in here:
 		for it in here[q]:
 			var r := int(it["rarity"])
@@ -1444,6 +1449,7 @@ static var OWN_WEAPON_LEAN := 0.625
 
 
 ## His class's own kind of weapon, by its name ("Greatsword", "Bow", ...), or "".
+const DemonHero := preload("res://scripts/heroes/demon.gd")
 func own_kind() -> String:
 	return str(_starters.get(cls, {}).get("kind", ""))
 

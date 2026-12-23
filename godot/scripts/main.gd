@@ -165,6 +165,7 @@ var _title: CanvasLayer = null
 var next_mode := "normal"
 ## (A NEW HERO OVER A SAVED ONE: the game begun again from its save, the saved run dropped, with this hero, {cls, mode}; once. A TEST
 ## HERO, the level select's: {cls, trial: the floor})
+const DemonHero := preload("res://scripts/heroes/demon.gd")
 static var new_hero := {}
 ## (A SAVE EACH, save.gd SAVE_EACH: another hero's own save made the one in play, the game begun again to bring him back as a save is
 ## brought back at the start: his class, carried over the begin-again; "" none)
@@ -1344,6 +1345,12 @@ func _ready() -> void:
 	# (THE FRAME CAP, on at 60 on Android since 17 Dec 2026 (an iPhone, a computer, a --touch=1 check: none): frame_cap.gd)
 	preload("res://scripts/frame_cap.gd").apply(self)
 	# (THE CRESTS THAT READ, monster.gd CREST_FEW, on at 2: `--crestfew=0` for today's way, `1` or `3` for the others)
+	# (THE MAGE PAINTED ANEW, baked_hero.gd MAGE_ANEW, off: --mageanew=1 on for a run)
+	if _arg("mageanew") != "":
+		BakedHero.MAGE_ANEW = _arg("mageanew") == "1"
+	# (HIS LIGHT BEHIND HIM, hero.gd HERO_GLOW_BEHIND, off: --heroglowbehind=1 on for a run)
+	if _arg("heroglowbehind") != "":
+		preload("res://scripts/hero.gd").HERO_GLOW_BEHIND = _arg("heroglowbehind") == "1"
 	if _arg("crestfew") != "":
 		preload("res://scripts/monster.gd").CREST_FEW = int(_arg("crestfew"))
 	# (THE BOSSES' DEATHS SEEN WHOLE, monster.gd BOSS_DEATHS, on at 3: `--bossdeaths=0` for today's way, `1` (held back) or `2` (laid clear))
@@ -1424,6 +1431,9 @@ func _ready() -> void:
 	# (THE LEDGE ROAD'S LOOKOUTS' LOOK: `--lookouts=1` on for a run)
 	lookout_art_arg = _arg("lookouts") == "1"
 	city_town_clear_arg = _arg("citytownclear") == "1"
+	# (THE RANGER PAINTED ANEW: `--rangeranew=1` on for a run: hero.gd RANGER_ANEW)
+	# (set either way: its setter tells the feather, tails.gd BARBS, which a new first value of its own would not)
+	Hero.RANGER_ANEW = Hero.RANGER_ANEW if _arg("rangeranew") == "" else _arg("rangeranew") == "1"
 	# (THE FEN'S WALKWAYS REMADE, floor 10: `--f10walk=1` on for a run, `=0` off: act1/f10_walkways.gd F10_WALKWAYS)
 	F10Walk.arg = int(_arg("f10walk")) if _arg("f10walk") != "" else -1
 	# (FLOOR 10'S WAY IN TO ITS BOSS: `--f10gate=1` on for a run, `=0` off: act1/f10_gate.gd F10_GATE)
@@ -1461,6 +1471,16 @@ func _ready() -> void:
 	if _arg("tbuilds") != "":
 		preload("res://scripts/heroes/tinkerer_builds.gd").on = _arg("tbuilds") == "1"
 		preload("res://scripts/talents.gd").D = {}
+	# (THE TINKERER A TURRET HERO, heroes/tinkerer_turrets.gd: `--tinkturrets=1` on for a run)
+	if _arg("tinkturrets") != "":
+		preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS = _arg("tinkturrets") == "1"
+		preload("res://scripts/heroes/tinkerer_turrets.gd").EYES_ON = _arg("tinkeyes") != "0"
+		preload("res://scripts/talents.gd").D = {}
+	# (THE DEMON, a hero of his own, off: `--demonhero=1` on for a run, then `--cls=demon`: heroes/demon.gd)
+	if _arg("demonhero") != "":
+		DemonHero.DEMON_HERO = _arg("demonhero") == "1"
+	if _arg("demonanew") != "":
+		DemonHero.ANEW = _arg("demonanew") == "1"
 	# (THE WARLOCK'S BUILDS, heroes/warlock_builds.gd: `--wbuilds=1` on for a run, the trees made again)
 	if _arg("wbuilds") != "":
 		preload("res://scripts/heroes/warlock_builds.gd").on = _arg("wbuilds") == "1"
@@ -1559,6 +1579,12 @@ func _ready() -> void:
 	# starts: percent_words.gd _static_init))
 	if _arg("percentwords") != "":
 		preload("res://scripts/percent_words.gd").PERCENT_WORDS = _arg("percentwords") == "1"
+	# (THE CARDS TELL THE TRUTH, off: `--cardstrue=1` sets it on for a run: cards_true.gd (read before this too, its _static_init))
+	if _arg("cardstrue") != "":
+		preload("res://scripts/cards_true.gd").CARDS_TRUE = _arg("cardstrue") == "1"
+	# (THE TALENTS DO WHAT THEIR CARDS SAY, off: `--talentstrue=1` sets it on for a run: talents_true.gd (read before this too))
+	if _arg("talentstrue") != "":
+		preload("res://scripts/talents_true.gd").TALENTS_TRUE = _arg("talentstrue") == "1"
 	# (THE UNDO ASKS, on since the update of 20 Dec 2026: `--undoasks=0` sets it off for a run: talents_page.gd UNDO_ASKS)
 	if _arg("undoasks") != "":
 		preload("res://scripts/talents_page.gd").UNDO_ASKS = _arg("undoasks") == "1"
@@ -1577,6 +1603,9 @@ func _ready() -> void:
 	# (BOSS INTROS ON A RETRY, off at his word: `--bossintrosretry=1` plays a boss's entrance whole on the game's own retry: boss_cine.gd)
 	if _arg("bossintrosretry") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS_ON_RETRY = _arg("bossintrosretry") == "1"
+	# (THE CARRION QUEEN'S ENTRANCE, off till his yes: `--queenintro=1`: boss_cines/queen.gd)
+	if _arg("queenintro") != "":
+		load("res://scripts/boss_cines/queen.gd").QUEEN_INTRO = _arg("queenintro") == "1"
 	# (BOSS INTROS, on since 22 Dec 2026, his yes to the Headsman's film: `--bossintros=0` sets it off for a run: boss_cine.gd BOSS_INTROS)
 	if _arg("bossintros") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS = _arg("bossintros") == "1"
@@ -1619,6 +1648,9 @@ func _ready() -> void:
 		preload("res://scripts/story_lines.gd").ENDING_CARD = _arg("endingcard") == "1"
 	if _arg("talkclear") != "":
 		preload("res://scripts/hud.gd").TALK_CLEAR = _arg("talkclear") == "1"
+	# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: off till his yes)
+	if _arg("warrioranew") != "":
+		preload("res://scripts/warrior_anew.gd").ON = _arg("warrioranew") == "1"
 	hero = Hero.new()
 	hero.art = BakedHero.new(HERO_DIR, "warrior")
 	hero.sfx = sfx
@@ -1866,6 +1898,9 @@ func _ready() -> void:
 		restore_talents(_restored)
 		# (THE BRAWLER'S COMBOS: a saved Brawler's talent points handed back once, his Charging made Finisher: heroes/brawler5.gd)
 		mended = preload("res://scripts/heroes/brawler5.gd").mend_save(self, _restored)
+		# (A TREE THAT HAS CHANGED since he was saved: the points of what is gone back, told once: tree_change.gd)
+		if preload("res://scripts/tree_change.gd").mend_save(self, _restored):
+			mended = true
 	_build(first, arrive)
 	if not kept_floor.is_empty():
 		FloorKeep.put_back(self, kept_floor)
@@ -1986,7 +2021,7 @@ func title_up(first: String) -> Node:
 ## THE SKILL TREES: a saved hero's talents put back once his class is his (game.ts restore, cleanTalents), and the picks made on
 ## them (_ready, as a save is brought back; the checks of a save each).
 func restore_talents(r: Dictionary) -> void:
-	hero.talents = preload("res://scripts/talents.gd").clean(hero.cls, loot.level, r.get("talents"))
+	hero.talents = preload("res://scripts/talents.gd").clean(hero.cls, loot.level, preload("res://scripts/tree_change.gd").sift(hero.cls, r))
 	hero.picks = {}
 	if r.get("picks") is Dictionary:
 		for k in r["picks"]:
@@ -2439,6 +2474,9 @@ func _warp_in() -> void:
 ## scripts/heroes/<class>.gd), the attribute they grow with; and for a new hero (`fresh`) his starting attributes and weapon
 ## (items.ts starterWeapon).
 func set_class(c: String, fresh: bool) -> void:
+	# (THE DEMON, a hero of his own: heroes/demon.gd DEMON_HERO, off)
+	if DemonHero.on():
+		DemonHero.install(loot)
 	if not Words.data()["classes"].has(c):
 		c = "warrior"
 	if fresh:
@@ -2449,7 +2487,12 @@ func set_class(c: String, fresh: bool) -> void:
 	hero.cls = c
 	# (in his town, the camp and the rim, his weapon on his back: render.ts, the heroes' art `town: game.level.town`; the bake's
 	# `town` key, art/heroes3.ts; anywhere else, the dungeon's)
-	hero.arts = {"dungeon": BakedHero.new(HERO_DIR, c), "town": BakedHero.new(HERO_DIR, c, "town")}
+	if c == "demon":
+		# (his pictures the Warlock's demon's, the same in a town)
+		var dm = DemonHero.pictures()
+		hero.arts = {"dungeon": dm, "town": dm}
+	else:
+		hero.arts = {"dungeon": BakedHero.new(HERO_DIR, Hero.group_of(c)), "town": BakedHero.new(HERO_DIR, Hero.group_of(c), "town")}
 	# (THE WARLOCK: his arm blazing while his pact is full, the bake's `blaze` key; and the demon, a group of its own since 25.3.22)
 	if c == "warlock":
 		hero.arts["blaze"] = BakedHero.new(HERO_DIR, c, "blaze")
@@ -5162,9 +5205,22 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_furnace_steps.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE WARRIOR PAINTED ANEW beside today's, the same moment of the running game: check_warrior_anew.gd, --only=warrioranew --place=floor1)
+	if _arg("only") == "warrioranew":
+		await preload("res://scripts/check_warrior_anew.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE RANGER'S RUN, FILMED: check_ranger_run.gd, --only=rangerrun --cls=ranger [--bow=<unique>] [--shoot=1]; his words of 5 Dec 2026)
 	if _arg("only") == "rangerrun":
 		await preload("res://scripts/check_ranger_run.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE RANGER PAINTED ANEW, beside today's, on a dark floor and a light one: check_ranger_anew.gd, --only=rangeranew --cls=ranger)
+	if _arg("only") == "rangeranew":
+		if _arg("film") == "1":
+			await preload("res://scripts/check_ranger_anew.gd").new().film(self, hero)
+		else:
+			await preload("res://scripts/check_ranger_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (QUEST TALK's pictures, for his yes: check_questtalk.gd)
@@ -5502,9 +5558,30 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "stairsrule":
 		await preload("res://scripts/check_stairs_rule.gd").new().run(self, hero, dir)
 		return
+	# (HER NEW TALENTS: --only=tinktalents, their rules; tinkflav, one flavour against another; tinkfilm4 --piece=<talent>, the film;
+	# tinkselect, the class cards: check_tinktalents.gd)
+	if _arg("only") in ["tinktalents", "tinkflav", "tinkfilm4", "tinkselect"]:
+		await load("res://scripts/check_tinktalents.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE TINKERER A TURRET HERO: --only=tinkturrets, the rules; tinkdmg, both ways measured; tinkfilm, the film: check_tinkturrets.gd)
+	if _arg("only") in ["tinkturrets", "tinkdmg", "tinkfilm", "tinktree", "tinkwords", "tinkfilm2", "tinkcards", "tinkstones", "tinkfilm3"]:
+		await load("res://scripts/check_tinkturrets.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE HEROES' CHANGES IN ONE BUILD: --only=allheroes --part=write, saves, play or frames: check_all_heroes.gd)
+	if _arg("only") == "allheroes":
+		await load("res://scripts/check_all_heroes.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE TINKERER'S BUILDS: --only=tbuilds --tbuilds=1, check_tbuilds.gd)
 	if _arg("only") == "tbuilds":
 		await preload("res://scripts/check_tbuilds.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE DEMON: --only=demonhero --demonhero=1, check_demon_hero.gd)
+	if _arg("only") == "demonhero":
+		await load("res://scripts/check_demon_hero.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE WARLOCK'S BUILDS: --only=wbuilds --wbuilds=1, check_wbuilds.gd)
@@ -5531,6 +5608,9 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "damagewordsdump": await preload("res://scripts/check_damage_words_dump.gd").new().run(self, hero, dir); get_tree().quit(); return
 	# (and its check, the switches on against off: check_damage_words.gd)
 	if _arg("only") == "damagewords": await preload("res://scripts/check_damage_words.gd").new().run(self, hero, dir); get_tree().quit(); return
+	# (THE CARDS TELL THE TRUTH: every number on a move's or a talent's card against the game's: check_cards_true.gd)
+	if _arg("only") == "talentstrue": await preload("res://scripts/check_talents_true.gd").new().run(self, hero, dir); get_tree().quit(); return
+	if _arg("only") == "cardstrue": await preload("res://scripts/check_cards_true.gd").new().run(self, hero, dir); get_tree().quit(); return
 	# (which words are damage words, words.gd is_damage: “Twin is not a damage word”, his words of 1 Dec 2026)
 	if _arg("only") == "damagewordkind": await preload("res://scripts/check_damage_words.gd").new().run_kind(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "crash":
@@ -6422,6 +6502,23 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE CITY'S FIVE WORDS: check_citywords.gd)
 	if _arg("only") == "citywords":
 		await preload("res://scripts/check_citywords.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE MAGE PAINTED ANEW, today and new on one moment: --only=mageanew, check_mage_anew.gd)
+	if _arg("only") == "mageanewfilm":
+		await preload("res://scripts/film_mage_anew.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "mageanewrest":
+		await preload("res://scripts/check_mage_anew.gd").new().rest(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "heroglow":
+		await preload("res://scripts/check_mage_anew.gd").new().glow(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "mageanew":
+		await preload("res://scripts/check_mage_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CRESTS THAT READ: --only=crests --crestfew=0..3, check_crests.gd)

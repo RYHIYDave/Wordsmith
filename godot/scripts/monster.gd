@@ -369,6 +369,11 @@ var own_seed := 0.0
 ##   stagger_t, stagger_cd            HEAVY behind's cracked ground: it reels; and how long before that ground can stagger it again
 var burn_t := 0.0
 var burn_dps := 0.0
+## (THE DEMON's Burn, told once a second: what it has burned and not yet been told, monsters.gd _dots)
+var burn_owed := 0.0
+## (and over a crowd of them not told by each: what the last such bite came to)
+var hush := false
+var hushed := 0.0
 var chill_t := 0.0
 var chill := 0.0
 var frozen_t := 0.0
@@ -1767,7 +1772,11 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 	# (THE DAMAGE WORDS REWORKED, words.gd POISON_KIND: a hit of poison is told so, for its own look: fx.gd _hit, fx_shock.gd)
 	elif Words.POISON_KIND and el == "poison":
 		told["kind"] = "poison"
-	_tell(told)
+	# (THE DEMON, over a crowd: its Burn told in one number for them all, monsters.gd _dots)
+	if hush:
+		hushed = dmg
+	else:
+		_tell(told)
 	# (ACT 1: one whose rules hold its life up is kept there: the Carrion Queen, who must first be where her death was drawn:
 	# game.ts damageMonster, lifeFloor)
 	if h2 != null and h2.has_method("life_floor"):
@@ -3207,6 +3216,10 @@ func _to_view() -> Transform2D:
 
 ## Whether its name is drawn over it now (_draw_over).
 func name_shown() -> bool:
+	# (THE DEMON: over a crowd round him only elites' and bosses' names: heroes/demon.gd names_down)
+	if not elite and not boss and mgr != null and mgr.hero != null and is_instance_valid(mgr.hero) and mgr.hero.cls == "demon" and mgr.hero.kit != null \
+			and mgr.hero.kit.names_down():
+		return false
 	return _shows_over() and not boss and (named() and (rarity != "blue" or mgr.speaks.get(pack_id) == self) or altar_named())
 
 
@@ -3432,7 +3445,7 @@ func _drawn_to_decoy(dt: float, reach: float) -> bool:
 			state = "recover"
 			_t = RECOVER
 			_cd = float(def["cooldown"]) * randf_range(0.9, 1.2)
-			var e := {"t": "decoyStruck", "x": d["x"], "y": d["y"], "golem": d.get("golem") != null}
+			var e := {"t": "decoyStruck", "x": d["x"], "y": d["y"], "golem": d.get("golem") != null, "turret": d.has("turret")}
 			if mgr.hero.kit != null:
 				mgr.hero.kit._say(e)
 			else:

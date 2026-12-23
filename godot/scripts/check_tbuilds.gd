@@ -78,6 +78,7 @@ func _tap_at(at: Vector2) -> void:
 
 
 func run(main, hero, d: String) -> void:
+	preload("res://scripts/heroes/tinkerer_turrets.gd").off_for("check_tbuilds")
 	M = main
 	h = hero
 	dir = d
