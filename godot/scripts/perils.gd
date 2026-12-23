@@ -296,10 +296,59 @@ func floor_blow(at: Vector2, rad: float) -> void:
 
 
 func drop(src: Object, kinds := ["warn", "lane", "aim"]) -> void:
+	# (A BOSS FALLEN: his warnings fade, not gone in a frame: boss_fallen.gd)
+	if BossFallen.BOSS_FALLEN and BossFallen.is_boss(src) and bool(src.get("dead")):
+		for p in list:
+			if p.get("src") == src and p["kind"] in kinds and not p.has("fade"):
+				p["fade"] = BossFallen.FADE
+		return
 	for p in list:
 		if p.get("src") == src and p["kind"] in kinds:
 			_film_free(p)
 	list = list.filter(func(p): return not (p.get("src") == src and p["kind"] in kinds))
+
+
+const BossFallen := preload("res://scripts/boss_fallen.gd")
+## A FALLEN BOSS'S MARKS, that go the frame he falls (they are drawn off the move he was making): the same drawn on as they stood, by a
+## second one of these laid over this, that only draws, thinning away over FADE. `_mine`: his marks and his move as he was killed
+## (boss_fallen.gd note), looked at once the next step has taken what it takes; `_was`: in that second one, him and his move.
+var _mine := {}
+var _was := {}
+
+
+func _as_was(on: bool) -> void:
+	if _was.is_empty() or not is_instance_valid(_was["m"]) or _was["m"].h2 == null or not "act" in _was["m"].h2:
+		return
+	_was["m"].h2.act = _was["act"] if on else null
+
+
+func _fade_out() -> void:
+	var gone: Array = _mine["marks"].filter(func(p): return not list.any(func(q): return is_same(p, q)))
+	var was := {"m": _mine["m"], "act": _mine["act"]}
+	_mine = {}
+	if gone.is_empty():
+		return
+	var g = (get_script() as GDScript).new()
+	g.map = map
+	g.hero = hero
+	g.sfx = sfx
+	g.stands = stands
+	g.look = look
+	g._clock = _clock
+	g.list = gone
+	g._was = was
+	g.set_process(false)
+	g.z_index = z_index
+	get_parent().add_child(g)
+	get_parent().move_child(g, get_index() + 1)
+	var tw = g.create_tween()
+	tw.tween_property(g, "modulate:a", 0.0, BossFallen.FADE)
+	tw.tween_callback(g.queue_free)
+
+
+## (1, or on its way out, a fallen boss's: boss_fallen.gd)
+func _fade_of(p: Dictionary) -> float:
+	return clampf(float(p["fade"]) / BossFallen.FADE, 0.0, 1.0) if p.has("fade") else 1.0
 
 
 func _ready() -> void:
@@ -855,7 +904,9 @@ class _Air extends Node2D:
 	var perils
 
 	func _draw() -> void:
+		perils._as_was(true)
 		perils._draw_air(self)
+		perils._as_was(false)
 
 
 func _process(dt: float) -> void:
@@ -863,6 +914,13 @@ func _process(dt: float) -> void:
 	_twin_step(dt)
 	var keep: Array = []
 	for p in list:
+		if p.has("fade"):
+			p["fade"] = float(p["fade"]) - dt
+			if float(p["fade"]) > 0.0:
+				keep.append(p)
+			else:
+				_film_free(p)
+			continue
 		# (THE FLESHMANCER BY HIS PROFILE: what he sends out on his act's clock, `fm_rate` times as fast: fleshmancer.gd _tag)
 		p["t"] += dt * float(p["fm_rate"]) if p.has("fm_rate") else dt
 		var stays := true
@@ -1012,6 +1070,8 @@ func _process(dt: float) -> void:
 		else:
 			_film_free(p)
 	list = keep
+	if not _mine.is_empty():
+		_fade_out()
 	_flung_step()
 	if not _fm_tasks.is_empty():
 		_fm_claim(false)
@@ -1403,16 +1463,23 @@ func _band(a: Vector2, b: Vector2, half: float) -> PackedVector2Array:
 
 
 func _draw() -> void:
+	_as_was(true)
+	_draw_floor()
+	_as_was(false)
+
+
+func _draw_floor() -> void:
 	for p in list:
 		match p["kind"]:
 			"warn":
 				# (THE GAME'S RED CIRCLE, as render.ts draws a 'warn' zone: its faint ground darkening as the moment comes, the
 				# fill growing from its middle, and its ring of single pixels)
 				var k: float = clampf(p["t"] / p["dur"], 0.0, 1.0)
-				draw_colored_polygon(_ring(p["x"], p["y"], p["r"]), Color(BL3, 0.16 + 0.3 * k))
+				var f: float = _fade_of(p)
+				draw_colored_polygon(_ring(p["x"], p["y"], p["r"]), Color(BL3, (0.16 + 0.3 * k) * f))
 				if p["r"] * k > 0.03:
-					draw_colored_polygon(_ring(p["x"], p["y"], p["r"] * k), Color(BL4, 0.3))
-				_ring_dots(p["x"], p["y"], p["r"], BL5)
+					draw_colored_polygon(_ring(p["x"], p["y"], p["r"] * k), Color(BL4, 0.3 * f))
+				_ring_dots(p["x"], p["y"], p["r"], Color(BL5, f))
 			"blast":
 				var k: float = p["t"] / 0.3
 				draw_polyline(_ring(p["x"], p["y"], p["r"] * (0.6 + 0.5 * k)), Color(1, 0.75, 0.8, 1.0 - k), 4.0)
@@ -1428,7 +1495,7 @@ func _draw() -> void:
 			"fm_circle", "fm_death":
 				_draw_fm2(p)
 			"lane":
-				_lane_at(p["a"], p["b"], p["half"], clampf(p["t"] / p["dur"], 0.0, 1.0), clampf(p["gone"], 0.0, 1.0))
+				_lane_at(p["a"], p["b"], p["half"], clampf(p["t"] / p["dur"], 0.0, 1.0), clampf(maxf(p["gone"], 1.0 - _fade_of(p)), 0.0, 1.0))
 			"aim":
 				# (THE GAME'S OWN line of aim, art/mob_shots.ts drawAimLine: it runs out from him as he draws, from 0.52 s into his
 				# draw (defs.ts AIM.from), a dotted line of the enemy's pink whose dots run away from him, chevrons at its height)
@@ -3043,7 +3110,9 @@ class _Glow extends Node2D:
 	var perils
 
 	func _draw() -> void:
+		perils._as_was(true)
 		perils._draw_glow(self)
+		perils._as_was(false)
 
 
 ## The hands of his dead bursting up all round him as he dies, each among the figures at its own depth (the game's own

@@ -75,6 +75,9 @@ var note := ""
 var gate := Callable()
 ## (a test hero's cards, the level select's: no mode, a test hero is Normal; main.ts `mode: ... !titleUi.practice`)
 var no_mode := false
+## (ONE LIFE, one_life.gd: the line that says so shown; no mode)
+var one_life := false
+const OneLife := preload("res://scripts/one_life.gd")
 ## (A SAVE EACH, its switch on: the heroes who have a save, <cls> -> his line in the start screen's words ("level 7, dungeon 3"); a
 ## saved hero chosen, CONFIRM reads CONTINUE and START OVER stands beside it, through `over_gate` (title.gd: pressed twice))
 var saves := {}
@@ -752,6 +755,11 @@ func _draw_front() -> void:
 			_text(ci, part, floorf(W / 2.0), hy, T["accent"], {"align": "center", "font": "small"})
 			hy += 6.0
 		return
+	# (ONE LIFE, one_life.gd: no mode to choose; what every hero is, in place of what the mode means)
+	if one_life and note == "":
+		for part in PF.wrap(OneLife.CARDS_LINE, W - 16.0, "small"):
+			_text(ci, part, floorf(W / 2.0), hy, T["dim"], {"align": "center", "font": "small"})
+			hy += 6.0
 	for part in ([] if note != "" or no_mode else PF.wrap(str(K["modeLine"][mode]), W - 16.0, "small")):
 		if hy + 6.0 > mr.position.y - 2.0:
 			break

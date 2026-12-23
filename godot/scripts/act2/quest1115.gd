@@ -136,7 +136,7 @@ func jar_due() -> String:
 		return ""
 	if jar == "got":
 		return "jarGive"
-	if jar == "" and int(main.loot.cleared) >= 11:
+	if jar == "" and int(main.loot.cleared) >= 11 and not main.OneRun.lost(main, "jar"):
 		return "jarAsk"
 	return ""
 
@@ -147,7 +147,7 @@ func clapper_due() -> String:
 		return ""
 	if clapper == "got":
 		return "clapperGive"
-	if clapper == "" and int(main.loot.cleared) >= 10:
+	if clapper == "" and int(main.loot.cleared) >= 10 and not main.OneRun.lost(main, "clapper"):
 		return "clapperAsk"
 	return ""
 

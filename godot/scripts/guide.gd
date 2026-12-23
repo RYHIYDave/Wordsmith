@@ -162,14 +162,16 @@ func quest_log() -> Array:
 	else:
 		match str(loot.furnace):
 			"asked":
-				out.append(QUEST_LOG["furnace"])
+				if not main.OneRun.lost(main, "furnace"):
+					out.append(QUEST_LOG["furnace"])
 			"gear":
-				out.append(QUEST_LOG["furnaceGear"])
+				if not main.OneRun.lost(main, "furnace"):
+					out.append(QUEST_LOG["furnaceGear"])
 			"out":
 				out.append(QUEST_LOG["furnaceOut"])
 	if loot.meld == "stone":
 		out.append(QUEST_LOG["meldCarried"])
-	elif loot.meld_ask and loot.meld == "":
+	elif loot.meld_ask and loot.meld == "" and not main.OneRun.lost(main, "meld"):
 		out.append(QUEST_LOG["meld"])
 	elif loot.first_meld_due():
 		out.append(QUEST_LOG["meldDust"] if loot.dust() < loot.meld_cost() else QUEST_LOG["meldFirst"])
@@ -177,6 +179,9 @@ func quest_log() -> Array:
 	# (THE MUSTER ROLL, asked first: its step, read from what is on the floor)
 	if q6 != null:
 		var rs: String = q6.roll_step()
+		# (ONE RUN, one_run.gd lost: a quest whose floor is behind him leaves no line he can never follow)
+		if rs in ["find", "more"] and main.OneRun.lost(main, "roll"):
+			rs = ""
 		match rs:
 			"find":
 				out.append(_logged("rollFindAny" if q6.roll_past_quarry() else "rollFind"))
@@ -192,7 +197,8 @@ func quest_log() -> Array:
 	if q6 != null:
 		match str(q6.feather):
 			"asked":
-				out.append(_logged("feather"))
+				if not main.OneRun.lost(main, "feather"):
+					out.append(_logged("feather"))
 			"got":
 				out.append(_logged("featherCarried"))
 			"given":
@@ -203,30 +209,35 @@ func quest_log() -> Array:
 					if p != null and is_instance_valid(p) and p.siege_broken():
 						out.append(_logged("wardstoneDone"))
 					else:
-						out.append(_logged("wardstone", q6.taken()) if q6.taken() < 3 else _logged("wardstoneWhole"))
+						if q6.taken() < 3 and main.OneRun.lost(main, "wardstone"):
+							pass
+						else:
+							out.append(_logged("wardstone", q6.taken()) if q6.taken() < 3 else _logged("wardstoneWhole"))
 	var q11 = main.get("quest1115")
 	if q11 != null:
 		match str(q11.jar):
 			"asked":
-				out.append(_logged("jar"))
+				if not main.OneRun.lost(main, "jar"):
+					out.append(_logged("jar"))
 			"got":
 				out.append(_logged("jarCarried"))
 			"given":
-				if int(loot.cleared) < 15:
+				if int(loot.cleared) < 15 and not main.OneRun.lost(main, "pages"):
 					out.append(_logged("pages", q11.taken()) if q11.taken() < 3 else _logged("pagesWhole"))
 		match str(q11.clapper):
 			"asked":
-				out.append(_logged("clapper"))
+				if not main.OneRun.lost(main, "clapper"):
+					out.append(_logged("clapper"))
 			"got":
 				out.append(_logged("clapperCarried"))
 	var q16 = main.get("quest1620")
 	if q16 != null:
-		if str(q16.bird) == "asked":
+		if str(q16.bird) == "asked" and not main.OneRun.lost(main, "bird"):
 			var n := _bits(int(q16.bird_parts))
 			out.append(_logged("bird", n) if n < 3 else _logged("birdWhole"))
 		if str(q16.court) == "asked":
 			out.append(_logged("courtWhole") if q16.court_due() == "courtGive" else _logged("court"))
-		if str(q16.captain_jar) == "got":
+		if str(q16.captain_jar) == "got" and not main.OneRun.lost(main, "captain"):
 			out.append(_logged("captain"))
 	# (QUEST PIECES NOT LEFT BEHIND: a quest piece lying here, its quest's line says to pick it up: quest_guard.gd)
 	var qg = main.get("quest_guard")
@@ -396,6 +407,10 @@ func _banner_now(seen: bool, dt: float) -> Dictionary:
 	if _speak.is_empty():
 		# (QUESTS610, F9_LAIRS: the ward-stone's hunt, DEFEAT each boss, when nothing else is to be said: ui/guide.ts huntBanner)
 		return main.quest610.hunt_banner(seen and not main.get_tree().paused, dt) if main.quest610 != null else {}
+	# (ONE FLOOR IS ONE RUN: no way to town from inside a floor while its boss lives: "Return to ...", "Speak to ..." a townsman wait,
+	# their time kept, till the waypoint home is awake; the knight-captain stands on the floor itself)
+	if main.OneFloor.here(main) and str(_speak["who"]) != "knight-captain" and (main.home_way == null or not main.home_way.open()):
+		return {}
 	if seen and not main.get_tree().paused:
 		_speak["t"] -= dt
 	var who: String = _speak["who"]
@@ -488,6 +503,8 @@ func _lesson() -> Dictionary:
 				return {"caption": "WORDSMITHING", "text": "Bring the MASTER RUNE-STONE to the wordsmith.", "sub": ""}
 			# (THE STAIRS CAVED IN behind him, his words: "push deeper into the prison", till a waypoint up is reached: main.gd
 			# caved_below; then the waypoint takes him up)
+			if main.OneFloor.here(main):
+				return {"caption": "WORDSMITHING", "text": "You carry the MASTER RUNE-STONE", "sub": "Beat this floor's boss: the waypoint home wakes as he falls."}
 			if main.caved_below():
 				return {"caption": "WORDSMITHING", "text": "Push deeper into the prison", "sub": "Find your way back to the Wordsmith."}
 			if main.cave_in_on() and loot.stairs_caved:

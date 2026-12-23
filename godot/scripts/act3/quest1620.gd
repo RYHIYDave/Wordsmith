@@ -185,7 +185,7 @@ func bird_due() -> String:
 		return ""
 	if bird != "mended" and bird_parts == int(Q["bits"]["all"]):
 		return "birdGive"
-	if bird == "" and int(main.loot.cleared) >= 16:
+	if bird == "" and int(main.loot.cleared) >= 16 and not main.OneRun.lost(main, "bird"):
 		return "birdAsk"
 	return ""
 
@@ -296,7 +296,7 @@ func _reward(sl: String):
 
 ## From the Keep (19) the way on, the songbird not mended: the Quiet Tower's door shut (not for one who has been up it).
 func tower_shut() -> bool:
-	return on() and main.map != null and int(main.map.depth) == 19 and bird != "mended" and int(main.way_depth) < 20
+	return on() and main.map != null and int(main.map.depth) == 19 and bird != "mended" and int(main.way_depth) < 20 and not main.OneRun.lost(main, "bird")
 
 
 # --- the songbird's parts (game.ts birdBossDown, dropBirdPart, birdPartTaken) ---

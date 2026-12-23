@@ -26,6 +26,12 @@ const GOLD := Color("#ffd27a")
 const WORD := "ENDLESS"
 const WAY := "THE WAY GOES ON"
 const HARD := "HARDCORE"
+## (ONE LIFE, one_life.gd: every hero has one life; what strikes there is that he may not rise again)
+const OneLife := preload("res://scripts/one_life.gd")
+
+
+static func hard() -> String:
+	return OneLife.ENDLESS_WARN.to_upper() if OneLife.on() else HARD
 const SUB_GAP := 10.0
 
 const COVER := """shader_type canvas_item;
@@ -199,7 +205,7 @@ func _awake() -> int:
 ## (the stair's lettering: art/endless_stair.ts) Where the letters go across the top of the shaft, on this screen.
 func lettering(w: float, h: float) -> Dictionary:
 	var word_w := PF.width(WORD)
-	var sub_w := PF.width(WAY) + SUB_GAP + PF.width(HARD)
+	var sub_w := PF.width(WAY) + SUB_GAP + PF.width(hard())
 	var vy := _rd(h * float(D["vyAt"]))
 	var one := sub_w <= w - 16.0
 	var scale := 6
@@ -450,7 +456,7 @@ func _draw_layer(name: String) -> void:
 				return
 			c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 			var wa := PF.width(WAY)
-			var wb := PF.width(HARD)
+			var wb := PF.width(hard())
 			var one: bool = L["oneLine"]
 			var ax := cx - floorf((wa + SUB_GAP + wb) / 2.0) + floorf(wa / 2.0) if one else cx
 			var bx := cx - floorf((wa + SUB_GAP + wb) / 2.0) + wa + SUB_GAP + floorf(wb / 2.0) if one else cx
@@ -458,7 +464,7 @@ func _draw_layer(name: String) -> void:
 			var sy := float(L["subY"])
 			_text(c, WAY, ax, sy + ky, Color(UNDER, al), {"align": "center", "shadow": Color(EDGE, al)})
 			if t >= float(M["hard"]):
-				_text(c, HARD, bx, sy + (0.0 if one else 9.0) + ky, GOLD if t - float(M["hard"]) < 0.09 else PINK, {"align": "center", "shadow": EDGE})
+				_text(c, hard(), bx, sy + (0.0 if one else 9.0) + ky, GOLD if t - float(M["hard"]) < 0.09 else PINK, {"align": "center", "shadow": EDGE})
 
 
 # --- THE CARD (ui/endless_fanfare.ts drawEndlessCard) ---

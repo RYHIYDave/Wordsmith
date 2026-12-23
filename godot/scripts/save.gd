@@ -42,7 +42,7 @@ static func each_on(main) -> bool:
 
 ## A saved hero's line, in the start screen's CONTINUE words, his class's name left off: "level 7, dungeon 3, Hardcore".
 static func line_of(run: Dictionary) -> String:
-	return preload("res://scripts/phone_words.gd").f("level %d, dungeon %d%s", [int(_num(run.get("level"), 1)), maxi(1, int(_num(run.get("depth"), 1))), ", Hardcore" if str(run.get("mode", "")) == "hardcore" else ""])
+	return preload("res://scripts/phone_words.gd").f("level %d, dungeon %d%s", [int(_num(run.get("level"), 1)), maxi(1, int(_num(run.get("depth"), 1))), ", Hardcore" if str(run.get("mode", "")) == "hardcore" and not preload("res://scripts/one_life.gd").on() else ""])
 
 
 ## THE SECOND SLOTS LATER (words.gd SLOTS_LATER; the Story's words, docs/story/slot_moment.md part 2): what he is told once, as he
@@ -189,6 +189,14 @@ static func run_of(main) -> Dictionary:
 	# (THE STORY'S LINES said to him, story_lines.gd: written only once one has been said)
 	if not loot.story_said.is_empty():
 		run["storySaid"] = loot.story_said.keys()
+	# (ONE LIFE, one_life.gd: written only once it has been on for him, so that without it the save is as it was)
+	if main.one_told:
+		run["oneLife"] = true
+	# (ONE RUN, one_run.gd: the step of difficulty his floors past the last built go on from; with its switch off never written)
+	if main.OneRun.on() and int(main.endless) > 0:
+		run["steps"] = main.steps.duplicate()
+	if main.risen_on != "":
+		run["risenOn"] = main.risen_on
 	return run
 
 
@@ -243,6 +251,11 @@ static var put_aside: Array = []
 
 static func write(main, run = false) -> bool:
 	var file := {"v": V, "run": run_of(main) if run is bool else run, "meta": meta_of(main)}
+	# (ONE FLOOR IS ONE RUN: the floor he is on as it stands, to be picked up again: floor_keep.gd; {} with its switch off)
+	if run is bool:
+		var keep: Dictionary = preload("res://scripts/floor_keep.gd").of(main)
+		if not keep.is_empty():
+			file["run"]["keep"] = keep
 	# (A SAVE EACH: the other heroes' runs beside, the hero in play never among them; kept as they are with the switch off too, so
 	# that a game played with it off loses none of them)
 	if file["run"] is Dictionary:
@@ -410,6 +423,10 @@ static func restore_run(main, s: Dictionary) -> void:
 	main.own_word_given = s.get("ownWord", false) == true
 	# (NORMAL OR HARDCORE: a hero saved before there were modes, Normal: game/modes.ts MODE_BEFORE)
 	main.hero_mode = "hardcore" if s.get("mode") == "hardcore" else "normal"
+	# (ONE LIFE, one_life.gd: whether he has been told; the floor he last rose on; and, closed on the question, the fall it asks of)
+	main.one_told = s.get("oneLife", false) == true
+	main.risen_on = str(s.get("risenOn", ""))
+	main.fallen_run = s["fallen"] if s.get("fallen") is Dictionary else {}
 	loot.level = maxi(1, int(_num(s.get("level"), 1)))
 	loot.xp = maxf(0.0, _num(s.get("xp"), 0.0))
 	loot.points = maxi(0, int(_num(s.get("points"), 0)))
@@ -445,6 +462,7 @@ static func restore_run(main, s: Dictionary) -> void:
 	var vk = s.get("visit")
 	main.visit_keep = {"place": str(vk.get("place", "")), "seed": int(_num(vk.get("seed"), -1)), "layout": str(vk.get("layout", ""))} if vk is Dictionary else {}
 	main.delve = maxi(1, int(_num(s.get("delve"), 1)))
+	main.steps = main.OneRun.steps_of(s)
 	var ef := int(_num(s.get("endlessFloor"), 0))
 	main.endless_floor = (ef if ef >= 1 and ef <= main.last_built() else main.endless_floor_for(main.endless, 0)) if main.endless > 0 else 0
 	main.rim_seen = clampi(int(_num(s.get("rimSeen"), 0)), 0, main.endless)

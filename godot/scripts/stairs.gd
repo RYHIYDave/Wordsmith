@@ -12,6 +12,7 @@
 ## A look with no cut sheets (the old whole one only) is shown from the whole one as before.
 extends Node2D
 
+const OneFloor := preload("res://scripts/one_floor.gd")
 const Iso := preload("res://scripts/iso.gd")
 
 ## The opening, in tiles: along its way down, and across (game/ways.ts STAIR_LONG, STAIR_WIDE).
@@ -47,7 +48,7 @@ var _down := false
 
 ## (THE EXITS' NAMES, ways.gd EXIT_LABELS) Its name once it has broken open: STAIRS over its middle (ways.ts stairMiddle).
 func exit_labels() -> Array:
-	if opened < 0 or t < STAIR_OPENING:
+	if opened < 0 or t < STAIR_OPENING or OneFloor.here(main):
 		return []
 	var st: Dictionary = map.stairs[opened]
 	var long: float = float(st.get("long", STAIR_LONG))
@@ -58,6 +59,8 @@ func exit_labels() -> Array:
 
 func _process(dt: float) -> void:
 	if opened < 0:
+		if OneFloor.ONE_FLOOR == 2 and OneFloor.here(main):
+			return
 		var boss = _boss()
 		if boss != null and boss.dead:
 			_open(boss)
@@ -65,6 +68,9 @@ func _process(dt: float) -> void:
 	if t < STAIR_OPENING:
 		t += dt
 	_play()
+	# (ONE FLOOR IS ONE RUN, one_floor.gd: it leads down to no floor; the waypoint home lies in it, home_way.gd)
+	if OneFloor.here(main):
+		return
 	if not _down and t >= STAIR_OPENING and hero.alive and on_top_step(map.stairs[opened], hero.world):
 		# (QUEST PIECES NOT LEFT BEHIND: not while a quest piece lies on the floor: quest_guard.gd)
 		if main.get("quest_guard") != null and main.quest_guard.refuse():
@@ -119,8 +125,9 @@ func _tiles(s: Dictionary) -> Array:
 
 
 ## game.ts openStair: the boss is dead, and the stairwell opens in the floor of his hall.
-func _open(boss) -> void:
-	opened = stair_for(map.stairs, boss.world, hero.world)
+## (`where`: the place it had opened in, a floor picked up again: floor_keep.gd)
+func _open(boss, where := -1) -> void:
+	opened = where if where >= 0 and where < map.stairs.size() else stair_for(map.stairs, boss.world, hero.world)
 	if opened < 0:
 		return
 	t = 0.0
@@ -145,7 +152,8 @@ func _open(boss) -> void:
 		if opened < all.size():
 			_film = all[opened]
 	_make_pictures()
-	loot.say("A stairwell opens in the floor. The way down.", Color("#8af078"))
+	if not OneFloor.here(main):
+		loot.say("A stairwell opens in the floor. The way down.", Color("#8af078"))
 
 
 func _aside(st: Dictionary, p: Vector2) -> Vector2:

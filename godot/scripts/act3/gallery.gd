@@ -103,7 +103,9 @@ func _process(dt: float) -> void:
 		main.fx.event({"t": "spark", "x": f.x + float(m["fx"]) * 1.2, "y": f.y + float(m["fy"]) * 1.2, "el": "phys", "n": 10})
 		var h = main.hero
 		if h.alive and in_shards(m, h.world) and h._act != "lunge" and h._invuln <= 0.0:
+			h.trap_by = "a shattering mirror"
 			h.hurt_by(h.max_life * float(MIRROR["hero"]), "phys", [], {}, null, f)
+			h.trap_by = ""
 		if main._monsters != null:
 			for q in main._monsters.list:
 				if is_instance_valid(q) and not q.dead and not q.boss and in_shards(m, q.world):

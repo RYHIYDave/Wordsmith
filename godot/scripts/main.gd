@@ -137,6 +137,12 @@ var _way: Waypoint
 ## THE WAYS: the deepest floor whose waypoint he has reached (game.ts wayDepth): the town's waypoint takes him back down to it.
 ## Under 6, the town's gate down the mountain is barred (town.gd).
 var way_depth := 1
+## ONE FLOOR IS ONE RUN (one_floor.gd ONE_FLOOR, off): the waypoint home at the floor's end (home_way.gd), null off a floor.
+const OneFloor := preload("res://scripts/one_floor.gd")
+var home_way = null
+## (a floor left halfway, as the save has it, while it is being put back: floor_keep.gd; {} none)
+const FloorKeep := preload("res://scripts/floor_keep.gd")
+var kept_floor := {}
 ## (THE SAVED GAME: written while he plays (never by the checks and shot modes, but the saved game's own); the run read back as
 ## the app opened, for what is put back once his town is laid out)
 var saving := false
@@ -214,6 +220,15 @@ const ENDLESS_SOFT_FROM := 20
 const ENDLESS_GROW_PAST := 0.03
 const ENDLESS_WARN := "Hardcore"
 const ENDLESS_CARD_MORE := 1.5
+## (ONE LIFE, one_life.gd: whether this hero has been told of it; the floor he last rose on; a fall the game was closed on, to be
+## asked of again: {place, depth, by, of}, {} none)
+const OneLife := preload("res://scripts/one_life.gd")
+const OneRun := preload("res://scripts/one_run.gd")
+## (ONE RUN, one_run.gd: [a level past the last floor, the step of difficulty it was for him]: each level after it a step more)
+var steps := [1, 1]
+var one_told := false
+var risen_on := ""
+var fallen_run := {}
 const ENDLESS_OPENS := "Endless mode is open: the waypoint leads on, each level harder. Hardcore."
 const ENDLESS_OPENS_DELVE := "Endless mode is open: the waypoint leads on. For harder levels and better finds, delve deeper at the gate in the Shaft's Rim. Hardcore."
 var endless := 0
@@ -258,6 +273,9 @@ var delve_ask: float:
 
 ## Whether Delve Deeper is on (the switch, or `--delve=1` for its check and pictures).
 func delve_on() -> bool:
+	# (ONE RUN: the floors grow harder by themselves)
+	if OneRun.on():
+		return false
 	return bool(DELVE["on"]) or _arg("delve") == "1"
 
 
@@ -307,6 +325,9 @@ func delve_note(cleared: int) -> void:
 
 ## (DELVE DEEPER) The magic find a depth gives, on an endless level.
 func delve_mf() -> float:
+	# (ONE RUN: a depth's, a third of it for each step)
+	if OneRun.on():
+		return float(DELVE["mf"]) / float(DELVE["power"]) * (OneRun.step(self) - 1) if in_endless else 0.0
 	return float(DELVE["mf"]) * (delve - 1) if delve_on() and in_endless else 0.0
 ## (the run's own number, game.ts `seed`: which floor each endless level is, the same for the same hero and level)
 var run_seed: int = randi()
@@ -325,7 +346,7 @@ func endless_power() -> int:
 	# (DELVE DEEPER: by the hero's depth, not the level: each depth as three levels deeper)
 	if delve_on():
 		return last_built() + 1 + int(DELVE["power"]) * (maxi(1, delve) - 1)
-	return last_built() + maxi(1, endless)
+	return last_built() + (OneRun.step(self) if OneRun.on() else maxi(1, endless))
 
 
 ## PACKS AS BIG AS THE GAME MAKES THEM (game.ts fillPack; defs.ts PACK_GROWTH, GATE_TWIN_PACKS). A floor's packs were laid at its
@@ -463,12 +484,15 @@ func endless_tough() -> float:
 	# (DELVE DEEPER: a third more on each depth before, whatever the level)
 	if delve_on():
 		return pow(float(DELVE["tough"]), maxi(1, delve) - 1)
-	var e := maxi(1, endless)
+	var e := OneRun.step(self) if OneRun.on() else maxi(1, endless)
 	return pow(1.0 + ENDLESS_GROW, mini(e, ENDLESS_SOFT_FROM) - 1) * pow(1.0 + ENDLESS_GROW_PAST, maxi(0, e - ENDLESS_SOFT_FROM))
 
 
 ## (endless.ts endlessName)
 static func endless_name(level: int) -> String:
+	# (ONE RUN: simply the next floor)
+	if OneRun.on():
+		return "Floor %d" % (last_built() + maxi(1, level))
 	return "Endless %d" % maxi(1, level)
 
 
@@ -519,6 +543,10 @@ func endless_fanfare() -> void:
 		ending_card = null
 		get_tree().paused = false
 		sfx.play("click")
+	# (ONE RUN: no other mode begins, so nothing to announce: the next floor waits)
+	if OneRun.on():
+		sfx.process_mode = Node.PROCESS_MODE_INHERIT
+		return
 	var layer := CanvasLayer.new()
 	layer.layer = 45
 	var s := preload("res://scripts/endless_splash.gd").new()
@@ -546,7 +574,11 @@ func open_endless(from: int) -> bool:
 	# (THE STORY'S LINES, the ending: between the last floor's "cleared" and endless mode's line; once)
 	if not preload("res://scripts/story_lines.gd").ending_on_card():
 		preload("res://scripts/story_lines.gd").say_once(loot, "ending", Loot.MSG_QUEST)
-	loot.say(ENDLESS_OPENS_DELVE if delve_on() else ENDLESS_OPENS, Color("#7af8f0"))
+	if OneRun.on():
+		steps = [1, 1]
+		loot.say("The way goes on, deeper: %s." % OneRun.way_name(self), Color("#7af8f0"))
+		return true
+	loot.say((OneLife.ENDLESS_OPENS_DELVE if delve_on() else OneLife.ENDLESS_OPENS) if OneLife.on() else (ENDLESS_OPENS_DELVE if delve_on() else ENDLESS_OPENS), Color("#7af8f0"))
 	return true
 
 
@@ -680,7 +712,7 @@ func come_to_rim(R) -> void:
 	if R.fresh:
 		sfx.play("notch", linear_to_db(0.9))
 		if R.notches > was:
-			loot.say("A notch is cut in the record stone: %s." % endless_name(endless), Color("#7af8f0"))
+			loot.say("A notch is cut in the record stone: %s." % (endless_name(endless).to_lower() if OneRun.on() else endless_name(endless)), Color("#7af8f0"))
 	rim_seen = endless
 	R.show_state()
 
@@ -1318,6 +1350,10 @@ func _ready() -> void:
 	if DiagPage.on():
 		add_child(DiagPage.Sampler.new())
 	# (THE BOSS FOUGHT AGAIN, BOSS_RETRY: `--bossretry=1` for its check and film, `=0` off)
+	# (ONE RUN, ONE LIFE: `--run=1` turns on both: one_run.gd)
+	preload("res://scripts/one_run.gd").begin(self)
+	if _arg("onelife") != "":
+		OneLife.ONE_LIFE = _arg("onelife") == "1"
 	if _arg("bossretry") != "":
 		BOSS_RETRY = _arg("bossretry") == "1"
 	# (THE MONSTERS' TRUE FACINGS, facings.gd FACINGS: `--facings=1` for its checks and films, set before any figure is drawn)
@@ -1363,6 +1399,9 @@ func _ready() -> void:
 		longer_arg.append(int(n))
 	# (THE PRISON'S FLOORS OPENED UP: `--openrooms=1`, floors 1, 3, 4 and 5 laid with bigger rooms and fewer hallways for a run)
 	open_rooms_arg = _arg("openrooms") == "1"
+	# (ONE FLOOR IS ONE RUN: `--onefloor=1` or `=2`, its two endings, `=0` off: one_floor.gd)
+	if _arg("onefloor") != "":
+		OneFloor.ONE_FLOOR = int(_arg("onefloor"))
 	# (A FLOOR LAID NEW ON EACH VISIT: `--newfloor=1` or `=0`, the switch on or off for a run: new_floor.gd)
 	NewFloor.on = NEW_FLOOR if _arg("newfloor") == "" else _arg("newfloor") == "1"
 	# (THE CANYON WALLS ROUND, floors 6 to 10: `--canyonwalls=0` for a run without it: floor_map.gd ROUND_ROCK)
@@ -1706,7 +1745,7 @@ func _ready() -> void:
 	if first == "":
 		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
-	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live"]
+	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun", "onerunfilm", "runsaves", "runfilm"]
 	var fresh := new_hero.duplicate()
 	new_hero = {}
 	var carried := carry_on
@@ -1740,6 +1779,7 @@ func _ready() -> void:
 			and not (_arg("only") == "brawlersave_live" and preload("res://scripts/check_brawler_save_live.gd").stage == 0) \
 			and not (_arg("only") == "stairsrule" and preload("res://scripts/check_stairs_rule.gd").stage == 0) \
 			and not (_arg("only") == "death610" and not preload("res://scripts/check_death_610.gd").started) \
+			and not (_arg("only") == "onelife_live" and preload("res://scripts/check_one_life.gd").stage == 0) \
 			and not (_arg("only") == "bossretry_live" and preload("res://scripts/check_boss_retry.gd").stage == 0):
 		var file := Save.read()
 		if file.get("meta") is Dictionary:
@@ -1750,6 +1790,11 @@ func _ready() -> void:
 			# (in his town; or, THE TOWN'S STAIRS BLOCKED, his stairs fallen and floor 2 not reached, at floor 1's start: open_at)
 			first = open_at()[0]
 			arrive = open_at()[1]
+			# (ONE FLOOR IS ONE RUN: a floor left halfway, picked up again where he stood: floor_keep.gd)
+			kept_floor = FloorKeep.begin(self, file["run"])
+			if not kept_floor.is_empty():
+				first = str(kept_floor["place"])
+				arrive = "start"
 	if not tf.is_empty():
 		Save.restore_meta(self, tf["meta"])
 		if tf.get("run") is Dictionary:
@@ -1794,6 +1839,7 @@ func _ready() -> void:
 		cls = str(_restored.get("cls", fresh.get("cls", "warrior")))
 	if not fresh.is_empty():
 		hero_mode = str(fresh.get("mode", "normal"))
+		_one_life_new()
 	set_class(cls, _restored.is_empty())
 	var mended := false
 	if not _restored.is_empty():
@@ -1801,13 +1847,15 @@ func _ready() -> void:
 		# (THE BRAWLER'S COMBOS: a saved Brawler's talent points handed back once, his Charging made Finisher: heroes/brawler5.gd)
 		mended = preload("res://scripts/heroes/brawler5.gd").mend_save(self, _restored)
 	_build(first, arrive)
+	if not kept_floor.is_empty():
+		FloorKeep.put_back(self, kept_floor)
 	if not _restored.is_empty():
 		Save.restore_bought(self, _restored)
 		# (and written at once, so that it is done once only, whatever comes next)
 		if mended and saving:
 			Save.write(self)
 		# (a run brought back below, at floor 1's start: his life and his flasks full, as a run brought back in his town has them)
-		if not is_home(first):
+		if not is_home(first) and kept_floor.is_empty():
 			hero.life = hero.max_life
 			loot.potions = loot.POTIONS
 	# (THE BOSS DOOR'S FIGHT: set down in the boss's hall, the rest of the floor sent away: boss_fight.gd)
@@ -1820,7 +1868,7 @@ func _ready() -> void:
 		boss_fight.begin()
 	# (NORMAL OR HARDCORE: fallen, he stays down and the screen says what comes of it; in a check of something else he is up again
 	# where he came in. Woken in town from a fall, the line of what it cost: main.ts wake)
-	hero.stays_down = saving or trial > 0 or _arg("only") in ["fall", "fall_live", "bossretry", "bossretry_live"]
+	hero.stays_down = saving or trial > 0 or _arg("only") in ["fall", "fall_live", "bossretry", "bossretry_live", "onelife", "onelife_live"]
 	if wake_note != "":
 		loot.say(wake_note, hud.T.get("text", Color.WHITE) if hud != null and hud.T is Dictionary else Color.WHITE)
 		wake_note = ""
@@ -1852,9 +1900,13 @@ func _ready() -> void:
 	elif carried != "" and not _restored.is_empty():
 		# (A SAVE EACH: another hero carried on from his card: in his town as CONTINUE leaves him, the start screen not raised again)
 		_resume()
-	elif saving and _arg("cls") == "" and _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live"] and wake_note == "" and not woke:
+	elif saving and _arg("cls") == "" and _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live", "onerun", "onerunfilm", "runsaves", "runfilm"] + (["onelife_live"] if preload("res://scripts/check_one_life.gd").stage > 0 else []) and wake_note == "" and not woke:
 		# (THE HANNAR MANOR GAMES SPLASH first, as the game begins for him: splash.gd; not in the checks' runs)
-		if SPLASH and _arg("only") == "" and _arg("splash") != "0":
+		if OneLife.to_cards:
+			# (ONE LIFE: from a lost hero straight to the hero cards, for the next)
+			OneLife.to_cards = false
+			title_up(first).open_cards()
+		elif SPLASH and _arg("only") == "" and _arg("splash") != "0":
 			_splash_up(first)
 		else:
 			title_up(first)
@@ -1891,13 +1943,13 @@ func title_up(first: String) -> Node:
 	if not _restored.is_empty():
 		var cn: Dictionary = Words.data()["classes"].get(hero.cls, {})
 		ts.saved_cls = hero.cls
-		ts.resume = preload("res://scripts/phone_words.gd").f("%s, level %d, dungeon %d%s", [cn.get("name", hero.cls.capitalize()), loot.level, maxi(1, last_floor), ", Hardcore" if hero_mode == "hardcore" else ""])
+		ts.resume = "%s, %s" % [cn.get("name", hero.cls.capitalize()), OneRun.line_of(self, _restored)] if OneRun.on() else preload("res://scripts/phone_words.gd").f("%s, level %d, dungeon %d%s", [cn.get("name", hero.cls.capitalize()), loot.level, maxi(1, last_floor), ", Hardcore" if hero_mode == "hardcore" and not OneLife.on() else ""])
 	# (A SAVE EACH, its switch on: every hero with a save of his own, the one in play among them, for the class cards)
 	if Save.each_on(self):
 		for c in Save.others:
-			ts.saves[c] = Save.line_of(Save.others[c])
+			ts.saves[c] = OneRun.line_of(self, Save.others[c]) if OneRun.on() else Save.line_of(Save.others[c])
 		if not _restored.is_empty():
-			ts.saves[hero.cls] = Save.line_of(_restored)
+			ts.saves[hero.cls] = OneRun.line_of(self, _restored) if OneRun.on() else Save.line_of(_restored)
 		ts.carried.connect(_title_carried)
 	layer.add_child(ts)
 	add_child(layer)
@@ -1995,14 +2047,19 @@ func _resume() -> void:
 ## target; a hero of endless mode, to his endless level, as its own prompt names it); opened in town, his stairs still leading
 ## down. With the switch off, the line as it was.
 func welcome_line() -> String:
-	if not stairs_blocked_on():
+	# (ONE FLOOR IS ONE RUN: a floor left halfway, picked up again)
+	if not kept_floor.is_empty() and not is_home(place):
+		return "Welcome back. You stand where you left off." if OneRun.on() else "Welcome back. The run goes on where you left it."
+	if not stairs_blocked_on() and not OneFloor.on():
 		return preload("res://scripts/phone_words.gd").f("Welcome back. The gate leads to dungeon %d.", [maxi(1, last_floor)])
-	if not is_home(place) and begins_below():
+	if not is_home(place) and begins_below() and kept_floor.is_empty():
 		return "Welcome back. The stairs have caved in. Push deeper into the prison."
-	if endless > 0:
+	if OneRun.on() and is_home(place) and (endless > 0 or way_depth >= 2):
+		return "Welcome back. The waypoint leads to %s." % OneRun.way_name(self)
+	if endless > 0 and (is_home(place) or not OneFloor.on()):
 		return "Welcome back. The waypoint leads to %s." % endless_name(endless)
 	if way_depth >= 2:
-		var n := maxi(2, way_depth)
+		var n := way_down() if OneFloor.on() else maxi(2, way_depth)
 		while n > 2 and not has_floor(n):
 			n -= 1
 		return preload("res://scripts/phone_words.gd").f("Welcome back. The waypoint leads to dungeon %d.", [n])
@@ -2035,6 +2092,7 @@ func _title_picked(c: String, m: String, first: String, floor := 0, room := fals
 		_title_down()
 		set_class(c, true)
 		hero_mode = m
+		_one_life_new()
 		_build(first, "start")
 		_warp_in()
 		settle_class_words()
@@ -2310,6 +2368,8 @@ func cards_up(first: String) -> Node:
 	var cc := preload("res://scripts/class_cards.gd").new()
 	cc.main = self
 	cc.sfx = sfx
+	cc.no_mode = OneLife.on()
+	cc.one_life = OneLife.on()
 	layer.add_child(cc)
 	add_child(layer)
 	_cards = layer
@@ -2328,6 +2388,7 @@ func _picked(c: String, m: String, first: String) -> void:
 	get_tree().paused = false
 	set_class(c, true)
 	hero_mode = m
+	_one_life_new()
 	_build(first, "start")
 	_warp_in()
 
@@ -2463,6 +2524,18 @@ func _build(where: String, arrive: String) -> void:
 		_visit_early = _visit_seed_for(where)
 		var kept := str(_visit_kept.get("layout", "")) if str(_visit_kept.get("place", "")) == where else ""
 		NewFloor.enter(where, _files_today(where), _visit_early, kept)
+	# (ONE FLOOR IS ONE RUN: everything random as this floor is laid goes by its visit's number, so that one left halfway is laid the
+	# same when it is picked up again: floor_keep.gd)
+	var one: bool = OneFloor.on() and where.begins_with("floor")
+	# (ONE RUN: home, the run over, he may rise again on the next)
+	if OneFloor.on() and (not one or (place != "" and is_home(place) and kept_floor.is_empty())) \
+			and not (OneRun.on() and risen_on == "final" and final_open):
+		# (ONE RUN: at the bottom of the shaft once too, for as long as its landing is open to him)
+		risen_on = ""
+	if one:
+		if _visit_early < 0:
+			_visit_early = _visit_seed_for(where)
+		FloorKeep.dice(where, _visit_early)
 	# (floor 1's gate up to the town: today's, or the opened floor's own beside its files: OPEN_ROOMS, tools/godot_export.ts)
 	if where == "floor1":
 		_gate = _floor1_gate()
@@ -2616,6 +2689,10 @@ func _build(where: String, arrive: String) -> void:
 			if is_home(where) and looked and look.data.has("waypoint"):
 				at = Vector2(look.data["waypoint"]["wx"], look.data["waypoint"]["wy"])
 				face = Vector2(0.7071, 0.7071)
+			elif one:
+				# (ONE FLOOR IS ONE RUN: out of the light at the floor's own start)
+				if map.start_face != Vector2.ZERO:
+					face = map.start_face
 			elif map.waypoint != null:
 				at = Vector2(map.waypoint["x"], map.waypoint["y"])
 		"gate":
@@ -2778,6 +2855,8 @@ func _build(where: String, arrive: String) -> void:
 			var br := RandomNumberGenerator.new()
 			if bells_seed >= 0:
 				br.seed = bells_seed
+			elif one:
+				br.seed = hash("bells %d" % _visit_early)
 			else:
 				br.randomize()
 			# (THE DOOR WORDS: Toll burned in, the Bells for sure: door_words.gd)
@@ -2943,7 +3022,13 @@ func _build(where: String, arrive: String) -> void:
 		_place.add_child(traps)
 	# (THE WAYS: the waypoint, at the start of every floor but the first and in town: waypoint.gd)
 	_way = null
-	if looked and look.data.has("waypoint"):
+	# (ONE FLOOR IS ONE RUN: none at a floor's start: once in, he is in it)
+	if one:
+		if not in_endless:
+			floor_reached(map.depth)
+		if looked:
+			look.no_waypoint()
+	elif looked and look.data.has("waypoint"):
 		_way = Waypoint.new()
 		_way.main = self
 		_way.look = look
@@ -2974,7 +3059,11 @@ func _build(where: String, arrive: String) -> void:
 			if where == "final":
 				_hud.floor_card["name"] = str(map.title.get("name", "The Bottom of the Shaft"))
 			_hud.floor_card["level"] = endless_name(endless)
-			_hud.floor_card["warn"] = ENDLESS_WARN
+			# (ONE RUN: he may rise there as anywhere: nothing to warn of)
+			if not OneRun.on():
+				_hud.floor_card["warn"] = endless_warn()
+			else:
+				_hud.floor_card["slip"] = true
 			_hud.floor_card["secs"] = float(_hud.floor_card["secs"]) + ENDLESS_CARD_MORE
 	elif _hud != null:
 		_hud.floor_card = {}
@@ -2989,6 +3078,8 @@ func _build(where: String, arrive: String) -> void:
 		var nr := RandomNumberGenerator.new()
 		if chained_seed >= 0:
 			nr.seed = chained_seed + 7
+		elif one:
+			nr.seed = hash("chained %d" % _visit_early)
 		else:
 			nr.randomize()
 		var count: int = ChainedRare.endless_n(nr) if in_endless else 1
@@ -3007,7 +3098,7 @@ func _build(where: String, arrive: String) -> void:
 			if DoorWords.burned(self, "chains") > 0:
 				cr.apart = ChainedRare.APART_CHAINS
 			_place.add_child(cr)
-			if cr.lay(_chained_mdata, chained_seed + i if chained_seed >= 0 else -1):
+			if cr.lay(_chained_mdata, chained_seed + i if chained_seed >= 0 else ((hash("chain %d %d" % [_visit_early, i]) & 0xffffff) if one else -1)):
 				chained_rares.append(cr)
 			else:
 				cr.queue_free()
@@ -3024,6 +3115,17 @@ func _build(where: String, arrive: String) -> void:
 		ways.look = look if looked else null
 		ways.sfx = sfx
 		_place.add_child(ways)
+	# (ONE FLOOR IS ONE RUN, its switch on: the waypoint home at the floor's end: home_way.gd)
+	home_way = null
+	if OneFloor.here(self):
+		home_way = preload("res://scripts/home_way.gd").new()
+		home_way.main = self
+		home_way.map = map
+		home_way.hero = hero
+		home_way.monsters = monsters
+		home_way.look = look if looked else null
+		home_way.sfx = sfx
+		_place.add_child(home_way)
 	# (THE EXITS' NAMES over the way out once it opens: exit_names.gd)
 	if not is_home(where):
 		var names := preload("res://scripts/exit_names.gd").new()
@@ -3149,6 +3251,9 @@ func _build(where: String, arrive: String) -> void:
 		tower.enter(where)
 	# (NORMAL MODE: the hero as he came into this floor, for a fall here to go back to: game.ts enterLevel `entry`)
 	entry = {} if is_home(where) else Save.run_of(self).duplicate(true)
+	if one:
+		FloorKeep.floor_laid(self)
+		randomize()
 
 
 ## Floor 1's stairs up to the town, seen through its gate's arch (render.ts flatWays), drawn with the floor.
@@ -3429,6 +3534,8 @@ func _input(event: InputEvent) -> void:
 func _process(dt: float) -> void:
 	_wake_lines(dt)
 	_way_he_came(dt)
+	if OneLife.ONE_LIFE:
+		_one_life_step()
 	if hero != null and not hero.alive and hero.stays_down and boss_fight == null:
 		# (THE AD REVIVE: the question first, the fall held while it is up; ad_revive.gd)
 		if _revive == null or not _revive.holds(dt):
@@ -3444,7 +3551,7 @@ func _process(dt: float) -> void:
 			save_now()
 	# FLOOR 1'S GATE: walking into its doorway takes him up to the town (game.ts leave('gateOut'), enterTown('stairs')); not once
 	# its stairs have caved in (cave_in.gd)
-	if place == "floor1" and hero.alive and not _going and not (cave_in_on() and loot.stairs_caved):
+	if place == "floor1" and hero.alive and not _going and not (cave_in_on() and loot.stairs_caved) and not OneFloor.here(self):
 		var tx := floori(hero.world.x)
 		var ty := floori(hero.world.y)
 		for t in _gate["tiles"]:
@@ -3536,9 +3643,110 @@ func go_warp(where: String) -> void:
 	if _going:
 		return
 	_build(where, "way")
+	# (ONE FLOOR IS ONE RUN: no dais at the floor's start: the light he came by closes behind him: home_way.gd arrive)
+	if OneFloor.here(self) and home_way != null:
+		home_way.arrive()
 	# (as by any other way: by the waypoint the floor's burns, poisons, roots, the demon, the melds' bursts to come went home with him,
 	# and a normal hero dying of them in town lost his run; the bug hunt's sixth round, 25 Nov 2026)
 	_arrived()
+
+
+## ONE FLOOR IS ONE RUN (one_floor.gd). The floor his town leads down to: the one after the last he has beaten (the last built, past
+## it). (Floor 5 beaten, 6 from then on, the Meldstone handed in or not; floor 19 beaten, 20 only once the songbird is mended: the
+## Quiet Tower's door opens to its song alone, act3/quest1620.gd.)
+func way_down() -> int:
+	var n := maxi(way_depth, int(loot.cleared) + 1)
+	if n >= 20 and way_depth < 20 and quest1620 != null and quest1620.on() and quest1620.bird != "mended" \
+			and not OneRun.lost(self, "bird"):
+		n = 19
+	n = clampi(n, 1, last_built())
+	while n > 1 and not has_floor(n):
+		n -= 1
+	return n
+
+
+## (ONE FLOOR IS ONE RUN) The floor's boss fallen (home_way.gd): the floor is his, whatever comes after.
+func floor_won() -> void:
+	if in_endless:
+		return
+	var n := int(map.depth)
+	# (floor 5's counts once he is home, the morning come with it: go_home, save.gd `morning`)
+	if n != 5:
+		loot.cleared = maxi(int(loot.cleared), n)
+	# (floor 5's way on is the gate down the mountain, unbarred as the Meldstone is handed in: town.gd; 19's the song's: way_down)
+	if n != 5 and n != 19 and has_floor(n + 1):
+		floor_reached(n + 1)
+
+
+## (ONE FLOOR IS ONE RUN) Floor `n` reached. The gate down the mountain, the mystic's first asks and the wordsmith's go by way_depth
+## against 6: till the Meldstone is handed in it is not raised past 5 by a hero who has gone on down without that (the way down knows
+## where he is by what he has beaten: way_down), so that the gate's scene waits for him; from the camp on it no longer matters.
+func floor_reached(n: int) -> void:
+	if way_depth < 6 and n >= 6 and n < 11 and loot.meld != "open":
+		return
+	way_depth = maxi(way_depth, n)
+
+
+## (ONE FLOOR IS ONE RUN) Taken by the waypoint home's light: out of the light of his town's, the floor (or the endless level) done,
+## with what the way on from it did (ways.gd _go): the morning after floor 5, the camp from floor 10 on, the siege broken, the words
+## flown home, endless mode opened by the last floor.
+func go_home() -> void:
+	if _going:
+		return
+	var good := Color("#8af078")
+	var n := int(map.depth)
+	if in_endless:
+		var was := endless
+		best_endless = maxi(best_endless, was)
+		delve_note(was)
+		loot.cleared += 1
+		endless = was + 1
+		endless_floor = endless_floor_for(endless, n)
+		loot.say("%s cleared" % endless_name(was), good)
+		_into_light()
+		return
+	floor_won()
+	var line := "%s cleared." % preload("res://scripts/phone_words.gd").place_of(map.title)
+	var opens := false
+	match n:
+		5:
+			loot.cleared = maxi(int(loot.cleared), 5)
+			if loot.meld == "open" and way_depth < 6:
+				way_depth = 6
+				unbar_due = true
+			loot.morning = true
+		10:
+			line += " The siege is broken."
+		15:
+			line += " The stolen words fly home. High above, the gates of the High City swing shut."
+	loot.say(line, good)
+	if quest1620 != null and quest1620.tower_shut():
+		loot.say(quest1620._t("towerShut"), quest1620.MSG_QUEST)
+	if not has_floor(n + 1):
+		opens = open_endless(n)
+	# (the waypoint lying in the cage, or on the causeway: he comes in as that way out brings him, with its own film: town_cage_ride.gd,
+	# city_gate.gd)
+	if OneFloor.ONE_FLOOR == 1 and (n == 5 or n == 10):
+		go_to(home_place(), "cage" if n == 5 else "in_gate")
+		return
+	_into_light()
+	# (the camp's moments, as he comes into it: main.gd go_to)
+	if place == "camp":
+		preload("res://scripts/city_gate.gd").arrive(self, "way")
+		preload("res://scripts/city_more.gd").arrive(self, "way")
+	if opens:
+		endless_fanfare()
+
+
+## Into his town through the light that took him: the screen all light as the town is laid, and the light thinning off it.
+func _into_light() -> void:
+	var was := Color(_curtain.color, 0.0)
+	_curtain.color = Color("#dffcff")
+	go_warp(home_place())
+	var tw := create_tween()
+	tw.tween_interval(0.07)
+	tw.tween_property(_curtain, "color:a", 0.0, 0.45)
+	tw.tween_callback(func() -> void: _curtain.color = was)
 
 
 ## Come into a place by any way: what the last place left on him gone (hero.gd fresh_place); THE WARLOCK come into a town as the
@@ -3581,7 +3789,7 @@ func prompt() -> Array:
 ## only to be turned back from it (`held`: the guard saying it now).
 func say_way(kind: String, open: bool, held := false) -> void:
 	var gold := Color("#ffd27a")
-	if not open:
+	if not open or OneFloor.here(self):
 		return
 	if not held and quest_guard != null and quest_guard.hold_way(kind):
 		return
@@ -5796,6 +6004,29 @@ func _shoot(hero: Hero, dir: String) -> void:
 		print("CLICKOVER done")
 		get_tree().quit()
 		return
+	# (ONE LIFE: check_one_life.gd; with --onelife=1 (or 0, the switch off) --ad=fake --shop=fake)
+	if _arg("only") == "onelife":
+		await preload("res://scripts/check_one_life.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (ONE RUN, ONE LIFE: check_one_run.gd, one long chain through several runs of the app: tools/one_run_check.sh)
+	if _arg("only") == "onerun":
+		await load("res://scripts/check_one_run.gd").new().go(self, hero, dir)
+		return
+	# (THE RUN'S RULES: the saves, tools/run_saves_check.py; how long a floor takes; its film)
+	if _arg("only") in ["runsaves", "runfilm"]:
+		await load("res://scripts/check_run_%s.gd" % _arg("only").trim_prefix("run")).new().go(self, hero, dir)
+		return
+	if _arg("only") == "runtime":
+		await load("res://scripts/check_run_time.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "onerunfilm":
+		await load("res://scripts/check_one_run.gd").new().film_run(self, hero, dir)
+		return
+	if _arg("only") == "onelife_live":
+		await preload("res://scripts/check_one_life.gd").new().live(self, hero, dir)
+		return
 	# (A FALLEN HERO, Normal and Hardcore: check_fall.gd; and the real way of it, the game begun again from its save: fall_live)
 	if _arg("only") == "fall_live":
 		await preload("res://scripts/check_fall.gd").new().live(self, hero, dir)
@@ -5816,6 +6047,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (NOBODY TOUCHES HIM IN AN ENTRANCE: --only=scenesafe [--bosskind=chained], check_scene_safe.gd)
 	if _arg("only") == "scenesafe":
 		await preload("res://scripts/check_scene_safe.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (A BOSS THAT HAS FALLEN HURTS NOBODY: --only=bossfallen --bossfallen=0|1 [--boss=<kinds>], check_boss_fallen.gd)
+	if _arg("only") == "bossfallen":
+		await load("res://scripts/check_boss_fallen.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE BOSS FOUGHT AGAIN: --only=bossretry --bossretry=0|1, check_boss_retry.gd)
@@ -6121,6 +6357,16 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE CRESTS THAT READ: --only=crests --crestfew=0..3, check_crests.gd)
 	if _arg("only") == "crests":
 		await preload("res://scripts/check_crests.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (ONE FLOOR IS ONE RUN: --only=onefloorfilm, its films, --floor=N; --only=onefloor, its check: check_one_floor.gd)
+	if _arg("only") in ["onefloor", "onefloor_write", "onefloor_read", "onefloorstills", "onefloorin"]:
+		var one_check = load("res://scripts/check_one_floor.gd").new()
+		await one_check.call({"onefloor": "run", "onefloor_write": "write", "onefloor_read": "read", "onefloorstills": "stills", "onefloorin": "way_in"}[_arg("only")], self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "onefloorfilm":
+		await load("res://scripts/check_one_floor.gd").new().film(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE BOSSES' DEATHS SEEN WHOLE: --only=bossdeaths --bossdeaths=0|1|2, check_boss_deaths.gd)
@@ -10984,9 +11230,58 @@ func _b67_queen(boss: Monster, perch: Vector2, base: Vector2) -> Array:
 # =====================================================================================================================
 # A FALLEN HERO (game/modes.ts; game.ts die, wakes, wakeSave, losses; main.ts writeSave, wake; ui/panels.ts drawDeath, wakeLine)
 
+## What the endless levels' cards warn of (ONE LIFE: every hero has one life; there he may not rise again).
+func endless_warn() -> String:
+	return OneLife.ENDLESS_WARN if OneLife.on() else ENDLESS_WARN
+
+
+## (ONE LIFE) A hero made with it on: of the one kind, and nothing to tell him.
+func _one_life_new() -> void:
+	if OneLife.on() and not practice:
+		hero_mode = "normal"
+		one_told = true
+		risen_on = ""
+		steps = [1, 1]
+		fallen_run = {}
+
+
+## (ONE LIFE) Once he is in play, nothing over the game: a fall the game was closed on asked of again; a Normal hero saved before it
+## told of it, once.
+func _one_life_step() -> void:
+	if _title != null or _cards != null or hero == null or not hero.alive or practice or trial > 0 or _going or get_tree().paused \
+			or _mini == null or _mini.open != "" or (_inv != null and _inv.visible):
+		return
+	if not fallen_run.is_empty():
+		var f := fallen_run
+		fallen_run = {}
+		if _revive != null:
+			_revive.take_up(f)
+		return
+	# (ONE RUN: told in his town, never on a floor he was on)
+	if not one_told and not _restored.is_empty() and (not OneRun.on() or is_home(place)):
+		_mini.show_panel("onelife")
+
+
+## (ONE LIFE) The panel read.
+func one_life_told() -> void:
+	one_told = true
+	save_now()
+
+
+## (ONE LIFE) Whether a fall here is for good. ONE RUN: a hero saved in Normal, brought back on a floor and not yet told, finishes it as
+## it was begun: he wakes from a fall.
+func one_life_now() -> bool:
+	if not OneLife.on():
+		return false
+	return not (OneRun.on() and not one_told and hero_mode == "normal" and not _restored.is_empty() and trial == 0 and not practice and not is_home(place))
+
+
 ## Whether he would wake from a fall here (in his town; or, THE TOWN'S STAIRS BLOCKED, at floor 1's start: wakes_below): a Normal
 ## hero, in a floor he came into (not his town).
 func will_wake() -> bool:
+	# (ONE LIFE, one_life.gd: no fall is woken from, a boss's hall among them: retry_here asks this)
+	if one_life_now():
+		return false
 	# (ENDLESS MODE: a death on an endless level is the hero's end, Normal or Hardcore: his pick, “The hero too”)
 	return hero_mode == "normal" and not is_home(place) and not entry.is_empty() and not in_endless
 
@@ -11367,7 +11662,7 @@ func _fallen(dt: float) -> void:
 		fall_retry = retry_here()
 		fall_below = wakes_below() and not fall_retry
 		fall_lost = ({"items": 0, "words": 0, "gold": 0, "share": retry_share()} if fall_retry else losses()) if w else {}
-		fall_depth = depth_of(place)
+		fall_depth = depth_of(place) if _revive == null or _revive.fell_before.is_empty() else int(_revive.fell_before.get("depth", 1))
 		fall_endless = endless if in_endless else 0
 		if not w:
 			deaths += 1
@@ -11382,8 +11677,27 @@ func _fallen(dt: float) -> void:
 		return
 	_fell_for += dt
 	var press := _fell_for > 0.4 and (Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("interact") or Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_SPACE))
+	if one_life_now():
+		# (ONE LIFE: no press skips it; seen fallen already while the question was up, the last screen comes the sooner)
+		if _fell_for >= (0.6 if _revive != null and _revive.state == "declined" else FALL_SEEN):
+			_mini.show_panel("death")
+		return
 	if _fell_for >= FALL_SEEN or press:
 		_mini.show_panel("death")
+
+
+## (ONE LIFE) HE FALLS (hero.gd _fall): written down at once, before a moment of it is shown: fallen and not yet answered, his run and
+## the floor with it, where he may rise; else (risen already, endless) lost, as _fallen writes it in the same frame. An app closed the
+## next instant opens on the question, or without him.
+func fell_now() -> void:
+	if not saving or not one_life_now():
+		return
+	if _revive != null and _revive.fell_before.is_empty() and _revive.can_offer():
+		revive_hold_save()
+	elif _fell_for < 0.0 and (_revive == null or _revive.fell_before.is_empty()):
+		deaths += 1
+		Save.write(self, null)
+		deaths -= 1
 
 
 ## THE AD REVIVE (ad_revive.gd): as its question comes up, the save as this fall will leave it (as _fallen writes it: a Normal hero
@@ -11391,6 +11705,17 @@ func _fallen(dt: float) -> void:
 ## is the fall and not a way round it. Got back up, the run is saved again as it stands (save_now).
 func revive_hold_save() -> void:
 	if not saving:
+		return
+	# (ONE LIFE: a game closed on the question, or by the phone while the ad plays, is no death: his run kept, the fall with it, and the
+	# question there again when he is carried on: _one_life_step)
+	if one_life_now():
+		var run := Save.run_of(self)
+		run["fallen"] = _revive.fall_now()
+		# (ONE RUN: with the floor he fell on, that it is asked there: floor_keep.gd)
+		var keep: Dictionary = FloorKeep.of(self)
+		if not keep.is_empty():
+			run["keep"] = keep
+		Save.write(self, run)
 		return
 	var w := will_wake()
 	if not w:
@@ -11405,7 +11730,7 @@ func death_info() -> Dictionary:
 	var w := not fall_lost.is_empty()
 	# (fallen on an endless level, that level: it said "Fell in dungeon 12" on Endless 44, "dungeon 0" in the final arena; the bug
 	# hunt's sixth round)
-	var fell: String = ("Fell in " + endless_name(fall_endless)) if fall_endless > 0 and not w else preload("res://scripts/phone_words.gd").f("Fell in dungeon %d", [fall_depth])
+	var fell: String = (("Fell on floor %d" % OneRun.number(self, fall_endless)) if OneRun.on() else "Fell in " + endless_name(fall_endless)) if fall_endless > 0 and not w else preload("res://scripts/phone_words.gd").f("Fell in dungeon %d", [fall_depth])
 	var rows: Array = ["%s, level %d" % [str(Words.data()["classes"][hero.cls]["name"]), loot.level], fell]
 	var after := ""
 	if w:
@@ -11417,6 +11742,17 @@ func death_info() -> Dictionary:
 			words += int(loot.lexicon[k])
 		var kept: int = loot.stash.filter(func(it): return it != null).size()
 		after = "The Lexicon keeps %d word%s, the stash %d item%s" % [words, "" if words == 1 else "s", kept, "" if kept == 1 else "s"]
+	# (ONE LIFE: what killed him, and what stays for the next hero)
+	if one_life_now():
+		var by := OneLife.killed_line(hero)
+		if by != "":
+			rows.insert(1, by)
+		var left: int = loot.stash.filter(func(it): return it != null).size()
+		var known := 0
+		for k in loot.lexicon:
+			known += int(loot.lexicon[k])
+		after = "The stash holds %d item%s for the next hero. The Lexicon keeps %d word%s." % [left, "" if left == 1 else "s", known, "" if known == 1 else "s"]
+		return {"wakes": false, "title": "YOU DIED", "rows": rows, "after": after, "line": "", "button": "Next hero", "guard": OneLife.GUARD}
 	# (THE TOWN'S STAIRS BLOCKED, the Story lane's lines, C: fallen on floor 1 before floor 2 is reached, he wakes at its start)
 	var below: bool = w and fall_below
 	# (THE BOSS FOUGHT AGAIN, BOSS_RETRY: he wakes outside the boss's hall)
@@ -11443,6 +11779,12 @@ func death_done() -> void:
 	if not fall_lost.is_empty():
 		wake_note = ((preload("res://scripts/phone_words.gd").f("You wake in dungeon 1. ") if fall_below else "You wake in town. ") + wake_line(fall_lost, fall_depth)).strip_edges()
 	get_tree().paused = false
+	if one_life_now():
+		# (the hero cards for the next; a test hero of the level select, the same made again)
+		OneLife.to_cards = trial == 0
+		if trial > 0:
+			trial_file = {}
+			new_hero = {"cls": hero.cls, "trial": trial}
 	if saving or trial > 0:
 		_begin_again()
 	else:

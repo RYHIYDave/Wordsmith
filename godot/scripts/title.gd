@@ -87,6 +87,7 @@ func _new_label() -> String:
 	return NEW_GAME
 ## The mode the next hero is made in (the cards remember it: main.ts meta.mode).
 var mode := "normal"
+const OneLife := preload("res://scripts/one_life.gd")
 ## (a hero saved: CONFIRM pressed once, for whom and when: main.ts confirm)
 var confirm := {}
 ## THE LEVEL SELECT: the floor a test hero is picked for (0: none)
@@ -460,7 +461,8 @@ func open_cards(floor := 0, room := false) -> void:
 	cards.sfx = sfx
 	cards.over_pic = true
 	cards.mode = mode
-	cards.no_mode = trial > 0 or practice
+	cards.no_mode = trial > 0 or practice or OneLife.on()
+	cards.one_life = OneLife.on() and trial == 0 and not practice
 	cards.gate = _gate
 	if trial == 0 and not practice and not saves.is_empty():
 		cards.saves = saves

@@ -459,6 +459,30 @@ func wake_waypoint() -> void:
 	_motes.visible = true
 
 
+## (ONE FLOOR IS ONE RUN, one_floor.gd) No waypoint at the floor's start: its dais, its motes and its glow put away for good (off the
+## place, so that the fog lifting off its tile shows none of it again).
+func no_waypoint() -> void:
+	if not data.has("waypoint"):
+		return
+	var away: Array = [_way_node, _motes, _warp_node]
+	var w: Dictionary = data["waypoint"]
+	var at := Vector2((float(w["wx"]) - float(w["wy"])) * 16.0, (float(w["wx"]) + float(w["wy"])) * 8.0)
+	if _format == 2:
+		var gi := 0
+		for run in data["ground"]:
+			for e in run["list"]:
+				if e is Dictionary and (e["f"] as Array).size() == 12 and Vector2(float(e["x"]) + 26.0, float(e["y"]) + 17.5).distance_to(at) < 2.0:
+					away.append(_g_node[gi])
+				gi += 1
+		for i in mini(data["items"].size(), _s_node.size()):
+			var it: Dictionary = data["items"][i]
+			if it.has("f") and (it["f"] as Array).size() == 12 and Vector2(float(it["x"]), float(it["y"])).distance_to(at) < 2.0:
+				away.append(_s_node[i])
+	for n in away:
+		if n != null and is_instance_valid(n):
+			n.position = Vector2(-1e6, -1e6)
+
+
 ## A WARP on the waypoint (render.ts standWays): the column of light, its frames at 20 a second from `from` seconds in (0 as he
 ## goes; 0.25 as he comes out of it, its second half), in place of the motes while it plays.
 func play_warp(from: float) -> void:

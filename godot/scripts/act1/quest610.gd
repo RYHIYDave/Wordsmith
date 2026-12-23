@@ -238,7 +238,7 @@ func mystic_due() -> String:
 		return ""
 	if r != "":
 		return r
-	if feather == "" and int(main.way_depth) >= 6:
+	if feather == "" and int(main.way_depth) >= 6 and not main.OneRun.lost(main, "feather"):
 		return "featherAsk"
 	return ""
 
@@ -250,7 +250,7 @@ func roll_due() -> String:
 		return ""
 	if roll != "given" and roll_pages >= int(Q["muster"]["pages"]):
 		return "rollGive"
-	if (roll == "" or roll == "found") and int(main.way_depth) >= 6:
+	if (roll == "" or roll == "found") and int(main.way_depth) >= 6 and not main.OneRun.lost(main, "roll"):
 		return "rollAsk"
 	return ""
 
@@ -1264,6 +1264,10 @@ class _Marks extends Node2D:
 				if q.MARK_CLEAR and foot.y + 2.5 > name.y - 1.0 and foot.y - 18.5 < name.y + 6.0:
 					foot = Vector2(name.x, name.y - 4.0)
 				at.append(foot)
+		# (ONE FLOOR IS ONE RUN: over the waypoint home at the floor's end, once it is there)
+		elif main.OneFloor.here(main):
+			if q.turn_in_for() != "" and main.home_way != null and main.home_way.open():
+				at.append(Iso.to_screen(main.home_way.at.x, main.home_way.at.y) / 2.0 - Vector2(0, WAY_MARK_LIFT + 30.0))
 		elif main.map != null and main.map.waypoint != null and q.turn_in_for() != "":
 			var w := Vector2(float(main.map.waypoint["x"]), float(main.map.waypoint["y"]))
 			if main.look != null and main.look.data.has("waypoint"):
