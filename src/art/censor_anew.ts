@@ -380,11 +380,12 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
     const hollow = b.stuff({ ramp: DEAD, gain: 1.6, lift: 0.0, seam: 0.4 });
     for (let i = 0; i < SL; i++) {
       const a = (-1 + (2 * i) / (SL - 1)) * spread, sa = Math.sin(a * D), ca = Math.cos(a * D);
+      // (no two look the same way, so that from his side too there are faces and not their edges)
       // (a shallow bowl round his head: the outer ones come forward; every other one a little further back)
       const dir = R([-0.2 + 0.34 * sa * sa, sa, ca]), rr = reach * (0.97 + 0.06 * hash(i, 1, 31)) + (i % 2 ? 2.6 : 0);
       const lie: V3 = [Math.cos(i * 0.66 - 0.4) * (30 + 9 * hash(i, 3, 37)) * 0.9, Math.sin(i * 0.66 - 0.4) * (36 + 10 * hash(i, 4, 37)), 2.5];
       const c = lerp3(add(at3(o, dir, rr), R([i % 2 ? -3 : 0, 0, 0])), lie, kf), root = at3(o, dir, 5);
-      const ff = norm(lerp3(R([1, sa * 0.7, 0.34]), [0.35 * hash(i, 5, 37), 0.5 * (hash(i, 6, 37) - 0.5), 1], kf)), fu = sq(norm(lerp3(add(mul(dir, 0.34), [0, 0, 0.7]), [-1, (hash(i, 7, 37) - 0.5) * 2, 0.2], kf)), ff), fl = cross(fu, ff);
+      const ff = norm(lerp3(R([1, sa * 0.7 + (i % 2 ? 0.55 : -0.55) * ca, 0.34]), [0.35 * hash(i, 5, 37), 0.5 * (hash(i, 6, 37) - 0.5), 1], kf)), fu = sq(norm(lerp3(add(mul(dir, 0.34), [0, 0, 0.7]), [-1, (hash(i, 7, 37) - 0.5) * 2, 0.2], kf)), ff), fl = cross(fu, ff);
       const sd = sq(fl, dir);
       const rib = (nm: string, p0: V3, p1: V3, w: number): void => { if (kf < 0.25) b.loft(nm, ribs, [p0, p1].map((p, k) => [at3(p, sd, w * (k ? 0.8 : 1)), at3(p, ff, -0.8), at3(p, sd, -w * (k ? 0.8 : 1)), at3(p, ff, 0.5)]), { cap: [true, true] }); };
       if (i === EMPTY) {

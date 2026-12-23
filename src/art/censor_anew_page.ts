@@ -22,7 +22,7 @@ const sm = (v: number): number => { const k = Math.max(0, Math.min(1, v)); retur
 /** [middle, half-width, jaw's share of it, how heavy the brow, how long the nose, hair: 0 curls, 1 parted and long, 2 none and lined, beard] */
 const FACES = [[56, 44, 0.8, 1, 1, 0, 1], [160, 41, 0.62, 0.4, 0.86, 1, 0], [262, 45, 0.76, 1.3, 1.1, 2, 0]] as const;
 /** How far a dot of the slab stands out toward the eye; how deep in a hollow it is; whose. */
-const HT = new Float32Array(W * H), EYE = new Uint8Array(W * H), MOUTH = new Uint8Array(W * H), OUT = new Uint8Array(W * H);
+const HT = new Float32Array(W * H), EYE = new Uint8Array(W * H), MOUTH = new Uint8Array(W * H), OUT = new Uint8Array(W * H), SKIN = new Uint8Array(W * H);
 const top = (x: number): number => 30 + 12 * Math.abs(((x / 74) % 2) - 1) + 9 * hash(Math.floor(x / 13), 1, 3) + 3 * hash(Math.floor(x / 4), 2, 3) - (x > 120 && x < 205 ? 12 : 0);
 {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -34,6 +34,7 @@ const top = (x: number): number => 30 + 12 * Math.abs(((x / 74) % 2) - 1) + 9 * 
       // (the head: from under the hair to the chin at the slab's foot)
       const v = (y - 128) / 84, wide = hw * (v < 0 ? Math.max(0, 1 - Math.abs(v / 0.86) ** 2.7) ** 0.5 : Math.max(0, 1 - (1 - jaw) * v ** 1.4) * Math.sqrt(Math.max(0, 1 - Math.max(0, v - 0.62) ** 2 * 3.2)));
       if (wide > 2 && a < wide) {
+        SKIN[i] = 1;
         let h = 26 * Math.sqrt(1 - (a / wide) ** 2) ** 0.8 * (0.86 + 0.14 * sm((210 - y) / 30));
         // the brow, the sockets, the nose, the cheeks, the lips, the chin
         h += 5 * brow * g(y - (eyeY - 13) - 0.012 * X * X * (brow > 0.8 ? -1 : 1), 5) * (1 - g(a, 5) * 0.4) * (a < hw * 0.74 ? 1 : 0.3);
@@ -94,18 +95,17 @@ export function slab(): Piece {
 }
 /** One band of it still alive, warm, its eyes or its mouths alight; laid over the slab, to be uncovered from one end. */
 export function alive(row: number): Piece {
-  const h = 34, y0 = ROWS[row] - h / 2, px = new Px(W, h);
-  const lo = ROWS[row] - (row === 4 ? 17 : 12), hi = ROWS[row] + (row === 6 ? 17 : 12);
+  const h = 110, y0 = ROWS[row] - h / 2, px = new Px(W, h);
+  const lo = ROWS[row] - (row === 4 ? 54 : 12), hi = ROWS[row] + (row === 6 ? 17 : 12);
   for (let y = 0; y < h; y++) for (let x = 0; x < W; x++) {
     const Y = y + y0, i = Y * W + x;
-    if (Y < lo || Y >= hi || Y >= H || !OUT[i]) continue;
-    // (alive only where there is a face; the stone between them stays stone)
-    let near = 0;
-    for (const [cx, hw] of FACES) near = Math.max(near, 1 - Math.abs(x - cx) / (hw * 1.04));
+    if (Y < lo || Y >= hi || Y >= H || !SKIN[i]) continue;
+    // (up the brow the life in it thins out, dot by dot)
+    if (row === 4 && Y < ROWS[4] - 22 && hash(x >> 1, Y >> 1, 13) > (Y - lo) / 32) continue;
     const e = EYE[i], m = MOUTH[i];
     if (e) col(px, x, y, FIRE[e === 2 ? 2 : 5]);
     else if (m) { const q = (Y - ROWS[6] + 5) / 10 + 0.1 * Math.sin(x / 2.1); col(px, x, y, FIRE[q > 0.72 ? 5 : q > 0.5 ? 3 : q > 0.3 ? 1 : 0]); }
-    else if (near > 0) {
+    else {
       let glow = 0;
       for (const [cx] of FACES) glow = Math.max(glow, row === 4 ? Math.max(g(x - cx - 19, 13), g(x - cx + 19, 13)) * g(Y - ROWS[4], 9) : row === 6 ? g(x - cx, 19) * g(Y - ROWS[6], 11) : 0);
       col(px, x, y, ALIVE[tone(i, 0.25 + 1.1 * glow)]);

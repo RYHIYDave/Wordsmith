@@ -39,7 +39,8 @@ static func _dots(i: int) -> Array:
 	var out: Array = []
 	# (one pull of the brush each: come down thick, drawn out long and lifted off to a hair; no two alike)
 	var long := 17 + int(_h(i, 1) * 8.0)
-	var lean := lerpf(-0.42, 0.5, _h(i, 2))
+	# (its thin end always the lower: there it drips)
+	var lean := lerpf(0.22, 0.75, _h(i, 2))
 	var bow := (_h(i, 3) - 0.5) * 7.0
 	for x in long:
 		var u := float(x) / long
@@ -127,7 +128,7 @@ func _lay(c: Node2D, behind: bool) -> void:
 		# (its drop: gathers, hangs by a thread, lets go)
 		if _fell < 0.0 and _pull < 0.2:
 			var u := fposmod(_t / 1.9 + i * 0.37, 1.0)
-			var e := p + (Vector2(D[0][0] + 2, D[0][1] + 2) * 2.0).round()
+			var e := p + (Vector2(D[-1][0] - 1, D[-1][1]) * 2.0).round()
 			if u < 0.7:
 				var l := roundf(2.0 + 7.0 * smoothstep(0.25, 0.7, u))
 				c.draw_rect(Rect2(e, Vector2(2, l)), COLS[0])
