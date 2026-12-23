@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dwqjmvc8rw6ng"
-path="res://.godot/imported/dead_skeleton_2-3.png-56caa30418a1794f73323f67e56061f4.ctex"
+uid="uid://j7o1ym8e5im"
+path="res://.godot/imported/dead_marksman_0-1.png-dd9eda86e119bf23557b7ccd82382058.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/dead/dead_skeleton_2-3.png"
-dest_files=["res://.godot/imported/dead_skeleton_2-3.png-56caa30418a1794f73323f67e56061f4.ctex"]
+source_file="res://assets/dead/dead_marksman_0-1.png"
+dest_files=["res://.godot/imported/dead_marksman_0-1.png-dd9eda86e119bf23557b7ccd82382058.ctex"]
 
 [params]
 

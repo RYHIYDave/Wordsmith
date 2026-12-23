@@ -2,7 +2,7 @@
 // the skull lolls a beat late, the jaw knocks; the other leg is dragged. In a blow the whole of him goes: the spine, a foot off the
 // floor, all his weight after the sword. The game's own moments stand (monster.gd): the skeleton's blow lands 0.4 s in, the arrow leaves
 // at 0.55 s, the rain at 0.9 s, the risen are 1.4 s coming. Frames: 30 a second.
-import { ASTAND, HOW, LONG, PARTS, STAND, build, figure, solve } from './dead_bones';
+import { ASTAND, BIG, BSTAND, CSTAND, HOW, LONG, MSTAND, PARTS, REACH, STAND, bowman, build, figure, flat, solve } from './dead_bones';
 import type { How, Look, Part, Places, Pose, Who } from './dead_bones';
 import { M, Solid, WORLD, add, along, at, clamp, cross, dot, eyeOf, hash, len, mul, norm, sub, turned, way } from './dead_solid';
 import type { Fr, V3 } from './dead_solid';
@@ -17,7 +17,7 @@ function mix<T>(a: T, b: T, k: number): T {
   if (Array.isArray(a)) return a.map((v, i) => mix(v, (b as unknown[])[i], k)) as T;
   return k >= 0.5 ? b : a;
 }
-const blend = (a: Pose, b: Pose, k: number): Pose => Object.fromEntries(Object.keys(a).map((n) => [n, n === 'arrow' ? (k >= 1 ? b.arrow : a.arrow) : mix(a[n as keyof Pose], b[n as keyof Pose], k)])) as unknown as Pose;
+const blend = (a: Pose, b: Pose, k: number): Pose => Object.fromEntries(Object.keys(a).map((n) => [n, n === 'arrow' || n === 'has' ? (k >= 1 ? b[n] : a[n]) : mix(a[n as keyof Pose], b[n as keyof Pose], k)])) as unknown as Pose;
 type Key = readonly [number, Partial<Pose>, Ease?];
 /** Key poses, each said by what is new in it. */
 function keyed(base: Pose, keys: readonly Key[]): (f: number) => Pose {
@@ -60,13 +60,31 @@ const idle = (S: Pose): Clip => ({
 });
 
 // --- his walk: sixteen drawings; the left leg falls long and locks, the right is dragged after ---
-const GO = { skeleton: 62, archer: 58 } as const;
-function walk(S: Pose, who: Who): Clip {
-  const N = 16;
+/** How far one round of it carries him, of his own lengths, in how many frames: the game's own pace for each (tiles a second x 39.19 / 30). */
+const GO: Record<Who, readonly [number, number]> = { skeleton: [62.7, 16], archer: [58.5, 16], champion: [52.25, 30], boneward: [50.24, 30], marksman: [52.26, 26] };
+/** What each does with his arms as he goes. */
+function carried(who: Who, bare: boolean, p: number, drop: number, side: number): Partial<Pose> {
+  if (who === 'skeleton') {
+    const z = norm([-0.24 + 0.08 * wave(p + 0.35), -0.62, -0.74]);
+    return { handR: [-3 + 5 * wave(p + 0.4), -13, 20 - 3 * drop], handL: [2 + 11 * wave(p + 0.55), 11, 21 + 4 * wave(p + 0.3) - 3 * drop], sword: z, edge: LOW_EDGE };
+  }
+  // (the great sword hauled after him, its point scoring the floor)
+  if (who === 'champion') return { handR: [-6 + 2.4 * wave(p + 0.4), -13.5, 21.5 - 2.4 * drop], handL: [4 + 7 * wave(p + 0.55), 13, 21 - 2 * drop], sword: norm([-0.76, -0.36, -0.44 + 0.05 * drop]), edge: DRAG_EDGE, chest: [12 + 9 * drop, 9 * side, 12 * wave(p + 0.2)], head: [-24 - 6 * drop, -7 * side, 0], jaw: 0 };
+  if (who === 'boneward') {
+    // (the shield goes first and comes down with each step: it is what pulls him along)
+    const heave = Math.exp(-(((mod1(p + 0.22) - 0.5) / 0.13) ** 2));
+    return { handL: [13 + 3 * heave, 8, 24 + 3.4 * heave - 2.6 * drop], shN: norm([0.86, 0.46, 0.1 - 0.16 * heave]), shU: norm([-0.1 + 0.2 * heave, -0.06, 1]), chest: [15 + 10 * drop, -7 + 4 * side, -10 + 6 * wave(p + 0.2)], elbowL: [-0.3, 0.9, -0.3],
+      ...(bare ? { has: 0, handR: [2 + 10 * wave(p + 0.05), -12.5, 20 - 3 * drop] as V3 } : { handR: [1 + 2 * wave(p + 0.4), -13, 27 - 2 * drop] as V3, sword: norm([0.5 + 0.08 * side, -0.3, 0.8]) }) };
+  }
+  return { handL: [9 + 2 * wave(p + 0.5), 14, 28 - 3 * drop], handR: [1 + 10 * wave(p + 0.05), -12, 21 - 3 * drop], sword: norm([0.34 + 0.08 * side, 0.12, 0.93]), edge: norm([0.12, 1, -0.1]) };
+}
+const LOW_EDGE = flat([-0.24, -0.62, -0.74]), DRAG_EDGE = flat([-0.76, -0.36, -0.44]);
+function walk(S: Pose, who: Who, bare = false): Clip {
+  const N = GO[who][1], heavy = who === 'champion' ? 1.35 : 1;
   return {
     frames: N, fps: 30, loop: true,
     pose: (f) => {
-      const p = f / N, go = GO[who];
+      const p = f / N, go = GO[who][0];
       // (left: down from 0 to 0.44 of the round; right: from 0.5 to 0.88, a short dead step, its toes scraping as it comes)
       const leg = (q0: number, s: number, ahead: number, high: number): { x: number; z: number; k: number } => {
         const q = mod1(q0);
@@ -80,13 +98,11 @@ function walk(S: Pose, who: Who): Clip {
       const late = Math.exp(-(((mod1(p + 0.28) - 0.5) / 0.1) ** 2));
       const side = wave(p + 0.02);
       return { ...S,
-        hip: [1 + 2 * side, 2.6 * side, -1.8 - 3.8 * drop + 1.7 * up], hips: [9 + 7 * drop, -7 * side, -14 * wave(p + 0.2)], chest: [15 + 12 * drop - 5 * up, 8 * side, 16 * wave(p + 0.2)],
+        hip: [1 + 2 * side, 2.6 * side * heavy, -1.8 - 3.8 * drop * heavy + 1.7 * up], hips: [9 + 7 * drop, -7 * side, -14 * wave(p + 0.2)], chest: [15 + 12 * drop - 5 * up, 8 * side, 16 * wave(p + 0.2)],
         head: [-34 + 22 * late - 8 * drop, 5 - 13 * wave(p - 0.12), 8 * wave(p - 0.1)], jaw: 10 + 24 * late,
         footL: [L.x, 4.6, A + L.z + (L.k < 0 && L.k > -0.5 ? 2 * -L.k : 0)], footR: [R.x, -5, A + R.z + (R.k < 0 ? 1.6 : 0)],
         toeL: L.k < 0 ? (L.k > -0.55 ? 52 : -22) : L.k < 0.12 ? -14 : L.k > 0.8 ? 26 : 0, toeR: R.k < 0 ? 58 * (1 + 0.55 * R.k) : R.k > 0.6 ? 32 : 0, outR: -34, outL: 10,
-        ...(who === 'skeleton'
-          ? { handR: [-3 + 5 * wave(p + 0.4), -13, 20 - 3 * drop] as V3, handL: [2 + 11 * wave(p + 0.55), 11, 21 + 4 * wave(p + 0.3) - 3 * drop] as V3, sword: norm([-0.5 + 0.18 * wave(p + 0.35), -0.42, -0.72]), edge: norm([0.8, 0.5, 0]) }
-          : { handL: [14 + 2 * wave(p + 0.5), 5, 27 - 3 * drop] as V3, handR: [1 + 11 * wave(p + 0.05), -12, 21 - 3 * drop] as V3, sword: norm([0.5 + 0.1 * side, -0.2, 0.84]), edge: norm([0.9, 0.3, -0.5]) }),
+        ...carried(who, bare, p, drop, side),
         wind: [-0.55 - 0.2 * wave(p * 2), 0.2 * side, 0.12 + 0.12 * drop], glow: 1 };
     },
   };
@@ -146,20 +162,20 @@ const SWEEP: readonly Key[] = [
 ];
 // --- THE SHOT: the arrow ripped off his back; drawn till the bow and his ribs bend, a heel up; loosed, the frame rattles, the hood falls back ---
 const aimR: Partial<Pose> = { footL: [9, 4.6, A], footR: [-8, -4.6, A], outL: 10, outR: -62 };
-const SHOT: readonly Key[] = [
+const shotOf = (S: Pose, at1 = 1, tail = 1): readonly Key[] => ([
   [0, {}],
-  [3.4, { ...aimR, hip: [0, 0, -3.4], hips: [14, 0, -30], chest: [24, -8, -20], head: [-40, 0, 46], handR: [-11, -8, 48], elbowR: [-0.2, -1, 0.7], handL: [15, 3, 27], sword: norm([0.5, -0.2, 0.85]), jaw: 6 }, out3],
+  [3.4, { ...aimR, hip: [0, 0, -3.4], hips: [14, 0, -30], chest: [24, -8, -20], head: [-40, 0, 46], handR: [-11, -8, 48], elbowR: [-0.2, -1, 0.7], handL: [15, 3, 27], sword: norm([0.5, -0.2, 0.85]), jaw: 6 }, at1 > 1 ? smooth : out3],
   [4.4, { arrow: 2 }, lin],
-  [7, { hip: [0, 0, -2], hips: [2, 0, -40], chest: [4, 0, -22], head: [-20, 0, 60], handR: [12, -1, 40], handL: [19, 2, 40], sword: norm([0.02, -0.05, 1]), edge: norm([1, 0, 0]), jaw: 14, arrow: 2 }],
-  [7.6, { arrow: 1, draw: 0.06, handR: [13.4, 1, 41] }, lin],
+  [at1 > 1 ? 8 : 7, { hip: [0, 0, -2], hips: [2, 0, -40], chest: [4, 0, -22], head: [-20, 0, 60], handR: [12, -1, 40], handL: [19, 2, 40], sword: norm([0.02, -0.05, 1]), edge: norm([1, 0, 0]), jaw: 14, arrow: 2 }],
+  [at1 > 1 ? 8.6 : 7.6, { arrow: 1, draw: 0.06, handR: [13.4, 1, 41] }, lin],
   [14, { hip: [-2.6, 0, -4.6], hips: [-6, 0, -48], chest: [-14, -4, -36], head: [-2, 10, 82], handR: [-8.6, -4, 43], elbowR: [-0.8, -0.6, 0.9], handL: [21.5, 2.4, 42], draw: 1, open: 0.12, footR: [-9, -4.8, A + 3], toeR: 46, jaw: 30, glow: 1.7 }, out3],
   [16.8, { hip: [-3.2, 0, -5], chest: [-18, -5, -40], handR: [-10.4, -4.4, 43.6], open: 0.2, jaw: 38, glow: 2 }, lin],
   [17, { hip: [-1.4, 0, -4.2], chest: [-4, 4, -52], head: [-14, -8, 92], handR: [-20, -12, 46], handL: [23, 3, 38], sword: norm([0.34, 0, 0.94]), draw: 0, arrow: 0, open: 0.5, jaw: 50, hood: 0.25, wind: [-0.8, 0, 0.5] }, lin],
   [18, { hip: [-3.4, 0, -4.4], chest: [-20, -6, -50], head: [16, 10, 80], handR: [-22, -13, 40], open: 0.14, hood: 0.6, sword: norm([0.5, 0, 0.86]) }, lin],
   [19.4, { chest: [-6, 6, -44], head: [-10, -10, 80], handR: [-19, -13, 34], open: 0.36, hood: 1, jaw: 12 }, lin],
   [21.4, { hip: [-1, 0, -5], hips: [4, 0, -36], chest: [10, -2, -26], head: [-24, 4, 54], open: 0, handR: [-8, -13, 26], handL: [18, 4, 32], hood: 0.9, footR: [-6, -5, A], toeR: 0, glow: 1, wind: [0, 0, 0] }],
-  [26, whole(ASTAND), smooth],
-];
+  [26, whole(S), smooth],
+] as Key[]).map(([t, p, e]) => [t <= 17 ? t * at1 : 17 * at1 + (t - 17) * tail, p, e] as const);
 // --- THE RAIN: the same, at the roof: bent back till he all but falls, the bow straight up, the arrow gone over the hero's head ---
 const RAIN: readonly Key[] = [
   [0, {}],
@@ -305,7 +321,7 @@ export function hole(): Solid {
 const BONE_LONG: Partial<Record<Part, number>> = { armR: 10, foreR: 12, armL: 10, foreL: 12, thighR: 11.6, shinR: 11.6, thighL: 11.6, shinL: 11.6 };
 /** What a part's middle is, of its own, and how high it lies. */
 const heart = (p: Part, who: Who): readonly [V3, number] => p === 'skull' ? [[0, 0, 6.4], 5.6] : p === 'jaw' ? [[2, 0, -2], 1.6] : p === 'chest' ? [[0, 0, 7], 4.4] : p === 'pelvis' ? [[0, 0, 1], 2.8]
-  : p === 'arms' ? [[0, 0, who === 'archer' ? 0 : 9], 0.8] : p.startsWith('foot') ? [[2, 0, -0.8], 1.4] : [[0, 0, (BONE_LONG[p] ?? 10) / 2], 1.4];
+  : p === 'shield' ? [[0, 0, 0], 1.6] : p === 'arms' ? [[0, 0, bowman(who) ? 0 : who === 'champion' ? 14 : who === 'boneward' ? 4 : 9], 0.8] : p.startsWith('foot') ? [[2, 0, -0.8], 1.4] : [[0, 0, (BONE_LONG[p] ?? 10) / 2], 1.4];
 type R3 = readonly [V3, V3, V3];
 const rows = (F: Fr): R3 => [F.x, F.y, F.z];
 /** `a` turned about `w` by `r` radians. */
@@ -321,19 +337,21 @@ function between(a: R3, b: R3): readonly [V3, number] {
   const d: V3 = [Math.sqrt(Math.max(0, (m(0, 0) + 1) / 2)), Math.sqrt(Math.max(0, (m(1, 1) + 1) / 2)), Math.sqrt(Math.max(0, (m(2, 2) + 1) / 2))];
   return [norm([d[0], m(0, 1) < 0 ? -d[1] : d[1], m(0, 2) < 0 ? -d[2] : d[2]]), Math.PI];
 }
+const SMALL = ['chip', 'footR', 'footL', 'jaw', 'foreL', 'foreR', 'armR', 'armL', 'shinR', 'shinL', 'thighR', 'thighL', 'pelvis'];
 function dying(S: Pose, who: Who, kind: 'burst' | 'fall', f: number, K: Look, v: number): Solid {
   const seed = (kind === 'burst' ? 3 : 60) + K.n * 7 + (who === 'archer' ? 31 : 0);
   // (the blow itself: two pictures of him flung back and open, before he is no longer one thing)
-  const lead = kind === 'burst' ? 2 : 4;
-  const S0 = keyed(S, kind === 'burst' ? struck(S) : [[0, {}], [4, { hip: [1, 0, -3], chest: [20, 8, 4], head: [6, 24, -20], jaw: 50, open: 0.1, glow: 2 }, in2]]);
+  const lead = LEAD[who] ?? (kind === 'burst' ? 2 : 4);
+  const S0 = keyed(S, LAST[who] ?? (kind === 'burst' ? struck(S) : [[0, {}], [4, { hip: [1, 0, -3], chest: [20, 8, 4], head: [6, 24, -20], jaw: 50, open: 0.1, glow: 2 }, in2]]));
   if (f < lead) return figure(S0(f), K);
   const t = (f - lead) / 30;
   const P = S0(lead - 0.01), F0 = solve(P, who), F = {} as Places;
   const eye = eyeOf(v);
   const land: number[] = [];
   PARTS.forEach((p, i) => {
+    if (p === 'shield' && who !== 'boneward') { F[p] = F0[p]; return; }
     const h = (n: number): number => hash(i, n, seed);
-    const [mid, low] = heart(p, who), A0 = F0[p], c0 = at(A0, mid), skull = p === 'skull', jaw = p === 'jaw';
+    const [mid, low0] = heart(p, who), stuck = p === 'arms' && who === 'champion', low = low0, A0 = F0[p], c0 = at(A0, mid), skull = p === 'skull', jaw = p === 'jaw';
     // (from the top down: the higher it is, the sooner it lets go)
     const wait = kind === 'burst' ? 0 : p === 'skull' || p === 'jaw' ? 0 : p === 'chest' ? 0.2 : p.startsWith('arm') ? 0.09 : p.startsWith('fore') ? 0.05 : p === 'pelvis' ? 0.3 : p.startsWith('thigh') ? 0.34 : p.startsWith('shin') ? 0.38 : 0.44;
     const q = Math.max(0, t - wait), hot = kind === 'burst' ? 1 : 0.22;
@@ -353,13 +371,18 @@ function dying(S: Pose, who: Who, kind: 'burst' | 'fall', f: number, K: Look, v:
     else if (q < tl + t2) z = low + v2 * (q - tl) - (G * (q - tl) ** 2) / 2;
     else if (q < end) z = low + v3 * (q - tl - t2) - (G * (q - tl - t2) ** 2) / 2;
     const slide = q < tl ? q : tl + (q - tl < end - tl + roll ? out3((q - tl) / (end - tl + roll)) : 1) * (end - tl + roll) * 0.36;
-    const c: V3 = [c0[0] + vx[0] * slide, c0[1] + vx[1] * slide, Math.max(low, z)];
+    const c: [number, number, number] = [c0[0] + vx[0] * slide, c0[1] + vx[1] * slide, Math.max(low, z)];
+    // (all of him within a width and a half of where he stood; the champion's sword stays standing in the floor)
+    const far = add(c0, vx, (tl + (end - tl + roll) * 0.36)), r0 = Math.hypot(far[0] + 4, far[1]), most = 25;
+    if (r0 > most) { const k = 1 - (most / r0), g = slide / (tl + (end - tl + roll) * 0.36); c[0] -= (far[0] + 4) * k * g; c[1] -= far[1] * k * g; }
     // (how it comes to lie: long bones flat, the ribs on their back or side, the skull on its cheek looking at you)
-    const a = h(4) * 6.283, flat: V3 = [Math.cos(a), Math.sin(a), 0];
+    const a = h(4) * 6.283, lies: V3 = [Math.cos(a), Math.sin(a), 0];
     const rest: Fr = skull ? turned({ ...WORLD, x: norm(eye), y: cross([0, 0, 1], norm(eye)), z: [0, 0, 1] }, [0, 0, 0], -16, h(5) > 0.5 ? 34 : -34, h(5) > 0.5 ? 10 : -10)
       : jaw ? turned(WORLD, [0, 0, 0], -20, 0, a * 57) : p === 'pelvis' ? turned(WORLD, [0, 0, 0], -52, 10, a * 57)
-        : p === 'chest' ? along([0, 0, 0], norm([flat[0], flat[1], 0.12]), h(6) > 0.5 ? [0, 0, 1] : norm([flat[1], -flat[0], 0.5])) : p.startsWith('foot') ? turned(WORLD, [0, 0, 0], 0, 50, a * 57)
-          : p === 'arms' ? along([0, 0, 0], who === 'archer' ? flat : flat, [-flat[1], flat[0], 0]) : along([0, 0, 0], flat, [0, 0, 1]);
+        : p === 'chest' && bowman(who) ? along([0, 0, 0], norm([-eye[0] + 0.5 * (h(4) - 0.5), -eye[1] + 0.5 * (h(6) - 0.5), 0.1]), [0, 0, -1])
+        : p === 'chest' ? along([0, 0, 0], norm([lies[0], lies[1], 0.12]), h(6) > 0.5 ? [0, 0, 1] : norm([lies[1], -lies[0], 0.5])) : p.startsWith('foot') ? turned(WORLD, [0, 0, 0], 0, 50, a * 57)
+          : p === 'arms' ? along([0, 0, 0], lies, [-lies[1], lies[0], 0]) : p === 'shield' ? along([0, 0, 0], lies, [0, 0, 1]) : along([0, 0, 0], lies, [0, 0, 1]);
+    if (stuck) { F[p] = A0; return; }
     const R0 = rows(A0), [w, an] = between(R0, rows(rest));
     const turns = kind === 'burst' ? (skull ? 1 : p === 'chest' || p === 'pelvis' ? 0 : h(7) > 0.35 ? 1 : 0) : 0;
     const e = end > 0 ? clamp(q / (skull ? end + roll : tl + t2)) : 1, ang = (an + turns * 6.2832) * (skull ? out3(e) * 0.5 + e * 0.5 : e);
@@ -370,16 +393,18 @@ function dying(S: Pose, who: Who, kind: 'burst' | 'fall', f: number, K: Look, v:
   const H: How = HOW(P, { dead: true, glow: T < dim ? 1.2 : T < dim + 0.13 ? 0.75 : T < dim + 0.3 ? 0.4 : 0, flat: clamp(T / 0.45), open: kind === 'burst' ? 0.8 * Math.max(0, 1 - T * 2) + 0.12 : 0.1, wind: T < 0.42 ? [-0.3 * (1 - T), 0, 0.7 * (1 - T / 0.42)] : [0, 0, 0], arrow: 0, draw: 0, hood: 0 });
   const o = build(F, K, H);
   o.dead = t > 0.2;
-  if (kind === 'burst') for (let i = 0; i < 9; i++) {
+  // (THE SMALL BONES GO, two seconds after: the skull, the ribs, the iron and what he fought with stay as long as a body does)
+  SMALL.forEach((p, i) => { const g = clamp((f / 30 - 2 - i * 0.045) / 0.3); if (g > 0) o.gone.set(p, g); });
+  if (kind === 'burst' && !LEAD[who]) for (let i = 0; i < 9; i++) {
     // (chips of him)
     const a = hash(i, 1, seed) * 6.283, sp = 18 + 28 * hash(i, 2, seed), vz = 60 + 110 * hash(i, 3, seed), z0 = 34, tl = (vz + Math.sqrt(vz * vz + 2 * G * z0)) / G, u = Math.min(T, tl);
     const p: V3 = [-4 + Math.cos(a) * sp * u * 0.8 - 14 * u, Math.sin(a) * sp * u, Math.max(0.5, z0 + vz * u - (G * u * u) / 2)];
-    o.s = 440 + i; o.k = 0.05;
+    o.part = 'chip'; o.s = 440 + i; o.k = 0.05;
     o.box(turned({ ...WORLD, o: p }, [0, 0, 0], u * 700, u * 300, a * 57), [0, 0, 0], [1.5, 0.6, 0.6], M.Bone);
   }
   return o;
 }
-const death = (S: Pose, who: Who, kind: 'burst' | 'fall'): Clip => ({ frames: kind === 'burst' ? 63 : 54, fps: 30, hold: (f) => (f < 14 ? 1 : f < 32 ? 2 : 3), solid: (f, K, v) => dying(S, who, kind, f, K, v) });
+const death = (S: Pose, who: Who, kind: 'burst' | 'fall'): Clip => ({ frames: 88, fps: 30, hold: (f) => (f < (LEAD[who] ?? 0) + 14 ? 1 : f < 32 ? 2 : f < 60 ? 6 : 3), solid: (f, K, v) => dying(S, who, kind, f, K, v) });
 
 const SK: Record<string, Clip> = {
   idle: idle(STAND), walk: walk(STAND, 'skeleton'), run: run(STAND, 'skeleton'),
@@ -389,11 +414,173 @@ const SK: Record<string, Clip> = {
 };
 const AR: Record<string, Clip> = {
   idle: idle(ASTAND), walk: walk(ASTAND, 'archer'), run: run(ASTAND, 'archer'),
-  attack: { frames: 27, fps: 30, hit: 17, pose: keyed(ASTAND, SHOT) }, rain: { frames: 53, fps: 30, hit: 27, pose: keyed(ASTAND, RAIN), hold: (f) => (f > 11 && f < 25 ? 2 : f > 36 ? 2 : 1) },
+  attack: { frames: 27, fps: 30, hit: 17, pose: keyed(ASTAND, shotOf(ASTAND)) }, rain: { frames: 53, fps: 30, hit: 27, pose: keyed(ASTAND, RAIN), hold: (f) => (f > 11 && f < 25 ? 2 : f > 36 ? 2 : 1) },
   die: death(ASTAND, 'archer', 'burst'), die2: death(ASTAND, 'archer', 'fall'), crawl: rise(ASTAND, 'archer'), niche: niche(ASTAND),
   reel: { frames: 11, fps: 30, pose: keyed(ASTAND, struck(ASTAND)) }, down: { frames: 16, fps: 30, pose: keyed(ASTAND, kneeOf(ASTAND)) }, back: { frames: 26, fps: 30, pose: keyed(ASTAND, backOf(ASTAND)) },
 };
-export const CLIPS: Record<Who, Record<string, Clip>> = { skeleton: SK, archer: AR };
+
+// --- THE CHAMPION ---------------------------------------------------------------------------------------------------------
+/** THE CLEAVE (lands on 24): the great sword wrenched off the floor with both hands, hauled up by hips and back till he all but topples, held,
+ *  and all of him brought down under it; it stands in the floor; he plants a foot and tears it out. */
+const CLEAVE: readonly Key[] = [
+  [0, {}],
+  [6, { hip: [1, -2, -5.4], hips: [20, 0, -36], chest: [30, 2, -30], head: [-42, 0, 52], handR: [-3, -13, 17], both: 1, elbowR: [-0.5, -1, 0.3], elbowL: [0.2, 0.6, -0.4], sword: norm([-0.66, -0.5, -0.4]), edge: norm([0.4, 0.2, -0.9]), footR: [-7, -7.6, A], outR: -50, footL: [6, 6.6, A] }],
+  [16, { hip: [-5, -1.4, 0.6], hips: [-14, -2, -20], chest: [-26, -3, -16], head: [0, 3, 30], handR: [-6, -5, 57], elbowR: [0.4, -1, 0.1], elbowL: [0.4, 1, 0.1], sword: norm([-0.52, -0.22, 0.82]), edge: norm([0.82, 0, 0.52]), footL: [13, 6.4, 13], toeL: -24, wind: [0.4, 0, 0], glow: 1.5 }, out3],
+  [22, { hip: [-6.6, -1.4, 1], chest: [-37, -4, -18], head: [6, 4, 34], handR: [-10, -5, 56], sword: norm([-0.86, -0.3, 0.42]), footL: [16, 6.4, 15.5], glow: 2 }, lin],
+  [23, { hip: [5, 0, -4], hips: [16, 0, 0], chest: [12, 0, 2], head: [-20, 0, 0], handR: [13, -6, 58], sword: norm([0.36, -0.02, 0.93]), edge: norm([0.93, 0, -0.36]), footL: [20, 6, A + 5], toeL: -8, footR: [-8, -7, A + 0.8], toeR: 30, wind: [-0.7, 0, 0.5] }, lin],
+  [24, { hip: [14, 0, -11], hips: [38, 0, 6], chest: [40, 0, 8], head: [-48, 0, -8], handR: [27, -6, 17], elbowL: [-0.2, 1, 0], sword: norm([0.89, 0, -0.46]), edge: norm([-0.46, 0, -0.89]), footL: [23, 6, A], toeL: 0, footR: [-11, -6.6, A + 2.4], toeR: 56, wind: [-1.1, 0, 0.8] }, lin],
+  [25, { hip: [15.4, 0, -12.4], chest: [47, 2, 10], head: [-40, 6, -10], handR: [27.6, -6, 15.6], footR: [-10, -6.6, A + 6], wind: [-0.7, 0, 1.1] }, lin],
+  [28, { hip: [14.4, 0, -11.6], chest: [42, 1, 8], head: [-48, -4, -8], footR: [-10, -6.6, A + 2], wind: [0.1, 0, 0.3], glow: 1.4 }],
+  [31, { hip: [11, 0, -10], hips: [30, 0, 0], chest: [34, -3, -6], footR: [-8, -7, A], toeR: 0, handR: [27, -6.4, 16.4], wind: [0.4, 0, 0] }],
+  [35, { hip: [3, -1, -6], hips: [10, 0, -18], chest: [4, -3, -24], head: [-22, 4, 28], handR: [13, -11, 24], sword: norm([0.86, -0.3, -0.2]), edge: norm([-0.1, 0.4, -0.9]), footL: [15, 6.4, A + 3], glow: 1 }, in2],
+  [38, { both: 0, footL: [8, 6.6, A], handR: [6, -13, 24], sword: norm([0.62, -0.6, -0.4]) }],
+  [43, whole(CSTAND)],
+];
+/** THE RALLY (heard on 26): he crouches over his sword, and rises with it, blade to the roof, helm flung back, and all of him shakes with it. */
+const RALLY: readonly Key[] = [
+  [0, {}],
+  [9, { hip: [1, 0, -9], hips: [24, 0, -10], chest: [38, 0, -6], head: [-20, 0, 14], handR: [10, -9, 14], sword: norm([0.5, -0.4, -0.3]), handL: [12, 9, 18], footR: [-6, -8, A], footL: [6, 7.6, A], glow: 0.7 }],
+  [20, { hip: [0, 0, -4], hips: [6, 0, -14], chest: [6, 0, -14], head: [-26, 0, 20], handR: [4, -12, 47], elbowR: [-0.4, -1, 0], sword: norm([0.1, -0.2, 1]), edge: flat([0.1, -0.2, 1]), handL: [8, 14, 25], glow: 1.4 }],
+  [25, { hip: [-1, 0, -5.4], chest: [12, 0, -12], handR: [4, -12, 42] }],
+  [26, { hip: [2, 0, 0.6], hips: [-12, 0, -6], chest: [-24, 0, -4], head: [-26, 0, 12], handR: [4, -11, 60], sword: norm([0.12, -0.16, 1]), handL: [-7, 20, 33], elbowL: [-0.6, 0.5, -0.4], wind: [-0.8, 0, 0.6], glow: 2 }, lin],
+  [28, { hip: [0, 0, -1], chest: [-19, 4, -7] }], [30, { chest: [-26, -4, -2], wind: [-0.4, 0.2, 0.3] }], [32, { chest: [-19, 4, -7] }], [34, { chest: [-26, -3, -3], wind: [-0.2, -0.1, 0.1] }], [37, { chest: [-20, 0, -4], glow: 1.4 }],
+  [45, { hip: [0, 0, -4], hips: [8, 0, -14], chest: [18, 0, -8], head: [-26, 0, 18], handR: [6, -13, 30], sword: norm([0.56, -0.62, 0.3]), handL: [6, 13, 21], wind: [0, 0, 0], glow: 1 }],
+  [54, whole(CSTAND)],
+];
+/** STRUCK, a big one: he is moved a step, no more; the helm is knocked round and comes back. */
+const rocked = (S: Pose): readonly Key[] => [
+  [0, { hip: add(S.hip, [-4, 0, -2]), hips: add(S.hips, [-12, 5, 10]), chest: add(S.chest, [-20, 8, 18]), head: add(S.head, [12, 14, 56]), footL: add(S.footL, [2, 0, 5]), toeL: -16, wind: [0.7, 0, 0.3], glow: 2, open: 0.35, jaw: 30 }],
+  [1.5, { hip: add(S.hip, [-6, 0, -3]), chest: add(S.chest, [-25, 9, 24]), head: add(S.head, [14, 18, 82]) }, lin],
+  [4, { hip: add(S.hip, [-4, 0, -5]), hips: add(S.hips, [8, -3, 0]), chest: add(S.chest, [16, -6, -8]), head: add(S.head, [-10, -12, 14]), footL: S.footL, toeL: 0, open: 0, jaw: 10, wind: [-0.3, 0, 0], glow: 1.4 }, out3],
+  [10, whole(S)],
+];
+/** PUT DOWN: on one knee, leaning on what he fights with. */
+const kneel = (S: Pose, more: Partial<Pose>): readonly Key[] => [
+  [0, { hip: [-4, 0, -4], hips: [-8, 5, 10], chest: [-14, 6, 18], head: [0, 12, 50], open: 0.3, wind: [0.6, 0, 0.4], glow: 2 }],
+  [4, { hip: [-1, 0, -13], hips: [18, 0, -6], chest: [32, 3, -4], head: [-6, 6, 8], footL: [9, 6.6, A], footR: [-14, -6, A], toeR: 62, kneeR: [0.6, -0.2, -1], open: 0, wind: [0, 0, 0], glow: 1, ...more }, out3],
+  [8, { chest: [28, -2, -4], head: [-24, -4, 4] }],
+  [11, { hip: [2, 0, -8], hips: [22, 0, -8], chest: [24, 0, -6], head: [-38, 3, 6], footR: [-9, -6.6, A], toeR: 40, kneeR: [1, -0.3, 0] }],
+  [15, whole(S)],
+];
+/** Each big one's last moments, before he comes apart. */
+const LEAD: Partial<Record<Who, number>> = { champion: 24, boneward: 13, marksman: 9 };
+const LAST: Partial<Record<Who, readonly Key[]>> = {
+  // (the champion: knocked back; the sword driven into the floor to stand on; down on his knee; the helm sinks)
+  champion: [
+    [0, { hip: [-5, 0, -2], hips: [-12, 5, 8], chest: [-22, 8, 16], head: [2, 14, 60], footL: [8, 6.6, A + 5], wind: [0.8, 0, 0.3], glow: 2 }],
+    [6, { hip: [1, 0, -5], hips: [14, 0, -10], chest: [20, 0, -8], head: [-30, 0, 10], handR: [14, -5, 38], both: 0.9, sword: norm([0.12, 0.02, -1]), edge: norm([0.3, 1, 0]), footL: [6, 7, A], wind: [0, 0, 0] }, out3],
+    [12, { hip: [-1, 0, -13], hips: [16, 0, -6], chest: [26, 3, -4], head: [-14, 6, 6], handR: [14, -4, 34], footL: [9, 7, A], footR: [-14, -6, A], toeR: 62, kneeR: [0.6, -0.2, -1], wind: [0, 0, 0.5] }],
+    [20, { chest: [33, 1, -2], head: [2, 2, 2], wind: [0, 0, 0], glow: 1.4 }],
+    [24, { chest: [38, 6, 0], head: [22, 12, 0], glow: 2 }, in2],
+  ],
+  // (the boneward: his shield goes from under him, and he after it)
+  boneward: [
+    [0, { hip: [-5, 0, -3], hips: [-12, 4, 6], chest: [-20, 6, 14], head: [8, 14, 60], handL: [16, 11, 28], shN: norm([0.8, 0.4, 0.45]), wind: [0.7, 0, 0.3], glow: 2, open: 0.4, jaw: 44 }],
+    [6, { hip: [2, 1, -12], hips: [24, 0, 4], chest: [36, 0, 6], head: [-24, 0, 6], handL: [17, 8, 17], shN: norm([0.9, 0.4, -0.3]), shU: norm([0.4, 0.1, 0.9]), footR: [-13, -6, A], toeR: 60, kneeR: [0.6, -0.2, -1], handR: [8, -14, 16], open: 0 }, out3],
+    [13, { hip: [6, 2, -15], chest: [54, 4, 8], head: [4, 8, 0], handL: [22, 9, 11], shN: norm([0.6, 0.25, -0.8]), shU: norm([0.8, 0.2, 0.55]), glow: 1.6 }, in2],
+  ],
+  // (the marksman: one arrow more, half drawn; the bow goes out of his hand and he back from it)
+  marksman: [
+    [0, { hip: [-5, 0, -3], hips: [-14, 5, 0], chest: [-26, 8, 14], head: [8, 20, 80], open: 0.8, handR: [6, -16, 34], jaw: 46, hood: 0.4, wind: [0.9, 0, 0.4], glow: 2 }],
+    [5, { hip: [-6, 0, -9], hips: [8, 0, -20], chest: [10, -6, -10], head: [-20, -10, 40], open: 0.1, handR: [0, -14, 20], footR: [-13, -6, A], toeR: 50, hood: 0.8, wind: [0, 0, 0] }, out3],
+    [9, { hip: [-7, 0, -8], hips: [-10, 0, -14], chest: [-22, 6, 6], head: [14, 16, 50], open: 0.6, wind: [0.5, 0, 0.5] }, in2],
+  ],
+};
+
+// --- THE BONEWARD ---------------------------------------------------------------------------------------------------------
+/** THE THRUST (lands on 21; the wall opens on 18): coiled behind the shield, the spear drawn back past his ear; the shield flung wide, and he goes
+ *  through where it was, all of him one line with the spear. */
+const THRUST: readonly Key[] = [
+  [0, {}],
+  [6, { hip: [-3, -1, -5.6], hips: [10, -2, -34], chest: [16, -4, -30], head: [-30, 2, 60], handR: [-9, -14, 32], elbowR: [-1, -0.4, 0.5], sword: norm([0.98, 0.1, 0.12]), edge: flat([0.98, 0.1, 0.12]), handL: [13, 5, 24], footR: [-9, -7, A], outR: -60 }],
+  [15, { hip: [-7, -1, -7.4], hips: [4, -4, -44], chest: [2, -8, -40], head: [-24, 6, 82], handR: [-17, -13, 37], sword: norm([0.98, 0.12, -0.06]), handL: [12, 3, 25], shN: norm([0.95, 0.28, 0.1]), footL: [6, 5.4, A + 4], toeL: -14, jaw: 36, glow: 1.6 }, out3],
+  [18, { hip: [-8, -1, -8], chest: [-2, -8, -42], handR: [-19, -13, 37.4] }, lin],
+  [19, { hip: [-6, 0, -8], handL: [11, 11, 26], shN: norm([0.5, 0.86, 0.1]), footL: [10, 6, A + 7] }, lin],
+  [20, { hip: [5, 0, -9], hips: [22, 0, -6], chest: [20, 0, 4], head: [-34, 0, 6], handR: [8, -12, 35], handL: [-1, 19, 28], shN: norm([-0.05, 1, 0.16]), elbowL: [-0.7, 0.4, 0], footL: [20, 6, A + 3], footR: [-10, -7, A + 1], toeR: 34, wind: [-0.7, 0, 0.3] }, lin],
+  [21, { hip: [14, 0, -11.4], hips: [34, 0, 24], chest: [34, 0, 36], head: [-46, 0, -56], handR: [31, -10, 32], elbowR: [-0.2, -0.8, -0.4], sword: norm([0.99, 0.02, -0.1]), handL: [-8, 20, 27], footL: [25, 6, A], toeL: 0, footR: [-13, -7, A + 2], toeR: 58, jaw: 4, loose: 1.4, wind: [-1.1, 0, 0.4], glow: 2 }, lin],
+  [22, { hip: [15.4, 0, -12.2], chest: [38, 2, 40], handR: [34, -10, 31], loose: 3, jaw: 34, wind: [-0.5, 0, 0.4] }, lin],
+  [25, { hip: [14, 0, -11.4], chest: [35, -2, 36], handR: [32, -10, 31.4], loose: 2, jaw: 12, wind: [0, 0, 0], glow: 1.2 }],
+  [31, { hip: [3, 0, -7], hips: [14, 0, -14], chest: [16, -4, -10], head: [-32, 2, 24], handR: [8, -12, 29], loose: 0, sword: norm([0.9, -0.1, 0.4]), handL: [8, 13, 25], shN: norm([0.6, 0.78, 0.06]), footL: [12, 5.6, A + 2], footR: [-7, -6.6, A], toeR: 0, glow: 1 }],
+  [38, whole(BSTAND)],
+];
+/** THE BASH (lands on 17), his spear gone: he sinks behind the boards, and comes up through them, hip, shoulder and shield, off his back foot. */
+const BARE: Pose = { ...BSTAND, has: 0, handR: [2, -12.5, 19.5] };
+const BASH: readonly Key[] = [
+  [0, {}],
+  [6, { hip: [-5, 0, -9], hips: [14, 0, 26], chest: [26, 0, 26], head: [-44, 0, -36], handL: [6, 8, 19], shN: norm([0.92, 0.3, 0.24]), shU: norm([-0.25, 0, 1]), handR: [-4, -14, 22], footR: [-10, -7, A] }],
+  [14, { hip: [-8.6, 0, -12], hips: [16, 0, 38], chest: [30, 0, 34], head: [-50, 0, -56], handL: [1, 9, 17], shN: norm([0.86, 0.2, 0.46]), shU: norm([-0.46, 0, 0.88]), footL: [4, 6, A + 3], jaw: 34, glow: 1.6 }, out3],
+  [15, { hip: [-9, 0, -12.4] }, lin],
+  [16, { hip: [5, 0, -7], hips: [18, 0, 6], chest: [16, 0, 4], head: [-34, 0, 0], handL: [18, 6, 27], shN: norm([0.99, 0.05, 0]), shU: norm([0, 0, 1]), handR: [-12, -16, 26], footL: [18, 5.6, A + 3], footR: [-10, -6.6, A + 2], toeR: 40, wind: [-0.7, 0, 0.3] }, lin],
+  [17, { hip: [13, 0, -7], hips: [28, 0, -30], chest: [22, 0, -32], head: [-36, 0, 48], handL: [31, 1, 33], elbowL: [-0.2, 0.8, -0.5], shN: norm([0.97, -0.08, -0.22]), shU: norm([0.24, 0, 0.97]), handR: [-17, -13, 34], elbowR: [-0.5, -0.4, 0.8], footL: [22, 5.6, A], footR: [-12, -6, A + 4], toeR: 62, jaw: 4, wind: [-1, 0, 0.5], glow: 2 }, lin],
+  [18, { hip: [14, 0, -8], chest: [27, 0, -36], handL: [32, 1, 31], jaw: 32 }, lin],
+  [21, { hip: [12.6, 0, -8.6], chest: [24, 0, -32], handL: [30, 2, 30], jaw: 12, wind: [0, 0, 0], glow: 1.2 }],
+  [27, { hip: [3, 0, -6], hips: [12, 0, -22], chest: [16, -4, -14], head: [-30, 3, 30], handL: [16, 7, 24], shN: norm([0.9, 0.4, 0]), shU: norm([0, 0, 1]), handR: [0, -13, 21], footL: [12, 5.6, A + 2], footR: [-7, -6.6, A], toeR: 0, glow: 1 }],
+  [33, whole(BARE)],
+];
+/** THE THROW (leaves his hand on 23): two steps' worth of run in one: he leans back off the shield till the front foot leaves the floor, and whips over it. */
+const THROW: readonly Key[] = [
+  [0, {}],
+  [8, { hip: [-3, 0, -5], hips: [4, 0, -40], chest: [2, -4, -34], head: [-24, 4, 66], handR: [-9, -14, 44], elbowR: [-0.4, -1, -0.3], sword: norm([0.93, 0.18, 0.32]), edge: flat([0.93, 0.18, 0.32]), handL: [14, 9, 25], footR: [-9, -7, A], outR: -66 }],
+  [18, { hip: [-8, -1, -5], hips: [-16, -4, -48], chest: [-26, -8, -44], head: [4, 8, 92], handR: [-23, -12, 45], sword: norm([0.88, 0.16, 0.45]), handL: [16, 10, 31], shN: norm([0.8, 0.5, 0.32]), footL: [12, 6, 13], toeL: -26, jaw: 38, glow: 1.7 }, out3],
+  [21, { hip: [-9, -1, -5.4], chest: [-32, -9, -46], handR: [-25, -12, 43] }, lin],
+  [22, { hip: [3, 0, -6], hips: [12, 0, -8], chest: [6, 0, 0], head: [-26, 0, 12], handR: [4, -10, 56], sword: norm([0.97, 0.05, 0.1]), handL: [6, 15, 27], shN: norm([0.5, 0.86, 0]), footL: [18, 6, A + 4], footR: [-9, -7, A + 1], toeR: 34, wind: [-0.8, 0, 0.4] }, lin],
+  [23, { hip: [13, 0, -10], hips: [34, 0, 24], chest: [42, 0, 36], head: [-54, 0, -52], handR: [30, -4, 33], has: 0, handL: [-4, 19, 27], shN: norm([0.1, 1, 0.1]), footL: [23, 6, A], toeL: 0, footR: [-12, -6.6, A + 3], toeR: 60, jaw: 4, wind: [-1.1, 0, 0.6], glow: 2 }, lin],
+  [25, { hip: [14.6, 0, -12], chest: [56, 2, 42], head: [-60, 4, -56], handR: [20, 3, 13], footR: [-10, -6.6, A + 9], jaw: 34, wind: [-0.3, 0, 0.6] }, lin],
+  [29, { hip: [12, 0, -10.6], chest: [46, 0, 30], handR: [16, -2, 13], footR: [-8, -6.6, A], toeR: 0, wind: [0, 0, 0], glow: 1.2 }],
+  [40, whole(BARE)],
+];
+/** HE TAKES UP HIS SPEAR (in his hand on 15): down behind the shield on one knee, his hand along the floor; up, and couched again. */
+const PICK: readonly Key[] = [
+  [0, whole(BARE)],
+  [9, { hip: [1, 0, -12], hips: [28, 0, 10], chest: [48, 0, 14], head: [-40, 0, -10], handR: [15, -9, 6], handL: [15, 11, 20], shN: norm([0.7, 0.7, 0]), footL: [9, 6, A], footR: [-11, -7, A], toeR: 58, kneeR: [0.6, -0.3, -1] }],
+  [14, { chest: [55, 0, 16], handR: [19, -9, 2.6], jaw: 26 }],
+  [15, { has: 1, sword: norm([0.6, -0.8, 0.02]), edge: norm([0.8, 0.6, 0]) }, lin],
+  [18, { chest: [48, 0, 12], handR: [17, -11, 7], sword: norm([0.62, -0.76, 0.16]) }],
+  [25, { hip: [0, 0, -5], hips: [12, 0, -14], chest: [18, 0, -8], head: [-30, 4, 16], handR: [5, -14, 24], sword: norm([0.74, -0.4, 0.5]), footR: [-6, -6.6, A], toeR: 0, kneeR: [1, -0.3, 0] }],
+  [30, whole(BSTAND)],
+];
+/** A BLOW GLANCES OFF THE SHIELD: it is driven back into him, he gives at the knees behind it and shoves it out again. */
+const GLANCE: readonly Key[] = [
+  [0, { hip: [-6, -1, -5], hips: [-4, -4, -14], chest: [-4, -6, -4], head: [-20, 8, 20], handL: [6, 9, 25], shN: norm([0.8, 0.5, 0.32]), shU: norm([-0.3, -0.1, 0.95]), footR: [-9, -6.6, A], glow: 2, jaw: 30 }],
+  [3, { hip: [-6.6, -1, -7], chest: [8, -6, -6], handL: [7, 9, 23], shN: norm([0.84, 0.5, 0.14]) }, out3],
+  [9, whole(BSTAND)],
+];
+
+// --- THE MARKSMAN ---------------------------------------------------------------------------------------------------------
+/** THE GREAT SHOT (looses on 48): down on one knee behind the bow, an arrow as long as his leg; drawn, drawn further, his ribs opening with it,
+ *  the whole of him shaking; loosed, it throws him back on his heel, the hood gone. */
+const PIERCE: readonly Key[] = [
+  [0, {}],
+  [6, { ...aimR, hip: [0, 0, -4], hips: [14, 0, -30], chest: [24, -8, -20], head: [-40, 0, 46], handR: [-11, -8, 48], elbowR: [-0.2, -1, 0.7], handL: [15, 6, 28], sword: norm([0.4, 0, 0.9]), edge: norm([0.9, 0.3, -0.3]), jaw: 6 }, out3],
+  [8, { arrow: 2 }, lin],
+  [16, { hip: [-1, 0, -12.6], hips: [4, 0, -42], chest: [8, 0, -24], head: [-22, 0, 64], handR: [13, -1, 31], handL: [20, 2, 32], sword: norm([0, -0.12, 1]), edge: norm([1, 0, 0]), footL: [11, 5.6, A], footR: [-14, -6, A], toeR: 62, kneeR: [0.6, -0.2, -1], jaw: 14 }],
+  [17.4, { arrow: 1, draw: 0.05, handR: [13.6, 1, 32] }, lin],
+  [34, { hip: [-3, 0, -13], hips: [-4, 0, -50], chest: [-10, -4, -38], head: [-8, 10, 84], handR: [-9, -4, 34.5], elbowR: [-0.8, -0.6, 0.9], handL: [21.4, 2.4, 33], draw: 0.9, open: 0.12, jaw: 28, glow: 1.6 }, out3],
+  [38, { chest: [-13, -3, -40], open: 0.18 }], [40, { chest: [-11, -5, -39] }], [42, { chest: [-15, -3, -41], handR: [-10.6, -4.4, 35], open: 0.24, draw: 1 }], [44, { chest: [-13, -5, -40] }],
+  [47.6, { hip: [-4, 0, -13.4], chest: [-19, -4, -43], handR: [-11.6, -4.6, 35.6], open: 0.32, jaw: 42, glow: 2 }],
+  [48, { hip: [-5, 0, -11], hips: [-14, 0, -52], chest: [-22, 6, -50], head: [2, -8, 98], handR: [-22, -13, 42], handL: [22, 5, 41], sword: norm([-0.3, 0.05, 0.95]), edge: norm([0.95, 0, 0.3]), draw: 0, arrow: 0, open: 0.8, jaw: 52, hood: 0.5, footL: [13, 5.6, A + 5], toeL: -22, wind: [1, 0, 0.5] }, lin],
+  [50, { hip: [-8, 0, -11.6], hips: [-22, 0, -50], chest: [-34, -6, -46], head: [18, 10, 84], open: 0.3, hood: 1, wind: [0.6, 0, 0.9] }, lin],
+  [52, { chest: [-24, 6, -44], head: [-4, -10, 84], open: 0.5, jaw: 14, handR: [-20, -14, 32], footL: [12, 5.6, A], toeL: 0 }, lin],
+  [58, { hip: [-2, 0, -13], hips: [12, 0, -36], chest: [26, -3, -20], head: [-30, 5, 48], open: 0, handR: [-3, -14, 14], handL: [17, 9, 28], sword: norm([0.2, 0.05, 1]), wind: [0, 0, 0], hood: 0.9, glow: 1 }],
+  [66, { hip: [1, 0, -7], hips: [14, 0, -30], chest: [20, 0, -14], head: [-34, 0, 40], footR: [-7, -6, A], toeR: 20, kneeR: [1, -0.3, 0], hood: 0.5, handR: [1, -13, 20] }],
+  [76, whole(MSTAND)],
+];
+const slow = (a: number, b: number) => (f: number): number => (f > a && f < b ? 1 : 2);
+const CH: Record<string, Clip> = {
+  idle: idle(CSTAND), walk: { ...walk(CSTAND, 'champion') }, attack: { frames: 44, fps: 30, hit: 24, pose: keyed(CSTAND, CLEAVE), hold: slow(20, 29) }, rally: { frames: 55, fps: 30, hit: 26, pose: keyed(CSTAND, RALLY), hold: slow(23, 35) },
+  die: death(CSTAND, 'champion', 'fall'), reel: { frames: 11, fps: 30, pose: keyed(CSTAND, rocked(CSTAND)) }, down: { frames: 16, fps: 30, pose: keyed(CSTAND, kneel(CSTAND, { handR: [13, -8, 27], both: 0.8, sword: norm([0.2, 0, -1]), edge: norm([0.3, 1, 0]) })) },
+};
+const BW: Record<string, Clip> = {
+  idle: idle(BSTAND), walk: { ...walk(BSTAND, 'boneward') }, attack: { frames: 39, fps: 30, hit: 21, pose: keyed(BSTAND, THRUST), hold: slow(16, 26) }, die: death(BSTAND, 'boneward', 'fall'),
+  reel: { frames: 11, fps: 30, pose: keyed(BSTAND, rocked(BSTAND)) }, reelBare: { frames: 11, fps: 30, pose: keyed(BARE, rocked(BARE)) }, throw: { frames: 41, fps: 30, hit: 23, pose: keyed(BSTAND, THROW), hold: slow(18, 28) }, bash: { frames: 34, fps: 30, hit: 17, pose: keyed(BARE, BASH), hold: slow(12, 22) },
+  pickUp: { frames: 31, fps: 30, pose: keyed(BARE, PICK), hold: () => 2 }, standBare: idle(BARE), walkBare: walk(BARE, 'boneward', true), glance: { frames: 10, fps: 30, pose: keyed(BSTAND, GLANCE) },
+  down: { frames: 16, fps: 30, pose: keyed(BSTAND, kneel(BSTAND, { handL: [14, 7, 19], shN: norm([0.92, 0.3, -0.06]), handR: [4, -14, 20] })) }, downBare: { frames: 16, fps: 30, pose: keyed(BARE, kneel(BARE, { handL: [14, 7, 19], shN: norm([0.92, 0.3, -0.06]), handR: [8, -12, 5] })) },
+};
+const MK: Record<string, Clip> = {
+  idle: idle(MSTAND), walk: { ...walk(MSTAND, 'marksman') }, attack: { frames: 39, fps: 30, hit: 21, pose: keyed(MSTAND, shotOf(MSTAND, 21 / 17, 17 / 9)), hold: (f) => (f < 12 || (f > 16 && f < 28) ? 1 : 2) }, die: death(MSTAND, 'marksman', 'burst'),
+  reel: { frames: 11, fps: 30, pose: keyed(MSTAND, rocked(MSTAND)) }, pierce: { frames: 81, fps: 30, hit: 48, pose: keyed(MSTAND, PIERCE), hold: slow(45, 55) }, down: { frames: 16, fps: 30, pose: keyed(MSTAND, kneel(MSTAND, { handR: [7, -13, 8], handL: [13, 13, 25] })) },
+};
+export const CLIPS: Record<Who, Record<string, Clip>> = { skeleton: SK, archer: AR, champion: CH, boneward: BW, marksman: MK };
 
 /** He, in a move, at a frame, seen from side `v` (his death looks at whoever sees it). */
 export function frame(K: Look, move: string, f: number, v: number): Solid {
@@ -402,11 +589,11 @@ export function frame(K: Look, move: string, f: number, v: number): Solid {
   if (c.solid) return c.solid(f, K, v);
   const P = c.pose!(f), F = solve(P, K.who);
   let swept: Fr[] | undefined;
-  if (K.who === 'skeleton' && c.hit && f >= c.hit - 1 && f <= c.hit + 2) {
+  if ((K.who === 'skeleton' || (K.who === 'champion' && move === 'attack')) && c.hit && f >= c.hit - 1 && f <= c.hit + 2) {
     // (the blade's way over the last frame and a half)
     const a = Math.max(c.hit - 1.7, f - 1.6), b = Math.min(f, move === 'sweep' ? c.hit + 1.6 : c.hit);
     if (b > a + 0.2) swept = Array.from({ length: 13 }, (_, i) => solve(c.pose!(a + ((b - a) * i) / 12), K.who).arms);
   }
-  return build(F, K, HOW(P, { pull: at(F.foreR, [0.9, 0, 12.8]), swept }));
+  return build(F, K, HOW(P, { pull: at(F.foreR, [0.9, 0, 12.8]), swept, glint: move === 'glance' && f < 7 ? (f + 1) / 7 : 0 }));
 }
-void way; void sub;
+void sub; void BIG; void REACH;

@@ -39,7 +39,7 @@ export function along(o: V3, z: V3, x: V3): Fr {
   return { o, z: Z, x: X, y: cross(Z, X) };
 }
 
-export const enum M { Bone, Void, Teal, Red, Rust, Mail, Wood, Tooth, Pink, Shaft, Air }
+export const enum M { Bone, Void, Teal, Red, Rust, Mail, Wood, Tooth, Pink, Shaft, Air, Gold }
 const ramp = (...s: string[]): RGB[] => s.map(hex);
 export const RAMPS: readonly RGB[][] = [
   ramp('#211a3c', '#43345f', '#725a78', '#a58f8c', '#d0bb98', '#ecdbb2', '#fff8e0'),
@@ -53,16 +53,17 @@ export const RAMPS: readonly RGB[][] = [
   ramp('#7a1058', '#c0206a', '#ff4f8a', '#ff4f8a', '#ff86aa', '#ffc4d2', '#fff0f0'),
   ramp('#1c1230', '#3f2444', '#6d3a4a', '#a87a58', '#d6b27c', '#f2dca4', '#fff4d0'),
   ramp('#3a2c56', '#5a4668', '#8d7680', '#bfa890', '#e2cfa6', '#f6e8c4', '#fffbec'),
+  ramp('#7a1058', '#c0206a', '#ff4f8a', '#ff8a5c', '#ffb84c', '#ffe08a', '#fffbe0'),
 ];
 export const RIM: RGB = hex('#ff4f8a');
 export const RIM_A = 165;
 /** Every colour of theirs in one list: 0 nothing, 1 the edge of light, then the ramps, seven by seven (a picture is one byte a dot). */
 export const PALETTE: readonly (readonly [number, number, number, number])[] = [[0, 0, 0, 0], [...RIM, RIM_A], ...RAMPS.flatMap((r) => r.map((c) => [...c, 255] as const))];
 /** How much of the light each stuff drinks: bone the least, so that it is what stands out of him. */
-const SOAK = [0.03, 0, -0.14, -0.12, -0.16, -0.16, -0.1, 0, 0, 0, 0];
+const SOAK = [0.03, 0, -0.14, -0.12, -0.16, -0.16, -0.1, 0, 0, 0, 0, 0];
 const ink = (m: M, tone: number): number => 2 + m * 7 + Math.max(0, Math.min(6, tone));
 
-type Tri = { p: [V3, V3, V3]; n: V3; m: M; s: number; k: number };
+type Tri = { p: [V3, V3, V3]; n: V3; m: M; s: number; k: number; least: number };
 export interface Mark { p: V3; m: M; tone: number; w: number; h: number; through: number; on?: M }
 export class Solid {
   tris: Tri[] = [];
@@ -71,11 +72,19 @@ export class Solid {
   s = 0;
   k = 0;
   /** What is under the floor is not drawn at all (one coming up out of it), not laid flat on it; nor what is behind a wall's face. */
+  /** Steel answers the light whatever way it lies: never darker than this. */
+  least = 0;
+  /** Which part of him each piece is of; how far each part has gone from the floor, dot by dot (0 to 1). */
+  part = '';
+  readonly names = new Map<number, string>();
+  gone = new Map<string, number>();
+  /** What of him gives off a wider light than a socket (the sign on a shield). */
+  lamps: V3[] = [];
   /** (one that is no longer: no enemy's edge of light round his bones) */
   dead = false;
   floorCut = false;
   cutBack = -1e9;
-  tri(a: V3, b: V3, c: V3, m: M): void { this.tris.push({ p: [a, b, c], n: norm(cross(sub(b, a), sub(c, a))), m, s: this.s, k: this.k }); }
+  tri(a: V3, b: V3, c: V3, m: M): void { this.tris.push({ p: [a, b, c], n: norm(cross(sub(b, a), sub(c, a))), m, s: this.s, k: this.k, least: this.least }); if (!this.names.has(this.s)) this.names.set(this.s, this.part); }
   quad(a: V3, b: V3, c: V3, d: V3, m: M): void { this.tri(a, b, c, m); this.tri(a, c, d, m); }
   mark(p: V3, m: M, tone: number, w = 1, h = 1, through = 1.6, on?: M): void { this.marks.push({ p, m, tone, w, h, through, on }); }
   /** A bone through points, its thickness at each, `n` flats round it. */
@@ -106,6 +115,18 @@ export class Solid {
     const f: [number, number, number][][] = [[[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]], [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1]], [[1, -1, -1], [1, 1, -1], [1, 1, 1], [1, -1, 1]], [[-1, -1, -1], [-1, 1, -1], [-1, 1, 1], [-1, -1, 1]], [[-1, 1, -1], [1, 1, -1], [1, 1, 1], [-1, 1, 1]], [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]]];
     for (const q of f) { const w = q.map((a) => v(...a)); this.quad(w[0], w[1], w[2], w[3], m); }
   }
+  /** Rings one above another, each a rounded square (`sq` 0 round, 1 square) `rx` by `ry` at height `z`, its middle `x` forward: a helm, a cuirass. */
+  shell(F: Fr, rings: readonly (readonly [z: number, rx: number, ry: number, x?: number])[], m: M, sq = 0, n = 12, cut?: (a: number, i: number) => boolean): void {
+    const P = rings.map(([z, rx, ry, x0]) => Array.from({ length: n + 1 }, (_, j) => { const a = ((j + 0.5) / n) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), k = 1 + sq * (Math.min(1.36, 1 / Math.max(Math.abs(c), Math.abs(s))) - 1); return at(F, [(x0 ?? 0) + c * rx * k, s * ry * k, z]); }));
+    for (let i = 0; i + 1 < P.length; i++) for (let j = 0; j < n; j++) if (!cut || !cut(((j + 1) / n) * 360, i)) this.quad(P[i][j], P[i][j + 1], P[i + 1][j + 1], P[i + 1][j], m);
+  }
+  /** All of him larger. */
+  grow(k: number): Solid {
+    for (const t of this.tris) t.p = t.p.map((p) => mul(p, k)) as [V3, V3, V3];
+    this.lamps = this.lamps.map((p) => mul(p, k));
+    for (const e of this.marks) { e.p = mul(e.p, k); e.through *= k; }
+    return this;
+  }
   /** Cloth: rows of points, each row as many; `gone` says which of its squares are torn away. */
   cloth(rows: readonly (readonly V3[])[], m: M, gone?: (i: number, j: number) => boolean): void {
     for (let i = 0; i + 1 < rows.length; i++) for (let j = 0; j + 1 < rows[i].length; j++) if (!gone || !gone(i, j)) this.quad(rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j], m);
@@ -128,7 +149,7 @@ const ACROSS = 1.1547, NEAR = 0.57735;
 /** A point of his, on the picture. */
 export const shot = (p: V3, v: number): [number, number] => { const S = SIDES[v]; return [(p[0] * S.f[0] + p[1] * S.l[0]) * ACROSS, (p[0] * S.f[1] + p[1] * S.l[1]) * NEAR - p[2]]; };
 
-export interface Picture { w: number; h: number; x: number; y: number; d: Uint8Array; eyes?: [number, number][] }
+export interface Picture { w: number; h: number; x: number; y: number; d: Uint8Array; eyes?: [number, number, number][] }
 const N3 = 3;
 interface Buf { w: number; h: number; z: Float32Array; t: Int32Array }
 function raster(T: readonly [V3, V3, V3][], w: number, h: number): Buf {
@@ -190,7 +211,7 @@ export function paint(o: Solid, v: number, rim = true): Picture {
     const X = Math.floor((dot(P, lx) - u0) * LS + 2), Y = Math.floor((dot(P, ly) - v0) * LS + 2);
     const shade = X >= 0 && Y >= 0 && X < L.w && Y < L.h && L.z[Y * L.w + X] > dot(P, LIGHT) + 1.5;
     const diff = Math.max(0, dot(N, LIGHT));
-    return (shade ? 0.1 + 0.2 * diff : 0.2 + 0.68 * diff) + 0.08 * Math.max(0, N[2]) + o.tris[n].k + SOAK[o.tris[n].m];
+    return Math.max(o.tris[n].least ? o.tris[n].least + o.tris[n].k : 0, (shade ? 0.1 + 0.2 * diff : 0.2 + 0.68 * diff) + 0.08 * Math.max(0, N[2]) + o.tris[n].k + SOAK[o.tris[n].m]);
   };
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const seen: { m: number; s: number; c: number; k: number; z: number }[] = [];
@@ -205,6 +226,7 @@ export function paint(o: Solid, v: number, rim = true): Picture {
       e.c++; e.k += kOf(n, X, Y, B.z[q]); e.z = Math.max(e.z, B.z[q]);
     }
     if (all < 4) continue;
+    if (o.gone.size) { const t = o.gone.get(o.names.get(seen.reduce((a, b) => (b.c > a.c ? b : a)).s) ?? ''); if (t && hash(x, y, 9) < t) continue; }
     // (what is nearer counts a little more; the dark inside him a little less)
     seen.sort((a, b) => b.c * (b.m === M.Void ? 0.7 : 1) + b.z * 0.02 - a.c * (a.m === M.Void ? 0.7 : 1) - a.z * 0.02);
     const g = seen[0], q = y * w + x;
@@ -226,7 +248,7 @@ export function paint(o: Solid, v: number, rim = true): Picture {
     if (mat[q] < M.Pink && [nb[2], nb[3]].some((e) => e < 0 || mat[e] < 0)) k = Math.min(k - 0.12, 0.38);
     d[q] = ink(mat[q], Math.floor(clamp(k, 0, 0.999) * 7));
   }
-  const eyes: [number, number][] = [];
+  const eyes: [number, number, number][] = [];
   for (const e of o.marks) {
     let shown = false;
     const P = E(e.p), p = pr(P), X = Math.floor(p[0] - ox - (e.w - 1) / 2), Y = Math.floor(p[1] - oy - (e.h - 1) / 2);
@@ -239,7 +261,11 @@ export function paint(o: Solid, v: number, rim = true): Picture {
       d[q] = ink(e.m, e.tone);
       shown = true;
     }
-    if (shown && e.m === M.Pink && e.tone === 3) eyes.push([X + ox + e.w / 2, Y + oy + e.h / 2]);
+    if (shown && e.m === M.Pink && e.tone === 3) eyes.push([X + ox + e.w / 2, Y + oy + e.h / 2, 2]);
+  }
+  for (const e of o.lamps) {
+    const P = E(e), p = pr(P), X = Math.floor(p[0] - ox), Y = Math.floor(p[1] - oy);
+    if (X >= 0 && Y >= 0 && X < w && Y < h && depth[Y * w + X] < p[2] + 3) eyes.push([p[0], p[1], 5]);
   }
   if (rim && !o.dead) {
     // (only round the outside of him: never in the gaps between his ribs)

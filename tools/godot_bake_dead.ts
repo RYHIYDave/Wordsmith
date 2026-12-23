@@ -77,7 +77,7 @@ function bake(K: Look): number {
     if (!row) row = p.h;
     for (let j = 0; j < p.h; j++) sheet.set(p.d.subarray(j * p.w, (j + 1) * p.w), (y + j) * SHEET + x);
     // (the points of light in his sockets, over the place's dark: as today's skeleton has them)
-    const lights = (p.eyes ?? []).map(([ex, ey]) => ({ x: (ex - p.x) / 2, y: (ey - p.y) / 2, r: 2, color: '#ff4f8a', a: 0.42 }));
+    const lights = (p.eyes ?? []).map(([ex, ey, r]) => ({ x: Math.round((ex - p.x) * 2) / 4, y: Math.round((ey - p.y) * 2) / 4, r, color: '#ff4f8a', a: r > 2 ? 0.3 : 0.42 }));
     const pk = JSON.stringify([p.x, p.y, lights]);
     if (!partOf.has(pk)) { partOf.set(pk, parts.length); parts.push({ ax: -p.x / 2, ay: -p.y / 2, density: 2, ...(lights.length ? { lights } : {}) }); }
     frames[n] = [sheets.length, x, y, p.w, p.h, partOf.get(pk)!];
@@ -88,6 +88,9 @@ function bake(K: Look): number {
   console.log(`${name}: ${pics.length} pictures, ${sheets.length} sheets, ${(mem / 1048576).toFixed(2)} MB in memory, ${(disk / 1024).toFixed(0)} KB on disk, ${((Date.now() - t0) / 1000).toFixed(0)} s; dots by move ${Object.entries(bytes).map(([k, b]) => `${k} ${(b / 1048576).toFixed(2)}`).join(', ')}`);
   return mem;
 }
+const ALL: readonly Who[] = ['skeleton', 'archer', 'champion', 'boneward', 'marksman'];
+/** (three looks of the plain dead; the big ones are each themselves) */
+const looks = (w: Who): (0 | 1 | 2)[] => (w === 'skeleton' || w === 'archer' ? [0, 1, 2] : [0]);
 const [who, n] = process.argv.slice(2);
 if (who) bake({ who: who as Who, n: Number(n) as 0 });
 if (!who || (who === 'skeleton' && n === '0')) {
@@ -96,6 +99,6 @@ if (!who || (who === 'skeleton' && n === '0')) {
   holes.forEach((p, i) => fs.writeFileSync(path.join(dir, `niche_${i}.png`), encodePng(p.w, p.h, Buffer.from([...p.d].flatMap((c) => [...PALETTE[c]])))));
   fs.writeFileSync(path.join(dir, 'niche.json'), JSON.stringify(holes.map((p) => [p.x, p.y])));
   fs.writeFileSync(path.join(dir, 'pal.png'), encodePng(PALETTE.length, 1, Buffer.from(PALETTE.flatMap((c) => [...c]))));
-  fs.writeFileSync(path.join(dir, 'lists.json'), JSON.stringify(Object.fromEntries((['skeleton', 'archer'] as const).flatMap((w) => [0, 1, 2].map((i) => [`dead_${w}_${i}`, { sides: 4, lists: Object.entries(CLIPS[w]).map(([k, c]) => ({ name: k, fps: c.fps })) }])))));
+  fs.writeFileSync(path.join(dir, 'lists.json'), JSON.stringify(Object.fromEntries(ALL.flatMap((w) => looks(w).map((i) => [`dead_${w}_${i}`, { sides: 4, lists: Object.entries(CLIPS[w]).map(([k, c]) => ({ name: k, fps: c.fps })) }])))));
 }
-if (!who) for (const w of ['skeleton', 'archer'] as const) for (const i of [0, 1, 2] as const) bake({ who: w, n: i });
+if (!who) for (const w of ALL) for (const i of looks(w)) bake({ who: w, n: i });

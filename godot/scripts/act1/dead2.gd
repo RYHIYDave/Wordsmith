@@ -1,14 +1,16 @@
 ## THE PRISON'S DEAD ANEW: the skeleton and the bone archer painted again from the bones up (src/art/dead_*.ts, baked by
 ## tools/godot_bake_dead.ts into assets/dead/). DEAD_ANEW, OFF till the yes; `--deadanew=1` for a run. With it off nothing here is reached.
 ##   What they ARE is untouched: their life, their pace, their reach, their blows' moments. Only their pictures are new, and which of them
-##   is shown: three looks each; two blows for the skeleton; struck, he is seen struck; held, he goes down on a knee or on his back; two
+##   is shown: three looks each; two blows for the skeleton; the big three (the champion, the boneward, the marksman) a sixth taller in their own iron; struck, he is seen struck; held, he goes down on a knee or on his back; two
 ##   deaths; the first steps at him run; the risen come up out of the floor, or out of the wall where they are raised beside one.
 ##   THEIR SHEETS ARE NUMBERS, one byte a dot; a shader gives the colours back (assets/dead/pal.png).
 extends RefCounted
 
 static var DEAD_ANEW := false
 const DIR := "res://assets/dead"
-const KINDS := ["skeleton", "archer"]
+const KINDS := ["skeleton", "archer", "champion", "boneward", "marksman"]
+## (the champion, the boneward and the marksman: a sixth taller, each one look, and not so easily moved)
+const BIG := ["champion", "boneward", "marksman"]
 const FPS := 30.0
 const COLOURS := """
 shader_type canvas_item;
@@ -59,7 +61,7 @@ static func inked(c: CanvasItem) -> bool:
 static func dress(m) -> void:
 	if m.art == null or m.mgr == null or m.art.has_meta("dead2") or not str(m.art.name) in KINDS or not str(m.kind) in KINDS:
 		return
-	var key := "dead_%s_%d" % [m.art.name, absi(hash(m.id)) % 3]
+	var key := "dead_%s_%d" % [m.art.name, 0 if m.kind in BIG else absi(hash(m.id)) % 3]
 	if not m.mgr._figures.has(key):
 		if _info == null:
 			_info = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/lists.json"))
@@ -68,11 +70,16 @@ static func dress(m) -> void:
 		fig.set_meta("dead2", key)
 		m.mgr._figures[key] = fig
 	m.art = m.mgr._figures[key]
-	m.dead2 = {"n": absi(hash(m.id * 7 + 3)), "die": "die" if absi(hash(m.id * 13 + 5)) % 5 < 3 else "die2", "was": -1.0, "blow": 0, "held": 0.0, "left": 0.0, "down": "", "slept": true, "run": 0.0, "at": 0.0}
+	m.dead2 = {"n": absi(hash(m.id * 7 + 3)), "die": "die" if absi(hash(m.id * 13 + 5)) % 5 < 3 or m.kind in BIG else "die2", "was": -1.0, "blow": 0, "held": 0.0, "left": 0.0, "down": "", "slept": true, "run": 0.0, "at": 0.0}
 
 
 ## What is shown of it now, in place of the list the game's rules set: {} for that list as it is.
 static func shown(m) -> Dictionary:
+	# (one given another figure since it was made, as an entrance may (fleshmancer.gd raised_already): that figure as it is, in its own colours)
+	if not m.art.has_meta("dead2"):
+		if inked(m._sprite):
+			m._sprite.material = null
+		return {}
 	if not inked(m._sprite):
 		m._sprite.material = ink()
 	var d: Dictionary = m.dead2
@@ -92,14 +99,14 @@ static func shown(m) -> Dictionary:
 	var left := maxf(m.stun_t, m.stagger_t)
 	if left > 0.0:
 		if float(d["held"]) <= 0.0:
-			d["down"] = "back" if left >= 0.75 or not m.thrown.is_empty() else "down"
+			d["down"] = "back" if (left >= 0.75 or not m.thrown.is_empty()) and m.art.has("back") else ("downBare" if m.bare and m.art.has("downBare") else "down")
 		d["held"] = float(d["held"]) + (maxf(0.0, float(d["left"]) - left) if float(d["held"]) > 0.0 else 0.001)
 		d["left"] = left
 		var n: int = m.art.count(0, d["down"])
 		var up := 13 if d["down"] == "back" else 7
 		return {"list": d["down"], "i": n - 1 - int(left * FPS) if left * FPS < up else mini(int(float(d["held"]) * FPS), n - 1 - up)}
 	d["held"] = 0.0
-	if m.state == "recover" and m.struck_t * FPS < m.art.count(0, "reel"):
+	if m.state == "recover" and not m.kind in BIG and m.struck_t * FPS < m.art.count(0, "reel"):
 		return {"list": "reel", "i": int(m.struck_t * FPS)}
 	# TWO BLOWS, now one, now the other, begun by its own number: two of them side by side do not move as one
 	if list == "attack":
@@ -111,13 +118,13 @@ static func shown(m) -> Dictionary:
 		return {}
 	d["was"] = 1e9
 	# STRUCK: the skull half round, the ribs flung open. What it is doing it goes on doing, as ever
-	if m.state == "chase" and m.struck_t * FPS < m.art.count(0, "reel"):
-		return {"list": "reel", "i": int(m.struck_t * FPS)}
+	if m.state == "chase" and m._list != "glance" and m.struck_t * FPS < m.art.count(0, "reel"):
+		return {"list": "reelBare" if m.bare and m.art.has("reelBare") else "reel", "i": int(m.struck_t * FPS)}
 	# THE FIRST STEPS AT HIM, a run, till it is near
 	if d["slept"] and m.state != "sleep":
 		d["slept"] = false
 		d["run"] = 1.0
-	if list == "walk" and float(d["run"]) > 0.0:
+	if list == "walk" and m.art.has("run") and float(d["run"]) > 0.0:
 		if m.mgr.hero == null or m.world.distance_to(m.mgr.hero.world) < 3.2:
 			d["run"] = 0.0
 		else:
