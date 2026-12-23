@@ -57,7 +57,6 @@ var _back: Node2D
 var _front: Node2D
 var _mats: Array = []
 var _tall := 100.0
-var _raise := -1
 var _dt := 0.0
 
 
@@ -88,37 +87,26 @@ func _process(dt: float) -> void:
 	_dt += dt
 
 
-## The frame of the hero's own blow with the weapon highest, whoever it is: found from the pictures themselves;
-## of those that reach no further toward the hero than the way they stand does: it touches nobody.
-func raised(side: int) -> int:
-	if _raise < 0:
-		var n: int = hero.art.count(side, BakedHero.ATTACK)
-		var best := INF
-		_raise = 0
-		var stands: float = _reach(hero.art.frame(side, BakedHero.IDLE, 0), side) + 6.0
-		for i in int(n * 0.6):
-			var f: Dictionary = hero.art.frame(side, BakedHero.ATTACK, i)
-			var top: float = f["offset"].y
-			if top < best and _reach(f, side) <= stands:
-				best = top
-				_raise = i
-	return _raise
+## THE WEAPON UP, each hero's own: the picture of theirs that has it highest without reaching out at the hero, [list, frame] (the hero's lists by
+## their place, baked_hero.gd): the great sword over the head; the bow drawn; the staff flung up; the burning hand; the fist; the wrench.
+const RAISED := {"warrior": [14, 19], "ranger": [14, 13], "mage": [14, 4], "warlock": [20, 22], "brawler": [69, 9], "tinkerer": [20, 37]}
 
-
-## (how far a picture reaches the way it faces, its own dots)
-func _reach(f: Dictionary, side: int) -> float:
-	return -float(f["offset"].x) if BakedHero.SIDES[side] in ["frontL", "sideL", "backL"] else float(f["offset"].x) + (f["tex"] as Texture2D).get_size().x
+func raised(side: int) -> Array:
+	var q: Array = RAISED.get(str(hero.cls), [BakedHero.ATTACK, 0])
+	var n: int = hero.art.count(side, int(q[0]))
+	# (a look that has not that move: the hero's plain blow, a third of the way in, as it is drawn back)
+	return q if n > int(q[1]) else [BakedHero.ATTACK, int(hero.art.count(side, BakedHero.ATTACK) * 0.33)]
 
 
 ## Seen now: at `at` on the floor, facing the way `side` is ("front", "side", ...), in frame `i` of `list` (the hero's own lists).
-func pose(at: Vector2, lift: float, side_name: String, list: int, i: int, stone: float, gone: float) -> void:
+func pose(at: Vector2, lift: float, side_name: String, list: int, i: int, stone: float, gone: float, step := -1.0, way := Vector2.ZERO) -> void:
 	var art = hero.art
 	var side: int = BakedHero.SIDES.find(side_name)
 	if art == null or side >= art.sides() or art.count(side, list) == 0:
 		visible = false
 		return
 	var n: int = art.count(side, list)
-	var f: Dictionary = art.frame(side, list, i % n if list != BakedHero.ATTACK else clampi(i, 0, n - 1))
+	var f: Dictionary = art.frame(side, list, i % n if list == BakedHero.IDLE or list == BakedHero.WALK else clampi(i, 0, n - 1))
 	position = Iso.to_screen(at.x, at.y) - Vector2(0, lift)
 	_spr.texture = f["tex"]
 	_spr.offset = f["offset"]
@@ -126,6 +114,17 @@ func pose(at: Vector2, lift: float, side_name: String, list: int, i: int, stone:
 	var d: float = 2.0 / float(f["scale"])
 	if list == BakedHero.IDLE or _tall == 100.0:
 		_tall = -float(f["offset"].y) / d
+	# (`step`: 0 to 1 through a step toward the hero with the weapon still up, `way` on the screen, all from the one picture: the feet hold where
+	# they are while the body goes over them, then come up and under it. `at` is where the body is.)
+	transform = Transform2D(0.0, position)
+	if step > 0.0 and step < 1.0:
+		var body := step * step * (3.0 - 2.0 * step)
+		var q := clampf((step - 0.42) / 0.4, 0.0, 1.0)
+		var feet := q * q * (3.0 - 2.0 * q)
+		var lag: Vector2 = way * (feet - body)
+		var up := 7.0 * sin(PI * q)
+		# (so far behind the body the feet are: the picture leaned over them, foot to head)
+		transform = Transform2D(Vector2.RIGHT, Vector2(lag.x / maxf(60.0, _tall * 2.0), 1.0), position + Vector2(lag.x, lag.y - up))
 	for k in 3:
 		var u := d if k == 1 else 2.0
 		_mats[k].set_shader_parameter("cell", u)

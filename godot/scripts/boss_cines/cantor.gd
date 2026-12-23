@@ -37,10 +37,20 @@ const NEXT := 0.15
 const LIFT := STRIKE + 1.25
 ## (half a second of nothing under the raised staffs; then the hero's own, heard in the rock, seen, stopped; and he speaks)
 const YOURS := LIFT + T.LIFT + 0.45
-const COME_IN := 0.75
-const SAY := YOURS + COME_IN + 0.1
-const RAISE := SAY + 0.75
-const LAST := SAY + 2.3
+const COME_IN := 0.7
+## AN ECHO DOES WHAT YOU DO, A BEAT LATE, UNTIL IT DOESN'T: the hero draws back a step (STEP tiles, in STEP_FOR seconds) and sets their feet; so long
+## after (LATER), it does the same; and on his "mine" (as it is said in his line) it lifts the weapon by itself, and for STILL
+## seconds nothing else in the scene moves. Then one slow step toward the hero, and the stroke.
+const BACK_AT := YOURS + COME_IN + 0.12
+const STEP := 0.5
+const STEP_FOR := 0.3
+const LATER := 0.35
+const SAY := YOURS + COME_IN + 0.24
+const RAISE := SAY + 1.3
+const STILL := 0.5
+const COMES_ON := RAISE + STILL
+const COMES_FOR := 0.5
+const LAST := COMES_ON + 0.32
 const GONE := LAST + T.LAST_AT
 const OVER := LAST + T.LAST
 const RANKS := 3
@@ -292,7 +302,12 @@ class Choir extends Node:
 	## place; else it is faded out while they stand there, [the thing, its own strength], and is back as the fight begins)
 	var things: Array = []
 	var faded: Array = []
+	var shades: Array = []
+	var _faded_k := 0.0
 	var laid := false
+	## (where the hero stood before the step back; whether it is done)
+	var from := Vector2.INF
+	var stepped := false
 	var G: Dictionary
 	var pics: Dictionary
 	var got := {}
@@ -436,6 +451,13 @@ class Choir extends Node:
 					var nr := Rect2(n.position + n.offset * n.scale, n.region_rect.size * n.scale).grow(-6.0)
 					if both.any(func(b): return b.intersects(nr)):
 						faded.append([n, n.self_modulate.a])
+						# (and its shadow, which the floor's own drawing lays under it)
+						for dr in look.floor_layer.get_children():
+							if not ("items" in dr):
+								continue
+							for it in dr.items:
+								if it is Array and it.size() == 4 and it[3] is Vector2 and it[3] != Vector2.ZERO and nr.grow(16.0).has_point(it[1]):
+									shades.append([dr, it, it[2]])
 			yours = load("res://scripts/hero_echo.gd").new(m.mgr.hero)
 			look.stands.add_child(yours)
 		print("CANTOR CHOIR: he comes from %s to %s; %d echoes (%s); the hero to %s, its own echo out of the wall at %s to %s" % [G["far"], stop, echoes.size(), echoes.map(func(e): return e["side"]), spot.get("H"), spot.get("W"), spot.get("E")])
@@ -456,6 +478,10 @@ class Choir extends Node:
 				for left in [true, false]:
 					var E := H + (Vector2(-1.25, 1.25) if left else Vector2(1.25, -1.25))
 					if not m.mgr.clear(E.x, E.y, 0.35):
+						continue
+					# (and a step back for each of them)
+					var back := (H - E).normalized() * (STEP + 0.1)
+					if not m.mgr.clear(H.x + back.x, H.y + back.y, 0.42) or not m.mgr.clear(E.x - back.x, E.y - back.y, 0.3):
 						continue
 					var k: float = own()._run(map, E, Vector2(-1, 0) if left else Vector2(0, -1))
 					if k < (0.4 if wide else 0.7) or k > (7.0 if wide else 4.6):
@@ -486,6 +512,26 @@ class Choir extends Node:
 		if spot.is_empty() and not wide:
 			_find_spot(stop, true)
 
+	## (the scene's clock for all that goes round: stopped while the hero's own echo lifts the weapon by itself)
+	static func still(at: float) -> float:
+		return at if at < RAISE else maxf(RAISE, at - STILL)
+
+	## The hero's one step back, the hero's own walk run backward, facing its echo; and the feet set again.
+	func _step_back() -> void:
+		var h = m.mgr.hero
+		if spot.is_empty() or t < BACK_AT or stepped:
+			return
+		if not from.is_finite():
+			from = h.world
+		var u := clampf((t - BACK_AT) / STEP_FOR, 0.0, 1.0)
+		h.world = from + (from - Vector2(spot["E"])).normalized() * STEP * u
+		h._place()
+		h.fling_pic = [2, 0.5 * (1.0 - u)]
+		if u >= 1.0:
+			stepped = true
+			h.fling_pic = []
+			m.mgr.sfx.play("step_stone", -9.0)
+
 	## THE HERO'S OWN, by the scene's clock: out of the rock at the hero's walk, stopped, turned; the weapon up; to dust, the last of them.
 	func _yours() -> void:
 		var q: float = t - YOURS
@@ -514,15 +560,28 @@ class Choir extends Node:
 		if once("yours_there"):
 			m.mgr.sfx.play("step_stone", -6.0)
 		# (turned: its face to yours, a moment after its feet)
-		var side := on if q < COME_IN + 0.12 else at_him
+		var side := on if q < COME_IN + 0.1 else at_him
+		var away: Vector2 = (E - Vector2(spot["H"])).normalized()
+		var late: float = t - BACK_AT - LATER
+		if late < STEP_FOR:
+			# (the hero's step, picture for picture, so long after, the other way about)
+			if late >= 0.0:
+				yours.pose(E + away * STEP * (late / STEP_FOR), lift, at_him, 2, int(0.5 * (1.0 - late / STEP_FOR) * yours.hero.art.count(yours.BakedHero.SIDES.find(at_him), 2)), stone, 0.0)
+			else:
+				yours.pose(E, lift, side, 0, int((q - COME_IN) * 12.0), stone, 0.0)
+			return
+		if once("yours_back"):
+			m.mgr.sfx.play("step_stone", -7.0)
+		E += away * STEP
 		if t < RAISE:
-			yours.pose(E, lift, side, 0, int((q - COME_IN) * 12.0), stone, 0.0)
+			yours.pose(E, lift, at_him, 0, int((q - COME_IN) * 12.0), 0.0, 0.0)
 			return
 		if once("yours_up"):
 			m.mgr.sfx.play("echo", -5.0)
-			ring(E, 3.0, 0.9)
-		var up: int = yours.raised(yours.BakedHero.SIDES.find(at_him))
-		yours.pose(E, lift, at_him, 14, mini(int((t - RAISE) * 26.0), up), 0.0, gone)
+		var up: Array = yours.raised(yours.BakedHero.SIDES.find(at_him))
+		var u := clampf((t - COMES_ON) / COMES_FOR, 0.0, 1.0)
+		var to: Vector2 = E - away * STEP * (u * u * (3.0 - 2.0 * u))
+		yours.pose(to, lift, at_him, int(up[0]), int(lerpf(float(up[1]) * 0.7, float(up[1]), clampf((t - RAISE) / 0.2, 0.0, 1.0))), 0.0, gone, u, Iso.to_screen(-away.x, -away.y) * STEP)
 
 	func own():
 		return load("res://scripts/boss_cines/cantor.gd")
@@ -561,7 +620,7 @@ class Choir extends Node:
 				return
 		elif t >= LIFT + T.LIFT:
 			name = "hold"
-			i = int((t - LIFT - T.LIFT) * 15.0) % (pics["hold" + side]["frames"] as Array).size()
+			i = int((still(t) - LIFT - T.LIFT) * 15.0) % (pics["hold" + side]["frames"] as Array).size()
 		elif t >= LIFT:
 			name = "lift"
 			i = int((t - LIFT) * 15.0)
@@ -586,12 +645,12 @@ class Choir extends Node:
 		s.modulate.a = float(e["a"])
 		s.visible = true
 		# (its pipes alight, a breath in it)
-		var lit := clampf(q / 0.6, 0.0, 1.0) * (1.0 + 0.25 * sin(t * 9.0 + float(e["seed"])))
+		var lit := clampf(q / 0.6, 0.0, 1.0) * (1.0 + 0.25 * sin(still(t) * 9.0 + float(e["seed"])))
 		if t >= LIFT:
 			lit *= 1.35
 		# (as he speaks, and each time the canyon says it back, their light goes out along the walls from him, one after another)
-		for w in [LIFT + 0.28, SAY + 0.1, SAY + 0.95, SAY + 1.6]:
-			var on_t: float = t - float(w) - 0.09 * (int(e["rank"]) - 1)
+		for w in [LIFT + 0.28, SAY + 0.1, SAY + 0.95]:
+			var on_t: float = still(t) - float(w) - 0.09 * (int(e["rank"]) - 1)
 			if on_t > 0.0:
 				lit += 1.5 * exp(-on_t * 5.0)
 		if name == "dust":
@@ -674,7 +733,7 @@ class Choir extends Node:
 		for q in [["stop", STOP], ["strike", STRIKE], ["lift", LIFT], ["hold", LIFT + T.LIFT], [last, LAST]]:
 			if t >= float(q[1]):
 				list = q[0]
-				lt = t - float(q[1])
+				lt = (still(t) if list == "hold" else t) - float(q[1])
 		if str(m._list) != list and not (str(m._list).begins_with("last") and list.begins_with("last")):
 			m.loop_list = "hold" if list == "hold" else ""
 			m._set_list(list, true)
@@ -711,6 +770,7 @@ class Choir extends Node:
 			_him(c)
 		for e in echoes:
 			_echo_step(e)
+		_step_back()
 		_yours()
 		var sunk := clampf((t - LATE - 0.2) / 1.2, 0.0, 1.0) * 0.22 + clampf((t - STRIKE - T.STRIKE_AT) / 0.9, 0.0, 1.0) * 0.24
 		sunk *= clampf(1.0 - (t - GONE) / 0.6, 0.0, 1.0)
@@ -748,9 +808,17 @@ class Choir extends Node:
 		for q in faded:
 			if is_instance_valid(q[0]):
 				q[0].self_modulate.a = float(q[1]) * (1.0 - k)
+		if k != _faded_k:
+			_faded_k = k
+			for q in shades:
+				if is_instance_valid(q[0]):
+					q[1][2] = float(q[2]) * (1.0 - k)
+					q[0].queue_redraw()
 
 	func _clear() -> void:
 		_fade(0.0)
+		if from != Vector2.INF and not stepped and m != null and is_instance_valid(m) and is_instance_valid(m.mgr.hero):
+			m.mgr.hero.fling_pic = []
 		faded = []
 		for e in echoes:
 			for k in ["s", "glow", "pool"]:
