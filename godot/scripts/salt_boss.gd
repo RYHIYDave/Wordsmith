@@ -28,7 +28,7 @@ const N := {
 	"power": 21.0, "tough": 1.4675,
 	# (his kind's own, before that: beside the Moth's 780 x 1.5 x 0.8, 27 to 38)
 	# (life: 1300 till the desert was joined; he is in reach a fifth of the time, and a careful Warrior never saw his end)
-	"life": 1020.0, "dmgMin": 28.0, "dmgMax": 38.0, "xp": 1400.0,
+	"life": 960.0, "dmgMin": 28.0, "dmgMax": 38.0, "xp": 1400.0,
 	"r": 1.45, "most": 0.2, "most_big": 0.34,
 	# (his phases, by his life)
 	"phases": [0.66, 0.33],
@@ -47,7 +47,7 @@ const N := {
 	# HIS YOUNG: how many at most, and how often he sends for them, by phase; their life and blows, shares of his own
 	"young": [0, 3, 4], "young_every": 8.0, "young_life": 0.022, "young_hit": 0.3,
 	# (slabs out of the broken places while he is at something else: how often, by phase)
-	"rain": [0.0, 2.2, 1.6],
+	"rain": [0.0, 3.0, 2.4],
 	# (how long each is told before it, seconds: at 4.6 tiles a second he is out of the widest in 0.6)
 	"lock": 0.5, "slab_air": 1.15, "gate_lead": 0.85,
 	# (how long he stands, and the slabs he heaves the while: when, from his head's coming round)
