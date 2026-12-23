@@ -1313,7 +1313,8 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	var melds_b: Array = melds_on(behind)
 	# (one enemy at a time: a blade. A word that makes "the hit" bigger gives these a splash.)
 	var single: bool = def["kind"] in ["melee", "projectile", "summon"]
-	var lines: Array = [def["desc"]]
+	# (THE CARDS TELL THE TRUTH, cards_true.gd, its switch off: the move's line with the numbers the game gives)
+	var lines: Array = [preload("res://scripts/cards_true.gd").move(id, str(def["desc"]))]
 	# (the damage's element: the element word in front decides; failing that, the one behind)
 	var element := "phys"
 	# (A MELD OF TWO KINDS OF DAMAGE DEALS BOTH, meld_second: the other half's kind, "" where the hit is all of one)
