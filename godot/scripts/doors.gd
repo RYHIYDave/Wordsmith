@@ -196,6 +196,15 @@ func _process(dt: float) -> void:
 				main.boss_fight_begun(_back_from(boss))
 			_intro(boss)
 		gate_up = not _met
+	# (THE SLOT CANYON'S HALL, the Flood Spirit's, behind flood_spirit.gd FLOOD, off: no gate; it is met as he comes well into the hall,
+	# nobody after him any more: canyon.gd `hunted`)
+	elif boss != null and boss.kind == "flood":
+		if not _met and alive and hero.alive and hero.world.distance_to(boss.world) <= 7.6 and not main.desert.hunted():
+			_met = true
+			if main != null:
+				main.boss_fight_begun(_back_from(boss))
+			_intro(boss)
+		gate_up = not _met
 	# (THE BOSS FOUGHT AGAIN, main.gd BOSS_RETRY: a boss with neither gate nor ground of his own (the High City's arenas, floors 17 to
 	# 20): his fight begun once he is awake and within ARENA_NEAR of the hero)
 	if main != null and boss != null and alive and hero.alive and map.stone == null and not _met and not _has_gate() and not _open_ground() \

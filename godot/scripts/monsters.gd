@@ -10,6 +10,7 @@
 extends Node
 
 const Iso := preload("res://scripts/iso.gd")
+const SceneSafe := preload("res://scripts/scene_safe.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
@@ -560,7 +561,7 @@ const BEAT_VOL := 0.6
 ## `arc` carries `shock: true`, `from` and `to` (the two monsters' ids); "shockOn" and "shockOff" are monster.gd's. SOUNDED (the sound
 ## chat's sixteenth batch): `shock_beat` once a beat on which a bolt flew, in place of the stand-in `zap`.
 func _shock_beat(dt: float) -> void:
-	if not Words.SHOCK:
+	if not Words.SHOCK or SceneSafe.on():
 		return
 	# (Shock's time runs; what has run out is no longer Shocked)
 	for m in list:
@@ -636,7 +637,7 @@ func _dots(dt: float) -> void:
 		return
 	_dot_t += 0.5
 	for m in list:
-		if not is_instance_valid(m) or m.dead:
+		if not is_instance_valid(m) or m.dead or SceneSafe.sets_aside(m):
 			continue
 		if m.burn_t > 0.0:
 			m.damage(maxf(1.0, roundf(m.burn_dps * 0.5)), "fire", false, false, [], false, true)
@@ -1428,6 +1429,8 @@ func called(w: Monster) -> int:
 
 
 func _fly(dt: float) -> void:
+	# (a boss's entrance holds the hero: scene_safe.gd)
+	SceneSafe.spend(_arrows)
 	var keep: Array = []
 	var bubbles: bool = hero != null and hero.wakes != null and is_instance_valid(hero.wakes) and not hero.wakes.list.is_empty()
 	for a in _arrows:

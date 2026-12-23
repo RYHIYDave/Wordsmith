@@ -38,6 +38,7 @@ extends Node2D
 
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const Melds52T := preload("res://scripts/melds52.gd")
+const SceneSafe := preload("res://scripts/scene_safe.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
@@ -153,6 +154,8 @@ const BOSS_AI := {
 	# (the slot canyon's four: canyonfolk/)
 	"canyon_bat": preload("res://scripts/canyonfolk/bat.gd"), "canyon_vulture": preload("res://scripts/canyonfolk/vulture.gd"),
 	"canyon_snake": preload("res://scripts/canyonfolk/snake.gd"), "canyon_golem": preload("res://scripts/canyonfolk/golem.gd"),
+	# (THE DESERT'S SECOND FLOOR'S BOSS, the Flood Spirit: flood_fight.gd; laid behind flood_spirit.gd FLOOD, off)
+	"flood": preload("res://scripts/flood_fight.gd"),
 }
 ## (floors 6 to 8's: the chanter's ward over the cult near it, the jostle of those up in the air or under the lip: act1.gd)
 const Act1 := preload("res://scripts/act1/act1.gd")
@@ -717,6 +720,13 @@ func step(dt: float, hero) -> void:
 		if not still and (state != "sleep" or (hero.alive and d0 <= 32.0 and mgr.sees(world, hero.world))):
 			_turn_to(hero.world - world, d0)
 		_set_list("idle")
+		_place()
+		_show()
+		queue_redraw()
+		return
+	# (a boss's entrance holds the hero: it gives way and looks on, what is on it standing still; frozen, stunned or staggered, it comes
+	# round first: scene_safe.gd)
+	if frozen_t <= 0.0 and stun_t <= 0.0 and stagger_t <= 0.0 and SceneSafe.stand_by(self, dt):
 		_place()
 		_show()
 		queue_redraw()
@@ -2321,7 +2331,7 @@ func break_off() -> void:
 ## SURGE.monsterRadius round it after a warning (a minion's, of its leader's Surging, for less).
 func _surge(dt: float) -> void:
 	var sk := word_share("surging")
-	if sk <= 0.0:
+	if sk <= 0.0 or SceneSafe.on():
 		return
 	var S: Dictionary = Words.data()["last"]["surge"]
 	if surge_t < 0.0:
@@ -2689,7 +2699,9 @@ func _die() -> void:
 		var drops0: int = mgr.loot._drops.size()
 		mgr.loot.on_kill(self)
 		# (BOSS_DEATHS: what a boss drops held back till his death has played, or laid clear of his body)
-		if boss and BOSS_DEATHS > 0 and not kind in BOSS_DEATHS_NOT:
+		if h2 != null and h2.has_method("keep_drops"):
+			h2.keep_drops(self, drops0)
+		elif boss and BOSS_DEATHS > 0 and not kind in BOSS_DEATHS_NOT:
 			mgr.loot.boss_drops(drops0, world, h2.death_long() if h2 != null and h2.has_method("death_long") else (art.length("die") if art != null and art.has("die") else 0.0), BOSS_DEATHS)
 		# (GREED in front of the move that killed it: its drops made with the better magic find; done. PLUNDER_PULL: its gold flying)
 		mgr.loot.kill_mf = 0.0

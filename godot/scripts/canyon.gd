@@ -44,6 +44,20 @@ const STAND_IN := {"hound": Color(1.75, 1.4, 1.2), "bat": Color(1.3, 1.2, 1.1), 
 var dark := 0.0
 var climb := 0.0
 var trickle := 0.0
+## how fast the runnels run, and which way (the flood spirit draws them back: flood_spirit.gd)
+var flow := 1.0
+## (rain in sheets: how many times as much of it)
+var pour := 1.0
+## THE STORM'S OWN DAY (the flood spirit's fight sets them: flood_spirit.gd _lay_in; 0, and the canyon is as it was): how much of a cold
+## grey-green light falls in from above and lies on the wet floor; lightning, 1 while it lights the hall
+var grey := 0.0
+var bolt := 0.0
+var _ran := 40.0
+## (how far the shafts have gone out before it, 0 to 1: one after another toward the hall, whose own is the last of SHAFTS; `stormer`: the
+## spirit is here, and the turn is its own to make: `_turn` leaves it be)
+const SHAFTS := 10
+var out := 0.0
+var stormer := false
 var beams: Array = []
 ## (the spirit's lamp: where, and how strongly it lights the hall round it)
 var lamp := Vector3(0, 0, 0)
@@ -89,6 +103,10 @@ func _init(from := "res://assets/canyon/") -> void:
 		_falls.append({"lip": Vector2(f["lip"][0], f["lip"][1]), "to": Vector2(f["to"][0], f["to"][1]), "half": float(f["half"])})
 	for b in beams:
 		b["high"] = float(step_of(b["home"])) * float(land["fall"])
+	var L := beams.duplicate()
+	L.sort_custom(func(a, b): return a["home"].distance_squared_to(Vector2(hall.x, hall.y)) < b["home"].distance_squared_to(Vector2(hall.x, hall.y)))
+	for i in L.size():
+		L[i]["rank"] = maxi(0, SHAFTS - 1 - i)
 	for a in land["arches"]:
 		_arches.append({"at": Vector2(a["at"][0], a["at"][1]), "half": float(a["half"]), "box": Rect2(a["x"], a["y"], a["w"], a["h"]), "foot": float(a["foot"]), "node": null, "open": 0.0})
 
@@ -122,6 +140,9 @@ uniform float fall = 0.0;
 // (an arch: over whoever walks, clear round him while he is under it or behind: where he is, how open)
 uniform float over = 0.0;
 uniform vec3 win;
+uniform float ran = 0.0;
+uniform float grey = 0.0;
+uniform float bolt = 0.0;
 const float TONES = 12.0;
 varying vec2 at;
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
@@ -166,7 +187,7 @@ void fragment() {
 		vec3 v = vec3(wb - beam[i].xy, z * 0.8);
 		warm += beam[i].w * br * 2.9 / (1.0 + dot(v, v) * 0.34 / br);
 	}
-	float near = 1.5 * exp(-dot(w - hero, w - hero) / 9.0) * exp(-z * z / 5.0);
+	float near = (1.5 + 0.8 * grey) * exp(-dot(w - hero, w - hero) / 9.0) * exp(-z * z / 5.0);
 	// (in the sun itself the rock's own tones still tell: never bleached to one)
 	float l = sun > 0.0 ? tone + 4.6 * sun + 0.6 : tone + min(warm, 3.6) * cut + near * cut;
 	vec3 to = vec3(w - lamp.xy, z - 3.0);
@@ -182,6 +203,22 @@ void fragment() {
 	float lw = l - 0.4;
 	vec3 wet = texelFetch(colours, ivec2(int(TONES) + int(clamp(floor(lw + 0.5 + dith), 0.0, TONES - 1.0)), int(row)), 0).rgb;
 	vec3 c = mix(day, wet, dark);
+	if (grey > 0.0 || bolt > 0.0) {
+		// THE STORM'S DAY: cold, falling in from above: on the floor, on what looks up, less and less up into the dark
+		bool flat_ = row == 8.0;
+		float sky_ = flat_ ? 1.9 : (row == 9.0 ? 0.55 : 1.15 * smoothstep(9.5, 2.0, z) + 0.3);
+		if (flat_) {
+			// (it lies on the wet in long broken streaks)
+			float lie = n2(vec2(p.x / 92.0 + 0.3 * sin(p.y * 0.05), p.y / 5.0 + now * 0.05)) * 0.62 + n2(vec2(p.x / 27.0 - now * 0.13, p.y / 3.0)) * 0.38;
+			sky_ += lie > 0.66 ? 3.1 : (lie > 0.6 ? 1.3 : 0.0);
+		}
+		float lg = lw + near * 0.6 * grey + sky_ * grey + bolt * (row == 9.0 ? 1.6 : 4.2);
+		vec3 g = texelFetch(colours, ivec2(int(TONES) + int(clamp(floor(lg + 0.5 + dith), 0.0, TONES - 1.0)), int(row)), 0).rgb;
+		float lum = dot(g, vec3(0.3, 0.55, 0.15));
+		g = mix(g, vec3(0.86, 1.06, 0.98) * (lum * 1.12 + 0.012), (flat_ ? 0.62 : 0.3) * grey);
+		g = mix(g, vec3(0.84, 0.96, 1.08) * (lum * 1.25 + 0.02), 0.6 * bolt);
+		c = mix(c, g, max(grey, bolt));
+	}
 	// THE RUNNELS: water in the beds of the folds, gathering from the foot up, and running UP
 	bool floor_ = row == 8.0;
 	bool way = (floor_ && distance(w, hall.xy) > hall.z + 0.6) || row == 11.0;
@@ -189,7 +226,7 @@ void fragment() {
 		float have = way ? 0.3 + 0.7 * trickle : floor_ ? smoothstep(0.0, 0.3, climb) : smoothstep(0.0, 1.0, climb * 10.5 - z);
 		float go = floor_ ? 0.0 : z;
 		float side = floor(p.x / 9.0);
-		float s = fract(go * 0.55 - now * 1.5 + r2(vec2(side, 3.0)));
+		float s = fract(go * 0.55 - ran * 1.5 + r2(vec2(side, 3.0)));
 		float wide = way ? 0.55 : floor_ ? 0.45 : 0.4 + 0.45 * s;
 		if (run > 1.0 - wide * have) {
 			float core = (run - (1.0 - wide)) / wide;
@@ -618,6 +655,7 @@ func begin() -> void:
 
 func _process(dt: float) -> void:
 	_t += dt
+	_ran += dt * flow
 	_grain_mat.set_shader_parameter("now", _t)
 	if hero == null or not is_instance_valid(hero) or monsters == null:
 		return
@@ -645,7 +683,7 @@ func _process(dt: float) -> void:
 
 ## How strong a shaft is now.
 func strength(b: Dictionary) -> float:
-	return b["k"] * b["lit"]
+	return b["k"] * b["lit"] * (1.0 - clampf(out * (SHAFTS + 1.0) - b["rank"], 0.0, 1.0) if out > 0.0 else 1.0)
 
 
 func _shine(dt: float) -> void:
@@ -715,6 +753,9 @@ func _shine(dt: float) -> void:
 		m.set_shader_parameter("climb", climb)
 		m.set_shader_parameter("trickle", trickle)
 		m.set_shader_parameter("now", now)
+		m.set_shader_parameter("ran", fposmod(_ran, 512.0))
+		m.set_shader_parameter("grey", grey)
+		m.set_shader_parameter("bolt", bolt)
 	_light(hero, lit, true)
 	for m in monsters.list:
 		if is_instance_valid(m) and not m.dead and m.visible:
@@ -728,7 +769,7 @@ func _light(who, lit: Array, own: bool) -> void:
 		var d: float = who.world.distance_to(b["at"]) / b["r"]
 		if d < 1.15:
 			k = maxf(k, strength(b) * clampf((1.15 - d) / 0.3, 0.0, 1.0))
-	var dim := Color(1.06, 1.03, 1.06) if own else Color(1.0, 0.94, 1.06).lerp(Color(0.92, 0.9, 1.06), dark)
+	var dim := Color(1.06, 1.03, 1.06).lerp(Color(1.5, 1.5, 1.52), grey) if own else Color(1.0, 0.94, 1.06).lerp(Color(0.92, 0.9, 1.06), dark)
 	var night := 0.0 if _arches.is_empty() else _night(who.world)
 	if night > 0.0:
 		dim = dim.lerp(Color(0.86, 0.84, 0.98) if own else Color(0.5, 0.42, 0.66), night)
@@ -754,7 +795,7 @@ func _wet() -> void:
 	_rain_node.position = (hero._cam.get_screen_center_position() - see / 2.0).floor()
 	_rain.set_shader_parameter("from", _rain_node.position)
 	_rain.set_shader_parameter("now", fmod(_t, 64.0))
-	_rain.set_shader_parameter("much", maxf(much, spray))
+	_rain.set_shader_parameter("much", maxf(much * pour, spray))
 	_rain.set_shader_parameter("blown", 1.0 if much <= 0.0 else 0.0)
 
 
@@ -903,6 +944,8 @@ const CLIMB_AT := 6.4
 const COMES_AT := 11.9
 
 func _turn(dt: float) -> void:
+	if stormer:
+		return
 	if turn < 0.0:
 		if hero.alive and hero.world.distance_to(Vector2(hall.x, hall.y)) < hall.z - 4.2 and not hunted():
 			turn = 0.0

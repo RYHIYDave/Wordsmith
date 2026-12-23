@@ -246,6 +246,9 @@ export const MIDDLE: readonly (readonly [number, number])[] = [
     return [x, y] as const;
   }), from(HALL.u, HALL.v)];
 const HC = from(HALL.u, HALL.v);
+/** THE CLEFT the floods leave by, out of the hall's right side, the same in every laying: nobody walks there (clearAt). */
+export const CLEFT: readonly V3[] = ([[5.5, 0.7, 2.6], [7.8, 1.0, 2.0], [10.2, 1.2, 1.5], [13.4, 0.5, 1.45], [17, 1.1, 1.5], [21, 0.2, 1.6], [25, 0.6, 1.6]] as const).map(([u, v, w]) => [HALL.u + u, HALL.v + v, w] as const);
+const OUT: Round[] = CLEFT.map(([u, v, w], i) => [...from(u, v), w, 700 + 3.4 * i]);
 
 const GR = 8;
 const GW = LAND.w * GR + 1;
@@ -293,6 +296,13 @@ function grids(): void {
       // (the wide places are no two of one shape)
       const wideAt = Math.abs(LG[o]) - DG[o];
       DG[o] += 1.5 * clamp((wideAt - 3.6) / 3) * (n3(x / 3.3, y / 3.3, 70) - 0.42);
+      for (let n = 1; n < OUT.length; n++) {
+        const [a, b, w, s] = OUT[n - 1], [a1, b1, w1, s1] = OUT[n];
+        const ex = a1 - a, ey = b1 - b;
+        const t = clamp(((x - a) * ex + (y - b) * ey) / (ex * ex + ey * ey));
+        const d = Math.hypot(x - a - ex * t, y - b - ey * t) - w - (w1 - w) * t;
+        if (d < DG[o]) (DG[o] = d), (SG[o] = s + (s1 - s) * t), (BG[o] = 0);
+      }
       const hd = Math.hypot(x - HC[0], y - HC[1]) - HALL.r;
       // (rounded where the way opens into the hall)
       if (hd < FAR + 1) {
@@ -405,6 +415,13 @@ function grids(): void {
         if (to !== undefined && v > to) continue;
         const out = (u - eu) * side;
         if (out > -3 && out < 15 && Math.abs(v - ev) < 14) cap = Math.min(cap, KERB + rise * Math.max(0, ev - v) + 0.5 * Math.max(0, out));
+      }
+      // (THE CLEFT: over the hall's right side the shoulder is lowest before it, and over its far side the rock stands up again, so that it is
+      // seen to be one)
+      const end = HALL.u + HALL.r, dv = v - HALL.v;
+      if (u > end - 3 && Math.abs(dv) < 14) {
+        const lip = 2.2 * step(end - 0.5, end + 2, u) * step(0.4, -0.6, dv);
+        cap = Math.min(t > 15.5 ? TOP : Math.max(KERB, Math.min(TOP, KERB + (t - 3) * 0.6)), KERB + 1.6 * Math.max(0, -dv) + 0.5 * Math.max(0, u - end) * step(1.2, -0.2, dv) + lip);
       }
       CG[j * GW + i] = cap + high;
     }
@@ -857,6 +874,7 @@ function ground(x: number, y: number, px: number, py: number): { row: number; to
 }
 /** Whether a body may stand at (x, y): clear of the wall's foot, and of the kerb, which must not hide its feet. */
 export function clearAt(x: number, y: number): boolean {
+  if ((x - OX - (y - OY)) / R2 > HALL.u + HALL.r - 0.5) return false;
   if (way(x, y) > -0.3 || way(x + 0.45, y + 0.45) > -0.1) return false;
   if (POOLS.length && poolAt(x, y) < 0.15) return false;
   // (above a lip he may stand to its edge; he goes over it, never walks it)

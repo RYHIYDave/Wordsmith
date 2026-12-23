@@ -948,7 +948,9 @@ func _draw() -> void:
 	# (BOSS INTROS, boss_cine.gd: not while his entrance holds the screen, its writing put away; none, as before)
 	if lock != null and is_instance_valid(lock) and not lock.dead and mode != "tap" and lock.get("cine") == null:
 		var c: Vector2 = Iso.on_land(lock.world.x, lock.world.y)
-		_lock_ring(c, maxf(0.62, float(lock.r) * 1.9), now)
+		# (not round a boss gone down into its own flood: flood_fight.gd)
+		if not (lock.h2 != null and lock.h2.has_method("gone_under") and lock.h2.gone_under()):
+			_lock_ring(c, maxf(0.62, float(lock.r) * 1.9), now)
 
 
 ## What the game draws of the touches over everything (ui/hud.ts, its touch feedback, drawn in the HUD): on a node of its own above
@@ -956,6 +958,9 @@ func _draw() -> void:
 func _draw_screen(c: CanvasItem) -> void:
 	var h = _hero()
 	if not on or h == null or not _playing():
+		return
+	# (a boss's entrance holds him: none of it on the picture; the thumb read as ever: boss_cine.gd HERO_BAR_OFF)
+	if h.scene_on and load("res://scripts/boss_cine.gd").HERO_BAR_OFF:
 		return
 	var cam := get_viewport().get_camera_2d()
 	var tl: Vector2 = cam.get_screen_center_position() - get_viewport_rect().size / 2.0 if cam != null else Vector2.ZERO
