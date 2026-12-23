@@ -23,6 +23,8 @@ ROWS = {
  'endless': made(endless=14, endlessFloor=7, rimSeen=14, visit=visit(7), **END),
  'endless_delved': made('hardcore', endless=9, endlessFloor=3, rimSeen=9, delve=4, visit=visit(3), **END),
  'bottom_open': made(endless=6, endlessFloor=2, rimSeen=6, finalOpen=True, **END),
+ 'at_bottom': made(endless=6, endlessFloor=2, rimSeen=6, finalOpen=True, **END),
+ 'bottom_again': made(endless=6, endlessFloor=2, rimSeen=6, finalOpen=True, oneLife=True, atBottom=True, risenOn='final', steps=[6, 1], **END),
  'bird_lost': made('hardcore', cleared=19, way=19, bird='asked', birdParts=1, depth=19),
  'several': made(heroes={'mage': H, 'ranger': {**N, 'cls': 'ranger', 'endless': 3, 'endlessFloor': 5}}),
  'dead': dead,

@@ -29,6 +29,7 @@
 ## HOW IT LOOKS IS A STAND-IN, all of it in `_draw` at the foot of this file: the rules above draw nothing.
 extends Node2D
 
+const SceneSafe := preload("res://scripts/scene_safe.gd")
 const Iso := preload("res://scripts/iso.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const Words := preload("res://scripts/words.gd")
@@ -313,6 +314,10 @@ func _process(dt: float) -> void:
 		if z.get("hostile", false):
 			if foe != null:
 				foe.zone(z, dt)
+			continue
+		# (a boss's entrance holds him: his own ground lies as it is: scene_safe.gd)
+		if SceneSafe.on():
+			z["t"] -= dt
 			continue
 		if z["kind"] == "cracks":
 			_crack(z)

@@ -636,6 +636,9 @@ func _draw_one_life(W: float, H: float, T: Dictionary, P: Dictionary) -> void:
 	var no := Rect2(px + 68, py + 98, pw - 136, 14)
 	_hits = [[yes, "yes"], [no, "no"]]
 	var yl := "RISE AGAIN" if pass_ or free_ else "WATCH AND RISE"
+	# (THE DAILY FLOOR: what it adds to his time, on the button before he taps it)
+	if main.daily != null:
+		yl += ", + " + main.Daily.told(main.Daily.RISE_ADDS)
 	if state == "watching" or _asked_for < OneLife.GUARD:
 		for b in [[yes, "WAIT..." if state == "watching" else yl], [no, no_label()]]:
 			var r: Rect2 = b[0]
@@ -646,7 +649,7 @@ func _draw_one_life(W: float, H: float, T: Dictionary, P: Dictionary) -> void:
 	else:
 		_button(yes, yl, true, T, P, "" if pass_ or free_ else "play")
 		_button(no, no_label(), false, T, P)
-	_text("Let go, and this hero is lost for good.", mid, py + ph - 14.0, T["bad"], {"align": "center", "font": "small"})
+	_text("Let go, and this hero is lost for good." if main.daily == null else "Let go, and today's floor is over. Your own heroes are safe.", mid, py + ph - 14.0, T["bad"], {"align": "center", "font": "small"})
 
 
 ## THE STAND-IN AD (fake_ad.gd, the checks only): the screen taken over as an ad takes it, TEST AD and the time left.

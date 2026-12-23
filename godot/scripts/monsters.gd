@@ -10,6 +10,7 @@
 extends Node
 
 const Iso := preload("res://scripts/iso.gd")
+const SceneSafe := preload("res://scripts/scene_safe.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
@@ -28,6 +29,7 @@ const Inkling2 := preload("res://scripts/act2/inkling2.gd")
 const Devil2 := preload("res://scripts/act1/devil2.gd")
 const Spawn2 := preload("res://scripts/act1/spawn2.gd")
 const QuarryCarvers := preload("res://scripts/act1/quarry_carvers.gd")
+const Dunefolk := preload("res://scripts/dunefolk/folk.gd")
 const Monster := preload("res://scripts/monster.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const Arrow := preload("res://scripts/arrow.gd")
@@ -305,7 +307,8 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 			foremen.append(m0)
 			continue
 		# (FLOOR 6 LONGER: the foreman's and the terrace boss's hooks, act1/quarry_carvers.gd FOREMAN, TERRACE_BOSS)
-		var m: Dictionary = QuarryCarvers.dress(m0, path, data["defs"])
+		# (THE DESERT, its open dunes and its slot canyon: their own monsters in their stand-ins' places, behind its switch: dunefolk/folk.gd)
+		var m: Dictionary = Dunefolk.dress(QuarryCarvers.dress(m0, path, data["defs"]), path, data["defs"])
 		var figure: String = m["figure"]
 		# (FLOOR 2 LONGER, THE CELL ROW: its two figures' lists are the row's own: assets/cellrow/lists.json)
 		if not info.has(figure) and Monster.CELL_ROW_FIGURES.has(figure):
@@ -334,6 +337,8 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 		if drawn != figure and not info.has(drawn) and info.has(figure):
 			# (the centipede's lists the crawler's and its climb: Crawler.lists_of)
 			info[drawn] = Crawler.lists_of(info[figure]) if drawn == Crawler.DRAWN else (redrawn_lists(drawn) if redrawn_lists(drawn) != null else info[figure])
+		if not _figures.has(figure) and Dunefolk.is_one(figure):
+			_figures[figure] = BakedFigure.new(Dunefolk.dir_of(figure), figure, Dunefolk.info(), false, true)
 		if not _figures.has(figure):
 			_figures[figure] = BakedFigure.new(figures_dir, drawn, info, FETCH_AT.has(figure), not FETCH_AT.has(figure))
 		# (the first plain one of each kind, wordless, of no pack's rank: what a boss calls up of it is made as it is: call_up)
@@ -562,7 +567,7 @@ const BEAT_VOL := 0.6
 ## `arc` carries `shock: true`, `from` and `to` (the two monsters' ids); "shockOn" and "shockOff" are monster.gd's. SOUNDED (the sound
 ## chat's sixteenth batch): `shock_beat` once a beat on which a bolt flew, in place of the stand-in `zap`.
 func _shock_beat(dt: float) -> void:
-	if not Words.SHOCK:
+	if not Words.SHOCK or SceneSafe.on():
 		return
 	# (Shock's time runs; what has run out is no longer Shocked)
 	for m in list:
@@ -638,7 +643,7 @@ func _dots(dt: float) -> void:
 		return
 	_dot_t += 0.5
 	for m in list:
-		if not is_instance_valid(m) or m.dead:
+		if not is_instance_valid(m) or m.dead or SceneSafe.sets_aside(m):
 			continue
 		if m.burn_t > 0.0:
 			m.damage(maxf(1.0, roundf(m.burn_dps * 0.5)), "fire", false, false, [], false, true)
@@ -1430,6 +1435,8 @@ func called(w: Monster) -> int:
 
 
 func _fly(dt: float) -> void:
+	# (a boss's entrance holds the hero: scene_safe.gd)
+	SceneSafe.spend(_arrows)
 	var keep: Array = []
 	var bubbles: bool = hero != null and hero.wakes != null and is_instance_valid(hero.wakes) and not hero.wakes.list.is_empty()
 	for a in _arrows:

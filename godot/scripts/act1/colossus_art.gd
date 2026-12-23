@@ -63,7 +63,8 @@ static func _want(group: String) -> void:
 		h["sheets"].append(null)
 		h["paths"].append(path)
 		_dropping.erase(path)
-		if not ResourceLoader.has_cached(path):
+		# (one let go of before it came, and still coming, is not asked for twice: each asking is held till it is taken)
+		if not ResourceLoader.has_cached(path) and ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			ResourceLoader.load_threaded_request(path)
 	held[group] = h
 	# (of a family, only the last few wanted kept)
@@ -109,10 +110,15 @@ static func want(moves: Array, keep: Array) -> void:
 			_let_go(g)
 
 
-## Let every group go (his fight over, or the floor left).
+## Let every group go (his fight over, or the floor left), those of their sheets still coming too: nothing comes back to take them
+## (_take_dropped), and what is asked for and never taken stays held by Godot's loader.
 static func let_go_all() -> void:
 	for g in held.keys():
 		_let_go(g)
+	for path in _dropping:
+		if ResourceLoader.load_threaded_get_status(path) in [ResourceLoader.THREAD_LOAD_IN_PROGRESS, ResourceLoader.THREAD_LOAD_LOADED]:
+			ResourceLoader.load_threaded_get(path)
+	_dropping = []
 
 
 ## (sheets let go before they came: taken as each comes, so that it is not held)
