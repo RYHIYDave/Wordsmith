@@ -35,7 +35,7 @@ const SHUT := 18.0
 ## (the most within three tiles of the hero; how far apart; how near him they stand to strike)
 const NEAR := 6
 const APART := 1.55
-const SPEAR := 2.35
+const SPEAR := 2.1
 ## By look: how fast his moves go, his beat; how long he waits after a blow, and between two beats; how far a man strides at a beat.
 const RATE := [0.0, 1.0, 1.12, 1.16]
 const BEAT_RATE := [0.0, 1.0, 1.32, 1.0]
@@ -1030,7 +1030,7 @@ func lead(s, m, dt: float) -> bool:
 	if seen.length() > 0.01:
 		m.face = m.face.slerp(seen.normalized(), 0.3).normalized()
 	s._show(m)
-	var can: bool = seen.length() < 2.6 and hero.alive and hero.held <= 0.0
+	var can: bool = seen.length() < 2.35 and hero.alive and hero.held <= 0.0
 	if q["on"]:
 		# (the last half minute: all awake, and they strike by turns)
 		if can and _turn_of_blow <= 0.0 and not _near_blow(0.75):

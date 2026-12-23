@@ -164,6 +164,9 @@ export function man(yaw: number, L: ManLook, C: Canvas = MAN_CANVAS, k = 1): Sho
   const b = buildMan(g, L, [f[0], f[1], [0, 0, L.lift ?? 0]]);
   return { d: draw(g.sc, 'front', C.ax, C.ay, C, undefined, L.eyes === 'awake' || MARK.on ? ENEMY_RIM : null), g, ...b };
 }
+/** EVERY SPEAR IS 1.3 TIMES AS LONG AS THE HERO IS TALL (58), its head of 15 with it: `shaft` says only how much of it is behind the fist. */
+export const SPEAR_LONG = 75.4;
+export function shaftOf(L: Pick<ManLook, 'shaft'>): readonly [number, number] { const [a, b] = L.shaft ?? [26, 66], f = (SPEAR_LONG - 15) / (a + b); return [a * f, b * f]; }
 export function buildMan(g: Fig, L: ManLook, on: On | Seg): { mouth: V3; tip: V3; butt: V3; chest: V3; J: Joints } {
   const seed = L.seed ?? 1;
   const ice = L.ice ?? 0.7;
@@ -324,7 +327,7 @@ export function buildMan(g: Fig, L: ManLook, on: On | Seg): { mouth: V3; tip: V3
   };
   const side = norm(cross(w, [0, 0, 1]), [0, 1, 0]);
   if (L.kind === 'spear') {
-    const [a, b] = L.shaft ?? [26, 66];
+    const [a, b] = shaftOf(L);
     pole(a, b, 0.95);
     tip = add(R, mul(w, b + 15));
     const root = add(R, mul(w, b));

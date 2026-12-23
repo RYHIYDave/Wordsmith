@@ -8,6 +8,7 @@
 ##   fall      the hero falls in the Drummer's fight, and gets up: all set back
 ##   words     the words, burning and chill on each of the five, looked at
 ##   round     a man awake behind each thing that lies there finds his way round it to the hero
+##   scale     one picture of any place (`--place=`), to hold sizes against the hero's
 ##   cost      draw calls, men, script time and pictures held at the busiest places
 extends "res://scripts/snow/check_drummer_fight.gd"
 
@@ -29,6 +30,11 @@ func run(main, hero, to: String) -> void:
 	dir = to
 	M.loot.taught = true
 	h.walked = 9999.0
+	if M._arg("walk") == "scale":
+		h.unhurt = true
+		await M._wait(5.0)
+		await _shot("scale_" + M._arg("place"))
+		return
 	if M.snow == null:
 		await M._wait(0.3)
 		await M.go_to("battle", "start")

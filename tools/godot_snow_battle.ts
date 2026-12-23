@@ -162,11 +162,12 @@ function thingsAndShouts(): void {
   const c: Record<string, Cut> = {};
   (['word', 'breath', 'voice'] as const).forEach((k, i) => Object.assign(c, pack((['CHARGE', 'SHOOT', 'HALT'] as const).map((w) => { const s = shout(k, 104, 50, SHOUT_CANVAS, w).d.px; return { name: `${w}_${i + 1}`, d: s.d, w: s.w, h: s.h, ax: SHOUT_CANVAS.ax, ay: SHOUT_CANVAS.ay }; }), 640, `shouts${i + 1}.png`)));
   // AN ARROW, lying to the right: its shaft, its head, its feathers, frost along it
-  const A = new Uint8Array(42 * 7 * 4), dot = (x: number, y: number, h: string): void => { const v = parseInt(h.slice(1), 16); A.set([v >> 16, (v >> 8) & 255, v & 255, 255], (y * 42 + x) * 4); };
-  for (let x = 2; x < 36; x++) { dot(x, 3, '#2a1a28'); dot(x, 2, hash(Math.floor(x / 5), 3, 5) < 0.3 ? '#e8c4c0' : '#7a4a3a'); }
-  for (let x = 0; x < 6; x++) for (let y = -2; y <= 2; y++) if (Math.abs(y) <= (6 - x) * 0.45) dot(35 + x, 3 + y, y > 0 ? '#6c6a9c' : '#fff0dc');
-  for (let x = 0; x < 7; x++) for (const y of [-2, -1, 1, 2]) if (Math.abs(y) < 2 || x < 5) dot(Math.max(0, x + 2 - Math.abs(y)), 3 + y, '#a82a34');
-  rgba('arrow.png', 42, 7, A);
+  // (half as long as the hero is tall)
+  const A = new Uint8Array(28 * 7 * 4), dot = (x: number, y: number, h: string): void => { const v = parseInt(h.slice(1), 16); A.set([v >> 16, (v >> 8) & 255, v & 255, 255], (y * 28 + x) * 4); };
+  for (let x = 2; x < 23; x++) { dot(x, 3, '#2a1a28'); dot(x, 2, hash(Math.floor(x / 5), 3, 5) < 0.3 ? '#e8c4c0' : '#7a4a3a'); }
+  for (let x = 0; x < 6; x++) for (let y = -2; y <= 2; y++) if (Math.abs(y) <= (6 - x) * 0.45) if (x < 5) dot(23 + x, 3 + y, y > 0 ? '#6c6a9c' : '#fff0dc');
+  for (let x = 0; x < 5; x++) for (const y of [-2, -1, 1, 2]) if (Math.abs(y) < 2 || x < 3) dot(Math.max(0, x + 2 - Math.abs(y)), 3 + y, '#a82a34');
+  rgba('arrow.png', 28, 7, A);
   const wood = ['#3a2438', '#5e3c44', '#8a5a4a', '#b07c5c', '#d3a163'] as never, brass = ['#4a3320', '#7a5528', '#b5822e', '#e0b040', '#ffe08a'] as never;
   const look = { a: 0.42, b: 0.27, rim: 14, rise: 8, wood, lid: wood, metal: brass, stone: null, planks: [7] };
   const both = new Px(112, 64);

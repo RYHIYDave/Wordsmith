@@ -504,7 +504,7 @@ func _make_arrows() -> void:
 	for k in 2:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_2D
-		mm.mesh = _quad(42, 7) if k == 0 else _quad(38, 2)
+		mm.mesh = _quad(28, 7) if k == 0 else _quad(25, 2)
 		mm.instance_count = _arrows.size()
 		var n := MultiMeshInstance2D.new()
 		n.multimesh = mm
@@ -577,7 +577,8 @@ func _fly(dt: float) -> void:
 					a["is"] = "stuck"
 					a["t"] = 5.0 + randf() * 3.0
 					a["turn"] = 0.75
-					a["h"] = 9.0
+					# (its head in the snow: what stands of it comes to his knee)
+					a["h"] = 6.0
 					_set_arrow(a)
 					landed += 1
 					_land(a)

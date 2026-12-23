@@ -30,7 +30,7 @@ const COLD := 0.9
 const GONE := 2.5
 const LOOPS := ["idle", "walk", "slide"]
 const GAIT := {"pace": 3.5, "cycle": 1.0 / 30.0, "setOff": 0.0, "halt": 0.0, "stopAt": 1.7, "slack": 0.3, "trueBack": true}
-const THRUST := [{"id": "snow_spear:thrust", "clip": "attack", "long": 38.0 / 30.0, "hit": 20.0 / 30.0, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.3, "near": 0.0, "far": 2.1}]
+const THRUST := [{"id": "snow_spear:thrust", "clip": "attack", "long": 38.0 / 30.0, "hit": 20.0 / 30.0, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.3, "near": 0.0, "far": 1.85}]
 const CUT := [{"id": "snow_officer:cut", "clip": "attack", "long": 38.0 / 30.0, "hit": 20.0 / 30.0, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.4, "near": 0.0, "far": 1.7}]
 const CHARGE_PACE := 7.0
 const CHARGE_LONG := 1.5
@@ -273,7 +273,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	_round_it -= dt
 	if _round_it > 0.0:
 		return false
-	if act != null or not hero.alive or dist < 2.05 or dist > 13.0 or _struck < 0.2 or not m.sees_hero(hero):
+	if act != null or not hero.alive or dist < 1.85 or dist > 13.0 or _struck < 0.2 or not m.sees_hero(hero):
 		return false
 	var f: Vector2 = (hero.world - m.world) / dist
 	var lane := (fmod(m.own_seed * 71.0, 1.0) * 2.0 - 1.0) * 2.8
@@ -357,7 +357,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		sound(m, "swing", 0.55)
 	if crossed(t0, t1, float(a["hit"])):
 		var r := rel(m, hero)
-		var far := 2.0 if _officer else 2.65
+		var far := 2.0 if _officer else 2.35
 		if open_to(hero) and r.x > -0.1 and r.x < far and absf(r.y) < (1.0 if _officer else 0.5) and (led == null or led.may_strike(m)):
 			sound(m, "atkSpear", 0.6)
 			blow(m, hero, float(a["dmg"]))

@@ -211,6 +211,8 @@ export function paintPlain(S: Scene, marks: readonly Mark[], pools: readonly Poo
       let hid = false;
       for (let q = 6; q < 84; q += 6) if (drift(x - q * 0.97, y - q * 0.25) > h + q * 0.24 + 2.6) { hid = true; break; }
       const o = (y - S.oy) * S.w + x - S.ox;
+      // (no drift's shade longer than two tiles: the snow has blown over it here and there, never at even distances)
+      if (hid && vn(x / 36 + y / 80, y / 58, 77) * 0.86 + vn(x / 9, y / 4, 78) * 0.14 < 0.46) hid = false;
       let shut = hid || S.dark[o] === 1;
       let glass = 0;
       for (const p of pools) { const r = Math.hypot((x - p.x) / p.rx, (y - p.y) / p.ry) + (vn(x / 15, y / 7, 85) - 0.5) * 0.5; glass = Math.max(glass, 1 - r); }
