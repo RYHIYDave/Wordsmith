@@ -52,6 +52,7 @@ static func ready_up() -> void:
 		_wbuilds()
 		_tbuilds()
 		_rolls()
+		_ranger_bow()
 
 
 ## DEFENCE IN EVERY TREE (his ask, 27 Nov 2026, 10:02: “Can you look at the classes we have, find the ones that don’t have any
@@ -183,6 +184,23 @@ static func _wbuilds() -> void:
 			by[id]["at"] = (WB.AT[id] as Array).duplicate()
 	tree["room"] = WB.ROOM.duplicate()
 	tree["figures"] = WB.FIGURES.duplicate(true)
+
+
+## THE RANGER IS BOW AND TRAPS (heroes/ranger_bow.gd, its switch on): his two companion talents and Rally out of his tree, a talent
+## of the bow, one of the traps and one of both in their places, each where the old one stood, joined as it was.
+const RB := preload("res://scripts/heroes/ranger_bow.gd")
+static func _ranger_bow() -> void:
+	if not RB.RANGER_BOW_TRAPS or not D["trees"].has("ranger"):
+		return
+	var tree: Dictionary = D["trees"]["ranger"]
+	for t in tree["talents"]:
+		for k in ["from", "joined"]:
+			t[k] = (t[k] as Array).map(func(x): return RB.NODES[x]["id"] if RB.NODES.has(x) else x)
+		if RB.NODES.has(t["id"]):
+			t.merge(RB.NODES[t["id"]], true)
+	for f in tree["figures"]:
+		if f.has("ids"):
+			f["ids"] = (f["ids"] as Array).map(func(x): return RB.NODES[x]["id"] if RB.NODES.has(x) else x)
 
 
 static func _defence() -> void:
@@ -502,7 +520,8 @@ static func ported(cls: String, id: String) -> bool:
 	if SwipeHold.on and ROLL_TWIGS.has(cls) and ROLL_TWIGS[cls]["id"] == id:
 		return true
 	return (PORTED.get(cls, []) as Array).has(id) or (cls == "brawler" and B2.on and (B2.FORK.has(id) or (B3.on and B3.NODES.has(id)) or (B5.on() and B5.NODES.has(id)))) \
-		or (cls == "warlock" and WB.on and WB.NODES.has(id)) or (cls == "tinkerer" and TB.on and TB.NODES.has(id))
+		or (cls == "warlock" and WB.on and WB.NODES.has(id)) or (cls == "tinkerer" and TB.on and TB.NODES.has(id)) \
+		or (cls == "ranger" and RB.RANGER_BOW_TRAPS and RB.IDS.has(id))
 
 
 ## How many points a hero of `level` has had in all (talentPoints).
