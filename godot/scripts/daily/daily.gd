@@ -134,7 +134,7 @@ static func run_of(n: int) -> Dictionary:
 	return {"cls": e["cls"], "mode": "normal", "level": int(e["level"]), "xp": 0, "points": 0, "attrs": e["attrs"].duplicate(), "gear": e["gear"].duplicate(true),
 		"bag": [], "words": w["words"].duplicate(), "front": w["front"].duplicate(true), "behind": w["behind"].duplicate(true),
 		"talents": e["talents"].duplicate(), "picks": e.get("picks", {}).duplicate(), "gold": 0, "depth": d, "cleared": d - 1, "way": d, "ring": true,
-		"asked": true, "body": true, "caved": true, "meld": "open", "meldTaught": true, "burnTut": "done", "oneLife": true, "walked": 1000,
+		"asked": true, "body": true, "caved": true, "meld": "open", "furnace": "done", "meldTaught": true, "burnTut": "done", "oneLife": true, "walked": 1000,
 		"guide": {"met": true, "low": true, "quick": true, "slow": true, "evade": true, "flask": true}, "toldCarrier": true, "chainedTold": true,
 		"b5Mended": true, "seed": seed_of(n), "visit": {"place": "floor%d" % d, "seed": seed_of(n), "layout": str(e["laying"])}}
 

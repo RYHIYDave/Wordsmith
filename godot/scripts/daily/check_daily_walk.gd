@@ -30,6 +30,25 @@ func race(main, hero) -> Dictionary:
 	h.blow_log = []
 	if M._touch != null:
 		M._touch.on = false
+	if OS.has_environment("WS_WALK_PROBE"):
+		# (which doors, levers and bosses he can reach from where he comes in, every lever's gate raised)
+		for d in M.map.doors:
+			if d["kind"] in ["gate"]:
+				for x in d["way"]:
+					M.map.shut[int(x)] = 0
+					M.map.walk[int(x)] = 1
+		var pf: PackedInt32Array = _flood(_tile_of(h.world))[0]
+		for d in M.map.doors:
+			print("DAILYWALK probe %s %s: %d; shut %s walk %s" % [d["kind"], d["middle"], _steps(Vector2(d["middle"]["x"], d["middle"]["y"]), pf), d["way"].map(func(x): return M.map.shut[int(x)]), d["way"].map(func(x): return M.map.walk[int(x)])])
+		for m in M._monsters.list:
+			if m.boss:
+				print("DAILYWALK probe the boss %s %s: %d steps" % [m.kind, m.world, _steps(m.world, pf)])
+				for y in range(-6, 7):
+					var row := ""
+					for x in range(-14, 15):
+						row += "%4d" % pf[(floori(m.world.y) + y) * M.map.w + floori(m.world.x) + x]
+					print(row)
+		return {"done": false, "clock": 0.0, "falls": [], "low": 1.0, "flasks": 0, "stalls": 0, "dead": 0, "all": 0, "boss_t": 0.0, "at": h.world}
 	var racing: bool = M._arg("race") == "1"
 	var melee: bool = h.cls in ["warrior", "brawler"]
 	var reach := 1.5 if melee else 4.8

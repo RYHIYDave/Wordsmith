@@ -46,13 +46,13 @@ B = {
 }
 # the days: (floor, which of its layings, hero, build[, kit floor])
 DAYS = [
-    (2, 0, 'warrior', 'hammer'), (8, 1, 'mage', 'frost'), (5, 2, 'ranger', 'venom'), (11, 0, 'brawler', 'punch'), (3, 0, 'warlock', 'demon'),
-    (14, 0, 'tinkerer', 'golem'), (6, 1, 'warrior', 'axe'), (9, 2, 'ranger', 'wind'), (4, 3, 'mage', 'fire'), (17, 0, 'warlock', 'hex'),
-    (7, 0, 'brawler', 'kick'), (12, 0, 'warrior', 'sword'), (2, 2, 'tinkerer', 'bombs'), (10, 1, 'mage', 'storm'), (15, 0, 'ranger', 'eye'),
-    (5, 0, 'warlock', 'demon'), (19, 0, 'warrior', 'hammer'), (3, 2, 'brawler', 'fire'), (8, 3, 'tinkerer', 'golem'), (13, 0, 'mage', 'frost'),
+    (2, 3, 'warrior', 'hammer'), (8, 1, 'mage', 'frost', 6), (5, 2, 'ranger', 'venom'), (9, 1, 'brawler', 'punch'), (3, 0, 'warlock', 'demon'),
+    (14, 0, 'tinkerer', 'golem'), (6, 1, 'warrior', 'axe'), (9, 2, 'ranger', 'wind'), (4, 3, 'mage', 'fire', 3), (17, 0, 'warlock', 'hex', 15),
+    (7, 0, 'brawler', 'kick'), (14, 0, 'warrior', 'sword'), (2, 2, 'tinkerer', 'bombs'), (6, 0, 'mage', 'storm'), (15, 0, 'ranger', 'venom'),
+    (5, 0, 'warlock', 'demon'), (19, 0, 'warrior', 'hammer', 18), (3, 2, 'brawler', 'fire'), (8, 3, 'tinkerer', 'golem'), (13, 0, 'mage', 'frost', 11),
     (4, 1, 'ranger', 'wind'), (16, 0, 'warrior', 'axe'), (6, 2, 'warlock', 'hex'), (9, 0, 'brawler', 'punch'), (18, 0, 'mage', 'fire'),
     (7, 2, 'tinkerer', 'bombs'), (11, 0, 'ranger', 'venom'), (2, 1, 'warlock', 'demon'), (14, 0, 'warrior', 'sword'), (5, 3, 'mage', 'storm'),
-    (10, 0, 'brawler', 'kick'), (3, 3, 'ranger', 'eye'), (12, 0, 'tinkerer', 'golem'), (8, 0, 'warrior', 'hammer'), (17, 0, 'mage', 'frost'),
+    (7, 3, 'brawler', 'kick'), (3, 3, 'ranger', 'eye'), (12, 0, 'tinkerer', 'golem'), (8, 0, 'warrior', 'hammer'), (17, 0, 'mage', 'frost'),
     (4, 2, 'brawler', 'fire'), (15, 0, 'warlock', 'demon'), (6, 3, 'ranger', 'venom'), (19, 0, 'tinkerer', 'bombs'), (9, 3, 'mage', 'storm'),
 ]
 

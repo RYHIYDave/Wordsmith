@@ -40,7 +40,7 @@ func go(main, hero, d: String) -> void:
 			var n0: int = M.daily.n
 			var e: Dictionary = M.daily.e
 			var r: Dictionary = await W.race(M, h)
-			if h.talents != e["talents"]:
+			if not (h.talents.size() == e["talents"].size() and h.talents.all(func(x): return e["talents"].has(x))):
 				print("DAILYWALK day %d TALENTS NOT AS THE LIST HAS THEM: %s, not %s" % [n0, h.talents, e["talents"]])
 			print("DAILYWALK day %d floor %d %s %s level %d: %s %s, falls %d%s, lowest %d%%, flasks %d, %d of %d down, boss %.0f s, no nearer %d" % [n0, int(e["floor"]), e["laying"], e["cls"], int(e["level"]),
 				"HOME" if r["done"] else "NOT HOME at %s" % r["at"], Daily.told(r["clock"]), r["falls"].size(), " (%s)" % ", ".join(r["falls"].map(func(f): return "%s %s" % [f[0], Daily.told(f[1])])) if not r["falls"].is_empty() else "", roundi(r["low"] * 100), r["flasks"], r["dead"], r["all"], r["boss_t"], r["stalls"]])
@@ -247,6 +247,25 @@ func _on() -> void:
 	kept["bad"] = bad
 
 
+## A finger on the panel's button, as the phone gives it (touch.gd makes a press of it).
+func _finger(what: String) -> void:
+	var p = _panel()
+	var at := Vector2.INF
+	for q in p._hits:
+		if q[1] == what:
+			at = (q[0] as Rect2).get_center() * 2.0 + p.global_position
+	for down in [true, false]:
+		var ev := InputEventScreenTouch.new()
+		ev.position = at
+		ev.pressed = down
+		Input.parse_input_event(ev)
+	if what == "go":
+		# (the game begins again with it: what follows is the next stage's)
+		await M.tree_exited
+	else:
+		await _go(0.6)
+
+
 # 1: from the stone; the clock; the app closed in the middle
 func _chain_1_1() -> void:
 	await _go(1.0)
@@ -343,13 +362,14 @@ func _chain_2_1() -> void:
 	M._title.get_child(0)._pressed("daily")
 	await _go(0.3)
 	kept["save"] = _bytes()
-	_panel().do("go")
 	_on()
+	await _finger("go")
 
 
 func _chain_2_2() -> void:
 	var D = M.daily
 	var k: Dictionary = kept["r"]["keep"]
+	_line(true, "a finger on CARRY ON goes on with it")
 	_line(h.world.distance_to(Vector2(float(k["x"]), float(k["y"]))) < 0.6 and absf(D.clock - float(kept["r"]["clock"])) < 0.05, "where he stood, the clock where it stood: %.2f" % D.clock)
 	_line(int(M.get_meta("keep_lost", 0)) == 0, "every foe of it found again")
 	h.unhurt = true
@@ -452,6 +472,8 @@ func _chain_5_3() -> void:
 	M.town._do("daystone")
 	await _go(0.3)
 	_line(_panel().state == "done" and not _panel()._hits.any(func(q): return q[1] == "go"), "closed till tomorrow: no way down")
+	await _finger("close")
+	_line(_panel() == null and not M.get_tree().paused, "a finger on CLOSE: the town goes on")
 	_end()
 
 

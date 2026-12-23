@@ -97,6 +97,15 @@ func ready_up() -> void:
 	main.risen_on = str(run.get("risenOn", ""))
 	main.fallen_run = {}
 	name = "Daily"
+	# (floor 3 without its story: no furnace burns, so no fire bars its boss's gateway: the floor's file has those tiles shut, and only
+	# furnace.gd opened them)
+	var F = main.map.furnace
+	if F is Dictionary and main.furnace == null and int(F.get("gate", -1)) >= 0:
+		for i in main.map.doors[int(F["gate"])]["tiles"]:
+			main.map.walk[int(i)] = 1
+			main.map.shut[int(i)] = 0
+		if main.look != null:
+			main.look.show_variant("furnace", 1.0)
 	main.add_child(self)
 	var hud = main._hud
 	_cover = ColorRect.new()

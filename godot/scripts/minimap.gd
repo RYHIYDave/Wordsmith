@@ -129,6 +129,9 @@ func _process(dt: float) -> void:
 	if main.get("_revive") != null and main._revive.up():
 		queue_redraw()
 		return
+	# (THE DAILY FLOOR's panel up: its own keys)
+	if main.has_node("DailyPanel"):
+		return
 	# (the hidden diagnostics page up over the pause panel: its own keys and presses, the panel held under it)
 	if DiagPage.host != null:
 		return

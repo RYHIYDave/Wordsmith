@@ -99,7 +99,8 @@ func _input(ev: InputEvent) -> void:
 		if ev.pressed:
 			press_at((ev.position - position) / 2.0)
 		get_viewport().set_input_as_handled()
-	elif ev is InputEventScreenTouch or ev is InputEventScreenDrag:
+	# (a finger comes as a press of the mouse: touch.gd, touch_grow.gd)
+	elif ev is InputEventKey:
 		get_viewport().set_input_as_handled()
 
 
