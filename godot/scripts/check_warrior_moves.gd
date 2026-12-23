@@ -25,6 +25,9 @@ func run(main, hero, dir: String) -> void:
 	if M._arg("film") == "1":
 		await preload("res://scripts/film_warrior_moves.gd").new().run(M, h)
 		return
+	if M._arg("film") == "2":
+		await preload("res://scripts/film_warrior_two.gd").new().run(M, h)
+		return
 	await M._wait(1.0)
 	for o in M._monsters.list.duplicate():
 		if is_instance_valid(o):
