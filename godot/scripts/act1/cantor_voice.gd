@@ -137,7 +137,7 @@ static func _strike(L: Lay, s: Dictionary, T: float) -> void:
 	var S: Dictionary = CN.STRIKE
 	var spot := CN.strike_spot(s)
 	var tau := T - 1.0
-	_sweep(L, s, T)
+	_sweep(L, s, T + float(s.get("lead", 0.0)))
 	if tau < 0.0:
 		return
 	var te: float = tau - float(S["echo"])
@@ -543,6 +543,8 @@ static func _all(P, c: CanvasItem, over: bool, p: Dictionary) -> void:
 		"cantor:sing":
 			var s := {"at": Vector2(p["x"], p["y"]), "f": Vector2(p["fx"], p["fy"]), "hand": int(p["hand"])}
 			if int(p["a"]) == 0:
+				# (his marks are stepped before he is: his picture is a frame on)
+				s["lead"] = 1.0 / 30.0 if float(p.get("T", 0.0)) < 1.0 else 0.0
 				_strike(L, s, float(p.get("T", 0.0)))
 			else:
 				_shout(L, p, s, float(p.get("T", 0.0)))
