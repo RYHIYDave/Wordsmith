@@ -45,7 +45,7 @@ const HOLD := 35.0
 const AT_ONCE := 24
 const WAVE := 36
 const SHARE := 0.15
-const LIGHT := 0.6
+const LIGHT := 0.45
 const PAID := 40
 const CHIEF_XP := 6.0
 const HEAR := 13.0
@@ -77,10 +77,10 @@ const PLACES := {
 		"line": "A tear in the page. The heat pours out of it.",
 		"films": ["devil"],
 		"kinds": [
-			{"kind": "dune_jackal", "fig": "riftjackal", "n": 14, "life": 0.45, "dmg": 0.7, "wide": 0.95, "gives": "small"},
-			{"kind": "dune_raider", "fig": "riftraider", "n": 9, "life": 0.6, "dmg": 0.9, "wide": 0.95, "gives": "small"},
-			{"kind": "dune_grub", "fig": "riftgrub", "n": 5, "life": 0.5, "dmg": 0.85, "wide": 0.95, "gives": "small"},
-			{"kind": "dune_archer", "fig": "riftarcher", "n": 5, "life": 0.5, "dmg": 0.75, "wide": 0.95, "gives": "small"},
+			{"kind": "dune_jackal", "fig": "riftjackal", "n": 23, "life": 0.45, "dmg": 0.7, "wide": 0.95, "gives": "small"},
+			{"kind": "dune_raider", "fig": "riftraider", "n": 4, "life": 0.6, "dmg": 0.9, "wide": 0.95, "gives": "small"},
+			{"kind": "dune_grub", "fig": "riftgrub", "n": 3, "life": 0.5, "dmg": 0.85, "wide": 0.95, "gives": "small"},
+			{"kind": "dune_archer", "fig": "riftarcher", "n": 3, "life": 0.5, "dmg": 0.75, "wide": 0.95, "gives": "small"},
 			{"kind": "dune_devil", "fig": "riftdevil", "n": 2, "life": 1.4, "dmg": 0.95, "wide": 1.2, "gives": "big"},
 		],
 		"rare": {"kind": "dune_raider", "fig": "riftraider", "n": 1, "life": 4.0, "dmg": 1.5, "wide": 1.3, "gives": "rare", "name": "Raider Captain", "look": 1.35},
@@ -785,7 +785,7 @@ func _chief(dt: float) -> void:
 			mt.set_shader_parameter("way", side if side != 0.0 else 1.0)
 			if _chief_t >= 1.5:
 				mt.set_shader_parameter("way", 0.0)
-				chief._sprite.material = figs.mat()
+				# (its own still, so that the crowd's grey wash never falls on it)
 				chief._t = 0.0
 				chief.state = "chase"
 				chief._set_list("idle")
