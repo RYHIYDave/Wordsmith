@@ -1034,6 +1034,11 @@ func _live(sheet: Image, at: Vector2i) -> void:
 		sheet.blit_rect(i, Rect2i(0, 0, 20, 32), at + Vector2i(21 * n, 0))
 
 
+## The flames that burn within so many dots of a place on the screen (a boss's scene puts them out for its while).
+func fires_near(at: Vector2, by: float) -> Array:
+	return _flames.filter(func(f): return f[0].distance_to(at) < by).map(func(f): return f[1])
+
+
 func _make_flames() -> void:
 	for l in head["lamps"]:
 		var at := Iso.to_screen(l[0], l[1]) - Vector2(0, float(l[2]) * ZPX)
@@ -1049,6 +1054,7 @@ func _make_flames() -> void:
 		s.offset = ((at - s.position - Vector2(10, 28) * s.scale) / s.scale).round()
 		s.set_meta("anew", true)
 		stands.add_child(s)
+		s.set_meta("at", at)
 		_flames.append([at, s, _rand(int(at.x), int(at.y)) * 8.0])
 
 

@@ -6327,6 +6327,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_lair.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "prisonwhole":
+		await load("res://scripts/check_prison_whole.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "prison":
 		await load("res://scripts/check_prison.gd").new().run(self, hero, dir)
 		get_tree().quit()
