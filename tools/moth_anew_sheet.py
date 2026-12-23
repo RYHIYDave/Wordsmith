@@ -68,6 +68,6 @@ w, h = 820, 379
 page = Image.new('RGB', (4*w, 6*h), (0, 0, 0))
 for i, f in enumerate([f'{poses}/{p}.png' for p in P] + I):
     page.paste(Image.open(f).convert('RGB').resize((w, h), Image.LANCZOS), (i % 4*w, i//4*h))
-    s = A[i] if i < len(A) else ['her entrance: the light goes', 'her entrance: it parts', 'her entrance: she opens', 'her entrance: torn open'][i-len(A)]
+    s = A[i] if i < len(A) else ['her entrance: her wings over the flame', 'her entrance: it parts', 'her entrance: she opens', 'her entrance: torn open'][i-len(A)]
     dr = ImageDraw.Draw(page); dr.rectangle([i % 4*w+330, i//4*h+h-22, i % 4*w+330+10*len(s)+14, i//4*h+h], (10, 10, 18)); dr.text((i % 4*w+337, i//4*h+h-20), s, (235, 235, 245), F(15))
 page.save(f'{out}/poses.png', optimize=True)
