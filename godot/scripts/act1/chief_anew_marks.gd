@@ -55,7 +55,9 @@ static func _crack(c: CanvasItem, p: Dictionary, ps: Array, w: float, glow: floa
 		var a := _pt(p, ps[i].x, ps[i].y)
 		var b := _pt(p, ps[i + 1].x, ps[i + 1].y)
 		var w0 := maxf(1.0, w * (1.0 - float(i) / n))
-		c.draw_line(a + Vector2(0, 1), b + Vector2(0, 1), Color(SOIL[3], al), w0 + 2.0)
+		# (its lit lower lip only while it is a crack and no hair)
+		if w0 > 2.4:
+			c.draw_line(a + Vector2(0, 1), b + Vector2(0, 1), Color(SOIL[2], al), w0 + 2.0)
 		c.draw_line(a, b, Color(SOIL[0], al), w0 + 1.0)
 		if glow > 0.05 and h(i, w, 3.0) > 0.12:
 			c.draw_line(a, b, Color(HOT, minf(1.0, glow * 1.1)), maxf(1.0, w0 * 0.6))

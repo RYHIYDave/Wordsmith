@@ -157,7 +157,8 @@ class Scene:
 		else:
 			show(him, act, "him", t, at)
 		if due("stops", ACT):
-			sound("troll_hurt", -7.0, 0.7)
+			if not Anew.CHIEF_ANEW:
+				sound("troll_hurt", -7.0, 0.7)
 		if due("lays", 1.0):
 			sound("step_earth", 4.0, 0.6)
 		if t >= 1.02:
@@ -170,7 +171,8 @@ class Scene:
 			meat.offset.y -= up
 			meat.modulate.a = 1.0 - e(3.2, 3.65, t)
 		if due("gather", 1.12):
-			sound("troll_aggro", -5.0, 0.65)
+			if not Anew.CHIEF_ANEW:
+				sound("troll_aggro", -5.0, 0.65)
 		if due("heave", HEAVE + 0.04):
 			sound("ledge_crumble", 3.0, 0.75)
 			sound("shock_ground", 2.0, 0.8)
@@ -189,7 +191,7 @@ class Scene:
 				clods.append([s, at + Vector2(cos(g) * 50, sin(g) * 25), Vector2(cos(g) * randf_range(70, 190), sin(g) * randf_range(40, 80)), randf_range(150, 330) if sin(g) < 0.2 else randf_range(60, 120), s.offset])
 		if due("up", UP):
 			sound("troll_aggro", 5.0, 0.62)
-			# (painted anew he wakes without a roar: his war cry is kept for the fight)
+			# (painted anew he wakes with one growl and no roar: his voice is rare, and his war cry is kept for the fight)
 			if not Anew.CHIEF_ANEW:
 				sound("boss_roar", 0.0, 0.8)
 			m.mgr.fx.hold_for(0.05)
