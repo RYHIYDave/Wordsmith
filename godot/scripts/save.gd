@@ -320,6 +320,11 @@ static func read() -> Dictionary:
 			for c in d[HEROES]:
 				if d[HEROES][c] is Dictionary and str(c) != in_play:
 					others[str(c)] = d[HEROES][c]
+		# (THE DEMON's save with his switch off, heroes/demon.gd: there is no such hero. Kept among the others, not opened: opened, he came
+		# back a Warrior, and the next write went over the real Warrior's own save)
+		if d.get("run") is Dictionary and str(d["run"].get("cls", "")) == "demon" and not load("res://scripts/heroes/demon.gd").on():
+			others["demon"] = d["run"]
+			d["run"] = null
 		return d
 	others = {}
 	return {}
