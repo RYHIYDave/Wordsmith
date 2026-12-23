@@ -245,3 +245,72 @@ export function crack(q: V3, size: number): number {
   }
   return (b - a) * size;
 }
+// ------------------------------------------------------------------------------------------------ MOTION
+/** The game's tile in a figure's own lengths. */
+export const TILE3 = 39.191835884530846;
+export const FPS = 30;
+export type Ease = (k: number) => number;
+export const smooth: Ease = (k) => clamp01(k) ** 2 * (3 - 2 * clamp01(k));
+export const easeOut: Ease = (k) => 1 - (1 - clamp01(k)) ** 3;
+export const easeIn: Ease = (k) => clamp01(k) ** 2;
+export const linear: Ease = (k) => clamp01(k);
+/** Between two poses: every number and every point of them; what is no number is the first's till the second is reached. */
+export function mix<T>(a: T, b: T, k: number): T {
+  if (typeof a === 'number' && typeof b === 'number') return (a + (b - a) * k) as T;
+  if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) return a.map((v, i) => mix(v, b[i], k)) as T;
+  if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a)) {
+    const o: Record<string, unknown> = {};
+    for (const n of new Set([...Object.keys(a), ...Object.keys(b)])) o[n] = mix((a as Record<string, unknown>)[n], (b as Record<string, unknown>)[n], k);
+    return o as T;
+  }
+  return k >= 1 ? b : a;
+}
+/** Key poses, each said by what is new in it, at frames of the move. */
+export type Key<P> = readonly [number, Partial<P>, Ease?];
+export function keyed<P>(base: P, keys: readonly Key<P>[]): (f: number) => P {
+  let q = base;
+  const all = keys.map(([t, p, e]) => ({ t, q: (q = { ...q, ...p }), e: e ?? smooth }));
+  return (f) => {
+    if (f <= all[0].t) return all[0].q;
+    for (let i = 1; i < all.length; i++) if (f <= all[i].t) return mix(all[i - 1].q, all[i].q, all[i].e((f - all[i - 1].t) / (all[i].t - all[i - 1].t)));
+    return all[all.length - 1].q;
+  };
+}
+/** A FOOT THAT GRIPS (Movement 8): where it stands, and each step it takes: from one frame to another, to a place, so high. Between its
+ *  steps it does not move at all. */
+export type Step = readonly [from: number, till: number, to: V3, high?: number];
+export function planted(at: V3, steps: readonly Step[]): (f: number) => V3 {
+  return (f) => {
+    let p = at;
+    for (const [a, b, to, high] of steps) {
+      if (f >= b) { p = to; continue; }
+      if (f > a) {
+        const k = (f - a) / (b - a);
+        const q = lerp3(p, to, smooth(k));
+        return [q[0], q[1], q[2] + Math.sin(k * Math.PI) * (high ?? 5)];
+      }
+      break;
+    }
+    return p;
+  };
+}
+/** A foot in a walk at phase `p`: on the floor for `s` of the round, carried back under him at just the pace he goes forward (`go` a
+ *  round), then lifted through to the front. How far from under its hip, and how high. */
+export function stride(p: number, s: number, go: number, high: number, fling = 0): readonly [number, number, boolean] {
+  const k = mod(p, 1);
+  const half = (go * s) / 2;
+  if (k < s) return [half - go * k, 0, true];
+  const q = (k - s) / (1 - s);
+  return [-half + 2 * half * smooth(q) - Math.sin(q * TAU) * fling, Math.sin(q * Math.PI) * high, false];
+}
+/** ONE MOVE OF ONE FIGURE. */
+export interface Clip<P> {
+  frames: number;
+  loop?: boolean;
+  /** Its pose at a frame (30 a second). */
+  pose: (f: number) => P;
+  /** How far the game carries it by then, its own lengths: forward, to its left. */
+  carry?: (f: number) => readonly [number, number];
+  /** The frame its blow lands on. */
+  hit?: number;
+}

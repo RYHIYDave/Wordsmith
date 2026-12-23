@@ -21,11 +21,17 @@ const GLYPH: Readonly<Record<string, readonly string[]>> = {
   C: ['.###.', '#...#', '#....', '#....', '#....', '#...#', '.###.'], H: ['#...#', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
   A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'], R: ['####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#'],
   G: ['.###.', '#...#', '#....', '#.###', '#...#', '#...#', '.###.'], E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'],
+  S: ['.####', '#....', '#....', '.###.', '....#', '....#', '####.'], O: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'], T: ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'], L: ['#....', '#....', '#....', '#....', '#....', '#....', '#####'],
 };
 export type Way = 'word' | 'breath' | 'voice';
+/** What an officer froze in the middle of; and how each sounds, as blades: a call that climbs, three short ones, one that is cut off. */
+export type Word = 'CHARGE' | 'SHOOT' | 'HALT';
+const LOUD: Readonly<Record<Word, readonly number[]>> = {
+  CHARGE: [6, 12, 20, 13, 7, 12, 24, 36, 27, 14, 9, 18, 34, 50, 56, 41, 24, 12, 6], SHOOT: [8, 26, 40, 22, 8, 5, 9, 30, 44, 24, 8, 5, 10, 34, 50, 28, 9], HALT: [10, 30, 52, 60, 58, 56, 50, 8],
+};
 
 /** One of the three, from a mouth `up` high, along `f` of a figure turned `yaw`. */
-export function shout(kind: Way, yaw: number, up: number, C: Canvas = SHOUT_CANVAS): Shot {
+export function shout(kind: Way, yaw: number, up: number, C: Canvas = SHOUT_CANVAS, say: Word = 'CHARGE'): Shot {
   const g = new Fig(yaw);
   const icy = (r: Ramp, snow = 1): number => g.sc.mat({ ramp: r, crease: 0.12, paint: (h: Hit) => {
     if (snow && h.n[2] > 0.72) return shadeOf(LYING, h.tone + 0.4);
@@ -38,7 +44,7 @@ export function shout(kind: Way, yaw: number, up: number, C: Canvas = SHOUT_CANV
   const clear = icy(ICE, 0);
   if (kind === 'word') {
     let x = 9;
-    'CHARGE'.split('').forEach((c, n) => {
+    say.split('').forEach((c, n) => {
       // (grown, not cut: every lump its own size, heavier the lower it hangs, run together, icicles off all that hangs)
       const s = 4.7 + n * 0.56, z0 = up - s * 3.4 + n * 3.4;
       GLYPH[c].forEach((row, j) => row.split('').forEach((v, i) => {
@@ -65,7 +71,7 @@ export function shout(kind: Way, yaw: number, up: number, C: Canvas = SHOUT_CANV
     }
   } else {
     // THE VOICE: three cries, each louder; blades strung on a thread of breath
-    const loud = [6, 12, 20, 13, 7, 12, 24, 36, 27, 14, 9, 18, 34, 50, 56, 41, 24, 12, 6];
+    const loud = LOUD[say];
     const thread: V3[] = [];
     let x = 8;
     loud.forEach((h, n) => {
