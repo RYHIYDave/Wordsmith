@@ -83,6 +83,8 @@ const mv = (m: string, i: number, over: Partial<Pose> = {}, say?: CnMove['say'])
 const inHand = (az: number, el: number, clap = 0.8): CnMove['say'] => (_t, g) => { const w = heading(az, el); return { bell: { top: add(g.s.handL, mul(w, -4)), way: w, clap } }; };
 const lain = (mp: V3, az: number, el = 9): CnMove['say'] => () => ({ mp, way: heading(az, el), onR: false, onL: false, burn: 0.1 });
 
+/** (what the hero has done to him stays: his trumpet bent, his bell broken open) */
+const BENT = (b: Solid7, fr: CnFrame): void => bend(b, fr.x, 0.42, [0, 1, 0.05], 44);
 interface Actor { fr: () => CnFrame; view: keyof typeof EIGHT_VIEW; back?: Tell & { swing?: number } | null; more?: (b: Solid7, fr: CnFrame, k: Record<string, V3>) => void; only?: boolean; k?: number; bell?: number; hide?: RegExp; tilt?: number }
 const HB = 1.6;
 const TO: V3 = [0, 0, 1];
@@ -115,13 +117,13 @@ const A: Record<string, Actor> = {
   bellfall: { fr: () => still({}), view: 'side', only: true, more: (b) => { great(b, [0, 0, GREAT.high], norm([0.18, 0, -1]), [0.7, -0.75, 0]); } },
   backhole: { fr: () => mv('walk', 4), view: 'side', back: { hole: 1.3 } }, backhole2: { fr: () => mv('walk', 4), view: 'back', back: { hole: 1.3 } },
   // 4 THE CARPET
-  kick: { fr: () => still({ px: -5, pz: 0, pitch: -14, bend: -10, twist: 18, fu: 16, ...carry, rhy: -22, lhx: -8, lhy: 20, lhz: -14, lo: 1, lu: 0, lb: 0.4, lfx: 46, lfy: 0, lfz: 26, lfp: -24, rfx: -6, rfp: 6, air: 0.5, jaw: 1, gale: 0.2 }), view: 'side', back: { swing: 0.1 } },
-  stride: { fr: () => mv('walk', 2, { pitch: -8, bend: -12, fu: 24, pz: 0, ca: 20, ce: 60, rhx: 26, rhy: -6, rhz: 6, air: 0.8, lift: 0.2 }), view: 'side', back: { swing: 0.08 } },
-  slip: { fr: () => still({ px: -8, pz: 6, pitch: -48, bend: -12, fu: 22, nx: 3, nz: 14, lhx: 18, lhy: 20, lhz: 20, rhx: 20, rhy: -18, rhz: 18, lfx: 44, lfy: 4, lfz: 34, lfp: -30, rfx: 32, rfy: -5, rfz: 20, rfp: -20, gd: 0, ca: 40, ce: 60, air: -0.2, jaw: 1, lift: 1, smoke: 0.2 }), view: 'side', back: { swing: 0.1 } },
-  onback: { fr: () => still({ px: 0, pz: 2, pitch: -26, bend: -16, fu: 30, nx: 5, nz: 14, lhx: 34, lhy: 16, lhz: 10, rhx: 22, rhy: -28, rhz: 22, lfx: 34, lfy: 8, lfz: 26, lfp: -40, rfx: 40, rfy: -10, rfz: 8, rfp: -30, gd: 0, air: 0.2, jaw: 1, red: 0.6, lift: 1, smoke: 0.2 }, lain([-70, -30, 3.4], 176)), view: 'side', tilt: -46 },
+  kick: { fr: () => still({ px: -8, pz: 1, pitch: -20, bend: -10, twist: 10, fu: 20, gd: 0, ca: 170, ce: 38, gr: 26, rhx: 6, rhy: -20, rhz: 26, lhx: 22, lhy: 22, lhz: -4, lo: 1, lu: 0, lb: 0.4, rfx: 56, rfy: -3, rfz: 40, rfp: -30, lfx: -4, lfp: 8, air: 0.5, jaw: 1, gale: 0.2 }), view: 'side', back: { hole: 1.3, swing: 0.1 }, more: BENT },
+  stride: { fr: () => still({ px: 2, pz: 1, pitch: -12, bend: -16, twist: -10, fu: 34, gd: 0, ca: 6, ce: 62, gr: 30, rhx: 33, rhy: -8, rhz: 14, lhx: -16, lhy: 14, lhz: -20, lfx: 40, lfy: 3, lfz: 20, lfp: -22, rfx: -14, rfp: 18, rfz: 2, air: 0.9, jaw: 1, lift: 0.2 }), view: 'side', back: { hole: 1.3, swing: 0.08 }, more: BENT },
+  slip: { fr: () => still({ px: -8, pz: 6, pitch: -48, bend: -12, fu: 22, nx: 3, nz: 14, lhx: 18, lhy: 20, lhz: 20, rhx: 20, rhy: -18, rhz: 18, lfx: 44, lfy: 4, lfz: 34, lfp: -30, rfx: 32, rfy: -5, rfz: 20, rfp: -20, gd: 0, ca: 40, ce: 60, air: -0.2, jaw: 1, lift: 1, smoke: 0.2 }, () => ({ mp: [44, -26, 74], way: heading(24, 52), onR: false, onL: false })), view: 'side', back: { hole: 1.3, swing: 0.1 } , more: BENT },
+  onback: { fr: () => still({ px: 0, pz: 2, pitch: -26, bend: -16, fu: 30, nx: 5, nz: 14, lhx: 34, lhy: 16, lhz: 10, rhx: 22, rhy: -28, rhz: 22, lfx: 34, lfy: 8, lfz: 26, lfp: -40, rfx: 40, rfy: -10, rfz: 8, rfp: -30, gd: 0, air: 0.2, jaw: 1, red: 0.6, lift: 1, smoke: 0.2 }, lain([-70, -30, 3.4], 176)), view: 'side', tilt: -46, back: { hole: 1.3 }, more: BENT },
   // 5 HIS END
-  pour: { fr: () => mv('die', 11), view: 'side' }, knees: { fr: () => mv('die', 27), view: 'side', back: null }, prone: { fr: () => mv('die', 56), view: 'side', back: null },
-  voice: { fr: () => still({ px: -4, pz: -27.5, pitch: -8, bend: -14, lfx: -30, lfz: 1.5, lfp: 74, rfx: -30, rfz: 1.5, rfp: 74, fu: 26, nx: 3, nz: 15, lhx: 17, lhy: -15, lhz: -3, rhx: 12, rhy: -4, rhz: -33, lo: 1, lu: -0.3, lb: 0, ro: 1, ru: 0, rb: 0.2, air: 0.1, jaw: 0.6, smoke: 0, burn: 0, red: 0, gd: 0 }, (_t, g) => ({ mp: [16, -40, 3.4], way: heading(-20, 9), onR: false, hot: 0, hat: { c: [36, -16, 3], up: norm([0.1, 0.1, 1]), fwd: [1, 0.4, 0] }, bell: { top: [0, 0, -400], way: [0, 0, -1], clap: 0 } })), view: 'frontL', back: null },
+  pour: { fr: () => mv('die', 18), view: 'side', back: { hole: 1.3 }, more: BENT }, knees: { fr: () => mv('die', 27), view: 'side', back: null, more: BENT }, prone: { fr: () => mv('die', 56), view: 'side', back: null },
+  voice: { fr: () => still({ px: -4, pz: -27.5, pitch: -8, bend: -14, lfx: -30, lfz: 1.5, lfp: 74, rfx: -30, rfz: 1.5, rfp: 74, fu: 26, nx: 3, nz: 15, lhx: 17, lhy: -15, lhz: -3, rhx: 12, rhy: -4, rhz: -33, lo: 1, lu: -0.3, lb: 0, ro: 1, ru: 0, rb: 0.2, air: 0.1, jaw: 0.6, smoke: 0, burn: 0, red: 0, gd: 0 }, (_t, g) => ({ mp: [16, -40, 3.4], way: heading(-20, 9), onR: false, hot: 0, hat: { c: [36, -16, 3], up: norm([0.1, 0.1, 1]), fwd: [1, 0.4, 0] }, bell: { top: [0, 0, -400], way: [0, 0, -1], clap: 0 } })), view: 'frontL', back: null, more: BENT },
 };
 void clamp; void sm; void f; void TO; void BRASS; void ring;
 const J = `${out}/actors.json`, all = existsSync(J) ? JSON.parse(readFileSync(J, 'utf8')) : {};
