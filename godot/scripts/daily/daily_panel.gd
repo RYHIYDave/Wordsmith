@@ -14,6 +14,7 @@ const Words := preload("res://scripts/words.gd")
 const BakedHero := preload("res://scripts/baked_hero.gd")
 const Iso := preload("res://scripts/iso.gd")
 const PF := preload("res://scripts/pixel_font.gd")
+const Ink := preload("res://scripts/ink.gd")
 const CYAN := Color("#7af8f0")
 ## (nothing tapped by accident as the end comes up)
 const GUARD := 0.8
