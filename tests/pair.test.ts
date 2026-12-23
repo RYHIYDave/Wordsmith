@@ -127,7 +127,7 @@ test('1. their switch off by itself, and of the game only their figures and thei
       if (/^art\/(pair_scene|pair_portraits)$/.test(parts.join('/')) && f !== 'art/pair_scene.ts') scene.push(f);
     }
   }
-  assert.deepEqual(scene, [], "game files that import their entrance's painter");
+  assert.equal(scene.join(' '), '', "game files that import their entrance's painter");
   assert.equal([...new Set(users)].sort().join(' '), 'art/act1_figs/quill.ts art/act1_figs/scraper.ts render/act1_fx/quill.ts render/act1_fx/scraper.ts', 'game files that import them');
 });
 

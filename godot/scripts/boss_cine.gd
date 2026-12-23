@@ -66,6 +66,7 @@ const TOWARD := 0.9
 ##   `cam`     the file's function (this entrance, the screen's size) -> {at, zoom}: the camera is the scene's own, SAFE FRAMING its business
 ##   `open`    [[from, to]]: seconds in which his picture may reach past the bars (coming down out of the sky); `flips`: how often the hero
 ##             goes in or out of the picture by the scene's own cuts (both for the check)
+##   (`head_at`, a static function of his file, (this entrance) -> where the top of his head is drawn, if not over the place he stands on: the check's)
 ##   `pair`    true: two bosses in the one scene (doors.gd _partner): the other (`other`) held and posed with him from his wait on, both
 ##             names on the card, both let go as it ends. Without it a pair has its opening as today
 ## TALLER THAN THE BAND (`tall`): where one of his pictures alone is taller than the band, "top" (as it is unless said) keeps his

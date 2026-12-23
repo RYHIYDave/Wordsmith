@@ -2503,7 +2503,7 @@ func _say_place() -> Dictionary:
 ## waits at his work before it))
 func _in_entrance() -> bool:
 	var c = load("res://scripts/boss_cine.gd")._on
-	return c != null and is_instance_valid(c) and c.m == self and not c.waiting
+	return c != null and is_instance_valid(c) and (c.m == self or c.other == self) and not c.waiting
 
 
 ## (his opening holds the screen: act1/unfinished_cine.gd, till its bars begin to go)

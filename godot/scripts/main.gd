@@ -5778,9 +5778,9 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_boss_intro.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	# (THE PAIR'S ENTRANCE, its stills: --only=pairposes, check_pair_poses.gd)
-	if _arg("only") == "pairposes":
-		await load("res://scripts/check_pair_poses.gd").new().run(self, hero, dir)
+	# (THE PAIR'S ENTRANCE cut short, and their fight to its end: --only=pairintro, check_pair_intro.gd)
+	if _arg("only") == "pairintro":
+		await load("res://scripts/check_pair_intro.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (NOBODY TOUCHES HIM IN AN ENTRANCE: --only=scenesafe [--bosskind=chained], check_scene_safe.gd)

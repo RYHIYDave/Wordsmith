@@ -472,7 +472,9 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 			if lb2.size != Vector2.ZERO and bar_h > 0.0:
 				# (his hood: the top of his head, as the game has it (monster.gd _head), 8 game px either side of his middle and 20 down)
 				var k2: float = xf.get_scale().x * 2.0
-				var hood: Rect2 = Rect2(xf * (boss.position + Vector2(0.0, -2.0 * float(boss._head()))) - Vector2(8.0 * k2, 0.0), Vector2(16.0 * k2, 20.0 * k2))
+				# (or where his own scene has him drawn, not in the place he stands on: its `head_at`)
+				var crown: Vector2 = C.own.head_at(C) if C.own.has_method("head_at") else boss.position + Vector2(0.0, -2.0 * float(boss._head()))
+				var hood: Rect2 = Rect2(xf * crown - Vector2(8.0 * k2, 0.0), Vector2(16.0 * k2, 20.0 * k2))
 				var r2: Rect2 = xf * lb2
 				var gx := maxf(0.0, maxf(hood.position.x - r2.end.x, r2.position.x - hood.end.x))
 				var gy := maxf(0.0, maxf(hood.position.y - r2.end.y, r2.position.y - hood.end.y))

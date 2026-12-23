@@ -22,20 +22,23 @@ const LINE := "Skrrrrrrrrtch."
 ## and steps nearer to)
 const MID := Vector2(1945, 1876)
 const STANDS := Vector2(-6, 10)
-const HERON := Vector2(176, -40)
+const HERON := Vector2(196, -40)
 const COMES := Vector2(-226, 30)
-const NEARER := Vector2(-190, 14)
-const STEPS := 3.1
+const NEARER := Vector2(-194, 2)
+const COMES_AT := 2.55
+const STEPS := 3.55
 
 const ENTRANCE := {
 	"switch": "PAIR_INTRO",
 	"pair": true,
 	"wait": {"at": "work", "clip": "idle"},
-	"walk": {"to": "mark", "until": 3.9},
+	"walk": {"to": "mark", "until": 4.3},
 	"cam": "cam",
 	"long": T.LONG,
 	"breath": 1.4,
 	"no_ring": true,
+	## (out of the picture by the cut to the nib, into it again as the camera draws out)
+	"flips": 2,
 	"zoom": 2.0,
 	"beats": [
 		{"t": T.DROP, "do": "own", "fn": "drop_heard"},
@@ -49,7 +52,7 @@ const ENTRANCE := {
 		{"t": T.HEAVE + T.RAKES[1][0], "do": "own", "fn": "rake", "n": 1},
 		{"t": T.HEAVE + T.RAKES[1][1], "do": "kick", "n": 5.0},
 		{"t": T.HEAVE + T.RAKES[2][0], "do": "own", "fn": "rake", "n": 2},
-		{"t": T.HEAVE + T.RAKES[2][0], "do": "own", "fn": "its_line", "secs": 1.2, "says": true},
+		{"t": T.HEAVE + T.RAKES[2][0], "do": "own", "fn": "its_line", "secs": 0.75, "says": true},
 		{"t": T.HEAVE + T.RAKES[2][1], "do": "kick", "n": 7.0},
 		{"t": T.CUT, "do": "name", "secs": 2.9, "at": 0.8},
 		{"t": T.KLAK[0], "do": "sound", "name": "scraper_claw", "db": 4.0},
@@ -62,6 +65,15 @@ const ENTRANCE := {
 
 static func its_line(c, b) -> void:
 	c.m.call_line(LINE, float(b["secs"]))
+	# (over its head where it is drawn, under the bar: not by the place it will stand on)
+	var at: Vector2 = (head_at(c) + Vector2(0, -28) - c.m.position) / 2.0
+	c.m._say_kept = {"frame": c.m._said_frame, "at": {"x": at.x, "y": at.y + 5.0, "tail": false}}
+
+
+## (boss_cine.gd `head_at`) The top of its head as it rakes.
+static func head_at(c) -> Vector2:
+	var sc = scene_of(c.m)
+	return MID + (sc.hole if sc != null else Vector2.ZERO) + Vector2(0, -84)
 
 
 static func _at_pitch(c, name: String, db: float, pitch: float) -> void:
@@ -91,7 +103,7 @@ static func world_at(p: Vector2) -> Vector2:
 
 
 static func mark(c) -> Vector2:
-	return world_at(COMES if c.t < STEPS else NEARER)
+	return c.hero.world if c.t < COMES_AT else world_at(COMES if c.t < STEPS else NEARER)
 
 
 ## (doors.gd, as the floor is laid) The Scraper under the floor, not to be seen; the Quill at the last of its line.
@@ -127,12 +139,22 @@ static func cam(c, V: Vector2) -> Dictionary:
 		return {"at": MID, "zoom": 1.9 * k}
 	if t >= T.CUT:
 		return {"at": MID + Vector2(-4, -50), "zoom": lerpf(1.96, 2.04, _e(T.CUT, T.LONG, t)) * k}
-	var b := _e(1.0, 2.5, t)
-	var at: Vector2 = MID + (sc.nib_at(sc.progress(t)) + Vector2(20, -30)).lerp(Vector2(-6, -16), b)
-	var z := lerpf(lerpf(3.9, 3.6, _e(0.0, 1.0, t)), 1.9, b)
-	b = _e(3.35, 4.0, t)
+	# (with it as it goes, back enough to have the whole of it as it lifts its beak; then out as it steps back)
+	var b := _e(0.9, 2.2, t)
+	var at: Vector2 = MID + sc.nib_at(sc.progress(t)) + Vector2(20, -30).lerp(Vector2(34, -54), b)
+	var z := lerpf(lerpf(3.9, 3.6, _e(0.0, 0.9, t)), 2.35, b)
+	b = _e(2.8, 3.55, t)
+	at = at.lerp(MID + Vector2(-4, -38), b)
+	z = lerpf(z, 1.78, b)
+	b = _e(3.9, 4.4, t)
 	at = at.lerp(MID + sc.hole + Vector2(-4, 3), b)
-	z = lerpf(z, 2.2, b)
+	z = lerpf(z, 2.12, b)
+	# (up a little with its claws as they come out)
+	at.y -= 12.0 * _e(T.HEAVE - 0.1, T.HEAVE + 0.2, t) * (1.0 - _e(T.HEAVE + 0.62, T.HEAVE + 0.95, t))
+	# (back a little for the third, the widest)
+	b = _e(T.HEAVE + T.RAKES[1][1] + 0.05, T.HEAVE + T.RAKES[2][0], t)
+	at.y -= 13.0 * b
+	z = lerpf(z, 2.05, b)
 	# (a little in with each rake)
 	for r in T.RAKES:
 		z += 0.05 * _e(T.HEAVE + r[1] - 0.08, T.HEAVE + r[1], t) * (1.0 - _e(T.HEAVE + r[1], T.HEAVE + r[1] + 0.3, t))
@@ -229,6 +251,7 @@ void fragment() {
 	var _dry := -1.0
 	var _given := false
 	var _began := false
+	var _wide := false
 
 	func _ready() -> void:
 		# (after they have set their own pictures for the frame)
@@ -268,6 +291,7 @@ void fragment() {
 		var hs := _pic("hole", look.flat_layer)
 		hs.visible = false
 		_show(hs, "hole", 0, hole)
+		hs.visible = false
 		_pic("heron", look.stands)
 		_pic("body", look.stands)
 		_pic("arms", look.stands)
@@ -361,6 +385,8 @@ void fragment() {
 				_clear()
 			return
 		if c.waiting:
+			# (the scene begins at once as he comes: no round of it to wait out)
+			m._anim_t = maxf(0.0, m.art.length("idle") - 0.1)
 			_hide_them()
 			_write(0.0, 0.0)
 			return
@@ -368,12 +394,16 @@ void fragment() {
 			_begin(c, hero)
 		_t = c.t
 		var t := _t
+		# (the camera stands where the stage sent it a frame ago: so the wide picture is a frame after its cut, or it would be seen once from here)
+		if t >= T.CUT and not _wide:
+			_wide = true
+			t = T.CUT - 0.001
 		if t < T.STOOD:
 			_hide_them()
 		else:
 			_stand_up()
-		if t >= STEPS and t < 3.9:
-			hero.scene_pace = minf(hero.scene_pace, 0.45)
+		if t >= COMES_AT and t < 4.3:
+			hero.scene_pace = minf(hero.scene_pace, 0.62 if t < STEPS else 0.42)
 		_heron(t)
 		_scraper(t)
 		_shavings(t)
@@ -389,10 +419,15 @@ void fragment() {
 		var from: Vector2 = Iso.to_world(MID + COMES + Vector2(-124, 14))
 		if m.mgr.clear(from.x, from.y, 0.35):
 			hero.world = from
+		# (he is drawn, and the camera placed, before the stage runs: so where it looks is told him now, or the cut's first frame is of him)
+		var V: Vector2 = get_viewport().get_visible_rect().size
+		hero.lean = Vector2(c.own.cam(c, V)["at"]) - Iso.to_screen(hero.world.x, hero.world.y) - Vector2(0, -24)
 
 	func _hide_them() -> void:
 		for b in [m, q]:
 			b._sprite.visible = false
+			# (turned to where he will be, so that each stands so when its own picture is back)
+			b.face = (Iso.to_world(MID + NEARER) - b.world).normalized()
 
 	func _stand_up() -> void:
 		_s["heron"].visible = false
@@ -528,7 +563,7 @@ void fragment() {
 
 	func _draw_wet() -> void:
 		var ink := Color("100e15")
-		if _t < 0.0:
+		if _t < 0.0 or _draw == null:
 			return
 		if _t < T.WROTE:
 			# (the ink welling up round the nib, and running a little)
@@ -619,6 +654,8 @@ void fragment() {
 			_clear()
 
 	func _draw_flakes() -> void:
+		if _flakes == null:
+			return
 		for i in 90:
 			var x := fposmod(i * 0.61803, 1.0)
 			var y := fposmod(i * 0.41421, 1.0)
@@ -645,7 +682,6 @@ void fragment() {
 			_draw.queue_free()
 		if _flakes != null and is_instance_valid(_flakes):
 			_flakes.queue_free()
-		_draw = null
 		_flakes = null
 		sheets = []
 		queue_free()

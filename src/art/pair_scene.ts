@@ -464,7 +464,7 @@ export const LIFTED = 2.75;
 export const DROP = 3.0;
 export const BACK = 3.95;
 /** Under the head the floor gives; and by its own clock from then: up; the three rakes [from, to]; done. */
-export const HEAVE = 4.05;
+export const HEAVE = 4.35;
 export const UP = 0.6;
 export const RAKES: readonly [number, number][] = [[0.85, 1.1], [1.45, 1.7], [2.15, 2.7]];
 export const RAKED = 2.95;
@@ -771,12 +771,17 @@ export const scrap = (i: number): Held => curlOf([{ at: [0, 0, 8], way: [1, 0.4,
 export function scraped(who: HeroOf): Rake[] {
   const out: Rake[] = [];
   const [hx, hy] = holeOf(who);
-  for (let i = 0; i < 15; i++) {
+  // (and the weapon, by its point, where the line ended)
+  const line = lineOf(who, 2, INKED.flat);
+  const tip = line[line.length - 1];
+  const [tx, ty] = [(tip.x - INKED.mid[0]) * INKED.k, (tip.y - INKED.mid[1] * INKED.flat) * INKED.k];
+  for (let i = 0; i < 19; i++) {
     // (two points to a blow, each its own way over the floor; most where his face was)
-    const x = i < 6 ? hx + 70 * (hash(i, 1, 131) - 0.5) : -92 + 196 * hash(i, 1, 131);
-    const y = i < 6 ? hy + 34 + i * 9 : -76 + ((i - 6) / 8) * 158 + 14 * (hash(i, 2, 131) - 0.5);
+    const arms = i >= 15;
+    const x = arms ? tx - 14 + 12 * hash(i, 1, 131) : i < 6 ? hx + 70 * (hash(i, 1, 131) - 0.5) : -92 + 196 * hash(i, 1, 131);
+    const y = arms ? ty - 1 + (i - 15) * 25 : i < 6 ? hy + 34 + i * 9 : -76 + ((i - 6) / 8) * 158 + 14 * (hash(i, 2, 131) - 0.5);
     const a = (hash(i, 3, 131) - 0.5) * 1.3 + (i % 2 ? 0.25 : -0.25);
-    const half = 44 + 40 * hash(i, 4, 131);
+    const half = (arms ? 30 : 44) + (arms ? 16 : 40) * hash(i, 4, 131);
     const [dx, dy] = [Math.cos(a) * half, Math.sin(a) * half * 0.6];
     const wide = 10 + 4 * hash(i, 5, 131);
     const bow = 16 * (hash(i, 6, 131) - 0.4);
