@@ -50,6 +50,14 @@ var tells: Array = []
 var pace := 1.0
 ## (he has fallen: the picture on him till he is dust, then back on the hero)
 var ended := false
+## HIS ENTRANCE (boss_cines/saltworm.gd): its stage, while it plays; where the hero stood as he came up in it (the fight goes on from there;
+## INF, none); the hero without a reflection, from then till he is dust; the lake made still and clear round a place.
+var stage = null
+var scene_done := Vector2.INF
+var alone := false
+var calm := 0.0
+var calm_at := Vector2.ZERO
+var _back = null
 var _salt_n: Node2D
 var _tell_n: Node2D
 var _salt_img := {}
@@ -88,6 +96,16 @@ vec3 water(vec2 p) {
 
 const GROUND := """
 uniform bool plain = false;
+uniform float calm = 0.0;
+uniform vec2 calm_at = vec2(0.0);
+// (the lake quiet and lit round a place: no cloud lies there, one soft light going down into dusk)
+vec3 quiet(vec3 c, vec2 p) {
+	float k = calm * (1.0 - smoothstep(150.0, 380.0, length((p - calm_at) * vec2(1.0, 1.5))));
+	if (k <= 0.0) return c;
+	float g = clamp((p.y - calm_at.y) / 260.0 + 0.45, 0.0, 1.0);
+	g = floor(g * 9.0 + r2(p)) / 9.0;
+	return mix(c, mix(vec3(0.70, 0.50, 0.63), vec3(0.42, 0.32, 0.55), g), floor(k * 12.0 + r2(p.yx)) / 12.0);
+}
 void fragment() {
 	vec2 p = floor(wp) + 0.5;
 	if (plain) {
@@ -107,7 +125,7 @@ void fragment() {
 		// (the horizon's own line, and the far salt under it, white and thin)
 		if (d < 2.0) c = vec3(0.42, 0.31, 0.44);
 		else if (d < 60.0 && r2(vec2(floor((p.x + 9000.0) / 90.0 + r2(vec2(floor(d / 2.0), 3.0)) * 7.0), floor(d / 2.0))) > 0.86) c = mix(c, vec3(0.96, 0.89, 0.82), 0.6);
-		COLOR = vec4(c, 1.0);
+		COLOR = vec4(quiet(c, p), 1.0);
 	}
 }
 """
@@ -310,6 +328,10 @@ func _init() -> void:
 	far = land["far"]
 
 
+func _exit_tree() -> void:
+	Ink.drop_all()
+
+
 func _made(code: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
@@ -427,6 +449,8 @@ func _process(dt: float) -> void:
 	for m in _mats:
 		m.set_shader_parameter("now", _t)
 		m.set_shader_parameter("slid", slid)
+	_sky.material.set_shader_parameter("calm", calm)
+	_sky.material.set_shader_parameter("calm_at", calm_at)
 	for s in _far_things:
 		s.position = s.get_meta("at") + Vector2(slid.x, 0)
 	if not wake.is_empty():
@@ -460,7 +484,8 @@ func _draw_mirror() -> void:
 		for m in monsters.list:
 			if is_instance_valid(m) and not m.dead and m._sprite != null and m._sprite.visible and see.has_point(m.position):
 				_turned(m, m._sprite)
-	if hero != null and is_instance_valid(hero) and hero.is_visible_in_tree():
+	_glow.visible = not alone
+	if hero != null and is_instance_valid(hero) and hero.is_visible_in_tree() and not alone:
 		var p: Vector2 = hero.position
 		_glow.position = p
 		_mirror.draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(0, -1), p))

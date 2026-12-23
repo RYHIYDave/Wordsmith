@@ -1323,9 +1323,12 @@ func _ready() -> void:
 	if _arg("desert") != "":
 		Salt.DESERT = _arg("desert") == "1"
 	# (HIS FIGHT on it: salt_boss.gd; `--saltfight=1`, or his floor's own number to the boss's check)
-	if _arg("saltfight") == "1" or _arg("only") == "saltfight" or (_arg("only") == "boss" and _arg("floor") == "25"):
+	if _arg("saltfight") == "1" or _arg("only") == "saltfight" or (_arg("only") == "boss" and _arg("floor") == "25") or _arg("bosskind") == "saltworm":
 		Salt.FIGHT = true
 		Salt.DESERT = true
+	# (HIS ENTRANCE, off till the yes: boss_cines/saltworm.gd)
+	if _arg("saltintro") != "":
+		load("res://scripts/boss_cines/saltworm.gd").SALT_INTRO = _arg("saltintro") == "1"
 	if _arg("plainsky") == "1":
 		Salt.PLAIN_SKY = true
 	# (THE MONSTERS' TRUE FACINGS, facings.gd FACINGS: `--facings=1` for its checks and films, set before any figure is drawn)

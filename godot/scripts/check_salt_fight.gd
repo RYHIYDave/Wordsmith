@@ -5,6 +5,8 @@
 ##   careless  goes to him and strikes, and steps out of nothing
 ## `--cls=warrior` (or several, by commas), `--player=good`, `--secs=60` at most, `--deathless=1` (a hero who falls is whole again, counted).
 ## Prints SALTFIGHT lines: how long, what was done to whom and by what, the longest that nothing was coming.
+## `--walkin=1`: the hero walks in from the side (his entrance, `--saltintro=1`), and only then plays; `--stills=1.9,3.2`: a picture of the
+## scene at each of those seconds of it (<shots>/scene_<n>.png), and no fight.
 ## A film: `--frames=<dir>` keeps every frame as the phone shows it, the sound from `--write-movie`.
 extends RefCounted
 
@@ -66,7 +68,7 @@ func _fight(cls: String, player: String, secs: float) -> void:
 	# (the touch screen's own stick, with no finger on it, would hold him still)
 	if M._touch != null:
 		M._touch.set_process(false)
-	h.world = Vector2(62.0, 62.0)
+	h.world = Vector2(62.0, 62.0) if M._arg("walkin") == "" else Worm.off(Vector2(65, 65), -13.0 if M._arg("walkin") != "2" else 13.0, 1.0)
 	h.home = h.world
 	h._place()
 	M.loot.derive()
@@ -98,6 +100,10 @@ func _fight(cls: String, player: String, secs: float) -> void:
 	if M._arg("life") != "":
 		boss.life = boss.max_life * float(M._arg("life"))
 	print("SALTFIGHT FROM %d" % Engine.get_process_frames())
+	if M._arg("walkin") != "":
+		await _walk_in()
+		if M._arg("stills") != "":
+			return
 	while t < secs and is_instance_valid(boss) and not boss.dead:
 		var a := Time.get_ticks_usec()
 		await _frame()
@@ -172,6 +178,31 @@ func _seasoned() -> void:
 		if not took:
 			break
 	h.talents_changed()
+
+
+const Cine := preload("res://scripts/boss_cine.gd")
+
+func _walk_in() -> void:
+	var u := 0.0
+	var way := Vector2(1, 0) if M._arg("walkin") != "2" else Vector2(-1, 0)
+	while u < 8.0 and not (Cine._on != null and is_instance_valid(Cine._on) and Cine._on.m == boss):
+		h.auto_dir = way
+		await _frame()
+		u += 1.0 / 30.0
+	h.auto_dir = Vector2.ZERO
+	print("SALTFIGHT met after %.1f s, %.1f tiles from him; the scene %s" % [u, h.world.distance_to(boss.world), Cine._on != null])
+	var at: Array = Array(M._arg("stills").split(",", false)).map(func(q): return float(q))
+	var n0 := 0
+	var life: float = h.life
+	while Cine._on != null and is_instance_valid(Cine._on) and not Cine._on._out:
+		await _frame()
+		if n0 < at.size() and is_instance_valid(Cine._on) and Cine._on.t >= at[n0]:
+			await RenderingServer.frame_post_draw
+			M.get_viewport().get_texture().get_image().save_png("%s/scene_%d.png" % [dir, n0])
+			n0 += 1
+		if at.size() > 0 and n0 >= at.size():
+			return
+	print("SALTFIGHT the scene over; the hero's life %d of %d" % [h.life, life])
 
 
 func _frame() -> void:

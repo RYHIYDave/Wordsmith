@@ -609,6 +609,10 @@ func _do_over(m: Dictionary, _dt: float) -> bool:
 		tell("heat", lerpf(-2.0, 0.4, t / PART))
 	elif t < PART + HANG:
 		var u := t - PART
+		# (his entrance: held there till the fight takes him on)
+		if m.get("wait", false) and u > 0.34:
+			m["t"] -= _dt
+			u = 0.34
 		if u > 0.12:
 			_pose(m["fig"], g, "draw", 0 if u < 0.32 else 1, m["at"])
 		tell("heat", 0.4 + u * 2.6)
