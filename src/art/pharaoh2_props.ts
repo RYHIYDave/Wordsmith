@@ -72,23 +72,29 @@ function slab(o: Solid, c: V3, up: V3, r: number, th: number, seed: number): voi
     o.tri(P(i, -th / 2), P(i + 1, -th / 2), add(c, t, -th / 2), Mat.Stone, seed);
   }
 }
-/** A CRACK from `a` along `d`, `l` long, `w` wide at its beginning: black deep down, its far wall lit, its edges heaved up in pieces that lean away. */
-function crack(o: Solid, a: V3, d: V3, l: number, w: number, seed: number, heave = 1): void {
-  const t = norm(d), s: V3 = norm(cross([0, 0, 1], t)), n = Math.round(l / 0.42);
-  const off = (i: number): number => (i === 0 ? 0 : 0.5 * (vn(i * 0.8, seed, 314) - 0.5) + 0.26 * (rnd(i, seed, 315) - 0.5));
-  const wide = (i: number): number => w * (1 - i / n) ** 0.7 * (0.65 + 0.7 * rnd(i, seed, 316));
-  const P = (i: number, k: number): V3 => add(add(a, t, (i / n) * l), s, off(i) + k * wide(i) * 0.5);
-  // (which of its sides is the far one from the eye is settled when it is painted: both have a wall; the near one is hidden by its own edge)
+/** A CRACK from `a` along `d`, `l` long, `w` wide at its beginning: black deep down, its lip on the far side lit, forking; where it has heaved the
+ * floor up the pieces lie in heaps, great ones and crumbs, with long bare stretches between. */
+function crack(o: Solid, a: V3, d: V3, l: number, w: number, seed: number, heave = 1, forks = 3): void {
+  const t = norm(d), s: V3 = norm(cross([0, 0, 1], t)), n = Math.round(l / 0.34);
+  const off = (i: number): number => (i <= 0 ? 0 : 0.95 * (vn(i * 0.42, seed, 314) - 0.5) + 0.34 * (rnd(i, seed, 315) - 0.5));
+  const wide = (i: number): number => w * (1 - i / n) ** 0.8 * (0.35 + 1.05 * rnd(i, seed, 316) ** 1.4);
+  const P = (i: number, k: number, h = 0): V3 => { const p = add(add(a, t, (i / n) * l), s, off(i) + k * wide(i) * 0.5); return [p[0], p[1], h]; };
   for (let i = 0; i < n; i++) {
-    const A = P(i, -1), B = P(i + 1, -1), C = P(i + 1, 1), D = P(i, 1), z = (p: V3, h: number): V3 => [p[0], p[1], h];
-    o.quad(z(A, 0.004), z(B, 0.004), z(C, 0.004), z(D, 0.004), Mat.Void, 0);
-    for (const k of [-1, 1]) {
-      if (rnd(i, seed + k, 317) < 0.24) continue;
-      const g = (1 - i / n) * heave, m = mix(P(i, k), P(i + 1, k), 0.5), r = 0.3 + 0.42 * g * (0.4 + rnd(i, seed + k, 318));
-      const lean = (0.25 + 0.85 * rnd(i, seed + k, 319)) * (0.35 + 0.65 * g);
-      slab(o, add(add(m, s, k * r * 0.72), [0, 0, 1], r * 0.62 * Math.sin(lean) - 0.02), add([0, 0, 1], s, k * Math.tan(Math.min(1.2, lean))), r, 0.13, seed * 90 + i * 2 + (k > 0 ? 1 : 0));
+    o.quad(P(i, -1, 0.004), P(i + 1, -1, 0.004), P(i + 1, 1, 0.004), P(i, 1, 0.004), Mat.Void, 0);
+    // (its lips: broken stone, a finger high)
+    for (const k of [-1, 1]) o.quad(P(i, k), P(i + 1, k), add(P(i + 1, k * 1.12), [0, 0, 1], 0.07), add(P(i, k * 1.12), [0, 0, 1], 0.07), Mat.Stone, seed + i);
+  }
+  // (three or four heaps along it)
+  const heaps = heave > 0 ? 4 : 0;
+  for (let q = 0; q < heaps; q++) {
+    const c = ((q + 0.15 + 0.5 * rnd(q, seed, 322)) / heaps) * n * 0.92, big = heave * (1 - (0.75 * c) / n), side = rnd(q, seed, 323) < 0.5 ? -1 : 1;
+    for (let j = 0; j < 8; j++) {
+      const h = (k: number): number => rnd(j + q * 20, seed + k, 324), k = j < 5 ? side : -side, i = clamp(Math.round(c + (h(0) - 0.5) * 4), 0, n - 1), r = (j === 0 ? 0.78 : j < 3 ? 0.46 : 0.14 + 0.2 * h(1)) * (0.45 + 0.6 * big);
+      const lean = j < 3 ? 0.35 + 0.75 * h(2) : 0.2 + h(2), m = P(i, k * 1.05), out = j < 3 ? r * 0.72 : 0.25 + 0.75 * h(3);
+      slab(o, add(add(m, s, k * out), [0, 0, 1], j < 3 ? r * 0.6 * Math.sin(lean) : 0.06), add(add([0, 0, 1], s, k * Math.tan(Math.min(1.15, lean))), t, h(4) - 0.5), r, 0.08 + 0.12 * big, seed * 90 + q * 10 + j);
     }
   }
+  for (let q = 0; q < forks; q++) { const i = Math.round(n * (0.22 + 0.24 * q)), k = q % 2 ? -1 : 1; crack(o, P(i, k * 0.5), add(t, s, k * (0.9 + 0.5 * rnd(q, seed, 325))), l * (0.24 - 0.04 * q), w * 0.36, seed + 60 + q, 0, 0); }
 }
 /** Bits of the floor thrown up out of `c`. */
 function thrown(o: Solid, c: V3, n: number, far: number, high: number, seed: number, d: V3 = [0, 0, 0]): void {
@@ -99,17 +105,17 @@ function thrown(o: Solid, c: V3, n: number, far: number, high: number, seed: num
 }
 export const FLOORS: Record<string, { yaw: number; make: (o: Solid) => Glow[] }> = {
   // (the flail's three cracks, fanwise from where its weights lie)
-  down: { yaw: -0.8, make: (o) => {
+  down: { yaw: -1.1, make: (o) => {
     ([[-2.0, 8.0, -0.5], [0.05, 8.9, 0.0], [2.05, 7.9, 0.5]] as const).forEach(([x, y, a], i) => {
-      crack(o, [x * 0.8, y - 0.5, 0], [Math.sin(a), Math.cos(a), 0], 6.4, 0.72, 5 + i);
-      for (let j = 0; j < 7; j++) { const q = j * 0.9 + i, k = 0.75 + 0.3 * rnd(j, i, 320); slab(o, [x + Math.cos(q) * k, y + Math.sin(q) * k * 0.9, 0.16], [Math.cos(q) * 0.9, Math.sin(q) * 0.9, 1], 0.42, 0.13, 700 + i * 20 + j); }
+      crack(o, [x * 0.8, y - 0.5, 0], [Math.sin(a), Math.cos(a), 0], 6.0, 0.95, 5 + i);
+      for (let j = 0; j < 9; j++) { const q = j * 0.7 + i, h = rnd(j, i, 320), k = 0.62 + 0.5 * h; slab(o, [x + Math.cos(q) * k, y + Math.sin(q) * k, 0.1 + 0.16 * h], [-Math.cos(q) * 0.9, -Math.sin(q) * 0.9, 0.8], 0.2 + 0.36 * rnd(j, i, 326), 0.13, 700 + i * 20 + j); }
       thrown(o, [x, y, 0.2], 20, 1.5, 2.3, 730 + i * 30);
     });
     return [];
   } },
   // (the furrow the crook has ploughed on its way home, and what it pushes before it)
   haul: { yaw: -0.85, make: (o) => {
-    crack(o, [1.6, 6.0, 0], [0.02, 1, 0], 7.6, 0.95, 21, 0.8);
+    crack(o, [1.6, 5.7, 0], [0.02, 1, 0], 7.4, 1.35, 21, 0.9, 2);
     for (let j = 0; j < 13; j++) { const h = (k: number): number => rnd(j, k, 321); slab(o, [1.6 + (h(0) - 0.5) * 2.0, 4.5 - h(1) * 1.0, 0.15 + 0.5 * h(2)], [(h(0) - 0.5) * 1.6, -0.9, 0.7], 0.3 + 0.26 * h(3), 0.13, 760 + j); }
     thrown(o, [1.6, 4.7, 0.2], 26, 1.5, 1.7, 790, [0, -0.6, 0]);
     return [];
@@ -123,9 +129,9 @@ export function carpet(o: Solid, lanes: readonly (readonly V3[])[], n: number, s
     for (let i = 0; i < n; i++) {
       const h = (k: number): number => rnd(i, k + c * 20, seed), u = h(0) ** 0.8, [p, t] = by(u), s: V3 = [-t[1], t[0], 0], w = (0.55 + 0.35 * Math.sin(u * 9 + c)) * (1 - 0.55 * u ** 3);
       const a = (h(3) - 0.5) * 1.3;
-      scarab(o, add(add(p, s, ((h(1) + h(2)) - 1) * w * 1.5), [0, 0, 1], 0.03), add(mul(t, Math.cos(a)), s, Math.sin(a)), [0, 0, 1], 0.27 + 0.13 * h(4), Mat.Beetle, i);
+      scarab(o, add(add(p, s, ((h(1) + h(2)) - 1) * w * 1.5), [0, 0, 1], 0.03), add(mul(t, Math.cos(a)), s, Math.sin(a)), [0, 0, 1], 0.32 + 0.2 * h(4), Mat.Beetle, i);
     }
-    for (let i = 0; i < 6; i++) G.push({ p: add(by((i + 0.5) / 6)[0], [0, 0, 0.7]), r: 0.7, k: 0.55 });
+    for (let i = 0; i < 6; i++) G.push({ p: add(by((i + 0.5) / 6)[0], [0, 0, 0.7]), r: 0.6, k: 0.3 });
   });
   return G;
 }

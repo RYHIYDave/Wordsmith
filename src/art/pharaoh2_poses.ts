@@ -45,7 +45,7 @@ export const MOMENTS: Moment[] = [
   },
   {
     // THE FLAIL AT ITS HIGHEST: weight on the back leg, the front foot off the floor, back bent like a bow, both shoulders up, the weights far behind
-    name: 'up', yaw: -0.8,
+    name: 'up', yaw: -1.1,
     make: (o) => {
       const fx = norm([0.12, -0.72, 0.55]);
       const P: Pose = {
@@ -58,17 +58,17 @@ export const MOMENTS: Moment[] = [
       const B = king(o, P), l = grip(B, 'L'), r = grip(B, 'R'), cx = norm([0.25, 0.25, 1]);
       crook(o, add(l, cx, -3.1), add(l, cx, 2.3), [0.3, 1, 0]);
       const b = add(r, fx, 2.0);
-      flail(o, add(r, fx, -1.5), b, [add(b, [-1.15, -2.1, -0.9]), add(b, [0.05, -2.5, -0.35]), add(b, [1.1, -1.9, -1.25])], [add(b, [-0.5, -1.3, 0.75]), add(b, [0, -1.4, 0.95]), add(b, [0.5, -1.2, 0.6])]);
+      flail(o, add(r, fx, -1.5), b, [add(b, [-1.3, -2.6, 0.5]), add(b, [0.2, -2.9, -0.8]), add(b, [1.5, -1.7, -2.2])], [add(b, [-0.5, -1.3, 1.1]), add(b, [0.1, -1.6, 0.8]), add(b, [0.8, -1.3, 0.3])]);
       return { glows: [{ p: at(B.head, 0.28, 0.75, 0.05), r: 0.3, k: 0.45 }] };
     },
   },
   {
     // DOWN: the whole of him behind it, one long lunge, the breast on the knee, the arm straight, the three weights in the floor
-    name: 'down', yaw: -0.8,
+    name: 'down', yaw: -1.1,
     make: (o) => {
       const fx = norm([0.1, 0.9, -0.36]);
       const P: Pose = {
-        hip: [0, 0.35, 2.75], pelvis: [0.55, 0, 0.3], chest: [0.5, -0.05, 0.5], head: [-0.75, 0, -0.5],
+        hip: [0, 0.35, 2.75], pelvis: [0.55, 0, 0.3], chest: [0.5, -0.05, 0.5], head: [-1.2, 0, -0.35],
         R: { p: [-0.2, 4.9, 2.1], side: fx, curl: 1, pole: [-1, 0, 0.6], d: [0.35, 0.8, -0.3] },
         L: { p: [2.5, -1.2, 4.7], side: norm([-0.35, 0.55, -0.8]), curl: 1, pole: [0.4, -1, 0.3], d: [0.6, -0.6, 0.3] },
         fl: { p: [0.75, 2.15, 0], turn: 0.05 }, fr: { p: [-0.75, -2.35, 0], turn: -0.35, heel: 0.75 },
@@ -154,20 +154,18 @@ export const MOMENTS: Moment[] = [
     name: 'end', yaw: -0.5,
     make: (o) => {
       const P: Pose = {
-        hip: [0, -0.2, 2.0], pelvis: [-0.1, 0, 0], chest: [0.05, -0.1, 0.12], head: [-0.62, -0.1, 0.15],
-        R: { p: [-2.3, 1.1, 7.0], side: norm([1, 0.2, 0.2]), curl: 0.2, spread: 1.2, pole: [-1, -0.2, -0.5], d: [-0.35, 0.1, 1] },
-        L: { p: [2.1, 1.35, 0.42], side: norm([1, -0.4, 0]), curl: 0.15, spread: 0.9, pole: [0.9, -0.7, 0.4], d: [0.35, 1, -0.05] },
-        fl: { p: [0.95, 1.35, 0], turn: 0.25, pole: [0.35, 1, 0.5] }, fr: { p: [-0.75, -1.75, 0], turn: -0.1, heel: 1.15, pole: [-0.1, 1, -0.4] },
-        wound: false, masked: false, jaw: 0.55, open: 0.55, kilt: 0.3, shrug: [0, 0.9],
+        hip: [0, -0.35, 1.75], pelvis: [-0.06, 0.05, 0], chest: [0.02, -0.16, 0.1], head: [-0.7, -0.16, -0.3],
+        R: { p: [-1.9, 0.9, 5.7], side: norm([1, 0.2, 0.25]), curl: 0.2, spread: 1.2, pole: [-1, 0.3, -0.8], d: [-0.3, 0.1, 1] },
+        L: { p: [2.05, 0.9, 0.3], side: norm([1, -0.4, 0]), curl: 0.15, spread: 0.9, pole: [0.9, -0.9, 0.3], d: [0.45, 1, -0.05] },
+        fl: { p: [0.95, -1.7, 0], turn: 0.15, pole: [0.4, 1, -0.6], heel: 1.2 }, fr: { p: [-0.9, -1.7, 0], turn: -0.15, heel: 1.2, pole: [-0.4, 1, -0.6] },
+        wound: false, masked: false, jaw: 0.75, open: 0.7, kilt: 0.3, shrug: [-0.3, 0.8],
       };
       const B = king(o, P);
       // (the dust off him, blown to his left)
-      for (let i = 0; i < 420; i++) {
-        const h = (k: number): number => rnd(i, k, 1500), t = h(0) ** 1.4, q = mix(add(B.hands.R.o, [0, 0, 0.8]), B.hands.R.o, h(1));
+      for (let i = 0; i < 900; i++) {
+        const h = (k: number): number => rnd(i, k, 1500), t = h(0) ** 1.4, q = h(7) < 0.6 ? mix(add(B.hands.R.o, [0, 0, 0.8]), B.hands.R.o, h(1)) : mix(B.hands.R.o, at(B.chest, -1.2, 0, 0.8), h(1));
         o.dots.push({ p: add(q, [4.6 * t, -0.2 - 1.5 * t + 0.7 * (h(2) - 0.5), 0.3 + 0.9 * t + 0.5 * Math.sin(t * 5 + h(3)) - 0.6 * t * t + 0.8 * (h(4) - 0.5)]), r: h(5) < 0.12 ? 3 : h(5) < 0.55 ? 2 : 1, c: h(6) < 0.35 ? BONE[4] : h(6) < 0.7 ? LINEN[4] : BONE[3] });
       }
-      const L0 = B.hands.R.o, S0 = B.chest.o;
-      void L0; void S0;
       return { glows: [{ p: add(B.heart, B.chest.y, 0.7), r: 0.7, k: 0.75 }], dust: undefined };
     },
   },
@@ -183,7 +181,7 @@ export function moment(name: string, turn = 0): { o: Solid; L: Look; yaw: number
   L.glows = L.glows?.map((g) => { const p = mul(g.p, SIZE); return { p: [p[0] * c + p[1] * s, -p[0] * s + p[1] * c, p[2]] as V3, r: g.r * SIZE, k: g.k }; });
   if (name === 'end') {
     // (dust where the sun stands on him: his raised hand first, then down the arm, over the shoulder)
-    L.dust = (P) => { const d = (P[2] / SIZE - 5.6) * 0.5 - (P[0] / SIZE + 1.5) * 0.55; return 0.72 - d * 0.55 + 0.75 * (vn(P[0] * 3.1, P[2] * 3.1 + P[1] * 2, 91) - 0.5) + 0.4 * (vn(P[0] * 9, P[2] * 9 + P[1] * 7, 92) - 0.5); };
+    L.dust = (P) => { const d = (P[2] / SIZE - 4.6) * 0.42 - (P[0] / SIZE + 1.15) * 0.62; return 0.62 - d * 0.62 + 0.75 * (vn(P[0] * 3.1, P[2] * 3.1 + P[1] * 2, 91) - 0.5) + 0.4 * (vn(P[0] * 9, P[2] * 9 + P[1] * 7, 92) - 0.5); };
   }
   return { o, L, yaw };
 }

@@ -1323,6 +1323,9 @@ func _ready() -> void:
 	# (THE MONSTERS' TRUE FACINGS, facings.gd FACINGS: `--facings=1` for its checks and films, set before any figure is drawn)
 	if _arg("desert") != "":
 		Desert.DESERT = _arg("desert") == "1"
+	# (THE PHARAOH MADE AGAIN, pharaoh2.gd PHARAOH_2: `--pharaoh2=1`, on the pyramid's floor)
+	if _arg("pharaoh2") != "":
+		preload("res://scripts/pharaoh2.gd").PHARAOH_2 = _arg("pharaoh2") == "1"
 	if _arg("facings") == "1":
 		preload("res://scripts/facings.gd").FACINGS = true
 	elif _arg("facings") == "0":
@@ -1723,7 +1726,7 @@ func _ready() -> void:
 		trial = BossDoor.hero_floor(door_kind)
 	# (THE AUTOPILOT RUN through every floor: `--trial=N`, the level select's test hero for floor N, so that he comes to it as ready
 	# for it as the game makes him: check_autorun.gd)
-	if trial == 0 and _arg("only") in ["autorun", "dunes", "pyramidfloor", "pharaoh"] and int(_arg("trial")) > 0:
+	if trial == 0 and _arg("only") in ["autorun", "dunes", "pyramidfloor", "pharaoh", "pharaoh2"] and int(_arg("trial")) > 0:
 		trial = int(_arg("trial"))
 		fresh = {"cls": _arg("cls") if _arg("cls") != "" else "warrior", "trial": trial}
 	practice = fresh.get("practice", false) == true
@@ -5577,6 +5580,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "pyramidfloor":
 		await load("res://scripts/check_pyramid_floor.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "pharaoh2":
+		await load("res://scripts/check_pharaoh2.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "pharaoh":

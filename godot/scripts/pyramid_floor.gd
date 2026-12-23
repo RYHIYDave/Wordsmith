@@ -361,6 +361,12 @@ func _lay_king() -> void:
 	p.modulate = Color(0.94, 0.86, 0.78)
 	_ground.add_child(p)
 	_kings = [p]
+	# (THE PHARAOH MADE AGAIN, behind a switch of his own: pharaoh2.gd)
+	if King2.PHARAOH_2:
+		p.visible = false
+		king2 = King2.new()
+		king2.lay(self)
+		return
 	# (he himself, and his bands: pharaoh.gd)
 	king = King.new()
 	king.lay(self)
@@ -369,6 +375,8 @@ func _lay_king() -> void:
 var _kings: Array = []
 const King := preload("res://scripts/pharaoh.gd")
 var king = null
+const King2 := preload("res://scripts/pharaoh2.gd")
+var king2 = null
 
 
 # --- the ground by blocks ---

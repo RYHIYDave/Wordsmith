@@ -26,7 +26,7 @@ const V = Math.PI / 4, W = { y: -V, x: V } as const;
 const jobs: Record<string, Job> = {};
 for (const m of MOMENTS) jobs[m.name] = () => { const q = moment(m.name); return [q.o, { rim: true, ...q.L }, true]; };
 const plain = (f: (o: Solid) => void | Look, yaw = 0, look: Look = {}, sh = false): Job => () => { const o = new Solid(), L = f(o) ?? {}; o.yaw(yaw); return [o, { ...look, ...L }, sh]; };
-for (const [k, F] of Object.entries(FLOORS)) jobs[`floor_${k}`] = () => { const o = new Solid(); F.make(o); o.size(SIZE); o.yaw(F.yaw); return [o, { seam: 0.5 }]; };
+for (const [k, F] of Object.entries(FLOORS)) jobs[`floor_${k}`] = () => { const o = new Solid(); F.make(o); o.size(SIZE); o.yaw(F.yaw); return [o, { seam: 0.5, dim: 0.16 }]; };
 for (const w of ['y', 'x'] as const) {
   for (let n = 0; n < 5; n++) jobs[`coffin_${w}${n}`] = plain((o) => coffin(o, n, false), W[w]);
   for (let n = 0; n < 2; n++) jobs[`open_${w}${n}`] = plain((o) => coffin(o, n, true), W[w]);
@@ -36,7 +36,7 @@ jobs.tools = plain(tools, -0.1);
 jobs.mask = plain(maskDown, -0.2, {}, true);
 jobs.rings = plain(rings, 0, {}, true);
 // (three lanes out of him, low: where they go is the picture's; in the fight each scarab will be laid by itself)
-jobs.carpet = () => { const o = new Solid(); const G = carpet(o, [[[-1.2, 0.8, 0], [-3.6, 2.6, 0], [-6.4, 3.0, 0], [-9.0, 4.4, 0]], [[-0.6, 1.4, 0], [-1.6, 4.2, 0], [-1.0, 7.0, 0], [-2.0, 9.8, 0]], [[0.4, 1.0, 0], [2.6, 3.0, 0], [5.4, 3.8, 0], [7.6, 6.0, 0]]], 135, 41); return [o, { glows: G }]; };
+jobs.carpet = () => { const o = new Solid(); const G = carpet(o, [[[-1.2, 0.8, 0], [-3.6, 2.6, 0], [-6.4, 3.0, 0], [-9.0, 4.4, 0]], [[-0.6, 1.4, 0], [-1.6, 4.2, 0], [-1.0, 7.0, 0], [-2.0, 9.8, 0]], [[0.4, 1.0, 0], [2.6, 3.0, 0], [5.4, 3.8, 0], [7.6, 6.0, 0]]], 74, 41); return [o, { glows: G }]; };
 
 const names = process.argv.slice(2);
 if (!names.length) {

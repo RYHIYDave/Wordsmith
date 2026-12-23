@@ -55,7 +55,7 @@ export const LAPIS = ramp('#0a0820', '#141138', '#20205e', '#2b358e', '#3d55c0',
 export const RED = ramp('#1a0818', '#410f22', '#7c1c22', '#bb3826', '#ec7440', '#ffc088');
 export const BONE = ramp('#1c1026', '#43283c', '#7a5450', '#b58c68', '#e2c694', '#fff2cc');
 export const FIRE = ramp('#3a0d2c', '#7a1058', '#c0206a', '#ff4f8a', '#ffb070', '#fff0a0', '#fffbe0');
-export const BEETLE = ramp('#070512', '#14102a', '#2a1c48', '#54306a', '#b05a80', '#ffc49c');
+export const BEETLE = ramp('#070512', '#100b20', '#1f1436', '#3a2150', '#7a3564', '#ff8a78');
 export const TILE = ramp('#0a0a20', '#15163c', '#22245a', '#33388a', '#4c56b4', '#8894dc', '#d4d8f8');
 export const STONE = ramp('#120c1e', '#2a1c30', '#4c3440', '#7a584c', '#aa8460', '#d8b684', '#f6e2b4');
 const INK = hex('#0b0818');
@@ -226,7 +226,7 @@ export function paint(o: Solid, L: Look = {}): Picture {
     const sky = N[2] * 0.5 + 0.5;
     // (what the floor throws back up at him, from the right: weak, and only on what is dark)
     const back = Math.max(0, dot(N, [0.8, 0.2, -0.3])) * 0.1;
-    const k = 0.1 + 0.82 * diff + 0.12 * sky + back - 0.3 * occ - dim;
+    const k = 0.1 + 0.92 * diff + 0.12 * sky + back - 0.3 * occ - dim;
     const spec = shade ? Math.max(0, dot(N, halfway)) : 0;
     let c: RGB;
     let glowed = true;
@@ -235,7 +235,7 @@ export function paint(o: Solid, L: Look = {}): Picture {
       const dn = rough ? rough * (vn(P[0] * 9 + t.s, (P[2] + P[1]) * 9, 21) - 0.5) : 0;
       const R = norm(sub(mul(N, 2 * dot(N, EYE)), EYE));
       const h = dot(R, LIGHT);
-      let m = 0.14 + 0.42 * diff + 0.3 * step(0.25, 0.97, h) * (shade ? 1 : 0.2) + 0.07 * sky - 0.32 * occ - dim + dn;
+      let m = 0.15 + 0.5 * diff + 0.3 * step(0.25, 0.97, h) * (shade ? 1 : 0.2) + 0.07 * sky - 0.32 * occ - dim + dn;
       if (R[2] < -0.1 && R[2] > -0.75) m += 0.09;
       if (shade && h > 0.978) m = 1;
       return band(r, m, x, y, 0.16);
@@ -249,7 +249,7 @@ export function paint(o: Solid, L: Look = {}): Picture {
         const cr = vn(U * 14 + id * 3.1, V * 1.2, 32);
         if (cr > 0.72) m -= 0.11; else if (cr < 0.2) m += 0.05;
         const st = vn(P[0] * 1.7 + 9, P[2] * 1.7 + P[1], 33);
-        const re = st * 0.7 + V * 0.42 + 0.2 * vn(U * 30, V * 3 + id, 34);
+        const re = (id >= 1100 && id < 1200 ? 0.62 : 1) * st * 0.7 + V * 0.42 + 0.2 * vn(U * 30, V * 3 + id, 34);
         if (V < 0.14) m += 0.13;
         c = re > 0.93 ? band(SKIN, m * 0.92 + 0.1, x, y) : re > 0.84 ? band(LINEN, m - 0.17, x, y) : band(LINEN, m, x, y, 0.24);
         break;
@@ -306,7 +306,7 @@ export function paint(o: Solid, L: Look = {}): Picture {
         break;
       }
       case Mat.Bone: c = band(BONE, k + 0.16 + (spec > 0.95 ? 0.15 : 0), x, y); break;
-      case Mat.Beetle: { let m = k * 0.85 + 0.06; if (spec > 0.9) m += 0.35; c = band(BEETLE, m, x, y, 0.15); break; }
+      case Mat.Beetle: { let m = k * 0.72; if (spec > 0.955) m = 1; c = band(BEETLE, m, x, y, 0.15); break; }
       case Mat.Tile: c = band(TILE, k + 0.05 + (spec > 0.97 ? 0.2 : 0) + 0.06 * (rnd(t.s, 5, 61) - 0.5), x, y); break;
       case Mat.Stone: c = band(STONE, k + 0.12 * (vn(P[0] * 4, P[2] * 4 + P[1] * 4, 62) - 0.5), x, y, 0.3); break;
       case Mat.Wood: c = band(STONE, k - 0.06 + 0.14 * (vn(P[0] * 14, P[2] * 1.5 + t.s, 63) - 0.5), x, y); break;
@@ -319,7 +319,7 @@ export function paint(o: Solid, L: Look = {}): Picture {
       for (const G of L.glows) { const w = sub(G.p, P), l = len(w); e += (G.k * Math.max(0, 0.12 + 0.88 * dot(N, mul(w, 1 / (l || 1))))) / (1 + (l / G.r) ** 2); }
       e *= 1 - 0.75 * occ;
       const lum = (c[0] * 0.4 + c[1] * 0.45 + c[2] * 0.15) / 255;
-      const j = Math.floor(e * 5 + (bay(x, y) - 0.5) * 0.35 - 0.6) + (t.m === Mat.Skin || t.m === Mat.Resin || t.m === Mat.Hide || t.m === Mat.Linen ? -1 : 0);
+      const j = Math.floor(e * 5 + (bay(x, y) - 0.5) * 0.35 - 0.6) + (t.m === Mat.Beetle || t.m === Mat.Skin || t.m === Mat.Resin || t.m === Mat.Hide || t.m === Mat.Linen ? -1 : 0);
       if (j >= 0) { const G = LIT_BY[Math.min(4, j)], gl = (G[0] * 0.4 + G[1] * 0.45 + G[2] * 0.15) / 255; if (gl > lum * 0.92) c = G; }
     }
     const z = B.z[q], e = L.seam ?? 0.34;
