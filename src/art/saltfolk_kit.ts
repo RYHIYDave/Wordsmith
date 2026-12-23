@@ -220,7 +220,7 @@ export function drip(px: Px, seed = 1): void {
 /** WHERE A THING GOES INTO THE WATER: whatever of it is under the floor is not drawn (`Fig.floor` cuts it), and its edge there is broken up
  *  by the water's own dots. `f0` to `f1`, the stretch of its own forward where it breaks the water. */
 export function waterline(px: Px, x: number, y: number, yaw: number, f0: number, f1: number, wide: number, seed = 1): void {
-  for (let i = 0; i < (f1 - f0) * 2.4; i++) {
+  for (let i = 0; i < (f1 - f0) * (wide < 5 ? 1.2 : 2.4); i++) {
     const f = lerp(f0, f1, hash(i, 1, seed));
     const q = floorAt(yaw, f, (hash(i, 2, seed) - 0.5) * 2 * wide);
     dot(px, x + q[0], y + q[1] - hash(i, 3, seed) ** 3 * 5, DROPS[Math.floor(hash(i, 4, seed) * 4)], hash(i, 5, seed) < 0.3 ? 2 : 1);

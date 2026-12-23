@@ -5562,6 +5562,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_salt_moves.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE SALT FLAT'S OWN MONSTERS, their moves: scripts/saltfolk/, `--desert=1 --place=salt`)
+	if _arg("only") == "saltfolk":
+		await load("res://scripts/check_salt_folk.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "salt":
 		await load("res://scripts/check_salt.gd").new().run(self, hero, dir)
 		get_tree().quit()

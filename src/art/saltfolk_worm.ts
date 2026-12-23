@@ -90,15 +90,15 @@ export function babyWorm(yaw: number, pose: Partial<BwPose> = {}, C: Canvas = BW
   const Q = { ...BW_UP, ...pose };
   const g = new Fig(yaw);
   const at = curve(Q.spine);
-  const rad = Q.swim ? (t: number): number => 5.4 * Math.sin(Math.PI * (0.12 + 0.76 * t)) ** 0.6 : RAD;
-  wormBody(g, at, rad, Q.swim ? 42 : 23, 'body', Q.dead, Q.swim ? 18 : 13);
+  const rad = Q.swim ? (t: number): number => 7 * Math.sin(Math.PI * (0.1 + 0.8 * t)) ** 0.5 : RAD;
+  wormBody(g, at, rad, Q.swim ? 48 : 23, 'body', Q.dead, Q.swim ? 11 : 13);
   // (its tail: two small torn fins)
   const t0 = at(0);
   const tw = norm(sub(at(0), at(0.06)));
   const ts = norm(cross(tw, Q.back), [0, 1, 0]);
   const fin = g.sc.mat({ ramp: WET });
   for (const s of [1, -1]) g.tri(fin, 'fin', t0, add(t0, add(mul(tw, 9), mul(ts, s * 6))), add(t0, mul(tw, 4)), 0.7, 0.6);
-  if (Q.swim) crystals(g, at, rad, Q.back, 9, 0.16, 0.86, 10);
+  if (Q.swim) crystals(g, at, rad, Q.back, 5, 0.2, 0.8, 12);
   else crystals(g, at, RAD, Q.back, 11, 0.2, 0.9, 11);
   const eye = eyeOf(g);
   const look = eye[0] > 0 ? norm(add(norm(Q.look), mul(eye, Q.show))) : norm(Q.look);
@@ -123,7 +123,7 @@ const SWIM: Clip<BwPose> = {
   carry: (f) => [f * (3.4 * 39.19) / 30, 0],
   pose: (f) => {
     const a = (f / 20) * TAU;
-    return { ...BW_SWIM, spine: Array.from({ length: 10 }, (_, i): V3 => [-58 + i * 9.6, 0, i > 8 ? -16 : i < 1 ? -14 : -6 + 20 * Math.sin(a + i * 1.26 + 1)]) };
+    return { ...BW_SWIM, spine: Array.from({ length: 10 }, (_, i): V3 => [-64 + i * 12.4, 0, i > 8 ? -20 : i < 1 ? -18 : -8 + 27 * Math.sin(a + i * 1.26 + 1)]) };
   },
 };
 /** THE LEAP, 38 frames: it comes up bent back like a drawn bow, mouth spread, and is still a beat; shot out flat at his throat (its jaws
@@ -184,7 +184,7 @@ export function bwFrame(yaw: number, move: string, f: number, Q: BwPose): Px {
   const at = curve(Q.spine);
   if (move !== 'strand' && move !== 'die') for (let i = 1; i <= 40; i++) {
     const [a, b] = [at((i - 1) / 40), at(i / 40)];
-    if (a[2] > 0 !== b[2] > 0) { const m = lerp3(a, b, 0.5); waterline(px, BW_CANVAS.ax, BW_CANVAS.ay, yaw, m[0] - 7, m[0] + 7, 7, f + i); }
+    if (a[2] > 0 !== b[2] > 0) { const m = lerp3(a, b, 0.5); waterline(px, BW_CANVAS.ax, BW_CANVAS.ay, yaw, m[0] - 6, m[0] + 6, move === 'walk' ? 4 : 7, f + i); }
   }
   return px;
 }
