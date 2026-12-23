@@ -32,8 +32,11 @@ def raw(s, w):
     return np.frombuffer(base64.b64decode(s), dtype=np.uint8).reshape(-1, w)
 
 def sheet(P, W=2048):
-    """Pieces laid on one sheet; (sheet, where each is)."""
-    order = sorted(range(len(P)), key=lambda i: (-P[i].shape[0], -P[i].shape[1]))
+    """Pieces laid on one sheet, a picture that comes twice only once; (sheet, where each is)."""
+    first, same = {}, {}
+    for i, a in enumerate(P):
+        same[i] = first.setdefault((a.shape, a.tobytes()), i)
+    order = sorted(first.values(), key=lambda i: (-P[i].shape[0], -P[i].shape[1]))
     # (each laid where it comes to lie highest: `sky`, how far down each column is taken)
     at, sky = {}, np.zeros(W, dtype=np.int32)
     for i in order:
@@ -43,6 +46,7 @@ def sheet(P, W=2048):
         at[i] = (x, int(top[x]))
         sky[x:x + w + 1] = top[x] + h + 1
     s = np.zeros((int(sky.max()), W), dtype=np.uint8)
+    at = {i: at[same[i]] for i in same}
     for i, (a, b) in at.items():
         h, w = P[i].shape
         s[b:b + h, a:a + w] = P[i]
@@ -140,7 +144,7 @@ else:
         movers = movers_in(P, info)
         s = None
         for W in range(2048, widest + 1, 512):
-            if max(a.shape[1] for a in P) < W and sum(a.shape[0] * (a.shape[1] + 1) for a in P) < W * HIGHEST:
+            if max(a.shape[1] for a in P) < W and sum(q[0] * (q[1] + 1) for q in {(*a.shape, a.tobytes()) for a in P}) < W * HIGHEST:
                 s, at = sheet(P, W)
                 if s.shape[0] <= HIGHEST:
                     break

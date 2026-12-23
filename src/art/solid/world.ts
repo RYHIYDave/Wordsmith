@@ -285,12 +285,15 @@ const passes = (x: number, y: number, z: number): number => {
 const within = (x: number, y: number): number => { const i = Math.floor(x * MG), j = Math.floor(y * MG); return i < 0 || j < 0 || i >= mw || j >= mh ? 0 : mask[j * mw + i] >> 1; };
 /** Things stood in the place for good after it has been sealed (one screen looked at: its doors, its chests). */
 export function stood(L: Parameters<typeof add>[0][]): void { for (const q of L) { const o = add(q); over(o, 0.9, (c) => { if (cells[c] === NONE) cells[c] = []; cells[c].push(o); }); } }
-/** The things `L` stood in the place only while `f` runs (a door's leaf at one of its steps); `only`: a dot that is none of theirs is nothing. */
-export function withThings<T>(L: Parameters<typeof add>[0][], f: () => T): T {
+/** The things `L` stood in the place only while `f` runs (a door's leaf at one of its steps); `only`: a dot that is none of theirs is nothing.
+ *  `own`: nothing else of the place is asked, neither to hide them nor to shade them: two alike are then one picture, wherever they are. */
+export function withThings<T>(L: Parameters<typeof add>[0][], f: () => T, own = false): T {
   const n = objs.length, put: number[] = [];
   only = new Set();
   for (const q of L) { const o = add(q); only.add(o.id); over(o, 0.9, (c) => { if (cells[c] === NONE) cells[c] = []; cells[c].push(o); put.push(c); }); }
+  alone1 = own;
   const r = f();
+  alone1 = false;
   for (const c of put.reverse()) cells[c].pop();
   objs.length = n; only = null;
   return r;
@@ -331,6 +334,16 @@ function near(x: number, y: number, z: number, ground: boolean): number {
   hit = null; hitWhat = 0;
   if (i < 1 || j < 1 || i >= W - 1 || j >= H - 1) return 0.9;
   const here = j * W + i;
+  if (alone1) {
+    let e = 0.9;
+    for (const o of cells[here]) {
+      if (!only!.has(o.id) || (past && o.thin)) continue;
+      const e0 = mx(o.x0 - x, x - o.x1, o.y0 - y, y - o.y1, o.z0 - z, z - o.z1);
+      const e1 = e0 > 0.25 ? e0 : o.f(x, y, z);
+      if (e1 < e) (e = e1), (hit = o), (hitWhat = 3);
+    }
+    return e;
+  }
   let d = 0.9;
   const kh = kind[here] || cut[here] ? part(i, j, x, y, kind[here] !== 1) : 1;
   if (kh <= 0) {
@@ -424,6 +437,8 @@ function brokenWall(i: number, j: number, x: number, y: number, z: number, p: nu
   }
   return mx(d, p);
 }
+/** (what moves is asked for by itself first: a dot whose line it does not cross is none of it, and need not be followed through the whole place) */
+let alone1 = false;
 let mt = 0;
 function march(x: number, y: number, z: number, dx: number, dy: number, dz: number, far: number, ground: boolean): boolean {
   let t = 0;
@@ -482,6 +497,12 @@ const pack = (m: number, w: number, v: number, sx: number, sy: number): number =
 export function look(sx: number, sy: number, ground: boolean): Dot {
   const s = (sy + 0.5 + ZPX * TOP) / 16, d = (sx + 0.5) / 32, x = (s + d) / 2, y = (s - d) / 2;
   out.c = 0; out.stand = false; out.id = 0;
+  if (only && !alone1) {
+    alone1 = true;
+    const met = march(x, y, TOP, EX, EY, EZ, (TOP - FOOT) * NN, ground);
+    alone1 = false;
+    if (!met) return out;
+  }
   if (!march(x, y, TOP, EX, EY, EZ, (TOP - FOOT) * NN, ground)) return out;
   const t = mt, px = x + EX * t, py = y + EY * t, pz = TOP + EZ * t;
   out.z = pz;
