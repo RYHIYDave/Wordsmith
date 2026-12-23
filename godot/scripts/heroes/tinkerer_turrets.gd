@@ -13,12 +13,18 @@ extends RefCounted
 static var TINK_TURRETS := false
 
 ## Over her Contraption's own numbers (golem.json tune.contraption): set up sooner, since every tap past the third ends one.
-const CON := {"set": 0.85, "first": 0.05, "every": 1.2}
+const CON := {"set": 0.65, "first": 0.0, "every": 1.2, "bombFlight": 0.4, "bombFuse": 0.12}
 ## Her turret's little bombs, a share of the Contraption's; its blast as it goes: a share of the same hit, how wide, how far it throws.
-const SHOT := 0.7
-const BLOW := {"share": 2.0, "r": 1.9, "throw": 0.7, "look": 1.7}
+const SHOT := 0.48
+## The Golem's hits, a share of what they were: he fires his big shot by himself now, and slams down.
+const GOLEM := 0.7
+## Coming down, it strikes what is under it: a share of the same hit, how wide.
+const LAND := {"share": 0.5, "r": 1.3}
+const BLOW := {"share": 1.25, "r": 1.9, "throw": 0.5, "look": 1.7}
 ## A turret or the Golem aimed at an enemy comes down this far short of it, on her side: ahead of it, not inside it.
 const SHORT := 0.9
+## (and, for one coming at her, as far again as it runs in this many seconds: set up just as they reach it)
+const AHEAD := 0.3
 ## The Golem: how far she plants him; past `leap` from where he stands he is dropped there anew; his landing, a share of his slam;
 ## his big shot, how long after he lands and how often after that; how long he falls, and from how high (picture pixels).
 const PLANT := {"range": 6.0, "leap": 11.0, "slam": 0.5, "first": 0.4, "every": 6.0, "fall": 0.34, "high": 150.0}

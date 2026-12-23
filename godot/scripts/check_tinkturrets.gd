@@ -13,6 +13,8 @@ const TK := preload("res://scripts/heroes/tinkerer_turrets.gd")
 const Dmg := preload("res://scripts/check_dmg.gd")
 const Iso := preload("res://scripts/iso.gd")
 
+const LIVES := 16.0
+
 var M
 var h
 var dir := ""
@@ -105,6 +107,7 @@ func _dps(count: int, reach: float) -> float:
 		m.life = 1e9
 		m.seen = true
 		ms.append(m)
+	var was: Array = ms.map(func(m): return m.life)
 	h.world = D.spot
 	h._place()
 	h._turn(D.way)
@@ -116,11 +119,14 @@ func _dps(count: int, reach: float) -> float:
 		h.life = h.max_life
 		h.mana = h.max_mana
 		h.auto_attack = true
-		h.auto_whirl = true
+		_hold_as_played()
 		h.world = D.spot
 		for k in count:
 			ms[k].world = _knot(at, k, count)
 			D._hold(ms[k])
+			if ms[k].life < was[k] - 1e5:
+				print("TINKDMG ODD at %.2f: one lost %.0f at a blow, state %s" % [t, was[k] - ms[k].life, ms[k].state])
+			was[k] = ms[k].life
 		if from < 0.0 and t >= 4.0:
 			from = _left(ms)
 	return (from - _left(ms)) / 20.0
@@ -156,17 +162,33 @@ func _live(count: int) -> Array:
 	h.mana = h.max_mana
 	h.life = h.max_life
 	var lost := 0.0
+	var near := 99.0
+	h.blow_log = []
 	var t := 0.0
-	while t < 60.0:
+	while t < 20.0:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
-		lost += maxf(0.0, h.max_life - h.life)
 		h.life = h.max_life
+		if not h.alive:
+			print("TINKDMG she fell at %.1f" % t)
+			break
 		h.auto_attack = true
-		h.auto_whirl = true
+		_hold_as_played()
+		near = minf(near, M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead).reduce(func(b, m): return minf(b, m.world.distance_to(h.world)), 99.0))
+		if M._arg("trace") != "" and int(t * 30.0) % 15 == 0:
+			print("TINKTRACE %.1f kind %s hero life %d/%d: %s; turrets %d vials %d" % [t, D.kind, h.life, h.max_life, " ".join(ms.map(func(m): return "-" if not is_instance_valid(m) or m.dead else "%s:%.0f@%.1f" % [m.state, m.life, m.world.distance_to(h.world)])), h.kit.contraptions.size(), h.kit.vials.size()])
 		if ms.all(func(m): return not is_instance_valid(m) or m.dead):
 			break
-	return [t, lost / h.max_life]
+	for b in h.blow_log:
+		lost += float(b.get("dmg", 0.0))
+	h.blow_log = null
+	return [t, lost / h.max_life, near]
+
+
+## Her hold as often as it is ready; today's big shot held till it is full (a second) and let go, as she is played.
+func _hold_as_played() -> void:
+	h.auto_whirl = true
+	h.kit.hold_auto = h.kit.golems.any(func(g): return g["act"] == "charge" and float(g["act_t"]) < 1.0)
 
 
 func _measure() -> void:
@@ -176,22 +198,28 @@ func _measure() -> void:
 	for lv in ([int(M._arg("lv"))] if M._arg("lv") != "" else [1, 3, 20, 50]):
 		_level(lv)
 		seed(7)
-		var one: float = await _dps(1, 3.5)
-		var pack: float = await _dps(6, 3.5)
+		# (`--part=dps` or `--part=live`: one part only)
+		var part: String = M._arg("part")
+		var one: float = await _dps(1, 3.5) if part != "live" else 0.0
+		var pack: float = await _dps(6, 3.5) if part != "live" else 0.0
 		# (the life of floor 2's own is a new hero's to fight: live only at levels 1 and 3)
 		var ls := ""
-		if lv <= 3:
-			var ts := 0.0
+		if lv <= 3 and part != "dps":
+			# (the middle one of LIVES fights: one straggler caught on a wall is not her doing)
+			var ts: Array = []
 			var lost := 0.0
-			for k in 6:
+			var near := 0.0
+			for k in LIVES:
 				var r: Array = await _live(8)
-				ts += r[0] / 6.0
-				lost += r[1] / 6.0
-			ls = "; LIVE %.1f s, %.0f%% of her life lost" % [ts, lost * 100.0]
+				ts.append(r[0])
+				lost += r[1] / LIVES
+				near += r[2] / LIVES
+			ts.sort()
+			ls = "; LIVE %.1f s, the nearest came to %.1f tiles, %.0f%% of her life lost" % [(ts[int(LIVES / 2.0)] + ts[int(LIVES / 2.0) - 1]) / 2.0, near, lost * 100.0]
 		var s := "TINKDMG %s level %d: ONE %.1f a second; PACK %.1f a second%s (her tap %.2f a second)" % ["TURRETS" if TK.TINK_TURRETS else "TODAY  ", lv, one, pack, ls, h.loadout.r(0)["rate"]]
 		print(s)
 		says.append(s)
-	var f := FileAccess.open("%s/tinkdmg_%s%s.txt" % [dir, "turrets" if TK.TINK_TURRETS else "today", M._arg("lv")], FileAccess.WRITE)
+	var f := FileAccess.open("%s/tinkdmg_%s%s%s.txt" % [dir, "turrets" if TK.TINK_TURRETS else "today", M._arg("lv"), M._arg("part")], FileAccess.WRITE)
 	f.store_string("\n".join(says) + "\n")
 
 
@@ -255,12 +283,12 @@ func _rules() -> void:
 	_line(three == 3 and none != null and int(none["id"]) == first, "three taps, %d standing, the first marked to go next" % three)
 	_line(m.life < l0, "standing, they strike the one among them (%.0f lost in 1.5 s, her thumb still)" % (l0 - m.life))
 	# (the fourth)
-	var b0: int = K.look.big_blasts.size()
+	var b0: int = K.blown
 	K.vials.clear()
 	l0 = m.life
 	await _tap(o + D.way * 2.0, held)
 	var after: Array = _up()
-	_line(after.size() == 3 and not after.any(func(q): return int(q["id"]) == first) and m.life < l0 and K.look.big_blasts.size() > b0,
+	_line(after.size() == 3 and not after.any(func(q): return int(q["id"]) == first) and m.life < l0 and K.blown == b0 + 1,
 		"a fourth: the oldest gone in a blast that struck (%.0f), the new one thrown, %d standing" % [l0 - m.life, after.size()])
 	# (mashed)
 	var u0: int = h.uses[0]
@@ -272,13 +300,12 @@ func _rules() -> void:
 	K.clear()
 	D._clear()
 	await _tap(o)
-	var blew := false
+	var b1: int = K.blown
 	var t := 0.0
 	while t < 14.0 and not _up().is_empty():
 		await _wait(0.1)
 		t += 0.1
-		blew = blew or K.look.big_blasts.size() > 0
-	_line(_up().is_empty() and not blew and K.contraptions.size() == 1, "its time up with nothing near, it falls apart, no blast (%.1f s)" % t)
+	_line(_up().is_empty() and K.blown == b1 and K.contraptions.size() == 1, "its time up with nothing near, it falls apart, no blast (%.1f s)" % t)
 	# --- the Golem ---
 	_level(3)
 	m = D._one(o)
@@ -310,8 +337,17 @@ func _rules() -> void:
 	h.world = D.spot + D.way * 0.0
 	_line(small >= 2 and big == 2 and at.distance_to(Vector2(K.golems[0]["x"], K.golems[0]["y"])) < 0.01, "nine seconds: %d small shots, %d big ones, and he has not moved" % [small, big])
 	var to: Vector2 = D.spot + side * 0.0 + D.way * 5.5
-	h.touch_aim[1] = to
-	h.auto_whirl = true
+	# (nobody near to lock onto: where she points)
+	D._clear()
+	held = []
+	await _wait(0.3)
+	var u1: int = h.uses[1]
+	for k in 60:
+		h.touch_aim[1] = to
+		h.auto_whirl = true
+		await _wait(0.03, held)
+		if h.uses[1] > u1:
+			break
 	await _wait(2.4, held)
 	h.touch_aim.erase(1)
 	var now := Vector2(K.golems[0]["x"], K.golems[0]["y"])

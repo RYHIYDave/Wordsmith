@@ -579,7 +579,7 @@ func _golem_idle(g: Dictionary) -> void:
 
 ## (game.ts golemFrac) What a Golem's hits come to: her tap and hold's hit, as its blows share it.
 func _golem_frac(g: Dictionary) -> float:
-	return float(h.loadout.r(int(g["skill"]))["count_dmg"])
+	return float(h.loadout.r(int(g["skill"]))["count_dmg"]) * (float(TK.GOLEM) if TK.TINK_TURRETS else 1.0)
 
 
 func _turn_golem(g: Dictionary, to: Vector2) -> void:
@@ -707,7 +707,6 @@ func _step_planted(g: Dictionary, gdt: float) -> void:
 		return
 	if g["act"] != "stand":
 		return
-	g["big_cd"] = float(g.get("big_cd", 0.0)) - gdt
 	var arm := arm_of()
 	var far: float = float(GT["cannon"]["far"])
 	var near: Array = []
@@ -731,7 +730,7 @@ func _step_planted(g: Dictionary, gdt: float) -> void:
 		g["ch_frac"] = _golem_frac(g)
 		g["skid"] = 0.0
 		g["twin"] = int(r["count"])
-		g["echo"] = float(r["echo"])
+		g["echo"] = float(r["echo"]) * float(TK.GOLEM)
 		_aim_big(g)
 		_say({"t": "golemCharge", "x": at.x, "y": at.y})
 		return
@@ -1143,6 +1142,9 @@ func _step_golem(g: Dictionary, dt: float) -> void:
 	g["over_t"] = maxf(0.0, over - dt)
 	g["grow_t"] = maxf(0.0, float(g.get("grow_t", 0.0)) - dt)
 	g["act_t"] = float(g["act_t"]) + gdt
+	# (HER TURRETS: his big shot's wait, whatever else he does once he is down)
+	if g.has("big_cd") and not g["act"] in ["arrive", "jump"]:
+		g["big_cd"] = float(g["big_cd"]) - gdt
 	g["cannon_cd"] = maxf(0.0, float(g["cannon_cd"]) - gdt)
 	g["jump_cd"] = maxf(0.0, float(g["jump_cd"]) - gdt)
 	var at := Vector2(g["x"], g["y"])
@@ -1563,13 +1565,18 @@ func _throw_contraption(i: int, from: Vector2, to: Vector2, frac: float) -> void
 		_sfx("swing", 0.45)
 		_after(12.0 / 30.0, func() -> void:
 			_thump(1.8, Vector2(p.x, p.y))
+			# (it lands on them: a knock as hard as a bomb of its own)
+			var q := Vector2(c["x"], c["y"])
+			for m in (h.monsters.list.duplicate() if h.monsters != null else []):
+				if is_instance_valid(m) and not m.dead and m.world.distance_to(q) <= float(TK.LAND["r"]) + m.r:
+					h.hit_monster(m, i, frac * float(TK.LAND["share"]), true)
 			_sfx("anvil", 0.35))
 		_after(0.62, func() -> void: _sfx("trapSet", 0.7))
 		return
 	_sfx("trapSet", 0.6)
 
 
-## (HER TURRETS) `p`, or a little short of it, on `from`'s side, where an enemy stands there: ahead of it, not inside it.
+## (HER TURRETS) `p`, or short of it, on `from`'s side, where an enemy stands there: ahead of it, not inside it.
 func _short_of(from: Vector2, p: Vector2) -> Vector2:
 	if h.monsters == null:
 		return p
@@ -1578,7 +1585,9 @@ func _short_of(from: Vector2, p: Vector2) -> Vector2:
 			var d: float = p.distance_to(from)
 			if d < 0.3:
 				return p
-			var q: Vector2 = p.lerp(from, minf(TK.SHORT, d * 0.6) / d)
+			# (one coming at her: as far again as it runs while the turret is set up, so that it is ready as they reach it)
+			var ahead: float = TK.SHORT + (m.speed * float(TK.AHEAD) if m.state == "chase" else 0.0)
+			var q: Vector2 = p.lerp(from, minf(ahead, d * 0.6) / d)
 			return q if _open(q) else p
 	return p
 
@@ -1604,8 +1613,10 @@ func next_to_blow():
 
 
 ## (HER TURRETS) One blows up where it stands: a blast of her tap's, with her tap's words (Twin: one more for each), throwing all by it.
+var blown := 0
 func _blow_turret(c: Dictionary) -> void:
 	contraptions.erase(c)
+	blown += 1
 	var i: int = c["skill"]
 	var at := Vector2(c["x"], c["y"])
 	var B: Dictionary = TK.BLOW
@@ -1719,6 +1730,10 @@ func _lob_vial(c: Dictionary, frac: float, echo := false) -> bool:
 	for n in (1 if echo else count):
 		var m = near[mini(n, near.size() - 1)]
 		var lead := 0.35 if m.speed > 0.0 and m.state == "chase" else 0.0
+		# (HER TURRETS: where it will be as the bomb goes off, if it is running)
+		if TK.TINK_TURRETS and lead > 0.0:
+			lead = m.speed * (float(C["bombFlight"]) + float(C["bombFuse"])) * 0.9
+			lead = minf(lead, maxf(0.35, m.world.distance_to(h.world) - 1.0))
 		var to: Vector2 = m.world + m.face * lead
 		var v := {"x0": c["x"], "y0": c["y"], "x1": to.x, "y1": to.y, "t": 0.0, "flight": float(C["bombFlight"]), "skill": c["skill"], "frac": frac * (TK.SHOT if TK.TINK_TURRETS else 1.0),
 			"wake": not c["woke"] and not echo and n == 0, "bomb": true, "fuse": float(C["bombFuse"])}
