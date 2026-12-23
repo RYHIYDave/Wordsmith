@@ -3,6 +3,8 @@
 import type { V3 } from './skeleton';
 import { GREAT, WD_STAND } from './warden2_sculpt';
 import type { WdPose } from './warden2_sculpt';
+import { SWING_BASE, keyed, made, moveOf } from './warden2_moves';
+import type { Key, Mv, WdMove } from './warden2_moves';
 
 const D = Math.PI / 180;
 /** The key as it is here: as tall as the hero; how much of its bit is down in the lock; where the lock is before him. */
@@ -37,3 +39,88 @@ export const KEY_POSES: Record<string, { yaw: number; pose: Partial<WdPose> }> =
   // (drawn out and held up in his fist like a mace of office, its bit over his horns; he stands to all his height, the maul in the other)
   risen: { yaw: 6, pose: { ...WD_STAND, hip: [0, 0, 3], lean: 2, hipLean: 0, twist: -4, roll: 0, headUp: -8, headTurn: 0, jaw: 0.35, great: 1, greatBig: KEY_BIG, greatHot: 0.45, greatY: [0, 1, 0], handL: [18, 60, 93], greatWay: [0.04, 0.2, 1], elbowL: [-0.5, 1, -0.7], shL: [2, 0, 3], footL: [2, 22, 7], footR: [-3, -22, 7], heat: 0.95, breath: 1.5 } },
 };
+
+// =================================================================================================
+// THE SAME, MOVING (tools/bake_warden2_entrance.ts). The key's own turn is told in `greatTurn` (degrees from across him); his fists go round with it.
+const E = (f: number, l: number, u: number): V3 => [f, l, u];
+const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
+
+/** His fists on the bow, the key in its lock, for what the keys say of the rest of him. */
+function onKey(q: Mv, light: number): Mv {
+  const k = atKey(q.greatTurn ?? 0, {}, light);
+  return { ...q, great: 1, greatBig: KEY_BIG, greatWay: k.greatWay as V3, greatY: k.greatY, keyAt: k.keyAt, greatHot: k.greatHot as number, handL: k.handL as V3, handLWay: k.handLWay, handR: k.handR, handRWay: k.handRWay, two: 0, lamps: k.lamps };
+}
+const AT_KEY: Mv = { ...SWING_BASE, grip: E(-14, -50, 74.4), th: 270, az: 0, gripR: 5 };
+
+/** AT HIS WORK, his back to the hall: he leans his weight on it, it gives nothing, he lets off, and again. Goes round. */
+export const WORK_N = 20;
+const B: Partial<Mv> = { hip: E(-17, 0, -14), lean: 46, hipLean: 20, twist: 0, roll: 0, hipTwist: 0, hipRoll: 0, headUp: -20, headTurn: 0, headTilt: 0, footL: E(-4, 25, 7), footR: E(-16, -24, 7), shL: E(6, 0, 2), shR: E(6, 0, 2), elbowL: E(-0.3, 1, 0.1), elbowR: E(-0.3, -1, 0.1), heat: 0.35, greatTurn: -6 };
+const workRaw0 = keyed([
+  [0, B, 'lin'],
+  [6, { hip: E(-16.5, -1, -17), lean: 49, twist: -5, roll: 2, headUp: -22, greatTurn: -10, shL: E(7, 0, 4), shR: E(7, 0, 4), breath: 1.6, heat: 0.5 }, 'io'],
+  [10, { hip: E(-16.5, -1, -16.5), twist: -6, greatTurn: -11, breath: 1.8 }, 'lin'],
+  [14, { hip: E(-17, 0, -13), lean: 45, twist: 1, roll: 0, headUp: -18, greatTurn: -5, shL: E(6, 0, 1), shR: E(6, 0, 1), breath: 0, heat: 0.35 }, 'io'],
+  [20, B, 'io'],
+], AT_KEY);
+const workRaw = (f: number): Mv => { const q = workRaw0(f); const s = f > 5 && f < 11 ? (Math.round(f) % 2 ? 0.5 : -0.5) : 0; return onKey({ ...q, hip: [q.hip[0], q.hip[1] + s, q.hip[2]] }, 1.5); };
+
+/** THE TURN, 24 pictures a second: he sets himself; it does not want to go (his shoulders take it, his back rises, a foot slides); on the
+ *  40th it gives, all at once, and he goes round with it and hangs on it. */
+export const TURN_N = 52;
+export const TURN_GIVES = 40;
+const T0: Partial<Mv> = { hip: E(-9, 0, -20), lean: 40, hipLean: 17, twist: 6, hipTwist: 2, roll: -2, headUp: 0, headTurn: 0, headTilt: 0, jaw: 0, grip: E(-34, -52, 74.4), keySwing: E(-1.3, 0.9, 0.3), footL: E(16, 27, 7), footR: E(-28, -22, 9), outL: 20, outR: -30, toeR: 22, shL: E(7, 0, 1), shR: E(7, 0, 1), elbowL: E(-0.2, 1, 0.2), elbowR: E(-0.5, -1, 0.1), heat: 0.5, greatTurn: 8 };
+const turnRaw0 = keyed([
+  [0, T0, 'lin'],
+  // (his weight down into his legs)
+  [6, { hip: E(-10, 1, -25), lean: 45, headUp: -8, greatTurn: 7, breath: 1.5, shL: E(8, 0, 5), shR: E(8, 0, 5) }, 'io'],
+  // (and against it: his back comes up, his head goes down between his shoulders; the key a hair)
+  [16, { hip: E(-7, 2, -15), lean: 38, hipLean: 13, twist: -4, hipTwist: -4, roll: 3, headUp: -4, jaw: 0.5, greatTurn: 3, footR: E(-32, -22, 9), toeR: 26, shL: E(9, -1, 8), shR: E(9, 1, 8), heat: 0.7, breath: 2.4 }, 'io'],
+  // (his foot slides; he gets under it again)
+  [21, { hip: E(-9, 2, -20), lean: 42, footR: E(-37, -23, 9), toeR: 30, greatTurn: 2, jaw: 0.3, headUp: -10 }, 'out'],
+  [34, { hip: E(-4, 3, -9), lean: 33, hipLean: 9, twist: -11, hipTwist: -8, roll: 6, headUp: 9, jaw: 1, greatTurn: -7, shL: E(10, -2, 9), shR: E(10, 2, 9), heat: 0.95, breath: 3 }, 'io'],
+  [TURN_GIVES - 1, { hip: E(-4, 3, -8), twist: -13, greatTurn: -9, headUp: 11 }, 'lin'],
+  // (it gives)
+  [TURN_GIVES, { hip: E(-7, 4, -13), lean: 31, twist: -22, hipTwist: -13, roll: 3, greatTurn: -30, headUp: 8, elbowR: E(-0.3, -1, -0.3) }, 'lin'],
+  [TURN_GIVES + 1, { hip: E(-11, 6, -18), lean: 32, twist: -31, hipTwist: -17, roll: 1, greatTurn: -52, headUp: 2, shL: E(7, 0, 0), shR: E(8, 0, -1), keySwing: E(-1.1, 1.3, 0.3), elbowR: E(-0.3, -1, -0.8), swing: E(-0.4, 0.5, 0) }, 'lin'],
+  [TURN_GIVES + 4, { hip: E(-12, 6, -20), lean: 34, twist: -33, greatTurn: -56, headUp: 0, jaw: 0.6 }, 'out'],
+  [TURN_N - 1, { hip: E(-12, 6, -18), lean: 33, twist: -32, greatTurn: -55, headUp: 4, jaw: 0.3, breath: 0.6, swing: E(0, 0, 0) }, 'io'],
+], AT_KEY);
+const turnRaw = (f: number): Mv => {
+  const q = turnRaw0(f);
+  const strain = f > 9 && f < TURN_GIVES ? clamp01((f - 9) / 20) : 0;
+  const j = strain * (Math.round(f) % 2 ? 0.8 : -0.8);
+  const light = f < TURN_GIVES ? 0.8 + 0.55 * clamp01(f / 36) + 0.12 * Math.sin(f * 1.7) : 1.9 - 0.5 * clamp01((f - TURN_GIVES) / 10);
+  return onKey({ ...q, hip: [q.hip[0], q.hip[1] + j, q.hip[2] + j * 0.4], greatTurn: (q.greatTurn ?? 0) + j * 0.6 }, light);
+};
+
+/** HE STANDS OVER THE HERO, 30 pictures a second: the key swung up out of the dark into his raised fist (0 to 9); held, breathing (10 to 21, gone
+ *  round, slower); then put back on its ring the way he takes it off for his call (his `summon`), and he stands as his fight has him. */
+export const RISE_N = 52;
+export const RISE_HELD: readonly [number, number] = [10, 22];
+const R = KEY_POSES.risen.pose;
+const callAt = moveOf('summon');
+const UP: Partial<Mv> = { ...SWING_BASE, hip: R.hip as V3, lean: 2, hipLean: 0, twist: -4, hipTwist: 0, roll: 0, hipRoll: 0, headUp: -8, headTurn: 0, headTilt: 0, jaw: 0.35, great: 1, greatBig: KEY_BIG, greatHot: 0.45, handL: R.handL as V3, greatWay: R.greatWay as V3, elbowL: R.elbowL as V3, shL: R.shL as V3, footL: R.footL as V3, footR: R.footR as V3, heat: 0.95, breath: 0.6 };
+const riseRaw0 = keyed([
+  [0, { ...UP, hip: E(-1, -2, -9), lean: 14, hipLean: 4, twist: 14, headUp: -14, handL: E(20, 50, 66), greatWay: E(0.5, 0.35, 0.85), shL: E(3, 0, 0), jaw: 0, heat: 0.5 }, 'lin'],
+  [6, { ...UP, hip: E(1, 1, 5), lean: -3, twist: -8, headUp: -5, handL: E(17, 60, 97), jaw: 0.6 }, 'out'],
+  [10, UP, 'io'],
+  [16, { breath: 2.4, headUp: -7, handL: E(18, 60, 94) }, 'io'],
+  [22, UP, 'io'],
+], SWING_BASE);
+/** (from there into his call's own twentieth picture, the key at its highest, its length turned from the eye as it goes; and that call backward) */
+const RISE_TURNS = 28;
+const lerpMv = (a: Mv, b: Mv, k: number): Mv => keyed([[0, a, 'lin'], [1, b, 'lin']], a)(k);
+const riseRaw = (f: number): Mv => {
+  if (f <= RISE_HELD[1]) return riseRaw0(f);
+  if (f <= RISE_TURNS) { const k = (f - RISE_HELD[1]) / (RISE_TURNS - RISE_HELD[1]); return { ...lerpMv(UP as Mv, callAt.raw(20), k * k * (3 - 2 * k)), greatY: undefined, greatBig: KEY_BIG + (1 - KEY_BIG) * k }; }
+  const q = callAt.raw(20 - (20 * (f - RISE_TURNS)) / (RISE_N - 1 - RISE_TURNS));
+  return { ...q, greatBig: 1 };
+};
+
+export const KEY_MOVES: readonly WdMove[] = [
+  made('work', WORK_N, 10, workRaw, true, 0),
+  made('turn', TURN_N, 24, turnRaw, false, 0),
+  // (after it, from behind: hung on the turned key)
+  made('done', 1, 24, () => onKey({ ...AT_KEY, ...B, hip: E(-19, 4, -15), lean: 42, twist: -22, hipTwist: -12, headUp: -16, greatTurn: -45, elbowR: E(-0.3, -1, -0.6) } as Mv, 1.7), false, 0),
+  made('rise', RISE_N, 30, riseRaw, false, 0),
+];

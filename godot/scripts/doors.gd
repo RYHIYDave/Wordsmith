@@ -143,8 +143,17 @@ func _process(dt: float) -> void:
 				_say("A gate bars the way. Its lever is near.", OMEN)
 		# (the boss's gate: down behind him once he is well inside with the boss alive; up once the boss is dead)
 		if kind == "bossgate":
-			if int(d["want"]) == 1 and alive and hero.alive and _well_inside(d, hero.world):
-				_drop(d)
+			# (BOSS INTROS, boss_cine.gd `gate_at`: a scene whose own the gate's fall is: it stays up till the scene is so far, or is over
+			# or cut short; the hero, held in it, cannot go back out)
+			if d.has("late"):
+				if BossCine.gate_now(boss):
+					d.erase("late")
+					_drop(d)
+			elif int(d["want"]) == 1 and alive and hero.alive and _well_inside(d, hero.world):
+				if BossCine.gate_waits(boss) and _partner(boss) == null:
+					d["late"] = true
+				else:
+					_drop(d)
 				_intro(boss)
 				# (THE BOSS FOUGHT AGAIN, main.gd BOSS_RETRY: the fight begun; where he would wake, just outside the gate)
 				if main != null:

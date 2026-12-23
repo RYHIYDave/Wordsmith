@@ -60,9 +60,9 @@ function mix(a: Mv, b: Mv, k: number): Mv {
   }
   return o as unknown as Mv;
 }
-type Key = readonly [number, Partial<Mv>, Ease];
+export type Key = readonly [number, Partial<Mv>, Ease];
 /** A move by its keys (frames), each whole: what one does not say is as the last had it. */
-function keyed(keys: readonly Key[], base: Mv): (f: number) => Mv {
+export function keyed(keys: readonly Key[], base: Mv): (f: number) => Mv {
   const whole: [number, Mv, Ease][] = [];
   let last = base;
   for (const [f, p, e] of keys) { last = { ...last, ...p }; whole.push([f, last, e]); }
@@ -240,7 +240,7 @@ const swingKeys: Key[] = [
   [36, { hip: E(0, 0, -4), lean: 18, hipLean: 6, twist: -2, roll: -3, grip: E(25, -50, 72), th: -78, az: -3, two: 0, handL: E(25, 13, 69), elbowL: E(-0.75, 1, -0.25), keySwing: E(0.2, 0.05, 0), footR: E(-7, -16, 7), toeR: 0, outR: -30, footL: E(14, 18, 12), toeL: 0, outL: 24, heat: 0.32 }, 'io'],
   [40, { ...STAND, th: -90, hipLean: STAND.lean * 0.3, hipTwist: STAND.twist * 0.35, hipRoll: STAND.roll * 0.3 }, 'io'],
 ];
-const SWING_BASE: Mv = { ...STAND, hipLean: STAND.lean * 0.3, hipTwist: STAND.twist * 0.35, hipRoll: STAND.roll * 0.3 };
+export const SWING_BASE: Mv = { ...STAND, hipLean: STAND.lean * 0.3, hipTwist: STAND.twist * 0.35, hipRoll: STAND.roll * 0.3 };
 const swingRaw0 = keyed(swingKeys, SWING_BASE);
 const swingRaw = (f: number): Mv => {
   const q = swingRaw0(f);
@@ -610,7 +610,7 @@ function dieShow(f: number): Partial<WdPose> {
 /** The body alone, every effect off (the attack standard's bare film). */
 export const WD_BARE = { on: false };
 
-function made(name: string, n: number, fps: number, raw: (f: number) => Mv, loop: boolean, ground: number, show?: (q: Mv, f: number) => Partial<WdPose>, hit?: number): WdMove {
+export function made(name: string, n: number, fps: number, raw: (f: number) => Mv, loop: boolean, ground: number, show?: (q: Mv, f: number) => Partial<WdPose>, hit?: number): WdMove {
   let hang: ((t: number) => Partial<Mv>) | null = null;
   const long = (loop ? n : n - 1) / fps;
   return {

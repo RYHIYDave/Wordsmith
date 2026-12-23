@@ -111,7 +111,12 @@ static func cells(m, lift: float, woke: bool) -> int:
 		_cells = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else {}
 	var n := 0
 	var first := 1e9
-	for c in _cells.get(str(preload("res://scripts/new_floor.gd").pick.get("floor1", "floor1v4")), []):
+	var here := str(preload("res://scripts/new_floor.gd").pick.get("floor1", "floor1v4"))
+	var all: Array = _cells.get(here, []).duplicate()
+	# (the cells his entrance has added to his hall)
+	if m.mgr.stands.has_meta("warden_hall"):
+		all.append_array(_cells["hall"][here]["doors"].filter(func(q): return int(q[3]) == 0))
+	for c in all:
 		var at := Vector2(c[0], c[1])
 		var w: Vector2 = Iso.to_world(at)
 		var far: float = w.distance_to(m.world)
@@ -205,6 +210,12 @@ static func shown(m) -> Dictionary:
 ## HIS PICTURES HELD, ONE GREAT MOVE AT A TIME (about 7 to 10 MB each from one side; the old one held 30 MB always): as a move begins, or he
 ## turns in it, those of every other move and of every other side of this one are let go of at once (baked_figure.gd _trim), not 4 s after.
 static func tidy(m) -> void:
+	# (his hall as his entrance has it, laid too where the entrance does not play: fought again)
+	if not m.has_meta("hall_seen") and m.mgr.stands != null:
+		m.set_meta("hall_seen", true)
+		var C = load("res://scripts/boss_cines/warden.gd")
+		if C.plays and not C.ENTRANCE["not_in"].has(preload("res://scripts/new_floor.gd").pick.get("floor1", "")):
+			load("res://scripts/act1/warden2_hall.gd").lay(m.mgr)
 	var a = m.art
 	if not a.lazy or not m._list in ["swing", "lockdown", "summon", "attack", "die"]:
 		return

@@ -64,6 +64,7 @@ const TOWARD := 0.9
 ##   `meet`    a boss with no gate: his fight begins as the hero comes within so many tiles of him, no sooner (doors.gd)
 ##   `walk`    {to, until}: till then the hero walks to where the file's function `to`(this entrance) says, instead of being held where he is
 ##   `cam`     the file's function (this entrance, the screen's size) -> {at, zoom}: the camera is the scene's own, SAFE FRAMING its business
+##   `gate_at` the second at which his gate falls behind the hero (doors.gd), for a scene whose own that blow is; without it, as it begins
 ##   `open`    [[from, to]]: seconds in which his picture may reach past the bars (coming down out of the sky); `flips`: how often the hero
 ##             goes in or out of the picture by the scene's own cuts (both for the check)
 ## TALLER THAN THE BAND (`tall`): where one of his pictures alone is taller than the band, "top" (as it is unless said) keeps his
@@ -308,6 +309,18 @@ static func wait(boss, h, mn) -> void:
 	boss.cine = c
 	boss.mgr.add_child(c)
 	_on = c
+
+
+## (doors.gd, `gate_at`) Whether his gate waits for his scene, as his fight begins; and whether its moment has come: so far into the scene, or
+## the scene over, cut short or not there.
+static func gate_waits(boss) -> bool:
+	return takes(boss) and spec_of(str(boss.kind)).has("gate_at")
+
+
+static func gate_now(boss) -> bool:
+	if _on == null or not is_instance_valid(_on) or boss == null or _on.m != boss or _on._out or not _on.spec.has("gate_at"):
+		return true
+	return _on.t >= float(_on.spec["gate_at"])
 
 
 ## His entrance begun as his fight begins (doors.gd _intro); how long till the fight begins, for his wait (doors.gd intro_t).

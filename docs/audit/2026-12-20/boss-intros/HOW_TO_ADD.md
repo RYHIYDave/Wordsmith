@@ -51,6 +51,8 @@ is gone: on the stage a mark is handed over with `c.hand(...)` (below).
    - **`line_at`:** `"beside"` tries his line beside him before over him (for a boss whose line would lie across his own picture).
    - **Light:** `light`, a hole cut in the dark round him, plus a pool under him in gold or pink (`pool_from`, `pool_in`).
    - **`long`:** seconds until the fight begins.
+   - **`gate_at`:** the second of the scene at which his gate falls behind the hero, for a scene whose own that blow is (the Warden's
+     last door). Without it the gate falls as the scene begins, as ever; cut short, the gate falls at once.
    - **`wait`:** `{"at": fn, "clip": list, "out": s, "min_lead": s}`: with the switch on, he waits from the moment his floor is laid at a place
      his file's static `fn(boss)` works out from his ground's own pieces (`{"at": point, "face": way}`, or `{}` to wait as today),
      his list `clip` going round; the entrance goes on from it when his fight begins (its beats wait for his work to come round to

@@ -20,8 +20,10 @@ const png = (w: number, h: number, d: Uint8ClampedArray): Buffer => {
 };
 const only = process.argv.slice(3);
 const told: Record<string, unknown> = {};
+// (WD_YAW: the same, turned so)
+const YAW = process.env.WD_YAW === undefined ? null : Number(process.env.WD_YAW);
 for (const [name, K] of Object.entries(KEY_POSES)) {
-  const d = sculptWarden(K.pose, K.yaw);
+  const d = sculptWarden(K.pose, YAW ?? K.yaw);
   const off = ([1, -1] as const).map((s) => Math.hypot(...d.joints.arm[s].fist.map((v, i) => v - d.joints.arm[s].want[i])).toFixed(1));
   const p = (v: readonly number[]): number[] => d.at(v as [number, number, number]).map((n) => Math.round(n));
   told[name] = { w: WD_CANVAS.w, h: WD_CANVAS.h, ax: WD_CANVAS.ax, ay: WD_CANVAS.ay, lock: p(LOCK), eyes: d.eyes.map((e) => p(e)), rune: p(d.rune), head: p(d.joints.head.at([10, 0, 104])), chest: p(d.joints.chest.at([10, 0, 74])), great: p(d.great) };

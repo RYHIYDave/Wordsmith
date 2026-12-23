@@ -48,7 +48,9 @@ func run(main, hero, dir: String) -> void:
 	cam = Camera2D.new()
 	M.look.add_child(cam)
 	cam.make_current()
-	if OS.get_environment("WS_W2_HALL") == "1":
+	if OS.get_environment("WS_W2_N2") == "1":
+		await _n2(dir, OS.get_environment("WS_W2_POSES"))
+	elif OS.get_environment("WS_W2_HALL") == "1":
 		await _hall(dir)
 	else:
 		await _stills(dir, OS.get_environment("WS_W2_POSES"))
@@ -257,6 +259,30 @@ func _stills(dir: String, from: String) -> void:
 	await _wait(1.9)
 	await _shot(dir + "/still5.png")
 	print("WARDEN2POSES ", doors.size(), " cell doors in his hall")
+
+
+## (`WS_W2_N2=1`, laying floor1v4_n2) WHY THE SCENE DOES NOT PLAY THERE: the hero's gate is by the far corner, so with the lock anywhere else he
+## comes to the hero up the screen, his back to us.
+func _n2(dir: String, from: String) -> void:
+	var H = load("res://scripts/act1/warden2_hall.gd")
+	var plan: Dictionary = H.plan()
+	told = JSON.parse_string(FileAccess.get_file_as_string(from + "/poses.json"))
+	o = Vector2(plan["room"][0], plan["room"][1])
+	M._hud.visible = false
+	if M._mini != null:
+		M._mini.visible = false
+	M.get_tree().process_frame.connect(_light_all)
+	h.world = Vector2(plan["gate"][0], plan["gate"][1]) + Vector2(0.0, 3.4)
+	h.face = Vector2(0.4, 1.0).normalized()
+	h._place()
+	_him(from, "risen", h.world + Vector2(1.1, 2.7))
+	H.wash(him, him.position + Vector2(-30, -20), 150.0, Color("#ff4f8a"), 0.8)
+	spots = [[him.position + Vector2(0, -60), 95.0, 1.0], [h.position + Vector2(0, -20), 60.0, 0.8]]
+	_bars(true)
+	cam.zoom = Vector2.ONE * 1.5
+	cam.position = him.position.lerp(h.position, 0.4) + Vector2(0, -50)
+	await _wait(0.6)
+	await _shot(dir + "/n2.png")
 
 
 func _hall(dir: String) -> void:
