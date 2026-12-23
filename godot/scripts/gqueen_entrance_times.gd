@@ -23,4 +23,4 @@ const LONG := 10.0000
 ## where he stands before her glass, tiles: out from it
 const OUT := 1.0500
 ## and along it
-const ALONG := 1.2700
+const ALONG := 1.1200

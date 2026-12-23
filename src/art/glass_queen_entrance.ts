@@ -8,11 +8,12 @@
 //   WALL    "on the wall": her face to us
 //   ROUND   her hand off him, round him, to the glass
 //   FACE    her face through it; her hands on the frame; the whole of her drawn out after them
-//   GREAT   out: high over the hero, turned to him, one hand still on the frame, the other at her hair: her comb is drawn out of it
+//   GREAT   out: high over the hero, turned to him, her face to us, one hand still on the frame, the other raised over her, open
 //   CRACK   she comes down on the floor, the comb brought down with her: every glass in the hall
 //   LONG    her fight's own stand
 import type { Px } from '../engine/px';
 import { hash } from './kit';
+import type { Ramp } from './kit';
 import { TILE3, momentOf, paintBits, skeletonAt } from './new_mobs3';
 import type { Bit, Mob } from './new_mobs3';
 import { QN_GLASS, QN_MIRROR, QUEEN_BODY, QUEEN_REST, queenPainter, queenStand } from './queen';
@@ -42,12 +43,12 @@ export const LONG = 10.0;
 /** Where she stands as the fight begins: a tile before her glass. */
 export const SPOT = TILE3;
 /** Where he stands before it, tiles: out from it, and along it (up the screen). */
-export const HIM = { out: 1.05, along: 1.27 } as const;
+export const HIM = { out: 1.05, along: 1.12 } as const;
 /** His image's place. */
 export const IMAGE: V3 = [-HIM.out * TILE3, HIM.along * TILE3, 0];
 /** Hers behind it, and his near shoulder. */
-const BEHIND: V3 = [IMAGE[0] - 14.1, IMAGE[1] + 5.5, 0];
-const SHOULDER_AT: V3 = [BEHIND[0] + 18, BEHIND[1] - 13, 49];
+const BEHIND: V3 = [IMAGE[0] - 15.9, IMAGE[1] + 3.2, 0];
+const SHOULDER_AT: V3 = [BEHIND[0] + 18.5, BEHIND[1] - 11, 49];
 /** The frame's two posts, where her hands take them. */
 const POST_FAR: V3 = [2.2, 32.4, 94];
 const POST_NEAR: V3 = [2.2, -32.4, 90];
@@ -70,19 +71,19 @@ const KEYS: [number, P][] = (() => {
   const him: P = { ...at, faceTurn: 4, faceUp: -26, faceTilt: 10 };
   const us: P = { ...at, faceTurn: -46, faceUp: -3, faceTilt: 7 };
   const low = (x: number, y: number, yaw: number): P => hands(own(x, y, yaw, 7, 9, 44), own(x, y, yaw, 6, -10, 42), -10, 10);
-  const great: P = { px: 10, py: 1.5, pz: 37, yaw: 6, twist: -10, pitch: -4, bend: -7, faceTurn: 2, faceUp: -20, faceTilt: 3, ...hands([2.4, 32.4, 104], [3, -3, 116], 30, 76) };
+  const great: P = { px: 10, py: 1.5, pz: 37, yaw: 6, twist: -10, pitch: -4, bend: -7, faceTurn: -36, faceUp: 24, faceTilt: 4, ...hands([2.4, 32.4, 104], [3, -3, 116], 30, 76) };
   return [
     [LINE, him],
     [WALL - 0.03, { ...him, pz: 5.6 }],
     [WALL + 0.36, us],
     [ROUND - 0.05, { ...us, pz: 5.4 }],
-    [ROUND + 0.4, { px: bx + 10, py: 31, pz: 6, yaw: -46, pitch: 4, bend: 2, faceTurn: -40, faceUp: 0, faceTilt: 2, ...low(bx + 10, 31, -46) }],
+    [ROUND + 0.4, { px: bx + 14, py: 25, pz: 6, yaw: -46, pitch: 4, bend: 2, faceTurn: -40, faceUp: 0, faceTilt: 2, ...low(bx + 14, 25, -46) }],
     [FACE - 0.18, { px: -19, py: 2, pz: 12, yaw: -6, pitch: 10, bend: 8, faceTurn: -34, faceUp: 0, faceTilt: 3, ...hands([-5, 24, 78], [-5, -24, 70], 20, 20) }],
     [FACE + 0.16, { px: -8, py: 0, pz: 20, yaw: -8, pitch: 15, bend: 14, faceTurn: -34, faceUp: 2, faceTilt: 5, ...hands([2.2, 32.4, 86], [2.2, -32.4, 85], 40, 50) }],
     [FACE + 0.6, { px: 0, py: 1, pz: 29, yaw: -8, pitch: 14, bend: 14, faceTurn: -30, faceUp: 2, faceTilt: 5, ...hands(POST_FAR, POST_NEAR, 46, 56) }],
     [GREAT - 0.36, { px: 6, py: 2, pz: 32, yaw: 2, twist: -4, pitch: 5, bend: 4, faceTurn: -8, faceUp: -6, faceTilt: 4, ...hands([2.4, 32.4, 100], [13, -16, 92], 34, 40) }],
     [GREAT + 0.1, great],
-    [CRACK - 0.2, { ...great, px: 10.5, pz: 38.5, faceUp: -22, ...hands([2.4, 32.4, 105], [4, -15, 126], 30, 60) }],
+    [CRACK - 0.2, { ...great, px: 10.5, pz: 38.5, faceUp: 22, ...hands([2.4, 32.4, 105], [4, -15, 126], 30, 60) }],
     [CRACK - 0.07, { ...great, px: 22, pz: 30, pitch: 2, bend: 0, ...hands([9, 24, 96], [22, -14, 108], 30, 60) }],
     [CRACK, { px: 31, py: 0, pz: -5, yaw: 12, twist: 12, pitch: 11, bend: 12, faceTurn: 10, faceUp: -8, faceTilt: 2, ...hands([16, 21, 42], [55, -9, 40], -30, 10) }],
     [CRACK + 0.14, { px: 32, py: 0, pz: -6, yaw: 12, twist: 14, pitch: 12, bend: 13, faceTurn: 10, faceUp: -6, faceTilt: 2, ...hands([14, 21, 40], [54, -11, 35], -30, 10) }],
@@ -153,7 +154,7 @@ function worn(b: Bit, t: number): Bit {
   });
   return { ...b, shape: { ...sh, rings } };
 }
-const LINED = ['#2a2638', '#443e5c', '#6c6590', '#9c95bc', '#c8c1e0'];
+const LINED = ['#14131f', '#201f31', '#323149', '#4a4a68', '#666889'];
 /** HER MANTLE THROWN OPEN behind her as she steps: a wing of it to each side, the nearer the longer, its pale lining to us, its ends still in the air. */
 function wings(bits: Bit[], t: number, s: Skeleton): void {
   const k = flung(t);
@@ -175,7 +176,7 @@ function wings(bits: Bit[], t: number, s: Skeleton): void {
       const foot = 1.2 + 21 * u ** 2.2 + up * 0.9 * u + 1.7 * Math.sin(u * 15 + t * 5);
       if (z > top || z < foot) return null;
       const d = Math.min(top - z, z - foot, (1 - u) * wide);
-      if (d < 1.2) return '#f0f0f8';
+      if (d < 1.2) return '#a9a9c4';
       if (d < 3.6) return d < 2.2 ? '#66488e' : '#47306a';
       // (its folds run from her shoulder out to its hem)
       const ang = Math.atan2(zs + 6 - z, u * wide + 3);
@@ -187,10 +188,28 @@ function wings(bits: Bit[], t: number, s: Skeleton): void {
   }
 }
 
+/** HER RAISED HAND OPEN, its long fingers spread as far as they go, its palm to us. */
+function spread(bits: Bit[], s: Skeleton, k: number): Bit[] {
+  const out = bits.filter((b) => b.piece !== 'fingerR');
+  const n = (v: V3): V3 => mul(v, 1 / Math.hypot(v[0], v[1], v[2]));
+  const fore = n(add(s.handR, mul(s.elbowR, -1)));
+  const eye: V3 = [0.61, -0.61, 0.5];
+  const side = n([fore[1] * eye[2] - fore[2] * eye[1], fore[2] * eye[0] - fore[0] * eye[2], fore[0] * eye[1] - fore[1] * eye[0]]);
+  for (const [deg, long] of [[-62, 4.6], [-26, 6.8], [-6, 7.6], [15, 7.2], [38, 6]] as const) {
+    const a = (deg * k * Math.PI) / 180;
+    const way = add(mul(fore, Math.cos(a)), mul(side, Math.sin(a)));
+    const base = add(s.handR, mul(way, 1.2));
+    const mid = add(base, mul(way, long * 0.55));
+    out.push({ part: 'handR', piece: 'fingerR', shape: { k: 'rod', a: base, b: mid, ra: 0.75, rb: 0.62, ramp: SKIN } });
+    out.push({ part: 'handR', piece: 'fingerR', shape: { k: 'rod', a: mid, b: add(mid, add(mul(way, long * 0.45), mul(eye, 0.7))), ra: 0.62, rb: 0.3, ramp: SKIN } });
+  }
+  return out;
+}
+
 const rgb = (c: string): [number, number, number] => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
 /** Her skin, tone by tone, as her fight has it and as the light on her has it here. */
-const SKIN = ['#5a5060', '#867a88', '#ada2ae', '#cec4cc', '#e6dee2'];
-const FAIR = ['#a8929e', '#d8c6cc', '#f4e8ea', '#fff8f6', '#ffffff'];
+const SKIN: Ramp = ['#5a5060', '#867a88', '#ada2ae', '#cec4cc', '#e6dee2'];
+const FAIR = ['#b094a4', '#d2b8c4', '#f0e0e4', '#fff8f6', '#ffffff'];
 const PALE = new Map(SKIN.map((c, i) => [rgb(c).join(), rgb(FAIR[i])]));
 /** (the last frames give her her own colours back) */
 const fair = (t: number): number => 1 - sm(CRACK + 0.3, LONG - 0.1, t);
@@ -214,12 +233,16 @@ export function framePainted(t: number): Frame {
   const line: [number, number][] = [];
   const paint = (layer: Layer): Px => {
     const st: Stage = stage('front', can.ax, can.ay, can);
-    let bits = queenPainter({}).bits(st, m);
-    // (her comb: out of her hair at GREAT, and in her hand from there)
-    if (t < GREAT + 0.08) bits = bits.filter((b) => !/^comb/.test(b.piece));
+    // (her right hand open, no comb in it, till she comes down with it)
+    const open = t < CRACK - 1e-6;
+    let bits = queenPainter(open ? { dropped: () => ({ at: [0, 0, 0], deg: 0, fall: 1 }) } : {}).bits(st, m);
+    if (open) bits = bits.filter((b) => !/^comb/.test(b.piece));
     bits = bits.map((b) => worn(b, t));
     wings(bits, t, m.s);
+    if (open && t > GREAT - 0.1) bits = spread(bits, m.s, sm(GREAT - 0.1, GREAT + 0.2, t));
     const made: Sheet[] = [];
+    // (the light is on her face and her hands, not on her throat: her parts in the order they are made)
+    const names = [...new Set(bits.filter((b) => !['dot', 'mote', 'glow', 'teeth'].includes(b.shape.k)).map((b) => b.part))];
     const make = st.part;
     st.part = (w) => {
       const s = make(w);
@@ -230,7 +253,8 @@ export function framePainted(t: number): Frame {
     const [r0, r1, r2] = st.back;
     const wet: [number, number, number][] = [];
     const f = fair(t);
-    for (const s of made) {
+    for (const [n, s] of made.entries()) {
+      const lit = ['head', 'handL', 'handR'].includes(names[n]);
       for (let y = 0; y < can.h; y++) for (let x = 0; x < can.w; x++) {
         if (!s.has(x, y)) continue;
         const v: V3 = [x + 0.5 - can.ax, y + 0.5 - can.ay, s.nearAt(x, y)];
@@ -243,7 +267,7 @@ export function framePainted(t: number): Frame {
           continue;
         }
         const i = (y * can.w + x) * 4;
-        const pale = f > 0 ? PALE.get(`${s.d[i]},${s.d[i + 1]},${s.d[i + 2]}`) : undefined;
+        const pale = f > 0 && lit ? PALE.get(`${s.d[i]},${s.d[i + 1]},${s.d[i + 2]}`) : undefined;
         if (pale) for (let c = 0; c < 3; c++) s.d[i + c] = Math.round(s.d[i + c] + (pale[c] - s.d[i + c]) * f);
         // (still wet with the glass's light where she has only just come out of it)
         if (layer === 'out' && t < GREAT && p[0] < 9) wet.push([x, y, p[0]]);
@@ -270,7 +294,7 @@ export function burstPainted(t: number): Px {
   const out = 1 - (1 - cl01((t - BURST) / 0.24)) ** 3;
   const fall = Math.max(0, t - CRACK);
   // (no two alike, none of them low: over the arch and out from its sides)
-  const S: [number, number, number][] = [[-104, 62, 2.6], [-84, 40, 2], [-66, 86, 3.4], [-43, 44, 2.5], [-24, 46, 3], [-6, 24, 2.1], [15, 48, 3.3], [35, 38, 2.4], [55, 76, 3.3], [77, 44, 2.1], [98, 66, 2.7]];
+  const S: [number, number, number][] = [[-128, 52, 2.4], [-108, 78, 3.2], [-88, 50, 2.3], [-68, 92, 3.5], [-50, 60, 2.7], [-33, 40, 2.4], [56, 60, 2.6], [73, 84, 3.4], [90, 52, 2.3], [106, 80, 3.2], [126, 46, 2.3]];
   S.forEach(([deg, long, w], i) => {
     const a = (deg * Math.PI) / 180;
     const way: V3 = [0, Math.sin(a), Math.cos(a)];
@@ -284,7 +308,9 @@ export function burstPainted(t: number): Px {
       return 60;
     })() : 33;
     const c: V3 = [1, 0, 84];
-    const L = long * out;
+    // (none of them higher than the picture has room for, as the eye sees it)
+    const room = (152 - 84 - (way[2] + GRID * 0.5 * way[1]) * root) / Math.max(1e-3, way[2] + GRID * 0.5 * way[1]);
+    const L = (way[2] + GRID * 0.5 * way[1] > 0 ? Math.max(0, Math.min(long, room)) : long) * out;
     const seg = (r0: number, r1: number, w0: number, w1: number, drop: V3, part: string): void => {
       if (r1 - r0 < 0.5) return;
       bits.push({ part, piece: 'splinter', shape: { k: 'rod', a: add(add(c, mul(way, r0)), drop), b: add(add(c, mul(way, r1)), drop), ra: w0, rb: w1, ramp: QN_GLASS } });

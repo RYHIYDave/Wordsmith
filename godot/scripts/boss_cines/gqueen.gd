@@ -4,7 +4,7 @@
 ##   HE ALONE in it: his own image, turned as he turns, in his own light, on the hall's own floor. He believes in it; so do we.
 ##   SHE IS THERE, behind his image, her hand on its shoulder, as she speaks: "Looking-glass, Looking-glass". He looks round: nobody.
 ##   "On the wall": she looks from him to us. Then round him, to the inside of the glass, and THROUGH it, asking: her face, a hand on each side of
-##   the frame, the whole of her; the glass bursts out past its frame with her; high over him, one hand on it still, her comb drawn from her hair.
+##   the frame, the whole of her; the glass bursts out past its frame with her; high over him, one hand on it still, the other raised, open.
 ##   SHE COMES DOWN, on the silence after "all?": her glass, and every glass in the hall after it, down the row, white and then black with cracks. In
 ##   none of them is there a hero. Her name; her fight's own stand. He has given ground all the while: five tiles.
 ## IT TOUCHES NOBODY. The cracks close in the fight's first second: her hall's own glasses are under them, untouched.
@@ -148,9 +148,9 @@ static func cam(c, V: Vector2) -> Dictionary:
 	b = _e(T.ROUND + 0.2, T.FACE + 0.5, t)
 	at = at.lerp(sc.foot + Vector2(40, -72), b)
 	z = lerpf(z, 2.6, b)
-	b = _e(T.FACE + 0.7, T.GREAT + 0.1, t)
-	at = at.lerp(sc.foot + Vector2(62, -80), b)
-	z = lerpf(z, 2.1, b)
+	b = _e(T.BURST - 0.12, T.GREAT + 0.1, t)
+	at = at.lerp(sc.foot + Vector2(66, -69), b)
+	z = lerpf(z, 2.74, b)
 	z += 0.12 * _e(T.GREAT, T.CRACK - 0.1, t)
 	b = _e(T.CRACK + 0.04, T.CRACK + 0.5, t)
 	at = at.lerp(sc.foot + Vector2(372, 8), b)
@@ -260,6 +260,8 @@ class Scene extends Node:
 			for q in SAID:
 				if t - T.LINE >= float(q[0]):
 					m._said = q[1]
+			# (gone as she comes down)
+			m._said_t = minf(m._said_t, maxf(0.001, T.CRACK - 0.02 - t))
 			# (each piece of it beginning where the first did, beside her)
 			if m._say_kept.has("at") and not bool(m._say_kept["at"]["tail"]) and float(m._say_kept["at"]["x"]) > 0.0:
 				m._say_kept["at"]["x"] = 14.0 + (PF.width(m._said) + 10.0) / 2.0
@@ -310,7 +312,7 @@ class Scene extends Node:
 		if t >= T.CRACK + 0.04:
 			to = m.world + (glass + into * 6.0 - along * 1.5 - m.world).normalized() * 5.0
 		elif t >= T.FACE + 0.1:
-			to = him_at + (into * 1.75 - along * 0.35)
+			to = him_at + (into * 1.6 - along * 1.15)
 		_walking = to != Vector2.INF and h.world.distance_to(to) > 0.09 and t < T.LONG - 0.1
 		if _walking:
 			# (the game's own walk carries him, eyes off her; then he is shown as he goes: backward, his face to her)
@@ -338,7 +340,7 @@ class Scene extends Node:
 		mask.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
 		# (made once, in the order they lie in)
 		if not _made.has("back"):
-			for k in ["back", "lit", "dark", "under", "his_light", "him", "glow0", "glow1", "glow2", "glow3", "over", "rings", "cracked", "white"]:
+			for k in ["back", "lit", "dark", "under", "his_light", "glow0", "glow1", "glow2", "glow3", "him", "over", "rings", "cracked", "white"]:
 				var s := Sprite2D.new()
 				s.centered = false
 				if k == "his_light" or k.begins_with("glow"):
