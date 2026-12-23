@@ -5,7 +5,6 @@ import { World, box, clamp, hex, rnd, step, vn } from './oasis_trace';
 import type { RGB } from './oasis_trace';
 import { SANDY, SPICE, blaze, blend, brass, balcony, cage, cloth, goods, heap, house, hungCarpet, jar, lantern, lived, melon, onCarpet, palm, planks, pole, puff, rolled, set, spice, stall, string, ware, well } from './oasis_pieces';
 import type { Hole, House, Laid } from './oasis_pieces';
-import { djinn } from './djinn';
 
 const mul = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
 const FLAG = ['#c8ac94', '#b89a88', '#d4bca0', '#a88c84'].map(hex);
@@ -277,18 +276,6 @@ function square(name: string, cx: number, cy: number, lost: boolean, arena = fal
     G.burnt = [[X(11.4), Y(-7.8), 2.4], [X(3.6), Y(7.6), 1.7], [X(-3.6), Y(9), 2.2], [X(-11.4), Y(7), 2.2], [X(-8.8), Y(-8), 2.4], [cx, cy, 3.1]];
     G.spilt = [[X(5.2), Y(5.0), 1.0, 1, 0.8, 0.5], [X(-6.4), Y(3.6), 0.9, 0, -0.8, 0.5]];
     W.sky = 0.95;
-    if (arena) { W.ground = groundOf(G); return { W, name, walls, foes }; }
-    // WHAT HE FLINGS: a stall, whole, over the hero's head, and all that was on it
-    const at = (sx: number, sy: number, z: number): RGB => { const d = (sy + z * 39.2) / 16, e = sx / 32; return [(d + e) / 2, (d - e) / 2, z]; };
-    const f = at(-104, -128, 6.8); W.next(); blaze(W, f[0] + 0.7, f[1] + 0.2, f[2] + 0.1, 0.5, 31);
-    W.next().add([f[0] - 1.7, f[1] - 1.7, f[2] - 1.5, f[0] + 1.7, f[1] + 1.7, f[2] + 1.5], set(f[0], f[1], f[2], -0.35, -0.5, (a, b, c) => Math.min(box(a, b, c, 1.15, 0.5, 0.06), box(a, b, c + 0.36, 1.05, 0.42, 0.32), box(a - 1.05, b - 0.42, c - 0.75, 0.05, 0.05, 0.8), box(a + 1.05, b - 0.42, c - 0.5, 0.05, 0.05, 0.55), box(a - 1.05, b + 0.42, c - 0.9, 0.05, 0.05, 0.95))), (o, x, y) => { o.c = Math.floor((x - y) * 2.4 + 60) % 2 ? hex('#f0a028') : hex('#f4ecd8'); o.lift = 0.34; });
-    const g = at(-215, -165, 6.6);
-    cloth(W, { a: [g[0] - 0.4, g[1] - 1.1, g[2] + 0.5], b: [g[0] + 0.9, g[1] + 1.4, g[2] - 0.5], w: 2.2, sag: -0.35, seed: 31, dye: 1, to: 0, burn: 0.35 });
-    ([[-330, -90, 4.6, 0], [-372, -140, 5.4, 1], [-290, -58, 4.0, 2], [-150, -98, 5.0, 3], [-58, -168, 6.0, 4], [-345, -205, 6.0, 5]] as const).forEach(([sx, sy, z, k]) => { const q = at(sx, sy, z); if (k < 3) melon(W, q[0], q[1], q[2], 0.26, k + 2, k === 1); else ware(W, [1, 0, 3][k - 3], q[0], q[1], q[2], 0.42, k, 0.8 + k * 0.3); });
-    puff(W, ...at(-290, -105, 5.0), 0.55, 5, 3); puff(W, ...at(-238, -82, 4.6), 0.42, 0, 6);
-    for (const [x, y, z, r, k] of [[-11.0, -13.2, 4.6, 1.2, 21], [-5.6, -12.8, 4.6, 0.9, 22], [6.4, -13.4, 4.3, 1.3, 23], [11.2, -13.0, 3.7, 1.0, 24], [-15.2, -6.6, 4.4, 1.2, 25], [-15.4, 5.6, 3.9, 1.1, 26]]) blaze(W, X(x), Y(y), z, r, k);
-    djinn(W, cx, cy);
-    foes = FOES([['skeleton', -3.2, 1.4], ['skeleton', -4.4, 0.2], ['cultist', -4.8, 2.6], ['skeleton', -1.6, 4.6], ['scorpion', 0.8, 5.0], ['skeleton', -3.0, 4.0], ['archer', -6.4, 1.6], ['brute', -6.0, 4.6], ['skeleton', 1.6, 6.4], ['skeleton', 0.2, 7.4], ['archer', -1.6, 7.2], ['scorpion', -5.4, -3.4], ['skeleton', -4.6, -2.2], ['cultist', -7.6, 3.6], ['skeleton', 2.8, 8.6], ['skeleton', -7.4, -0.6], ['brute', 3.4, -6.4], ['skeleton', 1.8, -6.0], ['archer', 5.4, -7.0], ['skeleton', -0.6, -4.6]]);
   }
   W.ground = groundOf(G);
   return { W, name, walls, foes };
@@ -297,7 +284,6 @@ function square(name: string, cx: number, cy: number, lost: boolean, arena = fal
 export const PLACES: Record<string, () => Place> = {
   street, pool, bazaar,
   square: () => square('square', 0.6, -4.2, false),
-  djinn: () => square('djinn', 9.3, 1.5, true),
   arena: () => square('arena', 9.3, 1.5, true, true),
 };
 export { blend, step };
