@@ -29,6 +29,7 @@ import { paintWarriorUp } from './warrior_up';
 import type { SwordSkin, WuFrame, WuSide } from './warrior_up';
 import { WARRIOR_ANEW, calmed, paintWarriorAnew, stillPose } from './warrior_anew';
 import { WU_SIDES } from './warrior_up';
+import { WM_AROUND } from './warrior_moves_anew';
 import { WU_DRAW3, WU_DRAW_SHOD3, WU_FALL3, WU_LOOK3, WU_LOOK_SHOD3, WU_LURCH3, WU_REAR3, WU_REEL3, WU_RUN3, WU_SLAM3, WU_SLASH3, WU_STRIKE3, WU_THRUST3, WU_TOWN3, WU_TOWN_RUN3, WU_TOWN_SHOD3, WU_WHIRL3 } from './warrior_up_moves';
 
 const FPS = 30;
@@ -116,6 +117,7 @@ export function paintWu(m: Move3, t: number, view: WuSide, rim: string | null | 
 }
 function frameAt(m: Move3, t: number, view: WuSide, rim: string | null | undefined, sword?: SwordSkin, sabatons = false): WuFrame {
   const { q, s } = wuPosed(m, t);
+  const anew = WM_AROUND.get(m)?.(t);
   const prev = wuPosed(m, before(m, t, FRAME)).s;
   const past = wuPosed(m, before(m, t, 3 * FRAME)).s;
   let trail: (readonly [V3, V3])[] | undefined;
@@ -129,7 +131,7 @@ function frameAt(m: Move3, t: number, view: WuSide, rim: string | null | undefin
   // (THE WARRIOR'S UNIQUE GREAT SWORDS, art/sword_skins.ts: the sword in his hand)
   const steady = WARRIOR_ANEW.on ? stillPose(STILL, m, Math.max(0, Math.round((t - (m.motion.loop ?? 0)) * FPS)), m.motion.loop === undefined ? 0 : Math.round((spanOf(m).end - m.motion.loop) * FPS), (i) => wuPosed(m, (m.motion.loop ?? 0) + i * FRAME)) : undefined;
   // (THE WARRIOR PAINTED ANEW, art/warrior_anew.ts: the same frame by the new painter; its switch is off)
-  return (WARRIOR_ANEW.on ? paintWarriorAnew : paintWarriorUp)(s, q, view, m.build, { prev, past, steady, trail, smear: smeared ? 1 : 0, wind: windOf(m, t), ...(sword ? { sword } : {}), ...(sabatons ? { sabatons } : {}) }, rim === undefined ? undefined : rim);
+  return (WARRIOR_ANEW.on ? paintWarriorAnew : paintWarriorUp)(s, q, view, m.build, { prev, past, steady, trail, smear: smeared ? 1 : 0, wind: windOf(m, t), ...anew, ...(sword ? { sword } : {}), ...(sabatons ? { sabatons } : {}) }, rim === undefined ? undefined : rim);
 }
 
 /** A frame of a move as the game holds it: cut down to him, with his lights, his pool of light and where his scarf's ends are fixed. */

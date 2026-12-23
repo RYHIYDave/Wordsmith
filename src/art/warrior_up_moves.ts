@@ -366,7 +366,7 @@ export const WU_THRUST3: Move3 = { ...THRUST3, rest: WU_REST, motion: thrustBig(
  * 60 a second. His sword hand is measured from his shoulder at every key (one measure for all), so that it too goes on one
  * curve and its reach goes smoothly from key to key.
  */
-function smoothKeys(keys: readonly Key3[], rest: Bones, step = 1 / 60): Key3[] {
+export function smoothKeys(keys: readonly Key3[], rest: Bones, step = 1 / 60): Key3[] {
   /* the numbers of a pose that go smoothly from key to key (skeleton.ts SMOOTH3's) */
   const SMOOTH_FIELDS = ['px', 'py', 'pz', 'yaw', 'pitch', 'roll', 'twist', 'bend', 'side', 'faceTurn', 'faceUp', 'faceTilt', 'lhx', 'lhy', 'lhz', 'rhx', 'rhy', 'rhz', 'le', 're', 'lfx', 'lfy', 'lfz', 'lfp', 'lft', 'rfx', 'rfy', 'rfz', 'rfp', 'rft', 'lk', 'rk', 'lkUp', 'rkUp', 'wAz', 'wEl', 'wRoll', 'draw', 'out', 'gale', 'pt', 'pAz', 'pEl'] as const;
   const P = keys.map((k) => {
