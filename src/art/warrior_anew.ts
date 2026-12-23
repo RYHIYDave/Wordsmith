@@ -8,20 +8,20 @@
 //   STEEL   in planes with a ridge down the middle, each plate's edge worn bright, rivets, a dent; it takes the red of his coat from below
 //   MAIL    rows of rings, under the coat, down his arms, over his thighs, round his neck
 //   CLOTH   the red coat pulled in at the belt, its big folds falling from the shoulders, its skirt cut into points, earth at the hem
-//   LEATHER plum gloves (four fingers and a thumb closed round the grip), belt, straps at knee and shin; a pouch at the back of his left hip
+//   LEATHER dark brown gloves (a row of knuckles, the fingers and a thumb closed round the grip), a plum belt, a strap on the forearm; a pouch at the back of his left hip
 import type { Light, Px } from '../engine/px';
-import type { TailRoot } from '../engine/tails';
-import { Sculpt, draw } from '../dev/sculpt';
+import type { TailDef, TailRoot } from '../engine/tails';
+import { Sculpt } from '../dev/sculpt';
 import { onBack } from './carried';
 import { BLADE, CYAN, hash } from './kit';
 import { GREAT_BLADE } from './moves3';
-import { CANVAS3, girdle, laidAlong, mid, stage } from './skin';
+import { CANVAS3, SEEN, girdle, laidAlong, mid, stage } from './skin';
 import type { Sheet, Stage } from './skin';
 import { add, cross, dot, len, lerp3, mul, norm, sub, trunkOf } from './skeleton';
 import type { Build, Posed, Skeleton, V3 } from './skeleton';
-import { bladeLights } from './hero_warrior';
-import { Heap, INK_RGB, mixRGB, paintHeap, tones } from './solid_anew';
-import type { Dot, RGB, Skin } from './solid_anew';
+import { WARRIOR_TAILS, bladeLights } from './hero_warrior';
+import { Heap, INK_RGB, at3, fold, ghostOf, marched, mixRGB, paintHeap, ring as round, seven, tones } from './solid_anew';
+import type { Dot, RGB } from './solid_anew';
 import { BASCINET, PLAIN_SWORD, WU_RIM, WU_SPIN, spun, turnedStage } from './warrior_up';
 import type { WuAround, WuFrame, WuSide } from './warrior_up';
 
@@ -31,35 +31,23 @@ export const WARRIOR_ANEW = { on: false };
 // --- HIS COLOURS: today's own families, seven tones each, the light warm and pale, the dark going to indigo
 export const WA_STEEL = tones('#1d1744', '#352d6c', '#564f99', '#827bbf', '#b1abdf', '#dedaf2', '#fffcf0');
 export const WA_MAIL = tones('#15102f', '#262050', '#3d3676', '#5c549c', '#8680c0', '#b8b3dc', '#e6e0ee');
-export const WA_RED = tones('#2c0a30', '#4e0f38', '#7e1636', '#b32032', '#d8342e', '#ee5a40', '#ff9a6c');
-export const WA_WINE = tones('#1a0622', '#330928', '#560e2a', '#7e162e', '#9e1f32', '#c4303c', '#e25c54');
-export const WA_PLUM = tones('#1a0b28', '#321538', '#53234a', '#7a3a62', '#a25a7c', '#c98a9e', '#efc6c8');
+export const WA_RED = tones('#2c0a30', '#4e0f38', '#8e1a32', '#be262e', '#dc3a2e', '#ee5a40', '#ff9a6c');
+export const WA_WINE = tones('#160420', '#2a0726', '#450b32', '#640f38', '#861840', '#a62a48', '#c84c5c');
+export const WA_PLUM = tones('#1a0b28', '#2e1334', '#4a2045', '#6a3052', '#8c4a62', '#b0727c', '#d8a8a0');
+export const WA_GLOVE = tones('#160b1c', '#2a151f', '#432520', '#623826', '#875335', '#b57c50', '#dfae7c');
 export const WA_STRAP = tones('#170c26', '#2a1734', '#432640', '#643c4a', '#8c5c56', '#b98a6e');
+/** His scarf's two ends in the new paint (engine/tails.ts `cloth`; godot/scripts/tails.gd): they hang and fly as today, by today's numbers. */
+export const WA_TAILS: Record<string, TailDef> = {
+  'w-scarf-a': { ...WARRIOR_TAILS['w-scarf-a'], w0: 6.2, w1: 3.6, cloth: ['#1c0522', '#450b32', '#701238', '#8c2040', '#ae3048'] },
+  'w-scarf-b': { ...WARRIOR_TAILS['w-scarf-b'], w0: 5.4, w1: 3.2, cloth: ['#160420', '#2e0828', '#4e0d32', '#6e153a', '#922444'] },
+};
 const EDGE_OF_LIGHT = tones('#0a4a66', '#0f7f9c', '#22b8d0', '#54e4ea', '#a4f8f4', '#e6fffa', '#ffffff');
 
 const D = Math.PI / 180;
 const HELM: V3 = [1.18, 1.26, 1.12];
 const clamp = (v: number, a = 0, b = 1): number => (v < a ? a : v > b ? b : v);
 const sq = (v: V3, w: V3): V3 => norm(sub(v, mul(w, dot(v, w))), [1, 0, 0]);
-const at3 = (c: V3, x: V3, a: number, y?: V3, b = 0, z?: V3, e = 0): V3 => {
-  const p = y ? add(add(c, mul(x, a)), mul(y, b)) : add(c, mul(x, a));
-  return z ? add(p, mul(z, e)) : p;
-};
-/** A closed row of `n` points round `c`: half-lengths `a` along x, `b` along y; `sq`: 2 round, more: squarer; `more`: further out at an angle. */
-function round(c: V3, x: V3, a: number, y: V3, b: number, n: number, square = 2, more?: (deg: number) => number, from = 0): V3[] {
-  return Array.from({ length: n }, (_, i) => {
-    const t = from * D + (i / n) * Math.PI * 2, co = Math.cos(t), si = Math.sin(t);
-    const k = Math.pow(Math.pow(Math.abs(co), square) + Math.pow(Math.abs(si), square), -1 / square) + (more ? more((t / D) % 360) : 0);
-    return at3(c, x, co * a * k, y, si * b * k);
-  });
-}
-/** A wave of flat folds: -1 to 1, up and down in straight lines, `n` of them round 360 degrees. */
-const fold = (deg: number, n: number, off = 0): number => {
-  const t = (((deg * n) / 360 + off) % 1 + 1) % 1;
-  return t < 0.5 ? t * 4 - 1 : 3 - t * 4;
-};
-
-const enum T { Plain, Hem, Lame, Rivet, Crease, Edge, Guard, Grip, Pommel, Buckle, Skull, Visor, Ridge, Aventail }
+const enum T { Plain, Hem, Lame, Rivet, Crease, Edge, Guard, Grip, Pommel, Buckle, Skull, Visor, Ridge, Aventail, Knuckle, Finger }
 
 export function paintWarriorAnew(s: Skeleton, q: Posed, side: WuSide, B: Build, around: WuAround = {}, rim: string | null = WU_RIM): WuFrame {
   const { spin, camera: view, ax } = WU_SPIN[side];
@@ -80,8 +68,8 @@ export function paintWarriorAnew(s: Skeleton, q: Posed, side: WuSide, B: Build, 
     // (what it mirrors: the sky above him, a dark line where the floor begins, the red of his coat and the floor below)
     const up = -d.n[1];
     if (d.lit > 0.4) k += up > 0.35 ? 0.07 : up < -0.1 ? -0.1 : 0;
-    if (d.spec > 0.975) k += 0.16;
-    return k;
+    // (white only where it glints: else he would lose the lilac of his steel)
+    return d.spec > 0.975 ? k + 0.16 : Math.min(k, 0.88);
   };
   const steel = h.stuff({ tones: WA_STEEL, rim: 1.2, seam: 0.3, paint: (d) => {
     if (d.tag === T.Rivet) return d.lit > 0.4 ? 0.98 : 0.5;
@@ -90,7 +78,7 @@ export function paintWarriorAnew(s: Skeleton, q: Posed, side: WuSide, B: Build, 
     const k = metal(d) - (d.tag === T.Lame && d.u > 0.72 ? 0.16 : 0);
     if (k < 0.34 && d.lit < 0.5 && d.n[1] > 0 && d.p[2] > 15 && d.p[2] < 30) return mixRGB(WA_STEEL[k < 0.18 ? 1 : 2], WA_RED[2], 0.14);
     // (never so dark that a leg is lost on a dark floor)
-    return k < 0.34 ? 0.17 + Math.max(0, k) * 0.5 : k;
+    return k < 0.34 ? 0.34 + (k - 0.34) * 0.32 : k;
   } });
   const mail = h.stuff({ tones: WA_MAIL, rim: 0.6, grain: true, paint: (d) => {
     // (rows of rings: a lit dot and a dark gap by turns, each row half a ring on from the last, and the dark under the row)
@@ -100,10 +88,16 @@ export function paintWarriorAnew(s: Skeleton, q: Posed, side: WuSide, B: Build, 
   const red = h.stuff({ tones: WA_RED, rim: 0.8, tint: [132, 62, 142], paint: (d) => {
     // (earth and wear along the hem)
     if (d.tag === T.Hem) return d.k * 0.86;
-    return d.lit < 0.5 ? Math.max(0.2, 0.2 + d.k * 0.95) : d.k * 0.97;
+    return d.lit < 0.5 ? Math.max(0.27, 0.25 + d.k * 0.95) : d.k * 0.97;
   } });
   const wine = h.stuff({ tones: WA_WINE, rim: 1, seam: 0.24, tint: [110, 50, 130], paint: (d) => d.k * 0.9 - 0.02 });
   const plum = h.stuff({ tones: WA_PLUM, rim: 0.9, seam: 0.2, tint: [92, 104, 186], paint: (d) => (d.tag === T.Crease ? d.k * 0.9 - 0.14 : d.k * 0.9) });
+  // (HIS GLOVES, dark leather: one clear lit row of knuckles, the fingers under it parted by dark lines, and a dark line where they meet the hilt)
+  const glove = h.stuff({ tones: WA_GLOVE, rim: 0.8, seam: 0.34, tint: [70, 110, 150], paint: (d) => {
+    if (d.tag === T.Knuckle) return d.lit > 0.4 ? 0.78 : 0.58;
+    if (d.tag === T.Finger) return Math.abs((((d.v * 4) % 1) + 1) % 1 - 0.5) > 0.32 ? 0.12 : Math.min(0.55, d.k * 0.9);
+    return Math.min(0.7, d.k * 0.82);
+  } });
   const strap = h.stuff({ tones: WA_STRAP, rim: 1, paint: (d) => (d.tag === T.Rivet ? WA_STEEL[d.lit > 0.4 ? 6 : 4] : d.k * 0.8) });
   // (his light gone out as he falls: the blade is steel again)
   const lamp = clamp(1 - q.out);
@@ -133,7 +127,7 @@ export function paintWarriorAnew(s: Skeleton, q: Posed, side: WuSide, B: Build, 
       const r = (lH + 0.35) * (1 - t) + (lK + 0.5) * t + (t > 0.1 && t < 0.8 ? 0.5 : 0);
       return round(at3(lerp3(hip, knee, t), tf, 0.4 * Math.sin(t * Math.PI)), tf, r, ts, r * 0.95, 12);
     }), 16, 24);
-    // the greave: a ridge down the shin, two planes before and two behind, the calf's swell; open at the back on a strap
+    // the greave: a ridge down the shin, two planes before and two behind, the calf's swell; closed at the back
     h.begin(steel, `greave${S}`);
     const G: [number, number, number, number][] = [[0.1, 3.2, 3.1, 0], [0.32, 3.45, 3.3, -0.5], [0.62, 2.95, 2.8, -0.35], [0.86, 2.6, 2.55, 0], [1.0, 3.05, 2.9, 0]];
     const rk = lK / 3.12;
@@ -142,11 +136,6 @@ export function paintWarriorAnew(s: Skeleton, q: Posed, side: WuSide, B: Build, 
       const r = deg === 0 ? 1.12 : deg === 180 ? 0.96 : 1;
       return at3(c, sf, Math.cos(deg * D) * (a + 0.25) * r * rk, ss, Math.sin(deg * D) * (b + 0.2) * r * rk);
     })), { hard: true, ring: true });
-    // (its strap and buckle, on the calf)
-    h.begin(strap, `shinstrap${S}`);
-    const b0 = at3(lerp3(knee, ankle, 0.5), sf, -0.45), b1 = at3(lerp3(knee, ankle, 0.62), sf, -0.4);
-    const arc = (c: V3, k: number): V3[] => Array.from({ length: 9 }, (_, i) => { const a = (75 + (i * 210) / 8) * D; return at3(c, sf, Math.cos(a) * 3.55 * k * rk, ss, Math.sin(a) * 3.4 * k * rk); });
-    h.skin([arc(b0, 1), arc(b1, 0.97)]);
     // the knee cop: a pointed cup, ridged, its wing on the outside, a lame under it
     const kd = norm(add(td, sd)), kf = sq(sub(tf, mul(sd, 0.001)), kd), kk = norm(add(tf, sf)), ks = norm(cross(kd, kk));
     h.begin(steel, `kneelame${S}`);
@@ -324,24 +313,18 @@ export function paintWarriorAnew(s: Skeleton, q: Posed, side: WuSide, B: Build, 
     const reachW = sq(sub(hand, wrist), g), backH = norm(cross(g, reachW));
     // (the back of the hand is turned away from him)
     const bh = dot(backH, sub(hand, ribs.c)) >= 0 ? backH : mul(backH, -1);
-    h.begin(plum, `cuff${S}`);
+    h.begin(glove, `cuff${S}`);
     h.skin([ringF(0.72, aW + 1.95), ringF(0.8, aW + 1.5), ringF(0.92, aW + 0.5)], { hard: true, ring: true });
-    h.begin(plum, `palm${S}`);
-    const pm = (x: number, w: number, d0: number, d1: number): V3[] => [at3(hand, reachW, x, g, -w, bh, d0), at3(hand, reachW, x, g, -w * 0.9, bh, d1), at3(hand, reachW, x, g, w * 0.9, bh, d1), at3(hand, reachW, x, g, w, bh, d0)];
-    h.skin([pm(-3.0, 1.7, -0.9, 1.3), pm(-0.8, 2.3, -0.6, 2.3), pm(1.4, 2.4, -0.2, 1.9)], { hard: true, ring: true });
-    for (let i = 0; i < 4; i++) {
-      h.begin(plum, `finger${S}${i}`);
-      const y = -1.95 + i * 1.3, c = add(hand, mul(g, y));
-      const path = [[0.9, 1.9], [2.2, 1.3], [2.5, -0.4], [1.5, -1.9], [-0.1, -2.0]];
-      h.skin(path.map(([x, b], j) => {
-        const p = at3(c, reachW, x, bh, b), o2 = norm(at3([0, 0, 0], reachW, x, bh, b));
-        const r = 0.68 - j * 0.03;
-        return [at3(p, g, r), at3(p, o2, r * 1.05), at3(p, g, -r), at3(p, o2, -r)];
-      }), { hard: true, ring: true, tag: i & 1 ? T.Crease : T.Plain });
-    }
-    h.begin(plum, `thumb${S}`);
-    const thumb = [at3(hand, reachW, -1.9, g, 1.5, bh, -0.9), at3(hand, reachW, -0.6, g, 2.7, bh, -2.1), at3(hand, reachW, 1.3, g, 2.6, bh, -2.3)];
-    h.skin(thumb.map((p, j) => { const r = 0.95 - j * 0.14; return [at3(p, g, r), at3(p, bh, -r), at3(p, g, -r), at3(p, bh, r)]; }), { hard: true, ring: true });
+    // (the fist, one block bent round the hilt: the back of the hand, the row of the knuckles, the fingers going round and under)
+    h.begin(glove, `fist${S}`);
+    const across = ([x, b, w]: readonly [number, number, number]): V3[] => [-1, 1].map((t) => at3(hand, reachW, x, bh, b, g, t * w));
+    const turnF = [[-3.0, 1.2, 1.8], [-0.7, 2.7, 2.5], [0.9, 2.75, 2.75], [2.35, 1.9, 2.75], [2.95, 0.1, 2.65], [2.2, -1.9, 2.5], [0.2, -2.4, 2.4]] as const;
+    for (let i = 0; i < turnF.length - 1; i++) h.skin([across(turnF[i]), across(turnF[i + 1])], { hard: true, tag: i === 2 ? T.Knuckle : i > 2 ? T.Finger : T.Plain });
+    for (const t of [-1, 1]) h.flat(turnF.map(([x, b, w]) => at3(hand, reachW, x, bh, b, g, t * w)));
+    h.flat([...across(turnF[0]), ...across(turnF[6]).reverse()]);
+    // (the thumb, across the hilt on the side of the palm)
+    h.begin(glove, `thumb${S}`);
+    h.skin([[-2.0, 0.6, -0.9, 1.0], [-0.4, 1.9, -2.5, 1.1], [1.5, 2.0, -3.0, 0.95], [2.6, 1.7, -2.5, 0.5]].map(([x, y, b, r]) => { const c = at3(hand, reachW, x, g, y, bh, b); return [at3(c, g, r), at3(c, bh, -r), at3(c, g, -r), at3(c, bh, r)]; }), { hard: true, ring: true });
     // THE PAULDRON: three plates of steel lapped one under the other, over the point of the shoulder and down the arm
     const lean = norm(add(add(mul(cu, 1), mul(outS, 0.55)), mul(ud, -0.35))), po = sq(outS, lean), pf = norm(cross(lean, po));
     const pc = add(sh, add(mul(outS, 0.8), mul(cu, -0.9)));
@@ -398,43 +381,39 @@ export function paintWarriorAnew(s: Skeleton, q: Posed, side: WuSide, B: Build, 
   const helmC = add(s.head, mul(fu, R[2] * 0.06));
   const apex = add(s.head, add(mul(fu, R[2] * BASCINET.apexU), mul(ff, -R[0] * BASCINET.apexB)));
   const helm = h.stuff({ tones: WA_STEEL, rim: 1.1, paint: (d) => helmPaint(d) });
-  const dots: { skull: Skin[]; visor: Skin[] } = { skull: [], visor: [] };
+  const inVisor = new Set<number>(), inSkull: number[] = [];
   {
     const sc = new Sculpt();
     sc.spin = spin;
-    const got = new Map<number, Skin>();
-    const m = sc.mat({ ramp: ['#000000', '#000000', '#000000', '#000000', '#000000'], paint: (hit) => {
-      const tg = hit.prim.tag;
-      got.set(hit.y * CANVAS3.w + hit.x, { x: hit.x, y: hit.y, z: 0, n: hit.n, p: hit.p, tag: tg === 'visor' ? T.Visor : tg === 'ridge' ? T.Ridge : T.Skull });
-      return '#000000';
-    } });
+    const m = sc.mat({ ramp: ['#000000', '#000000', '#000000', '#000000', '#000000'] });
     sc.ell(m, 'helm', helmC, [mul(ff, R[0] * HELM[0]), mul(fl, R[1] * HELM[1]), mul(fu, R[2] * HELM[2])], 1.0, { tag: 'skull' });
     sc.ell(m, 'helm', add(s.head, add(mul(fu, R[2] * BASCINET.low[0]), mul(ff, -R[0] * 0.25))), [mul(ff, R[0] * 1.02), mul(fl, R[1] * 1.2), mul(fu, R[2] * BASCINET.low[1])], 1.0, { tag: 'skull' });
     sc.cone(m, 'helm', add(helmC, add(mul(fu, R[2] * 0.35), mul(ff, -R[0] * 0.12))), apex, R[0] * 0.95, 0.5, 1.1, { tag: 'apex' });
     sc.cone(m, 'visor', root, point, BASCINET.rootR, BASCINET.pointR, 0.15, { tag: 'visor' });
     sc.cone(m, 'visor', add(root, mul(snoutUp, BASCINET.rootR * 0.8)), add(point, mul(snoutUp, BASCINET.pointR * 0.7)), 0.7, 0.3, 0.35, { tag: 'ridge' });
-    const dr = draw(sc, view, ax, CANVAS3.ay, CANVAS3);
-    void dr;
-    // (the sculptor gives each point as he is built; the way it faces is wanted as the eye sees it. The skull is
-    // beaten in planes: the way it faces is taken to the nearest of them)
+    // (the skull is beaten in planes, the muzzle folded along its ridge: the way each point faces is taken most of the way to its plane's)
     const PL = 40;
-    for (const g of got.values()) {
-      const p = g.p, n0 = g.n;
+    marched(h, sc, view, mine, ax, CANVAS3.ay, CANVAS3, () => helm, (d, hit) => {
+      const n0 = hit.n, pix = d.y * CANVAS3.w + d.x;
       let n = n0;
-      if (g.tag === T.Skull) {
+      if (hit.prim.piece === 'helm') {
+        d.tag = T.Skull;
+        inSkull.push(pix);
         const az = Math.atan2(dot(n0, fl), dot(n0, ff)) / D, el = Math.asin(clamp(dot(n0, fu), -1, 1)) / D;
         const A = Math.round((az - PL / 2) / PL) * PL + PL / 2, E = Math.round(el / 30) * 30;
-        const f2 = at3(mul(fu, Math.sin(E * D)), ff, Math.cos(A * D) * Math.cos(E * D), fl, Math.sin(A * D) * Math.cos(E * D));
-        n = norm(add(mul(n0, 0.3), mul(f2, 0.7)));
-      } else if (g.tag === T.Visor) {
-        const rd = Math.atan2(dot(n0, snoutLeft), dot(n0, snoutUp)) / D, A = Math.sign(rd) * (Math.abs(rd) < 75 ? 42 : Math.abs(rd) < 128 ? 98 : 160);
-        n = norm(add(mul(n0, 0.25), mul(at3(mul(snout, 0.3), snoutUp, Math.cos(A * D), snoutLeft, Math.sin(A * D)), 0.75)));
+        n = add(mul(n0, 0.3), mul(at3(mul(fu, Math.sin(E * D)), ff, Math.cos(A * D) * Math.cos(E * D), fl, Math.sin(A * D) * Math.cos(E * D)), 0.7));
+      } else {
+        d.tag = hit.prim.tag === 'ridge' ? T.Ridge : T.Visor;
+        inVisor.add(pix);
+        if (d.tag === T.Visor) {
+          const rd = Math.atan2(dot(n0, snoutLeft), dot(n0, snoutUp)) / D, A = Math.sign(rd) * (Math.abs(rd) < 75 ? 42 : Math.abs(rd) < 128 ? 98 : 160);
+          n = add(mul(n0, 0.25), mul(at3(mul(snout, 0.3), snoutUp, Math.cos(A * D), snoutLeft, Math.sin(A * D)), 0.75));
+        }
       }
-      const e = mine.seen(n), v = norm([e[0] / 1.1547, e[1] / 1.1547, e[2]]);
-      dots[g.tag === T.Skull ? 'skull' : 'visor'].push({ ...g, z: mine.near(p), n: v, p });
-    }
+      const e = mine.seen(norm(n));
+      d.n = norm([e[0] / SEEN, e[1] / SEEN, e[2]]);
+    });
   }
-  h.skins.push({ part: h.begin(helm, 'skull'), dots: dots.skull }, { part: h.begin(helm, 'visor'), dots: dots.visor });
   // (the same helm for the light alone, a little within itself: the shadow it throws)
   h.begin(helm, 'helmshade');
   h.skin([[-0.95, 0.5], [-0.6, 0.92], [0, 1], [0.5, 0.86], [0.9, 0.55], [1.38, 0.08]].map(([y, r]) => round(at3(helmC, fu, y * R[2] * HELM[2] * 0.95, ff, -R[0] * BASCINET.apexB * Math.max(0, y) * 0.7), ff, R[0] * HELM[0] * r * 0.92, fl, R[1] * HELM[1] * r * 0.92, 12)), { ring: true, ghost: true });
@@ -469,10 +448,7 @@ export function paintWarriorAnew(s: Skeleton, q: Posed, side: WuSide, B: Build, 
   // (one sword cut on the brow, never beaten out: a dark dot and the raw edge under it)
   for (const [az, u] of [[44, 0.62], [52, 0.5], [-128, 0.35]] as const) markAt(at3(at3(s.head, ff, Math.cos(az * D) * R[0] * HELM[0] * Math.sqrt(1 - u * u * 0.8), fl, Math.sin(az * D) * R[1] * HELM[1] * Math.sqrt(1 - u * u * 0.8)), fu, u * R[2] * HELM[2]), 'nick');
   const seam = new Set<number>();
-  {
-    const V = new Set(dots.visor.map((d) => d.y * CANVAS3.w + d.x));
-    for (const d of dots.skull) { const k = d.y * CANVAS3.w + d.x; if (V.has(k - 1) || V.has(k + 1) || V.has(k - CANVAS3.w) || V.has(k + CANVAS3.w)) seam.add(k); }
-  }
+  for (const k of inSkull) if (inVisor.has(k - 1) || inVisor.has(k + 1) || inVisor.has(k - CANVAS3.w) || inVisor.has(k + CANVAS3.w)) seam.add(k);
   function helmPaint(d: Dot): number | RGB {
     const e = slit(d.p), k0 = metal(d), pix = d.y * CANVAS3.w + d.x;
     if (e) {
@@ -498,14 +474,21 @@ export function paintWarriorAnew(s: Skeleton, q: Posed, side: WuSide, B: Build, 
   const part = (where: V3 | number): Sheet => { const p = mine.part(where); sheets.push(p); return p; };
   let bladeAt = { x0: 0, y0: 0, x1: 0, y1: 0 };
   let glow: { a: V3; b: V3; far: number } | null = null;
-  let held: ReturnType<typeof draw> | null = null;
   const sc0 = new Sculpt();
   sc0.spin = spin;
   if (around.held) {
-    // (another weapon in place of his great sword: sculpted and drawn as today, laid with him dot by dot)
+    // ANOTHER WEAPON in place of his great sword (an axe, a hammer): its solids are its own and marched as today, its stuffs in seven tones under
+    // this light (the first stuff of each is its iron, a little lighter than his own shade: art/warrior_up_weapons.ts buildTake); its strap, its smear and its lights drawn by its own hand
     around.held.lay(sc0);
-    const lent: Light[] = lights;
-    held = draw(sc0, view, ax, CANVAS3.ay, CANVAS3, (raw) => around.held?.extras?.(turnedStage(raw, spin), lent));
+    ghostOf(h, sc0);
+    const bright: V3[] = [];
+    const of = sc0.mats.map((m, i) => h.stuff({ tones: seven(m.ramp), rim: 1.2, seam: 0.3, paint: (d) => (d.own ? d.own : Math.max(0.2, metal(d) + (i % 4 ? 0.02 : 0.15) + (d.lift ?? 0) * 0.12)) }));
+    marched(h, sc0, view, mine, ax, CANVAS3.ay, CANVAS3, (m) => of[m], (d) => { if (d.own && d.own[2] > 200) bright.push(d.p); });
+    around.held.extras?.({ ...mine, part: (where) => part(where ?? 0) }, lights);
+    if (bright.length && !away) {
+      const c = mul(bright.reduce((a, b) => add(a, b), [0, 0, 0] as V3), 1 / bright.length);
+      glow = { a: c, b: c, far: 13 };
+    }
   } else {
     const guard = add(carried.grip, mul(carried.point, 1.3)), tip = add(guard, mul(carried.point, GREAT_BLADE));
     const [gx, gy] = mine.at(carried.grip), [px, py] = mine.seen(carried.point), long = Math.hypot(px, py);
@@ -572,15 +555,7 @@ export function paintWarriorAnew(s: Skeleton, q: Posed, side: WuSide, B: Build, 
   }
   const [kx, ky] = mine.at(knot), behind = mine.near(knot) < mine.near(s.neck);
   const tails: TailRoot[] = [{ id: 'w-scarf-b', x: kx, y: ky + 0.5, over: !behind }, { id: 'w-scarf-a', x: kx, y: ky - 1, over: !behind }];
-  if (held) {
-    const sheet = st.part(0);
-    sheets.push(sheet);
-    sheet.d.set(held.px.d);
-    sheet.z.set(held.z);
-    // (its own light painted over everything stands nearest)
-    for (let i = 0; i < sheet.z.length; i++) if (sheet.d[i * 4 + 3] > 0 && sheet.z[i] === -Infinity) sheet.z[i] = -999;
-  }
-  const seen = paintHeap(h, st, turn, CANVAS3.w, CANVAS3.h, { glow, sheets, rim, out: lamp < 0.4 });
+  const seen = paintHeap(h, st, turn, CANVAS3.w, CANVAS3.h, { glow, sheets, rim, out: lamp < 0.4, form: { c: mid(s.pelvis, s.neck, 0.45), r: 24, k: 0.17 } });
   return { px: seen.px, lights, tails, drawn: { px: seen.px, z: seen.z, stuff: seen.part, st }, sc: sc0, s, spin, ax, ay: CANVAS3.ay, blade: bladeAt };
 }
 

@@ -3894,6 +3894,14 @@ func _lay_arts(s: Dictionary) -> void:
 		arts["blaze"] = BakedHero.new(dir, group, places["blaze"])
 		arts["demon"] = demon if demon != null else BakedHero.new(dir, "warlock-demon", "demon")
 	art = arts["town" if in_town else "dungeon"]
+	# (THE WARRIOR PAINTED ANEW: his scarf's two ends in the same paint; today's again when he is not)
+	if cls == "warrior" and tails != null:
+		if _tails_own.is_empty():
+			_tails_own = tails.defs
+		tails.wear(art.tail_looks if not art.tail_looks.is_empty() else _tails_own)
+
+
+var _tails_own := {}
 
 
 ## Whether talent `id` is his (game.ts has).

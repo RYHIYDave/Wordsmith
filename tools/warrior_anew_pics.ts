@@ -1,6 +1,7 @@
 // THE WARRIOR PAINTED ANEW: raw pictures of him, today's painter or the new one, his scarf's two ends hung and moved as the game does it
 // (engine/tails.ts), each an RGBA PNG on one canvas; tools/warrior_anew_sheet.py lays the sheets out.
-//   npx tsx tools/warrior_anew_pics.ts <dir> <today|new> <move:seconds:side> [...]      -> <dir>/<who>_<n>.png
+//   (weapon: axe, hammer, or a unique's id: art/sword_skins.ts, art/heavy_skins.ts; with an axe or a hammer the move is `rear` or `strike`)
+//   npx tsx tools/warrior_anew_pics.ts <dir> <today|new> <move:seconds:side[:weapon]> [...]      -> <dir>/<who>_<n>.png
 // @ts-ignore - node typings are not part of this project
 import { deflateSync, crc32 } from 'node:zlib';
 // @ts-ignore
@@ -11,7 +12,12 @@ import type { TailRoot } from '../src/engine/tails';
 import { WARRIOR_TAILS } from '../src/art/hero_warrior';
 import { CANVAS3 } from '../src/art/skin';
 import { paintWu } from '../src/art/warrior_up_art';
-import { WARRIOR_ANEW } from '../src/art/warrior_anew';
+import { WARRIOR_ANEW, WA_TAILS } from '../src/art/warrior_anew';
+import { AXE_CLEAVE, AXE_STAND, paintAxe } from '../src/art/warrior_up_axe_moves';
+import { HAMMER_SMASH, HAMMER_STAND } from '../src/art/warrior_up_hammer_moves';
+import { HEAVY_SKIN_OF } from '../src/art/heavy_skins';
+import { SWORD_SKIN_OF } from '../src/art/sword_skins';
+import type { WuFrame } from '../src/art/warrior_up';
 import { WU_MOVES } from '../src/art/warrior_up_moves';
 import { WU_SPIN } from '../src/art/warrior_up';
 import type { WuSide } from '../src/art/warrior_up';
@@ -35,9 +41,12 @@ function png(w: number, h: number, d: Uint8ClampedArray): Uint8Array {
 
 const W = CANVAS3.w + 16, H = CANVAS3.h, PAX = CANVAS3.ax + 8, PAY = CANVAS3.ay;
 const TW = 192, TH = 152, THW = 96, TUP = 112;
-function picture(key: string, t: number, side: WuSide): Px {
+function picture(key: string, t: number, side: WuSide, weapon = ''): Px {
   const m = WU_MOVES[key], a = (WU_SPIN[side].spin * Math.PI) / 180, fx = Math.cos(a), fy = -Math.sin(a);
-  const tails = new Tails(WARRIOR_TAILS), runs = key.includes('run'), loop = m.motion.loop !== undefined;
+  const heavy = HEAVY_SKIN_OF[weapon as keyof typeof HEAVY_SKIN_OF], kind = heavy?.kind ?? weapon;
+  const arms = kind === 'axe' ? { rear: AXE_STAND, strike: AXE_CLEAVE } : kind === 'hammer' ? { rear: HAMMER_STAND, strike: HAMMER_SMASH } : null;
+  const at = (u: number): WuFrame => (arms ? paintAxe(arms[key as 'rear'], u, side, undefined, heavy) : paintWu(m, u, side, undefined, SWORD_SKIN_OF[weapon as keyof typeof SWORD_SKIN_OF]));
+  const tails = new Tails(WARRIOR_ANEW.on ? WA_TAILS : WARRIOR_TAILS), runs = key.includes('run'), loop = m.motion.loop !== undefined;
   const was = WARRIOR_ANEW.on;
   let ox = 0, oy = 0;
   const lay = (dst: Px, over: boolean): void => {
@@ -49,12 +58,12 @@ function picture(key: string, t: number, side: WuSide): Px {
       dst.d.set([buf[i], buf[i + 1], buf[i + 2], 255], (Y * W + X) * 4);
     }
   };
-  let last = paintWu(m, t, side);
+  const last = at(t);
   const dx = PAX - last.ax;
   // (the scarf's way up to the moment: a few pictures of today's painter would give the same roots, so the newest is asked only for its last)
   WARRIOR_ANEW.on = true;
   for (let u = loop ? t - 1 : -0.4; u <= t + 1e-6; u += 1 / 30) {
-    const f = Math.abs(u - t) < 1e-3 ? last : paintWu(m, Math.min(Math.max(0, u), t), side);
+    const f = Math.abs(u - t) < 1e-3 ? last : at(Math.min(Math.max(0, u), t));
     if (runs) { ox += (fx - fy) * 16 * (4.6 / 30); oy += (fx + fy) * 8 * (4.6 / 30); }
     const roots: TailRoot[] = (f.tails ?? []).map((r) => ({ ...r, x: (r.x + dx) / 2, y: r.y / 2 }));
     for (let i = 0; i < 2; i++) tails.step(1 / 60, roots, PAX / 2, PAY / 2, fx - fy < -1e-6 ? -1 : 1, ox, oy);
@@ -76,8 +85,8 @@ mkdirSync(dir, { recursive: true });
 WARRIOR_ANEW.on = who === 'new';
 const t0 = Date.now();
 what.forEach((w, n) => {
-  const [key, t, side] = w.split(':');
-  const p = picture(key, Number(t), side as WuSide);
+  const [key, t, side, weapon] = w.split(':');
+  const p = picture(key, Number(t), side as WuSide, weapon);
   writeFileSync(`${dir}/${who}_${String(n).padStart(2, '0')}.png`, png(W, H, p.d));
 });
 const [k0, , s0] = what[0].split(':');

@@ -1,18 +1,60 @@
-// THE TOOL UNDER THE HEROES PAINTED ANEW: a figure as a true solid of flat pieces, seen by the game's own camera, lit by ONE light from the
-// upper left that throws his own shadow on him, in seven tones a stuff, no smoothing. Numbers in, colours out; it knows nothing of any hero.
-//   A heap of three-cornered pieces (`Heap`), each with its stuff and the part it belongs to, is laid down three dots to a picture pixel each
-//   way; every picture pixel then belongs to ONE part (the one most of it shows), takes that part's mean light, and is painted in one tone.
-//   EDGES ARE THE PAINTER'S, one dot wide: where a part ends in front of another its rim catches the light if it faces it, and what lies just
-//   under it is dark. INK only where there is a real gap behind.
+// HOW TO PAINT A HERO ANEW: the tool under art/warrior_anew.ts. Numbers in, colours out; it knows nothing of any hero.
+//  1. Take the posed skeleton as today's painter takes it. Touch no bone, no length, no time. Give back what today's painter gives.
+//  2. `new Heap()`. For each stuff he is made of, `heap.stuff({ tones, ... })`: seven tones, dark to light (`tones(...)`), the colour turning
+//     as it darkens (warm and pale in the light, indigo in the dark); `rim`, how much its edge lights up; `paint`, what is its own (mail's rings).
+//  3. Part by part, big ones first: `heap.begin(stuff, name)`, then lay it. A limb: rows of points from `ring(...)` into `heap.skin(rows, { ring:
+//     true })`. Steel: the same, `hard: true`, six or eight points round, one of them drawn out for the ridge. A plate or a cloth: rows that do not
+//     close. One flat piece: `heap.flat(points)`. One part, one name: the tool draws the edge between two parts, never inside one.
+//  4. Plates lap: each stands 0.5 or more over the next, or the edge does not show. Cloth hangs in three to five folds of `fold(...)`, no more.
+//  5. A form that must stay as it is to the dot (a face, a helm), or a thing sculpted already (an axe): `marched(...)`: the old sculptor finds
+//     its skin, this tool lights it. Lay a `ghost` skin inside it, seen by the light alone, so that it throws its shadow.
+//  6. Things painted flat of old (a smear, a skin of a sword) go in as `sheets`; each dot is as near as its sheet says.
+//  7. `paintHeap(heap, stage, turn, w, h, { form, glow, sheets, rim })` paints it. You choose no tone by hand: the light does, and it is ONE light.
+//     `form` is the whole man as one body: lighter toward the light, darker away. It is what is seen at arm's length. Set it before any detail.
+//  8. What the tool does by itself, one dot wide: a lit rim where a part ends toward the light; the dark under what lies in front; a seam of deep
+//     indigo where one stuff ends in front of another on the side away from the light; a line round the outside of him, for pale floors; the
+//     weapon's light, only on planes that face it; lone dots taken away.
+//  9. A thing smaller than two dots is not seen: leave it out. A thing of three dots wants two tones. No noise for cloth. Nothing pink or gold glows.
+// 10. Look at it at one time on a dark floor and a pale one FIRST, then at six, then at twelve. If at one time it is not better, it is not better.
+//  How it works: a heap of three-cornered pieces is laid down three dots to a picture pixel each way; each pixel then belongs to the ONE part most of
+//  it shows, takes that part's mean light, and is painted in one tone. No smoothing. About 30 ms a frame, a man of some 5,000 pieces.
 import { INK, edge } from './kit';
 import { Px, rgba } from '../engine/px';
-import type { Sheet, Stage } from './skin';
+import type { PaintView, Sheet, Stage } from './skin';
 import { SEEN } from './skin';
+import { draw } from '../dev/sculpt';
+import type { Hit, Sculpt } from '../dev/sculpt';
 import type { V3 } from './skeleton';
 
 export type RGB = readonly [number, number, number];
 export type Tones = readonly RGB[];
 export const tones = (...s: string[]): Tones => s.map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)] as const);
+
+/** Seven tones from one of the kit's five: a deeper dark toward indigo, a paler light. */
+export function seven(r: readonly string[]): Tones {
+  const c = tones(...r);
+  return [mixRGB(c[0], [18, 10, 44], 0.45), c[0], c[1], c[2], c[3], c[4], mixRGB(c[4], [255, 252, 240], 0.55)];
+}
+
+/** A point `a` along x from `c`, `b` along y, `e` along z. */
+export const at3 = (c: V3, x: V3, a: number, y?: V3, b = 0, z?: V3, e = 0): V3 => {
+  let p = add(c, x, a);
+  if (y) p = add(p, y, b);
+  return z ? add(p, z, e) : p;
+};
+/** A closed row of `n` points round `c`: half-lengths `a` along x, `b` along y; `square`: 2 round, more: squarer; `more`: further out at an angle. */
+export function ring(c: V3, x: V3, a: number, y: V3, b: number, n: number, square = 2, more?: (deg: number) => number): V3[] {
+  return Array.from({ length: n }, (_, i) => {
+    const t = (i / n) * Math.PI * 2, co = Math.cos(t), si = Math.sin(t);
+    const k = Math.pow(Math.pow(Math.abs(co), square) + Math.pow(Math.abs(si), square), -1 / square) + (more ? more((i / n) * 360) : 0);
+    return at3(c, x, co * a * k, y, si * b * k);
+  });
+}
+/** A wave of flat folds: -1 to 1, up and down in straight lines, `n` of them round 360 degrees. */
+export const fold = (deg: number, n: number, off = 0): number => {
+  const t = (((deg * n) / 360 + off) % 1 + 1) % 1;
+  return t < 0.5 ? t * 4 - 1 : 3 - t * 4;
+};
 
 const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -20,8 +62,8 @@ const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const norm = (a: V3): V3 => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
-/** The light, as the eye sees it: across the picture, DOWN it, toward the eye. From the left, from above, a little from in front. */
-export const LIGHT: V3 = norm([-0.62, -0.6, 0.5]);
+/** The light, as the eye sees it: across the picture, DOWN it, toward the eye. From the left, from above, and enough from in front that whole planes of him are lit. */
+export const LIGHT: V3 = norm([-0.6, -0.54, 0.64]);
 const HALF: V3 = norm([LIGHT[0], LIGHT[1], LIGHT[2] + 1]);
 
 /** What the painter is asked for at a pixel: how light it is (0 to 1), and what it is of. */
@@ -39,6 +81,9 @@ export interface Dot {
   x: number;
   y: number;
   tag: number;
+  /** Only of what was marched (`marched`): a colour of its own it had there, and how many tones it was lifted or lowered. */
+  own?: RGB;
+  lift?: number;
 }
 /** A stuff: its tones, dark to light, and what it does to the light on it (a number: its light; a colour: itself). */
 export interface Stuff {
@@ -59,7 +104,7 @@ export interface Stuff {
 }
 
 /** Points of a part's skin found another way (a sculpture's), each filling one picture pixel. */
-export interface Skin { x: number; y: number; z: number; n: V3; p: V3; tag: number }
+export interface Skin { x: number; y: number; z: number; n: V3; p: V3; tag: number; own?: RGB; lift?: number }
 
 export class Heap {
   readonly stuffs: Stuff[] = [];
@@ -129,9 +174,10 @@ export const OUTSIDE: { him: RGB; glow: RGB } = { him: [33, 25, 74], glow: [10, 
 
 /**
  * THE HEAP PAINTED. `st` the game's stage, `turn` how he is turned on it (a point of him to the stage's own space). `glow`: the weapon's
- * light, a line of it (two points of him) and how far it falls; `out`: it has gone out. `sheets`: parts of the old kind, each dot as near as it says.
+ * light, a line of it (two points of him) and how far it falls; `out`: it has gone out.
+ * `form`: the whole of him as one body round `c`, `r` dots big: that much (`k`, of all the light) lighter toward the light, darker away from it. `sheets`: parts of the old kind, each dot as near as it says.
  */
-export function paintHeap(h: Heap, st: Stage, turn: (p: V3) => V3, W: number, H: number, o: { glow?: { a: V3; b: V3; far: number } | null; sheets?: Sheet[]; rim?: string | null; gap?: number; out?: boolean } = {}): Seen {
+export function paintHeap(h: Heap, st: Stage, turn: (p: V3) => V3, W: number, H: number, o: { glow?: { a: V3; b: V3; far: number } | null; sheets?: Sheet[]; rim?: string | null; gap?: number; out?: boolean; form?: { c: V3; r: number; k: number } } = {}): Seen {
   const n = h.part.length;
   // --- where every corner is: across and down the picture, and toward the eye, all in the figure's lengths for the light's sums
   const X = new Float32Array(n * 3), Y = new Float32Array(n * 3), Z = new Float32Array(n * 3);
@@ -231,7 +277,7 @@ export function paintHeap(h: Heap, st: Stage, turn: (p: V3) => V3, W: number, H:
     let best = -1, most = 0;
     for (const [p, c] of votes) if (c > most) { most = c; best = p; }
     let nx = 0, ny = 0, nz = 0, lit = 0, zz = 0, uu = 0, vv = 0, c = 0, tag = 0, diff = 0, spec = 0;
-    let P: V3 = [0, 0, 0];
+    let P: V3 = [0, 0, 0], own: RGB | undefined, lift: number | undefined;
     for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
       const q = (y * G + j) * FW + x * G + i, t = ft[q];
       if (t < 0 || (t >= n ? skins[t - n].part : h.part[t]) !== best) continue;
@@ -239,7 +285,7 @@ export function paintHeap(h: Heap, st: Stage, turn: (p: V3) => V3, W: number, H:
       const qi: V3 = [(x0 + (x * G + i + 0.5) / G) / SEEN, (y0 + (y * G + j + 0.5) / G) / SEEN, fz[q]];
       if (t >= n) {
         const s = skins[t - n];
-        N = s.n; tag = s.tag; P = add(P, s.p);
+        N = s.n; tag = s.tag; own = s.own; lift = s.lift; P = add(P, s.p);
         if (shaded(add(qi, N, 0.9), 0.9)) L = 0;
       } else {
         const u = fu[q], v = fv[q], k = 1 - u - v;
@@ -263,8 +309,8 @@ export function paintHeap(h: Heap, st: Stage, turn: (p: V3) => V3, W: number, H:
     const N = norm([nx, ny, nz]);
     lit /= c;
     // (the light itself; where it does not reach, only the sky's: a little from above, less from below)
-    k1[k] = 0.1 + 0.78 * (diff / c) + 0.1 * (0.5 - 0.5 * N[1]) + (1 - lit) * 0.24 * (0.5 + 0.5 * dot(N, LIGHT));
-    dots[k] = { k: 0, lit, n: N, spec: spec / c, u: uu / c, v: vv / c, p: [P[0] / c, P[1] / c, P[2] / c], x: x0 + x, y: y0 + y, tag };
+    k1[k] = 0.08 + 0.86 * (diff / c) + 0.1 * (0.5 - 0.5 * N[1]) + (1 - lit) * 0.24 * (0.5 + 0.5 * dot(N, LIGHT));
+    dots[k] = { k: 0, lit, n: N, spec: spec / c, u: uu / c, v: vv / c, p: [P[0] / c, P[1] / c, P[2] / c], x: x0 + x, y: y0 + y, tag, own, lift };
   }
   // --- the old kind's parts, nearer at a pixel than he is, win it
   const flat = new Map<number, RGB>();
@@ -282,7 +328,7 @@ export function paintHeap(h: Heap, st: Stage, turn: (p: V3) => V3, W: number, H:
   });
   // --- the painting
   const ga = o.glow ? iso3(st, turn(o.glow.a)) : null, gb = o.glow ? iso3(st, turn(o.glow.b)) : null;
-  const deep = o.gap ?? 5;
+  const deep = o.gap ?? 5, heart = o.form ? st.at(turn(o.form.c)) : null;
   const col: (RGB | null)[] = new Array(N1).fill(null), level = new Int8Array(N1).fill(-1);
   for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) {
     const k = y * w + x, p = part[k];
@@ -299,9 +345,10 @@ export function paintHeap(h: Heap, st: Stage, turn: (p: V3) => V3, W: number, H:
       if (dz > 1 && dz < 12) occ += 0.125;
     }
     v -= 0.22 * occ;
+    if (o.form && heart) v += o.form.k * Math.max(-1, Math.min(1, ((d.x - heart[0]) * LIGHT[0] + (d.y - heart[1]) * LIGHT[1]) / o.form.r));
     // (its rim: it ends here in front of something, or of nothing, toward the light; and the dark just under what ends in front of it)
     const nb = (dx: number, dy: number): number => (x + dx < 0 || y + dy < 0 || x + dx >= w || y + dy >= hh ? -1 : (y + dy) * w + x + dx);
-    let rim = false, under = 0, gap = false;
+    let rim = false, under = 0, gap = false, seam = false;
     for (const [dx, dy] of [[-1, 0], [0, -1], [1, 0], [0, 1]] as const) {
       const j = nb(dx, dy), toward = dx + dy < 0;
       if (toward && (j < 0 || part[j] < 0 || (part[j] !== p && z1[k] - z1[j] > 0.6))) rim = true;
@@ -310,6 +357,7 @@ export function paintHeap(h: Heap, st: Stage, turn: (p: V3) => V3, W: number, H:
       // (what ends in front of it casts it dark on the side away from the light; on the other only where there is depth between the two)
       if (toward ? dz > 0.3 : dz > 1.6) under = Math.max(under, toward ? 1 : 0.8);
       if (dz > deep) gap = true;
+      if (toward && dz > 0.5 && h.parts[part[j]].stuff !== h.parts[p].stuff && !h.stuffs[h.parts[part[j]].stuff].glows) seam = true;
     }
     if (rim && d.lit > 0.4 && !under) v += stuff.rim / (stuff.tones.length - 1);
     v -= under * (stuff.seam ?? 0.16);
@@ -318,16 +366,21 @@ export function paintHeap(h: Heap, st: Stage, turn: (p: V3) => V3, W: number, H:
     if (typeof got !== 'number') { col[k] = got; continue; }
     const T = stuff.tones.length - 1;
     let i = Math.max(0, Math.min(T, Math.round(got * T)));
-    if (gap) i = d.lit < 0.5 ? -2 : Math.min(i, 1);
+    if (seam || (gap && d.lit < 0.5)) i = -2;
+    else if (gap) i = Math.min(i, 1);
     level[k] = i;
     if (i === -2) { col[k] = GAP; continue; }
     let c = stuff.tones[i];
     // (the weapon's light on its bearer: in two steps, never a haze)
     if (ga && gb && !stuff.dull && !stuff.glows) {
       const q: V3 = [(d.x + 0.5) / SEEN, (d.y + 0.5) / SEEN, z1[k]], ab = sub(gb, ga), t = Math.max(0, Math.min(1, dot(sub(q, ga), ab) / (dot(ab, ab) || 1)));
-      const to = sub(add(ga, ab, t), q), far = Math.hypot(...to), f = (1 - far / (o.glow as { far: number }).far) * Math.max(0, 0.25 + dot(d.n, norm(to)));
-      if (f > 0.5) c = mixRGB(c, stuff.tint ?? [34, 208, 224], 0.46);
-      else if (f > 0.24) c = mixRGB(c, stuff.tint ?? [30, 160, 200], 0.26);
+      const to = sub(add(ga, ab, t), q), far = Math.hypot(...to) / (o.glow as { far: number }).far, face = dot(d.n, norm(to));
+      // (only a plane that looks at it, and near)
+      if (face > 0.3 && far < 1) {
+        const f = (1 - far) * face;
+        if (f > 0.36) c = mixRGB(c, stuff.tint ?? [34, 208, 224], 0.46);
+        else if (f > 0.17) c = mixRGB(c, stuff.tint ?? [30, 160, 200], 0.26);
+      }
     }
     col[k] = c;
   }
@@ -373,6 +426,53 @@ export function paintHeap(h: Heap, st: Stage, turn: (p: V3) => V3, W: number, H:
   lay(st.over, true);
   if (o.rim) edge(out, o.rim);
   return { px: out, z: zOut, part: partOut };
+}
+/**
+ * WHAT TODAY'S SCULPTOR SHAPES, LIT BY THIS LIGHT (dev/sculpt.ts): the solids of `sc` marched as ever, to the dot; each stuff of it, piece by
+ * piece, becomes a part of the heap, of the stuff `stuffOf` gives for its number. `mine`: the stage as he is turned. `each` may change a dot (the
+ * way it faces beaten into planes, a tag). A colour the old stuff gave there of its own is kept as `own`, or, being one of its tones, as `lift`.
+ */
+export function marched(h: Heap, sc: Sculpt, view: PaintView, mine: Stage, ax: number, ay: number, size: { w: number; h: number }, stuffOf: (mat: number) => number, each?: (d: Skin, hit: Hit) => void): void {
+  const got = new Map<number, { d: Skin; key: string; mat: number }>();
+  sc.mats.forEach((m, i) => {
+    const old = m.paint;
+    m.paint = (hit) => {
+      const e = mine.seen(hit.n), d: Skin = { x: hit.x, y: hit.y, z: mine.near(hit.p), n: norm([e[0] / SEEN, e[1] / SEEN, e[2]]), p: hit.p, tag: 0 };
+      const c = old?.(hit);
+      if (c && c !== m.ramp[hit.tone]) {
+        const at = m.ramp.indexOf(c);
+        if (at >= 0) d.lift = at - hit.tone;
+        else d.own = tones(c)[0];
+      }
+      each?.(d, hit);
+      got.set(hit.y * size.w + hit.x, { d, key: `${i}:${hit.prim.piece}`, mat: i });
+      return '#000000';
+    };
+  });
+  draw(sc, view, ax, ay, size);
+  const parts = new Map<string, Skin[]>();
+  for (const { d, key, mat } of got.values()) {
+    let dots = parts.get(key);
+    if (!dots) {
+      parts.set(key, (dots = []));
+      h.skins.push({ part: h.begin(stuffOf(mat), key), dots });
+    }
+    dots.push(d);
+  }
+}
+/** The solids of a sculpture for the light alone, a little within themselves: the shadow it throws. */
+export function ghostOf(h: Heap, sc: Sculpt): void {
+  for (const p of sc.prims) {
+    if (p.k === 'cone') {
+      const t = norm(sub(p.b, p.a)), x = norm(cross(t, Math.abs(t[2]) < 0.8 ? [0, 0, 1] : [1, 0, 0])), y = cross(t, x);
+      h.skin([ring(p.a, x, p.ra * 0.8, y, p.ra * 0.8, 7), ring(p.b, x, p.rb * 0.8, y, p.rb * 0.8, 7)], { ring: true, ghost: true });
+    } else if (p.k === 'tri') h.skin([[p.a, p.b], [p.c, p.c]], { ghost: true, hard: true });
+    else {
+      const [x, y, z] = p.axes, k = p.k === 'box' ? 0.8 : 0.6;
+      for (const [a, b, c] of [[x, y, z], [y, z, x], [z, x, y]]) for (const e of [k, -k])
+        h.skin([[-k, -k], [k, k]].map(([i]) => [-k, k].map((j) => at3(p.c, a, i, b, j, c, e))), { ghost: true, hard: true });
+    }
+  }
 }
 function iso3(st: Stage, p: V3): V3 { const [x, y] = st.at(p); return [x / SEEN, y / SEEN, st.near(p)]; }
 export function mixRGB(a: RGB, b: RGB, k: number): RGB { return [Math.round(a[0] + (b[0] - a[0]) * k), Math.round(a[1] + (b[1] - a[1]) * k), Math.round(a[2] + (b[2] - a[2]) * k)]; }

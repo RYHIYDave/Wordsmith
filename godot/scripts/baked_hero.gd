@@ -20,6 +20,8 @@ const ATTACK2 := 19
 const HEAVY := 20
 
 var sheets: Array[Texture2D] = []
+## (his tails' own looks, where his group has them: the Warrior painted anew, tools/warrior_anew_bake.ts)
+var tail_looks := {}
 var _frames: Array = []
 var _parts: Array = []
 var _lists: Array = []  # [side][list] -> PackedInt32Array of frame indices (-1: in a pack)
@@ -43,6 +45,7 @@ func _init(dir: String, group: String, place := "dungeon", cls := "") -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, group]))
 	for s in data["sheets"]:
 		sheets.append(load("%s/%s" % [dir, s]))
+	tail_looks = data.get("tails", {})
 	_frames = data["frames"]
 	_parts = data["parts"]
 	_dir = dir

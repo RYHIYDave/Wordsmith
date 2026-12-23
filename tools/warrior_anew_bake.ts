@@ -11,7 +11,7 @@ import { encodePng } from './png.mjs';
 import type { Light } from '../src/engine/px';
 import { CANVAS3 } from '../src/art/skin';
 import { paintWu } from '../src/art/warrior_up_art';
-import { WARRIOR_ANEW } from '../src/art/warrior_anew';
+import { WARRIOR_ANEW, WA_TAILS } from '../src/art/warrior_anew';
 import { WU_REAR3, WU_RUN3, WU_STRIKE3 } from '../src/art/warrior_up_moves';
 import type { WuSide } from '../src/art/warrior_up';
 import { paintWithoutCanvas } from '../tests/helpers';
@@ -48,6 +48,7 @@ for (let i = 0; i < key.at.length; i += 4) {
   x += b.w; tall = Math.max(tall, b.h); n++;
 }
 file.group = 'warrior-anew';
+file.tails = WA_TAILS;
 let bytes = 0;
 sheets.forEach((d, i) => {
   const used = i === sheets.length - 1 ? y + tall : S, name = `warrior-anew-${i}.png`, png = encodePng(S, used, Buffer.from(d.buffer, 0, S * used * 4));

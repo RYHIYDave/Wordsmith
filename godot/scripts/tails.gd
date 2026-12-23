@@ -27,6 +27,8 @@ var ox := 0.0
 var oy := 0.0
 var placed := false
 var mask := PackedByteArray()
+## (CLOTH PAINTED ANEW, a def's `cloth`, engine/tails.ts: five tones, no seam round it; how far down its tail each pixel is, 0 to 255)
+var along := PackedByteArray()
 ## (the two patches as last painted: their pictures, and the box of each that was painted, or an empty Rect2i)
 var tex := {false: null, true: null}
 var box := {false: Rect2i(), true: Rect2i()}
@@ -37,7 +39,17 @@ var work := PackedByteArray()
 func _init(d: Dictionary) -> void:
 	defs = d
 	mask.resize(PW * PH)
+	along.resize(PW * PH)
 	work.resize(PW * PH * 4)
+
+
+## Other looks for these tails (`more`: by id, engine/tails.ts TailDef), kept hanging as they are.
+func wear(more: Dictionary) -> void:
+	defs = defs.duplicate()
+	for id in more:
+		defs[id] = more[id]
+		if chains.has(id):
+			chains[id]["def"] = more[id]
 
 
 ## Forget where everything was (a new figure).
@@ -258,6 +270,7 @@ func paint(over: bool) -> Rect2i:
 	var y1 := -1
 	var tones: Array = []
 	var tips: Array = []
+	var cloths: Array = []
 	var k := 0
 	for c in chains.values():
 		if bool(c["over"]) != over:
@@ -270,6 +283,8 @@ func paint(over: bool) -> Rect2i:
 		tones.append(_rgb(d["mid"]))
 		tones.append(_rgb(d["light"]))
 		tips.append(_rgb(d["tip"]) if d.has("tip") else null)
+		var cloth_on := d.has("cloth")
+		cloths.append(d["cloth"].map(_rgb) if cloth_on else null)
 		var n := int(d["n"])
 		var w0 := float(d["w0"])
 		var w1 := float(d["w1"])
@@ -301,6 +316,8 @@ func paint(over: bool) -> Rect2i:
 							continue
 						# (the last stretch of a fringed tail marked apart: 100 + its number)
 						mask[py * PW + px] = tipped_k if t > 0.9 else k
+						if cloth_on:
+							along[py * PW + px] = int(t * 255.0)
 						if px < x0:
 							x0 = px
 						if px > x1:
@@ -321,8 +338,15 @@ func paint(over: bool) -> Rect2i:
 			var o := i * 4
 			var m: int = mask[i]
 			if m == 0:
-				# the seam: an empty pixel beside a filled one
-				if mask[i - 1] != 0 or mask[i + 1] != 0 or mask[i - PW] != 0 or mask[i + PW] != 0:
+				# the seam: an empty pixel beside a filled one (none round cloth painted anew)
+				var by: int = mask[i - 1]
+				if by == 0:
+					by = mask[i + 1]
+				if by == 0:
+					by = mask[i - PW]
+				if by == 0:
+					by = mask[i + PW]
+				if by != 0 and cloths[(by - 100 if by > 100 else by) - 1] == null:
 					work[o] = INK[0]
 					work[o + 1] = INK[1]
 					work[o + 2] = INK[2]
@@ -343,6 +367,18 @@ func paint(over: bool) -> Rect2i:
 			# decide the tone (two pixels of each, when it is thick enough)
 			var a := 1 if (mask[i - PW - 1] == 0 or (mask[i - 1] == 0 and mask[i - PW] == 0)) else (2 if (mask[i - 2 * PW - 2] == 0 or (mask[i - PW - 2] == 0 and mask[i - 2 * PW - 1] == 0)) else 3)
 			var b := 1 if (mask[i + PW + 1] == 0 or (mask[i + 1] == 0 and mask[i + PW] == 0)) else (2 if (mask[i + 2 * PW + 2] == 0 or (mask[i + PW + 2] == 0 and mask[i + 2 * PW + 1] == 0)) else 3)
+			var cloth = cloths[id - 1]
+			if cloth != null:
+				var t := along[i] / 255.0
+				var way := fmod(t * 2.6 + (a - b) * 0.09 + 0.1, 1.0)
+				var q := 4 if a <= 1 else (0 if b <= 1 else (3 if a == 2 and b > 2 else (1 if b == 2 else 2)))
+				q -= (1 if way < 0.3 else 0) + (1 if t < 0.1 else 0)
+				var e: Array = cloth[maxi(0, q)]
+				work[o] = e[0]
+				work[o + 1] = e[1]
+				work[o + 2] = e[2]
+				work[o + 3] = 255
+				continue
 			var tone := 0 if (b <= 1 and a > 1) else (2 if a <= 1 else (0 if (b <= 2 and a > 2) else (2 if (a <= 2 and b > 2) else 1)))
 			var col: Array = tones[(id - 1) * 3 + tone]
 			work[o] = col[0]

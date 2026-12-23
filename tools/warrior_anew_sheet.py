@@ -2,6 +2,7 @@
 # THE WARRIOR PAINTED ANEW: the sheets laid out from tools/warrior_anew_pics.ts's raw pictures.
 #   warrior_anew_sheet.py sides <raw dir> <out.png>     today_00..07 over new_00..07 at six times, one of each at twelve at the right
 #   warrior_anew_sheet.py moves <raw dir> <out.png>     new_00..09 at six times
+#   warrior_anew_sheet.py arms <raw dir> <out.png> <a word a weapon> ...   today and new, six sides a weapon (raw pictures 00..05 the first's), at four times
 #   warrior_anew_sheet.py phone <shots dir> <out.png> <floor_moment> ...    TODAY left, NEW right, a row a moment
 import sys
 from PIL import Image, ImageDraw, ImageFont
@@ -48,6 +49,19 @@ elif what == 'moves':
         for n in l:
             i = up(ims[n], bs[n], 6); o.alpha_composite(i, (x, y + (bs[n][1] - top) * 6)); x += i.width + gap
         y += h
+elif what == 'arms':
+    # (a pair of rows for each weapon: today over new, six sides)
+    N, k = 6, 4
+    W = Image.open(f'{src}/new_00.png').width
+    sets = [[[load(f'{w}_{r * N + n:02d}') for n in range(N)] for w in ('today', 'new')] for r in range(len(sys.argv) - 4)]
+    hs = [box([i for l in two for i in l]) for two in sets]
+    cw = max(b[2] - b[0] for b in hs) * k + 8
+    o = Image.new('RGBA', (cw * N, sum((b[3] - b[1]) * k * 2 + 50 for b in hs)), BG); d = ImageDraw.Draw(o); y = 0
+    for two, b in zip(sets, hs):
+        for l, name in zip(two, ('TODAY', 'NEW')):
+            d.text((12, y + 6), name, font=font(26), fill='#f2ecff')
+            for n, i in enumerate(l): o.alpha_composite(up(i, b, k), (n * cw + 4, y + 20))
+            y += (b[3] - b[1]) * k + 25
 else:
     rows = [[load(f'{m}_{w}') for w in ('today', 'new')] for m in sys.argv[4:]]
     w, h = rows[0][0].size
