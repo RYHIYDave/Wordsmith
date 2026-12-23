@@ -47,24 +47,6 @@ export function arms(body: P, l: V3, r: V3, le: number, re: number): P {
 }
 export const foot = (side: 'L' | 'R', at: readonly [number, number], turn: number, pitch: number, lift = 0): P => footOn(B, side, { at, turn, pitch, on: 'toe' }, lift);
 
-/** HE WALTZES, his right arm round the back of a partner who is not there, his left holding out a hand that is not there; his head bent to a face. `rise`: up on his toes (1) or down in the step (0). */
-export const waltz = (rise: number, sway: number, turnHead: number): P => ({
-  ...arms({ px: 0, py: 0, pz: -1.5 + 3.4 * rise, yaw: 0, pitch: -3, bend: -9, roll: 0, side: 7 * sway, twist: 4, faceTurn: turnHead, faceUp: 2 + 2 * rise, faceTilt: 10 * sway, lk: 6, rk: -4 }, [12.5, 15.5, 11], [21, 9, 2], 4, 74),
-  ...foot('R', [13 - 6 * rise, -3], -4, 20 + 16 * rise),
-  ...foot('L', [-12 + 6 * rise, 4.5], 12, 40),
-});
-/** THE BOW, a courtier's: his left leg out straight before him; his right drawn back, turned out and bent, all his weight sunk on it; folded forward from the hips; his right arm swept out wide behind him; his left held out, a mask on its open palm. */
-export const bow = (deep = 1): P => ({
-  ...arms({ px: -11 * deep, py: -1, pz: -9 * deep, yaw: 0, pitch: 30 * deep, bend: 46 * deep, roll: 0, side: 0, twist: -18, faceTurn: 24, faceUp: -14, faceTilt: 4, lk: 4, rk: -34 }, [24, 7, 2.5], [-20, -13, 7], -14, 20),
-  ...foot('L', [16, 4], 8, 0),
-  ...foot('R', [-10, -7], -62, 0),
-});
-/** THE TOSS: come up out of the bow, his weight gone forward onto his front foot, his left arm thrown up and out after the mask he has let go. */
-export const tossed = (): P => ({
-  ...arms({ px: 5, py: 0, pz: -1.5, yaw: 0, pitch: 10, bend: 4, roll: 0, side: 3, twist: -16, faceTurn: 14, faceUp: 10, faceTilt: 4, lk: 6, rk: -24 }, [18.5, 7, 15], [-15, -17, -2], -14, 20),
-  ...foot('L', [14, 4], 6, 6),
-  ...foot('R', [-10, -6], -40, 40),
-});
 /** THE SALUTE: upright, his rapier raised before his mask, its point at the ceiling. */
 export const salute = (): P => ({
   ...arms({ px: 0, py: 0, pz: 0, yaw: 0, pitch: 0, bend: -3, roll: 0, side: 0, twist: 14, faceTurn: 0, faceUp: 2, faceTilt: 0 }, [-6, 12, -16], [15, 5.5, 6], -40, 30),
