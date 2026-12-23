@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://mps8yuhvmg2f"
-path="res://.godot/imported/fleshmancer_entrance_side-0.png-6b02b7552c979c3079dba6048748fab7.ctex"
+uid="uid://byu60d8ds4f2v"
+path="res://.godot/imported/skeleton_bones-0.png-86c58ed91202e60024ea2ada722645cf.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/monsters/fleshmancer_entrance_side-0.png"
-dest_files=["res://.godot/imported/fleshmancer_entrance_side-0.png-6b02b7552c979c3079dba6048748fab7.ctex"]
+source_file="res://assets/monsters/skeleton_bones-0.png"
+dest_files=["res://.godot/imported/skeleton_bones-0.png-86c58ed91202e60024ea2ada722645cf.ctex"]
 
 [params]
 

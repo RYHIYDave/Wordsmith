@@ -1572,7 +1572,7 @@ func _ready() -> void:
 	# (his life bar and his thumb's mark put away in every entrance, ON: `--herobaroff=0` for a run with them: boss_cine.gd HERO_BAR_OFF)
 	if _arg("herobaroff") != "":
 		preload("res://scripts/boss_cine.gd").HERO_BAR_OFF = _arg("herobaroff") == "1"
-	# (THE FLESHMANCER'S ENTRANCE, ON since 24 Dec 2026: `--fleshintro=0` sets it off for a run: boss_cines/fleshmancer.gd FLESH_INTRO)
+	# (THE FLESHMANCER'S ENTRANCE, off: `--fleshintro=1`: boss_cines/fleshmancer.gd FLESH_INTRO)
 	if _arg("fleshintro") != "":
 		load("res://scripts/boss_cines/fleshmancer.gd").FLESH_INTRO = _arg("fleshintro") == "1"
 	# (THE OSSUARY AMALGAMATION'S ENTRANCE, off: `--amalgamintro=1`: boss_cines/amalgam.gd)
