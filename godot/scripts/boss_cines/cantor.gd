@@ -62,14 +62,14 @@ const ENTRANCE := {
 		{"t": T.STROKE + T.ROUND - WALK_IN, "do": "kick", "n": 1.4},
 		{"t": STRIKE + T.STRIKE_AT, "do": "own", "fn": "toll", "db": -0.5, "reach": 11.0},
 		{"t": STRIKE + T.STRIKE_AT, "do": "kick", "n": 3.0},
-		{"t": LIFT - 0.1, "do": "sound", "name": "choir_rise", "db": -1.5},
+		{"t": LIFT - 0.1, "do": "sound", "name": "choir_rise", "db": -6.0},
 		{"t": LIFT + 0.28, "do": "own", "fn": "raised"},
 		{"t": LIFT + 0.28, "do": "kick", "n": 4.0},
 		{"t": SAY, "do": "own", "fn": "his_line", "secs": 2.5, "says": true},
 		{"t": SAY + 0.95, "do": "own", "fn": "said_back", "pitch": 0.86, "db": -8.0},
 		{"t": SAY + 1.6, "do": "own", "fn": "said_back", "pitch": 0.72, "db": -13.0},
 		{"t": GONE, "do": "own", "fn": "toll", "db": 0.0, "reach": 11.0},
-		{"t": GONE, "do": "sound", "name": "slam", "db": -8.0},
+		{"t": GONE, "do": "sound", "name": "slam", "db": -11.0},
 		{"t": GONE, "do": "kick", "n": 3.0},
 		{"t": GONE + 0.1, "do": "sound", "name": "choir_silent", "db": -2.5},
 		{"t": OVER - 0.7, "do": "name", "secs": 3.4},
@@ -91,7 +91,8 @@ static func choir(c):
 ## His bell struck: heard, and a ring of its sound run out over the ground to the walls.
 static func toll(c, b) -> void:
 	var K = choir(c)
-	c.m.mgr.sfx.play("bell_ring", float(b["db"]))
+	# (kept under the game's own limiter, sfx.gd ensure_limiter, which a stroke at full would only be pressed flat against)
+	c.m.mgr.sfx.play("bell_ring", float(b["db"]) - 4.0)
 	if K != null:
 		K.ring(c.m.world, float(b["reach"]), 1.0)
 
@@ -287,6 +288,8 @@ class Choir extends Node:
 	var yours = null
 	var spot := {}
 	var blocked: Array = []
+	## (and every lesser thing that stands there: a dead tree, a bush: none behind or before the hero's own)
+	var things: Array = []
 	var laid := false
 	var G: Dictionary
 	var pics: Dictionary
@@ -384,6 +387,9 @@ class Choir extends Node:
 		for n in look.stands.get_children():
 			if n is Sprite2D and n.has_meta("look") and n.region_enabled and n.region_rect.size.x * n.scale.x >= 90.0 and n.region_rect.size.x * n.scale.x <= 320.0:
 				blocked.append(Rect2(n.position + n.offset * n.scale, n.region_rect.size * n.scale))
+		for n in look.stands.get_children():
+			if n is Sprite2D and n.has_meta("look") and n.region_enabled and n.region_rect.size.x * n.scale.x >= 36.0:
+				things.append(Rect2(n.position + n.offset * n.scale, n.region_rect.size * n.scale).grow(-6.0))
 		_find_spot(stop)
 		var taken: Array = echoes.map(func(e): return at_px(e["at"]))
 		var many := {"L": 1, "R": 1}
@@ -450,6 +456,9 @@ class Choir extends Node:
 					var W := Vector2(f, E.y) if left else Vector2(E.x, f)
 					var body := Rect2(at_px(W) + Vector2(-24, -104), Vector2(48, 108))
 					if blocked.any(func(r): return r.intersects(body) or r.has_point(at_px(H)) or r.has_point(at_px(E))):
+						continue
+					var stood := Rect2(at_px(E) + Vector2(-30, -100), Vector2(60, 104))
+					if things.any(func(r): return r.intersects(stood)):
 						continue
 					var way := h.distance_to(H)
 					var ok := way < 13.0
@@ -601,7 +610,7 @@ class Choir extends Node:
 	func _bell(at: Vector2, db: float, pitch: float, a: float, reach: float) -> void:
 		var sfx = m.mgr.sfx
 		sfx.last_player = null
-		sfx.play("bell_ring", db)
+		sfx.play("bell_ring", db - 3.5)
 		if sfx.last_player != null:
 			sfx.last_player.pitch_scale = pitch
 		ring(at, reach, a)
@@ -610,8 +619,8 @@ class Choir extends Node:
 	func shaken() -> void:
 		var FL = load("res://scripts/fx_looks.gd")
 		var fx = m.mgr.fx
-		m.mgr.sfx.play("ledge_crumble", -2.5)
-		m.mgr.sfx.play("bell_ring", -2.5)
+		m.mgr.sfx.play("ledge_crumble", -6.0)
+		m.mgr.sfx.play("bell_ring", -7.0)
 		ring(m.world, 11.0, 1.0)
 		for e in echoes:
 			if int(e["rank"]) in [1, 3]:
