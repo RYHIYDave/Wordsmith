@@ -16,8 +16,10 @@ import { CHAPEL_DEEP } from '../src/art/bone_chapel_deep';
 import * as LAIR from '../src/art/lair_mine';
 import type { Mover as LairMover } from '../src/art/lair_mine';
 import { PIT_DEEP, TEMPLE_DEEP } from '../src/art/lair_mine_deep';
+import * as MASQUE from '../src/art/masque_anew';
+import { MIST as MASQUE_MIST } from '../src/art/masque_kit';
 
-export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number;
+export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover | MASQUE.Mover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number;
   /** What lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
   deep2?: Deep; mist2?: number;
   /** The widest the sheet of what stands may be (4096 if not told). */
@@ -92,6 +94,11 @@ export const PLACES: Record<string, Place> = {
   lair: {
     out: 'godot/assets/lair_anew', layings: ['floor5v4', 'floor5v4_n1', 'floor5v4_n2', 'floor5v4_n3'], deep: PIT_DEEP, mist: LAIR.MIST, deep2: TEMPLE_DEEP, mist2: LAIR.MIST2, widest: 2048,
     lay: (name) => LAIR.layLair(read(`godot/assets/${name}/layout.json`) as Layout, read(`tools/floor5_things/${name}.json`)),
+  },
+  // (floor 17, the Masque, by its fires behind tinted panes: godot/scripts/masque_anew.gd; what stands on it by name, tools/floor17_things.ts)
+  masque: {
+    out: 'godot/assets/masque_anew', layings: ['floor17'], deep: MASQUE.NIGHT, mist: MASQUE_MIST,
+    lay: () => MASQUE.layMasque(read('godot/assets/floor17/layout.json') as Layout, read('tools/floor17_things.json')),
   },
 };
 /** Each thing of a look once (a thing sorted slice by slice is told many times). */
