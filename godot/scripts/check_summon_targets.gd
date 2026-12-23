@@ -177,6 +177,7 @@ func _count(k: String) -> int:
 
 
 func run(main, hero, d: String) -> void:
+	preload("res://scripts/heroes/ranger_bow.gd").off_for("check_summon_targets")
 	M = main
 	h = hero
 	dir = d

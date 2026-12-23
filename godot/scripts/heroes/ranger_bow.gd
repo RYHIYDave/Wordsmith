@@ -9,8 +9,8 @@
 ## With the switch on none comes out (companions.gd wanted), and THE PACK COLLAR, which brought one, makes
 ## his traps the pack: one bursts, and his others within 6 tiles leap at the same enemy (pack_hunt; its card: CARDS), with Leaping
 ## Traps or without; with it, each of them has its own second leap after. One already owned is changed the same.
-## A saved Ranger who had one of the three has its point back (talents.gd clean lets go of what is not in the tree) and is told once
-## (mend_save, main.gd). OFF: with it off the game is as it was. `--rangerbow=1` on for a run; check_rangerbow.gd.
+## A saved Ranger who had one of the three has its point back and is told once
+## (tree_change.gd, one rule for every hero). OFF: with it off the game is as it was. `--rangerbow=1` on for a run; check_rangerbow.gd.
 extends RefCounted
 
 static var RANGER_BOW_TRAPS := false
@@ -41,18 +41,12 @@ const PACK := 6.0
 const TOLD := "The Ranger fights with bow and traps now: no companions."
 
 
-## A saved Ranger who had any of the three: true (the save is then written at once), and what he is told, once, as he comes in.
-static func mend_save(main, s: Dictionary) -> bool:
-	if not RANGER_BOW_TRAPS or main.hero.cls != "ranger" or not s.get("talents") is Array:
-		return false
-	var n := 0
-	for id in NODES:
-		if (s["talents"] as Array).has(id):
-			n += 1
-	if n == 0:
-		return false
-	main.slot_note = (main.slot_note as Array) + [TOLD, "%d talent point%s back. Spend %s on the TALENTS page." % [n, " is" if n == 1 else "s are", "it" if n == 1 else "them"]]
-	return true
+## A check written for the companions sets this off for itself, and says so.
+static func off_for(check: String) -> void:
+	if RANGER_BOW_TRAPS:
+		RANGER_BOW_TRAPS = false
+		load("res://scripts/talents.gd").D = {}
+		print("%s: the Ranger's companions wanted: RANGER_BOW_TRAPS set off for this check" % check)
 
 
 # =====================================================================================================================

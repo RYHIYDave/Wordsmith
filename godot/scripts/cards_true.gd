@@ -93,14 +93,42 @@ static func _static_init() -> void:
 			CARDS_TRUE = a == "--cardstrue=1"
 
 
+## THE TINKERER WITH TURRETS (heroes/tinkerer_turrets.gd, its switch on): her cards are her own, not those above, which are of the bombs
+## and the walking Golem. But they were measured by another rule: their 100% is what Strike's card calls 100% and does half as hard
+## again (words.gd WARRIOR_MORE). Beside cards that say what a hit gives (Strike: 150%) the same turret is 27%, not 18%: so with both on,
+## each "X% damage" of hers is said in this file's rule. A share of a bomb, a shot or a bonus is a share still.
+const TK := preload("res://scripts/heroes/tinkerer_turrets.gd")
+const TURRET_RULE := 1.5
+static var _rx: RegEx = null
+
+
+static func _turret_card(was: String) -> String:
+	if _rx == null:
+		_rx = RegEx.create_from_string("(\\d+)% damage")
+	var out := was
+	var found := _rx.search_all(was)
+	found.reverse()
+	for m in found:
+		out = out.substr(0, m.get_start(1)) + str(roundi(float(m.get_string(1)) * TURRET_RULE)) + out.substr(m.get_end(1))
+	return out
+
+
 ## Move `id`'s first line: its true one with the switch on, else `was`.
 static func move(id: String, was: String) -> String:
-	return str(MOVES[id]) if CARDS_TRUE and MOVES.has(id) else was
+	if not CARDS_TRUE:
+		return was
+	if TK.TINK_TURRETS and TK.SKILL.has(id):
+		return _turret_card(was)
+	return str(MOVES[id]) if MOVES.has(id) else was
 
 
 ## Talent `id` of `cls`'s card.
 static func talent(cls: String, id: String, was: String) -> String:
-	return str(TALENTS[cls][id]) if CARDS_TRUE and TALENTS.has(cls) and TALENTS[cls].has(id) else was
+	if not CARDS_TRUE:
+		return was
+	if cls == "tinkerer" and TK.TINK_TURRETS and TK.TEXT.has(id):
+		return _turret_card(was)
+	return str(TALENTS[cls][id]) if TALENTS.has(cls) and TALENTS[cls].has(id) else was
 
 
 ## THE GEAR SCREEN'S HIT (hero.gd hit_span): where a move strikes with a share of its own hit, the least and the most of those shares,
@@ -108,6 +136,14 @@ static func talent(cls: String, id: String, was: String) -> String:
 static func span(h, i: int) -> Array:
 	if not CARDS_TRUE or h == null or h.loadout == null:
 		return [1.0, 1.0]
+	# (THE TINKERER WITH TURRETS: a turret's landing and its bombs, to the blast as it goes; the Golem's landing, or the Gun Arm's zap, to
+	# its big shot, or its beam)
+	if TK.TINK_TURRETS and h.cls == "tinkerer":
+		match str(h.loadout.id(i)):
+			"contraption":
+				return [float(TK.LAND["share"]), float(TK.BLOW["share"])]
+			"golem":
+				return [float(TK.GOLEM) * 0.36, float(TK.GOLEM) * 1.8] if h.has("gunarm") else [float(TK.GOLEM) * float(TK.PLANT["slam"]), float(TK.GOLEM) * 2.4]
 	match str(h.loadout.id(i)):
 		"vpunch":
 			# (the jab the least; the hook, or the elbow after a kick, or his tree's uppercut the most; a Flurry's first blow a jab's 60%)

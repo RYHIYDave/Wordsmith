@@ -1,0 +1,290 @@
+## THE HEROES' CHANGES IN ONE BUILD, CHECKED WHERE THEY MEET (--only=allheroes; docs/audit/2026-12-23/heroes/HEROES.md).
+##   --part=write --out=<file>   with every switch off (or by today's game): a saved hero of each class, his talents, words, gear and gold, to a file
+##   --part=saves --out=<file>   those read back with the switches on, then off again: every point, word, piece and coin still his; told once
+##   --part=play --cls= --floors=1,8,15 --secs=60   the hero played by the game's own player (check_autorun.gd), his swipe among his
+##                               moves; first his cards read (none empty) and each of his moves pressed (each does something)
+##   --part=frames --out=<file>  300 frames on floors 2, 6 and 12, a line each: where he and every monster is, and the picture's own sum
+extends "res://scripts/check_autorun.gd"
+
+const Save := preload("res://scripts/save.gd")
+const HAD := {
+	"warrior": ["greatsword"],
+	"ranger": ["fleet", "windrunner", "wildcompanion", "rally", "keeneye", "venom", "huntcompanion"],
+	"mage": ["kindling", "flamewarp"],
+	"warlock": ["branded"],
+	"tinkerer": ["bombsaway", "clustervials", "contraptions", "teslafence", "tar", "fortune"],
+	"brawler": ["vstiffjab", "vviperjab"],
+}
+const WEARS := {"ranger": ["packcollar"], "tinkerer": ["stickywrench", "foremanswrench", "companyscrip", "towline", "secondwhistle"]}
+## Words that name what is gone, by the switch that takes it away.
+const GONE := {"ranger": ["companion", "Rally"], "tinkerer": ["Contraption", "Bomb Toss", "Coin Toss", "mortar", "Whistle again", "Bombs Away"]}
+
+var nn := 0
+var wrong: Array = []
+
+
+func _line(ok: bool, what: String) -> void:
+	nn += 1
+	if not ok:
+		wrong.append(nn)
+	print("ALLHEROES %02d %s: %s" % [nn, "OK" if ok else "WRONG", what])
+
+
+func run(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	match str(M._arg("part")):
+		"write":
+			_write()
+		"saves":
+			_saves()
+		"play":
+			await _plays()
+		"frames":
+			await _frames300()
+	print("ALLHEROES %s: %d checks, %d wrong %s" % [M._arg("part"), nn, wrong.size(), wrong])
+
+
+func _bring(run: Dictionary) -> void:
+	Save.restore_run(M, run)
+	M._restored = run
+	M.set_class(str(run.get("cls", "warrior")), false)
+	M.restore_talents(run)
+
+
+func _kept(run: Dictionary) -> Dictionary:
+	return JSON.parse_string(JSON.stringify(run))
+
+
+# --- the saves ---
+
+func _write() -> void:
+	var out := {}
+	for c in HAD:
+		var run: Dictionary = M.trial_run(c, 12)
+		run["level"] = 40
+		run["gold"] = 1234
+		run["talents"] = HAD[c].duplicate()
+		run["picks"] = {"contraptions": "energy"} if c == "tinkerer" else {}
+		run["front"] = [["flame"], ["frost"], ["twin"]]
+		run["behind"] = [["venom"], [null], [null]]
+		_bring(run)
+		for id in WEARS.get(c, []):
+			var it = M.loot.unique_piece(id)
+			if it != null:
+				M.loot.bag.append(it)
+		var r := _kept(Save.run_of(M))
+		# (and once more, as the game keeps it)
+		_bring(r)
+		out[c] = _kept(Save.run_of(M))
+		_line(h.talents.size() == HAD[c].size() and not out[c].has("trees"), "%s written: %s, picks %s" % [c, h.talents, h.picks])
+	var f := FileAccess.open(M._arg("out"), FileAccess.WRITE)
+	f.store_string(JSON.stringify(out))
+
+
+func _set(on: bool) -> void:
+	preload("res://scripts/cards_true.gd").CARDS_TRUE = on
+	preload("res://scripts/heroes/ranger_bow.gd").RANGER_BOW_TRAPS = on
+	preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS = on
+	M.DemonHero.DEMON_HERO = on
+	Talents.D = {}
+	Talents.ready_up()
+
+
+func _count(run: Dictionary) -> Dictionary:
+	var words := {}
+	for w in run["words"]:
+		words[w] = int(run["words"][w])
+	for side in ["front", "behind"]:
+		for g in run[side]:
+			for w in g:
+				if w != null:
+					words[w] = int(words.get(w, 0)) + 1
+	var things: Array = []
+	for s in run["gear"]:
+		if run["gear"][s] is Dictionary:
+			things.append(str(run["gear"][s]["name"]))
+	for it in run["bag"]:
+		things.append(str(it["name"]))
+	things.sort()
+	var wk := words.keys()
+	wk.sort()
+	return {"gold": int(run["gold"]), "level": int(run["level"]), "things": things, "words": wk.map(func(k): return "%s %d" % [k, words[k]]).filter(func(x): return not str(x).ends_with(" 0"))}
+
+
+## A run read back as _ready reads it: him, and what he is told.
+func _read(run: Dictionary) -> Array:
+	var TC := preload("res://scripts/tree_change.gd")
+	_bring(run)
+	M.slot_note = []
+	TC.mend_save(M, run)
+	var note: Array = M.slot_note.duplicate()
+	M.slot_note = []
+	return note
+
+
+func _saves() -> void:
+	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(M._arg("out")))
+	for c in all:
+		var was: Dictionary = all[c]
+		_set(false)
+		var n0 := _read(was)
+		var same := _kept(Save.run_of(M))
+		var differ: Array = was.keys().filter(func(k): return JSON.stringify(was[k]) != JSON.stringify(same.get(k)))
+		_line(n0.is_empty() and differ.is_empty() and same.size() == was.size(), "%s, all off: read and written again, the save is the same key for key (%s), nothing told" % [c, differ])
+		_set(true)
+		var n1 := _read(was)
+		var on := _kept(Save.run_of(M))
+		var gone: Array = (was["talents"] as Array).filter(func(x): return not h.talents.has(x))
+		var spare: int = Talents.points(40) - Talents.spent(c, h.talents)
+		_line(_count(on) == _count(was) and h.talents.all(func(x): return not Talents.of(c, x).is_empty()), "%s, all on: gold, words and pieces as they were; keeps %s" % [c, h.talents])
+		_line((not n1.is_empty()) == (c in ["ranger", "tinkerer"]) and (gone.is_empty() or str(n1).contains("%d talent point" % gone.size())), "%s, all on: gone %s, %d points to spend; told %s" % [c, gone, spare, n1])
+		var n2 := _read(on)
+		_line(n2.is_empty() and h.talents == on["talents"] if on.has("talents") else n2.is_empty(), "%s, all on, his next save: nothing told, nothing lost" % c)
+		# (his points spent on what is there now, as far as they go)
+		_fill(c, 40)
+		on = _kept(Save.run_of(M))
+		var took: Array = h.talents.duplicate()
+		_line(_read(on).is_empty() and h.talents.size() == took.size(), "%s, all on, his points spent on %d talents: saved and read back whole" % [c, took.size()])
+		_set(false)
+		var n3 := _read(on)
+		var off := _kept(Save.run_of(M))
+		var lost: Array = took.filter(func(x): return not h.talents.has(x))
+		_line(_count(off) == _count(was) and h.talents.all(func(x): return not Talents.of(c, x).is_empty()) and not off.has("trees") and lost.is_empty() == n3.is_empty(),
+			"%s, off again: gold, words and pieces as they were; gone %s, told %s" % [c, lost, n3])
+
+
+func _fill(c: String, level: int) -> void:
+	for p in 12:
+		for t in Talents.tree(c)["talents"]:
+			if Talents.take_problem(c, level, h.talents, t["id"]) == "":
+				h.talents.append(t["id"])
+	h.talents_changed()
+
+
+# --- played ---
+
+func _plays() -> void:
+	for f in (str(M._arg("floors")) if M._arg("floors") != "" else "1,8,15").split(","):
+		var fl := int(f)
+		var c: String = M._arg("cls")
+		var run: Dictionary = M.trial_run(c, maxi(2, fl))
+		if fl > 1:
+			_bring(run)
+		else:
+			M.set_class(c, true)
+		h.first_levels = fl == 1
+		_fill(c, M.loot.level)
+		await M.go_to("floor%d" % fl, "down" if fl > 1 else "start")
+		await M._wait(2.0)
+		if fl == int((str(M._arg("floors")) if M._arg("floors") != "" else "1,8,15").split(",")[-1]):
+			_cards(c)
+		await _presses(c, fl)
+		CAP = float(M._arg("secs")) if M._arg("secs") != "" else 60.0
+		var u: Array = h.uses.duplicate()
+		var going := [true]
+		_swipes(going)
+		var r: Dictionary = await _play(fl, 1.0)
+		going[0] = false
+		await M._wait(0.6)
+		var used: Array = range(3).map(func(i): return h.uses[i] - u[i])
+		_line(range(3).all(func(i): return used[i] > 0 or not h.move_open(i)), "%s on floor %d, level %d, %d talents: %.0f s played, %d of %d down, his moves used %s, %d stalls" % [c, fl, M.loot.level, h.talents.size(), r["t"], r["dead"], r["all"], used, r["stalls"]])
+
+
+## (his swipe, every five seconds, the way he goes)
+func _swipes(going: Array) -> void:
+	while going[0]:
+		await M._wait(5.0)
+		if going[0] and h.move_open(2):
+			h.auto_lunge = h.world + (h.face if h.face.length() > 0.1 else Vector2.RIGHT) * 3.0
+
+
+func _presses(c: String, fl: int) -> void:
+	h.unhurt = true
+	for i in 3:
+		if not h.move_open(i):
+			continue
+		var u0: int = h.uses[i]
+		var t := 0.0
+		while t < 3.0 and h.uses[i] == u0:
+			var near = null
+			for m in M._monsters.list:
+				if is_instance_valid(m) and not m.dead and (near == null or m.world.distance_to(h.world) < near.world.distance_to(h.world)):
+					near = m
+			# (Damning is refused with nothing burning, and says so: he has one beside him that burns)
+			if c == "demon" and i == 1 and near != null:
+				near.world = h.world + Vector2(1.2, 0.0)
+				near.burn_t = 3.0
+				near.burn_dps = 1.0
+			if i == 0:
+				h.auto_attack = true
+			elif i == 1:
+				h.auto_whirl = true
+			else:
+				h.auto_lunge = h.world + Vector2(2.0, 0.0)
+			await M._wait(0.1)
+			t += 0.1
+		h.auto_attack = false
+		h.auto_whirl = false
+		await M._wait(1.2)
+		if h.uses[i] == u0:
+			await M._snap("%s/press_%s_f%d_%d.png" % [dir, c, fl, i])
+		_line(h.uses[i] > u0, "%s on floor %d: button %d (%s) does something" % [c, fl, i + 1, h.loadout.id(i)])
+
+
+func _cards(c: String) -> void:
+	var CT := preload("res://scripts/cards_true.gd")
+	var bad_: Array = []
+	var names: Array = []
+	var texts: Array = []
+	for t in Talents.tree(c)["talents"]:
+		var s: String = CT.talent(c, t["id"], str(t["text"]))
+		texts.append(str(t["name"]) + ": " + s)
+		if s.strip_edges() == "" or str(t["name"]) == "" or s.contains("%s") or s.contains("null"):
+			bad_.append(t["id"])
+	for i in 3:
+		var r: Dictionary = h.loadout.r(i)
+		var ls: Array = r.get("lines", [])
+		names.append(str(r.get("name", h.loadout.id(i))))
+		if ls.is_empty() or str(ls[0]).strip_edges() == "":
+			bad_.append("move %d" % i)
+		texts.append(" ".join(PackedStringArray(ls.map(func(x): return str(x)))))
+	for id in WEARS.get(c, []):
+		var it = M.loot.unique_piece(id)
+		if it != null:
+			texts.append(id + ": " + " ".join(PackedStringArray(M._inv.does_of(it).map(func(x): return str(x["text"]) if x is Dictionary else str(x)))))
+	_line(bad_.is_empty(), "%s: %d talents and 3 moves (%s), no empty card %s" % [c, Talents.tree(c)["talents"].size(), ", ".join(PackedStringArray(names)), bad_])
+	var on: bool = (c == "ranger" and preload("res://scripts/heroes/ranger_bow.gd").RANGER_BOW_TRAPS) or (c == "tinkerer" and preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS)
+	if on:
+		var named: Array = texts.filter(func(s): return GONE[c].any(func(g): return str(s).contains(g)))
+		_line(named.is_empty(), "%s: no card names what is gone %s" % [c, named])
+
+
+# --- the same game ---
+
+func _frames300() -> void:
+	var out := PackedStringArray()
+	for fl in [2, 6, 12]:
+		for k in ["visit_seed", "royal_seed", "chained_seed", "bells_seed"]:
+			if k in M:
+				M.set(k, 77)
+		seed(5)
+		_bring(M.trial_run(M._arg("cls") if M._arg("cls") != "" else "warrior", fl))
+		await M.go_to("floor%d" % fl, "down")
+		seed(7)
+		for q in 300:
+			await RenderingServer.frame_post_draw
+			var s := PackedStringArray([str(h.world), str(h.life)])
+			for m in M._monsters.list:
+				if is_instance_valid(m):
+					s.append("%s %s %s" % [m.kind, m.world, m.life])
+			var img: Image = M.get_viewport().get_texture().get_image()
+			out.append("floor %d frame %d game %s picture %s" % [fl, q, "|".join(s).md5_text(), str(hash(img.get_data()))])
+			h.auto_dir = Vector2.RIGHT.rotated(q * 0.02)
+			h.auto_attack = q % 60 < 30
+			h.auto_whirl = q % 100 > 80
+			if q % 90 == 45:
+				h.auto_lunge = h.world + Vector2(2, 0)
+	var f := FileAccess.open(M._arg("out"), FileAccess.WRITE)
+	f.store_string("\n".join(out))

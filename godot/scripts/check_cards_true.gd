@@ -13,7 +13,7 @@ const Words := preload("res://scripts/words.gd")
 const CT := preload("res://scripts/cards_true.gd")
 const Mon := preload("res://scripts/monster.gd")
 const RAW := 10000.0
-const ORDER := ["warrior", "ranger", "mage", "warlock", "tinkerer", "brawler"]
+const ORDER := ["warrior", "ranger", "mage", "warlock", "tinkerer", "brawler", "demon"]
 
 var side := Vector2.ZERO
 var lv := 20
@@ -377,6 +377,8 @@ func run(main, hero, d: String) -> void:
 	print("CARDSTRUE | hero | level | card | what | card says | game gives | unit | verdict | the card")
 	for c in ORDER:
 		if one != "" and one != c:
+			continue
+		if c == "demon" and not preload("res://scripts/heroes/demon.gd").on():
 			continue
 		M.set_class(c, true)
 		M.go_to("floor2", "down")
@@ -776,10 +778,13 @@ func _tree_ranger() -> void:
 		_row("snipe", "to (\\d+)% damage" if full else "Deals (\\d+)%", _pc(_nth(0)), "%", "drawn whole" if full else "let go at once")
 		if full:
 			_row("t:snipe", "knocks back (\\d[\\d.]*) tiles", seen[0]["far"], "tiles", "back, drawn whole")
-	await _lay([], ["wildcompanion", "rally"])
-	await _hold_it(_at(3.0))
-	await _run(0.6)
-	_row("rally", "for (\\d+) seconds", K.rally_t + clock - 0.3, "s", "how long")
+	if preload("res://scripts/heroes/ranger_bow.gd").RANGER_BOW_TRAPS:
+		await _tree_ranger_bow()
+	else:
+		await _lay([], ["wildcompanion", "rally"])
+		await _hold_it(_at(3.0))
+		await _run(0.6)
+		_row("rally", "for (\\d+) seconds", K.rally_t + clock - 0.3, "s", "how long")
 	# her own
 	for id in ["evasive"]:
 		await _lay([], [id])
@@ -836,6 +841,20 @@ func _tree_ranger() -> void:
 	_row("t:venom", "within (\\d[\\d.]*) tiles", await _venom_r(), "tiles", "the cloud")
 	_row("t:venom", "for (\\d+) seconds", h.wakes.list.back()["dur"], "s", "the cloud")
 	_row("t:venom", "up to (\\d+) times", float(Words.poison_most(h)), "n", "doses")
+
+
+## HIS TREE WITH BOW AND TRAPS (heroes/ranger_bow.gd, its switch on): the three new cards.
+func _tree_ranger_bow() -> void:
+	# (the third arrow in the first: one beside it struck by what is ripped out alone)
+	await _lay([[4.0, 0.0], [4.0, 1.6]], ["barbedarrows"])
+	await _tap(_at(4.0), 3)
+	await _run(1.2)
+	_share("t:barbedarrows", "for ", _nth(1), 1.303 * RAW * _grown(), "ripped out")
+	# (a trap bursts under one behind him, then leaps at the next)
+	await _lay([[-0.6, 0.0], [-4.0, 0.0]], ["leapingtraps"])
+	await _swipe_to(_at(9.0))
+	await _run(2.0)
+	_row("t:leapingtraps", "for (\\d+)% of the trap's", 100.0 * _nth(1) / maxf(1.0, _nth(0)), "%", "its leap, of the trap's")
 
 
 func _venom_r() -> float:
@@ -1244,7 +1263,97 @@ func _tree_warlock() -> void:
 
 # --- THE TINKERER ---
 
+## HER MOVES AND HER TREE WITH TURRETS (heroes/tinkerer_turrets.gd, its switch on): every "X% damage" of hers. (Her other lines, and all of
+## them by her own rule: check_tinkturrets.gd, --only=tinkcards.)
+func _moves_turrets() -> void:
+	await _lay([[4.0, 0.0]], [])
+	await _tap(_at(4.0))
+	await _run(4.0)
+	_row("contraption", "for (\\d+)% damage where it lands", _pa(_nth(0), "int"), "%", "as it lands")
+	_row("contraption", "7 tiles for (\\d+)% damage", _pa(_nth(0, 1), "int"), "%", "a bomb")
+	K.vials.clear()
+	_fresh()
+	K._blow_turret(K.contraptions[0])
+	await _run(0.1)
+	_row("contraption", "2.3 tiles for (\\d+)% damage", _pa(_nth(0), "int"), "%", "it blows up")
+	if h.move_open(1):
+		await _lay([[4.0, 0.0]], [])
+		await _hold_it(_at(4.0))
+		await _run(6.0)
+		var got := _of(0, false)
+		got.sort()
+		_row("golem", "for (\\d+)% damage where", _pc(got[0] if not got.is_empty() else 0.0), "%", "as he lands")
+		_row("golem", "8 tiles for (\\d+)% damage", _pc(got[1] if got.size() > 2 else 0.0), "%", "a shot")
+		_row("golem", "6 seconds for (\\d+)% damage", _pc(got[-1] if got.size() > 2 else 0.0), "%", "his big shot")
+	if h.move_open(2):
+		await _lay([[1.0, 0.0]], [])
+		await _swipe_to(_at(9.0))
+		await _run(1.0)
+		_row("blastjump", "(\\d+)% damage", _pc(_nth(0)), "%", "a hit")
+
+
+func _tree_turrets() -> void:
+	await _lay([[3.0, 0.0]], ["teslafence"])
+	K.contraptions = []
+	for q in [2.0, -2.0]:
+		K.contraptions.append({"x": _at(3.0, q).x, "y": _at(3.0, q).y, "x0": 0.0, "y0": 0.0, "t": 2.0, "next": 1e9, "shot_age": 9.0, "fx": 1.0, "fy": 0.0, "broke": -1.0, "echo": 0.0, "woke": true, "skill": 0, "frac": 1.0, "id": 91 + int(q)})
+	await _run(3.0)
+	_row("t:teslafence", "for (\\d+)% damage", _pa(_nth(0), "int"), "%", "a strike")
+	M.loot.gold = 1000
+	await _lay([[4.0, 0.0]], ["cointoss"])
+	await _tap(_at(4.0))
+	await _run(0.5)
+	K.vials.clear()
+	_fresh()
+	K._blow_turret(K.contraptions[0])
+	await _run(0.8)
+	var got := _of(0, false)
+	_row("t:cointoss", "for (\\d+)% damage", _pa(got.min() if got.size() > 1 else 0.0, "int"), "%", "a coin")
+	M.loot.gold = 0
+	await _lay([[4.0, 0.0]], ["gunarm"])
+	await _hold_it(_at(4.0))
+	await _run(6.0)
+	got = _of(0, false)
+	got.sort()
+	_row("t:gunarm", "second for (\\d+)% damage", _pa(got[0] if got.size() > 2 else 0.0, "int"), "%", "a zap")
+	_row("t:gunarm", "beam for (\\d+)% damage", _pa(got[-1] if got.size() > 2 else 0.0, "int"), "%", "his beam")
+	print("CARDSTRUE NOTE gunarm: %s" % [got.map(func(x): return snappedf(_pa(x, "int"), 0.1))])
+
+
+## THE DEMON (heroes/demon.gd, its switch on): his three cards; his tree is still to come.
+func _moves_demon() -> void:
+	await _lay([[2.6, 0.0]], [])
+	await _tap(_at(2.6))
+	await _run(1.0)
+	_row("dmrake", "for (\\d+)% damage", _pc(_nth(0)), "%", "a hit")
+	if h.move_open(1):
+		# (its blow alone: nothing left of the Burn to pay)
+		await _lay([[1.6, 0.0]], [])
+		pack[0].burn_t = 1.5
+		pack[0].burn_dps = 0.001
+		K._use_skill(1, _at(1.6))
+		each_frame = func() -> void:
+			pack[0].burn_dps = 0.001
+			pack[0].burn_t = 1.5
+		await _run(1.2)
+		each_frame = Callable()
+		_row("dmdamning", "takes (\\d+)% damage", _pc(_of(0, false).max() if not _of(0, false).is_empty() else 0.0), "%", "its blow")
+	if h.move_open(2):
+		await _lay([[3.0, 0.0], [6.0, 1.2]], [])
+		await _swipe_to(_at(6.0))
+		await _run(1.0)
+		_row("dmstep", "tiles, for (\\d+)% damage", _pc(_nth(0)), "%", "passed through")
+		_row("dmstep", "2.4 tiles for (\\d+)% damage", _pc(_nth(1)), "%", "where he lands")
+
+
+func _tree_demon() -> void:
+	pass
+
+
 func _moves_tinkerer() -> void:
+	if CT.TK.TINK_TURRETS:
+		await _moves_turrets()
+		return
 	await _lay([[4.0, 0.0]], [])
 	await _tap(_at(4.0))
 	await _run(1.2)
@@ -1272,6 +1381,9 @@ func _moves_tinkerer() -> void:
 
 
 func _tree_tinkerer() -> void:
+	if CT.TK.TINK_TURRETS:
+		await _tree_turrets()
+		return
 	M.loot.gold = 0
 	await _lay([[4.4, 0.0]], ["bombsaway"])
 	await _swipe_to(_at(3.4))
@@ -1594,7 +1706,7 @@ func _fits() -> void:
 		var tree: Dictionary = tp.lay["tree"]
 		var room: float = inv._vh() / inv.K
 		for t in tree["talents"]:
-			if not CT.TALENTS.get(h.cls, {}).has(t["id"]):
+			if not CT.TALENTS.get(h.cls, {}).has(t["id"]) and not (h.cls == "tinkerer" and CT.TK.TINK_TURRETS) and not Talents.RB.IDS.has(t["id"]):
 				continue
 			tp.sel = t["id"]
 			inv.queue_redraw()
@@ -1625,7 +1737,7 @@ func _fits() -> void:
 				inv.queue_redraw()
 				await M._wait(0.15)
 				var id: String = h.loadout.id(i)
-				if not CT.MOVES.has(id):
+				if not CT.MOVES.has(id) and h.cls != "demon":
 					continue
 				var S: float = inv.K
 				var w: float = inv._hw() - 2.0 * inv.M

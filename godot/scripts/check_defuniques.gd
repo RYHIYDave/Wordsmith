@@ -109,6 +109,7 @@ func _card(it: Dictionary, name: String) -> void:
 
 
 func run(main, hero, d: String) -> void:
+	preload("res://scripts/heroes/ranger_bow.gd").off_for("check_defuniques")
 	M = main
 	h = hero
 	dir = d

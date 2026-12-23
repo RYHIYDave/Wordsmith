@@ -1816,8 +1816,8 @@ func _ready() -> void:
 		restore_talents(_restored)
 		# (THE BRAWLER'S COMBOS: a saved Brawler's talent points handed back once, his Charging made Finisher: heroes/brawler5.gd)
 		mended = preload("res://scripts/heroes/brawler5.gd").mend_save(self, _restored)
-		# (THE RANGER IS BOW AND TRAPS: a companion talent's point back, told once: heroes/ranger_bow.gd)
-		if preload("res://scripts/heroes/ranger_bow.gd").mend_save(self, _restored):
+		# (A TREE THAT HAS CHANGED since he was saved: the points of what is gone back, told once: tree_change.gd)
+		if preload("res://scripts/tree_change.gd").mend_save(self, _restored):
 			mended = true
 	_build(first, arrive)
 	if not _restored.is_empty():
@@ -1931,7 +1931,7 @@ func title_up(first: String) -> Node:
 ## THE SKILL TREES: a saved hero's talents put back once his class is his (game.ts restore, cleanTalents), and the picks made on
 ## them (_ready, as a save is brought back; the checks of a save each).
 func restore_talents(r: Dictionary) -> void:
-	hero.talents = preload("res://scripts/talents.gd").clean(hero.cls, loot.level, r.get("talents"))
+	hero.talents = preload("res://scripts/talents.gd").clean(hero.cls, loot.level, preload("res://scripts/tree_change.gd").sift(hero.cls, r))
 	hero.picks = {}
 	if r.get("picks") is Dictionary:
 		for k in r["picks"]:
@@ -5242,6 +5242,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE TINKERER A TURRET HERO: --only=tinkturrets, the rules; tinkdmg, both ways measured; tinkfilm, the film: check_tinkturrets.gd)
 	if _arg("only") in ["tinkturrets", "tinkdmg", "tinkfilm", "tinktree", "tinkwords", "tinkfilm2", "tinkcards", "tinkstones", "tinkfilm3"]:
 		await load("res://scripts/check_tinkturrets.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE HEROES' CHANGES IN ONE BUILD: --only=allheroes --part=write, saves, play or frames: check_all_heroes.gd)
+	if _arg("only") == "allheroes":
+		await load("res://scripts/check_all_heroes.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE TINKERER'S BUILDS: --only=tbuilds --tbuilds=1, check_tbuilds.gd)

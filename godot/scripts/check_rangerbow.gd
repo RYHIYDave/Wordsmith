@@ -8,6 +8,7 @@
 ## Lines RANGERBOW ...; the last RANGERBOW DONE: n, m WRONG.
 extends "res://scripts/check_brawler2.gd"
 
+const TreeChange := preload("res://scripts/tree_change.gd")
 const Words := preload("res://scripts/words.gd")
 const RB := preload("res://scripts/heroes/ranger_bow.gd")
 const OLD := ["huntcompanion", "wildcompanion", "rally"]
@@ -175,10 +176,10 @@ func _rules() -> void:
 	# (a saved Ranger)
 	var saved := {"cls": "ranger", "talents": ["fleet", "windrunner", "wildcompanion", "rally", "keeneye", "venom", "huntcompanion"], "picks": {}}
 	M.slot_note = []
-	var mended := RB.mend_save(M, saved)
 	M.restore_talents(saved)
+	var mended := TreeChange.mend_save(M, saved)
 	var note: Array = M.slot_note.duplicate()
-	var again := RB.mend_save(M, {"cls": "ranger", "talents": h.talents.duplicate()})
+	var again := TreeChange.mend_save(M, {"cls": "ranger", "talents": h.talents.duplicate(), "trees": ["rangerbow"]})
 	_line(mended and h.talents == ["fleet", "windrunner", "keeneye", "venom"] and Talents.points(50) - Talents.spent("ranger", h.talents) == 6 and not again and M.slot_note == note,
 		"a saved Ranger with all three: %s kept, 6 points to spend (3 before); told \"%s\"; his next save, nothing told" % [h.talents, " ".join(note)])
 	M.say_slot_note()

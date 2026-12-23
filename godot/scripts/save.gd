@@ -153,6 +153,10 @@ static func run_of(main) -> Dictionary:
 		run["talents"] = h.talents.duplicate()
 	if not h.picks.is_empty():
 		run["picks"] = h.picks.duplicate()
+	# (A TREE CHANGED BY A SWITCH: which are on, so that a talent gone since gives its point back; nothing while they are off: tree_change.gd)
+	var trees: Array = preload("res://scripts/tree_change.gd").marks(h.cls)
+	if not trees.is_empty():
+		run["trees"] = trees
 	# (THE BRAWLER'S COMBOS: his save mended once, heroes/brawler5.gd mend_save)
 	if h.cls == "brawler" and preload("res://scripts/heroes/brawler5.gd").on():
 		run["b5Mended"] = true
