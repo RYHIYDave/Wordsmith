@@ -80,7 +80,8 @@ func iced(m, dt: float) -> bool:
 	if not near(m):
 		_undress(m)
 		return true
-	return _dressed and m._sprite.texture != null
+	# (drawn anew too while a blow still whitens him)
+	return _dressed and m._sprite.texture != null and m.struck_t > 0.4 and m.thrown.is_empty()
 
 
 static func near(m) -> bool:
@@ -155,6 +156,27 @@ func step(m, dt: float, hero) -> void:
 		_charging(m, dt, hero)
 		return
 	super.step(m, dt, hero)
+
+
+## HE COMES ABREAST of the others, not behind them: a lane of his own beside the straight way, closing over the last two tiles.
+func tick(m, dt: float, dist: float, hero) -> bool:
+	if act != null or not hero.alive or dist < 2.05 or dist > 13.0 or _struck < 0.2 or not m.sees_hero(hero):
+		return false
+	var f: Vector2 = (hero.world - m.world) / dist
+	var lane := (fmod(m.own_seed * 71.0, 1.0) * 2.0 - 1.0) * 2.8
+	var w: Vector2 = (f * dist + Vector2(-f.y, f.x) * lane * clampf((dist - 1.8) / 1.6, 0.0, 1.0) + f * absf(lane) * 0.5).normalized()
+	var sp: float = m.speed * m.slow() * m.rage()
+	var was: Vector2 = m.world
+	slide(m, w * sp * dt)
+	if m.world.distance_to(was) < sp * dt * 0.3:
+		m.world = was
+		return false
+	m.face = w
+	m.state = "chase"
+	if mode != "walk":
+		_to("walk")
+	gt += dt * sp / float(GAIT["pace"])
+	return true
 
 
 func _charging(m, dt: float, hero) -> void:
