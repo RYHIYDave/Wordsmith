@@ -66,6 +66,8 @@ const TOWARD := 0.9
 ##   `walk`    {to, until}: till then the hero walks to where the file's function `to`(this entrance) says, instead of being held where he is
 ##   `cam`     the file's function (this entrance, the screen's size) -> {at, zoom}: the camera is the scene's own, SAFE FRAMING its business;
 ##             {} for the stage's own. `cam_out`: true: asked as the framing goes out too (else the stage takes it out itself)
+##   `hero_whole`  [from, to]: seconds in which the hero's picture and shadow are whole between the bars (for the check)
+##   `no_line` true: he has no line and says none, whatever doors.gd LINES has for him (for the check, which else asks for it)
 ##   `open`    [[from, to]]: seconds in which his picture may reach past the bars (coming down out of the sky); `flips`: how often the hero
 ##             goes in or out of the picture by the scene's own cuts (both for the check)
 ## HIS OWN FRAMING (`pan`: [[seconds, right, up], ...], none unless said): where the camera looks till the entrance's first shot, in screen units

@@ -56,7 +56,8 @@ func _draw() -> void:
 			# (`no_shadow`, the same: a scene that lays its own under what it shows)
 			if bare and bool(m.cine.spec.get("no_shadow", false)):
 				continue
-			_shadow(tex, m.world, m.r * 0.75, SHADOW)
+			# (a boss's entrance whose pictures carry him over the floor says where he is in them: `drawn_on`, a point of the floor)
+			_shadow(tex, m.get_meta("drawn_on") if m.has_meta("drawn_on") else m.world, m.r * 0.75, SHADOW)
 	# (coming up in the town's cage, still under the hall's floor, he throws no shadow on it: hero.gd ride_lift)
 	if hero != null and is_instance_valid(hero) and hero.is_visible_in_tree() and hero.ride_lift > -0.5:
 		var up := hero_up()
