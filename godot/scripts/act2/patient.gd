@@ -80,7 +80,7 @@ func start(m, a: Dictionary, _hero) -> void:
 		return
 	# (it rises facing as it lay, the way its picture of rising is drawn)
 	m.face = Vector2(a1["bfx"], a1["bfy"])
-	act["hand"] = hand_of(true, m.face)
+	act["hand"] = hand_of(true, m.face, m.art)
 	a1["bed"] = 2
 
 

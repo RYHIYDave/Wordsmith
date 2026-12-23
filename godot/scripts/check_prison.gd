@@ -541,7 +541,18 @@ func _film2() -> void:
 	_h.world = Vector2(117.5, 83.6)
 	await _for(0.6)
 	await _to(Vector2(117.5, 92.4), false, 7.0)
-	await _for(17.0)
+	# (and on toward him till his entrance begins; then all of it, and the fight's first steps)
+	var stage := preload("res://scripts/boss_cine.gd")
+	var him = _m._monsters.list.filter(func(m): return m.boss)[0]
+	var plays := func() -> bool: return stage._on != null and is_instance_valid(stage._on) and stage._on.t > 0.0
+	var t := 0.0
+	while not plays.call() and t < 8.0 and _h.world.distance_to(him.world) > 2.0:
+		var way := _way(_h.world, him.world)
+		_go(_screen((way[mini(2, way.size() - 1)] if not way.is_empty() else him.world) - _h.world))
+		t += await _frame()
+	_go(Vector2.ZERO)
+	await _for(11.5)
+	await _to(him.world, true, 4.0)
 	_mark("end")
 	print("PRISON FILM DONE")
 
