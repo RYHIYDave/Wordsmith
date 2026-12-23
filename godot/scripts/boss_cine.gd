@@ -650,6 +650,12 @@ func _process(dt: float) -> void:
 		_pool_at()
 		_work_heard()
 		return
+	# (`ready`: his file's function, asked at the scene's first beat and until it says yes: the scene waits there, his ground dark and the
+	# camera on its way, and his fight begins that much later. A file without it: none of this)
+	if t <= 0.0 and t + dt > 0.0 and spec.has("ready") and own != null and is_instance_valid(m) and not own.call(str(spec["ready"]), self, dt):
+		t = -dt - 0.0001
+		if main != null and main._doors != null:
+			main._doors.intro_t += dt
 	t += dt
 	if t < 0.0:
 		_work_heard()
