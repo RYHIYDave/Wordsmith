@@ -9,4 +9,5 @@
 7. Floor he needs: 4 free tiles straight before him to stand up, 8 by 8 to fight. His flat hand lands 3.1 before him and breaks the floor 2 tiles about it.
 8. His drum comes off a painted pillar stump and rolls straight along x or y: give him one within 5 tiles of the row, with 10 free tiles in a line from it.
 9. To die he sits down against a wall: his place is then 1.9 from its face, 2.5 free to each side.
+    (In the floor each place takes three, four tiles from one to the next, 1.4 from the wall: godot/scripts/tombfolk/in_pyramid.gd.)
 10. Solid while they sit: the seat's whole box of line 2, for the hero, for monsters and for the sun's beam. Pictures: godot/assets/tombfolk/{brother1,brother2,brother3,throne,guardian}, one byte a dot, by godot/scripts/tombfolk/sheets.gd.
