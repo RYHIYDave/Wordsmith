@@ -49,10 +49,10 @@ const CHECKS := {"dunes": "check_dunes.gd", "canyon": "check_canyon.gd", "oasist
 	"canyonfolk": "check_canyonfolk.gd", "desert": "check_desert.gd"}
 ## HOW STRONG THEY ARE, one rule for the five: a place's plain monster is set at floor 20's plain one (LAST: the middle one's life and
 ## blow, assets/floor20), carried on up the game's own line (life 0.35 a floor, blows 0.22) to its own floor; and, there being three
-## times as many of them, at HORDE of that (the open dunes' own share of floor 10's, whose fight was weighed). Each kind keeps how it
+## times as many of them, at HORDE of that (weighed by the open dunes walked by the level select's hero: at 0.73 of the life he was 335 s to the bowl). Each kind keeps how it
 ## stands to its place's plain one. The bosses' numbers are their own (act4/sandking.gd LAID, salt_boss.gd N).
 const LAST := {"life": 275.0, "dmg": 69.9, "xp": 83.0}
-const HORDE := {"life": 0.73, "dmg": 0.9, "xp": 0.4}
+const HORDE := {"life": 0.5, "dmg": 0.9, "xp": 0.4}
 
 static var laying := ""
 static var _off := {}
@@ -187,6 +187,9 @@ static func begun(main, where: String, monsters, veil: ShaderMaterial) -> void:
 	if int(P["n"]) < 0:
 		return
 	var end: Vector2 = main.map.end
+	# (a boss's numbers are his own: the horde's strength is not laid on him)
+	var strong: Dictionary = monsters.strength
+	monsters.strength = {}
 	match where:
 		"dunes":
 			if load("res://scripts/act4/sandking.gd").SANDKING_ON:
@@ -197,6 +200,7 @@ static func begun(main, where: String, monsters, veil: ShaderMaterial) -> void:
 			pass  # THE DJINN comes out here, of the lamp in the square (`end`; land.json `spots.lamp`)
 		"pyramid_floor":
 			pass  # THE PHARAOH wakes here, on his throne (`end`; pyramid_floor.gd `_lay_king`, his sleeping picture, goes then: `_kings`)
+	monsters.strength = strong
 	var way = load("res://scripts/desert_way.gd").new()
 	way.main = main
 	way.hero = main.hero
@@ -246,9 +250,9 @@ const AWAKE_MOST := 50
 ## (one he walks right into may wake past that, never past this)
 const AWAKE_CEILING := 62
 const GIVE_UP := 22.0
-## (past this many living on his screen, the pack furthest behind him, LEFT tiles off or more, gives him up: under the sand, and home)
+## (past this many living on his screen, those of a pack who have fallen LEFT tiles behind him give him up: under the sand, and home)
 const SEEN_MOST := 70
-const LEFT := 8.5
+const LEFT := 6.5
 const WAKE := {"open": 13.0, "over": 14.0, "under": 3.6}
 const SOFT_PACE := 0.42
 const KNEE := 13.0
@@ -939,8 +943,9 @@ static func _in_sight(d: Vector2) -> bool:
 	return absf(d.x - d.y) < 20.5 and absf(d.x + d.y) < 19.0
 
 
-## TOO MANY ON HIS SCREEN (he has run past pack after pack): the one furthest behind him goes under the sand where it is.
+## TOO MANY ON HIS SCREEN (he has run past pack after pack): those left furthest behind go under the sand where they are.
 var _thin_t := 0.0
+var _backs := 0
 func _thin(h: Vector2, dt: float) -> void:
 	_thin_t -= dt
 	if _thin_t > 0.0:
@@ -952,28 +957,25 @@ func _thin(h: Vector2, dt: float) -> void:
 			seen += 1
 	if seen <= SEEN_MOST:
 		return
-	var worst = null
-	var far := LEFT
+	# (the pack with the most of its own left behind: those, not the ones still at his heels)
+	var from = null
+	var last: Array = []
 	for P in _packs.values():
 		if P.has("sinking") or P.has("rising") or not (P["out"] or P.has("gave")):
 			continue
-		var near := 99.0
-		var shown := false
-		for m in P["all"]:
-			if is_instance_valid(m) and not m.dead:
-				near = minf(near, m.world.distance_to(h))
-				shown = shown or _in_sight(m.world - h)
-		if shown and near > far:
-			far = near
-			worst = P
-	if worst != null:
-		worst["all"] = worst["all"].filter(func(m): return is_instance_valid(m) and not m.dead)
-		worst["out"] = true
-		worst["sinking"] = 0.0
-		for i in worst["all"].size():
-			worst["all"][i].held_in = true
-			worst["all"][i].state = "sleep"
-			burst(worst["all"][i].world, 8, 80.0, i * 0.045)
+		var L: Array = P["all"].filter(func(m): return is_instance_valid(m) and not m.dead and m.world.distance_to(h) > LEFT)
+		if L.size() > last.size():
+			last = L
+			from = P
+	if from == null:
+		return
+	from["all"] = from["all"].filter(func(m): return not last.has(m))
+	_backs += 1
+	_packs["back%d" % _backs] = {"how": from["first"], "first": from["first"], "home": from["home"], "at": from["home"], "all": last, "out": true, "sinking": 0.0}
+	for i in last.size():
+		last[i].held_in = true
+		last[i].state = "sleep"
+		burst(last[i].world, 8, 80.0, i * 0.045)
 
 
 ## Down into it one after another, as they come up; then each at its own place again, unseen till he is well away from there.

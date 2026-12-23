@@ -305,7 +305,8 @@ func _go(film: bool) -> void:
 		while s < long and p.distance_to(h.world) < (3.4 if film else 1.6):
 			s += 0.4
 			p = _way(s)
-		if s >= long and p.distance_to(h.world) < 1.5 and (film or target == null):
+		# (the king himself stands on the last of it)
+		if s >= long - 4.0 and p.distance_to(h.world) < 4.5 and (film or target == null):
 			break
 		var close: bool = target != null and best < 1.7 + float(target.r)
 		h.auto_attack = close
