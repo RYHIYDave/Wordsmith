@@ -260,8 +260,11 @@ func _to(at: Vector2, fight := true, most := 14.0) -> void:
 			if int(t * 60.0) % 30 == 0:
 				way = _way(_h.world, at)
 			continue
-		while way.size() > 1 and _h.world.distance_to(way[0]) < 1.1:
-			way.pop_front()
+		# (whatever he has come to of the way is behind him, and all before it: he cuts corners)
+		for q in range(mini(4, way.size() - 1), -1, -1):
+			if _h.world.distance_to(way[q]) < 0.9:
+				way = way.slice(mini(q + 1, way.size() - 1))
+				break
 		if way.size() == 1 and _h.world.distance_to(way[0]) < 0.5:
 			break
 		# (a few tiles ahead, so that he goes as a hand on the stick would take him)

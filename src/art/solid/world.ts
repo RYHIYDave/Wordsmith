@@ -412,8 +412,8 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   if (!mirrored && pz > -0.2 && openings.length) {
     let air = 0;
     const fx = px + AX * pz, fy = py + AY * pz; // (its place on the mask, and how that goes as the eye's line rises)
-    for (let h = 0.15; h < 4.6 - pz; h += 0.045) air += within(fx + (K + AX) * h, fy + (K + AY) * h);
-    const thick = air * 0.045;
+    for (let h = 0.15; h < 4.6 - pz; h += 0.09) air += within(fx + (K + AX) * h, fy + (K + AY) * h);
+    const thick = air * 0.09;
     if (!lit) v += thick > 1.7 ? 1.7 : thick > 0.35 ? 1.0 : 0;
   }
   const wf = warm / (warm + (lit ? (within0 ? 0.55 + 2.2 * lk : 3) : 0.55) + cold) + (h2(sx, sy, 33) - 0.5) * 0.05, w = wf > 0.63 ? 2 : wf > 0.36 ? 1 : 0;
