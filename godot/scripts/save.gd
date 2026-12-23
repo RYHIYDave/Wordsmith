@@ -192,6 +192,9 @@ static func run_of(main) -> Dictionary:
 	# (ONE LIFE, one_life.gd: written only once it has been on for him, so that without it the save is as it was)
 	if main.one_told:
 		run["oneLife"] = true
+	# (ONE RUN, one_run.gd: the step of difficulty his floors past the last built go on from; with its switch off never written)
+	if main.OneRun.on() and int(main.endless) > 0:
+		run["steps"] = main.steps.duplicate()
 	if main.risen_on != "":
 		run["risenOn"] = main.risen_on
 	return run
@@ -459,6 +462,7 @@ static func restore_run(main, s: Dictionary) -> void:
 	var vk = s.get("visit")
 	main.visit_keep = {"place": str(vk.get("place", "")), "seed": int(_num(vk.get("seed"), -1)), "layout": str(vk.get("layout", ""))} if vk is Dictionary else {}
 	main.delve = maxi(1, int(_num(s.get("delve"), 1)))
+	main.steps = main.OneRun.steps_of(s)
 	var ef := int(_num(s.get("endlessFloor"), 0))
 	main.endless_floor = (ef if ef >= 1 and ef <= main.last_built() else main.endless_floor_for(main.endless, 0)) if main.endless > 0 else 0
 	main.rim_seen = clampi(int(_num(s.get("rimSeen"), 0)), 0, main.endless)

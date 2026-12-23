@@ -2915,7 +2915,7 @@ const TAKEN := {"leap": 0.22, "slam": 0.5, "burst": 0.3, "gone": 0.8, "top_z": 4
 ## Has the wordsmith his ask for the Meldstone (game.ts meldAskDue): the armourer has rewarded him, it is not asked, not his,
 ## and the gate down the mountain is still barred.
 func meld_ask_due() -> bool:
-	return furnace == "done" and not meld_ask and meld == "" and (main == null or int(main.way_depth) < 6)
+	return furnace == "done" and not meld_ask and meld == "" and (main == null or (int(main.way_depth) < 6 and not main.OneRun.lost(main, "meld")))
 
 
 ## The wordsmith asks for it (game.ts handIn 'meldAsk').

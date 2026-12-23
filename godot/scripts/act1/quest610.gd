@@ -238,7 +238,7 @@ func mystic_due() -> String:
 		return ""
 	if r != "":
 		return r
-	if feather == "" and int(main.way_depth) >= 6:
+	if feather == "" and int(main.way_depth) >= 6 and not main.OneRun.lost(main, "feather"):
 		return "featherAsk"
 	return ""
 
@@ -250,7 +250,7 @@ func roll_due() -> String:
 		return ""
 	if roll != "given" and roll_pages >= int(Q["muster"]["pages"]):
 		return "rollGive"
-	if (roll == "" or roll == "found") and int(main.way_depth) >= 6:
+	if (roll == "" or roll == "found") and int(main.way_depth) >= 6 and not main.OneRun.lost(main, "roll"):
 		return "rollAsk"
 	return ""
 

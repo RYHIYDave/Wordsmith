@@ -445,7 +445,11 @@ func _process(dt: float) -> void:
 		var along: float = hero.world.x - st["x"]
 		var across: float = hero.world.y - st["y"]
 		if along >= -0.1 and along < 0.95 and across >= 0.05 and across < float(st["wide"]) - 0.05:
-			main.go_to("floor1", "stairs")
+			# (ONE RUN: to the deepest floor, by the stairs too)
+			if main.OneRun.on() and main.way_down() > 1:
+				main.go_to("floor%d" % main.way_down(), "down")
+			else:
+				main.go_to("floor1", "stairs")
 
 
 ## THE FIRST MELD (loot.gd FIRST_MELD): the wordsmith's first line over his head, once the Meldstone has settled over his slab; or,
@@ -510,7 +514,26 @@ func names_now() -> Array:
 		labels.append({"x": at.x, "y": at.y - float(s.get("lift", NAME_LIFT[k])), "text": STATION_NAME[k], "color": Color.WHITE if k == near else Color("#b0f0dc")})
 	# (THE TOWN'S STAIRS BLOCKED, its switch on: the prison town's waypoint named too; white while he stands on it awake)
 	var way = main._way if main != null else null
-	if not camp and not rim and way != null and main.stairs_blocked_on():
+	# (ONE RUN: every way down says the name of the floor it leads to: the waypoint, the stairs, the gate, the camp's way on, its hill stair)
+	if main != null and main.OneRun.on():
+		var to: String = main.OneRun.way_name(main).to_upper()
+		var ways: Array = []
+		if way != null and way.awake:
+			ways.append([way.at, WAY_LIFT, "WAYPOINT: " + to, way.here()])
+		if not camp and not rim:
+			var st = data["stair"]
+			if st != null and not stairs_blocked and main.way_down() == 1:
+				ways.append([Vector2(float(st["x"]) + 0.4, float(st["y"]) + float(st["wide"]) / 2.0), 24.0, "DOWN TO " + to, false])
+			var g = data.get("gate")
+			if g != null and not barred:
+				ways.append([Vector2(float(g["a"]) + 1.5, float(g["face"])), 74.0, "TO " + to, false])
+		if camp:
+			if data.get("onward") != null and (city_more == null or city_more.carts_open()):
+				ways.append([Vector2(data["onward"]["x"], data["onward"]["y"]), 30.0, "TO " + to, false])
+		for q in ways:
+			var p: Vector2 = Iso.to_screen(q[0].x, q[0].y) / 2.0
+			labels.append({"x": p.x, "y": p.y - q[1], "text": q[2], "color": Color.WHITE if q[3] else Color("#b0f0dc")})
+	elif not camp and not rim and way != null and main.stairs_blocked_on():
 		var at: Vector2 = Iso.to_screen(way.at.x, way.at.y) / 2.0
 		labels.append({"x": at.x, "y": at.y - WAY_LIFT, "text": WAY_NAME, "color": Color.WHITE if way.here() else Color("#b0f0dc")})
 	# (THE SHAFT'S RIM: the record stone's name, the endless level reached, and the trophies wall's: render/rim.ts names)
@@ -790,7 +813,7 @@ func _use() -> void:
 				prompt = ["E: Mystic", "mystic"]
 		"gate":
 			# (THE SHAFT'S RIM: game.ts interactHint, "Gate: words for Endless N")
-			prompt = ["E: Gate: words for %s" % main.endless_name(main.endless), "gate"]
+			prompt = ["E: Gate: words for %s" % (main.OneRun.way_name(main) if main.OneRun.on() else main.endless_name(main.endless)), "gate"]
 		"record":
 			# (DELVE DEEPER: the record stone, his deepest with each hero: inventory.gd _rec_side; the way deeper is at the gate)
 			prompt = ["E: Record stone", "record"]

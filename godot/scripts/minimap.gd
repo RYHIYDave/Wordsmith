@@ -262,9 +262,14 @@ func _input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## (ONE RUN) On a floor with a hero of his own: no giving up there.
+func held_in() -> bool:
+	return main != null and main.OneRun.on() and main.trial == 0 and not main.practice and main.boss_fight == null and not main.is_home(main.place)
+
+
 ## Whether "End run" asks first (END_RUN_ASK, or `--endrunask`), for a hero of one's own.
 func _end_asks() -> bool:
-	var on := END_RUN_ASK
+	var on: bool = END_RUN_ASK or (main != null and main.OneRun.on())
 	if main != null and main.has_method("_arg") and main._arg("endrunask") != "":
 		on = main._arg("endrunask") == "1"
 	return on and main != null and main.trial == 0 and not main.practice
@@ -835,7 +840,7 @@ func _pause(W: float, H: float) -> void:
 	var ph := minf(H - 6, 18 + help.size() * 7 + 8 + bh + 6 + (bh + 3) * (rows + 1))
 	var px := floorf((W - pw) / 2.0)
 	var py := maxf(3.0, floorf((H - ph) / 2.0))
-	var bw := floorf((pw - 16) / 3.0)
+	var bw := floorf((pw - 14) / 2.0) if held_in() else floorf((pw - 16) / 3.0)
 	var by := py + ph - bh - 5
 	# (ABILITIES: COOLDOWNS or MANA was a row over the three: gone at his word, “Mana option should go”: loot.gd set_limit; what
 	# a phone adds stands over the three in its place)
@@ -855,7 +860,7 @@ func _pause(W: float, H: float) -> void:
 		# ("END RUN" ASKS FIRST, armed: in place of the controls' table, plainly what the next tap does, in the normal letters)
 		var cn: Dictionary = preload("res://scripts/words.gd").data()["classes"].get(main.hero.cls, {})
 		var who: String = str(cn.get("name", str(main.hero.cls).capitalize()))
-		var warn := "Press END RUN again to end this run. Your %s will be lost. The Lexicon and the stash are kept." % who
+		var warn := ("Press GIVE UP again to give this hero up. Your %s will be lost. The Lexicon and the stash are kept." if main.OneRun.on() else "Press END RUN again to end this run. Your %s will be lost. The Lexicon and the stash are kept.") % who
 		for l in PF.wrap(warn, pw - 16.0):
 			_text(l, px + floorf(pw / 2.0), y, T["bad"], {"align": "center"})
 			y += 9
@@ -865,6 +870,9 @@ func _pause(W: float, H: float) -> void:
 			_text(r[1], tx + key_w, y, T["text"], {"font": "small"})
 			y += 7
 	_hits = [[Rect2(px + 6, by, bw, bh), "resume"], [Rect2(px + 8 + bw, by, bw, bh), "sound"], [Rect2(px + 10 + bw * 2, by, bw, bh), "quit"]]
+	# (ONE RUN: in it till its boss falls: no giving up on a floor)
+	if held_in():
+		_hits.pop_back()
 	var top := ly
 	if touch:
 		var ay := ly - bh - 3
@@ -895,11 +903,13 @@ func _pause(W: float, H: float) -> void:
 	_button(px + 6, by, bw, bh, "Resume", false, true)
 	_button(px + 8 + bw, by, bw, bh, "Audio" if AudioOpts.AUDIO_OPTIONS else ("Sound off" if AudioServer.is_bus_mute(0) else "Sound on"))
 	# (ui/panels.ts drawPause, its third: "End run" gives a hero of one's own up; a test hero's "Leave" leaves the save as it was)
-	if end_armed:
+	if held_in():
+		pass
+	elif end_armed:
 		# (the safe answer the easy one: Resume stays the lit button; the run's end only named, in the bad colour)
-		_button(px + 10 + bw * 2, by, bw, bh, "End run?", false, false, T["bad"])
+		_button(px + 10 + bw * 2, by, bw, bh, "Give up?" if main.OneRun.on() else "End run?", false, false, T["bad"])
 	else:
-		_button(px + 10 + bw * 2, by, bw, bh, "Leave" if main.trial > 0 or main.practice else "End run", false, false, T["bad"])
+		_button(px + 10 + bw * 2, by, bw, bh, "Leave" if main.trial > 0 or main.practice else ("Give up" if main.OneRun.on() else "End run"), false, false, T["bad"])
 
 
 ## THE AUDIO OPTIONS IN THE PAUSE PANEL (audio_opts.gd): the panel as the pause panel's (its shadow, box and hair of light), "Audio"

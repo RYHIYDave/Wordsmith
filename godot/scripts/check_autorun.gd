@@ -82,8 +82,29 @@ func run(main, hero, d: String) -> void:
 	print("AUTORUN %s: 5 floors, %d to look at" % [h.cls, n_bad])
 
 
+## (how long a floor takes, check_run_time.gd: a hand that can be hurt; what it does each frame, how far off a foe counts for it, what
+## it goes to first, when it is done)
+var hurts := false
+
+
+func _mid(_dt: float, _t: float) -> bool:
+	return false
+
+
+func _far(_m, dd: int) -> int:
+	return dd
+
+
+func _first(kept: Dictionary) -> Array:
+	return _burning(kept)
+
+
+func _done() -> bool:
+	return false
+
+
 func _play(f: int, life_k: float) -> Dictionary:
-	h.unhurt = true
+	h.unhurt = not hurts
 	h.practice = false
 	var mons: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead)
 	for m in mons:
@@ -118,7 +139,13 @@ func _play(f: int, life_k: float) -> Dictionary:
 			offers += 1
 		var dt: float = M.get_process_delta_time()
 		t += dt
-		h.life = h.max_life
+		if hurts:
+			if _done():
+				break
+			if _mid(dt, t):
+				continue
+		else:
+			h.life = h.max_life
 		replan -= dt
 		if M.place != "floor%d" % f:
 			break
@@ -136,7 +163,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 			var unreached := 0
 			# (THE SWAMP COLOSSUS'S OBELISKS: while one burns he cannot be hurt; the nearest burning one struck down first, as a player
 			# who reads "Strike them down." does)
-			var urgent: Array = _nearest_spot(_burning(spots), dist)
+			var urgent: Array = _nearest_spot(_first(spots), dist)
 			if urgent[0] != null:
 				pick = urgent[0]
 				pick_d = urgent[1]
@@ -157,6 +184,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 				if dd < 0:
 					unreached += 1
 					continue
+				dd = _far(m, dd)
 				if dd < pick_d:
 					pick_d = dd
 					pick = m

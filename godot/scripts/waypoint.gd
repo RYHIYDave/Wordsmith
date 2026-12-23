@@ -52,6 +52,9 @@ func prompt() -> Array:
 		return ["", ""]
 	if not in_town:
 		return ["E: Waypoint: to town", "way"]
+	# (ONE RUN: the deepest floor, by its name)
+	if main.OneRun.on():
+		return ["E: Waypoint: to %s" % main.OneRun.way_name(main), "way"]
 	# (ENDLESS MODE: the endless level he reached: game.ts interactHint)
 	if int(main.endless) > 0:
 		return ["E: Waypoint: to %s" % main.endless_name(main.endless), "way"]

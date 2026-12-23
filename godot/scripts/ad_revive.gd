@@ -24,6 +24,7 @@ const AdMob := preload("res://scripts/admob_ads.gd")
 const PF := preload("res://scripts/pixel_font.gd")
 const Iso := preload("res://scripts/iso.gd")
 const OneLife := preload("res://scripts/one_life.gd")
+const OneRun := preload("res://scripts/one_run.gd")
 
 ## THE SWITCH: off until his yes to the pictures.
 static var AD_REVIVE := false
@@ -128,6 +129,11 @@ func has_pass() -> bool:
 	return sh != null and sh.has_pass()
 
 
+## (ONE LIFE for this fall: main.gd one_life_now; the floor a hero saved before it was on is finished as it was begun)
+func _one() -> bool:
+	return main.one_life_now() if main != null and main.has_method("one_life_now") else OneLife.on()
+
+
 func _floor_id() -> String:
 	if not fell_before.is_empty():
 		return str(fell_before.get("place", ""))
@@ -139,11 +145,14 @@ func _floor_id() -> String:
 func can_offer() -> bool:
 	if main == null or main.hero == null:
 		return false
-	if main.in_endless or main.is_home(main.place) or main.practice or main.boss_fight != null or main.map == null:
+	# (made for ONE LIFE alone, and this fall is not of it)
+	if not AD_REVIVE and OneLife.on() and not _one():
+		return false
+	if (main.in_endless and not (OneRun.on() and _one())) or main.is_home(main.place) or main.practice or main.boss_fight != null or main.map == null:
 		return false
 	if not str(main.hero_mode) in ["normal", "hardcore"]:
 		return false
-	if OneLife.on():
+	if _one():
 		# (one_life.gd: kept with him, main.gd risen_on; no ad to be had, for nothing)
 		if main.risen_on != "" and main.risen_on == _floor_id():
 			return false
@@ -159,7 +168,7 @@ func _ad_there() -> bool:
 
 ## (ONE LIFE) Whether he rises for nothing: no ad to be had, or the one asked for did not come.
 func for_nothing() -> bool:
-	return OneLife.on() and OneLife.RISE_FREE_WITHOUT_AD and not has_pass() and (_no_ad_came or not _ad_there())
+	return _one() and OneLife.RISE_FREE_WITHOUT_AD and not has_pass() and (_no_ad_came or not _ad_there())
 
 
 ## Whether the question (or the ad) is on the screen.
@@ -214,7 +223,7 @@ func _process(dt: float) -> void:
 		var enter := Input.is_key_pressed(KEY_ENTER)
 		if (enter and not _enter_was) or Input.is_action_just_pressed("interact"):
 			_press("yes")
-		elif Input.is_action_just_pressed("pause") and not OneLife.on():
+		elif Input.is_action_just_pressed("pause") and not _one():
 			_press("no")
 		_enter_was = enter
 	if shield_t > 0.0 and not get_tree().paused:
@@ -256,7 +265,7 @@ func _input(e: InputEvent) -> void:
 ## The NO button's words: what saying no does. His words, 11 Dec 2026, to the pictures: “Have it say respawn in town or end run in
 ## hardcore”. (Where a Normal fall wakes him in dungeon 1 instead of town, it says so.)
 func no_label() -> String:
-	if OneLife.on():
+	if _one():
 		return "LET GO"
 	if main != null and str(main.hero_mode) == "hardcore":
 		return "END RUN"
@@ -271,7 +280,7 @@ func press(what: String) -> void:
 
 
 func _press(what: String) -> void:
-	if state != "asking" or (OneLife.on() and _asked_for < OneLife.GUARD):
+	if state != "asking" or (_one() and _asked_for < OneLife.GUARD):
 		return
 	if main.sfx != null:
 		main.sfx.play("click")
@@ -311,7 +320,7 @@ func _watched(ok: bool) -> void:
 ## The ad not come, or shut before its end: the fall goes on (_decline); under ONE LIFE the question again, and why: only LET GO loses
 ## him.
 func _no_ad() -> void:
-	if not OneLife.on():
+	if not _one():
 		_decline()
 		return
 	state = "asking"
@@ -355,7 +364,7 @@ func _revive() -> void:
 	revived += 1
 	shield_t = SHIELD
 	h.revive(SHIELD)
-	if OneLife.on():
+	if _one():
 		h.life = maxf(1.0, h.max_life * OneLife.LIFE_BACK)
 		main.risen_on = used_on
 	_push(h)
@@ -547,7 +556,7 @@ func _draw() -> void:
 	if state == "watching" and _ads != null and _ads.get("playing") and _ads is FakeAd:
 		_draw_fake_ad(W, H, T, P)
 		return
-	if OneLife.on():
+	if _one():
 		_draw_one_life(W, H, T, P)
 		return
 	var pass_ := has_pass()
