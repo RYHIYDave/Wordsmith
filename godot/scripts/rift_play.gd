@@ -52,9 +52,11 @@ const FEW := 4
 const MOST := 7.5
 const GIVES := {"small": 0.2, "big": 0.4, "rare": 0.8, "chief": 3.0}
 ## HOW HARD IT PULLS AT EACH HERO (times SHUT): measured, so that a steady hand holds it about two times in three with every one of them
-const PULL_AT := {"warrior": 1.35, "mage": 1.7, "brawler": 1.2, "tinkerer": 1.13, "warlock": 1.38, "ranger": 1.22}
+const PULL_AT := {"warrior": 1.45, "mage": 1.62, "brawler": 1.2, "tinkerer": 1.08, "warlock": 1.32, "ranger": 1.25}
+## (and on the first floors softer, the same for all: SOFT of it on floor 2, all of it from floor 8)
+const SOFT := 0.9
 ## (how much harder than its kind's share a blow of theirs is: who stands still among them pays for it)
-const BLOW := 1.4
+const BLOW := 1.2
 ## ITS GUARDIAN'S FIGHT: how wide the page is torn as it comes; how hard it draws in then, tiles a second; seconds between its place's
 ## own, and how many of them at once
 const CHIEF_R := 5.6
@@ -68,7 +70,7 @@ const HOLD := 35.0
 const AT_ONCE := 24
 const WAVE := 36
 const SHARE := 0.15
-const LIGHT := 0.4
+const LIGHT := 0.34
 const PAID := 40
 const CHIEF_XP := 6.0
 const HEAR := 13.0
@@ -671,9 +673,9 @@ func pull() -> float:
 	return (SHUT + SHUT_MORE * clampf(held / HARD, 0.0, 1.0)) * maxf(0.4, 1.0 + (R() - 4.0) * WIDE) * his_pull()
 
 
-## This hero's own number (PULL_AT).
+## This hero's own number (PULL_AT), softer on the first floors (SOFT).
 func his_pull() -> float:
-	return pull_for if pull_for > 0.0 else float(PULL_AT.get(hero.cls, 1.0))
+	return (pull_for if pull_for > 0.0 else float(PULL_AT.get(hero.cls, 1.0))) * lerpf(SOFT, 1.0, clampf((float(map.depth) - FROM) / 6.0, 0.0, 1.0))
 
 
 ## How many may be on their feet: AT_ONCE on the whole circle, fewer as it draws in, so that the ice and its edge are seen to the last.

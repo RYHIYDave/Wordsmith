@@ -1,8 +1,9 @@
 ## THE RIFT PLAYED (`--only=rift --rift=1 --shots=<ABS dir> [--place=floor8] [--part=win|shut|deal|frames|cost]`; WS_LAYING=floor8v3 for one
 ## laying). The hero's hand is the check's (a plain hand: at the nearest, his swing as it is ready, his whirl when three are on him); what
 ## he meets is the game's.
-##   sims   `--runs=N --cls=<hero> --trial=<floor> --headless`: played N times without pictures; `--hand=steady|stand|run` (steady: off
-##          whoever is near, at the nearest; stand: in the middle, striking what comes; run: round and round, striking nothing);
+##   sims   `--runs=N --cls=<hero> --trial=<floor> --headless`: played N times without pictures; `--hand=steady|stand|rooted|run` (steady: off
+##          whoever is near, at the nearest; stand: in the middle, his strike alone, never a step;
+##          rooted: the same with both his moves; run: round and round, striking nothing);
 ##          `--pull=<a,b,..>` the pull on him, each in turn, in place of his own; `--chiefpull=<n>`.
 ##   chest  its place's chest alone, shut to open (chest_<place>_<n>.png).
 ##   win    he finds it, opens it, holds it, meets the guardian, beats it, opens the chest.
@@ -111,6 +112,8 @@ func run(main, hero, d: String) -> void:
 					await _sims(where)
 				"chest":
 					await _chest_alone(r)
+				"names":
+					await _names(r)
 				_:
 					await _win(r)
 					await _go(where, 2)
@@ -155,14 +158,18 @@ func _hand() -> void:
 		var q: Vector2 = r.at + Vector2.from_angle(r.held * 1.1) * maxf(0.4, r.R() - 1.6)
 		h.auto_dir = Iso.to_screen(q.x - h.world.x, q.y - h.world.y).normalized()
 		return
-	if hand == "stand":
+	if hand in ["stand", "rooted"]:
 		var to_c: Vector2 = Iso.to_screen(r.at.x - h.world.x, r.at.y - h.world.y)
 		h.auto_dir = to_c.normalized() if h.world.distance_to(r.at) > 0.5 else Vector2.ZERO
-		h.auto_whirl = false
 		var n = null
+		var by := 0
 		for m in M._monsters.list:
 			if is_instance_valid(m) and not m.dead and m.state != "rise" and m.visible and (n == null or m.world.distance_to(h.world) < n.world.distance_to(h.world)):
 				n = m
+			if is_instance_valid(m) and not m.dead and m.state != "rise" and m.world.distance_to(h.world) < 2.6:
+				by += 1
+		# (rooted: both his moves, as the steady hand has them: all he does not do is move; stand: his strike alone)
+		h.auto_whirl = hand == "rooted" and by >= 3 if h.cls in ["warrior", "brawler"] else (hand == "rooted" and n != null and (by >= 2 or Engine.get_process_frames() % 40 == 0))
 		h.auto_attack = n != null and n.world.distance_to(h.world) < (2.2 if h.cls in ["warrior", "brawler"] else 6.5)
 		if h.auto_attack:
 			h.face = (n.world - h.world).normalized()
@@ -548,7 +555,7 @@ func _sims(where: String) -> void:
 			if h.life < had:
 				hurt += had - h.life
 			had = h.life
-			if h.life < h.max_life * 0.4 and M.loot.potions > 0 and hand == "steady":
+			if h.life < h.max_life * 0.4 and M.loot.potions > 0:
 				M.loot.drink()
 				flasks += 1
 			if r.phase == "open" and r.held > 2.0:
@@ -621,6 +628,43 @@ func _frames(r) -> void:
 			await _snap("m_chest")
 			break
 		await M.get_tree().process_frame
+
+
+## Three of the great ones of a kind and its guardian, crowding him: no name over another, frame by frame (names_<n>.png).
+func _names(r) -> void:
+	h.unhurt = true
+	await _opened(r, 0.6)
+	r._queue = []
+	for k in 3:
+		r._make(r.P["rare"], r.at + Vector2.from_angle(k * 2.1) * 1.6)
+	var n := 0
+	var over := 0
+	var said_n := 0
+	for f in 300:
+		r._queue = []
+		r.held = 2.0
+		r.look.R = 6.0
+		if f == 120:
+			# (coming, a moment, as in the game: its name is shown once it is here)
+			var c = r._make(r.P["chief"], r.at + Vector2(2.0, 0.0))
+			c.state = "rise"
+			c._t = 0.2
+		await RenderingServer.frame_post_draw
+		var N: Array = r.out.map(func(o): return o["m"]).filter(func(m): return is_instance_valid(m) and m.name_shown())
+		for i in N.size():
+			for j in range(i + 1, N.size()):
+				n += 1
+				var a: Rect2 = N[i].name_view_box()
+				var b: Rect2 = N[j].name_view_box()
+				if a.intersects(b):
+					over += 1
+					if said_n < 6:
+						said_n += 1
+						print("RIFT     frame %d: %s %s over %s %s (lifts %.0f, %.0f)" % [f, N[i].title, a, N[j].title, b, N[i]._nlift, N[j]._nlift])
+						await _snap("names_bad_%d" % said_n)
+		if f in [60, 100, 200, 280]:
+			await _snap("names_%d" % f)
+	_line(n > 0 and over == 0, "names lying over each other: %d of %d pairs looked at" % [over, n])
 
 
 ## The chest alone: shut, giving, burst, open, its line said.
