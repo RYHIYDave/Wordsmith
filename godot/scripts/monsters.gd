@@ -805,6 +805,9 @@ func rally(m: Monster) -> void:
 
 ## Whether a boss wakes with no roar: he has an entrance in the game, and it plays now, or it does not (a retry) and he has no voice of his own.
 func _staged(m: Monster) -> bool:
+	# (the Unfinished's opening is his own: act1/unfinished.gd opens)
+	if m.h2 != null and m.h2.has_method("opens"):
+		return m.h2.opens(m)
 	var C = load("res://scripts/boss_cine.gd")
 	if not C.BOSS_INTROS or C.spec_of(str(m.kind)).is_empty():
 		return false
