@@ -199,24 +199,49 @@ const clampTo = (v: number): number => Math.max(0, Math.min(1, v));
 
 export const SCRAP_CANVAS: Can = { w: 72, h: 72, ax: 36, ay: 36 };
 /** ONE FLAT THING TURNING OVER IN THE AIR, `k` of the way round (0 to 1): a slate, a sheet of paper, a shutter's leaf, his button. */
-export function paintScrap(what: 'slate' | 'paper' | 'leaf' | 'button' | 'cloth', k: number, can: Can = SCRAP_CANVAS): Px {
+export function paintScrap(what: 'slate' | 'paper' | 'leaf' | 'button' | 'cloth' | 'dead' | 'hat' | 'apple', k: number, can: Can = SCRAP_CANVAS): Px {
   const st = stage('front', can.ax, can.ay, can);
   const sh = new Sheet(can.w, can.h);
-  const [w, h] = { slate: [15, 11], paper: [11, 14], leaf: [10, 27], button: [13, 13], cloth: [30, 44] }[what];
+  const [w, h] = { slate: [17, 13], paper: [14, 18], leaf: [10, 27], button: [13, 13], cloth: [30, 44], dead: [13, 9], hat: [26, 26], apple: [9, 9] }[what];
   const r = k * Math.PI * 2;
   const a = norm([Math.cos(r * 0.5) * 0.8, Math.sin(r * 0.5) * 0.8, 0.5 * Math.sin(r)]);
   const up = norm([0.3 * Math.sin(r), 0.4, Math.cos(r)]);
   const b = norm(sub(up, mul(a, dot(up, a))));
   const n = cross(a, b);
+  // (an apple off the stall; a hat somebody ran out from under: round things, turned by a mark on them)
+  if (what === 'apple' || what === 'hat') {
+    const RED = ['#3a1018', '#742230', '#a83a3c', '#d8685a'] as const;
+    const FELT = ['#120e1a', '#2a2234', '#463a50', '#6e5e74'] as const;
+    const ball = (c: V3, R: number, flat: number, ramp: readonly string[]): void => {
+      for (let i = 0; i <= 60; i++) for (let j = 0; j <= 30; j++) {
+        const u = (i / 60) * Math.PI * 2;
+        const v = (j / 30 - 0.5) * Math.PI;
+        const d = add(add(mul(a, Math.cos(v) * Math.cos(u)), mul(n, Math.cos(v) * Math.sin(u))), mul(b, Math.sin(v) * flat));
+        const p = add(c, mul(d, R));
+        const q = st.seen(norm(d));
+        const l = q[0] * LIGHT[0] + q[1] * LIGHT[1] + q[2] * LIGHT[2];
+        const [x, y] = st.at(p);
+        sh.put(Math.round(x), Math.round(y), what === 'apple' && v > 1.25 ? OAK[1] : ramp[l > 0.65 ? 3 : l > 0.15 ? 2 : 1], st.near(p));
+      }
+    };
+    if (what === 'apple') ball([0, 0, 0], 4.6, 1, RED);
+    else {
+      patch(sh, st, (u, v) => add(mul(a, Math.cos(u * 6.2832) * v * 13), mul(n, Math.sin(u * 6.2832) * v * 13)), (_u, v, l) => (v > 0.86 ? CR[l > 0.3 ? 2 : 1] : FELT[l > 0.5 ? 3 : l > 0 ? 2 : 1]), 120, 26);
+      ball(mul(b, 2), 7.4, 1.15, FELT);
+    }
+    return seamed(sh);
+  }
   const S = ['#1c1a28', '#353243', '#585469', '#8a8498'] as const;
+  const DEAD = ['#2e1a14', '#6a3a1e', '#a0602a', '#cf9044'] as const;
   const LEAF = ['#1a1418', '#5e3634', '#7c4a44', '#9a6256'] as const;
   const PAPER = ['#6c6258', '#988c7c', '#cbbfa8', '#ece2cc'] as const;
   patch(sh, st, (u, v) => {
-    const bow = what === 'paper' ? 3 * Math.sin(u * 3.1) : what === 'cloth' ? 4 * Math.sin(v * 8 + r) + 2 * Math.sin(u * 5) : 0;
+    const bow = what === 'paper' ? 3 * Math.sin(u * 3.1) : what === 'dead' ? 2.4 * Math.sin(u * 3.1) : what === 'cloth' ? 4 * Math.sin(v * 8 + r) + 2 * Math.sin(u * 5) : 0;
     return add(add(mul(a, (u - 0.5) * w), mul(b, (v - 0.5) * h)), mul(n, bow));
   }, (u, v, l) => {
     const i = l > 0.6 ? 3 : l > 0.15 ? 2 : 1;
     if (what === 'slate') return S[i];
+    if (what === 'dead') return Math.abs(v - 0.5) > 0.5 * Math.sin(Math.PI * Math.min(1, u * 1.1)) ** 0.7 ? null : Math.abs(v - 0.5) < 0.07 ? DEAD[1] : DEAD[i];
     if (what === 'button') return Math.hypot(u - 0.5, v - 0.5) > 0.5 ? null : Math.hypot(u - 0.42, v - 0.42) < 0.16 ? BRASS[3] : BRASS[i];
     if (what === 'leaf') return Math.abs(v - 0.22) < 0.05 || Math.abs(v - 0.78) < 0.05 ? IRON[2] : LEAF[u < 0.08 || u > 0.92 ? 0 : i];
     if (what === 'paper') return v > 0.15 && v < 0.85 && Math.floor(v * 9) % 2 === 0 && u > 0.18 && u < 0.8 ? PAPER[1] : PAPER[i];

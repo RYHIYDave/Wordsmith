@@ -81,6 +81,8 @@ func run(M, hero, dir: String) -> void:
 			hero.alive = false
 			await C._secs(0.8)
 			_say(_whole(), "cut short, the hero fallen: whole %s 0.8 s after" % [_gains()])
+			var b = C._boss(kind)
+			_say(hero.fling_pic.is_empty() and hero.scene_wind == 0.0 and b != null and str(b.art.name) == str(b.figure if "figure" in b else kind), "cut short: the hero's own pictures and wind again, and his fight's pictures on him (%s)" % (b.art.name if b != null else "gone"))
 			hero.alive = true
 			hero.life = hero.max_life
 		elif case == "paused":

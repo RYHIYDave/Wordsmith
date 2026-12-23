@@ -158,10 +158,10 @@ function flushed(b: Bit, k: number): Bit {
   return { ...b, shape: { ...b.shape, skin } };
 }
 /** His cheeks, blown out round the mouthpiece. */
-function cheeks(s: Skeleton, k: number, red: number): Bit[] {
+function cheeks(s: Skeleton, k: number, red: number, flap: number): Bit[] {
   const [f, l, u] = s.face;
   const skin = red > 0.6 ? [PURPLE[0], PURPLE[0], PURPLE[1], PURPLE[2], PURPLE[2]] as const : [RUDDY[0], RUDDY[0], RUDDY[1], RUDDY[2], RUDDY[2]] as const;
-  return [-1, 1].map((g): Bit => ({ part: 'head', piece: 'cheeks', shape: { k: 'ball', c: add(s.head, add(mul(f, B.headR[0] * (0.56 + 0.1 * k)), add(mul(l, g * B.headR[1] * (0.6 + 0.42 * k)), mul(u, -B.headR[2] * 0.46)))), ax: sphere(B.headR[0] * 0.54 * k), skin } }));
+  return [-1, 1].map((g): Bit => ({ part: 'head', piece: 'cheeks', shape: { k: 'ball', c: add(s.head, add(mul(f, B.headR[0] * (0.5 + 0.12 * k)), add(mul(l, g * B.headR[1] * (0.62 + 0.62 * k + 0.16 * flap)), mul(u, B.headR[2] * (-0.3 + 0.16 * flap * g))))), ax: sphere(B.headR[0] * (0.66 + 0.1 * flap) * k), skin } }));
 }
 
 const BELL_ROUND = -98;
@@ -197,7 +197,7 @@ export function sceneBits(st: Stage, m: Moment, bell = 1): Bit[] {
   const lag: V3 = gale > 0.05 ? [-4 * gale, 0, 0] : [4 * air, 0, 0];
   const base = crierActionMob().bits(st, { ...m, come: mul(lag, -1 / 1.6) });
   const out = base.map((b0) => blown(b0, m.s, gale, bell)).map((b) => flushed(skirted(BODY_PIECES.has(b.piece) ? swollen(b, m.s, air) : b, m.s, air, gale), red));
-  if (red > 0.4 && (air > 0.3 || gale > 0.3)) out.push(...cheeks(m.s, clamp01(0.55 + Math.max(air, gale) * 0.45), red));
+  if (red > 0.4 && (air > 0.3 || gale > 0.3)) out.push(...cheeks(m.s, clamp01(0.5 + Math.max(air, gale) * 0.5), red, gale > 0.5 ? Math.sin(m.t * 52) : 0));
   return out;
 }
 

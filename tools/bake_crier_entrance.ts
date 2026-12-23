@@ -133,7 +133,7 @@ const run = (n: number, f: (i: number) => number): number[] => Array.from({ leng
     shutHi: [shut(88, [70, 60]), shut(88, [0, 0]), shut(88, [0, 200])], shutLo: [shut(34, [60, 70]), shut(34, [0, 0]), shut(34, [200, 0])],
     awning: [0.2, 0.45, 0.72, 0.92, 1].map((b) => { const s = stall(0, false, 1, b) as unknown as { img: Px; ax: number; ay: number }; return pic(s.img, { w: s.img.w, h: s.img.h, ax: 100, ay: 182 }); }),
     puff: [9, 9, 14, 14, 20, 20, 27, 27].map((r, i) => pic(Q.paintPuff(r, 31 + i), Q.PUFF_CANVAS)),
-    slate: scrap('slate'), paper: scrap('paper'), leaf: scrap('leaf'), button: scrap('button'), linen: scrap('cloth'),
+    slate: scrap('slate'), paper: scrap('paper'), leaf: scrap('leaf'), button: scrap('button'), linen: scrap('cloth'), dead: scrap('dead'), hat: scrap('hat'), apple: scrap('apple'),
   };
   const name = 'crier_entrance_props';
   const { sheets, raw } = all.write(name);
