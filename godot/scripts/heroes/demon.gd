@@ -9,7 +9,7 @@
 ##                        widest his Burn is twice as hot and he takes 30% less.
 ##                        THE FEWER THAT BURN, THE HOTTER EACH ONE BURNS: one alone 100% hotter, two 50%, three 25%, from four on
 ##                        nothing (`lone`), and its flames as much taller. What the ring adds and what this adds are added together.
-##                        And one alone feeds his ring as three do (`alone`): it fills it in 8 s, not 24.
+##                        And one alone feeds his ring as a boss does (`alone`): it fills it in 6 s, not 24.
 ##                        With more than six burning their Burn is told in one number a second over the ring's far edge.
 ##   HOLD, DAMNING        claws into the floor, the strain (0.8 s drawn, 0.7 played), and he rips the fire up: every burning enemy in his
 ##                        ring takes 80% and 150% of all the Burn left on it, thrown back and Staggered; the fires are out, the ring at
@@ -30,7 +30,7 @@ static var DEMON_HERO := false
 
 static var N := {
 	"burn": {"share": 0.4, "secs": 4.0, "tick": 0.5, "lone": [1.0, 1.0, 0.5, 0.25], "crowd": 6},
-	"ring": {"least": 2.0, "most": 5.0, "near": 8.0, "fill": 24.0, "each": 1.0, "boss": 4.0, "alone": 3.0, "sink": 5.0, "death": 0.05, "home": 0.42, "hot": 2.0, "less": 0.3, "cools": 0.9},
+	"ring": {"least": 2.0, "most": 5.0, "near": 8.0, "fill": 24.0, "each": 1.0, "boss": 4.0, "alone": 4.0, "sink": 5.0, "death": 0.05, "home": 0.42, "hot": 2.0, "less": 0.3, "cools": 0.9},
 	"damning": {"pay": 1.5, "throw": 2.4},
 	"step": {"secs": 0.3, "slam": 0.067, "burst": 2.4, "groundR": 2.0, "groundSecs": 3.0, "land": 0.86},
 	"roar": {"secs": 1.4, "burst": 0.27, "held": 0.75, "first": 63},
@@ -85,10 +85,10 @@ static func install(loot = null) -> void:
 		var S: Dictionary = D["skills"]
 		S["dmrake"] = (S["rake"] as Dictionary).duplicate(true)
 		S["dmrake"].merge({"id": "dmrake", "dmg": 0.8, "range": 3.5, "arc": true, "arcCos": -0.1, "windup": 0.42, "follow": 0.5,
-			"desc": "Rake every enemy in front of you, up to 3.5 tiles, for 80% damage. Applies Burn. Burn: Take 40% of attack damage per second for 4 seconds. Enemies in your ring of fire also Burn."}, true)
+			"desc": "Rake every enemy in front of you, up to 3.5 tiles, for 80% damage. Applies Burn. Burn: Take 40% of attack damage per second for 4 seconds. Enemies in your Blaze, the ring of fire around you, also Burn."}, true)
 		S["dmdamning"] = (S["damning"] as Dictionary).duplicate(true)
 		S["dmdamning"].merge({"id": "dmdamning", "dmg": 0.8, "cooldown": 4.5, "mana": 16, "radius": 5.0, "windup": 0.7, "follow": 0.8,
-			"desc": "Every Burning enemy in your ring takes 80% damage and 150% of its remaining Burn at once. Knocks back and applies Stagger. Puts out their Burns and shrinks your ring."}, true)
+			"desc": "Every Burning enemy in your Blaze takes 80% damage and 150% of its remaining Burn at once. Knocks back and applies Stagger. Puts out their Burns and shrinks your Blaze."}, true)
 		S["dmstep"] = (S["demonstep"] as Dictionary).duplicate(true)
 		S["dmstep"].merge({"id": "dmstep", "dmg": 0.6, "cooldown": 4, "range": 6, "radius": 1.2,
 			"desc": "Turn to smoke and pass through enemies, up to 6 tiles, for 60% damage. Applies Burn. Where you land, hit enemies within 2.4 tiles for 60% damage and leave Burning Ground for 3 seconds."}, true)
@@ -171,7 +171,7 @@ func _step_own(dt: float) -> void:
 		if is_instance_valid(m) and not m.dead and m.burn_t > 0.0 and m.world.distance_to(h.world) <= float(R["near"]) + m.r:
 			burning += float(R["boss"]) if m.boss else float(R["each"])
 			fires += 1
-	# (one that burns alone feeds it as three do: its fire is so much the greater)
+	# (one that burns alone feeds it as four do: its fire is so much the greater)
 	if burning > 0.0:
 		if fires == 1:
 			burning = maxf(burning, float(R["alone"]))
@@ -987,7 +987,7 @@ func _tree_kill(m) -> void:
 	if h.has("dmsouls") and souls.size() < int(D["most"]):
 		var to = _nearest_to(m.world, float(D["reach"]), m)
 		if to != null:
-			souls.append({"x": m.world.x, "y": m.world.y, "to": to, "t": 0.0})
+			souls.append({"x": m.world.x, "y": m.world.y, "to": to, "t": 0.0, "far": maxf(1.0, to.world.distance_to(m.world))})
 			_say({"t": "soul", "x": m.world.x, "y": m.world.y, "id": to.id})
 
 

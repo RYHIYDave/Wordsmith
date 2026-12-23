@@ -5,6 +5,8 @@
 ##   film      a played run through the floor's hordes, then its boss (with --write-movie)
 ##   strength  him and the Warrior, the same gear and attributes, by the same player: one enemy, a pack, a horde, at levels 2, 10, 20
 ##   cards     each of his twenty talents alone: what its card says, and what the game does (docs/audit/2026-12-23/demon-tree/CARDS.md)
+##   boss      the real boss of `--floor=6` or 10, with `--who=<warrior|beast|damnation|bonfire>`: how long, and what it took from him
+##   floor     that whole floor, from its first hall to its boss dead, on his own feet and his own life
 ##   tour      his tree in play, a scene a run (--scene=1 to 5, with --write-movie; docs/audit/2026-12-23/demon-tree/his_tree.mp4)
 ##   tree      his tree as the phone shows it; a point spent and taken back; his tree kept in a saved game
 ##   hot       two frames: one enemy alone, burning hot; a horde, with the one number for all its Burn
@@ -16,6 +18,8 @@ const Demon := preload("res://scripts/heroes/demon.gd")
 const Words := preload("res://scripts/words.gd")
 const Save := preload("res://scripts/save.gd")
 const Iso := preload("res://scripts/iso.gd")
+const Colossus := preload("res://scripts/act1/colossus.gd")
+const CF := preload("res://scripts/act1/colossus_fight.gd")
 const PF := preload("res://scripts/pixel_font.gd")
 
 var M
@@ -60,6 +64,10 @@ func run(main, hero, d: String) -> void:
 			await _strength()
 		"tour":
 			await _tour(int(str(M._arg("scene"))))
+		"boss":
+			await _real_boss()
+		"floor":
+			await _whole_floor()
 		"cards":
 			await _cards()
 		"tree":
@@ -644,7 +652,7 @@ func _strength() -> void:
 ## [floor, level, his talents, how many, how tough, seconds, the words over it (in the film only)]
 const SCENES := {
 	1: [1, 1, [], 8, 5.0, 7.5, "LEVEL 1, NO TALENTS"],
-	2: [4, 30, ["dmpursuit", "dmfours", "dmlust", "dmwave", "dmsouls", "dmfeast"], 22, 6.0, 8.5, "THE BEAST: DAMNED SOULS"],
+	2: [4, 30, ["dmpursuit", "dmfours", "dmlust", "dmwave", "dmsouls", "dmfeast"], 36, 1.9, 8.5, "THE BEAST: DAMNED SOULS"],
 	3: [6, 30, ["dmfeast", "dmfan", "dmdrag", "dmpyre", "dmearth", "dmtwice"], 20, 11.0, 8.5, "THE DAMNATION: HELL ON EARTH"],
 	4: [9, 35, ["dmfeast", "dmhide", "dmdread", "dmcloser", "dmroar", "dmward", "dmunquench"], 20, 11.0, 8.5, "THE BONFIRE: TERRIBLE ROAR"],
 	5: [15, 20, ["dmfeast", "dmhide", "dmcloser", "dmroar"], 30, 4.0, 9.0, "LEVEL 20, FLOOR 15"],
@@ -684,7 +692,7 @@ func _tour(k: int) -> void:
 	h._place()
 	h._turn(side)
 	for i in all.size():
-		all[i].world = M._free_near(home + side * 1.5 + Vector2(0.62 * sqrt(float(i)), 0).rotated(i * 2.39996))
+		all[i].world = M._free_near(home + side * 1.5 + Vector2((0.95 if k == 2 else 0.62) * sqrt(float(i)), 0).rotated(i * 2.39996))
 		all[i]._place()
 		all[i].set_meta("pace", all[i].speed)
 		_hold(all[i])
@@ -722,6 +730,149 @@ func _tour(k: int) -> void:
 	K.cd[2] = 99.0
 	await _fight(all, float(q[5]) - 1.6)
 	print("DEMON TOUR to frame %d; left %d" % [Engine.get_frames_drawn(), all.filter(func(m): return is_instance_valid(m) and not m.dead).size()])
+
+
+# --- a real boss; a whole floor ---
+
+func _one_of(floor_n: int) -> String:
+	var w := str(M._arg("who"))
+	var who: String = "warrior" if w == "" or w == "warrior" else "demon " + w
+	var cls: String = who.split(" ")[0]
+	await _hero_at(cls, floor_n, "", "warrior")
+	h.talents = _tree_for(who, M.loot.level)
+	h.talents_changed()
+	_bare()
+	M.loot.derive()
+	h.life = h.max_life
+	h.unhurt = false
+	K = h.kit
+	return who
+
+
+## (life lost is counted, and given back at once)
+var _lost := 0.0
+var _last_life := 0.0
+func _keep_alive() -> void:
+	_lost += maxf(0.0, _last_life - h.life)
+	# (he never steps aside of anything, so he is made whole each moment: what it took of him in all is told)
+	h.life = h.max_life
+	h.mana = h.max_mana
+	_last_life = h.life
+
+
+func _real_boss() -> void:
+	var n_f := int(str(M._arg("floor")))
+	var who := await _one_of(n_f)
+	var boss = null
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.boss:
+			boss = m
+	if boss == null:
+		_say("BOSS: none on floor %d" % n_f)
+		return
+	# (what is far from him let go; what stands by him is his: the Drowned Eye's arms)
+	for o in M._monsters.list:
+		if is_instance_valid(o) and o != boss and o.world.distance_to(boss.world) > 14.0:
+			o.queue_free()
+	M._monsters.list = M._monsters.list.filter(func(o): return is_instance_valid(o) and (o == boss or o.world.distance_to(boss.world) <= 14.0))
+	var lair := boss.world as Vector2
+	for r in M.map.rooms:
+		if Rect2(float(r["x"]) - 3.0, float(r["y"]) - 3.0, float(r["w"]) + 6.0, float(r["h"]) + 6.0).has_point(boss.world):
+			lair = Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0)
+	h.world = M._free_near(lair.lerp(boss.world, 0.35) + Vector2(2.6, 2.6))
+	h._place()
+	if K != null and h.cls == "demon":
+		K._roar_due = false
+	var eye: bool = n_f == 10
+	if eye:
+		# (as check_boss_profile.gd has it: on his stone, the cult's obelisks unlit)
+		M.practice = true
+		h.world = CF.stone_to_world(Colossus.stone_of(boss), 8.5, 6.5)
+		h._place()
+	var t := 0.0
+	while t < 25.0 and (boss.waits or h.scene_pace > 0.0):
+		_walk((boss.world - h.world).normalized() if boss.waits and boss.world.distance_to(h.world) > 2.5 else Vector2.ZERO)
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	t = 0.0
+	_last_life = h.life
+	_no_dive = true
+	while t < 240.0 and is_instance_valid(boss) and not boss.dead:
+		var them: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not M._monsters.shut_in(m))
+		if eye:
+			# (his arms within reach; himself in his last phase; else the back of the stone)
+			var f = boss.h2.a1.get("fight")
+			them = [boss] if f != null and f.ph == 3 and f.mode == "fight" and boss.h2.reachable(boss) \
+				else (boss.h2.a1.get("arms", {}) as Dictionary).values().filter(func(a): return a != null and is_instance_valid(a) and not a.dead and a.h2.reachable(a))
+			if them.is_empty():
+				var back: Vector2 = CF.stone_to_world(Colossus.stone_of(boss), 8.5, 2.5)
+				_walk((back - h.world).normalized() if back.distance_to(h.world) > 0.4 else Vector2.ZERO)
+		if not them.is_empty():
+			_play(them)
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		_keep_alive()
+	_walk(Vector2.ZERO)
+	_say("BOSS floor %d, level %d, %s (%s): %s %s in %.0f s; it took %.1f lives of him" % [n_f, M.loot.level, who, ", ".join(h.talents), boss.title if is_instance_valid(boss) else "it",
+		"dead" if not is_instance_valid(boss) or boss.dead else "NOT dead, %.0f%% left" % (100.0 * boss.life / boss.max_life), t, _lost / h.max_life])
+
+
+func _whole_floor() -> void:
+	var n_f := int(str(M._arg("floor")))
+	var who := await _one_of(n_f)
+	var mons = M._monsters
+	var first: int = mons.list.filter(func(m): return is_instance_valid(m) and not m.dead).size()
+	var t := 0.0
+	var field = null
+	var again := 0.0
+	var stuck := 0.0
+	var was: Vector2 = h.world
+	var bossed := false
+	_last_life = h.life
+	while t < 600.0:
+		var live: Array = mons.list.filter(func(m): return is_instance_valid(m) and not m.dead and not mons.shut_in(m))
+		var boss_there: bool = mons.list.any(func(m): return is_instance_valid(m) and m.boss and not m.dead)
+		if not boss_there and live.is_empty() or (bossed and not boss_there):
+			break
+		bossed = bossed or boss_there
+		var near: Array = live.filter(func(m): return m.world.distance_to(h.world) < 9.0 and mons.sees(h.world, m.world))
+		again -= M.get_process_delta_time()
+		if h.scene_pace > 0.0:
+			_walk(Vector2.ZERO)
+		elif not near.is_empty():
+			_play(near)
+			again = 0.0
+		else:
+			if again <= 0.0:
+				again = 0.6
+				live.sort_custom(func(a, b): return a.world.distance_squared_to(h.world) < b.world.distance_squared_to(h.world))
+				field = null
+				# (his boss last of all)
+				live.sort_custom(func(a, b): return (0 if a.boss else 1) > (0 if b.boss else 1) if a.boss != b.boss else a.world.distance_squared_to(h.world) < b.world.distance_squared_to(h.world))
+				for m in live.slice(0, 6) + live.slice(maxi(6, live.size() - 1)):
+					var f: PackedInt32Array = mons.flow_to(m.world)
+					if f[floori(h.world.y) * M.map.w + floori(h.world.x)] >= 0:
+						field = f
+						break
+			_walk(mons.flow_dir(h.world, field) if field != null else Vector2.ZERO)
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		_keep_alive()
+		# (held at a corner: a step to a side)
+		if near.is_empty() and h.world.distance_to(was) < 0.02 and h.scene_pace <= 0.0:
+			stuck += M.get_process_delta_time()
+			if stuck > 1.5:
+				for k in 20:
+					_walk(Vector2.RIGHT.rotated(t * 7.0))
+					await M.get_tree().process_frame
+				stuck = 0.0
+		else:
+			stuck = 0.0
+		was = h.world
+	_walk(Vector2.ZERO)
+	var left: int = mons.list.filter(func(m): return is_instance_valid(m) and not m.dead).size()
+	_say("FLOOR %d, level %d, %s: %.0f s, %d of its %d left, its boss %s; it took %.1f lives of him" % [n_f, M.loot.level, who, t, left, first,
+		"dead" if bossed and not mons.list.any(func(m): return is_instance_valid(m) and m.boss and not m.dead) else "not", _lost / h.max_life])
 
 
 # --- the cards ---

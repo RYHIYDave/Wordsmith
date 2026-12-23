@@ -470,6 +470,9 @@ func _draw_tree(c: CanvasItem) -> void:
 		if is_instance_valid(to) and float(so["t"]) >= 0.4:
 			way = (Vector2(_gx(to.world.x, to.world.y), _gy(to.world.x, to.world.y)) * 2.0 - at).normalized()
 		var rise := smoothstep(0.0, 0.4, float(so["t"]))
+		# (it flies in a high arc, over the heads of the rest)
+		if is_instance_valid(to):
+			at.y -= sin(PI * clampf(1.0 - to.world.distance_to(Vector2(so["x"], so["y"])) / float(so["far"]), 0.0, 1.0)) * 22.0 * float(so["far"])
 		at.y -= 20.0 + 44.0 * rise + sin(float(so["t"]) * 11.0) * 5.0
 		for k in range(8, 0, -1):
 			var p := at - way * k * 12.0 + way.orthogonal() * sin(float(so["t"]) * 16.0 + k * 1.1) * k * 1.4
