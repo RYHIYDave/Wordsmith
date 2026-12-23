@@ -403,6 +403,9 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 
 
 func died(m) -> void:
+	# (painted anew, off: her copies of him turn to glass with her, and break: gqueen_anew_fall.gd)
+	if preload("res://scripts/gqueen_anew.gd").GQUEEN_ANEW:
+		load("res://scripts/gqueen_anew_fall.gd").take(m)
 	# (her poison gone; her mirror cracks across and tells the truth)
 	for p in m.mgr.perils.list:
 		if str(p.get("a1", "")) == "gqueen:cloud":

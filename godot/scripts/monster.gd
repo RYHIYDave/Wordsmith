@@ -2739,6 +2739,7 @@ func _die() -> void:
 	if h2 != null and h2.has_method("died"):
 		h2.died(self)
 	if boss:
+		Anew.fell(self)
 		mgr.boss_fell = true
 		mgr.boss_at = world
 	# (FLOORS 6 TO 10'S WORDS, game.ts kill: what the words of the move that killed it add, the hero's; and VOLATILE, on it, it

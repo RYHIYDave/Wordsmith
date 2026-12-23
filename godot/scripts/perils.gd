@@ -10,6 +10,7 @@
 ##         of a row is struck, a cell is safe; then the bars stand 1.5 s as a cage the hero cannot walk through.
 extends Node2D
 
+const Anew := preload("res://scripts/anew.gd")
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const Iso := preload("res://scripts/iso.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
@@ -70,6 +71,9 @@ func _by(src) -> Dictionary:
 ## game gives it in place of its monster's (the high priest's smoke and the Stoker's fire are Flame).
 ## `tick`: ground that hurts again and again while he stays in it (BOSSES HIT HARDER, hero.gd: as today, even of a boss's laying).
 func _hurt(p: Dictionary, dmg: float, at := Vector2.INF, el := "", tick := false) -> void:
+	# (a fallen boss hurts nobody, nor what he left behind: those painted again: anew.gd)
+	if Anew.fallen(p.get("src")):
+		return
 	var by: Dictionary = p.get("by", {})
 	var from := at if at != Vector2.INF else Vector2(float(p.get("x", hero.world.x)), float(p.get("y", hero.world.y)))
 	hero.blow_by = p.get("src")

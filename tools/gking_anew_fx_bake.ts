@@ -18,6 +18,16 @@ const cut = (p: Pic): number => {
   return cuts.push({ d: o, w, h, ax: p.ax - x0, ay: p.ay - y0 }) - 1;
 };
 const KNIGHT = (['front', 'back', 'frontL', 'backL'] as const).map((v) => run(12, (i) => cut(knight(i / 12, EIGHT_VIEW[v]))));
+// (as he falls: the light out of the slit, over each of the twelve: only the dots it changes; then empty armour falling in, five pictures, the last lying)
+const VIEWS = ['front', 'back', 'frontL', 'backL'] as const;
+const KNIGHT_OUT = VIEWS.map((v) => run(12, (i) => {
+  const a = knight(i / 12, EIGHT_VIEW[v]), o = knight(i / 12, EIGHT_VIEW[v], 0), A = a.px.d, O = o.px.d;
+  let n = 0;
+  for (let q = 0; q < O.length; q += 4) if (A[q] === O[q] && A[q + 1] === O[q + 1] && A[q + 2] === O[q + 2] && A[q + 3] === O[q + 3]) O[q + 3] = 0; else n++;
+  if (!n) O.set([5, 4, 12, 255], ((o.ay - 60) * o.px.w + o.ax) * 4);
+  return cut(o);
+}));
+const KNIGHT_FALLS = VIEWS.map((v) => [0.2, 0.42, 0.62, 0.82, 1].map((k) => cut(knight(0, EIGHT_VIEW[v], k))));
 const FACE = run(4, (k) => [1, -1].flatMap((s) => run(3, (f) => cut(face(k, s, f)))));
 const K = 5;
 const CROWN = run(12, (i) => cut(crown(K, i * 30, 7, i * 30 + 40))), CROWN_GROW = [1, 1.9, 3, 4.1].map((k, i) => cut(crown(k, i * 20, 8 - i, 30)));
@@ -36,6 +46,6 @@ if (look) {
 } else {
   const png = encodePng(W, H, out), at = (i: number): string => `[${[pos[i][0], pos[i][1], cuts[i].w, cuts[i].h, cuts[i].ax, cuts[i].ay].join(', ')}]`, list = (a: number[]): string => `[${a.map(at).join(', ')}]`;
   writeFileSync('godot/assets/fx/gking_anew.png', png);
-  writeFileSync('godot/scripts/act3/gk_anew_fx.gd', `## WRITTEN BY tools/gking_anew_fx_bake.ts, never by hand: where each picture of what the King painted anew sends out lies in its sheet:\n## [x, y, wide, high, its floor point across, down], picture dots.\nextends RefCounted\n\nconst SHEET := "res://assets/fx/gking_anew.png"\n## (his knights by the way they march: down right, up right, down left, up left; twelve to a round)\nconst KNIGHT := [${KNIGHT.map(list).join(', ')}]\n## (the faces: each three pictures turned to the right of the screen, three to the left)\nconst FACE := [${FACE.map(list).join(', ')}]\nconst CROWN := ${list(CROWN)}\nconst CROWN_GROW := ${list(CROWN_GROW)}\nconst CROWN_ROCK := ${list(CROWN_ROCK)}\n## (cracked in two on whom it fell, its halves thrown open: gk_anew_marks.gd _crown)\nconst CROWN_OPEN := ${list(CROWN_OPEN)}\n`);
+  writeFileSync('godot/scripts/act3/gk_anew_fx.gd', `## WRITTEN BY tools/gking_anew_fx_bake.ts, never by hand: where each picture of what the King painted anew sends out lies in its sheet:\n## [x, y, wide, high, its floor point across, down], picture dots.\nextends RefCounted\n\nconst SHEET := "res://assets/fx/gking_anew.png"\n## (his knights by the way they march: down right, up right, down left, up left; twelve to a round)\nconst KNIGHT := [${KNIGHT.map(list).join(', ')}]\n## (the same with the light gone out of the slit: only the dots that change; and falling in, the last lying: gk_anew_marks.gd _fallen)\nconst KNIGHT_OUT := [${KNIGHT_OUT.map(list).join(', ')}]\nconst KNIGHT_FALLS := [${KNIGHT_FALLS.map(list).join(', ')}]\n## (the faces: each three pictures turned to the right of the screen, three to the left)\nconst FACE := [${FACE.map(list).join(', ')}]\nconst CROWN := ${list(CROWN)}\nconst CROWN_GROW := ${list(CROWN_GROW)}\nconst CROWN_ROCK := ${list(CROWN_ROCK)}\n## (cracked in two on whom it fell, its halves thrown open: gk_anew_marks.gd _crown)\nconst CROWN_OPEN := ${list(CROWN_OPEN)}\n`);
   console.log(`${cuts.length} pictures, ${W} x ${H}, ${((W * H * 4) / 1e6).toFixed(1)} MB in memory, ${(png.length / 1e3).toFixed(0)} kB on disk`);
 }

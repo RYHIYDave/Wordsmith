@@ -13,10 +13,10 @@ import type { V3 } from './skeleton';
 
 const D = Math.PI / 180;
 export type Pic = { px: Px; ax: number; ay: number };
-const shot = (b: Solid7, view: PaintView, w: number, h: number, ax: number, ay: number): Pic => { const dr = paint7(b, stage(view, ax, ay, { w, h }), [], w, h, null); edge(dr.px, ENEMY_RIM); return { px: dr.px, ax, ay }; };
+const shot = (b: Solid7, view: PaintView, w: number, h: number, ax: number, ay: number, rim = true): Pic => { const dr = paint7(b, stage(view, ax, ay, { w, h }), [], w, h, null); if (rim) edge(dr.px, ENEMY_RIM); return { px: dr.px, ax, ay }; };
 
 /** A KNIGHT OF HIS, `u` through his step (0 to 1): a great helm, a kite shield with the royal swan worn off it, a spear levelled; below the knee he is mist. */
-export function knight(u: number, view: PaintView): Pic {
+export function knight(u: number, view: PaintView, fall = -1): Pic {
   const b = new Solid7();
   const iron = b.stuff({ ramp: ramp7('#12122a', '#20203e', '#343658', '#525678', '#7c809c', '#b0b4c2', '#eceef0'), gain: 1.6, lift: -0.02, gloss: 0.9, shine: 1, edge: true });
   const cloth = b.stuff({ ramp: ramp7('#0e0c24', '#181638', '#242250', '#36346c', '#4e4e88', '#7678a8', '#acaecc'), gain: 1.4, lift: -0.04 });
@@ -53,7 +53,38 @@ export function knight(u: number, view: PaintView): Pic {
   const c: V3 = [15, 8, 41 + bob], n = norm([1, 0.35, 0.06]), sd = sq(L, n), up = cross(n, sd);
   const rows = [0, 0.12, 0.35, 0.6, 0.82, 1].map((k) => { const w = [7.4, 9.0, 9.0, 7.2, 4.2, 0.3][Math.round(k * 5.2)] ?? 0.3; return [-1, -0.5, 0, 0.5, 1].map((q) => at3(at3(c, up, 13 - 30 * k), sd, q * w, n, 2.6 * (1 - q * q))); });
   b.loft('shield', shield, rows, { open: true, back: wood });
-  return shot(b, view, 130, 120, 60, 95);
+  if (fall >= 0) fallsIn(b, fall, slit);
+  return shot(b, view, 172, 132, 84, 95, fall < 0.3);
+}
+
+/** NOBODY IN IT ANY MORE: the light in the slit out, the mist gone, and each piece of the armour falling by itself, `k` of the way (0 as it stood, 1 lying):
+ * the legs fold first, the mail comes down on them, the helm last and rolls; the spear and the shield fall outward and lie flat. */
+function fallsIn(b: Solid7, k: number, slit: number): void {
+  const nm = (n: number): string => b.partNames()[n] ?? '';
+  // [the parts, when it lets go and is down (of the whole), how high its middle lies, how far it goes on the floor, about what it turns, how much]
+  const BODY: readonly [RegExp, number, number, number, V3, V3, number][] = [
+    [/^(leg1|knee1)$/, 0, 0.5, 3.6, [3, 7, 0], [1, 0.25, 0], -78], [/^(leg-1|knee-1)$/, 0, 0.55, 3.6, [-3, -7, 0], [1, -0.4, 0], 82],
+    [/^coat$/, 0.02, 0.6, 4.5, [-2, 0, 0], [0, 1, 0], 66], [/^mail$/, 0.05, 0.62, 8.5, [-3, 1, 0], [0.3, 1, 0], -34],
+    [/^(shR|armR)$/, 0.08, 0.66, 4.5, [2, -9, 0], [1, 0.3, 0.2], 60], [/^(shL|armL)$/, 0.1, 0.7, 4.8, [5, 8, 0], [1, -0.4, 0], -64],
+    [/^shield$/, 0.05, 0.6, 2.4, [9, 6, 0], [0, 1, 0], 82], [/^(spear|point)$/, 0.04, 0.7, 1.6, [2, -8, 0], [0, 1, 0], -3],
+    [/^(helm|slit1|slit-1|nasal)$/, 0.16, 0.86, 6.4, [9, -4, 0], [0.5, 1, 0], 118]];
+  if (k > 0.03) for (let i = b.tris.length - 1; i >= 0; i--) if (/^(rag|cloak)/.test(nm(b.tris[i].g))) b.tris.splice(i, 1);
+  const dead = b.stuff({ ramp: ramp7('#05040c', '#07060f', '#090812', '#0b0a16', '#0d0c1a', '#100e1e', '#121022') });
+  for (const t of b.tris) if (t.m === slit) (t as { m: number }).m = dead;
+  if (k <= 0) return;
+  for (const [of, t0, t1, high, off, ax0, deg] of BODY) {
+    const mine = b.tris.filter((t) => of.test(nm(t.g)));
+    if (!mine.length) continue;
+    const m: [number, number, number] = [0, 0, 0];
+    for (const t of mine) for (const p of t.p) for (let j = 0; j < 3; j++) m[j] += p[j] / (mine.length * 3);
+    const u = clamp((k - t0) / (t1 - t0), 0, 1), drop = u * u, ax = norm(ax0), a = deg * D * (0.35 * u + 0.65 * drop), c = Math.cos(a), s = Math.sin(a);
+    const turn = (q: V3): V3 => { const w = cross(ax, q), d = (q[0] * ax[0] + q[1] * ax[1] + q[2] * ax[2]) * (1 - c); return [q[0] * c + w[0] * s + ax[0] * d, q[1] * c + w[1] * s + ax[1] * d, q[2] * c + w[2] * s + ax[2] * d]; };
+    const z = m[2] + (high - m[2]) * drop;
+    const T = mine.map((t) => t.p.map((p) => { const q = turn([p[0] - m[0], p[1] - m[1], p[2] - m[2]]); return [m[0] + off[0] * u + q[0], m[1] + off[1] * u + q[1], z + q[2]] as V3; }));
+    // (none of it through the floor)
+    const under = Math.min(0, ...T.flat().map((p) => p[2] - 0.3));
+    mine.forEach((t, i) => { const w = t as { p: readonly V3[]; n: V3 }; w.p = T[i].map((p) => [p[0], p[1], p[2] - under] as V3); w.n = turn(t.n); });
+  }
 }
 
 /** A FACE OF HIS DEEDS, out of the stuff of the hangings: pressed through the cloth from behind, the cloth torn off round it and streaming. `kind`: 0 grim, 1

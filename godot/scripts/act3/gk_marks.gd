@@ -94,7 +94,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 				hero.chill(0.2, KG.FOG["slow"])
 		"gking:decree":
 			# (a knight walks into him: struck, once a second at most)
-			if t - float(p["c"]) >= 1.0:
+			if t - float(p["c"]) >= 1.0 and not p.has("fell"):
 				var r := A1.from_figure(Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), int(p["hand"]), hero.world)
 				for k in KG.decree_knights(t, p["a"], p["b"]):
 					if float(k["up"]) < 0.6 or float(k["whole"]) < 0.4:

@@ -116,6 +116,31 @@ static func quiet(m) -> float:
 	return float(ROWS[m.kind].get("quiet", 0.0)) if ROWS.has(m.kind) and m.art != null and whose(m.art.name) != "" else 0.0
 
 
+# --- A FALLEN BOSS HURTS NOBODY ---
+
+static func on(kind: String) -> bool:
+	return ROWS.has(kind) and script_of(kind).get(ROWS[kind]["on"])
+
+
+## Whether what `src` sent out hurts no more (perils.gd _hurt): one of these, his switch on, and fallen; or one of his calling, gone with him.
+static func fallen(src) -> bool:
+	return src != null and is_instance_valid(src) and src is Node and src.get("dead") == true and (src.has_meta("with_him") or on(str(src.get("kind"))))
+
+
+## He has fallen (monster.gd _die, after his own rules' `died`): those he called up go down with him, wherever they stand. (The Crier's Hushed, the
+## patients the Physician raised. The Queen's copies of the hero break in glass: gqueen_anew_fall.gd.)
+static func fell(m) -> void:
+	if not on(m.kind):
+		return
+	for o in m.mgr.list.duplicate():
+		if not is_instance_valid(o) or o.dead or o == m:
+			continue
+		if (m.kind == "crier" and o.has_meta("crier_called")) or (m.kind == "physician" and o.h2 != null and int(o.h2.a1.get("called", -1)) == m.id):
+			o.set_meta("with_him", true)
+			o.life = 0.0
+			o._die()
+
+
 # --- PICTURES THAT ARE PLACES IN A LIST OF COLOURS ----------------------------------------------------------------------------------------------------
 
 const DesertInk := preload("res://scripts/dunefolk/ink.gd")

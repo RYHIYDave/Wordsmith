@@ -52,6 +52,8 @@ const FACES := {"hit": 0.6, "dmg": 0.3, "gap": 0.3, "most": 4}
 const CURTAINS_FX := {"every": 0.09, "long": 1.5, "pace": 11.0, "z": 28.0, "from": [[-8.0, -6.5], [-9.0, 0.0], [-8.0, 6.5]], "reach": 13.0}
 const FACES_LONG := 1.5 + (13.0 * 1.6) / 11.0 + 0.3
 const CLIMB_AT := 1.0 / 3.0
+## (HE PAINTED ANEW: his knights as he falls: all down by, each so long from its light going out to the floor; they lie, and are gone)
+const KNIGHTS_FALL := {"by": 1.5, "each": 0.42, "row": 1.7, "lie": 3.0, "go": 0.8}
 const CD := [1.0, 0.85, 0.7]
 ## (KING_TUNE.hush: where it stands at his side, its lengths behind him and to his left; its moves)
 const HUSH := {"fwd": -8.0 / 39.191835884530846, "left": 50.0 / 39.191835884530846, "breath": 1.5}
@@ -365,6 +367,14 @@ func died(m) -> void:
 		var n := str(p.get("a1", ""))
 		if n == "gking:weight" or n == "gking:fog":
 			p["dur"] = p["t"]
+		# (painted anew, off: his faces fly no further, his sparks do not burst; his knights stop in their step, and fall in: gk_anew_marks.gd _fallen)
+		elif Anew.GKING_ANEW and n == "gking:faces":
+			p["dur"] = p["t"]
+		elif Anew.GKING_ANEW and n == "gking:sparks":
+			p["c"] = 1.0
+		elif Anew.GKING_ANEW and n == "gking:decree":
+			p["fell"] = p["t"]
+			p["dur"] = float(p["t"]) + float(KNIGHTS_FALL["by"]) + float(KNIGHTS_FALL["lie"]) + float(KNIGHTS_FALL["go"])
 	if hero != null:
 		hero._slow_t = 0.0
 	# (the clockwork songbird before his throne winds itself up and sings: the broken one gone from the floor)

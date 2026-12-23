@@ -689,6 +689,8 @@ static func stands(P, p: Dictionary) -> bool:
 	match str(p["a1"]):
 		"gking:weight":
 			_crown(P, p, t, at)
+		"gking:decree" when p.has("fell"):
+			_fallen(P, p, t - float(p["fell"]), at)
 		"gking:decree":
 			var n := 0
 			var f := Vector2(p["fx"], p["fy"])
@@ -722,6 +724,48 @@ static func stands(P, p: Dictionary) -> bool:
 		"gking:bird":
 			return false
 	return true
+
+
+## HE HAS FALLEN, `s` seconds ago: his knights have stopped in their step; from him outward, a row after another, the light goes out of a helm and
+## what stood there falls in upon itself, empty armour; it lies, and is gone.
+static func _fallen(P, p: Dictionary, s: float, at: Vector2) -> void:
+	var F: Dictionary = KG.KNIGHTS_FALL
+	var f := Vector2(p["fx"], p["fy"])
+	var side := _side(f)
+	var src = p.get("src")
+	var him: Vector2 = src.world if src != null and is_instance_valid(src) else at
+	var n := 0
+	var fell := -1
+	for k in KG.decree_knights(float(p["fell"]), p["a"], p["b"]):
+		var w := A1.beside(at, f, int(p["hand"]), k["x"], k["y"])
+		if not P._kb_open(w):
+			continue
+		var up := minf(float(k["up"]), float(k["whole"]))
+		var i: int = posmod(floori(float(k["step"]) * 0.75) + roundi(float(k["y"]) * 2.0), Fx.KNIGHT[side].size())
+		var row := floori(w.distance_to(him) / float(F["row"]))
+		var out := minf(0.12 + 0.125 * row, float(F["by"]) - float(F["each"]))
+		var u := s - out
+		var a := minf(1.0, up * 2.2)
+		var pic: Array = Fx.KNIGHT[side][i]
+		if u < 0.14:
+			_stand(P, p, "gk_kn%d" % n, pic, w, w.x + w.y, 0.0, a, (1.0 - up) * float(pic[5]))
+			# (the slit gone dark: over the very same picture)
+			_stand(P, p, "gk_kd%d" % n, Fx.KNIGHT_OUT[side][i], w, w.x + w.y + 0.02, 0.0, a if u >= 0.0 and up > 0.9 else 0.0)
+		else:
+			fell = maxi(fell, row)
+			var L: Array = Fx.KNIGHT_FALLS[side]
+			var gone := clampf((s - float(F["by"]) - float(F["lie"])) / float(F["go"]), 0.0, 1.0)
+			_stand(P, p, "gk_kn%d" % n, L[clampi(floori((u - 0.14) / (float(F["each"]) - 0.14) * L.size()), 0, L.size() - 1)], w, w.x + w.y, 0.0, a * (1.0 - gone))
+			# (the fallen a tone darker and colder as they lie)
+			var lain := clampf((u - float(F["each"])) / 0.5, 0.0, 1.0)
+			p["gk_kn%d" % n].modulate = Color(lerpf(1.0, 0.62, lain), lerpf(1.0, 0.66, lain), lerpf(1.0, 0.82, lain), a * (1.0 - gone))
+			_stand(P, p, "gk_kd%d" % n, Fx.KNIGHT_OUT[side][i], w, w.x + w.y, 0.0, 0.0)
+		n += 1
+	_rest_hidden(p, "gk_kn", n)
+	# (a row's armour on the stones)
+	if fell > int(p.get("fell_row", -1)):
+		p["fell_row"] = fell
+		P.sfx.play("break_bone" if fell % 2 else "slam", linear_to_db(0.45))
 
 
 ## THE CROWN in the air: off his head, growing as it goes; turning over the hero; shaking; down; on its rim, ringing; home.
