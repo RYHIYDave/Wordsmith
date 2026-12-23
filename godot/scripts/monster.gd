@@ -166,6 +166,7 @@ const BOSS_AI := {
 	"salt_worm": preload("res://scripts/saltfolk/young.gd"), "salt_crab": preload("res://scripts/saltfolk/crab.gd"),
 	"salt_cultist": preload("res://scripts/saltfolk/cultist.gd"),
 	# (THE DESERT'S FOURTH FLOOR, behind its switch, off: the Pharaoh, in his gold room)
+	"pharaoh2": preload("res://scripts/pharaoh2_boss.gd"),
 	# (the pyramid's five: tombfolk/)
 	"tomb_mummy": preload("res://scripts/tombfolk/mummy.gd"), "tomb_scarab": preload("res://scripts/tombfolk/scarab.gd"),
 	"tomb_cobra": preload("res://scripts/tombfolk/cobra.gd"), "tomb_priest": preload("res://scripts/tombfolk/priest.gd"),

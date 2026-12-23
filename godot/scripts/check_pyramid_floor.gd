@@ -239,17 +239,18 @@ func _rules() -> void:
 			m.damage(999999.0)
 	await _at(_past_rank(), 1.9)
 	_is(int(P.told.get("stepped out", 0)) >= R["figs"].size(), "the rank: %d of %d stepped out at once behind him" % [int(P.told.get("stepped out", 0)), R["figs"].size()])
+	# (the pyramid's own are one figure all through, tombfolk/in_pyramid.gd: with one taken away its picture is)
 	# (nobody half out of the wall can be hurt yet; one taken away then leaves nothing standing in it)
 	var Q: Dictionary = P._packs.values().filter(func(q): return q["how"] == "wall" and not q["out"])[0]
 	h.world = M._free_near(Q["at"] + Vector2(1.0, 1.0) * 1.5)
 	Q["out"] = true
 	P._begin_coming(Q)
 	await M._wait(0.3)
-	var half: Array = Q["line"].filter(func(q): return q["is"] == 1 and q["pic"] != null)
+	var half: Array = Q["line"].filter(func(q): return q["is"] == 1 and (P._tomb != null or q["pic"] != null))
 	for q in half:
 		M._monsters.take_off(q["m"])
 	await M._wait(0.2)
-	_is(not half.is_empty() and half.all(func(q): return q["pic"] == null), "%d taken away half out of the wall: gone from it" % half.size())
+	_is(not half.is_empty() and half.all(func(q): return not is_instance_valid(q["m"]) if P._tomb != null else q["pic"] == null), "%d taken away half out of the wall: gone from it" % half.size())
 	# the beam: it burns them and not him
 	# (lifted off, not killed: a body that falls by a mirror turns it)
 	for m in M._monsters.list.duplicate():
