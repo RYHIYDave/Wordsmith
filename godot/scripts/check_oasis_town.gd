@@ -2,7 +2,9 @@
 ##   stills   (or none given) pictures along the way, a stall smashed, the market burning, under a cloth
 ##   rules    everything reached; nobody in a wall; the ways round; room to roll; the stalls; the fire; the cloths clear over foes
 ##   play     `--trial=10`: a hero as the level select makes him walks and fights it to the square: how long, how many awake at once
-##   film     a minute from the gate to the square (with --write-movie)
+##   film     from the gate to the square (with --write-movie); --from=<tiles along> --secs=<n>: a stretch of it
+##   life     the cats, the doves, the washing; what is left where a stall stood
+## Each of its three layings by WS_LAYING=oasis_town, oasis_town_n1 or oasis_town_n2.
 ##   cost     its worst screens' draw calls, frame times and pictures held
 extends RefCounted
 
@@ -55,6 +57,7 @@ func run(main, hero, d: String) -> void:
 		"rules": await _rules()
 		"play": await _go(false)
 		"film": await _go(true)
+		"life": await _life()
 		"cost": await _cost()
 		_: await _stills()
 	print("TOWN DONE%s" % ("" if _bad == 0 else ": %d WRONG" % _bad))
@@ -77,23 +80,70 @@ func _stills() -> void:
 	h.unhurt = true
 	D.fire_held = true
 	await M._wait(5.0)
-	await _snap("gate")
-	await _at(Vector2(20, 71), 1.6)
-	await _snap("street")
-	await _at(Vector2(37.5, 52), 1.2)
-	await _snap("cloth")
-	await _at(Vector2(75, 61), 1.0)
-	await _snap("pool")
-	await _at(Vector2(70.5, 88.6), 1.0)
-	h.props.strike(Vector2(73.5, 86.5), 1.0)
-	for k in 3:
-		await M._wait([0.13, 0.17, 0.4][k])
-		await _snap("smash%d" % k)
-	D.fire_held = false
-	await _at(Vector2(88, 88), 26.0)
-	await _snap("burning")
-	await _at(Vector2(131, 90), 1.0)
-	await _snap("square")
+	await _snap("0_gate")
+	var n := 1
+	for q in D.land["roll"]:
+		await _at(Vector2(q[1], q[2]), 1.0)
+		await _snap("%d_%s" % [n, str(q[0]).replace(" ", "_")])
+		n += 1
+
+
+## WHAT LIVES THERE, and what is left where a stall stood: whole, smashed, burning, burnt out; the light and the shade gone with it.
+func _life() -> void:
+	h.unhurt = true
+	D.fire_held = true
+	for m in M._monsters.list:
+		if is_instance_valid(m):
+			m.held_in = true
+	D._packs = {}
+	await M._wait(4.0)
+	var T: Dictionary = D._stalls.filter(func(v): return v["market"])[6]
+	await _at(T["at"] + Vector2(0.5, 3.0), 0.8)
+	await _snap("stall_0")
+	h.props.strike(T["at"], 0.6)
+	await M._wait(0.12)
+	await _snap("stall_1")
+	await M._wait(2.5)
+	_is(T["state"] == 1 and not T["light"].visible, "a smashed stall's light is out")
+	await _snap("stall_2")
+	D.market_lit = true
+	D._catch(T, 6.0)
+	await M._wait(2.0)
+	await _snap("stall_3")
+	await M._wait(5.5)
+	_is(T["state"] == 2 and T["fire"] == null, "and burnt out it is char")
+	await _snap("stall_4")
+	if not D._doves.is_empty():
+		var c: Vector2 = D._doves[0]["at"]
+		await _at(c + Vector2(4.2, 4.2), 0.3)
+		await _snap("doves_0")
+		var was: int = D._doves.size()
+		h.world = M._free_near(c + Vector2(1.5, 2.5))
+		await M._wait(0.55)
+		await _snap("doves_1")
+		await M._wait(2.5)
+		_is(D._doves.size() == was - 9, "nine doves went up as he came")
+	var cat: Dictionary = D._cats[0]
+	var w: Dictionary = D._wash[0]
+	for k in D._wash:
+		for q in D._cats:
+			if (k["a"] as Vector2).distance_to(Vector2(q["at"].x, q["at"].y)) < (w["a"] as Vector2).distance_to(Vector2(cat["at"].x, cat["at"].y)):
+				w = k
+				cat = q
+	h.world = Vector2(cat["at"].x, cat["at"].y).lerp(w["b"], 0.5) + Vector2(-1, -1)
+	h.home = h.world
+	D._stream(true)
+	await M._wait(0.6)
+	await _snap("cat_0")
+	D.ignite(M._free_near(Vector2(cat["at"].x, cat["at"].y)), 1.0, 5.0)
+	w["wait"] = 0.1
+	await M._wait(0.45)
+	await _snap("cat_1")
+	await M._wait(2.6)
+	await _snap("cat_2")
+	_is(not D._cats.has(cat), "the cat ran from the fire")
+	await M._wait(5.0)
+	_is(not D._wash.has(w), "the washing burnt")
 
 
 func _flood(from: Vector2, shut := Rect2(), wide := 1) -> Dictionary:
@@ -152,16 +202,18 @@ func _rules() -> void:
 		s += 0.25
 	_is(clear, "the way through is clear, %d tiles long" % int(way_long))
 	# ROOM TO ROLL: a block four tiles square goes from the gate to every part of the town with every stall standing
-	var F := _flood(Vector2(19, 95), Rect2(), 4)
-	for q in [["the street", Vector2(19, 66)], ["the side lane", Vector2(8, 71)], ["the back lane", Vector2(36, 73)], ["the pool", Vector2(70, 60)], ["the camel lane", Vector2(99, 60)], ["the bazaar", Vector2(88, 87)], ["the square", Vector2(128, 88)]]:
-		_is(F.keys().any(func(c): return Vector2(c).distance_to(q[1]) < 3.0), "a way four tiles wide to " + q[0])
+	var F := {}
+	for c in [Vector2(-1.5, -1.5), Vector2(-3, -1.5), Vector2(0, -1.5), Vector2(-1.5, -3), Vector2(-1.5, 0)]:
+		F = _flood(M.map.start + c, Rect2(), 4)
+		if F.size() > 100:
+			break
+	for q in D.land["roll"]:
+		_is(F.keys().any(func(c): return Vector2(c).distance_to(Vector2(q[1], q[2])) < 3.0), "a way four tiles wide to " + str(q[0]))
 	# THE WAYS ROUND: each shut by itself, the other still goes
-	for q in [["the first street's end shut, the back lane goes", Rect2(28, 46, 14, 12), Vector2(56, 52)], ["the back lane shut, the street goes", Rect2(26, 72, 18, 7), Vector2(56, 52)],
-			["the pool's far side shut, the near goes", Rect2(70, 35, 14, 12), Vector2(90, 48)], ["the pool's near side shut, the far goes", Rect2(70, 56, 14, 13), Vector2(90, 48)],
-			["the short way to the bazaar shut, the camel lane goes", Rect2(71, 68, 9, 8), Vector2(88, 87)], ["the camel lane shut, the short way goes", Rect2(97, 58, 8, 8), Vector2(88, 87)]]:
-		_is(_flood(M.map.start, q[1]).has(Vector2i(q[2])), "a way round: " + q[0])
+	for q in D.land["round"]:
+		_is(S.has(Vector2i(int(q[5]), int(q[6]))) and _flood(M.map.start, Rect2(q[1], q[2], q[3], q[4])).has(Vector2i(int(q[5]), int(q[6]))), "a way round: " + str(q[0]))
 	# THE STALLS
-	var T: Dictionary = D._stalls[14]
+	var T: Dictionary = D._stalls.filter(func(v): return v["market"])[6]
 	var tile: Dictionary = T["props"][1]
 	await _at(T["at"] + Vector2(0, 2.2), 0.3)
 	_is(not M.map.walkable(int(tile["tx"]), int(tile["ty"])), "a stall stops a body")
@@ -174,7 +226,10 @@ func _rules() -> void:
 			D._packs[id]["out"] = true
 	var m = M._monsters.list.filter(func(v): return is_instance_valid(v) and not v.dead and v.r < 0.5 and v.kind == "rubbling")[0]
 	m.held_in = false
-	var spot: Vector2 = M._free_near(Vector2(88, 90))
+	var bz: Array = D.land["bazaar"]
+	var amid := Vector2(float(bz[0]) + float(bz[2]), float(bz[1]) + float(bz[3])) / 2.0
+	var lamp := Vector2(D.land["spots"]["lamp"][0], D.land["spots"]["lamp"][1])
+	var spot: Vector2 = M._free_near(amid)
 	await _at(spot + Vector2(6, 0), 0.1)
 	D.ignite(spot, 1.2, 6.0)
 	var had: float = m.life
@@ -186,7 +241,7 @@ func _rules() -> void:
 			m.world = spot
 	_is(not is_instance_valid(m) or m.dead or m.life < had, "a foe in the fire burns: %d of %d left after two seconds" % [int(m.life) if is_instance_valid(m) and not m.dead else 0, int(had)])
 	# (in the quiet square, where nothing else can hurt him)
-	spot = M._free_near(Vector2(141, 94))
+	spot = M._free_near(lamp + Vector2(6, 5))
 	D.ignite(spot, 1.2, 6.0)
 	h.unhurt = false
 	h.life = h.max_life
@@ -213,7 +268,7 @@ func _rules() -> void:
 	# THE FIRE GOES ON of itself, never onto him, and burns out
 	D.fire_held = false
 	D.market_lit = true
-	await _at(Vector2(88, 87), 0.1)
+	await _at(amid, 0.1)
 	var most := 0
 	var near := 99.0
 	t = 0.0
@@ -226,13 +281,13 @@ func _rules() -> void:
 			if v["fire"] != null and v["fire"]["t"] < 0.1:
 				near = minf(near, v["at"].distance_to(h.world))
 	var burnt: int = D._stalls.filter(func(v): return v["state"] == 2).size()
-	_is(burnt >= 4 and most <= D.AT_ONCE and near >= 5.0, "in 45 s %d stalls burnt out, %d at once at most, none caught nearer him than %.1f; %d of 16 cloths left" % [burnt, most, near, D._cloths.size()])
+	_is(burnt >= 4 and most <= D.AT_ONCE and near >= 5.0, "in 45 s %d stalls burnt out, %d at once at most, none caught nearer him than %.1f; %d of %d cloths left" % [burnt, most, near, D._cloths.size(), D.land["cloths"].size()])
 
 
 func _cost() -> void:
 	h.unhurt = true
 	await M._wait(1.0)
-	for q in [["the street", Vector2(20, 68)], ["the pool", Vector2(74, 61)], ["the bazaar", Vector2(88, 87)], ["the bazaar burning", Vector2(88, 88)]]:
+	for q in [["the pool", _way(way_long * 0.4)], ["the bazaar", Vector2((float(D.land["bazaar"][0]) + float(D.land["bazaar"][2])) / 2.0, (float(D.land["bazaar"][1]) + float(D.land["bazaar"][3])) / 2.0)], ["the bazaar burning", Vector2((float(D.land["bazaar"][0]) + float(D.land["bazaar"][2])) / 2.0, (float(D.land["bazaar"][1]) + float(D.land["bazaar"][3])) / 2.0 + 1.0)]]:
 		await _at(q[1], 24.0 if q[0] == "the bazaar burning" else 1.5)
 		var times: Array = []
 		var draws := 0.0
@@ -279,6 +334,11 @@ func _go(film: bool) -> void:
 	var all := L.size()
 	var long: float = way_long - (3.0 if film else 1.0)
 	var s := 1.0
+	if film and M._arg("from") != "":
+		s = float(M._arg("from"))
+		await _at(_way(s), 0.4)
+	if film and M._arg("secs") != "":
+		film_secs = float(M._arg("secs"))
 	var t := 0.0
 	var worst := 0
 	var falls := 0
@@ -341,7 +401,7 @@ func _go(film: bool) -> void:
 			go = Vector2.ZERO if close else target.world - h.world
 			if close:
 				h._turn((target.world - h.world).normalized())
-		elif film and close and fmod(t, 4.0) < (1.4 if s > 145.0 and s < 215.0 else 0.6):
+		elif film and close and fmod(t, 4.0) < (1.4 if Rect2(D.land["bazaar"][0], D.land["bazaar"][1], float(D.land["bazaar"][2]) - float(D.land["bazaar"][0]), float(D.land["bazaar"][3]) - float(D.land["bazaar"][1])).has_point(h.world) else 0.6):
 			go = Vector2.ZERO
 			h._turn((target.world - h.world).normalized())
 		# (round what stands before him)

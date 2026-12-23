@@ -683,5 +683,22 @@
     }
    }
   ]
+ },
+ "oasis_town": {
+  "floor": 0,
+  "layings": [
+   {
+    "name": "oasis_town",
+    "seed": 1
+   },
+   {
+    "name": "oasis_town_n1",
+    "seed": 2
+   },
+   {
+    "name": "oasis_town_n2",
+    "seed": 3
+   }
+  ]
  }
 }

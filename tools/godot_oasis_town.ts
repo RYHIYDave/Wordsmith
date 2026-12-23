@@ -5,13 +5,15 @@
 //   tones.png                     every block's colours, a row for its ground and a row for what stands
 //   kit.png, kit.json             THE STALLS, whole, smashed and burnt out, once each, set many times
 //   cloth.png, flame.png          the cloth roofs' cloth, flat; the flames' loop, two sizes
-//   npx tsx tools/godot_oasis_town.ts            all of it, four hands at once (about six minutes)
+//   life.png                      a cat, a dove
+// Each laying after the first: WS_TOWN=<n>, godot/assets/oasis_town_n<n>/ (the kit, the cloth, the flames and what lives there are the first's).
+//   npx tsx tools/godot_oasis_town.ts            all of it, four hands at once (about two minutes)
 //   ... --data | --kit | --blocks [x,y ...]      that part alone
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { CLOTHS, LOOKS, OPEN, POOL, SPOTS, STALLS, TOWN, WAY, areaAt, lookOf, shut, stallAlone, town, underStall } from '../src/art/oasis_town';
+import { CLOTHS, LAYING, LIFE, LOOKS, PLAN, POOL, STALLS, TOWN, WEAVES, areaAt, cat, dove, lookOf, shut, stallAlone, town, underStall } from '../src/art/oasis_town';
 import { World, look, rnd, under, vn } from '../src/art/oasis_trace';
 import type { Dot, Stuff } from '../src/art/oasis_trace';
 import { cloth } from '../src/art/oasis_pieces';
@@ -20,8 +22,9 @@ import { trunk } from '../src/art/props';
 import { encodePng } from './png.mjs';
 import { greyPng } from './grey_png';
 
-const OUT = 'godot/assets/oasis_town', BLOCK = 512, HANDS = 4, EDGE = 2;
-const TMP = path.join(os.tmpdir(), 'oasis_town');
+const COMMON = 'godot/assets/oasis_town', OUT = LAYING ? `${COMMON}_n${LAYING}` : COMMON, BLOCK = 512, HANDS = 4, EDGE = 2;
+const TMP = path.join(os.tmpdir(), `oasis_town_${LAYING}`);
+fs.mkdirSync(COMMON, { recursive: true });
 fs.mkdirSync(OUT, { recursive: true });
 fs.mkdirSync(TMP, { recursive: true });
 const args = process.argv.slice(2);
@@ -151,7 +154,7 @@ async function bake(): Promise<void> {
 }
 
 function kit(): void {
-  const N = 300, X0 = -150, Y0 = -190, dot: Dot = { r: 0, g: 0, b: 0, d: 0, t: 0, id: 0, fire: 0 }, SHEET = 1536;
+  const N = 300, X0 = -150, Y0 = -190, dot: Dot = { r: 0, g: 0, b: 0, d: 0, t: 0, id: 0, fire: 0 }, SHEET = 2048;
   const pics: { px: Uint8Array; w: number; h: number }[] = [], info: { slices: Slice[]; flat: number[]; n: number }[][] = [], rows = new Uint8Array(256 * LOOKS.length * 4);
   LOOKS.forEach((s, row) => {
     // (each stall's three states share 252 colours; 1 and 2 are the shade it throws, thin and thick)
@@ -188,25 +191,36 @@ function kit(): void {
       return { slices: C.slices, flat: [a + X0, b + Y0, fw, fh, 0, 0], n: pics.length - 2 };
     }));
   });
-  const at: [number, number][] = [], cols = [0, 0, 0];
+  const at: [number, number][] = [], cols = [0, 0, 0, 0];
   pics.forEach((p) => { const k = cols.indexOf(Math.min(...cols)); at.push([k * 512, cols[k]]); cols[k] += p.h + 1; });
   const H = Math.max(...cols);
   if (H > 4096) throw new Error(`the stalls' sheet is ${H} high`);
   const sheet = new Uint8Array(SHEET * H);
   pics.forEach((p, i) => { for (let y = 0; y < p.h; y++) sheet.set(p.px.subarray(y * p.w, (y + 1) * p.w), (at[i][1] + y) * SHEET + at[i][0]); });
   for (const q of info) for (const s of q) { for (const l of s.slices) (l[5] += at[s.n][0]), (l[6] += at[s.n][1]); s.flat[4] = at[s.n + 1][0]; s.flat[5] = at[s.n + 1][1]; }
-  fs.writeFileSync(`${OUT}/kit.png`, greyPng(SHEET, H, sheet));
-  fs.writeFileSync(`${OUT}/kit_tones.png`, encodePng(256, LOOKS.length, rows));
-  fs.writeFileSync(`${OUT}/kit.json`, JSON.stringify(info));
-  // THE CLOTH, flat: 96 across, 384 along, one after another
-  const cw = 96, ch = 384, cp = new Uint8Array(cw * CLOTHS.length * ch * 4);
-  CLOTHS.forEach((K, n) => {
-    const W = new World(), L = Math.hypot(K.b[0] - K.a[0], K.b[1] - K.a[1]);
-    cloth(W, { ...K, a: [0, 0, 2], b: [L, 0, 2], burn: 0 });
+  fs.writeFileSync(`${COMMON}/kit.png`, greyPng(SHEET, H, sheet));
+  fs.writeFileSync(`${COMMON}/kit_tones.png`, encodePng(256, LOOKS.length, rows));
+  fs.writeFileSync(`${COMMON}/kit.json`, JSON.stringify(info));
+  // THE CLOTH, flat: 96 across, 384 along, one weave after another
+  const cw = 96, ch = 384, cp = new Uint8Array(cw * WEAVES.length * ch * 4);
+  WEAVES.forEach(([dye, to, seed, L], n) => {
+    const W = new World(), w = 2.75;
+    cloth(W, { a: [0, 0, 2], b: [L, 0, 2], w, sag: 0, dye, to, seed });
     const o: Stuff = { c: [0, 0, 0], e: null, fire: 0, metal: false, two: false, water: false, lift: 0 };
-    for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) { W.solids[0].m(o, ((j + 0.5) / ch) * L, ((i + 0.5) / cw - 0.5) * K.w, 2, 0, 0, 1); cp.set([...o.c.map((v) => Math.min(255, v * 255)), 255], (j * cw * CLOTHS.length + n * cw + i) * 4); }
+    for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) { W.solids[0].m(o, ((j + 0.5) / ch) * L, ((i + 0.5) / cw - 0.5) * w, 2, 0, 0, 1); cp.set([...o.c.map((v) => Math.min(255, v * 255)), 255], (j * cw * WEAVES.length + n * cw + i) * 4); }
   });
-  fs.writeFileSync(`${OUT}/cloth.png`, encodePng(cw * CLOTHS.length, ch, cp));
+  fs.writeFileSync(`${COMMON}/cloth.png`, encodePng(cw * WEAVES.length, ch, cp));
+  // WHAT LIVES THERE: a row for each way it is turned (+x, +y, -x, -y); the cat 48 x 48 (two sitting, four running), the dove 32 x 32 after it (two pecking, four on the wing)
+  const lw = 48 * 6 + 32 * 6, lh = 48 * 4, lp = new Uint8Array(lw * lh * 4);
+  for (let way = 0; way < 4; way++) for (let n = 0; n < 12; n++) {
+    const isCat = n < 6, m = n % 6, size = isCat ? 48 : 32, ox = isCat ? n * 48 : 288 + m * 32, W = (isCat ? cat : dove)(m < 2 ? 0 : 1, m < 2 ? m : m - 2, way).seal();
+    const c = new Uint8Array(size * size * 3), t = new Float32Array(size * size), id = new Int32Array(size * size).fill(-1);
+    W.ground = (o) => { o.c = [0, 0, 0]; };
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const i = y * size + x; look(W, x - size / 2, y - size * 0.75, 1, dot); c[i * 3] = Math.min(255, dot.r * 255); c[i * 3 + 1] = Math.min(255, dot.g * 255); c[i * 3 + 2] = Math.min(255, dot.b * 255); t[i] = dot.t; id[i] = dot.id; }
+    ink(size, size, c, t, id);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const i = y * size + x; if (id[i] > 0) lp.set([c[i * 3], c[i * 3 + 1], c[i * 3 + 2], 255], ((way * 48 + y) * lw + ox + x) * 4); }
+  }
+  fs.writeFileSync(`${COMMON}/life.png`, encodePng(lw, lh, lp));
   // THE FLAMES: a loop of FRAMES, one sheet of two rows: the great ones 96 x 128, the small 48 x 64
   const FRAMES = 12, fw = 96, fh = 128, sheetF = new Uint8Array(fw * FRAMES * (fh + 64) * 4);
   const R = ['#7c2214', '#c43a14', '#f0761c', '#ffb83c', '#fff0b0'].map((s) => [1, 3, 5].map((k) => parseInt(s.slice(k, k + 2), 16)));
@@ -219,13 +233,13 @@ function kit(): void {
     const c = R[k < 0.24 ? 0 : k < 0.36 ? 1 : k < 0.62 ? 2 : k < 0.94 ? 3 : 4];
     sheetF.set([...c, 255], ((oy + y) * fw * FRAMES + f * W + x) * 4);
   }
-  fs.writeFileSync(`${OUT}/flame.png`, encodePng(fw * FRAMES, fh + 64, sheetF));
+  fs.writeFileSync(`${COMMON}/flame.png`, encodePng(fw * FRAMES, fh + 64, sheetF));
   // THE CHESTS: the game's own, in dark cedar and brass
   const wood = ['#2a1830', '#4a2c38', '#74463c', '#9a6648', '#c08a58'] as never, metal = ['#4a3320', '#7a5528', '#b5822e', '#e0b040', '#ffe08a'] as never;
   const box = { a: 0.42, b: 0.27, rim: 14, rise: 8, wood, lid: wood, metal, stone: null, planks: [7] }, both = new Px(112, 64);
   both.blit(trunk(56, 64, 28, 48, box as never, false), 0, 0); both.blit(trunk(56, 64, 28, 48, box as never, true), 56, 0);
-  fs.writeFileSync(`${OUT}/chest.png`, encodePng(112, 64, new Uint8Array(both.d.buffer)));
-  console.log(`kit: ${LOOKS.length} stalls in three states on 1536 x ${H}; ${CLOTHS.length} cloths`);
+  fs.writeFileSync(`${COMMON}/chest.png`, encodePng(112, 64, new Uint8Array(both.d.buffer)));
+  console.log(`kit: ${LOOKS.length} stalls in three states on 2048 x ${H}; ${WEAVES.length} weaves`);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
@@ -242,19 +256,6 @@ const KINDS: Record<string, { from: string; kind: string; name: string; life: nu
 };
 type Mon = Record<string, unknown>;
 const floorOf = (f: string): { monsters: Mon[]; defs: Record<string, unknown> } => JSON.parse(fs.readFileSync(`godot/assets/${f}/monsters.json`, 'utf8'));
-/** THE PACKS: where, how it waits (`open` in plain sight; `charge`: down the street at him from far off; `under`: up out of a fire), who. */
-type Pack = [number, number, 'open' | 'charge' | 'under', Record<string, number>, ('leader' | 'blue')?];
-const PACKS: Pack[] = [
-  [20.5, 76, 'open', { fire_imp: 9 }], [20.5, 63, 'open', { fire_imp: 8, cursed_guard: 3 }], [8.5, 72, 'open', { snake: 9 }],
-  [20, 51, 'open', { cursed_guard: 9, guard_archer: 4 }, 'leader'], [35, 75.5, 'open', { snake: 14 }], [43, 51.5, 'charge', { camel_raider: 9 }], [40.5, 41.5, 'open', { fire_imp: 8 }],
-  [55, 51.5, 'open', { cursed_guard: 9, guard_archer: 5 }],
-  [84, 40, 'open', { vulture: 8 }], [68, 65, 'open', { snake: 10 }],
-  [101, 63, 'charge', { camel_raider: 10 }], [75.5, 74, 'open', { fire_imp: 12 }],
-  [70, 90, 'open', { fire_imp: 15, cursed_guard: 4 }], [88, 88, 'open', { cursed_guard: 13, guard_archer: 6 }, 'leader'], [101, 90, 'under', { ember_lizard: 13 }],
-  [86, 96.5, 'under', { ember_lizard: 12 }], [106.5, 91.5, 'open', { fire_imp: 14, vulture: 6 }], [90, 80.5, 'charge', { camel_raider: 11 }],
-  [47.5, 66, 'open', { snake: 12 }], [87, 62, 'open', { fire_imp: 11 }], [77, 98, 'open', { fire_imp: 10, guard_archer: 5 }], [97, 97.5, 'open', { cursed_guard: 9 }],
-  [116, 88, 'open', { cursed_guard: 12, guard_archer: 5 }, 'blue'],
-];
 const dice = (n: number, k: number): number => { const v = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
 
 function data(): void {
@@ -273,7 +274,7 @@ function data(): void {
   W.seal();
   const eye: Dot = { r: 0, g: 0, b: 0, d: 0, t: 0, id: 0, fire: 0 };
   const shown = W.glows.filter(([x, y, z]) => { look(W, Math.round((x - y) * 32), Math.round((x + y) * 16 - z * 39.2), 1, eye); return eye.d < x + y + 0.9; });
-  const start = SPOTS.start, reach = new Uint8Array(w * h), todo = [Math.floor(start[1]) * w + Math.floor(start[0])];
+  const start = PLAN.start, reach = new Uint8Array(w * h), todo = [Math.floor(start[1]) * w + Math.floor(start[0])];
   reach[todo[0]] = 1;
   while (todo.length) { const i = todo.pop()!; for (const k of [i - 1, i + 1, i - w, i + w]) if (walk[k] && !reach[k]) (reach[k] = 1), todo.push(k); }
   // (a tile shut in by what lies about is no ground)
@@ -281,12 +282,12 @@ function data(): void {
   for (let i = 0; i < w * h; i++) if (walk[i] && !reach[i]) (walk[i] = 0), penned++;
   const free = (x: number, y: number, r = 0.6): boolean => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [r * 0.8, r * 0.8], [-r * 0.8, r * 0.8], [r * 0.8, -r * 0.8], [-r * 0.8, -r * 0.8]].every(([a, b]) => walk[Math.floor(y + b) * w + Math.floor(x + a)] === 1);
   const props: Mon[] = [];
-  for (const [x, y] of [[6, 71], [40, 39], [48, 76], [89, 44], [63, 60], [102, 54], [108, 100], [66, 97], [146, 99], [90, 77]] as const) {
+  for (const [x, y] of PLAN.chests) {
     if (!walk[y * w + x]) throw new Error(`a chest at ${x}, ${y} stands on something`);
     props.push({ i: props.length, kind: 'chest', x: x + 0.5, y: y + 0.5, tx: x, ty: y, state: 0, solid: true }); walk[y * w + x] = 0;
   }
   // (THE STALLS break as a barrel does, by any blow that reaches one of their three tiles: props.gd strike)
-  const stalls = STALLS.map((s) => ({ x: s.x + 0.5, y: s.y + 0.5, along: s.along, look: lookOf(s), props: underStall(s).map(([x, y]) => { props.push({ i: props.length, kind: 'barrel', x: x + 0.5, y: y + 0.5, tx: x, ty: y, state: 0, solid: true }); return props.length - 1; }), market: s.x >= 64 && s.x < 113 && s.y >= 76 }));
+  const stalls = STALLS.map((s) => ({ x: s.x + 0.5, y: s.y + 0.5, along: s.along, look: lookOf(s), props: underStall(s).map(([x, y]) => { props.push({ i: props.length, kind: 'barrel', x: x + 0.5, y: y + 0.5, tx: x, ty: y, state: 0, solid: true }); return props.length - 1; }), market: s.x >= PLAN.bazaar[0] && s.x < PLAN.bazaar[2] && s.y >= PLAN.bazaar[1] && s.y < PLAN.bazaar[3] }));
   const src: Record<string, ReturnType<typeof floorOf>> = {};
   const model = (k: string): Mon => { const K = KINDS[k]; src[K.from] ??= floorOf(K.from); const all = src[K.from].monsters.filter((m) => m.kind === K.kind); if (!all.length) throw new Error(`no ${K.kind} on ${K.from}`); return { ...(all.find((m) => !m.elite && !m.champion && !m.rarity) ?? all[0]), elite: false, champion: false, rarity: undefined }; };
   const monsters: Mon[] = [], waits: Record<number, unknown> = {};
@@ -296,7 +297,7 @@ function data(): void {
   };
   const WORDS = [['fire', 'swift'], ['frost'], ['lightning', 'power']], NM: Record<string, string> = { fire: 'Flame', swift: 'Swift', frost: 'Frost', lightning: 'Lightning', power: 'Power' };
   let ranked = 0;
-  PACKS.forEach(([cx, cy, how, who, rank], pid) => {
+  PLAN.packs.forEach(([cx, cy, how, who, rank], pid) => {
     const list = Object.entries(who).flatMap(([k, n]) => Array.from({ length: n }, () => k)), at: [number, number][] = [];
     for (let k = 0; at.length < list.length && k < 1400; k++) {
       const a = k * 2.39996, r = 0.62 * Math.sqrt(k), x = cx + Math.cos(a) * r + (dice(k, pid) - 0.5) * 0.5, y = cy + Math.sin(a) * r + (dice(k, pid + 50) - 0.5) * 0.5;
@@ -315,22 +316,22 @@ function data(): void {
   fs.writeFileSync(`${OUT}/monsters.json`, JSON.stringify({ hero: { x: start[0], y: start[1] }, monsters, defs: Object.assign({}, ...Object.values(src).map((q) => q.defs)) }));
   const zero = walk.map(() => 0);
   fs.writeFileSync(`${OUT}/layout.json`, JSON.stringify({
-    depth: 10, seed: 1, w, h, title: { name: 'The Oasis Town', level: '' }, ways: null, body: null, tiles, variant: zero, cut: null, height: null, walk, low: zero,
-    stair: null, step: null, open: tiles.map((t) => (t === 1 ? 1 : 0)), start: { x: start[0], y: start[1], fx: 0, fy: -1 }, boss: { x: SPOTS.square[0], y: SPOTS.square[1] },
-    rooms: OPEN.map(([x0, y0, x1, y1, k], i) => ({ id: i, x: x0, y: y0, w: x1 - x0, h: y1 - y0, kind: i === 0 ? 'start' : k === 6 ? 'boss' : 'normal', path: i })),
+    depth: 10, seed: LAYING + 1, w, h, title: { name: 'The Oasis Town', level: '' }, ways: null, body: null, tiles, variant: zero, cut: null, height: null, walk, low: zero,
+    stair: null, step: null, open: tiles.map((t) => (t === 1 ? 1 : 0)), start: { x: start[0], y: start[1], fx: PLAN.gate.f === 'y' ? 0 : -1, fy: PLAN.gate.f === 'y' ? -1 : 0 }, boss: { x: PLAN.lamp[0], y: PLAN.lamp[1] },
+    rooms: PLAN.open.map(([x0, y0, x1, y1, k], i) => ({ id: i, x: x0, y: y0, w: x1 - x0, h: y1 - y0, kind: i === 0 ? 'start' : k === 6 ? 'boss' : 'normal', path: i })),
     props, doors: [], stairs: [], waypoint: null, hazards: [], levers: [], packs: Object.keys(waits).map(Number), arena: null,
   }));
   fs.writeFileSync(`${OUT}/land.json`, JSON.stringify({
-    w, h, block: BLOCK, spots: SPOTS, way: WAY, chart: chart.join(''), waits, stalls, bazaar: [64, 76, 112, 102],
-    cloths: CLOTHS.map((c) => ({ a: c.a, b: c.b, w: c.w, sag: c.sag, seed: c.seed })), glows: shown.map((q) => q.map(r2)),
+    w, h, block: BLOCK, spots: { start, lamp: PLAN.lamp }, way: PLAN.way, roll: PLAN.roll, round: PLAN.round, pigeons: PLAN.pigeons, cats: LIFE.cats.map((q) => q.map(r2)), wash: LIFE.wash.map((q) => q.map(r2)), chart: chart.join(''), waits, stalls, bazaar: PLAN.bazaar,
+    cloths: CLOTHS.map((c) => ({ a: c.a, b: c.b, w: c.w, sag: c.sag, seed: c.seed, weave: c.weave })), glows: shown.map((q) => q.map(r2)),
     glow_stalls: stalls.map((s) => [r2(s.x + (s.along === 'x' ? 0.84 : 0.475)), r2(s.y + (s.along === 'x' ? 0.475 : 0.84)), 1.57]),
   }));
-  console.log(`data: ${monsters.length} monsters in ${PACKS.length} packs; ${STALLS.length} stalls, ${CLOTHS.length} cloths; ${penned} tiles penned in and closed; ${W.solids.length} solids, ${W.lamps.length} lights, ${shown.length} of ${W.glows.length} glows in sight; ${blocks().length} blocks`);
+  console.log(`data: ${monsters.length} monsters in ${PLAN.packs.length} packs; ${STALLS.length} stalls, ${CLOTHS.length} cloths, ${LIFE.cats.length} cats, ${LIFE.wash.length} lines of washing; ${penned} tiles penned in and closed; ${W.solids.length} solids, ${W.lamps.length} lights, ${shown.length} of ${W.glows.length} glows in sight; ${blocks().length} blocks`);
 }
 
 const t0 = Date.now(), all = !args.some((a) => ['--data', '--kit', '--blocks'].includes(a));
 if (all || args.includes('--data')) data();
-if (all || args.includes('--kit')) kit();
+if ((all && !LAYING) || args.includes('--kit')) kit();
 if (all || args.includes('--blocks')) await bake();
 console.log(`made in ${Math.round((Date.now() - t0) / 1000)} s`);
 void rnd;

@@ -10,11 +10,18 @@
 ##     another. Clear round the hero, and round every foe near him under it.
 ##   THE MARKET BURNS (_market): from the bazaar on, fire goes from stall to stall behind him, and up into the cloths. A FIRE ON THE
 ##     GROUND hurts whoever stands in it, him and them.
+##   THREE LAYINGS, dealt one a visit as every floor's are (new_floor.gd): oasis_town, _n1 (the bazaar first), _n2 (the covered
+##     bazaar). The stalls, the weaves, the flames and what lives there are the first's files (COMMON).
+##   A STALL'S LAMPLIGHT AND A CLOTH'S SHADE are laid on the ground here, not painted in it: when one is smashed or burns, they go.
+##   WHAT LIVES THERE (_live), never in anyone's way: cats on the roofs that run from fire, doves that go up as he comes, washing on
+##     lines over the roofs that catches as the cloths do.
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const Z := 39.2
+const COMMON := "res://assets/oasis_town/"
+const WEAVES := 22
 const AWAKE_MOST := 50
 const GIVE_UP := 22.0
 const WAKE := {"open": 12.0, "charge": 17.0, "under": 4.2}
@@ -143,12 +150,12 @@ func lay(ground: Node2D, map) -> void:
 	for i in B.size():
 		B[i]["row"] = i * 2
 		_all[Vector2i(int(B[i]["at"][0]), int(B[i]["at"][1]))] = B[i]
-	_flame = load(DIR + "flame.png")
+	_flame = load(COMMON + "flame.png")
 	_halo = _halo_pic()
-	_add = CanvasItemMaterial.new()
-	_add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_add_mat()
 	_lay_stalls(map)
 	_lay_cloths()
+	_lay_life()
 	_make_glow()
 	_make_grains()
 	_lay_chests(map)
@@ -260,7 +267,8 @@ var _win_shown := false
 
 func _behind(p: Vector2, tall: Array) -> bool:
 	var s := Iso.to_screen(p.x, p.y)
-	var body := Rect2(s.x - 7.0, s.y - 44.0, 14.0, 34.0)
+	# (his head and chest: a knee-high wall before him hides nothing that matters)
+	var body := Rect2(s.x - 7.0, s.y - 46.0, 14.0, 20.0)
 	for b in tall:
 		if float(b[1]) > s.y + 4.0 and (b[0] as Rect2).intersects(body):
 			return true
@@ -321,9 +329,9 @@ func _near_foes(r: float) -> Array:
 # --- the stalls ---
 
 func _lay_stalls(map) -> void:
-	_kit = JSON.parse_string(FileAccess.get_file_as_string(DIR + "kit.json"))
-	_kit_sheet = load(DIR + "kit.png")
-	var tones: Texture2D = load(DIR + "kit_tones.png")
+	_kit = JSON.parse_string(FileAccess.get_file_as_string(COMMON + "kit.json"))
+	_kit_sheet = load(COMMON + "kit.png")
+	var tones: Texture2D = load(COMMON + "kit_tones.png")
 	for i in _kit.size():
 		var m := _mat(STANDS)
 		m.set_shader_parameter("tones", tones)
@@ -336,6 +344,14 @@ func _lay_stalls(map) -> void:
 		var S := {"i": i, "at": at, "px": Iso.to_screen(at.x, at.y), "along": Vector2(1, 0) if q["along"] == "x" else Vector2(0, 1), "look": int(q["look"]), "market": bool(q["market"]), "state": -1, "nodes": [], "tall": [], "fire": null, "props": []}
 		for p in q["props"]:
 			S["props"].append(map.props[int(p)])
+		# (its lamp's light on the ground: put out with it)
+		var g := Sprite2D.new()
+		g.texture = _lamplight()
+		g.material = _add_mat()
+		var l: Array = land["glow_stalls"][i]
+		g.position = Iso.to_screen(l[0], l[1]).round()
+		flats.add_child(g)
+		S["light"] = g
 		_stalls.append(S)
 		_set_stall(S, 0)
 
@@ -365,6 +381,7 @@ func _set_stall(S: Dictionary, state: int) -> void:
 				p["state"] = 1
 			p["solid"] = false
 			main.map.walk[int(p["ty"]) * main.map.w + int(p["tx"])] = 1
+		S["light"].visible = false
 		if _glow != null:
 			_glow.set_instance_custom_data(_glow_n + int(S["i"]), Color(0, 0, 1, 0))
 
@@ -373,7 +390,7 @@ var _flat_mats := {}
 func _flat_mat(i: int) -> ShaderMaterial:
 	if not _flat_mats.has(i):
 		var m := _mat(TONES)
-		m.set_shader_parameter("tones", load(DIR + "kit_tones.png"))
+		m.set_shader_parameter("tones", load(COMMON + "kit_tones.png"))
 		m.set_shader_parameter("row", i)
 		_flat_mats[i] = m
 	return _flat_mats[i]
@@ -465,7 +482,7 @@ void fragment() {
 
 
 func _lay_cloths() -> void:
-	var tex: Texture2D = load(DIR + "cloth.png")
+	var tex: Texture2D = load(COMMON + "cloth.png")
 	var n: int = land["cloths"].size()
 	for i in n:
 		var K: Dictionary = land["cloths"][i]
@@ -493,14 +510,68 @@ func _lay_cloths() -> void:
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		var mat := _mat(CLOTH)
-		for q in [["at_", float(i) / n], ["wide", 1.0 / n], ["long", a.distance_to(b)], ["across_", float(K["w"])], ["seed", float(K["seed"])], ["sag", float(K["sag"])], ["za", float(K["a"][2])], ["zb", float(K["b"][2])]]:
+		for q in [["at_", float(K["weave"]) / WEAVES], ["wide", 1.0 / WEAVES], ["long", a.distance_to(b)], ["across_", float(K["w"])], ["seed", float(K["seed"])], ["sag", float(K["sag"])], ["za", float(K["a"][2])], ["zb", float(K["b"][2])]]:
 			mat.set_shader_parameter(q[0], q[1])
 		var m := MeshInstance2D.new()
 		m.mesh = mesh
 		m.texture = tex
 		m.material = mat
 		add_child(m)
-		_cloths.append({"node": m, "mat": mat, "a": Vector3(K["a"][0], K["a"][1], K["a"][2]), "b": Vector3(K["b"][0], K["b"][1], K["b"][2]), "w": float(K["w"]), "sag": float(K["sag"]), "px": Iso.to_screen((a.x + b.x) / 2, (a.y + b.y) / 2) - Vector2(0, 3.0 * Z), "burn": 0.0, "drop": 0.0, "wait": -1.0, "flames": [], "clear": 0.0})
+		_cloths.append({"node": m, "shade": _shade_of(K), "mat": mat, "a": Vector3(K["a"][0], K["a"][1], K["a"][2]), "b": Vector3(K["b"][0], K["b"][1], K["b"][2]), "w": float(K["w"]), "sag": float(K["sag"]), "px": Iso.to_screen((a.x + b.x) / 2, (a.y + b.y) / 2) - Vector2(0, 3.0 * Z), "burn": 0.0, "drop": 0.0, "wait": -1.0, "flames": [], "clear": 0.0})
+
+
+## The shade a cloth throws on the ground, down the sky's own light (art/oasis_trace.ts KEY): it burns away with it.
+const FALLS := Vector2(0.437, -0.535)
+const SHADE := """
+shader_type canvas_item;
+uniform float burn = 0.0;
+uniform float drop = 0.0;
+uniform float seed = 1.0;
+uniform float long = 9.0;
+varying vec2 px;
+float r2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float vn(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(r2(i), r2(i + vec2(1, 0)), f.x), mix(r2(i + vec2(0, 1)), r2(i + vec2(1, 1)), f.x), f.y);
+}
+void vertex() { px = VERTEX; }
+void fragment() {
+	float n = vn(px / vec2(15.0, 8.0));
+	float side = 0.5 - abs(UV.x - 0.5) - 0.07 * n;
+	float end_ = min(UV.y, 1.0 - UV.y) * long - 0.25 * n;
+	bool gone = burn > 0.0 && UV.y - (1.0 - burn * 1.35) + 0.3 * (n - 0.5) > 0.0;
+	COLOR = vec4(0.07, 0.055, 0.21, side < 0.0 || end_ < 0.0 || gone ? 0.0 : (side < 0.045 ? 0.22 : 0.44) * (1.0 - drop));
+}
+"""
+
+
+func _shade_of(K: Dictionary) -> MeshInstance2D:
+	var a := Vector2(K["a"][0], K["a"][1])
+	var b := Vector2(K["b"][0], K["b"][1])
+	var u := (b - a).normalized()
+	var side := Vector2(-u.y, u.x) * float(K["w"]) * 1.06
+	var v := PackedVector2Array()
+	var uv := PackedVector2Array()
+	for j in 9:
+		var t := j / 8.0
+		var z := lerpf(K["a"][2], K["b"][2], t) - float(K["sag"]) * 4.0 * t * (1.0 - t)
+		for k in 2:
+			var p: Vector2 = a.lerp(b, t) + side * (k - 0.5) + FALLS * z
+			v.append(Iso.to_screen(p.x, p.y))
+			uv.append(Vector2(k, t))
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLE_STRIP, arr)
+	var m := MeshInstance2D.new()
+	m.mesh = mesh
+	m.material = _mat(SHADE)
+	m.material.set_shader_parameter("seed", float(K["seed"]))
+	m.material.set_shader_parameter("long", a.distance_to(b))
+	flats.add_child(m)
+	return m
 
 
 func _step_cloths(dt: float) -> void:
@@ -578,6 +649,8 @@ func _burn_cloth(C: Dictionary, dt: float) -> void:
 				ignite(Vector2(p.x, p.y), 1.15, CLOTH_BURNS)
 	C["mat"].set_shader_parameter("burn", C["burn"])
 	C["mat"].set_shader_parameter("drop", C["drop"])
+	C["shade"].material.set_shader_parameter("burn", C["burn"])
+	C["shade"].material.set_shader_parameter("drop", C["drop"])
 	if C["flames"].is_empty():
 		for k in 3:
 			var f := _flame_pic(k == 1)
@@ -596,6 +669,7 @@ func _burn_cloth(C: Dictionary, dt: float) -> void:
 		for f in C["flames"]:
 			f.queue_free()
 		C["node"].queue_free()
+		C["shade"].queue_free()
 		C["node"] = null
 
 
@@ -614,6 +688,30 @@ func _flame_pic(big: bool) -> Sprite2D:
 
 func _flicker(s: Sprite2D, k: int) -> void:
 	s.region_rect.position.x = s.region_rect.size.x * ((int(_t * 14.0) + k) % FLAME_FRAMES)
+
+
+func _add_mat() -> CanvasItemMaterial:
+	if _add == null:
+		_add = CanvasItemMaterial.new()
+		_add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	return _add
+
+
+## A lamp's light on the stones: flat steps, torn at their rims as the painter's are.
+var _lamp_pic: Texture2D
+func _lamplight() -> Texture2D:
+	if _lamp_pic == null:
+		var n := FastNoiseLite.new()
+		n.seed = 5
+		n.frequency = 0.045
+		var img := Image.create(248, 124, false, Image.FORMAT_RGBA8)
+		for y in 124:
+			for x in 248:
+				var r := Vector2((x + 0.5 - 124.0) / 124.0, (y + 0.5 - 62.0) / 62.0).length() + 0.2 * n.get_noise_2d(x, y * 2.0)
+				if r < 0.92:
+					img.set_pixel(x, y, Color(1.0, 0.56, 0.24, 0.36 if r < 0.34 else (0.24 if r < 0.62 else 0.11)))
+		_lamp_pic = ImageTexture.create_from_image(img)
+	return _lamp_pic
 
 
 func _halo_pic() -> Texture2D:
@@ -701,7 +799,7 @@ func _market(dt: float) -> void:
 	var b: Array = land["bazaar"]
 	var h: Vector2 = hero.world
 	if not market_lit:
-		if fire_held or h.y < float(b[1]) + 3.0 or h.x < float(b[0]) or h.x > float(b[2]):
+		if fire_held or not Rect2(b[0], b[1], float(b[2]) - float(b[0]), float(b[3]) - float(b[1])).grow(-3.0).has_point(h):
 			return
 		if not _packs.values().any(func(P): return P["out"] and Rect2(b[0], b[1], b[2] - b[0], b[3] - b[1]).has_point(P["at"])):
 			return
@@ -726,7 +824,7 @@ func _market(dt: float) -> void:
 		if not S["market"] or S["state"] == 2 or S["fire"] != null or S.has("spilt"):
 			continue
 		var d: float = S["at"].distance_to(h)
-		if d < 5.0:
+		if d < 5.6:
 			continue
 		var on := d
 		for o in hot:
@@ -752,6 +850,9 @@ func _catch(S: Dictionary, life: float) -> void:
 				if Vector2(p.x, p.y).distance_to(S["at"]) < 4.6:
 					C["wait"] = 2.5 + randf() * 2.0
 					break
+	for w in _wash:
+		if w["wait"] < 0.0 and w["burn"] == 0.0 and Geometry2D.get_closest_point_to_segment(S["at"], w["a"], w["b"]).distance_to(S["at"]) < 8.5:
+			w["wait"] = 3.0 + randf() * 3.0
 
 
 func _step_stalls(dt: float) -> void:
@@ -880,7 +981,7 @@ func _make_glow() -> void:
 
 
 func _lay_chests(map) -> void:
-	var tex: Texture2D = load(DIR + "chest.png")
+	var tex: Texture2D = load(COMMON + "chest.png")
 	for p in map.props:
 		if p["kind"] != "chest":
 			continue
@@ -893,6 +994,200 @@ func _lay_chests(map) -> void:
 		s.offset = Vector2(-28, -48)
 		stands.add_child(s)
 		_chests[int(p["i"])] = [p, s]
+
+
+# --- what lives there ---
+
+var _cats: Array = []
+var _doves: Array = []
+var _wash: Array = []
+var _life: Texture2D
+
+## Washing: each piece hangs from the line, swings from its foot, and burns from its foot up. (COLOR: which weave, how it is out of step)
+const WASH := """
+shader_type canvas_item;
+uniform float burn = 0.0;
+uniform float weaves = 22.0;
+varying flat float which;
+varying flat float seed;
+varying float turn;
+float r2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float vn(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(r2(i), r2(i + vec2(1, 0)), f.x), mix(r2(i + vec2(0, 1)), r2(i + vec2(1, 1)), f.x), f.y);
+}
+void vertex() {
+	which = floor(COLOR.r * 255.0 + 0.5);
+	seed = COLOR.g * 20.0;
+	turn = sin(TIME * 1.6 + seed * 3.0) * 0.6 + sin(TIME * 2.7 + seed * 5.0 + UV.x * 1.5) * 0.4;
+	VERTEX += vec2(turn * 7.0, -abs(turn) * 2.0) * UV.y * UV.y;
+}
+void fragment() {
+	vec3 c = texture(TEXTURE, vec2((which + 0.06 + UV.x * 0.88) / weaves, 0.1 + UV.y * 0.2 + seed * 0.03)).rgb;
+	float l = 0.55 + 0.32 * turn * UV.y + 0.16 * sin(UV.x * 9.0 + seed * 4.0 + turn);
+	c *= l < 0.35 ? vec3(0.27, 0.32, 0.66) : (l < 0.62 ? vec3(0.42, 0.5, 0.88) : vec3(0.58, 0.66, 1.0));
+	float a = 1.0;
+	if (burn > 0.0) {
+		float q = UV.y - (1.0 - burn * 1.4) + 0.4 * (vn(vec2(UV.x * 4.0 + seed * 9.0, UV.y * 5.0)) - 0.5);
+		a = q > 0.0 ? 0.0 : 1.0;
+		c = q > -0.05 ? vec3(1.0, 0.75, 0.3) : (q > -0.11 ? vec3(0.8, 0.28, 0.1) : (q > -0.24 ? vec3(0.12, 0.08, 0.12) : c));
+	}
+	COLOR = vec4(c, a);
+}
+"""
+
+
+func _lay_life() -> void:
+	_life = load(COMMON + "life.png")
+	for q in land["cats"]:
+		var s := _creature(Rect2(0, 0, 48, 48))
+		var way := (2 if float(q[4]) < 0.0 else 0) if int(q[3]) == 0 else (3 if float(q[4]) < 0.0 else 1)
+		# (it sits looking down at the street; it runs along its wall)
+		_cats.append({"node": s, "at": Vector3(q[0], q[1], q[2]), "way": way, "far": absf(q[4]), "run": -1.0, "sit": 1 if _cats.size() % 2 else 0, "k": randf() * 9.0})
+	for q in land["pigeons"]:
+		for i in 9:
+			var s := _creature(Rect2(288, 0, 32, 32))
+			var p := Vector2(q[0], q[1]) + Vector2.from_angle(i * 2.4) * (0.35 + 0.33 * sqrt(i)) + Vector2(randf() - 0.5, randf() - 0.5) * 0.3
+			_doves.append({"node": s, "at": p, "flock": _doves.size() / 9, "way": randi() % 4, "up": -1.0, "k": randf() * 9.0, "to": Vector2.ZERO})
+	var tex: Texture2D = load(COMMON + "cloth.png")
+	for n in land["wash"].size():
+		var q: Array = land["wash"][n]
+		var a := Vector2(q[0], q[1])
+		var b := Vector2(q[2], q[3])
+		var v := PackedVector2Array()
+		var uv := PackedVector2Array()
+		var col := PackedColorArray()
+		var ix := PackedInt32Array()
+		var s := 0.15
+		var i := 0
+		var u := (b - a).normalized()
+		while s < a.distance_to(b) - 0.8:
+			var w := 0.55 + 0.35 * fmod(i * 0.618 + n * 0.37, 1.0)
+			var long := 0.7 + 0.65 * fmod(i * 0.414 + n * 0.71, 1.0)
+			for j in 6:
+				for k in 3:
+					var p: Vector2 = a + u * (s + w * k / 2.0)
+					ix.append_array([] if j == 5 or k == 2 else [v.size(), v.size() + 1, v.size() + 3, v.size() + 1, v.size() + 4, v.size() + 3])
+					v.append(Iso.to_screen(p.x, p.y) - Vector2(0, (float(q[4]) - long * j / 5.0) * Z))
+					uv.append(Vector2(k / 2.0, j / 5.0))
+					col.append(Color(float((i * 5 + n * 3) % 16) / 255.0, fmod(i * 0.377 + n * 0.2, 1.0), 0))
+			s += w + 0.12
+			i += 1
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = v
+		arr[Mesh.ARRAY_TEX_UV] = uv
+		arr[Mesh.ARRAY_COLOR] = col
+		arr[Mesh.ARRAY_INDEX] = ix
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var m := MeshInstance2D.new()
+		m.mesh = mesh
+		m.texture = tex
+		m.material = _mat(WASH)
+		# (its place among what stands: its near end's)
+		var y := (maxf(a.x + a.y, b.x + b.y) + 0.6) * Iso.HH
+		var holder := Node2D.new()
+		holder.position.y = y
+		m.position.y = -y
+		holder.add_child(m)
+		stands.add_child(holder)
+		_wash.append({"node": holder, "mat": m.material, "a": a, "b": b, "z": float(q[4]), "burn": 0.0, "wait": -1.0, "flames": []})
+
+
+func _creature(r: Rect2) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = _life
+	s.centered = false
+	s.region_enabled = true
+	s.region_rect = r
+	stands.add_child(s)
+	return s
+
+
+func _live(dt: float) -> void:
+	var h: Vector2 = hero.world
+	for c in _cats.duplicate():
+		var p: Vector3 = c["at"]
+		var s: Sprite2D = c["node"]
+		if c["run"] < 0.0:
+			var px := Vector2(p.x, p.y)
+			s.region_rect = Rect2(48.0 * (1 if fmod(_t + c["k"], 3.4) < 0.5 else 0), 48.0 * c["sit"], 48, 48)
+			# (a fire near it, and it is off; the hero it only watches)
+			if _fires.any(func(F): return F["at"].distance_to(px) < 9.0):
+				c["run"] = 0.0
+		else:
+			c["run"] = float(c["run"]) + dt * 5.6
+			var d: Vector2 = [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP][c["way"]]
+			var k: float = c["run"]
+			var over := maxf(0.0, k - float(c["far"]))
+			p += Vector3(d.x, d.y, 0) * k + Vector3(0, 0, 1.1 * over - 1.5 * over * over)
+			s.region_rect = Rect2(96.0 + 48.0 * (int(k * 2.6) % 4), 48.0 * c["way"], 48, 48)
+			# (over the roof's end in one leap, and down behind it)
+			if over > 1.5:
+				s.queue_free()
+				_cats.erase(c)
+				continue
+		s.position = Vector2((p.x - p.y) * Iso.HW, (p.x + p.y + 1.0) * Iso.HH).round()
+		s.offset = Vector2(-24, -36.0 - Iso.HH - roundf(p.z * Z))
+	for b in _doves.duplicate():
+		var s: Sprite2D = b["node"]
+		var at: Vector2 = b["at"]
+		if b["up"] < 0.0:
+			s.region_rect = Rect2(288.0 + 32.0 * (1 if fmod(_t * 1.7 + b["k"], 1.6) < 0.45 else 0), 48.0 * b["way"], 32, 32)
+			s.position = Iso.to_screen(at.x, at.y).round()
+			s.offset = Vector2(-16, -24)
+			if at.distance_to(h) < 4.6 or _fires.any(func(F): return F["at"].distance_to(at) < 5.0):
+				# (one goes, and they all go, a wing's beat apart)
+				for o in _doves:
+					if o["flock"] == b["flock"] and o["up"] < 0.0:
+						o["up"] = -0.001 if o == b else 0.0
+						o["wait"] = randf() * 0.22
+						var away: Vector2 = (o["at"] - h).normalized().rotated(randf_range(-0.6, 0.6)) * randf_range(4.5, 6.5)
+						o["to"] = away
+						o["way"] = (0 if away.x > 0.0 else 2) if absf(away.x) > absf(away.y) else (1 if away.y > 0.0 else 3)
+						o["up"] = 0.0
+				if at.distance_to(h) < 14.0:
+					main.sfx.play("atkSwan", -17.0)
+			continue
+		if float(b["wait"]) > 0.0:
+			b["wait"] = float(b["wait"]) - dt
+			continue
+		b["up"] = float(b["up"]) + dt
+		var t: float = b["up"]
+		var p: Vector2 = at + b["to"] * t
+		var z := 2.2 * t + 2.6 * t * t
+		s.region_rect = Rect2(352.0 + 32.0 * (int(t * 17.0 + b["k"]) % 4), 48.0 * b["way"], 32, 32)
+		s.position = Vector2((p.x - p.y) * Iso.HW, (p.x + p.y) * Iso.HH + z * Z).round()
+		s.offset = Vector2(-16, -24.0 - roundf(2.0 * z * Z))
+		s.modulate.a = 1.0 if t < 1.5 else (0.5 if t < 1.8 else 0.0)
+		if t > 1.8:
+			s.queue_free()
+			_doves.erase(b)
+	for w in _wash.duplicate():
+		if w["wait"] >= 0.0:
+			w["wait"] = float(w["wait"]) - dt
+			if w["wait"] < 0.0:
+				w["burn"] = 0.02
+		if w["burn"] <= 0.0:
+			continue
+		w["burn"] = float(w["burn"]) + dt / 7.0
+		w["mat"].set_shader_parameter("burn", w["burn"])
+		if w["flames"].is_empty():
+			for k in 4:
+				var f := _flame_pic(false)
+				w["node"].add_child(f)
+				w["flames"].append(f)
+		for k in 4:
+			var p: Vector2 = (w["a"] as Vector2).lerp(w["b"], (k + 0.5) / 4.0)
+			var f: Sprite2D = w["flames"][k]
+			f.position = (Iso.to_screen(p.x, p.y) - Vector2(0, (float(w["z"]) - 1.15 * (1.0 - float(w["burn"]))) * Z - 8.0) - Vector2(0, w["node"].position.y)).round()
+			_flicker(f, k * 5)
+		if randf() < dt * 8.0:
+			_ember(Iso.to_screen(w["a"].x, w["a"].y).lerp(Iso.to_screen(w["b"].x, w["b"].y), randf()) - Vector2(0, float(w["z"]) * Z), 20.0)
+		if w["burn"] > 0.95:
+			w["node"].queue_free()
+			_wash.erase(w)
 
 
 # --- each frame ---
@@ -914,6 +1209,7 @@ func _process(dt: float) -> void:
 	_market(dt)
 	_step_fires(dt)
 	_step_cloths(dt)
+	_live(dt)
 	_see_through(dt)
 	for i in _chests:
 		var q: Array = _chests[i]
