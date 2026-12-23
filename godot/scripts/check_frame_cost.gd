@@ -4,7 +4,7 @@
 ##   fight: 35 of the floor's monsters awake round him on the most open ground there is, none can die, he strikes and whirls
 ##   boss:  the floor's boss at half his life, the hero at him
 ##   walk:  every monster gone, he walks to and fro along the longest empty stretch near the start
-## WS_FRAME_SECS seconds each (6, at 30 frames a second by --fixed-fps), WS_FRAME_RUNS times (3). WS_FRAME_NODES=1: then the frame held
+## WS_FRAME_SECS seconds each (1.5, at 30 frames a second by --fixed-fps), WS_FRAME_RUNS times (3). WS_FRAME_NODES=1: then the frame held
 ## still and what each kind of node has drawn taken away in turn, to count its draw calls. WS_FRAME_PICS=1: pictures instead (two of each
 ## scene, for a --still copy). Written to <shots>/framecost.txt.
 extends RefCounted
@@ -49,7 +49,7 @@ func run(main, hero, d: String) -> void:
 					M.get_viewport().get_texture().get_image().save_png("%s/%s_%s_%d.png" % [dir, f, what, i])
 				_put("floor %s %s pictured; he at %s, life sum %.2f, dice %d" % [f, what, h.world, _lives(), randi()])
 				continue
-			for k in 60:
+			for k in 20:
 				await _frame(what)
 			for i in int(_env("WS_FRAME_RUNS", "3")):
 				await _measure(f, what, i)
@@ -80,8 +80,6 @@ func _lay(f: int, what: String) -> void:
 	if what == "boss":
 		boss = M._d_boss()
 		h.world = M._free_near(boss.world + boss.face * 4.0)
-		if M.sight != null:
-			M.sight.see_all()
 		boss.wake_up()
 		h._place()
 		# (his entrance and his opening over before he is measured, whatever they are)
@@ -96,8 +94,6 @@ func _lay(f: int, what: String) -> void:
 		var at := _open_spot()
 		h.world = at
 		h._place()
-		if M.sight != null:
-			M.sight.see_all()
 		var them: Array = all.filter(func(m): return not m.boss and (m.h2 == null or m.speed > 0.0))
 		them.sort_custom(func(a, b): return a.world.distance_squared_to(at) < b.world.distance_squared_to(at))
 		var spots := _round(at)
@@ -117,6 +113,12 @@ func _lay(f: int, what: String) -> void:
 		leg = 0
 		h.world = way[0]
 		h._place()
+	# (his scarf's own clock begun anew, for pictures that are to be the same: it had run since the game came up)
+	if h.tails != null:
+		h.tails.reset()
+		h.tails.clock = 0.0
+		h.tails.left = 0.0
+		h._tails_dt = 0.0
 	for k in 30:
 		await _frame(what)
 
@@ -125,7 +127,7 @@ func _lay(f: int, what: String) -> void:
 func _frame(what: String) -> void:
 	await M.get_tree().process_frame
 	h.life = h.max_life
-	h.auto_dir = Vector2.ZERO
+	_walk(Vector2.ZERO)
 	h.auto_attack = false
 	h.auto_whirl = false
 	var goal = null
@@ -133,7 +135,7 @@ func _frame(what: String) -> void:
 		if h.world.distance_to(way[leg]) < 0.5:
 			leg = 1 - leg
 		var wd: Vector2 = (way[leg] - h.world).normalized()
-		h.auto_dir = Iso.to_screen(wd.x, wd.y).normalized()
+		_walk(Iso.to_screen(wd.x, wd.y).normalized())
 		return
 	if what == "boss":
 		goal = boss if is_instance_valid(boss) else null
@@ -149,11 +151,24 @@ func _frame(what: String) -> void:
 		return
 	var to: Vector2 = goal.world - h.world
 	if to.length() > 1.5 + float(goal.r):
-		h.auto_dir = Iso.to_screen(to.x, to.y).normalized()
+		_walk(Iso.to_screen(to.x, to.y).normalized())
 	else:
 		h._turn(to.normalized())
 		h.auto_attack = true
 		h.auto_whirl = true
+
+
+## (his walking thumb pushed that way, on a phone: touch.gd would put any other walk out)
+func _walk(d: Vector2) -> void:
+	h.auto_dir = d
+	var t = M._touch
+	if t == null or not t.on:
+		return
+	t.stick["active"] = d != Vector2.ZERO
+	t.stick["ox"] = 80.0
+	t.stick["oy"] = 180.0
+	t.stick["dx"] = d.x
+	t.stick["dy"] = d.y
 
 
 func _open(x: int, y: int) -> bool:
@@ -209,7 +224,7 @@ func _draws() -> Array:
 
 
 func _measure(f: String, what: String, i: int) -> void:
-	var secs := float(_env("WS_FRAME_SECS", "6"))
+	var secs := float(_env("WS_FRAME_SECS", "1.5"))
 	Watch.sums = {}
 	Watch.stack = []
 	var n := int(secs * 30.0)
@@ -234,7 +249,7 @@ func _measure(f: String, what: String, i: int) -> void:
 	top.sort_custom(func(a, b): return a[1] > b[1])
 	_put("RUN floor %s %s %d | watched script %.2f ms a frame | process %.2f (middle) | draw calls %d | commands %d" % [f, what, i, sum / 1000.0 / n,
 		proc[n / 2], draws[n / 2], objs[n / 2]])
-	for t in top.slice(0, 25):
+	for t in top.slice(0, int(_env("WS_FRAME_TOP", "25"))):
 		_put("    %-52s %7.3f ms  %7.2f times" % t)
 
 
@@ -262,6 +277,11 @@ func _nodes(f: String, what: String) -> void:
 			await M.get_tree().process_frame
 	out.sort_custom(func(a, b): return a[2] > b[2])
 	_put("NODES floor %s %s | held still: draw calls %d, commands %d" % [f, what, whole[0], whole[1]])
+	var kinds := {}
+	for p in M._monsters.perils.list:
+		var k := "%s %s" % [p["kind"], p.get("a1", p.get("what", p.get("look", "")))]
+		kinds[k] = int(kinds.get(k, 0)) + 1
+	_put("    marks lying: %s" % kinds)
 	for o in out.slice(0, 14):
 		_put("    %-52s %4d nodes  %5d draw calls  %6d commands" % o)
 	M.get_tree().paused = false
@@ -275,6 +295,14 @@ func _gather(n: Node, into: Dictionary) -> void:
 			var p = n.get_parent()
 			var ps = p.get_script() if p != null else null
 			key += " (of %s)" % (ps.resource_path.get_file() if ps != null else (str(p.name) if p != null else ""))
+			# (one with no script but something that draws on it: whose hand that is)
+			var cs: Array = n.get_signal_connection_list("draw")
+			if not cs.is_empty():
+				var o = (cs[0]["callable"] as Callable).get_object()
+				var os = o.get_script() if o != null else null
+				key += " drawn by %s" % (os.resource_path.get_file() if os != null else "?")
+			elif n.get_class() == "Node2D" and n.get_child_count() > 0:
+				key += " with children"
 		if not into.has(key):
 			into[key] = []
 		into[key].append(n)
