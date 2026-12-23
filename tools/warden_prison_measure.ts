@@ -6,6 +6,7 @@ import { wardenJoints } from '../src/art/warden2_sculpt';
 import { PRISON_POSES } from '../src/art/warden_prison_poses';
 let bad = 0, most = 0;
 for (const [n, p] of Object.entries(PRISON_POSES)) {
+  if (p.noHammer) continue;
   const J = wardenJoints(p), two = p.two > 0.5, off = ([1, -1] as const).map((s) => Math.hypot(...J.arm[s].fist.map((v, i) => v - J.arm[s].want[i]))), t = [two ? turnedOf(p, 1) : 0, turnedOf(p, -1)];
   const wrong = Math.max(...t.map(Math.abs)) > MOST || off[1] > 1 || (two && off[0] > 1.5);
   if (wrong) bad++;

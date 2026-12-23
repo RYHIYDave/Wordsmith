@@ -6174,6 +6174,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE WARDEN PAINTED ANEW, his stills: check_warden_anew.gd)
+	if _arg("only") == "wardenscenes":
+		await load("res://scripts/check_warden_scenes.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "wardenanew":
 		await load("res://scripts/check_warden_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
