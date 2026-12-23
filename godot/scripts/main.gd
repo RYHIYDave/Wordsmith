@@ -1325,6 +1325,9 @@ func _ready() -> void:
 		preload("res://scripts/facings.gd").FACINGS = true
 	elif _arg("facings") == "0":
 		preload("res://scripts/facings.gd").FACINGS = false
+	# (LEFT AND RIGHT: a blow counts on the side it is drawn on, facings.gd TRUE_HAND: `--truehand=1`)
+	if _arg("truehand") != "":
+		preload("res://scripts/facings.gd").TRUE_HAND = _arg("truehand") == "1"
 	# (THE ALTAR'S WORDS IN ITS MONSTERS' NAMES, act1/holds.gd ALTAR_NAMES: `--altarnames=1` for its check and films)
 	if _arg("altarnames") == "1":
 		preload("res://scripts/act1/holds.gd").ALTAR_NAMES = true
@@ -5788,6 +5791,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE MONSTERS' TRUE FACINGS, four sides and eight: check_facings.gd, facings.gd FACINGS)
 	if _arg("only") == "facings":
 		await preload("res://scripts/check_facings.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (LEFT AND RIGHT: where a blow is drawn, where it counts and where it is warned: check_left_right.gd, facings.gd TRUE_HAND)
+	if _arg("only") == "leftright":
+		await load("res://scripts/check_left_right.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (the facings on film, for the owner: check_facings_film.gd)

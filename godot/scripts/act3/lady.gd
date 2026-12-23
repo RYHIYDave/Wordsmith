@@ -56,7 +56,7 @@ func _wanted(m, d: float) -> String:
 		return "lady:back"
 	if d <= float(KEEP[1]) + 0.3:
 		var side: int = a1.get("side", 1)
-		var left := (-side if m.face.x - m.face.y < 0.0 else side) > 0
+		var left := side * Facings.hand(m.art, m.face) > 0
 		return "lady:left" if left else "lady:right"
 	return ""
 

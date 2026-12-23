@@ -142,6 +142,25 @@ var _near_gone := 0.0
 var _far_for := {}
 
 
+## (LEFT AND RIGHT, perils.gd hold_true) Which of `kinds` have one near enough to want what they lay to their left and right: floor 9's
+## two side bosses once their lair is entered or they are awake; the others within TRUE_NEAR.
+const TRUE_NEAR := 18.0
+
+
+func _true_near(kinds: Dictionary) -> Dictionary:
+	var out := {}
+	for m in list:
+		if not is_instance_valid(m) or not kinds.has(m.kind) or out.has(m.kind) or m.dead:
+			continue
+		if FETCH_AT.has(m.kind):
+			var area = map.area(str(FETCH_AT[m.kind])) if map != null else null
+			if m.state != "sleep" or (area != null and FloorMap.blob_dist(area["blob"], hero.world) < FETCH_INTO):
+				out[m.kind] = true
+		elif m.world.distance_to(hero.world) <= TRUE_NEAR:
+			out[m.kind] = true
+	return out
+
+
 func _hold_near(dt: float) -> void:
 	_near_in -= dt
 	_near_gone += dt
@@ -150,6 +169,8 @@ func _hold_near(dt: float) -> void:
 	_near_in = NEAR_EVERY
 	var gone := _near_gone
 	_near_gone = 0.0
+	if perils != null and is_instance_valid(perils) and not perils._true_of.is_empty():
+		perils.hold_true(_true_near(perils._true_of), gone, NEAR_KEEP)
 	var nearest := {}
 	for m in list:
 		if is_instance_valid(m) and m.art != null and (m.art.near or m.art.lazy or m.art.deferred):
