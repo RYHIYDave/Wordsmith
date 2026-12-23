@@ -177,8 +177,9 @@ func pieces() -> Array:
 					out.append(gp)
 		# (floor 5: the temple door's keys, where their bearers fell; not floor 2's vault key)
 		if M.stands != null:
-			for k in M.stands.get_children():
-				if k is KB.TempleKey and k.what == "key" and not k.is_queued_for_deletion():
+			# (asked of the keys alone: a floor has up to twenty thousand things standing on it, and this is asked four times a frame)
+			for k in main.get_tree().get_nodes_in_group(KB.TempleKey.GROUP):
+				if k is KB.TempleKey and k.get_parent() == M.stands and k.what == "key" and not k.is_queued_for_deletion():
 					var kp := _p("key:%d" % k.get_instance_id(), "temple key", "THE TEMPLE DOOR", k.at, float(KB.KEY_DROP["take"]), _bring_key.bind(k),
 						float(k.t) >= float(KB.KEY_DROP["fall"]))
 					kp["ready"] = func(): k.t = maxf(float(k.t), float(KB.KEY_DROP["fall"]) + float(KB.KEY_DROP["rest"]))
