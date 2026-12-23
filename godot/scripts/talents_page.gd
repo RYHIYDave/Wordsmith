@@ -669,7 +669,7 @@ func _lines(t: Dictionary, tree: Dictionary, cls: String) -> Array:
 	var group: String = _pet_group(t["id"]) if C != null else ""
 	var pet: String = C.picked_in(group) if group != "" and inv.hero.talents.has(t["id"]) else ""
 	if pet == "":
-		for l in _wrap(str(t["text"]), CARD - 10.0):
+		for l in _wrap(preload("res://scripts/cards_true.gd").talent(cls, str(t["id"]), str(t["text"])), CARD - 10.0):
 			out.append({"text": l, "color": T["text"], "small": false})
 	if t["word"] != null:
 		var wd: Dictionary = Talents.D["words"].get(str(t["word"]), {})

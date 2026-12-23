@@ -1034,7 +1034,8 @@ func hit_span(i: int) -> Array:
 			var b2 := base_for(e2)
 			v = (float(b[top]) - w * 0.5) * (1.0 + (stats["dmg_pct"] + _el_pct(el)) / 100.0) \
 				+ (float(b2[top]) - w * 0.5) * (1.0 + (stats["dmg_pct"] + _el_pct(e2)) / 100.0) * _half_k(el, e2, float(r.get("power_k", 1.0)))
-		out.append(maxi(1, roundi(v * float(r["dmg_mult"]))))
+		# (THE CARDS TELL THE TRUTH, cards_true.gd, its switch off: a move whose blows are shares of its hit, the least and the most)
+		out.append(maxi(1, roundi(v * float(r["dmg_mult"]) * float(preload("res://scripts/cards_true.gd").span(self, i)[top]))))
 	return out
 
 
