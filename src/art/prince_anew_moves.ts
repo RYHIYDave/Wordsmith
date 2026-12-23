@@ -152,16 +152,16 @@ const HALT: PaMove = {
 const TS: [number, number] = [f30(24), f30(26)];
 const GARDE: P = { ...arms({ px: -2, pz: -8, yaw: 40, twist: 10, pitch: 0, bend: -3, faceTurn: 0, faceUp: 2, faceTilt: -4, ...knee(76, 4) }, [-14, 14, 14], [22, -4, 3], -50, 20), ...blade(0, 12) };
 const BOW: P = { ...arms({ px: -23, pz: -16, yaw: 66, twist: 18, pitch: -13, bend: -19, side: 5, faceTurn: -6, faceUp: 4, faceTilt: -9, ...knee(84, 10) }, [28, 6, 3], [-14, -10, 14], -20, -60), ...blade(0, -5) };
-const HIPS: P = { ...BOW, yaw: 26, twist: 58, px: -12, pz: -17, pitch: -5 };
+const HIPS: P = { ...BOW, yaw: 30, twist: 54, px: -24, pz: -18, pitch: -13, bend: -23 };
 const LINE_B: P = { px: 66, py: -1, pz: -20, yaw: 14, twist: 8, pitch: 34, bend: 7, side: -2, faceTurn: -4, faceUp: 3, faceTilt: 0, ...knee(64, 2) };
 const LINE: P = { ...arms(LINE_B, [-24, 10, -3], [31.4, 1, -1.5], -10, 4), ...blade(0, -3) };
-const LINE2: P = { ...arms({ ...LINE_B, px: 69, pz: -22, pitch: 37 }, [-25, 10, 1], [31.4, 1, -2], -10, 4), ...blade(0, -4) };
+const LINE2: P = { ...arms({ ...LINE_B, px: 72, pz: -23, pitch: 37 }, [-25, 10, 1], [31.4, 1, -2], -10, 4), ...blade(0, -4) };
 const THRUST: PaMove = {
   name: 'attack', fps: 30, n: 61, long: 2.0, strike: TS,
   x: (t) => ({ warn: smooth(0.32, 0.45, t) * (t < 0.88 ? 1 : 0), flex: t > TS[1] - 1e-6 ? 0.55 * Math.exp(-(t - TS[1]) * 9) * Math.cos((t - TS[1]) * 60) : 0 }),
   pose: through([
     [0, {}], [0.2, GARDE], [0.3, { ...GARDE, px: 1, pz: -10 }], [0.45, BOW], [0.56, shake({ ...BOW, px: -24, bend: -21 }, 1)], [0.67, shake({ ...BOW, px: -25, bend: -22 }, 2)], [f30(23), { ...BOW, px: -25.5, bend: -23, pz: -17 }],
-    [TS[0], HIPS], [TS[1], LINE], [TS[1] + 0.1, LINE2], [1.08, { ...LINE2, px: 68 }],
+    [TS[0], HIPS], [TS[1], LINE], [TS[1] + 0.1, LINE2], [1.08, { ...LINE2, px: 71 }],
     [1.27, { ...arms({ px: 44, pz: -8, yaw: 22, twist: 6, pitch: 4, bend: -4, faceTurn: -2, faceUp: 4, ...knee(40, 0) }, [-10, 22, 0], [15, -10, 16], -30, 10), ...blade(24, 52) }],
     [1.5, { ...arms({ px: 26, pz: -3, yaw: 6, twist: 0, pitch: -2, bend: -5, faceTurn: 2, faceUp: 4, ...knee(34, -4) }, [6, 20, -2], [8, -18, 16], -40, 20), ...blade(-46, 46) }],
     [1.74, { ...arms({ px: 7, pz: -2.5, yaw: -10, twist: 6, bend: -5, faceTurn: 6, faceUp: 3, ...knee(24, -8) }, [15, 6, -4], [10, -20, -8], -50, 0), ...blade(-34, 24) }], [2.0, {}],
@@ -242,11 +242,11 @@ const WALTZ: PaMove = {
 };
 
 // --- MASKS: a fan of gold faces held high behind his shoulder; thrown across him with his whole back; and on round to face you -----------------------
-const COIL_B: P = { px: -10, pz: -11, yaw: 62, twist: 34, pitch: -8, bend: -12, side: -8, faceTurn: -2, faceUp: 4, faceTilt: -8, ...knee(66, -4) };
-const COIL: P = { ...arms(COIL_B, [-13, 16, 23], [22, -12, 9], -40, 40), ...blade(-4, 20) };
-const FLUNG_B: P = { px: 14, pz: -14, yaw: -30, twist: -46, pitch: 15, bend: 14, side: 4, faceTurn: 4, faceUp: 6, faceTilt: 2, ...knee(24, -20) };
-const FLUNG: P = { ...arms(FLUNG_B, [25, -15, -3], [-6, -26, 4], -20, 20), ...blade(-120, 12) };
-const FLUNG2: P = { ...arms({ ...FLUNG_B, yaw: -44, twist: -52, bend: 18, pz: -15 }, [14, -24, -9], [-14, -22, 6], -20, 20), ...blade(-140, 14) };
+const COIL_B: P = { px: -15, pz: -13, yaw: 62, twist: 34, pitch: -8, bend: -12, side: -8, faceTurn: -2, faceUp: 4, faceTilt: -8, ...knee(66, -4) };
+const COIL: P = { ...arms(COIL_B, [-5, 22, 20], [22, -12, 9], -40, 40), ...blade(-4, 20) };
+const FLUNG_B: P = { px: 24, pz: -15, yaw: -26, twist: -42, pitch: 18, bend: 14, side: 4, faceTurn: 4, faceUp: 6, faceTilt: 2, ...knee(24, -20) };
+const FLUNG: P = { ...arms(FLUNG_B, [29, -8, 3], [-6, -26, 4], -20, 20), ...blade(-120, 12) };
+const FLUNG2: P = { ...arms({ ...FLUNG_B, yaw: -44, twist: -58, bend: 21, px: 27, pz: -17 }, [-6, -29, 3], [-14, -22, 6], -20, 20), ...blade(-140, 14) };
 const MASKS: PaMove = {
   name: 'masks', fps: 30, n: 57, long: 1.85, strike: TS,
   x: (t) => ({ fan: t > 0.16 && t < TS[1] - 1e-6 ? smooth(0.16, 0.42, t) : 0, warn: smooth(0.32, 0.45, t) * (t < 0.88 ? 1 : 0) }),
@@ -255,29 +255,30 @@ const MASKS: PaMove = {
     for (let i = 1; i <= 7; i++) {
       const k = i / 8, g = k * k * (3 - 2 * k), yaw = -44 + (R.yaw - 360 + 44) * g, twist = -52 + (R.twist + 52) * g, c = (yaw + twist) * D;
       const w = (v: V3): V3 => [v[0] * Math.cos(c) - v[1] * Math.sin(c), v[0] * Math.sin(c) + v[1] * Math.cos(c), v[2]];
-      spun.push([1.2 + 0.56 * k, { ...arms({ ...FLUNG_B, yaw, twist, px: 14 - 12 * g, pz: -15 + 16 * Math.sin(Math.PI * Math.min(1, k * 0.9)) * 1.0 + 0 * g - 0.6 * g, pitch: 15 * (1 - g), bend: 18 * (1 - g) - 8 * g, faceTurn: Math.max(yaw + twist, -360) * (k > 0.25 ? 1 : k * 4) + (k > 0.7 ? 4 : 0), faceUp: 5 }, w([10, 20, 4]), w([6, -24, -4]), -36, 16), ...blade(yaw + twist - 40, 22) }]);
+      spun.push([1.2 + 0.56 * k, { ...arms({ ...FLUNG_B, yaw, twist, px: 27 - 25 * g, pz: -15 + 16 * Math.sin(Math.PI * Math.min(1, k * 0.9)) * 1.0 + 0 * g - 0.6 * g, pitch: 15 * (1 - g), bend: 18 * (1 - g) - 8 * g, faceTurn: Math.max(yaw + twist, -360) * (k > 0.25 ? 1 : k * 4) + (k > 0.7 ? 4 : 0), faceUp: 5 }, w([10, 20, 4]), w([6, -24, -4]), -36, 16), ...blade(yaw + twist - 40, 22) }]);
     }
     return through([
-      [0, {}], [0.18, { ...arms({ pz: -5, yaw: 8, twist: 12, bend: 10, pitch: 3, faceTurn: -4, ...knee(24, -12) }, [10, -10, -6], [16, -18, -6], 10, 10), ...blade(-20, 20) }], [0.45, COIL], [0.6, shake(COIL, 1, 0.35)], [f30(23), { ...COIL, bend: -15, px: -11 }],
-      [TS[0], { ...COIL, yaw: 24, twist: 64, px: -4 }], [TS[1], FLUNG], [1.02, FLUNG2], [1.2, { ...FLUNG2, pz: -13 }], ...spun, [1.85, { yaw: R.yaw - 360, faceTurn: R.faceTurn - 360, wAz: R.wAz - 360 }],
+      [0, {}], [0.18, { ...arms({ pz: -5, yaw: 8, twist: 12, bend: 10, pitch: 3, faceTurn: -4, ...knee(24, -12) }, [10, -10, -6], [16, -18, -6], 10, 10), ...blade(-20, 20) }], [0.45, COIL], [0.6, shake(COIL, 1, 0.35)], [f30(23), { ...COIL, bend: -15, px: -17 }],
+      [TS[0], { ...COIL, yaw: 24, twist: 64, px: -11 }], [TS[1], FLUNG], [1.02, FLUNG2], [1.2, { ...FLUNG2, pz: -13 }], ...spun, [1.85, { yaw: R.yaw - 360, faceTurn: R.faceTurn - 360, wAz: R.wAz - 360 }],
     ], TS, feetOf({
-      R: { start: R0, moves: [{ t0: 0.12, t1: 0.36, to: { ...R0, turn: R0.turn + 30 } }, { t0: TS[0], t1: 1.0, to: { ...R0, turn: R0.turn - 26 } }, { t0: 1.2, t1: 1.74, to: { ...R0, turn: R0.turn - 360, pitch: 44 } }, { t0: 1.75, t1: 1.84, to: { ...R0, turn: R0.turn - 360 } }] },
-      L: { start: L0, moves: [{ t0: 0.1, t1: 0.32, to: plant([-21, 14], L0.turn + 34, 22), lift: 6 }, { t0: TS[0], t1: 1.05, to: plant([-14, 14], L0.turn - 10, 46), lift: 2 }, { t0: 1.2, t1: 1.78, to: { ...L0, turn: L0.turn - 360 }, lift: 12, about: [R0.at[0], R0.at[1]] }] },
+      R: { start: R0, moves: [{ t0: 0.12, t1: 0.36, to: { ...R0, turn: R0.turn + 30 } }, { t0: TS[0], t1: TS[1], to: plant([42, -8], R0.turn - 26, 6), lift: 5 }, { t0: 1.22, t1: 1.74, to: { ...R0, turn: R0.turn - 360, pitch: 44 }, lift: 9 }, { t0: 1.75, t1: 1.84, to: { ...R0, turn: R0.turn - 360 } }] },
+      L: { start: L0, moves: [{ t0: 0.1, t1: 0.32, to: plant([-21, 14], L0.turn + 34, 22), lift: 6 }, { t0: TS[0], t1: 1.05, to: plant([-12, 13], L0.turn - 10, 50), lift: 2 }, { t0: 1.2, t1: 1.78, to: { ...L0, turn: L0.turn - 360 }, lift: 12, about: [R0.at[0], R0.at[1]] }] },
     }));
   })(),
 };
 
 // --- MIDNIGHT: drawn back and down under the raised blade; then flung open: up on his toes, his arms wide, his face to the clock; it strikes --------------
 const NS: [number, number] = [f30(27), f30(29)];
-const DRAWN_: P = { ...arms({ px: -8, pz: -15, yaw: 14, twist: 20, pitch: -6, bend: -17, side: 6, faceTurn: 4, faceUp: 30, faceTilt: -8, ...knee(34, -8) }, [17, -9, 6], [-12, -8, 17], -40, 60), ...blade(176, 8) };
-const OPEN: P = { ...arms({ px: 3, pz: 3.4, yaw: -4, twist: -4, pitch: 0, bend: -16, side: 0, faceTurn: 2, faceUp: 46, faceTilt: 0, ...knee(14, -6) }, [2, 27, 15], [6, -18, 25], -20, 10), ...blade(-50, 66) };
+const DRAWN_: P = { ...arms({ px: -13, pz: -21, yaw: 14, twist: 20, pitch: -6, bend: -17, side: 6, faceTurn: 4, faceUp: 30, faceTilt: -8, ...knee(34, -8) }, [17, -9, 6], [-12, -8, 17], -40, 60), ...blade(176, 8) };
+const HIGH_: P = { ...arms({ px: 9, pz: 4.5, yaw: -4, twist: 4, pitch: 0, bend: -9, side: 0, faceTurn: 2, faceUp: 40, faceTilt: 0, ...knee(14, -6) }, [12, 18, 23], [15, -10, 26], -20, 10), ...blade(-14, 74) };
+const OPEN: P = { ...arms({ px: 4, pz: 4.2, yaw: -4, twist: -4, pitch: 0, bend: -20, side: 0, faceTurn: 2, faceUp: 46, faceTilt: 0, ...knee(14, -6) }, [-3, 28, 14], [-1, -25, 19], -20, 10), ...blade(-88, 40) };
 const MIDNIGHT: PaMove = {
   name: 'midnight', fps: 30, n: 79, long: 2.6, strike: NS,
   x: (t) => ({ warn: smooth(0.36, 0.5, t) * (t < 0.98 ? 1 : 0), fog: 1 + 1.5 * smooth(0.95, 1.0, t) * (1 - smooth(1.5, 2.1, t)), flex: t > 2.24 && t < 2.56 ? 0.55 * Math.sin(Math.PI * clamp((t - 2.24) / 0.32)) : 0 }),
   pose: through([
-    [0, {}], [0.24, { ...arms({ pz: -4, bend: -4, faceUp: 14, yaw: 0 }, [16, 4, 4], [10, -10, 14], -40, 20), ...blade(0, 86) }], [0.5, DRAWN_], [0.64, shake(DRAWN_, 1, 0.3)], [0.77, shake({ ...DRAWN_, pz: -16.5, bend: -19 }, 2, 0.3)], [f30(26), { ...DRAWN_, pz: -17, bend: -20 }],
-    [NS[0], { ...DRAWN_, pitch: 4, pz: -13, bend: -26 }], [NS[1], OPEN], [1.1, { ...OPEN, pz: 4.2, bend: -20 }], [1.3, { ...OPEN, pz: 3.6, bend: -18 }],
-    [1.65, { ...OPEN, yaw: R.yaw + 180, faceTurn: 190, wAz: 140, wEl: 58, faceUp: 26, ...arms({ yaw: R.yaw + 180, twist: -4, bend: -14, pitch: 0 }, [-2, -27, 13], [-6, 18, 24], -20, 10) }],
+    [0, {}], [0.24, { ...arms({ pz: -4, bend: -4, faceUp: 14, yaw: 0 }, [16, 4, 4], [10, -10, 14], -40, 20), ...blade(0, 86) }], [0.5, DRAWN_], [0.64, shake(DRAWN_, 1, 0.3)], [0.77, shake({ ...DRAWN_, pz: -22.5, bend: -19 }, 2, 0.3)], [f30(26), { ...DRAWN_, pz: -23.5, bend: -20 }],
+    [NS[0], { ...DRAWN_, pitch: 4, pz: -21, bend: -26 }], [NS[1], HIGH_], [1.15, OPEN], [1.3, { ...OPEN, pz: 3.6, bend: -21 }],
+    [1.65, { ...OPEN, yaw: R.yaw + 180, faceTurn: 190, wAz: 100, wEl: 50, faceUp: 26, ...arms({ yaw: R.yaw + 180, twist: -4, bend: -14, pitch: 0 }, [-2, -27, 13], [-6, 18, 24], -20, 10) }],
     [2.0, { ...OPEN, yaw: R.yaw + 360, faceTurn: 364, wAz: 330, wEl: 60, faceUp: 14, ...arms({ yaw: R.yaw + 360, twist: 2, bend: -10, pitch: 0 }, [6, 25, 9], [8, -20, 20], -20, 10) }],
     [2.24, { ...arms({ yaw: R.yaw + 360, pz: -4, bend: 2, pitch: 4, faceTurn: 364, faceUp: 4 }, [12, 16, 0], [19, -23, 12], -40, 20), ...blade(338, -56) }], [2.4, { ...arms({ yaw: R.yaw + 360, pz: -5, bend: 2, pitch: 5, faceTurn: 364, faceUp: 4 }, [14, 10, -2], [19, -23, 9], -50, 20), ...blade(338, -58) }],
     [2.6, { yaw: R.yaw + 360, faceTurn: R.faceTurn + 360, wAz: R.wAz + 360 }],
@@ -404,7 +405,7 @@ export function clothOf(m: PaMove): Cloth[] {
           }
         }
       }
-      for (let i = 1; i < ROWS; i++) for (let j = 0; j < COLS; j++) { let q = mul(sub(g[i][j], old[i][j]), 1 / dt); const L = len(q); if (L > 900) q = mul(q, 900 / L); v[i][j] = q; }
+      for (let i = 1; i < ROWS; i++) for (let j = 0; j < COLS; j++) { let q = mul(sub(g[i][j], old[i][j]), 1 / dt); const L = len(q); if (L > 900) q = mul(q, 900 / L); if (q[2] > 170) q = [q[0], q[1], 170]; v[i][j] = q; }
     }
     // (the plume: springy, it keeps its curl back off his head and is late for everything)
     const hr = HATROOT(s), rt = W(hr.at), oldp = pp;

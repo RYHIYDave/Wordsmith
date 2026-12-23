@@ -60,10 +60,12 @@ export function ringAt(t: number): Px {
     b.tris.length = 0; b.tris.push(...above);
     const d = paint7(b, st, [], W, H, null);
     z = d.z; out = d.px;
+    // (those between the eye and the hero are gone first)
+    const mine = (nm: string): boolean => { const w = /^p(\d)/.exec(nm); if (!w) return false; const p = place(+w[1]); return p[0] + p[1] > 0; };
     // (fog: rags out of them where they rise, and all of them in rags as they go)
     for (let k = 0; k < W * H; k++) {
       const x = (k % W) - ax, y = ((k / W) | 0) - ay, nm = d.piece[k] >= 0 ? d.names[d.piece[k]] : '';
-      const thin = Math.max(fade * 3.2, (1 - q.up) * 0.75) * (nm.endsWith('mask') ? 0.5 : 1);
+      const thin = Math.max(fade * (mine(nm) ? 7 : 3.2), (1 - q.up) * 0.75) * (nm.endsWith('mask') ? 0.5 : 1);
       if (thin > 0.02 && hash(x >> 1, y >> 2, 31) * 0.6 + hash(x >> 3, y >> 3, 32) * 0.4 < thin) out.d[k * 4 + 3] = 0;
     }
     if (fade < 0.12) edge(out, ENEMY_RIM);
@@ -72,7 +74,9 @@ export function ringAt(t: number): Px {
   for (let i = 0; i < n; i++) {
     const p = place(i);
     if (t < 0.62) for (let j = 0; j < 9; j++) { const a = hash(i, j, 41) * TAU, age = clamp(t / 0.62 - 0.35 * hash(i, j, 42)), c: V3 = [p[0] + Math.cos(a) * (6 + 16 * age), p[1] + Math.sin(a) * (6 + 16 * age), 3 + 34 * age * hash(i, j, 43)]; if (age > 0.02) puffs.push({ p: c, q: at3(c, [0, 0, 1], -4), r: 4 + 7 * age, age, k: i * 13 + j }); }
-    if (fade > 0) for (let j = 0; j < 14; j++) { const a = hash(i, j, 44) * TAU, sp = 14 + 46 * hash(i, j, 45), c: V3 = [p[0] + Math.cos(a) * sp * fade ** 0.6, p[1] + Math.sin(a) * sp * fade ** 0.6, 10 + 56 * hash(i, j, 46) + 34 * fade]; puffs.push({ p: c, q: at3(c, [Math.cos(a), Math.sin(a), 0.6], -6), r: 6 + 8 * fade ** 0.5, age: 0.15 + 0.85 * fade, k: i * 17 + j }); }
+    // (low and thin before the hero, high behind him)
+    const fore = p[0] + p[1] > 0;
+    if (fade > 0) for (let j = 0; j < (fore ? 6 : 14); j++) { const a = hash(i, j, 44) * TAU, sp = 14 + 46 * hash(i, j, 45), c: V3 = [p[0] + Math.cos(a) * sp * fade ** 0.6, p[1] + Math.sin(a) * sp * fade ** 0.6, fore ? 3 + 12 * hash(i, j, 46) : 10 + 56 * hash(i, j, 46) + 34 * fade]; puffs.push({ p: c, q: at3(c, [Math.cos(a), Math.sin(a), 0.6], -6), r: 6 + 8 * fade ** 0.5, age: 0.15 + 0.85 * fade, k: i * 17 + j }); }
   }
   layFog(out, st, z, puffs);
   return out;

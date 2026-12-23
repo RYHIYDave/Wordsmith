@@ -105,6 +105,17 @@ static func _e(a: float, b: float, t: float) -> float:
 ## THE CAMERA: the clock, the hero, him and the shadows on the floor, wide; in for the bow, her curtsey still in it; close as he lets the mask
 ## go; and, cut to behind the mask, the two of them and its halves.
 static func cam(c, V: Vector2) -> Dictionary:
+	var out := _cam(c, V)
+	# (HE PAINTED ANEW is a quarter taller, and his plume stands over him: the eye a little higher and further off)
+	if PrinceAnew.PRINCE_ANEW:
+		# (and as his fight's own begins, his blade up beside him, a little more)
+		var end: bool = c.t > OVER_US
+		out["zoom"] = float(out["zoom"]) * (0.88 if end else 0.95)
+		out["at"] = Vector2(out["at"]) + Vector2(0, -52 if end else -20)
+	return out
+
+
+static func _cam(c, V: Vector2) -> Dictionary:
 	var t: float = c.t
 	var k := minf(V.x / 1266.0, V.y / 585.0)
 	var him: Vector2 = Iso.to_screen(SPOT.x, SPOT.y)
@@ -212,6 +223,9 @@ class Scene extends Node:
 			own_art.fetch()
 			own_art.collect()
 		var t: float = c.t
+		if PrinceAnew.PRINCE_ANEW:
+			# (his line clear of his hands: he is broader)
+			m.say_beside = 22.0
 		if c.waiting or t < 0.0:
 			_waltz(c)
 			_read_ahead()

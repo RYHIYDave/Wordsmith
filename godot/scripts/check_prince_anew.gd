@@ -13,8 +13,8 @@ const M17 := preload("res://scripts/act3/marks17.gd")
 
 ## [name, act, seconds into it, where the hero stands from him (tiles)]
 const POSES := [
-	["thrust", 0, [0.74, 0.87, 0.95], Vector2(3.4, 0.6)], ["masks", 1, [0.72, 0.87, 1.2], Vector2(4.4, 0.8)], ["dance", 2, [0.7, 0.87, 1.9, 2.4, 2.58], Vector2(2.6, 2.2)],
-	["waltz", 5, [0.45, 0.8, 1.1], Vector2(3.0, 1.0)], ["midnight", 3, [0.8, 0.97, 1.5, 2.4], Vector2(3.0, 1.6)], ["dart", 4, [0.26, 0.42], Vector2(3.0, 1.4)],
+	["thrust", 0, [0.74, 0.87, 0.95], Vector2(3.4, 0.6)], ["masks", 1, [0.72, 0.87, 1.2], Vector2(4.4, 0.8)], ["dance", 2, [0.7, 0.87, 10.3, 11.1, 11.55, 11.74], Vector2(2.6, 2.2)],
+	["waltz", 5, [0.45, 0.8, 1.1], Vector2(3.0, 1.0)], ["dart", 4, [0.26, 0.42], Vector2(3.0, 1.4)], ["midnight", 3, [0.8, 0.97, 1.5, 2.4], Vector2(3.0, 1.6)],
 ]
 
 var M
@@ -134,6 +134,10 @@ func _poses() -> void:
 			await M.get_tree().process_frame
 			since += M.get_process_delta_time()
 			var at: float = boss.h2.act["t"] if boss.h2.act != null else since
+			# (the ring by its own age, ten and so many seconds)
+			for r in M._monsters.perils.list:
+				if str(r.get("a1", "")) == "prince:dance" and float(q[2][i]) > 10.0:
+					at = 10.0 + float(r["t"])
 			if at >= float(q[2][i]):
 				await _snap("%s_%d" % [q[0], i])
 				print("PRINCEANEW %s at %.2f, %d marks, his frame %s" % [q[0], at, M._monsters.perils.list.size(), boss._list])

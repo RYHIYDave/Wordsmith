@@ -271,7 +271,7 @@ export function seenAt(t: number, anew: ((pose: Partial<Bones>, k: number, can: 
   for (const k of Object.keys(KEYS[2][1])) if (!/In$/.test(k)) q[k] = along1(KEYS.map(([a]) => a), KEYS.map(([, p]) => ((p as Record<string, number>)[k] ?? 0)), t);
   const go = cl01((t - LOOK.go) / (LOOK.hit - LOOK.go));
   const K = 5 + 4.5 * go * go;
-  const can = { w: SEEN.w, h: SEEN.h, ax: SEEN.w / 2 - 6 - 20 * go, ay: Math.round(70 * K + SEEN.h / 2 - 12 + (anew ? -34 : 46) * go) };
+  const can = { w: SEEN.w, h: SEEN.h, ax: SEEN.w / 2 - 6 - 20 * go, ay: Math.round(70 * K + SEEN.h / 2 - 12 + (anew ? -34 : 46) * go - (anew ? 26 * sm(LOOK.back - 0.1, LOOK.go - 0.03, t) : 0)) };
   // (`anew`: him as painted anew, a taller body: as great on the picture as ever)
   const him = anew ? anew(q as Partial<Bones>, (K * 66) / 82, can, -52, t) : paintGreat(q as Partial<Bones>, { fling: 0, armed: true }, -52, K, can, t);
   for (let i = 0; i < him.d.length; i += 4) if (him.d[i + 3]) out.d.set(him.d.subarray(i, i + 4), i);

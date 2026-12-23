@@ -11,7 +11,7 @@ static var PRINCE_ANEW := false
 
 ## The top of him as he stands, his plume too, game pixels from the floor: over it go the runes of what he carries (monster.gd _head).
 const TOP := 55.0
-const HIGH := {"dance": 14.0, "midnight": 22.0, "waltz": 14.0, "masks": 14.0, "dart": 8.0, "attack": -2.0}
+const HIGH := {"dart": 8.0}
 ## How long after his fall the hero's word on it waits, seconds: his coat dances one more turn alone, and nobody speaks over it.
 const QUIET := 3.7
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
@@ -86,7 +86,7 @@ static func top(sprite: CanvasItem) -> float:
 
 ## The look-up put on what shows him (monster.gd _show), and taken off it when it shows another figure (today's entrance's).
 static func dress(m, sprite: CanvasItem, art, list: String) -> void:
-	# (his runes ride up out of his blade's way: `top`)
+	# (his runes ride up out of his way as he leaps: `top`)
 	sprite.set_meta("top", lerpf(top(sprite), TOP + float(HIGH.get(list, 0.0)), 0.18))
 	var mine: bool = art != null and (art.name == DRAWN or art.name == ENTRANCE)
 	var has: bool = sprite.material != null and sprite.material.has_meta("clips")

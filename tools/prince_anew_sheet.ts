@@ -1,5 +1,5 @@
 // TODAY'S PRINCE AND THE ONE PAINTED ANEW, standing, eight sides, one dot to a dot; and his outline in one flat colour, standing, walking and in the lunge,
-// the hero beside him (put in by tools/prince_anew_sheets.py):  npx tsx tools/prince_anew_sheet.ts <out dir>     Writes today.png, new.png (cells of 170 by 150, his floor point at (85, 122)) and outline.png.
+// the hero beside him (put in by tools/prince_anew_sheets.py):  npx tsx tools/prince_anew_sheet.ts <out dir>     Writes today.png, new.png (cells of 170 by 172, his floor point at (85, 150)) and outline.png.
 import { writeFileSync } from 'node:fs';
 import { paintPa } from '../src/art/prince_anew';
 import { PA_MOVES, frameOf } from '../src/art/prince_anew_moves';
@@ -15,10 +15,10 @@ const lay = (o: Buffer, W: number, H: number, p: Pic, x: number, y: number, flat
   for (let j = 0; j < p.h; j++) for (let i = 0; i < p.w; i++) { const X = x + i - p.ax, Y = y + j - p.ay, k = (j * p.w + i) * 4; if (!p.d[k + 3] || X < (clip?.[0] ?? 0) || X >= (clip?.[1] ?? W) || Y < 0 || Y >= H) continue; const q = (Y * W + X) * 4; for (let c = 0; c < 3; c++) o[q + c] = flat ? flat[c] : p.d[k + c]; o[q + 3] = 255; }
 };
 const anew = (mv: string, i: number, v: (typeof ROUND)[number]): Pic => { const p = paintPa(frameOf(PA_MOVES[mv], i), EIGHT_VIEW[v], {}, null); return { d: p.px.d, w: p.px.w, h: p.px.h, ax: p.ax, ay: p.ay }; };
-const W = 170, H = 150, out = process.argv[2];
+const W = 170, H = 172, out = process.argv[2];
 for (const [name, one] of [['new', (v: (typeof ROUND)[number]) => anew('idle', 2, v)], ['today', (v: (typeof ROUND)[number]) => { const p = paintMobOn(PRINCE, 'stand', 0, stage(EIGHT_VIEW[v], PC_CANVAS.ax, PC_CANVAS.ay, PC_CANVAS)); return { d: p.px.d, w: PC_CANVAS.w, h: PC_CANVAS.h, ax: PC_CANVAS.ax, ay: PC_CANVAS.ay }; }]] as const) {
   const o = Buffer.alloc(W * 8 * H * 4);
-  ROUND.forEach((v, n) => lay(o, W * 8, H, one(v), n * W + 85, 128, undefined, [n * W, n * W + W]));
+  ROUND.forEach((v, n) => lay(o, W * 8, H, one(v), n * W + 85, 150, undefined, [n * W, n * W + W]));
   writeFileSync(`${out}/${name}.png`, encodePng(W * 8, H, o));
 }
 {
