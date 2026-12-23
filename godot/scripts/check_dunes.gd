@@ -236,7 +236,10 @@ func _go(film: bool) -> void:
 	var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead)
 	var all := L.size()
 	var long: float = D.land["way_long"] - (12.5 if film else 1.0)
-	var s := 1.0
+	# (`--from=120`: so many tiles along the way he begins)
+	var s := maxf(1.0, float(M._arg("from")))
+	if s > 1.0:
+		await _at(_way(s), 0.2)
 	var t := 0.0
 	var worst := 0
 	var drawn_most := 0
