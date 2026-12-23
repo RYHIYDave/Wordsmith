@@ -764,8 +764,8 @@ func _calling(dt: float) -> void:
 			if absf(angle_difference(strings[i]["a"], o.angle())) < absf(angle_difference(strings[first]["a"], o.angle())):
 				first = i
 		var on := 1 if angle_difference(strings[first]["a"], o.angle()) > 0.0 else -1
-		# (its fire blown over to where the hero stands, as far as SWING: between two strings is no place to rest)
-		_light(first, clampf(angle_difference(strings[first]["a"], o.angle()), -SWING, SWING))
+		# (every other time its fire is blown over to where the hero stands, as far as SWING: between two strings is no place to rest)
+		_light(first, clampf(angle_difference(strings[first]["a"], o.angle()), -SWING, SWING) if _volleys_left % 2 == 0 else 0.0)
 		if n > 1:
 			_light(posmod(first + (on if _volleys_left % 2 else on * maxi(1, n / 2)), n))
 	if _volleys_left <= 0 and volleys.is_empty() and _volley_in < 0.3:

@@ -56,6 +56,7 @@ func run(m, h, d: String) -> void:
 		await main._wait(6.0)
 		var n0: int = P.stands.get_child_count()
 		main._monsters.take_off(P.m)
+		main._doors._met = false
 		main._monsters.remake(main._monsters.boss_recs.filter(func(r): return r["m"]["kind"] == "djinn")[0])
 		await main._wait(0.6)
 		print("DJINN again: his body gone %s, asleep %s, whole life %s, %d jars whole, %d things fewer in the square, the light off %s" % [P.D == null, P.m.state == "sleep", P.m.life == P.m.max_life, P.jars.filter(func(j): return int(j["prop"]["state"]) == 0).size(),
@@ -259,6 +260,17 @@ func draws() -> void:
 	F.shrink = 0.83
 	await main._wait(5.0)
 	await tell.call("under 30%")
+	# (the most of all: two strings coming down in the ring of fire, eight stalls burning)
+	F.m.life = F.m.max_life * 0.2
+	F.hurt(1.0)
+	F.called = 3
+	var most := 0
+	var secs := 0.0
+	while secs < 14.0:
+		await RenderingServer.frame_post_draw
+		secs += main.get_process_delta_time()
+		most = maxi(most, int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)))
+	print("DJINN draws %4d the most in 14 s under 20%%, the call of the lanterns among them (%d calls)" % [most, F.tally.get("call", 0)])
 	var parts := {"fires": func(on): for b in D.doors + D.burning + F.gates + F.ring: b.visible = on; b.front.visible = on,
 		"jars": func(on): for j in P.jars: j["n"].visible = on,
 		"him": func(on): D.visible = on,
