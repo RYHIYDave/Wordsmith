@@ -120,7 +120,7 @@ export function swordOf(f: Pick<KaFrame, 's' | 'x'>): { hand: V3; guard: V3; tip
 export const crownOn = (h: { c: V3; r: Rot }): { c: V3; up: V3; fwd: V3 } => ({ c: at3(h.c, h.r[2], 7.6, h.r[0], -2.4), up: norm(at3(h.r[2], h.r[0], -0.3)), fwd: h.r[0] });
 
 /** A gauntlet's (or a claw's) fingers closed round a shaft: at `g` along `ax`, the hand come to it from `from`. */
-function grip(b: Solid7, name: string, m: number, g: V3, ax: V3, from: V3, r: number, big: number): void {
+export function grip(b: Solid7, name: string, m: number, g: V3, ax: V3, from: V3, r: number, big: number): void {
   const o = sq(from, ax), t = cross(ax, o);
   const P = (deg: number, k: number, h: number): V3 => at3(g, o, Math.cos(deg * D) * k, t, Math.sin(deg * D) * k, ax, h);
   const pal = (deg: number, wd: number): V3[] => [P(deg, r + 0.1, -wd), P(deg, r + 0.1, wd), P(deg, r + 2.2 * big, wd * 0.9), P(deg, r + 2.2 * big, -wd * 0.9)];
@@ -134,7 +134,7 @@ function grip(b: Solid7, name: string, m: number, g: V3, ax: V3, from: V3, r: nu
   b.loft(`${name}th`, m, along(th.map((p, j) => ({ p, x: 1.4 - j * 0.25, y: 1.4 - j * 0.25 })), ax, 4, 45), { cap: [true, true] });
 }
 /** An open hand: from the wrist `w` along `d`, its back toward `n`; its fingers curled by `curl`. `long`, `thin`: the Hush's. */
-function openHand(b: Solid7, name: string, m: number, w: V3, d: V3, n: V3, side: number, curl: number, big = 1, long = 1, thin = 1): void {
+export function openHand(b: Solid7, name: string, m: number, w: V3, d: V3, n: V3, side: number, curl: number, big = 1, long = 1, thin = 1): void {
   const a = norm(cross(n, d)), K = big;
   const pal = (h: number, wd: number, th: number): V3[] => [[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([u, v]) => at3(w, d, h * K, a, u * wd * K, n, v * th * K));
   b.loft(`${name}palm`, m, [pal(-0.6, 1.4 * thin, 1.0), pal(2.4, 2.5 * thin, 1.2), pal(4.8, 2.7 * thin, 0.9)], { cap: [true, true] });

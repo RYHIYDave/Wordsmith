@@ -93,6 +93,8 @@ export class Solid7 {
   readonly glows: Glow[] = [];
   /** THE FLESHMANCER ADDED: the glow is fire, not the friend's cyan: these seven tones by a plane's own, and it lights a plane two tones up near, one further off. */
   fire: readonly RGB[] | null = null;
+  /** THE STOKER ADDED: a lamp of his own: the colour of a dot at `p`, facing `n`, of stuff `m` in tone `t`, as it lights it; null: it does not. */
+  lamp: ((p: V3, n: V3, m: number, t: number) => RGB | null) | null = null;
   readonly skins: SkinDot[] = [];
   /** Solids only the light sees. */
   readonly ghosts: (readonly [V3, V3, V3])[] = [];
@@ -317,6 +319,7 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
   // ---- its tone: the dark of a fold, the edge of what stands before it, the light on its own edge ----
   const colour = new Uint32Array(N);
   const step = new Uint8Array(N), line = new Uint8Array(N);
+  const lamped = new Map<number, RGB>();
   // (to the canvas's own edge: a thrown axe or a sweep may be cut by it)
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = y * W + x;
@@ -373,6 +376,7 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     }
     tone[k] = t;
     who[k] = m;
+    if (b.lamp && tr) { const c = b.lamp(at3(tr, U[q], V[q]), facing(tr), m, t); if (c) lamped.set(k, c); }
     // (the glow of what he carries on the planes that face it)
     if ((s.takes ?? 1) > 0 && b.glows.length) {
       const P = tr ? at3(tr, U[q], V[q]) : (sk as SkinDot).p, n = tr ? facing(tr) : (sk as SkinDot).n;
@@ -455,10 +459,13 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     who[k] = d.m;
     tone[k] = d.tone;
     step[k] = 0;
+    lamped.delete(k);
   }
   for (let k = 0; k < N; k++) {
     if (stuff[k] < 0) continue;
     if (stuff[k] >= 1000) { colour[k] = other[k]; continue; }
+    const lc = lamped.get(k);
+    if (lc) { colour[k] = ((Math.round(lc[0]) << 16) | (Math.round(lc[1]) << 8) | Math.round(lc[2])) >>> 0; continue; }
     const up = b.fire ? Math.min(6, tone[k] + step[k]) : tone[k];
     const c = b.stuffs[who[k]].ramp[up];
     const f = b.fire ? (step[k] === 2 ? 0.62 : step[k] === 1 ? 0.36 : 0) : step[k] === 2 ? 0.78 : step[k] === 1 ? 0.5 : 0;
