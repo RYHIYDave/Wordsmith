@@ -773,7 +773,7 @@ static var BOSS_RETRY := true
 ## (each put here only once its check has it right, every row: check_boss_retry.gd; not: floor 9's side bosses (an ordinary fall), the
 ## Warped Wordsmith (the bottom of the shaft is an endless level: a death there is the hero's end, as before))
 const RETRY_KINDS := ["warden", "headsman", "amalgam", "chained", "fleshmancer", "unfinished", "queen", "cantor", "stag", "crier",
-	"eye", "ratking", "scraper", "quill", "physician", "censor", "princess", "prince", "gqueen", "gking", "moth", "saltworm", "sandking", "flood"]
+	"eye", "ratking", "scraper", "quill", "physician", "censor", "princess", "prince", "gqueen", "gking", "moth", "saltworm", "sandking", "flood", "djinn"]
 ## (for the check only: kinds tried before they are put among RETRY_KINDS: check_boss_retry.gd)
 static var RETRY_TRY: Array = []
 ## (for the check only: what the search for where he wakes found, printed)
@@ -1533,6 +1533,9 @@ func _ready() -> void:
 	# (BOSS INTROS ON A RETRY, off at his word: `--bossintrosretry=1` plays a boss's entrance whole on the game's own retry: boss_cine.gd)
 	if _arg("bossintrosretry") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS_ON_RETRY = _arg("bossintrosretry") == "1"
+	# (THE FIRE DJINN'S ENTRANCE, off till his yes: `--djinnintro=1`: boss_cines/djinn.gd)
+	if _arg("djinnintro") != "":
+		load("res://scripts/boss_cines/djinn.gd").DJINN_INTRO = _arg("djinnintro") == "1"
 	# (THE CRIER'S ENTRANCE, off till his yes: `--crierintro=1`: boss_cines/crier.gd)
 	if _arg("crierintro") != "":
 		load("res://scripts/boss_cines/crier.gd").CRIER_INTRO = _arg("crierintro") == "1"

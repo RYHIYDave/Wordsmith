@@ -40,6 +40,9 @@ func _draw() -> void:
 	var tex := MageLook.blot()
 	if monsters != null:
 		for m in monsters.list:
+			# (one with a body and a light of its own, no shadow and no ring laid under it: the Fire Djinn)
+			if is_instance_valid(m) and m.has_meta("no_shadow"):
+				continue
 			if not is_instance_valid(m) or m.dead or not m.seen or not m.is_visible_in_tree():
 				continue
 			if m._sprite == null or not m._sprite.visible:

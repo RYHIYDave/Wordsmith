@@ -168,6 +168,12 @@ func _process(dt: float) -> void:
 
 ## THE BREAD OVENS: three to each pack of lizards that lies in wait, off the way through the town, where a body may still pass.
 func lay_ovens(D) -> void:
+	# (none in the square where the djinn is fought: djinn_place.gd)
+	var square := Rect2()
+	if load("res://scripts/djinn.gd").DJINN:
+		for r in mgr.map.rooms:
+			if r.get("kind", "") == "boss":
+				square = Rect2(r["x"], r["y"], r["w"], r["h"]).grow(1.0)
 	for id in D._packs:
 		var P: Dictionary = D._packs[id]
 		if P["how"] != "under":
@@ -180,7 +186,7 @@ func lay_ovens(D) -> void:
 			var p: Vector2 = P["at"] + Vector2.from_angle(k * 2.39996) * 0.34 * sqrt(float(k)) * 1.35
 			if at.size() >= 3:
 				break
-			if mgr.map.fits(p.x, p.y, 0.85) and _off_way(D, p) > 1.9 and at.all(func(q): return q.distance_to(p) > 3.9) and mgr.list.all(func(m): return m.pack_id == id or m.world.distance_to(p) > 1.5) and _leaves_room(p):
+			if mgr.map.fits(p.x, p.y, 0.85) and _off_way(D, p) > 1.9 and not square.has_point(p) and at.all(func(q): return q.distance_to(p) > 3.9) and mgr.list.all(func(m): return m.pack_id == id or m.world.distance_to(p) > 1.5) and _leaves_room(p):
 				at.append(p)
 				for q in _stands_on(p):
 					mgr.map.walk[q.y * mgr.map.w + q.x] = 0

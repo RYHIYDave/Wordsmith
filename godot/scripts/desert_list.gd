@@ -3,7 +3,7 @@ extends "res://scripts/boss_list.gd"
 
 const Desert := preload("res://scripts/desert.gd")
 ## (what stands under a place's name: who waits at its end, so far)
-const BOSS_NAMES := {"sandking": "THE BURIED CROWN", "flood": "THE DROWNED DROVER", "pharaoh": "THE PHARAOH", "saltworm": "THE WORM"}
+const BOSS_NAMES := {"sandking": "THE BURIED CROWN", "flood": "THE DROWNED DROVER", "djinn": "THE FIRE DJINN", "pharaoh": "THE PHARAOH", "saltworm": "THE WORM"}
 
 
 func _init() -> void:
