@@ -123,3 +123,11 @@ static func words(S: Dictionary) -> void:
 	for id in SKILL:
 		for k in SKILL[id]:
 			S[id][k] = SKILL[id][k]
+
+
+## A check written for her bombs and her walking Golem sets this off for itself, and says so.
+static func off_for(check: String) -> void:
+	if TINK_TURRETS:
+		TINK_TURRETS = false
+		load("res://scripts/talents.gd").D = {}
+		print("%s: the Tinkerer's bombs wanted: TINK_TURRETS set off for this check" % check)

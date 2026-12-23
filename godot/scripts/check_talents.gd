@@ -39,6 +39,7 @@ func _run(secs: float) -> void:
 
 
 func run(main, hero, d: String) -> void:
+	preload("res://scripts/heroes/tinkerer_turrets.gd").off_for("check_talents")
 	M = main
 	h = hero
 	# (this check reads his tree as a new Warrior has it: the greatsword alone, his Whirl his own)

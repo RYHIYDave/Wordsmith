@@ -185,7 +185,8 @@ func _plays() -> void:
 			M.set_class(c, true)
 		h.first_levels = fl == 1
 		_fill(c, M.loot.level)
-		await M.go_to("floor%d" % fl, "down" if fl > 1 else "start")
+		if M.place != "floor%d" % fl:
+			await M.go_to("floor%d" % fl, "down" if fl > 1 else "stairs")
 		await M._wait(2.0)
 		if fl == int((str(M._arg("floors")) if M._arg("floors") != "" else "1,8,15").split(",")[-1]):
 			_cards(c)
