@@ -3,6 +3,7 @@
 Measured 23 Dec 2026 with `tools/app_weight.py` (after an import): every file the export takes, at the size it has in the app, zipped as
 the stores send it. **Today 1,076 MB** (MB = a million bytes; the earlier 1,064 is this without tonight's update; Godot itself is some 30 to
 60 more). **With the packed figures 922 MB: 154 less**, the same pictures to the last dot. The exported pack itself: 1,278 MB before, 1,123 after.
+With the places squeezed harder as well (point 1 below) the pack is 1,099 MB, and the download about 896 (reckoned: 922 less 26).
 
 ## The twenty largest
 
