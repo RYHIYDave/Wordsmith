@@ -32,7 +32,7 @@ const BIDS := 0.8
 ## What each does, a share of his own blow (his profile's `hit` on top: boss_fear.gd).
 const DMG := {"arm": 0.72, "burst": 0.7, "rib": 0.76, "slap": 0.82, "ring": 0.5, "clench": 0.78, "hand": 0.45, "swims": 0.72, "beat": 0.64, "bite": 0.86}
 ## How much of a blow reaches him, by what he is at.
-const THROUGH := {"arm": 0.2, "lies": 0.36, "onback": 0.85, "reel": 0.75, "act2": 0.15, "falls": 0.55, "act3": 0.28, "stuck": 0.5, "doubled": 0.55, "heart": 0.42}
+const THROUGH := {"arm": 0.25, "lies": 0.42, "onback": 0.98, "reel": 0.86, "act2": 0.2, "falls": 0.64, "act3": 0.36, "stuck": 0.58, "doubled": 0.64, "heart": 0.48}
 
 var phase := 0
 var fx = null
@@ -139,7 +139,7 @@ func takes(m, dmg: float, _skill: int, over_time: bool) -> float:
 			return dmg * THROUGH["lies"]
 		if not over_time and fat > 0.4:
 			fat = maxf(0.36, fat - 0.02)
-		return dmg * lerpf(0.34, THROUGH["arm"], clampf((fat - 0.36) / 0.5, 0.0, 1.0))
+		return dmg * lerpf(0.42, THROUGH["arm"], clampf((fat - 0.36) / 0.5, 0.0, 1.0))
 	if phase == 2:
 		if id == "falls":
 			return dmg * THROUGH["falls"]
@@ -1053,6 +1053,8 @@ func _gives(m, A: Dictionary, t0: float, t1: float, hero) -> void:
 
 # --- ACT 3: THE HALL IS HIS BODY ---------------------------------------------------------------------------------------------------------------------------
 
+const LURKS := 2.4
+var lurk := 0.0
 func _goes_under(m, wait: float) -> void:
 	act = null
 	under = true
@@ -1088,8 +1090,14 @@ func _below(m, dt: float, hero) -> void:
 		great[big] = GREAT
 		q = fx.on_cord(hero.world, hero.world, 3.6)
 	else:
-		row += 1
 		q = fx.on_cord(hero.world)
+		# (the hero on bare stone: he lies in wait at the nearest cord, his lump stirring there, and only after a while tries it all the same)
+		if float(q["d"]) > 2.05 and float(q["d"]) < INF and lurk < LURKS:
+			lurk += dt
+			fx.lump = Vector2(q["path"], float(q["k"]) + 0.03 * sin(_clock * 6.0))
+			return
+		lurk = 0.0
+		row += 1
 	if q.get("d", INF) == INF:
 		q = {"path": 0, "k": 0.4, "at": hall + Vector2(1, 0), "d": 3.0}
 	swim = {"path": q["path"], "k": q["k"], "k0": float(q["k"]) + (0.42 if float(q["k"]) < 0.5 else -0.42), "at": q["at"], "t": 0.0, "long": 0.95 if big == "" else 0.6, "what": big}
@@ -1186,6 +1194,7 @@ func _hall(m, dt: float, hero) -> void:
 			heart = null
 		if t > BITE_HOLDS + 0.9:
 			bite = {}
+			bitten = -1
 	if act == null or act["id"] != "gives":
 		var h: Vector2 = hall.lerp(_heart_down(), low) if not bite.is_empty() else hall
 		heart_at = Vector3(h.x, h.y, lerpf(HEART_UP, 4.0, low) + 3.0 * sin(_clock * 1.7) * (1.0 - low))
