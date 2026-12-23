@@ -3639,12 +3639,22 @@ func _town_moves(side: int, list: int) -> BakedHero:
 	return art
 
 
+var _tails_own := {}
+var _tails_for = null
+
+
 ## What is drawn with the frame shown (render.ts: drawAura, then the tails behind, the picture, the tails in front): the pool of
 ## light behind him, only while he is whole (`st.alpha === 1`); his tails moved on and painted, hung the way his side faces
 ## (warrior_up_art.ts wuTailsFacing: the three sides that face screen-left, -1), his feet where he stands on the screen.
 func _with(f: Dictionary, side: int) -> void:
 	if tails == null:
 		return
+	# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: his scarf's ends in the paint his pictures ask for; their own again with any others)
+	if art != _tails_for:
+		_tails_for = art
+		if _tails_own.is_empty():
+			_tails_own = tails.defs
+		tails.wear(art.tail_looks if not art.tail_looks.is_empty() else _tails_own)
 	_shown = f
 	_coming = 1.0 - _arrive_t / _arrive_for if _arrive_t >= 0.0 else 0.0
 	_sprite.visible = _coming <= 0.0

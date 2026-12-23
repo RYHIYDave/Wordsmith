@@ -44,6 +44,11 @@ export interface TailDef {
   glow?: { color: string; r: number; a: number; at?: number };
   /** The last pixels of the free end in another colour (a fringe), or none. */
   tip?: string;
+  /**
+   * CLOTH PAINTED ANEW (the heroes painted anew, art/anew_solid.ts): five tones, dark to light, in place of the three and of the dark seam round it:
+   * its upper edge lit, its under side dark, two folds running slantwise down it, dark where it comes out from under the knot.
+   */
+  cloth?: readonly [string, string, string, string, string];
 }
 
 /** Where a tail is fixed on a frame. */
@@ -108,6 +113,8 @@ export class Tails {
   private cg: CanvasRenderingContext2D | null = null;
   private buf: ImageData | null = null;
   private mask = new Uint8Array(PW * PH);
+  /** (how far down its tail each pixel of cloth painted anew is, 0 to 255) */
+  private along = new Uint8Array(PW * PH);
 
   constructor(private defs: Readonly<Record<string, TailDef>>) {}
 
@@ -314,6 +321,8 @@ export class Tails {
    */
   paint(out: Uint8ClampedArray, over: boolean): { x0: number; y0: number; x1: number; y1: number } | null {
     const mask = this.mask;
+    const along = this.along;
+    const cloths: ([number, number, number][] | null)[] = [];
     let x0 = PW;
     let y0 = PH;
     let x1 = -1;
@@ -328,6 +337,7 @@ export class Tails {
       const d = c.def;
       tones.push(rgb(d.dark), rgb(d.mid), rgb(d.light));
       tips.push(d.tip ? rgb(d.tip) : null);
+      cloths.push(d.cloth ? d.cloth.map(rgb) : null);
       // discs strung along the chain, half a picture pixel apart
       for (let i = 0; i < d.n; i++) {
         const ax = (c.p[i * 2] - this.ox) * 2 + HW;
@@ -350,6 +360,7 @@ export class Tails {
               if (ex * ex + ey * ey > r * r) continue;
               // (the last stretch of a fringed tail is marked apart: 100 + its number)
               mask[py * PW + px] = d.tip && t > 0.9 ? 100 + k : k;
+              if (d.cloth) along[py * PW + px] = Math.floor(t * 255);
               if (px < x0) x0 = px;
               if (px > x1) x1 = px;
               if (py < y0) y0 = py;
@@ -371,8 +382,9 @@ export class Tails {
         const o = i * 4;
         const m = mask[i];
         if (m === 0) {
-          // the seam: an empty pixel beside a filled one
-          if (has(i - 1) || has(i + 1) || has(i - PW) || has(i + PW)) {
+          // the seam: an empty pixel beside a filled one (none round cloth painted anew)
+          const by = mask[i - 1] || mask[i + 1] || mask[i - PW] || mask[i + PW];
+          if (by && !cloths[(by > 100 ? by - 100 : by) - 1]) {
             out[o] = INK[0];
             out[o + 1] = INK[1];
             out[o + 2] = INK[2];
@@ -394,6 +406,18 @@ export class Tails {
         // the lit side and on the shaded side decide the tone (two pixels of each, when it is thick enough)
         const a = !has(i - PW - 1) || (!has(i - 1) && !has(i - PW)) ? 1 : !has(i - 2 * PW - 2) || (!has(i - PW - 2) && !has(i - 2 * PW - 1)) ? 2 : 3;
         const b = !has(i + PW + 1) || (!has(i + 1) && !has(i + PW)) ? 1 : !has(i + 2 * PW + 2) || (!has(i + PW + 2) && !has(i + 2 * PW + 1)) ? 2 : 3;
+        const cloth = cloths[id - 1];
+        if (cloth) {
+          const t = along[i] / 255;
+          const way = (t * 2.6 + (a - b) * 0.09 + 0.1) % 1;
+          const q = (a <= 1 ? 4 : b <= 1 ? 0 : a === 2 && b > 2 ? 3 : b === 2 ? 1 : 2) - (way < 0.3 ? 1 : 0) - (t < 0.1 ? 1 : 0);
+          const e = cloth[Math.max(0, q)];
+          out[o] = e[0];
+          out[o + 1] = e[1];
+          out[o + 2] = e[2];
+          out[o + 3] = 255;
+          continue;
+        }
         const tone = b <= 1 && a > 1 ? 0 : a <= 1 ? 2 : b <= 2 && a > 2 ? 0 : a <= 2 && b > 2 ? 2 : 1;
         const c = tones[(id - 1) * 3 + tone];
         out[o] = c[0];

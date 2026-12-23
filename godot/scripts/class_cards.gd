@@ -119,6 +119,8 @@ func _ready() -> void:
 	for c in K["order"]:
 		_art[c] = BakedHero.new("res://assets/heroes", "demon-card" if c == "demon" else "cards", "card", c)
 		_fig[c] = _new_fig()
+		# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: his scarf in the paint his pictures ask for)
+		_fig[c]["tails"].wear(_art[c].tail_looks)
 		var clip := Control.new()
 		clip.clip_contents = true
 		clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
