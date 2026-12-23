@@ -122,7 +122,9 @@ a thing's own `v`; `heights`, `film` and a mover's `again` (tools/solid_places.t
   kit lays the window's picture on the floor. `setWall(i, j, h, tall)`: a wall tile as high as you like. (From floor 15, on the joined tool.)
 - **Light from behind, toward the eye** (`setLight(1.02, 0.76, ...)`; `FALL` in Godot the same numbers): every window lies whole on the floor before its wall. No wall face is lit then:
   what stands needs a light top edge (`edge`) and a paler stuff than the wall behind it. A cold `lamp` with no flame before each window keeps the wall round it soft.
-- **A big window needs big panes** (`comes`: they grow with it): small ones turn its patch into a brick wall.
+- **Everything built keeps today's size against the hero** (docs/audit/2026-12-23/scale/THE_SCALE.md): panes 0.29 wide, two or three narrow windows side by side for one wide one. The LIGHT
+  they throw may have wider bars than the panes (`comes(..., pane)`): bars as fine as the panes turn its patch into a brick wall.
+- **`mirrorFrom`** (Skin): polished stone gives back only what is at least so bright; else the thin edges of things lie on the floor as loose lines.
 - **Snow, its shadows, light that goes out: all in the ground's shader**, by the place of a dot on the floor; no draw call, nothing baked twice. The rows of `rows` in the head say which dots are panes.
 - **In a fragment shader COLOR already holds the picture's colour:** multiply by it and a sheet of numbers goes black. Give a tint as a uniform.
 - **A figure in a mirror** is one sprite cut to the glass by its own shader (IN_GLASS). As the eye stands, one who is `d` from the glass is seen `d` further along the wall and 32 dots higher for each tile.
