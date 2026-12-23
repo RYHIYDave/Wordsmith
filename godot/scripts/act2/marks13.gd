@@ -14,6 +14,7 @@ const GP := preload("res://scripts/act2/gp.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const FH := preload("res://scripts/act2/fieldhand.gd")
 const CT := preload("res://scripts/act2/carter.gd")
+const CitySmall := preload("res://scripts/city_small.gd")
 
 const FLAME: Array[Color] = [Color("#7a1058"), Color("#c0206a"), Color("#ff4f8a"), Color("#ffb070"), Color("#fff0a0")]
 const DUST: Array[Color] = [Color("#8a8472"), Color("#aaa48e"), Color("#c6bfa8")]
@@ -79,6 +80,9 @@ static func stands(P, p: Dictionary) -> void:
 			s.visible = false
 		return
 	var w := A1.beside(src.world, src.face, src.h2.act["hand"], q.x, q.y)
+	if not src.city.is_empty():
+		CitySmall.sickle_flies(P, p, w, q.z, t)
+		return
 	P._film_one(p, "fx_stand", P._still(name, "stand", i), w, w.x + w.y, _flip(src.face))
 
 
