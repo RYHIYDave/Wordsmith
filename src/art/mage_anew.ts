@@ -63,7 +63,7 @@ const MATS: Record<number, Stuff> = {
   // felt: soft, dull, the light sinks in; its lit side goes to a warm lilac
   [M.Felt]: { r: st7('#1d1240', '#301a62', '#4b2894', '#6d3cc0', '#9462ea', '#b88ef6', '#e2c4fa'), gain: 1.0, lift: 0.0, takes: 0.8 },
   // the robe's wool, a little deeper and bluer than the hat
-  [M.Robe]: { r: st7('#170f38', '#28185a', '#3f2488', '#5c35b2', '#8354e0', '#a97cee', '#d4acf4'), gain: 1.05, lift: 0.1, takes: 0.5 },
+  [M.Robe]: { r: st7('#170f38', '#28185a', '#3f2488', '#5c35b2', '#8354e0', '#a97cee', '#d4acf4'), gain: 1.05, lift: 0.07, takes: 0.5 },
   [M.Lining]: { r: st7('#120c2c', '#1b1140', '#281858', '#382270', '#4a2e88', '#5c3c9c', '#7450b0'), gain: 0.8, lift: -0.08, takes: 0.7 },
   [M.Teal]: { r: st7('#0e1838', '#113354', '#145670', '#187c8c', '#2fa2a4', '#62c4ba', '#a4dfcc'), gain: 1.0, lift: 0.01, takes: 0.45 },
   [M.TealIn]: { r: st7('#0c1230', '#0f2040', '#113250', '#144662', '#185c74', '#227486', '#368c98'), gain: 0.7, lift: -0.08, takes: 0.6 },
@@ -81,11 +81,16 @@ const MATS: Record<number, Stuff> = {
   [M.Glow]: { r: st7('#0f6c90', '#1490ac', '#1cb4cc', '#30d6e6', '#74f0f2', '#b8fff8', '#eafffc'), gain: 0.8, lift: 0.14, takes: 0.4, w: 1.7, burns: true },
   [M.Patch]: { r: st7('#1a1444', '#2a2266', '#40368a', '#5c50ac', '#8074c6', '#aaa0da', '#d6ccec'), gain: 1.0, lift: 0.02, takes: 0.8, w: 1.2 },
 };
+const OUTER = '#120f2c';
+/** (what is only light, the streak and the sparks, has no line) */
+const lined = (m: number): boolean => m >= 0 && m < 1000;
 const CY_NEAR: RGB = hex('#5ceaf0');
 const CY_FAR: RGB = hex('#1fa8c8');
 
 /** The light, as the eye sees it: x to the right, y down, z toward the eye. */
 const L: V3 = norm([-0.6, -0.62, 0.44]);
+/** The cold light the floor throws back at her dark side, from low on the right: its planes stay apart from one another. */
+const BOUNCE: V3 = norm([0.78, 0.25, 0.5]);
 /** A length square to the eye is this many dots (art/skin.ts SEEN). */
 const S = 2 / Math.sqrt(3);
 /** How many times the picture's grain she is drawn at before she is settled. */
@@ -272,7 +277,7 @@ function settle(o: Solid, W: number, H: number, lamp: Lamp | null, out: number):
   const partOf = new Int32Array(W * H).fill(-1);
   const tone = new Int8Array(W * H);
   const cyan = new Float32Array(W * H);
-  const keys: number[] = [], sumW: number[] = [], sumK: number[] = [], sumC: number[] = [], sumG: number[] = [], cnt: number[] = [], zs: number[] = [];
+  const keys: number[] = [], sumW: number[] = [], sumK: number[][] = [], sumC: number[] = [], sumG: number[] = [], cnt: number[] = [], zs: number[] = [];
   for (let Y = 0; Y < bh; Y++) for (let X = 0; X < bw; X++) {
     keys.length = sumW.length = sumK.length = sumC.length = sumG.length = cnt.length = zs.length = 0;
     let all = 0;
@@ -284,7 +289,7 @@ function settle(o: Solid, W: number, H: number, lamp: Lamp | null, out: number):
       let g = keys.indexOf(key);
       if (g < 0) {
         g = keys.length;
-        keys.push(key); sumW.push(0); sumK.push(0); sumC.push(0); sumG.push(0); cnt.push(0); zs.push(0);
+        keys.push(key); sumW.push(0); sumK.push([]); sumC.push(0); sumG.push(0); cnt.push(0); zs.push(0);
       }
       const N: V3 = norm([t.na[0] * u + t.nb[0] * v + t.nc[0] * r, t.na[1] * u + t.nb[1] * v + t.nc[1] * r, t.na[2] * u + t.nb[2] * v + t.nc[2] * r]);
       const P: V3 = [((X * SS + i + 0.5) / SS + x0 - o.ax) / S, ((Y * SS + j + 0.5) / SS + y0 - o.ay) / S, B.z[q]];
@@ -297,7 +302,7 @@ function settle(o: Solid, W: number, H: number, lamp: Lamp | null, out: number):
       const diff = Math.max(0, nl) * (sun ? 1 : 0.2);
       // (the sky's own light from above, and a breath of violet from the floor)
       const up = -0.866 * N[1] + 0.5 * N[2];
-      let k = 0.17 + 0.72 * diff + 0.13 * (0.5 + 0.5 * up) + (nl < 0 ? 0.1 * nl : 0);
+      let k = 0.17 + 0.72 * diff + 0.13 * (0.5 + 0.5 * up) + (nl < 0 ? 0.06 * nl : 0) + (sun && nl > 0 ? 0 : 0.17 * Math.max(0, dot(N, BOUNCE)));
       k = 0.42 + (k - 0.42) * s.gain + s.lift + o.k[t.a] * u + o.k[t.b] * v + o.k[t.c] * r;
       if (s.glint !== undefined && sun && dot(N, half) > s.glint) sumG[g]++;
       if (lamp && s.takes > 0) {
@@ -305,11 +310,11 @@ function settle(o: Solid, W: number, H: number, lamp: Lamp | null, out: number):
         sumC[g] += (Math.max(0, dot(N, to) / d) * lamp.s * s.takes) / (1 + (d / 11) ** 2);
       }
       const wt = s.w ?? 1;
-      sumW[g] += wt; sumK[g] += k; cnt[g]++; zs[g] += B.z[q];
+      sumW[g] += wt; sumK[g].push(k); cnt[g]++; zs[g] += B.z[q];
       all += wt;
     }
-    // (a dot she fills a quarter of is hers: she has no ring of ink to stand in for her edge)
-    if (all < 4) continue;
+    // (a dot she fills nearly half of is hers)
+    if (all < 7) continue;
     let g = 0;
     for (let i = 1; i < keys.length; i++) if (sumW[i] > sumW[g]) g = i;
     const q = (Y + y0) * W + X + x0, c = cnt[g], m = keys[g] % 64;
@@ -318,7 +323,8 @@ function settle(o: Solid, W: number, H: number, lamp: Lamp | null, out: number):
     tone[q] = sumG[g] / c > 0.5 ? 9 : 0;
     // (kept for the creases, below)
     px.d[q * 4] = 0;
-    K[q] = sumK[g] / c;
+    // (the middle one of the places that are hers, art/anew_solid.ts: a plane stays one clean tone, an edge one clean line)
+    K[q] = sumK[g].sort((a, b) => a - b)[c >> 1];
   }
   // THE DARK OF EVERY FOLD: how much of her stands before a dot, close by; then her seven tones, hard steps
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
@@ -414,7 +420,7 @@ function folds(x: number, at: readonly number[], round: number): number {
 
 const HEAD_K = 1.22, HEAD_UP = 0.6, BRIM_TIP = 18;
 const PLEATS = [6, 47, 90, 131, 175, 217, 259, 312];
-const CAPE_FOLDS = [34, 74, 112, 150, 187, 226, 262, 300, 326];
+const CAPE_FOLDS = [34, 78, 122, 160, 200, 238, 282, 326];
 /** Her cape's torn hem: how far each stretch of it hangs lower than the cloth it is cut from. */
 const RAGS = [0.4, 2.2, 0.7, 1.5, 3.1, 0.6, 1.0, 2.8, 1.2, 0.2, 2.4, 3.3, 0.9, 1.7, 0.3, 2.9, 1.1, 2.1, 0.5, 3.2, 1.4, 0.7, 2.6, 0.9, 1.9, 0.3, 2.7, 1.2, 0.5, 2.0, 0.8, 1.4, 0.3];
 
@@ -449,23 +455,23 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     // the shaft: (how far down the shin, how far before and behind it, how wide, lighter or darker)
     const shaft: [number, number, number, number, number][] = [
       [0.1, lK + 0.45, -lK - 0.55, lK + 0.55, 0],
-      [0.3, lK + 0.2, -lK - 0.95, lK + 0.5, 0.02],
-      [0.52, lA + 0.75, -lA - 1.0, lA + 0.7, 0],
-      [0.68, lA + 0.35, -lA - 0.5, lA + 0.3, -0.12],
-      [0.77, lA + 0.75, -lA - 0.65, lA + 0.6, 0.07],
-      [0.88, lA + 0.35, -lA - 0.35, lA + 0.3, -0.16],
-      [1.0, lA + 0.6, -lA - 0.5, lA + 0.45, 0.02],
+      [0.36, lK + 0.15, -lK - 0.9, lK + 0.45, 0],
+      [0.62, lA + 0.6, -lA - 0.65, lA + 0.5, 0.02],
+      [0.72, lA + 0.95, -lA - 0.75, lA + 0.75, 0.13],
+      [0.79, lA + 0.3, -lA - 0.35, lA + 0.3, -0.26],
+      [0.88, lA + 0.5, -lA - 0.45, lA + 0.4, 0],
+      [1.0, lA + 0.6, -lA - 0.5, lA + 0.45, 0],
     ];
-    o.tube(shaft.map(([t, f, b, w, k]) => ({ c: add(lerp3(knee, ankle, t), mul(sf, (f + b) / 2)), u: mul(sf, (f - b) / 2 + 0.35), v: mul(so, w + 0.35), k })), 10, M.Boot, `boot${sd}`, { flat: 0.3 });
+    o.tube(shaft.map(([t, f, b, w, k]) => ({ c: add(lerp3(knee, ankle, t), mul(sf, (f + b) / 2)), u: mul(sf, (f - b) / 2 + 0.1), v: mul(so, w + 0.1), k })), 10, M.Boot, `boot${sd}`, { flat: 0.75 });
     // the cuff: the leather turned down, wider at its lower edge, dipped behind the knee and cut to a point before it
     {
       const N = 14;
       const c0 = lerp3(knee, ankle, 0.05);
       const ring = (g: number, drop: number, pt: number): V3[] => Array.from({ length: N }, (_, j) => {
         const a = (j / N) * Math.PI * 2;
-        return add(add(c0, mul(sh, drop + pt * Math.max(0, Math.cos(a)) ** 3 - 0.5 * Math.max(0, -Math.cos(a)))), add(mul(sf, Math.cos(a) * (lK + 0.3 + g)), mul(so, -Math.sin(a) * (lK + 0.3 + g))));
+        return add(add(c0, mul(sh, drop + pt * Math.max(0, Math.cos(a)) ** 3 - 0.5 * Math.max(0, -Math.cos(a)))), add(mul(sf, Math.cos(a) * (lK + 0.15 + g)), mul(so, -Math.sin(a) * (lK + 0.15 + g))));
       });
-      o.grid([ring(0.1, 0.3, -0.5), ring(0.75, -0.1, -0.5), ring(1.15, 1.2, 0.2), ring(1.3, 2.5, 0.9)], M.Boot, `cuff${sd}`, { round: true, back: M.Sole, flat: 0.6, tint: (i) => [0, 0.1, 0.02, 0.1][i] });
+      o.grid([ring(0.1, 0.3, -0.5), ring(0.75, -0.1, -0.5), ring(1.15, 1.2, 0.2), ring(1.3, 2.5, 0.9)], M.Boot, `cuff${sd}`, { round: true, back: M.Sole, flat: 0.6, tint: (i) => [0, 0.04, 0, 0.26][i] });
     }
     if (sd === nearLeg) cuffZ = lerp3(knee, ankle, 0.06)[2];
     // the foot, heel to toe: (how far along, half its width, how high it stands, how high its underside is)
@@ -481,13 +487,13 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     const F = foot.map(([t, w, hi, lo]) => Array.from({ length: N }, (_, j): V3 => {
       const [cx, cy] = prof((j / N) * Math.PI * 2);
       const m = lo + (hi - lo) * 0.4;
-      const P = add(add(heel, mul(fd, t < 0 ? t : t * long)), add(mul(fs, cx * (w + 0.3) * (cy > 0 ? 1 - 0.25 * cy : 1)), mul(fu, cy > 0 ? m + (hi - m) * cy : m + (m - lo) * cy)));
+      const P = add(add(heel, mul(fd, t < 0 ? t : t * long)), add(mul(fs, cx * (w + 0.12) * (cy > 0 ? 1 - 0.25 * cy : 1)), mul(fu, cy > 0 ? m + (hi - m) * cy : m + (m - lo) * cy)));
       return P[2] < 0.02 ? [P[0], P[1], 0.02] : P;
     }));
     F.unshift(F[0].map(() => add(add(heel, mul(fd, -0.5)), mul(fu, 1.4))));
     F.push(F[0].map(() => add(add(toe, mul(fd, 0.5)), mul(fu, 0.8))));
     // (its sole a line of dark leather; its toe scuffed pale; a crease where it bends at the ball)
-    o.grid(F, M.Boot, `boot${sd}`, { round: true, flat: 0.5, stuff: (_, j) => (j >= 7 && j <= 10 ? M.Sole : M.Boot), tint: (i, j) => (i >= 8 && j < 7 ? -0.13 : i === 6 && j < 7 ? -0.24 : -0.16) });
+    o.grid(F, M.Boot, `boot${sd}`, { round: true, flat: 0.5, stuff: (_, j) => (j >= 7 && j <= 10 ? M.Sole : M.Boot), tint: (i, j) => (j >= 7 ? -0.1 : i >= 7 ? 0.05 : i === 6 ? -0.05 : i === 5 ? -0.24 : -0.1) });
   }
 
   // ---- HER BODICE: purple cloth cut close over her ribs, a seam down each side of its front, closed on a line of light ----
@@ -557,7 +563,12 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
       }
       return best;
     });
-    const hemR = own.map((v, i) => v + 0.85 * (taut[i] - v)), hemUp = ease(need.map((n) => n.lift));
+    const hemR = taut.map((v, i) => {
+      // (and round: before her it falls as one bow, not as two)
+      let wide = 0;
+      for (let a = -8; a <= 8; a++) wide = Math.max(wide, taut[(i + a + C) % C] - Math.abs(a) * 0.22);
+      return Math.max(v, wide);
+    }), hemUp = ease(need.map((n) => hemZ + Math.max(0, n.lift - hemZ - 1.8)));
     const over = (p: V3, out3: V3, room: number): V3 => {
       let r = p;
       for (const [hip, knee] of legs) {
@@ -579,7 +590,7 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
       const a = (i / C) * 2 * Math.PI, w = fold[i];
       const ring = (r: { c: V3; u: V3; v: V3 }, more: number): V3 => add(r.c, add(mul(norm(r.u), Math.cos(a) * (len(r.u) + more)), mul(norm(r.v), Math.sin(a) * (len(r.v) + more))));
       const R = hemR[i] + 0.8 + w * 1.05 + Math.sin((wind + (i / C) * 2) * Math.PI * 2) * 0.3;
-      const hem = add([centre[0] + outs[i][0] * R, centre[1] + outs[i][1] * R, hemUp[i] - 0.55 * w] as V3, add(lag, mul(outs[i], gale * 0.4 * Math.max(0, -Math.cos(a)))));
+      const hem = add([centre[0] + outs[i][0] * R, centre[1] + outs[i][1] * R, hemUp[i] - 0.3 * w] as V3, add(lag, mul(outs[i], gale * 0.4 * Math.max(0, -Math.cos(a)))));
       const band = add(hem, [0, 0, 1.0]);
       const hipP = ring(hipRing, 0.35 + 0.35 * w);
       const top = lerp3(hipP, band, 0.12);
@@ -702,7 +713,7 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     }
     o.grid(G, M.Teal, 'cape', { back: M.TealIn, flat: 0.6, tint: (i, j) => {
       const d = clamp((i - 1) / 4);
-      return (i === 0 ? -0.15 : i === 1 ? 0.1 : i === 2 ? -0.08 : 0) + (fold[j] < -0.35 ? -0.2 * d : fold[j] > 0.7 ? 0.08 * d : fold[j] < 0.2 ? -0.07 * d : 0) + (i === 7 ? 0.2 : 0);
+      return (i === 0 ? -0.15 : i === 1 ? 0.1 : i === 2 ? -0.08 : 0) + (fold[j] < -0.3 ? -0.3 * d : fold[j] > 0.55 ? 0.05 * d : -0.1 * d) + (i === 7 ? 0.2 : 0);
     } });
     const ca = G[1][0], cb = G[1][C - 1], cm = add(mid(ca, cb), mul(cf, 0.35));
     o.rod([ca, cm, cb], [0.5, 0.5, 0.5], cu, 5, M.Teal, 'cord', {});
@@ -781,7 +792,7 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     const U = tippedFrom(st, fu, BRIM_TIP);
     const Fh = norm(sub(ff, mul(U, dot(ff, U))), ff), Lh = cross(U, Fh);
     const C0 = add(HC, mul(fu, R[2] * 1.08));
-    const wide = MU_BRIM * B.tall + 1.5;
+    const wide = MU_BRIM * B.tall + 1.1;
     const C = 30;
     const brim = (r: number, dz: number, wave: number): V3[] => Array.from({ length: C }, (_, j): V3 => {
       const a = (j / C) * Math.PI * 2;
@@ -803,7 +814,7 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
       const c = at(k);
       const d = norm(sub(at(Math.min(1, k + 0.05)), at(Math.max(0, k - 0.05))), U);
       const u = norm(sub(Fh, mul(d, dot(Fh, d))), Fh), v = norm(cross(d, u));
-      const r = Math.max(0.35, R[1] * 1.45 * (1 - k) ** 0.8 + 0.6) * g;
+      const r = Math.max(0.35, R[1] * 1.42 * (1 - k) ** 0.8 + 0.42) * g;
       return { c, u: mul(u, r), v: mul(v, r), k: t };
     });
     // (the dents run aslant: deep on one side of her hat, gone on the other)
@@ -813,7 +824,7 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
         const a = (j / 16) * Math.PI * 2;
         return i === 3 ? -0.16 * dent(a, 0.7) : i === 4 ? 0.1 * dent(a, 0.7) : i === 6 ? -0.18 * dent(a, -1.5) : i === 7 ? 0.12 * dent(a, -1.5) : i === 2 ? -0.1 * dent(a, 3.4) : 0;
       } });
-    o.tube([[0.35, 1.0, 0], [0.55, 1.05, 0.05], [1.35, 1.0, 0.08], [1.6, 0.94, 0]].map(([h2, g, k]) => ({ c: add(C0, mul(U, h2)), u: mul(Fh, (R[1] * 1.45 + 1.25) * g), v: mul(Lh, (R[1] * 1.45 + 1.25) * g), k })), 16, M.Glow, 'band', { flat: 0.5 });
+    o.tube([[0.35, 1.0, 0], [0.55, 1.05, 0.05], [1.35, 1.0, 0.08], [1.6, 0.94, 0]].map(([h2, g, k]) => ({ c: add(C0, mul(U, h2)), u: mul(Fh, (R[1] * 1.42 + 1.05) * g), v: mul(Lh, (R[1] * 1.42 + 1.05) * g), k })), 16, M.Glow, 'band', { flat: 0.5 });
     {
       // the patch, on the left of her hat
       const c = at(0.24), r = R[1] * 1.28 * 0.76 ** 0.9 + 0.55;
@@ -980,6 +991,16 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
   }
   parts.forEach((p, i) => lay(p, (k) => (Number.isNaN(p.z[k]) ? p.near : p.z[k]), 1000 + i));
   lay(fresh.over, () => 1e6, 1999);
+  // THE OUTER LINE, the heroes' own (art/anew_solid.ts): dark only on the side away from the light, none on the lit side; then the friend's edge
+  {
+    const [r, g, b] = hex(OUTER);
+    const empty: number[] = [];
+    for (let y = 1; y < Hh; y++) for (let x = 1; x < W; x++) {
+      const k = y * W + x;
+      if (!px.d[k * 4 + 3] && ((px.d[k * 4 - 1] && lined(stuff[k - 1])) || (px.d[(k - W) * 4 + 3] && lined(stuff[k - W])))) empty.push(k);
+    }
+    for (const k of empty) px.d.set([r, g, b, 255], k * 4);
+  }
   if (rim) edge(px, rim);
   for (const [x, y, c] of glints) px.set(x, y, c);
   const tails: TailRoot[] = tailsAt.map((t) => {
