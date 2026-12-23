@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://mtvql84eyrfu"
-path="res://.godot/imported/demon-roar-0.png-4b1b99683b1d520af6cb8635d8351f29.ctex"
+uid="uid://n31dhudniiu"
+path="res://.godot/imported/demon-anew-step-4.png-a400374a932863f3e1a7283d7d2db52e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/heroes/demon-roar-0.png"
-dest_files=["res://.godot/imported/demon-roar-0.png-4b1b99683b1d520af6cb8635d8351f29.ctex"]
+source_file="res://assets/heroes/demon-anew-step-4.png"
+dest_files=["res://.godot/imported/demon-anew-step-4.png-a400374a932863f3e1a7283d7d2db52e.ctex"]
 
 [params]
 

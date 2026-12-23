@@ -81,17 +81,78 @@ func run(main, hero, d: String) -> void:
 		print("AUTORUN %s floor %d %s: %d of %d monsters, boss %s, %d stalls, %.0f s; the way on %s" % [h.cls, f, "OK" if ok else "LOOK", r["dead"], r["all"], "dead" if r["boss"] else "alive", r["stalls"], r["t"], r["way"]])
 	if real:
 		print("AUTORUN %s, his life his own: lost %.1f lives in all, lowest %.0f%%, %d flasks" % [h.cls, lost / h.max_life, lowest * 100.0, drunk])
+		_ledger()
 	print("AUTORUN %s: 5 floors, %d to look at" % [h.cls, n_bad])
 
 
 ## (WS_AUTORUN_REAL=1: his life goes down as it does in play, he drinks a flask below two fifths of it, and if he falls the floor is over)
+## (and where his life went and what came back of it: each blow as hero.gd keeps it, `blow_log`; his barrier; what healed him)
+func _ledger() -> void:
+	var n := 0
+	var raw := 0.0
+	var off := 0.0
+	var soaked := 0.0
+	var life := 0.0
+	var dodged := 0
+	var blocked := 0
+	for b in h.blow_log:
+		n += 1
+		raw += float(b["raw"])
+		if b.get("dodged", false):
+			dodged += 1
+		elif b.get("blocked", false):
+			blocked += 1
+		else:
+			off += float(b["raw"]) - float(b["dmg"]) - float(b.get("barrier", 0.0))
+			soaked += float(b.get("barrier", 0.0))
+			life += float(b["dmg"])
+	print("AUTORUN LEDGER %s: life %.0f, barrier %.0f, armour %.0f (%.0f%% off), dodge %.0f%%, block %.0f%%; %d blows of %.1f lives raw; dodged %d, blocked %d, %.1f lives off by armour and guard, %.1f by his barrier, %.1f from his life; the rest (burn, poison) %.1f; healed %.1f; one at a time %.0f%% of his seconds, more than one %.0f%%; hot %.0f%%" % [
+		h.cls, h.max_life, h.max_barrier, float(h.stats.get("armor", 0.0)), h.armour_cut(0.0) * 100.0, h.dodge_chance() * 100.0, float(h.stats.get("block_chance", 0.0)),
+		n, raw / h.max_life, dodged, blocked, off / h.max_life, soaked / h.max_life, life / h.max_life, (lost - life) / h.max_life, healed / h.max_life,
+		100.0 * near_t[0] / maxf(1.0, near_t[2]), 100.0 * near_t[1] / maxf(1.0, near_t[2]), 100.0 * near_t[3] / maxf(1.0, near_t[2])])
+
+	print("AUTORUN LEDGER %s: of his boss %.1f lives; his ring at a blow, on the average, %.2f" % [h.cls, _boss_took / h.max_life, _blaze_at / maxf(1.0, n)])
+
+
+var healed := 0.0
+var near_t := [0.0, 0.0, 0.0, 0.0]
 var real := OS.get_environment("WS_AUTORUN_REAL") == "1"
 var lost := 0.0
 var lowest := 1.0
 var drunk := 0
 var _was_life := 0.0
+var _blows := 0
+## (WS_AUTORUN_LOG=<file>: each blow a line: when, raw, from his life, by his barrier, his boss's or not, his ring, how many burn, his guard)
+var _log = null
+var _boss_took := 0.0
+var _blaze_at := 0.0
 func _live() -> void:
+	while h.blow_log != null and _blows < h.blow_log.size():
+		var b: Dictionary = h.blow_log[_blows]
+		_blows += 1
+		if b.get("by") != null and is_instance_valid(b["by"]) and b["by"].get("boss"):
+			_boss_took += float(b["dmg"])
+		if h.kit != null and h.kit.get("blaze") != null:
+			_blaze_at += float(h.kit.blaze)
+		if _log == null and OS.has_environment("WS_AUTORUN_LOG"):
+			_log = FileAccess.open(OS.get_environment("WS_AUTORUN_LOG"), FileAccess.WRITE)
+			_log.store_line("life %.0f barrier %.0f" % [h.max_life, h.max_barrier])
+		if _log != null:
+			var one: bool = b.get("by") != null and is_instance_valid(b["by"]) and b["by"].get("boss")
+			_log.store_line("%.2f %.1f %.1f %.1f %d %.2f %.0f %.2f" % [near_t[2], float(b["raw"]), float(b["dmg"]), float(b.get("barrier", 0.0)), 1 if one else 0,
+				float(h.kit.blaze) if h.kit != null and h.kit.get("blaze") != null else 0.0, float(h.kit.burning) if h.kit != null and h.kit.get("burning") != null else 0.0, h._talent_guard()])
 	lost += maxf(0.0, _was_life - h.life)
+	healed += maxf(0.0, h.life - _was_life)
+	var dt: float = M.get_process_delta_time()
+	var by := 0
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and m.world.distance_to(h.world) < 2.5 + m.r:
+			by += 1
+	near_t[2] += dt
+	if by > 0:
+		near_t[0 if by == 1 else 1] += dt
+	if h.kit != null and h.kit.get("hot"):
+		near_t[3] += dt
 	lowest = minf(lowest, h.life / h.max_life)
 	if h.alive and h.life < h.max_life * 0.4 and M.loot.potions > 0:
 		var had: int = M.loot.potions
@@ -106,6 +167,17 @@ func _play(f: int, life_k: float) -> Dictionary:
 		h.talents = Array(OS.get_environment("WS_AUTORUN_TALENTS").split(",", false))
 		h.talents_changed()
 	h.unhurt = not real
+	h.blow_log = []
+	# (WS_AUTORUN_TUNE=ring.less:0,feast:0: the Demon's numbers tried, for this run)
+	for q in OS.get_environment("WS_AUTORUN_TUNE").split(",", false):
+		var kv: PackedStringArray = q.split(":")
+		var way: PackedStringArray = kv[0].split(".")
+		var D := preload("res://scripts/heroes/demon.gd")
+		var T: Dictionary = D.N if D.N.has(way[0]) else D.Tree20.N
+		if way.size() == 1:
+			T[way[0]] = float(kv[1])
+		else:
+			T[way[0]][way[1]] = float(kv[1])
 	# (the thumbs' own reading of the glass stopped: with --touch=1 it would write "no thumb" over the way he is sent, each frame)
 	if M._touch != null:
 		M._touch.set_process(false)

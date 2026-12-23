@@ -396,10 +396,22 @@ uniform vec4 edge_col : source_color = vec4(0.133, 0.816, 0.878, 1.0);
 uniform vec4 hot_col : source_color = vec4(0.722, 1.0, 0.973, 1.0);
 uniform vec4 region = vec4(0.0, 0.0, 1.0, 1.0);
 uniform float seed = 0.0;
+uniform bool inked = false;
+uniform sampler2D inks : filter_nearest, repeat_disable;
+varying vec4 tint;
+void vertex() {
+	tint = COLOR;
+}
 const float EDGE = 0.06;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + seed * 17.13) * 43758.5453); }
 void fragment() {
-	vec4 c = texture(TEXTURE, UV) * COLOR;
+	vec4 c = texture(TEXTURE, UV);
+	// (THE DEMON PAINTED ANEW: his dots say which colour of a list: heroes/demon_inks.gd)
+	if (inked) {
+		c = vec4(texelFetch(inks, ivec2(int(c.r * 255.0 + 0.5), 0), 0).rgb, c.a) * tint;
+	} else {
+		c *= COLOR;
+	}
 	vec2 loc = UV / TEXTURE_PIXEL_SIZE - region.xy;
 	vec2 g = floor(loc / 2.0);
 	float yk = clamp(loc.y / max(region.w, 1.0), 0.0, 1.0);

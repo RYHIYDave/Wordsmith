@@ -88,7 +88,8 @@ const lens: Record<string, number> = {};
 let points = 0;
 for (const key of Object.keys(lists)) {
   at[key] = SIDES.map((side) => {
-    const of = (SHADOW_MIRRORS as Record<string, MoreSide | undefined>)[side];
+    // (since he is painted anew, tools/demon_anew_bake.ts, each of his eight sides is truly turned; `mirrors`: as the pictures before, three of them mirrored)
+    const of = process.argv.includes('mirrors') ? (SHADOW_MIRRORS as Record<string, MoreSide | undefined>)[side] : undefined;
     // (his roar, among the man's own pictures, is truly turned from every side)
     const flip = of !== undefined && key !== '200';
     const turn = MORE_TURN[flip ? (of as MoreSide) : side];

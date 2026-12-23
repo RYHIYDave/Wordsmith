@@ -79,6 +79,8 @@ func run(main, hero, d: String) -> void:
 			await _real_boss()
 		"floor":
 			await _whole_floor()
+		"anew":
+			await _anew()
 		"cards":
 			await _cards()
 		"tree":
@@ -995,6 +997,58 @@ func _looks() -> void:
 
 
 ## (why a walker stops: what stands round a spot, `--at=26.5,69.2`)
+## HIM PAINTED ANEW, as he is seen in play: `--floor=N` (and `--demonanew=0` for his pictures before): among a pack with his ring small, half and
+## at its widest; running; and each kind of talon on his hands.
+func _anew() -> void:
+	var n_f := int(str(M._arg("floor"))) if str(M._arg("floor")) != "" else 5
+	var tag := "f%d_%s" % [n_f, "new" if Demon.ANEW else "today"]
+	await _hero_at("demon", n_f, "", str(M._arg("gear")))
+	_bare()
+	h.unhurt = true
+	_arena()
+	await _only("")
+	for k in 7:
+		_put(home + Vector2(2.9 + 0.5 * (k % 3), 0).rotated(k * 0.9 + 0.3), true, 1e6)
+	h._turn(Vector2(1, 0))
+	await _go(3.6)
+	for q in [["least", 0.0], ["half", 0.5], ["hot", 1.0]]:
+		var t := 0.0
+		while t < 0.9:
+			K.blaze = q[1]
+			K.hot = q[1] >= 1.0
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+		await M._snap(dir + "/%s_%s.png" % [tag, q[0]])
+	K.blaze = 0.3
+	K.hot = false
+	h.auto_attack = true
+	await _go(0.4)
+	await M._snap(dir + "/%s_rake.png" % tag)
+	h.auto_attack = false
+	_walk(Vector2(-1, 0.3))
+	await _go(0.7)
+	await M._snap(dir + "/%s_run.png" % tag)
+	_walk(Vector2.ZERO)
+	if str(M._arg("kinds")) == "1" and Demon.ANEW:
+		_bare()
+		await _go(1.0)
+		for i in 6:
+			var it: Dictionary = (M.loot.gear["mainhand"] as Dictionary).duplicate(true)
+			it["icon"] = preload("res://scripts/heroes/demon_talons.gd").ICONS[i]
+			M.loot.gear["mainhand"] = it
+			h._turn(Vector2(1, 1))
+			await _go(0.3)
+			await M._snap(dir + "/%s_kind%d.png" % [tag, i])
+	# (his fall, his smoke)
+	h._turn(Vector2(1, 0))
+	h.auto_lunge = h.world + Vector2(3, 0)
+	for f in 4:
+		await _go(0.1)
+		await M._snap(dir + "/%s_step%d.png" % [tag, f])
+	await _go(1.0)
+	_line(h._sprite.material != null if Demon.ANEW else h._sprite.material == null, "his pictures: %s, coloured by %s" % [h.art._dir, str(h._sprite.material)])
+
+
 func _probe() -> void:
 	var n_f := int(str(M._arg("floor")))
 	await _one_of(n_f)

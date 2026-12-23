@@ -83,6 +83,36 @@ func _nodes() -> void:
 	h.move_child(_before, h._sprite.get_index() + 1)
 
 
+## (his colours: demon_inks.gd; with his old pictures, none)
+var inks = null
+
+
+func _inked() -> void:
+	if not kit.ANEW:
+		return
+	if inks == null:
+		inks = preload("res://scripts/heroes/demon_inks.gd").new()
+	var h = kit.h
+	for n in [h._phased, h._ghost]:
+		n.material = inks.mat
+	if h.alive or h._sprite.material == null:
+		h._sprite.material = inks.mat
+	# (on a floor with raised ground hero.gd gives his picture its parent's shader, which cuts him off behind it: his own does that itself)
+	for n in [h._sprite, h._phased, h._ghost]:
+		n.use_parent_material = false
+	inks.behind(h.material)
+	# (as his ring is seen to grow; in a town, where no ring burns, as at its least)
+	inks.lay(1.0 if kit.hot and _lit() else (minf(1.0, _k + 0.5 * _flare) if _lit() else 0.0), kit.talon_kind(h.monsters.loot if h.monsters != null and is_instance_valid(h.monsters) else null))
+
+
+func _dissolver(demon: bool) -> ShaderMaterial:
+	var m := super(demon)
+	if inks != null:
+		m.set_shader_parameter("inked", true)
+		m.set_shader_parameter("inks", inks.tex)
+	return m
+
+
 func _exit_tree() -> void:
 	super()
 	for g in _shapes:
@@ -178,6 +208,7 @@ func _process(dt: float) -> void:
 		if float(_chains[i]["t"]) >= float(_chains[i]["secs"]) or not is_instance_valid(_chains[i]["m"]):
 			_chains.remove_at(i)
 	_shapes_go(dt)
+	_inked()
 	for n in [_ring, _behind, _before]:
 		if n != null and is_instance_valid(n):
 			n.queue_redraw()
@@ -304,6 +335,9 @@ func draw_body(c: CanvasItem, front: bool) -> void:
 		var q: Array = CLIMB[n]
 		if not hot and _k < float(q[3]):
 			continue
+		# (painted anew his own fire lights him, and his arms are to be seen: a tongue at a joint and no wall of them)
+		if kit.ANEW and float(q[2]) > 0.0:
+			continue
 		for arm in 2:
 			var a: int = base + (int(q[0]) + arm) * 3
 			var b: int = base + (int(q[1]) + arm) * 3
@@ -319,6 +353,8 @@ func draw_body(c: CanvasItem, front: bool) -> void:
 
 func _size(q: Array, k: int) -> int:
 	var from := maxf(0.0, float(q[k]))
+	if kit.ANEW:
+		return mini(1, int(q[k + 2]) - 1) if kit.hot else roundi(lerpf(float(q[k + 1]), minf(1.0, float(q[k + 2])), clampf((_k - from) / maxf(0.05, 1.0 - from), 0.0, 1.0)))
 	return 3 if kit.hot and int(q[k + 2]) == 3 else roundi(lerpf(float(q[k + 1]), float(q[k + 2]), clampf((_k - from) / maxf(0.05, 1.0 - from), 0.0, 1.0)))
 
 
@@ -397,7 +433,7 @@ func _fall() -> void:
 	var h = kit.h
 	if h.alive:
 		if h._sprite.material != null and h._sprite.material == _crumble:
-			h._sprite.material = null
+			h._sprite.material = inks.mat if inks != null else null
 		return
 	var F: Dictionary = kit.N["fall"]
 	var u: float = (h._down_for - float(F["sag"])) / float(F["crumble"])
@@ -559,7 +595,8 @@ void fragment() {
 	float lick = 22.0 * n * n;
 	float a = max(own.a, max(at(TEXTURE, p + vec2(4.0 * (n - 0.5), lick), TEXTURE_PIXEL_SIZE).a, at(TEXTURE, p + vec2(0.0, lick * 0.5), TEXTURE_PIXEL_SIZE).a));
 	float in_a = min(at(TEXTURE, p + vec2(0.0, 8.0), TEXTURE_PIXEL_SIZE).a, min(at(TEXTURE, p + vec2(7.0, 0.0), TEXTURE_PIXEL_SIZE).a, at(TEXTURE, p - vec2(7.0, 0.0), TEXTURE_PIXEL_SIZE).a));
-	float hot = own.a * step(0.5, own.b);
+	// (his teeth, his eyes, the bright of his talons and the tips of his horns)
+	float hot = own.a * step(0.7, own.g);
 	// (burnt away from its feet up)
 	float up = q.y / region.w;
 	float gone = smoothstep(0.0, 1.0, (1.0 - shown) * 1.7 - 0.55 * (1.0 - up));

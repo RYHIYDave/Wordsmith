@@ -1917,7 +1917,8 @@ func _process(dt: float) -> void:
 	# (THE THREE DEFENCES: his barrier fills again when nothing has touched him for a while)
 	if max_barrier > 0.0:
 		_barrier_wait = maxf(0.0, _barrier_wait - dt)
-		if _barrier_wait <= 0.0 and barrier < max_barrier:
+		# (THE DEMON: it does not fill while anything burns round him: heroes/demon.gd)
+		if _barrier_wait <= 0.0 and barrier < max_barrier and not (kit != null and kit.has_method("barrier_held") and kit.barrier_held()):
 			barrier = minf(max_barrier, barrier + max_barrier * BARRIER_FILL * dt)
 	# (what the monsters' melded words left on him goes with what laid it: game.ts updateHero)
 	if poison_t <= 0.0:
@@ -3513,7 +3514,7 @@ func _show() -> void:
 			_sprite.texture = g["tex"]
 			_sprite.offset = g["offset"]
 			_sprite.scale = Vector2(-1.0 if _flip else 1.0, 1.0) * float(g["scale"])
-			_sprite.self_modulate = Color(2.0, 0.7, 0.7) if _flash > 0.0 else Color.WHITE
+			_sprite.self_modulate = _hit_tint()
 			_with(g, side)
 			return
 	var shown: BakedHero = art
@@ -3543,8 +3544,21 @@ func _show() -> void:
 	_sprite.texture = f["tex"]
 	_sprite.offset = f["offset"]
 	_sprite.scale = Vector2.ONE * float(f["scale"])
-	_sprite.self_modulate = Color(2.0, 0.7, 0.7) if _flash > 0.0 else Color.WHITE
+	_sprite.self_modulate = _hit_tint()
 	_with(f, side)
+
+
+## Struck, he is red for a moment. THE DEMON, whose place is in the middle of them, would be red all the time and nothing of him seen: only a short,
+## fainter one, and no more than two a second (heroes/demon.gd).
+var _red_at := -9.0
+func _hit_tint() -> Color:
+	if _flash <= 0.0:
+		return Color.WHITE
+	if cls != "demon":
+		return Color(2.0, 0.7, 0.7)
+	if _clock - _red_at > 0.5:
+		_red_at = _clock
+	return Color(1.7, 0.8, 0.85) if _clock - _red_at < 0.07 else Color.WHITE
 
 
 ## (THE PLAIN ROLL: roll.gd look) Him as he rolls: the list and frame it picks, squashed low, faded in (Blink). False: his own.

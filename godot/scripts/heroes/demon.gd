@@ -42,10 +42,13 @@ const BLURB := "Set them on fire. Stay inside."
 const CARD := {"idleFps": 15, "walkFps": 30, "idle": 48, "walk": 21, "stops": [], "idleA": {"fps": 30, "n": 51}, "idleB": null, "ready": {"fps": 30, "n": 37}}
 
 static var DEMON_HERO := false
+## PAINTED ANEW (src/art/demon_anew.ts; demon_inks.gd): flat planes under one cold light, his own fire lighting him from below, his talons on
+## his hands. `--demonanew=0`: as the Warlock's demon is painted.
+static var ANEW := true
 
 static var N := {
 	"burn": {"share": 0.4, "secs": 4.0, "tick": 0.5, "lone": [1.0, 1.0, 0.5, 0.25], "crowd": 6},
-	"ring": {"least": 2.0, "most": 5.0, "near": 8.0, "fill": 24.0, "each": 1.0, "boss": 4.0, "alone": 4.0, "sink": 5.0, "death": 0.05, "home": 0.42, "hot": 2.0, "less": 0.3, "cools": 0.9},
+	"ring": {"least": 2.0, "most": 5.0, "near": 8.0, "fill": 24.0, "each": 1.0, "boss": 4.0, "alone": 4.0, "sink": 5.0, "death": 0.05, "home": 0.42, "hot": 2.0, "less": 0.3, "held": 1.0, "cools": 0.9},
 	"damning": {"pay": 1.5, "throw": 2.4},
 	"step": {"secs": 0.3, "slam": 0.067, "burst": 2.4, "groundR": 2.0, "groundSecs": 3.0, "land": 0.86},
 	"roar": {"secs": 1.4, "burst": 0.27, "held": 0.75, "first": 63},
@@ -86,6 +89,21 @@ var shown: Array = [0, 0, 0]
 ## (what his look, made of the Warlock's, asks of a kit)
 var bound := {}
 var souls: Array = []
+
+
+## His pictures (main.gd set_class).
+static func pictures(place := "demon"):
+	const Art := preload("res://scripts/baked_hero.gd")
+	if ANEW:
+		return Art.new("res://assets/heroes", "demon-anew", place)
+	# (his roar was a file of its own; with the pictures before he only stands while he roars)
+	return Art.new("res://assets/heroes", "warlock-demon", "demon")
+
+
+## Which of the six kinds of talon he holds (demon_talons.gd ICONS), for the metals on his hands.
+static func talon_kind(loot) -> int:
+	var it = loot.gear.get("mainhand") if loot != null else null
+	return preload("res://scripts/heroes/demon_inks.gd").kind_of(str(it.get("icon", ""))) if it is Dictionary else 0
 
 
 static func on() -> bool:
@@ -134,9 +152,15 @@ func ring_r() -> float:
 	return lerpf(float(N["ring"]["least"]), float(N["ring"]["most"]), blaze)
 
 
-## (hero.gd _talent_guard) What a blow on him comes to: 30% less with the ring at its widest.
+## (hero.gd _talent_guard) What a blow on him comes to: HIS FIRE IS HIS SHIELD: the wider his ring, the less, `less` of it off at its widest.
 func demon_guard() -> float:
-	return 1.0 - float(N["ring"]["less"]) if hot else 1.0
+	return 1.0 - float(N["ring"]["less"]) * blaze
+
+
+## (hero.gd _process) His barrier does not fill while anything burns round him: it is not what keeps him alive among them, his ring is. (It
+## filled between one blow and the next where few strike at a time, and took four fifths of all that reached him on floor 5.)
+func barrier_held() -> bool:
+	return burning > 0.0 and float(N["ring"]["held"]) > 0.0
 
 
 func look_key() -> String:
@@ -815,8 +839,8 @@ var _struck_in := {}
 
 
 func _roar_art() -> void:
-	if not h.arts.is_empty() and not h.arts.has("roar"):
-		h.arts["roar"] = preload("res://scripts/baked_hero.gd").new("res://assets/heroes", "demon-roar", "roar")
+	if ANEW and not h.arts.is_empty() and not h.arts.has("roar"):
+		h.arts["roar"] = pictures("roar")
 
 
 ## (hero.gd talents_changed) A talent taken or undone: his barrier made again, Terrible Roar's pictures there.

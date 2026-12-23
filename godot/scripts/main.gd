@@ -1418,6 +1418,8 @@ func _ready() -> void:
 	# (THE DEMON, a hero of his own, off: `--demonhero=1` on for a run, then `--cls=demon`: heroes/demon.gd)
 	if _arg("demonhero") != "":
 		DemonHero.DEMON_HERO = _arg("demonhero") == "1"
+	if _arg("demonanew") != "":
+		DemonHero.ANEW = _arg("demonanew") == "1"
 	# (THE WARLOCK'S BUILDS, heroes/warlock_builds.gd: `--wbuilds=1` on for a run, the trees made again)
 	if _arg("wbuilds") != "":
 		preload("res://scripts/heroes/warlock_builds.gd").on = _arg("wbuilds") == "1"
@@ -2367,7 +2369,7 @@ func set_class(c: String, fresh: bool) -> void:
 	# `town` key, art/heroes3.ts; anywhere else, the dungeon's)
 	if c == "demon":
 		# (his pictures the Warlock's demon's, the same in a town)
-		var dm := BakedHero.new(HERO_DIR, "warlock-demon", "demon")
+		var dm = DemonHero.pictures()
 		hero.arts = {"dungeon": dm, "town": dm}
 	else:
 		hero.arts = {"dungeon": BakedHero.new(HERO_DIR, c), "town": BakedHero.new(HERO_DIR, c, "town")}

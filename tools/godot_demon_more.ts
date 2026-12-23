@@ -16,10 +16,13 @@ import { SHADOW_MIRRORS } from '../src/art/shadow_art';
 import { MORE_TURN } from '../src/art/sides_more';
 import type { MoreSide } from '../src/art/sides_more';
 import { Sculpt } from '../src/dev/sculpt';
+import { DEMON_ANEW } from '../src/art/demon_anew';
 import { RIG_CANVAS } from '../src/dev/sculpt_demon_rig';
 
 paintWithoutCanvas();
 gameSwitches();
+// (PAINTED ANEW, src/art/demon_anew.ts; his roar is with the rest of him since: tools/demon_anew_bake.ts)
+DEMON_ANEW.on = !process.argv.includes('today');
 const DIR = 'godot/assets/heroes/';
 const SIDES: MoreSide[] = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'];
 interface Pic { w: number; h: number; ax: number; ay: number; d: Uint8Array | Uint8ClampedArray }
@@ -139,5 +142,5 @@ if (which === 'both' || which === 'shapes') {
   Sculpt.SMALL = 1;
   write('demon-shapes', 'shapes', 1, [{ side: 0, list: 0, pics: bites }, { side: 0, list: 1, pics: [whole] }]);
 }
-if (which === 'both' || which === 'roar')
+if (which === 'roar')
   write('demon-roar', 'roar', 8, SIDES.map((s, side) => ({ side, list: 56, pics: over(shadowRoar(), ROAR_LONG, 15, s) })));
