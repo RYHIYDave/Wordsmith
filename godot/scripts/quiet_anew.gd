@@ -16,7 +16,7 @@ const HERE := "res://assets/quiet_anew/"
 const PlacesAnew := preload("res://scripts/places_anew.gd")
 const MO := preload("res://scripts/act3/moth.gd")
 ## How thick the fog lies in each room (its id), 0 to 1.
-const THICK := {0: 0.45, 1: 0.4, 12: 0.4, 2: 0.55, 3: 0.95, 4: 0.5, 11: 0.95, 5: 0.6, 6: 0.95, 7: 0.45, 8: 0.6, 9: 0.5, 10: 0.3}
+const THICK := {0: 0.45, 1: 0.4, 12: 0.4, 2: 0.55, 3: 0.72, 4: 0.45, 11: 0.8, 5: 0.6, 6: 0.72, 7: 0.45, 8: 0.6, 9: 0.5, 10: 0.3}
 ## How far up each room is (quiet_anew.ts STEP).
 const STEP := {0: 0, 1: 1, 12: 1, 2: 2, 3: 3, 4: 4, 11: 5, 5: 5, 6: 6, 7: 7, 8: 8, 9: 9, 10: 10}
 const BANKS := 5
@@ -72,7 +72,7 @@ uniform vec3 pale_a = vec3(0.8);
 uniform vec3 pale_b = vec3(0.9);
 vec3 beaten(vec3 c, vec2 p, float n) {
 	float d = wave.x - (p.x - mid.x) / 633.0 - (p.y - mid.y) / 1500.0 - (n - 0.5) * 0.5;
-	float s = floor(smoothstep(0.0, 0.7, d) * (1.0 - smoothstep(1.0, 2.1, d)) * 6.0 + 0.5) / 6.0;
+	float s = floor(smoothstep(0.0, 0.7, d) * (1.0 - smoothstep(1.4, 2.6, d)) * 6.0 + 0.5) / 6.0;
 	return c * mix(vec3(1.0), vec3(0.52, 0.55, 0.68), s * wave.y);
 }
 vec3 warmed(vec3 c, vec2 p, float n) {
@@ -127,7 +127,7 @@ void fragment() {
 	vec2 p = floor(at / 2.0) * 2.0;
 	float n = fogged(q * vec2(280.0, 75.0), vec2(own * 97.0 + slide.x * 0.6, own * 53.0), 2.0);
 	float env = 1.0 - q.x * q.x * abs(q.x) - 0.9 * q.y * q.y;
-	float v = n * 0.8 + env * 0.9 - 1.42 + thick * 0.42 - 0.9 * (1.0 - smoothstep(66.0, 190.0, length((p - him) * vec2(1.0, 1.7))));
+	float v = n * 0.8 + env * 0.9 - 1.45 + thick * 0.4 - 0.9 * (1.0 - smoothstep(66.0, 190.0, length((p - him) * vec2(1.0, 1.7))));
 	if (v < 0.0) discard;
 	COLOR = vec4(beaten(v < 0.09 ? pale_a : pale_b, p, n), v < 0.09 ? 0.42 : 0.74);
 }
@@ -141,7 +141,7 @@ void vertex() { at = VERTEX; }
 void fragment() {
 	float n = fogged(at, slide.zw * 1.0, 3.0);
 	float edge = clamp((abs(at.y) - 168.0) / 124.0, 0.0, 1.0);
-	float v = n - 1.12 + edge * 0.42 + thick * 0.3;
+	float v = n - 1.03 + edge * (0.3 + thick * 0.32);
 	if (v < 0.0) discard;
 	COLOR = vec4(beaten(pale_b, floor(at) + mid, n), v < 0.07 ? 0.34 : 0.62);
 }
@@ -158,12 +158,20 @@ void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	vec2 p = floor(at / 2.0) * 2.0;
 	float d = wave.x - (p.x - mid.x) / 633.0 - (p.y - mid.y) / 1500.0;
-	float x = p.x + gone, y = p.y + 0.42 * x;
-	float lock = floor(y / 13.0 + 1.6 * sin(x / 47.0) + 0.7 * sin(x / 19.0 + 2.0)), hair = floor(y / 2.0 + 2.0 * sin(x / 31.0));
-	float tip = fract(x / 74.0 + h(lock) * 5.0);
-	float in_ = 0.16 + 0.12 * h(hair), out_ = 1.25 - 0.16 * h(hair + 7.0);
+	// (rows of shaggy tufts laid one over the next, all hanging the way she flies; each lit at its tips, dark at its root)
+	float x = p.x + gone, y = p.y + 0.35 * p.x + 5.0 * sin(x / 61.0);
+	float v = 0.2, own = 0.0;
+	for (int i = 0; i < 3; i++) {
+		float row = floor(y / 17.0) - float(i), wide = 15.0 + 5.0 * h(row);
+		float down = y - row * 17.0, u = (x - down * 0.55) / wide + h(row + 3.0) * 7.0, n = floor(u), f = fract(u);
+		float spike = (f < 0.62 ? f / 0.62 : (1.0 - f) / 0.38) * (13.0 + 15.0 * h(n + row * 7.0));
+		if (down < 4.0 + spike) {
+			own = h(n * 3.0 + row);
+			v = 0.27 + 0.10 * own + 0.0035 * down + (4.0 + spike - down < 3.0 ? 0.08 : 0.0) - (fract(f * 3.0 + own) < 0.3 ? 0.035 : 0.0);
+		}
+	}
+	float in_ = 0.10 + 0.10 * h(floor(y / 17.0)) + 0.04 * own, out_ = 2.1 - 0.2 * h(floor(y / 17.0) + 7.0) + 0.05 * own;
 	if (d < in_ || d > out_) discard;
-	float v = 0.30 + 0.13 * h(lock + 3.0) + 0.10 * h(hair) + (tip > 0.86 ? 0.13 : 0.0) - (tip < 0.12 ? 0.12 : 0.0);
 	COLOR = vec4(vec3(0.96, 0.95, 1.08) * v, 1.0);
 }
 """
@@ -328,7 +336,8 @@ func _process(dt: float) -> void:
 	_shreds.position = mid
 	var s: Vector2 = _slide[2] + mid * 0.45
 	_shred_mat.set_shader_parameter("slide", Vector4(0, 0, roundf(s.x), roundf(s.y)))
-	_shreds.visible = not scene
+	# (none near the eye while she is fought: they would lie over her)
+	_shreds.visible = not scene and not (_room == 10 and _her != null)
 	# (the banks stand in the place, drift, and come in again on the other side)
 	var span := Vector2(1960.0, 820.0)
 	for n in _banks.size():
@@ -361,7 +370,7 @@ func _step_beat(dt: float, mid: Vector2, scene: bool) -> void:
 				q.visible = false
 			return
 		_beat = 0.0
-		_long = 2.6 + 0.22 * step
+		_long = 3.6 + 0.2 * step
 		_deepest = 0.42 + 0.055 * step
 		_next = 13.0 - 0.6 * step
 		_wind = 40.0 + 8.0 * step
@@ -372,16 +381,16 @@ func _step_beat(dt: float, mid: Vector2, scene: bool) -> void:
 					main.sfx.last_player.pitch_scale = s[2]
 	_beat += dt
 	var u := _beat / _long
-	_wave = Vector2(lerpf(-1.35, 3.6, u), _deepest * smoothstep(0.0, 0.12, u))
+	_wave = Vector2(lerpf(-1.35, 3.9, u), _deepest * smoothstep(0.0, 0.12, u))
 	if u >= 1.0:
 		_beat = -1.0
 	for q in _passes.get_children():
 		q.visible = Rect2(mid - Vector2(660, 320), Vector2(1320, 640)).has_point(q.polygon[0]) and _beat >= 0.0
 	if _passes.get_child_count() > 0:
-		_passes.get_child(0).material.set_shader_parameter("gone", roundf(_beat * 330.0 / 2.0) * 2.0)
+		_passes.get_child(0).material.set_shader_parameter("gone", roundf(-_beat * 420.0 / 2.0) * 2.0)
 	# (whoever stands in it is dimmed with it)
 	var d := _wave.x - (Iso.to_screen(hero.world.x, hero.world.y).x - mid.x) / 633.0
-	var s := smoothstep(0.0, 0.7, d) * (1.0 - smoothstep(1.0, 2.1, d)) * _wave.y
+	var s := smoothstep(0.0, 0.7, d) * (1.0 - smoothstep(1.4, 2.6, d)) * _wave.y
 	in_shade = Color(1.03, 1.02, 1.05).lerp(Color(0.72, 0.74, 0.86), s)
 
 

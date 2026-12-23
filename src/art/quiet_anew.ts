@@ -79,12 +79,12 @@ function rings(x: number, y: number, cx: number, cy: number, wide: number): void
 }
 function floorSkin(x: number, y: number, i: number, j: number): void {
   const R = room(i, j);
-  S.m = STONE; S.v = 2.75;
+  S.m = STONE; S.v = 2.4;
   if (hy(x - TOP.x, y - TOP.y) < 12) { rings(x, y, TOP.x, TOP.y, 1.18); S.v += 0.1; }
   else if (R && R.id === 4) {
     // (THE BELFRY: heavy boards of weathered oak, a few of them gone pale)
     const q = Math.floor(x / 0.62), s = h2(q, 5, 21), o = y + s * 7, L = 3.1, n = Math.floor(o / L), e = mn(x - q * 0.62, (q + 1) * 0.62 - x), f = mn(o - n * L, (n + 1) * L - o), t = h2(q, n, 22);
-    S.m = WOOD; S.v = 4.4 + Math.round((t - 0.5) * 4) * 0.35 + (noise(x * 9, y * 0.8, q) > 0.68 ? -0.6 : 0);
+    S.m = WOOD; S.v = 3.9 + Math.round((t - 0.5) * 4) * 0.35 + (noise(x * 9, y * 0.8, q) > 0.68 ? -0.6 : 0);
     if (e < 0.035 || f < 0.03) S.v -= 2; else if (e < 0.075) S.v += x - q * 0.62 < 0.3 ? 0.6 : -0.3;
     else if (f < 0.2 && ab(ab(x - (q + 0.5) * 0.62) - 0.15) < 0.035) S.v -= 1.6;
   } else if (R) rings(x, y, R.x + R.w / 2, R.y + R.h / 2, R.w * R.h > 100 ? 1.3 : 1.1);
@@ -107,13 +107,15 @@ function torn(u: number, z: number, s: number): number {
 const GONE = 1.25;
 function lost(x: number, y: number, z: number): number {
   const i = Math.floor(x), j = Math.floor(y);
-  return A.kindAt(i, j) === 2 && A.wallHeight(i, j) < 3.6 ? -9 : z - 2.75 + torn(x - y, z, 35) * 3;
+  return A.kindAt(i, j) === 2 && A.wallHeight(i, j) < 3.6 ? -9 : z - 2.75 + shreds(x - y, z) * 3;
 }
-const cut = (f: F3): F3 => (x, y, z) => mx(f(x, y, z), z > 1.4 ? (z - 2.75 + torn(x - y, z, 35) * 3 - GONE) * 0.3 : -9);
-const pale: F3 = (x, y, z) => { const k = z > 1.4 ? z - 2.75 + torn(x - y, z, 35) * 3 : -9; return k > 0.85 ? 8 : k > 0.45 ? 3.1 : k > 0 ? 1.4 : 0; };
+const cut = (f: F3): F3 => (x, y, z) => mx(f(x, y, z), z > 1.4 ? (z - 2.75 + shreds(x - y, z) * 3 - GONE) * 0.3 : -9);
+const pale: F3 = (x, y, z) => { const k = z > 1.4 ? z - 2.75 + shreds(x - y, z) * 3 : -9; return k > 0.85 ? 8 : k > 0.45 ? 3.1 : k > 0 ? 1.4 : 0; };
+/** The same where a high wall goes into it above: broader, no needles. */
+const shreds = (u: number, z: number): number => 0.58 * noise(u * 0.55 + z * 0.12, z * 0.1, 35) + 0.42 * noise(u * 1.9 - z * 0.3, z * 0.25, 36) - 0.46;
 /** Dressed stone in high courses; far up it goes into the white, in torn steps. */
 function stoneSkin(x: number, y: number, z: number, u: number, nx: number, ny: number, nz: number, what: number): void {
-  S.v = nz > 0.7 ? 2.6 : 1.15;
+  S.v = nz > 0.7 ? 1.5 : 0.7;
   const c = 0.52, row = Math.floor((z + 20) / c), v = Number.isNaN(u) ? (x - y) * 0.7071 : u, o = v + (row & 1) * 0.62 + h2(row, 2, 31) * 0.3, w = 1.25, q = Math.floor(o / w), s = h2(q, row, 32);
   if (nz < 0.5) {
     const e = mn(o - q * w, (q + 1) * w - o, (z + 20) - row * c, (row + 1) * c - (z + 20));
@@ -122,7 +124,7 @@ function stoneSkin(x: number, y: number, z: number, u: number, nx: number, ny: n
     else if (s > 0.9 && noise(x * 5 + y * 5, z * 5, 33) > 0.55) S.v -= 0.7;
   } else S.v += Math.round((h2(Math.floor(x * 1.1), Math.floor(y * 1.1), 34) - 0.5) * 3) * 0.3;
   if (z > 1.2 && what === 2) {
-    const k = lost(x - nx * 0.2, y - ny * 0.2, z);
+    const k = z < 3.4 && lost(x - nx * 0.2, y - ny * 0.2, z) < -8 ? -9 : z - 2.75 + shreds(x - y, z) * 3;
     if (k > 0.85) S.glow = 8; else if (k > 0.45) S.glow = nx > 0.5 ? 4 : 5; else if (k > 0) S.v += 1.4;
   }
 }
@@ -134,7 +136,7 @@ const SKIN: Skin = {
     else if (m === CLOTH) S.v = 1.1 + Math.sin((x - y) * 9 + noise(x, z, 43) * 4) * 0.7;
     else if (m === IRON) S.v = 1;
     else if (m === DUST) S.v = 1.9;
-    else if (m === HOLLOW) S.v = 0;
+    else if (m === HOLLOW) { S.v = 0; if (x < 30 && z > 0.05) S.glow = y > 69.9 ? 0 : 1; }
     else if (m === CYAN) S.glow = 5;
   },
   // (how a far wall ends above: the higher the room, the more has come down; blocks, a course at a time)
@@ -142,7 +144,7 @@ const SKIN: Skin = {
     const i = c % A.W, j = Math.floor(c / A.W), k = stepOf(i, j);
     if (!A.isTall(i, j)) return mn(mx(p, z - h), mx(p - 0.05, ab(z - h + 0.07) - 0.07));
     if (h === wholeAt) return mx(p, z - h);
-    if (k <= 4) return z > 1.4 && h >= 3.6 && p < 0.4 ? mx(p, z - h, (lost(i + 0.5 + mx(-0.5, mn(0.5, x - i - 0.5)), j + 0.5 + mx(-0.5, mn(0.5, y - j - 0.5)), z) - GONE) * 0.3) : mx(p, z - h);
+    if (k <= 4) return z > 1.4 && h >= 3.6 && p < 0.4 ? mx(p, z - h, (z - 2.75 + shreds(x - y, z) * 3 - GONE) * 0.3) : mx(p, z - h);
     let d = 9;
     const a = Math.floor(x * 1.6), b = Math.floor(y * 1.6), r = 0.3125;
     for (const [m, n] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -155,7 +157,7 @@ const SKIN: Skin = {
   foot: (k, x, y, z, nx) => {
     const t = k + torn(x - y, z, 53) * 0.42;
     if (t < 0.3) return 9;
-    return t > 0.64 ? -1 : t > 0.52 ? 7 : t > 0.41 ? (nx > 0.5 ? 4 : 5) : nx > 0.5 ? 0 : 2;
+    return t > 0.6 ? -1 : t > 0.5 ? 6 : t > 0.41 ? (nx > 0.5 ? 4 : 5) : nx > 0.5 ? 0 : 2;
   },
 };
 
@@ -207,13 +209,13 @@ function cottage(X: number, Y: number): void {
   const R = (z: number): number => 1.72 * Math.sin(mn(3.1416, mx(0, 0.62 + (z / 5.1) * 2.42))) ** 0.8 * (z > 3.4 ? 1 - (z - 3.4) * 0.2 : 1);
   const body = (a: number, b: number, z: number): number => mx((hy(a, b * 0.8) - R(z) - 0.09 * Math.sin(Math.atan2(b, a) * 7 + z * 0.9)) * 0.8, z - 5.0);
   const mid = (z: number): number => 0.2 + 0.32 * Math.sin(z * 1.7 + 0.4) + 0.12 * Math.sin(z * 5.1);
-  const rip = (b: number, z: number): number => ab(b - mid(z)) - (0.14 + 0.36 * mx(0, 4.3 - z) ** 0.7) * (0.7 + 0.6 * noise(z * 2.6, b > mid(z) ? 1 : 2, 46)) + (z > 4.3 ? 1 : 0);
-  const strand = (b: number, z: number): boolean => ab(frac(z * 0.8 + b * (z > 2 ? 0.45 : -0.3)) - 0.5) < 0.03;
-  const f: F3 = (a, b, z) => { const q = body(a, b, z), e = rip(b, z); return mn(mx(a > 0 && e < 0 && !strand(b, z) ? q + 0.55 : q, -z), a > 0 && ab(e) < 0.15 ? mx(ab(q - 0.03) - 0.06, ab(e) - 0.06, z - 4.2, -z) : 0.12) * 0.6; };
-  A.add({ f: (x, y, z) => f(x - X, y - Y, z), m: (x, y, z) => { const a = x - X, b = y - Y; return a > 0 && rip(b, z) < 0 && body(a, b, z) < -0.1 ? HOLLOW : SILK; },
+  const rip = (b: number, z: number): number => ab(b - mid(z)) - (0.14 * mn(1, mx(0, 4.3 - z) * 1.5) + 0.36 * mx(0, 4.3 - z) ** 0.7) * (0.7 + 0.6 * noise(z * 2.6, b > mid(z) ? 1 : 2, 46)) + (z > 4.3 ? 1 : 0);
+  const f: F3 = (a, b, z) => { const q = body(a, b, z), e = rip(b, z); return mn(mx(a > 0 && e < 0 ? q + 0.55 : q, -z), a > 0 && ab(e) < 0.15 ? mx(ab(q - 0.03) - 0.06, ab(e) - 0.06, z - 4.2, -z) : 0.12) * 0.6; };
+  A.add({ f: (x, y, z) => f(x - X, y - Y, z), m: (x, y, z) => { const a = x - X, b = y - Y; return a > 0 && rip(b, z) < 0.06 && body(a, b, z) < -0.1 ? HOLLOW : SILK; },
     v: (x, y, z) => { const a = x - X, b = y - Y, t = Math.atan2(b, a), q = frac(z * 1.5 + t * 0.9 + noise(t * 2, z, 47) * 0.9), e = rip(b, z); return (q < 0.13 ? -1.4 : q < 0.34 ? 0.6 : 0) + (ab(e) < 0.08 && a > 0 ? 1.6 : 0) + (z > 3.7 ? (z - 3.7) * 3 : 0) - (z < 0.5 ? 0.6 : 0); }, box: [X - 1.95, Y - 2.4, 0, X + 1.95, Y + 2.4, 5] });
   // (what ran out of it over the floor)
   A.add({ f: (x, y, z) => mx(z - 0.1 - 0.12 * noise(x * 3, y * 3, 48), hy((x - X - 1.7) / 1.25, (y - Y - 0.4) / 1.3) - 0.7 - 0.5 * noise(x * 1.7, y * 1.7, 49), -z) * 0.6, m: SILK, v: (x, y) => -0.3 + (frac(y * 2.3 + noise(x, y, 3)) < 0.2 ? -0.7 : 0), box: [X + 0.4, Y - 1.4, 0, X + 3.2, Y + 2.2, 0.25] });
+  for (const [z, d] of [[3.5, 0.2], [2.75, -0.25], [2.0, 0.3], [1.3, -0.1], [0.75, 0.2]]) { const m = mid(z), w = 0.6, a = R(z) * 0.93; thread([X + a, Y + m - w, z + d], [X + a, Y + m + w, z - d], 0.03, 0.12); }
   for (const [b, z, b2, z2] of [[-1.7, 3.6, -4.6, 3.4], [-1.9, 2.6, -4.4, 1.5], [1.7, 3.6, 4.6, 3.3], [1.9, 2.4, 4.8, 1.4], [1.5, 1.2, 3.6, 0.3]]) thread([X + 0.3, Y + b, z], [27.02, Y + b2, z2], 0.045, 0.35);
 }
 /** THE WALL OF HANDS, pressed in silk from inside: at step `k` so far out. */
@@ -284,7 +286,7 @@ function lancet(face: 'x' | 'y', p: number, c: number, r: number, z0: number, z1
   A.add({ f: cut(P((u, w, z) => mn(mx(pointed(u - c, z, r + 0.17, z0 - 0.1, z1 + 0.2), -pointed(u - c, z, r, z0, z1), ab(w) - 0.09), mx(ab(u - c) - r - 0.24, ab(z - z0 + 0.1) - 0.09, w - 0.2, -w)))), m: WALL, v: (x, y, z) => 0.7 + pale(x, y, z), box: A.faceBox(face, p, c - r - 0.3, -0.1, z0 - 0.3, c + r + 0.3, 0.25, z1 + 0.3) });
   // (one bar down its middle, broken off short in some)
   if (r > 0.4) { const from = h2(s, 1) < 0.5 ? z0 + (z1 - z0) * (0.45 + 0.2 * h2(s, 2)) : z0; A.add({ f: cut(P((u, w, z) => mx(ab(u - c) - 0.05, ab(w + 0.16) - 0.06, from - z, z - z1 + 0.05))), m: WALL, v: pale, box: A.faceBox(face, p, c - 0.1, -0.25, z0, c + 0.1, 0, z1) }); }
-  if (h2(s, 3) < 0.45) A.add({ f: P((u, w, z) => { const a = u - c, q = pointed(a, z, r, z0, z1), t = noise(a * 3, z * 2, s); return mx(ab(w + 0.05 - 0.05 * t) - 0.02, q, t - 0.62 + (z - z0) * 0.05, z0 + 0.3 + noise(a * 6, 2, s) * 0.6 - z); }), m: SILK, box: A.faceBox(face, p, c - r, -0.15, z0, c + r, 0.1, z1) });
+  if (r < 0.9 && h2(s, 3) < 0.25) A.add({ f: P((u, w, z) => { const a = u - c, q = pointed(a, z, r, z0, z1), t = noise(a * 3, z * 2, s); return mx(ab(w + 0.05 - 0.05 * t) - 0.02, q, t - 0.62 + (z - z0) * 0.05, z0 + 0.3 + noise(a * 6, 2, s) * 0.6 - z); }), m: SILK, box: A.faceBox(face, p, c - r, -0.15, z0, c + r, 0.1, z1) });
 }
 
 /** The far walls of a room: what is open in them, bay by bay; never two bays alike side by side. */

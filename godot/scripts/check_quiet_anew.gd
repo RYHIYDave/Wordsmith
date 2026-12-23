@@ -1,11 +1,11 @@
 ## FLOOR 20 ANEW, LOOKED AT (`--only=quietanew --placesanew=20 --shots=<dir> --phone=1266x585 --touch=1`; without --placesanew the same places as they are
 ## today). The stills, or with --view=first,fight,great,hall some of them; --at=x,y;x,y any other places (after the banners are gone).
 ##   --part=walk   every screen of the way from where he comes in to the stair, and the top, without the HUD; the most draw calls of any
-##   --part=work   what is alive: a wingbeat frame by frame, the hands, the trapdoor, the last word knocked down, the way on, colour coming back
+##   --part=work [--bit=beat|hands|word]   what is alive: a wingbeat frame by frame, the hands, the trapdoor, the last word knocked down, the way on, colour coming back
 ##   --part=film   the film's walk (its frames are written here, its sound by --write-movie: tools/quiet_film.sh)
 extends RefCounted
 
-const VIEWS := {"first": Vector2(23.6, 90.6), "fight": Vector2(39.5, 86.4), "great": Vector2(31.0, 70.6), "hall": Vector2(86.4, 54.6)}
+const VIEWS := {"first": Vector2(23.6, 90.6), "fight": Vector2(39.5, 86.4), "great": Vector2(24.2, 87.6), "hall": Vector2(86.4, 54.6)}
 const AROUND := [Vector2(-2.6, 0.8), Vector2(-0.6, 2.4), Vector2(2.4, 1.4), Vector2(3.4, -1.2), Vector2(0.8, -2.8), Vector2(-3.4, -2.2), Vector2(4.6, 2.4), Vector2(-4.4, 1.6)]
 
 var _m
@@ -105,12 +105,17 @@ func _place_him(at: Vector2) -> void:
 
 
 func _still(v: String, at: Vector2, tag: String) -> void:
+	if _m.prison_anew != null:
+		_m.prison_anew._next = 30.0
+		_m.prison_anew._beat = -1.0
 	_place_him(at)
 	_h.face = Vector2(1, 0) if v != "hall" else Vector2(0.1, -1).normalized()
 	_h._place()
 	await _wait(1.6)
 	_quiet()
 	var P = _m.prison_anew
+	if P != null:
+		P._next = 30.0
 	if v == "fight":
 		var used := 0
 		for m in _m._monsters.list:
@@ -123,11 +128,11 @@ func _still(v: String, at: Vector2, tag: String) -> void:
 		print("QUIET the pack: %d" % used)
 	elif v == "great" and P != null:
 		P._next = 0.0
-		await _wait(1.35)
+		await _wait(1.0)
 	elif v == "hall":
 		var b = _boss()
 		if b != null:
-			b.world = at + Vector2(1.6, -4.2)
+			b.world = at + Vector2(1.0, -1.6)
 			b.face = (at - b.world).normalized()
 			b._place()
 			b.set_process(false)
@@ -198,9 +203,10 @@ func _work() -> void:
 	if P == null:
 		print("QUIET WORK: the switch is off")
 		return
+	var bit: String = _m._arg("bit")
 	await _wait(4.0)
 	# a wingbeat, low down and high up
-	for q in [["low", Vector2(24.5, 88.5)], ["high", Vector2(31.0, 70.0)]]:
+	for q in [["low", Vector2(24.5, 88.5)], ["high", Vector2(30.4, 50.4)]] if bit in ["", "beat"] else []:
 		_place_him(q[1])
 		await _wait(0.8)
 		P._next = 0.0
@@ -209,14 +215,13 @@ func _work() -> void:
 			await _shot("work_beat_%s_%d" % [q[0], i])
 		await _wait(1.6)
 		print("QUIET WORK beat %s: wave gone %s, next in %.1f s" % [q[0], P._beat < 0.0, P._next])
+	if bit == "beat":
+		return
 	# the hands
-	_place_him(Vector2(17.0, 41.0))
-	await _wait(2.0)
-	await _shot("work_hands_0")
-	_place_him(Vector2(16.8, 34.6))
-	await _wait(2.4)
-	await _shot("work_hands_1")
-	print("QUIET WORK hands: step %d of 2" % P._movers["hands0"]["shown"])
+	if bit in ["", "hands"]:
+		await _hands(P)
+	if bit == "hands":
+		return
 	# the trapdoor
 	var L = _m.look
 	var b = _boss()
@@ -264,6 +269,17 @@ func _go(d: Vector2) -> void:
 
 func _screen(d: Vector2) -> Vector2:
 	return Vector2((d.x - d.y) * 32.0, (d.x + d.y) * 16.0).normalized()
+
+
+## Pressed out as he comes near.
+func _hands(P) -> void:
+	_place_him(Vector2(17.0, 41.0))
+	await _wait(2.0)
+	await _shot("work_hands_0")
+	_place_him(Vector2(16.8, 34.6))
+	await _wait(2.4)
+	await _shot("work_hands_1")
+	print("QUIET WORK hands: step %d of 2" % P._movers["hands0"]["shown"])
 
 
 ## A frame of the film, kept while it is on.
