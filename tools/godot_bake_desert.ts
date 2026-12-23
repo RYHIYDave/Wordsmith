@@ -3,13 +3,16 @@
 //   node --import tsx tools/godot_bake_desert.ts <kind> [folder]        one of them; prints what it takes in memory
 //   node --import tsx tools/godot_bake_desert.ts lists [folder]         lists.json, once all are baked
 // MEMORY: every list plays at 30 a second, but not every frame of it is a picture of its own: a slow stretch holds each picture two, three
-// or more frames (STEP), the frames round the blow never. A picture is cropped to what is drawn in it, and laid tallest first.
+// or more frames (STEP), the frames round the blow never. A picture is cropped to what is drawn in it, laid tallest first, and held once
+// however often it comes. AND A SHEET IS A SHEET OF NUMBERS, two bytes a dot, not four: which of the figure's own colours (dune_<kind>-pal.png,
+// 256 at most) each dot is, and how clear it is; dunefolk/folk.gd's shader gives the colours back, dot for dot.
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Px } from '../src/engine/px';
 import { DESERT, desertFrame } from '../src/art/desert_looks';
 import type { Kind, Move } from '../src/art/desert_looks';
 import type { Clip } from '../src/art/desert_kit';
+import zlib from 'node:zlib';
 import { encodePng } from './png.mjs';
 
 /** The game's names for the lists, and the clip each is. */
@@ -37,6 +40,8 @@ const LISTS: readonly (readonly [string, string])[] = [...FIVE, ...Object.keys(K
 const file = `dune_${name}`;
 interface Pic { px: Px; x: number; y: number; w: number; h: number; sheet: number; sx: number; sy: number }
 const pics: Pic[] = [];
+/** The pictures had already, by what is in them. */
+const same = new Map<string, number>();
 const at: number[] = [];
 const count: Record<string, number> = {};
 const t0 = Date.now();
@@ -55,8 +60,17 @@ for (let v = 0; v < 4; v++) LISTS.forEach(([list, move], l) => {
       const px = desertFrame(name, move, q, v);
       const b = px.bounds(2) ?? { x: 0, y: 0, w: 2, h: 2 };
       if (b.x <= 0 || b.y <= 0 || b.x + b.w >= px.w || b.y + b.h >= px.h) { cut++; console.log(`CUT OFF: ${name} ${list} ${q} side ${v}`); }
-      i = pics.length;
-      pics.push({ px, ...b, sheet: 0, sx: 0, sy: 0 });
+      // (a trail's clearness in sixteenths, its colours in steps of 8: too fine to see, and they would eat up the colours)
+      for (let k = 3; k < px.d.length; k += 4) if (px.d[k] > 0 && px.d[k] < 255 && px.d[k] !== 110) { px.d[k] = Math.min(240, Math.round(px.d[k] / 16) * 16); for (let c = 1; c < 4; c++) px.d[k - c] = Math.min(255, Math.round(px.d[k - c] / 8) * 8); }
+      const rows: Buffer[] = [];
+      for (let y = 0; y < b.h; y++) rows.push(Buffer.from(px.d.subarray(((b.y + y) * px.w + b.x) * 4, ((b.y + y) * px.w + b.x + b.w) * 4)));
+      const key = `${b.x},${b.y},${b.w},${b.h}:${zlib.crc32(Buffer.concat(rows))}`;
+      i = same.get(key);
+      if (i === undefined) {
+        i = pics.length;
+        same.set(key, i);
+        pics.push({ px, ...b, sheet: 0, sx: 0, sy: 0 });
+      }
       had.set(q, i);
       count[list] = (count[list] ?? 0) + 1;
     }
@@ -87,15 +101,37 @@ for (const i of order) {
   wide[s.sheet] = Math.max(wide[s.sheet], s.x);
 }
 for (const f of fs.readdirSync(dir)) if (new RegExp(`^${file}-\\d+\\.png(\\.import)?$`).test(f)) fs.rmSync(path.join(dir, f));
+// its colours, nothing at all the first of them
+const pal = new Map<number, number>([[0, 0]]);
+const word = (d: Uint8Array | Uint8ClampedArray, k: number): number => (d[k + 3] === 0 ? 0 : ((d[k] << 24) | (d[k + 1] << 16) | (d[k + 2] << 8) | 255) >>> 0);
+for (const p of pics) for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) { const c = word(p.px.d, (y * p.px.w + x) * 4); if (!pal.has(c)) pal.set(c, pal.size); }
+if (pal.size > 256) throw new Error(`${name}: ${pal.size} colours`);
+const strip = Buffer.alloc(256 * 4);
+for (const [c, i] of pal) strip.set([(c >>> 24) & 255, (c >>> 16) & 255, (c >>> 8) & 255, c & 255], i * 4);
+fs.writeFileSync(path.join(dir, `${file}-pal.png`), encodePng(256, 1, strip));
+/** A picture of two bytes a dot: grey, and how clear. */
+const greyPng = (w: number, h: number, d: Buffer): Buffer => {
+  const chunk = (t: string, b: Buffer): Buffer => { const o = Buffer.alloc(12 + b.length); o.writeUInt32BE(b.length, 0); o.write(t, 4, 'latin1'); b.copy(o, 8); o.writeUInt32BE(zlib.crc32(o.subarray(4, 8 + b.length)), 8 + b.length); return o; };
+  const raw = Buffer.alloc((w * 2 + 1) * h);
+  for (let y = 0; y < h; y++) d.copy(raw, y * (w * 2 + 1) + 1, y * w * 2, (y + 1) * w * 2);
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 4;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
+};
 let bytes = 0;
 let mem = 0;
 const sheets = high.map((h, k) => {
   const w = wide[k];
-  const d = Buffer.alloc(w * h * 4);
-  for (const p of pics) if (p.sheet === k) for (let y = 0; y < p.h; y++) d.set(p.px.d.subarray(((p.y + y) * p.px.w + p.x) * 4, ((p.y + y) * p.px.w + p.x + p.w) * 4), ((p.sy + y) * w + p.sx) * 4);
-  const png = encodePng(w, h, d);
+  const d = Buffer.alloc(w * h * 2);
+  for (const p of pics) if (p.sheet === k) for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+    const from = ((p.y + y) * p.px.w + p.x + x) * 4;
+    const to = ((p.sy + y) * w + p.sx + x) * 2;
+    d[to] = pal.get(word(p.px.d, from)) as number;
+    d[to + 1] = p.px.d[from + 3];
+  }
+  const png = greyPng(w, h, d);
   bytes += png.length;
-  mem += w * h * 4;
+  mem += w * h * 2;
   fs.writeFileSync(path.join(dir, `${file}-${k}.png`), png);
   return `${file}-${k}.png`;
 });
@@ -111,4 +147,4 @@ const frames = pics.map((p) => {
 });
 const lens = [0, 1, 2, 3].map(() => LISTS.map(([, m]) => clip(m).frames));
 fs.writeFileSync(path.join(dir, `${file}.json`), JSON.stringify({ mark: 'godot', figure: file, frames, parts, lens, at, sheets }));
-console.log(`${name}: ${pics.length} pictures (${Object.entries(count).map(([k, v]) => `${k} ${v / 4}`).join(', ')} a side), ${sheets.length} sheets, IN MEMORY ${(mem / 1048576).toFixed(1)} MB, on disk ${(bytes / 1048576).toFixed(2)} MB${cut ? `, ${cut} CUT OFF` : ''}, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+console.log(`${name}: ${pics.length} pictures (${Object.entries(count).map(([k, v]) => `${k} ${v / 4}`).join(', ')} a side), ${pal.size} colours, ${sheets.length} sheets, IN MEMORY ${(mem / 1048576).toFixed(1)} MB, on disk ${(bytes / 1048576).toFixed(2)} MB${cut ? `, ${cut} CUT OFF` : ''}, ${((Date.now() - t0) / 1000).toFixed(0)} s`);

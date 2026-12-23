@@ -41,6 +41,8 @@ export interface RdPose extends ManPose {
   flap: number;
   /** All of him toppled: forward, onto his left side (degrees); his eyes out. */
   fall: readonly [number, number];
+  /** Where he topples from, so that the foot he goes over stays where it was. */
+  from?: readonly [number, number];
   dead: number;
 }
 /** A RAIDER WAITING: his weight low between his feet, side-on and sly, his sword held down and out by his knee. */
@@ -77,6 +79,8 @@ function legs(g: Fig, J: Joints, breeches: number, bound: number, boot: number, 
     g.cone(boot, p + 'f', add(heel, mul(fx, 7)), add(add(heel, mul(fx, 8.8)), [0, 0, 1.6]), 1.4, 0.5, 0.5);
   }
 }
+/** All of him as he goes over. */
+const toppled = (Q: { fall: readonly [number, number]; from?: readonly [number, number] }): Seg => seg([0, 0, 0], Q.fall[0], Q.fall[1], 0, [Q.from?.[0] ?? 0, Q.from?.[1] ?? 0, Math.max(Math.abs(Math.sin(Q.fall[0] * D)), Math.abs(Math.sin(Q.fall[1] * D))) * 6]);
 /** A SKIRT OF TORN PANELS from his waist, each falling, blown, and kept off his legs. */
 function skirt(g: Fig, J: Joints, m: number, o: { from: number; r: number; hem: number; long: number; n: number; wind: V3; torn: number; piece: string; gap?: number }): void {
   const c0 = J.hips.to([0, 0, o.from]);
@@ -155,7 +159,7 @@ function scimitar(g: Fig, fist: V3, dir: V3, edge: V3, steel: number, brass: num
 export function raider(yaw: number, pose: Partial<RdPose> = {}, C: Canvas = RD_CANVAS): Drawn {
   const Q = { ...RD_STAND, ...pose };
   const g = new Fig(yaw);
-  g.whole = seg([0, 0, 0], Q.fall[0], Q.fall[1], 0, [0, 0, Math.max(Math.abs(Math.sin(Q.fall[0] * D)), Math.abs(Math.sin(Q.fall[1] * D))) * 6]);
+  g.whole = toppled(Q);
   FLAP.at = Q.flap;
   const J = jointsOf(FRAME, Q);
   const cloth = g.sc.mat({
@@ -273,6 +277,8 @@ export interface AhPose extends ManPose {
   wind: V3;
   flap: number;
   fall: readonly [number, number];
+  /** Where he topples from, so that the foot he goes over stays where it was. */
+  from?: readonly [number, number];
   dead: number;
 }
 /** AN ARCHER WAITING: straight as a post, his bow stood on its end beside him, his other hand at his sash. */
@@ -294,7 +300,7 @@ export const AH_DRAW: AhPose = {
 export function archer(yaw: number, pose: Partial<AhPose> = {}, C: Canvas = RD_CANVAS): Drawn {
   const Q = { ...AH_STAND, ...pose };
   const g = new Fig(yaw);
-  g.whole = seg([0, 0, 0], Q.fall[0], Q.fall[1], 0, [0, 0, Math.max(Math.abs(Math.sin(Q.fall[0] * D)), Math.abs(Math.sin(Q.fall[1] * D))) * 6]);
+  g.whole = toppled(Q);
   FLAP.at = Q.flap;
   const J = jointsOf(TALL, Q);
   const folds = (h: { p: V3; tone: number; prim: { tag?: string } }): string | null => {
@@ -426,9 +432,9 @@ export const rdChest = (Q: RdPose): V3 => jointsOf(FRAME, Q).chest.to([0, 0, 40]
 /** The top of each one's skull (no turban, no hood), for the card. */
 export const rdSkull = (Q: RdPose): number => jointsOf(FRAME, Q).head.to([0.5, 0, 57])[2];
 export const ahSkull = (Q: AhPose): number => jointsOf(TALL, Q).head.to([0.5, 0, 61.2])[2];
-export const rdFeet = (Q: RdPose): V3[] => { const J = jointsOf(FRAME, Q); return [J.leg.R.ankle, J.leg.L.ankle]; };
+export const rdFeet = (Q: RdPose): V3[] => { const J = jointsOf(FRAME, Q); const W = toppled(Q); return [W.to(J.leg.R.ankle), W.to(J.leg.L.ankle)]; };
 export const ahChest = (Q: AhPose): V3 => jointsOf(TALL, Q).chest.to([0, 0, 45]);
-export const ahFeet = (Q: AhPose): V3[] => { const J = jointsOf(TALL, Q); return [J.leg.R.ankle, J.leg.L.ankle]; };
+export const ahFeet = (Q: AhPose): V3[] => { const J = jointsOf(TALL, Q); const W = toppled(Q); return [W.to(J.leg.R.ankle), W.to(J.leg.L.ankle)]; };
 /** The arrow's nock on the string: at his drawing hand, or where the string hangs straight. */
 export const ahNock = (Q: AhPose): V3 => {
   const J = jointsOf(TALL, Q);
@@ -439,11 +445,19 @@ export const ahNock = (Q: AhPose): V3 => {
   return Q.drawn > 0 ? add(J.arm.R.fist, mul(fw, 1.6)) : add(lf, mul(fw, -5.4));
 };
 
-/** His knees going: each foot dragged back under him in one short step, and still till he topples. */
-function buckle<P extends ManPose>(at: ManPose, r: V3, l: V3, pose: (f: number) => P): (f: number) => P {
-  const R = planted(at.footR, [[2, 8, r, 2]]);
-  const L = planted(at.footL, [[4, 11, l, 2]]);
-  return (f) => (f <= 18 ? { ...pose(f), footR: R(f), footL: L(f) } : pose(f));
+/** His knees going: each foot dragged back under him in one short step, and still; then he topples over his right foot, which stays where it
+ *  is, his left coming up off the sand behind him and down beside it. */
+function buckle<P extends ManPose & { fall: readonly [number, number]; from?: readonly [number, number] }>(at: ManPose, r: V3, l: V3, feet: (p: P) => V3[], pose: (f: number) => P): (f: number) => P {
+  const R = planted(at.footR, [[2, 8, r, 5]]);
+  const L = planted(at.footL, [[4, 11, l, 5]]);
+  const down = (f: number): P => (f <= 18 ? { ...pose(f), footR: R(f), footL: L(f) } : pose(f));
+  const pin = feet(down(18))[0];
+  return (f) => {
+    const q = down(f);
+    if (f <= 18) return q;
+    const now = feet(q)[0];
+    return { ...q, from: [pin[0] - now[0], pin[1] - now[1]] };
+  };
 }
 const breathe = (f: number, n: number): number => Math.sin((f / n) * TAU);
 const RSTAND: Clip<RdPose> = {
@@ -510,7 +524,7 @@ const RHURT: Clip<RdPose> = {
 /** HIS DEATH, 44 frames: straightened by the blow, his knees go, he hangs there, then down on his side, his cloth settling over him. */
 const RDIE: Clip<RdPose> = {
   frames: 44,
-  pose: buckle(RD_STAND, [-15, -8, 3], [-9, 8, 3], keyed<RdPose>(RD_STAND, [
+  pose: buckle<RdPose>(RD_STAND, [-15, -8, 3], [-9, 8, 3], rdFeet, keyed<RdPose>(RD_STAND, [
     [0, {}], [3, { hip: [-6, 0, -2], chest: [-24, 0, 14], head: [-34, 0, 10], handR: [-8, -24, 44], handL: [6, 24, 50], sword: norm([-0.5, -0.8, 0.3]), wind: [0.6, 0, 0.3] }, easeOut],
     [11, { hip: [-3, 0, -17], hips: [4, 0, 0], chest: [8, 6, 0], head: [30, 0, 0], handR: [4, -19, 12], handL: [8, 13, 14], sword: norm([0.4, -0.85, -0.1]), footR: [-15, -8, 3], footL: [-9, 8, 3], toeR: 60, toeL: 60, wind: [-0.2, 0, 0.2] }, easeIn],
     [17, { chest: [14, -6, 0] }], [25, { fall: [86, -12], hip: [0, 0, -4], hips: [0, 0, 0], chest: [2, 4, 0], head: [-6, 0, 50], footR: [-1, -7, 2.6], footL: [1, 6, 2.6], toeR: 50, toeL: 50, handR: [9, -24, 52], handL: [6, 15, 24], sword: norm([0.1, -0.55, 0.83]), edge: norm([0, 0.83, 0.55]), wind: [-0.3, 0.2, 0.4] }, easeIn], [27, { fall: [80, -12] }], [30, { fall: [87, -12] }], [44, { dead: 1, wind: [-0.5, 0, 0] }],
@@ -587,7 +601,7 @@ const SHOT: Clip<AhPose> = {
       [19, { arrow: true, drawn: 0.01 }],
       [20, { drawn: 0.02 }],
       [31, { ...AH_DRAW }, (k) => smooth(k) ** 1.25],
-      [35, { hip: [-7.5, 0, -7.6], chest: [-11, -18, -29], handR: [-4.4, -3.6, 55.4] }],
+      [35, { hip: [-7.5, 0, -7.6], chest: [-11, -18, -29], handR: [-7.2, -4.7, 55.1] }],
       [36, { drawn: 0, arrow: false, handR: [-13, -9, 57], chest: [-10, -10, -34], handL: [28, 1.5, 56] }, linear],
       [40, { hip: [-11, 0, -7], hips: [-4, 0, -56], chest: [-12, -8, -32], handR: [-19, -9, 48], handL: [18, 3, 52], bow: norm([0.62, -0.1, 0.78]), wind: [-0.2, 0.1, 0.3] }, easeOut],
       [46, { hip: [-9, 0, -4], chest: [2, -2, -14], handR: [-8, -10, 38], handL: [17, 5, 46], bow: norm([0.4, 0, 0.92]), wind: [-0.6, 0.1, 0.1] }],
@@ -614,7 +628,7 @@ const AHURT: Clip<AhPose> = {
 };
 const ADIE: Clip<AhPose> = {
   frames: 44,
-  pose: buckle(AH_STAND, [-18, -6, 3], [-12, 6, 3], keyed<AhPose>(AH_STAND, [
+  pose: buckle<AhPose>(AH_STAND, [-18, -6, 3], [-12, 6, 3], ahFeet, keyed<AhPose>(AH_STAND, [
     [0, {}], [3, { hip: [-6, 0, -2], chest: [-26, 0, -12], head: [-30, 0, -10], handL: [4, 24, 50], handR: [-2, -20, 52], bow: norm([-0.4, 0.4, 0.8]), wind: [0.6, 0, 0.3] }, easeOut],
     [12, { hip: [-4, 0, -20], hips: [2, 0, 0], chest: [6, -4, 0], head: [30, 0, 0], handL: [9, 17, 24], handR: [6, -13, 18], bow: norm([0.3, 0.7, 0.6]), footR: [-18, -6, 3], footL: [-12, 6, 3], toeR: 60, toeL: 60, wind: [-0.2, 0, 0.2] }, easeIn],
     [18, { chest: [12, -8, 0] }], [27, { fall: [86, 12], hip: [0, 0, -3], hips: [0, 0, 0], chest: [2, -4, 0], head: [-6, 0, -50], footR: [-1, -6, 2.6], footL: [1, 5, 2.6], toeR: 50, toeL: 50, handL: [8, 21, 58], handR: [6, -14, 30], bow: norm([0.05, 0.5, 0.86]), wind: [-0.3, -0.2, 0.4] }, easeIn], [29, { fall: [80, 12] }], [32, { fall: [87, 12] }], [44, { dead: 1, wind: [-0.5, 0, 0] }],

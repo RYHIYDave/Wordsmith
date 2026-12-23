@@ -36,10 +36,10 @@ static func info() -> Dictionary:
 	return _info
 
 
-## A monster of a floor's file (`path`) as this floor has it: one of the six in its stand-in's place, on the dunes only (each laying:
-## dunes, dunes_n1, ...).
+## A monster of a floor's file (`path`) as this floor has it: one of the six in its stand-in's place, on the dunes only.
+## (its layings lie in folders of their own: dunes, dunes_n1, dunes_n2, ...)
 static func dress(m: Dictionary, path: String, defs: Dictionary) -> Dictionary:
-	if not ON or not (path.contains("/dunes/") or path.contains("/dunes_n")) or not STANDS_IN.has(m["kind"]):
+	if not ON or not path.contains("/assets/dunes") or not STANDS_IN.has(m["kind"]):
 		return m
 	return as_one(m, STANDS_IN[m["kind"]], defs)
 
@@ -79,9 +79,10 @@ static func going(hero) -> Vector2:
 	return _seen["v"]
 
 
-## Whether one of its kind may begin now, and if so it has: `most` of them at it at once in the fight, `gap` seconds between two.
+## Whether one of its kind may begin now, and if so it has: `most` of them at it at once in the fight, `gap` seconds between two. One
+## counts as at it till `over` seconds into its act (its blow fallen, it only stands there); left out, till it is done.
 static var _turns := {}
-static func my_turn(m, most: int, gap: float) -> bool:
+static func my_turn(m, most: int, gap: float, over := 99.0) -> bool:
 	# (the fight's own clock, perils.gd's: it stops when the game does)
 	var now := float(m.mgr.perils._clock)
 	var key := "%d:%s" % [m.mgr.get_instance_id(), m.kind]
@@ -90,12 +91,40 @@ static func my_turn(m, most: int, gap: float) -> bool:
 		return false
 	var at_it := 0
 	for o in m.mgr.list:
-		if is_instance_valid(o) and not o.dead and o.kind == m.kind and o.state == "act":
+		if is_instance_valid(o) and not o.dead and o.kind == m.kind and o.state == "act" and o.h2.act != null and float(o.h2.act["t"]) < over:
 			at_it += 1
 	if at_it >= most:
 		return false
 	_turns[key] = now + gap
 	return true
+
+
+## How many other kinds are on him now: awake, and near enough to be in it.
+static func others_on(m, hero) -> int:
+	var n := {}
+	for o in m.mgr.list:
+		if is_instance_valid(o) and not o.dead and o.kind != m.kind and o.state != "sleep" and o.world.distance_to(hero.world) < 7.5:
+			n[o.kind] = true
+	return n.size()
+
+
+# --- its pictures ---
+
+const Ink := preload("res://scripts/dunefolk/ink.gd")
+
+func shown(m) -> Dictionary:
+	if a1 is Dictionary and a1.has("taken"):
+		return {"hide": true} if float(a1["taken"]) >= 1.0 else {}
+	m._sprite.material = Ink.ink(DIR, m.kind)
+	return {}
+
+
+## THE SAND TAKES THE DEAD: a second after one has fallen it runs up over him and he is gone in a second and a half, a low mound left that
+## the wind carries off (dune_marks.gd dune:sink). So the dead are never taken for the living, and there is less to draw.
+const LIES := 1.0
+func died(m) -> void:
+	a1["taken"] = 0.0
+	peril(m, "dune:sink", m.world, {"sprite": m._sprite, "body": m, "hit": m.art.length("die") + LIES, "a": 15.0, "dur": m.art.length("die") + LIES + 4.4, "b": randf() * 100.0})
 
 
 ## How far a list's carry has brought it by frame `f`: `P` [[frame, its own lengths], ...], straight between.
