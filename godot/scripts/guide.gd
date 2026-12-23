@@ -396,6 +396,10 @@ func _banner_now(seen: bool, dt: float) -> Dictionary:
 	if _speak.is_empty():
 		# (QUESTS610, F9_LAIRS: the ward-stone's hunt, DEFEAT each boss, when nothing else is to be said: ui/guide.ts huntBanner)
 		return main.quest610.hunt_banner(seen and not main.get_tree().paused, dt) if main.quest610 != null else {}
+	# (ONE FLOOR IS ONE RUN: no way to town from inside a floor while its boss lives: "Return to ...", "Speak to ..." a townsman wait,
+	# their time kept, till the waypoint home is awake; the knight-captain stands on the floor itself)
+	if main.OneFloor.here(main) and str(_speak["who"]) != "knight-captain" and (main.home_way == null or not main.home_way.open()):
+		return {}
 	if seen and not main.get_tree().paused:
 		_speak["t"] -= dt
 	var who: String = _speak["who"]
@@ -488,6 +492,8 @@ func _lesson() -> Dictionary:
 				return {"caption": "WORDSMITHING", "text": "Bring the MASTER RUNE-STONE to the wordsmith.", "sub": ""}
 			# (THE STAIRS CAVED IN behind him, his words: "push deeper into the prison", till a waypoint up is reached: main.gd
 			# caved_below; then the waypoint takes him up)
+			if main.OneFloor.here(main):
+				return {"caption": "WORDSMITHING", "text": "You carry the MASTER RUNE-STONE", "sub": "Beat this floor's boss: the waypoint home wakes as he falls."}
 			if main.caved_below():
 				return {"caption": "WORDSMITHING", "text": "Push deeper into the prison", "sub": "Find your way back to the Wordsmith."}
 			if main.cave_in_on() and loot.stairs_caved:

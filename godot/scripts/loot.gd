@@ -1711,7 +1711,8 @@ func _drop(kind: String, at: Vector2, pic: String, extra: Dictionary) -> void:
 		n.add_child(tag)
 	n.position = Iso.to_screen(at.x, at.y)
 	stands.add_child(n)
-	var d := {"kind": kind, "at": at, "node": n, "age": 0.0}
+	# (`pic`: its picture, for a floor picked up again: floor_keep.gd)
+	var d := {"kind": kind, "at": at, "node": n, "age": 0.0, "pic": pic}
 	d.merge(extra)
 	_drops.append(d)
 
