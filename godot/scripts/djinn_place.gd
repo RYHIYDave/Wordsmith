@@ -36,6 +36,8 @@ var _map := {}
 ## the strings his entrance has let fall: their pieces and how far, and which lanterns lie with them (boss_cines/djinn.gd)
 var fallen: Array = []
 var low := {}
+## where his entrance's camera stood as it ended: [place, zoom]
+var eye_from: Array = []
 
 
 static func lay(main_, at: Vector2) -> Node:

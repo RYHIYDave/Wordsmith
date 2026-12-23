@@ -62,6 +62,7 @@ const VOLLEYS := [6, 7, 7]
 const VOLLEY := {"tell": 1.1, "every": 1.2, "r": 64.0, "from": 44.0}
 ## so long in one place, and he comes up there
 const STILL := 2.2
+const SWING := 0.36
 var called := 0
 var volleys: Array = []
 var _volley_in := 0.0
@@ -124,7 +125,13 @@ func begin(p, out := false) -> void:
 			j["spilt"] = true
 	D.fight = self
 	D.wake()
-	add_child(Eye.new(self))
+	var eye := Eye.new(self)
+	# (his entrance's eye goes on into the fight's: no going back to the hero between)
+	if place.eye_from.size() == 2:
+		eye.at = place.eye_from[0]
+		eye.zoom = place.eye_from[1]
+		place.eye_from = []
+	add_child(eye)
 	if out:
 		t = 1.5
 	else:
@@ -757,7 +764,8 @@ func _calling(dt: float) -> void:
 			if absf(angle_difference(strings[i]["a"], o.angle())) < absf(angle_difference(strings[first]["a"], o.angle())):
 				first = i
 		var on := 1 if angle_difference(strings[first]["a"], o.angle()) > 0.0 else -1
-		_light(first)
+		# (its fire blown over to where the hero stands, as far as SWING: between two strings is no place to rest)
+		_light(first, clampf(angle_difference(strings[first]["a"], o.angle()), -SWING, SWING))
 		if n > 1:
 			_light(posmod(first + (on if _volleys_left % 2 else on * maxi(1, n / 2)), n))
 	if _volleys_left <= 0 and volleys.is_empty() and _volley_in < 0.3:
@@ -767,13 +775,13 @@ func _calling(dt: float) -> void:
 
 
 ## A string of lanterns lit again, from over the lamp outward: the stones under it glow; then their fire comes down.
-func _light(i: int) -> void:
+func _light(i: int, turn := 0.0) -> void:
 	var S: Dictionary = strings[i]
-	var far: Vector2 = S["of"][-1]["o"]
+	var far: Vector2 = (S["of"][-1]["o"] as Vector2).rotated(turn)
 	var end: Vector2 = Iso.to_screen(far.x, far.y)
 	var way: Vector2 = (end * Vector2(1, Ground.DEEP)).normalized()
 	var o = tell(1, A + D.HEAP + end.normalized() * VOLLEY["from"], VOLLEY["r"], VOLLEY["tell"], way, (end * Vector2(1, Ground.DEEP)).length() - VOLLEY["from"])
-	volleys.append({"s": S, "t": 0.0, "o": o, "q": o.q, "end": end, "fell": 0.0, "hit": false})
+	volleys.append({"s": S, "t": 0.0, "o": o, "q": o.q, "end": end, "turn": turn, "fell": 0.0, "hit": false})
 	D._say("fire_pop", 0.0)
 
 
@@ -806,9 +814,11 @@ func _step_volleys(dt: float) -> void:
 			for q in L:
 				var at: float = q["o"].length() / L[-1]["o"].length()
 				if at > was and at <= v["fell"]:
-					var g: Vector2 = Iso.to_screen(q["o"].x, q["o"].y) + D.HEAP
+					var o: Vector2 = (q["o"] as Vector2).rotated(v["turn"])
+					var g: Vector2 = Iso.to_screen(o.x, o.y) + D.HEAP
+					var from: Vector2 = Iso.to_screen(q["o"].x, q["o"].y) + D.HEAP - Vector2(0, q["up"])
 					for i in 3:
-						D.air.gout(g - Vector2(randf_range(-12, 12), q["up"] * (0.3 + 0.3 * i)), Vector2(randf_range(-20, 20), 620), 0.3, 1, 2.0, 0.0, 0.05, 0.7, 1)
+						D.air.gout(from.lerp(g, 0.7 - 0.3 * i) + Vector2(randf_range(-12, 12), 0), (g - from).normalized() * 620.0 + Vector2(randf_range(-20, 20), 0), 0.3, 1, 2.0, 0.0, 0.05, 0.7, 1)
 					var b = Fires.Blaze.new(A + g, 30.0, 4, int(g.x))
 					b.tones = 1
 					b.power = 1.5

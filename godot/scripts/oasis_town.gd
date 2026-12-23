@@ -236,11 +236,15 @@ func begin() -> void:
 	_stream(true)
 
 
+## (the djinn's entrance: his eye will be this far off in a moment; what it will see is fetched beforehand)
+var far_eye := 1.0
+
+
 ## THE BLOCKS: those in sight and a margin asked for (on a thread), one put up each frame; those far off let go of.
 func _stream(now := false) -> void:
 	var cam := get_viewport().get_camera_2d()
 	var c: Vector2 = cam.get_screen_center_position() if cam != null and not now else Iso.to_screen(hero.world.x, hero.world.y)
-	var half := get_viewport_rect().size / 2.0 / (cam.zoom if cam != null else Vector2.ONE)
+	var half := get_viewport_rect().size / 2.0 / ((cam.zoom if cam != null else Vector2.ONE).min(Vector2.ONE * far_eye) if far_eye < 1.0 else (cam.zoom if cam != null else Vector2.ONE))
 	var size := float(land["block"])
 	var a := ((c - half - Vector2(170, 130)) / size).floor()
 	var b := ((c + half + Vector2(170, 130)) / size).floor()
@@ -299,6 +303,12 @@ func _put_block(k: Vector2i, tex: Array) -> void:
 		mat.set_shader_parameter("win", _open_at)
 		_slices(B["slices"], tex[1], mat, Vector2.ZERO, nodes, tall)
 	if _shining:
+		# (in the light of the moment from its first frame on)
+		if not lit.is_empty():
+			for u in ["fires", "hue", "night", "shine", "out_at"]:
+				for m in [g.material, mat]:
+					if m != null and lit[0].get_shader_parameter(u) != null:
+						m.set_shader_parameter(u, lit[0].get_shader_parameter(u))
 		lit.append(g.material)
 		if mat != null:
 			mat.set_shader_parameter("upright", true)

@@ -191,7 +191,9 @@ func entrance() -> void:
 	load("res://scripts/boss_cine.gd").HERO_BAR_OFF = true
 	main._touch.on = true
 	hero.unhurt = true
-	hero.world = Iso.to_world(A + Vector2(-330, 250))
+	# (`--from=x,y`: from where he comes, dots from the square's middle)
+	var from := main._arg("from").split(",") as PackedStringArray
+	hero.world = Iso.to_world(A + (Vector2(float(from[0]), float(from[1])) if from.size() == 2 else Vector2(-330, 250)))
 	hero.home = hero.world
 	await main._wait(4.0)
 	var way: Vector2 = (P.end - hero.world).normalized()
@@ -209,6 +211,7 @@ func entrance() -> void:
 			await main.get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		main.get_viewport().get_texture().get_image().save_png(dir + "/e_%05.2f.png" % float(q))
+		print("DJINN the hero at %s" % (Iso.to_screen(hero.world.x, hero.world.y) - A).round())
 		print("DJINN entrance at %.2f: %d draw calls, %.1f MB of pictures" % [c.t, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1e6])
 	while P.F == null:
 		await main.get_tree().process_frame

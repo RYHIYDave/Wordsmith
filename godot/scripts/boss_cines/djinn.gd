@@ -37,7 +37,7 @@ const ENTRANCE := {
 	"switch": "DJINN_INTRO",
 	"meet": 9.5,
 	"no_roar": true, "no_line": true, "no_ring": true, "no_shadow": true, "alone": true,
-	"walk": {"to": "mark", "until": 2.2},
+	"walk": {"to": "mark", "until": 4.4},
 	"looks": "looks",
 	"cam": "cam",
 	"long": OVER,
@@ -69,6 +69,7 @@ static func begun(c, _b) -> void:
 		P.make()
 	P.D.hush()
 	P.town.calm(true, P.end)
+	P.town.far_eye = 0.58
 	var s := Scene.new()
 	s.c = c
 	s.P = P
@@ -112,12 +113,31 @@ static func hat(c, _b) -> void:
 ## The fight has him now.
 static func over(c, _b) -> void:
 	var s = scene_of(c)
+	var last := cam(c, c.get_viewport().get_visible_rect().size)
+	place_of(c).eye_from = [last["at"], last["zoom"]]
 	s.done()
 	place_of(c).meet(true)
 
 
+## Where the hero stands for it, left of the lamp; from the far side of it, round the heap.
 static func mark(c) -> Vector2:
-	return Iso.to_world(place_of(c).arena + Vector2(-132, 66))
+	var A: Vector2 = place_of(c).arena
+	var to := Vector2(-132, 66)
+	var lamp := Vector2(0, 64)
+	var h: Vector2 = (Iso.to_screen(c.hero.world.x, c.hero.world.y) - A - lamp) * Vector2(1, 1.9)
+	var m := (to - lamp) * Vector2(1, 1.9)
+	if Geometry2D.get_closest_point_to_segment(Vector2.ZERO, h, m).length() < 118.0:
+		var turn := angle_difference(h.angle(), m.angle())
+		if absf(turn) > 0.35:
+			to = lamp + Vector2.from_angle(h.angle() + clampf(turn, -0.6, 0.6)) * 150.0 / Vector2(1, 1.9)
+	# (and round a jar that stands in the way)
+	var at: Vector2 = h / Vector2(1, 1.9) + lamp
+	var way := (to - at).normalized()
+	for j in place_of(c).jars:
+		var o: Vector2 = j["at"] - A - at
+		if int(j["prop"]["state"]) == 0 and o.length() < 74.0 and o.dot(way) > 0.0 and o.length() < (to - at).length() and absf(o.cross(way)) < 38.0:
+			to = at + (way + way.orthogonal() * (-1.4 if o.cross(way) > 0.0 else 1.4)).normalized() * 40.0
+	return Iso.to_world(A + to)
 
 
 static func looks(c) -> Vector2:
@@ -359,6 +379,7 @@ void fragment() {
 
 	## (all that the scene set: as the fight, or the square asleep, has it. Cut short too: the scene gone before its end)
 	func put_away() -> void:
+		P.town.far_eye = 1.0
 		for q in fallen:
 			if is_instance_valid(q["n"]):
 				q["n"].visible = q["o"] >= BURNT
