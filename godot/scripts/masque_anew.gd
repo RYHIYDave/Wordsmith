@@ -4,7 +4,7 @@
 ##     for it), and tongues of shade run up through the light that lies on floor and wall (in the shader).
 ##   THE CLOCK STOPS THE LIGHT (`strike`, told by act3/masque.gd through the look's `clock4`): all fires sink within a breath, the colour runs out to
 ##     grey; then they leap, and the colour comes back from the windows inward (the brightest tones first). Its beat is the game's own. The dancers
-##     stand then; if anything else is up and at him, or the Prince fights, the light sinks less than half as deep.
+##     stand then; if a blow may still fall (`_others`), or the Prince fights, the light sinks less than half as deep.
 ##   SHADOWS WALTZ on three stretches of coloured wall in two of the seven rooms, where nobody dances (`_couples`); they stop with the clock.
 ##   THE PENDULUM swings.
 extends "res://scripts/solid_place.gd"
@@ -265,11 +265,12 @@ func clear_variant(name: String) -> void:
 		_show("clock4", 0)
 
 
-## Whether anything but the dancers, who stand still for the clock, is up and near him.
+## Whether a blow may still fall while the clock holds the room: anything but the dancers is up and near him, or a dancer has begun a throw or a spin (it
+## ends what it has begun before it stands: act3/dancer.gd forced).
 func _others() -> bool:
 	if monsters != null:
 		for m in monsters.list:
-			if is_instance_valid(m) and not m.dead and m.kind != "dancer" and m.state not in ["sleep", "gone"] and m.world.distance_squared_to(hero.world) < 170.0:
+			if is_instance_valid(m) and not m.dead and (m.kind != "dancer" or (m.h2 != null and m.h2.act != null)) and m.state not in ["sleep", "gone"] and m.world.distance_squared_to(hero.world) < 170.0:
 				return true
 	return false
 

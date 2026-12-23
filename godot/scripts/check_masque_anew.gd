@@ -17,7 +17,7 @@ func run(M, hero, dir: String) -> void:
 	_m = M
 	_h = hero
 	_dir = dir
-	hero.unhurt = true
+	hero.unhurt = M._arg("part") != "chime"
 	M.loot.taught = true
 	hero.walked = 500.0
 	M._touch.on = true
@@ -208,6 +208,8 @@ func _chime(tag: String) -> void:
 				n += 1
 		await _m._wait(0.4)
 		_m.masque.chime_now()
+		var struck := 0
+		var life: float = _h.life
 		var t := 0.0
 		var k := 0
 		var T := [0.0, 0.2, 0.45, 0.9, 1.35, 1.55, 1.8, 2.4]
@@ -217,6 +219,11 @@ func _chime(tag: String) -> void:
 				k += 1
 			await _m.get_tree().process_frame
 			t += _m.get_process_delta_time()
+			# (counted while the light is down, to the moment it leaps)
+			struck += 1 if t < 1.3 and _h.life < life else 0
+			life = _h.life
+		if _m.prison_anew != null:
+			print("MASQUE CHIME %s: sank to %.2f; times struck while it was down %d" % [leg[0], _m.prison_anew._deep_as, struck])
 	print("MASQUE CHIME DONE")
 
 
@@ -296,6 +303,29 @@ func _pack(at: Vector2, who: Array) -> void:
 				break
 
 
+## He and the Prince: at him, two or three blows, out of it to one side and in again, never standing.
+func _duel(boss, secs: float) -> void:
+	var t := 0.0
+	while t < secs and is_instance_valid(boss) and not boss.dead:
+		t += await _frame()
+		var d: Vector2 = boss.world - _h.world
+		var u := fmod(t, 3.1)
+		_h.auto_attack = false
+		if u > 2.1:
+			var out := -d.normalized().rotated(0.9 if int(t / 3.1) % 2 == 0 else -0.9)
+			var to: Vector2 = _h.world + out * 1.2
+			# (not into a wall: toward the room's middle then)
+			_go(_screen(out if _m.map.walkable(floori(to.x), floori(to.y)) else Vector2(124.5, 33.0) - _h.world))
+		elif d.length() > 1.6:
+			_go(_screen(d))
+		else:
+			_go(Vector2.ZERO)
+			_h._turn(d.normalized())
+			_h.auto_attack = true
+	_go(Vector2.ZERO)
+	_h.auto_attack = false
+
+
 ## One run, cut where a FILM line says so (tools/masque_film.sh): in; a fight in the blue room; the clock stops the purple room's light; the shadows that
 ## waltz in the green; the feast; the black room, his entrance and his first blows.
 func _film() -> void:
@@ -324,9 +354,10 @@ func _film() -> void:
 		_pack(Vector2(40.5, 31.0), [["dancer", 0, 0], ["dancer", -2.6, -1.4], ["dancer", 2.6, -1.9], ["dancer", 2.9, 1.8], ["dancer", -1.0, 3.2]])
 		await _for(0.5)
 		_mark("clock")
-		await _to(Vector2(38.4, 28.4), false)
+		await _to(Vector2(36.6, 24.4), false)
 		_m.masque.chime_now()
-		await _for(1.9)
+		await _to(Vector2(37.4, 26.2), false, 1.0)
+		await _for(1.4)
 		await _to(Vector2(42.0, 32.5), true, 6.5)
 		_mark("cut")
 		_place_him(Vector2(41.6, 43.4))
@@ -359,7 +390,7 @@ func _film() -> void:
 	var t := 0.0
 	while t < 14.0 and boss != null and (boss.waits or (boss.cine != null and is_instance_valid(boss.cine))):
 		t += await _frame()
-	await _to(Vector2(122.5, 32.5), true, 14.0)
+	await _duel(boss, 17.0)
 	await _for(0.5)
 	_mark("end")
 	print("MASQUE FILM DONE")

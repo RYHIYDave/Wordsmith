@@ -113,6 +113,8 @@ export function layMasque(L0: Layout, t: Told): { movers: Mover[]; more: Record<
     else if (/wine spilled/.test(what)) K.wine(x, y);
     else if (solid && !/ebony clock/.test(what)) K.vase(x, y, s);
   }
+  // (the room beyond his hall has no light of today's: one chandelier, over its far wall's foot, so that the way on is seen)
+  K.chandelier(140.5, 26.5);
   const bare: number[][] = [];
   for (let j = 0; j < L.h; j++) for (let i = 0; i < W; i++) if (L0.tiles[j * W + i] === 1 && !L.walk[j * W + i] && !shutBy.has(j * W + i)) { bare.push([i, j]); K.vase(i + 0.5, j + 0.5, i * 3 + j); }
   for (const w of [L.ways.way, L.ways.onward]) if (w) K.dais(w.x, w.y);
