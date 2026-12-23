@@ -80,6 +80,9 @@ var _keep_glows: Array = []   # [sprite, its own alpha]: the glows of the lights
 var _keep_hidden: Array = []  # (WALL_TOPS) the wall tops inside it: under its roof, seen only while it is clear
 
 var place := ""
+## (A PLACE MADE SOLID stands in for this look: solid_place.gd, main.gd. Then the look lays nothing and loads nothing of its own, and passes on
+## what it is told; null on every other floor)
+var anew = null
 ## (THE CULT'S GATES AT THE MAP'S EDGE, act1/altar_rooms.gd: a hall of the Wilds laid past another floor's edge, this many tiles from
 ## where its look was recorded; and that floor's width, its walls' tiles counted on its grid)
 var shift := Vector2i.ZERO
@@ -218,6 +221,10 @@ func _cage_out() -> void:
 
 
 func _ready() -> void:
+	if anew != null:
+		data = anew.look_data()
+		_fogged = true
+		return
 	data = JSON.parse_string(Packed.text(DIR + place + ".json"))
 	_format = int(data.get("format", 1))
 	if mend and Packed.has(DIR + place + "_mend.json"):
@@ -462,6 +469,9 @@ func wake_waypoint() -> void:
 ## A WARP on the waypoint (render.ts standWays): the column of light, its frames at 20 a second from `from` seconds in (0 as he
 ## goes; 0.25 as he comes out of it, its second half), in place of the motes while it plays.
 func play_warp(from: float) -> void:
+	if anew != null:
+		anew.play_variant("warp", from)
+		return
 	if _format == 2:
 		play_variant("warp", from)
 		return
@@ -963,6 +973,9 @@ func _make_doors() -> void:
 
 ## Show door `i` so far open (0 shut, 1 open), at the nearest of its steps (render.ts: the leaf's turn in SWING_STEPS).
 func show_door(i: int, open: float) -> void:
+	if anew != null:
+		anew.show_door(i, open)
+		return
 	if _format == 2:
 		show_variant("door%d" % i, open)
 		return
@@ -1132,6 +1145,9 @@ func _draw_yard_lights() -> void:
 
 ## A chest opened: shown standing open (look's `props`).
 func prop_opened(i: int) -> void:
+	if anew != null:
+		anew.prop_opened(i)
+		return
 	if _format == 2:
 		show_variant("prop%d" % i, 1.0)
 		return
@@ -1149,6 +1165,9 @@ func prop_opened(i: int) -> void:
 
 ## A barrel or an urn broken: gone from where it stood, its leavings lying on the floor.
 func prop_broken(i: int) -> void:
+	if anew != null:
+		anew.prop_broken(i)
+		return
 	if _format == 2:
 		show_variant("prop%d" % i, 1.0)
 		return
@@ -1169,6 +1188,9 @@ func prop_broken(i: int) -> void:
 
 ## The stairwell opened at its place `k`: what lay there gone down it (game.ts openStair).
 func stair_opened(k: int) -> void:
+	if anew != null:
+		anew.stair_opened(k)
+		return
 	for s in _under.get(k, []):
 		if is_instance_valid(s):
 			s.visible = false
@@ -1210,6 +1232,8 @@ func _send_spots() -> void:
 
 
 func _process(dt: float) -> void:
+	if anew != null:
+		return
 	_t += dt
 	_send_spots()
 	if _format == 2:
@@ -1325,6 +1349,8 @@ void fragment() {
 ## Put the place's dark over it: its veil with every light's hole cut, the hero's pool cut round him as he goes, the glows
 ## added over it. `hero_pool`: the hero's pool's radius, game px (render.ts: 165 in the dungeon, 170 in town).
 func lighting(root: Node2D, hero: Node2D, hero_pool: float) -> Node:
+	if anew != null:
+		return null
 	if TOWN_EDGE and place in ["town", "rim"]:
 		_town_edge(root)
 	if _format == 2:
@@ -2196,6 +2222,9 @@ func stands_at(p: Vector2, tol := 0.75) -> Array:
 
 
 func show_variant(name: String, k: float) -> void:
+	if anew != null:
+		anew.show_variant(name, k)
+		return
 	var V: Dictionary = data.get("variants", {})
 	if not V.has(name):
 		return
@@ -2203,6 +2232,8 @@ func show_variant(name: String, k: float) -> void:
 
 
 func has_variant(name: String) -> bool:
+	if anew != null:
+		return anew.has_variant(name)
 	return data.get("variants", {}).has(name)
 
 
@@ -2214,6 +2245,9 @@ func _show_variant(name: String, v: Dictionary, k: float) -> void:
 ## A state played by the clock (the warp's column of light on the waypoint: its frames at its own pace from `from` seconds in);
 ## once, and then it is gone; or round and round (`loop`).
 func play_variant(name: String, from := 0.0, loop := false) -> void:
+	if anew != null:
+		anew.play_variant(name, from, loop)
+		return
 	var V: Dictionary = data.get("variants", {})
 	if not V.has(name):
 		return
