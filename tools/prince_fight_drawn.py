@@ -1,5 +1,6 @@
 # THE PRINCE: HIS FIGHT, DRAWN, as two pages, and his moves as black shapes. Nothing of it is built.
-#   (the empty hall, floor 17 as it is built anew, once in its colours and once with the clock's stroke in it: <dir>/hall/{1,1.5}.png, {1,1.5}_grey.png)
+#   (the empty hall as the game draws it, art/floor17-anew b4dc22be with --placesanew=17, at one times and one and a half, in its colours and at the
+#   clock's stroke: docs/audit/2026-12-23/prince-fight/hall)
 #   npx tsx tools/prince_fight_drawn.ts <dir>/act;  python3 tools/prince_fight_drawn.py <dir> <out dir>
 import json, math, random, sys
 import numpy as np
@@ -12,8 +13,7 @@ DJ, DS = {}, {}
 for i in range(12):
     n = 'dancer' + (f'_{i}' if i else ''); DJ[i] = json.load(open(f'{R0}monsters/{n}.json')); DS[i] = [Image.open(R0 + 'monsters/' + x).convert('RGBA') for x in DJ[i]['sheets']]
 FN = lambda n, b=True: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans' + ('-Bold' if b else '') + '.ttf', n)
-M = json.load(open(f'{S}/hall/mid.json'))
-HALL = {k: np.asarray(Image.open(f'{S}/hall/{k}.png').convert('RGB')).astype(np.float32) for k in ('1', '1.5', '1_grey', '1.5_grey')}
+HALL = {k: np.asarray(Image.open(f'docs/audit/2026-12-23/prince-fight/hall/{k}.png').convert('RGB')).astype(np.float32) for k in ('1', '1.5', '1_grey', '1.5_grey')}
 EMBER = [(66, 10, 32), (118, 15, 32), (216, 50, 30), (255, 140, 60), (255, 214, 150)]
 CYAN = [(10, 40, 60)] * 2 + [(20, 90, 110), (90, 220, 240), (200, 255, 255)]
 GOLD = [(92, 42, 48), (152, 86, 24), (208, 143, 34), (244, 200, 68), (255, 244, 190)]
@@ -25,28 +25,32 @@ def nz(x, y, s):
 def sn(x, y, s):
     i, j = np.floor(x), np.floor(y); a, e = x - i, y - j; a = a * a * (3 - 2 * a); e = e * e * (3 - 2 * e)
     return (nz(i, j, s) * (1 - a) + nz(i + 1, j, s) * a) * (1 - e) + (nz(i, j + 1, s) * (1 - a) + nz(i + 1, j + 1, s) * a) * e
-def slabs(z):
-    """The windows' light on the floor, each its own: 0 none, 1.. from the left (their corners stand in mid.json)."""
-    h, w, _ = HALL[z].shape; o = np.zeros((h, w), np.uint8)
-    for i, p in enumerate(M[z]['slabs']): m = Image.new('L', (w, h)); ImageDraw.Draw(m).polygon([tuple(q) for q in p], fill=1); o[np.asarray(m) > 0] = i + 1
-    return o
-SLAB = {z: slabs(z) for z in ('1', '1.5')}
+# --- his hall, as the plate at one times has it: the five windows of its long wall and what each throws on the floor (0 is the one by the clock), and the hall's own bounds ---
+SLABS = {1: (885, 262, 962, 426), 2: (1014, 262, 1092, 426), 3: (1148, 330, 1225, 494), 4: (1282, 398, 1360, 560), 5: (1416, 466, 1494, 606)}
+STRIP = [990, 1116, 1240, 1365, 1495]
+ROOM = [(396, 415), (640, 285), (720, 262), (845, 205), (845, 135), (972, 72), (1645, 405), (1645, 470), (1515, 530), (1515, 612), (1420, 575), (1068, 748)]
+FLOOR = [(410, 420), (640, 372), (730, 262), (972, 186), (1520, 462), (1515, 612), (1420, 575), (1068, 748)]
+Z = {'1': 1.0, '1.5': 1.5}
+to = lambda z, x, y: ((x - 950) * Z[z] + 950, (y - 462) * Z[z] + 462)
+def bounds(z, poly): h, w, _ = HALL[z].shape; m = Image.new('L', (w, h)); ImageDraw.Draw(m).polygon([to(z, *q) for q in poly], fill=1); return np.asarray(m) > 0
+IN = {z: bounds(z, ROOM) for z in Z}; ON = {z: bounds(z, FLOOR) for z in Z}
+def flare(z, i, sx=1.75, sy=2.15):
+    """WINDOW `i` BLAZES: what it throws on the floor grows right across the hall, its own bars and points in it."""
+    h, w, _ = HALL[z].shape; x0, y0, x1, y1 = SLABS[i]; g = HALL['1'][y0:y1, x0:x1]; m = Image.fromarray((((g[..., 0] > 188) & (g[..., 1] > 88)) * 255).astype(np.uint8)); k = Z[z]; m = m.resize((round(m.width * sx * k), round(m.height * sy * k)), 0)
+    ax, ay = to(z, x0 + 2, y0); o = Image.new('L', (w, h)); o.paste(m, (round(ax), round(ay))); return (np.asarray(o) > 0) & ON[z]
 
 class Panel:
-    """One moment. `at`: the point of the plate that stands in the panel's left upper corner. `amb` how light the hall is; `win` the windows' light, one number each; `grey` how far the clock has drained it."""
-    def __init__(p, W, H, zoom, at, amb=0.86, win=(1, 1, 1, 1), grey=0.0, seed=1):
-        p.W, p.H, p.z, p.R = W, H, zoom, random.Random(seed); x0, y0 = at; g = HALL[zoom]; hh, ww, _ = g.shape
-        yy, xx = np.mgrid[0:H, 0:W]; Y, X = np.clip(yy + y0, 0, hh - 1), np.clip(xx + x0, 0, ww - 1); b = g[Y, X].copy()
-        if grey: b = b * (1 - grey) + HALL[zoom + '_grey'][Y, X] * grey
-        sl = SLAB[zoom][Y, X]; p.lit = np.ones((H, W, 3), np.float32) * amb
-        for i, k in enumerate(win):
-            m = sl == i + 1
-            if k >= 1: p.lit[m] *= k / amb if amb < 1 else k
-            else: lum = b.mean(-1, keepdims=True); q = b * k + lum * np.array([0.5, 0.42, 0.72]) * (1 - k); b = np.where(m[..., None], q, b)
-            # (the window itself, in the wall: with its light)
-            for wx0, wy0, wx1, wy1 in M[zoom]['panes'][i] if i < len(M[zoom].get('panes', [])) else []:
-                mm = (X >= wx0) & (X < wx1) & (Y >= wy0) & (Y < wy1) & (b[..., 0] > 105); b[mm] *= (0.22 + 0.78 * k) if k < 1 else min(1.25, k)
-        p.bg, p.xx, p.yy, p.sl = b, xx, yy, sl; p.lay = Image.new('RGBA', (W, H)); p.d = ImageDraw.Draw(p.lay); p.shad = Image.new('L', (W, H), 0); p.gr = grey; p.top = []
+    """One moment. `at`: the point of the plate that stands in the panel's left upper corner. `amb` how light the hall is; `out` the windows that are dark for good; `fl` the windows that blaze, and how hard; `grey` how far the clock has drained it."""
+    def __init__(p, W, H, zoom, at, amb=0.86, out=(), fl=None, grey=0.0, seed=1):
+        p.W, p.H, p.z, p.R = W, H, zoom, random.Random(seed); x0, y0 = (round(v) for v in at); hh, ww, _ = HALL[zoom].shape
+        yy, xx = np.mgrid[0:H, 0:W]; Y, X = np.clip(yy + y0, 0, hh - 1), np.clip(xx + x0, 0, ww - 1); b = HALL[zoom][Y, X].copy(); g = HALL[zoom + '_grey'][Y, X]
+        if grey: b = b * (1 - grey) + g * grey * 1.25
+        p.lit = np.ones((H, W, 3), np.float32) * amb; on = IN[zoom][Y, X]
+        if out:
+            u = (X - 950) / Z[zoom] + 950 - 0.14 * ((Y - 462) / Z[zoom] + 462 - 330) + 46 * (sn(X / 17, Y / 9, 21) - 0.5) + 22 * (nz(X / 4, Y / 2, 22) - 0.5); n = np.where(u < 760, 0, 1 + sum((u > s).astype(int) for s in STRIP)); m = np.isin(n, list(out)) & on; low = np.min(g, -1, keepdims=True); d = low * np.array([1.02, 0.84, 1.3]) + np.array([4, 0, 8]); b[m] = (d * 0.92)[m]
+        for i, k in (fl or {}).items():
+            m = flare(zoom, i)[Y, X]; f = 1 - 0.45 * np.clip((yy - yy[m].min()) / (H * 0.9), 0, 1) if m.any() else 1; b[m] = (b * 0.35 + (np.array([232, 84, 34]) * k * 0.66 * (np.asarray(f)[..., None] if m.any() else 1) + 10 * nz(X / 3, Y / 2, 4)[..., None]))[m]; p.lit[on] += 0.05 * k
+        p.bg, p.xx, p.yy = b, xx, yy; p.lay = Image.new('RGBA', (W, H)); p.d = ImageDraw.Draw(p.lay); p.shad = Image.new('L', (W, H), 0); p.gr = grey; p.top = []
     def light(p, x, y, r, k=1.0, col=EMBER, flat=0.5):
         """Light on the floor: torn steps, strongest under it."""
         d = np.sqrt(((p.xx - x) / r) ** 2 + ((p.yy - y) / r / flat) ** 2) + 0.13 * (nz(p.xx / 7, p.yy / 3, 3) - 0.5) + 0.12 * (nz(p.xx / 19, p.yy / 8, 5) - 0.5)
@@ -126,7 +130,7 @@ class Panel:
     def say(p, s, x, y):
         f = FN(20); w = f.getlength(s); p.top.append(('box', (x - w / 2 - 12, y - 17, x + w / 2 + 12, y + 17))); p.top.append(((x, y), s, f, (255, 222, 140)))
     def done(p, dim=1.0):
-        s = np.asarray(p.shad).astype(np.float32)[..., None] / 255; b = p.bg * np.clip(p.lit, 0, 3.0) * (1 - 0.58 * s) * dim; b = np.where(b > 150, 150 + 96 * (1 - np.exp(-(b - 150) / 110)), b)
+        s = np.asarray(p.shad).astype(np.float32)[..., None] / 255; b = p.bg * np.clip(p.lit, 0, 3.0) * (1 - 0.58 * s) * dim; top = b.max(-1, keepdims=True); b = b * np.where(top > 190, (190 + 60 * (1 - np.exp(-(top - 190) / 90))) / np.maximum(top, 1), 1)
         o = Image.fromarray(np.clip(b, 0, 255).astype(np.uint8)).convert('RGBA')
         if hasattr(p, '_u'): o.alpha_composite(p._ul)
         o.alpha_composite(p.lay); d = ImageDraw.Draw(o)
@@ -135,31 +139,34 @@ class Panel:
             else: d.text(t[0], t[1], font=t[2], fill=t[3], anchor='mm')
         return o.convert('RGB')
 
-OUTALL = (0.12, 0.12, 0.12, 0.12)
-def P1(at, **k): return Panel(k.pop('W', 590), 400, '1', (M['1']['o'][0] + at[0], M['1']['o'][1] + at[1]), **k)
-def P2(at, **k): return Panel(k.pop('W', 590), 400, '1.5', (M['1.5']['o'][0] + at[0], M['1.5']['o'][1] + at[1]), **k)
+OUTALL = (0, 1, 2, 3, 4, 5, 6)
+# (where they stand: panel by panel)
+PT = {'one': (1005, 385), 'two': (750, 372), 'three': (505, 345), 'three_hero': (2343, 236, 345), 'ring': (800, 270), 'clock': (706, 372), 'clockat': (600, 140), 'c_leap': (290, 285), 'c_toe': (310, 300), 'c_hero0': (520, 300), 'c_hero': (486, 356),
+      'c_dan': ((4, 0, 214, 196), (1, 0, 552, 236)), 'c_dan2': ((4, 0, 214, 196), (1, 0, 552, 236)), 'five': (370, 350), 'five1': (640, 250), 'end1': (800, 270), 'mask1.5': (24, 4), 'mask1': (14, 2)}
+def P1(at, **k): return Panel(k.pop('W', 590), 400, '1', (at[0], at[1]), **k)
+def P2(at, **k): return Panel(k.pop('W', 590), 400, '1.5', (530 + at[0], -130 + at[1]), **k)
 def look():
     a = P2((470, 330), seed=1); a.lit *= 1.0; t = PIC['today'].resize((PIC['today'].width * 3 // 2, PIC['today'].height * 3 // 2), 0); q = A['today']; a._shadow(t, 210 - q['ax'] * 1.5, 330 - q['ay'] * 1.5, 330, (-0.5, -0.24)); a._paste(t, 210 - q['ax'] * 1.5, 330 - q['ay'] * 1.5); a.hero(2343, 400, 330); a.say('TODAY', 295, 372)
     b = P2((470, 330), seed=2); b.put('stand', 250, 330, light=0.3); b.hero(2343, 460, 330); b.say('NEW, STANDING', 295, 372)
     c = P2((470, 330), seed=3, amb=0.8); c.put('wheelbig', 285, 322, light=1); c.hero(2343, 540, 340); c.say('NEW, AS HE TURNS', 295, 372)
     d = Image.new('RGB', (590, 400), (204, 198, 188)); dr = ImageDraw.Draw(d)
-    for n, x, y, z, s in (('today', 90, 165, 1, 'today'), ('g1', 240, 165, 1, 'new'), ('g5', 420, 165, 1, 'new, from the front'), ('w2', 160, 350, 1, 'turning'), ('three', 370, 345, 1, 'the third step')):
-        im = PIC[n]; f = Image.new('RGBA', im.size, (24, 14, 34, 255)); f.putalpha(im.split()[3].point(lambda v: 255 if v > 90 else 0)); d.paste(f, (x - A[n]['ax'], y - A[n]['ay']), f); dr.text((x, y + 22), s, font=FN(15, False), fill=(60, 50, 70), anchor='mm')
+    for n, x, y, z, s in (('today', 90, 165, 1, 'today'), ('g1', 240, 165, 1, 'new'), ('g5', 420, 165, 1, 'new, from the front'), ('w1', 165, 350, 1, 'turning'), ('three', 500, 345, 1, 'the third step')):
+        im = PIC[n]; f = Image.new('RGBA', im.size, (24, 14, 34, 255)); f.putalpha(im.split()[3].point(lambda v: 255 if v > 90 else 0)); d.paste(f, (x - A[n]['ax'], y - A[n]['ay']), f); dr.text((x if n != 'three' else 470, y + 22), s, font=FN(15, False), fill=(60, 50, 70), anchor='mm')
     return ('', 'WHO HE IS', 'The same man, a fifth larger, and one great thing that is his alone: a cloak of embers.', 'Still, it is dark as wine. Turning, it burns, and lights the hall.', 'middling: his new figure stands; the cloak is new in all his moves', [(a, 'Small, dark, thin. Lost between the windows.'), (b, 'Gold mask, black velvet, the cloak behind him.'), (c, 'Every turn fans it: he is the light in the room.'), (d, 'In black, at the size of a phone.')], 'What is new:')
 def page1():
     rows = [look()]
     # 1
-    a = P1((60, 75), W=1190, seed=4, win=(1.25, 1.5, 2.0, 1))
-    a.sweep('one', *PT['one']); a.put('one', *PT['one'], light=0.35, alpha=205); a.sweep('two', *PT['two']); a.put('two', *PT['two'], light=0.6, alpha=235); a.hero(*PT['three_hero']); a.sweep('three', *PT['three']); a.put('three', *PT['three'], light=0.9)
-    for s, k in (('1', 'one'), ('2', 'two'), ('3', 'three')): a.big(s, PT[k][0] + PT['num'][0], PT[k][1] + PT['num'][1], 46)
-    b = P2((470, 330), seed=5); b.put('bow2', 270, 330); b.hero(2343, 480, 330); b.say('He bows', 90, 40)
-    c = P2((470, 330), seed=6); c.put('bow2', 250, 330); c.hero(1300, 398, 322); c.sparks(330, 226, 34, 60, CYAN); c.sparks(330, 226, 16, 40); c.say('Now', 90, 40)
+    a = P1((440, 175), W=1190, seed=4, fl={5: 0.7, 3: 0.95, 1: 1.35})
+    a.sweep('one', *PT['one']); a.put('one', *PT['one'], light=0.35, alpha=205); a.sweep('two', *PT['two']); a.put('two', *PT['two'], light=0.6, alpha=235); a.hero(*PT['three_hero'], True); a.sweep('three', *PT['three']); a.put('three', *PT['three'], light=0.9)
+    for s, k in (('1', 'one'), ('2', 'two'), ('3', 'three')): a.big(s, PT[k][0] + 66, PT[k][1] - 158, 46)
+    b = P2((470, 330), seed=5); b.put('bow2', 330, 340); b.hero(2343, 110, 340, True); b.say('He bows', 90, 40)
+    c = P2((470, 330), seed=6); c.put('bow2', 330, 340); c.hero(1300, 176, 330, True); c.sparks(254, 232, 34, 60, CYAN); c.sparks(254, 232, 16, 40); c.say('Now', 90, 40)
     rows.append(('1', 'ONE, TWO, THREE', 'He fights in waltz time. Two steps to come to you, and on the third the whole length of him. His everyday blow.', 'The windows count for you: where the third one blazes, there he lands. Then he must bow.', 'middling: the lunge stands; two cutting steps, the bow and the windows that count are new', [(a, 'One, two, three: a window flares for every step he takes.'), (b, 'After the third he bows. He was brought up that way.'), (c, 'Bend his neck for him.')]))
     # 2
     a = P2((470, 330), seed=7); 
     for c_, i, x, y, f in ((4, 110, 60, 168, 0), (1, 120, 330, 118, 0), (8, 140, 430, 132, 0), (3, 180, 530, 172, 0)): a.dancer(c_, i, x, y, f)
     a.put('offer', 215, 330, light=0.3); a.hero(2343, 455, 335); a.say('“May I have this dance?”', 170, 40)
-    b = P2((470, 330), seed=8, win=(1, 1.35, 1, 1))
+    b = P2((470, 330), seed=8, fl={3: 0.8})
     for c_, i, x, y, f in ((4, 150, 70, 160, 0), (1, 170, 230, 118, 0), (8, 110, 420, 122, 0), (7, 190, 545, 190, 0)): b.dancer(c_, i, x, y, f)
     b.put('hold', 235, 338, light=1); b.hero(1560, 314, 330, sh=None, up=14); b.put('holdarm', 235, 338, sh=None)
     for c_, i, x, y, f in ((3, 130, 480, 392, 0), (6, 160, 72, 396, 0)): b.dancer(c_, i, x, y, f)
@@ -171,7 +178,7 @@ def page1():
     d.put('fling', 190, 336, light=0.7); d.hero(1111, 410, 316, up=26); d.guest(1, 560, 530, 300, True); d.guest(3, 580, 520, 384, True); d.sparks(452, 240, 34, 60, EMBER)
     rows.append(('2', 'MAY I HAVE THIS DANCE?', 'He takes you in his arm and waltzes you round the hall. The dancers close in, blades out. The one you tell a friend about.', 'You push, he turns. Have his back to them when they strike, not yours.', 'large: two figures in one hold, a ring of dancers, and you steer the pair', [(a, 'A hand held out. The dancers leave the walls.'), (b, 'He has you. Round, and round, and they come closer.'), (c, 'You turned him: his own guests run him through.'), (d, 'Let him lead, and it is your back.')]))
     # 3
-    a = P1(PT['ring'], seed=11, win=(1.2, 1.2, 1.2, 1)); 
+    a = P1(PT['ring'], seed=11, fl={1: 0.6, 2: 0.6, 3: 0.6}); 
     for n, x, y in (('w4', 300, 150), ('w3', 150, 200), ('w1', 455, 215)): a.put(n, x, y, light=0.7)
     a.hero(26, 300, 246); a.put('w2', 290, 344, light=0.8)
     b = P1(PT['ring'], seed=12); 
@@ -205,35 +212,34 @@ def page2():
     c = P1(c0, seed=17, grey=1.0, amb=0.95); hand(c, 12, 0.9)
     for c_, i, x, y in PT['c_dan']: c.dancer(c_, i, x, y)
     c.put('tip', PT['c_toe'][0] + 6, PT['c_toe'][1] + 4, grey=0.35); c.hero(1885, *PT['c_hero'])
-    d = P1(c0, seed=18, win=(0.12, 1.35, 1.3, 1)); 
+    d = P1(c0, seed=18, out=(1,), fl={2: 0.9}); 
     for c_, i, x, y in PT['c_dan2']: d.dancer(c_, i, x, y)
     d.put('hurt', PT['c_toe'][0] - 20, PT['c_toe'][1], light=1); d.sparks(PT['c_toe'][0] + 10, PT['c_toe'][1] - 60, 60, 100, EMBER); d.hero(1144, PT['c_toe'][0] - 104, PT['c_toe'][1] + 22)
     rows.append(('4', 'THE CLOCK STRIKES', 'All colour runs out of the hall and everything stands still. The shadow of its hand sweeps the floor, and cuts whatever moves.', 'He too! Make him lunge just before the stroke: he cannot stay up on one toe.', 'middling: the grey hall stands; the hand’s shadow, his wobble and his fall are new', [(a, 'The hand is nearly up. Give him something to leap at.'), (b, 'It strikes. Stand still: the shadow passes over you.'), (c, 'He never stood still in his life. He tips.'), (d, 'And the clock has him. One window stays dark.')]))
-    W3 = 790; dk = (0.12, 0.12, 1.15, 1)
-    a = P2(PT['five'], W=W3, seed=19, amb=0.66, win=dk); a.put('give', 270, 338, light=0.6); a.hero(2343, 580, 340); a.fog(318, 150, 26, 34, 0.7, 9, 190); a.say('“No mask? Then wear mine.”', 180, 40)
+    W3 = 790; dk = (1, 3)
+    a = P2(PT['five'], W=W3, seed=19, amb=0.66, out=dk); a.put('give', 270, 338, light=0.6); a.hero(2343, 580, 340); a.fog(318, 150, 26, 34, 0.7, 9, 190); a.say('“No mask? Then wear mine.”', 180, 40)
     for c_, i, x, y in ((4, 0, 700, 170), (1, 0, 610, 140)): a.dancer(c_, i, x, y)
-    b = P2(PT['five'], W=W3, seed=20, amb=0.66, win=dk); h = None
+    b = P2(PT['five'], W=W3, seed=20, amb=0.66, out=dk); h = None
     for c_, i, x, y, f in ((4, 60, 560, 176, 1), (1, 640, 680, 226, 0), (8, 230, 400, 150, 0)): b.dancer(c_, i, x, y, f)
     b.put('bare', 130, 336, light=0.4); b.fog(196, 132, 24, 30, 0.7, 9, 190)
     h = b.hero(26, 440, 330); b.light(440, 330, 130, 0.5, GOLD); wear(b, h)
     for c_, i, x, y, f in ((3, 640, 556, 386, 0), (6, 230, 330, 392, 0)): b.dancer(c_, i, x, y, f)
-    c = P1(PT['five1'], W=W3, seed=21, amb=0.66, win=dk); c.put('trod', 250, 262, light=0.6); c.fog(276, 130, 60, 40, 0.8, 11, 200)
+    c = P1(PT['five1'], W=W3, seed=21, amb=0.66, out=dk); c.put('trod', 250, 262, light=0.6); c.fog(276, 130, 60, 40, 0.8, 11, 200)
     c.guest(1, 560, 356, 300, True); c.dancer(4, 160, 330, 206); c.dancer(3, 150, 420, 250); c.dancer(8, 110, 494, 214); c.dancer(7, 170, 512, 286); c.dancer(6, 130, 590, 250); c.dancer(9, 190, 664, 216); c.dancer(2, 120, 690, 284)
     h = c.hero(2392, 128, 292); wear(c, h); c.sparks(268, 206, 50, 80, EMBER)
     rows.append(('5', 'WEAR MINE', 'He takes off his mask, there is nothing behind it, and claps it on your face. It burns for as long as you have it on.', 'With his face on you the dancers follow YOU. Lead them straight through him, then roll it off.', 'middling: the mask on you, the dancers behind you, him without a face', [(a, 'Behind the gold there is only grey.'), (b, 'It burns. But look whom they are dancing with now.'), (c, 'Run past him, and the whole ball runs over its host.')]))
-    a = P1(PT['end1'], seed=22, amb=0.42, win=OUTALL); a.put('last', 290, 270, light=1.6); a.hero(1885, 470, 300)
+    a = P1(PT['end1'], seed=22, amb=0.42, out=OUTALL); a.put('last', 290, 270, light=1.6); a.hero(1885, 470, 300)
     for c_, i, x, y in ((4, 130, 70, 200), (1, 170, 160, 130), (8, 150, 430, 128)): a.dancer(c_, i, x, y, k=0.6)
     a.say('The last stroke', 110, 40)
-    b = P2((470, 330), seed=23, amb=0.42, win=OUTALL); b.light(270, 330, 230, 1.0, GOLD); b.put('crack', 270, 334); b.hero(1885, 470, 340)
-    c = P2((470, 330), seed=24, amb=0.4, win=OUTALL); c.light(280, 330, 210, 0.35, FOG); c.put('goes', 270, 340, k=0.9); c.fog(286, 96, 74, 110, 1.15, 12); c.fog(250, 30, 130, 60, 0.9, 14); c.dancer(4, 1160, 74, 210, k=0.6); c.dancer(1, 1160, 500, 190, k=0.6); c.hero(1885, 480, 344)
-    d = P2((470, 330), seed=25, amb=0.3, win=OUTALL); d.light(300, 318, 150, 0.5, GOLD); d.put('heap', 300, 318, sh=None, k=0.75); d.put('lies', 300, 318, sh=None, k=0.95); d.dancer(4, 1270, 80, 200, k=0.45); d.dancer(1, 1190, 500, 180, k=0.45); d.dancer(8, 1330, 90, 360, k=0.5); d.hero(1755, 470, 350); d.light(470, 350, 150, 0.5, CYAN)
+    b = P2((470, 330), seed=23, amb=0.42, out=OUTALL); b.light(270, 330, 230, 1.0, GOLD); b.put('crack', 270, 334); b.hero(1885, 470, 340)
+    c = P2((470, 330), seed=24, amb=0.4, out=OUTALL); c.light(280, 330, 210, 0.35, FOG); c.put('goes', 270, 340, k=0.9); c.fog(286, 96, 74, 110, 1.15, 12); c.fog(250, 30, 130, 60, 0.9, 14); c.dancer(4, 1160, 74, 210, k=0.6); c.dancer(1, 1160, 500, 190, k=0.6); c.hero(1885, 480, 344)
+    d = P2((470, 330), seed=25, amb=0.3, out=OUTALL); d.light(300, 318, 150, 0.5, GOLD); d.put('heap', 300, 318, sh=None, k=0.75); d.put('lies', 300, 318, sh=None, k=0.95); d.dancer(4, 1270, 80, 200, k=0.45); d.dancer(1, 1190, 500, 180, k=0.45); d.dancer(8, 1330, 90, 360, k=0.5); d.hero(1755, 470, 350); d.light(470, 350, 150, 0.5, CYAN)
     rows.append(('', 'MIDNIGHT', 'Twelve. The mask cracks, and there is nobody in it. The grey goes up out of his collar and the hall goes dark.', None, 'middling: his fall stands (the mask, the grey, the empty coat); the dark hall and the guests who drop are new', [(a, 'Every window is out. His cloak is the last light.'), (b, 'The smile splits to the brow.'), (c, 'Nobody. And as he goes, his guests drop too.'), (d, 'The clock has stopped. The only light left is yours.')]))
     return rows
 def wear(p, h):
     """His mask on the hero's face."""
     im = PIC['mask']; k = (0.98 if p.z == '1.5' else 0.66); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS if k < 1 else 0); bb = im.getbbox(); im = im.crop(bb); al = im.split()[3].point(lambda v: 255 if v > 110 else 0); im.putalpha(al)
     x, y, w, hh = h; o = PT['mask1.5' if p.z == '1.5' else 'mask1']; p._paste(im, x + o[0], y + o[1])
-PT = M['pt']
 INK, RED, TEAL, GR, BG = (28, 22, 40), (168, 24, 66), (18, 104, 120), (92, 88, 104), (236, 235, 240)
 def sheet(title, sub, items, name):
     rh = lambda r: 78 + 400 + 34; H = 52 + sum(32 if r[0] == 'bar' else rh(r) for r in items) + 8; o = Image.new('RGB', (2400, H), BG); d = ImageDraw.Draw(o); d.text((8, 26), title, font=FN(28), fill=INK, anchor='lm'); d.text((24 + FN(28).getlength(title), 27), sub, font=FN(18, False), fill=GR, anchor='lm'); y = 52
@@ -249,16 +255,16 @@ def sheet(title, sub, items, name):
     o.save(f'{OUT}/{name}', optimize=True); print(name, o.size)
 def shapes():
     """His moves in one flat black, the hero grey beside him."""
-    R = [('1  one, two, three; he bows', ['one', 'two', 'three', 'bow']), ('2  he asks; he has you; he throws you', ['offer', 'hold', 'holdback', 'fling']), ('3  which one', ['w1', 'g1', 'torn', 'stab']), ('4  the clock: he leaps, he stands on one toe, he tips, it has him', ['leap', 'toe', 'tip', 'hurt']), ('5  he takes it off; he is run over', ['give', 'bare', 'trod']), ('his end', ['last', 'crack', 'goes', 'lies'])]
+    R = [('1  one, two, three; he bows', ['one', 'two', 'three', 'bow']), ('2  he asks; he has you; he throws you', ['offer', 'hold', 'holdback', 'fling']), ('3  which one', ['w1', 'g1', 'torn', 'stabL']), ('4  the clock: he leaps, he stands on one toe, he tips, it has him', ['leap', 'toe', 'tip', 'hurt']), ('5  he takes it off; he is run over', ['give', 'bare', 'trod']), ('his end', ['last', 'crack', 'goes', 'heap'])]
     o = Image.new('RGB', (1500, 262 * len(R)), (204, 198, 188)); d = ImageDraw.Draw(o)
     for j, (t, ns) in enumerate(R):
         d.text((10, j * 262 + 16), t, font=FN(17), fill=(60, 40, 70), anchor='lm')
         for i, n in enumerate(ns):
             im = PIC[n]; big = n in BIG; 
             if big: im = im.resize((round(im.width / 1.5), round(im.height / 1.5)), 0)
-            f = Image.new('RGBA', im.size, (22, 12, 32, 255)); f.putalpha(im.split()[3].point(lambda v: 255 if v > 90 else 0)); k = 1.5 if big else 1; o.paste(f, (int(200 + i * 370 - A[n]['ax'] / k), int(j * 262 + 224 - A[n]['ay'] / k)), f)
+            f = Image.new('RGBA', im.size, (22, 12, 32, 255)); f.putalpha(im.split()[3].point(lambda v: 255 if v > 90 else 0)); k = 1.5 if big else 1; o.paste(f, (int((200 if n != 'stabL' else 130) + i * 370 - A[n]['ax'] / k), int(j * 262 + 224 - A[n]['ay'] / k)), f)
     o.save(f'{OUT}/shapes.png', optimize=True); print('shapes', o.size)
-BIG = {'offer', 'hold', 'holdback', 'fling', 'give', 'crack', 'goes', 'lies'}
+BIG = {'bare', 'heap', 'offer', 'hold', 'holdback', 'fling', 'give', 'crack', 'goes', 'lies'}
 if __name__ == '__main__':
     what = sys.argv[3] if len(sys.argv) > 3 else 'all'
     if what in ('all', '1'): sheet('THE PRINCE: HIS FIGHT, DRAWN', 'The masked ball is his fight, and you are asked to dance. Nothing of this is built.  1 of 2.', page1(), 'fight_drawn.png')

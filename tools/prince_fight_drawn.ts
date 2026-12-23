@@ -90,7 +90,7 @@ const CUT_A: P = { ...arms({ px: -8, pz: -7, yaw: 10, twist: -40, pitch: 0, bend
 const CUT_B: P = { ...arms({ px: 22, pz: -15, yaw: 14, twist: 46, pitch: 14, bend: 12, side: -4, faceTurn: -20, faceUp: 4, ...knee(30, -10) }, [-14, 24, 6], [20, 14, -4], -30, -20), ...blade(64, -6), ...feet([-24, 12, 50, 46], [42, -4, -6, 2]) };
 const TURN_A: P = { ...arms({ px: 0, pz: 2, yaw: -170, twist: -20, bend: -8, faceUp: 4, faceTurn: -170 }, [6, 24, 8], [4, -27, 4], -30, 10), ...blade(-260, 2), ...feet([2, 5, -140, 40], [10, -14, -180, 40, 12]) };
 const TURN_B: P = { ...arms({ px: 2, pz: 7, yaw: 40, twist: 26, pitch: 4, bend: -14, side: 6, faceUp: 6, faceTurn: 24, ...knee(20, -20) }, [-10, 24, 14], [6, -27, 6], -30, 10), ...blade(-46, 6), ...feet([2, 3, 60, 52], [-20, -12, 10, 60, 26]) };
-const BOW: P = { ...arms({ px: -12, pz: -12, yaw: 4, pitch: 30, bend: 44, faceTurn: 2, faceUp: -20, ...knee(24, -14) }, [-10, 27, 6], [16, -10, -14], -20, 30), ...blade(-175, 6), ...feet([-34, 9, 34, 40], [20, -6, -6, 0]) };
+const BOW: P = { ...arms({ px: -10, pz: -10, yaw: -10, pitch: 34, bend: 40, faceTurn: 2, faceUp: -18, ...knee(20, -14) }, [16, -14, -6], [-16, -24, 2], -30, 30), ...blade(-158, 4), ...feet([-34, 9, 34, 40], [20, -6, -6, 0]) };
 const OFFER: P = { ...arms({ px: 2, pz: -11, yaw: -6, twist: -12, pitch: 14, bend: 22, faceTurn: 0, faceUp: 18, faceTilt: -10, ...knee(26, -12) }, [29, 2, 3], [-14, -24, 6], -10, 30), ...blade(-160, 30), ...feet([26, 8, 10, 0], [-26, -8, -40, 40]) };
 const HOLD: P = { ...arms({ px: 2, pz: 1, yaw: 6, twist: 6, pitch: 2, bend: -12, faceTurn: 2, faceUp: 0, faceTilt: -10, side: 4 }, [22, 9, 0], [23, -10, 7], -40, 0), ...blade(24, 62), ...feet([14, 7, 10, 30], [-14, -7, -30, 50, 4]) };
 const HOLD_BACK: P = { ...HOLD, ...arms({ px: 9, pz: -5, yaw: 4, twist: 8, pitch: 14, bend: -24, faceUp: 32, faceTilt: 10 }, [21, 10, 1], [16, -20, 16], -40, 0), ...blade(-30, 70) };
@@ -104,21 +104,21 @@ const HEAD_BARE: P = { ...FLING, ...arms({ px: 18, pz: -12, yaw: -14, twist: -46
 export const A: Record<string, Actor> = {
   // HOW HE LOOKS
   stand: { f: fr('idle', 2), view: FR, k: 1.8, c: { open: 0.1, wind: [-26, 6, 0], long: 98 } },
-  wheelbig: { f: fr('waltz', 21), view: FR, k: 1.8, c: { open: 0.9, lag: -56, mid: 40, wide: 100, hot: 1, long: 92, wind: [0, 0, 6] } },
+  wheelbig: { f: fr('waltz', 21), view: FR, k: 1.8, c: { open: 0.8, lag: -44, wind: [0, 0, 2], mid: 88, wide: 84, hot: 1, long: 96 } },
   // 1
-  one: { f: () => into('one', CUT_A, CUT_B, 0.16), view: SD, c: { open: 0.6, lag: 46, wind: [-40, -14, 6], wide: 78, hot: 0.6, long: 88 }, sweep: ['self', 0, 0.16] },
-  two: { f: () => into('two', TURN_A, TURN_B, 0.24), view: SD, c: { open: 0.92, lag: -56, mid: 44, wide: 96, hot: 0.9, long: 92, wind: [0, 0, 6] }, sweep: ['self', 0.05, 0.24] },
-  three: { f: fr('attack', 27), view: SD, c: { open: 0.86, wind: [-60, 0, 6], wide: 58, hot: 1, long: 96 }, sweep: ['attack', 0.8, 0.8667] },
-  bow: { f: () => into('bow', TURN_B, BOW, 0.4), view: SD, c: { open: 0.1, wind: [-34, 0, 4], hot: 0, wide: 74, long: 92 } },
-  bow2: { f: () => into('bow', TURN_B, BOW, 0.4), view: SD, k: 1.8, c: { open: 0.1, wind: [-34, 0, 4], hot: 0, wide: 74, long: 92 } },
+  one: { f: () => into('one', CUT_A, CUT_B, 0.16), view: 'sideL', c: { open: 0.6, lag: 46, wind: [-40, -14, 6], wide: 78, hot: 0.6, long: 88 }, sweep: ['self', 0, 0.16] },
+  two: { f: () => into('two', TURN_A, TURN_B, 0.24), view: 'sideL', c: { open: 0.8, lag: -44, wind: [0, 0, 2], mid: -70, wide: 84, hot: 0.9, long: 98 }, sweep: ['self', 0.05, 0.24] },
+  three: { f: fr('attack', 27), view: 'sideL', c: { open: 0.86, wind: [-60, 0, 6], wide: 58, hot: 1, long: 96 }, sweep: ['attack', 0.8, 0.8667] },
+  bow: { f: () => into('bow', TURN_B, BOW, 0.4), view: 'sideL', c: { open: 0.1, wind: [-34, 0, 4], hot: 0, wide: 74, long: 92 } },
+  bow2: { f: () => into('bow', TURN_B, BOW, 0.4), view: 'sideL', k: 1.8, c: { open: 0.1, wind: [-34, 0, 4], hot: 0, wide: 74, long: 92 } },
   // 2
   offer: { f: () => into('offer', {}, OFFER, 0.4), view: SD, k: 1.8, told: { palm: [0.1, 0, 1] }, c: { open: 0.12, wind: [-22, 0, 0], long: 96 } },
-  hold: { f: () => into('hold', { ...HOLD, yaw: -100 }, HOLD, 0.24), view: SD, k: 1.8, c: { open: 0.9, lag: -56, mid: 58, wide: 90, hot: 0.9, long: 90, wind: [0, 0, 6] } },
+  hold: { f: () => into('hold', { ...HOLD, yaw: -100 }, HOLD, 0.24), view: SD, k: 1.8, c: { open: 0.8, lag: -44, wind: [0, 0, 2], mid: 92, wide: 84, hot: 0.9, long: 92 } },
   holdback: { f: () => into('holdback', HOLD, HOLD_BACK, 0.1), view: SD, k: 1.8, c: { open: 0.4, lag: -30, wind: [-26, 0, 2], wide: 74, hot: 0.4, long: 84, tears: 4 } },
   holdarm: { f: () => into('hold', { ...HOLD, yaw: -100 }, HOLD, 0.24), view: SD, k: 1.8, c: null, nofog: true, keep: ARM_R }, holdbackarm: { f: () => into('holdback', HOLD, HOLD_BACK, 0.1), view: SD, k: 1.8, c: null, nofog: true, keep: ARM_R },
   fling: { f: () => into('fling', HOLD, FLING, 0.14), view: SD, k: 1.8, c: { open: 0.5, lag: 60, wind: [-20, 0, 4], hot: 0.8, long: 84 } },
   // 3
-  w1: { f: fr('waltz', 14), view: FR, c: { open: 0.92, lag: -56, mid: 40, wide: 98, hot: 0.9, long: 90, wind: [0, 0, 6] } }, w2: { f: fr('waltz', 20), view: 'toward', c: { open: 0.92, lag: -56, mid: 30, wide: 98, hot: 0.9, long: 90, wind: [0, 0, 6] } }, w3: { f: fr('waltz', 30), view: 'sideL', c: { open: 0.92, lag: -56, mid: 44, wide: 98, hot: 0.9, long: 90, wind: [0, 0, 6] } }, w4: { f: fr('waltz', 26), view: 'backL', c: { open: 0.92, lag: -56, mid: 30, wide: 98, hot: 0.9, long: 90, wind: [0, 0, 6] } },
+  w1: { f: fr('waltz', 14), view: FR, c: { open: 0.8, lag: -44, wind: [0, 0, 2], mid: 88, wide: 84, hot: 0.9, long: 94 } }, w2: { f: fr('waltz', 20), view: 'toward', c: { open: 0.8, lag: -44, wind: [0, 0, 2], mid: -68, wide: 84, hot: 0.9, long: 94 } }, w3: { f: fr('waltz', 30), view: 'sideL', c: { open: 0.8, lag: -44, wind: [0, 0, 2], mid: 84, wide: 84, hot: 0.9, long: 94 } }, w4: { f: fr('waltz', 26), view: 'backL', c: { open: 0.8, lag: -44, wind: [0, 0, 2], mid: -72, wide: 84, hot: 0.9, long: 94 } },
   g1: { f: fr('idle', 2), view: FR, c: { open: 0.1, wind: [-16, 4, 0], long: 86 } }, g2: { f: fr('idle', 8), view: 'frontL', c: { open: 0.1, wind: [-16, 4, 0], long: 86 } }, g3: { f: fr('idle', 14), view: 'backL', c: { open: 0.1, wind: [-16, 4, 0], long: 86 } }, g4: { f: fr('idle', 20), view: 'back', c: { open: 0.1, wind: [-16, 4, 0], long: 86 } }, g5: { f: fr('idle', 5), view: 'toward', c: { open: 0.1, wind: [-16, 4, 0], long: 86 } },
   torn: { f: fr('idle', 20), view: 'back', c: { open: 0.24, wind: [-22, 0, 0], long: 92, tears: 7, wide: 104, hot: 0.2 } },
   torn2: { f: () => into('torn2', {}, HURT, 0.14), view: 'sideL', k: 1.8, c: { open: 0.6, wind: [20, 0, 10], wide: 74, long: 88, tears: 6, hot: 0.7 } },
@@ -135,7 +135,7 @@ export const A: Record<string, Actor> = {
   trod: { f: () => into('trod', {}, HURT, 0.14), view: 'sideL', k: 1.2, more: faceless, c: { open: 0.6, wind: [20, 0, 10], wide: 74, hot: 0.8, long: 88, tears: 6 } },
   mask: { f: fr('idle', 0), view: FR, only: true, more: (b) => { const gold = b.stuff({ ramp: ramp7('#2a1232', '#5c2a30', '#985618', '#d08f22', '#f4c844', '#ffec96', '#fffce6'), gain: 1.4, lift: 0.15 }), black = b.stuff({ ramp: ramp7('#07040c', '#07040c', '#0a0510', '#0a0510', '#0c0612', '#0c0612', '#0c0612'), takes: 0 }); const f = norm([0.95, -0.2, 0.1] as V3), l = norm([0.2, 0.95, 0] as V3); maskSolid(b, 'mask', { gold, black, dull: black, inside: gold }, [0, 0, 8], f, l, cross(f, l), 1.05); } },
   // HIS END
-  last: { f: fr('waltz', 21), view: 'toward', c: { open: 0.92, lag: -56, mid: 36, wide: 104, hot: 1.2, long: 96, tears: 6, wind: [0, 0, 6] } },
+  last: { f: fr('waltz', 21), view: 'toward', c: { open: 0.8, lag: -44, wind: [0, 0, 2], mid: 84, wide: 100, hot: 1.2, long: 98, tears: 6 } },
   crack: { f: fr('die', 14), view: FR, k: 1.8, c: { open: 0.1, wind: [-16, 0, 0], long: 92, tears: 6, hot: 0.2 } },
   goes: { f: fr('die', 26), view: FR, k: 1.8, c: { open: 0.1, wind: [-10, 0, 0], long: 88, tears: 6, hot: -0.2 } },
   lies: { f: fr('die', 72), view: FR, k: 1.8, c: null, nofog: true },
@@ -148,11 +148,13 @@ for (const [name, a] of Object.entries(A)) {
   if (only && !only.includes(name)) continue;
   const f = a.f(), keys: Record<string, V3> = {}, k = a.k ?? K, view = EIGHT_VIEW[a.view];
   let b: Solid7;
+  // (his coat's skirts fly less under it, or they would come through)
   // (`mid`: a cloak in the air stands behind him as we see him, so far to one side: his body and his legs stay clear before it)
   if (a.c && a.c.mid !== undefined) { const s1 = stage(view, 0, 0, { w: 8, h: 8 }); let best = 1e9; for (let d = 0; d < 360; d += 2) { const y = s1.at([Math.cos(d * D) * 50, Math.sin(d * D) * 50, 0])[1]; if (y < best) { best = y; a.c.up = d; } } }
   if (a.only) { b = new Solid7(); b.fire = SCARLET7; a.more?.(b, f, keys); }
   else {
-    const q = build(f, a.told ?? {}); b = q.b; if (a.c !== null) cloak(b, f.s, a.c ?? {}); a.more?.(b, f, keys);
+    const q = build(f, a.told ?? {}); b = q.b; if (a.c?.mid !== undefined) { const nm = b.partNames(), o = f.s.pelvis, wh = f.s.waist[2]; for (const q0 of b.tris) if (/^skirt/.test(nm[q0.g])) (q0 as { p: unknown }).p = q0.p.map((p) => { const u = Math.max(0, Math.min(1, (wh - p[2] + 26) / 40)); return [o[0] + (p[0] - o[0]) * 0.62, o[1] + (p[1] - o[1]) * 0.62, p[2] - 9 * (1 - u * 0.4)] as V3; }); }
+    if (a.c !== null) cloak(b, f.s, a.c ?? {}); a.more?.(b, f, keys);
     const s = f.s; Object.assign(keys, { handR: s.handR, handL: s.handL, head: s.head, mask: at3(s.head, s.face[0], 5), chest: lerp3(s.ribs, s.neck, 0.4), tip: q.tip, toeL: s.toeL, toeR: s.toeR, ...keys });
   }
   // (only so much of him: the near arm, to go round whoever is in it)
