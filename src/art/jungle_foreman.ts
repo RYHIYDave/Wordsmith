@@ -10,7 +10,7 @@ import type { V3 } from './skeleton';
 import { draw } from '../dev/sculpt';
 import { IRON, OLD, ROPE } from './jungle_camp';
 import type { Thing } from './jungle_camp';
-import { APRON, HAIRS, LINEN, OCHRE, SKINS, SLATE, dusty } from './jungle_folk';
+import { APRON, HAIRS, LINEN, SKINS, SLATE, dusty } from './jungle_folk';
 import { D, Fig, dot3, hash, jointsOf, lerp, lerp3, len3, mod, shadeOf, vnoise } from './jungle_kit';
 import type { Canvas, Frame, ManPose } from './jungle_kit';
 
@@ -77,13 +77,13 @@ export function foreman(yaw: number, L: ForemanLook, k = 2.35): Thing & { tip: V
   const H = { to: (q: V3): V3 => J.head.to(add(no, mul(sub(q, no), hk))), way: (v: V3): V3 => mul(J.head.way(v), hk), back: J.head.back };
   g.cone(skin, 'face', [0.6, 0, 47], [2.4, 0, 53 + z], 4.6, 4.1, 1.6, undefined, H); g.ell(skin, 'face', [2.8, 0, 57 + z], [6.4, 6.0, 7], 1.4, undefined, H); g.ell(skin, 'face', [5.0, 0, 53.6 + z], [4.4, 5.2, 3.4], 1.4, undefined, H);
   g.rod(skin, 'face', [[8.6, 0, 60 + z], [10.6, 0.3, 57 + z], [10.4, 0.2, 55.8 + z]].map((p) => H.to(p as unknown as V3)), [0.88, 1.28, 1.36], 0.8);
-  for (const s of [1, -1]) { g.ell(skin, 'face', [7.4, s * 3.6, 55.6 + z], [2.2, 2.2, 1.7], 1, undefined, H); g.ell(dark, 'sock' + s, [8.5, s * 2.7, 58.5 + z], [0.9, 1.9, 1.1], 0.2, undefined, H); g.ell(burn, 'eye' + s, [9.2, s * 2.7, 58.3 + z], [0.5, 1.05, 0.62], 0.05, undefined, H); g.ell(skin, 'face', [7.6, s * 2.8, 60.6 + z], [1.9, 3.0, 1.2], 0.9, undefined, H); g.ell(hair, 'brow' + s, [9.0, s * 3.2, 60.7 + z], [0.7, 2.4, 0.55], 0.2, undefined, H); g.ell(skin, 'ear' + s, [1.8, s * 6.2, 57 + z], [1.5, 1.0, 2.1], 0.4, undefined, H); }
+  for (const s of [1, -1]) { g.ell(skin, 'face', [7.4, s * 3.6, 55.6 + z], [2.2, 2.2, 1.7], 1, undefined, H); g.ell(dark, 'sock' + s, [8.5, s * 2.7, 58.5 + z], [0.9, 1.9, 1.1], 0.2, undefined, H); g.ell(burn, 'eye' + s, [9.3, s * 2.7, 58.3 + z], [0.8, 1.05, 0.62], 0.05, undefined, H); g.ell(skin, 'face', [7.6, s * 2.8, 60.6 + z], [1.9, 3.0, 1.2], 0.9, undefined, H); g.ell(hair, 'brow' + s, [9.0, s * 3.2, 60.7 + z], [0.7, 2.4, 0.55], 0.2, undefined, H); g.ell(skin, 'ear' + s, [1.8, s * 6.2, 57 + z], [1.5, 1.0, 2.1], 0.4, undefined, H); }
   g.ell(hair, 'hair', [-0.4, 0, 61.4 + z], [6.7, 6.3, 5], 1, undefined, H); g.ell(hair, 'hair', [-3.2, 0, 57 + z], [4.2, 6.0, 6], 1, undefined, H); for (const o of [-3, 0, 3]) g.rod(hair, 'hair', [[-5, o, 62 + z], [-8.4, o * 1.2, 57 + z], [-9.4, o * 1.3, 51 + z]].map((p) => H.to(p as unknown as V3)), [2.6, 2.3, 0.6], 1);
   for (const s of [1, -1]) { g.rod(hair, 'beard', [[3, s * 5.6, 56 + z], [6, s * 5, 52 + z], [9, s * 2.4, 47 + z]].map((p) => H.to(p as unknown as V3)), [1.36, 2.24, 2.40], 1.4); g.rod(hair, 'tash' + s, [[10.4, s * 0.6, 54.2 + z], [9.8, s * 3.4, 52.8 + z], [8.4, s * 5.4, 50 + z]].map((p) => H.to(p as unknown as V3)), [1.12, 1.28, 0.40], 0.6); }
   g.rod(hair, 'beard', [[7.6, 0, 50 + z], [10.2, 0, 45 + z], [11.4, 0.6, 41 + z], [10.6, 1, 37.5 + z]].map((p) => H.to(p as unknown as V3)), [3.36, 3.68, 2.72, 0.64], 2);
 
   // THE SAW
-  const S = L.saw, N = 44, prof = (t: number): number => 3.0 + 2.6 * Math.sin(Math.PI * t) ** 0.8;
+  const S = L.saw, N = 44, prof = (t: number): number => 3.7 + 2.9 * Math.sin(Math.PI * t) ** 0.8;
   const steel = g.sc.mat({ ramp: STEEL, crease: 0, paint: (h) => { h = { ...h, tone: Math.min(4, h.tone + (L.both ? 0.8 : 1.9)) }; const p = mul(h.p, 1 / k), n = vnoise([p[0], p[1], p[2]], 9, 21) * 0.6 + vnoise(p, 2.2, 22) * 0.4; return n > 0.69 ? shadeOf(['#5a2c2c', '#8a4a34', '#b87444', '#dca468', '#f4d09c'], h.tone) : n < 0.3 ? shadeOf(STEEL, h.tone - 1) : null; } }), tooth = g.sc.mat({ ramp: ['#7c80a8', '#b4b6d2', '#e6e2f0', '#fffaf0', '#ffffff'], crease: 0 });
   const edge = (t: number, o: number): V3 => add(S.at(t), mul(norm(S.teeth(t)), o));
   for (let i = 0; i < N; i++) { const a = i / N, b = (i + 1) / N, p = prof(a), q = prof(b); g.tri(steel, 'saw', edge(a, -p * 0.75), edge(a, p), edge(b, q), 0.42, 0.15); g.tri(steel, 'saw', edge(a, -p * 0.75), edge(b, q), edge(b, -q * 0.75), 0.42, 0.15); }
@@ -96,22 +96,25 @@ export function foreman(yaw: number, L: ForemanLook, k = 2.35): Thing & { tip: V
   const e = S.at(1), way = norm(sub(e, S.at(0.94))), up = mul(norm(S.teeth(1)), -1), P1 = add(e, mul(way, 1.6)), pa = add(P1, mul(up, -4)), pb = add(P1, mul(up, 15));
   g.cone(wood, 'peg1', pa, pb, 1.4, 1.3, 0.2); g.box(iron, 'ferr', e, [2.4, 2.4, 2.4], 0.7, 0.2);
   // THE OTHER MAN'S GLOVES, laced round it, the cuffs torn open and empty
-  const glove = g.sc.mat({ ramp: GLOVE, paint: (h) => (h.prim.tag === 'cuff' && vnoise(mul(h.p, 1 / k), 1.3, 31) < 0.3 ? shadeOf(GLOVE, h.tone - 1) : null) }), empty = g.sc.mat({ ramp: ['#1a0a18', '#1a0a18', '#2a1420', '#3a1e28', '#4a2830'], crease: 0 }), rag = g.sc.mat({ ramp: OCHRE });
+  const glove = g.sc.mat({ ramp: GLOVE, paint: (h) => (h.prim.tag === 'cuff' && vnoise(mul(h.p, 1 / k), 1.3, 31) < 0.3 ? shadeOf(GLOVE, h.tone - 1) : null) }), empty = g.sc.mat({ ramp: ['#1a0a18', '#1a0a18', '#2a1420', '#3a1e28', '#4a2830'], crease: 0 }), rag = g.sc.mat({ ramp: LINEN, paint: (h) => (mod(g.own(h)[2], 3.2) < 1 ? shadeOf(SLATE, h.tone) : null) });
+  // (the way to the eye, so that the rags are seen flat)
+  const cam: V3 = [Math.cos(yaw * D), -Math.sin(yaw * D), 0.58];
   const outw = norm(add(way, [0, 0, -0.35]));
   for (const [u, sg] of [[3.6, 1], [10, -1]] as const) {
     const fist = add(P1, mul(up, u)), wr = add(fist, add(mul(outw, 5.4), mul(cross(way, up), sg * 1.6))), end = add(wr, add(mul(outw, 7.4), [0, 0, -2.4 - (sg < 0 ? 0 : 1.6)]));
     g.hand(glove, 'gl' + sg, wr, fist, up, 1.5, 0.95); g.cone(glove, 'gl' + sg, wr, end, 2.7, 4.2, 0.6, 'cuff'); g.ell(empty, 'hole' + sg, add(end, mul(norm(sub(end, wr)), 3.0)), [2.9, 2.9, 2.9], 0.1);
-    g.ell(rope, 'tie' + sg, wr, [3.3, 3.3, 1.6], 0.2); for (const o of [0, 1]) g.strip(rag, 'rag' + sg + o, [end, add(end, [mul(outw, 5)[0], (o - 0.5) * 3 + mul(outw, 5)[1], -3.5]), add(end, [mul(outw, 9)[0], (o - 0.5) * 6 + mul(outw, 9)[1], -9.5])], [4.4, 4.2, 3.4], norm(add(cross(outw, [0, 0, 1]), [0, 0, 0.8])), 0.45, 5);
+    g.ell(rope, 'tie' + sg, wr, [3.3, 3.3, 1.6], 0.2); for (const o of [0, 1]) g.strip(rag, 'rag' + sg + o, [end, add(end, [mul(outw, 5)[0], (o - 0.5) * 3 + mul(outw, 5)[1], -3.5]), add(end, [mul(outw, 9)[0], (o - 0.5) * 6 + mul(outw, 9)[1], -9.5])], [4.4, 4.2, 3.4], norm(cross(add(outw, [0, 0, -0.9]), cam)), 0.45, 5);
   }
   void q3; void dot3; void lerp;
   return { d: draw(g.sc, 'front', FOREMAN.ax, FOREMAN.ay, FOREMAN, undefined, ENEMY_RIM), C: FOREMAN, g, tip: P1 };
 }
 const curve = (a: V3, b: V3, bow: V3, ring = 0): ((t: number) => V3) => (t) => add(add(lerp3(a, b, t), mul(bow, 4 * t * (1 - t))), mul(norm(bow), ring * Math.sin(t * Math.PI * 3) * t));
 /** HE STANDS, the saw over his shoulder, both its ends hanging: its bow. */
-const hs: V3 = [21, -15, 43];
-export const STANDS: ForemanLook = { handR: hs, peg: [0.35, -0.5, 0.8], both: false, hip: [0, 0, 6], handL: [9.6, 12.5, 40], elbowL: [-0.7, 1, 0.1], elbowR: [0, -0.9, -0.6], hips: [0, 0, -4], chest: [2, -3, -6], head: [3, 0, 0], footR: [-8, -10, 2.8], footL: [10, 11, 2.8], outR: -26, outL: 24, look: 72,
-  saw: { at: curve([20, -16, 45], [-84, -17, 47], [2, 0, 23]), teeth: (t) => [Math.sin((t - 0.45) * 2.2) * -0.5, -0.45, 0.85] } };
+const hs: V3 = [20, -17, 41];
+export const STANDS: ForemanLook = { handR: hs, peg: [0.35, -0.5, 0.8], both: false, hip: [0, 0, 6], handL: [9.6, 12.5, 40], elbowL: [-0.7, 1, 0.1], elbowR: [0, -0.9, -0.6], hips: [0, 0, -4], chest: [2, -3, -6], head: [3, 0, 0], footR: [-8, -10, 2.8], footL: [10, 11, 2.8], outR: -26, outL: 24, look: 38,
+  // (flat over the shoulder, its teeth away from his neck)
+  saw: { at: curve([19, -18, 43], [-86, -19, 44], [2, 0, 23]), teeth: (t) => [Math.sin((t - 0.45) * 2.2) * 0.35, -0.9, -0.34] } };
 /** THE END OF THE SWING: his whole weight gone after it over the front foot; the blade still bent back by the way it came, and ringing. */
-const hw: V3 = [38, -7, 47];
+const hw: V3 = [38, -5, 53];
 export const SWUNG: ForemanLook = { handR: hw, peg: [0.12, 0.42, 0.9], both: true, hip: [7, -1, -4], hips: [12, 0, -22], chest: [19, -5, -34], head: [-14, 0, 30], footR: [-30, -11, 2.8], footL: [25, 9, 2.8], toeR: 40, outR: -30, outL: 4, elbowR: [-0.1, -1, -0.6], elbowL: [0, 1, -0.4],
-  saw: { at: curve([40, -8, 48], [140, 8, 53], [4, -27, 4], 2.2), teeth: () => [0.05, -0.72, -0.7] } };
+  saw: { at: curve([40, -6, 54], [140, 14, 59], [4, -25, 5], 2.2), teeth: () => [0.05, -0.72, -0.7] } };

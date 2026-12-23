@@ -1,4 +1,4 @@
-// THE LOGGING CAMP'S FIRST PICTURES (docs/audit/2026-12-23/jungle/): node --import tsx tools/jungle_look.ts parts <name>|start|stand|swing <out dir>
+// THE LOGGING CAMP'S FIRST PICTURES (docs/audit/2026-12-23/jungle/): node --import tsx tools/jungle_look.ts parts <name>|<out dir>, or start|stand|swing|foreman <out dir>
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { deflateSync, inflateSync } from 'node:zlib';
@@ -56,7 +56,7 @@ function green(s: Set, lit: readonly (readonly [number, number, number])[], keep
     i++;
     const X = x + (hash(i, 1, 71) - 0.5) * 22, Y = y + (hash(i, 2, 71) - 0.5) * 12, o = s.land.out(X, Y);
     if (o > -6 || s.land.bank(X, Y) < 14 || hash(i, 3, 71) < 0.3 || !keep(X, Y)) continue;
-    if (s.trees.some(([a, b, r]) => Math.abs(X - a) < r * 1.0 && Y > b - 4 && Y < b + r * 0.9)) continue;
+    if (s.trees.some(([a, b, r]) => Math.hypot((X - a) / r, (Y - b - r * 0.35) / (r * 0.6)) < 0.85 + hash(i, 6, 71) * 0.35)) continue;
     let l = 0;
     for (const [a, b, r] of lit) l = Math.max(l, 1 - Math.hypot(X - a, (Y - b) * 1.7) / r);
     const tone = 2.5 + 1.0 * C.step(120, 0, -o) - 1.5 * C.step(60, 330, -o) + l * 2.4 + (hash(i, 4, 71) - 0.5) * 0.7;
@@ -109,39 +109,41 @@ function start(): C.Scene {
   tree(s, 170, 232, 50, 11, 0.42); tree(s, 356, 128, 38, 12, 0.5); tree(s, 40, 170, 42, 13, 0.62); tree(s, 262, 92, 32, 14, 0.66); tree(s, 545, 62, 32, 15, 0.36);
   const { stand } = s;
   stand.push(put(C.mill(), 1044, 168), put(C.slide(290, 165), 742, 98), put(C.stack(8, 8, 13, 120, 4), 1150, 446));
-  cutDown(s, 742, 470, 34, 18, 2, true); cutDown(s, 545, 505, 30, 20, 3); cutDown(s, 1000, 545, 40, 20, 4); cutDown(s, 700, 232, 24, 16, 6); cutDown(s, 868, 566, 24, 14, 7, true); cutDown(s, 975, 262, 22, 14, 9);
+  cutDown(s, 742, 470, 34, 18, 2, true); cutDown(s, 545, 505, 30, 20, 3); cutDown(s, 1000, 545, 40, 20, 4); cutDown(s, 700, 232, 24, 16, 6); cutDown(s, 446, 556, 24, 14, 7, true); cutDown(s, 975, 262, 22, 14, 9);
   stand.push(put(C.cart(-112), 392, 482));
   // THE WAR ON THE LINE, a little way off: in knots, gaps between
   stand.push(put(K.felled(-38, 3), 880, 330));
   men(s, 'hook', 762, 352, 78, 6); men(s, 'high', 838, 396, 150, 1); men(s, 'hurt', 988, 372, -96, 7); men(s, 'chop', 958, 418, -120, 3);
-  stand.push(put(K.vine(66, 1, 2), 590, 224), put(K.vine(40, 0.5, 5), 520, 262)); men(s, 'side', 664, 214, -70, 4); men(s, 'high', 744, 246, -82, 8);
-  stand.push(put(K.dog(-78, 1, 1), 716, 288), put(K.vine(-70, 0.9, 9), 668, 548)); men(s, 'run', 590, 566, 74, 2);
+  stand.push(put(K.vine(66, 1, 2), 604, 218), put(K.vine(40, 0.5, 5), 552, 268)); men(s, 'side', 676, 208, -70, 4); men(s, 'high', 744, 246, -82, 8);
+  stand.push(put(K.dog(-78, 1, 1), 716, 288), put(K.vine(74, 1, 9), 868, 498)); men(s, 'side', 938, 486, -78, 2);
   men(s, 'chop', 398, 366, -84, 9);
   const bees: [number, number, number, number][] = [[812, 276, 120, 100], [842, 300, 134, 60], [786, 262, 96, 130], [1002, 340, 112, -120], [1032, 352, 88, -80]];
   bees.forEach(([x, y, h, yaw], i) => stand.push(put(K.hornet(yaw, i % 2 ? 0.9 : 0.2, 1.1), x, y, { lift: h })));
-  ground(s, [[640, 330, 118], [880, 350, 190], [560, 520, 90], [1010, 520, 200], [660, 235, 90]], 'hero_stand');
+  stand.push(put(C.lone([-34, 0, 40], [34, 0, -14], 13, 5, 45), 800, 74));
+  ground(s, [[640, 330, 140], [880, 350, 190], [560, 520, 90], [1010, 520, 200], [660, 235, 90]], 'hero_stand');
   for (const p of stand) if (p.d.px.w < 480 && !p.lift && p.d.px.h < 300) C.oval(S, p.x, p.y, 13);
   layAll(s);
   green(s, [[470, 330, 120], [340, 430, 90], [180, 350, 90], [560, 130, 90], [420, 250, 60]], (x, y) => Math.hypot(x - 392, (y - 470) * 1.8) > 66 && Math.hypot(x - 398, (y - 366) * 2) > 40 && Math.hypot(x - 330, (y - 350) * 2) > 44);
   // THE GREEN TAKES THE CART BACK: creepers drawn tight out of the dark to its shafts and its wheel
-  const pull: readonly (readonly [P2, P2, number])[] = [[[316, 462], [150, 420], 5], [[322, 480], [128, 505], 6], [[372, 494], [205, 575], 4.4], [[350, 452], [232, 372], 3.6]];
-  pull.forEach(([a, b, r], i) => C.liana(S, C.sag(a, b, 3 + i), r, 4.2, 1.5 * 500 + 30, 30 + i, 0.5));
+  const pull: readonly (readonly [P2, P2, number])[] = [[[322, 412], [120, 372], 4.6], [[314, 426], [96, 456], 5.4], [[386, 474], [190, 560], 4.2], [[384, 408], [224, 330], 3.4]];
+  pull.forEach(([a, b, r], i) => C.liana(S, C.sag(a, b, 4 + i * 2, 22).map(([x, y], j) => [x + Math.sin(j * 1.9 + i) * 1.6, y + Math.sin(j * 1.3 + i * 2) * 3.2] as P2), r, 3.7 - i * 0.25, 5000, 30 + i, 0.13));
+  for (const [i, L] of ([[[322, 412], [352, 424], [384, 452], [396, 484]], [[386, 474], [398, 440], [388, 410], [366, 402]], [[384, 408], [424, 424], [450, 452]]] as P2[][]).entries()) C.liana(S, L, 3, 4, 5010, 50 + i, 0.3);
   // (and hanging between the giants)
   C.liana(S, C.sag([120, 60], [262, 92], 62), 3, 2.4, 620, 41, 0.4); C.liana(S, C.sag([318, 70], [440, 30], 70), 2.6, 3, 520, 42, 0.5); C.liana(S, C.sag([470, 48], [548, -10], 52), 2.2, 3.4, 330, 43, 0.5); C.liana(S, C.sag([345, 150], [430, 120], 44), 2.2, 3.2, 500, 44, 0.5);
-  C.splash(S, 792, 78, 40, 52, 5);
+  C.splash(S, 806, 84, 52, 66, 5); C.splash(S, 836, 96, 26, 26, 6);
   for (const [x, y, w, h] of [[930, 163, 36, 9], [905, 158, 16, 8]] as const) C.splash(S, x, y, w, h, 7);
-  C.fire(S, 1066, 304, 40, 26, 3); C.smoke(S, 1072, 292, 330, 76, 4, 9000, 0.7, 0.24); C.smoke(S, 636, 128, 150, 26, 8, 300, 0.45, 0.3);
+  C.fire(S, 1066, 304, 40, 26, 3); C.smoke(S, 1072, 292, 330, 84, 4, 9000, 0.85, 0.1); C.smoke(S, 636, 128, 150, 26, 8, 300, 0.45, 0.3);
   C.fling(S, 346, 296, -0.5, 1.6, 66, 60, 700, 5, 0.1); C.fling(S, 900, 268, -1.2, 3, 90, 60, 760, 6, 0.35); C.fling(S, 620, 180, -0.8, 3, 60, 40, 460, 7, 0.5);
   hero(S, 'hero_stand');
-  C.shafts(S, [[430, 372, 74, 470, 0.9], [250, 470, 56, 520, 0.7], [560, 236, 46, 330, 0.75], [150, 330, 40, 380, 0.5]]);
+  C.shafts(S, [[470, 372, 62, 470, 0.95], [262, 470, 50, 520, 0.8], [560, 236, 40, 330, 0.8]]);
   near(S, [['f', -20, 600, -0.95, 250, 1.6, 1.0], ['f', 40, 612, -1.25, 190, 1.1, 0.8], ['l', 96, 604, -0.75, 130, 2.0, 0.8], ['l', -6, 520, -0.35, 120, 1.5, 0.9], ['f', 250, -12, 0.75, 150, 1.5, 0.5], ['f', 330, -14, 2.1, 120, 1.2, 0.5], ['l', 420, -10, 1.2, 74, 1.9, 0.3], ['l', 470, -12, 1.75, 62, 1.5, 0.3], ['f', 590, -16, 2.3, 100, 1.9, 0.4]]);
   C.vignette(S);
-  screen(S, land, [[880, 330], [762, 352], [838, 396], [988, 372], [590, 224], [664, 214], [744, 246], [668, 548]]);
+  screen(S, land, [[880, 330], [762, 352], [838, 396], [988, 372], [590, 224], [664, 214], [744, 246], [868, 498], [938, 486]]);
   return S;
 }
 
 // ------------------------------------------------------------------------------------------------ 2: THE FOREMAN
-function boss(swing: boolean): C.Scene {
+function boss(swing: boolean, glass = true): C.Scene {
   const S = new C.Scene(1266, 585);
   const land: C.Land = {
     out: (x, y) => x - (352 - 0.36 * y),
@@ -153,7 +155,7 @@ function boss(swing: boolean): C.Scene {
   tree(s, 40, 420, 84, 23); tree(s, 214, 250, 58, 25); tree(s, 110, 190, 46, 26, 0.45); tree(s, 330, 130, 36, 28, 0.3); tree(s, 236, 90, 32, 29, 0.6);
   stand.push(put(C.mill(swing ? 14 : 7, swing ? 0.1 : 0.7), 660, 202), put(C.stack(7, 7, 13, 120, 14), 1010, 212), put(C.stack(5, 6, 13, 110, 15), 1210, 300));
   cutDown(s, 830, 500, 40, 20, 4); cutDown(s, 385, 520, 36, 20, 2, true); cutDown(s, 180, 540, 44, 22, 8, true); cutDown(s, 960, 566, 28, 16, 6);
-  const f = foreman(swing ? 78 : 58, swing ? SWUNG : STANDS), fx = swing ? 424 : 420, fy = swing ? 346 : 378;
+  const f = foreman(swing ? 78 : 58, swing ? SWUNG : STANDS), fx = swing ? 424 : 420, fy = swing ? 326 : 378;
   const F = put(f, fx, fy);
   stand.push(F);
   const pose = swing ? 'hero_duck' : 'hero_ready';
@@ -163,35 +165,42 @@ function boss(swing: boolean): C.Scene {
   green(s, [[250, 330, 110], [140, 420, 90], [300, 220, 70]], (x, y) => !(x > 200 && y > 250 && y < 420));
   C.liana(S, C.sag([70, 60], [200, 40], 60), 3, 2.6, 500, 41, 0.4); C.liana(S, C.sag([262, 40], [340, 10], 60), 2.4, 3, 330, 42, 0.5);
   for (const [x, y, w, h] of [[545, 196, 40, 10], [580, 212, 26, 8]] as const) C.splash(S, x, y, w, h, 7);
-  C.smoke(S, 1150, 130, 240, 60, 4, 9000, 0.6, 0.2);
+  C.smoke(S, 905, 150, 200, 60, 4, 260, 0.8, 0.25);
   C.fling(S, 672, 176, 0.9, 1.4, 60, 70, 420, 5, 0);
   if (swing) sweep(S, fx, fy);
   hero(S, pose);
   // (blade and hands lie nearer the eye than he does where they pass over him)
-  C.shafts(S, [[330, 420, 70, 480, 0.75], [170, 480, 50, 500, 0.6], [470, 380, 40, 430, 0.45]]);
+  C.shafts(S, [[176, 474, 58, 500, 0.85], [330, 238, 44, 300, 0.7]]);
   near(S, [['f', -20, 600, -0.95, 230, 1.6, 1.0], ['l', 60, 604, -0.8, 130, 1.9, 0.8], ['l', -6, 520, -0.35, 110, 1.5, 0.9], ['f', 250, -12, 0.75, 120, 1.5, 0.5], ['l', 330, -10, 1.6, 66, 1.7, 0.3], ['f', 1290, 610, -2.3, 170, 1.7, 0.9]]);
   C.vignette(S);
-  screen(S, land, [[fx, fy]]);
+  if (glass) screen(S, land, [[fx, fy]]);
   return S;
 }
 /** WHAT THE SAW TEARS OUT OF THE AIR behind it: a torn sheet of sawdust, bark and leaves along the way it came, thick at the blade, gone two men's lengths back. */
 function sweep(S: C.Scene, fx: number, fy: number): void {
-  const DUST = ['#8a4a2a', '#c8762e', '#eda848', '#ffd888'].map(C.hex);
-  for (let y = 60; y < 420; y++) for (let x = 200; x < 1000; x++) {
-    // (on the round the blade goes, a man and a half over the ground)
-    const h = 96, gx = x - fx, gy = (y + h - fy) * 2, r = Math.hypot(gx, gy), a = Math.atan2(gy, gx);
-    // (0 at the blade, less than 0 behind it, up the picture)
-    const back = -(a + 0.13) / 1.5;
-    if (r < 150 || r > 392 || back < 0 || back > 1) continue;
-    const u = (r - 150) / 242, n = C.vn(a * 9 + r / 60, r / 6.5, 81) * 0.62 + C.vn(a * 30, r / 3, 82) * 0.38;
-    if (n < 0.36 + back * 0.5 + (u < 0.15 ? 0.15 : 0) || (C.dither(x, y) + 0.5) < back * 0.75) continue;
-    S.at(x, y, 1.5 * (y + h) + h * 0.5 - 60, DUST[Math.max(0, Math.min(3, Math.round(3.3 - back * 3.2 + (n - 0.6) * 4)))], 0.94);
+  const DUST = ['#5c4660', '#94746c', '#ceaa88', '#f6e6cc'].map(C.hex);
+  for (let y = 40; y < 420; y++) for (let x = 200; x < 1000; x++) {
+    const h = 104, gx = x - fx, gy = (y + h - fy) * 2, r = Math.hypot(gx, gy), a = Math.atan2(gy, gx);
+    const back = -(a - 0.01) / 1.75;
+    if (r < 130 || r > 372 || back < 0 || back > 1) continue;
+    // (drawn out along the round it goes: long torn strips, dark air between, each ending where it likes)
+    const u = (r - 130) / 270, n = C.vn(a * 1.5 + 9, r / 7, 81) * 0.62 + C.vn(a * 4, r / 2.8, 82) * 0.28 + C.vn(x / 3, y / 3, 83) * 0.1;
+    const e = n - (0.5 + back * 0.27 + (u < 0.3 ? (0.3 - u) * 0.9 : 0));
+    if (e < 0) continue;
+    S.at(x, y, 1.5 * (y + h) + h * 0.5 - 60, DUST[Math.max(0, Math.min(3, Math.round(2.0 - back * 2.2 + e * 7 + C.dither(x, y) * 0.6)))]);
   }
-  C.fling(S, 640, 214, -2.2, 1.7, 150, 130, 2000, 9, 0.3, 1.2); C.fling(S, 800, 210, -1.6, 1.8, 120, 80, 2000, 10, 0.4, 1.2);
+  C.fling(S, 660, 190, -2.0, 1.9, 150, 70, 700, 9, 0.35, 1.3); C.fling(S, 800, 190, -1.4, 1.9, 120, 50, 700, 10, 0.45, 1.3);
 }
 const save = (S: C.Scene, f: string): void => { mkdirSync(a3, { recursive: true }); writeFileSync(`${a3}/${f}.png`, png(S.w, S.h, S.rgb)); };
 const t0 = Date.now();
 if (what === 'start') save(start(), 'start');
 if (what === 'stand') save(boss(false), 'foreman_stand');
 if (what === 'swing') save(boss(true), 'foreman_swing');
+// (the two beside each other, each cut out of its own screen at the phone's own size, without the buttons, which stand in the two whole ones)
+if (what === 'foreman') {
+  const S = new C.Scene(1266, 585);
+  for (let i = 0; i < 1266 * 585; i++) S.rgb.set([12, 10, 28, 255], i * 4);
+  [boss(false, false), boss(true, false)].forEach((B, k) => { for (let y = 0; y < 585; y++) S.rgb.set(B.rgb.subarray((y * 1266 + [130, 300][k]) * 4, (y * 1266 + [130, 300][k] + 631) * 4), (y * 1266 + k * 635) * 4); });
+  save(S, 'foreman');
+}
 console.log(what, Date.now() - t0, 'ms');

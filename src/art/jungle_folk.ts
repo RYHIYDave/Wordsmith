@@ -205,7 +205,7 @@ export function felled(yaw: number, seed = 3, k = 1): Thing {
   const g = new Fig(yaw, undefined, k);
   const bark = g.sc.mat({ ramp: ['#141226', '#2c2434', '#544038', '#846244', '#bc945a'], paint: barky(1, 0.34, seed) }), lf = g.sc.mat({ ramp: GREEN, crease: 0.15 }), dead = g.sc.mat({ ramp: ['#2a1a22', '#5a3426', '#94602c', '#c89440', '#ecc86c'], crease: 0.15 }), yl = g.sc.mat({ ramp: YOUNG, crease: 0.1 }), raw = g.sc.mat({ ramp: RAW }), fib = g.sc.mat({ ramp: ['#4a2824', '#8a5230', '#c08444', '#e8b86c', '#ffe4a8'], crease: 0.2 });
   const base: V3 = [-26, 0, 44], face: V3 = [44, 0, 88], ax = norm(sub(face, base)), Rr = 31, side: V3 = [0, 1, 0], up = norm(cross(ax, side)), U = up[2] < 0 ? mul(up, -1) : up;
-  const glow = g.sc.mat({ ramp: BURN, crease: 0, paint: (h) => (h.tone > 1 ? BURN[4] : BURN[3]) }), deep = g.sc.mat({ ramp: ['#1a0a18', '#1a0a18', '#2e101e', '#4a1822', '#5a2024'], crease: 0 });
+  const glow = g.sc.mat({ ramp: BURN, crease: 0, paint: (h) => (vnoise(h.p, 3, 5) > 0.55 ? BURN[3] : BURN[1]) }), deep = g.sc.mat({ ramp: ['#1a0a18', '#1a0a18', '#2e101e', '#4a1822', '#5a2024'], crease: 0 });
   g.log(bark, 'trunk', base, face, Rr * 0.86, Rr, 3);
   // (two broken stubs on its back; a branch still in leaf)
   for (const [t, y, l] of [[0.35, 0.5, 20], [0.62, -0.7, 15]] as const) { const p = add(add(lerp3(base, face, t), mul(U, Rr * 0.7)), mul(side, y * Rr * 0.6)); g.log(bark, 'stub' + t, p, add(p, add(mul(U, l), mul(ax, -l * 0.6))), 6, 5, 2); }

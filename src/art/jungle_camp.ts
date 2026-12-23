@@ -135,19 +135,32 @@ const toLine = (x: number, y: number, L: readonly (readonly [number, number])[])
   }
   return m;
 };
+/** (a way with no corner in it) */
+function bent(P: readonly (readonly [number, number])[]): [number, number][] {
+  const o: [number, number][] = [];
+  for (let i = 0; i + 1 < P.length; i++) for (let q = 0; q < 7; q++) {
+    const t = q / 7, a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)];
+    const f = (k: 0 | 1): number => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t);
+    o.push([f(0), f(1)]);
+  }
+  o.push([...P[P.length - 1]] as [number, number]);
+  return o;
+}
 export function paintGround(S: Scene, L: Land): void {
+  const ways = L.ruts.map(bent);
   const W = S.w + 4, H = S.h + 4;
   const hgt = new Float32Array(W * H), wet = new Float32Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     let h = 7 * vn(x / 74, y / 37, 1) + 3.4 * vn(x / 24, y / 12, 2) + 1.7 * vn(x / 8, y / 4, 3) + 0.7 * vn(x / 3, y / 1.7, 4), w = 0;
-    L.ruts.forEach((r, i) => {
-      const d = toLine(x, y, r) + 7 * (vn(x / 40, y / 20, 20 + i) - 0.5);
+    ways.forEach((r, i) => {
+      const d = toLine(x, y, r) + 13 * (vn(x / 40, y / 20, 20 + i) - 0.5);
       if (Math.abs(d) > 46) return;
       // (two runners' tracks, their mud pressed up beside them, trodden between)
       const t = Math.abs(Math.abs(d) - 17), deep = 0.55 + 0.7 * vn(x / 60 + i * 9, y / 30, 24);
       const cut = 1 - step(3.4, 7.5, t);
       h += -cut * 6 * deep + 2.6 * (1 - step(0, 5, Math.abs(t - 9.5))) - 1.4 * step(12, 4, Math.abs(d));
-      w = Math.max(w, cut * deep);
+      // (water stands in them only here and there)
+      w = Math.max(w, cut * (vn(x / 52 + i * 5, y / 26, 28) > 0.55 ? deep : 0.42));
     });
     for (const [px, py, r] of L.pools) { const q = 1 - Math.hypot((x - px) / r, ((y - py) * 2) / r) + (vn(x / 17, y / 8, 26) - 0.5) * 0.7; if (q > 0) { h -= Math.min(4, q * 14); w = Math.max(w, 0.62 + q); } }
     hgt[y * W + x] = h; wet[y * W + x] = w;
@@ -176,10 +189,10 @@ export function paintGround(S: Scene, L: Land): void {
       const pool = w > 0.5 && hh < 6.4 + w * 1.5 - (vn(x / 30, y / 15, 13) - 0.5) * 7;
       if (pool) {
         const g = vn(x / 34, y / 2.6, 14) + 0.25 * vn(x / 9, y / 1.6, 15);
-        const k = shut ? 1.4 + g * 1.6 : 3.1 + g * 2.6;
+        const k = shut ? 0.9 + g * 1.7 : 1.5 + g * 3.3 + (g > 0.78 ? 0.8 : 0);
         c = WATER[clamp(Math.round(k + dt * 0.6), 0, 6)];
         const lip = hgt[Math.max(0, i - W)] - hh;
-        if (lip > 1.2) c = WATER[1];
+        if (lip > 0.7) c = WATER[lip > 1.6 ? 0 : 1];
       } else if (dust > 0 && fl < 0.18 + dust * 0.95) {
         const k = 2.2 + sun * 1.1 + (fl - 0.4) * 2.4 + dt * 0.7;
         c = shut ? DUSTS[clamp(Math.round(k - 0.6), 0, 3)] : DUST[clamp(Math.round(k), 0, 4)];
@@ -277,10 +290,12 @@ export function shafts(S: Scene, list: readonly (readonly [x: number, y: number,
   for (const [lx, ly, wide, long, k] of list) for (let j = 0; j < long; j++) {
     const t = j / long, y = Math.round(ly - j), cx = lx - j * 0.62, w = wide * (1 - t * 0.55);
     for (let x = Math.floor(cx - w); x <= cx + w; x++) {
-      const u = (x - cx) / w, bar = vn(u * 5 + lx, 3.3, 51);
-      if (bar < 0.36 || Math.abs(u) > 0.98 - 0.25 * vn(j / 9, lx, 52)) continue;
-      const p = k * (0.55 + bar * 0.6) * (1 - t * 0.35) * (1 - Math.abs(u) ** 3);
-      const q = Math.round(p * 5 + dither(x, y) * 0.9) / 5;
+      const u = (x - cx) / w, bar = vn(u * 6 + lx, 3.3, 51);
+      // (it lands as a torn patch, not on a line)
+      const end = t * 9 - 0.55 - Math.abs(u) ** 2 * 0.5 + (vn(x / 13, y / 7, 53) - 0.5) * 0.9;
+      if (bar < 0.44 || end < 0 || Math.abs(u) > 0.95 - 0.3 * vn(j / 9, lx, 52)) continue;
+      const p = k * (0.3 + (bar - 0.44) * 1.6) * (1 - t * 0.45) * (1 - Math.abs(u) ** 3) * Math.min(1, 0.4 + end);
+      const q = Math.round(p * 4 + dither(x, y) * 1.0) / 4;
       if (q <= 0 || x < 0 || x >= S.w || y < 0 || y >= S.h) continue;
       const o = (y * S.w + x) * 4;
       S.rgb[o] += (255 - S.rgb[o]) * q * 0.52; S.rgb[o + 1] += (232 - S.rgb[o + 1]) * q * 0.46; S.rgb[o + 2] += (128 - S.rgb[o + 2]) * q * 0.22;
@@ -294,7 +309,7 @@ export function smoke(S: Scene, x: number, y: number, high: number, wide: number
     for (let i = -w * 1.3; i <= w * 1.3; i++) {
       const X = Math.round(cx + i), Y = Math.round(y - j), u = i / w;
       const n = vn((X + j * 0.3) / 24, Y / 17, 61 + seed) * 0.55 + vn(X / 9, Y / 7, 62 + seed) * 0.3 + vn(X / 3.4, Y / 3, 63) * 0.15;
-      const d = n + 0.32 - Math.abs(u) ** 2 * 0.55 - t * 0.3;
+      const d = n + 0.42 - Math.abs(u) ** 2 * 0.55 - t * 0.3;
       if (d < 0.42) continue;
       const a = Math.min(thick, (d - 0.42) * 5) * (1 - t * 0.45), q = Math.round(a * 5 + dither(X, Y) * 0.8) / 5;
       if (q <= 0) continue;
@@ -420,7 +435,8 @@ export function stump(r: number, high: number, seed: number, moss = 0.3): Thing 
   g.log(m, 'stump', [0, 0, 0], tilt, r * 1.12, r, 5);
   for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + hash(seed, i, 2) * 0.6, c = Math.cos(a), s = Math.sin(a), f = r * (1.5 + hash(seed, i, 3) * 0.7); g.rod(m, 'stump', [[c * r * 0.82, s * r * 0.82, high * 0.42], [c * r * 1.2, s * r * 1.2, high * 0.16], [c * f, s * f, 1], [Math.cos(a + 0.3) * f * 1.3, Math.sin(a + 0.3) * f * 1.3, -3]], [r * 0.26, r * 0.2, r * 0.12, r * 0.05], r * 0.16); }
   // (the splinter where it tore as it went)
-  for (let i = 0; i < 4; i++) g.cone(m, 'tear' + i, [(-0.3 + i * 0.2) * r, r * 0.62, high - 3], [(-0.32 + i * 0.21) * r, r * 0.66, high + r * (0.12 + 0.34 * hash(seed, i, 6))], r * 0.09, 0.5, 1);
+  const sp = g.sc.mat({ ramp: RAW });
+  for (let i = 0; i < 5; i++) g.cone(sp, 'tear' + i, [(-0.26 + i * 0.13) * r, r * (0.6 + 0.12 * hash(seed, i, 7)), high - 3], [(-0.3 + i * 0.15 + 0.1 * hash(seed, i, 8)) * r, r * 0.68, high + r * (0.05 + 0.5 * hash(seed, i, 6) ** 2)], r * 0.12, 0.4, 3);
   return thing(g, C);
 }
 /** LOGS STACKED as high as a church: their sawn ends to the lower left, stakes and chain before them. */
