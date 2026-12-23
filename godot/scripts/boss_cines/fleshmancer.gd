@@ -1,13 +1,14 @@
 ## THE FLESHMANCER'S ENTRANCE (floor 5), for boss_cine.gd: "YOUR BONES WILL SERVE" (its art: src/art/fleshmancer_bones.ts, baked by
 ## tools/bake_fleshmancer_entrance.ts; how such a scene is made: docs/audit/2026-12-20/boss-intros).
 ## His own dead lie before him on the floor, as many as his first raising calls up (fleshmancer.gd RAISE.n: three), and he looks down at them.
-## The gate falls: he does not turn. He lifts an open hand and they are lifted with it by the breastbone; he closes it and TEARS it back past
-## his shoulder, and all they wore and were goes off them as rags, ash and violet smoke into the skull on his staff; what is left in the air
-## is bone. They drop on their feet; their eyes light; they look at the hero, and he behind them. IT TOUCHES NOBODY.
-## STILLS ONLY SO FAR: the four moments, each held; the motion between them, the drop, his glide round behind them, the sounds, and the three of
-## them staying on as his first raising are not made yet.
-## HIS PICTURES HERE ARE A FIGURE OF THEIR OWN (fleshmancer_entrance_bones), put on him as he is set there and taken off as he turns to the hero
-## in his fight's own; let go of with the scene. One painting for every laying: he faces the left of the screen, his staff in his right hand.
+## The gate falls: he does not look round. He lifts an open hand and they are dragged up with it by the breastbone, toes last; he closes it and
+## TEARS it wide, and all they wore and were goes off them as strips of cloth, ash and violet smoke into the skull on his staff. Quiet: bare bones
+## hang in the air. They drop, a knee, a hand on the blade, rattle, stand; he glides round behind them; one after another the skulls turn.
+## "Your bones will serve." His staff comes down at the hero, and they walk. IT TOUCHES NOBODY.
+## AND THEY STAY: they are his first raising (fleshmancer.gd raised_already), and his own first `raise` waits its whole time. Cut short, or on a
+## retry, none of that: his fight as it is without the scene.
+## HIS PICTURES HERE ARE A FIGURE OF THEIR OWN (fleshmancer_entrance_bones), put on him as he is set there and let go of with the scene; his glide
+## and his stand in it are his fight's own. One painting for every laying: he is turned to the left of the screen, his staff in his right hand.
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
@@ -15,35 +16,61 @@ const BakedFigure := preload("res://scripts/baked_figure.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const DIR := "res://assets/monsters"
 const FIGURE := "fleshmancer_entrance_bones"
+const T := preload("res://scripts/fleshmancer_entrance_times.gd")
 const LINE := "Your bones will serve."
 
-## (the moments, seconds)
-const LIFT := 1.2
-const TORN := 2.8
-const STAND := 4.4
-const SAY := 4.6
-const LONG := 8.2
+## (what is played and not drawn, seconds: he goes round behind them; his line; his staff's sweep; they walk; the fight)
+const ROUND := [T.STOOD, T.STOOD + 1.35]
+const SAY := T.TURNED - 0.35
+const LOWER := 8.1
+const WALK := LOWER + 0.32
+const LONG := LOWER + T.LOWER_LONG + 0.03
+## (their pace as they set off, tiles a second; and how long after the scene none of them strikes)
+const PACE := 1.1
+const CALM := 1.3
 
 ## THE SWITCH, OFF (`--fleshintro=1`: main.gd): off, he opens as he did before.
 static var FLESH_INTRO := false
 
 const ENTRANCE := {
 	"switch": "FLESH_INTRO",
-	"wait": {"at": "place_at", "clip": "idle"},
+	"wait": {"at": "place_at", "clip": "idle"}, "at_once": true,
 	"long": LONG,
 	"breath": 1.4,
 	"no_ring": true,
 	"alone": true,
 	"zoom": 2.0, "ease": 10.0,
 	"cam": "cam",
-	"line_beside": 24.0,
+	"line_beside": 24.0, "line_gap": 90.0,
+	"walks": true,
 	"light": {"r": 104.0, "a": 1.0, "up": 26.0, "pool": "#ff4f8a", "pool_a": 0.12, "pool_r": 62.0, "pool_from": -10.0, "pool_in": 0.2},
 	"beats": [
-		{"t": LIFT, "do": "clip", "clip": "lift"},
-		{"t": TORN, "do": "clip", "clip": "torn"},
-		{"t": STAND, "do": "own", "fn": "behind"},
-		{"t": SAY, "do": "own", "fn": "his_line", "secs": 2.4, "says": true},
-		{"t": SAY - 0.3, "do": "name", "secs": 3.4, "at": 0.81},
+		{"t": 0.0, "do": "clip", "clip": "scene"},
+		## (the hand; the three of them dragged off the stone; and silence)
+		{"t": T.RISE, "do": "sound", "name": "reap_rise", "db": -10.0},
+		{"t": T.RISE + 0.15, "do": "sound", "name": "step_carpet", "db": -5.0},
+		{"t": T.RISE + 0.6, "do": "sound", "name": "step_carpet", "db": -7.0},
+		{"t": T.RISE + 1.05, "do": "sound", "name": "bowDraw", "db": -13.0},
+		{"t": T.GRIP + 0.05, "do": "sound", "name": "tut_step", "db": -8.0},
+		{"t": T.TEAR, "do": "sound", "name": "flesh_tear", "db": 0.0},
+		{"t": T.TEAR + 0.1, "do": "kick", "n": 5.0},
+		{"t": T.TORN + 0.12, "do": "sound", "name": "fire", "db": -5.0},
+		## (they drop, one, two, three; the blades; the rattle)
+		{"t": T.LAND, "do": "sound", "name": "atkBones", "db": -5.0},
+		{"t": T.LAND, "do": "kick", "n": 1.6},
+		{"t": T.LAND + T.APART, "do": "sound", "name": "break_bone", "db": -13.0},
+		{"t": T.LAND + 2.0 * T.APART, "do": "sound", "name": "atkBones", "db": -8.0},
+		{"t": T.GRAB + 0.08, "do": "sound", "name": "atkSteel", "db": -17.0},
+		{"t": T.GRAB + 0.2, "do": "sound", "name": "bones_hurt", "db": -7.0},
+		{"t": T.TURN + 0.05, "do": "sound", "name": "tut_step", "db": -5.0},
+		{"t": T.TURN + T.TURN_GAP + 0.05, "do": "sound", "name": "tut_step", "db": -5.0},
+		{"t": T.TURN + 2.0 * T.TURN_GAP + 0.05, "do": "sound", "name": "tut_step", "db": -4.0},
+		{"t": SAY, "do": "own", "fn": "his_line", "secs": 2.2, "says": true},
+		{"t": SAY - 0.75, "do": "own", "fn": "his_name", "secs": 3.2},
+		{"t": LOWER, "do": "own", "fn": "lower"},
+		{"t": LOWER + 0.14, "do": "sound", "name": "swing", "db": -6.0},
+		{"t": LOWER + 0.28, "do": "sound", "name": "fire", "db": -8.0},
+		{"t": WALK, "do": "sound", "name": "bones_aggro", "db": -7.0},
 	],
 }
 
@@ -113,6 +140,7 @@ static func place_at(m) -> Dictionary:
 	b.own_art = m.art
 	m.art = b.art
 	m.set_meta("bones", b)
+	m.set_meta("fleshmancer_scene", b)
 	m.mgr.add_child(b)
 	return {"at": P["at"], "face": P["hero"] - P["at"]}
 
@@ -130,7 +158,7 @@ static func cam(c, _V: Vector2) -> Dictionary:
 	var home: Vector2 = Iso.to_screen(b.at.x, b.at.y)
 	var h: Vector2 = c.hero.position - home
 	# (close, three dots of the screen to one of theirs, while the hero is in it so; back to two as he comes round behind them)
-	var k: float = c._ease(clampf((c.t - STAND + 0.1) / 0.5, 0.0, 1.0))
+	var k: float = c._ease(clampf((c.t - T.GRAB) / 0.8, 0.0, 1.0))
 	var x := (minf(-190.0, h.x - 30.0) + maxf(48.0, h.x + 32.0)) / 2.0
 	return {"at": home + Vector2(x, lerpf(-34.0, -44.0, k)), "zoom": lerpf(3.0, 2.0, k)}
 
@@ -143,17 +171,22 @@ static func his_line(c, b) -> void:
 		c.m._say_kept = {"frame": c.m._said_frame, "at": {"x": -(c.m.PF.width(LINE) + 10.0) / 2.0 - 18.0, "y": -70.0, "tail": false}}
 
 
-## Round behind the three, his fight's own pictures on him, turned to the hero.
-static func behind(c, _b) -> void:
+## His name, low, without the words he carries (with them it runs from edge to edge).
+static func his_name(c, b) -> void:
+	if c.main != null:
+		c.main.boss_card("The Fleshmancer", float(b["secs"]))
+		if c.main._hud != null:
+			c.main._hud.card["at"] = 0.81
+
+
+static func lower(c, _b) -> void:
 	var b = bones_of(c.m)
-	if b == null:
-		return
-	c.m.world = b.at + Iso.to_world(BEHIND[b.side])
-	b.give_back()
-	c._face_hero()
+	if b != null:
+		b.lower()
 
 
-## HIS DEAD, and what goes off them, played by the scene's own clock; his fight's pictures put back on him at the scene's end or cut short.
+## HIS DEAD, and what goes off them, played by the scene's own clock; his place and his fight's pictures through the rest of it; and what he has at
+## its end. Cut short, everything of it gone at once.
 class Bones extends Node:
 	var m
 	var look
@@ -164,26 +197,34 @@ class Bones extends Node:
 	var at: Vector2
 	var side := ""
 	var spr: Array = []
+	var blades: Array = []
 	var shade: Array = []
 	var stream: Sprite2D
 	var lights: Node2D
 	var _lit: Array = []
 	var given := false
+	var over := false
+	var _t := -1.0
 
 	func _ready() -> void:
-		for p in data["places"]:
-			var w: Vector2 = at + Iso.to_world(Vector2(p[0], p[1]))
-			spr.append(_stand(w, 0.0))
+		for i in data["places"].size():
+			var w := _place(i)
 			var s := Sprite2D.new()
 			s.texture = Glow.tex()
 			s.modulate = Color(0.0, 0.0, 0.02, 0.95)
-			s.position = Iso.to_screen(w.x, w.y) - Vector2(0, float(m.mgr.map.lift_at(w.x, w.y)))
+			s.position = _on_floor(w)
 			look.flat_layer.add_child(s)
 			shade.append(s)
-		# (what is torn off them goes behind them all: the farthest of them a hair before it)
-		var back: Vector2 = Iso.to_screen(at.x, at.y)
-		stream = _stand(at, 0.0)
-		stream.position = back + Vector2(0, -31)
+			var b := Sprite2D.new()
+			b.centered = false
+			b.position = _on_floor(w)
+			look.flat_layer.add_child(b)
+			blades.append(b)
+			_put(b, int(data["blades"][i]))
+			spr.append(_stand(w))
+		# (what is torn off them goes behind them all: sorted a hair behind the farthest of them, its place on the screen his)
+		stream = _stand(at)
+		stream.position = _on_floor(at) + Vector2(0, -31)
 		lights = Node2D.new()
 		lights.z_index = 51
 		lights.material = Glow.added()
@@ -192,12 +233,18 @@ class Bones extends Node:
 				var r: float = l["r"]
 				lights.draw_texture_rect(Glow.tex(), Rect2(l["at"] - Vector2(r, r), Vector2(r, r) * 2.0), false, l["c"]))
 		look.stands.add_child(lights)
-		_show("idle", 0.0)
+		_show(0.0)
 
-	func _stand(w: Vector2, up: float) -> Sprite2D:
+	func _place(i: int) -> Vector2:
+		return at + Iso.to_world(Vector2(data["places"][i][0], data["places"][i][1]))
+
+	func _on_floor(w: Vector2) -> Vector2:
+		return Iso.to_screen(w.x, w.y) - Vector2(0, float(m.mgr.map.lift_at(w.x, w.y)))
+
+	func _stand(w: Vector2) -> Sprite2D:
 		var s := Sprite2D.new()
 		s.centered = false
-		s.position = Iso.to_screen(w.x, w.y) - Vector2(0, float(m.mgr.map.lift_at(w.x, w.y)) + up)
+		s.position = _on_floor(w)
 		look.stands.add_child(s)
 		return s
 
@@ -214,65 +261,128 @@ class Bones extends Node:
 		for l in p.get("lights", []):
 			_lit.append({"at": s.position + Vector2(float(l["x"]) - float(p["ax"]), float(l["y"]) - float(p["ay"])) * 2.0, "r": float(l["r"]) * 2.0, "c": Glow.tint(l)})
 
-	func _show(now: String, t: float) -> void:
+	## Where one of them is on the floor, and how far round its walk, `t` seconds in.
+	func _walks(i: int, t: float) -> Vector2:
+		var w := _place(i)
+		var k := maxf(0.0, t - WALK - 0.06 * i)
+		return w + (m.mgr.hero.world - w).normalized() * PACE * k
+
+	func _show(t: float) -> void:
 		_lit.clear()
-		var k := ["idle", "lift", "torn"].find(now)
+		var f := int(floorf(t * 30.0 + 0.001))
 		for i in spr.size():
 			var s: Sprite2D = spr[i]
-			shade[i].scale = (Vector2(62, 26) if k == 0 else Vector2(56, 26)) / Glow.tex().get_size()
-			if k >= 0:
-				_put(s, int(data["dead"][k][i]))
+			var up: float = smoothstep(T.RISE + 0.6, T.HUNG, t) * (1.0 - smoothstep(T.DROP + T.APART * i, T.LAND + T.APART * i, t))
+			var flat := 1.0 - smoothstep(T.RISE + 0.3, T.RISE + 1.3, t)
+			shade[i].scale = Vector2(56.0 + 10.0 * flat - 12.0 * up, 27.0 - 5.0 * up) / Glow.tex().get_size()
+			blades[i].visible = t < T.GRAB + T.APART * i - 0.001
+			if t < T.TURNED:
+				var of: Array = data["dead"]["R" if side == "right" else "L"][i]
+				_put(s, int(of[mini(f, of.size() - 1)]))
 				continue
-			var w: Vector2 = at + Iso.to_world(Vector2(data["places"][i][0], data["places"][i][1]))
-			# (four facings are all it has: the hero square to the side of it, or a little up the screen, it shows its face, not its back)
-			var on: Vector2 = m.mgr.hero.position - Iso.to_screen(w.x, w.y)
-			var to: Vector2 = Iso.to_world(Vector2(on.x, maxf(on.y, absf(on.x) * 0.2)))
-			var f: Dictionary = bone.frame(to.x, to.y, "idle", (int(t * bone.fps("idle")) + i * 4) % bone.count(0, "idle"))
-			s.texture = f["tex"]
-			s.scale = Vector2.ONE * float(f["scale"])
-			s.offset = f["offset"]
-			s.flip_h = bool(f["flip"])
-			for l in f["lights"]:
+			var w := _walks(i, t)
+			s.position = _on_floor(w)
+			shade[i].position = s.position
+			# (four facings are all it has: turned to its nearer front, its face and not its back)
+			var to := Vector2(1, 0) if side == "right" else Vector2(0, 1)
+			var list := "walk" if t >= WALK + 0.06 * i else "idle"
+			var on: float = t - (WALK + 0.06 * i if list == "walk" else T.TURNED)
+			var p: Dictionary = bone.frame(to.x, to.y, list, int(on * bone.fps(list)) % bone.count(0, list))
+			s.texture = p["tex"]
+			s.scale = Vector2.ONE * float(p["scale"])
+			s.offset = p["offset"]
+			s.flip_h = bool(p["flip"])
+			for l in p["lights"]:
 				_lit.append({"at": s.position + Vector2(float(l["dx"]), float(l["dy"])) * 2.0, "r": float(l["r"]) * 2.0, "c": Glow.tint(l)})
 		if given:
 			# (his hood lit from below)
 			_lit.append({"at": m.position + Vector2(0, -34), "r": 34.0, "c": Color(1.0, 0.31, 0.54, 0.3)})
-		stream.visible = now == "torn"
+		var g := f - int(data["stream_from"])
+		stream.visible = g >= 0 and g < data["stream"].size() and int(data["stream"][g]) >= 0
 		if stream.visible:
-			var was := stream.position
-			_put(stream, int(data["stream"][0]))
-			# (its place on the screen is his, wherever it is sorted)
-			stream.offset += (Iso.to_screen(at.x, at.y) - Vector2(0, float(m.mgr.map.lift_at(at.x, at.y))) - was) / stream.scale
+			_put(stream, int(data["stream"][g]))
+			stream.offset += (_on_floor(at) - stream.position) / stream.scale
 		lights.queue_redraw()
 
+	## He, once he stands as in his fight: round behind them in his fight's own glide, then turned to the hero, a facing at a time.
+	func _round(t: float) -> void:
+		if not given:
+			own(true)
+		var to: Vector2 = BEHIND[side]
+		var from: float = ROUND[0]
+		var k := smoothstep(0.0, 1.0, clampf((t - from) / (float(ROUND[1]) - from), 0.0, 1.0)) if to != Vector2.ZERO else 1.0
+		m.world = at + Iso.to_world(to) * k
+		var ways := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0)] if side == "right" else [Vector2(0, 1), Vector2(-1, 1)]
+		var turn: float = (t - float(ROUND[1]) + 0.16) / 0.12 if side == "right" else (t - from - 0.35) / 0.12
+		m.face = (ways[clampi(int(floorf(turn)) + 1, 0, ways.size() - 1)] as Vector2).normalized()
+		var list := "walk" if k > 0.02 and k < 0.98 else "idle"
+		if m.art == own_art and str(m._list) != list:
+			m._set_list(list, true)
+
 	func _process(_dt: float) -> void:
-		if not is_instance_valid(m) or m.dead or m.cine == null:
-			give_back()
+		if not is_instance_valid(m):
+			queue_free()
+			return
+		var c = m.cine
+		if c == null or m.dead:
+			# (its end, or cut short: only at its end are they his)
+			if _t >= LONG - 0.1 and not m.dead and m.mgr.hero.alive:
+				var spots: Array = []
+				for i in spr.size():
+					spots.append(_walks(i, LONG))
+				m.h2.raised_already(m, spots, m.mgr.hero, bone, LONG - WALK, CALM)
+			own(false)
 			_clear()
 			return
-		var t := float(m.cine.t) if not m.cine.waiting else 0.0
-		_show("stand" if given else str(m._list), t)
+		if c.waiting:
+			_spots()
+			return
+		_t = maxf(0.0, float(c.t))
+		# (the music let down while they hang, till they are on their feet)
+		if _t >= T.RISE + 0.9 and _t < T.LAND and m.mgr.main != null and m.mgr.main.music != null:
+			m.mgr.main.music.quiet(0.2)
+		if _t >= T.STOOD:
+			_round(_t)
+			if m.art == art and _t >= LOWER + T.LOWER_LONG:
+				own(true)
+		_show(_t)
+		_spots()
+
+	func _spots() -> void:
 		var c: Vector2 = Iso.to_screen(at.x, at.y)
 		look.spot((c + Vector2(-112, -30)) / 2.0, 92.0, 1.0)
 		for s in spr:
-			look.spot((s.position + Vector2(0, -40)) / 2.0, 46.0, 1.0)
+			look.spot((s.position + Vector2(0, -30)) / 2.0, 46.0, 1.0)
 		look.spot((m.mgr.hero.position + Vector2(0, -24)) / 2.0, 40.0, 0.7)
 
-	func give_back() -> void:
-		if given or not is_instance_valid(m):
+	func lower() -> void:
+		m.art = art
+		m._list = ""
+		m._set_list("lowerR" if side == "right" else "lowerL", true)
+		m._show()
+
+	## His fight's own pictures on him; cut short, he is stood where the scene has him.
+	func own(shown: bool) -> void:
+		if not is_instance_valid(m) or m.art == own_art:
+			given = true
 			return
 		given = true
 		m.art = own_art
 		m._list = ""
 		m._set_list("idle", true)
-		m._show()
+		if shown or not m.dead:
+			m._show()
 
 	func _clear() -> void:
+		if over:
+			return
+		over = true
 		if is_instance_valid(m):
 			m.remove_meta("bones")
+			m.remove_meta("fleshmancer_scene")
 		queue_free()
 
 	func _exit_tree() -> void:
-		for s in spr + shade + [stream, lights]:
+		for s in spr + blades + shade + [stream, lights]:
 			if is_instance_valid(s):
 				s.queue_free()

@@ -1,9 +1,11 @@
 // THE FLESHMANCER'S ENTRANCE, "YOUR BONES WILL SERVE", BAKED FOR GODOT (src/art/fleshmancer_bones.ts; played by
 // godot/scripts/boss_cines/fleshmancer.gd). A FIGURE OF ITS OWN, let go of as his fight begins; nothing of his fight's files is opened.
 //   npx tsx tools/bake_fleshmancer_entrance.ts            (run again, the same bytes)
-// Makes godot/assets/monsters/fleshmancer_entrance_bones.json and its sheets: `lists` his own pictures (one of each moment, STILLS so far),
-// `dead` [moment][which], `stream` what goes off them, `at` where each lies (picture dots from his place); and skeleton_bones.json with
-// skeleton_bones-0.png: the game's own skeleton, dot for dot, its rag the violet of the robe it wore.
+// Makes godot/assets/monsters/fleshmancer_entrance_bones.json and its sheets (a figure as baked_figure.gd reads one): `lists` his own pictures;
+// `dead` {R, L} [which][frame], thirty a second from the gate's fall, for a hero to the right or the left; `blades` theirs, lying; `stream` what
+// goes off them, from frame `stream_from`; `places` where each lies (picture dots from his place). And the scene's times:
+// godot/scripts/fleshmancer_entrance_times.gd. And skeleton_bones.json with skeleton_bones-0.png: the game's own skeleton, dot for dot, its rag
+// the violet of the robe it wore.
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { Px } from '../src/engine/px';
 import { TEAL, toSprite } from '../src/art/kit';
@@ -80,20 +82,35 @@ class Sheets {
   }
 }
 
-const MOMENTS = ['lie', 'lift', 'torn'] as const;
 const all = new Sheets();
-const him = MOMENTS.map((m) => all.add(picOf(S.paintHim(m))));
-const dead = MOMENTS.map((m) => S.DEAD.map((_, i) => all.add(picOf(S.paintDead(i, m)))));
-const stream = [all.add(picOf({ px: S.paintStream(), lights: [], ax: S.STREAM.ax, ay: S.STREAM.ay }))];
+const run = <T>(n: number, f: (i: number) => T): T[] => Array.from({ length: n }, (_, i) => f(i));
+const at30 = (t: number): number => Math.round(t * 30);
+const IDLE = 18;
+const lists: [string, number, number[]][] = [
+  ['idle', 15, run(IDLE, (i) => all.add(picOf(S.paintIdle(i / 15))))],
+  ['scene', 30, run(at30(S.STOOD) + 1, (i) => all.add(picOf(S.paintHim(i / 30))))],
+  ['lowerR', 30, run(at30(S.LOWER_LONG) + 1, (i) => all.add(picOf(S.paintLower(i / 30, 0))))],
+  ['lowerL', 30, run(at30(S.LOWER_LONG) + 1, (i) => all.add(picOf(S.paintLower(i / 30, -135))))],
+];
+const dead = Object.fromEntries((['R', 'L'] as const).map((side) => [side, S.DEAD.map((_, k) => run(at30(S.TURNED) + 1, (i) => all.add(picOf(S.paintDead(k, i / 30, side === 'R' ? 0 : -90)))))]));
+const blades = S.DEAD.map((_, k) => all.add(picOf(S.paintBlade(k))));
+const streamFrom = at30(S.TEAR);
+const stream = run(at30(S.ASH_GONE) - streamFrom + 1, (i) => { const p = S.paintStream((streamFrom + i) / 30); return p && p.px.bounds() ? all.add(picOf(p)) : -1; });
 const name = 'fleshmancer_entrance_bones';
 const { sheets, raw, disk } = all.write(name);
-const lists: [string, number, number[]][] = MOMENTS.map((m, i) => [i ? m : 'idle', 30, [him[i]]]);
 const lens = Array.from({ length: 8 }, (_, s) => (s === 0 ? lists.map((l) => l[2].length) : []));
 const at: number[] = [];
 lists.forEach(([, , fr], li) => fr.forEach((f, i) => at.push(0, li, i, f)));
 const info = { [name]: { sides: 8, lists: lists.map(([n, fps]) => ({ name: n, fps })) } };
-writeFileSync(`${DIR}/${name}.json`, JSON.stringify({ figure: name, sheets, frames: all.frames, parts: all.parts, lens, at, info, dead, stream, places: S.DEAD.map((d) => d.at) }));
+writeFileSync(`${DIR}/${name}.json`, JSON.stringify({ figure: name, sheets, frames: all.frames, parts: all.parts, lens, at, info, dead, blades, stream, stream_from: streamFrom, places: S.DEAD.map((d) => d.at) }));
 console.log(`${name}: ${all.frames.length} pictures on ${sheets.length} sheets, ${(raw / 1e6).toFixed(1)} MB raw, ${(disk / 1e6).toFixed(2)} MB on disk`);
+
+const T: [string, number, string][] = [
+  ['RISE', S.RISE, 'his hand begins to rise'], ['HUNG', S.HUNG_AT, 'they hang'], ['GRIP', S.GRIP, 'he closes it'], ['TEAR', S.TEAR, 'and tears'], ['TORN', S.TORN, 'torn: the great moment'],
+  ['QUIET', S.QUIET, 'the last of the cloth is gone: bare bones in the air'], ['STOOD', S.STOOD, "he stands in his fight's own stand"], ['DROP', S.DROP, 'the first of them drops'], ['LAND', S.GRABS(0) - 0.1, 'and lands'], ['GRAB', S.GRABS(0), 'its hand on its blade'],
+  ['APART', S.GRABS(1) - S.GRABS(0), 'each so long after the one before'], ['UP', S.UP, 'on their feet'], ['TURN', S.TURNS, 'the first skull turns'], ['TURN_GAP', S.TURN_GAP, 'and each after it'], ['TURNED', S.TURNED, 'all three look at the hero'], ['LOWER_LONG', S.LOWER_LONG, "his staff's last sweep, how long"],
+];
+writeFileSync('godot/scripts/fleshmancer_entrance_times.gd', `## WRITTEN BY tools/bake_fleshmancer_entrance.ts, never by hand: the times of the Fleshmancer's entrance as drawn, seconds from the gate's fall (src/art/fleshmancer_bones.ts).\nextends RefCounted\n\n${T.map(([n, v, w]) => `## ${w}\nconst ${n} := ${Number.isInteger(v) ? v.toFixed(1) : +v.toFixed(6)}\n`).join('')}`);
 
 // --- the skeleton, its rag of the robe ---
 const own = JSON.parse(readFileSync(`${DIR}/skeleton.json`, 'utf8')) as { figure: string; sheets: string[] };
