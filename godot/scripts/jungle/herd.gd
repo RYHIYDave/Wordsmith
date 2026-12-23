@@ -369,7 +369,9 @@ func _muster() -> void:
 			continue
 		if absi(d) <= 1 and not _waiting.has(m):
 			list.append(m)
-			if d != 0 and m.art != null and m.art.has_method("fetch") and not m.art.fetched and not m.art.deferred:
+			m.set_meta("row_hidden", false)
+			m.visible = true
+			if m.art != null and m.art.has_method("fetch") and not m.art.fetched and not m.art.deferred:
 				m.art.fetch()
 		else:
 			m.visible = false
@@ -740,10 +742,15 @@ func _step(m, dt: float) -> void:
 			m.step(dt, hero)
 			hero.world -= FAR_OFF
 	else:
+		if m.get_meta("row_hidden", false):
+			m.set_meta("row_hidden", false)
 		m.step(dt, hero)
 		# (at the edge, and he over there: it hops and beats its blade)
 		if not m.dead and _who != on and m.state == "chase" and m.h2 == null and m.world.distance_to(hero.world) < 9.0:
 			m._lift += roundf(maxf(0.0, sin(t * 7.0 + m.id * 1.7)) * 7.0)
+	# (a louse is drawn by the floor's own pictures: it never waits for the stand-in's, which is not shown)
+	if m.h2 != null and m.h2.has_method("shown") and not m.dead:
+		m.h2.shown(m)
 	_who = -1
 
 

@@ -208,7 +208,12 @@ export function floorBack(i: number, only?: 'head', turn = 0): { s: Scene; keep:
   const body = s.group({ disp: (x, y, z) => { const q = fr.back([x, y, z]), flat = step(-0.9, -0.25, q[2]); return ((fbm(q[0] * 0.5 + sd, q[1] * 0.5, q[2] * 0.5) - 0.5) * mix(1.5, 0.1, flat) + 0.15 * Math.sin(q[2] * 2.9 + 3 * vn(q[0] * 0.5 + sd, q[1] * 0.5, 1)) * step(-1.2, -2.4, q[2])) * k; } });
   const O = (bl: number, mat = hide, g = body) => ({ mat, g, blend: bl * k });
   const E = (f: number, l: number, u: number, x: number, y: number, z: number, bl: number): void => { s.ell(fr.to(f, l, u), fr.way(x, 0, 0), fr.way(0, y, 0), fr.way(0, 0, z), O(bl)); };
-  const lf = s.stuff({ ramp: R.leaf, paint: leafStuff.paint }), moss = s.stuff({ ramp: R.moss }), dead = s.stuff(deadStuff), st = s.stuff(stoneStuff), bark = s.stuff({ ramp: R.wood, paint: (c) => { const q = fr.back([c.x, c.y, c.z]), v = vn(q[0] * 5.5 + 0.5 * Math.sin(q[1]), q[1] * 0.9, q[2] * 5.5), top = c.nz > 0.8 ? 1 : 0; c.bump = (v - 0.5) * 0.44 - (v < 0.24 ? 0.14 : 0) + 0.04 * top; if (c.nz > 0.25 && fbm(q[0] * 0.9, q[1] * 0.8, 6) > 0.56) { c.ramp = R.moss; c.bump = (vn(q[0] * 6, q[1] * 6, 1) - 0.5) * 0.3; } } }), bone = s.stuff(plain(R.bone, [4, 4, 4], 0.2)), stick = s.stuff(plain(R.pelt, [9, 9, 9], 0.3));
+  const lf = s.stuff({ ramp: R.leaf, paint: leafStuff.paint }), moss = s.stuff({ ramp: R.moss }), dead = s.stuff(deadStuff), st = s.stuff(stoneStuff), bark = s.stuff({ ramp: R.wood, paint: (c) => {
+    // (bark in long ropes along it, deep dark between them, worn pale where it is trodden; moss in the lee)
+    const q = fr.back([c.x, c.y, c.z]), rope = Math.abs(((q[0] + 0.35 * fbm(q[0] * 0.8, q[1] * 0.35, 3) + 0.7 * q[2]) * 2.3 + 40) % 1 - 0.5) * 2, v = vn(q[0] * 4, q[1] * 0.45, q[2] * 4), trodden = c.nz > 0.86 ? 1 : 0;
+    c.bump = (rope < 0.2 ? -0.24 : rope > 0.7 ? 0.1 : 0) * (trodden ? 0.6 : 1) + (v - 0.5) * 0.3 - 0.1 + 0.06 * trodden - (vn(q[0] * 1.2, q[1] * 2.4, 5) > 0.84 ? 0.16 : 0);
+    if (c.nz > 0.2 && fbm(q[0] * 0.9, q[1] * 0.6, 6) - 0.1 * trodden > 0.5) { c.ramp = R.moss; c.bump = (vn(q[0] * 6, q[1] * 6, 1) - 0.5) * 0.3 - 0.04; }
+  } }), bone = s.stuff(plain(R.bone, [4, 4, 4], 0.2)), stick = s.stuff(plain(R.pelt, [9, 9, 9], 0.3));
   let parts: ReturnType<typeof head>['parts'] | null = null;
   const neck = (h0: NonNullable<Beast['head']>, yaw: number): void => {
     // (turned: `yaw` 0 to 1, the head lifted and brought round, its lid drawn up, its eye rolled back to him)

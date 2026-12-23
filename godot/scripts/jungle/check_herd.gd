@@ -82,6 +82,7 @@ func run(main, _hero, dir: String) -> void:
 		var a := Time.get_ticks_usec()
 		_play()
 		await main.get_tree().process_frame
+		await _frame()
 		_measure()
 		var ms := (Time.get_ticks_usec() - a) / 1000.0
 		if t > 1.0:
@@ -120,9 +121,18 @@ func run(main, _hero, dir: String) -> void:
 			await RenderingServer.frame_post_draw
 			main.get_viewport().get_texture().get_image().save_png("%s/herd_%d.png" % [dir, n])
 			n += 1
+	# (the end reached, and the mouth there: a moment before it)
+	if W.done and main.Louse.LOUSE_PROOF:
+		var P: Array = [W.crossings, W.cargo]
+		print("HERD END: %s" % main.place)
+		for i in 170:
+			await main.get_tree().process_frame
+			await _frame()
+		print("HERD DONE: at %s after %d crossings" % [main.place, P[0]])
+		return
 	waits.sort()
 	print("HERD WAITS at a ledge: %d, the longest %.1f s, in the middle %.1f s" % [waits.size(), waits[-1] if not waits.is_empty() else 0.0, waits[waits.size() / 2] if not waits.is_empty() else 0.0])
-	print("HERD SLIP: a sleeping monster against its back %.2f dots at most (%d frames); the ground at a crossing jumped %.2f dots" % [slip, stood, jump])
+	print("HERD SLIP: a sleeping monster against its back %.2f dots at most (%d frames); the ground at a crossing jumped %.2f dots; near him, awake and not seen: %d %s" % [slip, stood, jump, unseen, whys])
 	print("HERD COST: %.1f ms a frame, the longest %.0f; %d draw calls at most; %.1f MB of pictures at most" % [sum / maxi(1, frames), worst, calls, Ink.most / 1e6])
 	var pr := []
 	for k in W.prof:
@@ -174,10 +184,29 @@ func _left() -> int:
 	return W._folk.filter(func(m): return is_instance_valid(m) and not m.dead).size()
 
 
+## (`--frames=<dir>`: every frame at the phone's own size, for a film; its sound from `--write-movie` beside it)
+var _shot := 0
+func _frame() -> void:
+	if M._arg("frames") == "":
+		return
+	await RenderingServer.frame_post_draw
+	M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), _shot], 0.94)
+	_shot += 1
+
+
 var _seen := {}
 var _cross_was := 0
 
+## Awake on his back, near him, and not to be seen: a monster nobody could fight fairly.
+var unseen := 0
+var whys := {}
 func _measure() -> void:
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and m.state != "sleep" and not W._climb.has(m) and m.world.distance_to(h.world) < 6.0 and not W._waiting.has(m):
+			var why := "hidden" if not m.visible else "no louse" if m.kind == "lousey" and m.h2.node == null else "louse put out" if m.kind == "lousey" and not m.h2.node.visible else "no picture" if m.h2 == null and m._sprite.texture == null else ""
+			if why != "":
+				whys[m.kind + " " + why + " " + str(m.get_meta("row_hidden", false))] = int(whys.get(m.kind + " " + why + " " + str(m.get_meta("row_hidden", false)), 0)) + 1
+				unseen += 1
 	for m in M._monsters.list:
 		if not is_instance_valid(m) or m.dead or not m.has_meta("set") or m.state != "sleep":
 			continue
