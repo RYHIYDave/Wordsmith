@@ -1,7 +1,7 @@
 ## THE PRINCE PAINTED ANEW, IN THE RUNNING GAME (`--only=princeanew --princeanew=1 --shots=<dir> --phone=1266x585 --touch=1`): floor 17, the Black Room.
 ##   `--what=poses`  each of his moves begun and pictured at the seconds POSES says, the hero before him; then his death (`--pose=<name>`: only it)
 ##   `--what=look`   him and the hero side by side, standing (with `--princeanew=0` for today's)
-##   `--what=fight`  a real fight, both their lives real, the hero played by `_play`: `--secs=70`. Prints PRINCEFIGHT lines. With `--princeintro=1`
+##   `--what=fight`  a real fight, both their lives real, the hero played by `_play`: `--secs=70`, geared for floor `--gear=17`. Prints PRINCEFIGHT lines. With `--princeintro=1`
 ##     his entrance first. For a film `--frames=<dir>` keeps every picture as the phone shows it, the sound from --write-movie
 extends RefCounted
 
@@ -165,16 +165,19 @@ func _poses() -> void:
 
 func _season() -> void:
 	M.set_class("warrior", true)
-	Save.restore_run(M, M.trial_run("warrior", 17))
+	Save.restore_run(M, M.trial_run("warrior", int(M._arg("gear")) if M._arg("gear") != "" else 17))
 	M.loot.derive()
 
 
 func _fight() -> void:
 	h.unhurt = true
-	h.world = M._spot_near(boss.world, 6.0, boss.world)
+	h.world = Vector2(115.6, 30.0) if boss.cine != null else M._spot_near(boss.world, 6.0, boss.world)
 	h._place()
 	M.loot.derive()
 	_taught()
+	for r in M.map.rooms:
+		if r["kind"] == "boss":
+			_room = Rect2(float(r["x"]), float(r["y"]), float(r["w"]), float(r["h"]))
 	h.life = h.max_life
 	h.barrier = h.max_barrier
 	M.loot.potions = M.loot.POTIONS
@@ -182,6 +185,11 @@ func _fight() -> void:
 	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 70.0
 	if M._arg("life") != "":
 		boss.life = boss.max_life * float(M._arg("life"))
+	# (the ball before his room cleared, as one who comes to him has cleared it)
+	for o in M._monsters.list.duplicate():
+		if is_instance_valid(o) and o != boss:
+			M._monsters.list.erase(o)
+			o.queue_free()
 	M._monsters.used = {}
 	print("PRINCEFIGHT FROM %d: his life %d, the hero's %d and %d" % [Engine.get_process_frames(), boss.life, h.life, h.max_barrier])
 	var t := 0.0
@@ -207,13 +215,14 @@ func _fight() -> void:
 		if floori(t / 5.0) != said:
 			said = floori(t / 5.0)
 			print("PRINCEFIGHT   %d s: his life %d, the hero's %d, %.1f tiles apart, he %s; moves %s" % [roundi(t), boss.life, h.life, h.world.distance_to(boss.world), "waits" if boss.waits else boss._list, M._monsters.used])
-		if h.life < h.max_life * 0.4 and M.loot.potions > 0 and h.alive:
+		if h.life < h.max_life * 0.55 and M.loot.potions > 0 and h.alive:
 			M.loot.drink()
 			flasks += 1
 		if not h.alive:
 			print("PRINCEFIGHT   he fell at %.1f s" % t)
 			break
-		_play()
+		if boss.cine == null:
+			_play()
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
 	print("PRINCEFIGHT %.1f s: %s; his life %d%% left; moves %s; flasks %d; the most of his pictures held %.1f MB; the longest frame %.0f ms" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), M._monsters.used, flasks, held / 1e6, slow])
@@ -247,7 +256,7 @@ func _go(way: Vector2) -> void:
 ## Whether (`p`) will be struck within `soon` seconds by what he has out.
 func _hot(p: Vector2, soon: float) -> bool:
 	var a = boss.h2.act
-	if a != null and int(a["i"]) == 0 and float(a["t"]) < 0.9 and float(a["t"]) > 0.87 - soon * 1.6:
+	if a != null and int(a["i"]) == 0 and float(a["t"]) < 0.9 and float(a["t"]) > 0.87 - soon * 1.3:
 		var d: Vector2 = p - boss.world
 		var f: Vector2 = boss.face
 		if d.dot(f) > -0.5 and d.dot(f) < 5.2 and absf(d.cross(f)) < 1.25:
@@ -262,7 +271,7 @@ func _hot(p: Vector2, soon: float) -> bool:
 						if t + s <= 0.8 and s <= soon and p.distance_to(M17.mask_where(M._monsters.perils, q, t + s)[0]) < 1.1:
 							return true
 			"prince:dance":
-				if t > 1.7333 - soon * 2.6 and t < 1.76 and p.distance_to(at) < 3.0:
+				if t > 0.45 and t < 1.76 and p.distance_to(at) < float(q.get("dc", 2.5)) + 0.5:
 					return true
 			"prince:chime":
 				var u: float = t + soon * 0.6 - float(q["d"])
@@ -276,6 +285,7 @@ func _hot(p: Vector2, soon: float) -> bool:
 
 
 var _n := 0
+var _room := Rect2()
 
 func _play() -> void:
 	h.auto_dir = Vector2.ZERO
@@ -283,14 +293,15 @@ func _play() -> void:
 	var p: Vector2 = h.world
 	# (a player with his wits about him, not a machine: he sees it late as often as not)
 	_n += 1
-	if _hot(p, 0.42 if posmod(_n / 80, 3) > 0 else 0.12):
+	if _hot(p, 0.62 if posmod(_n / 80, 7) > 0 else 0.15):
 		var best := Vector2.ZERO
 		var best_d := INF
 		for i in 16:
 			var w := Vector2.from_angle(i * TAU / 16.0)
-			for k in range(1, 10):
+			for k in range(1, 16):
 				var q := p + w * 0.3 * k
-				if not M.map.walkable(floori(q.x), floori(q.y)):
+				# (he stays in the Black Room)
+				if not M.map.walkable(floori(q.x), floori(q.y)) or not _room.grow(-0.8).has_point(q):
 					break
 				if not _hot(q, 0.5):
 					if 0.3 * k < best_d:

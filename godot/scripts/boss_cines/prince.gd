@@ -110,8 +110,8 @@ static func cam(c, V: Vector2) -> Dictionary:
 	if PrinceAnew.PRINCE_ANEW:
 		# (and as his fight's own begins, his blade up beside him, a little more)
 		var end: bool = c.t > OVER_US
-		out["zoom"] = float(out["zoom"]) * (0.88 if end else 0.95)
-		out["at"] = Vector2(out["at"]) + Vector2(0, -52 if end else -20)
+		out["zoom"] = float(out["zoom"]) * (0.8 if end else 0.95)
+		out["at"] = Vector2(out["at"]) + Vector2(0, -40 if end else -20)
 	return out
 
 
