@@ -340,7 +340,7 @@ func breathe(c: Dictionary, near: Array, reach: float, frac: float) -> bool:
 			in_it.append(q)
 	for k in in_it.size():
 		h.hit_monster(in_it[k], i, hit, k > 0)
-	kit._brew_on(in_it, "burn", i, hit)
+	kit._brew_on(in_it, "burn", i, hit * float(F["burn"]))
 	# (what her tree does with a bomb or a bolt, a flame does once a second)
 	if h._clock - float(c.get("lick", -9.0)) >= 1.0 and is_instance_valid(m):
 		c["lick"] = h._clock

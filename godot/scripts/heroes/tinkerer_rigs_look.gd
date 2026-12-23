@@ -160,15 +160,15 @@ static func _box(n: CanvasItem, r: Rect2, C: Array) -> void:
 
 ## Three jointed legs from the body's foot at `hip` down to the floor at `foot`, trotting: `phase` the round they are in, `way` the way it
 ## goes over the floor. The one farthest from the eye first.
-static func legs(n: CanvasItem, foot: Vector2, hip: Vector2, phase: float, way: Vector2) -> void:
+static func legs(n: CanvasItem, foot: Vector2, hip: Vector2, phase: float, way: Vector2, big := 1.0) -> void:
 	var on := Iso.to_screen(way.x, way.y)
 	on = on.normalized() if on.length() > 0.01 else Vector2.RIGHT
 	for k in 3:
 		var x: float = [1.0, -8.0, 8.0][k]
 		var ph: float = phase + [0.0, 2.1, 4.2][k]
 		var a := hip + Vector2(x * 0.6, 0)
-		var lift := maxf(0.0, sin(ph)) * 9.0
-		var b := foot + Vector2(x * 1.3, -4.0 if k == 0 else 0.0) + Vector2(on.x, on.y * 0.6) * cos(ph) * 9.0 - Vector2(0, lift)
+		var lift := maxf(0.0, sin(ph)) * 9.0 * big
+		var b := foot + Vector2(x * 1.3, -4.0 if k == 0 else 0.0) + Vector2(on.x, on.y * 0.6) * cos(ph) * 9.0 * big - Vector2(0, lift)
 		# (the knee: out, and the higher the more it lifts)
 		var j := (a + b) * 0.5 + Vector2((3.0 if x >= 0.0 else -3.0) + on.x * lift * 0.5, -3.0 - lift * 0.35)
 		for w in [[3, INK], [1, IRON[1] if k > 0 else IRON[2]]]:
@@ -237,43 +237,67 @@ func _draw_cross(c: CanvasItem) -> void:
 				c.draw_line(p, p - Vector2(0, s.y * 9.0), w[1], w[0])
 
 
-## A tongue of flame from `a` along `way`, `long`, `wide`: the game's own (fx_class_melds.gd _flame), lying the way it is blown and curling up.
-func _tongue(c: CanvasItem, a: Vector2, way: Vector2, long: float, wide: float, seed: int, k0 := 0) -> void:
-	var t: float = look._t
-	var fl := 0.82 + 0.18 * sin(t * 23.0 + seed)
-	var nrm := way.orthogonal()
-	var curl := sin(t * 11.0 + seed * 0.7) * wide * 0.5
-	var layers := [[1.0, 4], [0.84, 3], [0.64, 2], [0.42, 1], [0.22, 0]]
-	for i in range(k0, layers.size()):
-		var k: float = layers[i][0]
-		var hh := long * k * fl
-		var ww := maxf(1.5, wide * (0.35 + 0.65 * k))
-		var up := Vector2(0, -hh * 0.16)
-		var pts := PackedVector2Array([a - nrm * ww * 0.22, a + way * hh * 0.42 - nrm * ww * 0.72 + up * 0.2, a + way * hh * 0.66 - nrm * (ww * 0.42 - curl * 0.5) + up * 0.6,
-			a + way * hh + nrm * curl * k + up, a + way * hh * 0.7 + nrm * (ww * 0.5 + curl * 0.4) + up * 0.5, a + way * hh * 0.4 + nrm * ww * 0.72 + up * 0.2, a + nrm * ww * 0.22])
-		c.draw_colored_polygon(pts, Color(CY[layers[i][1]], 0.62 if layers[i][1] == 4 else 0.92))
+## Noise along `x`, 0 to 1, smooth from one whole number to the next; `lane` which row of it.
+func _n(x: float, lane: int) -> float:
+	var i := floori(x)
+	var f := x - i
+	f = f * f * (3.0 - 2.0 * f)
+	return lerpf(_h(i, lane, 7), _h(i + 1, lane, 7), f)
 
 
-## (Flames) A turret's breath: a sheet of torn tongues out of its mouth to the end of its reach, gone soon after it stops.
+## (Flames) A turret's breath, in the game's dots: narrow and white at its mouth, wider as it goes, streaming outward, its end torn into
+## tongues that curl up and go out; scraps of it flying on. Gone soon after it stops.
 func _draw_flame(c: CanvasItem, q: Dictionary) -> void:
 	var age: float = q["flame"]
-	if age > 0.36 or float(q["broke"]) >= 0.0:
+	if age > 0.45 or float(q["broke"]) >= 0.0:
 		return
 	var a := _floor(q["x"], q["y"]) + mouth(q)
 	var far: float = minf(float(q["flame_far"]), float(q["flame_to"]) + 0.9)
 	var to := _floor(float(q["x"]) + float(q["fx"]) * far, float(q["y"]) + float(q["fy"]) * far) + Vector2(0, -16)
 	var way := (to - a).normalized()
-	var long := a.distance_to(to) * (1.0 if age < 0.27 else 1.0 - (age - 0.27) / 0.12)
-	var id := int(q["id"])
-	var beat := floori(look._t * 12.0)
-	# (the far, dark ones first; the hottest down the middle last)
-	for i in 6:
-		var s: float = [-0.23, 0.23, -0.13, 0.13, -0.05, 0.05][i]
-		var r := _h(beat + i * 7, id, i)
-		_tongue(c, a, way.rotated(s + (r - 0.5) * 0.12), long * (0.62 + 0.38 * r) * (1.0 - absf(s) * 0.7), 13.0 + 7.0 * r, id * 13 + i * 5, 0 if i < 4 else 1)
-	# (scraps torn off its end, going up)
-	for i in 5:
-		var u := fmod(look._t * 2.4 + i * 0.2 + id * 0.37, 1.0)
-		var p := a + way.rotated((_h(i, id, 3) - 0.5) * 0.5) * long * (0.75 + 0.35 * u) + Vector2(0, -26.0 * u)
-		var w := 7.0 * (1.0 - u) + 2.0
-		c.draw_colored_polygon(PackedVector2Array([p + Vector2(-w, 2), p + Vector2(w * 0.2 * sin(i + look._t * 9.0), -w * 2.0), p + Vector2(w * 0.8, 0), p + Vector2(0, w * 0.8)]), CY[2 if i % 2 == 0 else 3])
+	var nrm := way.orthogonal()
+	var long := a.distance_to(to)
+	var id := int(q["id"]) * 31
+	var t: float = look._t
+	# (stopping, it leaves its mouth first)
+	var gone := clampf((age - 0.34) / 0.11, 0.0, 1.0)
+	var at := gone * long
+	while at < long * 1.1:
+		var u := at / long
+		# (its middle wanders and its edges billow, the more the farther out)
+		var mid := (_n(u * 3.2 - t * 5.0, id) - 0.5) * 34.0 * u
+		var wl := (3.0 + 25.0 * pow(u, 0.7)) * (0.5 + 0.95 * _n(u * 6.0 - t * 8.0, id + 1))
+		var wr := (3.0 + 25.0 * pow(u, 0.7)) * (0.5 + 0.95 * _n(u * 6.0 - t * 8.0, id + 2))
+		for k in range(-ceili(wl / 4.0), ceili(wr / 4.0) + 1):
+			var v := k * 4.0
+			var clot := _n(u * 8.0 - t * 9.0 + _h(k >> 1, id, 1) * 1.5, id + 40 + (k >> 1))
+			var heat := 1.1 - absf(v) / (wl if v < 0.0 else wr) * 0.6 - u * 0.5 - clot * (0.25 + 0.75 * u)
+			if heat < 0.08:
+				continue
+			var col: Color = CY[0] if heat > 0.86 else (CY[1] if heat > 0.7 else (CY[2] if heat > 0.48 else (CY[3] if heat > 0.24 else CY[4])))
+			var p := a + way * at + nrm * (v + mid) + Vector2(0, -18.0 * u * u)
+			c.draw_rect(Rect2((p / 2.0).round() * 2.0 - Vector2(2, 2), Vector2(4, 6)), col)
+		at += 4.0
+	# (tongues licking up off it all along, each up and out again in its own time)
+	for i in 9:
+		var life := fmod(t * (2.6 + _h(i, id, 5)) + _h(i, id, 6), 1.0)
+		var u := clampf(0.25 + 0.09 * i + 0.12 * life, 0.0, 1.05)
+		if u < gone:
+			continue
+		var foot := a + way * long * u + nrm * ((_h(i, id + floori(t * 2.6), 8) - 0.5) * 30.0 * u + (_n(u * 3.2 - t * 5.0, id) - 0.5) * 34.0 * u) + Vector2(0, -18.0 * u * u)
+		var tall := (14.0 + 26.0 * u) * sin(PI * life)
+		var y := 0.0
+		while y < tall:
+			var e := y / tall
+			var half := (4.0 + 5.0 * u) * (1.0 - e) * (0.7 + 0.6 * sin(e * 3.0))
+			var p := foot + Vector2(sin(t * 12.0 + i * 2.0 - e * 4.0) * 7.0 * e, -y)
+			var z := maxf(2.0, roundf(half) * 2.0)
+			c.draw_rect(Rect2(((p - Vector2(half, 0)) / 2.0).round() * 2.0, Vector2(z, 4)), CY[4] if e > 0.75 else CY[3])
+			if e < 0.6 and half > 3.0:
+				c.draw_rect(Rect2(((p - Vector2(half * 0.5, 0)) / 2.0).round() * 2.0, Vector2(maxf(2.0, roundf(half * 0.5) * 2.0), 4)), CY[2] if e > 0.3 else CY[1])
+			y += 4.0
+	for i in 7:
+		var f := fmod(t * 2.2 + i * 0.143 + id * 0.37, 1.0)
+		var p := a + way.rotated((_h(i, id, 3) - 0.5) * 0.7) * long * (0.7 + 0.45 * f) + Vector2(0, -34.0 * f)
+		var z := 6.0 if f < 0.4 else (4.0 if f < 0.75 else 2.0)
+		c.draw_rect(Rect2((p / 2.0).round() * 2.0, Vector2(z, z)), CY[2 if f < 0.4 else (3 if f < 0.75 else 4)])

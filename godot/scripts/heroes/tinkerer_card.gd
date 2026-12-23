@@ -78,7 +78,7 @@ func draw(n: Node2D, lf: Array) -> void:
 		var ph := _t * 15.0
 		var foot := AT + Vector2(2, 0)
 		var hop := absf(sin(ph)) * 3.0
-		RL.legs(n, foot, foot + Vector2(0, -16.0 - hop), ph, Vector2(1, 0))
+		RL.legs(n, foot, foot + Vector2(0, -16.0 - hop), ph, Vector2(1, 0), 0.55)
 		_pic(n, "stand:0", foot + Vector2(0, -7.0 - hop), 0.0, false)
 	elif int(lf[0]) == 0:
 		if f >= HOLD and f <= TOSS:

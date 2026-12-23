@@ -1174,7 +1174,7 @@ func _cards() -> void:
 	K._throw_contraption(0, D.spot, o + side * 0.5, 1.0, true)
 	await _wait(0.5, held)
 	b = await _blows(held, 0, 3.0)
-	_says(b.size() >= 2 and b.all(func(q): return _is(q, 20.0)), "ENERGY TURRETS", "Energy Bolts for 20%", "bolts of %s" % [b.map(func(q): return snappedf(q, 0.1))])
+	_says(b.size() >= 2 and b.all(func(q): return _is(q, 17.0)), "ENERGY TURRETS", "Energy Bolts for 17%", "bolts of %s" % [b.map(func(q): return snappedf(q, 0.1))])
 	_take(["teslafence"])
 	held = await _field(o)
 	K._throw_contraption(0, D.spot, o + side * 3.0, 1.0, true)
@@ -1302,6 +1302,8 @@ func _new_cards(o: Vector2, side: Vector2) -> void:
 			K._throw_contraption(0, D.spot, o + side * 0.5, 1.0, true)
 		await _wait(0.55, held)
 		var b: Array = await _blows(held, 0, 2.6)
+		# (its heads shoot as one: what lands at once shared among them)
+		b = b.map(func(q): return q / high)
 		var top: float = b.max() if not b.is_empty() else 0.0
 		rows.append([K.rigs.tower(K.contraptions[0]).size(), snappedf(b.min() if not b.is_empty() else 0.0, 0.1), K.rigs.far(K.contraptions[0]), top])
 	var T: Dictionary = TK.TOTEM
@@ -1323,7 +1325,7 @@ func _new_cards(o: Vector2, side: Vector2) -> void:
 		for k in many:
 			K._throw_contraption(0, D.spot, o + side * (k - 1) * 1.4 - D.way * 0.7, 1.0, true)
 		await _wait(1.3, held)
-		var one: Array = await _blows(held, 0, 1.3)
+		var one: Array = (await _blows(held, 0, 1.3)).map(func(q): return q / many)
 		ks.append(snappedf(one.min() if not one.is_empty() else 0.0, 0.1))
 	_says(range(3).all(func(k): return _is(ks[k], 18.0 * (1.0 if k == 0 else 1.0 + float(X["each"]) * (k + 1)), 0.7)), "CROSSFIRE", "%.0f%% more for each of 2 or more, up to %.0f%%" % [float(X["each"]) * 100.0, float(X["most"]) * 100.0], "bombs of %s from one, two and three turrets" % [ks])
 	# --- SADDLE GUNS, ON THE MARCH

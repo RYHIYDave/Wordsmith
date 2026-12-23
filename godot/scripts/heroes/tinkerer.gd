@@ -1603,6 +1603,8 @@ func _throw_contraption(i: int, from: Vector2, to: Vector2, frac: float, there :
 		var want: Vector2 = to if there else _short_of(from, p)
 		# (on her Golem's shoulder, or bolted on another turret; else on the floor, clear of them)
 		seat = rigs.seat_for(want, next_to_blow())
+		if seat.has("ride"):
+			frac *= 1.0 + float(TK.SADDLE["hit"])
 		if seat.is_empty():
 			p = _room_by(want)
 		else:
@@ -1766,16 +1768,16 @@ func _blow_turret(c: Dictionary) -> void:
 	contraptions.erase(c)
 	rigs.shaken(c)
 	rigs.settle()
-	_blow_at(Vector2(c["x"], c["y"]), int(c["skill"]), float(c["frac"]), not c["woke"])
+	_blow_at(Vector2(c["x"], c["y"]), int(c["skill"]), float(c["frac"]), not c["woke"], float(TK.SADDLE["wide"]) if c.has("ride") else 1.0)
 
 
 ## (HER TURRETS) A turret's blast: a hit of her tap's, with her tap's words (Twin: one more for each), throwing all by it; and what her
 ## tree hangs on it: The Big One, every 3rd twice as wide and stunning; Growth Serum on a Golem beside it.
-func _blow_at(at: Vector2, i: int, frac: float, leaves: bool) -> void:
+func _blow_at(at: Vector2, i: int, frac: float, leaves: bool, more := 1.0) -> void:
 	blown += 1
 	var B: Dictionary = TK.BLOW
 	var big: bool = h.has("thebigone") and blown % int(TK.BIG["every"]) == 0
-	var wide: float = float(h.loadout.r(i)["size"]) * (float(TK.BIG["wide"]) if big else 1.0)
+	var wide: float = more * float(h.loadout.r(i)["size"]) * (float(TK.BIG["wide"]) if big else 1.0)
 	var rad: float = float(B["r"]) * wide
 	var bang := func(k: int) -> void:
 		_say({"t": "turretBlow", "x": at.x, "y": at.y, "r": rad, "k": float(B["look"]) * wide, "n": k})
@@ -1957,10 +1959,31 @@ func _contraption_bolt(c: Dictionary, frac: float, echo := false) -> bool:
 		var second := n > 0
 		_after(flight, func() -> void:
 			if is_instance_valid(m) and not m.dead:
-				_bolt_strikes(m, i, frac * float(C["boltShare"]) * (TK.BOLT if TK.TINK_TURRETS else 1.0), second, false))
+				var from: Vector2 = m.world
+				_bolt_strikes(m, i, frac * float(C["boltShare"]) * (TK.BOLT if TK.TINK_TURRETS else 1.0), second, false)
+				if TK.TINK_TURRETS:
+					_bolt_leaps(m, from, i, frac * float(C["boltShare"]) * TK.BOLT * float(TK.LEAP["share"])))
 	c["shot_age"] = 0.0
 	_sfx("zap", 0.25 if echo else 0.4)
 	return true
+
+
+## (HER TURRETS) A bolt that has struck `m` at `from` leaps on to the nearest other enemy.
+func _bolt_leaps(m, from: Vector2, i: int, frac: float) -> void:
+	var best = null
+	var bd: float = TK.LEAP["r"]
+	for q in h.monsters.list:
+		if q != m and is_instance_valid(q) and not q.dead and q.state != "rise" and not h.monsters.shut_in(q) and h.monsters.friend_hurts(q) \
+			and q.world.distance_to(from) < bd and h.monsters.friend_sees(from, q):
+			bd = q.world.distance_to(from)
+			best = q
+	if best == null:
+		return
+	var flight: float = bd / float(_C()["boltSpeed"])
+	_say({"t": "contraptionBolt", "id": -1, "x0": from.x, "y0": from.y, "x1": best.world.x, "y1": best.world.y, "flight": flight})
+	_after(flight, func() -> void:
+		if is_instance_valid(best) and not best.dead:
+			h.hit_monster(best, i, frac, true))
 
 
 ## (game.ts boltStrikes) Her energy bolt striking `t`, and what her tree's vial talents do with it as with a vial (his words of 6
