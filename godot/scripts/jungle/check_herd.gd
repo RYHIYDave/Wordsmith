@@ -28,6 +28,9 @@ func run(main, _hero, dir: String) -> void:
 		return
 	seed(int(main._arg("seed")) if main._arg("seed") != "" else 3)
 	var cls: String = main._arg("cls") if main._arg("cls") != "" else "warrior"
+	if main._arg("do") == "leap":
+		await _leap(cls)
+		return
 	if main._arg("do") == "carry":
 		await _carry(cls)
 		return
@@ -36,6 +39,16 @@ func run(main, _hero, dir: String) -> void:
 	late = main._arg("player") == "late"
 	var first := int(main._arg("from")) if main._arg("from") != "" else 0
 	var last := int(main._arg("to")) if main._arg("to") != "" else 9
+	# (for a film's cut: the place's name come and gone first; `--clear=1`: the back he begins on fought through already)
+	if main._arg("pre") != "":
+		await main._wait(float(main._arg("pre")))
+	if main._arg("clear") == "1":
+		for m in W._folk.duplicate():
+			if m.get_meta("b") == first:
+				W._waiting.erase(m)
+				W._folk.erase(m)
+				main._monsters.list.erase(m)
+				m.queue_free()
 	if first > 0:
 		put_on(first)
 	if main._arg("calm") == "1":
@@ -62,6 +75,8 @@ func run(main, _hero, dir: String) -> void:
 	var was_on: int = W.on
 	var here := 0.0
 	var had := _left()
+	var halted := 0
+	var clock_was := -1.0
 	print("HERD FROM %d" % Engine.get_process_frames())
 	while t < secs and not W.done:
 		var a := Time.get_ticks_usec()
@@ -75,6 +90,17 @@ func run(main, _hero, dir: String) -> void:
 			frames += 1
 			calls = maxi(calls, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
 		t += 1.0 / 30.0
+		# (a page of the bag that opened of itself: closed again, as anyone would)
+		if main._inv != null and main._inv.visible:
+			main._inv.toggle()
+		# (does the game itself still go on?)
+		if h._clock == clock_was:
+			halted += 1
+			if halted == 20:
+				print("HERD HALT %.1f: tree paused %s, hero's process %s mode %d, inside %s, floor's clock %.2f, over it all: %s" % [t, main.get_tree().paused, h.is_processing(), h.process_mode, h.is_inside_tree(), W.t, main.get_children().filter(func(c): return c is CanvasLayer).map(func(c): return [c.name, c.layer, c.get_children().map(func(q): return str(q.get_script().resource_path.get_file()) if q.get_script() != null else q.get_class())])])
+		else:
+			halted = 0
+		clock_was = h._clock
 		lost += maxf(0.0, life - h.life)
 		if h.life < h.max_life * 0.12:
 			h.life = h.max_life
@@ -103,7 +129,7 @@ func run(main, _hero, dir: String) -> void:
 		pr.append("%s %.2f" % [k, W.prof[k] / 1000.0 / maxi(1, frames)])
 	print("HERD TIME, ms a frame: ", ", ".join(pr), "; cells ", W.cargo._cells.size(), " hot ", W.cargo._hot.size(), "; process ", Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
 	print("HERD HOT: ", W.cargo._hot.filter(func(q): return q[0] != null and is_instance_valid(q[0])).map(func(q): return [q[2], q[0].get(q[1]).size() if not q[0].get(q[1]) is Vector2 else 0]), " mon ", W.cargo._mon_keys)
-	print("HERD DONE: %s, %s way, %s player: %.0f s; %s; %d crossings; %d down, %d stand; he lost %.0f of %d, made whole %d times" % [cls, "short" if short else "long", "late" if late else "plain", t, "the end reached" if W.done else "stopped on " + str(W.P["backs"][W.on]["id"]), W.crossings, 392 - _left(), _left(), lost, h.max_life, saved])
+	print("HERD DONE: %s, %s way, %s player: %.0f s; %s; %d crossings; %d down, %d stand; he lost %.0f of %d, made whole %d times, netted %d" % [cls, "short" if short else "long", "late" if late else "plain", t, "the end reached" if W.done else "stopped on " + str(W.P["backs"][W.on]["id"]), W.crossings, 392 - _left(), _left(), lost, h.max_life, saved, W.netted])
 
 
 func _enter(cls: String) -> void:
@@ -205,8 +231,6 @@ func _go(to: Vector2, near := 0.4) -> bool:
 	if _stuck > 12.0:
 		d = d.rotated(1.3 * sin(W.t * 3.0))
 	h.auto_dir = Iso.to_screen(d.x, d.y).normalized()
-	if M._arg("dbg") != "" and randf() < 0.05:
-		print("HERDDBG to ", W.on_back(W.on, to), " at ", W.on_back(W.on, h.world), " d ", d, " way ", M._monsters.flow_dir(h.world, _way), " field ", _way[int(h.world.y) * W.map.w + int(h.world.x)], " stuck ", _stuck)
 	return false
 
 
@@ -265,7 +289,7 @@ func _play() -> void:
 	var L: Dictionary = W.P["backs"][i]["far"][side]
 	var stand: Vector2 = W.now_at(i, L["f"], float(L["end"]) + 0.95)
 	_dawdle = maxf(0.0, _dawdle - 1.0 / 30.0)
-	if late and _at_ledge < 0.0 and h.world.distance_to(stand) < 5.0:
+	if late and i > 0 and _at_ledge < 0.0 and h.world.distance_to(stand) < 5.0:
 		# (he hangs about in the middle till it is touching, and only then sets out; and now and then looks the other way)
 		_doing = "hangs about"
 		if W.way_at(way, W.u)["what"] != "touch" or W.way_at(way, W.u)["k"] < 0.45:
@@ -392,3 +416,49 @@ func _gather(x, out: Array, deep: int) -> void:
 				_gather(x[k], out, deep + 1)
 	elif x is Object and is_instance_valid(x) and not W.cargo._mob(x) and W.cargo._place(x.get("world")):
 		out.append(x.get("world"))
+
+
+## Hero `cls` at the ledge, the gap open: his swipe and his roll at the far back, over and over, as it opens and as it shuts. He may cross only
+## while the two touch, and must always stand on something.
+func _leap(cls: String) -> void:
+	await _enter(cls)
+	put_on(1)
+	for m in W._folk:
+		if is_instance_valid(m):
+			m.queue_free()
+	W._waiting.clear()
+	W._folk.clear()
+	M._monsters.list.clear()
+	h.max_life = 99999
+	var g: Dictionary = W.P["backs"][1]["far"][0]
+	var tries := 0
+	var over := 0
+	var wrong := 0
+	var air := 0
+	for k in 900:
+		h.life = h.max_life
+		if W.on != 1:
+			over += 1
+			W.on = 1
+			W._move()
+			h.world = W.now_at(1, float(g["f"]), float(g["end"]) + 0.9)
+			h._act = ""
+		if k % 45 == 0:
+			h.world = W.now_at(1, float(g["f"]), float(g["end"]) + 0.9)
+			tries += 1
+			var to: Vector2 = W.now_at(1, float(g["f"]), float(g["end"]) - 6.0)
+			h.mana = h.max_mana
+			h._lunge_cd = 0.0
+			if tries % 2 == 0:
+				h.auto_roll = to
+			h.auto_lunge = to
+		var open: bool = not W.touching(1)
+		var was: int = W.on
+		await M.get_tree().process_frame
+		if W.on != was and open and not W.touching(1):
+			wrong += 1
+		if not W.map.fits(h.world.x, h.world.y, 0.2):
+			air += 1
+			if air % 40 == 1:
+				print("HERDLEAP off at ", W.on_back(1, h.world), " act ", h._act, " touching ", W.touching(1), " gap ", W.gaps[1], " on ", W.on, " back2 ", W.on_back(2, h.world))
+	print("HERDLEAP DONE %s: %d leaps at the next back; over while they touched %d times, over an open gap %d; %d of 900 frames off every back; the net %d times" % [cls, tries, over, wrong, air, W.netted])

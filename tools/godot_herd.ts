@@ -105,8 +105,8 @@ const CHESTS: readonly (readonly [number, number, number])[] = [[4, -11.0, 1.6],
 /** WHO LIVES HERE, one word a kind; the game's own monsters stand in till the jungle's are drawn: change a line here and bake `land`.
  *  [the stand-in's kind, the floor's file it is taken from, life, blow least and most]. `lousey`: the small lice, this floor's own. */
 const WHO: Record<string, readonly [string, string, number, number, number]> = {
-  louse: ['lousey', 'louse', 24, 7, 10], crab: ['wolf', 'floor9', 40, 9, 14], herder: ['dagger', 'floor9', 48, 10, 16], slinger: ['chanter', 'floor9', 40, 9, 14],
-  charger: ['brute', 'floor9', 150, 20, 30], hornet: ['bat', 'floor2', 22, 7, 11], vine: ['cultist', 'floor9', 48, 10, 17],
+  louse: ['lousey', 'louse', 24, 5, 7], crab: ['wolf', 'floor9', 40, 7, 10], herder: ['dagger', 'floor9', 48, 8, 12], slinger: ['chanter', 'floor9', 40, 7, 11],
+  charger: ['brute', 'floor9', 150, 16, 24], hornet: ['bat', 'floor2', 22, 5, 8], vine: ['cultist', 'floor9', 48, 8, 13],
 };
 /** THE PACKS: [back, who, how many, f, l, how they come: `lie` in plain sight, `climb` up over its near side, `pop` out of the hide, `fly` in
  *  from the trees; which wave of that back: the next comes when the one before is thinned]. */
@@ -137,7 +137,7 @@ function land(): void {
     HERD.forEach((b, i) => {
       const d = [p - O[i][0], q - O[i][1]], f = (d[0] * FL.F[0] + d[1] * FL.F[1]) / K, l = (d[0] * FL.L[0] + d[1] * FL.L[1]) / K;
       if (Math.abs(f) > 30 || Math.abs(l) > 18) return;
-      const ok = b.lobes.some(([cf, cl, x1, w1]) => Math.hypot((f - cf) / (x1 - 0.62), (l - cl) / (w1 - 0.62)) < 1) || [...b.near, ...b.far].some((g) => Math.abs(f - g.f) < Math.max(0.72, g.half - 1.05) && l * Math.sign(g.end) > 0 && Math.abs(l) < Math.abs(g.end) + 0.3);
+      const ok = b.lobes.some(([cf, cl, x1, w1]) => Math.hypot((f - cf) / (x1 - 0.62), (l - cl) / (w1 - 0.62)) < 1) || [...b.near, ...b.far].some((g) => Math.abs(f - g.f) < Math.max(1.0, g.half - 1.05) && l * Math.sign(g.end) > 0 && Math.abs(l) < Math.abs(g.end) + 0.3);
       if (ok && !b.things.some((t) => t[3] > 0 && Math.hypot(f - t[1], (l - t[2]) * 1.1) < t[3] + 0.42)) on = 1;
     });
     nav.push(on);

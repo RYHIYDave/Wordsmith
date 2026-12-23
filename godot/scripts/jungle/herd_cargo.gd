@@ -18,7 +18,7 @@ const PAIRS := [["x", "y"], ["x0", "y0"], ["x1", "y1"], ["x2", "y2"], ["tx", "ty
 ## A record with one of these is a picture's rectangle, or its like: no place.
 const PICTURE := ["w", "h", "ow", "oh", "src", "sheet"]
 ## (never looked into: they hold no thing that lies on a back, or are carried by the floor itself)
-const NOT := ["map", "art", "arts", "main", "sfx", "mgr", "hero", "monsters", "stands", "look_data", "loadout", "clips", "C", "T", "V", "R", "G", "TT", "GT", "RK", "TUNE", "MOVES", "data", "bag", "gear", "home", "cine", "town", "hud", "def", "_lit_f", "words", "half", "pics", "_pics", "_plain", "_any", "_defs", "_info", "_figures", "_measure", "boss_recs", "_tones", "_kept", "sheets", "_sheets", "atlas", "_files", "info", "defs", "tune"]
+const NOT := ["map", "art", "arts", "main", "sfx", "mgr", "hero", "monsters", "stands", "look_data", "loadout", "clips", "C", "T", "V", "R", "G", "TT", "GT", "RK", "TUNE", "MOVES", "data", "bag", "gear", "home", "cine", "town", "hud", "def", "_lit_f", "words", "half", "pics", "_pics", "view", "_plain", "_any", "_defs", "_info", "_figures", "_measure", "boss_recs", "_tones", "_kept", "sheets", "_sheets", "atlas", "_files", "info", "defs", "tune"]
 const LEFT_BEHIND := 1.6
 const LOOKS := 48
 

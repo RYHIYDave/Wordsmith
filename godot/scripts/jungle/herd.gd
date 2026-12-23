@@ -35,8 +35,10 @@ const PACE := 46.0
 const RISE := 5.0
 const WORK := 8.0
 ## At most so many are awake at once; the next wave comes when so few of the last are left.
-const AWAKE := 24
+const AWAKE := 14
 const THIN := 4
+## A sleeper on his own back does not know of him till he is so near; nor while so many are awake.
+const NOTICE := 8.5
 const FAR_OFF := Vector2(300, 300)
 
 var hero = null
@@ -183,7 +185,7 @@ func holds(i: int, w: Vector2, r: float, things := true) -> bool:
 	return i == _n - 1 and q.x > 18.0 and q.x < 24.0 and absf(q.y) < 2.4 - m
 
 
-## (map.fence) `_who`: the back of the body that asks. One that is not his and far from him is asked of every back.
+## (map.fence) `_who`: the back of the body that asks.
 func _fence(x: float, y: float, r: float) -> bool:
 	var w := Vector2(x, y)
 	var m := minf(r, 0.4)
@@ -195,9 +197,11 @@ func _fence(x: float, y: float, r: float) -> bool:
 		var b: int = P["ways"][e][2]
 		if (a == i or b == i) and touching(e) and holds(b if a == i else a, w, m):
 			return true
-	if _who < 0 and hero != null and w.distance_to(hero.world) > 2.5:
-		for j in _n:
-			if j != i and holds(j, w, m):
+	# (a friend of his left on another back asks for itself: only there, where one stands; his own leap is never let choose a back
+	# that is not touching)
+	if _who < 0:
+		for a in cargo._friends:
+			if is_instance_valid(a) and cargo._friends[a]["b"] != on and w.distance_to(a.get("world")) < 0.9 and holds(cargo._friends[a]["b"], w, m):
 				return true
 	return false
 
@@ -583,7 +587,16 @@ func _process(dt: float) -> void:
 		_set_off()
 	_on_t += dt
 	t += dt * maxf(gait, 0.02)
-	u += dt * (1.0 if left else 0.0)
+	# (in the middle of a leap from one to the other the two do not part: the gaps' clock waits the third of a second it takes)
+	var fast: bool = dt > 0.0 and hero.world.distance_to(_hero_was) / dt > LEAPS and hero.world.distance_to(_hero_was) < 4.0
+	_leaping = LEAP_HOLD if fast else maxf(0.0, _leaping - dt)
+	_hero_was = hero.world
+	var by_one := false
+	if _leaping > 0.0:
+		for e in range(1, gaps.size()):
+			by_one = by_one or ((P["ways"][e][0] == on or P["ways"][e][2] == on) and touching(e))
+	u += dt * (1.0 if left and not by_one else 0.0)
+	_net(dt)
 	if left:
 		gait = minf(1.0, gait + dt / 2.6)
 		_walked += PACE * gait * dt
@@ -623,6 +636,42 @@ func _process(dt: float) -> void:
 	_p("show")
 
 
+## A pace no walking has (tiles a second): he is leaping, or thrown; how long after it still counts.
+const LEAPS := 8.0
+const LEAP_HOLD := 0.12
+var _leaping := 0.0
+var _hero_was := Vector2.ZERO
+var _lost := 0.0
+## (for the check: how often the net was needed)
+var netted := 0
+
+## THE NET: whatever threw him, he is never left standing on nothing: past a blink of it he is set back on his own back, at its nearest edge.
+func _net(dt: float) -> void:
+	if _leaping > 0.0 or _fence(hero.world.x, hero.world.y, 0.05) or holds(on, hero.world, 0.0, false):
+		_lost = 0.0
+		return
+	_lost += dt
+	if _lost < 0.1:
+		return
+	var q := on_back(on, hero.world)
+	var best := Vector2.INF
+	for g in P["backs"][on]["near"] + P["backs"][on]["far"]:
+		var w := now_at(on, float(g["f"]), float(g["end"]) - signf(g["end"]) * 1.1)
+		if best == Vector2.INF or w.distance_to(hero.world) < best.distance_to(hero.world):
+			best = w
+	for k in 24:
+		var w := now_at(on, lerpf(q.x, 0.0, k / 24.0), lerpf(q.y, 0.3, k / 24.0))
+		if holds(on, w, 0.35):
+			if w.distance_to(hero.world) < best.distance_to(hero.world):
+				best = w
+			break
+	hero.world = best
+	hero.position = Iso.to_screen(best.x, best.y)
+	netted += 1
+	_lost = 0.0
+	landed(best)
+
+
 ## He is on its back: the first beast lifts its head from the ferns and goes, and the fallen tree slides off.
 func _set_off() -> void:
 	left = true
@@ -632,7 +681,10 @@ func _set_off() -> void:
 	_flock(1)
 
 
+var _awake := 0
+
 func _carry(was: Array) -> void:
+	_awake = awake()
 	for m in monsters.list:
 		if not is_instance_valid(m) or _waiting.has(m):
 			continue
@@ -680,7 +732,7 @@ func _step(m, dt: float) -> void:
 	_who = m.get_meta("b", on)
 	if _climb.has(m):
 		_climbs(m, dt)
-	elif m.state == "sleep" and not m.dead and not _wakes(_who):
+	elif m.state == "sleep" and not m.dead and (not _wakes(_who) or _awake >= AWAKE or m.world.distance_to(hero.world) > (NOTICE if _who == on else 14.0)):
 		m.set_meta("row_hidden", not _near(_who))
 		if _near(_who):
 			# (it knows nothing of him yet)
