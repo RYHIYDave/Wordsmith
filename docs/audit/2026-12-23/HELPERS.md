@@ -250,3 +250,16 @@ His words: “He moans way too much.  And he should have a metallic voice.  His 
 7. A mark on a breast in a disc is a badge. A round back of one blue with green patches is a globe. A head at or over the picture's upper edge, or under its own name's bar, is a head nobody sees. A body cut off by a straight line where a rock begins is broken: it goes behind the rock's own edge.
 8. FLOORS, his words on the quarry: “I like the look, but some of the shadowed areas don’t look like they should be shaded.  And some of the floor textures are strange.  The dark L shapes are jarring”. Shade lies on walkable ground only where its thrower stands on the same phone screen, touches it, and is plainly taller than the ground it darkens; the rim of a drop throws none. No shallow sunk beds: they are read as dark L shapes. The paving is one clear laying: slabs of three sizes in rows, joints that meet in a T, neighbours one tone apart, no torn patches, no hatching across the joints, no wandering lines.
 9. A CHANGE OF HOLD IS A CHANGE OF GRIP. His words on the Warden: “He has to switch from his downward grip if he’s going to drag his hammer behind him”. The other hand takes the weight, the hand opens, turns over and closes again, and one sees it.
+
+## 11. A new look, not new paint; and what swings leaves its own path (the owner, 23 Dec, midday)
+
+1. Of a boss painted anew with the body he had: "It's fine, but it's just a repaint. I'd like an updated look". So from now on every boss and
+   hero painted anew gets a look of his own FROM THE OUTLINE UP: put his flat black outline beside today's; if they are the same shape,
+   it is a repaint and goes back before it is shown. What stays is who he is and what the owner has once picked for him. Of the same
+   boss's moves: "His moves need an update as well. I like them, but the visuals are lackluster": the moves' sights are made as big as the
+   new body, while what they do stays.
+2. Of a hero's new moves: "Again, the swipe doesn't follow the sword". Whoever swings anything: the swipe, the fire, the ink, the claws'
+   tear is THE SHEET THE BLADE ITSELF SWEEPS, made from the blade's root and tip in every picture: it starts where the blade starts, runs the
+   way it runs, leans as it leans, lies before or behind the body where the blade does, and ends where it ends. Never a ready-made
+   crescent laid on the floor before him. The blade's path goes out with the pictures as numbers. (The heroes' own swipes are being made so on
+   art/attacks-anew; do not touch fx.gd `_swing` yourselves.)
