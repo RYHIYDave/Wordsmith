@@ -148,6 +148,7 @@ func _step(m, dt: float, hero) -> void:
 	_far = pos.distance_to(top)
 	_mgr = m.mgr
 	beat_at += dt * beat_rate
+	_said_clock += dt
 	_took = maxf(0.0, _last_life - m.life)
 	_last_life = m.life
 	_lamp(m, dt)
@@ -162,7 +163,7 @@ func _step(m, dt: float, hero) -> void:
 	# (he is always seen before her, wherever under her he stands)
 	# (over the near wall, where she lies half across it)
 	m.z_index = 1 if move in ["tumble", "dazed"] or d.x + d.y > 6.0 else 0
-	hero.z_index = 2 if not gone() and hero.world.distance_to(pos) < 6.0 else 0
+	hero.z_index = 2 if not gone() else 0
 	if ended:
 		return
 	m.state = "act" if move != "hover" else "chase"
@@ -192,6 +193,35 @@ func _first(m) -> void:
 
 
 ## Into another move of hers.
+## WHAT SHE SOUNDS LIKE: wings, fur, dust, dry feet on stone: few, soft, low. What her moves ask for, and what is heard: the file, how deep it is
+## played, how loud against what was asked, and whether it is a small one, that gives way to any other. What is not here is not heard.
+const SAID := {
+	"gust": ["gust", 0.55, 0.8, false], "whirl": ["gust", 0.45, 0.7, true], "foot": ["step_stone", 0.8, 1.0, false], "step_stone": ["step_stone", 0.9, 0.7, true],
+	"ledge_crumble": ["ledge_crumble", 0.75, 0.55, false], "slam": ["explode", 0.8, 0.4, false], "fire": ["fire", 0.8, 0.7, false], "explode": ["explode", 0.8, 0.8, false],
+	"tongue": ["swing", 0.8, 1.0, false], "bite": ["heavyKick", 0.75, 0.5, false], "shaken": ["smoke_cloud", 0.8, 0.45, false], "spark": ["fire", 1.2, 0.3, true],
+	"claw": ["step_stone", 1.15, 0.5, true], "furnace_out": ["furnace_out", 1.0, 0.5, false], "eyes": ["portal", 0.7, 0.6, false], "inside": ["step_carpet", 0.6, 1.0, true],
+	"moth_fall": ["moth_fall", 0.9, 0.9, false],
+}
+## (at most two of hers in any second; a small one only half a second after the last)
+static var _said_at: Array = [-9.0, -9.0]
+static var _said_clock := 0.0
+
+
+static func sound(m, name: String, vol: float) -> void:
+	if not SAID.has(name):
+		return
+	var how: Array = SAID[name]
+	var now := _said_clock
+	if now - float(_said_at[0]) < 1.0 or (how[3] and now - float(_said_at[1]) < 0.5):
+		return
+	_said_at = [_said_at[1], now]
+	var sfx = m.mgr.sfx
+	sfx.play(how[0], linear_to_db(maxf(0.01, vol * float(how[2]))))
+	if sfx.last_player != null:
+		sfx.last_player.pitch_scale = float(how[1])
+		sfx.last_player.set_meta("hers", Engine.get_process_frames())
+
+
 func go(m, next: String, more := {}) -> void:
 	move = next
 	t = 0.0
@@ -317,7 +347,6 @@ func _stab(m, dt: float, hero) -> void:
 		K["to"] = hero.world
 	if not K.has("leg"):
 		K["leg"] = _leg_for(m, hero.world)
-		sound(m, "swing", 0.25)
 	_limbs = {}
 	_stabbing(m, K["leg"], K["to"], t / 0.28, clampf((t - 0.41) / 0.14, 0.0, 1.0), clampf((1.0 - t) / 0.28, 0.0, 1.0))
 	if t < 0.55:
@@ -332,7 +361,7 @@ func _stab(m, dt: float, hero) -> void:
 
 func _foot_down(m, hero, p: Vector2, what: String, r := 0.75) -> bool:
 	fx.hole(p)
-	sound(m, "trap_spikes", 0.5)
+	sound(m, "foot", 0.9)
 	hero.kick(2.0)
 	if open_to(hero) and hero.world.distance_to(p) <= r:
 		blow(m, hero, HITS[what])
@@ -470,7 +499,7 @@ func _legs(m, dt: float, hero) -> void:
 				# (the last goes in too deep)
 				var leg: int = K["leg"]
 				var to: Vector2 = K["to"]
-				sound(m, "break_pottery", 0.7)
+				sound(m, "ledge_crumble", 0.9)
 				go(m, "stuck", {"leg": leg, "to": to})
 			return
 		var next := {"i": i, "c": c - EACH, "spent": K["spent"], "last": K["leg"], "last_to": K["to"]}
@@ -489,7 +518,6 @@ func _stuck(m, dt: float, hero) -> void:
 	_limbs["legs"][K["leg"]][0].y = -16.0 + 7.0 * tug
 	if int(t * 6.2 / PI) > int((t - dt) * 6.2 / PI) and t < 1.9:
 		fx.chips(K["to"], 5)
-		sound(m, "atkStone", 0.3)
 	if t >= 1.95 and not K.has("out"):
 		K["out"] = 1
 		fx.chips(K["to"], 16)
@@ -546,8 +574,7 @@ func _cling(m, _dt: float, hero) -> void:
 		_low(m, hero, "clap", 0.7, true)
 	if t >= 1.16 and not K.has("shut"):
 		K["shut"] = 1
-		sound(m, "gust", 1.0)
-		sound(m, "slam", 0.7)
+		sound(m, "slam", 0.8)
 		hero.kick(7.0)
 		var mid: Vector2 = pos + m.face * 4.6
 		fx.gust(pos, m.face)
@@ -625,7 +652,7 @@ func _claw(m, dt: float, hero) -> void:
 		var c := sin(t * 9.0 + (0.0 if leg == 0 else PI))
 		_limbs["legs"][leg] = [Vector3(g.x - 8.0 + 10.0 * c, 72.0 + 30.0 * c, g.z + s * (20.0 - 8.0 * c)), smoothstep(0.0, 0.25, t)]
 	if int(t * 9.0 / PI) > int((t - dt) * 9.0 / PI):
-		sound(m, "mirror_crack" if randf() < 0.3 else "atkSting", 0.22)
+		sound(m, "claw", 0.6)
 		fx.sparks(top, 3)
 	if (_hurt_from - m.life) >= m.max_life * SHOVES and t > 0.5:
 		_calm_lamp()
@@ -634,7 +661,6 @@ func _claw(m, dt: float, hero) -> void:
 		var way: Vector2 = hero.world - top
 		go(m, "catch", {"dir": way.normalized() if way.length() > 0.3 else m.face})
 		sound(m, "fire", 1.0)
-		sound(m, "explode", 0.35)
 		hero.kick(4.0)
 		return
 	if t >= 3.3:
@@ -680,7 +706,6 @@ func _tumble(m, dt: float, hero) -> void:
 	if float(K["fires"]) <= 0.0:
 		K["fires"] = 1.15
 		fx.fire(pos - D * 0.9)
-		sound(m, "slab_quake", 0.35)
 	if speed > 2.0 and open_to(hero) and not _struck_by.has("tumble") and hero.world.distance_to(pos) < 1.9:
 		_struck_by["tumble"] = 1
 		blow(m, hero, HITS["tumble"])
@@ -747,7 +772,7 @@ func _light(m, dt: float, hero) -> void:
 		_since_spark = 0.0
 		sparks += 1
 		fx.spark_home(pos, top)
-		sound(m, "fire_pop", 0.7)
+		sound(m, "spark", 0.7)
 	if sparks >= SPARKS or drunk > KEEPS:
 		belly = 0.0
 		lamp = 1.0
@@ -841,7 +866,6 @@ func _gstab(m, dt: float, hero) -> void:
 	if not K.has("leg"):
 		_face(m, hero.world)
 		K["leg"] = 0 if _local(m, hero.world).z < 0.0 else 3
-		sound(m, "swing", 0.25)
 	if t < 0.30:
 		_face(m, hero.world)
 		K["to"] = hero.world
@@ -895,7 +919,6 @@ func _coil(m, dt: float, hero) -> void:
 		K["c"] = hero.world
 		if not K.has("s"):
 			K["s"] = 1.0 if randf() < 0.5 else -1.0
-			sound(m, "atkSting", 0.4)
 		if stage != 2:
 			K["air"] = 1
 	if t < 0.42 and pos.distance_to(hero.world) < 5.2:
@@ -918,8 +941,7 @@ func _coil(m, dt: float, hero) -> void:
 		return
 	if not K.has("way"):
 		K["way"] = _curl(a[0], K["c"], K["s"])
-		sound(m, "swing", 0.9)
-		sound(m, "crack" if false else "censor_line", 0.5)
+		sound(m, "tongue", 0.9)
 	var e := smoothstep(0.0, 1.0, (t - 0.70) / 0.32) if t < 1.12 else 1.0 - smoothstep(1.12, 1.42, t)
 	_lay_tongue(a, K["way"], e)
 	if t < 1.04 and open_to(hero) and not _struck_by.has("tongue"):
@@ -988,7 +1010,7 @@ func _reel(m, dt: float, hero) -> void:
 	if float(K["took"]) > m.max_life * 0.006 or not hero.alive:
 		tongue = []
 		hero.root_t = 0.0
-		sound(m, "bleed_cut", 0.8)
+		sound(m, "tongue", 0.6)
 		go(m, "dazzled")
 		return
 	if t >= 1.15:
@@ -996,7 +1018,7 @@ func _reel(m, dt: float, hero) -> void:
 		hero.root_t = 0.0
 		blow(m, hero, HITS["bite"])
 		knock(hero, pos, 1.6)
-		sound(m, "atkBite", 0.8)
+		sound(m, "bite", 0.9)
 		rest = 0.2
 		go(m, idle())
 
@@ -1023,7 +1045,7 @@ func _shake(m, dt: float, hero) -> void:
 	if int(t * 16.0) > int((t - dt) * 16.0):
 		fx.shaken(pos, 12)
 		if int(t * 16.0) % 4 == 0:
-			sound(m, "owl_ruffle", 0.8)
+			sound(m, "shaken", 0.8)
 	if t > 0.3:
 		fx.cloud(pos, minf(1.0, (t - 0.3) / 0.5))
 	if t >= 0.95:
@@ -1108,8 +1130,6 @@ func _drink(m, dt: float, hero) -> void:
 		var u := i / 21.0 * e
 		tongue.append([(a[0] as Vector2).lerp(top, u), lerpf(float(a[1]), 66.0, u) + 40.0 * sin(PI * u)])
 	fx.sipping = clampf((t - 0.45) / 0.3, 0.0, 1.0) * (1.0 - smoothstep(1.8, 2.0, t))
-	if int(t * 5.0) > int((t - dt) * 5.0) and t > 0.4 and t < 2.0:
-		sound(m, "leech", 0.35)
 	if t > 0.5:
 		belly = clampf((t - 0.5) / 1.5, 0.0, 1.0)
 		sparks = 0
@@ -1157,7 +1177,6 @@ func _spin(m, dt: float, _hero) -> void:
 		if int(t / 0.46) > i:
 			ropes.append([a, b, true, 0.0])
 			K["n"] = i + 1
-			sound(m, "bowDraw", 0.4)
 	else:
 		fx.thread = []
 		var c := top + Vector2(-3.4, -3.4)
@@ -1170,8 +1189,8 @@ func _cocoon(m, _dt: float, hero) -> void:
 	vel = Vector2.ZERO
 	cocoon = Vector3(pos.x, pos.y, smoothstep(0.0, 0.6, t))
 	hero.z_index = 2
-	if int(t * 2.0) > int((t - _dt) * 2.0) and t > 0.8:
-		sound(m, "owl_ruffle" if int(t * 2.0) % 2 else "ledge_crumble", 0.25 + 0.08 * t)
+	if int(t * 0.9) > int((t - _dt) * 0.9) and t > 0.8:
+		sound(m, "inside", 0.4 + 0.1 * t)
 	if t >= 5.0:
 		stage = 3
 		grow = 1.12
@@ -1180,7 +1199,6 @@ func _cocoon(m, _dt: float, hero) -> void:
 		m.face = Vector2(sqrt(0.5), sqrt(0.5))
 		fx.silk_burst(pos)
 		sound(m, "gust", 1.0)
-		sound(m, "bones_death", 0.6)
 		hero.kick(9.0)
 		go(m, "burst")
 
@@ -1209,7 +1227,7 @@ func _silk(dt: float, hero) -> void:
 			q[2] = false
 			q.append(hero.world)
 			fx.chips(hero.world, 0)
-			_mgr.sfx.play("bowDraw", -4.0)
+			_mgr.sfx.play("step_carpet", -2.0)
 		elif near < 0.3:
 			slow = 0.5
 	if not ropes.is_empty():
@@ -1226,7 +1244,6 @@ func _swarm(m, dt: float, hero) -> void:
 		K["a"] = d.angle()
 		K["r"] = d.length()
 		trail = []
-		sound(m, "bat_aggro", 0.5)
 		sound(m, "whirl", 0.8)
 	# (a spiral in, once round, closer and closer: the ring shuts on him; and out again)
 	var turned: float = K.get("turned", 0.0)
@@ -1304,7 +1321,7 @@ func _eyes(m, dt: float, hero) -> void:
 	fx.gaze(k)
 	if t >= 1.2 and not K.has("open"):
 		K["open"] = 1
-		sound(m, "mirror_rise", 0.9)
+		sound(m, "eyes", 0.9)
 		hero.kick(3.0)
 	if t > 1.35 and t < 4.0:
 		if hero.alive and not hidden(hero.world) and hero._act != "lunge":
@@ -1377,7 +1394,7 @@ func _last(m, dt: float, hero) -> void:
 		m.face = m.face.slerp(Vector2(sqrt(0.5), sqrt(0.5)), minf(1.0, dt * 4.0))
 	if t >= 1.1 and not K.has("lit"):
 		K["lit"] = 1
-		sound(m, "fire", 1.0)
+		sound(m, "fire", 0.8)
 		sound(m, "moth_fall", 1.0)
 		hero.kick(6.0)
 	var b := smoothstep(1.0, 3.1, t)

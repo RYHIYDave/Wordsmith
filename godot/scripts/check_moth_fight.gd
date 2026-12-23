@@ -39,6 +39,8 @@ func run(main, hero, b, at: Vector2, d: String) -> void:
 	h.world = Vector2(up["x"], up["y"]) if intro else top + Vector2(3.5, 2.5)
 	h._place()
 	M._speech = null
+	if M._arg("frames") != "":
+		_seasoned()
 	print("MOTHFIGHT WALKS IN %d" % Engine.get_process_frames())
 	var w := 0.0
 	while w < 26.0 and (boss.waits or boss.cine != null):
@@ -72,6 +74,7 @@ func run(main, hero, b, at: Vector2, d: String) -> void:
 		var dt: float = M.get_process_delta_time()
 		t += dt
 		_jump(t)
+		_hear()
 		frames += 1
 		tex = maxf(tex, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED))
 		draws = maxf(draws, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
@@ -102,7 +105,9 @@ func run(main, hero, b, at: Vector2, d: String) -> void:
 	var u := 0.0
 	while u < (6.0 if boss.dead else 0.4):
 		await _frame()
+		_hear()
 		u += M.get_process_delta_time()
+	_heard_down()
 
 
 ## (a film: her next act comes in time, `--jumps=27,50,68`: her life goes to its end by then, the blow that ends it his own)
@@ -263,3 +268,54 @@ func _play(dt: float) -> void:
 	h._turn(to.normalized())
 	h.auto_attack = true
 	h.auto_whirl = M._arg("frames") == ""
+
+
+# --- a film: nothing waits to be chosen, and what is heard is written down ---
+
+const Talents := preload("res://scripts/talents.gd")
+
+## (as a player that far on: every point spent, no word waiting: check_city_stair.gd)
+func _seasoned() -> void:
+	h.walked = 50.0
+	M.loot.meld_taught = true
+	M.loot.points = 0
+	M.loot.words = {}
+	var guard := 0
+	while Talents.spent(h.cls, h.talents) < Talents.points(M.loot.talent_level()) and guard < 40:
+		guard += 1
+		var took := false
+		for tl in Talents.tree(h.cls)["talents"]:
+			var id: String = tl["id"]
+			if Talents.ported(h.cls, id) and not h.talents.has(id) and Talents.take_problem(h.cls, M.loot.talent_level(), h.talents, id) == "":
+				h.talents.append(id)
+				took = true
+				break
+		if not took:
+			break
+	h.talents_changed()
+
+
+var _sounds: Array = []
+var _voice := -1
+
+## Every sound begun since the last picture: when (seconds of the run), its name, its file, how loud (dB), and whose it is.
+func _hear() -> void:
+	var sfx = h.sfx
+	if _voice < 0:
+		_voice = sfx._next
+	while _voice != sfx._next:
+		var p: AudioStreamPlayer = sfx._voices[_voice]
+		_voice = (_voice + 1) % sfx.VOICES
+		if p.stream == null:
+			continue
+		var file: String = p.stream.resource_path.get_file()
+		var hers: bool = int(p.get_meta("hers", -9)) >= Engine.get_process_frames() - 1
+		_sounds.append({"t": snappedf(Engine.get_process_frames() / 30.0, 0.01), "name": file.get_basename().rstrip("0123456789").trim_suffix("_"), "file": file, "db": snappedf(p.volume_db, 0.1), "who": "the Moth" if hers else "the hero and the game"})
+
+
+func _heard_down() -> void:
+	if M._arg("sounds") == "":
+		return
+	var f := FileAccess.open(M._arg("sounds"), FileAccess.WRITE)
+	f.store_string(JSON.stringify(_sounds, " "))
+	f.close()

@@ -353,8 +353,8 @@ static func fight_step(rig, m, dt: float) -> void:
 	rig.set_meta("posed", int(rig.get_meta("posed", 0)) + 1)
 	rig.draw()
 	rig.set_meta("was", P)
-	var up: float = (Rig.AY - Rig.dot_of(rig.bone(Rig.B_TRUNK).origin).y) * 0.5 + 52.0
-	rig.set_meta("top", lerpf(float(rig.get_meta("top", up)), up, 0.2))
+	# (the words she carries sit still over the middle of her: they go where she goes, and not with each beat of her)
+	rig.set_meta("top", 118.0)
 
 
 ## Black in her last act; what glows on her keeps its light in the dark.

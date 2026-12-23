@@ -213,8 +213,9 @@ func flare(p: Vector2, k: float) -> void:
 
 func hole(p: Vector2) -> void:
 	holes.append([p, 0.0, randf() * TAU])
-	if holes.size() > 40:
-		holes.pop_front()
+	# (eight at a time: the oldest fades)
+	for i in holes.size() - 8:
+		holes[i][1] = maxf(holes[i][1], 30.0)
 	chips(p, 9)
 
 
@@ -342,6 +343,7 @@ func _process(dt: float) -> void:
 	fires = fires.filter(func(f): return f[1] < FIRE_LONG)
 	for h in holes:
 		h[1] += dt
+	holes = holes.filter(func(h): return h[1] < 31.0)
 	# (a fire bites whoever stands in it, twice a second)
 	_burn -= dt
 	var hero = m.mgr.hero
@@ -430,19 +432,26 @@ func _draw_now() -> void:
 	# the holes her feet left
 	for h in holes:
 		var p := dot2(at(h[0]))
-		var k := clampf(1.0 - (h[1] - 30.0) / 8.0, 0.0, 1.0)
-		if k <= 0.0:
-			continue
-		# (a socket broken into a slab: its near edge lit, three cracks out of it)
-		for i in 3:
-			var w := Vector2.from_angle(float(h[2]) + i * TAU / 3.0 + 0.5 * sin(float(h[2]) * (i + 2)))
-			var q := p + dot2(Vector2(w.x, w.y * 0.5) * (18.0 + 6.0 * i))
-			var r := q + dot2(Vector2(w.x + 0.5 * w.y, (w.y - 0.5 * w.x) * 0.5) * 12.0)
-			draw_line(p, q, Color(0.16, 0.15, 0.23, 0.6 * k), 2.0)
-			draw_line(q, r, Color(0.16, 0.15, 0.23, 0.45 * k), 2.0)
-		draw_rect(Rect2(p - Vector2(12, 4), Vector2(24, 8)), Color(0.12, 0.11, 0.18, 0.85 * k))
-		draw_rect(Rect2(p - Vector2(8, 6), Vector2(16, 12)), Color(0.12, 0.11, 0.18, 0.85 * k))
-		draw_rect(Rect2(p + Vector2(-10, 4), Vector2(20, 2)), Color(0.66, 0.67, 0.75, 0.7 * k))
+		var k := clampf(31.0 - float(h[1]), 0.0, 1.0)
+		var u := float(h[2])
+		# (a flat chip out of the flagstone: its floor a tone under the stone's own grey, its far lip a tone over it, and a crack or two along the
+		# way the joints run)
+		var dark := Color(STONE[1] * of.hour, 0.85 * k)
+		var pale := Color(STONE[3] * of.hour, 0.75 * k)
+		var far := Vector2(2, -1) if u > PI else Vector2(-2, -1)
+		draw_line(p, dot2(p + far * (13.0 + 3.0 * sin(u * 3.0))), Color(STONE[1] * of.hour, 0.6 * k), 2.0)
+		if sin(u * 5.0) > 0.0:
+			draw_line(p, dot2(p + Vector2(-far.x, 1) * 11.0), Color(STONE[1] * of.hour, 0.6 * k), 2.0)
+		var wide := 14.0 + 4.0 * sin(u * 7.0)
+		for i in 5:
+			var y := (i - 2) * 2.0
+			var w: float = snappedf(wide * [0.55, 0.9, 1.0, 0.8, 0.45][i], 2.0)
+			var x := snappedf(3.0 * sin(u + i * 2.0), 2.0)
+			draw_rect(Rect2(p + Vector2(x - w * 0.5, y), Vector2(w, 2)), dark)
+			if i < 2:
+				draw_rect(Rect2(p + Vector2(x - w * 0.5, y), Vector2(4, 2)), pale)
+			if i == 4:
+				draw_rect(Rect2(p + Vector2(x - w * 0.5, y + 2.0), Vector2(w, 2)), pale)
 	for q in rubble:
 		var p := dot2(at(q[0]))
 		var s2 := snappedf(q[1], 2.0)
