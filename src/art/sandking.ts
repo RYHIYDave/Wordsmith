@@ -949,7 +949,7 @@ export function paintSandking(P: SkPose, side: MoreSide, can: { w: number; h: nu
   for (const q of P.spray ?? []) if (q.t >= 0) thrown(sand, st, q);
   (P.curtain ?? []).forEach((q, i) => curtain(sand, st, q, 21 + i));
   for (let k = 0; k < w * h; k++) if (sand.id[k] >= 0 && sand.z[k] >= fig.z[k]) { lay(k, sand.rgb[k]); fig.z[k] = sand.z[k]; }
-  return { px: out, lights, bones, near: fig.z };
+  return { px: out, lights: him === 'took' ? [] : lights, bones, near: fig.z };
 }
 function inverse(m: V3[]): V3[] {
   const [[a, b, c], [d, e, f], [g, h, i]] = m;

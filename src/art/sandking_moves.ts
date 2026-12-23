@@ -215,7 +215,7 @@ const snapAt = track([
   { f: C_END, p: BASE },
 ]);
 const snap: SkMove = {
-  name: 'snap', frames: C_END + 1, hit: C_HIT, endsOn: 'buried', at: 338,
+  name: 'snap', frames: C_END + 1, hit: C_HIT, endsOn: 'buried', at: 360,
   pose: (f) => {
     let P = lagged(snapAt, f, f < C_TOP ? 0.5 : f < C_HIT + 3 ? 0 : 0.7 * sm((f - C_HIT - 3) / 5));
     if (f > 15 && f < C_TOP) P = { ...P, crusher: { ...P.crusher, open: P.crusher.open + tremble(f, 1, 0.05) }, x: P.x + tremble(f, 2, 0.7) };
@@ -306,7 +306,7 @@ const sweep: SkMove = {
 
 const hurtAt = track([
   { f: 0, p: {} },
-  { f: 2, e: 'lin', p: { x: -20, z: 39, pitch: -13, roll: 6, yaw: 6, tail: [134, 114, 90, 62, 28, -12, -50], hot: 2, pour: 1, crusher: { wrist: [110, 128, 26], elbow: [96, 116, 26], way: [0.8, 0.5, 0.4], open: 0.2 }, spear: { wrist: [108, -132, 24], elbow: [94, -116, 26], way: [0.8, -0.5, 0.36], open: 0.9 } } },
+  { f: 2, e: 'lin', p: { x: -20, z: 39, pitch: -13, roll: 6, yaw: 6, tail: [134, 114, 90, 62, 28, -12, -50], hot: 2, pour: 1, crusher: { wrist: [110, 128, 26], elbow: [96, 116, 26], way: [0.8, 0.5, 0.4], part: [-0.5, 0, 0.8], open: 0.9 }, spear: { wrist: [108, -132, 24], elbow: [94, -116, 26], way: [0.8, -0.5, 0.36], open: 0.9 } } },
   { f: 7, p: { x: -14, z: 36, pitch: -6, roll: -4, yaw: -3, tail: [126, 101, 72, 40, 6, -30, -62] } },
   { f: 20, p: BASE },
 ]);
@@ -436,10 +436,10 @@ const comeup: SkMove = {
 // ---------------------------------------------------------------------------------------------
 // HIS DEATH: the tail strikes wild, into the sand and into nothing; his legs give, one after another; he settles; the desert takes him back
 
-const X1 = 24, X1F = 37, X2 = 57, GIVE = 66, X_DOWN = 104, X_OUT = 112, X_COVER = 118, X_END = 188;
+const X1 = 24, X1F = 37, X2 = 57, GIVE = 66, X_DOWN = 104, X_OUT = 112, X_COVER = 118, X_END = 234;
 const deathFore = track([
   { f: 0, p: {} },
-  { f: 2, e: 'lin', p: { x: -24, z: 38, pitch: -15, roll: 9, yaw: 7, tail: [142, 128, 108, 82, 48, 8, -26], hot: 2, pour: 1, crusher: { wrist: [104, 134, 28], elbow: [94, 118, 28], way: [0.7, 0.64, 0.4], open: 1.2 }, spear: { wrist: [104, -134, 26], elbow: [92, -118, 28], way: [0.74, -0.6, 0.36], open: 1 } } },
+  { f: 2, e: 'lin', p: { x: -24, z: 38, pitch: -15, roll: 9, yaw: 7, tail: [142, 128, 108, 82, 48, 8, -26], hot: 2, pour: 1, crusher: { wrist: [104, 134, 28], elbow: [94, 118, 28], way: [0.7, 0.64, 0.4], part: [-0.55, 0.1, 0.79], open: 1.2 }, spear: { wrist: [104, -134, 26], elbow: [92, -118, 28], way: [0.74, -0.6, 0.36], open: 1 } } },
   { f: 11, p: { x: -30, z: 34, pitch: -9, roll: -5, yaw: 0, tail: [128, 104, 76, 44, 10, -28, -64] } },
   { f: 19, p: { x: -34, z: 34, pitch: -8, roll: 4, tailYaw: 4, tail: [138, 122, 112, 102, 80, 44, 4], hot: 1.9, yaw: 4 } },
   { f: 20, e: 'lin', p: { tail: [118, 106, 104, 102, 90, 62, 28], tailYaw: 6, yaw: 6, x: -20 } },
@@ -456,7 +456,7 @@ const deathAft = track([
   // (into nothing: it goes over and past, high, and drags him after it)
   { f: 53, e: 'lin', p: { tail: [116, 100, 94, 90, 80, 62, 40], tailYaw: -8, yaw: -10, x: -10 } },
   { f: X2, e: 'lin', p: { tail: [84, 52, 28, 14, 10, 14, 26], tailYaw: -15, yaw: -24, x: 16, y: -10, roll: 12, pitch: 5, z: 38 } },
-  { f: 66, e: 'out', p: { tail: [84, 48, 18, -4, -14, -8, 4], tailYaw: -18, yaw: -27, roll: 8, hot: 1.1, crusher: { wrist: [128, 140, 0], elbow: [102, 112, 12], way: [0.96, 0.2, 0], open: 0.7 }, spear: { wrist: [126, -140, 2], elbow: [100, -112, 14], way: [0.96, -0.2, 0], open: 0.5 } } },
+  { f: 66, e: 'out', p: { tail: [84, 48, 18, -4, -14, -8, 4], tailYaw: -18, yaw: -27, roll: 8, hot: 1.1, crusher: { wrist: [128, 140, 0], elbow: [102, 112, 12], way: [0.96, 0.2, 0], part: [-0.1, 0.96, 0.3], open: 0.7 }, spear: { wrist: [126, -140, 2], elbow: [100, -112, 14], way: [0.96, -0.2, 0], open: 0.5 } } },
   { f: 84, p: { tail: [128, 118, 96, 70, 40, 10, -10], tailYaw: -6, yaw: -10, bend: [0, 4, 10, 16, 22, 28, 32], z: 33, roll: -9, pitch: -5, x: 8, y: 0, hot: 0.8 } },
   { f: X_DOWN - 4, e: 'in', p: { tail: [176, 186, 190, 186, 182, 180, 180], tailYaw: 2, yaw: -4, bend: [4, 12, 22, 34, 46, 58, 68], z: 23, roll: 4, pitch: 4, x: 14, hot: 0.55, pour: 0.6, crusher: { wrist: [142, 128, 0], elbow: [110, 104, 12], way: [1, 0.05, -0.04], part: [0, 1, 0.1], open: 0.5 }, spear: { wrist: [140, -128, -2], elbow: [108, -106, 10], way: [1, -0.06, -0.02], open: 0.3 } } },
   { f: X_DOWN, e: 'out', p: { z: 20, roll: 1, pitch: 1, tail: [184, 192, 189, 183, 180, 180, 180] } },
@@ -473,14 +473,14 @@ const death: SkMove = {
     for (let i = 0; i < 8; i++) { const u = (f - GIVE - GIVES[i] * 4.4) / 9; if (u > 0 && u < 1) { const j = Math.sin(u * Math.PI) * (1 - u); P = { ...P, z: P.z - 5 * j, roll: P.roll - Math.sign(SK_FEET[i][1]) * 6 * j, pitch: P.pitch + Math.sign(SK_FEET[i][0]) * 3 * j }; } }
     if (f > X_DOWN && f < X_OUT + 3) P = { ...P, tail: P.tail.map((d, i) => d + tremble(f, i, 1.2 * (i / 6))) };
     // (and the sand runs over him: he sinks, it rises, till only the spears and the red rag stand out)
-    const c = sm((f - X_COVER) / (X_END - 14 - X_COVER));
+    const c = 0.5 * sm((f - X_COVER) / (X_END - 14 - X_COVER)) + 0.5 * cl01((f - X_COVER) / (X_END - 14 - X_COVER));
     const pitL = f < X1 ? 0 : 1 - sm((f - 96) / 30);
     const crater = pit(X1T[0], X1T[1], 44, 20, 15, pitL);
     const dune = (x: number, y: number): number => {
       const a = (x + 20) / 330, b = y / 220, e = Math.exp(-((a * a + b * b) ** 1.5));
       // (it comes from behind him and up his windward side, and spills over)
       const front = sm((c * 1.5 - (x * 0.4 - y * 0.6 + 260) / 620) * 3.2);
-      return 58 * e * front * (1 + 0.3 * (lump(x / 34, y / 30, 5) - 0.5)) + 6 * e * front * Math.sin((x - y * 0.5) / 15 + 2 * lump(x / 60, y / 60, 9)) * c;
+      return 58 * e * front * (1 + 0.12 * (lump(x / 34, y / 30, 5) - 0.5)) + 4.5 * e * front * Math.sin((x - y * 0.35) / 10 + 2 * lump(x / 60, y / 60, 9)) * c;
     };
     const sink = 54 * c;
     const heaps: { c: V3; r: number }[] = [];

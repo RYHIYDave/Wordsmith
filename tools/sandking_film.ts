@@ -85,27 +85,27 @@ function frame(P: SkPose, side: MoreSide, who: boolean | 'took', ax: number, ay:
 }
 
 type Name = keyof typeof SK_MOVES;
-interface Shot { side: MoreSide; move: Name; from?: number; to?: number; home: Home; hero: number; cam: readonly [number, number]; still?: number }
+interface Shot { side: MoreSide; move: Name; from?: number; to?: number; home: Home; hero: number; heroY?: number; cam: readonly [number, number]; still?: number }
 const A = 'front' as const, B = 'side' as const;
 const FILM: Shot[] = [
   { side: A, move: 'stand', from: 32, to: 95, home: [-148, 0, 0], hero: 300, cam: [500, 400] },
   { side: A, move: 'walkOn', home: [-148, 0, 0], hero: 300, cam: [470, 420] },
   { side: A, move: 'tail', home: [0, 0, 0], hero: 297, cam: [440, 440] },
-  { side: A, move: 'snap', home: [0, 0, 0], hero: 338, cam: [440, 410] },
+  { side: A, move: 'snap', home: [0, 0, 0], hero: 360, cam: [440, 410] },
   { side: A, move: 'thrust', home: [0, 0, 0], hero: 424, cam: [430, 390] },
   { side: A, move: 'sweep', home: [0, 0, 0], hero: 462, cam: [450, 370] },
   { side: A, move: 'hurt', home: [0, 0, 0], hero: 330, cam: [450, 380] },
   { side: A, move: 'burrow', home: [0, 0, 0], hero: 420, cam: [430, 390] },
   { side: A, move: 'travel', home: [90, 0, 0], hero: 420, cam: [400, 390] },
-  { side: A, move: 'comeup', home: [90, 0, 0], hero: 400, cam: [400, 440] },
-  { side: A, move: 'death', home: [90, 0, 0], hero: 450, cam: [400, 380], still: 24 },
+  { side: A, move: 'comeup', home: [90, 0, 0], hero: 370, cam: [400, 462] },
+  { side: A, move: 'death', home: [90, 0, 0], hero: 520, heroY: 60, cam: [400, 372], still: 10 },
   { side: B, move: 'walkOn', home: [-148, 0, 0], hero: 300, cam: [430, 450] },
   { side: B, move: 'tail', home: [0, 0, 0], hero: 297, cam: [430, 455] },
-  { side: B, move: 'snap', home: [0, 0, 0], hero: 338, cam: [430, 430] },
+  { side: B, move: 'snap', home: [0, 0, 0], hero: 360, cam: [430, 430] },
   { side: B, move: 'thrust', home: [0, 0, 0], hero: 424, cam: [430, 420] },
   { side: B, move: 'sweep', home: [0, 0, 0], hero: 462, cam: [560, 350] },
   { side: B, move: 'burrow', home: [0, 0, 0], hero: 440, cam: [470, 400] },
-  { side: B, move: 'comeup', home: [90, 0, 0], hero: 460, cam: [430, 475], still: 8 },
+  { side: B, move: 'comeup', home: [90, 0, 0], hero: 460, cam: [430, 512], still: 8 },
 ];
 interface Tick { shot: number; f: number; hold: number; since: number }
 const ticks: Tick[] = [];
@@ -130,7 +130,7 @@ function shotFrame(t: Tick, n: number): Buffer {
   const w = clamp((into - 2) / 16);
   let x = was + (s.hero - was) * w, z = 0;
   if (struck && t.since >= 0) { x = s.hero + back(s, t.since); z = 26 * Math.sin(Math.PI * clamp((t.since - (HELD[s.move] ?? 0)) / 8)); }
-  const man: Man = { x, y: 0, z, walk: w > 0 && w < 1 && Math.abs(s.hero - was) > 6, clock: n / 30, white: struck && t.since === 0 && t.hold < 2, show: true };
+  const man: Man = { x, y: (prev === s ? 0 : prev.heroY ?? 0) * (1 - w) + (s.heroY ?? 0) * w, z, walk: w > 0 && w < 1 && Math.abs(s.hero - was) > 6, clock: n / 30, white: struck && t.since === 0 && t.hold < 2, show: true };
   const kick = t.since < 0 || (s.move === 'comeup' ? t.since > 9 : t.since > 9) || !(struck || s.move === 'comeup') ? 0 : (t.hold ? 7 : 7 * (1 - t.since / 10));
   return frame(setDown(m.pose(t.f), s.home), s.side, m.who ? m.who(t.f) : true, ax, ay, man, kick, n);
 }
@@ -150,7 +150,7 @@ if (what === 'film') {
     const f = Number(q), since = m.hit !== undefined && f >= m.hit ? f - m.hit : -1;
     let P = setDown(m.pose(f), s.home);
     if (bare === '1') P = { ...P, spray: [], curtain: [], pour: 0 };
-    const x = s.hero + (since < 0 || move === 'comeup' ? 0 : 74 * (1 - (1 - clamp(since / 9)) ** 2));
-    writeFileSync(`${dir}/${move}-${side}-${f}.rgb`, frame(P, s.side, m.who ? m.who(f) : true, s.cam[0], s.cam[1], { x, y: 0, z: since < 0 || move === 'comeup' ? 0 : 26 * Math.sin(Math.PI * clamp((since - (HELD[move] ?? 0)) / 8)), walk: false, clock: 0, white: since === 0 && bare !== '1' && move !== 'comeup', show: true }, 0, 0));
+    const x = s.hero + (since < 0 || move === 'comeup' ? 0 : 74 * (1 - (1 - clamp((since - (HELD[move] ?? 0)) / 9)) ** 2));
+    writeFileSync(`${dir}/${move}-${side}-${f}.rgb`, frame(P, s.side, m.who ? m.who(f) : true, s.cam[0], s.cam[1], { x, y: s.heroY ?? 0, z: since < 0 || move === 'comeup' ? 0 : 26 * Math.sin(Math.PI * clamp((since - (HELD[move] ?? 0)) / 8)), walk: false, clock: 0, white: since === 0 && bare !== '1' && move !== 'comeup', show: true }, 0, 0));
   }
 }
