@@ -144,7 +144,8 @@ func _rules() -> void:
 	var walled := 0
 	for m in _up():
 		n[m.kind] = int(n.get(m.kind, 0)) + 1
-		if not M.map.fits(m.world.x, m.world.y, 0.3):
+		# (the djinn, asleep in his lamp: he alone may)
+		if m.kind != "djinn" and not M.map.fits(m.world.x, m.world.y, 0.3):
 			walled += 1
 			print("FOLK   in a wall: %s of pack %d at %s" % [m.kind, m.pack_id, m.world])
 	var all := _up().size()

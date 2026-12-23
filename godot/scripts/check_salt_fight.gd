@@ -74,6 +74,8 @@ func _fight(cls: String, player: String, secs: float) -> void:
 	h._place()
 	M.loot.derive()
 	h.unhurt = false
+	# (from the desert's door the whole way is asked after, to his end and home: a fall there only knocks the wind out of the hero)
+	h.practice = M._arg("only") == "desert"
 	h.life = h.max_life
 	h.barrier = h.max_barrier
 	M.loot.potions = M.loot.POTIONS
