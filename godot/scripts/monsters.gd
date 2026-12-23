@@ -1373,7 +1373,12 @@ func call_up_as(d: Dictionary, at: Vector2, pack: int, face: Vector2) -> Monster
 func remake(rec: Dictionary) -> Monster:
 	var mon := Monster.new()
 	mon.mgr = self
+	# (`own`: his numbers are his own, laid without the floor's strength the first time, desert.gd begun: so again)
+	var strong := strength
+	if rec.get("own", false):
+		strength = {}
 	mon.setup((rec["m"] as Dictionary).duplicate(true), rec["def"], _figures[rec["figure"]])
+	strength = strong
 	if str(rec["drawn"]) != str(rec["figure"]) and str(rec["drawn"]) == Unfinished.REDRAWN:
 		mon.speed *= float(Unfinished.GAIT_2["pace"]) / float(Unfinished.GAIT["pace"])
 	stands.add_child(mon)

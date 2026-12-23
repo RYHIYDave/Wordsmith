@@ -134,7 +134,7 @@ static func lay(main, at: Vector2, face := Vector2(1, 0)):
 		if is_instance_valid(o) and o.boss:
 			ms.take_off(o)
 	ms._figures["sandking"] = _art
-	ms.boss_recs = [{"m": d.duplicate(true), "def": DEF, "figure": "sandking", "drawn": "sandking"}]
+	ms.boss_recs = [{"m": d.duplicate(true), "def": DEF, "figure": "sandking", "drawn": "sandking", "own": true}]
 	ms.stands.add_child(m)
 	ms.list.append(m)
 	# (HIS ENTRANCE, its own switch on: the old battlefield laid over him: boss_cines/sandking.gd)

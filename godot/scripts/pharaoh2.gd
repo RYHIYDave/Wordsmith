@@ -1288,18 +1288,13 @@ func begun_in(mgr) -> void:
 	# (written down as the floor's own bosses are, to be laid again if the hero falls: main.gd _retry_wake)
 	mgr.boss_recs = [{"m": {"id": m.id, "kind": "pharaoh2", "name": "The Pharaoh", "figure": "skeleton", "x": m.world.x, "y": m.world.y, "fx": S, "fy": S, "r": 1.15, "life": LIFE, "maxLife": LIFE,
 		"dmgMin": 92.0, "dmgMax": 112.0, "speed": 0.0, "elite": false, "champion": false, "boss": true, "packId": -7, "xp": 1400, "words": [], "half": [], "carries": [], "state": "sleep"},
-		"def": mgr._defs["pharaoh2"], "figure": "skeleton", "drawn": "skeleton"}]
+		"def": mgr._defs["pharaoh2"], "figure": "skeleton", "drawn": "skeleton", "own": true}]
 	take(m)
 
 
 ## He is the one the game's blows know as `m`.
 func take(m) -> void:
 	m.state = "sleep"
-	# (his numbers are his own: the floor's strength is not laid on him, whenever he is laid)
-	m.max_life = float(LIFE)
-	m.life = m.max_life
-	m.dmg_min = 92.0
-	m.dmg_max = 112.0
 	boss = m
 	if Cine.takes(m):
 		load("res://scripts/boss_cines/pharaoh2.gd").stand(self)

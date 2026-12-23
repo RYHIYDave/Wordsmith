@@ -60,7 +60,7 @@ static func lay(main_, at: Vector2) -> Node:
 		"words": [], "half": [], "carries": [], "a1": {}}
 	# (his picture is his own, djinn.gd: the monster is only what the game's blows know him by; it needs any figure of the floor's)
 	var fig: String = ms._figures.keys()[0]
-	ms.boss_recs.append({"m": d, "def": DEF, "figure": fig, "drawn": fig})
+	ms.boss_recs.append({"m": d, "def": DEF, "figure": fig, "drawn": fig, "own": true})
 	P.m = ms.remake(ms.boss_recs[-1])
 	P._mine()
 	main_._place.add_child(P)

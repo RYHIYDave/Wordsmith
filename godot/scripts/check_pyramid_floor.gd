@@ -3,6 +3,7 @@
 ##   stills  (or none given) pictures along the way
 ##   rules   everything reached; nobody in a wall; the mirrors, the beam, the door both ways; the traps; the packs in the walls
 ##   play    `--trial=13`: a hero as the level select makes him walks and fights it to the throne: how long, how many awake at once
+##           `--cls=mage|ranger` keeps off them and strikes from afar; `--careful=1`: every mark stepped off, not every other
 ##   (WS_LAYING=pyramid_floor, pyramid_floor_n1, pyramid_floor_n2: which of its three layings)
 ##   mirrors half a minute of the mirrors catching, one after the other, to the door (with --write-movie)
 ##           `--curious=1`: he strikes a lit mirror he comes by until it has caught
@@ -575,6 +576,7 @@ func _long() -> float:
 ## A step of him walking to `p`, round what stands before him; at what is near, his blade. `fight`: how far off he goes for one.
 var _stuck := 0.0
 var _last := Vector2.ZERO
+var _back := 0.0
 func _go(p: Vector2, dt: float, fight: float, stand := true) -> void:
 	var target = null
 	var best := fight
@@ -585,7 +587,23 @@ func _go(p: Vector2, dt: float, fight: float, stand := true) -> void:
 		if d < best and M._monsters.sees(m.world, h.world):
 			best = d
 			target = m
-	var close: bool = target != null and best < 1.7 + float(target.r)
+	# (who strikes from afar keeps off them: stands and strikes, and goes back a few steps when one is on him)
+	if h.cls in ["mage", "ranger"]:
+		_back = maxf(0.0, _back - dt)
+		if target != null and best < 2.0 and _back <= 0.0:
+			_back = 0.6
+		if target != null and _back > 0.0:
+			h.auto_attack = false
+			h.auto_whirl = false
+			var off: Vector2 = (h.world - target.world).normalized() if best > 0.05 else Vector2(1, 0)
+			for a in [0.0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8]:
+				var v := off.rotated(a)
+				if M.map.fits(h.world.x + v.x * 1.2, h.world.y + v.y * 1.2, 0.3):
+					off = v
+					break
+			_push(off)
+			return
+	var close: bool = target != null and best < (6.5 if h.cls in ["mage", "ranger"] else 1.7 + float(target.r))
 	h.auto_attack = close
 	h.auto_whirl = close
 	var go: Vector2 = p - h.world
@@ -693,7 +711,7 @@ func _play() -> void:
 			_go(glass["at"], dt, 3.0)
 		else:
 			# (a careless hand: of what is marked on the floor he steps off every other one)
-			var off := _off_marks(0.5)
+			var off := _off_marks(1.0 if M._arg("careful") == "1" else 0.5)
 			if off != Vector2.ZERO:
 				_push(off)
 			else:

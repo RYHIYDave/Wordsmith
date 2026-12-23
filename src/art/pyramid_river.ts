@@ -150,35 +150,23 @@ export function river(G: Ground): River {
       .map((l) => ({ l, side: l.along === 'x' ? (l.x + l.w / 2 < r.x + r.w / 2 ? 'left' : 'right') : l.y + l.h / 2 < r.y + r.h / 2 ? 'top' : 'foot' }));
     return { r, big, ring, path, cuts };
   });
-  const tree = (u: number, v: number, high: number, wide: number, n: number): Laid | null => {
-    const palm = n % 3 === 1, top = high - wide * 0.52;
-    if (palm) {
-      const r = Math.hypot(u, v - top), w = Math.atan2(u, v - top);
-      const reach = wide * 0.6 * (1 - 0.1 * Math.abs(w));
-      if (r < reach && Math.abs(w) < 2.5 && r > 0.1) { const q = ((w * 2.55 + 40.5) % 1); if (Math.abs(q - 0.5) < 0.38 - 0.16 * (r / reach)) return Math.abs(q - 0.5) < 0.07 ? [RIVER.leaf, 0.4] : [RIVER.reed, 0.1]; }
-      if (r < 0.34 && v < top && Math.abs(u) > 0.07) return [PAINT.ochre, 0.4];
-      if (Math.abs(u) < 0.085 && v > 0.05 && v < top) return [RIVER.bark, Math.floor(v * 7) % 2 ? 0.2 : -0.5];
-      return null;
-    }
-    const e = Math.hypot(u / (wide * 0.47), (v - top) / (wide * 0.54));
-    if (e < 1) {
-      if (e > 0.91) return [PAINT.line, -0.4];
-      const i = Math.floor(u / 0.34 + 50), j = Math.floor(v / 0.34), c = Math.hypot(u / 0.34 + 50 - i - 0.5, v / 0.34 - j - 0.5);
-      if ((i + j) % 2 === 0 && c < 0.27) return [n % 3 === 0 ? PAINT.ochre : PAINT.gold, 0.4];
-      return [e < 0.62 ? RIVER.leaf : RIVER.reed, 0];
-    }
-    if (Math.abs(u) < 0.075 && v > 0.05 && v < top) return [RIVER.bark, 0];
-    if (v < 0.24 && Math.abs(Math.abs(u) - 0.1) < 0.05) return [RIVER.bark, -0.3];
+  const palm = (u: number, v: number, high: number, wide: number): Laid | null => {
+    const top = high - wide * 0.52;
+    const r = Math.hypot(u, v - top), w = Math.atan2(u, v - top);
+    const reach = wide * 0.6 * (1 - 0.1 * Math.abs(w));
+    if (r < reach && Math.abs(w) < 2.5 && r > 0.1) { const q = ((w * 2.55 + 40.5) % 1); if (Math.abs(q - 0.5) < 0.38 - 0.16 * (r / reach)) return Math.abs(q - 0.5) < 0.07 ? [RIVER.leaf, 0.4] : [RIVER.reed, 0.1]; }
+    if (r < 0.34 && v < top && Math.abs(u) > 0.07) return [PAINT.ochre, 0.4];
+    if (Math.abs(u) < 0.085 && v > 0.05 && v < top) return [RIVER.bark, Math.floor(v * 7) % 2 ? 0.2 : -0.5];
     return null;
   };
-  /** IN GOLD the garden is of lotus, as tall as the trees: an open flower on its stalk between two buds; a leaf with its notch and its ribs. */
-  const lotus = (u: number, v: number, high: number, wide: number, n: number): Laid | null => {
+  /** LOTUS, as tall as the palms: an open flower on its stalk between two buds; a leaf with its notch and its ribs. */
+  const lotus = (u: number, v: number, high: number, wide: number, n: number, rich: boolean): Laid | null => {
     if (n % 3 === 0) {
       const R = wide * 0.46, c = high - R - 0.06, r = Math.hypot(u, v - c), w = Math.abs(Math.atan2(u, v - c));
       // (the notch goes in to the middle, where the stalk is; its ribs run out from there)
       if (r < R && w > 0.34 * (1 - (r / R) * 0.25)) {
-        if (r > R - 0.07) return [RIVER.gilt, 1.4];
-        if (r < 0.12) return [RIVER.gilt, 1.2];
+        if (r > R - 0.07) return rich ? [RIVER.gilt, 1.4] : [RIVER.reed, -0.8];
+        if (r < 0.12) return rich ? [RIVER.gilt, 1.2] : [RIVER.reed, -0.8];
         return Math.abs((((w - 0.34) * 2.5) % 1) - 0.5) < 0.05 / Math.max(0.12, r) ? [RIVER.reed, -0.4] : [RIVER.leaf, 0.6];
       }
       return Math.abs(u) < 0.05 && v < c - R && v > 0.03 ? [RIVER.leaf, 0.4] : null;
@@ -189,12 +177,12 @@ export function river(G: Ground): River {
       const s = Math.cos(w - a) * r / (long * l), o = Math.abs(Math.sin(w - a) * r);
       if (Math.abs(w - a) > 1.2 || s < 0 || s > 1) continue;
       const half = 0.2 * wide * 0.62 * Math.sin(Math.PI * Math.min(1, s * 0.86 + 0.14));
-      if (o < half) return o > half - 0.045 ? [PAINT.line, -0.6] : k === 2 ? [RIVER.leaf, 0.7] : k === 1 ? [PAINT.gold, 1.5] : [PAINT.white, 0.9];
+      if (o < half) return o > half - 0.045 ? [PAINT.line, -0.6] : k === 2 ? [RIVER.leaf, 0.7] : k === 1 ? (rich ? [PAINT.gold, 1.5] : [PAINT.lapis, 0.9]) : [PAINT.white, 0.9];
     }
     if (v < c && v > 0.03 && Math.abs(u) < 0.06) return [RIVER.leaf, 0.5];
     for (const s of [1, -1]) {
       const x = s * u - wide * 0.36, b = high * 0.3;
-      if (Math.abs(x) < 0.1 * Math.sin(Math.PI * Math.max(0, Math.min(1, (v - b) / 0.42))) ) return v > b + 0.17 ? [PAINT.gold, 1.5] : [RIVER.leaf, 0.6];
+      if (Math.abs(x) < 0.1 * Math.sin(Math.PI * Math.max(0, Math.min(1, (v - b) / 0.42))) ) return v > b + 0.17 ? (rich ? [PAINT.gold, 1.5] : [PAINT.lapis, 0.9]) : [RIVER.leaf, 0.6];
       if (v > 0.03 && v < b + 0.03 && Math.abs(s * u - wide * 0.36 * Math.sqrt(v / b)) < 0.05) return [RIVER.leaf, 0.4];
     }
     return null;
@@ -225,13 +213,15 @@ export function river(G: Ground): River {
     const cx = Math.min(l, R), cy = Math.min(t, B);
     if (cx < ring - 0.1 && cy < ring - 0.1) {
       const a = foot - cx, b = foot - cy;
-      const q = tree((a - b) * Math.SQRT1_2, (a + b) * Math.SQRT1_2 - 0.1, high * 1.22, wide * 1.12, 1);
+      const q = palm((a - b) * Math.SQRT1_2, (a + b) * Math.SQRT1_2 - 0.1, high * 1.22, wide * 1.12);
       return { d: q ? gild(q, rich) : ground, water: false };
     }
     const flat = cy < cx, u = flat ? x - r.x - ring : y - r.y - ring, long = (flat ? r.w : r.h) - 2 * ring;
     const many = Math.max(1, Math.round(long / (wide * 1.08))), step = long / many, i = Math.max(0, Math.min(many - 1, Math.floor(u / step)));
     const at: [number, number, number, number, number] = [u - (i + 0.5) * step, foot - (flat ? cy : cx), high, Math.min(wide, step * 0.98), i + (flat ? 0 : 1)];
-    return { d: (rich ? lotus(...at) : tree(...at)) ?? ground, water: false };
+    // (in the painted halls two leaves, a palm, a flower; a leaf is notched to its middle: no dots on it)
+    const k = at[4] % 4;
+    return { d: (rich ? lotus(...at, true) : k === 1 ? palm(at[0], at[1], at[2], at[3]) : lotus(at[0], at[1], at[2], at[3], k === 3 ? 1 : 0, false)) ?? ground, water: false };
   };
   // THE CROCODILE's stretch: the longest painted passage that has no trap in its floor
   const long = [...lanes].filter((l) => l.skin === 'paint' && !G.traps.some(([x, y]) => has(l, x, y))).sort((a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h))[0];

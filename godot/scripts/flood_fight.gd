@@ -70,7 +70,7 @@ static func lay(mgr) -> void:
 	m.h2._begin(m)
 	# (written down as the floor's own bosses are, to be laid again if he falls: main.gd _retry_wake, canyon.gd again)
 	d.merge({"id": m.id, "x": m.world.x, "y": m.world.y, "packId": -22, "state": "sleep"}, true)
-	mgr.boss_recs = [{"m": d, "def": mgr._defs["flood"], "figure": d["figure"], "drawn": d["figure"]}]
+	mgr.boss_recs = [{"m": d, "def": mgr._defs["flood"], "figure": d["figure"], "drawn": d["figure"], "own": true}]
 
 
 func gait() -> Dictionary:

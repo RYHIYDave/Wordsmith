@@ -59,6 +59,9 @@ func run(main, _hero, d: String) -> void:
 	if M._arg("which") == "quests":
 		await _quests()
 		return
+	if M._arg("which") == "whole":
+		await _whole()
+		return
 	if M._arg("which") == "off":
 		await _off()
 		return
@@ -181,4 +184,74 @@ func _quests() -> void:
 				if M.bells != null and M.bells.on():
 					got.append("bells")
 			_is(got.is_empty() and M.dir_of(where).get_file() == w, "%s: %s" % [w, "no other floor's quest" if got.is_empty() else got])
+	print("DESERT DONE%s" % ("" if bad == 0 else ": %d WRONG" % bad))
+
+
+## EACH BOSS WHOLE AFTER A FALL, twice running (`--which=whole --floors=21,22`): the hero comes in, the fight is noted, the boss is brought low, he
+## falls, presses the button: one boss, at his place, waiting, his life and his blows what they were as his floor was laid.
+func _whole() -> void:
+	var F: String = M._arg("floors")
+	var h = M.hero
+	for n in (Array(F.split(",")).map(func(f): return int(f)) if F != "" else range(Desert.FIRST_FLOOR, Desert.FIRST_FLOOR + 5)):
+		var where := Desert.place_at(n)
+		var kind: String = Desert.PLACES[where]["boss"]
+		M.set_class("warrior", true)
+		load("res://scripts/save.gd").restore_run(M, M.trial_run("warrior", n))
+		M.loot.derive()
+		M.hero_mode = "normal"
+		M.in_endless = false
+		h.stays_down = true
+		h.unhurt = true
+		await M.go_to(where, "down")
+		await M._wait(2.0)
+		for m in M._monsters.list.duplicate():
+			if is_instance_valid(m) and not m.boss:
+				M._monsters.take_off(m)
+		if where == "pyramid_floor":
+			M.desert.open_door("the check")
+			await M._wait(2.0)
+		var his := func() -> Array: return M._monsters.list.filter(func(m): return is_instance_valid(m) and m.kind == kind and m.boss and not m.is_queued_for_deletion())
+		if his.call().size() != 1:
+			_is(false, "%s: %d of him as his floor is laid" % [kind, his.call().size()])
+			continue
+		var b = his.call()[0]
+		var first := [b.max_life, snappedf(b.dmg_min, 0.1), snappedf(b.dmg_max, 0.1), b.world]
+		for time in 2:
+			b = his.call()[0]
+			h.world = M._free_near(b.world + Vector2(6.5, 6.5))
+			h.home = h.world
+			var t := 0.0
+			while t < 45.0 and (M.retry.is_empty() or t < 3.0):
+				await M.get_tree().process_frame
+				t += M.get_process_delta_time()
+				if is_instance_valid(b) and M.retry.is_empty() and h.world.distance_to(b.world) > 3.5 and h._act == "":
+					var to: Vector2 = (b.world - h.world).normalized() * 3.0 * M.get_process_delta_time()
+					if M._monsters.clear(h.world.x + to.x, h.world.y + to.y, 0.3):
+						h.world += to
+			_is(not M.retry.is_empty(), "%s, time %d: the fight begun and noted (%.0f s)" % [kind, time + 1, t])
+			await M._wait(6.0)
+			if his.call().is_empty():
+				_is(false, "%s is gone" % kind)
+				break
+			b = his.call()[0]
+			b.life = b.max_life * 0.3
+			await M._wait(0.5)
+			h.unhurt = false
+			h._invuln = 0.0
+			h.life = 0.0
+			h._fall()
+			await _until(func(): return M._mini.open == "death", 8.0)
+			_is(M._mini.open == "death" and M.fall_retry, "%s, time %d: he falls, and may fight again" % [kind, time + 1])
+			M._mini._press("death")
+			await M._wait(1.0)
+			h.unhurt = true
+			var L: Array = his.call()
+			var ok: bool = L.size() == 1
+			if ok:
+				var m = L[0]
+				ok = m.life == m.max_life and m.max_life == first[0] and snappedf(m.dmg_min, 0.1) == first[1] and snappedf(m.dmg_max, 0.1) == first[2] and m.world.distance_to(first[3]) < 0.1 and m.state == "sleep"
+				print("DESERT   %s: life %d of %d (laid %d), blows %.1f to %.1f (laid %.1f to %.1f), %.1f from his place, %s" % [kind, m.life, m.max_life, first[0], m.dmg_min, m.dmg_max, first[1], first[2], m.world.distance_to(first[3]), m.state])
+			_is(ok, "%s, time %d: he stands there whole, one of him (%d)" % [kind, time + 1, L.size()])
+			if L.size() != 1:
+				break
 	print("DESERT DONE%s" % ("" if bad == 0 else ": %d WRONG" % bad))
