@@ -5761,6 +5761,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE BRUTE REDRAWN, behind act1/brute2.gd BRUTE_REDRAW: check_brute2.gd)
+	# (THE WAY STAYS OPEN: every floor, laying and kept state, to the boss and out again: --only=waysopen, check_ways_open.gd)
+	if _arg("only") == "waysopen":
+		await load("res://scripts/check_ways_open.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (FLOOR 12 PAINTED ANEW, its pictures, its walk and its film: check_undercity.gd)
 	if _arg("only") == "undercity":
 		await load("res://scripts/check_undercity.gd").new().run(self, hero, dir)

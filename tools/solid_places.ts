@@ -49,6 +49,10 @@ export const PLACES: Record<string, Place> = {
   // (floor 12, the Undercity: one laying; what stands on it by name, tools/floor12_things.ts)
   undercity: {
     out: 'godot/assets/undercity_anew', layings: ['floor12'], deep: CISTERN_DEEP, mist: UNDER.MIST,
-    lay: (name) => UNDER.layUndercity(read(`godot/assets/${name}/layout.json`) as Layout, read(`tools/floor12_things/${name}.json`)),
+    lay: (name) => {
+      const laid = UNDER.layUndercity(read(`godot/assets/${name}/layout.json`) as Layout, read(`tools/floor12_things/${name}.json`));
+      if (process.env.WS_TELL) console.log(...UNDER.told);
+      return laid;
+    },
   },
 };

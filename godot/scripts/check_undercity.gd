@@ -36,6 +36,8 @@ func run(M, hero, dir: String) -> void:
 			await _moving()
 		"film":
 			await _story()
+		"cost":
+			await _cost(tag)
 		_:
 			await _views(tag)
 	if M.prison_anew != null:
@@ -111,14 +113,14 @@ func _away(far: float) -> void:
 				m._place()
 
 
+## (off the floor for good: two hundred of them heaped on one spot, each with a name to find room for, stop the game: monster.gd _names_layout)
 func _clear(at: Vector2, far: float) -> void:
-	var n := 0
-	for m in _m._monsters.list:
+	var L: Array = _m._monsters.list
+	for i in range(L.size() - 1, -1, -1):
+		var m = L[i]
 		if is_instance_valid(m) and not m.boss and m.world.distance_to(at) < far:
-			m.world = Vector2(37.5 + n % 9, 85.5 + (n / 9) % 5)
-			m.state = "sleep"
-			m._place()
-			n += 1
+			L.remove_at(i)
+			m.queue_free()
 
 
 ## Sixteen screens: each room, and the tunnels between them.
@@ -189,3 +191,78 @@ func _moving() -> void:
 		await _shot("moving_%s_b" % q[0])
 		P.set_process(true)
 		_m.get_tree().paused = false
+
+
+# --- what it costs ---
+
+## (`--part=cost`: a quiet hall and a cistern, nobody else on the floor: the whole frame of script here, the middle one of ninety, and of it this place's own)
+func _cost(tag: String) -> void:
+	_clear(_h.world, 999.0)
+	for v in ["hall", "river"]:
+		_h.world = PLACES12[v]
+		_h._place()
+		await _m._wait(1.0)
+		var ms: Array = []
+		for i in 90:
+			await _m.get_tree().process_frame
+			ms.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+		ms.sort()
+		var own := ""
+		if _m.prison_anew != null:
+			var t := Time.get_ticks_usec()
+			for i in 50:
+				_m.prison_anew._process(0.0)
+			own = "; its _process %.2f ms, what stirs %.2f ms" % [(Time.get_ticks_usec() - t) / 50000.0, _m.prison_anew.drew / 1000.0]
+		print("UNDERCITY COST %s %s: %.1f ms a frame%s" % [v, tag, ms[45], own])
+
+
+# --- the film ---
+## (`--part=film --bossintros=1 --ratkingintro=1`: tools/undercity_film.sh cuts it: he comes in, goes by the first jars and is met at the first cistern; past
+## the wall that whispers; fights under the river of rats; goes into the King's hall; his entrance and his first blows.)
+
+func _story() -> void:
+	_h.unhurt = false
+	_h.max_life = 1400.0
+	_h.life = 1400.0
+	if _m._arg("from") == "hall":
+		await _his_hall()
+		return
+	_clear(_h.world, 40.0)
+	await _for(6.0)
+	_quiet()
+	_mark("in")
+	await _for(0.8)
+	await _walk_to(Vector2(17.5, 60.5), false, 3.0)
+	_pack(Vector2(34.5, 59.5), [["rat", 0, 0], ["rat", 0.6, 1.4], ["rat", -0.6, -1.4], ["rat", 1.4, 0.4], ["dredger", 1.2, -2.6], ["rat", 0.2, 2.4], ["hushed", 2.0, 2.6], ["dredger", 1.8, 3.4]])
+	await _to(_m._free_near(Vector2(34.5, 60.5)), true, 14.0)
+	_mark("whisper")
+	_jump(Vector2(49.0, 60.5))
+	await _walk_to(Vector2(56.5, 60.5), false, 3.4)
+	await _for(1.8)
+	await _walk_to(Vector2(66.5, 62.5), false, 3.0)
+	await _for(1.6)
+	_mark("river")
+	_jump(Vector2(131.0, 55.6))
+	_pack(Vector2(140.5, 53.6), [["rat", 0, 0], ["rat", 1.2, 1.0], ["rat", 1.0, -1.0], ["dredger", 2.6, 0.2], ["scribe", 5.5, 0.6], ["rat", 2.0, 1.2], ["rat", 3.0, -1.4], ["dredger", 4.0, 1.0]])
+	await _to(_m._free_near(Vector2(141.5, 54.0)), true, 13.0)
+	await _his_hall()
+
+
+func _his_hall() -> void:
+	_mark("hall")
+	_jump(Vector2(133.5, 86.5))
+	var boss = _his()
+	_h.unhurt = true
+	await _walk_to(Vector2(121.5, 86.5), false, 5.0)
+	var w := 0.0
+	while (boss.waits or _m.get_viewport().get_camera_2d().zoom != Vector2.ONE) and w < 16.0:
+		if boss.cine == null and w < 4.0:
+			_go(_screen(boss.world - _h.world))
+		else:
+			_go(Vector2.ZERO)
+		w += await _frame()
+	_go(Vector2.ZERO)
+	# (nothing fells him here: a film of the hall, not of how the fight goes)
+	_h.unhurt = true
+	await _to(_m._free_near(boss.world), true, 13.0)
+	_mark("end")

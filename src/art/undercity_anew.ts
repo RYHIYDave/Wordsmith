@@ -233,9 +233,12 @@ const TROUGH = 2.22;
 function row(face: 'x' | 'y', p: number, u0: number, u1: number, k: number, z = 0.75, out = 0.42, r = 6.6, fall = 4.2): void {
   A.vein(face === 'y' ? { ax: u0, ay: p + out, bx: u1, by: p + out, wa: 0, wb: 0, r, k, z, fall } : { ax: p + out, ay: u0, bx: p + out, by: u1, wa: 0, wb: 0, r, k, z, fall });
 }
+let side: { x: number; y: number; w: number; h: number }[] = [];
+const offWay = (x: number, y: number): boolean => side.some((r) => x > r.x - 1 && x < r.x + r.w + 1 && y > r.y - 1 && y < r.y + r.h + 1);
 function keptAt(x: number, y: number, s: number): Kept {
   if (whisper.some((q) => x > q[0] - 1.2 && x < q[2] + 1.2 && y > q[1] - 1.2 && y < q[3] + 1.2)) return 'whisper';
-  const k = along(x, y), r = h2(s, fl(x) + fl(y) * 31, 61);
+  // (off the way to the King they have hardly been)
+  const k = offWay(x, y) ? 0 : along(x, y), r = h2(s, fl(x) + fl(y) * 31, 61);
   return r < 0.08 + 0.24 * k ? 'smashed' : r < 0.28 + 0.5 * k ? 'half' : 'full';
 }
 function bays(face: 'x' | 'y', p: number, a: number, b: number): void {
@@ -266,6 +269,8 @@ function bays(face: 'x' | 'y', p: number, a: number, b: number): void {
     const c = a + (i + 0.5) * wide, half = wide / 2 - 0.42, [cx, cy] = at(c, 0.1), hung = busy.some(([x, y, r]) => ab(x - cx) < half + r && ab(y - cy) < 0.6 || (face === 'x' && ab(y - cy) < half + r && ab(x - cx) < 0.6));
     if (hung || half < 0.6) { flush(); continue; }
     const cols = mx(1, fl((half * 2) / CW)), u0 = c - (cols * CW) / 2, s = Math.round(c * 7 + p * 13), kept = keptAt(cx, cy, s), rows = high(c) > 3 ? 2 : 2;
+    // (a bay the rats have made their own: in place of the jars the pipe they come out of, two of the bays that have one never near each other)
+    if (!wet && (kept === 'smashed' || h2(s, 7, 67) < 0.12 && kept !== 'whisper') && !mouths.some((m) => Math.hypot(m[0] - cx, m[1] - cy) < 13)) { mouth(face, p, c); flush(); continue; }
     const share = holes(face, p, u0, wet ? 0.12 : 0.3, cols, rows, kept, s, (u, z) => z < 1.2 || ab(u - c) < half - 0.1);
     // (the arch over them: a ring of brick on edge, standing out a little)
     put((u, w, z) => { const g = u - c, r = z > 1.0 ? Math.hypot(g / (half + 0.1), (z - 1.0) / 0.98) : ab(g) / (half + 0.1); return mx(ab(r - 1.04) * half - 0.1, ab(w) - 0.09, -z + 0.24, z - 2.12); }, PAVE, c - half - 0.4, -0.1, 0.24, c + half + 0.4, 0.1, 2.12);
@@ -513,6 +518,8 @@ function outfallWall(p: number, c: number): void {
 }
 
 // --- the laying ---
+/** What the last laying had to say of itself: the tiles that are shut and had no name, the river's stretches, how many lights (WS_TELL=1: solid_places.ts). */
+export let told: unknown[] = [];
 export type Dressed = { things: Named[]; water: string; zones: string };
 export type Laid = { movers: Mover[]; more: Record<string, unknown> };
 /** The rock between the ways is not there: only a wall about each; the great pillars that stand in the water are pillars; and behind his hall's far
@@ -554,6 +561,7 @@ export function layUndercity(L0: Layout, D: Dressed): Laid {
   far0 = dist[fl(boss.y) * LW + fl(boss.x)];
   A.begin(L, SKIN, 2, () => 2);
   busy = things.filter((t) => onWall.includes(t[0])).map((t) => [t[1], t[2], t[0].includes('door') ? 0.9 : t[0].includes('banner') ? 0.6 : 0.55]);
+  side = L0.rooms.filter((r) => r.path < 0);
   // THE WHISPERING WALL: the second tunnel's far side
   whisper = [[50, 55, 63, 55]];
   // THE RIVER OF RATS: along the far walls of the way to him, wherever one stands tall and long enough; it gets deeper all the way
@@ -577,10 +585,20 @@ export function layUndercity(L0: Layout, D: Dressed): Laid {
     for (let a = u + 0.6; a < e - 1; a += 5.2) {
       const b = mn(e - 0.6, a + 3.2 + 1.2 * h2(l, fl(a), 90)), [x, y] = X ? [(a + b) / 2, l - 0.5] : [l - 0.5, (a + b) / 2];
       if (b - a < 0.8 || h2(l, fl(a), 91) < 0.08 || (x > 50 && x < 63 && y > 54 && y < 63)) continue;
-      const k = inHall(x, y) ? 0.8 : 0.85;
+      const k = inHall(x, y) ? 0.85 : offWay(x, y) ? 1.15 : 0.9;
       A.vein(X ? { ax: a, ay: l - 0.3, bx: b, by: l - 0.3, wa: 0, wb: 0, r: inHall(x, y) ? 6 : 5.2, k, z: 0.7, fall: inHall(x, y) ? 3.4 : 3.2 } : { ax: l - 0.3, ay: a, bx: l - 0.3, by: b, wa: 0, wb: 0, r: inHall(x, y) ? 6 : 5.2, k, z: 0.7, fall: inHall(x, y) ? 3.4 : 3.2 });
     }
     u = e;
+  }
+  // and on the near walls' heads some stand that somebody carried up out of the rats' reach: three to five together, a small light over the coping
+  for (let j = 1; j < LH - 1; j++) for (let i = 1; i < LW - 1; i++) {
+    if (A.kindAt(i, j) !== 2 || A.isTall(i, j) || !(A.isFloor(i - 1, j) || A.isFloor(i, j - 1)) || (i + j * 3) % 5 || h2(i, j, 96) > 0.62) continue;
+    const X = i + 0.5, Y = j + 0.5, n = 3 + fl(h2(i, j, 97) * 3), at: number[][] = [];
+    for (let q = 0; q < n; q++) at.push([(h2(i, j, 98 + q) - 0.5) * 0.62, (h2(j, i, 98 + q) - 0.5) * 0.62, 0.42 + 0.2 * h2(i + q, j, 99), h2(i, j + q, 100) < 0.85 ? 1 : 0]);
+    const near = (a: number, b: number, z: number): [number, number] => { let d = 9, k = 0; for (let q = 0; q < n; q++) { const e = jarAt(a - at[q][0], b - at[q][1], z, 0.12, at[q][2]); if (e < d) (d = e), (k = q); } return [d, k]; };
+    A.add({ f: (x, y, z) => near(x - X, y - Y, z - 2)[0], m: (x, y, z) => { const [, k] = near(x - X, y - Y, z - 2), q = at[k]; return jarStuff(((x - X - q[0]) - (y - Y - q[1])) * 0.8, z - 2, 0.12, q[2], q[3] === 1, 0.9, false); }, stand: true, d: X + Y + 0.45, box: [X - 0.46, Y - 0.46, 1.98, X + 0.46, Y + 0.46, 2.66] });
+    A.vein({ ax: X - 0.15, ay: Y, bx: X + 0.15, by: Y, wa: 0, wb: 0, r: 3.6, k: 0.85, z: 2.5, fall: 1.6 });
+    for (const q of at) if (q[3]) jars.push([X + q[0] + 0.08, Y + q[1] + 0.08, 2.2, 0]);
   }
   for (const [x, y, r] of pillars) pillar(x, y, r, 4.2 + 0.6 * h2(fl(x), fl(y), 92), h2(fl(x), fl(y), 93) < 0.3 + 0.4 * along(x, y) ? 'half' : 'full', 0.95);
   // (a pool that has none on the map has a slighter one, in the water: nobody walks there)
@@ -615,7 +633,7 @@ export function layUndercity(L0: Layout, D: Dressed): Laid {
   for (const t of things) if (t[0] === 'a sluice gate') for (const e of [-0.5, 0.5]) named.add(fl(t[2] + (t[4] >= 2 ? e : 0)) * LW + fl(t[1] + (t[4] >= 2 ? 0 : e)));
   const bare: string[] = [];
   for (let i = 0; i < L0.tiles.length; i++) if (L0.tiles[i] === 1 && !L0.walk[i] && !named.has(i)) { bare.push(`${i % LW},${fl(i / LW)}`); if (!(i % LW === on.x && ab(fl(i / LW) - on.y) < 2)) thing(['rubble of the siege', (i % LW) + 0.5, fl(i / LW) + 0.5, 1, 0]); }
-  if (process.env.WS_TELL) console.log('shut and not named:', bare.join(' '), 'river', JSON.stringify(river), 'veins', A.veinList().length, 'jars', jars.length, 'pillars', JSON.stringify(pillars));
+  told = ['shut and not named:', bare.join(' '), 'river', JSON.stringify(river), 'veins', A.veinList().length, 'jars', jars.length, 'pillars', JSON.stringify(pillars)];
   for (const p of L0.props) movers.push({ kind: 'prop', i: p.i, x: p.x, y: p.y, steps: p.kind === 'chest' ? [chestOf(p.x, p.y, false), chestOf(p.x, p.y, true)] : [vessel(p.x, p.y, false, p.kind === 'barrel'), vessel(p.x, p.y, true, p.kind === 'barrel')] });
   (((L0 as any).hazards ?? []) as Hazard[]).forEach((h, i) => { grid(h); movers.push({ kind: 'trap', i, x: h.x + h.w / 2, y: h.y + h.h / 2, steps: [null, ...[1, 2, 3, 4, 5, 6].map((k) => spikes(h, k))] }); });
   A.seal();

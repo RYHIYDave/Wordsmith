@@ -28,7 +28,7 @@ var _warp := -9.0
 var _boss = null
 var _onward := -1.0
 var _giant := false
-var _streaks := {}
+var _streaks := {}        # the lights that go down the water, by cells of eight tiles
 
 
 static func here(where: String, name: String) -> bool:
@@ -108,6 +108,9 @@ func show_variant(name: String, k: float) -> void:
 		_show("muffled0" if name == "muffled" else name, step if step < 4 else 0)
 	elif name.begins_with("jar"):
 		_show(name, 1 if k > 0.5 else 0)
+		# (told to the look as its own states are: what is taken is taken for whoever asks it)
+		if main != null and main.look != null and k > 0.5:
+			main.look._shown[name] = {"nodes": [], "hg": [], "hs": []}
 	elif name == "onward":
 		_show("onward0", roundi(k * 3.0))
 
@@ -143,6 +146,9 @@ func _sluices() -> void:
 
 # --- the whispering wall ---
 
+## (which of its own tones a thing has with no light on it, for each it has in the light)
+const LEFT := [0, 1, 2, 2, 3, 3, 3, 4, 4]
+
 func _whisper(dt: float) -> void:
 	var near := INF
 	for w in head["more"]["whisper"]:
@@ -157,9 +163,12 @@ func _whisper(dt: float) -> void:
 		var row := int(_rows["whisper"][q])
 		for i in 9:
 			var c := _night.get_pixel(row + i, 0)
-			# (what it lies on is never darker than where no light falls)
-			var own := Color(0, 0, 0) if q == 0 else _night.get_pixel(int(_rows["dark"][0 if q < 3 else 1]) + maxi(0, i - 3), 0)
-			_now.set_pixel(row + i, 0, Color(clampf(c.r * k, own.r, 1.0), clampf(c.g * k * lerpf(0.86, 1.0, k), own.g, 1.0), clampf(c.b * lerpf(k, 1.0, 0.25), own.b, 1.0)))
+			if q == 0:
+				_now.set_pixel(row + i, 0, Color(minf(c.r * k, 1.0), minf(c.g * k * lerpf(0.86, 1.0, k), 1.0), minf(c.b * lerpf(k, 1.0, 0.25), 1.0)))
+				continue
+			# (what it lay on goes back to its own colours in the dark, a breath of honey left on it, so that no rim of the light is seen)
+			var own := _night.get_pixel(int(_rows["dark"][0 if q < 3 else 1]) + int(LEFT[i]), 0)
+			_now.set_pixel(row + i, 0, c.lerp(own, _hush * 0.86) * Color(k, k, k) if _hush < 0.01 else c.lerp(own, _hush * 0.86))
 	(_tones as ImageTexture).update(_now)
 
 
@@ -472,7 +481,12 @@ func _streaks_of(c: Vector2i) -> Array:
 	return _streaks[c]
 
 
+## (how long the last of it took, millionths of a second: check_undercity.gd --part=cost)
+var drew := 0
+
+
 func _draw_air() -> void:
+	var from := Time.get_ticks_usec()
 	var mid := _mid()
 	var see := Rect2(mid - Vector2(660, 320), Vector2(1320, 640))
 	var u0 := (_t - _warp) / 0.6
@@ -505,11 +519,11 @@ func _draw_air() -> void:
 			for s in _streaks_of(Vector2i(cx, cy)):
 				var u := fposmod(_t * (0.12 + 0.1 * s[1]) + s[1] * 9.0, 1.0)
 				var w: Vector2 = s[0] + (Vector2(1.6, 0) if s[2] else Vector2(0, 1.6)) * (u - 0.5)
-				var f := at_floor(w)
-				if f.b < 0.5:
-					continue
 				var at := Iso.to_screen(w.x, w.y) + Vector2(0, sunk)
 				if not see.has_point(at):
+					continue
+				var f := at_floor(w)
+				if f.b < 0.5:
 					continue
 				var c := Color(1.0, 0.86, 0.5) if f.g > 0.25 else Color(0.36, 0.66, 0.5)
 				_air.draw_rect(Rect2((at / 2.0).round() * 2.0, Vector2(4 + 2 * int(s[1] * 4.0), 2)), Color(c, sin(u * PI) * (0.75 if f.g > 0.25 else 0.55)))
@@ -537,3 +551,4 @@ func _draw_air() -> void:
 			var s: float = b[4] * (1.0 + 1.5 * u / b[3])
 			_air.draw_rect(Rect2(((b[0] + b[1] * u + Vector2(0, 90.0 * u * u) - Vector2(s, s) / 2.0) / 2.0).round() * 2.0, Vector2(s, s).snapped(Vector2(2, 2))), Color(b[5], b[5].a * (1.0 - u / b[3])))
 	_bits = left
+	drew = Time.get_ticks_usec() - from
