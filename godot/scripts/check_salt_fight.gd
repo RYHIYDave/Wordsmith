@@ -117,12 +117,16 @@ func _fight(cls: String, player: String, secs: float) -> void:
 	h.auto_attack = false
 	var by := {}
 	var told := {}
+	var aside: Array = []
 	for q in boss.h2.log if is_instance_valid(boss) else []:
+		if str(q[3]) != "":
+			aside.append("%s %s" % [q[1], q[3]])
+			continue
 		by[q[1]] = int(by.get(q[1], 0)) + 1
 		told[q[1]] = maxf(float(told.get(q[1], 0.0)), float(q[2]) / (h.max_life + h.max_barrier))
-	print("SALTFIGHT   %s %s: %.1f s, %s; his life %d%% left (%.0f a second); up %.0f%% of it, in reach %.0f%%; moves %s; struck him %s, the hardest %s of a whole hero; %d flasks; nothing coming at the longest %.2f s (besides %.1f s felled on the salt); the longest frame %.0f ms" % [
+	print("SALTFIGHT   %s %s: %.1f s, %s; his life %d%% left (%.0f a second); up %.0f%% of it, in reach %.0f%%; moves %s; struck him %s (besides %s), the hardest %s of a whole hero; %d flasks; nothing coming at the longest %.2f s (besides %.1f s felled on the salt); the longest frame %.0f ms" % [
 		cls, player, t, "HE IS DEAD" if boss.dead else ("the hero fell" if falls > 0 else "time"), roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), (life0 - boss.life) / maxf(t, 0.1),
-		100.0 * up_t / t, 100.0 * reach_t / t, " ".join(boss.h2.made.map(func(q): return str(q[1]))), by, told, flasks, worst, fell_t, slow])
+		100.0 * up_t / t, 100.0 * reach_t / t, " ".join(boss.h2.made.map(func(q): return str(q[1]))), by, aside, told, flasks, worst, fell_t, slow])
 	if boss.dead or M._arg("after") != "":
 		var u := 0.0
 		while u < 9.0:

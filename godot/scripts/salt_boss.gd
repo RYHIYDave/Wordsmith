@@ -26,7 +26,7 @@ const N := {
 	# EACH BLOW: its share of his roll; how far it throws whoever it strikes, tiles
 	"burst": {"dmg": 2.4, "throw": 2.6}, "fall": {"dmg": 3.3, "throw": 3.0},
 	"gate_up": {"dmg": 1.9, "throw": 1.6}, "gate_in": {"dmg": 2.1, "throw": 1.6}, "crush": {"dmg": 2.8, "throw": 2.2},
-	"slab": {"dmg": 1.5, "throw": 0.5},
+	"slab": {"dmg": 1.8, "throw": 0.5},
 	# (how long each is told before it, seconds: at 4.6 tiles a second he is out of the widest in 0.6)
 	"lock": 0.5, "slab_air": 1.15, "gate_lead": 0.85,
 	# (how long he stands, and the slabs he heaves the while: when, from his head's coming round)
@@ -258,7 +258,7 @@ func _come_up(p: Vector2, stay: float) -> void:
 		for t in N["slabs"]:
 			if t < stay - 0.4:
 				_then(Worm.BULGE + Worm.RISEN + t, func(): _slab(p))
-		_then(Worm.BULGE + Worm.RISEN + Worm.LOOK_UP + stay + 0.35, _next))
+		_then(Worm.BULGE + Worm.RISEN + Worm.LOOK_UP + stay + 0.15, _next))
 
 
 ## A slab heaved at where the hero is going.
@@ -396,7 +396,7 @@ func _arch(near: Vector2, way: int, left: int, n: int) -> void:
 	if left > 1:
 		_then(lead + Worm.LEAD * 0.86 - 0.45, func(): _arch(W.off(end, way * Worm.GAP, 0.0), way, left - 1, n))
 	else:
-		_then(lead + Worm.LEAD + (1.9 if falls else 1.0), func():
+		_then(lead + Worm.LEAD + (1.9 if falls else 0.75), func():
 			S.deep.from(end)
 			_up_by(float(N["stand"])))
 
@@ -422,7 +422,8 @@ func _struck_by(kind: String, at: Vector2, far: float) -> void:
 	m.fear_move = kind
 	blow(m, hero, B["dmg"])
 	m.fear_move = ""
-	log.append([clock, kind, before - hero.life - hero.barrier])
+	var how: Dictionary = hero.last_blow
+	log.append([clock, kind, before - hero.life - hero.barrier, "blocked" if how.get("blocked", false) else ("dodged" if how.get("dodged", false) else "")])
 	var out: Vector2 = (p - from).normalized() if p.distance_to(from) > 0.05 else -hero.face
 	hero.knock(out, B["throw"])
 
