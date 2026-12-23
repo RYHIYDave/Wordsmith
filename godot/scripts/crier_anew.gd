@@ -15,7 +15,7 @@ const HIGH := {"attack": 12.0, "shout": 8.0, "proclaim": 22.0, "crowd": 6.0}
 ## How long after his fall the hero's word on it waits, seconds.
 const QUIET := 2.9
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
-const KEEP_MS := 2500
+const KEEP_MS := 1100
 static var _lists = null
 static var _shader: Shader = null
 static var _inks := {}
@@ -131,13 +131,20 @@ static func hold(m) -> void:
 		# (in a move he turns no more: only it, and what comes after it)
 		m.art.want("idle", here)
 		return
-	for l in ["idle", "attack", "proclaim", "crowd"]:
+	for l in ["idle", "attack"]:
 		m.art.want(l, here)
+	# (a move with a wait on it only as its wait runs out: act2/crier.gd ACTS)
+	var soon := func(i: int) -> bool: return m.h2 == null or m.h2.cds.size() <= i or float(m.h2.cds[i]) < 1.2
+	if soon.call(2):
+		m.art.want("proclaim", here)
+	if soon.call(3):
+		m.art.want("crowd", here)
 	# (down his square along the floor's way nearest the hero: crier.gd axis)
 	var ax: Vector2 = Vector2(signf(m.face.x), 0.0) if absf(m.face.x) >= absf(m.face.y) else Vector2(0.0, signf(m.face.y))
-	m.art.want("shout", m.art.side_of(ax.x, ax.y)[0])
+	if soon.call(1):
+		m.art.want("shout", m.art.side_of(ax.x, ax.y)[0])
 	for turn in [deg_to_rad(45.0), deg_to_rad(-45.0)]:
 		var f: Vector2 = m.face.rotated(turn)
 		m.art.want("idle", m.art.side_of(f.x, f.y)[0])
-	if m.life < m.max_life * 0.3:
+	if m.life < m.max_life * 0.12:
 		m.art.want("die", here)
