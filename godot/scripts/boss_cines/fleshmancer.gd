@@ -31,8 +31,7 @@ const ENTRANCE := {
 	"alone": true,
 	"hero_out": true,
 	"zoom": 3.0, "toward": 1.0, "up": 30.0, "ease": 10.0,
-	## (the slab and all of it in the frame; then up with him as he goes up, and over to the hero's side, room there for his line)
-	"pan": [[0.0, 6.0, 30.0], [T.SAT, 14.0, 30.0], [T.FALL + 0.05, 14.0, 30.0], [T.SAY - 0.12, 95.0, 30.0], [T.CALL - 0.1, 95.0, 33.0], [T.CALL + 0.22, 95.0, 65.0]],
+	"cam": "cam",
 	"line_beside": 22.0,
 	"light": {"r": 104.0, "a": 1.0, "up": 26.0, "pool": "#ff4f8a", "pool_a": 0.14, "pool_r": 62.0, "pool_from": -10.0, "pool_in": 0.2},
 	"beats": [
@@ -72,6 +71,25 @@ const ENTRANCE := {
 		{"t": OVER, "do": "own", "fn": "his_own"},
 	],
 }
+
+## WHERE THE CAMERA LOOKS till the scene's first shot, [seconds, right, up], screen units from where he stands (right: toward the side of the
+## screen he faces), eased from one to the next: the slab and all of it in the frame; then up with him as he goes up, and over to the hero's
+## side, room there for his line. From the first shot on, the stage's own.
+const LOOKS_AT := [[0.0, 6.0, 30.0], [T.SAT, 14.0, 30.0], [T.FALL + 0.05, 14.0, 30.0], [T.SAY - 0.12, 95.0, 30.0], [T.CALL - 0.1, 95.0, 33.0], [T.CALL + 0.22, 95.0, 65.0]]
+
+
+static func cam(c, _V: Vector2) -> Dictionary:
+	if not c._shot.is_empty():
+		return {}
+	var i := 0
+	while i < LOOKS_AT.size() - 2 and c.t >= float(LOOKS_AT[i + 1][0]):
+		i += 1
+	var a: Array = LOOKS_AT[i]
+	var b: Array = LOOKS_AT[mini(i + 1, LOOKS_AT.size() - 1)]
+	var k: float = c._ease(clampf((c.t - float(a[0])) / maxf(0.01, float(b[0]) - float(a[0])), 0.0, 1.0))
+	var side := -1.0 if c.m.face.x - c.m.face.y < 0.0 else 1.0
+	return {"at": c.m.position + Vector2(side * lerpf(float(a[1]), float(b[1]), k), -lerpf(float(a[2]), float(b[2]), k)), "zoom": float(ENTRANCE["zoom"])}
+
 
 
 static func his_line(c, b) -> void:

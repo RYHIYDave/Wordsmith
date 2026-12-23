@@ -1557,6 +1557,9 @@ func _ready() -> void:
 	# (THE CANTOR'S, off till his yes: `--cantorintro=1`: boss_cines/cantor.gd)
 	if _arg("cantorintro") != "":
 		load("res://scripts/boss_cines/cantor.gd").CANTOR_INTRO = _arg("cantorintro") == "1"
+	# (THE QUEEN OF THE HIGH CITY'S ENTRANCE, off till his yes: `--gqueenintro=1`: boss_cines/gqueen.gd)
+	if _arg("gqueenintro") != "":
+		load("res://scripts/boss_cines/gqueen.gd").GQUEEN_INTRO = _arg("gqueenintro") == "1"
 	# (BOSS INTROS, on since 22 Dec 2026, his yes to the Headsman's film: `--bossintros=0` sets it off for a run: boss_cine.gd BOSS_INTROS)
 	if _arg("bossintros") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS = _arg("bossintros") == "1"

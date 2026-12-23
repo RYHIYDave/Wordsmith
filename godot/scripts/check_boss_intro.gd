@@ -303,6 +303,10 @@ func _way_in(boss) -> Dictionary:
 ## Every way in, the best first: behind a gate, the one; out on open ground, each spot well back from his ground with a clear
 ## way to him (as many as 8), so that one hemmed in where he is set down can be left for the next (floor 8's gorge).
 func _ways_in(boss) -> Array:
+	# (the scene's own way in, `way`: a place where the only way to him is through a doorway out of his sight)
+	var E: Dictionary = Cine.spec_of(str(boss.kind))
+	if E.has("way"):
+		return [load("res://scripts/boss_cines/%s.gd" % str(boss.kind)).call(str(E["way"]), boss)]
 	var g := _gate()
 	if not g.is_empty():
 		var out: Vector2 = M._doors._outside(g)
