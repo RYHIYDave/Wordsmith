@@ -107,7 +107,7 @@ export interface CensorPose {
   brushAt: V3;
   /** Where along the brush his right hand holds it, from its butt (0 to 1). */
   grip: number;
-  /** His left hand on the brush too, `twoHand` along from the right toward the head (0: not on it). */
+  /** His left hand on the brush too, `twoHand` along from the right toward the head (0: not on it; less than 0, toward the butt: his entrance's). */
   twoHand: number;
   /** His left forefinger raised (to the ink bar of his mouth: the Hush), 0 to 1. */
   finger: number;
@@ -126,6 +126,9 @@ export interface CensorPose {
   rimless?: boolean;
   /** (his death) The brush let go of and fallen to the floor, 0 (in his hand) to 1 (lying there). */
   dropped?: number;
+  /** (his entrance, art/censor_scene.ts) Which way each elbow goes, his own lengths, in place of hanging down: held wide. Unsaid: as ever. */
+  elbowR?: V3;
+  elbowL?: V3;
 }
 
 /** HIM STANDING: the brush in his right hand resting low, its point by his feet, dripping (Monsters 5: weapons rest low); his left hand at his side, half open. */
@@ -445,7 +448,7 @@ export function sculptCensor2(view: PaintView, pose: Partial<CensorPose> = {}, y
     handAt('handR', wrist, dir, norm(cross([0, 0, 1], dir)), 0.2, 0);
   } else {
     const wrist = sub(handR, mul(norm(sub(handR, shoulder(-1))), 3.5));
-    armTo(-1, wrist, rot([-0.7, -0.15, -1]));
+    armTo(-1, wrist, rot(Q.elbowR ?? [-0.7, -0.15, -1]));
     const side = norm(cross(B.axis, [0, 0, 1]));
     sc.ell(hand, 'handR', W(handR), [mul(W(B.axis), 3.6), mul(W(side), 3.2), mul(W(norm(cross(side, B.axis))), 3.4)], 1.2);
     for (let k = 0; k < 4; k++) {
@@ -455,10 +458,10 @@ export function sculptCensor2(view: PaintView, pose: Partial<CensorPose> = {}, y
   }
   // (his left arm: on the brush, or to his mouth, or at his side)
   {
-    const onBrush = Q.twoHand > 0;
+    const onBrush = Q.twoHand !== 0;
     const target = onBrush ? add(handR, mul(B.axis, Q.twoHand * 30)) : add(Q.handL, Q.hip);
     const wrist = onBrush ? target : sub(target, [0, 0, 3]);
-    armTo(1, wrist, rot([-0.7, 0.15, -1]));
+    armTo(1, wrist, rot(Q.elbowL ?? [-0.7, 0.15, -1]));
     if (onBrush) {
       const side = norm(cross(B.axis, [0, 0, 1]));
       sc.ell(hand, 'handL', W(target), [mul(W(B.axis), 3.6), mul(W(side), 3.2), mul(W(norm(cross(side, B.axis))), 3.4)], 1.2);

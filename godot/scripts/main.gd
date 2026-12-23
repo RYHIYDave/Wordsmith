@@ -1533,6 +1533,9 @@ func _ready() -> void:
 	# (THE CARRION QUEEN'S ENTRANCE, off till his yes: `--queenintro=1`: boss_cines/queen.gd)
 	if _arg("queenintro") != "":
 		load("res://scripts/boss_cines/queen.gd").QUEEN_INTRO = _arg("queenintro") == "1"
+	# (THE CENSOR'S ENTRANCE, off till his yes: `--censorintro=1`: boss_cines/censor.gd)
+	if _arg("censorintro") != "":
+		load("res://scripts/boss_cines/censor.gd").CENSOR_INTRO = _arg("censorintro") == "1"
 	# (BOSS INTROS, on since 22 Dec 2026, his yes to the Headsman's film: `--bossintros=0` sets it off for a run: boss_cine.gd BOSS_INTROS)
 	if _arg("bossintros") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS = _arg("bossintros") == "1"
