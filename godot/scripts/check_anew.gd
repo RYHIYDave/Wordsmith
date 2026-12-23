@@ -100,7 +100,7 @@ func _ails(f: int) -> void:
 		var over = M.fx.figures._tints.get(boss.get_instance_id())
 		_crop(await _img()).save_png("%s/f%02d_%s.png" % [dir, f, q])
 		if q.ends_with("_t"):
-			_line(over != null and over.visible and over.material == Anew.flat() and Anew.listed(boss._sprite), "%s, %s: laid only where there is something of him" % [boss.kind, q])
+			_line(over != null and over.visible and over.material == Anew.flat(boss._sprite) and Anew.listed(boss._sprite), "%s, %s: laid only where there is something of him" % [boss.kind, q])
 		else:
 			_line(Anew.listed(boss._sprite) and boss._sprite.material.get_shader_parameter("ink") != null, "%s, %s: in his own colours" % [boss.kind, q])
 		Anew.clipped(boss._sprite, PackedVector2Array())

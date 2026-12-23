@@ -311,7 +311,7 @@ func follow() -> void:
 		# (one whose dots are places in a list of colours: only where there is something of it, or a coloured box lies there; and not while it is
 		# hidden: anew.gd)
 		var listed: bool = Anew.listed(sp)
-		over.material = Anew.flat() if listed else _flat_material()
+		over.material = Anew.flat(sp) if listed else _flat_material()
 		over.visible = sp.visible if listed else true
 		if listed and m.kind == "ratking":
 			# (the giant Rat King, so big that half of it says it)

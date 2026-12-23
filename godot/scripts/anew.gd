@@ -1,7 +1,7 @@
 ## THE BOSSES OF FLOORS 8 TO 19 PAINTED AGAIN, AS ONE: one table (kind -> his script, his switch), and the one way every picture whose dots are
 ## PLACES IN A LIST OF COLOURS (one byte a dot) is shown, tinted, cut off and cut in two. The shared scripts (monster.gd, monsters.gd, hide_clip.gd,
 ## fx_figures.gd, fx_words7.gd, main.gd) ask here; a boss more is a line in ROWS and the functions below in his own script.
-##   BOSSES_ANEW, off: `--bossesanew=1`: the eight, their entrances, the four side bosses' arrivals and the city's small ones, all on. THE YES IS
+##   BOSSES_ANEW, off: `--bossesanew=1`: the eight, their entrances, the four side bosses' arrivals and the city's, the palace's and the mountain's small ones, all on. THE YES IS
 ##   THIS ONE LINE, `BOSSES_ANEW := true`. Each alone goes on or off by its own flag, read after it (`flags`).
 extends RefCounted
 
@@ -26,7 +26,7 @@ const OLD := {"cantor": "cantor", "crier": "crier", "physician": "physician", "p
 ## What else BOSSES_ANEW turns on: [its flag, its script, its switch].
 const WITH := [["stokerarrives", "boss_cines/stoker", "STOKER_ARRIVES"], ["keysarrive", "boss_cines/keyblade", "KEYS_ARRIVE"],
 	["chiefarrives", "boss_cines/warchief", "CHIEF_ARRIVES"], ["wolfarrives", "boss_cines/mistwolf", "WOLF_ARRIVES"], ["citysmall", "city_small", "CITY_SMALL_ANEW"],
-	["palacesmall", "palace_small", "PALACE_SMALL_ANEW"]]
+	["palacesmall", "palace_small", "PALACE_SMALL_ANEW"], ["mountainsmall", "act1/small_anew", "MOUNTAIN_SMALL_ANEW"]]
 
 static var _of := {}
 static var _whose := {}
@@ -200,7 +200,7 @@ void fragment() {
 }
 """
 static var _shaders := {}
-static var _flat: ShaderMaterial = null
+static var _flats := {}
 
 
 ## A material of theirs by its shader's own part, its list of colours `inks` (a picture 256 across).
@@ -220,13 +220,20 @@ static func listed(s) -> bool:
 	return s != null and s.material != null and (s.material.has_meta("clips") or s.material.has_meta("figure"))
 
 
-## One flat colour over such a picture (fx_figures.gd: burning, chilled, poisoned): only where there is something of it, or a coloured box lies there.
-static func flat() -> ShaderMaterial:
-	if _flat == null:
-		_flat = ShaderMaterial.new()
-		_flat.shader = Shader.new()
-		_flat.shader.code = "shader_type canvas_item;\nvarying vec4 tint;\nvoid vertex() { tint = COLOR; }\nvoid fragment() { vec4 t = texture(TEXTURE, UV); COLOR = vec4(tint.rgb, tint.a * step(0.002, t.r) * step(0.5, t.a)); }"
-	return _flat
+## One flat colour over the picture `s` shows (fx_figures.gd: burning, chilled, poisoned): on each dot as much as there is of it in its list of colours,
+## or a coloured box lies there. One a list.
+static func flat(s) -> ShaderMaterial:
+	var inks: Texture2D = s.material.get_shader_parameter("pal" if s.material.has_meta("figure") else "ink")
+	if not _flats.has(inks):
+		var M := ShaderMaterial.new()
+		if _flats.is_empty():
+			M.shader = Shader.new()
+			M.shader.code = "shader_type canvas_item;\nuniform sampler2D ink : filter_nearest;\nvarying vec4 tint;\nvoid vertex() { tint = COLOR; }\nvoid fragment() { vec4 t = texture(TEXTURE, UV); COLOR = vec4(tint.rgb, tint.a * t.a * texelFetch(ink, ivec2(int(t.r * 255.0 + 0.5), 0), 0).a); }"
+		else:
+			M.shader = _flats.values()[0].shader
+		M.set_shader_parameter("ink", inks)
+		_flats[inks] = M
+	return _flats[inks]
 
 
 ## A word's tint on it, null none (fx_words7.gd look_on): laid on by its own look-up; that put aside, its places would be shown for colours.
