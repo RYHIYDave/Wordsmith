@@ -29,6 +29,8 @@ var loot = null
 var dir := ""
 var laying := ""
 var by_day := false
+## (water drips where the light goes through)
+var drips := true
 ## (figures out of the light and in it; by day)
 var in_shade := Color(0.86, 0.87, 1.08)
 var in_light := Color(1.24, 1.23, 1.18)
@@ -243,6 +245,9 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		_movers[key] = {"steps": steps, "shown": -1, "at": Vector2(m["x"], m["y"]), "shadow": null}
 		if m["kind"] != "stair":
 			_show(key, 0)
+		# (a door as it stands: a boss's gate is open till he comes in)
+		if m["kind"] == "door" and main != null and main.map != null and int(m["i"]) < main.map.doors.size():
+			show_door(int(m["i"]), float(main.map.doors[int(m["i"])]["open"]))
 		if m["kind"] == "prop":
 			_prop_shadow(_movers[key])
 	_make_flames()
@@ -346,6 +351,15 @@ func show_door(i: int, open: float) -> void:
 	var m = _movers.get("door%d" % i)
 	if m != null:
 		_show("door%d" % i, clampi(roundi(open * (m["steps"].size() - 1)), 0, m["steps"].size() - 1))
+
+
+## A state of the place by its name (a furnace going out, a way opening), so far along: a place that has any says what it does.
+func show_state(_name: String, _k: float) -> void:
+	pass
+
+
+func clear_state(_name: String) -> void:
+	pass
 
 
 func prop_opened(i: int) -> void:
@@ -706,7 +720,7 @@ func _draw_air() -> void:
 				var at := Iso.to_screen(m[0].x, m[0].y)
 				if absf(at.x - mid.x) > 700.0 or absf(at.y - mid.y) > 520.0:
 					continue
-				if r > 0.965:
+				if r > 0.965 and drips:
 					var z := fposmod(_t * 0.7 + r * 90.0, 1.6) * 5.0
 					if z < 4.6:
 						_air.draw_rect(Rect2((at - Vector2(0, maxf(0.0, 4.0 - z) * ZPX)).round(), Vector2(2, 10 if z < 4.0 else 2)), Color(0.86, 0.95, 1.0, 0.9))

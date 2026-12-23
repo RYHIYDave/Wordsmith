@@ -469,6 +469,9 @@ func wake_waypoint() -> void:
 ## A WARP on the waypoint (render.ts standWays): the column of light, its frames at 20 a second from `from` seconds in (0 as he
 ## goes; 0.25 as he comes out of it, its second half), in place of the motes while it plays.
 func play_warp(from: float) -> void:
+	if anew != null:
+		anew.show_state("warp", from)
+		return
 	if _format == 2:
 		play_variant("warp", from)
 		return
@@ -2206,6 +2209,9 @@ func hide_stands_at(p: Vector2, tol := 0.75, for_good := false) -> int:
 
 
 func show_variant(name: String, k: float) -> void:
+	if anew != null:
+		anew.show_state(name, k)
+		return
 	var V: Dictionary = data.get("variants", {})
 	if not V.has(name):
 		return
@@ -2252,6 +2258,9 @@ func _step_plays(dt: float) -> void:
 
 ## A state taken away again: what it put in is taken out, what it hid is shown.
 func clear_variant(name: String) -> void:
+	if anew != null:
+		anew.clear_state(name)
+		return
 	var was: Dictionary = _shown.get(name, {})
 	if was.is_empty():
 		return

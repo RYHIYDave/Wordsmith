@@ -7,7 +7,7 @@ import { h2, noise } from './shapes';
 export const P = 24, PW = 1536, PH = 768;
 /** What is nearest: how far, and whether it is the water. */
 export type DeepShape = (x: number, y: number, z: number, far: boolean) => number;
-export type Deep = { near: DeepShape; shafts: number[][]; moon: [number, number, number] | null; top: number };
+export type Deep = { /** A deep with a light of its own: its dots (0 nothing, else 1 + its tone), in place of all below. */ dot?: (sx: number, sy: number, far: boolean) => number; near: DeepShape; shafts: number[][]; moon: [number, number, number] | null; top: number };
 const mx = Math.max, mn = Math.min, ab = Math.abs;
 export const wrap = (v: number, n = P): number => v - Math.floor(v / n) * n;
 /** From -12 to 12 about `a`, the short way round. */
@@ -28,6 +28,7 @@ const shaft = (x: number, y: number, z: number): boolean => {
   return false;
 };
 export function deepDot(sx: number, sy: number): number {
+  if (D.dot) { const v = D.dot(sx, sy, far); return v ? row + v - 1 : 0; }
   // (the far one: the same place half as big, moved over)
   const X = far ? (sx + 0.5) * 2 + 420 : sx + 0.5, Y = far ? (sy + 0.5) * 2 + 260 : sy + 0.5;
   const s = (Y + ZPX * D.top) / 16, q = X / 32, x = (s + q) / 2, y = (s - q) / 2, n = Math.sqrt(2 * K * K + 1);
