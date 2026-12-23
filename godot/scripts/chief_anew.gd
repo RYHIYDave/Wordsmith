@@ -16,6 +16,26 @@ const TOP := 104.0
 const HIGH := {"attack": 46.0, "slam": 80.0, "warcry": 12.0, "rush": 4.0}
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
 const KEEP_MS := 450
+## THE FIRE'S LIGHT MUST NOT BLEACH HIM: a place's lights are added over what stands in them, and his pale feet went white beside his own fire. Within such a
+## light he is as much darker as it adds (`fires`: where, world px; how wide; how strong).
+const OWN := """
+uniform sampler2D ink : filter_nearest, repeat_disable;
+uniform vec4 fires[4];
+void fragment() {
+	if (cut_off(world)) {
+		discard;
+	}
+	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * tint;
+	float k = 0.0;
+	for (int i = 0; i < 4; i++) {
+		if (fires[i].z > 0.0) {
+			k = max(k, fires[i].w * smoothstep(1.0, 0.0, length(world - fires[i].xy) / fires[i].z));
+		}
+	}
+	c.rgb *= 1.0 - 0.55 * k;
+	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
+}
+"""
 static var _lists = null
 static var _ink: Texture2D = null
 
@@ -44,7 +64,7 @@ static func dress(sprite: CanvasItem, art, list := "") -> void:
 		if not has:
 			if _ink == null:
 				_ink = load(INK)
-			sprite.material = All.ink(_ink)
+			sprite.material = All.ink(_ink, OWN)
 	elif has:
 		sprite.material = null
 
@@ -84,6 +104,23 @@ static func shows(m, list: String, _i: int) -> void:
 	dress(m._sprite, m.art, list)
 	if CHIEF_ANEW:
 		_him = m
+		_by_fires(m)
+
+
+static func _by_fires(m) -> void:
+	var look = m.mgr.perils.look if m.mgr != null and m.mgr.perils != null else null
+	if look == null or m._sprite.material == null:
+		return
+	var at: Vector2 = m._sprite.global_position
+	var near: Array = []
+	for g in look._glow_nodes:
+		if is_instance_valid(g) and g.is_visible_in_tree():
+			var r: float = 0.5 * g.region_rect.size.x * g.global_scale.x
+			if absf(g.global_position.x - at.x) < r + 200.0 and absf(g.global_position.y - at.y) < r + 300.0:
+				near.append(Vector4(g.global_position.x, g.global_position.y, r, minf(1.0, g.modulate.a * 2.4)))
+	near.sort_custom(func(a, b): return a.w * a.z > b.w * b.z)
+	near.resize(4)
+	m._sprite.material.set_shader_parameter("fires", near.map(func(q): return q if q != null else Vector4.ZERO))
 
 
 static var _him = null

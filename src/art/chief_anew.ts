@@ -258,7 +258,7 @@ function mats(b: Solid7, stone: number): Mats {
   S('berry', { ramp: BERRY, gain: 1.3, lift: 0.14, bold: 1.8, least: 2 });
   S('old', { ramp: OLDBONE, gain: 1.5, lift: 0.02 });
   S('nose', { ramp: SLATE, gain: 0.9, lift: 0.0, whole: 6 });
-  S('face', { ramp: SLATE, gain: 1.4, lift: 0.05, gloss: 0.95, shine: 1, whole: 3 });
+  S('face', { ramp: SLATE, gain: 1.4, lift: 0.12, least: 1, gloss: 0.95, shine: 1, whole: 3 });
   S('red', { ramp: RED, gain: 1.4, lift: 0.04 });
   S('lip', { ramp: LIP, gain: 1.4, lift: 0.0 });
   S('moss', { ramp: MOSS, gain: 1.4, lift: 0.0, bold: 1.2, paint: (u, v) => (hash(Math.floor(u * 7), Math.floor(v * 9), 8) > 0.7 ? 1 : 0) });
@@ -369,7 +369,7 @@ function crownSolid(b: Solid7, M: Mats, H: (f: number, l: number, u: number) => 
 
 /** HIS HEAD. */
 function headSolid(b: Solid7, M: Mats, r: Rig, p: Pose, cheek: V3): (f: number, l: number, u: number) => V3 {
-  const h = r.head, HK = 1.24, H = (f: number, l: number, u: number): V3 => at3(h.c, h.f, f * HK, h.l, l * HK, h.u, u * HK), ck = (q: V3, k: number): V3 => add(q, mul(cheek, k));
+  const h = r.head, HK = 1.42, H = (f: number, l: number, u: number): V3 => at3(h.c, h.f, f * HK, h.l, l * HK, h.u, u * HK), ck = (q: V3, k: number): V3 => add(q, mul(cheek, k));
   const jw = clamp(p.jaw, 0, 1.1), JP: V3 = [-3, 0, -2.5], J = (f: number, l: number, u: number): V3 => { const a = jw * 34 * D, x = f - JP[0], z = u - JP[2]; return H(JP[0] + x * Math.cos(a) + z * Math.sin(a) - jw * 1.2, l, JP[2] - x * Math.sin(a) + z * Math.cos(a) - jw * 1.6); };
   const face = (f: number, w: number, top: number, bot: number, n = 10): V3[] => Array.from({ length: n }, (_, j) => { const a = ((j + 0.5) / n) * Math.PI * 2, s = Math.sin(a), c = Math.cos(a); return H(f, Math.sign(s) * Math.abs(s) ** 0.8 * w, c > 0 ? c ** 0.85 * top : -(Math.abs(c) ** 0.85) * bot); });
   // the skull, long and low; the brow a heavy shelf over the eyes; the cheeks; the muzzle
@@ -389,8 +389,8 @@ function headSolid(b: Solid7, M: Mats, r: Rig, p: Pose, cheek: V3): (f: number, 
   for (const S of [1, -1]) {
     // (the socket, black and deep under the ledge; the eye in it, gold, the brightest thing on him)
     b.quad(`sock${S}`, M.dark, H(8.4, S * 1.5, 4.0), H(6.6, S * 8.6, 4.4), H(7.4, S * 8.0, -1.4), H(9.0, S * 1.9, -1.2), 0, -1);
-    b.quad(`eye${S}`, M.eye, H(9.4, S * 2.5, -0.5), H(8.6, S * 6.4, 0.5), H(8.3, S * 7.0, 2.6), H(9.2, S * 3.0, 1.0), 0, -1, [3, 0, 3, 0]);
-    b.quad(`eyec${S}`, M.eye, H(9.7, S * 3.7, 0.0), H(9.4, S * 5.1, 0.4), H(9.3, S * 5.3, 1.7), H(9.6, S * 4.0, 1.2), 0, -1, [5, 0, 5, 0]);
+    b.quad(`eye${S}`, M.eye, H(9.6, S * 2.2, -0.9), H(8.8, S * 6.7, 0.2), H(8.5, S * 7.5, 3.1), H(9.4, S * 2.8, 1.3), 0, -1, [3, 0, 3, 0]);
+    b.quad(`eyec${S}`, M.eye, H(9.9, S * 3.5, -0.2), H(9.6, S * 5.4, 0.3), H(9.5, S * 5.7, 2.1), H(9.8, S * 3.9, 1.4), 0, -1, [5, 0, 5, 0]);
     // (the cheek: a slab that hangs)
     b.loft(`cheek${S}`, smeared, along([row(H(6.4, S * 8.4, -1.0), 1.9, 1.8), row(ck(H(7.0, S * 8.6, -3.8), 0.5), 3.0, 3.2), row(ck(H(5.4, S * 8.8, -7.4), 1), 3.1, 3.6), row(ck(H(3.4, S * 8.2, -10.4), 1), 1.4, 1.6)], h.f, 7), { cap: [true, true] });
     b.loft(`ear${S}`, smeared, [[H(-2, S * 9, 3.6), H(-5, S * 9, 0)], [H(-4.5, S * 14, 5.0), H(-7, S * 13.4, 0)], [H(-8.5, S * 18.0, 3.0), H(-9.5, S * 16.6, 0)], [H(-11.5, S * 19.6, -0.6), H(-11.4, S * 19.2, -1.2)]], { open: true, back: M.lip });
@@ -612,7 +612,7 @@ export function solidOf(fr: CaFrame): Solid7 {
   const H = headSolid(b, M, r, p, hang.cheek);
   crownSolid(b, M, H, r.head, add(hang.cheek, mul(hang.hide, 0.35)));
   clubSolid(b, M, r.fistR, r.dir);
-  if (!(fr.stone && fr.stone > 0.6)) b.glows.push({ a: H(10.5, 4.8, 1.4), b: H(10.5, -4.8, 1.4), r: 3.2, k: 0.55 });
+  if (!(fr.stone && fr.stone > 0.6)) b.glows.push({ a: H(10.5, 4.8, 1.4), b: H(10.5, -4.8, 1.4), r: 4.6, k: 0.75 });
   // (its way through the air: torn sheets of dust and fire, two or three tones, gone in frames)
   if (fr.smear && fr.smear.length > 1) {
     // (shards, none like the next: long near the club, crumbs behind; brown dust, and hot only where the roots have just been)

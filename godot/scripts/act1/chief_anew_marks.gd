@@ -207,6 +207,29 @@ static func _ring(c: CanvasItem, p: Dictionary, cf: float, cl: float, r: float, 
 	_lip(c, p, edge, outs, true, k, seed_)
 
 
+## HIS SHADOW as he comes down, he and the tree in their own shape: his bulk at `f0`, the bole out of it to its ragged roots at `f1`; darker and tighter as
+## he nears the ground (`k` 0 to 1).
+static func _shade(c: CanvasItem, p: Dictionary, f0: float, f1: float, l: float, body: float, root: float, k: float) -> void:
+	if k <= 0.02:
+		return
+	var col := Color(DEEP, 0.4 + 0.45 * k)
+	var wide := 1.35 - 0.35 * k
+	var v := PackedVector2Array()
+	# (one outline: round his bulk, along the bole, round the roots, back)
+	for i in 12:
+		var a := lerpf(0.32, TAU - 0.32, i / 11.0)
+		var q := body * wide * (0.94 + 0.12 * h(i, 31.0))
+		v.append(_pt(p, f0 + cos(a) * q, l + sin(a) * q))
+	var far := lerpf(f0 + body, f1, 0.35 + 0.65 * k)
+	v.append(_pt(p, far - root, l - 7.5))
+	for i in 11:
+		var a := lerpf(-PI * 0.8, PI * 0.8, i / 10.0)
+		var q := root * wide * (1.15 if i % 2 == 0 else 0.62)
+		v.append(_pt(p, far + cos(a) * q, l + sin(a) * q))
+	v.append(_pt(p, far - root, l + 7.5))
+	_poly(c, v, col)
+
+
 ## A lane of ground about to be struck.
 static func _lane(c: CanvasItem, p: Dictionary, f0: float, f1: float, l: float, half: float, k: float, seed_: float) -> void:
 	var on := clampf(k * 2.6, 0.0, 1.0)
@@ -263,7 +286,7 @@ static func _pit(c: CanvasItem, p: Dictionary, cf: float, cl: float, r: float, t
 			var b := a + (h(i, j, seed_) - 0.5) * 0.3
 			ps.append(Vector2(cf + cos(b) * lerpf(r * 0.7, L, j / 5.0), cl + sin(b) * lerpf(r * 0.7, L, j / 5.0)))
 		# (they close from their ends in, and are earth again)
-		_crack(c, p, ps, 6.0 * k, clampf(1.2 - t * 2.6, 0.0, 1.0), clampf(1.25 - t * 1.7, 0.0, 1.0))
+		_crack(c, p, ps, 7.0 * k, 0.0, clampf(1.25 - t * 1.7, 0.0, 1.0))
 	var lip := PackedVector2Array()
 	var deep := PackedVector2Array()
 	for i in 14:
@@ -291,6 +314,7 @@ static func floor_(P, p: Dictionary, mv: String) -> void:
 			var L: Array = WC.LANDS["smash"]
 			if t > 0.4 and since < 0.0:
 				_ring(P, p, L[0], L[1], WC.smash_ring(), (t - 0.4) / (hit - 0.4), 1.0)
+				_shade(P, p, 16.0, float(L[0]) + 10.0, L[1], 24.0, 22.0, clampf((t - 0.8) / (hit - 0.8), 0.0, 1.0))
 			elif since >= 0.0:
 				_pit(P, p, L[0], L[1], 26.0, since, WC.smash_ring(), 2.0)
 		"slam":
@@ -302,6 +326,7 @@ static func floor_(P, p: Dictionary, mv: String) -> void:
 			var half := float(K["half"]) + 6.0
 			if t > 0.35 and since < 0.0:
 				_lane(P, p, f0, f1, cl, half, (t - 0.35) / (hit - 0.35), 3.0)
+				_shade(P, p, 4.0, cf + 12.0, cl, 30.0, 22.0, clampf((t - 0.5) / (hit - 0.5), 0.0, 1.0))
 			elif since >= 0.0:
 				_cleft(P, p, f0, f1, cl, half, since, float(K["runs"]))
 		"rush":
@@ -359,7 +384,7 @@ static func _cleft(c: CanvasItem, p: Dictionary, f0: float, f1: float, l: float,
 		var s := -1.0 if i % 2 == 0 else 1.0
 		var f := lerpf(f0, f1, (i + 0.5) / m2)
 		if f < front and gone < 0.8:
-			_crack(c, p, [Vector2(f, l + s * wide), Vector2(f + 5.0, l + s * half * 0.5), Vector2(f + 13.0 * h(i, 7.0), l + s * half * 0.76), Vector2(f + 16.0, l + s * half * 0.98)], 4.0 * (1.0 - gone), hot, clampf(1.3 - t * 1.7, 0.0, 1.0))
+			_crack(c, p, [Vector2(f, l + s * wide), Vector2(f + 5.0, l + s * half * 0.5), Vector2(f + 13.0 * h(i, 7.0), l + s * half * 0.76), Vector2(f + 16.0, l + s * half * 0.98)], 5.0 * (1.0 - gone), 0.0, clampf(1.3 - t * 1.7, 0.0, 1.0))
 
 
 ## THE FURROW his roots tear as he runs: swollen at both sides; it falls in from where it began.
