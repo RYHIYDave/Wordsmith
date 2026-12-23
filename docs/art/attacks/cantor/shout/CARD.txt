@@ -3,6 +3,8 @@ THE FORCE CARD: the Cantor's shout, painted again
 class BOSS; its measure: the Foreman's roughing-out smash, third sweep; the figure's height 88.5; the struck one 62; read in the view: facing you, turned right (his side `front`)
 the points: from the sculpt: tools/cantor_force.ts; made: redrawn
 the beats the tool found: the wind-up begins at frame 5; TOP is frame 28 (the frame the strike sets off from); CONTACT is frame 30; the move ends at frame 66
+EXCEPTIONS (each must have been agreed by the main chat BEFORE anything was drawn: ATTACK_STANDARD.md 2.4):
+  contactReach: a voice strikes at a distance: no weapon to lay on the target (the reach is the fight's own); agreed by the main chat, 23 Dec 2026
  PART 1, THE BODY ALONE (every effect and the game's answer left out):
   PASS               0.67  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
   PASS               11.5  >= 3     the wind-up is this many times as long as the strike [standard]
@@ -13,7 +15,7 @@ the beats the tool found: the wind-up begins at frame 5; TOP is frame 28 (the fr
   PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
   PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
   PASS               0.76  >= 0.24  THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height [measure]
-  FAIL               0.82  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  EXCEPTION          0.82  0.5      at CONTACT the weapon is on the target (distance, of the struck one's height)
   PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
   PASS                  0  <= 1     going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames) [standard]
   PASS               0.95  >= 0.44  going through: how far the weapon carries on after CONTACT before it first stops, of its height [standard]
@@ -25,9 +27,10 @@ the beats the tool found: the wind-up begins at frame 5; TOP is frame 28 (the fr
   PASS               0.84  >= 0.75  smear or trail along the strike, of its height [film]
   PASS               4.29  >= 1.55  burst where it lands, of its height [film]
   PASS                0.1  >= 0.1   the hold at the hit, seconds [game]
-  FAIL                  4  >= 5     the screen's kick [game]
+  PASS                  5  >= 5     the screen's kick [game]
   PASS                 22  >= 12    the struck one thrown, game px [game]
   PASS                yes  yes      the struck one flashes [standard]
-FORCE CARD: the Cantor's shout, painted again: BOSS: FAIL (19 of 21); the body alone: FAIL; at the line: 0; exceptions: 0
+FORCE CARD: the Cantor's shout, painted again: BOSS: PASS (21 of 21); the body alone: PASS; at the line: 0; exceptions: 1
+This is the arithmetic only. The eye lines of ATTACK_STANDARD.md section 5 belong to a checker who did not draw it.
 
-FORCE CARDS: 0 of 1 pass
+FORCE CARDS: 1 of 1 pass

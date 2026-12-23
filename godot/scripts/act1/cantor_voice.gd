@@ -115,19 +115,21 @@ static func rung(c: CanvasItem, at: Vector2, tau: float, r: float, k: float) -> 
 	_toll(L, at, tau, r, 11, 1.0 + 1.6 * k)
 
 
-## WHERE A THING HAS JUST SWUNG, over his head and down before him: torn sheets of his light, thickest where it is now, gone in four frames. From `from`
-## degrees over the floor to `to`, `r` tiles round a point `fwd` tiles before him and `high` dots up.
-static func _sweep(L: Lay, s: Dictionary, T: float, when: Array, from: float, to: float, k: float, high: float, fwd: float, long: float) -> void:
-	if T < float(when[0]) or T > float(when[1]) + 0.12:
+## WHERE HIS BELL GOES IN THE STRIKE, off the figure (src/art/cantor_anew.ts bellAt): [when, tiles before him, tiles to his left, dots up].
+const BELL := [[0.925, -0.98, -0.37, 182.8], [0.9375, -0.87, -0.6, 182.5], [0.95, 0.28, -1.31, 160.0], [0.9625, 2.01, -0.72, 135.9], [0.975, 2.74, -0.18, 91.8], [0.9875, 2.85, -0.21, 40.9], [1.0, 2.61, -0.28, 4.0]]
+## The light his bell tears after it, on its own path, thickest where it is now, gone in four frames.
+static func _sweep(L: Lay, s: Dictionary, T: float) -> void:
+	if T < 0.93 or T > 1.14:
 		return
-	for i in 17:
-		var u := i / 16.0
-		var age: float = T - lerpf(when[0], when[1], u)
+	for i in 40:
+		var u := (0.12 + 0.88 * pow(i / 39.0, 0.75)) * (BELL.size() - 1)
+		var a: Array = BELL[mini(int(u), BELL.size() - 2)]
+		var b: Array = BELL[mini(int(u), BELL.size() - 2) + 1]
+		var k := u - mini(int(u), BELL.size() - 2)
+		var age: float = T - lerpf(a[0], b[0], k)
 		if age < 0.0 or age > 0.11 + 0.03 * _h(i, 95.0):
 			continue
-		var a := deg_to_rad(lerpf(from, to, u))
-		var o := long * (0.86 + 0.24 * _h(i, 96.0))
-		L.put("breath%d" % (i % 3), clampi(int(age / 0.028) + (0 if u > 0.4 else 1), 0, 5), s["at"] + s["f"] * (fwd + cos(a) * o / T3), maxf(2.0, high + sin(a) * o - 14.0), k, i % 2 == 0, 1)
+		L.put("breath%d" % (i % 3), clampi(int(age / 0.028) + (0 if i > 14 else 1), 0, 5), CN.beside(s["at"], s["f"], s["hand"], lerpf(a[1], b[1], k), lerpf(a[2], b[2], k)), maxf(2.0, lerpf(a[3], b[3], k) - 12.0), 1.0, i % 2 == 0, 1)
 
 
 # --- THE STRIKE: the bell on the rock, and a beat later the same blow again with nobody there ---
@@ -135,7 +137,7 @@ static func _strike(L: Lay, s: Dictionary, T: float) -> void:
 	var S: Dictionary = CN.STRIKE
 	var spot := CN.strike_spot(s)
 	var tau := T - 1.0
-	_sweep(L, s, T, [0.94, 1.0], 104.0, -24.0, 1.0, 78.0, 0.62, 72.0)
+	_sweep(L, s, T)
 	if tau < 0.0:
 		return
 	var te: float = tau - float(S["echo"])
@@ -616,13 +618,14 @@ static func stands(P, p: Dictionary) -> void:
 				var out := 0.0
 				if now[0] == "cantor:copies" and T >= float(CN.COPIES["tear"][j]):
 					k = smoothstep(0.0, 0.12, T - float(CN.COPIES["tear"][j]))
-					out = 1.0 - pow(1.0 - clampf((T - float(CN.COPIES["tear"][j])) / 0.42, 0.0, 1.0), 3.0)
+					# (out at his side from the first picture on, never over him)
+					out = lerpf(0.55, 1.0, 1.0 - pow(1.0 - clampf((T - float(CN.COPIES["tear"][j])) / 0.42, 0.0, 1.0), 3.0))
 				var o := CN.on_picture(src.face, 0.0, (1.0 if j == 0 else -1.0) * float(CN.COPIES["side"]) * out)
-				Anew.ghost(P, p, "fx_copy%d" % j, src.art, src.face, src.world + o, "copies", maxf(0.0, T - float(CN.COPIES["delay"][j])), k, 1.0 + 3.0 * (1.0 - out))
+				Anew.ghost(P, p, "fx_copy%d" % j, src.art, src.face, src.world + o, "copies", maxf(0.0, T - float(CN.COPIES["delay"][j])), k, 1.0 + 5.0 * (1.0 - out), Anew.hides(src.world, src.world + o))
 			# (and the echo of his blow: the same stroke again, a beat later)
 			var te: float = T - float(CN.STRIKE["echo"])
 			var on: float = clampf((te - 0.8) / 0.08, 0.0, 1.0) * clampf((1.22 - te) / 0.12, 0.0, 1.0) if now[0] == "cantor:strike" else 0.0
-			Anew.ghost(P, p, "fx_again", src.art, src.face, src.world, "attack", te, 0.9 * on, 1.3)
+			Anew.ghost(P, p, "fx_again", src.art, src.face, src.world, "attack", te, 0.9 * on, 1.3, 1.0, 1.0)
 		"cantor:copy":
 			var fig = p.get("fig")
 			if fig == null or not fig.inked:
@@ -631,5 +634,10 @@ static func stands(P, p: Dictionary) -> void:
 			var move: Dictionary = CN.ECHO_MOVES[int(p["a"])]
 			var list: String = "copies" if T < 0.0 else str(ECHO[move["clip"]])
 			var secs: float = float(p["b"]) + float(p["t"]) if T < 0.0 else minf(T, float(move["long"]))
+			var him = p.get("src")
+			# (its edge burns as its blow comes: from half a second before it till it has fallen)
+			var hit: float = 1.0 if int(p["a"]) < 2 else float(CN.ROCKFALL["rocks"][0][0])
+			var near: float = smoothstep(hit - 0.55, hit - 0.25, T) * (1.0 - smoothstep(hit + 0.1, hit + 0.3, T))
 			var left: float = clampf((float(p["dur"]) - float(p["t"])) / float(CN.COPIES["fade"]), 0.0, 1.0)
-			Anew.ghost(P, p, "fx_stand", fig, Vector2(p["fx"], p["fy"]), Vector2(p["x"], p["y"]), list, secs, left, 1.0 + 7.0 * (1.0 - left))
+			Anew.ghost(P, p, "fx_stand", fig, Vector2(p["fx"], p["fy"]), Vector2(p["x"], p["y"]), list, secs, left, 1.0 + 7.0 * (1.0 - left),
+				Anew.hides(him.world, Vector2(p["x"], p["y"])) if him != null and is_instance_valid(him) and not him.dead else 0.0, near)

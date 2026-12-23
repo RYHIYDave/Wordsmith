@@ -38,12 +38,14 @@ for (const [name, q] of Object.entries(sets)) {
     const foot = at([q.fwd * TILE3, q.left * TILE3, 0]), up = Math.max(-62, Math.min(0, weapon[HIT][1] - foot[1]));
     return { move: `the Cantor's ${name}, ${now ? 'painted again' : 'live today'}`, class: 'BOSS', made: now ? 'redrawn' : 'new', view: 'facing you, turned right (his side `front`)', points: 'from the sculpt: tools/cantor_force.ts', H: +H.toFixed(1), struckH: 62,
       gameHitFrame: HIT, beats: { start: 0, contact: HIT, end: n - 1 }, endsOn: name === 'strike' ? 'buried' : 'through', weapon, chest, target: [foot[0], +(foot[1] + up).toFixed(1)],
-      // (the kick and the throw are the game's own, act1/cantor.gd: his numbers stay as they are)
-      fx: { smear: now ? (name === 'strike' ? 140 : 74) : 0, burst: name === 'strike' ? 190 : 380, hold: 0.1, kick: 4, thrown: name === 'strike' ? 0 : 22, flash: true } };
+      // (the kick and the throw are the game's own, act1/cantor.gd: the kick 5 while CANTOR_ANEW is on, 4 off; the throw as it is)
+      fx: { smear: now ? (name === 'strike' ? 140 : 74) : 0, burst: name === 'strike' ? 190 : 380, hold: 0.1, kick: now ? 5 : 4, thrown: name === 'strike' ? 0 : 22, flash: true } };
   };
   const dir = `docs/art/attacks/cantor/${name}`, live = of(false), now = of(true);
   writeFileSync(`${dir}/live_force.json`, JSON.stringify(live));
   const num = JSON.parse(execFileSync('node', ['tools/force_card.mjs', '--numbers', `${dir}/live_force.json`]).toString().split('\n')[0]);
+  // (docs/art/ATTACK_STANDARD.md 2.4: what lets go in the shout is a voice; no weapon meets a body)
+  if (name === 'shout') now.exceptions = { contactReach: 'a voice strikes at a distance: no weapon to lay on the target (the reach is the fight\'s own); agreed by the main chat, 23 Dec 2026' };
   now.replaces = Object.fromEntries(['strikePath', 'strikePeak', 'bodyRange', 'windupPath', 'smear', 'kick'].map((k) => [k, num[k] ?? num.numbers?.[k] ?? 0]));
   writeFileSync(`${dir}/force.json`, JSON.stringify(now));
 }

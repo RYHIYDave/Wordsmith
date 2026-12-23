@@ -39,7 +39,7 @@ if (side) {
       const t = Math.round(paintedAt(pace, i / fps) * 1e4) / 1e4;
       const was = have.get(t);
       if (was !== undefined) { heads.push({ li, i, same: was }); continue; }
-      const p = anewAt(mv, t, anewStage(st)), d = p.px.d, W = p.px.w, H = p.px.h;
+      const p = anewAt(mv, t, anewStage(st), st), d = p.px.d, W = p.px.w, H = p.px.h;
       let x0 = W, y0 = H, x1 = 0, y1 = 0;
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
       if (x0 === 0 || y0 === 0 || x1 === W - 1 || y1 === H - 1) console.log(`CUT by its canvas: ${side} ${mv} ${t}`);

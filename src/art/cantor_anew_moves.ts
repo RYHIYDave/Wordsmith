@@ -11,6 +11,7 @@ import type { Mob, MobMove, Moment } from './new_mobs3';
 import { LOOK0, bellAt, paintAnew } from './cantor_anew';
 import type { AnewPicture, Look } from './cantor_anew';
 import type { Stage } from './skin';
+import type { WuSide } from './warrior_up';
 import { add, dot, heading, len, lerp3, mul, norm, solve, sub } from './skeleton';
 import type { Bones, Motion, Posed, V3 } from './skeleton';
 
@@ -317,8 +318,12 @@ export function lookOf(move: string, m: Moment): Look {
 }
 const MOVES: Record<string, (m: Mob) => MobMove> = { stand: (m) => m.stand, walk: (m) => m.walk, attack: (m) => m.attack, reel: (m) => m.reel, dying: (m) => m.dying };
 export function momentAnew(move: string, t: number): Moment { return momentOf(CANTOR_NEW, MOVES[move]?.(CANTOR_NEW) ?? CANTOR_NEW.more![move], t); }
+/** The sides that see his back, and over which shoulder he looks there. */
+const PEEK: Partial<Record<WuSide, 1 | -1>> = { back: 1, away: 1, backL: -1 };
 /** One picture of him. */
-export function anewAt(move: string, t: number, st: Stage): AnewPicture {
-  const m = momentAnew(move, t);
-  return paintAnew(m.s, lookOf(move, m), st);
+export function anewAt(move: string, t: number, st: Stage, side?: WuSide): AnewPicture {
+  const m = momentAnew(move, t), way = side ? PEEK[side] : undefined;
+  // (with his back to us, once in each strike and each shout, as he fills or lifts, he looks round past his pipes; long over before the blow)
+  const k = !way ? 0 : move === 'attack' ? way * bump(t, 0.02, 0.15, 0.28, 0.42) : move === 'shout' ? way * bump(t, 0.05, 0.19, 0.38, 0.54) : 0;
+  return paintAnew(m.s, k ? { ...lookOf(move, m), peek: k } : lookOf(move, m), st);
 }

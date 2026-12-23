@@ -63,6 +63,8 @@ export interface Look {
   lag?: readonly [number, number];
   /** How far each pipe is gone (0 whole, 1 burst away). */
   burst?: readonly number[];
+  /** Seen from behind: how far he looks round over his shoulder, past his pipes (1 to his left, -1 to his right). */
+  peek?: number;
   /** The bell: out to his right (a share of a right angle), flung along the staff (0 hangs), and the clapper's own way (-1 to 1). */
   swing: number;
   fling: number;
@@ -97,12 +99,12 @@ const STEP = 4.35;
 const P_R = [2.35, 2.4, 2.45, 2.5, 2.75, 2.5, 2.45, 2.4, 2.35];
 export interface Pipe { pts: V3[]; r: number; dir: V3; top: V3; long: number; drop: number }
 /** The nine, and then the eight behind them. */
-export function pipesAnew(s: Skeleton, L: Pick<Look, 't' | 'open' | 'shake' | 'nod' | 'lag'>): Pipe[] {
+export function pipesAnew(s: Skeleton, L: Pick<Look, 't' | 'open' | 'shake' | 'nod' | 'lag' | 'peek'>): Pipe[] {
   const [cf, cl, cu] = s.chest;
   const back = mul(cf, -1);
   const at = add(add(s.ribs, mul(back, B.ribDeep + 1.5)), mul(cu, B.chest * 0.2));
   const k2 = (v: number, m: number): number => Math.max(-m, Math.min(m, v));
-  const nod = [k2((L.nod?.[0] ?? 0) + (L.lag?.[0] ?? 0), 0.2), (L.nod?.[1] ?? 0) + (L.lag?.[1] ?? 0)];
+  const nod = [k2((L.nod?.[0] ?? 0) + (L.lag?.[0] ?? 0), 0.2) - 0.3 * (L.peek ?? 0), (L.nod?.[1] ?? 0) + (L.lag?.[1] ?? 0)];
   const one = (i: number, top: number, r: number, behind: boolean, n: number): Pipe => {
     // (the chest is bent round him: the outer ones stand further forward)
     const drop = DROP(i), foot = add(add(at, mul(cl, i * STEP)), add(mul(back, (behind ? 10.5 : 6.2) - 0.42 * i * i), mul(cu, -drop)));
@@ -310,7 +312,8 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
   b.loft('mhem', STOLE, [MF.map(({ a, k }) => lerp3(mAt(2, a, k, 0.5), mAt(3, a, k, 0.5), 0.86)), MF.map(({ a, k }) => mAt(3, a, k, 0.5))], { back: LINING });
   // (THE COLLAR: stands high behind his head and round it, open in front, dark within: his face is seen against it, never against the pipes)
   const DARKIN = st(RAMPS.hollow, { gain: 1, takes: 0.35 });
-  const colR = (up: number, r: number): V3[] => [64, 84, 104, 126, 152, 180, 208, 234, 256, 276, 296].map((a) => { const b0 = Math.max(0, 0.35 - 0.65 * Math.cos(a * D)) ** 1.3; return add(add(s.neck, mul(cu, 0.6 + up * (0.3 + 0.7 * b0))), add(mul(cf, Math.cos(a * D) * r * (Math.cos(a * D) < 0 ? 0.82 : 1) + 1), mul(cl, Math.sin(a * D) * r * 1.12))); });
+  const low = 1 - 0.88 * Math.abs(L.peek ?? 0);
+  const colR = (up: number, r: number): V3[] => [64, 84, 104, 126, 152, 180, 208, 234, 256, 276, 296].map((a) => { const b0 = Math.max(0, 0.35 - 0.65 * Math.cos(a * D)) ** 1.3; return add(add(s.neck, mul(cu, 0.6 + low * up * (0.3 + 0.7 * b0))), add(mul(cf, Math.cos(a * D) * r * (Math.cos(a * D) < 0 ? 0.82 : 1) + 1), mul(cl, Math.sin(a * D) * r * 1.12))); });
   b.loft('collar', MANTLE, [colR(0, 4.4), colR(11, 9.2), colR(21, 11.4)], { open: true, back: DARKIN });
   b.loft('collaredge', STOLE, [colR(20, 11.6), colR(21.4, 11.9)], { open: true, back: STOLE });
 
@@ -584,9 +587,20 @@ export function anewStage(side: WuSide): Stage {
   const c = ANEW_CANVAS;
   return stage(side === 'front' ? 'front' : (`turn${MORE_TURN[side as keyof typeof MORE_TURN]}` as never), c.ax, c.ay, c);
 }
+/** HIS HEAD ROUND OVER HIS SHOULDER: craned out to that side and turned back, till his cheek is seen past the pipes from behind. */
+function looksRound(s: Skeleton, k: number): Skeleton {
+  const n = Math.abs(k), a = k * 122 * D, up = 14 * D;
+  const f0 = norm([s.face[0][0], s.face[0][1], 0], [1, 0, 0]), l0: V3 = [-f0[1], f0[0], 0];
+  const out = add(mul(f0, Math.cos(a)), mul(l0, Math.sin(a))), turned: V3 = add(mul(out, Math.cos(up)), [0, 0, Math.sin(up)]);
+  // (level as he looks round, however far he leans)
+  const f = norm(lerp3(add(mul(s.face[0], Math.cos(a)), mul(s.face[1], Math.sin(a))), turned, n)), l = norm(cross(norm(lerp3(s.face[2], [0, 0, 1], n)), f));
+  const face: Skeleton['face'] = [f, l, cross(f, l)];
+  return { ...s, face, head: add(s.head, add(mul(s.chest[1], 13 * k), add(mul(s.chest[0], -1.5 * n), [0, 0, 1.5 * n]))) };
+}
 export interface AnewPicture { px: Px; lights: Light[]; stage: Stage }
 /** HIM PAINTED: his bones, his look, his side. */
-export function paintAnew(s: Skeleton, L: Look, st: Stage, rim: string | null = ENEMY_RIM): AnewPicture {
+export function paintAnew(s0: Skeleton, L: Look, st: Stage, rim: string | null = ENEMY_RIM): AnewPicture {
+  const s = L.peek ? looksRound(s0, L.peek) : s0;
   const b = bodyAnew(s, L);
   const { px } = paint7(b, st, [], ANEW_CANVAS.w, ANEW_CANVAS.h, rim, PINK_GLOW);
   const lights: Light[] = [];

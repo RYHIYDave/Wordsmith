@@ -24,9 +24,9 @@ the beats the tool found: the wind-up begins at frame 1; TOP is frame 28 (the fr
   PASS               1.58  >= 0.75  smear or trail along the strike, of its height [film]
   PASS               2.15  >= 1.55  burst where it lands, of its height [film]
   PASS                0.1  >= 0.1   the hold at the hit, seconds [game]
-  FAIL                  4  >= 5     the screen's kick [game]
+  PASS                  5  >= 5     the screen's kick [game]
   FAIL                  0  >= 12    the struck one thrown, game px [game]
   PASS                yes  yes      the struck one flashes [standard]
-FORCE CARD: the Cantor's strike, painted again: BOSS: FAIL (18 of 20); the body alone: PASS; at the line: 0; exceptions: 0
+FORCE CARD: the Cantor's strike, painted again: BOSS: FAIL (19 of 20); the body alone: PASS; at the line: 0; exceptions: 0
 
 FORCE CARDS: 0 of 1 pass

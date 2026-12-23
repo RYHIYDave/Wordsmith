@@ -11,6 +11,7 @@ const LOOK := {
 	"stand": [-1, DL, 2.2, 0.6], "walk": [9, DR, 7.0, 1.12], "strike_held": [0, R, 2.6, 0.86], "strike_fall": [0, R, 3.4, 1.0], "strike_blow": [0, R, 2.6, 1.05], "strike_dl": [0, DL, 2.4, 1.05], "strike_echo": [0, R, 3.4, 1.5],
 	"shout_breath": [1, DR, 3.6, 0.88], "shout_let": [1, DR, 3.6, 1.07], "shout_front": [1, Vector2(0, 1), 3.4, 1.2], "shout_out": [1, DR, 4.2, 1.2], "shout_wall": [1, R, 4.2, 1.42], "shout_back": [1, DR, 3.0, 1.66],
 	"copies_ring": [2, Vector2(0, 1), 3.4, 0.8], "copies_torn": [2, Vector2(0, 1), 3.4, 1.05], "rock_ram": [3, DR, 3.4, 0.44], "rock_sing": [3, DR, 3.4, 1.2], "rock_fall": [3, Vector2(0, 1), 3.4, 1.72],
+	"copies_first": [2, Vector2(0, 1), 3.4, 0.72], "copies_out": [2, Vector2(0, 1), 3.4, 1.5], "strike_sweep": [0, R, 2.6, 1.02], "looks_back": [0, Vector2(0, -1), 2.4, 0.3], "shout_looks": [1, Vector2(0, -1), 3.0, 0.36],
 	"struck": [8, DR, 1.6, 0.1], "death_note": [7, DR, 3.6, 0.75], "death_torn": [7, DR, 3.6, 1.26], "death_gone": [7, DR, 3.6, 1.5], "death_bell": [7, DR, 3.6, 2.4],
 }
 

@@ -18,7 +18,7 @@ const K = Number(ks);
 const SIDES: WuSide[] = ['toward', 'front', 'side', 'back', 'away', 'backL', 'sideL', 'frontL'];
 type Cell = { px: Px; ax: number; ay: number };
 const now = (side: WuSide, move: string, t: number): Cell => { const c = sideCanvas(CANTOR, side); return { px: paintMobOn(CANTOR, move, t, sideStage(CANTOR, side)).px, ax: c.ax, ay: c.ay }; };
-const anew = (side: WuSide, move: string, t: number): Cell => ({ px: anewAt(move, t, anewStage(side)).px, ax: ANEW_CANVAS.ax, ay: ANEW_CANVAS.ay });
+const anew = (side: WuSide, move: string, t: number): Cell => ({ px: anewAt(move, t, anewStage(side), side).px, ax: ANEW_CANVAS.ax, ay: ANEW_CANVAS.ay });
 /** Rows of cells, each `w` by `h` dots, the floor point `fy` from its top, `k` times. */
 function sheet(rows: Cell[][], w: number, h: number, fy: number, k: number, bg: [number, number, number] = [184, 132, 98]): Px {
   const o = new Px(Math.max(...rows.map((r) => r.length)) * w * k, rows.length * h * k);
