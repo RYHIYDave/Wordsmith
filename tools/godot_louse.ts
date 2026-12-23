@@ -14,7 +14,7 @@ import { encodePng } from './png.mjs';
 
 const OUT = 'godot/assets/louse', RIM: readonly [number, number, number] = [255, 79, 138];
 /** How far the mouth is open in each of its pictures (degrees). */
-const OPEN = [0, 3, 8, 14, 20, 26, 31, 34.5, 36], WIDE = 36;
+const OPEN = [0, 3, 7, 12, 18, 23.5, 28.5, 31.5, 33], WIDE = 33;
 const V = { w: 1240, h: 860, ox: 790, oy: 400 }, HV = { w: 860, h: 560, ox: 640, oy: 240 }, YV = { w: 72, h: 60, ox: 36, oy: 40 };
 const cmd = process.argv[2], a = Object.fromEntries(process.argv.slice(3).map((q) => q.split('=')));
 interface Cut { name: string; sheet: string; x: number; y: number; w: number; h: number; d: Buffer }
@@ -59,7 +59,7 @@ function jobs(): { name: string; sheet: string; make: () => Cut[] }[] {
   } });
   // (steam: torn rags of it, four tones, holes where it thins)
   J.push({ name: 'steam', sheet: 'steam', make: () => Array.from({ length: 10 }, (_, i) => {
-    const big = i < 6, w = big ? 150 : 64, h = big ? 84 : 40, d = new Uint8ClampedArray(w * h * 4), T4 = ramp('#7f9a94 #a9b8a2 #d6d2ae #f6ebc4');
+    const big = i < 6, w = big ? 150 : 64, h = big ? 84 : 40, d = new Uint8ClampedArray(w * h * 4), T4 = ramp('#a07a70 #cda590 #efd2ae #fff3d2');
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const u = (x / w - 0.5) * 2, v = (y / h - 0.5) * 2, q = big ? 0.03 : 0.07, n = fbm(x * q + i * 9 + 2 * vn(x * q, y * q, i), y * q * 1.5, i * 3.1), k = n * 1.5 - 0.42 - 0.62 * (u * u + v * v);
       if (k < 0.04 || (k < 0.2 && ((x + y) & 1) === 1) || (k < 0.11 && (x & 1) === 1)) continue;
@@ -139,7 +139,7 @@ function data(): void {
   fs.writeFileSync(`${OUT}/layout.json`, JSON.stringify({ depth: 7, seed: 1, w: G, h: G, title: { name: 'The Walking Beasts', level: '' }, ways: null, body: null, tiles: walk.map(() => 1), variant: zero, cut: null, height: null, walk, low: zero, stair: null, step: null, open: walk, start: { ...start, fx: 0, fy: -1 }, boss: start, rooms: [{ id: 0, x: 2, y: 2, w: G - 4, h: G - 4, kind: 'start', path: 0 }], props: [], doors: [], stairs: [], waypoint: null, hazards: [], levers: [], packs: [], arena: null }));
   const def = (kind: string, name: string, life: number, r: number, size: string): Record<string, unknown> => ({ kind, name, life, dmgMin: 6, dmgMax: 9, speed: 3, radius: r, range: 1, windup: 0.4, cooldown: 1.2, xp: 1, ranged: false, projSpeed: 0, keepMax: 0, element: 'phys', aoe: 0, minDepth: 99, weight: 0, size });
   const one = (id: number, kind: string, name: string, life: number, r: number): Record<string, unknown> => ({ id, kind, name, ...on([0, 0, 0]), r, fx: 0, fy: 1, life, maxLife: life, dmgMin: 6, dmgMax: 9, speed: 3, elite: false, champion: false, boss: false, packId: id, xp: 1, seed: 0.5, figure: 'skeleton', words: [], half: [], carries: [] });
-  fs.writeFileSync(`${OUT}/monsters.json`, JSON.stringify({ hero: start, defs: { louseq: def('louseq', 'The Louse Queen', 4000, 1.5, 'large'), lousey: def('lousey', 'Her Young', 30, 0.4, 'small') }, monsters: [one(1, 'louseq', 'The Louse Queen', 4000, 1.5), one(2, 'lousey', 'Her Young', 30, 0.4)] }));
+  fs.writeFileSync(`${OUT}/monsters.json`, JSON.stringify({ hero: start, defs: { louseq: def('louseq', 'The Louse Queen', 4000, 1.5, 'large'), lousey: def('lousey', 'Her Young', 12, 0.4, 'small') }, monsters: [one(1, 'louseq', 'The Louse Queen', 4000, 1.5), one(2, 'lousey', 'Her Young', 12, 0.4)] }));
   fs.writeFileSync(`${OUT}/place.json`, JSON.stringify({ mid: G / 2, F: FR.F, L: FR.L, k: FR.k, nostril: [11.2, 2.75, 3.9], open: OPEN, chin: Array.from({ length: 24 }, (_, i) => { const a = (i / 24) * Math.PI * 2, f = Math.cos(a), l = Math.sin(a); return f > 0 ? [12.6 + 3.5 * f, 5.5 * l] : [12.6 + 1.0 * f, 5.5 * l]; }) }));
 }
 /** HER LUNGE'S FORCE CARD (docs/art/ATTACK_STANDARD.md, 4), from her sculpt's own points: 30 a second, as louse.gd shows them. */

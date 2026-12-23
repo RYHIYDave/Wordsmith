@@ -234,7 +234,7 @@ export const eyeStuff = (up: Frame, look = 0): { ramp: typeof RAMPS.eye; paint: 
   ramp: RAMPS.eye,
   paint: (c) => {
     const q = up.back([c.x, c.y, c.z]), e = q[1] > 0 ? 1 : -1, x = q[0] - 4.0 - look, y = q[2] - 4.22, r = Math.hypot(x / 0.86, y / 0.76);
-    c.wet = 0.5; c.k = 1.15; c.glow = r < 1 ? 0.62 - 0.3 * r : 0;
+    c.wet = 0.5; c.k = 1.15; c.glow = r < 1 ? 0.4 - 0.26 * r * r + 0.22 * (vn(Math.atan2(y, x) * 6 + 20, r * 2, e) - 0.5) + (y < 0 ? 0.08 : -0.08) : 0;
     const a = Math.atan2(y, x);
     c.bump = (vn(a * 5 + 20, r * 2, e) - 0.5) * 0.35 + (0.7 - r) * 0.12;
     if (Math.hypot(x / 0.52, y / 0.2) < 1) { c.k = 0.1; c.bump = -0.3; c.glow = 0; }

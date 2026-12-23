@@ -47,8 +47,8 @@ export function evening(w: number, h: number, hor: number, sunX: number, reach =
 
 export const HERD = { w: 1500, h: 860, ox: 750, oy: 470 };
 /** Every beast of it: where (screen place of its back's middle), how large, where in its step. */
-const NEAR = { a: -7.4, b: 7.0, k: 1.12, yaw: 163 }, NEXT = { x: 985, y: 196, k: 0.55, yaw: 167 };
-const FARS = [{ x: 222, y: 238, k: 0.135, s: 0.3 }, { x: 520, y: 212, k: 0.09, s: 0.75 }, { x: 1395, y: 205, k: 0.1, s: 0.1 }, { x: 395, y: 197, k: 0.05, s: 0.5 }, { x: 640, y: 193, k: 0.04, s: 0.9 }];
+const NEAR = { a: -7.4, b: 7.0, k: 1.12, yaw: 163 }, NEXT = { x: 930, y: 200, k: 0.52, yaw: 167 };
+const FARS = [{ x: 236, y: 236, k: 0.092, s: 0.3 }, { x: 520, y: 212, k: 0.09, s: 0.75 }, { x: 1395, y: 205, k: 0.1, s: 0.1 }, { x: 395, y: 197, k: 0.05, s: 0.5 }, { x: 640, y: 193, k: 0.04, s: 0.9 }];
 /** A place on the stage that comes to a dot of the picture, `far` tiles behind the ground's middle. */
 const placed = (x: number, y: number, far: number): V3 => { const a = (x - HERD.ox) / 45.255, b = far; return [a, b, (b * 22.627 - (y - HERD.oy)) / 39.192]; };
 
@@ -144,8 +144,8 @@ export function grow(s: Scene, fr: Frame, q: ReturnType<typeof beast>, k: number
     s.box(B.to(-3.0, 0.9, 0.55), norm(B.way(0.5, 1, 0.12)).map((v) => v * 1.9 * z) as unknown as V3, norm(B.way(1, -0.5, 0)).map((v) => v * 0.36 * z) as unknown as V3, [0, 0, 0.36 * z], 0.06 * z, { mat: st, g, blend: 0.02 });
   };
   if (which === 'next') {
-    ruin(-3.2, -0.4, 0.62);
-    for (const [f, l, hi, w, kd] of [[9.2, -1.2, 1.5, 1.5, 1], [6.2, 1.2, 1.3, 1.1, 0], [5.0, -2.8, 1.9, 1.7, 1], [2.4, -3.4, 1.4, 1.3, 1], [1.4, 1.8, 1.0, 1.0, 0], [-9.0, -1.0, 1.9, 1.8, 1], [-11.0, 1.4, 1.2, 1.2, 0], [-6.6, 2.8, 0.9, 0.9, 0], [-12.6, -0.6, 1.3, 1.2, 1], [13.0, 0.3, 0.8, 0.8, 0]]) tree(f, l, hi, w, kd);
+    ruin(2.6, -0.2, 0.6);
+    for (const [f, l, hi, w, kd] of [[9.2, -1.2, 1.5, 1.5, 1], [6.2, 1.2, 1.3, 1.1, 0], [-7.4, -2.6, 1.3, 1.4, 1], [6.6, -3.2, 1.2, 1.2, 1], [-3.6, 2.2, 1.0, 1.0, 0], [-9.0, -1.0, 1.9, 1.8, 1], [-11.0, 1.4, 1.2, 1.2, 0], [-6.6, 2.8, 0.9, 0.9, 0], [-12.6, -0.6, 1.3, 1.2, 1], [13.0, 0.3, 0.8, 0.8, 0]]) tree(f, l, hi, w, kd);
   } else {
     // (round him it is open; the trees stand at the back's rims, low ones before, tall ones where they hide nothing)
     for (const [f, l, hi, w, kd] of [[11.0, -3.6, 2.6, 2.4, 1], [12.0, -1.0, 2.4, 2.2, 0], [7.4, -5.0, 1.2, 1.5, 0], [14.0, 1.4, 1.5, 1.7, 0], [-9.8, 2.6, 1.2, 1.8, 0], [-12.4, 0.6, 1.0, 1.4, 0], [10.6, 2.8, 1.2, 1.6, 0], [-7.0, 4.6, 0.8, 1.5, 0]]) tree(f, l, hi, w, kd);

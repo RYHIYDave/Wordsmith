@@ -3117,6 +3117,7 @@ func _build(where: String, arrive: String) -> void:
 		if louse != null:
 			louse.monsters = monsters
 			_veil.material.set_shader_parameter("deep", 0.3)
+			_veil.material.set_shader_parameter("veil_a", 0.0)
 	if is_home(where):
 		_veil.material.set_shader_parameter("veil_a", 0.0)
 	# (FLOORS 6 TO 10 BESIDES THEIR FIGHTS: the floor's strongholds, its part of the quest line, the quest marks: act1/quest610.gd)

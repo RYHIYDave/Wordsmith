@@ -6,11 +6,13 @@ const DIR := "res://assets/louse/"
 const LOOK := """
 shader_type canvas_item;
 uniform sampler2D inks : filter_nearest;
+varying flat vec4 tint;
+void vertex() { tint = COLOR; }
 void fragment() {
 	int i = int(textureLod(TEXTURE, UV, 0.0).r * 255.0 + 0.5);
 	if (i == 0) discard;
 	vec4 c = texelFetch(inks, ivec2(i, 0), 0);
-	COLOR = vec4(c.rgb * COLOR.rgb, c.a * COLOR.a);
+	COLOR = vec4(c.rgb * tint.rgb, c.a * tint.a);
 }
 """
 static var _kept := {}

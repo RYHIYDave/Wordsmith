@@ -59,7 +59,7 @@ export function mouth(o: Shot): Built {
       // (a pool: the sky and the leaves over it lying in it, its edge dark)
       c.ramp = RAMPS.water; c.k = 0.2;
       const v = vn(q[0] * 1.2 + q[1] * 1.6, q[1] * 0.7, 3);
-      c.bump = w > 0.34 ? 0.08 : 0.2 + (v > 0.56 ? 0.42 : v > 0.42 ? 0.16 : 0) + (vn(c.x * 6, c.y * 14, 1) > 0.74 ? 0.12 : 0);
+      c.bump = w > 0.34 ? 0.08 : 0.2 + (v > 0.6 && w < 0.33 ? 0.2 : v > 0.42 ? 0.08 : 0) + (vn(c.x * 6, c.y * 14, 1) > 0.74 ? 0.08 : 0); c.wet = 0;
     } else if (b > 0.585) { c.ramp = RAMPS.hide; c.bump = (vn(q[0] * 6, q[1] * 6, 1) - 0.5) * 0.25 - (Math.abs(vn(q[0] * 1.8, q[1] * 1.8, 6) - 0.5) < 0.03 ? 0.22 : 0) - 0.03; c.wet = 0.3; }
   } };
   const moss = s.stuff(mossStuff), lf = s.stuff(leafStuff), dead = s.stuff(deadStuff);
@@ -107,7 +107,7 @@ export function mouth(o: Shot): Built {
     for (let j = 0; j <= n; j++) {
       const u = j / n, half = life > 0.75 ? 1 : life / 0.75;
       if (u > half * 0.5 && u < 1 - half * 0.35) continue;
-      const sag = Math.sin(Math.PI * u) * (0.3 + 0.5 * h3(i, 12)), p: V3 = [mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u) - sag];
+      const sag = Math.sin(Math.PI * u) * (0.3 + 0.5 * h3(i, 12)), p: V3 = [mix(a[0], b[0], u) - Math.sin(Math.PI * u) * (0.35 + 0.7 * h3(i, 15)) + 0.05 * Math.sin(u * 11 + i), mix(a[1], b[1], u), mix(a[2], b[2], u) - sag];
       for (let k = 0; k <= (u < 0.12 || u > 0.9 || Math.abs(u - 0.55) < 0.03 ? 2 : 0); k++) s.dot(add(p, [k / 45, 0.05, 0]), [0, 0.6, 0.8], spit, 0.25 + 0.2 * h3(j * 0.15, i), DROOL);
     }
   }

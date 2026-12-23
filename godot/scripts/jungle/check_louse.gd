@@ -1,7 +1,7 @@
 ## THE WALKING BEASTS SEEN (`--only=louse --place=louse --louseproof=1 --shots=<dir> --phone=1266x585 --touch=1`):
 ##   --herd=1      beasts.png: he stands on a back, the herd going on into the evening
 ##   else          the mouth's fight, two rounds of it, by a player of its own; `--stills=1.0,3.5`: a picture at each of those seconds
-##                 (mouth_<n>.png); with `--write-movie <avi>` a film. `--secs=` how long.
+##                 (mouth_<n>.png); with `--write-movie <avi>` a film. `--secs=` how long; `--frames=<dir>` keeps every frame.
 ## Prints LOUSE lines: what was struck, how long the longest frame took, how much of the pictures is held.
 extends RefCounted
 
@@ -20,6 +20,7 @@ func run(main, hero, dir: String) -> void:
 		return
 	main.loot.taught = true
 	h.walked = 9999.0
+	h.unhurt = false
 	if L.herd:
 		h.world = Vector2(L.P["mid"], L.P["mid"])
 		h.home = h.world
@@ -31,14 +32,14 @@ func run(main, hero, dir: String) -> void:
 		return
 	if main._touch != null:
 		main._touch.set_process(false)
-	var secs := float(main._arg("secs")) if main._arg("secs") != "" else 28.4
+	var secs := float(main._arg("secs")) if main._arg("secs") != "" else 29.4
 	var at: Array = Array(main._arg("stills").split(",", false)).map(func(q): return float(q))
 	h.world = L.floor_at(13.4, 1.4)
 	h.home = h.world
 	# (the place's name come and gone before the round begins)
 	L.set_process(false)
 	_camera()
-	await main._wait(0.4)
+	await main._wait(5.0)
 	L.set_process(true)
 	var t := 0.0
 	var n := 0
@@ -49,11 +50,17 @@ func run(main, hero, dir: String) -> void:
 	var was := -1.0
 	print("LOUSE FROM %d" % Engine.get_process_frames())
 	var acts := ""
+	var shot := 0
 	while t < secs:
 		var a := Time.get_ticks_usec()
 		_play()
 		_camera()
 		await main.get_tree().process_frame
+		# (a film as the phone shows it: every frame kept, the sound from --write-movie)
+		if main._arg("frames") != "":
+			await RenderingServer.frame_post_draw
+			main.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [main._arg("frames"), shot], 0.95)
+			shot += 1
 		if t > 0.5:
 			worst = maxf(worst, (Time.get_ticks_usec() - a) / 1000.0)
 		t += 1.0 / 30.0
@@ -85,7 +92,7 @@ func _shot(main, path: String) -> void:
 ## The eye held on the whole head, giving a little as he walks.
 func _camera() -> void:
 	var me := Iso.to_screen(h.world.x, h.world.y)
-	h.lean = (L._mid + Vector2(-150, -10) - me) * 0.9 + Vector2(0, 24)
+	h.lean = (L._mid + Vector2(-150, -22) - me) * 0.9 + Vector2(0, 24)
 
 
 func _go(f: float, l: float, near := 0.3) -> bool:

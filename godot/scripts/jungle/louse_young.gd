@@ -88,3 +88,7 @@ func aloft(_m) -> bool:
 
 func held_still(_m) -> bool:
 	return true
+
+
+func reachable(_m) -> bool:
+	return t >= OUT

@@ -68,7 +68,7 @@ export const bellyStuff = {
 };
 export const tongueStuff = (fr: Frame): { ramp: typeof RQ.belly; paint: (c: Ctx) => void } => ({
   ramp: ramp('#170612 #310b1f #56142c #842438 #b03e46 #cf6256 #e58d72 #f7c3a0'),
-  paint: (c) => { const q = fr.back([c.x, c.y, c.z]); c.wet = 0.9; c.bump = (vn(q[0] * 1.5, q[1] * 7, q[2] * 7) - 0.5) * 0.3 + (vn(q[0] * 10, q[1] * 10, q[2] * 10) - 0.5) * 0.12; c.k = mix(0.04, 1, step(0.6, 6.5, q[0])); },
+  paint: (c) => { const q = fr.back([c.x, c.y, c.z]); c.wet = 0.9; c.bump = (vn(q[0] * 1.5, q[1] * 7, q[2] * 7) - 0.5) * 0.3 + (vn(q[0] * 10, q[1] * 10, q[2] * 10) - 0.5) * 0.12; c.k = mix(0.05, 1.25, step(0, 5.2, q[0])); },
 });
 export const emberStuff = { ramp: RQ.fire, paint: (c: Ctx): void => { c.glow = 0.3 + 0.5 * Math.pow(clamp(c.nz * 0.6 + c.ny * 0.5), 2); } };
 
@@ -168,11 +168,11 @@ export function queen(s: Scene, fr: Frame, P: Pose, m: { shell: number; limb: nu
     hooks.push(tp);
   }
   // WHAT IS LEFT OF THE TONGUE, grown into her: thick at its root, drawn thin as she goes out
-  const from: V3 = [-1.4, 0, -0.9], end = add(at(0.06), own(0.06)[2], -0.2), long = len(sub(end, from)), thin = Math.sqrt(3.2 / Math.max(3.2, long)), pts: V3[] = [], rs: number[] = [];
+  const from: V3 = [-1.4, 0, -0.9], end = add(at(0.06), own(0.06)[2], -0.2), long = len(sub(end, from)), thin = Math.sqrt(5.5 / Math.max(5.5, long)), pts: V3[] = [], rs: number[] = [];
   for (let i = 0; i <= 8; i++) {
     const t = i / 8, p = mix3(from, end, t), sag = Math.sin(Math.PI * t);
-    pts.push(to([p[0], p[1] + 0.12 * Math.sin(t * 9 + P.t * 3) * sag, Math.max(p[2] - 0.5 * sag * (1 - step(4, 9, long)), floorAt(p[0]) + 0.4 * thin)]));
-    rs.push(k * (mix(1.15, 0.62, Math.pow(t, 0.6)) * mix(thin, 1, (1 - t) * 0.6) + (i === 8 ? 0.12 : 0)));
+    pts.push(to([p[0], p[1] + 0.12 * Math.sin(t * 9 + P.t * 3) * sag, Math.max(p[2] - 0.5 * sag * (1 - step(4, 9, long)), floorAt(p[0]) + 0.78 * thin)]));
+    rs.push(k * (mix(1.25, 0.74, Math.pow(t, 0.6)) * mix(thin, 1, (1 - t) * 0.6) + (i === 8 ? 0.12 : 0)));
   }
   s.line(pts, rs, { mat: m.tongue, g: tongue, blend: 0.3 * k });
   return { groups: [shell, belly, limb, ember, tongue], marks: { head: to(add(H, F, 0.7)), hooks: [to(hooks[0]), to(hooks[1])], chest: to(at(0.6)), belly: to(add(at(0.5), own(0.5)[2], -0.6)) } };

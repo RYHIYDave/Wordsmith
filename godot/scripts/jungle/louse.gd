@@ -105,7 +105,6 @@ func put(n: CanvasItem, name: String, from: Vector2, tint := Color.WHITE) -> voi
 func lay(ground: Node2D, place: Node2D) -> void:
 	if herd:
 		_layer(ground, "herd", func(n): put(n, "herd", _mid))
-		set_process(false)
 		return
 	_layer(ground, "back", func(n): put(n, "back", _mid))
 	_low = _layer(ground, "low", func(n): put(n, "low_%d" % jaw, _mid))
@@ -198,7 +197,11 @@ func _once(k: String, when: float, fn: Callable) -> void:
 
 
 func _process(dt: float) -> void:
-	if hero == null or not is_instance_valid(hero) or not hero.is_inside_tree():
+	# (nobody to fight in the herd's picture)
+	if herd and monsters != null:
+		for m in monsters.list.duplicate():
+			monsters.take_off(m)
+	if herd or hero == null or not is_instance_valid(hero) or not hero.is_inside_tree():
 		return
 	_brains()
 	if _still > 0.0:
@@ -302,12 +305,16 @@ func _land() -> void:
 	hero.shake()
 	_clods(floor_at(15.4, 0.0), 34, 1.0)
 	_clods(floor_at(13.6, -1.4), 10, 0.7)
+	# (dust of the moss, low and wide)
+	for i in 14:
+		var a := TAU * i / 14.0 + randf() * 0.3
+		_puff(seen_at(15.0, 0.0, 0.2) + Vector2(cos(a) * 60.0, sin(a) * 26.0), Vector2(cos(a) * 190.0, sin(a) * 70.0), randf_range(0.45, 0.8), i % 2 == 0, Color(0.62, 0.72, 0.42))
 	_clods(floor_at(13.6, 1.4), 10, 0.7)
 	var h := head_at(hero.world)
 	if h.x > 9.5 and h.x < 17.2 and absf(h.y) < 2.0:
 		if hero.alive and hero._invuln <= 0.0 and hero._act != "lunge" and queen != null:
 			queen.harm_hero(hero, queen._roll() * 2.0)
-			var way := floor_at(h.x + 0.6, h.y + (2.4 if h.y >= 0.0 else -2.4)) - hero.world
+			var way: Vector2 = floor_at(h.x + 0.6, h.y + (2.4 if h.y >= 0.0 else -2.4)) - hero.world
 			hero.knock(way.normalized(), 2.2)
 
 
@@ -418,17 +425,17 @@ func _breathe(dt: float) -> void:
 		if jaw == 0 and fmod(_clock, 3.4) < 0.8:
 			for e in [-1.0, 1.0]:
 				_puff(seen_at(11.5, e * 2.75, 3.7), Vector2(-74, 34) + Vector2(randf_range(-14, 14), randf_range(-8, 8)), 1.0, false)
-		elif jaw > 4 and randf() < 0.45:
+		elif jaw > 4 and act in ["bury", "turn", "lie", "right"] and randf() < 0.35:
 			_puff(seen_at(randf_range(5.0, 9.0), randf_range(-4, 4), randf_range(1.0, 3.5)), Vector2(-44, randf_range(-10, 16)), 1.5, true)
 
 
 func _steam(n: int, k: float) -> void:
 	for i in n:
-		_puff(seen_at(randf_range(7.5, 10.2), randf_range(-4.6, 4.6), randf_range(0.2, 1.2 + 3.0 * k)), Vector2(randf_range(-150, -50), randf_range(10, 80)) * (1.0 - 0.3 * k), randf_range(0.9, 1.9), i % 3 != 0)
+		_puff(seen_at(randf_range(7.5, 10.2), randf_range(-4.6, 4.6), randf_range(0.2, 1.2 + 3.0 * k)), Vector2(randf_range(-150, -50), randf_range(10, 80)) * (1.0 - 0.3 * k), randf_range(0.7, 1.35), i % 3 != 0)
 
 
-func _puff(p: Vector2, v: Vector2, life: float, big: bool) -> void:
-	_puffs.append({"p": p, "v": v, "life": life, "t": 0.0, "i": randi() % 6 if big else 6 + randi() % 4})
+func _puff(p: Vector2, v: Vector2, life: float, big: bool, tint := Color.WHITE) -> void:
+	_puffs.append({"c": tint, "p": p, "v": v, "life": life, "t": 0.0, "i": randi() % 6 if big else 6 + randi() % 4})
 
 
 func _clods(w: Vector2, n: int, k: float) -> void:
@@ -459,8 +466,8 @@ func _move_air(dt: float) -> void:
 func _draw_puffs(n: Node2D) -> void:
 	for q in _puffs:
 		var k: float = q["t"] / q["life"]
-		var a: float = (0.62 if q["i"] < 6 else 0.8) * minf(1.0, k * 6.0) * (1.0 - k * k)
-		put(n, "steam_%d" % q["i"], q["p"], Color(1, 1, 1, roundf(a * 8.0) / 8.0))
+		var a: float = (1.0 if q["c"] == Color.WHITE else 0.6) * (0.62 if q["i"] < 6 else 0.8) * minf(1.0, k * 6.0) * (1.0 - k * k)
+		put(n, "steam_%d" % q["i"], q["p"], Color(q["c"], roundf(a * 8.0) / 8.0))
 
 
 func _draw_bits() -> void:
