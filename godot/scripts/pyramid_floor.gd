@@ -808,7 +808,7 @@ func _glint(k: int) -> void:
 ## It dies where it left the floor, so what it drops lies beside the pit. Never a boss, nor the great guardian: too heavy.
 var _falling: Array = []
 func over_edge(m, step: Vector2) -> bool:
-	if land["pits"].is_empty() or m.dead or m.boss or m.kind == "qgolem" or step.length() < 0.001:
+	if land["pits"].is_empty() or m.dead or m.boss or m.kind in GREAT or step.length() < 0.001:
 		return false
 	var p: Vector2 = m.world + step + step.normalized() * (minf(m.r, 0.42) + 0.05)
 	if map.tile(floori(p.x), floori(p.y)) != 3:
@@ -823,7 +823,9 @@ func over_edge(m, step: Vector2) -> bool:
 	var pic: Sprite2D = null
 	if m._sprite != null and m._sprite.texture != null:
 		pic = m._sprite.duplicate(0)
-		pic.material = null
+		# (the pyramid's own, whose pictures are numbers, keep the ink that gives them their colours: dunefolk/ink.gd)
+		if pic.material == null or not pic.material.has_meta("figure"):
+			pic.material = null
 		stands.add_child(pic)
 		pic.global_position = m._sprite.global_position
 	# (well in, whatever threw it)
