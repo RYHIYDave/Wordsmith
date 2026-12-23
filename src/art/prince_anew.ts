@@ -74,7 +74,7 @@ export function maskSolid(b: Solid7, name: string, m: Stuffs, c: V3, f: V3, l: V
     if (e < 1 && ez < lid) return Math.hypot(ex / 0.09, (ez + 0.03) / 0.05) < 1 && fine ? [m.dull, glow > 0.5 ? 6 : 3] : [m.black, 1];
     if (e < 1.05 && fine) return ez > lid + 0.1 ? -1 : Math.max(0, 4 - t);
     // THE LIPS, shut: one thin curved line, a finger too far on both sides and turned up at its ends; the under lip has the light on it
-    const mz = fine ? -0.5 + 0.5 * a ** 2.1 : -0.53 + 0.46 * a * a, th = fine ? 0.026 * (1 - 0.5 * (a / 0.8) ** 3) : 0.105;
+    const mz = fine ? -0.5 + 0.5 * a ** 2.1 : -0.53 + 0.46 * a * a, th = fine ? (k < 3 ? 0.046 : 0.026) * (1 - 0.5 * (a / 0.8) ** 3) : 0.105;
     if (a < 0.8 && Math.abs(z - mz) < th) return [m.black, 1];
     if (fine) {
       if (a < 0.4 && z < mz && z > mz - 0.085 * (1 - (a / 0.42) ** 2)) return 1;
