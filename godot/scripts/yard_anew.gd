@@ -376,23 +376,23 @@ func _draw_way() -> void:
 	var b := (0.72 + 0.28 * sin(_t * 1.8)) if _awake else 0.3
 	for i in 72:
 		var a := i * TAU / 72.0
-		for q in [[0.8, 0.95], [0.4, 0.75]]:
+		for q in [[0.62, 0.95], [0.31, 0.75]]:
 			if (i % 9 == 0 and q[0] > 0.5) or (i % 6 == 0 and q[0] < 0.5):
 				continue
 			_way.draw_rect(Rect2((Vector2(cos(a) - sin(a), (cos(a) + sin(a)) * 0.5) * 32.0 * float(q[0])).round() - Vector2(1, 3), Vector2(2, 2)), Color(0.36, 0.95, 1.0, b * float(q[1])))
 	for i in 8:
 		var a := i * TAU / 8.0 + 0.4
-		_way.draw_rect(Rect2((Vector2(cos(a) - sin(a), (cos(a) + sin(a)) * 0.5) * 32.0 * 0.6).round() - Vector2(2, 3), Vector2(4, 2)), Color(0.75, 1.0, 1.0, b))
+		_way.draw_rect(Rect2((Vector2(cos(a) - sin(a), (cos(a) + sin(a)) * 0.5) * 32.0 * 0.46).round() - Vector2(2, 3), Vector2(4, 2)), Color(0.75, 1.0, 1.0, b))
 	if _awake:
 		for i in 10:
 			var u := fposmod(_t * 0.35 + _rand(i, 2), 1.0)
 			var a := i * 2.4
-			_way.draw_rect(Rect2(Vector2(cos(a) * 30.0, sin(a) * 15.0 - u * 46.0).round(), Vector2(2, 2)), Color(0.6, 1.0, 1.0, 0.8 * (1.0 - u)))
+			_way.draw_rect(Rect2(Vector2(cos(a) * 24.0, sin(a) * 12.0 - u * 46.0).round(), Vector2(2, 2)), Color(0.6, 1.0, 1.0, 0.8 * (1.0 - u)))
 	if _warp >= 0.0:
 		var k := 1.0 - absf(_warp / 0.3 - 1.0)
-		for x in range(-26, 27, 4):
+		for x in range(-20, 21, 4):
 			var h := roundf((150.0 + 60.0 * _rand(x, int(_t * 20.0))) * k)
-			_way.draw_rect(Rect2(x, -h + 10.0, 4, h), Color(0.5, 1.0, 1.0, 0.75 * k * (1.0 - absf(x) / 34.0)))
+			_way.draw_rect(Rect2(x, -h + 10.0, 4, h), Color(0.5, 1.0, 1.0, 0.75 * k * (1.0 - absf(x) / 27.0)))
 
 
 func _draw_air() -> void:
