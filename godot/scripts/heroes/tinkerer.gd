@@ -279,7 +279,7 @@ func _fence() -> void:
 				var q: Vector2 = Geometry2D.get_closest_point_to_segment(m.world, p0, p1)
 				if q.distance_to(m.world) <= float(F["near"]) + m.r:
 					struck.append(m)
-					h.hit_monster(m, i, float(up[a]["frac"]) * float(C["boltShare"]) * float(F["share"]), struck.size() > 3)
+					h.hit_monster(m, i, float(up[a]["frac"]) * float(C["boltShare"]) * (float(TK.FENCE) if TK.TINK_TURRETS else float(F["share"])), struck.size() > 3)
 	if lashed:
 		_sfx("zap", 0.25)
 
@@ -436,7 +436,7 @@ func tar_k(m) -> float:
 		return 1.0
 	for p in tars:
 		if m.world.distance_to(Vector2(p["x"], p["y"])) <= float(p["r"]) + m.r * 0.5:
-			return float(_T()["tar"]["crawl"])
+			return float(p.get("crawl", _T()["tar"]["crawl"]))
 	return 1.0
 
 
@@ -1093,7 +1093,7 @@ func _tesla_coil(g: Dictionary, gdt: float) -> void:
 	# (a zap of lightning, her hit as the Golem's shots share it, and as her talents make it; not her words)
 	var i: int = g["skill"]
 	var r: Dictionary = h.loadout.r(i)
-	var frac: float = _golem_frac(g) * golem_might(g) * float(Z["share"])
+	var frac: float = _golem_frac(g) * golem_might(g) * (0.36 if TK.TINK_TURRETS else float(Z["share"]))
 	var base: Array = h.base_for("lightning")
 	for m in hit:
 		var dmg: float = randf_range(base[0], base[1]) * float(r["dmg_mult"]) * frac * (1.0 + (float(h.stats["dmg_pct"]) + float(h.stats.get("light_pct", 0.0)) + h.might) / 100.0)
@@ -1143,6 +1143,8 @@ func _step_own(dt: float) -> void:
 			var d: Dictionary = h.monsters.decoys[k]
 			d["t"] = float(d["t"]) - dt
 			var g = d.get("golem")
+			if d.has("turret") and (float(d["turret"]["broke"]) >= 0.0 or not contraptions.has(d["turret"])):
+				d["t"] = 0.0
 			if g != null and (g["act"] == "down" or not golems.has(g)):
 				d["t"] = 0.0
 			elif g != null:
@@ -1153,7 +1155,11 @@ func _step_own(dt: float) -> void:
 	# (her tree's TAR: its puddles dry up)
 	for k in range(tars.size() - 1, -1, -1):
 		tars[k]["t"] = float(tars[k]["t"]) + dt
-		if float(tars[k]["t"]) >= float(_T()["tar"]["secs"]):
+		var on = tars[k].get("on")
+		if on != null and is_instance_valid(on) and not on.dead:
+			tars[k]["x"] = on.world.x
+			tars[k]["y"] = on.world.y
+		if float(tars[k]["t"]) >= float(tars[k].get("secs", _T()["tar"]["secs"])):
 			tars.remove_at(k)
 
 
@@ -1628,8 +1634,19 @@ func _throw_contraption(i: int, from: Vector2, to: Vector2, frac: float, there :
 				if is_instance_valid(m) and not m.dead and m.world.distance_to(q) <= float(TK.LAND["r"]) + m.r:
 					h.hit_monster(m, i, frac * float(TK.LAND["share"]), true)
 				# (and all within a tile of it reel)
-				if is_instance_valid(m) and not m.dead and m.world.distance_to(q) <= float(TK.LAND["reel"]) + m.r:
+				if float(TK.LAND["secs"]) > 0.0 and is_instance_valid(m) and not m.dead and m.world.distance_to(q) <= float(TK.LAND["reel"]) + m.r:
 					m.rare_stagger(float(TK.LAND["secs"]))
+			# (it draws eyes: all near it go at it, not at her, a moment)
+			if TK.EYES_ON and h.monsters != null and float(c["broke"]) < 0.0 and contraptions.has(c):
+				var only: Array = []
+				for m in h.monsters.list:
+					if is_instance_valid(m) and not m.dead and not m.boss and m.world.distance_to(q) <= float(TK.EYES["r"]) + m.r \
+						and h._clock - float(m.get_meta("turret_eye", -1e9)) >= float(TK.EYES["again"]):
+						m.set_meta("turret_eye", h._clock)
+						only.append(m)
+				if not only.is_empty():
+					# (held to it wherever it is pushed meanwhile: its reach wide)
+					h.monsters.decoys.append({"x": q.x, "y": q.y, "t": float(TK.EYES["secs"]), "r": 5.0, "size": float(TK.EYES["size"]), "turret": c, "only": only})
 			if handed:
 				_blow_at(q, i, frac, false)
 			# (what the words behind her tap leave)
@@ -1740,9 +1757,6 @@ func _blow_at(at: Vector2, i: int, frac: float, leaves: bool) -> void:
 			for m in h.monsters.list:
 				if is_instance_valid(m) and not m.dead and m.world.distance_to(at) <= rad + m.r:
 					m.throw_from(at, float(B["throw"]), 0.18)
-					# (and all it strikes reel, as from a landing)
-					if k == 0:
-						m.rare_stagger(float(TK.LAND["secs"]))
 					if big and k == 0:
 						m.stun_for(float(_T()["bigOne"]["down"]), "", true)
 	bang.call(0)
@@ -1917,7 +1931,7 @@ func _contraption_bolt(c: Dictionary, frac: float, echo := false) -> bool:
 		var second := n > 0
 		_after(flight, func() -> void:
 			if is_instance_valid(m) and not m.dead:
-				_bolt_strikes(m, i, frac * float(C["boltShare"]) * (TK.SHOT if TK.TINK_TURRETS else 1.0), second, false))
+				_bolt_strikes(m, i, frac * float(C["boltShare"]) * (TK.BOLT if TK.TINK_TURRETS else 1.0), second, false))
 	c["shot_age"] = 0.0
 	_sfx("zap", 0.25 if echo else 0.4)
 	return true
@@ -1963,6 +1977,15 @@ func _bolt_strikes(t, i: int, frac: float, second: bool, little: bool) -> void:
 		var tr: float = rad * float(T["tar"]["size"])
 		tars.append({"x": at.x, "y": at.y, "r": tr, "t": 0.0})
 		_say({"t": "tar", "x": at.x, "y": at.y, "r": tr, "secs": T["tar"]["secs"]})
+	# (UNIQUE ITEMS: the Tarwrench, HER TURRETS: a drop of tar that sticks to what the bolt strikes; one at a time on each)
+	if TK.TINK_TURRETS and h.uniques != null and h.uniques.wears("stickywrench") and is_instance_valid(t) and not t.dead:
+		tars = tars.filter(func(q): return q.get("on") != t)
+		var Dp: Dictionary = TK.DROP
+		tars.append({"x": at.x, "y": at.y, "r": float(Dp["r"]), "t": 0.0, "on": t, "secs": Dp["secs"], "crawl": Dp["crawl"]})
+		if look != null and is_instance_valid(look):
+			look.tars = look.tars.filter(func(q): return q.get("on") != t)
+		_say({"t": "tar", "x": at.x, "y": at.y, "r": Dp["r"], "secs": Dp["secs"], "on": t})
+		h.uniques._say({"id": "stickywrench", "what": "stuck"})
 	if h.has("growthserum") and not TK.TINK_TURRETS:
 		for g in _up():
 			if Vector2(g["x"], g["y"]).distance_to(at) <= rad + golem_body(g) + float(T["growth"]["near"]):

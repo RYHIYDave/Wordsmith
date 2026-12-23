@@ -17,15 +17,26 @@ static var TINK_TURRETS := false
 ## Over her Contraption's own numbers (golem.json tune.contraption): set up sooner, since every tap past the third ends one.
 const CON := {"set": 0.65, "first": 0.0, "every": 1.2, "bombFlight": 0.4, "bombFuse": 0.12}
 ## Her turret's little bombs, a share of the Contraption's; its blast as it goes: a share of the same hit, how wide, how far it throws.
-const SHOT := 0.48
+## WHAT A CARD'S PERCENT MEANS: 100% damage is what Strike's own 100% does in the game (words.gd: Strike's 1 made WARRIOR_MORE, 1.5). Her tap's move
+## is 0.55 of the weapon, her hold's 1.6; so P% on a card is P / 100 * 1.5 / 0.55 here (TAP), and `--only=tinkcards` measures each in play.
+const TAP := 1.5 / 0.55
+const SHOT := 0.18 * TAP
+const BOLT := 0.20 * TAP / 1.2
+const FENCE := 0.20 * TAP / 1.2
 ## What the words BEHIND her tap leave, they leave where a turret lands, once, as hard as her Bomb Toss left it (its hit over the turret's).
 const LEAVES := 2.35
 ## The Golem's hits, a share of what they were: he fires his big shot by himself now, and slams down.
-const GOLEM := 0.8
+const GOLEM := 0.78125
 ## Coming down, it strikes what is under it: a share of the same hit, how wide.
 ## All within `reel` of where it lands stagger for `secs` (an Elite half as long, a boss not at all, none again within 1.5 s: monster.gd).
-const LAND := {"share": 0.5, "r": 1.3, "reel": 1.0, "secs": 0.5}
-const BLOW := {"share": 1.25, "r": 2.3, "throw": 0.5, "look": 1.2}
+const LAND := {"share": 0.18 * TAP, "r": 1.3, "reel": 1.0, "secs": 0.0}
+## A turret coming down draws eyes: whoever stands within `r` of it goes at it, not at her, for `secs` (a boss never), and looks at no other
+## for `again` seconds; its blows do it no harm.
+static var EYES_ON := true
+const EYES := {"r": 2.0, "secs": 1.0, "again": 8.0, "size": 0.35}
+## The Tarwrench with Energy Turrets: a bolt leaves a drop of tar on what it strikes, that goes where it goes.
+const DROP := {"r": 0.55, "secs": 2.0, "crawl": 0.5}
+const BLOW := {"share": 0.45 * TAP, "r": 2.3, "throw": 0.5, "look": 1.2}
 ## A turret or the Golem aimed at an enemy comes down this far short of it, on her side: ahead of it, not inside it.
 const SHORT := 0.9
 ## (and, for one coming at her, as far again as it runs in this many seconds: set up just as they reach it)
@@ -33,7 +44,7 @@ const AHEAD := 0.3
 ## The Golem: how far she plants him; past `leap` from where he stands he is dropped there anew; his landing, a share of his slam;
 ## and how far it throws them (little: they are to stay by the turrets); asked no farther than `stay` from where he stands, he keeps his ground
 ## and fires his big shot at once; his big shot, how long after he lands and how often after that; how long he falls, and from how high (picture pixels).
-const PLANT := {"range": 6.0, "leap": 11.0, "slam": 0.5, "stay": 1.8, "throw": 0.4, "first": 0.4, "every": 6.0, "fall": 0.34, "high": 150.0}
+const PLANT := {"range": 6.0, "leap": 11.0, "slam": 0.48, "stay": 1.8, "throw": 0.4, "first": 0.4, "every": 6.0, "fall": 0.34, "high": 150.0}
 ## Heard and felt less, the farther off it is: none of the kick past this many tiles.
 const FAR := 11.0
 ## How big she sees them: a turret this many times her Contraption's picture; the little bombs' blasts, so that the oldest's is THE one.
@@ -49,15 +60,16 @@ const LEGS := 9.0
 const NAMES := {"bombsaway": "Drop In", "contraptions": "Energy Turrets", "cointoss": "Jackpot"}
 const TEXT := {
 	"bombsaway": "Landing from Blast Jump sets down a turret where you land.",
-	"clustervials": "Your turrets' bombs burst into 3 small bombs that bounce up to 1.5 tiles and burst for 35% damage each.",
+	"clustervials": "Your turrets' bombs burst into 3 small bombs that bounce up to 1.5 tiles and burst for 35% of the bomb's damage each.",
 	"tar": "Your turrets' bombs leave Tar for 3 seconds. Tar: Enemies within Tar are slowed by 80%.",
 	"madmixture": "Your turrets' bombs also apply Burn, Chill or Poison, at random.",
 	"contraptions": "Your turrets shoot Energy Bolts instead of bombs. Turrets grow with Intelligence.",
-	"teslafence": "Every 0.5 seconds, lightning strikes enemies on the line between 2 turrets up to 7 tiles apart, for 50% damage.",
-	"cointoss": "A turret that blows up throws 8 gold coins in all directions, for 45% damage each. Each blast costs 5 gold. With less than 5 gold, no coins are thrown and no gold is spent.",
+	"teslafence": "Every 0.5 seconds, lightning strikes enemies on the line between 2 turrets up to 7 tiles apart, for 20% damage.",
+	"cointoss": "A turret that blows up throws 8 gold coins in all directions, for 15% damage each. Each blast costs 5 gold. With less than 5 gold, no coins are thrown and no gold is spent.",
 	"alchemy": "Enemies killed by a turret blowing up always drop gold.",
 	"thebigone": "Every 3rd turret that blows up has a 100% wider blast, and stuns enemies for 1.2 seconds. 50% reduced duration on Elites. Does not affect Bosses.",
-	"gunarm": "The Golem's cannon becomes a Tesla Coil that zaps the nearest enemy. The Golem's big shot becomes a beam.",
+	"gunarm": "The Golem's cannon becomes a Tesla Coil that zaps the nearest enemy every second for 30% damage, and 2 more enemies near that one. The Golem's big shot becomes a beam for 150% damage.",
+	"shrapnel": "The Golem's shots explode within 1.4 tiles for 60% of the shot's damage.",
 	"markii": "You can plant 2 Golems at once.",
 	"overdrive": "Planting your Golem gives the Golem and your turrets 100% increased attack speed for 5 seconds.",
 	"growthserum": "A turret that blows up beside your Golem makes the Golem 100% bigger, and deal 100% more damage, for 5 seconds.",
@@ -65,20 +77,42 @@ const TEXT := {
 	"rollbomb": "Your roll leaves a turret where it began.",
 }
 const PATH := {"vials": "TURRETS"}
-const JACKPOT := {"n": 8, "share": 0.45, "gold": 5}
+## Each stone's rune (talents_page.gd _rune_of: 'X' its path's colour, 'o' the glow), what it does.
+const RUNES := {
+	"bombsaway": ["...X...", "...X...", ".XXXXX.", "..XXX..", "o..X..o"],
+	"fortune": ["..XXX..", ".XoooX.", ".XoXoX.", ".XoooX.", "..XXX.."],
+	"clustervials": ["..oXX..", "..XXX..", ".......", "XXo.oXX", "XXX.XXX"],
+	"tar": ["...X...", "..XXX..", "..XoX..", ".......", "XXXXXXX"],
+	"madmixture": ["..XXX..", "...X...", "..XoX..", ".XoooX.", ".XXXXX."],
+	"contraptions": ["....XX.", "...XX..", ".XXoXX.", "..XX...", ".XX...."],
+	"teslafence": ["X.....X", "X.o...X", "Xo.o.oX", "X...o.X", "X.....X"],
+	"cointoss": ["X..X..X", "..XXX..", "X.XoX.X", "..XXX..", "X..X..X"],
+	"alchemy": ["...X...", "..XoX..", ".X.X.X.", "XoX.XoX", ".X...X."],
+	"thebigone": ["....Xo.", ".XXXX..", "XXoXXX.", "XXXXXX.", ".XXXX.."],
+	"lightningrod": ["o..X..o", ".o.X.o.", "...X...", "...X...", "..XXX.."],
+	"shrapnel": ["X..X..X", ".X...X.", "X..o..X", ".X...X.", "X..X..X"],
+	"gunarm": ["o.XXX.o", "...X...", "..XXX..", "...X...", ".XXXXX."],
+	"markii": [".X.X.X.", "XXXXXXX", ".XXoXX.", "XXXXXXX", ".X.X.X."],
+	"prospector": [".XXXXX.", "X..X..X", "...X...", "...X...", "...o..."],
+	"overdrive": ["X..X...", ".X..X..", "..X..Xo", ".X..X..", "X..X..."],
+	"growthserum": ["...X...", "..XXX..", ".XXXXX.", "...o...", "..ooo.."],
+	"smokescreen": ["..XXX..", ".XXoXX.", "XXXXXXX", ".......", ".X.X.X."],
+	"bodyguard": ["XXXXXXX", "X..o..X", "X.ooo.X", ".X.o.X.", "..XXX.."],
+}
+const JACKPOT := {"n": 8, "share": 0.15 * TAP, "gold": 5}
 const BIG := {"every": 3, "wide": 2.0}
 ## Her uniques' cards (inventory.gd does_of).
 const DOES := {
-	"stickywrench": ["Your turrets' bombs stick to what they hit and burst a moment later, 100% wider."],
+	"stickywrench": ["Your turrets' bombs stick to what they hit and burst a moment later, 100% wider. Your turrets' Energy Bolts leave tar on an enemy, slowing the enemy by 50% for 2 seconds."],
 	"foremanswrench": ["When you throw a turret, each of your Golems throws a bomb at the same spot."],
 	"companyscrip": ["Planting your Golem and Blast Jump have no cooldown."],
 }
 
 const SKILL := {
 	"contraption": {"name": "Turret", "verb": "THROW A TURRET",
-		"desc": "Throw a turret up to 6 tiles. The turret throws bombs at nearby enemies. Where it lands, enemies stagger. Up to 3 at once: throw another and the oldest blows up, hitting and staggering enemies within 2.3 tiles."},
+		"desc": "Throw a turret up to 6 tiles, for 18% damage where it lands. Enemies near it attack the turret for 1 second. The turret throws bombs at enemies within 7 tiles for 18% damage. Up to 3 at once: throw another and the oldest blows up, hitting enemies within 2.3 tiles for 45% damage."},
 	"golem": {"range": 6.0, "verb": "PLANT THE GOLEM",
-		"desc": "Plant your Golem up to 6 tiles away. The Golem slams down, then stands and shoots at enemies, with a big shot every 6 seconds. HOLD again to plant the Golem somewhere else, or near the Golem to fire the big shot at once."},
+		"desc": "Plant your Golem up to 6 tiles away, for 40% damage where the Golem lands. The Golem shoots enemies within 8 tiles for 75% damage, with a big shot every 6 seconds for 200% damage. HOLD again to plant the Golem somewhere else, or near the Golem to fire the big shot at once."},
 }
 
 

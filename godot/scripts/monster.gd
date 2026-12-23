@@ -3405,7 +3405,7 @@ func _drawn_to_decoy(dt: float, reach: float) -> bool:
 			state = "recover"
 			_t = RECOVER
 			_cd = float(def["cooldown"]) * randf_range(0.9, 1.2)
-			var e := {"t": "decoyStruck", "x": d["x"], "y": d["y"], "golem": d.get("golem") != null}
+			var e := {"t": "decoyStruck", "x": d["x"], "y": d["y"], "golem": d.get("golem") != null, "turret": d.has("turret")}
 			if mgr.hero.kit != null:
 				mgr.hero.kit._say(e)
 			else:

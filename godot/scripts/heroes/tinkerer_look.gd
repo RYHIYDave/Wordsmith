@@ -276,9 +276,14 @@ func on_event(e: Dictionary, _fx) -> void:
 				rings.append({"x": e["x"], "y": e["y"], "t": 0.0, "r": float(e["r"])})
 				thuds.append({"x": e["x"], "y": e["y"], "t": 0.0})
 		"tar":
-			tars.append({"x": e["x"], "y": e["y"], "t": 0.0, "r": float(e["r"]), "life": float(e["secs"])})
+			tars.append({"x": e["x"], "y": e["y"], "t": 0.0, "r": float(e["r"]), "life": float(e["secs"]), "on": e.get("on")})
 		"decoyStruck":
 			# (an enemy's blow on the Golem, a lightning rod: shards off its iron)
+			# (HER TURRETS: a blow on one: a clang and sparks off its brass, and it stands)
+			if e.get("turret", false):
+				impacts.append({"x": e["x"], "y": e["y"], "t": 0.0, "k": 0.9})
+				con_sparks.append({"x": e["x"], "y": e["y"], "t": 0.0})
+				kit._sfx("anvil", 0.3)
 			if e.get("golem", false):
 				impacts.append({"x": e["x"], "y": e["y"], "t": 0.0, "k": 0.8})
 		"shrapnel":
@@ -731,6 +736,11 @@ func _draw() -> void:
 	# (her tree's TAR: its puddles, coming in a moment and drying up over the last half second)
 	for p in tars:
 		var ta := clampf(minf(float(p["t"]) / 0.12, (float(p["life"]) - float(p["t"])) / 0.5), 0.0, 1.0) * 0.92
+		# (a drop of it stuck to one: under it, wherever it goes)
+		var on = p.get("on")
+		if on != null and is_instance_valid(on) and not on.dead:
+			p["x"] = on.world.x
+			p["y"] = on.world.y
 		var tex: Texture2D = _tar_pic(float(p["r"]))
 		var sz := tex.get_size()
 		draw_texture(tex, Vector2(roundf(_gx(p["x"], p["y"])) * 2.0 - floorf(sz.x / 2.0), roundf(_gy(p["x"], p["y"])) * 2.0 - floorf(sz.y / 2.0)), Color(1, 1, 1, ta))

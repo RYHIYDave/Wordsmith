@@ -58,6 +58,12 @@ func run(main, hero, d: String) -> void:
 			await _tree()
 		"tinkwords":
 			await _words()
+		"tinkcards":
+			await _cards()
+		"tinkstones":
+			await _stones()
+		"tinkfilm3":
+			await _film2()
 		_:
 			await _rules()
 
@@ -569,12 +575,27 @@ func _tree() -> void:
 	await _wait(0.6)
 	_line(K.blown == b0, "with no enemy by either, no blast")
 	held = await _field(o)
+	h.monsters.decoys.clear()
 	await _tap(o, held)
-	var reeled := false
-	for k in 20:
-		await _wait(0.034, held)
-		reeled = reeled or held[0][0].stagger_t > 0.0
-	_line(reeled, "a turret landing by one staggers it")
+	await _wait(0.5, held)
+	var eyes: Array = h.monsters.decoys.filter(func(q): return q.has("turret"))
+	var looks: bool = h.monsters.decoy_for(held[0][0]) != null
+	held[0][0].boss = true
+	var boss_looks: bool = h.monsters.decoy_for(held[0][0]) != null
+	held[0][0].boss = false
+	await _tap(o + side, held)
+	await _wait(0.5, held)
+	_line(eyes.size() == 1 and looks and not boss_looks and h.monsters.decoys.filter(func(q): return q.has("turret")).size() <= 1, "a turret landing draws the eyes of the one by it, a boss's never, and the next one not again")
+	# (free to strike: at the turret, with a clang, and not at her)
+	held = await _field(o)
+	var free = held[0][0]
+	free.speed = float(free.def["speed"]) if free.def.has("speed") else 2.0
+	free.state = "chase"
+	free._cd = 0.0
+	free._t = 0.0
+	K._throw_contraption(0, D.spot, o + side * 0.5, 1.0, true)
+	await _wait(2.0)
+	_line(int(h.fx.seen.get("decoyStruck", 0)) > 0 and _up().size() == 1, "it strikes the turret (%d), and the turret stands" % int(h.fx.seen.get("decoyStruck", 0)))
 	# --- her uniques
 	h.uniques.told = [] if h.uniques.get("told") != null else null
 	for q in [["stickywrench", "the Tarwrench"], ["foremanswrench", "the Foreman's Wrench"], ["secondwhistle", "the Second Whistle"], ["companyscrip", "the Company Scrip"], ["towline", "the Tow Line"]]:
@@ -892,34 +913,32 @@ const PLAN := ["bombsaway", "clustervials", "contraptions", "teslafence"]
 func _film2() -> void:
 	var f := int(M._arg("floor"))
 	M.set_class("tinkerer", true)
-	preload("res://scripts/save.gd").restore_run(M, M.trial_run("tinkerer", f))
-	M.loot.level = 12
+	# (`--floor=1`: a new Tinkerer, level 1, no talents, on floor 1 by day)
+	var fresh := f == 1
+	var lv := 1 if fresh else 12
+	var long := float(M._arg("secs")) if M._arg("secs") != "" else 41.0
+	if fresh:
+		M.loot.morning = true
+		preload("res://scripts/night.gd").morning = true
+	else:
+		preload("res://scripts/save.gd").restore_run(M, M.trial_run("tinkerer", f))
+	M.loot.level = lv
 	M.loot.derive()
 	await M.go_to("floor%d" % f, "down")
 	await M._wait(1.5)
-	h.loadout.put(0, "front", "lightning")
+	M._cards = null if fresh else M._cards
+	if not fresh:
+		h.loadout.put(0, "front", "lightning")
 	M.loot.derive()
-	_take(PLAN)
+	_take([] if fresh else PLAN)
 	h.life = h.max_life
-	M.loot.gold = 180
+	M.loot.gold = 0 if fresh else 180
 	if M._arg("still") != "":
 		await M._snap("%s/still%d.png" % [dir, f])
 		return
 	var T = M._touch
 	T.on = true
 	T.mode = "auto"
-	M.loot.level = 20
-	M.loot.derive()
-	var inv = M._inv
-	inv.toggle()
-	inv._page = "talents"
-	inv._tal.sel = "teslafence"
-	inv.queue_redraw()
-	await M._wait(0.5)
-	await M._snap("%s/tree.png" % dir)
-	inv.toggle()
-	M.loot.level = 12
-	M.loot.derive()
 	h.life = h.max_life
 	await M._wait(0.5)
 	print("TINKFILM floor %d, level %d, life %d, talents %s, tap %s" % [f, h.loadout.level, h.max_life, h.talents, h.loadout.fronts(0)])
@@ -934,7 +953,7 @@ func _film2() -> void:
 	var up_t := 0.0
 	var swipe_t := 0.0
 	var fights := 0
-	while _film_t < 41.0:
+	while _film_t < long:
 		await _frame()
 		T.on = true
 		var dt: float = M.get_process_delta_time()
@@ -963,10 +982,14 @@ func _film2() -> void:
 			while at < path.size() - 1 and h.world.distance_to(path[at]) < 0.4:
 				at += 1
 			_stick(path[at] - h.world if at < path.size() else Vector2.ZERO)
+			if fights == 1:
+				_mark("over")
 			fights = 0
 			continue
 		if fights == 0:
 			fights = 1
+			if fresh:
+				tap_t = 0.5
 			_mark("fight, %d awake" % awake.size())
 		path_t = 0.0
 		D.spot = h.world
@@ -974,7 +997,7 @@ func _film2() -> void:
 		_stick(_off())
 		var near := awake.filter(func(m): return m.world.distance_to(h.world) < 3.3).size()
 		swipe_t -= dt
-		if awake.size() >= 3 and swipe_t <= 0.0 and h.kit.charges[2] > 0 and h.kit.move.is_empty():
+		if awake.size() >= 3 and swipe_t <= 0.0 and h.move_open(2) and h.kit.charges[2] > 0 and h.kit.move.is_empty():
 			# (nobody near: in among them, a turret coming down with her; some near: away over their heads)
 			if near == 0 and T.lock != null:
 				_way = (T.lock.world - h.world).normalized()
@@ -986,15 +1009,350 @@ func _film2() -> void:
 			_mark("swipe")
 			continue
 		up_t = 0.0 if hold_t > 0.0 else up_t + dt
-		if up_t > 0.2 and h.kit.move.is_empty() and h.kit.charges[1] > 0 and h.mana >= h.mana_of(1) and awake.size() >= 3 and T.lock != null:
+		if up_t > 0.2 and h.kit.move.is_empty() and h.kit.charges[1] > 0 and h.move_open(1) and h.mana >= h.mana_of(1) and awake.size() >= 3 and T.lock != null:
 			T.aim.merge({"active": true, "id": 98, "x": 420.0, "y": 170.0, "sx": 420.0, "sy": 170.0, "held": true}, true)
 			hold_t = 0.45
 			_mark("hold")
 			continue
 		if tap_t <= 0.0 and hold_t <= 0.0:
 			T._tap = Vector2(430.0, 180.0)
-			tap_t = 0.2 if _up().size() < 3 else 0.75
+			# (new to it: one, a look, two, a look, three)
+			tap_t = (0.9 if fresh else 0.2) if _up().size() < 3 else 0.75
 	_stick(Vector2.ZERO)
 	await M._wait(0.8)
 	_mark("END")
 	print("TINKFILM life %d of %d, fell %s" % [h.life, h.max_life, not h.alive])
+
+
+# ------------------------------------------------------------------------------------------- the numbers on her cards, measured
+#   --only=tinkcards --tinkturrets=1: 100% is what a Warrior's Strike does with the same weapon numbers (100 a hit, no criticals, no
+#   attributes counted: each hero's own taken out); each percent, count, distance and time her cards give, as the game makes it.
+
+var _unit := 1.0
+
+
+## The weapon made plain: 100 a hit, no criticals, nothing on top.
+func _plain() -> void:
+	for k in h.stats:
+		if str(k).ends_with("_pct") or str(k) in ["crit_chance", "fire_min", "fire_max", "frost_min", "frost_max", "light_min", "light_max", "poison_min", "poison_max"]:
+			h.stats[k] = 0.0
+	h.stats["dmg_min"] = 100.0
+	h.stats["dmg_max"] = 100.0
+	h.might = 0.0
+
+
+## The share of a hit that is his attributes' alone: taken out of what is measured.
+func _attr(i: int) -> float:
+	var WD = preload("res://scripts/words.gd")
+	var id: String = h.loadout.id(i)
+	return float(h.loadout.r(i)["dmg_mult"]) / (float(WD.data()["skills"][id]["dmg"]) * float(WD.EVEN.get(id, 1.0)))
+
+
+## What `m` loses at each blow over `secs`, as a percent of Strike's 100%.
+func _blows(held: Array, i: int, secs: float, which := 0) -> Array:
+	var m = held[which][0]
+	var out: Array = []
+	var was: float = m.life
+	var t0: float = h._clock
+	while h._clock - t0 < secs:
+		_plain()
+		await _wait(0.01, held)
+		if m.life < was - 0.01:
+			out.append((was - m.life) / _attr(i) / _unit * 100.0)
+		m.life = 1e6
+		was = m.life
+	return out
+
+
+func _says(ok: bool, card: String, says: String, does: String) -> void:
+	_line(ok, "%s: the card %s; the game %s" % [card, says, does])
+
+
+func _is(a: float, b: float, by := 0.6) -> bool:
+	return absf(a - b) <= by
+
+
+func _cards() -> void:
+	await _set_out()
+	M._touch.set_process(false)
+	var o: Vector2 = D.spot + D.way * 3.5
+	var side := Vector2(D.way.y, -D.way.x)
+	# --- the measure itself: the Warrior's Strike
+	M.set_class("warrior", true)
+	_level(50)
+	h.talents = []
+	D._clear()
+	var w = D._one(D.spot + D.way * 1.0)
+	w.max_life = 1e6
+	w.life = 1e6
+	_plain()
+	await _wait(0.1)
+	w.life = 1e6
+	h.hit_monster(w, 0, 1.0, false)
+	_unit = (1e6 - w.life) / _attr(0)
+	print("TINKCARD Strike's 100%% is %.1f from a weapon of 100" % _unit)
+	M.set_class("tinkerer", true)
+	_level(50)
+	M._kit_look()
+	_take([])
+	var K = h.kit
+	var L = M.loot
+	L.gold = 0
+	# --- TURRET
+	var held: Array = await _field(o)
+	K._throw_contraption(0, D.spot, o + side * 0.5, 1.0, true)
+	var b: Array = await _blows(held, 0, 0.55)
+	_says(b.size() == 1 and _is(b[0], 18.0), "TURRET", "18% where it lands", "%s" % [b.map(func(q): return snappedf(q, 0.1))])
+	b = await _blows(held, 0, 4.0)
+	_says(b.size() >= 2 and b.all(func(q): return _is(q, 18.0)), "TURRET", "bombs for 18%", "%s" % [b.map(func(q): return snappedf(q, 0.1))])
+	K.vials.clear()
+	K._blow_turret(K.contraptions[0])
+	b = await _blows(held, 0, 0.2)
+	# (the blast is made at once: what it took is read from the life before)
+	held = await _field(o)
+	K._throw_contraption(0, D.spot, o + side * 0.5, 1.0, true)
+	await _wait(0.5, held)
+	K.vials.clear()
+	_plain()
+	held[0][0].life = 1e6
+	K._blow_turret(K.contraptions[0])
+	var hit: float = (1e6 - held[0][0].life) / _attr(0) / _unit * 100.0
+	_says(_is(hit, 45.0), "TURRET", "blows up for 45%", "%.1f" % hit)
+	var r: float = held[0][0].r
+	var ins: Array = []
+	for d in [2.25, 2.4]:
+		held = await _field(o)
+		_plain()
+		held[0][0].life = 1e6
+		K._blow_at(o + D.way * (float(d) + r), 0, 1.0, false)
+		ins.append(held[0][0].life < 1e6)
+	_says(ins == [true, false], "TURRET", "within 2.3 tiles", "at 2.25 struck %s, at 2.4 %s" % ins)
+	_says(is_equal_approx(float(K._def(0)["range"]), 6.0) and is_equal_approx(float(K._C()["reach"]), 7.0) and int(K._C()["most"]) == 3 and is_equal_approx(float(TK.EYES["secs"]), 1.0), "TURRET", "6 tiles, enemies within 7, up to 3, 1 second", "%.0f, %.0f, %d, %.0f" % [K._def(0)["range"], K._C()["reach"], K._C()["most"], TK.EYES["secs"]])
+	# --- GOLEM
+	held = await _field(o)
+	K._plant(1, o - side * 1.0, 1.0)
+	b = await _blows(held, 1, 0.7)
+	_says(b.size() >= 1 and _is(b[0], 40.0), "GOLEM", "40% where he lands", "%s" % [b.map(func(q): return snappedf(q, 0.1))])
+	var at_big: Array = []
+	var small: Array = []
+	var big: Array = []
+	var t := 0.0
+	var c0: float = h._clock
+	var seen0: int = int(h.fx.seen.get("golemCharged", 0))
+	while t < 21.0 and at_big.size() < 3:
+		b = await _blows(held, 1, 0.01)
+		t = h._clock - c0
+		for q in b:
+			(big if q > 120.0 else small).append(q)
+		if int(h.fx.seen.get("golemCharged", 0)) > seen0:
+			seen0 = int(h.fx.seen.get("golemCharged", 0))
+			at_big.append(t)
+	_says(not small.is_empty() and small.all(func(q): return _is(q, 75.0, 1.0)), "GOLEM", "shoots for 75%", "%s" % [small.map(func(q): return snappedf(q, 0.1))])
+	_says(not big.is_empty() and big.all(func(q): return _is(q, 200.0, 2.0)), "GOLEM", "a big shot for 200%", "%s" % [big.map(func(q): return snappedf(q, 0.1))])
+	_says(at_big.size() >= 3 and absf(at_big[2] - at_big[1] - 6.0) < 0.5, "GOLEM", "every 6 seconds", "%.1f apart" % (at_big[2] - at_big[1] if at_big.size() >= 3 else 0.0))
+	# --- her tree
+	_take(["fortune"])
+	L.gold = 1000
+	held = await _field(o)
+	_plain()
+	held[0][0].life = 1e6
+	K._blow_at(o, 0, 1.0, false)
+	var rich: float = (1e6 - held[0][0].life) / _attr(0) / _unit * 100.0
+	L.gold = 0
+	_says(_is(rich, 49.5), "FORTUNE", "1% more for every 100 gold: at 1,000, 45 made 49.5", "%.1f" % rich)
+	_take(["clustervials"])
+	held = await _field(o)
+	K._throw_contraption(0, D.spot, o + side * 0.5, 1.0, true)
+	await _wait(0.5, held)
+	b = await _blows(held, 0, 3.0)
+	var firsts: Array = b.filter(func(q): return q > 10.0)
+	var littles := 0
+	t = 0.0
+	var share := 0.0
+	while t < 2.5 and littles == 0:
+		await _wait(0.034, held)
+		t += 0.034
+		var ls: Array = K.vials.filter(func(v): return v.get("little", false))
+		littles = ls.size()
+		if littles > 0:
+			share = float(ls[0]["frac"]) / float(TK.SHOT)
+	_says(littles == 3 and _is(share * 100.0, 35.0) and is_equal_approx(float(K._T()["cluster"]["far"]), 1.5) and not firsts.is_empty(), "CLUSTER BOMBS", "3, 1.5 tiles, 35% of the bomb's", "%d, %.1f tiles, %.0f%%" % [littles, K._T()["cluster"]["far"], share * 100.0])
+	_take(["tar"])
+	held = await _field(o)
+	K._throw_contraption(0, D.spot, o + side * 0.5, 1.0, true)
+	t = 0.0
+	while t < 3.0 and K.tars.is_empty():
+		await _wait(0.034, held)
+		t += 0.034
+	var slow: float = 1.0 - K.tar_k(held[0][0])
+	K.contraptions.clear()
+	K.vials.clear()
+	var tar_t := 0.0
+	c0 = h._clock
+	while not K.tars.is_empty() and tar_t < 5.0:
+		await _wait(0.01, held)
+		tar_t = h._clock - c0
+	_says(_is(slow, 0.8, 0.01) and _is(tar_t, 3.0, 0.7), "TAR", "3 seconds, slowed by 80%", "%.1f s from the last bomb's, %.0f%%" % [tar_t, slow * 100.0])
+	_take(["contraptions"])
+	held = await _field(o)
+	K._throw_contraption(0, D.spot, o + side * 0.5, 1.0, true)
+	await _wait(0.5, held)
+	b = await _blows(held, 0, 3.0)
+	_says(b.size() >= 2 and b.all(func(q): return _is(q, 20.0)), "ENERGY TURRETS", "(no number)", "bolts of %s" % [b.map(func(q): return snappedf(q, 0.1))])
+	_take(["teslafence"])
+	held = await _field(o)
+	K._throw_contraption(0, D.spot, o + side * 3.0, 1.0, true)
+	K._throw_contraption(0, D.spot, o - side * 3.0, 1.0, true)
+	await _wait(0.8, held)
+	for c in K.contraptions:
+		c["next"] = 1e9
+	K.vials.clear()
+	await _wait(0.6, held)
+	b = await _blows(held, 0, 5.05)
+	_says(absi(b.size() - 10) <= 1 and b.all(func(q): return _is(q, 20.0)), "TESLA FENCE", "every 0.5 seconds for 20%", "%d in 5 s, of %s" % [b.size(), b.slice(0, 3).map(func(q): return snappedf(q, 0.1))])
+	var spans: Array = []
+	for d in [6.9, 7.1]:
+		K.contraptions.clear()
+		for s in [0.0, float(d)]:
+			K.contraptions.append({"id": 900 + int(s), "x0": o.x, "y0": o.y, "x": o.x + s, "y": o.y, "t": 5.0, "next": 1e9, "shot_age": 9.0, "fx": 1.0, "fy": 0.0, "broke": -1.0, "echo": 0.0, "woke": true, "skill": 0, "frac": 1.0})
+		h.fx.seen = {}
+		K._fence()
+		spans.append(int(h.fx.seen.get("arc", 0)) > 0)
+	K.contraptions.clear()
+	_says(spans == [true, false], "TESLA FENCE", "up to 7 tiles apart", "at 6.9 %s, at 7.1 %s" % spans)
+	_take(["cointoss"])
+	held = await _field(o)
+	L.gold = 50
+	_plain()
+	K._jackpot(o - D.way * 1.5, 0, 1.0)
+	var coins: int = K.shots.filter(func(q): return q.get("look", "") == "coin").size()
+	# (one aimed straight at it)
+	K.shots = K.shots.slice(0, 1)
+	K.shots[0]["vx"] = D.way.x * 14.0
+	K.shots[0]["vy"] = D.way.y * 14.0
+	b = await _blows(held, 0, 0.5)
+	_says(coins == 8 and L.gold == 45 and b.size() == 1 and _is(b[0], 15.0), "JACKPOT", "8 coins, 15% each, 5 gold", "%d, %s, %d gold" % [coins, b.map(func(q): return snappedf(q, 0.1)), 50 - L.gold])
+	_take(["thebigone"])
+	var got: Array = []
+	for d in [4.5, 4.75]:
+		held = await _field(o)
+		K.blown = 2
+		held[0][0].life = 1e6
+		K._blow_at(o + D.way * (float(d) + r), 0, 1.0, false)
+		got.append(held[0][0].life < 1e6)
+		if got.size() == 1:
+			got.append(snappedf(held[0][0].stun_t, 0.1))
+	held = await _field(o)
+	held[0][0].elite = true
+	K.blown = 2
+	K._blow_at(o, 0, 1.0, false)
+	got.append(snappedf(held[0][0].stun_t, 0.1))
+	held = await _field(o)
+	held[0][0].boss = true
+	K.blown = 2
+	K._blow_at(o, 0, 1.0, false)
+	got.append(held[0][0].stun_t)
+	held[0][0].boss = false
+	_says(got[0] and not got[2] and _is(got[1], 1.2, 0.05) and _is(got[3], 0.6, 0.05) and got[4] <= 0.0, "THE BIG ONE", "100% wider (4.6 tiles), 1.2 seconds, half on Elites, no Bosses", "at 4.5 struck %s, at 4.75 %s; %.1f s, an Elite %.1f, a Boss %.1f" % [got[0], got[2], got[1], got[3], got[4]])
+	_take(["gunarm"])
+	held = await _field(o)
+	K._plant(1, o - side * 1.5, 1.0)
+	await _wait(0.8, held)
+	b = await _blows(held, 1, 5.0)
+	var zaps: Array = b.filter(func(q): return q < 100.0)
+	var beams: Array = b.filter(func(q): return q >= 100.0)
+	_says(zaps.size() >= 2 and zaps.all(func(q): return _is(q, 30.0)) and not beams.is_empty() and beams.all(func(q): return _is(q, 150.0, 1.5)), "GUN ARM", "30% a zap, a beam for 150%", "%s, %s" % [zaps.map(func(q): return snappedf(q, 0.1)), beams.map(func(q): return snappedf(q, 0.1))])
+	_says(is_equal_approx(float(K._T()["tesla"]["every"]), 1.0) and int(K._T()["tesla"]["leaps"]) == 2, "GUN ARM", "every second, 2 more enemies", "%.0f s, %d" % [K._T()["tesla"]["every"], K._T()["tesla"]["leaps"]])
+	_take(["shrapnel"])
+	held = await _field(o, 2)
+	held[1][1] = o + D.way * (1.35 + r)
+	held[0][1] = o
+	K._plant(1, o - D.way * 2.5, 1.0)
+	K.golems[0]["act"] = "stand"
+	K.golems[0]["big_cd"] = 1e9
+	await _wait(0.2, held)
+	# (his own shots at it left out: what the one aimed at the other throws)
+	b = (await _blows(held, 1, 3.0, 1)).filter(func(q): return q < 60.0)
+	_says(not b.is_empty() and b.all(func(q): return _is(q, 45.0, 1.0)), "SHRAPNEL", "within 1.4 tiles, 60% of the shot's (45 of 75)", "%s at 1.35 tiles" % [b.map(func(q): return snappedf(q, 0.1))])
+	_take(["growthserum"])
+	held = await _field(o)
+	K._plant(1, o - side * 2.0, 1.0)
+	await _wait(1.0, held)
+	K._blow_at(o - side * 1.5, 0, 1.0, false)
+	var gs: Array = [K.golem_might(K.golems[0]), float(K.golems[0]["grow_t"]), float(K._T()["growth"]["big"])]
+	_says(gs[0] == 2.0 and _is(gs[1], 5.0, 0.05) and gs[2] == 2.0, "GROWTH SERUM", "100% bigger, 100% more damage, 5 seconds", "x%.0f, x%.0f, %.0f s" % [gs[2], gs[0], gs[1]])
+	_take(["overdrive"])
+	held = await _field(o)
+	K._plant(1, o - side * 2.0, 1.0)
+	_says(is_equal_approx(K._over_turrets, 5.0) and float(K._T()["overdrive"]["fast"]) == 2.0 and is_equal_approx(float(K.golems[0]["over_t"]), 5.0), "OVERDRIVE", "100% faster for 5 seconds", "x%.0f, turrets %.0f s, the Golem %.0f s" % [K._T()["overdrive"]["fast"], K._over_turrets, K.golems[0]["over_t"]])
+	_take(["smokescreen"])
+	held = await _field(o)
+	K._blow_at(h.world, 0, 1.0, false)
+	await _wait(0.1, held)
+	var dodge: float = h.dodge_chance()
+	var smoke_t := 0.1
+	c0 = h._clock - 0.1
+	while M.wakes.list.any(func(q): return str(q.get("kind", "")) == "smoke") and smoke_t < 6.0:
+		await _wait(0.01, held)
+		smoke_t = h._clock - c0
+	_says(dodge >= 0.5 and _is(smoke_t, 3.0, 0.4), "SMOKE SCREEN", "3 seconds, at least 50% dodge chance", "%.1f s, %.0f%%" % [smoke_t, dodge * 100.0])
+	_take(["lightningrod", "prospector", "bodyguard", "markii"])
+	held = await _field(o)
+	K._plant(1, D.spot + D.way * 1.5, 1.0)
+	await _wait(1.0, held)
+	h.monsters.decoys.clear()
+	K._rod(K.golems[0])
+	var rod: Dictionary = h.monsters.decoys[0]
+	L._drops.clear()
+	L.kill_fly = false
+	K._prospect(o, K.golems[0])
+	var piles: int = L._drops.filter(func(q): return q["kind"] == "gold").size()
+	_says(float(rod["r"]) == 4.0 and float(rod["t"]) == 3.0, "LIGHTNING ROD", "4 tiles, 3 seconds", "%.0f, %.0f" % [rod["r"], rod["t"]])
+	_says(piles == 4, "PROSPECTOR", "4 piles", "%d" % piles)
+	var near: float = K.bodyguard(10.0)
+	K.golems[0]["x"] = h.world.x + 3.1
+	K.golems[0]["y"] = h.world.y
+	_says(near == 5.0 and K.bodyguard(10.0) == 10.0, "BODYGUARD", "within 3 tiles, 50%", "%.0f of 10 near, %.0f at 3.1 tiles" % [near, K.bodyguard(10.0)])
+	_says(K.golems_most() == 2, "MARK II", "2 Golems", "%d" % K.golems_most())
+	# --- the Tarwrench
+	_take(["contraptions"])
+	var gear0: Dictionary = L.gear.duplicate()
+	L.gear["mainhand"] = L.unique_piece("stickywrench")
+	L.derive()
+	held = await _field(o)
+	K._throw_contraption(0, D.spot, o + side * 0.5, 1.0, true)
+	t = 0.0
+	while t < 3.0 and K.tars.is_empty():
+		await _wait(0.034, held)
+		t += 0.034
+	K.contraptions.clear()
+	held[0][1] += D.way * 1.5
+	await _wait(0.1, held)
+	var stuck: float = K.tar_k(held[0][0])
+	var drop_t := 0.1
+	c0 = h._clock - 0.1
+	while not K.tars.is_empty() and drop_t < 5.0:
+		await _wait(0.01, held)
+		drop_t = h._clock - c0
+	_says(stuck == 0.5 and _is(drop_t, 2.0, 0.3), "TARWRENCH", "tar that goes with it, slowed by 50%, 2 seconds", "%.0f%% after it was moved 1.5 tiles, %.1f s" % [(1.0 - stuck) * 100.0, drop_t])
+	_says(is_equal_approx(float(h.uniques.ut["sticky"]["wide"]), 2.0), "TARWRENCH", "100% wider", "x%.0f" % float(h.uniques.ut["sticky"]["wide"]))
+	L.gear = gear0
+	L.derive()
+	print("TINKTURRETS DONE %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else ": " + str(bad)])
+
+
+## Her tree's own screen, at three stones: --only=tinkstones.
+func _stones() -> void:
+	_level(50)
+	_take(["bombsaway", "clustervials", "contraptions", "teslafence", "lightningrod", "shrapnel", "markii", "tar"])
+	M._touch.on = true
+	var inv = M._inv
+	inv.toggle()
+	inv._page = "talents"
+	for id in ["thebigone", "gunarm"]:
+		inv._tal.sel = id
+		inv.queue_redraw()
+		await M._wait(0.4)
+		await M._snap("%s/stones_%s.png" % [dir, id])
+	inv.toggle()
+
