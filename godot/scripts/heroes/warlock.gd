@@ -20,6 +20,8 @@
 ## Left out: his tree (the talents: the game's switch for them is off).
 extends "res://scripts/heroes/kit.gd"
 
+const TalentsTrue := preload("res://scripts/talents_true.gd")
+
 const PF := preload("res://scripts/pixel_font.gd")
 ## (THE WARLOCK'S BUILDS, heroes/warlock_builds.gd: Embrace, Devour, Soul Link; off, he is as he was)
 const WB := preload("res://scripts/heroes/warlock_builds.gd")
@@ -360,15 +362,16 @@ func _damning_all(i: int, at: Vector2, rad: float, frac: float, n := 0, echo := 
 func on_hit(m, i: int, dmg: float) -> void:
 	var id: String = h.loadout.id(i)
 	# (HIS TREE: the Bound Demon's rakes are struck as the hits of his first place, and curse as the demon's do; a Hellwave burns)
-	var bolt: bool = id == "hellbolt" and _by != "bound"
+	var bolt: bool = id == "hellbolt" and not _by in ["bound", "soul"]
 	var was_cursed: bool = m.curse_t > 0.0
-	if not m.dead and (bolt or _by == "wave" or (demon2() and id == "rake" and form == "demon")):
+	if not m.dead and (bolt or _by in ["wave", "soul"] or (demon2() and id == "rake" and form == "demon")):
 		_hell_on(m, dmg)
 	# (THE DEMON MADE TERRIBLE: a rake that lands shakes the screen and stops the world a breath, once a rake)
 	if demon2() and id == "rake" and form == "demon" and _by == "":
 		_rake_landed()
-	if not m.dead and (_by == "bound" or id in ["curse", "smokestep", "rake", "demonstep"]):
-		_curse_one(m, dmg)
+	if not m.dead and (_by in ["bound", "soul"] or id in ["curse", "smokestep", "rake", "demonstep"]):
+		# (TALENTS_TRUE: a Pyre's burst strikes for a whole hit, and curses no harder than his Curse does, as before)
+		_curse_one(m, dmg * (float(Words.skill("curse")["dmg"]) if _by == "pyre" else 1.0))
 	# (HIS TREE: Branded, every Hellfire Bolt curses what it hits)
 	if not m.dead and bolt and h.has("branded"):
 		_curse_one(m, dmg)
@@ -940,11 +943,19 @@ func _pyre(at: Vector2) -> void:
 	_say({"t": "pyre", "x": at.x, "y": at.y, "r": T["r"]})
 	h.sfx.play("fire", linear_to_db(0.6))
 	var n := 0
+	# (TALENTS_TRUE: "as hard as the hit" is a whole hit in either shape: its place's own share, his Curse's 30% or Damning's 80%, taken
+	# out of it, and the 20% more what is near the demon takes from him)
+	var k := 1.0
+	var was := _by
+	if TalentsTrue.TALENTS_TRUE:
+		k = 1.0 / float(Words.skill(h.loadout.id(1))["dmg"])
+		_by = "pyre"
 	for o in h.monsters.list:
 		if not is_instance_valid(o) or o.dead or h.monsters.shut_in(o) or o.world.distance_to(at) > float(T["r"]) + o.r:
 			continue
-		h.hit_monster(o, 1, float(T["share"]), n >= 3)
+		h.hit_monster(o, 1, float(T["share"]) * (k / dread_k(o) if TalentsTrue.TALENTS_TRUE else 1.0), n >= 3)
 		n += 1
+	_by = was
 
 
 ## (Bloodlust) Every kill the demon makes its rakes the quicker, up to twice as quick, till it burns out.
@@ -970,6 +981,11 @@ var bound := {}
 ## (his first place's hit made the demon's rake's, as a man: for what the Bound Demon and the souls strike with)
 func _rake_k() -> float:
 	return 1.0 if form == "demon" else float(Words.skill("rake")["dmg"]) / float(Words.skill(h.loadout.id(0))["dmg"])
+
+
+## (the same, and what evens his bolt with the other heroes' attacks (words.gd EVEN) taken out: a Claw Rake's own hit in either shape)
+func _rake_even() -> float:
+	return _rake_k() / (float(Words.EVEN.get(h.loadout.id(0), 1.0)) if Words.EVEN_BASE and form != "demon" else 1.0)
 
 
 ## TERRIBLE ROAR: the demon's roar (or the Bound Demon's, torn out) curses all it throws back, and they run from him two seconds.
@@ -1102,6 +1118,15 @@ func _step_tree(dt: float) -> void:
 			souls.remove_at(k)
 			_say({"t": "soulIn", "x": to.world.x, "y": to.world.y})
 			h.sfx.play("fire", linear_to_db(0.5))
+			if TalentsTrue.TALENTS_TRUE:
+				# (it HITS, as hard as its card says: its number, the flinch, the words of his first place; its Curse and its Burn are of
+				# that hit: on_hit)
+				_by = "soul"
+				# (a rake of the demon's own always has his Dread in it, whom it reaches being near him: so has the soul, however far it flew)
+				var near: float = (1.0 + float(D2["dread"]["more"])) / dread_k(to) if demon2() and form == "demon" else 1.0
+				h.hit_monster(to, 0, _rake_even() * float(T["souls"]["share"]) * near, false)
+				_by = ""
+				continue
 			_curse_one(to, float(s["dmg"]))
 			_hell_on(to, float(s["dmg"]))
 			continue

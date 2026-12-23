@@ -85,6 +85,8 @@
 ##     on them.
 extends Node2D
 
+const TalentsTrue := preload("res://scripts/talents_true.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
@@ -1302,7 +1304,7 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 		var DF: Dictionary = Talents.D["tune"]["deepFreeze2"]
 		m.throw_from(world, float(DF["far"]), float(DF["secs"]), true)
 	if not quiet and kit != null and kit.has_method("release_charge"):
-		kit.release_charge(m, at)
+		kit.release_charge(m, at, i)
 	# (THE SKILL TREES REMADE: Giant Slayer, each hit on an elite or a boss cracks its guard: it takes more from everything)
 	if not m.dead and (m.elite or m.boss) and has("giantslayer"):
 		m.cracks = mini(int(Talents.D["tune"]["giantSlayer2"]["most"]), m.cracks + 1)
@@ -1799,7 +1801,7 @@ func _strike(i: int, from: Vector2, way: Vector2, frac: float, n := 0, echo := f
 ## of the Whirlwind; "land": the Lunge's landing). The first three struck are hit in full; the fourth and those after,
 ## quietly. `leaves`: whether it leaves what the words behind the move leave. `db`: how loud what it strikes sounds. How many
 ## it struck.
-func _blast(i: int, at: Vector2, rad: float, frac: float, style: String, leaves: bool, db: float, n := 0, echo := false) -> int:
+func _blast(i: int, at: Vector2, rad: float, frac: float, style: String, leaves: bool, db: float, n := 0, echo := false, but: Array = []) -> int:
 	var r: Dictionary = loadout.r(i)
 	var front: Array = loadout.wfronts(i)
 	_tell(_vast_edge(r, rad, {"t": "burst", "x": at.x, "y": at.y, "r": rad, "el": r["element"], "style": style, "words": front, "n": n, "echo": echo}))
@@ -1811,7 +1813,7 @@ func _blast(i: int, at: Vector2, rad: float, frac: float, style: String, leaves:
 	var hits := 0
 	if monsters != null:
 		for m in monsters.list:
-			if not is_instance_valid(m) or m.dead or m.state == "rise":
+			if not is_instance_valid(m) or m.dead or m.state == "rise" or but.has(m):
 				continue
 			if m.world.distance_to(at) <= rad + m.r and not monsters.shut_in(m):
 				hit_monster(m, i, frac, hits >= 3)
@@ -2457,9 +2459,13 @@ func _fly(dt: float) -> void:
 		var at: Vector2 = world + face * LUNGE["ahead"]
 		var rad: float = LUNGE["radius"] * float(r2["size"])
 		var each: float = r2["count_dmg"]
+		# (TALENTS_TRUE: with Drilled Lunge, whom he has struck on the way his landing does not strike again)
+		var met: Array = []
+		if TalentsTrue.TALENTS_TRUE and has("drilledleap"):
+			met = monsters.list.filter(func(m): return is_instance_valid(m) and (_lunge.get("hit", []) as Array).has(m.id))
 		for n in int(r2["count"]):
 			if n == 0:
-				_blast(2, at, rad, each, "land", true, -4.0)
+				_blast(2, at, rad, each, "land", true, -4.0, 0, false, met)
 			else:
 				_after(0.28 * n, func() -> void: _blast(2, at, rad * 1.15, each, "land", false, -4.0, n))
 		if float(r2["echo"]) > 0.0:
@@ -4056,7 +4062,7 @@ func _kindle(at: Vector2, i := -1) -> void:
 		if z.get("from", "") == "kindling" and Vector2(z["x"], z["y"]).distance_to(at) < float(K["apart"]):
 			return
 	var before: int = wakes.list.size()
-	wakes.add_patch(i, "burn", at, float(K["r"]), float(K["secs"]), talent_hit("fire", float(K["share"]), i), "fire")
+	wakes.add_patch(i, "burn", at, float(K["r"]), float(K["secs"]), TalentsTrue.mage_hit(self, "fire", float(K["share"]), i, i), "fire")
 	if wakes.list.size() > before:
 		wakes.list.back()["from"] = "kindling"
 

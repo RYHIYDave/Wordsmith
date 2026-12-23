@@ -11,6 +11,7 @@ extends "res://scripts/check_brawler2.gd"
 
 const Words := preload("res://scripts/words.gd")
 const CT := preload("res://scripts/cards_true.gd")
+const TT := preload("res://scripts/talents_true.gd")
 const Mon := preload("res://scripts/monster.gd")
 const RAW := 10000.0
 const ORDER := ["warrior", "ranger", "mage", "warlock", "tinkerer", "brawler", "demon"]
@@ -568,7 +569,11 @@ func _moves_warrior() -> void:
 			await _run(1.2)
 			_row(id, "for (\\d+)% damage", _pc(_nth(0)), "%", "a hit")
 			if id == "charge":
-				_row(id, "again for (\\d+)% damage", _pc(_nth(0, 1)), "%", "again where he stops")
+				# (THE TALENTS DO WHAT THEIR CARDS SAY, talents_true.gd: each once)
+				if TT.TALENTS_TRUE and _of(0, false).size() != 1:
+					wrong.append("charge strikes it %d times" % _of(0, false).size())
+				elif not TT.TALENTS_TRUE:
+					_row(id, "again for (\\d+)% damage", _pc(_nth(0, 1)), "%", "again where he stops")
 			if lv == 20:
 				await _lay([], arm)
 				await _swipe_to(_at(9.0))
@@ -1202,7 +1207,7 @@ func _tree_warlock() -> void:
 		pack[0].curse_t = 5.0
 		h.killed(pack[0])
 		await _run(0.3)
-		_row("t:pyre", "for (\\d+)% damage" if form == "man" else "(\\d+)% (?:damage )?in Demon Form", _pc(_nth(1)), "%", "the burst, as the " + form)
+		_row("t:pyre", "for (\\d+)% damage" if form == "man" or TT.TALENTS_TRUE else "(\\d+)% (?:damage )?in Demon Form", _pc(_nth(1)), "%", "the burst, as the " + form)
 	_row("t:pyre", "within (\\d[\\d.]*) tiles", await _reach_of(_at(3.0), 1.2, func(): _die_at(_at(3.0), "curse_t"), 0.3, ["pyre"]), "reach", "reach")
 	await _lay([[4.0, 0.0], [4.9, 0.6]], ["blazingarm"])
 	K.pact = 30.0

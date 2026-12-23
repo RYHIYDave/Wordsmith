@@ -8,6 +8,9 @@
 ## BEHIND ITS SWITCH, OFF till the owner has seen the table: `--cardstrue=1` for a run.
 extends RefCounted
 
+## (THE TALENTS DO WHAT THEIR CARDS SAY, its switch off: where the game is mended the first card is the true one again)
+const TT := preload("res://scripts/talents_true.gd")
+
 static var CARDS_TRUE := false
 
 const MOVES := {
@@ -119,15 +122,22 @@ static func move(id: String, was: String) -> String:
 		return was
 	if TK.TINK_TURRETS and TK.SKILL.has(id):
 		return _turret_card(was)
+	if TT.TALENTS_TRUE and TT.MOVES.has(id):
+		return str(TT.MOVES[id])
 	return str(MOVES[id]) if MOVES.has(id) else was
 
 
 ## Talent `id` of `cls`'s card.
 static func talent(cls: String, id: String, was: String) -> String:
+	# (the one number the mends themselves change: said with CARDS_TRUE off too)
+	if TT.TALENTS_TRUE and cls == "mage" and id == "overload":
+		return str(TT.TALENTS[cls][id])
 	if not CARDS_TRUE:
 		return was
 	if cls == "tinkerer" and TK.TINK_TURRETS and TK.TEXT.has(id):
 		return _turret_card(was)
+	if TT.TALENTS_TRUE and TT.TALENTS.get(cls, {}).has(id):
+		return str(TT.TALENTS[cls][id])
 	return str(TALENTS[cls][id]) if TALENTS.has(cls) and TALENTS[cls].has(id) else was
 
 

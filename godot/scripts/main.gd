@@ -1524,6 +1524,9 @@ func _ready() -> void:
 	# (THE CARDS TELL THE TRUTH, off: `--cardstrue=1` sets it on for a run: cards_true.gd (read before this too, its _static_init))
 	if _arg("cardstrue") != "":
 		preload("res://scripts/cards_true.gd").CARDS_TRUE = _arg("cardstrue") == "1"
+	# (THE TALENTS DO WHAT THEIR CARDS SAY, off: `--talentstrue=1` sets it on for a run: talents_true.gd (read before this too))
+	if _arg("talentstrue") != "":
+		preload("res://scripts/talents_true.gd").TALENTS_TRUE = _arg("talentstrue") == "1"
 	# (THE UNDO ASKS, on since the update of 20 Dec 2026: `--undoasks=0` sets it off for a run: talents_page.gd UNDO_ASKS)
 	if _arg("undoasks") != "":
 		preload("res://scripts/talents_page.gd").UNDO_ASKS = _arg("undoasks") == "1"
@@ -5270,6 +5273,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (and its check, the switches on against off: check_damage_words.gd)
 	if _arg("only") == "damagewords": await preload("res://scripts/check_damage_words.gd").new().run(self, hero, dir); get_tree().quit(); return
 	# (THE CARDS TELL THE TRUTH: every number on a move's or a talent's card against the game's: check_cards_true.gd)
+	if _arg("only") == "talentstrue": await preload("res://scripts/check_talents_true.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "cardstrue": await preload("res://scripts/check_cards_true.gd").new().run(self, hero, dir); get_tree().quit(); return
 	# (which words are damage words, words.gd is_damage: “Twin is not a damage word”, his words of 1 Dec 2026)
 	if _arg("only") == "damagewordkind": await preload("res://scripts/check_damage_words.gd").new().run_kind(self, hero, dir); get_tree().quit(); return
