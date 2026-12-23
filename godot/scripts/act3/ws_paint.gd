@@ -323,6 +323,11 @@ static func _tint_floor(g: Cv, col, a: float) -> void:
 
 # --- the pieces painted ahead (art/act1_figs/wsboss.ts WS_THING_MAKERS) ---
 
+## (the place left: main.gd _leave_nothing)
+static func forget() -> void:
+	_tex = null
+
+
 static func _sheet() -> Texture2D:
 	if _tex == null:
 		_tex = load("res://assets/act3/wsboss_things.png")
