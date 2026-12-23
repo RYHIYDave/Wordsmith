@@ -555,13 +555,19 @@ static func raise_dead(m, at: Vector2, hero, secs: float) -> void:
 
 ## HIS FIRST RAISING, SEEN BEING MADE (his entrance, boss_cines/fleshmancer.gd, behind its switch FLESH_INTRO): the dead of the scene up already
 ## where they stand, `spots` (as many as a raising of his calls), of the same kind, life and blows as any he raises, walking as the scene leaves
-## them (`t`: how far round their walk) and `look` their pictures; none strikes before `calm` seconds. And his own first raising then waits the whole
+## them (`t`: how far round their walk) and `look` their pictures (a list of them: one for each, in the robe's colours); none strikes before `calm` seconds. And his own first raising then waits the whole
 ## of its time, as after any other.
 func raised_already(m, spots: Array, hero, look, t: float, calm: float) -> void:
+	var nth := -1
 	for p in spots.slice(0, maxi(0, mini(RAISE["n"], RAISE["most"] - _called(m)))):
+		nth += 1
 		raise_dead(m, p, hero, 0.0)
 		var s = m.mgr.list.back()
-		if look != null:
+		if look is Array:
+			s.art = look[nth]
+			s._sprite.set_meta("pal", "pal_robe")
+			s._sprite.material = s.Dead2.own_ink(s._sprite)
+		elif look != null:
 			s.art = look
 		s.state = "chase"
 		s._cd = calm

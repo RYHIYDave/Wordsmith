@@ -572,6 +572,8 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 	if str(m.get("row", "")) == "turnkey":
 		h2 = Turnkey.new()
 		h2.begun(self)
+	if Dead2.DEAD_ANEW:
+		Dead2.dress(self)
 
 
 ## Called up out of the ground (the Warden's dead): `secs` till it is out, its pictures `list` (the breach's: its golem's "heapRise",
@@ -580,6 +582,8 @@ func rise(secs: float, list := "crawl") -> void:
 	state = "rise"
 	_t = secs
 	_set_list(list, true)
+	if not dead2.is_empty():
+		Dead2.rising(self, list)
 
 
 ## ARRIVALS (game/arrivals.ts; game.ts arriveFrom, updateRisers; render/arrivals.ts): coming in up out of a rift in the floor, its
@@ -620,6 +624,8 @@ func _ready() -> void:
 	add_child(_over)
 	_place()
 	_show()
+	if not dead2.is_empty():
+		Dead2.lay(self)
 
 
 func step(dt: float, hero) -> void:
@@ -2892,7 +2898,7 @@ func _show() -> void:
 	if held:
 		i = 0
 	# (one with rules of its own may be shown otherwise: a rubbling still a pile, a crawler under the lip, a vulture frozen aloft)
-	var own: Dictionary = h2.shown(self) if h2 != null and h2.has_method("shown") else {}
+	var own: Dictionary = h2.shown(self) if h2 != null and h2.has_method("shown") else ({} if dead2.is_empty() else Dead2.shown(self))
 	_sprite.visible = not own.has("hide")
 	if own.has("list") and art.has(own["list"]):
 		list = own["list"]
@@ -3031,6 +3037,9 @@ const Looks := preload("res://scripts/fx_looks.gd")
 const BarsByFigure := preload("res://scripts/bars_by_figure.gd")
 const BossFear := preload("res://scripts/boss_fear.gd")
 var _over: _Over
+## (THE PRISON'S DEAD ANEW, behind its switch, off: act1/dead2.gd; what one of them keeps of its own; {} for every other)
+const Dead2 := preload("res://scripts/act1/dead2.gd")
+var dead2 := {}
 
 
 ## How far up its head is from the floor point under it, game pixels (FIGURE_SIZE[figureOf(m)].top).

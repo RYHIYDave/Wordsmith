@@ -12,7 +12,7 @@ const FM := preload("res://scripts/fleshmancer.gd")
 
 ## [name, act, seconds into it, where the hero stands from him (tiles)]
 const POSES := [
-	["shards1", 0, [0.72, 0.90, 1.02], Vector2(3.4, 0.2)], ["rings", 1, [1.02, 1.24, 1.42], Vector2(1.9, 1.9)], ["fire", 2, [0.95, 1.14, 1.3, 1.7], Vector2(3.2, 1.2)],
+	["shards1", 0, [0.72, 0.90, 1.02], Vector2(3.4, 0.2)], ["rings", 1, [0.55, 0.95, 1.24, 1.42], Vector2(1.9, 1.9)], ["fire", 2, [0.95, 1.14, 1.3, 1.7], Vector2(3.2, 1.2)],
 	["raise", 3, [0.4, 1.25, 1.44], Vector2(3.0, 0.4)], ["blink", 4, [0.5, 0.63], Vector2(2.4, 0.8)], ["rise", 5, [0.4, 0.7, 0.84], Vector2(3.4, 1.4)],
 ]
 

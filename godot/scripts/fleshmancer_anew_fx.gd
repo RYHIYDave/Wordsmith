@@ -360,7 +360,7 @@ func _lanes(p: Dictionary, t: float, at: Vector2, left: float) -> void:
 			k = minf(k, _runs(p, "%d_%d" % [fan, j], on, Vector2(cos(a), sin(a)), 5.1))
 			var cool := FM.smooth((t - hit) / 0.55)
 			_flat(film + "d", on, a, Color(1, 1, 1, 0.85 * left * (1.0 - 0.6 * cool)), k)
-			_flat(film + "g", on, a, Color(0.95, 0.55, 0.8, 0.3 + 0.1 * sin(t * 21.0 + j)).lerp(Color(1.4, 0.66, 0.76, 1.0), clampf((t - hit + 0.25) / 0.15, 0.0, 1.0)) if t < hit else Color(1.4, 0.66, 0.76, 1.0 - cool), k)
+			_flat(film + "g", on, a, Color(0.8, 0.95, 1.1, 0.46 + 0.1 * sin(t * 21.0 + j)).lerp(Color(1.4, 0.66, 0.76, 1.0), clampf((t - hit + 0.25) / 0.15, 0.0, 1.0)) if t < hit else Color(1.4, 0.66, 0.76, 1.0 - cool), k)
 
 
 func _cracks(p: Dictionary, t: float, at: Vector2, left: float) -> void:
@@ -374,8 +374,8 @@ func _cracks(p: Dictionary, t: float, at: Vector2, left: float) -> void:
 		_over_floor(p, "ring%dd" % i, at, float(p["aim"]), Color(1, 1, 1, minf(1.0, (t - lit) * 7.0) * left))
 		# (thin and pale till the last quarter second, then hot: pink, never the bone's own colour)
 		var hot := clampf((t - burst + 0.25) / 0.12, 0.0, 1.0)
-		var a := lerpf(0.2 + 0.08 * sin(t * 9.0 + i), 1.0, hot) if since < 0.0 else 0.85 * (1.0 - FM.smooth((since - 0.1) / 0.55))
-		_over_floor(p, "ring%dg" % i, at, float(p["aim"]), Color(0.72, 0.5, 0.86, a).lerp(Color(1.5, 0.62, 0.74, a), hot))
+		var a := lerpf(0.46 + 0.08 * sin(t * 9.0 + i), 1.0, hot) if since < 0.0 else 0.85 * (1.0 - FM.smooth((since - 0.1) / 0.55))
+		_over_floor(p, "ring%dg" % i, at, float(p["aim"]), Color(0.8, 0.95, 1.1, a).lerp(Color(1.5, 0.62, 0.74, a), hot))
 
 
 ## WHERE HIS FIRE WENT: the stone burnt black, low tongues standing on it, dying back from its far end.
