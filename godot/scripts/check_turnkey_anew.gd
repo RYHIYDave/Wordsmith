@@ -19,6 +19,8 @@ const POSES := [
 	["cosh_a", 0, [0.0, 0.7, 0.767, 0.8, 0.9, 1.1], Vector2(0.4, 1.35)], ["cosh_b", 0, [0.7, 0.8, 0.9], Vector2(1.35, -0.2)], ["cosh_c", 0, [0.7, 0.8], Vector2(-1.2, -0.6)],
 	["irons_a", 1, [0.2, 0.45, 0.6, 0.75, 0.9, 1.03, 1.1, 1.2, 1.6], Vector2(1.4, 4.2)], ["irons_b", 1, [0.5, 0.8, 1.0, 1.12], Vector2(4.4, 0.2)],
 ]
+## (`--pose=side`: both blows from four facings, ten pictures a second round the blow: body and what it sends out side by side)
+const SIDED := [Vector2(1.0, 1.0), Vector2(1.0, -1.0), Vector2(-1.0, 1.0), Vector2(-1.0, -1.0), Vector2(1.0, 0.35), Vector2(-0.4, 1.0)]
 const FALLS := [0.1, 0.3, 0.6, 0.8, 1.0, 1.25, 1.45, 1.7, 2.1, 2.7, 3.6]
 
 var M
@@ -164,9 +166,18 @@ func _look() -> void:
 func _poses() -> void:
 	_alone()
 	await _runs()
-	for P in POSES:
+	var all: Array = POSES.duplicate()
+	if M._arg("pose").begins_with("side"):
+		all = []
+		for k in SIDED.size():
+			all.append(["side_c%d" % k, 0, [0.7, 0.767, 0.8, 0.9], SIDED[k].normalized() * 1.35])
+			all.append(["side_i%d" % k, 1, [1.0, 1.034, 1.067, 1.1, 1.134, 1.167, 1.2], SIDED[k].normalized() * 3.4])
+	var home: Vector2 = tk.world
+	for P in all:
 		if M._arg("pose") != "" and not str(P[0]).begins_with(M._arg("pose")):
 			continue
+		# (each from the middle of his room, or he has walked himself against a wall)
+		tk.world = home
 		_calm()
 		_put(P[3])
 		for i in 12:

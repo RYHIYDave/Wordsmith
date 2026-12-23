@@ -149,9 +149,11 @@ static func line(air: CanvasItem, a: Vector2, b: Vector2, k: float) -> void:
 	var step := Iso.to_screen((b - a).normalized().x * 0.3, (b - a).normalized().y * 0.3).length()
 	var tone := 1.0 + 2.6 * k
 	var col: Color = PINK[int(tone)].lerp(PINK[mini(int(tone) + 1, 4)], fposmod(tone, 1.0))
-	var n := int((reach - 18.0) / step)
+	# (thrown up the screen it begins past his own back, not on it)
+	var past := 18.0 + 62.0 * maxf(0.0, -u.y)
+	var n := int((reach - past) / step)
 	for i in n:
-		var d := 18.0 + (i + 0.5) * step
+		var d := past + (i + 0.5) * step
 		var off := v.normalized() * slack * sin(i * 0.62) * minf(1.0, i / 5.0)
 		var off1 := v.normalized() * slack * sin((i + 1) * 0.62) * minf(1.0, (i + 1) / 5.0)
 		var c := A + u * d + off
