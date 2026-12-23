@@ -90,7 +90,7 @@ if (args[1] === 'hand') {
       // (one byte: 128 the light, 64 water, the rest how warm)
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const q = A.floorAt((x + 0.5) / F, (y + 0.5) / F); f[y * w + x] = (q[0] ? 128 : 0) + (q[2] ? 64 : 0) + Math.round(q[1] * 63); }
       out.floor = { w, h, c: Buffer.from(f).toString('base64') };
-      out.lamps = A.lampList().map((l) => [l.x, l.y, l.z, l.k].map((v) => Math.round(v * 1000) / 1000));
+      out.lamps = A.lampList().map((l) => (l.sort ? [l.x, l.y, l.z, l.k, l.sort] : [l.x, l.y, l.z, l.k]).map((v) => Math.round(v * 1000) / 1000));
       out.more = laid.more;
     }
   }
