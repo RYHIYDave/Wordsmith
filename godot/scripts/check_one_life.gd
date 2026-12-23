@@ -257,6 +257,22 @@ func _on() -> void:
 	_line(ts.cards.no_mode and ts.cards.one_life, "the hero cards: no mode to choose, the line that says what every hero is")
 	await M._snap(dir + "/6_cards.png")
 	M._title_down()
+	# THE ENDLESS LEVELS' SPLASH, its word another
+	var layer := CanvasLayer.new()
+	layer.layer = 45
+	var s := preload("res://scripts/endless_splash.gd").new()
+	s.main = M
+	s.sfx = M.sfx
+	layer.add_child(s)
+	M.add_child(layer)
+	await _run(0.2)
+	s.hold = true
+	s.t = 2.6
+	s.queue_redraw()
+	await _run(0.2)
+	_line(s.hard() == "NO RISING AGAIN", "the endless splash strikes \"%s\"" % s.hard())
+	await M._snap(dir + "/7_endless.png")
+	layer.queue_free()
 
 
 func _off() -> void:
