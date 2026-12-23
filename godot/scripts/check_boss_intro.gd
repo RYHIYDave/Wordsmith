@@ -518,7 +518,11 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 			var sprang: Vector2 = P["was"]
 			var short_by: float = (from - sprang).length() - (bite - sprang).length() if from != Vector2.INF and bite != Vector2.INF else -99.0
 			_line(short_by >= -0.05, "ON: his blow bites at the hero or short of the hero, never beyond (laying %s): the hero %.2f tiles from where he sprang, the bite %.2f: %.2f tiles short" % [lay, (from - sprang).length() if from != Vector2.INF else -1.0, (bite - sprang).length() if bite != Vector2.INF else -1.0, short_by])
-		_line(int(X["line"]) > 0 and int(X["line_out"]) == 0 and float(X.get("hood_gap", 999.0)) <= 40.0, "ON: his line on the screen whole, clear of both bars, in all %d frames it was up%s; at most %.0f px from his hood" % [int(X["line"]), (" but %d (first: %s)" % [int(X["line_out"]), X["line_worst"]]) if int(X["line_out"]) > 0 else "", float(X.get("hood_gap", -1.0))])
+		# (A BOSS WITHOUT A LINE (doors.gd LINES has none of that kind's: the Princess never makes a sound): none may be on the screen)
+		if load("res://scripts/doors.gd").LINES.get(kind, []).is_empty() and not (Cine.spec_of(kind).get("beats", []) as Array).any(func(b): return bool(b.get("says", false)) or str(b["do"]) == "line"):
+			_line(int(X["line"]) == 0, "ON: a boss without a line: none on the screen (%d frames with one)" % int(X["line"]))
+		else:
+			_line(int(X["line"]) > 0 and int(X["line_out"]) == 0 and float(X.get("hood_gap", 999.0)) <= 40.0, "ON: his line on the screen whole, clear of both bars, in all %d frames it was up%s; at most %.0f px from his hood" % [int(X["line"]), (" but %d (first: %s)" % [int(X["line_out"]), X["line_worst"]]) if int(X["line_out"]) > 0 else "", float(X.get("hood_gap", -1.0))])
 		_line(int(X["bars"]) > 0 and int(X["badges"]) == 0, "ON: no badge of his drawn while the bars were on (%d frames with the bars, %d with a badge; he carries %d)" % [int(X["bars"]), int(X["badges"]), boss.carries.size()])
 		if Cine.spec_of(kind).get("beats", []).any(func(b): return str(b["do"]) == "shot"):
 			_line(int(X["leap"]) > 0 and int(X["leap_out"]) == 0, "ON: from the two-shot (%.2f s in) to the fight, the hero never cut by the screen's edge or a bar, whole or not in the shot, in all %d frames but %d%s" % [float(X.get("leap_from", -1.0)), int(X["leap"]), int(X["leap_out"]), (" (first: %s)" % X["leap_worst"]) if X["leap_worst"] != "" else ""])

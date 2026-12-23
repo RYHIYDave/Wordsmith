@@ -10,8 +10,9 @@ import type { Painted, Ramp } from './kit';
 import { ENEMY_RIM, FLAME } from './mkit';
 import { paintBits } from './new_mobs3';
 import type { Bit, Moment, Put, Shape } from './new_mobs3';
-import { PRINCESS_BODY, PRINCESS_REST, princessPainter } from './princess';
-import { VINE_LEAF, leafShape } from './princess_vine';
+import { PRINCESS_BODY, PRINCESS_REST, princessPainter, princessStand, restVine } from './princess';
+import { track } from './princess_ride';
+import { leafShape } from './princess_vine';
 import { stage } from './skin';
 import type { Ring, Stage } from './skin';
 import { add, cross, dot, lerp3, mul, norm, solve, sub } from './skeleton';
@@ -49,8 +50,10 @@ export interface Can {
   ax: number;
   ay: number;
 }
-export function paintFine(make: (st: Stage) => Bit[], K: number, deg: number, can: Can, ref: V3, rim: string | null = ENEMY_RIM): Painted {
-  const st = stage('front', can.ax, can.ay, can);
+export function paintFine(make: (st: Stage) => Bit[], K: number, deg: number, can: Can, ref: V3, rim: string | null = ENEMY_RIM, off: V3 = [0, 0, 0]): Painted {
+  const st0 = stage('front', can.ax, can.ay, can);
+  const [ox, oy] = [st0.seen(off)[0] * K, st0.seen(off)[1] * K];
+  const st = stage('front', can.ax + ox, can.ay + oy, can);
   const bits = make(turnedStage(st, deg)).map((b) => placed(b, K, deg));
   const lights = paintBits(st, bits, spun(mul(ref, K), deg));
   return { px: st.whole(rim), lights };
@@ -60,11 +63,22 @@ export function paintFine(make: (st: Stage) => Bit[], K: number, deg: number, ca
 // THE NETTLE SHIRT
 
 /** Its thread, spun of nettles: rough, green, a step yellower than its leaves. */
-export const YARN: Ramp = ['#1c3216', '#2f5322', '#4f7c30', '#7ba845', '#a9cf66'];
-const YARN_IN: Ramp = ['#101c0f', '#182b14', '#24401c', '#34582a', '#44703a'];
-const YARN_DEEP: Ramp = ['#142612', '#22401a', '#3a6226', '#5b8636', '#83ab4e'];
+export const YARN: Ramp = ['#17210f', '#2b3b1c', '#4a5f2e', '#6f8544', '#98a766'];
+/** (grown at another time, soaked, gone toward grey and brown: the bands and the patches of it) */
+const YARN_GREY: Ramp = ['#1a201a', '#313c30', '#506050', '#74846c', '#a0aa90'];
+const YARN_BROWN: Ramp = ['#201a0e', '#3a331c', '#5c532e', '#807446', '#a89a68'];
+/** The way its wool is patched: by where on it, in rows. */
+const wool = (s: number, v: number): Ramp => {
+  const n = Math.sin(v * 0.42 + 0.7 * Math.sin(s * 0.33)) + 0.8 * Math.sin(s * 0.21 + v * 0.13 + 2);
+  return n > 0.95 ? YARN_BROWN : n < -0.75 ? YARN_GREY : YARN;
+};
+const YARN_IN: Ramp = ['#0c120a', '#151e10', '#22301a', '#324424', '#445832'];
+const YARN_DEEP: Ramp = ['#11190c', '#202c16', '#384a24', '#566a36', '#788a50'];
 const NEEDLE: Ramp = ['#4a4038', '#7c6f5e', '#b3a68e', '#ddd3ba', '#f6f0de'];
 const BONE_PIN = NEEDLE;
+const NETTLE_LEAF: Ramp = ['#142012', '#243a1c', '#3c592a', '#5c7a3c', '#87a05c'];
+const HAIR_PALE: Ramp = ['#8e9676', '#b4ba98', '#d4d8bc', '#eceed8', '#fbfbf0'];
+const WET = '#c9d2ae';
 const THORN: Ramp = ['#26190f', '#3f2a18', '#5e4324', '#7d6034', '#9a7c48'];
 const THORN_TIP: Ramp = ['#7d6034', '#a88a54', '#cdb27c', '#e8d6a8', '#f6ecce'];
 
@@ -79,7 +93,7 @@ export interface ShirtAt {
   swing: readonly [number, number];
   t: number;
 }
-const LONG = 31;
+const SHIRT_LONG = 31;
 /** KNITTING: rows of small Vs, each row its own, the thread's twist in it; `s` across, `v` down. */
 function knit(s: number, v: number, tone: number, ramp: Ramp): string {
   const W = 1.9;
@@ -90,8 +104,16 @@ function knit(s: number, v: number, tone: number, ramp: Ramp): string {
   if (y > 0.7 && x > 0.35) return ramp[Math.min(4, tone + 1)];
   return ramp[tone];
 }
+/** (the leaves' colours, while another plant's are laid) */
+let leafRamp: Ramp | null = null;
+function leafIn(r: Ramp, f: () => void): void {
+  leafRamp = r;
+  f();
+  leafRamp = null;
+}
 /** A NETTLE'S LEAF: broad at its stalk, drawn out to a point, saw-toothed all round, its veins pale; a little folded along its middle. */
 function leaf(put: Put, part: string, at: V3, out: V3, down: V3, size: number, seed: number, t: number): void {
+  const LF = leafRamp ?? NETTLE_LEAF;
   const { A } = leafShape(at, out, down, size, t, seed);
   const long = size * 1.25;
   const wide = size * 0.72;
@@ -108,9 +130,9 @@ function leaf(put: Put, part: string, at: V3, out: V3, down: V3, size: number, s
       const saw = 0.2 * ((((x * 7 + 0.15) % 1) + 1) % 1);
       if (y > Math.max(0, edge - saw) + 0.03) return null;
       const T = Math.max(1, Math.min(4, tone + (q > 0 ? 0 : -1)));
-      if (y < 0.1) return VINE_LEAF[4];
-      if (Math.abs((((x * 5 - y * 0.9) % 1) + 1) % 1) < 0.17) return VINE_LEAF[Math.min(4, T + 1)];
-      return VINE_LEAF[T];
+      if (y < 0.1) return LF[4];
+      if (Math.abs((((x * 5 - y * 0.9) % 1) + 1) % 1) < 0.17) return LF[Math.min(4, T + 1)];
+      return LF[T];
     } });
   }
 }
@@ -126,16 +148,23 @@ export function shirtBits(S: ShirtAt, put: Put): { needle: V3; loose: V3 } {
   const f = norm(sub(S.face, mul(e, dot(S.face, e))));
   const mid = lerp3(S.a, S.b, 0.5);
   // (half its width at a height down it, 0 its shoulders, 1 its hem: narrower under the arms, a little flared at the hem)
-  const half = (v: number): number => (wide / 2) * (1.02 - 0.05 * Math.sin(Math.PI * Math.min(1, v * 1.5)) + 0.16 * v * v);
-  // (the shirt's own weight hangs it between her hands: its top edge sags to the neck)
+  const full = 12.4;
+  const half = (v: number): number => {
+    const own = full * (1.02 - 0.05 * Math.sin(Math.PI * Math.min(1, v * 1.5)) + 0.13 * v * v);
+    // (her hands nearer together than it is wide: gathered at the top, falling out to its own width)
+    return (wide / 2) * (1 - Math.pow(v, 0.55)) + own * Math.pow(v, 0.55);
+  };
+  const slack = Math.max(0, 1 - wide / 2 / full);
+  // (ITS WEIGHT: wet, it drags down between her hands, its folds running from each hand down and in under its own neck)
   const at = (c: number, v: number, front: number): V3 => {
     const sway = v * v;
-    const bulge = front * (1.5 + 2.6 * v) * Math.sqrt(Math.max(0, 1 - c * c)) + v * 0.9 * Math.sin(c * 5.2 + 0.7);
-    const sag = 1.5 * (1 - c * c) * (1 - v);
-    return add(add(mid, mul(e, c * half(v) + S.swing[0] * sway)), add(mul(d, v * LONG + sag), mul(f, bulge + S.swing[1] * sway)));
+    const drape = Math.sin(Math.abs(c) * 7.5 + v * 3.4 + 0.5) * (0.5 + 1.1 * v);
+    const bulge = front * (1.5 + 2.2 * v) * Math.sqrt(Math.max(0, 1 - c * c)) + drape + 0.8 * v * Math.sin(c * 4.1 + 0.7);
+    const sag = (3.4 + 9 * slack) * (1 - c * c) * (1 - 0.55 * v) - 1.6 * v * Math.pow(Math.abs(c), 3);
+    return add(add(mid, mul(e, c * half(v) + S.swing[0] * sway + 0.5 * Math.sin(v * 5 + 1) * v)), add(mul(d, v * SHIRT_LONG + sag), mul(f, bulge + S.swing[1] * sway)));
   };
-  const NC = 14;
-  const NR = 12;
+  const NC = 16;
+  const NR = 14;
   // (the neck: round, deeper before than behind)
   const cut = (c: number, front: boolean): number => {
     const q = Math.abs(c) / 0.44;
@@ -163,15 +192,20 @@ export function shirtBits(S: ShirtAt, put: Put): { needle: V3; loose: V3 } {
         const top = cut(cc, front);
         if (vv < top) return null;
         // (the hem's own ragged edge)
-        const hem = 1 - 0.028 * (1 + Math.sin(cc * 23 + s1)) ;
+        const hem = 1 - 0.05 * hash(Math.floor((cc + 1) * 11), s1 + 2, 4413) - 0.02 * (1 + Math.sin(cc * 31));
         if (vv > hem) return null;
         const outside = fr === out;
         const s = cc * 13;
-        const y = vv * LONG;
+        const y = vv * SHIRT_LONG;
         // (round the neck and the hem a thick plaited edge)
         if (vv - top < 0.05 && Math.abs(cc) < 0.5) return (outside ? YARN : YARN_IN)[Math.max(1, Math.min(4, tone + (Math.floor((s + y) / 0.9) % 2 ? 1 : 0)))];
-        const fold = Math.sin(cc * 9 + vv * 1.4) > 0.72 ? 1 : 0;
-        return outside ? knit(s, y, Math.max(0, Math.min(4, tone - fold + (Math.sin(cc * 9 + 0.9) > 0.85 ? 1 : 0))), YARN) : knit(s, y, Math.max(0, tone - 1), YARN_IN);
+        // (the folds: deep and dark where it falls in, wet light along their backs)
+        const w1 = Math.sin(Math.abs(cc) * 7.5 + vv * 3.4 + 0.5);
+        const k = w1 < -0.55 ? -2 : w1 < -0.1 ? -1 : w1 > 0.86 ? 1 : 0;
+        const wl = wool(s, y);
+        if (!outside) return knit(s, y, Math.max(0, tone - 1), YARN_IN);
+        if (w1 > 0.9 && hash(Math.floor(s * 2.2), Math.floor(y * 2.2), 4412) < 0.16) return WET;
+        return knit(s, y, Math.max(0, Math.min(4, tone + k)), wl);
       } });
     }
   }
@@ -207,7 +241,8 @@ export function shirtBits(S: ShirtAt, put: Put): { needle: V3; loose: V3 } {
         put(name, 'sleeve', { k: 'panel', c: m, u: mul(u, 1.12), v: mul(w, 1.1), skin: (a, b, fr, tone) => {
           const s = (i + 0.5 + (a / lu) * 0.5) * 2.1;
           const y = y0 + (b / lw) * (long / (4 * ROWS));
-          return fr === out ? knit(s, y, tone, YARN) : knit(s, y, Math.max(0, tone - 1), YARN_IN);
+          const g1 = Math.sin(y * 1.1 + Math.sin(s) * 0.6);
+          return fr === out ? knit(s, y, Math.max(0, Math.min(4, tone + (g1 < -0.6 ? -1 : 0))), wool(s + 9, y + 6)) : knit(s, y, Math.max(0, tone - 1), YARN_IN);
         } });
       }
     }
@@ -249,10 +284,10 @@ export function shirtBits(S: ShirtAt, put: Put): { needle: V3; loose: V3 } {
     const o = norm(add(add(mul(e, hash(seed, 1, 4420) * 2 - 1), mul(d, 0.5 - hash(seed, 2, 4420) * 0.7)), mul(f, 0.45)));
     leaf(put, 'shirt', p, o, d, size, seed, S.t);
   };
-  [[-0.72, 0.16], [-0.3, 0.4], [0.62, 0.3], [0.2, 0.56], [-0.66, 0.62], [0.72, 0.7], [-0.12, 0.8]].forEach(([c, v], i) => put2(c, v, 31 + i, 2.5 + 0.7 * hash(i, 3, 4421)));
+  [[-0.72, 0.2], [0.64, 0.34], [-0.1, 0.55], [0.5, 0.72]].forEach(([c, v], i) => put2(c, v, 31 + i, 2.5 + 0.7 * hash(i, 3, 4421)));
   // (at the hem, hanging out under it here and there, one over another, no two alike)
   [[-0.95, 0.5, 2.7], [-0.78, -0.35, 3.4], [-0.45, 0.25, 2.4], [-0.3, -0.5, 3.0], [0.08, 0.35, 3.3], [0.22, -0.2, 2.3], [0.55, -0.45, 3.1], [0.74, 0.3, 2.6], [0.95, 0.6, 3.2]].forEach(([c, o, z], i) =>
-    leaf(put, 'shirt', add(at(c, 0.93 - 0.05 * (i % 2), 1), mul(f, 0.5)), norm(add(d, add(mul(e, o), mul(f, 0.25)))), f, z, 50 + i, S.t));
+    leaf(put, 'shirt', add(at(c, 0.93 - 0.05 * (i % 2), 1), mul(f, 0.5)), norm(add(d, add(mul(e, o), mul(f, 0.25)))), f, z * 0.8, 50 + i, S.t));
   // (and round the neck)
   [[-0.5, 0.03, -0.8], [0.47, 0.04, 0.9], [0.3, 0.2, 0.5]].forEach(([c, v, o], i) => leaf(put, 'shirt', add(at(c, v, 1), mul(f, 0.5)), norm(add(mul(e, o), add(mul(d, 0.4), mul(f, 0.4)))), d, 2.3, 60 + i, S.t));
   for (let i = 0; i < 3; i++) leaf(put, 'sleeveA', add(lerp3(at(-0.95, 0.14, 1), whole.end, 0.35 + 0.27 * i), mul(f, 2)), norm(add(mul(e, -1), mul(d, 0.3 * i))), d, 2.4, 70 + i, S.t);
@@ -270,6 +305,20 @@ export function shirtBits(S: ShirtAt, put: Put): { needle: V3; loose: V3 } {
   }
   for (let i = 0; i < 5; i++) for (const q of [1, -1]) thorn('shirt', at(q, 0.34 + 0.135 * i, 0), norm(add(mul(e, q), mul(d, -0.3))), 2.7);
   for (let i = 0; i < 4; i++) thorn('sleeveA', add(lerp3(at(-0.95, 0.1, 0), whole.end, 0.2 + 0.24 * i), mul(norm(cross(whole.way, f)), i % 2 ? 3.6 : -3.6)), norm(add(mul(norm(cross(whole.way, f)), i % 2 ? 1 : -1), mul(d, -0.2))), 2.5);
+  // (FRAYED: ends of thread hanging from its hem and its cuff; and its stinging hairs, fine and pale, standing out all along its edges)
+  for (let i = 0; i < 9; i++) {
+    const c = -0.9 + 1.8 * hash(i, 1, 4431);
+    const p = at(c, 0.95, 1);
+    const q = add(p, add(mul(d, 3 + 4.5 * hash(i, 2, 4431)), mul(e, S.swing[0] * 0.4 + 2 * (hash(i, 3, 4431) - 0.5))));
+    put('shirt', 'fray', { k: 'rod', a: p, b: q, ra: 0.36, rb: 0.2, ramp: i % 3 ? YARN : YARN_BROWN });
+  }
+  const hair = (part: string, p: V3, o: V3): void => put(part, 'hair', { k: 'rod', a: p, b: add(p, mul(o, 1.7)), ra: 0.17, rb: 0.13, ramp: HAIR_PALE });
+  for (let i = 0; i < 26; i++) for (const q of [1, -1]) if (hash(i, q + 2, 4432) < 0.34) hair('shirt', at(q * 1.0, 0.16 + 0.8 * (i / 26), 0), norm(add(mul(e, q), add(mul(d, 0.5 - hash(i, 4, 4432)), mul(f, 0.2)))));
+  for (let i = 0; i < 9; i++) {
+    const v = (i + hash(i, 6, 4432)) / 9;
+    const h = mul(norm(cross(whole.way, f)), i % 2 ? 1 : -1);
+    hair('sleeveA', add(lerp3(at(-0.95, 0.06, 0), whole.end, v), mul(h, 4.2)), norm(add(h, mul(d, 0.4 - 0.7 * hash(i, 5, 4432)))));
+  }
   return { needle: nb, loose: add(n0, mul(h1, -4.4)) };
 }
 /** Nettle thread through points, hanging, twisted. */
@@ -311,7 +360,6 @@ const MARBLE: Ramp = ['#38344a', '#5b566e', '#8a859a', '#b9b4c2', '#dcd8dd'];
 // ---------------------------------------------------------------------------------------------
 // HER
 
-const HOVER = PRINCESS_REST;
 /** (her gown's own two: art/princess.ts GOWN, ROSE) */
 const GOWN: Ramp = ['#221a2c', '#382a46', '#544066', '#745a86', '#9a80a8'];
 const HAIRS: Ramp = ['#141012', '#221a1e', '#342830', '#4c3a42', '#644e54'];
@@ -326,8 +374,6 @@ export interface HerAt {
   pose: Pose;
   t: number;
   come?: V3;
-  /** Sitting on her stool. */
-  sits?: boolean;
   shirt?: ShirtAt | ((s: Skeleton) => ShirtAt);
   /** The right hand's first finger laid upright (on her lips). */
   hush?: boolean;
@@ -414,13 +460,6 @@ export function herBits(H: HerAt, st: Stage): Bit[] {
   const lip: Ramp = ['#4e2a34', '#6a3a46', '#8a4c58', '#a4606a', '#b87880'];
   const lipAt = (l: number): V3 => onFace(l, -0.46 + sm * 0.55 * l * l * 2.2, 0.02);
   for (let i = 0; i < 6; i++) put('head', 'lips', { k: 'rod', a: lipAt(-0.24 + i * 0.08), b: lipAt(-0.16 + i * 0.08), ra: 0.16 + 0.1 * Math.sin((i + 0.5) / 6 * Math.PI), rb: 0.16 + 0.1 * Math.sin((i + 1) / 6 * Math.PI), ramp: lip });
-  if (H.sits) {
-    // (her skirt over her lap: the painter's own, from her waist over her knees to her feet; the stool under her: a drum of the garden's marble)
-    const c: V3 = [s.pelvis[0] - 1, s.pelvis[1], 0];
-    const R = 8.4;
-    const top = s.pelvis[2] - 4.5;
-    put('stool', 'drum', { k: 'cloth', rings: [{ c: [c[0], c[1], 0.8], u: [R + 1, 0, 0], v: [0, R + 1, 0] }, { c: [c[0], c[1], 3], u: [R, 0, 0], v: [0, R, 0] }, { c: [c[0], c[1], top - 2], u: [R, 0, 0], v: [0, R, 0] }, { c: [c[0], c[1], top], u: [R + 1.2, 0, 0], v: [0, R + 1.2, 0] }], ramp: MARBLE, look: { folds: [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330], lift: 0.02 }, rigid: true });
-  }
   if (H.hush) {
     // (her first finger laid straight up over her lips, the others shut under it)
     bits = bits.filter((b) => b.piece !== 'fingerR');
@@ -453,6 +492,8 @@ const SIT: Pose = {
   lfx: 13.5, lfy: -1.6, lfz: 0.4, lfp: 0, lft: 4, lk: 3, rfx: 14.5, rfy: 1.6, rfz: 0.4, rfp: 0, rft: -4, rk: -3,
   lkUp: 20, rkUp: 20,
 };
+/** Where the ball of thread lies, from where she sits. */
+const BALL: V3 = [7, -18, 4.4];
 /** (a) SHE KNITS: the needles crossed before her, tip under tip; `k` 0 to 1 round one stitch. */
 export function knitting(t: number, k: number): HerAt {
   const a = k * TAU;
@@ -460,7 +501,7 @@ export function knitting(t: number, k: number): HerAt {
   const R: V3 = [14.6 + 0.9 * Math.sin(a), -4.7 + 0.5 * Math.cos(a), 35.4 - 0.9 * Math.cos(a)];
   return {
     pose: { ...SIT, faceTurn: -4 + 1.5 * Math.sin(a), lhIn: 2, lhx: L[0], lhy: L[1], lhz: L[2], le: -18, rhIn: 2, rhx: R[0], rhy: R[1], rhz: R[2], re: 18 },
-    t, sits: true, smile: 0.4,
+    t, smile: 0.4,
     more: (s, put) => {
       const X: V3 = [19.4, 0, 38];
       for (const [h, q] of [[s.handL, 1], [s.handR, -1]] as const) {
@@ -469,9 +510,7 @@ export function knitting(t: number, k: number): HerAt {
         put('needles', 'knob', { k: 'ball', c: add(h, mul(w, -9.4)), ax: [[1.15, 0, 0], [0, 1.15, 0], [0, 0, 1.15]], skin: BONE_PIN });
       }
       lapShirt(put, X, t);
-      const c: V3 = [24, -13, 4.4];
-      ballOf(put, c);
-      threadBits(hanging(add(s.handR, [1.2, 0.4, -0.4]), add(c, [-1, 1.6, 3.8]), 7), put);
+      threadBits(hanging(add(s.handR, [1.2, 0.4, -0.4]), add(BALL, [-1, 1.6, 3.8]), 7), put);
     },
   };
 }
@@ -517,95 +556,252 @@ function gripOn(put: Put, h: V3, q: number): void {
   put('thumbs', `t${q}`, { k: 'rod', a: add(h, [2.9, -q * 1.7, 0.3]), b: add(h, [3.2, -q * 1.3, -2.3]), ra: 0.68, rb: 0.55, ramp: SK });
   for (let i = 0; i < 3; i++) put('thumbs', `f${q}`, { k: 'rod', a: add(h, [1.0, q * (i * 1.15 - 0.4), 1.3]), b: add(h, [2.8, q * (i * 1.15 - 0.4), -0.9]), ra: 0.6, rb: 0.5, ramp: SK });
 }
-/** Where her hands hold it up: out before her at her arms' length, as high as her breast. */
-export const HOLD = { fwd: 21.5, half: 12.2, up: 53.5 } as const;
-/** (c) SHE HOLDS IT UP TO SEE WHETHER IT FITS: her weight gone forward to him, her head laid over. */
-export function heldUp(t: number, tilt = 16, swing: readonly [number, number] = [0, 0]): HerAt {
-  return {
-    pose: {
-      px: 1.5, pitch: 3, bend: 4, lfx: 3, rfx: -4, faceUp: 5, faceTilt: tilt, faceTurn: 3,
-      lhIn: 2, lhx: HOLD.fwd, lhy: HOLD.half, lhz: HOLD.up, le: -20, rhIn: 2, rhx: HOLD.fwd, rhy: -HOLD.half, rhz: HOLD.up, re: 20,
-    },
-    t, smile: 1,
-    shirt: (s) => ({ a: add(s.handR, [0.9, 0, -0.6]), b: add(s.handL, [0.9, 0, -0.6]), face: [1, 0, 0.06], down: [0.02, 0, -1], swing, t }),
-    more: (s, put) => {
-      gripOn(put, s.handL, 1);
-      gripOn(put, s.handR, -1);
-    },
-  };
-}
-/** (d) ONE FINGER ON HER LIPS: the shirt let down over her other arm. */
-export function hushing(t: number): HerAt {
-  const base: Pose = { px: 0.8, pitch: 1, bend: 3, faceUp: 4, faceTilt: 13, faceTurn: 2, lhIn: 2, lhx: 15.5, lhy: 12.5, lhz: 51, le: -24, rhIn: 2, rhx: 6, rhy: -2.4, rhz: 58.5, re: 14 };
-  const s0 = skeletonOf(base);
+
+// ---------------------------------------------------------------------------------------------
+// WHERE EVERYTHING IS
+
+/** Where the hero is stood for it, tiles from her on the floor. */
+const HIM = 104;
+export const MARK: readonly [number, number] = [2.75 * Math.cos((HIM * Math.PI) / 180), 2.75 * Math.sin((HIM * Math.PI) / 180)];
+/** Her facings (paintFine `deg`): to him (her body a little less far round than he is); and at her knitting, her back half to him. */
+export const DEG_HIM = -77;
+export const DEG_KNIT = 38;
+export const SWAN_K = 2;
+/** How near the camera comes for the shirt: as near as holds her crown and the hero's feet; she is painted a dot to a dot of the screen for it. */
+export const NEAR_K = 3.6;
+/** Her seat, from where she stands in her fight (the figures' own lengths, on the floor): behind her as she knits, so that she comes forward off it. */
+export const SEAT: V3 = spun([-27, 0, 0], DEG_KNIT);
+/** THE ELEVEN on the ground: across and down the screen from her (dots at zoom 1), and how far each lies turned from the hero (degrees). The way he comes in, from up and left, is left open. */
+export const ELEVEN: ReadonlyArray<readonly [number, number, number]> = [
+  [-186, 82, 62], [56, 86, -58], [-206, 12, -66], [150, 64, 48], [-124, -84, -60], [114, -22, -52], [-268, -58, 40], [240, 12, 74], [-34, -92, -38], [212, -78, 34], [94, -88, -66],
+];
+
+// ---------------------------------------------------------------------------------------------
+// THE SCENE, by its clock (seconds from the hero's coming)
+
+export const STOP = 1.6;
+/** (the needles stop; all in the same breath the necks go up) */
+export const BITE = 2.2;
+export const RISE = 2.65;
+export const SHAKE = 3.4;
+export const HOLD = 4.05;
+export const NOD = 4.85;
+export const HUSH = 5.25;
+/** (she lets it fall: they go up) */
+export const FALL = 6.6;
+/** (the wings the whole picture) */
+export const COVER = 7.0;
+export const LONG = 8.7;
+export const STITCH = 0.8;
+/** (her near pictures from here, her far ones again from there) */
+export const NEAR_FROM = 2.4;
+export const FAR_FROM = 7.05;
+
+const FIELDS = ['px', 'py', 'pz', 'yaw', 'pitch', 'roll', 'twist', 'bend', 'side', 'hunch', 'faceTurn', 'faceUp', 'faceTilt', 'lhx', 'lhy', 'lhz', 'le', 'rhx', 'rhy', 'rhz', 're', 'lfx', 'lfy', 'lfz', 'lfp', 'lft', 'rfx', 'rfy', 'rfz', 'rfp', 'rft', 'lk', 'rk', 'lkUp', 'rkUp'] as const;
+type Full = Record<(typeof FIELDS)[number], number>;
+const fullOf = (p: Pose): Full => {
+  const q = boned(p) as unknown as Record<string, number>;
+  return Object.fromEntries(FIELDS.map((f) => [f, q[f] ?? 0])) as Full;
+};
+/** Her fight's own stand, its hands said on the floor's axes. */
+const REST_FULL: Full = (() => {
+  const p = princessStand().keys[0].pose as Pose;
+  const s = skeletonOf(p);
+  return { ...fullOf(p), lhx: s.handL[0], lhy: s.handL[1], lhz: s.handL[2], rhx: s.handR[0], rhy: s.handR[1], rhz: s.handR[2] };
+})();
+const WORK = fullOf(knitting(0, 0).pose);
+const UP: Pose = { px: 1.5, pz: PRINCESS_REST.pz, pitch: 3, bend: 4, lfx: 3, rfx: -4 };
+const hold = (more: Pose): Full => fullOf({ ...UP, faceUp: 5, faceTilt: 4, faceTurn: 3, lhx: 21.5, lhy: 12.2, lhz: 53.5, le: -20, rhx: 21.5, rhy: -12.2, rhz: 53.5, re: 20, ...more });
+const LIPS_BODY: Pose = { px: 0.8, pitch: 1, bend: 3, faceUp: 4, faceTilt: 13, faceTurn: 2, lhx: 15.5, lhy: 12.5, lhz: 51, le: -24 };
+/** Where her hand is with its first finger on her lips. */
+export const LIPS: V3 = (() => {
+  const s0 = skeletonOf({ ...hold(LIPS_BODY), lhIn: 2, rhIn: 2 } as Pose);
   const lips = add(add(s0.head, mul(s0.face[2], -0.2 - 0.46 * B.headR[2])), mul(s0.face[0], B.headR[0] * 0.9));
-  const h = add(lips, add(mul(s0.face[2], -4.6), add(mul(s0.face[0], 1.4), mul(s0.face[1], -0.9))));
+  return add(lips, add(mul(s0.face[2], -4.6), add(mul(s0.face[0], 1.4), mul(s0.face[1], -0.9))));
+})();
+const hush = (more: Pose = {}): Full => hold({ ...LIPS_BODY, rhx: LIPS[0], rhy: LIPS[1], rhz: LIPS[2], re: 14, ...more });
+const w = (more: Partial<Full>): Full => ({ ...WORK, ...more });
+const KEYS: ReadonlyArray<readonly [number, Full]> = [
+  [0, WORK],
+  [STOP, WORK],
+  // (she has heard: her hands still; her head comes up a little, and does not turn)
+  [STOP + 0.35, w({ faceUp: -12, bend: 6, hunch: 5, faceTurn: -2, faceTilt: 2 })],
+  [BITE, w({ faceUp: -12, bend: 6, hunch: 5, faceTurn: -2, faceTilt: 2 })],
+  // (the work up to her mouth, her teeth to the thread; and off with it, her head thrown aside)
+  [BITE + 0.22, w({ faceUp: -22, bend: 11, hunch: 9, faceTurn: -16, faceTilt: 10, lhx: 13.5, lhy: 3.4, lhz: 41, rhx: 11.2, rhy: -4.4, rhz: 42.5 })],
+  [BITE + 0.34, w({ faceUp: 2, bend: 2, hunch: 2, faceTurn: 24, faceTilt: -9, lhx: 15, lhy: 5, lhz: 39, rhx: 13.6, rhy: -7.5, rhz: 40 })],
+  // (up off her seat and round to him, the shirt gathered before her)
+  [RISE + 0.12, w({ faceUp: -4, bend: 12, pitch: 8, px: 3, pz: -14, lhx: 19, lhy: 5, lhz: 38, rhx: 19, rhy: -5, rhz: 38 })],
+  [RISE + 0.42, hold({ pitch: 5, pz: -3, bend: 6, faceTurn: -26, faceUp: 2, lhx: 19, lhy: 6, lhz: 47, rhx: 19, rhy: -6, rhz: 47, lfx: 6, rfx: 4 })],
+  [SHAKE, hold({ pitch: -3, bend: -6, pz: 3.4, faceTurn: -6, faceUp: 4, lhx: 15, lhy: 8.5, lhz: 60, rhx: 15, rhy: -8.5, rhz: 60 })],
+  // (the shake: thrown up and snapped down and out, all her back in it)
+  [SHAKE + 0.16, hold({ pitch: -6, bend: -9, pz: 4.2, lhx: 13.5, lhy: 10.5, lhz: 64, rhx: 13.5, rhy: -10.5, rhz: 64, faceUp: 8 })],
+  [SHAKE + 0.3, hold({ pitch: 8, bend: 12, pz: 0.6, px: 2.5, lhx: 23, lhy: 12.4, lhz: 47, rhx: 23, rhy: -12.4, rhz: 47, faceUp: 0 })],
+  [HOLD, hold({ lhz: 54, rhz: 54 })],
+  // (she measures him: her head to one side, the shirt moved a little after him)
+  [HOLD + 0.35, hold({ faceTilt: 17, faceUp: 6, roll: 1.5, lhz: 54.2, rhz: 53 })],
+  [NOD - 0.1, hold({ faceTilt: 17, faceUp: 6, lhx: 22, rhx: 22, lhz: 53.4, rhz: 53.2 })],
+  // (it fits: one nod)
+  [NOD + 0.13, hold({ faceTilt: 11, faceUp: -13, bend: 6 })],
+  [NOD + 0.32, hold({ faceTilt: 12, faceUp: 6 })],
+  [HUSH, hold({ faceTilt: 12, faceUp: 5 })],
+  [HUSH + 0.22, hold({ ...LIPS_BODY, rhx: 17, rhy: -13, rhz: 60.5, re: 16, faceTilt: 12 })],
+  [HUSH + 0.46, hush()],
+  [FALL - 0.12, hush({ faceTilt: 15, faceUp: 6 })],
+  // (her hands opened, thrown wide and up: and they go)
+  [FALL + 0.1, hold({ faceTilt: 5, faceUp: 0, bend: 8, pitch: 3, pz: 0.6, lhx: 15, lhy: 14, lhz: 48, rhx: 13, rhy: -9, rhz: 53, le: -20, re: 20 })],
+  [FALL + 0.36, hold({ pitch: -5, bend: -10, pz: 5, faceTilt: 0, faceUp: 14, faceTurn: 0, lhx: 6, lhy: 21, lhz: 74, rhx: 6, rhy: -21, rhz: 74, le: -10, re: 10, lfp: 26, rfp: 30 })],
+  [COVER + 0.45, hold({ pitch: -5, bend: -9, pz: 6, faceTilt: 4, faceUp: 10, faceTurn: -3, lhx: 4, lhy: 22, lhz: 70, rhx: 4, rhy: -22, rhz: 69, le: -10, re: 10, lfp: 26, rfp: 30 })],
+  [COVER + 1.15, { ...REST_FULL, pz: REST_FULL.pz + 2.2, faceTilt: 9, lhy: REST_FULL.lhy + 3, lhz: REST_FULL.lhz + 3, rhy: REST_FULL.rhy - 3, rhz: REST_FULL.rhz + 2 }],
+  [LONG, REST_FULL],
+];
+const TRACKS = Object.fromEntries(FIELDS.map((f) => [f, track(KEYS.map(([t, p]) => [t, p[f]] as const))])) as Record<(typeof FIELDS)[number], (t: number) => number>;
+/** Her facing, and where she is off her place, as she turns to him. */
+const turnK = track([[RISE + 0.05, 0], [RISE + 0.35, 0.5], [SHAKE - 0.02, 1]]);
+const offK = track([[RISE + 0.05, 0], [RISE + 0.4, 0.72], [SHAKE + 0.05, 1]]);
+export const degAt = (t: number): number => DEG_KNIT + (DEG_HIM - DEG_KNIT) * turnK(t);
+export const offAt = (t: number): V3 => mul(SEAT, 1 - offK(t));
+/** THE SHIRT'S WEIGHT: swung out before her and back, along her hands and toward him. */
+const swingF = track([[RISE, -2], [SHAKE - 0.1, -7], [SHAKE + 0.16, -4], [SHAKE + 0.32, 17], [SHAKE + 0.5, -6], [HOLD + 0.05, 3.4], [HOLD + 0.28, -1.6], [HOLD + 0.5, 0.6], [HOLD + 0.75, 0], [NOD + 0.1, 1.2], [NOD + 0.35, -0.7], [HUSH, 0], [HUSH + 0.4, 2], [HUSH + 0.8, -0.6], [HUSH + 1.1, 0]]);
+const swingS = track([[RISE, 7], [SHAKE - 0.15, 9], [SHAKE + 0.2, -4], [SHAKE + 0.5, 2.6], [HOLD + 0.1, -1.4], [HOLD + 0.5, 1.3], [HOLD + 0.8, 0], [HUSH, 0], [HUSH + 0.3, 7.5], [HUSH + 0.62, -1.4], [HUSH + 0.95, 3.2], [HUSH + 1.25, 2.2]]);
+/** (how far its right shoulder has slipped from her hand) */
+const slip = track([[HUSH + 0.02, 0], [HUSH + 0.3, 1.08], [HUSH + 0.5, 1]]);
+const smooth01 = (a: number, b: number, t: number): number => {
+  const u = Math.max(0, Math.min(1, (t - a) / (b - a)));
+  return u * u * (3 - 2 * u);
+};
+/** THE STORM they make, 0 to 1. */
+export const stormAt = (t: number): number => smooth01(FALL + 0.05, FALL + 0.35, t) * (1 - smooth01(COVER + 0.5, LONG - 0.15, t));
+
+/** HER at a moment of the scene. */
+export function herAt(t: number): HerAt {
+  if (t < STOP) return knitting(t, (t / STITCH) % 1);
+  const p = Object.fromEntries(FIELDS.map((f) => [f, TRACKS[f](t)])) as unknown as Pose;
+  const pose: Pose = { ...p, lhIn: 2, rhIn: 2 };
+  const wind = stormAt(t);
+  const come: V3 = wind > 0.01 ? [wind * (-1.6 + 1.2 * Math.sin(t * 17)), wind * (3.2 + 1.3 * Math.sin(t * 13 + 1)), -0.6 * wind] : t > RISE && t < HOLD ? mul([1, -0.7, 0], 1.6 * Math.sin((Math.PI * (t - RISE)) / (HOLD - RISE))) : [0, 0, 0];
+  const at: HerAt = { pose, t, come, smile: 0.4 + 0.6 * smooth01(HOLD, HOLD + 0.4, t) };
+  if (t < RISE + 0.1) return { ...at, more: (s, put) => inWork(s, put, t) };
+  if (t >= COVER + 0.12) return { ...at, vine: (m) => restVine(m.s, m) };
+  // (it falls from her opened hand, crumpling)
+  const drop = Math.max(0, t - FALL);
+  const g = 260 * drop * drop;
+  const k = slip(t);
   return {
-    pose: { ...base, rhx: h[0], rhy: h[1], rhz: h[2] },
-    t, smile: 1, hush: true,
-    shirt: (s) => ({ a: add(s.handL, [1.6, -18, -10.5]), b: add(s.handL, [0.9, 0.4, -0.6]), face: [1, 0, 0.05], down: [0.03, 0, -1], swing: [2.2, 0], t }),
-    more: (s, put) => gripOn(put, s.handL, 1),
-  };
-}
-/** (e) IN THE AIR over them, the nettle thread in her hand like a whip. */
-export function risen(t: number): HerAt {
-  return {
-    pose: { pz: HOVER.pz, pitch: -4, bend: -5, faceUp: -2, faceTilt: 7, faceTurn: 4, lfp: 40, rfp: 48, lfz: 4, rfz: 7, rfx: -5, lhIn: 2, lhx: 11, lhy: 19, lhz: 48, le: -20, rhIn: 2, rhx: 3, rhy: -17, rhz: 71, re: 30 },
-    t, come: [0.4, 0, 1.2], smile: 0.8,
+    ...at,
+    hush: t > HUSH + 0.3 && t < FALL + 0.03,
+    shirt: (s) => {
+      const b = add(s.handL, [0.9, 0.4 * k, -0.6]);
+      const a = lerp3(add(s.handR, [0.9, 0, -0.6]), add(b, [0.7, -18.4, -9.9]), Math.min(1, k));
+      const f0 = (v: V3, less: number): V3 => (drop > 0 ? [LET[0] + v[0] * 0.12, v[1], Math.max(3, LET[1] - g + less)] : v);
+      // (its hem on the ground, the rest folds down after it and lies)
+      const laid = drop > 0 ? Math.max(0.04, Math.min(1, (Math.max(3, LET[1] - g) - 1.5) / 36)) : 1;
+      return { a: f0(a, k > 0.5 ? -9 : 0), b: f0(b, 0), face: [1, 0, 0.05], down: laid < 1 ? [Math.sqrt(1 - laid * laid), 0, -laid] : [0.03, 0, -1], swing: [swingS(t), swingF(t)], t };
+    },
     more: (s, put) => {
-      // (THE THREAD: two strands twisted, a leaf and a thorn left in it here and there, out in one great curl and back)
-      const h = s.handR;
-      const n = 60;
-      const pts = Array.from({ length: n + 1 }, (_, i): V3 => {
-        const k = i / n;
-        return add(h, [12 * k, -44 * Math.sin(k * 2.9) - 10 * k, 17 * Math.sin(k * 4.0) - 58 * k * k]);
-      });
-      whipThread(put, pts, t);
+      if (drop <= 0) gripOn(put, s.handL, 1);
+      if (k < 0.12) gripOn(put, s.handR, -1);
     },
   };
+}
+/** (where her left hand lets go of it: how far before her, how high) */
+const LET: readonly [number, number] = [14, 50.5];
+/** The needles and the shirt on her lap, in her hands; the thread to the ball till she bites it through, its two ends then. */
+function inWork(s: Skeleton, put: Put, t: number): void {
+  const mid = lerp3(s.handL, s.handR, 0.5);
+  const X: V3 = add(mid, [4.8, 0, 2.7]);
+  for (const [h, q] of [[s.handL, 1], [s.handR, -1]] as const) {
+    const d = norm(sub(X, h));
+    put('needles', 'pin', { k: 'rod', a: add(h, mul(d, -9)), b: add(X, add(mul(d, 3.4), [0, 0, q * 0.6])), ra: 0.62, rb: 0.32, ramp: BONE_PIN });
+    put('needles', 'knob', { k: 'ball', c: add(h, mul(d, -9.4)), ax: [[1.15, 0, 0], [0, 1.15, 0], [0, 0, 1.15]], skin: BONE_PIN });
+  }
+  lapShirt(put, X, t);
+  if (t < BITE + 0.24) threadBits(hanging(add(s.handR, [1.2, 0.4, -0.4]), add(BALL, [-1, 1.6, 3.8]), 7 - 6 * smooth01(BITE, BITE + 0.22, t)), put);
+  else {
+    // (bitten through: the end from her hand flies, the other falls)
+    const u = Math.min(1, (t - BITE - 0.24) / 0.3);
+    const h = add(s.handR, [1.2, 0.4, -0.4]);
+    threadBits([h, add(h, [2 + 3 * (1 - u), -4 * (1 - u) - 1, 1 - 4 * u]), add(h, [3 + 4 * (1 - u), -7 * (1 - u) - 1, 3 - 11 * u])], put);
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
-// WHERE EVERYTHING IS, from where she sits
+// HER SEAT, AND THE NETTLES GROWN UP ROUND IT
 
-/** Where the hero is stood for it, tiles from her on the floor: down the screen and to its left, so that what she holds out to him is seen broad. */
-const HIM = 92;
-export const MARK: readonly [number, number] = [2.75 * Math.cos((HIM * Math.PI) / 180), 2.75 * Math.sin((HIM * Math.PI) / 180)];
-/** Her facings (paintFine `deg`): to him; and at her knitting, her back half to him and to us. */
-// (her body a little less far round than he is: her arms and her eyes make up the rest)
-export const DEG_HIM = -84;
-export const DEG_KNIT = 38;
-export const SWAN_K = 2;
-/** THE ELEVEN on the ground: across and down the screen from her (dots at zoom 1), and how far each lies turned from the hero (degrees). */
-export const ELEVEN: ReadonlyArray<readonly [number, number, number]> = [
-  [-192, 74, 62], [52, 84, -58], [-240, 2, -70], [148, 66, 48], [-146, -26, -62], [112, -20, -52], [-262, -74, 40], [240, 14, 74], [-44, -86, -38], [212, -78, 34], [84, -86, -66],
-];
-export interface UpAt {
-  x: number;
-  y: number;
-  z: number;
-  deg: number;
-  pitch: number;
-  roll: number;
-  beat: number;
-  gape?: number;
+/** The drum of the garden's marble, the ball of thread before it (as she sits, turned `DEG_KNIT`). */
+export function seatBits(): Bit[] {
+  const more: Bit[] = [];
+  const put: Put = (part, piece, shape) => more.push({ part, piece, shape });
+  const R = 8.4;
+  const top = 17.6;
+  const c: V3 = [-1, 0, 0];
+  put('stool', 'drum', { k: 'cloth', rings: [{ c: [c[0], c[1], 0.8], u: [R + 1, 0, 0], v: [0, R + 1, 0] }, { c: [c[0], c[1], 3], u: [R, 0, 0], v: [0, R, 0] }, { c: [c[0], c[1], top - 2], u: [R, 0, 0], v: [0, R, 0] }, { c: [c[0], c[1], top], u: [R + 1.2, 0, 0], v: [0, R + 1.2, 0] }], ramp: MARBLE, look: { folds: [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330], lift: 0.02 }, rigid: true });
+  put('stool', 'top', { k: 'ball', c: [c[0], c[1], top - 0.4], ax: [[R + 1.2, 0, 0], [0, R + 1.2, 0], [0, 0, 0.9]], skin: MARBLE });
+  ballOf(put, BALL);
+  return more;
 }
-/** THE STORM: each of the eleven as it goes up: its shadow's place from her on the screen, how high, its way, its wings' own moment. */
-export const STORM: ReadonlyArray<UpAt> = [
-  { x: -196, y: 58, z: 36, deg: -160, pitch: -35, roll: 14, beat: 0.95 },
-  { x: 168, y: 66, z: 30, deg: 20, pitch: -30, roll: -14, beat: 0.02, gape: 0.6 },
-  { x: -262, y: -20, z: 84, deg: 100, pitch: -38, roll: 10, beat: 0.45 },
-  { x: 236, y: 4, z: 96, deg: 60, pitch: -30, roll: 12, beat: 0.1 },
-  { x: -128, y: -44, z: 74, deg: -110, pitch: -30, roll: 10, beat: 0.12, gape: 0.8 },
-  { x: 124, y: -52, z: 62, deg: 160, pitch: -36, roll: 0, beat: 0.5 },
-  { x: -212, y: -92, z: 74, deg: 130, pitch: -36, roll: -15, beat: 0.02 },
-  { x: 236, y: -96, z: 78, deg: 30, pitch: -30, roll: -6, beat: 0.04 },
+const PLANT: Ramp = ['#0f1a12', '#1b2e1c', '#2f4a2a', '#4a6b3c', '#7f9c66'];
+/** A NETTLE, knee high: a square stalk, its leaves in pairs, each pair across the last, smaller to its top; its hairs in the light. */
+export function nettlePlant(seed: number): Bit[] {
+  const more: Bit[] = [];
+  const put: Put = (part, piece, shape) => more.push({ part, piece, shape });
+  const stalks = 2 + Math.floor(hash(seed, 1, 8901) * 2);
+  for (let j = 0; j < stalks; j++) {
+    const h = (15 + 7 * hash(seed, 2 + j, 8902)) * (j ? 0.78 : 1);
+    const a0 = hash(seed, 5 + j, 8903) * TAU;
+    const r0 = j ? 3.6 : 0;
+    const base: V3 = [Math.cos(a0) * r0, Math.sin(a0) * r0, 0];
+    const lean: V3 = [Math.cos(a0) * 0.16, Math.sin(a0) * 0.16, 1];
+    const at = (k: number): V3 => add(base, add(mul(norm(lean), h * k), [0.9 * Math.sin(k * 4 + seed), 0.9 * Math.cos(k * 3 + seed), 0]));
+    for (let i = 0; i < 8; i++) put('stalk', 'stalk', { k: 'rod', a: at(i / 8), b: at((i + 1) / 8), ra: 0.7 - 0.05 * i, rb: 0.65 - 0.05 * i, ramp: PLANT });
+    for (let i = 0; i < 5; i++) {
+      const k = 0.2 + 0.19 * i;
+      for (const q of [0, Math.PI]) {
+        const a = a0 + i * (Math.PI / 2) + 0.4 + q;
+        leafIn(PLANT, () => leaf(put, `leaf${i % 2}${q ? 'b' : 'a'}`, at(k), [Math.cos(a), Math.sin(a), 0.25 + 0.12 * i], [0, 0, -1], 3.5 - 0.42 * i, seed * 7 + i, 0));
+      }
+    }
+    for (let i = 0; i < 5; i++) {
+      const p = at(0.35 + 0.13 * i);
+      const a = hash(seed, 20 + i + j * 9, 8904) * TAU;
+      put('stalk', 'hair', { k: 'rod', a: p, b: add(p, [Math.cos(a) * 2.2, Math.sin(a) * 2.2, 0.5]), ra: 0.24, rb: 0.2, ramp: HAIR_PALE });
+    }
+  }
+  return more;
+}
+/** WHERE THE NETTLES STAND: across and down the screen from her, which plant, how big; thick round the drum and thinning out between the swans; clear of
+ *  her own place, of the swans, of the hero's way in and of his mark. `front`: nearer us than she is, dark. */
+export function nettleBed(seat: readonly [number, number], mark: readonly [number, number]): { x: number; y: number; n: number; s: number; front: boolean }[] {
+  const out: { x: number; y: number; n: number; s: number; front: boolean }[] = [];
+  const seg = (x: number, y: number, a: readonly [number, number], b: readonly [number, number]): number => {
+    const dx = b[0] - a[0], dy = (b[1] - a[1]) * 2;
+    const k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * 2 * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(x - a[0] - dx * k, (y - a[1]) * 2 - dy * k);
+  };
+  for (let i = 0; i < 900 && out.length < 74; i++) {
+    const a = hash(i, 1, 8911) * TAU;
+    const r = 10 + 118 * Math.pow(hash(i, 2, 8911), 1.5);
+    const x = Math.round(seat[0] + Math.cos(a) * r);
+    const y = Math.round(seat[1] + Math.sin(a) * r * 0.55);
+    if (seg(x, y, seat, [0, 0]) < (y < 0 ? 17 : 30) || seg(x, y, [-300, -165], mark) < 30 || Math.hypot(x - mark[0], (y - mark[1]) * 2) < 44) continue;
+    if (ELEVEN.some(([sx, sy]) => Math.hypot(x - sx, (y - sy) * 1.9) < 46)) continue;
+    // (what he and the shirt are seen between: nothing tall there)
+    if (y > 4 && x > mark[0] - 20 && x < 44) continue;
+    if (out.some((o) => Math.hypot(x - o.x, (y - o.y) * 2) < 9)) continue;
+    out.push({ x, y, n: i % 5, s: 1.05 - 0.35 * (r / 128), front: false });
+  }
+  for (const [x, y, n] of [[72, 36, 0], [92, 32, 3], [104, 42, 1], [-178, 34, 2], [-196, 40, 0], [-162, 46, 3]] as const) out.push({ x, y, n, s: 1, front: true });
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------
+// THE STORM
+
+/** How each of the eleven goes up: turned so far from how it lay (degrees), its nose up, its roll. */
+export const UPWARD: ReadonlyArray<readonly [number, number, number]> = [
+  [30, -30, 10], [-30, -30, -10], [35, -34, 8], [20, -30, -10], [-30, -36, 0], [-20, -34, 10], [30, -32, 8], [20, -30, -8], [-30, -36, 6], [20, -34, -6], [-30, -36, 4],
 ];
-/** The three that go up close by us, past the picture's edge: where, from the picture's middle (its half-width and half-height 1), and how big. */
-export const NEAR: ReadonlyArray<UpAt & { K: number }> = [
-  { x: -0.84, y: 1.0, z: 0, deg: 60, pitch: -30, roll: 12, beat: 0.06, K: 6 },
-  { x: 0.66, y: 1.12, z: 0, deg: -160, pitch: -32, roll: 14, beat: 0.96, K: 5 },
-  { x: 1.16, y: -0.42, z: 0, deg: 150, pitch: -36, roll: 0, beat: 0.5, K: 5 },
-];
-/** FEATHERS shaken out of them: how fine each is painted, and how it lies in the picture (degrees), its turn toward us (1 broad, 0 on its edge). */
-export const DOWNFALL: ReadonlyArray<readonly [number, number, number]> = [[2, 20, 1], [2, -50, 0.85], [2, 110, 1], [3.5, -20, 1], [3.5, 70, 0.85], [6, 35, 1], [6, -65, 0.95]];
+/** The three painted near, that go by us: their way, their nose, their roll, how fine. */
+export const NEAR: ReadonlyArray<readonly [number, number, number, number]> = [[60, -32, 12, 5.5], [-160, -34, 14, 5], [150, -36, 0, 4.5]];
+/** FEATHERS shaken out of them: how fine each is painted, how it lies (degrees), its turn toward us. */
+export const DOWNFALL: ReadonlyArray<readonly [number, number, number]> = [[2, 20, 1], [2, -50, 0.85], [2, 110, 1], [3.5, -20, 1], [3.5, 70, 0.85], [6, 35, 1]];

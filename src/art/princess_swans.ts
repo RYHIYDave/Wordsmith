@@ -26,6 +26,9 @@ export const QUILL: Ramp = ['#423d5a', '#6b6584', '#9a94ae', '#cbc6d2', '#ece8ea
 const BILL: Ramp = ['#5a2616', '#8c3c1c', '#c45a24', '#df7a32', '#ee9a52'];
 const BLACK: Ramp = ['#0d0b11', '#17151c', '#242129', '#35313c', '#4d4856'];
 
+/** (old wool of nettles, bleached and rained on: each its own) */
+const RAGS: readonly Ramp[] = [['#1c2a18', '#33472a', '#51683c', '#718a50', '#93a86c'], ['#23271a', '#3e4429', '#5e6440', '#7f8456', '#a0a274'], ['#1a2a20', '#2e4636', '#48664c', '#688664', '#8ca684']];
+
 export interface WingAt {
   /** 0 folded on its back, 1 open. */
   open: number;
@@ -57,6 +60,10 @@ export interface SwanAt {
   seed: number;
   /** (asleep: its head laid under its wing, not to be seen) */
   hid?: boolean;
+  /** Asleep, settling its wings: 0 not, 1 lifted. */
+  stir?: number;
+  /** The rag of its own shirt it still wears (rags differ by `seed`). */
+  rag?: boolean;
 }
 
 /** A smooth line through points, `t` 0 to 1. */
@@ -143,6 +150,50 @@ export function swanSolids(P: SwanAt, put0: Put, name = 'sw'): void {
     // (its root one with the breast, no line between; flying, all of it)
     ball(P.trail > 0 || k < 0.3 ? 'body' : 'neck', 'neck', c, [[r, 0, 0], [0, r, 0], [0, 0, r]], plain);
   }
+  // THE RAG OF ITS SHIRT: a knitted collar round the root of its neck, a torn sleeve at the root of a wing; no two the same
+  if (P.rag) {
+    const h1 = (n: number): number => hash(s0, n, 8801);
+    const k0 = 0.24 + 0.1 * h1(1);
+    const k1 = k0 + 0.09 + 0.1 * h1(2);
+    const old = RAGS[Math.floor(h1(3) * RAGS.length)];
+    const wool: Skin = (u, tone, x, y) => old[Math.max(0, Math.min(4, tone - (hash(x >> 1, y >> 1, 8802) < 0.3 ? 1 : 0)))];
+    const n = 22;
+    for (let i = 0; i <= n; i++) {
+      const k = k0 + ((k1 - k0) * i) / n;
+      const r = 1.95 + 3.6 * Math.pow(1 - k, 2.6) + 0.5 + 0.2 * Math.sin(i * 1.9);
+      ball('body', 'collar', alongPts(P.neck, k), [[r, 0, 0], [0, r, 0], [0, 0, r]], wool);
+    }
+    // (its lower edge in tatters, hanging)
+    const c = alongPts(P.neck, k0);
+    const ahead = norm(sub(alongPts(P.neck, k0 + 0.05), c));
+    const e1 = norm(cross(ahead, [0, 0, 1]), [0, 1, 0]);
+    const e2 = norm(cross(ahead, e1));
+    const rr = 1.95 + 3.6 * Math.pow(1 - k0, 2.6) + 0.6;
+    for (let i = 0; i < 12; i++) {
+      if (hash(s0, i, 8803) < 0.3) continue;
+      const a = (i / 12) * Math.PI * 2;
+      const o = add(mul(e1, Math.cos(a)), mul(e2, Math.sin(a)));
+      const from = add(c, mul(o, rr));
+      put(name + 'body', 'tatter', { k: 'rod', a: W(from), b: W(add(from, add(mul(ahead, -2 - 3 * hash(s0, i, 8804)), mul(o, 0.7)))), ra: 0.85, rb: 0.3, ramp: old });
+    }
+    // (the sleeve: a torn tube round the wing's root, one ragged tongue of it hanging off behind)
+    if (h1(4) < 0.8) {
+      const q = h1(5) < 0.5 ? 1 : -1;
+      const w = P.wings[q > 0 ? 0 : 1];
+      const part = q > 0 ? 'wingL' : 'wingR';
+      const long = 7 + 6 * h1(6);
+      const at: V3 = w.open < 0.02 ? [7.0, q * 7.6, 13.0] : [6.4, q * 8.4, 13.4];
+      const u0 = w.up[0] * D * (w.open < 0.02 ? 0 : 1);
+      const along2: V3 = w.open < 0.02 ? [-0.86, q * 0.25, 0.1] : norm([-0.1, q * Math.cos(u0), Math.sin(u0)]);
+      const tongue: V3 = w.open < 0.02 ? norm([-0.8, q * 0.5, -0.45]) : norm([-0.9, q * 0.3, -0.35]);
+      for (let i = 0; i <= 8; i++) ball(part, 'sleeve', add(at, mul(along2, (i / 8) * 5.5)), [[2.9, 0, 0], [0, 2.9, 0], [0, 0, 2.7 + 0.3 * Math.sin(i * 2)]], wool);
+      for (let i = 0; i < 5; i++) {
+        const from = add(add(at, mul(along2, 1 + i * 1.1)), mul(tongue, 1.6));
+        const l = long * (0.45 + 0.55 * hash(s0, i, 8805));
+        put(name + part, 'tongue', { k: 'rod', a: W(from), b: W(add(from, mul(tongue, l))), ra: 1.0, rb: 0.35, ramp: old });
+      }
+    }
+  }
   // ITS HEAD
   if (!P.hid) {
     const f = norm(P.look);
@@ -163,11 +214,11 @@ export function swanSolids(P: SwanAt, put0: Put, name = 'sw'): void {
     }
     for (const q of [1, -1]) {
       // (its eye: in the black, lit: a rim of deep pink, a bright heart)
-      const e = h(1.7, q * 1.85, 0.75);
+      const e = h(3.15, q * 1.95, 0.8);
       if (P.lit > 0.05) {
-        put(name + 'neck', 'eye', { k: 'ball', c: W(e), ax: F(mul(f, 1.25), mul(l, 0.7), mul(u, 1.1)), skin: () => FLAME[P.lit > 0.5 ? 2 : 1] });
-        put(name + 'neck', 'dot', { k: 'dot', p: W(h(1.9, q * 2.2, 0.85)), c: P.lit > 0.5 ? FLAME[4] : FLAME[2], facing: T(add(mul(l, q), mul(f, 0.4))) });
-      } else put(name + 'neck', 'lid', { k: 'ball', c: W(e), ax: F(mul(f, 1.0), mul(l, 0.5), mul(u, 0.3)), skin: BLACK });
+        put(name + 'neck', 'eye', { k: 'ball', c: W(e), ax: F(mul(f, 0.6), mul(l, 0.42), mul(u, 0.5)), skin: () => FLAME[P.lit > 0.5 ? 2 : 1] });
+        put(name + 'neck', 'dot', { k: 'dot', p: W(h(3.2, q * 2.4, 0.9)), c: P.lit > 0.5 ? FLAME[4] : FLAME[2], facing: T(add(mul(l, q), mul(f, 0.4))) });
+      } else put(name + 'neck', 'lid', { k: 'ball', c: W(e), ax: F(mul(f, 0.8), mul(l, 0.4), mul(u, 0.3)), skin: BLACK });
     }
   }
 
@@ -176,10 +227,11 @@ export function swanSolids(P: SwanAt, put0: Put, name = 'sw'): void {
     const w = P.wings[j];
     const part = q > 0 ? 'wingL' : 'wingR';
     if (w.open < 0.02) {
+      const L = 3.2 * (P.stir ?? 0);
       // (folded: the long feathers laid back along its side and crossed over the rump, the small ones in rows over them, a little lifted)
-      for (let i = 0; i < 6; i++) blade(part, 'prim', [-5 - i * 0.7, q * (6.9 - i * 0.75), 13.2 + i * 0.5], [-1, -q * (0.13 + 0.02 * i), 0.1 + 0.03 * i], 16.5 - i * 1.3, [0, q * 0.55, 0.8], 1.9, quill, s0 + i + 20 * j);
-      for (let i = 0; i < 6; i++) blade(part, 'sec', [1 - i * 1.4, q * (8.3 - i * 0.55), 9.2 + i * 1.25], [-1, -q * 0.1, 0.12], 13.5 - i * 0.7, [0, q * 0.35, 0.9], 2.0, quill, s0 + 6 + i + 20 * j);
-      ball(part, 'cover', [0.5, q * 5.8, 11.4], [[11.0, -q * 0.8, 0.5], [0, q * 4.1, -2.0], [0, q * 1.8, 5.0]], P.hid ? plain : scales(3.4, 2.2, s0 % 7));
+      for (let i = 0; i < 6; i++) blade(part, 'prim', [-5 - i * 0.7, q * (6.9 - i * 0.75 + L * 0.5), 13.2 + i * 0.5 + L], [-1, -q * (0.13 + 0.02 * i), 0.1 + 0.03 * i], 16.5 - i * 1.3, [0, q * 0.55, 0.8], 1.9, quill, s0 + i + 20 * j);
+      for (let i = 0; i < 6; i++) blade(part, 'sec', [1 - i * 1.4, q * (8.3 - i * 0.55 + L * 0.5), 9.2 + i * 1.25 + L * 0.8], [-1, -q * 0.1, 0.12], 13.5 - i * 0.7, [0, q * 0.35, 0.9], 2.0, quill, s0 + 6 + i + 20 * j);
+      ball(part, 'cover', [0.5, q * (5.8 + L * 0.3), 11.4 + L * 0.8], [[11.0, -q * 0.8, 0.5], [0, q * 4.1, -2.0], [0, q * 1.8, 5.0]], P.hid ? plain : scales(3.4, 2.2, s0 % 7));
       continue;
     }
     // (open: shoulder, elbow, wrist, the ends of the fingers)
@@ -292,7 +344,7 @@ export function onGround(at: V3, yaw: number, k: number, to: number, seed: numbe
   });
   const a = to * u * D;
   const look: V3 = lerp3([-0.9, 0.25, -0.35], [Math.cos(a) * 0.93, Math.sin(a) * 0.93, -0.3], Math.pow(u, 0.7));
-  return { at: [at[0], at[1], at[2] - 1.6 + breath * 0.4], yaw, pitch: -1 * u, roll: 0, neck, look: norm(look, [1, 0, 0]), gape: 0, wings: folded(), lit: cl01((u - 0.55) * 4), trail: 0, seed, hid: u < 0.22 };
+  return { at: [at[0], at[1], at[2] - 1.6 + breath * 0.4], yaw, pitch: -1 * u, roll: 0, neck, look: norm(look, [1, 0, 0]), gape: 0, wings: folded(), lit: cl01((u - 0.55) * 4), trail: 0, seed, hid: u < 0.22, rag: true };
 }
 
 /** A swan in the air, `b` through its beat (0 the wings at their top, 0.5 at their lowest); the hand follows the arm. */
@@ -306,5 +358,22 @@ export function flying(at: V3, yaw: number, pitch: number, roll: number, b: numb
     fan: mix(1, 0.6, cl01(-down)),
     tip: 12 + 10 * down,
   };
-  return { at, yaw, pitch, roll, neck: N_FLY.map((p, i) => [p[0], p[1], p[2] + i * 0.5] as V3), look: [1, 0, -0.08], gape, wings: [wing, wing], lit: 1, trail: 1, seed };
+  return { at, yaw, pitch, roll, neck: N_FLY.map((p, i) => [p[0], p[1], p[2] + i * 0.5] as V3), look: [1, 0, -0.08], gape, wings: [wing, wing], lit: 1, trail: 1, seed, rag: true };
+}
+
+/** Hissing at him, `k` 0 to 1: the neck drawn down and forward, the bill open. */
+export function hissing(yaw: number, to: number, k: number, seed: number): SwanAt {
+  const u = onGround([0, 0, 0], yaw, 1, to, seed);
+  const a = to * D;
+  const f: V3 = [Math.cos(a), Math.sin(a), 0];
+  const neck = u.neck.map((p, i) => add(p, add(mul(f, 1.9 * k * i), [0, 0, -2.6 * k * i * (i > 1 ? 1 : 0.3)])) as V3);
+  return { ...u, neck, look: norm([f[0], f[1], -0.18]), gape: k, stir: 0.8 * k };
+}
+/** Going up, `k` 0 to 1: the wings thrown open and high, the breast lifted, the neck laid out to fly; at 1 it is `flying` at its first beat. */
+export function goingUp(yaw: number, to: number, k: number, pitch: number, roll: number, seed: number): SwanAt {
+  const g = onGround([0, 0, 0], yaw, 1, to * (1 - k), seed);
+  const f = flying([0, 0, 0], yaw, pitch * k, roll * k, 0, seed);
+  const w = f.wings[0];
+  const wing: WingAt = { ...w, open: 0.35 + 0.65 * k, fan: k, up: [w.up[0] * (0.7 + 0.3 * k), mix(80, w.up[1], k), mix(40, w.up[2], k)], back: [mix(30, w.back[0], k), mix(-20, w.back[1], k), mix(60, w.back[2], k)] };
+  return { ...f, neck: blend(g.neck as V3[], f.neck as V3[], k), look: norm(lerp3(g.look, f.look, k)), crown: undefined, wings: [wing, wing], trail: k > 0.5 ? 1 : 0, gape: 0.7 };
 }

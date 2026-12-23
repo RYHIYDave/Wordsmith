@@ -1,40 +1,68 @@
 ## THE PRINCESS'S ENTRANCE (floor 16), for boss_cine.gd: THE SHIRT (its art: src/art/princess_scene.ts, princess_swans.ts, baked by
 ## tools/bake_princess_entrance.ts). Behind PRINCESS_INTRO, off: `--princessintro=1`. She never makes a sound: no line, no voice.
-##   SHE SITS AND KNITS, her back half to us, eleven white heaps lying round her in the grass (`wait`).
-##   THE HERO COMES IN between them (`meet`, `walk`): the needles stop; the heaps put up their necks, the nearest first, and look at him.
-##   SHE TURNS and holds up what is on her needles to him by its shoulders, a shirt of nettles: it is just his size. One finger on her lips.
-##   SHE BITES THE THREAD: the eleven go up all at once; as they clear she hangs in the air, the thread in her hand.
-## IT TOUCHES NOBODY. NOW ONLY ITS POSES ARE HERE, each held in turn (STILL): the scene in motion is not made yet.
+##   SHE SITS AND KNITS on a drum of marble grown round with nettles, in the moon's one pool of light, her back half to us, eleven white heaps
+##   lying round her (`wait`): tick, tick. Now and then one of them settles its wings.
+##   THE HERO COMES IN between them (`meet`, `walk`). THE NEEDLES STOP, and in the same breath eleven necks go up, all on him; each wears a rag
+##   of a shirt. She bites the thread through, gets up and turns, shakes out what she has made, and holds it up against him: the twelfth. It
+##   fits: she nods. ONE FINGER ON HER LIPS; the swans hiss, low, all together, and it swells.
+##   SHE LETS IT FALL, AND THEY GO UP: wings the whole picture. As they are past she stands in her fight's place, her fight's three swans
+##   round her, the others gone up into the dark, feathers coming down; the nettles and her seat gone under the wings.
+## IT TOUCHES NOBODY, and leaves nothing: her ground is the same ground as before.
+## HER PICTURES HERE ARE FIGURES OF THEIR OWN (princess_entrance_far, _near, _swans, _by), asked for as the hero comes near and let go of as
+## the fight begins; her fight's files not touched.
 extends RefCounted
 
 static var PRINCESS_INTRO := false
 
 const Iso := preload("res://scripts/iso.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
+const T := preload("res://scripts/princess_entrance_times.gd")
 const DIR := "res://assets/monsters"
-const NAME := "princess_entrance"
-
-## (when each pose is up, seconds: knitting; the necks up; the shirt held up; the finger on her lips; the storm)
-const STILL := [0.0, 2.6, 4.0, 5.4, 6.8]
-const OVER := 8.2
+const OVER := T.LONG
 
 const ENTRANCE := {
 	"switch": "PRINCESS_INTRO",
 	"wait": {"at": "seat", "clip": "idle"},
 	"meet": 8.0,
-	"walk": {"to": "mark", "until": 1.9},
+	"walk": {"to": "mark", "until": 1.95},
 	"cam": "cam",
 	"long": OVER,
 	"breath": 1.4,
 	"no_ring": true,
 	"zoom": 1.0, "ease": 7.0,
 	## (the moon on her; no pool of the enemy's fire)
-	"light": {"r": 230.0, "a": 1.0, "up": 20.0, "pool": "#8a96d8", "pool_a": 0.0, "pool_r": 60.0},
+	"light": {"r": 210.0, "a": 1.0, "up": 20.0, "pool": "#8a96d8", "pool_a": 0.0, "pool_r": 60.0},
 	"beats": [
-		{"t": STILL[2], "do": "clip", "clip": "fit"},
-		{"t": STILL[3], "do": "clip", "clip": "hush"},
-		{"t": STILL[4], "do": "clip", "clip": "risen"},
-		{"t": STILL[4], "do": "name", "secs": 2.4, "at": 0.84},
+		{"t": T.STOP, "do": "own", "fn": "show", "clip": "heard"},
+		{"t": T.STOP + 0.08, "do": "own", "fn": "low", "name": "nettle", "db": -13.0, "pitch": 0.8},
+		{"t": T.NEAR_FROM, "do": "own", "fn": "show", "clip": "rise"},
+		{"t": T.BITE, "do": "own", "fn": "low", "name": "chain_snap", "db": -13.0, "pitch": 2.1},
+		{"t": T.RISE + 0.1, "do": "own", "fn": "low", "name": "nettle", "db": -7.0, "pitch": 1.0},
+		{"t": T.SHAKE, "do": "own", "fn": "show", "clip": "shake"},
+		{"t": T.SHAKE + 0.18, "do": "own", "fn": "low", "name": "swing", "db": -5.0, "pitch": 0.62},
+		{"t": T.SHAKE + 0.28, "do": "own", "fn": "low", "name": "nettle", "db": 0.0, "pitch": 0.75},
+		{"t": T.SHAKE + 0.3, "do": "kick", "n": 1.6},
+		{"t": T.HOLD, "do": "own", "fn": "show", "clip": "fit"},
+		{"t": T.HUSH, "do": "own", "fn": "show", "clip": "hush"},
+		## (the hiss, all of them, low, swelling)
+		{"t": T.HUSH + 0.35, "do": "own", "fn": "low", "name": "atkSwan", "db": -17.0, "pitch": 0.62},
+		{"t": T.HUSH + 0.6, "do": "own", "fn": "low", "name": "swan_hurt", "db": -14.0, "pitch": 0.5},
+		{"t": T.HUSH + 0.8, "do": "own", "fn": "low", "name": "atkSwan", "db": -10.0, "pitch": 0.55},
+		{"t": T.HUSH + 0.95, "do": "own", "fn": "low", "name": "swan_aggro", "db": -9.0, "pitch": 0.5},
+		{"t": T.HUSH + 1.12, "do": "own", "fn": "low", "name": "atkSwan", "db": -5.0, "pitch": 0.6},
+		{"t": T.STILL, "do": "own", "fn": "show", "clip": "still"},
+		{"t": T.FALL, "do": "own", "fn": "show", "clip": "fall"},
+		{"t": T.FALL + 0.04, "do": "own", "fn": "low", "name": "swan_aggro", "db": 0.0, "pitch": 0.85},
+		{"t": T.FALL + 0.08, "do": "own", "fn": "low", "name": "gust", "db": 1.0, "pitch": 0.9},
+		{"t": T.FALL + 0.1, "do": "own", "fn": "low", "name": "nettle", "db": 1.0, "pitch": 0.6},
+		{"t": T.FALL + 0.16, "do": "kick", "n": 5.0},
+		{"t": T.FALL + 0.24, "do": "own", "fn": "low", "name": "atkSwan", "db": -1.0, "pitch": 0.8},
+		{"t": T.FALL + 0.34, "do": "own", "fn": "low", "name": "gust", "db": 3.0, "pitch": 0.72},
+		{"t": T.COVER, "do": "kick", "n": 6.0},
+		{"t": T.COVER - 0.25, "do": "name", "secs": 2.4, "at": 0.84},
+		{"t": T.FAR_FROM, "do": "own", "fn": "show", "clip": "wings"},
+		{"t": T.FALL + 0.66, "do": "own", "fn": "low", "name": "gust", "db": -2.0, "pitch": 1.0},
+		{"t": T.COVER + 0.75, "do": "own", "fn": "low", "name": "swan_aggro", "db": -15.0, "pitch": 0.7},
 	],
 }
 
@@ -49,23 +77,39 @@ static func mark(c) -> Vector2:
 	return c.hero.world if sc == null else sc.world + sc.mark
 
 
-## HER SEAT: where she waits as her fight has her, the middle of her lawn; her swans lying round her.
+## One of her lists here, out of whichever of her two figures has it.
+static func show(c, b) -> void:
+	var sc = scene_of(c.m)
+	if sc == null:
+		return
+	var key := "far" if sc.figs["far"].has(str(b["clip"])) else "near"
+	c.m.art = sc.fig(key)
+	c.m.loop_list = ""
+	c.m._set_list(str(b["clip"]), true)
+
+
+static func low(c, b) -> void:
+	var sfx = c.m.mgr.sfx
+	sfx.play(str(b["name"]), float(b["db"]))
+	if sfx.last_player != null:
+		sfx.last_player.pitch_scale = float(b["pitch"])
+
+
+## HER SEAT: where her fight has her wait, the middle of her lawn; all else laid round it.
 static func seat(m) -> Dictionary:
 	if not PRINCESS_INTRO or m.mgr == null or m.mgr.main == null or m.mgr.main.look == null or scene_of(m) != null:
 		return {}
-	if not FileAccess.file_exists("%s/%s.json" % [DIR, NAME]):
-		return {}
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, NAME]))
+	for k in ["far", "near", "swans", "by"]:
+		if not FileAccess.file_exists(Scene.file(k)):
+			return {}
 	var sc := Scene.new()
 	sc.m = m
 	sc.look = m.mgr.main.look
 	sc.world = m.world
-	sc.at = Iso.to_screen(m.world.x, m.world.y)
+	sc.at = Iso.to_screen(m.world.x, m.world.y) - Vector2(0, float(m.mgr.map.lift_at(m.world.x, m.world.y)))
 	sc.own_art = m.art
-	sc.art = BakedFigure.new(DIR, NAME, data["info"])
-	sc.data = data
-	sc.mark = Vector2(data["mark"][0], data["mark"][1])
-	m.art = sc.art
+	m.art = sc.fig("far")
+	sc.mark = Vector2(sc.data["far"]["mark"][0], sc.data["far"]["mark"][1])
 	m.set_meta("princess_scene", sc)
 	m.mgr.add_child(sc)
 	return {"at": sc.world, "face": sc.mark.normalized()}
@@ -76,94 +120,140 @@ static func _e(a: float, b: float, t: float) -> float:
 	return v * v * (3.0 - 2.0 * v)
 
 
-## THE CAMERA: the lawn, the white heaps all round; close on her and the shirt; back for the storm. Whole-number zooms where it holds.
+## THE CAMERA: the lawn, the white heaps all round; in on her as she bites the thread, as near as holds her whole and him whole; back for the wings.
 static func cam(c, V: Vector2) -> Dictionary:
 	var sc = scene_of(c.m)
 	var t: float = c.t
 	if sc == null:
 		return {"at": c.hero.position + Vector2(0, -24), "zoom": 1.0}
 	var k := minf(V.x / 1266.0, V.y / 585.0)
-	var at: Vector2 = sc.at + Vector2(-6, -22)
+	var at: Vector2 = sc.at + Vector2(-10, -24)
 	var z := 2.0
-	var b := _e(STILL[2] - 0.3, STILL[2] + 0.1, t)
-	at = at.lerp(sc.at + Vector2(-46, -36), b)
-	z = lerpf(z, 5.0, b)
-	b = _e(STILL[4] - 0.3, STILL[4] + 0.1, t)
-	at = at.lerp(sc.at + Vector2(0, -56), b)
+	var b := _e(T.NEAR_FROM - 0.3, T.NEAR_FROM + 0.3, t)
+	at = at.lerp(sc.at + Vector2(-44, -27), b)
+	z = lerpf(z, 3.6, b)
+	b = _e(T.FALL + 0.02, T.COVER + 0.05, t)
+	at = at.lerp(sc.at + Vector2(-34, -38), b)
 	z = lerpf(z, 2.0, b)
+	b = _e(T.COVER + 0.7, OVER, t)
+	z = lerpf(z, 1.6, b)
 	return {"at": at, "zoom": z * k}
 
 
 class Scene extends Node:
-	## (how high she hangs in the air in the storm, the screen's dots at zoom 1)
-	const HANG := 42.0
-	const NIGHT := Color(0.40, 0.42, 0.66)
+	const NIGHT := Color(0.30, 0.33, 0.52)
+	const DIM := Color(0.60, 0.66, 0.84)
+	## (those that go by us: which, when from her letting go, how long, from where to where in the picture from its middle (its half-width
+	## and half-height 1), how big, turned the other way)
+	const BY := [[0, 0.06, 0.95, -1.35, 1.9, 1.0, -1.7, 1.0, false], [1, 0.13, 0.95, 1.4, 1.9, -0.75, -1.7, 1.0, false], [2, 0.2, 0.8, 0.15, 2.1, -0.05, -1.9, 1.1, false],
+		[1, 0.27, 0.85, -1.7, 1.2, 0.5, -1.9, 1.05, true], [0, 0.31, 0.85, 1.75, 1.1, -0.4, -1.9, 0.95, true], [2, 0.38, 0.8, 0.85, 2.0, 0.7, -1.9, 1.0, false], [2, 0.42, 0.8, -0.85, 2.0, -0.75, -1.9, 1.0, true]]
+	const FEATHERS := 46
 	var m
 	var look
 	var world: Vector2
 	var mark: Vector2
 	var at: Vector2
-	var art
 	var own_art
-	var data: Dictionary
+	## (her fight's own pictures, held from the scene's beginning: monsters.gd lets go of what it sees nobody wearing)
+	var _own_held: Array = []
+	var figs := {}
+	var data := {}
 	var done := false
+	var _asked := {}
 	var _swans: Array = []
-	var _up: Array = []
-	var _near: Array = []
+	var _heads: Array = []
+	var _late: Array = []
+	var _shade: Array = []
+	var _bed: Array = []
+	var _seat: Sprite2D
+	var _by: Array = []
+	var _down: Array = []
 	var _layer: CanvasLayer
 	var _night: Sprite2D
-	var _shade: Array = []
+	var _pool: Sprite2D
+	var _clock := 0.0
+	var _phase := 0.0
+	var _near := false
+
+	static func file(key: String) -> String:
+		return "%s/princess_entrance_%s.json" % [DIR, key]
+
+	## One of the four figures, read when first wanted (its sheets asked for ahead: _ask).
+	func fig(key: String):
+		if not figs.has(key):
+			data[key] = JSON.parse_string(FileAccess.get_file_as_string(file(key)))
+			figs[key] = BakedFigure.new(DIR, "princess_entrance_" + key, data[key]["info"])
+		return figs[key]
+
+	## Its sheets read off the game's thread; true once they are in hand.
+	func _ask(key: String) -> bool:
+		if figs.has(key):
+			return true
+		if not _asked.has(key):
+			_asked[key] = []
+			for f in JSON.parse_string(FileAccess.get_file_as_string(file(key)))["sheets"]:
+				_asked[key].append("%s/%s" % [DIR, f])
+				ResourceLoader.load_threaded_request(_asked[key].back())
+		for p in _asked[key]:
+			if ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				return false
+		var held: Array = _asked[key].map(func(p): return ResourceLoader.load_threaded_get(p))
+		fig(key)
+		held.clear()
+		return true
 
 	func _ready() -> void:
+		# (after she has set her own picture for the frame)
 		process_priority = 50
-		_night_down()
-		var lie: Array = data["lie"]
-		for i in lie.size():
-			var p := at + Vector2(lie[i][0], lie[i][1])
-			_shadow(p, 1.0)
-			_swans.append(put(look.stands, "swan%d" % i, 0, p))
-		_shadow(at, 0.8)
+		_light_down()
+		var far: Dictionary = data["far"]
+		var st := at + Vector2(far["seat"][0], far["seat"][1])
+		_shadow(st, 0.9)
+		_seat = put(look.stands, "far", "seat", 0, st)
+		_seat.modulate = Color(0.86, 0.9, 1.0)
+		for e in far["nettles"]:
+			var p := at + Vector2(e["x"], e["y"])
+			var s := put(look.stands, "far", "nettle", int(e["n"]), p)
+			var near := clampf(1.0 - (Vector2(float(e["x"]) - far["seat"][0], (float(e["y"]) - far["seat"][1]) * 1.8)).length() / 120.0, 0.0, 1.0)
+			s.modulate = Color(0.26, 0.31, 0.42) if bool(e["front"]) else DIM.lerp(Color(1.12, 1.16, 1.2), near)
+			_bed.append([s, float(e["s"]), p.x, int(e["n"])])
 
-	## (a thing's soft shadow on the grass)
-	func _shadow(p: Vector2, big: float) -> void:
+	## THE MOON: the lawn put out to a deep blue, and one pale pool of its light with her in the middle.
+	func _light_down() -> void:
+		_night = _round([Color(1.0, 1.0, 1.0), Color(0.82, 0.86, 1.0), NIGHT, NIGHT], [0.0, 0.1, 0.3, 1.0], Vector2(9, 9), CanvasItemMaterial.BLEND_MODE_MUL)
+		_pool = _round([Color(0.40, 0.46, 0.60), Color(0.32, 0.38, 0.52), Color(0.10, 0.13, 0.2), Color(0, 0, 0)], [0.0, 0.5, 0.78, 1.0], Vector2(1.55, 1.55), CanvasItemMaterial.BLEND_MODE_ADD)
+		_pool.position += Vector2(-10, 2)
+
+	func _round(cols: Array, offs: Array, big: Vector2, mode: int) -> Sprite2D:
 		var g := GradientTexture2D.new()
 		g.fill = GradientTexture2D.FILL_RADIAL
 		g.fill_from = Vector2(0.5, 0.5)
 		g.fill_to = Vector2(1.0, 0.5)
-		g.width = 48
-		g.height = 24
+		g.width = 192
+		g.height = 96
 		g.gradient = Gradient.new()
-		g.gradient.colors = PackedColorArray([Color(0.02, 0.02, 0.08, 0.75), Color(0.02, 0.02, 0.08, 0.6), Color(0.02, 0.02, 0.08, 0.0)])
-		g.gradient.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
+		g.gradient.colors = PackedColorArray(cols)
+		g.gradient.offsets = PackedFloat32Array(offs)
 		var s := Sprite2D.new()
 		s.texture = g
-		s.scale = Vector2(2.1, 2.0) * big
-		s.position = p + Vector2(0, -2)
-		look.flat_layer.add_child(s)
-		_shade.append(s)
-
-	## THE NIGHT: the ground dimmed to the moon's blue, lighter round her; what stands on it, and they, as they are.
-	func _night_down() -> void:
-		var g := GradientTexture2D.new()
-		g.fill = GradientTexture2D.FILL_RADIAL
-		g.fill_from = Vector2(0.5, 0.5)
-		g.fill_to = Vector2(1.0, 0.5)
-		g.width = 256
-		g.height = 128
-		g.gradient = Gradient.new()
-		g.gradient.colors = PackedColorArray([Color(0.80, 0.84, 1.0), Color(0.62, 0.66, 0.9), NIGHT, NIGHT])
-		g.gradient.offsets = PackedFloat32Array([0.0, 0.16, 0.42, 1.0])
-		_night = Sprite2D.new()
-		_night.texture = g
-		_night.scale = Vector2(8, 8)
-		_night.position = at
+		s.scale = big
+		s.position = at
 		var mat := CanvasItemMaterial.new()
-		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_MUL
-		_night.material = mat
-		look.flat_layer.add_child(_night)
+		mat.blend_mode = mode as CanvasItemMaterial.BlendMode
+		s.material = mat
+		look.flat_layer.add_child(s)
+		return s
 
-	func pic(key: String, i: int) -> Dictionary:
-		var f: Array = art._frames[int(data["pics"][key][i])]
+	## (a thing's soft shadow on the grass)
+	func _shadow(p: Vector2, big: float) -> Sprite2D:
+		var s := _round([Color(0.02, 0.02, 0.08, 0.7), Color(0.02, 0.02, 0.08, 0.55), Color(0.02, 0.02, 0.08, 0.0)], [0.0, 0.55, 1.0], Vector2(0.5, 0.5) * big, CanvasItemMaterial.BLEND_MODE_MIX)
+		s.position = p + Vector2(0, -2)
+		_shade.append(s)
+		return s
+
+	func pic(key: String, name: String, i: int) -> Dictionary:
+		var art = fig(key)
+		var f: Array = art._frames[int(data[key]["pics"][name][i])]
 		var p: Dictionary = art._parts[int(f[5])]
 		var d := float(p.get("density", 1))
 		var tex := AtlasTexture.new()
@@ -171,23 +261,30 @@ class Scene extends Node:
 		tex.region = Rect2(f[1], f[2], f[3], f[4])
 		return {"tex": tex, "offset": -Vector2(p["ax"], p["ay"]) * d, "scale": 2.0 / d}
 
-	func put(layer: Node, key: String, i: int, where: Vector2, lift := 0.0) -> Sprite2D:
+	func put(layer: Node, key: String, name: String, i: int, where: Vector2) -> Sprite2D:
 		var s := Sprite2D.new()
 		s.centered = false
-		s.set_meta("key", key)
-		s.set_meta("lift", lift)
 		s.position = where
-		show_pic(s, i)
+		show_pic(s, key, name, i)
 		layer.add_child(s)
 		return s
 
-	func show_pic(s: Sprite2D, i: int) -> void:
-		var f := pic(s.get_meta("key"), i)
-		s.texture = f["tex"]
-		s.scale = Vector2.ONE * float(f["scale"])
-		s.offset = f["offset"] - Vector2(0, float(s.get_meta("lift")) / float(f["scale"]))
+	func show_pic(s: Sprite2D, key: String, name: String, i: int, lift := 0.0) -> void:
+		var tag := "%s/%s/%d" % [key, name, i]
+		if s.get_meta("tag", "") != tag:
+			var f := pic(key, name, i)
+			s.set_meta("tag", tag)
+			s.set_meta("base", f["offset"])
+			s.set_meta("size", f["scale"])
+			s.texture = f["tex"]
+			s.scale = Vector2.ONE * float(f["scale"])
+		s.offset = Vector2(s.get_meta("base")) - Vector2(0, lift / float(s.get_meta("size")))
 
-	func _process(_dt: float) -> void:
+	func _e(a: float, b: float, t: float) -> float:
+		var v := clampf((t - a) / (b - a), 0.0, 1.0)
+		return v * v * (3.0 - 2.0 * v)
+
+	func _process(dt: float) -> void:
 		if not is_instance_valid(m) or m.dead:
 			_clear()
 			return
@@ -196,48 +293,190 @@ class Scene extends Node:
 			_give_back()
 			_clear()
 			return
-		# (her fight's own small swans, circling her always: not in the picture while these are)
+		_clock += dt
+		var t: float = -1.0 if c.waiting else c.t
+		# (all of it asked for as he comes near, and in hand before he is there)
+		var far_off: float = 0.0 if m.mgr.hero == null else m.world.distance_to(m.mgr.hero.world)
+		if _swans.is_empty() and (far_off < 40.0 or not c.waiting) and (_ask("swans") or not c.waiting):
+			_lay_swans()
+		if far_off < 26.0 or not c.waiting:
+			_ask("near")
+			_ask("by")
+		if not c.waiting and own_art.near and _own_held.is_empty():
+			own_art.fetch()
+			if own_art.whole():
+				_own_held = own_art.sheets.duplicate()
+		_her_own(t)
+		_ticks(t, far_off)
+		m._sprite.self_modulate = Color(1.3, 1.3, 1.34) if t < T.NEAR_FROM else Color(1.12, 1.12, 1.14).lerp(Color.WHITE, _e(T.COVER, OVER, t))
+		_swans_step(t)
+		_bed_step(t)
+		if t >= T.FALL:
+			_storm(t)
+
+	## (her fight's own small swans, circling her always: not to be seen while these are)
+	func _her_own(t: float) -> void:
+		if t > T.COVER + 0.2:
+			return
 		for p in m.mgr.perils.list:
 			if str(p.get("a1", "")) == "princess:swans" and p.get("src") == m:
 				for i in 5:
 					var s = p.get("fx_swan%d" % i)
 					if s != null and is_instance_valid(s):
 						s.visible = false
-		if c.waiting:
+
+	## HER NEEDLES: one tick a stitch, as her hands have it.
+	func _ticks(t: float, far_off: float) -> void:
+		if str(m._list) != "idle" or t >= T.STOP - 0.05:
 			return
-		var t: float = c.t
-		if t >= STILL[1] and t < STILL[4]:
-			for s in _swans:
-				show_pic(s, 2)
-		if t >= STILL[4]:
-			if _up.is_empty():
-				_storm()
-			m._sprite.position.y -= HANG
+		var ph := fposmod(float(m._anim_t), T.STITCH)
+		if ph < _phase:
+			var sfx = m.mgr.sfx
+			var v: float = sfx.by_nearness(far_off, 8.0, 17.0)
+			if v > 0.02:
+				sfx.play("click", -5.0 + linear_to_db(v))
+				if sfx.last_player != null:
+					sfx.last_player.pitch_scale = 1.55 + 0.12 * float(int(_clock / T.STITCH) % 2)
+		_phase = ph
 
-	func _storm() -> void:
-		for s in _swans:
-			s.visible = false
-		var st: Array = data["storm"]
-		for i in st.size():
-			_up.append(put(look.stands, "up%d" % i, 0, at + Vector2(st[i][0], st[i][1]), float(st[i][2])))
-		_layer = CanvasLayer.new()
-		_layer.layer = 1
-		add_child(_layer)
+	# --- the eleven ---
+
+	func _lay_swans() -> void:
+		fig("swans")
+		var lie: Array = data["far"]["lie"]
+		var him := Vector2((mark.x - mark.y) * 32.0, (mark.x + mark.y) * 16.0)
+		for i in lie.size():
+			var p := Vector2(lie[i][0], lie[i][1])
+			_shadow(at + p, 1.05)
+			var s := put(look.stands, "swans", "sleep%d" % i, 0, at + p)
+			s.set_meta("shade", _shade.back())
+			_swans.append(s)
+			var d := deg_to_rad(-float(data["far"]["up"][i]))
+			_heads.append(Vector2((cos(d) - sin(d)) * 32.0, (cos(d) + sin(d)) * 16.0))
+			# (the nearest to him a breath before the furthest)
+			_late.append(clampf((p - him).length() / 340.0, 0.0, 1.0) * 0.22)
+
+	func _swans_step(t: float) -> void:
+		for i in _swans.size():
+			var s: Sprite2D = _swans[i]
+			var late: float = _late[i]
+			var lit := 0.0
+			if t < T.STOP + 0.04 + late:
+				# (asleep, breathing; one, then another, lifts its wings and settles them again)
+				var br := 1 + int(roundf(sin(_clock * 1.5 + i * 1.9)))
+				var st := fposmod(_clock + (3.1 if i == 5 else 0.0), 6.2)
+				if (i == 2 or i == 5) and st < 0.72 and t < T.STOP - 0.4:
+					show_pic(s, "swans", "stir%d" % i, int(st / 0.12))
+				else:
+					show_pic(s, "swans", "sleep%d" % i, br)
+			elif t < T.HUSH + 0.3 + late * 2.0:
+				var k := (t - T.STOP - 0.04 - late) / 0.62
+				lit = clampf(k, 0.0, 1.0)
+				# (up, and then never quite still)
+				var n := 6 if sin(_clock * 1.7 + i * 2.3) > -0.55 else 5
+				show_pic(s, "swans", "neck%d" % i, mini(int((1.0 - pow(1.0 - lit, 2.0)) * 7.0), 6) if k < 1.0 else n)
+			elif t < T.FALL + late * 0.5:
+				lit = 1.0
+				var h := (t - T.HUSH - 0.3 - late * 2.0) / 0.75
+				show_pic(s, "swans", "hiss%d" % i, clampi(int(h * 3.0) - (1 if h > 1.0 and sin(_clock * 21.0 + i * 2.0) > 0.3 else 0), 0, 2))
+			else:
+				lit = 1.0
+				_goes(s, i, t - T.FALL - late * 0.5)
+			s.modulate = DIM.lerp(Color(0.95, 0.97, 1.0), lit) if s.visible and t < T.FALL else s.modulate
+
+	## One of them going up: its wings thrown open, off along its way, and up into the dark.
+	func _goes(s: Sprite2D, i: int, u: float) -> void:
+		var has_fly: bool = data["swans"]["pics"].has("fly%d" % i)
+		var run := maxf(0.0, u - 0.1)
+		var on := 1.1 * run + 4.2 * run * run
+		var up := 40.0 * run + 150.0 * run * run
+		var p := at + Vector2(data["far"]["lie"][i][0], data["far"]["lie"][i][1]) + Vector2(_heads[i]) * on
+		s.position = p
+		if u < 0.24:
+			show_pic(s, "swans", "open%d" % i, clampi(int(u / 0.08), 0, 2), up)
+		elif has_fly:
+			show_pic(s, "swans", "fly%d" % i, int((u - 0.24) / 0.075 + 1.0) % 6, up)
+		else:
+			# (the three nearest us: they are the ones that go by us)
+			s.visible = u < 0.3
+		s.modulate = Color(1, 1, 1, 1.0 - _e(1.25, 1.75, u)).lerp(Color(0.5, 0.55, 0.75, 1.0 - _e(1.25, 1.75, u)), _e(0.5, 1.5, u))
+		var sh: Sprite2D = s.get_meta("shade")
+		sh.position = p
+		sh.modulate.a = 1.0 - _e(0.1, 0.9, u)
+
+	# --- her seat, the nettles ---
+
+	func _bed_step(t: float) -> void:
+		var near := t >= T.NEAR_FROM and t < T.FAR_FROM
+		if near != _near:
+			_near = near
+			show_pic(_seat, "near" if near else "far", "seat", 0)
+			for e in _bed:
+				show_pic(e[0], "near" if near else "far", "nettle", int(e[3]))
+		# (the wind of their wings: laid flat, out from under them; and gone when nothing can be seen but wings)
+		var w := _e(T.FALL + 0.05, T.FALL + 0.3, t)
+		var fade := 1.0 - _e(T.COVER + 0.04, T.COVER + 0.22, t)
+		for e in _bed:
+			var s: Sprite2D = e[0]
+			var side := signf(float(e[2]) - at.x + 1.0)
+			s.skew = 0.05 * sin(_clock * 1.25 + float(e[2]) * 0.05) + side * w * (1.05 + 0.14 * sin(_clock * 34.0 + float(e[2])))
+			s.scale = Vector2.ONE * float(s.get_meta("size")) * float(e[1]) * Vector2(1.0, 1.0 - 0.35 * w)
+			s.self_modulate.a = fade
+		_seat.self_modulate.a = fade
+		_night.modulate = Color.WHITE
+		if t > T.COVER:
+			# (the lawn's own light again, little by little)
+			var b := _e(T.COVER + 0.2, OVER - 0.05, t)
+			var g: Gradient = (_night.texture as GradientTexture2D).gradient
+			g.colors = PackedColorArray([Color.WHITE, Color(0.82, 0.86, 1.0).lerp(Color.WHITE, b), NIGHT.lerp(Color.WHITE, b), NIGHT.lerp(Color.WHITE, b)])
+			_pool.modulate = Color(1.0 - b, 1.0 - b, 1.0 - b)
+
+	# --- the storm ---
+
+	func _storm(t: float) -> void:
 		var V: Vector2 = get_viewport().get_visible_rect().size
-		_feathers(V)
-		var nr: Array = data["near"]
-		for i in nr.size():
-			var s := put(_layer, "near%d" % i, 0, V * 0.5 * (Vector2.ONE + Vector2(nr[i][0], nr[i][1])))
-			s.scale = Vector2.ONE * (V.y / 585.0)
-			_near.append(s)
+		var k := V.y / 585.0
+		if _layer == null:
+			_layer = CanvasLayer.new()
+			_layer.layer = 1
+			add_child(_layer)
+			fig("by")
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 11
+			for i in FEATHERS:
+				var s := put(_layer, "by", "feather%d" % (5 if i % 15 == 0 else 3 + i % 2 if i % 4 == 0 else i % 3), 0, Vector2.ZERO)
+				_down.append([s, rng.randf_range(0.1, 1.1), rng.randf_range(-1.05, 1.05), rng.randf_range(-1.15, 0.5), rng.randf_range(0.16, 0.34), rng.randf() * TAU, rng.randf_range(1.4, 2.6)])
+			for e in BY:
+				var s := put(_layer, "by", "by%d" % int(e[0]), 0, Vector2.ZERO)
+				s.visible = false
+				_by.append(s)
+		var u := t - T.FALL
+		for i in BY.size():
+			var e: Array = BY[i]
+			var s: Sprite2D = _by[i]
+			var q: float = (u - float(e[1])) / float(e[2])
+			s.visible = q > 0.0 and q < 1.0
+			if not s.visible:
+				continue
+			show_pic(s, "by", "by%d" % int(e[0]), int((u - float(e[1])) / 0.085 + i) % 6)
+			var v := 0.75 * q + 0.25 * q * q
+			s.position = V * 0.5 * (Vector2.ONE + Vector2(lerpf(e[3], e[5], v), lerpf(e[4], e[6], v)))
+			# (turned the other way by its own node, so that its place in the picture is its own too)
+			s.scale = Vector2(-1.0 if bool(e[8]) else 1.0, 1.0) * float(e[7]) * k
+		for f in _down:
+			var s: Sprite2D = f[0]
+			var q: float = u - float(f[1])
+			s.visible = q > 0.0
+			var sw := sin(q * float(f[6]) + float(f[5]))
+			# (blown about at first, then only falling, from side to side)
+			var x: float = float(f[2]) + 0.07 * sw + 0.25 * exp(-q * 3.0) * cos(float(f[5]))
+			var y: float = float(f[3]) + float(f[4]) * q - 0.5 * exp(-q * 3.0)
+			s.position = V * 0.5 * (Vector2.ONE + Vector2(x, y))
+			s.rotation = 0.6 * cos(q * float(f[6]) + float(f[5])) + float(f[5]) * 0.2
+			s.scale = Vector2.ONE * k
+			s.modulate = Color(0.9, 0.92, 1.0, 1.0 - _e(OVER - 0.55, OVER - 0.03, t))
 
-	## (feathers shaken out of them: which, where in the picture from its middle, its half-width and half-height 1)
-	const FEATHERS := [[0, -0.62, -0.25], [1, 0.36, -0.42], [2, -0.3, -0.52], [0, 0.55, 0.12], [1, -0.42, 0.2], [2, 0.22, 0.46], [0, 0.12, -0.6], [2, -0.72, -0.62], [1, 0.78, -0.12],
-		[3, -0.2, -0.24], [4, 0.44, 0.3], [3, 0.3, -0.1], [4, -0.5, -0.4], [5, 0.62, -0.62], [6, -0.12, 0.56]]
-	func _feathers(V: Vector2) -> void:
-		for f in FEATHERS:
-			_near.append(put(_layer, "feather%d" % int(f[0]), 0, V * 0.5 * (Vector2.ONE + Vector2(f[1], f[2]))))
-			_near.back().scale = Vector2.ONE * (V.y / 585.0)
+	# --- her fight's own again ---
 
 	func _give_back() -> void:
 		if done:
@@ -245,19 +484,25 @@ class Scene extends Node:
 		done = true
 		if not is_instance_valid(m):
 			return
+		if not _own_held.is_empty():
+			for i in _own_held.size():
+				if own_art.sheets[i] == null:
+					own_art.sheets[i] = _own_held[i]
+			own_art.fetched = true
 		m.art = own_art
 		m._sprite.visible = true
+		m._sprite.self_modulate = Color.WHITE
 		m._list = ""
 		m._set_list("idle", true)
 		m._show()
 
 	func _clear() -> void:
-		for s in _swans + _up + _shade + [_night]:
+		for s in _swans + _shade + _bed.map(func(e): return e[0]) + [_seat, _night, _pool]:
 			if s != null and is_instance_valid(s):
 				s.queue_free()
 		_swans = []
-		_up = []
 		_shade = []
+		_bed = []
 		if is_instance_valid(m) and m.has_meta("princess_scene"):
 			m.remove_meta("princess_scene")
 		queue_free()

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b1kdqm1tf1knj"
-path="res://.godot/imported/princess_entrance-0.png-6100d146b1866d3252277ec595ed804d.ctex"
+uid="uid://iwnlgeqqn0pi"
+path="res://.godot/imported/princess_entrance_by-1.png-3ed2c5f45da02f3db9f6d12139086351.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/monsters/princess_entrance-0.png"
-dest_files=["res://.godot/imported/princess_entrance-0.png-6100d146b1866d3252277ec595ed804d.ctex"]
+source_file="res://assets/monsters/princess_entrance_by-1.png"
+dest_files=["res://.godot/imported/princess_entrance_by-1.png-3ed2c5f45da02f3db9f6d12139086351.ctex"]
 
 [params]
 
