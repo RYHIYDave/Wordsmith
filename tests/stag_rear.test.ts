@@ -4,6 +4,7 @@
 import test from 'node:test';
 // @ts-ignore
 import assert from 'node:assert/strict';
+// @ts-ignore
 import { readFileSync, statSync } from 'node:fs';
 import { POSES, built } from '../src/art/stag_rear';
 import type { P3 } from '../src/art/stag_rear';

@@ -1,6 +1,8 @@
 // THE PHYSICIAN'S ENTRANCE, THE NEXT BED (src/art/physician_next.ts): his hands where they hold, his feet and his cane on the boards and never
 // under them, no leap from one picture to the next, and his fight's own stand at its end.   node --import tsx --test tests/physician_next.test.ts
+// @ts-ignore
 import assert from 'node:assert/strict';
+// @ts-ignore
 import { test } from 'node:test';
 import { caneOf, physicianStand, PH_BODY, PH_REST } from '../src/art/physician';
 import { T, WRIST, caneEnd, deadAt, fromTable, himAt, onPicture, skeletonOf } from '../src/art/physician_next';
