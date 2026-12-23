@@ -68,7 +68,7 @@ const f = (n: number): number => n / FPS;
 // frame: hanging free from his shoulder, or on the shovel's haft, or between (so that it never leaps from the one to the other).
 
 /** A monotone curve through keys: slow at each turn, its speed carried through each key that is not one. */
-function track(keys: ReadonlyArray<readonly [number, number]>): (t: number) => number {
+export function track(keys: ReadonlyArray<readonly [number, number]>): (t: number) => number {
   const n = keys.length;
   const ts = keys.map((k) => k[0]);
   const vs = keys.map((k) => k[1]);

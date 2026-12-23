@@ -1,13 +1,13 @@
 // WHAT THE STOKER PAINTED ANEW SENDS OUT, BAKED (godot/scripts/stoker_anew_fx.gd lays it):  npx tsx tools/stoker_anew_fx_bake.ts [look.png]
 // Makes godot/assets/monsters/stoker_anew_fx.png and .json: `flame` five shapes of torn fire, each leaning three ways, eight pictures each; `heat` the floor going hot from under,
 // six stages, three of them; `scorch`; `lump` a burning coal, turning; `gleam` his fire's light on the floor before him with his bars' shadow in it, by the
-// side he is seen from (0 to 7, his doors shut) and thrown open (8 to 15).
+// side he is seen from (0 to 7, his doors shut) and thrown open (8 to 15); `puff` smoke, three of six; `shovel` his own, standing in the floor, by the side.
 import { writeFileSync } from 'node:fs';
 import { Px } from '../src/engine/px';
 import { hash } from '../src/art/kit';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
-import { COAL, HOT, smooth2, solidOf } from '../src/art/stoker_anew';
-import { frameAt } from '../src/art/stoker_anew_moves';
+import { COAL, HOT, paintSpade, smooth2, solidOf } from '../src/art/stoker_anew';
+import { frameAt, planted } from '../src/art/stoker_anew_moves';
 import { stage } from '../src/art/skin';
 import type { V3 } from '../src/art/skeleton';
 import { encodePng } from './png.mjs';
@@ -94,7 +94,7 @@ const lump = (f: number): Pic => {
 };
 const ORDER = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'] as const;
 const gleam = (side: number, open: boolean): Pic => {
-  const W = 380, H = 200, ax = W / 2, ay = H / 2, p = new Px(W, H), st = stage(EIGHT_VIEW[ORDER[side]], 0, 0), fr = frameAt(open ? 'burst' : 'idle', open ? 1.3 : 0);
+  const W = 380, H = 200, ax = W / 2, ay = H / 2, p = new Px(W, H), st = stage(EIGHT_VIEW[ORDER[side]], 0, 0), fr = frameAt(open ? 'crash' : 'idle', open ? 0.3 : 0);
   if (!open) fr.x.heat = 0.62;
   const { mouth } = solidOf(fr), [ux, uy] = st.at([1, 0, 0]), [vx, vy] = st.at([0, 1, 0]), d = ux * vy - vx * uy, C = [[96, 22, 22], [178, 52, 24], [236, 104, 38], [255, 176, 92]];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -110,7 +110,20 @@ const gleam = (side: number, open: boolean): Pic => {
   }
   return { px: p, ax, ay };
 };
+/** A PUFF, `f` 0 to 5 of its life: smoke, steam, dust: grey, the game tints it. */
+const puff = (which: number, f: number): Pic => {
+  const R = 9 + 3.4 * f, W = Math.ceil(R * 3), p = new Px(W, W), c = W / 2;
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+    const dx = (x + 0.5 - c) / R, dy = (y + 0.5 - c) / R, n = smooth2(x / 6 + which * 11, y / 6 + f * 0.8, 781 + which) * 0.6 + smooth2(x / 2.6, y / 2.6 - f, 785 + which) * 0.4, e = 1 - Math.hypot(dx, dy) + (n - 0.5) * 1.4 - 0.13 * f;
+    if (e < 0.14) continue;
+    const lit = -dy * 0.6 - dx * 0.4 + (n - 0.5) * 1.3, g = lit > 0.42 ? 236 : lit > 0.02 ? 190 : lit > -0.4 ? 142 : 100;
+    put(p, x, y, [g, g, g], (e > 0.4 ? 0.9 : 0.55) * (1 - f * 0.12));
+  }
+  return { px: p, ax: c, ay: c };
+};
 const sets: [string, Pic[]][] = [
+  ['puff', [0, 1, 2].flatMap((w) => Array.from({ length: 6 }, (_, f) => puff(w, f)))],
+  ['shovel', ORDER.map((o) => paintSpade(planted(), frameAt('idle', 0).x, EIGHT_VIEW[o]))],
   ['flame', [0, 1, 2, 3, 4].flatMap((k) => [-1, 0, 1].flatMap((l) => Array.from({ length: 8 }, (_, f) => flame(k, l, f))))],
   ['heat', [0, 1, 2].flatMap((w) => Array.from({ length: 6 }, (_, s) => heat(w, s)))],
   ['scorch', [0, 1, 2].map(scorch)], ['lump', Array.from({ length: 8 }, (_, f) => lump(f))], ['rag', Array.from({ length: 8 }, (_, f) => rag(f >> 2, f & 3))],

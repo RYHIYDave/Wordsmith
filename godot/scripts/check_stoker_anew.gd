@@ -9,12 +9,15 @@ extends RefCounted
 const Iso := preload("res://scripts/iso.gd")
 const Save := preload("res://scripts/save.gd")
 const ST := preload("res://scripts/stoker.gd")
+const Rules := preload("res://scripts/stoker_anew_rules.gd")
 const Anew := preload("res://scripts/stoker_anew.gd")
 
-## [name, act, seconds into it, where the hero stands from him (tiles)]
+## [name, act, seconds into it, where the hero stands from him (tiles), how much of his life he has]
 const POSES := [
-	["coals", 0, [0.5, 1.5, 1.834, 2.15, 2.45, 2.75], Vector2(4.6, 0.8)], ["rake", 1, [0.8, 1.04, 1.24, 1.5], Vector2(2.6, 1.6)],
-	["burst", 2, [0.82, 1.3, 1.5, 1.75, 1.95], Vector2(3.4, 1.0)],
+	["shovel", 0, [0.3, 0.72, 0.8, 0.86, 1.02, 1.18, 1.24, 1.45, 1.6, 1.75, 1.9, 2.05, 2.25, 2.7], Vector2(2.4, 0.6), 1.0],
+	["engine", 1, [0.2, 0.5, 0.74, 0.86, 1.0, 1.15, 1.3, 1.5, 1.7, 2.0, 2.4, 2.9], Vector2(4.6, 1.4), 1.0],
+	["engine2", 1, [0.5, 0.95, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.5, 3.0], Vector2(-0.6, 4.8), 0.45],
+	["blowout", 2, [0.3, 0.7, 1.1, 1.29, 1.4, 1.6, 1.8, 2.1, 2.4, 2.7, 2.98, 3.2, 3.6, 4.2], Vector2(3.4, 0.6), 0.45],
 ]
 
 var M
@@ -58,6 +61,8 @@ func run(main, hero, d: String) -> void:
 			await _look()
 		"fight":
 			await _fight()
+		"keys":
+			await _keys()
 		_:
 			await _poses()
 
@@ -91,7 +96,7 @@ func _still() -> void:
 	h.world = boss.world + Vector2(2.6, 0.8)
 	h._place()
 	boss.h2.cds = [0.0, 0.0, 0.0]
-	await _wait_calm(2.6)
+	await _wait_calm(0.6)
 
 
 func _look() -> void:
@@ -114,21 +119,34 @@ func _look() -> void:
 func _poses() -> void:
 	await _still()
 	var home: Vector2 = boss.world
+	var only: String = M._arg("pose")
 	for q in POSES:
+		if only != "" and not str(q[0]) in only.split(","):
+			continue
+		boss.world = home
+		boss.life = boss.max_life * float(q[4])
+		boss.h2.fierce = false
+		h.world = home + q[3]
+		h._place()
+		boss.face = (q[3] as Vector2).normalized()
+		await _wait_calm(0.4)
 		boss.world = home
 		h.world = home + q[3]
 		h._place()
-		await _wait_calm(0.5)
 		boss.h2._start(boss, int(q[1]), h)
+		var began := 0.0
 		for i in q[2].size():
-			while boss.h2.act != null and float(boss.h2.act["t"]) < float(q[2][i]):
+			while boss.h2.act != null and began < float(q[2][i]):
 				h.life = h.max_life
 				await M.get_tree().process_frame
-			await _snap("%s_%d" % [q[0], i])
+				began += M.get_process_delta_time()
+			await _snap("%s_%02d" % [q[0], i])
 		while boss.h2.act != null:
 			await M.get_tree().process_frame
-		await _wait_calm(0.5)
-		M._monsters.perils.list = M._monsters.perils.list.filter(func(r): return not str(r["kind"]).begins_with("st_"))
+		await _wait_calm(0.3)
+		M._monsters.perils.list = M._monsters.perils.list.filter(func(r): return str(r["kind"]) != "sa")
+	if only != "":
+		return
 	h.world = home + Vector2(3.4, 1.4)
 	h._place()
 	await _wait_calm(0.8)
@@ -140,6 +158,87 @@ func _poses() -> void:
 			t += M.get_process_delta_time()
 		await _snap("die_%d" % roundi(T * 100))
 	print("STOKERANEW POSES done")
+
+
+# --- his three moves alone ---
+
+## `--what=keys`: each of them, from in front and from behind, pictured at KEYS' seconds (`--frames=<dir>`: filmed instead, twice at half speed and once at
+## full, from in front, from behind, from in front).
+const KEYS := {"shovel": [0.26, 0.6, 0.8, 0.87, 1.2, 1.5, 1.77, 2.3], "engine": [0.12, 0.36, 0.72, 0.9, 1.12, 1.3, 1.5, 2.3], "blowout": [0.2, 0.75, 1.2, 1.42, 1.8, 2.3, 3.03, 3.6]}
+func _keys() -> void:
+	await _still()
+	var R: Dictionary = M.map.arena["room"]
+	var x0 := float(R["x"])
+	var y0 := float(R["y"])
+	var x1 := x0 + float(R["w"])
+	var y1 := y0 + float(R["h"])
+	print("STOKERANEW room %s" % [R])
+	await _wait_calm(2.0)
+	for c in M.get_children() + M.get_tree().root.get_children():
+		if c is CanvasLayer:
+			c.visible = false
+	var film: bool = M._arg("frames") != ""
+	var only: String = M._arg("pose")
+	var nth := 0
+	for name in KEYS:
+		nth += 1
+		if only != "" and only != name:
+			continue
+		for go in (3 if film else 2):
+			var back: bool = go == 1
+			var f := Vector2(0, -1) if back else Vector2(1, 0)
+			var mid := Vector2((x0 + x1) / 2.0, (y0 + y1) / 2.0)
+			var from := mid
+			if name == "engine":
+				from = Vector2(mid.x, y1 - 1.6) if back else Vector2(x0 + 1.6, mid.y)
+			boss.life = boss.max_life * (0.45 if name == "blowout" else 1.0)
+			boss.h2.fierce = false
+			boss.art.fetch()
+			M._monsters.perils.list = []
+			boss.world = M._free_near(from)
+			from = boss.world
+			boss.face = f
+			# (the hero beside where it goes, so that he is seen whole)
+			h.world = M._free_near(from + f * (2.6 if name != "engine" else 3.8))
+			h._place()
+			for l in ["attack", "start", "run", "crash", "swell", "jet", "cough"]:
+				boss.art.want(l, boss.art.side_of(f.x, f.y)[0])
+			await _wait_calm(0.5)
+			boss.world = from
+			h._place()
+			Engine.time_scale = 0.5 if film and go < 2 else 1.0
+			boss.h2._start(boss, nth - 1, h)
+			var t := 0.0
+			var i := 0
+			var look_at := Vector2.INF
+			while boss.h2.act != null:
+				h.life = h.max_life
+				h.unhurt = true
+				if t > 0.5:
+					h.world = M._free_near(from + f.rotated(-PI / 4.0) * 3.9)
+					h._place()
+				await M.get_tree().process_frame
+				if film:
+					# (he in the middle of it, wherever he goes)
+					await RenderingServer.frame_post_draw
+					var whole: Image = M.get_viewport().get_texture().get_image()
+					whole.convert(Image.FORMAT_RGB8)
+					var c: Vector2 = boss.get_global_transform_with_canvas().origin * (Vector2(whole.get_size()) / M.get_viewport().get_visible_rect().size)
+					look_at = look_at.lerp(c, 0.25) if look_at != Vector2.INF else c
+					var cut := Image.create(560, 400, false, Image.FORMAT_RGB8)
+					cut.blit_rect(whole, Rect2i(roundi(look_at.x) - 280, roundi(look_at.y) - 240, 560, 400), Vector2i.ZERO)
+					cut.save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), _shot], 0.95)
+					_shot += 1
+				t += M.get_process_delta_time()
+				if not film and i < 8 and t >= float(KEYS[name][i]):
+					await RenderingServer.frame_post_draw
+					var im: Image = M.get_viewport().get_texture().get_image()
+					var at: Vector2 = boss.get_global_transform_with_canvas().origin * (Vector2(im.get_size()) / M.get_viewport().get_visible_rect().size)
+					im.save_png("%s/%s_%s_%d_%d_%d.png" % [dir, name, "back" if back else "front", i, roundi(at.x), roundi(at.y)])
+					i += 1
+			Engine.time_scale = 1.0
+			await _wait_calm(0.2)
+	print("STOKERANEW KEYS done")
 
 
 # --- a real fight ------------------------------------------------------------------------------------------------------------------------------
@@ -241,30 +340,34 @@ func _go(way: Vector2) -> void:
 	h.auto_dir = Iso.to_screen(way.x, way.y).normalized() if way.length() > 0.01 else Vector2.ZERO
 
 
-## Whether (`p`) will be struck, or burnt, within `soon` seconds by what he has laid.
+## Whether (`p`) will be struck, or burnt, within `soon` seconds by what he has laid: told from what is seen on the floor, no more.
 func _hot(p: Vector2, soon: float) -> bool:
 	for q in M._monsters.perils.list:
-		var kind := str(q["kind"])
-		if not kind.begins_with("st_") or kind == "st_blast":
+		if q["kind"] != "sa" or q.get("gone", false):
 			continue
 		var o := Vector2(q["x"], q["y"])
 		var t: float = q["t"]
-		var k: int = q["frame"]
-		if kind == "st_coals":
-			if t < ST.COALS_MARK:
-				continue
-			for i in int(ST.COALS["n"]):
-				var lands := ST.COALS_HIT + ST.coal_lands(i)
-				if t > lands - soon * 2.2 and t < lands + 3.0 and p.distance_to(ST.coal_spot(k, o, q["aim"], i)) < 0.95:
+		match q["a"]:
+			"coal":
+				if t > float(q["flight"]) - soon and p.distance_to(o) < 0.8 and t < float(q["flight"]) + float(q["burns"]):
 					return true
-		else:
-			var rel := ST.in_frame(k, o, p)
-			var deg := ST.way_of(rel)
-			if kind == "st_rake" and rel.length() > 1.1 and rel.length() < 4.6 and deg > -84.0 and deg < 69.0:
-				if t > ST.RAKE_HIT - soon * 1.8 and t < ST.RAKE_HIT + 3.7:
+			"sweep":
+				if t > 0.74 - soon * 1.6 and t < 2.2 and p.distance_to(boss.world) < 3.6:
 					return true
-			if kind == "st_ring" and t > ST.BURST_HIT - soon * 2.4 and t < ST.BURST_HIT + (rel.length() - 0.6) / 8.0 and rel.length() < 6.9 and not ST.in_gap(deg):
-				return true
+			"lane":
+				var f: Vector2 = q["f"]
+				var d := p - o
+				if t > 0.3 and d.dot(f) > -0.5 and d.dot(f) < float(q["far"]) + 0.8 and absf(d.cross(f)) < 1.15:
+					return true
+			"jet":
+				var d2: Vector2 = p - boss.world
+				var f2: Vector2 = q["f"]
+				if q.get("on", false):
+					var deg := fposmod(rad_to_deg(f2.angle_to(d2)) - float(q["now"]), 360.0)
+					if d2.length() < 5.6 and (deg < 80.0 or deg > 335.0):
+						return true
+				elif t > 0.5 and d2.length() < 5.8:
+					return true
 	return false
 
 
@@ -272,14 +375,17 @@ func _hot(p: Vector2, soon: float) -> bool:
 var _off := Vector2.INF
 func _film_hand(p: Vector2, to: Vector2) -> void:
 	var u := fmod(_n / 30.0, 11.0)
-	var act: Dictionary = {} if boss.h2.act == null else ST.ACTS[boss.h2.act["i"]]
-	var winds: bool = not act.is_empty() and float(boss.h2.act["t"]) < float(act["hit"]) + (0.5 if act["id"] == "rake" else 0.2) and act["id"] != "coals"
+	var act: Dictionary = {} if boss.h2.act == null else boss.h2.act
+	var open_: bool = not act.is_empty() and ((act["list"] == "attack" and act["lt"] > 2.2) or act["list"] in ["crash", "cough"])
+	var winds: bool = not act.is_empty() and not open_
+	if open_:
+		u = 0.0
 	if u > 6.6 or winds:
 		# (the open floor furthest from where he is, five or six tiles off)
 		if _off == Vector2.INF or _off.distance_to(boss.world) < 4.8:
 			var best := -INF
 			for i in 40:
-				var q: Vector2 = boss.world + Vector2.from_angle(i * TAU / 40.0) * (5.2 + 0.4 * (i % 3))
+				var q: Vector2 = boss.world + Vector2.from_angle(i * TAU / 40.0) * (5.6 + 0.5 * (i % 3))
 				if M._monsters.clear(q.x, q.y, 0.6) and not _hot(q, 0.4):
 					var v := -q.distance_to(p) + (3.0 if (q.x + q.y) > boss.world.x + boss.world.y - 1.0 else 0.0)
 					if v > best:

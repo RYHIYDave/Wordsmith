@@ -1,6 +1,6 @@
 ## THE STOKER PAINTED ANEW (floor 3's side boss): the switch, his pictures, their list of colours, his fire's light on the floor. OFF till the owner's yes;
 ## `--stokeranew=1` turns it on for a run (anew.gd). His painter: src/art/stoker_anew.ts, _moves.ts, _fall.ts (baked by tools/stoker_anew_bake.ts); what he
-## sends out: stoker_anew_fx.gd. His rules, their times, reaches and numbers are stoker.gd's, switch on or off.
+## sends out: stoker_anew_fx.gd, on the layers of stoker_anew_hall.gd. His rules: stoker_anew_rules.gd (off: stoker.gd's, to the dot).
 extends RefCounted
 
 const Fx := preload("res://scripts/stoker_anew_fx.gd")
@@ -16,6 +16,13 @@ const TOP := 78.0
 const KEEP_MS := 700
 static var _lists = null
 static var _ink: Texture2D = null
+## (the same list as he is once he has blown out: his iron still glowing)
+static var _hot: Texture2D = null
+
+
+## His rules as his fight begins (monster.gd setup): his own beside today's; null, today's.
+static func rules() -> Variant:
+	return load("res://scripts/stoker_anew_rules.gd").new() if STOKER_ANEW else null
 
 
 static func figure_of(figure: String) -> String:
@@ -39,29 +46,64 @@ static func ink() -> ShaderMaterial:
 	return load("res://scripts/anew.gd").ink(_ink)
 
 
-## What he may show next, held while he is near (anew.gd holds): his stand, walk and being struck from the side he is seen from and the two beside it; his
-## moves from the one of four he will turn square to; his death once he is low.
+## His iron aglow: wherever it has been red hot before (the straw, violet, blue and rust burnt into it: src/art/stoker_anew.ts), it is so again; the black
+## scale between stays black.
+const BURNT := ["381824", "582e26", "7e4c2a", "a4703a", "c89a5c", "f0d49a", "1f1136", "33194a", "4c2a60", "6a4278", "906a98", "ccaac8", "121738", "1b254c", "293764", "3e5078", "687c9c", "aebccc", "36141e", "5a2620", "823e22", "ac602e", "d48c4c", "f6c68c"]
+const GLOWS := ["8c1a1a", "d23c16", "fb7a1c", "ffb236", "ffe07c", "fffbe4"]
+static func hot_ink() -> Texture2D:
+	if _hot == null:
+		if _ink == null:
+			_ink = load(INK)
+		var im: Image = _ink.get_image()
+		im.convert(Image.FORMAT_RGBA8)
+		for i in 256:
+			var c := im.get_pixel(i, 0)
+			for k in BURNT.size():
+				var q := Color(BURNT[k])
+				if c.a > 0.9 and absf(c.r - q.r) + absf(c.g - q.g) + absf(c.b - q.b) < 0.05:
+					im.set_pixel(i, 0, Color(GLOWS[k % 6]))
+					break
+		_hot = ImageTexture.create_from_image(im)
+	return _hot
+
+
+## What he may show next, held while he is near (anew.gd holds): his stand and walk from the side he is seen from and the two beside it; of his moves what may
+## come next, from the way he would begin it; his death once he is low.
 static func hold(m) -> void:
 	m.art.keep_ms = KEEP_MS
 	var here: int = m.art.side_of(m.face.x, m.face.y)[0]
 	m.art.want("idle", here)
-	if m.h2 == null or m.h2.act == null:
+	var ai = m.h2
+	var act = ai.act if ai != null else null
+	if act == null:
 		var hero = m.mgr.hero
-		if hero != null and is_instance_valid(hero):
-			var S = load("res://scripts/stoker.gd")
-			var sq: Vector2 = S.FRAMES[S.nearest_frame(hero.world - m.world)]["f"]
-			var to: int = m.art.side_of(sq.x, sq.y)[0]
-			# (only what he may use from where the hero is: stoker.gd ACTS near, far)
-			var d: float = hero.world.distance_to(m.world)
-			if d > 3.0 or float(m.h2.cds[1] if m.h2 != null and m.h2.cds.size() > 1 else 0.0) > 0.0:
+		if hero != null and is_instance_valid(hero) and ai != null and ai.has_method("acts") and ai.cds.size() == 3:
+			var d: Vector2 = hero.world - m.world
+			var to: int = m.art.side_of(d.x, d.y)[0]
+			if d.length() < 5.5:
 				m.art.want("attack", to)
-			if d < 5.0 and (m.h2 == null or m.h2.cds.size() < 2 or float(m.h2.cds[1]) < 1.0):
-				m.art.want("rake", to)
-			if m.life < m.max_life * 0.37 and (m.h2 == null or m.h2.cds.size() < 3 or float(m.h2.cds[2]) < 0.8):
-				m.art.want("burst", to)
-		for turn in ([PI / 4.0, -PI / 4.0] if m.life >= m.max_life * 0.12 else []):
+			if (d.length() > 3.0 or ai._row.size() > 1) and ai.cds[1] < 0.8:
+				m.art.want("start", to)
+			if m.life < m.max_life * 0.54 and ai.cds[2] < 0.8:
+				m.art.want("swell", to)
+		for turn in [PI / 4.0, -PI / 4.0]:
 			var f: Vector2 = m.face.rotated(turn)
 			m.art.want("idle", m.art.side_of(f.x, f.y)[0])
+	else:
+		var b: Vector2 = act["base"]
+		var lists: Array = {"start": ["run"], "run": ["crash" if act.get("wall", true) else "brake"], "swell": ["jet"], "jet": ["cough", "jet"], "wheel": ["run"]}.get(str(act["list"]), [])
+		for l in lists:
+			m.art.want(l, m.art.side_of(b.x, b.y)[0])
+		if act["list"] == "run" and act.get("wall", false) and m.life < m.max_life * 0.5 and int(act["runs"]) == 1:
+			var hero2 = m.mgr.hero
+			var back: Vector2 = -b if hero2 == null else (hero2.world - (m.world + b * 2.0))
+			m.art.want("wheel", m.art.side_of(back.x, back.y)[0])
+		if act["list"] == "brake":
+			var to2: Vector2 = act.get("next", -b)
+			m.art.want("attack", m.art.side_of(to2.x, to2.y)[0])
+		if act["list"] == "jet":
+			var f2: Vector2 = b.rotated(PI / 2.0)
+			m.art.want("jet", m.art.side_of(f2.x, f2.y)[0])
 	if m.life < m.max_life * 0.12:
 		m.art.want("die", here)
 
@@ -76,4 +118,8 @@ static func shows(m, list: String, i: int) -> void:
 	elif has and not mine:
 		sprite.material = null
 	if mine:
+		sprite.position += Fx.jerked(m)
+		if m.h2 != null and m.h2.get("fierce") == true and not sprite.material.has_meta("hot"):
+			sprite.material.set_meta("hot", true)
+			sprite.material.set_shader_parameter("ink", hot_ink())
 		Fx.gleam(m, list, i)

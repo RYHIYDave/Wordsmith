@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { paintAny } from '../src/art/stoker_anew_fall';
 import type { Slow } from '../src/art/stoker_anew_moves';
-import { SA_LISTS, SA_MOVES, frameAt, shownAs } from '../src/art/stoker_anew_moves';
+import { SA_LISTS, SA_MOVES, frameAt, shownAs, tableOf } from '../src/art/stoker_anew_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { encodePng } from './png.mjs';
 import { encodeGrey } from './png_grey';
@@ -16,9 +16,11 @@ const ORDER = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 's
 const arg = (k: string): string | undefined => process.argv.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1);
 const NAMES = ['stoker_anew'], LISTS: readonly (readonly string[])[] = [SA_LISTS];
 const move = (fig: number, l: string): { n: number; fps: number; slow?: Slow } => (void fig, SA_MOVES[l]);
-// (his moves he begins square to the hall, stoker.gd nearest_frame, and does not turn in: seen from four sides only)
-const SQUARE = ['attack', 'rake', 'burst'], seen = (_fig: number, l: string, side: number): boolean => !SQUARE.includes(l) || [0, 1, 3, 5].includes(side);
+const seen = (_fig: number, _l: string, _side: number): boolean => true;
 interface Meta { fig: number; side: number; li: number; i: number; w: number; h: number; ax: number; ay: number; at: number }
+const tables = (): void => writeFileSync('godot/assets/monsters/stoker_anew_lists.json', JSON.stringify(Object.fromEntries(NAMES.map((n, f) => [n, { sides: 8, lists: LISTS[f].map((l) => ({ name: l, fps: move(f, l).fps })), moves: Object.fromEntries(LISTS[f].map((l) => [l, tableOf(l)])) }]))));
+// (`tables`: only what the game is told of his moves)
+if (process.argv.includes('tables')) { tables(); process.exit(0); }
 if (arg('worker')) {
   // --- one side of one figure painted, its pictures cut to size, into one file
   const [f, s, out] = (arg('worker') as string).split('|'), fig = Number(f), side = Number(s), view = EIGHT_VIEW[ORDER[side]];
@@ -79,7 +81,7 @@ const fight: number[] = [];
 for (const f of figs) {
   const NAME = NAMES[f];
   for (const q of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png`).test(q)) rmSync(path.join(dir, q));
-  const QUIET = ['idle', 'walk', 'reel'];
+  const QUIET = ['idle', 'walk'];
   const frames: number[][] = [], parts: unknown[] = [], at: number[] = [], sheets: string[] = [], groups: Record<string, number[]> = {}, partOf = new Map<string, number>();
   for (const g of got.filter((q) => q.f === f)) {
     const v = u32(g.b), num = new Map<string, number>(), rest = LISTS[f].filter((l) => !QUIET.includes(l) && seen(f, l, g.s)).map((l) => [l]);
@@ -119,6 +121,6 @@ for (const f of figs) {
 const ink = new Uint8Array(256 * 4);
 INK.forEach((c, i) => { ink[(i + 1) * 4] = c & 255; ink[(i + 1) * 4 + 1] = (c >> 8) & 255; ink[(i + 1) * 4 + 2] = (c >> 16) & 255; ink[(i + 1) * 4 + 3] = c >>> 24; });
 writeFileSync(path.join(dir, 'stoker_anew_ink.png'), encodePng(256, 1, Buffer.from(ink)));
-writeFileSync(path.join(dir, 'stoker_anew_lists.json'), JSON.stringify(Object.fromEntries(NAMES.map((n, f) => [n, { sides: 8, lists: LISTS[f].map((l) => ({ name: l, fps: move(f, l).fps })) }]))));
+tables();
 rmSync(tmp, { recursive: true });
 console.log(`${pics} pictures, ${nsheets} sheets, ${cols.length} colours; ${(mem / 1e6).toFixed(1)} MB in memory if all were held, the largest sheet ${(Math.max(...fight) / 1e6).toFixed(2)}; ${(disk / 1e6).toFixed(1)} MB on disk; ${Math.round((performance.now() - t0) / 1000)} s`);

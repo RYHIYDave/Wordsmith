@@ -54,3 +54,17 @@ if sys.argv[1] == 'moves':
         for i, f in enumerate(fr): o.paste(today(0, lst, f, 1, (270, 270), (135, 200)), (i * 270, y + 34))
         o.paste(new.crop((0, r * 270, 1620, r * 270 + 270)), (0, y + 304))
     o.save(out, optimize=True); print(o.size)
+#   keys <dir of `--what=keys`> <out> [times]: each move eight keys, from in front and from behind, as the game shows them
+if sys.argv[1] == 'keys':
+    import glob
+    d, out, K = sys.argv[2], sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else 2
+    CW, CH = 246, 232; M = [('shovel', 'THE SHOVEL: into his own belly, left, right, and all the way round; it sticks, he hangs on it'), ('engine', 'THE RUNAWAY ENGINE: the doors slam, the rails of light, the run, the wall, down he sits'), ('blowout', 'THE BLOWOUT: his own doors in his fists, he swells, is turned once round by his fire; a cough')]
+    o = Image.new('RGB', (CW * K * 8, (CH * K * 2 + 34) * 3), BG); t = ImageDraw.Draw(o); y = 0
+    for m, w in M:
+        t.text((10, y + 5), w, font=F(20), fill=INK); y += 34
+        for v in ('front', 'back'):
+            for i in range(8):
+                f = glob.glob(f'{d}/{m}_{v}_{i}_*.png')[0]; ax, ay = [int(q) for q in f[:-4].split('_')[-2:]]; im = Image.open(f).convert('RGB')
+                x0, y0 = ax - CW // 2, ay - 150; o.paste(im.crop((x0, y0, x0 + CW, y0 + CH)).resize((CW * K, CH * K), 0), (i * CW * K, y))
+            y += CH * K
+    o.save(out, optimize=True); print(o.size)

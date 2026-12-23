@@ -86,6 +86,8 @@ export interface StokeSay {
   /** Fire thrown out of his mouth (0 to 1), how far; the shovel's lip scraping sparks off the floor; sparks out of his grate: how hard, how long since. */
   gout: number; reach: number; scrape: number; burst: { k: number; since: number } | null;
   smoke: number;
+  /** His skirt flung up by the wind of it (0 to 1). The sparks his shovel ploughs up to both sides as he runs; sparks off his iron soles; his shovel out of his hands and elsewhere. */
+  up?: number; bow?: number; soles?: number; gone?: number;
   /** His plates bursting (0 to 1): every seam white. */
   over: number;
   /** Where the lip was, these last moments (its heel and its lip, oldest first). */
@@ -402,9 +404,9 @@ export function solidOf(fr: SaFrame): { b: Solid7; mouth: Frame3; lamp: ReturnTy
     };
     const N = 7, zt = c0[2], hem = 19;
     for (let i = 0; i < N; i++) {
-      const mid = (i / N) * TAU, w = (TAU / N) * 0.62, lift = i % 2 ? 1.6 : 0, L = hem + 4 * hash(i, 1, 95) - 2;
-      const cols = [-1, -0.68, -0.36, 0, 0.3, 0.64, 1], rows = [0, 0.33, 0.66, 1].map((k) => cols.map((c) => { const fold = lift + (1.9 * Math.sin(c * 5.1 + i * 2.3) + 0.9 * Math.sin(c * 9 + i)) * k; return hang(mid + c * w, 19 + fold + 6 * k, mixn(zt, L, k), k); }));
-      rows.push(cols.map((c, j) => { const p = hang(mid + c * w * 0.94, 24.5 + lift, L, 1); return [p[0], p[1], Math.max(1.0, p[2] - 1.5 - 8 * hash(i * 7 + j, 2, 95))] as V3; }));
+      const mid = (i / N) * TAU, w = (TAU / N) * 0.62, lift = i % 2 ? 1.6 : 0, up = x.up ?? 0, L = mixn(hem + 4 * hash(i, 1, 95) - 2, zt - 3 + 5 * hash(i, 5, 95), 0.8 * up);
+      const cols = [-1, -0.68, -0.36, 0, 0.3, 0.64, 1], rows = [0, 0.33, 0.66, 1].map((k) => cols.map((c) => { const fold = lift + (1.9 * Math.sin(c * 5.1 + i * 2.3) + 0.9 * Math.sin(c * 9 + i)) * k; return hang(mid + c * w, 19 + fold + (6 + 15 * up) * k, mixn(zt, L, k), k); }));
+      rows.push(cols.map((c, j) => { const p = hang(mid + c * w * 0.94, 24.5 + lift + 17 * up, L, 1); return [p[0], p[1], Math.max(1.0, p[2] - 1.5 - 8 * hash(i * 7 + j, 2, 95))] as V3; }));
       const glow = b.stuff({ ramp: LEATHER, gain: 1.5, lift: -0.1, edge: true, paint: (u, v, tn) => {
         const g = smooth2(u * 7, v * 5 + i * 3, 96), e = u + (g - 0.5) * 0.26;
         if (e > 0.985 && hash(Math.floor(v * 12), i, 97) > 0.45) return [M.fire, 2 + Math.round(1.6 * hash(Math.floor(v * 12), Math.floor(t * 5), 98))];
@@ -451,6 +453,18 @@ export function solidOf(fr: SaFrame): { b: Solid7; mouth: Frame3; lamp: ReturnTy
       const P2 = (v: number): V3 => { const p = at3(at3(w.lip, w.across, y * SPADE.half), out, 22 * v * h1 + 2, s2, y * 9 * v); return [p[0], p[1], 0.7 + (14 + 20 * h2) * x.scrape * v * (1 - v) * 1.7]; };
       spark(b, `sc${i}`, M.fire, P2(Math.max(0, u - 0.14)), P2(u), 1.6, u < 0.35 ? 6 : u < 0.7 ? 4 : 2.6);
     }
+  }
+  if (x.bow && x.spade) {
+    // (a bow wave: up off the edge, out to both sides and back past him)
+    const w = x.spade, out = norm([w.blade[0], w.blade[1], 0], [1, 0, 0]), side: V3 = [-out[1], out[0], 0], foot: V3 = [w.lip[0], w.lip[1], 1];
+    for (let i = 0; i < Math.round(46 * x.bow); i++) {
+      const h1 = hash(i, 1, 121), h2 = hash(i, 2, 121), h3 = hash(i, 3, 121), S = i % 2 ? 1 : -1, Lf = 8 / 30 / (1 + (i % 2)), u = (t / Lf + h1) % 1, P2 = (v: number): V3 => { const p = at3(at3(foot, side, S * (SPADE.half * 0.7 + (14 + 34 * h2) * v)), out, 4 - (26 + 60 * h3) * v); return [p[0], p[1], 1 + (26 + 46 * h3) * v * (1 - v) * 1.9]; };
+      spark(b, `bow${i}`, M.fire, P2(Math.max(0, u - 0.16)), P2(u), u < 0.45 ? 2.8 : 1.9, u < 0.3 ? 6 : u < 0.6 ? 4.4 : 2.8);
+    }
+  }
+  if (x.soles) for (let i = 0; i < Math.round(40 * x.soles); i++) {
+    const L = i % 2 === 0, toe = L ? fr.s.toeL : fr.s.toeR, h1 = hash(i, 1, 123), h2 = hash(i, 2, 123), h3 = hash(i, 3, 123), u = (t / 0.2 + h1) % 1, P2 = (v: number): V3 => [toe[0] + 6 + (30 + 40 * h3) * v, toe[1] + (h2 - 0.5) * (10 + 40 * v), 1 + (22 + 30 * h2) * v * (1 - v) * 1.8];
+    spark(b, `sole${i}`, M.fire, P2(Math.max(0, u - 0.18)), P2(u), 2.2, u < 0.35 ? 6 : u < 0.65 ? 4.4 : 2.8);
   }
   // (sheets of torn air behind the blade, in his fire's own colours: broad, ragged, gone in frames)
   if (x.smear.length > 1) {
@@ -550,5 +564,11 @@ export function paintSa(fr: SaFrame, view: PaintView, turned?: (st: Stage) => St
   if (fallen) fallen.over(dr.px, at);
   else smokeOn(dr.px, top[0], top[1], fr.t, fr.x.smoke, 1);
   return { px: dr.px, ax: C.ax, ay: C.ay, at };
+}
+/** His shovel by itself, where he left it standing. */
+export function paintSpade(w: Spade, x: StokeSay, view: PaintView): { px: Px; ax: number; ay: number } {
+  const C = SA_CANVAS, b = new Solid7(); spadeSolid(b, mats(b, x), w, 0.4, 0, 0, 0);
+  const dr = paint7(b, stage(view, C.ax, C.ay, C), [], C.w, C.h, null); edge(dr.px, ENEMY_RIM);
+  return { px: dr.px, ax: C.ax, ay: C.ay };
 }
 void B; void turn; void norm;

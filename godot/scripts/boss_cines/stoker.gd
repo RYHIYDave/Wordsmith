@@ -192,7 +192,10 @@ class Scene:
 				bits().throw(M + Vector2(-14 * f, 8), 30.0, Vector2(randf_range(-330, -30) * f, randf_range(10, 150)), randf_range(20, 330), [Color("#ffe2b8"), Color("#f8a878"), Color("#de6448")][i % 3], 2.0, randf_range(0.3, 1.0), 420.0)
 		# (painted anew he roars once, as he comes round with his own doors open)
 		if due("roar", 1.95 if STAnew.STOKER_ANEW else 1.72):
-			sound("stoker_roar", 2.0)
+			if STAnew.STOKER_ANEW:
+				m.mgr.sfx.play_path("res://assets/sound/stoker_roar_1.mp3", 2.0)
+			else:
+				sound("stoker_roar", 2.0)
 		for i in 2:
 			if due("step%d" % i, 1.88 + 0.3 * i):
 				sound("step_stone", 5.0, 0.55)

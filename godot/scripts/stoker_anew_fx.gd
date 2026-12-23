@@ -1,10 +1,15 @@
-## WHAT THE STOKER PAINTED ANEW SENDS OUT (STOKER_ANEW: stoker_anew.gd), laid over the same marks as today's (perils.gd THE STOKER'S: what strikes, when and
-## where is theirs and does not change): his warnings are the FLOOR GOING HOT from under, cracks of it running through the stones where his fire will come;
-## then torn fire, and soot. And his own fire's light on the floor before him. Pictures: tools/stoker_anew_fx_bake.ts, one sheet.
+## WHAT THE STOKER PAINTED ANEW SENDS OUT (STOKER_ANEW: stoker_anew.gd; his rules: stoker_anew_rules.gd): perils.gd marks of kind "sa", `a` which. His
+## warnings are the FLOOR GOING HOT from under, cracks of it running through the stones just before his blade, his run, his fire come there; then torn fire, and
+## soot. And his fire's light on the floor before him. Pictures: tools/stoker_anew_fx_bake.ts, one sheet. The layers they are drawn on: stoker_anew_hall.gd.
+##   sweep  what the shovel's blade will pass       coal  one coal: in the air, and burning where it fell       lane  his run's two rails of light
+##   jet    THE BLOWOUT's way                       shovel  his shovel standing in the floor                    ring  the cough's black smoke
+##   smoke  his chimney's
+##   sparks, dust, bricks  what they are            blast (st_blast, stoker.gd)  his death's
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
 const ST := preload("res://scripts/stoker.gd")
+const Anew := preload("res://scripts/anew.gd")
 const SHEET := "res://assets/monsters/stoker_anew_fx.png"
 
 static var _tex: Texture2D = null
@@ -32,30 +37,12 @@ static func _pic(c: CanvasItem, set: String, i: int, p: Vector2, tint := Color.W
 	c.draw_texture_rect_region(_tex, r, Rect2(q[0], q[1], q[2], q[3]), tint)
 
 
-## Whether the floor runs unbroken from `a` to `w`: what lies beyond a wall is not laid on the wall's face. Kept with the mark, by its number `own`.
-static func _open(c, p: Dictionary, own: int, a: Vector2, w: Vector2) -> bool:
-	var kept: Dictionary = p.get_or_add("open", {})
-	if not kept.has(own):
-		var n := ceili(a.distance_to(w) / 0.3)
-		kept[own] = true
-		for i in n + 1:
-			if not c._fm_floor(a.lerp(w, float(i) / maxi(1, n))):
-				kept[own] = false
-				break
-	return kept[own]
-
-
 ## The floor going hot at `w`: `u` 0 to 1 how near the fire is, `t` its clock (it beats, faster and faster); `own` which it is.
-static func _heat(c, w: Vector2, u: float, t: float, own: int) -> void:
-	if u <= 0.0 or not c._fm_floor(w):
+static func _heat(c, w: Vector2, u: float, t: float, own: int, a := 1.0) -> void:
+	if u <= 0.0 or a <= 0.0:
 		return
-	# (by a wall, no further than the floor goes)
-	for q in [Vector2(0.5, 0), Vector2(-0.5, 0), Vector2(0, 0.5), Vector2(0, -0.5)]:
-		if not c._fm_floor(w + q):
-			u *= 0.42
-			break
 	var beat := 0.86 + 0.14 * sin(t * (8.0 + 22.0 * u))
-	_pic(c, "heat", (own % 3) * 6 + clampi(int(u * 6.0), 0, 5), Iso.to_screen(w.x, w.y), Color(beat, beat, beat, minf(1.0, 0.55 + u)), own % 2 == 1)
+	_pic(c, "heat", (own % 3) * 6 + clampi(int(u * 6.0), 0, 5), Iso.to_screen(w.x, w.y), Color(beat, beat, beat, minf(1.0, 0.55 + u) * a), own % 2 == 1)
 
 
 ## THE FIRES. Patches of them, each [where, how live (0 to 1), its age, its own number, how thick the fire lies there (0 at its torn edge, 1 where it lies
@@ -93,146 +80,15 @@ static func _across(d: Vector2) -> float:
 
 
 static func _scorch(c, w: Vector2, left: float, own: int, k := 1.0) -> void:
-	if left > 0.03 and c._fm_floor(w):
+	if left > 0.03 and (not c.has_method("_fm_floor") or c._fm_floor(w)):
 		_pic(c, "scorch", own % 3, Iso.to_screen(w.x, w.y), Color(1, 1, 1, left * k), own % 2 == 1)
 
 
-## (perils.gd _draw_st, on the floor under the figures)
+## (perils.gd _draw_st, on the floor under the figures: his death's blast, stoker.gd's own)
 static func draw(c, p: Dictionary) -> void:
 	_ready_up()
-	var t: float = p["t"]
-	var k: int = p["frame"]
-	var o := Vector2(p["x"], p["y"])
-	match p["kind"]:
-		"st_coals":
-			_coals(c, p, t, k, o, p["aim"])
-		"st_rake":
-			_rake(c, p, t, k, o)
-		"st_ring":
-			_ring(c, p, t, k, o)
-		"st_blast":
-			_blast(c, t, o)
-
-
-static func _coals(c, p: Dictionary, t: float, k: int, o: Vector2, aim: Vector2) -> void:
-	var burns: float = ST.COAL_FIRE["burns"]
-	var dies: float = ST.COAL_FIRE["dies"]
-	var fires: Array = []
-	for i in int(ST.COALS["n"]):
-		var w := ST.coal_spot(k, o, aim, i)
-		var lands := ST.COALS_HIT + ST.coal_lands(i)
-		# (where he aims is settled at the mark: asked from then on)
-		if t < ST.COALS_MARK + 0.05 or not _open(c, p, i, ST.spot_of(k, o, aim.x, aim.y), w):
-			continue
-		if t >= ST.COALS_MARK and t < lands:
-			_heat(c, w, 0.08 + 0.92 * (t - ST.COALS_MARK) / (lands - ST.COALS_MARK), t, i)
-		var age := t - lands
-		if age < 0.0 or age >= burns + 1.2:
-			continue
-		_scorch(c, w, 1.0 - ST.smooth(burns, burns + 1.2, age), i)
-		var live := 1.0 if age < 0.25 else (0.72 if age < burns - dies else 0.72 * (1.0 - ST.smooth(burns - dies, burns, age)))
-		# (thick where it broke; small and torn round that, flung on the way it came)
-		var on := (w - o).normalized()
-		var n := 3 + int(_own(i, 31) * 2.0)
-		for j in n:
-			var off := Vector2.ZERO if j == 0 else (on.rotated((_own(i, j + 32) - 0.5) * 3.4) * (0.26 + 0.3 * _own(i, j + 36)))
-			fires.append([w + off, live * (1.0 if j == 0 else 0.75) * clampf((age + 0.02) / (0.02 + 0.12 * j), 0.0, 1.0), age + 1.7 * _own(i, j + 40), i * 7 + j, [0.95, 0.6, 0.8, 0.5, 1.0, 0.45, 0.7][i] if j == 0 else 0.12 + 0.2 * _own(i, j + 44), _across(on)])
-		# (what it throws up as it breaks)
-		if age < 0.34:
-			for j in 9:
-				var a2 := j * 0.698 + _own(i, j)
-				var far := (0.5 + 1.1 * _own(j, i)) * age * 4.0
-				var q := Iso.to_screen(w.x + cos(a2) * far, w.y + sin(a2) * far) - Vector2(0, (150.0 + 90.0 * _own(i, j + 9)) * age * (1.0 - age / 0.34) + 1.0)
-				var side := 5.0 if j % 3 == 0 else 3.0
-				c.draw_rect(Rect2(q.round(), Vector2(side, side - 1.0)), Color("#ffe07c") if age < 0.14 else (Color("#fb7a1c") if age < 0.24 else Color("#8c1a1a")))
-	_fires(c, fires)
-
-
-static func _rake(c, p: Dictionary, t: float, k: int, o: Vector2) -> void:
-	var burns: float = ST.RAKE_FIRE["burns"]
-	var dies: float = ST.RAKE_FIRE["dies"]
-	var a0: float = ST.RAKE_ARC[0]
-	var a1: float = ST.RAKE_ARC[1]
-	var since := t - ST.RAKE_HIT
-	var fires: Array = []
-	var nth := 0
-	# (three rows of it, from the band's inner edge to its outer; the floor hot in every other place of them, so that each is seen)
-	for row in 3:
-		var r: float = lerpf(ST.RAKE_FIRE["r0"] + 0.45, ST.RAKE_FIRE["r1"] - 0.45, row / 2.0)
-		var n := ceili(deg_to_rad(a1 - a0) * r / 1.0)
-		for j in n:
-			var way := lerpf(a0, a1, (j + 0.5) / n)
-			var w: Vector2 = c._st_way(k, o, r + 0.16 * (_own(nth, 1) - 0.5), way + 3.0 * (_own(nth, 2) - 0.5))
-			var passes: float = ST.rake_passes(way)
-			nth += 1
-			if not _open(c, p, nth, o, w):
-				continue
-			if since < passes:
-				if t >= ST.RAKE_MARK and (row + j) % 2 == 0:
-					_heat(c, w, clampf((t - ST.RAKE_MARK) / (ST.RAKE_HIT - ST.RAKE_MARK), 0.0, 1.0), t, nth)
-				continue
-			var age := since - passes
-			if age > burns + 1.2:
-				continue
-			_scorch(c, w, 1.0 - ST.smooth(burns, burns + 1.2, age), nth, 0.8)
-			# (a sheet of it stands up behind the blade, and is down again to a low burning in a third of a second)
-			var live := 1.0 if age < 0.2 else lerpf(1.0, 0.55, clampf((age - 0.2) / 0.2, 0.0, 1.0))
-			if age > burns - dies:
-				live = 0.55 * (1.0 - ST.smooth(burns - dies, burns, age))
-			# (it lies thickest along the middle of the band; leant the way the blade went; at its two edges rags)
-			var drag: Vector2 = c._st_dir(k, way + 90.0)
-			var thick: float = [0.12, 1.0, 0.35][row] * (0.5 + 0.7 * _own(nth, 51))
-			# (and here and there it has not caught)
-			if row != 1 and _own(nth, 58) < 0.25:
-				continue
-			fires.append([w, live, age + 2.0 * _own(nth, 52), nth * 3, thick, _across(drag)])
-			if _own(nth, 53) < 0.62:
-				var a := TAU * _own(nth, 54)
-				fires.append([w + Vector2(cos(a), sin(a)) * (0.28 + 0.2 * _own(nth, 55)), live * 0.8, age + 2.0 * _own(nth, 56), nth * 3 + 1, 0.25 * _own(nth, 57), _across(drag)])
-	_fires(c, fires)
-
-
-static func _ring(c, p: Dictionary, t: float, k: int, o: Vector2) -> void:
-	var r0: float = ST.RING["r0"]
-	var r1: float = ST.RING["r1"]
-	var deep: float = ST.RING["deep"]
-	var since := t - ST.BURST_HIT
-	var u := clampf((t - ST.BURST_MARK) / (ST.BURST_HIT - ST.BURST_MARK), 0.0, 1.0)
-	var front: float = r0 + ST.RING["pace"] * maxf(0.0, since)
-	# (the floor hot in the three great wedges his fire will take, spreading out from him; its three gaps left cold: the way through)
-	var nth := 0
-	var r := r0 + 0.2
-	while r < r1 + 0.2:
-		var n := roundi(TAU * r / 1.7)
-		for j in n:
-			nth += 1
-			var way := (j + 0.5 * (nth % 2)) * 360.0 / n
-			if ST.in_gap(way) or ST.in_gap(way + 24.0 / r) or ST.in_gap(way - 24.0 / r):
-				continue
-			var w: Vector2 = c._st_way(k, o, r, way)
-			if t < ST.BURST_MARK or not _open(c, p, nth, o, w):
-				continue
-			if since < 0.0 or front < r:
-				_heat(c, w, clampf(u * 1.7 - 0.7 * (r - r0) / (r1 - r0), 0.0, 1.0), t, nth)
-			else:
-				_scorch(c, w, (1.0 - ST.smooth(ST.RING["scorch"], ST.RING["scorch"] + 0.8, since - (r - r0) / ST.RING["pace"])), nth, 0.8)
-		r += 1.2
-	if since < 0.0 or front > r1 + deep:
-		return
-	# (a wall of it, two deep, torn, rolling)
-	var fires: Array = []
-	for deepness in 3:
-		var at := front - deep * 0.42 * deepness
-		if at < 0.6:
-			continue
-		var n2 := roundi(TAU * at / (0.62 + 0.16 * deepness))
-		for j in n2:
-			var way2 := j * 360.0 / n2 + 5.0 * _own(j, deepness)
-			var w2: Vector2 = c._st_way(k, o, at + 0.22 * (_own(j, deepness + 5) - 0.5), way2)
-			# (its way out to there open: asked by the way, two degrees, and by half a tile)
-			if not ST.in_gap(way2) and _open(c, p, 1000 + int(way2 / 2.0) * 20 + int(at * 2.0), o, w2):
-				fires.append([w2, [1.0, 0.8, 0.5][deepness] * (1.0 - 0.4 * ST.smooth(r1 - 1.2, r1 + deep, front)), since + 2.0 * _own(j, 61), j * 3 + deepness, ([0.75, 0.4, 0.1][deepness] as float) * (0.4 + 0.9 * _own(j, 62)), _across(w2 - o)])
-	_fires(c, fires)
+	if p["kind"] == "st_blast":
+		_blast(c, p["t"], Vector2(p["x"], p["y"]))
 
 
 static func _blast(c, t: float, o: Vector2) -> void:
@@ -256,39 +112,429 @@ static func _blast(c, t: float, o: Vector2) -> void:
 	_fires(c, fires)
 
 
-## (perils.gd _st_stands) His coals in the air, among the figures: each with a rag of its own fire behind it.
-static func air(c, p: Dictionary) -> void:
-	if c.stands == null:
+
+# --- HIS MARKS ("sa") -------------------------------------------------------------------------------------------------------------------------------
+
+static func hall(m):
+	return load("res://scripts/stoker_anew_hall.gd").of(m.mgr.perils) if m.mgr != null and m.mgr.perils != null and is_instance_valid(m.mgr.perils) else null
+
+
+## A mark of his laid at `at`: {kind, a, x, y, t, dur, src, by} and what `more` says. Handed back, for his rules to keep.
+static func lay(m, a: String, at: Vector2, more: Dictionary) -> Dictionary:
+	var c = m.mgr.perils
+	var p := {"kind": "sa", "a": a, "x": at.x, "y": at.y, "t": 0.0, "dur": 1.0, "src": m, "by": c._by(m)}
+	p.merge(more, true)
+	c.list.append(p)
+	if DisplayServer.get_name() != "headless":
+		hall(m).m = m
+	return p
+
+
+static func hurt(m, hero, dmg: float) -> void:
+	var c = m.mgr.perils
+	hero.kick(2.0)
+	c._hurt({"kind": "sa", "x": m.world.x, "y": m.world.y, "src": m, "by": c._by(m)}, dmg)
+
+
+static func sparks(m, at: Vector2, n: int, z: float) -> void:
+	lay(m, "sparks", at, {"n": n, "z": z, "own": randi() % 997, "dur": 0.6})
+
+
+static func dust(m, at: Vector2, n: int, big: float) -> void:
+	lay(m, "dust", at, {"n": n, "big": big, "own": randi() % 997, "dur": 0.9})
+
+
+## At each foot he throws down, running: sparks to both sides, soot off the floor.
+static func wake(m, at: Vector2, f: Vector2) -> void:
+	lay(m, "sparks", at + f * 1.6, {"n": 12, "z": 0.05, "own": randi() % 997, "dur": 0.6, "f": f})
+	lay(m, "dust", at - f * 0.4, {"n": 2, "big": 0.3, "own": randi() % 997, "dur": 0.7})
+
+
+## He goes into the wall at `at`: dust, bricks, sparks.
+static func wall(m, at: Vector2, f: Vector2) -> void:
+	lay(m, "bricks", at, {"f": f, "own": randi() % 997, "dur": 1.6})
+	lay(m, "dust", at, {"n": 9, "big": 1.0, "own": randi() % 997, "dur": 1.2})
+	lay(m, "sparks", at, {"n": 22, "z": 0.8, "own": randi() % 997, "dur": 0.6})
+
+
+## HIS CHIMNEY'S SMOKE in a move: each puff hangs where he left it and rises: a flat streamer behind him as he runs, a ring over him as he goes round.
+## Overfull (his doors slammed for the run; swelling), steam shrieks out of it, white.
+const PUFFS := {"every": 1.0 / 45.0, "lives": 0.8, "runs": 0.5, "most": 44}
+static func smokes(m, dt: float) -> void:
+	var at: Array = m.h2.flue(m)
+	if at.is_empty():
 		return
-	_ready_up()
-	var since: float = float(p["t"]) - ST.COALS_HIT
-	var n := int(ST.COALS["n"])
-	var pool: Array = p.get("fx_pool", [])
-	p["fx_pool"] = pool
-	if since < 0.0 or since > ST.coal_lands(n - 1):
-		for s in pool:
-			s.visible = false
+	var p = m.get_meta("smoke") if m.has_meta("smoke") else null
+	if p == null or p.get("over", false) or p["src"] != m or not m.mgr.perils.list.has(p):
+		p = lay(m, "smoke", m.world, {"puffs": [], "dur": 1e9, "due": 0.0, "was": at, "nth": 0})
+		m.set_meta("smoke", p)
+	var list := str(m.h2.act["list"])
+	var every: float = PUFFS["every"]
+	p["due"] = float(p["due"]) + dt
+	var n := int(float(p["due"]) / every)
+	p["due"] = float(p["due"]) - n * every
+	for i in mini(n, 6):
+		var u := (i + 1.0) / n
+		var w: Vector2 = (p["was"][0] as Vector2).lerp(at[0], u)
+		p["nth"] = int(p["nth"]) + 1
+		var white: bool = (list == "start" and float(m.h2.act["lt"]) > 0.08) or (list == "swell" and float(m.h2.act["lt"]) > 0.5) or (list == "wheel" and i % 2 == 0)
+		p["puffs"].append([w, lerpf(p["was"][1], at[1], u), float(p["t"]) - (1.0 - u) * dt, p["nth"], white, PUFFS["runs"] if list == "run" else PUFFS["lives"]])
+	p["was"] = at
+	while p["puffs"].size() > int(PUFFS["most"]):
+		p["puffs"].pop_front()
+
+
+static func _smoke(n: CanvasItem, p: Dictionary) -> void:
+	for q in p["puffs"]:
+		var age: float = float(p["t"]) - float(q[2])
+		var u := age / float(q[5])
+		if u < 0.0 or u >= 1.0:
+			continue
+		var own: int = q[3]
+		var white: bool = q[4]
+		var up: float = float(q[1]) * 0.82 + (210.0 if white else 34.0) * pow(age, 0.8)
+		var at := Iso.to_screen(q[0].x, q[0].y) - Vector2((_own(own, 3) - 0.5) * 22.0 * u, up)
+		var tint := Color(0.96, 0.94, 0.95, 0.8 * (1.0 - u)) if white else Color(0.62, 0.55, 0.64, 0.9 * (1.0 - u * u))
+		if u < 0.05 and not white:
+			tint = Color(0.86, 0.46, 0.32, 0.9)
+		_pic(n, "puff", (own % 3) * 6 + clampi(int(u * (4.0 if white else 3.4)), 0, 5), at, tint, own % 2 == 1)
+
+
+## A step of one (its clock has run on already): false, it is gone.
+static func step(c, p: Dictionary, dt: float) -> bool:
+	var m = p["src"]
+	var there: bool = is_instance_valid(m) and not m.dead
+	if p.get("gone", false) or (not there and p["a"] in ["sweep", "lane", "jet"]):
+		p["fades"] = float(p.get("fades", 0.0)) + dt
+		return float(p["fades"]) < (0.0 if p["a"] == "shovel" else 0.3)
+	if not is_instance_valid(m):
+		return false
+	var t: float = p["t"]
+	match p["a"]:
+		"smoke":
+			p["over"] = p["puffs"].is_empty() or t - float(p["puffs"][-1][2]) > 0.9
+			return not p["over"]
+		"sweep":
+			# (its clock is his: held up, so is it)
+			var act = m.h2.act
+			if act == null or not is_same(act["peril"], p):
+				p["gone"] = true
+			elif act["list"] == "attack":
+				p["t"] = act["lt"]
+			return float(p["t"]) < float(p["dur"])
+		"coal":
+			_coal(c, p, t)
+			if t > float(p["flight"]) and c.look != null:
+				c.look.spot(Iso.to_screen(p["x"], p["y"]) / 2.0, 26.0, 0.85 * live(p))
+			return t < float(p["flight"]) + float(p["burns"]) + float(p.get("flare", 0.0)) + 0.9
+		"jet":
+			if p.get("on", false) and c.look != null:
+				var f: Vector2 = m.h2.facing(m)
+				for k in [1.2, 2.6, 4.0, 5.2]:
+					c.look.spot(Iso.to_screen(m.world.x + f.x * k, m.world.y + f.y * k) / 2.0 - Vector2(0, 14), 44.0, 0.95)
+	return t < float(p["dur"])
+
+
+## How live a coal's fire is now, 0 to 1.
+static func live(p: Dictionary) -> float:
+	var age: float = float(p["t"]) - float(p["flight"])
+	var long: float = float(p["burns"]) + float(p.get("flare", 0.0))
+	if age < 0.0:
+		return 0.0
+	return (1.0 if age < 0.2 or p.has("flare") else 0.78) * (1.0 - ST.smooth(long - 0.45, long, age))
+
+
+static func _coal(c, p: Dictionary, t: float) -> void:
+	var hero = c.hero
+	if t < float(p["flight"]) or not hero.alive or Anew.fallen(p["src"]):
 		return
-	while pool.size() < n * 3:
-		var made: Sprite2D = c._film_sprite()
-		made.texture = _tex
-		pool.append(made)
+	var H: Dictionary = load("res://scripts/stoker_anew_rules.gd").HARD
+	var near: bool = hero.world.distance_to(Vector2(p["x"], p["y"])) <= 0.5 + ST.HERO_R * 0.4 and c._st_free()
+	if not p.has("next"):
+		p["next"] = float(p["flight"]) + float(H["every"])
+		# (those that come down together strike him once between them)
+		if near and Time.get_ticks_msec() - int(c.get_meta("sa_hit", -9999)) > 400:
+			c.set_meta("sa_hit", Time.get_ticks_msec())
+			c._hurt(p, float(p["dmg"]) * float(H["coal"]), Vector2(p["x"], p["y"]), "fire")
+		return
+	if t >= float(p["next"]) and live(p) > 0.4:
+		p["next"] = t + float(H["every"]) if near else t
+		if near and Time.get_ticks_msec() - int(c.get_meta("sa_burn", -9999)) > 400:
+			c.set_meta("sa_burn", Time.get_ticks_msec())
+			c._hurt(p, float(p["dmg"]) * float(H["burn"]), Vector2(p["x"], p["y"]), "fire", true)
+
+
+## On the stones, under everyone (the floor's own layer, cut off where the floor ends).
+static func on_floor(n: CanvasItem, _c, p: Dictionary) -> void:
+	var t: float = p["t"]
 	var o := Vector2(p["x"], p["y"])
-	for i in n:
+	var gone: float = 1.0 - float(p.get("fades", 0.0)) / 0.3
+	var R = load("res://scripts/stoker_anew_rules.gd")
+	match p["a"]:
+		"sweep":
+			if not p.has("marks"):
+				p["marks"] = _sweep_marks(R, o, p["f"], t)
+			for q in p["marks"]:
+				var till: float = float(q[1]) - t
+				if till < float(R.AHEAD) and till > -0.22:
+					var u := 1.0 - till / float(R.AHEAD) if till > 0.0 else 1.0
+					_heat(n, q[0], u, t, q[2], gone * (1.0 if till > 0.0 else 1.0 + till / 0.22))
+		"lane":
+			_lane(n, p, t, o, gone)
+		"jet":
+			_jet_way(n, p, t, o, gone)
+		"coal":
+			var age := t - float(p["flight"])
+			if age < 0.0:
+				_heat(n, o, 0.35 + 0.65 * t / float(p["flight"]), t, p["own"], 1.0)
+			else:
+				var long: float = float(p["burns"]) + float(p.get("flare", 0.0))
+				_scorch(n, o, 1.0 - ST.smooth(long, long + 0.9, age), p["own"])
+		"shovel":
+			# (split stones where it stands)
+			_pic(n, "scorch", 1, Iso.to_screen(o.x, o.y), Color(1, 1, 1, 0.7))
+
+
+## Where the floor goes hot for his three swings: [where, when the blade is there, its own number]: two rows of it, under the blade and just inside.
+static func _sweep_marks(R, o: Vector2, f: Vector2, from: float) -> Array:
+	var out: Array = []
+	var was: Vector2 = R.root_of("attack", from)
+	for s in R.SWINGS:
+		var t: float = s[1]
+		var last := INF
+		while t < minf(float(s[2]), 2.04):
+			var b: Array = R.blade(t)
+			if absf(float(b[0]) - last) > 24.0:
+				last = b[0]
+				var at: Vector2 = R.spot(o, f, R.root_of("attack", t) - was)
+				var w: Vector2 = R.way(f, b[0])
+				out.append([at + w * float(b[2]) * 0.86, t, out.size()])
+				if out.size() % 2 == 0:
+					out.append([at + w * float(b[2]) * 0.46, t, out.size() + 7])
+			t += 1.0 / 120.0
+	return out
+
+
+## HIS RAILS: through the two cracks of his doors light falls before him in two long bars; between them the floor goes hot, from him to the wall.
+static func _lane(n: CanvasItem, p: Dictionary, t: float, o: Vector2, gone: float) -> void:
+	var f: Vector2 = p["f"]
+	var side := Vector2(f.y, -f.x)
+	var far: float = p["far"]
+	var u := clampf(t / float(p["wind"]), 0.0, 1.0)
+	var act = p["src"].h2.act if is_instance_valid(p["src"]) and p["src"].h2 != null else null
+	var done: float = float(act.get("gone", 0.0)) if act != null and act.get("list") == "run" and is_same(act["peril"], p) else float(p.get("done", 0.0))
+	p["done"] = done
+	var grown := far * clampf(u * 2.4, 0.0, 1.0)
+	var i := 0
+	var r := 0.9
+	while r < grown:
+		if r > done + 0.4:
+			_heat(n, o + f * r + side * (0.34 if i % 2 == 0 else -0.34), clampf(0.25 + u * 0.95 - 0.25 * r / far, 0.05, 1.0), t, i, gone)
+		r += 0.62
+		i += 1
+	# (the bars, in short lengths, brightest by him; they shake as his doors do)
+	var a := done + 0.5
+	while a < grown:
+		var b := minf(a + 0.5, grown)
+		var k := (1.0 - 0.55 * a / far) * (0.8 + 0.2 * sin(t * 41.0 + a * 3.0)) * gone * clampf(u * 5.0, 0.0, 1.0)
+		for s in [-0.4, 0.4]:
+			for q in [[0.13, Color(0.98, 0.42, 0.1, 0.5 * k)], [0.055, Color(1.0, 0.86, 0.5, 0.85 * k)]]:
+				var w0: float = q[0] * (1.0 + 0.09 * a)
+				var w1: float = q[0] * (1.0 + 0.09 * b)
+				var pts := PackedVector2Array()
+				for e in [[a, s * (1.0 + 0.03 * a) - w0], [b, s * (1.0 + 0.03 * b) - w1], [b, s * (1.0 + 0.03 * b) + w1], [a, s * (1.0 + 0.03 * a) + w0]]:
+					var w: Vector2 = o + f * float(e[0]) + side * float(e[1])
+					pts.append(Iso.to_screen(w.x, w.y))
+				n.draw_colored_polygon(pts, q[1])
+		a = b
+
+
+## THE BLOWOUT's way: hot where it will come first, all the while he swells; then before its edge as it goes round to his right.
+static func _jet_way(n: CanvasItem, p: Dictionary, t: float, o: Vector2, gone: float) -> void:
+	var on: bool = p.get("on", false)
+	var now: float = p.get("now", 0.0)
+	var f: Vector2 = p["f"]
+	var at: Vector2 = p.get("o", o)
+	var nth := 0
+	for k in 16:
+		var deg := k * 22.5
+		for row in 4:
+			nth += 1
+			if (k + row) % 2 == 1 and row != 3:
+				continue
+			var r: float = [1.35, 2.5, 3.6, 4.6][row]
+			var w := at + f.rotated(deg_to_rad(deg)) * r
+			var ahead := deg - now
+			if not on:
+				# (its first way, and the way it will go: a little of what comes next)
+				if k > 1:
+					continue
+				var u := clampf((t - 0.25 - 0.07 * row - 0.25 * k) / 0.9, 0.0, 1.0)
+				_heat(n, w, u, t, nth, gone)
+			elif ahead > 0.0 and ahead < 72.0:
+				_heat(n, w, clampf(1.1 - ahead / 72.0, 0.0, 1.0), t, nth, gone)
+			elif ahead <= 0.0 and r < float(p.get("reach", 5.0)):
+				_scorch(n, w, clampf(1.0 + ahead / 220.0, 0.0, 1.0) * gone, nth, 0.6)
+	if not on:
+		for row in 3:
+			_heat(n, at + f * ([1.9, 3.1, 4.3][row] as float), clampf((t - 0.3 - 0.08 * row) / 0.9, 0.0, 1.0), t, 50 + row, gone)
+
+
+## (perils.gd _draw) The fires, standing on the floor under the figures.
+static func draw_sa(c) -> void:
+	_ready_up()
+	var fires: Array = []
+	for p in c.list:
+		if p["kind"] != "sa" or p["a"] != "coal":
+			continue
+		var age: float = float(p["t"]) - float(p["flight"])
+		var k := live(p)
+		if age < 0.0 or k <= 0.05:
+			continue
+		var w := Vector2(p["x"], p["y"])
+		var on: Vector2 = (w - (p["from"] as Vector2)).normalized()
+		var own: int = p["own"]
+		var big := 1.25 if p.has("flare") else 1.0
+		fires.append([w, k * big, age + 1.7 * _own(own, 40), own, [0.95, 0.62, 0.8, 0.5, 1.0][own % 5] * big, _across(on)])
+		for j in 1 + own % 2:
+			fires.append([w + on.rotated((_own(own, j + 32) - 0.5) * 3.4) * (0.24 + 0.24 * _own(own, j + 36)), k * 0.75, age + 1.7 * _own(own, j + 41), own + j + 1, 0.12 + 0.2 * _own(own, j + 44), _across(on)])
+		if age < 0.3:
+			for j in 7:
+				var a2 := j * 0.9 + _own(own, j)
+				var far := (0.4 + 0.9 * _own(j, own)) * age * 4.0
+				var q := Iso.to_screen(w.x + cos(a2) * far, w.y + sin(a2) * far) - Vector2(0, (130.0 + 90.0 * _own(own, j + 9)) * age * (1.0 - age / 0.3) + 1.0)
+				c.draw_rect(Rect2(q.round(), Vector2(3, 2)), Color("#ffe07c") if age < 0.14 else Color("#fb7a1c"))
+	if not fires.is_empty():
+		_fires(c, fires)
+
+
+## Among the figures: a coal in the air with a rag of its own fire behind it; his shovel standing where he drove it.
+static func stand(hall_, _c, p: Dictionary) -> void:
+	if p["a"] == "coal":
+		var t: float = p["t"]
+		var fl: float = p["flight"]
 		for j in 3:
-			var s: Sprite2D = pool[i * 3 + j]
-			var then := since - j * 0.04
-			s.visible = since <= ST.coal_lands(i) and then >= 0.0
+			var then := t - j * 0.035
+			var s: Sprite2D = hall_.prop(p, j)
+			s.visible = t <= fl and then >= 0.0
 			if not s.visible:
 				continue
-			var q: Vector3 = ST.coal_at(i, then, p["aim"])
-			var w := ST.spot_of(p["frame"], o, q.x, q.y)
-			var P: Array = _at["lump"][(int(since * 20.0) + i * 3) % 8] if j == 0 else _at["rag"][(j - 1) * 4 + (int(since * 24.0) + i) % 4]
-			var scr := Iso.to_screen(w.x, w.y)
-			s.region_rect = Rect2(P[0], P[1], P[2], P[3])
-			s.position = Vector2(scr.x, (w.x + w.y) * 16.0 - j * 0.1)
-			s.offset = Vector2(-float(P[4]), -float(P[5]) + scr.y - (w.x + w.y) * 16.0 - q.z * ST.TILE3 * 0.82)
-			s.modulate.a = 1.0
+			var u := clampf(then / fl, 0.0, 1.0)
+			var w: Vector2 = (p["from"] as Vector2).lerp(Vector2(p["x"], p["y"]), u)
+			var z: float = float(p["high"]) * (1.0 - u) + 1.5 * u * (1.0 - u) * float(p["high"])
+			var P: Array = _at["lump"][(int(t * 22.0) + int(p["own"])) % 8] if j == 0 else _at["rag"][(j - 1) * 4 + (int(t * 24.0) + int(p["own"])) % 4]
+			_put(s, P, w, z * ST.TILE3 * 0.82)
+	elif p["a"] == "shovel":
+		var s2: Sprite2D = hall_.prop(p, 0)
+		var m = p["src"]
+		s2.visible = not p.get("gone", false)
+		var f: Vector2 = p["f"]
+		var root: Vector2 = p["root"]
+		# (baked from his floor point; it stands before or behind him by where its blade is)
+		var P2: Array = _at["shovel"][m.art.side_of(f.x, f.y)[0]]
+		var r := Iso.to_screen(root.x, root.y)
+		s2.region_rect = Rect2(P2[0], P2[1], P2[2], P2[3])
+		s2.position = Vector2(r.x, (float(p["x"]) + float(p["y"])) * 16.0)
+		s2.offset = Vector2(-float(P2[4]), -float(P2[5]) + r.y - s2.position.y)
+
+
+static func _put(s: Sprite2D, P: Array, w: Vector2, up: float) -> void:
+	var scr := Iso.to_screen(w.x, w.y)
+	s.region_rect = Rect2(P[0], P[1], P[2], P[3])
+	s.position = Vector2(scr.x, (w.x + w.y) * 16.0)
+	s.offset = Vector2(-float(P[4]), -float(P[5]) + scr.y - s.position.y - up)
+
+
+static func _puff(n: CanvasItem, own: int, u: float, at: Vector2, tint: Color) -> void:
+	if u >= 0.0 and u < 1.0:
+		_pic(n, "puff", (own % 3) * 6 + clampi(int(u * 6.0), 0, 5), at, tint, own % 2 == 1)
+
+
+## Over everyone: dust, bricks, the black ring he coughs.
+static func over(n: CanvasItem, _c, p: Dictionary) -> void:
+	var t: float = p["t"]
+	var o := Vector2(p["x"], p["y"])
+	var at := Iso.to_screen(o.x, o.y)
+	match p["a"]:
+		"smoke":
+			_smoke(n, p)
+		"dust":
+			var own: int = p["own"]
+			for i in int(p["n"]):
+				var a := TAU * _own(own, i)
+				var u := t / (float(p["dur"]) * (0.7 + 0.3 * _own(own, i + 9)))
+				var far: float = (0.25 + 0.9 * _own(own, i + 20)) * float(p["big"]) * (1.0 - pow(1.0 - minf(u, 1.0), 2.0))
+				var q := at + Iso.to_screen(cos(a) * far, sin(a) * far) - Vector2(0, 6.0 + (20.0 + 46.0 * _own(own, i + 30)) * float(p["big"]) * minf(u, 1.0))
+				_puff(n, own + i, u, q, Color(0.62, 0.5, 0.47, 0.9))
+		"bricks":
+			var f: Vector2 = p["f"]
+			for i in 16:
+				var h := _own(int(p["own"]), i)
+				var h2 := _own(int(p["own"]), i + 40)
+				var w := o - f * (0.3 + 2.4 * h * minf(t * 1.6, 1.0)) + f.orthogonal() * (h2 - 0.5) * (1.2 + 3.0 * minf(t * 1.6, 1.0))
+				var z := maxf(0.0, 70.0 * (0.5 + h2) + 120.0 * h * t - 420.0 * t * t)
+				var q2 := Iso.to_screen(w.x, w.y) - Vector2(0, z)
+				var big := Vector2(5 + 4 * int(h * 3.0), 4 + 2 * int(h2 * 3.0))
+				var col: Color = [Color("#6e3a38"), Color("#87504a"), Color("#4a2a32")][i % 3]
+				col.a = 1.0 - ST.smooth(1.1, 1.6, t)
+				n.draw_rect(Rect2(q2.round(), big), col)
+				n.draw_rect(Rect2(q2.round(), Vector2(big.x, 1)), Color(0.72, 0.5, 0.46, col.a))
+		"ring":
+			# (one black ring of smoke out of his mouth, rolling away before him, widening, rising)
+			var f2: Vector2 = p["f"]
+			var u2 := t / float(p["dur"])
+			var mid := at + Iso.to_screen(f2.x, f2.y) * (0.9 + 1.7 * (1.0 - pow(1.0 - u2, 2.0))) - Vector2(0, 44.0 + 30.0 * u2)
+			var ax := Iso.to_screen(-f2.y, f2.x) / 32.0
+			for i in 22:
+				var a2 := TAU * i / 22.0 + t * 0.8
+				var r := 16.0 + 44.0 * sqrt(u2)
+				_puff(n, i, 0.02 + u2 * 0.42, mid + ax * cos(a2) * r * 0.75 + Vector2(0, -sin(a2) * r), Color(0.17, 0.14, 0.2, 0.95 * (1.0 - ST.smooth(0.65, 1.0, u2))))
+
+
+## Over the dark: sparks.
+static func sparkle(n: CanvasItem, _c, p: Dictionary) -> void:
+	if p["a"] != "sparks":
+		return
+	var t: float = p["t"]
+	var own: int = p["own"]
+	for i in int(p["n"]):
+		var h := _own(own, i)
+		var h2 := _own(own, i + 50)
+		var long := 0.22 + 0.34 * _own(own, i + 90)
+		if t >= long:
+			continue
+		var d := Vector2.from_angle(TAU * h)
+		if p.has("f"):
+			# (ploughed up: to both sides and back)
+			var f: Vector2 = p["f"]
+			d = f.orthogonal() * (1.0 if i % 2 == 0 else -1.0) * (0.6 + h) - f * 0.7 * h2
+		var w := Vector2(p["x"], p["y"]) + d * (0.15 + (1.2 + 2.6 * h2) * t)
+		var z := maxf(0.0, float(p["z"]) * 32.0 + (90.0 + 130.0 * h2) * t - 420.0 * t * t)
+		var q := (Iso.to_screen(w.x, w.y) - Vector2(0, z)).round()
+		var u := t / long
+		var col := Color("#fffbe4") if u < 0.25 else (Color("#ffb236") if u < 0.55 else (Color("#fb7a1c") if u < 0.8 else Color("#8c1a1a")))
+		n.draw_rect(Rect2(q, Vector2(3, 3) if i % 3 == 0 else Vector2(2, 2)), col)
+
+
+# --- A BLOW ON HIM: one short jerk of all that iron, away from the hero, and its plates rattling. Never a stop. -------------------------------------
+
+static func jerk(m, k: float) -> void:
+	var hero = m.mgr.hero
+	var d := Iso.to_screen(m.world.x - hero.world.x, m.world.y - hero.world.y).normalized() if hero != null else Vector2.RIGHT
+	m.set_meta("jerk", [Time.get_ticks_msec(), d, k])
+
+
+static func jerked(m) -> Vector2:
+	if not m.has_meta("jerk"):
+		return Vector2.ZERO
+	var q: Array = m.get_meta("jerk")
+	var t := (Time.get_ticks_msec() - int(q[0])) / 1000.0
+	if t > 0.22:
+		return Vector2.ZERO
+	var k: float = q[2]
+	var out: float = 7.0 * k * (1.0 - t / 0.22) ** 2
+	var shake := 2.0 * k if int(t * 30.0) % 2 == 0 else -2.0 * k
+	return ((q[1] as Vector2) * out + Vector2(0, shake * (1.0 - t / 0.22))).round()
 
 
 ## HIS FIRE'S LIGHT ON THE FLOOR, with his bars' shadow in it; it turns as he turns, breathes as he breathes, and roars as he winds up. A picture on the floor
@@ -324,29 +570,26 @@ class Gleam extends Node2D:
 		var lk = m.mgr.perils.look if m.mgr != null and m.mgr.perils != null else null
 		var t: float = m._anim_t
 		var k := 0.62 + 0.1 * sin(t / 2.4 * TAU)
-		match list:
-			"attack":
-				k = 0.6 + 0.55 * ST.smooth(0.1, 0.38, t) - 0.5 * ST.smooth(ST.COALS_HIT, 3.0, t)
-			"rake":
-				k = 0.6 + 0.5 * ST.smooth(0.1, 0.42, t) - 0.45 * ST.smooth(1.5, 2.8, t)
-			"burst":
-				k = 0.6 + 0.8 * ST.smooth(0.3, 1.05, t) - 1.2 * ST.smooth(1.7, 2.3, t) + 0.35 * ST.smooth(2.6, 3.4, t)
-			"die":
-				k = 0.6 + 0.9 * ST.smooth(0.3, 1.45, t)
+		if list == "die":
+			k = 0.6 + 0.9 * ST.smooth(0.3, 1.45, t)
+		elif m.h2 != null and m.h2.has_method("door") and m.h2.act != null:
+			# (his doors shut: only what falls through the bars; open: the hall's own light, stoker_anew_hall.gd)
+			var d: Vector2 = m.h2.door(m)
+			k = (0.28 + 0.4 * d.y) * (1.0 - clampf(d.x * 1.5, 0.0, 1.0)) * (0.35 if list in ["start", "run", "wheel", "brake"] else 1.0)
 		k *= 1.0 + 0.05 * sin(Time.get_ticks_msec() * 0.021) * sin(Time.get_ticks_msec() * 0.013)
 		var col: Color = Color(k, k, k, 1.0) * float(m._sprite.modulate.a)
 		modulate = col
 		# (and in the dark round him: his fire is his lamp)
 		if lk != null and lk.has_method("spot") and m.cine == null:
 			var at: Vector2 = m.position / 2.0
-			var f: Vector2 = Iso.to_screen(m.face.x, m.face.y).normalized()
+			var way: Vector2 = m.h2.facing(m) if m.h2 != null and m.h2.has_method("facing") else m.face
+			var f: Vector2 = Iso.to_screen(way.x, way.y).normalized()
 			lk.spot(at + Vector2(0, -34), 66.0, clampf(0.8 + 0.2 * k, 0.0, 1.0))
 			lk.spot(at + f * 26.0, 44.0, clampf(0.75 * k, 0.0, 0.9))
 		queue_redraw()
 
 	func _draw() -> void:
-		var side: int = of.art.side_of(of.face.x, of.face.y)[0]
-		var open: bool = list == "burst" and of._anim_t > 0.95 and of._anim_t < 2.6
-		StokerFx._pic(self, "gleam", side + (8 if open else 0), Vector2.ZERO)
+		var way: Vector2 = of.h2.facing(of) if of.h2 != null and of.h2.has_method("facing") and not of.dead else of.face
+		StokerFx._pic(self, "gleam", of.art.side_of(way.x, way.y)[0], Vector2.ZERO)
 
 	const StokerFx := preload("res://scripts/stoker_anew_fx.gd")

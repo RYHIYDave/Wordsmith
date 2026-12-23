@@ -1107,6 +1107,9 @@ func _process(dt: float) -> void:
 			"st_coals", "st_rake", "st_ring", "st_blast":
 				# (THE STOKER'S, floor 3's furnace keeper: at the foot of this file)
 				stays = _st_stays(p)
+			"sa":
+				# (THE STOKER PAINTED ANEW, his fight done over: stoker_anew_fx.gd)
+				stays = STAnew.Fx.step(self, p, dt)
 			"co_crack", "co_ring", "co_left", "co_aim", "co_reach", "co_flung":
 				# (THE CHAINED ONE'S, at the foot of this file)
 				stays = _co_stays(p)
@@ -1536,6 +1539,8 @@ func _band(a: Vector2, b: Vector2, half: float) -> PackedVector2Array:
 
 
 func _draw() -> void:
+	if STAnew.STOKER_ANEW:
+		STAnew.Fx.draw_sa(self)
 	_ink_clear(self)
 	for p in list:
 		match p["kind"]:
@@ -2945,7 +2950,6 @@ func _draw_st_coals(t: float, k: int, o: Vector2, aim: Vector2) -> void:
 ## at its own depth, over where it is on the floor (its trail of sparks: _draw_air).
 func _st_stands(p: Dictionary) -> void:
 	if STAnew.STOKER_ANEW:
-		STAnew.Fx.air(self, p)
 		return
 	if stands == null or not has_film("st_lump_0"):
 		return
