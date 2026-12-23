@@ -11,7 +11,7 @@ const DRAWN := "stag_anew"
 const LISTS := "res://assets/monsters/stag_anew_lists.json"
 const INK := "res://assets/monsters/stag_anew_ink.png"
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
-const KEEP_MS := 500
+const KEEP_MS := 300
 static var _data = null
 static var _ink: Texture2D = null
 
@@ -73,7 +73,7 @@ static func ink() -> ShaderMaterial:
 	return All.ink(_ink, LOOKS)
 
 
-## What he may show next, held while he is near (monsters.gd): bounding he may turn to any side as he lands; his moves from the side he faces the hero
+## What he may show next, held while he is near (monsters.gd): bounding he turns as he lands; his moves from the side he faces the hero
 ## with; his fall once he is low.
 static func hold(m) -> void:
 	m.art.keep_ms = KEEP_MS
@@ -81,10 +81,10 @@ static func hold(m) -> void:
 	m.art.want("idle", here)
 	if m.h2 != null and m.h2.act != null:
 		return
-	for turn in [45.0, -45.0]:
-		var f: Vector2 = m.face.rotated(deg_to_rad(turn))
-		m.art.want("idle", m.art.side_of(f.x, f.y)[0])
 	var to: Vector2 = m.mgr.hero.world - m.world if m.mgr != null and m.mgr.hero != null else m.face
+	# (the side next to his, on the hero's hand: he turns that way sooner than the other; both are more than he may hold)
+	var f: Vector2 = m.face.rotated(deg_to_rad(45.0 if m.face.cross(to) >= 0.0 else -45.0))
+	m.art.want("idle", m.art.side_of(f.x, f.y)[0])
 	var at: int = m.art.side_of(to.x, to.y)[0]
 	if m._cd < 0.8:
 		m.art.want("attack" if to.length() < 3.2 else "charge", at)
