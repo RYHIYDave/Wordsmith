@@ -34,7 +34,7 @@ export const RANGER_ANEW = { on: false };
 // ---- HIS STUFFS: the colours he has always had, each in seven tones that turn as they darken: warm and pale in the light, his own
 // loud colour in the small middle, then violet and indigo ----
 const WOOL = ramp7('#101638', '#143a4a', '#185a44', '#258242', '#50aa46', '#94d05a', '#e2f3a0');
-const SLEEVE = ramp7('#131a3e', '#19405a', '#1f6a50', '#3a9a4e', '#79c856', '#bfe678', '#f2f8bc');
+const SLEEVE = ramp7('#131a3e', '#19405a', '#1f6a50', '#3a9a4e', '#79c856', '#c6ea74', '#e8f79c');
 const FELT = ramp7('#131340', '#152f60', '#0f5078', '#127c90', '#26a6a6', '#5cd0bc', '#c4f2d4');
 const CLOAK = ramp7('#12123a', '#162a58', '#134c74', '#18768a', '#36a4a4', '#7cd0b8', '#d2f2d0');
 const LINING = ramp7('#101034', '#16204e', '#173662', '#1a4e72', '#246c84', '#3f8c92', '#7cc0b0');
@@ -88,9 +88,9 @@ export function paintRangerAnew(s: Skeleton, q: Posed, side: RuSide, B: Build, a
   const [aS, aE, aW] = B.armR;
   const [lH, lK, lA] = B.legR;
 
-  const wool = b.stuff({ ramp: WOOL, edge: true, lift: 0.05 });
-  const sleeve = b.stuff({ ramp: SLEEVE, lift: 0.075 });
-  const felt = b.stuff({ ramp: FELT, lift: 0.05, edge: true });
+  const wool = b.stuff({ ramp: WOOL, edge: true, lift: 0.06 });
+  const sleeve = b.stuff({ ramp: SLEEVE, lift: 0.09 });
+  const felt = b.stuff({ ramp: FELT, lift: 0.075, edge: true });
   const lining = b.stuff({ ramp: LINING });
   const cloth = b.stuff({ ramp: CLOAK, edge: true, lift: 0.03 });
   const leather = b.stuff({ ramp: LEATHER, lift: 0.02, gain: 1.1, gloss: 0.985 });
@@ -100,14 +100,14 @@ export function paintRangerAnew(s: Skeleton, q: Posed, side: RuSide, B: Build, a
   const brace = b.stuff({ ramp: LEATHER, gain: 1.25, lift: 0.04, takes: 0.45 });
   const cuff = b.stuff({ ramp: CUFF, edge: true });
   const glove = b.stuff({ ramp: GLOVE, gloss: 0.98, lift: 0.03 });
-  const hose = b.stuff({ ramp: HOSE, lift: 0.03 });
-  const pink = b.stuff({ ramp: PINKS, lift: 0.05 });
+  const hose = b.stuff({ ramp: HOSE, lift: 0.055 });
+  const pink = b.stuff({ ramp: PINKS, lift: 0.07 });
   const hair = b.stuff({ ramp: HAIR, lift: 0.07, least: 1 });
   // (HIS MOUSTACHE, the thing to know him by: darker than any side of his face, in the light and out of it)
   const tash = b.stuff({ ramp: TASH, bold: 2.2, gain: 0.8 });
-  const skin = b.stuff({ ramp: FACE, lift: 0.19, gain: 0.85, least: 2 });
+  const skin = b.stuff({ ramp: FACE, lift: 0.21, gain: 0.85, least: 2 });
   const wood = b.stuff({ ramp: BOWWOOD, bold: 1.8, lift: 0.05, least: 2 });
-  const ash = b.stuff({ ramp: ASH, bold: 1.6 });
+  const ash = b.stuff({ ramp: ASH, lift: 0.03, bold: 1.6 });
   const steel = b.stuff({ ramp: STEEL, gain: 1.4, gloss: 0.9, shine: 2, bold: 1.4 });
   // (the light goes out of what glows as it goes out of him, his fall's last pictures)
   const dead = clamp(q.out);

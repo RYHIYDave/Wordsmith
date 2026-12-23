@@ -128,14 +128,14 @@ func film(main, hero) -> void:
 		M.go_to(place, "start")
 		await M._wait(2.5)
 		h.walked = 9999.0
-		# (a fight in which he is seen: the great golems, the named and their men away, and of every pack no more than six)
+		# (a fight in which he is seen: the great golems, those who set the ground under him alight, the named and their men away, and of every pack no more than four)
 		var packs := {}
 		for o in M._monsters.list.duplicate():
 			if not is_instance_valid(o) or o.boss:
 				continue
 			var n: int = packs.get(o.pack_id, 0) + 1
 			packs[o.pack_id] = n
-			if n > 6 or bool(o.elite) or bool(o.champion) or str(o.kind).contains("golem"):
+			if n > 4 or bool(o.elite) or bool(o.champion) or str(o.kind) in ["qgolem", "firepot", "minifm", "chanter", "cultist", "priest", "devil"]:
 				M._monsters.list.erase(o)
 				o.queue_free()
 		_to_crowd()
@@ -155,7 +155,19 @@ func _to_crowd() -> bool:
 	var c := Vector2.ZERO
 	for m in crowd:
 		c += m.world / crowd.size()
-	h.world = M._free_near(c + Iso.screen_dir_to_world(Vector2(-1, -0.6)).normalized() * 5.0)
+	# (on open ground: nothing of the floor's standing within two tiles of him, a walkable tile all round; up the screen from them, so that he
+	# faces the eye)
+	var at: Vector2 = M._free_near(c + Iso.screen_dir_to_world(Vector2(-1, -0.6)).normalized() * 5.0)
+	for k in 60:
+		var p: Vector2 = c + Iso.screen_dir_to_world(Vector2.UP.rotated((k % 12 - 6) * PI / 12.0)).normalized() * (4.0 + 0.6 * (k / 12))
+		var open := true
+		for d in [Vector2.ZERO, Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1), Vector2(1, 1)]:
+			if not M.map.walkable(floori(p.x + d.x), floori(p.y + d.y)):
+				open = false
+		if open and not M._monsters.map.props.any(func(pr): return p.distance_to(Vector2(float(pr["x"]), float(pr["y"]))) < 2.4):
+			at = p
+			break
+	h.world = at
 	h._place()
 	h.face = (c - h.world).normalized()
 	return true
@@ -185,7 +197,7 @@ func _fight(secs: float) -> void:
 		for o in M._monsters.list:
 			if is_instance_valid(o) and not o.boss:
 				o.life = minf(o.life, 22.0)
-				o.speed = minf(o.speed, 1.7)
+				o.speed = minf(o.speed, 1.2)
 		var foe = _foe()
 		if foe == null or foe.world.distance_to(h.world) > 11.0:
 			h.auto_whirl = false
@@ -202,7 +214,7 @@ func _fight(secs: float) -> void:
 			turn = 0.9
 			side = -side if near > 2.5 else side
 			# (off if they are close, across if they are not, now and then standing to shoot)
-			way = (-scr * 0.8 + scr.orthogonal() * side * 0.6).normalized() if near < 4.0 else (scr.orthogonal() * side if fmod(t, 3.6) < 1.8 else Vector2.ZERO)
+			way = (-scr * 0.9 + scr.orthogonal() * side * 0.45).normalized() if near < 4.5 else (scr.orthogonal() * side if fmod(t, 3.6) < 1.8 else Vector2.ZERO)
 			var ahead: Vector2 = h.world + Iso.screen_dir_to_world(way).normalized() * 1.5
 			if way != Vector2.ZERO and not M.map.walkable(floori(ahead.x), floori(ahead.y)):
 				way = -way
@@ -231,8 +243,7 @@ func _fight(secs: float) -> void:
 func _beside() -> void:
 	# (a moment in which he is drawing, seen from in front, nobody within two and a half tiles of him)
 	h.auto_dir = Vector2.ZERO
-	if _foe() == null or _foe().world.distance_to(h.world) < 3.0:
-		_to_crowd()
+	_to_crowd()
 	h.auto_attack = true
 	for k in 150:
 		if k % 45 == 44:
@@ -251,6 +262,7 @@ func _beside() -> void:
 			break
 		h.auto_attack = true
 	M.get_tree().paused = true
+	h._flash = 0.0
 	var was = h.art
 	var Tails := preload("res://scripts/tails.gd")
 	var layer := CanvasLayer.new()
