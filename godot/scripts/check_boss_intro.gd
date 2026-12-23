@@ -840,15 +840,15 @@ func _eye() -> void:
 		await _eye_pass(true)
 	else:
 		Cine.BOSS_INTROS = true
-		if part in ["", "off"]:
+		if part == "" or "off" in part.split(","):
 			EyeC.EYE_INTRO = false
 			await _eye_pass(false)
 		EyeC.EYE_INTRO = true
-		if part in ["", "on"]:
+		if part == "" or "on" in part.split(","):
 			await _eye_pass(true)
-		if part in ["", "cut"]:
+		if part == "" or "cut" in part.split(","):
 			await _eye_cut()
-		if part in ["", "retry"]:
+		if part == "" or "retry" in part.split(","):
 			await _eye_retry()
 	EyeC.EYE_INTRO = was
 
@@ -869,12 +869,17 @@ func _eye_over(b) -> bool:
 		_roll()
 	await _secs(1.4 if film else 0.3)
 	var S: Vector2 = M.stone.stone
+	_ticks = []
+	_ticking = true
+	_tick()
 	var began := func() -> bool: return b.cine != null or (_eye_fight(b) != null and _eye_fight(b).mode != "idle")
 	return ok and await _walk(EyeF.stone_to_world(S, 8.5, 8.0), 6.0, began)
 
 
 ## Onto floor 10, into the clearing, and over.
 func _eye_in(tag: String) -> Dictionary:
+	if film:
+		M.loot.taught = true
 	await _onto(10)
 	var b = _boss("eye")
 	if b == null or M.map.f10gate == null:
@@ -888,6 +893,20 @@ func _eye_in(tag: String) -> Dictionary:
 	w["said0"] = b._said_frame
 	w["walked"] = await _eye_over(b)
 	return w
+
+
+## (how long each frame took, by the machine's own clock, from the jetty to a second into the scene)
+var _ticks: Array = []
+var _ticking := false
+
+
+func _tick() -> void:
+	var was := Time.get_ticks_usec()
+	while _ticking:
+		await M.get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		_ticks.append((now - was) / 1000.0)
+		was = now
 
 
 func _eye_arms(b) -> int:
@@ -968,10 +987,12 @@ func _eye_watch(b, long: float, w: Dictionary) -> void:
 			W["say_t"] = t
 		if W["card_t"] < 0.0 and not M._hud.card.is_empty() and float(M._hud.card["t"]) >= 1.0:
 			W["card_t"] = t
+		if t > 1.0 and _ticking:
+			_ticking = false
 		if t > 0.5:
 			W["hud"] += 0 if M._hud.card_only else 1
 			W["free"] += 1 if h.held <= 0.0 and h.scene_pace <= 0.0 else 0
-		if not bang["done"] and t > 7.0 and not film:
+		if not bang["done"] and t > 6.6 and not film:
 			bang["done"] = true
 			bang["life"] = b.life
 			b.hurt(40.0)
@@ -1005,6 +1026,9 @@ func _eye_watch(b, long: float, w: Dictionary) -> void:
 		watch.call(0.0)
 	var kept: Array = W["names"].filter(func(k): return ResourceLoader.has_cached(EyeC.DIR + str(k) + ".png"))
 	_line(mb <= 65.0 and kept.is_empty() and W["gone_t"] > 0.0 and W["gone_t"] < EyeC.WAKE_AT, "ON: its pictures %.1f MB (65 at most), let go at %.2f s, before his fight's are read in (%.2f); still held: %s" % [mb, W["gone_t"], EyeC.WAKE_AT, kept])
+	var by: Array = _ticks.duplicate()
+	by.sort()
+	print("BOSSINTRO FRAMES (read ahead %s): from the jetty to 1 s into it, the longest frame %.0f ms, the middle one %.0f (%d frames)" % [EyeC.READ_AHEAD, by.back(), by[by.size() / 2], by.size()])
 	_line(W["n"] > 0 and absf(W["n"] / 30.0 - long) < 0.2, "ON: his entrance ran %.2f s (its own %.2f)" % [W["n"] / 30.0, long])
 	_line(h.life + h.barrier >= W["life"] - 0.01 and W["marks"] == 0, "ON: nothing struck the hero in it (%.0f to %.0f), no mark of a blow on the floor (%d)" % [W["life"], h.life + h.barrier, W["marks"]])
 	_line(W["arms"] == 0, "ON: nothing of his fight ran in it: no tentacle (%d)" % W["arms"])
@@ -1026,7 +1050,7 @@ func _eye_cut() -> void:
 		_line(false, "CUT: his entrance began")
 		return
 	var b = w["boss"]
-	while b.cine != null and is_instance_valid(b.cine) and b.cine.t < 7.4:
+	while b.cine != null and is_instance_valid(b.cine) and b.cine.t < 7.0:
 		await M.get_tree().process_frame
 	h.stays_down = true
 	h.unhurt = false
@@ -1034,7 +1058,15 @@ func _eye_cut() -> void:
 	h.life = 0.0
 	h._fall()
 	await _secs(2.6)
-	_line(b.cine == null and not b.waits and not b.has_meta("eye_scene") and h.scene_pace <= 0.0, "CUT: the hero fallen 7.4 s into it: he waits no more, nothing of the scene is left")
+	_line(b.cine == null and not b.waits and not b.has_meta("eye_scene") and h.scene_pace <= 0.0, "CUT: the hero fallen 7 s into it: he waits no more, nothing of the scene is left")
+	# (the death screen's own button, as the hero would: the game stands still under it till then)
+	var k := 0.0
+	while k < 5.0 and M._mini.open != "death":
+		await M.get_tree().process_frame
+		k += M.get_process_delta_time()
+	if M._mini.open == "death":
+		M._mini._press("death")
+	await _secs(1.5)
 
 
 ## Fallen in his fight, "Fight again", over again: not again (his word).

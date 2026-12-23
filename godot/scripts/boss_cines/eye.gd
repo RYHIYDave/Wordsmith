@@ -26,26 +26,26 @@ const LINE := "You are seen."
 
 # --- ITS TIMES, seconds from the first step onto the stone ---
 const HUSH := 0.9
-const RINGS := [0.35, 0.95]
-const LIGHT := [0.55, 2.75]
-const LIFT := [2.35, 3.45]
-const TEAR := [3.7, 4.75]
-const PEEL := [4.95, 6.05]
+const RINGS := [0.2, 0.7]
+const LIGHT := [0.25, 2.45]
+const LIFT := [2.05, 3.15]
+const TEAR := [3.4, 4.3]
+const PEEL := [4.3, 5.4]
 ## (the search: down and too far to one side; the jerk to the other; back, slowly, past the hero; and on him)
-const DOWN := [5.95, 6.35]
-const JERK := [6.65, 6.75]
-const BACK := [7.15, 8.1]
-const FOUND := [8.4, 8.52]
-const SLIT := [8.62, 8.9]
-const SAY := 8.66
-const LOOK_END := 9.75
-const SHUT := [9.75, 9.98]
-const SINK := [9.86, 10.6]
+const DOWN := [5.3, 5.7]
+const JERK := [6.0, 6.1]
+const BACK := [6.5, 7.45]
+const FOUND := [7.75, 7.87]
+const SLIT := [7.97, 8.25]
+const SAY := 8.01
+const LOOK_END := 9.1
+const SHUT := [9.1, 9.33]
+const SINK := [9.16, 9.7]
 ## (one beat of flat water; then his waking, its last seconds: from WAKE_FROM of its own clock to its tentacles' burst)
-const WAKE_AT := 11.05
-const WAKE_FROM := 2.0
+const WAKE_AT := 10.08
+const WAKE_FROM := 2.2
 const RISE: float = F.WAKE["rise"]
-const OVER := WAKE_AT + 1.5
+const OVER := WAKE_AT + 0.57
 
 ## The two sides he looks to, and how far past the hero he goes: his iris's place on the ball, game pixels from its middle.
 const FAR_R := 122.0
@@ -75,8 +75,8 @@ const ENTRANCE := {
 		{"t": BACK[0], "do": "own", "fn": "turning"},
 		{"t": SLIT[0], "do": "own", "fn": "beat_of_heart"},
 		{"t": SAY, "do": "own", "fn": "his_line", "says": true},
-		## (its name comes up a second after it is asked for: hud.gd NAME_AT)
-		{"t": LOOK_END - 0.85, "do": "name", "secs": 2.7, "at": 0.17},
+		## (his name comes up a second after it is asked for (hud.gd NAME_AT): as the lid falls, over it as it sinks, and gone as the water boils)
+		{"t": SHUT[0] - 0.8, "do": "name", "secs": 1.85, "at": 0.4},
 		{"t": SHUT[0], "do": "sound", "name": "colossus_slime", "db": 0.0},
 		{"t": SINK[0], "do": "sound", "name": "colossus_death_sink", "db": 0.0},
 		{"t": WAKE_AT, "do": "own", "fn": "waking"},
@@ -88,16 +88,49 @@ static func scene_of(m):
 	return m.get_meta("eye_scene") if m != null and m.has_meta("eye_scene") and is_instance_valid(m.get_meta("eye_scene")) else null
 
 
-## His scene made, at the hero's first step onto the stone, its entrance begun (act1/colossus.gd tick). False: it cannot be (no picture).
-static func begin(m, S: Vector2) -> bool:
+## HIS PICTURES READ AHEAD, in the background, as the hero comes into his clearing (act1/stone.gd _meet): there before he is on the stone.
+const PICTURES := ["hill", "water", "ball", "halo", "wet", "glint", "light", "glow", "lids", "iris"]
+## (off for a run, to print what it saves: `--eyeahead=0`)
+static var READ_AHEAD := true
+
+
+static func ahead() -> void:
+	if not READ_AHEAD:
+		return
+	for k in PICTURES:
+		var p := DIR + str(k) + ".png"
+		if ResourceLoader.exists(p) and ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			ResourceLoader.load_threaded_request(p)
+
+
+## THE SCENE MADE READY while the mist hides the crossing to the stone (act1/stone.gd _carry): laid out, and all of it drawn once behind the
+## mist, so that nothing is read or made at the hero's first step.
+static func ready_up(m, S: Vector2) -> void:
+	if READ_AHEAD and scene_of(m) == null:
+		_make(m, S)
+
+
+static func _make(m, S: Vector2):
 	if not ResourceLoader.exists(DIR + "hill.png") or m.mgr.main == null or m.mgr.main.look == null:
-		return false
+		return null
 	var sc := Scene.new()
 	sc.m = m
 	sc.stone = S
 	m.set_meta("eye_scene", sc)
-	m.waits = true
 	m.mgr.add_child(sc)
+	return sc
+
+
+## His entrance begun, at the hero's first step onto the stone (act1/colossus.gd tick). False: it cannot be (no picture).
+static func begin(m, S: Vector2) -> bool:
+	var sc = scene_of(m)
+	if sc == null:
+		sc = _make(m, S)
+	if sc == null:
+		return false
+	sc.begun = true
+	sc.warm = 0
+	m.waits = true
 	load("res://scripts/boss_cine.gd").begin(m, m.mgr.hero, m.mgr.main)
 	return true
 
@@ -219,7 +252,8 @@ void fragment() {
 	float tall = s.r - s.g;
 	float H = floor(tall * up + 3.0 * sin(p.x * 0.012 + clock * 5.0) * up * step(0.001, tear + step(up, 0.999)));
 	float n = 0.8 * n1(p.x * 0.009 + 3.0) + 0.2 * n1(p.x * 0.034 + 0.02 * p.y);
-	float fall = clamp(tear * 1.75 - n * 0.75, 0.0, 1.0);
+	// (the last of it goes with the rest: nothing is left standing)
+	float fall = clamp(tear * 1.75 - n * 0.75 * (1.0 - 0.75 * smoothstep(0.2, 0.62, tear)), 0.0, 1.0);
 	fall *= fall;
 	float top = s.r - H * (1.0 - fall);
 	if (H < 3.0 || p.y > s.r) { discard; }
@@ -239,7 +273,7 @@ void fragment() {
 		float w = smoothstep(0.0, 0.3, tear);
 		float bend = 26.0 * n1(p.y * 0.006 + 9.0) + 0.08 * p.x * v;
 		float run = 0.65 * n2(vec2((p.x + bend) * 0.028, p.y * 0.007 - clock * 3.4)) + 0.35 * n2(vec2((p.x + bend) * 0.12, p.y * 0.016 - clock * 6.0));
-		run += 0.16 * v * w;
+		run += 0.16 * v * w + 0.12 * smoothstep(0.45, 0.9, fall);
 		if (w > 0.0 && run > 1.0 - 0.36 * w) { c.rgb = run > 1.0 - 0.2 * w ? white : pale; }
 		else if (w > 0.0 && run > 1.0 - 0.46 * w) { c.rgb = vec3(0.17, 0.27, 0.225); }
 		if (fall > 0.0 && p.y - top < 5.0) { c.rgb = white; }
@@ -272,6 +306,9 @@ void fragment() {
 	## (the middle of the stone's back edge, where it is drawn)
 	var base: Vector2
 	var done := false
+	## (begun: at the hero's first step; before it, `warm`: so many frames yet in which all of it is drawn, behind the mist)
+	var begun := false
+	var warm := 3
 	var t := 0.0
 	var J: Dictionary
 	var tex := {}
@@ -299,7 +336,7 @@ void fragment() {
 		base = Iso.to_screen(w.x, w.y)
 		J = JSON.parse_string(FileAccess.get_file_as_string(DIR + "eye.json"))
 		for k in J["pieces"]:
-			tex[k] = load(DIR + str(k) + ".png")
+			tex[k] = _read(str(k))
 		var img := Image.create(1360, 1, false, Image.FORMAT_RGF)
 		for i in 1360:
 			img.set_pixel(i, 0, Color(float(J["foot"][i]) * 2.0, float(J["top"][i]) * 2.0, 0.0))
@@ -351,6 +388,12 @@ void fragment() {
 
 	func _exit_tree() -> void:
 		_let_go()
+
+	static func _read(k: String) -> Texture2D:
+		var p := DIR + k + ".png"
+		if ResourceLoader.load_threaded_get_status(p) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			return ResourceLoader.load_threaded_get(p)
+		return load(p)
 
 	static func _e(a: float, b: float, at_t: float) -> float:
 		var v := clampf((at_t - a) / (b - a), 0.0, 1.0)
@@ -432,6 +475,10 @@ void fragment() {
 		return o * (1.0 - _e(SHUT[0], SHUT[1], t))
 
 	func _process(_dt: float) -> void:
+		if not begun and is_instance_valid(m) and not m.dead:
+			warm = maxi(0, warm - 1)
+			_set_out()
+			return
 		var c = m.cine if is_instance_valid(m) else null
 		if done or c == null or not is_instance_valid(c):
 			_over()
@@ -489,6 +536,13 @@ void fragment() {
 			return
 		if t > SINK[1] + 0.05:
 			_pictures_gone()
+			return
+		if warm > 0:
+			# (the mist is over the screen: every picture and both waters drawn, for the card to have them)
+			water_mat.set_shader_parameter("up", 1.0)
+			water_mat.set_shader_parameter("tear", 0.4)
+			for k in spr:
+				spr[k].visible = true
 			return
 		var g := base / 2.0
 		# --- the light in the deep ---
@@ -796,6 +850,8 @@ void fragment() {
 
 	## THE CAMERA GIVEN AND TAKEN BACK (act1/stone.gd _camera, last of all each frame): `at` and `zoom` as the stone would have it now.
 	func framed(at: Vector2, zoom: float, V: Vector2, dt: float) -> Array:
+		if not begun:
+			return [at, zoom]
 		_shake = maxf(0.0, _shake - dt * 22.0)
 		if done:
 			var b := _e(0.0, 1.0, _back)

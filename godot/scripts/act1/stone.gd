@@ -93,6 +93,7 @@ func _meet() -> void:
 		main.boss_fight_begun(wake_spot(), {}, true)
 	# (BOSS INTROS, his own switch on, boss_cines/eye.gd: he sleeps on, and his line and his name are kept for his entrance, on the stone)
 	if BossCine.takes(b):
+		load("res://scripts/boss_cines/eye.gd").ahead()
 		return
 	if b.state == "sleep":
 		monsters.wake(b)
@@ -169,6 +170,11 @@ func _carry(inward: bool) -> void:
 				b.wake_up()
 			else:
 				monsters.wake(b)
+		# (and its scene made ready now, while nothing is seen)
+		if b != null and BossCine.takes(b):
+			load("res://scripts/boss_cines/eye.gd").ready_up(b, stone)
+			for i in 4:
+				await get_tree().process_frame
 	elif G != null:
 		# (back onto the causeway, a little short of its end, facing the clearing)
 		hero.world = G.at(G.len - Gate.BACK_AT)
