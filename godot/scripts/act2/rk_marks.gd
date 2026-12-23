@@ -64,6 +64,12 @@ static func _word(P, p: Dictionary, dt: float) -> void:
 		var q := at + f * d
 		if hero.world.distance_to(q) <= float(W["r"]) and free:
 			P._hurt(p, p["dmg"], q, str(p["el"]))
+			# (the giant's: it lands as hard as he does)
+			if RK.RATKING_GIANT:
+				A1.knock(hero, at, float(RK.LANDS["throw"]))
+				if p.get("src") != null and is_instance_valid(p["src"]):
+					p["src"].mgr.fx.hold_for(float(RK.LANDS["hold"]))
+				hero.kick(float(RK.LANDS["kick"]))
 			_burst(p, d)
 			return
 	if d1 >= a:

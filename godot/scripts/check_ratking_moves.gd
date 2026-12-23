@@ -120,6 +120,11 @@ func run(main, hero, d: String) -> void:
 	M.trial = 1
 	h.stats["dodge"] = 0.0
 	_line(RK.RATKING_GIANT and boss.art.has_method("pic"), "he is the giant (RATKING_GIANT %s)" % RK.RATKING_GIANT)
+	# (off, his numbers are today's; on again, the giant's)
+	RK.RATKING_GIANT = false
+	_line(RK.BITE9["reach"] == 3.4 and RK.BITE9["arc"] == 130.0 and RK.BITE9["near"] == 0.6 and RK.ROLL9["half"] == 1.2 and RK.ROLL9["endR"] == 2.2 and RK.UNKNOT9["ring"] == 2.6 and RK.GAIT["stopAt"] == 1.9
+		and RK.WORDS["from"] == 0.572 and RK.WORDS["rise"] == 40.8 and RK.UNKNOT["near"] == 2.5 and RK.UNKNOT["far"] == 4.5 and RK.UNKNOT["apart"] == 3.5 and RK.UNKNOT["room"] == 1.0, "with the switch off every number is the knot's own")
+	RK.RATKING_GIANT = true
 	h.world = HOME + Vector2(8, 0)
 	h._place()
 	M._monsters.wake(boss)
@@ -133,7 +138,7 @@ func run(main, hero, d: String) -> void:
 		await _frame()
 	print("RKMOVES his pictures in hand after %d frames" % W)
 	_stand(HOME, HOME + Vector2(6.5, 0))
-	await _for(1.6)
+	await _for(3.2)
 	print("RKMOVES FILM FROM %d" % Engine.get_frames_drawn())
 	var only := OS.get_environment("WS_RK_ONLY")
 	var does := func(n: String) -> bool:
@@ -193,7 +198,7 @@ func run(main, hero, d: String) -> void:
 		await _for(0.5)
 		boss.life = 0.0
 		boss._die()
-		for i in 150:
+		for i in 127:
 			boss.h2.a1["fight"] = 0.0
 			M.loot.taught = true
 			await M.get_tree().process_frame

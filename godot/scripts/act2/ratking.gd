@@ -161,6 +161,15 @@ func fear_a(m, a: Dictionary, key: String):
 	return super.fear_a(m, a, key)
 
 
+## Whether he goes so fast now that he leaves himself behind in the air: his ball let go; his burst.
+func fast_now() -> bool:
+	if act == null:
+		return false
+	var t: float = act["t"]
+	var id: String = acts()[act["i"]]["id"]
+	return (id == "ratking:roll" and t >= float(ROLL9["strike"][0]) and t < float(ROLL9["brake"])) or (id == "ratking:unknot" and t >= float(UNKNOT9["hit"]) - 0.04 and t < float(UNKNOT9["hit"]) + 0.14)
+
+
 ## (touch.gd: the gold ring of whoever is aimed at is drawn by him, under his feet)
 func own_ring() -> bool:
 	return rats != null
@@ -492,6 +501,9 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 					if hero.life < was:
 						var s := 1.0 if aside >= 0.0 else -1.0
 						knock(hero, hero.world + Vector2(m.face.y * s * 0.05, -m.face.x * s * 0.05), KNOCK)
+						if RATKING_GIANT:
+							m.mgr.fx.hold_for(float(LANDS["hold"]))
+							hero.kick(float(LANDS["kick"]))
 			if crossed(t0, t1, ROLL9["stop"]):
 				# (he bursts open at its end)
 				b = int(act.get("b", 0))

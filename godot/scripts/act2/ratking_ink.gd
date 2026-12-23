@@ -39,7 +39,10 @@ static func paint() -> ShaderMaterial:
 		sh.code = "shader_type canvas_item;\nuniform sampler2D inks : filter_nearest;\nvarying vec4 tint;\nvoid vertex() { tint = COLOR; }\nvoid fragment() {\n\tint i = int(textureLod(TEXTURE, UV, 0.0).r * 255.0 + 0.5);\n\tif (i == 0) discard;\n\tCOLOR = vec4(texelFetch(inks, ivec2(i, 0), 0).rgb, 1.0) * tint;\n}\n"
 		_paint = ShaderMaterial.new()
 		_paint.shader = sh
-		_paint.set_shader_parameter("inks", load(FIGHT + "inks.png"))
+		var img := Image.create_empty(256, 1, false, Image.FORMAT_RGBA8)
+		for i in _data["inks"].size():
+			img.set_pixel(i + 1, 0, Color("#" + str(_data["inks"][i])))
+		_paint.set_shader_parameter("inks", ImageTexture.create_from_image(img))
 	return _paint
 
 

@@ -37,6 +37,10 @@ var _spare: Array = []
 var _shade := 1.0
 var _since := 0.0
 var _faced := -1
+## (what his fastest moments leave behind them in the air: his own picture of a moment ago, fading: his ball let go, his burst)
+const TRAIL := [0.42, 0.26, 0.14]
+var _ghosts: Array = []
+var _past: Array = []
 
 
 func _ready() -> void:
@@ -154,6 +158,8 @@ func flood(s: Vector2, e: Vector2, h: Vector2, clock: Callable, span: Callable, 
 		var ahead := randf_range(-0.07, 0.07)
 		var hop := randf_range(8.0, 22.0) if randf() < 0.25 and not one else 0.0
 		var beat := randf() * TAU
+		var wob := randf_range(0.1, 0.42)
+		var freq := randf_range(6.0, 13.0)
 		if one:
 			p0 = s + f * 0.4 + n * mine * 1.2
 		_rat("king" if one else "rat", func(_t: float) -> Dictionary:
@@ -164,7 +170,7 @@ func flood(s: Vector2, e: Vector2, h: Vector2, clock: Callable, span: Callable, 
 			var q := lerpf(sp.y, sp.x, hh)
 			if not one:
 				q = clampf(q + ahead * sin(clampf(q, 0.0, 1.0) * PI) + 0.012 * sin(tau * 23.0 + beat), 0.0, 1.0)
-			var v: float = king.call(q) if one else part.call(q, v0 + 0.14 * sin(q * 11.0 + beat))
+			var v: float = king.call(q) if one else part.call(q, v0 + wob * sin(q * freq + beat))
 			if not one:
 				# (room for the one with the crown)
 				var kq := lerpf(sp.y, sp.x, 0.42)
@@ -173,7 +179,7 @@ func flood(s: Vector2, e: Vector2, h: Vector2, clock: Callable, span: Callable, 
 					if absf(v - kv) < 0.8:
 						v = kv + (0.8 if v > kv else -0.8)
 			var on := s + f * q * len + n * v
-			var k := clampf((tau + early) / (early + 0.16 + 0.22 * hh), 0.0, 1.0)
+			var k := clampf((tau + early) / (early + 0.2 + 0.5 * hh), 0.0, 1.0)
 			var at := p0.lerp(on, k * k * (3.0 - 2.0 * k))
 			# (up the heap, and into it)
 			var into := clampf((q - 0.86) / 0.14, 0.0, 1.0)
@@ -237,6 +243,7 @@ func _process(dt: float) -> void:
 	if m == null or not is_instance_valid(m) or hero == null or not is_instance_valid(hero):
 		return
 	queue_redraw()
+	_trail()
 	if not m.dead:
 		_turning(dt)
 	if fighting:
@@ -271,6 +278,36 @@ func _lit(dt: float) -> void:
 	if m._sprite.visible:
 		_top += (-m._sprite.offset.y * m._sprite.scale.y / 2.0 - _top) * (1.0 - exp(-dt * 12.0))
 	m._said_lift = _top + 26.0
+
+
+func _trail() -> void:
+	var on: bool = not m.dead and m.h2.fast_now()
+	if on or not _past.is_empty():
+		if _ghosts.is_empty():
+			for i in TRAIL.size():
+				var g := Sprite2D.new()
+				g.centered = false
+				g.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				g.material = Ink.paint()
+				look.stands.add_child(g)
+				_ghosts.append(g)
+		for i in _ghosts.size():
+			_ghosts[i].visible = on and i < _past.size()
+			if _ghosts[i].visible:
+				var p: Dictionary = _past[i]
+				_ghosts[i].texture = p["tex"]
+				_ghosts[i].offset = p["offset"]
+				# (behind him, whichever way he goes)
+				_ghosts[i].position = p["at"] - Vector2(0, 1 + i)
+				_ghosts[i].offset.y += 1 + i
+				_ghosts[i].scale = m._sprite.scale
+				_ghosts[i].modulate.a = float(TRAIL[i])
+	if on:
+		_past.push_front({"tex": m._sprite.texture, "offset": m._sprite.offset, "at": m.position + m._sprite.position})
+		if _past.size() > TRAIL.size():
+			_past.pop_back()
+	else:
+		_past.clear()
 
 
 ## (he goes round an eighth at a time, and some of him is thrown off in it)
@@ -312,7 +349,7 @@ func _exit_tree() -> void:
 	for r in _rats:
 		if is_instance_valid(r["s"]):
 			r["s"].queue_free()
-	for s in _spare:
+	for s in _spare + _ghosts:
 		if is_instance_valid(s):
 			s.queue_free()
 	if zoom != 1.0 and hero != null and is_instance_valid(hero) and hero._cam != null:

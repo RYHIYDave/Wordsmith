@@ -2,7 +2,7 @@
 // behind RATKING_GIANT).      npx tsx tools/bake_ratking_fight.ts      (under two minutes; run again, the same bytes)
 // Makes godot/assets/ratking/: `side0.bin` to `side7.bin` (the eight sides, each a sheet of his moves from that side), `shared.bin` (his
 // burst, the small one left alone, the rats one by one), each its width and height and then its dots, places in a list of 256 colours,
-// packed (brotli); `inks.png` the colours; `fight.json` where each picture is. Painted by a process to a side, as many at a time as there are cores.
+// packed (brotli); `fight.json` the colours, and where each picture is (the colours beside the places they were counted for, so that the two never part). Painted by a process to a side, as many at a time as there are cores.
 import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { cpus, tmpdir } from 'node:os';
@@ -12,7 +12,6 @@ import { brotliCompress, constants } from 'node:zlib';
 import type { Px } from '../src/engine/px';
 import { WALK_FOR, paintAt, runnerAt } from '../src/art/ratking_fight_paint';
 import * as M from '../src/art/ratking_fight_moves';
-import { encodePng } from './png.mjs';
 declare const process: { argv: string[]; execArgv: string[]; execPath: string };
 
 const DIR = 'godot/assets/ratking';
@@ -105,7 +104,9 @@ if (process.argv[2] === '--part') {
   const mean = (b: Box): number[] => { let n = 0; const s = [0, 0, 0]; for (const [c, w] of b.l) { n += w; for (let k = 0; k < 3; k++) s[k] += w * chan(c, k); } return s.map((v) => Math.round(v / n)); };
   // (then each colour given to the nearest of them, and each of them moved to the middle of its own, a few times over: a rare colour is
   // not swallowed by a crowd of another hue)
-  const all = [...count].map(([c, w]) => ({ c, r: chan(c, 0), g: chan(c, 1), b: chan(c, 2), w: Math.sqrt(w), at: 0 }));
+  const all = [...count].map(([c, w]) => ({ c, r: chan(c, 0), g: chan(c, 1), b: chan(c, 2), at: 0,
+    // (what burns, though there is little of it, counts for more: his eyes, the word, what his claws tear, the crown)
+    w: Math.sqrt(w) * (Math.max(chan(c, 0), chan(c, 1), chan(c, 2)) - Math.min(chan(c, 0), chan(c, 1), chan(c, 2)) > 72 ? 4 : 1) }));
   let mids = boxes.map(mean);
   for (let turn = 0; turn < 9; turn++) {
     for (const q of all) { let best = 1e9; for (let i = 0; i < mids.length; i++) { const m = mids[i]; const d = 2 * (q.r - m[0]) ** 2 + 4 * (q.g - m[1]) ** 2 + 3 * (q.b - m[2]) ** 2; if (d < best) { best = d; q.at = i; } } }
@@ -118,9 +119,6 @@ if (process.argv[2] === '--part') {
   const inkOf = new Map<number, number>();
   inks.forEach((q, i) => q.l.forEach(([c]) => inkOf.set(c, i + 1)));
   mkdirSync(DIR, { recursive: true });
-  const pal = new Uint8ClampedArray(256 * 4);
-  inks.forEach((q, i) => pal.set([...q.rgb, 255], (i + 1) * 4));
-  writeFileSync(`${DIR}/inks.png`, Buffer.from(encodePng(256, 1, pal)));
   // --- the sheets ---
   const W = 2816;
   let dots = 0;
@@ -153,7 +151,7 @@ if (process.argv[2] === '--part') {
   }
   const disk = (await Promise.all(packing)).reduce((a, b) => a + b, 0);
   const lists = Object.fromEntries(Object.entries(L).map(([n, l]) => [n, { fps: l.fps, frames: Array.from({ length: l.n }, (_, i) => { const t = i / l.fps + 1e-4; let k = 0; l.at.forEach((a, j) => { if (a <= t + (n === 'idle' || n === 'walk' ? 0 : 0.5 / 30)) k = j; }); return k; }) }]));
-  writeFileSync(`${DIR}/fight.json`, JSON.stringify({ lists, spins: SPINS, spin: Array.from({ length: 98 }, (_, i) => +M.spinAt(i / 30).toFixed(1)), rolled: M.ROLLED, opens: M.OPENS, burst: M.BURST.map((b) => b.t), alone: ALONE, shared: pics[0], sides: pics.slice(1) }));
+  writeFileSync(`${DIR}/fight.json`, JSON.stringify({ inks: inks.map((q) => q.rgb.map((v) => v.toString(16).padStart(2, '0')).join('')), lists, spins: SPINS, spin: Array.from({ length: 98 }, (_, i) => +M.spinAt(i / 30).toFixed(1)), rolled: M.ROLLED, opens: M.OPENS, burst: M.BURST.map((b) => b.t), alone: ALONE, shared: pics[0], sides: pics.slice(1) }));
   rmSync(tmp, { recursive: true });
   console.log(`${pics.reduce((a, q) => a + Object.keys(q).length, 0)} pictures, ${(dots / 1e6).toFixed(1)} MB held, ${(disk / 1e6).toFixed(1)} MB on disk, ${count.size} colours to ${inks.length}`);
 }

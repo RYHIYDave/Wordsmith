@@ -19,7 +19,23 @@ const HERO = 31 * 2 * 0.8;
 const list = (n: number, f: (t: number) => V3): [number, number][] => Array.from({ length: n }, (_, i) => pt(f(i / 30)));
 const near = (w: [number, number], tiles: number): [number, number] => { const foot = pt([tiles * 39.19 + 20, 0, 0]); return [foot[0], Math.max(foot[1] - HERO, Math.min(foot[1], w[1]))]; };
 const base = { class: 'BOSS', made: 'new', view: 'facing you, turned right (his side `front`)', points: 'from the sculpt: tools/ratking_fight_force.ts', H, struckH: HERO };
-const put = (name: string, o: Record<string, unknown>): void => writeFileSync(`${DIR}/force_${name}.json`, JSON.stringify({ move: `The giant Rat King: ${name}`, ...base, ...o }));
+// THE SHOW AND THE GAME'S ANSWER, each where it stands: the hold, the kick and the throw godot/scripts/act2/ratking.gd LANDS (0.1 s; 7; 1.5 of
+// a heavy blow's step of 0.6 tiles, 0.9 tiles: 20 game px along a tile's diagonal), given by _lands, _throws, the roll's own and rk_marks.gd _word;
+// the bursts the floor's own marks, across (a tile 45 dots along the screen): the wedge torn, the word's burst, the ring at the roll's end, the flung rats.
+const tile = 45;
+const longest = (from: V3[], to: V3[]): number => Math.max(...from.map((a, i) => { const [p, q] = [pt(a), pt(to[i])]; return Math.hypot(q[0] - p[0], q[1] - p[1]); }));
+const hands = (P: F.FightPose): V3[] => P.arms.map(([, h]) => h);
+const FX: Record<string, Record<string, unknown>> = {
+  // (his claws' tears, from two frames back: tearsInto; three quarters of the way of it is drawn)
+  bite: { smear: Math.round(0.72 * longest(hands(M.bite(0.9)), hands(M.bite(29 / 30)))), burst: Math.round(2 * 5.1 * Math.sin((34 * Math.PI) / 180) * tile) },
+  // (the word's own streak, 0.16 of its way of 12 tiles: rk_paint.gd word)
+  words: { smear: Math.round(0.16 * 12 * tile), burst: Math.round(2 * 2 * tile) },
+  // (his ball three times over behind him, a frame apart, his clock twice as fast: ratking_rats.gd TRAIL)
+  roll: { smear: Math.round(3 * (13 / 15) * tile), burst: Math.round(2 * 2.6 * tile) },
+  // (the burst's picture before, still in the air: TRAIL; from its first picture to its second)
+  unknot: { smear: Math.round(longest([M.flungAt(M.FULLER.head, 31 / 30)], [M.flungAt(M.FULLER.head, 32 / 30)])), burst: Math.round(2 * F.FAR) },
+};
+const put = (name: string, o: Record<string, unknown>): void => writeFileSync(`${DIR}/force_${name}.json`, JSON.stringify({ move: `The giant Rat King: ${name}`, ...base, fx: { ...FX[name], hold: 0.1, kick: 7, thrown: 20, flash: true }, ...o }));
 { const w = list(67, (t) => teeth(M.bite(t))); put('bite', { gameHitFrame: 29, beats: { start: 0, contact: 29, end: 66 }, endsOn: 'buried', weapon: w, chest: list(67, (t) => chest(M.bite(t))), target: near(w[29], 5.1), notes: { weapon: 'the points of his long teeth' } }); }
 { const w = list(79, (t) => F.mouthOf(M.words(t))); put('words', { gameHitFrame: 41, beats: { start: 0, contact: 41, end: 78 }, endsOn: 'buried', weapon: w, chest: list(79, (t) => chest(M.words(t))), target: near(w[41], 3.6), notes: { weapon: 'his mouth, that throws the word' } }); }
 {
