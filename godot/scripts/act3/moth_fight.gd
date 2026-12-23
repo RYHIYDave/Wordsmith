@@ -584,13 +584,21 @@ func _cling(m, _dt: float, hero) -> void:
 		var s := -1.0 if leg < 3 else 1.0
 		legs[leg] = [[Vector3(52, 92, 84), Vector3(44, 42, 104), Vector3(18, 8, 70)][leg % 3] * Vector3(1, 1, s), smoothstep(0.0, 0.2, t) * (1.0 - smoothstep(2.1, 2.35, t))]
 	_limbs = {"legs": legs}
+	# (as she comes down on the wall her body shoves whoever stands close in before her out between her wings)
+	if t >= 0.10 and not K.has("shoved"):
+		K["shoved"] = 1
+		var d0: Vector2 = hero.world - pos
+		var on: float = d0.dot(m.face)
+		if open_to(hero) and d0.length() < 3.6 and on > -0.5:
+			hero.knock(m.face, clampf(4.4 - on, 0.8, 4.0))
+			fx.dust(pos + m.face * 1.2, m.face, 16)
 	if t < 1.0:
 		fx.walls(pos, m.face, clampf((t - 0.2) / 0.6, 0.0, 1.0))
 	if t >= 0.95 and not K.has("go"):
 		K["go"] = 1
 		sound(m, "whirl", 0.9)
-	if t > 0.95 and t < 1.22:
-		_low(m, hero, "clap", 0.7, true)
+	if t > 0.95 and t < 1.30:
+		_low(m, hero, "clap", 0.8, true)
 	if t >= 1.16 and not K.has("shut"):
 		K["shut"] = 1
 		sound(m, "slam", 0.8)
@@ -1256,6 +1264,9 @@ func _silk(dt: float, hero) -> void:
 # --- 8 THE SWARM: in out of the fog and round him, a river of her own moths behind her ---
 
 func _swarm(m, dt: float, hero) -> void:
+	if K.has("last"):
+		_through(m, dt, hero)
+		return
 	if not K.has("c"):
 		K["c"] = hero.world
 		K["s"] = 1.0 if randf() < 0.5 else -1.0
@@ -1264,9 +1275,9 @@ func _swarm(m, dt: float, hero) -> void:
 		K["r"] = d.length()
 		trail = []
 		sound(m, "whirl", 0.8)
-	# (a spiral in, once round, closer and closer: the ring shuts on him; and out again)
+	# (a spiral in, not quite once round, closer and closer: the ring shuts on him; then right through its middle)
 	var turned: float = K.get("turned", 0.0)
-	var r: float = lerpf(K["r"], 3.7, smoothstep(0.0, 1.7, turned)) if turned < 1.7 else (lerpf(3.7, 1.5, (turned - 1.7) / 4.9) if turned < 6.6 else lerpf(1.5, 14.0, smoothstep(6.6, 8.4, turned)))
+	var r: float = lerpf(K["r"], 3.7, smoothstep(0.0, 1.7, turned)) if turned < 1.7 else lerpf(3.7, 2.8, (turned - 1.7) / 3.3)
 	var w: float = 11.5 / maxf(3.0, r)
 	turned += w * dt
 	K["turned"] = turned
@@ -1280,7 +1291,27 @@ func _swarm(m, dt: float, hero) -> void:
 	up = move_toward(up, 0.0, dt * 90.0)
 	beat_rate = 1.4
 	trail.append([pos, 0.0])
-	if turned >= 8.0:
+	if turned >= 5.0:
+		K["last"] = hero.world
+		K["on"] = t
+
+
+## The last of it: out of the ring, right through its middle, over him, and off into the fog; the moths after her.
+func _through(m, dt: float, _hero) -> void:
+	var on: float = t - float(K["on"])
+	if not K.has("over"):
+		var to: Vector2 = K["last"] - pos
+		if to.length() < 0.8 or to.dot(vel) < 0.0 and on > 0.5:
+			K["over"] = vel.normalized()
+	var D: Vector2 = K["over"] if K.has("over") else ((K["last"] as Vector2) - pos).normalized()
+	vel = vel.move_toward(D * 14.0, dt * 95.0)
+	pos += vel * dt
+	m.face = vel.normalized()
+	beat_rate = 1.2
+	up = move_toward(up, 60.0 if K.has("over") and on > 0.9 else 0.0, dt * 90.0)
+	fx.ahead(D, clampf(on / 0.15, 0.0, 1.0) * (0.0 if K.has("over") else 1.0))
+	trail.append([pos, 0.0])
+	if (pos - top).length() > 13.5 or on > 2.6:
 		go(m, "round", {"from": (pos - top).angle(), "turn": float(K["s"]), "r": _far})
 
 

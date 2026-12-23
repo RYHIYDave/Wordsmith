@@ -239,17 +239,31 @@ func _sides(boss, F, top: Vector2) -> void:
 				var x: float = (q - F.pos).dot(n)
 				ext[0] = minf(ext[0], x)
 				ext[1] = maxf(ext[1], x)
-	for ahead in [2.0, 3.5, 5.0, 6.5, 8.0]:
+	# (how far apart her two wings' low edges are as they are shut, by how far before her)
+	var near := {}
+	var gapped := func():
+		if F.move == "cling" and F.t > 1.16 and F.t < 1.30:
+			var rig = boss.get_meta("moth_rig")
+			for q in F.low_points(boss, rig, true).values():
+				var y := floori((q - F.pos).dot(f))
+				var x: float = (q - F.pos).dot(n)
+				var e: Array = near.get(y, [-9.0, 9.0])
+				near[y] = [maxf(e[0], x) if x < 0.0 else e[0], minf(e[1], x) if x >= 0.0 else e[1]]
+	await _tried(boss, F, top, "cling", {"pos": her, "at": her}, top, 9.0, Callable(), 2.3, gapped)
+	var ys := near.keys()
+	ys.sort()
+	print("MOTHSIDES clap: the innermost low of her, left and right, by tiles before her: %s" % ", ".join(ys.map(func(y): return "%d: %.1f %.1f" % [y, near[y][0], near[y][1]])))
+	for ahead in [0.8, 1.4, 2.0, 3.5, 5.0, 6.5, 8.0]:
 		var row := ""
-		for aside in [0.8, 2.0, 3.2, 4.4]:
+		for aside in [0.0, 0.8, 2.0, 3.2, 4.4]:
 			var L: bool = await _tried(boss, F, top, "cling", {"pos": her, "at": her}, top, 0.62, func(): return her + f * ahead - n * aside, 2.3, grab)
 			var R: bool = await _tried(boss, F, top, "cling", {"pos": her, "at": her}, top, 0.62, func(): return her + f * ahead + n * aside, 2.3, grab)
 			row += "  %s%s" % ["x" if L else ".", "x" if R else "."]
 			if L != R:
 				wrong += 1
-		print("MOTHSIDES clap, %.1f tiles before her, 0.8 2.0 3.2 4.4 aside, left and right:%s" % [ahead, row])
+		print("MOTHSIDES clap, %.1f tiles before her, 0 0.8 2.0 3.2 4.4 aside, left and right:%s" % [ahead, row])
 	print("MOTHSIDES his chance to dodge a blow in these: %.2f" % h.dodge_chance())
-	print("MOTHSIDES clap: %d of 20 places unlike left and right; what is low of her as they shut reaches %.1f left, %.1f right" % [wrong, -ext[0], ext[1]])
+	print("MOTHSIDES clap: %d of 35 places unlike left and right; what is low of her as they shut reaches %.1f left, %.1f right" % [wrong, -ext[0], ext[1]])
 	# SIX LEGS: he stands where each leg is at home; how far the drawn foot is from the place that counts, as it comes down
 	for leg in 6:
 		var s := -1.0 if leg < 3 else 1.0
