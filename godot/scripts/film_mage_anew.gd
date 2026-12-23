@@ -1,0 +1,184 @@
+## THE MAGE PAINTED ANEW, FILMED: --only=mageanewfilm --mageanew=1 --heroglowbehind=1, with --write-movie <file>.avi before the `--`. She fights the
+## floor's own monsters on floor 6 and on floor 8, played by a small hand of its own (it runs, aims, taps and holds through the game's
+## own buttons); between the two, one moment of the fight held still and shown twice, today beside new.
+extends RefCounted
+
+const BakedHero := preload("res://scripts/baked_hero.gd")
+
+var M
+var h
+var _casting := 0.0
+var _orb_in := 1.5
+var _taps := 0
+var _orbs := 0
+var _fell := 0
+
+
+func _near() -> Array:
+	var out: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss)
+	out.sort_custom(func(a, b): return a.world.distance_to(h.world) < b.world.distance_to(h.world))
+	return out
+
+
+func _go(world: Vector2) -> void:
+	var s := Vector2(world.x - world.y, (world.x + world.y) * 0.5)
+	s = s.normalized() if s.length() > 0.01 else Vector2.ZERO
+	for a in [["move_left", -s.x], ["move_right", s.x], ["move_up", -s.y], ["move_down", s.y]]:
+		if float(a[1]) > 0.15:
+			Input.action_press(a[0], float(a[1]))
+		else:
+			Input.action_release(a[0])
+
+
+func _let_go() -> void:
+	for a in ["move_left", "move_right", "move_up", "move_down", "attack", "whirl"]:
+		Input.action_release(a)
+
+
+## `secs` of the fight.
+func _fight(secs: float) -> void:
+	var t := 0.0
+	var side := 1.0
+	var turn := 0.0
+	while t < secs:
+		await M.get_tree().process_frame
+		var dt: float = M.get_process_delta_time()
+		t += dt
+		h.life = maxf(h.life, h.max_life * 0.45)
+		_casting = maxf(0.0, _casting - dt)
+		_orb_in -= dt
+		turn -= dt
+		if turn <= 0.0:
+			turn = 1.6
+			side = -side
+		var near := _near()
+		if near.is_empty():
+			_go(Vector2.ZERO)
+			continue
+		var m = near[0]
+		var to: Vector2 = m.world - h.world
+		var far := to.length()
+		if M._touch != null:
+			M._touch.lock = m
+		if _casting > 0.0:
+			_go(Vector2.ZERO)
+			continue
+		Input.action_release("whirl")
+		if far > 6.0:
+			Input.action_release("attack")
+			# (round what stands in the way: the floor's own path where it has one)
+			_go(to)
+		elif _orb_in <= 0.0 and near.size() > 1:
+			_go(Vector2.ZERO)
+			Input.action_release("attack")
+			h._turn(to)
+			Input.action_press("whirl")
+			_casting = 0.75
+			_orb_in = 3.4
+			_orbs += 1
+		elif far < 2.2 or fmod(t, 2.6) < 0.7:
+			# (a few steps off and round, running)
+			Input.action_release("attack")
+			_go(-to.normalized() + side * Vector2(-to.y, to.x).normalized() * 0.9)
+		else:
+			_go(Vector2.ZERO)
+			h._turn(to)
+			Input.action_press("attack")
+			_casting = 0.42
+			_taps += 1
+	_let_go()
+
+
+func _to(fl: int) -> void:
+	await M.go_to("floor%d" % fl, "start")
+	await M._wait(0.4)
+	if M.sight != null:
+		M.sight.see_all()
+	var near := _near()
+	# (beside the thickest of the monsters not far in)
+	var best = null
+	var most := -1
+	for m in near.slice(0, 40):
+		var n: int = near.filter(func(o): return o.world.distance_to(m.world) < 5.0).size()
+		if n > most:
+			most = n
+			best = m
+	if best != null:
+		h.world = M._free_near(best.world + Vector2(4.0, 3.0))
+	print("MAGEANEWFILM floor %d: a pack of %d" % [fl, most])
+
+
+## The moment held: the screen as it is with her today and with her new, side by side.
+func _beside(sets: Dictionary) -> void:
+	Engine.time_scale = 0.0
+	var tails: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))["tails"]
+	var was: Dictionary = {}
+	for id in h.tails.chains:
+		was[id] = h.tails.chains[id]["def"]
+	var pics := {}
+	for on in [false, true]:
+		h.HERO_GLOW_BEHIND = on
+		h.art = sets[on]
+		h.arts["dungeon"] = sets[on]
+		for id in was:
+			h.tails.chains[id]["def"] = was[id] if on else tails[id]
+		for i in 3:
+			await M.get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		pics[on] = M.get_viewport().get_texture().get_image()
+	var layer := CanvasLayer.new()
+	layer.layer = 127
+	M.add_child(layer)
+	var size: Vector2 = M.get_viewport().get_visible_rect().size
+	for on in [false, true]:
+		var img: Image = pics[on]
+		var w := img.get_width()
+		var hh := img.get_height()
+		var cut := img.get_region(Rect2i(w * 3 / 8, hh * 27 / 100, w / 4, hh / 2))
+		var r := TextureRect.new()
+		r.texture = ImageTexture.create_from_image(cut)
+		r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		r.position = Vector2(size.x / 2.0 if on else 0.0, 0.0)
+		r.size = Vector2(size.x / 2.0, size.y)
+		layer.add_child(r)
+		var l := Label.new()
+		l.text = "NEW" if on else "TODAY"
+		l.position = Vector2(size.x / 2.0 + 20.0 if on else 20.0, 12.0)
+		l.add_theme_font_size_override("font_size", int(size.y / 14.0))
+		l.add_theme_color_override("font_outline_color", Color(0.05, 0.05, 0.12))
+		l.add_theme_constant_override("outline_size", 8)
+		layer.add_child(l)
+	for i in 150:
+		await M.get_tree().process_frame
+	layer.queue_free()
+	Engine.time_scale = 1.0
+
+
+func run(main, hero, _dir: String) -> void:
+	M = main
+	h = hero
+	M.loot.level = 12
+	M.loot.taught = true
+	h.walked = 100000.0
+	var was: bool = BakedHero.MAGE_ANEW
+	BakedHero.MAGE_ANEW = false
+	var today := BakedHero.new("res://assets/heroes", "mage")
+	BakedHero.MAGE_ANEW = was
+	M.set_class("mage", true)
+	M.way_depth = 9
+	await _to(6)
+	print("MAGEANEWFILM begins at %.2f" % (Engine.get_process_frames() / 30.0))
+	await _fight(21.0)
+	# (the moment: the crystal raised over her in the Wave, a monster before her)
+	var near := _near()
+	if not near.is_empty():
+		h._turn(near[0].world - h.world)
+	Input.action_press("attack")
+	await M._wait(0.1)
+	Input.action_release("attack")
+	await _beside({false: today, true: h.arts["dungeon"]})
+	await _fight(2.0)
+	await _to(8)
+	await _fight(23.0)
+	print("MAGEANEWFILM ends at %.2f: %d Waves, %d Orbs, her pictures from %s" % [Engine.get_process_frames() / 30.0, _taps, _orbs, h.arts["dungeon"]._dir])

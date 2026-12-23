@@ -16,8 +16,8 @@ import { Px } from '../engine/px';
 import type { TailDef, TailRoot } from '../engine/tails';
 import { Sculpt } from '../dev/sculpt';
 import { crookOf } from './staff_skins';
-import { MAGE_TAILS, book, bookShut, mageLight } from './hero_mage';
-import { SPARK, edge, hash } from './kit';
+import { MAGE_TAILS, mageLight } from './hero_mage';
+import { CYAN, SPARK, edge, hash } from './kit';
 import { MU_BENT, MU_BRIM, MU_CAPE, MU_HEM, MU_POINT, PLAIN_STAFF } from './mage_up';
 import type { MuAround, MuFrame, MuSide, StaffAt } from './mage_up';
 import { STAFF_DOWN, STAFF_UP } from './moves3';
@@ -447,6 +447,30 @@ const PLEATS = [6, 47, 90, 131, 175, 217, 259, 312];
 const CAPE_FOLDS = [34, 78, 122, 160, 200, 238, 282, 326];
 /** Her cape's torn hem: how far each stretch of it hangs lower than the cloth it is cut from. */
 const RAGS = [0.4, 2.2, 0.7, 1.5, 3.1, 0.6, 1.0, 2.8, 1.2, 0.2, 2.4, 3.3, 0.9, 1.7, 0.3, 2.9, 1.1, 2.1, 0.5, 3.2, 1.4, 0.7, 2.6, 0.9, 1.9, 0.3, 2.7, 1.2, 0.5, 2.0, 0.8, 1.4, 0.3];
+
+/** HER BOOK (the size and the place of art/hero_mage.ts's): plum boards, their edges worn; the page toward the light warm, the other in its own
+ * shade, dark in the gutter; `turn` lifts a leaf across. */
+const LEAF = ['#5c4a78', '#9484a4', '#c8b8bc', '#ece0d2', '#fff8ea'];
+const BOARD = ['#38103c', '#661a4a', '#96305c', '#c25a74'];
+function openBook(p: ReturnType<Stage['part']>, x: number, y: number, turn: number): void {
+  for (let i = -6; i <= 6; i++) {
+    // (each side bows up from the gutter and falls to its edge)
+    const far = Math.abs(i), bow = far < 2 ? 1 : far < 5 ? 0 : 1;
+    for (let j = -5; j <= 0; j++) {
+      const edgeOf = far === 6 || j === 0;
+      const c = edgeOf ? BOARD[i < 0 ? (j === -5 ? 3 : 2) : j === 0 ? 0 : 1] : i === 0 ? LEAF[0] : i < 0 ? LEAF[far === 1 ? 2 : j === -5 ? 4 : 3] : LEAF[far === 1 ? 1 : 2];
+      p.set(x + i, y + j + bow - 1, !edgeOf && far > 1 && far < 5 && (j === -2 || j === -4) ? LEAF[i < 0 ? 2 : 1] : c);
+    }
+  }
+  if (turn > 0) {
+    const a = Math.cos(turn * Math.PI);
+    for (let k = 1; k <= 5; k++) for (let j = 0; j < 5; j++) p.set(x + Math.round(a * k), y - 1 - j - Math.round(Math.sin(turn * Math.PI) * k * 0.7), LEAF[a > 0 ? 3 : 4]);
+  }
+}
+function shutBook(p: ReturnType<Stage['part']>, x: number, y: number): void {
+  for (let i = -2; i <= 3; i++) for (let j = -3; j <= 3; j++) p.set(x + i, y + j, i === 3 ? LEAF[j < 0 ? 3 : 2] : j === 3 ? BOARD[0] : i === -2 ? BOARD[3] : j === -3 ? BOARD[2] : BOARD[1]);
+  p.set(x, y, '#d8a060');
+}
 
 /**
  * THE STREAK HER SWUNG STAFF'S HEAD LEAVES: light torn off the stone, not a ribbon: shreds side by side along the way it has come, each its
@@ -1090,8 +1114,8 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
   if (q.prop === 1) mageLight(fresh.over, hx, hy, q.pt, lights);
   if (q.prop === 2) {
     const layer = fresh.part(st.near(s.handL) + 2.5);
-    if (s.handL[2] < s.waist[2] + 2) bookShut(layer, hx, hy - 1);
-    else book(layer, fresh.over, hx + 1, hy - 2, q.pt > 0.12 && q.pt < 0.88 ? ((q.pt - 0.12) / 0.76) % 1 : 0, lights);
+    if (s.handL[2] < s.waist[2] + 2) shutBook(layer, Math.round(hx), Math.round(hy - 1));
+    else openBook(layer, Math.round(hx + 1), Math.round(hy - 2), q.pt > 0.12 && q.pt < 0.88 ? ((q.pt - 0.12) / 0.76) % 1 : 0), lights.push({ x: Math.round(hx + 1), y: Math.round(hy - 2) - 3, r: 8, color: CYAN[3], a: 0.22 });
   }
   if (q.prop === 6) {
     const r = 2.2 + 1.6 * clamp(q.pt), n = Math.ceil(r);

@@ -5,6 +5,7 @@
 //   node --import tsx tools/mage_anew_flicker.ts <today|new> <move,move> [side,side]
 import { MAGE_ANEW } from '../src/art/mage_anew';
 import { muPosed, paintMuMove } from '../src/art/mage_up_art';
+import { MU_BALL3, MU_SPEAR3 } from '../src/art/swap_moves_art';
 import { MU_MOVES } from '../src/art/mage_up_moves';
 import { WU_SIDES } from '../src/art/warrior_up';
 import type { MuSide } from '../src/art/mage_up';
@@ -15,7 +16,7 @@ const [who, moves, sides] = process.argv.slice(2);
 MAGE_ANEW.on = who === 'new';
 const lum = (d: Uint8ClampedArray, i: number): number => (d[i + 3] ? 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2] : -40);
 for (const key of moves.split(',')) {
-  const m = MU_MOVES[key as keyof typeof MU_MOVES];
+  const m = key === 'ball' ? MU_BALL3 : key === 'spear' ? MU_SPEAR3 : MU_MOVES[key as keyof typeof MU_MOVES];
   const end = m.motion.keys[m.motion.keys.length - 1].at;
   const n = Math.max(3, Math.round(end * 30));
   const step = Math.max(1, Math.floor(n / 24));

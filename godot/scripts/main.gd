@@ -6076,6 +6076,14 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE MAGE PAINTED ANEW, today and new on one moment: --only=mageanew, check_mage_anew.gd)
+	if _arg("only") == "mageanewfilm":
+		await preload("res://scripts/film_mage_anew.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "mageanewrest":
+		await preload("res://scripts/check_mage_anew.gd").new().rest(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "mageanew":
 		await preload("res://scripts/check_mage_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()

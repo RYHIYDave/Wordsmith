@@ -1790,7 +1790,7 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	# (a game pixel of the figure is four of the screen's here: two of the panel's game pixels)
 	var u := 2.0 * K
 	if _doll_tails == null:
-		_doll_tails = Tails.new(JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))["tails"])
+		_doll_tails = Tails.new(preload("res://scripts/baked_hero.gd").tails_of(JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))["tails"]))
 	if _t - _doll_t > 0.5 or _t < _doll_t:
 		_doll_tails.reset()
 	_doll_t = _t

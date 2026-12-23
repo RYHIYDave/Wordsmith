@@ -8,6 +8,7 @@ import { MAGE_TAILS } from '../src/art/hero_mage';
 import { CANVAS3 } from '../src/art/skin';
 import { ANEW_TAILS, MAGE_ANEW } from '../src/art/mage_anew';
 import { paintMuMove } from '../src/art/mage_up_art';
+import { MU_BALL3, MU_SPEAR3 } from '../src/art/swap_moves_art';
 import { MU_MOVES } from '../src/art/mage_up_moves';
 import type { MuFrame, MuSide } from '../src/art/mage_up';
 import { pngRGBA } from './mage_up_sheet';
@@ -20,7 +21,7 @@ MAGE_ANEW.on = who === 'new';
 let spent = 0, painted = 0;
 for (const ask of asks) {
   const [key, side, at] = ask.split(':');
-  const m = MU_MOVES[key as keyof typeof MU_MOVES];
+  const m = key === 'ball' ? MU_BALL3 : key === 'spear' ? MU_SPEAR3 : MU_MOVES[key as keyof typeof MU_MOVES];
   const t = Number(at);
   const tails = new Tails(who === 'new' ? ANEW_TAILS : MAGE_TAILS);
   const facing = side === 'frontL' || side === 'sideL' || side === 'backL' ? -1 : 1;

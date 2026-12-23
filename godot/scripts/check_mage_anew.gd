@@ -67,3 +67,66 @@ func run(M, h, dir: String) -> void:
 			Engine.time_scale = 1.0
 			print("MAGEANEW floor %d %s: %d monsters round her" % [fl, moment, mini(9, near.size())])
 			await M._wait(1.2)
+
+
+## THE REST OF HER, WITH THE SWITCH ON: --only=mageanewrest --mageanew=1 --heroglowbehind=1. Every one of her files asked for, each of its lists as
+## long as today's and each picture there; then her doll in the inventory, her class card, her in town, and each other staff in her hands.
+func rest(M, h, dir: String) -> void:
+	h.unhurt = true
+	var right := 0
+	var wrong := 0
+	for one in [["mage", "dungeon", ""], ["mage", "town", ""], ["cards", "card", "mage"]] + ["crook", "ebb", "icicle", "resonance", "rod", "walkingstick"].map(func(k): return ["mage-" + k, k, ""]) + ["crook", "ebb", "icicle", "resonance", "rod", "walkingstick"].map(func(k): return ["mage-" + k, k + "Town", ""]):
+		BakedHero.MAGE_ANEW = false
+		var was := BakedHero.new("res://assets/heroes", one[0], one[1], one[2])
+		BakedHero.MAGE_ANEW = true
+		var now := BakedHero.new("res://assets/heroes", one[0], one[1], one[2])
+		var same: bool = now._dir == BakedHero.ANEW_DIR and was.sides() == now.sides()
+		var many := 0
+		var off := 0
+		for v in was.sides():
+			for l in 133:
+				if was.count(v, l) != now.count(v, l):
+					same = false
+				for i in range(0, was.count(v, l), 5):
+					many += 1
+					if one[2] == "mage" and was._lists[v][l][i] == 0 and now._lists[v][l][i] == 0:
+						continue
+					var a: Dictionary = was.frame(v, l, i)["part"]
+					var b: Dictionary = now.frame(v, l, i)["part"]
+					# (where her braids hang from, measured from her feet: the same place to a hair)
+					for k in a.get("tails", []).size():
+						var p: Dictionary = a["tails"][k]
+						var q: Dictionary = b["tails"][k]
+						if absf((p["x"] - a["ax"]) - (q["x"] - b["ax"])) > 0.01 or absf((p["y"] - a["ay"]) - (q["y"] - b["ay"])) > 0.01 or p["over"] != q["over"]:
+							off += 1
+		if same and off == 0:
+			right += 1
+		else:
+			wrong += 1
+		print("MAGEANEWREST %s %s: %s, %d pictures looked at, %d with a braid elsewhere" % [one[0], one[1], "all there" if same else "NOT THE SAME LISTS", many, off])
+	M.set_class("mage", true)
+	await M.go_to("floor6", "start")
+	await M._wait(1.0)
+	var Sk := preload("res://scripts/skins.gd")
+	for m in M._monsters.list:
+		if is_instance_valid(m):
+			m.world = h.world + Vector2(60, 60)
+			m._place()
+	M.loot.level = 20
+	for u in Sk.OF_UNIQUE["mage"].keys():
+		M.loot.gear["mainhand"] = M.loot.unique_piece(u)
+		M.loot.derive()
+		h._turn(Vector2(1, 0))
+		await M._wait(0.6)
+		await M._snap("%s/staff_%s.png" % [dir, u])
+		print("MAGEANEWREST in her hands %s: %s from %s" % [u, h.skin, h.art._dir])
+	M.loot.gear["mainhand"] = null
+	M.loot.derive()
+	M._inv.toggle()
+	await M._wait(0.8)
+	await M._snap("%s/doll.png" % dir)
+	M._inv.toggle()
+	M.cards_up(M.place)
+	await M._wait(0.8)
+	await M._snap("%s/card.png" % dir)
+	print("MAGEANEWREST: right %d / wrong %d" % [right, wrong])
