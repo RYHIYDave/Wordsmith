@@ -1469,7 +1469,7 @@ func _princess() -> void:
 	P.list.clear()
 	struck = 0
 	h.world = M._spot_near(boss.world, 5.0, h.world)
-	var met: bool = await _run(8.0, func(): return boss.state != "sleep" and not boss.waits)
+	var met: bool = await _run(12.0, func(): return boss.state != "sleep" and not boss.waits)  # (her entrance, on, is 8.1 s and up to a stitch more: boss_cines/princess.gd)
 	var swans: bool = await _run(1.0, func(): return not _a1("princess:swans").is_empty())
 	await _run(0.5)
 	await _snap("princess_met")
