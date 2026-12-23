@@ -9,7 +9,9 @@ const FLOORS := {
 		"laying": "floor13",
 		"views": {"first": Vector2(33.5, 107.5), "fight": Vector2(61.5, 67.0), "great": Vector2(77.6, 56.6), "hall": Vector2(86.5, 30.5)},
 		# (which way he goes for a moment before the picture: the shadows keep step with him)
-		"goes": {"great": [Vector2(1, 0), 0.8]},
+		"goes": {"great": [Vector2(1, 0), 0.6]},
+		# (and how long he then waits: till the claw is open and the beak)
+		"waits": {"great": 3.0},
 		"who": {
 			"fight": [["fieldhand", -2.2, -1.0], ["fieldhand", 0.8, 2.0], ["fieldhand", 2.4, 1.2], ["fieldhand", -1.0, 2.6], ["carter", -3.2, 2.6], ["hushed", 1.4, -2.4], ["carter", 3.6, -0.6], ["fieldhand", -0.4, -3.0]],
 		},
@@ -95,6 +97,8 @@ func run(M, hero, dir: String) -> void:
 		if F.get("goes", {}).has(v):
 			_go(_screen(F["goes"][v][0]))
 			await M._wait(float(F["goes"][v][1]))
+			_go(Vector2.ZERO)
+			await M._wait(maxf(0.0, float(F.get("waits", {}).get(v, 0.0)) - 0.6))
 		await RenderingServer.frame_post_draw
 		M.get_viewport().get_texture().get_image().save_png("%s/%s_%s.png" % [dir, v, tag])
 		_layers(false)
@@ -197,7 +201,9 @@ func _shadow_pics() -> void:
 	var told := {}
 	for b in _m._monsters.list.filter(func(m): return is_instance_valid(m) and m.kind in ["scraper", "quill"]):
 		for way in [1.0, -1.0]:
-			for list in ["walk", "idle"]:
+			for list in (["walk", "idle"] if _m._arg("moves") == "" else Array(_m._arg("moves").split(","))):
+				if not b.art.has(list):
+					continue
 				var n: int = mini(b.art.count(0, list), 48)
 				for i in range(0, n, maxi(1, n / 12)):
 					var f: Dictionary = b.art.frame(way, 0.0, list, i, b.art.sides == 8)
@@ -216,44 +222,39 @@ func _shadow_pics() -> void:
 	print("PLACES SHADOWS %d" % told.size())
 
 
-## Floor 13's: the first step in, the first sheets and who goes behind them; a pack at the dyers' water; the great row, the two keeping step, he
-## stops, the wind lifts it: nobody; a second pack; the last sheet torn away, their entrance (--pairintro=1), their first blows.
+## Floor 13's: in by the corn, the first line of washing; a pack at the dyers' water; the great row and what is seen on it; the last sheet torn away,
+## their entrance (--pairintro=1), the first half minute of the fight.
 func _film_13() -> void:
 	_h.world = Vector2(32.0, 108.5)
 	_clear(_h.world, 200.0)
 	await _for(5.0)
 	_quiet()
 	_mark("in")
-	await _for(2.2)
-	await _to(Vector2(36.5, 104.0), false)
-	await _to(Vector2(43.5, 102.5), false)
-	await _for(2.6)
-	_mark("second")
-	_h.world = Vector2(56.5, 70.5)
+	await _for(1.4)
+	await _to(Vector2(36.5, 106.8), false)
+	await _to(Vector2(43.0, 103.0), false)
+	await _for(1.0)
+	_mark("water")
+	_h.world = Vector2(57.5, 69.5)
 	_pack(Vector2(61.0, 67.5), [["fieldhand", 0, 0], ["fieldhand", 1.4, 1.6], ["fieldhand", -0.8, 2.0], ["carter", 2.4, -0.6], ["hushed", 0.8, -2.2], ["fieldhand", 2.8, 1.0], ["fieldhand", 0.2, 3.0], ["carter", -1.6, -2.0]])
-	await _for(0.5)
-	await _to(Vector2(62.5, 66.0), true, 11.0)
-	await _for(0.6)
-	_mark("row")
-	_h.world = Vector2(70.0, 57.0)
-	await _for(0.6)
-	await _to(Vector2(81.0, 56.6), false)
-	await _for(2.8)
-	_mark("third")
-	_h.world = Vector2(73.0, 50.0)
-	_pack(Vector2(76.0, 45.5), [["fieldhand", 0, 0], ["carter", 1.6, -0.8], ["fieldhand", -1.0, 1.2], ["fieldhand", 1.2, 1.4], ["hushed", 0.2, -2.2], ["fieldhand", 2.6, 0.6]])
 	await _for(0.4)
-	await _to(Vector2(77.0, 44.5), true, 13.0)
+	await _to(Vector2(62.5, 66.0), true, 8.0)
+	_mark("row")
+	_clear(Vector2(77, 55), 40.0)
+	_h.world = Vector2(70.5, 57.6)
+	await _for(0.4)
+	await _to(Vector2(78.6, 57.0), false)
+	await _for(6.4)
 	_mark("hall")
 	_h.world = Vector2(78.2, 43.4)
 	_clear(Vector2(80.0, 40.0), 30.0)
-	await _for(1.2)
+	await _for(1.0)
 	await _to(Vector2(79.4, 41.6), false)
-	await _for(0.8)
+	await _for(0.6)
 	await _to(Vector2(84.0, 33.5), false, 9.0)
-	await _for(9.5)
+	await _for(8.5)
 	var t := 0.0
-	while t < 13.0:
+	while t < 28.0:
 		var bs: Array = _m._monsters.list.filter(func(m): return is_instance_valid(m) and m.boss and not m.dead)
 		if bs.is_empty():
 			break
