@@ -49,7 +49,7 @@ func run(main, hero, dir: String) -> void:
 				Dead2.DEAD_ANEW = on
 				await _pack("floor3", "%s/pack_floor3_%s.png" % [dir, "new" if on else "today"])
 		"third":
-			for q in [["floor3", "boneward", 8], ["floor2", "shade", 6], ["floor6", "shade", 6], ["floor4", "golem", 2]]:
+			for q in [["floor3", "boneward", 8], ["floor2", "shade", 6], ["floor6", "shade", 6], ["floor4", "golem", 2], ["floor1", "bat", 6]]:
 				if M._arg("floor") != "" and M._arg("floor") != q[0]:
 					continue
 				await _floor(q[0])
@@ -66,11 +66,20 @@ func run(main, hero, dir: String) -> void:
 func _floor(fl: String) -> void:
 	await M.go_to("town", "down")
 	await M._wait(0.3)
+	# (on the prison's new painting, where it is there: `--prisonanew=1`, prison_anew.gd; its places are floors 1 and 2 as laid now)
+	if M._arg("prisonanew") == "1" and fl in ["floor1", "floor2"]:
+		load("res://scripts/new_floor.gd").on = true
+		M.visit_keep = {"place": fl, "seed": 4242, "layout": "floor2v3" if fl == "floor2" else "floor1v4"}
 	await M.go_to(fl, "down")
 	await M._wait(0.8)
 	M.sight.see_all()
 	clear()
 	h.world = _wide()
+	# (the new painting is there at a few set places only, as yet: check_prison.gd VIEWS)
+	if M._arg("prisonanew") == "1" and M.get("prison_anew") != null:
+		h.world = Vector2(112.6, 36.2) if fl == "floor2" else Vector2(90.3, 74.8)
+		h._place()
+		M.prison_anew.show_view("yard_fight" if fl == "floor2" else "fight")
 	await M._wait(0.5)
 
 

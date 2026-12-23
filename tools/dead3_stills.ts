@@ -25,7 +25,7 @@ const F: { who: Any; was: string; name: string; h: number; foot: number; big: [n
   { who: 'golem', was: 'golem', name: 'THE OSSUARY GOLEM', h: 106, foot: 90, big: [2, 640, 1150, 12], look: 0 },
   { who: 'bat', was: 'bat4', name: 'THE BAT (same moves, same frames)', h: 78, foot: 72, big: [3, 420, 840, 12], look: 0 },
 ];
-const top = F.reduce((a, f) => a + f.h * 2 * Z, 0), LH = 100 * Z, GH = 600, S = new Sheet(W, top + 30 + LH + (GH + 30) * 2, '#17151f'), L: [number, number, string][] = [];
+const top = F.reduce((a, f) => a + f.h * 2 * Z, 0), LH = 100 * Z, GH = 600, S = new Sheet(W, top + 30 + LH + (GH + 30) * 3, '#17151f'), L: [number, number, string][] = [];
 let y = 0;
 for (const f of F) {
   const h = f.h * Z;
@@ -43,7 +43,7 @@ y += 30;
 L.push([8, y - 24, 'THE LOOKS, ON DARK AND ON PALE: THE SHADE TALL, WITH THE NOOSE, CRAWLING; THE GOLEM WITH ONE ARM HEAVY, OR THE OTHER']);
 ([['shade', 0], ['shade', 1], ['shade', 2], ['golem', 0], ['golem', 1]] as const).forEach(([w, n], i) => { const c = Math.floor(W / 5); S.box(i * c, y, c - 4, LH - 4, i % 2 ? PALE : DARK); S.put(paint(drawn(w, n, 'idle', 0, n === 1 ? 2 : 0), n === 1 ? 2 : 0), i * c + (c >> 1), y + (w === 'golem' ? 86 : 68) * Z, Z); });
 y += LH + 30;
-[['floor3', 'FLOOR 3, THE BONEWARDS AMONG EIGHT'], ['floor2', 'FLOOR 2, SIX SHADES'], ['floor6', "FLOOR 6'S LIGHT STONE, SIX SHADES"], ['floor4', 'FLOOR 4, TWO GOLEMS']].forEach(([f, t], i) => ['today', 'new'].forEach((n, j) => {
+[['floor3', 'FLOOR 3, THE BONEWARDS AMONG EIGHT'], ['floor2', 'FLOOR 2, SIX SHADES'], ['floor6', "FLOOR 6'S LIGHT STONE, SIX SHADES"], ['floor4', 'FLOOR 4, TWO GOLEMS'], ['floor1', 'FLOOR 1, SIX BATS']].forEach(([f, t], i) => ['today', 'new'].forEach((n, j) => {
   const im = px(`${shots}/third_${f}_${n}.png`), c = Math.floor(W / 4), w = Math.min(c - 4, im.w), x0 = ((i % 2) * 2 + j) * c, y0 = y + (i >> 1) * (GH + 30), sx = (im.w - w) >> 1, h = Math.min(GH - 4, im.h);
   for (let b = 0; b < h; b++) im.d.copy(S.d, ((y0 + b) * W + x0) * 4, (b * im.w + sx) * 4, (b * im.w + sx + w) * 4);
   L.push([x0 + 8, y0 - 24, `AS THE PHONE SHOWS IT: ${t}: ${n === 'new' ? 'NEW' : 'TODAY'}`]);

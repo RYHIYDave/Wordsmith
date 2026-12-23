@@ -90,8 +90,8 @@ export class Solid {
   gone = new Map<string, number>();
   /** What of him gives off a wider light than a socket (the sign on a shield). */
   lamps: V3[] = [];
-  /** A fire in him: where, how far it lights what of him faces it, how strongly. */
-  fires: { p: V3; r: number; k: number }[] = [];
+  /** A fire in him: where, how far it lights what of him faces it, how strongly (`mute`: only its light on him, no glow of its own). */
+  fires: { p: V3; r: number; k: number; mute?: boolean }[] = [];
   /** (one that is no longer: no enemy's edge of light round his bones) */
   dead = false;
   floorCut = false;
@@ -300,7 +300,7 @@ export function paint(o: Solid, v: number, rim = true): Picture {
     if (X >= 0 && Y >= 0 && X < w && Y < h && depth[Y * w + X] < p[2] + 3) eyes.push([p[0], p[1], 5]);
   }
   // (his fire's own light on what is round him: a hearth's colour, wide)
-  const hearths = o.fires.filter((e) => e.k > 0.25).map((e): [number, number, number, number] => { const p = pr(E(e.p)); return [p[0], p[1], 34, Math.min(0.5, 0.52 * e.k)]; });
+  const hearths = o.fires.filter((e) => e.k > 0.25 && !e.mute).map((e): [number, number, number, number] => { const p = pr(E(e.p)); return [p[0], p[1], 34, Math.min(0.5, 0.52 * e.k)]; });
   if (rim && !o.dead) {
     // (only round the outside of him: never in the gaps between his ribs)
     const out = new Uint8Array(w * h), st = [0];

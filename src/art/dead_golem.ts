@@ -20,13 +20,13 @@ export interface GPose {
   /** The fire in him; the coals in his three skulls; a skull burning in his other hand; his fingers closed. */
   fire: number; coals: number; skull: number;
 }
-export const LEG = { out: 8.4, thigh: 11, shin: 11.5, sole: 4.4 } as const;
+export const LEG = { out: 9.6, thigh: 11, shin: 11.5, sole: 4.4 } as const;
 const ARM = { heavyUp: 15, heavyFore: 16, up: 15, fore: 15 } as const;
 export const GSTAND: GPose = {
-  hip: [0, 0, 0], hips: [3, 0, -4], chest: [7, 0, -4], head: [0, 0, 4], fist: [9, -29, 15], hand: [11, 27, 20], footH: [-4, -9.4, LEG.sole], footO: [4, 9, LEG.sole], toeH: 0, toeO: 0,
-  elbowH: [-0.7, -0.8, 0], elbowO: [-0.7, 0.8, 0], slack: 0, fling: [0, 1, 0], fire: 1, coals: 1, skull: 0,
+  hip: [0, 0, 0], hips: [3, 0, -4], chest: [7, 0, -4], head: [0, 0, 4], fist: [8, -36, 17], hand: [12, 35, 24], footH: [-4, -12.6, LEG.sole], footO: [5, 12.4, LEG.sole], toeH: 0, toeO: 0,
+  elbowH: [-0.5, -1, 0], elbowO: [-0.5, 1, 0], slack: 0, fling: [0, 1, 0], fire: 1, coals: 1, skull: 0,
 };
-const HIP = 24.4;
+const HIP = 25.6;
 type Draw = (o: Solid, F: Fr, next: (k?: number) => void) => void;
 /** One stone, bone or skull of him: its place, how high its middle lies when it lies, how sooner or later it goes, what it is. */
 export interface Brick { F: Fr; low: number; row: number; kind: 'bone' | 'skull' | 'stone' | 'iron' | 'wax'; draw: Draw; long: number }
@@ -199,6 +199,8 @@ function hearth(o: Solid, C: Fr, k: number, f: number, next: (k?: number) => voi
   }
   o.least = 0;
   o.fires.push({ p: at(C, [12, 0, 8]), r: 31, k: 0.8 * k });
+  // (and what it throws down before him, back up on his legs: he stands on two legs, and it is seen)
+  o.fires.push({ p: at(C, [22, 0, -14]), r: 34, k: 0.52 * k, mute: true });
 }
 export function gbuild(P: GPose, heavy: 1 | -1, f = 0, swept?: readonly V3[][], edit?: (L: Brick[]) => Brick[], up = 1): Solid {
   const o = new Solid(), F = gsolve(P, heavy);
@@ -225,16 +227,16 @@ const A = LEG.sole, whole: Partial<GPose> = { ...GSTAND };
  *  comes round at the height of a man's chest and on past him; his rows fly out of line after it and are pulled back. */
 export const SWING: readonly K[] = [
   [0, {}],
-  [5, { hip: [-1, -3, -3.4], hips: [5, -3, -20], chest: [10, -3, -24], head: [0, 0, 34], fist: [-10, -37, 26], hand: [19, 18, 30], footO: [5, 9, A], slack: 1.2, fling: [0, 1, 0] }],
-  [13, { hip: [-7, -5, -3], hips: [-4, -6, -38], chest: [-7, -9, -56], head: [4, 0, 72], fist: [-41, -24, 44], hand: [24, 2, 38], elbowH: [-0.2, -1, 0.4], footO: [12, 9, A + 8], toeO: -16, slack: 2, fire: 1.2, coals: 1.6 }, out3],
-  [16, { hip: [-8, -5.4, -3.4], hips: [-6, -7, -42], chest: [-10, -10, -64], fist: [-46, -16, 45], footO: [15, 9, A + 10] }, lin],
-  [17, { hip: [6, -1, -5], hips: [6, 0, -12], chest: [8, 0, -14], head: [-2, 0, 24], fist: [22, -52, 41], hand: [12, 26, 36], elbowH: [-0.5, -0.7, 0], footO: [24, 9.4, A + 3], toeO: 0, slack: 5, fling: [-0.7, -0.7, 0], fire: 1.1 }, lin],
-  [18, { hip: [15, 3, -7], hips: [14, 3, 12], chest: [14, 2, 20], head: [-6, 0, -26], fist: [70, -6, 35], hand: [-12, 36, 40], elbowO: [-0.8, 0.4, 0.3], footO: [27, 10, A], footH: [-8, -10, A + 1.6], toeH: 34, slack: 6.5, fling: [-0.3, -0.95, 0.1], coals: 2 }, lin],
-  [19, { hip: [16.6, 5, -7.6], hips: [15, 5, 30], chest: [16, 6, 48], head: [-6, 0, -58], fist: [56, 40, 36], hand: [-20, 22, 38], footH: [-6, -10, A + 3], toeH: 46, slack: 7.6, fling: [0.7, -0.7, 0.1] }, lin],
+  [5, { hip: [-1, -3, -3.4], hips: [5, -3, -20], chest: [10, -3, -24], head: [0, 0, 34], fist: [-10, -37, 26], hand: [19, 18, 30], footO: [5, 12.4, A], slack: 1.2, fling: [0, 1, 0] }],
+  [13, { hip: [-7, -5, -3], hips: [-4, -6, -38], chest: [-7, -9, -56], head: [4, 0, 72], fist: [-41, -24, 44], hand: [24, 2, 38], elbowH: [-0.2, -1, 0.4], footO: [12, 12.4, A + 8], toeO: -16, slack: 2, fire: 1.2, coals: 1.6 }, out3],
+  [16, { hip: [-8, -5.4, -3.4], hips: [-6, -7, -42], chest: [-10, -10, -64], fist: [-50, -14, 47], footO: [15, 12.4, A + 10] }, lin],
+  [17, { hip: [6, -1, -5], hips: [6, 0, -12], chest: [8, 0, -14], head: [-2, 0, 24], fist: [14, -56, 42], hand: [12, 26, 36], elbowH: [-0.5, -0.7, 0], footO: [24, 12.4, A + 3], toeO: 0, slack: 5, fling: [-0.7, -0.7, 0], fire: 1.1 }, lin],
+  [18, { hip: [15, 3, -7], hips: [14, 3, 12], chest: [14, 2, 20], head: [-6, 0, -26], fist: [70, -6, 35], hand: [-12, 36, 40], elbowO: [-0.8, 0.4, 0.3], footO: [27, 12.4, A], footH: [-8, -12.6, A + 1.6], toeH: 34, slack: 6.5, fling: [-0.3, -0.95, 0.1], coals: 2 }, lin],
+  [19, { hip: [16.6, 5, -7.6], hips: [15, 5, 30], chest: [16, 6, 48], head: [-6, 0, -58], fist: [56, 40, 36], hand: [-20, 22, 38], footH: [-6, -12.6, A + 3], toeH: 46, slack: 7.6, fling: [0.7, -0.7, 0.1] }, lin],
   [20, { hip: [16.6, 6, -7.6], hips: [14, 6, 38], chest: [14, 8, 62], head: [-4, 0, -70], fist: [26, 60, 37], hand: [-22, 12, 36], slack: 6, fling: [1, 0.2, 0.1], coals: 1.6 }, lin],
   [22, { hips: [13, 6, 40], chest: [13, 8, 68], fist: [12, 60, 36], slack: 3.4, fling: [0.7, 0.7, 0] }, out3],
-  [27, { hip: [10, 3, -5], hips: [10, 3, 26], chest: [12, 4, 38], head: [-2, 0, -40], fist: [30, 26, 26], hand: [2, 28, 28], elbowO: GSTAND.elbowO, footH: [-3, -9.6, A + 4], toeH: 10, slack: 1.4, fire: 1 }],
-  [33, { hip: [4, -1, -3], hips: [6, 0, 4], chest: [10, 0, 6], head: [0, 0, 0], fist: [24, -20, 16], footH: [3, -9.4, A], toeH: 0, footO: [16, 9, A + 4], coals: 1, slack: 1 }],
+  [27, { hip: [10, 3, -5], hips: [10, 3, 26], chest: [12, 4, 38], head: [-2, 0, -40], fist: [30, 26, 26], hand: [2, 28, 28], elbowO: GSTAND.elbowO, footH: [-3, -12.6, A + 4], toeH: 10, slack: 1.4, fire: 1 }],
+  [33, { hip: [4, -1, -3], hips: [6, 0, 4], chest: [10, 0, 6], head: [0, 0, 0], fist: [24, -20, 16], footH: [3, -12.6, A], toeH: 0, footO: [16, 12.4, A + 4], coals: 1, slack: 1 }],
   [40, whole],
 ];
 /** THE HURLED SKULL (leaves his hand on 43), as the retired page's golem had a hurl and Godot's has not: he reaches into the fire in his own chest,
@@ -246,27 +248,27 @@ export const HURL: readonly K[] = [
   [20, { chest: [16, 0, 16], hand: [16, 3, 37], fire: 0.9 }, lin],
   [21, { skull: 1, fire: 0.5 }, lin],
   [27, { hip: [-3, 0, -2], hips: [-2, 0, 4], chest: [2, 0, 22], head: [-10, 0, -10], hand: [34, 14, 50], fire: 0.1, coals: 2 }],
-  [36, { hip: [-8, 1, -4], hips: [-10, 0, 14], chest: [-24, 0, 34], head: [0, 0, -34], hand: [-24, 24, 76], elbowO: [-0.6, 1, 0], fist: [26, -26, 24], footH: [4, -9.4, A + 7], toeH: -14, slack: 1.4 }, out3],
-  [41, { hip: [-9, 1, -4.4], chest: [-28, 0, 38], hand: [-27, 23, 74], footH: [6, -9.4, A + 9] }, lin],
-  [42, { hip: [4, 0, -3], hips: [4, 0, 0], chest: [-4, 0, 2], head: [-6, 0, 0], hand: [10, 20, 92], footH: [14, -9.4, A + 3], slack: 4, fling: [-1, 0, 0] }, lin],
-  [43, { hip: [12, 0, -5], hips: [16, 0, -16], chest: [18, 0, -26], head: [-18, 0, 26], hand: [44, 14, 76], skull: 0, footH: [18, -9.6, A], toeH: 0, footO: [-6, 9, A + 2], toeO: 40, slack: 6, fling: [0.9, -0.4, 0.2] }, lin],
+  [36, { hip: [-8, 1, -4], hips: [-10, 0, 14], chest: [-24, 0, 34], head: [0, 0, -34], hand: [-24, 24, 76], elbowO: [-0.6, 1, 0], fist: [26, -26, 24], footH: [4, -12.6, A + 7], toeH: -14, slack: 1.4 }, out3],
+  [41, { hip: [-9, 1, -4.4], chest: [-28, 0, 38], hand: [-27, 23, 74], footH: [6, -12.6, A + 9] }, lin],
+  [42, { hip: [4, 0, -3], hips: [4, 0, 0], chest: [-4, 0, 2], head: [-6, 0, 0], hand: [10, 20, 92], footH: [14, -12.6, A + 3], slack: 4, fling: [-1, 0, 0] }, lin],
+  [43, { hip: [12, 0, -5], hips: [16, 0, -16], chest: [18, 0, -26], head: [-18, 0, 26], hand: [44, 14, 76], skull: 0, footH: [18, -12.6, A], toeH: 0, footO: [-6, 12.4, A + 2], toeO: 40, slack: 6, fling: [0.9, -0.4, 0.2] }, lin],
   [45, { hip: [14, 0, -7], chest: [28, 0, -34], hand: [44, 0, 40], slack: 5 }, lin],
-  [52, { hip: [8, 0, -6], hips: [12, 0, -10], chest: [20, 0, -14], hand: [26, 14, 24], elbowO: GSTAND.elbowO, footO: [-2, 9, A], toeO: 0, slack: 1, fire: 0.25, coals: 1 }],
-  [66, { hip: [2, 0, -2], hips: [5, 0, -6], chest: [9, 0, -6], head: [0, 0, 6], footH: [3, -9.4, A + 3], fire: 0.8 }],
+  [52, { hip: [8, 0, -6], hips: [12, 0, -10], chest: [20, 0, -14], hand: [26, 14, 24], elbowO: GSTAND.elbowO, footO: [-2, 12.4, A], toeO: 0, slack: 1, fire: 0.25, coals: 1 }],
+  [66, { hip: [2, 0, -2], hips: [5, 0, -6], chest: [9, 0, -6], head: [0, 0, 6], footH: [3, -12.6, A + 3], fire: 0.8 }],
   [75, whole],
 ];
 const REEL: readonly K[] = [
-  [0, { hip: [-6, 1, -2], hips: [-8, 4, 8], chest: [-14, 7, 16], head: [8, 8, 20], fist: [2, -36, 24], hand: [14, 32, 34], footO: [8, 9, A + 5], toeO: -14, slack: 6.5, fling: [-0.9, 0.4, 0.1], fire: 1.3, coals: 2 }],
+  [0, { hip: [-6, 1, -2], hips: [-8, 4, 8], chest: [-14, 7, 16], head: [8, 8, 20], fist: [2, -36, 24], hand: [14, 32, 34], footO: [8, 12.4, A + 5], toeO: -14, slack: 6.5, fling: [-0.9, 0.4, 0.1], fire: 1.3, coals: 2 }],
   [2, { hip: [-8, 1, -3], chest: [-17, 8, 20], slack: 7.5 }, lin],
-  [6, { hip: [-5, 0, -4], hips: [7, -2, 0], chest: [13, -4, -6], head: [-4, -6, 0], footO: [3, 9, A], toeO: 0, slack: 3, fire: 0.8, coals: 1.4 }, out3],
+  [6, { hip: [-5, 0, -4], hips: [7, -2, 0], chest: [13, -4, -6], head: [-4, -6, 0], footO: [3, 12.4, A], toeO: 0, slack: 3, fire: 0.8, coals: 1.4 }, out3],
   [10, { hip: [-2, 0, -2], slack: 1.2 }],
   [17, whole],
 ];
 const DOWN: readonly K[] = [
   [0, { hip: [-5, 0, -4], hips: [-6, 4, 6], chest: [-12, 5, 12], slack: 7, fling: [-0.8, 0.5, 0], fire: 1.3, coals: 2 }],
-  [4, { hip: [-1, 0, -10], hips: [14, 0, -4], chest: [24, 3, -4], head: [14, 4, 0], fist: [24, -26, 9], hand: [20, 24, 12], footH: [-14, -10, A + 1], toeH: 50, footO: [9, 9.4, A], slack: 5, fling: [0.9, -0.3, 0], fire: 0.3, coals: 0.7 }, out3],
+  [4, { hip: [-1, 0, -10], hips: [14, 0, -4], chest: [24, 3, -4], head: [14, 4, 0], fist: [24, -26, 9], hand: [20, 24, 12], footH: [-14, -12.6, A + 1], toeH: 50, footO: [9, 12.4, A], slack: 5, fling: [0.9, -0.3, 0], fire: 0.3, coals: 0.7 }, out3],
   [8, { chest: [22, -2, -4], slack: 3.6, fire: 0.4 }],
-  [11, { hip: [1, 0, -6], hips: [12, 0, -4], chest: [14, 0, -4], head: [0, 0, 0], footH: [-9, -9.6, A], toeH: 20, slack: 1.6, fire: 0.8, coals: 1 }],
+  [11, { hip: [1, 0, -6], hips: [12, 0, -4], chest: [14, 0, -4], head: [0, 0, 0], footH: [-9, -12.6, A], toeH: 20, slack: 1.6, fire: 0.8, coals: 1 }],
   [15, whole],
 ];
 const wave = (p: number): number => Math.sin(p * Math.PI * 2), mod1 = (v: number): number => ((v % 1) + 1) % 1;
@@ -283,7 +285,7 @@ const gwalk = (f: number): GPose => {
   };
   const O = leg(p), Hh = leg(p - 0.5), jolt = (q: number): number => { const u = mod1(q); return Math.exp(-u * 13); }, a = jolt(p), b = jolt(p - 0.5), side = wave(p - 0.12);
   return { ...GSTAND, hip: [1.5, 3.4 * side, -3.4 - 1.9 * (a + b) + 1.5 * Math.abs(wave(p + 0.1))], hips: [5 + 2 * (a + b), -5 * side, -13 * wave(p + 0.22)], chest: [9 + 3 * (a + b), 6 * side, 20 * wave(p + 0.2)], head: [6 * (a + b), -5 * side, -6 * wave(p + 0.2)],
-    fist: [9 - 11 * wave(p + 0.26), -30, 16 + 3 * Math.abs(wave(p + 0.26))], hand: [9 + 12 * wave(p + 0.26), 28, 21], footO: [O.x, 9.4, A + O.z], footH: [Hh.x, -9.4, A + Hh.z], toeO: O.toe, toeH: Hh.toe, slack: 3.8 * a + 3.8 * b, fling: [0.7, b > a ? -0.7 : 0.7, -0.15], fire: 0.95 + 0.1 * hash(f, 2, 1) };
+    fist: [9 - 11 * wave(p + 0.26), -35, 17 + 3 * Math.abs(wave(p + 0.26))], hand: [9 + 12 * wave(p + 0.26), 34, 23], footO: [O.x, 11.6, A + O.z], footH: [Hh.x, -11.6, A + Hh.z], toeO: O.toe, toeH: Hh.toe, slack: 3.8 * a + 3.8 * b, fling: [0.7, b > a ? -0.7 : 0.7, -0.15], fire: 0.95 + 0.1 * hash(f, 2, 1) };
 };
 const heavyOf = (n: number): 1 | -1 => (n === 1 ? 1 : -1);
 /** Struck: a handful of bones knocked out of his front, down, a roll on the floor, and pulled back to where they were. */
@@ -298,8 +300,8 @@ const spill = (f: number) => (L: Brick[]): Brick[] => L.map((b, i) => {
 });
 /** HIS DEATH: he stands, the fire goes out; then he comes down row by row, like a wall, from the top; one skull rolls to your feet. */
 const LAST: readonly K[] = [
-  [0, { hip: [-5, 1, -2], hips: [-6, 4, 8], chest: [-12, 6, 14], slack: 7, fling: [-0.8, 0.5, 0], fire: 1.4, coals: 2, footO: [7, 9, A + 4] }],
-  [5, { hip: [-1, 0, -2], hips: [3, 0, -4], chest: [5, 0, -4], head: [4, 0, 0], footO: [4, 9, A], fist: [9, -29, 14], hand: [10, 27, 19], slack: 2, fire: 0.9, coals: 1.4 }, out3],
+  [0, { hip: [-5, 1, -2], hips: [-6, 4, 8], chest: [-12, 6, 14], slack: 7, fling: [-0.8, 0.5, 0], fire: 1.4, coals: 2, footO: [7, 12.4, A + 4] }],
+  [5, { hip: [-1, 0, -2], hips: [3, 0, -4], chest: [5, 0, -4], head: [4, 0, 0], footO: [4, 12.4, A], fist: [8, -36, 16], hand: [11, 35, 23], slack: 2, fire: 0.9, coals: 1.4 }, out3],
   [12, { fire: 0.3, coals: 0.8, head: [10, 0, 0] }],
   [17, { fire: 0, coals: 0.3, head: [14, 0, 0], slack: 1 }],
   [20, { coals: 0 }],
