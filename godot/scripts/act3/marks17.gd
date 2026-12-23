@@ -149,9 +149,12 @@ static func stands(P, p: Dictionary) -> void:
 			var id := str(src.h2.acts()[src.h2.act["i"]]["id"])
 			var f: Vector2 = src.face
 			var name := ""
+			var flip := _flip(f)
 			var k := -1
 			if id == "footman:tray" and T >= float(FT.THROW["hit"]) and T < float(FT.THROW["catch"]):
-				name = "ft_tray_" + _view(f)
+				var as_he: Array = P.seen_as("ft_tray", _view(f), flip)
+				name = as_he[0]
+				flip = as_he[1]
 				k = floori((T - float(FT.THROW["hit"])) * 30.0)
 			elif id == "footman:fire" and T >= float(FT.SWING["hit"]):
 				name = "ft_fire_" + _view(f)
@@ -159,7 +162,7 @@ static func stands(P, p: Dictionary) -> void:
 			if name == "" or not P.has_film(name) or k >= int(P._fx["films"][name]["n"]):
 				_hide(p, "fx_stand")
 				return
-			P._film_one(p, "fx_stand", P._still(name, "stand", mini(k, int(P._fx["films"][name]["n"]) - 1)), src.world, src.world.x + src.world.y + 0.05, _flip(f))
+			P._film_one(p, "fx_stand", P._still(name, "stand", mini(k, int(P._fx["films"][name]["n"]) - 1)), src.world, src.world.x + src.world.y + 0.05, flip)
 		"order:show":
 			if not _alive(src) or src.h2 == null or not is_same(src.h2.act, p["act"]):
 				_hide(p, "fx_stand")

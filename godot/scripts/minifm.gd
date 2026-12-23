@@ -181,7 +181,7 @@ func _start(m, i: int, hero) -> void:
 	if a["id"] in ["heapRaise", "slide"]:
 		m.face = breach.to_heap(m.world)
 	m.state = "act"
-	act = {"i": i, "t": 0.0, "hand": FM.hand_of(m.face)}
+	act = {"i": i, "t": 0.0, "hand": FM.hand_of(m.face, m.art)}
 	m._set_list(a["clip"], true)
 	m.mgr.used[a["id"]] = m.mgr.used.get(a["id"], 0) + 1
 	if a["id"] == "miniRaise" or a["id"] == "heapRaise":
