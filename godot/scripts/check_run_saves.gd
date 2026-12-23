@@ -18,7 +18,8 @@ func _line(ok: bool, what: String) -> bool:
 func _same(now: Dictionary, had: Dictionary, but: Array) -> void:
 	var other: Array = []
 	for q in had:
-		if q in but or q in ["visit", "keep"]:
+		# (`caved`: his stairs count as fallen once floor 2 is reached: save.gd restore_run)
+		if q in but or q in ["visit", "keep"] or (q == "caved" and int(had["way"]) >= 2):
 			continue
 		if JSON.stringify(JSON.parse_string(JSON.stringify(now.get(q)))) != JSON.stringify(had[q]):
 			other.append("%s: %s, was %s" % [q, str(now.get(q)).left(60), str(had[q]).left(60)])
@@ -72,7 +73,9 @@ func _on(what: String, file: Dictionary) -> void:
 		_line(M.place == "floor1" and M._mini.open == "" and not M.one_told, "opens on floor 1, told nothing yet")
 		var hard: bool = had["mode"] == "hardcore"
 		_line(M.will_wake() != hard and M.one_life_now() == hard, "a fall there %s" % ("asks, like anyone's" if hard else "wakes him, as the floor was begun"))
-		_line(await _falls(), "he falls")
+		if not _line(await _falls(), "he falls"):
+			var m = _near(200.0)
+			print("  he at %s, life %s, alive %s, shut %s, unhurt %s; %s" % [h.world, h.life, h.alive, M.get_tree().paused, h.unhurt, "%s at %s, %s" % [m.kind, m.world, m.state] if m != null else "no foe"])
 		if hard:
 			_line(await _asked(), "the question")
 			R._asked_for = 9.0

@@ -10,6 +10,8 @@ const SaveT := preload("res://scripts/save.gd")
 ## (steps off within which a sleeping foe is fought; an awake one's reach, tiles)
 const NEAR := 9
 const AWAKE := 11.0
+## (a line of how it goes, every so many seconds)
+const TELL := 30.0
 
 var falls := 0
 var flasks := 0
@@ -68,8 +70,16 @@ func run(main, hero, d: String) -> void:
 			h._place()
 			await M._wait(0.2)
 			M._way.warp()
-		while M.place != "floor%d" % f or M._going:
+		var wait0 := _now()
+		while (M.place != "floor%d" % f or M._going) and _now() - wait0 < 20.0:
 			await M.get_tree().process_frame
+		# (nobody looks: nothing drawn, so that the clock of the wall is let off)
+		if DisplayServer.get_name() == "headless":
+			M._place.visible = false
+			for c in M.get_children():
+				if c is CanvasLayer:
+					c.visible = false
+		print("RUNTIME   .. down: at %s, going %s, paused %s, the way awake %s, here %s, he at %s, the way at %s" % [M.place, M._going, M.get_tree().paused, M._way.awake if M._way != null else "-", M._way.here() if M._way != null else "-", h.world, to])
 		falls = 0
 		flasks = 0
 		last_ev = -99.0
@@ -84,6 +94,13 @@ func run(main, hero, d: String) -> void:
 		if dead:
 			home = await _home()
 		print("RUNTIME " + JSON.stringify({"f": f, "cls": cls, "all_s": snappedf(_now() - t0, 0.1), "to_boss_dead_s": snappedf((over if over > 0.0 else t1) - on, 0.1), "boss": dead, "home": home, "met": met.size(), "slain": p["dead"], "on_floor": p["all"], "falls": falls, "flasks": flasks, "stalls": p["stalls"]}))
+
+
+func _boss_off() -> float:
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.boss and not m.dead:
+			return m.world.distance_to(h.world)
+	return -1.0
 
 
 func _boss_down() -> bool:
@@ -125,6 +142,8 @@ func _mid(_dt: float, t: float) -> bool:
 	if M.get_tree().paused:
 		M.get_tree().paused = false
 	M.loot.offer = ""
+	if fmod(t, TELL) < _dt:
+		print("RUNTIME   .. floor %s, %d s, %d met, %d falls, at %s, the boss %.0f tiles off (wall %.0f s; %d floods %.1f s)" % [M.place, int(t), met.size(), falls, h.world, _boss_off(), Time.get_ticks_msec() / 1000.0, floods, flood_ms / 1000.0])
 	for m in M._monsters.list:
 		if is_instance_valid(m) and not m.dead and m.state != "sleep" and m.world.distance_to(h.world) < AWAKE:
 			met[m.get_instance_id()] = true
@@ -178,3 +197,16 @@ func _home() -> bool:
 		await M.get_tree().process_frame
 	await M._wait(0.5)
 	return M.is_home(M.place)
+
+
+## (what the flooding costs of the wall's time)
+var flood_ms := 0
+var floods := 0
+
+
+func _flood(from: Vector2i) -> Array:
+	var a := Time.get_ticks_msec()
+	var out: Array = super._flood(from)
+	flood_ms += Time.get_ticks_msec() - a
+	floods += 1
+	return out

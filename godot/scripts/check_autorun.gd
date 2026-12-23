@@ -209,7 +209,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 				stranded += 0.5
 				# (on the Swamp Colossus's stone, his fight on: his tentacles come and go, and he waits for them, as a player does)
 				var fight_on: bool = M.stone != null and M.stone.on_stone() and M.stone._boss() != null
-				if stranded > 15.0 and not fight_on:
+				if stranded > (45.0 if hurts else 15.0) and not fight_on:
 					break
 				target = null
 				continue

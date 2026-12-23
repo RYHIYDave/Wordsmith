@@ -1959,14 +1959,16 @@ func _floor_card(W: float, H: float) -> void:
 	var x := cx - roundf(lw / 2.0)
 	var ly := y + h + 5.0
 	# (ENDLESS_CARD_SLIP: a dark slip under the lines below the name, so that they read over the floor and what lies on it)
-	if ENDLESS_CARD_SLIP and floor_card.has("warn"):
+	if ENDLESS_CARD_SLIP and (floor_card.has("warn") or floor_card.has("slip")):
 		var sw := lw + 56.0
-		var sh := (0.0 if no_level else 12.0) + 10.0
+		# (ONE RUN: past the last floor built the slip without the warning)
+		var sh := (0.0 if no_level else 12.0) + (10.0 if floor_card.has("warn") else 0.0)
 		if floor_card.has("hero"):
 			var hl: String = str(floor_card["hero"])
 			sw = maxf(sw, PF.width(hl.to_upper(), "small") + gap * hl.length() + 12.0)
 			sh += 12.0
-		sw = maxf(sw, _width(str(floor_card["warn"]).to_upper()) + 16.0)
+		if floor_card.has("warn"):
+			sw = maxf(sw, _width(str(floor_card["warn"]).to_upper()) + 16.0)
 		_rect(roundf(cx - sw / 2.0), ly - 4.0, roundf(sw), sh + 4.0, Color(STONE_INK, 0.72 * a))
 	for i in level.length():
 		var ch := level[i]

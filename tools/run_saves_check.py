@@ -23,7 +23,7 @@ ROWS = {
  'endless': made(endless=14, endlessFloor=7, rimSeen=14, visit=visit(7), **END),
  'endless_delved': made('hardcore', endless=9, endlessFloor=3, rimSeen=9, delve=4, visit=visit(3), **END),
  'bottom_open': made(endless=6, endlessFloor=2, rimSeen=6, finalOpen=True, **END),
- 'bird_lost': made('hardcore', cleared=18, way=19, bird='asked', birdParts=1, depth=19),
+ 'bird_lost': made('hardcore', cleared=19, way=19, bird='asked', birdParts=1, depth=19),
  'several': made(heroes={'mage': H, 'ranger': {**N, 'cls': 'ranger', 'endless': 3, 'endlessFloor': 5}}),
  'dead': dead,
 }
@@ -32,12 +32,12 @@ def run(row, half, src):
     old = f'{OUT}/{row}.{half}.json'; json.dump(src, open(old, 'w')); json.dump(src, open(f'{u}/wordsmith_save.json', 'w'))
     log = f'{OUT}/{row}.{half}.txt'
     subprocess.run(['timeout', '280', 'godot', '--headless', '--path', f'{ROOT}/godot', '--fixed-fps', '30', '--', '--only=runsaves', f'--run={int(half == "on")}', f'--row={row}',
-        f'--half={half}', f'--old={old}', '--cavein=1', '--splash=0', '--phone=1266x585', '--touch=1', f'--shots={OUT}'], stdout=open(log, 'w'), stderr=subprocess.STDOUT, env={**os.environ, 'XDG_DATA_HOME': x})
+        f'--half={half}', f'--old={old}', '--cavein=1', '--whirl1=1', '--splash=0', '--phone=1266x585', '--touch=1', f'--shots={OUT}'], stdout=open(log, 'w'), stderr=subprocess.STDOUT, env={**os.environ, 'XDG_DATA_HOME': x})
     return json.load(open(f'{u}/wordsmith_save.json')), [l.rstrip() for l in open(log, errors='replace') if l.startswith('RUNSAVES') or 'SCRIPT ERROR' in l or ' at: ' in l and '.gd' in l]
 import re
 NAME = re.search(r'config/name="([^"]+)"', open(f'{ROOT}/godot/project.godot').read())[1]
 def one(row):
     left, a = run(row, 'on', ROWS[row]); _, b = run(row, 'off', left); return a + b
 rows = sys.argv[2:] or list(ROWS)
-with ThreadPoolExecutor(4) as p:
+with ThreadPoolExecutor(int(os.environ.get("WORKERS", 4))) as p:
     for r, ls in zip(rows, p.map(one, rows)): print('\n'.join(ls), flush=True)

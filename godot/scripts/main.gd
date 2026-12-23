@@ -3039,6 +3039,8 @@ func _build(where: String, arrive: String) -> void:
 			# (ONE RUN: he may rise there as anywhere: nothing to warn of)
 			if not OneRun.on():
 				_hud.floor_card["warn"] = endless_warn()
+			else:
+				_hud.floor_card["slip"] = true
 			_hud.floor_card["secs"] = float(_hud.floor_card["secs"]) + ENDLESS_CARD_MORE
 	elif _hud != null:
 		_hud.floor_card = {}
