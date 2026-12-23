@@ -30,6 +30,7 @@ const ENTRANCE := {
 	"meet": 8.0,
 	"walk": {"to": "mark", "until": 2.6},
 	"cam": "cam",
+	"hero_whole": [0.7, T.NAME - 0.05],
 	"long": T.LONG,
 	"breath": 1.4,
 	"no_ring": true,
@@ -108,8 +109,8 @@ static func mark(c) -> Vector2:
 		return c.hero.world
 	# (come in on his other side: round before him first, clear of his skirts)
 	if c.hero.position.x < sc.at.x + 10.0:
-		return sc.world + Vector2(2.4, 1.8)
-	return sc.world + Vector2(4.6, -2.6)
+		return sc.world + Vector2(1.6, 1.1)
+	return sc.world + Vector2(4.1, -3.1)
 
 
 static func _e(a: float, b: float, t: float) -> float:
@@ -117,7 +118,7 @@ static func _e(a: float, b: float, t: float) -> float:
 	return v * v * (3.0 - 2.0 * v)
 
 
-## THE CAMERA: the whole page, him and the hero, held still; in on him a little as he turns; and, unseen under the name, to where he will
+## THE CAMERA: the whole page, him and the hero to the feet, held still; and, unseen under the name, to where he will
 ## stand and the hero before him.
 static func cam(c, V: Vector2) -> Dictionary:
 	var sc = scene_of(c.m)
@@ -125,11 +126,8 @@ static func cam(c, V: Vector2) -> Dictionary:
 		return {"at": c.hero.position + Vector2(0, -24), "zoom": 1.0}
 	# (as close as holds all of it between the bars, on a screen of any shape: from past his skirts at the page's left to past the hero)
 	var room := Vector2(V.x - 16.0, V.y * 0.82 - 14.0)
-	var wide := minf(room.x / 550.0, room.y / 276.0)
-	var at: Vector2 = sc.at + Vector2(14, -103)
-	var z := wide
-	var b := _e(T.TURN, T.TURNED, c.t)
-	z = lerpf(z, minf(wide * 1.06, room.y / 262.0), b)
+	var z := minf(room.x / 550.0, room.y / 300.0)
+	var at: Vector2 = sc.at + Vector2(14, -87)
 	if c.t >= T.NAME + 0.1:
 		at = sc.at + (Vector2(100, -66) if c.t >= T.MELT - 0.35 else Vector2(40, -74))
 		z = minf(room.x / (420.0 if c.t >= T.MELT - 0.35 else 540.0), room.y / 240.0)

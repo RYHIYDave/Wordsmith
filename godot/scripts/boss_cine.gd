@@ -58,6 +58,7 @@ const TOWARD := 0.9
 ##   `switch`  a static var of his file: off, he has no entrance (his opening as today)
 ##   `meet`    a boss with no gate: his fight begins as the hero comes within so many tiles of him, no sooner (doors.gd)
 ##   `walk`    {to, until}: till then the hero walks to where the file's function `to`(this entrance) says, instead of being held where he is
+##   `hero_whole`  [from, to]: seconds in which the hero's picture and shadow are whole between the bars (for the check)
 ##   `silent`  true: he has no line and says none, whatever doors.gd LINES has for him (for the check, which else asks for it)
 ##   `cam`     the file's function (this entrance, the screen's size) -> {at, zoom}: the camera is the scene's own, SAFE FRAMING its business
 ##   `open`    [[from, to]]: seconds in which his picture may reach past the bars (coming down out of the sky); `flips`: how often the hero

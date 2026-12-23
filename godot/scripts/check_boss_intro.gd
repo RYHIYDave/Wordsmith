@@ -474,6 +474,17 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 				if X.has("hero_on") and bool(X["hero_on"]) != on_scr:
 					X["flips"] = int(X.get("flips", 0)) + 1
 				X["hero_on"] = on_scr
+			# (HERO WHOLE, a scene's own `hero_whole`: the hero to the feet, and the shadow under them, between the bars in every frame of it)
+			var HW: Array = C.spec.get("hero_whole", [])
+			if not HW.is_empty() and float(C.t) >= float(HW[0]) and float(C.t) <= float(HW[1]) and bar_h > 0.0:
+				var sh: Rect2 = xf * C._hero_box().merge(Rect2(h.position - Vector2(12, 6), Vector2(24, 12)))
+				var over: float = maxf(maxf(-sh.position.x, sh.end.x - Vs.x), maxf(bar_h - sh.position.y, sh.end.y - (Vs.y - bar_h)))
+				X["whole"] = int(X.get("whole", 0)) + 1
+				if over > 0.5:
+					X["whole_out"] = int(X.get("whole_out", 0)) + 1
+				if over > float(X.get("whole_worst", -1e9)):
+					X["whole_worst"] = over
+					X["whole_t"] = C.t
 			if not C._shot.is_empty() and float(C._k) >= 0.95 and not C._out and bar_h > 0.0:
 				if float(X.get("leap_from", -1.0)) < 0.0:
 					X["leap_from"] = t
@@ -545,6 +556,8 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 		if Cine.spec_of(kind).get("beats", []).any(func(b): return str(b["do"]) == "shot"):
 			_line(int(X["leap"]) > 0 and int(X["leap_out"]) == 0, "ON: from the two-shot (%.2f s in) to the fight, the hero never cut by the screen's edge or a bar, whole or not in the shot, in all %d frames but %d%s" % [float(X.get("leap_from", -1.0)), int(X["leap"]), int(X["leap_out"]), (" (first: %s)" % X["leap_worst"]) if X["leap_worst"] != "" else ""])
 		_line(int(X.get("flips", 0)) <= int(Cine.spec_of(kind).get("flips", 1)), "ON: the camera does not go to and fro: the hero came into the frame or left it %d time(s) (at most %d%s)" % [int(X.get("flips", 0)), int(Cine.spec_of(kind).get("flips", 1)), ", the scene's own cuts" if Cine.spec_of(kind).has("flips") else ""])
+		if Cine.spec_of(kind).has("hero_whole"):
+			_line(int(X.get("whole", 0)) > 0 and int(X.get("whole_out", 0)) == 0, "ON: the hero whole, feet and shadow, between the bars in all %d frames of `hero_whole` but %d (nearest an edge %.0f px, less than 0 inside, at %.2f s)" % [int(X.get("whole", 0)), int(X.get("whole_out", 0)), float(X.get("whole_worst", 0.0)), float(X.get("whole_t", -1.0))])
 		if int(W.get("open", 0)) > 0:
 			print("BOSSINTRO ON: %d frames by the scene's own say (`open`) not asked to be inside the band" % int(W["open"]))
 		_line(W["held"] and W["bars"] and W["card"], "ON: in it, the hero held %s, the bars across the screen %s, the screen's writing put away %s" % [W["held"], W["bars"], W["card"]])
