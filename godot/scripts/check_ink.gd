@@ -148,6 +148,78 @@ static func _break(tex: Texture2D) -> void:
 	l.update(img)
 
 
+## The effects' sheets (perils.gd), packed and not: swapped with the rest.
+func _effects() -> Callable:
+	var P := preload("res://scripts/perils.gd")
+	var two := {true: [], false: []}
+	for packed in two:
+		Ink.PICTURE_LISTS = packed
+		for i in P._fx_sheets.size():
+			two[packed].append(load(Ink.path(P.FX_DIR + str(P._fx["sheets"][i]))) if P._fx_sheets[i] != null else null)
+	Ink.PICTURE_LISTS = true
+	return func(packed: bool) -> void:
+		for i in P._fx_sheets.size():
+			if P._fx_sheets[i] != null:
+				P._fx_sheets[i] = two[packed][i] if two[packed][i] != null else P._fx_sheets[i]
+
+
+class _Films extends Node2D:
+	var perils
+	var some: Array = []
+
+	func _draw() -> void:
+		for i in some.size():
+			var e: Array = some[i]
+			perils._film_pic(self, e[0], e[1], e[2], Vector2(160 + (i % 6) * 190, 200 + (i / 6) * 180), i % 2 == 1)
+
+
+## Every film of the effects, three pictures of each of its layers, eighteen on a screen, on a canvas like the floor's and on one that adds.
+func _films() -> void:
+	var P := preload("res://scripts/perils.gd")
+	await _wait(20)
+	var all: Array = []
+	for name in P._fx["films"]:
+		for layer in P._fx["films"][name]["layers"]:
+			var L: Array = P._fx["films"][name]["layers"][layer]
+			for k in [0.2, 0.5, 0.8]:
+				var i := int(L.size() * k)
+				if i < L.size() and int(L[i]) >= 0:
+					all.append([name, layer, i])
+	var part := (OS.get_environment("WS_INK_PART") if OS.has_environment("WS_INK_PART") else "0/1").split("/")
+	var layer := CanvasLayer.new()
+	layer.layer = 100
+	M.add_child(layer)
+	var back := ColorRect.new()
+	back.color = Color(0.2, 0.25, 0.3)
+	back.size = Vector2(4000, 4000)
+	layer.add_child(back)
+	var on: Array = []
+	for added in [false, true]:
+		var n := _Films.new()
+		n.perils = M._monsters.perils
+		if added:
+			n.material = preload("res://scripts/figure_glow.gd").added()
+		layer.add_child(n)
+		on.append(n)
+	Engine.time_scale = 0.0
+	print("INKSAME: %d pictures of %d films" % [all.size(), P._fx["films"].size()])
+	var at := 0
+	while at * 18 < all.size():
+		if at % int(part[1]) == int(part[0]):
+			var some := all.slice(at * 18, at * 18 + 18)
+			for e in some:
+				P._sheet(int(P._fx["pics"][int(P._fx["films"][e[0]]["layers"][e[1]][e[2]])][0]))
+			for n in on:
+				n.visible = n == on[(at / int(part[1])) % 2]
+				n.some = some
+			await _same("films %s to %s%s" % [some[0][0], some[-1][0], ", added" if on[1].visible else ""], _effects(), func(): on.map(func(n): n.queue_redraw()))
+			# (let go of, as a phone would not hold them all)
+			for i in P._fx_sheets.size():
+				P._fx_sheets[i] = null
+		at += 1
+	layer.queue_free()
+
+
 ## The boss and the hero, on his floor: his states one by one, then moments of the fight as it comes.
 func _boss() -> void:
 	var w := (OS.get_environment("WS_INK_BOSS") if OS.has_environment("WS_INK_BOSS") else "moth 20").split(" ")
@@ -173,6 +245,7 @@ func _boss() -> void:
 	var swap := func(packed: bool) -> void:
 		b.art = packed_art if packed else plain
 		hs.call(packed)
+		_effects().call(packed)
 	Engine.time_scale = 0.0
 	await _same(fig + " as he stands", swap)
 	for s in [["_flash", 0.1, "struck white"], ["chill_t", 2.0, "chilled"], ["burn_t", 2.0, "burning"], ["poison_t", 2.0, "poisoned"], ["frozen_t", 2.0, "frozen"], ["stagger_t", 1.0, "staggered"], ["stun_t", 1.0, "stunned"]]:

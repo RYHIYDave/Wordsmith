@@ -262,13 +262,8 @@ func _layer(c: CanvasItem, p: Dictionary, layer: int, at: Vector2) -> void:
 	if tex.get_width() <= 2 and tex.get_height() <= 2:
 		return
 	var sc: float = f["scale"]
+	Ink.among(c, tex, &"brawler")
 	c.draw_texture_rect(tex, Rect2(at + (f["offset"] as Vector2) * sc, tex.get_size() * sc), false)
-
-
-## (ink.gd: what `c` is about to draw of his own pictures)
-func _layers_on(c: CanvasItem, layer: int) -> void:
-	if Ink.any:
-		Ink.hand(c, plays.map(func(p): return _layer_frame(p, layer).get("tex")))
 
 
 func _layer_frame(p: Dictionary, layer: int) -> Dictionary:
@@ -286,7 +281,6 @@ func _layer_frame(p: Dictionary, layer: int) -> Dictionary:
 func _draw() -> void:
 	if kit == null:
 		return
-	_layers_on(self, 0)
 	for p in plays:
 		_layer(self, p, 0, Vector2(roundf(_gx(p["x0"], p["y0"])), roundf(_gy(p["x0"], p["y0"]))) * 2.0)
 	for b in bursts:
@@ -299,7 +293,6 @@ func _draw() -> void:
 ## WHAT IS BEHIND HIM AT HEIGHT (on his own canvas, drawn first): his action lines' behind layer.
 func draw_behind(c: CanvasItem) -> void:
 	var h = kit.h
-	_layers_on(c, 1)
 	for p in plays:
 		var at: Vector2 = Vector2(roundf(_gx(p["x0"], p["y0"])), roundf(_gy(p["x0"], p["y0"]))) * 2.0 - h.position
 		_layer(c, p, 1, at)
@@ -371,7 +364,6 @@ func _place_ghosts() -> void:
 func draw_air(c: CanvasItem) -> void:
 	if kit == null:
 		return
-	_layers_on(c, 2)
 	for p in plays:
 		_layer(c, p, 2, Vector2(roundf(_gx(p["x0"], p["y0"])), roundf(_gy(p["x0"], p["y0"]))) * 2.0)
 	for b in bursts:

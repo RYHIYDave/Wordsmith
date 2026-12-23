@@ -303,7 +303,7 @@ static func _her_in_glass(P, p: Dictionary, key: String, gi: int, w: Vector2, qu
 	var mask: Sprite2D = node.get_child(0)
 	var pi: int = P._still("gq_mask_%d" % gi, "stand", 0)
 	var q: Array = P._fx["pics"][pi]
-	mask.texture = P._sheet(int(q[0]))
+	Ink.wear(mask, P._sheet(int(q[0])))
 	mask.region_rect = Rect2(q[1], q[2], q[3], q[4])
 	mask.offset = Vector2(float(q[5]), float(q[6]) + scr.y - depth * 16.0)
 	var spot: Array = P._fx["tables"].get("gq_spots", [])[gi] if gi < P._fx["tables"].get("gq_spots", []).size() else [0, 0]

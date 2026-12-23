@@ -846,7 +846,7 @@ func _draw_fig(cls: String, part: String, n: Node2D) -> void:
 	var w := float(p["w"])
 	var h := float(p["h"])
 	var mod := Color(1, 1, 1, clampf(1.0 - gone * gone, 0.0, 1.0))
-	Ink.hand(n, [tex])
+	Ink.among(n, tex, &"cards")
 	F["tails"].draw_on(n, 0.0, 0.0, false, u, mod)
 	if gone > 0.0:
 		var phase := 0.15 + gone * 0.85

@@ -10,8 +10,8 @@ in git (godot/assets/ink/).
   python3 tools/pack_pictures.py --build         for the build machines: does nothing while ink.gd's PICTURE_LISTS is off; else packs all,
                                                  checks all, and takes the packed PNGs away, so that they are not in the app twice
 
-What is packed: the sheets named by a figure's own .json in monsters/ and heroes/ (its `sheets`, its `packs`), which only baked_figure.gd
-and baked_hero.gd read. Any other picture stays as it is.
+What is packed: the sheets named by a figure's own .json in FOLDERS (its `sheets`, its `packs`), which only baked_figure.gd and
+baked_hero.gd read, the Golem's, and the effects' (fx/fx.json), which only perils.gd _sheet reads. Any other picture stays as it is.
 
 The list is one for all the sheets of a figure where 256 colours are enough for it, else each sheet's own.
 The file: "WSK2", width, height, bytes a dot, colours (four bytes each, the least first), the PNG's md5, the list's md5, the colours
@@ -26,7 +26,7 @@ Image.MAX_IMAGE_PIXELS = None
 GODOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "godot")
 ASSETS = os.path.join(GODOT, "assets")
 INK = os.path.join(ASSETS, "ink")
-FOLDERS = ["monsters", "heroes"]
+FOLDERS = ["monsters", "heroes", "companions", "foreman"]
 LEVEL = int(os.environ.get("INK_LEVEL", "19"))
 HEAD = struct.Struct("<4sIIII16s16s")
 
@@ -45,6 +45,14 @@ def figures():
             seen.update(names)
             if names:
                 out["%s/%s" % (d, os.path.basename(f)[:-5])] = names
+    # (the Tinkerer's Golem and her pieces: heroes/tinkerer_look.gd)
+    for k in ["golem", "golem_wheel", "tinkerer_fx"]:
+        out["heroes/" + k] = sorted("heroes/" + os.path.basename(p) for p in glob.glob(os.path.join(ASSETS, "heroes", k + "-[0-9]*.png")))
+    # (the effects, perils.gd: each sheet a figure of its own, for most of a floor's lie on canvases they share)
+    with open(os.path.join(ASSETS, "fx", "fx.json"), encoding="utf-8") as h:
+        for n in json.load(h)["sheets"]:
+            if os.path.exists(os.path.join(ASSETS, "fx", n)):
+                out["fx/" + n[:-4]] = ["fx/" + n]
     return out
 
 
@@ -79,6 +87,11 @@ def colours(rel):
     return rel, np.unique(flat[np.flatnonzero(np.concatenate(([True], flat[1:] != flat[:-1])))])
 
 
+def most(rel):
+    """How many colours a sheet may have. (An effect is drawn by hand, and only one byte's list is known there: ink.gd among.)"""
+    return 256 if rel.startswith("fx/") else 65536
+
+
 def pack(job):
     rel, cols = job
     src, dst = os.path.join(ASSETS, rel), ink_of(rel)
@@ -103,7 +116,8 @@ def pack(job):
 def check(rel):
     src, dst = os.path.join(ASSETS, rel), ink_of(rel)
     if not os.path.exists(dst):
-        return rel, "no pack"
+        n = len(colours(rel)[1])
+        return rel, "" if n > most(rel) else "no pack"
     with open(dst, "rb") as f:
         b = f.read()
     mark, w, h, two, n, sig, _ = HEAD.unpack(b[:HEAD.size])
@@ -142,9 +156,9 @@ def main():
                 if len(one) > 256:
                     singly.append("%s (%d)" % (k, len(one)))
                 for r in v:
-                    if len(own[r]) > 65536:
+                    if len(own[r]) > most(r):
                         none.append(r)
-                        print("PICTURES: %s: over 65,536 colours, left as it is" % r)
+                        print("PICTURES: %s: %d colours, left as it is" % (r, len(own[r])))
                     else:
                         jobs.append((r, one if len(one) <= 256 else own[r]))
             was = now = two = 0

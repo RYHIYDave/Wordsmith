@@ -7,7 +7,7 @@
 ## dot for dot the same picture. So whoever shows a figure's picture says so here:
 ##   wear(sprite, tex)     in place of `sprite.texture = tex`
 ##   dress(node, tex)      the node's own material made to read `tex`: after another material is put on it
-##   hand(node, [tex..])   as `node` draws those by hand among other things
+##   among(node, tex)      as `node` draws it by hand among other things
 ##   base(material)        the material the game gave, where the one worn was made from it here
 ##   image(tex)            its picture read back in colours
 ## A picture that is not packed goes through them all as if they were not there.
@@ -24,7 +24,6 @@ const TO := "res://assets/ink/"
 static var any := false
 static var _loader: ResourceFormatLoader = null
 static var _plain: Shader = null
-static var _bare: Shader = null
 
 
 ## Where a sheet is read from: its packed file where there is one (and they are used), else the PNG itself.
@@ -108,32 +107,19 @@ static func listed(tex: Texture2D) -> bool:
 
 const HEAD := "
 uniform sampler2D ink_list : filter_nearest, repeat_disable;
-// (how many of ink_size there are; -1: whatever it draws is of the list; 0: nothing is)
-uniform int ink_n = 0;
-uniform ivec2 ink_size[8];
+uniform bool ink_on = false;
 uniform bool ink_two = false;
 varying vec4 ink_own;
-bool ink_is(ivec2 ink_s) {
-	if (ink_n <= 0) {
-		return ink_n < 0;
-	}
-	for (int ink_i = 0; ink_i < 8; ink_i++) {
-		if (ink_i < ink_n && ink_size[ink_i] == ink_s) {
-			return true;
-		}
-	}
-	return false;
-}
 vec4 ink_at(sampler2D ink_t, vec2 ink_uv) {
 	vec4 ink_c = texture(ink_t, ink_uv);
-	if (!ink_is(textureSize(ink_t, 0))) {
+	if (!ink_on) {
 		return ink_c;
 	}
 	return texelFetch(ink_list, ivec2(int(ink_c.r * 255.0 + 0.5), ink_two ? int(ink_c.a * 255.0 + 0.5) : 0), 0);
 }
 "
 const START := "
-	if (ink_is(textureSize(TEXTURE, 0))) {
+	if (ink_on) {
 		COLOR = ink_at(TEXTURE, UV) * ink_own;
 	}
 "
@@ -192,7 +178,7 @@ static func is_shader(m: Material, sh: Shader) -> bool:
 
 static func _reads(m: ShaderMaterial, l: Texture2D) -> void:
 	m.set_shader_parameter(&"ink_list", l)
-	m.set_shader_parameter(&"ink_n", -1)
+	m.set_shader_parameter(&"ink_on", true)
 	m.set_shader_parameter(&"ink_two", l.get_height() > 1)
 	m.set_meta(&"ink_of", l.get_instance_id())
 
@@ -219,7 +205,7 @@ static func dress(node: CanvasItem, tex: Texture2D) -> void:
 		if m.has_meta(&"ink_ours"):
 			node.material = base(m)
 		else:
-			m.set_shader_parameter(&"ink_n", 0)
+			m.set_shader_parameter(&"ink_on", false)
 			m.remove_meta(&"ink_of")
 		return
 	var l: Texture2D = s.get_meta(&"ink_list")
@@ -260,55 +246,106 @@ static func over(m: ShaderMaterial, l: Texture2D) -> ShaderMaterial:
 	return out
 
 
-## A node that draws pictures by hand, `texs` of one figure among whatever else: its material reads those, and leaves the rest as it is
-## (they are told apart by their size). To be said as it draws.
-static func hand(node: CanvasItem, texs: Array) -> void:
-	if not any:
+# --- drawn by hand among other things ---
+
+## A node that draws by hand draws many sheets, and pictures that are not packed, under one material: which list a sheet's dots are of is
+## known by the sheet's size (ink_where: a table of 64 x 64, a size's place in it (31 w + h) mod 4096; there w - 1 and h - 1, twelve bits
+## each, and the list's row + 1), the lists one under another (ink_lists). A picture of a size not in the table is drawn as ever.
+const ROWS := 128
+const AMONG := "shader_type canvas_item;
+%s
+uniform sampler2D ink_lists : filter_nearest, repeat_disable;
+uniform sampler2D ink_where : filter_nearest, repeat_disable;
+varying vec4 ink_own;
+void vertex() {
+	ink_own = COLOR;
+}
+void fragment() {
+	ivec2 ink_s = textureSize(TEXTURE, 0);
+	int ink_k = (ink_s.x * 31 + ink_s.y) & 4095;
+	ivec4 ink_e = ivec4(texelFetch(ink_where, ivec2(ink_k & 63, ink_k >> 6), 0) * 255.0 + 0.5);
+	if (ink_e.a > 0 && ink_e.r + ((ink_e.b & 15) << 8) + 1 == ink_s.x && ink_e.g + ((ink_e.b >> 4) << 8) + 1 == ink_s.y) {
+		COLOR = texelFetch(ink_lists, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), ink_e.a - 1), 0) * ink_own;
+	}
+}
+"
+static var _sets := {}
+
+
+## `node` is about to draw `tex` by hand, among whatever else. `kind`: whose table its size is told in: "fx" the floor's effects, which
+## all lie on canvases they share; a hero's own nodes one each, for his sheets are of like sizes with others'.
+static func among(node: CanvasItem, tex: Texture2D, kind := &"fx") -> void:
+	if not any or tex == null:
 		return
-	var l: Texture2D = null
-	var sizes: Array[Vector2i] = []
-	for t in texs:
-		var s := sheet_of(t) if t != null else null
-		if s == null or not s.has_meta(&"ink_list"):
-			continue
-		if l == null:
-			l = s.get_meta(&"ink_list")
-		elif l != s.get_meta(&"ink_list"):
-			push_error("ink.gd hand: pictures of two lists on one node, %s" % node.name)
-			continue
-		var z := Vector2i(s.get_width(), s.get_height())
-		if not sizes.has(z):
-			sizes.append(z)
-	if node.material != null and not (node.material is ShaderMaterial):
-		push_error("ink.gd: %s shows a figure through a material that cannot be taught" % node.name)
+	var s := sheet_of(tex)
+	if s == null:
 		return
-	var m: ShaderMaterial = node.material as ShaderMaterial
-	if l == null:
-		if m != null and m.has_meta(&"ink_of"):
-			m.set_shader_parameter(&"ink_n", 0)
-			m.remove_meta(&"ink_of")
-			m.remove_meta(&"ink_sizes")
+	if not s.has_meta(&"ink_list"):
+		# (one that is not packed, of a size the table has: the size is its own again)
+		var z := s.get_width() * 8192 + s.get_height()
+		if _sets.has(kind) and _sets[kind]["sizes"].has(z):
+			var T: Dictionary = _sets[kind]
+			var j := (s.get_width() * 31 + s.get_height()) & 4095
+			T["sizes"].erase(z)
+			T["taken"].erase(j)
+			(T["where"] as Image).set_pixel(j & 63, j >> 6, Color(0, 0, 0, 0))
+			T["where_tex"].update(T["where"])
 		return
-	if m == null:
-		m = ShaderMaterial.new()
-		if _bare == null:
-			_bare = Shader.new()
-			_bare.code = "shader_type canvas_item;\nvoid fragment() {\n}\n"
-		m.shader = _bare
-		node.material = m
-	if m.has_meta(&"ink_of") and int(m.get_meta(&"ink_of")) == l.get_instance_id() and m.get_meta(&"ink_sizes", []) == sizes:
+	var l: Texture2D = s.get_meta(&"ink_list")
+	if l.get_height() > 1:
+		push_error("ink.gd: a sheet of two bytes a dot drawn by hand on %s" % node.name)
 		return
-	if sizes.size() > 8:
-		push_error("ink.gd hand: more than eight sizes on one node, %s" % node.name)
-	m.shader = taught(m.shader)
-	_reads(m, l)
-	m.set_meta(&"ink_sizes", sizes.duplicate())
-	m.set_shader_parameter(&"ink_n", mini(8, sizes.size()))
-	var flat := PackedInt32Array()
-	for z in sizes.slice(0, 8):
-		flat.append_array([z.x, z.y])
-	flat.resize(16)
-	m.set_shader_parameter(&"ink_size", flat)
+	if not _sets.has(kind):
+		_new_set(kind)
+	var S: Dictionary = _sets[kind]
+	var w := s.get_width()
+	var h := s.get_height()
+	var id := l.get_instance_id()
+	var size := w * 8192 + h
+	if S["sizes"].get(size, 0) != id:
+		if not S["rows"].has(id) and S["rows"].size() >= ROWS:
+			_new_set(kind, S)
+			S = _sets[kind]
+		if not S["rows"].has(id):
+			var row: int = S["rows"].size()
+			S["rows"][id] = row
+			(S["lists"] as Image).blit_rect(l.get_image(), Rect2i(0, 0, 256, 1), Vector2i(0, row))
+			S["lists_tex"].update(S["lists"])
+		var k := (w * 31 + h) & 4095
+		if S["taken"].has(k) and S["taken"][k] != size:
+			push_error("ink.gd: two sheets' sizes fall on one place (%d x %d)" % [w, h])
+		elif S["sizes"].has(size) and kind == &"fx":
+			push_error("ink.gd: two of the floor's effects have one size and two lists (%d x %d)" % [w, h])
+		S["taken"][k] = size
+		S["sizes"][size] = id
+		(S["where"] as Image).set_pixel(k & 63, k >> 6, Color8((w - 1) & 255, (h - 1) & 255, ((w - 1) >> 8) | (((h - 1) >> 8) << 4), int(S["rows"][id]) + 1))
+		S["where_tex"].update(S["where"])
+	if node.material == S["plain"] or node.material == S["added"]:
+		return
+	if node.material == null:
+		node.material = S["plain"]
+	elif node.material is CanvasItemMaterial and (node.material as CanvasItemMaterial).blend_mode == CanvasItemMaterial.BLEND_MODE_ADD:
+		node.material = S["added"]
+	else:
+		push_error("ink.gd: %s draws a packed sheet by hand through a material of its own" % node.name)
+
+
+static func _new_set(kind: StringName, was := {}) -> void:
+	var S := {"rows": {}, "sizes": {}, "taken": {}, "lists": Image.create(256, ROWS, false, Image.FORMAT_RGBA8), "where": Image.create(64, 64, false, Image.FORMAT_RGBA8)}
+	if was.is_empty():
+		S["lists_tex"] = ImageTexture.create_from_image(S["lists"])
+		S["where_tex"] = ImageTexture.create_from_image(S["where"])
+		for k in ["plain", "added"]:
+			var m := ShaderMaterial.new()
+			m.shader = Shader.new()
+			m.shader.code = AMONG % ("render_mode blend_add;" if k == "added" else "")
+			m.set_shader_parameter(&"ink_lists", S["lists_tex"])
+			m.set_shader_parameter(&"ink_where", S["where_tex"])
+			S[k] = m
+	else:
+		for k in ["lists_tex", "where_tex", "plain", "added"]:
+			S[k] = was[k]
+	_sets[kind] = S
 
 
 ## A material worn by many at once, its numbers never changed: said once, as it is made.

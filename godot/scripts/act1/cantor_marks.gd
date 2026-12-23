@@ -282,6 +282,7 @@ static func _still(P, name: String, i: int, scr: Vector2, alpha: float) -> void:
 	if i < 0 or i >= L.size() or int(L[i]) < 0:
 		return
 	var q: Array = P._fx["pics"][int(L[i])]
+	Ink.among(P, P._sheet(int(q[0])))
 	P.draw_texture_rect_region(P._sheet(int(q[0])), Rect2(scr + Vector2(q[5], q[6]), Vector2(q[3], q[4])), Rect2(q[1], q[2], q[3], q[4]), Color(1, 1, 1, alpha))
 
 
