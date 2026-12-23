@@ -599,23 +599,23 @@ export function mereIceBlock(v: number): Sprite {
   return compose(null, [p], null).sprite(ox, oy, GRAIN);
 }
 /** THE CHEST OF ICE the rift leaves (godot/scripts/rift_play.gd): a coffer cut from the mere's ice, snow along its lid, a pale lock; shut,
- *  or open, its lid thrown back and light standing in it. 56 x 48; at (28, 36). */
+ *  or open, its lid thrown back and light standing in it. 68 x 60; at (34, 44). */
 export function mereChest(open: boolean): Sprite {
-  const W = 56;
-  const H = 48;
-  const ox = 28;
-  const oy = 36;
+  const W = 68;
+  const H = 60;
+  const ox = 34;
+  const oy = 44;
   const p = new Px(W, H);
   const iso = new Iso(p, ox, oy);
   const PALE = '#f4f8ff';
   const LIT = '#ffffff';
   const side = (dark: number): SideShader => (u, v, w, h) =>
     u === 0 || u >= w - 1 || v === 0 ? ICEB[Math.min(4, dark + 2)] : v >= h - 1 ? ICEB[0] : Math.abs(u - w * 0.3) < 1 || (u + v) % 9 === 0 ? ICEB[dark + 1] : ICEB[dark];
-  if (open) iso.box(-0.42, -0.3, -0.3, 0.3, 8, 23, { top: () => PALE, left: side(2), right: side(2) });
-  iso.box(-0.3, -0.3, 0.3, 0.3, 0, 11, { top: (u, v) => (open ? (u > 0.12 && u < 0.88 && v > 0.12 && v < 0.88 ? LIT : ICEB[4]) : ICEB[3]), left: side(2), right: side(1) });
+  if (open) iso.box(-0.54, -0.39, -0.39, 0.39, 10, 30, { top: () => PALE, left: side(2), right: side(2) });
+  iso.box(-0.39, -0.39, 0.39, 0.39, 0, 14, { top: (u, v) => (open ? (u > 0.12 && u < 0.88 && v > 0.12 && v < 0.88 ? LIT : ICEB[4]) : ICEB[3]), left: side(2), right: side(1) });
   if (!open) {
-    iso.box(-0.34, -0.34, 0.34, 0.34, 11, 18, { top: (u, v) => (hash(Math.round(u * 16), Math.round(v * 16), 5) > 0.25 ? PALE : ICEB[4]), left: side(3), right: side(2) });
-    iso.box(0.32, -0.08, 0.38, 0.08, 7, 14, { top: () => LIT, left: () => LIT, right: (_u, v) => (v > 2 && v < 5 ? INKY : PALE) });
+    iso.box(-0.44, -0.44, 0.44, 0.44, 14, 23, { top: (u, v) => (hash(Math.round(u * 16), Math.round(v * 16), 5) > 0.25 ? PALE : ICEB[4]), left: side(3), right: side(2) });
+    iso.box(0.42, -0.1, 0.49, 0.1, 9, 18, { top: () => LIT, left: () => LIT, right: (_u, v) => (v > 2 && v < 5 ? INKY : PALE) });
   }
   return compose(null, [p], null).sprite(ox, oy, GRAIN);
 }

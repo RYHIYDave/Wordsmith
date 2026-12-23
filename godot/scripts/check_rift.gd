@@ -20,6 +20,7 @@ var bad := 0
 ## (the checks run at `--fixed-fps 30`)
 const DT := 1.0 / 30.0
 var said := {}
+var filming := false
 
 
 func _line(ok: bool, text: String) -> void:
@@ -31,6 +32,11 @@ func _line(ok: bool, text: String) -> void:
 func _snap(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	M.get_viewport().get_texture().get_image().save_png(dir + "/" + name + ".png")
+
+
+func _keep() -> void:
+	if filming:
+		M.get_viewport().get_texture().get_image().save_jpg(dir + "/film/f%06d.jpg" % Engine.get_process_frames(), 0.94)
 
 
 func _quiet() -> void:
@@ -61,6 +67,10 @@ func run(main, hero, d: String) -> void:
 	M.loot.taught = true
 	M.loot.ring_lit = true
 	Rift.RIFT = true
+	# (`--film=1`: every frame kept from where it says RIFT FILM, the phone's size: film/f<frame>.jpg)
+	if M._arg("film") == "1":
+		DirAccess.make_dir_recursive_absolute(dir + "/film")
+		RenderingServer.frame_post_draw.connect(_keep)
 	var part: String = M._arg("part") if M._arg("part") != "" else "all"
 	if part == "deal" or part == "all":
 		await _deal()
@@ -160,10 +170,11 @@ func _walk_to(p: Vector2, near: float, most: float) -> bool:
 
 func _win(r) -> void:
 	_strong()
-	_beside(r, 7.0)
+	_beside(r, 8.0)
 	var lv: int = M.loot.level
 	var xp0: float = M.loot.xp
 	print("RIFT FILM from %d" % Engine.get_process_frames())
+	filming = true
 	await M._wait(1.2)
 	var drops0: int = M.loot._drops.size()
 	_line(await _walk_to(r.at, 1.2, 9.0), "he walks into it")
@@ -234,6 +245,8 @@ func _as_it_was(r) -> void:
 	_line(r._was.is_empty(), "the floor's own ground given back (%d tiles still ice)" % r._was.size())
 	var left: int = M._monsters.list.filter(func(m): return is_instance_valid(m) and m.pack_id == 991000).size()
 	_line(left == 0 and r.look == null and r.figs == null, "nothing of it left: %d of its own, its pictures let go of (%s)" % [left, r.figs == null])
+	var marks: int = M._monsters.perils.list.filter(func(q): return q.get("src") != null and (not is_instance_valid(q["src"]) or q["src"].get("pack_id") == 991000)).size()
+	_line(marks == 0, "no mark of theirs left on the floor (%d)" % marks)
 	_line(M.map.walkable(floori(h.world.x), floori(h.world.y)), "he stands on the floor")
 
 
@@ -244,6 +257,7 @@ func _shut(r) -> void:
 	var cut: PackedByteArray = M.map.cut.duplicate()
 	var seen0 := _shown(r)
 	print("RIFT FILM from %d" % Engine.get_process_frames())
+	filming = true
 	await M._wait(1.0)
 	await _walk_to(r.at, 1.2, 9.0)
 	var t := 0.0

@@ -105,7 +105,7 @@ var _hum: AudioStreamPlayer
 var _wind: AudioStreamPlayer
 var _rng := RandomNumberGenerator.new()
 var _rustle := 0.0
-var _pack := 0
+var _thin := 0.0
 var _warmed := false
 
 
@@ -423,6 +423,17 @@ func _open(dt: float) -> void:
 	if phase == "chief":
 		_chief(dt)
 		return
+	# (and as the ice goes, so do they: more than it has room for, the one furthest from him melts)
+	_thin -= dt
+	if _thin <= 0.0 and out.size() > _most() + 1:
+		_thin = 0.14
+		var far = null
+		for o in out:
+			if o["gives"] != "rare" and o["m"].state != "rise" and (far == null or o["m"].world.distance_to(hero.world) > far["m"].world.distance_to(hero.world)):
+				far = o
+		if far != null:
+			out.erase(far)
+			_melts(far["m"])
 	# (what the kills have given runs out quickly; all the while it draws shut)
 	var give := minf(_owed, 3.2 * dt)
 	_owed -= give
@@ -490,7 +501,7 @@ func _come_out(dt: float) -> void:
 
 ## How many may be on their feet: AT_ONCE on the whole circle, fewer as it draws in, so that the ice and its edge are seen to the last.
 func _most() -> int:
-	return AT_ONCE if phase == "chief" else clampi(roundi(AT_ONCE * R() / OPEN), 6, AT_ONCE)
+	return AT_ONCE if phase == "chief" else clampi(roundi(AT_ONCE * pow(R() / OPEN, 1.25)), 4, AT_ONCE)
 
 
 ## One over the rim, up from under the page's edge: never within 2.6 tiles of him (1.5 where the circle is small), nor on another.
@@ -563,8 +574,7 @@ func _fallen() -> void:
 			# (they are the ice's: one the rim has passed, or that has followed him off it, melts)
 			o["off"] = float(o.get("off", 0.0)) + get_process_delta_time() if m != chief and m.world.distance_to(at) > R() + 0.7 else 0.0
 			if float(o["off"]) > 0.6:
-				monsters.list.erase(m)
-				_melt.append([m, 0.0])
+				_melts(m)
 				continue
 			keep.append(o)
 			continue
@@ -783,9 +793,15 @@ func _melt_all() -> void:
 	for o in out:
 		var m = o["m"]
 		if is_instance_valid(m) and not m.dead:
-			monsters.list.erase(m)
-			_melt.append([m, 0.0])
+			_melts(m)
 	out = []
+
+
+## One off the floor's list, whatever it had marked on the floor gone with it (as a death's: monster.gd _die), and melting.
+func _melts(m) -> void:
+	monsters.list.erase(m)
+	monsters.perils.drop(m)
+	_melt.append([m, 0.0])
 
 
 func _melting(dt: float) -> void:
