@@ -219,7 +219,7 @@ function flying(l: SaList, t: number): Solid7 | null {
 // --- HIS BREATH: the fog of the wood, torn, thinning as it goes ---
 interface Puff { p: V3; r: number; k: number; s: number; w?: number }
 const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const VAPOUR: readonly (readonly [number, number, number])[] = [[104, 104, 122], [142, 142, 156], [190, 188, 198]];
+export const VAPOUR: readonly (readonly [number, number, number])[] = [[104, 104, 122], [142, 142, 156], [190, 188, 198]];
 function breathOf(l: SaList, t: number): Puff[] {
   const out: Puff[] = [], snort = (at: number, life = 0.5): void => {
     const s = t - at;
@@ -341,8 +341,10 @@ function torn(b: Solid7, t: number): void {
 }
 
 /** ONE PICTURE OF HIM: list `l`, `t` seconds in, from one side. `slit`: painted (a still); none: the game's. */
-export function stagAnew(l: SaList, t: number, view: PaintView, slit: readonly [number, number] | null = null, flat = false): SaDrawn {
-  const i = Math.round(t * SA_MOVES[l].fps), chains = chainsOf(l)[Math.min(SA_MOVES[l].n - 1, i)], P = poseAt(l, t), B = bonesOf(P), die = l === 'die', C = SA_CANVAS;
+/** (he falls with his flank toward whoever looks, so that his eye is seen to the last: seen from before him or behind him, the roots wrench him half round as they take him) */
+const fallsTo = (view: PaintView, t: number): PaintView => { const k = Math.round(45 * sm((t - 0.24) / 0.75)); return view === 'turn-45' ? (`turn${-45 + k}` as PaintView) : view === 'turn135' ? (`turn${135 - k}` as PaintView) : view; };
+export function stagAnew(l: SaList, t: number, seen: PaintView, slit: readonly [number, number] | null = null, flat = false): SaDrawn {
+  const view = l === 'die' ? fallsTo(seen, t) : seen, i = Math.round(t * SA_MOVES[l].fps), chains = chainsOf(l)[Math.min(SA_MOVES[l].n - 1, i)], P = poseAt(l, t), B = bonesOf(P), die = l === 'die', C = SA_CANVAS;
   const d = paintStag(B, chains, view, { rim: !die && !flat, slit, swallow: die, floor: !flat && !(die && t > FALL.shut[0]), more: die ? (b, m) => takers(b, m, B, t) : undefined });
   if (die) {
     const g = new Solid7();

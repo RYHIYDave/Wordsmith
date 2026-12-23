@@ -58,6 +58,23 @@ static func stands(P, p: Dictionary) -> void:
 		pool[j].visible = false
 
 
+## One clump on the sprite `s`, `since` seconds after it burst up, sinking `gone` seconds (less than nothing: not): his entrance's wall (boss_cines/stag.gd).
+static func clump(s: Sprite2D, kind: int, at: Vector2, since: float, gone: float) -> void:
+	_ready_up()
+	var F: Dictionary = _cells["frames"]
+	var sink: float = SG.WALL["sink"]
+	s.visible = since >= 0.0 and gone < sink
+	if not s.visible:
+		return
+	var i := mini(int(F["rise"]), floori(since * 30.0)) if gone < 0.0 else int(F["sink"]) + mini(int(F["sinkN"]) - 1, floori(gone / sink * int(F["sinkN"])))
+	var c: Array = _cells["wall"][kind % _cells["wall"].size()][i]
+	s.texture = _tex
+	s.scale = Vector2(0.5, 0.5)
+	s.region_rect = Rect2(c[0], c[1], c[2], c[3])
+	s.position = Iso.to_screen(at.x, at.y)
+	s.offset = Vector2(-float(c[4]), -float(c[5]))
+
+
 ## Each clump of it seen now: where, which kind, which picture (stag_marks.gd _clumps, by this one's own pictures).
 static func _clumps(p: Dictionary) -> Array:
 	var out := []

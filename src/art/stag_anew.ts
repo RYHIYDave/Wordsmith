@@ -60,6 +60,8 @@ export interface SaPose extends StagPose {
   eyes?: number;
   /** His crown still behind his head's turn: degrees (to his left, nose down, rolled). */
   lag?: V3;
+  /** All of him turned on the spot (degrees, to his left) and set elsewhere: his entrance's way. */
+  spin?: number; at?: V3;
 }
 /** A leg: the joint at the body, elbow or stifle, knee or hock, fetlock, the hoof's own place; and the hoof's forward and up. */
 export interface Leg { j: V3[]; f: V3; u: V3 }
@@ -81,8 +83,13 @@ const bent = (P: SaPose, p: V3): V3 => {
   const k = clamp((p[0] - MID[0]) / 26, -1, 1), b = (P.bend ?? 0) * 0.5 * k * Math.abs(k) ** 0.4, t = (P.twist ?? 0) * 0.5 * k * Math.abs(k) ** 0.4;
   return b || t ? add(MID, turn(sub(p, MID), t, b * Math.sign(1), 0)) : p;
 };
-export function bonesOf(P0: SaPose): Bones {
-  const P = P0;
+export function bonesOf(P: SaPose): Bones {
+  const B = standing(P);
+  if (!P.spin && !P.at) return B;
+  const V = (v: V3): V3 => turn(v, P.spin ?? 0, 0, 0), W = (p: V3): V3 => add(V(p), P.at ?? [0, 0, 0]), H = B.H;
+  return { ...B, W: (p) => W(B.W(p)), V: (v) => V(B.V(v)), root: W(B.root), H: { at: W(H.at), f: V(H.f), l: V(H.l), u: V(H.u), p: (v) => W(H.p(v)), q: (v) => W(H.q(v)) }, legs: B.legs.map((L) => ({ j: L.j.map(W), f: V(L.f), u: V(L.u) })) };
+}
+function standing(P: SaPose): Bones {
   // (as broad as such a beast is: a good half over today's thin one)
   const W = (p: V3): V3 => worldOf(P, bent(P, [p[0], p[1] * BROAD, p[2]]));
   // (his head from his bent shoulders: today's frame, carried by what his neck's root has gone)
@@ -329,7 +336,7 @@ export function solidOf(B: Bones, chains: V3[][] | null, view: PaintView): { b: 
     const pit = [[-2.6, 0.4], [-0.8, 2.2], [1.6, 1.9], [2.9, 0], [1.4, -2.0], [-1.6, -1.9]].map(([a, q]) => at3(add(c, mul(n, 0.75)), x, a, y, q));
     pit.forEach((p, i) => b.tri(`socket${s}`, m.pit, add(c, mul(n, 0.75)), p, pit[(i + 1) % 6]));
     b.loft(`brow${s}`, m.bone, along([{ p: hp([1.8, s * 5.6, 6.2]), x: 0.8, y: 0.8 }, { p: hp([5.6, s * 5.9, 7.0]), x: 1.2, y: 1.2 }, { p: hp([9.6, s * 4.4, 5.4]), x: 0.6, y: 0.6 }], H.u, 5), { cap: [true, true] });
-    if (B.eyes > 0.05) b.block(`ember${s}`, m.ember, add(c, mul(n, 1.0)), mul(x, 1.1), mul(y, 1.1 * B.eyes), mul(n, 0.3), 0.1);
+    if (B.eyes > 0.05) b.block(`ember${s}`, m.ember, add(c, mul(n, 1.0)), mul(x, 1.9), mul(y, 1.7 * B.eyes), mul(n, 0.3), 0.1);
     b.tri(`nostril${s}`, m.pit, hp([23.6, s * 0.5, 0.9]), hp([18.6, s * 1.5, 3.1]), hp([22.0, s * 2.5, 0.4]));
     // (ears, long and torn, laid back)
     const e0 = hp([-3.4, s * 4.6, 4.4]), back = norm(add(add(mul(H.f, -0.8), mul(H.l, s * 1.15)), mul(H.u, 0.5 - B.ears / 60))), tip = add(e0, mul(back, 12)), w = norm(cross(back, H.u));
@@ -363,9 +370,10 @@ export function solidOf(B: Bones, chains: V3[][] | null, view: PaintView): { b: 
   return { b, m, eye: E };
 }
 
-export interface SaDrawn { px: Px; ax: number; ay: number; eye: { x: number; y: number; r: number; seen: number }; st: Stage; z: Float32Array }
+export interface SaDrawn { px: Px; ax: number; ay: number; eye: { x: number; y: number; r: number; seen: number }; st: Stage; z: Float32Array; stuff: Int32Array; m: Record<string, number> }
 const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const LIT_FLOOR: readonly (readonly [number, number, number, number])[] = [[200, 120, 40, 90], [240, 176, 70, 120], [255, 220, 128, 150]];
+/** (its light on the ground: these three, and his breath's, are no part of his body: a blow's flash leaves them as they are) */
+export const LIT_FLOOR: readonly (readonly [number, number, number, number])[] = [[200, 120, 40, 90], [240, 176, 70, 120], [255, 220, 128, 150]];
 /** HIM, one moment, from one side. `slit`: where his eye looks on the picture (right, down: -1 to 1), painted on it; none: left to the game. */
 export function paintStag(B: Bones, chains: V3[][] | null, view: PaintView, o: { rim?: boolean; slit?: readonly [number, number] | null; canvas?: { w: number; h: number; ax: number; ay: number }; swallow?: boolean; floor?: boolean; more?: (b: Solid7, m: Record<string, number>) => void } = {}): SaDrawn {
   const C = o.canvas ?? SA_CANVAS, S = solidOf(B, chains, view);
@@ -404,7 +412,7 @@ export function paintStag(B: Bones, chains: V3[][] | null, view: PaintView, o: {
       if (r < 1 && q >= 0) { const c = LIT_FLOOR[q]; px.d[i] = c[0]; px.d[i + 1] = c[1]; px.d[i + 2] = c[2]; px.d[i + 3] = c[3]; }
     }
   }
-  return { px, ax: C.ax, ay: C.ay, eye: { x: ex, y: ey, r: S.eye.r, seen: sideSeen(view) }, st, z: d.z };
+  return { px, ax: C.ax, ay: C.ay, eye: { x: ex, y: ey, r: S.eye.r, seen: sideSeen(view) }, st, z: d.z, stuff: d.stuff, m: S.m };
 }
 /** The slit of his eye, by how far from its middle a dot is: null, none of it (stag_anew.gd has the same). */
 export function slitAt(dx: number, dy: number): RGB | null {

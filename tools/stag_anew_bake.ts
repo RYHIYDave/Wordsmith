@@ -1,13 +1,13 @@
 // THE HOLLOW STAG PAINTED ANEW, BAKED FOR GODOT (src/art/stag_anew.ts, _moves.ts):  npx tsx tools/stag_anew_bake.ts
 // Makes godot/assets/monsters/stag_anew.json and its sheets, a figure as baked_figure.gd reads one, held a move and a side at a time (`groups`), ONE BYTE A
 // DOT: each a place in one list of colours (stag_anew_ink.png, 256 by 1). Places 1 to 6 are his EYE's alone: the game lays the slit on them, looking at the
-// hero (godot/scripts/stag_anew.gd); where the eye is in each picture, and how high he stands in each list, is in stag_anew_lists.json.
+// hero (godot/scripts/stag_anew.gd); 7 to 12 the light on the ground and his breath, which no blow's flash lights; where the eye is in each picture, and how high he stands in each list, is in stag_anew_lists.json.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { EYE } from '../src/art/stag_anew';
-import { SA_LISTS, SA_MOVES, shownAs, stagAnew } from '../src/art/stag_anew_moves';
+import { EYE, LIT_FLOOR } from '../src/art/stag_anew';
+import { SA_LISTS, SA_MOVES, VAPOUR, shownAs, stagAnew } from '../src/art/stag_anew_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { encodePng } from './png.mjs';
 import { encodeGrey } from './png_grey';
@@ -61,7 +61,7 @@ const count = new Map<number, number>();
 for (const g of got) { const v = u32(g.b); for (let i = 0; i < v.length; i++) if (v[i] >>> 24) count.set(v[i], (count.get(v[i]) ?? 0) + 1); }
 const cols = [...count].sort((a, b) => b[1] - a[1]).map(([c]) => c);
 // (the eye's six first, in their order)
-const INK: number[] = EYE.slice(0, 6).map(([r, g, b]) => ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0);
+const INK: number[] = [...EYE.slice(0, 6).map(([r, g, b]) => [r, g, b, 255]), ...LIT_FLOOR, ...VAPOUR.map((c) => [...c, 255])].map(([r, g, b, a]) => ((a << 24) | (b << 16) | (g << 8) | r) >>> 0);
 for (const c of cols) if (INK.length < 255 && !INK.includes(c)) INK.push(c);
 const near = new Map<number, number>();
 const dist = (a: number, b: number): number => ((a & 255) - (b & 255)) ** 2 + (((a >> 8) & 255) - ((b >> 8) & 255)) ** 2 * 1.4 + (((a >> 16) & 255) - ((b >> 16) & 255)) ** 2 + ((a >>> 24) - (b >>> 24)) ** 2 * 4;

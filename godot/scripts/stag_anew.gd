@@ -17,6 +17,7 @@ static var _ink: Texture2D = null
 
 ## His pictures are one byte a dot, each a place in a list of colours (anew.gd). The places 1 to 6 are his eye's, a bare ball of wet gold: its slit is laid
 ## on it here, where he looks: `eye` its middle in the sheet, `gaze` how far the slit is from there, dots (src/art/stag_anew.ts slitAt has the same).
+## Places 7 to 12 are the light on the ground under him and his breath: a blow's flash is on him, not on them.
 const LOOKS := """
 uniform sampler2D ink : filter_nearest, repeat_disable;
 uniform vec2 eye = vec2(-999.0);
@@ -38,7 +39,7 @@ void fragment() {
 			c = texelFetch(ink, ivec2(2, 0), 0);
 		}
 	}
-	c *= tint;
+	c *= at >= 7 && at <= 12 ? vec4(1.0, 1.0, 1.0, tint.a) : tint;
 	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
 }
 """

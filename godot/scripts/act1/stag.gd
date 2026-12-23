@@ -365,6 +365,11 @@ func died(m) -> void:
 		wall["dur"] = t + float(WALL["rise"]) + float(WALL["ripple"]) + WALL_SINK_AFTER + float(WALL["sink"]) + 0.2
 
 
+## Painted anew his crown is pale: a blow's flash is fainter on him, or he is a white blot (monster.gd _show).
+func flash_k(_m) -> float:
+	return 0.4 if load("res://scripts/stag_anew.gd").STAG_ANEW else 1.0
+
+
 ## Struck as he bounds, he bounds on: his flinch is a standing one (render/act1_fx/stag.ts sprite).
 func shown(m) -> Dictionary:
 	if m.dead or m.state == "act" or mode != "walk" or not m.art.has("reel") or m.struck_t >= m.art.length("reel"):

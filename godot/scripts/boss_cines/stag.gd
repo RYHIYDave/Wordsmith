@@ -19,6 +19,9 @@ const Iso := preload("res://scripts/iso.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const T := preload("res://scripts/stag_entrance_times.gd")
 const Marks := preload("res://scripts/act1/stag_marks.gd")
+## (THE HOLLOW STAG PAINTED ANEW, behind his own switch, off: the painted scene, he himself in it: stag_rear/anew.json, tools/stag_anew_scene_bake.ts)
+const StagAnew := preload("res://scripts/stag_anew.gd")
+const OwnMarks := preload("res://scripts/act1/stag_anew_marks.gd")
 const DIR := "res://assets/monsters"
 
 const ENTRANCE := {
@@ -88,7 +91,7 @@ static func work_at(m) -> Dictionary:
 		if AT.has(str(v)):
 			lay = str(v)
 	var look = m.mgr.main.look if m.mgr.main != null else null
-	if REAR and look != null and look.stands != null and FileAccess.file_exists(Painted.FILE + ".json"):
+	if (REAR or StagAnew.STAG_ANEW) and look != null and look.stands != null and FileAccess.file_exists(Painted.FILE + ".json"):
 		return _painted(m, look, AT[lay])
 	var name := "stag_entrance_" + str(AT[lay][1])
 	if look == null or look.stands == null or not FileAccess.file_exists("%s/%s.json" % [DIR, name]):
@@ -242,7 +245,7 @@ static func eye(c, _v: Vector2) -> Dictionary:
 	var b: Array = EYE[k]
 	var e := smoothstep(float(a[0]), float(b[0]), c.t)
 	var v := Vector3(lerpf(a[1], b[1], e), lerpf(a[2], b[2], e), lerpf(a[3], b[3], e))
-	if REAR:
+	if REAR or StagAnew.STAG_ANEW:
 		var R := EYE_REAR
 		v = v.lerp(Vector3(R[2], R[3], R[4]), smoothstep(T.FALLS_3 + 0.1, float(R[0]) - 0.04, c.t) * (1.0 - smoothstep(float(R[1]), T.LOW, c.t)))
 		if w is Painted and c._moved:
@@ -402,6 +405,9 @@ class Wood extends Node:
 		for q in clumps:
 			if not is_instance_valid(q["s"]):
 				continue
+			if StagAnew.STAG_ANEW:
+				OwnMarks.clump(q["s"], q["kind"], q["at"], 99.0 if done else t - float(q["up"]), after if done else -1.0)
+				continue
 			var k: int = Marks._frame(99.0, after) if done else Marks._frame(t - float(q["up"]))
 			var L: Array = P._fx["films"]["sg_clump_%d" % q["kind"]]["layers"]["stand"]
 			P._film_set(q["s"], int(L[clampi(k, 0, L.size() - 1)]) if k >= 0 else -1, q["at"], q["at"].x + q["at"].y)
@@ -482,6 +488,8 @@ void fragment() {
 }"
 	var D: Dictionary
 	var bytes: PackedByteArray
+	## (him alone from a file of his own: STAG_ANEW)
+	var own_bytes := PackedByteArray()
 	var S := {}
 	var shown := {}
 	var ends: Vector2
@@ -494,6 +502,10 @@ void fragment() {
 	func build() -> void:
 		D = JSON.parse_string(FileAccess.get_file_as_string(FILE + ".json"))
 		bytes = FileAccess.get_file_as_bytes(FILE + ".bin")
+		if StagAnew.STAG_ANEW:
+			var A: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/stag_rear/anew.json"))
+			own_bytes = FileAccess.get_file_as_bytes("res://assets/monsters/stag_rear/anew.bin")
+			D["films"]["him"] = A["him"]
 		var way := 1.0 if right else -1.0
 		lands = float(D["lands"])
 		to = base + Iso.to_world(Vector2(float(D["stands"][0]) * way, float(D["stands"][1])))
@@ -521,7 +533,7 @@ void fragment() {
 			shown[n] = int(p[0])
 			var w := int(p[2])
 			var h := int(p[3])
-			var img := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, bytes.slice(int(p[0]), int(p[0]) + int(p[1])).decompress(w * h * 4, FileAccess.COMPRESSION_DEFLATE))
+			var img := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, (own_bytes if n == "him" and not own_bytes.is_empty() else bytes).slice(int(p[0]), int(p[0]) + int(p[1])).decompress(w * h * 4, FileAccess.COMPRESSION_DEFLATE))
 			var was := s.texture as ImageTexture
 			if was != null and was.get_width() == w and was.get_height() == h:
 				was.update(img)
@@ -558,7 +570,9 @@ void fragment() {
 		if done:
 			after += dt
 			S["mist"].modulate.a = move_toward(S["mist"].modulate.a, 0.0, dt / 0.5)
-			_play("veil", T.END + after, ends)
+			# (one animal, one painter, one stand: painted anew he needs no bank of mist to change behind)
+			if own_bytes.is_empty():
+				_play("veil", T.END + after, ends)
 			_wall(-1.0)
 			if after > 0.8:
 				_clear()
@@ -578,7 +592,8 @@ void fragment() {
 		_play("light", t, to)
 		_play("spring", t, to)
 		_play("burst", t, ends + Iso.to_world(Vector2((22.0 if right else -22.0), 0.0)))
-		_play("veil", t, ends)
+		if own_bytes.is_empty():
+			_play("veil", t, ends)
 		var i := clampi(int(floorf(t * 30.0 + 0.001)), 0, (D["push"] as Array).size() - 1)
 		# (the mist comes up behind him before he rears, and goes as he puts his antlers down)
 		var a := smoothstep(T.FALLS_3 - 0.35, T.OUT + 0.2, t) * (1.0 - smoothstep(T.HIT + 0.3, T.STAND, t))
