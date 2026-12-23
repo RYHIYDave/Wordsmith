@@ -29,6 +29,7 @@
 ## below, at the foot (`Pictures`).
 extends RefCounted
 
+const Dead2 := preload("res://scripts/act1/dead2.gd")
 const L := preload("res://scripts/fx_looks.gd")
 const Words := preload("res://scripts/words.gd")
 const LastWords := preload("res://scripts/last_words.gd")
@@ -4014,7 +4015,13 @@ func look_on(m, sprite: Sprite2D) -> void:
 			if a["word"] == "mirroring" and a["side"] == "monster" and not ids.is_empty() and int(ids[0]) == m.id and float(a["t"]) < 0.15:
 				tint = [Color("#ffd8e8"), 0.4 * (1.0 - float(a["t"]) / 0.15)]
 				break
-	if tint != null:
+	# (the prison's dead anew, whose pictures are numbers: tinted by their own shader, act1/dead2.gd)
+	if Dead2.inked(sprite):
+		if tint != null:
+			Dead2.tinted(sprite, Color(tint[0], tint[1]))
+		else:
+			Dead2.untinted(sprite)
+	elif tint != null:
 		if _tint_mat == null:
 			var sh := Shader.new()
 			sh.code = TINT
@@ -4055,6 +4062,8 @@ func _cut_show(c: Dictionary, sprite: Sprite2D) -> void:
 	if since < 0.0 or c["src"] == null:
 		if sprite.texture != null:
 			var img := _image_of(sprite.texture)
+			if Dead2.inked(sprite):
+				img = Dead2.in_colour(img)
 			if sprite.flip_h:
 				img.flip_x()
 			var dn := maxi(1, _ri(2.0 / maxf(0.01, sprite.scale.x)))

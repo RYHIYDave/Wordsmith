@@ -1,0 +1,211 @@
+## THE PRISON'S DEAD ANEW, LOOKED AT AND CHECKED IN THE GAME (--only=dead2; act1/dead2.gd DEAD_ANEW), at the phone's size.
+##   --part=pack    a pack of eight (five skeletons, three archers) standing round the hero on floor 1 and on floor 6, today's and the new
+##   --part=rules   the switch off: every one of them as it was; on: three looks each, four sides, and their blows' moments, pace and life the same
+##   --part=film    the moves one after another, then a pack's fight on floor 1 (with --write-movie)
+extends RefCounted
+
+const Dead2 := preload("res://scripts/act1/dead2.gd")
+var M
+var h
+var n := 0
+var bad: Array = []
+var _d1 := {}
+
+
+func _line(ok: bool, what: String) -> void:
+	n += 1
+	if not ok:
+		bad.append(n)
+	print(("  ok  " if ok else "  NO  ") + what)
+
+
+func _shot(path: String) -> void:
+	await RenderingServer.frame_post_draw
+	M.get_viewport().get_texture().get_image().save_png(path)
+
+
+func run(main, hero, dir: String) -> void:
+	M = main
+	h = hero
+	h.unhurt = true
+	M.loot.taught = true
+	h.walked = 999.0
+	_d1 = JSON.parse_string(FileAccess.get_file_as_string("res://assets/floor1/monsters.json"))["defs"]
+	var part: String = M._arg("part") if M._arg("part") != "" else "rules"
+	match part:
+		"pack":
+			for fl in ["floor1", "floor6"]:
+				await _floor(fl)
+				for on in [false, true]:
+					Dead2.DEAD_ANEW = on
+					await _pack(fl, "%s/pack_%s_%s.png" % [dir, fl, "new" if on else "today"])
+		"film":
+			await load("res://scripts/check_dead2_film.gd").new().film(self)
+		_:
+			await _rules(dir)
+	print("DEAD2: %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else " " + str(bad)])
+
+
+func _floor(fl: String) -> void:
+	await M.go_to("town", "down")
+	await M._wait(0.3)
+	await M.go_to(fl, "down")
+	await M._wait(0.8)
+	M.sight.see_all()
+	clear()
+	h.world = _wide()
+	await M._wait(0.5)
+
+
+func clear() -> void:
+	for o in M._monsters.list.duplicate():
+		if is_instance_valid(o):
+			o.visible = false
+			o.queue_free()
+	M._monsters.list.clear()
+
+
+## The widest open floor near where he comes in: level, nothing in it.
+func _wide() -> Vector2:
+	var map = M._monsters.map
+	var best := Vector2.ZERO
+	var most := -1.0
+	for y in range(6, map.h - 6):
+		for x in range(6, map.w - 6):
+			if not map.walkable(x, y):
+				continue
+			var far: float = Vector2(x + 0.5, y + 0.5).distance_to(h.world)
+			var score := -far * 0.12
+			var ok := true
+			for j in range(-5, 6):
+				for i in range(-5, 6):
+					if map.walkable(x + i, y + j) and map.lift_at(x + i + 0.5, y + j + 0.5) == map.lift_at(x + 0.5, y + 0.5) and M._monsters.clear(x + i + 0.5, y + j + 0.5, 0.4):
+						score += 1.0
+					elif absi(i) < 3 and absi(j) < 3:
+						ok = false
+			if ok and score > most:
+				most = score
+				best = Vector2(x + 0.5, y + 0.5)
+	return best
+
+
+## One of them made here and now, as the game lays a plain one.
+func one(kind: String, at: Vector2, face: Vector2, state := "chase", id := -1):
+	var D: Dictionary = _d1[kind]
+	var mgr = M._monsters
+	mgr._defs[kind] = D
+	var m = load("res://scripts/monster.gd").new()
+	m.mgr = mgr
+	var d := {"kind": kind, "x": at.x, "y": at.y, "fx": face.x, "fy": face.y, "r": float(D["radius"]), "life": float(D["life"]), "maxLife": float(D["life"]),
+		"dmgMin": float(D["dmgMin"]), "dmgMax": float(D["dmgMax"]), "speed": float(D["speed"]), "packId": 900, "boss": false, "champion": false, "xp": 0.0, "state": state}
+	if id >= 0:
+		d["id"] = id
+	m.setup(d, D, mgr.figure_of(kind))
+	m.state = state
+	mgr.stands.add_child(m)
+	mgr.list.append(m)
+	return m
+
+
+func _pack(fl: String, path: String) -> void:
+	clear()
+	var at := [Vector2(2.2, -1.2), Vector2(3.0, 0.6), Vector2(1.2, 2.2), Vector2(-1.0, 2.8), Vector2(-2.6, 1.0), Vector2(-2.2, -1.8), Vector2(0.4, -3.0), Vector2(3.6, -2.6)]
+	for i in 8:
+		var p: Vector2 = h.world + at[i] * (1.0 if fl == "floor1" else 0.95)
+		var m = one("archer" if i in [4, 6, 7] else "skeleton", p, (h.world - p).normalized(), "chase", 7000 + i)
+		m._anim_t = i * 0.17
+		m.held_in = true
+		m.art.fetch()
+	await M._wait(4.0)
+	await _shot(path)
+
+
+func _rules(dir: String) -> void:
+	var seen := {}
+	for on in [false, true]:
+		Dead2.DEAD_ANEW = on
+		await _floor("floor1")
+		var got := {}
+		for kind in ["skeleton", "archer"]:
+			var looks := {}
+			for i in 24:
+				var a = one(kind, h.world + Vector2(4, 4), Vector2(1, 0), "sleep", 100 + i)
+				looks[a.art.get_meta("dead2") if a.art.has_meta("dead2") else str(a.art.name)] = a.art
+			clear()
+			_line(looks.size() == (3 if on else 1), "%s, the switch %s: drawn from %s" % [kind, "on" if on else "off", ", ".join(looks.keys())])
+			if on:
+				var short := []
+				for k in looks:
+					var f = looks[k]
+					for l in f._names:
+						for v in 4:
+							if f.count(v, l) != f.count(0, l) or f.count(v, l) == 0:
+								short.append("%s %s %d" % [k, l, v])
+				_line(short.is_empty(), "every list on each of the four sides, as long%s" % ("" if short.is_empty() else ": " + str(short)))
+				_line((looks.values()[0]).sides == 4, "four sides, none of them mirrored")
+			# (its own pace, and the moment its blow lands: one walking at him from six tiles, then its first blow)
+			seed(5)
+			var far: float = 3.2 if kind == "skeleton" else 5.0
+			var m = one(kind, h.world + Vector2(far, 0), Vector2(-1, 0), "chase", 500)
+			m._cd = 0.0
+			for i in m._move_cd.size():
+				m._move_cd[i] = 99.0
+			var t := 0.0
+			var went := 0.0
+			var walked := 0.0
+			var wind := -1.0
+			var lands := -1.0
+			var over := -1.0
+			var missing := 0
+			var pic := -1
+			while t < 6.0 and over < 0.0:
+				var was: Vector2 = m.world
+				var st: String = m.state
+				await M.get_tree().process_frame
+				var dt: float = M.get_process_delta_time()
+				t += dt
+				if t > 0.3 and m._sprite.texture == null and m.art.whole():
+					missing += 1
+				if st == "chase" and m.state == "chase" and m.world != was:
+					went += m.world.distance_to(was)
+					walked += dt
+				if st == "chase" and m.state == "windup":
+					wind = t
+				if st == "windup" and m.state == "recover":
+					lands = t - wind
+					pic = int(m._anim_t * m.art.fps(m._list))
+				if st == "recover" and m.state == "chase":
+					over = t - wind
+			got[kind] = "life %.0f, blows %.0f to %.0f, reach %.2f, %.3f tiles a second, its blow lands %.3f s in (picture %d), over %.3f s in" % [m.max_life, m.dmg_min, m.dmg_max, m._reach(), went / maxf(0.01, walked) if walked > 0.0 else m.speed, lands, pic, over]
+			_line(missing == 0, "%s: no frame of it without its picture (%d missing)" % [kind, missing])
+			clear()
+		seen[on] = got
+	for kind in ["skeleton", "archer"]:
+		_line(seen[true][kind] == seen[false][kind], "%s, the switch off: %s; on: %s" % [kind, seen[false][kind], seen[true][kind]])
+	# (what is shown when: struck, held short, held long, dead of either kind, risen beside a wall and away from one)
+	Dead2.DEAD_ANEW = true
+	var s = one("skeleton", h.world + Vector2(1.6, 0), Vector2(-1, 0), "chase", 11)
+	s.max_life = 1000.0
+	s.life = 1000.0
+	s.struck_t = 0.0
+	s.held_in = true
+	_line(Dead2.shown(s).get("list") == "reel", "struck: %s (state %s, struck %.2f s ago, frozen %.1f, list %s, life %.0f)" % [Dead2.shown(s), s.state, s.struck_t, s.frozen_t, s._list, s.life])
+	s.stagger_t = 0.5
+	_line(Dead2.shown(s).get("list") == "down", "staggered: %s" % Dead2.shown(s))
+	s.stagger_t = 0.0
+	Dead2.shown(s)
+	s.stun_t = 1.5
+	_line(Dead2.shown(s).get("list") == "back", "stunned: %s" % Dead2.shown(s))
+	s.stun_t = 0.0
+	var dies := {}
+	for i in 30:
+		var o = one("skeleton", h.world + Vector2(3, 3), Vector2(-1, 0), "chase", 300 + i)
+		dies[o.dead2["die"]] = int(dies.get(o.dead2["die"], 0)) + 1
+	_line(dies.size() == 2, "two deaths, dealt by chance: %s of 30" % dies)
+	clear()
+	_done_note(dir)
+
+
+func _done_note(_dir: String) -> void:
+	Dead2.DEAD_ANEW = false
+	h.unhurt = false
