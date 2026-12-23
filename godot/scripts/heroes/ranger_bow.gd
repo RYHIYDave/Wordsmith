@@ -18,7 +18,7 @@ static var RANGER_BOW_TRAPS := false
 ## What stands in whose place (talents.gd _ranger_bow): the place on the page, its lines and its size are the old one's.
 const NODES := {
 	"huntcompanion": {"id": "barbedarrows", "name": "Barbed Arrows",
-		"text": "Arrows stick in the enemies they hit. The 3rd arrow in an enemy rips all 3 out, hitting enemies within 2 tiles for 150% damage."},
+		"text": "Arrows stick in the enemies they hit. The 3rd arrow in an enemy rips all 3 out, hitting enemies within 2 tiles for 120% damage."},
 	"wildcompanion": {"id": "leapingtraps", "name": "Leaping Traps",
 		"text": "After a trap bursts, the trap leaps at the nearest enemy within 5 tiles and bursts again for 100% of the trap's damage."},
 	"rally": {"id": "trapshot", "name": "Trap Shot",
@@ -31,7 +31,7 @@ const RUNE := {
 	"trapshot": ["X.X.X..", ".X.X.X.", "XXXXXoX", ".X.X.X.", "X.X.X.."],
 }
 const TUNE := {
-	"barbed": {"n": 3, "r": 2.0, "share": 1.5, "wait": 0.1},
+	"barbed": {"n": 3, "r": 2.0, "share": 1.2, "wait": 0.1},
 	"leaping": {"reach": 5.0, "share": 1.0, "secs": 0.46},
 	"trapshot": {"near": 0.8, "wide": 1.5},
 }

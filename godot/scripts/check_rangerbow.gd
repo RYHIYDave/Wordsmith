@@ -1,5 +1,5 @@
 ## THE RANGER IS BOW AND TRAPS, CHECKED, MEASURED AND PICTURED (heroes/ranger_bow.gd):
-##   --only=rangerbow --shots=<ABS dir> --phone=1266x585 --touch=1 [--part=rules|power|tree|film]   (rules when not given)
+##   --only=rangerbow --shots=<ABS dir> --phone=1266x585 --touch=1 [--part=rules|power|tree|film|play|through]   (rules when not given)
 ## rules: with the switch off, his tree as it was; on, the three in their places, no companion, the Pack Collar his traps', a saved Ranger's points
 ##   back and told once; each of the three doing what its card says, on floor 3 among its own.
 ## power: how hard he hits, the switch off and on, the same points, the same playing (floor 10).
@@ -78,6 +78,8 @@ func run(main, hero, d: String) -> void:
 		await _power()
 	elif part == "tree":
 		await _tree_pics()
+	elif part == "through":
+		await _through()
 	elif part == "play":
 		await _playthrough()
 	elif part == "film":
@@ -363,7 +365,12 @@ func _power() -> void:
 	# (four times over, each its own seed, and their middle: one alone swings by a fifth with where he happens to run)
 	var secs := 30.0
 	var seeds := [11, 12, 13, 14]
-	await _floor("floor10")
+	var lv := int(M._arg("lv")) if M._arg("lv") != "" else 50
+	var fl: String = M._arg("floor") if M._arg("floor") != "" else "floor10"
+	M.loot.level = lv
+	var lo: float = float(M._arg("bow")) if M._arg("bow") != "" else 18.0
+	_bow_of(lo, lo * 5.0 / 3.0)
+	await _floor(fl)
 	var kinds := {}
 	for m in M._monsters.list:
 		if is_instance_valid(m) and not m.dead and not m.boss and not m.elite and M._monsters._plain.has(m.kind):
@@ -387,7 +394,7 @@ func _power() -> void:
 			home = at
 	h.world = home
 	h._place()
-	print("RANGERBOW POWER floor 10, %s, level 50, a bow of 18 to 30, no words, four times %d s each" % [kind, secs])
+	print("RANGERBOW POWER %s, %s, level %d, a bow of %.0f to %.0f, no words, four times %d s each" % [fl, kind, lv, lo, lo * 5.0 / 3.0, secs])
 	var eye := ["keeneye", "venom"]
 	var wind := ["fleet", "windrunner"]
 	var rows := [
@@ -398,6 +405,9 @@ func _power() -> void:
 		["wild and Rally / Leaping, Trap Shot", wind + ["wildcompanion", "rally"], wind + ["leapingtraps", "trapshot"]],
 		["all three / all three", eye + wind + OLD, eye + wind + RB.IDS],
 		["ten points", eye + wind + OLD + ["quickdraw", "longshot", "lightstep"], eye + wind + RB.IDS + ["quickdraw", "longshot", "lightstep"]],
+		# (the Pack Collar worn, before and after)
+		["Pack Collar, no talent of the three", eye + wind, eye + wind],
+		["Pack Collar, ten points", eye + wind + OLD + ["quickdraw", "longshot", "lightstep"], eye + wind + RB.IDS + ["quickdraw", "longshot", "lightstep"]],
 	]
 	var ok := true
 	var rows_asked: String = M._arg("rows")
@@ -405,6 +415,8 @@ func _power() -> void:
 		if rows_asked != "" and not rows_asked.split(",").has(str(ri)):
 			continue
 		var r: Array = rows[ri]
+		M.loot.gear["amulet"] = M.loot.unique_piece("packcollar") if str(r[0]).begins_with("Pack Collar") else null
+		M.loot.derive()
 		for many in [1, 6]:
 			if M._arg("many") != "" and int(M._arg("many")) != many:
 				continue
@@ -768,3 +780,23 @@ func _fingers(foes: Array, most: float) -> void:
 	if hold >= 0.0:
 		T._up(13)
 	T._up(11)
+
+
+## A whole floor walked through and cleared (floor 19, by the speed test's own player: check_speed.gd), the three talents, the Pack
+## Collar and two words on: for errors, and that nothing is left standing about after.
+func _through() -> void:
+	_switch(true)
+	M.loot.gear["amulet"] = M.loot.unique_piece("packcollar")
+	_bow_of(70.0, 110.0)
+	_take(["keeneye", "venom", "barbedarrows", "fleet", "windrunner", "leapingtraps", "trapshot", "quickdraw", "longshot", "lightstep"])
+	h.loadout.front[0][0] = "twin"
+	h.loadout.front[2][0] = "frost"
+	h.loadout.refresh()
+	var sp = preload("res://scripts/check_speed.gd").new()
+	sp.M = M
+	sp.h = h
+	var got: Dictionary = await sp._clear_level({"cls": "ranger"}, 1.0)
+	print("RANGERBOW THROUGH %s, %s" % [got, h.kit.bow.told])
+	await _run(3.0)
+	_line(int(got["dead"]) >= int(got["all"]) * 0.95 and h.kit.bow.leaps.is_empty() and h.kit.bow.barbs.is_empty(),
+		"floor 19 through: %d of %d down in %.0f s; no arrow or trap left hanging after" % [got["dead"], got["all"], got["t"]])
