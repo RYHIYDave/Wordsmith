@@ -238,17 +238,17 @@ func _rules() -> void:
 			m.damage(999999.0)
 	await _at(_past_rank(), 1.9)
 	_is(int(P.told.get("stepped out", 0)) >= R["figs"].size(), "the rank: %d of %d stepped out at once behind him" % [int(P.told.get("stepped out", 0)), R["figs"].size()])
-	# one killed half out of the wall leaves nothing standing in it
-	var W: Dictionary = P._packs.values().filter(func(q): return q["how"] == "wall" and not q["out"])[0]
-	h.world = M._free_near(W["at"] + Vector2(1.0, 1.0) * 1.5)
-	W["out"] = true
-	P._begin_coming(W)
+	# (nobody half out of the wall can be hurt yet; one taken away then leaves nothing standing in it)
+	var Q: Dictionary = P._packs.values().filter(func(q): return q["how"] == "wall" and not q["out"])[0]
+	h.world = M._free_near(Q["at"] + Vector2(1.0, 1.0) * 1.5)
+	Q["out"] = true
+	P._begin_coming(Q)
 	await M._wait(0.3)
-	var half: Array = W["line"].filter(func(q): return q["is"] == 1 and q["pic"] != null)
+	var half: Array = Q["line"].filter(func(q): return q["is"] == 1 and q["pic"] != null)
 	for q in half:
-		q["m"].damage(999999.0)
+		M._monsters.take_off(q["m"])
 	await M._wait(0.2)
-	_is(not half.is_empty() and half.all(func(q): return q["pic"] == null), "%d killed half out of the wall: gone from it" % half.size())
+	_is(not half.is_empty() and half.all(func(q): return q["pic"] == null), "%d taken away half out of the wall: gone from it" % half.size())
 	# the beam: it burns them and not him
 	# (lifted off, not killed: a body that falls by a mirror turns it)
 	for m in M._monsters.list.duplicate():

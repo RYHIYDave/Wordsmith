@@ -417,7 +417,9 @@ function onWall(wall: 'x' | 'y', at: number, along: number, a: number, z: number
   // (what fell lies open: courses of stone)
   const c = courses(a, z, 0.75, 1.9, 163);
   const old = vn(a * 0.5 + 3, z * 0.8, 164) + 0.35 * (vn(a * 3.5, z * 3.5, 165) - 0.5);
-  if (old > 0.86 && best < -1.5) return old < 0.875 ? [PAINT.line, -0.7] : [PAINT.plaster, -0.5 + 0.3 * (vn(a * 5, z * 5, 166) - 0.5)];
+  // (fewer and smaller the nearer they are to what still holds)
+  const need = 0.86 + 0.5 * Math.max(0, Math.min(1, (best + 3.4) / 2.4));
+  if (old > need) return old < need + 0.015 ? [PAINT.line, -0.7] : [PAINT.plaster, -0.5 + 0.3 * (vn(a * 5, z * 5, 166) - 0.5)];
   // (soot: a tongue of it up the wall, over where a lamp stood)
   const lamp = Math.floor(a / 6.5), la = (lamp + 0.2 + 0.6 * rnd(lamp, at, 167)) * 6.5;
   const soot = rnd(lamp, at, 168) < 0.55 && z > 1 ? Math.max(0, 1 - Math.abs(a - la) / (0.25 + (z - 1) * 0.33)) * Math.min(1, (z - 1) * 1.2) * (0.7 + 0.5 * vn(a * 3, z * 2, 169)) : 0;
@@ -442,7 +444,7 @@ function wallDot(X: number, Y: number, z: number, tx: number, ty: number, from: 
   } else {
     p = onWall(wall, at, along, a, z);
     // (deeper in, the rags of plaster left between them are gilded; never under those who are painted: they would drown in it)
-    if (r.skin !== 'paint' && p[0] === PAINT.plaster && !PATCHES.some((q) => q.wall === wall && q.at === at && along > q.from - 1 && along < q.to + 1)) p = ['#dc9a34', p[1] + 0.6];
+    if (r.skin !== 'paint' && p[0] === PAINT.plaster && !PATCHES.some((q) => q.wall === wall && q.at === at && along > q.from - 0.7 && along < q.to + 0.7)) p = ['#dc9a34', p[1] + 0.6];
   }
   const foot = z < 0.35 ? -0.8 * (1 - z / 0.35) : 0;
   const corner = 0;
