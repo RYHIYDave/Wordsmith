@@ -48,7 +48,7 @@ func _before(p: Vector2, back: float) -> Array:
 
 
 func _stand_at(p: Vector2) -> void:
-	h.auto_dir = Vector2.ZERO
+	_go(Vector2.ZERO)
 	h.auto_attack = false
 	h.auto_whirl = false
 	h.world = M._free_near(p)
@@ -66,12 +66,12 @@ func _on(secs: float, ok := func(): return false) -> void:
 	while t < secs and not ok.call():
 		while at < W.size() - 1 and Vector2(W[at][0], W[at][1]).distance_to(h.world) < 1.2:
 			at += 1
-		var d := Vector2(W[at][0], W[at][1]) - h.world
-		h.auto_dir = Iso.to_screen(d.x, d.y).normalized()
+		var d: Vector2 = Vector2(W[at][0], W[at][1]) - h.world
+		_go(Iso.to_screen(d.x, d.y).normalized())
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
 		h.life = h.max_life
-	h.auto_dir = Vector2.ZERO
+	_go(Vector2.ZERO)
 
 
 func run(main, hero, d: String) -> void:
@@ -99,7 +99,7 @@ func _fight(dt: float, bold := true) -> void:
 			var s: float = (h.world - Vector2(p["x"], p["y"])).dot(f)
 			if absf(s) < float(p["b"]) + 0.4:
 				var way := f * (1.0 if s >= 0.0 else -1.0)
-				h.auto_dir = Iso.to_screen(way.x, way.y).normalized()
+				_go(Iso.to_screen(way.x, way.y).normalized())
 				h.auto_attack = false
 				return
 	super._fight(dt, bold)
@@ -122,10 +122,11 @@ func _rules() -> void:
 		await call({"canyon_bat": "_bats", "canyon_vulture": "_vultures", "canyon_snake": "_snakes", "canyon_golem": "_golem"}[kind])
 		_clear()
 		await M._wait(0.2)
-		h.auto_dir = Vector2.ZERO
+		_go(Vector2.ZERO)
 		h.world = M._free_near(_here)
 
 
+var _look := ""
 ## `secs` of it, `each` called every frame with the time gone.
 func _run(secs: float, each: Callable) -> int:
 	h.unhurt = false
@@ -136,24 +137,33 @@ func _run(secs: float, each: Callable) -> int:
 	while t < secs:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
-		if h.life < 1e7 - 0.5:
+		# (gear he walks over has his life reckoned afresh: that is no blow)
+		if h.max_life >= 1e7 and h.life < 1e7 - 0.5:
 			hits += 1
+		h.max_life = 1e7
 		h.life = 1e7
 		each.call(t)
+		# (a picture of it now and then: every so often, and at the moments `_look` asks for)
+		if _look != "":
+			var name := _look
+			_look = ""
+			await M._snap(dir + "/" + name + ".png")
 	return hits
 
 
 func _all_fall(all: Array, wait: float) -> void:
+	var kind: String = all[0].kind
 	for m in all:
 		if is_instance_valid(m) and not m.dead:
 			if m.kind == "canyon_snake":
-				m.h2.act = null
-				m._cd = 0.0
+				# (caught out of its crack)
+				m.h2.start_act(m, m.h2.acts(), 0, h)
+				m.h2.act["t"] = 1.2
 			m._take(1e7, "phys", false, false, [], false, false)
 	await M._wait(0.3)
-	_is(all.all(func(m): return not is_instance_valid(m) or m.dead), "%s: all fall" % all[0].kind)
+	_is(all.all(func(m): return not is_instance_valid(m) or m.dead), "%s: all fall" % kind)
 	await M._wait(wait)
-	_is(all.all(func(m): return not is_instance_valid(m) or m.is_queued_for_deletion()), "%s: the sand has them" % all[0].kind)
+	_is(all.all(func(m): return not is_instance_valid(m) or m.is_queued_for_deletion()), "%s: the sand has them" % kind)
 
 
 func _acting_now(all: Array, till: float) -> int:
@@ -170,6 +180,10 @@ func _bats() -> void:
 				got["seen"][p["d"]] = true
 		if M.get_tree().root.get_node_or_null("CanyonGrit") != null:
 			got["grit"] += 1
+			if got["grit"] == 6:
+				_look = "bats_grit"
+		elif int(t * 30.0) == 200:
+			_look = "bats"
 		if t > 3.0:
 			var left := all.duplicate()
 			for m in all:
@@ -200,6 +214,11 @@ func _vultures() -> void:
 					got["dives"].append([t, m.get_instance_id(), (h.world - m.world).angle()])
 			else:
 				got["on"].erase(m)
+		if int(t * 30.0) == 100:
+			_look = "vultures"
+		if got["dives"].size() == 2 and not got.has("pic") and t - float(got["dives"][1][0]) > 0.05:
+			got["pic"] = true
+			_look = "vultures_cross"
 		if got["on"].is_empty() and t > 3.0:
 			got["ring"] += absf(wrapf((all[0].world - h.world).angle() - (all[1].world - h.world).angle(), -PI, PI))
 			got["n"] += 1)
@@ -222,8 +241,11 @@ func _snakes() -> void:
 	var all := _put("canyon_snake", 7, 2.2)
 	var got := {"most": 0, "n": 0, "on": {}, "in": false, "cut": 0, "out": 0}
 	var hits := await _run(14.0, func(t):
-		h.auto_dir = [Vector2.RIGHT, Vector2.LEFT][int(t / 1.5) % 2] if t > 6.0 else Vector2.ZERO
+		_go([Vector2.RIGHT, Vector2.LEFT][int(t / 1.5) % 2] if t > 6.0 else Vector2.ZERO)
 		got["most"] = maxi(got["most"], _acting_now(all, 0.95))
+		if got["n"] == 3 and not got.has("pic") and all.any(func(m): return m.state == "act" and m.h2._frame() > 26.0):
+			got["pic"] = true
+			_look = "snakes"
 		for m in all:
 			if m.state == "act":
 				if not got["on"].has(m):
@@ -239,13 +261,13 @@ func _snakes() -> void:
 				got["out"] += 1
 				got["cut"] += 1 if m.life < was else 0
 			m.life = m.max_life)
-	h.auto_dir = Vector2.ZERO
+	_go(Vector2.ZERO)
 	_is(got["n"] > 6, "canyon_snake: 7 of them, %d strikes in 14 s, %d blows landed, %d at once at most" % [got["n"], hits, got["most"]])
 	_is(got["most"] <= 2, "two snakes strike at once at most")
 	_is(not got["in"], "a snake in its crack cannot be struck")
 	_is(got["cut"] > 0 and got["cut"] == got["out"], "a snake out of it can (%d of %d frames)" % [got["cut"], got["out"]])
 	# (he goes away: another crack opens by him)
-	var at := h.world
+	var at: Vector2 = h.world
 	h.world = M._free_near(Vector2(D.land["way"][int(_before(h.world, 0.0)[1]) + 9][0], D.land["way"][int(_before(h.world, 0.0)[1]) + 9][1]))
 	await _run(5.0, func(_t): pass)
 	var by := all.filter(func(m): return m.world.distance_to(h.world) < 2.9).size()
@@ -262,7 +284,7 @@ func _golem() -> void:
 		for o in others:
 			o.held_in = true
 		var got := {"row": null, "hit": false, "life": [], "under": 0}
-		await _run(6.5, func(_t):
+		var hits := await _run(6.5, func(_t):
 			for p in S.perils.list:
 				if str(p.get("a1", "")) == "canyon:row" and got["row"] == null:
 					got["row"] = p
@@ -272,16 +294,21 @@ func _golem() -> void:
 						others[i].held_in = false
 						others[i].frozen_t = 9.0
 						got["life"].append(others[i].life)
+			if got["row"] != null and stays:
+				for k in [["golem_mark", 1.2], ["golem_strikes", 1.56], ["golem_row", 1.93], ["row_lies", 2.6], ["row_goes", 4.1]]:
+					if float(got["row"]["t"]) >= float(k[1]) and not got.has(k[0]):
+						got[k[0]] = true
+						_look = k[0]
 			if got["row"] != null and int(got["row"]["done"]) == 0:
 				var p: Dictionary = got["row"]
 				var f := Vector2(p["fx"], p["fy"])
 				if stays:
 					h.world = Vector2(p["x"], p["y"])
 				elif absf((h.world - Vector2(p["x"], p["y"])).dot(f)) < float(p["b"]) + 0.5:
-					h.auto_dir = Iso.to_screen(f.x, f.y).normalized()
+					_go(Iso.to_screen(f.x, f.y).normalized())
 				else:
-					h.auto_dir = Vector2.ZERO)
-		h.auto_dir = Vector2.ZERO
+					_go(Vector2.ZERO))
+		_go(Vector2.ZERO)
 		if got["row"] == null:
 			_is(false, "the golem strikes both walls")
 			continue
@@ -294,8 +321,7 @@ func _golem() -> void:
 					hurt += 1
 			_is(hurt == 2, "his own under it are struck too (%d of 2)" % hurt)
 		else:
-			_is(true, "and he walks out of it")
-			await _all_fall(g, 0.1) if false else null
+			_is(int(p["done"]) == 1 and hits == 0, "and walking he is out from under it (%.1f tiles from its middle, struck %d times)" % [absf((h.world - Vector2(p["x"], p["y"])).dot(Vector2(p["fx"], p["fy"]))), hits])
 			await M._snap(dir + "/golem_after.png")
 		_clear()
 		await M._wait(0.2)
@@ -318,10 +344,54 @@ func _the_wall() -> void:
 	for i in 4:
 		await M._wait(0.42)
 		await M._snap(dir + "/wall_%d.png" % (i + 1))
-	var S0 = g.h2.a1.get("shape")
+	var H = g.h2.a1.get("hole")
 	await M._wait(1.0)
-	_is(S0 != null and is_instance_valid(S0) and S0.visible, "his shape is left in the rock")
+	_is(H != null and is_instance_valid(H) and H._open >= 0.0 and H._hole.visible and not H._bulge.visible, "his shape is left in the rock")
+	if H != null and is_instance_valid(H):
+		# (every dot of it that is not the wall's own as it was: was that dot wall, or floor?)
+		var im: Image = H._hole.texture.get_image()
+		var was: Image = Image.create(im.get_width(), im.get_height(), false, Image.FORMAT_RGBA8)
+		var o := Vector2i(H._hole.position)
+		var size := int(D.land["block"])
+		for by in range(floori(float(o.y) / size), floori(float(o.y + im.get_height()) / size) + 1):
+			for bx in range(floori(float(o.x) / size), floori(float(o.x + im.get_width()) / size) + 1):
+				var path := "%sg_%d_%d.png" % [D.DIR, bx, by]
+				if ResourceLoader.exists(path):
+					var g0: Image = (load(path) as Texture2D).get_image()
+					g0.convert(Image.FORMAT_RGBA8)
+					was.blit_rect(g0, Rect2i(0, 0, size, size), Vector2i(bx, by) * size - o)
+		var on_floor := 0
+		var on_wall := 0
+		for y in im.get_height():
+			for x in im.get_width():
+				if im.get_pixel(x, y) != was.get_pixel(x, y):
+					if roundi(was.get_pixel(x, y).r8 / 20.0) >= 8:
+						on_floor += 1
+					else:
+						on_wall += 1
+		_is(on_floor == 0 and on_wall > 4000, "the hole is in the wall: %d dots of it changed, %d of them floor" % [on_wall, on_floor])
 	_is(not g.held_in and g.state != "sleep", "and he is awake and clear of it")
+	# (its picture: the hole, he come away from it, nobody else)
+	for m in S.list.duplicate():
+		if is_instance_valid(m) and m != g and m.world.distance_to(h.world) < 16.0:
+			S.take_off(m)
+	if H != null and is_instance_valid(H):
+		h.world = M._free_near(H.before(20.0) + Vector2(-1.0, 1.0) * 2.4)
+		g.world = M._free_near(H.before(20.0) + Vector2(-1.0, 1.0) * 5.4)
+	await M._wait(2.0)
+	await M._snap(dir + "/hole.png")
+	# WHERE THERE IS NO WALL FOR HIM he is not dealt: one held where there is no rock at all
+	var none = _put("canyon_golem", 1, 3.0)[0]
+	none.held_in = true
+	none.h2.a1["laid"] = false
+	none.world = Vector2(-300.0, 300.0)
+	none.h2.shown(none)
+	for i in 90:
+		await M.get_tree().process_frame
+		if not is_instance_valid(none) or not S.list.has(none):
+			break
+		none.h2.shown(none)
+	_is(not is_instance_valid(none) or not S.list.has(none), "no wall that will do: he is not dealt")
 	h.unhurt = false
 
 
@@ -338,7 +408,16 @@ func _come_to(id: String, back: float) -> Array:
 func _film_of(fights: bool) -> void:
 	h.max_life = 4000.0
 	h.life = 4000.0
-	var W := [["1", 6.5, 9.0], ["7", 9.0, 10.5], ["3", 5.0, 9.0], ["25", 10.0, 12.0]]
+	# (the golem's pack is whichever the laying has him in)
+	var his := "25"
+	for m in S.list:
+		if m.kind == "canyon_golem":
+			his = str(m.pack_id)
+	# (only those the film is of: the canyon's other packs sent away before they come and join in)
+	for m in S.list.duplicate():
+		if is_instance_valid(m) and not m.pack_id in [1, 7, 23, int(his)]:
+			S.take_off(m)
+	var W := [["1", 6.5, 9.0], ["7", 9.0, 10.5], ["23", 6.0, 10.0], [his, 10.0, 12.0]]
 	for k in W:
 		var all: Array = await _come_to(k[0], k[1])
 		# (the vultures and the golem by themselves the first time: their raiders sent away)
@@ -346,6 +425,12 @@ func _film_of(fights: bool) -> void:
 			if not m.kind.begins_with("canyon_"):
 				S.take_off(m)
 				all.erase(m)
+		# (and eight snakes of the pack's fourteen)
+		if k[0] == "23" and all.size() > 8:
+			while all.size() > 8:
+				var m = all.pop_back()
+				D._packs[23]["all"].erase(m)
+				S.take_off(m)
 		if D._mine.has(int(k[0])):
 			D._mine[int(k[0])]["all"] = all
 		if fights:
@@ -359,10 +444,10 @@ func _film_of(fights: bool) -> void:
 			t += dt
 			if fights and t > float(k[2]) * 0.4:
 				_fight(dt)
-			elif k[0] == "3" and t > 4.0:
-				h.auto_dir = Vector2.RIGHT.rotated(t * 0.9) * 0.7
+			elif k[0] == "23" and t > 4.0:
+				_go(Vector2.RIGHT.rotated(t * 0.9) * 0.7)
 			h.life = 4000.0
-		h.auto_dir = Vector2.ZERO
+		_go(Vector2.ZERO)
 		h.auto_attack = false
 		h.auto_whirl = false
 		if fights:
@@ -370,7 +455,7 @@ func _film_of(fights: bool) -> void:
 				if is_instance_valid(m) and not m.dead:
 					m.life = minf(m.life, 5.0)
 					m._take(9.0, "phys", false, false, [], false, false)
-			await M._wait(0.6 if k[0] != "25" else 3.0)
+			await M._wait(0.6 if k[0] != his else 3.0)
 		else:
 			for m in all:
 				if is_instance_valid(m):
@@ -381,7 +466,7 @@ func _film_of(fights: bool) -> void:
 	var c := Vector2(D.land["waits"]["22"]["x"], D.land["waits"]["22"]["y"])
 	_clear()
 	await _stand_at(_before(c, 0.0)[0])
-	for k in [["canyon_bat", 9, 6.0], ["canyon_vulture", 2, 4.0], ["canyon_snake", 6, 3.0], ["canyon_golem", 1, 5.0], ["dune_jackal", 6, 6.5], ["dune_raider", 3, 5.0], ["dune_archer", 2, 7.0]]:
+	for k in [["canyon_golem", 1, 5.0], ["dune_raider", 3, 5.0], ["dune_archer", 2, 7.0], ["canyon_bat", 5, 6.0], ["canyon_vulture", 2, 4.0]]:
 		_put(k[0], k[1], k[2])
 	_soften()
 	var t := 0.0
@@ -391,7 +476,7 @@ func _film_of(fights: bool) -> void:
 		t += dt
 		_fight(dt)
 		h.life = 4000.0
-	h.auto_dir = Vector2.ZERO
+	_go(Vector2.ZERO)
 	h.auto_attack = false
 	h.auto_whirl = false
 	await M._wait(0.4)

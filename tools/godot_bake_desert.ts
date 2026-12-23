@@ -3,7 +3,9 @@
 //   node --import tsx tools/godot_bake_desert.ts <kind> [folder]        one of them; prints what it takes in memory
 //   node --import tsx tools/godot_bake_desert.ts lists                  the lists.json of both folders, once all are baked
 // AND THE SLOT CANYON'S FOUR (bat, snake, golem, vulture) into godot/assets/canyonfolk/canyon_<kind>: the first three painted (art/
-// canyon_looks.ts); the vulture is floor 7's own pictures (godot/assets/monsters/vulture), read back and turned to dust.
+// canyon_looks.ts); the vulture is floor 7's own pictures (godot/assets/monsters/vulture), read back and turned to dust. And `slabs`, what the
+// golem brings down (art/canyon_slabs.ts): its lists `whole` and `cracked`, a frame a slab, its eight sides the ways a slab may lie, 22.5
+// degrees apart (canyonfolk/canyon_marks.gd draws them).
 // MEMORY: every list plays at 30 a second, but not every frame of it is a picture of its own: a slow stretch holds each picture two, three
 // or more frames (STEP), the frames round the blow never. A picture is cropped to what is drawn in it, laid tallest first, and held once
 // however often it comes. AND A SHEET IS A SHEET OF NUMBERS, two bytes a dot, not four: which of the figure's own colours (dune_<kind>-pal.png,
@@ -14,6 +16,7 @@ import type { Px } from '../src/engine/px';
 import { DESERT, desertFrame } from '../src/art/desert_looks';
 import type { Kind, Move } from '../src/art/desert_looks';
 import { CANYON, canyonFrame } from '../src/art/canyon_looks';
+import { SLABS, SLAB_CANVAS, slab } from '../src/art/canyon_slabs';
 import { Px as Pixels } from '../src/engine/px';
 import { execFileSync } from 'node:child_process';
 import type { Clip } from '../src/art/desert_kit';
@@ -36,7 +39,7 @@ const STEP: Record<string, { idle: number; walk: number; attack: number; die: nu
   vulture: { idle: 1, walk: 1, attack: 1, die: 1, reel: 1, sharp: [0, 99] },
 };
 const [name, dir0] = process.argv.slice(2);
-const canyon = name in CANYON || name === 'vulture';
+const canyon = name in CANYON || name === 'vulture' || name === 'slabs';
 const dir = path.resolve(dir0 ?? `godot/assets/${canyon ? 'canyonfolk' : 'dunefolk'}`);
 fs.mkdirSync(dir, { recursive: true });
 if (name === 'lists') {
@@ -62,7 +65,7 @@ function dusty(): { K: Kind<unknown>; frame: (n: string, m: string, f: number, v
   const turn = (r: number, g: number, b: number): number[] => {
     const hi = Math.max(r, g, b);
     if (hi - Math.min(r, g, b) > 60) return [r, g, b];
-    const v = Math.min(4.999, Math.max(0, (hi - 14) / 24));
+    const v = Math.min(4.999, Math.max(0, (hi - 12) / 15));
     const i = Math.floor(v);
     return DUST[i].map((c, n) => Math.round(c + (DUST[Math.min(5, i + 1)][n] - c) * (v - i)));
   };
@@ -83,12 +86,17 @@ function dusty(): { K: Kind<unknown>; frame: (n: string, m: string, f: number, v
   const clips = Object.fromEntries(FIVE.map(([l, m]) => [m, { frames: j.lens[0][LISTS7.indexOf(l)], loop: true, pose: () => 0 }]));
   return { K: { C, clips } as unknown as Kind<unknown>, frame: (n, m, f, v) => frame(n, (FIVE.find(([, x]) => x === m) as readonly [string, string])[0], f, v) };
 }
-const dust = name === 'vulture' ? dusty() : null;
+const slabs = (): { K: Kind<unknown>; frame: (n: string, m: string, f: number, v: number) => Px } => {
+  const c = { frames: SLABS.length, loop: true, pose: () => 0 };
+  return { K: { C: SLAB_CANVAS, clips: { whole: c, cracked: c } } as unknown as Kind<unknown>, frame: (_n, m, f, v) => slab(f, v * 22.5, m === 'cracked') };
+};
+const dust = name === 'vulture' ? dusty() : name === 'slabs' ? slabs() : null;
+const WAYS = name === 'slabs' ? 8 : 4;
 const K = (dust?.K ?? CANYON[name] ?? DESERT[name]) as unknown as Kind<unknown>;
 const paint = dust?.frame ?? (canyon ? canyonFrame : desertFrame);
 const S = STEP[name];
 const clip = (m: string): Clip<unknown> => K.clips[m as Move] ?? (K.more as Record<string, Clip<unknown>>)[m];
-const LISTS: readonly (readonly [string, string])[] = [...FIVE, ...Object.keys(K.more ?? {}).map((m) => [m, m] as const)];
+const LISTS: readonly (readonly [string, string])[] = name === 'slabs' ? [['whole', 'whole'], ['cracked', 'cracked']] : [...FIVE, ...Object.keys(K.more ?? {}).map((m) => [m, m] as const)];
 const file = `${canyon ? 'canyon' : 'dune'}_${name}`;
 interface Pic { px: Px; x: number; y: number; w: number; h: number; sheet: number; sx: number; sy: number }
 const pics: Pic[] = [];
@@ -98,12 +106,14 @@ const at: number[] = [];
 const count: Record<string, number> = {};
 const t0 = Date.now();
 let cut = 0;
-for (let v = 0; v < 4; v++) LISTS.forEach(([list, move], l) => {
+for (let v = 0; v < WAYS; v++) LISTS.forEach(([list, move], l) => {
   const n = clip(move).frames;
   const had = new Map<number, number>();
   for (let f = 0; f < n; f++) {
-    const st = S[list as 'idle'] ?? 1;
+    const st = S?.[list as 'idle'] ?? 1;
     let q = f - (f % st);
+    // (the first of his peeling is not drawn: he is still the rock's own: canyonfolk/wall_hole.gd)
+    if (name === 'golem' && list === 'peel') q = Math.max(10, q);
     if (list === 'attack' && f >= S.sharp[0] && f <= S.sharp[1]) q = f;
     // (what it ends on is its last picture: a body as it lies)
     if (!clip(move).loop && f === n - 1) q = f;
@@ -197,6 +207,6 @@ const frames = pics.map((p) => {
   if (i === undefined) { partOf.set(key, (i = parts.length)); parts.push(q); }
   return [p.sheet, p.sx, p.sy, p.w, p.h, i];
 });
-const lens = [0, 1, 2, 3].map(() => LISTS.map(([, m]) => clip(m).frames));
+const lens = Array.from({ length: WAYS }, (_, v) => v).map(() => LISTS.map(([, m]) => clip(m).frames));
 fs.writeFileSync(path.join(dir, `${file}.json`), JSON.stringify({ mark: 'godot', figure: file, frames, parts, lens, at, sheets }));
-console.log(`${name}: ${pics.length} pictures (${Object.entries(count).map(([k, v]) => `${k} ${v / 4}`).join(', ')} a side), ${pal.size} colours, ${sheets.length} sheets, IN MEMORY ${(mem / 1048576).toFixed(1)} MB, on disk ${(bytes / 1048576).toFixed(2)} MB${cut ? `, ${cut} CUT OFF` : ''}, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+console.log(`${name}: ${pics.length} pictures (${Object.entries(count).map(([k, v]) => `${k} ${v / WAYS}`).join(', ')} a side), ${pal.size} colours, ${sheets.length} sheets, IN MEMORY ${(mem / 1048576).toFixed(1)} MB, on disk ${(bytes / 1048576).toFixed(2)} MB${cut ? `, ${cut} CUT OFF` : ''}, ${((Date.now() - t0) / 1000).toFixed(0)} s`);

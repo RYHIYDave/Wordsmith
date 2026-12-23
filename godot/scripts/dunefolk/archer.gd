@@ -85,7 +85,13 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	if crossed(t0, t1, float(a["hit"])):
 		m.mgr.shoot(m, m.face, FLIES, 12.0, m._roll() * float(a["dmg"]))
 		sound(m, "atkCrossbow", 0.45)
+		# (his line goes out as the arrow leaves)
+		m.mgr.perils.drop(m, ["aim"])
 
 
 func end(m, _a: Dictionary, hero) -> void:
 	_off(m, hero, randf_range(0.5, 0.9))
+
+
+func broken(m, _a: Dictionary, _hero) -> void:
+	m.mgr.perils.drop(m, ["aim"])

@@ -89,6 +89,8 @@ var _info := {}
 var _figures_dir := ""
 var _flow := PackedInt32Array()
 var _flow_in := 0.0
+## (A PACK COMES ABREAST on this floor: lanes.gd PLACES; main.gd sets it as the place is laid)
+var lanes := false
 var _arrows: Array = []  # {pos, dir, speed, left, dmg, node}
 var _figures := {}
 ## THE BOSS FOUGHT AGAIN (main.gd BOSS_RETRY): each boss of the floor as it was laid, {m, def, figure, drawn}, so that he can be made
@@ -1472,7 +1474,7 @@ func _fly(dt: float) -> void:
 				_lay_spear(a)
 			a["node"].queue_free()
 		else:
-			a["node"].position = Iso.to_screen(p.x, p.y)
+			a["node"].position = Iso.on_land(p.x, p.y)
 			if a.has("way"):
 				# (a spear's height: from the hand's down to the floor where it comes down, a little arc over the way:
 				# render/mob_world.ts spearHeight, z0 21, its arc 7)

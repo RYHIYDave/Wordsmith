@@ -139,6 +139,10 @@ const BOSS_AI := {
 	"rshade": preload("res://scripts/act3/rshade.gd"), "moth": preload("res://scripts/act3/moth.gd"),
 	# (endless mode's final boss, at the bottom of the shaft: act3/wsboss.gd)
 	"wsboss": preload("res://scripts/act3/wsboss.gd"),
+	# (THE OPEN DUNES' BOSS, laid only behind act4/sandking.gd SANDKING_ON)
+	"sandking": preload("res://scripts/act4/sandking.gd"),
+	# (THE DESERT'S LAST FLOOR'S: the worm of the salt flat: salt_boss.gd, behind salt.gd FIGHT, off)
+	"saltworm": preload("res://scripts/salt_boss.gd"),
 	# (FLOOR 2'S WALL CLIMBERS, over the castle's outer wall into its courtyards: climber.gd; laid by climbers.gd behind main.gd
 	# WALL_CLIMBERS, off)
 	"climber": preload("res://scripts/climber.gd"),
@@ -491,6 +495,11 @@ var cw_lost_t := 0.0
 ## (FLOOR 2 LONGER, THE CELL ROW: shut in his cell till its door bangs open and his turn comes to come out of it, asleep and out
 ## of everything's reach; coming out, he is walked through the doorway by the row: cell_row.gd)
 var held_in := false
+## (A PACK COMES ABREAST, lanes.gd: its lane, tiles to the side; whether it is open, and when it looks again)
+const Lanes := preload("res://scripts/lanes.gd")
+var lane := INF
+var lane_open := false
+var lane_look := 0.0
 ## (FLOOR 4 LONGER, THE DIGGERS' BREACH: what it shows asleep, if not its idle: the lesser fleshmancer at work at his heap, "atHeap")
 var sleep_list := ""
 ## (BOSS INTROS, boss_cine.gd `wait`: a list of his that goes round as his stand does while he waits at his work for his entrance;
@@ -1444,7 +1453,7 @@ func _aim_end(f: Vector2) -> Vector2:
 ## A step toward him: straight when it sees him close, else down the flow field; a bat weaves as it flies.
 func _go(dt: float, to: Vector2, dist: float, sees: bool, given := false) -> bool:
 	# (`given`: the way is `to` itself, a unit step: SMOKE FAIR's way to where it last saw him, lost_way)
-	var way: Vector2 = to if given else (to / dist if sees and dist < 2.5 else mgr.flow_dir(world))
+	var way: Vector2 = to if given else (to / dist if sees and dist < 2.5 else Lanes.way(self, mgr.hero))
 	if way == Vector2.ZERO:
 		return false
 	if kind == "bat":
@@ -2681,7 +2690,7 @@ func _die() -> void:
 		mgr.loot.on_kill(self)
 		# (BOSS_DEATHS: what a boss drops held back till his death has played, or laid clear of his body)
 		if boss and BOSS_DEATHS > 0 and not kind in BOSS_DEATHS_NOT:
-			mgr.loot.boss_drops(drops0, world, art.length("die") if art != null and art.has("die") else 0.0, BOSS_DEATHS)
+			mgr.loot.boss_drops(drops0, world, h2.death_long() if h2 != null and h2.has_method("death_long") else (art.length("die") if art != null and art.has("die") else 0.0), BOSS_DEATHS)
 		# (GREED in front of the move that killed it: its drops made with the better magic find; done. PLUNDER_PULL: its gold flying)
 		mgr.loot.kill_mf = 0.0
 		mgr.loot.kill_fly = false
@@ -2793,7 +2802,7 @@ func _show() -> void:
 		list = own["list"]
 		i = clampi(int(own["i"]), 0, art.count(0, list) - 1)
 	# (one painted truly from all eight sides, never mirrored: the endless boss; the Troll Chieftain redrawn, act1/warchief.gd)
-	var f := art.frame(face.x, face.y, list, i, kind == "wsboss" or ((kind == "warchief" or kind == "foreman" or kind == "unfinished") and art.sides == 8) or (art.sides == 8 and (art.name in CELL_ROW_FIGURES or art.name in CLIMBER_FIGURES)))
+	var f := art.frame(face.x, face.y, list, i, kind == "wsboss" or kind == "sandking" or ((kind == "warchief" or kind == "foreman" or kind == "unfinished") and art.sides == 8) or (art.sides == 8 and (art.name in CELL_ROW_FIGURES or art.name in CLIMBER_FIGURES)))
 	var had: bool = not (_lit_f.get("lights", []) as Array).is_empty()
 	_lit_f = f
 	if had or not (f.get("lights", []) as Array).is_empty():

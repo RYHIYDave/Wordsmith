@@ -369,7 +369,7 @@ func _show(p: Dictionary) -> void:
 	s.flip_h = fr["flip"]
 	s.scale = Vector2.ONE * float(fr["scale"])
 	s.position = Iso.to_screen(at.x, at.y) + Vector2(0.0, 0.015 * 16.0)
-	s.offset.y -= 0.015 * 16.0 / float(fr["scale"])
+	s.offset.y -= (0.015 * 16.0 + Iso.up(at.x, at.y)) / float(fr["scale"])
 	s.modulate = Color(1, 1, 1, come)
 	s.come = come
 
