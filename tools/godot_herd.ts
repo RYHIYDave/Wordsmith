@@ -186,7 +186,7 @@ function land(): void {
     packId++;
     p.ones.forEach((o) => {
       let { f, l } = o;
-      if (p.how === 'climb') l = edge(HERD[i], f, 1) - 0.8;
+      if (p.how === 'climb') { f = p.ones.reduce((v, q) => v + q.f, 0) / p.ones.length + (put.length - (p.ones.length - 1) / 2) * (p.who === 'louse' ? 0.6 : 1.7); l = edge(HERD[i], f, 1) - 0.8; }
       else if (!line && !o.post) for (let q = 0; q < 300 && !(roomy(i, f, l, 0.55, THINGS[i]) && !put.some((q1) => Math.hypot(q1[0] - f, q1[1] - l) < 1.1)); q++) { const s = 0.4 + q * 0.02, a = r() * 6.28; f = o.f + Math.cos(a) * s * 1.4; l = o.l + Math.sin(a) * s; }
       put.push([f, l]);
     });

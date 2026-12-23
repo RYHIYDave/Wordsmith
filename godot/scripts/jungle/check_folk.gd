@@ -173,11 +173,11 @@ func _film(store: Array) -> void:
 			await _play(3.6, false, func(t): h.auto_dir = Vector2(sin(t * 2.4), 0.0) if t > 1.2 else Vector2.ZERO)
 			await _play(4.6)
 		"crabs":
-			h.world = W.now_at(5, -2.0, 2.0)
-			for q in [[-6.6, 1.0], [-8.6, 3.0]]:
+			h.world = W.now_at(5, 4.6, 0.4)
+			for q in [[0.2, 0.9], [-1.6, -0.9]]:
 				var m = take(store, "crab", 5, q[0], q[1], scr(-1, 0.5))
 				m.state = "sleep"
-			await _play(2.6, false, func(_t): C._go(W.now_at(5, -5.0, 1.8), 0.3))
+			await _play(2.6, false, func(_t): C._go(W.now_at(5, 2.1, 0.7), 0.3))
 			await _play(2.2, false)
 			await _play(4.8)
 		"herders":
