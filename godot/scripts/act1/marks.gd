@@ -71,6 +71,8 @@ const OWN := {"unfinished": preload("res://scripts/act1/unfinished_marks.gd"), "
 	"gking": preload("res://scripts/act3/gk_marks.gd"), "hshape": preload("res://scripts/act3/marks20.gd"),
 	"rshadow": preload("res://scripts/act3/marks20.gd"), "rshade": preload("res://scripts/act3/marks20.gd"),
 	"moth": preload("res://scripts/act3/moth_marks.gd"),
+	# (THE DESERT'S, behind their switches: the open dunes' boss: act4/sandking_marks.gd)
+	"sandking": preload("res://scripts/act4/sandking_marks.gd"),
 	# (endless mode's final boss: act3/ws_marks.gd, drawn by act3/ws_paint.gd)
 	"wsboss": preload("res://scripts/act3/ws_marks.gd"),
 	# (floor 2's wall climbers: the pink mark where one will land, its landing's dust: climber_marks.gd)
