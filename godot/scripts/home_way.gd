@@ -201,7 +201,8 @@ func _process(dt: float) -> void:
 		_waken()
 	_draw_light()
 	_step_bits(dt)
-	if state == "open" and hero.alive and not main._going and _on_it():
+	# (not while a scene plays, the Queen's eyrie: act1/quest610.gd)
+	if state == "open" and hero.alive and not main._going and (main.quest610 == null or main.quest610.scene.is_empty()) and _on_it():
 		# (a quest's piece still carried by a living foe of the floor, the Pinewood's: as its way on held, the way home does, for the
 		# floor is not come back to: quest_guard.gd refuse; all that lies has come to him)
 		if main.get("quest_guard") != null and main.quest_guard.refuse():
@@ -782,7 +783,8 @@ func _draw_light() -> void:
 		c.set_shader_parameter("flare", fl)
 	_n["pool"].modulate.a = k * breath * (0.75 + leap * 0.5)
 	for r in _relit:
-		r.set_shader_parameter("k", k * breath * (1.0 + leap))
+		# (the open country's ways out are pale stone in daylight: lit less, so that they stay stone)
+		r.set_shader_parameter("k", k * breath * (1.0 + leap) * (0.42 if _way == "onward" else 1.0))
 	var f := posmod(int(_clock * 10.0), 12)
 	_set_pic(_n["lit"], "%s %d" % [_n["lit"].get_meta("of"), f])
 	if _n.has("stones"):
@@ -844,7 +846,8 @@ func _taking(dt: float) -> void:
 		hero.scene_pace = 0.0
 		hero.ride_lift = 0.0
 		sfx.play("portal")
-		main.go_home()
+		# (once this frame is done: the floor, and this with it, is freed as the town is laid)
+		main.go_home.call_deferred()
 
 
 var _walk_t := 0.0
@@ -854,7 +857,7 @@ func _clock_in(dt: float) -> float:
 
 
 func _say() -> void:
-	main.loot.say("%s is won. The waypoint home is awake." % main.place_title(), Color("#7af8f0"))
+	main.loot.say("The floor is won. The waypoint home is awake.", Color("#7af8f0"))
 
 
 ## (the exits' names: exit_names.gd)

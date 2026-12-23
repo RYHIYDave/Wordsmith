@@ -494,10 +494,26 @@ func _picked_up(f: int) -> void:
 		_walk(M.home_way)
 		t += await _frame()
 	await _run(4.0, func(): return M.is_home(M.place))
-	_line(M.is_home(M.place) and M.way_down() == f + 1, "and it takes him home: %s, the way down to %d" % [M.place, M.way_down()])
+	# (from floor 19 the way leads on once the songbird is mended: main.gd way_down)
+	var on: int = 19 if f == 19 and M.quest1620.bird != "mended" else f + 1
+	_line(M.is_home(M.place) and M.way_down() == on, "and it takes him home: %s, the way down to %d" % [M.place, M.way_down()])
 
 
 func _as_before() -> void:
+	# (and any floors asked for: its own way out opens as its boss falls, as it did)
+	for f in M._arg("floors").split(",", false):
+		_hero_for(int(f))
+		M._build("floor%s" % f, "down")
+		M._arrived()
+		await _run(0.5)
+		for m in M._monsters.list.duplicate():
+			if is_instance_valid(m) and not m.boss:
+				M._monsters.list.erase(m)
+				m.queue_free()
+		h.world = M._free_near(_boss().world + Vector2(3, 3))
+		_bosses_fall()
+		var ok: bool = await _run(8.0, func(): return M.ways != null and M.ways.state == "open")
+		_line(ok and M.home_way == null, "off: floor %s's own way out opens (%s)" % [f, M.ways.way_kind() if M.ways != null else "-"])
 	_hero_for(2)
 	M._build("floor2", "down")
 	M._arrived()
@@ -545,3 +561,30 @@ func read(main, hero, d: String) -> void:
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(p)
 	print("ONEFLOOR DONE (read): %d things, %d WRONG %s" % [n, bad.size(), bad])
+
+
+## `--only=onefloorstills --onefloor=1|2 --floors=3,5,...`: a picture of each floor's waypoint home, awake, he before it.
+func stills(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	for f in M._arg("floors").split(",", false):
+		_hero_for(int(f))
+		M._build("floor%s" % f, "down")
+		M._arrived()
+		await _run(0.3)
+		for m in M._monsters.list.duplicate():
+			if is_instance_valid(m) and not m.boss:
+				M._monsters.list.erase(m)
+				m.queue_free()
+		if M.sight != null:
+			M.sight.see_all()
+		h.world = M._free_near(_boss().world + Vector2(2, 2))
+		_bosses_fall()
+		var ok: bool = await _run(14.0, func(): return M.home_way.open())
+		if ok:
+			h.world = M._free_near(M.home_way.at + Vector2(3.0, 1.6))
+		await _run(1.2)
+		M._hud.floor_card = {}
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_jpg("%s/still_%d_%02d.jpg" % [d, OF.ONE_FLOOR, int(f)], 0.9)
+		print("ONEFLOOR STILL %s %s" % [f, M.home_way.at])

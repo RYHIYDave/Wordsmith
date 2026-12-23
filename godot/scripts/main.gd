@@ -6207,9 +6207,9 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (ONE FLOOR IS ONE RUN: --only=onefloorfilm, its films, --floor=N; --only=onefloor, its check: check_one_floor.gd)
-	if _arg("only") in ["onefloor", "onefloor_write", "onefloor_read"]:
+	if _arg("only") in ["onefloor", "onefloor_write", "onefloor_read", "onefloorstills"]:
 		var one_check = load("res://scripts/check_one_floor.gd").new()
-		await one_check.call({"onefloor": "run", "onefloor_write": "write", "onefloor_read": "read"}[_arg("only")], self, hero, dir)
+		await one_check.call({"onefloor": "run", "onefloor_write": "write", "onefloor_read": "read", "onefloorstills": "stills"}[_arg("only")], self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "onefloorfilm":
