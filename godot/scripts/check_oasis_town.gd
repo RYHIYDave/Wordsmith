@@ -257,6 +257,8 @@ func _rules() -> void:
 			m.world = spot
 	_is(not is_instance_valid(m) or m.dead or m.life < had, "a foe in the fire burns: %d of %d left after two seconds" % [int(m.life) if is_instance_valid(m) and not m.dead else 0, int(had)])
 	# (in the quiet square, where nothing else can hurt him)
+	# (and not the square's lord: his entrance touches nobody, and nobody is hurt in it)
+	M._doors._met = true
 	spot = M._free_near(lamp + Vector2(6, 5))
 	D.ignite(spot, 1.2, 6.0)
 	h.unhurt = false
