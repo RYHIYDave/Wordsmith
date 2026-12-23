@@ -145,12 +145,15 @@ const clawAt = track([
 /** The sand over him heaved up, broken where the arm comes through. */
 const dome = (k: number) => (x: number, y: number): number => {
   const n = lump(x / 24 + 9, y / 24 + 9, 12) - 0.5, hole = Math.hypot(x, y);
-  return (66 * k * Math.exp(-((Math.hypot(x + 50, y + 62) / 128) ** 3)) * (1 + 0.42 * n)) - 60 * k * Math.exp(-((hole / 62) ** 2)) + 13 * k * Math.exp(-(((hole - 56) / 15) ** 2));
+  // (and heaped up round the root of the arm, higher before it: it comes up out of the sand, not off the top of it)
+  const along = Math.max(0, Math.min(1, (6 - y) / 52)), root = Math.hypot(x - 52 + 8 * along, y - 6 + 52 * along), m = lump(x / 13 + 9, y / 13 + 9, 18) - 0.5;
+  const heap = 66 * k * Math.exp(-((Math.hypot(x + 50, y + 62) / 128) ** 3)) * (1 + 0.42 * n);
+  return Math.max(heap - 34 * k * Math.exp(-((hole / 50) ** 2)), 96 * k * Math.exp(-((root / 60) ** 2.4)) * (1 + 0.34 * m));
 };
 const claw = (i: number): SkPose => {
   const P = { ...clawAt(i), arm: 2, back: 1, t: i / 20 }, k = sm(i / 5), ground = dome(k);
   return { ...P, ground, heap: [{ c: [-34, -40, 0], r: 250 }], sand: offClaw(P, i < 4 ? 0.7 : 1, i / 20),
-    spray: [spray(i * 1.5, 1, { c: [0, 0, 6], r: 60, up: 250, front: 60, lean: 0.34, grains: 520, seed: 15, slabs: 14, wall: 0.7, life: 0.62 }), spray(i * 1.5, 4, { c: [0, 0, 4], r: 84, up: 90, front: 30, lean: 0.6, grains: 200, seed: 16, life: 0.5 })] };
+    spray: [spray(i * 1.5, 1, { c: [0, 0, 6], r: 60, up: 250, front: 60, lean: 0.34, grains: 520, seed: 15, wall: 0.7, life: 0.62 }), spray(i * 1.5, 1, { c: [-120, 0, 4], r: 70, up: 210, front: 1, lean: 0, grains: 0, seed: 17, slabs: 11, life: 0.02 }), spray(i * 1.5, 4, { c: [0, 0, 4], r: 84, up: 90, front: 30, lean: 0.6, grains: 200, seed: 16, life: 0.5 })] };
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -186,7 +189,8 @@ const whole = (i: number): SkPose => {
   return { ...P, ground: (x, y) => hole(x, y) + (fall > 0.01 ? was(x, y) : 0), heap: gone < 0.98 || f < 6 ? [{ c: [AT.x + 20, AT.y + 20, 0], r: 250 }] : [],
     sand: much < 0.05 ? undefined : (p, st, g) => { let n = 80; for (const s of [1, -1]) for (const [a, b, d] of [[[56, s * 30, 6], [22, s * 60, 4], 66], [[14, s * 62, 6], [-36, s * 58, 6], 70], [[112, s * 150, 34], [130, s * 192, 58], 90]] as [V3, V3, number][]) SHEET(W(a), W(b), d * much, n++, i / 20, g)(p, st); },
     spray: [
-      spray(f * 1.5, 1, { c: [AT.x + 24, AT.y + 24, 4], r: 128, up: 230, front: 58, lean: 0.34, grains: 560, seed: 25, slabs: 18, wall: 1, life: 0.6 }),
+      spray(f * 1.5, 1, { c: [AT.x + 24, AT.y + 24, 4], r: 128, up: 230, front: 58, lean: 0.34, grains: 560, seed: 25, wall: 1, life: 0.6 }),
+      spray(f * 1.5, 1, { c: [AT.x - 120, AT.y, 4], r: 110, up: 220, front: 1, lean: 0, grains: 0, seed: 26, slabs: 14, life: 0.02 }),
       spray(f * 1.5, 12, { c: [AT.x - 90, AT.y - 40, 0], r: 40, up: 110, front: 70, lean: 0.6, grains: 90, seed: 27, slabs: 4, life: 0.45 }),
       spray(f * 1.5, SET * 1.5, { c: [hit[0], hit[1], 0], r: 62, up: 120, front: 52, lean: 0.9, grains: 300, seed: 28, slabs: 10, life: 0.5 }),
     ] };

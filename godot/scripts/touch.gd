@@ -225,7 +225,33 @@ func _playing() -> bool:
 func to_view(w: Vector2) -> Vector2:
 	var cam := get_viewport().get_camera_2d()
 	var tl: Vector2 = cam.get_screen_center_position() - get_viewport_rect().size / 2.0 if cam != null else Vector2.ZERO
+	var z := _back()
+	if z != 1.0:
+		return (get_viewport_rect().size / 2.0 + (Iso.to_screen(w.x, w.y) - cam.get_screen_center_position()) * z) / 2.0
 	return (Iso.to_screen(w.x, w.y) - tl) / 2.0
+
+
+## A FIGHT THAT DRAWS THE PICTURE BACK (or an entrance that draws it near): how far, so that a touch is on what is seen under it, and
+## what is drawn of the touches is where the thumb is. 1 as long as neither this switch nor a fight's own is on (act4/sandking.gd
+## SANDKING_ON): every touch as it was, whatever the picture does.
+static var TOUCH_COUNTS_ZOOM := false
+
+
+func _back() -> float:
+	if not (TOUCH_COUNTS_ZOOM or preload("res://scripts/act4/sandking.gd").SANDKING_ON):
+		return 1.0
+	var cam := get_viewport().get_camera_2d()
+	return cam.zoom.x if cam != null and cam.zoom.x > 0.0 else 1.0
+
+
+## The place in the world's picture under a point of the screen, both in game pixels.
+func _under(p: Vector2) -> Vector2:
+	var cam := get_viewport().get_camera_2d()
+	var tl: Vector2 = cam.get_screen_center_position() - get_viewport_rect().size / 2.0 if cam != null else Vector2.ZERO
+	var z := _back()
+	if z != 1.0:
+		return (cam.get_screen_center_position() + (p * 2.0 - get_viewport_rect().size / 2.0) / z) / 2.0
+	return tl / 2.0 + p
 
 
 func view_size() -> Vector2:
@@ -493,16 +519,12 @@ func _release_all() -> void:
 
 ## A point of the screen (game pixels) on the floor, as the game reads a touch: a little below it, where feet are (main.ts world).
 func _world(p: Vector2, below := 8.0) -> Vector2:
-	var cam := get_viewport().get_camera_2d()
-	var tl: Vector2 = cam.get_screen_center_position() - get_viewport_rect().size / 2.0 if cam != null else Vector2.ZERO
-	return Iso.to_world(tl + (p + Vector2(0, below)) * 2.0)
+	return Iso.to_world(_under(p + Vector2(0, below)) * 2.0)
 
 
 ## The monster drawn under a point of the screen (main.ts monsterAt), or null.
 func _monster_at(p: Vector2):
-	var cam := get_viewport().get_camera_2d()
-	var tl: Vector2 = cam.get_screen_center_position() - get_viewport_rect().size / 2.0 if cam != null else Vector2.ZERO
-	var at := tl / 2.0 + p
+	var at := _under(p)
 	var best = null
 	var bd := 1e9
 	for m in main._monsters.list:
@@ -528,9 +550,7 @@ func _self_touch(h, p: Vector2, body := false) -> bool:
 	var kit = h.kit
 	if kit == null:
 		return false
-	var cam := get_viewport().get_camera_2d()
-	var tl: Vector2 = cam.get_screen_center_position() - get_viewport_rect().size / 2.0 if cam != null else Vector2.ZERO
-	var at := tl / 2.0 + p
+	var at := _under(p)
 	var s: Vector2 = Iso.to_screen(h.world.x, h.world.y) / 2.0
 	var on_him: bool = absf(at.x - s.x) <= 12.0 and at.y >= s.y - 44.0 and at.y <= s.y + (-8.0 if body else 6.0)
 	match str(h.cls):
@@ -879,9 +899,7 @@ func _screen_way(w: Vector2) -> Vector2:
 
 ## main.ts spotAt: the service, the waypoint or the fallen wordsmith whose picture or name is under a point of the screen.
 func _spot_at(p: Vector2) -> Dictionary:
-	var cam := get_viewport().get_camera_2d()
-	var tl: Vector2 = cam.get_screen_center_position() - get_viewport_rect().size / 2.0 if cam != null else Vector2.ZERO
-	var at := tl / 2.0 + p
+	var at := _under(p)
 	# (the nearest found so far: kept in a dictionary, which the test below can change)
 	var found := {"best": {}, "bd": 1e9}
 	var test := func(kind: String, size: String, w: Vector2, go: Vector2) -> void:
@@ -960,6 +978,10 @@ func _draw_screen(c: CanvasItem) -> void:
 		return
 	var cam := get_viewport().get_camera_2d()
 	var tl: Vector2 = cam.get_screen_center_position() - get_viewport_rect().size / 2.0 if cam != null else Vector2.ZERO
+	# (the picture drawn back or near: these stay the screen's own size, at the thumb)
+	var z := _back()
+	if z != 1.0:
+		c.draw_set_transform(cam.get_screen_center_position() * (1.0 - 1.0 / z), 0.0, Vector2(1.0, 1.0) / z)
 	var now: float = Time.get_ticks_msec() / 1000.0 if ghost_clock < 0.0 else ghost_clock
 	var T: Dictionary = main._hud.T if main._hud != null else {}
 	var edge_hi: Color = T.get("edgeHi", Color("#7a6aa8"))
@@ -976,7 +998,7 @@ func _draw_screen(c: CanvasItem) -> void:
 		var k := Vector2(roundf(float(stick["ox"]) + float(stick["dx"]) * 14.0) - 3.0, roundf(float(stick["oy"]) + float(stick["dy"]) * 14.0) - 3.0)
 		c.draw_rect(Rect2(tl + k * 2.0, Vector2(12, 12)), Color(edge_hi, 0.6))
 	if mode == "tap" and _mark != null and is_instance_valid(_mark) and not _mark.dead and now - _mark_t < 3.0:
-		var ms: Vector2 = (Iso.to_screen(_mark.world.x, _mark.world.y) - tl) / 2.0 - Vector2(0, roundf(float(_mark.r) * 30.0 * 0.4 + 8.0))
+		var ms: Vector2 = to_view(_mark.world) - Vector2(0, roundf(float(_mark.r) * 30.0 * 0.4 + 8.0))
 		var off := 6.0 + float(floori(now * 6.0) % 2)
 		for q in [[Vector2(-off - 2, 0), Vector2(3, 1)], [Vector2(off, 0), Vector2(3, 1)], [Vector2(0, -off - 2), Vector2(1, 3)], [Vector2(0, off), Vector2(1, 3)]]:
 			c.draw_rect(Rect2(tl + (ms.round() + q[0]) * 2.0, q[1] * 2.0), accent)

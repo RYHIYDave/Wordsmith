@@ -39,6 +39,8 @@ func run(main, hero, d: String) -> void:
 		"off": await _off()
 		"still": await _still_hero()
 		"intro": await _intro()
+		"cut": await _cut_short()
+		"touch": await _touches()
 		_:
 			var cl := OS.get_environment("WS_SK_CLS") if OS.has_environment("WS_SK_CLS") else "warrior ranger mage warlock brawler tinkerer"
 			for c in cl.split(" "):
@@ -355,11 +357,11 @@ func _fight(cls: String, player: String) -> void:
 
 # --- HIS ENTRANCE ---
 
-func _intro() -> void:
+## The hero of the story's end on the dunes, before the old battlefield.
+func _before_it(cls: String) -> void:
 	var Intro = load("res://scripts/boss_cines/sandking.gd")
 	SK.SANDKING_ON = true
 	Intro.SANDKING_INTRO = true
-	var cls := OS.get_environment("WS_SK_CLS") if OS.has_environment("WS_SK_CLS") else "warrior"
 	M.set_class(cls, true)
 	Save.restore_run(M, M.trial_run(cls, 20))
 	M.loot.derive()
@@ -374,6 +376,7 @@ func _intro() -> void:
 	_seasoned()
 	if M.sight != null:
 		M.sight.see_all()
+	h.unhurt = false
 	h.life = h.max_life
 	if M._touch != null:
 		M._touch.on = true
@@ -382,6 +385,13 @@ func _intro() -> void:
 	h.world = home + Vector2(-0.545, 0.838) * 13.5
 	h._place()
 	await M._wait(2.4)
+
+
+func _intro() -> void:
+	var Intro = load("res://scripts/boss_cines/sandking.gd")
+	var cls := OS.get_environment("WS_SK_CLS") if OS.has_environment("WS_SK_CLS") else "warrior"
+	await _before_it(cls)
+	var home: Vector2 = boss.world
 	var Cine = load("res://scripts/boss_cine.gd")
 	var every := float(OS.get_environment("WS_SK_EVERY")) if OS.has_environment("WS_SK_EVERY") else 0.0
 	var life: float = h.life + h.barrier
@@ -409,12 +419,39 @@ func _intro() -> void:
 		last = Time.get_ticks_usec()
 	print("SANDKING INTRO over at frame %d; the hero's life as it was: %s; he is %.1f tiles from him; held at most %.1f MB; longest frame %.0f ms" % [Engine.get_frames_drawn(), absf(h.life + h.barrier - life) < 0.1, h.world.distance_to(boss.world), Intro.Scene.most / 1e6, worst])
 	t = 0.0
-	while t < (3.6 if every <= 0.0 else 0.6):
-		_hands(t, true, cls)
+	# (WS_SK_AFTER: so many seconds of his fight after it: his moves, what they cost, and how far the picture goes in a frame, the screen's kick
+	# left out)
+	var after := float(OS.get_environment("WS_SK_AFTER")) if OS.has_environment("WS_SK_AFTER") else 0.0
+	var moves: Array = []
+	var prev = null
+	var first := -1.0
+	var hits := 0
+	var had: float = h.life + h.barrier
+	var full: float = boss.life
+	var at0: Vector2 = h.lean + h.position
+	var z0: float = h._cam.zoom.x
+	var far := 0.0
+	var dz := 0.0
+	while t < (maxf(3.6, after) if every <= 0.0 else 0.6) and h.alive:
+		_hands(t, OS.get_environment("WS_SK_PLAYER") != "careless", cls)
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
+		if boss.h2.act != null and not is_same(boss.h2.act, prev):
+			prev = boss.h2.act
+			moves.append("%s %.1f" % [boss.h2._id(), t])
+		var now: float = h.life + h.barrier
+		if now < had - 5.0:
+			hits += 1
+			first = t if first < 0.0 else first
+		had = now
+		far = maxf(far, (h.lean + h.position - at0).length())
+		dz = maxf(dz, absf(h._cam.zoom.x - z0))
+		at0 = h.lean + h.position
+		z0 = h._cam.zoom.x
 		if every > 0.0 and t > 0.05 and t < 0.1:
 			await _shot("i9999")
+	if after > 0.0:
+		print("SANDKING AFTER %s, %.1f s: his moves %s; %d blows on the hero, the first %.1f s in, he stands %s with %d of %d; the king at %.0f%% of his life; the picture's quickest %.0f px in a frame, its zoom %.3f; his picture cut in %d frames of %d" % [cls, t, moves, hits, first, h.alive, h.life, h.max_life, 100.0 * boss.life / full, far, dz, preload("res://scripts/act4/sandking_eye.gd").cut, preload("res://scripts/act4/sandking_eye.gd").seen])
 	_still()
 
 
@@ -744,3 +781,101 @@ func _dodge_till_up() -> void:
 func _say(what: String) -> void:
 	var H = boss.h2
 	print("SANDKING dbg %s: state %s mode %s cd %.2f next %s cds %s dist %.1f sees %s act %s" % [what, boss.state, H.mode, boss._cd, str(H.a1.get("next")), str(H.cds.map(func(c): return snappedf(c, 0.1))), h.world.distance_to(boss.world), str(boss.sees_hero(h)), H._id()])
+
+
+## What of his entrance is still about: its own node, and every picture of its colours.
+func _left() -> Array:
+	var out: Array = []
+	var pal = load("res://assets/sandking_scene/pal.png")
+	for n in M._monsters.get_children() + M._monsters.stands.get_children():
+		if n.is_queued_for_deletion():
+			continue
+		if str(n.name).begins_with("SandkingScene"):
+			out.append(str(n.name))
+		elif n is Sprite2D and n.material is ShaderMaterial and n.material.get_shader_parameter("pal") == pal:
+			out.append("a picture at %s" % n.position)
+	return out
+
+
+## HIS ENTRANCE CUT SHORT, at each of its beats: the hero fallen in it, woken again; and the place left. Nothing of it stays, he is back in the
+## middle of his ground, seen, and the picture is as the game has it.
+func _cut_short() -> void:
+	var Cine = load("res://scripts/boss_cine.gd")
+	var bad := 0
+	for at in [0.4, 1.6, 3.2, 5.0, 6.2, 7.6, 8.4, -5.0, -7.6]:
+		await _before_it("warrior")
+		var home: Vector2 = boss.world
+		var t := 0.0
+		while t < 8.0 and Cine._on == null:
+			var w: Vector2 = home - h.world
+			h.auto_dir = Iso.to_screen(w.x, w.y).normalized()
+			_steer()
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+		h.auto_dir = Vector2.ZERO
+		_steer()
+		while Cine._on != null and Cine._on.t < absf(at):
+			await M.get_tree().process_frame
+		var there := _left().size()
+		if at < 0.0:
+			await M.go_to("town", "")
+			await M._wait(0.6)
+			var ok0: bool = _left().is_empty() and Cine._on == null and h._cam.zoom == Vector2.ONE and h.lean == Vector2.ZERO
+			print("SANDKING CUT the place left %.1f s in: %s (%d things of it there; left %s, zoom %s, lean %s)" % [-at, "OK" if ok0 else "WRONG", there, _left(), h._cam.zoom, h.lean])
+			bad += 0 if ok0 else 1
+			continue
+		h.stays_down = true
+		h.unhurt = false
+		h._invuln = 0.0
+		h.life = 0.0
+		h._fall()
+		t = 0.0
+		while t < 5.0 and M._mini.open != "death":
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+		var down := _left()
+		var home_again: bool = is_instance_valid(boss) and boss.world.distance_to(home) < 2.5
+		M._mini._press("death")
+		await M._wait(1.5)
+		var kings: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and m.boss and not m.is_queued_for_deletion())
+		var eyes: int = M._monsters.get_children().filter(func(n): return n.get_script() == preload("res://scripts/act4/sandking_eye.gd") and not n.is_queued_for_deletion()).size()
+		var ok: bool = down.is_empty() and _left().is_empty() and home_again and kings.size() == 1 and kings[0].kind == "sandking" and kings[0].world.distance_to(home) < 0.1 and kings[0]._sprite.visible and eyes == 1 and Cine._on == null and h.alive and h._cam.zoom.x > 0.98 and h.lean.length() < 2.0
+		print("SANDKING CUT the hero fallen %.1f s in: %s (%d things of it there; left as he lay %s, after %s; he was back %s; bosses %s, eyes %d, zoom %s, lean %s)" % [at, "OK" if ok else "WRONG", there, down, _left(), home_again, kings.map(func(m): return [m.kind, m.world, m._sprite.visible]), eyes, h._cam.zoom, h.lean])
+		bad += 0 if ok else 1
+		h.stays_down = false
+	print("SANDKING CUT: %s, %d wrong" % ["PASS" if bad == 0 else "FAIL", bad])
+
+
+## A TOUCH WHILE THE PICTURE IS DRAWN BACK (touch.gd `_back`): on what is seen under it, against the screen's own transform.
+func _touches() -> void:
+	await _begin("warrior")
+	h.unhurt = true
+	var T = M._touch
+	var bad := 0
+	for on in [true, false]:
+		var off := 0.0
+		var floor_off := 0.0
+		var hits := 0
+		var n := 0
+		var z := 1.0
+		for k in 90:
+			await M.get_tree().process_frame
+			if k < 60:
+				h.world = boss.world + Vector2(2.4, 2.4)
+				continue
+			SK.SANDKING_ON = on
+			z = h._cam.zoom.x
+			var xf: Transform2D = M.get_viewport().get_canvas_transform()
+			for q in [Vector2(3, 0), Vector2(-4, 2), Vector2(0, 5), Vector2(-2, -4)]:
+				var w: Vector2 = h.world + q
+				var p: Vector2 = xf * Iso.to_screen(w.x, w.y) / 2.0
+				off = maxf(off, T.to_view(w).distance_to(p))
+				floor_off = maxf(floor_off, T._world(p, 0.0).distance_to(w))
+			var s: Vector2 = xf * (Iso.to_screen(boss.world.x, boss.world.y) + Vector2(0, -6)) / 2.0
+			n += 1
+			hits += 1 if boss.h2.a1.get("under") == null and T._monster_at(s) == boss else 0
+			SK.SANDKING_ON = true
+		var ok: bool = off < 0.6 and floor_off < 0.05 and hits > 0
+		print("SANDKING TOUCH counting the zoom %s, drawn back to %.2f: a place's touch is off by at most %.1f game pixels, the floor under a touch by %.2f tiles; a touch at his feet is on him in %d frames of %d%s" % [on, z, off, floor_off, hits, n, "" if not on else (": OK" if ok else ": WRONG")])
+		bad += 1 if on and not ok else 0
+	print("SANDKING TOUCH: %s" % ("PASS" if bad == 0 else "FAIL"))

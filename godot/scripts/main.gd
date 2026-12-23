@@ -771,7 +771,7 @@ static var BOSS_RETRY := true
 ## (each put here only once its check has it right, every row: check_boss_retry.gd; not: floor 9's side bosses (an ordinary fall), the
 ## Warped Wordsmith (the bottom of the shaft is an endless level: a death there is the hero's end, as before))
 const RETRY_KINDS := ["warden", "headsman", "amalgam", "chained", "fleshmancer", "unfinished", "queen", "cantor", "stag", "crier",
-	"eye", "ratking", "scraper", "quill", "physician", "censor", "princess", "prince", "gqueen", "gking", "moth"]
+	"eye", "ratking", "scraper", "quill", "physician", "censor", "princess", "prince", "gqueen", "gking", "moth", "sandking"]
 ## (for the check only: kinds tried before they are put among RETRY_KINDS: check_boss_retry.gd)
 static var RETRY_TRY: Array = []
 ## (for the check only: what the search for where he wakes found, printed)
@@ -1541,7 +1541,7 @@ func _ready() -> void:
 		preload("res://scripts/act4/sandking.gd").SANDKING_ON = _arg("sandking") == "1"
 	# (AND HIS ENTRANCE, off, only with SANDKING_ON: `--sandkingintro=1`: boss_cines/sandking.gd)
 	if _arg("sandkingintro") != "":
-		load("res://scripts/boss_cines/sandking.gd").SANDKING_INTRO = _arg("sandkingintro") == "1"
+		preload("res://scripts/act4/sandking.gd").Intro.SANDKING_INTRO = _arg("sandkingintro") == "1"
 	# (his life bar and his thumb's mark put away in every entrance, off: `--herobaroff=1`: boss_cine.gd HERO_BAR_OFF)
 	if _arg("herobaroff") != "":
 		preload("res://scripts/boss_cine.gd").HERO_BAR_OFF = _arg("herobaroff") == "1"

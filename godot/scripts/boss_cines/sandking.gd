@@ -41,6 +41,7 @@ const BODY := Vector2(-2.851, 0.469)
 
 const ENTRANCE := {
 	"switch": "SANDKING_INTRO",
+	"quiet": true,
 	"meet": 9.0,
 	"walk": {"to": "mark", "until": GO + 0.3},
 	"cam": "cam",
@@ -48,8 +49,8 @@ const ENTRANCE := {
 	"breath": 0.9,
 	"no_ring": true,
 	"zoom": 1.0, "ease": 9.0,
-	## (his own picture is not on the screen till his fight: the scene draws him)
-	"open": [[0.0, OVER]],
+	## (his claw and arm go up past the bars, and the sand he bursts out in; from there on all of him is inside them)
+	"open": [[0.0, ALL + 0.45]],
 	"flips": 1,
 	"beats": [
 		{"t": 0.0, "do": "own", "fn": "begun"},
@@ -75,7 +76,7 @@ const ENTRANCE := {
 		{"t": ALL + 0.34, "do": "own", "fn": "low", "name": "boss_roar", "db": 3.0, "pitch": 0.72},
 		{"t": ALL + 0.7, "do": "own", "fn": "low", "name": "crank_turn", "db": 0.0, "pitch": 0.6},
 		## (his name is up a while after it is called: hud.gd)
-		{"t": ALL + 0.25, "do": "name", "secs": 2.3, "at": 0.8},
+		{"t": ALL - 0.05, "do": "name", "secs": 2.5, "at": 0.8},
 		{"t": HIT - 0.16, "do": "own", "fn": "low", "name": "gust", "db": 2.0, "pitch": 0.7},
 		{"t": HIT, "do": "own", "fn": "low", "name": "golem_hammer", "db": 3.0, "pitch": 0.85},
 		{"t": HIT, "do": "own", "fn": "low", "name": "slab_quake", "db": 2.0, "pitch": 1.0},
@@ -158,11 +159,11 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var k := minf(V.x / 1266.0, V.y / 585.0)
 	var H: Vector2 = sc.on(sc.hero_at)
 	var O: Vector2 = sc.on(sc.hole)
-	var at: Vector2 = sc.on(sc.start) + Vector2(-34, -112)
-	var z := 2.5
+	var at: Vector2 = sc.on(sc.start) + Vector2(-30, -112)
+	var z := 3.0
 	var b := _e(BACK[0], BACK[1], t)
 	at = at.lerp(H + Vector2(0, -34), b)
-	z = exp(lerpf(log(2.5), log(1.2), b))
+	z = exp(lerpf(log(3.0), log(1.2), b))
 	# (with them, a little behind)
 	at += sc.lagged * 0.15 * _e(GO, GO + 0.8, t) * (1.0 - _e(DOWNS, GONE, t))
 	b = _e(DOWNS - 0.1, GONE + 0.1, t)
@@ -170,21 +171,23 @@ static func cam(c, V: Vector2) -> Dictionary:
 	z = lerpf(z, 1.55, b)
 	# (out in one stride as it bursts)
 	b = 1.0 - pow(1.0 - clampf((t - CLAW) / 0.16, 0.0, 1.0), 3.0)
-	at = at.lerp(O + Vector2(-66, -112), b)
-	z = lerpf(z, 1.17, b)
-	z += 0.05 * _e(RISEN, ALL, t)
-	b = _e(ALL, ALL + 0.4, t)
+	at = at.lerp(O + Vector2(-62, -142), b)
+	z = lerpf(z, 1.07, b)
+	z += 0.03 * _e(RISEN, ALL, t)
+	# (out far enough for all of him, his tail at its height too, a little before it is there)
+	b = _e(ALL - 0.14, ALL + 0.2, t)
 	var B: Vector2 = sc.on(sc.body)
-	at = at.lerp(B + Vector2(20, -88), b)
-	z = lerpf(z, 1.02, b)
-	z += 0.04 * _e(ALL + 0.4, HIT - 0.3, t)
-	b = _e(HIT - 0.34, OVER, t)
-	if b > 0.0:
-		var eye = c.m.mgr.get_node_or_null("SandkingEye")
-		if eye != null:
-			var fz: float = eye.BACK
-			at = at.lerp(c.hero.position + Vector2(0, -24) + eye._toward(V / 2.0 / fz, fz), b)
-			z = lerpf(z, fz / k, b)
+	at = at.lerp(B + Vector2(-30, -196), b)
+	z = lerpf(z, 0.8, b)
+	# (his tail over, he is lower: nearer; the bend of his tail just under the bar, the hero over his name)
+	b = _e(ALL + 0.55, ALL + 1.1, t)
+	at = at.lerp(B + Vector2(-10, -92), b)
+	z = lerpf(z, 0.83, b)
+	# (his blow: drawn back as his fight has it and a little lower, his tail still under the bar and his claw over his name; the rest of the
+	# way his fight's own camera goes, softly, from where this leaves it: act4/sandking_eye.gd)
+	b = _e(HIT - 0.12, HIT + 0.12, t)
+	at = at.lerp(B + Vector2(-20, -22), b)
+	z = lerpf(z, 0.8 / k, b)
 	return {"at": at, "zoom": z * k}
 
 
@@ -208,8 +211,8 @@ void fragment() {
 	// (stepped, each step's edge broken in dots)
 	float s = a * 7.0 + (h21(p / 2.0) - 0.5) * 0.9;
 	a = clamp(floor(s) / 7.0, 0.0, 1.0);
-	vec3 c = mix(vec3(0.62, 0.12, 0.13), vec3(0.95, 0.42, 0.15), smoothstep(0.1, 0.5, a));
-	c = mix(c, vec3(1.0, 0.74, 0.30), smoothstep(0.5, 0.95, a));
+	vec3 c = mix(vec3(0.52, 0.05, 0.07), vec3(0.80, 0.20, 0.06), smoothstep(0.1, 0.5, a));
+	c = mix(c, vec3(0.82, 0.38, 0.12), smoothstep(0.5, 0.95, a));
 	COLOR = vec4(c * a * (0.75 + 0.4 * dust) * much * 0.8, 1.0);
 }
 """
@@ -260,7 +263,7 @@ class Scene:
 			pieces.append({"s": _sprite(str(q[0]), 0, w), "w": w, "name": q[0], "far": w.distance_to(hole), "k": 0.0})
 		for q in LOOSE:
 			var w: Vector2 = hero_at + Vector2.from_angle(deg_to_rad(float(q[1]))) * float(q[2])
-			loose.append({"s": _sprite(str(q[0]), 0, w), "w": w, "name": q[0], "t": -1.0, "a": deg_to_rad(float(q[1])), "far": w.distance_to(hole), "k": 0.0, "v": Vector2.ZERO})
+			loose.append({"turn": float(q[1]) / 20.0, "s": _sprite(str(q[0]), posmod(int(float(q[1]) / 20.0), 4) if q[0] == "roll" else 0, w), "w": w, "name": q[0], "t": -1.0, "a": deg_to_rad(float(q[1])), "far": w.distance_to(hole), "k": 0.0, "v": Vector2.ZERO})
 		ground = _sprite("stillG", 0, start, true)
 		things = _sprite("still", 0, start)
 
@@ -413,6 +416,8 @@ class Scene:
 			else:
 				_show(him, "whole", int((t - ALL) * RATE), hole)
 				_bury((t - ALL) * 13.0, dt)
+				# (his fight's own stand, to be in hand as this ends)
+				m.art.want("idle", m.art.side_of(1.0, 1.0, true)[0])
 				if tex.has(D["sheets"]["claw"][0]) and t > ALL + 0.1:
 					_drop("claw")
 			_glow(t)
@@ -504,7 +509,7 @@ class Scene:
 			if float(q["k"]) <= 0.0 or not q.has("dust"):
 				q["dust"] = true
 				FX.want("gust0")
-				if m.mgr.stands != null and FX.ready("gust0"):
+				if (q["w"] as Vector2).distance_to(main.hero.world) > 2.6 and FX.ready("gust0"):
 					FX.burst(m.mgr.stands, "gust%d" % (randi() % 3), on(q["w"]), 0, 8.0, randf_range(0.9, 1.5), randf() < 0.5)
 			q["k"] = minf(1.0, float(q["k"]) + dt * 2.6)
 			_under(q, q["w"], q["k"], (q["s"] as Sprite2D).rotation)
@@ -544,7 +549,7 @@ class Scene:
 			gt.gradient = g
 			gt.fill = GradientTexture2D.FILL_RADIAL
 			gt.fill_from = Vector2(0.5, 0.5)
-			gt.fill_to = Vector2(1.02, 0.62)
+			gt.fill_to = Vector2(0.5 + 0.52 / 1.6, 0.5 + 0.12 / 1.6)
 			gt.width = 160
 			gt.height = 90
 			veil = Sprite2D.new()
@@ -558,7 +563,7 @@ class Scene:
 			m.mgr.stands.add_child(veil)
 		var V: Vector2 = get_viewport().get_visible_rect().size
 		var cam: Camera2D = main.hero._cam
-		veil.scale = V / cam.zoom / Vector2(160, 90) * 1.08
+		veil.scale = V / cam.zoom / Vector2(160, 90) * 1.6
 		veil.position = main.hero.position + cam.offset
 		veil.material.set_shader_parameter("much", k)
 
@@ -576,10 +581,20 @@ class Scene:
 			m.h2.a1["fx"] = f.x
 			m.h2.a1["fy"] = f.y
 			m.h2.a1["fl"] = "idle"
-			if whole:
-				m.h2.a1["staged"] = main.hero.lean
 		m._place()
 		m.remove_meta("sandking_scene")
+		if whole and him != null and is_instance_valid(him):
+			# (his last picture stays till his fight's own is on the screen: the same stance)
+			var was := him
+			him = null
+			var sheet = was.texture
+			for n in 3:
+				await get_tree().process_frame
+				if not is_instance_valid(m) or m._sprite.visible and m._sprite.texture != null and n > 0:
+					break
+			sheet = null
+			if is_instance_valid(was):
+				was.queue_free()
 		queue_free()
 
 	func _exit_tree() -> void:
