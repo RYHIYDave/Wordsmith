@@ -114,7 +114,7 @@ func step(m) -> Dictionary:
 			"die":
 				_die(t, began)
 			"swing", "lockdown", "attack", "summon":
-				_blow(l, t, began)
+				_blow(l, t, began, dt)
 			"walk":
 				_walk(dt, began)
 			"idle":
@@ -170,26 +170,75 @@ func _die(t: float, began: bool) -> void:
 		_to("die", p)
 
 
-func _blow(l: String, t: float, began: bool) -> void:
+## (a blow that finds him halfway between two holds: he goes on, or back, to the nearer of them first, two or three pictures in one, till the blow's
+## own pictures have the maul near enough: a few at the most, inside the blow's own time)
+const NEAR := HEAD * 0.97
+const LATE := {"swing": 18.0, "lockdown": 24.0}
+var _halfway := false
+
+
+func _begin_blow(l: String, p: float) -> bool:
+	var n := []
+	if JOIN.has(l):
+		var join := int(JOIN[l][1])
+		for q in [l, JOIN[l][0]]:
+			var g := _nearest(q, 0, join - 1)
+			# (from his stand, or out of the drag: from its first picture, as it is drawn)
+			if _far(_now(), at[q][0]) < HEAD * 0.5:
+				g[0] = 0
+			n.append([_far(_now(), at[q][g[0]]), q, g[0]])
+	else:
+		for q in [l, WHOLE[l]]:
+			n.append([_far(_now(), at[q][mini(int(p), at[q].size() - 1)]), q, 0])
+	n.sort_custom(func(x, y): return x[0] < y[0])
+	lead = n[0][1]
+	lead_f = float(n[0][2])
+	_lead_t = p
+	return float(n[0][0]) <= NEAR
+
+
+var _lead_t := 0.0
+
+
+func _blow(l: String, t: float, began: bool, dt: float) -> void:
 	var p := t * 30.0
+	if began:
+		_halfway = not _begin_blow(l, p) and list in ["take", "set"]
+	elif _halfway:
+		# (from the picture he is in now, not from the next)
+		_halfway = not _begin_blow(l, p) and p < 9.0
+		if _halfway:
+			var on: bool = f > (13.0 if list == "take" else 18.0)
+			f = clampf(f + (3.0 if on and f < 33.0 else 1.6 if on else -1.6) * dt * 30.0, 0.0, 27.0 if list == "take" else 39.0)
+	if _halfway:
+		return
 	if JOIN.has(l):
 		var join: float = JOIN[l][1]
-		if began:
-			var a := _nearest(l, 0, int(join) - 1)
-			var b := _nearest(JOIN[l][0], 0, int(join) - 1)
-			lead = l if float(a[1]) <= float(b[1]) else JOIN[l][0]
-			lead_f = float((a if lead == l else b)[0])
-			# (from his stand, or out of the drag: from its first picture, as it is drawn)
-			if float(_nearest(lead, 0, 0)[1]) < HEAD * 0.6:
-				lead_f = 0.0
-		if p < join:
-			_to(lead, lead_f + (join - lead_f) * p / join)
-		else:
+		# (one that had to wait for the maul catches up till he holds it up: LATE)
+		var till: float = LATE[l] if _lead_t > 0.5 else join
+		if p >= till:
 			_to(l, p)
+		else:
+			var u := (p - _lead_t) / (till - _lead_t)
+			var q := lead_f + (till - lead_f) * u
+			if _lead_t > 0.5:
+				# (and evenly: as much of the way the maul has to go in each picture as in the next)
+				q = _along(l, int(join), int(till), u)
+			_to(lead if q < join else l, q)
 	else:
-		if began:
-			lead = l if _nearest(l, 0, 0)[1] <= _nearest(WHOLE[l], 0, 0)[1] else WHOLE[l]
 		_to(lead, p)
+
+
+func _along(l: String, join: int, till: int, u: float) -> float:
+	var ways := [0.0]
+	for i in range(int(lead_f) + 1, till + 1):
+		var a: Array = at[lead if i - 1 < join else l][i - 1]
+		var b: Array = at[lead if i < join else l][i]
+		ways.append(float(ways.back()) + _far(a, b) + 1.0)
+	var i := 0
+	while i < ways.size() - 1 and float(ways[i + 1]) <= u * float(ways.back()) + 6.0:
+		i += 1
+	return float(int(lead_f) + i)
 
 
 func _walk(dt: float, began: bool) -> void:
@@ -248,7 +297,8 @@ func _idle(m, dt: float, began: bool) -> void:
 					_to("set")
 			else:
 				rate = HURRY if left < long else 1.0
-				_to("set", float(_nearest("set", 0, 26)[0]))
+				# (hardly taken along yet: it is stood where it was, his last pictures of it only)
+				_to("set", float(_nearest("set", 0, 39)[0]))
 
 
 ## What is heard of it, by the picture shown: it strikes the flags behind him; iron along stone, and a knock as it stands.

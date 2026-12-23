@@ -3,12 +3,12 @@
 ## from where it was in the one before (warden2_lists.json `at`). Asked: never more than its own width, but in the few pictures of a blow itself.
 ##   1 he walks off and stops, over and over, near and far from his next blow; 2 each of his four moves from his stand, and out of a walk;
 ##   3 he dies standing, walking, with it over him, with it in the floor; 4 his blows strike when they did (the seconds from their beginning)
-## `WS_W2_HOLDS_FILM=1` (tools/warden2_film.sh): instead, each change by itself, at half speed, its name above; every frame kept.
+## `WS_W2_HOLDS_FILM=1` (tools/warden2_film.sh): instead, each change by itself, at half speed, its name at the foot; every frame kept.
 extends RefCounted
 
 const W2 := preload("res://scripts/act1/warden2.gd")
 const Holds := preload("res://scripts/act1/warden2_holds.gd")
-const MM := preload("res://scripts/monster_moves.gd")
+const Iso := preload("res://scripts/iso.gd")
 
 var M
 var h
@@ -20,6 +20,8 @@ var out := ""
 var n_out := 0
 var card: Label = null
 var home := Vector2.ZERO
+var near := false
+var still := false
 
 
 func _line(ok: bool, what: String) -> void:
@@ -39,6 +41,12 @@ func _run(secs: float) -> void:
 			n_out += 1
 		t += M.get_process_delta_time()
 		h.life = h.max_life
+		if near and w != null and is_instance_valid(w):
+			# (the camera on him, close)
+			h.lean = w.position + Vector2(10, -50) - h.position - Vector2(0, -24)
+			h._cam.zoom = Vector2(2, 2)
+			if still:
+				w.waits = true
 		if w != null and is_instance_valid(w):
 			var mb := 0.0
 			for s in w.art.sheets:
@@ -144,12 +152,27 @@ func run(main, hero, dir: String) -> void:
 	w._moves = []
 	await _awake()
 	var d := _room()
+	# (`WS_W2_HOLDS_ONLY=halfway`: only his moves begun halfway from one hold to the other)
+	if OS.get_environment("WS_W2_HOLDS_ONLY") == "halfway":
+		await _half(mine, d)
+		print("WARDEN2HOLDS: %d checks, %d wrong" % [n, bad])
+		return
 	# 1
 	w._moves = []
 	for k in 14:
 		_put(6.0 if k % 2 == 0 else 1.4, d, 9.0 if k % 4 < 2 else 0.7)
 		await _run([1.6, 1.7, 0.35, 0.5, 0.9, 0.2, 0.6][k % 7])
 	_told("walks off and stops, fourteen times, whole and broken off")
+	# (a step and no more: he does not haul it up again from nothing)
+	_put(1.4, d, 9.0)
+	await _run(2.5)
+	_put(6.0, d, 9.0)
+	await _run(0.1)
+	_put(1.4, d, 9.0)
+	await _run(0.05)
+	var H0 = Holds.of(w)
+	_line(H0.list == "idle" or (H0.list == "set" and H0.f > 34.0), "a step and no more: it is stood where it was (%s %d)" % [H0.list, int(H0.f)])
+	_told("a step and no more")
 	# 2
 	for mv in mine:
 		for how in ["his stand", "a walk"]:
@@ -179,6 +202,7 @@ func run(main, hero, dir: String) -> void:
 			var due: float = float(mv["windup"]) / w._mrate
 			_line(absf(struck - due) < 0.06, "%s out of %s strikes %.2f s in (%.2f by his fight)" % [mv["id"], how, struck, due])
 			_told("%s out of %s, and after it" % [mv["id"], how])
+	await _half(mine, d)
 	# 3
 	for how in ["standing", "walking", "over him", "coming down", "in the floor", "held up", "leaping"]:
 		await _floor()
@@ -203,7 +227,26 @@ func run(main, hero, dir: String) -> void:
 	print("WARDEN2HOLDS: %d checks, %d wrong" % [n, bad])
 
 
-## (the film: each change by itself, at half speed, its name above)
+## Each of his moves begun when he is halfway from one hold to the other, five moments of each way.
+func _half(mine: Array, d: Vector2) -> void:
+	for mv in mine:
+		for way in ["take", "set"]:
+			for k in 5:
+				w._moves = []
+				w.world = home
+				w._place()
+				_put(1.4 if way == "take" else 8.0, d, 9.0)
+				await _run(2.2 if way == "take" else 1.5)
+				_put(8.0 if way == "take" else 1.4, d, 9.0)
+				await _run(0.1 + 0.19 * k)
+				w._moves = [mv]
+				w._move_cd = [0.0]
+				w._start(0, h, h.world.distance_to(w.world))
+				await _run(float(mv["windup"]) + 0.9)
+		_told("%s begun halfway from one hold to the other, ten times" % mv["id"])
+
+
+## (the film: each change by itself, at half speed, its name at the foot)
 func _film(dir: String) -> void:
 	var mine: Array = w._moves.duplicate()
 	w._moves = []
@@ -212,8 +255,8 @@ func _film(dir: String) -> void:
 	L.layer = 90
 	M.add_child(L)
 	card = Label.new()
-	card.position = Vector2(0, 26)
-	card.size = Vector2(M.get_viewport().get_visible_rect().size.x, 40)
+	card.position = Vector2(0, M.get_viewport().get_visible_rect().size.y - 46)
+	card.size = Vector2(M.get_viewport().get_visible_rect().size.x, 32)
 	card.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	card.add_theme_font_size_override("font_size", 26)
 	card.add_theme_color_override("font_outline_color", Color.BLACK)
@@ -223,53 +266,66 @@ func _film(dir: String) -> void:
 		if M.get(q) != null:
 			M.get(q).visible = false
 	var room := _room()
-	for it in [["He walks off with it", "take"], ["He stops, and leans on it", "set"], ["Out of the drag into the swing", "swing"], ["Out of the drag into the lockdown", "lockdown"], ["The iron, the hammer left lying", "bolts"], ["After the blow, on with it", "after"]]:
+	near = true
+	if M._touch != null:
+		M._touch.on = false
+	var way: Vector2 = (Iso.to_screen(room.x, room.y)).normalized()
+	for it in [["He walks off with it", "take"], ["He stops, and leans on it", "set"], ["Out of the drag into the swing", "swing"], ["Out of the drag into the lockdown", "lockdown"], ["After the blow, on with it", "after"]]:
 		w._moves = []
 		out = ""
 		card.text = ""
+		h.auto_dir = Vector2.ZERO
 		w.world = home
 		w._place()
-		_put(1.4, room, 9.0)
+		still = it[1] != "after"
+		_put(6.5 if it[1] in ["take", "set"] else 1.4 if it[1] == "after" else 7.0, room, 9.0)
 		await _run(3.0)
 		card.text = it[0]
-		if it[1] != "take" and it[1] != "after":
-			_put(9.0, room, 9.0)
-			await _run(1.5)
+		if it[1] in ["set", "swing", "lockdown"]:
+			still = false
+			await _run(1.25 if it[1] != "swing" else 1.0)
 		Engine.time_scale = 0.5
 		if n_out == 0:
 			print("WARDEN2FILM BEGIN ", Engine.get_process_frames())
+		# (which picture kept, on which of the film's: its sound is cut by it)
+		print("WARDEN2FILM PART %d %d" % [n_out, Engine.get_process_frames()])
 		out = dir
 		match it[1]:
 			"take":
 				await _run(0.25)
-				_put(9.0, room, 9.0)
-				await _run(1.5)
+				still = false
+				await _run(1.45)
 			"set":
-				await _run(0.3)
-				h.world = w.world + room * 1.5
-				h._place()
+				await _run(0.25)
+				still = true
 				await _run(1.75)
+			"swing":
+				w._moves = [mine[0]]
+				w._move_cd = [0.0]
+				w._cd = 0.0
+				var t := 0.0
+				while t < 2.0 and w.state != "windup":
+					await _run(0.001)
+					t += M.get_process_delta_time()
+				await _run(1.35)
+			"lockdown":
+				await _run(0.2)
+				w._moves = [mine[2]]
+				w._move_cd = [0.0]
+				w._start(0, h, h.world.distance_to(w.world))
+				await _run(1.25)
 			"after":
 				w._moves = [mine[0]]
 				w._move_cd = [0.0]
 				w._start(0, h, 1.4)
-				await _run(0.75)
-				h.world = w.world + room * 7.0
-				h._place()
+				await _run(0.85)
+				h.auto_dir = way
 				w._cd = 9.0
-				await _run(0.6)
-				w._cd = 9.0
-				await _run(1.2)
-			_:
-				await _run(0.3)
-				var mv: Dictionary = mine.filter(func(x): return x["id"] == it[1])[0]
-				h.world = w.world + room * (1.5 if it[1] == "swing" else 3.6)
-				h._place()
-				w._moves = [mv]
-				w._move_cd = [0.0]
-				w._start(0, h, h.world.distance_to(w.world))
-				await _run(float(mv["windup"]) + 0.45)
+				await _run(1.9)
 		Engine.time_scale = 1.0
+	near = false
+	h.lean = Vector2.ZERO
+	h._cam.zoom = Vector2.ONE
 	out = ""
 	print("WARDEN2FILM END ", Engine.get_process_frames())
 	print("WARDEN2FILM DONE")
