@@ -232,7 +232,7 @@ function head(c: number, x: number, y: number, z: number, p: number, h: number):
   if (h < 0.5) return mx(p, z - h * (0.5 + 1.1 * noise(x * 1.1, y * 1.1, 81)) - 0.05 * ab(fr((x - y) * 4.6) - 0.5)) * 0.8;
   // (thin ears, upright, half as wide as a hand, close together; the rows only a slow swell under them)
   const a = (rowsX[c] ? y : x) + 0.25 * noise(x * 0.4, y * 0.4, 85), row = ab(fr(a / 0.56) - 0.5) * 2, gi = Math.floor((x - y) / 0.13), gj = Math.floor((x + y) / 0.24 + h2(gi, 1, 82)), u = ab(fr((x - y) / 0.13) - 0.5) * 2, w = ab(fr((x + y) / 0.24 + h2(gi, 1, 82)) - 0.5) * 2;
-  const top = h + 0.5 * (corn(x, y) - 0.45) - 0.1 * row * row - 0.2 * mx(u * 0.8, w) * (0.5 + 0.5 * h2(gi, gj, 84)) + 0.12 * h2(gi, gj, 86);
+  const top = h + 0.5 * (corn(x, y) - 0.45) - 0.07 * row * row - 0.08 * mx(u * 0.8, w) + 0.09 * h2(gi, gj, 86);
   return mx(p + 0.03 * u, z - top) * 0.42;
 }
 /** How the corn stands over a field: high here, laid by the wind there. */
@@ -481,7 +481,17 @@ function stoneSkin(px: number, py: number, pz: number, _u: number, nx: number, n
   // (the light comes through its ears; its foot is in its own shade)
   const hh = h + 0.5 * (corn(px, py) - 0.45), k = (pz - hh + 0.62) / 0.62, side = nz < 0.5;
   S.v = mx(-1.2, mn(2.6, k * 2.9)) - 0.5 + (noise(px * 0.16, py * 0.16, 87) - 0.45) * 2.6;
-  { const gi = Math.floor((px - py) / 0.13), e = fr((px - py) / 0.13); S.v += e < 0.3 ? -1.0 : e > 0.7 ? 0.35 : 0; if (h2(gi, Math.floor((px + py) / 0.24 + h2(gi, 1, 82)), 89) > 0.8) S.v += 0.35; }
+  if (nz > 0.35 || k > 0.8) {
+    // (each ear drawn, four dots wide and eight high, standing in its own column: a lit tip, its body, the gap under it; what is large over them all is
+    //  how the field stands: broad lit and shaded stretches, and the rows' soft swell. No edge catches light by itself: that is salt and pepper)
+    const X = (px - py) * 32, Y = (px + py) * 16 - pz * A.ZPX, gi = Math.floor(X / 4), e = X - gi * 4, at = (Y + 40 * h2(gi, 1, 82) + 3 * Math.sin(Y * 0.21 + gi * 2.3)) / 8, f = fr(at) * 8, a = rowsX[c] ? py : px;
+    const field = (noise(px * 0.16, py * 0.16, 87) - 0.45) * 2.4 + (corn(px, py) - 0.45) * 1.6 - (fr((a + 0.25 * noise(px * 0.4, py * 0.4, 85)) / 0.56) < 0.24 ? 0.7 : 0);
+    const ear = f < 1.6 ? (e >= 2 && e < 3 ? 0.9 : -0.9) : e < 1 ? -0.9 : f < 3.2 ? 0.7 : f < 6.2 ? (e >= 3 ? -0.4 : 0.1) : -0.8;
+    // (whether the sun is on it is asked over the ears' heads: they do not shade one another, what stands among them does)
+    const sun = A.sees(px, py, hh + 0.34, 0, 0, 1);
+    S.glow = mx(0, mn(7, (sun ? 4.0 : 1.9) + field * (sun ? 1.35 : 0.5) + ear * (sun ? 1 : 0.7) + (h2(gi, Math.floor(at), 89) > 0.88 ? 0.5 : 0)));
+    return;
+  }
   if (side) { const u = rowsX[c] ? px - py * 0.3 : py - px * 0.3; S.v += fr((ab(nx) > ab(ny) ? py : px) / 0.15 + 0.2 * Math.sin(pz * 5 + u)) < 0.4 ? -0.8 : 0.35; }
 }
 let bridgeOf = new Uint8Array(0);
