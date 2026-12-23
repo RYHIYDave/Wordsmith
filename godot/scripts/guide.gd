@@ -400,6 +400,9 @@ func _banner_now(seen: bool, dt: float) -> Dictionary:
 		_speak["t"] -= dt
 	var who: String = _speak["who"]
 	var where: String = main.loot.quest_text["speakWhere"].get(who, "") if main.is_home(main.place) else main.loot.quest_text["speakBack"]
+	# (ONE FLOOR IS ONE RUN: no way to town from inside a floor while its boss lives)
+	if main.OneFloor.here(main) and (main.home_way == null or not main.home_way.open()):
+		where = "The waypoint home wakes as this floor's boss falls."
 	# (QUESTS1620: the knight-captain, where he stands: quests1620.ts CAPTAIN_WHERE)
 	if who == "knight-captain" and main.quest1620 != null:
 		where = str(main.quest1620.Q.get("captainWhere", ""))
@@ -489,7 +492,7 @@ func _lesson() -> Dictionary:
 			# (THE STAIRS CAVED IN behind him, his words: "push deeper into the prison", till a waypoint up is reached: main.gd
 			# caved_below; then the waypoint takes him up)
 			if main.OneFloor.here(main):
-				return {"caption": "WORDSMITHING", "text": "You carry the MASTER RUNE-STONE", "sub": "Beat this floor's boss. The waypoint home wakes where he falls."}
+				return {"caption": "WORDSMITHING", "text": "You carry the MASTER RUNE-STONE", "sub": "Beat this floor's boss: the waypoint home wakes as he falls."}
 			if main.caved_below():
 				return {"caption": "WORDSMITHING", "text": "Push deeper into the prison", "sub": "Find your way back to the Wordsmith."}
 			if main.cave_in_on() and loot.stairs_caved:

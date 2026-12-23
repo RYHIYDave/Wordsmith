@@ -1712,7 +1712,7 @@ func _ready() -> void:
 	if first == "":
 		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
-	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live"]
+	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live"]
 	var fresh := new_hero.duplicate()
 	new_hero = {}
 	var carried := carry_on
@@ -3473,7 +3473,7 @@ func _process(dt: float) -> void:
 			save_now()
 	# FLOOR 1'S GATE: walking into its doorway takes him up to the town (game.ts leave('gateOut'), enterTown('stairs')); not once
 	# its stairs have caved in (cave_in.gd)
-	if place == "floor1" and hero.alive and not _going and not (cave_in_on() and loot.stairs_caved):
+	if place == "floor1" and hero.alive and not _going and not (cave_in_on() and loot.stairs_caved) and not OneFloor.here(self):
 		var tx := floori(hero.world.x)
 		var ty := floori(hero.world.y)
 		for t in _gate["tiles"]:
@@ -3610,7 +3610,7 @@ func go_home() -> void:
 		endless = was + 1
 		endless_floor = endless_floor_for(endless, n)
 		loot.say("%s cleared" % endless_name(was), good)
-		go_warp(home_place())
+		_into_light()
 		return
 	floor_won()
 	var line := "%s cleared." % preload("res://scripts/phone_words.gd").place_of(map.title)
@@ -3630,13 +3630,24 @@ func go_home() -> void:
 		loot.say(quest1620._t("towerShut"), quest1620.MSG_QUEST)
 	if not has_floor(n + 1):
 		opens = open_endless(n)
-	go_warp(home_place())
+	_into_light()
 	# (the camp's moments, as he comes into it: main.gd go_to)
 	if place == "camp":
 		preload("res://scripts/city_gate.gd").arrive(self, "way")
 		preload("res://scripts/city_more.gd").arrive(self, "way")
 	if opens:
 		endless_fanfare()
+
+
+## Into his town through the light that took him: the screen all light as the town is laid, and the light thinning off it.
+func _into_light() -> void:
+	var was := Color(_curtain.color, 0.0)
+	_curtain.color = Color("#dffcff")
+	go_warp(home_place())
+	var tw := create_tween()
+	tw.tween_interval(0.07)
+	tw.tween_property(_curtain, "color:a", 0.0, 0.45)
+	tw.tween_callback(func() -> void: _curtain.color = was)
 
 
 ## Come into a place by any way: what the last place left on him gone (hero.gd fresh_place); THE WARLOCK come into a town as the
@@ -6196,6 +6207,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (ONE FLOOR IS ONE RUN: --only=onefloorfilm, its films, --floor=N; --only=onefloor, its check: check_one_floor.gd)
+	if _arg("only") in ["onefloor", "onefloor_write", "onefloor_read"]:
+		var one_check = load("res://scripts/check_one_floor.gd").new()
+		await one_check.call({"onefloor": "run", "onefloor_write": "write", "onefloor_read": "read"}[_arg("only")], self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "onefloorfilm":
 		await load("res://scripts/check_one_floor.gd").new().film(self, hero, dir)
 		get_tree().quit()

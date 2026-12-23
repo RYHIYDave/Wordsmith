@@ -62,7 +62,7 @@ static func of(main) -> Dictionary:
 	var boss_up := false
 	for q in laid:
 		var m = q[1]
-		if not is_instance_valid(m) or m.dead:
+		if not is_instance_valid(m) or m.dead or m.is_queued_for_deletion():
 			foes.append([q[0], 0])
 			continue
 		if m.boss:

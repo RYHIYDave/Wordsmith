@@ -557,15 +557,15 @@ func _room(c: Vector2, pad: int) -> bool:
 
 
 ## How much of the place's own things (a scaffold, a cart, a heap) is drawn over where it would lie: the pictures of what stands there,
-## before it on the screen or level with it.
+## before it or level with it.
 func _crowd(c: Vector2) -> float:
 	if look == null:
 		return 0.0
 	if _over.is_empty():
-		_over = [Rect2()]
+		_over = [[Rect2(), -INF]]
 		var body: Vector2 = monsters.boss_at
 		for it in look.data.get("items", []):
-			if it.has("g") or not it.has("d") or absf(float(it["d"]) - body.x - body.y) > 32.0:
+			if it.has("g") or it.get("d") == null or absf(float(it["d"]) - body.x - body.y) > 32.0:
 				continue
 			var f: Array = it["f"] if it.has("f") else it.get("frames", [])
 			if f.is_empty() or not look._pics.has(str(f[0])):
@@ -574,14 +574,15 @@ func _crowd(c: Vector2) -> float:
 			var size: Vector2 = q["rect"].size
 			if size.x < 24.0 and size.y < 24.0:
 				continue
-			_over.append(Rect2(Vector2(float(it["x"]), float(it["y"])) * 2.0 - q["anchor"], size))
+			_over.append([Rect2(Vector2(float(it["x"]), float(it["y"])) * 2.0 - q["anchor"], size), float(it["d"])])
 	var p := Iso.to_screen(c.x, c.y)
 	var ring := Rect2(p - Vector2(58, 34), Vector2(116, 62))
 	var n := 0.0
 	for r in _over:
-		if r.intersects(ring):
+		# (what stands behind it covers none of it)
+		if float(r[1]) > c.x + c.y - 1.6 and (r[0] as Rect2).intersects(ring):
 			n += 1.0
-	return minf(n, 3.0)
+	return n
 
 
 ## The colour the floor's own stones are, for what is thrown up of it.
