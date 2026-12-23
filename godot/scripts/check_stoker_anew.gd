@@ -274,7 +274,7 @@ func _film_hand(p: Vector2, to: Vector2) -> void:
 	var u := fmod(_n / 30.0, 11.0)
 	var act: Dictionary = {} if boss.h2.act == null else ST.ACTS[boss.h2.act["i"]]
 	var winds: bool = not act.is_empty() and float(boss.h2.act["t"]) < float(act["hit"]) + (0.5 if act["id"] == "rake" else 0.2) and act["id"] != "coals"
-	if u > 5.0 or winds:
+	if u > 6.6 or winds:
 		# (the open floor furthest from where he is, five or six tiles off)
 		if _off == Vector2.INF or _off.distance_to(boss.world) < 4.8:
 			var best := -INF

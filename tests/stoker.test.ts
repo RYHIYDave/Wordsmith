@@ -153,7 +153,7 @@ test('1. his switch goes with the descent\'s figures, and the game has him throu
       if (theirs.test(parts.join('/'))) users.push(f);
     }
   }
-  assert.equal([...new Set(users)].sort().join(', '), ['art/act1_figs/stoker.ts', 'game/act1_rules/stoker.ts', 'game/game.ts', 'render/act1_fx/stoker.ts', 'render/render.ts'].join(', '), 'the game files that import it');
+  assert.equal([...new Set(users)].sort().join(', '), ['art/act1_figs/stoker.ts', 'art/side_arrivals_acts.ts', 'art/stoker_anew.ts', 'art/stoker_anew_fall.ts', 'art/stoker_anew_moves.ts', 'art/stoker_anew_scene.ts', 'game/act1_rules/stoker.ts', 'game/game.ts', 'render/act1_fx/stoker.ts', 'render/render.ts'].join(', '), 'the game files that import it');
   void STOKER_ON;
 });
 
