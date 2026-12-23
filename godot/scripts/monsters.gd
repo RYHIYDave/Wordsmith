@@ -988,14 +988,50 @@ static var shut_same_diff := 0
 static var shut_same_yes := 0
 
 
+## THE FRAME MADE LIGHTER (docs/audit/2026-12-23/frame/NUMBERS.md): the rooms that shut one in now (their door shut, he outside), worked out again
+## only when he has moved or a door has been set; and each monster's answer kept while it stands where it stood and those rooms are
+## the same. The melds' rules ask it of every monster of the floor five times a frame. (`--only=shutsame` asks both ways.)
 func _shut_fast(m) -> bool:
-	for e in _shut_doors():
-		if int(e[0]["want"]) != 0:
-			continue
-		var fr: Dictionary = e[1]
-		if FloorMap.in_room(fr, m.world) and not FloorMap.in_room(fr, hero.world):
+	var doors := _shut_doors()
+	if _in_doors != FloorMap.doors_set or _in_hero != hero.world or not is_same(_in_list, doors):
+		_in_doors = FloorMap.doors_set
+		_in_hero = hero.world
+		_in_list = doors
+		var now: Array = []
+		for e in doors:
+			if int(e[0]["want"]) == 0 and not (e[1] as Dictionary).is_empty() and not FloorMap.in_room(e[1], hero.world):
+				now.append(e[1])
+		var same := now.size() == _in_rooms.size()
+		for i in now.size():
+			same = same and is_same(now[i], _in_rooms[i])
+		if not same:
+			_in_rooms = now
+			_in_no += 1
+	if _in_rooms.is_empty():
+		return false
+	var it := m as Monster
+	if it == null:
+		return _in_any(m.world)
+	if it.shut_no != _in_no or it.shut_at != it.world:
+		it.shut_no = _in_no
+		it.shut_at = it.world
+		it.shut_is = _in_any(it.world)
+	return it.shut_is
+
+
+func _in_any(at: Vector2) -> bool:
+	for r in _in_rooms:
+		if FloorMap.in_room(r, at):
 			return true
 	return false
+
+
+var _in_doors := -1
+var _in_hero := Vector2.INF
+var _in_list: Array = []
+var _in_rooms: Array = []
+## (which set of rooms it is: every set of every floor its own number)
+static var _in_no := 0
 
 
 func _shut_slow(m) -> bool:

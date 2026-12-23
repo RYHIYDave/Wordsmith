@@ -71,11 +71,19 @@ static func line_view(f: Vector2) -> Array:
 
 
 ## fxAt: a point of the floor (`fwd` tiles before it, `side` to its left, `up` picture pixels over the floor) on the canvas.
+static var _turn := 0.0
+static var _turn_c := 1.0
+static var _turn_s := 0.0
+
+
 static func fx_at(back: bool, fwd: float, side: float, up: float, turn: float) -> Vector2:
-	var c := cos(turn)
-	var s := sin(turn)
-	var f := (fwd * c - side * s) * TILE3
-	var l := (fwd * s + side * c) * TILE3
+	# (one line's turn is asked for thousands of times over)
+	if turn != _turn:
+		_turn = turn
+		_turn_c = cos(turn)
+		_turn_s = sin(turn)
+	var f := (fwd * _turn_c - side * _turn_s) * TILE3
+	var l := (fwd * _turn_s + side * _turn_c) * TILE3
 	if not back:
 		return Vector2(CAX + G * (f + l), CAY + G * 0.5 * (f - l) - up)
 	return Vector2(CAX + G * (f - l), CAY + G * 0.5 * (-f - l) - up)
@@ -118,9 +126,20 @@ static func _col(c: String) -> PackedByteArray:
 
 
 ## The art's pen: a whole pixel of the canvas (only where nothing is yet, if `under`), in the box's picture.
+## (a colour as its four bytes in one: red, green, blue, whole)
+static var _ink := {}
+
+
+static func _ink_of(c: String) -> int:
+	var k := _col(c)
+	_ink[c] = k[0] | (k[1] << 8) | (k[2] << 16) | (255 << 24)
+	return _ink[c]
+
+
 static func _pen(d: PackedByteArray, b: Rect2i, x: float, y: float, c: String, under := false) -> void:
-	var X := GP.rnd(x)
-	var Y := GP.rnd(y)
+	# (fifty thousand of these a frame where many lines lie: nothing asked twice, docs/audit/2026-12-23/frame/NUMBERS.md)
+	var X := floori(x + 0.5)
+	var Y := floori(y + 0.5)
 	if X < 1 or Y < 1 or X >= CW - 1 or Y >= CH - 1:
 		return
 	var bx := X - b.position.x
@@ -130,11 +149,7 @@ static func _pen(d: PackedByteArray, b: Rect2i, x: float, y: float, c: String, u
 	var i := (by * b.size.x + bx) * 4
 	if under and d[i + 3] != 0:
 		return
-	var k := _col(c)
-	d[i] = k[0]
-	d[i + 1] = k[1]
-	d[i + 2] = k[2]
-	d[i + 3] = 255
+	d.encode_u32(i, _ink[c] if _ink.has(c) else _ink_of(c))
 
 
 ## markPainted: THE MARK, `t` seconds into its breath: laid out toward him, its edges dashed in the enemy's pink, a chevron down it

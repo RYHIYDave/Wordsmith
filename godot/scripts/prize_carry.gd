@@ -34,6 +34,8 @@ var t := 0.0
 static func prize_of(m) -> String:
 	if m == null or not is_instance_valid(m):
 		return ""
+	if (m.carries as Array).is_empty():
+		return ""
 	for w in ["plundering", "greed"]:
 		if (m.carries as Array).has(w):
 			return w
