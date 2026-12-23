@@ -284,7 +284,7 @@ func _film() -> void:
 	await M._wait(0.8)
 	var ways := [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1), Vector2(0.7, 0.7), Vector2(-0.7, -0.7)]
 	# (each in turn: they come, they do what they do, he only stands; then he answers)
-	for q in [["cultist", 3, 4.6, 6.2], ["dagger", 3, 5.2, 7.0], ["priest", 1, 3.0, 6.4]]:
+	for q in [["cultist", 3, 4.6, 5.8], ["dagger", 3, 5.2, 7.0], ["priest", 1, 3.0, 6.0]]:
 		var all := []
 		for i in int(q[1]):
 			var w: Vector2 = ways[(i * 2) % 6]
@@ -320,7 +320,7 @@ func _film() -> void:
 		m.max_life = 46.0 if i % 7 != 6 else 120.0
 		m.life = m.max_life
 	var t := 0.0
-	while t < 14.0:
+	while t < 11.0:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
 		_fight(c)
