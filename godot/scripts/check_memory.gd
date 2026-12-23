@@ -4,6 +4,8 @@
 ##   --only=memtruth --shots=<dir>    whether the engine's count of a picture is the memory it takes: forty pictures of 2048 x 2048 made,
 ##       the process's own memory and the engine's count before and after; at four bytes a dot, two and one.
 ##   --only=memformats --shots=<dir> WS_FORMATS=<the folder tools/sheet_formats.py wrote>: the time to take each sheet in, four ways.
+##       WS_HELD_WHOLE=1: a boss's life left as the fight has it (else brought down evenly, so that all his forms are met).
+##       WS_HELD_STAND=1: no fight: the hero stands by the boss, unhurt, that long.
 ##       WS_HELD_LEFT=1: each boss's floor left for the next, and what is still held of him there said ("LEFT").
 ## The true bytes: every picture file of the game the engine now has in hand (ResourceLoader.has_cached), its width x height x the
 ## bytes a dot of its own format. What is made while the game runs (light maps, the fog, letters) is not in it.
@@ -147,6 +149,17 @@ func _walk(place: String, secs: float) -> void:
 
 
 func _fight(kind: String, f: int, secs: float) -> void:
+	if OS.get_environment("WS_HELD_STAND") == "1":
+		# (without the profile run's player: the hero set down by him, unhurt, and left standing)
+		h.unhurt = true
+		await M.go_to("floor%d" % f, "down")
+		await M._wait(1.5)
+		var him = M._d_boss()
+		h.world = M._free_near(him.world + him.face * 4.0)
+		him.wake_up()
+		await M._wait(secs)
+		row("floor%d, stood by %s" % [f, kind], held(), engine())
+		return
 	var P = Profile.new()
 	P.M = M
 	P.h = h
@@ -163,7 +176,8 @@ func _fight(kind: String, f: int, secs: float) -> void:
 		else:
 			rec["t"] += M.get_process_delta_time()
 			# (his life brought down evenly through the fight, so that every form and phase of his is met)
-			b.life = minf(b.life, b.max_life * maxf(0.04, 1.0 - 0.96 * float(rec["t"]) / secs))
+			if OS.get_environment("WS_HELD_WHOLE") != "1":
+				b.life = minf(b.life, b.max_life * maxf(0.04, 1.0 - 0.96 * float(rec["t"]) / secs))
 			# (a figure held a move at a time lets go by the real clock; this machine is slower than the game's own time, so the wait is
 			# made as much longer: what a phone at full speed holds)
 			if b.get("art") != null and b.art != null and b.art.lazy:
@@ -226,8 +240,18 @@ func run(main, hero, d: String) -> void:
 					await _fight(kind, f, fight)
 			h.unhurt = true
 			if OS.get_environment("WS_HELD_LEFT") == "1":
+				var refs: Array = []
+				for x in M._monsters.list:
+					if is_instance_valid(x) and x.boss and x.art != null:
+						refs.append([str(x.kind), weakref(x), weakref(x.art), weakref(x.h2) if x.h2 is RefCounted else null])
 				M.go_to("town", "start")
 				await M._wait(4.0)
+				for x in refs:
+					var fig = x[2].get_ref()
+					var own = x[3].get_ref() if x[3] != null else null
+					if fig != null or own != null:
+						_put("still there: %s himself %s, his figure held by %d, his rules held by %d; orphans %d" % [x[0], x[1].get_ref() != null,
+							fig.get_reference_count() - 1 if fig != null else 0, own.get_reference_count() - 1 if own != null else 0, Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)])
 				row("LEFT %s, in town" % place, held(), engine())
 		_save()
 	_save()
