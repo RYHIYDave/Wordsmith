@@ -41,6 +41,9 @@ const Glow := preload("res://scripts/figure_glow.gd")
 const ClassWords := preload("res://scripts/class_words.gd")
 const Words := preload("res://scripts/words.gd")
 
+const TinkCard := preload("res://scripts/heroes/tinkerer_card.gd")
+var _tink = null
+
 var main  # main.gd
 var sfx  # sfx.gd
 ## NORMAL OR HARDCORE (game/modes.ts): the mode the next hero is made in, remembered by the cards (main.ts meta.mode)
@@ -89,6 +92,10 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	D = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))
 	K = D["cards"]
+	# (THE TINKERER A TURRET HERO: her words, and what she does on her card: heroes/tinkerer_card.gd)
+	if TinkCard.TK.TINK_TURRETS:
+		K["classes"]["tinkerer"]["blurb"] = TinkCard.TK.BLURB
+		_tink = TinkCard.new()
 	H = JSON.parse_string(FileAccess.get_file_as_string("res://assets/hud/hud.json"))
 	for k in H["theme"]:
 		T[k] = Color(H["theme"][k])
@@ -537,6 +544,7 @@ func _process(dt: float) -> void:
 		var talks: bool = mine or chosen == c
 		var shown: Dictionary
 		F["gone"] = 0.0
+		F.erase("lf")
 		if mine and D[c]["card"]["ready"] != null:
 			var ready: Dictionary = D[c]["card"]["ready"]
 			var long := (float(ready["n"]) - 1.0) / float(ready["fps"])
@@ -548,6 +556,9 @@ func _process(dt: float) -> void:
 			var art: BakedHero = _art[c]
 			if art.count(0, lf[0]) == 0:
 				lf = [0, 0]
+			if c == "tinkerer" and _tink != null:
+				lf = _tink.step(fdt, lf)
+				F["lf"] = lf
 			shown = art.frame(0, lf[0], mini(lf[1], art.count(0, lf[0]) - 1))
 		F["shown"] = shown
 		var part: Dictionary = shown["part"]
@@ -681,7 +692,7 @@ func _draw_front() -> void:
 		var ix := tx - floorf((kit.size() * slot + (kit.size() - 1) * 4.0) / 2.0)
 		for sk in kit:
 			_box(ci, ix, icons_y, slot, slot, T["slot"], T["edgeHi"])
-			var pic: Array = H["pics"].get("ability:" + str(sk["icon"]), [])
+			var pic: Array = H["pics"].get("ability:" + ("contraption" if _tink != null and str(sk["id"]) == "vialtoss" else str(sk["icon"])), [])
 			if not pic.is_empty():
 				var iw := float(pic[2]) / 2.0
 				var ih := float(pic[3]) / 2.0
@@ -858,3 +869,5 @@ func _draw_fig(cls: String, part: String, n: Node2D) -> void:
 	else:
 		n.draw_texture_rect_region(tex.atlas, Rect2(-ax * u, -ay * u, w * u, h * u), tex.region, mod)
 	F["tails"].draw_on(n, 0.0, 0.0, true, u, mod)
+	if cls == "tinkerer" and _tink != null and F.has("lf"):
+		_tink.draw(n, F["lf"])

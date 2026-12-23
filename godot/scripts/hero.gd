@@ -3928,6 +3928,9 @@ func _talent_hit_mult(m) -> float:
 	# (THE WARLOCK'S DEMON MADE TERRIBLE: Dread, what is near the demon takes more from him: heroes/warlock.gd)
 	if kit != null and kit.has_method("dread_k"):
 		k *= kit.dread_k(m)
+	# (THE TINKERER'S TURRETS: Crossfire: heroes/tinkerer_rigs.gd)
+	if cls == "tinkerer" and kit != null and has("crossfire"):
+		k *= kit.rigs.cross_k(m)
 	return k
 
 
