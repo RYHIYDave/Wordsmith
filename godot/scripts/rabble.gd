@@ -8,13 +8,10 @@
 ##   HOW IT COMES (`comes`): out of the ground, the water, the wood ... (horde.gd PLACE); nothing reaches it till it is out.
 ##   NO BAR, NO NAME, NO LIGHTS: one node and one picture. Its shadow is the one blot all share (shadows.gd).
 ##   IT FLIES when it falls (`fling`, given by horde.gd at the end of the frame it died in): the way of the blow, into those behind it, over
-##     an edge if there is one, a wall stops it; then it lies, darker and colder, a few seconds.
+##     an edge if there is one, a wall stops it; then two or three pale pieces lie there a moment (horde.gd leave).
 extends "res://scripts/monster.gd"
 
 const EVERY := 4
-## (what lies: how long, and how long its going takes)
-const LIES := 6.0
-const LIE_TINT := Color(0.6, 0.6, 0.72)
 
 var horde
 var crowd := {}
@@ -43,6 +40,7 @@ var _good := Vector2.INF
 ## (its fall: {v, t, dur, high, wait, turn})
 var flung := {}
 var _down := false
+var _gone := -1.0
 
 
 func _ready() -> void:
@@ -535,10 +533,11 @@ func _fall(dt: float) -> void:
 	if float(flung["wait"]) > 0.0:
 		flung["wait"] = float(flung["wait"]) - dt
 		return
-	_anim_t += dt
 	var t: float = float(flung["t"]) + dt
 	flung["t"] = t
 	var dur: float = flung["dur"]
+	# (its fall played as fast as it flies: he is down when he lands, not a second after it)
+	_anim_t += dt * maxf(1.0, art.length("die") / (dur + 0.2))
 	if t < dur + 0.18:
 		var air := clampf(t / dur, 0.0, 1.0)
 		var v: Vector2 = flung["v"]
@@ -574,10 +573,16 @@ func _fall(dt: float) -> void:
 		_sprite.position.y += (300.0 + 900.0 * (t - dur)) * dt
 		_sprite.self_modulate.a = clampf(1.0 - (t - dur - 0.18) / 0.45, 0.0, 1.0)
 		if t > dur + 0.7:
-			horde.rest(self, true)
+			horde.rest(self)
 		return
-	var c := clampf((t - dur - 0.18) / 0.8, 0.0, 1.0)
-	_sprite.self_modulate = Color.WHITE.lerp(LIE_TINT, c)
-	_picture()
-	if c >= 1.0 and _anim_t * art.fps("die") >= art.count(0, "die"):
-		horde.rest(self, false)
+	# (down: what is left of it takes its place, horde.gd leave, and it is gone from there in an eighth of a second)
+	if _gone < 0.0:
+		if t < dur + 0.24:
+			_picture()
+			return
+		_gone = 0.0
+		horde.leave(self)
+	_gone += dt
+	_sprite.self_modulate.a = clampf(1.0 - _gone / 0.13, 0.0, 1.0)
+	if _gone > 0.13:
+		horde.rest(self)

@@ -85,7 +85,9 @@ const QUIET := 3.5
 const WHOLE := 3.0
 ## (most of a surge down, the next is heard, so long before it comes: a crowd is one fight that swells and falls; the quiet is between crowds)
 const BREATH := 0.5
-const BODIES := 70
+## (what is left of the fallen: how many pieces of one, how many on the floor at once, how long they lie and sink; how much of their own colour
+## they keep, how flat; an ink man's stain: `leave`)
+const LEFT := {"parts": 3, "many": 40, "full": 28, "lie": 1.5, "sink": 0.5, "pale": 0.5, "flat": 0.62, "stain": 0.34}
 const GOLD := Color("#ffd27a")
 
 var main
@@ -110,7 +112,10 @@ var _ways := {}
 var _ways_t := 0.0
 var _fell: Array = []
 var _resting: Array = []
-var _bodies: Array = []
+var _bits: Array = []
+var _under: Node2D = null
+## (which places of a figure's last picture its pieces are: figure -> [front's, back's], each [Rect2 ...]; kept from floor to floor)
+static var _cuts := {}
 var _cry_t := 0.0
 var _far := PackedInt32Array()
 var _crumb := 1.0
@@ -445,14 +450,12 @@ func tick(dt: float) -> void:
 		for q in _resting:
 			var m = q[0]
 			mgr.list.erase(m)
-			if q[1]:
-				m.queue_free()
-			else:
-				_bodies.append([m, 0.0])
+			m.queue_free()
 		_resting.clear()
+	if not _bits.is_empty():
+		_age(dt)
 	if beat == 0:
 		_sort_out()
-		_age(dt * Rabble.EVERY)
 	if n > 0 or _busy():
 		_turn += dt
 		if beat == 1:
@@ -485,6 +488,7 @@ func tick(dt: float) -> void:
 				var d: float = hero.world.distance_to(c["at"])
 				if d < 20.0:
 					_figure(c["kind"])
+					_cut_ahead(c["kind"])
 				if str(c["shape"]) == "sleepers" and not c.has("lie") and d < 19.0:
 					_lay_down(c, hero)
 				# (come to it; or gone by it, by another side or while the one before was on: it finds him where he is, after a breath; a short one where the floor itself is short)
@@ -559,23 +563,127 @@ func _sort_out() -> void:
 	seen["most"] = maxi(int(seen["most"]), n)
 
 
-func _age(dt: float) -> void:
-	if _bodies.is_empty():
+# --- what is left of one ---
+
+## THE DEAD ARE NOT TO BE TAKEN FOR THE LIVING: of one that has fallen two or three pieces stay, or he himself where his last picture is of one
+## piece: flatter, half way to the colour of the ground they lie on, thrown on a little by the blow, under everyone who stands. They lie for a
+## second and a half and sink away in half a second; more than LEFT.full on the floor, and the oldest sink at once; never
+## more than LEFT.many. An ink man leaves a stain.
+func leave(m) -> void:
+	var art = m.art
+	if not m.seen or art == null or art.count(0, "die") == 0 or main._perils == null or not is_instance_valid(main._perils):
 		return
-	var over: int = _bodies.size() - BODIES
+	if _under == null or not is_instance_valid(_under):
+		_under = Node2D.new()
+		main._perils.get_parent().add_child(_under)
+		_under.get_parent().move_child(_under, main._perils.get_index())
+	var side: Array = art.side_of(m.face.x, m.face.y)
+	var f: Dictionary = art.frame(m.face.x, m.face.y, "die", art.count(int(side[0]), "die") - 1)
+	var stain: bool = PLACE.get(depth, [""])[0] == "ink"
+	var k: float = float(f["scale"]) * m.look
+	var flat := float(LEFT["flat"])
+	var size: Vector2 = f["tex"].region.size
+	var v: Vector2 = m.flung.get("v", Vector2.ZERO)
+	var on := Iso.to_screen(v.x, v.y).normalized() * clampf(v.length() * 14.0, 0.0, 130.0)
+	var pale: float = float(LEFT["stain"] if stain else LEFT["pale"])
+	var at: Vector2 = Iso.to_screen(m.world.x, m.world.y) - Vector2(0.0, m._lift)
+	# (the more lie already, the fewer of this one)
+	var parts: Array = [Rect2(Vector2.ZERO, size)] if stain else _cut(art, f, "%s %d" % [art.name, int(side[0])])
+	parts = parts.slice(0, 3 if _bits.size() < 15 else 2 if _bits.size() < int(LEFT["full"]) else 1)
+	for r: Rect2 in parts:
+		var b := Sprite2D.new()
+		var t := AtlasTexture.new()
+		t.atlas = f["tex"].atlas
+		t.region = Rect2(f["tex"].region.position + r.position, r.size)
+		b.texture = t
+		b.flip_h = f["flip"]
+		b.scale = Vector2(k, k * flat)
+		var x: float = size.x - r.position.x - r.size.x if f["flip"] else r.position.x
+		var c: Vector2 = Vector2(f["offset"].x + x + r.size.x / 2.0, f["offset"].y + r.position.y + r.size.y / 2.0) * b.scale
+		b.position = at + c
+		b.self_modulate = Color(1, 1, 1, pale)
+		_under.add_child(b)
+		_bits.append([b, 0.0, Vector2.ZERO if stain else (on + c.normalized() * 22.0).rotated(randf_range(-0.3, 0.3)) * randf_range(0.6, 1.1), pale])
+	seen["bits"] = maxi(int(seen.get("bits", 0)), _bits.size())
+
+
+func _age(dt: float) -> void:
+	var over: int = _bits.size() - int(LEFT["full"])
+	var gone_now: int = _bits.size() - int(LEFT["many"])
+	var lie := float(LEFT["lie"])
+	var sink := float(LEFT["sink"])
 	var keep: Array = []
-	for k in _bodies.size():
-		var b: Array = _bodies[k]
+	for k in _bits.size():
+		var b: Array = _bits[k]
 		if not is_instance_valid(b[0]):
 			continue
-		b[1] += dt * (4.0 if k < over else 1.0)
-		if b[1] > Rabble.LIES:
-			b[0].modulate.a = clampf(1.0 - (b[1] - Rabble.LIES) / 1.2, 0.0, 1.0)
-		if b[1] > Rabble.LIES + 1.2:
+		b[1] += dt
+		if k < over:
+			b[1] = maxf(b[1], lie)
+			if k < gone_now:
+				b[1] = lie + sink + 1.0
+		var t: float = b[1]
+		if t < 0.22:
+			b[0].position += (b[2] as Vector2) * dt * (1.0 - t / 0.22)
+		elif t > lie:
+			var u := clampf((t - lie) / sink, 0.0, 1.0)
+			b[0].self_modulate.a = float(b[3]) * (1.0 - u)
+			b[0].position.y += 6.0 * dt / sink
+		if t > lie + sink:
 			b[0].queue_free()
 		else:
 			keep.append(b)
-	_bodies = keep
+	_bits = keep
+
+
+## The pieces of a last picture `f` that are kept, found by what is empty between them: its two or three largest; all of it where most of it is one.
+func _cut(art, f: Dictionary, key: String) -> Array:
+	if _cuts.has(key):
+		return _cuts[key]
+	var reg: Rect2 = f["tex"].region
+	var all := Rect2(Vector2.ZERO, reg.size)
+	_cuts[key] = [all]
+	var t0 := Time.get_ticks_usec()
+	var img: Image = f["tex"].atlas.get_image()
+	seen["cut_ms"] = maxf(float(seen.get("cut_ms", 0.0)), snappedf((Time.get_ticks_usec() - t0) / 1000.0, 0.1))
+	if img == null or img.is_empty():
+		return _cuts[key]
+	img = img.get_region(Rect2i(reg))
+	if img.is_compressed():
+		img.decompress()
+	var bits := BitMap.new()
+	bits.create_from_image_alpha(img, 0.3)
+	var found: Array = []
+	var sum := 0.0
+	var whole := Rect2()
+	for g in bits.opaque_to_polygons(Rect2i(Vector2i.ZERO, Vector2i(reg.size)), 0.5):
+		var box := Rect2(g[0], Vector2.ZERO)
+		var area := 0.0
+		for i in g.size():
+			box = box.expand(g[i])
+			area += g[i].cross(g[(i + 1) % g.size()]) / 2.0
+		area = absf(area)
+		sum += area
+		whole = box if found.is_empty() else whole.merge(box)
+		found.append([area, box])
+	if found.is_empty():
+		return _cuts[key]
+	found.sort_custom(func(a, b): return a[0] > b[0])
+	if found[0][0] >= sum * 0.5:
+		_cuts[key] = [whole]
+	else:
+		_cuts[key] = found.slice(0, int(LEFT["parts"])).map(func(q): return q[1])
+	return _cuts[key]
+
+
+## (before a crowd comes, its pictures in hand: what is left of one found out then, not in the middle of the fight)
+func _cut_ahead(kind: String) -> void:
+	var art = _art(_plain(kind))
+	if art.count(0, "die") == 0 or not art.whole() or PLACE.get(depth, [""])[0] == "ink":
+		return
+	for d in [Vector2(1, 1), Vector2(-1, -1)]:
+		var side: Array = art.side_of(d.x, d.y)
+		_cut(art, art.frame(d.x, d.y, "die", art.count(int(side[0]), "die") - 1), "%s %d" % [art.name, int(side[0])])
 
 
 # --- the places round him ---
@@ -1275,8 +1383,8 @@ func gone(m) -> void:
 	_resting.append([m, true])
 
 
-func rest(m, away: bool) -> void:
-	_resting.append([m, away])
+func rest(m) -> void:
+	_resting.append([m, true])
 
 
 ## THE WAY OF THE BLOW: a sweep round him throws them out from him and on the way he struck; one that landed far off (a blast, a rain) throws

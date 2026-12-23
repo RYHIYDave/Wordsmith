@@ -208,6 +208,50 @@ func look(f: int, dir: String) -> void:
 	print("HORDES look floor %d: %s, %d stand, %d of them within 1.9 of him, the nearest two %.2f apart, %d nearer than 0.4 to another; came %s" % [f, c["shape"], by.size(), at_him, near, tight, H.seen["from"]])
 
 
+## THE DEAD ARE NOT TO BE TAKEN FOR THE LIVING (horde.gd leave): twenty come and stand, fifteen fall at one blow (thrown from him), five live on;
+## pictured as they fall, as they lie, and after. How many pieces lie, how many of one at the most, how long the last lies.
+func dead(f: int, dir: String) -> void:
+	await clearing(f)
+	h.unhurt = true
+	var H = M._monsters.horde
+	var them: Array = []
+	for k in 20:
+		var at: Vector2 = h.world + Vector2.from_angle(k * 2.39996) * (1.5 + 0.14 * k)
+		if M._monsters.clear(at.x, at.y, 0.25):
+			var m = H.one(FOLK_OF(H), at, {})
+			if m != null:
+				them.append(m)
+	await M._wait(0.8)
+	var n := 0
+	for k in them.size():
+		if k % 4 != 3 and is_instance_valid(them[k]) and not them[k].dead:
+			them[k].struck_t = 0.0
+			them[k].hurt(9999.0)
+			n += 1
+	var most := 0
+	var last := 0.0
+	var t := 0.0
+	var shots := [0.2, 1.1, 2.9]
+	while t < 4.0:
+		await M.get_tree().process_frame
+		t += 1.0 / 30.0
+		most = maxi(most, H._bits.size())
+		if not H._bits.is_empty():
+			last = t
+		if not shots.is_empty() and t >= shots[0]:
+			if DisplayServer.get_name() != "headless":
+				await RenderingServer.frame_post_draw
+				M.get_viewport().get_texture().get_image().save_jpg("%s/dead_%02d_%d.jpg" % [dir, f, 3 - shots.size()], 0.93)
+			shots.pop_front()
+	var ok: bool = n >= 6 and most >= 1 and most <= mini(n * 3, int(H.LEFT["many"])) and last < 3.4
+	wrong += 0 if ok else 1
+	print("HORDES dead floor %d: %d fell, %d pieces lay at the most, the last gone %.1f s after the blow; cut in %s ms: %s" % [f, n, most, last, H.seen.get("cut_ms", 0), "OK" if ok else "WRONG"])
+
+
+func FOLK_OF(H) -> String:
+	return str(H.FOLK[H.depth])
+
+
 func run(main, hero, dir: String) -> void:
 	M = main
 	h = hero
@@ -244,6 +288,8 @@ func run(main, hero, dir: String) -> void:
 					await M._wait(0.3)
 			if which.contains("kept"):
 				await kept(f)
+			if which.contains("dead"):
+				await dead(f, dir)
 			if which.contains("left"):
 				await left(cls, f)
 			if which.contains("words") and f == int(_env("WS_WORDS_FLOOR", "9")):
@@ -257,6 +303,8 @@ func run(main, hero, dir: String) -> void:
 ## put back: what stands to come is what was left, and in the end no more are paid for than the crowd ever had. And a rift that is open: none
 ## begins, and one under way sends no more and strikes nobody.
 func kept(f: int) -> void:
+	# (the floor built just before by another check here is no visit of his: else this one is laid otherwise than the one it is held against)
+	NF.last.clear()
 	await place(f)
 	var at := 1
 	h.unhurt = true
