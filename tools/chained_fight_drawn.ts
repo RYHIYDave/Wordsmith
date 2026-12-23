@@ -7,7 +7,7 @@ import { CK, IRON7, at3, chainOn, link, paintCo } from '../src/art/chained_anew'
 import type { CoExtra, CoFrame, Free } from '../src/art/chained_anew';
 import { CA_REST, DRAWN, L0, R0, boned, caFrame, collarRing, feetAt } from '../src/art/chained_anew_moves';
 import type { CaMove } from '../src/art/chained_anew_moves';
-import { plantBy } from '../src/art/bosses3';
+import { CO_KIT, plantBy } from '../src/art/bosses3';
 import { Solid7, along, ring } from '../src/art/anew_solid';
 import { viewOf } from '../src/art/skin';
 import type { PaintView } from '../src/art/skin';
@@ -135,7 +135,7 @@ const SHOTS: Record<string, Shot> = {
   wound1: { free: 0, view: V, keys: go(0, RUN, LEAN, 0.2), at: 0.4, x: { eyes: 1.6, curlL: 0.05, curlR: 0.1, roar: 0.7 }, also: (s, b, m, eye) => { const c = POST_AT(-1.75, 0.1), z = post(b, m, c, [0, 0, 1], [0, 1, 0]); void z; great(b, m, eye, wound(collarRing(s), c, 1.1)); } },
   wound2: { free: 0, view: 'turn10', keys: go(0, LEAN, BOUND, 0.24), at: 0.5, x: { eyes: 1.2, curlL: 0.1, curlR: 0.1, roar: 0.4 }, also: (s, b, m, eye) => { const c = POST_AT(-0.85, 0.12); post(b, m, c, [0, 0, 1], [0, 1, 0]); great(b, m, eye, wound(collarRing(s), c, 2.7, 8, 44)); } },
   round: { free: 0, view: 'turn-10', keys: go(0, { ...ROUND, ...feet(-40, 0, 60, 8, 40, -4, 0, 0) }, ROUND, 0.2), at: 0.2, x: { eyes: 2, curlL: 0.1, curlR: 0.2, roar: 1 }, also: (s, b, m, eye) => { const c = POST_AT(-0.7, 3.0), a = collarRing(s); post(b, m, c, [0, 0, 1], [0, -1, 0]); great(b, m, eye, wound(a, c, 0.6, 14, 34, -1)); }, ghosts: [1] },
-  clutch: { free: 0, grab: true, view: 'turn8', keys: go(0, LEAN, CLUTCH, 0.24), at: 0.5, x: { eyes: 2, curlL: 1, curlR: 1, roar: 1 }, also: (s, b, m, eye) => { for (const [y, z] of [[6, 3], [-7, -2], [1, -9]] as const) { const p = at3(s.head, s.face[0], 12.4, s.face[1], y * 0.8, s.face[2], z * 0.8); b.block(`h${y}`, m.hot, p, mul(s.face[0], 1.4), mul(s.face[1], 2.4), mul(s.face[2], 1.6)); b.glows.push({ a: p, b: p, r: 14, k: 1 }); } tie(POST_AT(-2.4, 0.4), 'taut', { sag: 8 })(s, b, m, eye); } },
+  clutch: { free: 0, grab: true, keep: [], view: 'turn8', keys: go(0, LEAN, CLUTCH, 0.24), at: 0.5, x: { eyes: 2, curlL: 1, curlR: 1, roar: 1 }, also: (s, b, m, eye) => { for (const [y, z] of [[6, 3], [-7, -2], [1, -9]] as const) { const p = at3(s.head, s.face[0], 12.4, s.face[1], y * 0.8, s.face[2], z * 0.8); b.block(`h${y}`, m.hot, p, mul(s.face[0], 1.4), mul(s.face[1], 2.4), mul(s.face[2], 1.6)); b.glows.push({ a: p, b: p, r: 14, k: 1 }); } tie(POST_AT(-2.4, 0.4), 'taut', { sag: 8 })(s, b, m, eye); } },
   roar: { free: 0, view: 'turn-12', keys: go(0, CLUTCH, ROAR, 0.16), at: 0.3, x: { ...bareNow, eyes: 2, curlL: 0, curlR: 0, roar: 1.15 }, also: tie(POST_AT(-1.0, -2.6), 'taut', { sag: 6 }), marks: (s) => ({ mouth: at3(s.head, s.face[0], 10, s.face[2], -8) }) },
   sniff: { free: 1, view: 'turn24', keys: go(1, PASS, SNIFF, 0.3), at: 0.6, x: { ...bareNow, eyes: 1.6, curlL: 0.1, curlR: 0.1, roar: 0.2 }, also: tie(POST_AT(-2.7, 0.6), 'slack'), hot: { stubL: 1.1 } },
   pass: { free: 1, view: 'turn0', keys: go(1, SNIFF, PASS, 0.3), at: 0.6, x: { ...bareNow, eyes: 1.6, curlL: 0.1, curlR: 0.1, roar: 0.2 }, also: tie(POST_AT(-3.3, 0.9), 'slack'), hot: { stubL: 1.1 } },
@@ -159,7 +159,7 @@ const told: Record<string, unknown> = {};
 // (`name@1`: for a page's wide picture, the hall as large as the phone shows it)
 for (const name of only ?? Object.keys(SHOTS)) {
   const alone = ALONE[name.replace('@1', '')], q = alone ? SHOTS.stand : SHOTS[name.replace('@1', '')], zoom = name.endsWith('@1') ? 1 : ZOOM;
-  if (q.grab) for (const k of q.keys!.slice(1)) { const s = boned(k.pose as Posed), [f, l, u] = s.face, h = (S: number): V3 => at3(at3(s.head, f, 8), l, S * 11, u, -6), L = h(1), R = h(-1); Object.assign(k.pose, { lhIn: 2, lhx: L[0], lhy: L[1], lhz: L[2], rhIn: 2, rhx: R[0], rhy: R[1], rhz: R[2], le: 0, re: 0 }); }
+  if (q.grab) for (const k of q.keys!.slice(1)) { const s = boned(k.pose as Posed), [f, l, u] = s.face, h = (S: number): V3 => at3(at3(s.head, f, 8), l, S * 11, u, -6), L = h(1), R = h(-1); Object.assign(k.pose, { lhIn: 2, lhx: L[0], lhy: L[1], lhz: L[2], rhIn: 2, rhx: R[0], rhy: R[1], rhz: R[2] }); Object.assign(k.pose, CO_KIT.coElbows({ ...k.pose } as P, [-0.3, 0.8, -0.6], [-0.3, -0.8, -0.6])); }
   let fr: CoFrame;
   if (q.of) fr = caFrame(q.free, q.of[0], q.of[1]);
   else {

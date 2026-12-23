@@ -33,21 +33,24 @@ class Panel:
         yy, xx = np.mgrid[0:H, 0:W]; p.bg = g[np.clip(yy + y0, 0, hh - 1), np.clip(xx + x0, 0, ww - 1)].copy()
         if dark: l = p.bg.mean(-1, keepdims=True); p.bg = np.minimum(l, 90) * np.array([0.8, 0.8, 1.35])
         p.lit = np.ones((H, W, 3), np.float32) * amb * np.array(tint, np.float32); p.xx, p.yy = xx, yy; p.lay = Image.new('RGBA', (W, H)); p.d = ImageDraw.Draw(p.lay); p.shad = np.zeros((H, W), np.uint8); p.lamps = []
-    def light(p, x, y, r, k=1.0, col=FIRE, flat=0.5, body=True):
+    def light(p, x, y, r, k=1.0, col=FIRE, flat=0.5, body=True, add=18):
         dx, dy = (p.xx - x) / r, (p.yy - y) / r; d = np.sqrt(dx * dx + (dy / flat) ** 2) + 0.13 * (nz(p.xx / 6, p.yy / 3, 3) - 0.5) + 0.14 * (sn(p.xx / 24, p.yy / 10, 5) - 0.5)
         n = np.clip(np.floor((1.06 - d) * 6), 0, 6) / 6 * k
-        p.lit += n[..., None] * (np.array(col[3], np.float32) / 255 * 2.0 + 0.15); p.bg += (n * 18)[..., None] * np.array(col[2], np.float32) / 255
+        if col is GATE: b = np.clip(n, 0, 1)[..., None] * 0.62; p.bg = p.bg * (1 - b) + (p.bg.mean(-1, keepdims=True) * 1.5 + 16) * np.array([1.25, 0.94, 0.56]) * b
+        p.lit += n[..., None] * (np.array(col[3], np.float32) / 255 * 2.0 + 0.15); p.bg += (n * add)[..., None] * np.array(col[2], np.float32) / 255
         if body: p.lamps.append((x, y, r, k, np.array(col[3], np.float32) / 255))
         return p
     def track(p, x, y, r, k=1.0):
         """HIS CIRCLE: the floor worn pale by his feet as far as his chain goes; `r` in tiles. Outside it the stones are as they were."""
-        a = r * 45.25 * p.z; d = np.sqrt((p.xx - x) ** 2 + ((p.yy - y) * 2) ** 2) / a; th = np.arctan2((p.yy - y) * 2, p.xx - x)
-        n = 0.6 * sn(th * 9 + 40, d * 14, 11) + 0.4 * nz(p.xx / 3, p.yy / 2, 12); w = 0.62 / r
-        band = np.clip(1.25 - np.abs(d - (1 - w * 0.55)) / (w * 0.62) - 0.75 * n, 0, 1); band = np.floor(band * 4) / 4
-        scr = ((np.floor((d + 0.012 * sn(th * 3, d, 2)) * r * 16) % 3) == 0) & (sn(th * 5 + 9, d * 40, 6) > 0.42) & (d < 1) & (d > 1 - 1.5 * w)
-        ins = np.clip((1 - d) * 3, 0, 1) * (d < 1) * 0.12
-        p.lit += ((band * 0.95 + ins) * k)[..., None] * np.array([1.05, 0.96, 0.9]); p.bg += (band * 34 * k)[..., None] * np.array([1.0, 0.9, 0.92]); p.lit *= 1 - 0.34 * k * scr[..., None]
-        lip = (np.abs(d - 1.005) < 0.010 / p.z * 1.6) & (n < 0.72); p.lit *= 1 - 0.42 * k * lip[..., None]
+        a = r * 45.25 * p.z; z = p.z; X, Y = p.xx - x, (p.yy - y) * 2; d = np.sqrt(X * X + Y * Y) / a; th = np.arctan2(Y, X) + math.pi; w = 1.5 / r
+        # (slab by slab, as a floor wears: each paler the oftener he has trodden it)
+        U, V = (X + Y) / (32 * z), (Y - X) / (32 * z); cu = np.floor(U); cv = np.floor(V / 2 + 0.5 * (cu % 2)); mu, mv = cu + 0.5, (cv - 0.5 * (cu % 2)) * 2 + 1; dc = np.sqrt(((mu - mv) * 16 * z) ** 2 + ((mu + mv) * 16 * z) ** 2) / a
+        band = np.clip(1.2 - np.abs(dc - 1 + w * 0.45) / (w * 0.5) + (nz(cu, cv, 13) - 0.5) * 0.9, 0, 1) * (d < 1.03); band = np.ceil(band * 3) / 3 * (0.86 + 0.14 * nz(p.xx / 2, p.yy / 2, 14))
+        joint = (U - cu < 0.07 / z * 1.5) | (((V / 2 + 0.5 * (cu % 2)) - cv) < 0.035 / z * 1.5); band = np.where(joint, band * 0.35, band)
+        l = p.bg.mean(-1, keepdims=True); b = (band * 0.62 * k)[..., None]; p.bg = p.bg * (1 - b) + (l * 1.45 + 38) * np.array([1.1, 0.98, 1.04]) * b
+        # (what his links have scored in it: short, broken, none as long as another)
+        lane = d * r * 7 + 0.7 * sn(th * 5, th * 0, 2); q = np.floor(lane); scr = (lane - q < 0.2) & (sn(th * 11 + q * 3.7, q * 5, 6) > 0.62) & (d < 1) & (d > 1 - 1.15 * w)
+        p.lit *= 1 - 0.42 * k * scr[..., None]
         return p
     def _shadow(p, im, x, y, foot, sh=(0.75, -0.34)):
         t = Image.new('L', (W, H)); t.paste(im.split()[3].point(lambda v: 255 if v > 90 else 0), (int(x), int(y))); s = np.asarray(t); b = -sh[1]
@@ -110,8 +113,8 @@ class Panel:
         p.lay.alpha_composite(Image.fromarray(a))
     def swept(p, x, y, r0, r1, a0, a1, sq=0.5, col=PALE, k=1.0):
         """What a chain has just swept: torn sheets, brightest where it is now."""
-        d = np.sqrt((p.xx - x) ** 2 + ((p.yy - y) / sq) ** 2); th = np.degrees(np.arctan2((p.yy - y) / sq, p.xx - x)); lo, hi = min(a0, a1), max(a0, a1); th = (th - lo) % 360 + lo; u = (th - lo) / (hi - lo); u = u if a1 > a0 else 1 - u; ok = (th <= hi) & (d > r0) & (d < r1)
-        f = (d - r0) / (r1 - r0); st = sn(d / 5, u * 5, 21) * 0.6 + 0.4 * nz(d / 3, u * 16, 22); q = np.clip(u ** 1.8 * (0.5 + 0.5 * f) * 1.5 - st * 0.75, 0, 1) * ok; t = np.floor(q * 4).astype(int); a = np.zeros((H, W, 4), np.uint8)
+        d = np.sqrt((p.xx - x) ** 2 + ((p.yy - y) / sq) ** 2); th = np.degrees(np.arctan2((p.yy - y) / sq, p.xx - x)); lo, hi = min(a0, a1), max(a0, a1); th = (th - lo) % 360 + lo; u = (th - lo) / (hi - lo); u = u if a1 > a0 else 1 - u; u = np.clip(u, 0, 1); end = np.clip((1 - u) * 9, 0, 1); ok = (th <= hi) & (d > r0) & (d < r1)
+        f = (d - r0) / (r1 - r0); st = sn(d / 5, u * 5, 21) * 0.6 + 0.4 * nz(d / 3, u * 16, 22); q = np.clip(u ** 1.8 * (0.5 + 0.5 * f) * 1.5 - st * 0.75, 0, 1) * end * ok; t = np.floor(q * 4).astype(int); a = np.zeros((H, W, 4), np.uint8)
         for i in range(1, 5): m = t == i; a[m, :3] = col[min(4, i)]; a[m, 3] = int((70, 120, 170, 220)[i - 1] * k)
         p.lay.alpha_composite(Image.fromarray(a))
     def flame(p, x, y, h, w, seed=0, lean=0.0, col=FIRE):
@@ -139,9 +142,9 @@ class Panel:
         """His roar as it goes over the floor: dust thrown up in torn ridges, bare ground between."""
         a = np.zeros((H, W, 4), np.uint8); d = np.sqrt((p.xx - x) ** 2 + ((p.yy - y) * 2) ** 2); th = np.arctan2((p.yy - y) * 2, p.xx - x) + math.pi
         for i in range(n):
-            u = i / max(1, n - 1); r = r0 + (r1 - r0) * u; wob = 16 * (sn(th * 4 + i * 7, th * 0, 31) - 0.5); w = (13 - 6 * u) * p.z * (0.4 + 0.9 * sn(th * 9 + i * 5, th * 0, 33)); gone = sn(th * 5 + i * 11, th * 0 + i, 32) < 0.36 + 0.14 * u
+            u = i / max(1, n - 1); r = r0 + (r1 - r0) * u; wob = 16 * (sn(th * 4 + i * 7, th * 0, 31) - 0.5); w = (11 - 4 * u) * p.z * (0.4 + 0.9 * sn(th * 9 + i * 5, th * 0, 33)); gone = sn(th * 5 + i * 11, th * 0 + i, 32) < 0.36 + 0.14 * u
             e = (d - r - wob) / w + 0.7 * (nz(p.xx / 3, p.yy / 2, 34) - 0.5)
-            for lo, hi, c, al in ((-1.6, 1.0, (92, 78, 112), 120), (-0.9, 0.8, (150, 132, 150), 180), (0.1, 0.8, (226, 208, 206), 225)): m = (e > lo) & (e < hi) & ~gone; a[m, :3] = c; a[m, 3] = int(al * (1 - 0.45 * u))
+            for lo, hi, c, al in ((-1.6, 1.0, (92, 78, 112), 120), (-0.9, 0.8, (150, 132, 150), 180), (0.1, 0.8, (180, 162, 172), 200)): m = (e > lo) & (e < hi) & ~gone; a[m, :3] = c; a[m, 3] = int(al * (1 - 0.45 * u))
         p.lay.alpha_composite(Image.fromarray(a))
     def done(p):
         s = p.shad.astype(np.float32)[..., None] / 255; b = p.bg * np.clip(p.lit, 0, 3.2) * (1 - 0.5 * s); b = np.where(b > 130, 130 + 110 * (1 - np.exp(-(b - 130) / 140)), b)
@@ -176,8 +179,8 @@ def roar_act():
     for x, y in ((170, 124), (262, 92), (540, 92), (626, 130), (190, 330), (610, 334)): d.basket(x, y, None, True)
     d.light(405, 130, 60, 0.35, [(60, 8, 34), (120, 20, 60), (200, 40, 100), (255, 110, 160), (255, 214, 230)]); d.put('roar@1', 395, 224, body=0.52); d.hero(2343, 560, 262)
     rows.append(('', 'THE CAGE BREAKS', 'Your blows have cracked it. Then the first open roar he has had in years.', None, 'large: a broken cage and his bare face on every picture from here on; the fires that lie flat and go out', [(a, 'It glows at the cracks. He tears at it himself.'), (b, 'It bursts, and there is a face.'), (c, 'Every fire in the hall lies flat.'), (d, 'And goes out.')]))
-    a = Panel(seed=14, dark=True, amb=0.62); pts = [(780 - 8 * i ** 1.35, 200 + 7.5 * i) for i in range(4)]
-    tr = [(470 + 26 * i, 316 - 0.42 * i * i) for i in range(10)][::1]
+    a = Panel(seed=14, dark=True, amb=0.62)
+    B = lambda u, a, b, c, d: a * (1 - u) ** 3 + 3 * b * u * (1 - u) ** 2 + 3 * c * u * u * (1 - u) + d * u ** 3; tr = [(B(i / 12, 470, 580, 760, 700), B(i / 12, 312, 356, 344, 270)) for i in range(13)]
     SPOT[0] = 1; s = a.spot('sniff', 270, 300, 'handL'); a.light(s[0] - 16, s[1], 210, 1.0); a.steps(tr, 1.0); a.put('sniff', 270, 300, body=0.62); a.hero(1386, 712, 262, True)
     b = Panel(seed=15, dark=True, amb=0.62); tr = [(420 + 30 * i, 322 - 1.0 * i) for i in range(12)]; s = b.spot('pass', 300, 304, 'handL'); b.light(s[0] - 10, s[1], 210, 1.0); b.steps(tr); b.hero(0, 470, 206); b.put('pass', 300, 304, body=0.62)
     c = Panel(seed=16, dark=True, amb=0.62); s = c.spot('pounce', 330, 300, 'handL'); c.light(s[0], s[1], 220, 1.0); c.steps([(330 + 32 * i, 312) for i in range(10)]); c.put('pounce', 330, 310, body=0.62, dy=-10); c.dust(560, 322, 90, 18, 0.9, 3); c.sparks(590, 300, 16, 40); c.hero(1056, 214, 262)
@@ -195,11 +198,11 @@ def loose_act():
     b = Panel('1', seed=21, **kw); b.hole(90, 300, 40); b.put('stump@1', 520, 262); b.put('towed@1', 260, 262, dy=-10); b.rubble(520, 220, 40, 120, 60, 11, 70); b.dust(520, 262, 130, 30, 0.9, 6); b.sparks(500, 214, 40, 90); b.hero(1056, 640, 196)
     c = Panel(seed=22, **kw); c.rubble(500, 262, 24, 180, 46, 11); c.put('sat', 330, 312); c.hero(1111, 470, 324)
     rows.append((None, None, None, None, None, [(a, 'He is light and the stone is not: it takes him along.'), (b, 'A column goes, and half his stone with it.'), (c, 'Only the ring left. He sits and looks at it.')]))
-    SPOT[0] = 0; a = Panel(seed=23, amb=0.8); a.light(790, 250, 420, 0.8, GATE, flat=0.7); a.put('free', 350, 350, sh=LL); a.hero(0, 150, 300, sh=LL)
-    b = Panel(seed=24, amb=0.72); b.light(790, 250, 420, 0.85, GATE, flat=0.7); k = act('held')[0]
+    SPOT[0] = 0; a = Panel(seed=23, amb=0.8); a.light(790, 250, 420, 0.8, GATE, flat=0.7, add=30); a.put('free', 350, 350, sh=LL); a.hero(0, 150, 300, sh=LL)
+    b = Panel(seed=24, amb=0.72); b.light(790, 250, 420, 0.85, GATE, flat=0.7, add=30); k = act('held')[0]
     for x, y in ((180, 306), (150, 262), (200, 338), (240, 250), (140, 320)): b.crack(x, y, 3.0, 40, 5); b.rubble(x, y, 5, 18, 8, 7)
     b.put('held', 400, 308, sh=LL); b.hero(0, 90, 236, sh=LL)
-    c = Panel(seed=25, amb=0.46); c.light(790, 250, 420, 0.8, GATE, flat=0.7); c.put('down', 300, 268, sh=LL); c.hero(0, 110, 262, sh=LL)
+    c = Panel(seed=25, amb=0.46); c.light(790, 250, 420, 0.8, GATE, flat=0.7, add=30); c.put('down', 300, 268, sh=LL); c.hero(0, 110, 262, sh=LL)
     rows.append(('', 'THE END', 'Nothing holds him any more. He does not look at you. He goes to the gate.', None, 'middling: his chains drag him down as today; the walk to the gate and the light in it are new', [(a, 'Upright, for the first time.'), (b, 'Out of the floor they come, every chain there ever was.'), (c, 'A few steps short of it. The light in his eyes goes out.')]))
     return rows
 BARS = {1: ('ON THE CHAIN', 'His neck is fast to a post in the middle of the pit. The hall is lit, and you see how far he can go.'), 2: ('THE CAGE OPEN, THE FIRES OUT', 'One wrist is torn loose, and he has gained some chain: his circle has grown.'), 3: ('LOOSE', 'Some fires creep back. There is no circle any more, and no post.')}
