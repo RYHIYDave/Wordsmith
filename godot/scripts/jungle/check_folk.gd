@@ -75,7 +75,7 @@ func _stills(store: Array, what: String) -> void:
 	C.put_on(1)
 	W.gait = 0.0
 	W.u = 0.0
-	h.world = W.now_at(1, -1.4, 1.9)
+	h.world = W.now_at(1, -1.4, 1.9) if what != "folkposes" else W.now_at(1, -4.4, 3.5)
 	for i in 190:
 		await M.get_tree().process_frame
 	if what == "folkposes":
@@ -213,5 +213,26 @@ func W_lip(f: float) -> float:
 	return 0.2 + 0.55 * sin(f * 0.42 + 1.0) + 0.45 + 1.9 * pow(maxf(0.0, 1.0 - u * u), 0.7)
 
 
-func _over(_store: Array) -> void:
-	pass
+## He has gone over the root of the young one's back, onto the greatest; the calf's line lies along the root, and the two touch.
+func _over(store: Array) -> void:
+	var L: Dictionary = W.P["backs"][7]["far"][0]
+	var g: Dictionary = W.P["backs"][9]["near"][1 if W.P["ways"][9][3] == 1 else 0]
+	var m = take(store, "calf", 7, float(L["f"]), 1.4, scr(1, -1))
+	m.state = "chase"
+	m.h2.cd = 99.0
+	h.world = W.now_at(7, float(L["f"]), -6.0)
+	# (the two touch for a while yet)
+	while not (W.touching(9) and W.way_at(9, W.u)["k"] < 0.1):
+		W.u += 0.05
+		W._move()
+	h.world = W.now_at(7, float(L["f"]), float(L["end"]) + 2.0)
+	print("OVER ", W.CLOCKS[9], " ", W.way_at(9, W.u))
+	var to: Vector2 = W.now_at(9, float(g["f"]), 3.0)
+	await _play(1.5, false, func(t):
+		var d: Vector2 = to - h.world
+		h.auto_dir = Iso.to_screen(d.x, d.y).normalized() if d.length() > 0.4 else Vector2.ZERO
+		if t > 0.05 and m.h2.act == "" and m.h2.cd > 50.0:
+			m.h2.cd = 0.0)
+	await _play(5.0, false, func(_t):
+		var d: Vector2 = to - h.world
+		h.auto_dir = Iso.to_screen(d.x, d.y).normalized() if d.length() > 0.4 else Vector2.ZERO)
