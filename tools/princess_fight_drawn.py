@@ -1,5 +1,5 @@
 # THE PRINCESS: HER FIGHT, DRAWN, as two pages, and shapes.png. Nothing of it is built. (Laid out as tools/wsboss_fight_drawn.py of art/wsboss-anew lays out his.)
-#   godot ... --only=princessanew --princessanew=1 --what=hall --zoom=1 (and 1.5) --shots=<dir>/hall --phone=1266x585;  npx tsx tools/princess_fight_drawn.ts <dir>/act;  python3 tools/princess_fight_drawn.py <dir> <out dir>
+#   godot ... --only=princessanew --princessanew=1 --what=hall --zoom=1 --shots=<dir>/hall --phone=1266x585;  npx tsx tools/princess_fight_drawn.ts <dir>/act;  python3 tools/princess_fight_drawn.py <dir> <out dir>
 import json, math, random, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -8,7 +8,9 @@ HERO = 'godot/assets/heroes/'
 HJ = json.load(open(HERO + 'warrior.json')); HS = [Image.open(HERO + n).convert('RGBA') for n in HJ['sheets']]
 FN = lambda n, b=True: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans' + ('-Bold' if b else '') + '.ttf', n)
 W, H = 790, 330
-HALL = {z: np.asarray(Image.open(f'{S}/hall/hall{z}.png').convert('RGB')).astype(np.float32) for z in ('1', '1.5')}
+_h = Image.open(f'{S}/hall/hall1.png').convert('RGB')
+HALL = {'1': np.asarray(_h).astype(np.float32), '1.5': np.asarray(_h.resize((round(_h.width * 1.5), round(_h.height * 1.5)), 0)).astype(np.float32)}
+LAMP, LAKE, WALL = (-554, -200), (285, -120), (-440, -170)   # where on her lawn a row is drawn
 MID = {z: (g.shape[1] // 2, g.shape[0] // 2) for z, g in HALL.items()}
 MOON = [(18, 26, 62), (50, 66, 120), (110, 134, 190), (186, 206, 236), (244, 250, 255)]
 CYAN = [(10, 40, 60), (10, 40, 60), (20, 90, 110), (90, 220, 240), (200, 255, 255)]
@@ -78,51 +80,51 @@ def around(p, l):
     """Her swans, asleep or awake about the lawn: far enough from what happens."""
     for n, x, y in l: p.put(n, x, y)
 def look():
-    a = Panel(at=(-90, 0), seed=1); around(a, [('asleep_side', 240, 130)]); a.put('old', 360, 272, k=1.5); a.hero(1914, 490, 282)
-    b = Panel(at=(-90, 0), seed=2); around(b, [('asleep_side', 240, 130)]); b.put('anew', 370, 272); b.hero(1914, 520, 282)
-    c = Panel(at=(-90, 0), seed=3); around(c, [('awake_front', 170, 130)]); c.light(440, 250, 230, 0.55); c.put('newR', 480, 268); c.hero(1914, 620, 282)
-    d = Panel(at=(-90, 0), seed=3); around(d, [('awake_front', 170, 130)]); d.light(440, 250, 230, 0.55); d.put('newB', 470, 235); d.hero(400, 600, 272, True)
+    a = Panel(at=LAMP, seed=1); around(a, [('asleep_side', 560, 130)]); a.put('old', 360, 272, k=1.5); a.hero(1914, 490, 282)
+    b = Panel(at=LAMP, seed=2); around(b, [('asleep_side', 560, 130)]); b.put('anew', 370, 272); b.hero(1914, 520, 282)
+    c = Panel(at=LAMP, seed=3); around(c, [('asleep_front', 610, 120)]); c.light(440, 250, 230, 0.55); c.put('newR', 480, 268); c.hero(1914, 620, 282)
+    d = Panel(at=LAMP, seed=3); around(d, [('asleep_front', 610, 120)]); d.light(440, 250, 230, 0.55); d.put('newB', 470, 235); d.hero(400, 600, 272, True)
     return [('', 'HER LOOK', 'All the nettle cloth she ever knitted now hangs from her shoulders: a train, longer than she is tall. The crown is a wide ring of bare stems. She stands a little taller.', None, 'middling: new cloth and a new crown on the body she has', [(a, 'Today, in the game.'), (b, 'As she was painted anew.'), (c, 'New: the same woman, the same white gown, and the train.'), (d, 'New, from behind. The end is not finished.')])]
 def lash():
-    a = Panel(at=(-60, 10), seed=4); around(a, [('awake_front', 90, 150)]); a.light(300, 210, 200, 0.5); a.put('lash1', 330, 215); a.hero(1914, 640, 250)
-    b = Panel(at=(-60, 10), seed=5); around(b, [('asleep_side', 110, 120)]); b.light(260, 270, 220, 0.5); b.put('net2', 560, 176); b.put('net1', 660, 168); b.put('lash2', 215, 264); b.turf(610, 160, 26, 60); b.leaves(560, 150, 26, 120, 40); b.hero(1080, 690, 214, turn=-12, up=10)
-    c = Panel(at=(-60, 10), seed=6); around(c, [('asleep_side', 110, 120)]); c.light(260, 270, 220, 0.5); c.put('net1', 650, 160); c.put('lash3', 215, 264); c.leaves(540, 150, 12, 120, 30); c.hero(1340, 392, 270, True); c.hit(290, 208)
+    a = Panel(at=WALL, seed=4); around(a, [('awake_front', 90, 150)]); a.light(300, 210, 200, 0.5); a.put('lash1', 330, 215); a.hero(1914, 640, 250)
+    b = Panel(at=WALL, seed=5); around(b, [('asleep_side', 110, 120)]); b.light(260, 270, 220, 0.5); b.put('net2', 560, 176); b.put('net1', 660, 168); b.put('lash2', 215, 264); b.turf(610, 160, 26, 60); b.leaves(560, 150, 26, 120, 40); b.hero(1080, 690, 214, turn=-12, up=10)
+    c = Panel(at=WALL, seed=6); around(c, [('asleep_side', 110, 120)]); c.light(260, 270, 220, 0.5); c.put('net1', 650, 160); c.put('lash3', 215, 264); c.leaves(540, 150, 12, 120, 30); c.hero(1340, 392, 270, True); c.hit(290, 208)
     return [('1', 'THE LASH', 'A whip of living nettle, her whole body behind it. Her everyday blow.', 'Only the far end bites. Get in close, by her skirts.', 'small: the lash is in the game; the nettles it leaves are new', [(a, 'She winds herself up like a spring.'), (b, 'Where the end strikes the grass, nettles shoot up. They stay.'), (c, 'Close to her it goes over his head.')])]
 def shirts():
-    a = Panel(at=(-20, 0), seed=7); around(a, [('awake_front', 110, 130), ('asleep_side', 660, 110)]); a.light(400, 270, 210, 0.5); a.put('net3', 520, 262); a.put('pluck', 440, 285); a.leaves(500, 250, 14, 60, 40); a.turf(500, 280, 14, 40); a.hero(1914, 690, 280)
-    b = Panel(at=(-20, 0), seed=8); around(b, [('awake_sideL', 690, 170), ('awake_front', 130, 120)]); b.light(400, 270, 220, 0.6); b.put('knit', 400, 288); b.hero(1914, 600, 290)
-    c = Panel(at=(-20, 0), seed=9); around(c, [('asleep_side', 120, 120)]); c.light(270, 270, 210, 0.5); c.put('fling', 330, 280); c.put('busk_sideL', 650, 262); c.blob(610, 262, 40); c.put('shirtA', 590, 130, sh=None); c.hero(1914, 470, 318)
-    d = Panel(at=(-20, 0), seed=10); around(d, [('awake_front', 100, 130)]); d.light(395, 270, 220, 0.7); d.feathers(395, 200, 46, 230, 90); d.put('half_toward', 395, 292); d.feathers(395, 262, 14, 120, 40); d.hero(1914, 640, 290)
-    e = Panel(at=(-20, 0), seed=11); around(e, [('asleep_side', 660, 100)]); e.light(395, 270, 260, 0.45); e.put('young_side', 220, 278); e.put('guard_sideL', 640, 282); e.feathers(210, 170, 8, 80, 70); e.hero(1914, 430, 300)
-    f = Panel(at=(-20, 0), seed=12); around(f, [('awake_front', 100, 120)]); f.light(230, 260, 200, 0.45); f.put('gape', 280, 256); f.put('cutn', 500, 292); f.put('cutn', 620, 300); f.put('net2', 700, 262); f.hero(1140, 520, 300); f.swath((560, 296), (740, 250)); f.leaves(650, 240, 40, 90, 50)
+    a = Panel(at=LAKE, seed=7); around(a, [('awake_front', 110, 130), ('asleep_side', 660, 110)]); a.light(400, 270, 210, 0.5); a.put('net3', 520, 262); a.put('pluck', 440, 285); a.leaves(500, 250, 14, 60, 40); a.turf(500, 280, 14, 40); a.hero(1914, 690, 280)
+    b = Panel(at=LAKE, seed=8); around(b, [('awake_sideL', 690, 170), ('awake_front', 130, 120)]); b.light(400, 270, 220, 0.6); b.put('knit', 400, 288); b.hero(1914, 600, 290)
+    c = Panel(at=LAKE, seed=9); around(c, [('asleep_side', 120, 120)]); c.light(270, 270, 210, 0.5); c.put('fling', 330, 280); c.put('busk_sideL', 650, 262); c.blob(610, 262, 40); c.put('shirtA', 590, 130, sh=None); c.hero(1914, 470, 318)
+    d = Panel(at=LAKE, seed=10); around(d, [('awake_front', 100, 130)]); d.light(395, 270, 220, 0.7); d.feathers(395, 200, 46, 230, 90); d.put('half_toward', 395, 292); d.feathers(395, 262, 14, 120, 40); d.hero(1914, 640, 290)
+    e = Panel(at=LAKE, seed=11); around(e, [('asleep_side', 660, 100)]); e.light(395, 270, 260, 0.45); e.put('young_side', 220, 278); e.put('guard_sideL', 640, 282); e.feathers(210, 170, 8, 80, 70); e.hero(1914, 430, 300)
+    f = Panel(at=LAKE, seed=12); around(f, [('awake_front', 100, 120)]); f.light(230, 260, 200, 0.45); f.put('gape', 280, 256); f.put('cutn', 500, 292); f.put('cutn', 620, 300); f.put('net2', 700, 262); f.hero(1140, 520, 300); f.swath((560, 296), (740, 250)); f.leaves(650, 240, 40, 90, 50)
     return [('2', 'THE SHIRTS', 'She tears up an armful of nettles, knits a shirt out of it and throws it over a swan. The swan is her brother.', 'No nettles, no shirt. Mow them down before she gets there, or fight her on the stone path, where nothing grows.', 'large: the knitting, the shirt in flight, two brothers with a sword', [(a, 'Bare hands, straight into the nettles.'), (b, 'She knits as fast as you can look.'), (c, 'Over the nearest swan with it.')]),
             None_row([(d, 'A man gets up in it, wings and all.'), (e, 'They fight until their shirts wear out. The youngest kept a wing.'), (f, 'Mown in time: her hands stay empty.')])]
 def None_row(ps): return ('', None, None, None, None, ps)
 def twelfth():
-    a = Panel(at=(20, 0), seed=13); a.light(250, 250, 200, 0.5); a.put('ringA', 500, 232); a.put('cast', 250, 268); a.leaves(480, 200, 24, 160, 60); a.hero(400, 500, 262, True)
-    b = Panel(at=(20, 0), seed=14); b.light(400, 250, 230, 0.45); b.put('hedgeB', 420, 250, k=1.5); b.blob(420, 262, 46); b.hero(2343, 420, 268); b.put('hedgeF', 420, 268, k=1.35); b.put('shirtB', 450, 88, sh=None)
-    c = Panel(at=(20, 0), seed=15); c.light(400, 230, 260, 0.5); c.light(420, 130, 150, 0.5, CYAN); c.put('hedgeB', 320, 270, k=1.5); c.put('hedgeF', 320, 270, k=1.5); c.blob(470, 282, 50); c.put('you_side', 440, 170, sh=None); c.feathers(330, 200, 18, 90, 50)
-    d = Panel(at=(20, 0), seed=16); d.light(380, 260, 200, 0.5); d.put('hedgeB', 60, 230, k=1.5); d.put('hedgeF', 60, 230, k=1.5); d.put('gapeL', 390, 282); d.hero(1340, 560, 290, True); d.feathers(600, 200, 26, 70, 70); d.hit(446, 226, 20)
+    a = Panel(at=LAMP, seed=13); a.light(250, 250, 200, 0.5); a.put('ringA', 500, 232); a.put('cast', 250, 268); a.leaves(480, 200, 24, 160, 60); a.hero(400, 500, 262, True)
+    b = Panel(at=LAMP, seed=14); b.light(400, 250, 230, 0.45); b.put('hedgeB', 420, 250, k=1.5); b.blob(420, 262, 46); b.hero(2343, 420, 268); b.put('hedgeF', 420, 268, k=1.35); b.put('shirtB', 450, 88, sh=None)
+    c = Panel(at=LAMP, seed=15); c.light(400, 230, 260, 0.5); c.light(420, 130, 150, 0.5, CYAN); c.put('hedgeB', 320, 270, k=1.5); c.put('hedgeF', 320, 270, k=1.5); c.blob(470, 282, 50); c.put('you_side', 440, 170, sh=None); c.feathers(330, 200, 18, 90, 50)
+    d = Panel(at=LAMP, seed=16); d.light(380, 260, 200, 0.5); d.put('hedgeB', 60, 230, k=1.5); d.put('hedgeF', 60, 230, k=1.5); d.put('gapeL', 390, 282); d.hero(1340, 560, 290, True); d.feathers(600, 200, 26, 70, 70); d.hit(446, 226, 20)
     return [('3', 'THE TWELFTH SHIRT IS FOR YOU', 'She has eleven brothers and has knitted twelve shirts. She throws her train round you, it takes root, and then the last shirt comes.', 'Let it catch you! For three seconds you are a swan: you cannot strike, but you can fly. Over the hedge, and down behind her.', 'large: the hero as a swan, one body for all heroes; the hedge is in the game', [(a, 'Her whole train, once round you.'), (b, 'It is a hedge now. And here comes the shirt.'), (c, 'You are a swan. Nothing on the ground can hold you.'), (d, 'Down behind her back, and a man again.')])]
 def hush():
-    a = Panel(at=(-40, 0), seed=17, lamps=0.35, amb=0.8, tint=(0.88, 0.97, 1.25)); around(a, [('awake_front', 120, 150), ('awake_sideL', 640, 140)]); a.light(260, 260, 200, 0.7); a.put('hush', 270, 284); a.hero(1914, 640, 300)
-    b = Panel(at=(-40, 0), seed=18, **SKY); around(b, [('awake_front', 130, 140), ('asleep_side', 640, 130)]); b.light(270, 280, 130, 0.9); b.put('gone', 280, 292, clip=286); b.feathers(270, 262, 60, 130, 50); b.hero(1914, 560, 290)
-    c = Panel(at=(-40, 0), seed=19, **SKY); c.light(430, 200, 120, 0.45)
+    a = Panel(at=LAMP, seed=17, lamps=0.35, amb=0.8, tint=(0.88, 0.97, 1.25)); around(a, [('asleep_front', 420, 110), ('awake_sideL', 640, 140)]); a.light(260, 260, 200, 0.7); a.put('hush', 270, 284); a.hero(1914, 640, 300)
+    b = Panel(at=LAMP, seed=18, **SKY); around(b, [('awake_front', 420, 120), ('asleep_side', 640, 130)]); b.light(270, 280, 130, 0.9); b.put('gone', 280, 292, clip=286); b.feathers(270, 262, 60, 130, 50); b.hero(1914, 560, 290)
+    c = Panel(at=LAMP, seed=19, **SKY); c.light(430, 200, 120, 0.45)
     for n, x, y in [('awake_toward', 432, 108), ('awake_front', 290, 134), ('awake_frontL', 575, 134), ('awake_side', 200, 214), ('awake_sideL', 640, 214), ('awake_back', 250, 304), ('awake_backL', 590, 306)]: c.light(x, y, 46, 0.5); c.put(n, x, y)
     c.feathers(430, 206, 12, 30, 12); c.leaves(430, 208, 12, 26, 9); c.hero(2343, 510, 262)
-    d = Panel(at=(-40, 0), seed=20, **SKY); d.light(400, 230, 230, 0.9); around(d, [('awake_front', 170, 140), ('awake_frontL', 640, 130)]); d.feathers(400, 220, 40, 150, 80); d.put('reel', 390, 270); d.hero(1340, 545, 284, True); d.hit(430, 200, 22)
+    d = Panel(at=LAMP, seed=20, **SKY); d.light(400, 230, 230, 0.9); around(d, [('awake_front', 270, 110), ('awake_frontL', 640, 130)]); d.feathers(400, 220, 40, 150, 80); d.put('reel', 390, 270); d.hero(1340, 545, 284, True); d.hit(430, 200, 22)
     return [('4', 'HUSH', 'A finger on her lips, and every lamp goes out. She is gone, without a sound. A moment later she bursts up right beside you.', 'She makes no noise. Her swans give her away: all their heads turn to where she will be. Get there first.', 'middling: the going and the coming are new; the swans on the lawn, too', [(a, 'Hush. The lamps go down.'), (b, 'She sinks into her own feathers.'), (c, 'Look at the swans.'), (d, 'He was there before her.')])]
 def ride():
-    a = Panel(at=(0, 10), seed=21, **SKY); around(a, [('awake_front', 120, 130)]); a.light(330, 260, 240, 0.9); a.put('form', 330, 280); a.hero(1914, 640, 290)
-    b = Panel(at=(0, 10), seed=22, **SKY); b.light(400, 270, 260, 0.9); around(b, [('fly1_side', 690, 90)]); b.put('leap', 380, 322); b.turf(160, 288, 30, 50); b.leaves(180, 270, 14, 60, 30); b.hero(1056, 610, 312)
-    c = Panel(at=(0, 10), seed=23, **SKY); c.light(430, 270, 250, 0.9); c.put('net3', 390, 240); c.put('net1', 590, 262); c.put('land', 400, 268); c.put('cutn', 470, 296); c.turf(470, 292, 60, 110); c.leaves(480, 262, 60, 130, 50); c.hero(1386, 215, 306, True)
+    a = Panel(at=WALL, seed=21, **SKY); around(a, [('awake_front', 120, 130)]); a.light(330, 260, 240, 0.9); a.put('form', 330, 280); a.hero(1914, 640, 290)
+    b = Panel(at=WALL, seed=22, **SKY); b.light(400, 270, 260, 0.9); around(b, [('awake_front', 690, 120)]); b.put('leap', 380, 322, sh=None); b.blob(400, 300, 105); b.turf(160, 288, 30, 50); b.leaves(180, 270, 14, 60, 30); b.hero(1056, 610, 312)
+    c = Panel(at=WALL, seed=23, **SKY); c.light(430, 270, 250, 0.9); c.put('net3', 390, 240); c.put('net1', 590, 262); c.put('land', 400, 268); c.put('cutn', 470, 296); c.turf(470, 292, 60, 110); c.leaves(480, 262, 60, 130, 50); c.hero(1386, 215, 306, True)
     return [('5', 'THE GHOST HORSE', 'It comes up out of the grass under her, and she rides you down. It stays the horse it is.', 'It comes down where you stood. So stand in her nettles, and it tramples them for you.', 'small: the ride is in the game; that it flattens nettles and brothers is new', [(a, 'Out of the grass, with her on its back.'), (b, 'Leap after leap, right at you.'), (c, 'He stood in the nettles. Now there are none.')])]
 def end():
-    a = Panel(at=(-40, 0), seed=24, **SKY); a.light(330, 270, 230, 0.8); a.put('end1', 270, 284); a.hero(1914, 630, 300)
-    b = Panel(at=(-40, -10), seed=25, lamps=0, amb=0.72, tint=(0.95, 0.95, 1.3)); b.light(400, 280, 190, 0.8); b.put('end3', 400, 296)
+    a = Panel(at=LAKE, seed=24, **SKY); a.light(330, 270, 230, 0.8); a.put('end1', 270, 284); a.hero(1914, 630, 300)
+    b = Panel(at=LAKE, seed=25, lamps=0, amb=0.72, tint=(0.95, 0.95, 1.3)); b.light(400, 280, 190, 0.8); b.put('end3', 400, 296)
     for n, x, y, k in [('fly2_side', 190, 178, .9), ('fly1_side', 590, 190, .9), ('fly1_side', 300, 128, .75), ('fly2_side', 470, 122, .75), ('fly1_side', 610, 100, .62), ('fly2_side', 180, 84, .6), ('fly1_side', 390, 70, .52), ('fly2_side', 510, 52, .48), ('fly2_side', 290, 44, .42), ('fly1_side', 640, 42, .42)]: b.put(n, x, y, sh=None, k=k)
-    c = Panel(at=(-40, 0), seed=26, lamps=0, amb=0.86, tint=(1.05, 0.98, 1.16)); c.light(400, 262, 230, 0.7, DAWN); c.put('lay_toward', 330, 262); c.put('end2', 430, 296); c.feathers(420, 296, 10, 190, 18)
-    d = Panel(at=(-40, 0), seed=27, lamps=0, amb=1.0, tint=(1.18, 1.0, 1.0)); d.light(400, 262, 300, 0.8, DAWN); d.put('lay_toward', 330, 262); d.put('end2', 430, 296); d.feathers(400, 296, 16, 260, 20); d.hero(0, 640, 290, True)
+    c = Panel(at=LAKE, seed=26, lamps=0, amb=0.86, tint=(1.05, 0.98, 1.16)); c.light(400, 262, 230, 0.7, DAWN); c.put('lay_toward', 330, 262); c.put('end2', 430, 296); c.feathers(420, 296, 10, 190, 18)
+    d = Panel(at=LAKE, seed=27, lamps=0, amb=1.0, tint=(1.18, 1.0, 1.0)); d.light(400, 262, 300, 0.8, DAWN); d.put('lay_toward', 330, 262); d.put('end2', 430, 296); d.feathers(400, 296, 16, 260, 20); d.hero(0, 640, 290, True)
     t = 'Stop the dancing.'; w = d.d.textlength(t, font=FN(19)); X, Y = 452 - w / 2 + 40, 118
     for q in [(-2, 0), (2, 0), (0, -2), (0, 2), (1, 1), (-1, -1)]: d.d.text((X + q[0], Y + q[1]), t, font=FN(19), fill=(20, 10, 26, 255))
     d.d.text((X, Y), t, font=FN(19), fill=(255, 138, 58, 255))

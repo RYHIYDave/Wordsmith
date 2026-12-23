@@ -119,6 +119,12 @@ func _look() -> void:
 ## The empty hall, for her drawn fight (tools/princess_fight_drawn.py): nobody in it, no buttons (`--zoom=0.6`: from further off). Prints where a tile lies in the picture.
 func _hall() -> void:
 	await _still()
+	# (she and what goes round her far off, and a moment for it to follow her; then all stands still)
+	boss.world = Vector2(-90, -90)
+	boss.position = Vector2(-9000, -9000)
+	for i in 12:
+		_calm()
+		await M.get_tree().process_frame
 	boss.set_process(false)
 	M._monsters.set_process(false)
 	for m in M._monsters.list:
