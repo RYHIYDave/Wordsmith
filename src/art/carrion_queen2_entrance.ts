@@ -85,6 +85,7 @@ function scream(P: QueenPose): Bit[] {
  *  so up them), so that they read as feathers and never as one dark shape. */
 const LIFT = 1.4;
 function litBits(P: QueenPose, t: number, lit: number): Bit[] {
+  if (lit <= 0) return queen2Bits(P, t);
   const wide = P.gape >= 0.95;
   const own = wide ? queen2Bits(P, t).filter((b) => !(b.part === 'head' && (b.piece === 'jaw' || b.piece === 'maw'))).concat(scream(P)) : queen2Bits(P, t);
   return own.map((b) => {

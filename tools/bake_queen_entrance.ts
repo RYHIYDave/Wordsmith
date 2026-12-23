@@ -7,6 +7,7 @@
 import { existsSync, unlinkSync, writeFileSync } from 'node:fs';
 import { Px } from '../src/engine/px';
 import { toSprite } from '../src/art/kit';
+import { Q2_CANVAS } from '../src/art/carrion_queen2';
 import * as Q from '../src/art/carrion_queen2_entrance';
 import * as N from '../src/art/queen_perch';
 import * as S from '../src/art/queen_scene';
@@ -109,8 +110,11 @@ for (const view of ['front', 'frontL'] as const) {
   // (her other front is the same scene turned the other way from square to the eye)
   const deg = (s: number): number => (view === 'front' ? S.turnAt(s) : -90 - S.turnAt(s));
   const her = (s: number): number => {
-    const p = Q.paintEntrance(view === 'front' ? S.sceneBody(s) : S.sceneBodyL(s), s, deg(s), S.litAt(s));
-    return all.add(picOf(p.px, C.ax, C.ay, dimmed(p.lights, s)));
+    // (the last on her fight's own canvas, at her stand's own moment: her fight's first picture, dot for dot; the mottling of her skin goes by both)
+    const last = s >= S.LONG - 1e-6;
+    const can = last ? Q2_CANVAS : C;
+    const p = Q.paintEntrance(view === 'front' ? S.sceneBody(s) : S.sceneBodyL(s), last ? 0 : s, deg(s), S.litAt(s), can);
+    return all.add(picOf(p.px, can.ax, can.ay, dimmed(p.lights, s)));
   };
   const list = (name: string, from: number, to: number, fps: number): [string, number, number[]] => [name, fps, run(Math.max(1, Math.round((to - from) * fps)), (i) => her(from + i / fps))];
   const settle = list('settle', S.SETTLE, S.LONG, 30);

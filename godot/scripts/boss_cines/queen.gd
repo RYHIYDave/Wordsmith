@@ -587,9 +587,8 @@ void fragment() {
 				a[0].modulate.a = float(a[1]) * maxf(1.0 - _e(0.0, 0.07, u), back)
 		if back > 0.0 and not has_meta("puff") and m.mgr.fx != null:
 			set_meta("puff", true)
-			for i in 5:
-				var a := TAU * i / 5.0
-				m.mgr.fx.smoke(world.x + cos(a) * 1.3, world.y + sin(a) * 1.3, 0.7, 4)
+			var FL = load("res://scripts/fx_looks.gd")
+			m.mgr.fx.spray(world.x, world.y, 22, PackedColorArray([FL.P["st6"], FL.P["st5"], FL.P["st4"]]), 2.2, 30.0, 2.0)
 		if _cracks != null:
 			_cracks.modulate.a = 1.0 - back
 

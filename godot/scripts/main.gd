@@ -5772,10 +5772,6 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_boss_intro.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	# (THE CARRION QUEEN'S ENTRANCE, ITS STILLS: --only=queenposes, check_queen_poses.gd)
-	if _arg("only") == "queenposes":
-		await preload("res://scripts/check_queen_poses.gd").new().run(self, hero, dir)
-		return
 	# (THE BOSS FOUGHT AGAIN: --only=bossretry --bossretry=0|1, check_boss_retry.gd)
 	if _arg("only") == "bossretry":
 		await preload("res://scripts/check_boss_retry.gd").new().run(self, hero, dir)

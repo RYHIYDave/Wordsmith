@@ -283,3 +283,13 @@ The second try at his scene, built on the first try's moves (round two, above). 
 - **The hall can give him the light** (`chained.gd` `_hall`, `_light`): its floor grates sink to a third while he has the scene, its hanging chains fade where they cross him; all of it back as the fight begins.
 - **Stay close on him through his great moment, and come out once**: `hero_out` in an `ENTRANCE` keeps the hero out of the frame till its first `shot` (`boss_cine.gd`). Only as his arms come down does the camera ease back to both of them, there before his line.
 - **`no_ring`** in an `ENTRANCE`: the dotted ring of his words is not drawn under him (`shadows.gd`).
+
+## The Carrion Queen's (`feat/entrance-queen`): a boss with no gate, a scene that stages itself
+
+- **She is not there while she waits**: her file's `wait` puts a figure on her whose `idle` is a picture of nothing, and hides her sprite (so no shadow, no badges).
+- **The stage's keys for it** (`boss_cine.gd`, each off unless said): `switch`, `meet` (the fight begins this near, no sooner), `walk` (the hero walks to a mark
+  while the scene opens, so that he stands where she screams), `cam` (the file's own camera), `open` and `flips` (for the check).
+- **A shadow that bends** is laid over each thing's own picture, not over the screen: the ground's blocks and every sprite that stands, one shader. Where the
+  ground folds (its edge, the foot of a shelf) the fold is a smoothed line, column by column: by tiles it comes out in saw teeth.
+- **What breaks starts from her pictures, not from the clock**: a held frame holds her and not the clock, and stone flew before her claws were down.
+- **A wing is a chain**: one curve, and each bone reads it a little later than the one before (`queen_scene.ts` LAG); her last picture is her fight's own first, dot for dot.
