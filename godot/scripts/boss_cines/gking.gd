@@ -25,7 +25,8 @@ const DIR := "res://assets/monsters"
 ## him; the songbird's broken body and the little table, from the throne)
 const FOOT := Vector2(0.0, 2.2)
 const TABLE := Vector2(2.7, 2.9)
-const MARK := Vector2(-1.7, 6.5)
+## (well to the side: whoever the hero is, out of the picture whole while it is close on the bed)
+const MARK := Vector2(-2.4, 6.9)
 
 const ENTRANCE := {
 	"switch": "GKING_INTRO",
@@ -311,7 +312,7 @@ void fragment() {
 			_show("heap", int(J["pics"]["heap"][0]))
 		if t >= T.SINK:
 			_sink(t)
-		if t >= T.FIGHT - 0.24 and not _veiled:
+		if t >= T.FIGHT - 0.2 and not _veiled:
 			_veil()
 		_blow(dt)
 
@@ -359,7 +360,7 @@ void fragment() {
 		var head: Vector2 = m.position + Vector2(-4, -84)
 		for q in [[Vector2(26, -20), 0, 0.0], [Vector2(12, 6), 1, -0.03], [Vector2(38, 8), 2, 0.02], [Vector2(20, -6), 1, 0.0]]:
 			var s := _put(head + q[0], 190.0)
-			_puffs.append({"s": s, "k": q[1], "t": q[2], "long": 1.05, "v": Vector2(-88.0, -5.0)})
+			_puffs.append({"s": s, "k": q[1], "t": q[2], "long": 0.78, "v": Vector2(-100.0, -5.0)})
 
 	func _drop_all_but_dust() -> void:
 		for s in S.values():
