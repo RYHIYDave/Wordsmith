@@ -57,7 +57,7 @@ const idle = (who: Folk, w: Way): C => clip(w.idle, 10, 2, (f) => {
 /** NOT YET WOKEN: on their feet, everything hanging: the head on the breast, the arms before them, the eyes shut. */
 const dozing = (who: Folk): Partial<CityPose> => {
   const R = REST[who], held = R.tool !== null;
-  return { hip: [0, 0, -1.4], hips: [4, 0, 0], chest: [25, 3, 0], head: [30, 6, 6], eyes: 0, handR: held ? [10, -13, 27] : [11, -8, 23], handL: [12, 8, 24], openR: held ? 0 : 0.3, openL: 0.3, hush: 0, ...(held && who !== 'scribe' ? { tool: norm([0.75, -0.35, -0.35]) } : {}) };
+  return { hip: [0, 0, -1.4], hips: [4, 0, 0], chest: [25, 3, 0], head: [30, 6, 6], eyes: 0, handR: held ? [10, -13, 27] : [11, -8, 23], handL: [12, 8, 24], openR: held ? 0 : 0.3, openL: 0.3, hush: 0, ...(held && who !== 'scribe' ? { tool: norm([0.12, -0.42, -0.9]) } : {}) };
 };
 const doze = (who: Folk): C => clip(30, 10, 5, (f) => { const p = { ...REST[who], ...dozing(who) }, a = (f / 30) * TAU; return { ...p, hip: [0.6 * Math.sin(a), 1.2 * Math.cos(a), p.hip[2] - 0.4 * Math.sin(a)], chest: [p.chest[0] + 2 * Math.sin(a), p.chest[1] + 2.5 * Math.cos(a), 0], head: [p.head[0] + 3 * Math.sin(a + 0.7), p.head[1] + 4 * Math.cos(a), p.head[2]] }; }, { loop: true });
 /** WOKEN: the head snaps up, the shoulders after it, as if somebody had pulled a string. */
@@ -268,7 +268,7 @@ const rising = (who: Folk): C => {
     [3, { eyes: 2, chest: [-8, 0, 0], head: [-14, 0, 0] }],
     [8, { hips: [-52, 0, -90], chest: [-22, 0, 0], head: [-44, 0, 0], handR: [BED.x - 9, 4, T0 + 3], handL: [BED.x + 9, 4, T0 + 3], hip: [BED.x, -5, T0 + 5 - 28] }, easeIn],
     [13, { hips: [-4, 0, -90], chest: [-14, 0, 0], head: [-46, 0, 0], handR: [BED.x - 8, -4, T0 + 3], handL: [BED.x + 8, -4, T0 + 3] }, easeOut],
-    [18, { hips: [2, 0, -90], chest: [6, 0, 0], head: [0, 0, 0], hush: 0.6 }],
+    [18, { hips: [2, 0, -90], chest: [6, 0, 0], head: [0, 0, 0] }],
     [23, { head: [-4, 10, 62], hips: [2, 0, -88] }, easeOut],
     [31, { hips: [2, 0, -46], hip: [BED.x + 5, -3, T0 + 5 - 28], chest: [8, 0, 10], head: [-6, 8, 34], footR: [edge - 1, -18, T0 + 3.5], footL: [edge + 5, -12, T0 + 2.6], kneeR: [0.5, 0, 1], kneeL: [0.5, 0, 1], handR: [BED.x + 1, -13, T0 + 3], handL: [BED.x + 10, 8, T0 + 3], outR: -50, outL: -40 }],
     [40, { hips: [6, 0, 0], hip: [edge - 3, 0, T0 + 5 - 28], chest: [14, 0, 0], head: [-10, 6, 0], footR: [R.footR[0] + 1, -4.6, 2.2], footL: [R.footL[0], 4.6, 2.2], kneeR: [1, -0.2, 0.4], kneeL: [1, 0.2, 0.4], handR: [edge - 5, -12, T0 + 3], handL: [edge - 5, 12, T0 + 3], outR: -14, outL: 14, bed: 0.5 }],

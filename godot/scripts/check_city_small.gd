@@ -3,6 +3,7 @@
 ##   crowd  twenty of each on its own floor, a still
 ##   rules  the switch: a fight of each, line for line the same with it off and on; its lists as long as the old; asleep, woken, struck, thrown,
 ##          dying: what is shown; how much of them is held
+##   bed    a patient of floor 14's own in its ward bed, and rising out of it: stills, the switch off and on
 ##   burn   one of each burning, poisoned, chilled: a still
 ##   film   (with --write-movie) each asleep, waking, coming, striking, thrown and dying, in packs, on its own floor
 extends RefCounted
@@ -80,7 +81,10 @@ func _to(kind: String) -> Vector2:
 		await M.go_to(_on, "down")
 	await M._wait(0.6)
 	M.sight.see_all()
+	# (the inklings' away from the Reading Room's lamp, in whose light nothing is seen)
 	var c := _open()
+	if kind == "inkling":
+		c = M._free_near(c + Vector2(-4.0, 4.0))
 	_empty()
 	h.world = c
 	h.face = Vector2(1, 0)
@@ -105,6 +109,8 @@ func run(main, hero, dir: String) -> void:
 					await _still(k, dir, 5, "stand")
 				"crowd":
 					await _still(k, dir, 20, "crowd")
+				"bed":
+					await _bed(dir)
 				"burn":
 					await _burn(k, dir)
 				_:
@@ -158,6 +164,42 @@ func _still(kind: String, dir: String, many: int, name: String) -> void:
 		print("STILL %s %s: %d" % [name, kind, all.size()])
 
 
+func _bed(dir: String) -> void:
+	for on in [false, true]:
+		CitySmall.CITY_SMALL_ANEW = on
+		await M.go_to("town", "down")
+		await M._wait(0.2)
+		await M.go_to(AT["patient"], "down")
+		await M._wait(0.5)
+		M.sight.see_all()
+		var m = null
+		for o in M._monsters.list:
+			if is_instance_valid(o) and o.kind == "patient" and o.h2 != null and int(o.h2.a1.get("bed", 0)) == 1:
+				m = o
+				break
+		if m == null:
+			_line(false, "a patient in its bed")
+			return
+		h.world = M._free_near(m.world + Vector2(m.h2.a1["bfx"], m.h2.a1["bfy"]) * 2.6)
+		for o in M._monsters.list:
+			if is_instance_valid(o) and o != m:
+				o.set_meta("far", true)
+				o.world += Vector2(400, 400)
+		for i in 40:
+			m.h2.a1["go"] = 0
+			m.h2.a1.erase("wait")
+			m.state = "sleep"
+			await M.get_tree().process_frame
+		await _shot("%s/bed_%s_0.png" % [dir, "new" if on else "today"])
+		m.h2.call_up(0.0)
+		m.state = "chase"
+		for i in 72:
+			await M.get_tree().process_frame
+			if i in [4, 9, 14, 22, 32, 41, 50, 60, 70]:
+				await _shot("%s/bed_%s_%d.png" % [dir, "new" if on else "today", i])
+		print("BED %s: %s, at %s, he at %s" % ["new" if on else "today", m._list, m.world, h.world])
+
+
 func _burn(kind: String, dir: String) -> void:
 	CitySmall.CITY_SMALL_ANEW = true
 	var c := await _to(kind)
@@ -194,7 +236,9 @@ func _fought(kind: String) -> Array:
 	for i in 20:
 		await M.get_tree().process_frame
 	seed(77)
-	var m = _call(kind, c + Vector2({"scribe": 5.0, "fieldhand": 4.6, "patient": 1.9}.get(kind, 3.0), 0.0), 0, Vector2(-1, 0))
+	# (the patient's from the side where no bench of the theatre stands between them)
+	var way := Vector2(0, 1) if kind == "patient" else Vector2(1, 0)
+	var m = _call(kind, c + way * float({"scribe": 5.0, "fieldhand": 4.6, "patient": 2.2}.get(kind, 3.0)), 0, -way)
 	m.max_life = 100000.0
 	m.life = 100000.0
 	m._cd = 0.5
@@ -306,8 +350,20 @@ func _keep() -> void:
 	M.get_viewport().get_texture().get_image().save_jpg("%s/f%05d.jpg" % [_dir, Engine.get_frames_drawn()], 0.94)
 
 
-## [how many, asleep so long, they come till, he fights till]
-const ACTS := {"hushed": [9, 1.6, 6.0, 13.0], "scribe": [5, 1.4, 6.5, 11.5], "rat": [14, 2.6, 5.5, 11.5], "fieldhand": [6, 1.4, 7.0, 12.0], "patient": [7, 1.4, 6.5, 12.0], "inkling": [8, 1.6, 7.0, 13.0]}
+## [how many, asleep so long, they come till, he fights till, how far off the first of them is, and the rest]
+const ACTS := {"hushed": [8, 1.5, 6.6, 12.0, 2.3, 4.6], "scribe": [5, 1.3, 5.2, 9.0, 4.2, 5.2], "rat": [13, 1.6, 4.8, 9.5, 3.0, 5.4], "fieldhand": [5, 1.3, 6.4, 11.0, 4.4, 5.4], "patient": [6, 1.3, 5.6, 10.5, 2.2, 4.4], "inkling": [7, 1.5, 6.0, 11.0, 2.4, 5.0]}
+
+
+## (asleep where it was laid, whatever its rules made of it this frame, and drawn so)
+func _sleeps(m, at: Vector2, t: float) -> void:
+	m.world = at
+	m.state = "sleep"
+	m._set_list("idle")
+	m._anim_t = t
+	m.city["slept"] = true
+	m.city["woke"] = -1.0
+	m._place()
+	m._show()
 
 
 func _film(who: PackedStringArray) -> void:
@@ -321,10 +377,12 @@ func _film(who: PackedStringArray) -> void:
 		h.life = h.max_life
 		var all := []
 		for i in int(A[0]):
-			var at := c + Vector2.from_angle(i * 2.39996 + 0.4) * (3.6 + 0.5 * (i % 3) if k != "scribe" else 4.6)
+			# (in an arc before him: the first of them alone and near, the rest behind it)
+			var at := c + Vector2.from_angle(0.8 + PI + (0.0 if i == 0 else (float(i) / float(A[0]) - 0.5) * 3.6)) * (float(A[4]) if i == 0 else float(A[5]) + 0.7 * (i % 3))
 			if not M.map.fits(at.x, at.y, 0.35):
 				at = M._free_near(at)
-			var m = _call(k, at, i, Vector2.from_angle(i * 1.7))
+			var m = _call(k, at, i, c - at if i % 3 else Vector2.from_angle(i * 1.7))
+			m.set_meta("at", at)
 			m.max_life = 60.0 if i % 3 else 90.0
 			m.life = m.max_life
 			m.dmg_min = 1.0
@@ -334,7 +392,7 @@ func _film(who: PackedStringArray) -> void:
 		# (their pictures come in, and what the floor says as it is entered goes by)
 		for i in 75:
 			for m in all:
-				m.state = "sleep"
+				_sleeps(m, m.get_meta("at"), i / 30.0)
 			await M.get_tree().process_frame
 		var from := Engine.get_frames_drawn()
 		RenderingServer.frame_post_draw.connect(_keep)
@@ -347,8 +405,8 @@ func _film(who: PackedStringArray) -> void:
 				var m = all[i]
 				if not is_instance_valid(m) or m.dead:
 					continue
-				if t < float(A[1]) + 0.13 * i:
-					m.state = "sleep"
+				if t < float(A[1]) + (0.0 if i == 0 else 1.1 + 0.16 * i):
+					_sleeps(m, m.get_meta("at"), 2.5 + t + 0.37 * i)
 				elif m.state == "sleep":
 					m.state = "chase"
 			if t > float(A[2]):
@@ -370,7 +428,7 @@ func _film(who: PackedStringArray) -> void:
 			if is_instance_valid(m) and not m.dead:
 				m.life = 1.0
 				m.hurt(12.0)
-				await M._wait(0.12)
-		await M._wait(1.5)
+				await M._wait(0.1)
+		await M._wait(1.4)
 		RenderingServer.frame_post_draw.disconnect(_keep)
 		print("CUT %s %d %d" % [k, from, Engine.get_frames_drawn()])
