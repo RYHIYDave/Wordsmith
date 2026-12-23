@@ -140,5 +140,13 @@ differ, the brief wins.
 - A picture of somebody destroyed before the player has seen who it is: the face stays whole till last.
 - Both of a pair, or a boss and his name, at the middle of the picture where no other scene has it: the name stands low, as everywhere.
 - A boss changing sides in one frame as his fight takes over: the scene ends on the side the fight begins with.
+- Cracks in a floor as a black scribble, a furrow like a tyre's track, a sound frozen like a sound recorder's picture: a crack has depth,
+  edges and pieces that tilt; a furrow swells and falls in; a voice is grown of ice.
+- The boss's own storm of cloth, dust or wings in front of the hero for more than a blink: low before him, high behind him.
+- A field of great things (wrecks, bones, ruins) set out in rows like a shop window: clusters, big ones near, gaps, some half buried.
+- A great claw or fist on a thin stalk: the arm that carries it is as heavy as what it carries.
+- Evening light turned lemon green: gold to red, blue in the shade. A horse on four posts: shoulder, knee, hock, fetlock, hoof.
+- Something thrown (a pillow, a stone, a plate) as a clean light ellipse: corners, a torn seam, it turns over as it flies.
+- A frame that jumps because the old picture of a figure is swapped for the new one and back: one figure through the whole scene.
 - HOW IT IS SEEN IN TIME: enlarge the great moment two to four times before you push. Most of the faults above looked fine small.
 - A push of films only, after a report, carries the result in its own first line too.

@@ -1,0 +1,22 @@
+You are a helper on Wordsmith, a phone action RPG in Godot 4.7.2 (`godot/`). READ docs/audit/2026-12-23/HELPERS.md FIRST, whole (section 8 is what was sent back lately), then docs/art/RULEBOOK.md (places, light, words in the world).
+
+YOUR JOB: THE FIRST PICTURES OF A NEW LAND, THE JUNGLE: its first floor, THE LOGGING CAMP. Pictures only, nothing in the game: the owner is to look at them and say what he wants before anybody builds. They must look like the game on his phone, not like a painting of it.
+
+THE PLACE. An old jungle, and a camp that eats its way into it. Not modern: axes, long two-man saws, ropes, sledges, oxen's yokes, a sawmill driven by a waterwheel. On one side the wall of the forest: trunks as thick as houses, roots, lianas, wet green dark with shafts of light; on the other what is left where they have been: stumps, mud, sawdust, smoke, stacked logs as high as a church. The line between the two runs through the whole floor, and there is WAR on it: the forest fights back. Loggers and forest fight each other, and the hero goes through the middle; both sides are his enemies.
+WHAT MOVES THERE (show it): log slides, trunks thundering down a chute into the river; the great wheel and the saw that goes up and down, never stopping; a tree as thick as a house that starts to fall across the picture; vines that pull a cart back into the green; stumps that have begun to grow again.
+
+WHO LIVES THERE. The loggers: men with axes (faces in cloths against the dust, leather aprons, sawdust on everything), their guard dogs, big lumberjacks with log hooks on long poles. The forest: hornets out of the felled trees, vine spirits (a body wound out of creepers, no face of a man, something that looks out of the leaves), an angry treant. Take care that the treant is not the walking oak everybody knows from films: ours is a tree THEY FELLED: it drags the stump along, walks on what is left of its branches, crown down, the cut face, wide as a table and pale, is what it turns to you.
+THE FOREMAN, the floor's boss: a huge man with a huge two-man crosscut saw, four metres of steel with teeth like a hand, a grip at each end, which he swings like a sword, alone; it bends and sings as it goes. No clown and no film villain: a man who has cut down a forest and is not finished. What is unlike anyone else about him is your part: propose it.
+
+WHAT MAKES IT GOOD: a jungle is not green paint. Wet leaves with the sky in them, blue in the shade, yellow where the light comes through, black depth behind; steam; in the camp raw orange wood, mud with water in the ruts, blue smoke. The floor must be read: lanes where one can walk, things that stand in the way. Near things large at the edges. The game's grain: dots of the game's size, no smooth gradients, no clean white outlines. Look at what the desert's and the snow's first pictures reached before you begin: `git fetch origin art/desert-dunes art/snow-battle`, docs/audit/2026-12-23/dunes/ and snow/ there, and beat them.
+
+THE PICTURES, all at the phone's size, 1266 x 585, the game's own camera (2:1), the hero and the buttons the game's own (touch on), his cyan the only cyan:
+1. WHERE THE FLOOR BEGINS: he stands at the edge of the clearing: the forest's wall on one side, the camp on the other, the wheel, the smoke, the first stumps; the two sides already at each other a little way off.
+2. THE FOREMAN before his mill, the saw over his shoulder in its bow; and, beside it, the saw at the end of a swing with the hero ducking under it.
+3. THE WAR: a pack of loggers and a pack of the forest in one heap, the hero in the middle, a tree coming down across them all.
+4. THE SIX KINDS of monsters, each once at its best, beside the hero.
+
+STEP 1, THIS TURN: pictures 1 and 2. Judge them by section 4 of the helpers' page, look at them at their real size and doubled, mend, look again; push docs/audit/2026-12-23/jungle/start.png and foreman.png, and END YOUR TURN. The report's first line: "JUNGLE: THE LOGGING CAMP".
+AFTER THAT, when told: pictures 3 and 4.
+
+RULES: only your own branch, art/jungle-camp; files under names of their own (src/art/jungle_*.ts, tools/jungle_look.ts). It may be painted by code as the desert's and the snow's first pictures were (take what helps from src/art/desert_kit.ts, snow_army.ts; do not merge those branches). Nothing under godot/ changes for good. No paid generation of any kind. If something fails twice, stop and say so. Nothing about the owner goes into the repository.
