@@ -2959,6 +2959,14 @@ func _build(where: String, arrive: String) -> void:
 	# (floor 3 while its furnace burns: the fire in the Chained One's gateway, the forge crank: furnace.gd)
 	furnace = null
 	# (ENDLESS MODE, NO STORY: an endless level's floor 3 without its furnace burning: game.ts furnaceBurns, storyHere)
+	# (THE CHAINED ONE'S GATEWAY IS OPEN GROUND TILL A FIRE BARS IT: floor 3's files were taken down with the furnace burning, the
+	# gateway's three tiles shut. Laid again with the furnace already out (a trip home and back), and on an endless level, whose
+	# furnace is never lit, nobody opened them: nothing to be seen, and no way in. A burning furnace bars them itself: furnace.gd _bar)
+	if map.furnace != null:
+		var fire_gate := int(map.furnace.get("gate", -1))
+		if fire_gate >= 0 and fire_gate < map.doors.size():
+			for t in map.doors[fire_gate]["tiles"]:
+				map.walk[int(t)] = 1
 	if map.furnace != null and story_here():
 		furnace = Furnace.new()
 		furnace.main = self
