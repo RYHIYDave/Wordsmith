@@ -123,3 +123,91 @@ export function mistHead(yaw: number, jaw: number, down: number, k: number, size
   void cross;
   return draw(sc, 'front' as PaintView, size.ax, size.ay, size, undefined, ENEMY_RIM);
 }
+
+// =============================================================================================
+// THE KEYS THAT TURN IN THE AIR (the Keybearers')
+
+const BRASS: Ramp = ['#2e1a0c', '#6a4420', '#a8742e', '#dcaa52', '#f6dc96'];
+const HOT: Ramp = ['#7a3a1c', '#c8702a', '#f0a848', '#ffd98a', '#fff6d8'];
+
+/** One great old key as it hangs in the air, its bit toward the screen's way `deg` (0 to the right, 90 up), its end leaning `lean` degrees at the eye, rolled `roll` degrees off showing its broad side; `kind` its bow and its teeth (0 to 3); `k` dots to a length (it is 40 long). */
+export function flyingKey(deg: number, lean: number, roll: number, kind: number, k: number, hot: boolean, size: { w: number; h: number; ax: number; ay: number }): Drawn {
+  const sc = new Sculpt();
+  // (the screen's own ways on the floor's axes: right, up, and at the eye: the game looks down at 30 degrees)
+  const right: V3 = norm([1, 1, 0]);
+  const eyeW: V3 = norm([1, -1, Math.SQRT2 * Math.tan(30 * D)]);
+  const up: V3 = norm([-eyeW[0] * 0.5, -eyeW[1] * 0.5, 0.75]);
+  const flat = add(mul(right, Math.cos(deg * D)), mul(up, Math.sin(deg * D)));
+  const A = add(mul(flat, Math.cos(lean * D)), mul(eyeW, Math.sin(lean * D)));
+  const u0 = norm(cross(eyeW, A));
+  const s0 = norm(cross(A, u0));
+  const c = Math.cos(roll * D);
+  const n = Math.sin(roll * D);
+  const U = add(mul(u0, c), mul(s0, n));
+  const S = add(mul(s0, c), mul(u0, -n));
+  const P = (a: number, u: number, s = 0): V3 => mul(add(add(mul(A, a), mul(U, u)), mul(S, s)), k);
+  const m = sc.mat({ ramp: hot ? HOT : BRASS, paint: (h) => (hash(Math.floor(h.x / 2), Math.floor(h.y / 2), 31) < 0.07 ? shadeOf(hot ? HOT : BRASS, h.tone - 1) : null) });
+  const rod = (a: V3, b: V3, ra: number, rb: number, bl = 0.4): void => { sc.cone(m, 'key', a, b, ra * k, rb * k, bl * k); };
+  const ring = (a: number, u: number, r: number, w: number, th: number): void => {
+    for (let i = 0; i < 12; i++) {
+      const g = (i / 12) * 2 * Math.PI;
+      const e = ((i + 1) / 12) * 2 * Math.PI;
+      rod(P(a + Math.cos(g) * r, u + Math.sin(g) * r * w), P(a + Math.cos(e) * r, u + Math.sin(e) * r * w), th, th);
+    }
+  };
+  // (its shaft, its collars)
+  rod(P(-9, 0), P(20, 0), 1.35, 1.15);
+  rod(P(-8.4, 0), P(-6.6, 0), 2.3, 2.3);
+  rod(P(-4.4, 0), P(-3.6, 0), 1.9, 1.9);
+  rod(P(12, 0), P(12.6, 0), 1.8, 1.8);
+  // (its bow: a ring, a trefoil, a heart, a barred ring)
+  if (kind % 4 === 1) for (const [a, u] of [[-18, 0], [-12.6, 4.4], [-12.6, -4.4]] as const) ring(a, u, 3.7, 1, 1.15);
+  else if (kind % 4 === 2) { ring(-14.6, 3.2, 4.4, 1, 1.15); ring(-14.6, -3.2, 4.4, 1, 1.15); }
+  else ring(-15, 0, 6.3, 1.12, 1.35);
+  if (kind % 4 === 3) { rod(P(-15, -6), P(-15, 6), 0.9, 0.9); rod(P(-21, 0), P(-9, 0), 0.9, 0.9); }
+  // (its bit: a plate with teeth cut in it, all on one side)
+  const T = [[17.6, 7.4], [15.4, 5], [19.7, 5.4]] as const;
+  for (const [a, u] of T) sc.box(m, 'key', P(a, u / 2 + 0.4), [mul(A, 0.8 * k), mul(U, (u / 2) * k), mul(S, 0.75 * k)], 0.2 * k, 0.1 * k);
+  sc.box(m, 'key', P(17.6, 2.4), [mul(A, 2.9 * k), mul(U, 1.6 * k), mul(S, 0.75 * k)], 0.2 * k, 0.1 * k);
+  if (kind % 2) sc.box(m, 'key', P(17.6, 6.6), [mul(A, 2.9 * k), mul(U, 0.9 * k), mul(S, 0.75 * k)], 0.2 * k, 0.1 * k);
+  return draw(sc, 'front' as PaintView, size.ax, size.ay, size, undefined, ENEMY_RIM);
+}
+
+// =============================================================================================
+// THE TROLL CHIEFTAIN AT HIS MEAL, AND UP
+
+import { sculptChief9 } from './f9_bosses_sculpt';
+import type { ChiefPose } from './f9_bosses_sculpt';
+
+const MEAT: Ramp = ['#3a0f10', '#651c18', '#97352a', '#c25c40', '#e08a60'];
+export const CHIEF_CAN = { w: 560, h: 560, ax: 280, ay: 440 } as const;
+/** HE SITS on the ground, his legs out before him, his back round; a great bone at his mouth in his left fist; his right lying on his club without a look at it. */
+export const CHIEF_SITS: Partial<ChiefPose> = {
+  hip: [0, 0, -26], lean: 16, headUp: -6, jaw: 0.3, footL: [31, 22, 5], footR: [31, -22, 5],
+  fistR: [14, -46, 33], clubEnd: [60, -82, 34], fistL: [24, 44, 72], carry: 0,
+};
+/** HE IS UP: one foot stamped down, the club torn out of the ground over his shoulder's height, his face down at the hero, roaring. */
+export const CHIEF_UP: Partial<ChiefPose> = {
+  hip: [2, 0, -3], lean: 8, twist: -16, headUp: 4, jaw: 0.8, footL: [16, 25, 5], footR: [-10, -24, 5],
+  fistR: [8, -46, 92], clubEnd: [-14, -78, 128], fistL: [30, 40, 34], swing: [-4, 0, 6], carry: 0,
+};
+/** Him in one of the two, turned `yaw`. */
+export function chiefArrives(up: boolean, yaw: number, k = 1.5): Drawn {
+  return sculptChief9('front' as PaintView, up ? CHIEF_UP : CHIEF_SITS, yaw, CHIEF_CAN, {
+    arm: true,
+    k,
+    with: (sc, W, { bone }) => {
+      if (up) return;
+      // (a haunch as long as a man: the bone in his fist, the meat a great torn lump at the end of it, bitten; it stands out past his head, on the sky)
+      const meat = sc.mat({ ramp: MEAT, paint: (h) => (hash(Math.floor(h.x / 4), Math.floor(h.y / 3), 41) < 0.22 ? shadeOf(MEAT, h.tone - 1) : null) });
+      const at = (f: number, l: number, u: number): V3 => W([CHIEF_SITS.fistL![0] + f, CHIEF_SITS.fistL![1] + l, CHIEF_SITS.fistL![2] - 26 + u]);
+      const ball = (m: number, pc: string, c: V3, r: number): void => { sc.ell(m, pc, c, [[r, 0, 0], [0, r, 0], [0, 0, r]], 1.6); };
+      sc.cone(bone, 'thigh', at(-1, 3, -13), at(2, -2, 26), 2.3, 2.3, 0.8);
+      for (const s of [1, -1]) ball(bone, 'thigh', at(-1, 3 + s * 2, -14), 3);
+      sc.cone(meat, 'meat', at(1, 0, 9), at(2, -2, 22), 5, 9.5, 1.6);
+      ball(meat, 'meat', at(3, 1, 25), 9);
+      for (const s of [1, -1]) ball(bone, 'knob', at(2.5, -3 + s * 2.4, 35), 3.4);
+      sc.cone(bone, 'knob', at(2, -2, 24), at(2.5, -3, 35), 2.4, 2.4, 0.8);
+    },
+  });
+}
