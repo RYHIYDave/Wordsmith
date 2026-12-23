@@ -821,7 +821,9 @@ func rally(m: Monster) -> void:
 		if o.world.distance_to(m.world) <= RALLY["reach"]:
 			o.rally_t = RALLY["dur"]
 	used["rallied"] = used.get("rallied", 0) + 1
-	sfx.play("boss_roar", linear_to_db(0.5))
+	# (the Moth painted anew makes no such sound)
+	if not (m.kind == "moth" and Anew.on("moth")):
+		sfx.play("boss_roar", linear_to_db(0.5))
 	if hero != null:
 		hero.kick(1.0)
 	if loot != null:

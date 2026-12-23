@@ -2811,6 +2811,9 @@ func _die() -> void:
 	if boss and h2 != null and h2.has_method("hurt_voice"):
 		# (a boss whose death is his fight's own sound, begun as he is killed: the Swamp Colossus's, colossus.gd died)
 		pass
+	elif boss and kind == "moth" and Anew.on("moth"):
+		# (the Moth painted anew: her end has its own sound, moth_fight.gd _last)
+		pass
 	elif boss and BOSS_VOICE.has(kind):
 		# (a boss who roars: his own death)
 		mgr.sfx.play(BOSS_VOICE[kind] + "_death")

@@ -176,6 +176,9 @@ func _first(m) -> void:
 	top_r = float(T["r"])
 	pos = m.world
 	_yaw = m.face.angle()
+	# (she goes her own ways, never straight at him: what is aimed for him at one who walks up to him (heroes/kit.gd _lead: the Tinkerer's vials and
+	# contraptions) is aimed at where she is)
+	m.speed = 0.0
 	m.tree_exiting.connect(func(): if is_instance_valid(m.mgr.hero): m.mgr.hero.z_index = 0)
 	fx = load("res://scripts/act3/moth_fight_fx.gd").new()
 	fx.of = self
@@ -197,7 +200,7 @@ func _first(m) -> void:
 ## WHAT SHE SOUNDS LIKE: wings, fur, dust, dry feet on stone: few, soft, low. What her moves ask for, and what is heard: the file, how deep it is
 ## played, how loud against what was asked, and whether it is a small one, that gives way to any other. What is not here is not heard.
 const SAID := {
-	"gust": ["gust", 0.55, 0.8, false], "whirl": ["gust", 0.45, 0.7, true], "foot": ["step_stone", 0.8, 1.0, false], "step_stone": ["step_stone", 0.9, 0.7, true],
+	"gust": ["gust", 0.8, 0.45, false], "whirl": ["gust", 0.45, 0.7, true], "foot": ["step_stone", 0.8, 1.0, false], "step_stone": ["step_stone", 0.9, 0.7, true],
 	"ledge_crumble": ["ledge_crumble", 0.75, 0.55, false], "slam": ["explode", 0.8, 0.4, false], "fire": ["fire", 0.8, 0.7, false], "explode": ["explode", 0.8, 0.8, false],
 	"tongue": ["swing", 0.8, 1.0, false], "bite": ["heavyKick", 0.75, 0.5, false], "shaken": ["smoke_cloud", 0.8, 0.45, false], "spark": ["fire", 1.2, 0.3, true],
 	"claw": ["step_stone", 1.15, 0.5, true], "furnace_out": ["furnace_out", 1.0, 0.5, false], "eyes": ["portal", 0.7, 0.6, false], "inside": ["step_carpet", 0.6, 1.0, true],
@@ -222,6 +225,17 @@ static func sound(m, name: String, vol: float) -> void:
 	if sfx.last_player != null:
 		sfx.last_player.pitch_scale = float(how[1])
 		sfx.last_player.set_meta("hers", Engine.get_process_frames())
+
+
+## (for the checks: what of hers has landed on him, by its share of a blow)
+var landed: Array = []
+
+
+func blow(m, hero, mult: float, again := true) -> void:
+	var had: float = hero.life + hero.barrier
+	super(m, hero, mult, again)
+	if hero.life + hero.barrier < had:
+		landed.append(mult)
 
 
 func go(m, next: String, more := {}) -> void:

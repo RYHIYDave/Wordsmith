@@ -19,6 +19,8 @@ var _away := 0.0
 var _worst := 0.0
 var _slip := 0.0
 var reach := 2.0
+## (above 0: he keeps that many tiles off and shoots, and does nothing else)
+var far := 0.0
 var _move := ""
 var _saw := false
 var _late := 0.0
@@ -39,8 +41,13 @@ func run(main, hero, b, at: Vector2, d: String) -> void:
 	h.world = Vector2(up["x"], up["y"]) if intro else top + Vector2(3.5, 2.5)
 	h._place()
 	M._speech = null
-	if M._arg("frames") != "":
+	if M._arg("frames") != "" or M._arg("musiconly") != "":
 		_seasoned()
+	if M._arg("musiconly") != "":
+		# (the same run with the music alone: every other sound shut)
+		for i in AudioServer.bus_count:
+			if not AudioServer.get_bus_name(i) in ["Master", "Music"]:
+				AudioServer.set_bus_mute(i, true)
 	print("MOTHFIGHT WALKS IN %d" % Engine.get_process_frames())
 	var w := 0.0
 	while w < 26.0 and (boss.waits or boss.cine != null):
@@ -190,6 +197,9 @@ func _play(dt: float) -> void:
 	h.auto_whirl = false
 	var p: Vector2 = h.world
 	_n += 1
+	if far > 0.0:
+		_from_afar(p)
+		return
 	# (a middling hand sees four blows in seven, and those a third of a second after they begin; one who never dodges only fights)
 	var id: String = F.move + str(F.K.get("i", F.K.get("n", "")))
 	if id != _move:
@@ -265,7 +275,8 @@ func _play(dt: float) -> void:
 			_go(-to)
 		h._turn(to.normalized())
 		h.auto_attack = to.length() < reach + 1.4 and not F.invulnerable(boss)
-		h.auto_whirl = h.auto_attack
+		# (`--holds=0`: his tap alone, `--holds=4`: his hold every four seconds)
+		h.auto_whirl = h.auto_attack and (M._arg("holds") == "" or M._arg("holds") != "0" and _n % (30 * int(M._arg("holds"))) < 2)
 		return
 	if F.move == "cling":
 		spot = F.pos + boss.face * 1.5
@@ -283,6 +294,29 @@ func _play(dt: float) -> void:
 	h._turn(to.normalized())
 	h.auto_attack = not F.invulnerable(boss)
 	h.auto_whirl = M._arg("frames") == ""
+
+
+## He keeps his distance: whichever way leaves him nearest to `far` tiles from her, on the stones; and shoots.
+func _from_afar(p: Vector2) -> void:
+	var d: float = p.distance_to(F.pos)
+	if absf(d - far) > 0.5 and not F.gone():
+		var best := Vector2.ZERO
+		var least := absf(d - far)
+		for i in 16:
+			var w := Vector2.from_angle(i * TAU / 16.0)
+			var q := p + w * 0.8
+			if q.distance_to(top) > 7.0 or not M.map.walkable(floori(q.x), floori(q.y)):
+				continue
+			var off := absf(q.distance_to(F.pos) - far)
+			if off < least:
+				least = off
+				best = w
+		if best != Vector2.ZERO:
+			_go(best)
+	h._turn((F.pos - p).normalized())
+	if not F.gone() and not F.invulnerable(boss):
+		h.auto_attack = true
+		h.auto_whirl = true
 
 
 # --- a film: nothing waits to be chosen, and what is heard is written down ---
