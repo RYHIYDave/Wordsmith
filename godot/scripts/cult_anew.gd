@@ -125,3 +125,20 @@ static func frame_of(m, list: String) -> Dictionary:
 	if m._sprite.material == null or not m._sprite.material.has_meta("figure") or m._sprite.material.get_meta("figure") != art.name:
 		m._sprite.material = Ink.ink(DIR, art.name)
 	return f
+
+
+## The picture of one of them that is no monster yet, or none of the floor's (coming up out of its rift: act1/holds.gd; the tide's
+## through the breach: diggers_breach.gd): of `art`, its rules' figure, its look by the number `id`, `t` seconds into its `list`.
+## {f: the frame, mat: its colours}; {} while its sheets are on their way.
+static func picture(art, id: int, face: Vector2, list: String, t: float) -> Dictionary:
+	var name := "cult_%s%d" % [art.name, look_of({"id": id})]
+	var a = art_of(art.name, look_of({"id": id}))
+	_want[name] = KEEP
+	a.fetch()
+	if not a.whole():
+		return {}
+	if not a.has(list):
+		list = "idle"
+	var c: int = a.count(0, list)
+	var i := int(t * a.fps(list) + 1e-4)
+	return {"f": a.frame(face.x, face.y, list, i % c if list == "idle" or list == "walk" else mini(i, c - 1)), "mat": Ink.ink(DIR, name)}
