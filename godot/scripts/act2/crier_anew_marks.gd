@@ -69,6 +69,30 @@ vec4 ridge(float f, float f2, float wide, vec2 px, float heat, float always) {
 	}
 	return vec4(c, 1.0);
 }
+// THE BANNER AS IT LIES: which of its lengths a point is on (-1: none; the odd ones are doubled over on top), how far in from that one's near fold and from
+// its far one, and how far across it (-1 to 1). Each length lies a little askew of the last; its tail is cut like a swallow's, its rod is at the near end.
+vec4 cloth(vec2 q) {
+	float at_ = w.x + 0.05, e0 = 99.0, n = 0.0;
+	for (int i = 0; i < 16; i++) {
+		float a = h1(vec2(float(i) + 3.0, seed + 1.0)), b = h1(vec2(float(i) + 11.0, seed + 2.0)), c = h1(vec2(float(i) + 23.0, seed + 5.0));
+		bool over = i % 2 == 1;
+		float next = at_ + (over ? 0.5 + 0.4 * a : 1.5 + 1.3 * a);
+		float bow = 0.10 * sin(q.y * 2.6 + float(i));
+		float e1 = next + (over ? 0.55 : -0.55) * (c - 0.3) * q.y * 0.9 + bow - q.x;
+		if (next > w.y - 1.5) { e1 = w.y - 0.1 - 0.9 * (1.0 - abs(q.y) / w.z) + 0.2 * q.y - q.x; }
+		if (e1 > 0.0) {
+			float mid = (b - 0.5) * (over ? 1.1 : 0.7) + (i % 4 < 2 ? 0.17 : -0.17) * (0.5 + c) *  (q.x - at_);
+			float half_ = w.z * (over ? 0.78 : 0.84) + 0.06 * sin(q.x * 2.3 + seed + float(i));
+			float v = (q.y - mid) / half_;
+			if (abs(v) > 1.0 || q.x > w.w) { return vec4(-1.0, 0.0, 0.0, v); }
+			if (i == 0 && q.x < w.x + 0.28 + 0.24 * q.y) { return vec4(-1.0, 0.0, 0.0, v); }
+			return vec4(float(i), e0, e1, v);
+		}
+		if (next > w.y - 1.5) { break; }
+		e0 = -e1; at_ = next;
+	}
+	return vec4(-1.0, 0.0, 0.0, 0.0);
+}
 void fragment() {
 	vec2 px = floor(q0 / 2.0);
 	vec2 c = px * 2.0 + 1.0;
@@ -115,36 +139,68 @@ void fragment() {
 		if (m.a > 0.0) { col = m; }
 		if (k > 0.98) { vec4 z = ridge(q.x - w.y + wob, ql.x - w.y + wob, 0.12, px, 0.25 + 0.75 * hot, 1.0); if (z.a > 0.0 && side < 0.05) { col = z; } }
 	} else if (mode == 2) {
-		// --- THE BANNER down the lane: heavy cloth lying in folds, burning through; and the last of it going to ash
-		float half_ = w.z * 0.94 + 0.05 * sin(q.x * 2.3 + seed);
+		// --- THE BANNER down the lane: heavy cloth fallen in a heap, doubled over itself, crooked, burning through; under it the lane it lies on, scorched
 		float end = w.w;
-		// (swallow-tailed: a banner's end)
-		if (q.x < w.x || q.x > end + 0.25 || abs(q.y) > half_ || (s > 0.32 && q.x > w.y - 0.9 * (1.0 - abs(q.y) / half_))) { discard; }
-		float v = q.y / half_;
-		float fold = ns(vec2(q.x * 1.7 + 0.9 * v, seed + v * 1.1)) + 0.4 * sin(q.x * 3.1 + v * 1.9 + 2.0 * ns(q));
-		float fold2 = ns(vec2(ql.x * 1.7 + 0.9 * v, seed + v * 1.1)) + 0.4 * sin(ql.x * 3.1 + v * 1.9 + 2.0 * ns(ql));
-		float lit_ = fold - fold2;
-		vec3 a = lit_ > 0.05 ? vec3(0.55, 0.20, 0.25) : (lit_ > -0.015 ? vec3(0.34, 0.105, 0.20) : (lit_ > -0.06 ? vec3(0.22, 0.07, 0.18) : vec3(0.11, 0.045, 0.15)));
-		// (its border: a band of cream gone grey, a brass cord by it)
-		float b = abs(v);
-		if (b > 0.80 && b < 0.92) { a = lit_ > -0.02 ? vec3(0.77, 0.70, 0.61) : vec3(0.42, 0.37, 0.44); }
-		if (b > 0.74 && b < 0.785) { a = lit_ > 0.03 ? vec3(1.0, 0.85, 0.41) : vec3(0.54, 0.35, 0.16); }
-		if (fract((q.x + 0.8 * b) * 0.21 + 0.3) < 0.042 && b < 0.74) { a = lit_ > 0.03 ? vec3(1.0, 0.85, 0.41) : vec3(0.54, 0.35, 0.16); }
-		col = vec4(a, 1.0);
-		// (it burns from its foot outward: holes with a white hot lip, and under them no floor)
-		float since = s - 0.1 - (q.x - w.x) / 40.0;
-		float n = 0.62 * ns(q * 2.1 + seed) + 0.38 * ns(q * 5.3 + seed * 2.0);
-		float lvl = 0.28 + 0.34 * clamp(since / 3.8, 0.0, 1.0) + 0.02 * sin(t * 17.0 + q.x * 4.0);
-		if (since > 0.0) {
-			float d = lvl - n;
-			if (d > 0.075) { col = vec4(0.03, 0.015, 0.06, 1.0); if (h1(floor(px * 0.5) + floor(t * 9.0)) > 0.95) { col.rgb = P1; } }
-			else if (d > 0.045) { col = vec4(P1, 1.0); }
-			else if (d > 0.018) { col = vec4(P2, 1.0); }
-			else if (d > -0.004) { col = vec4(h1(floor(px * 0.5) + floor(t * 12.0)) > 0.5 ? P4 : P3, 1.0); }
-			else if (d > -0.05) { col.rgb *= 0.45; }
+		if (q.x > end + 0.25) { discard; }
+		// (the lane itself, all of it that burns: black, its edge a torn line of embers)
+		if (q.x > w.x && q.x < end && abs(q.y) < w.z) {
+			float em = min(w.z - abs(q.y), min(q.x - w.x, w.y - q.x)) - 0.16 * ns(q * 2.4 + seed);
+			float dies = 1.0 - smoothstep(3.9, 4.6, s);
+			if (em > 0.0) { col = vec4(P0 * 0.45, 0.62 * dies); }
+			if (em > 0.0 && em < 0.05 + 0.08 * ns(q * 3.0 + 5.0) && s > 0.12) { col = vec4(em < 0.045 ? P3 : P1, dies); }
+		}
+		// (its thickness: where the floor is bare but the cloth lies just above on the screen, its dark side)
+		vec2 gu = g - vec2(5.0 / 32.0);
+		vec4 c0 = cloth(q), c1 = cloth(vec2(dot(gu, fwd), dot(gu, left)));
+		bool on = c0.x >= 0.0;
+		if (!on && c1.x >= 0.0) { col = vec4(0.09, 0.03, 0.13, 1.0); }
+		float v = c0.w;
+		if (on) {
+			bool over = mod(c0.x, 2.0) > 0.5;
+			float n0 = c0.x * 3.7 + seed;
+			// (its folds lie across it, bowed, no two alike)
+			float fold = ns(vec2(q.x * 1.5 + 1.3 * v, n0 + v * 1.1)) + 0.4 * sin(q.x * 2.7 + v * (1.9 + sin(n0)) + 2.0 * ns(q));
+			float fold2 = ns(vec2(ql.x * 1.5 + 1.3 * v, n0 + v * 1.1)) + 0.4 * sin(ql.x * 2.7 + v * (1.9 + sin(n0)) + 2.0 * ns(ql));
+			float lit_ = fold - fold2 + (over ? 0.02 : 0.0);
+			vec3 a = lit_ > 0.05 ? vec3(0.62, 0.23, 0.26) : (lit_ > -0.015 ? vec3(0.42, 0.13, 0.21) : (lit_ > -0.06 ? vec3(0.27, 0.08, 0.19) : vec3(0.15, 0.05, 0.16)));
+			float b = abs(v);
+			if (over) {
+				// (doubled over: its lining, plain, with only the hem showing)
+				a = lit_ > 0.04 ? vec3(0.56, 0.42, 0.40) : (lit_ > -0.02 ? vec3(0.40, 0.29, 0.34) : vec3(0.26, 0.18, 0.28));
+				if (b > 0.93) { a *= 0.7; }
+			} else {
+				if (b > 0.80 && b < 0.92) { a = lit_ > -0.02 ? vec3(0.77, 0.70, 0.61) : vec3(0.42, 0.37, 0.44); }
+				if (b > 0.74 && b < 0.785) { a = lit_ > 0.03 ? vec3(1.0, 0.85, 0.41) : vec3(0.54, 0.35, 0.16); }
+			}
+			// (the edge of a fold: a lip in the light, and the shade it throws on what lies under it)
+			float e0 = c0.y, e1 = c0.z;
+			if (over) { if (e0 < 0.07) { a = vec3(0.77, 0.66, 0.58); } else if (e1 < 0.07) { a = vec3(0.20, 0.12, 0.24); } }
+			else if (e0 < 0.26 && c0.x > 0.5) { a = e0 < 0.12 ? vec3(0.07, 0.025, 0.11) : a * 0.5; }
+			else if (e1 < 0.10) { a *= 0.45; }
+			col = vec4(a, 1.0);
+			// (it burns from its foot outward: holes with a white hot lip, and under them no floor)
+			float since = s - 0.1 - (q.x - w.x) / 40.0;
+			float n = 0.62 * ns(q * 2.1 + seed) + 0.38 * ns(q * 5.3 + seed * 2.0);
+			float lvl = 0.28 + 0.34 * clamp(since / 3.8, 0.0, 1.0) + 0.02 * sin(t * 17.0 + q.x * 4.0);
+			if (since > 0.0) {
+				float d = lvl - n;
+				if (d > 0.075) { col = vec4(0.03, 0.015, 0.06, 1.0); if (h1(floor(px * 0.5) + floor(t * 9.0)) > 0.95) { col.rgb = P1; } }
+				else if (d > 0.045) { col = vec4(P1, 1.0); }
+				else if (d > 0.018) { col = vec4(P2, 1.0); }
+				else if (d > -0.004) { col = vec4(h1(floor(px * 0.5) + floor(t * 12.0)) > 0.5 ? P4 : P3, 1.0); }
+				else if (d > -0.05) { col.rgb *= 0.45; }
+			}
 		}
 		// (the roll itself still running out: a round of cloth, its brass rod's ends)
-		if (s < 0.32 && q.x > end - 0.12) { float z = (q.x - end + 0.12) / 0.37; col = vec4(z < 0.3 ? vec3(0.13, 0.05, 0.16) : (z < 0.7 ? vec3(0.415, 0.125, 0.21) : vec3(0.70, 0.30, 0.28)), 1.0); }
+		if (s < 0.32 && q.x > end - 0.12 && abs(q.y) < w.z) { float z = (q.x - end + 0.12) / 0.37; col = vec4(z < 0.3 ? vec3(0.13, 0.05, 0.16) : (z < 0.7 ? vec3(0.415, 0.125, 0.21) : vec3(0.70, 0.30, 0.28)), 1.0); }
+		// (THE ROD across its near end, askew: dark wood lit along its top, brass at both ends)
+		if (s >= 0.0) {
+			vec2 rq = vec2(q.x - (w.x + 0.28 + 0.24 * q.y), q.y);
+			vec2 gr = g + vec2(5.0 / 32.0); float ru = dot(gr, fwd) - (w.x + 0.28 + 0.24 * dot(gr, left)), rl = dot(gr, left);
+			bool knob = abs(rl) > w.z * 1.02;
+			if (abs(rl) < w.z * 1.14 && abs(ru) < (knob ? 0.20 : 0.13)) { col = vec4(knob ? (ru < 0.03 ? vec3(1.0, 0.85, 0.41) : vec3(0.63, 0.42, 0.16)) : (ru < -0.02 ? vec3(0.60, 0.41, 0.31) : vec3(0.30, 0.17, 0.20)), 1.0); }
+			else if (abs(rq.x) < 0.12 && abs(rq.y) < w.z * 1.12) { col = vec4(0.05, 0.03, 0.09, 0.9); }
+		}
 		float gone = clamp((s - 4.3) / 0.7, 0.0, 1.0);
 		if (gone > 0.0 && ns(q * 3.1 + 9.0) * 0.7 + h1(px * 0.5) * 0.3 < gone) { discard; }
 	} else if (mode == 3) {
@@ -197,14 +253,20 @@ void fragment() {
 				if (fr.y > -900.0 && abs(p2.x - fr.y) < 1.2) { d = fr.y - p2.x; al = p2.y; big = 0.75; }
 				if (fr.z > -900.0 && abs(p2.y - fr.z) < 1.2) { d = fr.z - p2.y; al = p2.x; big = 0.75; }
 				if (fr.w > -900.0 && abs(-p2.y - fr.w) < 1.2) { d = fr.w + p2.y; al = p2.x; big = 0.75; }
-				if (i == 0 && d > 0.0 && d < 1.0 && ns(vec2(al * 4.5, d * 3.0 - s * 14.0)) > 0.52 + 0.4 * d) { col = vec4(h1(floor(px * 0.5)) > 0.5 ? D2 : D3, 1.0); }
+				// (dust driven along the stones before it, in long torn tongues)
+				if (i == 0 && d > 0.0 && d < 1.3) { float du = ns(vec2(al * 2.2, d * 1.6 - s * 9.0)) - 0.55 * d; if (du > 0.42) { col = vec4(du > 0.62 ? D2 : D1, 0.9); } }
 				if (d > 0.02 || d < -0.21) { continue; }
-				float hh = big * 40.0 * (0.30 + 0.85 * ns(vec2(al * 1.15 + 3.0, s * 5.0)));
+				// (its top torn: broad heaps, and teeth in them)
+				float tear = 0.62 * ns(vec2(al * 0.8 + 3.0, s * 4.0)) + 0.26 * ns(vec2(al * 2.6 + 8.0, s * 7.0)) + 0.22 * ns(vec2(al * 8.0, s * 12.0));
+				float hh = big * 46.0 * (0.12 + 1.0 * tear);
 				if (z > hh) { continue; }
-				float zz = z / hh, st = ns(vec2(al * 5.0 + 1.5 * zz, zz * 1.3 - s * 7.0));
-				vec4 a_ = st > 0.62 ? vec4(0.72, 0.70, 0.80, 0.62) : (st > 0.4 ? vec4(0.50, 0.47, 0.63, 0.5) : vec4(0.20, 0.17, 0.32, 0.55));
-				if (hh - z < 5.0) { a_ = ns(vec2(al * 3.0, s * 9.0)) > 0.34 ? vec4(0.93, 0.92, 0.97, 0.95) : vec4(0.72, 0.70, 0.80, 0.6); }
-				if (z < 7.0) { float f = ns(vec2(al * 2.6, s * 6.0)); a_ = f > 0.6 ? vec4(P3, 1.0) : (f > 0.4 ? vec4(P2, 1.0) : vec4(D1, 0.9)); }
+				float zz = z / hh, st = ns(vec2(al * 3.0 + 1.5 * zz, zz * 1.3 - s * 7.0));
+				vec4 a_ = st > 0.62 ? vec4(0.62, 0.59, 0.72, 0.62) : (st > 0.4 ? vec4(0.44, 0.41, 0.57, 0.55) : vec4(0.20, 0.17, 0.32, 0.6));
+				// (its crest a heavy lip of dust, thick and thin, pale on top and brown under it)
+				float lip = 5.0 + 13.0 * ns(vec2(al * 1.3 + 20.0, s * 5.0));
+				if (hh - z < lip) { a_ = vec4(hh - z < lip * 0.5 ? D3 : D2, 1.0); }
+				// (its foot: the ground it tears up)
+				else if (z < 4.0 + 12.0 * ns(vec2(al * 1.7 + 40.0, s * 4.0))) { a_ = vec4(D1 * (st > 0.5 ? 1.0 : 0.62), 1.0); }
 				col = vec4(mix(col.rgb * step(0.01, col.a), a_.rgb, col.a > 0.0 ? a_.a : 1.0), max(col.a, a_.a));
 				break;
 			}
@@ -364,6 +426,50 @@ static func _clods(c: CanvasItem, m: Vector2, s: float, n: int, far: float, high
 		_quad(c, p - w, p - v * 0.7, p + w * 0.8, p + v, Color(col, clampf((1.0 - u) * 2.2, 0.0, 1.0)))
 
 
+## THE STONES A WALL OF AIR LIFTS as it goes over them: whole setts flung up out of the floor in its edge, tumbling, and down behind it.
+static func _heave(c: CanvasItem, p: Dictionary, s: float) -> void:
+	if s < 0.0:
+		return
+	var W := {"far": float(p["a"]), "back": float(p["b"]), "left": float(p["c"]), "right": float(p["d"])}
+	var T := CR.echo_times(W)
+	var o := Vector2(p["x"], p["y"])
+	var f := Vector2(p["fx"], p["fy"])
+	var hand := int(p["hand"])
+	var B: float = CR.WALLS["back"]
+	for i in 190:
+		var a := _h(i, 1, 131)
+		var b := _h(i, 2, 131)
+		var q := Vector2.ZERO
+		var on := 0.0
+		match i % 5:
+			0, 1:
+				q = Vector2.from_angle((a - 0.5) * PI) * (1.6 + 13.0 * b)
+				on = (q.length() - float(CR.WALLS["from"])) / float(CR.WALLS["out"])
+			2:
+				q = Vector2(W["far"] * a, lerpf(-W["right"], W["left"], b))
+				on = float(T["far"][0]) + (W["far"] - q.x) / B
+			3:
+				q = Vector2(lerpf(-W["back"], W["far"], b), lerpf(float(CR.WALLS["side"]), W["left"], a))
+				on = float(T["left"][0]) + (W["left"] - q.y) / B
+			4:
+				q = Vector2(lerpf(-W["back"], W["far"], b), -lerpf(float(CR.WALLS["side"]), W["right"], a))
+				on = float(T["right"][0]) + (W["right"] + q.y) / B
+		var u := (s - on) / 0.34
+		if u <= 0.0 or u >= 1.0 or q.x > W["far"] or q.y > W["left"] or q.y < -W["right"]:
+			continue
+		var z := (16.0 + 34.0 * _h(i, 3, 131)) * 4.0 * u * (1.0 - u)
+		var m := _s(A1.beside(o, f, hand, q.x, q.y))
+		var r := 4.5 + 5.0 * _h(i, 4, 131)
+		var w := u * 5.0 * (_h(i, 5, 131) - 0.5) + i
+		var x := Vector2(cos(w), sin(w) * 0.6) * r
+		var y := Vector2(-sin(w), cos(w) * 0.6) * r * 0.7
+		var at := m - Vector2(0, z)
+		var dn := Vector2(0, 5)
+		_quad(c, m - x * 0.8, m - y * 0.8, m + x * 0.8, m + y * 0.8, Color(STONE[0], 0.8))
+		_quad(c, at - x - y + dn, at + x - y + dn, at + x + y + dn, at - x + y + dn, STONE[1])
+		_quad(c, at - x - y, at + x - y, at + x + y, at - x + y, STONE[4 if i % 3 == 0 else 3])
+
+
 # --- on the floor, under the figures ---
 
 static func draw(P, p: Dictionary) -> void:
@@ -449,7 +555,7 @@ static func _decree(P, p: Dictionary, t: float) -> void:
 		_hide(p, "cloth")
 		return
 	var front = CR.decree_front(s, to)
-	var m := _sheet(P, p, "cloth", 2, _corners(p, 1, float(D["from"]), minf(to, float(front)) + 0.3, -half, half))
+	var m := _sheet(P, p, "cloth", 2, _corners(p, 1, float(D["from"]) - 0.2, minf(to, float(front)) + 0.6, -half - 0.6, half + 0.6))
 	_frame(m, p, 1)
 	m.set_shader_parameter("w", Vector4(D["from"], to, half, float(front)))
 	m.set_shader_parameter("t", t)
@@ -551,6 +657,7 @@ static func air(_P, c: CanvasItem, p: Dictionary) -> void:
 			# (drawn by his own eight sides: his left is his left)
 			_breath(c, src, At.SHOUT_RIM, At.SHOUT_TO, t, float(CR.SHOUT_HOLD[0]) - 0.35, STILL)
 			_blast(c, src, At.SHOUT_RIM, At.SHOUT_TO, t, CR.SHOUT_HIT, 74.0 / 30.0, 1.0)
+			_heave(c, p, t - CR.SHOUT_HIT)
 		"crier:call9":
 			_breath(c, src, At.CROWD_RIM, At.CROWD_TO, t, float(CR.CROWD_HOLD[0]) - 0.15, CR.CROWD_HIT - 0.06)
 			_blast(c, src, At.CROWD_RIM, At.CROWD_TO, t, CR.CROWD_HIT, 76.0 / 30.0, 0.8)

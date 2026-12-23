@@ -29,7 +29,7 @@ export const CN_CANVAS = { w: 640, h: 520, ax: 320, ay: 350 };
 
 // --- WHAT HE IS MADE OF: seven tones each, darkest first ----------------------------------------------------------------------------------
 /** Oxblood wool, years in the rain: wine in the light, plum in the shade, never black: he is known by his red coat. */
-const WOOL = ramp7('#361436', '#4a183a', '#641e3e', '#842a42', '#9c3442', '#b04646', '#cc6852');
+const WOOL = ramp7('#4a1836', '#661f3a', '#80263c', '#982e3e', '#ac3a42', '#bc4c46', '#d06c54');
 /** Cream gone grey. */
 const CREAM = ramp7('#221c38', '#423a54', '#6c6070', '#988a88', '#c4b49c', '#e6d8b8', '#fdf6dc');
 /** His waistcoat: old gold cloth, brown in the shade. */
