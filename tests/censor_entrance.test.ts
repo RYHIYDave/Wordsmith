@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 // @ts-ignore
 import assert from 'node:assert/strict';
-import { brushOf } from '../src/art/censor2_sculpt';
+import { BRUSH_LONG, brushOf, nearer } from '../src/art/censor2_sculpt';
 import * as M from '../src/art/censor_scene';
 import type { V3 } from '../src/art/skeleton';
 
@@ -48,4 +48,31 @@ test('3. nothing jumps: his work comes round to where it began and goes on into 
 test('4. he stops half way through the third line, and is still before he looks round', () => {
   assert.ok(M.tipAt(M.C).x > M.LINE_X[0] + 60 && M.tipAt(M.C).x < M.LINE_X[1] - 60);
   assert.deepEqual(M.momentAt(M.C + 0.02).pose.handR, M.momentAt(M.TURN - 0.02).pose.handR);
+});
+test('5. ONE BRUSH through his haul, his stroke and what comes after: as long as ever, both hands on it; bigger only as it is nearer', () => {
+  for (const s of all(M.HAUL, M.LONG)) {
+    const p = M.momentAt(s).pose;
+    const B = brushOf(p);
+    assert.ok(Math.abs(Math.hypot(...B.tip.map((v, i) => v - B.butt[i])) - BRUSH_LONG) < 0.01);
+    assert.ok(!p.noBrush && Math.abs(p.twoHand) * 30 > 27, `${s.toFixed(2)} s: both hands`);
+    assert.ok(p.grip * BRUSH_LONG + p.twoHand * 30 > 1, `${s.toFixed(2)} s: his left hand is on the shaft`);
+  }
+  const k = (u: number): number => { const p = M.momentAt(M.STRIKE + u).pose; const h = [0, 1, 2].map((i) => p.handR[i] + p.hip[i]) as unknown as V3; return nearer(brushOf(p).base, h, p.turn, p.near ?? 0).k; };
+  const mid = M.OUT + M.ACROSS / 2;
+  for (let u = 0; u < M.OUT + M.ACROSS + 0.1; u += 1 / 60) assert.ok(k(u) <= k(mid) + 0.35, `${u.toFixed(3)} s`);
+  assert.ok(Math.abs(k(0) - 1) < 0.01 && k(mid) > 2 && k(0.5) < 1.01);
+});
+test('6. the hair is on the letters from the first to the last, going one way, and he begins and ends as he read it', () => {
+  let x = -Infinity;
+  for (let u = M.OUT + 1 / 60; u < M.OUT + M.ACROSS + 1e-6; u += 1 / 60) {
+    const p = M.momentAt(M.STRIKE + u).pose;
+    const at = M.hairAt(p, p.turn);
+    assert.ok(Math.abs(at[1] - M.NAME_Y) < 1 && at[0] >= x, `${u.toFixed(3)} s: ${at}`);
+    if (x === -Infinity) assert.ok(at[0] < -176);
+    x = at[0];
+  }
+  assert.ok(x > 176);
+  const [a, b] = [M.momentAt(M.HAUL - 1e-4).pose, M.momentAt(M.HAUL + 1e-4).pose];
+  assert.ok(Math.hypot(...brushOf(a).tip.map((v, i) => v - brushOf(b).tip[i])) < 1.5);
+  assert.ok(Math.abs(a.headTurn + a.twist - b.headTurn - b.twist) < 1.5 && Math.abs(a.headUp - b.headUp) < 1 && Math.abs((a.headTilt ?? 0) - (b.headTilt ?? 0)) < 1);
 });

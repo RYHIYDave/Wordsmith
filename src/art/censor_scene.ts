@@ -6,14 +6,14 @@
 //   TURN     his head comes round first, then the disc of pages with his body, then the brush, off the page, its ink running down in ropes
 //   NAME     (the screen goes white with it) his name; the brush stood upright before him; his head tipped, reading it
 //   HAUL     the brush hauled out over his right shoulder, hips and shoulders turned after it; held
-//   STRIKE   across: his whole body thrown from one side to the other. THE BRUSH IS THEN A PICTURE OF ITS OWN, out over the screen
-//            (art/censor_page.ts broom): his body is painted without it
-//   HELD     where the stroke has carried him
+//   STRIKE   across, before the letters from their first to their last: hips, shoulders, arms, and last his own brush, coming round TOWARD US and
+//            so bigger to the eye (censor2_sculpt.ts nearer), its bristles pressed out on the letters and dragged
+//   HELD     the brush runs on past him and takes him half a step with it; robe and ruff come after; he comes up, the brush upright, and looks at you
 // THE BRUSH'S POINT IS WHERE THE INK ENDS: along the page the point is said (tipAt) and the brush is solved from it (`reachFor`).
 // His hands change places on the shaft once, under the white of NAME: along the page his left leads, for the blow his right.
 // `yaw` 0 is square to the eye, 90 side-on to the right. All of it in the picture's own dots from the floor point of the scene.
 
-import { BRUSH_LONG, CENSOR_STAND } from './censor2_sculpt';
+import { BRUSH_LONG, CENSOR_STAND, bristlesOf, nearer } from './censor2_sculpt';
 import type { CensorPose } from './censor2_sculpt';
 import { add, mul, norm, project } from './skeleton';
 import type { V3 } from './skeleton';
@@ -33,13 +33,14 @@ export const TURN = C + 0.22;
 export const TURNED = TURN + 0.78;
 export const NAME = TURNED + 0.14;
 export const HAUL = NAME + 0.95;
-export const STRIKE = HAUL + 0.72;
-/** The brush's head out to the screen's edge; across it; and back to his hand. */
-export const OUT = 0.07;
+export const STRIKE = HAUL + 0.84;
+/** From behind him to the first letter; from the first to past the last; and on round him till it is spent. */
+export const OUT = 0.1;
 export const ACROSS = 0.15;
-export const BACK = 0.1;
+export const BACK = 0.15;
 export const HELD = STRIKE + OUT + ACROSS + BACK;
-export const MELT = STRIKE + OUT + ACROSS + 0.95;
+export const RISEN = STRIKE + 1.3;
+export const MELT = STRIKE + 1.6;
 export const LONG = MELT + 0.8;
 
 /** The three lines: how high each is on the page as he stands before it; where they begin and end; where the third is left. */
@@ -142,15 +143,6 @@ const READ: Full = {
   ...CENSOR_STAND, ...WIDE, turn: 0, twist: -6, lean: 0, headTurn: 0, headUp: -8, headTilt: 0, handR: [25, -15, 98], brushAt: [27, -22, 160], grip: 0.47, twoHand: -0.95, ruff: 0.75,
   elbowR: [-0.3, -1, -0.5], elbowL: [0, 1, -0.4],
 };
-const HAULED: Full = {
-  ...CENSOR_STAND, headTilt: 0, turn: -8, twist: -50, lean: -16, headTurn: 46, headUp: -4, handR: [0, -40, 112], brushAt: [-34, -110, 142], grip: 0.44, twoHand: -0.95,
-  elbowR: [-0.6, -0.6, -0.8], elbowL: [0.8, 0.2, -0.3], ruff: 1, flare: 0.5, hip: [-10, -28, -5], swing: [0, 14, 0],
-};
-const OVER: Full = { ...HAULED, turn: -4, twist: -4, lean: 14, headTurn: 6, handR: [38, -10, 104], brushAt: [92, 14, 96], grip: 0.37, twoHand: -0.85, hip: [16, 14, -8], flare: 0.9, swing: [-6, -14, 0], elbowR: [0, -1, -0.3], elbowL: [0, 1, -0.3] };
-const THROUGH: Full = {
-  ...CENSOR_STAND, headTilt: 0, turn: 0, twist: 52, lean: 8, headTurn: -44, headUp: 2, handR: [30, 34, 100], brushAt: [52, 112, 142], grip: 0.3, twoHand: -0.8,
-  elbowR: [0.8, -0.3, -0.5], elbowL: [-0.3, 0.8, -0.8], ruff: 0.75, flare: 0.75, hip: [8, 34, -4], swing: [0, -22, 0],
-};
 /** One pose into another, each part by its own share; the brush by its way, so that it never shortens. */
 function blend(a: Full, b: Full, k: (part: 'head' | 'body' | 'hand') => number): Full {
   const out: Record<string, unknown> = { ...b };
@@ -168,6 +160,91 @@ function blend(a: Full, b: Full, k: (part: 'head' | 'body' | 'hand') => number):
 }
 
 export interface Moment { readonly pose: Full; readonly feet: number }
+/** A line through its keys [when, how much], smooth, never past them. */
+function track(keys: readonly (readonly [number, number])[], t: number): number {
+  const n = keys.length;
+  if (t <= keys[0][0]) return keys[0][1];
+  if (t >= keys[n - 1][0]) return keys[n - 1][1];
+  let i = 0;
+  while (t > keys[i + 1][0]) i++;
+  const sl = (j: number): number => (keys[j + 1][1] - keys[j][1]) / (keys[j + 1][0] - keys[j][0]);
+  const at = (j: number): number => {
+    if (j === 0 || j === n - 1) return 0;
+    const [p, q] = [sl(j - 1), sl(j)];
+    return p * q <= 0 ? 0 : (2 * p * q) / (p + q);
+  };
+  const h = keys[i + 1][0] - keys[i][0];
+  const u = (t - keys[i][0]) / h;
+  return keys[i][1] * (1 + 2 * u) * (1 - u) ** 2 + at(i) * h * u * (1 - u) ** 2 + keys[i + 1][1] * u * u * (3 - 2 * u) + at(i + 1) * h * u * u * (u - 1);
+}
+const H0 = HAUL - STRIKE;
+const R1 = RISEN - STRIKE;
+/** THE HAUL, THE STROKE AND WHAT COMES AFTER, `u` seconds from the stroke's first picture. Ways round him are said as the eye has them: 0 toward us, -90
+ * to the letters' first, 90 to their last, 180 away. HIPS before SHOULDERS before HANDS before THE BRUSH. */
+const K = {
+  hips: [[H0, 0], [H0 + 0.42, -24], [-0.1, -26], [0.13, 18], [0.3, 28], [0.62, 26], [R1, 0]],
+  chest: [[H0, -6], [H0 + 0.48, -82], [-0.05, -88], [0.1, -44], [0.175, 8], [0.25, 46], [0.36, 78], [0.5, 86], [0.7, 78], [R1, 14]],
+  look: [[H0, 8], [H0 + 0.4, -14], [0.08, -16], [0.24, 14], [0.4, 26], [0.75, 20], [R1, 0]],
+  lean: [[H0, 0], [H0 + 0.48, -13], [-0.03, -15], [0.16, 10], [0.3, 7], [0.5, 4], [R1, 0]],
+  // (where he is: along the letters, toward us, up)
+  over: [[H0, 0], [H0 + 0.5, -32], [-0.08, -34], [0.07, -44], [0.175, 0], [0.26, 38], [0.5, 40], [0.75, 36], [R1, 24]],
+  fore: [[H0, 0], [H0 + 0.5, -10], [-0.05, -11], [0.17, 14], [0.4, 8], [R1, 0]],
+  down: [[H0, 0], [H0 + 0.3, -8], [-0.02, -10], [0.17, -6], [0.36, -9], [0.6, -7], [R1, 0]],
+  // (his leading hand: which way from him, how far, how high)
+  handAz: [[H0, -31], [H0 + 0.5, -108], [0, -112], [0.1, -66], [0.175, -8], [0.25, 40], [0.35, 84], [0.5, 98], [0.7, 90], [R1, 46]],
+  handOut: [[H0, 29.2], [H0 + 0.5, 30], [0, 31], [0.12, 38], [0.23, 38], [0.4, 32], [0.7, 30], [R1, 29.2]],
+  handUp: [[H0, 98], [H0 + 0.5, 112], [0, 112], [0.1, 90], [0.2, 90], [0.35, 92], [0.55, 98], [R1, 94]],
+  // (the brush: which way its head is, and how far over level)
+  way: [[H0, -74], [H0 + 0.25, -98], [H0 + 0.56, -128], [0, -135], [0.033, -125], [0.067, -94], [0.1, -54], [0.175, 0], [0.25, 50], [0.32, 98], [0.42, 134], [0.55, 142], [0.75, 134], [1.0, 100], [R1, 74]],
+  up: [[H0, 83], [H0 + 0.25, 60], [H0 + 0.56, 14], [0, 8], [0.32, 12], [0.42, 24], [0.55, 26], [0.8, 46], [1.05, 72], [R1, 82]],
+  grip: [[H0, 0.47], [H0 + 0.3, 0.27], [0.62, 0.27], [R1 - 0.1, 0.47]],
+  near: [[-0.1, 0], [0.03, 1], [0.3, 1], [0.5, 0]],
+  fan: [[H0, 0], [H0 + 0.5, 0.2], [0.05, 0.25], [0.1, 1.1], [0.175, 1], [0.205, 0.95], [0.235, 0.6], [0.32, 0.3], [0.5, 0]],
+  ruff: [[H0, 0.75], [H0 + 0.5, 1], [0.1, 1], [0.4, 0.8], [R1, 0.75]],
+  flare: [[H0, 0], [H0 + 0.35, 0.6], [0.05, 0.6], [0.3, 0.95], [0.6, 0.6], [R1, 0.3]],
+} as const;
+type Key = keyof typeof K;
+const of = (k: Key, u: number): number => track(K[k] as unknown as readonly (readonly [number, number])[], u);
+/** The middle of the letters' height, dots over his feet. */
+export const NAME_Y = -25;
+/** The middle of the hair that is pressed on the letters, as it is seen, dots from his floor point. */
+export const hairAt = (p: CensorPose, yaw: number): readonly number[] => seen(nearer(bristlesOf(p).line[4], add(p.handR, p.hip), yaw, p.near ?? 0).p, yaw);
+function strokeAt(u: number): Moment {
+  const turn = of('hips', u);
+  /** (a way of the eye's, in his own lengths) */
+  const own = (fore: number, over: number, up: number): V3 => [fore * Math.cos(turn * D) + over * Math.sin(turn * D), -fore * Math.sin(turn * D) + over * Math.cos(turn * D), up];
+  const round = (way: number, up: number): V3 => own(Math.cos(way * D) * Math.cos(up * D), Math.sin(way * D) * Math.cos(up * D), Math.sin(up * D));
+  const chest = of('chest', u);
+  const twist = chest - turn;
+  // (what hangs comes after: where he was a moment ago)
+  const late = (k: Key, by: number): number => (of(k, u - by) + of(k, u - by * 1.6)) / 2 - of(k, u);
+  const strain = u < 0 && u > H0 + 0.56 ? Math.sin(u * 120) * 0.5 : 0;
+  const out = of('handOut', u);
+  const az = of('handAz', u);
+  const handR = add(own(Math.cos(az * D) * out, Math.sin(az * D) * out, of('handUp', u) + strain), [0, 0, 0]);
+  const lagged = Math.max(-46, Math.min(46, 0.8 * late('chest', 0.07)));
+  const head = Math.max(-72, Math.min(72, of('look', u) - chest));
+  const rise = cl((u - 0.7) / (R1 - 0.7));
+  const poseTo = (dir: V3): Full => ({
+    ...READ, turn, twist, lean: of('lean', u), headTurn: head, headUp: track([[H0, -13], [H0 + 0.35, -5], [0.3, -4], [R1, -5]], u), headTilt: track([[H0, 21], [H0 + 0.3, 0]], u),
+    breath: 0.5 * (1 - cl((u - H0) / 0.3)) + 0.5 * sm(rise),
+    hip: own(of('fore', u), of('over', u), of('down', u)), handR, brushAt: add(handR, mul(dir, 60)), grip: of('grip', u),
+    ruff: of('ruff', u), flare: of('flare', u), ruffLag: lagged, swing: own(0.9 * late('fore', 0.06), Math.max(-22, Math.min(22, 0.75 * late('over', 0.08))), 0),
+    near: of('near', u), fan: of('fan', u), drag: norm(add(mul(round(of('way', u) + 90, 0), Math.max(0, of('way', u) - of('way', u - 0.012)) * D), [0, 0, 0.02])),
+    elbowR: [-0.4, -0.9, -0.5], elbowL: [0.5, 0.7, -0.5],
+  });
+  // (ON THE LETTERS the brush is as high as brings its hair to their middle, and comes to that and goes from it by steps)
+  const on = sm((u - 0.03) / (OUT - 0.03)) * (1 - sm((u - OUT - ACROSS) / 0.09));
+  const free = of('up', u);
+  if (on <= 0) return { pose: poseTo(round(of('way', u), free)), feet: 0 };
+  let [lo, hi] = [-40, 60];
+  for (let i = 0; i < 24; i++) {
+    const el = (lo + hi) / 2;
+    if (hairAt(inReach(poseTo(round(of('way', u), el))), turn)[1] > NAME_Y) lo = el;
+    else hi = el;
+  }
+  return { pose: poseTo(round(of('way', u), mix(free, lo, on))), feet: 0 };
+}
 /** HIM AT A MOMENT of the scene; before it (`s` less than 0), at his work, `WORK` seconds a round. */
 export function momentAt(s: number): Moment {
   const m = poseAt(s);
@@ -200,26 +277,12 @@ function poseAt(s: number): Moment {
     const along = sm((u - 0.34) / 0.5);
     return { pose: { ...READ, headUp: mix(2, -13, down), headTilt: 21 * down, headTurn: mix(0, -20, down) + 34 * along, breath: 0.5 * down }, feet: 0 };
   }
-  if (s < STRIKE) {
-    const u = (s - HAUL) / 0.58;
-    const from = momentAt(HAUL - 1e-4).pose;
-    const p = blend(from, HAULED, (part) => (part === 'body' ? sm(u / 0.8) : part === 'head' ? sm(u / 0.6) : sm((u - 0.12) / 0.88)));
-    const strain = u > 1 ? Math.sin(s * 120) * 0.7 : 0;
-    return { pose: { ...p, handR: add(p.handR, [0, strain, strain]) as V3 }, feet: 0 };
-  }
-  if (s < HELD) {
-    const u = s - STRIKE;
-    const mid = OUT + ACROSS * 0.45;
-    // (his hips and shoulders ahead of his hands)
-    const p = u < mid ? blend(HAULED, OVER, (part) => cl(u / mid) ** (part === 'body' ? 1 : 1.6)) : blend(OVER, THROUGH, (part) => 1 - (1 - cl((u - mid) / (HELD - STRIKE - mid))) ** (part === 'body' ? 1.6 : 1.15));
-    return { pose: { ...p, noBrush: true }, feet: 0 };
-  }
-  // (his skirts come in after him, and he is still)
-  const k = sm((s - HELD) / 0.4);
-  return { pose: { ...THROUGH, swing: [0, -22 * (1 - k), 0], flare: mix(0.75, 0.4, k) }, feet: 0 };
+  return strokeAt(s - STRIKE);
 }
 /** How much ink hangs from the brush: none till it is off the page, then more. */
 export const runAt = (s: number): number => cl((s - TURN - 0.42) / 0.5);
 
 /** His canvas here: room for the brush every way it goes. */
 export const SCENE_CANVAS = { w: 400, h: 290, ax: 200, ay: 235 } as const;
+/** And for his stroke: room for the brush as it comes round before us. */
+export const STROKE_CANVAS = { w: 600, h: 330, ax: 300, ay: 235 } as const;
