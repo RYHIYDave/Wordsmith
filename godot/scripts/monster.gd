@@ -79,6 +79,7 @@ const BOSS_AI := {
 	# (THE FROZEN ARMY, the snow's first floor, behind its switch, off: snow/soldier.gd)
 	"snow_spear": preload("res://scripts/snow/soldier.gd"), "snow_officer": preload("res://scripts/snow/soldier.gd"),
 	"snow_half": preload("res://scripts/snow/folk.gd"), "snow_xbow": preload("res://scripts/snow/folk.gd"), "snow_wall": preload("res://scripts/snow/folk.gd"), "snow_high": preload("res://scripts/snow/folk.gd"), "snow_engine": preload("res://scripts/snow/folk.gd"),
+	"drummer": preload("res://scripts/snow/drummer_boss.gd"),
 	"headsman": Headsman,
 	"amalgam": Amalgam, "mite": Amalgam.Mite, "beast": Amalgam.Beast,
 	"chained": Chained,

@@ -1728,7 +1728,7 @@ func _ready() -> void:
 		trial = BossDoor.hero_floor(door_kind)
 	# (THE AUTOPILOT RUN through every floor: `--trial=N`, the level select's test hero for floor N, so that he comes to it as ready
 	# for it as the game makes him: check_autorun.gd)
-	if trial == 0 and _arg("only") in ["autorun", "snowbattle", "snowfolk"] and int(_arg("trial")) > 0:
+	if trial == 0 and _arg("only") in ["autorun", "snowbattle", "snowfolk", "drummerfight"] and int(_arg("trial")) > 0:
 		trial = int(_arg("trial"))
 		fresh = {"cls": _arg("cls") if _arg("cls") != "" else "warrior", "trial": trial}
 	practice = fresh.get("practice", false) == true
@@ -6466,6 +6466,15 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "snowfolk":
 		await load("res://scripts/snow/check_folk.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE DRUMMER, the snow's boss: his moves: snow/check_drummer.gd; `--snow=1 --place=battle`)
+	if _arg("only") == "drummerfight":
+		await load("res://scripts/snow/check_drummer_fight.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "drummer":
+		await load("res://scripts/snow/check_drummer.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "snowbattle":

@@ -1,0 +1,25 @@
+
+THE FORCE CARD: the Drummer, lift: whom he holds, flung
+class NEW (shot); its measure: none yet: the owner's pick among its three strengths sets the bar of its kind (ATTACK_STANDARD.md 2.3); the figure's height 116.85; the struck one 31; read in the view: facing you, turned right (yaw 45)
+the points: from the sculpt: tools/drummer_force.ts; made: new
+the beats the tool found: the wind-up begins at frame 0; TOP is frame 50 (the frame the strike sets off from); CONTACT is frame 52; the move ends at frame 97
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  SETS THE BAR       6.19           the wind-up moves the weapon: its path from READY to TOP, of its height
+  PASS                 25  >= 3     the wind-up is this many times as long as the strike [standard]
+  PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
+  PASS                  2  <= 2     the strike: frames from TOP to CONTACT [standard]
+  SETS THE BAR       2.48           THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height
+  SETS THE BAR       1.58           THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height
+  PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
+  SETS THE BAR       0.43           THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height
+  SETS THE BAR          1           going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames)
+  SETS THE BAR       0.69           going through: how far the weapon carries on after CONTACT before it first stops, of its height
+  SETS THE BAR        0.1           nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave)
+  PASS                 45  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  told, not judged: at TOP the weapon is 0.54 of its height behind his chest (away from the target); it is held at TOP 1 frame; in the strike the chest goes 0.4 toward the target; the wind-up is 50 frames
+  told, not judged: a stop part-way through the wind-up, away from TOP: 2 frames (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
+FORCE CARD, THE BODY ALONE: the Drummer, lift: whom he holds, flung: NEW: PASS (6 of 6); at the line: 0; exceptions: 0
+The body passes its numbers. Now a checker who did not draw it looks at the bare film (ATTACK_STANDARD.md section 5); part 2 comes after.
+
+FORCE CARDS, THE BODY ALONE: 1 of 1 pass

@@ -503,3 +503,5 @@ function boom(out: string): void {
 if (what === 'drummer') boom(out);
 void CAST;
 export type { RGB };
+export { farOff, finish, heroShade, toward, clash, heldOf, floorOf, trail, put, part, FEET, RANK, RISE };
+export type { Held, Who };
