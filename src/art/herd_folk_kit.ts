@@ -14,9 +14,9 @@ export interface Clip { frames: number; fps: number; loop?: boolean; /** these s
 export interface Folk { clips: Record<string, Clip>; paint: (clip: string, frame: number, side: number, rim: boolean) => Pic; /** its shade on the ground: half its length and half its breadth, dots */ shade: readonly [number, number] }
 
 /** The picture's own ways for a figure turned to `side`: right, toward the eye along the ground, up. */
-export function stage(side: number, W: number, H: number, ox: number, oy: number): Stage {
-  const a = (side * Math.PI) / 4, c = Math.cos(a), s = Math.sin(a);
-  const to = (p: V3): V3 => [c * p[0] + s * p[1], s * p[0] - c * p[1], p[2]];
+export function stage(side: number, W: number, H: number, ox: number, oy: number, big = 1): Stage {
+  const a = (side * Math.PI) / 4, c = Math.cos(a) * big, s = Math.sin(a) * big;
+  const to = (p: V3): V3 => [c * p[0] + s * p[1], s * p[0] - c * p[1], p[2] * big];
   return {
     under: new Px(W, H), over: new Px(W, H),
     at: (p: V3) => { const q = to(p); return [ox + q[0], oy + q[1] * 0.5 - q[2] * 0.866] as never; },
@@ -24,11 +24,11 @@ export function stage(side: number, W: number, H: number, ox: number, oy: number
   } as unknown as Stage;
 }
 /** The figure painted. `glass`: these stuffs let what is behind them through (wings): `behind` is the same figure without them. */
-export function shot(make: (glass: boolean) => Solid7, side: number, W: number, H: number, ox: number, oy: number, rim: boolean, glass: readonly number[] = []): Pic {
-  const p = paint7(make(true), stage(side, W, H, ox, oy), [], W, H, rim ? RIM : null);
+export function shot(make: (glass: boolean) => Solid7, side: number, W: number, H: number, ox: number, oy: number, rim: boolean, glass: readonly number[] = [], big = 1): Pic {
+  const p = paint7(make(true), stage(side, W, H, ox, oy, big), [], W, H, rim ? RIM : null);
   const d = new Uint8ClampedArray(p.px.d);
   if (glass.length) {
-    const q = paint7(make(false), stage(side, W, H, ox, oy), [], W, H, rim ? RIM : null);
+    const q = paint7(make(false), stage(side, W, H, ox, oy, big), [], W, H, rim ? RIM : null);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const k = y * W + x;
       if (glass.includes(p.stuff[k]) ? p.tone[k] < 6 && (x + y) & 1 : p.stuff[k] < 0 && q.px.d[k * 4 + 3]) for (let i = 0; i < 4; i++) d[k * 4 + i] = q.px.d[k * 4 + i];

@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { FOLK } from '../src/art/herd_folk';
-import { slack } from '../src/art/herd_folk_herder';
+import { STRAW, slack } from '../src/art/herd_folk_herder';
 import { encodePng } from './png.mjs';
 
 const OUT = 'godot/assets/herdfolk', [cmd, what, n, of, tmp] = process.argv.slice(2);
@@ -51,6 +51,12 @@ if (cmd === 'part') {
       fs.writeFileSync(f, Buffer.concat([hd, zlib.deflateSync(img, { level: 9 })])); held += W * H; disk += fs.statSync(f).size;
     });
     fs.writeFileSync(`${OUT}/${k}_inks.png`, encodePng(256, 1, row));
+    // (the herders' other two hats: the same pictures, two more lists of colours)
+    if (k === 'herder') for (const n of [1, 2]) {
+      const q = row.slice(), rgb = (c: string): number[] => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); let hits = 0;
+      for (let i = 1; i < 256; i++) STRAW[0].forEach((c, t) => { const a = rgb(c); if (row[i * 4 + 3] === 255 && a.every((v, j) => v === row[i * 4 + j])) { q.set(rgb(STRAW[n][t]), i * 4); hits++; } });
+      fs.writeFileSync(`${OUT}/herder${'bc'[n - 1]}_inks.png`, encodePng(256, 1, q)); console.log(`hat ${n + 1}: ${hits} colours changed`);
+    }
     fs.writeFileSync(`${OUT}/${k}.json`, JSON.stringify({ sheets: sheets.length, clips: Object.fromEntries(Object.entries(FOLK[k].clips).map(([c, v]) => [c, { n: v.frames, fps: v.fps, loop: !!v.loop }])), at }));
     console.log(`${k}: ${cuts.length} pictures, ${sheets.length} of ${W} wide, ${inks.size} colours, ${(held / 1e6).toFixed(2)} MB held, ${(disk / 1e6).toFixed(2)} MB on disk`);
   }

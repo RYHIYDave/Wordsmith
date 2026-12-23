@@ -5,14 +5,22 @@ import { Solid7, along, ramp7, ring } from './anew_solid';
 import type { Lay } from './anew_solid';
 import { add, cross, dot, len, lerp3, mul, norm, reach, sub } from './skeleton';
 import type { V3 } from './skeleton';
-import { NAIL, limb } from './herd_folk_small';
+import { limb } from './herd_folk_small';
 import { chance, posed, shot } from './herd_folk_kit';
 import type { Folk, Key } from './herd_folk_kit';
 
 const D = Math.PI / 180;
 const HIDE = ramp7('#17122e', '#2c2444', '#4a3f5e', '#75667a', '#a4938f', '#cfc0a4', '#f4e8c4');
 const DEEP = ramp7('#160f2a', '#2c1b3a', '#4c2f48', '#724a50', '#9c6e5c', '#c89c74', '#eed0a0');
-const LEAF = ramp7('#1c1030', '#3c2038', '#66383a', '#935a3a', '#bd8646', '#dcb068', '#f4dfa2');
+const LEAF = ramp7('#1c1031', '#3a2a44', '#64525a', '#978470', '#c6b690', '#e8dcb4', '#fffbe2');
+/** Plates of shell, cold and light toward the sun. */
+const PLATE = ramp7('#1e1a42', '#3c3c6a', '#686f98', '#9aa8c0', '#cbd8e2', '#ecf5f6', '#ffffff');
+/** THREE HATS, three straws: weathered silver, gold, and rose, cut by the evening's grass (the last two are only other lists of colours for the first's pictures). */
+export const STRAW = [
+  ['#1c1031', '#3a2a44', '#64525a', '#978470', '#c6b690', '#e8dcb4', '#fffbe2'],
+  ['#1c1030', '#44203a', '#7a4034', '#b47632', '#e2ac48', '#f6d47a', '#fff2bc'],
+  ['#1c1030', '#402440', '#74464e', '#aa7868', '#d8a88a', '#f2d0b0', '#fff0de'],
+] as const;
 const ROPE = ramp7('#22163a', '#46304a', '#76584e', '#a88656', '#d2b270', '#f0dca0', '#fff8d8');
 const BONE = ramp7('#241a3e', '#4a3a58', '#7c6a74', '#b09e8c', '#d8caa6', '#f4ebc8', '#fffdf0');
 const WOOD = ramp7('#160e28', '#30203a', '#563a40', '#845c46', '#b08656', '#d8b478', '#f6e0aa');
@@ -33,7 +41,7 @@ export function herder(q: HerderPose): Solid7 {
   // (each stuff its own answer: strips of hide matt and banded, shell wet and hard, leaf with a rib, bone smooth)
   const band = (n: number, sl: number) => (u: number, v: number): number => { const w = (((u * n + v * sl) % 1) + 1) % 1; return w < 0.2 ? -2 : 0; };
   const wrap = b.stuff({ ramp: HIDE, paint: band(3, 0.8), lift: 0.19, gain: 1.1 }), dark = b.stuff({ ramp: DEEP, paint: band(2.6, 0.8), lift: 0.17 }), strip = b.stuff({ ramp: HIDE, edge: true, lift: 0.13 }), strip2 = b.stuff({ ramp: DEEP, edge: true, lift: 0.1 });
-  const shell = b.stuff({ ramp: NAIL, gloss: 0.88, shine: 1, edge: true, lift: 0.1, gain: 1.15 }), leaf = b.stuff({ ramp: LEAF, edge: true, lift: 0.05, gain: 1.1, paint: (_u, v) => (Math.abs(v - 0.5) < 0.08 ? -1 : 0) }), under = b.stuff({ ramp: LEAF, lift: -0.14 });
+  const shell = b.stuff({ ramp: PLATE, gloss: 0.88, shine: 1, edge: true, lift: 0.12, gain: 1.15 }), leaf = b.stuff({ ramp: LEAF, edge: true, lift: 0.05, gain: 1.1, paint: (_u, v) => (Math.abs(v - 0.5) < 0.08 ? -1 : 0) }), under = b.stuff({ ramp: LEAF, lift: -0.14 });
   const rope = b.stuff({ ramp: ROPE, bold: 1.8, lift: 0.04, paint: (u) => ((u * 26) % 1 < 0.4 ? -1 : 0) }), bone = b.stuff({ ramp: BONE, bold: 1.8, gloss: 0.94, shine: 1, lift: 0.05 }), wood = b.stuff({ ramp: WOOD, bold: 1.7, lift: 0.05 });
   const lens = b.stuff({ ramp: LENS, lift: 0.34 }), hollow = b.stuff({ ramp: DEEP, lift: -0.3 });
   const cw = Math.cos(q.roll * D), sw = Math.sin(q.roll * D);

@@ -47,6 +47,8 @@ var seen := 1.0
 var node: Node2D = null
 ## (for the checks: held in one picture, [its clip, seconds into it])
 var posed: Array = []
+## Which list of colours it wears, if not its kind's own ("b", "c": the herders' hats).
+var wears := ""
 var _pic: Array = []
 var _shade: Array = []
 var _was: Array = []
@@ -242,7 +244,7 @@ func shown(m) -> Dictionary:
 	var b: int = m.get_meta("b", 0)
 	if b != _back:
 		_back = b
-		node.material = Ink.mat("folk_%s|%d" % [kind, b], LOOK)
+		node.material = Ink.mat("folk_%s%s|%d" % [kind, wears, b], LOOK)
 	var C: Dictionary = info(kind)["clips"][clip]
 	var i := int(ct * float(C["fps"]))
 	i = i % int(C["n"]) if C["loop"] else mini(i, int(C["n"]) - 1)

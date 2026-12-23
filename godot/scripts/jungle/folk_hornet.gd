@@ -2,7 +2,7 @@
 ## straight line, sting foremost. If it misses, the sting sticks in the hide: then it is held there, and every blow tells double.
 extends "res://scripts/jungle/folk.gd"
 
-const UP := 34.0
+const UP := 38.0
 const SPEED := 3.1
 const WIND := 0.62
 const LOCK := 0.42
@@ -27,7 +27,7 @@ func begin(_m) -> void:
 
 
 func head() -> float:
-	return 40.0 if act != "stuck" else 22.0
+	return 46.0 if act != "stuck" else 28.0
 
 
 func weight() -> float:

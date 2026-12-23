@@ -918,6 +918,8 @@ func _mist(dt: float) -> void:
 			Ink.set_haze("turn", _hz[i])
 		for k in Folk.KINDS:
 			Ink.set_haze("folk_%s|%d" % [k, i], _hz[i] * 0.8)
+		for k in ["herderb", "herderc"]:
+			Ink.set_haze("folk_%s|%d" % [k, i], _hz[i] * 0.8)
 
 
 func shaken() -> Vector2:
@@ -1191,6 +1193,16 @@ func turn(m, secs: float, most := 2) -> bool:
 			return false
 	_turns.append([m, t2 + secs])
 	return true
+
+
+## A herder may go in to him if fewer than three of them are nearer (one who is in has a little start on one who waits).
+func may_close(m) -> bool:
+	var mine: float = m.world.distance_to(hero.world) - (0.8 if m.h2._may else 0.0)
+	var nearer := 0
+	for o in monsters.list:
+		if is_instance_valid(o) and o != m and not o.dead and o.state != "sleep" and not _waiting.has(o) and o.h2.kind == "herder" and o.world.distance_to(hero.world) - (0.8 if o.h2._may else 0.0) < mine:
+			nearer += 1
+	return nearer < 3
 
 
 ## A body thrown, `by` tiles in `secs`, in a low arc.

@@ -17,6 +17,8 @@ const CALL_AGAIN := 11.0
 
 var caught := false
 var up_ := 0.0
+var _may := true
+var _ask := 0.0
 ## THE ONE WHO SLEPT forgets that he is tied: at the rope's end it brings him up short and lays him on his back (`rib`: where it is tied, on his back).
 const ROPE := 2.5
 var roped := false
@@ -30,6 +32,7 @@ func _init() -> void:
 
 
 func begin(m) -> void:
+	wears = ["", "b", "c"][n % 3]
 	look(m.face, 0.0)
 	play({"sit": "sit", "sleep": "sleep"}.get(post, "idle"))
 	ct = (n % 5) * 0.3
@@ -174,6 +177,22 @@ func acts(m, dt: float, hero) -> void:
 		look(to, 0.0)
 		begin_act(m, "call", "call")
 		S.sfx.play("break_bone", -10.0)
+		return
+	# (three about him at a time; the others wait past a goad's length, well apart)
+	_ask -= dt
+	if _ask <= 0.0:
+		_ask = 0.35
+		_may = S.may_close(m)
+	if not _may:
+		var round_ := to.normalized().rotated(PI * 0.5 * (1.0 if n % 2 == 0 else -1.0))
+		if d > 4.6:
+			go(m, to_him(m, hero), SPEED, dt)
+		elif d < 3.7:
+			go(m, -to.normalized() * 0.9 + round_ * 0.4, SPEED, dt)
+		else:
+			go(m, round_, SPEED * 0.4, dt)
+		look(to)
+		play("walk" if d > 4.6 or d < 3.7 else "idle")
 		return
 	if cd <= 0.0 and d < REACH - 0.3 and d > NEAR and m.mgr.sees(m.world, hero.world) and S.turn(m, LANDS):
 		look(to, 0.0)

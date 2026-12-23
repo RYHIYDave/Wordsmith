@@ -115,13 +115,13 @@ function hornet(q: HornetPose, wings: boolean): Solid7 {
 const H0: HornetPose = { pitch: 12, curl: 40, beat: 50, spread: 14, legs: 0, z: 0, roll: 0, sting: 1, warn: 0 };
 const beat = (f: number): number => [58, 12, -26, 14][f % 4];
 export const HORNET: Folk = {
-  shade: [15, 8],
+  shade: [20, 11],
   clips: { fly: { frames: 4, fps: 30, loop: true, rim: true }, wind: { frames: 6, fps: 12, rim: true }, sting: { frames: 2, fps: 24, loop: true, rim: true }, stuck: { frames: 4, fps: 15, loop: true, rim: true }, die: { frames: 5, fps: 14 } },
   paint: (clip, f, side, rim) => {
     const K: Record<string, readonly Key<HornetPose>[]> = {
       fly: [[0, H0]],
       // (it rears up in the air till it stands on its tail, the tail drawn under it, wings wide)
-      wind: [[0, { ...H0, pitch: 20 }], [3, { ...H0, pitch: 62, curl: 105, legs: 0.8, spread: 2, warn: 1 }, 'out'], [5, { ...H0, pitch: 74, curl: 128, legs: 1, spread: -6, sting: 1.6, warn: 1 }]],
+      wind: [[0, { ...H0, pitch: 34, curl: 60, warn: 0.85, spread: 4 }], [2, { ...H0, pitch: 62, curl: 105, legs: 0.8, spread: 2, warn: 1 }, 'out'], [5, { ...H0, pitch: 74, curl: 128, legs: 1, spread: -6, sting: 1.6, warn: 1 }]],
       // (one straight line, sting foremost)
       sting: [[0, { ...H0, pitch: 128, curl: 30, legs: 1.2, spread: 62, sting: 1.8, z: 4 }]],
       // (the sting in the hide to its root, head up, all legs pushing)
@@ -130,8 +130,8 @@ export const HORNET: Folk = {
       die: [[0, { ...H0, pitch: -30, roll: 60, z: 26, spread: 40 }], [2, { ...H0, pitch: -10, roll: 150, z: 9, curl: 90, spread: 66, legs: 0.4 }, 'in'], [4, { ...H0, pitch: 0, roll: 172, z: 7.5, curl: 190, spread: 80, beat: 4, legs: -0.3 }]],
     };
     const q = { ...posed(K[clip], f) };
-    if (clip === 'fly' || clip === 'stuck') q.beat = beat(f); else if (clip === 'wind') q.beat = f < 2 ? beat(f + 1) : f % 2 ? 34 : 14; else if (clip === 'sting') q.beat = f ? 8 : 30;
+    if (clip === 'fly' || clip === 'stuck') q.beat = beat(f); else if (clip === 'wind') q.beat = f % 2 ? 36 : 14; else if (clip === 'sting') q.beat = f ? 8 : 30;
     void chance;
-    return shot((w) => hornet(q, w), side, 170, 170, 85, 108, rim, [0]);
+    return shot((w) => hornet(q, w), side, 230, 230, 115, 146, rim, [0], 1.34);
   },
 };
