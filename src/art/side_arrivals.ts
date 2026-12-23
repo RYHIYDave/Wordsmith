@@ -96,11 +96,11 @@ export function mistHead(yaw: number, jaw: number, down: number, k: number, size
     // (a broad leaf, not a horn: five ribs from its wide foot to its one point, the hollow of it dark)
     for (let i = 0; i < 6; i++) {
       const g = i / 5;
-      cone(fur, 'ear', H(2 - g * 9, s * (6.5 + g * 8.5), 12 - g * 4), H(-9, s * 14.5, 25.5), 2.9, 0.8, 1.6);
+      cone(fur, 'ear', H(2 - g * 9, s * (6.5 + g * 8.5), 12 - g * 4), H(-10, s * 13.5, 21.5), 2.9, 0.6, 1.6);
     }
     for (let i = 0; i < 4; i++) {
       const g = i / 3;
-      cone(dark, 'earIn', H(4.2 - g * 5, s * (8 + g * 6), 13 - g * 2.6), H(-6.4, s * 14.2, 22.5), 1.7, 0.4, 0.8);
+      cone(dark, 'earIn', H(4.2 - g * 5, s * (8 + g * 6), 13 - g * 2.6), H(-7.2, s * 13.4, 18.8), 1.7, 0.4, 0.8);
     }
   }
   // ITS RUFF: tufts of mist swept back and down off its cheeks and neck
@@ -375,16 +375,38 @@ export function mouthFire(w: number, h: number, seed: number): { px: Px; ax: num
 }
 
 /** A thing of mist where it rises out of it: from `from` dots under its point down it thins, torn into rags as the mist is, to nothing. */
-export function outOfMist(pic: { px: Px; ax: number; ay: number }, from: number): { px: Px; ax: number; ay: number } {
+export function outOfMist(pic: { px: Px; ax: number; ay: number }, from: number, rag = 1): { px: Px; ax: number; ay: number } {
   const { px, ay } = pic;
   for (let y = Math.max(0, ay + from - 110); y < px.h; y++) {
     for (let x = 0; x < px.w; x++) {
       const i = (y * px.w + x) * 4;
       if (!px.d[i + 3]) continue;
-      const k = (y - (ay + from)) / 60 + (noise(x / 30, y / 15, 3) - 0.5) * 2.2 + (noise(x / 9, y / 6, 4) - 0.5) * 0.7;
+      const k = (y - (ay + from)) / (60 * rag) + (noise(x / 30, y / 15, 3) - 0.5) * 2.2 + (noise(x / 9, y / 6, 4) - 0.5) * 0.7;
       if (k > dither(x, y)) px.d[i + 3] = 0;
       else if (k > dither(x, y) - 0.9) px.set(x, y, MIST[noise(x / 22, y / 11, 8) > 0.5 ? 4 : 3]);
     }
   }
   return pic;
+}
+
+/** WHERE HE SAT, TORN OPEN: raw earth on the floor under him, its rim broken turf (`w` across). */
+export function tornGround(w: number, seed: number): { px: Px; ax: number; ay: number } {
+  const h = Math.round(w * 0.56);
+  const px = new Px(w, h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const u = (x - w / 2) / (w / 2);
+      const v = (y - h / 2) / (h / 2);
+      const r = Math.hypot(u, v) + (noise(x / 26, y / 13, seed) - 0.5) * 0.7 + (noise(x / 8, y / 5, seed + 1) - 0.5) * 0.22;
+      if (r > 0.92) continue;
+      const n = noise(x / 7, y / 4, seed + 2) + (dither(x, y) - 0.5) * 0.25;
+      // (its far rim a lip of earth in the light, its near one in its own shadow; stones in it)
+      const up = r > 0.78 ? (v < 0 ? 0 : 2) : 0;
+      let c = shadeOf(EARTH, Math.floor(n * 2.6) + up);
+      if (r > 0.84) c = shadeOf(GRASS, v < 0 ? 0 : 2);
+      else if (hash(Math.floor(x / 5), Math.floor(y / 3), seed + 3) > 0.965) c = '#8a8478';
+      px.set(x, y, c);
+    }
+  }
+  return { px, ax: w / 2, ay: h / 2 };
 }

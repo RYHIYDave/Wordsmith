@@ -44,7 +44,12 @@ const SL = { w: 340, h: 320, ax: 170, ay: 190 };
 const CL = { w: 60, h: 60, ax: 30, ay: 30 };
 for (let i = 0; i < 8; i++) save(`clod_${i}`, () => drawn(A.clod(7 + (i % 4) * 4, i + 3, i % 3 === 2, CL), CL));
 
+save('chief_pit', () => A.tornGround(300, 5));
+
 // --- the Mist Wolf ---
+// (what goes round him: two ears and the ridge of a mane over the mist, no more of it than of a shark)
+const WC = { w: 300, h: 260, ax: 150, ay: 130 };
+save('mist_back', () => A.outOfMist(drawn(A.mistHead(66, 0, 4, 2, WC), WC), 9, 0.14));
 const HC = { w: 760, h: 700, ax: 380, ay: 330 };
 save('mist_head', () => A.outOfMist(drawn(A.mistHead(-55, 0.8, 12, 5, HC), HC), 246));
 
@@ -73,11 +78,11 @@ const WIDE = { pz: r.pz + 1, px: -3, pitch: -7, bend: -8, yaw: 0, hunch: 2, face
 const UP: StKey = { body: { ...WIDE, twist: -14, faceTurn: -66 }, grip: [8, -54, 92], az: -72, el: 72, hold: 44, face: [1, 0, 0], left: [4, 24, -40], wl: [-0.4, 1, 0.1], wr: [-0.2, -1, -0.2] };
 /** (his outline as the fire throws it: broad, the shovel lifted clear of him) */
 const SHADE: StKey = { body: { ...WIDE, twist: 0, faceTurn: 50 }, grip: [4, -56, 104], az: -84, el: 70, hold: 40, face: [1, 0, 0], left: [4, 26, -38], wl: [-0.4, 1, 0.1], wr: [-0.2, -1, -0.1] };
-save('stoker_feeds', () => mob(stokerPosed(FEED, { heat: () => 0.04 }), 'back'));
+save('stoker_feeds', () => mob(stokerPosed(FEED, { heat: () => 0.04, load: () => ({ n: 1, hot: 0 }) }), 'back'));
 save('stoker_up', () => mob(stokerPosed(UP, { heat: () => 1.3 }), 'back'));
 save('stoker_wall', () => {
   const s = mob(stokerPosed(SHADE, { heat: () => 1 }), 'toward');
-  return A.shadowWall(352, 330, s.px, [s.ax, s.ay], 1.6, 180);
+  return A.shadowWall(352, 330, s.px, [s.ax, s.ay], 1.34, 170);
 });
-save('stoker_fire', () => A.mouthFire(420, 300, 4));
+save('stoker_fire', () => A.mouthFire(330, 240, 4));
 writeFileSync(LIST, JSON.stringify(pics));

@@ -62,7 +62,7 @@ vec2 path(vec2 f) {
 		float back = fract(wake.w - a) + float(i);
 		if (back > wake.z) { break; }
 		// (its way: never a true round; closer in as it comes)
-		float rr = mix(wake.y, wake.x, pow(back / wake.z, 0.8)) + (n(vec2(a * 9.0 + float(i) * 5.0, 3.0)) - 0.5) * 46.0;
+		float rr = mix(wake.y, wake.x, pow(back / wake.z, 0.8)) + (n(vec2(a * 9.0 + float(i) * 5.0, 3.0)) - 0.5) * 70.0;
 		if (abs(r - rr) < abs(best)) { best = r - rr; at = 1.0 - back / wake.z; }
 	}
 	return vec2(best, at);
@@ -78,13 +78,13 @@ void fragment() {
 	float tone = b * 1.15 + 0.12;
 	if (wake.z > 0.0) {
 		vec2 k = path(f);
-		float wide = (7.0 + 24.0 * k.y * k.y) * (0.75 + 0.5 * n(f / 38.0));
+		float wide = (7.0 + 24.0 * k.y * k.y) * (0.4 + 1.2 * n(f / 30.0));
 		float s = k.x / wide;
 		// (the trough: dark, the floor nearly bare in it; its two lips curled up, bright on top, shaded within)
 		float tr = 1.0 - smoothstep(0.35, 1.0, abs(s) + (n(f / 9.0) - 0.5) * 0.5);
 		float lp = smoothstep(0.75, 1.15, abs(s)) * (1.0 - smoothstep(1.1, 1.9, abs(s) + (n(f / 11.0) - 0.5) * 1.3)) * k.y;
 		float on = smoothstep(0.1, 0.6, k.y);
-		d = mix(d, d * 0.22, tr * on);
+		d = mix(d, d * (0.8 - 0.62 * smoothstep(0.55, 1.0, k.y)), tr * on);
 		d += lp * on * 0.5;
 		tone = mix(tone, 0.15, tr * on);
 		tone += lp * on * 0.55;

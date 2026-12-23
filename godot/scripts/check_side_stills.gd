@@ -170,19 +170,25 @@ func _stoker(_m, dir: String) -> void:
 	var y0 := float(R["y"])
 	print("SIDESTILLS stoker arena %s laying %s" % [M.map.arena, load("res://scripts/new_floor.gd").pick])
 	var mouth := Vector2(float(M.map.arena["furnace"]["a"]) + 2.0, y0)
-	var him := mouth + Vector2(-1.3, 1.9)
+	var him := mouth + Vector2(-0.35, 2.3)
 	var kept: Array = []
+	h.world = him + Vector2(1.6, 3.4)
+	await M._wait(1.5)
 	L.show_variant("furnace", 1.0)
-	_hero_at(him + Vector2(3.3, 3.9), Vector2(-1, -1))
+	_hero_at(him + Vector2(1.6, 3.4), Vector2(-1, -1))
 	var p := _screen(him)
-	kept.append(Pics.put(L.stands, "stoker_feeds", p))
-	_cam_at = p + Vector2(10, -28)
-	_cam_z = 1.55
-	_spots = [[p + Vector2(0, -60), 75.0, 0.8], [_screen(mouth), 70.0, 0.5], [h.position, 40.0, 0.7]]
+	kept.append(Pics.put(L.stands, "stoker_feeds", p, 30.0))
+	kept[-1].modulate = Color(1.5, 1.5, 1.6)
+	_cam_at = p + Vector2(10, -40)
+	_cam_z = 1.75
+	_spots = [[p + Vector2(10, -60), 90.0, 1.0], [_screen(mouth), 70.0, 0.7], [h.position, 40.0, 0.7]]
 	await _snap("stoker_1", dir)
 	_free(kept)
 	var wall := _screen(Vector2(x0, y0))
 	# (the lit wall in strips, each sorted as the room's own wall is there: behind who stands on the floor before it)
+	for g in L._glow_nodes:
+		if g.position.distance_to(wall + Vector2(-150, 0)) < 230.0:
+			g.modulate.a = 0.0
 	var w0 := Pics.put(L.stands, "stoker_wall", wall)
 	var W := w0.texture.get_width()
 	for i in range(0, W, 16):
@@ -194,11 +200,14 @@ func _stoker(_m, dir: String) -> void:
 		s.offset += Vector2(i, -foot)
 		kept.append(s)
 	w0.queue_free()
-	kept.append(Pics.put(L.stands, "stoker_fire", _screen(mouth) + Vector2(0, -26), 20.0))
-	kept.append(Pics.put(L.stands, "stoker_up", p, 40.0))
+	kept.append(Pics.put(L.stands, "stoker_fire", _screen(mouth) + Vector2(-4, -26), 64.0))
+	kept.append(Pics.put(L.stands, "stoker_up", p, 60.0))
+	kept[-1].modulate = Color(1.7, 1.5, 1.4)
+	# (his eyes through the visor, over his shoulder)
+	kept.append(_glow(p + Vector2(14, -103), Vector2(17, 12), Color(1.0, 0.8, 0.3, 0.95), 53))
 	kept.append(_glow(_screen(mouth + Vector2(-0.8, 2.2)), Vector2(300, 150), Color(1.0, 0.42, 0.1, 0.42)))
-	_cam_at = p + Vector2(-105, -72)
-	_cam_z = 1.3
+	_cam_at = p + Vector2(-110, -76)
+	_cam_z = 1.33
 	_spots = [[p + Vector2(0, -60), 120.0, 1.0], [_screen(mouth) + Vector2(-40, -40), 170.0, 1.0], [wall + Vector2(-150, -60), 230.0, 1.0], [h.position + Vector2(0, -20), 60.0, 0.9]]
 	await _snap("stoker_2", dir)
 
@@ -207,11 +216,11 @@ func _keys(k, f, dir: String) -> void:
 	var kept: Array = []
 	_hero_at(k.world + Vector2(-3.2, 1.5), Vector2(1, -0.3))
 	var a := _screen(k.world)
-	var b := _screen(f.world)
+	var b := _screen(f.world + Vector2(-0.6, -0.6))
 	print("SIDESTILLS keys: %s %s gate %s hero %s" % [k.world, f.world, M.map.key_gate, h.world])
 	kept.append(Pics.put(L.stands, "blade_bowed", a))
 	kept.append(Pics.put(L.stands, "flame_bowed", b))
-	kept.append(Pics.put(L.stands, "key_cold", (a + b) / 2.0 + Vector2(4, -84), 60.0))
+	kept.append(Pics.put(L.stands, "key_cold", (a + b) / 2.0 + Vector2(4, -66), 60.0))
 	kept.append(_glow((a + b) / 2.0 + Vector2(4, -70), Vector2(70, 90), Color(1.0, 0.7, 0.35, 0.35)))
 	_cam_at = (a + b) / 2.0 + Vector2(-70, -46)
 	_cam_z = 2.3
@@ -222,16 +231,18 @@ func _keys(k, f, dir: String) -> void:
 	kept.append(Pics.put(L.stands, "flame_turned", b))
 	var to: Vector2 = h.position + Vector2(0, -46)
 	# (two rows of them in the air over and under the two, great ones near, small ones far, not one before a face; each at the hero's heart)
-	for q in [[44, 200, 0.8], [30, 262, 1.0], [48, 330, 1.15], [35, 398, 1.2], [21, 372, 0.95], [24, 480, 1.25], [12, 500, 0.9], [-24, 214, 0.8], [-38, 268, 1.0], [-27, 336, 1.15], [-15, 420, 1.0], [-33, 440, 1.2], [-2, 440, 1.1], [58, 250, 0.9]]:
-		var ang := deg_to_rad(float(q[0]))
-		var at := to + Vector2(cos(ang), -sin(ang)) * float(q[1]) * 0.8
-		var d := clampi(roundi((180.0 + q[0] - 135.0) / 6.0), 0, 15)
-		var s := Pics.put(L.stands, "key_%d" % d, at, 0.0, q[2])
+	for q in [[92, -66, 0.6], [190, -92, 0.82], [296, -62, 0.68], [384, -92, 0.95], [446, -36, 0.95], [150, -112, 0.42], [330, -116, 0.48],
+			[96, 62, 0.6], [186, 80, 0.8], [292, 92, 0.9], [404, 76, 1.0], [470, 22, 0.9], [240, 116, 0.6]]:
+		var off := Vector2(q[0], q[1])
+		var d := clampi(roundi((180.0 - rad_to_deg(atan2(off.y, off.x)) - 135.0) / 6.0), 0, 15)
+		var s := Pics.put(L.stands, "key_%d" % d, to + off, 0.0, q[2])
 		s.z_index = 53
 		kept.append(s)
-	kept.append(_glow((a + b) / 2.0 + Vector2(10, -50), Vector2(300, 190), Color(1.0, 0.5, 0.3, 0.38)))
-	_cam_at = to + Vector2(178, 0)
-	_cam_z = 2.0
+	kept[0].modulate = Color(1.5, 1.4, 1.4)
+	kept[1].modulate = Color(2.4, 2.1, 2.1)
+	kept.append(_glow((a + b) / 2.0 + Vector2(10, -50), Vector2(320, 200), Color(1.0, 0.55, 0.25, 0.2)))
+	_cam_at = to + Vector2(215, 0)
+	_cam_z = 1.8
 	_spots = [[a + Vector2(0, -40), 150.0, 1.0], [b + Vector2(0, -40), 150.0, 1.0], [h.position + Vector2(0, -30), 90.0, 1.0]]
 	await _snap("keys_2", dir)
 
@@ -260,7 +271,7 @@ func _chief(m, dir: String) -> void:
 			var hw := w + Vector2(-2.6, 1.9)
 			if not M.map.walkable(floori(hw.x), floori(hw.y)):
 				continue
-			var sc: float = minf(_clear(w), 6.0) * 1.2 + minf(_clear(hw), 6.0) - w.distance_to(m.world) * 0.25
+			var sc: float = minf(_clear(w), 14.0) * 2.0 + minf(_clear(hw), 6.0) - w.distance_to(m.world) * 0.25
 			if sc > best:
 				best = sc
 				seat = w
@@ -268,20 +279,34 @@ func _chief(m, dir: String) -> void:
 	_hero_at(seat + Vector2(-2.6, 1.9), Vector2(1, -0.7))
 	print("SIDESTILLS chief %s seat %s (%.1f) hero %s boss %s" % [load("res://scripts/new_floor.gd").pick, seat, best, h.world, m.world])
 	# (his own, round him: three of them left in the picture, off at a run)
+	var spots: Array = []
+	for r in [5.0, 6.0, 7.0, 8.0]:
+		for g in 24:
+			var at: Vector2 = seat + Vector2.from_angle(TAU * g / 24.0) * r
+			var off := _screen(at) - p
+			if spots.size() < 3 and M.map.walkable(floori(at.x), floori(at.y)) and M._monsters.clear(at.x, at.y, 0.6) and _clear(at) >= 1.0 \
+					and (off.x > 150.0 or off.x < -250.0) and off.x < 270.0 and off.x > -340.0 and off.y < -10.0 and off.y > -150.0 and (_screen(at) - h.position).length() > 150.0 \
+					and spots.all(func(q): return _screen(q).distance_to(_screen(at)) > 120.0):
+				spots.append(at)
+	print("SIDESTILLS chief his own at %s" % [spots])
 	var i := 0
-	for o in M._monsters.list:
-		if not is_instance_valid(o) or o.kind != "brute" or o.world.distance_to(m.world) > 14.0:
-			o.visible = false
+	for o in M._monsters.list.duplicate():
+		if not is_instance_valid(o) or o.kind != "brute" or i >= spots.size():
+			if is_instance_valid(o):
+				o.visible = false
+			M._monsters.list.erase(o)
 			continue
-		var at: Vector2 = seat + ([Vector2(1.8, -4.6), Vector2(4.8, -2.4), Vector2(-2.6, -4.4), Vector2(6.2, -5.4)][i] if i < 4 else Vector2.ZERO)
-		o.visible = i < 4 and M.map.walkable(floori(at.x), floori(at.y))
+		o.world = spots[i]
+		o.visible = true
 		i += 1
-		o.world = at
-		o.face = (at - seat).normalized()
+		o.face = (o.world - seat).normalized()
 		o._set_list("walk", true)
 		o._anim_t = 0.13 * i
 		o._place()
 		o._show()
+		if o._sprite == null or o._sprite.texture == null:
+			M._monsters.list.erase(o)
+			o.visible = false
 	kept.append(Pics.put(L.stands, "chief_sits", p))
 	_cam_at = p + Vector2(-50, -52)
 	_cam_z = 1.7
@@ -289,14 +314,15 @@ func _chief(m, dir: String) -> void:
 	await _snap("chief_1", dir)
 	_free(kept)
 	kept.append(Pics.put(L.stands, "chief_up", p, 30.0))
-	for q in [[0, Vector2(-84, 6), 10, 1.0], [4, Vector2(112, -8), 0, 1.0], [1, Vector2(62, 44), 40, 0.9], [3, Vector2(-34, 52), 60, 0.9], [2, Vector2(170, -120), 0, 0.8], [5, Vector2(-150, -150), 0, 0.9], [3, Vector2(96, -200), 0, 0.8]]:
+	kept.append(Pics.put(L.flat_layer, "chief_pit", p + Vector2(10, 4)))
+	for q in [[0, Vector2(-66, -62), 0, 0.8], [1, Vector2(128, -20), 0, 1.0], [3, Vector2(66, 40), 40, 0.9], [5, Vector2(-10, 44), 60, 0.9], [3, Vector2(176, -128), 0, 0.8], [0, Vector2(-176, -168), 0, 0.55], [5, Vector2(84, -226), 0, 0.8]]:
 		kept.append(Pics.put(L.stands, "turf_%d" % q[0], p + q[1], q[2], q[3]))
 	for j in 30:
 		var g := j * 2.4
 		var r := 100.0 + (j * 37 % 90)
 		kept.append(Pics.put(L.stands, "clod_%d" % (j % 8), p + Vector2(cos(g) * r * 1.3, -90 + sin(g) * r), 30.0 if j % 2 else -30.0))
-	_cam_at = p + Vector2(-42, -112)
-	_cam_z = 1.5
+	_cam_at = p + Vector2(-36, -112)
+	_cam_z = 1.58
 	await _snap("chief_2", dir)
 
 
@@ -309,14 +335,20 @@ func _wolf(m, dir: String) -> void:
 	var over := Pics.mist(L.stands, p, p.y + 1.0, box)
 	over.material.set_shader_parameter("foot", p.y - 20.0)
 	for g in [under, over]:
-		g.material.set_shader_parameter("wake", Vector4(330.0, 105.0, 1.35, 0.09))
+		g.material.set_shader_parameter("wake", Vector4(330.0, 170.0, 1.15, 0.72))
+		g.material.set_shader_parameter("rag", 3.0)
 	kept.append(under)
 	kept.append(over)
+	# (what makes it, at its head: a back and two ears over the mist, no more)
+	var hd := p + Vector2(cos(0.72 * TAU) * 170.0, sin(0.72 * TAU) * 85.0)
+	var back := Pics.put(L.stands, "mist_back", hd + Vector2(0, -8), 40.0)
+	back.modulate = Color(0.7, 0.67, 0.84)
 	_cam_at = p + Vector2(20, -24)
 	_cam_z = 1.6
 	await _snap("wolf_1", dir)
 	for g in [under, over]:
 		g.material.set_shader_parameter("wake", Vector4(0, 0, 0, 0))
+	back.queue_free()
 	h.face = Vector2(1, -0.6).normalized()
 	var at := p + Vector2(330, 44)
 	kept.append(Pics.put(L.stands, "mist_head", at + Vector2(0, -236), 236.0))
