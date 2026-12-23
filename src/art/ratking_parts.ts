@@ -154,6 +154,43 @@ export class Comp {
       return false;
     };
   }
+  /**
+   * LIGHT ON IT, dot by dot, each knowing where it is and which way it is turned: `points`, lights in the world (where, how far they reach,
+   * their colour, how strong); `edge`: a light from behind him to the screen's upper left, along whatever is his outline on that side;
+   * `lift`: all of it so much brighter; `own`: the parts from this one on are lit by the points alone.
+   */
+  light(o: { points: { p: V3; r: number; c: V3; k: number }[]; edge?: { c: V3; w: number; k: number }; lift?: number; own?: number }): void {
+    const { w, h, D } = this;
+    const L = o.points.map((l) => { const a = this.st.at(mul(l.p, D)); return { x: a[0], y: a[1], z: this.st.near(mul(l.p, D)), r: l.r * D, c: l.c, k: l.k }; });
+    const out = new Uint8ClampedArray(this.col);
+    const on = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < w && y < h && this.id[y * w + x] >= 0;
+    const zat = (x: number, y: number, z: number): number => { const k = y * w + x; return on(x, y) && Math.abs(this.z[k] - z) < 6 * D ? this.z[k] : z; };
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const k = y * w + x;
+      if (this.id[k] < 0) continue;
+      const z = this.z[k];
+      const nx = (zat(x - 1, y, z) - zat(x + 1, y, z)) / 2, ny = (zat(x, y - 1, z) - zat(x, y + 1, z)) / 2;
+      const nl = Math.hypot(nx, ny, 1);
+      const base = [this.col[k * 4], this.col[k * 4 + 1], this.col[k * 4 + 2]].map((v) => v * (this.id[k] < (o.own ?? Infinity) ? o.lift ?? 1 : 1));
+      for (const l of L) {
+        const dx = l.x - x, dy = l.y - y, dz = l.z - z;
+        const d = Math.hypot(dx, dy, dz) || 1;
+        if (d > l.r) continue;
+        const face = 0.35 + 0.65 * Math.max(0, (nx * dx + ny * dy + dz) / (nl * d));
+        // (in steps, as everything here is painted)
+        const q = Math.ceil((1 - d / l.r) ** 1.3 * face * l.k * 6) / 6;
+        for (let c = 0; c < 3; c++) base[c] += q * l.c[c];
+      }
+      if (o.edge && this.id[k] < (o.own ?? Infinity)) {
+        const W = Math.max(1, Math.round(o.edge.w * D));
+        let far = 0;
+        for (let i = 1; i <= W && !far; i++) if (!on(x - i, y - i) || (!on(x, y - i) && !on(x - i, y))) far = i;
+        if (far) { const q = far <= Math.ceil(W / 3) ? 1 : far <= Math.ceil((2 * W) / 3) ? 0.55 : 0.25; for (let c = 0; c < 3; c++) base[c] += q * o.edge.k * o.edge.c[c]; }
+      }
+      for (let c = 0; c < 3; c++) out[k * 4 + c] = base[c];
+    }
+    this.col = out;
+  }
   /** The picture: seams, and his edge of light if `rim`. */
   done(rim: string | null): Px {
     const out = new Px(this.w, this.h);

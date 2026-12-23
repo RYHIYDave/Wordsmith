@@ -139,6 +139,16 @@ export function headFrame(P: GiantPose): (x: number, y: number, z: number) => V3
 /** Where the small one stands on him: his brow, between his ears. */
 export const browOf = (P: GiantPose): V3 => headFrame(P)(2, 0, 25);
 
+/** WHAT LIGHTS HIM: his eyes and the skulls of his teeth, a low red on the fur about them; `k` how strong. */
+export function giantLights(P: GiantPose, at: V3, yaw: number, k: number): { p: V3; r: number; c: V3; k: number }[] {
+  const h = headFrame(P);
+  const w = (p: V3): V3 => add(at, about(p, [0, 0, 1], yaw));
+  const RED: V3 = [205, 34, 46];
+  return [
+    { p: w(h(28, -40, 14)), r: 78, c: RED, k: 0.66 * k }, { p: w(h(28, 34, 20)), r: 56, c: RED, k: 0.5 * k },
+    { p: w(h(50, -26, -30)), r: 74, c: RED, k: 0.6 * k }, { p: w(add(P.chest, [48, -34, -22])), r: 84, c: RED, k: 0.42 * k },
+  ];
+}
 /** THE KING, painted into `c`, set down at `at`, turned `yaw`. */
 export function giantInto(c: Comp, P: GiantPose, at: V3, yaw: number, keep = 1): number {
   const place = (b: Bit[]): Bit[] => placedBits(b, at, yaw);
@@ -268,6 +278,8 @@ function skull(put: (b: Bit[]) => void, id: string, p: V3, way: V3, r: number): 
     { part: id, piece: 'skull', shape: { k: 'rod', a: add(p, add(mul(f, r * 0.3), mul(u, -r * 0.8))), b: add(p, add(mul(f, r * 0.3), mul(u, -r * 1.45))), ra: r * 0.55, rb: r * 0.4, ramp: BONE } }]);
 }
 
+/** Where the front of the knot's back is, `k` of the way out: what rides him rides there. */
+export const crestAt = (k0: number): V3 => { const k = k0 * k0 * (3 - 2 * k0); return [lerp(40, 146, k), lerp(-22, -34, k), lerp(66, 146, k)]; };
 /** THE KNOT coming: out of the arch and up, thick as the hole and then thicker, a crest of big rats leading. `k`: how far out he is, 0 to 1. */
 export function knotInto(c: Comp, k: number): number {
   const e = (a: number, b: number): number => { const v = Math.max(0, Math.min(1, (k - a) / (b - a))); return v * v * (3 - 2 * v); };

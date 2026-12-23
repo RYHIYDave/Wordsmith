@@ -14,6 +14,7 @@ extends RefCounted
 static var RATKING_INTRO := false
 
 const Iso := preload("res://scripts/iso.gd")
+const Glow := preload("res://scripts/figure_glow.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const T := preload("res://scripts/ratking_entrance_times.gd")
 const DIR := "res://assets/monsters"
@@ -22,7 +23,9 @@ const LINE := "Hear ye! Hear ye! ...Squeak!"
 
 ## The grating's middle, at the foot of the far wall (src/art/ratking_grate.ts); 39.19 of the art's lengths to a tile.
 const GATE := Vector2(104.0, 90.83)
-const OVER := T.GONE + 0.12
+## (what he has become seen close, and his name over it, and out again in the last OUT seconds)
+const OVER := T.GONE + 0.9
+const OUT := 0.6
 ## (the King's way as he rears, on the floor: 38 degrees toward the screen's right)
 const WAY := Vector2(0.788, -0.6157)
 
@@ -39,37 +42,37 @@ const ENTRANCE := {
 	"flips": 2,
 	"beats": [
 		{"t": 0.0, "do": "clip", "clip": "scene", "from": 0.004},
-		{"t": 0.05, "do": "own", "fn": "low", "name": "rat_aggro", "db": -16.0, "pitch": 1.5},
-		{"t": T.LINE - 0.06, "do": "sound", "name": "page_turn", "db": -2.0},
+		{"t": 0.05, "do": "own", "fn": "low", "name": "rat_aggro", "db": -19.0, "pitch": 1.5},
+		{"t": T.LINE - 0.06, "do": "sound", "name": "page_turn", "db": -5.0},
 		{"t": T.LINE, "do": "own", "fn": "his_line", "secs": T.FACE + 0.3 - T.LINE, "says": true},
 		{"t": T.SQUEAK - 0.02, "do": "own", "fn": "squeak"},
-		{"t": T.SQUEAK - 0.02, "do": "sound", "name": "chain_snap", "db": -9.0},
+		{"t": T.SQUEAK - 0.02, "do": "sound", "name": "chain_snap", "db": -12.0},
 		{"t": T.SQUEAK, "do": "kick", "n": 2.0},
-		{"t": T.FACE - 0.04, "do": "own", "fn": "low", "name": "hit", "db": -3.0, "pitch": 0.8},
+		{"t": T.FACE - 0.04, "do": "own", "fn": "low", "name": "hit", "db": -6.0, "pitch": 0.8},
 		{"t": T.FACE - 0.02, "do": "kick", "n": 3.0},
-		{"t": T.LOOK - 0.05, "do": "own", "fn": "low", "name": "rat_hurt", "db": -14.0, "pitch": 1.4},
-		{"t": T.HAUL, "do": "own", "fn": "low", "name": "portcullis", "db": -9.0, "pitch": 0.55},
-		{"t": T.HAUL + 0.12, "do": "own", "fn": "low", "name": "f1_rats", "db": -6.0, "pitch": 0.8},
+		{"t": T.LOOK - 0.05, "do": "own", "fn": "low", "name": "rat_hurt", "db": -17.0, "pitch": 1.4},
+		{"t": T.HAUL, "do": "own", "fn": "low", "name": "portcullis", "db": -12.0, "pitch": 0.55},
+		{"t": T.HAUL + 0.12, "do": "own", "fn": "low", "name": "f1_rats", "db": -9.0, "pitch": 0.8},
 		{"t": T.HAUL + 0.1, "do": "kick", "n": 0.8},
-		{"t": T.HAUL + 0.34, "do": "own", "fn": "low", "name": "gate_rise", "db": -5.0, "pitch": 0.6},
+		{"t": T.HAUL + 0.34, "do": "own", "fn": "low", "name": "gate_rise", "db": -8.0, "pitch": 0.6},
 		{"t": T.HAUL + 0.44, "do": "kick", "n": 1.4},
-		{"t": T.HAUL + 0.68, "do": "sound", "name": "ledge_crumble", "db": -5.0},
+		{"t": T.HAUL + 0.68, "do": "sound", "name": "ledge_crumble", "db": -8.0},
 		{"t": T.HAUL + 0.78, "do": "kick", "n": 2.2},
-		{"t": T.BURST, "do": "sound", "name": "explode", "db": 0.0},
-		{"t": T.BURST, "do": "sound", "name": "gate_fall", "db": 0.0},
-		{"t": T.BURST + 0.02, "do": "sound", "name": "f1_rats", "db": 3.0},
+		{"t": T.BURST, "do": "sound", "name": "explode", "db": -7.0},
+		{"t": T.BURST, "do": "sound", "name": "gate_fall", "db": -8.0},
+		{"t": T.BURST + 0.02, "do": "sound", "name": "f1_rats", "db": -4.0},
 		{"t": T.BURST, "do": "kick", "n": 8.0},
 		{"t": T.BURST + 0.13, "do": "hold", "secs": 0.07},
-		{"t": T.REAR + 0.1, "do": "own", "fn": "low", "name": "ledge_crumble", "db": -8.0, "pitch": 0.7},
-		{"t": T.REARED - 0.06, "do": "own", "fn": "low", "name": "ratking_roar", "db": 5.0, "pitch": 0.72},
-		{"t": T.REARED, "do": "sound", "name": "ratking_roar", "db": 1.0},
+		{"t": T.REAR + 0.1, "do": "own", "fn": "low", "name": "ledge_crumble", "db": -11.0, "pitch": 0.7},
+		{"t": T.REARED - 0.06, "do": "own", "fn": "low", "name": "ratking_roar", "db": -3.0, "pitch": 0.72},
+		{"t": T.REARED, "do": "sound", "name": "ratking_roar", "db": -6.0},
 		{"t": T.REARED + 0.02, "do": "kick", "n": 4.0},
-		{"t": T.DROP - 0.55, "do": "name", "secs": 3.2, "at": 0.8},
-		{"t": T.SLAM, "do": "sound", "name": "slam", "db": 3.0},
-		{"t": T.SLAM, "do": "sound", "name": "explode", "db": -2.0},
+		{"t": T.SLAM - 0.9, "do": "name", "secs": 2.3, "at": 0.8},
+		{"t": T.SLAM, "do": "sound", "name": "slam", "db": -4.0},
+		{"t": T.SLAM, "do": "sound", "name": "explode", "db": -9.0},
 		{"t": T.SLAM, "do": "kick", "n": 9.0},
 		{"t": T.SLAM + 0.02, "do": "hold", "secs": 0.08},
-		{"t": T.SLAM + 0.06, "do": "sound", "name": "f1_rats", "db": 1.0},
+		{"t": T.SLAM + 0.06, "do": "sound", "name": "f1_rats", "db": -5.0},
 	],
 }
 
@@ -84,6 +87,9 @@ static func low(c, b) -> void:
 ## His line, in his own voice, beside his head; what is written of it goes with what is heard.
 static func his_line(c, b) -> void:
 	c.m.call_line(LINE, float(b["secs"]))
+	for p in c.m.mgr.sfx.get_children():
+		if p is AudioStreamPlayer and p.playing and p.bus == &"Voices":
+			p.volume_db = -3.0
 	c.m._said = "Hear ye! Hear ye!"
 	_by_him(c, 42.0, -40.0)
 
@@ -156,9 +162,15 @@ static func cam(_c, V: Vector2) -> Dictionary:
 	z = lerpf(z, 1.8, b)
 	b = _e(T.REAR, T.REARED - 0.1, t)
 	at = at.lerp(pt(196, 72, 86), b)
-	b = _e(T.DROP + 0.05, T.GONE, t)
-	at = at.lerp(pt(210, 70, 52), b)
-	z = lerpf(z, 1.55, b)
+	# (down with him, and in on what he becomes, the small one on the top of it; out again as the hero is given back)
+	b = _e(T.DROP + 0.05, T.SLAM + 0.1, t)
+	at = at.lerp(pt(200, 60, 60), b)
+	b = _e(T.SLAM + 0.08, T.GONE + 0.06, t)
+	at = at.lerp(pt(154, 8, 22), b)
+	z = lerpf(z, 2.0, b)
+	b = _e(OVER - OUT, OVER, t)
+	at = at.lerp(_c.hero.position + Vector2(0, -24), b)
+	z = lerpf(z, 1.0, b)
 	return {"at": at, "zoom": z * k}
 
 
@@ -237,6 +249,9 @@ class Scene extends Node:
 		var c = m.cine
 		if c == null:
 			_give_back()
+			m._sprite.self_modulate = Color(1, 1, 1)
+			if is_instance_valid(m.mgr.hero):
+				m.mgr.hero.bar_off = false
 			if not _runs(dt):
 				_clear()
 			return
@@ -245,9 +260,14 @@ class Scene extends Node:
 			m._sprite.visible = false
 			return
 		_warm()
-		if c.t >= OVER - 0.001:
+		if m.mgr.hero != null:
+			m.mgr.hero.bar_off = c.t < OVER - 0.05
+		if c.t >= T.GONE + 0.02:
+			# (his fight's own pictures from here, in the light a while yet)
 			_give_back()
 			_runs(dt)
+			var lit := 1.0 - _k(OVER - OUT, OVER, c.t)
+			m._sprite.self_modulate = Color(1, 1, 1).lerp(Color(1.55, 1.45, 1.45), lit)
 			return
 		m._sprite.visible = true
 		var t := float(m._anim_t) if str(m._list) == "scene" else 0.0
@@ -397,8 +417,15 @@ class Scene extends Node:
 		if c.waiting:
 			spot.call(pt(0, 0, 40), 62.0, 0.75)
 			return
-		var t := float(m._anim_t) if str(m._list) == "scene" else 0.0
+		var t := float(m._anim_t) if str(m._list) == "scene" else float(c.t)
 		var b := _k(T.BURST, T.BURST + 0.25, t)
+		_red(t)
+		if t > T.SLAM:
+			var on := 1.0 - _k(OVER - OUT, OVER, t)
+			spot.call(at + Vector2(0, -34), 78.0, on)
+			spot.call(at + Vector2(0, -64), 34.0, on)
+			_crown(on * _k(T.GONE - 0.1, T.GONE + 0.1, t))
+			b *= on
 		spot.call(pt(4, 0, 40), 62.0, lerpf(0.9, 0.6, b))
 		if b < 1.0:
 			spot.call(pt(lerpf(20.0, 106.0, _k(0.2, T.STOP, t)), 6.0 + 26.0 * _k(T.TAKE, T.HAUL, t), 28), 62.0, 1.0 - b)
@@ -406,6 +433,37 @@ class Scene extends Node:
 			spot.call(at + Vector2(10, -90), 150.0, b)
 			spot.call(at + Vector2(40, -16), 125.0, b)
 			spot.call(at + Vector2(60, -176), 60.0, 0.8 * b)
+
+	## His crown, lit, on the top of what he becomes.
+	var _shine: Sprite2D
+	func _crown(a: float) -> void:
+		if _shine == null:
+			_shine = Sprite2D.new()
+			_shine.texture = Glow.tex()
+			_shine.material = Glow.added()
+			_shine.z_index = 51
+			_shine.scale = Vector2(0.75, 0.62)
+			_shine.position = at + Vector2(14, -52)
+			m.get_parent().add_child(_shine)
+		_shine.modulate = Color(0.75, 1.0, 0.62, 0.6 * a)
+
+	## THE RED OF HIS EYES AND HIS TEETH on the floor before him, laid on added over the dark; less of it on what he becomes.
+	var _glow: Node2D
+	func _red(t: float) -> void:
+		if t < T.REAR:
+			return
+		if _glow == null:
+			_glow = Node2D.new()
+			_glow.z_index = 51
+			_glow.material = Glow.added()
+			_glow.draw.connect(func() -> void: _glow.draw_texture_rect(Glow.tex(), Rect2(-1, -0.5, 2, 1), false))
+			m.get_parent().add_child(_glow)
+		var down := _k(T.DROP + 0.05, T.SLAM, t)
+		var less := _k(T.SLAM + 0.1, T.GONE, t)
+		_glow.position = pt(226, 66).lerp(pt(236, 72), down).lerp(at + Vector2(0, 6), less)
+		_glow.scale = Vector2.ONE * lerpf(lerpf(120.0, 150.0, down), 95.0, less)
+		var a := lerpf(lerpf(0.42, 0.62, down), 0.3, less) * _k(T.REAR + 0.2, T.REARED, t) * (1.0 - _k(OVER - OUT, OVER, t))
+		_glow.modulate = Color(1.0, 0.22, 0.26, a * (0.93 + 0.07 * sin(t * 21.0)))
 
 	## (his fight's pictures, let go of while he is far off, asked for ahead: monsters.gd _hold_near)
 	func _warm() -> void:
@@ -432,8 +490,19 @@ class Scene extends Node:
 		m._set_list("idle", true)
 		m._show()
 
+	func _exit_tree() -> void:
+		if m != null and is_instance_valid(m) and m.mgr != null and is_instance_valid(m.mgr) and is_instance_valid(m.mgr.hero):
+			m.mgr.hero.bar_off = false
+		for g in [_glow, _shine]:
+			if g != null and is_instance_valid(g):
+				g.queue_free()
+
 	func _clear() -> void:
 		_give_back()
+		if is_instance_valid(m):
+			m._sprite.self_modulate = Color(1, 1, 1)
+			if is_instance_valid(m.mgr.hero):
+				m.mgr.hero.bar_off = false
 		for e in _run:
 			if is_instance_valid(e["s"]):
 				e["s"].queue_free()

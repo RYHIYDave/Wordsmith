@@ -172,25 +172,25 @@ export const giantAt = (t: number): GiantPose => keyed([[T.REAR - 0.1, COMING], 
 export const keepAt = (t: number): number => 1 - 0.72 * e01(T.SLAM + 0.02, T.GONE, t);
 /** THE SMALL ONE from the burst on: flung up, down onto the brow, his crown set straight, and down with it all to where his fight has him. */
 export function rider(t: number): { P: HeraldPose; at: V3; yaw: number; turn: number } {
+  // (he has hold of it all the way: on the front of the knot as it comes, then on the King's brow, up and down)
   const brow = add(STAND, about(B.browOf(giantAt(Math.max(t, T.REAR))), [0, 0, 1], YAW));
-  const LAND = T.REARED - 0.18;
-  const lie: V3 = [118, 36, 0];
-  if (t < LAND) {
-    const q = (t - T.BURST) / (LAND - T.BURST);
-    const p = lerpV(lie, brow, Math.min(1, q * 1.05));
-    const arc = lerp(0, brow[2], q) + 95 * 4 * q * (1 - q) * 0.62;
-    return { P: { ...H.FLUNG, tail: H.FLUNG.tail, hy: 30 * Math.sin(q * 5) }, at: [p[0], p[1], Math.max(0, arc)], yaw: YAW - 24, turn: -24 + 34 * q };
-  }
   const C: HeraldPose = { ...H.CROWNED, tail: H.CROWNED.tail };
-  const askew: HeraldPose = { ...C, hips: [0, 0, 2.9], hunch: 8, crown: { tilt: 34, up: -0.2 }, hands: [[3, 6.6, 8], [3, -6.6, 8]], lids: 0.1, brow: -0.6 };
+  const flat = [[-3, 0, 2.4], [-7, 0.6, 1.2], [-11, 2, -2], [-13, 2, -8]] as V3[];
+  const cling: HeraldPose = { ...C, hips: [-2.4, 0, 3.5], lean: 58, hunch: 8, hy: -16, hp: 24, hr: -8, gape: 0.75, lids: 0, brow: -1, look: [0, -0.1], hands: [[6.6, 5.6, 1.2], [6.2, -5.8, 1.0]], elbows: [[-0.2, 1, 0.5], [-0.2, -1, 0.5]], fists: [true, true], feet: [[-6.4, 3.9, 0], [-5.6, -4.2, 0]], heels: [40, 34], crown: { tilt: 26, up: 0 }, tail: flat };
+  if (t < T.REAR) {
+    const crest = B.crestAt(0.25 + 0.75 * quick(T.BURST, T.REAR, t));
+    const up = e01(T.BURST, T.BURST + 0.13, t);
+    return { P: mix({ ...H.FLUNG, tail: flat, crown: { tilt: 20, up: 0.6 } } as HeraldPose, cling, up), at: lerpV(lerpV([118, 36, 6], crest, up), brow, e01(T.BURST + 0.1, T.REAR, t)), yaw: YAW - 20, turn: 0 };
+  }
   const done: HeraldPose = { ...C, hands: [[2.4, 4.6, 6.6], [2.2, -4.8, 6.4]], hp: 12, lids: 0.55, brow: -0.5, crown: { tilt: 5, up: 0 } };
-  const hang: HeraldPose = { ...H.FLUNG, tail: C.tail, crown: { tilt: 8, up: 1.2 } };
-  const P = keyed([[LAND, askew], [LAND + 0.14, askew], [LAND + 0.32, { ...C, crown: { tilt: 24, up: 0 } }], [LAND + 0.48, C], [T.DROP - 0.05, done], [T.DROP + 0.1, hang], [T.SLAM + 0.04, askew], [T.GONE, done]], t);
-  // (the brow goes from under him as it drops: he comes down after it)
-  const late = brow[2];
-  const was = add(STAND, about(B.browOf(giantAt(T.DROP + 0.06)), [0, 0, 1], YAW))[2];
-  const z = t > T.DROP + 0.06 && t < T.SLAM + 0.1 ? Math.max(late, was - 520 * (t - T.DROP - 0.06) ** 2 * 3) : late;
-  return { P, at: [brow[0], brow[1], z], yaw: YAW - 24, turn: 0 };
+  const shake = t < T.REARED - 0.1 || (t > T.DROP && t < T.SLAM + 0.1) ? 1.2 * Math.sin(t * 70) : 0;
+  const P = keyed([[T.REAR, cling], [T.REARED - 0.06, cling], [T.REARED + 0.12, { ...C, crown: { tilt: 26, up: 0 } }], [T.REARED + 0.32, C], [T.DROP - 0.1, C], [T.DROP + 0.02, cling], [T.SLAM + 0.12, cling], [T.GONE, done]], t);
+  return { P: { ...P, hr: (P.hr ?? 0) + shake * 3 }, at: brow, yaw: YAW - 20, turn: 0 };
+}
+/** HIS LIGHT: the low red of his eyes and teeth on him, and the cold grey of the hole behind him along his back and his head. */
+export function lit(c: Comp, t: number, own?: number): void {
+  const on = t < T.REAR ? 0 : e01(T.REAR, T.REARED - 0.1, t) * (1 - e01(T.SLAM + 0.05, T.GONE, t));
+  c.light({ points: on > 0.02 ? B.giantLights(giantAt(t), STAND, YAW, on) : [], edge: { c: [120, 130, 158], w: 4.2, k: 0.7 }, lift: 1.28, own });
 }
 /** The knot, then the King, painted at `t`. */
 export function beastInto(c: Comp, t: number): void {

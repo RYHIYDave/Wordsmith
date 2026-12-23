@@ -12,12 +12,17 @@ func run(M, h, dir: String) -> void:
 	await B._onto(12)
 	var boss = B._boss("ratking")
 	M._doors.set_process(false)
-	# (he is not in his hall yet: he is behind the grating)
-	M._monsters.take_off(boss)
 	if M._mini != null:
 		M._mini.visible = false
 	var look = M.look
 	var shots: Array = JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("WS_RK_SHOTS")))
+	# (his fight's own look asked for in a shot (`fight`): he stands where he does, awake and still; else he is not in his hall)
+	var fights := shots.any(func(q): return q.has("fight"))
+	if fights:
+		M._monsters.wake(boss)
+		boss.waits = true
+	else:
+		M._monsters.take_off(boss)
 	for S in shots:
 		var made: Array = []
 		var at := Vector2(S["hero"][0], S["hero"][1])
@@ -45,6 +50,16 @@ func run(M, h, dir: String) -> void:
 		bars.layer = 50
 		M.add_child(bars)
 		var V: Vector2 = M.get_viewport().get_visible_rect().size
+		for G in S.get("glows", []):
+			var g := Sprite2D.new()
+			g.texture = preload("res://scripts/figure_glow.gd").tex()
+			g.material = preload("res://scripts/figure_glow.gd").added()
+			g.z_index = 51
+			g.position = Iso.to_screen(G[0], G[1])
+			g.scale = Vector2(G[2], G[2] * 0.5) / 32.0
+			g.modulate = Color(1.0, 0.22, 0.26, G[3])
+			M._monsters.add_child(g)
+			made.append(g)
 		if S.get("bars", true):
 			for y in [0.0, V.y - roundf(V.y * 0.09)]:
 				var r := ColorRect.new()
@@ -65,6 +80,13 @@ func run(M, h, dir: String) -> void:
 			if M._hud != null and S.get("bars", true):
 				M._hud.card_only = true
 				M._hud.queue_redraw()
+			if fights:
+				# (he waits, his pictures read in, till the last frames: then still, his bar up)
+				var last := i >= int(S.get("frames", 50)) - 4
+				boss.waits = not last
+				boss.set_process(not last)
+				M._monsters.set_process(not last)
+				boss._sprite.visible = str(S.get("fight", "")) == "own"
 			for L in S.get("lights", []):
 				look.spot(Iso.to_screen(L[0], L[1]) / 2.0 - Vector2(0, float(L[2])), float(L[3]), float(L[4]))
 			# (the last of them drawn with its lights: they are asked for afresh every frame)

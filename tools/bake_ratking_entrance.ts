@@ -55,7 +55,7 @@ const cuts = (p: Px, mine: (x: number, y: number) => boolean, ax: number, ay: nu
   return out;
 };
 /** The moment painted for a moment: how many pictures a second each stretch is worth. */
-const RATES: [number, number, number][] = [[0, T.STOP + 0.1, 15], [T.STOP + 0.1, T.STEP, 10], [T.STEP, T.SQUEAK - 0.12, 15], [T.SQUEAK - 0.12, T.FACE + 0.1, 30], [T.FACE + 0.1, T.BURST, 15], [T.BURST, T.REAR, 24], [T.REAR, T.DROP, 12], [T.DROP, T.SLAM + 0.05, 30], [T.SLAM + 0.05, T.GONE, 12]];
+const RATES: [number, number, number][] = [[0, T.STOP + 0.1, 15], [T.STOP + 0.1, T.STEP, 10], [T.STEP, T.SQUEAK - 0.12, 15], [T.SQUEAK - 0.12, T.FACE + 0.1, 30], [T.FACE + 0.1, T.BURST, 15], [T.BURST, T.REAR, 24], [T.REAR, T.DROP - 0.1, 12], [T.DROP - 0.1, T.SLAM + 0.05, 30], [T.SLAM + 0.05, T.GONE, 12]];
 const at = (t: number): number => { for (const [a, b, r] of RATES) if (t < b - 1e-6) return a + Math.floor((t - a) * r + 1e-6) / r; return T.GONE; };
 const DK = 1.25;
 
@@ -89,6 +89,7 @@ for (let i = 0; i < N; i++) {
       const king = mk();
       if (t < T.REAR) G.archInto(king, { broke: 1 });
       Q.beastInto(king, t);
+      Q.lit(king, t);
       const kp = king.done(ENEMY_RIM);
       const f = king.st.at(mul(Q.STAND, D));
       // (the wall's stones are the grating's picture's: here they only hide him)
@@ -97,6 +98,7 @@ for (let i = 0; i < N; i++) {
       Q.beastInto(both, t);
       const n0 = both.count();
       Q.riderInto(both, t);
+      Q.lit(both, t, n0);
       const bp = both.done(ENEMY_RIM);
       const own = both.near(n0, 1);
       done.set(t, [kpic, [keep(copy(bp, own), f[0], f[1], D)]]);
