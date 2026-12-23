@@ -45,6 +45,7 @@ import { WSTRUCK } from './warlock_hits';
 import { DEMON_UP, WOLF_B } from './demon_new';
 import type { Moving, WingsHeld } from './demon_new';
 import { shadowFrame } from './demon_ideas';
+import { DEMON_ANEW } from '../art/demon_anew';
 
 export { FR };
 /** Its stance up on two legs: what its stand, its slashes and its rearing up start from and end in. */
@@ -1195,7 +1196,47 @@ function rearMove(phase: number): ShadowMove {
 
 /** Its pose at a moment of a move. */
 export function shadowPose(m: ShadowMove, t: number): Posed {
-  return bonesAt(m.motion.keys, m.rest, t);
+  const q = bonesAt(m.motion.keys, m.rest, t), w = holding(m, t);
+  if (!(w > 0)) return q;
+  const o = { ...q } as Posed & Record<string, number>;
+  // (a hand placed off its shoulder is moved there; one placed on the floor's own measure, by as much as that comes to standing)
+  const add3 = (h: 'lh' | 'rh', by: V3): void => (['x', 'y', 'z'] as const).forEach((c, i) => { (o as Record<string, number>)[h + c] += by[i] * w; });
+  const far = held();
+  add3('lh', q.lhIn === 1 ? HOLD.L : far.L);
+  add3('rh', q.rhIn === 1 ? HOLD.R : far.R);
+  const want = (side: 1 | -1): V3 => [-10, side * (8 + 9 * w), 2 + 3 * w];
+  o.le = elbowFor(WOLF_B, o, true, want(1));
+  o.re = elbowFor(WOLF_B, o, false, want(-1));
+  return o;
+}
+/**
+ * HOW HE HOLDS HIS HANDS STANDING (painted anew, art/demon_anew.ts; 23 Dec 2026): not hung to the floor as an ape's, but elbows up and out, claws at his
+ * knees, the right higher than the left, fingers spread: about to take hold. What it adds to where they hang. His moves are as they were: one that
+ * begins in his stance goes out of this hold in its first moment (HOLD_OUT), one that ends in it comes back into it in its last (HOLD_IN).
+ */
+const HOLD: { L: V3; R: V3 } = { L: [15, 8, 25], R: [13, -7, 34] };
+/** The same as his hands go across the floor, standing; and where they hang there. */
+let across: { L: V3; R: V3; l0: V3; r0: V3 } | null = null;
+function held(): { L: V3; R: V3; l0: V3; r0: V3 } {
+  if (across) return across;
+  const S0 = SHADOW_STANCE, a = solve(WOLF_B, S0 as Posed);
+  const b = solve(WOLF_B, { ...S0, lhx: S0.lhx + HOLD.L[0], lhy: S0.lhy + HOLD.L[1], lhz: S0.lhz + HOLD.L[2], rhx: S0.rhx + HOLD.R[0], rhy: S0.rhy + HOLD.R[1], rhz: S0.rhz + HOLD.R[2] } as Posed);
+  const off = (p: V3, q: V3): V3 => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+  return (across = { L: off(b.handL, a.handL), R: off(b.handR, a.handR), l0: a.handL, r0: a.handR });
+}
+const HOLD_OUT = 0.13;
+const HOLD_IN = 0.3;
+const inStance = new Map<ShadowMove, [boolean, boolean]>();
+/** How much of that hold is in his hands at a moment of a move: 1 standing. */
+export function holding(m: ShadowMove, t: number): number {
+  if (!DEMON_ANEW.on) return 0;
+  let e = inStance.get(m);
+  if (!e) {
+    const near = (at: number): boolean => { const q = solve(WOLF_B, bonesAt(m.motion.keys, m.rest, at)), h = held(); return Math.hypot(q.handL[0] - h.l0[0], q.handL[1] - h.l0[1], q.handL[2] - h.l0[2]) < 4 && Math.hypot(q.handR[0] - h.r0[0], q.handR[1] - h.r0[1], q.handR[2] - h.r0[2]) < 4; };
+    inStance.set(m, (e = [near(0), near(m.long)]));
+  }
+  if (m.loops) return e[0] ? 1 : 0;
+  return Math.max(e[0] ? 1 - smooth(t / HOLD_OUT) : 0, e[1] ? smooth(1 - (m.long - t) / HOLD_IN) : 0);
 }
 /** What a move asks its picture to be drawn with at a moment (dev/demon_new.ts Moving). */
 export function shadowMoving(m: ShadowMove, t: number, pose: Posed): { paws: boolean; more: Moving } {
@@ -1211,6 +1252,18 @@ export function shadowMoving(m: ShadowMove, t: number, pose: Posed): { paws: boo
   const own = m.slash ? m.slash.grip(t) : undefined;
   const g = (side: 1 | -1): number | undefined => (m.slash && m.slash.side === side ? own : m.grip?.(t, side));
   more.grip = { L: g(1), R: g(-1) };
+  const w = holding(m, t);
+  if (w > 0) {
+    // (his palms turned in and forward, his fingers spread)
+    const s = solve(WOLF_B, pose), fh = norm([s.hips[0][0], s.hips[0][1], 0], [1, 0, 0]), lf: V3 = [-fh[1], fh[0], 0];
+    const turned = (side: 1 | -1, was?: V3): V3 => {
+      const hung = was ?? norm([-0.8 * fh[0] - side * 0.55 * lf[0], -0.8 * fh[1] - side * 0.55 * lf[1], -0.15]);
+      const take: V3 = [0.35 * fh[0] - side * 0.8 * lf[0], 0.35 * fh[1] - side * 0.8 * lf[1], -0.5];
+      return norm(lerp3(hung, take, w));
+    };
+    more.palm = { L: turned(1, more.palm?.L), R: turned(-1, more.palm?.R) };
+    more.grip = { L: (more.grip.L ?? 1) * (1 - 0.35 * w), R: (more.grip.R ?? 1) * (1 - 0.35 * w) };
+  }
   if (m.fire) more.fire = (i) => (m.fire as NonNullable<ShadowMove['fire']>)(t, i);
   if (m.carry) more.carry = m.carry;
   // (made walking: its smoke in its wake as fast as it is going then)

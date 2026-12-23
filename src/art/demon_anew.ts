@@ -19,8 +19,8 @@ import type { Skin4 } from './demon_solid';
 export const DEMON_ANEW = { on: false };
 
 // ---- WHAT HE IS MADE OF
-const HIDE = ink('hide', tones('#130f28', '#1c1739', '#292250', '#3b336a', '#544a88', '#776dae', '#aea4d8'), { dull: 0.08, cracks: true });
-const WING = ink('wing', tones('#120e20', '#1c152c', '#2a1e3a', '#3b2a4a', '#50395c', '#6b4f72', '#8f7090'), { dull: 0.05, by: 0.14 });
+const HIDE = ink('hide', tones('#0a0d1c', '#10152c', '#181e3e', '#242a52', '#353a68', '#4e5284', '#7476a8'), { dull: 0.05, cracks: true });
+const WING = ink('wing', tones('#0e0c1a', '#171326', '#231b33', '#322541', '#463352', '#5e4666', '#806482'), { dull: 0.05, by: 0.14 });
 const HORN = ink('horn', tones('#110f1a', '#1f1c28', '#322d3a', '#4d4652', '#70676c', '#9a8f8a', '#d0c4b2'), { rim: 1.4, by: 0.2 });
 const IRON = ink('iron', tones('#0e1220', '#1c2436', '#334056', '#53647c', '#8295ac', '#b8c8d8', '#f2f8ff'), { rim: 1.6, by: 0.12 });
 const PLATE = ink('plate', tones('#0c0e1a', '#181d2e', '#2a3348', '#44526a', '#6c7c94', '#9caec0', '#dde8f0'), { rim: 1.5, by: 0.14 });
@@ -174,7 +174,7 @@ function scarred(u: number, v: number, tag: number): number {
 }
 
 /** HIM, on the bones and among the solids `shadowInto` laid. */
-function build(k: Kit, prims: readonly Prim[]): Heap {
+function build(k: Kit, prims: readonly Prim[], seen: (p: V3) => readonly [number, number], turn: number): Heap {
   const { s } = k;
   const B = new Body(k), h = B.h;
   const C = (v: V3): V3 => carry(k, 'chest', v);
@@ -327,7 +327,7 @@ function build(k: Kit, prims: readonly Prim[]): Heap {
   }
 
   head(B, by, top);
-  wings(B, by);
+  wings(B, by, seen, turn);
   return h;
 }
 
@@ -341,20 +341,18 @@ function head(B: Body, by: (tag: string, piece?: string) => Prim[], top: V3): vo
   // (the skull, rows from behind to its front, each a ring across and up: low and broad, its crown flat, its cheeks out)
   const rows: [number, number, number, number, number, Lumps?][] = [
     // f, middle u, across, up, down
-    [-12.5, 3, 5, 5, 6], [-9.5, 3, 9.6, 8.4, 9.4], [-3.5, 3, 12.2, 10.4, 10.2], [3, 2.6, 12.4, 10, 8.6], [7.8, 2, 11, 8, 6.6, [[90, 24, -0.8]]], [10.8, 0.8, 8.8, 5.8, 5], [12.4, 0, 5.6, 4, 3.8]];
+    [-12.5, 3, 5, 5, 6], [-9.5, 3, 9.6, 8.4, 9.4], [-3.5, 3, 12.2, 10.4, 10.2], [3, 2.6, 12.4, 10, 8.6], [7.8, 2.4, 11, 7.6, 4.8, [[90, 24, -0.8]]], [10.8, 1.8, 8.8, 5.4, 3.4], [12.4, 1.2, 5.6, 4, 2.4]];
   h.begin(M.hide, 'skull');
   B.skin(rows.map(([f, u, a, up, dn, L], i) => row(hp(f, 0, u), F[2], up * K, dn * K, F[1], a * K, 12, (i % 2) * 0.5, L, 2.5)));
   // (the bridge of its nose, two pits under it)
-  B.blade(M.hide, 'nose', [hp(12.6, 0, -1.8), hp(12.8, 0, 1.4), hp(10, 0, 6)], 2.9 * K, 2.2 * K, F[1], 5, 0.5);
+  B.blade(M.hide, 'nose', [hp(13.2, 0, -0.6), hp(13.2, 0, 2.2), hp(11, 0, 6.4)], 2.2 * K, 2.2 * K, F[1], 5, 0.5);
   for (const side of [1, -1]) {
-    // (its brow: a heavy wedge, low over its nose and high at its temple, and its shadow over the eye)
-    const a = hp(13.9, side * 0.6, 3.9), b = hp(12, side * 6.4, 8.2), c = hp(5, side * 13, 12);
+    // (its brow: a wedge low over its nose and high at its temple, cut back over the eye so that from the side the whole of it is seen)
+    const a = hp(13.2, side * 0.5, 5.4), b = hp(9.8, side * 6.6, 10.4), c = hp(3, side * 12, 12.4);
     h.begin(M.hide, `brow${side}`);
-    B.skin([[a, 1.9], [lerp3(a, b, 0.55), 2.9], [b, 3.1], [c, 1.7]].map(([p, r]) => Array.from({ length: 5 }, (_, j) => { const t = (j / 5) * Math.PI * 2; return at3(p as V3, F[2], Math.sin(t) * (r as number) * K, F[0], Math.cos(t) * (r as number) * 1.15 * K); })));
-    // (its cheekbone)
-    const d = hp(11.8, side * 3.6, -0.6), e = hp(9, side * 9, 0.2), g = hp(1, side * 13, 2);
-    h.begin(M.hide, `cheek${side}`);
-    B.skin([[d, 1.1], [e, 2.1], [g, 1.2]].map(([p, r]) => Array.from({ length: 5 }, (_, j) => { const t = (j / 5) * Math.PI * 2; return at3(p as V3, F[2], Math.sin(t) * (r as number) * K, F[0], Math.cos(t) * (r as number) * K); })));
+    B.skin([[a, 1.5], [lerp3(a, b, 0.55), 2.1], [b, 2.3], [c, 1.5]].map(([p, r]) => Array.from({ length: 5 }, (_, j) => { const t = (j / 5) * Math.PI * 2; return at3(p as V3, F[2], Math.sin(t) * (r as number) * K, F[0], Math.cos(t) * (r as number) * K); })));
+    // (the pit its eye burns in: the dark round it)
+    B.lump(M.bone, `pit${side}`, hp(10.2, side * 5.4, 4.2), norm(add(F[0], mul(F[1], side * 0.55))), 2.2 * K, norm(add(F[1], mul(F[0], -side * 0.55))), 5.6 * K, F[2], 4.2 * K, 9);
     // (a torn ear of horn, swept back)
     B.blade(M.hide, `ear${side}`, [hp(-3, side * 11, 4), hp(-7, side * 15.5, 6.5), hp(-12, side * 18.5, 11)], 3.4 * K, 1.4 * K, F[2], 4);
   }
@@ -371,19 +369,41 @@ function head(B: Body, by: (tag: string, piece?: string) => Prim[], top: V3): vo
       B.blade(M.horn, 'chin', [r, at3(r, x, 2.6 * K, z, -3 * K), at3(r, x, 2.4 * K, z, -(l ? 5 : 7) * K)], 1.4 * K, 1.4 * K, y, 5);
     }
   }
-  // (a dark mouth behind its teeth)
+  // (THE GRIN: the darkest place on him, a black gash from ear to ear, and in it a row of big teeth with dark between, above and below)
+  const gash = (u: number, deg: number, r: number, l: number, f0: number): V3 => hp(f0 + Math.cos(deg) * r, Math.sin(deg) * l, u);
   h.begin(M.bone, 'maw');
-  const mouth = hp(1.6 - 5 * J, 0, -6.4 - 4 * J);
-  B.lump(M.bone, 'maw', mouth, F[0], (9.6 - 3 * J) * K, F[1], 10 * K, F[2], (3 + 5 * J) * K, 10);
+  B.lump(M.bone, 'maw', hp(1.6 - 5 * J, 0, -6.4 - 4 * J), F[0], (10.4 - 3.4 * J) * K, F[1], 10.8 * K, F[2], (4.4 + 4.6 * J) * K, 12);
+  const hinge = [-5, -5], jt = (40 * J * Math.PI) / 180, Fj = J > 0 ? lifted(F, -40 * J) : F;
+  const jp = (p: V3): V3 => {
+    if (!J) return p;
+    const v = mul(sub(p, s.head), 1 / K), f = dot(v, F[0]) - hinge[0], l = dot(v, F[1]), u = dot(v, F[2]) - hinge[1];
+    return hp(hinge[0] + f * Math.cos(jt) + u * Math.sin(jt), l, hinge[1] - f * Math.sin(jt) + u * Math.cos(jt));
+  };
+  /** A tooth: broad and flat at the gum, to a blunt point; `n` out of the mouth, `w` along the gum. */
+  const tooth = (root: V3, down: V3, n: V3, w: V3, wide: number, long: number): void => {
+    h.begin(M.glow, 'fang');
+    B.skin([[0, 1, 0.7], [0.55, 0.86, 0.6], [1, 0.16, 0.16]].map(([t, a, d]) => [[1, 0], [0.4, 1], [-0.4, 1], [-1, 0], [0, -0.6]].map(([x, y]) => at3(at3(root, down, long * t), w, x * a * wide, n, y * d * 1.3))));
+  };
+  for (const [n, way] of [[9, -1], [8, 1]] as const) for (let i = 0; i < n; i++) {
+    const deg = ((i + 0.5) / n - 0.5) * 3.3, big = i % 2 === (n === 9 ? 0 : 1) ? 1.12 : 0.9;
+    const up = way < 0 ? gash(-3.0 + Math.abs(deg) * 0.9, deg, 11.4, 11.2, 1.4) : jp(gash(-11.2 + Math.abs(deg) * 1.1, deg, 11.0, 10.8, 1.4));
+    const G = way < 0 ? F : Fj, out = norm(add(mul(G[0], Math.cos(deg)), mul(G[1], Math.sin(deg)))), w = norm(cross(G[2], out));
+    tooth(up, mul(G[2], way), out, w, 1.55 * K * (1 - 0.12 * Math.abs(deg)), 4.0 * K * big * (1 - 0.16 * Math.abs(deg)));
+  }
   // (his fire down its throat: set back, across the whole of its mouth, dark at its lip, white only deep in the middle)
   for (const p of by('throat').filter(ell)) {
     const [x, y, z] = p.axes.map((v) => norm(v)), [a, b, c] = p.axes.map((v) => Math.hypot(...v));
     B.h.begin(M.throat, 'throat');
     B.skin([[-0.2, 1.5, 1.6], [-0.75, 1.15, 1.2], [-1.0, 0.6, 0.62]].map(([f, w, u]) => row(at3(p.c, x, f * a), z, c * u, c * u, y, b * w, 10, 0)));
   }
-  // (its teeth where they were, a little broader at the root)
-  for (const p of by('fang').filter(cone)) B.blade(M.glow, 'fang', [p.a, p.b], p.ra * 0.98, p.ra * 1.0, norm(cross(sub(p.b, p.a), F[0])), 5, 0.1, 0, 0.8);
-  for (const p of by('eye').filter(ell)) B.lump(M.eye, 'eye', add(p.c, mul(F[0], 1.6)), norm(p.axes[1]), Math.hypot(...p.axes[1]) * 1.05, norm(p.axes[2]), Math.hypot(...p.axes[2]) * 1.15, norm(p.axes[0]), 1.4, 8);
+  // (its eyes: whole slanted blades, high, the outer end up)
+  for (const side of [1, -1]) {
+    const c = hp(12.2, side * 5.2, 4.3), out = norm(add(mul(F[1], side), add(mul(F[0], -0.42), mul(F[2], 0.5)))), n = norm(add(F[0], mul(F[1], side * 0.42))), up = norm(cross(n, out));
+    const g = k.glow ?? 1, tall = (1.55 - 0.45 * J) * K * (side > 0 ? 1 : -1) * (g > 0.2 ? 1 : 0.7);
+    h.begin(M.eye, 'eye');
+    const pts: V3[] = [at3(c, out, -4.2 * K, up, -0.3 * tall), at3(c, out, -1.2 * K, up, -1.15 * tall), at3(c, out, 2.4 * K, up, -0.75 * tall), at3(c, out, 5 * K, up, 0.9 * tall), at3(c, out, 1.2 * K, up, 1.05 * tall), at3(c, out, -2 * K, up, 0.62 * tall)];
+    h.flat(pts.map((p) => add(p, mul(n, 0.9 * K))));
+  }
   // (its horns: the same sweep, ringed, thicker at the root)
   const hs = by('horn').filter(cone);
   for (const half of [hs.slice(0, hs.length / 2), hs.slice(hs.length / 2)]) {
@@ -402,15 +422,37 @@ function head(B: Body, by: (tag: string, piece?: string) => Prim[], top: V3): vo
 }
 
 /** HIS WINGS: bones, knuckled; leather hung between them in folds, its edge torn, holes in it the light comes through. */
-function wings(B: Body, by: (tag: string, piece?: string) => Prim[]): void {
+const TURNED = new Map<string, number>();
+/** HOW FAR A WING IS TURNED OUT for the side he is seen from, so that it does not stand on its edge: about its root, up to 38 degrees, whichever way shows
+ *  more of its skin; the same for every picture of that side, measured on him standing. `area`: how much of it is seen, turned so far. */
+function turnOut(key: string, area: (deg: number) => number): number {
+  let d = TURNED.get(key);
+  if (d === undefined) {
+    const now = area(0);
+    d = now > 1000 ? 0 : [-38, 38].sort((a, b) => area(b) - area(a))[0];
+    TURNED.set(key, d);
+  }
+  return d;
+}
+function wings(B: Body, by: (tag: string, piece?: string) => Prim[], seen: (p: V3) => readonly [number, number], turn: number): void {
   const { h } = B;
   for (const piece of ['wingL', 'wingR'] as const) {
     const side = piece === 'wingL' ? 1 : -1;
     const arms = by('wingarm', piece).filter(cone), f = by('finger', piece).filter(cone), last = by('membrane', piece);
     if (arms.length < 2 || f.length < 6) continue;
-    const R = arms[0].a, E = arms[1].a, W = arms[1].b;
+    const R = arms[0].a;
+    let E = arms[1].a, W = arms[1].b;
     const m0 = last[last.length - 1] as Extract<Prim, { k: 'tri' }>;
     const Bk = m0.c;
+    const about = (p: V3, deg: number): V3 => { const a = (deg * Math.PI) / 180, x = p[0] - R[0], y = p[1] - R[1]; return [R[0] + x * Math.cos(a) - y * Math.sin(a), R[1] + x * Math.sin(a) + y * Math.cos(a), p[2]]; };
+    const area = (deg: number): number => {
+      const q = [W, f[1].b, f[3].b, f[5].b, Bk].map((p, i) => seen(i === 4 ? p : about(p, deg)));
+      let A = 0;
+      for (let i = 1; i < 4; i++) A += Math.abs((q[i][0] - q[0][0]) * (q[i + 1][1] - q[0][1]) - (q[i + 1][0] - q[0][0]) * (q[i][1] - q[0][1])) / 2;
+      return A;
+    };
+    const out = turnOut(`${turn}:${piece}`, area);
+    if (out) { E = about(E, out); W = about(W, out); }
     const bone = (pts: V3[], r0: number, r1: number, name: string): void => {
       h.begin(M.hide, name);
       const L = pts.length - 1;
@@ -419,14 +461,20 @@ function wings(B: Body, by: (tag: string, piece?: string) => Prim[]): void {
         return row(p, x, r, r, cross(z, x), r, 6, (i % 2) * 0.5);
       }));
     };
-    bone([R, lerp3(R, E, 0.5), E], 4.6, 3.2, `wingarm${side}`);
+    bone([R, lerp3(R, E, 0.5), E], out ? 3.6 : 4.6, 3.0, `wingarm${side}`);
     bone([E, lerp3(E, W, 0.5), W], 3.3, 2.4, `wingarm${side}`);
     B.lump(M.hide, `wingarm${side}`, E, [1, 0, 0], 3.8, [0, 1, 0], 3.8, U, 3.8, 6);
     // (the talon at its wrist, horn)
     const cl = by('claw', piece).filter(cone);
-    if (cl.length) B.blade(M.horn, `thumb${side}`, [cl[0].a, ...cl.map((c) => c.b)], 2.4, 2.4, [0, 1, 0], 5);
+    if (cl.length) B.blade(M.horn, `thumb${side}`, [cl[0].a, ...cl.map((c) => c.b)].map((p) => (out ? about(p, out) : p)), 2.4, 2.4, [0, 1, 0], 5);
     // (each finger bowed: from the wrist, by its middle, to its tip)
-    const fingers = [0, 1, 2].map((i) => ({ W, mid: f[i * 2].b, tip: f[i * 2 + 1].b }));
+    const fingers = [0, 1, 2].map((i) => ({ W, mid: out ? about(f[i * 2].b, out) : f[i * 2].b, tip: out ? about(f[i * 2 + 1].b, out) : f[i * 2 + 1].b }));
+    // (turned out, its fingers spread wider)
+    if (out) {
+      const [t0, t1, t2] = fingers.map((g) => g.tip);
+      fingers[0].tip = add(t0, mul(sub(t0, t1), 0.4)); fingers[0].mid = add(fingers[0].mid, mul(sub(t0, t1), 0.18));
+      fingers[2].tip = add(t2, mul(sub(t2, t1), 0.2));
+    }
     const along = (g: { W: V3; mid: V3; tip: V3 }, u: number): V3 => {
       const a = 0.55, t = Math.max(0, Math.min(1, u));
       // (through its middle)
@@ -477,7 +525,7 @@ function wings(B: Body, by: (tag: string, piece?: string) => Prim[]): void {
 
 /** Drawn in place of dev/sculpt.ts `draw`: the sculpture `sc` as built, not marched. */
 export function drawDemonAnew(k: Kit, sc: Sculpt, _built: Built, view: PaintView, ax: number, ay: number, size: { w: number; h: number }): Drawn {
-  const st = stage(view, ax, ay, size), g = k.glow ?? 1, h = build(k, sc.prims);
+  const st = stage(view, ax, ay, size), g = k.glow ?? 1, h = build(k, sc.prims, (p) => { const q = st.at(sc.at(p)); return [q[0] / sc.small, q[1] / sc.small]; }, sc.spin);
   const dim = g >= 0.85 ? -1 : Math.max(0, Math.min(4, Math.floor(g * 5)));
   const glowing = (at: number): Skin4 => (dim >= 0 ? { ink: null, glow: at, paint: () => DIM + dim } : { ink: null, glow: at });
   const crack = dim >= 0 ? DIM + Math.max(0, dim - 1) : CRACK;

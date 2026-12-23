@@ -347,7 +347,8 @@ func _play(f: int, life_k: float) -> Dictionary:
 			if to.length() > 0.01:
 				h._turn(to.normalized())
 			h.auto_attack = true
-			h.auto_whirl = true
+			# (WS_AUTORUN_NOHOLD=1: his tap alone, so that the Demon's ring is seen to grow to its widest)
+			h.auto_whirl = OS.get_environment("WS_AUTORUN_NOHOLD") != "1"
 			since = 0.0
 			# (STRUCK AT IN VAIN: twelve seconds at it, in reach and in sight, and its life no less: pictured, let be for twenty)
 			if not (target is Spot):

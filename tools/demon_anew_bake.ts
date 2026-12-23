@@ -5,6 +5,7 @@
 //                                            a ghost, a silhouette, reads that and needs no list)
 // Each of the eight sides truly turned (the light is always from the left: a mirror would turn it).
 //   npx tsx tools/demon_anew_bake.ts paint <side 0-7> <dir>   paints one side to <dir> (about four minutes; run four at once)
+//   npx tsx tools/demon_anew_bake.ts paint doll <dir>         him standing, a size smaller, for the gear page
 //   npx tsx tools/demon_anew_bake.ts join <dir>               lays the eight together
 import { mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { crc32, deflateSync, gunzipSync, gzipSync } from 'node:zlib';
@@ -15,6 +16,7 @@ import type { ShadowMove } from '../src/dev/shadow_moves';
 import { SLASH_SCENE, burnOutAll, burnOutScene, damningScene, slashScene } from '../src/dev/shadow_fx';
 import { DAMN_HIT, RK, SS } from '../src/dev/demon_moves';
 import { RIG_CANVAS } from '../src/dev/sculpt_demon_rig';
+import { Sculpt } from '../src/dev/sculpt';
 import { MORE_TURN } from '../src/art/sides_more';
 import type { MoreSide } from '../src/art/sides_more';
 import type { Px } from '../src/engine/px';
@@ -113,9 +115,11 @@ if (mode === 'paint') {
   paintWithoutCanvas();
   gameSwitches();
   DEMON_ANEW.on = true;
-  const side = Number(a1), colours: number[] = [], at = new Map<number, number>(), pics: One[] = [];
+  // (a size smaller, his dots as big as ever: dev/sculpt.ts SMALL)
+  if (a1 === 'doll') Sculpt.SMALL = 0.76;
+  const side = a1 === 'doll' ? 0 : Number(a1), colours: number[] = [], at = new Map<number, number>(), pics: One[] = [];
   mkdirSync(a2, { recursive: true });
-  for (const [list, shots] of listsOf(MORE_TURN[SIDES[side]])) shots.forEach((s, i) => {
+  for (const [list, shots] of listsOf(MORE_TURN[SIDES[side]]).filter(([l]) => a1 !== 'doll' || l === 0)) shots.forEach((s, i) => {
     const { px, ax, ay } = s();
     let x0 = px.w, y0 = px.h, x1 = -1, y1 = -1;
     for (let y = 0; y < px.h; y++) for (let x = 0; x < px.w; x++) if (px.d[(y * px.w + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
@@ -136,10 +140,11 @@ if (mode === 'paint') {
     }
     pics.push({ list, i, w, h, ax: ax - x0, ay: ay - y0, d: Buffer.from(d.buffer).toString('base64') });
   });
-  writeFileSync(`${a2}/${side}.json.gz`, gzipSync(JSON.stringify({ colours, pics } as Side)));
-  console.log(`side ${side}: ${pics.length} pictures, ${colours.length} colours of effects`);
+  writeFileSync(`${a2}/${a1}.json.gz`, gzipSync(JSON.stringify({ colours, pics } as Side)));
+  console.log(`side ${a1}: ${pics.length} pictures, ${colours.length} colours of effects`);
 } else {
-  const sides = SIDES.map((_, s) => JSON.parse(gunzipSync(readFileSync(`${a1}/${s}.json.gz`)).toString()) as Side);
+  // (the ninth: the gear page's, `doll`)
+  const sides = [...SIDES.map((_, s) => `${s}`), 'doll'].map((s) => JSON.parse(gunzipSync(readFileSync(`${a1}/${s}.json.gz`)).toString()) as Side);
   const colours: number[] = [], at = new Map<number, number>();
   for (const s of sides) for (const c of s.colours) if (!at.has(c)) { at.set(c, colours.length); colours.push(c); }
   if (LOW.length + colours.length > 250) throw new Error(`${LOW.length} + ${colours.length} colours: over 255`);
@@ -158,7 +163,9 @@ if (mode === 'paint') {
   }, 0);
   const parts: object[] = [], packs: object[] = [], lens = sides.map(() => new Array(129).fill(0) as number[]), roars = sides.map(() => new Array(129).fill(0) as number[]);
   let dots = 0, bytes = 0, most = 0;
-  sides.forEach((s, side) => GROUPS.forEach(([name, lists]) => {
+  const dolls = SIDES.map(() => new Array(129).fill(0) as number[]);
+  sides.forEach((s, nth) => (nth === 8 ? ([['doll', [0]]] as [string, number[]][]) : GROUPS).forEach(([name, lists]) => {
+    const doll = nth === 8, side = doll ? 0 : nth;
     const all = s.pics.filter((p) => lists.includes(p.list)), many = (l: number): number => all.filter((p) => p.list === l).length;
     const own = all.filter((p) => shown(p.list, p.i, many(p.list)) === p.i).map((p) => {
       const raw = Buffer.from(p.d, 'base64');
@@ -179,8 +186,8 @@ if (mode === 'paint') {
     });
     for (const p of all) {
       const roar = p.list === 200, as = shown(p.list, p.i, many(p.list));
-      (roar ? roars : lens)[side][roar ? 56 : p.list]++;
-      a.push(roar ? 1 : 0, side, roar ? 56 : p.list, p.i, own.findIndex((q) => q.list === p.list && q.i === as));
+      (doll ? dolls : roar ? roars : lens)[side][roar ? 56 : p.list]++;
+      a.push(doll ? 2 : roar ? 1 : 0, side, roar ? 56 : p.list, p.i, own.findIndex((q) => q.list === p.list && q.i === as));
     }
     const file = `demon-anew-${name}-${side}.png`, b = png(W, H, sheet, alphas);
     writeFileSync(DIR + file, b);
@@ -191,7 +198,7 @@ if (mode === 'paint') {
   // (each kind of talon: the numbers its colours take, then those colours, low and hot)
   const kinds = KINDS.map((_, k) => { const c = kindOf(k); return (['iron', 'plate', 'strap'] as const).flatMap((p) => c[p].low.map((l, i) => [num[PARTS[p] + 1 + i], hex([...l, 255]), hex([...c[p].hot[i], 255])])); });
   const inks = { low: slots.map((c) => (c ? hex(c.low) : '00000000')), hot: slots.map((c) => (c ? hex(c.hot) : '00000000')), kinds };
-  const json = JSON.stringify({ group: 'demon-anew', sheets: [], frames: [], parts, keys: [{ cls: 'demon', place: 'demon', vet: false, lens, at: [] }, { cls: 'demon', place: 'roar', vet: false, lens: roars, at: [] }], packs, inks });
+  const json = JSON.stringify({ group: 'demon-anew', sheets: [], frames: [], parts, keys: [{ cls: 'demon', place: 'demon', vet: false, lens, at: [] }, { cls: 'demon', place: 'roar', vet: false, lens: roars, at: [] }, { cls: 'demon', place: 'doll', vet: false, lens: dolls, at: [] }], packs, inks });
   writeFileSync(`${DIR}demon-anew.json`, json);
   console.log(`${parts.length} pictures, ${packs.length} sheets, ${(bytes / 1048576).toFixed(1)} MB and ${(json.length / 1048576).toFixed(1)} MB of json; ${((dots * 2) / 1048576).toFixed(0)} MB if all were in memory, the biggest sheet ${((most * 2) / 1048576).toFixed(1)}; ${LOW.length} + ${colours.length} colours`);
   console.log('lists:', lens[0].map((n, i) => (n ? `${i}:${n}` : '')).filter(Boolean).join(' '));

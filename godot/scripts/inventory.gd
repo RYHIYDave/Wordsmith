@@ -1775,6 +1775,11 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	if art == null:
 		return
 	# (the Demon from in front to his right: straight at him his wings are wider than the box)
+	if hero.cls == "demon" and hero.kit != null and hero.kit.ANEW:
+		# (a size smaller, painted so: tools/demon_anew_bake.ts)
+		if _doll_art == null:
+			_doll_art = hero.kit.pictures("doll")
+		art = _doll_art
 	var side := 0 if art.sides() == 2 or hero.cls == "demon" else BakedHero.SIDES.find("toward")
 	var n: int = art.count(side, BakedHero.IDLE)
 	if n == 0:
@@ -1801,6 +1806,9 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	_doll_tails.step(_dt, p.get("tails", []), ax, ay, 1.0, 0.0, 0.0)
 	_doll_tails.refresh()
 	var at := feet
+	# (his far claw reaches further out than his wing: a little to the left, so that all of him is in the box)
+	if hero.cls == "demon":
+		at += Vector2(-6.0 * K, -10.0 * K)
 	for over in [false, true]:
 		var t = _doll_tails
 		var tr: Rect2i = t.box[over]
@@ -1817,6 +1825,7 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 
 
 ## THE DEMON'S PICTURE COLOURED (heroes/demon_inks.gd), the talons he holds on his hands: a little view of its own, one frame of him in its corner.
+var _doll_art = null
 var _glass_view: SubViewport = null
 var _glass_him: Sprite2D = null
 var _glass_inks = null

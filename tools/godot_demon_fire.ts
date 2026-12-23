@@ -23,6 +23,7 @@ import type { ShadowMove } from '../src/dev/shadow_moves';
 import { solve } from '../src/art/skeleton';
 import type { Posed, V3 } from '../src/art/skeleton';
 import { SHADOW_MIRRORS } from '../src/art/shadow_art';
+import { DEMON_ANEW } from '../src/art/demon_anew';
 import { MORE_TURN } from '../src/art/sides_more';
 import type { MoreSide } from '../src/art/sides_more';
 
@@ -53,6 +54,8 @@ for (let i = 0; i < 14; i++) {
 
 // WHERE HE BURNS
 const SIDES: MoreSide[] = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'];
+// (his hands as he holds them since he is painted anew: src/dev/shadow_moves.ts holding)
+DEMON_ANEW.on = !process.argv.includes('mirrors');
 const moves = shadowMoves();
 const at30 = (n: number): number[] => Array.from({ length: n }, (_, i) => i / 30);
 const over = (t0: number, t1: number, n: number): number[] => Array.from({ length: n }, (_, i) => t0 + ((t1 - t0) * i) / (n - 1));
