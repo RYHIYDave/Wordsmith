@@ -7,7 +7,8 @@ import { MIST, layTomb } from '../src/art/king_tomb';
 import type { Laid, Thing } from '../src/art/king_tomb';
 import { TOMB_DEEP } from '../src/art/king_tomb_deep';
 
-export type Place = { out: string; layings: string[]; lay: (name: string) => Laid; deep?: Deep; mist: number; sky?: Sky };
+export type Place = { out: string; layings: string[]; lay: (name: string) => Laid; deep?: Deep; mist: number; sky?: Sky; beam?: () => RGB[] };
+// (`beam`: every colour as it is where a light of its own shape falls on what is baked in the shade: solid_place.gd `beam`)
 /** An open place's own pictures, in place of a deep: each its name, how wide and high, and a dot of it; their colours by night and by day. */
 export type Sky = { pictures: [string, number, number, (x: number, y: number) => number][]; tones: () => { night: RGB[]; day: RGB[] }; more: Record<string, unknown> };
 export const read = (f: string): any => JSON.parse(fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : gunzipSync(fs.readFileSync(f + '.gz')).toString());
@@ -63,13 +64,21 @@ function once(items: { kind: string; what?: string; x: number; y: number }[]): T
   }
   return out;
 }
+import * as QA from '../src/art/quarry_anew';
 import { MIST as QUARRY_MIST, PINES, layQuarry } from '../src/art/quarry_anew';
 import * as QD from '../src/art/quarry_deep';
+/** The shortest way from where he comes in to the boss, tile by tile. */
+function wayOf(L: any): number[][] {
+  const at = (x: number, y: number): number => Math.floor(y) * L.w + Math.floor(x), a = at(L.start.x, L.start.y), b = at(L.boss.x, L.boss.y), came = new Map<number, number>([[a, a]]), q = [a], out: number[][] = [];
+  for (let i = 0; i < q.length && !came.has(b); i++) for (const d of [1, -1, L.w, -L.w]) { const n = q[i] + d; if (L.walk[n] && !came.has(n)) { came.set(n, q[i]); q.push(n); } }
+  for (let c = b; came.has(c) && c !== a; c = came.get(c)!) out.push([(c % L.w) + 0.5, Math.floor(c / L.w) + 0.5]);
+  return out;
+}
 PLACES.quarry = {
-  out: 'godot/assets/quarry_anew', layings: ['', '_n1', '_n2', '_n3'].map((n) => `floor6v3${n}`), mist: QUARRY_MIST,
+  out: 'godot/assets/quarry_anew', layings: ['', '_n1', '_n2', '_n3'].map((n) => `floor6v3${n}`), mist: QUARRY_MIST, beam: () => (QA.paint(), QA.BEAM),
   lay: (name) => {
     const f = `godot/assets/${name}/`, T = JSON.parse(fs.readFileSync('tools/quarry_things.json', 'utf8'))[name] as [string, number, number][];
-    return layQuarry({ name, layout: read(`${f}layout.json`) as Layout, things: T.map(([what, x, y]) => ({ what, x, y })), land: read(`${f}land.json`), boss: read(`${f}boss.json`), holds: read(`${f}holds.json`), sight: fs.existsSync('tools/quarry_sight.json') ? JSON.parse(fs.readFileSync('tools/quarry_sight.json', 'utf8'))[name] : { at: [0, 330, 0, 0], seen: [] } });
+    return layQuarry({ name, layout: read(`${f}layout.json`) as Layout, things: T.map(([what, x, y]) => ({ what, x, y })), land: read(`${f}land.json`), boss: read(`${f}boss.json`), holds: read(`${f}holds.json`), sight: fs.existsSync('tools/quarry_sight.json') ? JSON.parse(fs.readFileSync('tools/quarry_sight.json', 'utf8'))[name] : { at: [0, 330, 0, 0], seen: [] }, way: wayOf(read(`${f}layout.json`)) });
   },
   sky: {
     // (`him0` to `him3`: the piece of the far wall he is in, each time more of him; `scaff`: the scaffold on his chest)

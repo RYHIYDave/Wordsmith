@@ -62,6 +62,7 @@ if (args[1] === 'hand') {
       out[far ? 'far' : 'near'] = Buffer.from(a).toString('base64');
     }
     out.night = A.NIGHT; out.day = A.DAY;
+    if (place.beam) out.beam = place.beam();
     if (place.sky) (out.cloud = A.CLOUD), (out.cloud_day = A.CLOUD_DAY);
   } else {
     const laid = place.lay(name), blocks = A.blocks(B), cut = new Cut();

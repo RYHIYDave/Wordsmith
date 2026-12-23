@@ -1,11 +1,11 @@
-## THE QUARRY ANEW: floor 6 at noon (src/art/quarry_anew.ts made it, quarry_deep.ts what lies over its edge; solid_place.gd draws it: read its
+## THE QUARRY ANEW: floor 6 in the late morning (src/art/quarry_anew.ts made it, quarry_deep.ts what lies over its edge; solid_place.gd draws it: read its
 ## head). Behind places_anew.gd ON, floor 6 (`--placesanew=6`): off, nothing here is ever made. What only this place has:
 ##   HE IS IN THE FAR WALL from the first step: a piece of the far picture with him in it (`him0` to `him3`), laid into the wall; as the hero comes
 ##     nearer a slab breaks away from him, in dust, and there is more of him. The scaffold on his chest rises and sinks: he breathes. By his own hall
 ##     the wall over the pit is empty: there he is himself.
-##   DUST: a great blow throws it up, and for a few seconds the sun is copper; then it clears.
-##   HIS HOLE: once he has torn himself out (act1/unfinished.gd, its scene untouched) the cliff has a hole of his shape, the dust hangs in the hall,
-##     and through the hole the sun falls onto the floor in his shape, as long as he fights.
+##   DUST: out on the floor a great blow throws it up, and for a few seconds the sun is copper; then it clears.
+##   HIS HOLE: once he has torn himself out (act1/unfinished.gd, its scene untouched) the cliff has a hole of his shape, and
+##     through it the sun falls into a hall that lay in the shade of that cliff till now, onto the floor, in his shape.
 ##   THE WIND in the pines. THE CARTS that run along the bench under the edge. THE WAYPOINT'S own light; the stronghold's seal; the way on.
 extends "res://scripts/solid_place.gd"
 
@@ -14,7 +14,7 @@ const Packed := preload("res://scripts/packed.gd")
 const HERE := "res://assets/quarry_anew/"
 const LOOKS := "res://assets/looks/"
 const COPPER := Color(1.10, 0.90, 0.68, 0.6)
-## (his hole's light lies on his hall so long, tiles; and so long after he is out does the dust close in: his scene is over by then)
+## (his hole's light lies on his hall so long, tiles; and so long after he is out does it come: his scene is over by then)
 const GIANT := Vector2(15.0, 16.0)
 const AFTER := 1.5
 
@@ -31,7 +31,6 @@ var _perch := Vector2.ZERO
 var _thrown := 0.0
 var _boss = null
 var _out := false
-var _out_t := 0.0
 var _since := 0.0
 var _way: Node2D
 var _awake := false
@@ -85,10 +84,10 @@ func small_pics() -> Array:
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	dir = HERE
 	by_day = false
-	FALL = Vector2(0.55, -0.12)
-	in_shade = Color(0.84, 0.86, 1.02)
-	in_light = Color(1.08, 1.05, 0.98)
-	shade_colour = Vector3(0.33, 0.385, 0.58)
+	FALL = Vector2(1.62, -0.62)
+	in_shade = Color(0.80, 0.86, 1.02)
+	in_light = Color(1.14, 1.08, 0.96)
+	shade_colour = Vector3(0.227, 0.298, 0.427)
 	burns = [Color("#a81c5c"), Color("#f0467a"), Color("#ffb07c"), Color("#fff4dc")]
 	wind = 2.0
 	cloudy = 1.01
@@ -184,14 +183,16 @@ func _process(dt: float) -> void:
 		return
 	_step_boss(dt)
 	# (a great blow throws up the dust: the sun goes copper, then it clears)
-	if float(hero._kick) > 5.5 and (not _out or _out_t >= 1e6):
+	if float(hero._kick) > 5.5:
 		_thrown = maxf(_thrown, 3.4)
 	_thrown = maxf(0.0, _thrown - dt)
 	# (never in his own scene, as he tears himself out)
 	if _boss != null and not _out and _boss.h2 != null and _boss.h2.a1.get("called", false):
 		_thrown = 0.0
-	# (and in his hall alone: whoever wakes again far from it has a clear noon)
-	var want := 1.0 if (_out and _since > AFTER and _out_t < 1e6 and hero.world.distance_squared_to(_perch) < 900.0) else smoothstep(0.0, 1.6, _thrown)
+	# (nor in his hall: it is blue and cool, and the one light in it is his)
+	if hero.world.distance_squared_to(_perch) < 900.0:
+		_thrown = 0.0
+	var want := smoothstep(0.0, 1.6, _thrown)
 	gloom = move_toward(gloom, want, dt * (2.2 if want > gloom else 0.5))
 	super(dt)
 	_step_him(dt)
@@ -281,7 +282,7 @@ func _draw_chips() -> void:
 		_chips.draw_rect(Rect2(at - Vector2(s, s * 0.6) / 2.0, Vector2(s, s * 0.6)), [Color("#e6dcc4"), Color("#d2ccc4"), Color("#f0e6cc")][i % 3])
 
 
-## HE HIMSELF, IN HIS HALL: out of the wall, his hole is there and the sun falls through it; fallen, the dust settles.
+## HE HIMSELF, IN HIS HALL: out of the wall, his hole is there and the sun falls through it;
 func _step_boss(dt: float) -> void:
 	if _boss == null or not is_instance_valid(_boss):
 		_boss = null
@@ -295,12 +296,16 @@ func _step_boss(dt: float) -> void:
 	var free: bool = _boss.h2 != null and int(_boss.h2.a1.get("form", 0)) == 1
 	if _out:
 		_since += dt
+		if _since >= AFTER and beam_at.z <= 0.0:
+			beam_at = Vector4(_perch.x - GIANT.x / 2.0, _perch.y + 0.4, GIANT.x, GIANT.y)
+			beam_in = 0.0
+		# (it falls in from the cliff's foot outward, in a third of a second)
+		beam_in = minf(1.0, beam_in + dt * 3.0)
 	if free and not _out:
 		_out = true
 		_since = 0.0
 		_thrown = 0.0
 		_show("wall0", 1)
-		beam_at = Vector4(_perch.x - GIANT.x / 2.0, _perch.y + 0.4, GIANT.x, GIANT.y)
 		var p := Iso.to_screen(_perch.x, _perch.y)
 		for i in 5:
 			_burst(p - Vector2(-60 + 30 * i, 60 + 40 * (i % 3)), 14, 170.0)
@@ -309,10 +314,6 @@ func _step_boss(dt: float) -> void:
 		_out = false
 		_show("wall0", 0)
 		beam_at = Vector4.ZERO
-	if _out and _boss.dead:
-		_out_t += dt
-		if _out_t > 3.0:
-			_out_t = 1e9
 
 
 ## The waypoint's light let into its stone, cyan: two rings and eight marks; asleep a thread of it, awake breathing; a column of it as he warps.

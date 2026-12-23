@@ -1,8 +1,9 @@
 // THE QUARRY ANEW: floor 6 out of doors at noon (behind PLACES_ANEW 6), made with the prison's tool (art/solid/world.ts) and its land in
 // benches (art/solid/land.ts). The map is the game's own; this file says how the stone stands round it and what is on it. Baked by
 // tools/godot_solid.ts, drawn by godot/scripts/solid_place.gd and quarry_anew.gd. What lies beyond, and HE in it: quarry_deep.ts.
-//   THE LIGHT: the noon sun, all but straight down. Every tread blazes, every face toward the lower right is blue, those toward the lower left
-//     catch a little of it; what stands throws a short hard shadow beside its foot.
+//   THE LIGHT: late morning, the sun just over the pit's rim, from the left. What stands throws a long hard blue shadow; and the rim itself, its
+//     towers of uncut stone, its hoists and pines, lie as one skyline over every floor (`skyline`), its edge along the way: in and out of the sun.
+//     HIS HALL has no sun at all, till he has torn himself out of his cliff.
 //   THE LAND: behind a floor (up the screen) the benches the stone was cut in go up; before it, and where the way lies open, they go down into
 //     the pit, and over the pit is the far wall with him in it. NOTHING OF IT HIDES ANYBODY: its height is held under what lies behind it.
 //   HIS WALL: where he sleeps the pale stone goes over into his own blue grey stone, block by block, so that he and it are one.
@@ -17,24 +18,25 @@ import { area, turn } from './yard_anew';
 
 const { S } = A;
 type Put = Parameters<typeof A.add>[0];
-export const DUST = 0, LIME = 1, HARD = 2, GRASS = 3, PINE = 4, WOOD = 5, IRON = 6, ROPE = 7, CLOTH = 8, BONE = 9, MILK = 10, FIRE = 11, MIST = 12, GOLD = 13, SKULL = 14;
+export const DUST = 0, LIME = 1, HARD = 2, GRASS = 3, PINE = 4, WOOD = 5, IRON = 6, ROPE = 7, CLOTH = 8, BONE = 9, MILK = 10, FIRE = 11, MIST = 12, GOLD = 13, SKULL = 14, OCHRE = 15;
 /** Nine tones a stuff, blue in the shade, turning over rose to the sun's cream. */
 const RAMPS: RGB[][] = [
-  /* dust  */ [[44, 48, 92], [62, 72, 122], [84, 98, 148], [108, 118, 160], [138, 138, 164], [168, 158, 160], [192, 178, 160], [212, 197, 169], [232, 219, 189]],
-  /* lime  */ [[42, 44, 90], [58, 66, 118], [78, 92, 146], [104, 116, 164], [142, 136, 162], [186, 166, 154], [216, 194, 164], [240, 222, 188], [252, 243, 218]],
-  /* hard  */ [[32, 30, 56], [46, 46, 80], [66, 66, 104], [88, 86, 122], [112, 106, 136], [138, 130, 152], [164, 155, 170], [190, 182, 188], [218, 211, 208]],
-  /* grass */ [[24, 44, 66], [32, 60, 78], [42, 80, 86], [58, 100, 88], [84, 122, 86], [118, 146, 84], [152, 168, 88], [184, 188, 100], [212, 208, 128]],
+  /* dust  */ [[28, 34, 66], [38, 47, 80], [44, 58, 94], [58, 76, 109], [112, 110, 130], [158, 142, 134], [190, 170, 142], [218, 197, 158], [238, 221, 184]],
+  /* lime  */ [[32, 38, 70], [42, 54, 88], [59, 75, 109], [80, 96, 128], [122, 118, 138], [174, 152, 138], [208, 183, 150], [236, 214, 176], [252, 240, 212]],
+  /* hard  */ [[28, 30, 56], [42, 46, 76], [60, 66, 100], [78, 83, 116], [100, 98, 128], [128, 121, 141], [156, 147, 160], [186, 177, 181], [218, 208, 202]],
+  /* grass */ [[20, 40, 56], [28, 54, 66], [42, 74, 76], [58, 94, 80], [82, 114, 78], [116, 140, 78], [150, 164, 82], [184, 186, 96], [212, 206, 126]],
   /* pine  */ [[14, 28, 52], [18, 40, 64], [24, 54, 74], [32, 70, 78], [44, 88, 78], [64, 108, 76], [92, 130, 76], [126, 152, 82], [164, 176, 98]],
   /* wood  */ [[32, 26, 56], [50, 38, 72], [74, 52, 80], [102, 70, 80], [132, 92, 84], [164, 118, 90], [194, 148, 106], [220, 180, 134], [240, 212, 170]],
   /* iron  */ [[22, 22, 46], [32, 34, 64], [46, 50, 84], [64, 70, 104], [88, 94, 124], [118, 122, 144], [154, 154, 166], [196, 194, 192], [238, 234, 222]],
   /* rope  */ [[44, 38, 66], [66, 54, 80], [92, 74, 88], [120, 98, 94], [150, 124, 102], [178, 152, 114], [204, 180, 134], [226, 206, 162], [244, 230, 196]],
   /* cloth */ [[24, 18, 52], [36, 26, 74], [50, 36, 96], [66, 48, 116], [86, 64, 136], [110, 84, 152], [138, 110, 168], [172, 146, 188], [208, 188, 212]],
   /* bone  */ [[52, 50, 88], [76, 74, 114], [104, 102, 136], [134, 130, 152], [166, 158, 162], [196, 186, 172], [220, 210, 186], [240, 232, 206], [254, 248, 228]],
-  /* milk  */ [[60, 88, 128], [78, 112, 150], [100, 138, 168], [126, 164, 182], [152, 188, 192], [180, 208, 202], [206, 224, 212], [228, 238, 224], [248, 250, 238]],
+  /* milk  */ [[20, 36, 58], [28, 52, 76], [40, 72, 96], [58, 96, 116], [84, 122, 134], [122, 152, 152], [164, 184, 170], [206, 212, 190], [244, 240, 216]],
   /* fire  */ [[84, 16, 62], [132, 22, 76], [186, 34, 90], [226, 62, 104], [246, 106, 112], [254, 156, 120], [255, 200, 140], [255, 232, 184], [255, 250, 228]],
-  /* mist  */ [[104, 124, 166], [120, 140, 178], [138, 156, 188], [156, 172, 196], [174, 186, 202], [192, 200, 206], [208, 212, 208], [222, 222, 210], [236, 232, 216]],
+  /* mist  */ [[70, 84, 120], [84, 98, 134], [98, 114, 146], [116, 130, 156], [134, 146, 164], [152, 160, 170], [172, 174, 174], [194, 190, 180], [214, 206, 188]],
   /* gold  */ [[56, 30, 62], [86, 46, 70], [122, 68, 70], [160, 96, 66], [196, 130, 66], [222, 164, 76], [240, 196, 100], [250, 222, 144], [255, 244, 200]],
   /* skull */ [[96, 12, 66], [128, 18, 76], [164, 24, 86], [198, 34, 96], [222, 50, 108], [238, 78, 122], [246, 112, 138], [252, 156, 164], [255, 206, 200]],
+  /* ochre */ [[36, 34, 60], [50, 46, 74], [68, 62, 88], [90, 78, 98], [138, 98, 94], [178, 118, 82], [204, 142, 90], [224, 172, 116], [240, 206, 160]],
 ];
 const mx = Math.max, mn = Math.min, ab = Math.abs;
 /** How high each lift stands: into the pit, the shelf at an edge, the cliff's lifts, his wall's. */
@@ -75,25 +77,49 @@ function hardAt(x: number, y: number, z: number): boolean {
 }
 
 // --- how it is worked ---
-/** The bed: great slabs lifted off in long cuts, the dust that lies on it in broad drifts, the carts' two tracks. */
+/** The bed of the quarry, cut up as the blocks came out of it: a field of twelve by nine is split, and split again, never twice alike. */
+type Bed = { x0: number; y0: number; x1: number; y1: number; r: number };
+const beds = new Map<number, Bed>();
+function bedAt(x: number, y: number): Bed {
+  const row = Math.floor(y / 9), i = Math.floor((x + row * 5) / 12), key = Math.floor(x * 4) * 8192 + Math.floor(y * 4), was = beds.get(key);
+  if (was) return was;
+  let q = { x0: i * 12 - row * 5, y0: row * 9, x1: (i + 1) * 12 - row * 5, y1: (row + 1) * 9, r: h2(i, row, 41) };
+  for (let n = 0; n < 6; n++) {
+    const w = q.x1 - q.x0, h = q.y1 - q.y0, r = h2(Math.round(q.x0 * 4), Math.round(q.y0 * 4), 42 + n);
+    if (mx(w, h) < 2.6 || (n > 1 && r < 0.3)) break;
+    const cut = Math.round((0.3 + 0.4 * h2(Math.round(q.x0 * 4), Math.round(q.y0 * 4), 52 + n)) * (w > h ? w : h) * 4) / 4;
+    if (w > h) (x < q.x0 + cut ? (q = { ...q, x1: q.x0 + cut }) : (q = { ...q, x0: q.x0 + cut })); else (y < q.y0 + cut ? (q = { ...q, y1: q.y0 + cut }) : (q = { ...q, y0: q.y0 + cut }));
+  }
+  q.r = h2(Math.round(q.x0 * 4), Math.round(q.y0 * 4), 61);
+  beds.set(key, q);
+  return q;
+}
 function floorSkin(x: number, y: number): void {
   S.m = DUST;
-  // (the beds: each some five by three, cut one against another; a few a step lower, pale edges where the light catches the cut)
-  const u = x / 4.6 + Math.floor(y / 3.1) * 0.37, i = Math.floor(u), j = Math.floor(y / 3.1), fx = (u - i) * 4.6, fy = y - j * 3.1, r = h2(i, j, 41);
-  let v = r < 0.2 ? -1 : 0;
-  const cut = mn(fx, fy, 4.6 - fx, 3.1 - fy), worn = noise(x * 0.35, y * 0.35, 43) > 0.6; // (some of the cuts are filled with dust)
-  if (!worn && cut < 0.045) v -= 1.7;
-  else if (!worn && cut < 0.1 && (fy < 0.1 || fx < 0.1)) v += 0.7;
-  // (a row of wedge holes along one cut in six)
-  else if (r > 0.45 && r < 0.6 && ab(fy - 0.3) < 0.055 && ab(((fx / 0.34) % 1) - 0.5) < 0.17) v -= 1.9;
-  // (chips where stone was dressed: flat, few, in patches)
-  else if (noise(x * 0.3, y * 0.3, 44) > 0.7) { const c = h2(Math.floor(x * 7), Math.floor(y * 7), 45); if (c > 0.965) v += 1.2; else if (c < 0.03) v -= 1.2; }
-  // (a bed sawn out and full of rain: water white as milk with the stone's own dust)
-  if (r > 0.62 && r < 0.665 && near2(x, y, perch) > 17 && near2(x, y, start) > 9 && !standing.some((t) => ab(t[0] - x - 2.3 + fx) < 2.9 && ab(t[1] - y - 1.55 + fy) < 2.2)) {
-    const e = mn(fx - 0.5, fy - 0.45, 4.1 - fx, 2.65 - fy, r > 0.65 ? ab(fx - 2.3) - 0.22 : 9);
+  const b = bedAt(x, y), fx = x - b.x0, fy = y - b.y0, gx = b.x1 - x, gy = b.y1 - y, w = b.x1 - b.x0, h = b.y1 - b.y0, r = b.r, cut = mn(fx, fy, gx, gy), worn = noise(x * 0.35, y * 0.35, 43) > 0.62;
+  const free = near2(b.x0 + w / 2, b.y0 + h / 2, perch) > 15 && near2(b.x0 + w / 2, b.y0 + h / 2, start) > 7 && !standing.some((t) => t[0] > b.x0 - 0.7 && t[0] < b.x1 + 0.7 && t[1] > b.y0 - 0.7 && t[1] < b.y1 + 0.7);
+  let v = 0;
+  // a bed two hands lower than its neighbours, out of which the block is gone: the step's own shadow along two sides, a bright lip along the others
+  const low = r < 0.2 && w > 1.6 && h > 1.6;
+  if (low) { v = -1; if (fx < 0.34 || gy < 0.2) { v = -2; S.lit = 3; } else if (gx < 0.09 || fy < 0.09) v = 1.1; else if (fx < 0.42) v = -2; }
+  else if (free && r > 0.955 && w > 2 && h > 1.6 && w * h < 16) {
+    // (one such bed in many is full of rain: dark at its wet rim, and what stands behind it stands in it upside down)
+    const e = mn(fx, fy, gx, gy) - 0.3;
     if (e > 0) { S.water = mx(0, 1 - e * 2.6); return; }
-    if (e > -0.14) { S.v = fy < 0.5 || fx < 0.5 ? -1.9 : 1; return; }
+    v = -2.6;
+  } else {
+    if (!worn && cut < 0.045) v = -1.9;
+    else if (!worn && cut < 0.1 && (gx < 0.1 || fy < 0.1)) v = 0.8;
+    // the saw's lines, close together over a whole bed; a row of wedge holes along its edge
+    else if (r > 0.36 && r < 0.5 && ab((((r < 0.43 ? fy : fx) / 0.42) % 1) - 0.5) > 0.43) v = -1.1;
+    else if (r > 0.6 && r < 0.72 && ab(fy - 0.3) < 0.055 && ab(((fx / 0.34) % 1) - 0.5) < 0.17) v = -2;
+    else if (r > 0.86) v = -1;
   }
+  // a band of ochre and one of rust that run through the stone, right across every bed
+  const g = x * 0.62 + y * 0.78 + noise(x * 0.12, y * 0.12, 47) * 3, k = ((g % 31) + 31) % 31, q = Math.floor(g / 31);
+  if (h2(q, 5, 48) < 0.85 && (k < 0.75 + noise(x * 0.5, y * 0.5, 49) * 0.7 || (k > 1.9 && k < 2.15)) && Math.hypot(x - hallAt[0], y - hallAt[1]) > 17) S.m = OCHRE;
+  // (chips where stone was dressed: flat, few, in patches, thick about what lies there half worked)
+  if (v > -1.5 && noise(x * 0.3, y * 0.3, 44) > 0.7) { const c = h2(Math.floor(x * 7), Math.floor(y * 7), 45); if (c > 0.955) v += 1.2; else if (c < 0.04) v -= 1.3; }
   // the carts' tracks
   const L = lcell[Math.floor(y) * A.W + Math.floor(x)];
   if (L) {
@@ -101,8 +127,8 @@ function floorSkin(x: number, y: number): void {
     for (const l of L) { const ux = l[2] - l[0], uy = l[3] - l[1], q = ux * ux + uy * uy, t = mn(1, mx(0, ((x - l[0]) * ux + (y - l[1]) * uy) / q)); d = mn(d, Math.hypot(x - l[0] - ux * t, y - l[1] - uy * t)); }
     if (ab(d - 0.52) < 0.1 && noise(x * 0.7, y * 0.7, 46) < 0.72) v = d < 0.46 ? 0 : -1;
   }
-  if (near2(x + 2.3 - fx, y + 1.55 - fy, perch) < 5 + r * 4) S.m = HARD;
-  S.v = v;
+  if (near2(b.x0 + w / 2, b.y0 + h / 2, perch) < 6 + r * 4) S.m = HARD;
+  S.v = v + 0.9;
 }
 function stoneSkin(x: number, y: number, z: number, _u: number, nx: number, ny: number, nz: number, what: number): void {
   const land = what === 4 || what === 1;
@@ -131,7 +157,7 @@ function stoneSkin(x: number, y: number, z: number, _u: number, nx: number, ny: 
   // (inside his hole: fresh broken stone, and at its end the day)
   if (land && z > 0.05 && ab(x - perch[0]) < 4.2 && y < perch[1] + 1 && y > perch[1] - 4.3 && hole(x, y, z) < 0.12) { S.v = y < perch[1] - 2.85 ? 9 : right ? 2.4 : 1.2; return; }
   // (what the blazing floor throws back into the shade)
-  let v = right ? 1.75 : 0.1;
+  let v = right ? 1.5 : 0.1;
   if (land) {
     // great blocks: each lift one course or two, its joints far apart; the half holes of the drill down the upper part of some of them
     const wide = 1.5 + h2(Math.floor(z / 1.45), right ? 1 : 2, 61) * 0.9, i = Math.floor(along / wide), f = along - i * wide, r = h2(i, Math.floor(z / 1.45 + 9), right ? 62 : 63), top = z - Math.floor(z / 1.45) * 1.45;
@@ -165,8 +191,55 @@ const hole: F3 = (x, y, z) => {
   return mx(f + q, -3.1 - b) * 0.7;
 };
 const land: F3 = (x, y, z) => { const d = G.near(x, y, z) * 0.95; return ab(x - perch[0]) < 5 && ab(y - perch[1]) < 5 && z > 0.02 && z < 8.4 ? mx(d, -hole(x, y, z)) : d; };
+// --- the sun ---
+/** THE SKYLINE'S SHADOW: the pit's rim stands left of everything, out of sight, with towers of uncut stone on it, hoists and pines; the sun is just
+ *  over it. Followed over the floor the way the light goes (s along it, c across it), each strip of the floor begins in its shadow and comes out of it
+ *  about where the way goes, so that he walks in and out of the sun. Its edge is cut in blocks, straight across. */
+const FX = 1.62, FY = -0.62, FL = Math.hypot(FX, FY), WIDE = 1.7;
+let strips = new Map<number, number[][]>(), wayC = new Map<number, number[]>(), hallAt: number[] = [0, 0];
+const along = (x: number, y: number): number => (x * FX + y * FY) / FL, across = (x: number, y: number): number => (x * -FY + y * FX) / FL;
+/** (three strips are one tower's breadth: its head is one straight cut) */
+function stripOf(i: number): number[][] {
+  let L = strips.get(i);
+  if (L) return L;
+  L = [];
+  const g = Math.floor(i / 3), floors = (n: number): number[][] => {
+    const O: number[][] = [], c = (n + 0.5) * WIDE;
+    let from = NaN;
+    for (let s = -160; s < 260; s += 0.25) {
+      const x = (s * FX - c * FY) / FL, y = (s * FY + c * FX) / FL, on = x > 1 && y > 1 && x < A.W - 2 && y < A.H - 2 && G.fromFloor(x, y) < 0.2;
+      if (on && Number.isNaN(from)) from = s;
+      if (!on && !Number.isNaN(from)) { if (s - from > 1.2) O.push([from, s]); from = NaN; }
+    }
+    return O;
+  };
+  const mid = floors(g * 3 + 1);
+  for (const [a, b] of floors(i)) {
+    const M = mid.find((m) => m[0] < b && m[1] > a) ?? [a, b], ways = [0, 1, 2].flatMap((k) => wayC.get(g * 3 + k) ?? []).filter((w) => w > M[0] - 2 && w < M[1] + 2), q = Math.round(M[0] / 9), tower = h2(g, q, 141);
+    // (to where the way crosses it, a good piece this side of it or beyond; where no way goes, some third of it)
+    const at = ways.length ? ways.reduce((p, w) => p + w, 0) / ways.length + (tower - 0.8) * 13 : M[0] + (M[1] - M[0]) * (0.15 + 0.4 * tower);
+    L.push([a, b, mx(0.8, mn((b - a) * 0.78, at - a)), i - g * 3 === 1 ? h2(g, q, 143) : 0.5]);
+  }
+  strips.set(i, L);
+  return L;
+}
+function sunny(x0: number, y0: number, z: number): boolean {
+  const x = x0 + A.AX * z, y = y0 + A.AY * z, h = Math.hypot((x - hallAt[0]) * 0.94, y - hallAt[1]);
+  // (his hall and the way's last bend before it: all in the shade of his cliff, to a cut edge)
+  if (h < 16.2 + h2(Math.floor((across(x, y)) / 2.2), 7, 144) * 2.4 || near2(x0, y0, perch) < 11) return false;
+  const c = across(x, y), s = along(x, y), i = Math.floor(c / WIDE), f = c / WIDE - i - 0.5;
+  for (const [a, b, to, r] of stripOf(i)) if (s > a - 1.5 && s < b + 0.5) {
+    const u = s - a - to;
+    if (u < 0) return false;
+    // (what stands on the rim there: a pine, a hoist's arm, a tower's broken head)
+    if (r < 0.34) return !(u < 3.4 && ab(f) < 0.46 * (1 - u / 3.4) * (0.72 + 0.28 * ((u * 1.6) % 1)));
+    if (r > 0.72) return !((u < 4.6 && ab(f) < 0.07) || (u < 4.6 && u > 1 && ab(f - (u - 1) * 0.13) < 0.05) || (u > 3.2 && u < 4 && ab(f - 0.4) < 0.1));
+    return true;
+  }
+  return true;
+}
 const SKIN: Skin = {
-  water: MILK, mist: MIST, floor: floorSkin, stone: stoneSkin, worked: [LIME, LIME, HARD], other: otherSkin, ripple: () => 0, sky: (_x, _y, r) => 5.6 + r * 0.6, land, landAt: G.landAt,
+  water: MILK, mist: MIST, floor: floorSkin, stone: stoneSkin, worked: [LIME, LIME, HARD], other: otherSkin, ripple: () => 0, sky: (x, y, r) => (noise((x - y) * 0.5, (x + y) * 2.2, 93) > 0.72 ? 4.4 : 3.1) + r * 0.6, land, within: sunny, landAt: G.landAt,
   // (the pit's haze: the lower the paler, in flat steps torn sideways)
   foot: (_k, x, y, z, nx) => {
     const n = (noise((x - y) * 0.35 + 7, z * 1.4, 91) - 0.5) * 1.5, k = -z + n;
@@ -417,12 +490,15 @@ function breakable(what: string, X: number, Y: number, broken: boolean): Put[] {
 }
 
 // --- a laying ---
-/** Colours by day are the same (this floor has no night: it is noon); in the dust's shade the sun is a copper disc. */
+/** Colours by day are the same (this floor has no night: it is noon); in the dust's shade the sun is a copper disc. `BEAM`: the same dots where the sun falls through his hole. */
+export let BEAM: RGB[] = [];
 export const stuffs = (): Stuff[] => RAMPS.map((tones, m) => ({ tones, steady: m === FIRE || m === SKULL }));
 const EMBER: RGB[] = Array.from({ length: 9 }, () => [255, 200, 160]);
 export function paint(): void {
-  A.setLight(0.55, -0.12, 9, -7);
+  A.setLight(FX, FY, 9, -7);
   A.colours(stuffs(), EMBER, (c) => c);
+  // (a dot in the hall's shade as it would be in the sun: its joints and its steps stay)
+  BEAM = A.NIGHT.map((c, i) => { if (!i) return c; const m = Math.floor((i - 1) / 9), t = (i - 1) % 9; return m === FIRE || m === SKULL ? c : A.NIGHT[1 + m * 9 + (t > 4 ? mn(8, t + 1) : mn(8, Math.round(4.6 + t * 1.25)))]; });
   for (const T of [A.CLOUD, A.CLOUD_DAY]) for (let i = 1; i < T.length; i++) {
     const m = Math.floor((i - 1) / 9);
     if (m === FIRE || m === SKULL) continue;
@@ -431,7 +507,7 @@ export function paint(): void {
     T[i] = [c[0] * (1 - 0.02 * k) + 8 * k, c[1] * (1 - 0.17 * k) + 6 * k, c[2] * (1 - 0.34 * k) + 10 * k].map((q) => Math.round(mn(255, q))) as RGB;
   }
 }
-export function layQuarry(q: { name: string; layout: Layout; things: Thing[]; land: any; boss: any; holds: any; sight: { at: number[]; seen: number[][] } }): Laid {
+export function layQuarry(q: { name: string; layout: Layout; things: Thing[]; land: any; boss: any; holds: any; sight: { at: number[]; seen: number[][] }; way: number[][] }): Laid {
   paint();
   const L = { ...q.layout, tiles: q.layout.tiles.slice(), cut: q.layout.cut.slice() };
   // (all that is not floor is nothing till the land is made; a stronghold's own hall has its own look, and is not of this place)
@@ -446,6 +522,8 @@ export function layQuarry(q: { name: string; layout: Layout; things: Thing[]; la
   for (const l of lanes) for (let j = Math.floor(mn(l[1], l[3]) - 1.2); j <= mx(l[1], l[3]) + 1.2; j++) for (let i = Math.floor(mn(l[0], l[2]) - 1.2); i <= mx(l[0], l[2]) + 1.2; i++) (lcell[j * A.W + i] ??= []).push(l);
   standing = [...q.things.map((t) => [t.x, t.y]), ...((q.layout as any).hazards as any[]).map((t) => [t.x + 1, t.y + 0.5])];
   G.measure();
+  strips = new Map(); wayC = new Map(); beds.clear(); hallAt = [(q.layout as any).boss.x, (q.layout as any).boss.y + 0.8];
+  for (const [x, y] of q.way) { const i = Math.floor(across(x, y) / WIDE); (wayC.get(i) ?? wayC.set(i, []).get(i)!).push(along(x, y)); }
   G.shape(LIFTS, lift, (x, y) => { const c = G.highest(G.sight(x, y, -1, 16)); let k = LIFTS.length - 1; while (k > 3 && LIFTS[k] > c) k--; return k; });
   // the pines, in stands with gaps between; none so high that it hides the floor
   G.strew(0.85, 101, (x, y, z, r) => {
@@ -483,6 +561,8 @@ export function layQuarry(q: { name: string; layout: Layout; things: Thing[]; la
     scree(x, y, 0, 1.15 + r * 0.7, 0.95 + r * 0.7, Math.round(r * 999));
     for (let i = 0; i < 4; i++) { const a = h2(i, heaps.length, 122) * 6.28, d = 0.9 + h2(i, heaps.length, 123) * 0.7; block(x + Math.cos(a) * d, y + Math.sin(a) * d, 0.1 + 0.12 * h2(i, heaps.length, 124), 0.16, i * 7 + heaps.length, 0, false); }
   });
+  // (chips in a low heap where a piece is half worked)
+  for (const t of q.things) if (/obelisk|scaffolding|sledge/.test(t.what) && isFloor(Math.floor(t.x + 1.5), Math.floor(t.y + 1))) scree(t.x + 1.5, t.y + 1, 0, 0.95, 0.34, Math.round(t.x * 7 + t.y * 13));
   for (const t of q.things) { one = A.objsNow().length + 1 + A.W * A.H; thing(t); one = 0; }
   A.setTags(() => 0);
   const movers: Mover[] = [], kindOf = (p: any): string => (q.things.find((t) => near2(t.x, t.y, [p.x, p.y]) < 0.1 && /barrel|basket|crate|sacks|bags/.test(t.what))?.what ?? (p.kind === 'barrel' ? 'barrel' : 'basket'));

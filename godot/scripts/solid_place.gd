@@ -55,9 +55,11 @@ var sways := Vector2i.ZERO
 ## DUST IN THE AIR: what colour the far picture goes, and how much, as the great cloud (`gloom`) is over everything. The shade figures throw (none: its own).
 var dusty := Color(0, 0, 0, 0)
 var shade_colour = null
-## LIGHT OF A SHAPE OF ITS OWN: a picture (1: light) laid over so much of the floor, where no cloud is felt. x, y its corner, then its size, tiles.
+## LIGHT OF A SHAPE OF ITS OWN: a picture (1: light) laid over so much of a floor that is baked in the shade: there the place's third row of colours
+## (shared.solid `beam`) is taken, and no cloud is felt. x, y its corner, then its size, tiles; how far of it has fallen in yet (0 to 1).
 var beam: Image = null
 var beam_at := Vector4.ZERO
+var beam_in := 1.0
 ## (a flame's four tones, outermost first)
 var burns: Array = FIRE
 var _clouds: Image
@@ -124,11 +126,14 @@ uniform float cloudy = 0.6;
 uniform vec2 run = vec2(0.0);
 uniform sampler2D beam : filter_nearest;
 uniform vec4 beam_at = vec4(0.0);
+uniform float beam_in = 1.0;
+bool beamed(vec2 w) {
+	if (beam_at.z <= 0.0) return false;
+	vec2 b = (vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5 - beam_at.xy) / beam_at.zw;
+	return b.x > 0.0 && b.y > 0.0 && b.x < 1.0 && b.y < beam_in && texture(beam, b).r > 0.001;
+}
 bool under(vec2 w) {
-	if (beam_at.z > 0.0) {
-		vec2 b = (vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5 - beam_at.xy) / beam_at.zw;
-		if (b.x > 0.0 && b.y > 0.0 && b.x < 1.0 && b.y < 1.0 && texture(beam, b).r > 0.001) return false;
-	}
+	if (beamed(w)) return false;
 	return texture(clouds, (floor(w / 2.0) * 2.0 - run) / vec2(2300.0, 1150.0)).r > cloudy;
 }
 """
@@ -150,7 +155,7 @@ void fragment() {
 			if ((m >= sways.x && m < sways.y) || (n >= sways.x && n < sways.y)) n = m;
 		}
 	}
-	COLOR = n == 0 ? vec4(0.0) : vec4(texelFetch(tones, ivec2(n, under(at) ? 1 : 0), 0).rgb, 1.0);
+	COLOR = n == 0 ? vec4(0.0) : vec4(texelFetch(tones, ivec2(n, beamed(at) ? 2 : under(at) ? 1 : 0), 0).rgb, 1.0);
 }
 """
 ## The far picture: it closes on itself from left to right and ends above and below. Its first numbers are the sky: there torn clouds run, dark
@@ -252,7 +257,7 @@ void fragment() {
 	vec2 w = floor(at) + vec2(0.5, 0.5 + lift);
 	vec2 p = vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5;
 	int g = int(texture(ground, p * 8.0 / size).r * 255.0 + 0.5);
-	float lit = g >= 128 ? 1.0 : 0.0;
+	float lit = g >= 128 || BEAMED ? 1.0 : 0.0;
 	float wet = (g % 128) >= 64 ? 1.0 : 0.0;
 	if (water > 0.5) COLOR = vec4(c.rgb * vec3(0.42, 0.55, 0.85) + vec3(0.02, 0.05, 0.12), step(0.5, c.a) * 0.62 * wet);
 	else COLOR = vec4(shade, step(0.5, c.a) * lit * (1.0 - wet) * 0.92 * (DIM));
@@ -292,7 +297,7 @@ func _mat(code: String) -> ShaderMaterial:
 	var clouds := open_sky and (code == STANDS or code == NUMBERS or code == CAST)
 	if open_sky and code == NUMBERS:
 		code = NUMBERS_OPEN
-	m.shader.code = code.replace("//CLOUDED", CLOUDED if clouds else "").replace("ROW", "under(at) ? 1 : 0" if clouds else "0").replace("DIM", "under(at) ? 0.3 : 1.0" if clouds else "1.0")
+	m.shader.code = code.replace("//CLOUDED", CLOUDED if clouds else "").replace("ROW", "under(at) ? 1 : 0" if clouds else "0").replace("BEAMED", "beamed(at)" if clouds else "false").replace("DIM", "under(at) ? 0.3 : 1.0" if clouds else "1.0")
 	if not code.contains("uniform vec3 shade"):
 		m.set_shader_parameter("tones", _tones)
 	if clouds:
@@ -317,7 +322,7 @@ func look_data() -> Dictionary:
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	var sh: Array = _open(dir + "shared.solid")
 	open_sky = sh[0].has("sky") and not bare
-	_tones = _colours([sh[0]["day" if by_day else "night"]] + ([sh[0]["cloud_day" if by_day else "cloud"]] if open_sky else []))
+	_tones = _colours([sh[0]["day" if by_day else "night"]] + ([sh[0]["cloud_day" if by_day else "cloud"]] if open_sky else []) + ([sh[0]["beam"]] if sh[0].has("beam") else []))
 	_path = dir + laying + ".solid"
 	var own: Array = _open(_path)
 	head = own[0]
@@ -407,14 +412,20 @@ func cloud_at() -> float:
 	return cloudy * (1.0 - gloom) - 0.01 * gloom
 
 
+## Whether a light of its own shape falls on a place of the floor.
+func beamed(w: Vector2) -> bool:
+	if beam_at.z <= 0.0:
+		return false
+	var b := (w - Vector2(beam_at.x, beam_at.y)) / Vector2(beam_at.z, beam_at.w)
+	return b.x > 0.0 and b.y > 0.0 and b.x < 1.0 and b.y < minf(1.0, beam_in) and beam.get_pixel(int(b.x * beam.get_width()), int(b.y * beam.get_height())).r > 0.001
+
+
 ## Whether a cloud is before the light at a place of the screen's own dots.
 func under_cloud(at: Vector2) -> bool:
 	if _clouds == null:
 		return false
-	if beam_at.z > 0.0:
-		var b := (Iso.to_world(at) - Vector2(beam_at.x, beam_at.y)) / Vector2(beam_at.z, beam_at.w)
-		if b.x > 0.0 and b.y > 0.0 and b.x < 1.0 and b.y < 1.0 and beam.get_pixel(int(b.x * beam.get_width()), int(b.y * beam.get_height())).r > 0.001:
-			return false
+	if beamed(Iso.to_world(at)):
+		return false
 	var q := (at - run) / CLOUDS_WIDE * Vector2(_clouds.get_size())
 	return _clouds.get_pixel(posmod(int(q.x), _clouds.get_width()), posmod(int(q.y), _clouds.get_height())).r > cloud_at()
 
@@ -644,6 +655,8 @@ func at_floor(w: Vector2) -> Color:
 	if _floor == null or x < 0 or y < 0 or x >= _floor.get_width() or y >= _floor.get_height():
 		return Color(0, 0, 0)
 	var n := int(_floor.get_pixel(x, y).r * 255.0 + 0.5)
+	if beamed(w):
+		return Color(1.0, 0.0, 0.0)
 	return Color((0.25 if open_sky and under_cloud(Iso.to_screen(w.x, w.y)) else 1.0) if n >= 128 else 0.0, (n % 64) / 63.0, 1.0 if n % 128 >= 64 else 0.0)
 
 
@@ -669,6 +682,7 @@ func _process(dt: float) -> void:
 			m.set_shader_parameter("run", run.round())
 			m.set_shader_parameter("cloudy", cloud_at())
 			m.set_shader_parameter("beam_at", beam_at)
+			m.set_shader_parameter("beam_in", beam_in)
 			m.set_shader_parameter("clock", _t)
 		_deep[0].material.set_shader_parameter("gloom", gloom)
 		_deep[0].position = mid
