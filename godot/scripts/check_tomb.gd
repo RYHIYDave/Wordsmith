@@ -3,6 +3,7 @@
 ##   rules   who is there; the rows of kings; the breaches; three hang on him and a swing frees him; the priest's raised; the guardian up,
 ##           a statue again, dead a statue
 ##   king    the guardian up, a statue again, dead a statue
+##   alone   he stands before a swarm, then before two cobras: that they strike him, and how hard
 ##   hard    he stands in one pack after another: the greatest share of a whole hero one blow takes, the least time between two of one pack
 ##   cost    what their pictures hold; the frames a second with a crowd awake (the machine's own)
 ##   film    he walks the floor and fights it (with --write-movie): `--from=`, `--to=` (tiles along his way), `--secs=`
@@ -33,6 +34,7 @@ func run(main, hero, d: String) -> void:
 		"hard": await _hard()
 		"cost": await _cost_of()
 		"king": await _king()
+		"alone": await _alone_with()
 		"film": await _walk()
 		"look": await _look()
 		_: await _all()
@@ -249,11 +251,11 @@ func _hard() -> void:
 			h.life = h.max_life
 			h.alive = true
 			for lb in h.blow_log:
-				if float(lb["dmg"]) + float(lb.get("soaked", 0.0)) + float(lb.get("barrier", 0.0)) <= 0.0 or lb.get("dodged", false) or lb.get("blocked", false):
+				if float(lb["dmg"]) + float(lb.get("soaked", 0.0)) + float(lb.get("barrier", 0.0)) + float(lb.get("ward", 0.0)) <= 0.0 or lb.get("dodged", false) or lb.get("blocked", false):
 					continue
 				var who = lb["by"]
 				var k: String = who.kind if who != null and is_instance_valid(who) else "?"
-				var share: float = (float(lb["dmg"]) + float(lb.get("soaked", 0.0)) + float(lb.get("barrier", 0.0))) / h.max_life
+				var share: float = (float(lb["dmg"]) + float(lb.get("soaked", 0.0)) + float(lb.get("barrier", 0.0)) + float(lb.get("ward", 0.0))) / h.max_life
 				# (as it would have been at the top of its roll)
 				if who != null and is_instance_valid(who) and float(who.last_roll) > 0.0:
 					share *= maxf(1.0, float(who.dmg_max) / float(who.last_roll))
@@ -277,6 +279,53 @@ func _hard() -> void:
 		top = maxf(top, worst[k])
 	_is(top <= 0.45, "a %s in %d packs, %d blows; the greatest share of a whole hero one took: %s" % [M._arg("cls"), tried, blows, ", ".join(said)])
 	_is(gap >= 0.4, "the least time between two blows of one pack: %.2f s" % gap)
+
+
+func _alone_with() -> void:
+	for kind in ["tomb_scarab", "tomb_cobra"]:
+		var one: Array = []
+		for q in P._packs.values():
+			var of: Array = q["all"].filter(func(m): return is_instance_valid(m) and not m.dead and m.kind == kind)
+			if of.size() > one.size() and q["how"] in ["stand", "under"]:
+				one = of
+				h.world = M._free_near(q["at"])
+		if kind == "tomb_scarab":
+			one = one[0].h2.mind.M
+		else:
+			one = one.slice(0, 2)
+		for m in M._monsters.list.duplicate():
+			if is_instance_valid(m) and not m in one and not m.dead and m.world.distance_to(h.world) < 30.0 and m.kind != "tomb_guardian":
+				M._monsters.take_off(m)
+		h.home = h.world
+		h.unhurt = false
+		h.blow_log = []
+		if kind == "tomb_scarab":
+			one[0].h2.mind.rise()
+		for m in one:
+			m.held_in = false
+			m.set_meta("row_hidden", false)
+			m.wake_up()
+		var n := 0
+		var top := 0.0
+		var t := 0.0
+		var shot := false
+		var off := 0
+		while t < 14.0:
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			h.life = h.max_life
+			for lb in h.blow_log:
+				# (what his shield took of it counted with the rest)
+				var all := float(lb["dmg"]) + float(lb.get("soaked", 0.0)) + float(lb.get("barrier", 0.0)) + float(lb.get("ward", 0.0))
+				off += 1 if lb.get("dodged", false) or lb.get("blocked", false) else 0
+				if all > 0.0 and lb["by"] != null:
+					n += 1
+					top = maxf(top, all / h.max_life * float(lb["by"].dmg_max) / maxf(1.0, float(lb["by"].last_roll)))
+					if not shot:
+						shot = true
+						await _snap(kind)
+			h.blow_log.clear()
+		_is(n >= 2 and top <= 0.45, "%s, %d of them: %d blows in 14 s (%d turned aside), the hardest %d%% of him" % [kind, one.size(), n, off, roundi(top * 100)])
 
 
 func _kinds(q: Dictionary) -> int:
