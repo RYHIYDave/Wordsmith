@@ -60,7 +60,10 @@ const GAIT := {"rubbling": 3.4, "leech": 3.3, "hushed": 3.0, "patient": 2.9, "fi
 const FRONT := 8
 const RINGS := [2.6, 3.8, 5.0, 6.2]
 ## (floors whose packs are many and far off the way: this share of the plain ones is taken off, and comes as rabble)
-const TURNED := {3: 0.5, 4: 0.5}
+const TURNED := {3: 0.9, 4: 0.9}
+## (floors where he must fetch and open: fewer crowds; and how many times as many come in all as stand at once, where it is not WHOLE)
+const FEWER := {3: 3, 4: 4, 5: 4}
+const IN_ALL := {3: 2.4, 4: 2.4, 5: 2.4, 7: 2.5, 8: 2.5, 9: 2.7, 10: 2.0, 14: 2.8, 16: 2.8}
 ## (how hard they bite, floor by floor: set so that one who stands still in the thick of the biggest crowd has 14 seconds and more)
 const BITE := {1: 0.7, 2: 0.7, 3: 0.7, 4: 0.7, 5: 0.7}
 ## (kinds with more than one figure: how many)
@@ -265,7 +268,7 @@ func _plan(kind: String, rng: RandomNumberGenerator) -> void:
 			if depth <= int(r["to"]):
 				row = r
 				break
-	var many := rng.randi_range(int(row["n"][0]), int(row["n"][1]))
+	var many := mini(rng.randi_range(int(row["n"][0]), int(row["n"][1])), int(FEWER.get(depth, 99)))
 	var a := 16
 	var b := way.size() - 28
 	if b - a < many * 8:
@@ -299,7 +302,7 @@ func _plan(kind: String, rng: RandomNumberGenerator) -> void:
 		# (they grow along the way: the last two are the biggest)
 		var g := clampf((j + 0.6 * rng.randf()) / maxf(1.0, many - 1.0), 0.0, 1.0) if many > 1 else 0.0
 		var most := roundi(lerpf(float(row["size"][0]), float(row["size"][1]), g))
-		crowds.append({"i": j, "at": spot, "most": most, "size": roundi(most * (WHOLE if depth > 1 or bool(main.in_endless) else 1.0)), "shape": shape, "kind": kind,
+		crowds.append({"i": j, "at": spot, "most": most, "size": roundi(most * (float(IN_ALL.get(depth, WHOLE)) if depth > 1 or bool(main.in_endless) else 1.0)), "shape": shape, "kind": kind,
 			"state": "wait", "births": [], "t": 0.0, "alive": 0, "fell": 0, "last": spot, "ran": false, "mouths": {}, "goes": false})
 
 

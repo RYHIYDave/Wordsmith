@@ -6,6 +6,7 @@
 extends RefCounted
 
 const SaveT := preload("res://scripts/save.gd")
+const NF := preload("res://scripts/new_floor.gd")
 const Words := preload("res://scripts/words.gd")
 const CLS := ["warrior", "brawler", "mage", "ranger", "warlock", "tinkerer"]
 
@@ -241,6 +242,8 @@ func run(main, hero, dir: String) -> void:
 						print("HORDES WRONG: %s's %s hardly reaches them" % [cls, ["tap", "hold"][i]])
 					wipe()
 					await M._wait(0.3)
+			if which.contains("kept"):
+				await kept(f)
 			if which.contains("left"):
 				await left(cls, f)
 			if which.contains("words") and f == int(_env("WS_WORDS_FLOOR", "9")):
@@ -248,6 +251,92 @@ func run(main, hero, dir: String) -> void:
 			if which.contains("still"):
 				await still(cls, f)
 	print("HORDES DONE: %d wrong" % wrong)
+
+
+## A CROWD HALF BEATEN IS NOT PAID TWICE: some of a crowd put down, the floor kept as the app closing keeps it (floor_keep.gd), laid again and
+## put back: what stands to come is what was left, and in the end no more are paid for than the crowd ever had. And a rift that is open: none
+## begins, and one under way sends no more and strikes nobody.
+func kept(f: int) -> void:
+	await place(f)
+	var at := 1
+	h.unhurt = true
+	var Keep = load("res://scripts/floor_keep.gd")
+	var H = M._monsters.horde
+	H.crowds[0]["state"] = "done"
+	var c: Dictionary = H.crowds[at]
+	var all: int = c["size"]
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m) and not m.boss and m.world.distance_to(c["at"]) < 14.0:
+			M._monsters.take_off(m)
+	h.world = c["at"]
+	h._place()
+	var t := 0.0
+	while t < 30.0 and int(c["fell"]) < all / 3:
+		await M.get_tree().process_frame
+		t += 1.0 / 30.0
+		h.life = h.max_life
+		h.auto_attack = true
+		var by = M._monsters.nearest(h.world, 4.0)
+		if by != null:
+			h._turn((by.world - h.world).normalized())
+	var down: int = c["fell"]
+	var k: Dictionary = Keep.of(M)
+	var told: Array = k.get("hordes", H.done())
+	# (as it is written and read: through JSON)
+	told = JSON.parse_string(JSON.stringify(told))
+	M.visit_next = M.visit_seed
+	NF.last.clear()
+	M._build("floor%d" % f, "start")
+	M._arrived()
+	var H2 = M._monsters.horde
+	var same: bool = str(H2.crowds[at]["shape"]) == str(c["shape"]) and int(H2.crowds[at]["size"]) == all and H2.crowds[at]["at"] == c["at"]
+	H2.put_down(told)
+	var c2: Dictionary = H2.crowds[at]
+	h.unhurt = true
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m) and not m.boss and m.world.distance_to(c2["at"]) < 14.0:
+			M._monsters.take_off(m)
+	h.world = c2["at"]
+	h._place()
+	var born0: int = H2.seen["born"]
+	await M._wait(0.3)
+	if c2["state"] == "wait":
+		H2._begin(c2, h)
+	var coming: int = c2["births"].filter(func(b): return not b.get("shoots", false)).size() + int(H2.seen["born"]) - born0
+	var ok: bool = down > 0 and int(c2["fell"]) >= down and coming <= int(c2["size"]) - down and same
+	print("HORDES kept floor %d: %d of %d down as the app closed (%s); come back: %d counted down, %d still to come of %d: %s" % [f, down, all, told, c2["fell"], coming, c2["size"], "OK" if ok else "WRONG"])
+	if not ok:
+		wrong += 1
+	# --- a rift
+	var stand := Node2D.new()
+	stand.set_script(_rift_like())
+	M.add_child(stand)
+	var was = M.rift
+	await M._wait(4.0)
+	M.rift = stand
+	await M._wait(1.5)
+	var b0: int = H2.seen["born"]
+	var s0: int = H2.seen["blows"]
+	await M._wait(4.0)
+	var held: bool = H2.holds and int(H2.seen["born"]) == b0 and int(H2.seen["blows"]) - s0 == 0
+	var far := 99.0
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.rabble and not m.dead:
+			far = minf(far, m.world.distance_to(h.world))
+	M.rift = was
+	stand.queue_free()
+	await M._wait(3.0)
+	var on: bool = int(H2.seen["born"]) > b0 or int(H2.seen["blows"]) > s0 or c2["state"] == "done"
+	print("HORDES rift floor %d: open 5 s: %s, the nearest of them %.1f tiles off; shut: it goes on %s: %s" % [f, "none came and none struck" if held else "THEY CAME ON", far, on, "OK" if held and on else "WRONG"])
+	if not (held and on):
+		wrong += 1
+
+
+func _rift_like() -> GDScript:
+	var g := GDScript.new()
+	g.source_code = "extends Node2D\nvar phase := \"open\"\n"
+	g.reload()
+	return g
 
 
 func words(cls: String, f: int) -> void:

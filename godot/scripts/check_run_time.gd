@@ -27,6 +27,7 @@ var _was := Vector2.INF
 var _held := 0.0
 var _side_t := 0.0
 var _turns := 0
+var out_on := false
 ## (`--hand=careless`: he never gets out of a blow's way)
 var evades := true
 
@@ -138,11 +139,25 @@ func _far(m, dd: int) -> int:
 		return 900 + dd
 	if (m.state != "sleep" and m.world.distance_to(h.world) < AWAKE) or dd <= NEAR:
 		return dd
+	# (those who hold what opens the way to him: a player is told of them)
+	if str(m.kind) in ["stoker", "keyblade", "keyflame"]:
+		return 1500 + dd
 	return 5000 + dd
 
 
 func _first(kept: Dictionary) -> Array:
 	var out: Array = _burning(kept)
+	# (WHAT THE QUEST'S LINE SENDS HIM TO, a lever, the gear, the crank, a key, the temple's door: as soon as nobody is at him, not when
+	# all he can reach are dead, as the plain autorun has it: floors 3 to 5 took this hand minutes of going back for sleepers)
+	if out.is_empty() and M.map.depth in [3, 4, 5]:
+		var near := false
+		for m in M._monsters.list:
+			if is_instance_valid(m) and not m.dead and m.state != "sleep" and m.world.distance_to(h.world) < 8.0:
+				near = true
+		if not near:
+			out = _spots(kept)
+			if not out.is_empty():
+				return out
 	if out.is_empty() and h.life < h.max_life * 0.7:
 		for m in M._monsters.list:
 			if is_instance_valid(m) and not m.dead and m.state != "sleep" and m.world.distance_to(h.world) < 7.0:
@@ -160,6 +175,19 @@ func _mid(_dt: float, t: float) -> bool:
 	M.loot.offer = ""
 	if fmod(t, TELL) < _dt:
 		print("RUNTIME   .. floor %s, %d s, %d met, %d falls, at %s, the boss %.0f tiles off (wall %.0f s; %d floods %.1f s)" % [M.place, int(t), met.size(), falls, h.world, _boss_off(), Time.get_ticks_msec() / 1000.0, floods, flood_ms / 1000.0])
+	# (floor 10: out along the causeway to its far end, once nobody is at him by the gate)
+	var G = M.map.f10gate
+	var st = M.stone
+	if G != null and st != null and not st.on_stone() and st._boss() != null and h.alive and (out_on or h.world.distance_to(st.landing) < 1.3):
+		out_on = true
+		h.auto_attack = false
+		h.auto_whirl = false
+		var s: float = G.along(h.world)
+		var to: Vector2 = G.at(clampf(s + 1.2, -12.0, G.len + 0.4))
+		var g: Vector2 = to - h.world
+		h.auto_dir = Vector2((g.x - g.y) * 32.0, (g.x + g.y) * 16.0).normalized()
+		return true
+	out_on = false
 	for m in M._monsters.list:
 		if is_instance_valid(m) and not m.dead and m.state != "sleep" and m.world.distance_to(h.world) < AWAKE:
 			met[m.get_instance_id()] = true

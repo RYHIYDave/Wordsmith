@@ -421,9 +421,11 @@ func _spots(kept: Dictionary) -> Array:
 			kept["crank"] = Spot.new("crank", Vector2(float(fu._crank["x"]), float(fu._crank["y"])), func(): return fu.step != "gear")
 		out.append(kept["crank"])
 	var st = M.stone
-	if st != null and st.landing != Vector2.INF and not st.on_stone() and st._boss() != null:
+	if st != null and st.landing != Vector2.INF and not st.on_stone() and st._boss() != null and not (hurts and kept.has("landing") and kept["landing"].done.call()):
 		if not kept.has("landing"):
-			kept["landing"] = Spot.new("the landing", st.landing, func(): return st.on_stone())
+			# (F10_GATE: its causeway carries him over, not the landing: to the gate, and then out along it: check_run_time.gd _mid)
+			var G = M.map.f10gate
+			kept["landing"] = Spot.new("the landing", st.landing, func(): return st.on_stone() or (G != null and hurts and h.world.distance_to(st.landing) < 1.2))
 		out.append(kept["landing"])
 	# (set down on the jetty: up onto the stone itself, where the fight begins)
 	if st != null and st.stone != Vector2.INF and st.on_stone() and st._boss() != null and not _on_stone_itself(st):
@@ -454,6 +456,10 @@ func _walkable_line(a: Vector2, b: Vector2) -> bool:
 	return true
 
 
+var _wet := PackedInt32Array()
+var _wet_of = null
+
+
 ## (the way to a monster as a player walks it: a shut door is no wall, it opens as he walks into it (doors.gd); a gate still down is,
 ## and so stands in his way as it does in the game)
 func _flood(from: Vector2i) -> Array:
@@ -463,6 +469,16 @@ func _flood(from: Vector2i) -> Array:
 		if str(d.get("kind", "")) == "door":
 			for t in d.get("way", []):
 				mp.shut[int(t)] = 0
+	# (the Fen's walkways: not by the tiles that lie half over the water, as the monsters go: act1/f10_walkways.gd `nav`)
+	if not mp.nav.is_empty():
+		if not is_same(_wet_of, mp):
+			_wet_of = mp
+			_wet = PackedInt32Array()
+			for i in mp.nav.size():
+				if mp.nav[i] == 0 and mp.walk[i] != 0:
+					_wet.append(i)
+		for i in _wet:
+			mp.shut[i] = 1
 	var out := _flood_heights(from)
 	mp.shut = saved
 	return out
