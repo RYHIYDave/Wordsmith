@@ -1,8 +1,9 @@
 // WHAT THE TROLL CHIEFTAIN'S FIGHT IS MADE OF BESIDES HIM (art/chief_anew.ts): THE HILL he makes of himself, arms, legs and head drawn in under his mantle, and
 // rolls; and A TREE of the wood's edge as he tears it out, its roots and a ball of earth on it. In his own lengths, like him; made CK times as big at the end.
 import { Solid7, along, ramp7 } from './anew_solid';
-import { CLUB, clubSolid, mats, row, sm, turned } from './chief_anew';
-import type { Mats } from './chief_anew';
+import { CA_CANVAS, CLUB, clubSolid, mats, paintCa, paintSolid, row, sm, turned } from './chief_anew';
+import type { CaFrame, Mats, Shown } from './chief_anew';
+import type { PaintView } from './skin';
 import { CK } from './f9_bosses_sculpt';
 import { hash } from './kit';
 import { add, cross, dot, mul, norm, sub } from './skeleton';
@@ -82,3 +83,5 @@ export function pineSolid(base: V3, d: V3, shed = 0): Solid7 { const b = new Sol
 /** His own tree by itself, standing where he drove it in: roots up. */
 export function plantedClub(lean: V3 = [0.12, 0.1, 1]): Solid7 { const b = new Solid7(), d = norm(lean); clubSolid(b, mats(b, 0), mul(d, -CLUB.butt - 7), d); return big(b); }
 export { sm, dot };
+/** One picture of his, himself or the hill he has made of himself. */
+export const shotOf = (fr: CaFrame, view: PaintView, C = CA_CANVAS): Shown => (fr.ball ? paintSolid(hillSolid(fr.ball.roll, fr.ball.squash), view, C) : paintCa(fr, view, C));

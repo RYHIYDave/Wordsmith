@@ -35,11 +35,13 @@ extends "res://scripts/act1/f9_boss.gd"
 static var CHIEFTAIN_REDRAW := true
 ## (the figure he is drawn from: the redraw's, or the game's own)
 const REDRAWN := "warchief8"
-## PAINTED ANEW (CHIEF_ANEW, off): his stride 2.8 tiles a second in place of 1.3 (a round of 0.8 s, two steps), his war cry's voice only the first time in a
-## fight, the ground kicked as he stamps, and what falls off his mantle behind his steps. What his blows strike, when and how hard stays.
+## PAINTED ANEW (CHIEF_ANEW, off): HIS NEW FIGHT, act1/chief_anew_fight.gd, which his acts are handed to while the switch is on; of what is here only his slam
+## and his rush go on in it, his stride (2.6 tiles a second, two steps in one) and how he picks a blow.
 const ChiefAnew := preload("res://scripts/chief_anew.gd")
-const WALK_ANEW := {"pace": 2.8, "frames": 12, "fps": 15}
-const GAIT_ANEW := {"pace": 2.8, "cycle": 0.8, "setOff": 0.0, "halt": 0.0, "stopAt": 3.8, "slack": 0.7, "trueBack": true}
+const Fight := preload("res://scripts/act1/chief_anew_fight.gd")
+const WALK_ANEW := {"pace": 2.6, "frames": 14, "fps": 14}
+const GAIT_ANEW := {"pace": 2.6, "cycle": 1.0, "setOff": 0.0, "halt": 0.0, "stopAt": 2.6, "slack": 0.6, "trueBack": true}
+var fight = null
 
 
 ## The figure he is drawn from, the switch as it is (monsters.gd load_floor).
@@ -160,7 +162,7 @@ func gait() -> Dictionary:
 
 
 func acts() -> Array:
-	return ACTS
+	return Fight.ACTS if ChiefAnew.CHIEF_ANEW else ACTS
 
 
 ## (keep: `base` his own pace; `rage` seconds of his rage left; `step` how far through his walk's half round; what f9_boss.gd keeps)
@@ -169,6 +171,8 @@ func spawned(m) -> void:
 
 
 func can(_m, a: Dictionary, _dist: float, _los: bool) -> bool:
+	if fight != null:
+		return fight.can(a, _dist)
 	# (no war cry while the last one's rage is on him)
 	if a["id"] == "warchief:warcry":
 		return not raging()
@@ -183,32 +187,43 @@ func flash_k(m) -> float:
 	return 0.0
 
 
-## NEVER LONG ON ONE SPOT (painted anew): after every second blow made where he stood he takes his rush, if it is ready and he has room to run: it leaves him
-## at the other side of his camp. The rush itself, its warning, wait and harm are as they were.
-const STAYS := 2
-## (and having struck he runs on through, not a tenth of it: a hill does not stop at a man; he strikes but once, as before)
-const RUSH_THROUGH := 0.8
-const ROOM := 3.6
+func forced(_m) -> int:
+	return fight.forced() if fight != null else -1
 
 
-func forced(m) -> int:
-	if not ChiefAnew.CHIEF_ANEW or int(a1.get("stood", 0)) < STAYS or m._cd > 0.0 or cds.size() < 3 or float(cds[2]) > 0.0:
-		return -1
-	var hero = m.mgr.hero
-	if hero == null or not hero.alive or hero.world.distance_to(m.world) > float(ACTS[2]["far"]) or not m.sees_hero(hero):
-		return -1
-	var f: Vector2 = Stoker.FRAMES[Stoker.nearest_frame(hero.world - m.world)]["f"]
-	var d := 0.5
-	while d <= ROOM:
-		var q: Vector2 = m.world + f * d
-		if not m.mgr.map.walkable(floori(q.x), floori(q.y)):
-			return -1
-		d += 0.5
-	return 2
+## (one act, one sound: act1.gd start_act; painted anew, each has its own)
+func hushed(_m) -> bool:
+	return fight != null
+
+
+func end(_m, a: Dictionary, _hero) -> void:
+	if fight != null:
+		fight.ended(a)
+
+
+## (CHIEF_ANEW: how much of a blow on him goes through the turf he wears)
+func turf(_m, over_time: bool) -> float:
+	return fight.through(over_time) if fight != null else 1.0
+
+
+func broken(_m, _a: Dictionary, _hero) -> void:
+	if fight != null:
+		fight.broken()
+
+
+func died(m) -> void:
+	if fight != null:
+		fight.over_()
+		# (he dies square to one of his four ways: so his death is painted)
+		m.face = Stoker.FRAMES[Stoker.nearest_frame(m.face)]["f"]
 
 
 func start(m, a: Dictionary, hero) -> void:
-	a1["stood"] = 0 if a["id"] == "warchief:rush" else int(a1.get("stood", 0)) + 1
+	if fight != null:
+		if not a["id"] in ["warchief:slam", "warchief:rush"]:
+			fight.start(a, hero)
+			return
+		fight.start(a, hero)
 	begin(m, a, hero, "warchief:fx:")
 	# (his redraw, taken in a move at a time: this move from the way he now faces, asked for as he begins it)
 	if m.art != null and m.art.lazy:
@@ -228,8 +243,12 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 		m.speed = a1["base"]
 	var W: Dictionary = WALK_ANEW if ChiefAnew.CHIEF_ANEW else WALK
 	m.speed *= float(W["pace"]) / float(WALK["pace"])
+	if ChiefAnew.CHIEF_ANEW and not m.dead:
+		if fight == null:
+			fight = Fight.new(m, self)
+		fight.tick(dt, hero)
 	var reach := tiles(LANDS["smash"][0], CK)
-	var squaring := square_up(m, dt, hero, SQ["near"], reach + float(SQ["far"]), W["pace"])
+	var squaring := false if ChiefAnew.CHIEF_ANEW else square_up(m, dt, hero, SQ["near"], reach + float(SQ["far"]), W["pace"])
 	# (the floor shaking at each footfall as he walks, two a turn of his walk; felt near him)
 	if m.state == "act" or mode != "walk":
 		a1["step"] = 0.0
@@ -247,6 +266,8 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 
 
 func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
+	if fight != null and fight.acting(a, t0, t1, _dt, hero):
+		return
 	var move := move_of(a["id"])
 	var h: Vector2 = hero.world
 	var p := act_peril()
@@ -260,18 +281,17 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	if move == "warcry" and beside < m.r + HERO_R and ahead > 0.0:
 		d = minf(d, maxf(0.0, ahead - (m.r + HERO_R + STRIDE_GAP)))
 	if move == "rush" and not p.is_empty() and (int(p["d"]) & 1) != 0:
-		d *= RUSH_THROUGH if ChiefAnew.CHIEF_ANEW else RUSH_SKID
+		d *= 0.8 if ChiefAnew.CHIEF_ANEW else RUSH_SKID
 	carried(m, d)
 	if p.is_empty():
 		return
 	var free := open_to(hero)
 	if crossed(t0, t1, a["hit"]):
 		beat(m, hero, move)
-		# (painted anew: his voice only the first time; after that both his feet, and the ground)
-		var cries: bool = move == "warcry" and not (ChiefAnew.CHIEF_ANEW and bool(a1.get("cried", false)))
-		sound(m, "boss_roar" if cries else ("slam" if move == "warcry" else "hit"), 0.9 if move == "warcry" else 0.8)
-		if move == "warcry":
-			a1["cried"] = true
+		if fight != null:
+			Fight.say(m, "chief_slam")
+		else:
+			sound(m, "boss_roar" if move == "warcry" else "hit", 0.9 if move == "warcry" else 0.8)
 	match move:
 		"smash":
 			if crossed(t0, t1, 0.4):
@@ -295,12 +315,6 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				if f >= cf - float(K["back"]) - 8.0 and f <= front + 6.0 and absf(l - cl) <= float(K["half"]) + HERO_R * TILE3 / CK and t1 - float(a["hit"]) < float(K["runs"]) + 0.15:
 					_strike(m, hero, p, 1, 1.0, KNOCK["slam"], spot(p, CK, f, cl))
 		"warcry":
-			if ChiefAnew.CHIEF_ANEW:
-				# (his stamps, and his fists)
-				for s in [0.25, 0.51, 0.7]:
-					if crossed(t0, t1, s):
-						hero.kick(2.0)
-						sound(m, "slam", 0.35)
 			if crossed(t0, t1, a["hit"]):
 				# (the roar: those near him struck and thrown; the rage on him)
 				if free and h.distance_to(m.world) <= tiles(roar_ring(), CK) + HERO_R:
@@ -313,7 +327,10 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if crossed(t0, t1, 0.52) or crossed(t0, t1, 0.76):
 				hero.kick(1.0)
 			if crossed(t0, t1, 1.15):
-				sound(m, "swing", 0.7)
+				if fight != null:
+					Fight.say(m, "chief_rush")
+				else:
+					sound(m, "swing", 0.7)
 			# (whoever he runs into, as he runs: struck and thrown; by his profile, his lane wider than his body: whoever is in it
 			# before him, from where he set off to his body's front, as its warning is drawn: none beside him or behind)
 			if t1 > 1.15 and t0 < 1.5 and (int(p["d"]) & 1) == 0 and free:

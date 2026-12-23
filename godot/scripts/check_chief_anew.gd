@@ -3,7 +3,8 @@
 ##   `--what=look`   him and the hero side by side, standing (with `--chiefanew=0` for today's)
 ##   `--what=ails`   burning, poisoned, chilled, tinted by a word: each pictured, and laid only where there is something of him
 ##   `--what=fight`  a real fight, both lives real, the hero played: `--secs=70`, `--life=0.6` his life as it begins; with `--chiefarrives=1` his entrance
-##     first. `--frames=<dir>` keeps every picture as the phone shows it. CHIEFFIGHT lines, by the frame drawn.
+##     first; `--first=hill`: which great move is the first. `--frames=<dir>` keeps every picture as the phone shows it. CHIEFFIGHT lines, by the frame drawn.
+##     `--soundlog=<json>`: every sound of it written down (sfx_log.gd), its own music and the place's air recorded besides.
 ##   `--what=cost`   30 s of him: his pictures held, the time a frame takes (`--chiefanew=0`: today's)
 extends RefCounted
 
@@ -14,8 +15,8 @@ const WC := preload("res://scripts/act1/warchief.gd")
 const Arrival := preload("res://scripts/arrival.gd")
 const Stoker := preload("res://scripts/stoker.gd")
 ## [name, act, its own seconds, where the hero stands (tiles)]
-const POSES := [["smash", 0, [0.36, 0.66, 1.0, 1.2, 1.29, 1.33, 1.42, 2.28], Vector2(3.6, 0.2)], ["slam", 1, [0.38, 0.6, 0.72, 0.84, 0.97, 1.03, 1.14, 1.8], Vector2(4.4, 0.2)],
-	["rush", 2, [0.4, 0.76, 1.1, 1.22, 1.32, 1.42, 1.56, 1.66], Vector2(6.4, 0.6)], ["warcry", 3, [0.14, 0.25, 0.4, 0.8, 0.92, 1.0, 1.3, 2.34], Vector2(4.6, 0.3)]]
+const POSES := [["swipe", 0, [0.3, 0.44, 0.52, 0.6], Vector2(2.4, 0.4)], ["slam", 1, [0.38, 0.72, 0.97, 1.4], Vector2(4.4, 0.2)], ["rush", 2, [0.76, 1.3, 1.42, 1.9], Vector2(5.4, 0.6)],
+	["hill", 3, [0.3, 0.6, 1.0, 1.25, 1.5, 1.8, 2.3, 3.2], Vector2(4.4, 0.6)], ["uproot", 4, [0.6, 1.4, 2.0, 2.6, 3.0, 3.4, 3.8, 4.4], Vector2(4.0, 2.0)], ["meal", 5, [1.0, 1.6, 2.2, 3.0, 4.6, 5.6, 6.6, 7.6], Vector2(3.0, 1.0)]]
 
 var M
 var h
@@ -168,13 +169,16 @@ func _poses() -> void:
 		h.life = h.max_life
 		await _calm(1.2)
 		boss.face = f
-		boss.h2.start_act(boss, WC.ACTS, int(q[1]), h)
+		boss.h2.start_act(boss, boss.h2.acts(), int(q[1]), h)
+		print("CHIEFANEW %s begins" % q[0])
 		var i := 0
 		var t := 0.0
-		while i < q[2].size() and t < 9.0 and boss.h2.act != null:
+		while i < q[2].size() and t < 9.0:
 			await M.get_tree().process_frame
 			t += M.get_process_delta_time()
-			if boss.h2.act != null and float(boss.h2.act["t"]) >= float(q[2][i]):
+			if boss.h2.act == null:
+				boss._cd = 0.0 if boss.h2.fight != null and boss.h2.fight.furious else 99.0
+			if t >= float(q[2][i]):
 				await _snap("%s_%d" % [q[0], i])
 				i += 1
 		print("CHIEFANEW %s: %d pictures, drawn from %s" % [q[0], i, boss.art.name])
@@ -273,6 +277,10 @@ func _fight() -> void:
 		boss.life = boss.max_life * float(M._arg("life"))
 	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 70.0
 	_spend()
+	var heard = null
+	if M._arg("soundlog") != "":
+		heard = preload("res://scripts/sfx_log.gd").put_on(M, func(): return Engine.get_process_frames())
+		heard.boss = boss
 	print("CHIEFFIGHT laying %s" % [load("res://scripts/new_floor.gd").pick])
 	print("CHIEFFIGHT FROM %d: %.1f tiles off, the hero's life %d and barrier %d, his %d" % [Engine.get_process_frames(), best, h.life, h.max_barrier, boss.life])
 	var t := 0.0
@@ -287,6 +295,10 @@ func _fight() -> void:
 		var dt: float = M.get_process_delta_time()
 		t += dt
 		most = maxf(most, _held())
+		if M._arg("first") != "" and boss.h2.fight != null and not boss.h2.fight.has_meta("led"):
+			boss.h2.fight.set_meta("led", true)
+			boss.h2.fight.order.erase("warchief:" + M._arg("first"))
+			boss.h2.fight.order.push_front("warchief:" + M._arg("first"))
 		var arriving: bool = Arrival.of(boss) != null
 		var now: String = "scene" if arriving and Arrival.of(boss).began else ("waits" if arriving else (str(boss.h2.acts()[boss.h2.act["i"]]["id"]) if boss.h2.act != null else "-"))
 		if now != was:
@@ -324,30 +336,44 @@ func _fight() -> void:
 			h._turn((fell - h.world).normalized())
 		await _frame()
 		u += M.get_process_delta_time()
+	if heard != null:
+		heard.write(M._arg("soundlog"))
+		print("CHIEFFIGHT SOUNDS %d written, %s asked for and not heard" % [heard.log.size(), heard.unheard])
 	print("CHIEFFIGHT %d DONE" % Engine.get_process_frames())
 
 
 ## Whether (`p`) is in what he has marked, `soon` seconds before it strikes or as it does.
 func _hot(p: Vector2, soon: float) -> bool:
 	var a = boss.h2.act
-	if a == null or boss.h2.act_peril().is_empty():
+	if a == null or boss.h2.fight == null:
 		return false
-	var q: Dictionary = boss.h2.act_peril()
-	var T: float = a["t"]
+	var F = boss.h2.fight
 	var id := str(boss.h2.acts()[int(a["i"])]["id"]).trim_prefix("warchief:")
-	var hit: float = {"smash": 1.32, "slam": 1.02, "warcry": 0.97, "rush": 1.15}[id]
-	var past: float = {"smash": 0.05, "slam": 0.45, "warcry": 0.05, "rush": 0.35}[id]
+	var T: float = a["t"]
+	var to: Vector2 = p - boss.world
+	var on: float = to.dot(boss.face)
+	var side: float = absf(to.x * boss.face.y - to.y * boss.face.x)
+	match id:
+		"swipe":
+			return T > 0.5 - minf(soon, 0.16) and T < 0.62 and to.length() < 4.5 and on > -0.25 * to.length()
+		"hill", "fury":
+			return F.s.get("ph", "") in ["in", "roll", "up", "run"] and on > -0.6 and on < 11.0 and side < 2.1
+		"uproot":
+			var c: Array = F.coming()
+			return not c.is_empty() and F.W.near_line(p, c[0] - c[1] * 2.3, c[0] + c[1] * 2.3) < 1.5
+		"meal":
+			return false
+	var q: Dictionary = boss.h2.act_peril()
+	if q.is_empty():
+		return false
+	var hit: float = {"slam": 1.02, "rush": 1.15}[id]
+	var past: float = {"slam": 0.45, "rush": 0.35}[id]
 	if T < hit - soon or T > hit + past:
 		return false
 	var r: Vector2 = Stoker.in_frame(int(q["a"]), Vector2(q["x"], q["y"]), p) * WC.TILE3 / WC.CK
-	match id:
-		"smash":
-			return r.distance_to(Vector2(WC.LANDS["smash"][0], WC.LANDS["smash"][1])) < WC.smash_ring() + 14.0
-		"slam":
-			var K := WC.crack()
-			return r.x > 40.0 and r.x < 66.0 + float(K["long"]) + 12.0 and absf(r.y + 4.0) < float(K["half"]) + 16.0
-		"warcry":
-			return r.length() < WC.roar_ring() + 14.0
+	if id == "slam":
+		var K := WC.crack()
+		return r.x > 40.0 and r.x < 66.0 + float(K["long"]) + 12.0 and absf(r.y + 4.0) < float(K["half"]) + 16.0
 	return r.x > -20.0 and r.x < 230.0 and absf(r.y) < WC.rush_half(1.1) * WC.TILE3 / WC.CK + 16.0
 
 
@@ -375,12 +401,20 @@ func _play(n: int) -> void:
 			return
 	var to: Vector2 = boss.world - p
 	h._turn(to.normalized())
+	# (round his swipe, two times of three: to the side the tree comes from, and past it)
+	var a = boss.h2.act
+	if a != null and boss.h2.fight != null and int(a["i"]) == 0 and float(a["t"]) > 0.12 and float(a["t"]) < 0.62 and boss.h2.fight.swipes % 3 != 0:
+		var way := -1.0 if boss.h2.fight.other else 1.0
+		var left := Vector2(boss.face.y, -boss.face.x)
+		_go((left * way * 1.0 - boss.face * 1.6).normalized())
+		return
 	# (now and then he stands off a while, to breathe: it is then that he is run down)
-	if boss.h2.act == null and boss.h2.cds.size() > 2 and str(boss.h2.acts()[2]["id"]) == "warchief:rush" and float(boss.h2.cds[2]) < 1.5 and to.length() < 4.6 and posmod(n / 450, 3) == 1:
+	if boss.h2.act == null and to.length() < 4.6 and posmod(n / 300, 4) == 1:
 		_go(-to if M.map.walkable(floori(p.x - to.normalized().x), floori(p.y - to.normalized().y)) else to.orthogonal())
 		return
 	# (before him on the screen, a blade's length off)
-	var by: Vector2 = boss.world + (Vector2(1.5, 0.55) if p.x - p.y > boss.world.x - boss.world.y else Vector2(0.55, 1.5)) - p
+	# (beside him, on the side of the screen he is on already: never between him and the eye, nor behind him)
+	var by: Vector2 = boss.world + (Vector2(1.35, -0.75) if p.x - p.y > boss.world.x - boss.world.y else Vector2(-0.75, 1.35)) - p
 	if to.length() > 2.0 or by.length() > 0.9:
 		_go(by if to.length() < 5.0 else to)
 	elif to.length() < 1.2:

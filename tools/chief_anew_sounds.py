@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""WHAT A FILM OF HIS FIGHT SOUNDS LIKE, WRITTEN DOWN: python3 tools/chief_anew_sounds.py <run's folder> <film.mp4> <out folder>
+<run> as tools/chief_anew_film.py takes it, with heard.json (check_chief_anew.gd --soundlog=<run>/heard.json) and heard_MusicOut.wav. The film's first frame is
+written beside it by the cutter (<film>.from). Writes sounds.json {t, name, file, pitch, db, who}, fight_music.m4a, and the table for the report."""
+import json, os, re, subprocess, sys, collections
+run, film, out = sys.argv[1:4]
+a, n = map(int, open(film + '.from').read().split())
+q = json.load(open(run + '/heard.json'))
+began = int(re.search(r'CHIEFFIGHT FROM (\d+)', open(run + '/log.txt', errors='replace').read()).group(1))
+src = open('godot/scripts/act1/chief_anew_fight.gd').read()
+OWN = {}
+for k, g, db, p in re.findall(r'"(chief_\w+)": \["(\w+)", (-?[\d.]+), ([\d.]+)\]', src): OWN[(g, round(float(db), 1), k)] = float(p)
+WHO = {'chief_swipe': 'his swipe: the tree goes round', 'chief_slam': 'his somersault: he comes down', 'chief_rush': 'his rush: he sets off', 'chief_curls': 'the hill: he draws himself in', 'chief_rolls': 'the hill: he rolls',
+    'chief_crash': 'he strikes what does not give', 'chief_wood_breaks': 'his palisade or a hide goes down', 'chief_plants': 'the uprooting: his own tree driven in', 'chief_uproots': 'the uprooting: the roots give',
+    'chief_throws': 'the uprooting: he throws', 'chief_tree_lands': 'the uprooting: the tree comes down', 'chief_bites': 'the meal: a bite', 'chief_meat_gone': 'the meal: it is struck out of his hand', 'chief_roars': 'the fury: his roar'}
+def own(e):
+    if not any('chief_anew_fight.gd:say' in b for b in e['by']): return None
+    c = [(abs(p - e.get('pitch', 1)), k) for (g, db, k), p in OWN.items() if g == e['name'] and abs(db - e['db']) < 0.06]
+    return min(c)[1] if c else None
+def who(e):
+    k = own(e)
+    if k: return WHO[k]
+    by = ' '.join(e['by'])
+    if e['name'].startswith('warchief_') or 'voice' in by: return 'his voice (%s)' % e['name']
+    if re.search(r'warchief\.gd|act1\.gd|chief_anew', by): return 'he, else (%s)' % e['name']
+    if 'step' in e['name']: return "the hero's steps"
+    if re.search(r'hero\.gd|hit_monster|monsters?\.gd:hurt|loot|fx', by): return "the hero, his blows and what they do (%s)" % e['name']
+    return 'the place (%s)' % e['name']
+S = []
+for e in q['log']:
+    t = (e['at'] - a) / 30
+    if 0 <= t < n / 30: S.append({'t': round(t, 2), 'name': own(e) or e['name'], 'file': e['file'], 'pitch': e.get('pitch', 1.0), 'db': round(e['db'], 1), 'who': who(e)})
+json.dump(S, open(out + '/sounds.json', 'w'), ensure_ascii=False, indent=0)
+sec = n / 30
+his = [s for s in S if s['who'].startswith(('his', 'he ', 'he,', 'the hill', 'the uprooting', 'the meal', 'the fury'))]
+print('%.1f s; his sounds %.2f a second (%d), all sounds %.2f' % (sec, len(his) / sec, len(his), len(S) / sec))
+c = collections.Counter((s['who'], s['file']) for s in S)
+for (w, f), k in c.most_common(): print('| %s | %s | %d |' % (w, f, k))
+subprocess.check_call(['ffmpeg', '-v', 'error', '-y', '-ss', '%.4f' % ((a - began) / 30), '-t', '%.4f' % sec, '-i', run + '/heard_MusicOut.wav', '-c:a', 'aac', '-b:a', '128k', out + '/fight_music.m4a'])

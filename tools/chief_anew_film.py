@@ -6,7 +6,7 @@ import re, subprocess, sys, os
 run, out = sys.argv[1:3]
 log = open(run + '/log.txt', errors='replace').read()
 ln = [m.groups() for m in re.finditer(r'CHIEFFIGHT (\d+) ([\d.]+) (\S+)', log)]
-scene = next(int(f) for f, t, w in ln if w == 'scene'); last = int(re.search(r'CHIEFFIGHT (\d+) DONE', log).group(1))
+scene = next((int(f) for f, t, w in ln if w == 'scene'), int(ln[0][0])); last = int(re.search(r'CHIEFFIGHT (\d+) (?:DONE|END)', log).group(1))
 lead = int(float(os.environ.get('LEAD', '2.4')) * 30); a = scene - lead
 cuts = [(a, int(float(os.environ['TO']) * 30) + a if 'TO' in os.environ else last)]
 frames = sorted(int(re.search(r'f_(\d+)', f).group(1)) for f in os.listdir(run + '/frames'))
@@ -21,4 +21,5 @@ with open(run + '/list.txt', 'w') as f:
 n = cuts[0][1] - cuts[0][0]
 subprocess.check_call(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', run + '/list.txt', '-ss', f'{cuts[0][0] / 30:.4f}', '-t', f'{n / 30:.4f}', '-i', run + '/run.avi', '-map', '0:v', '-map', '1:a',
     '-vf', 'fps=30,crop=1266:584:0:0', '-c:v', 'libx264', '-crf', os.environ.get('CRF', '23'), '-preset', os.environ.get('PRESET', 'fast'), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', out])
+open(out + '.from', 'w').write('%d %d' % (cuts[0][0], n))
 print(out, n / 30, 's', os.path.getsize(out) / 1e6, 'MB')

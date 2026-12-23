@@ -1690,6 +1690,11 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		else:
 			_told_word("Shielded", 0.4)
 		return
+	# (one whose hide takes some of it: the Troll Chieftain's mantle of turf, CHIEF_ANEW, act1/chief_anew_fight.gd TURF)
+	if h2 != null and h2.has_method("turf"):
+		var through: float = h2.turf(self, dot or poison)
+		if through < 1.0:
+			dmg = maxf(1.0, roundf(dmg * through))
 	# (WORDMELDING, SUNDER: stunned since a Sunder hit, it takes more from everything while the stun lasts; a blow on it while its
 	# crack shows is its look's "hit", not what burns or poisons it: melds.gd)
 	# (SUNDER_STAGGER, words.gd: “Sunder should work on staggered enemies too”: held still, stunned or staggered)

@@ -13,7 +13,7 @@ const LISTS := "res://assets/monsters/chief_anew_lists.json"
 const INK := "res://assets/monsters/chief_anew_ink.png"
 ## The top of him as he stands, game pixels from the floor (his antlers' tips): over it go his bar and the signs of his words. Higher in some moves.
 const TOP := 104.0
-const HIGH := {"attack": 46.0, "slam": 80.0, "warcry": 12.0, "rush": 4.0}
+const HIGH := {"slam": 80.0, "rush": 4.0, "hill": -14.0, "roll": -14.0, "dazed": -20.0, "uproot": 60.0, "meal": -22.0, "fury": 30.0}
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
 const KEEP_MS := 450
 ## NO LIGHT LIES ON HIM BUT HIS OWN COLOURS. A place's lights are added over all that stands in them, and his camp's fire made him pink: near him they are laid
@@ -107,13 +107,19 @@ static func hold(m) -> void:
 	var to: int = m.art.side_of(sq.x, sq.y)[0]
 	if m._cd > 0.4 and not m.h2.cds.is_empty():
 		return
-	# (his smash, which has no wait; and of the others that are ready and reach that far only one, the rarest: the rest are asked for as he begins them)
-	m.art.want("attack", to)
-	var d: float = hero.world.distance_to(m.world)
-	for q in [["warcry", 3], ["rush", 2], ["slam", 1]]:
-		if m.h2.cds.size() > q[1] and float(m.h2.cds[q[1]]) < 0.4 and (q[0] != "rush" or d > 1.6) and (q[0] != "slam" or d > 1.2):
-			m.art.want(q[0], to)
-			return
+	# (his swipes, from the way he would turn to; and the great move whose turn it is)
+	var way: Vector2 = hero.world - m.world
+	var straight: int = m.art.side_of(way.x, way.y)[0]
+	m.art.want("attack", straight)
+	m.art.want("swipe2", straight)
+	if m.h2.fight == null:
+		return
+	var next: String = m.h2.fight.order[0].trim_prefix("warchief:")
+	if next == "hill":
+		m.art.want("hill", straight)
+		m.art.want("roll", straight)
+	elif next != "uproot":
+		m.art.want(next, to)
 
 
 ## Each picture of a boss of this kind (monster.gd _show, by anew.gd).
@@ -167,7 +173,7 @@ static var _up := 0.0
 
 
 ## (from, to, seconds of the move; how high he is then, his antlers and all, world px)
-const TALL := {"slam": [0.36, 0.98, 400.0], "attack": [0.84, 1.28, 350.0], "rush": [1.5, 1.8, 282.0]}
+const TALL := {"slam": [0.36, 0.98, 400.0], "rush": [1.5, 1.8, 282.0]}
 
 
 ## HIS FACE STAYS IN THE PICTURE while he is in the air or at his full height: how far up it goes with him (the hero lower in it, never down to the buttons), as much as his

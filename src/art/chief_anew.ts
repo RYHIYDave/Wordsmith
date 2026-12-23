@@ -109,10 +109,12 @@ export interface CaFrame {
   rimless?: boolean;
   /** Spit off his roar: how long ago it began. */
   spit?: number;
-  /** (his arrival) What his left hand holds: a haunch of meat. */
-  meat?: boolean;
+  /** What his left hand holds: a haunch of meat (his arrival); `up`: upright on its bone, a great one (his meal). */
+  meat?: boolean | 'up';
   /** His own tree is not in his hands (it stands where he drove it in). */
   bare?: boolean;
+  /** Drawn in under his mantle: how far the hill has rolled, how far it is pressed down (chief_anew_things.ts). */
+  ball?: { roll: number; squash: number };
   /** More than him, added in his own lengths before he is turned on the floor (a tree he has torn out). */
   more?: (b: Solid7, M: Mats, r: Rig) => void;
 }
@@ -497,7 +499,15 @@ export function solidOf(fr: CaFrame): Solid7 {
     b.loft(`cuff${n}`, M.iron, along([row(at3(wr, c, -7.0), 9.0, 8.6), row(at3(wr, c, -7.0), 10.3, 9.9), row(at3(wr, c, -2.0), 9.2, 8.8), row(at3(wr, c, -2.0), 7.6, 7.2)], sq(fr0, c), 11), {});
     if (S < 0) grip(b, 'handR', M.limb, M.horn, fi, r.dir, sub(wr, fi), 2.9, 2.35);
     else if (p.two > 0.5) grip(b, 'handL', M.limb, M.horn, fi, r.dir, sub(wr, fi), 2.8, 2.3);
-    else if (fr.meat) {
+    else if (fr.meat === 'up') {
+      // (held by the bone as one holds a drumstick; roasted dark, the fat on it, a bite out of the side at his mouth; the knuckle white under his fist)
+      const ax = norm(at3([0, 0, 1], Lf, -0.42, F, 0.1)), q = sq(F, ax), wd = norm(cross(ax, q));
+      grip(b, 'handL', M.limb, M.horn, fi, ax, sub(wr, fi), 1.6, 2.3);
+      b.loft('bone', M.skull, along([row(at3(fi, ax, -15), 1.6), row(at3(fi, ax, -13.4), 4.0, 3.2), row(at3(fi, ax, -11), 3.6, 3), row(at3(fi, ax, -9), 1.9), row(at3(fi, ax, 18), 2.1)], q, 8), { cap: [true, true] });
+      const bite = (d: number): boolean => Math.cos((d - 90) * D) > 0.55;
+      b.loft('haunch', M.meat, along([row(at3(fi, ax, 15), 2.4), row(at3(fi, ax, 16.4), 4.2, 4), row(at3(fi, ax, 21), 5.4, 5), row(at3(fi, ax, 27, wd, -1), 9.6, 8.6), row(at3(fi, ax, 34, wd, -2), 13, 11), row(at3(fi, ax, 41, wd, -2), 12.4, 10.6), row(at3(fi, ax, 46, wd, -1), 8, 7), row(at3(fi, ax, 48), 2, 2)], q, 16, 0, (i, d) => 1 + 0.07 * Math.sin(d * D * 3 + i) - (i > 2 && i < 6 && bite(d) ? 0.34 : 0)), { cap: [true, true], dk: (i, j) => (i > 2 && i < 6 && bite(j * 22.5) ? 0.22 : i < 3 ? -0.05 : (hash(i, j, 71) - 0.5) * 0.3) });
+      b.loft('fatband', M.skull, along([row(at3(fi, ax, 28.6, wd, -1.4), 11.2, 10), row(at3(fi, ax, 30.6, wd, -1.6), 12.2, 10.8)], q, 14, 0, (_i, d) => (bite(d) ? 0.6 : 1)), {});
+    } else if (fr.meat) {
       const bone = norm(at3(c, [0, 0, 1], 0.6)), ax = sq(at3(F, Lf, -0.5), c);
       grip(b, 'handL', M.limb, M.horn, fi, ax, sub(wr, fi), 1.6, 2.3);
       void bone;

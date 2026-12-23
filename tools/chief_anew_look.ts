@@ -2,7 +2,7 @@
 // cell: today's, its number seconds; FLAT=1: the outline in one colour; CROP=x0,x1,y0,y1 from the floor point; BG=r,g,b)
 import { writeFileSync } from 'node:fs';
 import type { Px } from '../src/engine/px';
-import { paintCa } from '../src/art/chief_anew';
+import { shotOf as paintCa } from '../src/art/chief_anew_things';
 import { CA_MOVES, frameOf } from '../src/art/chief_anew_moves';
 import { CHIEF8_SIDES } from '../src/art/f9_bosses_art';
 import { CHIEF9_CANVAS, sculptChief9 } from '../src/art/f9_bosses_sculpt';
