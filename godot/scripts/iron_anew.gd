@@ -2,7 +2,7 @@
 ## one switch, prison_anew.gd ON, off (`--prisonanew=1`): off, nothing here is ever made. What only this place has:
 ##   THE FURNACE BREATHES: the fire's colours are rows of their own in the table of colours, and that table is written anew twelve times a second:
 ##     every coal, every bar's shadow on every wall goes with it, and nothing is drawn for it. Its second line is the same place with the fire
-##     out: the Chained One's hall goes over to it as the crank is turned (`dead`, 0 to 1).
+##     out: as the crank is turned that goes over the Stoker's room, then over the Chained One's hall, as ONE WAVE, tile by tile (`_go_out`).
 ##   WHO STANDS ON A GRATE is lit from beneath, and throws a shadow taller than himself up the wall behind it.
 ##   Anyone near a fire basket throws his shadow away from it. Sparks go up through the grates.
 extends "res://scripts/solid_place.gd"
@@ -14,7 +14,7 @@ const K := ZPX / 32.0
 const FIRE_OUT := 3.7
 const FIRE_DEEP := 2.3
 
-## How far the hall's fire is out: 0 it burns, 1 dead.
+## How far the fire in his gateway is out: 0 it burns, 1 dead.
 var dead := 0.0
 var _table: Image
 var _table_tex: ImageTexture
@@ -37,16 +37,24 @@ static func here(where: String, name: String) -> bool:
 ## The table of colours looked up with two lines: the place as it burns, and, within the hall, the place with its fire out.
 const LOOKUP := """
 uniform vec4 parts[3];
-uniform float dead = 0.0;
+// (where the fire went out first, and how far it has gone out from there, tiles)
+uniform vec3 src[3];
 vec3 tone(int n, vec2 w) {
 	vec3 c = texelFetch(tones, ivec2(n, 0), 0).rgb;
-	if (dead > 0.0) {
+	if (src[0].z + src[1].z + src[2].z > 0.0) {
 		vec2 p = vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5;
 		for (int i = 0; i < 3; i++) {
 			vec4 q = parts[i];
 			float lo = max(max((q.x - p.x) / 1.225, (q.y - p.y) / 1.225), -0.6);
 			float hi = min(min((q.z - p.x) / 1.225, (q.w - p.y) / 1.225), 9.0);
-			if (lo <= hi) { c = mix(c, texelFetch(tones, ivec2(n, 1), 0).rgb, dead); break; }
+			if (lo <= hi) {
+				vec3 out_c = texelFetch(tones, ivec2(n, 1), 0).rgb;
+				float d = distance(floor(p + 1.225 * max(lo, 0.0)) + 0.5, src[i].xy);
+				// (the last of it flares up before it goes)
+				if (d < src[i].z) c = out_c;
+				else if (src[i].z > 0.0 && d < src[i].z + 1.6 && distance(c, out_c) > 0.2) c = min(c * vec3(1.3, 1.22, 1.0), vec3(1.0));
+				break;
+			}
 		}
 	}
 	return c;
@@ -133,6 +141,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_crown.position = Vector2(0, (_crown_at.x + _crown_at.y + 0.1) * Iso.HH)
 	_crown.draw.connect(_draw_crown)
 	stands.add_child(_crown)
+	_make_deep(_open(dir + "shared.solid"))
 	_way = Node2D.new()
 	_way.draw.connect(_draw_way)
 	_flat.add_child(_way)
@@ -211,6 +220,9 @@ func _out_line() -> void:
 		for i in 9:
 			var cold: Color = _night[int(m[0]) + maxi(0, i - 2)]
 			_table.set_pixel(int(m[2]) + i, 1, cold.lerp(Color(0.42, 0.12, 0.14), 0.42 if i > 3 else 0.2))
+			# (and what the baskets alone light now is a shade deeper)
+			_table.set_pixel(int(m[1]) + i, 1, _night[int(m[1]) + i].darkened(0.13).lerp(Color(0.3, 0.12, 0.2), 0.08))
+			_table.set_pixel(int(m[0]) + i, 1, _night[int(m[0]) + i].darkened(0.1))
 	for i in 9:
 		_table.set_pixel(int(_rows["hot"]) + i, 1, [Color8(26, 14, 34), Color8(32, 16, 36), Color8(38, 18, 38), Color8(46, 20, 40), Color8(56, 24, 42), Color8(84, 28, 42), Color8(120, 36, 42), Color8(140, 44, 42), Color8(160, 56, 44)][i])
 
@@ -227,15 +239,15 @@ func show_state(name: String, k: float) -> void:
 		"furnace":
 			# (its one turn, by sixths of the way from one cog to the next; then the fire sinks)
 			var t := k * 2.8
-			dead = clampf((t - 1.2) / 1.6, 0.0, 1.0)
 			_show("crank0", 1 + (int(t * 14.0) % 6 if t < 1.2 else 0))
 
 
 func _set_dead() -> void:
-	# (in six flat steps, no smooth fading)
-	var d := roundf(dead * 6.0) / 6.0
+	if _src == _src_told:
+		return
+	_src_told = _src.duplicate()
 	for m in _mats:
-		m.set_shader_parameter("dead", d)
+		m.set_shader_parameter("src", _src)
 
 
 func _process(dt: float) -> void:
@@ -247,13 +259,15 @@ func _process(dt: float) -> void:
 	if _way_at != Vector2.INF and hero.world.distance_squared_to(_way_at) < 700.0:
 		_way.queue_redraw()
 		_column.queue_redraw()
+	_go_out(dt)
 	_live(dt)
+	_deep_live()
 	if _wall_of_fire != null:
-		_wall_of_fire.visible = main != null and main.furnace != null and dead < 1.0 and hero.world.distance_squared_to(_gate_at) < 900.0
+		_wall_of_fire.visible = main != null and main.furnace != null and dead < 1.0 and Iso.to_screen(_gate_at.x, _gate_at.y).distance_squared_to(_mid()) < 1.0e6
 		if _wall_of_fire.visible:
 			_wall_of_fire.queue_redraw()
 	_pillars_light()
-	var far: bool = hero.world.distance_squared_to(Vector2(_crown_at.x, _crown_at.y)) > 900.0
+	var far: bool = Iso.to_screen(_crown_at.x, _crown_at.y).distance_squared_to(_mid()) > 1.2e6
 	var gone := false
 	if monsters != null and not far:
 		for m in monsters.list:
@@ -286,6 +300,11 @@ func _pillars_light() -> void:
 			for s in m.get_meta("pillars").spr.values():
 				if is_instance_valid(s):
 					s.modulate = Color(0.98, 0.8, 1.0)
+	if main != null and main.look != null and is_instance_valid(main.look.flat_layer):
+		for q in ["L", "R"]:
+			var left = main.look.flat_layer.get_node_or_null("chained_pillar_left_" + q)
+			if left != null:
+				left.modulate = Color(1.0, 0.82, 1.06)
 
 
 ## The bellows under the floor: a slow swell, a quick flicker in it; the coals' brightest run a little ahead of it.
@@ -387,6 +406,237 @@ func _draw_crown() -> void:
 		var u := fposmod(_t * (0.35 + 0.3 * _rand(i, 4)) + _rand(i, 6), 1.0)
 		var at := o + Vector2((_rand(i, 5) - 0.5) * 44.0 + 6.0 * sin(u * 7.0 + i), 8.0 + 165.0 * u * u)
 		_crown.draw_rect(Rect2(at.round(), Vector2(2, 2)), Color("#ffb648") if u < 0.6 else Color("#b03a20"))
+
+
+# --- THE FURNACE GOES OUT ---
+
+## (a part of the floor its fire lights: where it goes out first, how far from there it has gone; the hall, the Stoker's room, his gateway)
+var _src := PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
+var _src_told := PackedVector3Array()
+var _showing := false
+var _went := -1.0
+const ALL := 900.0
+## (seconds from the crank's first turn: the room begins to go dark, the camera goes to the hall, the wave runs from its far corner to his gate, and
+## he has the camera back)
+const ROOM_AT := 1.2
+const CUT_AT := 2.0
+const WAVE_AT := 2.4
+const WAVE_FOR := 2.0
+const BACK_AT := 5.4
+
+
+## Whether the fire that lit this place is out.
+func out_at(w: Vector2) -> bool:
+	for i in _dead_parts.size():
+		if (_dead_parts[i] as Rect2).grow(0.6).has_point(w):
+			return w.distance_to(Vector2(_src[i].x, _src[i].y)) < _src[i].z
+	return false
+
+
+## THE FLOOR'S GREAT MOMENT: the crank turned, the light dies in the Stoker's room from the crank outward; then the camera is in his hall, and there it
+## dies in one wave, tile by tile, from the far corner to his gate, and the wall of fire with it. Nobody touches the hero while he is not seen.
+func _go_out(dt: float) -> void:
+	if main == null or main.furnace == null or str(main.furnace.step) != "out" or _dead_parts.is_empty():
+		return
+	var F = main.furnace
+	var t: float = F.turned
+	var hall: Rect2 = _dead_parts[0]
+	# (out already as he came in: a game brought back)
+	if _went < 0.0 and t > 3.0:
+		_src = PackedVector3Array([Vector3(0, 0, ALL), Vector3(0, 0, ALL), Vector3(0, 0, ALL)])
+		dead = 1.0
+		_went = ALL
+	if _went >= ALL:
+		return
+	if _went < 0.0:
+		_showing = true
+		var far := hall.position
+		for c in [Vector2(hall.end.x, hall.position.y), Vector2(hall.position.x, hall.end.y), hall.end]:
+			if c.distance_to(_gate_at) > far.distance_to(_gate_at):
+				far = c
+		var crank: Vector2 = Vector2(F._crank["x"], F._crank["y"]) if not F._crank.is_empty() else hero.world
+		_src = PackedVector3Array([Vector3(far.x, far.y, 0), Vector3(crank.x, crank.y, 0), Vector3(far.x, far.y, 0)])
+	var was := _went
+	_went = t
+	var o := Vector2(_src[0].x, _src[0].y)
+	var whole := o.distance_to(_gate_at)
+	var run := maxf(0.0, (t - WAVE_AT) / WAVE_FOR) * whole
+	_src[1].z = maxf(0.0, (t - ROOM_AT) * 20.0)
+	_src[0].z = run
+	_src[2].z = run
+	dead = clampf((run - whole + 0.8) / 4.0, 0.0, 1.0)
+	if _showing:
+		# (from further back, so that the whole of it is seen: its burning walls, him in his chains, the gate)
+		var look_at := (Iso.to_screen(hall.get_center().x, hall.get_center().y) - Vector2(0, 96)).lerp(Iso.to_screen(_gate_at.x, _gate_at.y), 0.16)
+		also = Rect2(look_at - Vector2(960, 520), Vector2(1920, 1040))
+		hero.held = maxf(hero.held, 0.25)
+		hero.scene_on = true
+		if t >= CUT_AT and t < BACK_AT:
+			hero.lean = look_at - hero.position + Vector2(0, 24)
+			hero._cam.zoom = Vector2.ONE * 0.7
+		if was < WAVE_AT and t >= WAVE_AT and main.sfx != null:
+			main.sfx.play("furnace_out", -3.0)
+		var gate_t := WAVE_AT + WAVE_FOR
+		if was < gate_t and t >= gate_t:
+			hero.kick(3.0)
+			if main.sfx != null:
+				main.sfx.play("gate_fire_out", 0.0)
+		if t >= BACK_AT or not hero.alive:
+			_let_go()
+	if t > BACK_AT + 1.0:
+		_src = PackedVector3Array([Vector3(0, 0, ALL), Vector3(0, 0, ALL), Vector3(0, 0, ALL)])
+		dead = 1.0
+		_went = ALL
+
+
+func _let_go() -> void:
+	if not _showing:
+		return
+	_showing = false
+	also = Rect2()
+	if hero != null and is_instance_valid(hero):
+		hero.lean = Vector2.ZERO
+		hero._cam.zoom = Vector2.ONE
+		hero.scene_on = false
+		hero.scene_after = 0.6
+
+
+func _exit_tree() -> void:
+	_let_go()
+
+
+# --- what lives in the deep ---
+
+var _doors: Node2D
+var _doors_told := {}
+var _wheel: Array = []      # [its steps' pictures, four sprites, where in the picture]
+var _smoke: Array = []      # [sprite, its own number]
+var _licks: Node2D
+
+
+## The row of furnace doors far down, the wheel that turns, red smoke between; and the small flames that lick up through the grates.
+func _make_deep(sh: Array) -> void:
+	_doors_told = sh[0]["more"]["doors"]
+	_doors = Node2D.new()
+	_doors.draw.connect(_draw_doors)
+	_deep[0].add_child(_doors)
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = NUMBERS
+	m.set_shader_parameter("tones", _table_tex)
+	var W: Dictionary = sh[0]["wheel"]
+	var pics: Array = []
+	for a in W["steps"]:
+		pics.append(ImageTexture.create_from_image(_numbers(dir + "shared.solid", sh[1], a)))
+	var four: Array = []
+	for i in 4:
+		var s := Sprite2D.new()
+		s.centered = false
+		s.material = m
+		_deep[1].add_child(s)
+		four.append(s)
+	_wheel = [pics, four, Vector2(W["x"], W["y"])]
+	for i in 7:
+		var s := Sprite2D.new()
+		s.texture = _heap(i)
+		s.modulate = Color(1, 1, 1, 0.82)
+		_deep[0].add_child(s)
+		_smoke.append([s, i])
+	_licks = Node2D.new()
+	_licks.draw.connect(_draw_licks)
+	_flat.add_child(_licks)
+
+
+## A bank of smoke: rolling heaps, dark below, dull red above, in three flat tones, its edge torn in dots.
+func _heap(n: int) -> ImageTexture:
+	var I := Image.create(280, 110, false, Image.FORMAT_RGBA8)
+	for b in 11:
+		var c := Vector2(40 + b * 20 + 14 * _rand(n * 13 + b, 1), 66 - 26 * sin(PI * b / 10.0) * (0.5 + 0.7 * _rand(n * 7 + b, 2)))
+		var r := 15.0 + 17.0 * sin(PI * (b + 0.5) / 11.0) * (0.6 + 0.6 * _rand(n * 5 + b, 3))
+		for y in range(int(c.y - r), int(c.y + r), 2):
+			for x in range(int(c.x - r * 1.5), int(c.x + r * 1.5), 2):
+				var q := Vector2((x - c.x) / 1.5, y - c.y)
+				var d := q.length() / r + (_rand(x + n, y) - 0.5) * 0.12
+				if d > 1.0 or x < 0 or y < 0 or x > 277 or y > 107:
+					continue
+				var up := (c.y - y) / r + (c.x - x) / r * 0.3
+				I.fill_rect(Rect2i(x, y, 2, 2), Color("#6c2a36") if up > 0.55 else Color("#4d1e34") if up > 0.0 else Color("#36162f"))
+	return ImageTexture.create_from_image(I)
+
+
+func _deep_live() -> void:
+	if _doors == null:
+		return
+	var mid := _mid()
+	var slid: Vector2 = (mid * (1.0 - float(deep_near[0])) + deep_near[1]).round()
+	var big := Vector2(1536, 768)
+	# (its box begins at most one picture to the left of the screen's own left edge)
+	var base := Vector2(fposmod(_wheel[2].x - slid.x + 1100.0, big.x) - 1100.0, fposmod(_wheel[2].y - slid.y + 700.0, big.y) - 700.0)
+	for i in 4:
+		var s: Sprite2D = _wheel[1][i]
+		s.position = base + Vector2(big.x * (i % 2), big.y * (i / 2))
+		s.texture = _wheel[0][int(_t * 4.0) % _wheel[0].size()]
+		s.visible = absf(s.position.x + 190.0) < 860.0 and absf(s.position.y + 165.0) < 520.0
+	for q in _smoke:
+		var r := _rand(q[1], 9)
+		var p := Vector2(_t * (9.0 + 8.0 * r) + 611.0 * q[1], -_t * (3.0 + 2.0 * r) + 373.0 * q[1]) - mid * 0.4
+		q[0].position = Vector2(fposmod(p.x, 1800.0) - 900.0, fposmod(p.y, 960.0) - 480.0).round()
+	_doors.queue_redraw()
+	_licks.queue_redraw()
+
+
+## The doors: one after another goes up, the fire behind it falls out over the coals before it, and it comes down again.
+func _draw_doors() -> void:
+	var slid: Vector2 = (_mid() * (1.0 - float(deep_far[0])) + deep_far[1]).round()
+	var D := _doors_told
+	var at := func(x: float, y: float, z: float) -> Vector2:
+		return Vector2(((x - y) * 32.0 - 420.0) / 2.0, ((x + y) * 16.0 - z * ZPX - 260.0) / 2.0)
+	for i in 8:
+		var u := fposmod(_t / 1.3 - float(i) * 1.0, 8.0)
+		var up := clampf(u / 0.25, 0.0, 1.0) * clampf((2.1 - u) / 0.45, 0.0, 1.0)
+		if up <= 0.02:
+			continue
+		var x: float = float(D["first"]) + i * float(D["every"])
+		var y: float = D["y"]
+		var w: float = float(D["half"]) - 0.05
+		var h: float = float(D["high"]) * up
+		var face := PackedVector2Array([at.call(x - w, y, 0.0), at.call(x + w, y, 0.0), at.call(x + w, y, h), at.call(x - w, y, h)])
+		var core := PackedVector2Array([at.call(x - w * 0.6, y, 0.0), at.call(x + w * 0.6, y, 0.0), at.call(x + w * 0.5, y, h * 0.7), at.call(x - w * 0.5, y, h * 0.7)])
+		var fall := PackedVector2Array([at.call(x - w, y, 0.0), at.call(x + w, y, 0.0), at.call(x + w * 2.3, y + 2.6 * up, 0.0), at.call(x - w * 2.3, y + 2.6 * up, 0.0)])
+		var p0: Vector2 = face[0]
+		for ky in 3:
+			for kx in 3:
+				var o := Vector2(fposmod(p0.x - slid.x + 900.0, 1536.0) - 900.0 + 1536.0 * (kx - 1), fposmod(p0.y - slid.y + 520.0, 768.0) - 520.0 + 768.0 * (ky - 1)) - p0
+				if absf(p0.x + o.x) > 720.0 or absf(p0.y + o.y) > 360.0:
+					continue
+				_doors.draw_set_transform(o.round())
+				_doors.draw_colored_polygon(fall, Color("#7c2c34"))
+				_doors.draw_colored_polygon(face, Color("#d8602c"))
+				_doors.draw_colored_polygon(core, Color("#ffc26a"))
+	_doors.draw_set_transform(Vector2.ZERO)
+
+
+## Small tongues of flame that come and go between the bars, never two alike.
+func _draw_licks() -> void:
+	var mid := _mid()
+	for i in _grates.size():
+		var g: Rect2 = _grates[i][0]
+		var c := Iso.to_screen(g.get_center().x, g.get_center().y)
+		if absf(c.x - mid.x) > 860.0 or absf(c.y - mid.y) > 480.0 or out_at(g.get_center()):
+			continue
+		for k in 6:
+			var run := _t * (0.7 + 0.5 * _rand(i * 9 + k, 1)) + _rand(i * 9 + k, 2) * 9.0
+			var n := int(run)
+			var u := (run - n) / 0.62
+			if u > 1.0:
+				continue
+			var p := g.position + Vector2(0.3 + (g.size.x - 0.6) * _rand(i * 9 + k, n), 0.3 + (g.size.y - 0.6) * _rand(i * 9 + k, n + 50))
+			var at := Iso.to_screen(p.x, p.y).round()
+			var h := roundf((8.0 + 16.0 * _rand(k, n + 3)) * sin(PI * u))
+			var lean := roundf(3.0 * sin(_t * 9.0 + k))
+			_licks.draw_rect(Rect2(at + Vector2(-3, -h * 0.55), Vector2(6, h * 0.55 + 1)), Color("#c4441f"))
+			_licks.draw_rect(Rect2(at + Vector2(-2 + lean * 0.5, -h * 0.85), Vector2(4, h * 0.6)), Color("#f07a2c"))
+			_licks.draw_rect(Rect2(at + Vector2(-1 + lean, -h), Vector2(2, h * 0.5)), Color("#ffc26a"))
 
 
 ## (no pale dust here: what floats is spark and ash)
@@ -529,8 +779,7 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 	seen[id] = true
 	var here := at_floor(m.world)
 	var g := grate_at(m.world)
-	var in_hall: bool = dead > 0.0 and _dead_parts.any(func(r): return r.has_point(m.world))
-	var burns := (1.0 - dead if in_hall else 1.0) if g >= 0 else 0.0
+	var burns := 0.0 if g < 0 or out_at(m.world) else 1.0
 	var want: Color = in_shade.lerp(in_light, minf(1.0, here.g * 1.5)) + Color(0.12, -0.04, -0.2, 0.0) * burns
 	var now: Color = _lit.get(id, want)
 	now = now.lerp(want, minf(1.0, dt * 12.0))
@@ -631,8 +880,19 @@ func _sparks(c: Rect2, n: int, seed: int, tall: float, mid: Vector2) -> void:
 
 func _draw_air() -> void:
 	var mid := _mid()
+	# (ash that sinks into the grates)
 	for i in _grates.size():
-		if dead > 0.4 and _dead_parts.any(func(r): return r.intersects(_grates[i][0])):
+		var g: Rect2 = _grates[i][0]
+		var o := Iso.to_screen(g.get_center().x, g.get_center().y)
+		if absf(o.x - mid.x) > 800.0 or absf(o.y - mid.y) > 520.0:
+			continue
+		for k in 5:
+			var run := _t * (0.16 + 0.1 * _rand(i * 5 + k, 7)) + _rand(i * 5 + k, 8) * 5.0
+			var u := fposmod(run, 1.0)
+			var p := g.position + Vector2(_rand(i * 5 + k, int(run)), _rand(i * 5 + k, int(run) + 40)) * g.size
+			_air.draw_rect(Rect2((Iso.to_screen(p.x, p.y) + Vector2(sin(run * 9.0) * 8.0, -150.0 * (1.0 - u))).round(), Vector2(2, 2)), Color("#8d7c98") if u < 0.8 else Color("#e0561e"))
+	for i in _grates.size():
+		if out_at((_grates[i][0] as Rect2).get_center()):
 			continue
 		_sparks(_grates[i][0], 13, i + 1, 5.2, mid)
 	for c in _candles:
@@ -643,7 +903,7 @@ func _draw_air() -> void:
 			_air.draw_rect(Rect2((c + Vector2(-1, -up * 0.4)).round(), Vector2(2, up * 0.4 + 1)), Color("#fffce8"))
 	for i in _rivers.size():
 		_sparks(_rivers[i], 16, i + 50, 3.4, mid)
-	if not _mouth.is_empty() and dead < 0.4:
+	if not _mouth.is_empty() and _src[1].z <= 2.0:
 		var o := Vector2(_mouth[2] - 1.0, _mouth[1] + 0.1) if _mouth[0] else Vector2(_mouth[1] + 0.1, _mouth[2] - 1.0)
 		_sparks(Rect2(o, Vector2(2.0, 0.9) if _mouth[0] else Vector2(0.9, 2.0)), 18, 77, 3.0, mid)
 	super()

@@ -171,7 +171,7 @@ func _states(M, hero, dir: String, tag: String) -> void:
 	if M.furnace != null:
 		M.furnace.step = "out"
 		M.furnace.turned = 0.0
-		for k in [["turning", 0.7], ["dying", 1.3], ["out", 1.4]]:
+		for k in [["turning", 1.6], ["wave", 1.7], ["wave2", 0.7], ["out", 2.6]]:
 			hero.world = mid
 			await M._wait(k[1])
 			_quiet(M, hero)
@@ -235,14 +235,14 @@ func _film(M, hero, P) -> void:
 	P._mark("furnace")
 	await P._for(0.6)
 	await P._to(Vector2(132.9, 39.9), false, 6.0)
-	await P._for(4.6)
+	await P._for(6.6)
 	P._mark("cut")
 	await _stage(M, hero, P, Vector2(147.5, 205.5), Vector2(140.0, 211.0), 30.0)
 	P._mark("door")
 	await P._to(Vector2(136.0, 212.5), false, 8.0)
 	await P._for(0.6)
 	await P._to(Vector2(123.0, 216.0), false, 6.0)
-	await P._for(8.0)
+	await P._for(11.0)
 	P._mark("end")
 	print("IRON FILM DONE")
 

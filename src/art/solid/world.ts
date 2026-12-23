@@ -58,8 +58,10 @@ export const rowOf = (m: number, w = 0): number => ROW[m][w];
 // --- the place ---
 export type Layout = { w: number; h: number; tiles: number[]; cut: number[]; height: number[]; stair: number[]; walk: number[]; doors: any[]; rooms: any[]; props: any[]; stairs: any[]; ways: any };
 /** What a skin says of a dot: its stuff, how much lighter or darker its own working makes it, how it shines; `water`: under water (1 its edge). */
+/** (`fire`: so much of a fire from below falls on it whatever the lines say; `cx`, `cy`: the middle of the floor's own piece it is of: a lamp's pool
+ *  then goes piece by piece, in two flat steps.) */
 /** (`glow`: it burns by itself, at this tone, whatever falls on it.) */
-export const S = { m: 0, v: 0, gloss: 0, water: 9, lit: -1, glow: -1 };
+export const S = { m: 0, v: 0, gloss: 0, water: 9, lit: -1, glow: -1, fire: 0, cx: NaN, cy: NaN };
 export type Skin = {
   water: number; mist: number;
   floor: (x: number, y: number, i: number, j: number) => void;
@@ -352,7 +354,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   const nl = Math.hypot(nx, ny, nz) || 1;
   nx /= nl; ny /= nl; nz /= nl;
   const up = nz > 0.75, flat = what === 1 && up && pz > -0.05;
-  S.v = 0; S.gloss = 0; S.water = 9; S.lit = -1; S.glow = -1;
+  S.v = 0; S.gloss = 0; S.water = 9; S.lit = -1; S.glow = -1; S.fire = 0; S.cx = NaN; S.cy = NaN;
   S.m = what === 3 ? (typeof o!.m === 'number' ? o!.m : o!.m(px, py, pz)) : skin.worked[what === 2 ? 0 : 1];
   if (flat) {
     skin.floor(px, py, Math.floor(px), Math.floor(py));
@@ -384,16 +386,17 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   // THE TORCHES
   let warm = 0, hot = 0;
   for (const l of lcells[Math.floor(py) * W + Math.floor(px)] ?? NOL) {
-    const ax = l.x - px, ay = l.y - py, az = l.z - pz, q = Math.hypot(ax, ay, az);
-    if (q > l.r) continue;
-    let k = ((l.k * 3.6 * mx(0, 0.18 + (0.82 * (ax * nx + ay * ny + az * nz)) / q)) / (1 + (q * q) / (l.fall ?? 1.1))) * mn(1, (l.r - q) / 0.9);
+    const ax = l.x - px, ay = l.y - py, az = l.z - pz, q = Math.hypot(ax, ay, az), piece = flat && !Number.isNaN(S.cx), q1 = piece ? Math.hypot(l.x - S.cx, l.y - S.cy, az) : q;
+    if (q1 > l.r) continue;
+    let k = ((l.k * 3.6 * mx(0, 0.18 + (0.82 * (piece ? az : ax * nx + ay * ny + az * nz)) / q1)) / (1 + (q1 * q1) / (l.fall ?? 1.1))) * mn(1, (l.r - q1) / 0.9);
     if (k > 0.25 && q > 0.45) { lampsAway = true; if (march(px + nx * 0.02, py + ny * 0.02, pz + nz * 0.02, ax / q, ay / q, az / q, q - 0.35, ground)) k *= 0.15; lampsAway = false; }
     if (l.hot) hot += k; else warm += k;
   }
   if (unders.length) warm = mn(warm, 2.4);
+  if (flat && !Number.isNaN(S.cx)) (warm = warm > 1.25 ? 1.45 : warm > 0.42 ? 0.5 : 0), (hot = hot > 1.2 ? 1.6 : hot > 0.5 ? 0.7 : 0);
   v += warm * 1.1;
   // THE FIRE FROM BELOW
-  let fire = mn(2.2, hot);
+  let fire = mx(S.fire, mn(2.2, hot));
   const U = ucells[Math.floor(py) * W + Math.floor(px)] ?? NOU;
   for (const l of U) {
     if (flat || pz < 0.06) {

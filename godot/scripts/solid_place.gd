@@ -29,6 +29,8 @@ var loot = null
 var dir := ""
 var laying := ""
 var by_day := false
+## (ground held ready besides what is round him, in dots: empty, none)
+var also := Rect2()
 ## (water drips where the light goes through)
 var drips := true
 ## (figures out of the light and in it; by day)
@@ -292,16 +294,17 @@ func _stream(now := false) -> void:
 		see = Rect2(Iso.to_screen(hero.world.x, hero.world.y) - Vector2(700, 380), Vector2(1400, 760))
 	var ask := see.grow(300.0)
 	var keep := see.grow(900.0)
+	# (`also`: somewhere the camera is about to go)
 	for k in _blocks:
 		var b: Dictionary = _blocks[k]
 		var r := Rect2(Vector2(k) * BLOCK, Vector2(BLOCK, BLOCK))
-		if b["node"] == null and not b["asked"] and r.intersects(ask):
+		if b["node"] == null and not b["asked"] and (r.intersects(ask) or r.intersects(also)):
 			b["asked"] = true
 			if now:
 				_block_in(k, _numbers(_path, _base, b["at"]))
 			else:
 				WorkerThreadPool.add_task(_unpack.bind(k, b["at"]))
-		elif b["node"] != null and not r.intersects(keep):
+		elif b["node"] != null and not r.intersects(keep) and not r.intersects(also):
 			b["node"].queue_free()
 			b["node"] = null
 			b["asked"] = false
