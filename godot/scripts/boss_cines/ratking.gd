@@ -270,6 +270,7 @@ class Scene extends Node:
 		m._sprite.scale = Vector2.ONE * float(f["scale"]) * m.look
 		m._sprite.region_enabled = false
 		m._sprite.material = own_art.paint()
+		RK.Riders.on(m, own_art)
 		for s in _over:
 			s.visible = false
 		return true

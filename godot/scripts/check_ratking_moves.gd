@@ -205,6 +205,8 @@ func run(main, hero, d: String) -> void:
 		begun = 0
 		await _move(2, Vector2(0, -1), 0.3)
 		_line(begun == 2, "his third stage: his roll comes back (%d begun)" % begun)
+	if boss.h2.riders != null:
+		_line(boss.h2.riders.held() < 15 and boss.h2.riders.gone() > 0, "his big ones: %d on him at %d%% of his life, %d gone for good" % [boss.h2.riders.held(), roundi(100.0 * boss.life / boss.max_life), boss.h2.riders.gone()])
 	# (a touch on the floor lands where the finger is, the picture drawn back)
 	var V: Transform2D = M.get_viewport().get_canvas_transform()
 	var P := Vector2(900, 300)

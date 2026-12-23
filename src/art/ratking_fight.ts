@@ -22,6 +22,7 @@ const BONE: Ramp = ['#5a5244', '#94886e', '#c4b898', '#e8deBE', '#fffaea'].map((
 const PIT: Ramp = ['#040206', '#060308', '#0a040c', '#10060f', '#180814'];
 const MAW: Ramp = ['#1a0409', '#2c070f', '#420c18', '#5e1222', '#7c1a2c'];
 const Z: V3 = [0, 0, 1];
+export const R = RAD;
 /** How far his burst throws the furthest of him: the ring it strikes (4.3 tiles). */
 export const FAR = 172;
 
@@ -145,6 +146,16 @@ function cover(c: Skin, parts: FightPart[], at: V3, yaw: number, P0: { upTo?: nu
         const root = add(p, add(mul(f, -9 * big), mul(nrm, 1.0 * big)));
         // (its tail along him; over his lower edge it hangs: a fringe)
         const hang = nrm[2] < 0.12 && !P.head && facing > -0.3 ? Math.min(1, (0.12 - nrm[2]) * 3) : 0;
+        // (at his lower edge they do not lie, they hang on: here and there a tail let down its whole length, two hind legs trailing by it)
+        const low = !P.head && P.id < 20 && P.id !== 5 && P.id !== 7 && nrm[2] < -0.12 && nrm[2] > -0.85 && facing > -0.25;
+        const hems = low && hash(id, 24, 40) < 0.5;
+        if (hems) {
+          const g = (x: number, y: number, z: number): V3 => { const v = add(add(p, mul(f, -x)), add(mul(l, y), [0, 0, z])); return v[2] < 0.9 ? [v[0], v[1], 0.9] : v; };
+          const k2 = 0.8 + 0.6 * hash(id, 25, 40), sw = 6 * (hash(id, 26, 40) - 0.5);
+          const leg: Bit[] = [1, -1].flatMap((q): Bit[] => { const a = g(3, q * 2.4, -1), b = g(4, q * 3.6 + sw * 0.3, -8 * k2), e = g(5, q * 3.8 + sw * 0.5, -13 * k2); return [{ part: 'hem', piece: 'coat', shape: { k: 'rod', a, b, ra: 2.5, rb: 1.5, ramp: COAT } }, { part: 'hem', piece: 'tail', shape: { k: 'rod', a: b, b: e, ra: 1.2, rb: 0.7, ramp: COAT } }]; });
+          c.bits(place(leg), (m) => (m === 'coat' ? { r: coat } : pieceOf(m)), 0.4);
+          c.bits(place([[0, 0], [1, 0.4], [2, 1]].map(([m, y]): Bit => ({ part: 'hem', piece: 'tail', shape: { k: 'rod', a: g(5 + m, sw * y, -2 - 9 * k2 * m), b: g(6 + m, sw * (y + 0.6), -2 - 9 * k2 * (m + 1)), ra: 1.5 - 0.35 * m, rb: 1.15 - 0.35 * m, ramp: COAT } }))), pieceOf, 0.7);
+        }
         const len = (8 + 6 * hash(id, 8, 40)) * big;
         const bow = (hash(id, 9, 40) - 0.5) * 7 * big;
         const back: V3 = norm(add(mul(f, -(1 - hang)), mul(Z, -1.2 * hang)));
@@ -186,11 +197,11 @@ export const browOf = (P: FightPose): V3 => headFrame(P)(-2, 0, 25);
 export function mouthOf(P: FightPose): V3 {
   const h = headFrame(P);
   const j = P.jaw * RAD;
-  return lerpV(h(66, 0, -12), h(8 + 54 * Math.cos(j), 0, -15 - 54 * Math.sin(j)), 0.5);
+  return lerpV(h(56, 0, -12), h(8 + 46 * Math.cos(j), 0, -15 - 46 * Math.sin(j)), 0.5);
 }
 
 /** The pieces of him in a pose, each with a number of its own that it keeps whatever he does. */
-function partsOf(P: FightPose): FightPart[] {
+export function partsOf(P: FightPose): FightPart[] {
   const h = headFrame(P);
   const parts: FightPart[] = [];
   const part = (id: number, a: V3, b: V3, ra: number, rb: number, s: number, big: number, more: Partial<FightPart> = {}): void => { parts.push({ id, a, b, ra, rb, s, big, ...more }); };
@@ -207,13 +218,13 @@ function partsOf(P: FightPose): FightPart[] {
   // (his head the lightest of him, its fur lying smooth)
   const HD = { tone: 1.22, lit: 0, head: true };
   // (narrow as he stands; broad as he opens on you)
-  const cheek = lerp(14, 21, Math.max(0, Math.min(1, ((P.wide ?? 1) - 1) / 0.4)));
+  const cheek = lerp(18.5, 23, Math.max(0, Math.min(1, ((P.wide ?? 1) - 1) / 0.4)));
   part(8, h(-12, 0, 0), h(12, 0, 1), 25, 22, 1.35, 1.1, HD);
-  for (const sd of [1, -1]) part(sd === 1 ? 9 : 10, h(-6, sd * 12, -2), h(40, sd * 10, -6), cheek, cheek * 0.67, 1.3, 1.1, HD);
-  part(11, h(16, 0, -1), h(84, 0, -8), 20, 9, 1.15, 1.1, HD);
+  for (const sd of [1, -1]) part(sd === 1 ? 9 : 10, h(-6, sd * 14, -3), h(34, sd * 11, -7), cheek, cheek * 0.7, 1.3, 1.1, HD);
+  part(11, h(16, 0, -1), h(70, 0, -8), 21, 11, 1.15, 1.1, HD);
   const jaw = jawOf(P, h);
-  part(12, jaw(2), jaw(56), 12, 7, 1.05, 1.1, { ...HD, tone: 1.16 });
-  for (const sd of [1, -1]) part(sd === 1 ? 13 : 14, jaw(0, 0, sd * 14), jaw(44, 0, sd * 8), 10, 6, 1.05, 1.1, { ...HD, tone: 1.16 });
+  part(12, jaw(2), jaw(47), 12, 8, 1.05, 1.1, { ...HD, tone: 1.16 });
+  for (const sd of [1, -1]) part(sd === 1 ? 13 : 14, jaw(0, 0, sd * 14), jaw(37, 0, sd * 9), 11, 7, 1.05, 1.1, { ...HD, tone: 1.16 });
   P.arms.forEach(([el, hd], i) => {
     const sd = i === 0 ? 1 : -1;
     part(15 + i * 2, add(P.chest, [4, sd * 22, -8]), el, 17, 12, 1.35, 1.25, { back: true });
@@ -223,7 +234,7 @@ function partsOf(P: FightPose): FightPart[] {
   if ((P.mound ?? 0) > 1) part(30, [-14, 0, 2], [10, 0, 4], P.mound!, P.mound! * 0.96, 1.7, 1.5, { tone: 1.1, lit: 0.45 });
   return parts;
 }
-const jawOf = (P: FightPose, h: (x: number, y: number, z: number) => V3) => {
+export const jawOf = (P: FightPose, h: (x: number, y: number, z: number) => V3) => {
   const j = P.jaw * RAD;
   return (x: number, z = 0, y = 0): V3 => h(8 + x * Math.cos(j) + z * Math.sin(j), y, -15 - x * Math.sin(j) + z * Math.cos(j));
 };
@@ -311,26 +322,26 @@ export function kingInto(c: Skin, P: FightPose, at: V3, yaw: number, late: Fight
     laid(c, at, yaw, { c: br, f: sub(h(40, sd * 4, 6), h(16, sd * 24, 24)), u: b, s: 1.25, coat: COATS[2], lie: { n: norm(add(b, o)), k: 0.5 }, tail: [], ears: false, eye: false, ao: 0.5 });
   }
   // --- his nose, the red of his mouth, the tongue of tails, and his teeth: two long bones above, two below, short ones along his jaws ---
-  put([{ part: 'nose', piece: 'nose', shape: { k: 'ball', c: h(96, 0, -7), ax: [[6.5, 0, 0], [0, 8, 0], [0, 0, 6.5]], skin: ['#5a3640', '#7c4e58', '#a86c74', '#cc9090', '#e8b4ae'] } }]);
+  put([{ part: 'nose', piece: 'nose', shape: { k: 'ball', c: h(83, 0, -7), ax: [[6.5, 0, 0], [0, 8.5, 0], [0, 0, 6.5]], skin: ['#5a3640', '#7c4e58', '#a86c74', '#cc9090', '#e8b4ae'] } }]);
   if (P.jaw > 9) {
     const gum = lerpV(h(46, 0, -14), jaw(34, 5), 0.5);
     const r = Math.min(15, 5 + P.jaw * 0.2);
     put([{ part: 'maw', piece: 'maw', shape: { k: 'rod', a: h(14, 0, -14), b: gum, ra: 12, rb: r, ramp: MAW } }, ...(true ? [1, -1].map((sd): Bit => ({ part: 'maw', piece: 'maw', shape: { k: 'rod', a: h(12, sd * 8, -14), b: lerpV(h(40, sd * 9, -14), jaw(28, 5, sd * 9), 0.5), ra: 11, rb: r * 0.85, ramp: MAW } })) : [])], 1.5);
-    put(rope('tongue', [jaw(6, 8), jaw(26, 13), jaw(48, 9), jaw(62, 1)], 6, 1.6, 3, 1.5), 1.1);
+    put(rope('tongue', [jaw(6, 8), jaw(26, 13), jaw(42, 9), jaw(53, 1)], 6, 1.6, 3, 1.5), 1.1);
   }
   for (const sd of [1, -1]) {
-    const T0 = h(89, (sd * 4.4) / W, -13);
+    const T0 = h(76, (sd * 4.6) / W, -13);
     put([{ part: `in${sd}`, piece: 'tooth', shape: { k: 'rod', a: T0, b: add(T0, sub(h(-6, 0, -30), h(0, 0, 0))), ra: 4.2, rb: 2, ramp: BONE } }], 1.75);
-    const U0 = jaw(56, 5, (sd * 3.4) / W);
+    const U0 = jaw(47, 5, (sd * 3.6) / W);
     put([{ part: `dn${sd}`, piece: 'tooth', shape: { k: 'rod', a: U0, b: add(U0, sub(jaw(4, 20), jaw(0, 0))), ra: 3.4, rb: 1.6, ramp: BONE } }], 1.75);
     for (let k = 0; k < 4; k++) {
-      const p = h(28 + k * 12, sd * lerp(17, 9, k / 3), -13);
+      const p = h(26 + k * 10, sd * lerp(19, 11, k / 3), -13);
       put([{ part: `up${sd}${k}`, piece: 'tooth', shape: { k: 'rod', a: p, b: add(p, sub(h(1, 0, -12), h(0, 0, 0))), ra: 3.4, rb: 0.7, ramp: BONE } }], 1.6);
-      const q = jaw(12 + k * 10, 6, sd * lerp(12, 6, k / 3));
+      const q = jaw(12 + k * 8, 6, sd * lerp(13, 7, k / 3));
       put([{ part: `lo${sd}${k}`, piece: 'tooth', shape: { k: 'rod', a: q, b: add(q, sub(jaw(1, 12), jaw(0, 0))), ra: 3, rb: 0.7, ramp: BONE } }], 1.6);
     }
     for (let k = 0; k < 3; k++) {
-      const r = h(79, (sd * 9) / W, -5 - k * 2);
+      const r = h(67, (sd * 11) / W, -5 - k * 2);
       put(rope(`wh${sd}${k}`, [r, add(r, [-5, sd * 17, 13 - k * 6]), add(r, [-18, sd * 31, 18 - k * 11]), add(r, [-34, sd * 40, 15 - k * 13])], 1.5, 0.5, 1, 0));
     }
   }
@@ -412,7 +423,7 @@ export function tearsInto(c: Skin, from: FightPose, mid: FightPose, to: FightPos
     const h = headFrame(P);
     const l: V3[] = [];
     for (const [, hd] of P.arms) for (let k = 0; k < 4; k++) l.push(add(hd, [22, (k - 1.5) * 10 * P.claws, -2]));
-    for (const sd of [1, -1]) l.push(h(90, sd * 6, -36));
+    for (const sd of [1, -1]) l.push(h(77, sd * 6, -36));
     return l;
   };
   const [A, M, B] = [tips(from), tips(mid), tips(to)];

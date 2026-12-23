@@ -119,6 +119,9 @@ func pic(s: int, key: String) -> Dictionary:
 	var tex := AtlasTexture.new()
 	tex.atlas = _sheet(s)
 	tex.region = Rect2(r[0], r[1], r[2], r[3])
+	# (where his big ones sit in it: ratking_riders.gd)
+	if s < 8 and _d["on"][s].has(key):
+		tex.set_meta("on", [s, _d["on"][s][key]])
 	var out := {"tex": tex, "offset": -Vector2(r[4], r[5]), "flip": false, "scale": 1.0, "sheet": s, "lights": []}
 	_cache[id] = out
 	return out

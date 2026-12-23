@@ -100,6 +100,18 @@ export class Skin {
     }
   }
   /** A bright dot that is seen if what is there is no more than `r` nearer the eye. */
+  /** Where a point falls in the picture, and how near the eye it is. */
+  project(p: V3): V3 {
+    const g = (k: 0 | 1): number => (BX[0][k] - O[k]) * p[0] + (BX[1][k] - O[k]) * p[1] + (BX[2][k] - O[k]) * p[2];
+    return [g(0) * this.D + this.ax, g(1) * this.D + this.ay, (BN[0] * p[0] + BN[1] * p[1] + BN[2] * p[2]) * this.D];
+  }
+  private Z: Float32Array | null = null;
+  /** (once painted) how much nearer the eye than `p` is what is seen there: below 0, `p` is before it; far below, nothing is there. */
+  over(p: V3): number {
+    const [x, y, z] = this.project(p);
+    const X = Math.floor(x), Y = Math.floor(y);
+    return X < 0 || Y < 0 || X >= this.w || Y >= this.h ? -1e9 : this.Z![Y * this.w + X] - z;
+  }
   spot(p: V3, c: string, r = 2.5): void { this.spots.push({ p, c, r }); }
   glow(p: V3, r: number, c: V3, k: number): void { this.glows.push({ p, r, c, k }); }
 
@@ -150,6 +162,7 @@ export class Skin {
         for (let k = 0; k < 3; k++) P[i * 3 + k] = u * T[o + k] + v * T[o + 7 + k] + q * T[o + 14 + k];
       });
     }
+    this.Z = Z;
     const out = new Px(w, h);
     const d = out.d;
     const rgb = this.mats.map((m) => m.r.map((c) => { const v = parseInt(c.slice(1), 16); return [v >> 16, (v >> 8) & 255, v & 255]; }));

@@ -23,6 +23,7 @@ extends "res://scripts/act1/act1.gd"
 const FloorMap := preload("res://scripts/floor_map.gd")
 const Ink := preload("res://scripts/act2/ratking_ink.gd")
 const Rats := preload("res://scripts/act2/ratking_rats.gd")
+const Riders := preload("res://scripts/act2/ratking_riders.gd")
 ## THE GIANT (the owner's word on the film of his entrance, 22 Dec 2026: “It’s very cool but it makes the actual boss look inadequate
 ## lol”): the King his entrance ends with, one enormous rat made of three hundred, fights his fight: the same moves, clocks, warnings,
 ## life and harm; his body, what he strikes and how near he comes fitted to one another (FIT). His pictures act2/ratking_ink.gd, what goes
@@ -151,6 +152,7 @@ func reachable(_m) -> bool:
 
 ## (what goes with the giant: made as he first wakes)
 var rats = null
+var riders = null
 var _again := false
 var _before := ""
 
@@ -210,6 +212,8 @@ func _with(m) -> void:
 	rats.look = m.mgr.main.look
 	rats.hero = m.mgr.hero
 	rats.look.flat_layer.add_child(rats)
+	riders = Riders.on(m, m.art)
+	riders.rats = rats
 	m.tree_exiting.connect(rats.queue_free)
 
 

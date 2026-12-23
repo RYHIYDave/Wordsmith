@@ -54,9 +54,9 @@ const HANG2 = of(HANGS, { chest: [10, 0, 122], head: [66, 0, 160], nod: 20, jaw:
 /** (drawn back and up as far as he goes, his mouth at its widest) */
 export const COCK = of(HANGS, { hips: [-46, 0, 54], chest: [-22, 0, 124], head: [16, 0, 172], nod: -24, jaw: 80, claws: 2, arms: [[[2, 66, 146], [22, 92, 188]], [[-26, -70, 132], [-14, -104, 172]]] });
 /** (thrown down before him with all he has: jaws shut, both hands spread flat at the edges of what he struck) */
-export const SLAMS = of(HANGS, { hips: [2, 0, 60], chest: [70, 0, 44], head: [122, 0, 58], nod: 15, jaw: 9, claws: 2, arms: [[[104, 68, 32], [138, 86, 8]], [[104, -68, 32], [138, -86, 8]]], feet: [[30, 40, 0], [14, -42, 0]], tail: [[-32, 0, 46], [-64, -6, 52], [-94, -16, 44], [-120, -30, 26], [-138, -46, 12]] });
-const SUNK = of(SLAMS, { hips: [6, 0, 54], chest: [72, 0, 38], head: [124, 0, 54], nod: 14, jaw: 4, tail: [[-30, 0, 34], [-62, -4, 22], [-92, -14, 12], [-116, -32, 7], [-128, -54, 5]] });
-const GNAW = of(SUNK, { hips: [-8, 0, 54], chest: [58, 0, 46], head: [108, 6, 66], look: 9, tilt: 14, nod: 20, jaw: 3, arms: [[[92, 64, 30], [122, 82, 8]], [[92, -64, 30], [122, -82, 8]]] });
+export const SLAMS = of(HANGS, { hips: [6, 0, 60], chest: [79, 0, 44], head: [135, 0, 58], nod: 15, jaw: 9, claws: 2, arms: [[[104, 68, 32], [138, 86, 8]], [[104, -68, 32], [138, -86, 8]]], feet: [[30, 40, 0], [14, -42, 0]], tail: [[-32, 0, 46], [-64, -6, 52], [-94, -16, 44], [-120, -30, 26], [-138, -46, 12]] });
+const SUNK = of(SLAMS, { hips: [10, 0, 54], chest: [81, 0, 38], head: [137, 0, 54], nod: 14, jaw: 4, tail: [[-30, 0, 34], [-62, -4, 22], [-92, -14, 12], [-116, -32, 7], [-128, -54, 5]] });
+const GNAW = of(SUNK, { hips: [-8, 0, 54], chest: [64, 0, 46], head: [118, 6, 66], look: 9, tilt: 14, nod: 20, jaw: 3, arms: [[[92, 64, 30], [122, 82, 8]], [[92, -64, 30], [122, -82, 8]]] });
 export const bite = (t: number): FightPose => keyed([[0, P0], [0.17, CROUCH], [0.42, HANG], [0.78, HANG2], [0.89, COCK], [0.9, COCK], [29 / 30, SLAMS, 'snap'], [1.0, SUNK], [1.18, SUNK], [1.42, GNAW], [2.2, P0]], t);
 
 // --- STOLEN WORDS: his throat swells from the belly up; the word caught; himself thrown down after it ---
@@ -64,8 +64,8 @@ const S0 = of(SITS, { jaw: 16, swell: [{ at: [6, 0, 50], r: 26 }, { at: [16, 0, 
 const S1 = of(SITS, { jaw: 30, nod: -14, head: [20, 0, 142], swell: [{ at: [12, 0, 62], r: 35 }, { at: [18, 0, 96], r: 20 }] });
 const S2 = of(SITS, { swell: [{ at: [12, 0, 60], r: 28 }, { at: [22, 0, 104], r: 33 }] });
 export const DRAWN = of(SITS, { hips: [-40, 0, 40], chest: [-40, 0, 100], head: [-8, 0, 148], nod: -34, jaw: 34, swell: [{ at: [-4, 0, 60], r: 27 }, { at: [-2, 0, 108], r: 35 }], arms: [[[-22, 60, 104], [-8, 88, 136]], [[-22, -60, 98], [-8, -90, 126]]] });
-export const SPITS = of(SITS, { hips: [-16, 0, 48], chest: [44, 0, 54], head: [94, 0, 70], nod: 6, jaw: 72, swell: [{ at: [10, 0, 46], r: 12 }, { at: [58, 0, 54], r: 10 }], arms: [[[62, 56, 30], [92, 62, 8]], [[62, -56, 30], [92, -62, 8]]], tail: [[-46, 0, 36], [-76, -4, 34], [-104, -14, 24], [-126, -30, 12], [-138, -50, 6]] });
-export const words = (t: number): FightPose => keyed([[0, P0], [0.4, S0], [0.68, S1], [1.0, S2], [1.18, S2], [1.29, DRAWN], [1.3, DRAWN], [41 / 30, SPITS, 'snap'], [1.62, of(SPITS, { jaw: 54, chest: [42, 0, 50], head: [90, 0, 64] })], [2.6, P0]], t);
+export const SPITS = of(SITS, { hips: [-13, 0, 48], chest: [51, 0, 54], head: [104, 0, 70], nod: 6, jaw: 72, swell: [{ at: [10, 0, 46], r: 12 }, { at: [58, 0, 54], r: 10 }], arms: [[[62, 56, 30], [92, 62, 8]], [[62, -56, 30], [92, -62, 8]]], tail: [[-46, 0, 36], [-76, -4, 34], [-104, -14, 24], [-126, -30, 12], [-138, -50, 6]] });
+export const words = (t: number): FightPose => keyed([[0, P0], [0.4, S0], [0.68, S1], [1.0, S2], [1.18, S2], [1.29, DRAWN], [1.3, DRAWN], [41 / 30, SPITS, 'snap'], [1.62, of(SPITS, { jaw: 54, chest: [49, 0, 50], head: [100, 0, 64] })], [2.6, P0]], t);
 /** (the word between his teeth: from when to when) */
 export const WORD_IN = [0.82, 1.3] as const;
 

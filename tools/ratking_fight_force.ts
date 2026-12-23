@@ -13,7 +13,7 @@ mkdirSync(DIR, { recursive: true });
 const st = stage(VIEW, 0, 0, { w: 2, h: 2 });
 const pt = (p: V3): [number, number] => { const q = st.at(add(p, [-20, 0, 0])); return [+q[0].toFixed(2), +q[1].toFixed(2)]; };
 const chest = (P: F.FightPose): V3 => P.chest;
-const teeth = (P: F.FightPose): V3 => F.headFrame(P)(86, 0, -28);
+const teeth = (P: F.FightPose): V3 => F.headFrame(P)(73, 0, -28);
 const H = (() => { const top = pt(F.headFrame(M.idle(0))(0, 0, 25)), foot = pt([M.idle(0).head[0], 0, 0]); return +(foot[1] - top[1]).toFixed(1); })();
 const HERO = 31 * 2 * 0.8;
 const list = (n: number, f: (t: number) => V3): [number, number][] => Array.from({ length: n }, (_, i) => pt(f(i / 30)));

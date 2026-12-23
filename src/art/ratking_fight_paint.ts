@@ -34,8 +34,11 @@ const CLING: H.HeraldPose = { ...H.CROWNED, hips: [-1.4, 0, 3.5], lean: 38, hunc
 const FAST: Record<string, readonly [number, number][]> = { attack: [[0.8, 1.3]], words: [[1.22, 1.5]], roll: [[0.1, 0.5], [2.1, 2.6]], unknot: [[0.8, 1.1]], reel: [[0, 0.3]], die: [[0, 1.2]], enter: [[0, 0.8], [1.4, 1.95]], knot: [[0.6, 0.9]] };
 const FLOOR_TAIL: V3[] = [[-3.4, 0, 3], [-7, 0.8, 1.5], [-11, 2.4, 0.9], [-15, 2.6, 0.8], [-18.6, 1, 0.8]];
 export interface Box { w: number; h: number; ax: number; ay: number }
+/** (what was painted last, for the marks of those who sit on him: ratking_riders.ts seatsIn; null: there was no King to sit on) */
+export const LAST: { c: Skin | null; P: F.FightPose | null; at: V3; yaw: number } = { c: null, P: null, at: [0, 0, 0], yaw: 0 };
 export function paintAt(list: string, t: number, yaw: number, fx = 1, B: Box = { w: 560, h: 480, ax: 280, ay: 330 }): Px {
   const c = new Skin(B.w, B.h, B.ax, B.ay, 1);
+  LAST.c = c; LAST.P = null; LAST.yaw = yaw;
   const at = about([-BACK, 0, 0], Z, yaw);
   const ride = (p: V3, P: H.HeraldPose, turn = 0): void => F.riderInto(c, add(at, about(p, Z, yaw)), yaw - 12, P, turn);
   if (list === 'roll' && t >= M.ROLLED && t < M.OPENS) {
@@ -70,6 +73,7 @@ export function paintAt(list: string, t: number, yaw: number, fx = 1, B: Box = {
     return c.done(RIM);
   }
   const P = poseAt(list, t);
+  LAST.P = P; LAST.at = at;
   const loop = list === 'idle' || list === 'walk';
   const ago = (d: number): F.FightPose => (loop ? poseAt(list, t - d) : poseAt(list, Math.max(list === 'roll' && t >= M.OPENS ? M.OPENS : 0, t - d)));
   const strike = list === 'attack' && t > 0.9 && t < 29 / 30 + 1e-3 ? 1 : list === 'words' && t > 1.3 && t < 41 / 30 + 1e-3 ? 1 : 0;
@@ -90,11 +94,12 @@ export function paintAt(list: string, t: number, yaw: number, fx = 1, B: Box = {
 }
 
 /** The rats he is made of, running each by itself (`kind` 'rat'); the small one running with his crown on ('king'); the one that makes off with the crown ('thief'). `way` eighths round, `u` round its stride. */
-export function runnerAt(kind: 'rat' | 'king' | 'thief', way: number, u: number, seed: number): Px {
+export function runnerAt(kind: 'rat' | 'big' | 'king' | 'thief', way: number, u: number, seed: number): Px {
   const c = new Skin(200, 180, 100, 135, 1);
   const w = about([1, 0, 0], Z, way * 45);
+  const size = kind === 'rat' ? 1.6 : kind === 'big' ? 2 : 1.9;
   const crown = (at: V3, k: number, lean: number): void => c.bits(placedBits(placedBits(H.heraldBits({ ...H.CROWNED, crown: { tilt: lean, up: 0 } }).filter((b) => b.piece === 'crown'), [0, 0, 0], 0, 1), at, way * 45, H.HERALD_S * k), F.smallOne, 1.2);
-  if (kind !== 'king') F.loose(c, [0, 0, 0], 0, { p: [0, 0, (kind === 'rat' ? 1.6 : 1.9) * (4 + 0.7 * Math.abs(Math.sin(u * 2 * Math.PI)))], f: w, s: kind === 'rat' ? 1.6 : 1.9, coat: COATS[kind === 'rat' ? seed : 1], u });
+  if (kind !== 'king') F.loose(c, [0, 0, 0], 0, { p: [0, 0, size * (4 + 0.7 * Math.abs(Math.sin(u * 2 * Math.PI)))], f: w, s: size, coat: COATS[kind === 'thief' ? 1 : seed], u });
   if (kind === 'thief') crown(add([0, 0, -26 + 2 * Math.abs(Math.sin(u * 2 * Math.PI))], about([24, 0, 0], Z, way * 45)), 1.15, 40);
   if (kind === 'king') {
     const a = u * Math.PI * 2;
