@@ -114,6 +114,12 @@ func race(main, hero) -> Dictionary:
 			if log_t > 20.0:
 				log_t = 0.0
 				print("DAILYWALK   %.0f s at %s life %d%% going for %s, %d alive" % [t, h.world, 100 * h.life / h.max_life, "-" if target == null or not is_instance_valid(target) else str(target.get("title") if target.get("title") != null else target.def.get("name")) + " " + str(target.world), M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead).size()])
+		# (filmed: the floor's boss down, he stands and watches the waypoint come up)
+		if over != null and M.daily == null and M.home_way != null and M.home_way.state == "coming":
+			h.auto_dir = Vector2.ZERO
+			h._turn((M.home_way.at - h.world).normalized())
+			target = null
+			continue
 		# --- home
 		if M.home_way != null and M.home_way.open():
 			target = null
