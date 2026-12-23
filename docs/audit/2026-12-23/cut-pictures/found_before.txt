@@ -1,0 +1,40 @@
+CUT  282 dots  guardian4  list 4, its top, 230 dots from his feet: 4 frames, the worst side 2 frame 17
+CUT  224 dots  guardian4  list 4, its left, 190 dots from his feet: 3 frames, the worst side 2 frame 18
+CUT  138 dots  guardian4  list 4, its bottom, 100 dots from his feet: 4 frames, the worst side 0 frame 18
+CUT  133 dots  guardian4  list 4, its right, 190 dots from his feet: 9 frames, the worst side 1 frame 18
+CUT  114 dots  unfinished2  list 11, its bottom, 160 dots from his feet: 19 frames, the worst side 0 frame 112
+CUT  105 dots  unfinished2  list 11, its right, 340 dots from his feet: 12 frames, the worst side 0 frame 104
+CUT   73 dots  colossus  slam3.10, its bottom, 128 dots from his feet: 42 frames, the worst picture 31
+CUT   70 dots  colossus  slam3.11, its bottom, 128 dots from his feet: 42 frames, the worst picture 32
+CUT   69 dots  colossus  slam3.9, its bottom, 128 dots from his feet: 42 frames, the worst picture 31
+CUT   44 dots  unfinished2  list 3, its left, 300 dots from his feet: 24 frames, the worst side 4 frame 77
+CUT   40 dots  colossus  bile, its top, 162 dots from his feet: 2 frames, the worst picture 22
+CUT   38 dots  warchief8  list 1, its bottom, 80 dots from his feet: 4 frames, the worst side 0 frame 5
+CUT   38 dots  unfinished2  list 3, its right, 340 dots from his feet: 28 frames, the worst side 7 frame 75
+CUT   36 dots  warchief8  list 5, its top, 420 dots from his feet: 8 frames, the worst side 3 frame 27
+CUT   28 dots  warchief8  list 3, its bottom, 80 dots from his feet: 6 frames, the worst side 2 frame 21
+CUT   28 dots  unfinished2  list 9, its bottom, 160 dots from his feet: 2 frames, the worst side 0 frame 71
+CUT   25 dots  colossus  a0.slam45, its bottom, 180 dots from his feet: 19 frames, the worst picture 28
+CUT   23 dots  colossus  a4.slam-45, its bottom, 180 dots from his feet: 5 frames, the worst picture 29
+CUT   21 dots  colossus  a2.slam-45, its bottom, 180 dots from his feet: 16 frames, the worst picture 28
+CUT   20 dots  colossus  a2.slam-30, its bottom, 180 dots from his feet: 17 frames, the worst picture 28
+CUT   20 dots  colossus  a0.slam30, its bottom, 180 dots from his feet: 14 frames, the worst picture 28
+CUT   19 dots  colossus  a3.slam30, its bottom, 180 dots from his feet: 19 frames, the worst picture 28
+CUT   18 dots  colossus  a0.slam0, its bottom, 180 dots from his feet: 7 frames, the worst picture 28
+CUT   17 dots  colossus  a4.slam0, its bottom, 180 dots from his feet: 4 frames, the worst picture 31
+CUT   17 dots  colossus  a3.slam15, its bottom, 180 dots from his feet: 7 frames, the worst picture 28
+CUT   17 dots  colossus  a3.slam-15, its bottom, 180 dots from his feet: 10 frames, the worst picture 28
+CUT   17 dots  colossus  a0.slam15, its bottom, 180 dots from his feet: 15 frames, the worst picture 28
+CUT   16 dots  colossus  a4.slam-15, its bottom, 180 dots from his feet: 5 frames, the worst picture 28
+CUT   16 dots  colossus  a3.slam0, its bottom, 180 dots from his feet: 5 frames, the worst picture 28
+CUT   16 dots  colossus  a2.slam0, its bottom, 180 dots from his feet: 4 frames, the worst picture 28
+CUT   16 dots  colossus  a1.slam-30, its bottom, 180 dots from his feet: 17 frames, the worst picture 28
+CUT   15 dots  colossus  a4.slam-30, its bottom, 180 dots from his feet: 5 frames, the worst picture 28
+CUT   15 dots  colossus  a2.slam-15, its bottom, 180 dots from his feet: 5 frames, the worst picture 28
+CUT   14 dots  colossus  a4.slam15, its bottom, 180 dots from his feet: 5 frames, the worst picture 28
+CUT   13 dots  colossus  a3.slam45, its bottom, 180 dots from his feet: 3 frames, the worst picture 32
+CUT   13 dots  colossus  a1.slam30, its bottom, 180 dots from his feet: 4 frames, the worst picture 28
+CUT   13 dots  colossus  a1.slam15, its bottom, 180 dots from his feet: 4 frames, the worst picture 28
+CUT   13 dots  colossus  a1.slam-15, its bottom, 180 dots from his feet: 4 frames, the worst picture 28
+CUT   12 dots  colossus  a1.slam0, its bottom, 180 dots from his feet: 4 frames, the worst picture 28
+CUT PICTURES: 4 files with pictures, 17859 frames; 39 cuts in 4 figures
