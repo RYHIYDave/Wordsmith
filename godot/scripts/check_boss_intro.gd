@@ -1454,7 +1454,7 @@ func _eye_retry() -> void:
 
 ## WHAT IS HEARD (sfx.gd `heard`), from the hero's first step toward him to 4 s into the fight, each sound with its second: by the scene's own clock
 ## while it plays (in brackets from the first step). NO ROAR AT THE DOOR: `boss_roar`, the one roar all of them had, is in no entrance and
-## not where he is fought again: said WRONG if it is heard before the fight has begun. (His line is a voice of its own player: "LINE"; a sound a scene
+## not where he is fought again: said WRONG if it is heard before the fight has begun, or as he wakes into it. (His line is a voice of its own player: "LINE"; a sound a scene
 ## plays by a player it made itself is not in the list.)
 var _ear_on := {}
 
@@ -1466,7 +1466,7 @@ func _ear(tag: String, kind: String) -> void:
 		print("BOSSINTRO HEARD %s: %s" % [_ear_on["tag"], ", ".join(L.map(func(e): return "%s %s%s" % [e[0], e[1], "" if e[2] else " (fight)"]))])
 		var early: Array = L.filter(func(e): return e[2] and e[1] == "boss_roar")
 		if _ear_on["tag"] != "OFF":
-			_line(early.is_empty(), "%s: no `boss_roar` from the first step into his hall till the fight begins (%d)" % [_ear_on["tag"], early.size()])
+			_line(early.is_empty(), "%s: no `boss_roar` from the first step into his hall till he is awake and let go (%d)" % [_ear_on["tag"], early.size()])
 		_ear_on = {}
 	if tag == "":
 		return
@@ -1484,8 +1484,10 @@ func _ear(tag: String, kind: String) -> void:
 		t += dt
 		var b = _boss(kind)
 		var before: bool = b == null or b.waits or b.state == "sleep"
-		if not before and b.state != "sleep":
+		if not before:
 			fought += dt
+			# (and the moment he is let go: he wakes in it, and that was where the roar was)
+			before = fought <= 0.25
 		var c = Cine._on
 		var at := "%.2f" % float(c.t) if c != null and is_instance_valid(c) and not c.waiting and not c._out else "[%.2f]" % t
 		if b != null:
