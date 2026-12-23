@@ -2903,6 +2903,9 @@ func _one_box(n) -> Rect2:
 		if n.texture == null:
 			return Rect2()
 		return n.get_transform() * (n as Sprite2D).get_rect()
+	# (a run of still things, which never moves: measured once)
+	if n.boxed:
+		return n.box
 	var b := Rect2()
 	for p in n.parts:
 		var pic: Dictionary = _pics.get(str(p[0]), {})
@@ -2910,6 +2913,8 @@ func _one_box(n) -> Rect2:
 			continue
 		var r := Rect2(Vector2(float(p[1]), float(p[2])) * 2.0 - pic["anchor"], (pic["rect"] as Rect2).size)
 		b = r if b.size == Vector2.ZERO else b.merge(r)
+	n.box = b
+	n.boxed = true
 	return b
 
 
@@ -3533,6 +3538,9 @@ func _see_alpha(e: Dictionary, a: float) -> void:
 class _Group extends Node2D:
 	var look
 	var parts: Array = []
+	## (what they cover together, once measured: _one_box)
+	var box := Rect2()
+	var boxed := false
 	## (how solid each is drawn: seen through while someone is behind it)
 	var alpha := PackedFloat32Array()
 
