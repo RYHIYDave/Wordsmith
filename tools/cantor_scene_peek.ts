@@ -26,10 +26,10 @@ const pics: Record<string, Pic> = {
   answer: him('answer', 'toward'),
   answerL: paintEcho('answer', 0, 'front'),
   answerR: paintEcho('answer', 0, 'frontL'),
-  outL: paintEcho('stepOutL', 0, 'front', { wall: 1, stone: 50 }, 1),
-  outR: paintEcho('stepOut', 0, 'frontL', { wall: 1, stone: 50 }, 2),
+  outL: paintEcho('stepOutL', 0, 'front', { wall: 9, stone: 46 }, 1),
+  outR: paintEcho('stepOut', 0, 'frontL', { wall: 9, stone: 46 }, 2),
   stand: him('stand', 'toward'),
-  haze: paintHaze(520, 260, 5),
+  haze: paintHaze(760, 230, 5),
 };
 const info: Record<string, unknown> = {};
 for (const [k, p] of Object.entries(pics)) {
@@ -40,7 +40,7 @@ writeFileSync(`${dir}/stills.json`, JSON.stringify(info));
 const names = Object.keys(pics);
 const CW = 240;
 const CH = 250;
-const out = new Px(CW * 4, CH * 2);
+const out = new Px(CW * 4, CH * 3);
 for (let i = 0; i < out.d.length; i += 4) out.d.set([164, 108, 84, 255], i);
 names.forEach((k, n) => {
   const p = pics[k];
@@ -51,7 +51,9 @@ names.forEach((k, n) => {
     const X = x + ox;
     const Y = y + oy;
     if (p.px.d[i + 3] === 0 || X < 0 || Y < 0 || X >= out.w || Y >= out.h || ((X / CW) | 0) !== n % 4 || ((Y / CH) | 0) !== ((n / 4) | 0)) continue;
-    out.d.set(p.px.d.subarray(i, i + 4), (Y * out.w + X) * 4);
+    const o = (Y * out.w + X) * 4;
+    const a = p.px.d[i + 3] / 255;
+    for (let c = 0; c < 3; c++) out.d[o + c] = p.px.d[i + c] * a + out.d[o + c] * (1 - a);
   }
 });
 writeFileSync(`${dir}/peek.png`, Buffer.from(encodePng(out.w, out.h, out.d)));
