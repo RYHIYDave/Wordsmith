@@ -112,8 +112,8 @@ func _kept(m) -> void:
 
 
 ## The glide for the way it goes round as its picture is turned (turned over, the same pictures go the mirror way), and its pace.
-static func glide_for(side: int, f: Vector2, r: float) -> String:
-	var left := (-side if f.x - f.y < 0.0 else side) > 0
+static func glide_for(side: int, f: Vector2, r: float, art = null) -> String:
+	var left := side * Facings.hand(art, f) > 0
 	return "hshape:glide%s%s" % ["L" if left else "R", "F" if r < float(CIRCLE["switchAt"]) else ""]
 
 
@@ -145,7 +145,7 @@ func forced(m) -> int:
 	if r > float(CIRCLE["from"]) or r < float(CIRCLE["least"]) or not m.sees_hero(hero):
 		return -1
 	m.face = -to / r
-	return IDS.find(glide_for(int(a1["side"]), m.face, r))
+	return IDS.find(glide_for(int(a1["side"]), m.face, r, m.art))
 
 
 func start(m, a: Dictionary, hero) -> void:
@@ -199,7 +199,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 		var nr := maxf(now.length(), 1e-6)
 		m.face = -now / nr
 		# (its pictures: the glide for the way it goes round as its picture is turned, and its pace; another, the act ends)
-		var done: bool = glide_for(int(a1["side"]), m.face, nr) != id or nr > float(CIRCLE["from"]) + 0.5 or not m.sees_hero(m.mgr.hero)
+		var done: bool = glide_for(int(a1["side"]), m.face, nr, m.art) != id or nr > float(CIRCLE["from"]) + 0.5 or not m.sees_hero(m.mgr.hero)
 		# (on the near ring, after a while, and none of the swarm swooping just now: its swoop, begun where its last turn will end
 		# square before him)
 		if not done and int(a1["out"]) == 0 and nr <= float(CIRCLE["fast_ring"]) + 0.2:

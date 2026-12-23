@@ -164,7 +164,7 @@ func start(m, a: Dictionary, _hero) -> void:
 	if a["id"] == "crawler:climb":
 		# (it springs up the way in from the drop, not at the hero)
 		m.face = Vector2(a1["ix"], a1["iy"])
-		act["hand"] = hand_of(true, m.face)
+		act["hand"] = hand_of(true, m.face, m.art)
 		a1["hid"] = 2
 	elif a["id"] == "crawler:leap":
 		# (its ring where it will come down, and the scrape of what it drags: marks.gd)
