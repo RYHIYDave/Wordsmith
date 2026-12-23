@@ -165,7 +165,7 @@ static func spots(P, p: Dictionary) -> void:
 					"moth:beat":
 						var hit: float = _D()["moves"]["beat"]["hit"]
 						var B := MO.book_of(P.map)
-						if at_t < hit and not B.is_empty():
+						if at_t < hit and not B.is_empty() and (_flame(src) == null or MothAnew.MOTH_ANEW):
 							# (the chapter's pages tearing loose as she rears)
 							var k := clampf((at_t - 0.3) / (hit - 0.3), 0.0, 1.0)
 							glow_pen = MP.Pen.new()
@@ -251,10 +251,32 @@ static func _eclipse(P, g: MP.Pen, top: MP.Pen, at: Callable, x: float, y: float
 	_p().draw_eclipse(g, at, x, y, ax, ay, t, h[0], float(h[1]) - 14.0, clock, spot, "rising", k, wmark, whole)
 
 
+## (THE MOTH PAINTED ANEW: her warnings laid in her own scales, where and when marks16.gd draw lays today's)
+static func _laid(P, shape: Array, k: float) -> void:
+	var g := MP.Pen.new()
+	var T: Dictionary = P.map.land["tower"]["top"] if P.map != null and P.map.land != null and P.map.land.get("tower") != null else {}
+	Fx.warned(g, func(x: float, y: float) -> Array: return _at(x, y), shape[0], shape[1], k, P._clock, [] if T.is_empty() else [float(T["cx"]), float(T["cy"]), float(T["r"])])
+	g.draw(P)
+
+
+static func _scales(P, p: Dictionary) -> void:
+	var src = p.get("src")
+	if not M16._acting(src, str(p["act_id"]), p):
+		return
+	var k := GW.warn_k(src.h2.act["t"], float(p["w0"]), float(p["hit"]))
+	if k < 0.0:
+		return
+	for fa in p["fans"]:
+		_laid(P, Fx.fan_of(src.world + src.face * (float(fa[3]) if fa.size() >= 4 else 0.0), src.face, fa[0], fa[1], fa[2]), k)
+
+
 ## On the floor, under the figures.
 static func draw(P, p: Dictionary) -> void:
 	var name := str(p["a1"])
 	if name.ends_with(":warn"):
+		if MothAnew.MOTH_ANEW:
+			_scales(P, p)
+			return
 		M16.draw(P, p)
 		return
 	var t: float = p["t"]
@@ -273,6 +295,9 @@ static func draw(P, p: Dictionary) -> void:
 		"moth:shed":
 			# (the Hush she sheds over him: where it will fall)
 			if t < 0.0:
+				if MothAnew.MOTH_ANEW:
+					_laid(P, Fx.fan_of(Vector2(p["x"], p["y"]), Vector2(1, 0), -PI, PI, float(_D()["cloud"]["tiles"]) / 2.0), clampf(1.0 + t / float(MO.T("shed")["warn"]), 0.0, 1.0))
+					return
 				GW.fan(P, Vector2(p["x"], p["y"]), Vector2(1, 0), 1, -PI, PI, float(_D()["cloud"]["tiles"]) / 2.0, minf(1.0, 1.0 + t / float(MO.T("shed")["warn"])), P._clock)
 
 
@@ -289,6 +314,9 @@ static func _lanes(P, x: float, y: float, ax: float, ay: float, t: float, half :
 			continue
 		var w := MP.phantom_way(ax, ay, i)
 		var f := Vector2(w[0], w[1])
+		if MothAnew.MOTH_ANEW:
+			_laid(P, Fx.strip_of(Vector2(x, y), f, PH["start"], _on_top(P, x, y, w[0], w[1], PH["long"]), -hw, hw), k)
+			continue
 		GW.strip(P, Vector2(x, y), f, 1, PH["start"], _on_top(P, x, y, w[0], w[1], PH["long"]), -hw, hw, k, P._clock)
 
 
@@ -305,9 +333,19 @@ static func _on_top(P, x: float, y: float, wx: float, wy: float, most: float) ->
 	return most if disc < 0.0 else maxf(float(_D()["phantoms"]["start"]), minf(most, -b + sqrt(disc)))
 
 
+## The place that keeps the last word as a flame (floor 20 anew), or null: today's, a book.
+static func _flame(m):
+	var main = m.mgr.main if m.mgr != null else null
+	var q = main.prison_anew if main != null else null
+	return q if q != null and is_instance_valid(q) and q.has_method("last_word") else null
+
+
 ## Among the figures: the last chapter on the stones.
 static func stands(P, p: Dictionary) -> void:
 	if str(p["a1"]) != "moth:book" or not P.has_film("mo_book_0") or MothAnew.MOTH_ANEW:
+		return
+	# (floor 20 anew: what fell is a small flame under a bell of glass, and the place draws it: quiet_anew.gd)
+	if p.get("src") != null and is_instance_valid(p["src"]) and _flame(p["src"]) != null:
 		return
 	var B := MO.book_of(P.map)
 	if B.is_empty():

@@ -387,7 +387,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 
 func died(m) -> void:
 	# (her scream: the first sound she ever makes; every word she swallowed flying home, far off over the top)
-	sound(m, "boss_roar", 1.0)
+	sound(m, "moth_death" if preload("res://scripts/anew.gd").on("moth") else "boss_roar", 1.0)
 	m.mgr.hero.kick(8.0)
 	# (THE STORY'S LINES: its fall; once)
 	preload("res://scripts/story_lines.gd").say_once(m.mgr.loot, "mothFall", Color("#7af8f0"))

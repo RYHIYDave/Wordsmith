@@ -421,7 +421,20 @@ func _cost() -> void:
 	var work := 0.0
 	var n := 0
 	var t := 0.0
+	var rig0 = Anew.rig_of(boss)
+	var eyes_ms := 0.0
+	var sun_ms := 0.0
+	var drawn := 0
+	if rig0 != null:
+		for v in [rig0.view, rig0._sun]:
+			RenderingServer.viewport_set_measure_render_time(v.get_viewport_rid(), true)
+	var was_t := -1.0
 	while t < 20.0:
+		if rig0 != null and rig0.clock != was_t:
+			was_t = rig0.clock
+			drawn += 1
+			eyes_ms += RenderingServer.viewport_get_measured_render_time_cpu(rig0.view.get_viewport_rid()) + RenderingServer.viewport_get_measured_render_time_gpu(rig0.view.get_viewport_rid())
+			sun_ms += RenderingServer.viewport_get_measured_render_time_cpu(rig0._sun.get_viewport_rid()) + RenderingServer.viewport_get_measured_render_time_gpu(rig0._sun.get_viewport_rid())
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
 		n += 1
@@ -433,7 +446,7 @@ func _cost() -> void:
 		for i in 200:
 			rig.pose(func(u: float) -> Dictionary: return Mv.at("attack", u), 1.0, 0.3)
 		work = (Time.get_ticks_usec() - t0) / 200000.0
-		print("MOTHANEW COST her solid %d corners" % (Rig.mesh().surface_get_array_len(0)))
+		print("MOTHANEW COST her solid %d triangles; her picture %d x %d, her light's %d x %d; drawn %.1f times a second; a drawing %.2f ms and %.2f ms for her light's (both processors, this machine without a card)" % [Rig.mesh().surface_get_array_len(0) / 3, Rig.W, Rig.H, rig._sun.size.x, rig._sun.size.y, drawn / t, eyes_ms / maxi(1, drawn), sun_ms / maxi(1, drawn)])
 	var held := 0.0
 	for k in M._monsters._figures:
 		if str(k).begins_with("moth"):

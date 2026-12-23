@@ -161,6 +161,99 @@ static func ghost_on(c: CanvasItem, x: float, y: float, fx: float, fy: float, t:
 			RenderingServer.canvas_item_add_triangle_array(c.get_canvas_item(), idx, pts, cols, uvs, PackedInt32Array(), PackedFloat32Array(), _plates[hind].get_rid())
 
 
+## HER WARNINGS ARE HER SCALES: they come down on the stones in the shape of what she will strike: thick along its edge, and there the enemy's pink
+## is on them; thin inside it. Where today's marks are and when (act3/marks16.gd, garden_warn.gd: `pts` a closed run of floor points, `k` how far
+## through the warning), kept to the top (`top`: its middle's x, y and its breadth, tiles).
+static func warned(g: Pen, at: Callable, pts: Array, inner: Array, k: float, clock: float, top: Array) -> void:
+	if k < 0.0 or k > 1.0:
+		return
+	var mid := Vector2.ZERO
+	for q in pts:
+		mid += q / pts.size()
+	var was := g.alpha
+	var held := func(q: Vector2) -> Vector2:
+		if top.is_empty():
+			return q
+		var c := Vector2(top[0], top[1])
+		return c + (q - c).limit_length(float(top[2]) - 0.25)
+	var n := 0
+	for i in pts.size():
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[(i + 1) % pts.size()]
+		var steps := maxi(1, roundi(a.distance_to(b) / 0.085))
+		for s in steps:
+			n += 1
+			var e := a.lerp(b, float(s) / steps)
+			var into := (mid - e).normalized()
+			for row in 5:
+				var h := GP.hash(n, row, 8201)
+				# (each comes down in its own time, the edge whole by a third of the warning)
+				var due := 0.30 * GP.hash(n, row, 8202) * (0.6 + 0.25 * row)
+				if k < due or (row >= 2 and h < 0.14 * row + 0.12):
+					continue
+				var q: Vector2 = held.call(e + into * (0.03 + 0.135 * row + 0.13 * h))
+				var p: Array = at.call(q.x, q.y)
+				var fall := 1.0 - _c01((k - due) / 0.10)
+				var pink := (row == 0 and h < 0.45 + 0.35 * k) or (row == 1 and h < 0.12 + 0.30 * k)
+				g.set_alpha(was * (1.0 - 0.7 * fall) * (0.72 + 0.28 * k if pink else 0.85))
+				if pink:
+					var glint := sin(clock * 9.0 - n * 0.22) > 0.55
+					g.style = _c("flame", 3) if k > 0.75 and glint or glint and k > 0.4 else _c("flame", 2) if h > 0.2 else _c("flame", 1)
+					g.rect(roundf(float(p[0])), roundf(float(p[1]) - 26.0 * fall), 3, 1)
+					g.rect(roundf(float(p[0]) + 1.0), roundf(float(p[1]) - 26.0 * fall) + 1.0, 2, 1)
+				else:
+					scale(g, float(p[0]) + 4.0 * fall * sin(k * 40.0 + n), float(p[1]) - 26.0 * fall, 1.0, 0.5 if h > 0.5 else -0.5, 3 + int(3.0 * h), 3 + int(3.9 * GP.hash(n, row, 8207)), 3)
+	for i in inner.size():
+		var due := 0.55 * GP.hash(i, 1, 8203)
+		if k < due:
+			continue
+		var q: Vector2 = inner[i]
+		if not top.is_empty() and q.distance_to(Vector2(top[0], top[1])) > float(top[2]) - 0.3:
+			continue
+		var p: Array = at.call(q.x, q.y)
+		var fall := 1.0 - _c01((k - due) / 0.12)
+		g.set_alpha(was * 0.75 * (1.0 - 0.7 * fall))
+		scale(g, p[0], float(p[1]) - 22.0 * fall, 1.0, 0.5 if i % 2 else -0.5, 3 + i % 3, 2 + i % 4, 3)
+	g.set_alpha(was)
+
+
+## [its edge, what lies inside it] of a fan (bearings `b0` to `b1` of the way `f`, `r` tiles out) and of a strip.
+static func fan_of(at: Vector2, f: Vector2, b0: float, b1: float, r: float) -> Array:
+	var pts := []
+	var whole := b1 - b0 > 6.2
+	if not whole:
+		pts.append(at)
+	var arc := maxi(12, int((b1 - b0) * r / 0.4))
+	for i in arc + (0 if whole else 1):
+		pts.append(at + f.rotated(b0 + (b1 - b0) * i / arc) * r)
+	var inner := []
+	for i in mini(420, int(0.5 * (b1 - b0) * r * r * 2.6)):
+		inner.append(at + f.rotated(b0 + (b1 - b0) * GP.hash(i, 4, 8204)) * r * sqrt(GP.hash(i, 5, 8204)))
+	return [pts, inner]
+
+
+static func strip_of(at: Vector2, f: Vector2, from: float, to: float, left0: float, left1: float) -> Array:
+	var l := Vector2(f.y, -f.x)
+	var inner := []
+	for i in int((to - from) * (left1 - left0) * 2.6):
+		inner.append(at + f * lerpf(from, to, GP.hash(i, 2, 8205)) + l * lerpf(left0, left1, GP.hash(i, 3, 8205)))
+	return [[at + f * from + l * left0, at + f * to + l * left0, at + f * to + l * left1, at + f * from + l * left1], inner]
+
+
+## (the edge of her shadow: the same scales, set along dots of the screen already spaced)
+static func warn_dots(g: Pen, pts: Array, k: float, t: float) -> void:
+	var was := g.alpha
+	for j in pts.size():
+		var h := GP.hash(j, 1, 8206)
+		if j % 3 == 2 or k < 0.3 * h:
+			continue
+		g.set_alpha(was * (0.7 + 0.3 * k))
+		var glint := sin(t * 9.0 - j * 0.12) > 0.55
+		g.style = _c("flame", 3) if glint else _c("flame", 2) if h > 0.25 else ASH[5]
+		g.rect(roundf(float(pts[j][0]) - 1.0), roundf(float(pts[j][1])), 3, 1 + int(h * 2.0))
+	g.set_alpha(was)
+
+
 ## An eye in her shadow: a hole the moonlight comes through, opening scale by scale; the dark in its middle follows him.
 static func flat_eye_drawn(g: Pen, lay: Callable, u: float, v: float, r: float, open: float, lx: float, ly: float, alpha: float, spot = null) -> void:
 	if alpha <= 0.01 or open <= 0.02:

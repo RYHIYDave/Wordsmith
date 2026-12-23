@@ -17,7 +17,11 @@ static var _lists = null
 const RIBS := [1.9, 3.0]
 const FUR := [2.7, 3.7]
 const BODY := [3.4, 4.1]
-const EYES := [4.35, 4.7]
+## (the flame in the one eye goes out, and it with it; then the other's)
+const EYES := [[4.15, 4.55], [4.6, 5.0]]
+const GONE := 5.05
+## How often she is drawn, seconds; for a phone that cannot, half as often (moth_anew_rig.gd LIGHT).
+const EVERY := [0.031, 0.064]
 
 
 static func figure_of(figure: String) -> String:
@@ -90,8 +94,8 @@ static func shows(m, list: String, _i: int) -> void:
 	var dt: float = m.get_process_delta_time()
 	var due: float = float(rig.get_meta("due", 0.0)) + dt
 	var now := _now(m, list)
-	# (hovering, she is drawn thirty times a second; in a move, every frame)
-	if (now[0] == "idle" or now[0] == "perch") and due < 0.030 and rig.has_meta("was"):
+	# (drawn thirty times a second and no more; and not at all while nothing of her is on the screen)
+	if rig.has_meta("was") and (due < float(EVERY[int(Rig.LIGHT)]) - 0.002 or not _in_sight(m)):
 		rig.set_meta("due", due)
 		return
 	rig.set_meta("due", 0.0)
@@ -99,7 +103,12 @@ static func shows(m, list: String, _i: int) -> void:
 		return
 	step(rig, m, str(now[0]), float(now[1]), due)
 	s.set_meta("top", rig.get_meta("top"))
-	s.visible = s.visible and not (m.dead and float(now[1]) > float(EYES[1]))
+	s.visible = s.visible and not (m.dead and float(now[1]) > GONE)
+
+
+static func _in_sight(m) -> bool:
+	var at: Vector2 = m._sprite.get_global_transform_with_canvas().origin
+	return Rect2(at - Vector2(Rig.AX, Rig.AY), Vector2(Rig.W, Rig.H)).intersects(m.get_viewport_rect())
 
 
 ## THE PICTURE GOES UP TOWARD HER while she is fought, so that her face is in it when she strikes; he stays well over the buttons.
@@ -191,8 +200,11 @@ static func step(rig, m, move: String, t: float, dt: float) -> void:
 		rig.skin_gone = _span(t, RIBS) + _span(t, BODY)
 		rig.fur_gone = _span(t, FUR)
 		rig.body_gone = _span(t, BODY)
+		# (what stands in her last two eyes is the flame before them, wherever it lies)
+		rig.warm = maxf(rig.warm, rig.body_gone)
+		rig.flame = rig.flame.lerp(rig.bone(Rig.B_HEAD).origin + Vector3(95, -20, 95), rig.body_gone)
 		m._sprite.material.set_shader_parameter("edge", Color(0.74, 0.22, 0.42, 1.0 - _span(t, [0.6, 1.8])))
-		m._sprite.modulate.a = 1.0 - _span(t, EYES)
+		rig.out_eye = Vector2(2.0 * _span(t, EYES[0]), 2.0 * _span(t, EYES[1]))
 	_press(rig, m, (float(P["wing"]) - float(rig.get_meta("wing", P["wing"]))) / maxf(dt, 0.001), move, dt)
 	rig.set_meta("wing", P["wing"])
 	rig.lead = move_toward(rig.lead, float(Mv.LEADS.get(move, Rig.LEAD)), dt * 0.5)

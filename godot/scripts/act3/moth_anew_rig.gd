@@ -55,6 +55,9 @@ const RAMPS := [
 ## (the flame's light on them, near and further off: her tones drawn toward these)
 const FIRE := ["#2a0d18", "#5a1c1c", "#93391f", "#c9662a", "#ef9a3e", "#ffca6c", "#fff0b8"]
 
+## FOR A PHONE THAT CANNOT: half her tufts, each half as broad again, and drawn 15 times a second in place of 30 (`--mothlight=1`; moth_anew.gd `EVERY`).
+static var LIGHT := false
+
 static var _mesh: ArrayMesh = null
 static var _inks: Texture2D = null
 
@@ -66,6 +69,7 @@ var eyes := 0.0
 var fur_gone := 0.0
 var skin_gone := 0.0
 var body_gone := 0.0
+var out_eye := Vector2.ZERO
 var flat := false
 ## (her body alone: her entrance has her wings by themselves)
 var wings := true
@@ -163,6 +167,7 @@ uniform vec3 to_right;
 uniform vec3 flame;
 uniform float warm;
 uniform float eyes;
+uniform vec2 out_eye;     // (dying, each of her two eyes: to 1 the flame in it goes out, to 2 it goes with it)
 uniform float flat_one;
 void fragment() {
 	vec4 g = own.w > 0.5 ? wing_at() : vec4(0.0);
@@ -211,6 +216,8 @@ void fragment() {
 		tone = min(6.0, tone + heat);
 	}
 	if (m == 4.0) {
+		float go = own.y < 0.5 ? out_eye.x : out_eye.y;
+		if (go > 1.0 && h21(floor(at.xy * 0.45) + floor(at.z * 0.45)) < (go - 1.0) * 1.05) discard;
 		// (black glass, many-sided: the sky in the one face, the flame in another)
 		vec3 r = reflect(-to_eye, n);
 		float sky = dot(r, to_sun);
@@ -219,7 +226,9 @@ void fragment() {
 		float fire = dot(r, normalize(flame - at));
 		if (warm > 0.0 && fire > 0.945) { tone = 6.0; heat = 2.0; }
 		// (the last of her: two eyes, and the whole small flame standing in each of them)
-		if (body_gone > 0.0 && fire > 0.45) { tone = fire > 0.88 ? 6.0 : fire > 0.68 ? 4.0 : 2.0; heat = 2.0; }
+		// (it burns down in it: smaller, redder, out)
+		float low = min(go, 1.0) * 0.56;
+		if (body_gone > 0.0 && fire > 0.45 + low) { tone = max(1.0, (fire > 0.88 + low * 0.2 ? 6.0 : fire > 0.68 + low * 0.5 ? 4.0 : 2.0) - floor(low * 4.0)); heat = 2.0; }
 	}
 	float place = 1.0 + m * 21.0 + heat * 7.0 + tone;
 	if (flat_one > 0.5) { place = 1.0 + 2.0 * 21.0 + 1.0; clear = 0.0; }
@@ -308,12 +317,15 @@ class Build:
 		st.add_vertex(p)
 		n += 1
 
+	var side := 0.5
+	var light := false
+
 	func tri(a: Vector3, b: Vector3, c: Vector3, k: int, m: float, dt := 0.0, out := Vector3.ZERO) -> void:
 		var nn := (b - a).cross(c - a).normalized()
 		if out != Vector3.ZERO and nn.dot(out) < 0.0:
 			nn = -nn
 		for p in [a, b, c]:
-			v(p, nn, k, m, dt)
+			v(p, nn, k, m, dt, 0.0, side)
 
 	## A ball of flat pieces.
 	func ball(c: Vector3, r: Vector3, k: int, m: float, nu := 7, nv := 10, dt := 0.0) -> void:
@@ -345,6 +357,10 @@ class Build:
 
 	## A TUFT: a leaf of fur, its root at `p`, its tip `d` further, `wide` across, standing on a skin that faces `up`: two planes along a ridge.
 	func tuft(k: int, p: Vector3, d: Vector3, wide: float, up: Vector3, m: float, dt := 0.0, sway := 1.0, wt := 0.0, seg := 0.0) -> void:
+		if light and rng.randf() < 0.5:
+			return
+		if light:
+			wide *= 1.45
 		var s := d.cross(up).normalized() * wide * 0.5
 		var u := s.cross(d).normalized()
 		if u.dot(up) < 0.0:
@@ -373,6 +389,7 @@ static func mesh() -> ArrayMesh:
 	if _mesh != null:
 		return _mesh
 	var B := Build.new()
+	B.light = LIGHT
 	var R := B.rng
 	# ---- HER TRUNK: heavy as an owl's; under the fur a dark barrel; fur in rows laid back over each other like slates ----
 	B.ball(Vector3.ZERO, TRUNK * 0.93, B_TRUNK, 0.0, 8, 12, -0.8)
@@ -417,7 +434,9 @@ static func mesh() -> ArrayMesh:
 		B.tuft(B_HEAD, Vector3(24, 10 + 4 * R.randf(), (j - 3) * 4.6), Vector3(5, -20 - 5 * R.randf(), (j - 3) * 0.6), 7.5, Vector3(1, 0.2, 0), 0.0, (R.randf() - 0.5) * 0.8 - 0.2, 0.4)
 	for sd in [-1.0, 1.0]:
 		# (HER EYES: two domes of black glass, many-sided, half her face)
+		B.side = 0.25 if sd < 0.0 else 0.75
 		B.ball(Vector3(15, 3, sd * 20.5), Vector3(20, 22.5, 17), B_HEAD, 4.0, 7, 10)
+		B.side = 0.5
 		# (the fur under them, white: they stand in it like coals in ash)
 		for j in 9:
 			var th := lerpf(-2.7, -0.2, j / 8.0)
@@ -625,6 +644,7 @@ func draw() -> void:
 		M.set_shader_parameter("no_wings", 0.0 if wings else 1.0)
 	_mat.set_shader_parameter("flame", flame)
 	_mat.set_shader_parameter("warm", warm)
+	_mat.set_shader_parameter("out_eye", out_eye)
 	_mat.set_shader_parameter("eyes", eyes)
 	_mat.set_shader_parameter("flat_one", 1.0 if flat else 0.0)
 	_sun.render_target_update_mode = SubViewport.UPDATE_ONCE
