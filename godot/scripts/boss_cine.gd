@@ -18,9 +18,9 @@ static var BOSS_INTROS := true
 static var HERO_BAR_OFF := true
 
 ## ONE SIZE FOR THE SPOKEN LINE on the glass, in every entrance, whatever its camera does (monster.gd say_big): as big as the game's own
-## lines would be with the camera LINE_BIG times as close as in the fight (whole dots: 4 to one of the letters' own). `--lineonesize=0` for
-## a run without (main.gd): each as big as its camera makes it.
-static var LINE_ONE_SIZE := true
+## lines would be with the camera LINE_BIG times as close as in the fight (whole dots: 4 to one of the letters' own). OFF, each as
+## big as its camera makes it, till it has been seen: it changes scenes that are live. `--lineonesize=1` for a run with it (main.gd).
+static var LINE_ONE_SIZE := false
 const LINE_BIG := 2.0
 
 const Glow := preload("res://scripts/figure_glow.gd")

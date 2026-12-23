@@ -1539,7 +1539,7 @@ func _ready() -> void:
 	# (THE CRIER'S ENTRANCE, off till his yes: `--crierintro=1`: boss_cines/crier.gd)
 	if _arg("crierintro") != "":
 		load("res://scripts/boss_cines/crier.gd").CRIER_INTRO = _arg("crierintro") == "1"
-	# (THE CARRION QUEEN'S ENTRANCE, ON since 24 Dec 2026: `--queenintro=0` sets it off for a run: boss_cines/queen.gd)
+	# (THE CARRION QUEEN'S ENTRANCE, off: `--queenintro=1`: boss_cines/queen.gd)
 	if _arg("queenintro") != "":
 		load("res://scripts/boss_cines/queen.gd").QUEEN_INTRO = _arg("queenintro") == "1"
 	# (THE RAT KING'S ENTRANCE, off till his yes: `--ratkingintro=1`: boss_cines/ratking.gd)
@@ -1584,7 +1584,7 @@ func _ready() -> void:
 	# (BOSS INTROS, on since 22 Dec 2026, his yes to the Headsman's film: `--bossintros=0` sets it off for a run: boss_cine.gd BOSS_INTROS)
 	if _arg("bossintros") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS = _arg("bossintros") == "1"
-	# (one size on the glass for every line said in an entrance: `--lineonesize=0` for a run without: boss_cine.gd LINE_ONE_SIZE)
+	# (one size on the glass for every line said in an entrance, off: `--lineonesize=1` for a run with it: boss_cine.gd LINE_ONE_SIZE)
 	if _arg("lineonesize") != "":
 		preload("res://scripts/boss_cine.gd").LINE_ONE_SIZE = _arg("lineonesize") == "1"
 	# (his life bar and his thumb's mark put away in every entrance, ON: `--herobaroff=0` for a run with them: boss_cine.gd HERO_BAR_OFF)
