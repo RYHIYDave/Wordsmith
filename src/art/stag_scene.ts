@@ -240,7 +240,7 @@ export function scenePainted(which: Shown, view: PaintView, eyes = 1): { him: Pa
   if (which === 'rear') {
     // (his eye in his ribs burns on: the light's own colours are not darkened)
     const d = im.px.d.slice();
-    toward(im.px, '#12101a', (x, y) => { const i = (y * im.px.w + x) * 4; return d[i] > 190 && d[i] > d[i + 2] + 40 ? 0 : 0.42; });
+    toward(im.px, '#12101a', (x, y) => { const i = (y * im.px.w + x) * 4; return d[i] > 190 && d[i] > d[i + 2] + 40 ? 0 : 0.52; });
     const right = view !== 'sideL' && view !== 'frontL';
     edgeLit(im.px, right ? -1 : 1, -1, ['#f2f0e4', '#b9bdc0']);
   }
@@ -255,20 +255,60 @@ export function rimmed(p: Px): Px {
   return p;
 }
 
-/** THE MIST between the trees, a bank of it lying low (dithered at its edges, crisp dots, never a smear): `w` by `h` dots, `k` how thick. */
-export function mistPainted(w: number, h: number, seed: number, k: number, cols: readonly string[] = ['#7f8f92', '#a3b0b0', '#c6cecb', '#e2e6e0']): Px {
-  const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+/** A smooth noise, one hump to a unit. */
+function soft(x: number, y: number, seed: number): number {
+  const xi = Math.floor(x), yi = Math.floor(y);
+  const e = (v: number): number => v * v * (3 - 2 * v);
+  const g = (i: number, j: number): number => h1(xi + i + 57 * (yi + j), seed);
+  const fx = e(x - xi), fy = e(y - yi);
+  return (g(0, 0) * (1 - fx) + g(1, 0) * fx) * (1 - fy) + (g(0, 1) * (1 - fx) + g(1, 1) * fx) * fy;
+}
+const step01 = (a: number, b: number, v: number): number => { const k = Math.max(0, Math.min(1, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
+/** The mist's greys, from the wood's own shade to where it is palest, behind him. */
+export const PALE = ['#4c5f5e', '#6b7d7b', '#8c9c99', '#adb9b5', '#c9d1cb', '#dde2da'] as const;
+/**
+ * THE MIST BEHIND HIM: a bank standing in the edge of the wood from side to side of the picture, palest behind him, the pines in it grey shapes, one
+ * behind another; its top going off among the boughs, its foot trailing out flat over the grass. Crisp dots, two to a game pixel.
+ */
+export function bankPainted(w: number, h: number, seed: number): Px {
+  const p = new Px(w, h);
+  const trees = Array.from({ length: 26 }, (_, i) => ({ x: ((i + 0.5 * h1(i, seed)) / 26) * w, top: h * (0.02 + 0.3 * h1(i, seed + 1)), wide: 17 + 15 * h1(i, seed + 2), near: h1(i, seed + 3) > 0.55 }));
+  for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) {
+    const v = y / h;
+    const roll = soft(x / 74, y / 15, seed) - 0.5;
+    const fine = soft(x / 27, y / 6, seed + 9) - 0.5;
+    const thick = step01(-0.02, 0.34, v + 0.22 * roll) * (1 - step01(0.8, 1.0, v + 0.3 * roll + 0.12 * fine));
+    const th = (BAYER[((y >> 1) & 3) * 4 + ((x >> 1) & 3)] + 0.5) / 16;
+    if (thick <= th * 0.96) continue;
+    const off = Math.hypot((x - w / 2) / (w * 0.4), (v - 0.5) * 1.25);
+    let tone = 4.9 - 2.9 * step01(0.12, 1, off) + 0.9 * roll + 0.4 * fine;
+    // (the pines standing in it: drooping tiers, narrowing to a spire; a bare trunk under them)
+    let dark = 0;
+    for (const T of trees) {
+      const down = y - T.top;
+      if (down < 0 || v > 0.8) continue;
+      const long = h * 0.6;
+      const tier = (down % 22) / 22;
+      const half = down < long ? 1 + T.wide * (down / long) * (0.62 + 0.5 * tier) : 2.4;
+      if (Math.abs(x - T.x) < half) dark = Math.max(dark, T.near ? 1.15 : 0.6);
+    }
+    tone -= dark * (1 - 0.75 * step01(0.42, 0.8, v));
+    const c = rgb(PALE[Math.max(0, Math.min(5, Math.floor(tone + (th - 0.5) * 0.8)))]);
+    for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) if (x + dx < w && y + dy < h) p.d.set([c[0], c[1], c[2], 255], ((y + dy) * w + x + dx) * 4);
+  }
+  return p;
+}
+/** A wisp of it lying on the grass. */
+export function wispPainted(w: number, h: number, seed: number): Px {
   const p = new Px(w, h);
   for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) {
-    const u = (x / w) * 2 - 1;
-    const v = (y / h) * 2 - 1;
-    const roll = 0.16 * Math.sin(x / 31 + seed) + 0.1 * Math.sin(x / 13 + y / 17 + seed * 2) + 0.08 * Math.sin(y / 9 + x / 47 + seed * 3);
-    const d = (1 - Math.pow(Math.abs(u), 2.6) - Math.pow(Math.abs(v), 2.2) + roll) * k;
-    const th = (B[((y >> 1) & 3) * 4 + ((x >> 1) & 3)] + 0.5) / 16;
-    if (d * 2.2 < th) continue;
-    const tone = Math.max(0, Math.min(3, Math.floor(d * 3.1 - 0.15 + (th - 0.5) * 0.7)));
-    const c = rgb(cols[tone]);
-    for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if (x + dx < w && y + dy < h) p.d.set([c[0], c[1], c[2], 255], ((y + dy) * w + x + dx) * 4);
+    const u = (x / w) * 2 - 1, v = (y / h) * 2 - 1;
+    const d = (1 - Math.abs(u) ** 2.2 - v * v) * 0.62 + (soft(x / 40, y / 5, seed) - 0.6) * 0.9;
+    const th = (BAYER[((y >> 1) & 3) * 4 + ((x >> 1) & 3)] + 0.5) / 16;
+    if (d < th) continue;
+    const c = rgb(PALE[d > 0.6 ? 3 : 2]);
+    for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) if (x + dx < w && y + dy < h) p.d.set([c[0], c[1], c[2], 255], ((y + dy) * w + x + dx) * 4);
   }
   return p;
 }
