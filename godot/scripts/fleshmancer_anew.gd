@@ -1,0 +1,104 @@
+## THE FLESHMANCER PAINTED ANEW (floor 5's boss): the switch, his pictures, his list of colours. OFF till the owner's yes; `--fleshanew=1` turns it on
+## for a run (main.gd). His painter and his moves: src/art/fleshmancer_anew.ts, _moves.ts (baked by tools/fleshmancer_anew_bake.ts); what he sends
+## out: fleshmancer_anew_fx.gd. His rules, their times, reaches and numbers are fleshmancer.gd's, switch on or off; one thing differs with it on: his
+## fire is thrown round to HIS left whichever way he faces (he is truly turned, never a mirror), where it went the other way when he faced screen-left.
+extends RefCounted
+
+const DRAWN := "fleshmancer_anew"
+const LISTS := "res://assets/monsters/fleshmancer_anew_lists.json"
+
+static var FLESH_ANEW := false
+
+## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
+const KEEP_MS := 2500
+static var _lists = null
+static var _shader: Shader = null
+static var _inks := {}
+
+
+## The figure he is drawn from (monsters.gd redrawn).
+static func figure_of(figure: String) -> String:
+	return DRAWN if FLESH_ANEW and figure == "fleshmancer" else figure
+
+
+static func lists_of() -> Variant:
+	if _lists == null:
+		_lists = JSON.parse_string(FileAccess.get_file_as_string(LISTS))[DRAWN]
+	return _lists
+
+
+## HIS PICTURES ARE ONE BYTE A DOT, each a place in a list of 256 colours: a quarter of the memory. This looks the colour up; and leaves out what
+## raised ground stands before, as hide_clip.gd's own does (`pts`, `n`: HideClip.apply sets them on it).
+static func ink(list: String) -> ShaderMaterial:
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = """
+shader_type canvas_item;
+uniform sampler2D ink : filter_nearest, repeat_disable;
+uniform int n = 0;
+uniform vec2 pts[48];
+varying vec2 world;
+varying vec4 tint;
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+	tint = COLOR;
+}
+bool inside(vec2 p, int b) {
+	for (int k = 0; k < 6; k++) {
+		vec2 a = pts[b * 6 + k];
+		vec2 e = pts[b * 6 + (k + 1) % 6] - a;
+		vec2 q = p - a;
+		if (e.x * q.y - e.y * q.x < 0.0) {
+			return false;
+		}
+	}
+	return true;
+}
+void fragment() {
+	for (int b = 0; b < n; b++) {
+		if (inside(world, b)) {
+			discard;
+		}
+	}
+	COLOR = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * tint;
+}
+"""
+	var m := ShaderMaterial.new()
+	m.shader = _shader
+	if not _inks.has(list):
+		_inks[list] = load(list)
+	m.set_shader_parameter("ink", _inks[list])
+	m.set_meta("clips", true)
+	return m
+
+
+## The look-up put on what shows him (monster.gd), and taken off it when it shows another figure (his entrance's).
+static func dress(sprite: CanvasItem, art) -> void:
+	var mine: bool = art != null and (art.name == DRAWN or art.name == "fleshmancer_anew_entrance")
+	var has: bool = sprite.material != null and sprite.material.has_meta("clips")
+	if mine and not has:
+		sprite.material = ink("res://assets/monsters/%s_ink.png" % art.name)
+		sprite.set_meta("ink_of", art.name)
+	elif mine and str(sprite.get_meta("ink_of", "")) != art.name:
+		sprite.material = ink("res://assets/monsters/%s_ink.png" % art.name)
+		sprite.set_meta("ink_of", art.name)
+	elif has and not mine:
+		sprite.material = null
+
+
+## What he may show next, held while he is near (monsters.gd): his stand, glide, being struck and his going under from the side he is seen from and the
+## two beside it (he turns as the hero goes round him); his moves from the side he is seen from; his coming up from the four he may come up facing.
+static func hold(m) -> void:
+	m.art.keep_ms = KEEP_MS
+	if m.h2 != null and m.h2.act != null:
+		# (in a move he turns no more: only it, and what comes after it)
+		m.art.want("idle", m.art.side_of(m.face.x, m.face.y)[0])
+		return
+	var here: int = m.art.side_of(m.face.x, m.face.y)[0]
+	for l in ["idle", "attack", "rings", "raise", "fire", "sink"]:
+		m.art.want(l, here)
+	for turn in [deg_to_rad(45.0), deg_to_rad(-45.0)]:
+		var f: Vector2 = m.face.rotated(turn)
+		m.art.want("idle", m.art.side_of(f.x, f.y)[0])
+	if m.life < m.max_life * 0.3:
+		m.art.want("die", here)

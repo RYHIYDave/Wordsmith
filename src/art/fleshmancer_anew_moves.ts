@@ -121,10 +121,10 @@ const COCKED: Partial<Pose> = {
   lon: 1, lat: 13, le: 60, jaw: 0.9, heat: 1.6, palm: 0, eyes: 2, curl: 1,
 };
 const HAMMERED: Partial<Pose> = {
-  pz: -7, px: 13, yaw: 15, pitch: 24, bend: 38, twist: 22, side: -3, faceUp: 6, faceTurn: 0, rhx: 16, rhy: 5, rhz: -7, re: 24, phi: 207, lean: 0.05,
+  pz: -4, px: 13, yaw: 15, pitch: 22, bend: 32, twist: 22, side: -3, faceUp: 12, faceTurn: 0, rhx: 16, rhy: 3, rhz: -4, re: 24, phi: 197, lean: 0.05,
   lon: 1, lat: 13, le: 24, jaw: 1, heat: 2,
 };
-const DIPPED: Partial<Pose> = { ...HAMMERED, pz: -10, px: 15, bend: 44, pitch: 27, twist: 28, phi: 217, rhz: -9, heat: 1.2 };
+const DIPPED: Partial<Pose> = { ...HAMMERED, pz: -7, px: 15, bend: 37, pitch: 25, twist: 28, phi: 202, rhz: -6, heat: 1.7 };
 const SH = [[f(24), f(26)], [f(50), f(52)]] as const;
 const heldSh = (t: number): number => held(f(14), SH[0][0])(t) + held(f(44), SH[1][0])(t);
 const attack: FaMove = {
@@ -297,10 +297,10 @@ const die: FaMove = {
   long: 3, fps: 20, n: 61,
   pose: beats(3, [
     [0.1, { px: -10, pz: 0, bend: 40, pitch: 6, twist: 16, faceUp: -20, heat: 0.3, jaw: 0.7, palm: 0.2, curl: 0.6, lhx: 9, lhz: -12, phi: 74 }, 'lin'],
-    [0.32, { px: -2, pz: -5, bend: 6, pitch: -4, twist: -10, faceUp: -20, heat: 1.6, jaw: 1, eyes: 2, rhx: 0, rhy: -9, rhz: 14, phi: 40, lean: -0.5, lhx: 9, lhy: 12, lhz: 6, curl: 0, palm: 1.6, wrist: 10, turnh: 0 }],
+    [0.32, { px: -2, pz: -5, bend: 6, pitch: -4, twist: -10, faceUp: -20, heat: 1.6, jaw: 1, eyes: 2, rhx: 0, rhy: -9, rhz: 14, phi: 40, lean: -0.5, lhx: 10, lhy: 12, lhz: 2, curl: 0, palm: 0.6, wrist: 40, turnh: 0 }],
     // he beats at them: down on his right, then down on his left
-    [0.5, { bend: -14, twist: -30, rhz: 17, phi: 30, lean: -0.5 }], [0.6, { px: 4, pz: -9, bend: 30, pitch: 10, twist: 14, rhx: 13, rhy: -8, rhz: -6, phi: 196, lean: -0.7, heat: 2 }, 'lin'], [0.72, { bend: 34, phi: 203 }, 'out'],
-    [0.9, { px: -2, pz: -13, bend: -14, twist: 24, pitch: -6, rhx: 3, rhy: 0, rhz: 16, phi: 30, lean: 0.5 }], [1.0, { px: 4, pz: -16, bend: 28, twist: 34, pitch: 9, rhx: 13, rhy: 7, rhz: -5, phi: 192, lean: 0.8 }, 'lin'], [1.08, { bend: 31 }, 'out'],
+    [0.5, { bend: -14, twist: -30, rhz: 17, phi: 30, lean: -0.5 }], [0.6, { px: 4, pz: -9, bend: 30, pitch: 10, twist: 14, rhx: 13, rhy: -8, rhz: -1, phi: 186, lean: -0.7, heat: 2 }, 'lin'], [0.72, { bend: 32, phi: 190 }, 'out'],
+    [0.9, { px: -2, pz: -13, bend: -14, twist: 24, pitch: -6, rhx: 3, rhy: 0, rhz: 16, phi: 30, lean: 0.5 }], [1.0, { px: 4, pz: -16, bend: 28, twist: 34, pitch: 9, rhx: 13, rhy: 7, rhz: 0, phi: 184, lean: 0.8 }, 'lin'], [1.08, { bend: 31 }, 'out'],
     // rams it in, and holds on
     [1.25, { px: 0, pz: -19, bend: -2, twist: -16, pitch: -4, rw: 1, rg: 46, lg: 37, lp: 1, phi: 92, lean: -0.05, curl: 1, palm: 0, faceUp: 8, roll: -8 }],
     [1.5, { pz: -26, bend: -16, twist: -8, pitch: -10, faceUp: 18, rg: 45, lg: 36, roll: 4 }], [1.75, { pz: -36, bend: -8, faceUp: 26, rg: 42, lg: 33, roll: -8, heat: 1.8 }],

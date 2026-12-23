@@ -34,6 +34,7 @@ extends RefCounted
 ## `fear_move`); and his own, `blinkEvery` (seconds of his fight before he goes anyway; 12) and `crowd` (how long the hero may
 ## stand by him before he goes; 1.5). Off, every number his own, as today.
 const Fear := preload("res://scripts/boss_fear.gd")
+const FleshAnew := preload("res://scripts/fleshmancer_anew.gd")
 
 ## (GAITS.fleshmancer: the pace his glide is painted for and its loop; setting off, stopping; how near the hero he comes, and
 ## how much further off the hero must be before he sets off again. He goes at 1.6 tiles a second, BOSS_PACE: his own speed.)
@@ -280,7 +281,10 @@ func _start(m, i: int, hero) -> void:
 	if to.length() > 0.01:
 		m.face = to.normalized()
 	m.state = "act"
-	act = {"i": i, "t": 0.0, "hand": hand_of(m.face)}
+	# (painted anew he is truly turned, never a mirror: his left is his left whichever way he faces: fleshmancer_anew.gd)
+	act = {"i": i, "t": 0.0, "hand": 1 if FleshAnew.FLESH_ANEW else hand_of(m.face)}
+	if FleshAnew.FLESH_ANEW and m.art.lazy:
+		m.art.want(str(a["clip"]), m.art.side_of(m.face.x, m.face.y)[0])
 	if Fear.has("fleshmancer"):
 		act["rate"] = float(Fear.move("fleshmancer", str(a["id"]), "rate", 1.0))
 	m._set_list(a["clip"], true)

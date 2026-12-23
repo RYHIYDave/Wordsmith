@@ -1,0 +1,1 @@
+{"fleshmancer_anew":{"sides":8,"lists":[{"name":"idle","fps":12},{"name":"walk","fps":16},{"name":"attack","fps":30},{"name":"die","fps":20},{"name":"reel","fps":30},{"name":"setOff","fps":30},{"name":"halt","fps":30},{"name":"rings","fps":30},{"name":"raise","fps":30},{"name":"fire","fps":30},{"name":"sink","fps":30},{"name":"rise","fps":30}]}}
