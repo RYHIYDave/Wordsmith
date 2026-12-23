@@ -64,6 +64,9 @@ func run(M, hero, dir: String) -> void:
 		"moves":
 			await _moves()
 			return
+		"body":
+			await _body()
+			return
 		"climb":
 			await _climb(tag)
 			return
@@ -309,6 +312,44 @@ func _whole() -> void:
 	bad += 0 if told else 1
 	print("PRISON WHOLE the general part tells of both where a map has them: %s" % ("OK" if told else "WRONG"))
 	print("PRISON WHOLE DONE, %d wrong" % bad)
+
+
+## THE QUEST THING OF FLOOR 1 (`--part=body`): in every laying, the fallen wordsmith lies where he can be walked to, is seen (a picture of each) and is searched.
+func _body() -> void:
+	var M = _m
+	var bad := 0
+	for lay in ["floor1v4", "floor1v4_n1", "floor1v4_n2", "floor1v4_n3"]:
+		M.loot.body_searched = false
+		M.loot.ring_lit = false
+		M.visit_keep = {"place": "floor1", "seed": 4242, "layout": lay}
+		await M.go_to("floor1", "down")
+		await M._wait(0.6)
+		for d in M.map.doors:
+			for t in d["way"]:
+				M.map.walk[int(t)] = 1
+		for m in M._monsters.list:
+			if is_instance_valid(m):
+				m.state = "sleep"
+		var b = M.loot._body
+		if b == null:
+			bad += 1
+			print("PRISON BODY %s WRONG: none lies there" % lay)
+			continue
+		var way: Array = _way(M.map.start, b["at"])
+		var before: bool = b["searched"]
+		# (seen from two tiles off, then stepped up to)
+		_h.world = way[maxi(0, way.size() - 3)] if not way.is_empty() else M.map.start
+		_h._place()
+		await M._wait(0.8)
+		await _keep("body_" + lay)
+		_h.world = M._free_near(b["at"])
+		_h._place()
+		await M._wait(0.6)
+		var ok: bool = not way.is_empty() and not before and M.loot.body_searched and M.loot.quest == "heart"
+		bad += 0 if ok else 1
+		print("PRISON BODY %s %s: %d tiles to him; searched before %s, now %s; the errand now \"%s\"" % [lay, "OK" if ok else "WRONG", way.size(), before, M.loot.body_searched, M.loot.quest])
+		M.loot.quest = ""
+	print("PRISON BODY DONE, %d wrong" % bad)
 
 
 ## WHAT MOVES: the stairs caving in behind him, a door, a chest, an urn, the stairwell in the Warden's hall.
