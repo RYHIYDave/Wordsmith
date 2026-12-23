@@ -1,7 +1,8 @@
 ## WHAT THE TROLL CHIEFTAIN PAINTED ANEW DOES TO THE GROUND (CHIEF_ANEW, chief_anew.gd; marks9.gd hands his marks here): the same marks, clocks and
 ## reaches as his rules strike (warchief.gd smash_ring, crack, rush_half, roar_ring), made of his own trade, EARTH:
-##   BEFORE A BLOW the ground feels it coming: it cracks from where he will strike out to the edge of what he will strike, the enemy's pink in the cracks,
-##   and along that edge slabs of turf lift, higher as the blow comes nearer.
+##   BEFORE A BLOW the ground feels it coming, and nothing but the ground says so: it darkens to bare soil, cracks from where he will strike out to the edge
+##   of what he will strike, and all along that edge the turf heaves up in one unbroken lip, torn and pale on its crest, higher as the blow comes nearer.
+##   HIS MANTLE sheds clods and dry grass at every blow and behind every step.
 ##   THE SMASH a pit with a torn lip; THE SLAM a cleft that runs, slabs rearing at both its sides as it passes; THE WAR CRY the dust laid in ridges and
 ##   blown out, needles torn off the pines; THE RUSH a furrow that swells and falls in.
 ## All of it flat pieces with edges; gone again within a second.
@@ -15,6 +16,7 @@ const HOT := Color("#ffb070")
 const DEEP := Color("#170f22")
 const SOIL := [Color("#2a1c2a"), Color("#46302e"), Color("#6a4a38"), Color("#927050")]
 const TURF := [Color("#26352e"), Color("#3c5036"), Color("#5c7040")]
+const STRAW := [Color("#8c5448"), Color("#c0864a"), Color("#e2b254"), Color("#f6d67c"), Color("#c44e2c"), Color("#e8782c")]
 const DUST := [Color("#5a4640"), Color("#806650"), Color("#a88c6a"), Color("#cdb48c")]
 const STONE := [Color("#33344a"), Color("#62667a"), Color("#a2a6a6")]
 
@@ -56,7 +58,7 @@ static func _crack(c: CanvasItem, p: Dictionary, ps: Array, w: float, glow: floa
 		c.draw_line(a + Vector2(0, 1), b + Vector2(0, 1), Color(SOIL[3], al), w0 + 2.0)
 		c.draw_line(a, b, Color(SOIL[0], al), w0 + 1.0)
 		if glow > 0.05 and h(i, w, 3.0) > 0.12:
-			c.draw_line(a, b, PINK.lerp(HOT, clampf(glow * 1.6 - 1.0, 0.0, 1.0)) * Color(1, 1, 1, minf(1.0, glow * 1.3)), maxf(1.0, w0 * 0.6))
+			c.draw_line(a, b, Color(HOT, minf(1.0, glow * 1.1)), maxf(1.0, w0 * 0.6))
 
 
 ## A slab of turf at a place, `r` of his lengths, risen `up` px on the side toward `way` (an angle on the ground): its lit top, its torn side of earth.
@@ -132,21 +134,59 @@ static func _rag(c: CanvasItem, at: Vector2, r: float, k: float, seed_: float) -
 
 # --- the ground feeling it come --------------------------------------------------------------------------------------------------------------------------
 
+## THE LIP: the turf along the edge of what he will strike, heaved up in one unbroken rim. `ps` its points, his lengths, `out` the way out of it at each;
+## `k` how near the blow is (0 to 1). Never a gap in it: each piece shares its ends with the next; the far pieces first.
+static func _lip(c: CanvasItem, p: Dictionary, ps: Array, outs: Array, closed: bool, k: float, seed_: float) -> void:
+	var n := ps.size()
+	var crest := PackedVector2Array()
+	var inner := PackedVector2Array()
+	var outer := PackedVector2Array()
+	for i in n:
+		var tall := (3.0 + 15.0 * k * k) * (0.3 + 1.15 * h(i, seed_, 8.0)) * (1.0 + 0.12 * k * sin(k * 60.0 + i * 2.1))
+		var w := 2.6 + 2.4 * h(i, seed_, 9.0) + 1.6 * k
+		var q: Vector2 = ps[i]
+		var o: Vector2 = outs[i]
+		crest.append(_pt(p, q.x, q.y, tall))
+		inner.append(_pt(p, q.x - o.x * w, q.y - o.y * w))
+		outer.append(_pt(p, q.x + o.x * w, q.y + o.y * w))
+	var ord: Array = range(n if closed else n - 1)
+	ord.sort_custom(func(x, y): return crest[x].y < crest[y].y)
+	for i: int in ord:
+		var j := (i + 1) % n
+		# (torn soil to the inside, turf to the outside; the one turned to the light paler)
+		var near := outer[i].y + outer[j].y > inner[i].y + inner[j].y
+		var tone := h(i, seed_, 10.0)
+		if near:
+			_poly(c, PackedVector2Array([inner[i], inner[j], crest[j], crest[i]]), SOIL[1 if tone > 0.5 else 0])
+			_poly(c, PackedVector2Array([crest[i], crest[j], outer[j], outer[i]]), TURF[1 if tone > 0.35 else 0])
+		else:
+			_poly(c, PackedVector2Array([outer[i], outer[j], crest[j], crest[i]]), TURF[0])
+			_poly(c, PackedVector2Array([crest[i], crest[j], inner[j], inner[i]]), SOIL[2 if tone > 0.4 else 1])
+		# (its crest: dry grass and pale soil where it tore, no two pieces alike; a slab stood on end here and there)
+		c.draw_line(crest[i], crest[j], DEEP, 4.0)
+		c.draw_line(crest[i] - Vector2(0, 1), crest[j] - Vector2(0, 1), [DUST[2], STRAW[1], DUST[1], STRAW[2], DUST[3]][int(h(i, seed_, 18.0) * 4.99)], 1.0 + 2.0 * h(i, seed_, 19.0) + k)
+		if h(i, seed_, 20.0) > 0.45:
+			var q: Vector2 = (ps[i] + ps[j]) / 2.0
+			var o: Vector2 = outs[i]
+			_slab(c, p, q.x, q.y, 4.0 + 5.0 * h(i, seed_, 21.0), (5.0 + 20.0 * h(i, seed_, 22.0) ** 1.5) * (0.25 + 0.75 * k * k), atan2(-o.y, -o.x), i + seed_ + 90.0)
+
+
 ## A round piece of ground about to be struck: `k` how near the blow is, 0 to 1.
 static func _ring(c: CanvasItem, p: Dictionary, cf: float, cl: float, r: float, k: float, seed_: float) -> void:
-	var beat := 0.75 + 0.25 * sin(k * k * 46.0)
-	var n := 40
+	var n := 44
 	var edge: Array = []
+	var outs: Array = []
 	var fill := PackedVector2Array()
 	for i in n:
 		var a := TAU * i / n
 		var q := r * (0.965 + 0.05 * h(i, seed_))
+		outs.append(Vector2(cos(a), sin(a)))
 		edge.append(Vector2(cf + cos(a) * q, cl + sin(a) * q))
 		fill.append(_pt(p, edge[i].x, edge[i].y))
-	c.draw_colored_polygon(fill, Color(0.42, 0.06, 0.24, 0.12 + 0.2 * k))
+	c.draw_colored_polygon(fill, Color(SOIL[0], 0.2 + 0.32 * k))
 	# (from the middle out)
-	for i in 9:
-		var a := TAU * (i + 0.6 * h(i, seed_, 2.0)) / 9.0
+	for i in 11:
+		var a := TAU * (i + 0.6 * h(i, seed_, 2.0)) / 11.0
 		var ps: Array = []
 		var m := 8
 		for j in m + 1:
@@ -156,28 +196,19 @@ static func _ring(c: CanvasItem, p: Dictionary, cf: float, cl: float, r: float, 
 			var b := a + (h(i, j, seed_) - 0.5) * 0.26 * (1.0 if j > 0 else 0.0)
 			ps.append(Vector2(cf + cos(b) * r * u * 0.96, cl + sin(b) * r * u * 0.96))
 		if ps.size() > 1:
-			_crack(c, p, ps, 2.0 + 3.0 * k, (0.35 + 0.75 * k) * beat)
-	# (its edge: broken, burning; and the slabs that lift along it, the far ones first)
-	for i in n:
-		if h(i, seed_, 5.0) < 0.12:
-			continue
-		var a0 := _pt(p, edge[i].x, edge[i].y)
-		var b0 := _pt(p, edge[(i + 1) % n].x, edge[(i + 1) % n].y)
-		c.draw_line(a0, b0, DEEP, 6.0)
-		c.draw_line(a0, b0, PINK.lerp(HOT, 0.6 * k * beat), 3.0)
-	var m2 := int(clampf(r / 7.0, 7.0, 15.0))
-	var ord: Array = range(m2)
-	ord.sort_custom(func(x, y): return _pt(p, cos(TAU * x / m2), sin(TAU * x / m2)).y < _pt(p, cos(TAU * y / m2), sin(TAU * y / m2)).y)
-	for i: int in ord:
-		var a := TAU * (i + 0.5 * h(i, seed_, 6.0)) / m2
-		_slab(c, p, cf + cos(a) * r * 0.99, cl + sin(a) * r * 0.99, 5.0 + 4.0 * h(i, seed_, 7.0), (4.0 + 13.0 * h(i, seed_, 8.0)) * k * k, a + PI, i + seed_)
+			_crack(c, p, ps, 3.0 + 4.0 * k, 0.0)
+	# (the ground inside it working: slabs tipping up out of it, a few, higher and higher)
+	for i in 9:
+		var a := TAU * h(i, seed_, 12.0)
+		var q := r * (0.25 + 0.6 * h(i, seed_, 13.0))
+		_slab(c, p, cf + cos(a) * q, cl + sin(a) * q, 4.0 + 5.0 * h(i, seed_, 14.0), (2.0 + 13.0 * h(i, seed_, 15.0)) * clampf(k * 1.5 - 0.5 * h(i, seed_, 16.0), 0.0, 1.0), a, i + seed_ + 60.0)
+	_lip(c, p, edge, outs, true, k, seed_)
 
 
 ## A lane of ground about to be struck.
 static func _lane(c: CanvasItem, p: Dictionary, f0: float, f1: float, l: float, half: float, k: float, seed_: float) -> void:
-	var beat := 0.75 + 0.25 * sin(k * k * 46.0)
 	var on := clampf(k * 2.6, 0.0, 1.0)
-	c.draw_colored_polygon(PackedVector2Array([_pt(p, f0, l - half), _pt(p, f1, l - half), _pt(p, f1, l + half), _pt(p, f0, l + half)]), Color(0.42, 0.06, 0.24, 0.12 + 0.2 * k))
+	c.draw_colored_polygon(PackedVector2Array([_pt(p, f0, l - half), _pt(p, f1, l - half), _pt(p, f1, l + half), _pt(p, f0, l + half)]), Color(SOIL[0], 0.2 + 0.32 * k))
 	var n := int((f1 - f0) / 8.0)
 	# (one great crack down its middle, others out of it to its sides)
 	var ps: Array = []
@@ -186,27 +217,32 @@ static func _lane(c: CanvasItem, p: Dictionary, f0: float, f1: float, l: float, 
 			break
 		ps.append(Vector2(lerpf(f0, f1, float(j) / n), l + (h(j, seed_) - 0.5) * minf(half, 22.0) * 0.8))
 	if ps.size() > 1:
-		_crack(c, p, ps, 4.0 + 3.0 * k, (0.4 + 0.75 * k) * beat)
+		_crack(c, p, ps, 5.0 + 4.0 * k, 0.0)
 		for j in range(1, ps.size() - 1, 2):
 			var s := 1.0 if j % 4 == 1 else -1.0
 			var q: Vector2 = ps[j]
 			var way := 8.0 + 14.0 * h(j, seed_, 2.0)
-			_crack(c, p, [q, Vector2(q.x + way * 0.5, lerpf(q.y, l + s * half, 0.42)), Vector2(q.x + way * 0.7, lerpf(q.y, l + s * half, 0.7)), Vector2(q.x + way * 1.3, l + s * half * 0.98)], 1.5 + 2.0 * k, (0.25 + 0.7 * k) * beat)
-	for s in [-1.0, 1.0]:
-		var was := Vector2(f0, l + s * half)
-		for j in range(1, n + 1):
-			var q := Vector2(lerpf(f0, f1, float(j) / n), l + s * half * (0.98 + 0.05 * h(j, s, seed_)))
-			if h(j, s, seed_ + 3.0) > 0.1:
-				c.draw_line(_pt(p, was.x, was.y), _pt(p, q.x, q.y), DEEP, 6.0)
-				c.draw_line(_pt(p, was.x, was.y), _pt(p, q.x, q.y), PINK.lerp(HOT, 0.6 * k * beat), 3.0)
-			was = q
-	c.draw_line(_pt(p, f1, l - half), _pt(p, f1, l + half), DEEP, 6.0)
-	c.draw_line(_pt(p, f1, l - half), _pt(p, f1, l + half), PINK.lerp(HOT, 0.6 * k * beat), 3.0)
-	var m := int((f1 - f0) / 24.0)
-	for i in m * 2:
-		var s := -1.0 if i % 2 == 0 else 1.0
-		var u := (floorf(i / 2.0) + 0.3 + 0.5 * h(i, seed_, 4.0)) / m
-		_slab(c, p, lerpf(f0, f1, u), l + s * half, 5.0 + 4.0 * h(i, seed_, 7.0), (4.0 + 12.0 * h(i, seed_, 8.0)) * k * k * (1.0 if u < on else 0.0), -s * PI / 2.0, i + seed_)
+			_crack(c, p, [q, Vector2(q.x + way * 0.5, lerpf(q.y, l + s * half, 0.42)), Vector2(q.x + way * 0.7, lerpf(q.y, l + s * half, 0.7)), Vector2(q.x + way * 1.3, l + s * half * 0.98)], 2.0 + 3.0 * k, 0.0)
+	for i in n:
+		var u := h(i, seed_, 12.0)
+		_slab(c, p, lerpf(f0, f1, u), l + half * (h(i, seed_, 13.0) - 0.5) * 1.6, 4.0 + 5.0 * h(i, seed_, 14.0), (2.0 + 13.0 * h(i, seed_, 15.0)) * clampf(k * 1.5 - 0.5 * h(i, seed_, 16.0), 0.0, 1.0) * (1.0 if u < on else 0.0), TAU * h(i, seed_, 17.0), i + seed_ + 60.0)
+	# (its lip, all the way round)
+	var edge: Array = []
+	var outs: Array = []
+	var m := maxi(2, int(half / 5.0))
+	for j in n:
+		edge.append(Vector2(lerpf(f0, f1, float(j) / n), l + half * (0.98 + 0.05 * h(j, 1.0, seed_))))
+		outs.append(Vector2(0, 1))
+	for j in m:
+		edge.append(Vector2(f1, l + half * (1.0 - 2.0 * j / m)))
+		outs.append(Vector2(1, 0))
+	for j in n:
+		edge.append(Vector2(lerpf(f1, f0, float(j) / n), l - half * (0.98 + 0.05 * h(j, -1.0, seed_))))
+		outs.append(Vector2(0, -1))
+	for j in m:
+		edge.append(Vector2(f0, l - half * (1.0 - 2.0 * j / m)))
+		outs.append(Vector2(-1, 0))
+	_lip(c, p, edge, outs, true, k, seed_)
 
 
 # --- what he has done to it ----------------------------------------------------------------------------------------------------------------------------------
@@ -305,7 +341,7 @@ static func _cleft(c: CanvasItem, p: Dictionary, f0: float, f1: float, l: float,
 		if hot > 0.05:
 			var x := (ia[i] + ib[i]) / 2.0
 			var y := (ia[i + 1] + ib[i + 1]) / 2.0
-			c.draw_line(x, y, Color(PINK.lerp(HOT, hot * 0.7), hot), maxf(1.0, 5.0 * hot * h(i, 6.0)))
+			c.draw_line(x, y, Color(HOT, hot), maxf(1.0, 5.0 * hot * h(i, 6.0)))
 	var m2 := int((f1 - f0) / 13.0)
 	for i in m2 * 2:
 		var s := -1.0 if i % 2 == 0 else 1.0
@@ -384,31 +420,86 @@ static func air(P, c: CanvasItem, p: Dictionary, mv: String) -> void:
 	match mv:
 		"smash":
 			var L: Array = WC.LANDS["smash"]
+			_shed(c, p, 0.0, 0.0, 130.0, t - 0.55, 14, 120.0, 100.0)
+			_shed(c, p, 0.0, 0.0, 130.0, t - 0.8, 14, 120.0, 101.0)
 			_dust(c, p, L[0], L[1], since, 9, 46.0, 24.0, 3.0)
-			_thrown(c, p, L[0], L[1], since, 13, 90.0, 92.0, 21.0)
+			_dust(c, p, 8.0, 0.0, since, 7, 40.0, 20.0, 4.0)
+			_thrown(c, p, L[0], L[1], since, 15, 100.0, 104.0, 21.0)
+			_shed(c, p, 24.0, 0.0, 110.0, since, 34, 90.0, 102.0)
+			_shed(c, p, 6.0, 0.0, 130.0, t - 2.06, 10, 50.0, 103.0)
 		"slam":
 			var K: Dictionary = WC.crack()
 			var f0: float = float(WC.LANDS["slam"][0]) - float(K["back"])
 			var cl: float = WC.LANDS["slam"][1]
+			_dust(c, p, 0.0, 0.0, t - 0.46, 8, 44.0, 22.0, 6.0)
+			_shed(c, p, 6.0, 0.0, 260.0, t - 0.66, 22, 110.0, 104.0)
+			_shed(c, p, 6.0, 0.0, 260.0, t - 0.82, 18, 110.0, 105.0)
 			_dust(c, p, WC.LANDS["slam"][0], cl, since, 8, 44.0, 24.0, 5.0)
 			_thrown(c, p, WC.LANDS["slam"][0], cl, since, 10, 80.0, 110.0, 22.0)
+			_shed(c, p, 16.0, 0.0, 120.0, since, 30, 80.0, 106.0)
 			for i in range(1, 6):
 				var u := i / 5.5
 				_thrown(c, p, f0 + float(K["long"]) * u, cl, since - float(K["runs"]) * u, 4, 40.0, 84.0, 30.0 + i)
 		"warcry":
 			_needles(c, p, since)
-			for s in [2.3, 2.4, 2.5, 2.6]:
-				var on: float = [0.0, 1.0, 2.0, 3.0][int(round((s - 2.3) * 10.0))]
-				_dust(c, p, 30.0 + on * 14.0, -19.0 if int(on) % 2 == 0 else 19.0, t - s, 3, 16.0, 13.0, 50.0 + on)
+			# (his stamps, left and right; both fists; both feet)
+			for q in [[0.25, 12.0, 27.0], [0.51, 2.0, -28.0], [0.7, 46.0, -4.0], [2.33, 76.0, 26.0], [2.55, 106.0, 26.0]]:
+				_dust(c, p, q[1], q[2], t - float(q[0]), 6, 32.0, 18.0, 50.0 + float(q[0]) * 10.0)
+				_thrown(c, p, q[1], q[2], t - float(q[0]), 6, 46.0, 50.0, 51.0 + float(q[0]) * 10.0)
+				_shed(c, p, 0.0 if float(q[0]) < 1.0 else float(q[1]) - 50.0, 0.0, 120.0, t - float(q[0]), 9, 54.0, 107.0 + float(q[0]))
+			_dust(c, p, 0.0, 0.0, since, 12, 74.0, 24.0, 56.0)
+			_shed(c, p, -8.0, 0.0, 130.0, since, 40, 150.0, 110.0)
 		"rush":
 			for s in [0.52, 0.76]:
-				_dust(c, p, -4.0, -20.0, t - s, 4, 22.0, 15.0, 60.0 + s * 10.0)
-				_thrown(c, p, -6.0, -20.0, t - s, 5, 44.0, 40.0, 61.0 + s * 10.0, PI * 0.7, PI * 1.3)
+				_dust(c, p, 46.0, 20.0, t - s, 6, 32.0, 18.0, 60.0 + s * 10.0)
+				_thrown(c, p, 46.0, 20.0, t - s, 8, 56.0, 62.0, 61.0 + s * 10.0)
+				_shed(c, p, 6.0, 0.0, 100.0, t - s, 10, 50.0, 111.0 + s)
 			for i in 6:
 				var u := i / 5.0
-				_dust(c, p, 178.0 * u - 20.0, (h(i, 18.0) - 0.5) * 50.0, t - 1.17 - u * 0.28, 2, 20.0, 19.0, 70.0 + i)
+				_dust(c, p, 178.0 * u - 20.0, (h(i, 18.0) - 0.5) * 50.0, t - 1.17 - u * 0.28, 3, 24.0, 22.0, 70.0 + i)
 				_thrown(c, p, 178.0 * u - 40.0, -52.0, t - 1.17 - u * 0.28, 3, 34.0, 46.0, 80.0 + i)
-			_thrown(c, p, 196.0, -18.0, t - 1.48, 12, 96.0, 118.0, 90.0, -0.8, 0.8)
+				_shed(c, p, 178.0 * u - 18.0, 0.0, 100.0, t - 1.17 - u * 0.28, 8, 36.0, 112.0 + i)
+			_thrown(c, p, 200.0, 0.0, t - 1.5, 14, 100.0, 124.0, 90.0, -0.8, 0.8)
+			_shed(c, p, 170.0, 0.0, 170.0, t - 1.56, 26, 110.0, 119.0)
+			_dust(c, p, 184.0, 0.0, t - 1.88, 8, 44.0, 22.0, 91.0)
+
+
+## WHAT FALLS BEHIND A STEP of his: a clod or two and a wisp of dry grass, and the dust of the foot.
+static func step(c: CanvasItem, p: Dictionary) -> void:
+	var t: float = p["t"]
+	var n: float = p["b"]
+	_dust(c, p, 0.0, 18.0 if int(n) % 2 == 0 else -18.0, t, 3, 18.0, 13.0, n)
+	_shed(c, p, -14.0, 0.0, 100.0, t, 6, 22.0, 130.0 + n)
+
+
+## OFF HIS MANTLE: clods, and dry grass that turns as it comes down slower; from about (`f`, `l`), `up` px over the floor, as far as `far`.
+static func _shed(c: CanvasItem, p: Dictionary, f: float, l: float, up: float, t: float, n: int, far: float, seed_: float) -> void:
+	if t <= 0.0 or t >= 1.15:
+		return
+	for i in n:
+		var clod := i % 3 == 0
+		var life := (0.5 if clod else 0.75) + 0.35 * h(i, seed_)
+		var k := t / life
+		if k >= 1.0:
+			continue
+		var a := TAU * h(i, seed_, 2.0)
+		var d := 16.0 + far * h(i, seed_, 3.0) * (1.0 - (1.0 - k) ** 2.0)
+		var z0 := up * (0.45 + 0.6 * h(i, seed_, 4.0))
+		var q := _pt(p, f + cos(a) * d, l + sin(a) * d, maxf(0.0, z0 + (40.0 + 60.0 * h(i, seed_, 5.0)) * k * (1.0 if clod else 0.6) - (z0 + 70.0) * k * k))
+		var tn := t * (5.0 + 9.0 * h(i, seed_, 6.0)) + i
+		if clod:
+			var r := 3.0 + 4.5 * h(i, seed_, 7.0) ** 2.0
+			var v := PackedVector2Array()
+			for j in 5:
+				var b := tn + TAU * j / 5.0
+				v.append(q + Vector2(cos(b), sin(b)) * r * (0.75 + 0.45 * h(j, i, seed_)))
+			_poly(c, v, SOIL[1])
+			_poly(c, PackedVector2Array([v[0], v[1], q]), SOIL[3])
+		else:
+			q.x += sin(t * 9.0 + i) * 7.0 * k
+			var w := Vector2(cos(tn), sin(tn) * 0.7) * (5.0 + 5.0 * h(i, seed_, 7.0))
+			var o := w.orthogonal().normalized() * 2.0
+			_poly(c, PackedVector2Array([(q - w).round(), (q + o).round(), (q + w).round(), (q - o).round()]), STRAW[int(h(i, seed_, 9.0) * 5.99)])
 
 
 static func _dust(c: CanvasItem, p: Dictionary, f: float, l: float, t: float, n: int, far: float, r: float, seed_: float) -> void:

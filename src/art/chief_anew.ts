@@ -92,6 +92,8 @@ const NIGHT: RGB = [128, 164, 226];
 export interface Pose {
   hip: V3; lean: number; twist: number; roll: number; hu: number; ht: number; hf: number; hr: number; jaw: number; breath: number;
   fistR: V3; dir: V3; fistL: V3; two: number; open: number; elR: V3; elL: V3; footL: V3; footR: V3; toeL: number; toeR: number; turn: number;
+  /** Head over heels, forward, about the middle of him. */
+  flip: number;
 }
 /** What of him comes after him, on springs (moves.ts): his belly, his cheeks, the hide's tail, the kilt; how fast he whirls. */
 export interface Hang { belly: V3; cheek: V3; hide: V3; kilt: V3; fling: number }
@@ -115,8 +117,10 @@ export const STILL: Hang = { belly: [0, 0, 0], cheek: [0, 0, 0], hide: [0, 0, 0]
 export const STAND: Pose = {
   hip: [0, 0, 0], lean: 10, twist: -4, roll: 1.5, hu: 9, ht: 5, hf: 2, hr: -7, jaw: 0.12, breath: 0,
   fistR: [31, -34, 66], dir: [-0.76, -0.12, 0.64], fistL: [19, 47, 50], two: 0, open: 0.6, elR: [-0.1, -0.35, -1], elL: [-0.7, 0.75, -0.2],
-  footL: [7, 20, 5], footR: [-4, -21, 5], toeL: 14, toeR: -20, turn: 0,
+  footL: [7, 20, 5], footR: [-4, -21, 5], toeL: 14, toeR: -20, turn: 0, flip: 0,
 };
+/** Where a point of him is once he has gone over (`flip`); `way` -1: and back. */
+export const flipped = (p: Pose, way = 1): ((q: V3) => V3) => { const c: V3 = [p.hip[0] + 6, p.hip[1], p.hip[2] + 54]; return p.flip % 360 ? (q) => add(c, turned(sub(q, c), [0, 1, 0], way * p.flip)) : (q) => q; };
 /** The club, along itself from his right fist: its butt, where his left hand goes, the bole its roots grow from. */
 export const CLUB = { butt: -15, left: -9.5, bole: 54.8, end: 68 } as const;
 
@@ -613,6 +617,14 @@ export function solidOf(fr: CaFrame): Solid7 {
   if (fr.smear && fr.smear.length > 1) {
     // (shards, none like the next: long near the club, crumbs behind; brown dust, and hot only where the roots have just been)
     const s = fr.smear, n = s.length - 1, P = (q: number, z: number): V3 => { const c = clamp(q, 0, n - 0.001), i = Math.floor(c); return lerp3(lerp3(s[i][0], s[i][1], z), lerp3(s[i + 1][0], s[i + 1][1], z), c - i); };
+    // (THE SHEET the tree itself sweeps, from its bole to its roots, whole behind it and torn to strips further back)
+    for (let i = Math.floor(n * 0.4); i < n; i++) for (let j = 0; j < 5; j++) {
+      const age = (i + 0.5) / n, z0 = 0.3 + j * 0.14, z1 = z0 + 0.15;
+      if (hash(j, 9, 71) > age * 1.5 - 0.35) continue;
+      const m = M[age > 0.8 && j > 2 ? 'sweep' : 'dust'], tn = clamp(Math.round(0.6 + age * 2.6 + (j - 2) * 0.55), 0, 6);
+      b.tri(`sh${j}`, m, P(i, z0), P(i + 1, z0), P(i + 1, z1), 0, -1, [tn, 0, tn, 0, tn, 0]);
+      b.tri(`sh${j}`, m, P(i, z0), P(i + 1, z1), P(i, z1), 0, -1, [tn, 0, tn, 0, tn, 0]);
+    }
     for (let k = 0; k < 36; k++) {
       const q = n * hash(k, 1, 71) ** 0.62, age = q / n, z = hash(k, 2, 71) ** 0.6, L = n * (0.05 + 0.2 * hash(k, 3, 71)) * (0.35 + age), w = (0.02 + 0.075 * hash(k, 4, 71)) * (0.3 + age * 0.9), a = q - L, e = Math.min(n - 0.01, q + L * 0.5);
       const m = M[age > 0.86 && z > 0.6 ? 'sweep' : 'dust'], tn = clamp(Math.round(1 + age * 3.4 + 1.6 * (hash(k, 5, 71) - 0.4)), 0, 6), o = 0.05 * (hash(k, 6, 71) - 0.5);
@@ -627,8 +639,8 @@ export function solidOf(fr: CaFrame): Solid7 {
     b.quad(`spit${i}`, M.spit, at3(c, d, z * 2), at3(c, r.head.u, z * 0.6), at3(c, d, -z), at3(c, r.head.u, -z * 0.6));
   }
   // (all of him turned on the floor, and as big as he is)
-  const tn = p.turn, G = (q: V3): V3 => mul(tn ? turned(q, [0, 0, 1], tn) : q, CK);
-  for (const t of b.tris as unknown as { p: V3[]; n: V3 }[]) { t.p = t.p.map(G); if (tn) t.n = turned(t.n, [0, 0, 1], tn); }
+  const tn = p.turn, over = flipped(p), G = (q: V3): V3 => mul(tn ? turned(over(q), [0, 0, 1], tn) : over(q), CK);
+  for (const t of b.tris as unknown as { p: V3[]; n: V3 }[]) { t.p = t.p.map(G); if (p.flip % 360) t.n = turned(t.n, [0, 1, 0], p.flip); if (tn) t.n = turned(t.n, [0, 0, 1], tn); }
   for (const g of b.glows as unknown as { a: V3; b: V3; r: number }[]) { g.a = G(g.a); g.b = G(g.b); g.r *= CK; }
   return b;
 }

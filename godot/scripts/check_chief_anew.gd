@@ -14,8 +14,8 @@ const WC := preload("res://scripts/act1/warchief.gd")
 const Arrival := preload("res://scripts/arrival.gd")
 const Stoker := preload("res://scripts/stoker.gd")
 ## [name, act, its own seconds, where the hero stands (tiles)]
-const POSES := [["smash", 0, [0.5, 1.0, 1.2, 1.29, 1.33, 1.4, 1.75], Vector2(3.6, 0.2)], ["slam", 1, [0.34, 0.8, 0.94, 1.03, 1.12, 1.3, 1.6], Vector2(4.4, 0.2)],
-	["rush", 2, [0.6, 1.05, 1.25, 1.36, 1.46, 1.52, 1.75], Vector2(6.4, 0.6)], ["warcry", 3, [0.42, 0.88, 1.0, 1.15, 1.35, 2.4], Vector2(4.6, 0.3)]]
+const POSES := [["smash", 0, [0.36, 0.66, 1.0, 1.2, 1.29, 1.33, 1.42, 2.28], Vector2(3.6, 0.2)], ["slam", 1, [0.38, 0.6, 0.72, 0.84, 0.97, 1.03, 1.14, 1.8], Vector2(4.4, 0.2)],
+	["rush", 2, [0.4, 0.76, 1.1, 1.22, 1.32, 1.42, 1.56, 1.66], Vector2(6.4, 0.6)], ["warcry", 3, [0.14, 0.25, 0.4, 0.8, 0.92, 1.0, 1.3, 2.34], Vector2(4.6, 0.3)]]
 
 var M
 var h

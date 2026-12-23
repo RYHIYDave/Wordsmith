@@ -288,6 +288,9 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 	if str(p["a1"]) == "warchief:rage":
 		_rage_on(P, c, p)
 		return
+	if str(p["a1"]) == "warchief:step":
+		ChiefMarks.step(c, p)
+		return
 	if _boss(p) == "" or not _live9(p):
 		return
 	if _boss(p) == "warchief" and ChiefAnew.CHIEF_ANEW:

@@ -13,7 +13,7 @@ const LISTS := "res://assets/monsters/chief_anew_lists.json"
 const INK := "res://assets/monsters/chief_anew_ink.png"
 ## The top of him as he stands, game pixels from the floor (his antlers' tips): over it go his bar and the signs of his words. Higher in some moves.
 const TOP := 104.0
-const HIGH := {"attack": 14.0, "slam": 74.0, "warcry": 24.0, "rush": 10.0}
+const HIGH := {"attack": 46.0, "slam": 80.0, "warcry": 12.0, "rush": 4.0}
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
 const KEEP_MS := 450
 static var _lists = null
@@ -91,7 +91,7 @@ static var _up := 0.0
 
 
 ## (from, to, seconds of the move; how high he is then, his antlers and all, world px)
-const TALL := {"slam": [0.34, 1.0, 392.0], "warcry": [0.8, 1.95, 282.0], "attack": [0.95, 1.28, 282.0]}
+const TALL := {"slam": [0.36, 0.98, 400.0], "attack": [0.84, 1.28, 350.0], "rush": [1.5, 1.8, 282.0]}
 
 
 ## HIS FACE STAYS IN THE PICTURE while he is in the air or at his full height: how far up it goes with him (the hero lower in it, never down to the buttons), as much as his

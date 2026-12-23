@@ -1,7 +1,7 @@
 // THE FORCE OF THE CHIEFTAIN'S TWO GREATEST BLOWS (docs/art/ATTACK_STANDARD.md), from the sculpt's own points, seen from his side:
 //   npx tsx tools/chief_anew_force.ts <out dir>     then: node tools/force_card.mjs --body <out dir>/*.json       (`old`: today's, by the same points)
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { clubAt, rigOf } from '../src/art/chief_anew';
+import { clubAt, flipped, rigOf } from '../src/art/chief_anew';
 import { CA_MOVES, poseOf } from '../src/art/chief_anew_moves';
 import { chiefCarry, chiefClubHead, chiefRedrawn } from '../src/art/f9_bosses_moves';
 import { CK } from '../src/art/f9_bosses_sculpt';
@@ -21,8 +21,8 @@ for (const [name, list, from, hit, end] of [['smash', 'attack', 0, 40, 60], ['sl
       c.push(xy([p.hip[0] + 46 * Math.sin(a), p.hip[1], p.hip[2] + 38 + 46 * Math.cos(a)], p.turn ?? 0, go));
     } else {
       const p = poseOf(m, t);
-      w.push(xy(clubAt(p, 60), p.turn, go));
-      c.push(xy(rigOf(p).T([-2, 0, 80]), p.turn, go));
+      w.push(xy(flipped(p)(clubAt(p, 60)), p.turn, go));
+      c.push(xy(flipped(p)(rigOf(p).T([-2, 0, 80])), p.turn, go));
     }
   }
   writeFileSync(`${out}/${name}.json`, JSON.stringify({

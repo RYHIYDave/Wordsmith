@@ -35,6 +35,11 @@ extends "res://scripts/act1/f9_boss.gd"
 static var CHIEFTAIN_REDRAW := true
 ## (the figure he is drawn from: the redraw's, or the game's own)
 const REDRAWN := "warchief8"
+## PAINTED ANEW (CHIEF_ANEW, off): his stride 2.8 tiles a second in place of 1.3 (a round of 0.8 s, two steps), his war cry's voice only the first time in a
+## fight, the ground kicked as he stamps, and what falls off his mantle behind his steps. What his blows strike, when and how hard stays.
+const ChiefAnew := preload("res://scripts/chief_anew.gd")
+const WALK_ANEW := {"pace": 2.8, "frames": 12, "fps": 15}
+const GAIT_ANEW := {"pace": 2.8, "cycle": 0.8, "setOff": 0.0, "halt": 0.0, "stopAt": 3.8, "slack": 0.7, "trueBack": true}
 
 
 ## The figure he is drawn from, the switch as it is (monsters.gd load_floor).
@@ -151,7 +156,7 @@ const CARRY := {
 
 
 func gait() -> Dictionary:
-	return GAIT
+	return GAIT_ANEW if ChiefAnew.CHIEF_ANEW else GAIT
 
 
 func acts() -> Array:
@@ -188,18 +193,23 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 			cds[k] -= more
 	else:
 		m.speed = a1["base"]
+	var W: Dictionary = WALK_ANEW if ChiefAnew.CHIEF_ANEW else WALK
+	m.speed *= float(W["pace"]) / float(WALK["pace"])
 	var reach := tiles(LANDS["smash"][0], CK)
-	var squaring := square_up(m, dt, hero, SQ["near"], reach + float(SQ["far"]), WALK["pace"])
+	var squaring := square_up(m, dt, hero, SQ["near"], reach + float(SQ["far"]), W["pace"])
 	# (the floor shaking at each footfall as he walks, two a turn of his walk; felt near him)
 	if m.state == "act" or mode != "walk":
 		a1["step"] = 0.0
 		return squaring
-	a1["step"] = float(a1["step"]) + dt * m.speed / float(WALK["pace"])
-	var every := float(WALK["frames"]) / float(WALK["fps"]) / 2.0
+	a1["step"] = float(a1["step"]) + dt * m.speed / float(W["pace"])
+	var every := float(W["frames"]) / float(W["fps"]) / 2.0
 	if float(a1["step"]) >= every:
 		a1["step"] = float(a1["step"]) - every
 		if dist < float(FOOTFALL["near"]):
 			hero.kick(FOOTFALL["by"])
+			if ChiefAnew.CHIEF_ANEW:
+				a1["steps"] = int(a1.get("steps", 0)) + 1
+				peril(m, "warchief:step", m.world, {"dur": 1.2, "a": Stoker.nearest_frame(m.face), "b": float(a1["steps"] % 40)})
 	return squaring
 
 
@@ -224,7 +234,11 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	var free := open_to(hero)
 	if crossed(t0, t1, a["hit"]):
 		beat(m, hero, move)
-		sound(m, "boss_roar" if move == "warcry" else "hit", 0.9 if move == "warcry" else 0.8)
+		# (painted anew: his voice only the first time; after that both his feet, and the ground)
+		var cries: bool = move == "warcry" and not (ChiefAnew.CHIEF_ANEW and bool(a1.get("cried", false)))
+		sound(m, "boss_roar" if cries else ("slam" if move == "warcry" else "hit"), 0.9 if move == "warcry" else 0.8)
+		if move == "warcry":
+			a1["cried"] = true
 	match move:
 		"smash":
 			if crossed(t0, t1, 0.4):
@@ -248,6 +262,12 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				if f >= cf - float(K["back"]) - 8.0 and f <= front + 6.0 and absf(l - cl) <= float(K["half"]) + HERO_R * TILE3 / CK and t1 - float(a["hit"]) < float(K["runs"]) + 0.15:
 					_strike(m, hero, p, 1, 1.0, KNOCK["slam"], spot(p, CK, f, cl))
 		"warcry":
+			if ChiefAnew.CHIEF_ANEW:
+				# (his stamps, and his fists)
+				for s in [0.25, 0.51, 0.7]:
+					if crossed(t0, t1, s):
+						hero.kick(2.0)
+						sound(m, "slam", 0.35)
 			if crossed(t0, t1, a["hit"]):
 				# (the roar: those near him struck and thrown; the rage on him)
 				if free and h.distance_to(m.world) <= tiles(roar_ring(), CK) + HERO_R:
