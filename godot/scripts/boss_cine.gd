@@ -53,6 +53,7 @@ const TOWARD := 0.9
 ## eases to look between him and the hero, so that both are in the frame.
 ## HIS WAIT AT HIS WORK (`wait`): from the moment his floor is laid, at a place of his own and at his work, his list going round; the
 ## entrance goes on out of it (`wait`, `begin`, below).
+## NO RING (`no_ring`: true): the dotted ring of his words is not drawn under him while he waits and through his entrance (shadows.gd).
 ## TALLER THAN THE BAND (`tall`): where one of his pictures alone is taller than the band, "top" (as it is unless said) keeps his
 ## top inside it; "feet" his feet, and as much over them as there is room for.
 ## HIS LINE'S PLACE (`line_at`): "beside" to have it beside him before over him (SAFE FRAMING, below, chooses where there is room).
@@ -875,7 +876,8 @@ func _hero_whole_or_out(aim: Vector2, V: Vector2, Z: float, hb: float) -> Vector
 		U = Rect2(U.position + m.position, U.size).merge(_hero_box().grow(8.0))
 		var room := V - Vector2(2.0 * SAFE, 2.0 * hb + 2.0 * SAFE)
 		var fit := minf(room.x / U.size.x, room.y / U.size.y)
-		_hero_in = 1 if fit >= Z * 0.8 else 0
+		# (`hero_out`: an entrance may say it itself: out of the frame till its first shot, and he as big as its `zoom` has him)
+		_hero_in = 1 if fit >= Z * 0.8 and not spec.get("hero_out", false) else 0
 		if _hero_in == 1 and fit < Z:
 			_zoom = floorf(fit * 20.0) / 20.0
 		if SWEEP_LOG:
