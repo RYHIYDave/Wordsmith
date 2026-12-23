@@ -9,7 +9,7 @@
 ## fight begins, as the Chained One's are (chained.gd). His fight's files are not touched.
 extends RefCounted
 
-## THE SWITCH, off till the owner has seen his film: `--stagintro=1` (main.gd; boss_cine.gd spec_of asks it)
+## THE SWITCH, off till the owner has seen his film: `--stagintro=1` (main.gd; boss_cine.gd `switch`)
 static var ON := false
 
 const Iso := preload("res://scripts/iso.gd")
@@ -19,11 +19,14 @@ const Marks := preload("res://scripts/act1/stag_marks.gd")
 const DIR := "res://assets/monsters"
 
 const ENTRANCE := {
+	"switch": "ON",
 	"wait": {"at": "work_at", "clip": "idle", "min_lead": 0.0},
 	"long": T.END + 0.05,
 	"breath": 1.2,
 	"no_ring": true,
-	"hero_out": true,
+	## (the hero led in while the tree is forced apart, to so near him that both are in the picture as he rears: `beside`; the scene's own camera: `eye`)
+	"walk": {"to": "beside", "until": T.OUT + 0.6},
+	"cam": "eye",
 	## (his line over his back, behind his antlers: from his middle back away from the hero)
 	"line_beside": -68.0,
 	"zoom": 2.0, "toward": 1.0, "up": 84.0, "ease": 7.0,
@@ -59,7 +62,6 @@ const ENTRANCE := {
 		{"t": T.HIT, "do": "hold", "secs": 0.1},
 		{"t": T.HIT, "do": "own", "fn": "struck"},
 		{"t": T.DOWN - 0.2, "do": "name", "secs": 3.2},
-		{"t": T.LOW, "do": "shot", "kind": "both", "zoom": "fit", "most": 1.4, "secs": 0.36},
 		{"t": T.END, "do": "own", "fn": "his_own"},
 	],
 }
@@ -94,6 +96,7 @@ static func work_at(m) -> Dictionary:
 	w.own_art = m.art
 	w.pics = data["pics"]
 	w.base = AT[lay][0]
+	w.right = str(AT[lay][1]) == "r"
 	w.to = w.base + Vector2(data["shift"]["x"], data["shift"]["y"])
 	m.art = w.art
 	m.set_meta("branches", w)
@@ -136,7 +139,7 @@ static func step(c, b) -> void:
 	c.hero.kick(float(b["n"]))
 	var at: Vector2 = c._beside(float(c.spec["follow"]["fwd"]) * 0.7, float(c.spec["follow"]["left"]) * 0.7)
 	if c.m.mgr.fx != null:
-		c.m.mgr.fx.smoke(at.x, at.y, 0.4, 5)
+		dust(c, at, 12, 1.4)
 	var w = _wood(c)
 	if w != null:
 		w.needles(at, 7, 1.6, 90.0)
@@ -171,12 +174,48 @@ static func struck(c, _b) -> void:
 		return
 	var FL = load("res://scripts/fx_looks.gd")
 	fx.ring(at.x, at.y, 2.4, 0.4, PackedColorArray([FL.P["st6"], FL.P["st6"], FL.P["st5"]]), false, {"heavy": true})
-	# (earth and grass flung out along the floor from under his hoofs, none of it over him)
-	for i in 34:
-		var a := randf() * TAU
-		fx.add(at.x + cos(a) * 0.6, at.y + sin(a) * 0.6, 1.0, cos(a) * randf_range(1.6, 4.4), sin(a) * randf_range(1.6, 4.4), randf_range(12.0, 58.0), randf_range(0.35, 0.7),
-			Color(["#4c3c30", "#5e4a3a", "#56663a"][i % 3]), 1.0, 150.0)
-	fx.smoke(at.x, at.y, 0.9, 12)
+	dust(c, at, 60, 4.6)
+
+
+## Earth, grass and torn moss flung out low along the floor from under his hoofs: a dot or two each, none of it up over him.
+static func dust(c, at: Vector2, n: int, speed: float) -> void:
+	for i in n:
+		var way := Vector2.from_angle(randf() * TAU)
+		c.m.mgr.fx.add(at.x + way.x * 0.3, at.y + way.y * 0.3, 0.5, way.x * randf_range(0.4, 1.0) * speed, way.y * randf_range(0.4, 1.0) * speed, randf_range(6.0, 24.0),
+			randf_range(0.3, 0.65), Color(["#4c3c30", "#5e4a3a", "#56663a", "#8a7a66"][i % 4]), 1.0 if i % 3 else 0.5, 120.0)
+
+
+## WHERE THE HERO IS LED TO: four and a half tiles from where he comes to stand, on the hero's side of him; till the tree begins to give, where the
+## hero is. The first of these places that is clear.
+const NEAR := [Vector2(3.4, -2.95), Vector2(3.55, -2.75), Vector2(3.2, -3.15), Vector2(3.7, -2.55), Vector2(3.0, -3.35), Vector2(3.1, -2.6)]
+static func beside(c) -> Vector2:
+	var w = _wood(c)
+	if w == null or c.t < T.OPEN:
+		return c.hero.world
+	if w.hero_to == Vector2.INF:
+		w.hero_to = c.hero.world
+		for p in NEAR:
+			var q: Vector2 = w.to + (p if w.right else Vector2(p.y, p.x))
+			if c.m.mgr.clear(q.x, q.y, 0.42):
+				w.hero_to = q
+				break
+	return w.hero_to
+
+
+## THE SCENE'S CAMERA: on the tree and its eyes; with him as he comes out, opening toward the hero; for the rear, both of them, he from hoof to antler
+## between the bars; back from both as he lowers his antlers. [seconds, how far toward the hero's side, how far up, zoom], from his feet as drawn.
+const EYE := [[0.0, 0.0, 66.0, 2.0], [T.MOVE, 0.0, 66.0, 2.1], [T.OPEN, 0.0, 68.0, 2.2], [T.FALLS_1, 10.0, 72.0, 2.5], [T.FALLS_3, 44.0, 78.0, 2.5],
+	[T.OUT + 0.4, 84.0, 94.0, 2.2], [T.HIT, 84.0, 94.0, 2.2], [T.LOW, 90.0, 76.0, 1.8], [T.END - 0.1, 100.0, 52.0, 1.25], [T.END + 0.1, 100.0, 50.0, 1.2]]
+static func eye(c, _v: Vector2) -> Dictionary:
+	var w = _wood(c)
+	var side: float = 1.0 if w == null or w.right else -1.0
+	var k := 1
+	while k < EYE.size() - 1 and c.t >= float(EYE[k][0]):
+		k += 1
+	var a: Array = EYE[k - 1]
+	var b: Array = EYE[k]
+	var e := smoothstep(float(a[0]), float(b[0]), c.t)
+	return {"at": c._drawn_at() + Vector2(side * lerpf(a[1], b[1], e), -lerpf(a[2], b[2], e)), "zoom": lerpf(a[3], b[3], e)}
 
 
 static func his_own(c, _b) -> void:
@@ -198,6 +237,9 @@ class Wood extends Node:
 	var to: Vector2
 	var tree: Sprite2D
 	var mist: Array = []
+	var shine: Sprite2D
+	var right := true
+	var hero_to := Vector2.INF
 	var clumps: Array = []
 	var song = null
 	var done := false
@@ -239,6 +281,10 @@ class Wood extends Node:
 		mist = [_hang(int(pics["wisp"]["frames"][0]), base, -30.0, 0.7), _hang(int(pics["wisp"]["frames"][1]), base, 30.0, 0.8),
 			_hang(int(pics["bank"]["frames"][0]), to, Iso.to_screen(base.x, base.y).y - Iso.to_screen(to.x, to.y).y - 3.0, 0.0),
 			_hang(int(pics["bank"]["frames"][0]), to, -34.0, 0.0)]
+
+		# (his light in the mist and his breath, over the hero and all there is)
+		shine = _hang(int(pics["shine"]["frames"][0]), to, 60.0)
+		shine.visible = false
 
 	## `n` needles and bits of bark let go of round `at`, as far as `r` tiles off, from as high as `high`.
 	func needles(at: Vector2, n: int, r: float, high: float) -> void:
@@ -291,17 +337,19 @@ class Wood extends Node:
 		if t > T.MOVE + 0.1 and t < T.OPENED + 0.4 and _drop <= 0.0:
 			_drop = 0.05
 			needles(base + Vector2(0.4, 0.4), 2 if t < T.OPEN else 3, 1.5, 125.0)
-		c._zoom = _close(t)
+		# (the wisps on the grass gone as he comes over them)
+		for k in 2:
+			mist[k].modulate.a = 0.75 * (1.0 - smoothstep(T.OPEN, T.FALLS_1, t))
+		var H: Dictionary = pics["shine"]
+		var j := int(floorf((t - float(H["from"])) * 30.0 + 0.001))
+		shine.visible = j >= 0 and j < (H["frames"] as Array).size()
+		if shine.visible:
+			_put(shine, int(H["frames"][j]))
+		# (the bellow's wind along the floor and past the hero: needles and moss driven by)
+		if t > T.DOWN and t < T.LOW and _drop <= 0.0:
+			_drop = 0.03
+			_blown()
 		_wall(t)
-
-	## HOW CLOSE THE CAMERA IS: slowly in on the eyes, closer as he comes out, back a little for the whole of him reared.
-	func _close(t: float) -> float:
-		var keys := [[0.0, 2.0], [T.MOVE, 2.2], [T.OPEN, 2.2], [T.FALLS_1, 2.5], [T.FALLS_3, 2.6], [T.OUT + 0.45, REAR_ZOOM], [T.HIT, REAR_ZOOM], [T.LOW, 2.2], [T.STAND, 1.6]]
-		for k in range(1, keys.size()):
-			if t < float(keys[k][0]):
-				return lerpf(float(keys[k - 1][1]), float(keys[k][1]), smoothstep(float(keys[k - 1][0]), float(keys[k][0]), t))
-		return 1.6
-	const REAR_ZOOM := 2.2
 
 	## THE WOOD CLOSES BEHIND THE HERO: his fight's own clumps of roots and thorny trunks (stag_marks.gd), bursting up round the clearing's edge on
 	## the hero's side; a picture only, nothing in it strikes or bars the way; sunk away again as the fight begins.
@@ -329,6 +377,8 @@ class Wood extends Node:
 		if done:
 			return
 		done = true
+		if is_instance_valid(shine):
+			shine.visible = false
 		if song != null and is_instance_valid(song):
 			song.stop()
 		if not is_instance_valid(m):
@@ -338,7 +388,19 @@ class Wood extends Node:
 		m._set_list("idle", true)
 		m._show()
 
+	func _blown() -> void:
+		var hero = m.mgr.hero
+		if hero == null or m.mgr.fx == null:
+			return
+		var way: Vector2 = (hero.world - m.world).normalized()
+		for i in 4:
+			var p: Vector2 = m.world + way * randf_range(1.4, 4.6) + way.orthogonal() * randf_range(-1.3, 1.3)
+			m.mgr.fx.add(p.x, p.y, randf_range(4.0, 44.0), way.x * randf_range(6.0, 10.0), way.y * randf_range(6.0, 10.0), randf_range(-4.0, 8.0), randf_range(0.25, 0.5),
+				Color(NEEDLE[i % NEEDLE.size()]), 1.0, 30.0)
+
 	func _clear() -> void:
+		if is_instance_valid(shine):
+			shine.queue_free()
 		for s in mist:
 			if is_instance_valid(s):
 				s.queue_free()

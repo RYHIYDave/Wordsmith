@@ -351,3 +351,94 @@ export function measured(t: number): { over: number; gap: number; what: string }
   for (const h of his) for (const w of tree) { const d = Math.hypot(h.p[0] - w.p[0], h.p[1] - w.p[1], h.p[2] - w.p[2]) - h.q - w.q; if (d < gap) { gap = d; what = `${h.w} / ${w.w}`; } }
   return { over, gap, what };
 }
+
+// --- the light he throws, and his breath ---
+/** From when to when his light is thrown (a picture every thirtieth of a second, some held for two). */
+export const SHINE = { from: 5.8, to: 7.7 } as const;
+const GOLD: readonly (readonly [number, number, number])[] = [[255, 214, 140], [250, 178, 84], [232, 138, 62]];
+const grain = (x: number, y: number): number => { const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - Math.floor(v) - 0.5; };
+/**
+ * THE LIGHT IN HIS RIBS, THROWN INTO THE MIST: seven shafts from the window in his ribs, the ribs' shadows between them, fanning toward the hero; they
+ * swell as he rears, stir while he holds it, and swing down across the floor as he comes down. Dimmer where he himself is before them.
+ * And his breath as steam, out of his mouth from the top of the rear, blown out by his bellow. In game pixels (one dot to two of his own),
+ * round the point he stands at.
+ */
+export function shinePainted(t: number, side: Side): Px {
+  const C = CANVAS;
+  const W = C.w / 2, H = C.h / 2;
+  const s = side === 'r' ? 1 : -1;
+  const P = poseAt(t, side);
+  const r = rootOf(t, side);
+  const [rx, ry] = PROJ(r.x, r.y);
+  const [ox, oy] = hungAt(true, side);
+  const him = himPainted(t, side, true);
+  const st = stage(viewAt(r.phi), C.ax + rx - ox, C.ay + ry - oy, C);
+  let eye: V3 = [0, 0, 50];
+  stagBits(P, (part, _piece, shape) => { if (part === 'eye' && shape.k === 'ball') eye = shape.c; }, viewAt(r.phi));
+  const [ex, ey] = st.at(eye);
+  const out = new (him.px.constructor as new (w: number, h: number) => Px)(W, H);
+  const swell01 = st01(SHINE.from, T.up + 0.12, t) * (1 - st01(T.hit + 0.08, SHINE.to - 0.05, t));
+  const swing = t < T.down ? -4 + 2.5 * Math.sin((t - T.up) * 4) : -4 + 40 * easeIn((t - T.down) / (T.hit - T.down)) + 5 * st01(T.hit, SHINE.to, t);
+  const breathe = 1 + 0.1 * Math.sin((t - T.up) * 11);
+  // (the shafts: where each lies from the middle of the fan, how wide, how long; none like its neighbour)
+  const shafts = [[-35, 5.5, 205], [-24, 7.5, 262], [-11.5, 6, 290], [0, 8.5, 300], [13, 6.5, 285], [24.5, 7.5, 250], [36, 5, 200]] as const;
+  if (swell01 > 0.01) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const dx = (x * 2 + 1 - ex) * s, dy = y * 2 + 1 - ey;
+    const d = Math.hypot(dx, dy);
+    if (d < 17 || d > 304) continue;
+    const a = Math.atan2(dy, dx) / D - swing;
+    let k = 0;
+    for (const [at, wide, long] of shafts) {
+      const off = Math.abs(a - at) / (wide * 0.68);
+      if (off >= 1) continue;
+      const L = long * (0.35 + 0.65 * swell01);
+      k = Math.max(k, Math.pow(1 - off * off, 0.7) * Math.pow(Math.max(0, 1 - d / L), 0.75) * st01(15, 30, d));
+    }
+    if (k <= 0.01) continue;
+    // (the mist it falls on is not even)
+    const fog = 0.82 + 0.18 * Math.sin(x / 9 + y / 5 + t * 3) * Math.sin(y / 7 - x / 23);
+    let al = 1.0 * k * swell01 * breathe * fog + grain(x, y) * 0.05 * k;
+    const hi = ((y * 2 + 1) * C.w + x * 2 + 1) * 4 + 3;
+    if (him.px.d[hi]) al *= 0.22;
+    al = Math.round(Math.max(0, Math.min(0.86, al)) * 24) / 24;
+    if (al <= 0) continue;
+    const c = GOLD[d < 90 ? 0 : d < 190 ? 1 : 2];
+    const n = GOLD[d < 90 ? 1 : 2];
+    const q = d < 90 ? (d - 17) / 73 : d < 190 ? (d - 90) / 100 : 0;
+    const i = (y * W + x) * 4;
+    for (let j = 0; j < 3; j++) out.d[i + j] = Math.round(c[j] + (n[j] - c[j]) * q);
+    out.d[i + 3] = Math.round(al * 255);
+  }
+  // his breath: rolling out of his mouth at the top of the rear, and torn out of it by the bellow
+  for (const [t0, life, n, far, up] of [[T.up - 0.12, 1.05, 12, 46, 20], [T.down - 0.08, 0.72, 22, 96, 12]] as const) {
+    const q = (t - t0) / life;
+    if (q <= 0 || q >= 1) continue;
+    // (it hangs where it was breathed: from where his mouth was as it began)
+    const P0 = poseAt(t0 + 0.12, side), r0 = rootOf(t0 + 0.12, side);
+    const h0 = headFrame(P0);
+    const st0 = stage(viewAt(r0.phi), C.ax + PROJ(r0.x, r0.y)[0] - ox, C.ay + PROJ(r0.x, r0.y)[1] - oy, C);
+    const [mx, my] = st0.at(h0.p([21, 0, -3]));
+    for (let i = 0; i < n; i++) {
+      const born = (i / n) * 0.35;
+      const v = (q - born) / (1 - born);
+      if (v <= 0) continue;
+      const go = 1 - (1 - v) * (1 - v);
+      const cx = mx + s * (4 + far * go * (0.45 + 0.75 * (i / n))) + 7 * grain(i, 3) * go;
+      const cy = my - up * go * (0.5 + grain(i, 9)) + 12 * grain(i, 5) * go;
+      const R = 5 + (15 + 9 * (grain(i, 7) + 0.5)) * go;
+      for (let y = Math.floor((cy - R) / 2); y <= (cy + R) / 2; y++) for (let x = Math.floor((cx - R) / 2); x <= (cx + R) / 2; x++) {
+        if (x < 0 || y < 0 || x >= W || y >= H) continue;
+        const e = Math.hypot(x * 2 + 1 - cx, y * 2 + 1 - cy) / R;
+        if (e >= 1) continue;
+        const al = Math.min(1, (1 - e * e) * 1.5) * Math.pow(1 - v, 0.7) + grain(x, y) * 0.06;
+        const o = (y * W + x) * 4;
+        if (al * 255 <= out.d[o + 3] * 0.8) continue;
+        const under = y * 2 > cy + R * 0.25;
+        const c = under ? [118, 136, 138] : [255, 252, 242];
+        for (let j = 0; j < 3; j++) out.d[o + j] = c[j];
+        out.d[o + 3] = Math.round(Math.min(0.92, al) * 255);
+      }
+    }
+  }
+  return out;
+}

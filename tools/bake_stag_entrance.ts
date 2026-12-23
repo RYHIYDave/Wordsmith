@@ -110,6 +110,8 @@ for (const side of (process.argv[2] ? [process.argv[2]] : ['r', 'l']) as M.Side[
   const f1 = Math.ceil(T.opened * 15);
   const pics = {
     tree: { from: f0 / 15, fps: 15, at: M.PROJ(M.treeRoot(side).x, M.treeRoot(side).y), frames: run(f1 - f0 + 1, (i) => pic(M.treePainted((f0 + i) / 15, side), C.ax, C.ay)) },
+    // (his light and his breath: thirty a second, each held for two till he comes down; one dot to two of his)
+    shine: { from: M.SHINE.from, fps: 30, at: [0, 0], frames: run(Math.round((M.SHINE.to - M.SHINE.from) * 30), (i) => { const j = M.SHINE.from + i / 30 < T.down - 0.05 ? i - (i % 2) : i; const key = `shine:${j}`; const was = memo.get(key); if (was !== undefined) return was; const p = M.shinePainted(M.SHINE.from + j / 30, side); const part = { w: C.w / 2, h: C.h / 2, ax: C.ax / 2, ay: C.ay / 2, density: 1, lights: [] }; const n = all.add({ px: p, part }); memo.set(key, n); return n; }) },
     bank: { from: 0, fps: 1, at: [0, 0], frames: [pic(bankPainted(960, 340, 3), 480, 314)] },
     wisp: { from: 0, fps: 1, at: [0, 0], frames: [pic(wispPainted(420, 64, 8), 210, 40), pic(wispPainted(300, 40, 5), 150, 8)] },
   };
