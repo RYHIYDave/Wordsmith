@@ -310,7 +310,7 @@ func _hide(on: bool) -> void:
 
 
 func _process(dt: float) -> void:
-	if m == null or not is_instance_valid(m) or m.dead:
+	if m == null or not is_instance_valid(m) or m.dead or them().any(func(o): return o == null or not is_instance_valid(o) or o.dead):
 		_end()
 		return
 	if _bits != null:

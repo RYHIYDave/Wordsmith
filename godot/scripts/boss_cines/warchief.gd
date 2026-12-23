@@ -8,8 +8,8 @@ static var CHIEF_ARRIVES := false
 
 const Arrival := preload("res://scripts/arrival.gd")
 const ENTRANCE := {
-	"switch": "CHIEF_ARRIVES", "near": 6.5,
-	"walk": {"to": "mark", "until": 1.7}, "cam": "cam", "long": 3.7, "breath": 0.9, "ease": 7.0,
+	"switch": "CHIEF_ARRIVES", "near": 6.0,
+	"walk": {"to": "mark", "until": 2.0}, "cam": "cam", "long": 3.7, "breath": 0.9, "ease": 7.0,
 	"no_line": true, "no_ring": true, "alone": true,
 	"beats": [
 		{"t": 1.9, "do": "name", "secs": 1.8, "at": 0.8},
@@ -32,8 +32,8 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var f: float = -1.0 if s.side == "b" else 1.0
 	var a: float = s.e(HEAVE - 0.05, UP + 0.12, c.t)
 	var b: float = s.e(2.6, 3.4, c.t)
-	var p: Vector2 = (s.at + Vector2(-28 * f, -72)).lerp(s.at + Vector2(-40 * f, -128), a).lerp(s.at + Vector2(-48 * f, -88), b)
-	return {"at": p, "zoom": lerpf(lerpf(1.9, 1.38, a), 1.5, b) * k}
+	var p: Vector2 = (s.at + Vector2(-28 * f, -72)).lerp(s.at + Vector2(-58 * f, -122), a).lerp(s.at + Vector2(-62 * f, -88), b)
+	return {"at": p, "zoom": lerpf(lerpf(1.85, 1.34, a), 1.45, b) * k}
 
 
 class Scene:
@@ -61,7 +61,7 @@ class Scene:
 				if not main.map.walkable(floori(w.x), floori(w.y)) or not m.mgr.clear(w.x, w.y, 0.9):
 					continue
 				var open := 0
-				for q in [Vector2(-1.3, 3.2), Vector2(3.2, -1.3)]:
+				for q in [Vector2(-1.55, 4.0), Vector2(4.0, -1.55)]:
 					var h: Vector2 = w + q
 					if main.map.walkable(floori(h.x), floori(h.y)) and m.mgr.clear(h.x, h.y, 0.42) and m.mgr.sees(w, h):
 						open += 1
@@ -77,7 +77,7 @@ class Scene:
 		m.face = Vector2(-1, -1).normalized()
 		m._place()
 		at = screen(seat)
-		for q in [["a", Vector2(-1.3, 3.2)], ["b", Vector2(3.2, -1.3)]]:
+		for q in [["a", Vector2(-1.55, 4.0)], ["b", Vector2(4.0, -1.55)]]:
 			var h: Vector2 = stand_near(seat + q[1], 0.5)
 			if h != Vector2.INF and m.mgr.sees(seat, h):
 				marks[q[0]] = h
@@ -138,7 +138,7 @@ class Scene:
 		var f := -1.0 if side == "b" else 1.0
 		var act := "chief_" + side
 		var given: float = e(3.0, 3.65, t)
-		var orange := Color.WHITE.lerp(Color(1.0, 1.75, 0.28), e(0.0, 0.35, t) * (1.0 - given))
+		var orange := Color.WHITE.lerp(Color(1.0, 1.22, 0.3), e(0.0, 0.35, t) * (1.0 - given))
 		dim(1.0, orange)
 		for q in fires:
 			if is_instance_valid(q[0]):

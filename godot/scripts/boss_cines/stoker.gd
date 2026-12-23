@@ -9,8 +9,8 @@ static var STOKER_ARRIVES := false
 
 const Arrival := preload("res://scripts/arrival.gd")
 const ENTRANCE := {
-	"switch": "STOKER_ARRIVES", "near": 7.5,
-	"walk": {"to": "mark", "until": 1.25}, "cam": "cam", "long": 3.6, "breath": 0.9, "ease": 7.0,
+	"switch": "STOKER_ARRIVES", "near": 7.0,
+	"walk": {"to": "mark", "until": 1.6}, "cam": "cam", "long": 3.6, "breath": 0.9, "ease": 7.0,
 	"no_line": true, "no_ring": true, "alone": true,
 	"beats": [
 		{"t": 1.7, "do": "name", "secs": 1.9, "at": 0.8},

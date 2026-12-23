@@ -5932,11 +5932,6 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_arrivals.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	# (THE SIDE BOSSES' ARRIVALS, their stills: --only=sidestills [--side=stoker|keys|chief|wolf], check_side_stills.gd)
-	if _arg("only") == "sidestills":
-		await load("res://scripts/check_side_stills.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
 	# (THE BOSS FOUGHT AGAIN: --only=bossretry --bossretry=0|1, check_boss_retry.gd)
 	if _arg("only") == "bossretry":
 		await preload("res://scripts/check_boss_retry.gd").new().run(self, hero, dir)

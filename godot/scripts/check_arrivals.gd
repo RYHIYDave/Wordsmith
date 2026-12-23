@@ -107,8 +107,13 @@ func run(main, hero, dir: String) -> void:
 	var way: Array = ways[int(M._arg("from")) % ways.size()] if M._arg("from") != "" else ways[0]
 	h.world = way[1]
 	h.face = (b.world - h.world).normalized()
+	# (his pack as it stands on his far side: the way in is fought clear)
+	for o in M._monsters.list.duplicate():
+		if is_instance_valid(o) and not two.has(o) and o != M._doors._boss() and (o.world - b.world).dot(h.world - b.world) > 0.0:
+			M._monsters.list.erase(o)
+			o.queue_free()
 	h.lean = Vector2.ZERO
-	await M._wait(1.4)
+	await M._wait(3.4 if film else 1.4)
 	var life0: float = h.life
 	print("ARRIVALS %s from %s, %.1f tiles off, of %d ways" % [side, h.world, way[0], ways.size()])
 	print("ARRIVALS FRAME WALK %d" % Engine.get_frames_drawn())
@@ -171,7 +176,7 @@ func run(main, hero, dir: String) -> void:
 	var stood: Vector2 = b.world
 	var acted := false
 	h.unhurt = true
-	for i in 90:
+	for i in (165 if film else 90):
 		await M.get_tree().process_frame
 		if not is_instance_valid(b):
 			break
@@ -194,4 +199,9 @@ func run(main, hero, dir: String) -> void:
 			await M.get_tree().process_frame
 		_stick(Vector2.ZERO)
 		_line(int(Arrival.had.get(W[1], 0)) == 1 and Arrival.of(b) == null, "fallen and come again: not had twice")
+		if side == "keys":
+			two[1].waits = false
+			two[1].hurt(99999.0)
+			await M._wait(0.3)
+			_line(two[1].dead and is_equal_approx(two[0].h2.hurry, 1.35), "the Flame fallen, the Knife quickened as ever (%.2f)" % two[0].h2.hurry)
 	print("ARRIVALS %s: %d checks, %d wrong" % [side, n, bad])

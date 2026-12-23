@@ -8,8 +8,8 @@ static var KEYS_ARRIVE := false
 
 const Arrival := preload("res://scripts/arrival.gd")
 const ENTRANCE := {
-	"switch": "KEYS_ARRIVE", "near": 5.8,
-	"walk": {"to": "mark", "until": 1.95}, "cam": "cam", "long": 3.7, "breath": 0.7, "breath_other": 0.6, "ease": 7.0,
+	"switch": "KEYS_ARRIVE", "near": 5.0,
+	"walk": {"to": "mark", "until": 2.3}, "cam": "cam", "long": 3.7, "breath": 0.7, "breath_other": 0.6, "ease": 7.0,
 	"no_line": true, "no_ring": true, "alone": true, "names": "The Keybearers",
 	"beats": [
 		{"t": 1.9, "do": "name", "secs": 1.8, "at": 0.8},
@@ -63,6 +63,15 @@ class Scene:
 		act = "keys_" + way
 		mid = (a + b) / 2.0
 		at = mid
+		# (a floor whose door has them stand one behind the other to the eye: side by side, as they part, and there they fight from)
+		if absf(a.y - b.y) > 40.0:
+			var mw: Vector2 = (m.world + other.world) / 2.0
+			var u := Vector2(1.35, -1.35) * f
+			if [mw + u, mw - u].all(func(q): return main.map.walkable(floori(q.x), floori(q.y)) and m.mgr.clear(q.x, q.y, 0.42)):
+				m.world = mw + u
+				other.world = mw - u
+				m._place()
+				other._place()
 		var w: Vector2 = (m.world + other.world) / 2.0
 		mark = stand_near(w + (Vector2(-4.0, 2.5) if way == "a" else Vector2(2.5, -4.0)), 1.5)
 		if mark == Vector2.INF:

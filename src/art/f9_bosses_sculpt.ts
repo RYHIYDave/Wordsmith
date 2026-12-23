@@ -845,7 +845,6 @@ const FANG: Ramp = ['#6a6458', '#9a9284', '#c4baa8', '#e2dac8', '#f6f0e4'];
 const MOUTH: Ramp = ['#1a0a18', '#2c1028', '#4a1a3a', '#6a2a50', '#8a3a66'];
 /** Its size: twice a fog wolf's (his pick), and in the game grown again to fill the screen (with the chieftain's, CK). */
 export const WK = 1.1;
-const WOLF_K = WK;
 
 /**
  * HOW THE MIST WOLF STANDS (dev/f9_bosses_moves.ts sets it a moment at a time for its moves): its own lengths, before it is made its
@@ -903,7 +902,7 @@ export const WOLF_STAND: WolfPose = {
 };
 
 /** THE MIST WOLF as it stands at `pose` (standing, unless given), seen `view`, turned `yaw`; on a canvas of `size` (its own). */
-export function sculptWolf9(view: PaintView, pose: Partial<WolfPose> = {}, yaw = 42, size: { w: number; h: number; ax: number; ay: number } = WOLF9_CANVAS, WK: number = WOLF_K): Drawn {
+export function sculptWolf9(view: PaintView, pose: Partial<WolfPose> = {}, yaw = 42, size: { w: number; h: number; ax: number; ay: number } = WOLF9_CANVAS): Drawn {
   const Q: WolfPose = { ...WOLF_STAND, ...pose };
   const sc = new Sculpt();
   const fr = frame(yaw);
