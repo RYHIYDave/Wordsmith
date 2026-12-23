@@ -31,6 +31,8 @@ var _rips: Array = []
 var _strain := 0.0
 var _strain_for := 0.0
 var _flare := 0.0
+## (how much hotter each burns for how few do: demon.gd lone)
+var _hotter := 0.0
 
 
 class _Ring extends Node2D:
@@ -121,6 +123,7 @@ func _process(dt: float) -> void:
 	_r = lerpf(_r, want, 1.0 - exp(-dt * (14.0 if want < _r - 0.6 else 5.0)))
 	_k = lerpf(_k, float(kit.blaze), 1.0 - exp(-dt * 6.0))
 	_flare = maxf(0.0, _flare - dt * 2.0)
+	_hotter = lerpf(_hotter, float(kit.lone()), 1.0 - exp(-dt * 6.0))
 	if _strain > 0.0:
 		_strain += dt
 		if _strain > _strain_for or kit.windup.is_empty():
@@ -280,6 +283,15 @@ func draw_air(c: CanvasItem) -> void:
 			var x := roundf(_gx(m.world.x, m.world.y))
 			var y := roundf(_gy(m.world.x, m.world.y))
 			var i := floori((_t + m.id * 0.53) / BURN_LOOP * 16.0)
+			# (so few burn that each burns hotter: tall tongues of it, as much taller, up its back and out of its shoulders)
+			if _hotter > 0.05:
+				# (from its feet to over its head: a great one before it, two at its sides, more up its body the hotter)
+				var big: float = 1.6 if m.boss else 1.0
+				var fa := "w" if _hotter > 0.7 else "f"
+				var g := floori(_t * 13.0) + int(m.id)
+				for q in [[0.0, 30.0, 3, 0.45], [-10.0, 23.0, 2, 0.2], [8.0, 15.0, 2, 0.2], [-8.0, 6.0, 1, 0.7], [12.0, 1.0, 2, 0.7], [0.0, -2.0, 3, 0.0]]:
+					if _hotter >= float(q[3]):
+						_tongue(c, "%s%d" % [fa, clampi(roundi(int(q[2]) - 1.2 * (1.0 - _hotter)), 0, 3)], g + int(q[2]) * 3 + int(q[0]), (x + float(q[0]) * big) * 2.0, (y - float(q[1]) * big) * 2.0)
 			_piece(c, "burn:%d" % (i % 16), x, y)
 			if m.boss:
 				_piece(c, "burn:%d" % ((i + 5) % 16), x - 15, y - 12)

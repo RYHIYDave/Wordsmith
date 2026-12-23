@@ -7,6 +7,10 @@
 ##                        attack damage a second, 4 s, THE GAME'S OWN BURN (monster.gd burn_t), so that all that asks "is it burning"
 ##                        says yes. Fed by every enemy burning near him and by each that dies burning; sinks when nothing burns. At its
 ##                        widest his Burn is twice as hot and he takes 30% less.
+##                        THE FEWER THAT BURN, THE HOTTER EACH ONE BURNS: one alone 100% hotter, two 50%, three 25%, from four on
+##                        nothing (`lone`), and its flames as much taller. What the ring adds and what this adds are added together.
+##                        And one alone feeds his ring as three do (`alone`): it fills it in 8 s, not 24.
+##                        With more than six burning their Burn is told in one number a second over the ring's far edge.
 ##   HOLD, DAMNING        claws into the floor, the strain (0.8 s drawn, 0.7 played), and he rips the fire up: every burning enemy in his
 ##                        ring takes 80% and 150% of all the Burn left on it, thrown back and Staggered; the fires are out, the ring at
 ##                        its smallest.
@@ -19,8 +23,8 @@ extends "res://scripts/heroes/kit.gd"
 static var DEMON_HERO := false
 
 static var N := {
-	"burn": {"share": 0.4, "secs": 4.0, "tick": 0.5},
-	"ring": {"least": 2.0, "most": 5.0, "near": 8.0, "fill": 24.0, "each": 1.0, "boss": 4.0, "sink": 5.0, "death": 0.05, "home": 0.42, "hot": 2.0, "less": 0.3, "cools": 0.9},
+	"burn": {"share": 0.4, "secs": 4.0, "tick": 0.5, "lone": [1.0, 1.0, 0.5, 0.25], "crowd": 6},
+	"ring": {"least": 2.0, "most": 5.0, "near": 8.0, "fill": 24.0, "each": 1.0, "boss": 4.0, "alone": 3.0, "sink": 5.0, "death": 0.05, "home": 0.42, "hot": 2.0, "less": 0.3, "cools": 0.9},
 	"damning": {"pay": 1.5, "throw": 2.4},
 	"step": {"secs": 0.3, "slam": 0.067, "burst": 2.4, "groundR": 2.0, "groundSecs": 3.0, "land": 0.86},
 	"roar": {"secs": 1.4, "burst": 0.27, "held": 0.75, "first": 63},
@@ -42,6 +46,8 @@ var _tick_t := 0.0
 var _ripping := false
 ## (how many burn near him now, a boss four: for his look and the checks)
 var burning := 0.0
+## (and how many, each as one: what makes each one's Burn hotter, `lone`)
+var fires := 0
 var roar_t := -1.0
 var _roar_due := false
 ## (the floor fades in as he comes: he roars once it is to be seen)
@@ -134,16 +140,22 @@ func step(dt: float, way: Vector2, hooked: bool) -> bool:
 func _step_own(dt: float) -> void:
 	if h.monsters == null or h.in_town or not h.alive:
 		burning = 0.0
+		fires = 0
 		blaze = 0.0
 		hot = false
 		return
 	var R: Dictionary = N["ring"]
 	# THE RING FED: every enemy burning near him, a boss as four; with nothing burning it sinks
 	burning = 0.0
+	fires = 0
 	for m in h.monsters.list:
 		if is_instance_valid(m) and not m.dead and m.burn_t > 0.0 and m.world.distance_to(h.world) <= float(R["near"]) + m.r:
 			burning += float(R["boss"]) if m.boss else float(R["each"])
+			fires += 1
+	# (one that burns alone feeds it as three do: its fire is so much the greater)
 	if burning > 0.0:
+		if fires == 1:
+			burning = maxf(burning, float(R["alone"]))
 		blaze += burning / float(R["fill"]) * dt
 	elif homes.is_empty():
 		blaze -= dt / float(R["sink"])
@@ -182,6 +194,8 @@ func _step_own(dt: float) -> void:
 					break
 		if inside:
 			_light(m)
+		elif m.burn_t > 0.0:
+			_as_hot_as_now(m)
 	for id in _mine.keys():
 		if not there.has(id):
 			_mine.erase(id)
@@ -190,10 +204,42 @@ func _step_own(dt: float) -> void:
 # =====================================================================================================================
 # HIS FIRE: the game's own Burn
 
-## His Burn now, a second: 40% of attack damage (his tap's average hit, less the tap's own share), of fire; twice that white-hot.
+## His Burn now, a second: 40% of attack damage (his tap's average hit, less the tap's own share), of fire; what the ring adds white-hot
+## and what so few burning adds, added together.
 func burn_dps() -> float:
 	var own: float = float(_def(0)["dmg"])
-	return h.avg_hit(0, float(N["burn"]["share"]) / own, "fire") * (float(N["ring"]["hot"]) if hot else 1.0)
+	return h.avg_hit(0, float(N["burn"]["share"]) / own, "fire") * (1.0 + (float(N["ring"]["hot"]) - 1.0 if hot else 0.0) + lone())
+
+
+## How much hotter each burns for how few do: one alone 1.0, two 0.5, three 0.25, from four on nothing.
+func lone() -> float:
+	var L: Array = N["burn"]["lone"]
+	return float(L[fires]) if fires < L.size() else 0.0
+
+
+## More than six burning at once: one number for them all (monsters.gd _dots).
+func crowded() -> bool:
+	return fires > int(N["burn"]["crowd"])
+
+
+## (monsters.gd _dots) All their Burn in one number, once a second, larger, over the far edge of his ring (never on him).
+func tell_burn(all: float) -> void:
+	if h.monsters == null or h.monsters.fx == null:
+		return
+	var fx = h.monsters.fx
+	var at: Vector2 = h.world - Vector2(0.7071, 0.7071) * ring_r()
+	var up: float = fx.gy(h.world.x, h.world.y) - fx.gy(at.x, at.y)
+	fx.floaters.append({"x": at.x, "y": at.y, "z": maxf(14.0, fx.figures.headroom() + 22.0 - up), "text": fx._num(all), "color": Color("#7af8f0"), "t": 0.0,
+		"big": true, "drift": 0.0, "scale": 1.5})
+
+
+## One burning out of his ring with his own fire: as hot as his fire is now, its time running on.
+func _as_hot_as_now(m) -> void:
+	var had: Dictionary = _mine.get(m.get_instance_id(), {})
+	if had.is_empty() or m.burn_base() > float(had["dps"]) * 1.001:
+		return
+	had["dps"] = burn_dps() + float(had["extra"])
+	m.burn_dps = float(had["dps"]) * m.burn_k
 
 
 ## It burns with his fire, `extra` a second on top (Flame in front of the move that struck it). His own fire on it already is as hot

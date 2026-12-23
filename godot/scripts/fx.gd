@@ -1267,7 +1267,9 @@ func _hit(e: Dictionary) -> void:
 	if on_hero:
 		float_text(x, y, "-" + amount, L.P["bl4"], false, 30.0)
 	else:
-		float_text(x, y, amount + "!" if crit else amount, L.P["gd4"] if crit else (L.P["vn4"] if of_poison else (L.P["white"] if el == "phys" else ramp[ramp.size() - 2])), crit or heavy)
+		float_text(x, y, amount + "!" if crit else amount, L.P["gd4"] if crit else (L.P["vn4"] if of_poison else (L.P["white"] if el == "phys" else ramp[ramp.size() - 2])), crit or heavy,
+			# (over THE DEMON's fire where it stands taller than the enemy, not in it: heroes/demon.gd lone)
+			56.0 if el == "fire" and demon_fire() and hero().kit != null and hero().kit.lone() > 0.0 else 26.0)
 		if of_poison:
 			streaks(x, y, 4, L.rest(L.VENOM), 2.6, 2.0, {"up": 70.0, "grav": 300.0, "life": 0.4, "z": 12.0})
 	spray(x, y, 5 if on_hero else 3, PackedColorArray([L.P["bl4"], L.P["bl3"]]) if on_hero else ramp, 2.2, 50.0, 12.0)
@@ -2539,5 +2541,11 @@ func _paint_text(c: CanvasItem) -> void:
 			var half := PF.width(f["text"]) / 2.0 + 4.0
 			if view_w > 2.0 * half:
 				x = clampf(x, left + half, left + view_w - half)
-		PF.draw(c, f["text"], x, y, f["color"], {"align": "center", "font": "normal" if big else "small", "shadow": ink})
+		# (THE DEMON's one number for a crowd, half as large again: heroes/demon.gd tell_burn)
+		var k: float = f.get("scale", 1.0)
+		if k != 1.0:
+			c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2) * k)
+		PF.draw(c, f["text"], x / k, y / k, f["color"], {"align": "center", "font": "normal" if big else "small", "shadow": ink})
+		if k != 1.0:
+			c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

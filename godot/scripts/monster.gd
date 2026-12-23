@@ -358,6 +358,9 @@ var burn_t := 0.0
 var burn_dps := 0.0
 ## (THE DEMON's Burn, told once a second: what it has burned and not yet been told, monsters.gd _dots)
 var burn_owed := 0.0
+## (and over a crowd of them not told by each: what the last such bite came to)
+var hush := false
+var hushed := 0.0
 var chill_t := 0.0
 var chill := 0.0
 var frozen_t := 0.0
@@ -1749,7 +1752,11 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 	# (THE DAMAGE WORDS REWORKED, words.gd POISON_KIND: a hit of poison is told so, for its own look: fx.gd _hit, fx_shock.gd)
 	elif Words.POISON_KIND and el == "poison":
 		told["kind"] = "poison"
-	_tell(told)
+	# (THE DEMON, over a crowd: its Burn told in one number for them all, monsters.gd _dots)
+	if hush:
+		hushed = dmg
+	else:
+		_tell(told)
 	# (ACT 1: one whose rules hold its life up is kept there: the Carrion Queen, who must first be where her death was drawn:
 	# game.ts damageMonster, lifeFloor)
 	if h2 != null and h2.has_method("life_floor"):

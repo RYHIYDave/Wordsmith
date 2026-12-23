@@ -4,6 +4,7 @@
 ##   sheets    the frames for the pictures of the ring at four sizes, the rake, Damning (for tools of one's own to lay together)
 ##   film      a played run through the floor's hordes, then its boss (with --write-movie)
 ##   strength  him and the Warrior, the same gear and attributes, by the same player: one enemy, a pack, a horde, at levels 2, 10, 20
+##   hot       two frames: one enemy alone, burning hot; a horde, with the one number for all its Burn
 ##   fall      the roar, and his fall
 ##   town      in town: no ring, no roar; his gear page and his (empty) talents page
 extends RefCounted
@@ -53,6 +54,8 @@ func run(main, hero, d: String) -> void:
 			await _film()
 		"strength":
 			await _strength()
+		"hot":
+			await _hot_pictures()
 		"fall":
 			await _falls()
 		"town":
@@ -211,8 +214,24 @@ func _rules() -> void:
 		was = h.uses[0]
 		h.world = home
 	_line(hits.size() >= 4 and hits.size() <= 6 and b.burn_t <= 0.0, "CLAW RAKE: %d blows in 5 s, the first at %.2f s; the one 3.6 tiles off struck, the one 5.2 off not" % [hits.size(), hits[0] if not hits.is_empty() else -1.0])
-	var want: float = h.avg_hit(0, 0.4 / 0.8, "fire")
-	_line(a.burn_t > 2.5 and absf(a.burn_dps - want) < want * 0.02 + 0.01, "it BURNS, the game's own Burn: %.1f a second for %.1f s more (40%% of attack damage: %.1f)" % [a.burn_dps, a.burn_t, want])
+	var want: float = h.avg_hit(0, 0.4 / float(Words.skill("dmrake")["dmg"]), "fire")
+	_line(a.burn_t > 2.5 and absf(a.burn_dps - want * 2.0) < want * 0.04 + 0.01, "it BURNS, the game's own Burn: %.1f a second for %.1f s more (40%% of attack damage: %.1f; alone, twice that)" % [a.burn_dps, a.burn_t, want])
+	# the fewer that burn, the hotter each one burns
+	var heat: Array = []
+	for c in [1, 2, 3, 4, 6]:
+		await _fresh()
+		var few: Array = []
+		for k in c:
+			few.append(_put(home + Vector2(1.4, 0).rotated(TAU * k / c), true, 1e6))
+		await _go(1.3)
+		heat.append(few[0].burn_dps / want)
+	_line(absf(heat[0] - 2.0) < 0.04 and absf(heat[1] - 1.5) < 0.03 and absf(heat[2] - 1.25) < 0.03 and absf(heat[3] - 1.0) < 0.02 and absf(heat[4] - 1.0) < 0.02, "THE FEWER THAT BURN, THE HOTTER: of one, two, three, four, six burning each burns %s times as hot" % ", ".join(heat.map(func(q): return "%.2f" % q)))
+	await _fresh()
+	var lone_one = _put(home + Vector2(1.4, 0), true, 1e6)
+	await _go(0.6)
+	K.blaze = 1.0
+	await _go(1.3)
+	_line(absf(lone_one.burn_dps - want * 3.0) < want * 0.06, "alone in the ring at its widest: %.2f times, the two added and not multiplied" % (lone_one.burn_dps / want))
 	# he runs, on all fours, and rears up as he stops
 	await _fresh()
 	var ran := {}
@@ -242,6 +261,29 @@ func _rules() -> void:
 	await _go(3.0)
 	var told: float = float(int(fx.seen.get("hit", 0)) - hit0) / 6.0 if fx != null else -1.0
 	_line(told >= 2.5 and told <= 3.5, "his Burn tells %.1f numbers an enemy in 3 s" % told)
+	# more than six: one number for them all
+	var more: Array = []
+	for k in 6:
+		more.append(_put(home + Vector2(2.6, 0).rotated(TAU * (k + 0.5) / 6.0), true, 1e6))
+	await _go(1.6)
+	hit0 = int(fx.seen.get("hit", 0))
+	var life0 := 0.0
+	for m in six + more:
+		life0 += m.life
+	var sums: Array = []
+	await _go(4.0, func():
+		for f in fx.floaters:
+			if f.has("scale") and not f.has("seen"):
+				f["seen"] = true
+				sums.append(str(f["text"])))
+	var life1 := 0.0
+	for m in six + more:
+		life1 += m.life
+	_line(int(fx.seen.get("hit", 0)) == hit0 and sums.size() >= 4 and sums.size() <= 5, "over twelve burning, 4 s: %d numbers of their own, and one for them all %s; they lost %.0f" % [int(fx.seen.get("hit", 0)) - hit0, str(sums), life0 - life1])
+	for m in more:
+		m.queue_free()
+	M._monsters.list = M._monsters.list.filter(func(m): return six.has(m))
+	await _go(0.6)
 	# Damning
 	var owed: float = six[0].burn_dps * six[0].burn_t
 	var l0: float = six[0].life
@@ -460,7 +502,14 @@ func _strength() -> void:
 	for q in str(M._arg("tune")).split(",", false):
 		var kv: PackedStringArray = q.split(":")
 		var at: PackedStringArray = kv[0].split(".")
-		Demon.N[at[0]][at[1]] = float(kv[1])
+		# (burn.lone:0: no hotter for being few, as he was before 23 Dec)
+		if at[1] == "lone":
+			Demon.N["burn"]["lone"] = [1.0, 1.0, 0.5, 0.25].map(func(v): return v * float(kv[1]))
+		elif at[0] == "rake":
+			Demon.install(M.loot)
+			Words.data()["skills"]["dmrake"][at[1]] = float(kv[1])
+		else:
+			Demon.N[at[0]][at[1]] = float(kv[1])
 		_say("STRENGTH tried with %s" % q)
 	var by := {2: 2, 10: 6, 20: 15}
 	if str(M._arg("lv")) != "":
@@ -473,6 +522,7 @@ func _strength() -> void:
 		kind = ""
 		var life := 0.0
 		for cls in ["warrior", "demon"]:
+			seed(lv)
 			await _hero_at(cls, by[lv])
 			M.loot.level = lv
 			h.loadout.set_level(lv, true)
@@ -490,12 +540,15 @@ func _strength() -> void:
 					lives.append(m.max_life)
 			lives.sort()
 			if life <= 0.0:
-				life = lives[lives.size() / 2]
+				# (`--tough=3`: three times the floor's life, where its monsters die of one blow and only the walking is measured)
+				life = lives[lives.size() / 2] * (float(str(M._arg("tough"))) if str(M._arg("tough")) != "" else 1.0)
 			for what in [["one", 1, life * 30.0], ["boss", 1, life * 60.0], ["pack", 8, life], ["horde", 30, life]]:
 				if only != "" and only != str(what[0]):
 					continue
 				var secs: Array = []
-				for go in 3:
+				# (`--goes=7`: the middle of seven, where three swing)
+				var goes := int(str(M._arg("goes"))) if str(M._arg("goes")) != "" else 3
+				for go in goes:
 					seed(100 + go)
 					_clear()
 					await M.get_tree().process_frame
@@ -532,8 +585,10 @@ func _strength() -> void:
 					secs.append(t)
 					_walk(Vector2.ZERO)
 				secs.sort()
-				res[cls + what[0]] = secs[1]
-				_say("STRENGTH level %d %s, %s of %d (%s, %d life each): dead in %.1f s (three goes: %s)" % [lv, cls, what[0], what[1], kind, int(what[2]), secs[1], ", ".join(secs.map(func(s): return "%.1f" % s))])
+				res[cls + what[0]] = secs[goes / 2]
+				_say("STRENGTH level %d %s, %s of %d (%s, %d life each): dead in %.1f s (goes: %s)" % [lv, cls, what[0], what[1], kind, int(what[2]), secs[goes / 2], ", ".join(secs.map(func(s): return "%.1f" % s))])
+		if only != "":
+			_say("STRENGTH level %d, %s, the Demon beside the Warrior: %.2f" % [lv, only, res["warrior" + only] / res["demon" + only]])
 		if only == "":
 			rows.append("STRENGTH level %d, the Demon beside the Warrior (1.00 is level, more is faster): one %.2f, one boss %.2f, a pack of 8 %.2f, a horde of 30 %.2f" % [lv, res["warriorone"] / res["demonone"], res["warriorboss"] / res["demonboss"], res["warriorpack"] / res["demonpack"], res["warriorhorde"] / res["demonhorde"]])
 	for r in rows:
@@ -542,6 +597,30 @@ func _strength() -> void:
 		var f := FileAccess.open(dir + "/strength_%s.txt" % (str(M._arg("lv")) if str(M._arg("lv")) != "" else "all"), FileAccess.WRITE)
 		f.store_string("\n".join(out) + "\n")
 		f.close()
+
+
+## One alone at its hottest beside him, and a horde of thirty with its one number, fresh risen.
+func _hot_pictures() -> void:
+	await _hero_at("demon", 6)
+	h.unhurt = true
+	_arena()
+	_bare()
+	await _fresh()
+	_put(home + Vector2(1.9, -0.9), true, 1e6)
+	await _go(3.3)
+	await M._snap(dir + "/hot_lone.png")
+	await _fresh()
+	for k in 30:
+		_put(home + Vector2(1.3 + 0.62 * sqrt(float(k)), 0).rotated(k * 2.39996), true, 1e6)
+	K.blaze = 0.7
+	var t := 0.0
+	while t < 6.0:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		K.blaze = minf(K.blaze, 0.95)
+		if t > 2.5 and M.fx.floaters.any(func(f): return f.has("scale") and f["t"] > 0.12 and f["t"] < 0.2):
+			break
+	await M._snap(dir + "/hot_horde.png")
 
 
 # --- the film ---
