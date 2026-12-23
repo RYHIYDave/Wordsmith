@@ -10,6 +10,8 @@ scene = next(int(f) for f, t, w in ln if w == 'scene'); last = int(re.search(r'C
 lead = int(float(os.environ.get('LEAD', '2.4')) * 30); a = scene - lead
 cuts = [(a, int(float(os.environ['TO']) * 30) + a if 'TO' in os.environ else last)]
 frames = sorted(int(re.search(r'f_(\d+)', f).group(1)) for f in os.listdir(run + '/frames'))
+# (never before the first picture there is, or the sound would run ahead of it)
+cuts = [(max(cuts[0][0], frames[0]), cuts[0][1])]
 have = set(frames)
 with open(run + '/list.txt', 'w') as f:
     prev = None
