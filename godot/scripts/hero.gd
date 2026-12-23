@@ -429,6 +429,10 @@ var touch_aim := {}
 ## (a check's hand on the Warlock's change: heroes/warlock.gd)
 var auto_change := false
 var unhurt := false
+## (A BOSS'S ENTRANCE, scene_safe.gd: it holds him now; and so many seconds more after it lets him go: nothing hurts him, and what is
+## on him stands still in time)
+var scene_on := false
+var scene_after := 0.0
 
 var _knock := Vector2.ZERO
 var _knock_t := 0.0
@@ -1858,6 +1862,10 @@ func heal_k() -> float:
 
 func _process(dt: float) -> void:
 	_clock += dt
+	if not scene_on:
+		scene_after = maxf(0.0, scene_after - dt)
+	# (what is on him runs on `on`: it stands still while a boss's entrance holds him)
+	var on := 0.0 if untouched() else dt
 	_tails_dt += dt
 	if _arrive_t >= 0.0:
 		_arrive_t += dt
@@ -1871,19 +1879,19 @@ func _process(dt: float) -> void:
 	_flash = maxf(0.0, _flash - dt)
 	_shake = maxf(0.0, _shake - dt)
 	_kick = maxf(0.0, _kick - dt * 22.0)
-	_slow_t = maxf(0.0, _slow_t - dt)
+	_slow_t = maxf(0.0, _slow_t - on)
 	if bleed_t > 0.0:
-		bleed_t = maxf(0.0, bleed_t - dt)
+		bleed_t = maxf(0.0, bleed_t - on)
 	_invuln = maxf(0.0, _invuln - dt)
 	# (Frenzied: the frenzy makes every wait come round faster: game.ts updateHero)
 	_whirl_cd = maxf(0.0, _whirl_cd - dt * cd_pace())
 	_lunge_cd = maxf(0.0, _lunge_cd - dt * cd_pace())
 	# (THE CITY'S WORDS, on monsters: a curse on him, his waits slowed, rooted, run out)
-	hex_t = maxf(0.0, hex_t - dt)
-	still_t = maxf(0.0, still_t - dt)
-	root_t = maxf(0.0, root_t - dt)
-	root_again = maxf(0.0, root_again - dt)
-	hold_again = maxf(0.0, hold_again - dt)
+	hex_t = maxf(0.0, hex_t - on)
+	still_t = maxf(0.0, still_t - on)
+	root_t = maxf(0.0, root_t - on)
+	root_again = maxf(0.0, root_again - on)
+	hold_again = maxf(0.0, hold_again - on)
 	_run_later(dt)
 	# (WORDMELDING: Implode's bursts to come, Fervor's time: melds.gd)
 	melds.step(dt)
@@ -1903,7 +1911,7 @@ func _process(dt: float) -> void:
 		return
 	life = minf(max_life, life + stats["life_regen"] * dt * heal_k())
 	# (DEFENCE IN EVERY TREE: Evasive's while after a roll)
-	evasive_t = maxf(0.0, evasive_t - dt)
+	evasive_t = maxf(0.0, evasive_t - on)
 	# (THE THREE DEFENCES: his barrier fills again when nothing has touched him for a while)
 	if max_barrier > 0.0:
 		_barrier_wait = maxf(0.0, _barrier_wait - dt)
@@ -1923,44 +1931,44 @@ func _process(dt: float) -> void:
 	_deny_t = maxf(0.0, _deny_t - dt)
 	# (his might and his haste run out: game.ts updateHero)
 	if might_t > 0.0:
-		might_t -= dt
+		might_t -= on
 		if might_t <= 0.0:
 			might = 0.0
 	if haste_t > 0.0:
-		haste_t -= dt
+		haste_t -= on
 		if haste_t <= 0.0:
 			haste = 0.0
 	# (the frenzy and his shield run out)
 	if frenzy_t > 0.0:
-		frenzy_t -= dt
+		frenzy_t -= on
 		if frenzy_t <= 0.0:
 			frenzy_t = 0.0
 			frenzy = 0
 	# (THE TEN MELDS: the stacks a kill took past the most kept their 5 s)
 	if Words.BERSERK_NEW:
-		ten_wane(dt)
+		ten_wane(on)
 	# (THE WARRIOR'S BATTLE AXE: Red Mist runs out)
 	if red_mist_t > 0.0:
-		red_mist_t = maxf(0.0, red_mist_t - dt)
+		red_mist_t = maxf(0.0, red_mist_t - on)
 	if shield_t > 0.0:
-		shield_t -= dt
+		shield_t -= on
 		if shield_t <= 0.0:
 			shield_t = 0.0
 			shield = 0.0
 	# (what the monsters' words left on him runs down: game.ts updateHero; THE SKILL TREES REMADE: Resolute, nothing slows him)
 	if chill_t > 0.0:
-		chill_t = 0.0 if has("resolute") or unstoppable() else chill_t - dt
+		chill_t = 0.0 if has("resolute") or unstoppable() else chill_t - on
 	# (ACT 2, THE HUSH: his words come back as it runs out: game.ts update)
 	if hush_t > 0.0:
-		hush_t = maxf(0.0, hush_t - dt)
+		hush_t = maxf(0.0, hush_t - on)
 		if hush_t == 0.0:
 			loadout.set_hushed(false)
 	if shock_t > 0.0:
-		shock_t -= dt
+		shock_t -= on
 	if burn_t > 0.0:
-		burn_t -= dt
+		burn_t -= on
 	if poison_t > 0.0:
-		poison_t -= dt
+		poison_t -= on
 	_worse_sweep()
 	_t += dt
 	var keys := Vector2.ZERO if scene_pace > 0.0 else Input.get_vector("move_left", "move_right", "move_up", "move_down")
@@ -2539,6 +2547,11 @@ func kick(amount: float) -> void:
 	_kick = maxf(_kick, amount)
 
 
+## Whether a boss's entrance holds him, or has only now let him go (scene_safe.gd): then nothing hurts him, and nothing shows it.
+func untouched() -> bool:
+	return scene_on or scene_after > 0.0
+
+
 ## A plain blow, with no words: less his armour, or `raw`, before it (a trap's share of his life: game.ts stepSpikes, a dart).
 func hurt(dmg: float, raw := false) -> void:
 	hurt_by(dmg, "phys", [], {}, null, Vector2.INF, raw)
@@ -2604,6 +2617,8 @@ func _miss_over(src, by: Vector2) -> void:
 
 
 func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null, from := Vector2.INF, bare := false) -> void:
+	if untouched():
+		return
 	# (BOSSES HIT HARDER: how much harder, asked as the blow comes; anything that hurts him while it is worked is never harder)
 	var own := _boss_own(src)
 	var hard := own if _harder_on(src) else 1.0
@@ -2995,7 +3010,7 @@ func _last_words(k: Callable, src) -> void:
 ## WHAT BURNS AND POISONS HIM BITES (game.ts updateDots, twice a second, on the monsters' clock: monsters.gd _dots): his
 ## burning half its burning a second, his poison half its poison a second, 1 at least; neither is less for his armour.
 func dots() -> void:
-	if not alive:
+	if not alive or untouched():
 		return
 	if burn_t > 0.0:
 		var b := maxf(1.0, roundf(burn_dps * 0.5))

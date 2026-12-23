@@ -15,6 +15,7 @@ static var BOSS_INTROS := true
 
 const Glow := preload("res://scripts/figure_glow.gd")
 const Iso := preload("res://scripts/iso.gd")
+const SceneSafe := preload("res://scripts/scene_safe.gd")
 
 ## (as unfinished_cine.gd: how long the framing takes to come in and to go; how much of the screen each bar takes; how close the
 ## camera comes; where on him it looks, game pixels up from his feet, and how far of the way from the hero to him)
@@ -176,6 +177,7 @@ func _sweep(why: String) -> void:
 
 
 func _exit_tree() -> void:
+	SceneSafe.let_go(self)
 	_fling_off()
 	# (the floor gone with the entrance still on: its marks swept as it goes)
 	_sweep("the floor gone")
@@ -318,6 +320,7 @@ static func begin(boss, h, mn) -> float:
 		frame_on = Engine.get_frames_drawn()
 		frame_off = -1
 		last_sweep = {}
+		SceneSafe.hold(w, boss, h)
 		return w.long + w.lead
 	last_lead = 0.0
 	if _on != null and is_instance_valid(_on):
@@ -335,6 +338,8 @@ static func begin(boss, h, mn) -> float:
 	boss.cine = c
 	boss.mgr.add_child(c)
 	_on = c
+	# (NOBODY TOUCHES HIM while it holds him, and the others give way: scene_safe.gd)
+	SceneSafe.hold(c, boss, h)
 	return c.long
 
 
@@ -527,6 +532,7 @@ func _process(dt: float) -> void:
 			m.cine = null
 			m.loop_list = ""
 		if not _out:
+			SceneSafe.let_go(self)
 			_fling_off()
 			# (`breath`: his first move of the fight begun no sooner than so many seconds after his entrance: a fair start, whichever
 			# move he rolls and however near his entrance leaves him; he comes on meanwhile)
