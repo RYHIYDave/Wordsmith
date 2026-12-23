@@ -303,7 +303,7 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
       const q = [lerp3(at3(s.neck, cu, -2), edgeOf(s, deg), 0.7), ...w.strips[n]], line = q.map((p, i) => {
         const v = norm(sub(q[Math.min(q.length - 1, i + 1)], q[Math.max(0, i - 1)]), [0, 0, -1]), o = norm(sub(p, at3(s.neck, cu, -14)), mul(cf, -1)), e = norm(cross(v, o), cl);
         const k = i / LINKS, wd = i === LINKS ? 0.35 : mixn(2.5, 1.2, k) * (0.72 + 0.56 * hash(i, n, 61)) * (long > 30 ? 1 : 0.86), off = (hash(i, n, 62) - 0.5) * 1.1;
-        return [at3(p, e, off - wd, o, 0.5), at3(p, e, off + wd, o, 0.5)];
+        return [at3(p, e, off + wd, o, 0.5), at3(p, e, off - wd, o, 0.5)];
       });
       b.loft(`strip${n}`, caped, line, { open: true, back: lining, dk: (i) => (n % 2 ? -0.05 : 0.02) + (i % 3 === 1 ? 0.03 : -0.02) });
     }
