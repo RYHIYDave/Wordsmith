@@ -286,7 +286,7 @@ func _rules() -> void:
 	_line(K.hot and t0 > 2.5 and t0 < 4.2, "six burning fill it: white-hot after %.1f s, %.1f tiles" % [t0 + 0.7, K.ring_r()])
 	await _go(1.1)
 	_line(absf(six[0].burn_dps - want * 2.0) < want * 0.05, "at its widest his Burn is %.1f a second (twice %.1f)" % [six[0].burn_dps, want])
-	_line(absf(h._talent_guard() - 0.7) < 0.001, "and a blow on him comes to %.2f of itself" % h._talent_guard())
+	_line(absf(h._talent_guard() - 0.49) < 0.001, "and a blow on him comes to %.2f of itself (0.7 with his ring at its least)" % h._talent_guard())
 	# one number a second
 	var fx = M.fx
 	var hit0: int = fx.seen.get("hit", 0) if fx != null else 0

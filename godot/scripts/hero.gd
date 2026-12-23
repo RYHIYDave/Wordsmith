@@ -1917,9 +1917,9 @@ func _process(dt: float) -> void:
 	# (THE THREE DEFENCES: his barrier fills again when nothing has touched him for a while)
 	if max_barrier > 0.0:
 		_barrier_wait = maxf(0.0, _barrier_wait - dt)
-		# (THE DEMON: it does not fill while anything burns round him: heroes/demon.gd)
-		if _barrier_wait <= 0.0 and barrier < max_barrier and not (kit != null and kit.has_method("barrier_held") and kit.barrier_held()):
-			barrier = minf(max_barrier, barrier + max_barrier * BARRIER_FILL * dt)
+		if _barrier_wait <= 0.0 and barrier < max_barrier:
+			# (THE DEMON's far slower: heroes/demon.gd)
+			barrier = minf(max_barrier, barrier + max_barrier * BARRIER_FILL * dt * (kit.barrier_fill_k() if cls == "demon" and kit != null else 1.0))
 	# (what the monsters' melded words left on him goes with what laid it: game.ts updateHero)
 	if poison_t <= 0.0:
 		siphon_less = 0.0

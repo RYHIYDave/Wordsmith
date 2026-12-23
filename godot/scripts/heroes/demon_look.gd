@@ -595,8 +595,8 @@ void fragment() {
 	float lick = 22.0 * n * n;
 	float a = max(own.a, max(at(TEXTURE, p + vec2(4.0 * (n - 0.5), lick), TEXTURE_PIXEL_SIZE).a, at(TEXTURE, p + vec2(0.0, lick * 0.5), TEXTURE_PIXEL_SIZE).a));
 	float in_a = min(at(TEXTURE, p + vec2(0.0, 8.0), TEXTURE_PIXEL_SIZE).a, min(at(TEXTURE, p + vec2(7.0, 0.0), TEXTURE_PIXEL_SIZE).a, at(TEXTURE, p - vec2(7.0, 0.0), TEXTURE_PIXEL_SIZE).a));
-	// (his teeth, his eyes, the bright of his talons and the tips of his horns)
-	float hot = own.a * step(0.7, own.g);
+	// (his teeth, his eyes, the bright of his talons)
+	float hot = own.a * step(0.7, own.g) * step(0.78, own.b) * step(own.r + 0.03, own.g);
 	// (burnt away from its feet up)
 	float up = q.y / region.w;
 	float gone = smoothstep(0.0, 1.0, (1.0 - shown) * 1.7 - 0.55 * (1.0 - up));

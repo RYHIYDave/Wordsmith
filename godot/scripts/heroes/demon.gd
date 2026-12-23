@@ -6,7 +6,8 @@
 ##   THE BLAZE            a ring of his fire on the floor round him, 2 tiles to 5 (`blaze`, 0 to 1). Whoever stands in it Burns: 40% of
 ##                        attack damage a second, 4 s, THE GAME'S OWN BURN (monster.gd burn_t), so that all that asks "is it burning"
 ##                        says yes. Fed by every enemy burning near him and by each that dies burning; sinks when nothing burns. At its
-##                        widest his Burn is twice as hot and he takes 30% less.
+##                        widest his Burn is twice as hot. A blow does 30% less to him, and the wider it is the less again, half at its widest;
+##                        his gear's barrier fills very slowly (`barrier`).
 ##                        THE FEWER THAT BURN, THE HOTTER EACH ONE BURNS: one alone 100% hotter, two 50%, three 25%, from four on
 ##                        nothing (`lone`), and its flames as much taller. What the ring adds and what this adds are added together.
 ##                        And one alone feeds his ring as a boss does (`alone`): it fills it in 6 s, not 24.
@@ -48,7 +49,7 @@ static var ANEW := true
 
 static var N := {
 	"burn": {"share": 0.4, "secs": 4.0, "tick": 0.5, "lone": [1.0, 1.0, 0.5, 0.25], "crowd": 6},
-	"ring": {"least": 2.0, "most": 5.0, "near": 8.0, "fill": 24.0, "each": 1.0, "boss": 4.0, "alone": 4.0, "sink": 5.0, "death": 0.05, "home": 0.42, "hot": 2.0, "less": 0.3, "held": 1.0, "cools": 0.9},
+	"ring": {"least": 2.0, "most": 5.0, "near": 8.0, "fill": 24.0, "each": 1.0, "boss": 4.0, "alone": 4.0, "sink": 5.0, "death": 0.05, "home": 0.42, "hot": 2.0, "less": 0.3, "shield": 0.3, "barrier": 0.04, "cools": 0.9},
 	"damning": {"pay": 1.5, "throw": 2.4},
 	"step": {"secs": 0.3, "slam": 0.067, "burst": 2.4, "groundR": 2.0, "groundSecs": 3.0, "land": 0.86},
 	"roar": {"secs": 1.4, "burst": 0.27, "held": 0.75, "first": 63},
@@ -152,15 +153,16 @@ func ring_r() -> float:
 	return lerpf(float(N["ring"]["least"]), float(N["ring"]["most"]), blaze)
 
 
-## (hero.gd _talent_guard) What a blow on him comes to: HIS FIRE IS HIS SHIELD: the wider his ring, the less, `less` of it off at its widest.
+## (hero.gd _talent_guard) What a blow on him comes to: 30% less always, and the wider his ring the less again, half at its widest.
 func demon_guard() -> float:
-	return 1.0 - float(N["ring"]["less"]) * blaze
+	return (1.0 - float(N["ring"]["less"])) * (1.0 - float(N["ring"]["shield"]) * blaze)
 
 
-## (hero.gd _process) His barrier does not fill while anything burns round him: it is not what keeps him alive among them, his ring is. (It
-## filled between one blow and the next where few strike at a time, and took four fifths of all that reached him on floor 5.)
-func barrier_held() -> bool:
-	return burning > 0.0 and float(N["ring"]["held"]) > 0.0
+## (hero.gd _process) HIS GEAR'S BARRIER FILLS ON HIM ONLY A TWENTY-FIFTH AS FAST AS ON ANOTHER HERO. It filled between one small fight and the
+## next, and took four fifths of all that reached him on floor 5, where the small blows of a few at a time are most of what comes: he had
+## nothing to fear there. What keeps him alive is his hide and his fire. (Soul Ward fills it as ever: demon_tree.gd.)
+func barrier_fill_k() -> float:
+	return float(N["ring"]["barrier"])
 
 
 func look_key() -> String:

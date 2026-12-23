@@ -198,6 +198,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 	var path: Array = []
 	var replan := 0.0
 	var best_d := INF
+	var best_way := 1 << 30
 	var since := 0.0
 	var stranded := 0.0
 	var ldist := PackedInt32Array()
@@ -208,6 +209,8 @@ func _play(f: int, life_k: float) -> Dictionary:
 	var hit_life := INF
 	var hit_since := 0.0
 	var vain := 0
+	var stepping := float(OS.get_environment("WS_AUTORUN_STEP"))
+	var step_at := 0.0
 	while t < CAP:
 		await M.get_tree().process_frame
 		# (the gear screen opened on a word come by, as the game does for a hero with no word at work: DONE, as a player who
@@ -293,6 +296,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 			stranded = 0.0
 			if pick != target:
 				best_d = INF
+				best_way = 1 << 30
 				since = 0.0
 				hit_life = INF
 				hit_since = 0.0
@@ -334,6 +338,10 @@ func _play(f: int, life_k: float) -> Dictionary:
 			e_at = t
 			chains += 1
 			M._key(KEY_E)
+		# (WS_AUTORUN_STEP=<seconds>: for a film, his swipe too, now and then, at one a little way off)
+		if stepping > 0.0 and t - step_at > stepping and see and dlen > 2.6 and dlen < 6.5 and not (target is Spot):
+			step_at = t
+			h.auto_lunge = target.world
 		if dlen <= (0.1 if target is Spot and not target.strike else (1.0 if target is Spot else (minf(reach, 2.0) if chain != null else reach) + float(target.r))) and see:
 			h.auto_dir = Vector2.ZERO
 			if to.length() > 0.01:
@@ -366,14 +374,19 @@ func _play(f: int, life_k: float) -> Dictionary:
 			# (straight for it only where a body could walk the line: sight passes over a torch's tile, he does not)
 			# (on the last tile of the way: straight for it)
 			var aim: Vector2 = target.world if path.size() <= 1 or (see and _walkable_line(h.world, target.world)) else path[0]
+			# (no nearer for a while, at a corner his body does not pass: the way tile by tile, no short cuts)
+			if since > 1.5 and path.size() > 0:
+				aim = path[0]
 			for kk in range(mini(3, path.size()) - 1, 0, -1):
-				if _walkable_line(h.world, path[kk]):
+				if since <= 1.5 and _walkable_line(h.world, path[kk]):
 					aim = path[kk]
 					break
 			var wd: Vector2 = (aim - h.world).normalized()
 			h.auto_dir = Iso.to_screen(wd.x, wd.y).normalized()
-			if dlen < best_d - 0.5:
-				best_d = dlen
+			# (nearer as he is seen, or by the way he goes: a way that first leads off from it is no stall)
+			if dlen < best_d - 0.5 or path.size() < best_way:
+				best_d = minf(best_d, dlen)
+				best_way = path.size()
 				since = 0.0
 			else:
 				since += dt
