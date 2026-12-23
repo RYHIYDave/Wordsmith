@@ -25,7 +25,8 @@ const OLD := {"cantor": "cantor", "crier": "crier", "physician": "physician", "p
 	"gking": "gking", "gking_1": "gking", "gking_2": "gking"}
 ## What else BOSSES_ANEW turns on: [its flag, its script, its switch].
 const WITH := [["stokerarrives", "boss_cines/stoker", "STOKER_ARRIVES"], ["keysarrive", "boss_cines/keyblade", "KEYS_ARRIVE"],
-	["chiefarrives", "boss_cines/warchief", "CHIEF_ARRIVES"], ["wolfarrives", "boss_cines/mistwolf", "WOLF_ARRIVES"], ["citysmall", "city_small", "CITY_SMALL_ANEW"]]
+	["chiefarrives", "boss_cines/warchief", "CHIEF_ARRIVES"], ["wolfarrives", "boss_cines/mistwolf", "WOLF_ARRIVES"], ["citysmall", "city_small", "CITY_SMALL_ANEW"],
+	["palacesmall", "palace_small", "PALACE_SMALL_ANEW"]]
 
 static var _of := {}
 static var _whose := {}

@@ -576,6 +576,8 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		h2.begun(self)
 	if CitySmall.CITY_SMALL_ANEW:
 		CitySmall.dress(self)
+	if PalaceSmall.PALACE_SMALL_ANEW:
+		PalaceSmall.dress(self)
 
 
 ## Called up out of the ground (the Warden's dead): `secs` till it is out, its pictures `list` (the breach's: its golem's "heapRise",
@@ -2916,6 +2918,8 @@ func _show() -> void:
 		own = _Warden2F.shown(self)
 	if not city.is_empty():
 		own = CitySmall.shown(self, own)
+	if not palace.is_empty():
+		own = PalaceSmall.shown(self, own)
 	_sprite.visible = not own.has("hide")
 	if own.has("list") and art.has(own["list"]):
 		list = own["list"]
@@ -3066,6 +3070,9 @@ const Looks := preload("res://scripts/fx_looks.gd")
 ## (THE CITY'S SMALL ONES ANEW, behind their switch, off: city_small.gd; what one of them keeps of its own; {} for every other)
 const CitySmall := preload("res://scripts/city_small.gd")
 var city := {}
+## (THE PALACE'S, the same way: palace_small.gd)
+const PalaceSmall := preload("res://scripts/palace_small.gd")
+var palace := {}
 const BarsByFigure := preload("res://scripts/bars_by_figure.gd")
 const BossFear := preload("res://scripts/boss_fear.gd")
 var _over: _Over

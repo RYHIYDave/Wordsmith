@@ -103,7 +103,11 @@ const BUILD: Record<Folk, Build> = {
   patient: { wide: 1.0, deep: 0.92, arm: 0.86, belly: 0 },
   patientw: { wide: 0.9, deep: 0.9, arm: 0.8, belly: 0 },
 };
-export const folkFrame = (w: Folk): Frame => ({ ...FR, shoulder: [0, 7 * BUILD[w].wide, 44], hipOut: BUILD[w].wide > 1.1 ? 3.6 : 3 });
+/** (others built on the same bones, the palace's own: art/palace_folk.ts enlists them with their frame and how they stand) */
+const FRAMES: Record<string, Frame> = {};
+export function enlist(w: string, frame: Frame, rest: CityPose): void { FRAMES[w] = frame; (REST as Record<string, CityPose>)[w] = rest; }
+export const FOLK_FRAME: Frame = FR;
+export const folkFrame = (w: Folk): Frame => FRAMES[w] ?? ({ ...FR, shoulder: [0, 7 * BUILD[w].wide, 44], hipOut: BUILD[w].wide > 1.1 ? 3.6 : 3 });
 
 export const REST: Record<Folk, CityPose> = (() => {
   const base: CityPose = {
@@ -171,7 +175,7 @@ export function quill(g: ReturnType<typeof begin>['fig'], m: { shaft: number; va
 
 /** THE HUSH, going out of a mouth: grey breath in rolling, soft-edged heaps, lighter at the top, always upward. `size` 1 a leak, 3 all of it. */
 const HUSH = ['#6a6494', '#8f89b4', '#b8b2d0', '#dad6e8', '#f4f2f8'].map(rgb);
-const vnoise = (x: number, y: number, n: number): number => {
+export const vnoise = (x: number, y: number, n: number): number => {
   const X = Math.floor(x), Y = Math.floor(y), u = x - X, v = y - Y;
   const s = (t: number): number => t * t * (3 - 2 * t), q = (i: number, j: number): number => hash(i, j, n);
   return lerp(lerp(q(X, Y), q(X + 1, Y), s(u)), lerp(q(X, Y + 1), q(X + 1, Y + 1), s(u)), s(v));
