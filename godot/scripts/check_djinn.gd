@@ -1,5 +1,5 @@
-## THE FIRE DJINN'S PICTURES (`--only=djinn --djinn=1 --place=oasis --shots=<dir> --phone=1266x585 --touch=1`): six moments of him in the
-## square, the hero before him; `--film=1`: every move of his, one after another, to his death (tools/djinn_film.sh).
+## THE FIRE DJINN'S PICTURES (`--only=djinn --djinn=1 --place=oasis --shots=<dir> --phone=1266x585 --touch=1`): moments of him in the square, the
+## hero before him; `--fight=careful`: a fight (check_djinn_fight.gd), `--film=1` with it for its film (tools/djinn_film.sh).
 extends RefCounted
 
 const Djinn := preload("res://scripts/djinn.gd")
@@ -18,24 +18,12 @@ func put(p: Vector2, look := Vector2(1, 0)) -> void:
 	hero.face = Iso.to_world(look).normalized()
 
 
-## The eye held inside the arena's picture, high enough to see all of him.
-func eye(low: float) -> void:
-	var c: Camera2D = hero._cam
-	c.limit_left = int(A.x - 720)
-	c.limit_right = int(A.x + 720)
-	c.limit_top = int(A.y - 400)
-	c.limit_bottom = int(A.y + low)
-
-
 func shot(name: String) -> void:
 	await RenderingServer.frame_post_draw
+	var cv: Transform2D = main.get_viewport().get_canvas_transform()
+	print("DJINN eye: zoom %.2f, view %s, the hero at %s, his head at %s, held to %s..%s" % [hero._cam.zoom.x, main.get_viewport().get_visible_rect().size, cv * hero.position, cv * (D.position + D.joint(2)), hero._cam.limit_top, hero._cam.limit_bottom])
 	main.get_viewport().get_texture().get_image().save_png(dir + "/" + name + ".png")
 	print("DJINN %s: %d draw calls, %.1f MB of pictures" % [name, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1e6])
-
-
-func till(at: float) -> void:
-	while D.at < at:
-		await main.get_tree().process_frame
 
 
 func run(m, h, d: String) -> void:
@@ -50,75 +38,99 @@ func run(m, h, d: String) -> void:
 	A = main.oasis.arena
 	for q in main._monsters.list:
 		q.held_in = true
+	var B = null
+	if main._arg("fight") != "":
+		B = load("res://scripts/check_djinn_fight.gd").new()
+		B.begin(self)
 	D = Djinn.new()
 	D.begin(main, hero, main.oasis)
-	put(Vector2(-60, 170))
-	eye(330)
-	await main._wait(6.0)
-	if main._arg("film") == "1":
-		await load("res://scripts/check_djinn_film.gd").new().run(self)
-		return
-	await stills()
+	put(Vector2(-60, 250))
+	await main._wait(2.0 if B != null else 6.0)
+	if B != null:
+		await B.run(self)
+	else:
+		await stills()
 	print("DJINN DONE")
 
 
+## The pictures of the fight's parts, each set up by itself.
 func stills() -> void:
-	hero.life = hero.max_life
-	await shot("1_stands")
-	# (2) out of the fire before the hero
-	D.go_to(D.doors[0], 0.5)
-	put(Vector2(-40, 215), Vector2(-1, -0.6))
-	while D.move != "burst":
+	var F = load("res://scripts/djinn_fight.gd").new()
+	D.add_child(F)
+	F.begin(D)
+	hero.unhurt = true
+	if main._arg("still") == "fists":
+		await main._wait(3.4)
+		for k in 7:
+			F.set_process(false)
+			await till_move("fists", 0.0) if k else D.play("fists")
+			await till_move("fists", 23.0 + k)
+			await shot("f%d" % k)
+		return
+	await main._wait(1.2)
+	await shot("1_lamp")
+	put(Vector2(-60, 250))
+	while F.st != "warn":
 		await main.get_tree().process_frame
-	await till(7.0)
-	await shot("2_comes_out")
-	await D.done("burst")
-	# (4) both fists, from the same fire
-	put(Vector2(-95, 212), Vector2(-1, -0.5))
-	hero.life = hero.max_life
-	D.face(D.position + Vector2(100, 0))
+	await main._wait(0.55)
+	await shot("2_warns")
+	for a in ["fists", "draw", "throw"]:
+		while F.st != "burst":
+			await main.get_tree().process_frame
+		var side := 1.0 if D.position.x < A.x else -1.0
+		put(D.position - A + Vector2(side * 110, 70) if a == "fists" else D.position - A + Vector2(side * 240, 130), Vector2(-side, -0.4))
+		F.force = a
+		while F.st != "tell":
+			await main.get_tree().process_frame
+		if a == "throw":
+			await till_move("throw", 33.0)
+			await shot("5_heaves")
+			await till_move("stand", 0.0)
+			await shot("5b_lands")
+		elif a == "fists":
+			await till_move("fists", 21.0)
+			await shot("3_fists_up")
+			await till_move("fists", 26.0)
+			await shot("3b_fists_fly")
+			await till_move("fists", 29.5)
+			await shot("3c_landed")
+		else:
+			await till_move("draw", 19.0)
+			await shot("4_draws")
+			await till_move("blow", 6.0)
+			await shot("4b_breathes")
+		F.acts.resize(mini(1, F.acts.size()))
+		while F.st == "act" or F.st == "tell" or F.st == "open":
+			await main.get_tree().process_frame
+	# the water: he in the fire on the left, the hero beyond the jar
+	while F.st != "sink":
+		await main.get_tree().process_frame
+	put(Vector2(-215, 42), Vector2(-1, 0.4))
+	for i in range(1, D.doors.size()):
+		D.doors[i].wet = 6.0
+	while F.st != "tell":
+		await main.get_tree().process_frame
+	hero.props.strike(Vector2(F.jars[0]["prop"]["x"], F.jars[0]["prop"]["y"]), 0.3)
+	await main._wait(0.2)
+	await shot("6_water")
+	await main._wait(0.3)
+	await shot("6b_steam")
+	await main._wait(1.8)
+	await shot("6c_low")
+	F.hurt(1.0)
+	F.m.life = F.m.max_life * 0.29
+	F.hurt(1.0)
+	while F.st != "burst" or F.ghost == null:
+		F.jars = F.jars
+		await main.get_tree().process_frame
 	await main._wait(0.6)
-	eye(212)
-	D.play("fists")
-	await till(24.9)
-	await shot("4_fists")
-	eye(330)
-	await till(28.0)
-	await shot("4b_landed")
-	await D.done("fists")
-	hero.life = hero.max_life
-	# (3) the stall over his head, out of his lamp
-	put(Vector2(-70, 118), Vector2(1, 0.2))
-	D.stand_at(D.HEAP, null)
-	D.side = 1.0
-	eye(205)
-	await main._wait(1.0)
-	D.aim = A + Vector2(-350, 190)
-	D.play("throw")
-	await till(31.0)
-	await shot("3_heaves")
-	await till(47.0)
-	await shot("3b_thrown")
-	await D.done("throw")
-	eye(330)
-	# (5) the breath down the street
-	D.go_to(D.doors[2], 0.3)
-	put(Vector2(-60, 200), Vector2(1, -0.3))
-	while D.move != "burst":
+	await shot("7_two")
+	await main._wait(6.0)
+	await shot("8_ring")
+
+
+func till_move(mv: String, at: float) -> void:
+	var n := 0
+	while (D.move != mv or D.at < at) and n < 400:
+		n += 1
 		await main.get_tree().process_frame
-	await D.done("burst")
-	D.aim = Iso.to_screen(hero.world.x, hero.world.y) + Vector2(0, -50)
-	D.play("draw", "blow")
-	await D.done("draw")
-	await main._wait(0.7)
-	await shot("5_breathes")
-	D.play("unblow")
-	hero.life = hero.max_life
-	await D.done("unblow")
-	# (6) burnt low
-	put(Vector2(180, 225), Vector2(1, -0.5))
-	D.fire_to = 0.0
-	D.home_fire.to = 0.35
-	D.play("fall", "low")
-	await main._wait(3.0)
-	await shot("6_burnt_low")

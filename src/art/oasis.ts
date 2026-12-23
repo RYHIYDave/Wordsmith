@@ -284,7 +284,7 @@ function square(name: string, cx: number, cy: number, lost: boolean, arena = fal
 export const PLACES: Record<string, () => Place> = {
   street, pool, bazaar,
   square: () => square('square', 0.6, -4.2, false),
-  arena: () => square('arena', 9.3, 1.5, true, true),
+  arena: () => square('arena', 2, 2, true, true),
 };
 export { blend, step };
 

@@ -96,6 +96,8 @@ const BOSS_AI := {
 	"warchief": preload("res://scripts/act1/warchief.gd"), "mistwolf": preload("res://scripts/act1/mistwolf.gd"),
 	# (THE QUARRY'S FOREMAN, the carvers' floor's champion, his own fight: act1/foreman.gd, behind its switch FOREMAN, off)
 	"foreman": preload("res://scripts/act1/foreman.gd"),
+	# (THE FIRE DJINN of the oasis town, and his double of smoke: djinn_fight.gd, behind its switch DJINN, off)
+	"djinn": preload("res://scripts/djinn_rules.gd"), "djinnsmoke": preload("res://scripts/djinn_rules.gd").Smoke,
 	# (THE BOSSES OF FLOORS 8 AND 9, each by his own rules: game/act1_rules/cantor.ts, stag.ts; scripts/act1/)
 	"cantor": preload("res://scripts/act1/cantor.gd"), "stag": preload("res://scripts/act1/stag.gd"),
 	# (THE BOSSES OF FLOORS 6 AND 7, each by its own rules: game/act1_rules/unfinished.ts, queen.ts)
@@ -1718,6 +1720,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 			trace["(hit while cursed)"] = float(trace.get("(hit while cursed)", 0.0)) + dmg
 		if bm > 0.0 and el == "fire" and (burn_t > 0.0 or hell_t > 0.0) and not dot:
 			trace["(fire hit while burning)"] = float(trace.get("(fire hit while burning)", 0.0)) + dmg
+	# (one whose own rules say he takes more now: the Fire Djinn burnt low, djinn_rules.gd)
+	if h2 != null and h2.has_method("takes"):
+		dmg = maxf(1.0, roundf(dmg * h2.takes(self)))
 	# (GUARDING, on it: its shield takes the harm first)
 	if shield > 0.0:
 		var soak := minf(shield, dmg)

@@ -5,7 +5,7 @@ extends RefCounted
 
 const DIR := "res://assets/djinn/"
 const FLAME := Vector2(128, 176)
-const GOUT := Vector2(112, 112)
+const TONGUE := Vector2(184, 76)
 
 const CELLS := """
 shader_type canvas_item;
@@ -40,6 +40,42 @@ void fragment() {
 """
 
 
+## A TONGUE THAT FLIES, turned to its own way: its square stays on the picture's dots, and each dot looks up where in the tongue it lies.
+const TURNED := """
+shader_type canvas_item;
+uniform sampler2D tones : filter_nearest;
+varying vec4 c;
+varying vec2 dot_at;
+void vertex() {
+	// c: which picture, whose tones (and half, turned over), how much hotter, its way (turns)
+	c = INSTANCE_CUSTOM;
+	dot_at = VERTEX * length(MODEL_MATRIX[0].xy);
+}
+void fragment() {
+	vec2 q = floor(dot_at) + 0.5;
+	float a = c.w * 6.2831853;
+	vec2 way = vec2(cos(a), sin(a));
+	vec2 p = vec2(dot(q, way), dot(q, vec2(-way.y, way.x)));
+	if (fract(c.y) > 0.25) { p.y = -p.y; }
+	p = floor(p + vec2(92.0, 38.0));
+	COLOR = vec4(0.0);
+	if (p.x >= 0.0 && p.y >= 0.0 && p.x < 184.0 && p.y < 76.0) {
+		float n = floor(c.x + 0.5);
+		float b = floor(texelFetch(TEXTURE, ivec2(p) + ivec2(int(mod(n, 6.0)) * 184, int(floor(n / 6.0)) * 76), 0).r * 255.0 + 0.5);
+		if (b > 0.5) {
+			float heat = floor((b - 1.0) / 8.0);
+			float shade = mod(b - 1.0, 8.0);
+			bool smoke = heat < 5.0;
+			heat = clamp(floor(heat + c.z), 0.0, 15.0);
+			if (c.z < -8.0) { smoke = true; }
+			if (smoke) { heat = min(heat, 4.0); }
+			if (smoke || heat >= 5.0) {
+				COLOR = vec4(texelFetch(tones, ivec2(int(1.0 + heat * 8.0 + shade), int(floor(c.y))), 0).rgb, 1.0);
+			}
+		}
+	}
+}
+"""
 ## What they are all made with.
 class Kit:
 	extends RefCounted
@@ -82,17 +118,19 @@ class Kit:
 
 
 	static var _flame_mat: ShaderMaterial
-	static var _gout_mat: ShaderMaterial
+	static var _turned: ShaderMaterial
 	static var _flame: Texture2D
-	static var _gout: Texture2D
+	static var _tongue: Texture2D
 
 
 	static func fetch() -> void:
 		if _flame == null:
 			_flame = load(DIR + "flame.png")
-			_gout = load(DIR + "gout.png")
+			_tongue = load(DIR + "tongue.png")
 			_flame_mat = mat(Vector2(12, 3))
-			_gout_mat = mat(Vector2(12, 2))
+			_turned = mat(Vector2.ONE)
+			_turned.shader = Shader.new()
+			_turned.shader.code = TURNED
 
 
 ## A FIRE: some flames standing together, half of them behind what stands in it and half before.
@@ -110,6 +148,11 @@ class Blaze:
 	## he stands in it: what burns before him burns low, so that his face is seen
 	var low := false
 	var none := false
+	## knee high (the square's middle, so that the fight is seen); `thin`: one that stands before the hero, a third of it left
+	var knee := false
+	var thin := false
+	## how long it is still under water
+	var wet := 0.0
 	## hotter to white: the warning that he comes
 	var white := 0.0
 	var wide := 60.0
@@ -125,7 +168,7 @@ class Blaze:
 			var a := TAU * (i + 0.5 * r.randf()) / n + 0.3
 			var k: float = 1.0 if i % 3 else 0.35
 			flames.append({"at": Vector2(cos(a) * w * k, sin(a) * w * 0.42 * k + 3.0).round(), "kind": (i % 2) if w > 26.0 else 2, "small": i % 3 == 2,
-				"ph": r.randf() * 12.0, "side": -1.0 if r.randf() < 0.5 else 1.0, "fps": r.randf_range(13.0, 17.0), "own": r.randf_range(-1.5, 0.5)})
+				"ph": r.randf() * 12.0, "side": -1.0 if r.randf() < 0.5 else 1.0, "fps": r.randf_range(13.0, 17.0), "own": r.randf_range(-1.5, 0.5), "nth": i})
 		flames.sort_custom(func(p, q): return p["at"].y < q["at"].y)
 		back = Kit.many(FLAME, true, Kit._flame, Kit._flame_mat, n)
 		front = Kit.many(FLAME, true, Kit._flame, Kit._flame_mat, n)
@@ -140,7 +183,8 @@ class Blaze:
 
 	func _process(dt: float) -> void:
 		t += dt
-		power = move_toward(power, to, dt * pace)
+		wet = maxf(0.0, wet - dt)
+		power = move_toward(power, 0.0 if wet > 0.0 else to, dt * (6.0 if wet > 0.0 else pace))
 		var nb := 0
 		var nf := 0
 		for f in flames:
@@ -149,7 +193,11 @@ class Blaze:
 			var kind: int = f["kind"]
 			if kind < 2 and (f["small"] if power < 1.3 else false):
 				kind = 2
-			if power < 0.55:
+			if power < 0.55 or (knee and power < 1.35 and white < 0.05):
+				kind = 2
+			if thin and f["nth"] % 3 != 0:
+				continue
+			if thin:
 				kind = 2
 			if none and (f["at"] as Vector2).y > 2.0:
 				continue
@@ -185,22 +233,28 @@ class Air:
 	var gouts: MultiMeshInstance2D
 	var sparks: MultiMeshInstance2D
 	var g: Array = []
+	var _last := 0
 	var s: Array = []
 
 	func _init() -> void:
 		Kit.fetch()
-		gouts = Kit.many(GOUT, false, Kit._gout, Kit._gout_mat, 150)
+		gouts = Kit.many(Vector2.ONE, false, Kit._tongue, Kit._turned, 150)
 		add_child(gouts)
 		var white := Image.create(1, 1, false, Image.FORMAT_L8)
 		white.fill(Color8(1 + 13 * 8, 0, 0))
 		sparks = Kit.many(Vector2(3, 3), false, ImageTexture.create_from_image(white), Kit.mat(Vector2(1, 1)), 220)
 		add_child(sparks)
 
-	## life in seconds; heat added; drag a second; `up` how fast it climbs of itself
-	## `from`, `till`: which part of its life is seen (fire to .5, then soot)
-	func gout(at: Vector2, vel: Vector2, life: float, tones := 0, heat := 0.0, up := 60.0, from := 0.0, till := 1.0) -> void:
-		if g.size() < 150:
-			g.append({"p": at, "v": vel, "t": 0.0, "life": life, "from": from, "till": till, "tones": tones, "heat": heat, "up": up, "k": randi() % 2, "side": -1.0 if randf() < 0.5 else 1.0})
+	## A tongue of fire (or of smoke): where, its way and how fast, its life; heat added (under -8: smoke only); `up` how fast it climbs of
+	## itself; `from`, `till`: which part of its life is seen; `size` 0 great, 1, 2 small (-1: as it falls)
+	func gout(at: Vector2, vel: Vector2, life: float, tones := 0, heat := 0.0, up := 60.0, from := 0.0, till := 1.0, size := -1) -> void:
+		if g.size() >= 150:
+			return
+		var z: int = size if size >= 0 else [0, 1, 1, 2, 2][randi() % 5]
+		# (no two side by side alike: another shape, turned over, its own way a little)
+		_last = (_last + 1 + randi() % 3) % 4
+		g.append({"p": at, "v": vel, "t": 0.0, "life": life * randf_range(0.85, 1.15), "from": from, "till": till, "tones": tones, "heat": heat, "up": up,
+			"k": z * 2 + _last % 2, "flip": 0.5 if _last > 1 else 0.0, "z": z, "off": randf_range(-0.05, 0.05), "a": INF})
 
 	func spark(at: Vector2, vel: Vector2, life: float, tones := 0, fall := 420.0) -> void:
 		if s.size() < 220:
@@ -214,9 +268,13 @@ class Air:
 			q["p"] += q["v"] * dt
 		g = g.filter(func(q): return q["t"] < q["life"])
 		for q in g:
-			var n: int = q["k"] * 12 + mini(11, int(lerpf(q["from"], q["till"], q["t"] / q["life"]) * 12.0))
-			gouts.multimesh.set_instance_transform_2d(i, Transform2D(Vector2(q["side"], 0), Vector2(0, 1), (q["p"] as Vector2).round()))
-			gouts.multimesh.set_instance_custom_data(i, Color(n, q["tones"], q["heat"], 1.0))
+			var v: Vector2 = q["v"]
+			var a: float = (v.angle() if v.length() > 12.0 else -PI / 2.0) / TAU + float(q["off"])
+			q["a"] = a if is_inf(q["a"]) else lerp_angle(float(q["a"]) * TAU, a * TAU, minf(1.0, dt * 9.0)) / TAU
+			var n: int = q["k"] * 6 + mini(5, int(lerpf(q["from"], q["till"], q["t"] / q["life"]) * 6.0))
+			var side: float = [198.0, 134.0, 84.0][q["z"]]
+			gouts.multimesh.set_instance_transform_2d(i, Transform2D(Vector2(side, 0), Vector2(0, side), (q["p"] as Vector2).round()))
+			gouts.multimesh.set_instance_custom_data(i, Color(n, float(q["tones"]) + float(q["flip"]), q["heat"], fposmod(q["a"], 1.0)))
 			i += 1
 		gouts.multimesh.visible_instance_count = i
 		i = 0

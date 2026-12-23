@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cfnt2bf0htkgl"
-path="res://.godot/imported/gout.png-ca41d5e7c428ef981d67b4a8a65d6dd0.ctex"
+uid="uid://otlrn13nho1d"
+path="res://.godot/imported/tongue.png-6830c8c78e57d62709f993627b293cd0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/djinn/gout.png"
-dest_files=["res://.godot/imported/gout.png-ca41d5e7c428ef981d67b4a8a65d6dd0.ctex"]
+source_file="res://assets/djinn/tongue.png"
+dest_files=["res://.godot/imported/tongue.png-6830c8c78e57d62709f993627b293cd0.ctex"]
 
 [params]
 

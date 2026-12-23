@@ -1,7 +1,7 @@
 // THE FIRE DJINN baked for Godot (art/djinn_body.ts, djinn_moves.ts, djinn_fire.ts; read by godot/scripts/djinn.gd): godot/assets/djinn/
 //   body_<n>.png   his pictures, a byte a dot (grey: the byte is what the dot is, djinn.gd gives the colour)
-//   flame.png, gout.png, crack.png   the fires, in the same bytes; things.png  the stall and the rest, in their own colours
-//   tones.png      what colour each byte is, a row for each fire: his, the market's, ash; djinn.json  where all of it is
+//   flame.png, tongue.png, crack.png   the fires, in the same bytes; things.png  the stall and the rest, in their own colours
+//   tones.png      what colour each byte is, a row for each: his fire, the market's, ash, steam; djinn.json  where all of it is
 //   npx tsx tools/godot_djinn.ts [move ...]     (named moves only are painted again, --pack: none; the rest from the last run's scratch)
 import fs from 'node:fs';
 import os from 'node:os';
@@ -11,7 +11,7 @@ import { spawn } from 'node:child_process';
 import { HEAT, SMOKE, colours, draw, project, turn } from '../src/art/djinn_body';
 import type { V } from '../src/art/djinn_body';
 import { MOVES, shots } from '../src/art/djinn_moves';
-import { CRACK, FLAME, GOUT, crack, flame, gout, paintThing, placed } from '../src/art/djinn_fire';
+import { CRACK, FLAME, TONGUE, crack, flame, tongue, paintThing, placed } from '../src/art/djinn_fire';
 import { encodePng } from './png.mjs';
 
 const OUT = 'godot/assets/djinn', TMP = path.join(os.tmpdir(), 'djinn'), HANDS = 4, YAW = 0.45;
@@ -81,7 +81,7 @@ const strip = (file: string, w: number, h: number, n: number, cols: number, f: (
   fs.writeFileSync(`${OUT}/${file}`, grey(w * cols, h * rows, px)); bytes += px.length;
 };
 strip('flame.png', FLAME.w, FLAME.h, FLAME.n * 3, 12, (i) => flame(Math.floor(i / FLAME.n), (i % FLAME.n) / FLAME.n));
-strip('gout.png', GOUT.w, GOUT.h, GOUT.n * 2, 12, (i) => gout(Math.floor(i / GOUT.n), (i % GOUT.n) / GOUT.n));
+strip('tongue.png', TONGUE.w, TONGUE.h, TONGUE.n * TONGUE.kinds, TONGUE.n, (i) => tongue(Math.floor(i / TONGUE.n), (i % TONGUE.n) / (TONGUE.n - 1)));
 strip('crack.png', CRACK.w, CRACK.h, 1, 1, () => crack());
 // THE THINGS: in his hands as he holds it; in the air, over and over; round him, turning; the lamp, spinning
 interface Thing extends Box { name: string; x: number; y: number; px: Uint8Array }
@@ -91,6 +91,7 @@ for (const p of pics) if (p.stall) thing(`${p.move}_${p.i}`, { ...p.stall, px: n
 for (let i = 0; i < 8; i++) thing(`fly_${i}`, paintThing('stall', { at: [0, 0, 0], F: turn(0.3, -0.5 + (i / 8) * Math.PI * 2, 0.12) }, YAW));
 for (const [n, tip, roll, k] of [['stall', 0.12, 0.16, 0.72], ['kettle', 0.2, 0.22, 1.15], ['rug', 0.1, 0.3, 1], ['cage', 0.1, 0.2, 1.1]] as const) for (let i = 0; i < 8; i++) thing(`${n}_${i}`, paintThing(n, { at: [0, 0, 0], F: turn((i / 8) * Math.PI * 2, tip, roll), k }, YAW));
 for (let i = 0; i < 12; i++) thing(`lamp_${i}`, paintThing('lamp', { at: [0, 0, 0], F: turn((i / 12) * Math.PI * 2, 0, 0), k: 0.72 }, 0));
+for (const [i, a] of [0.3, 1.5, 4.1].entries()) { thing(`jar_${i}`, paintThing('jar', { at: [0, 0, 0], F: turn(a, 0, 0), k: 1.24 }, 0)); thing(`shard_${i}`, paintThing('shard', { at: [0, 0, 0], F: turn(a, 0, 0), k: 1.24 }, 0)); }
 {
   const TW = 1024, [h] = pack(things, TW), px = new Uint8Array(TW * h * 4);
   for (const q of things) for (let y = 0; y < q.h; y++) px.set(q.px.subarray(y * q.w * 4, (y + 1) * q.w * 4), ((q.sy + y) * TW + q.sx) * 4);
@@ -98,15 +99,17 @@ for (let i = 0; i < 12; i++) thing(`lamp_${i}`, paintThing('lamp', { at: [0, 0, 
 }
 // THE TONES: his fire, the market's, ash
 {
-  const C = (s: string): number[] => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)), base = colours(), t = new Uint8Array(256 * 3 * 4);
-  const ramps = [HEAT, ['#2a1014', '#4a1a14', '#7c2214', '#a32e14', '#c43a14', '#dc5418', '#f0761c', '#f89828', '#ffb83c', '#fff0b0', '#fffce4'], ['#241c24', '#342028', '#4c2430', '#642a38', '#7c3040', '#903a48', '#a44a50', '#b4605c', '#c4806c', '#d8a888', '#ecd0b0']];
+  const C = (s: string): number[] => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)), base = colours(), t = new Uint8Array(256 * 4 * 4);
+  const ramps = [HEAT, ['#2a1014', '#4a1a14', '#7c2214', '#a32e14', '#c43a14', '#dc5418', '#f0761c', '#f89828', '#ffb83c', '#fff0b0', '#fffce4'], ['#241c24', '#342028', '#4c2430', '#642a38', '#7c3040', '#903a48', '#a44a50', '#b4605c', '#c4806c', '#d8a888', '#ecd0b0'], HEAT];
+  // (steam: water gone to cloud, lit by the evening and by what burns under it)
+  const steam = ['#38426c', '#4e5a88', '#6a78a4', '#8a97bc', '#a9b3ce', '#c6c8d8', '#e2d8d8', '#f6ece2'];
   const ash = ['#18151c', '#221e27', '#2e2933', '#3b3540', '#4b444f', '#5e5661', '#746b75', '#8d838c'];
   ramps.forEach((r, k) => {
     for (let i = 0; i < 256; i++) { t.set(base.subarray(i * 3, i * 3 + 3), (k * 256 + i) * 4); t[(k * 256 + i) * 4 + 3] = 255; }
-    for (let h = 0; h < 16; h++) for (let s = 0; s < 8; s++) t.set(h < 5 ? C(k === 2 ? ash[s] : SMOKE[s]) : C(r[h - 5]), (k * 256 + 1 + h * 8 + s) * 4);
+    for (let h = 0; h < 16; h++) for (let s = 0; s < 8; s++) t.set(h < 5 ? C(k === 2 ? ash[s] : k === 3 ? steam[s] : SMOKE[s]) : C(k === 3 ? steam[Math.min(7, 3 + ((h - 5) >> 1))] : r[h - 5]), (k * 256 + 1 + h * 8 + s) * 4);
     if (k === 2) ['#642a38', '#7c3040', '#a44a50', '#c4806c', '#d8a888', '#f4dcc0'].forEach((c, i) => t.set(C(c), (k * 256 + 200 + i) * 4));
   });
-  fs.writeFileSync(`${OUT}/tones.png`, encodePng(256, 3, t));
+  fs.writeFileSync(`${OUT}/tones.png`, encodePng(256, 4, t));
 }
 const moves: Record<string, unknown> = {};
 for (const m of all) moves[m] = { end: MOVES[m].end, loop: !!MOVES[m].loop, marks: MOVES[m].marks ?? {}, pics: pics.filter((p) => p.move === m).map((p) => [p.at, p.sheet, p.sx, p.sy, p.w, p.h, p.x, p.y, ...p.J]) };

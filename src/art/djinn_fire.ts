@@ -43,22 +43,32 @@ export function flame(kind: number, t: number): Uint8Array {
   return o;
 }
 
-export const GOUT = { w: 112, h: 112, n: 12 };
-/** A gout of fire, from white-hot to black smoke to nothing: `t` 0..1 its life. */
-export function gout(kind: number, t: number): Uint8Array {
-  const { w, h } = GOUT, o = new Uint8Array(w * h), s = 80 + kind * 11, R = 0.5 + 0.46 * Math.sqrt(t), gone = clamp((t - 0.42) / 0.58);
-  const B = Array.from({ length: 9 }, (_, i) => { const a = i * 2.4 + kind, r = i ? 0.52 * R : 0; return [Math.cos(a) * r, Math.sin(a) * r * 0.9, R * (i ? 0.34 + 0.24 * rnd(i, kind, 6) : 0.62)]; });
+export const TONGUE = { w: 184, h: 76, n: 6, kinds: 6 };
+/** A TONGUE OF FIRE THAT FLIES: long, torn, licking back against its way, hottest at its root, in rags at its tip, black soot after it. It
+ *  flies to the picture's right (the game turns it to its own way); `kind` 0 to 5: three sizes, two of each; `t` 0..1 its life. */
+export function tongue(kind: number, t: number): Uint8Array {
+  const { w, h } = TONGUE, o = new Uint8Array(w * h), size = [1, 0.66, 0.4][kind >> 1], s = 80 + kind * 13, L = w * 0.95 * size * (0.62 + 0.38 * Math.sin(Math.min(1, t * 1.7 + 0.25) * Math.PI * 0.5)), R = h * 0.46 * size;
+  // its strands: where across the root each starts, how far back it reaches, how thick it is, how it whips
+  const S = Array.from({ length: 6 }, (_, i) => ({ y: (rnd(i, kind, 21) - 0.5) * 0.95, back: 0.45 + 0.55 * rnd(i, kind, 22), thick: 0.2 + 0.24 * rnd(i, kind, 23), from: 0.34 * rnd(i, kind, 24), whip: 0.2 + 0.45 * rnd(i, kind, 25), ph: rnd(i, kind, 26) * 6.3 }));
+  S[0] = { y: 0.05, back: 1, thick: 0.46, from: 0, whip: 0.3, ph: kind };
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const X = (x + 0.5 - w / 2) / (w * 0.48), Y = (y + 0.5 - h / 2) / (h * 0.48);
-    let z = -1, nx = 0, ny = 0;
-    for (const [a, b, r] of B) { const q = r * r - (X - a) ** 2 - (Y - b) ** 2; if (q > 0 && Math.sqrt(q) + r * 0.2 > z) { z = Math.sqrt(q) + r * 0.2; nx = (X - a) / r; ny = (Y - b) / r; } }
-    if (z < 0) continue;
-    const n = vn(X * 3.4 + 9, Y * 3.4 + t * 2.4, s), m = vn(X * 7 + 3, Y * 7 + t * 4, s + 1);
-    // it is eaten from within as it thins
-    if (gone > 0 && n * 0.75 + m * 0.35 < gone * 1.12) continue;
-    const crease = 1 - Math.abs(n * 2 - 1) / 0.5;
-    const heat = 17.5 - t * 25 + (m - 0.5) * 5 + Math.max(0, crease) * (6 - 5 * t) - 3.4 * Math.hypot(X, Y) / R;
-    o[y * w + x] = code(Math.max(0, heat), 1.6 + 2.8 * Math.max(0, -ny * 0.8 - nx * 0.5) + 1.6 * m);
+    const u = (w / 2 + (w * 0.95 * size) / 2 - x - 0.5) / L, v = (y + 0.5 - h / 2) / R;
+    if (u < 0 || u > 1.05) continue;
+    let best = -1;
+    for (const q of S) {
+      const k = (u - q.from) / (q.back - q.from + 0.05);
+      if (k <= 0 || k >= 1) continue;
+      const mid = q.y * (1 + 0.7 * k) + q.whip * k * Math.sin(k * 5.2 + q.ph + t * 5), W = q.thick * Math.min(1, k / 0.26) ** 0.8 * (1 - k) ** 0.62 * (1 - 0.35 * t) + 0.012;
+      best = Math.max(best, (1 - Math.abs(v - mid) / W) * (1 - 0.35 * k));
+    }
+    if (best <= 0) continue;
+    // torn: the further back and the older, the more of it is holes, long ones, along its way
+    const n = vn(u * 7 * size ** 0.4 + kind * 3 - t * 2, v * 3.2 + 9, s), m = vn(u * 17 - t * 5, v * 6.5, s + 1), rag = 0.62 * n + 0.38 * m;
+    if (rag < 0.2 + 0.34 * u + 0.36 * t - 0.42 * best) continue;
+    const heat = 14.8 - 9.5 * u - 8.5 * t + 4.2 * best + 5 * (n - 0.5);
+    if (heat >= 5) o[y * w + x] = code(heat, 1.2 + 4.6 * m);
+    // the soot it leaves: black rags at its back, more as it dies
+    else if (rag > 0.4 - 0.1 * t) o[y * w + x] = code(Math.max(0, 1 + 2 * (m - 0.4)), 0.5 + 3.4 * m - 1.2 * v * 0.5);
   }
   return o;
 }
@@ -142,12 +152,29 @@ export const THINGS: Record<string, Thing> = {
     },
     paint: (o, _a, _b, _c, x, y, z, nx, ny, nz) => brass(o, x, y, z, nx, ny, nz),
   },
+  /** a tall clay water jar of the bazaar's, taller than broad, two ears, sweating, brim full; `shard`: what is left of it standing */
+  jar: { r: 1.1, f: (a, b, c) => jarShape(a, b, c), paint: (o, a, b, c, x, y, z) => jarPaint(o, a, b, c, x, y, z) },
+  shard: {
+    r: 0.9,
+    f: (a, b, c) => { const an = Math.atan2(b, a), rim = 0.26 + 0.2 * vn(an * 2.4 + 7, 3, 5) + 0.1 * Math.sin(an * 7); const lie = Math.min(...[0.7, 2.4, 4.3, 5.5].map((k, i) => box((a - Math.cos(k) * 0.72) * Math.cos(k * 3) + (b - Math.sin(k) * 0.66) * Math.sin(k * 3), -(a - Math.cos(k) * 0.72) * Math.sin(k * 3) + (b - Math.sin(k) * 0.66) * Math.cos(k * 3), c - 0.05 - 0.03 * i, 0.14 + 0.03 * i, 0.1, 0.035))); return Math.min(Math.max(jarShape(a, b, c), c - rim, -(Math.hypot(a, b) - 0.2 - 0.36 * Math.min(1, c * 2))) * 0.8, lie); },
+    paint: (o, a, b, c, x, y, z) => { jarPaint(o, a, b, c, x, y, z); if (Math.hypot(a, b) < 0.3) o.c = [0.2, 0.13, 0.16]; },
+  },
   lamp: {
     r: 1.35,
     f: (a, b, c) => { const G = 1.0; return Math.min(egg(a, b, c - 0.34, 0.5 * G, 0.44, 0.26), Math.max(Math.hypot(a, b) - 0.3 + 0.12 * clamp(c / 0.12), Math.abs(c - 0.06) - 0.07), rod(a, b, c, -0.3, 0, 0.32, -0.72, 0, 0.4, 0.2, 0.14), rod(a, b, c, -0.72, 0, 0.4, -1.0, 0, 0.62, 0.14, 0.09), Math.hypot(Math.hypot(a - 0.58, c - 0.42) - 0.22, b) - 0.055, egg(a, b, c - 0.6, 0.2, 0.2, 0.09), Math.hypot(a, b, c - 0.72) - 0.07) * 0.9; },
     paint: (o, a, b, c) => { o.c = vn(a * 7, b * 7 + c * 6, 4) < 0.4 ? [0.46, 0.45, 0.4] : vn(a * 4, c * 7, 6) > 0.68 ? [0.49, 0.56, 0.47] : [0.68, 0.66, 0.58]; o.lift = 0.18; },
   },
 };
+function jarShape(a: number, b: number, c: number): number {
+  const r = Math.hypot(a, b), t = clamp(c / 1.62), prof = t < 0.62 ? 0.2 + 0.27 * Math.sin((t / 0.62) * Math.PI * 0.62) ** 0.9 : t < 0.86 ? 0.44 - 0.27 * Math.sin(((t - 0.62) / 0.24) * Math.PI * 0.5) : 0.17 + (t - 0.86) * 0.75;
+  const ear = Math.max(Math.hypot(Math.hypot(Math.abs(a) - 0.27, c - 1.2) - 0.16, b) - 0.045, 0.2 - Math.abs(a));
+  return Math.min(Math.max((r - prof) * 0.75, c - 1.62, -c, -(r - 0.14 + Math.max(0, 1.5 - c) * 9)), ear) * 0.9;
+}
+function jarPaint(o: Parameters<typeof brass>[0], a: number, b: number, c: number, x: number, y: number, z: number): void {
+  const an = Math.atan2(b, a), wet = vn(an * 2.2, c * 0.7, 9) > 0.55 && c < 1.2;
+  o.c = Math.abs(c - 0.98) < 0.05 || Math.abs(c - 0.82) < 0.02 ? [0.16, 0.36, 0.56] : c > 0.84 && c < 0.94 && Math.abs(Math.sin(an * 5)) > 0.6 ? [0.88, 0.8, 0.66] : wet ? [0.5, 0.27, 0.24] : vn(x * 8, y * 8 + z * 5, 3) < 0.35 ? [0.68, 0.38, 0.27] : [0.79, 0.46, 0.32];
+  o.lift = wet ? 0.2 : 0.12;
+}
 /** The thing set in his measure: how far a point is from it. */
 export function placed(name: string, S: Set): { f: (x: number, y: number, z: number) => number; ball: [V, number] } {
   const T = THINGS[name], k = S.k ?? 1;
@@ -162,7 +189,7 @@ export function paintThing(name: string, S: Set, yaw: number): { w: number; h: n
   const loc = (x: number, y: number, z: number): V => { const q: V = [x - o[0], y - o[1], z - LIFT]; return [vec.dot(q, A[0]) / k, vec.dot(q, A[1]) / k, vec.dot(q, A[2]) / k]; };
   W.sky = 1.05;
   W.add([o[0] - r, o[1] - r, LIFT - r, o[0] + r, o[1] + r, LIFT + r], (x, y, z) => T.f(...loc(x, y, z)) * k, (m, x, y, z, nx, ny, nz) => T.paint(m, ...loc(x, y, z), x, y, z, nx, ny, nz));
-  W.lamp(o[0] + 1.2, o[1] + 1.4, LIFT - 2.2, 7, 1.0, name === 'lamp' ? 0 : 1).lamp(o[0] - 0.4, o[1] + 2.6, LIFT - 0.4, 6, 0.45, 0);
+  W.lamp(o[0] + 1.2, o[1] + 1.4, LIFT - 2.2, 7, 1.0, name === 'lamp' || name === 'jar' || name === 'shard' ? 0 : 1).lamp(o[0] - 0.4, o[1] + 2.6, LIFT - 0.4, 6, 0.45, 0);
   W.seal();
   const R = Math.ceil(r * 46) + 3, n = R * 2, X = Math.round((o[0] - o[1]) * 32), Y = Math.round((o[0] + o[1]) * 16 - LIFT * 39.2);
   const px = new Uint8Array(n * n * 4), dep = new Float32Array(n * n), dot: Dot = { r: 0, g: 0, b: 0, d: 0, t: 0, id: 0, fire: 0 };
