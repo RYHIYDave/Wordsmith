@@ -2,7 +2,7 @@
 ## places_anew.gd, off (`--placesanew=13`): off, nothing here is ever made. What only this place has:
 ##   THE WASHING MOVES: each sheet sways, a gust goes over the fields and lifts them one after another, and a sheet lifts for whoever comes to it
 ##     and stays up over a fight, so that nothing hangs between the eye and a blow (`_sheets`).
-##   THE SHADOWS ON THE SHEETS (`_shadows`): the Scraper's and the Quill's own pictures, as large as they are, dark on lit cloth, one row further on
+##   THE SHADOWS ON THE SHEETS (`_shadows`): the Scraper's and the Quill's own outlines (tools/millrace_shadows.py), as large as they are, dark on lit cloth, one row further on
 ##     than he is. They keep step with him; he stops, they stop; then the wind lifts the cloth, and nobody is there. Never while anything is at him.
 ##     On the last sheet, before the beating floor, they stand and wait; it is torn away: there they are, and their entrance is their own.
 ##   THE WATER runs: its nine beats' colours moved on (`_run_water`); the great wheel goes round; clouds' shade runs over the fields.
@@ -12,8 +12,8 @@ extends "res://scripts/solid_place.gd"
 const HERE := "res://assets/millrace_anew/"
 const HALL := Vector2(88.5, 28.5)
 ## (what hangs of a shadow below its feet's own height, in dots: they stand a step behind the cloth, the sun behind them)
-const LOW := 20.0
-## A sheet's dot where a shadow falls on it: the same cloth, five tones down; whatever else it is, nothing.
+const LOW := 5.0
+## A sheet's dot where a shadow falls on it: the same cloth, seven tones down; whatever else it is, nothing.
 const SHADE := """
 shader_type canvas_item;
 render_mode unshaded;
@@ -32,8 +32,8 @@ void fragment() {
 	if (n < 0 || n > 8 || p.x < 0.0 || p.y < 0.0 || p.x >= 1.0 || p.y >= 1.0) discard;
 	if (flip) p.x = 1.0 - p.x;
 	vec2 s = vec2(textureSize(fig, 0));
-	if (texture(fig, (reg.xy + p * reg.zw) / s).a < 0.5) discard;
-	COLOR = vec4(texelFetch(tones, ivec2(linen + max(0, n - 6), 0), 0).rgb, strong);
+	if (texture(fig, (reg.xy + p * reg.zw) / s).r < 0.5) discard;
+	COLOR = vec4(texelFetch(tones, ivec2(linen + max(0, n - 7), 0), 0).rgb, strong);
 }
 """
 
@@ -59,6 +59,7 @@ var _rest_for := 3.0
 var _last := -1
 var _over: Array = []
 var _mats2: Array = []
+var _figs := {}
 var _was := Vector2.INF
 var _heart := 0.0
 var _beats := 0
@@ -80,7 +81,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	day_cast = night_cast
 	thrown = Color(0.72, 0.56, 0.36)
 	wind = 1.0
-	cloudy = 0.63
+	cloudy = 0.6
 	run_by = Vector2(30, 13)
 	run = Vector2(-300, 120)
 	super(place, back, floor_layer)
@@ -106,8 +107,12 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_way.position = Iso.to_screen(float(main.map.waypoint["x"]) + 0.5, float(main.map.waypoint["y"]) + 0.5) if main.map.get("waypoint") is Dictionary else Vector2.INF
 	_way.draw.connect(_draw_way)
 	_flat.add_child(_way)
+	var two: Array = _open(HERE + "shadows.solid")
+	_figs = two[0]["figures"]
+	var outlines := ImageTexture.create_from_image(_numbers(HERE + "shadows.solid", two[1], two[0]["at"]))
 	for i in 2:
 		var m := _mat(SHADE)
+		m.set_shader_parameter("fig", outlines)
 		m.set_shader_parameter("linen", int(more["linen"]))
 		_mats2.append(m)
 
@@ -258,7 +263,7 @@ func _shadows(dt: float, foes: Array) -> void:
 		gone = Vector2.ZERO
 	var step := (gone.x - gone.y) * 32.0
 	var moving := gone.length() > dt * 0.6
-	var near_hall := hero.world.distance_to(HALL) < 17.0
+	var near_hall: bool = hero.world.distance_to(HALL) < 17.0
 	if near_hall and _last >= 0 and _torn_t < 0.0:
 		_wait_on_last(dt, foes)
 		return
@@ -359,30 +364,22 @@ func _draw_shadows(moving: bool) -> void:
 	var axis := Vector2(1, 0) if x else Vector2(0, 1)
 	var used := 0
 	for i in 2:
-		var b = _boss(["scraper", "quill"][i])
-		if b == null or b.art == null or not b.art.has("walk"):
-			continue
 		# (the thin quick one skips round the other: before it, behind it, never still for long while they go)
-		var u := along + (0.0 if i == 0 else (1.9 * _goes * cos(_t * 0.9) if line != _last else -1.35))
-		var list := "walk" if moving else "idle"
-		var n: int = b.art.count(0, list)
-		if n == 0:
-			continue
-		var f: Dictionary = b.art.frame(axis.x * _goes, axis.y * _goes, list, int(_t * float(b.art.fps(list)) * (1.0 if i == 0 else 1.25)) % n, b.art.sides == 8)
-		if f.is_empty():
-			continue
+		var u := along + (0.0 if i == 0 else (3.3 * _goes * clampf(cos(_t * 0.55) * 4.0 + 1.2, -1.0, 1.0) if line != _last else -1.9))
+		var P: Array = _figs[["scraper", "quill"][i]]["%s_%s" % ["on" if _goes > 0.0 else "back", "walk" if moving else "idle"]]
+		var f: Array = P[int(_t * (12.0 if moving else 2.0) * (1.0 if i == 0 else 1.25)) % P.size()]
 		var w: Vector2 = l["at"] + axis * u
 		var foot := Iso.to_screen(w.x, w.y) + Vector2(0, LOW)
-		var tex: AtlasTexture = f["tex"]
-		var k: float = float(f["scale"]) * float(b.look)
+		var k: float = f[6]
+		var size := Vector2(f[2], f[3]) * k
 		var m: ShaderMaterial = _mats2[i]
-		m.set_shader_parameter("fig", tex.atlas)
-		m.set_shader_parameter("reg", Vector4(tex.region.position.x, tex.region.position.y, tex.region.size.x, tex.region.size.y))
-		var at: Vector2 = foot + (f["offset"] as Vector2) * k
-		m.set_shader_parameter("box", Vector4(at.x, at.y, tex.region.size.x * k, tex.region.size.y * k))
-		m.set_shader_parameter("flip", f["flip"])
+		# (along the other way of the map they go the other way of the screen: turned over)
+		var at := foot + Vector2(f[4] if x else -f[4] - f[2], f[5]) * k
+		m.set_shader_parameter("reg", Vector4(f[0], f[1], f[2], f[3]))
+		m.set_shader_parameter("box", Vector4(at.x, at.y, size.x, size.y))
+		m.set_shader_parameter("flip", not x)
 		m.set_shader_parameter("strong", _seen_k)
-		var r := Rect2(at, tex.region.size * k)
+		var r := Rect2(at, size)
 		for q in l["sheets"]:
 			var mv: Dictionary = _movers[_sheets[q]["key"]]
 			if int(mv["shown"]) < 0:
@@ -420,7 +417,7 @@ func _hammers(dt: float) -> void:
 	var b = _boss("scraper")
 	if hero.world.distance_to(HALL) < 12.0 or b == null:
 		return
-	var k := clampf(1.0 - hero.world.distance_to(HALL) / 95.0, 0.0, 1.0)
+	var k: float = clampf(1.0 - hero.world.distance_to(HALL) / 95.0, 0.0, 1.0)
 	main.sfx.play("golem_hammer", lerpf(-27.0, -9.0, k) - (3.0 if _beats % 2 == 0 else 0.0))
 	if main.sfx.last_player != null:
 		main.sfx.last_player.pitch_scale = 0.62 if _beats % 2 == 1 else 0.54

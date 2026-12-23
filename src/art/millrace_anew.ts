@@ -25,8 +25,8 @@ const fr = (v: number): number => v - Math.floor(v);
 export const STUB = 0, EARTH = 1, CORN = 2, LINEN = 3, WOOD = 4, STONE = 5, LEAF = 6, MADDER = 7, WOAD = 8, WELD = 9, MOSSY = 10, SLATE = 11, IRON = 12, LIME = 13, FIRE = 14, RUN = 15, RUND = 16, RED = 17, REDD = 18, YEL = 19, YELD = 20;
 /** Nine tones a stuff: blue violet where the sun does not come, gold where it does. */
 const RAMPS: RGB[][] = [
-  /* stubble */ [[34, 32, 66], [46, 44, 84], [62, 58, 101], [86, 74, 112], [128, 100, 108], [152, 120, 92], [186, 145, 84], [218, 174, 94], [246, 214, 138]],
-  /* earth   */ [[32, 26, 54], [44, 36, 70], [60, 48, 82], [80, 62, 88], [106, 80, 88], [126, 94, 86], [150, 112, 86], [180, 140, 98], [216, 182, 132]],
+  /* stubble */ [[34, 32, 66], [46, 44, 84], [62, 58, 101], [86, 74, 112], [104, 85, 108], [138, 108, 94], [186, 145, 84], [218, 174, 94], [246, 214, 138]],
+  /* earth   */ [[32, 26, 54], [44, 36, 70], [60, 48, 82], [80, 62, 88], [98, 74, 90], [118, 88, 86], [150, 112, 86], [180, 140, 98], [216, 182, 132]],
   /* corn    */ [[38, 28, 52], [56, 40, 66], [82, 56, 72], [114, 78, 70], [152, 106, 64], [190, 138, 62], [224, 172, 74], [246, 206, 104], [255, 234, 158]],
   /* linen   */ [[78, 62, 108], [104, 80, 124], [138, 100, 134], [178, 124, 134], [214, 152, 128], [240, 186, 132], [252, 216, 156], [255, 236, 194], [255, 250, 230]],
   /* wood    */ [[28, 22, 48], [42, 32, 62], [60, 44, 72], [82, 58, 76], [108, 76, 78], [140, 100, 82], [178, 134, 98], [212, 174, 128], [240, 214, 174]],
@@ -48,35 +48,39 @@ const RAMPS: RGB[][] = [
 export const FLOWS = [RUN, RUND, RED, REDD, YEL, YELD];
 
 // --- the cloth: what there is of it, and where ---
-/** What hangs: how wide, how long, how low its foot is at a place along it (0 to 1; 1 its whole length), and where it begins at the sides. */
+/** (widths and places by quarters of a tile: two sheets of one kind are then one picture, and are kept once)
+ *  What hangs: how wide, how long, how low its foot is at a place along it (0 to 1; 1 its whole length), and where it begins at the sides. */
 export const SHAPES: Record<string, { w: number; l: number; foot?: (t: number) => number; side?: (r: number) => number }> = {
-  sheet: { w: 3.0, l: 2.45 },
-  broad: { w: 4.2, l: 2.5 },
-  runner: { w: 1.3, l: 2.6 },
+  sheet: { w: 3.0, l: 2.7 },
+  broad: { w: 4.25, l: 2.8 },
+  runner: { w: 1.25, l: 2.75 },
   /** (a shop's sign cloth or a flag, its foot cut in two) */
-  flag: { w: 1.8, l: 2.4, foot: (t) => 0.72 + 0.56 * ab(t - 0.5) },
+  flag: { w: 1.75, l: 2.4, foot: (t) => 0.72 + 0.56 * ab(t - 0.5) },
   /** (a coat, its sleeves hanging) */
-  coat: { w: 1.9, l: 1.75, foot: (t) => (ab(t - 0.5) < 0.27 ? 1 : 0.62), side: (r) => (r > 0.5 && r < 0.62 ? 0.06 : 0) },
+  coat: { w: 2, l: 1.75, foot: (t) => (ab(t - 0.5) < 0.27 ? 1 : 0.62), side: (r) => (r > 0.5 && r < 0.62 ? 0.06 : 0) },
 };
 const HANGS = ['sheet', 'broad', 'sheet', 'runner', 'sheet', 'flag', 'broad', 'coat'];
 /** A line of washing: where it begins, which way it runs, what hangs on it one after another. */
 export type Line = { x: number; y: number; along: Dir; hangs: string[] };
 export let LINES: Line[] = [];
 /** The last sheet of all, across the lane to the beating floor: the two stand behind it, and it is torn away. */
-const LAST: Line = { x: 79.35, y: 36.6, along: 'x', hangs: ['broad'] };
+const LAST: Line = { x: 79.25, y: 36.5, along: 'x', hangs: ['broad'] };
+const GREAT: Line = { x: 71.5, y: 52.5, along: 'x', hangs: ['broad', 'broad', 'broad'] };
 /** Those laid by hand; the rest are dealt by `deal`, more and more of them toward the hall. */
 const BY_HAND: Line[] = [
   // (the mill's own drying green: six short lines where the map has them)
-  ...([[32.8, 28.6], [36.8, 28.6], [26.8, 31.6], [24.8, 34.6], [25.8, 37.6], [28.8, 40.6]] as const).map(([x, y], i) => ({ x, y, along: 'x' as Dir, hangs: ['sheet'] })),
+  ...([[33, 28.5], [37, 28.5], [27, 31.5], [25, 34.5], [26, 37.5], [29, 40.5]] as const).map(([x, y], i) => ({ x, y, along: 'x' as Dir, hangs: ['sheet'] })),
   // (the first he sees, coming in)
-  { x: 28.2, y: 100.4, along: 'x', hangs: ['broad', 'sheet'] },
+  { x: 28, y: 100.5, along: 'x', hangs: ['broad', 'sheet'] },
   // (behind the hall, whole rows; and the last sheet of all, before it)
-  { x: 82.2, y: 16.2, along: 'x', hangs: ['broad', 'flag', 'broad'] },
-  { x: 77.2, y: 20.6, along: 'y', hangs: ['broad', 'sheet'] },
+  { x: 82.25, y: 16.25, along: 'x', hangs: ['broad', 'flag', 'broad'] },
+  { x: 77.25, y: 20.5, along: 'y', hangs: ['broad', 'sheet'] },
+  // (the great row before the hall: here the two are seen best)
+  GREAT,
   LAST,
 ];
-const GAP = 0.22, TOPZ = 3.05;
-export const SWAYS = 3, LIFTS = 5;
+const GAP = 0.25, TOPZ = 3.05;
+export const SWAYS = 3, LIFTS = 4;
 const lengthOf = (l: Line): number => l.hangs.reduce((s, h) => s + SHAPES[h].w + GAP, GAP);
 
 let L0: Layout, land: any, LU = new Uint8Array(0), rowsX = new Uint8Array(0), shutThings: { x: number; y: number }[] = [];
@@ -124,8 +128,8 @@ function deal(): Line[] {
   }
   spots.sort((a, b) => b.p - a.p);
   for (const { l } of spots) {
-    const [x, y] = mid(l), t = onward(x, y), r = 16.5 - 7 * t;
-    if (out.every((o) => { const [a, b] = mid(o); const du = ab(x - a - (y - b)) / 1.7, dv = ab(x - a + y - b) / 1.15; return hy(du, dv) > r * (o.along === l.along ? 0.93 : 1.05); })) out.push(l);
+    const [x, y] = mid(l), t = onward(x, y), r = 14.8 - 6.6 * t;
+    if (out.every((o) => { const [a, b] = mid(o); const du = ab(x - a - (y - b)) / 1.7, dv = ab(x - a + y - b) / 1.15; return hy(du, dv) > (o === GREAT ? 15 : r) * (o.along === l.along ? 0.93 : 1.05); })) out.push(l);
   }
   return out;
 }
@@ -135,7 +139,7 @@ const put = (f: F3, m: Obj['m'], b: number[], stand = true, d = (b[0] + b[1] + b
 /** One piece of cloth at one of its steps, in strips, each sorted for itself. `k` below SWAYS: it hangs and moves a little; above: it flies up. */
 function cloth(l: Line, from: number, name: string, k: number, seed: number): Put[] {
   const q = SHAPES[name], T = l.along === 'x', out: Put[] = [], n = mx(2, Math.round(q.w / 0.75)), lift = k < SWAYS ? 0 : (k - SWAYS + 1) / LIFTS;
-  const beat = k < SWAYS ? k * 2.09 : k * 0.9, up = [0, 0.32, 0.72, 1.12, 1.42, 1.62][lift ? k - SWAYS + 1 : 0];
+  const beat = k < SWAYS ? k * 2.09 : k * 0.9, up = [0, 0.42, 0.9, 1.32, 1.6][lift ? k - SWAYS + 1 : 0];
   const f = (x: number, y: number, z: number): number => {
     const u = (T ? x - l.x : y - l.y) - from, w = T ? y - l.y : x - l.x, t = u / q.w, top = TOPZ - 0.34 * t * (1 - t);
     const r = hy(w, top - z), rr = r / q.l, a = Math.atan2(w, top - z);
@@ -203,7 +207,7 @@ function high(k: number, i: number, j: number): [number, boolean] {
   if (u === WET) return [0, true];
   if (u === FIELD) return [k <= 1 ? 0.72 : k === 2 ? 0.98 : 1.24, k > 1];
   const rim = isFloor(i + 1, j) || isFloor(i, j + 1) || isFloor(i - 1, j) || isFloor(i, j - 1) || isFloor(i + 1, j + 1) || isFloor(i - 1, j - 1);
-  return rim ? [0.2, k > 1] : [0, true];
+  return rim ? [0.14, k > 1] : [0, true];
 }
 /** The top of what grows: corn in rows, each a ridge of ears; or the ragged grass of a green's edge. */
 function head(c: number, x: number, y: number, z: number, p: number, h: number): number {
@@ -282,11 +286,12 @@ function willow(X: number, Y: number, seed: number): void {
   put((x, y, z) => { const a = x - X - lean * z * 0.4, b = y - Y; let e = mx(oct(a, b, 0.3 - z * 0.06 + 0.04 * Math.sin(Math.atan2(b, a) * 5)), z - 1.5); for (let i = 0; i < 5; i++) { const t = i * 1.257 + seed; e = mn(e, capsule(a, b, z, [0, 0, 1.4], [Math.cos(t) * 0.6, Math.sin(t) * 0.6, 2.2], 0.13, 0.05)); } return e * 0.9; }, WOOD, [X - 1, Y - 1, 0, X + 1, Y + 1, 2.3], true, X + Y);
   const cx = X + lean * 0.9;
   put((x, y, z) => { const a = x - cx, b = y - Y, r = hy(a, b), an = Math.atan2(b, a) / 6.28318 + 0.5, n = 13, k = Math.floor(an * n + seed * 0.31), f = ab(fr(an * n + seed * 0.31) - 0.5) * 2, R = 0.82 + 0.34 * h2(k, seed, 6) + mx(0, 2.1 - z) * 0.1;
-    return mx(r - R + 0.42 * f * f, z - 2.95 + r * r * 0.55 + 0.12 * f, 0.95 + 0.75 * h2(k, seed, 7) + 0.35 * f - z) * 0.5; }, LEAF, [X - 1.7, Y - 1.7, 0.8, X + 1.7, Y + 1.7, 3], true, X + Y + 0.6, (x, y, z) => (z - 1.2) * 1.7 + (fr((x - y) * 5.2 + 0.4 * Math.sin(z * 3 + x * 2)) < 0.4 ? -1 : 0.5));
+    return mx(r - R + 0.42 * f * f, z - 2.95 + r * r * 0.55 + 0.12 * f, 1.3 + 0.7 * h2(k, seed, 7) + 0.35 * f - z) * 0.5; }, LEAF, [X - 1.7, Y - 1.7, 0.8, X + 1.7, Y + 1.7, 3], true, X + Y + 0.6, (x, y, z) => (z - 1.2) * 1.7 + (fr((x - y) * 5.2 + 0.4 * Math.sin(z * 3 + x * 2)) < 0.4 ? -1 : 0.5));
 }
 function hedge(X: number, Y: number, seed: number): void {
-  const T = h2(seed, 9) < 0.5;
-  put((x, y, z) => { const u = T ? x - X : y - Y, w = T ? y - Y : x - X, n = noise(u * 1.4 + seed, w * 2, 7); return mx(ab(u) - 1.35 - 0.2 * n, ab(w) - 0.42 - 0.2 * n + z * 0.12, z - 0.72 - 0.5 * n - 0.12 * ab(fr(u * 2.3) - 0.5)) * 0.72; }, LEAF, T ? [X - 1.6, Y - 0.7, 0, X + 1.6, Y + 0.7, 1.4] : [X - 0.7, Y - 1.6, 0, X + 0.7, Y + 1.6, 1.4], false, X + Y, (x, y, z) => z * 0.8 + (noise(x * 3, y * 3, 5) > 0.6 ? 0.8 : -0.2));
+  // (five bushes grown into one another, clipped by nobody)
+  const T = h2(seed, 9) < 0.5, P = Array.from({ length: 5 }, (_, i) => [(i - 2) * 0.55 + 0.15 * h2(i, seed, 1), (h2(i, seed, 2) - 0.5) * 0.3, 0.42 + 0.2 * h2(i, seed, 3), 0.7 + 0.5 * h2(i, seed, 4)]);
+  put((x, y, z) => { const u = T ? x - X : y - Y, w = T ? y - Y : x - X; let e = 9; for (const q of P) { const a = u - q[0], b = w - q[1], r = hy(a, b), l = 0.1 * ab(fr(Math.atan2(b, a) * 1.6 + z * 1.7 + q[3] * 5) - 0.5) * 2; e = mn(e, (hy(r / q[2], z / q[3]) - 1) * q[2] + l); } return mx(e, -z) * 0.6; }, LEAF, T ? [X - 1.7, Y - 0.85, 0, X + 1.7, Y + 0.85, 1.3] : [X - 0.85, Y - 1.7, 0, X + 0.85, Y + 1.7, 1.3], false, X + Y, (x, y, z) => z * 1.3 - 0.3 + (fr((x - y) * 4.4 + noise(x * 3, y * 3, 4)) < 0.38 ? -0.9 : 0.35));
 }
 /** Sheaves set up against each other in a cut field. */
 function stook(X: number, Y: number, s: number): void {
@@ -500,7 +505,7 @@ export function layMillrace(layout: Layout, T: { things: [string, number, number
     heaps.push([i + 0.5, j + 0.5, 0.95 + 0.55 * h2(i, j, 66)]);
   }
   heaps.forEach(([x, y, r], k) => { coats(x, y, r, r * 0.95, k + 40); });
-  const movers: Mover[] = [], M = (kind: string, i: number, x: number, y: number, steps: (Put[] | null)[]): void => { movers.push({ kind: kind as Mover['kind'], i, x, y, steps }); };
+  const movers: Mover[] = [], M = (kind: string, i: number, x: number, y: number, steps: (Put[] | null)[]): void => { movers.push({ kind: kind as Mover['kind'], i, x, y, steps, own: kind === 'sheet' }); };
   // THE WASHING
   const sheets: (number | string)[][] = [];
   LINES.forEach((l, li) => {
@@ -508,8 +513,8 @@ export function layMillrace(layout: Layout, T: { things: [string, number, number
     let u = GAP;
     for (const name of l.hangs) {
       const n = sheets.length, q = SHAPES[name], X = l.x + (l.along === 'x' ? u + q.w / 2 : 0), Y = l.y + (l.along === 'y' ? u + q.w / 2 : 0), from = u;
-      M('sheet', n, X, Y, Array.from({ length: SWAYS + LIFTS }, (_, k) => cloth(l, from, name, k, n * 1.7)));
-      for (const g of cloth(l, from, name, 0, n * 1.7)) A.add({ ...g, ghost: true });
+      M('sheet', n, X, Y, Array.from({ length: SWAYS + LIFTS }, (_, k) => cloth(l, from, name, k, (n & 1) * 1.7)));
+      for (const g of cloth(l, from, name, 0, (n & 1) * 1.7)) A.add({ ...g, ghost: true });
       sheets.push([li, X, Y, l.along, q.w, q.l]);
       u += q.w + GAP;
     }

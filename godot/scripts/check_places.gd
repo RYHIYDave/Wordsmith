@@ -7,9 +7,9 @@ const Places := preload("res://scripts/places_anew.gd")
 const FLOORS := {
 	13: {
 		"laying": "floor13",
-		"views": {"first": Vector2(33.5, 107.5), "fight": Vector2(61.5, 67.0), "great": Vector2(77.5, 58.5), "hall": Vector2(87.5, 33.0)},
+		"views": {"first": Vector2(33.5, 107.5), "fight": Vector2(61.5, 67.0), "great": Vector2(77.6, 56.6), "hall": Vector2(86.5, 30.5)},
 		# (which way he goes for a moment before the picture: the shadows keep step with him)
-		"goes": {"great": [Vector2(1, 0), 1.5]},
+		"goes": {"great": [Vector2(1, 0), 0.8]},
 		"who": {
 			"fight": [["fieldhand", -2.2, -1.0], ["fieldhand", 0.8, 2.0], ["fieldhand", 2.4, 1.2], ["fieldhand", -1.0, 2.6], ["carter", -3.2, 2.6], ["hushed", 1.4, -2.4], ["carter", 3.6, -0.6], ["fieldhand", -0.4, -3.0]],
 		},
@@ -48,6 +48,9 @@ func run(M, hero, dir: String) -> void:
 		return
 	if M._arg("part") == "film":
 		await call("_film_%d" % n)
+		return
+	if M._arg("part") == "shadows":
+		_shadow_pics()
 		return
 	if M._arg("part") == "boss":
 		await _boss_out(tag)
@@ -178,6 +181,81 @@ func _film_6() -> void:
 	var t := 0.0
 	while t < 13.0:
 		var d: Vector2 = b.world - _h.world
+		_go(_screen(d) if d.length() > 2.6 else Vector2.ZERO)
+		if d.length() <= 2.9:
+			_h._turn(d.normalized())
+		_h.auto_attack = d.length() <= 2.9
+		t += await _frame()
+	_go(Vector2.ZERO)
+	_mark("end")
+	print("PLACES FILM DONE")
+
+
+## Floor 13's two, their outlines as they go along a line of washing, away from us and toward us (tools/millrace_shadows.py packs them):
+## a picture each, and where its foot is.
+func _shadow_pics() -> void:
+	var told := {}
+	for b in _m._monsters.list.filter(func(m): return is_instance_valid(m) and m.kind in ["scraper", "quill"]):
+		for way in [1.0, -1.0]:
+			for list in ["walk", "idle"]:
+				var n: int = mini(b.art.count(0, list), 48)
+				for i in range(0, n, maxi(1, n / 12)):
+					var f: Dictionary = b.art.frame(way, 0.0, list, i, b.art.sides == 8)
+					var tex: AtlasTexture = f["tex"]
+					var img: Image = tex.atlas.get_image()
+					if img.is_compressed():
+						img.decompress()
+					img = img.get_region(Rect2i(tex.region))
+					if f["flip"]:
+						img.flip_x()
+					var name := "%s_%s_%s_%02d" % [b.kind, "on" if way > 0.0 else "back", list, i]
+					img.save_png("%s/%s.png" % [_dir, name])
+					told[name] = [f["offset"].x, f["offset"].y, float(f["scale"]) * float(b.look), b.art.fps(list), n]
+	var o := FileAccess.open(_dir + "/shadows.json", FileAccess.WRITE)
+	o.store_string(JSON.stringify(told))
+	print("PLACES SHADOWS %d" % told.size())
+
+
+## Floor 13's: the first step in, the first sheets and who goes behind them; a pack at the dyers' water; the great row, the two keeping step, he
+## stops, the wind lifts it: nobody; a second pack; the last sheet torn away, their entrance (--pairintro=1), their first blows.
+func _film_13() -> void:
+	_h.world = Vector2(32.0, 108.5)
+	_clear(_h.world, 200.0)
+	await _for(5.0)
+	_quiet()
+	_mark("in")
+	await _for(2.2)
+	await _to(Vector2(36.5, 104.0), false)
+	await _to(Vector2(43.5, 102.5), false)
+	await _for(2.6)
+	_mark("second")
+	_h.world = Vector2(56.5, 70.5)
+	_pack(Vector2(61.0, 67.5), [["fieldhand", 0, 0], ["fieldhand", 1.4, 1.6], ["fieldhand", -0.8, 2.0], ["carter", 2.4, -0.6], ["hushed", 0.8, -2.2], ["fieldhand", 2.8, 1.0], ["fieldhand", 0.2, 3.0], ["carter", -1.6, -2.0]])
+	await _for(0.5)
+	await _to(Vector2(62.5, 66.0), true, 16.0)
+	await _for(0.6)
+	_mark("row")
+	_h.world = Vector2(70.0, 57.0)
+	await _for(0.6)
+	await _to(Vector2(81.0, 56.6), false)
+	await _for(2.8)
+	_mark("third")
+	_h.world = Vector2(73.0, 50.0)
+	_pack(Vector2(76.0, 45.5), [["fieldhand", 0, 0], ["carter", 1.6, -0.8], ["fieldhand", -1.0, 1.2], ["fieldhand", 1.2, 1.4], ["hushed", 0.2, -2.2], ["fieldhand", 2.6, 0.6]])
+	await _for(0.4)
+	await _to(Vector2(77.0, 44.5), true, 13.0)
+	_mark("hall")
+	_h.world = Vector2(79.3, 41.2)
+	await _for(1.4)
+	await _to(Vector2(84.0, 33.5), false, 9.0)
+	await _for(9.5)
+	var t := 0.0
+	while t < 13.0:
+		var bs: Array = _m._monsters.list.filter(func(m): return is_instance_valid(m) and m.boss and not m.dead)
+		if bs.is_empty():
+			break
+		bs.sort_custom(func(a, b): return a.world.distance_squared_to(_h.world) < b.world.distance_squared_to(_h.world))
+		var d: Vector2 = bs[0].world - _h.world
 		_go(_screen(d) if d.length() > 2.6 else Vector2.ZERO)
 		if d.length() <= 2.9:
 			_h._turn(d.normalized())
