@@ -194,7 +194,7 @@ def rows():
     out.append(('bar', 'HALF HIS LIFE', 'He turns the lights of the ward out. Only the lamp over his table is left, and from now on it swings.'))
     out.append(('4', 'LEECHES', 'He throws a jar of them. They drink the life out of you, drop off, and crawl home to heal him with it.', 'Leave him alone for a moment. Tread on the full ones before they are home, and you have it back.', 'middling: small creatures of one kind; how they drink, fill and burst', [(a, 'Out of the jar, over the whole floor.'), (b, 'Full of your light and slow, all on the way to him.'), (c, 'Under the boot. What they drank is yours again.')]))
     # --- 5 ---
-    a = Panel(FAR, FAT, seed=17, **DARK); a.lamp(560, 30, 190, 0.9, (600, 240), 40); a.dust(110, 262, 110, 22, 3); a.dust(210, 270, 60, 14, 9)
+    a = Panel(FAR, FAT, seed=17, **DARK); a.lamp(410, 30, 210, 0.9, (480, 240), 40); a.dust(110, 262, 110, 22, 3); a.dust(210, 270, 60, 14, 9)
     a.put('run1', 210, 254, sh=LL); a.hero(1386, 470, 268, sh=LL)
     b = Panel(NEAR, NAT, seed=18, **DARK); b.lamp(610, 40, 240, 1.2, (640, 268), 50); b.dust(110, 290, 110, 24, 3); b.put('run', 250, 278, sh=LL); b.hero(2338, 392, 214, sh=None, rot=-96, glow=False)
     c = Panel(NEAR, NAT, amb=0.26, tint=(0.8, 0.82, 1.1), seed=19); c.lamp(380, 34, 250, 1.6, (390, 270)); c.put('bedflat', 430, 282, sh=None); c.put('op2', 268, 266, sh=LL); c.feathers(420, 200, 46, 120); c.hero(1166, 150, 292, sh=LL)
@@ -206,7 +206,7 @@ def rows():
     c.d.line([(396, -4), (410, 26)], fill=(16, 14, 34, 255), width=5); c.d.line([(396, -4), (410, 26)], fill=(150, 160, 190, 255), width=2); c.d.rectangle([402, 24, 418, 40], fill=(120, 74, 44, 255), outline=(30, 16, 28, 255))
     for i in range(34):
         t = c.R.uniform(0, math.tau); q = c.R.uniform(20, 130); x, y = 410 + math.cos(t) * q * 1.3, 62 + math.sin(t) * q * 0.7 + 14; r = c.R.uniform(3, 9); w = c.R.uniform(0, 3); c.d.polygon([(x + math.cos(w) * r, y + math.sin(w) * r), (x + math.cos(w + 2) * r, y + math.sin(w + 2) * r), (x + math.cos(w + 3.4) * r * 0.6, y + math.sin(w + 3.4) * r * 0.6)], fill=LAMP[2 + i % 3] + (255,))
-    out.append(('6', 'HIS END', '“Your last words, please.” But everyone you cut loose comes back, and now HE lies on the table.', None, 'large: a scene of its own; his patients, the table, the sheet, the lamp that bursts', [(a, 'He hauls off, and it does not come down. Somebody is holding it.'), (b, 'Straps on, lamp down. His own bed.'), (c, 'They draw the sheet up: nobody there. The lamp bursts, light in every window.')]))
+    out.append(('6', 'HIS END', '“Your last words, please.” But everyone you cut loose comes back, and now HE lies in the bed.', None, 'large: a scene of its own; his patients, the bed, the sheet, the lamp that bursts', [(a, 'He hauls off, and it does not come down. Somebody is holding it.'), (b, 'Straps on, lamp down. His own bed.'), (c, 'They draw the sheet up: nobody there. The lamp bursts, light in every window.')]))
     return out
 NAT, FAT = (0, 0), (0, 0)
 def page(rs, name):
