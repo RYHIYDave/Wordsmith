@@ -57,6 +57,9 @@ func _deal() -> void:
 	for p in M.map.props:
 		if p["kind"] == "chest":
 			out.append("chest %.2f %.2f" % [p["x"], p["y"]])
+	# (THE HORDE: which kind, where, what shape, how many: horde.gd)
+	if M._monsters.horde != null:
+		out.append_array(M._monsters.horde.lines())
 	for i in 40:
 		out.append("the Hush %d %.6f" % [i, M.daily.die("the Hush", i)])
 	out.append("he: %s level %d life %.1f barrier %.1f at %.2f %.2f front %s behind %s talents %s" % [h.cls, M.loot.level, h.max_life, h.max_barrier, h.world.x, h.world.y, h.loadout.front, h.loadout.behind, h.talents])

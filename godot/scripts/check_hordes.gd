@@ -158,10 +158,65 @@ func press(i: int, secs: float, them: Array, enough := 9999) -> int:
 	return them.filter(func(m): return not is_instance_valid(m) or m.dead).size()
 
 
-func run(main, hero, _dir: String) -> void:
+## WHERE THEY COME FROM AND HOW THEY STAND, floor by floor, to be looked at: he is set down in the middle of a crowd's place, unhurt, and does
+## nothing; a picture as the first come and one as they stand round him. WS_CROWD the crowd (1), WS_SHAPE a shape for it, WS_KEEP=1 the packs left.
+func look(f: int, dir: String) -> void:
+	await place(f)
+	h.unhurt = true
+	var mgr = M._monsters
+	var H = mgr.horde
+	print("HORDES look floor %d: %s" % [f, " | ".join(H.lines())])
+	if H.crowds.is_empty():
+		wrong += 1
+		print("HORDES WRONG: floor %d has no crowd" % f)
+		return
+	var c: Dictionary = H.crowds[mini(int(_env("WS_CROWD", "1")), H.crowds.size() - 1)]
+	for o in H.crowds:
+		o["state"] = "wait" if is_same(o, c) else "done"
+	if _env("WS_SHAPE", "") != "":
+		c["shape"] = _env("WS_SHAPE", "")
+	if _env("WS_KEEP", "") == "":
+		for m in mgr.list.duplicate():
+			if is_instance_valid(m) and not m.boss and m.world.distance_to(c["at"]) < 18.0:
+				mgr.take_off(m)
+	H._figure(c["kind"])
+	h.world = c["at"]
+	h._place()
+	var at: Array = _env("WS_AT", "1.9 9").split(" ")
+	var t := 0.0
+	for k in at.size():
+		while t < float(at[k]):
+			await M.get_tree().process_frame
+			t += 1.0 / 30.0
+		await RenderingServer.frame_post_draw
+		var img: Image = M.get_viewport().get_texture().get_image()
+		img.save_jpg("%s/look_%02d_%d.jpg" % [dir, f, k], 0.9)
+	# (how near any two of them stand, and how many right at him)
+	var near := 99.0
+	var tight := 0
+	var by: Array = mgr.list.filter(func(m): return is_instance_valid(m) and m.rabble and not m.dead and m.state != "rise")
+	for i in by.size():
+		var mine := 99.0
+		for j in by.size():
+			if i != j:
+				mine = minf(mine, by[i].world.distance_to(by[j].world))
+		near = minf(near, mine)
+		if mine < 0.4:
+			tight += 1
+	var at_him: int = by.filter(func(m): return m.world.distance_to(h.world) < 1.9).size()
+	print("HORDES look floor %d: %s, %d stand, %d of them within 1.9 of him, the nearest two %.2f apart, %d nearer than 0.4 to another; came %s" % [f, c["shape"], by.size(), at_him, near, tight, H.seen["from"]])
+
+
+func run(main, hero, dir: String) -> void:
 	M = main
 	h = hero
 	seed(int(_env("WS_SEED", "11")))
+	if _env("WS_HORDES", "") == "look":
+		for fs in _env("WS_FLOORS", "2").split(" ", false):
+			ready_hero(_env("WS_CLS", "warrior"), int(fs))
+			await look(int(fs), dir)
+		print("HORDES DONE: %d wrong" % wrong)
+		return
 	var which := _env("WS_HORDES", "moves words still")
 	for cls in _env("WS_CLS", " ".join(CLS)).split(" ", false):
 		for fs in _env("WS_FLOORS", "2 9").split(" ", false):

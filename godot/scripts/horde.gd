@@ -1,14 +1,27 @@
-## THE HORDE (behind its switch HORDES, off; `--hordes=1`): the way to the boss is a crowd. Beside a floor's packs, its RABBLE: small, weak,
-## very many, each down at one ordinary blow (rabble.gd). This lays the floor's crowds along the way from its start to its boss, brings each
-## in as he comes to it, keeps them all apart and off each other, sends them flying as they fall, and pays for each crowd at its end.
+## THE HORDE (behind its switch HORDES, off; RUN turns it on, `--hordes=0` alone off): the way to the boss is a crowd. Beside a floor's packs,
+## its RABBLE: small, weak, very many, each down at one ordinary blow (rabble.gd). This lays the floor's crowds along the way from its start to
+## its boss, brings each in as he comes to it, gives each of them its place round him, sends them flying as they fall, and pays at the end.
 ##   HOW MANY: FLOORS. Floor 1 one small crowd near its end; then more and bigger floor by floor; past the last, as on the last.
-##   WHERE FROM: never out of nothing. ROUND A CORNER: from a place on the floor's own ways he does not see (`mouth`). OUT OF THE GROUND:
-##     those of bone, their own crawling out (`crawl`), more than 3 tiles from him. OUT OF THE WOOD: from under the trees at a clearing's edge.
-##   A CROWD'S SHAPE (SHAPES), never the same twice running: "stream", through one way in, thin, then thick, then thin; "ring", all round
-##     him at once, closing slowly and then all together; "waves", from one side, and as he turns to them from the other.
+##   WHO: FOLK, the smallest kind that lives on the floor.
+##   WHERE FROM: out of the place (PLACE, `_spot`), never out of nothing: up out of the ground, out of the scree at the rock's foot, over the
+##     lip of the drop, from under the trees, out of the hedges, out of the water, out of the corn, up from their beds, out of a pool of ink, out of the mirrors,
+##     out of the dark of the floor; or round a corner he does not see past. With the game's own dust, splashes and breaks (`_breaks`).
+##   A CROWD'S SHAPE (SHAPES, only where the place gives it: `_shapes`), never the same twice running:
+##     stream   through one way in, thin, then thick, then thin
+##     file     one behind another, breaking to both sides of him
+##     ring     all round him at once, closing slowly and then all together
+##     waves    from one side, and as he turns to them from the other
+##     archers  waves, and three of the floor's own shooters behind them
+##     caller   the fourth surge brings one who stands back and whistles the last ones up: he down, they do not come, and it is paid whole
+##     sleepers they lie there already, and wake as he comes among them or strikes near them
+##     bait     a few who run from him along his way, and lead him into the rest
+##   HOW THEY STAND (`_seats`): FRONT at the most right at him, in a ring; the rest walk round him in wider rings, each with a place of its own.
 ##   ITS END PAYS: a burst of gold, at every second one a flask, now and then a piece of gear.
 ##   THE FLOOR'S SUM STAYS: SHARE of its packs' experience, gold and finds is taken from them (loot.gd `thin`, each one's xp) and given to
-##     the rabble (a crumb each) and to the crowds' ends.
+##     the rabble (a crumb each) and to the crowds' ends. On floors 3 and 4 some whole packs are taken off for it (TURNED).
+##   THE SAME FOR ALL ON THE DAILY FLOOR: which kind, where, what shape, how many, by the visit's number (`_plan`).
+##   KEPT (floor_keep.gd): a crowd half beaten comes back with what was left of it; what it paid stays paid.
+##   A RIFT (rift_play.gd) OPEN: none begins, and one under way draws off and waits.
 ##   WHAT IT COSTS: one of them thinks every fourth frame; the way to him is one map for all; one grid keeps them apart. NUMBERS.md
 ##     (docs/audit/2026-12-23/hordes/) has it measured.
 extends RefCounted
@@ -26,20 +39,38 @@ const FLOORS := [
 	{"to": 15, "n": [5, 6], "size": [50, 70]},
 	{"to": 99, "n": [5, 6], "size": [70, 100]},
 ]
-## (each floor's lightest folk; a floor not named here has no crowds yet)
-const FOLK := {1: "skeleton", 2: "skeleton", 9: "wolf"}
-## (how far apart they keep, tiles: a wolf is a long one)
-const ROOM := {"skeleton": 0.74, "wolf": 1.1}
-## (how many press right up to him; the rest stand a ring further out till there is room)
-const FRONT := 9
-const SHAPES := ["stream", "ring", "waves"]
+## (each floor's lightest folk; an endless level's by the floor it is laid on)
+const FOLK := {1: "skeleton", 2: "skeleton", 3: "skeleton", 4: "skeleton", 5: "skeleton", 6: "rubbling", 7: "vulture", 8: "rubbling", 9: "wolf",
+	10: "leech", 11: "hushed", 12: "rat", 13: "fieldhand", 14: "patient", 15: "inkling", 16: "swan", 17: "dancer", 18: "lady", 19: "order", 20: "hshape"}
+## (one brought in from another floor: what the game's own list of kinds says of it)
+const DEFS := {"rubbling": {"name": "Rubbling", "life": 7.0, "dmgMin": 3.0, "dmgMax": 5.0, "speed": 2.0, "radius": 0.22, "range": 0.85, "cooldown": 1.0,
+	"windup": 0.42, "xp": 3.0, "ranged": false, "size": "tiny"}}
+## (the ways out of each floor's own place, the first the likeliest)
+const PLACE := {1: ["ground", "corner"], 2: ["ground", "corner"], 3: ["ground", "corner"], 4: ["ground", "corner"], 5: ["ground", "corner"],
+	6: ["scree"], 7: ["lip", "corner"], 8: ["scree"], 9: ["wood"], 10: ["water", "corner"], 11: ["corner"], 12: ["water", "corner"], 13: ["corn", "corner"],
+	14: ["beds", "corner"], 15: ["ink", "corner"], 16: ["hedge", "corner"], 17: ["corner"], 18: ["mirror", "corner"], 19: ["corner"], 20: ["dark", "corner"]}
+## (its shooters, for `archers`: the first of these that lives there)
+const SHOOTERS := ["archer", "firepot", "cultist", "scribe", "xbow"]
+## (how much room each keeps about it, tiles: a wolf is a long one)
+const ROOM := {"skeleton": 0.85, "wolf": 1.25, "vulture": 1.6, "rubbling": 0.7, "leech": 0.8, "rat": 0.85, "inkling": 0.8, "swan": 0.95, "hshape": 1.25, "lady": 1.05, "dancer": 1.15, "order": 1.05, "hushed": 0.95, "fieldhand": 1.05, "patient": 1.0}
+## (its pace, tiles a second, where its kind's own is too slow or too quick for a crowd)
+const GAIT := {"rubbling": 3.4, "leech": 3.3, "hushed": 3.0, "patient": 2.9, "fieldhand": 3.0, "lady": 3.2, "order": 3.2, "hshape": 3.1, "vulture": 3.8,
+	"inkling": 3.2, "swan": 3.3, "dancer": 3.4, "rat": 4.0, "skeleton": 3.6, "wolf": 3.8}
+## (how many may stand right at him; the rings further out, tiles from him)
+const FRONT := 8
+const RINGS := [2.6, 3.8, 5.0, 6.2]
+## (floors whose packs are many and far off the way: this share of the plain ones is taken off, and comes as rabble)
+const TURNED := {3: 0.5, 4: 0.5}
+## (how hard they bite, floor by floor: set so that one who stands still in the thick of the biggest crowd has 14 seconds and more)
+const BITE := {1: 0.7, 2: 0.7, 3: 0.7, 4: 0.7, 5: 0.7}
+## (kinds with more than one figure: how many)
+const FORMS := {"hushed": 3}
 const SHARE := 0.3
-## (of a plain one's of its kind on the floor: its life, its blow; its pace over theirs)
-const LIFE := 0.14
-const BLOW := 0.6
-const PACE := 1.25
+## (its life and its blow, of a kind of 15 lives and 5 to 8 a blow made as strong as the floor's: whichever kind it is)
+const LIFE := 2.2
+const BLOW := [2.6, 4.2]
 ## (how many may be striking at once, and the least time between two blows begun)
-const STRIKERS := 6
+const STRIKERS := 8
 const GAP := 0.22
 const TELLS := 3
 ## (seconds from one surge of a crowd to the next, if he does not mow it down sooner)
@@ -55,15 +86,16 @@ const GOLD := Color("#ffd27a")
 var main
 var mgr
 var map
+var depth := 1
 var crowds: Array = []
 ## (how many of them stand)
 var n := 0
 var beat := 0
 var clock := 0.0
+## (the horde's own dice, by the visit's number: never the game's running ones)
+var dice := RandomNumberGenerator.new()
 var _frame := 0
 var _strikers := 0
-## (how many stand within two tiles of him)
-var close := 0
 var _next := 0.0
 var _told := 0
 var _heads := PackedInt32Array()
@@ -75,7 +107,6 @@ var _fell: Array = []
 var _resting: Array = []
 var _bodies: Array = []
 var _cry_t := 0.0
-var _cries := 0
 var _far := PackedInt32Array()
 var _crumb := 1.0
 var _quiet := 0.0
@@ -83,8 +114,16 @@ var _over := false
 ## (the shortest way from the floor's start to its boss, tile by tile)
 var road := PackedInt32Array()
 var _purse := {}
-## (for the checks: how many born, felled, the most at once, blows struck)
-var seen := {"born": 0, "felled": 0, "most": 0, "blows": 0, "best": 0, "gold": 0, "held": 0}
+## (the places round him: {ring, a, r, ok, by})
+var seats: Array = []
+## (how many of them have floor under them now: a narrow place holds fewer)
+var places := 99
+var _turn := 0.0
+var _breaks_t := 0.0
+## (a rift is open: rift_play.gd)
+var holds := false
+## (for the checks: how many born, felled, the most at once, blows struck; where they came from)
+var seen := {"born": 0, "felled": 0, "most": 0, "blows": 0, "best": 0, "gold": 0, "held": 0, "turned": 0, "from": {}}
 
 
 ## (for the checks) How each crowd went.
@@ -103,16 +142,22 @@ static func lay(main_, monsters, map_, seed: int) -> void:
 	h.map = map_
 	monsters.horde = h
 	h._heads.resize(map_.w * map_.h)
-	var depth: int = int(map_.depth)
-	var kind: String = str(FOLK.get(depth, ""))
+	h.depth = int(map_.depth)
+	var kind: String = str(FOLK.get(h.depth, ""))
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash("horde %d %d" % [seed, depth])
+	rng.seed = hash("horde %d %d" % [seed, h.depth])
+	h.dice.seed = hash("horde comes %d %d" % [seed, h.depth])
+	if kind != "" and not monsters._defs.has(kind) and DEFS.has(kind):
+		monsters._defs[kind] = DEFS[kind].duplicate()
 	if kind != "" and monsters._defs.has(kind):
-		h._plan(depth, kind, rng)
-	h._purses(depth)
+		h._far = h._flood(map_.start)
+		var xp: float = h._turn_packs(rng)
+		h._plan(kind, rng)
+		h._purses(xp)
+		h._make_seats(kind)
 
 
-## Every tile's walk from `from`, in steps; doors, shut or not, gone through.
+## Every tile's walk from `from`, in steps, by the rules of height; doors, shut or not, gone through.
 func _flood(from: Vector2) -> PackedInt32Array:
 	var w: int = map.w
 	var f := PackedInt32Array()
@@ -121,18 +166,58 @@ func _flood(from: Vector2) -> PackedInt32Array:
 	var i0 := int(from.y) * w + int(from.x)
 	f[i0] = 0
 	var q := PackedInt32Array([i0])
+	var steps: bool = not map.step.is_empty()
+	# (what bars, chains or a word hold shut till he opens them is a way all the same)
+	var gates := {}
+	for d in map.doors:
+		for i in d.get("way", []):
+			gates[int(i)] = true
 	var k := 0
 	while k < q.size():
 		var i := q[k]
 		k += 1
-		for o in [i - 1, i + 1, i - w, i + w]:
-			if o >= 0 and o < f.size() and f[o] < 0 and map.walk[o] != 0:
+		var st: int = map.step[i] if steps else 15
+		for z in [[i - 1, 2], [i + 1, 1], [i - w, 8], [i + w, 4]]:
+			var o: int = z[0]
+			if o < 0 or o >= f.size() or f[o] >= 0:
+				continue
+			if map.walk[o] != 0 and (st & int(z[1])) != 0 or gates.has(o) or gates.has(i) and map.walk[o] != 0:
 				f[o] = f[i] + 1
 				q.append(o)
 	return f
 
 
-func _plan(depth: int, kind: String, rng: RandomNumberGenerator) -> void:
+## (TURNED) Some of a floor's plain packs taken off whole: what they gave comes with the rabble. The experience taken.
+func _turn_packs(rng: RandomNumberGenerator) -> float:
+	var share := float(TURNED.get(depth, 0.0))
+	if share <= 0.0:
+		return 0.0
+	var packs := {}
+	var plain := 0
+	for m in mgr.list:
+		var ok: bool = not m.boss and not m.elite and not m.champion and m.rarity == "" and m.words.is_empty() and m.carries.is_empty() and m.pack_id >= 0 \
+			and not m.held_in and str(m.kind) in ["skeleton", "archer", "bat", "cultist", "shade", "dagger", "brute", "boneward"]
+		if not packs.has(m.pack_id):
+			packs[m.pack_id] = [[], true]
+		packs[m.pack_id][0].append(m)
+		packs[m.pack_id][1] = packs[m.pack_id][1] and ok
+		plain += 1 if ok else 0
+	var ids: Array = packs.keys().filter(func(id): return packs[id][1])
+	ids.sort()
+	var want := plain * share
+	var xp := 0.0
+	var off := 0
+	while off < want and not ids.is_empty():
+		var id = ids.pop_at(rng.randi() % ids.size())
+		for m in packs[id][0]:
+			xp += m.xp
+			off += 1
+			mgr.take_off(m)
+	seen["turned"] = off
+	return xp
+
+
+func _plan(kind: String, rng: RandomNumberGenerator) -> void:
 	var boss = null
 	for m in mgr.list:
 		if m.boss:
@@ -140,25 +225,46 @@ func _plan(depth: int, kind: String, rng: RandomNumberGenerator) -> void:
 			break
 	if boss == null:
 		return
-	_far = _flood(map.start)
-	var at := int(boss.world.y) * int(map.w) + int(boss.world.x)
-	if _far[at] < 0:
-		return
+	var w: int = map.w
+	# (his own tile, or the nearest to it one can walk to)
+	var at := -1
+	for r in 9:
+		for y in range(-r, r + 1):
+			for x in range(-r, r + 1):
+				var i := (int(boss.world.y) + y) * w + int(boss.world.x) + x
+				if at < 0 and i >= 0 and i < _far.size() and _far[i] >= 0:
+					at = i
+	if at < 0:
+		# (no way to him by foot as the floor lies: the tower's last stair; else the nearest one can come to him)
+		var to: Vector2 = boss.world
+		if map.land is Dictionary and map.land.get("tower") is Dictionary:
+			to = Vector2(float(map.land["tower"]["stair"]["x"]), float(map.land["tower"]["stair"]["y"]))
+		var bd := INF
+		for i in _far.size():
+			if _far[i] >= 0:
+				var d := Vector2(i % w + 0.5, i / w + 0.5).distance_squared_to(to)
+				if d < bd:
+					bd = d
+					at = i
 	# (the shortest way, from the boss back)
 	var way := PackedInt32Array([at])
 	while _far[at] > 0:
-		for o in [at - 1, at + 1, at - int(map.w), at + int(map.w)]:
-			if _far[o] == _far[at] - 1:
+		var was := at
+		for o in [at - 1, at + 1, at - w, at + w]:
+			if o >= 0 and o < _far.size() and _far[o] == _far[at] - 1 and (map.step.is_empty() or map.may_overlap(o % w, o / w, at % w, at / w) or _gated(o) or _gated(at)):
 				at = o
 				break
+		if at == was:
+			break
 		way.append(at)
 	way.reverse()
 	road = way
 	var row: Dictionary = FLOORS.back()
-	for r in FLOORS:
-		if depth <= int(r["to"]):
-			row = r
-			break
+	if not bool(main.in_endless):
+		for r in FLOORS:
+			if depth <= int(r["to"]):
+				row = r
+				break
 	var many := rng.randi_range(int(row["n"][0]), int(row["n"][1]))
 	var a := 16
 	var b := way.size() - 28
@@ -169,13 +275,16 @@ func _plan(depth: int, kind: String, rng: RandomNumberGenerator) -> void:
 		var mid: float = lerpf(a, b, 0.85 if many == 1 else (j + 0.5) / many)
 		var span: float = float(b - a) / many * 0.3
 		var best := -INF
-		var spot := Vector2(way[int(mid)] % int(map.w) + 0.5, way[int(mid)] / int(map.w) + 0.5)
-		for k in range(maxi(a, int(mid - span)), mini(b, int(mid + span)) + 1, 2):
+		var spot := Vector2(way[int(mid)] % w + 0.5, way[int(mid)] / w + 0.5)
+		for k in range(maxi(a, int(mid - span)), mini(b, int(mid + span)) + 1, maxi(1, int(span / 12.0))):
 			# (not on the way itself, which cuts corners: the most open place a few steps from it, with the fewest of the packs about)
-			var on := Vector2(way[k] % int(map.w) + 0.5, way[k] / int(map.w) + 0.5)
+			var on := Vector2(way[k] % w + 0.5, way[k] / w + 0.5)
 			for q in 10:
 				var p := on + Vector2(rng.randi_range(-8, 8), rng.randi_range(-8, 8)) * (0.0 if q == 0 else 1.0)
-				if not map.walkable(int(p.x), int(p.y)) or absi(_far[int(p.y) * int(map.w) + int(p.x)] - _far[way[k]]) > 14 or q > 0 and not mgr.sees(on, p):
+				if not map.walkable(int(p.x), int(p.y)):
+					continue
+				var fp := _far[int(p.y) * w + int(p.x)]
+				if fp < 0 or absi(fp - _far[way[k]]) > 14 or q > 0 and not mgr.sees(on, p):
 					continue
 				var open := _open(p) + rng.randf() * 6.0 - 6.0 * _packs(p)
 				for c in crowds:
@@ -184,15 +293,52 @@ func _plan(depth: int, kind: String, rng: RandomNumberGenerator) -> void:
 				if open > best:
 					best = open
 					spot = p
-		var shapes: Array = SHAPES.filter(func(s): return s != last)
-		var shape: String = shapes[rng.randi() % shapes.size()]
+		var can: Array = _shapes(spot).filter(func(s): return s != last)
+		var shape: String = can[rng.randi() % can.size()] if not can.is_empty() else "stream"
 		last = shape
 		# (they grow along the way: the last two are the biggest)
 		var g := clampf((j + 0.6 * rng.randf()) / maxf(1.0, many - 1.0), 0.0, 1.0) if many > 1 else 0.0
-		crowds.append({"i": j, "at": spot, "most": roundi(lerpf(float(row["size"][0]), float(row["size"][1]), g)), "size": 0, "shape": shape, "kind": kind,
-			"state": "wait", "births": [], "t": 0.0, "alive": 0, "fell": 0, "last": spot, "from": Vector2.ZERO, "ran": false})
-		var c: Dictionary = crowds.back()
-		c["size"] = roundi(int(c["most"]) * (WHOLE if depth > 1 else 1.0))
+		var most := roundi(lerpf(float(row["size"][0]), float(row["size"][1]), g))
+		crowds.append({"i": j, "at": spot, "most": most, "size": roundi(most * (WHOLE if depth > 1 or bool(main.in_endless) else 1.0)), "shape": shape, "kind": kind,
+			"state": "wait", "births": [], "t": 0.0, "alive": 0, "fell": 0, "last": spot, "ran": false, "mouths": {}, "goes": false})
+
+
+func _gated(i: int) -> bool:
+	for d in map.doors:
+		if d.get("way", []).any(func(o): return int(o) == i):
+			return true
+	return false
+
+
+## The shapes the place gives a crowd at `p`: a ring only where they can come out all round, sleepers where there is what to lie in.
+func _shapes(p: Vector2) -> Array:
+	var how: String = PLACE[depth][0]
+	var out: Array = ["stream", "waves", "caller"]
+	if depth == 1:
+		return ["stream"]
+	var round := 0
+	if how != "corner":
+		for k in 12:
+			if not _spot(how, p, k * TAU / 12.0, 3.4, 9.5).is_empty():
+				round += 1
+	if round >= 6:
+		out.append("ring")
+	if how in ["wood", "corner", "corn", "water", "hedge"]:
+		out.append("file")
+	if how in ["scree", "beds"] and round >= 4:
+		out.append("sleepers")
+	if _shooter() != "":
+		out.append("archers")
+	if depth >= 3:
+		out.append("bait")
+	return out
+
+
+func _shooter() -> String:
+	for k in SHOOTERS:
+		if mgr._plain.has(k):
+			return k
+	return ""
 
 
 ## How much open floor lies about a place (of 13 by 13).
@@ -202,8 +348,8 @@ func _open(p: Vector2) -> float:
 		for x in range(-6, 7):
 			if map.walkable(int(p.x) + x, int(p.y) + y):
 				c += 1.0
-	# (in the wood, the trees below a place on the screen stand before it: it wants open ground there)
-	if map.land != null:
+	# (what stands tall below a place on the screen stands before it: it wants open ground there)
+	if PLACE[depth][0] in ["wood", "corn"]:
 		for k in range(1, 8):
 			for x in [-1, 0, 1]:
 				if not map.walkable(int(p.x) + k + x, int(p.y) + k - x):
@@ -220,38 +366,53 @@ func _packs(p: Vector2) -> int:
 	return c
 
 
-## The packs' share taken, what each of the rabble and each crowd's end is worth.
-func _purses(depth: int) -> void:
+## The packs' share taken, what each of the rabble and each crowd's end is worth; `xp`, what the packs taken off gave.
+func _purses(xp: float) -> void:
 	var born := 0
 	for c in crowds:
 		born += int(c["size"])
 	if born == 0:
 		return
+	var share := 0.1 if xp > 0.0 else SHARE
 	var sum := 0.0
 	var plain := 0
 	for m in mgr.list:
 		if m.boss:
 			continue
 		sum += m.xp
-		m.xp *= 1.0 - SHARE
+		m.xp *= 1.0 - share
 		if not m.elite and not m.champion:
 			plain += 1
-	_crumb = sum * SHARE / born
-	main.loot.thin = 1.0 - SHARE
-	var k: float = SHARE * plain / crowds.size()
+	_crumb = (sum * share + xp) / born
+	main.loot.thin = 1.0 - share
+	var k: float = (share * plain + int(seen["turned"])) / crowds.size()
 	_purse = {"gold": k * 0.25 * 5.5 * maxi(1, depth), "item": k * 0.04, "orb": k * 0.06}
+
+
+## (the checks' and the daily floor's proof: a line to each crowd)
+func lines() -> Array:
+	return crowds.map(func(c): return "crowd %d %s %s %d at once, %d in all, at %.1f %.1f" % [c["i"], c["kind"], c["shape"], c["most"], c["size"], c["at"].x, c["at"].y])
 
 
 # --- kept (floor_keep.gd) ---
 
+## Of each crowd he has come to: how many are down or gone, whether it is over.
 func done() -> Array:
-	return crowds.filter(func(c): return c["state"] == "done").map(func(c): return c["i"])
+	return crowds.filter(func(c): return c["state"] != "wait" or int(c["fell"]) > 0).map(func(c): return [c["i"], c["fell"], 1 if c["state"] == "done" else 0])
 
 
-func put_down(ids: Array) -> void:
-	for i in ids:
-		if int(i) < crowds.size():
-			crowds[int(i)]["state"] = "done"
+func put_down(kept: Array) -> void:
+	for q in kept:
+		var i := int(q[0]) if q is Array else int(q)
+		if i < 0 or i >= crowds.size():
+			continue
+		var c: Dictionary = crowds[i]
+		if not q is Array or int(q[2]) == 1:
+			c["state"] = "done"
+			continue
+		c["fell"] = clampi(int(q[1]), 0, int(c["size"]))
+		if int(c["fell"]) >= int(c["size"]):
+			c["state"] = "done"
 
 
 # --- every frame, before any of them steps (monsters.gd _process) ---
@@ -265,9 +426,7 @@ func tick(dt: float) -> void:
 	beat = _frame % Rabble.EVERY
 	_told = 0
 	_cry_t -= dt
-	if _cry_t <= 0.0:
-		_cry_t = 0.22
-		_cries = 0
+	_breaks_t -= dt
 	if not _fell.is_empty():
 		_send_flying(hero)
 	if not _resting.is_empty():
@@ -282,31 +441,51 @@ func tick(dt: float) -> void:
 	if beat == 0:
 		_sort_out()
 		_age(dt * Rabble.EVERY)
+	if n > 0 or _busy():
+		_turn += dt
+		if beat == 1:
+			_place_seats(hero)
+		elif beat == 3:
+			_fill_seats(hero)
 	_ways_t -= dt
 	if _ways_t <= 0.0:
 		_ways_t = 0.25
 		_ways.clear()
+	if _frame % 8 == 0:
+		holds = _rift_open()
 	# (his fight with the boss is the boss's: no more come, and those that stand run)
 	if _frame % 32 == 0 and not _over and _boss_up():
 		_over = true
 		for m in mgr.list:
 			if is_instance_valid(m) and m.rabble and not m.dead:
-				m.runs = maxf(m.runs, 3.0)
 				if not m.seen:
 					gone(m)
+				else:
+					m.wake_up()
+					m.runs = maxf(m.runs, 3.0)
 		for c in crowds:
 			c["births"] = []
+	if holds:
+		return
 	for c in crowds:
 		if c["state"] == "wait" and not _over:
 			if beat == 1 and hero.alive and clock > _quiet - QUIET + 2.5 and not _busy():
 				var d: float = hero.world.distance_to(c["at"])
-				if d < 18.0:
+				if d < 20.0:
 					_figure(c["kind"])
+				if str(c["shape"]) == "sleepers" and not c.has("lie") and d < 19.0:
+					_lay_down(c, hero)
 				# (come to it; or gone by it, by another side or while the one before was on: it finds him where he is, after a breath)
-				if d < 5.5 and (d < 1.5 or mgr.sees(hero.world, c["at"])) or clock > _quiet and _on(hero.world) >= _on(c["at"]) + 2 and _on(hero.world) < road.size() - 12:
+				if d < (4.0 if c.has("lie") else 5.5) and (d < 1.5 or mgr.sees(hero.world, c["at"])) or clock > _quiet and _on(hero.world) >= _on(c["at"]) + 2 and _on(hero.world) < road.size() - 12:
 					_begin(c, hero)
 		elif c["state"] == "on":
 			_run(c, dt, hero)
+
+
+## (rift_play.gd: from the ripping till it is over)
+func _rift_open() -> bool:
+	var r = main.get("rift")
+	return r != null and is_instance_valid(r) and str(r.phase) in ["ripping", "open", "chief", "sealing", "snapping"]
 
 
 func _boss_up() -> bool:
@@ -326,7 +505,8 @@ func _busy() -> bool:
 
 ## How far along the floor a place is, steps from its start.
 func _on(p: Vector2) -> int:
-	return _far[int(p.y) * int(map.w) + int(p.x)]
+	var i := int(p.y) * int(map.w) + int(p.x)
+	return _far[i] if i >= 0 and i < _far.size() else -1
 
 
 ## Those that stand, by the tiles they stand on; how many are striking.
@@ -334,17 +514,13 @@ func _sort_out() -> void:
 	_who.clear()
 	_heads.fill(-1)
 	_strikers = 0
-	close = 0
 	var w: int = map.w
-	var him: Vector2 = mgr.hero.world
 	for m in mgr.list:
 		if is_instance_valid(m) and m.rabble and not m.dead:
 			if m.state == "windup":
 				_strikers += 1
-			if m.state != "rise":
+			if m.state != "rise" and m.state != "sleep":
 				_who.append(m)
-				if m.world.distance_squared_to(him) < 4.0:
-					close += 1
 	n = _who.size()
 	_links.resize(n)
 	for k in n:
@@ -375,12 +551,82 @@ func _age(dt: float) -> void:
 	_bodies = keep
 
 
+# --- the places round him ---
+
+## FRONT at the most right at him; then RINGS, each with as many places as leave the ground seen between them.
+func _make_seats(kind: String) -> void:
+	seats.clear()
+	var D: Dictionary = mgr._defs[kind]
+	var room := float(ROOM.get(kind, 0.95))
+	var r0 := maxf(1.05, (float(D["range"]) if not D["ranged"] else 1.2) * 0.8 + 0.3 + float(D["radius"]) - 0.32)
+	var k0 := clampi(int(TAU * r0 / room), 4, FRONT)
+	for k in k0:
+		seats.append({"ring": 0, "a": k * TAU / k0, "r": r0, "ok": false, "by": null, "at": Vector2.ZERO})
+	for j in RINGS.size():
+		var r: float = maxf(float(RINGS[j]), r0 + room * 1.15 * (j + 1))
+		var c := int(TAU * r / (room * 1.45))
+		for k in c:
+			seats.append({"ring": j + 1, "a": (k + 0.5 * (j % 2)) * TAU / c, "r": r, "ok": false, "by": null, "at": Vector2.ZERO})
+
+
+## Where each place is now, and whether there is floor there; one whose holder is down or gone is free.
+func _place_seats(hero) -> void:
+	var w: int = map.w
+	places = 0
+	for s in seats:
+		var ring: int = s["ring"]
+		var a: float = float(s["a"]) + (0.0 if ring == 0 else _turn * (0.16 if ring % 2 == 1 else -0.12))
+		var p: Vector2 = hero.world + Vector2(cos(a), sin(a)) * float(s["r"])
+		s["at"] = p
+		var i := int(p.y) * w + int(p.x)
+		s["ok"] = i >= 0 and i < _far.size() and map.walk[i] != 0 and map.shut[i] == 0
+		if s["ok"]:
+			places += 1
+		var m = s["by"]
+		if m != null and (not is_instance_valid(m) or m.dead or not s["ok"] or m.runs > 0.0 or m.state == "sleep" or m.world.distance_squared_to(p) > 90.0):
+			if is_instance_valid(m):
+				m.seat = {}
+			s["by"] = null
+
+
+## The free places filled from the inside out, each by the nearest that stands further out; a few at a time.
+func _fill_seats(hero) -> void:
+	var waiting: Array = []
+	for m in _who:
+		if is_instance_valid(m) and not m.dead and m.runs <= 0.0 and m.holds_off == 0.0 and m.lead.is_empty() and m.world.distance_squared_to(hero.world) < 64.0:
+			waiting.append(m)
+	if waiting.is_empty():
+		return
+	var made := 0
+	for s in seats:
+		if s["by"] != null or not s["ok"]:
+			continue
+		var ring: int = s["ring"]
+		var best = null
+		var bd := 40.0
+		for m in waiting:
+			if not m.seat.is_empty() and int(m.seat["ring"]) <= ring:
+				continue
+			var d: float = m.world.distance_squared_to(s["at"])
+			if d < bd:
+				bd = d
+				best = m
+		if best == null:
+			continue
+		if not best.seat.is_empty():
+			best.seat["by"] = null
+		best.seat = s
+		s["by"] = best
+		made += 1
+		if made >= 8:
+			return
+
+
 # --- what one of them asks ---
 
 ## Whether a sleeper out of sight is let be this frame.
 func lets_lie(m) -> bool:
 	return not m.seen and (m.id + _frame) % 6 != 0 and m.world.distance_squared_to(mgr.hero.world) > 121.0
-
 
 
 ## The way to him from where one stands: each tile's worked out once for all of them, a quarter of a second at a time.
@@ -397,7 +643,7 @@ func way(at: Vector2) -> Vector2:
 	return (to - at).normalized()
 
 
-## How the ones beside it press on it.
+## How the ones beside it press on it: [which way, how deep the nearest stands in it, 0 to 1].
 func push(m) -> Vector2:
 	var out := Vector2.ZERO
 	var p: Vector2 = m.world
@@ -405,8 +651,9 @@ func push(m) -> Vector2:
 	var x := int(p.x)
 	var y := int(p.y)
 	var need: float = m.room
-	for j in range(maxi(0, y - 1) * w, (y + 2) * w, w):
-		for i in range(j + x - 1, j + x + 2):
+	var far := 1 if need <= 1.3 else 2
+	for j in range(maxi(0, y - far) * w, (y + far + 1) * w, w):
+		for i in range(j + x - far, j + x + far + 1):
 			if i < 0 or i >= _heads.size():
 				continue
 			var k := _heads[i]
@@ -424,7 +671,7 @@ func push(m) -> Vector2:
 
 
 func may_strike() -> bool:
-	if _strikers >= STRIKERS or clock < _next:
+	if _strikers >= STRIKERS or clock < _next or holds:
 		return false
 	_strikers += 1
 	_next = clock + GAP
@@ -437,13 +684,8 @@ func may_tell() -> bool:
 	return _told <= TELLS
 
 
-## Whether the ones that hung back come on now: half of them down, or long enough waited.
-func pressing(c: Dictionary) -> bool:
-	return c.is_empty() or c["births"].is_empty() and (int(c["fell"]) * 2 >= int(c["size"]) or float(c["t"]) > 14.0)
-
-
 func pace(c: Dictionary) -> float:
-	return 0.45 if not c.is_empty() and c["shape"] == "ring" and float(c["t"]) < 2.6 else 1.0
+	return 0.5 if not c.is_empty() and c["shape"] == "ring" and float(c["t"]) < 2.6 else 1.0
 
 
 # --- one of them ---
@@ -452,9 +694,17 @@ func _figure(kind: String) -> void:
 	var d := _plain(kind)
 	if d.is_empty():
 		return
-	if not mgr._figures.has(d["figure"]):
-		return
-	mgr._figures[d["figure"]].fetch()
+	_art(d).fetch()
+
+
+func _art(d: Dictionary):
+	var figure := str(d["figure"])
+	if not mgr._figures.has(figure):
+		var drawn: String = mgr.redrawn(figure)
+		if drawn != figure and not mgr._info.has(drawn):
+			mgr._info[drawn] = mgr.redrawn_lists(drawn)
+		mgr._figures[figure] = mgr.BakedFigure.new(mgr._figures_dir, drawn, mgr._info, false, true)
+	return mgr._figures[figure]
 
 
 func _plain(kind: String) -> Dictionary:
@@ -466,8 +716,8 @@ func _plain(kind: String) -> Dictionary:
 	return mgr._plain[kind]
 
 
-## One of `kind` at `at`; `how`: "" on its feet, "ground" up out of it, "wood" out from under the trees to `out`.
-func one(kind: String, at: Vector2, c: Dictionary, how := "", out := Vector2.INF) -> Object:
+## One of `kind` at `at`; `s`, how it comes (`_spot`): {how, from, out}; on its feet without it.
+func one(kind: String, at: Vector2, c: Dictionary, s := {}) -> Object:
 	var d := _plain(kind)
 	if d.is_empty():
 		return null
@@ -475,45 +725,45 @@ func one(kind: String, at: Vector2, c: Dictionary, how := "", out := Vector2.INF
 	mgr._called += 1
 	var f: Vector2 = (mgr.hero.world - at).normalized() if mgr.hero.world.distance_to(at) > 0.01 else Vector2(1, 0)
 	d.merge({"id": 100000 + mgr._called, "x": at.x, "y": at.y, "fx": f.x, "fy": f.y, "packId": -1, "a1": null, "xp": _crumb}, true)
-	if not mgr._figures.has(d["figure"]):
-		var drawn: String = mgr.redrawn(d["figure"])
-		if drawn != d["figure"] and not mgr._info.has(drawn):
-			mgr._info[drawn] = mgr.redrawn_lists(drawn)
-		mgr._figures[d["figure"]] = mgr.BakedFigure.new(mgr._figures_dir, drawn, mgr._info)
+	if FORMS.has(kind):
+		var form: int = dice.randi() % int(FORMS[kind])
+		d["figure"] = kind if form == 0 else "%s_%d" % [kind, form]
 	var m = Rabble.new()
 	m.mgr = mgr
 	m.rabble = true
-	m.setup(d, mgr._defs[kind], mgr._figures[d["figure"]])
+	var ms: Dictionary = mgr._measure if not mgr._measure.is_empty() else {"life": 1.0, "dmg": 1.0}
+	m.setup(d, mgr._defs[kind], _art(d))
 	m.h2 = null
 	m._moves = []
-	m.max_life = maxf(1.0, roundf(m.max_life * LIFE))
+	# (an endless level's strength is in its numbers already, monster.gd setup: the same share of it)
+	var k: float = float(mgr.strength.get("life", 1.0)) if not mgr.strength.is_empty() else 1.0
+	var kd: float = float(mgr.strength.get("dmg", 1.0)) if not mgr.strength.is_empty() else 1.0
+	m.max_life = maxf(1.0, roundf(LIFE * float(ms["life"]) * k))
 	m.life = m.max_life
-	m.dmg_min *= BLOW
-	m.dmg_max *= BLOW
-	m.speed *= PACE * randf_range(0.88, 1.12)
+	var bite: float = float(ms["dmg"]) * kd * float(BITE.get(depth, 1.0))
+	m.dmg_min = float(BLOW[0]) * bite
+	m.dmg_max = float(BLOW[1]) * bite
+	m.shield = 0.0
+	m.speed = float(GAIT.get(kind, 3.2)) * dice.randf_range(0.9, 1.1)
 	m._anim_t = randf()
 	m.horde = self
 	m.crowd = c
 	m.beat = mgr._called % Rabble.EVERY
-	m.room = float(ROOM.get(kind, 0.75))
-	m.shy = not c.is_empty() and randf() < 0.22
+	m.room = float(ROOM.get(kind, 0.95))
+	m.flies = kind == "vulture"
 	m.state = "chase"
 	m._cd = randf_range(0.2, 0.9)
 	m._list = "walk"
-	if how == "ground" and m.art.has("crawl"):
-		m.rise(m.art.length("crawl"))
-		if mgr.fx != null and _told < TELLS:
-			_told += 1
-			mgr.fx.smoke(at.x, at.y, 0.3, 3)
-	elif how == "wood":
-		m.state = "rise"
-		m.out_of = out
+	if not s.is_empty():
+		m.comes(s)
 	if main.sight != null and not main.sight.all:
 		m.visible = false
 		m.seen = false
 	mgr.stands.add_child(m)
 	mgr.list.append(m)
 	seen["born"] = int(seen["born"]) + 1
+	var how := str(s.get("how", "corner"))
+	seen["from"][how] = int(seen["from"].get(how, 0)) + 1
 	if not c.is_empty():
 		c["alive"] = int(c["alive"]) + 1
 	return m
@@ -525,44 +775,100 @@ func _begin(c: Dictionary, hero) -> void:
 	c["state"] = "on"
 	c["t"] = 0.0
 	c["began"] = clock
+	c["goes"] = true
+	var shape := str(c["shape"])
 	# FIVE SURGES, the fourth the height of it; each a while after the one before, or as soon as he has mown most of that down (`_run`)
-	var size: int = c["size"]
+	var size: int = int(c["size"]) - int(c["fell"]) - int(c["alive"])
 	var births: Array = []
 	var parts := [0.1, 0.16, 0.2, 0.34, 0.2] if size > 10 else [1.0]
 	var t := 0.7
 	var k := 0
 	for u in parts.size():
 		var many: int = size - k if u == parts.size() - 1 else roundi(size * float(parts[u]))
-		var gap: float = {"stream": 0.1, "ring": 0.045, "waves": 0.06}[str(c["shape"])] * (0.55 if u == 3 else 1.0)
+		var gap: float = {"stream": 0.1, "file": 0.17, "ring": 0.045, "bait": 0.05}.get(shape, 0.06) * (0.55 if u == 3 else 1.0)
+		if shape == "file":
+			gap = minf(gap, 3.2 / maxf(1.0, many))
 		for q in many:
-			births.append({"t": t + q * gap + randf() * 0.12, "u": u, "side": u % 2 if str(c["shape"]) == "waves" else 0, "a": k * 2.39996})
+			births.append({"t": t + q * gap + dice.randf() * (0.0 if shape == "file" else 0.12), "u": u, "side": u % 2 if shape in ["waves", "archers"] else 0,
+				"a": k * 2.39996, "lead": shape == "bait" and u == 0, "calls": shape == "caller" and u == 3 and q == 0})
 			k += 1
+		if shape == "archers" and u in [1, 3]:
+			for q in 3:
+				births.append({"t": t + 0.6 + q * 0.2, "u": u, "side": (u + 1) % 2, "a": 0.0, "shoots": true})
 		t += many * gap + SURGE
 	births.sort_custom(func(a, b): return a["t"] < b["t"])
 	c["births"] = births
 	c["mouths"] = {}
 	_heard(c, true)
+	if c.has("lie"):
+		wake(c)
 
 
+## (sleepers) A part of the crowd laid where it is to be found, before he can see it.
+func _lay_down(c: Dictionary, hero) -> void:
+	c["lie"] = true
+	if int(c["fell"]) > 0:
+		return
+	var how: String = PLACE[depth][0]
+	var want := int(int(c["most"]) * 0.45)
+	var got: Array = []
+	for k in want * 4:
+		if got.size() >= want:
+			break
+		var s := _spot(how, c["at"], k * 2.39996, 1.0 + 0.11 * k, 11.0)
+		if s.is_empty() or hero.world.distance_to(s["out"]) < 6.0 or got.any(func(p): return p.distance_to(s["out"]) < 0.75):
+			continue
+		got.append(s["out"])
+		var m = one(c["kind"], s["from"], c, s)
+		if m != null:
+			m.sleeps()
+
+
+## The whole of a crowd that lies asleep wakes, one after another.
+func wake(c: Dictionary) -> void:
+	if c.is_empty():
+		return
+	for m in mgr.list:
+		if is_instance_valid(m) and m.rabble and m.state == "sleep" and is_same(m.crowd, c):
+			m.gets_up(dice.randf() * 0.8)
+	if c["state"] == "wait" and mgr.hero != null:
+		_begin(c, mgr.hero)
+
+
+func _voice() -> String:
+	return str(mgr.Monster.VOICE.get(crowds[0]["kind"] if not crowds.is_empty() else "skeleton", "bones"))
+
+
+## ONE CRY FOR A CROWD, two at its beginning: never one for each of them.
 func _heard(c: Dictionary, first: bool) -> void:
-	var bones: bool = str(c["kind"]) == "skeleton"
+	var v := _voice()
 	if first:
-		mgr.sfx.play("f4_bones" if bones else "wolf_aggro", 0.0)
-		mgr.after(0.35, func() -> void: mgr.sfx.play("bones_aggro" if bones else "wolf_aggro", -1.0))
+		mgr.sfx.play("f4_bones" if v == "bones" else v + "_aggro", -3.0)
+		mgr.after(0.4, func() -> void: mgr.sfx.play(v + "_aggro", -5.0))
+	elif str(c["shape"]) == "caller" and c.get("caller") != null and is_instance_valid(c["caller"]) and not c["caller"].dead:
+		mgr.sfx.play("whistle", -2.0)
 	else:
-		mgr.sfx.play("bones_aggro" if bones else "wolf_aggro", -2.0)
+		mgr.sfx.play(v + "_aggro", -6.0)
 
 
 func _run(c: Dictionary, dt: float, hero) -> void:
 	c["t"] = float(c["t"]) + dt
 	var births: Array = c["births"]
+	# (caller: he is down, and those he would have whistled up do not come: paid for all the same)
+	if beat == 2 and c.has("caller") and not births.is_empty():
+		var w = c["caller"]
+		if w == null or not is_instance_valid(w) or w.dead:
+			var left: int = births.filter(func(b): return not b.get("shoots", false)).size()
+			main.loot.gain_xp(_crumb * left * main.loot.kill_xp_scale())
+			c["size"] = int(c["size"]) - left
+			births.clear()
 	var made := 0
 	# (most of the last surge down: the next comes sooner, after a breath)
 	if beat == 3 and not births.is_empty() and float(births[0]["t"]) > float(c["t"]) + BREATH and int(c["alive"]) <= maxi(2, int(c["most"]) * 3 / 10):
 		var on: float = float(births[0]["t"]) - float(c["t"]) - BREATH
 		for b in births:
 			b["t"] = float(b["t"]) - on
-	while not births.is_empty() and float(births[0]["t"]) <= float(c["t"]) and made < 3 and int(c["alive"]) < int(c["most"]) and hero.alive:
+	while not births.is_empty() and float(births[0]["t"]) <= float(c["t"]) and made < 3 and int(c["alive"]) < mini(int(c["most"]), places + 8) and hero.alive:
 		var b: Dictionary = births.pop_front()
 		made += 1
 		if int(b["u"]) > int(c.get("surge", 0)):
@@ -570,58 +876,172 @@ func _run(c: Dictionary, dt: float, hero) -> void:
 			_heard(c, false)
 		if not _bear(c, b, hero):
 			# (nowhere to come from just now: a moment later)
-			b["t"] = float(c["t"]) + 0.5
+			b["t"] = float(c["t"]) + 0.4
 			b["tries"] = int(b.get("tries", 0)) + 1
-			if int(b["tries"]) < 12:
+			if int(b["tries"]) < 25 and not (b.get("shoots", false) and int(b["tries"]) > 3):
 				births.append(b)
+				births.sort_custom(func(x, y): return x["t"] < y["t"])
+			elif not b.get("shoots", false):
+				c["size"] = int(c["size"]) - 1
 	if beat == 2 and births.is_empty():
 		_last_of(c, hero)
 
 
+# --- where they come from ---
+
+## A WAY OUT OF THE PLACE for one, from `at` round about angle `a`, `lo` to `hi` tiles off: {how, from: where it is first, out: where it stands
+## free}; {} where there is none.
+func _spot(how: String, at: Vector2, a: float, lo: float, hi: float) -> Dictionary:
+	match how:
+		"ground", "ink", "dark":
+			for k in 3:
+				var p := at + Vector2.from_angle(a + k * 0.25) * dice.randf_range(lo, minf(hi, lo + 3.4))
+				if mgr.clear(p.x, p.y, 0.3) and mgr.sees(at, p):
+					return {"how": how, "from": p, "out": p}
+		"scree":
+			# (at the foot of the rock, where its chips lie)
+			var e := _edge(at, a, lo, hi, false)
+			if not e.is_empty():
+				return {"how": how, "from": e[1], "out": e[1]}
+		"wood", "corn", "hedge":
+			var e := _edge(at, a, lo, hi, false)
+			if not e.is_empty():
+				return {"how": how, "from": e[0], "out": e[1]}
+		"water", "lip":
+			var e := _edge(at, a, lo, hi, true)
+			if not e.is_empty():
+				return {"how": how, "from": e[2], "out": e[1]}
+		"beds":
+			var best := {}
+			var bd := INF
+			for b in mgr.beds:
+				var p := Vector2(float(b["x"]), float(b["y"]))
+				var d := p.distance_to(at)
+				if d < lo or d > hi + 3.0 or not mgr.sees(at, p):
+					continue
+				var v := absf(angle_difference(a, (p - at).angle())) + d * 0.02 + 0.8 * float(b.get("used", 0))
+				if v < bd and not _taken(p):
+					bd = v
+					best = b
+			if not best.is_empty():
+				best["used"] = float(best.get("used", 0)) + 1.0
+				var p := Vector2(float(best["x"]), float(best["y"]))
+				return {"how": how, "from": p, "out": p, "face": Vector2(float(best["fx"]), float(best["fy"]))}
+		"mirror":
+			var g = map.land.get("gallery") if map.land is Dictionary else null
+			if g is Dictionary:
+				var best := {}
+				var bd := 1.0
+				for z in g.get("mirrors", []):
+					var t := Vector2(float(z["tx"]) + 0.5, float(z["ty"]) + 0.5)
+					var d := t.distance_to(at)
+					if d < lo or d > hi + 4.0:
+						continue
+					for o in [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1)]:
+						var p: Vector2 = t + o * 1.05
+						var v := absf(angle_difference(a, (p - at).angle()))
+						if v < bd and mgr.clear(p.x, p.y, 0.25) and mgr.sees(at, p):
+							bd = v
+							best = {"how": how, "from": t + o * 0.45, "out": p}
+				return best
+	return {}
+
+
+## Whether one of the floor's own, or of theirs, is on a place now.
+func _taken(p: Vector2) -> bool:
+	for m in mgr.list:
+		if is_instance_valid(m) and not m.dead and m.world.distance_squared_to(p) < 0.5:
+			return true
+	return false
+
+
+## The floor's edge from `at` along `a`: [a little way into what is there, just before it, right at it], or nothing within `lo` to `hi` tiles;
+## `gap`: only where it is water or the drop, else only where it is not.
+func _edge(at: Vector2, a: float, lo: float, hi: float, gap: bool) -> Array:
+	var d := Vector2.from_angle(a)
+	var s := 0.5
+	while s < hi:
+		var p := at + d * s
+		var x := floori(p.x)
+		var y := floori(p.y)
+		if not map.walkable(x, y):
+			var out := at + d * (s - 0.75)
+			if s - 0.75 < lo or bool(map.over_at(x, y)) != gap or not mgr.clear(out.x, out.y, 0.25):
+				return []
+			return [at + d * (s + 0.9), out, at + d * (s + 0.25)]
+		s += 0.25
+	return []
+
+
 ## One born where its crowd's shape has it.
 func _bear(c: Dictionary, b: Dictionary, hero) -> bool:
-	var wood: bool = map.land != null
-	var bone: bool = str(c["kind"]) == "skeleton"
-	if str(c["shape"]) == "ring":
-		for k in 7:
-			var a: float = float(b.get("a", 0.0)) + k * 0.7
-			if wood:
-				# (from below, on the screen, the trees would hide them till they are at him: few come from there)
-				if k < 5 and sin(a) + cos(a) > 0.6:
-					a += PI
-				var e := _edge(hero.world, a, 3.8, 11.0)
-				if not e.is_empty():
-					return one(c["kind"], e[0], c, "wood", e[1]) != null
-			elif bone:
-				var p: Vector2 = hero.world + Vector2.from_angle(a) * randf_range(3.8, 6.4)
-				if mgr.clear(p.x, p.y, 0.3) and mgr.sees(hero.world, p):
-					return one(c["kind"], p, c, "ground") != null
-	var side: int = b["side"]
-	if wood:
-		# (a stream or a wave out of the wood: all from one side of the clearing)
-		if not c["mouths"].has(side):
-			c["mouths"][side] = _side(c, side, hero)
-		for k in 6:
-			var e := _edge(hero.world, float(c["mouths"][side]) + randf_range(-1.0, 1.0) * (0.2 + 0.12 * k) * (1.0 if str(c["shape"]) == "stream" else 2.6), 4.2, 13.0)
-			if not e.is_empty():
-				return one(c["kind"], e[0], c, "wood", e[1]) != null
-		# (none there: out from under any trees about, however far, the nearest first)
-		for hi in [13.0, 19.0]:
-			for k in 16:
-				var e := _edge(hero.world, float(c["mouths"][side]) + (k + randf()) * TAU / 16.0, 3.6, hi)
-				if not e.is_empty():
-					return one(c["kind"], e[0], c, "wood", e[1]) != null
-	var m = c["mouths"].get(side) if not wood else null
-	if m == null or mgr.sees(hero.world, m) or hero.world.distance_to(m) < 4.0:
-		m = mouth(c, side, hero)
-		if m == null:
+	var shape := str(c["shape"])
+	var how: String = PLACE[depth][0]
+	var tall: bool = how in ["wood", "corn"]
+	if b.get("shoots", false):
+		var at = mouth(c, int(b["side"]), hero)
+		if at == null:
 			return false
-		if not wood:
-			c["mouths"][side] = m
-	var p: Vector2 = m + Vector2(randf_range(-0.6, 0.6), randf_range(-0.6, 0.6))
-	if not mgr.clear(p.x, p.y, 0.25):
-		p = m
-	return one(c["kind"], p, c) != null
+		var sm = mgr.call_up(_shooter(), at, -1, hero.world - at)
+		return sm != null
+	var s := {}
+	if how != "corner":
+		if shape == "ring" or shape == "sleepers":
+			for k in 7:
+				var a: float = float(b["a"]) + k * 0.7
+				# (from below, on the screen, tall trees would hide them till they are at him: few come from there)
+				if tall and k < 5 and sin(a) + cos(a) > 0.6:
+					a += PI
+				s = _spot(how, hero.world, a, 3.8, 11.0)
+				if not s.is_empty():
+					break
+		else:
+			var side: int = b["side"]
+			if not c["mouths"].has(side) or c["mouths"][side] is Vector2:
+				c["mouths"][side] = _side(c, side, hero, how)
+			if c["mouths"][side] is float:
+				var wide: float = {"stream": 0.25, "file": 0.05}.get(shape, 0.55)
+				for k in 6:
+					s = _spot(how, hero.world, float(c["mouths"][side]) + dice.randf_range(-1.0, 1.0) * (wide + 0.12 * k), 4.0, 13.0)
+					if not s.is_empty():
+						break
+		# (none there: any about, however far)
+		if s.is_empty():
+			for k in 16:
+				s = _spot(how, hero.world, float(b["a"]) + k * TAU / 16.0, 3.6, 19.0)
+				if not s.is_empty():
+					break
+	var m = null
+	if not s.is_empty():
+		m = one(c["kind"], s["from"], c, s)
+		_breaks(s)
+	else:
+		var side: int = b["side"]
+		var key := "m%d" % side
+		var at = c["mouths"].get(key)
+		if at == null or mgr.sees(hero.world, at) or hero.world.distance_to(at) < 4.0 or hero.world.distance_to(at) > 19.0:
+			at = mouth(c, side, hero)
+			if at == null:
+				return false
+			c["mouths"][key] = at
+		var p: Vector2 = at + Vector2(dice.randf_range(-0.6, 0.6), dice.randf_range(-0.6, 0.6)) * (0.0 if shape == "file" else 1.0)
+		if not mgr.clear(p.x, p.y, 0.25):
+			p = at
+		m = one(c["kind"], p, c)
+	if m == null:
+		return false
+	if b.get("lead", false):
+		m.leads(_road_from(hero.world, 4), _road_from(hero.world, 15))
+	if b.get("calls", false):
+		c["caller"] = m
+		m.holds_off = 5.4
+	m.goes_round = 1.0 if int(b.get("u", 0)) * 7 + int(float(b["a"]) / 2.39996 + 0.5) & 1 == 0 else -1.0
+	return true
+
+
+## The place `more` steps further along the way to the boss than `p` is.
+func _road_from(p: Vector2, more: int) -> int:
+	return clampi(_on(p) + more, 0, maxi(0, road.size() - 14))
 
 
 ## A place on the floor's own ways he does not see, 7 to 17 steps from him: for the first side the way on to the boss, for the second the
@@ -631,24 +1051,23 @@ func mouth(c: Dictionary, side: int, hero):
 	var w: int = map.w
 	var best = null
 	var bv := -INF
-	var first = c["mouths"].get(1 - side)
-	var hx := int(hero.world.x)
-	var hy := int(hero.world.y)
-	for k in 260:
-		var x := hx + randi_range(-13, 13)
-		var y := hy + randi_range(-13, 13)
+	var first = c["mouths"].get("m%d" % (1 - side))
+	var on := _on(hero.world)
+	for k in 300:
+		var x := int(hero.world.x) + dice.randi_range(-15, 15)
+		var y := int(hero.world.y) + dice.randi_range(-15, 15)
 		if x < 1 or y < 1 or x >= w - 1 or y >= int(map.h) - 1:
 			continue
 		var i := y * w + x
 		var d := f[i] if i < f.size() else -1
-		if d < 70 or d > 170:
+		if d < 60 or d > 200:
 			continue
 		var p := Vector2(x + 0.5, y + 0.5)
-		if hero.world.distance_to(p) < 4.5 or not mgr.clear(p.x, p.y, 0.3) or mgr.sees(hero.world, p):
+		if hero.world.distance_to(p) < 4.5 or mgr.sees(hero.world, p) or not mgr.clear(p.x, p.y, 0.3):
 			continue
 		var v: float = -absf(d - 105) * 0.03
-		if side == 0 and _far.size() == f.size():
-			v += clampf((_far[i] - _far[hy * w + hx]) * 0.15, -2.0, 2.0)
+		if side == 0:
+			v += clampf((_far[i] - on) * 0.15, -2.0, 2.0)
 		elif first is Vector2:
 			v -= 2.0 * (p - hero.world).normalized().dot((first - hero.world).normalized())
 		if v > bv:
@@ -657,39 +1076,78 @@ func mouth(c: Dictionary, side: int, hero):
 	return best
 
 
-## Which way round a side of the clearing is, for one and then for the other.
-func _side(c: Dictionary, side: int, hero) -> float:
+## Which way round one side of the place is, for one and then for the other; null where nothing comes out there.
+func _side(c: Dictionary, side: int, hero, how: String):
+	var tall: bool = how in ["wood", "corn"]
 	if side == 1 and c["mouths"].get(0) is float:
-		# (across from the first, but not from below)
+		# (across from the first; not from below, where trees would hide them)
 		var a := float(c["mouths"][0]) + PI
-		return a if sin(a) + cos(a) < 0.5 else float(c["mouths"][0]) + PI / 2.0 * (1.0 if sin(a + 1.0) + cos(a + 1.0) > sin(a - 1.0) + cos(a - 1.0) else -1.0)
-	var best := 0.0
+		if tall and sin(a) + cos(a) > 0.5:
+			a = float(c["mouths"][0]) + PI / 2.0 * (1.0 if sin(a + 1.0) + cos(a + 1.0) > sin(a - 1.0) + cos(a - 1.0) else -1.0)
+		return a
+	var best = null
 	var bv := -INF
 	for k in 16:
-		var a := k * TAU / 16.0 + randf() * 0.3
-		var e := _edge(hero.world, a, 4.2, 13.0)
-		if e.is_empty():
+		var a := k * TAU / 16.0 + dice.randf() * 0.3
+		var s := _spot(how, hero.world, a, 4.0, 13.0)
+		if s.is_empty():
 			continue
-		var v: float = randf() - absf(hero.world.distance_to(e[1]) - 6.5) * 0.25 - 1.5 * maxf(0.0, sin(a) + cos(a))
+		var v: float = dice.randf() - absf(hero.world.distance_to(s["out"]) - 6.5) * 0.25 - (1.5 * maxf(0.0, sin(a) + cos(a)) if tall else 0.0)
 		if v > bv:
 			bv = v
 			best = a
 	return best
 
 
-## The clearing's edge from `at` along `a`: [under the trees, just out from under them], or nothing within `lo` to `hi` tiles.
-func _edge(at: Vector2, a: float, lo: float, hi: float) -> Array:
-	var d := Vector2.from_angle(a)
-	var s := 0.5
-	while s < hi:
-		var p := at + d * s
-		if not map.walkable(floori(p.x), floori(p.y)):
-			var out := at + d * (s - 0.7)
-			if s - 0.7 < lo or not mgr.clear(out.x, out.y, 0.25):
-				return []
-			return [at + d * (s + 0.9), out]
-		s += 0.25
-	return []
+## WHAT BREAKS AS ONE COMES OUT: the game's own dust, splash and shreds; not for each of them, a few a moment.
+func _breaks(s: Dictionary) -> void:
+	var fx = mgr.fx
+	if fx == null or _breaks_t > 0.0 or main.sight != null and not main.sight.all and not main.sight.seen_at(s["out"]):
+		return
+	_breaks_t = 0.09
+	var p: Vector2 = s["out"]
+	var q: Vector2 = s["from"]
+	match str(s["how"]):
+		"ground":
+			fx.smoke(p.x, p.y, 0.3, 3)
+			fx.spray(p.x, p.y, 5, EARTH, 1.6, 55.0, 2.0)
+		"scree":
+			fx.smoke(p.x, p.y, 0.4, 4)
+			fx.spray(p.x, p.y, 7, STONE, 2.2, 70.0, 3.0)
+		"lip":
+			fx.smoke(q.x, q.y, 0.4, 2)
+			fx.spray(q.x, q.y, 4, STONE, 1.4, 40.0, 0.0)
+		"water":
+			fx.ring(q.x, q.y, 0.75, 0.5, FOAM, false)
+			fx.spray(q.x, q.y, 9, FOAM, 1.7, 95.0, 0.0)
+		"wood", "hedge":
+			fx.spray(p.x, p.y, 5, LEAF, 1.5, 50.0, 14.0)
+		"corn":
+			fx.spray(q.x, q.y, 8, STRAW, 2.0, 75.0, 14.0)
+			fx.smoke(p.x, p.y, 0.3, 1)
+		"ink":
+			fx.ring(p.x, p.y, 0.6, 0.7, INKS, true)
+			fx.spray(p.x, p.y, 6, INKS, 1.3, 60.0, 0.0)
+		"mirror":
+			fx.spray(q.x, q.y, 9, GLASS, 2.4, 70.0, 16.0)
+			fx.flash(q.x, q.y, 16.0, 0.4, 0.08, GLASS)
+		"dark":
+			fx.ring(p.x, p.y, 0.7, 0.8, DARK, true)
+			fx.smoke(p.x, p.y, 0.4, 3)
+	if _cry_t <= 0.2:
+		var snd: String = {"scree": "break_pottery", "mirror": "break_glass", "corn": "break_wood"}.get(str(s["how"]), "")
+		if snd != "" and dice.randf() < 0.3:
+			mgr.sfx.play(snd, -13.0)
+
+
+const EARTH := [Color("#4a3a30"), Color("#6a5440"), Color("#2c2420")]
+const STONE := [Color("#8a8078"), Color("#5e564e"), Color("#b0a698")]
+const FOAM := [Color("#dff4f0"), Color("#8fc4c8"), Color("#4f8a94")]
+const LEAF := [Color("#2c4a34"), Color("#456a40"), Color("#6a4a30")]
+const STRAW := [Color("#d8b860"), Color("#a88a3c"), Color("#7a6a34")]
+const INKS := [Color("#0c0a14"), Color("#1c1830"), Color("#302a4a")]
+const GLASS := [Color("#e8f4ff"), Color("#a8c8e0"), Color("#ffffff")]
+const DARK := [Color("#0a0812"), Color("#241a34"), Color("#120e1c")]
 
 
 ## The end of a crowd: the last few of a big one may run; the last down, it pays.
@@ -706,14 +1164,14 @@ func _last_of(c: Dictionary, hero) -> void:
 				gone(m)
 	if left == 0:
 		_end(c, hero)
-	elif not c["ran"] and int(c["size"]) >= 12 and left <= maxi(2, int(c["size"]) / 9):
+	elif not c["ran"] and int(c["size"]) >= 12 and left <= maxi(2, mini(6, int(c["size"]) / 9)):
 		c["ran"] = true
 		for m in stand:
-			if randf() < 0.65 and m.state != "windup":
+			if dice.randf() < 0.65 and m.state == "chase":
 				m.runs = 4.0
 
 
-func _end(c: Dictionary, _hero) -> void:
+func _end(c: Dictionary, hero) -> void:
 	c["state"] = "done"
 	c["took"] = clock - float(c["began"])
 	_quiet = clock + QUIET
@@ -722,21 +1180,21 @@ func _end(c: Dictionary, _hero) -> void:
 		return
 	var at: Vector2 = c["last"]
 	if not map.walkable(floori(at.x), floori(at.y)):
-		at = _hero.world
+		at = hero.world
 	var k: float = float(c["size"]) * crowds.size() / maxf(1.0, _whole())
 	var gold := maxi(4, roundi(float(_purse["gold"]) * k))
 	seen["gold"] = int(seen["gold"]) + gold
-	var piles := clampi(4 + int(c["size"]) / 6, 5, 11)
+	var piles := clampi(4 + int(c["size"]) / 14, 5, 11)
 	for i in piles:
 		L._gold(at, maxi(1, gold / piles))
-	mgr.sfx.play("coin", 0.0)
-	mgr.sfx.play("chest", -4.0)
+	mgr.sfx.play("coin", -2.0)
+	mgr.sfx.play("chest", -6.0)
 	if int(c["i"]) % 2 == 0 and L.potions < L.POTIONS:
 		L.potions += 1
 		L.say("A flask fills", Color(0.86, 0.3, 0.36))
-	if randf() < float(_purse["item"]) * k:
+	if dice.randf() < float(_purse["item"]) * k:
 		L._item(at, 0)
-	if randf() < float(_purse["orb"]) * k:
+	if dice.randf() < float(_purse["orb"]) * k:
 		L._orb(at)
 
 
@@ -826,20 +1284,20 @@ func _send_flying(hero) -> void:
 	_cry(str(hard[0][0].kind), c)
 
 
-## One cry for many: three in a quarter of a second at the most, and under a great blow the crash of it.
-func _cry(kind: String, c: int) -> void:
-	var bones := kind == "skeleton"
-	for k in mini(3 if c > 3 else 1, 3 - _cries):
-		_cries += 1
-		var name := "bones_death" if bones else "wolf_death"
-		if k == 0:
-			mgr.sfx.play(name, -5.0)
-		else:
-			mgr.after(0.05 * k, func() -> void: mgr.sfx.play(name, -7.0))
-	if c >= 4:
-		mgr.sfx.play("break_bone" if bones else "monster_die", -2.0)
-	if c >= 8:
-		mgr.sfx.play("explode", -5.0)
+## ONE OR TWO CRIES OUT OF A CROWD, not thirty: one for a blow, a second under a great one, and none again for a third of a second; under a
+## great blow the crash of it. (All of it goes through the game's own limiter: sfx.gd LIMITER.)
+func _cry(_kind: String, c: int) -> void:
+	if _cry_t > 0.0:
+		return
+	_cry_t = 0.34
+	var v := _voice()
+	mgr.sfx.play(v + "_death", -8.0)
+	if c >= 6:
+		mgr.after(0.09, func() -> void: mgr.sfx.play(v + "_death", -11.0))
+	if c >= 5:
+		mgr.sfx.play("break_bone" if v == "bones" else "monster_die", -7.0)
+	if c >= 9:
+		mgr.sfx.play("explode", -9.0)
 
 
 ## A body flying the way `v` into those that stand: they are bowled back.

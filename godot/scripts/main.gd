@@ -1362,7 +1362,7 @@ func _ready() -> void:
 	# (THE BOSS FOUGHT AGAIN, BOSS_RETRY: `--bossretry=1` for its check and film, `=0` off)
 	# (ONE RUN, ONE LIFE: `--run=1` turns on both: one_run.gd)
 	preload("res://scripts/one_run.gd").begin(self)
-	# (HORDES: the way to the boss is a crowd: `--hordes=1`: horde.gd)
+	# (HORDES: the way to the boss is a crowd: RUN turns it on, one_run.gd; `--hordes=1` alone on, `=0` alone off: horde.gd)
 	if _arg("hordes") != "":
 		Horde.HORDES = _arg("hordes") == "1"
 	if _arg("onelife") != "":

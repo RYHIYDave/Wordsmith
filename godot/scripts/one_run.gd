@@ -35,6 +35,7 @@ static func begin(main) -> void:
 		QOF.QUESTS_ONE_FLOOR = true
 		preload("res://scripts/daily/daily.gd").DAILY = true
 		preload("res://scripts/rift.gd").RIFT = true
+		load("res://scripts/horde.gd").HORDES = true
 	if main._arg("questsonefloor") != "":
 		QOF.QUESTS_ONE_FLOOR = main._arg("questsonefloor") == "1"
 	if main._arg("rift") != "":
