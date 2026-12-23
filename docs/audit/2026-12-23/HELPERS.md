@@ -117,3 +117,12 @@ differ, the brief wins.
 - A spoken line too small to read, because the camera stood far off.
 - A brown or grey shadow for something that is wet, hot or alive: it takes its colour from its light.
 - A mend that makes a move smaller.
+- Fire as round white popcorn; the trail of a fist or a blade as a smooth neon ribbon: torn sheets, two or three tones, gone in frames.
+- A hole in rock drawn as a flat black shape standing on the floor; fallen rock as thirty clean equal bricks: broken edges, a few big
+  slabs, the inside of the rock lit.
+- Long cloth reared up like tentacles with something drooping from the end: cloth lies, slides, whips and falls.
+- A figure alone on an empty dark ground that could be anywhere: give it the place it lives in and light on its face.
+- Pink discs as eyes on white cheeks (a doll's blush). Cloth in one clean plastic colour.
+- Fires, dust or props taller than the hero in front of him in a fight: low in the middle, high at the edges.
+- A burst at a blow as a comic star with clean rays: two frames, torn, and it throws things that lie there.
+- The boss at work far away and tiny as the scene begins: start close on what he is doing, then pull back.
