@@ -1107,6 +1107,8 @@ func _creature(r: Rect2) -> Sprite2D:
 
 func _live(dt: float) -> void:
 	var h: Vector2 = hero.world
+	# (they look up eight times a second)
+	var look := int(_t * 8.0) != int((_t - dt) * 8.0)
 	for c in _cats.duplicate():
 		var p: Vector3 = c["at"]
 		var s: Sprite2D = c["node"]
@@ -1114,7 +1116,7 @@ func _live(dt: float) -> void:
 			var px := Vector2(p.x, p.y)
 			s.region_rect = Rect2(48.0 * (1 if fmod(_t + c["k"], 3.4) < 0.5 else 0), 48.0 * c["sit"], 48, 48)
 			# (a fire near it, and it is off; the hero it only watches)
-			if _fires.any(func(F): return F["at"].distance_to(px) < 9.0):
+			if look and _fires.any(func(F): return F["at"].distance_to(px) < 9.0):
 				c["run"] = 0.0
 		else:
 			c["run"] = float(c["run"]) + dt * 5.6
@@ -1137,7 +1139,7 @@ func _live(dt: float) -> void:
 			s.region_rect = Rect2(288.0 + 32.0 * (1 if fmod(_t * 1.7 + b["k"], 1.6) < 0.45 else 0), 48.0 * b["way"], 32, 32)
 			s.position = Iso.to_screen(at.x, at.y).round()
 			s.offset = Vector2(-16, -24)
-			if at.distance_to(h) < 4.6 or _fires.any(func(F): return F["at"].distance_to(at) < 5.0):
+			if look and (at.distance_to(h) < 4.6 or _fires.any(func(F): return F["at"].distance_to(at) < 5.0)):
 				# (one goes, and they all go, a wing's beat apart)
 				for o in _doves:
 					if o["flock"] == b["flock"] and o["up"] < 0.0:
