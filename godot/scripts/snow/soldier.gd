@@ -13,8 +13,11 @@ const FIGURES := ["snow_a", "snow_b", "snow_c", "snow_d", "snow_o"]
 const SHIVER := 0.42
 const CALM := 3.0
 const REACH := 13.0
+## (how long a dead man lies as he fell; how long till he is under the snow)
+const COLD := 1.8
+const GONE := 5.2
 const GAIT := {"pace": 3.5, "cycle": 1.0 / 30.0, "setOff": 0.0, "halt": 0.0, "stopAt": 1.7, "slack": 0.3, "trueBack": true}
-const THRUST := [{"id": "snow_spear:thrust", "clip": "attack", "long": 38.0 / 30.0, "hit": 20.0 / 30.0, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.7, "near": 0.0, "far": 2.1}]
+const THRUST := [{"id": "snow_spear:thrust", "clip": "attack", "long": 38.0 / 30.0, "hit": 20.0 / 30.0, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.45, "near": 0.0, "far": 2.1}]
 const CUT := [{"id": "snow_officer:cut", "clip": "attack", "long": 38.0 / 30.0, "hit": 20.0 / 30.0, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.6, "near": 0.0, "far": 1.7}]
 const CHARGE_PACE := 7.0
 const CHARGE_LONG := 1.5
@@ -97,7 +100,7 @@ func thaw(m, by_blow := false) -> void:
 	halted = 0.0
 	shiver = SHIVER * (0.35 if by_blow else 0.8 + 0.5 * m.own_seed)
 	m.state = "chase"
-	m._cd = randf_range(0.1, 0.6)
+	m._cd = randf_range(0.0, 0.35)
 
 
 func freeze(m, for_secs := 0.0) -> void:
@@ -124,7 +127,8 @@ func run_off(m, way: Vector2) -> void:
 	thaw(m, true)
 	angry = false
 	shiver = 0.12 + 0.25 * m.own_seed
-	charge = {"way": way, "t": 0.0, "struck": {}}
+	# (each a little his own way, and some further than others: a rank let go, not one block)
+	charge = {"way": way.rotated((fmod(m.own_seed * 53.0, 1.0) - 0.5) * 0.42), "t": 0.0, "struck": {}, "long": CHARGE_LONG * (0.55 + 0.75 * fmod(m.own_seed * 17.0, 1.0))}
 
 
 func step(m, dt: float, hero) -> void:
@@ -177,7 +181,7 @@ func _charging(m, dt: float, hero) -> void:
 			o.hurt(40.0)
 			if not o.dead:
 				o.throw_from(m.world - w * 0.6, 1.5, 0.25)
-	if float(charge["t"]) > CHARGE_LONG or m.world.distance_to(was) < CHARGE_PACE * dt * 0.2:
+	if float(charge["t"]) > float(charge["long"]) or m.world.distance_to(was) < CHARGE_PACE * dt * 0.2:
 		charge = {}
 
 
@@ -287,6 +291,9 @@ func _wear(m) -> void:
 		return
 	_dressed = true
 	var k := 11 if m.dead else ceili(ice * 10.0)
+	# (the cold takes the dead: ice over him, and then the snow)
+	if m.dead and m._dead_for > COLD:
+		k = clampi(ceili((m._dead_for - COLD) * 7.0), 1, 10)
 	if k != _shown_ice:
 		_shown_ice = k
 		m._sprite.material = ink(_coat + COATS.size() * (int(m.own_seed * 331.0) % 3), k)
@@ -301,10 +308,12 @@ func _undress(m) -> void:
 
 
 func shown(m) -> Dictionary:
-	if not near(m):
+	if not near(m) or (m.dead and m._dead_for > GONE):
 		_undress(m)
 		return {"hide": true}
 	_wear(m)
+	if m.dead and m._dead_for > GONE - 1.0:
+		m._sprite.modulate.a = snappedf(GONE - m._dead_for, 0.2)
 	if m.dead:
 		return {}
 	if frozen:

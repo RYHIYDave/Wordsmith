@@ -116,7 +116,7 @@ void fragment() {
 					float age = t + (n - 0.5) * 0.3 * min(1.0, t * 9.0);
 					if (age > 0.12) {
 						float frost = texelFetch(wet, q + ivec2(512, 256), 0).r;
-						if (frost < age * 1.3 - 0.12) c = snow[shut ? 4 : (frost < age * 0.9 - 0.2 ? 8 : 9)].rgb;
+						if (frost < age * 1.3 - 0.12) c = frost < age * 1.3 - 0.26 ? snow[d].rgb : snow[shut ? 4 : 9].rgb;
 						else c = CAUGHT[frost > 0.99 ? 6 : clamp(int(float(k) * 0.8 + age * 1.6), 0, 5)];
 					}
 				}
@@ -449,7 +449,8 @@ func _land(a: Dictionary) -> void:
 		stats["hit_him"] += 1
 		hero.hurt_by(ARROW_DMG, "phys", [], {}, null, w)
 	for m in monsters.list:
-		if is_instance_valid(m) and not m.dead and m.world.distance_squared_to(w) < 0.2:
+		# (one in his ice turns it: nobody far ahead is woken by an arrow)
+		if is_instance_valid(m) and not m.dead and m.world.distance_squared_to(w) < 0.2 and not (m.kind.begins_with("snow_") and m.h2.frozen):
 			stats["hit_men"] += 1
 			m.hurt(16.0)
 			return

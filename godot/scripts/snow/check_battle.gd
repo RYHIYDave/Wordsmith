@@ -88,6 +88,7 @@ func _stills() -> void:
 	await _snap("5_charge")
 	await _at(Vector2(D.land["spots"]["views"][1][0], D.land["spots"]["views"][1][1]), 0.8)
 	await _snap("6_view")
+	print("BATTLE the busiest view: %d draw calls, %d men on the screen, %d MB of pictures" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), _men(func(m): return m.h2.near(m)).size(), int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0)])
 	await _at(Vector2(D.land["spots"]["boss"][0], D.land["spots"]["boss"][1]), 0.8)
 	await _snap("7_field")
 
@@ -145,7 +146,7 @@ func _rules() -> void:
 				await M._wait(1.7)
 				var ran := 0
 				for i in men.size():
-					if is_instance_valid(men[i]) and (men[i].world - was[i]).dot(D.CHARGE) > 3.0:
+					if is_instance_valid(men[i]) and (men[i].world - was[i]).dot(D.CHARGE) > 2.5:
 						ran += 1
 				_is(ran > men.size() * 0.5, "CHARGE: %d of %d run off down their line" % [ran, men.size()])
 			"SHOOT":
