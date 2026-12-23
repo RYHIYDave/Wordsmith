@@ -158,7 +158,7 @@ static func spots(P, p: Dictionary) -> void:
 					"moth:beat":
 						var hit: float = _D()["moves"]["beat"]["hit"]
 						var B := MO.book_of(P.map)
-						if at_t < hit and not B.is_empty():
+						if at_t < hit and not B.is_empty() and _flame(src) == null:
 							# (the chapter's pages tearing loose as she rears)
 							var k := clampf((at_t - 0.3) / (hit - 0.3), 0.0, 1.0)
 							glow_pen = MP.Pen.new()
@@ -285,9 +285,19 @@ static func _on_top(P, x: float, y: float, wx: float, wy: float, most: float) ->
 	return most if disc < 0.0 else maxf(float(_D()["phantoms"]["start"]), minf(most, -b + sqrt(disc)))
 
 
+## The place that keeps the last word as a flame (floor 20 anew), or null: today's, a book.
+static func _flame(m):
+	var main = m.mgr.main if m.mgr != null else null
+	var q = main.prison_anew if main != null else null
+	return q if q != null and is_instance_valid(q) and q.has_method("last_word") else null
+
+
 ## Among the figures: the last chapter on the stones.
 static func stands(P, p: Dictionary) -> void:
 	if str(p["a1"]) != "moth:book" or not P.has_film("mo_book_0"):
+		return
+	# (floor 20 anew: what fell is a small flame under a bell of glass, and the place draws it: quiet_anew.gd)
+	if p.get("src") != null and is_instance_valid(p["src"]) and _flame(p["src"]) != null:
 		return
 	var B := MO.book_of(P.map)
 	if B.is_empty():

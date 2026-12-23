@@ -16,6 +16,8 @@ import { CHAPEL_DEEP } from '../src/art/bone_chapel_deep';
 import * as LAIR from '../src/art/lair_mine';
 import type { Mover as LairMover } from '../src/art/lair_mine';
 import { PIT_DEEP, TEMPLE_DEEP } from '../src/art/lair_mine_deep';
+import { MIST as QUIET_MIST, layQuiet } from '../src/art/quiet_anew';
+import { QUIET_DEEP } from '../src/art/quiet_deep';
 
 export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number;
   /** What lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
@@ -92,6 +94,11 @@ export const PLACES: Record<string, Place> = {
   lair: {
     out: 'godot/assets/lair_anew', layings: ['floor5v4', 'floor5v4_n1', 'floor5v4_n2', 'floor5v4_n3'], deep: PIT_DEEP, mist: LAIR.MIST, deep2: TEMPLE_DEEP, mist2: LAIR.MIST2, widest: 2048,
     lay: (name) => LAIR.layLair(read(`godot/assets/${name}/layout.json`) as Layout, read(`tools/floor5_things/${name}.json`)),
+  },
+  // (floor 20, the Quiet Tower: what stands on it by name, tools/floor20_things.ts)
+  quiet: {
+    out: 'godot/assets/quiet_anew', layings: ['floor20'], deep: QUIET_DEEP, mist: QUIET_MIST, widest: 2560,
+    lay: (name) => layQuiet(read(`godot/assets/${name}/layout.json`) as Layout, read(`tools/floor20_things/${name}.json`).things),
   },
 };
 /** Each thing of a look once (a thing sorted slice by slice is told many times). */
