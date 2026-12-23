@@ -143,12 +143,12 @@ const grab = (who: Folk): C => {
     [0, {}] as K,
     [6, { hip: [-7, 0, -3], hips: [-8, 0, -6], chest: [-20, 0, -10], head: [-6, 0, 6], handR: [0, -15, 60], handL: [3, 14, 62], elbowR: [-0.7, -1, 0], elbowL: [-0.7, 1, 0], openR: 1, openL: 1, eyes: 2, hush: 0.7 }, easeOut],
     [12, { hip: [-9, 0, -4.4], hips: [-12, 0, -8], chest: [-27, 0, -14], head: [-4, 0, 8], handR: [-5, -16, 60], handL: [-1, 15, 63], hush: 1.1 }],
-    [15, { hip: [2, 0, -4.4], hips: [10, 0, 4], chest: [-14, 0, -4], head: [-10, 0, 0], handR: [-3, -14, 59], handL: [2, 13, 62] }, easeIn],
-    [17, { hip: [10, 0, -6.4], hips: [26, 0, 8], chest: [18, 0, 4], head: [-26, 0, 0], handR: [26, -13, 60], handL: [30, 12, 61] }, linear],
-    [18, { hip: [13, 0, -8], hips: [33, 0, 8], chest: [30, 0, 4], head: [-46, 0, 0], handR: [44, -4.6, 36], handL: [46, 4.4, 36], openR: 0.55, openL: 0.55, hush: 1.6, elbowR: [0, -1, 0.2], elbowL: [0, 1, 0.2] }, linear],
+    [15, { hip: [2, 0, -4.4], hips: [10, 0, 4], chest: [-14, 0, -4], head: [-10, 0, 0], handR: [-3, -14, 59], handL: [2, 13, 62], hush: 0.5 }, easeIn],
+    [17, { hip: [10, 0, -6.4], hips: [26, 0, 8], chest: [18, 0, 4], head: [-26, 0, 0], handR: [26, -13, 60], handL: [30, 12, 61], hush: 0 }, linear],
+    [18, { hip: [13, 0, -8], hips: [33, 0, 8], chest: [30, 0, 4], head: [-46, 0, 0], handR: [44, -4.6, 36], handL: [46, 4.4, 36], openR: 0.55, openL: 0.55, elbowR: [0, -1, 0.2], elbowL: [0, 1, 0.2] }, linear],
     [21, { hip: [14, 0, -10.6], hips: [40, 0, 6], chest: [40, 0, 4], head: [-52, 0, 0], handR: [38, -4, 17], handL: [40, 4, 17], openR: 0, openL: 0 }, easeOut],
-    [25, { hip: [12, 0, -10.6], hips: [36, 0, 4], chest: [42, 5, 0], head: [-46, 0, 0], handR: [27, -6, 11], handL: [29, 6, 12], hush: 0.8 }],
-    [33, { hip: [5, 0, -5], hips: [16, 0, 0], chest: [28, -4, 0], head: [-20, 0, 0], handR: [18, -8, 26], handL: [20, 8, 28], openR: 0.6, openL: 0.6, eyes: 1, hush: 0.4 }],
+    [25, { hip: [12, 0, -10.6], hips: [36, 0, 4], chest: [42, 5, 0], head: [-46, 0, 0], handR: [27, -6, 11], handL: [29, 6, 12] }],
+    [33, { hip: [5, 0, -5], hips: [16, 0, 0], chest: [28, -4, 0], head: [-20, 0, 0], handR: [18, -8, 26], handL: [20, 8, 28], openR: 0.6, openL: 0.6, eyes: 1 }],
     [42, { ...R, hush: 0 }],
   ]);
   return clip(43, 30, 2, (f) => { const p = k(f), t = f > 7 && f < 14 ? (f % 2 ? 1 : -1) * 0.8 : 0; return { ...p, handR: [p.handR[0] + t, p.handR[1], p.handR[2] - t], handL: [p.handL[0] - t, p.handL[1], p.handL[2] + t], footL: fl(f), footR: fr(f), toeR: f > 14 && f < 25 ? 52 : 0, flick: mod(f / 15, 1), way: f > 15 && f < 24 ? [-0.7, -0.5] : [-0.3, -1] }; }, { hit: 18, sharp: [[14, 21]] });

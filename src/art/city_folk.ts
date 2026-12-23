@@ -21,7 +21,7 @@ export const FOLK_CANVAS: Canvas = { w: 230, h: 210, ax: 115, ay: 150 };
 // THE STUFFS, seven tones each, dark to light, the dark going to violet and indigo
 export const T = {
   face: ['#1d1236', '#3f2a50', '#705065', '#a5857f', '#d0b3a0', '#ead6c0', '#fdf3e2'],
-  tan: ['#21102c', '#471f3c', '#7a3a42', '#ac624e', '#d38f66', '#ecba88', '#fce3ba'],
+  tan: ['#2a1636', '#553242', '#8c5c54', '#be8c6c', '#dfb48c', '#f2d4ac', '#fff0d2'],
   gag: ['#3a0a30', '#6c0e3a', '#a01c3e', '#cc3444', '#ea5a54', '#fb8c74', '#ffc8ac'],
   band: ['#141c40', '#1e3454', '#2f5868', '#4a8280', '#74ac98', '#a8d0b4', '#e0f0d4'],
   ink: ['#060512', '#0a091c', '#10102c', '#1a1b42', '#2a3062', '#4a5a96', '#a8bcf4'],
@@ -225,7 +225,7 @@ export function paintFolk(who: Folk, yaw: number, Q: CityPose, C: Canvas = FOLK_
   const st = (t: Tone, more: Partial<Stuff> = {}): number => of({ tones: T[t], hollow: 0.18, ...more });
   // THE STUFFS
   const grain = (n: number, by: number) => (p: V3): { d: number } => ({ d: hash(Math.floor(p[0] * 0.7), Math.floor(p[2] * 0.7 + p[1] * 0.5), n) < 0.1 ? by : 0 });
-  const face = st(field ? 'tan' : 'face', { least: 0.52, hollow: 0.12 });
+  const face = st(field ? 'tan' : 'face', { least: 0.62, hollow: 0.08 });
   const skin = sick
     ? st('face', { hollow: 0.2, at: (_p, _n, tag) => (tag === 'mark' ? { d: -2.6 } : null) })
     : scribe ? st('ink', { shine: 0.34 }) : st(field ? 'tan' : 'face', { hollow: 0.2 });
@@ -250,6 +250,8 @@ export function paintFolk(who: Folk, yaw: number, Q: CityPose, C: Canvas = FOLK_
   const feet = lerp3(J.leg.R.ankle, J.leg.L.ankle, 0.5);
   const knees = lerp3(J.leg.R.knee, J.leg.L.knee, 0.5);
   const bare = sick || who === 'gleaner';
+  // (a skirt lying on the floor lies over the legs: what is under it is not seen)
+  const under = ['goodwife', 'scribe', 'gleaner', 'patientw'].includes(who) && !Q.bed && belt[2] < 13 && Math.hypot(feet[0] - belt[0], feet[1] - belt[1]) > 15;
   // ------------------------------------------------------------------ LEGS AND FEET: every one of them stands on two
   for (const s of ['R', 'L'] as const) {
     const l = J.leg[s];
@@ -268,9 +270,9 @@ export function paintFolk(who: Folk, yaw: number, Q: CityPose, C: Canvas = FOLK_
     const lm = bare || scribe ? skin : hose;
     const calf = lerp3(l.knee, l.ankle, 0.36);
     const back = mul(norm(sub(calf, lerp3(l.hip, l.ankle, 0.5)), [-1, 0, 0]), -0.6);
-    g.cone(lm, 'leg' + s, trousers ? lerp3(l.knee, l.ankle, 0.1) : l.knee, add(calf, back), 2.2, 2.45 * (W > 1.1 ? 1.15 : 1), 0.8, 'leg');
-    g.cone(lm, 'leg' + s, add(calf, back), l.ankle, 2.45 * (W > 1.1 ? 1.15 : 1), 1.5, 0.8, 'leg');
-    if (sick && !Q.bed) g.cone(skin, 'mark' + s, lerp3(l.knee, l.ankle, 0.74), lerp3(l.knee, l.ankle, 0.86), 1.95, 1.8, 0, 'mark');
+    if (!under) g.cone(lm, 'leg' + s, trousers ? lerp3(l.knee, l.ankle, 0.1) : l.knee, add(calf, back), 2.2, 2.45 * (W > 1.1 ? 1.15 : 1), 0.8, 'leg');
+    g.cone(lm, 'leg' + s, under ? lerp3(l.knee, l.ankle, 0.72) : add(calf, back), l.ankle, 2.45 * (W > 1.1 ? 1.15 : 1), 1.5, 0.8, 'leg');
+    if (sick && !Q.bed && !under) g.cone(skin, 'mark' + s, lerp3(l.knee, l.ankle, 0.74), lerp3(l.knee, l.ankle, 0.86), 1.95, 1.8, 0, 'mark');
     const fm = bare ? skin : shoe;
     const fat = bare ? 1 : 1.18;
     g.cone(fm, 'foot' + s, l.ankle, heel, 1.6 * fat, 1.4 * fat, 0.8);
@@ -286,8 +288,9 @@ export function paintFolk(who: Folk, yaw: number, Q: CityPose, C: Canvas = FOLK_
   const ld = sub(feet, belt);
   const lying = Math.max(clamp01((Math.hypot(ld[0], ld[1]) - 11) / 12) * clamp01((19 - drop) / 8), Q.bed);
   const legs = [{ p: J.leg.R.knee, r: 4.2 * De }, { p: J.leg.L.knee, r: 4.2 * De }, ...(full && !Q.bed ? [{ p: lerp3(J.leg.R.knee, J.leg.R.ankle, 0.8), r: 3.4 }, { p: lerp3(J.leg.L.knee, J.leg.L.ankle, 0.8), r: 3.4 }] : [])];
+  if (full && lying > 0.3 && !Q.bed) for (const s of ['R', 'L'] as const) { const l = J.leg[s]; for (const k of [0.4, 0.7, 1]) legs.push({ p: lerp3(l.hip, l.knee, k), r: 5.4 }); for (const k of [0.3, 0.6, 0.9]) legs.push({ p: lerp3(l.knee, l.ankle, k), r: 4.4 }); }
   const end = Q.bed ? add(belt, add(mul(norm(sub(knees, belt), [0, 0, -1]), Math.min(14, long)), mul(norm(sub(feet, knees), [0, 0, -1]), Math.max(0, long - 14)))) : null;
-  const hang: V3 = full ? add(lerp3(feet, belt, 0.32 * (1 - lying)), [Q.trail[0], Q.trail[1], 0]) : add(lerp3(belt, knees, 0.85), [Q.trail[0] * 0.7, Q.trail[1] * 0.7, 0]);
+  const hang: V3 = full ? add(lerp3(feet, belt, 0.32 * (1 - lying) + (under ? 0.2 : 0)), [Q.trail[0], Q.trail[1], 0]) : add(lerp3(belt, knees, 0.85), [Q.trail[0] * 0.7, Q.trail[1] * 0.7, 0]);
   const foot: V3 = end ?? [hang[0], hang[1], full ? Math.max(0.6, lerp(belt[2] - long, feet[2] - 1.6, lying) + Q.lift) : Math.max(0.6, belt[2] - long + Q.lift + spare * 0.2)];
   const R0 = { porter: 7.6, goodwife: 10.6, baker: 6.8, scribe: 10.4, reaper: 8, gleaner: 10, patient: 8.4, patientw: 9 }[who];
   const fl = [R0, R0 * 1.06].map((r) => r * (0.55 + 0.45 * De) + (Q.bed ? 0 : spare * 0.32) + Q.lift * 0.35 * (1 - lying));
@@ -340,7 +343,7 @@ export function paintFolk(who: Folk, yaw: number, Q: CityPose, C: Canvas = FOLK_
   if (who === 'gleaner') cover(17, 10.4, 0.5);
   if (who === 'baker') {
     cover(21, 9.6, 0.1);
-    const a = J.chest.to([6.3 * De, 0, 45]), b = J.waist.to([8.6 * De + 1, 0, 36.6]), c = J.hips.to([8.4 * De + 1, 0, 31]);
+    const a = J.chest.to([6.3 * De, 0, 45]), b = J.waist.to([9.4, 0, 35.6]), c = J.hips.to([8.6, 0, 31]);
     g.strip(apron, 'bib', [a, b, c], [7, 11, 13], hy, 0.55, 0);
     for (const s of [1, -1]) g.cone(apron, 'band' + s, J.chest.to([6 * De, s * 3, 45]), J.chest.to([-1.5, s * 4.4, 47.4]), 0.8, 0.8, 0.2);
   }
@@ -540,7 +543,7 @@ export function paintFolk(who: Folk, yaw: number, Q: CityPose, C: Canvas = FOLK_
       const q = lit.at(p);
       const near = (s === 1) === (X([4, 1.85, 53])[0] > X([4, -1.85, 53])[0]) ? right : !right;
       void near;
-      if (scribe && Q.mask < 2) lay(lit, p, ['kkk', 'pek'], { k: '#120a24', p: '#ff4f8a', e: '#ffc8d4' }, 2.6);
+      if (scribe && Q.mask < 2) lay(lit, p, ['kkk', 'pek'], { k: '#120a24', p: Q.dead > 0.5 ? '#120a24' : '#ff4f8a', e: Q.dead > 0.5 ? '#4e4470' : '#ffc8d4' }, 2.6);
       else if (Q.eyes < 0.3) lay(lit, p, ['...', 'kkk'], { k: '#3a2348' }, 2.2);
       // (wide open: a dark hollow, the white of the eye, a pin of the enemy's pink in it)
       else lay(lit, p, right ? ['kkk', 'kwp', 'kww'] : ['kkk', 'pwk', 'wwk'], { k: Q.dead > 0.5 ? '#4a3050' : '#1c1030', w: Q.dead > 0.5 ? '#cbb8b4' : '#ffffff', p: Q.dead > 0.5 ? '#5a4460' : '#e8306c' }, 2.2);
