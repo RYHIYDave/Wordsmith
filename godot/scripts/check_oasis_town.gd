@@ -12,7 +12,7 @@ var h
 var D
 var dir := ""
 var way_long := 0.0
-var film_secs := 60.0
+var film_secs := 80.0
 var _bad := 0
 
 
@@ -86,8 +86,9 @@ func _stills() -> void:
 	await _snap("pool")
 	await _at(Vector2(70.5, 88.6), 1.0)
 	h.props.strike(Vector2(73.5, 86.5), 1.0)
-	await M._wait(0.22)
-	await _snap("smash")
+	for k in 3:
+		await M._wait([0.13, 0.17, 0.4][k])
+		await _snap("smash%d" % k)
 	D.fire_held = false
 	await _at(Vector2(88, 88), 26.0)
 	await _snap("burning")
@@ -184,16 +185,19 @@ func _rules() -> void:
 		if is_instance_valid(m) and not m.dead:
 			m.world = spot
 	_is(not is_instance_valid(m) or m.dead or m.life < had, "a foe in the fire burns: %d of %d left after two seconds" % [int(m.life) if is_instance_valid(m) and not m.dead else 0, int(had)])
+	# (in the quiet square, where nothing else can hurt him)
+	spot = M._free_near(Vector2(141, 94))
+	D.ignite(spot, 1.2, 6.0)
 	h.unhurt = false
 	h.life = h.max_life
 	h.world = spot
 	h.home = spot
 	t = 0.0
-	while t < 1.6:
+	while t < 2.1:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
 		h.world = spot
-	_is(h.life < h.max_life and h.life > h.max_life * 0.4, "and so does he: %d%% left after a second and a half" % int(100.0 * h.life / h.max_life))
+	_is(h.life < h.max_life and h.life > h.max_life * 0.4, "and so does he: %d%% left after two seconds" % int(100.0 * h.life / h.max_life))
 	h.unhurt = true
 	# THE CLOTHS: clear over a foe under one near him
 	var C: Dictionary = D._cloths[1]
@@ -248,6 +252,11 @@ func _cost() -> void:
 		var fixed := 0.0
 		for t in [D._kit_sheet, D._flame, D._halo, D._tones, D._cloths[0]["node"].texture if not D._cloths.is_empty() else D._halo]:
 			fixed += t.get_width() * t.get_height() * (1 if t.get_image().get_format() == Image.FORMAT_L8 else 4)
+		var t0 := Time.get_ticks_usec()
+		for i in 40:
+			D._process(0.0001)
+		var own := (Time.get_ticks_usec() - t0) / 40000.0
+		print("TOWN COST   the town's own script %.2f ms a frame; the ground's pictures held at %s" % [own, "a byte a dot" if D._blocks.values()[0]["nodes"][0].texture.get_image().get_format() == Image.FORMAT_L8 else "MORE THAN A BYTE A DOT"])
 		print("TOWN COST %s: %d draw calls, a frame %.1f ms (the script's %.1f); %d blocks held, %.1f MB, and %.1f MB of what is always held" % [q[0], int(draws / times.size()), times[times.size() / 2], Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, D._blocks.size(), held / 1e6, fixed / 1e6])
 
 
@@ -332,7 +341,7 @@ func _go(film: bool) -> void:
 			go = Vector2.ZERO if close else target.world - h.world
 			if close:
 				h._turn((target.world - h.world).normalized())
-		elif film and close and fmod(t, 4.0) < 1.5:
+		elif film and close and fmod(t, 4.0) < (1.4 if s > 145.0 and s < 215.0 else 0.6):
 			go = Vector2.ZERO
 			h._turn((target.world - h.world).normalized())
 		# (round what stands before him)
@@ -352,8 +361,6 @@ func _go(film: bool) -> void:
 			await M._snap_plain(dir + "/stuck.png")
 			stuck = 0.0
 			s += 3.0
-		if film and t > film_secs - 6.0 and s < long - 14.0:
-			pass
 		last = h.world
 		if marks.size() < int(s / 40.0):
 			marks.append("%d tiles at %d s" % [marks.size() * 40 + 40, int(t)])

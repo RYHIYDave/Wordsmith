@@ -232,13 +232,13 @@ function kit(): void {
 // WHO IS ON IT. The town's six kinds, and who stands in for each till it is in the game: change this table alone (as tools/godot_dunes.ts's).
 
 const KINDS: Record<string, { from: string; kind: string; name: string; life: number; dmg: number; speed: number; xp: number }> = {
-  fire_imp: { from: 'floor6v3', kind: 'rubbling', name: 'Fire Imp', life: 40, dmg: 12, speed: 2.5, xp: 15 },
-  snake: { from: 'floor10v3', kind: 'leech', name: 'Street Snake', life: 46, dmg: 14, speed: 2.4, xp: 17 },
-  ember_lizard: { from: 'floor7v3', kind: 'crawler', name: 'Ember Lizard', life: 66, dmg: 16, speed: 2.7, xp: 22 },
-  cursed_guard: { from: 'floor3v4', kind: 'boneward', name: 'Cursed Guard', life: 120, dmg: 21, speed: 1.9, xp: 34 },
-  guard_archer: { from: 'floor3v4', kind: 'archer', name: 'Cursed Archer', life: 54, dmg: 15, speed: 2.4, xp: 25 },
-  vulture: { from: 'floor7v3', kind: 'vulture', name: 'Smoke Vulture', life: 50, dmg: 15, speed: 3.0, xp: 20 },
-  camel_raider: { from: 'floor9', kind: 'deer', name: 'Camel Raider', life: 96, dmg: 22, speed: 2.9, xp: 32 },
+  fire_imp: { from: 'floor6v3', kind: 'rubbling', name: 'Fire Imp', life: 100, dmg: 15, speed: 2.5, xp: 15 },
+  snake: { from: 'floor10v3', kind: 'leech', name: 'Street Snake', life: 115, dmg: 17, speed: 2.4, xp: 17 },
+  ember_lizard: { from: 'floor7v3', kind: 'crawler', name: 'Ember Lizard', life: 165, dmg: 20, speed: 2.7, xp: 22 },
+  cursed_guard: { from: 'floor3v4', kind: 'boneward', name: 'Cursed Guard', life: 300, dmg: 26, speed: 1.9, xp: 34 },
+  guard_archer: { from: 'floor3v4', kind: 'archer', name: 'Cursed Archer', life: 130, dmg: 19, speed: 2.4, xp: 25 },
+  vulture: { from: 'floor7v3', kind: 'vulture', name: 'Smoke Vulture', life: 125, dmg: 19, speed: 3.0, xp: 20 },
+  camel_raider: { from: 'floor9', kind: 'deer', name: 'Camel Raider', life: 240, dmg: 28, speed: 2.9, xp: 32 },
 };
 type Mon = Record<string, unknown>;
 const floorOf = (f: string): { monsters: Mon[]; defs: Record<string, unknown> } => JSON.parse(fs.readFileSync(`godot/assets/${f}/monsters.json`, 'utf8'));
@@ -252,6 +252,7 @@ const PACKS: Pack[] = [
   [101, 63, 'charge', { camel_raider: 10 }], [75.5, 74, 'open', { fire_imp: 12 }],
   [70, 90, 'open', { fire_imp: 15, cursed_guard: 4 }], [88, 88, 'open', { cursed_guard: 13, guard_archer: 6 }, 'leader'], [101, 90, 'under', { ember_lizard: 13 }],
   [86, 96.5, 'under', { ember_lizard: 12 }], [106.5, 91.5, 'open', { fire_imp: 14, vulture: 6 }], [90, 80.5, 'charge', { camel_raider: 11 }],
+  [47.5, 66, 'open', { snake: 12 }], [87, 62, 'open', { fire_imp: 11 }], [77, 98, 'open', { fire_imp: 10, guard_archer: 5 }], [97, 97.5, 'open', { cursed_guard: 9 }],
   [116, 88, 'open', { cursed_guard: 12, guard_archer: 5 }, 'blue'],
 ];
 const dice = (n: number, k: number): number => { const v = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -268,13 +269,17 @@ function data(): void {
     const p = Math.pow(Math.abs((x + 0.5 - POOL.x) / POOL.a), 3.2) + Math.pow(Math.abs((y + 0.5 - POOL.y) / POOL.b), 3.2);
     chart.push(!a ? 0 : p < 1 ? 7 : STALLS.some((s) => underStall(s).some(([i, j]) => i === x && j === y)) ? 8 : a);
   }
+  // (a lamp behind a wall shows no glow)
+  W.seal();
+  const eye: Dot = { r: 0, g: 0, b: 0, d: 0, t: 0, id: 0, fire: 0 };
+  const shown = W.glows.filter(([x, y, z]) => { look(W, Math.round((x - y) * 32), Math.round((x + y) * 16 - z * 39.2), 1, eye); return eye.d < x + y + 0.9; });
   const start = SPOTS.start, reach = new Uint8Array(w * h), todo = [Math.floor(start[1]) * w + Math.floor(start[0])];
   reach[todo[0]] = 1;
   while (todo.length) { const i = todo.pop()!; for (const k of [i - 1, i + 1, i - w, i + w]) if (walk[k] && !reach[k]) (reach[k] = 1), todo.push(k); }
   // (a tile shut in by what lies about is no ground)
   let penned = 0;
   for (let i = 0; i < w * h; i++) if (walk[i] && !reach[i]) (walk[i] = 0), penned++;
-  const free = (x: number, y: number, r = 0.6): boolean => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([a, b]) => walk[Math.floor(y + b) * w + Math.floor(x + a)] === 1);
+  const free = (x: number, y: number, r = 0.6): boolean => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [r * 0.8, r * 0.8], [-r * 0.8, r * 0.8], [r * 0.8, -r * 0.8], [-r * 0.8, -r * 0.8]].every(([a, b]) => walk[Math.floor(y + b) * w + Math.floor(x + a)] === 1);
   const props: Mon[] = [];
   for (const [x, y] of [[6, 71], [40, 39], [48, 76], [89, 44], [63, 60], [102, 54], [108, 100], [66, 97], [146, 99], [90, 77]] as const) {
     if (!walk[y * w + x]) throw new Error(`a chest at ${x}, ${y} stands on something`);
@@ -317,10 +322,10 @@ function data(): void {
   }));
   fs.writeFileSync(`${OUT}/land.json`, JSON.stringify({
     w, h, block: BLOCK, spots: SPOTS, way: WAY, chart: chart.join(''), waits, stalls, bazaar: [64, 76, 112, 102],
-    cloths: CLOTHS.map((c) => ({ a: c.a, b: c.b, w: c.w, sag: c.sag, seed: c.seed })), glows: W.glows.map((q) => q.map(r2)),
+    cloths: CLOTHS.map((c) => ({ a: c.a, b: c.b, w: c.w, sag: c.sag, seed: c.seed })), glows: shown.map((q) => q.map(r2)),
     glow_stalls: stalls.map((s) => [r2(s.x + (s.along === 'x' ? 0.84 : 0.475)), r2(s.y + (s.along === 'x' ? 0.475 : 0.84)), 1.57]),
   }));
-  console.log(`data: ${monsters.length} monsters in ${PACKS.length} packs; ${STALLS.length} stalls, ${CLOTHS.length} cloths; ${penned} tiles penned in and closed; ${W.solids.length} solids, ${W.lamps.length} lights, ${W.glows.length} glows; ${blocks().length} blocks`);
+  console.log(`data: ${monsters.length} monsters in ${PACKS.length} packs; ${STALLS.length} stalls, ${CLOTHS.length} cloths; ${penned} tiles penned in and closed; ${W.solids.length} solids, ${W.lamps.length} lights, ${shown.length} of ${W.glows.length} glows in sight; ${blocks().length} blocks`);
 }
 
 const t0 = Date.now(), all = !args.some((a) => ['--data', '--kit', '--blocks'].includes(a));

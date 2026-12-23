@@ -18,14 +18,14 @@ const Z := 39.2
 const AWAKE_MOST := 50
 const GIVE_UP := 22.0
 const WAKE := {"open": 12.0, "charge": 17.0, "under": 4.2}
-const GRAINS := 1400
+const GRAINS := 2400
 ## The fires: how long a stall burns, a smashed one's spilt lamp, a fallen cloth; how often the fire goes on; how many stalls at once.
 const STALL_BURNS := 24.0
 const LAMP_BURNS := 9.0
 const CLOTH_BURNS := 7.0
-const CATCHES := 5.0
+const CATCHES := 4.0
 const AT_ONCE := 6
-## (each half second in it: this much of his whole life; of a foe's, so much, or a twentieth of its life if that is more)
+## (each half second in it: this much of his whole life; of a foe's, so much, or a twelfth of its life if that is more)
 const BURN_HIM := 0.035
 const BURN_THEM := 13.0
 ## (how near him a foe under a cloth is seen: further than any of them can strike or shoot from)
@@ -61,6 +61,8 @@ var _glow_n := 0
 var _grains: MultiMesh
 var _grain_mat: ShaderMaterial
 var _next_grain := 0
+var _born := PackedFloat32Array()
+var _swept := 0
 var _flame: Texture2D
 var _halo: Texture2D
 var _add: CanvasItemMaterial
@@ -126,7 +128,8 @@ void fragment() {
 			cut = max(cut, win[k].w * (1.0 - smoothstep(0.5, 1.0, length((world - win[k].xy) / r))));
 		}
 	}
-	c.a *= 1.0 - 0.82 * cut;
+	// (cleared in flat steps, as everything here is painted)
+	c.a *= 1.0 - 0.21 * floor(cut * 4.0 + 0.5);
 	COLOR = c;
 }
 """
@@ -385,7 +388,7 @@ func _broken(S: Dictionary) -> void:
 	var away: Vector2 = (S["at"] - hero.world).normalized()
 	var c: Array = FLINGS[int(S["i"]) % 5]
 	for k in 3:
-		powder(S["at"] + S["along"] * (k - 1) * 0.9, c[k], 58, away)
+		powder(S["at"] + S["along"] * (k - 1) * 0.9, c[k], 150, away)
 	hero.kick(1.4)
 	main.sfx.play("break_wood", 0.0)
 	main.sfx.play("break_pottery", -5.0)
@@ -456,7 +459,7 @@ void fragment() {
 	for (int k = 0; k < n_holes; k++) {
 		cut = max(cut, 1.0 - smoothstep(0.55, 1.0, length((world - holes[k]) / vec2(62.0, 56.0))));
 	}
-	COLOR = vec4(c, a * (1.0 - 0.86 * cut));
+	COLOR = vec4(c, a * (1.0 - 0.215 * floor(cut * 4.0 + 0.5)));
 }
 """
 
@@ -689,7 +692,7 @@ func _step_fires(dt: float) -> void:
 		if _fires.any(func(F): return _in_fire(F, m.world, m.r)):
 			if m.held_in and _packs.has(m.pack_id):
 				_out(_packs[m.pack_id])
-			m.damage(maxf(BURN_THEM, m.max_life * 0.05), "fire", false, false, [], false, true)
+			m.damage(maxf(BURN_THEM, m.max_life * 0.08), "fire", false, false, [], false, true)
 
 
 ## THE MARKET BURNS: begun once he is well into the bazaar and it has come to blows; then from stall to stall, always to one he has
@@ -775,18 +778,20 @@ uniform float now = 0.0;
 uniform vec3 tones[12];
 varying flat vec4 c;
 void vertex() {
-	float t = now - INSTANCE_CUSTOM.x;
-	float k = floor(INSTANCE_CUSTOM.w);
+	// (the clock goes round every 64 s: the renderer keeps these numbers short)
+	float t = mod(now - INSTANCE_CUSTOM.x + 1.0, 64.0) - 1.0;
+	float k = floor(max(INSTANCE_CUSTOM.w, 0.0));
 	float r = fract(INSTANCE_CUSTOM.w);
 	bool up = k > 9.5;
 	float life = up ? 1.1 + r : 0.5 + 1.5 * r;
-	float on = t >= 0.0 && t < life ? 1.0 : 0.0;
+	float on = INSTANCE_CUSTOM.w >= 0.0 && t >= 0.0 && t < life ? 1.0 : 0.0;
+	bool veil = !up && r > 0.74;
 	// (flung out, then held by the air: fast at first, soon hanging, sinking slowly)
 	float gone = up ? t : (1.0 - exp(-t * 5.0)) / 5.0;
 	vec2 at = INSTANCE_CUSTOM.yz * gone + (up ? vec2(6.0 * sin(t * 5.0 + r * 30.0), 0.0) : vec2(10.0 * t, 16.0 * t * t + (r < 0.3 ? 120.0 * t * t : 0.0)));
-	float size = k > 10.5 ? 6.0 : (r > 0.86 && !up ? 4.0 : 2.0);
+	float size = k > 10.5 ? 6.0 : (veil ? 10.0 : (r > 0.5 && !up ? 4.0 : 2.0));
 	VERTEX = on * (VERTEX * size + floor(at / 2.0) * 2.0);
-	c = vec4(tones[int(k)] * (up ? 1.0 : 0.72 + 0.4 * fract(r * 7.0)), k > 10.5 ? 0.5 * (1.0 - t / life) : (up ? 1.0 : (t > life * 0.7 ? 0.5 : 0.92)));
+	c = vec4(tones[int(k)] * (up ? 1.0 : 0.72 + 0.4 * fract(r * 7.0)), k > 10.5 ? 0.5 * (1.0 - t / life) : (up ? 1.0 : (veil ? 0.4 : (t > life * 0.7 ? 0.5 : 0.95))));
 }
 void fragment() { COLOR = c; }
 """
@@ -804,7 +809,9 @@ func _make_grains() -> void:
 	_grains.mesh = q
 	_grains.instance_count = GRAINS
 	for i in GRAINS:
-		_grains.set_instance_custom_data(i, Color(-1000, 0, 0, 0))
+		_grains.set_instance_custom_data(i, Color(0, 0, 0, -1))
+	_born.resize(GRAINS)
+	_born.fill(-1.0)
 	_grain_mat = _mat(GRAIN)
 	var T := PackedVector3Array()
 	for c in ["#e0442a", "#ffc020", "#5048d0", "#a01c44", "#7c9c30", "#ff8418", "#f4ece0", "#ffffff", "#ffffff", "#ffffff", "#ffb840", "#2c2440"]:
@@ -819,7 +826,8 @@ func _make_grains() -> void:
 
 func _grain(s: Vector2, v: Vector2, kind: float, wait := 0.0) -> void:
 	_grains.set_instance_transform_2d(_next_grain, Transform2D(0.0, s.round()))
-	_grains.set_instance_custom_data(_next_grain, Color(_t + wait, v.x, v.y, kind))
+	_grains.set_instance_custom_data(_next_grain, Color(fmod(_t + wait, 64.0), v.x, v.y, kind))
+	_born[_next_grain] = _t
 	_next_grain = (_next_grain + 1) % GRAINS
 
 
@@ -828,7 +836,7 @@ func powder(p: Vector2, c: int, n: int, away := Vector2.ZERO) -> void:
 	var s := Iso.to_screen(p.x, p.y) - Vector2(0, 26)
 	var w := Iso.to_screen(away.x, away.y).normalized() * 110.0 if away != Vector2.ZERO else Vector2.ZERO
 	for i in n:
-		var d := Vector2.from_angle(randf() * TAU) * Vector2(1.0, 0.75) * (60.0 + 330.0 * randf() * randf())
+		var d := Vector2.from_angle(randf() * TAU) * Vector2(1.0, 0.75) * (80.0 + 460.0 * randf() * randf())
 		_grain(s + d * 0.04, d + w + Vector2(0, -150.0 * randf()), c + randf_range(0.02, 0.97), randf() * 0.05)
 
 
@@ -891,7 +899,13 @@ func _lay_chests(map) -> void:
 
 func _process(dt: float) -> void:
 	_t += dt
-	_grain_mat.set_shader_parameter("now", _t)
+	_grain_mat.set_shader_parameter("now", fmod(_t, 64.0))
+	# (the spent ones put away before the clock comes round to them again)
+	for i in 60:
+		_swept = (_swept + 1) % GRAINS
+		if _born[_swept] >= 0.0 and _t - _born[_swept] > 4.0:
+			_born[_swept] = -1.0
+			_grains.set_instance_custom_data(_swept, Color(0, 0, 0, -1))
 	if hero == null or not is_instance_valid(hero) or monsters == null:
 		return
 	_stream()

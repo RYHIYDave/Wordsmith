@@ -23,9 +23,9 @@ export const OPEN: readonly (readonly [number, number, number, number, number])[
   [64, 76, 112, 102, 5], [112, 84, 120, 92, 3], [120, 72, 148, 102, 6],
 ];
 export const POOL = { x: 76, y: 51, a: 8.6, b: 5.6 } as const;
-export const SPOTS = { start: [20.5, 100.5], gate: [20, 86], street: [20, 68], pool: [76, 60], bazaar: [89, 87], square: [134, 87], lamp: [134, 87] } as const;
+export const SPOTS = { start: [20.5, 96.5], gate: [20, 86], street: [20, 68], pool: [76, 60], bazaar: [89, 87], square: [134, 87], lamp: [134, 87] } as const;
 /** The way through, for the checks and the film. */
-export const WAY: readonly (readonly [number, number])[] = [[20.5, 100.5], [20, 86], [20, 55], [24, 51.5], [58, 51.5], [64, 59], [76, 62], [88, 58], [92, 49], [101, 49], [101, 74], [98, 82], [89, 87], [80, 90], [88, 97], [104, 91], [112, 88], [121, 88], [130, 89.5]];
+export const WAY: readonly (readonly [number, number])[] = [[20.5, 96.5], [20, 86], [20, 55], [24, 51.5], [58, 51.5], [64, 59], [76, 62], [88, 58], [92, 49], [101, 49], [101, 74], [99.5, 81], [99.5, 88], [94.6, 88.4], [89, 87.4], [84, 89.6], [87.6, 96.6], [104, 91], [110, 89.6], [113, 88.4], [121, 88], [130, 89.5]];
 
 const open = new Uint8Array(TOWN.w * TOWN.h);
 for (const [x0, y0, x1, y1, k] of OPEN) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) open[y * TOWN.w + x] ||= k;
@@ -57,7 +57,7 @@ export const lookOf = (s: Stall): number => LOOKS.findIndex((q) => q.k === s.k &
 const across = (x: number, y: number, d: number, w: number, dye: number, to: number, seed: number): Cloth => ({ a: [x, y, 3.75], b: [x + d, y + 8.9, 2.65], w, sag: 0.55, dye, to, seed });
 const down = (x: number, y: number, d: number, w: number, dye: number, to: number, seed: number, l = 8.9): Cloth => ({ a: [x, y, 3.75], b: [x + l, y + d, 2.65], w, sag: 0.55, dye, to, seed });
 export const CLOTHS: readonly Cloth[] = [
-  down(15.8, 76.5, -0.5, 2.8, 0, 6, 1), down(15.8, 71.2, 0.6, 2.4, 1, 3, 2), down(15.8, 65.6, -0.4, 2.9, 2, 4, 6), down(15.8, 60, 0.7, 2.6, 0, 3, 4),
+  down(15.8, 80.7, -0.4, 2.8, 0, 6, 1), down(15.8, 71.2, 0.6, 2.4, 1, 3, 2), down(15.8, 65.6, -0.4, 2.9, 2, 4, 6), down(15.8, 60, 0.7, 2.6, 0, 3, 4),
   across(31, 46.8, 0.6, 2.7, 1, 6, 5), across(37, 46.8, -0.5, 2.9, 2, 3, 7), across(47.6, 46.8, 0.5, 2.7, 0, 3, 8), across(54.5, 46.8, -0.6, 2.8, 5, 1, 9),
   // over the bazaar's sides: long ones from the terrace houses to poles
   { a: [66, 75.8, 3.7], b: [65.4, 85, 2.9], w: 2.6, sag: 0.5, dye: 0, to: 1, seed: 10 }, { a: [83, 75.8, 3.8], b: [83.6, 84.6, 2.9], w: 2.8, sag: 0.5, dye: 1, to: 3, seed: 11 },
@@ -140,11 +140,15 @@ export function town(): World {
   for (const [x0, y0, x1, y1] of [[7, 88, 8, 95], [7, 98, 8, 107], [8, 106, 17, 107], [21, 106, 35, 107], [34, 88, 35, 97], [34, 100, 35, 106]] as const) house(W, { x0, y0, x1, y1, h: 0.55 + 0.2 * rnd(x0, y0), tint: 1, seed: x0 + y0 });
   palm(W, 11.5, 91.5, 4.2, 0.6, 0.5, 11); palm(W, 31.5, 102.5, 4.0, 0.9, -0.4, 12); palm(W, 5, 97, 4.3, -0.5, 0.6, 13); palm(W, 37.5, 93, 4.1, 0.7, 0.5, 14);
   for (const [x, y] of [[11, 91], [31, 102]]) stand(x, y);
+  // (what a caravan left standing)
+  rolled(W, 28, 92.4, 0, 0.3, 1.9, 0.24, 3); rolled(W, 28.1, 92.9, 0, 0.25, 1.8, 0.23, 6); rolled(W, 28.05, 92.65, 0.42, 0.28, 1.8, 0.22, 9); jar(W, 30.2, 92.4, 0.6, 0); jar(W, 30.9, 93.0, 0.45, 2); cage(W, 29.6, 93.8, 0, 0.45);
+  jar(W, 13.4, 97.5, 0.6, 3); jar(W, 12.6, 98.1, 0.5, 1); spice(W, 14.6, 98.4, 0, 0.5, 5); lantern(W, 13.9, 98.9, 0.32, 1.2, 1.1, 3); lantern(W, 29.0, 94.0, 0.32, 1.2, 1.1, 5);
+  for (const [x, y] of [[27, 92], [28, 92], [30, 92], [30, 93], [29, 93], [13, 97], [12, 97], [12, 98], [14, 98], [13, 98]]) stand(x, y);
   // THE POOL
   for (const [x, y, h, a, b, s] of [[86.5, 47.5, 4.6, 0.9, 0.5, 1], [86.5, 55.5, 3.9, 1.0, -0.5, 2], [65.5, 53.5, 4.3, -0.5, 0.9, 3], [70.5, 42.5, 4.4, -0.6, -0.3, 4], [81.5, 42.5, 4.8, 0.7, -0.4, 5], [66.5, 64.5, 4.1, 0.6, 0.6, 6], [89.5, 65.5, 4.2, -0.5, 0.6, 7]]) { palm(W, x, y, h, a, b, s); stand(x, y); }
   W.moon = [2.4, 9.2]; W.pond = [21.2, -136];
   well(W, 84.5, 63.5); for (const [x, y] of [[84, 63], [83, 63], [85, 63], [84, 64], [84, 62]]) stand(x, y);
-  for (const [x, y, s] of [[70.5, 58.5, 1], [79.5, 58.5, 2], [86.5, 51.5, 3], [66.5, 47.5, 4], [90.5, 54.5, 5], [62.5, 66.5, 6], [61.5, 40.5, 7]]) standard(W, x, y, s);
+  for (const [x, y, s] of [[70.5, 58.5, 1], [79.5, 58.5, 2], [86.5, 51.5, 3], [66.5, 47.5, 4], [88.5, 45.5, 5], [62.5, 66.5, 6], [61.5, 40.5, 7]]) standard(W, x, y, s);
   // THE BAZAAR'S POLES, the square's
   for (const [x, y, s] of [[80.5, 84.5, 8], [97.5, 84.5, 9], [81.5, 92.5, 10], [96.5, 92.5, 11], [88.5, 78.5, 12]]) standard(W, x, y, s);
   const strings: [RGB, RGB, number, number][] = [
@@ -218,7 +222,7 @@ export function dullLamp(W: World, cx: number, cy: number): void {
 function along(W: World): void {
   const taken = (x: number, y: number): boolean => shut.has(y * TOWN.w + x) || STALLS.some((s) => underStall(s).some(([a, b]) => Math.abs(a - x) < 2 && Math.abs(b - y) < 2));
   for (let y = 40; y < 104; y++) for (let x = 5; x < 148; x++) {
-    if (!areaAt(x, y) || areaAt(x, y) === 1 || (y > 82 && x < 30)) continue;
+    if (!areaAt(x, y) || areaAt(x, y) === 1 || areaAt(x, y) === 3 || (y > 82 && x < 30)) continue;
     const far = !areaAt(x, y - 1), left = !areaAt(x - 1, y);
     if (far === left || taken(x, y) || taken(x + 1, y) || taken(x, y + 1)) continue;
     // (never in a way's mouth: the wall goes on both sides of it)
