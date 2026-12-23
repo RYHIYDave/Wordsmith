@@ -65,13 +65,15 @@ export const RIM_A = 110;
 const LIT_BY: readonly RGB[] = ramp('#5a1246', '#96205e', '#d83a74', '#ff7a80', '#ffc088');
 export const INKS: readonly (readonly RGB[])[] = [LINEN, SKIN, GOLD, LAPIS, RED, BONE, FIRE, BEETLE, TILE, STONE, LIT_BY, [INK]];
 
-type Tri = { p: [V3, V3, V3]; n: [V3, V3, V3]; uv: [number, number][]; m: Mat; s: number };
+type Tri = { p: [V3, V3, V3]; n: [V3, V3, V3]; uv: [number, number][]; m: Mat; s: number; k: number };
 export class Solid {
   tris: Tri[] = [];
   dots: { p: V3; r: number; c: RGB }[] = [];
+  /** what is laid now is painted this much darker */
+  dark = 0;
   tri(a: V3, b: V3, c: V3, m: Mat, s = 0, uv: [number, number][] = [[0, 0], [1, 0], [0, 1]], n?: [V3, V3, V3]): void {
     if (!n) { const f = norm(cross(sub(b, a), sub(c, a))); n = [f, f, f]; }
-    this.tris.push({ p: [a, b, c], n, uv, m, s });
+    this.tris.push({ p: [a, b, c], n, uv, m, s, k: this.dark });
   }
   quad(a: V3, b: V3, c: V3, d: V3, m: Mat, s = 0): void {
     this.tri(a, b, c, m, s, [[0, 0], [1, 0], [1, 1]]);
@@ -226,7 +228,7 @@ export function paint(o: Solid, L: Look = {}): Picture {
     const sky = N[2] * 0.5 + 0.5;
     // (what the floor throws back up at him, from the right: weak, and only on what is dark)
     const back = Math.max(0, dot(N, [0.8, 0.2, -0.3])) * 0.1;
-    const k = 0.1 + 0.92 * diff + 0.12 * sky + back - 0.3 * occ - dim;
+    const k = 0.1 + 0.92 * diff + 0.12 * sky + back - 0.3 * occ - dim - t.k;
     const spec = shade ? Math.max(0, dot(N, halfway)) : 0;
     let c: RGB;
     let glowed = true;
@@ -235,7 +237,7 @@ export function paint(o: Solid, L: Look = {}): Picture {
       const dn = rough ? rough * (vn(P[0] * 9 + t.s, (P[2] + P[1]) * 9, 21) - 0.5) : 0;
       const R = norm(sub(mul(N, 2 * dot(N, EYE)), EYE));
       const h = dot(R, LIGHT);
-      let m = 0.15 + 0.5 * diff + 0.3 * step(0.25, 0.97, h) * (shade ? 1 : 0.2) + 0.07 * sky - 0.32 * occ - dim + dn;
+      let m = 0.15 + 0.5 * diff + 0.3 * step(0.25, 0.97, h) * (shade ? 1 : 0.2) + 0.07 * sky - 0.32 * occ - dim - t.k + dn;
       if (R[2] < -0.1 && R[2] > -0.75) m += 0.09;
       if (shade && h > 0.978) m = 1;
       return band(r, m, x, y, 0.16);
@@ -322,7 +324,7 @@ export function paint(o: Solid, L: Look = {}): Picture {
       e *= 1 - 0.75 * occ;
       const lum = (c[0] * 0.4 + c[1] * 0.45 + c[2] * 0.15) / 255;
       const j = Math.floor(e * 5 + (bay(x, y) - 0.5) * 0.35 - 0.6) + (t.m === Mat.Skin || t.m === Mat.Resin || t.m === Mat.Hide || t.m === Mat.Linen ? -1 : 0);
-      if (j >= 0) { const G = LIT_BY[Math.min(4, j)], gl = (G[0] * 0.4 + G[1] * 0.45 + G[2] * 0.15) / 255; if (gl > lum * 0.92) c = G; }
+      if (j >= 0) { const G = LIT_BY[Math.min(t.m === Mat.Hide || t.m === Mat.Skin ? 0 : 4, j)], gl = (G[0] * 0.4 + G[1] * 0.45 + G[2] * 0.15) / 255; if (gl > lum * 0.92) c = G; }
     }
     const z = B.z[q], e = L.seam ?? 0.34;
     if (x && y && x < W - 1 && y < H - 1 && t.m !== Mat.Fire && t.m !== Mat.Hot && (B.z[q + 1] > z + e || B.z[q - 1] > z + e || B.z[q - W] > z + e || B.z[q + W] > z + e)) c = INK;

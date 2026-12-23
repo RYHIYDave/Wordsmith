@@ -21,6 +21,8 @@ export type Pose = {
   /** what he has on: his linen whole or torn off him; his mask; his collar */
   wound: boolean; masked: boolean; jaw?: number; open?: number; kilt?: number;
   shrug?: [number, number];
+  /** how far down his thighs the kilt comes, of the way to the knee */
+  hem?: number;
   /** torn: his legs and hips still wound though his breast is bare */
   legs?: boolean;
 };
@@ -401,10 +403,11 @@ export function king(o: Solid, P: Pose): Built {
 
   // --- HIS KILT OF GOLD SCALES, hung from a heavy belt, lying over his thighs ---
   if (P.kilt !== 0) {
+    if (bare) o.dark = 0.12;
     const [kl, kr] = knees;
     const hem = (th: number): V3 => {
       // (its hem goes round both his thighs, held off the ground)
-      const tl = mix(at(pel, 0.46, 0, 0), kl, 0.62), tr = mix(at(pel, -0.46, 0, 0), kr, 0.62), sx = Math.sin(th), cy = Math.cos(th);
+      const tl = mix(at(pel, 0.46, 0, 0), kl, P.hem ?? 0.62), tr = mix(at(pel, -0.46, 0, 0), kr, P.hem ?? 0.62), sx = Math.sin(th), cy = Math.cos(th);
       const side = (sx + 1) / 2, c = mix(tr, tl, step(0, 1, side)), w = 0.59 + 0.09 * Math.cos(th * 7);
       const px = norm(add(pel.x, [0, 0, 1], -pel.x[2])), py = norm(add(pel.y, [0, 0, 1], -pel.y[2]));
       return add(add(c, px, sx * w), py, cy * (w + 0.06));
@@ -415,7 +418,7 @@ export function king(o: Solid, P: Pose): Built {
       return add(p, [out[0], out[1], out[2] * 0.3], off + 0.12 * Math.sin(t * Math.PI) + 0.07 * t * Math.cos(th * 7));
     };
     const rows = 6, N = 24;
-    o.skin(8, 40, (u, v) => skirt(u * 0.97, v * TAU, -0.05), Mat.Resin, 33);
+    o.skin(8, 40, (u, v) => skirt(u * 0.97, v * TAU, -0.05), bare ? Mat.Void : Mat.Resin, 33);
     for (let i = rows - 1; i >= 0; i--) for (let j = 0; j < N; j++) {
       const id = i * 50 + j, h = (q: number): number => rnd(id, q, 80);
       if (h(0) < (P.kilt ?? 0.04)) continue;
@@ -429,8 +432,8 @@ export function king(o: Solid, P: Pose): Built {
     }
     // (the belt; the long tongue of gold and stones before)
     const bf: Surf = (s, th) => { const p = trunk(0.2 + 0.1 * s, th); return add(p, norm(sub(p, line(0.2 + 0.1 * s))), 0.1); };
-    o.thick(3, 48, (u, v) => add(bf(u, v * TAU), outOf(bf, u, v * TAU), 0.12 + 0.05 * Math.sin(u * Math.PI)), (u, v) => bf(u, v * TAU), Mat.Gold, Mat.Gold, 34);
-    for (let j = 0; j < 24; j++) o.thick(1, 2, (u, v) => { const a = ((j + 0.1 + 0.8 * v) / 24) * TAU; return add(bf(0.3 + 0.4 * u, a), outOf(bf, 0.5, a), 0.215); }, (u, v) => { const a = ((j + 0.1 + 0.8 * v) / 24) * TAU; return add(bf(0.3 + 0.4 * u, a), outOf(bf, 0.5, a), 0.12); }, j % 2 ? Mat.Lapis : Mat.Red, Mat.Gold, 900 + j);
+    o.thick(3, 48, (u, v) => add(bf(u, v * TAU), outOf(bf, u, v * TAU), 0.12 + 0.05 * Math.sin(u * Math.PI)), (u, v) => bf(u, v * TAU), Mat.Gold, Mat.Gold, 34, bare && P.pelvis[0] > 0.45 ? (_u, v) => v > 0.2 && v < 0.8 : undefined);
+    for (let j = 0; j < 24; j++) if (!(bare && P.pelvis[0] > 0.45 && (j < 5 || j > 18))) o.thick(1, 2, (u, v) => { const a = ((j + 0.1 + 0.8 * v) / 24) * TAU; return add(bf(0.3 + 0.4 * u, a), outOf(bf, 0.5, a), 0.215); }, (u, v) => { const a = ((j + 0.1 + 0.8 * v) / 24) * TAU; return add(bf(0.3 + 0.4 * u, a), outOf(bf, 0.5, a), 0.12); }, j % 2 ? Mat.Lapis : Mat.Red, Mat.Gold, 900 + j);
     if ((P.kilt ?? 0.04) < 0.3) for (let i = 0; i < 9; i++) {
       const tongue = (u: number, v: number, d: number): V3 => { const t = (i + u * 0.96) / 9, w = 0.17 + 0.1 * t; const a = skirt(t * 1.12, 0, 0.2 + 0.04 * t); return add(add(a, pel.x, (v - 0.5) * 2 * w), pel.y, 0.03 * (1 - u) - d); };
       o.thick(2, 4, (u, v) => tongue(u, v, 0), (u, v) => tongue(u, v, 0.12), i % 3 === 1 ? Mat.Lapis : i % 3 === 2 ? Mat.Red : Mat.Gold, Mat.Gold, 930 + i);
@@ -438,6 +441,8 @@ export function king(o: Solid, P: Pose): Built {
     // (its clasp: a beetle with its wings out)
     if ((P.kilt ?? 0.04) < 0.3) scarab(o, add(bf(0.6, 0), pel.y, 0.24), pel.z, pel.y, 0.42, Mat.Gold, 940);
   }
+
+  o.dark = 0;
 
   // --- THE BROAD COLLAR, six rows, over breast and shoulders ---
   if (P.masked) {
@@ -485,7 +490,7 @@ function ribs(o: Solid, trunk: Surf, ch: Frame, open: number, heart: V3): void {
 // --- HIS TWO TOOLS -----------------------------------------------------------------------------------------------------------
 
 /** THE CROOK: from `a` (its foot) to `b` (where it begins to bend); the hook turns toward `way`. */
-export function crook(o: Solid, a: V3, b: V3, way: V3, R = 0.72): V3 {
+export function crook(o: Solid, a: V3, b: V3, way: V3, R = 1.02): V3 {
   const t = norm(sub(b, a)), w = norm(add(way, t, -dot(way, t))), l = len(sub(b, a)), side = cross(t, w);
   const n = Math.round(l / 0.26);
   for (let i = 0; i < n; i++) {
@@ -497,25 +502,30 @@ export function crook(o: Solid, a: V3, b: V3, way: V3, R = 0.72): V3 {
   for (let i = 0; i < N; i++) {
     const c = (i + 1) / N, a1 = c * Math.PI * 1.32, r = R * (1 - 0.12 * c);
     const q = add(add(b, w, R - Math.cos(a1) * r), t, Math.sin(a1) * r * 1.15);
-    const th = 0.15 + 0.09 * Math.sin(c * Math.PI * 0.9);
+    const th = 0.17 + 0.13 * Math.sin(c * Math.PI * 0.9);
     o.rod(p, q, th, th, 7, i % 3 === 1 ? Mat.Lapis : Mat.Gold, 500 + i * 23, side);
     p = q; end = q;
   }
   // (its point: a chisel of gold)
   const d = norm(add(mul(t, -1), w, -0.3));
-  o.rod(end, add(end, d, 0.42), 0.19, 0.03, 5, Mat.Gold, 77, side, 0.55);
+  o.rod(end, add(end, d, 0.6), 0.26, 0.03, 5, Mat.Gold, 77, side, 0.55);
   o.rod(add(a, t, -0.12), add(a, t, 0.18), 0.1, 0.2, 7, Mat.Gold, 78, side);
-  return add(end, d, 0.42);
+  return add(end, d, 0.6);
+}
+/** A place on a soft line through `pts`. */
+function along(pts: readonly V3[], u: number): V3 {
+  const q = clamp(u, 0, 0.99999) * (pts.length - 1), i = Math.floor(q), k = q - i, a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(pts.length - 1, i + 2)];
+  return [0, 1, 2].map((j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * k + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * k * k + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * k * k * k)) as unknown as V3;
 }
 /** THE FLAIL: its staff from `a` to `b`; its three chains each a way from the staff's head to where its weight hangs (`ends`, bent toward `sag`). */
-export function flail(o: Solid, a: V3, b: V3, ends: readonly V3[], sag: readonly V3[]): void {
+export function flail(o: Solid, a: V3, b: V3, ends: readonly V3[], sag: readonly V3[], ropes?: readonly (readonly V3[])[]): void {
   const t = norm(sub(b, a)), side: V3 = Math.abs(t[2]) > 0.9 ? [1, 0, 0] : norm(cross(t, [0, 0, 1]));
   const l = len(sub(b, a)), n = Math.round(l / 0.26);
   for (let i = 0; i < n; i++) { const blue = i % 3 === 1; o.rod(mix(a, b, i / n), mix(a, b, (i + 1) / n), blue ? 0.115 : 0.14, blue ? 0.115 : 0.14, 7, blue ? Mat.Lapis : Mat.Gold, i * 23, side); }
   o.rod(add(b, t, -0.1), add(b, t, 0.24), 0.17, 0.26, 7, Mat.Gold, 79, side);
   o.rod(add(b, t, 0.24), add(b, t, 0.34), 0.26, 0.1, 7, Mat.Gold, 81, side);
   ends.forEach((e, c) => {
-    const s = sag[c], bez = (u: number): V3 => add(add(mul(b, (1 - u) ** 2), s, 2 * u * (1 - u)), e, u * u);
+    const s = sag[c], ro = ropes?.[c], bez = (u: number): V3 => ro ? along(ro, u) : add(add(mul(b, (1 - u) ** 2), s, 2 * u * (1 - u)), e, u * u);
     // (its links by even lengths: long beads of gold and stone, small gaps between)
     const D = Array.from({ length: 121 }, (_, i) => bez(i / 120)), L = [0];
     for (let i = 1; i < D.length; i++) L.push(L[i - 1] + len(sub(D[i], D[i - 1])));

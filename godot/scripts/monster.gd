@@ -143,6 +143,7 @@ const BOSS_AI := {
 	# WALL_CLIMBERS, off)
 	"climber": preload("res://scripts/climber.gd"),
 	# (THE DESERT'S FOURTH FLOOR, behind its switch, off: the Pharaoh, laid down in his room by pharaoh.gd)
+	"pharaoh2": preload("res://scripts/pharaoh2_boss.gd"),
 	"pharaoh": preload("res://scripts/pharaoh_boss.gd"), "pharaoh_glass": preload("res://scripts/pharaoh_glass.gd"),
 }
 ## (floors 6 to 8's: the chanter's ward over the cult near it, the jostle of those up in the air or under the lip: act1.gd)
@@ -1695,6 +1696,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		dmg = maxf(1.0, roundf(dmg * (1.0 + 0.03 * cracks)))
 	# (one of the cult near a chanter that lives and is awake takes less: its ward, act1.gd warded)
 	dmg = Act1.warded(mgr, self, dmg)
+	# (THE PHARAOH MADE AGAIN: how deep a blow bites him, in the sun or out of it, his ribs open or not: pharaoh2_boss.gd)
+	if h2 != null and h2.has_method("bitten"):
+		dmg = maxf(1.0, roundf(dmg * h2.bitten(self)))
 	# (WORDMELDING, BLIGHT behind: a poisoned enemy it has touched takes more from everything)
 	if blight_t > 0.0 and poison_t > 0.0:
 		dmg = maxf(1.0, roundf(dmg * (1.0 + float(Words.data()["melds"]["tune"]["blight"]["more"]))))

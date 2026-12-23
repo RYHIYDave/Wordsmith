@@ -10,6 +10,12 @@ export const COFFIN = { h: 2.72, w: 0.56 } as const;
 /** Half as wide as it is at `z` (0 its foot, 1 its crown): narrow at the ankles, broad at the shoulders, round over the head. */
 const girth = (z: number): number => COFFIN.w * (z < 0.68 ? 0.62 + 0.38 * Math.sin(clamp((z - 0.05) / 0.63) * Math.PI * 0.5) : z < 0.77 ? 1 - 0.42 * ((z - 0.68) / 0.09) ** 1.5 : 0.6 * Math.sqrt(Math.max(0, 1 - ((z - 0.845) / 0.155) ** 2)) * (z < 0.845 ? 1 : 1) + (z < 0.845 ? 0.02 : 0));
 /** A COFFIN'S LID, the shape of a man, each a little different (`n`): its face of gold, its headcloth, its collar, its bands. */
+/** One whole, as he throws it: its lid on its trough, its middle at `F.o`. */
+export function whole(o: Solid, F: Frame, n: number): void {
+  const H = COFFIN.h, B: Frame = { ...F, o: at(F, 0, 0, -H / 2) };
+  lid(o, B, n);
+  o.skin(26, 10, (u, v) => { const z = 0.005 + u * 0.99, a = v * Math.PI, w = girth(z); return at(B, Math.cos(a) * w, -0.3 * Math.sin(a) ** 0.7, z * H); }, Mat.Wood, 14);
+}
 export function lid(o: Solid, F: Frame, n: number): void {
   const h = (k: number): number => rnd(n, k, 301), H = COFFIN.h;
   const f = (u: number, v: number, d: number): V3 => {
@@ -85,9 +91,9 @@ function crack(o: Solid, a: V3, d: V3, l: number, w: number, seed: number, heave
     for (const k of [-1, 1]) o.quad(P(i, k), P(i + 1, k), add(P(i + 1, k * 1.12), [0, 0, 1], 0.07), add(P(i, k * 1.12), [0, 0, 1], 0.07), Mat.Rubble, seed + i);
   }
   // (three or four heaps along it)
-  const heaps = heave > 0 ? 3 : 0;
+  const heaps = heave > 0.6 ? 3 : heave > 0 ? 1 : 0;
   for (let q = 0; q < heaps; q++) {
-    const c = ((q + 0.15 + 0.5 * rnd(q, seed, 322)) / heaps) * n * 0.92, big = heave * (1 - (0.75 * c) / n), side = rnd(q, seed, 323) < 0.5 ? -1 : 1;
+    const c = (heaps === 1 ? 0.42 : (q + 0.15 + 0.5 * rnd(q, seed, 322)) / heaps) * n * 0.92, big = heave * (1 - (0.75 * c) / n), side = rnd(q, seed, 323) < 0.5 ? -1 : 1;
     for (let j = 0; j < 8; j++) {
       const h = (k: number): number => rnd(j + q * 20, seed + k, 324), k = j < 5 ? side : -side, i = clamp(Math.round(c + (h(0) - 0.5) * 4), 0, n - 1), r = (j === 0 ? 0.78 : j < 3 ? 0.46 : 0.14 + 0.2 * h(1)) * (0.45 + 0.6 * big);
       const lean = j < 3 ? 0.35 + 0.75 * h(2) : 0.2 + h(2), m = P(i, k * 1.05), out = j < 3 ? r * 0.72 : 0.25 + 0.75 * h(3);
@@ -103,23 +109,26 @@ function thrown(o: Solid, c: V3, n: number, far: number, high: number, seed: num
     slab(o, add(add(c, [Math.cos(a) * r, Math.sin(a) * r, z]), d, h(5) * r), [h(3) - 0.5, h(4) - 0.5, 0.5], 0.08 + 0.22 * h(6) ** 2, 0.1, seed + i);
   }
 }
-export const FLOORS: Record<string, { yaw: number; make: (o: Solid) => Glow[] }> = {
-  // (the flail's three cracks, fanwise from where its weights lie)
-  down: { yaw: -1.1, make: (o) => {
-    ([[-2.0, 8.0, -0.5], [0.05, 8.9, 0.0], [2.05, 7.9, 0.5]] as const).forEach(([x, y, a], i) => {
-      crack(o, [x * 0.9, y - 0.3, 0], [Math.sin(a * 1.25), Math.cos(a * 1.25), 0], 6.4, 1.9, 5 + i, 0.62, 2);
-      for (let j = 0; j < 6; j++) { const q = j * 1.05 + i, h = rnd(j, i, 320), k = 0.62 + 0.5 * h; slab(o, [x + Math.cos(q) * k, y + Math.sin(q) * k, 0.1 + 0.16 * h], [-Math.cos(q) * 0.9, -Math.sin(q) * 0.9, 0.8], 0.2 + 0.36 * rnd(j, i, 326), 0.13, 700 + i * 20 + j); }
-      thrown(o, [x, y, 0.2], 11, 1.7, 2.5, 730 + i * 30);
-    });
+/** A star of cracks where a weight went in: clean, black, its spikes uneven; the floor's edge heaved up round it and leaning away. */
+function star(o: Solid, x: number, y: number, seed: number): void {
+  for (let i = 0; i < 7; i++) { const h = rnd(i, seed, 340), a = (i / 7) * 6.283 + 0.5 * h + seed, l = 1.0 + 0.8 * rnd(i, seed, 341); const d: V3 = [Math.cos(a), Math.sin(a), 0], s: V3 = [-d[1], d[0], 0], c: V3 = [x, y, 0.006]; o.quad(add(c, s, 0.42), add(add(c, d, l * 0.5), s, 0.17), add(c, d, l), add(c, s, -0.42), Mat.Void, 0); }
+  for (let j = 0; j < 5; j++) { const h = (k: number): number => rnd(j, seed + k, 342), q = j * 1.26 + seed, k = 1.15 + 0.3 * h(0); slab(o, [x + Math.cos(q) * k, y + Math.sin(q) * k, 0.12 + 0.1 * h(1)], [-Math.cos(q) * 0.8, -Math.sin(q) * 0.8, 0.8], 0.2 + 0.26 * h(2), 0.13, 700 + seed * 20 + j); }
+}
+export const FLOORS: Record<string, (o: Solid) => Glow[]> = {
+  // (the flail: a star where each weight went in, and from each one crack running on, fanwise)
+  down: (o) => {
+    ([[-2.1, 8.1, -0.55], [0.05, 8.9, 0.0], [2.15, 8.0, 0.55]] as const).forEach(([x, y, a], i) => { star(o, x, y, i + 1); crack(o, [x, y, 0], [Math.sin(a), Math.cos(a), 0], 6.2, 1.8, 5 + i, 0.45, 2); });
     return [];
-  } },
-  // (the furrow the crook has ploughed on its way home, and what it pushes before it)
-  haul: { yaw: -1.15, make: (o) => {
-    crack(o, [1.6, 5.7, 0], [0.02, 1, 0], 7.4, 1.9, 21, 0.75, 2);
-    for (let j = 0; j < 13; j++) { const h = (k: number): number => rnd(j, k, 321); slab(o, [1.6 + (h(0) - 0.5) * 2.0, 4.5 - h(1) * 1.0, 0.15 + 0.5 * h(2)], [(h(0) - 0.5) * 1.6, -0.9, 0.7], 0.3 + 0.26 * h(3), 0.13, 760 + j); }
-    thrown(o, [1.6, 4.7, 0.2], 26, 1.5, 1.7, 790, [0, -0.6, 0]);
+  },
+  // (the furrow the crook has ploughed on its way home, deep, and the floor it has pushed before it)
+  haul: (o) => {
+    crack(o, [1.6, 3.9, 0], [0.01, 1, 0], 4.9, 2.6, 21, 0.9, 1);
+    for (let i = 0; i < 9; i++) o.quad([1.0, 3.9 + i * 0.5, 0.005], [2.2, 3.9 + i * 0.5, 0.005], [2.15 - 0.03 * i, 4.4 + i * 0.5, 0.005], [1.05 + 0.03 * i, 4.4 + i * 0.5, 0.005], Mat.Void, 0);
+    for (let j = 0; j < 12; j++) { const h = (k: number): number => rnd(j, k, 321); slab(o, [1.6 + (h(0) - 0.5) * 2.2, 3.7 - h(1) * 0.8, 0.12 + 0.35 * h(2)], [(h(0) - 0.5) * 1.6, -0.9, 0.7], 0.26 + 0.24 * h(3), 0.13, 760 + j); }
     return [];
-  } },
+  },
+  // (what is under both his hands when he comes down on them)
+  slam: (o) => { star(o, 1.35, 4.4, 5); star(o, -1.35, 4.4, 8); return []; },
 };
 /** THE CURSE'S SCARABS in lanes over the floor, a carpet of them, thin and torn at its edges. */
 export function carpet(o: Solid, lanes: readonly (readonly V3[])[], n: number, seed: number): Glow[] {

@@ -608,6 +608,8 @@ func _off(s: Array, h: Vector2) -> float:
 func struck(at: Vector2, rad: float) -> void:
 	if king != null:
 		king.struck(at, rad)
+	if king2 != null:
+		king2.struck(at, rad)
 	for M in _mirrors:
 		if not M["turns"] or M["rest"] > 0.0 or M["at"].distance_to(at) > rad + 0.55:
 			continue
@@ -989,6 +991,8 @@ func begin() -> void:
 	_light()
 	if king != null:
 		king.begun_in(monsters)
+	if king2 != null:
+		king2.begun_in(monsters)
 
 
 func _wait_and_wake(dt: float) -> void:
