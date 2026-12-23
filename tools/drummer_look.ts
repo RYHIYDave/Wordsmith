@@ -28,13 +28,13 @@ if (what?.startsWith('pose:')) {
 
 // a move's painted pictures in rows, half size: node --import tsx tools/drummer_look.ts strip:<move>:<yaw>[:look] <dir>
 if (what?.startsWith('strip:')) {
-  const [, n, yaw, look] = what.split(':'), m = MOVES[n], C = 6, W = 330, H = 270, rows = Math.ceil(m.picks.length / C), d = new Uint8ClampedArray(W * C * H * rows * 4);
+  const [, n, yaw, look] = what.split(':'), m = MOVES[n], C = 5, W = 470, H = 330, rows = Math.ceil(m.picks.length / C), d = new Uint8ClampedArray(W * C * H * rows * 4);
   for (let i = 0; i < d.length; i += 4) d.set([206, 150, 160, 255], i);
   m.picks.forEach((f, i) => {
     const b = beast(Number(yaw), BK * 0.55, posed(n, f, (Number(look) || m.looks[0]) as 1 | 2 | 3)).d.px, X = (i % C) * W, Y = Math.floor(i / C) * H;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const o = ((y + BC.ay - 225) * b.w + x + BC.ax - 195) * 4; if (b.d[o + 3]) d.set(b.d.subarray(o, o + 4), ((Y + y) * W * C + X + x) * 4); }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const o = ((y + BC.ay - 252) * b.w + x + BC.ax - 300) * 4; if (b.d[o + 3]) d.set(b.d.subarray(o, o + 4), ((Y + y) * W * C + X + x) * 4); }
     if (f === m.hit) for (let x = 0; x < W; x++) for (let y = 0; y < 3; y++) d.set([200, 20, 40, 255], ((Y + y) * W * C + X + x) * 4);
-    for (let x = 0; x < W; x++) d.set([150, 100, 120, 255], ((Y + 232) * W * C + X + x) * 4 * (0) + ((Y + H - 1) * W * C + X + x) * 4);
+    for (let x = 0; x < W; x++) d.set([150, 100, 120, 255], ((Y + H - 1) * W * C + X + x) * 4);
   });
   writeFileSync(`${out}/strip_${n}_${yaw}.png`, png(W * C, H * rows, d));
   console.log(n, m.picks.length, 'pictures');
@@ -431,9 +431,9 @@ if (what === 'field') {
   for (let f = 0; f < F; f++) {
     const d = new Uint8ClampedArray(w * h * 4), near = new Float32Array(w * h).fill(-1e9), t = (f + 0.6) / F, R = 34 + 92 * (1 - (1 - t) ** 2), H = 92 * Math.sin(Math.min(1, t * 1.05 + 0.12) * 3.05) * (f < 1 ? 0.8 : 1);
     const dot = (x: number, y: number, n: number, c: RGB): void => { x = Math.round(x) + ax; y = Math.round(y) + ay; if (x < 0 || y < 0 || x >= w || y >= h || n < near[y * w + x]) return; near[y * w + x] = n; d.set([c[0], c[1], c[2], 255], (y * w + x) * 4); };
-    for (let a = 0; a < 6.283; a += 0.006) {
+    for (let a = 0; a < 6.283; a += 0.0035) {
       const tooth = 0.16 + 1.25 * vn(a * 2.1 + 3, 1, 51) ** 1.5 * (0.45 + 1.0 * vn(a * 9, 2, 52)), hi = H * tooth;
-      for (let q = 0; q < hi; q += 0.8) {
+      for (let q = 0; q < hi; q += 0.4) {
         const k = q / hi, r = R * (0.5 + 0.12 * vn(a * 5, 7, 58) + 0.62 * k ** 0.8) + (vn(a * 8, k * 5, 53) - 0.5) * 12, x = Math.cos(a) * r, y = Math.sin(a) * r * 0.5, n = vn(a * 26 + f * 0.3, q / 5, 54) * 0.6 + vn(a * 60, q / 2.2, 55) * 0.4;
         // (it tears from the foot up as it comes down)
         if (n < 0.1 + t * 0.52 + (t > 0.45 ? (1 - k) * (t - 0.45) * 0.9 : 0) + k * 0.12) continue;
@@ -466,4 +466,14 @@ if (what === 'field') {
   writeFileSync(out + '/field.png', png(W, H2, d));
   writeFileSync(out + '/field.json', JSON.stringify(at));
   console.log('FIELD', cuts.length, 'cuts', W, 'x', H2);
+}
+// THE EVENING HIGHER UP, over the battle's own sky.png (2048 x 232), for a camera that stands back: the same torn bars of cloud, thinning out
+if (what === 'sky') {
+  const w = 2048, h = 170, d = new Uint8ClampedArray(w * h * 4), A = [58, 22, 56], B = [92, 28, 62], N = [44, 17, 48];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const Y = y - h, wisp = vn(x / 120 + Y / 60 + 40, Y / 7 + 60, 21) * 0.6 + vn(x / 34 + Y / 20 + 40, Y / 3.4 + 90, 22) * 0.4, up = -Y / h;
+    const c = wisp > 0.5 + up * 0.22 && wisp < 0.6 + up * 0.1 ? B : wisp < 0.3 + up * 0.2 ? N : A;
+    d.set([c[0], c[1], c[2], 255], (y * w + x) * 4);
+  }
+  writeFileSync(out + '/sky_up.png', png(w, h, d));
 }

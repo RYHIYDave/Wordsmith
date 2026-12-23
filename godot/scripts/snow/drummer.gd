@@ -72,12 +72,13 @@ var _mat: ShaderMaterial
 
 static func info(m: String) -> Dictionary:
 	if not _moves.has(m):
-		var j = JSON.parse_string(FileAccess.get_file_as_string(DIR + m + ".json"))
+		var b := FileAccess.get_file_as_bytes(DIR + m + ".list")
+		var j = JSON.parse_string(b.slice(4).decompress(b.decode_u32(0), FileAccess.COMPRESSION_BROTLI).get_string_from_utf8())
 		_moves[m] = j if j != null else {}
 	return _moves[m]
 
 
-## A move's pictures, laid out in their sheets (a head: how long all of it is, the list of strips, how tall each sheet; the list; the dots).
+## A move's pictures, laid out in their sheets, each strip on its side (a head: how long all of it is, the list of strips, how tall each sheet; the list; the dots).
 static func unpack(m: String, lk: int) -> Array:
 	var b := FileAccess.get_file_as_bytes(DIR + m + ".bin")
 	if b.is_empty():
@@ -101,7 +102,7 @@ static func unpack(m: String, lk: int) -> Array:
 		var h := of.decode_u16(i * 2 + 8)
 		var im: Image = out[of.decode_u16(i * 2)]
 		if im != null:
-			im.blit_rect(Image.create_from_data(w, h, false, Image.FORMAT_L8, all.slice(o, o + w * h)), Rect2i(0, 0, w, h), Vector2i(of.decode_u16(i * 2 + 2), of.decode_u16(i * 2 + 4)))
+			im.blit_rect(Image.create_from_data(h, w, false, Image.FORMAT_L8, all.slice(o, o + w * h)), Rect2i(0, 0, h, w), Vector2i(of.decode_u16(i * 2 + 2), of.decode_u16(i * 2 + 4)))
 		o += w * h
 	return out
 
@@ -327,10 +328,10 @@ func _strips(on_it: Node2D) -> void:
 	var p: Dictionary = F[_pick]
 	var own: Dictionary = p["own"]
 	var T := sheets(move, look)
-	# (what is the same in all his looks; his back; the drum)
+	# (what is the same in all his looks; his back; the drum. A strip lies on its side in its sheet: drawn turned, which swaps its sides)
 	for L in [p["all"], own.get("back1" if look == 1 else "back2", []), own.get("drum3" if look == 3 else "drum1", [])]:
 		for i in range(0, L.size(), 7):
-			on_it.draw_texture_rect_region(T[int(L[i])], Rect2(L[i + 5], L[i + 6], L[i + 3], L[i + 4]), Rect2(L[i + 1], L[i + 2], L[i + 3], L[i + 4]))
+			on_it.draw_texture_rect_region(T[int(L[i])], Rect2(L[i + 5], L[i + 6], L[i + 4], L[i + 3]), Rect2(L[i + 1], L[i + 2], L[i + 4], L[i + 3]), Color.WHITE, true)
 
 
 func _draw_body() -> void:

@@ -8,6 +8,7 @@ import type { V3 } from '../src/art/skeleton';
 const r2 = (v: number): number => Math.round(v * 100) / 100;
 const HERO = 31, K = 2.05 / 2;
 // (the blow; what strikes; how it ends)
+// (the lift is a throw, a kind with no measure yet, as the standard's 2.3 has it: there is nobody the trunk itself lands on)
 const BLOWS: readonly (readonly [string, 'club' | 'feet', 'buried' | 'through', string])[] = [['beat', 'club', 'buried', 'onto his own drum'], ['sweep', 'club', 'through', 'along the ground, across him'], ['slam', 'club', 'buried', 'straight down, stuck in the ice'], ['lift', 'club', 'through', 'whom he holds, flung'], ['stamp', 'feet', 'buried', 'both forefeet'], ['smash', 'club', 'through', 'through his own drum'], ['pound', 'club', 'buried', 'both forefeet and the club on the ground']];
 for (const [name, by, ends, what] of BLOWS) {
   const m = MOVES[name], hit = m.hit as number, weapon: number[][] = [], chest: number[][] = [];
@@ -21,5 +22,5 @@ for (const [name, by, ends, what] of BLOWS) {
   }
   const dir = `docs/art/attacks/drummer/${name}`;
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(`${dir}/force.json`, JSON.stringify({ move: `the Drummer, ${name}: ${what}`, class: 'BOSS', made: 'new', view: 'facing you, turned right (yaw 45)', points: 'from the sculpt: tools/drummer_force.ts', H: r2(114 * K), struckH: HERO, gameHitFrame: hit, beats: { start: 0, contact: hit, end: m.frames - 1 }, endsOn: ends, weapon, chest, target }));
+  fs.writeFileSync(`${dir}/force.json`, JSON.stringify({ move: `the Drummer, ${name}: ${what}`, ...(name === 'lift' ? { class: 'NEW', kind: 'shot', whose: 'enemy' } : { class: 'BOSS' }), made: 'new', view: 'facing you, turned right (yaw 45)', points: 'from the sculpt: tools/drummer_force.ts', H: r2(114 * K), struckH: HERO, gameHitFrame: hit, beats: { start: 0, contact: hit, end: m.frames - 1 }, endsOn: ends, weapon, chest, target }));
 }

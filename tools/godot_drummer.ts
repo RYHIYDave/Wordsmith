@@ -64,6 +64,7 @@ if (job === 'pack') {
   interface P { f: number; l: number; w: number; h: number; x: number; y: number; at: number; n: number; club: number[]; hold: number[]; drum: number[]; root: number[]; d: Uint8Array }
   const inks = new Map<number, number>(), row = new Uint8Array(256 * 4);
   const ink = (d: Uint8Array): Uint8Array => { const o = new Uint8Array(d.length / 4); for (let i = 0; i < o.length; i++) { if (!d[i * 4 + 3]) continue; const k = ((d[i * 4] << 16) | (d[i * 4 + 1] << 8) | d[i * 4 + 2]) * 256 + d[i * 4 + 3]; let v = inks.get(k); if (v === undefined) { v = inks.size + 1; if (v > 255) throw new Error('more than 255 colours'); inks.set(k, v); row.set(d.subarray(i * 4, i * 4 + 4), v * 4); } o[i] = v; } return o; };
+  const GS = ['same', 'back1', 'back2', 'drum1', 'drum3'];
   let total = 0, disk = 0;
   const held: Record<number, number> = {}, per1: Record<string, number> = {};
   for (const m of ['frozen', ...Object.keys(MOVES)]) {
@@ -114,23 +115,24 @@ if (job === 'pack') {
     // (shelves, the tallest first; more sheets than one where it must)
     // (his back and his drum in each look on sheets of their own: only those of the look he has are held)
     const sheets: number[] = [], groups: string[] = [], on: number[] = [];
-    for (const g of ['same', 'back1', 'back2', 'drum1', 'drum3']) {
+    for (const g of GS) {
       const order = strips.map((_, i) => i).filter((i) => strips[i].g === g).sort((a, b) => strips[b].h - strips[a].h);
       if (!order.length) continue;
       const area = order.reduce((a, i) => a + (strips[i].w + 1) * (strips[i].h + 1), 0), wide = Math.min(W, Math.max(256, Math.ceil(Math.sqrt(area) / 128) * 128));
       let x = 0, y = 0, tall = 0;
       for (const i of order) {
         const s = strips[i];
+        // (x runs down the sheet and y across it: the strips lie on their sides, so that a strip's column is a row of the sheet)
         if (x + s.w > wide) { x = 0; y += tall + 1; tall = 0; }
-        if (y + s.h > 4096) { sheets.push(wide, y); groups.push(g); x = 0; y = 0; tall = 0; }
-        s.sx = x; s.sy = y; on[i] = groups.length; x += s.w + 1; tall = Math.max(tall, s.h);
+        if (y + s.h > 4096) { sheets.push(y, wide); groups.push(g); x = 0; y = 0; tall = 0; }
+        s.sx = y; s.sy = x; on[i] = groups.length; x += s.w + 1; tall = Math.max(tall, s.h);
       }
-      sheets.push(wide, y + tall); groups.push(g);
+      sheets.push(y + tall, wide); groups.push(g);
     }
-    // (on disk the strips lie one after another, the same place of one picture after another: that packs best)
-    const ord = strips.map((_, i) => i).sort((a, b) => strips[a].key - strips[b].key || a - b), size = ord.reduce((a, i) => a + strips[i].d.length, 0), all = new Uint8Array(size), dir: number[] = [];
+    // (on disk the strips lie one after another, each down its columns, the same place of one picture after another: that packs best)
+    const ord = strips.map((_, i) => i).sort((a, b) => GS.indexOf(strips[a].g) - GS.indexOf(strips[b].g) || strips[a].key - strips[b].key || a - b), size = ord.reduce((a, i) => a + strips[i].d.length, 0), all = new Uint8Array(size), dir: number[] = [];
     let o = 0;
-    for (const i of ord) { const s = strips[i]; all.set(s.d, o); o += s.d.length; dir.push(on[i], s.sx, s.sy, s.w, s.h); }
+    for (const i of ord) { const s = strips[i]; for (let u = 0; u < s.w; u++) for (let v = 0; v < s.h; v++) all[o++] = s.d[v * s.w + u]; dir.push(on[i], s.sx, s.sy, s.w, s.h); }
     const z = zlib.brotliCompressSync(all, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_LGWIN]: 24, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: size } });
     const dz = zlib.brotliCompressSync(Buffer.from(new Uint16Array(dir).buffer)), hd = Buffer.alloc(16 + sheets.length * 4);
     [size, dir.length, dz.length, groups.length, ...sheets].forEach((v, i) => hd.writeUInt32LE(v, i * 4));
@@ -139,7 +141,7 @@ if (job === 'pack') {
     const flat = (l: number[][]): number[] => l.flatMap(([i, X, Y]) => [on[i], strips[i].sx, strips[i].sy, strips[i].w, strips[i].h, X, Y]);
     for (const k of Object.keys(lists)) lists[k] = (lists[k] as { all: number[][]; own: Record<string, number[][]> }[]).map((p) => ({ ...p, all: flat(p.all), own: Object.fromEntries(Object.entries(p.own).map(([l, v]) => [l, flat(v)])) }));
     const mv = MOVES[m], json = JSON.stringify({ frames: mv?.frames ?? 1, loop: mv?.loop ?? false, hit: mv?.hit ?? -1, looks: looksOf(m), change: CHANGES[m] ?? null, picks: picksOf(m), groups, carry: mv?.carry ? Array.from({ length: mv.frames + 1 }, (_, f) => Math.round(mv.carry!(f) * 10) / 10) : null, sides: lists, ...where });
-    fs.writeFileSync(`${OUT}/${m}.json`, json); disk += zlib.deflateSync(json).length;
+    const jz = zlib.brotliCompressSync(json), jh = Buffer.alloc(4); jh.writeUInt32LE(Buffer.byteLength(json), 0); fs.writeFileSync(`${OUT}/${m}.list`, Buffer.concat([jh, jz])); disk += jz.length;
     console.log(`${m}: ${count} pictures, ${(per1[m] / 1048576).toFixed(1)} MB held in one look, ${(z.length / 1048576).toFixed(2)} MB on disk`);
   }
   // THE FIELD'S OWN: slabs of ice, what is left of the drum and the tower (their own colours, a picture each)

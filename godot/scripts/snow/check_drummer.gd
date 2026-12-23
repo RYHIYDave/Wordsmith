@@ -17,7 +17,7 @@ var dir := ""
 var men: Array = []
 var _focus := Vector2.ZERO
 ## (how far above his feet the camera looks: higher where the club goes up)
-const UP := {"beat": -160.0, "slam": -150.0, "stamp": -170.0, "smash": -165.0, "pound": -178.0}
+const UP := {"beat": -205.0, "slam": -190.0, "stamp": -250.0, "smash": -240.0, "pound": -262.0}
 var _look := Vector2(0, -118)
 var _says: Label
 var _line: Label
@@ -42,6 +42,7 @@ func run(main, hero, to: String) -> void:
 	_film = M._arg("drummer") == "film"
 	_set_stage()
 	await _run_for(4.6)
+	print("DRUMMER FILM FROM %.2f" % (Engine.get_process_frames() / 30.0))
 	var want: PackedStringArray = M._arg("moves").split(",", false)
 	for q in LIST:
 		if want.is_empty() or q[0] in want:
@@ -56,14 +57,14 @@ const LIST := [
 	["idle", "HE KEEPS TIME", "", [10, 40]],
 	["walk", "HE WALKS", "", [18, 60]],
 	["beat", "THE BEAT", "strike 3 pictures, path 3.12 (bar 1.34), body 0.50 (bar 0.24)", [8, 30, 36, 38, 44, 54]],
-	["sweep", "THE SWEEP", "strike 3 pictures, path 2.40 (bar 1.34), body 0.40 (bar 0.24)", [26, 31, 33, 37, 45]],
-	["slam", "THE CLUB COMES DOWN, AND STICKS", "strike 4 pictures, path 3.4 (bar 1.34), body 0.55 (bar 0.24)", [28, 33, 35, 40, 60]],
-	["lift", "THE LIFT", "strike 4 pictures, path 2.42 (bar 1.34), body 0.38 (bar 0.24)", [18, 30, 37, 42, 52]],
+	["sweep", "THE SWEEP", "strike 3 pictures, path 1.89 (bar 1.34), body 0.36 (bar 0.24)", [26, 31, 33, 37, 45]],
+	["slam", "THE CLUB COMES DOWN, AND STICKS", "strike 4 pictures, path 3.39 (bar 1.34), body 0.55 (bar 0.24)", [28, 33, 35, 40, 60]],
+	["lift", "THE LIFT", "a throw: 2 pictures, path 2.09, body 0.37 (a kind that has no bar yet)", [18, 30, 37, 42, 52]],
 	["charge", "THE CHARGE", "no card: a run", [30, 44, 56, 66, 84]],
-	["stamp", "THE STAMP", "strike 2 pictures, path 0.85 (bar 1.34: a foot has no further to fall), body 0.6 (bar 0.24)", [14, 30, 35, 40]],
+	["stamp", "THE STAMP", "strike 2 pictures, path 0.85 (bar 1.34: a foot has no further to fall), body 0.72 (bar 0.24)", [14, 30, 35, 40]],
 	["shake", "AT TWO THIRDS: THE ICE AND THE TOWER GO", "", [20, 27, 33, 44]],
 	["smash", "AT ONE THIRD: HE BREAKS HIS OWN DRUM", "strike 3 pictures, path 3.42 (bar 1.34), body 0.69 (bar 0.24)", [30, 38, 41, 56]],
-	["pound", "FROM THEN ON HE BEATS THE GROUND", "strike 3 pictures, path 3.29 (bar 1.34), body 0.91 (bar 0.24)", [30, 38, 41, 46]],
+	["pound", "FROM THEN ON HE BEATS THE GROUND", "strike 3 pictures, path 3.31 (bar 1.34), body 0.91 (bar 0.24)", [30, 38, 41, 46]],
 	["fall", "HIS FALL", "", [20, 48, 74, 110, 160]],
 ]
 
@@ -99,20 +100,24 @@ func _set_stage() -> void:
 	var L := CanvasLayer.new()
 	L.layer = 90
 	M.add_child(L)
-	_says = _label(24, 14, L)
-	_line = _label(15, 44, L)
+	var box := VBoxContainer.new()
+	box.position = Vector2(10, 142)
+	box.custom_minimum_size = Vector2(290, 0)
+	L.add_child(box)
+	_says = _label(21, box)
+	_line = _label(14, box)
 	M.loot.msgs.clear()
 
 
-func _label(size: int, y: int, on: Node) -> Label:
+func _label(size: int, on: Node) -> Label:
 	var l := Label.new()
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", Color("#ffe8c8"))
 	l.add_theme_color_override("font_outline_color", Color("#1a1230"))
 	l.add_theme_constant_override("outline_size", 8)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.position = Vector2(283, y)
-	l.size = Vector2(700, 30)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	l.custom_minimum_size = Vector2(290, 0)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	on.add_child(l)
 	return l
 
@@ -155,6 +160,7 @@ func _army(spots: Array) -> void:
 		if not m.h2.frozen:
 			m.h2.freeze(m, 0.0)
 		m.h2.ice = 1.0
+		m.life = m.max_life
 		if i < spots.size():
 			var w := Iso.to_world(Iso.to_screen(C.x, C.y) + (spots[i] as Vector2))
 			m.world = w if M.map.walkable(floori(w.x), floori(w.y)) else M._free_near(w)
@@ -170,7 +176,9 @@ func _ranks(clear: Array, n := 30) -> Array:
 	for row in 9:
 		for k in 13:
 			var p := Vector2(-760 + k * 122 + (row % 2) * 58, -250 + row * 78 - k * 9.0)
-			if clear.all(func(c): return Vector2(p.x - c[0], (p.y - c[1]) * 2.0).length() > c[2]):
+			var at := Iso.to_screen(C.x, C.y) + p
+			# (nobody over the ridge, in the evening)
+			if at.y > S.ridge(at.x) + 34.0 and clear.all(func(c): return Vector2(p.x - c[0], (p.y - c[1]) * 2.0).length() > c[2]):
 				out.append(p + Vector2(sin(p.x * 3.1) * 16.0, cos(p.y * 1.7) * 9.0))
 	# (thinned evenly, not from one end)
 	while out.size() > n:
@@ -202,6 +210,7 @@ func _show(q: Array, set_it: Callable, begin: Callable, secs: float, cues := {})
 		D.cold = 0.0
 		D.play("idle", D.side)
 		_focus = (D.position + _look).lerp(h.position + Vector2(0, -40), 0.3)
+		h.lean = _focus - h.position + Vector2(0, 24)
 		await _run_for(0.1)
 		_says.text = q[1] if not slow else q[1] + ", at a third"
 		_line.text = q[2]
@@ -233,24 +242,24 @@ func _found(q: Array) -> void:
 	await _show(q, func():
 		D.world = C
 		D.look = 1
-		_hero_at(Vector2(-330, 120))
-		_army(_ranks([[0, 0, 330], [-150, 60, 230], [-330, 120, 150]])),
+		_hero_at(Vector2(-410, 150))
+		_army(_ranks([[0, 0, 330], [-150, 60, 230], [-410, 150, 150]])),
 		func(): D.play("frozen", -45, ""), 3.2 if _film else 0.8)
 
 
 func _idle(q: Array) -> void:
 	await _show(q, func():
 		D.world = C
-		_hero_at(Vector2(-330, 120))
-		_army(_ranks([[0, 0, 330], [-150, 60, 230], [-330, 120, 150]])),
+		_hero_at(Vector2(-410, 150))
+		_army(_ranks([[0, 0, 330], [-150, 60, 230], [-410, 150, 150]])),
 		func(): D.play("idle", -45), 3.4 if _film else 1.5)
 
 
 func _walk(q: Array) -> void:
 	await _show(q, func():
 		D.world = Iso.to_world(Iso.to_screen(C.x, C.y) + Vector2(300, -70))
-		_hero_at(Vector2(-330, 150))
-		_army(_ranks([[300, -70, 330], [0, 20, 420], [-330, 150, 190], [-300, 60, 260]])),
+		_hero_at(Vector2(-470, 185))
+		_army(_ranks([[300, -70, 330], [0, 20, 420], [-470, 185, 190], [-300, 60, 260]])),
 		func(): D.play("walk", -45), 3.2 if _film else 2.1)
 
 
@@ -258,8 +267,8 @@ func _beat(q: Array) -> void:
 	await _show(q, func():
 		D.world = Iso.to_world(Iso.to_screen(C.x, C.y) + Vector2(60, -40))
 		D.look = 1
-		_hero_at(Vector2(-300, 110))
-		_army(_ranks([[60, -40, 330], [-90, 40, 240], [-300, 110, 200]], 32)),
+		_hero_at(Vector2(-345, 130))
+		_army(_ranks([[60, -40, 330], [-90, 40, 240], [-345, 130, 200]], 32)),
 		func(): D.play("beat", -45), 3.3)
 
 
@@ -267,18 +276,18 @@ func _sweep(q: Array) -> void:
 	await _show(q, func():
 		D.world = Iso.to_world(Iso.to_screen(C.x, C.y) + Vector2(90, -60))
 		D.look = 1
-		_hero_at(Vector2(-160, 130))
-		_army([Vector2(20, 190), Vector2(-100, 215)] + _ranks([[90, -60, 330], [-60, 80, 420], [-300, 130, 200]], 22)),
-		func(): D.play("sweep", -45), 2.5, {25: func(): _jump(Vector2(-215, 26))})
+		_hero_at(Vector2(-262, 104))
+		_army([Vector2(28, 146), Vector2(-84, 158), Vector2(130, 108)] + _ranks([[90, -60, 330], [-60, 80, 420], [-300, 130, 200]], 22)),
+		func(): D.play("sweep", -45), 2.5, {25: func(): _jump(Vector2(-190, 30))})
 
 
 func _slam(q: Array) -> void:
 	await _show(q, func():
 		D.world = Iso.to_world(Iso.to_screen(C.x, C.y) + Vector2(110, -70))
 		D.look = 1
-		_hero_at(Vector2(-150, 70))
+		_hero_at(Vector2(-262, 96))
 		_army(_ranks([[110, -70, 330], [-110, 60, 330]], 24)),
-		func(): D.play("slam", -45), 3.0, {25: func(): _jump(Vector2(-190, -78)), 46: func(): _strike()})
+		func(): D.play("slam", -45), 3.0, {25: func(): _jump(Vector2(-120, -96)), 46: func(): _strike()})
 
 
 func _strike() -> void:
@@ -328,8 +337,8 @@ func _shake(q: Array) -> void:
 	await _show(q, func():
 		D.world = Iso.to_world(Iso.to_screen(C.x, C.y) + Vector2(40, -20))
 		D.look = 1
-		_hero_at(Vector2(-280, 120))
-		_army(_ranks([[40, -20, 420], [-280, 120, 200]], 24)),
+		_hero_at(Vector2(-370, 150))
+		_army(_ranks([[40, -20, 420], [-370, 150, 200]], 24)),
 		func(): D.play("shake", -45), 2.6)
 	D.look = 2
 
@@ -338,8 +347,8 @@ func _smash(q: Array) -> void:
 	await _show(q, func():
 		D.world = Iso.to_world(Iso.to_screen(C.x, C.y) + Vector2(60, -40))
 		D.look = 2
-		_hero_at(Vector2(-300, 110))
-		_army(_ranks([[60, -40, 330], [-90, 40, 260], [-300, 110, 200]], 28)),
+		_hero_at(Vector2(-345, 130))
+		_army(_ranks([[60, -40, 330], [-90, 40, 260], [-345, 130, 200]], 28)),
 		func(): D.play("smash", -45), 3.0)
 	D.look = 3
 
@@ -352,9 +361,9 @@ func _pound(q: Array) -> void:
 		_army(_ranks([[150, -20, 380], [-120, 30, 330]], 26)),
 		func():
 			D.play("pound", 270)
-			for m in men:
-				if m.visible:
-					F.wake(m, true),
+			for i in men.size():
+				if men[i].visible:
+					F.wake(men[i], i % 4 == 0),
 		3.0, {26: func(): _jump(Vector2(-170, 90))})
 
 
@@ -364,9 +373,9 @@ func _fall(q: Array) -> void:
 		D.look = 3
 		_hero_at(Vector2(-250, 110))
 		_army(_ranks([[80, -30, 380], [-250, 110, 230]], 26))
-		for m in men:
-			if m.visible:
-				F.wake(m, true),
+		for i in men.size():
+			if men[i].visible:
+				F.wake(men[i], i % 4 == 0),
 		func(): D.play("fall", -45, ""), 6.4, {116: func():
 			M.create_tween().tween_property(D, "cold", 1.0, 1.6)
 			M.sfx.play("frost", 0.0), 150: func():

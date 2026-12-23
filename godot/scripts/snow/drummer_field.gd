@@ -29,6 +29,7 @@ var _front: Node2D
 var _t := 0.0
 var _far := PackedVector2Array()
 var _clear := Color.BLACK
+var _above = null
 
 const SNOWS := """
 const vec3 SNOW[11] = vec3[11](vec3(0.149, 0.157, 0.345), vec3(0.212, 0.235, 0.502), vec3(0.29, 0.322, 0.62), vec3(0.384, 0.416, 0.706), vec3(0.518, 0.502, 0.753), vec3(0.682, 0.549, 0.737), vec3(0.812, 0.624, 0.714), vec3(0.902, 0.702, 0.698), vec3(0.957, 0.784, 0.722), vec3(0.992, 0.863, 0.784), vec3(1.0, 0.949, 0.886));
@@ -121,7 +122,13 @@ func set_up(s, ms: Array) -> void:
 	add_child(_front)
 	# (the camera stands further back than the evening is high: over its top the evening's own last colour)
 	_clear = RenderingServer.get_default_clear_color()
-	RenderingServer.set_default_clear_color(Color8(58, 22, 56))
+	RenderingServer.set_default_clear_color(Color8(44, 17, 48))
+	var up := Sprite2D.new()
+	up.texture = load(DIR + "sky_up.png")
+	up.centered = false
+	up.position = Vector2(0, -170)
+	snow._sky.add_child(up)
+	_above = up
 	for i in 10:
 		_far.append(Vector2(-1e6, -1e6))
 
@@ -145,6 +152,8 @@ func clear() -> void:
 
 func _exit_tree() -> void:
 	RenderingServer.set_default_clear_color(_clear)
+	if is_instance_valid(_above):
+		_above.queue_free()
 
 
 static func _mat(code: String) -> ShaderMaterial:
@@ -293,7 +302,13 @@ func _run_rings(dt: float) -> void:
 		var r: float = q["r"]
 		var fade := clampf((FAR - r) / 380.0, 0.0, 1.0)
 		var n: Polygon2D = q["n"]
-		n.polygon = PackedVector2Array([Vector2(-r - 80, -r / 2 - 90), Vector2(r + 80, -r / 2 - 90), Vector2(r + 80, r / 2 + 70), Vector2(-r - 80, r / 2 + 70)])
+		# (it runs as far as the ridge and no further: over that is the evening)
+		var line := PackedVector2Array()
+		for k in 25:
+			var x := lerpf(-r - 80.0, r + 80.0, k / 24.0)
+			line.append(Vector2(x, clampf(snow.ridge(n.position.x + x) - n.position.y + 5.0, -r / 2 - 90.0, r / 2 + 60.0)))
+		line.append_array([Vector2(r + 80, r / 2 + 70), Vector2(-r - 80, r / 2 + 70)])
+		n.polygon = line
 		n.material.set_shader_parameter("r", r)
 		n.material.set_shader_parameter("high", q["high"] * (0.35 + 0.65 * fade))
 		for i in int(7 * fade) + 1:
@@ -323,7 +338,12 @@ func wake(m, forever := false) -> void:
 	m.face = d.normalized()
 	# (as far as his spear's length before the hero, no nearer)
 	var far := maxf(0.05, minf(STRIDE, (d.length() - 2.1) / 7.0))
-	m.h2.charge = {"way": d.normalized(), "t": 0.0, "struck": {0: true}, "long": far}
+	# (they run through each other, in the one stride, without a blow: `struck` holds them all)
+	var spared := {0: true}
+	for o in men:
+		if is_instance_valid(o):
+			spared[o.get_instance_id()] = true
+	m.h2.charge = {"way": d.normalized(), "t": 0.0, "struck": spared, "long": far}
 	_awake.append({"m": m, "t": 0.0, "near": d.length() < 5.8, "on": forever, "again": false})
 
 
@@ -512,7 +532,7 @@ func beat_of(D, m: String, f: int) -> void:
 			if m == "smash" and f == 39:
 				pieces(skin, foot.y + 40.0, 26, "wood", 420.0)
 				pieces(skin, foot.y + 40.0, 14, "skin", 330.0, 1.3)
-				_put("wreck_drum", D.under(D.part("drum")) + D.way(1, 0) * 0.0 + Vector2(-46, 44), 40.0, false)
+				_put("wreck_drum", D.under(D.part("drum")) + Vector2(-46, 44), 40.0, false)
 				say("break_wood", 2.0, 0.6)
 				say("shatter", -2.0, 0.6)
 			if m == "smash" and f == 56:
@@ -579,9 +599,9 @@ func beat_of(D, m: String, f: int) -> void:
 					pieces(g - Vector2(0, 40), g.y, 8, "ice", 170.0, 0.8)
 			if f == 26:
 				say("chained_roar", -8.0, 0.6)
-			if f == 37:
+			if f == 36:
 				say("swing", 1.0, 0.55)
-			if f == 39 and _held != null:
+			if f == 38 and _held != null:
 				var g: Array = D.part("hold")
 				var v := Iso.to_screen(D.way(1, 0).x, D.way(1, 0).y).normalized() * 620.0
 				var pic := {"n": _held["n"], "s": _held["s"]}
@@ -675,13 +695,13 @@ func beat_of(D, m: String, f: int) -> void:
 				say("chained_death", 0.0, 0.6)
 			if f == 47:
 				var o: Vector2 = D.way(-62, 0)
-				burst(foot + Iso.to_screen(o.x, o.y), 1.25)
+				burst(foot + Iso.to_screen(o.x, o.y), 1.25, true)
 				crack(foot + Iso.to_screen(o.x, o.y), 1, 40.0)
 				hero.kick(4.0)
 				say("slam", 1.0, 0.5)
 			if f == 71:
 				var o: Vector2 = D.way(20, 0)
-				burst(foot + Iso.to_screen(o.x, o.y), 1.2)
+				burst(foot + Iso.to_screen(o.x, o.y), 1.2, true)
 				hero.kick(4.5)
 				say("slab_quake", 0.0, 0.7)
 				say("slam", 1.0, 0.45)
