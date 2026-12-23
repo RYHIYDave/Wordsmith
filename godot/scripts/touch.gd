@@ -225,7 +225,7 @@ func _playing() -> bool:
 func to_view(w: Vector2) -> Vector2:
 	var cam := get_viewport().get_camera_2d()
 	var tl: Vector2 = cam.get_screen_center_position() - get_viewport_rect().size / 2.0 if cam != null else Vector2.ZERO
-	return (Iso.to_screen(w.x, w.y) - tl) / 2.0
+	return (Iso.on_land(w.x, w.y) - tl) / 2.0
 
 
 func view_size() -> Vector2:
@@ -495,7 +495,7 @@ func _release_all() -> void:
 func _world(p: Vector2, below := 8.0) -> Vector2:
 	var cam := get_viewport().get_camera_2d()
 	var tl: Vector2 = cam.get_screen_center_position() - get_viewport_rect().size / 2.0 if cam != null else Vector2.ZERO
-	return Iso.to_world(tl + (p + Vector2(0, below)) * 2.0)
+	return Iso.from_land(tl + (p + Vector2(0, below)) * 2.0)
 
 
 ## The monster drawn under a point of the screen (main.ts monsterAt), or null.
@@ -509,7 +509,7 @@ func _monster_at(p: Vector2):
 		# (THE CHAINED RARE in his chains is no one to strike: a touch on him is a touch on what is used, _spot_at)
 		if not is_instance_valid(m) or m.dead or not m.seen or m.chained == 1:
 			continue
-		var s: Vector2 = Iso.to_screen(m.world.x, m.world.y) / 2.0
+		var s: Vector2 = Iso.on_land(m.world.x, m.world.y) / 2.0
 		var tall: float = 18.0 + m.r * 30.0
 		var wide: float = 6.0 + m.r * 14.0
 		if absf(at.x - s.x) > wide or at.y > s.y + 5.0 or at.y < s.y - tall:
@@ -531,7 +531,7 @@ func _self_touch(h, p: Vector2, body := false) -> bool:
 	var cam := get_viewport().get_camera_2d()
 	var tl: Vector2 = cam.get_screen_center_position() - get_viewport_rect().size / 2.0 if cam != null else Vector2.ZERO
 	var at := tl / 2.0 + p
-	var s: Vector2 = Iso.to_screen(h.world.x, h.world.y) / 2.0
+	var s: Vector2 = Iso.on_land(h.world.x, h.world.y) / 2.0
 	var on_him: bool = absf(at.x - s.x) <= 12.0 and at.y >= s.y - 44.0 and at.y <= s.y + (-8.0 if body else 6.0)
 	match str(h.cls):
 		"warlock":
@@ -886,7 +886,7 @@ func _spot_at(p: Vector2) -> Dictionary:
 	var found := {"best": {}, "bd": 1e9}
 	var test := func(kind: String, size: String, w: Vector2, go: Vector2) -> void:
 		var sz: Array = SPOT_SIZE.get(size, [20, 40])
-		var s: Vector2 = Iso.to_screen(w.x, w.y) / 2.0
+		var s: Vector2 = Iso.on_land(w.x, w.y) / 2.0
 		if absf(at.x - s.x) > float(sz[0]) or at.y > s.y + 10.0 or at.y < s.y - float(sz[1]):
 			return
 		var d := at.distance_to(Vector2(s.x, s.y - float(sz[1]) / 2.0))
@@ -945,10 +945,7 @@ func _draw() -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	# (BOSS INTROS, boss_cine.gd: not while his entrance holds the screen, its writing put away; none, as before)
 	if lock != null and is_instance_valid(lock) and not lock.dead and mode != "tap" and lock.get("cine") == null:
-		var c: Vector2 = Iso.to_screen(lock.world.x, lock.world.y)
-		# (on the open dunes, at the sand's height under it: desert.gd)
-		if main.desert != null:
-			c.y -= main.desert.at(lock.world.x, lock.world.y)
+		var c: Vector2 = Iso.on_land(lock.world.x, lock.world.y)
 		_lock_ring(c, maxf(0.62, float(lock.r) * 1.9), now)
 
 
@@ -976,7 +973,7 @@ func _draw_screen(c: CanvasItem) -> void:
 		var k := Vector2(roundf(float(stick["ox"]) + float(stick["dx"]) * 14.0) - 3.0, roundf(float(stick["oy"]) + float(stick["dy"]) * 14.0) - 3.0)
 		c.draw_rect(Rect2(tl + k * 2.0, Vector2(12, 12)), Color(edge_hi, 0.6))
 	if mode == "tap" and _mark != null and is_instance_valid(_mark) and not _mark.dead and now - _mark_t < 3.0:
-		var ms: Vector2 = (Iso.to_screen(_mark.world.x, _mark.world.y) - tl) / 2.0 - Vector2(0, roundf(float(_mark.r) * 30.0 * 0.4 + 8.0))
+		var ms: Vector2 = (Iso.on_land(_mark.world.x, _mark.world.y) - tl) / 2.0 - Vector2(0, roundf(float(_mark.r) * 30.0 * 0.4 + 8.0))
 		var off := 6.0 + float(floori(now * 6.0) % 2)
 		for q in [[Vector2(-off - 2, 0), Vector2(3, 1)], [Vector2(off, 0), Vector2(3, 1)], [Vector2(0, -off - 2), Vector2(1, 3)], [Vector2(0, off), Vector2(1, 3)]]:
 			c.draw_rect(Rect2(tl + (ms.round() + q[0]) * 2.0, q[1] * 2.0), accent)

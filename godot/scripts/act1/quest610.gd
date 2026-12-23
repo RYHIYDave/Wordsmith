@@ -183,7 +183,8 @@ func enter(where: String) -> void:
 		return
 	var depth: int = main.map.depth
 	# (THE CULT'S STRONGHOLDS: holds.gd, where the floor has any)
-	if FileAccess.file_exists(Holds.file_of(depth)):
+	# (the desert's floors, desert.gd, borrow a depth for their strength, not that floor's strongholds)
+	if main.desert == null and FileAccess.file_exists(Holds.file_of(depth)):
 		var h := Holds.new()
 		h.main = main
 		h.map = main.map

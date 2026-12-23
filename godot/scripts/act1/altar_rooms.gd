@@ -430,6 +430,7 @@ func _sprite(key: String, at: Vector2, k := 0, parent: Node = null) -> Sprite2D:
 	s.centered = false
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	s.position = Iso.to_screen(at.x, at.y)
+	s.set_meta("up", Iso.up(at.x, at.y))
 	(parent if parent != null else stands).add_child(s)
 	_show(s, key, k)
 	return s
@@ -439,7 +440,7 @@ func _show(s: Sprite2D, key: String, k: int) -> void:
 	var F: Array = _frames[key]
 	var f: Dictionary = F[k % F.size()]
 	s.texture = f["tex"]
-	s.offset = -Vector2(f["ox"], f["oy"])
+	s.offset = -Vector2(f["ox"], f["oy"] + float(s.get_meta("up", 0.0)))
 
 
 func _block(x: int, y: int) -> void:
@@ -466,7 +467,7 @@ func _stand(q: Dictionary) -> void:
 				P["flags"].append(fl)
 	var strips := []
 	var f: Dictionary = _frames[_gate_key(turned)][0]
-	var at := Iso.to_screen(float(gx), float(gy))
+	var at := Iso.on_land(float(gx), float(gy))
 	var x := 0
 	while x < int(f["w"]):
 		var wide := mini(STRIP, int(f["w"]) - x)
@@ -608,9 +609,9 @@ func _animate(_dt: float) -> void:
 		for n in _pieces:
 			var q := hold(n)
 			for b in q["braziers"]:
-				var p := Iso.to_screen(float(b["x"]), float(b["y"])) / 2.0
+				var p := Iso.on_land(float(b["x"]), float(b["y"])) / 2.0
 				look.spot(p - Vector2(0, 24), 40.0, 0.55)
-			look.spot(Iso.to_screen(float(q["gx"]), float(q["gy"])) / 2.0 - Vector2(-4 if bool(q.get("turned", false)) else 4, 40), 46.0 if not st[n]["open"] else 30.0, 0.5)
+			look.spot(Iso.on_land(float(q["gx"]), float(q["gy"])) / 2.0 - Vector2(-4 if bool(q.get("turned", false)) else 4, 40), 46.0 if not st[n]["open"] else 30.0, 0.5)
 
 
 ## THEIR GLOW ON THE FLOOR: the cult's pink, round each brazier and before the sealed door (the enemy's glow, his rule), soft, on the
@@ -624,10 +625,10 @@ class _Glow extends Node2D:
 		for n in R._pieces:
 			var q: Dictionary = R.hold(n)
 			for b in q["braziers"]:
-				_pool(Iso.to_screen(float(b["x"]), float(b["y"])), 70.0, 0.16)
+				_pool(Iso.on_land(float(b["x"]), float(b["y"])), 70.0, 0.16)
 			if not R.st[n]["open"]:
 				var d: Vector2 = R._gw(bool(q.get("turned", false)), float(q["gx"]), float(q["gy"]), -0.2, 0.4)
-				_pool(Iso.to_screen(d.x, d.y), 60.0, 0.14)
+				_pool(Iso.on_land(d.x, d.y), 60.0, 0.14)
 
 	func _pool(c: Vector2, r: float, a: float) -> void:
 		for i in 5:

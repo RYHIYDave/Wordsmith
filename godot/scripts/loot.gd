@@ -2973,7 +2973,7 @@ func meldstone_rises(at: Vector2) -> void:
 func _show_stone(d: Dictionary) -> void:
 	var R := rise_of(d["age"], _clock)
 	var at: Vector2 = d["at"]
-	var scr := Iso.to_screen(at.x, at.y)
+	var scr := Iso.on_land(at.x, at.y)
 	var dd := at.x + at.y
 	var pics: Array = d["pics"]
 	var c = R["crack"]
@@ -3027,7 +3027,7 @@ func _show_taken(dt: float) -> void:
 				q.queue_free()
 		_taken = {}
 		return
-	var scr := Iso.to_screen(T["x"], T["y"])
+	var scr := Iso.on_land(T["x"], T["y"])
 	var hd := hero.world.x + hero.world.y
 	var z: float = T["z"]
 	pics[0].put(_stone_film(T), _stone_frame(T), scr, hd + 0.05, z * 2.0, T["scale"])

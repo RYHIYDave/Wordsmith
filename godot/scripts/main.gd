@@ -1723,7 +1723,7 @@ func _ready() -> void:
 		trial = BossDoor.hero_floor(door_kind)
 	# (THE AUTOPILOT RUN through every floor: `--trial=N`, the level select's test hero for floor N, so that he comes to it as ready
 	# for it as the game makes him: check_autorun.gd)
-	if trial == 0 and _arg("only") == "autorun" and int(_arg("trial")) > 0:
+	if trial == 0 and _arg("only") in ["autorun", "dunes", "canyon"] and int(_arg("trial")) > 0:
 		trial = int(_arg("trial"))
 		fresh = {"cls": _arg("cls") if _arg("cls") != "" else "warrior", "trial": trial}
 	practice = fresh.get("practice", false) == true
@@ -2454,7 +2454,7 @@ func _build(where: String, arrive: String) -> void:
 	# read; a game brought back onto this floor lays the one it was on: new_floor.gd)
 	_visit_early = -1
 	NewFloor.pick = {}
-	if NewFloor.on and where.begins_with("floor"):
+	if NewFloor.on and (where.begins_with("floor") or (where == "dunes" and Desert.DESERT)):
 		_visit_early = _visit_seed_for(where)
 		var kept := str(_visit_kept.get("layout", "")) if str(_visit_kept.get("place", "")) == where else ""
 		NewFloor.enter(where, _files_today(where), _visit_early, kept)
@@ -2503,9 +2503,9 @@ func _build(where: String, arrive: String) -> void:
 	_place.add_child(back)
 	var floor_layer: Node2D
 	if Desert.DESERT and where == "dunes":
-		desert = Desert.new()
+		desert = Desert.new(dir + "/")
 	elif Desert.DESERT and where == "canyon":
-		desert = Canyon.new()
+		desert = Canyon.new(dir + "/")
 	if looked or desert != null:
 		floor_layer = Node2D.new()
 	else:
@@ -2596,7 +2596,8 @@ func _build(where: String, arrive: String) -> void:
 		desert.flats = flats
 		desert.stands = stands
 		desert.hero = hero
-		desert.lay(floor_layer)
+		desert.main = self
+		desert.lay(floor_layer, map)
 		_place.add_child(desert)
 	hero.map = map
 	# (what of the look stands behind raised ground, cut off by it: look.gd clip_behind)
@@ -3054,6 +3055,9 @@ func _build(where: String, arrive: String) -> void:
 		# (and who may be behind a wall, and see it through: stands.gd)
 		stands.foes = monsters
 		sight.all = _arg("seeall") != "" or not (looked and look._fogged)
+		if desert != null:
+			sight.all = false
+			sight.open_to = 17
 		_place.add_child(sight)
 		if looked:
 			look.sight = sight
@@ -3121,6 +3125,7 @@ func _build(where: String, arrive: String) -> void:
 		# (the open dunes: the brightest floor, the screen's corners all but clear)
 		if desert != null:
 			desert.monsters = monsters
+			desert.begin()
 			_veil.material.set_shader_parameter("deep", 0.1 if where == "dunes" else 0.42)
 	if is_home(where):
 		_veil.material.set_shader_parameter("veil_a", 0.0)

@@ -554,7 +554,7 @@ func _aim(reach: float) -> Vector2:
 	if h.touch_aim.has(0):
 		return h.touch_aim[0]
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
-		return Iso.to_world(h.get_global_mouse_position())
+		return Iso.from_land(h.get_global_mouse_position())
 	if h.monsters != null:
 		var m = h.monsters.nearest(h.world, reach)
 		if m != null:

@@ -16,7 +16,7 @@ export { ZPX };
 export const SIGHT = ZPX / 32;
 type V3 = readonly [number, number, number];
 
-export const LAND = { w: 112, h: 122 } as const;
+export const LAND = { w: 158, h: 128 } as const;
 /** How high the rock stands behind the way, and before it. */
 export const TOP = 9.6;
 export const KERB = 0.42;
@@ -44,25 +44,49 @@ function n3(x: number, y: number, z: number): number {
 // THE WAY
 
 const R2 = Math.SQRT2;
+const OX = 28, OY = 74;
 /** From (right, down) as the screen has them, tiles, to the world. */
-export const from = (u: number, v: number): [number, number] => [26 + (u + v) / R2, 92 + (v - u) / R2];
-/** Where it goes: right, down, half as wide as it is. */
-const KEYS: readonly V3[] = [
-  [-27, 9, 2.5], [-20, 9.5, 2.5], [-13.5, 7, 2.6], [-10, 2, 2.5], [-5, -0.6, 2.6], [0, 0.8, 2.7], [4.5, 1.4, 2.5], [8.5, -2, 2.5], [12, -6, 2.5], [17, -7, 2.4],
-  [22, -3.5, 2.3], [26, 0, 2.2], [30, 0.4, 3], [34, -0.4, 5.6], [38.5, -0.2, 6.8], [43, 0.2, 5.4], [46.6, -0.8, 2.6], [51, -3, 2.3], [56, -2, 2.4], [60, 1, 2.4], [64, 1.6, 2.5], [67, 0.8, 2.8], [71.6, 0, 3.6],
+export const from = (u: number, v: number): [number, number] => [OX + (u + v) / R2, OY + (v - u) / R2];
+/** THE ROUTE, as the screen has it: right, down, half as wide as it is. Three rows, one under the other, far enough apart that each has its
+ * far wall; no lane under 4 tiles to walk. */
+const MAIN: readonly V3[] = [
+  // in from the dunes through a crack too thin to go back by; the narrows
+  [-27, 3, 1.1], [-19, 2, 1.2], [-14, 1, 3.4], [-8, 0, 4.8], [-1, -0.5, 3.2], [5, 0.5, 2.6], [11, 3, 2.7], [16, 1, 2.6], [20, -3, 2.7], [25, -4.5, 2.8], [30, -1, 2.7], [34, 0.5, 3.2],
+  // THE BOTTLE, a pillar left standing in it: the first ring
+  [40, 0, 6.2], [46, 0, 7.7], [52, 0, 5.6], [56, -1.5, 2.8], [61, -5, 2.7], [67, -5, 2.8], [72, -1, 2.8], [75, 6, 3], [75.5, 13, 3], [73, 20, 2.9], [67, 26, 2.8], [60, 28, 3.1],
+  // THE DRY BED, and what lies in it
+  [53, 27, 4], [46, 29, 4.5], [39, 31, 4.6], [32, 29, 4.2], [27, 27.5, 2.9],
+  // THE KIDNEY, its own pillar
+  [21, 28, 5.6], [15, 30, 7], [9, 29, 4.7], [3, 30, 2.9], [-3, 34, 2.9], [-6, 41, 3], [-5, 49, 3], [0, 56, 2.9], [6, 59, 3.2],
+  // THE TWO WAYS round the great fin (this the upper): the second ring
+  [10, 58, 3], [15, 53.5, 2.8], [21, 51.5, 2.7], [27, 52, 2.7], [33, 54, 2.8], [38, 58.5, 3], [42, 59.5, 3.3],
+  // THE LONG ROOM; the last narrows; the hall's door
+  [48, 58, 5.5], [54, 58, 7], [60, 60, 5.6], [65, 60.5, 3], [70, 58, 2.7], [75, 56, 2.7], [80, 58, 2.9], [84.6, 59.4, 3.4],
 ];
-export const HALL = { u: 80, v: 0, r: 8.2 } as const;
-export const SPOTS = { narrow: from(0.4, 0.8), bottle: from(38, 0.4), hall: from(HALL.u, HALL.v) } as const;
+const LOWER: readonly V3[] = [[8, 59.5, 3], [10.5, 61.5, 2.9], [14, 65, 2.8], [20, 67, 2.8], [27, 67, 2.7], [33, 64.5, 2.8], [38, 60.5, 3]];
+/** The side slots, a chest at the end of each. */
+const SLOTS: readonly (readonly V3[])[] = [
+  [[20.5, -3, 2.6], [20.5, -7, 2.5], [23, -10.5, 2.6], [26, -13, 3.2]],
+  [[39.5, 31, 2.8], [40.5, 36, 2.6], [42, 39.5, 2.7], [45, 41, 3.2]],
+];
+export const HALL = { u: 92.5, v: 59.5, r: 8.2 } as const;
+/** THE ENDS: where a wall runs out to the side of the screen it comes down in a shoulder, cut open, never in a cliff: [right, down, which
+ * side, how fast it rises again up the screen]. */
+const ENDS: readonly (readonly [number, number, number, number])[] = [[78.4, 12, 1, 1.6], [-9, 43, -1, 1.6], [HALL.u + HALL.r, HALL.v, 1, 1.6], [29.2, -13, 1, 3.4]];
+/** Pillars of rock the water went round: right, down, how thick. */
+const PILLARS: readonly V3[] = [[46.5, 0.2, 2.3], [15.5, 30.2, 1.8]];
+export const SPOTS = { start: from(-9, 0.6), narrow: from(8, 1.8), bottle: from(41, 1.6), hall: from(HALL.u, HALL.v) } as const;
 
-/** The way as many rounds: x, y, how wide, how far along. */
-const ROUNDS: [number, number, number, number][] = (() => {
-  const out: [number, number, number, number][] = [];
-  let s = 0;
+type Round = [number, number, number, number];
+/** A way as many rounds: x, y, how wide, how far along (from `s0`). */
+function rounds(K: readonly V3[], s0: number): Round[] {
+  const out: Round[] = [];
+  let s = s0;
   let was: [number, number] | null = null;
-  for (let i = 0; i < KEYS.length - 1; i++) {
-    const p = [KEYS[Math.max(0, i - 1)], KEYS[i], KEYS[i + 1], KEYS[Math.min(KEYS.length - 1, i + 2)]];
-    for (let n = 0; n < 14; n++) {
-      const t = n / 14;
+  for (let i = 0; i < K.length - 1; i++) {
+    const p = [K[Math.max(0, i - 1)], K[i], K[i + 1], K[Math.min(K.length - 1, i + 2)]];
+    for (let n = 0; n < 8 + (i === K.length - 2 ? 1 : 0); n++) {
+      const t = n / 8;
       const c = (k: number): number => 0.5 * (2 * p[1][k] + (p[2][k] - p[0][k]) * t + (2 * p[0][k] - 5 * p[1][k] + 4 * p[2][k] - p[3][k]) * t * t + (3 * p[1][k] - p[0][k] - 3 * p[2][k] + p[3][k]) * t * t * t);
       const [x, y] = from(c(0), c(1));
       if (was) s += Math.hypot(x - was[0], y - was[1]);
@@ -71,15 +95,29 @@ const ROUNDS: [number, number, number, number][] = (() => {
     }
   }
   return out;
-})();
+}
+const WAYS: Round[][] = [rounds(MAIN, 0), rounds(LOWER, 420), rounds(SLOTS[0], 520), rounds(SLOTS[1], 580)];
+/** The middle of the way through, from where he comes in to the hall. */
+export const MIDDLE: readonly (readonly [number, number])[] = [
+  ...WAYS[0].filter((q) => q[2] > 2.55 && q[3] > 10).map(([x, y]) => {
+    // (round a pillar, on its near side)
+    for (const [u, v, rad] of PILLARS) {
+      const [a, b] = from(u, v), l = Math.hypot(x - a, y - b);
+      if (l < rad + 2.6) {
+        const du = (x - a - (y - b)) / R2, dv = Math.sqrt(Math.max(0, (rad + 2.6) ** 2 - du * du));
+        return from(u + du, v + dv);
+      }
+    }
+    return [x, y] as const;
+  }), from(HALL.u, HALL.v)];
 const HC = from(HALL.u, HALL.v);
-/** The middle of the way, for whoever walks it. */
-export const MIDDLE = ROUNDS.map((r) => [r[0], r[1]] as const);
 
 const GR = 8;
 const GW = LAND.w * GR + 1;
 const GH = LAND.h * GR + 1;
 let DG: Float32Array, SG: Float32Array, CG: Float32Array;
+/** how far to the side of the way's middle; how whole the folds are (0 where two stretches of wall meet) */
+let LG: Float32Array, FG: Float32Array;
 let made = false;
 function grids(): void {
   if (made) return;
@@ -87,23 +125,71 @@ function grids(): void {
   DG = new Float32Array(GW * GH);
   SG = new Float32Array(GW * GH);
   CG = new Float32Array(GW * GH);
+  LG = new Float32Array(GW * GH);
+  FG = new Float32Array(GW * GH).fill(1);
+  const FAR = 9;
+  DG.fill(FAR);
+  for (const W of WAYS)
+    for (let n = 1; n < W.length; n++) {
+      const [a, b, w, s] = W[n - 1], [a1, b1, w1, s1] = W[n];
+      const ex = a1 - a, ey = b1 - b, l2 = ex * ex + ey * ey, R = Math.max(w, w1) + FAR;
+      for (let j = Math.max(0, Math.floor((Math.min(b, b1) - R) * GR)); j < Math.min(GH, (Math.max(b, b1) + R) * GR); j++)
+        for (let i = Math.max(0, Math.floor((Math.min(a, a1) - R) * GR)); i < Math.min(GW, (Math.max(a, a1) + R) * GR); i++) {
+          const x = i / GR - a, y = j / GR - b, o = j * GW + i;
+          const t = clamp((x * ex + y * ey) / l2);
+          const m = Math.hypot(x - ex * t, y - ey * t);
+          const d = m - w - (w1 - w) * t;
+          if (d < DG[o]) (DG[o] = d), (SG[o] = s + (s1 - s) * t), (LG[o] = x * ey - y * ex > 0 ? m : -m);
+        }
+    }
   for (let j = 0; j < GH; j++)
     for (let i = 0; i < GW; i++) {
       const x = i / GR, y = j / GR, o = j * GW + i;
-      let best = 1e9, at = 0;
-      for (let n = 1; n < ROUNDS.length; n++) {
-        const [a, b, w, s] = ROUNDS[n - 1], [a1, b1, w1, s1] = ROUNDS[n];
-        const ex = a1 - a, ey = b1 - b;
-        const t = clamp(((x - a) * ex + (y - b) * ey) / (ex * ex + ey * ey));
-        const d = Math.hypot(x - a - ex * t, y - b - ey * t) - w - (w1 - w) * t;
-        if (d < best) (best = d), (at = s + (s1 - s) * t);
-      }
+      // (the wide places are no two of one shape)
+      const wideAt = Math.abs(LG[o]) - DG[o];
+      DG[o] += 1.5 * clamp((wideAt - 3.6) / 3) * (n3(x / 3.3, y / 3.3, 70) - 0.42);
       const hd = Math.hypot(x - HC[0], y - HC[1]) - HALL.r;
       // (rounded where the way opens into the hall)
-      const k = clamp(0.5 + (0.5 * (hd - best)) / 1.6);
-      DG[o] = hd * (1 - k) + best * k - 1.6 * k * (1 - k);
-      SG[o] = hd < best ? 1000 + hallTurn(x, y) * HALL.r : at;
+      if (hd < FAR + 1) {
+        const k = clamp(0.5 + (0.5 * (hd - DG[o])) / 1.6);
+        if (hd < DG[o]) SG[o] = 1000 + hallTurn(x, y) * HALL.r;
+        DG[o] = hd * (1 - k) + DG[o] * k - 1.6 * k * (1 - k);
+      }
+      PILLARS.forEach(([u, v, rad], n) => {
+        const [a, b] = from(u, v);
+        const an = Math.atan2(y - b, x - a);
+        const d = rad * (1 + 0.13 * Math.sin(an * 2 + n) + 0.08 * Math.sin(an * 3 + 2 * n)) - Math.hypot(x - a, y - b);
+        if (d > DG[o]) (DG[o] = d), (SG[o] = 3000 + 200 * n + an * rad);
+      });
     }
+  // (the number along, evened out: it goes by small jumps where the way widens)
+  for (let n = 0; n < 4; n++) {
+    const was = SG.slice();
+    for (let j = 3; j < GH - 3; j++)
+      for (let i = 3; i < GW - 3; i++) {
+        const o = j * GW + i;
+        if (DG[o] < -1.6 || DG[o] > 3.4) continue;
+        let q = 0, m = 0;
+        for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) {
+          const v = was[o + b * GW + a];
+          if (Math.abs(v - was[o]) < 3.2) (q += v), m++;
+        }
+        SG[o] = q / m;
+      }
+  }
+  // (where two stretches of wall meet, and how far their number along jumps, the folds are drawn out flat: no torn edge between them)
+  const near = Math.ceil(1.5 * GR);
+  for (let j = 1; j < GH; j++)
+    for (let i = 1; i < GW; i++) {
+      const o = j * GW + i;
+      if (DG[o] < -1.5 || DG[o] > 3 || (Math.abs(SG[o] - SG[o - 1]) < 0.8 && Math.abs(SG[o] - SG[o - GW]) < 0.8)) continue;
+      for (let b = -near; b <= near; b++) for (let a = -near; a <= near; a++) {
+        if (i + a < 0 || i + a >= GW || j + b < 0 || j + b >= GH) continue;
+        const k = o + b * GW + a, v = clamp((Math.hypot(a, b) / GR - 0.2) / 1.2);
+        if (v < FG[k]) FG[k] = v;
+      }
+    }
+  const ends = new Uint8Array(GW * GH);
   // how high the rock may stand: how far up the screen from here (along x and y alike) the nearest floor is
   for (let j = 0; j < GH; j++)
     for (let i = 0; i < GW; i++) {
@@ -116,11 +202,35 @@ function grids(): void {
           break;
         }
       }
-      // (past the hall's right side it comes down in a shoulder, cut open, and not in a cliff)
-      const u = (i / GR - 26 - (j / GR - 92)) / R2, v = (i / GR - 26 + j / GR - 92) / R2, end = HALL.u + HALL.r;
-      const most = u > end - 3 ? KERB + 1.6 * Math.max(0, -v) + 0.5 * Math.max(0, u - end) : TOP;
-      CG[j * GW + i] = Math.min(most, t > 15.5 ? TOP : Math.max(KERB, Math.min(TOP, KERB + (t - 3) * 0.6)));
+      let cap = t > 15.5 ? TOP : Math.max(KERB, Math.min(TOP, KERB + (t - 3) * 0.6));
+      if (t > 15.5) {
+        // (no floor up the screen from here nor down it: rock at the side of everything)
+        let td = 99;
+        for (let n = 1; n < 14 * GR; n++) {
+          const a = i + n, b = j + n;
+          if (a >= GW || b >= GH) break;
+          if (DG[b * GW + a] < 0) {
+            td = n / GR;
+            break;
+          }
+        }
+        if (td > 50) ends[j * GW + i] = 1;
+        }
+      const u = (i / GR - OX - (j / GR - OY)) / R2, v = (i / GR - OX + j / GR - OY) / R2;
+      for (const [eu, ev, side, rise] of ENDS) {
+        const out = (u - eu) * side;
+        if (out > -3 && out < 15 && Math.abs(v - ev) < 14) cap = Math.min(cap, KERB + rise * Math.max(0, ev - v) + 0.5 * Math.max(0, out));
+      }
+      CG[j * GW + i] = cap;
     }
+  const ease = (o: number, from1: number, rise: number): void => {
+    if (ends[o] && CG[from1] + rise / GR < CG[o]) CG[o] = CG[from1] + rise / GR;
+  };
+  for (let n = 0; n < 2; n++) {
+    for (let j = 1; j < GH; j++) for (let i = GW - 2; i >= 0; i--) ease(j * GW + i, (j - 1) * GW + i + 1, 0.55);
+    for (let j = GH - 2; j >= 0; j--) for (let i = 1; i < GW; i++) ease(j * GW + i, (j + 1) * GW + i - 1, 0.55);
+    for (let j = GH - 2; j >= 0; j--) for (let i = GW - 2; i >= 0; i--) ease(j * GW + i, (j + 1) * GW + i + 1, 1.5);
+  }
 }
 /** How far round the hall's wall, from the middle of its far side: less than 0 to the left, on the screen. */
 function hallTurn(x: number, y: number): number {
@@ -147,6 +257,9 @@ function along(x: number, y: number): number {
   return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
 }
 /** How high the rock may stand at (x, y): smooth where it slopes, a sheer edge where it is one. */
+/** How whole the folds are at (x, y); how far to the side of the way's middle it lies. */
+export const wholeAt = (x: number, y: number): number => (grids(), smooth(clamp(read(FG, x, y))));
+const sideAt = (x: number, y: number): number => read(LG, x, y);
 export function capAt(x: number, y: number): number {
   grids();
   const fx = clamp(x * GR, 0, GW - 1.001), fy = clamp(y * GR, 0, GH - 1.001);
@@ -165,7 +278,8 @@ export function foldAt(x: number, y: number, z: number): number {
   grids();
   const s = along(x, y);
   const wind = 1.5 * (n3(x / 4.6, y / 4.6, z / 4.2) - 0.5);
-  if (s > 500) {
+  if (s > 2500) return s * 0.33 - 0.24 * z + wind;
+  if (s > 900) {
     // (in the hall every fold leans to the middle of the far side as it climbs)
     const a = (s - 1000) / HALL.r;
     return a * HALL.r * 0.36 + 0.21 * z * Math.tanh(a * 2.2) + wind * 0.55 + 40;
@@ -175,30 +289,50 @@ export function foldAt(x: number, y: number, z: number): number {
 const across = (f: number): number => f - Math.floor(f);
 /** How far the rock is hollowed out at (x, y, z), tiles. */
 function hollow(x: number, y: number, z: number): number {
+  const whole = wholeAt(x, y);
   const f = foldAt(x, y, z);
   const t = across(f);
   // a wave about to break: one long side, one short, a knife between
-  const w = Math.sin(Math.PI * Math.pow(t, 0.72));
+  const w = Math.sin(Math.PI * (t + 0.11 * Math.sin(2 * Math.PI * t)));
   const g = across(f * 2.0 + 0.3 * z + 0.7 * n3(x / 2, y / 2, z / 2));
   const deep = 0.75 + 0.85 * h3(Math.floor(f), 3, 7);
   const belly = 0.5 * Math.sin(z * 0.62 + 5 * n3(x / 7, y / 7, 2.5));
-  return (deep * w + 0.055 * Math.sin(Math.PI * g)) * step(-0.2, 1.6, z) + belly * step(0.3, 2.5, z) + 0.12;
+  return ((deep * w + 0.055 * Math.sin(Math.PI * g)) * whole + 0.62 * (1 - whole)) * step(-0.2, 1.6, z) + belly * step(0.3, 2.5, z) + 0.12;
 }
 
 /** WHAT THE FLOOD LEFT: whole trunks, [from, to, how thick], jammed where it let them go. */
 export const TRUNKS: readonly { a: V3; b: V3; r: number }[] = (() => {
   const t = (u0: number, v0: number, z0: number, u1: number, v1: number, z1: number, r: number): { a: V3; b: V3; r: number } => ({ a: [...from(u0, v0), z0] as unknown as V3, b: [...from(u1, v1), z1] as unknown as V3, r });
-  return [
-    // over the narrow way, wedged from wall to wall far over his head; one stranded against the wall's foot
-    t(-9.8, -0.9, 4.5, -1.6, -3.1, 5.9, 0.33), t(-6.4, -1.9, 5.2, -4.4, -2.0, 6.6, 0.12), t(-7.2, -1.6, 5.0, -8.2, -0.6, 4.0, 0.1), t(-4.2, -2.4, 5.5, -3.2, -1.3, 4.7, 0.11), t(3.0, -2.2, 0.25, 6.6, -3.0, 0.8, 0.24),
-    t(31.5, -5.6, 0.3, 36.6, -8.2, 2.3, 0.34), t(33.2, -7.2, 0.3, 35.4, -6.6, 0.45, 0.2),
-    t(74.0, -4.9, 0.3, 76.0, -7.6, 2.7, 0.33), t(85.4, -5.4, 0.3, 87.0, -3.4, 0.4, 0.2),
+  const out = [
+    // over the narrow way, wedged from wall to wall far over his head
+    t(-1.8, -1.2, 4.5, 6.2, -3.4, 5.9, 0.33), t(1.6, -2.2, 5.2, 3.6, -2.3, 6.6, 0.12), t(0.8, -1.9, 5.0, -0.2, -0.9, 4.0, 0.1), t(3.8, -2.7, 5.5, 4.8, -1.6, 4.7, 0.11),
+    t(40.0, -5.2, 0.3, 45.0, -7.9, 2.4, 0.34), t(41.6, -6.8, 0.3, 43.8, -6.4, 0.45, 0.2),
+    t(61.5, 24.9, 4.8, 70.5, 21.8, 6.4, 0.34), t(17.5, 49.6, 2.6, 24.5, 48.4, 3.5, 0.28), t(66, 56.8, 4.6, 73.5, 53.6, 5.8, 0.3),
+    t(86.5, 54.6, 0.3, 88.5, 51.9, 2.7, 0.33), t(97.9, 54.1, 0.3, 99.5, 56.1, 0.4, 0.2),
   ];
+  // THE DRY BED: what the last flood let go of, thick along both its sides, the middle of it left to walk
+  const D = (n: number, k: number): number => h3(n, k, 91);
+  for (let n = 0; n < 46; n++) {
+    const u = 29.5 + D(n, 1) * 26, far = n % 5 < 3;
+    const mid = 28.9 + 1.6 * Math.sin((u - 33) * 0.27), v = far ? mid - 2.5 - 1.6 * D(n, 2) : mid + 2.6 + 1.0 * D(n, 2);
+    const a = (D(n, 3) - 0.5) * 1.5, l = 0.8 + 2.4 * D(n, 4) ** 2, lift = far ? 0.9 * D(n, 5) : 0;
+    // (none across the middle)
+    if (Math.abs(v - mid) - Math.abs(Math.sin(a) * l * 0.5) < 2.3) continue;
+    out.push(t(u - Math.cos(a) * l, v - Math.sin(a) * l * 0.5, 0.1, u + Math.cos(a) * l, v + Math.sin(a) * l * 0.5, 0.14 + lift, 0.06 + 0.17 * D(n, 6) ** 2));
+  }
+  return out;
 })();
-function trunkAt(x: number, y: number, z: number): number {
-  let best = 9;
-  for (const { a, b, r } of TRUNKS) {
-    if (Math.abs(x - a[0]) > 9 || Math.abs(y - a[1]) > 9) continue;
+const TRUNK_AT = new Map<number, { a: V3; b: V3; r: number }[]>();
+function trunksBy(x: number, y: number): { a: V3; b: V3; r: number }[] {
+  const k = (Math.floor(x) << 10) | Math.floor(y);
+  let l = TRUNK_AT.get(k);
+  if (!l) TRUNK_AT.set(k, (l = TRUNKS.filter(({ a, b }) => x > Math.min(a[0], b[0]) - 3 && x < Math.max(a[0], b[0]) + 3 && y > Math.min(a[1], b[1]) - 3 && y < Math.max(a[1], b[1]) + 3)));
+  return l;
+}
+function trunkAt(x: number, y: number, z: number, thick = 0): number {
+  let best = 1.6;
+  for (const { a, b, r } of trunksBy(x, y)) {
+    if (r < thick) continue;
     const d0 = b[0] - a[0], d1 = b[1] - a[1], d2 = b[2] - a[2], l = d0 * d0 + d1 * d1 + d2 * d2;
     const t = clamp(((x - a[0]) * d0 + (y - a[1]) * d1 + (z - a[2]) * d2) / l);
     const bend = 0.22 * Math.sin(t * 5 + a[0]);
@@ -226,7 +360,7 @@ export interface Dot {
   /** 0 to 11 */
   tone: number;
   z: number;
-  /** 0 to 1: how near a runnel's bed */
+  /** 0 to 1: how near a runnel's bed (on the way's floor: the trickle's) */
   run: number;
 }
 
@@ -248,7 +382,7 @@ export function dotAt(px: number, py: number): Dot {
       what = t < r ? 2 : 1;
       break;
     }
-    z -= Math.max(0.004, d * 0.3);
+    z -= Math.max(0.004, d * 0.21);
     if (z <= 0) {
       z = 0;
       break;
@@ -258,7 +392,7 @@ export function dotAt(px: number, py: number): Dot {
   const dith = ((px ^ py) & 1) - 0.5;
   if (what === 0) return ground(x, y, px, py);
   const e = 0.05;
-  const F = what === 2 ? trunkAt : rockAt;
+  const F = what === 2 ? (p: number, q: number, w: number): number => trunkAt(p, q, w) : rockAt;
   if (what === 1 && (z > capAt(x, y) - 0.09 || way(x, y) > 2.55)) {
     // THE CUT: rock taken off so that he is seen: dark, its bands lying open like the rings of a tree, darker the further from the way
     const d = way(x, y);
@@ -266,8 +400,8 @@ export function dotAt(px: number, py: number): Dot {
     const line = Math.abs(across(q) - 0.5) > 0.42;
     const lip = d < 0.55 + 0.5 * n3(x * 1.3, y * 1.3, 4);
     const tall = z > TOP - 1;
-    const tone = (lip ? 5.4 : 4.0 - 0.21 * d + 1.2 * (n3(x / 5, y / 5, 6) - 0.5)) + (h3(Math.floor(q), 5, 1) - 0.5) * 1.3 - (line ? 1.2 : 0);
-    return { row: ROW.cut, tone: clamp(tall ? Math.min(tone, 0.6) : tone, 0, 7), z, run: 0 };
+    const tone = (lip ? 5.4 : 1.9 + 2.1 * Math.exp(-d / 5) + 1.2 * (n3(x / 5, y / 5, 6) - 0.5)) + (h3(Math.floor(q), 5, 1) - 0.5) * 1.3 - (line ? 1.2 : 0);
+    return { row: ROW.cut, tone: clamp(tall ? Math.min(tone, 1.3) : tone, 0, 7), z, run: 0 };
   }
   const nx = F(x + e, y, z) - F(x - e, y, z), ny = F(x, y + e, z) - F(x, y - e, z), nz = F(x, y, z + e) - F(x, y, z - e);
   const l = Math.hypot(nx, ny, nz) || 1;
@@ -291,9 +425,11 @@ export function dotAt(px: number, py: number): Dot {
   let v = 1.5 + 3.5 * Math.pow(clamp(z / 8.5), 0.85) + 3.5 * lit * (0.5 + 0.5 * open) + 1.6 * (open - 0.6);
   v += (h3(i, 2, 2) - 0.5) * 1.5 + (t < 0.09 ? -1.25 : t < 0.2 ? 0.55 : 0) + (fine < 0.3 ? -0.5 : 0);
   // (the knife between two folds takes the light)
-  if (at < 0.045 || at > 0.975) v += 1.3;
+  const whole = wholeAt(x, y);
+  if (at < 0.045 || at > 0.975) v += 1.3 * whole;
   // (its head goes up out of the light, and its foot stands in the dark)
-  v -= 3.2 * step(TOP - 2.6, TOP, z) + 0.9 * (1 - step(0, 0.7, z));
+  const cap = Math.min(TOP, capAt(x, y));
+  v -= 3.2 * step(cap - 2.6, cap, z) * step(1.5, 4, cap) + 0.9 * (1 - step(0, 0.7, z));
   // (THE HIGH WATER'S MARK: a line of dry mud, level, all along)
   if (Math.abs(z - 2.3 - 0.1 * n3(x, y, 9)) < 0.035) v -= 1.1;
   // (how many tiles a fold's number changes in here: so that a runnel is as wide wherever it runs)
@@ -301,7 +437,7 @@ export function dotAt(px: number, py: number): Dot {
   const turn = Math.max(0.16, Math.hypot(foldAt(x + e2, y, z) - f, foldAt(x, y + e2, z) - f, foldAt(x, y, z + e2) - f) / e2);
   const bed = Math.abs(at - 0.55 - 0.13 * Math.sin(z * 1.9 + Math.floor(f) * 2) - 0.1 * (n3(x, y, z * 1.4) - 0.5));
   const bed2 = h3(Math.floor(f), 8, 8) > 0.4 ? Math.abs(at - 0.8 + 0.09 * Math.sin(z * 2.6 + Math.floor(f))) : 1;
-  return { row: clamp(Math.floor(hue + 0.5 + dith * 0.5), 0, 7), tone: clamp(v, 0, 10.5), z, run: clamp(1 - Math.min(bed, bed2 * 1.3) / turn / 0.13) };
+  return { row: clamp(Math.floor(hue + 0.5 + dith * 0.5), 0, 7), tone: clamp(v, 0, 10.5), z, run: whole < 0.7 ? 0 : clamp(1 - Math.min(bed, bed2 * 1.3) / turn / 0.13) };
 }
 
 /** The floor: what the last flood laid down as it went. */
@@ -309,7 +445,7 @@ function ground(x: number, y: number, px: number, py: number): Dot {
   const d = way(x, y);
   // (ripples across the water's way, in drifts; mud dried and cracked where it stood; stones)
   const go = along(x, y);
-  const hall = go > 500;
+  const hall = go > 900 && go < 2500;
   const s = hall ? Math.hypot(x - HC[0], y - HC[1]) * 1.1 : go;
   let v = 3.7 + 1.5 * (n3(x / 3.5, y / 3.5, 20) - 0.5) - 1.5 * step(-1.3, 0.1, d);
   const mud = n3(x / 3.2, y / 3.2, 31);
@@ -342,13 +478,13 @@ function ground(x: number, y: number, px: number, py: number): Dot {
   const a = hallTurn(x, y) + 0.12 * Math.sin(s * 1.1) + 0.3 * (n3(x / 2.5, y / 2.5, 44) - 0.5);
   const way1 = (a / (2 * Math.PI)) * 26;
   const lives = h3(Math.floor(way1), 6, 6) * 7 < s;
-  const run = hall && lives ? clamp(1 - Math.abs(across(way1) - 0.5) / clamp((0.35 + 0.35 * h3(Math.floor(way1), 7, 6)) / (s + 0.5), 0.03, 0.4)) : 0;
+  const run = hall && lives ? clamp(1 - Math.abs(across(way1) - 0.5) / clamp((0.35 + 0.35 * h3(Math.floor(way1), 7, 6)) / (s + 0.5), 0.03, 0.4)) : go < 900 ? clamp(1 - Math.abs(sideAt(x, y) - 0.9 * Math.sin(go * 0.33) - 0.6 * Math.sin(go * 0.83 + 1)) / (0.3 + 0.38 * n3(go * 0.7, 3, 45))) : 0;
   return { row: ROW.floor, tone: clamp(v, 0, 10), z: 0, run };
 }
 /** Whether a body may stand at (x, y): clear of the wall's foot, and of the kerb, which must not hide its feet. */
 export function clearAt(x: number, y: number): boolean {
   if (way(x, y) > -0.3 || way(x + 0.45, y + 0.45) > -0.1) return false;
-  for (let z = 0.1; z < 1.6; z += 0.4) if (trunkAt(x, y, z) < 0.15) return false;
+  for (let z = 0.1; z < 1.6; z += 0.4) if (trunkAt(x, y, z, 0.13) < 0.15) return false;
   return true;
 }
 
