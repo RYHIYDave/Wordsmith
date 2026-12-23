@@ -649,7 +649,7 @@ const KEYS: ReadonlyArray<readonly [number, Full]> = [
   [HUSH + 0.46, hush()],
   [FALL - 0.12, hush({ faceTilt: 15, faceUp: 6 })],
   // (her hands opened, thrown wide and up: and they go)
-  [FALL + 0.1, hold({ faceTilt: 5, faceUp: 0, bend: 8, pitch: 3, pz: 0.6, lhx: 15, lhy: 14, lhz: 48, rhx: 13, rhy: -9, rhz: 53, le: -20, re: 20 })],
+  [FALL + 0.1, hold({ faceTilt: 5, faceUp: 0, bend: 8, pitch: 3, pz: 0.6, lhx: 15, lhy: 14, lhz: 48, rhx: 14, rhy: -10, rhz: 62, le: -20, re: 14 })],
   [FALL + 0.36, hold({ pitch: -5, bend: -10, pz: 5, faceTilt: 0, faceUp: 14, faceTurn: 0, lhx: 6, lhy: 21, lhz: 74, rhx: 6, rhy: -21, rhz: 74, le: -10, re: 10, lfp: 26, rfp: 30 })],
   [COVER + 0.45, hold({ pitch: -5, bend: -9, pz: 6, faceTilt: 4, faceUp: 10, faceTurn: -3, lhx: 4, lhy: 22, lhz: 70, rhx: 4, rhy: -22, rhz: 69, le: -10, re: 10, lfp: 26, rfp: 30 })],
   [COVER + 1.15, { ...REST_FULL, pz: REST_FULL.pz + 2.2, faceTilt: 9, lhy: REST_FULL.lhy + 3, lhz: REST_FULL.lhz + 3, rhy: REST_FULL.rhy - 3, rhz: REST_FULL.rhz + 2 }],
