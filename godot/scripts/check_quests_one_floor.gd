@@ -27,6 +27,7 @@ func _pic(name: String) -> void:
 	if not pics_on:
 		return
 	M.loot.offer = ""
+	M._hud.floor_card = {}
 	await RenderingServer.frame_post_draw
 	M.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, name])
 
@@ -42,7 +43,7 @@ func run(main, hero, d: String) -> void:
 	h.stays_down = true
 	var parts: String = M._arg("part")
 	if parts == "":
-		parts = "feather,hunt,seals,captain" if pics_on else "roll,feather,hunt,hunt0,huntfall,pillars,jar,seals,bird,ignore,cleared,royals,old,oldlate"
+		parts = "feather,hunt,seals,captain" if pics_on else "roll,feather,hunt,hunt0,huntfall,falls,pillars,jar,seals,bird,ignore,cleared,royals,old,oldlate"
 	for p in parts.split(","):
 		_part = p
 		await call("_p_" + p)
@@ -86,12 +87,14 @@ func _hero(c: int, home := true) -> void:
 
 
 func _town() -> void:
+	M.loot.msgs.clear()
 	M._build(M.home_place(), "start")
 	M._arrived()
 	await _run(1.2)
 
 
 func _floor(f: int) -> void:
+	M.loot.msgs.clear()
 	M._build("floor%d" % f, "way")
 	M._arrived()
 	await _run(1.2)
@@ -271,11 +274,29 @@ func _p_feather() -> void:
 	await _floor(7)
 	_clear_floor()
 	var b = _boss()
-	h.world = M._free_near(b.world + Vector2(4, 3))
-	h._place()
-	await _run(3.0, func(): return b.seen)
-	_line(q.marked().has(b), "floor 7: the quest's rune over the Queen once she is seen")
-	await _run(1.0)
+	var there := false
+	for d in [13.0, 11.0, 9.5, 8.0, 7.0, 6.0]:
+		h.world = M._spot_near(b.world, d, h.world)
+		h._place()
+		await _run(0.5, func(): return q.marked().has(b))
+		if q.marked().has(b):
+			there = true
+			break
+	_line(there, "floor 7: the quest's rune over the Queen once she is seen, before the fight (%.0f tiles)" % h.world.distance_to(b.world))
+	if pics_on:
+		# (stood where the phone's picture holds her and the rune over her)
+		var best := INF
+		var to: Vector2 = h.world
+		for y in range(-9, 10):
+			for x in range(-9, 10):
+				var p: Vector2 = (b.world + Vector2(x, y)).floor() + Vector2(0.5, 0.5)
+				var g: Vector2 = Iso.to_screen(b.world.x - p.x, b.world.y - p.y)
+				if M.map.walkable(floori(p.x), floori(p.y)) and absf(g.x) > 90.0 and absf(g.x) - 200.0 + absf(g.y - 90.0) * 2.0 < best:
+					best = absf(g.x) - 200.0 + absf(g.y - 90.0) * 2.0
+					to = p
+		h.world = to
+		h._place()
+	await _run(0.35)
 	await _pic("feather_mark")
 	await _kill(b)
 	await _run(0.5)
@@ -287,7 +308,9 @@ func _p_feather() -> void:
 	mark = await _talk("mystic")
 	var w := _new_word(was)
 	_line(mark and q.feather == "given" and may.has(w), "brought: she gives %s at once, of %s: %s %s" % [w, str(may), _said("The mystic closes"), _said("She gives you")])
-	await _run(0.5)
+	if pics_on:
+		await _run(20.0, func(): return M.loot.toast.is_empty())
+	await _run(0.3)
 	await _pic("feather_prize")
 	_line(_logs("THE QUEEN'S FEATHER") == "" and _logs("THE WARD-STONE") == "", "out of the log, and nothing hangs on it: %s" % str(_log()))
 
@@ -332,7 +355,11 @@ func _p_hunt() -> void:
 	h._place()
 	await _run(3.0, func(): return wolf.seen)
 	_line(q.marked().has(wolf), "the rune over the Mist Wolf once he is seen")
-	await _run(0.4)
+	if pics_on:
+		q.hunt["t"] = 0.0
+		h.world = M._free_near(wolf.world + Vector2(-2.6, -2.2))
+		h._place()
+		await _run(1.0)
 	await _pic("hunt_mark")
 	await _kill(B["stag"])
 	await _run(8.0)
@@ -428,6 +455,51 @@ func _p_huntfall() -> void:
 	_line(await _home_way(10.0) and q.taken() == 3, "the last down: the way home rises, all three pieces his")
 
 
+## The others half done, he falls to the floor's own foes and rises; then the app closed and opened: each as he left it.
+func _p_falls() -> void:
+	for f in [6, 7, 12, 15, 19]:
+		await _hero(f - 1, false)
+		if f == 6:
+			M.quest610.roll = "asked"
+		await _floor(f)
+		match f:
+			6:
+				M.quest610.holds.st[0]["words"] = ["power"]
+				M.quest610.holds._won(0)
+				await _pick(M.quest610, M.quest610._things.find_custom(func(t): return t["what"] == "roll"))
+			15:
+				await _pick(M.quest1115)
+			19:
+				h.world = M._free_near(Vector2(float(M.quest1620._jar["x"]), float(M.quest1620._jar["y"])))
+				await _run(0.5)
+		var was := _state()
+		var fell: bool = await _falls()
+		await _asked()
+		await _go(1.2)
+		R.press("yes")
+		await _go(5.0, func() -> bool: return h.alive)
+		h.unhurt = true
+		_line(fell and h.alive and _state() == was, "floor %d, half done, he falls and rises: %s" % [f, _state()])
+		var r: Dictionary = Save.run_of(M)
+		r["keep"] = Keep.of(M)
+		var back: Dictionary = JSON.parse_string(JSON.stringify(r))
+		M._build("town", "start")
+		await _run(0.3)
+		Save.restore_run(M, back)
+		M._build(str(back["keep"]["place"]), "start")
+		Keep.put_back(M, Keep.begin(M, back))
+		await _run(0.5)
+		_line(_state() == was, "closed there and opened: %s" % ("the same" if _state() == was else _state()))
+
+
+func _state() -> String:
+	var a = M.quest610
+	var b = M.quest1115
+	var c = M.quest1620
+	return "roll %s %d, feather %s, jar %s %s, seals %d and %d lying, bird %s %s, captain %s %s; %s" % [a.roll, a.roll_pages, a.feather, b.jar, b._jar != null, b.taken(), b._things.size(),
+		c.bird, c._bird_at != null, c.captain_jar, c._jar != null, str(_log())]
+
+
 # --- 4 THE OBELISKS ---
 
 func _p_pillars() -> void:
@@ -489,7 +561,7 @@ func _p_seals() -> void:
 	_line(q._things.is_empty() and _log().is_empty(), "floor 13: nothing of them; the log: %s" % str(_log()))
 	await _hero(14)
 	var mark: bool = await _talk("mystic")
-	_line(mark and q.seals == "asked" and _said("The mystic: \"The Censor strikes") != "", "floor 14 beaten: asked: %s" % _long("mystic"))
+	_line(mark and q.seals == "asked" and _said("The mystic: \"The Censor's ink") != "", "floor 14 beaten: asked: %s" % _long("mystic"))
 	_line(_logs("THE CITY SEALS") == "Find the city seals (0 of 3).", "the log: %s" % str(_log()))
 	await _run(0.6)
 	await _pic("seals_ask")
@@ -586,7 +658,7 @@ func _p_captain() -> void:
 	h.world = M._free_near(at + Vector2(2.6, 1.0))
 	h._place()
 	M._hud.floor_card = {}
-	await _run(1.4)
+	await _run(5.0 if pics_on else 1.4)
 	await _pic("captain_mark")
 	h.world = M._free_near(at)
 	h._place()
@@ -746,3 +818,4 @@ func _p_oldlate() -> void:
 	await _talk("mystic")
 	await _run(1.0)
 	_line(_pieces().any(func(it): return not had.has(it) and it["slot"] == "chest"), "and she pays it")
+

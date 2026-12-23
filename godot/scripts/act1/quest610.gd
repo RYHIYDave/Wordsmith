@@ -368,14 +368,15 @@ func hunt_holds() -> bool:
 	return QOF.on() and not hunt_left().is_empty()
 
 
-## Whom the quest's rune stands over on a floor: the beasts of the hunt; the Queen, her feather asked for.
+## Whom the quest's rune stands over on a floor: the beasts of the hunt; the Queen, her feather asked for. (A boss, till his fight
+## begins: in it his name is at the top, and the rune would lie on him as he moves.)
 func marked() -> Array:
 	if not QOF.on() or main.is_home(main.place) or main.map == null:
 		return []
-	var out: Array = _beasts.map(func(b): return b[0]).filter(func(m): return is_instance_valid(m) and not m.dead and m.seen)
+	var out: Array = _beasts.map(func(b): return b[0]).filter(func(m): return is_instance_valid(m) and not m.dead and m.seen and (not m.boss or m.state == "sleep"))
 	if int(main.map.depth) == QOF.FEATHER and feather == "asked" and main.story_here() and main._monsters != null:
 		for m in main._monsters.list:
-			if is_instance_valid(m) and m.boss and m.kind == "queen" and not m.dead and m.seen:
+			if is_instance_valid(m) and m.boss and m.kind == "queen" and not m.dead and m.seen and m.state == "sleep":
 				out.append(m)
 	return out
 

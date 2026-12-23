@@ -35,6 +35,9 @@ const SEALS := 15
 const COURT := 16
 const KEEP := 19
 
+## Side rooms nothing is laid in: 19's thirteenth, whose floor and walls its look has black (floor19v2).
+const NOT_IN := {19: [13]}
+
 static var _d = null
 static var _chests = null
 static var _pics := {}
@@ -133,7 +136,7 @@ static func side_rooms(main, off: Vector2) -> Array:
 	if main.map.land == null:
 		return out
 	for a in main.map.land.get("areas", []):
-		if a["role"] != "side":
+		if a["role"] != "side" or (NOT_IN.get(int(main.map.depth), []) as Array).has(int(a.get("room", -1))):
 			continue
 		var at: Vector2 = main.loot.floor_near(Vector2(float(a["blob"]["x"]), float(a["blob"]["y"])))
 		if main.quest_guard == null or main.quest_guard._reachable(at, 1.0):
