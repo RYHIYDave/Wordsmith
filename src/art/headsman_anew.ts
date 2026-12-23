@@ -39,7 +39,7 @@ const turn = (v: V3, k: V3, deg: number): V3 => {
 const COAT = ramp7('#05021a', '#0a0620', '#120a2a', '#1e1238', '#322048', '#5c5c88', '#a4b0cc');
 /** Where it is scuffed: the edges, the elbows. */
 const SCUFF = ramp7('#0e0820', '#1c1230', '#35233c', '#583e48', '#826050', '#ac8a6a', '#d0b08a');
-const LINING = ramp7('#2c0626', '#540a30', '#8a1034', '#c01c3a', '#ea3c40', '#ff7454', '#ffb488');
+const LINING = ramp7('#2c0626', '#540a30', '#8a1034', '#a81636', '#c4263a', '#d63a42', '#ea6452');
 const HOOD = ramp7('#0e0420', '#1c0828', '#320a30', '#520c32', '#7c1230', '#ae1e34', '#dc4640');
 const WRAP = ramp7('#050214', '#0a061c', '#120c2a', '#1e163a', '#33284c', '#524866', '#84809a');
 const BOOT = ramp7('#040110', '#080416', '#0e0820', '#160e2c', '#20163a', '#2e2450', '#443c6a');

@@ -164,6 +164,11 @@ func _look() -> void:
 	for k in 3:
 		h.world = boss.world + [Vector2(1.9, 0.5), Vector2(1.5, 1.5), Vector2(0.4, 1.9)][k]
 		h._place()
+		if M._arg("burn") != "":
+			# (`--burn=1`: burning, poisoned, chilled: the tint lies on him, not on a box round him)
+			boss.burn_t = 5.0 if k == 0 else 0.0
+			boss.poison_t = 5.0 if k == 1 else 0.0
+			boss.chill_t = 5.0 if k == 2 else 0.0
 		await _wait_calm(0.7)
 		await _snap("look%d" % k)
 	print("HEADSMANANEW LOOK done")
