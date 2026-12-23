@@ -91,7 +91,7 @@ export const REST_OF: Record<Who, CuPose> = (() => {
     cultist: base,
     dagger: {
       ...base, hip: [-1, 0, -4], hips: [14, 0, 0], chest: [26, 0, -10], head: [-22, 0, 8], footR: [-6, -5, 2.2], footL: [6, 4.6, 2.2], handR: [11, -17, 25], handL: [17, 9, 24],
-      elbowR: [-0.5, -0.5, -0.9], elbowL: [-0.3, 0.5, -0.9], fire: 0, palmL: 0.6, blade: norm([0.9, 0.15, 0.5]), trail: [-1.5, 0, 0],
+      elbowR: [-0.5, -0.5, -0.9], elbowL: [-0.3, 0.5, -0.9], fire: 0, palmL: 0.6, blade: norm([0.55, 0, 0.83]), trail: [-1.5, 0, 0],
     },
     priest: { ...base, hip: [0, 0, 0.5], hips: [2, 0, 0], chest: [10, 0, 0], head: [-16, 0, 0], handR: [1, -17.5, 33], staff: norm([0.03, -0.05, 1]), under: 33, elbowR: [-0.4, -1, -0.5] },
   };
@@ -201,7 +201,7 @@ export function blaze(L: Lit, x: number, y: number, z: number, size: number, way
     const a = (0.55 + k * 0.9) * long;
     const o = (hash(i, 2, seed + 7) - 0.5) * 2.4 * half * (0.5 + k);
     const X = Math.round(x + dx * a - dy * o), Y = Math.round(y + dy * a + dx * o);
-    if (k > 0.9 || X < 0 || Y < 0 || X >= px.w || Y >= px.h) continue;
+    if (k > 0.9 || X < 0 || Y < 0 || X >= px.w || Y >= px.h || L.z[Y * px.w + X] > z) continue;
     const c = FIRES[k < 0.35 ? 5 : k < 0.65 ? 3 : 2];
     px.d.set([c[0], c[1], c[2], 255], (Y * px.w + X) * 4);
   }
@@ -235,7 +235,7 @@ export function paintCult(who: Who, look: number, yaw: number, Q: CuPose, C: Can
   const stole = of({ tones: STOLE, hollow: 0.12, least: 0.42, at: (p, n) => { const c = char(n, p); return c ? { d: c } : null; } });
   const cord = of({ tones: CORD, at: (p) => ({ d: mod(p[2] * 1.3 + (p[0] - p[1]) * 0.9, 2.2) < 0.8 ? -1.2 : 0 }) });
   const skin = of({ tones: K.skin, hollow: 0.16, at: (p, n, tag) => (tag === 'arm' && mod(p[2] * 0.9 + p[0] * 0.5 + p[1] * 0.4, 4.2) < 0.85 ? { d: -1.1 } : tag === 'foot' ? { d: -0.9 + 0.8 * hash(Math.floor(p[0]), Math.floor(p[1]), 3) } : null) });
-  const bone = of({ tones: BONE, shine: 0.22, least: 0.38, at: (p) => ({ d: hash(Math.floor(p[0] * 0.8), Math.floor(p[2] * 0.8 + p[1]), 8) < 0.12 ? -1 : 0 }) });
+  const bone = of({ tones: BONE, shine: 0.22, least: 0.5, at: (p) => ({ d: hash(Math.floor(p[0] * 0.8), Math.floor(p[2] * 0.8 + p[1]), 8) < 0.12 ? -1 : 0 }) });
   const rags = of({ tones: RAGS, hollow: 0.2, at: (p) => { const b = mod(p[2] * 0.95 + (p[0] + p[1] * 0.6) * 0.35, 3); return { d: b < 0.8 ? -1.5 : b > 2.3 ? 0.6 : 0 }; } });
   const wood = of({ tones: WOOD, shine: 0.12 });
   const iron = of({ tones: IRON, shine: 0.35 });
@@ -317,6 +317,7 @@ export function paintCult(who: Who, look: number, yaw: number, Q: CuPose, C: Can
     const m = skirt(g, robe, 'mantle', { top: c0, tx: mul(yoke.way([1, 0, 0]), 4), ty: mul(yoke.way([0, 1, 0]), 6), foot: add(yoke.to([-1.6, 0, 27.5]), [Q.trail[0] * 0.5, Q.trail[1] * 0.4, Q.lift * 0.3]), rx: 8.2 * De, ry: 12.4 * W, long: 14, n: 8, push: [], fwd: yoke.way([1, 0, 0]), whip: Q.whip * 0.5, ragged: 1.2, seed: seed + 5, thick: 0.6, bulge: 1.6, skip: (a) => Math.cos(a) > 0.55 });
     m.forEach((r, i) => { const a = (i / m.length) * TAU; if (Math.cos(a) <= 0.55) g.cone(bone, 'tooth' + i, r[2], add(r[2], [0, 0, -2.6]), 0.9, 0.35, 0); });
   }
+  let badge: V3 | null = null;
   // THE STOLE: round the neck, its two ends down before him over the folds
   if (!knife || look === 0) {
     const m = priest ? gold : stole;
@@ -331,6 +332,7 @@ export function paintCult(who: Who, look: number, yaw: number, Q: CuPose, C: Can
       const kn = add(lerp3(pick[0], pick[1], 1), [1.5, 0, 0]);
       const he = add(lerp3(pick[1], pick[2], ends), [1.6, 0, 0]);
       const pts = knife ? [a, b, c, add(c, [Q.trail[0] * 1.1 + 1.2, s * 0.8, -6.5])] : [a, b, c, [kn[0], lerp(kn[1], s * 2.1, 0.75), kn[2]] as V3, [he[0], lerp(he[1], s * 2.3, 0.75), he[2]] as V3];
+      if (s !== -1) badge = add(lerp3(pts[pts.length - 2], pts[pts.length - 1], 0.72), [0.6, 0, 0]);
       g.strip(m, 'stole' + s, pts, pts.map(() => wide), J.hips.way([0, 1, 0]), 0.5, priest ? 0 : 2.4);
       if (priest) g.strip(stole, 'lining' + s, pts.map((p) => add(p, [-0.35, 0, 0])), pts.map(() => wide + 1.8), J.hips.way([0, 1, 0]), 0.45, 0);
     }
@@ -533,9 +535,8 @@ export function paintCult(who: Who, look: number, yaw: number, Q: CuPose, C: Can
   if (up <= 0.5 && look !== 0 || (up > 0.5 && huge)) lay(lit, g.W(H.to(h(1.6, 0.8, 53.4))), ['r.r', 'rrr', '.r.'], { r: '#a02c40' }, 1.2);
   // (THE CULT'S MARK at the end of the stole: the skull, its jaw dropped)
   if (!knife && Q.burn < 0.3) {
-    const pick = ring[look === 2 ? 0 : 1];
-    const p = add(lerp3(pick[1], pick[2], look === 1 && !priest ? 0.2 : 0.55), [2.4, look === 2 ? 0 : 1.2, 0]);
-    if (dot3(own, g.F) > 0) lay(lit, g.W(p), ['.bb.', 'bbbb', 'dbdb', 'bbbb', 'b..b', '.bb.'], { b: '#ffe6cc', d: '#54103e' }, 2.2);
+    const p = badge ?? belt;
+    if (dot3(own, g.F) > 0) lay(lit, g.W(p), ['.bb.', 'bbbb', 'dbdb', 'bbbb', 'b..b', '.bb.'], { b: '#ffe6cc', d: '#54103e' }, 4);
   }
   let flame: CuDrawn['flame'] = null;
   if (fa) {

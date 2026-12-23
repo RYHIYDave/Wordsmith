@@ -59,7 +59,7 @@ def look():
             if os.path.exists(p):
                 im.paste(Image.open(p).convert('RGB'), (k * 1266, y + 32 + j * 617))
             words(im, (k * 1266 + 14, y + j * 617), f'{"FLOOR 4" if j == 0 else "FLOOR 6"}, as the phone shows it: {t.upper()}')
-    im.quantize(255, dither=0).save(f'{OUT}/cult_look.png', optimize=True)
+    im.save(f'{OUT}/cult_look.png', optimize=True)
 
 ROWS = [('THE THROW', 'cultist:0', 'attack', [8, 17, 28, 34, 36, 42]), ('THE THROW, from the other side', 'cultist:2', 'attack', [8, 17, 28, 34, 36, 42]), ('THE KNIFE: three cuts, the leap, the miss', 'dagger:0', 'attack', [15, 22, 29, 33, 36, 50]),
         ('THE PRIEST: his fire', 'priest:0', 'attack', [6, 16, 20, 22, 25]), ('THE PRIEST: his censer', 'priest:1', 'censer', [8, 14, 18, 22, 24, 30]), ('STRUCK; a great blow', 'cultist:1', 'reel', [0, 2, 4, 9]), ('A DEATH: thrown back', 'cultist:2', 'die', [1, 5, 8, 14, 29]), ('A DEATH: his own flame', 'cultist:0', 'burnt', [2, 8, 14, 20, 35])]
@@ -78,7 +78,7 @@ def poses():
         if r[2] == 'reel':
             im.paste(J['pk'], (4 * w * z, i * h * z))
         words(im, (14, i * h * z + 8), r[0])
-    im.quantize(255, dither=0).save(f'{OUT}/cult_poses.png', optimize=True)
+    im.save(f'{OUT}/cult_poses.png', optimize=True)
 
 if 'poses' in sys.argv[2:] or len(sys.argv) == 2:
     poses()

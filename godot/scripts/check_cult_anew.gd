@@ -32,21 +32,23 @@ func _shot(path: String) -> void:
 
 ## The widest open floor near the way in: he stands at its middle.
 func _open() -> Vector2:
+	# (the same one each time on the same laying: out of the map alone; `--spot=` the next ones)
 	var best := Vector2.ZERO
-	var most := -1.0
-	for m in M._monsters.list:
-		if not is_instance_valid(m) or m.boss:
-			continue
-		var c: Vector2 = m.world.floor() + Vector2(0.5, 0.5)
-		var got := 0.0
-		for dy in range(-6, 7):
-			for dx in range(-6, 7):
-				if M.map.fits(c.x + dx, c.y + dy, 0.4):
-					got += 1.0
-		got += float(_arg("spot", "0")) * fmod(absf(c.x * 7.3 + c.y * 3.1), 20.0)
-		if got > most:
-			most = got
-			best = c
+	var most := -1
+	for ty in range(8, M.map.h - 8, 3):
+		for tx in range(8, M.map.w - 8, 3):
+			if not M.map.walkable(tx, ty):
+				continue
+			var got := 0
+			for dy in range(-6, 7, 2):
+				for dx in range(-6, 7, 2):
+					if M.map.fits(tx + dx + 0.5, ty + dy + 0.5, 0.4):
+						got += 1
+			got = got * 100 + absi(hash(tx * 31 + ty * 977 + int(_arg("spot", "0")))) % 100
+			if got > most:
+				most = got
+				best = Vector2(tx + 0.5, ty + 0.5)
+	print("  (laying %s, at %s)" % [M.map.w, best])
 	return best
 
 
@@ -170,10 +172,13 @@ func _fought(kind: String, dist: float) -> Array:
 	m.max_life = 100000.0
 	m.life = 100000.0
 	m._cd = 0.5
+	m._anim_t = 0.0  # (its standing begins anywhere in its round, by chance)
 	var out := []
 	var none := 0
 	var lists := {}
 	for i in 180:
+		# (chance the same each frame both times: other things of the floor draw on it too)
+		seed(1000 + i)
 		if i % 23 == 12 and i < 145:
 			m.damage(5.0)
 		if i == 150:

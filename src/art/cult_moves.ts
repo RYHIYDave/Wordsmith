@@ -160,7 +160,7 @@ const burnt = (who: Who, frames: number): CultClip => {
 };
 
 // ------------------------------------------------------------------------------------------------ THE KNIFE MAN
-const kIdle = clip(24, 20, 2, (f) => { const a = (f / 24) * TAU; return { ...K0, hip: [-1 + Math.sin(a), Math.cos(a) * 1.4, -4 - Math.sin(a * 2) * 0.9], chest: [26 + 3 * Math.sin(a * 2), 0, -10 + 5 * Math.cos(a)], head: [-22, 4 * Math.sin(a), 8 + 8 * Math.sin(a)], handR: [11 + Math.sin(a), -17, 25 + 1.4 * Math.cos(a)], handL: [17, 9 + Math.sin(a), 24 + Math.sin(a * 2)], blade: norm([0.9, 0.15 + 0.2 * Math.sin(a), 0.5]) }; }, { loop: true });
+const kIdle = clip(24, 20, 2, (f) => { const a = (f / 24) * TAU; return { ...K0, hip: [-1 + Math.sin(a), Math.cos(a) * 1.4, -4 - Math.sin(a * 2) * 0.9], chest: [26 + 3 * Math.sin(a * 2), 0, -10 + 5 * Math.cos(a)], head: [-22, 4 * Math.sin(a), 8 + 8 * Math.sin(a)], handR: [11 + Math.sin(a), -17, 25 + 1.4 * Math.cos(a)], handL: [17, 9 + Math.sin(a), 24 + Math.sin(a * 2)], blade: norm([0.55, 0.14 * Math.sin(a), 0.83]) }; }, { loop: true });
 export const K_GO = (16 / 26) * 2.6 * TILE3;
 /** He runs bent double, his chest over his knees, the blade trailing behind him. */
 const kRun = clip(16, 26, 1, (f) => {
