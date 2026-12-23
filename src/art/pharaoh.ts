@@ -550,8 +550,10 @@ export function sculptMummy(out: number | null, yaw: number, seed = 0, rim: stri
   for (const s of [1, -1]) sc.mark(P(lean + 11, 1 + s * 2.6, 64), FLAME[3], 2, 2, 0, 0, 4);
   for (const s of [1, -1] as const) {
     const hip = P(0, s * 4, 30);
-    const ank = s > 0 ? P(15, 5, 3.4) : P(-11, -5, 3.4);
-    const knee = bend(hip, ank, 16 * k, 15.6 * k, F);
+    // (coming out of the wall he steps down from the painted ground to the floor, a hand's height under it)
+    const down = out !== null && s > 0;
+    const ank = s > 0 ? P(15, 5, down ? -9 : 3.4) : P(-11, -5, 3.4);
+    const knee = bend(hip, ank, (down ? 20 : 16) * k, (down ? 20 : 15.6) * k, F);
     sc.cone(lim(hip, knee, 3 + s), `l${s}`, hip, knee, 4 * k, 3.2 * k, 2, more);
     sc.cone(lim(knee, ank, 13 + s), `l${s}`, knee, ank, 3.3 * k, 2.4 * k, 1, more);
     sc.cone(body, `l${s}`, ank, add(ank, add(mul(F, 7 * k), [0, 0, -1.4 * k])), 2.4 * k, 1.8 * k, 1, more);

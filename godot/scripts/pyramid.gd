@@ -143,7 +143,9 @@ func king(pose: String, x := 0.0, y := 0.0) -> void:
 	var disc := foot + ({"seated": Vector2(0, -170), "risen": Vector2(1, -198), "unwound": Vector2.ZERO}[pose] as Vector2)
 	if pose == "unwound":
 		disc = _at(R, mid, mid, 4.4)
-	_gold_beam = _strip(_at(R, from[0], from[1], from[2]), disc, float(R["at"][0]) + float(R["at"][1]) + 14.0, float(R["at"][0]) + float(R["at"][1]) + x + y + 0.5, 1.0)
+	# (it comes from beyond the picture's edge)
+	var src := _at(R, from[0], from[1], from[2])
+	_gold_beam = _strip(src + (src - disc) * 0.9, disc, float(R["at"][0]) + float(R["at"][1]) + 14.0, float(R["at"][0]) + float(R["at"][1]) + x + y + 0.5, 1.0)
 	_king_nodes.append(_glare(disc, 210.0 if pose != "unwound" else 120.0, 0.85, float(R["at"][0]) + float(R["at"][1]) + x + y + 0.5))
 
 
@@ -156,7 +158,7 @@ func mummy(which: String, R: Dictionary, x: float, y: float) -> void:
 	sh.scale = Vector2(0.62, 0.31)
 	sh.modulate = Color(0.05, 0.03, 0.1, 0.7)
 	flats.add_child(sh)
-	_stand(_pic(load(DIR + "mummy_%s.png" % which), Vector2.ZERO), _at(R, x, y) + Vector2(m["x"], m["y"]), float(R["at"][0]) + float(R["at"][1]) + x + y)
+	_stand(_pic(load(DIR + "mummy_%s.png" % which), Vector2.ZERO), _at(R, x, y, 0.36 if which == "step" else 0.0) + Vector2(m["x"], m["y"]), float(R["at"][0]) + float(R["at"][1]) + x + y + 0.3)
 
 
 func _beam(R: Dictionary, a: Array, b: Array, wide: float) -> Array:
@@ -323,7 +325,7 @@ func _burn() -> void:
 					k = 1.0
 		var id: int = m.get_instance_id()
 		if k > 0.0:
-			m._sprite.modulate = Color(4.6, 4.0, 2.9)
+			m._sprite.modulate = Color(11.0, 9.5, 7.0)
 			_lit[id] = true
 		elif _lit.has(id):
 			m._sprite.modulate = Color.WHITE

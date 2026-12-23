@@ -26,8 +26,8 @@ func run(main, hero, dir: String) -> void:
 		if f.get("gone", false):
 			gone.append(float(f["along"]))
 	# (one of the rank still coming out of his shape; one out, a step from his)
-	P.mummy("out", C, gone[0] - 1.1, -0.3)
-	P.mummy("step", C, gone[1] + 0.1, -1.95)
+	P.mummy("out", C, gone[0] + 0.5, -0.9)
+	P.mummy("step", C, gone[1] + 0.1, -2.3)
 	for k in ["corridor", "mirror", "throne", "risen", "unwound"]:
 		if OS.has_environment("WS_STILL") and OS.get_environment("WS_STILL") != k:
 			continue
