@@ -61,7 +61,7 @@ one talent alone (`--only=tinkflav --lv= --of= --seed=`). Each is one run of 18 
 | 50 | Saddle Guns | 161 | 1110 | 2564 |
 | 50 | On the March | 154 | 1005 | 2153 |
 | 50 | strongest over weakest | 1.20 | 1.21 | 1.20 |
-Not in the table: a bolt or a flame against a bomb, 16% to 24% apart at level 10, 11% to 19% at 20 and 50.
+Bolts, Flames and Bombs against each other: strongest over weakest 1.23, 1.24, 1.19 at level 10; 1.19, 1.15, 1.17 at 20; 1.15, 1.14, 1.11 at 50.
 
 ## What was mended
 
