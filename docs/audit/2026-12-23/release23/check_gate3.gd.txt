@@ -1,0 +1,200 @@
+## (scratch) The Chained One's gateway: burning; the crank turned, home and back; the save read back; an endless level. --only=gate3 --probe=story|endless
+extends "res://scripts/check_boss_intro.gd"
+
+const SaveS := preload("res://scripts/save.gd")
+
+
+func _g() -> Dictionary:
+	for d in M.map.doors:
+		if d["kind"] == "bossgate":
+			return d
+	return {}
+
+
+func _at(k: float) -> Vector2:
+	var g := _g()
+	var mid := Vector2(g["middle"]["x"], g["middle"]["y"])
+	var room: Dictionary = M.map.room(int(g["room"]))
+	var hall := Vector2(float(room["x"]) + float(room["w"]) / 2.0, float(room["y"]) + float(room["h"]) / 2.0)
+	var into: Vector2 = Vector2(0.0, signf(hall.y - mid.y)) if g["alongX"] else Vector2(signf(hall.x - mid.x), 0.0)
+	return mid + into * k
+
+
+func _past() -> float:
+	var a := _at(0.0)
+	return (h.world - a).dot(_at(1.0) - a)
+
+
+func _clear_floor() -> void:
+	h = M.hero
+	h.unhurt = true
+	h.life = h.max_life
+	for o in M._monsters.list.duplicate():
+		if is_instance_valid(o) and not o.boss:
+			M._monsters.take_off(o)
+
+
+func _burning() -> void:
+	h.world = _at(-2.5)
+	await _secs(0.3)
+	await _walk(_at(3.0), 4.0, func() -> bool: return false)
+	var walked := _past()
+	h.world = _at(-1.6)
+	h.face = (_at(1.0) - _at(0.0))
+	await _secs(0.3)
+	h._begin_lunge(_at(3.0))
+	await _secs(1.0)
+	var leapt := _past()
+	# (a shot, laid before the gateway and sent through it)
+	var mgr = M._monsters
+	var b = _boss("chained")
+	mgr.shoot(b, _at(1.0) - _at(0.0), 9.0, 12.0, 1.0)
+	mgr._arrows.back()["pos"] = _at(-1.5)
+	var a = mgr._arrows.back()
+	var far := -9.0
+	for i in 60:
+		await M.get_tree().process_frame
+		far = maxf(far, (Vector2(a["pos"]) - _at(0.0)).dot(_at(1.0) - _at(0.0)))
+	_line(walked < 0.0 and leapt < 0.0 and far < 0.8, "burning: he walks to %.2f, leaps to %.2f, a shot flies to %.2f (the gateway's middle is 0)" % [walked, leapt, far])
+
+
+func _crank() -> void:
+	var F = M.furnace
+	F._taken("gear", h.world)
+	h.world = M._free_near(Vector2(F._crank["x"], F._crank["y"]))
+	await _secs(5.0)
+
+
+func _fight(tag: String, entrance: bool) -> void:
+	_clear_floor()
+	var b = _boss("chained")
+	h.world = _at(-2.5)
+	await _secs(0.6)
+	var ok := false
+	for k in 4:
+		if not ok:
+			ok = await _walk(_at(4.5), 6.0, func() -> bool: return int(_g()["want"]) == 0)
+	await _frames(2)
+	var played: bool = h.scene_on
+	var t := 0.0
+	while (h.scene_on or b.waits) and t < 12.0:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	await _secs(1.0)
+	var shut := [float(_g()["open"]), int(M.map.walk[int(_g()["tiles"][1])])]
+	_line(ok and played == entrance and not b.waits and shut[0] < 0.05 and shut[1] == 0, "%s (%s, quest '%s'): walked in %s; entrance played %s; the fight on after %.1f s; the gate down (open %.2f, walk %d)" % [tag, load("res://scripts/new_floor.gd").pick, M.loot.furnace, ok, played, t, shut[0], shut[1]])
+	# (and he does strike)
+	h.blow_log = []
+	h.unhurt = false
+	var l0: float = h.life
+	var hurt := false
+	t = 0.0
+	while t < 12.0 and not hurt:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		hurt = h.life < l0 - 0.5
+		h.life = maxf(h.life, l0 * 0.5)
+	h.unhurt = true
+	h.life = h.max_life
+	await M._d_kill(b)
+	await _secs(3.0)
+	var up := [float(_g()["open"]), int(M.map.walk[int(_g()["tiles"][1])])]
+	_line(hurt and b.dead and up[0] > 0.95 and up[1] == 1, "%s: he struck the hero %s; dead %s; the gate up again (open %.2f, walk %d)" % [tag, hurt, b.dead, up[0], up[1]])
+
+
+## Down the way on, on his own feet.
+func _leave(tag: String) -> void:
+	var t := 0.0
+	var was: int = M.endless
+	var floor0: String = M.place
+	while M.ways.state != "open" and t < 20.0:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	var tiles: Array = M.ways._way_tiles()
+	if M.ways.state != "open" or tiles.is_empty():
+		_line(false, "%s: the way on did not open (%s)" % [tag, M.ways.state])
+		return
+	var st := {"kind": M.ways.way_kind()}
+	var goal := Vector2(int(tiles[0]) % int(M.map.w) + 0.5, int(tiles[0]) / int(M.map.w) + 0.5)
+	var from: Vector2 = h.world
+	# (the way there tile by tile over the walk grid)
+	var W: int = M.map.w
+	var s := floori(from.y) * W + floori(from.x)
+	var prev := {s: s}
+	var q := [s]
+	var end := -1
+	while not q.is_empty() and end < 0:
+		var c: int = q.pop_front()
+		for d in [1, -1, W, -W]:
+			var k: int = c + d
+			if prev.has(k) or k < 0 or k >= M.map.walk.size() or M.map.walk[k] == 0:
+				continue
+			prev[k] = c
+			if Vector2(k % W + 0.5, k / W + 0.5).distance_to(goal) < 1.6:
+				end = k
+				break
+			q.append(k)
+	var way := []
+	var c := end
+	while c >= 0 and c != s:
+		way.push_front(Vector2(c % W + 0.5, c / W + 0.5))
+		c = prev[c]
+	way.append(goal)
+	for p in way:
+		if M.endless != was or M.place != floor0:
+			break
+		await _walk(p, 2.0, func() -> bool: return M.endless != was or M.place != floor0)
+	t = 0.0
+	while t < 6.0 and M.endless == was and M.place == floor0:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	var qg = M.get("quest_guard")
+	print("GATE3 AT %s goal %s tiles %s taken %s state %s held %.2f alive %s inv %s panel '%s' paused %s guard %s stuck %s going %s msgs %s" % [h.world, goal, tiles.map(func(i): return Vector2(int(i) % int(M.map.w), int(i) / int(M.map.w))), M.ways._taken(), M.ways.state, h.held, h.alive, M._inv.visible, M._mini.open, M.get_tree().paused, qg.held() if qg != null and qg.has_method("held") else qg, _stuck, M._going, str(M.loot.msgs if M.loot.get("msgs") != null else "").right(300)])
+	await M._snap(dir.path_join("leave.png"))
+	_line(end >= 0 and (M.endless != was or M.place != floor0), "%s: the way on opened (%s), %d tiles to it, walked down: %s, endless %d to %d, now %s" % [tag, st.get("kind", "stairs"), way.size(), end >= 0, was, M.endless, M.place])
+
+
+func run(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	M.loot.taught = true
+	Cine.BOSS_INTROS = true
+	M.get_tree().process_frame.connect(func() -> void:
+		if M._inv.visible:
+			M._inv.toggle())
+	await _onto(3)
+	_clear_floor()
+	if M._arg("probe") == "endless":
+		M.open_endless(20)
+		M.endless_floor = 3
+		await M.go_endless()
+		await _secs(2.0)
+		_line(M.in_endless and not M.story_here() and M.furnace == null, "on endless level %d, laid on floor 3, no furnace" % M.endless)
+		await _fight("endless", Cine.spec_of("chained").size() > 0)
+		await _leave("endless")
+	else:
+		await _burning()
+		await _crank()
+		M.go_warp("town")
+		await _secs(2.0)
+		M.go_warp("floor3")
+		await _secs(2.0)
+		await _fight("home and back", true)
+		# THE APP CLOSED AFTER THE CRANK: the save as it is written, read back; he wakes in town, and down by the waypoint
+		await _onto(3)
+		_clear_floor()
+		await _crank()
+		var text := JSON.stringify(SaveS.run_of(M))
+		M.loot.furnace = ""
+		SaveS.restore_run(M, JSON.parse_string(text))
+		var read: String = M.loot.furnace
+		var at: Array = M.open_at()
+		await M.go_to(at[0], at[1])
+		await _secs(1.5)
+		M.go_warp("floor3")
+		await _secs(2.0)
+		_line(read == "out", "the save read back: the quest '%s'; he wakes in %s" % [read, at])
+		await _fight("the app opened again", true)
+		await _leave("the app opened again")
+	print("GATE3: %d checks, %d wrong" % [n, bad])
