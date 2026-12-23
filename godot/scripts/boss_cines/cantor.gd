@@ -181,8 +181,10 @@ static func cam(c, V: Vector2) -> Dictionary:
 	# (face to face, the hero and its own; he over them, behind: as close as holds the two and him to the top of his pipes)
 	if K.yours != null and not K.spot.is_empty():
 		var E0: Vector2 = K.at_px(K.spot["E"])
-		var U2: Rect2 = c._hero_box().merge(Rect2(E0 + Vector2(-36, -104), Vector2(72, 110))).merge(Rect2(him + Vector2(-46, -142), Vector2(92, 146))).grow(4.0)
-		var z2: float = clampf(minf(V.x / U2.size.x, high / U2.size.y), 1.3, 2.0)
+		# (painted again, his pipes stand 40 dots higher: the camera so much further off, never his crown cut)
+		var up := 182.0 if Anew.CANTOR_ANEW else 142.0
+		var U2: Rect2 = c._hero_box().merge(Rect2(E0 + Vector2(-36, -104), Vector2(72, 110))).merge(Rect2(him + Vector2(-46, -up), Vector2(92, up + 4.0))).grow(4.0)
+		var z2: float = clampf(minf(V.x / U2.size.x, high / U2.size.y), 1.1 if Anew.CANTOR_ANEW else 1.3, 2.0)
 		out = _mix(out, {"at": U2.get_center(), "zoom": z2}, (c.t - YOURS + 0.2) / 0.7)
 	return _mix(out, end, (c.t - GONE - 0.35) / 0.5)
 
