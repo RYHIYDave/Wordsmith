@@ -1,7 +1,9 @@
 // THE DROWNED EYE PAINTED AGAIN (src/art/eye_anew.ts): off as it is made; on, HIS FORM IS THE SAME TO A FEW DOTS (he drew it), another light on it; his
 // blink closes and opens and never falls in his gaze; both great blows wind up higher and land on the same frame in the same place.
-import test from 'node:test';
-import assert from 'node:assert/strict';
+// @ts-ignore
+import nodeTest from 'node:test';
+// @ts-ignore
+import nodeAssert from 'node:assert/strict';
 import { Px } from '../src/engine/px';
 import { paintColossus } from '../src/art/eye_colossus';
 import { EYE_ANEW, R7 } from '../src/art/eye_anew';
@@ -10,6 +12,8 @@ import { SLAM, armSlam } from '../src/art/eye_arms';
 import { slamAnim } from '../src/art/eye_phase3';
 import { bodyFrame } from '../src/art/eye_body';
 
+const test: (name: string, fn: () => void) => void = nodeTest;
+const assert = nodeAssert as { equal(a: unknown, b: unknown, m?: string): void; ok(v: unknown, m?: string): void; deepEqual(a: unknown, b: unknown): void };
 (Px.prototype as unknown as { toCanvas: () => unknown }).toCanvas = function (this: unknown): unknown { return this; };
 const F = { w: 400, h: 260, ax: 200, ay: 170, zoom: 0.36, raw: true } as const;
 const with_ = <T>(on: boolean, f: () => T): T => {
@@ -53,7 +57,7 @@ test('his blink: shut and open again, and never in his gaze', () => {
 });
 
 test('both blows wind up higher, and land where and when they did', () => {
-  const tip = (on: boolean, k: number) => with_(on, () => armSlam(0, 0, k, 0).path.at(-1)!);
+  const tip = (on: boolean, k: number) => with_(on, () => { const p = armSlam(0, 0, k, 0).path; return p[p.length - 1]; });
   assert.ok(tip(true, SLAM.wind - 1)[2] > tip(false, SLAM.wind - 1)[2] + 60);
   assert.deepEqual(tip(true, SLAM.hit), tip(false, SLAM.hit));
   const eye = (on: boolean, k: number) => with_(on, () => slamAnim(k, k / 30, [0, 420]).eye);
