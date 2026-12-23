@@ -325,6 +325,8 @@ func _poses() -> void:
 # --- a real fight ------------------------------------------------------------------------------------------------------------------------------------
 
 var _shot := 0
+## (`--soundlog=<json>`: every sound of the fight written down: sfx_log.gd)
+var _heard_all = null
 
 ## (`--frames=<dir>`: every picture kept as the phone shows it, from CQFILM FROM on; the sound from --write-movie)
 func _frame() -> void:
@@ -338,6 +340,9 @@ func _frame() -> void:
 func _fight() -> void:
 	h.unhurt = true
 	_taught()
+	if M._arg("soundlog") != "":
+		_heard_all = preload("res://scripts/sfx_log.gd").put_on(M, func(): return _shot)
+		_heard_all.boss = boss
 	if M._arg("entrance") == "1":
 		for o in M._monsters.list.duplicate():
 			if is_instance_valid(o) and not o.boss:
@@ -438,6 +443,9 @@ func _fight() -> void:
 			h._turn((boss.world - h.world).normalized())
 		await _frame()
 		u += M.get_process_delta_time()
+	if _heard_all != null:
+		_heard_all.write(M._arg("soundlog"))
+		print("CQSOUNDS %d written, %s asked for and not heard" % [_heard_all.log.size(), _heard_all.unheard])
 
 
 func _go(way: Vector2) -> void:
