@@ -23,6 +23,9 @@ var _slip := 0.0
 var _id := ""
 var _saw := true
 var _late := 0.0
+var _shouts := 0
+var _in_shout := false
+var _turns := 0.0
 var _sounds: Array = []
 var _voice := -1
 
@@ -231,6 +234,8 @@ func _film() -> void:
 			M.loot.drink()
 			flasks += 1
 		_play(dt)
+		if M._arg("why") != "" and int(t * 10.0) != int((t - dt) * 10.0):
+			print("CRWHY %.2f %s %.2f: %.1f off, %d deg from his face, held %.2f, act %s, attack %s casts %d lunge %.1f go %s at %s" % [t, F.move, F.t, h.world.distance_to(boss.world), roundi(rad_to_deg(boss.face.angle_to(h.world - boss.world))), h.held, h._act, h.auto_attack, h.casts, h._lunge_cd, h.auto_dir, h.world])
 	_go(Vector2.ZERO)
 	h.auto_attack = false
 	h.auto_whirl = false
@@ -270,8 +275,19 @@ func _hear(t: float) -> void:
 		_sounds.append({"t": snappedf(t, 0.01), "frame": Engine.get_process_frames(), "name": his[1] if mine else p.stream.resource_path.get_file().get_basename().rstrip("0123456789").trim_suffix("_"), "file": p.stream.resource_path.get_file(), "pitch": snappedf(p.pitch_scale, 0.01), "db": snappedf(p.volume_db, 0.1), "who": "the Crier" if mine else "the hero and the rest"})
 
 
+func _filmed() -> bool:
+	return M._arg("frames") != "" or M._arg("asfilm") != ""
+
+
 func _go(way: Vector2) -> void:
 	h.auto_dir = Iso.to_screen(way.x, way.y).normalized() if way.length() > 0.01 else Vector2.ZERO
+	# (with the phone's controls on it is the stick that walks him: touch.gd writes its way over `auto_dir` every picture)
+	if M._touch != null and M._touch.on:
+		var st: Dictionary = M._touch.stick
+		st["active"] = way.length() > 0.01
+		st["ox"] = -400.0
+		st["dx"] = h.auto_dir.x
+		st["dy"] = h.auto_dir.y
 
 
 # --- THE HAND THAT PLAYS HIM ---
@@ -279,7 +295,7 @@ func _go(way: Vector2) -> void:
 # far: keeps six tiles off, shoots, and steps out of what he sees as the middling one does.
 
 func _play(dt: float) -> void:
-	h.auto_dir = Vector2.ZERO
+	_go(Vector2.ZERO)
 	h.auto_attack = false
 	h.auto_whirl = false
 	var p: Vector2 = h.world
@@ -304,7 +320,22 @@ func _play(dt: float) -> void:
 		return
 	# (the clever answers)
 	if hand == "good":
-		if F.move == "shout" and F.t > 0.55 and F.t < 2.8 and d < 4.0:
+		if F.move == "shout" and F.t < 0.05 and _late < 0.1:
+			_shouts += 0 if _in_shout else 1
+			_in_shout = true
+		elif F.move != "shout":
+			_in_shout = false
+		# (`--dents=2,3`: at which of his shouts the hand strikes the trumpet as he breathes in; else it goes round behind him)
+		if F.move == "shout" and F.t < 0.9 and str(_shouts) in M._arg("dents").split(","):
+			_round(boss.face, 1.6, true)
+			return
+		if F.move == "shout" and F.t <= 0.4 and d > 1.9:
+			_go(to)
+			return
+		if F.move == "toll" and F.t < 0.86 and d < 3.2:
+			_round(-boss.face, 1.3, F.t < 0.25)
+			return
+		if F.move == "shout" and F.t < 2.8 and d < 4.0:
 			_round(-boss.face, 1.35, true)
 			return
 		if F.move == "stride" and F.K.has("end"):
@@ -346,10 +377,10 @@ func _play(dt: float) -> void:
 			_go(-to)
 		h._turn(to.normalized())
 		h.auto_attack = d < reach + 1.6
-		h.auto_whirl = h.auto_attack and M._arg("frames") == ""
+		h.auto_whirl = h.auto_attack and not _filmed()
 		return
 	# (near: beside him, in a film never between him and the camera)
-	if hand == "good" and M._arg("frames") != "" and F.move in ["", "ears", "tossed", "onback", "beat", "still"]:
+	if hand == "good" and _filmed() and F.move in ["", "ears", "tossed", "onback", "beat", "still"]:
 		var a := Vector2(1, -1).normalized()
 		_round(a if to.dot(a) < 0.0 else -a, 1.5, true)
 		return
@@ -358,7 +389,7 @@ func _play(dt: float) -> void:
 	else:
 		h._turn(to.normalized())
 	h.auto_attack = d < 2.3
-	h.auto_whirl = d < 2.0 and M._arg("frames") == ""
+	h.auto_whirl = d < 2.0 and not _filmed()
 
 
 ## To the side `way` of him, `far` off, round him and not through him; and there he strikes.
@@ -369,7 +400,10 @@ func _round(way: Vector2, far: float, hit: bool) -> void:
 	if p.distance_to(spot) > 0.4:
 		var a := off.angle_to(way)
 		if absf(a) > 0.7:
-			var side: Vector2 = off.normalized().rotated(signf(a) * PI / 2.0)
+			# (one way round, and he keeps to it)
+			if absf(a) < 2.5 or _turns == 0.0:
+				_turns = signf(a)
+			var side: Vector2 = off.normalized().rotated(_turns * PI / 2.0)
 			_go(side + off.normalized() * clampf(1.6 - off.length(), -0.6, 1.0))
 		else:
 			_go(spot - p)
@@ -428,9 +462,13 @@ func _one(cls: String, q: String, n: int) -> void:
 			flasks += 1
 			drank = true
 		_play(dt)
+		if M._arg("why") != "" and int(t * 2.0) != int((t - dt) * 2.0):
+			print("CRWHY %.1f %s act %s invuln %.2f held %.2f shut %s apart %.1f life %d+%d" % [t, F.move, h._act, h._invuln, h.held, F.shut, h.world.distance_to(boss.world), h.life, h.barrier])
 	_go(Vector2.ZERO)
 	h.auto_attack = false
 	h.auto_whirl = false
+	if M._arg("why") != "":
+		print("CRDIARY %s" % [F.diary])
 	print("CRHARD " + JSON.stringify({"cls": cls, "hand": q, "n": n, "won": not is_instance_valid(boss) or boss.dead, "fell": fell, "t": roundi(t), "left": roundi(100.0 * boss.life / boss.max_life) if is_instance_valid(boss) else 0, "flasks": flasks, "worst": snappedf(worst, 0.001), "by": by, "told": F.told, "windows": F.windows, "hole": F.hole}))
 
 

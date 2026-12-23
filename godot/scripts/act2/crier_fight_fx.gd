@@ -319,7 +319,7 @@ func fell_on(p: Vector2) -> bool:
 	if not _sil.has("way"):
 		return false
 	var d: Vector2 = p - _sil["from"]
-	return d.length() > 0.4 and d.length() < 10.0 and absf(rad_to_deg((_sil["way"] as Vector2).angle_to(d))) < 24.0
+	return d.length() > 0.4 and d.length() < 10.0 and absf(rad_to_deg((_sil["way"] as Vector2).angle_to(d))) < 23.0 + rad_to_deg(atan2(0.35, d.length()))
 
 
 func hush_to(k: float) -> void:

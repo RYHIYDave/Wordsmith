@@ -23,22 +23,24 @@ const FIGURE := "crier_fight"
 const GAIT2 := {"pace": 1.9, "cycle": 1.0, "setOff": 0.2472871273885219, "halt": 0.29379867887472483, "stopAt": 1.75, "slack": 0.35, "trueBack": true}
 ## (a great move never comes again within so long, seconds)
 const AGAIN := 14.0
-const LIFE_K := 1.0
+const LIFE_K := 2.0
 ## What each blow is of his roll.
-const HITS := {"club": 0.62, "toll": 0.6, "fall": 0.95, "bell": 0.35, "ring": 1.25, "roll": 0.35, "tread": 1.05}
+const HITS := {"club": 0.62, "toll": 0.6, "fall": 0.95, "bell": 0.35, "ring": 1.15, "roll": 0.35, "tread": 1.05}
 
-const STROKE := {"hit": 0.8, "long": 1.36, "reach": 2.45, "arc": 62.0, "later": 0.7, "r": 1.25, "far": 9.0, "boots": 1.55, "again": 7.0}
-const SILENCE := {"breath": 0.9, "stands": 2.0, "half": 23.0, "long": 10.0, "turns": 40.0, "holds": 1.2, "falls": 0.22, "out": 0.6}
+const STROKE := {"hit": 0.8, "long": 1.36, "reach": 2.45, "arc": 62.0, "later": 0.7, "r": 1.25, "far": 9.0, "boots": 1.75, "again": 9.0}
+const SILENCE := {"breath": 0.9, "aims": 0.45, "stands": 2.0, "half": 23.0, "long": 10.0, "turns": 40.0, "holds": 1.2, "falls": 0.22, "out": 0.6}
 ## (which way his trumpet throws it, degrees to his left)
 const BEND := [0.0, 28.0, 56.0, 180.0]
 const EARS := 2.5
+## THE DENT: near before him, from the moment his trumpet is up (an arrow from afar only rings on it).
+const DENT := {"from": 0.42, "near": 2.7, "blows": 1}
 const STILL := 3.0
-const BELL := {"shade": 0.55, "gone": 1.0, "falls": 0.45, "half": 1.5, "in": 1.3, "rings": 2.6, "blows": 5, "holed": 3, "spot": 55.0, "gape": 1.5, "far": 9.0, "hole": 1.5}
+const BELL := {"shade": 0.55, "gone": 1.0, "falls": 0.45, "half": 1.5, "in": 1.3, "rings": 2.6, "stays": 0.28, "blows": 5, "holed": 3, "spot": 55.0, "gape": 1.5, "far": 9.0, "hole": 1.5}
 const CARPET := {"kick": 0.5, "off": 0.95, "long": 11.0, "half": 1.15, "roll": 12.0, "pace": [4.6, 7.0], "reach": 1.05, "end": 2.0, "down": 3.0, "lies": 2.0}
 
 ## THE SOUNDS, each by a name of its own; borrowed until his own are made: [the file, dB, how deep].
 const SOUNDS := {
-	"cf_swing": ["swing", -9.0, 0.62], "cf_club": ["slam", -5.0, 0.7], "cf_toll_under": ["bell_muffled", -9.0, 0.8], "cf_toll_up": ["explode", -9.0, 0.72], "cf_tossed": ["slam", -8.0, 0.55],
+	"cf_hum": ["bell_muffled", -19.0, 0.5], "cf_swing": ["swing", -9.0, 0.62], "cf_club": ["slam", -5.0, 0.7], "cf_toll_under": ["bell_muffled", -9.0, 0.8], "cf_toll_up": ["explode", -9.0, 0.72], "cf_tossed": ["slam", -8.0, 0.55],
 	"cf_breath": ["gust", -8.0, 0.6], "cf_silence_ends": ["thunder", -7.0, 0.7], "cf_bell_struck": ["f2_bell", -3.0, 0.62], "cf_bell_tick": ["bell_muffled", -15.0, 1.1], "cf_dent": ["bell_ring", -9.0, 0.7],
 	"cf_heave": ["gust", -13.0, 0.5], "cf_bell_down": ["explode", -4.0, 0.55], "cf_bell_inside": ["bell_muffled", -8.0, 0.75], "cf_bell_breaks": ["stone_death", -5.0, 0.7], "cf_rung": ["f2_bell", 0.0, 0.5],
 	"cf_roll": ["roll_tumble", -8.0, 0.55], "cf_tread": ["slam", -12.0, 0.6], "cf_slip": ["swing", -8.0, 0.5], "cf_on_bell": ["f2_bell", -4.0, 0.7], "cf_beat": ["bell_muffled", -12.0, 1.25], "cf_end_pours": ["gust", -5.0, 0.45],
@@ -75,6 +77,7 @@ var _still_left := 0.0
 var _was := Vector2.ZERO
 var _vel := Vector2.ZERO
 var _rung := -9.0
+var _hummed := -9.0
 var _quarter := 3
 ## (for the checks: per move [how often begun, how often it hit the hero])
 var told := {}
@@ -143,6 +146,9 @@ func step(m, dt: float, hero) -> void:
 		_struck = m.struck_t
 		super(m, dt, hero)
 		rest -= dt
+		if mode == "setOff" and clock - _hummed > 5.0 and carries():
+			_hummed = clock
+			snd(m, "cf_hum")
 		if rest <= 0.0 and hero.alive and m.sees_hero(hero) and mode != "setOff":
 			_next(m, hero)
 		return
@@ -258,13 +264,20 @@ func strike(m, hero, what: String, from: Vector2, push := 0.0) -> bool:
 	if push > 0.0:
 		knock(hero, from, push)
 	var id: String = {"club": "toll", "fall": "shout", "ring": "bell", "roll": "carpet", "tread": "carpet"}.get(what, what)
-	if hero.life + hero.barrier < before - 0.5 and not (id == _hit_now.get("id", "") and _hit_now["hit"]):
-		if id == _hit_now.get("id", ""):
-			_hit_now["hit"] = true
-		var T: Array = told.get(id, [0, 0])
-		T[1] += 1
-		told[id] = T
+	if hero.life + hero.barrier < before - 0.5:
+		_hit(id)
 	return true
+
+
+## (counted once a move: struck, or hung in his silence)
+func _hit(id: String) -> void:
+	if id == _hit_now.get("id", ""):
+		if _hit_now["hit"]:
+			return
+		_hit_now["hit"] = true
+	var T: Array = told.get(id, [0, 0])
+	T[1] += 1
+	told[id] = T
 
 
 # --- WHAT THE HERO DOES TO HIM ---
@@ -282,6 +295,7 @@ func _strokes(m, hero) -> void:
 			spot = way.normalized()
 			blows = 0
 		blows += 1
+		diary.append([snappedf(clock, 0.01), "blow %d at %.2f" % [blows, shut_t]])
 		snd(m, "cf_bell_inside", blows * 0.8)
 		hero.kick(1.5 + 0.5 * blows)
 		fx.bell_hit(spot, float(blows) / _need())
@@ -289,6 +303,11 @@ func _strokes(m, hero) -> void:
 			_broken(m, hero)
 	elif move == "stride" and K.has("end") and hero.world.distance_to(K["end"]) <= float(CARPET["end"]) and m.world.distance_to(K["end"]) > 1.6:
 		_pull(m, hero)
+
+
+## When he rings it: each blow on the one spot shakes it so that he must wait a little.
+func _rings() -> float:
+	return float(BELL["rings"]) + float(BELL["stays"]) * blows
 
 
 func _need() -> int:
@@ -312,7 +331,10 @@ func weighs(m, dmg: float, skill: int, over_time: bool) -> float:
 		if move == "shout" and t >= float(SILENCE["breath"]) and t < _silence_ends():
 			_torn(m, hero)
 		return dmg * (float(BELL["hole"]) if hole else 1.0)
-	if ahead > 0.25 and move == "shout" and t < float(SILENCE["breath"]) and not K.has("dented"):
+	if ahead > 0.25 and move == "shout" and t >= float(DENT["from"]) and t < float(SILENCE["breath"]) and not K.has("dented") and hero.world.distance_to(m.world) <= float(DENT["near"]):
+		K["knocks"] = int(K.get("knocks", 0)) + 1
+		if K["knocks"] < int(DENT["blows"]):
+			return dmg
 		K["dented"] = true
 		bent = mini(3, bent + 1)
 		snd(m, "cf_dent")
@@ -347,7 +369,7 @@ func _toll(m, dt: float, hero) -> void:
 		var to: Vector2 = hero.world - m.world
 		var d := to.length()
 		var ang := absf(rad_to_deg(m.face.angle_to(to))) if d > 0.05 else 0.0
-		var behind: bool = to.normalized().dot(m.face) < 0.25
+		var behind: bool = ang > float(STROKE["arc"])
 		var where: Vector2 = m.world + to.limit_length(float(STROKE["far"]))
 		tolls.append({"from": m.world + m.face * 1.7, "to": where, "t": 0.0, "boots": behind and d <= float(STROKE["boots"])})
 		snd(m, "cf_club")
@@ -408,8 +430,9 @@ func _shout(m, dt: float, hero) -> void:
 	var E := _silence_ends()
 	if t < B:
 		show("shout", t)
-		if t < B - 0.12:
-			turn(m, hero, 190.0, dt)
+		# (then he has his direction, and there is time to step out of it)
+		if t < float(SILENCE["aims"]):
+			turn(m, hero, 170.0, dt)
 		if at(0.12):
 			snd(m, "cf_breath")
 		return
@@ -428,6 +451,8 @@ func _shout(m, dt: float, hero) -> void:
 		fx.hush_to(1.0 if within else 0.35)
 		if within and _still_left > 0.0 and open_to(hero):
 			_still_left -= dt
+			if _still_left < float(SILENCE["holds"]) - 0.35:
+				_hit("shout")
 			hero.held = maxf(hero.held, dt * 1.6)
 			if _still_left <= 0.0:
 				fx.tears_loose(hero.world)
@@ -585,14 +610,14 @@ func _stalk(m, dt: float, hero) -> void:
 	if d > 0.05:
 		m.face = to / d
 	if d > near:
-		var left: float = maxf(0.15, float(BELL["rings"]) - 0.4 - shut_t) if shut else 9.0
+		var left: float = maxf(0.15, _rings() - 0.4 - shut_t) if shut else 9.0
 		var pace: float = clampf((d - near) / left, 3.0, 5.2) if shut else 3.0
 		slide(m, m.face * minf(pace * dt, d - near))
 		show("stalk", fmod(t * pace / 3.0, 0.9))
 		if t < 5.0:
 			return
 	elif shut:
-		if shut_t < float(BELL["rings"]) - 0.4:
+		if shut_t < _rings() - 0.4:
 			show("bare", fmod(t, 2.0))
 			return
 		go(m, "ringing", {"to": bell})
