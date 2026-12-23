@@ -15,7 +15,9 @@ static var WOLF_ANEW := false
 const TOP := 58.0
 const HIGH := {"attack": 14.0, "claw": 32.0, "howl": 58.0, "cloud": 6.0, "arrive": 26.0}
 ## How long its sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
-const KEEP_MS := 2500
+const KEEP_MS := 1200
+## Its moves' lists, as its rules number them (mistwolf.gd ACTS).
+const MOVES := ["attack", "claw", "lunge", "cloud", "howl"]
 static var _lists = null
 
 
@@ -53,14 +55,16 @@ static func hold(m) -> void:
 	else:
 		for turn in [0.0, deg_to_rad(45.0), deg_to_rad(-45.0)]:
 			var f: Vector2 = m.face.rotated(turn)
-			for l in ["idle", "walk", "reel"]:
-				m.art.want(l, m.art.side_of(f.x, f.y)[0])
+			m.art.want("walk", m.art.side_of(f.x, f.y)[0])
 		var hero = m.mgr.hero
 		if hero != null and is_instance_valid(hero):
 			var d: Vector2 = hero.world - m.world
 			var to := Vector2(signf(d.x), 0.0) if absf(d.x) > absf(d.y) else Vector2(0.0, signf(d.y))
-			for l in ["attack", "claw", "lunge", "cloud", "howl"]:
-				m.art.want(l, m.art.side_of(to.x, to.y)[0])
+			# (only those that may come within a second and a half)
+			var cds = m.h2.cds if m.h2 != null and m.h2.get("cds") != null else []
+			for i in MOVES.size():
+				if i >= cds.size() or float(cds[i]) < 1.5:
+					m.art.want(MOVES[i], m.art.side_of(to.x, to.y)[0])
 	if m.life < m.max_life * 0.3:
 		m.art.want("die", here)
 

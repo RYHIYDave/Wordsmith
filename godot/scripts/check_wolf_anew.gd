@@ -188,12 +188,23 @@ func _season() -> void:
 func _fight() -> void:
 	h.unhurt = true
 	_alone()
-	home = boss.world
+	home = boss.world + Vector2(0.0, -1.0)
 	h.world = M._spot_near(boss.world, 11.0, boss.world)
 	h._place()
 	h.face = (home - h.world).normalized()
 	M.loot.derive()
 	_taught()
+	# (as a player that far on: no talent waiting, no button for one over the picture)
+	var T = load("res://scripts/talents.gd")
+	var more := true
+	while more and T.spent(h.cls, h.talents) < T.points(M.loot.talent_level()):
+		more = false
+		for tl in T.tree(h.cls)["talents"]:
+			if T.ported(h.cls, tl["id"]) and not h.talents.has(tl["id"]) and T.take_problem(h.cls, M.loot.talent_level(), h.talents, tl["id"]) == "":
+				h.talents.append(tl["id"])
+				h.talents_changed()
+				more = true
+				break
 	# (with his entrance's switch on: walked in to it, and the fight from its end)
 	print("WOLFFIGHT WALKS IN %d" % Engine.get_process_frames())
 	var w := 0.0
@@ -212,6 +223,12 @@ func _fight() -> void:
 	M.loot.potions = M.loot.POTIONS
 	h.unhurt = false
 	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 70.0
+	# (`--long=2.5`: so many times its life, for a film that shows every move)
+	if M._arg("long") != "":
+		boss.max_life *= float(M._arg("long"))
+		boss.life = boss.max_life
+		# (and as many more flasks)
+		M.loot.potions = 6
 	if M._arg("life") != "":
 		boss.life = boss.max_life * float(M._arg("life"))
 	M._monsters.used = {}
@@ -316,7 +333,22 @@ func _play() -> void:
 	var p: Vector2 = h.world
 	# (a player with his wits about him, not a machine: he sees it late as often as not)
 	_n += 1
-	if _hot(p, 0.42 if posmod(_n / 80, 3) > 0 else 0.12):
+	# (gone into its cloud it cannot be struck: he goes out of it and stands off)
+	if boss.h2.act != null and boss.state == "act" and str(MW.ACTS[boss.h2.act["i"]]["id"]) == "mistwolf:cloud" and float(boss.h2.act["t"]) > 0.3 and float(boss.h2.act["t"]) < 2.5 and posmod(_n / 200, 4) > 0:
+		var off: Vector2 = p - boss.world
+		if off.length() < 3.9:
+			var best := off.normalized()
+			for a in [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5]:
+				var w := off.normalized().rotated(a)
+				var q := p + w * 1.6
+				if M.map.walkable(floori(q.x), floori(q.y)):
+					best = w
+					break
+			_go(best)
+		else:
+			h._turn(-off.normalized())
+		return
+	if _hot(p, 0.5 if posmod(_n / 80, 4) > 0 else 0.15):
 		var best := Vector2.ZERO
 		var best_d := INF
 		for i in 16:
@@ -336,6 +368,9 @@ func _play() -> void:
 	# (he keeps below him on the screen, now on his one hand and now on the other, so that he is seen from before; whoever else stands at his elbow
 	# he strikes in passing)
 	var way := Vector2(1.0, 0.25).normalized() if posmod(_n / 330, 2) == 0 else Vector2(0.25, 1.0).normalized()
+	# (gone to the glade's edge it is drawn back into the middle of it: he keeps on that side of it)
+	if boss.world.distance_to(home) > 2.6:
+		way = (home - boss.world).normalized()
 	var spot: Vector2 = boss.world + way * 1.7
 	if not M.map.walkable(floori(spot.x), floori(spot.y)):
 		spot = boss.world + Vector2(1, 1).normalized() * 1.7
