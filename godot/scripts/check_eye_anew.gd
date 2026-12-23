@@ -318,6 +318,7 @@ func _direct(t: float, done: Dictionary) -> void:
 		if is_instance_valid(m):
 			m.xp = 0.0
 			m.summoned = true
+			m.carries = []
 	if f.mode != "fight":
 		return
 	if f.ph == 1:

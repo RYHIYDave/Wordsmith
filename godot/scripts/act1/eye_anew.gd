@@ -9,6 +9,8 @@ static var EYE_ANEW := false
 
 const DIR := "res://assets/eye_anew/"
 const ROWS := 128
+## (of these families, the last few wanted are held: colossus_art.gd KEPT)
+const KEPT := {"arms": 2, "p3": 6, "p2": 1}
 const CODE := """
 shader_type canvas_item;
 uniform sampler2D ink : filter_nearest, repeat_disable;

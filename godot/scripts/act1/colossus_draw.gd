@@ -491,7 +491,9 @@ static func _draw(g: Cx, S: Vector2, f, boss, t: float) -> void:
 			if not F.GAZE2_AIMED:
 				wants += ["bile", "gaze"]
 			else:
-				wants.append("bile")
+				# (painted again: his mouthful's pictures not beside his gaze's)
+				if not Anew.EYE_ANEW or (g2.is_empty() and not (f.body2 == null and f.body2_next == "gaze")):
+					wants.append("bile")
 				if not g2.is_empty():
 					wants += ["p2body", g2["mv"]]
 				elif f.body2_next == "gaze" and f.body2 == null:
@@ -1029,6 +1031,11 @@ static func _ground(g: Cx, S: Vector2, f, t: float) -> void:
 			var rr := d * PI / 180.0
 			for k in 14:
 				var far := 4.3 + k * 0.9
+				# (painted again: soot, thrown unevenly, no rows)
+				if Anew.EYE_ANEW:
+					if h(roundf(d * 10), k, 9) < 0.42:
+						continue
+					far += (h(roundf(d * 10), k, 7) - 0.5) * 1.5
 				var u := o.x + sin(rr) * far
 				var v := o.y + cos(rr) * far
 				if u < 0.0 or u > F.STONE["w"] or v < 0.0 or v > F.STONE["d"]:
@@ -1036,7 +1043,11 @@ static func _ground(g: Cx, S: Vector2, f, t: float) -> void:
 				var q := _P(S, u, v)
 				var w: float = F.GAZE["width"] / 2.0 * 22.0 * (0.6 + 0.5 * n1(far * 2 + d * 0.3, 41))
 				g.fill = Color(C_SCORCH, 0.12 * al)
-				g.rect(roundf(q.x - w / 2), roundf(q.y - 2), roundf(w), 4)
+				if Anew.EYE_ANEW:
+					w *= 0.35 + 0.8 * h(roundf(d * 10), k, 8)
+					g.rect(roundf(q.x - w / 2 + (h(roundf(d * 10), k, 6) - 0.5) * 9.0), roundf(q.y - 2 - 3 * h(roundf(d * 10), k, 5)), roundf(w), 2 + roundf(4 * h(roundf(d * 10), k, 4)))
+				else:
+					g.rect(roundf(q.x - w / 2), roundf(q.y - 2), roundf(w), 4)
 				if h(roundf(d * 10), k, 3) < 0.08 * al:
 					g.fill = C_BURN[1] if h(roundf(d * 10), k, 4) < 0.5 else C_BURN[2]
 					g.rect(roundf(q.x + (h(roundf(d), k) - 0.5) * w), roundf(q.y - 1), 1, 1)
@@ -1420,7 +1431,7 @@ static func _plume(g: Cx, S: Vector2, s: float, t: float) -> void:
 		pts.append(Vector2(mp.x + wide * 0.55, mp.y))
 		if Anew.EYE_ANEW:
 			# (black water heaved up, the gold under it standing through its foot)
-			g.poly_grad(pts, top, mp.y, [[0.0, Color(C_WAVE, 0.0)], [0.4, Color(C_WAVE, 0.62 * fall)], [0.8, Color(C_LIT, 0.72 * fall)], [1.0, Color(C_FOAM[2], 0.6 * fall)]])
+			g.poly_grad(pts, top, mp.y, [[0.0, Color(C_WAVE, 0.0)], [0.45, Color(C_WAVE, 0.42 * fall)], [0.8, Color(C_WAVE, 0.55 * fall)], [1.0, Color(C_LIT, 0.0)]])
 		else:
 			g.poly_grad(pts, top, mp.y, [[0.0, Color8(200, 214, 204, 0)], [0.35, Color(200 / 255.0, 214 / 255.0, 204 / 255.0, 0.35 * fall)], [1.0, Color(150 / 255.0, 170 / 255.0, 160 / 255.0, 0.55 * fall)]])
 		# (water thrown up in it: drops and strings, rising then falling back)

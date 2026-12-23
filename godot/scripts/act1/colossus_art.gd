@@ -80,8 +80,8 @@ static func _want(group: String) -> void:
 			if _family(g) == fam:
 				of.append(g)
 		of.sort_custom(func(a, b): return int(held[a]["used"]) > int(held[b]["used"]))
-		# (painted again: three of his tentacles' slams, so that a phase holds under 45 MB: one is read back in a frame or two)
-		for i in range(3 if Anew.EYE_ANEW and fam == "arms" else int(KEPT[fam]), of.size()):
+		# (painted again: fewer, so that no phase holds over 45 MB: one is read back in a frame or two)
+		for i in range(int((Anew.KEPT if Anew.EYE_ANEW else KEPT)[fam]), of.size()):
 			_let_go(of[i])
 
 
