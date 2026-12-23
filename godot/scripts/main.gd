@@ -1530,10 +1530,28 @@ func _ready() -> void:
 	# (BOSS INTROS ON A RETRY, off at his word: `--bossintrosretry=1` plays a boss's entrance whole on the game's own retry: boss_cine.gd)
 	if _arg("bossintrosretry") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS_ON_RETRY = _arg("bossintrosretry") == "1"
+	# (THE CANTOR'S ENTRANCE, ON: `--cantorintro=0` for a run without: boss_cines/cantor.gd)
+	if _arg("cantorintro") != "":
+		load("res://scripts/boss_cines/cantor.gd").CANTOR_INTRO = _arg("cantorintro") == "1"
+	# (THE CRIER'S ENTRANCE, ON: `--crierintro=0` for a run without: boss_cines/crier.gd)
+	if _arg("crierintro") != "":
+		load("res://scripts/boss_cines/crier.gd").CRIER_INTRO = _arg("crierintro") == "1"
+	# (THE PRINCESS'S ENTRANCE, ON: `--princessintro=0` for a run without: boss_cines/princess.gd)
+	if _arg("princessintro") != "":
+		load("res://scripts/boss_cines/princess.gd").PRINCESS_INTRO = _arg("princessintro") == "1"
+	# (THE PRINCE'S ENTRANCE, ON: `--princeintro=0` for a run without: boss_cines/prince.gd)
+	if _arg("princeintro") != "":
+		load("res://scripts/boss_cines/prince.gd").PRINCE_INTRO = _arg("princeintro") == "1"
+	# (THE CARRION QUEEN'S ENTRANCE, ON: `--queenintro=0` for a run without: boss_cines/queen.gd)
+	if _arg("queenintro") != "":
+		load("res://scripts/boss_cines/queen.gd").QUEEN_INTRO = _arg("queenintro") == "1"
 	# (BOSS INTROS, on since 22 Dec 2026, his yes to the Headsman's film: `--bossintros=0` sets it off for a run: boss_cine.gd BOSS_INTROS)
 	if _arg("bossintros") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS = _arg("bossintros") == "1"
-	# (his life bar and his thumb's mark put away in every entrance, off: `--herobaroff=1`: boss_cine.gd HERO_BAR_OFF)
+	# (one size on the glass for every line said in an entrance, off: `--lineonesize=1` for a run with it: boss_cine.gd LINE_ONE_SIZE)
+	if _arg("lineonesize") != "":
+		preload("res://scripts/boss_cine.gd").LINE_ONE_SIZE = _arg("lineonesize") == "1"
+	# (his life bar and his thumb's mark put away in every entrance, ON: `--herobaroff=0` for a run with them: boss_cine.gd HERO_BAR_OFF)
 	if _arg("herobaroff") != "":
 		preload("res://scripts/boss_cine.gd").HERO_BAR_OFF = _arg("herobaroff") == "1"
 	if _arg("wayhomeopen") != "":
@@ -5818,6 +5836,16 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_scene_safe.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE SILENCE OF AN ENTRANCE: --only=silence --bosskind=crier --crierintro=1, check_silence.gd)
+	if _arg("only") == "silence":
+		await preload("res://scripts/check_silence.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE PRINCE'S ENTRANCE CUT SHORT: --only=princecut --princeintro=1, check_prince_cut.gd)
+	if _arg("only") == "princecut":
+		await load("res://scripts/check_prince_cut.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE BOSS FOUGHT AGAIN: --only=bossretry --bossretry=0|1, check_boss_retry.gd)
 	if _arg("only") == "bossretry":
 		await preload("res://scripts/check_boss_retry.gd").new().run(self, hero, dir)
@@ -9462,7 +9490,8 @@ func _boss_shots(h: Hero, dir: String) -> void:
 	await _wait(0.5)
 	await _snap(tag + "00_his_hall.png")
 	var t := 0.0
-	while boss.waits and t < 8.0:
+	# (an entrance of his own may take nine seconds and more: boss_cine.gd)
+	while boss.waits and t < 14.0:
 		await get_tree().process_frame
 		t += get_process_delta_time()
 	_monsters.used = {}
@@ -10370,7 +10399,8 @@ func _boss89_shots(h: Hero, dir: String, boss: Monster) -> void:
 	await _wait(1.4)
 	await _snap(tag + "01_his_line.png")
 	var t := 0.0
-	while boss.waits and t < 8.0:
+	# (an entrance of his own may take nine seconds and more: boss_cine.gd)
+	while boss.waits and t < 14.0:
 		await get_tree().process_frame
 		t += get_process_delta_time()
 	said.append("met and woken (%s), his line said, fighting after %.1f s more" % [boss.state, t])
@@ -10823,8 +10853,8 @@ func _boss67_shots(h: Hero, dir: String, n: int) -> void:
 	var life0: float = boss.life
 	boss.hurt(50.0)
 	var not_yet: bool = boss.life == life0
-	await _b67_run(boss, 5.0, func() -> bool: return not boss.waits)
-	var intro := "it waits %s far off; met, its line and name, a blow on it %s" % [waited_far, "'Not yet'" if not_yet else "lands"]
+	await _b67_run(boss, 12.0, func() -> bool: return not boss.waits)
+	var intro := "it waits %s far off; met, its line and name, a blow on it %s, the fight begun %s" % [waited_far, "'Not yet'" if not_yet else "lands", not boss.waits]
 	var said := []
 	if boss.kind == "unfinished":
 		said = await _b67_unfinished(boss, perch, base)
