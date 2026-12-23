@@ -11,7 +11,8 @@ import path from 'node:path';
 import { Px } from '../src/engine/px';
 import { SOCKET } from '../src/art/mkit';
 import { WD_CANVAS, WD_TURN, sculptWarden } from '../src/art/warden2_sculpt';
-import { WD_MOVES, grindAt } from '../src/art/warden2_moves';
+import { grindAt } from '../src/art/warden2_moves';
+import { ALL_MOVES as WD_MOVES, TAKE_DOWN, headOf } from '../src/art/warden2_holds';
 import type { V3 } from '../src/art/skeleton';
 import { encodePng } from './png.mjs';
 
@@ -52,7 +53,7 @@ function paint(l: number, f: number, v: number): { d: Uint8ClampedArray } & Pic 
   for (const e of d.eyes) put(e, 2.5 + heat, SOCKET, 0.5, 3);
   if (lit) put(d.rune, 4 + 1.6 * heat, SOCKET, 0.13 + 0.12 * heat, 34);
   // (where the maul grinds on the flags as he drags it: the sparks light the stone)
-  if (M.name === 'walk') put(grindAt(M.raw(f)), 9 + 2 * ((f * 7) % 3), '#ff8a3a', 0.34 + 0.08 * ((f * 5) % 3), 999);
+  if (M.name === 'walk' || (M.name === 'take' && f > TAKE_DOWN + 2)) put(grindAt(M.raw(f)), 9 + 2 * ((f * 7) % 3), '#ff8a3a', 0.34 + 0.08 * ((f * 5) % 3), 999);
   if (!pose.apart) put(d.keys, 6.8, '#ff9a10', 0.42, 12);
   if ((pose.great ?? 0) > 0.5) put(d.great, 7 + 9 * (pose.greatHot ?? 0), '#ffa030', 0.3 + 0.35 * (pose.greatHot ?? 0), 20);
   // (THE DARK KEPT OFF HIM: he is twice the hero's height, and the hero's light ends at his belt. A light of 7 or more cuts the dark
@@ -78,7 +79,7 @@ function paint(l: number, f: number, v: number): { d: Uint8ClampedArray } & Pic 
   }
   // (his blow lights the hall)
   const s = M.hit === undefined ? -1 : f - M.hit;
-  if (s >= 0 && s < 8) put(M.name === 'attack' ? [80, 14, 60] : M.name === 'summon' ? [94, 40, 80] : [d.rune[0], d.rune[1], 4], (M.name === 'attack' ? 30 : 44) - 3 * s, '#ff7a4a', 0.75 * (1 - s / 8), 999);
+  if (s >= 0 && s < 8) put(M.name.startsWith('attack') ? [80, 14, 60] : M.name.startsWith('summon') ? [94, 40, 80] : [d.rune[0], d.rune[1], 4], (M.name.startsWith('attack') ? 30 : 44) - 3 * s, '#ff7a4a', 0.75 * (1 - s / 8), 999);
   return { d: cut, w, h, part: { w: w / 2, h: h / 2, ax: (ax - x0) / 2, ay: (ay - y0) / 2, density: 2, lights } };
 }
 
@@ -143,7 +144,7 @@ if (process.argv[2] === '--paint') {
   }));
   for (const f of fs.readdirSync(dir)) { const m = /^warden2-(\d+)\.png\.import$/.exec(f); if (m && Number(m[1]) >= sheets.length) fs.rmSync(path.join(dir, f)); }
   fs.writeFileSync(path.join(dir, 'warden2.json'), JSON.stringify({ mark: 'godot', figure: 'warden2', frames, parts, lens: ORDER.map(() => WD_MOVES.map((M) => M.n)), at, sheets, groups }));
-  fs.writeFileSync(path.join(dir, 'warden2_lists.json'), JSON.stringify({ sides: 8, lists: WD_MOVES.map((L) => ({ name: L.name, fps: L.fps })) }));
+  fs.writeFileSync(path.join(dir, 'warden2_lists.json'), JSON.stringify({ sides: 8, lists: WD_MOVES.map((L) => ({ name: L.name, fps: L.fps, at: Array.from({ length: L.n }, (_, f) => [...headOf(L.raw(f)), ...L.at(f).grip].map((v) => Math.round(v * 10) / 10)) })) }));
   const of = (l: number): string => { const m = ORDER.map((_, v) => size[`${v}:${l}`]); return `${WD_MOVES[l].name} ${(m.reduce((a, b) => a + b, 0)).toFixed(1)} MB (the most of one side ${Math.max(...m).toFixed(1)})`; };
   console.log(`baked warden2: ${frames.length} pictures, ${sheets.length} sheets, ${(bytes / 1048576).toFixed(1)} MB of PNG; in memory ${WD_MOVES.map((_, l) => of(l)).join(', ')}; ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 }

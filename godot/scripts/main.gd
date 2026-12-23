@@ -6178,6 +6178,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_warden2_poses.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE WARDEN DRAWN ANEW, his hammer never jumps from one hold to the next: check_warden2_holds.gd)
+	if _arg("only") == "warden2holds":
+		await load("res://scripts/check_warden2_holds.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE WARDEN DRAWN ANEW, a whole fight on film: check_warden2_fight.gd)
 	if _arg("only") == "warden2fight":
 		await load("res://scripts/check_warden2_fight.gd").new().run(self, hero, dir)

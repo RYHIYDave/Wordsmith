@@ -37,7 +37,7 @@ func _process(dt: float) -> void:
 	if who == null or not is_instance_valid(who):
 		if _pts.is_empty():
 			queue_free()
-	elif not who.dead and who._list == "walk" and who.is_visible_in_tree():
+	elif not who.dead and who._list == "walk" and who.is_visible_in_tree() and (not who.has_meta("holds") or who.get_meta("holds").grinds()):
 		# (each step a weight that lands, and the iron dragged on at the heave after it: two to a round of his walk, 0.4 s apart)
 		var step := int(who._anim_t / 0.4)
 		if step != _step and who.mgr != null and who.mgr.sfx != null and who.mgr.hero != null and who.world.distance_to(who.mgr.hero.world) < 11.0:

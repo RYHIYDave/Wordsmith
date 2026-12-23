@@ -2,11 +2,13 @@
 // whether each foot and the maul stand on the floor and each fist is where it is told, by the solids themselves.
 // and every frame of every move he has so far (art/warden2_moves.ts), or of the moves named: only the frames at fault are told.
 // (his armour as it comes apart is left out: it falls on itself.)
+//   WD_FRAMES=15,16: only those pictures of them
 //   npx tsx tools/warden2_clear.ts [looks|idle|walk|swing ..]
 import { sculptWarden } from '../src/art/warden2_sculpt';
 import { WD_LOOKS } from '../src/art/warden2_looks';
 import { KEY_MOVES, KEY_POSES } from '../src/art/warden2_key';
-import { WD_BARE, WD_MOVES } from '../src/art/warden2_moves';
+import { WD_BARE } from '../src/art/warden2_moves';
+import { ALL_MOVES as WD_MOVES } from '../src/art/warden2_holds';
 import { primDist, primLow } from '../src/dev/sculpt';
 import type { Prim } from '../src/dev/sculpt';
 import type { V3 } from '../src/art/skeleton';
@@ -49,7 +51,7 @@ const all: [string, Parameters<typeof sculptWarden>[0], boolean][] = [];
 if (!asked.length || asked.includes('looks')) for (const [n, p] of Object.entries(WD_LOOKS)) all.push([n, p, true]);
 if (!asked.length || asked.includes('key')) for (const [n, k] of Object.entries(KEY_POSES)) all.push([`entrance ${n}`, k.pose, true]);
 for (const m of KEY_MOVES) if (asked.includes('key-' + m.name)) for (let f = 0; f < m.n; f++) all.push([`key-${m.name} ${f}`, m.at(f), false]);
-for (const m of WD_MOVES) if (!asked.length || asked.includes(m.name)) for (let f = 0; f < m.n; f++) if (!((m.at(f).apart ?? 0) > 0)) all.push([`${m.name} ${f}`, m.at(f), false]);
+for (const m of WD_MOVES) if (!asked.length || asked.includes(m.name)) for (let f = 0; f < m.n; f++) if ((!process.env.WD_FRAMES || process.env.WD_FRAMES.split(',').includes(String(f))) && !((m.at(f).apart ?? 0) > 0)) all.push([`${m.name} ${f}`, m.at(f), false]);
 const least = new Map<string, [number, string]>();
 let off = 0;
 for (const [name, pose, tell] of all) {

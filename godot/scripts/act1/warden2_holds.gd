@@ -1,0 +1,272 @@
+## FROM ONE HOLD OF HIS MAUL TO THE NEXT (the Warden drawn anew: art/warden2_holds.ts; act1/warden2.gd shown): which picture he shows, so that his
+## maul is never in one place in one picture and in another in the next. PICTURES ONLY: where he is, what he does and when it strikes are his
+## fight's (monster.gd); this reads them and changes none.
+##   he walks off    `take` (the maul tips over behind him as he goes), then `walk`
+##   he stops        `set` (he hauls it up and leans on it), then `idle`; or, his next blow too near for that, `hold` (it lies behind him)
+##   a blow of his   begun from where the maul is: his own list from his stand; `swingD`, `lockD` out of the drag, till JOIN, where the two are one
+##                   (its time the same to the picture); `attackD`, `summonD` whole
+##   he dies         `dieD`, `dieR`, `dieF`: the maul comes down from behind him, over him, before him, to where he sinks on it (JOIN)
+## Where the head and his fist are in each picture: warden2_lists.json `at` (tools/godot_bake_warden2.ts), his own lengths.
+extends RefCounted
+
+const HEAD := 27.0
+## (list, the one it goes over into, on which picture)
+const JOIN := {"swing": ["swingD", 13], "lockdown": ["lockD", 13]}
+const WHOLE := {"attack": "attackD", "summon": "summonD"}
+const DYING := ["dieD", "dieR", "dieF"]
+const DIE_JOIN := 9.0
+const TAKE_FROM := 9.0
+## (on which picture of `take` the head strikes the flags; of `set`, it stands)
+const TAKE_DOWN := 22.0
+const SET_STANDS := 26.0
+## (the most `set` is hurried, his next blow near)
+const HURRY := 1.4
+
+## (for a check: how far the head went from each picture to the next, the fast pictures of his blows and his turns told apart)
+static var watch := false
+
+var at := {}
+var list := "idle"
+var f := 0.0
+var rate := 1.0
+var stood := 0.0
+## (a blow or a death begun: from which list, on which picture, till when)
+var lead := ""
+var lead_f := 0.0
+var _was := ""
+var _was_t := 0.0
+var _frame := -1
+var _out := {}
+var seen := {"n": 0, "most": 0.0, "jumps": [], "went": {}}
+var _seen_side := -1
+var _seen_at: Array = []
+
+
+static func of(m):
+	if m.has_meta("holds"):
+		return m.get_meta("holds")
+	var W = load("res://scripts/act1/warden2.gd")
+	if not m.art.has("take"):
+		return null
+	var h = new()
+	for l in W.lists_of()["lists"]:
+		h.at[l["name"]] = l["at"]
+	m.set_meta("holds", h)
+	return h
+
+
+func _far(a: Array, b: Array) -> float:
+	return Vector3(a[0], a[1], a[2]).distance_to(Vector3(b[0], b[1], b[2]))
+
+
+func _now() -> Array:
+	var all: Array = at[list]
+	return all[clampi(int(f), 0, all.size() - 1)]
+
+
+## The picture of `l`, from `a` to `b`, in which the maul is nearest to where it is now: [which, how far].
+func _nearest(l: String, a: int, b: int) -> Array:
+	var now := _now()
+	var got := [a, 1e9]
+	for i in range(a, mini(b, at[l].size() - 1) + 1):
+		var w: Array = at[l][i]
+		var d := _far(now, w) + 0.3 * Vector3(now[3], now[4], now[5]).distance_to(Vector3(w[3], w[4], w[5]))
+		if d < float(got[1]) - 0.01:
+			got = [i, d]
+	return got
+
+
+func _to(l: String, from := 0.0) -> void:
+	list = l
+	f = from
+
+
+## Whether he has it behind him now.
+func dragged() -> bool:
+	return _far(_now(), at["hold"][0]) < HEAD * 0.8
+
+
+## Whether its head grinds along the flags behind him (warden2_scratch.gd).
+func grinds() -> bool:
+	return list == "walk" or (list == "take" and f > TAKE_DOWN + 2.0)
+
+
+## How long till he may begin a blow.
+func _left(m) -> float:
+	return 9.0 if m.state != "chase" or m.waits else float(m._cd)
+
+
+func step(m) -> Dictionary:
+	var l: String = m._list
+	var t: float = m._anim_t
+	if Engine.get_process_frames() == _frame and l == _was and is_equal_approx(t, _was_t):
+		return _out
+	_frame = Engine.get_process_frames()
+	var began := l != _was or t < _was_t - 0.0001
+	var dt := t if began else t - _was_t
+	_was = l
+	_was_t = t
+	# (his entrance shows him its own way, and gives him over standing)
+	if m.cine != null:
+		_to("idle", fmod(t * 8.0, 12.0))
+		_seen_at = []
+	else:
+		match l:
+			"die":
+				_die(t, began)
+			"swing", "lockdown", "attack", "summon":
+				_blow(l, t, began)
+			"walk":
+				_walk(dt, began)
+			"idle":
+				_idle(m, dt, began)
+			_:
+				_to(l, t * m.art.fps(l))
+	_heard(m)
+	_out = {"list": list, "i": int(f)}
+	if watch:
+		_watched(m)
+	return _out
+
+
+func _die(t: float, began: bool) -> void:
+	var p := t * 20.0
+	if began:
+		lead = "die"
+		lead_f = 0.0
+		var best: float = _nearest("die", 0, 0)[1]
+		for d in DYING:
+			var n := _nearest(d, 0, 8)
+			if float(n[1]) < best:
+				best = n[1]
+				lead = d
+				lead_f = float(n[0])
+	if p < DIE_JOIN and lead != "die":
+		_to(lead, lead_f + (DIE_JOIN - lead_f) * p / DIE_JOIN)
+	else:
+		_to("die", p)
+
+
+func _blow(l: String, t: float, began: bool) -> void:
+	var p := t * 30.0
+	if JOIN.has(l):
+		var join: float = JOIN[l][1]
+		if began:
+			var a := _nearest(l, 0, int(join) - 1)
+			var b := _nearest(JOIN[l][0], 0, int(join) - 1)
+			lead = l if float(a[1]) <= float(b[1]) else JOIN[l][0]
+			lead_f = float((a if lead == l else b)[0])
+			# (from his stand, or out of the drag: from its first picture, as it is drawn)
+			if float(_nearest(lead, 0, 0)[1]) < HEAD * 0.6:
+				lead_f = 0.0
+		if p < join:
+			_to(lead, lead_f + (join - lead_f) * p / join)
+		else:
+			_to(l, p)
+	else:
+		if began:
+			lead = l if _nearest(l, 0, 0)[1] <= _nearest(WHOLE[l], 0, 0)[1] else WHOLE[l]
+		_to(lead, p)
+
+
+func _walk(dt: float, began: bool) -> void:
+	if began and list != "walk":
+		if dragged():
+			_to("walk", TAKE_FROM)
+		else:
+			_to("take", float(_nearest("take", 0, 27)[0]))
+	if list == "take":
+		f += dt * 30.0
+		if f >= 28.0:
+			_to("walk", TAKE_FROM + f / 2.0)
+	else:
+		f += dt * 15.0
+	if list == "walk":
+		f = fmod(f, 12.0)
+
+
+func _idle(m, dt: float, began: bool) -> void:
+	if began:
+		stood = 0.0
+	stood += dt
+	match list:
+		"idle":
+			f = fmod(f + dt * 8.0, 12.0)
+		"set":
+			f += dt * 30.0 * rate
+			if f >= 40.0:
+				_to("idle")
+		"hold":
+			f = fmod(f + dt * 8.0, 12.0)
+			# (his blow did not come: he sets it up after all)
+			if stood > 0.6 and (_left(m) <= 0.0 or _left(m) > 40.0 / 30.0):
+				rate = 1.0
+				_to("set", 5.0)
+		"swing", "lockdown", "attack", "summon":
+			# (a blow of his gone on with to its end)
+			f += dt * 30.0
+			if f >= float(at[list].size()):
+				_to("idle")
+		_:
+			var long := 40.0 / 30.0
+			var left := _left(m)
+			if dragged():
+				if left < long / HURRY:
+					_to("hold")
+				else:
+					rate = clampf(long / left, 1.0, HURRY)
+					_to("set")
+			else:
+				rate = HURRY if left < long else 1.0
+				_to("set", float(_nearest("set", 0, 26)[0]))
+
+
+## What is heard of it, by the picture shown: it strikes the flags behind him; iron along stone, and a knock as it stands.
+var _told := ""
+
+
+func _heard(m) -> void:
+	var now := ""
+	if list == "take" and f >= TAKE_DOWN:
+		now = "down"
+	elif list == "set" and f >= SET_STANDS:
+		now = "stands"
+	elif list == "set" and f >= 11.0:
+		now = "hauled"
+	elif list == "set":
+		now = "slides"
+	if now == _told:
+		return
+	_told = now
+	var hero = m.mgr.hero if m.mgr != null else null
+	if now == "" or hero == null or m.mgr.sfx == null or not m.is_visible_in_tree() or hero.world.distance_to(m.world) > 11.0:
+		return
+	var sfx = m.mgr.sfx
+	match now:
+		"down":
+			sfx.play("slam", -13.0)
+			sfx.play("atkStone", -5.0)
+			hero.kick(1.6)
+		"slides", "hauled":
+			sfx.play("atkSteel", -14.0)
+		"stands":
+			sfx.play("atkStone", -7.0)
+			sfx.play("f3_chains", -16.0)
+
+
+func _watched(m) -> void:
+	var side: int = m.art.side_of(m.face.x, m.face.y, true)[0]
+	var now := _now()
+	if not _seen_at.is_empty():
+		seen["n"] += 1
+		var d := _far(now, _seen_at[1])
+		var way := "%s>%s" % [_seen_at[0], list]
+		var fast: bool = (list == "swing" and f >= 18.0 and f < 23.0) or (list == "lockdown" and f >= 32.0 and f < 38.0)
+		if _seen_at[0] != list:
+			seen["went"][way] = maxf(float(seen["went"].get(way, 0.0)), d)
+		if not fast:
+			seen["most"] = maxf(seen["most"], d)
+			if d > HEAD:
+				seen["jumps"].append("%s %d>%d %.0f" % [way, _seen_at[2], int(f), d])
+	_seen_at = [list, now, int(f)]
+	_seen_side = side
