@@ -875,11 +875,18 @@ func _taking(dt: float) -> void:
 		return
 	hero.auto_dir = Vector2.ZERO
 	_take_t += dt
+	# (what is his goes with him, not all at once in the frame he is gone: the Tinkerer's turrets and her Golem fold up, the Demon's ring
+	# draws in; and he himself, whose wings are wider than the light, goes into it)
+	var k := clampf(_take_t / CLOSE, 0.0, 1.0)
+	if hero.kit != null and hero.kit.has_method("goes_home"):
+		hero.kit.goes_home(k)
+	hero.modulate.a = 1.0 - smoothstep(0.4, 0.95, k)
 	if _take_t >= CLOSE:
 		hero.visible = false
 	if _take_t >= TAKE and not main._going:
 		state = "gone"
 		hero.visible = true
+		hero.modulate.a = 1.0
 		hero.unhurt = _unhurt
 		hero.scene_pace = 0.0
 		hero.ride_lift = 0.0

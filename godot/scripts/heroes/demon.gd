@@ -718,6 +718,7 @@ func _roar_goes(dt: float, way: Vector2) -> void:
 
 
 func _clear_own() -> void:
+	leave = 0.0
 	homes.clear()
 	grounds.clear()
 	_mine.clear()
@@ -731,6 +732,12 @@ func _clear_own() -> void:
 	_fade = 0.4
 	_clear_tree()
 	_roar_art()
+
+
+## (home_way.gd: the waypoint takes him, `k` 0 to 1) His ring draws in on him and his fires sink (demon_look.gd).
+var leave := 0.0
+func goes_home(k: float) -> void:
+	leave = k
 
 
 ## (hero.gd _fall, and coming into a town) Fallen: his fire dies.

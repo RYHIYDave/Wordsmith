@@ -27,6 +27,7 @@ var _at := {}
 ## (the ring as it is shown: it follows the ring's reach, quick to be snatched in; how high it burns)
 var _r := 2.0
 var _k := 0.0
+var _r_left := -1.0
 var _rips: Array = []
 var _strain := 0.0
 var _strain_for := 0.0
@@ -201,6 +202,12 @@ func _process(dt: float) -> void:
 		return
 	var want: float = kit.ring_r()
 	_r = lerpf(_r, want, 1.0 - exp(-dt * (14.0 if want < _r - 0.6 else 5.0)))
+	if kit.leave > 0.0:
+		# (going home by the waypoint: drawn in, and out: home_way.gd)
+		_r_left = _r if _r_left < 0.0 else _r_left
+		_r = _r_left * (1.0 - smoothstep(0.0, 0.9, kit.leave))
+		if _ring != null and is_instance_valid(_ring):
+			_ring.modulate.a = 1.0 - smoothstep(0.35, 0.95, kit.leave)
 	_k = lerpf(_k, float(kit.blaze), 1.0 - exp(-dt * 6.0))
 	_flare = maxf(0.0, _flare - dt * 2.0)
 	_hotter = lerpf(_hotter, float(kit.lone()) if kit.fires > 0 else 0.0, 1.0 - exp(-dt * 6.0))

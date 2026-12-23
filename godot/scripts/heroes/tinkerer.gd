@@ -585,6 +585,22 @@ func _wind_down(g: Dictionary) -> void:
 	_say({"t": "golemDown", "x": g["x"], "y": g["y"]})
 
 
+## (home_way.gd: the waypoint takes her, `k` 0 to 1) Her turrets and her Golem fold up as she goes: none is left standing round the light.
+func goes_home(_k: float) -> void:
+	for c in contraptions:
+		_break_contraption(c)
+	if not TK.TINK_TURRETS:
+		return
+	for g in _up():
+		_wind_down(g)
+	# (quicker than when she falls: the light is gone in a second)
+	var dt: float = h.get_process_delta_time()
+	for c in contraptions:
+		c["broke"] = float(c["broke"]) + dt * 1.0
+	for g in golems:
+		g["act_t"] = minf(float(g["act_t"]) + dt * 1.6, float(GT["down"]) - 0.02)
+
+
 func _golem_idle(g: Dictionary) -> void:
 	g["act"] = "stand"
 	g["act_t"] = 0.0

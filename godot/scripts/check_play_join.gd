@@ -262,6 +262,36 @@ func _look() -> void:
 	await M._snap("%s/day_%d.png" % [dir, M.Daily.today()])
 
 
+## (--step=taken: watched frame by frame: floor 4 won, what is his set down round the waypoint, and it takes him: way_<n>.jpg)
+func _taken() -> void:
+	M._resume()
+	await _go(0.6)
+	_line(await _down(4) and await _beat_boss(), "floor 4, its boss")
+	await _go(14.0, func() -> bool: _tidy(); return M.home_way != null and M.home_way.open())
+	var w = M.home_way
+	h.unhurt = true
+	h.world = M._free_near(w.at + Vector2(2.4, 0.6))
+	h._place()
+	for i in 4:
+		h._turn((w.at - h.world).normalized().rotated(0.7 * (i - 1.5)))
+		h.auto_attack = true
+		await _go(0.9)
+	h.auto_whirl = true
+	await _go(0.4)
+	if h.cls == "demon":
+		h.kit.blaze = 0.8
+		h.kit.grounds.append({"x": w.at.x + 1.2, "y": w.at.y + 0.4, "r": 2.0, "t": 0.0, "dur": 9.0, "dps": 1.0})
+	print("PLAYJOIN taken there: %s" % _things())
+	var k := [0, 0]
+	var keep := func() -> void:
+		k[0] += 1
+		if k[0] % 2 == 0 and is_instance_valid(M):
+			M.get_viewport().get_texture().get_image().save_jpg("%s/way_%s_%04d.jpg" % [dir, h.cls, k[0]], 0.9)
+	RenderingServer.frame_post_draw.connect(keep)
+	_line(await _walk_home(), "home: %s" % M.place)
+	RenderingServer.frame_post_draw.disconnect(keep)
+
+
 func _back() -> void:
 	var had: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(M._arg("old")))
 	var run: Dictionary = had["run"]
