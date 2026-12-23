@@ -438,13 +438,13 @@ function brokenWall(i: number, j: number, x: number, y: number, z: number, p: nu
   return mx(d, p);
 }
 /** (what moves is asked for by itself first: a dot whose line it does not cross is none of it, and need not be followed through the whole place) */
-let alone1 = false;
+let alone1 = false, close = 0.0035;
 let mt = 0;
 function march(x: number, y: number, z: number, dx: number, dy: number, dz: number, far: number, ground: boolean): boolean {
   let t = 0;
   for (let n = 0; n < 260 && t < far; n++) {
     const d = near(x + dx * t, y + dy * t, z + dz * t, ground);
-    if (d < 0.0035) { mt = t; return true; }
+    if (d < close) { mt = t; return true; }
     t += mx(d * 0.92, 0.0035);
   }
   return false;
@@ -498,9 +498,10 @@ export function look(sx: number, sy: number, ground: boolean): Dot {
   const s = (sy + 0.5 + ZPX * TOP) / 16, d = (sx + 0.5) / 32, x = (s + d) / 2, y = (s - d) / 2;
   out.c = 0; out.stand = false; out.id = 0;
   if (only && !alone1) {
-    alone1 = true;
+    // (one that only grazes it is followed too)
+    alone1 = true; close = 0.03;
     const met = march(x, y, TOP, EX, EY, EZ, (TOP - FOOT) * NN, ground);
-    alone1 = false;
+    alone1 = false; close = 0.0035;
     if (!met) return out;
   }
   if (!march(x, y, TOP, EX, EY, EZ, (TOP - FOOT) * NN, ground)) return out;

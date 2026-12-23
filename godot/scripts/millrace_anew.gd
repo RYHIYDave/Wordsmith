@@ -64,6 +64,9 @@ var _was := Vector2.INF
 var _heart := 0.0
 var _beats := 0
 var _torn_t := -1.0
+## (those who stand still on a line's own ground, asked for twice a second: the cloth lies over nobody)
+var _still: Array = []
+var _still_in := 0.0
 
 
 static func here(on: Array, where: String, name: String) -> bool:
@@ -175,6 +178,10 @@ func _wash(dt: float, foes: Array) -> void:
 		_gust += dt
 		if _gust > 3.4:
 			_gust = -1.0
+	_still_in -= dt
+	if _still_in < 0.0 and monsters != null:
+		_still_in = 0.5
+		_still = monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.world.distance_squared_to(hero.world) < 600.0).map(func(m): return m.world)
 	var mid := _mid()
 	for n in _sheets.size():
 		var s: Dictionary = _sheets[n]
@@ -188,6 +195,9 @@ func _wash(dt: float, foes: Array) -> void:
 			want = 1.0
 		for m in foes:
 			if want < 1.0 and (_beside(s, m.world, 1.5) or _before(s, m.world) or _before(s, hero.world)):
+				want = 1.0
+		for w in _still:
+			if want < 1.0 and _beside(s, w, 0.7):
 				want = 1.0
 		if _gust >= 0.0:
 			# (it comes over from where the sun is: the further down the screen, the later)
