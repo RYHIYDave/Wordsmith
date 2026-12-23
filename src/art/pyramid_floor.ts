@@ -7,10 +7,13 @@
 //     hide a place where somebody can walk: there it is cut low (`heightOf`). So nobody is ever behind a wall, whatever the way does.
 //   - THE GROUND IS A PICTURE OF NUMBERS: what each dot is made of, how light it is of itself, how high it is and which way it faces. The
 //     colours and the light of the beam are put to it by a shader (godot/scripts/pyramid_floor.gd), so that a beam that swings lights true.
+//   - ITS GROUND IS A PAINTED RIVER: pyramid_river.ts, which also has the light that is there before the beam (shafts, bowls of fire).
 //   - THE GOLD ROOM and the door before it are blocks (art/pyramid.ts), met by the same lines of sight.
 
 import { DAIS, GOLDROOM, PAINT, SIGHT, TALL, box, courses, facing, meet, mural, round, stuff, tones, vn } from './pyramid';
 import type { Block, Met, Paint, RGB } from './pyramid';
+import { RIVER, river } from './pyramid_river';
+import type { River } from './pyramid_river';
 import { rnd } from './endless_splash';
 
 type Skin = 'bare' | 'paint' | 'rich' | 'gold';
@@ -318,10 +321,27 @@ for (const p of PATCHES) for (const r of RUNS) if (r.wall === p.wall && r.at ===
 /** The colours there are: a dot's stuff is its number here. */
 export const STUFF: string[] = [
   PAINT.plaster, PAINT.white, PAINT.line, PAINT.lapis, PAINT.ochre, PAINT.green, PAINT.gold, '#d9a860', '#a88358', '#b08a5c', '#8a4a22', '#f4bc4a', '#dc9a34', '#7c6058', '#8a6a58', '#c8a26a', '#d6a765', '#7a5a48', '#b8906a', '#a27c5c', '#3a3f8c', '#2e2f70', '#c88034',
+  RIVER.deep, RIVER.light, RIVER.stone, RIVER.reed, RIVER.leaf, RIVER.earth, RIVER.bark,
 ];
 const VOID = 31;
 /** The colours' nine tones, a row each (32 rows; the last the dark beyond everything). */
-export const TONES: RGB[][] = Array.from({ length: 32 }, (_, i) => (i < STUFF.length ? tones(STUFF[i]) : Array(9).fill(tones('#0f0b1d')[0])));
+/** THE HALF LIGHT IN HERE IS BLUE AND VIOLET, and what the sun lies on is gold: a colour as it is under each of nine lights. (The two waters
+ * have their own: lapis, never cyan; where the beam lies on them the lines burn gold.) */
+const LIGHTS: readonly (readonly [number, number, number])[] = [[0.13, 0.14, 0.30], [0.2, 0.2, 0.42], [0.3, 0.29, 0.55], [0.44, 0.42, 0.7], [0.68, 0.64, 0.84], [1, 0.97, 0.94]];
+const HAZE: readonly number[] = [0.34, 0.28, 0.22, 0.16, 0.08, 0];
+const rgbOf = (c: string): RGB => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) as unknown as RGB;
+/** (stone and sand lose their brown first: how much more of the blue there is in their shade) */
+const COLD: Record<string, number> = { '#b08a5c': 2.1, '#a88358': 2.1, '#7c6058': 2.6, '#8a6a58': 2.4, '#d6a765': 1.5, '#c8a26a': 1.8, '#7a5a48': 2.2, '#b8906a': 2, '#a27c5c': 2, '#8a4a22': 1.3, '#9a4a30': 1.3 };
+const under = (c: string): RGB[] => {
+  const b = rgbOf(c), to = (a: RGB, w: RGB, k: number): RGB => a.map((v, i) => Math.round(Math.min(255, v + (w[i] - v) * k))) as unknown as RGB;
+  return [...LIGHTS.map((l, i) => to(b.map((v, j) => v * l[j]) as unknown as RGB, c === '#7c6058' ? [30, 30, 70] : [58, 54, 124], Math.min(0.9, HAZE[i] * (COLD[c] ?? 1)))), to(b, [255, 214, 130], 0.34), to(b, [255, 230, 160], 0.62), to(b, [255, 246, 212], 0.86)];
+};
+const WATERS: Record<string, string[]> = {
+  [RIVER.deep]: ['#14173f', '#181d57', '#1b256c', '#203182', '#263d99', '#2d4bb2', '#3658c8', '#4068e0', '#7492f4'],
+  [RIVER.light]: ['#1c2150', '#242c6c', '#2e3b8a', '#3a4da8', '#4a60c4', '#6078dc', '#d8a45c', '#ffcb5e', '#ffefb4'],
+};
+export const NIGHT = '#1b1b42';
+export const TONES: RGB[][] = Array.from({ length: 32 }, (_, i) => (i >= STUFF.length ? Array(9).fill(rgbOf(NIGHT)) : WATERS[STUFF[i]] ? WATERS[STUFF[i]].map(rgbOf) : under(STUFF[i])));
 export type Dot = readonly [stuff: number, light: number, high: number, faces: 0 | 1 | 2 | 3];
 const nothing: Dot = [VOID, 0, 0, 0];
 const dot = (c: string, v: number, z: number, f: 0 | 1 | 2 | 3): Dot => {
@@ -329,7 +349,7 @@ const dot = (c: string, v: number, z: number, f: 0 | 1 | 2 | 3): Dot => {
   if (i < 0) throw new Error(`no stuff ${c}`);
   return [i, Math.max(0, Math.min(8, v)), z, f];
 };
-const DIM: Record<Skin, number> = { bare: 2.1, paint: 1.95, rich: 1.95, gold: 2.2 };
+const DIM: Record<Skin, number> = { bare: 2.6, paint: 2.5, rich: 2.5, gold: 2.4 };
 
 const goldBlocks: Block[] = GOLDROOM.blocks.filter((b) => !b.free && b.mat !== 'mass' && !(b.mat === 'goldwall' && !b.u));
 goldBlocks.push(box('goldwall', -8, -6.5, -9, 9.5, 0, 7.3, { face: 0 }), box('goldwall', -9, 9.5, -8, -6.5, 0, 7.3, { face: 1 }));
@@ -348,6 +368,8 @@ for (const b of extra) {
   }
 }
 const none: Block[] = [];
+/** THE RIVER ITSELF, and the lamps. */
+export const FLOW: River = river({ W, H, rects: RECTS, floor: isFloor, runs: RUNS, piers: PIERS, mirrors: MIRRORS_ON, statues: LAY.statues, way: LAY.way });
 
 export function dotAt(px: number, py: number): Dot {
   const a = (px + 0.5) / 32, b = (py + 0.5) / 16;
@@ -387,7 +409,7 @@ function blockDot(m: Met, gold: boolean): Dot {
   const [c, k] = stuff(m);
   const foot = z < 0.35 && f ? -0.7 * (1 - z / 0.35) : 0;
   const up = gold ? Math.max(0, (z - 4.8) / 2.5) * 1.1 : Math.max(0, (z - 3.2) / 1.4) * 1.0;
-  return dot(c, DIM[gold ? 'gold' : 'paint'] + (f === 1 ? 0.55 : f === 2 ? -0.3 : 0.3) + k + foot - up, z, f);
+  return dot(c, DIM[gold ? 'gold' : 'paint'] + (f === 1 ? 0.55 : f === 2 ? -0.3 : 0.3) + k + foot - up + (gold ? 0 : FLOW.lamp(m.x, m.y, z, f === 3 ? 0 : f)), z, f);
 }
 function massDot(x: number, y: number, z: number): Dot {
   const far = awayAt(x, y);
@@ -395,7 +417,7 @@ function massDot(x: number, y: number, z: number): Dot {
   const row = Math.floor(y / 1.25);
   const q = x / 1.9 + rnd(row, 2, 81), i = Math.floor(q);
   const j = Math.min((q - i) * 1.9, (y / 1.25 - row) * 1.25) * 32;
-  const v = 1.75 - far * 0.21 + (z < 1 && far < 0.3 ? 0.9 : 0) + (j < 1.3 ? -0.8 : (rnd(row, i, 82) - 0.5) * 0.4) + 0.4 * (vn(x * 2, y * 2, 83) - 0.5) - (z > 1 ? 0.5 : 0);
+  const v = 1.75 - far * 0.21 + (z < 1 && far < 0.3 ? 0.9 : 0) + (j < 1.3 ? -0.8 : (rnd(row, i, 82) - 0.5) * 0.4) - (z > 1 ? 0.5 : 0);
   return v < 0.12 ? nothing : dot('#7c6058', v, z, 0);
 }
 /** A WALL OF THE LANES: painted plaster where something is painted, its edge broken off all round; else the stone that was under it, blocks
@@ -423,7 +445,7 @@ function onWall(wall: 'x' | 'y', at: number, along: number, a: number, z: number
   // (soot: a tongue of it up the wall, over where a lamp stood)
   const lamp = Math.floor(a / 6.5), la = (lamp + 0.2 + 0.6 * rnd(lamp, at, 167)) * 6.5;
   const soot = rnd(lamp, at, 168) < 0.55 && z > 1 ? Math.max(0, 1 - Math.abs(a - la) / (0.25 + (z - 1) * 0.33)) * Math.min(1, (z - 1) * 1.2) * (0.7 + 0.5 * vn(a * 3, z * 2, 169)) : 0;
-  return [rnd(Math.floor(z / 0.75), Math.floor(a / 3), 170) < 0.25 ? '#a88358' : '#b08a5c', (c.joint ? -1.4 : c.edge ? 0.45 : c.k * 0.8 + 0.5 * (vn(a * 3, z * 3, 171) - 0.5)) - soot * 1.5];
+  return [rnd(Math.floor(z / 0.75), Math.floor(a / 3), 170) < 0.25 ? '#a88358' : '#b08a5c', (c.joint ? -1.4 : c.edge ? 0.45 : c.k * 0.8 + 0.2 * (vn(a * 3, z * 3, 171) - 0.5)) - soot * 1.5];
 }
 function wallDot(X: number, Y: number, z: number, tx: number, ty: number, from: 0 | 1 | 2): Dot {
   const x = X + z * SIGHT, y = Y + z * SIGHT;
@@ -439,7 +461,7 @@ function wallDot(X: number, Y: number, z: number, tx: number, ty: number, from: 
   if (r.skin === 'bare' && !PATCHES.some((q) => q.wall === wall && q.at === at && along > q.from - 0.9 && along < q.to + 0.9)) {
     // BARE STONE, and the lines the painters had begun to snap on it
     const c = courses(a, z, 0.75, 1.9, 131);
-    p = ['#b08a5c', c.joint ? -1.5 : c.edge ? 0.5 : c.k * 0.9 + 0.5 * (vn(a * 3, z * 3, 132) - 0.5)];
+    p = ['#b08a5c', c.joint ? -1.5 : c.edge ? 0.5 : c.k * 0.9 + 0.12 * (vn(a * 3, z * 3, 132) - 0.5)];
     if (!c.joint && (Math.abs(z - 0.6) < 0.025 || Math.abs(z - 3.45) < 0.025) && vn(a * 0.7, z, 133) > 0.35) p = [PAINT.ochre, -0.2];
   } else {
     p = onWall(wall, at, along, a, z);
@@ -447,8 +469,9 @@ function wallDot(X: number, Y: number, z: number, tx: number, ty: number, from: 
     if (r.skin !== 'paint' && p[0] === PAINT.plaster && !PATCHES.some((q) => q.wall === wall && q.at === at && along > q.from - 0.7 && along < q.to + 0.7)) p = ['#dc9a34', p[1] + 0.6];
   }
   const foot = z < 0.35 ? -0.8 * (1 - z / 0.35) : 0;
-  const corner = 0;
-  return dot(p[0], DIM[r.skin] + (from === 1 ? 0.55 : -0.3) + p[1] + foot + corner - Math.max(0, (z - 3.2) / 1.4) * 1.3, z, from);
+  const s = FLOW.slot(wall, at, along, z);
+  if (s) return s === 1 ? dot(PAINT.white, 8, 0, 0) : dot('#b08a5c', DIM[r.skin] + 1.6, z, from);
+  return dot(p[0], DIM[r.skin] + (from === 1 ? 0.55 : -0.3) + p[1] + foot - Math.max(0, (z - 3.2) / 1.4) * 0.8 + FLOW.lamp(x, y, z, from), z, from);
 }
 /** THE PIT: the line of sight goes on down past the floor, to the far side's face, courses of stone falling into the dark. */
 function pitDot(x: number, y: number): Dot {
@@ -471,7 +494,7 @@ function floorDot(x: number, y: number, px: number, py: number): Dot {
   if (!r && !inGold(x, y)) return massDot(x, y, 0);
   // (the shade at the foot of what stands: every tall wall behind it)
   const nearWall = Math.min(isFloor(tx, ty - 1) || (gold && !r) ? 1 : y - ty, isFloor(tx - 1, ty) || (gold && !r) ? 1 : x - tx);
-  const base = DIM[gold ? 'gold' : r!.skin] + 0.2 - (nearWall < 0.22 ? 0.7 * (1 - nearWall / 0.22) : 0);
+  const base = DIM[gold ? 'gold' : r!.skin] + 0.2 - (gold && nearWall < 0.22 ? 0.7 * (1 - nearWall / 0.22) : 0);
   if (gold) {
     const X = x - GX, Y = y - GY, w = 1.55;
     const fx = Math.abs(X / w - Math.round(X / w)) * w * 32, fy = Math.abs(Y / w - Math.round(Y / w)) * w * 32;
@@ -505,17 +528,8 @@ function floorDot(x: number, y: number, px: number, py: number): Dot {
     const e = Math.max(p.x - x, x - p.x - p.w, p.y - y, y - p.y - p.h);
     if (e < 0.36) return e < 0.05 || e > 0.31 ? dot(PAINT.line, base - 1, 0, 0) : dot(Math.floor((x + y) * 1.6) & 1 ? PAINT.ochre : '#c8a26a', base + 0.3 + 0.4 * (vn(x * 4, y * 4, 142) - 0.5), 0, 0);
   }
-  const row = Math.floor(y / 1.1), q = x / 1.5 + rnd(row, 4, 101), i = Math.floor(q);
-  const jx = (q - i) * 48, jy = (y / 1.1 - row) * 35.2;
-  // (sand blown in: deep where he comes in, less the further down)
-  const deep = r!.skin === 'bare' ? 0.22 : r!.skin === 'paint' ? 0 : -0.16;
-  const sand = vn(x * 0.7, y * 0.9, 102) + 0.35 * vn(x * 2.6, y * 2.6, 103) + (nearWall < 0.8 ? 0.22 : 0) + deep;
-  if (sand > 1.0) return dot('#d6a765', base + 0.35 + (rnd(px, py, 106) > 0.96 ? 0.8 : 0) + 0.5 * (vn(x * 2 + y, y * 5, 107) - 0.5), 0, 0);
-  if (sand > 0.97) return dot('#d6a765', base - 0.5, 0, 0);
-  if (jx < 1.3 || jy < 1.3) return dot('#7a5a48', base - 1.1, 0, 0);
-  if (jx < 2.6 || jy < 2.6) return dot('#b8906a', base + 0.4, 0, 0);
-  const crack = Math.abs(vn(x * 1.4, y * 1.4, 104) + 0.2 * vn(x * 6, y * 6, 105) - 0.6) < 0.012;
-  return dot('#a27c5c', base + (rnd(row, i, 108) - 0.5) * 0.8 - (crack ? 1.1 : 0) + 0.3 * (vn(x * 4, y * 4, 109) - 0.5), 0, 0);
+  const [c, k] = FLOW.at(x, y);
+  return dot(c, base + 0.35 + k + FLOW.lamp(x, y, 0, 0), 0, 0);
 }
 
 /** THE DOOR OF THE GOLD ROOM'S FRONT: `leaf`, the two halves of the door itself; else what stands round it, the sun's disc over it. */

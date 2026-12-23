@@ -87,8 +87,30 @@ func shown(m) -> Dictionary:
 			_lat = move_toward(_lat, 0.0, m.get_process_delta_time() * 1.6)
 		var off := left_of(way4(m.face)) * _lat
 		m._sprite.position -= Iso.to_screen(off.x, off.y)
-	m._sprite.material = hot(m.art.name) if burns(m) else Ink.ink(TDIR, m.art.name)
+	m._sprite.material = hot(m.art.name) if burns(m) else (linen(m) if m.kind == "tomb_mummy" and not m.dead else Ink.ink(TDIR, m.art.name))
 	return {}
+
+
+## NO TWO ALIKE IN THE FRONT ROW, AND THOSE BEHIND HALF A TONE DARKER: each has its own linen, one of three; the further it is from him the more of
+## the hall's blue lies on it, in two steps. [the colour laid over it, how much]
+const LINENS := [[Color("#fff6e2"), 0.2], [Color("#e8c48e"), 0.0], [Color("#d9a68c"), 0.2]]
+const HALL := Color("#0c0e30")
+const BEHIND := [[2.9, 0.0], [4.6, 0.16], [99.0, 0.29]]
+static var _linens := {}
+static func linen(m) -> ShaderMaterial:
+	var d: float = m.world.distance_to(m.mgr.hero.world) if m.mgr.hero != null else 0.0
+	var far := 0 if d < BEHIND[0][0] else (1 if d < BEHIND[1][0] else 2)
+	var one := int(fmod(m.own_seed * 61.7, 3.0))
+	var key := "%s:%d:%d" % [m.art.name, one, far]
+	if not _linens.has(key) or not is_instance_valid(_linens[key]):
+		var M: ShaderMaterial = Ink.ink(TDIR, m.art.name).duplicate()
+		var a: float = LINENS[one][1]
+		var b: float = BEHIND[far][1]
+		var k := 1.0 - (1.0 - a) * (1.0 - b)
+		var c: Color = (LINENS[one][0] * a * (1.0 - b) + HALL * b) / maxf(k, 0.001)
+		M.set_shader_parameter("tint", Color(c.r, c.g, c.b, k))
+		_linens[key] = M
+	return _linens[key]
 
 
 static func hot(figure: String) -> ShaderMaterial:

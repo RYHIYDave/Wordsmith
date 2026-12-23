@@ -31,7 +31,7 @@ const PLACES := {
 	"dunes": {"say": "dunes", "n": 0, "name": "THE OPEN DUNES", "script": "desert.gd", "own": true, "boss": "sandking", "song": "f7", "fog": true, "corners": 0.1},
 	"canyon": {"say": "canyon", "n": 1, "name": "THE SLOT CANYON", "script": "canyon.gd", "own": true, "boss": "flood", "song": "f8", "fog": true, "corners": 0.42},
 	"oasis_town": {"say": "town", "n": 2, "name": "THE OASIS TOWN", "script": "oasis_town.gd", "own": true, "plain": "canyon_snake", "boss": "djinn", "song": "f11", "fog": true, "corners": 0.3, "veil": 0.0},
-	"pyramid_floor": {"say": "pyramid", "n": 3, "name": "THE PYRAMID", "script": "pyramid_floor.gd", "own": true, "boss": "pharaoh2", "song": "f13", "fog": false, "corners": 0.45, "veil": 0.0},
+	"pyramid_floor": {"say": "pyramid", "n": 3, "name": "THE PYRAMID", "script": "pyramid_floor.gd", "own": true, "boss": "pharaoh2", "song": "f13", "fog": false, "corners": 0.25, "veil": 0.0},
 	"salt": {"say": "salt", "n": 4, "name": "THE SALT FLAT", "script": "salt.gd", "own": true, "boss": "saltworm", "song": "f15", "fog": false, "corners": 0.3},
 	# (the town's first look, five stills: no floor)
 	"oasis": {"say": "oasis", "n": -1, "script": "oasis.gd", "song": "", "fog": false, "corners": 0.3, "veil": 0.0},

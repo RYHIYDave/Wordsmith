@@ -55,6 +55,7 @@ func run(main, hero, d: String) -> void:
 		"heads": await _heads_film()
 		"statues": await _statues()
 		"pit": await _pit_film()
+		"places": await _places()
 		_: await _stills()
 	print("PYRAMID DONE%s" % ("" if _bad == 0 else ": %d WRONG" % _bad))
 
@@ -134,6 +135,23 @@ func _stills() -> void:
 	var g := Vector2(P.land["gold"][0], P.land["gold"][1])
 	await _at(g + Vector2(3.6, 5.6), 0.9)
 	await _snap("8_gold")
+
+
+## Eight places of the first laying, the same ones each time, its folk about him: to lay beside another day's.
+func _places() -> void:
+	h.unhurt = true
+	await M._wait(3.0)
+	var n := 0
+	for q in [[Vector2(25.5, 18.5), 1.2, -1], [Vector2(48.5, 33.0), 1.0, -1], [Vector2(35.0, 34.6), 1.6, -1], [Vector2(20.5, 42.0), 2.6, -1], [Vector2(26.5, 58.0), 1.6, 0], [Vector2(47.0, 56.9), 1.6, -1], [Vector2(60.0, 86.6), 1.8, 1], [Vector2(104.5, 102.5), 1.6, 5]]:
+		if q[2] >= 0:
+			for k in P._mirrors.size():
+				if k <= q[2] and P._mirrors[k]["turns"]:
+					await _aim(k)
+			await M._wait(1.6)
+		await _at(q[0], q[1])
+		n += 1
+		await _snap("place%d" % n)
+		print("PYRAMID   place %d: %d draw calls, %d MB" % [n, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1e6])
 
 
 var _jars := {}

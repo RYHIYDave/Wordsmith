@@ -1,7 +1,9 @@
 // THE SHAMBLING MUMMIES OF THE PYRAMID (small, the crowd): light, dry, nearly empty. A skull, ribs with the dark between them, limbs of
 // bone in brown linen wound layer over layer and torn through, embers far back in the sockets. FIVE BUILDS, known apart by outline:
 //   bare     its ribs open, its skull bare on one side, a band blown from its arm
-//   gilded   a gilded mask and its striped headcloth still on, the gilt split, one eye burning through the split
+//   (each its own linen, pale: they are seen on the painted river, pyramid_river.ts)
+//   gilded   a broad collar of beads; a gilded mask and its striped headcloth still on, the gilt split, one eye burning through the split
+//   dragger  also carries an oxhide shield, strapped to its left arm
 //   onearm   the left arm gone at the shoulder, its bands hanging from the stump; its head fallen over to that side
 //   dragger  wound over head and all but one eye; its leg's band unrolled, trailing behind it over the floor
 //   shroud   bowed under a torn shroud over its head and back
@@ -21,14 +23,16 @@ import { BONES, GILT, HOLLOW, LAPIS, LINEN, UNDER, layers, linen, openHand, trai
 export const MU_CANVAS: Canvas = { w: 300, h: 280, ax: 150, ay: 190 };
 export const MU_BUILDS = ['bare', 'gilded', 'onearm', 'dragger', 'shroud'] as const;
 export type MuBuild = (typeof MU_BUILDS)[number];
+const RED: Ramp = ['#32101e', '#6a1e26', '#a8382a', '#d8603a', '#f6a468'];
+const HIDE: Ramp = ['#2a2034', '#776a80', '#c0b0a8', '#f2e8d2', '#fffdf2'];
 const FRAME: Frame = { hipU: 25, hipOut: 3.3, thigh: 12.8, shin: 12.4, waist: [0, 0, 28], shoulder: [0, 7.8, 41], neck: [0.8, 0, 43], armUp: 12, armFore: 12.5 };
 /** (a stuff a step lighter, its darkest left dark: on the floor's brown they are seen by it) */
 const pale = (r: Ramp): Ramp => r.map((c, i) => (i === 0 ? c : mixHex(c, r[i + 1] ?? '#fffaf0', i === 1 ? 0.35 : 0.5))) as unknown as Ramp;
 const mixHex = (a: string, b: string, k: number): string => '#' + [1, 3, 5].map((o) => Math.round(lerp(parseInt(a.slice(o, o + 2), 16), parseInt(b.slice(o, o + 2), 16), k)).toString(16).padStart(2, '0')).join('');
 /** (each one's linen of its own age: so a crowd is not of one tone) */
 const AGED: Record<MuBuild, Ramp> = {
-  bare: LINEN, gilded: ['#2a1a20', '#644238', '#a47a52', '#e6c288', '#fff0c4'], onearm: ['#20151e', '#4e3a3a', '#847058', '#c8b48c', '#f2e4bc'],
-  dragger: ['#241420', '#5c3230', '#985a3e', '#d89a62', '#fcd8a0'], shroud: ['#1e1620', '#463844', '#786458', '#bea684', '#f0dcb0'],
+  bare: ['#231a30', '#665870', '#ab9a96', '#eaddc0', '#fffbea'], gilded: ['#2a1a28', '#76584f', '#bf9a70', '#f2d8a2', '#fff6d8'], onearm: ['#221a2c', '#64525e', '#ac948a', '#ead2b0', '#fff3da'],
+  dragger: ['#28182a', '#744a4c', '#bd8264', '#f0be8a', '#ffe9c4'], shroud: ['#1f1a2c', '#5c5262', '#a0928a', '#e0d2b8', '#fcf4de'],
 };
 export interface MuPose extends ManPose {
   /** Its jaw, 0 shut to 1; how far its fingers are bent, 0 flat to 1. */
@@ -163,6 +167,23 @@ export function mummy(yaw: number, build: MuBuild, pose: Partial<MuPose> = {}, C
     trail(g, band, 'tr' + s, lerp3(elbow, wrist, 0.55), add(W, [0, y * 0.18, 0]), ((build === 'bare' && s === 'R' ? 22 : 11) * wild + n) * FLY, 3, 5, 3, n * 1.4 + (s === 'R' ? 0 : 2) + Q.flap);
   }
 
+  if (build === 'gilded') {
+    // THE BROAD COLLAR: rows of beads, blue, gold and red, over its shoulders
+    const beads = g.sc.mat({ ramp: LAPIS, crease: 0.1, paint: (h) => { const q = T.back(g.own(h)); const r = Math.hypot(q[0] * 1.25, q[1]); return shadeOf([GILT, LAPIS, RED, LAPIS][Math.floor(mod(r, 6.4) / 1.6)], h.tone + 0.5); } });
+    g.cone(beads, 'collar', [0.8, 0, 40.6], [0.6, 0, 44.6], 7.6, 3.4, 0.6, undefined, T);
+  } else if (build === 'dragger') {
+    // THE SHIELD, tall, of spotted hide, on the outside of its left forearm: the arm goes behind it, a strap round the wrist
+    const { elbow, fist } = J.arm.L;
+    const c = T.back(add(lerp3(elbow, fist, 0.55), T.way([0.3, 2.6, 0])));
+    const hide = g.sc.mat({ ramp: HIDE, crease: 0.1, paint: (h) => {
+      const q = T.back(g.own(h)), tone = Math.max(1.8, h.tone), a = q[0] - c[0], b = q[2] - c[2], r = Math.hypot(a / 7.2, b / 9.6);
+      if (r > 0.84) return shadeOf(GILT, tone - 0.6);
+      if (Math.hypot(a, b) < 1.9) return shadeOf(GILT, tone + 0.4);
+      return Math.sin(a * 0.75 + 1.4) + Math.cos(b * 0.6 + a * 0.35) > 0.75 ? shadeOf(RED, tone - 0.4) : shadeOf(HIDE, tone);
+    } });
+    g.ell(hide, 'shield', c, [7.2, 1.3, 9.6], 0.2, undefined, T);
+  }
+
   // ITS HEAD
   if (build === 'gilded') {
     const gilt = g.sc.mat({
@@ -208,7 +229,7 @@ export function mummy(yaw: number, build: MuBuild, pose: Partial<MuPose> = {}, C
     for (const s of [1, -1]) g.cone(bone, 'jaw', [0.2, s * 2.8, 48], [2.6, s * 2.3, 45], 0.8, 0.8, 0.5, 'jaw', jaw);
     for (let i = -1; i <= 1; i++) g.box(bone, 'tooth' + i, [5.5, i * 1.35, 46.3], [0.4, 0.45, 0.8], 0.15, 0, undefined, F2);
     if (build === 'bare') {
-      g.ell(cloth, 'wrap', [-0.9, 1.1, 52.4], [5.2, 4.7, 4.5], 0.4, 'wrap', F2);
+      // (its wrappings gone from it: a bare skull, one band under the jaw)
       g.strip(band, 'chin', [F2.to([-1, 5, 52.6]), F2.to([1.4, 4.7, 47.6]), F2.to([2.4, 2.8, 43.6])], [2.8, 2.6, 2], F2.way([1, 0, 0.2]), 0.45, 2);
       trail(g, band, 'ht', F2.to([-5, 1.6, 51.6]), add(W, [-0.2, 0, 0.5]), 15 * FLY, 2.6, 7, 2, 1.1 + Q.flap);
     } else if (build === 'onearm') {

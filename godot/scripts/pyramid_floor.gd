@@ -75,6 +75,9 @@ var _leaves: Array = []
 var _door := 0.0
 var _door_open := false
 var _clear := 0.0
+## WHAT LIVES IN THE PAINTED RIVER, and the light before the beam.
+const River := preload("res://scripts/pyramid_river.gd")
+var _river = null
 
 
 static func _json(f: String, dir := SHARED):
@@ -101,23 +104,29 @@ uniform vec4 seg_a[6];
 uniform vec4 seg_b[6];
 uniform int segs = 0;
 uniform vec2 him = vec2(0.0);
+// (in hard steps. On the floor: where the beam lies on it, then two steps and a breath of it; on a wall that faces it: two)
 float lit(vec3 p, vec3 n) {
 	float v = 0.0;
+	bool ground = n.z > 0.5;
 	for (int i = 0; i < segs; i++) {
 		vec3 a = seg_a[i].xyz;
 		vec3 d = seg_b[i].xyz - a;
-		float t = clamp(dot(p - a, d) / max(0.001, dot(d, d)), 0.0, 1.0);
-		vec3 w = a + d * t - p;
-		float l2 = dot(w, w);
-		if (l2 < 60.0) {
-			float face = max(0.0, dot(w, n) / sqrt(l2 + 0.0001));
-			v += min(4.4, 3.5 * (0.25 + 0.75 * face) * step(0.001, face) / (1.0 + l2 / 1.82));
+		vec3 w = a - p;
+		vec3 e = w + d + vec3(0.25, 0.25, 0.0);
+		if (ground) {
+			w.xy += d.xy * clamp(-dot(w.xy, d.xy) / max(0.001, dot(d.xy, d.xy)), 0.0, 1.0);
+			float l = dot(w.xy, w.xy);
+			float m = dot(e.xy, e.xy);
+			v = max(v, l < 0.13 ? 4.9 : (l < 0.62 ? 2.7 : (l < 3.6 ? 1.3 : (l < 12.0 ? 0.55 : 0.0))));
+			v = max(v, m < 1.1 ? 2.6 : (m < 5.0 ? 1.4 : 0.0));
+		} else {
+			w += d * clamp(-dot(w, d) / max(0.001, dot(d, d)), 0.0, 1.0);
+			float l = dot(w, w);
+			float m = dot(e, e);
+			v = max(v, dot(w, n) < 0.0 ? 0.0 : (l < 3.6 || m < 3.0 ? 2.2 : (l < 13.0 ? 1.1 : 0.0)));
 		}
-		vec3 e = seg_b[i].xyz + vec3(0.25, 0.25, 0.0) - p;
-		float m2 = dot(e, e);
-		v += seg_b[i].w * max(0.0, 0.3 + 0.7 * dot(e, n) / sqrt(m2 + 0.0001)) / (1.0 + m2 / 3.4);
 	}
-	return v + 1.0 * max(0.0, 1.0 - distance(him, p.xy) / 3.8);
+	return v + 0.8 * max(0.0, 1.0 - distance(him, p.xy) / 3.8);
 }
 """
 const NUMBERS := """
@@ -143,10 +152,10 @@ void fragment() {
 		float par = mod(floor(w.x) + floor(w.y), 2.0);
 		v = clamp(v, 0.0, 8.0);
 		float i = floor(v);
-		i += (v - i) > 0.41 + 0.18 * par ? 1.0 : 0.0;
+		i += (v - i) > 0.46 + 0.08 * par ? 1.0 : 0.0;
 		COLOR = vec4(texelFetch(tones, ivec2(int(min(8.0, i)), stuff), 0).rgb, c.a * see);
 	} else {
-		COLOR = vec4(0.0588, 0.0431, 0.1137, c.a * see);
+		COLOR = vec4(0.1059, 0.1059, 0.2588, c.a * see);
 	}
 }
 """
@@ -157,6 +166,7 @@ shader_type canvas_item;
 render_mode unshaded;
 %s
 uniform vec2 sheet = vec2(512.0);
+uniform vec4 fires[3];
 varying vec2 world;
 varying vec2 uv;
 varying flat vec4 what;
@@ -171,12 +181,19 @@ void fragment() {
 	vec3 n;
 	float own;
 	if (what.g < 0.5) {
-		p.y = what.r; p.x = world.x / 32.0 + p.y; n = vec3(0.0, 1.0, 0.0); own = 2.55;
+		p.y = what.r; p.x = world.x / 32.0 + p.y; n = vec3(0.0, 1.0, 0.0); own = 3.1;
 	} else {
-		p.x = what.r; p.y = p.x - world.x / 32.0; n = vec3(1.0, 0.0, 0.0); own = 1.75;
+		p.x = what.r; p.y = p.x - world.x / 32.0; n = vec3(1.0, 0.0, 0.0); own = 2.3;
 	}
 	p.z = ((p.x + p.y) * 16.0 - world.y) / 39.2;
-	float v = clamp(own + lit(p, n) + what.b * 1.1, 0.0, 7.99);
+	// (the bowls of fire, as the bake has them on the plaster round it)
+	float f = 0.0;
+	for (int i = 0; i < 3; i++) {
+		vec3 q = fires[i].xyz - p;
+		float l = dot(q, q);
+		f = max(f, fires[i].w * (dot(q, n) < 0.0 ? 0.0 : (l < 1.82 ? 2.5 : (l < 6.8 ? 1.3 : (l < 17.6 ? 0.55 : 0.0)))));
+	}
+	float v = clamp(own + max(f, lit(p, n)) + what.b * 1.1, 0.0, 7.99);
 	v = floor(v * 2.0) / 2.0;
 	int i = int(v);
 	vec3 k = mix(texelFetch(tones, ivec2(i, 0), 0).rgb, texelFetch(tones, ivec2(min(8, i + 1), 0), 0).rgb, v - float(i)) / texelFetch(tones, ivec2(5, 0), 0).rgb;
@@ -216,6 +233,9 @@ func lay(ground: Node2D, on) -> void:
 	_bit_node = Node2D.new()
 	_bit_node.draw.connect(_draw_bits)
 	_bit_node.z_index = 1
+	_river = River.new(self)
+	# (under the painted people)
+	_ground.move_child(_people, -1)
 	add_child(_bit_node)
 
 
@@ -802,6 +822,13 @@ func _light() -> void:
 		m.set_shader_parameter("seg_b", b)
 		m.set_shader_parameter("segs", n)
 		m.set_shader_parameter("him", h)
+	# (the three bowls nearest him light those who are painted beside them)
+	var B: Array = land["fires"].duplicate()
+	B.sort_custom(func(p, q): return h.distance_squared_to(Vector2(p[0], p[1])) < h.distance_squared_to(Vector2(q[0], q[1])))
+	var f: Array[Vector4] = []
+	for i in 3:
+		f.append(Vector4(B[i][0], B[i][1], land["fire_up"], 1.0) if i < B.size() else Vector4.ZERO)
+	_people.material.set_shader_parameter("fires", f)
 
 
 func _off(s: Array, h: Vector2) -> float:
@@ -1056,10 +1083,11 @@ float r2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33
 void fragment() {
 	float now = mod(TIME, 600.0);
 	float v = abs(at.y);
-	float body = v < 0.17 ? 0.74 : (v < 0.42 ? 0.40 : (v < 0.7 ? 0.17 : 0.06));
-	float a = body * (0.86 + 0.14 * sin(at.x / 37.0 - now * 1.3) * sin(at.x / 17.0 + now * 0.7));
-	float m = r2(vec2(floor(at.x / 2.0 - now * 3.0), floor(at.y * 6.0)) + 7.0);
-	a += m > 0.955 ? 0.8 * step(0.35, fract(m * 91.0 + now * 0.4)) : 0.0;
+	// (a slab with an edge, dust going through it; a breath of light either side)
+	float a = v < 0.36 ? 0.74 + 0.1 * step(v, 0.14) : (v < 0.44 ? 0.4 : (v < 0.86 ? 0.07 : 0.0));
+	a *= 0.92 + 0.08 * step(0.0, sin(at.x / 41.0 - now * 1.1 + at.y * 2.0));
+	float m = r2(vec2(floor(at.x / 2.0 - now * 9.0), floor(at.y * 7.0)) + 7.0);
+	a += m > 0.97 ? 0.6 * step(0.35, fract(m * 91.0 + now * 0.4)) : 0.0;
 	COLOR = vec4(vec3(1.0, 0.89, 0.62) * a * k, 1.0);
 }
 """
@@ -1617,3 +1645,4 @@ func _process(dt: float) -> void:
 		_tomb.step(dt)
 	_watch_hall()
 	_fall(dt)
+	_river.step(dt)

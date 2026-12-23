@@ -4,17 +4,20 @@
 //   stands.png        what stands free, as numbers too: the door's front in slices, the stumps; things.png: in colours: mirrors, jars,
 //                     blades, spears, the mummies leaving the wall
 //   wall.png          the procession: bodies, heads, white shapes, for each wall and each way
+//   swim.png          the painted fish and the crocodile, as numbers; water.bin.gz: where there is painted water
 //   floor.json        where everything goes; layout.json, monsters.json: as every floor's
 //   THREE LAYINGS (WS_PYRAMID=0, 1, 2; art/pyramid_floor.ts WAYS): the second's and third's own files in assets/pyramid_floor_n1, _n2; the
 //   pictures all three share (tones, things, wall) in the first's.
 //   npx tsx tools/godot_pyramid_floor.ts [ground <k> <n>] [things] [data]   (nothing given: all of it, the ground on four hands)
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { MIRRORS, SIGHT, ZPX, jar, mirror, roomAt } from '../src/art/pyramid';
 import { BAND, headKey, headOf, placed } from '../src/art/pyramid_scenes';
 import type { Dots, Scene } from '../src/art/pyramid_scenes';
 import { GUARDS, SCENES, archer, ghostOf, guard } from '../src/art/pyramid_walls';
 import * as F from '../src/art/pyramid_floor';
+import { FIRE_UP, SHAFT, SWIM, bowl, flame } from '../src/art/pyramid_river';
 import { WM, wallMummy } from '../src/art/wall_mummy';
 import { ENEMY_RIM } from '../src/art/mkit';
 import { encodePng } from './png.mjs';
@@ -113,6 +116,17 @@ if (all || args[0] === 'things' || args[0] === 'stands') {
     part('wall', { size: [s.p.w, s.p.h], at: Object.fromEntries(key.map((k, i) => [k, [...s.at[i], pics[i].w, pics[i].h, ...off[i]]])), scenes });
     console.log(`wall ${s.p.w} x ${s.p.h}, ${pics.length} pictures, ${had.size} heads`);
   }
+  // WHAT SWIMS IN THE FLOOR, as numbers, one under another
+  if (shared) {
+    const p = pic(128, SWIM.reduce((a, q) => a + q.h, 0));
+    let y0 = 0;
+    part('swim', Object.fromEntries(SWIM.map((q) => {
+      for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) { const d = q.dot(x - q.w / 2 + 0.5, y - q.h / 2 + 0.5); if (d) put(p, x, y0 + y, [F.STUFF.indexOf(d[0]) * 8, Math.round((3 + d[1]) * 28), 0]); }
+      y0 += q.h;
+      return [q.k, [0, y0 - q.h, q.w, q.h]];
+    })));
+    save('swim', p);
+  }
   // WHAT STANDS, AS NUMBERS: the door's front and its two halves cut a tile at a time by their depth; the stumps
   {
     type S = { id: string; d: number; x: number; y: number; p: Pic };
@@ -198,6 +212,9 @@ if (all || args[0] === 'things' || args[0] === 'stands') {
       const d = wallMummy(w, i / 3);
       add(`mummy_${w}${i}`, WM.w, WM.h, WM.ax, WM.ay, (x, y) => { const X = x + WM.ax, Y = y + WM.ay; const c = d.px.get(X, Y); if (c) return rgb(c); return d.px.get(X - 1, Y) || d.px.get(X + 1, Y) || d.px.get(X, Y - 1) || d.px.get(X, Y + 1) ? RIM : null; });
     }
+    // A BOWL OF FIRE on its bracket, for each way a pier faces; its flame, eight pictures
+    for (const w of ['y', 'x'] as const) add(`bowl_${w}`, 60, 130, 30, 110, (x, y) => { const c = bowl(x, y, w); return c ? rgb(c) : null; }, true);
+    for (let i = 0; i < 8; i++) add(`flame${i}`, 60, 90, 30, 80, (x, y) => { const c = flame(x, -y, i); return c ? rgb(c) : null; });
     // THE DISC OVER THE DOOR, blazing (from the middle of the door's foot, on the front's face)
     add('disc', 260, 240, 130, 210, (x, y) => { const q = x / 32; return F.discAt((F.FRONT.door[0] + F.FRONT.door[1]) / 2 + q, (q * 16 - y) / ZPX); });
     const s = sheet(pics, 512);
@@ -299,10 +316,16 @@ if (all || args[0] === 'data') {
     props, doors: [], stairs: [], waypoint: null, hazards: [], levers: [], packs: Object.keys(packs).map(Number), arena: null,
   });
   const way = F.LAY.way;
+  // WHERE THERE IS PAINTED WATER, four to a tile each way, a bit each (the fish keep to it)
+  const wet = new Uint8Array(Math.ceil((F.W * 4 * F.H * 4) / 8));
+  for (let y = 0; y < F.H * 4; y++) for (let x = 0; x < F.W * 4; x++) if (F.isFloor(x >> 2, y >> 2) && F.FLOW.water((x + 0.5) / 4, (y + 0.5) / 4)) { const k = y * F.W * 4 + x; wet[k >> 3] |= 1 << (k & 7); }
+  fs.writeFileSync(`${OUT}/water.bin.gz`, gzipSync(wet, { level: 9 }));
+  const two = (v: number): number => Math.round(v * 100) / 100;
   part('floor', {
     w: F.W, h: F.H, block: B, blocks: blocks(), gold: F.GOLD, dais: F.DAIS, apse: -5.2, zpx: ZPX, sight: SIGHT, way,
     figures: figs.map((f) => [f.k, f.wall, Math.round(f.along * 100) / 100, f.at, f.dir, f.pack, f.up]), ranks: F.RANKS, archers: F.ARCHERS, mirrors: F.MIRRORS_ON, beam_up: F.BEAM_UP,
     plates: F.PLATES, blades: F.BLADES, front: F.FRONT, stumps: F.STUMPS, packs, pits: F.PITS, last: F.LAY.last, statues: F.LAY.statues,
+    fires: F.FLOW.fires.map((q) => [two(q.x), two(q.y), q.wall]), fire_up: FIRE_UP, shafts: F.FLOW.shafts.map((q) => [two(q.x), two(q.y), q.wall]), shaft: SHAFT, schools: F.FLOW.schools.map((q) => q.map(two)), croc: F.FLOW.croc.map(two),
     paintings: F.PAINTINGS.map((p) => ({ ...p, from: Math.round(p.from * 100) / 100, turned: (p.wall === 'x') === ((F.RUNS.find((q) => q.wall === p.wall && q.at === p.at && q.from < p.from + p.wide && q.to > p.from)?.rect.dir ?? -1) === -1) })),
   });
   console.log(`data: ${monsters.length} monsters in ${PACKS.length} packs, ${props.length} props, ${blocks().length} blocks, ${figs.length} painted figures`);

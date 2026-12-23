@@ -477,5 +477,6 @@ func gone() -> void:
 	Mummy._coming = []
 	Mummy._seen_at = -1
 	Tomb._hot = {}
+	Tomb._linens = {}
 	Tomb._due = {}
 	Sheets.forget()
