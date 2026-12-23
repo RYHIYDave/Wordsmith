@@ -40,8 +40,27 @@ func run(main, hero, dir: String) -> void:
 	print("CUTPICTURES %s: %d moments pictured" % [kind, n])
 
 
-func _figure(kind: String, dir: String) -> void:
+## The nearest place to `from` with open ground all round it, furthest down the screen, where trees would stand before him.
+func _open(from: Vector2) -> Vector2:
+	for r in range(0, 90, 2):
+		for k in 24:
+			var p: Vector2 = from + Vector2.from_angle(TAU * k / 24.0) * r
+			var ok := true
+			for x in range(-7, 13, 2):
+				for y in range(-7, 13, 2):
+					ok = ok and h._clear(p.x + x, p.y + y)
+				if not ok:
+					break
+			if ok:
+				return p
+	return Vector2.INF
+
+
+func _figure(kind: String, dir: String, again := 8) -> void:
 	M.way_depth = maxi(M.way_depth, 9)
+	if again < 8:
+		await M.go_to("town", "down")
+		await M._wait(0.5)
 	await M.go_to(FLOOR[kind], "down")
 	await M._wait(1.0)
 	var m = null
@@ -59,12 +78,22 @@ func _figure(kind: String, dir: String) -> void:
 	M.sight.see_all()
 	m.h2 = null
 	var c: Vector2 = M._free_near(m.world)
-	h.world = M._free_near(c + Vector2(2.2, 0.6))
+	var off := Vector2(2.2, 0.6)
+	if kind == "warchief":
+		# (on the most open ground there is, clear of trees before him, the hero up the screen and aside, so that his club is seen
+		# from end to end)
+		# (floor 9 is laid anew each time it is come into: walked into again till it has such a place)
+		c = _open(c)
+		if c == Vector2.INF and again > 0:
+			await _figure(kind, dir, again - 1)
+			return
+		off = Vector2(-2.5, -6.0)
+	h.world = M._free_near(c + off)
 	h.face = (c - h.world).normalized()
 	# (long enough for the floor's name and quest line to go)
 	await M._wait(9.0)
 	for q in HELD[kind]:
-		for again in 40:
+		for i in 40:
 			m.world = c
 			m.visible = true
 			m.seen = true

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """THE SWAMP COLOSSUS'S CUT PICTURES PUT RIGHT, AND NOTHING ELSE OF HIM TOUCHED (CUT PICTURES, 23 Dec 2026). Takes the frames that
 tools/bake_colossus.ts laid again on its bigger boxes (`cutpaint`, then `cutlay`), proves each to be the game's own, dot for dot,
-but at the line it was cut on (its pink edge ran along the cut) and past it, and lays again the sheets of the groups they are in.
+but near the line it was cut on and past it, and lays again the sheets of the groups they are in. HIS EYE is another matter: his
+fire lights his lids, his maw and the stone from the middle of what of it is ON the picture, so that an eye cut in half was lit
+wrong too. In the groups where the eye itself was cut (EYE) that light may differ inside, and his eye's glow is set where it is.
   python3 tools/mend_cut_colossus.py <cutlay's folder> [out folder]     (without the out folder it only says what it would do)"""
 import json
 import os
@@ -15,6 +17,8 @@ from mend_cut_frames import save
 
 PACK = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'godot', 'assets', 'colossus')
 WIDE, MOST = 4096, 4 * 1024 * 1024  # (tools/bake_colossus.ts SHEET_W, MAX_PX)
+LINE = 10  # (dots: a drip off a cut tip, and the pink line round it, reach so far back over the cut)
+EYE = ('bile', 'slam3.9', 'slam3.10', 'slam3.11')
 
 
 def laid(p, x0, y0, x1, y1):
@@ -43,18 +47,19 @@ def main():
         ims = [np.array(Image.open(os.path.join(PACK, s)).convert('RGBA')) for s in G['sheets']]
         was += sum(os.path.getsize(os.path.join(PACK, s)) for s in G['sheets'])
         pics = [(ims[p['s']][p['y']:p['y'] + p['h'], p['x']:p['x'] + p['w']].copy(), p['ox'], p['oy']) for p in G['pics']]
-        n = 0
+        n = lit = 0
         for i, b in sorted(N.items()):
             a = pics[i]
             box = (min(a[1], b[1]), min(a[2], b[2]), max(a[1] + a[0].shape[1], b[1] + b[0].shape[1]), max(a[2] + a[0].shape[0], b[2] + b[0].shape[0]))
             A, B = laid(a, *box), laid(b, *box)
-            # (where the game's picture ends and the new one goes on: that edge, and the two dots along it its pink line ran on)
+            # (where the game's picture ends and the new one goes on: that edge, and a little back from it)
             y0, x0 = a[2] - box[1], a[1] - box[0]
             y1, x1 = y0 + a[0].shape[0], x0 + a[0].shape[1]
-            t, l = (2 if b[2] < a[2] else 0), (2 if b[1] < a[1] else 0)
-            d, r = (2 if b[2] + b[0].shape[0] > a[2] + a[0].shape[0] else 0), (2 if b[1] + b[0].shape[1] > a[1] + a[0].shape[1] else 0)
+            t, l = (LINE if b[2] < a[2] else 0), (LINE if b[1] < a[1] else 0)
+            d, r = (LINE if b[2] + b[0].shape[0] > a[2] + a[0].shape[0] else 0), (LINE if b[1] + b[0].shape[1] > a[1] + a[0].shape[1] else 0)
             off = int((A != B).any(-1)[y0 + t:y1 - d, x0 + l:x1 - r].sum())
-            if off:
+            lit += off if g in EYE else 0
+            if off and g not in EYE:
                 bad += 1
                 print('  WRONG %s picture %d: %d dots differ inside' % (g, i, off))
             elif not (A.shape == B.shape and (A == B).all()):
@@ -88,7 +93,7 @@ def main():
                 at[i] = {'s': s, 'x': x, 'y': y, 'w': a.shape[1], 'h': a.shape[0], 'ox': ox, 'oy': oy}
             files[G['sheets'][s]] = im
         G['pics'] = [at[i] for i in range(len(pics))]
-        print('%s: %d of %d pictures have more to them; %d sheets (%d before)' % (g, n, len(pics), len(sheets), len(ims)))
+        print('%s: %d of %d pictures have more to them; %d sheets (%d before)%s' % (g, n, len(pics), len(sheets), len(ims), '; %d dots of his fire\'s light set right' % lit if lit else ''))
     moved = 0
     for mv, k, f in eyes:
         if man['moves'][mv]['eyes'][k] != f:

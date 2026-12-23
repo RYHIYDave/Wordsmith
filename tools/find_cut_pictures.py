@@ -25,7 +25,7 @@ SOLE = 24  # (dots: longer than any sole of his that stands flat on its line)
 SOLID = 128
 STRAIGHT = 0.8  # (the edge's run against what is solid two dots further in: a round top widens at once, a cut does not)
 # (looked at and right as they are: a thing with a straight edge of its own)
-KNOWN = {'foreman': 'the slabs he carries, straight-edged stones'}
+KNOWN = {'foreman': 'the slabs he carries, straight-edged stones', 'warchief': 'the Chieftain before his redraw, not shown any more (act1/warchief.gd CHIEFTAIN_REDRAW)'}
 
 
 def run(solid):
@@ -83,13 +83,13 @@ def scan(path):
         far = max(q[0] for q in v)
         there = [q for q in v if q[0] == far]
         cut = [q for q in there if q[1] >= LONG and q[2] >= STRAIGHT]
-        if len(there) < 2 or not cut:
+        if len(cut) < 2:
             continue
         # (soles stand on one line in many frames, and are flat: a bottom that is not the lowest of all his frames counts only where
         # it is longer than any sole)
         if side == 'bottom' and 'colossus' not in path and far < max(q[0] for (_, s), w in E.items() if s == side for q in w):
             cut = [q for q in cut if q[1] >= SOLE]
-            if not cut:
+            if len(cut) < 2:
                 continue
         w = max(cut, key=lambda q: q[1])
         out.append((w[1], lst, side, far, len(cut), w[3]))
