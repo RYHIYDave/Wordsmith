@@ -1,0 +1,5927 @@
+[
+{
+"t": 0.77,
+"who": "his entrance: the tree creaks",
+"was": "f2_gibbet",
+"now": [
+{
+"dt": 0.0,
+"sound": "creakA",
+"db": 2.3
+}
+]
+},
+{
+"t": 1.2,
+"who": "his entrance: the tree breaks",
+"was": "break_wood",
+"now": [
+{
+"dt": 0.0,
+"sound": "tear",
+"db": 0.0
+}
+]
+},
+{
+"t": 1.5,
+"who": "his entrance: the tree breaks",
+"was": "break_wood",
+"now": []
+},
+{
+"t": 1.73,
+"who": "his entrance: the tree creaks",
+"was": "f2_gibbet",
+"now": [
+{
+"dt": 0.0,
+"sound": "creakB",
+"db": 2.3
+}
+]
+},
+{
+"t": 1.83,
+"who": "his entrance: the tree and the earth give",
+"was": "ledge_crumble",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -3
+}
+]
+},
+{
+"t": 2.0,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 2.27,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 2.33,
+"who": "his entrance: the tree breaks",
+"was": "break_wood",
+"now": [
+{
+"dt": 0.0,
+"sound": "crash",
+"db": -2.5
+}
+]
+},
+{
+"t": 2.47,
+"who": "his entrance: his step",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "thud",
+"db": -3.1
+}
+]
+},
+{
+"t": 2.53,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 3.13,
+"who": "his entrance: his step",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "thud",
+"db": -3.1
+}
+]
+},
+{
+"t": 3.33,
+"who": "his entrance: the tree and the earth give",
+"was": "ledge_crumble",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -3
+}
+]
+},
+{
+"t": 3.5,
+"who": "his entrance: the tree breaks",
+"was": "break_wood",
+"now": []
+},
+{
+"t": 3.83,
+"who": "his entrance: his step",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "thud",
+"db": -3.1
+}
+]
+},
+{
+"t": 4.43,
+"who": "his entrance: the tree creaks",
+"was": "f2_gibbet",
+"now": [
+{
+"dt": 0.0,
+"sound": "creakB",
+"db": 2.3
+}
+]
+},
+{
+"t": 5.7,
+"who": "his entrance: his bellow",
+"was": "stag_roar",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 5.87,
+"who": "his entrance: he comes down",
+"was": "slam",
+"now": []
+},
+{
+"t": 5.87,
+"who": "his entrance: he comes down",
+"was": "explode",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 7.57,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 7.93,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 7.93,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 8.4,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 8.63,
+"who": "his gore begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 8.63,
+"who": "his gore begins: his wood creaks",
+"was": "f2_gibbet",
+"now": [
+{
+"dt": 0.0,
+"sound": "creakA",
+"db": -3.1
+}
+]
+},
+{
+"t": 8.73,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 8.73,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 9.0,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 9.0,
+"who": "his gore: his hoof rakes",
+"was": "slam",
+"now": [
+{
+"dt": -0.25,
+"sound": "scrape",
+"db": -1.9
+}
+]
+},
+{
+"t": 9.0,
+"who": "his gore: the horns set off",
+"was": "swing",
+"now": [
+{
+"dt": -0.18,
+"sound": "sweep",
+"db": 0.0
+}
+]
+},
+{
+"t": 9.23,
+"who": "the hero is struck",
+"was": "hurt",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 9.23,
+"who": "his gore: the blow",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "gore",
+"db": 0.0
+}
+]
+},
+{
+"t": 9.27,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 9.57,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 9.57,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 9.97,
+"who": "his wood closing in begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 9.97,
+"who": "his wood closing in begins: his wood creaks",
+"was": "f2_gibbet",
+"now": [
+{
+"dt": 0.0,
+"sound": "roots",
+"db": 0.0
+}
+]
+},
+{
+"t": 10.37,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 10.37,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 10.63,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 11.17,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 11.17,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 11.17,
+"who": "his wood closing in: he comes down",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "thud",
+"db": 0.0
+}
+]
+},
+{
+"t": 11.17,
+"who": "the roots burst up",
+"was": "explode",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 11.43,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 11.83,
+"who": "his wood closing in: he tears his crown out",
+"was": "break_wood",
+"now": [
+{
+"dt": 0.0,
+"sound": "tear",
+"db": 0.0
+}
+]
+},
+{
+"t": 11.97,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 11.97,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 12.23,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 12.77,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 12.77,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 13.03,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 13.17,
+"who": "his bellow begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 13.17,
+"who": "his bellow begins: his wood creaks",
+"was": "f2_gibbet",
+"now": []
+},
+{
+"t": 13.3,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 13.57,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 13.6,
+"who": "his bellow: the wet blink of his eye",
+"was": "bog_step",
+"now": []
+},
+{
+"t": 13.73,
+"who": "his bellow: his breath",
+"was": "gust",
+"now": [
+{
+"dt": 0.0,
+"sound": "breath",
+"db": 0.0
+}
+]
+},
+{
+"t": 13.97,
+"who": "his bellow: his ribs creak",
+"was": "f2_gibbet",
+"now": [
+{
+"dt": 0.1,
+"sound": "creakA",
+"db": -3.1
+}
+]
+},
+{
+"t": 14.0,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 14.0,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 14.8,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 14.8,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 15.07,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 15.3,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 15.57,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 15.83,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 16.1,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 16.1,
+"who": "his charge begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 16.1,
+"who": "his charge begins: his wood creaks",
+"was": "f2_gibbet",
+"now": [
+{
+"dt": 0.0,
+"sound": "creakB",
+"db": -0.9
+}
+]
+},
+{
+"t": 16.33,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": [
+{
+"dt": -0.1,
+"sound": "scrape",
+"db": 0.0
+},
+{
+"dt": 0.32,
+"sound": "gallop",
+"db": 0.0
+}
+]
+},
+{
+"t": 16.37,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 16.43,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": []
+},
+{
+"t": 16.53,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": []
+},
+{
+"t": 16.6,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": []
+},
+{
+"t": 16.9,
+"who": "the hero's blow on a wolf",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 16.9,
+"who": "a wolf dies",
+"was": "wolf_death",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 16.9,
+"who": "the hero's blow on a wolf",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 17.17,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 17.23,
+"who": "his charge: the pine cracks",
+"was": "break_wood",
+"now": []
+},
+{
+"t": 17.23,
+"who": "his charge: the crash",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "crash",
+"db": 0.0
+}
+]
+},
+{
+"t": 17.23,
+"who": "his charge: the crash",
+"was": "hit",
+"now": []
+},
+{
+"t": 17.43,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 17.47,
+"who": "his charge: the pine creaks over",
+"was": "f2_gibbet",
+"now": []
+},
+{
+"t": 17.7,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 17.7,
+"who": "his charge: the pine comes down",
+"was": "ledge_crumble",
+"now": [
+{
+"dt": 0.05,
+"sound": "down",
+"db": 0.0
+}
+]
+},
+{
+"t": 18.03,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 18.03,
+"who": "the hero's blow on him: the wood of him rings",
+"was": "break_wood",
+"now": [
+{
+"dt": 0.0,
+"sound": "ring",
+"db": 0.0
+}
+]
+},
+{
+"t": 18.03,
+"who": "the hero's blow on him",
+"was": "crit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 18.03,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 18.47,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 18.73,
+"who": "his stare begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 18.73,
+"who": "his stare: the wet blink of his eye",
+"was": "bog_step",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 18.73,
+"who": "his stare: he lands",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "thud",
+"db": -1.9
+}
+]
+},
+{
+"t": 18.83,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 18.83,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 19.1,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 19.27,
+"who": "his stare: the wet blink of his eye",
+"was": "bog_step",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 19.63,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 19.63,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 20.07,
+"who": "his stare: he snorts",
+"was": "gust",
+"now": [
+{
+"dt": 0.0,
+"sound": "snort",
+"db": 0.0
+}
+]
+},
+{
+"t": 20.07,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 20.33,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 20.43,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 20.43,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 20.73,
+"who": "his gore begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 20.73,
+"who": "his gore begins: his wood creaks",
+"was": "f2_gibbet",
+"now": []
+},
+{
+"t": 20.73,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 20.8,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 21.07,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 21.07,
+"who": "his gore: his hoof rakes",
+"was": "slam",
+"now": [
+{
+"dt": -0.25,
+"sound": "scrape",
+"db": -1.9
+}
+]
+},
+{
+"t": 21.07,
+"who": "his gore: the horns set off",
+"was": "swing",
+"now": [
+{
+"dt": -0.18,
+"sound": "sweep",
+"db": 0.0
+}
+]
+},
+{
+"t": 21.3,
+"who": "his gore: the blow",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "gore",
+"db": 0.0
+}
+]
+},
+{
+"t": 21.6,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 21.6,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 22.07,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 22.07,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 22.33,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 22.4,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 22.4,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 22.47,
+"who": "his charge begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 22.47,
+"who": "his charge begins: his wood creaks",
+"was": "f2_gibbet",
+"now": [
+{
+"dt": 0.0,
+"sound": "creakB",
+"db": -0.9
+}
+]
+},
+{
+"t": 22.7,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": [
+{
+"dt": -0.1,
+"sound": "scrape",
+"db": 0.0
+},
+{
+"dt": 0.32,
+"sound": "gallop",
+"db": 0.0
+}
+]
+},
+{
+"t": 22.73,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 22.8,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": []
+},
+{
+"t": 22.87,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 22.9,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": []
+},
+{
+"t": 22.97,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": []
+},
+{
+"t": 23.53,
+"who": "the hero's blow on the air",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 23.57,
+"who": "his charge: the pine cracks",
+"was": "break_wood",
+"now": []
+},
+{
+"t": 23.57,
+"who": "his charge: the crash",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "crash",
+"db": 0.0
+}
+]
+},
+{
+"t": 23.57,
+"who": "his charge: the crash",
+"was": "hit",
+"now": []
+},
+{
+"t": 23.77,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 23.8,
+"who": "his charge: the pine creaks over",
+"was": "f2_gibbet",
+"now": []
+},
+{
+"t": 24.03,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 24.03,
+"who": "his charge: the pine comes down",
+"was": "ledge_crumble",
+"now": [
+{
+"dt": 0.05,
+"sound": "down",
+"db": 0.0
+}
+]
+},
+{
+"t": 24.2,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 24.3,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 24.47,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 24.57,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 24.83,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 24.9,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 24.9,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 25.07,
+"who": "his gore begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 25.07,
+"who": "his gore begins: his wood creaks",
+"was": "f2_gibbet",
+"now": [
+{
+"dt": 0.0,
+"sound": "creakA",
+"db": -3.1
+}
+]
+},
+{
+"t": 25.37,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 25.4,
+"who": "his gore: his hoof rakes",
+"was": "slam",
+"now": [
+{
+"dt": -0.25,
+"sound": "scrape",
+"db": -1.9
+}
+]
+},
+{
+"t": 25.4,
+"who": "his gore: the horns set off",
+"was": "swing",
+"now": [
+{
+"dt": -0.18,
+"sound": "sweep",
+"db": 0.0
+}
+]
+},
+{
+"t": 25.63,
+"who": "his gore: the blow",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "gore",
+"db": 0.0
+}
+]
+},
+{
+"t": 25.9,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 25.9,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 26.17,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 26.37,
+"who": "his gore begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 26.37,
+"who": "his gore begins: his wood creaks",
+"was": "f2_gibbet",
+"now": []
+},
+{
+"t": 26.43,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 26.43,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 26.7,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 26.7,
+"who": "his gore: his hoof rakes",
+"was": "slam",
+"now": [
+{
+"dt": -0.25,
+"sound": "scrape",
+"db": -1.9
+}
+]
+},
+{
+"t": 26.7,
+"who": "his gore: the horns set off",
+"was": "swing",
+"now": [
+{
+"dt": -0.18,
+"sound": "sweep",
+"db": 0.0
+}
+]
+},
+{
+"t": 26.8,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 26.93,
+"who": "his gore: the blow",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "gore",
+"db": 0.0
+}
+]
+},
+{
+"t": 27.17,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 27.17,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 27.67,
+"who": "his bellow begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 27.67,
+"who": "his bellow begins: his wood creaks",
+"was": "f2_gibbet",
+"now": []
+},
+{
+"t": 27.97,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 27.97,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 28.07,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 28.13,
+"who": "his bellow: the wet blink of his eye",
+"was": "bog_step",
+"now": []
+},
+{
+"t": 28.27,
+"who": "his bellow: his breath",
+"was": "gust",
+"now": [
+{
+"dt": 0.0,
+"sound": "breath",
+"db": 0.0
+}
+]
+},
+{
+"t": 28.33,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 28.5,
+"who": "his bellow: his ribs creak",
+"was": "f2_gibbet",
+"now": [
+{
+"dt": 0.1,
+"sound": "creakA",
+"db": -3.1
+}
+]
+},
+{
+"t": 28.7,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 28.77,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 28.77,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 29.03,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 29.57,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 29.57,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 29.67,
+"who": "his wood closing in begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 29.67,
+"who": "his wood closing in begins: his wood creaks",
+"was": "f2_gibbet",
+"now": [
+{
+"dt": 0.0,
+"sound": "roots",
+"db": 0.0
+}
+]
+},
+{
+"t": 29.8,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 29.83,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 30.07,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 30.13,
+"who": "the wood closing in, at half his life: his bellow",
+"was": "stag_roar",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 30.37,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 30.37,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 30.47,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 30.63,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 30.87,
+"who": "his wood closing in: he comes down",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "thud",
+"db": 0.0
+}
+]
+},
+{
+"t": 30.87,
+"who": "the roots burst up",
+"was": "explode",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 31.17,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 31.17,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 31.37,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 31.53,
+"who": "his wood closing in: he tears his crown out",
+"was": "break_wood",
+"now": [
+{
+"dt": 0.0,
+"sound": "tear",
+"db": 0.0
+}
+]
+},
+{
+"t": 31.63,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 31.97,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 31.97,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 32.47,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 32.7,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 32.77,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 32.77,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 32.87,
+"who": "his charge begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 32.87,
+"who": "his charge begins: his wood creaks",
+"was": "f2_gibbet",
+"now": [
+{
+"dt": 0.0,
+"sound": "creakB",
+"db": -0.9
+}
+]
+},
+{
+"t": 33.0,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 33.1,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": [
+{
+"dt": -0.1,
+"sound": "scrape",
+"db": 0.0
+},
+{
+"dt": 0.32,
+"sound": "gallop",
+"db": 0.0
+}
+]
+},
+{
+"t": 33.2,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": []
+},
+{
+"t": 33.27,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 33.3,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": []
+},
+{
+"t": 33.33,
+"who": "the wood's own small stag (not his)",
+"was": "deer_aggro",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 33.37,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": []
+},
+{
+"t": 33.37,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 33.6,
+"who": "the hero's blow on the air",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 33.83,
+"who": "his charge: the pine cracks",
+"was": "break_wood",
+"now": []
+},
+{
+"t": 33.83,
+"who": "his charge: the crash",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "crash",
+"db": 0.0
+}
+]
+},
+{
+"t": 33.83,
+"who": "his charge: the crash",
+"was": "hit",
+"now": []
+},
+{
+"t": 34.03,
+"who": "his charge: the pine creaks over",
+"was": "f2_gibbet",
+"now": []
+},
+{
+"t": 34.07,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 34.27,
+"who": "his charge: the pine comes down",
+"was": "ledge_crumble",
+"now": [
+{
+"dt": 0.05,
+"sound": "down",
+"db": 0.0
+}
+]
+},
+{
+"t": 34.53,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 34.53,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 34.53,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 34.83,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 34.93,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 35.2,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 35.2,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 35.33,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 35.33,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 35.33,
+"who": "his gore begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 35.33,
+"who": "his gore begins: his wood creaks",
+"was": "f2_gibbet",
+"now": [
+{
+"dt": 0.0,
+"sound": "creakA",
+"db": -3.1
+}
+]
+},
+{
+"t": 35.37,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 35.6,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 35.6,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 35.63,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 35.7,
+"who": "his gore: his hoof rakes",
+"was": "slam",
+"now": [
+{
+"dt": -0.25,
+"sound": "scrape",
+"db": -1.9
+}
+]
+},
+{
+"t": 35.7,
+"who": "his gore: the horns set off",
+"was": "swing",
+"now": [
+{
+"dt": -0.18,
+"sound": "sweep",
+"db": 0.0
+}
+]
+},
+{
+"t": 35.87,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 35.93,
+"who": "the hero is struck",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 35.93,
+"who": "his gore: the blow",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "gore",
+"db": 0.0
+}
+]
+},
+{
+"t": 36.0,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 36.27,
+"who": "the hero's blow on a wolf",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 36.27,
+"who": "a wolf dies",
+"was": "monster_die",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 36.27,
+"who": "the hero's blow on a wolf",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 36.53,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 36.67,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 36.67,
+"who": "his gore begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 36.67,
+"who": "his gore begins: his wood creaks",
+"was": "f2_gibbet",
+"now": []
+},
+{
+"t": 36.8,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 36.93,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 37.0,
+"who": "his gore: his hoof rakes",
+"was": "slam",
+"now": [
+{
+"dt": -0.25,
+"sound": "scrape",
+"db": -1.9
+}
+]
+},
+{
+"t": 37.0,
+"who": "his gore: the horns set off",
+"was": "swing",
+"now": [
+{
+"dt": -0.18,
+"sound": "sweep",
+"db": 0.0
+}
+]
+},
+{
+"t": 37.17,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 37.2,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 37.23,
+"who": "his gore: the blow",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "gore",
+"db": 0.0
+}
+]
+},
+{
+"t": 37.37,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 37.57,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 37.57,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 37.67,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 37.97,
+"who": "his bellow begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 37.97,
+"who": "his bellow begins: his wood creaks",
+"was": "f2_gibbet",
+"now": []
+},
+{
+"t": 38.03,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 38.37,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 38.37,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 38.43,
+"who": "his bellow: the wet blink of his eye",
+"was": "bog_step",
+"now": []
+},
+{
+"t": 38.5,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 38.57,
+"who": "his bellow: his breath",
+"was": "gust",
+"now": [
+{
+"dt": 0.0,
+"sound": "breath",
+"db": 0.0
+}
+]
+},
+{
+"t": 38.77,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 38.8,
+"who": "his bellow: his ribs creak",
+"was": "f2_gibbet",
+"now": [
+{
+"dt": 0.1,
+"sound": "creakA",
+"db": -3.1
+}
+]
+},
+{
+"t": 39.13,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 39.17,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 39.97,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 39.97,
+"who": "the hero's blow on him: the wood of him rings",
+"was": "break_wood",
+"now": [
+{
+"dt": 0.0,
+"sound": "ring",
+"db": 0.0
+}
+]
+},
+{
+"t": 39.97,
+"who": "the hero's blow on him",
+"was": "crit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 39.97,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 40.23,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 40.5,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 40.77,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 40.83,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 40.9,
+"who": "his charge begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 40.9,
+"who": "his charge begins: his wood creaks",
+"was": "f2_gibbet",
+"now": [
+{
+"dt": 0.0,
+"sound": "creakB",
+"db": -0.9
+}
+]
+},
+{
+"t": 41.03,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 41.1,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 41.13,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": [
+{
+"dt": -0.1,
+"sound": "scrape",
+"db": 0.0
+},
+{
+"dt": 0.32,
+"sound": "gallop",
+"db": 0.0
+}
+]
+},
+{
+"t": 41.23,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": []
+},
+{
+"t": 41.3,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 41.33,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": []
+},
+{
+"t": 41.4,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": []
+},
+{
+"t": 41.47,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 41.57,
+"who": "the hero's blow on a wolf",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 41.57,
+"who": "a wolf dies",
+"was": "monster_die",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 41.57,
+"who": "the hero's blow on a wolf",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 41.57,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 41.83,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 41.9,
+"who": "his charge: the pine cracks",
+"was": "break_wood",
+"now": []
+},
+{
+"t": 41.9,
+"who": "his charge: the crash",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "crash",
+"db": 0.0
+}
+]
+},
+{
+"t": 41.9,
+"who": "his charge: the crash",
+"was": "hit",
+"now": []
+},
+{
+"t": 41.93,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 41.97,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 42.07,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 42.1,
+"who": "his charge: the pine creaks over",
+"was": "f2_gibbet",
+"now": []
+},
+{
+"t": 42.33,
+"who": "his charge: the pine comes down",
+"was": "ledge_crumble",
+"now": [
+{
+"dt": 0.05,
+"sound": "down",
+"db": 0.0
+}
+]
+},
+{
+"t": 42.33,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 42.37,
+"who": "the hero's blow on a wolf",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 42.37,
+"who": "a wolf dies",
+"was": "wolf_death",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 42.37,
+"who": "the hero's blow on a wolf",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 42.73,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 43.17,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 43.17,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 43.43,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 43.53,
+"who": "his gore begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 43.53,
+"who": "his gore begins: his wood creaks",
+"was": "f2_gibbet",
+"now": [
+{
+"dt": 0.0,
+"sound": "creakA",
+"db": -3.1
+}
+]
+},
+{
+"t": 43.7,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 43.87,
+"who": "his gore: his hoof rakes",
+"was": "slam",
+"now": [
+{
+"dt": -0.25,
+"sound": "scrape",
+"db": -1.9
+}
+]
+},
+{
+"t": 43.87,
+"who": "his gore: the horns set off",
+"was": "swing",
+"now": [
+{
+"dt": -0.18,
+"sound": "sweep",
+"db": 0.0
+}
+]
+},
+{
+"t": 43.97,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 44.03,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 44.1,
+"who": "his gore: the blow",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "gore",
+"db": 0.0
+}
+]
+},
+{
+"t": 44.17,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 44.3,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 44.43,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 44.67,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 44.8,
+"who": "his gore begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 44.8,
+"who": "his gore begins: his wood creaks",
+"was": "f2_gibbet",
+"now": []
+},
+{
+"t": 44.93,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 44.93,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 45.17,
+"who": "his gore: his hoof rakes",
+"was": "slam",
+"now": [
+{
+"dt": -0.25,
+"sound": "scrape",
+"db": -1.9
+}
+]
+},
+{
+"t": 45.17,
+"who": "his gore: the horns set off",
+"was": "swing",
+"now": [
+{
+"dt": -0.18,
+"sound": "sweep",
+"db": 0.0
+}
+]
+},
+{
+"t": 45.2,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 45.23,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 45.4,
+"who": "the hero is struck",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 45.4,
+"who": "his gore: the blow",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "gore",
+"db": 0.0
+}
+]
+},
+{
+"t": 45.47,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 45.73,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 45.73,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 45.87,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 46.0,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 46.03,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 46.17,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 46.27,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 46.43,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 46.53,
+"who": "his charge begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 46.53,
+"who": "his charge begins: his wood creaks",
+"was": "f2_gibbet",
+"now": [
+{
+"dt": 0.0,
+"sound": "creakB",
+"db": -0.9
+}
+]
+},
+{
+"t": 46.63,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 46.7,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 46.77,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": [
+{
+"dt": -0.1,
+"sound": "scrape",
+"db": 0.0
+},
+{
+"dt": 0.32,
+"sound": "gallop",
+"db": 0.0
+}
+]
+},
+{
+"t": 46.87,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": []
+},
+{
+"t": 46.97,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": []
+},
+{
+"t": 47.03,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": []
+},
+{
+"t": 47.13,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 47.23,
+"who": "the hero's blow on a wolf",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 47.23,
+"who": "a wolf dies",
+"was": "monster_die",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 47.23,
+"who": "the hero's blow on a wolf",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 47.5,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 47.5,
+"who": "his charge: the pine cracks",
+"was": "break_wood",
+"now": []
+},
+{
+"t": 47.5,
+"who": "his charge: the crash",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "crash",
+"db": 0.0
+}
+]
+},
+{
+"t": 47.5,
+"who": "his charge: the crash",
+"was": "hit",
+"now": []
+},
+{
+"t": 47.7,
+"who": "his charge: the pine creaks over",
+"was": "f2_gibbet",
+"now": []
+},
+{
+"t": 47.93,
+"who": "his charge: the pine comes down",
+"was": "ledge_crumble",
+"now": [
+{
+"dt": 0.05,
+"sound": "down",
+"db": 0.0
+}
+]
+},
+{
+"t": 47.93,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 48.03,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 48.03,
+"who": "the hero's blow on him: the wood of him rings",
+"was": "break_wood",
+"now": [
+{
+"dt": 0.0,
+"sound": "ring",
+"db": 0.0
+}
+]
+},
+{
+"t": 48.03,
+"who": "the hero's blow on him",
+"was": "crit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 48.03,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 48.23,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 48.6,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 48.83,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 48.83,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 49.03,
+"who": "his gore begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 49.03,
+"who": "his gore begins: his wood creaks",
+"was": "f2_gibbet",
+"now": [
+{
+"dt": 0.0,
+"sound": "creakA",
+"db": -3.1
+}
+]
+},
+{
+"t": 49.1,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 49.37,
+"who": "his gore: his hoof rakes",
+"was": "slam",
+"now": [
+{
+"dt": -0.25,
+"sound": "scrape",
+"db": -1.9
+}
+]
+},
+{
+"t": 49.37,
+"who": "his gore: the horns set off",
+"was": "swing",
+"now": [
+{
+"dt": -0.18,
+"sound": "sweep",
+"db": 0.0
+}
+]
+},
+{
+"t": 49.6,
+"who": "his gore: the blow",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "gore",
+"db": 0.0
+}
+]
+},
+{
+"t": 49.67,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 49.93,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 50.3,
+"who": "his gore begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 50.3,
+"who": "his gore begins: his wood creaks",
+"was": "f2_gibbet",
+"now": []
+},
+{
+"t": 50.4,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 50.4,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 50.67,
+"who": "his gore: his hoof rakes",
+"was": "slam",
+"now": [
+{
+"dt": -0.25,
+"sound": "scrape",
+"db": -1.9
+}
+]
+},
+{
+"t": 50.67,
+"who": "his gore: the horns set off",
+"was": "swing",
+"now": [
+{
+"dt": -0.18,
+"sound": "sweep",
+"db": 0.0
+}
+]
+},
+{
+"t": 50.73,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 50.9,
+"who": "the hero is struck",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 50.9,
+"who": "his gore: the blow",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "gore",
+"db": 0.0
+}
+]
+},
+{
+"t": 51.0,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 51.2,
+"who": "the hero is struck",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 51.27,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 51.6,
+"who": "his wood closing in begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 51.6,
+"who": "his wood closing in begins: his wood creaks",
+"was": "f2_gibbet",
+"now": [
+{
+"dt": 0.0,
+"sound": "roots",
+"db": 0.0
+}
+]
+},
+{
+"t": 51.77,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 51.77,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 52.07,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 52.33,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 52.57,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 52.57,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 52.63,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 52.83,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 52.83,
+"who": "his wood closing in: he comes down",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "thud",
+"db": 0.0
+}
+]
+},
+{
+"t": 52.83,
+"who": "the roots burst up",
+"was": "explode",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 53.0,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 53.37,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 53.37,
+"who": "the hero's blow on him: the wood of him rings",
+"was": "break_wood",
+"now": [
+{
+"dt": 0.0,
+"sound": "ring",
+"db": 0.0
+}
+]
+},
+{
+"t": 53.37,
+"who": "the hero's blow on him",
+"was": "crit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 53.37,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 53.5,
+"who": "his wood closing in: he tears his crown out",
+"was": "break_wood",
+"now": [
+{
+"dt": 0.0,
+"sound": "tear",
+"db": 0.0
+}
+]
+},
+{
+"t": 53.63,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 54.17,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 54.17,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 54.43,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 54.5,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 54.77,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 54.8,
+"who": "his bellow begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 54.8,
+"who": "his bellow begins: his wood creaks",
+"was": "f2_gibbet",
+"now": []
+},
+{
+"t": 55.2,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 55.2,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 55.27,
+"who": "his bellow: the wet blink of his eye",
+"was": "bog_step",
+"now": []
+},
+{
+"t": 55.4,
+"who": "his bellow: his breath",
+"was": "gust",
+"now": [
+{
+"dt": 0.0,
+"sound": "breath",
+"db": 0.0
+}
+]
+},
+{
+"t": 55.63,
+"who": "his bellow: his ribs creak",
+"was": "f2_gibbet",
+"now": [
+{
+"dt": 0.1,
+"sound": "creakA",
+"db": -3.1
+}
+]
+},
+{
+"t": 56.0,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 56.0,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 56.27,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 56.73,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 56.8,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 56.8,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 57.03,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 57.07,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 57.13,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 57.3,
+"who": "his charge begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 57.3,
+"who": "his charge begins: his wood creaks",
+"was": "f2_gibbet",
+"now": [
+{
+"dt": 0.0,
+"sound": "creakB",
+"db": -0.9
+}
+]
+},
+{
+"t": 57.33,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 57.4,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 57.4,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 57.53,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": [
+{
+"dt": -0.1,
+"sound": "scrape",
+"db": 0.0
+},
+{
+"dt": 0.32,
+"sound": "gallop",
+"db": 0.0
+}
+]
+},
+{
+"t": 57.6,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 57.63,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": []
+},
+{
+"t": 57.73,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": []
+},
+{
+"t": 57.77,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 57.8,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": []
+},
+{
+"t": 58.03,
+"who": "the hero's blow on the air",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 58.2,
+"who": "his charge: the pine cracks",
+"was": "break_wood",
+"now": []
+},
+{
+"t": 58.2,
+"who": "his charge: the crash",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "crash",
+"db": 0.0
+}
+]
+},
+{
+"t": 58.2,
+"who": "his charge: the crash",
+"was": "hit",
+"now": []
+},
+{
+"t": 58.4,
+"who": "his charge: the pine creaks over",
+"was": "f2_gibbet",
+"now": []
+},
+{
+"t": 58.63,
+"who": "his charge: the pine comes down",
+"was": "ledge_crumble",
+"now": [
+{
+"dt": 0.05,
+"sound": "down",
+"db": 0.0
+}
+]
+},
+{
+"t": 58.67,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 58.83,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 58.83,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 58.97,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 59.2,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 59.33,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 59.33,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 59.47,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 59.63,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 59.63,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 59.73,
+"who": "his gore begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 59.73,
+"who": "his gore begins: his wood creaks",
+"was": "f2_gibbet",
+"now": [
+{
+"dt": 0.0,
+"sound": "creakA",
+"db": -3.1
+}
+]
+},
+{
+"t": 59.87,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 60.07,
+"who": "his gore: his hoof rakes",
+"was": "slam",
+"now": [
+{
+"dt": -0.25,
+"sound": "scrape",
+"db": -1.9
+}
+]
+},
+{
+"t": 60.07,
+"who": "his gore: the horns set off",
+"was": "swing",
+"now": [
+{
+"dt": -0.18,
+"sound": "sweep",
+"db": 0.0
+}
+]
+},
+{
+"t": 60.07,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 60.3,
+"who": "his gore: the blow",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "gore",
+"db": 0.0
+}
+]
+},
+{
+"t": 60.33,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 60.43,
+"who": "the hero's blow on a wolf",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 60.43,
+"who": "a wolf dies",
+"was": "monster_die",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 60.43,
+"who": "the hero's blow on a wolf",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 60.67,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 60.7,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 60.93,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 61.17,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 61.23,
+"who": "the hero's blow on a wolf",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 61.23,
+"who": "a wolf dies",
+"was": "wolf_death",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 61.23,
+"who": "the hero's blow on a wolf",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 61.47,
+"who": "his stare begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 61.47,
+"who": "his stare: the wet blink of his eye",
+"was": "bog_step",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 61.47,
+"who": "his stare: he lands",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "thud",
+"db": -1.9
+}
+]
+},
+{
+"t": 61.47,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 61.5,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 61.83,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 61.87,
+"who": "the drops",
+"was": "gold",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 62.0,
+"who": "his stare: the wet blink of his eye",
+"was": "bog_step",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 62.03,
+"who": "the hero's blow on a wolf",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 62.03,
+"who": "a wolf dies",
+"was": "monster_die",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 62.03,
+"who": "the hero's blow on a wolf",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 62.5,
+"who": "the drops",
+"was": "gold",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 62.77,
+"who": "his stare: he snorts",
+"was": "gust",
+"now": [
+{
+"dt": 0.0,
+"sound": "snort",
+"db": 0.0
+}
+]
+},
+{
+"t": 62.83,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 62.83,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 63.63,
+"who": "the hero's blow on the air",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 63.83,
+"who": "his charge begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 63.83,
+"who": "his charge begins: his wood creaks",
+"was": "f2_gibbet",
+"now": [
+{
+"dt": 0.0,
+"sound": "creakB",
+"db": -0.9
+}
+]
+},
+{
+"t": 63.87,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 64.07,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": [
+{
+"dt": -0.1,
+"sound": "scrape",
+"db": 0.0
+},
+{
+"dt": 0.32,
+"sound": "gallop",
+"db": 0.0
+}
+]
+},
+{
+"t": 64.13,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 64.17,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": []
+},
+{
+"t": 64.27,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": []
+},
+{
+"t": 64.33,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": []
+},
+{
+"t": 64.67,
+"who": "his charge: the pine cracks",
+"was": "break_wood",
+"now": []
+},
+{
+"t": 64.67,
+"who": "his charge: the crash",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "crash",
+"db": 0.0
+}
+]
+},
+{
+"t": 64.67,
+"who": "his charge: the crash",
+"was": "hit",
+"now": []
+},
+{
+"t": 64.87,
+"who": "his charge: the pine creaks over",
+"was": "f2_gibbet",
+"now": []
+},
+{
+"t": 64.93,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 64.93,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 65.13,
+"who": "his charge: the pine comes down",
+"was": "ledge_crumble",
+"now": [
+{
+"dt": 0.05,
+"sound": "down",
+"db": 0.0
+}
+]
+},
+{
+"t": 65.73,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 65.73,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 66.0,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 66.2,
+"who": "his gore begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 66.2,
+"who": "his gore begins: his wood creaks",
+"was": "f2_gibbet",
+"now": []
+},
+{
+"t": 66.27,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 66.53,
+"who": "his gore: his hoof rakes",
+"was": "slam",
+"now": [
+{
+"dt": -0.25,
+"sound": "scrape",
+"db": -1.9
+}
+]
+},
+{
+"t": 66.53,
+"who": "his gore: the horns set off",
+"was": "swing",
+"now": [
+{
+"dt": -0.18,
+"sound": "sweep",
+"db": 0.0
+}
+]
+},
+{
+"t": 66.77,
+"who": "his gore: the blow",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "gore",
+"db": 0.0
+}
+]
+},
+{
+"t": 66.83,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 67.1,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 67.47,
+"who": "his gore begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 67.47,
+"who": "his gore begins: his wood creaks",
+"was": "f2_gibbet",
+"now": [
+{
+"dt": 0.0,
+"sound": "creakA",
+"db": -3.1
+}
+]
+},
+{
+"t": 67.57,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 67.57,
+"who": "the hero's blow on him: the wood of him rings",
+"was": "break_wood",
+"now": [
+{
+"dt": 0.0,
+"sound": "ring",
+"db": 0.0
+}
+]
+},
+{
+"t": 67.57,
+"who": "the hero's blow on him",
+"was": "crit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 67.57,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 67.83,
+"who": "his gore: his hoof rakes",
+"was": "slam",
+"now": [
+{
+"dt": -0.25,
+"sound": "scrape",
+"db": -1.9
+}
+]
+},
+{
+"t": 67.83,
+"who": "his gore: the horns set off",
+"was": "swing",
+"now": [
+{
+"dt": -0.18,
+"sound": "sweep",
+"db": 0.0
+}
+]
+},
+{
+"t": 67.9,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 68.07,
+"who": "the hero is struck",
+"was": "hurt",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 68.07,
+"who": "his gore: the blow",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "gore",
+"db": 0.0
+}
+]
+},
+{
+"t": 68.4,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 68.4,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 68.7,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 68.8,
+"who": "his bellow begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 68.8,
+"who": "his bellow begins: his wood creaks",
+"was": "f2_gibbet",
+"now": []
+},
+{
+"t": 69.2,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 69.2,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 69.27,
+"who": "his bellow: the wet blink of his eye",
+"was": "bog_step",
+"now": []
+},
+{
+"t": 69.4,
+"who": "his bellow: his breath",
+"was": "gust",
+"now": [
+{
+"dt": 0.0,
+"sound": "breath",
+"db": 0.0
+}
+]
+},
+{
+"t": 69.47,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 69.63,
+"who": "his bellow: his ribs creak",
+"was": "f2_gibbet",
+"now": [
+{
+"dt": 0.1,
+"sound": "creakA",
+"db": -3.1
+}
+]
+},
+{
+"t": 70.0,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 70.0,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 70.27,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 70.8,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 70.8,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 71.07,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 71.3,
+"who": "his charge begins (his kind's own attack sound)",
+"was": "atkAntler",
+"now": []
+},
+{
+"t": 71.3,
+"who": "his charge begins: his wood creaks",
+"was": "f2_gibbet",
+"now": [
+{
+"dt": 0.0,
+"sound": "creakB",
+"db": -0.9
+}
+]
+},
+{
+"t": 71.33,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 71.53,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": [
+{
+"dt": -0.1,
+"sound": "scrape",
+"db": 0.0
+},
+{
+"dt": 0.32,
+"sound": "gallop",
+"db": 0.0
+}
+]
+},
+{
+"t": 71.6,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 71.63,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": []
+},
+{
+"t": 71.73,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": []
+},
+{
+"t": 71.8,
+"who": "his charge: his hoof rakes",
+"was": "slam",
+"now": []
+},
+{
+"t": 71.93,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 72.2,
+"who": "his charge: the pine cracks",
+"was": "break_wood",
+"now": []
+},
+{
+"t": 72.2,
+"who": "his charge: the crash",
+"was": "slam",
+"now": [
+{
+"dt": 0.0,
+"sound": "crash",
+"db": 0.0
+}
+]
+},
+{
+"t": 72.2,
+"who": "his charge: the crash",
+"was": "hit",
+"now": []
+},
+{
+"t": 72.2,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 72.23,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 72.4,
+"who": "his charge: the pine creaks over",
+"was": "f2_gibbet",
+"now": []
+},
+{
+"t": 72.53,
+"who": "the hero's blow on him",
+"was": "swing",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 72.53,
+"who": "the drops",
+"was": "rare",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 72.53,
+"who": "his death: his bellow",
+"was": "stag_roar",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+},
+{
+"dt": 0.35,
+"sound": "fall",
+"db": 0.0
+}
+]
+},
+{
+"t": 72.53,
+"who": "the hero's blow on him",
+"was": "hit",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 72.73,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 72.93,
+"who": "the drops",
+"was": "pickup",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 73.0,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 73.03,
+"who": "the hero's steps",
+"was": "step_earth",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": -4
+}
+]
+},
+{
+"t": 73.2,
+"who": "the drops",
+"was": "gold",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+},
+{
+"t": 73.37,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 73.83,
+"who": "a wolf's leap",
+"was": "atkBite",
+"now": [
+{
+"dt": 0,
+"sound": "(the same, low-pass 2600 Hz, pitch 0.9)",
+"db": -3
+}
+]
+},
+{
+"t": 74.1,
+"who": "a wolf's leap",
+"was": "gust",
+"now": []
+},
+{
+"t": 74.47,
+"who": "a wolf's leap",
+"was": "swing",
+"now": []
+},
+{
+"t": 75.73,
+"who": "the hero's words",
+"was": "warrior_0",
+"now": [
+{
+"dt": 0,
+"sound": "(the same)",
+"db": 0
+}
+]
+}
+]
