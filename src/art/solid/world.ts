@@ -93,6 +93,8 @@ export type Skin = {
   other: (m: number, x: number, y: number, z: number, nz: number) => void;
   /** (no dither where two tones meet: an edge, and a smaller file) */
   crisp?: boolean;
+  /** Each thing's own shape is asked from further off: no square shade round a round thing on open ground. */
+  fine?: boolean;
   /** The warmth of a lamp ends in an even line; else its edge is torn. */
   fineRim?: boolean;
   /** What of a near wall is below the floor, and a near wall with no floor close enough behind it to hide anybody, lie in the ground's picture,
@@ -121,7 +123,7 @@ export type Skin = {
 };
 let skin: Skin;
 /** (`tag`: a mark Godot is told of; `ghost`: not seen, only its shadow) */
-export type Obj = { f: F3; m: number | F3; x0: number; y0: number; x1: number; y1: number; z0: number; z1: number; stand: boolean; d: number; id: number; lampSafe: boolean; tag: number; ghost: boolean; v?: F3 };
+export type Obj = { f: F3; m: number | F3; x0: number; y0: number; x1: number; y1: number; z0: number; z1: number; stand: boolean; d: number; id: number; lampSafe: boolean; tag: number; ghost: boolean; v?: F3; thin?: boolean };
 type Carve = { f: F3; x0: number; y0: number; x1: number; y1: number };
 /** What a light may be besides a torch: `fall` how slowly it grows weaker (a torch 1.1); `dark`: no flame is drawn for it; `hot`: it lies in a fire's own rows of colour (`under`); `cold`: light with no warmth in it;
  *  `fall` below 0: A POOL WITH A HARD EDGE, `r` round on the floor, flat rings of light in it and nothing past its rim; `sort`: what godot draws there (0 a flame). */
@@ -169,7 +171,7 @@ export function begin(L: Layout, sk: Skin, low = 2, fallen: (i: number, j: numbe
   uneven = new Uint8Array(W * H);
   for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (raised[(j + b) * W + i + a] || stair[(j + b) * W + i + a]) uneven[j * W + i] = 1;
   wh = new Float32Array(W * H); tall = new Uint8Array(W * H); alone = new Uint8Array(W * H);
-  objs = []; carves = []; lamps = []; openings = []; unders = []; sources = []; veins = [];
+  objs = []; thins = false; carves = []; lamps = []; openings = []; unders = []; sources = []; veins = [];
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const c = j * W + i;
     if (kind[c] !== 2 && !cut[c]) continue;
@@ -207,10 +209,12 @@ export const faceBox = (face: 'x' | 'y', p: number, u0: number, w0: number, z0: 
 
 /** A thing stood in the place (`tag`: a mark Godot is told of its piece; `id`: a wall's tile + 1, whose piece it then is part of): its shape, its stuff, the box it is in. `stand`: he can be behind it (it is a piece of its own, sorted by d);
  *  otherwise it is of the ground's picture. `lampSafe`: a torch's light goes past it (what holds the torch). `ghost`: not seen, but it throws its
- *  shadow (the eye sees the one that moves, drawn over it). `v`: how much lighter or darker it is at a place, by its own working. */
-export function add(o: { f: F3; m: Obj['m']; box: number[]; stand?: boolean; d?: number; lampSafe?: boolean; tag?: number; id?: number; ghost?: boolean; v?: F3 }): Obj {
+ *  shadow (the eye sees the one that moves, drawn over it). `v`: how much lighter or darker it is at a place, by its own working.
+ *  `thin`: CLOTH THE LIGHT COMES THROUGH: lit from behind it glows, what stands behind it is a sharp shadow on it, and under it on the ground lies half the light. */
+export function add(o: { f: F3; m: Obj['m']; box: number[]; stand?: boolean; d?: number; lampSafe?: boolean; tag?: number; id?: number; ghost?: boolean; v?: F3; thin?: boolean }): Obj {
   const [x0, y0, z0, x1, y1, z1] = o.box;
-  const q: Obj = { f: o.f, m: o.m, x0, y0, z0, x1, y1, z1, stand: !!o.stand, d: o.d ?? (x0 + y0 + x1 + y1) / 2, id: o.id ?? objs.length + 1 + W * H, lampSafe: !!o.lampSafe, tag: o.tag ?? 0, ghost: !!o.ghost, v: o.v };
+  const q: Obj = { f: o.f, m: o.m, x0, y0, z0, x1, y1, z1, stand: !!o.stand, d: o.d ?? (x0 + y0 + x1 + y1) / 2, id: o.id ?? objs.length + 1 + W * H, lampSafe: !!o.lampSafe, tag: o.tag ?? 0, ghost: !!o.ghost, v: o.v, thin: o.thin };
+  if (o.thin) thins = true;
   objs.push(q);
   return q;
 }
@@ -311,6 +315,8 @@ export const groundAt = (x: number, y: number): number => { const i = Math.floor
 // --- how far the nearest thing is ---
 let hit: Obj | null = null, hitTile = -1, hitWhat = 0; // 1 the ground and its foot, 2 a wall, 3 a thing
 let lampsAway = false, toLight = false;
+/** Cloth the light comes through: whether the place has any; `past`: a line goes past it; how much of the light is left after it. */
+let thins = false, past = false, left = 1;
 function part(i: number, j: number, x: number, y: number, wall: boolean): number {
   const c = cut[j * W + i], fx = x - i, fy = y - j;
   let d = mx(ab(fx - 0.5), ab(fy - 0.5)) - 0.5;
@@ -380,9 +386,9 @@ function near(x: number, y: number, z: number, ground: boolean): number {
   const L = cells[here];
   for (let q = 0; q < L.length; q++) {
     const o = L[q];
-    if ((ground && o.stand) || (lampsAway && o.lampSafe) || (o.ghost && !toLight)) continue;
+    if ((ground && o.stand) || (lampsAway && o.lampSafe) || (o.ghost && !toLight) || (past && o.thin)) continue;
     const e0 = mx(o.x0 - x, x - o.x1, o.y0 - y, y - o.y1, o.z0 - z, z - o.z1);
-    if (e0 > 0.25) { if (e0 < d) { d = e0; hitWhat = 3; hit = o; } continue; }
+    if (e0 > (skin.fine ? 0.7 : 0.25)) { if (e0 < d) { d = e0; hitWhat = 3; hit = o; } continue; }
     const e = o.f(x, y, z);
     if (e < d) { d = e; hitWhat = 3; hit = o; }
   }
@@ -450,7 +456,15 @@ export function sees(x: number, y: number, z: number, nx: number, ny: number, nz
   }
   if (!passes(x, y, z) || (skin.within && !skin.within(x, y, z))) return false;
   const px = x + nx * 0.02 + LX * 0.012, py = y + ny * 0.02 + LY * 0.012, pz = z + nz * 0.02 + LZ * 0.012;
-  return !march(px, py, pz, LX, LY, LZ, mx(0.1, (CEIL - pz) / LZ), false);
+  left = 1;
+  if (!thins) return !march(px, py, pz, LX, LY, LZ, mx(0.1, (CEIL - pz) / LZ), false);
+  const was = past;
+  past = true;
+  const free = !march(px, py, pz, LX, LY, LZ, mx(0.1, (CEIL - pz) / LZ), false);
+  past = false;
+  if (free && march(px + LX * 0.14, py + LY * 0.14, pz + LZ * 0.14, LX, LY, LZ, mx(0.1, (CEIL - pz) / LZ), false)) left = 0.3;
+  past = was;
+  return free;
 }
 
 // --- a dot ---
@@ -512,10 +526,18 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
     }
     S.m = m0; S.v = v0; S.gloss = g0; S.lit = l0; S.glow = -1; S.fire = f0; S.cx = cx; S.cy = cy;
   }
+  if (what === 3 && o!.thin) {
+    // (cloth: by how much light comes through it, and by its own folds)
+    toLight = true;
+    const s = nx * LX + ny * LY + nz * LZ > 0 ? 1 : -1, on = sees(px, py, pz, nx * s, ny * s, nz * s);
+    toLight = false;
+    return pack(S.m, 0, mx(0, on ? 7.4 * (0.62 + 0.38 * left) + S.v + (s > 0 ? 0.5 : 0) : 2.3 + S.v * 0.55), sx, sy);
+  }
   // edges and hollows, from the shape itself: an edge catches light, a hollow holds the dark
   const r1 = 0.055, c1 = near(px + nx * r1, py + ny * r1, pz + nz * r1, ground) / r1, r2 = 0.24, c2 = near(px + nx * r2, py + ny * r2, pz + nz * r2, ground) / r2;
   let ao = mn(1, 0.42 + 0.58 * mn(1, c1 * 0.45 + c2 * 0.62));
-  if (flat) ao = mn(ao, 0.5 + 0.5 * mn(1, (near(px, py, pz + 0.62, ground) / 0.62) * 1.05));
+  const r3 = skin.fine ? 0.3 : 0.62;
+  if (flat) ao = mn(ao, 0.5 + 0.5 * mn(1, (near(px, py, pz + r3, ground) / r3) * 1.05));
   let edge = flat ? 0 : mx(0, 1 + near(px - nx * 0.045, py - ny * 0.045, pz - nz * 0.045, ground) / 0.045 - 0.12);
   if (unders.length) edge = mn(1, edge); // (a sliver thinner than that is no brighter than an edge)
   // what the night itself gives: from above and from the left most
@@ -527,7 +549,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   if (within0) {
     if (lit) v = S.lit >= 0 ? S.lit * lk + v * (1 - lk) : v + lk * (1.3 + 2.4 * Math.sqrt(face) + S.gloss * 0.9);
     else if (src && !flat) v += 0.35 * lk; // (thrown back up from the floor it falls on)
-  } else if (lit) v = S.lit >= 0 ? S.lit : v + (flat ? 2 : 2) + 2.85 * Math.sqrt(face) + S.gloss * 0.9;
+  } else if (lit) v = S.lit >= 0 ? S.lit : v + (2 + 2.85 * Math.sqrt(face) + S.gloss * 0.9) * left;
   else if (!flat && !skin.sky) {
     // (thrown back up from the floor it falls on)
     let n0 = 0;
@@ -660,7 +682,7 @@ export function floorAt(x: number, y: number): [number, number, number] {
     }
     return [lamp > 0.4 ? 1 : 0, mn(1, lamp / 2.2), ucells[j * W + i].some((l) => x > l.x0 && x < l.x1 && y > l.y0 && y < l.y1) ? 1 : 0];
   }
-  return [sees(x, y, z + 0.01, 0, 0, 1) ? 1 : 0, mn(1, warm), S.water < 1 ? 1 : 0];
+  return [sees(x, y, z + 0.01, 0, 0, 1) && left > 0.9 ? 1 : 0, mn(1, warm), S.water < 1 ? 1 : 0];
 }
 /** The blocks of `B` dots that hold anything. */
 export function blocks(B: number): [number, number][] {
