@@ -216,7 +216,7 @@ export function built(P: Rear): Built {
   const mid2 = (a: P3, b: P3, k: number, dy: number, dz: number): P3 => plus(mix3(a, b, k), [0, dy, dz]);
   const N = P.foreNear, F = P.foreFar;
   strips.push([mid2(N[0], N[1], 0.25, -6, 3), 15, 2.4, 'strip'], [mid2(N[0], N[1], 0.55, -4, 3), 10, 2, 'moss'], [mid2(F[0], F[1], 0.5, -4, 2), 14, 2.2, 'strip'], [mid2(F[0], F[1], 0.75, -3, 2), 8, 1.7, 'moss']);
-  strips.push([plus(P.rump, [-7, -2, 6] as never) as never, 15, 2.6, 'strip']);
+  strips.push([[P.rump[0] - 7, P.rump[1] - 2, 6], 15, 2.6, 'strip']);
   strips.push([[hip[0] - 15, hip[1] - 4, 14], 19, 2.8, 'strip'], [[hip[0] - 9, hip[1] - 12, 22], 11, 2.4, 'moss']);
   strips.forEach(([a, l, r, mat], i) => put(mat, 0.7, line([a, [a[0] + 1 - 2 * h1(i, 8), a[1] - l * 0.55, a[2] + 1.5], [a[0] - 1.5 + 3 * h1(i, 9), a[1] - l, a[2] + 1]], [r, r * 0.85, 0.5], 1.8), 0.5 * (h1(i, 5) - 0.5)));
   // his short tail, lifted
@@ -351,6 +351,12 @@ export function rearPainted(P: Rear, outline = false): Px {
   }
   face(px, P, B, T);
   lantern(px, P, B, T);
+  // the moss and grass his hind hooves are pressed into, standing up round them
+  for (const [J, n] of [[P.hindFar, 13], [P.hindNear, 17]] as const) for (let i = 0; i < n; i++) {
+    const x = Math.floor(ax + J[4][0] - 13 + i * 1.25 + h1(i, 51)), y0 = Math.floor(ay - J[4][1] + 2 + 1.6 * h1(i, 52));
+    const tall = 2 + Math.floor(4 * h1(i, 53) * (i < 3 || i > n - 5 ? 1.3 : 0.7));
+    for (let k = 0; k < tall; k++) px.set(x + (k > 2 ? (i % 2 ? 1 : -1) : 0), y0 - k, k === tall - 1 ? MOSS[3] : i % 3 ? MOSS[2] : MOSS[1]);
+  }
   // his edge: the enemy's pink, one dot, round the whole of him
   const has = (X: number, Y: number): boolean => X >= 0 && Y >= 0 && X < w && Y < h && T.who[Y * w + X] >= 0;
   const pink = rgb(ENEMY_RIM);
@@ -371,11 +377,10 @@ function face(px: Px, P: Rear, B: Built, T: ReturnType<typeof traced>): void {
     const near = Math.hypot((s - 7) / 1.25, v + 0.8), other = Math.hypot((s - 5.5) / 1.6, v - 6.4);
     let c: string | null = null;
     if (near < 2.7) c = '#050308';
-    else if (near < 3.8) c = v > -0.8 && s < 9 ? '#ebe3ee' : '#5c5070';
+    else if (near < 3.7) c = v > 0.4 && s < 8 ? '#c2b8cc' : '#5c5070';
     else if (other < 1.7) c = '#1a1222';
     else if (Math.hypot((s - 23.2) / 1.7, v - 0.6) < 1.25) c = '#0f0a15';
     else if (s > 10.5 && s < 17 && Math.abs(v + 2.2 - (s - 10.5) * 0.12) < 0.55) c = '#5c5070';
-    else if (s > 13 && s < 21 && Math.abs(v + 3.3 - (s - 13) * 0.1) < 0.5) c = Math.floor(s) % 2 ? '#ebe3ee' : '#3a3048';
     if (near < 0.75) c = '#f6cf74';
     if (c) px.set(X, Y, c);
   }
@@ -412,4 +417,114 @@ function lantern(px: Px, P: Rear, B: Built, T: ReturnType<typeof traced>): void 
     else if (q < 4.5) c = IRON[1];
     if (c) set(s, v, c);
   }
+}
+
+// --- the wood he stands against, and his light in it: in the game's own dots, one to two of his ---
+const PALE = ['#33443f', '#4c5f5e', '#6b7d7b', '#8c9c99', '#adb9b5', '#c9d1cb', '#dde2da'] as const;
+const step01 = (a: number, b: number, v: number): number => { const k = cl((v - a) / (b - a)); return k * k * (3 - 2 * k); };
+function soft(x: number, y: number, seed: number): number {
+  const xi = Math.floor(x), yi = Math.floor(y);
+  const e = (v: number): number => v * v * (3 - 2 * v);
+  const g = (i: number, j: number): number => h1(xi + i + 57 * (yi + j), seed);
+  const fx = e(x - xi), fy = e(y - yi);
+  return (g(0, 0) * (1 - fx) + g(1, 0) * fx) * (1 - fy) + (g(0, 1) * (1 - fx) + g(1, 1) * fx) * fy;
+}
+/** The mist's picture, in dots of the game (two of his). */
+export const MIST = { w: 480, h: 172, ax: 240, ay: 157 } as const;
+/**
+ * THE MIST: a cold bank in the edge of the wood, every tone of it laid in dots; palest behind his head, going down toward where his light will fall;
+ * the pines flat shapes in it, three deep, the nearest darkest, all their feet lost; its own foot torn into flat drifts over the grass.
+ */
+export function mistPainted(): Px {
+  const { w, h, ax, ay } = MIST;
+  const p = new Px(w, h);
+  const rows = [{ n: 21, dark: 0.55, top: 26, tall: 100, wide: 13, s: 11 }, { n: 13, dark: 1.25, top: 8, tall: 118, wide: 17, s: 23 }, { n: 8, dark: 1.95, top: -26, tall: 160, wide: 23, s: 37 }];
+  const trees = rows.map((R, k) => Array.from({ length: R.n }, (_, i) => ({ x: ((i + 0.15 + 0.7 * h1(i, R.s)) / R.n) * w, top: R.top + 34 * h1(i, R.s + 1), wide: R.wide * (0.75 + 0.5 * h1(i, R.s + 2)), tall: R.tall, dark: R.dark, lean: h1(i, R.s + 3) })).filter((t) => k < 2 || Math.abs(t.x - ax - 30) > 88));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const b = bay(x, y);
+    const up = ay - y;
+    const roll = soft(x / 40, y / 8, 3) - 0.5, fine = soft(x / 13, y / 3, 12) - 0.5;
+    // (how much of the wood it hides: all of it behind him; torn at its top and along the grass)
+    const thick = step01(156, 118, up + 26 * roll) * (up > 5 ? 1 : step01(-15, 5, up + 15 * roll + 9 * fine));
+    if (thick < b) continue;
+    const off = Math.hypot((x - ax - 2) / 118, (up - 74) / 92);
+    let tone = 6.1 - 2.6 * step01(0.15, 1.35, off) - 0.75 * step01(30, 150, x - ax) + 0.9 * roll + 0.3 * fine;
+    let dark = 0;
+    for (const row of trees) for (const t of row) {
+      const down = y - t.top;
+      if (down < 0 || Math.abs(x - t.x) > t.wide * 1.4) continue;
+      const q = down / t.tall;
+      const tier = (down % 13) / 13;
+      const saw = ((x * 7 + Math.floor(down / 13) * 5) % 3) * 0.7;
+      const half = q < 0.8 ? 0.6 + t.wide * q * (0.55 + 0.6 * tier) - saw * (tier > 0.75 ? 1 : 0) : 1.6;
+      if (Math.abs(x - t.x) < half) dark = Math.max(dark, t.dark);
+    }
+    // (their feet lost in it, by dots)
+    dark *= 1 - step01(62, 14, up + 12 * roll);
+    tone = cl(tone - dark, 0, 5.99);
+    const i = Math.floor(tone);
+    const c = rgb(PALE[cl(i + (tone - i > 0.25 + 0.5 * bay(x + 1, y + 2) ? 1 : 0), 0, 6)]);
+    p.d.set([c[0], c[1], c[2], 255], (y * w + x) * 4);
+  }
+  return p;
+}
+/** The light's picture, in the same dots, round the point he stands at; and where the hero is in it (his dots). */
+export const LIGHT = { w: 236, h: 132, ax: 34, ay: 112 } as const;
+export const HERO_AT = { x: 203, y: -7, tall: 60 } as const;
+const BEAM = ['#9c7c4a', '#c4974e', '#e6bd6c'] as const;
+/**
+ * HIS LIGHT IN THE MIST: out between his ribs, a blade to each gap and their dark between; dense at the ribs, ragged and broken where the mist thins,
+ * gone a little behind the hero; the hero's own shape cut out of it behind him, and his shadow long on the grass.
+ */
+export function lightPainted(P: Rear): Px {
+  const { w, h, ax, ay } = LIGHT;
+  const p = new Px(w, h);
+  const B = built(P);
+  const L = B.lamp;
+  // (his bars, each from its rib's own end, fanned; over the last of them his elbow)
+  const ends = B.ribs.map((r) => r.belly as readonly number[]).sort((a, b) => a[1] - b[1]);
+  const top = ends[ends.length - 1], under = ends[ends.length - 2];
+  ends.push([top[0] + (top[0] - under[0]) * 0.9, top[1] + (top[1] - under[1]) * 0.9]);
+  const fan = ends.map((_, i) => -47 + 14.4 * i - P.swing * 0.1 + 1);
+  const past = (i: number, x: number, y: number): number => { const v = Math.atan2(y - ends[i][1], x - ends[i][0]) / D - fan[i]; return v < -180 ? v + 360 : v > 180 ? v - 360 : v; };
+  const set = (o: number, hex: string): void => { const c = rgb(hex); p.d.set([c[0], c[1], c[2], 255], o * 4); };
+  const mouth: P2 = [P.nose[0] + 5, P.nose[1] - 4];
+  const puffs = Array.from({ length: 11 }, (_, i) => { const q = i / 10; return { x: mouth[0] + 50 * q, y: mouth[1] + 11 * q * q - 5 * Math.sin(q * 3) + 9 * (h1(i, 41) - 0.5) * (0.4 + q), r: 4 + 9 * q + 3 * h1(i, 43), thin: 1.15 - 0.95 * q }; });
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const X = (x - ax + 0.5) * 2, Y = (ay - y - 0.5) * 2;
+    const b = bay(x, y);
+    const dx = X - L[0], dy = Y - L[1];
+    const d = Math.hypot(dx, dy);
+    const shade = Math.abs(Y - HERO_AT.y + 1.5 + (X - HERO_AT.x) * 0.045) - (4.5 + (X - HERO_AT.x) * 0.02);
+    if (X > HERO_AT.x + 2 && shade < 0 && 1.05 - (X - HERO_AT.x) / 190 > b) { const c = rgb((X - HERO_AT.x) < 90 ? '#33443f' : '#4c5f5e'); p.d.set([c[0], c[1], c[2], 255], (y * w + x) * 4); continue; }
+    // (his weight on the grass, under him)
+    if (Math.pow((X + 2) / 44, 2) + Math.pow((Y - 1) / 9, 2) < 1.15 - b * 1.1) { set(y * w + x, '#33443f'); continue; }
+    // HIS BREATH out of his nose, white where the light of the mist takes it, its under side in shadow
+    let puff = 0, low = 0;
+    for (const q of puffs) { const e = 1 - Math.hypot(X - q.x, (Y - q.y) * 1.25) / q.r; if (e > 0 && Math.min(1, e * 2.2) * q.thin > puff) { puff = Math.min(1, e * 2.2) * q.thin; low = (q.y - Y) / q.r; } }
+    if (puff > b) { set(y * w + x, low > 0.3 + 0.3 * (b - 0.5) ? '#8c9c99' : '#f4f6ee'); continue; }
+    if (dx < 6) continue;
+    let k = 0;
+    for (let i = 0; i + 1 < ends.length; i++) {
+      const lo = past(i, X, Y), hi = -past(i + 1, X, Y);
+      if (lo < 0 || hi < 0 || lo > 90 || hi > 90) continue;
+      const q = lo / (lo + hi);
+      const bar = 0.15 + 0.1 * (soft(d / 18, i * 7, 5) - 0.5) + 0.05 * step01(120, 320, d);
+      if (q < bar || q > 1 - bar) continue;
+      const long = [230, 270, 360, 330, 270][i];
+      const e = Math.min(q - bar, 1 - bar - q) / (0.5 - bar);
+      k = Math.pow(cl(1 - d / long), 0.95) * (0.66 + 0.4 * step01(0, 0.6, e));
+    }
+    if (k <= 0) continue;
+    k *= 0.78 + 0.5 * soft(X / 34 + 3, Y / 9, 21) - 0.35 * step01(0.55, 0.85, soft(X / 17, Y / 6, 31)) * step01(80, 220, d);
+    // (what falls on the grass lies in flat streaks)
+    if (Y < 2) k *= (y & 1 ? 0.45 : 0.95) * step01(-30, 0, Y);
+    // (behind the hero, his own dark)
+    if (X > HERO_AT.x + 6) { const at = L[1] + (dy / dx) * (HERO_AT.x - L[0]); if (at > HERO_AT.y && at < HERO_AT.y + HERO_AT.tall - 4) k *= 0.12; }
+    if (k * 1.12 < b) continue;
+    const t = k + (bay(x + 2, y + 1) - 0.5) * 0.3;
+    const c = rgb(BEAM[t > 0.66 ? 2 : t > 0.38 ? 1 : 0]);
+    p.d.set([c[0], c[1], c[2], 255], (y * w + x) * 4);
+  }
+  return p;
 }

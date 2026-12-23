@@ -11,6 +11,9 @@ extends RefCounted
 
 ## THE SWITCH, off till the owner has seen his film: `--stagintro=1` (main.gd; boss_cine.gd `switch`)
 static var ON := false
+## THE REAR PAINTED ANEW, off: `--stagrear=1` (its art: src/art/stag_rear.ts, baked by tools/bake_stag_rear.ts): from UP to DOWN he, the mist behind
+## him and his light are one painting of their own; mirrored where he looks left, his light with him.
+static var REAR := false
 
 const Iso := preload("res://scripts/iso.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
@@ -206,6 +209,8 @@ static func beside(c) -> Vector2:
 ## between the bars; back from both as he lowers his antlers. [seconds, how far toward the hero's side, how far up, zoom], from his feet as drawn.
 const EYE := [[0.0, 0.0, 66.0, 2.0], [T.MOVE, 0.0, 66.0, 2.1], [T.OPEN, 0.0, 68.0, 2.2], [T.FALLS_1, 10.0, 72.0, 2.5], [T.FALLS_3, 44.0, 78.0, 2.5],
 	[T.OUT + 0.4, 84.0, 94.0, 2.2], [T.HIT, 84.0, 94.0, 2.2], [T.LOW, 90.0, 76.0, 1.8], [T.END - 0.1, 100.0, 52.0, 1.25], [T.END + 0.1, 100.0, 50.0, 1.2]]
+## (the painted rear's: he whole between the bars, hoof to antler)
+const EYE_REAR := [T.UP, T.DOWN, 90.0, 101.0, 2.1]
 static func eye(c, _v: Vector2) -> Dictionary:
 	var w = _wood(c)
 	var side: float = 1.0 if w == null or w.right else -1.0
@@ -215,7 +220,11 @@ static func eye(c, _v: Vector2) -> Dictionary:
 	var a: Array = EYE[k - 1]
 	var b: Array = EYE[k]
 	var e := smoothstep(float(a[0]), float(b[0]), c.t)
-	return {"at": c._drawn_at() + Vector2(side * lerpf(a[1], b[1], e), -lerpf(a[2], b[2], e)), "zoom": lerpf(a[3], b[3], e)}
+	var v := Vector3(lerpf(a[1], b[1], e), lerpf(a[2], b[2], e), lerpf(a[3], b[3], e))
+	if REAR:
+		var R := EYE_REAR
+		v = v.lerp(Vector3(R[2], R[3], R[4]), smoothstep(T.OUT + 0.1, float(R[0]) - 0.1, c.t) * (1.0 - smoothstep(float(R[1]), T.LOW, c.t)))
+	return {"at": c._drawn_at() + Vector2(side * v.x, -v.y), "zoom": v.z}
 
 
 static func his_own(c, _b) -> void:
@@ -285,6 +294,90 @@ class Wood extends Node:
 		# (his light in the mist and his breath, over the hero and all there is)
 		shine = _hang(int(pics["shine"]["frames"][0]), to, 60.0)
 		shine.visible = false
+		if REAR:
+			_build_rear()
+
+	# --- the rear, painted ---
+	const REAR_DIR := "res://assets/monsters/stag_rear/"
+	## (each picture's own foot in it, and how many of the floor's dots one of its dots is: src/art/stag_rear.ts REAR, MIST, LIGHT)
+	const REAR_PICS := {"mist": [Vector2(240, 157), 2.0], "light": [Vector2(34, 112), 2.0], "him": [Vector2(118, 222), 1.0]}
+	## His light on whoever stands before him: gold on the edge turned to it, dot by dot, out of the hero's own picture.
+	const LIT := "shader_type canvas_item;
+uniform float way = -1.0;
+uniform float glow = 1.0;
+void fragment() {
+	vec2 px = vec2(TEXTURE_PIXEL_SIZE.x * way, 0.0);
+	vec4 c = texture(TEXTURE, UV);
+	float d = 9.0;
+	for (int i = 6; i >= 1; i--) { if (texture(TEXTURE, UV + px * float(i)).a < 0.5) { d = float(i); } }
+	float lum = dot(c.rgb, vec3(0.3, 0.5, 0.2));
+	float a = d < 2.5 ? 0.85 : (d < 7.0 && lum > 0.22 ? 0.42 : 0.0);
+	COLOR = vec4(d < 2.5 ? vec3(0.96, 0.78, 0.45) : vec3(0.82, 0.58, 0.28), c.a > 0.5 ? a * glow : 0.0);
+}"
+	var rear := {}
+	var lit: Sprite2D
+
+	func _build_rear() -> void:
+		for n in REAR_PICS:
+			var b := FileAccess.get_file_as_bytes(REAR_DIR + str(n) + ".bin")
+			if b.is_empty():
+				push_error("no " + str(n) + ".bin")
+				return
+			var w := b.decode_u32(0)
+			var h := b.decode_u32(4)
+			var img := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, b.slice(8).decompress(w * h * 4, FileAccess.COMPRESSION_DEFLATE))
+			var s := Sprite2D.new()
+			s.centered = false
+			s.texture = ImageTexture.create_from_image(img)
+			var foot: Vector2 = REAR_PICS[n][0]
+			var k: float = REAR_PICS[n][1]
+			# (the mist over the split tree and the pines by it, his light over the mist, he over both; the hero before them all)
+			var before: float = {"mist": -34.0, "light": -33.0, "him": 0.0}[n]
+			s.flip_h = not right
+			s.scale = Vector2.ONE * k
+			s.position = Iso.to_screen(to.x, to.y) + Vector2(0, before)
+			s.offset = Vector2(-foot.x if right else foot.x - w, -foot.y - before / k)
+			s.visible = false
+			look.stands.add_child(s)
+			rear[n] = s
+
+	## From UP till he is down he is the painting; his own figure is not drawn under it.
+	func _rear(t: float) -> void:
+		var up := t >= T.UP - 0.02 and t < T.DOWN + 0.02 and rear.size() == 3
+		for n in rear:
+			rear[n].visible = up
+		m.modulate.a = 0.0 if up else 1.0
+		if up:
+			shine.visible = false
+			mist[2].modulate.a = 0.0
+			mist[3].modulate.a = 0.0
+		var hero = m.mgr.hero
+		if up and lit == null and hero != null and hero._sprite != null:
+			lit = Sprite2D.new()
+			lit.centered = false
+			var mat := ShaderMaterial.new()
+			mat.shader = Shader.new()
+			mat.shader.code = LIT
+			lit.material = mat
+			hero._sprite.add_child(lit)
+		if is_instance_valid(lit):
+			lit.visible = up
+			if up:
+				lit.texture = hero._sprite.texture
+				lit.offset = hero._sprite.offset
+				lit.flip_h = hero._sprite.flip_h
+				lit.material.set_shader_parameter("way", (-1.0 if right else 1.0) * signf(hero._sprite.scale.x) * (-1.0 if hero._sprite.flip_h else 1.0))
+
+	func _rear_gone() -> void:
+		for n in rear:
+			if is_instance_valid(rear[n]):
+				rear[n].queue_free()
+		rear.clear()
+		if is_instance_valid(lit):
+			lit.queue_free()
+		lit = null
+		if is_instance_valid(m):
+			m.modulate.a = 1.0
 
 	## `n` needles and bits of bark let go of round `at`, as far as `r` tiles off, from as high as `high`.
 	func needles(at: Vector2, n: int, r: float, high: float) -> void:
@@ -345,6 +438,8 @@ class Wood extends Node:
 		shine.visible = j >= 0 and j < (H["frames"] as Array).size()
 		if shine.visible:
 			_put(shine, int(H["frames"][j]))
+		if REAR:
+			_rear(t)
 		# (the bellow's wind along the floor and past the hero: needles and moss driven by)
 		if t > T.DOWN and t < T.LOW and _drop <= 0.0:
 			_drop = 0.03
@@ -377,6 +472,7 @@ class Wood extends Node:
 		if done:
 			return
 		done = true
+		_rear_gone()
 		if is_instance_valid(shine):
 			shine.visible = false
 		if song != null and is_instance_valid(song):
@@ -399,6 +495,7 @@ class Wood extends Node:
 				Color(NEEDLE[i % NEEDLE.size()]), 1.0, 30.0)
 
 	func _clear() -> void:
+		_rear_gone()
 		if is_instance_valid(shine):
 			shine.queue_free()
 		for s in mist:

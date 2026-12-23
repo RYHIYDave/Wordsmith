@@ -1536,6 +1536,9 @@ func _ready() -> void:
 	# (THE HOLLOW STAG'S ENTRANCE, off till the owner has seen it: `--stagintro=1`: boss_cines/stag.gd ON)
 	if _arg("stagintro") != "":
 		load("res://scripts/boss_cines/stag.gd").ON = _arg("stagintro") == "1"
+	# (and his rear painted anew, off: `--stagrear=1`: boss_cines/stag.gd REAR)
+	if _arg("stagrear") != "":
+		load("res://scripts/boss_cines/stag.gd").REAR = _arg("stagrear") == "1"
 	if _arg("wayhomeopen") != "":
 		preload("res://scripts/quest_guard.gd").WAYHOME_OPEN = _arg("wayhomeopen") == "1"
 	if _arg("piecescome") != "":
