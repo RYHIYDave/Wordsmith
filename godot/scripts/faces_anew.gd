@@ -311,7 +311,7 @@ func _stroke_off() -> void:
 
 
 func _head_of(f: Array) -> Vector3:
-	return Vector3(float(f[0]) + 0.34, float(f[1]) + 0.34, float(f[2]) + 0.02)
+	return Vector3(float(f[0]) + 0.2, float(f[1]) + 0.2, float(f[2]) + 0.02)
 
 
 func _work(dt: float) -> void:
@@ -379,7 +379,7 @@ func _own_tick(dt: float) -> void:
 	var was: float = _own["t"]
 	_own["t"] += dt
 	var t: float = _own["t"]
-	var to := Vector3(_own["at"].x + 0.4, _own["at"].y + 0.5, _own["z"] - 0.02)
+	var to := Vector3(_own["at"].x + 0.26, _own["at"].y + 0.32, _own["z"] - 0.02)
 	if t < 1.9:
 		_stroke_at(to + Vector3(4.6, 0.3, 0.1) * (1.0 - smoothstep(0.0, 1.0, t / 1.9) * 0.86), Vector2(0, 1), _own["d"] + 0.9)
 	elif t < 2.4:

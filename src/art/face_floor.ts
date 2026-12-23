@@ -50,21 +50,26 @@ const struckIn = (r: Room): number => (r.id === LAST || r.id === 11 || r.kind ==
 /** THE GREAT DOORS in a wall that looks to the lower right, three tiles wide: black, brushed over; `open` 0 to 1 they slide apart into the wall. */
 function doorFrame(x: number, y0: number, y1: number): void {
   const c = (y0 + y1) / 2, P = x + 1;
-  A.carve((a, b, z) => mx(ab(b - c) - 1.5, z - 3.0, a - P - 0.1, x - 0.6 - a), [x - 0.7, y0, 0, P + 0.1, y1, 3.1]);
-  A.add({ m: (_a, b, z) => (ab(ab(b - c) - 1.56) < 0.05 || ab(z - 3.06) < 0.045 ? GILT : STONE), f: (a, b, z) => { const u = ab(b - c); return mn(mx(mx(u - 2.0, z - 3.45), -mx(u - 1.5, z - 3.0), a - P - 0.22, P - 0.5 - a), mx(u - 2.15, ab(z - 3.5) - 0.1, a - P - 0.34, P - 0.5 - a), mx(ab(u - 1.75) - 0.32, z - 0.5, a - P - 0.3, P - 0.5 - a)); }, box: [P - 0.5, c - 2.2, 0, P + 0.36, c + 2.2, 3.62] });
+  A.carve((a, b, z) => mx(ab(b - c) - 1.5, z - 2.25, a - P - 0.1, x - 0.6 - a), [x - 0.7, y0, 0, P + 0.1, y1, 2.3]);
+  A.add({ m: (_a, b, z) => (ab(ab(b - c) - 1.535) < 0.026 || ab(z - 2.285) < 0.026 ? GILT : STONE), f: (a, b, z) => { const u = ab(b - c); return mn(mx(mx(u - 1.72, z - 2.5), -mx(u - 1.5, z - 2.25), a - P - 0.14, P - 0.5 - a), mx(u - 1.8, ab(z - 2.54) - 0.06, a - P - 0.22, P - 0.5 - a), mx(ab(u - 1.63) - 0.17, z - 0.32, a - P - 0.2, P - 0.5 - a)); }, box: [P - 0.5, c - 2.2, 0, P + 0.36, c + 2.2, 2.62] });
+  // (the wall over them, whole up to its rail)
+  A.add({ m: () => { K.hung.on = true; return WALL; }, f: (a, b, z) => mx(ab(b - c) - 1.5, 2.25 - z, z - 3.98, a - P, x - 0.7 - a), box: [x - 0.7, y0, 2.25, P, y1, 3.98] });
   // (beyond them: steps up, and the first grey of the morning)
-  A.add({ m: (a, _b, z) => { const n = mn(8, mx(3, Math.floor(3.2 + z * 1.4 + (x + 0.3 - a) * 3))); S.raw = n; return FLOOR; }, f: (a, b, z) => mx(ab(b - c) - 1.5, z - 3.0, a - x - 0.02 + Math.floor(z / 0.3) * 0.06, x - 0.7 - a), box: [x - 0.7, y0, 0, x + 0.04, y1, 3.0] });
+  A.add({ m: (a, _b, z) => { const n = mn(8, mx(3, Math.floor(3.2 + z * 1.4 + (x + 0.3 - a) * 3))); S.raw = n; return FLOOR; }, f: (a, b, z) => mx(ab(b - c) - 1.5, z - 2.25, a - x - 0.02 + Math.floor(z / 0.14) * 0.028, x - 0.7 - a), box: [x - 0.7, y0, 0, x + 0.04, y1, 2.25] });
 }
 function leaves(x: number, y0: number, y1: number, open: number): Things {
   const c = (y0 + y1) / 2, o = open * 1.46;
   return [-1, 1].map((s) => ({ stand: false, d: x + c + 1, m: (_a: number, b: number, z: number) => {
-    const u = (b - c) * s - o, on = K.brushed((b - c + 1.6) / 3.2, (z - 1.75 - (b - c) * 0.3) / 0.42, 5, 0.7);
-    if (ab(z - 0.35) < 0.06 || ab(z - 2.6) < 0.06 || u < 0.05) return GILT;
-    if (hy(u - 0.18, z - 1.35) < 0.08) return GILT;
+    const u = (b - c) * s - o, on = K.brushed((b - c + 1.6) / 3.2, (z - 1.4 - (b - c) * 0.26) / 0.32, 5, 0.7);
+    if (ab(z - 0.22) < 0.03 || ab(z - 2.03) < 0.03 || u < 0.03) return GILT;
+    if (hy(u - 0.12, z - 0.98) < 0.05) return GILT;
     if (on && open === 0) { S.lit = 3; S.v = -0.6; return INK; }
-    S.v = ab(((u * 2.6) % 1) - 0.5) > 0.45 ? -0.9 : 0.1; return WALL;
-  }, f: (a: number, b: number, z: number) => { const u = (b - c) * s; return mx(o - u, u - mn(1.5, 1.5 + o), ab(a - x - 0.62) - 0.08, z - 3.0, ab(ab(((u - o) % 0.75) - 0.375) - 0.26) < 0.03 ? 0.012 : -9); }, box: [x + 0.5, s < 0 ? c - 1.5 : c + o, 0, x + 0.72, s < 0 ? c - o : c + 1.5, 3.0] }));
+    S.v = ab(((u * 4) % 1) - 0.5) > 0.44 ? -0.9 : 0.1; return WALL;
+  }, f: (a: number, b: number, z: number) => { const u = (b - c) * s; return mx(o - u, u - mn(1.5, 1.5 + o), ab(a - x - 0.62) - 0.08, z - 2.25, ab(ab(((u - o) % 0.5) - 0.25) - 0.17) < 0.02 ? 0.012 : -9); }, box: [x + 0.5, s < 0 ? c - 1.5 : c + o, 0, x + 0.72, s < 0 ? c - o : c + 1.5, 2.25] }));
 }
+/** A thing made smaller where it stands. */
+const small = (t: Things, X: number, Y: number, k: number): Things => t.map((o) => ({ ...o, f: (x, y, z) => o.f(X + (x - X) / k, Y + (y - Y) / k, z / k) * k, m: typeof o.m === 'number' ? o.m : (x, y, z) => (o.m as (a: number, b: number, c: number) => number)(X + (x - X) / k, Y + (y - Y) / k, z / k),
+  box: [X + (o.box[0] - X) * k, Y + (o.box[1] - Y) * k, o.box[2] * k, X + (o.box[3] - X) * k, Y + (o.box[4] - Y) * k, o.box[5] * k] }));
 /** A HAND BELL on its post: 0 stopped with a rag, 1 awake, 2 and 3 ringing, 4 hanging still. */
 function handBell(X: number, Y: number, k: number): Things {
   const sw = [0, 0, 0.5, -0.5, 0][k], cs = Math.cos(sw), sn = Math.sin(sw), H = 1.78;
@@ -76,14 +81,14 @@ function handBell(X: number, Y: number, k: number): Things {
     return mn(yoke, bell, mx(r - 0.05, ab(zz + 0.53) - 0.05), rag) * 0.75;
   }, box: [X - 0.5, Y - 0.5, 1.0, X + 0.5, Y + 0.5, 1.9] }];
 }
-/** THE CLOSING BELL, as high as two men, in its frame: 0 bound in sacking, 1 free, 2 and 3 tolling. */
+/** THE CLOSING BELL, as high as two men, in its frame, no wider than a man's chest: 0 bound in sacking, 1 free, 2 and 3 tolling. */
 function closing(X: number, Y: number, k: number): Things {
-  const sw = [0, 0, 0.36, -0.36][k], cs = Math.cos(sw), sn = Math.sin(sw), H = 2.45;
-  return [{ stand: true, d: X + Y, m: (x, y, z) => { const u = ((x - X) - (y - Y)) * 0.7071, zz = (z - H) * cs - u * sn; if (z < 0.12 || ab(ab(u) - 0.72) < 0.1 || z > H - 0.06) return STONE; if (k === 0) { S.v = 0.2; return ab(((zz * 2.2 + u * 0.8 + 20) % 1) - 0.5) < 0.09 ? GILT : PAINT; } S.v = ab(zz + 1.28) < 0.05 || ab(zz + 0.5) < 0.03 ? 1.2 : 0; return GILT; }, f: (x, y, z) => {
-    const u0 = ((x - X) - (y - Y)) * 0.7071, w = ((x - X) + (y - Y)) * 0.7071, z0 = z - H, u = u0 * cs + z0 * sn, zz = z0 * cs - u0 * sn, r = hy(u, w), a = -zz;
-    const frame = mn(mx(ab(ab(u0) - 0.72) - 0.08, ab(w) - 0.09 - mx(0, 0.7 - z) * 0.3, z - H - 0.1), mx(ab(u0) - 0.86, ab(w) - 0.1, ab(z0 - 0.04) - 0.1), mx(ab(u0) - 0.84, ab(w) - 0.34, z - 0.1));
+  const sw = [0, 0, 0.36, -0.36][k], cs = Math.cos(sw), sn = Math.sin(sw), H = 2.45, B = 0.6;
+  return [{ stand: true, d: X + Y, m: (x, y, z) => { const u = ((x - X) - (y - Y)) * 0.7071, zz = ((z - H) * cs - u * sn) / B; if (z < 0.12 || ab(ab(u) - 0.5) < 0.07 || z > H - 0.06) return STONE; if (k === 0) { S.v = 0.2; return ab(((zz * 2.2 + u * 0.8 + 20) % 1) - 0.5) < 0.09 ? GILT : PAINT; } S.v = ab(zz + 1.28) < 0.05 || ab(zz + 0.5) < 0.03 ? 1.2 : 0; return GILT; }, f: (x, y, z) => {
+    const u0 = ((x - X) - (y - Y)) * 0.7071, w = ((x - X) + (y - Y)) * 0.7071, z0 = z - H, u = u0 * cs + z0 * sn, zz = z0 * cs - u0 * sn, r = hy(u, w) / B, a = -zz / B;
+    const frame = mn(mx(ab(ab(u0) - 0.5) - 0.055, ab(w) - 0.06 - mx(0, 0.5 - z) * 0.3, z - H - 0.1), mx(ab(u0) - 0.62, ab(w) - 0.07, ab(z0 - 0.04) - 0.07), mx(ab(u0) - 0.6, ab(w) - 0.26, z - 0.08));
     const R = 0.2 + 0.17 * mn(1, a * 3) + 0.1 * mx(0, a - 0.3) + 0.55 * mx(0, a - 0.95) ** 1.5, bell = mx(r - R, a - 1.42, 0.02 - a, -mx(r - R + 0.07, 0.9 - a));
-    return mn(frame, bell, mx(r - 0.09, ab(a - 1.45) - 0.09), k === 0 ? mx(r - R - 0.06 - 0.025 * Math.sin(Math.atan2(w, u) * 7 + a * 9), a - 1.6, 0.1 - a) : 9) * 0.75;
+    return mn(frame, mn(bell, mx(r - 0.09, ab(a - 1.45) - 0.09), k === 0 ? mx(r - R - 0.06 - 0.025 * Math.sin(Math.atan2(w, u) * 7 + a * 9), a - 1.6, 0.1 - a) : 9) * B) * 0.75;
   }, box: [X - 0.95, Y - 0.95, 0, X + 0.95, Y + 0.95, 2.65] }];
 }
 function chest(X: number, Y: number, open: boolean): Things {
@@ -131,33 +136,39 @@ export function layFaces(L0: Layout): Laid {
     const mid = (a + b) / 2, X = face === 'y' ? mid : p, Y = face === 'y' ? p : mid, r = roomAt(X, Y);
     if (r === boss || DOORS.some((d) => face === 'x' && ab(p - d.x) < 1.5 && a >= d.y0 - 0.1 && b <= d.y1 + 0.1)) return;
     const n = mx(1, Math.round((b - a) / 3.4)), wide = (b - a) / n, last = r?.id === LAST && face === 'y';
-    for (let i = 0; i <= n; i++) if (n > 1 || b - a > 2) K.pilaster(face, p, mn(b - 0.25, mx(a + 0.25, a + i * wide)), 3.72);
+    for (let i = 0; i <= n; i++) if (n > 1 || b - a > 2) { const u = mn(b - 0.17, mx(a + 0.17, a + i * wide)); K.pilaster(face, p, u, 2.12); K.pilaster(face, p, u, 3.72, 2.28); }
     for (let i = 0; i < n; i++) {
       const c = a + (i + 0.5) * wide, s = Math.round(c * 7 + p * 13);
       if (wide < 2.4 || DOORS.some((d) => face === 'x' && p === d.x + 1 && ab(c - (d.y0 + d.y1) / 2) < 3)) continue;
       const what = last ? (i === 0 ? 'own' : 'niche') : face === 'x' ? (h2(s, 3) < 0.8 ? 'window' : 'niche') : h2(s, 3) < 0.42 ? 'portrait' : 'niche';
       if (what === 'window') { K.window(face, p, c, 0.95, 1.95, 2.72, s, 8, false); A.carve((x, y, zz) => { const k = (p - x) / A.AX, u = y - A.AY * k - c, v = zz - k - 0.95; return k < -0.3 ? 9 : mx(ab(u) - 1.0, -v - 0.02, v - 2.74, x - p - 0.3) * 0.5; }, [p - 6, c - 2, 0.9, p + 0.3, c + 4.4, 9], true); day(p, c, 0.95, 1.95, 2.72, s, 1, 1); }
-      else if (what === 'portrait') K.portrait(face, p, c, 1.08, 1.7, 2.2, s);
-      else niche(face, p, c, mn(wide - 0.8, 2.9), s, r?.id ?? -1, faces, what === 'own');
+      else if (what === 'own') niche(face, p, c, 0.7, 1.16, 1.98, 1, r?.id ?? -1, faces, true);
+      else {
+        // (where one great thing hung, two at a man's size, and over them a second, smaller row)
+        const m = mx(1, Math.round(wide / 1.7)), w = wide / m;
+        for (let k = 0; k < m; k++) {
+          const u = c - wide / 2 + (k + 0.5) * w, g = Math.round(u * 11 + p * 13);
+          if (k) K.pilaster(face, p, u - w / 2, 2.12);
+          if (what === 'portrait') K.portrait(face, p, u, 0.8, 0.82, 1.08, g); else niche(face, p, u, 0.74, mn(w - 0.42, 1.24), 1.96, 2, r?.id ?? -1, faces, false);
+          if (h2(g, 6) < (what === 'portrait' ? 0.7 : 0.35)) niche(face, p, u, 2.5, 0.72, 3.5, 1, r?.id ?? -1, faces, false); else K.portrait(face, p, u, 2.52, 0.7, 0.92, g + 3);
+        }
+      }
     }
   });
   // THE BENCHES
   for (const r of rows) {
-    const id = r.room, tiers = id === 4 ? (r.p > 121 ? 1 : r.p < 121 ? 3 : 2) : h2(r.p, id, 9) < 0.3 ? 2 : 1;
-    for (const f of K.bench(r.alongX, r.a0, r.a1, r.p, tiers, id)) {
-      const front = r.p + (f.z > 1.6 ? 0.38 : f.z > 0.6 ? (tiers < 3 ? 0.44 : 0.72) : 1);
-      faces.push({ f, ran: () => K.ran(f, r.alongX, front, f.z > 1.6 ? 1.08 : f.z > 0.6 ? 0.36 : 0.02) });
-    }
+    const id = r.room, tiers = id === 4 ? (r.p > 121 ? 2 : r.p < 121 ? 4 : 3) : h2(r.p, id, 9) < 0.3 ? 3 : 2;
+    for (const { f, front, low } of K.bench(r.alongX, r.a0, r.a1, r.p, tiers, id)) faces.push({ f, ran: () => K.ran(f, r.alongX, front, low) });
     if (h2(r.a0, r.p, 5) < struckIn(rooms.find((q) => q.id === id)!)) for (let a = r.a0 + 0.6; a < r.a1; a += 1.3) { const h = h2(Math.round(a * 5), r.p, 71); if (h < 0.3) K.ink(r.alongX ? a : r.p + 1.12, r.alongX ? r.p + 1.12 : a, 0.3 + h, r.alongX ? 1.5 : 0.7); }
   }
   // EVERY TILE THAT IS SHUT shows why
   const taken = new Set<number>(), key = (x: number, y: number): number => Math.floor(y) * L.w + Math.floor(x);
-  for (const p of L.props) { taken.add(key(p.x, p.y)); movers.push({ kind: 'prop', i: p.i, x: p.x, y: p.y, steps: p.kind === 'chest' ? [chest(p.x, p.y, false), chest(p.x, p.y, true)] : [urn(p.x, p.y, p.kind === 'barrel', false), urn(p.x, p.y, p.kind === 'barrel', true)] }); }
+  for (const p of L.props) { taken.add(key(p.x, p.y)); movers.push({ kind: 'prop', i: p.i, x: p.x, y: p.y, steps: p.kind === 'chest' ? [chest(p.x, p.y, false), chest(p.x, p.y, true)].map((q) => small(q, p.x, p.y, 0.86)) : [urn(p.x, p.y, p.kind === 'barrel', false), urn(p.x, p.y, p.kind === 'barrel', true)].map((q) => small(q, p.x, p.y, 0.8)) }); }
   BELLS.forEach(([x, y], i) => {
     taken.add(key(x, y));
     const X = x + 0.5, Y = y + 0.5;
-    A.add({ stand: true, d: X + Y, m: STONE, f: (a, b, z) => mn(mx(oct(a - X, b - Y, 0.16), z - 1.0), mx(oct(a - X, b - Y, 0.3), z - 0.16), mx(ab((a - X) - (b - Y)) * 0.7071 - 0.36, ab((a - X) + (b - Y)) * 0.7071 - 0.07, ab(z - 1.02) - 0.05)), box: [X - 0.4, Y - 0.4, 0, X + 0.4, Y + 0.4, 1.1] });
-    movers.push({ kind: 'bell', i, x: X, y: Y, steps: [0, 1, 2, 3, 4].map((k) => handBell(X, Y, k)) });
+    for (const o of small([{ stand: true, d: X + Y, m: STONE, f: (a, b, z) => mn(mx(oct(a - X, b - Y, 0.16), z - 1.0), mx(oct(a - X, b - Y, 0.3), z - 0.16), mx(ab((a - X) - (b - Y)) * 0.7071 - 0.36, ab((a - X) + (b - Y)) * 0.7071 - 0.07, ab(z - 1.02) - 0.05)), box: [X - 0.4, Y - 0.4, 0, X + 0.4, Y + 0.4, 1.1] }], X, Y, 0.74)) A.add(o);
+    movers.push({ kind: 'bell', i, x: X, y: Y, steps: [0, 1, 2, 3, 4].map((k) => small(handBell(X, Y, k), X, Y, 0.74)) });
   });
   taken.add(key(CLOSING[0], CLOSING[1]));
   movers.push({ kind: 'muffled', i: 0, x: CLOSING[0] + 0.5, y: CLOSING[1] + 0.5, steps: [0, 1, 2, 3, 1].map((k) => closing(CLOSING[0] + 0.5, CLOSING[1] + 0.5, k)) });
@@ -175,11 +186,11 @@ export function layFaces(L0: Layout): Laid {
     const r = roomAt(i + 0.5, j + 0.5), h = h2(i, j, 88), X = i + 0.5, Y = j + 0.5;
     const what = r === boss ? (i >= boss.x + 10 && i <= boss.x + 16 && j === 31 ? 'bowl' : 'post') : r?.id === LAST ? 'post' : h < 0.6 ? 'post' : h < 0.76 ? 'fallen' : h < 0.9 ? 'wrapped' : 'trestle';
     why[what] = (why[what] ?? 0) + 1;
-    if (what === 'bowl') K.bowl(X, Y, i === 33 ? 1.15 : 0.8);
+    if (what === 'bowl') K.bowl(X, Y, i === 33 ? 0.92 : 0.66);
     else if (what === 'fallen') { K.fallen(X, Y, i * 3 + j * 7); K.ink(X + 0.5, Y + 0.5, 0.45); }
     else if (what === 'wrapped') K.wrapped(X, Y, i + j);
     else if (what === 'trestle') { K.trestle(X, Y); K.ink(X + 0.4, Y + 0.6, 0.4); }
-    else faces.push({ f: K.post(X, Y, i * 3 + j * 7, r?.id ?? -1) });
+    else for (const f of K.posts(X, Y, i * 3 + j * 7, r?.id ?? -1)) faces.push({ f });
   }
   // (what stands where nobody walks round it by day: the waypoint's low round step)
   const way = (L as any).waypoint as { x: number; y: number };
@@ -187,24 +198,30 @@ export function layFaces(L0: Layout): Laid {
 
   // WHO IS STRUCK, AND WHOM THE STROKE IS COMING FOR
   const live = new Map<Face, number>(), runs: { room: number; faces: number[][] }[] = [];
+  let pulls = 0;
   const own = faces.find((q) => q.f.own !== undefined);
   for (const r of rooms) {
     const all = faces.filter((q) => q.f.room === r.id && q.f.own === undefined).map((q) => q.f);
     if (r === boss || r.id === LAST || r.id === 11 || all.length < 2) continue;
     const bench_ = rows.filter((q) => q.room === r.id);
-    let line: Face[] = [];
+    // (one pull of the brush takes two or three who stand together: `line` is of such little groups, the one the stroke ends on last)
+    let line: Face[][] = [];
     if (bench_.length) {
       const want = r.id === 4 ? 121 : (() => { const c = bench_[0].alongX ? r.y + r.h / 2 : r.x + r.w / 2; return [...new Set(bench_.map((q) => q.p))].sort((a, b) => ab(a - c) - ab(b - c))[0]; })(), X = bench_[0].alongX;
-      line = all.filter((f) => f.z < 0.6 && ab((X ? f.y : f.x) - want - 0.6) < 0.5).sort((a, b) => (X ? a.x - b.x : a.y - b.y));
+      const row = all.filter((f) => f.z < 0.6 && ab((X ? f.y : f.x) - want - 0.6) < 0.5).sort((a, b) => (X ? a.x - b.x : a.y - b.y));
+      for (let k = 0; k + 1 < row.length; k += 2) line.push([row[k], row[k + 1]]);
       if (line.length > 9) { const k = Math.floor((line.length - 9) / 2); line = line.slice(k, k + 9); }
     } else {
       // (from the one nearest to where the room begins, always on to the next one near)
-      const rest = all.slice().sort((a, b) => a.x + a.y - b.x - b.y);
+      const sets: Face[][] = [];
+      for (const f of all) { if (f.z > 1.6) continue; const g = sets.find(([q]) => q.stand === f.stand && q.z < 1.6 && (f.stand ? Math.floor(q.x) === Math.floor(f.x) && Math.floor(q.y) === Math.floor(f.y) : hy(q.x - f.x, q.y - f.y) < 0.75)); if (g) g.push(f); else sets.push([f]); }
+      for (const g of sets) g.sort((a, b) => a.x + a.y - b.x - b.y);
+      const rest = sets.sort(([a], [b]) => a.x + a.y - b.x - b.y);
       line.push(rest.shift()!);
-      while (rest.length && line.length < 8) { const q = line[line.length - 1], far = (f: Face): number => hy(f.x - q.x, f.y - q.y) + mx(0, q.x + q.y - f.x - f.y) * 3; rest.sort((a, b) => far(a) - far(b)); if (hy(rest[0].x - q.x, rest[0].y - q.y) > 11) break; line.push(rest.shift()!); }
+      while (rest.length && line.length < 8) { const [q] = line[line.length - 1], far = ([f]: Face[]): number => hy(f.x - q.x, f.y - q.y) + mx(0, q.x + q.y - f.x - f.y) * 3; rest.sort((a, b) => far(a) - far(b)); if (hy(rest[0][0].x - q.x, rest[0][0].y - q.y) > 11) break; line.push(rest.shift()!); }
     }
     const told: number[][] = [];
-    for (const f of line) { const i = live.size; live.set(f, i); told.push([f.x, f.y, f.z + 0.77 * f.k, f.d, i]); movers.push({ kind: 'face', i, x: f.x, y: f.y, steps: [null, ...[0.36, 0.7, 1].map((k) => [K.faceOf(f, k, true)])] }); }
+    for (const g of line) { const i = pulls++, f = g[g.length - 1]; for (const q of g) live.set(q, i); told.push([f.x, f.y, f.z + 0.77 * f.k, mx(...g.map((q) => q.d)), i]); movers.push({ kind: 'face', i, x: f.x, y: f.y, steps: [null, ...[0.36, 0.7, 1].map((k) => g.map((q) => K.faceOf(q, k, true)))] }); }
     runs.push({ room: r.id, faces: told });
   }
   let clean = 0, done = 0;
@@ -258,16 +275,14 @@ export function layFaces(L0: Layout): Laid {
 }
 /** What was laid, in numbers, to be told by whoever asks. */
 layFaces.told = '';
-/** A NICHE in the wall, a round-headed hollow with a shelf: two or three of them in it; `own`: one alone, unfinished, his. */
-function niche(face: 'x' | 'y', p: number, c: number, w: number, s: number, room: number, out: { f: Face }[], own: boolean): void {
-  const T = A.onFace(face, p), hw = own ? 0.85 : w / 2, z0 = own ? 0.78 : 0.95, top = own ? 3.3 : 2.55, r = own ? hw : 0.5;
+/** A NICHE in the wall, `w` wide, its shelf at `z0`, its round head at `top`, with `n` busts in it; `own`: one alone, unfinished, his. */
+function niche(face: 'x' | 'y', p: number, c: number, z0: number, w: number, top: number, n: number, room: number, out: { f: Face }[], own: boolean): void {
+  const T = A.onFace(face, p), hw = w / 2, r = mn(hw, 0.42);
   const inn = (u: number, z: number): number => { const a = ab(u - c) - hw, b = z - top, e = mx(z0 - z, a, b); return a > -r && b > -r ? mx(e, hy(a + r, b + r) - r) : e; };
-  A.carve(T((u, q, z) => mx(inn(u, z), -q - 0.62)), A.faceBox(face, p, c - hw, -0.65, z0, c + hw, 0.2, top));
-  A.add({ m: (x, y, z) => (ab(inn(face === 'y' ? x : y, z) - 0.05) < 0.035 ? GILT : STONE), f: T((u, q, z) => mn(mx(ab(inn(u, z) - 0.08) - 0.08, q - 0.08, -q - 0.1, z0 - z), mx(ab(u - c) - hw - 0.2, ab(z - z0 + 0.09) - 0.09, q - 0.26, -q - 0.6))), box: A.faceBox(face, p, c - hw - 0.2, -0.6, z0 - 0.18, c + hw + 0.2, 0.26, top + 0.17) });
-  const n = own ? 1 : mx(2, Math.round(w / 0.95));
+  A.carve(T((u, q, z) => mx(inn(u, z), -q - 0.42)), A.faceBox(face, p, c - hw, -0.45, z0, c + hw, 0.2, top));
+  A.add({ m: (x, y, z) => (ab(inn(face === 'y' ? x : y, z) - 0.025) < (own ? 0.03 : 0.02) ? GILT : STONE), f: T((u, q, z) => mn(mx(ab(inn(u, z) - 0.045) - 0.045, q - 0.06, -q - 0.1, z0 - z), mx(ab(u - c) - hw - 0.12, ab(z - z0 + 0.045) - 0.045, q - 0.16, -q - 0.4))), box: A.faceBox(face, p, c - hw - 0.12, -0.4, z0 - 0.09, c + hw + 0.12, 0.16, top + 0.1) });
   for (let i = 0; i < n; i++) {
-    const u = c - hw + ((i + 0.5) * 2 * hw) / n, k = own ? 1.24 : 1.18, q = own ? -0.04 : -0.2, g = Math.floor(h2(Math.round(u * 5), p, 51) * 97), turn = own ? 0.5 : 0.35 + 0.2 * h2(g, 4);
-    out.push({ f: { x: face === 'y' ? u : p + q, y: face === 'y' ? p + q : u, z: z0, k, turn: face === 'y' ? turn : Math.PI / 2 - turn, who: g, seed: Math.round(u * 31 + p * 17), room, stand: false, d: c + p, own: own ? 0 : undefined } });
+    const u = c - hw + ((i + 0.5) * 2 * hw) / n, k = own ? 0.86 : K.BUST, q = own ? -0.04 : -0.13, g = Math.floor(h2(Math.round(u * 5 + z0 * 3), p, 51) * 97), turn = own ? 0.5 : 0.35 + 0.2 * h2(g, 4);
+    out.push({ f: { x: face === 'y' ? u : p + q, y: face === 'y' ? p + q : u, z: z0, k, turn: face === 'y' ? turn : Math.PI / 2 - turn, who: g, seed: Math.round(u * 31 + p * 17 + z0 * 7), room, stand: false, d: c + p, own: own ? 0 : undefined } });
   }
-  void s;
 }
