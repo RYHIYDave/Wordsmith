@@ -22,6 +22,8 @@
 ## hero's takes its own colour only as it comes home to him.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const GP := preload("res://scripts/act2/gp.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
@@ -877,6 +879,7 @@ static func _laid(P, c: CanvasItem, kind: int, at: Vector2, dir: Vector2, glint:
 		return
 	var q: Array = Perils._fx["pics"][pi]
 	var tex: Texture2D = P._sheet(int(q[0]))
+	Ink.among(c, tex)
 	var a := (float(k) / turns) * TAU
 	var sz: float = OP["size"]
 	var u0 := (glint - 1.6) * sz

@@ -8,6 +8,7 @@
 extends RefCounted
 
 const Anew := preload("res://scripts/anew.gd")
+const Ink := preload("res://scripts/ink.gd")
 
 const FloorMap := preload("res://scripts/floor_map.gd")
 const MOST := 8
@@ -137,13 +138,15 @@ static func apply(node: CanvasItem, pts: PackedVector2Array) -> void:
 	if Anew.clipped(node, pts):
 		return
 	if pts.is_empty():
-		if node.material is ShaderMaterial and node.material.shader == shader():
+		if Ink.is_shader(node.material, shader()):
 			node.material.set_shader_parameter("n", 0)
 		return
-	if not (node.material is ShaderMaterial and node.material.shader == shader()):
+	if not Ink.is_shader(node.material, shader()):
 		var m := ShaderMaterial.new()
 		m.shader = shader()
 		node.material = m
+		if node is Sprite2D:
+			Ink.dress(node, node.texture)
 	var full := pts.duplicate()
 	full.resize(48)
 	node.material.set_shader_parameter("pts", full)

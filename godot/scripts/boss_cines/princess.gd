@@ -12,6 +12,8 @@
 ## the fight begins; her fight's files not touched.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 static var PRINCESS_INTRO := false
 
 const Iso := preload("res://scripts/iso.gd")
@@ -318,7 +320,7 @@ class Scene extends Node:
 				s.material = ink_of(key)
 			s.set_meta("base", f["offset"])
 			s.set_meta("size", f["scale"])
-			s.texture = f["tex"]
+			Ink.wear(s, f["tex"])
 			s.scale = Vector2.ONE * float(f["scale"])
 		s.offset = Vector2(s.get_meta("base")) - Vector2(0, lift / float(s.get_meta("size")))
 

@@ -3,6 +3,8 @@
 ## them; and while she kneels as glass they break, one after the other, each into great panes that tip, fall and lie, before her crown falls.
 extends Node2D
 
+const Ink := preload("res://scripts/ink.gd")
+
 const GP := preload("res://scripts/act2/gp.gd")
 const Glass := preload("res://scripts/gqueen_anew.gd")
 ## (her death's own moments: src/art/gqueen_anew_moves.ts die; the first copy breaks, and the next so much later; how long the panes fall, lie, go)
@@ -92,6 +94,7 @@ func _from(o, S: Sprite2D) -> void:
 	M.set_shader_parameter("box", Vector4(r.position.x / all.x, r.position.y / all.y, r.end.x / all.x, r.end.y / all.y))
 	_s.material = M
 	material = M
+	Ink.dress(_s, S.texture)
 	add_child(_s)
 
 

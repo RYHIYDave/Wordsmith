@@ -18,6 +18,8 @@
 ## Hush's arms will shoot along drawn as wide as they catch (`gr`).
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const GP := preload("res://scripts/act2/gp.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
@@ -520,7 +522,7 @@ static func _hush(P, p: Dictionary) -> void:
 	var scr := Iso.to_screen(at.x, at.y)
 	var k: float = fr["scale"]
 	s.visible = true
-	s.texture = fr["tex"]
+	Ink.wear(s, fr["tex"])
 	s.flip_h = fr["flip"]
 	s.scale = Vector2.ONE * k
 	s.position = Vector2(scr.x, depth * 16.0)

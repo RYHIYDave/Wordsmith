@@ -1,6 +1,6 @@
 ## THE CANTOR PAINTED AGAIN (floor 8's boss): the same man, moves, times, reaches and numbers (act1/cantor.gd), his pictures new
 ## (src/art/cantor_anew.ts, cantor_anew_moves.ts; tools/bake_cantor_anew.ts) and what his voice does to the canyon (act1/cantor_voice.gd).
-## His pictures are ONE BYTE A DOT, its place in a list of colours (assets/monsters/cantor_anew_inks.png): row 0 as he is, row 1 with one
+## His pictures are ONE BYTE A DOT, its place in a list of colours (assets/monsters/cantor_anew_ink.png): row 0 as he is, row 1 with one
 ## pipe cracked; his sound-copies are the same pictures, shaken into bands, in the cult's pink. Off, the game is as it was.
 extends RefCounted
 
@@ -11,7 +11,7 @@ static var CANTOR_ANEW := false
 const FIGURE := "cantor_anew"
 ## (how far over the floor the marks over him stand, game pixels: over his tallest pipe; today's 58)
 const HEAD := 90.0
-const INKS := "res://assets/monsters/cantor_anew_inks.png"
+const INKS := "res://assets/monsters/cantor_anew_ink.png"
 ## (a blow of so much of his life, or half his life gone, cracks a pipe for good)
 const HEAVY := 0.04
 const HALF := 0.5

@@ -11,7 +11,7 @@ const SHEETS := ["side0", "side1", "side2", "side3", "side4", "side5", "side6", 
 
 static var _data := {}
 static var _paint: ShaderMaterial
-static var _own: ShaderMaterial
+static var _own_ink: ShaderMaterial
 
 ## (his ball's pictures, by how far round he is; his burst's and the small one's, the same from every side)
 var _d := {}
@@ -37,10 +37,10 @@ func _init() -> void:
 
 ## (his own sprite's: cut off by raised ground and tinted by words by itself: anew.gd)
 static func own() -> ShaderMaterial:
-	if _own == null:
-		_own = paint().duplicate()
-		_own.set_meta("clips", true)
-	return _own
+	if _own_ink == null:
+		_own_ink = paint().duplicate()
+		_own_ink.set_meta("clips", true)
+	return _own_ink
 
 
 ## The way he is painted: each dot looked up in his colours (anew.gd ink); one for his rats and his riders.

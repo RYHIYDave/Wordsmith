@@ -198,11 +198,11 @@ export function paintPuff(r: number, seed: number, can: Can = PUFF_CANVAS): Px {
 const clampTo = (v: number): number => Math.max(0, Math.min(1, v));
 
 export const SCRAP_CANVAS: Can = { w: 72, h: 72, ax: 36, ay: 36 };
-/** ONE FLAT THING TURNING OVER IN THE AIR, `k` of the way round (0 to 1): a slate, a sheet of paper, a shutter's leaf, his button. */
-export function paintScrap(what: 'slate' | 'paper' | 'leaf' | 'button' | 'cloth' | 'dead' | 'hat' | 'apple', k: number, can: Can = SCRAP_CANVAS): Px {
+/** ONE FLAT THING TURNING OVER IN THE AIR, `k` of the way round (0 to 1): a slate, a scrap of his own red cloth, a shutter's leaf, his button. */
+export function paintScrap(what: 'slate' | 'rag' | 'leaf' | 'button' | 'cloth' | 'dead' | 'hat' | 'apple', k: number, can: Can = SCRAP_CANVAS): Px {
   const st = stage('front', can.ax, can.ay, can);
   const sh = new Sheet(can.w, can.h);
-  const [w, h] = { slate: [17, 13], paper: [14, 18], leaf: [10, 27], button: [13, 13], cloth: [30, 44], dead: [13, 9], hat: [26, 26], apple: [9, 9] }[what];
+  const [w, h] = { slate: [17, 13], rag: [14, 18], leaf: [10, 27], button: [13, 13], cloth: [30, 44], dead: [13, 9], hat: [26, 26], apple: [9, 9] }[what];
   const r = k * Math.PI * 2;
   const a = norm([Math.cos(r * 0.5) * 0.8, Math.sin(r * 0.5) * 0.8, 0.5 * Math.sin(r)]);
   const up = norm([0.3 * Math.sin(r), 0.4, Math.cos(r)]);
@@ -235,8 +235,9 @@ export function paintScrap(what: 'slate' | 'paper' | 'leaf' | 'button' | 'cloth'
   const DEAD = ['#2e1a14', '#6a3a1e', '#a0602a', '#cf9044'] as const;
   const LEAF = ['#1a1418', '#5e3634', '#7c4a44', '#9a6256'] as const;
   const PAPER = ['#6c6258', '#988c7c', '#cbbfa8', '#ece2cc'] as const;
+  const RAG = ['#3a1018', '#6a1f2c', '#a03438', '#c9544a'] as const;
   patch(sh, st, (u, v) => {
-    const bow = what === 'paper' ? 3 * Math.sin(u * 3.1) : what === 'dead' ? 2.4 * Math.sin(u * 3.1) : what === 'cloth' ? 4 * Math.sin(v * 8 + r) + 2 * Math.sin(u * 5) : 0;
+    const bow = what === 'rag' ? 2.6 * Math.sin(u * 3.1 + 0.6) + 2.2 * Math.sin(v * 5.4 + r) : what === 'dead' ? 2.4 * Math.sin(u * 3.1) : what === 'cloth' ? 4 * Math.sin(v * 8 + r) + 2 * Math.sin(u * 5) : 0;
     return add(add(mul(a, (u - 0.5) * w), mul(b, (v - 0.5) * h)), mul(n, bow));
   }, (u, v, l) => {
     const i = l > 0.6 ? 3 : l > 0.15 ? 2 : 1;
@@ -244,7 +245,12 @@ export function paintScrap(what: 'slate' | 'paper' | 'leaf' | 'button' | 'cloth'
     if (what === 'dead') return Math.abs(v - 0.5) > 0.5 * Math.sin(Math.PI * Math.min(1, u * 1.1)) ** 0.7 ? null : Math.abs(v - 0.5) < 0.07 ? DEAD[1] : DEAD[i];
     if (what === 'button') return Math.hypot(u - 0.5, v - 0.5) > 0.5 ? null : Math.hypot(u - 0.42, v - 0.42) < 0.16 ? BRASS[3] : BRASS[i];
     if (what === 'leaf') return Math.abs(v - 0.22) < 0.05 || Math.abs(v - 0.78) < 0.05 ? IRON[2] : LEAF[u < 0.08 || u > 0.92 ? 0 : i];
-    if (what === 'paper') return v > 0.15 && v < 0.85 && Math.floor(v * 9) % 2 === 0 && u > 0.18 && u < 0.8 ? PAPER[1] : PAPER[i];
+    if (what === 'rag') {
+      // (torn along three sides, its hem still on the fourth)
+      const tear = (q: number, s: number): number => 0.05 + 0.13 * hash(Math.floor(q * 6), s, 71);
+      if (u < tear(v, 1) || u > 1 - tear(v, 2) || v > 1 - tear(u, 3) * 1.3) return null;
+      return v < 0.1 ? RAG[0] : RAG[Math.max(1, i - (Math.abs(Math.sin(u * 9 + v * 2)) < 0.22 ? 1 : 0))];
+    }
     return PAPER[i];
   }, Math.ceil(w * 2.2), Math.ceil(h * 2.2));
   return seamed(sh);

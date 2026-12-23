@@ -13,6 +13,8 @@
 ## he is seen in its middle standing as far along it as he is out from it: to its right on the screen, never before it.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 static var GQUEEN_INTRO := false
 
 const Iso := preload("res://scripts/iso.gd")
@@ -217,7 +219,7 @@ class Scene extends Node:
 			return s
 		var scr := Iso.to_screen(w.x, w.y)
 		var f := part(i)
-		s.texture = f["tex"]
+		Ink.wear(s, f["tex"])
 		s.position = Vector2(scr.x, depth * 16.0)
 		s.offset = Vector2(0, scr.y - depth * 16.0) + f["offset"]
 		return s
@@ -229,7 +231,7 @@ class Scene extends Node:
 		if not s.visible:
 			return s
 		var f := part(i)
-		s.texture = f["tex"]
+		Ink.wear(s, f["tex"])
 		s.offset = f["offset"]
 		s.position = _foot()
 		s.modulate = Color(tint, a)
@@ -409,7 +411,7 @@ class Scene extends Node:
 		h.face = Vector2(face.y, -face.x)
 		h._show()
 		var from: Sprite2D = h._sprite
-		s.texture = from.texture
+		Ink.wear(s, from.texture)
 		s.offset = from.offset
 		s.scale = from.scale * Vector2(-1, 1)
 		s.position = at

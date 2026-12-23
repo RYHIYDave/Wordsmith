@@ -36,6 +36,8 @@
 ##     it carries over an elite's or a boss's head, bobbing: what its death will leave (`_Over`).
 extends Node2D
 
+const Ink := preload("res://scripts/ink.gd")
+
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const _Warden2F := preload("res://scripts/act1/warden2.gd")
 const Melds52T := preload("res://scripts/melds52.gd")
@@ -2600,7 +2602,7 @@ func say_big() -> float:
 	if not _in_entrance() or not is_inside_tree():
 		return 1.0
 	var C = load("res://scripts/boss_cine.gd")
-	if not C.LINE_ONE_SIZE:
+	if not C.LINE_ONE_SIZE and not C._on.spec.get("line_one_size", false):
 		return 1.0
 	var z: float = get_viewport().get_canvas_transform().get_scale().x
 	return lerpf(1.0, float(C.LINE_BIG), float(C._on._k) if C._on._out else 1.0) / maxf(0.1, z)
@@ -2934,11 +2936,13 @@ func _show() -> void:
 	_lit_f = f
 	if had or not (f.get("lights", []) as Array).is_empty():
 		_lights.queue_redraw()
-	_sprite.texture = f["tex"]
+	Ink.wear(_sprite, f["tex"])
 	_sprite.offset = f["offset"]
 	_sprite.flip_h = f["flip"]
 	if Anew.ROWS.has(kind):
 		Anew.shows(self, list, i)
+		# (his own look-up taken off as he shows another figure: that one's)
+		Ink.dress(_sprite, _sprite.texture)
 	_sprite.scale = Vector2.ONE * float(f["scale"]) * look
 	# (a body as big as the Moth's flashes fainter: render.ts, its kind's own Act1Fx.flash)
 	var fk: float = h2.flash_k(self) if h2 != null and h2.has_method("flash_k") else 1.0

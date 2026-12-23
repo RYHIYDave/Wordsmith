@@ -1,5 +1,5 @@
 // THE CANTOR PAINTED AGAIN, BAKED FOR GODOT (src/art/cantor_anew.ts, cantor_anew_moves.ts; shown by godot/scripts/act1/cantor_anew.gd while
-// CANTOR_ANEW is on). A figure as baked_figure.gd reads one, but each dot is ONE BYTE, its place in a list of colours (cantor_anew_inks.png: row 0 as
+// CANTOR_ANEW is on). A figure as baked_figure.gd reads one, but each dot is ONE BYTE, its place in a list of colours (cantor_anew_ink.png: row 0 as
 // he is, row 1 with one pipe cracked), and a list's pictures may stand twice in it (a held moment is painted fewer times a second).
 //   npx tsx tools/bake_cantor_anew.ts        (four at a time; about two minutes) Then: godot --headless --path godot --import
 import { execFile } from 'node:child_process';
@@ -109,7 +109,7 @@ async function pack(): Promise<void> {
     const o = (row * 256 + i + 1) * 4, n = CRACKED.from.findIndex(([r, g, b]) => r === part(c, 0) && g === part(c, 8) && b === part(c, 16));
     pal.set(row && n >= 0 ? [...CRACKED.to[n], 255] : [part(c, 0), part(c, 8), part(c, 16), part(c, 24)], o);
   }));
-  writeFileSync(`${DIR}/${NAME}_inks.png`, Buffer.from(encodePng(256, 2, pal)));
+  writeFileSync(`${DIR}/${NAME}_ink.png`, Buffer.from(encodePng(256, 2, pal)));
   // ---- laid on sheets, a side's together, the tallest first ----
   const frames: number[][] = [];
   const sheets: { rows: { y: number; h: number; x: number }[]; at: number[]; high: number }[] = [];

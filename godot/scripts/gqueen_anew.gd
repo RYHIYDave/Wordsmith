@@ -7,6 +7,8 @@
 ##   it, turning, each flashing once (`flying`), and what of it lies (`lying`). HER POISON (`poison`): torn rags of violet, low.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const All := preload("res://scripts/anew.gd")
 
 const Iso := preload("res://scripts/iso.gd")
@@ -126,7 +128,7 @@ static func _pane(P, p: Dictionary, key: String, gi: int, w: Vector2) -> Node2D:
 	node.position = Vector2(scr.x, depth * 16.0)
 	var mask: Sprite2D = node.get_child(0)
 	var q: Array = P._fx["pics"][P._still("gq_mask_%d" % gi, "stand", 0)]
-	mask.texture = P._sheet(int(q[0]))
+	Ink.wear(mask, P._sheet(int(q[0])))
 	mask.region_rect = Rect2(q[1], q[2], q[3], q[4])
 	var up := scr.y - depth * 16.0
 	mask.offset = Vector2(float(q[5]), float(q[6]) + up)
@@ -186,7 +188,7 @@ static func glasses(P, p: Dictionary, places: Array, since: float, burst: float)
 			p["anew_sides"] = pics
 		p["anew_since"] = since
 		var q: Dictionary = pics[(i * 5 + 3) % pics.size()]
-		him.texture = q["tex"]
+		Ink.wear(him, q["tex"])
 		him.offset = q["offset"]
 		him.scale = q["scale"] * Vector2(-1.5, 1.5)
 		him.modulate = Color(0.8, 0.84, 1.0, clampf(k * 3.0 - 0.3, 0.0, 1.0))

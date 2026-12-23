@@ -19,6 +19,7 @@
 extends RefCounted
 
 const Anew := preload("res://scripts/anew.gd")
+const Ink := preload("res://scripts/ink.gd")
 
 const Iso := preload("res://scripts/iso.gd")
 const L := preload("res://scripts/fx_looks.gd")
@@ -103,7 +104,7 @@ func read(m: Object) -> int:
 
 static func _flat_material() -> ShaderMaterial:
 	if _flat == null:
-		_flat = ShaderMaterial.new()
+		_flat = Ink.shared(ShaderMaterial.new())
 		_flat.shader = Shader.new()
 		_flat.shader.code = SILHOUETTE
 	return _flat
@@ -308,15 +309,20 @@ func follow() -> void:
 			over.material = _flat_material()
 			m.add_child(over)
 			_tints[id] = over
-		# (one whose dots are places in a list of colours: only where there is something of it, or a coloured box lies there; and not while it is
-		# hidden: anew.gd)
+		# (one whose dots are places in a list of colours by its own look-up: only where there is something of it, or a coloured box lies there; and not
+		# while it is hidden: anew.gd)
 		var listed: bool = Anew.listed(sp)
-		over.material = Anew.flat(sp) if listed else _flat_material()
 		over.visible = sp.visible if listed else true
 		if listed and m.kind == "ratking":
 			# (the giant Rat King, so big that half of it says it)
 			tint.a *= 0.5
-		over.texture = sp.texture
+		if listed:
+			over.material = Anew.flat(sp)
+			over.texture = sp.texture
+		else:
+			if Ink.base(over.material) != _flat_material():
+				over.material = _flat_material()
+			Ink.wear(over, sp.texture)
 		over.offset = sp.offset
 		over.flip_h = sp.flip_h
 		over.scale = sp.scale
@@ -361,7 +367,7 @@ func _hero_tint() -> void:
 		over.material = _flat_material()
 		h.add_child(over)
 	over.visible = true
-	over.texture = sp.texture
+	Ink.wear(over, sp.texture)
 	over.offset = sp.offset
 	over.flip_h = sp.flip_h
 	over.scale = sp.scale
@@ -437,9 +443,9 @@ func _ghost(tex: Texture2D, offset: Vector2, scale: float, at: Vector2, color: C
 		return
 	var s := Sprite2D.new()
 	s.centered = false
-	s.texture = tex
 	s.scale = Vector2.ONE * scale
 	s.material = _flat_material()
+	Ink.wear(s, tex)
 	# (among what stands, just behind one standing there: render.ts `this.stand(gh.x + gh.y - 0.02, ...)`. A fiftieth of a
 	# tile is a third of a picture pixel, and what stands is put in order by whole pixels: one whole pixel behind, then)
 	var scr := Iso.to_screen(at.x, at.y)

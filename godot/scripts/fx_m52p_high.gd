@@ -16,6 +16,8 @@
 ## him in the enemy's pink burning to gold.
 extends "res://scripts/fx_m52kit.gd"
 
+const Ink := preload("res://scripts/ink.gd")
+
 ## (how long each kind of moment is drawn)
 const LINES := ["fork", "arc", "jump", "soul", "fly", "hurl", "copy", "snip", "throw", "beam", "seek", "cross", "trail", "ground", "cracks",
 	"road", "runes", "hex", "band", "row", "wall", "stand", "linger", "flash", "three", "wide", "reach", "path", "rush", "line", "lance",
@@ -1390,7 +1392,7 @@ func _ghost_runs(tex: Texture2D) -> PackedInt32Array:
 	if _ghost_cache.has(key):
 		return _ghost_cache[key]
 	var runs := PackedInt32Array()
-	var img := tex.get_image()
+	var img := Ink.image(tex) if Ink.listed(tex) else tex.get_image()
 	if img != null:
 		if img.is_compressed():
 			img.decompress()

@@ -10,6 +10,8 @@
 ## market stall, blown inside out, is as it was before the fight begins.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 static var CRIER_INTRO := false
 
 const Iso := preload("res://scripts/iso.gd")
@@ -188,7 +190,7 @@ class Scene extends Node:
 	const DUST := ["#efe4d2", "#cdbfae", "#a39488", "#756a72"]
 	## (what the air carries: the dust of the stones, and the stones' own greys)
 	const GRIT := ["#cdbfae", "#a39488", "#b9aca4", "#8f8490"]
-	const THINGS := ["paper", "dead", "paper", "dead", "apple", "dead", "paper", "hat"]
+	const THINGS := ["rag", "dead", "rag", "dead", "apple", "dead", "rag", "hat"]
 	## (along the west front, x of its wall: [what, how far along it from where he halts])
 	const FRONTS := [["b", -5.0], ["l", -2.9], ["b", 2.0], ["l", 3.8], ["b", 9.6], ["l", 11.4], ["b", 13.2], ["b", 16.0]]
 	const SHUTTERS := [["shutLo", -4.1], ["shutHi", 3.34], ["shutLo", 10.3], ["shutHi", 13.0]]
@@ -267,7 +269,7 @@ class Scene extends Node:
 
 	func _as(s: Sprite2D, key: String, i: int) -> void:
 		var f := pic(key, i)
-		s.texture = f["tex"]
+		Ink.wear(s, f["tex"])
 		s.offset = f["offset"] - Vector2(0, float(s.get_meta("before")))
 
 	# --- his square, dressed ---
@@ -334,13 +336,13 @@ class Scene extends Node:
 		# (and what lies between the two of them, that the breath rolls to his feet)
 		for i in 20:
 			var p2: Vector2 = mouth + f * (0.4 + 3.6 * _h(i, 91)) + l * (_h(i, 92) - 0.5) * 6.4
-			_go(["paper", "dead", "dead", "paper", "apple"][i % 5], p2, 0.0, maxf(0.2, p2.distance_to(mouth)), 0.0, true, 500 + i)
+			_go(["rag", "dead", "dead", "rag", "apple"][i % 5], p2, 0.0, maxf(0.2, p2.distance_to(mouth)), 0.0, true, 500 + i)
 		_go("hat", mouth + f * 2.0 + l * 1.5, 0.0, 2.5, 0.0, true, 540)
 		# (and more of the same torn up from under it all the while it lasts, to go past the hero on both sides)
 		for i in 46:
 			var d2 := 0.8 + 3.2 * _h(i, 13)
 			var side := (0.5 + 1.5 * _h(i, 14)) * (1.0 if i % 2 else -1.0)
-			_go(["slate", "paper", "dead", "slate", "apple", "paper", "dead"][i % 7], mouth + f * d2 + l * side * minf(1.0, d2 / 3.0), 4.0, d2, 0.12 + 1.15 * float(i) / 46.0, false, 400 + i)
+			_go(["slate", "rag", "dead", "slate", "apple", "rag", "dead"][i % 7], mouth + f * d2 + l * side * minf(1.0, d2 / 3.0), 4.0, d2, 0.12 + 1.15 * float(i) / 46.0, false, 400 + i)
 		# (the slates, row by row up the roof, each row a little after the one under it)
 		for r in 4:
 			for j in 16:
@@ -503,6 +505,7 @@ class Scene extends Node:
 			if e["rest"] and t < T.LIPS + 0.2:
 				var p: Vector2 = e["from"]
 				var f := pic(e["k"], int(e["i"]))
+				Ink.among(_ground, f["tex"], &"crier_scene")
 				_ground.draw_texture(f["tex"], (Iso.to_screen(p.x, p.y) - Vector2(0, 4.0)).round() + f["offset"], Color(0.82, 0.8, 0.84))
 		if t < REACHES or not is_instance_valid(m) or m.cine == null:
 			return
@@ -542,6 +545,7 @@ class Scene extends Node:
 			on = _air
 		var f := pic(key, i)
 		on.draw_set_transform((p - on.position).round(), turn, Vector2.ONE)
+		Ink.among(on, f["tex"], &"crier_scene")
 		on.draw_texture(f["tex"], f["offset"], Color(1, 1, 1, a))
 		on.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -745,6 +749,7 @@ class Scene extends Node:
 			if (p.y > h.position.y) != near:
 				continue
 			var pc := pic("puff", int(e[3]) * 2 + int(e[4]) % 2)
+			Ink.among(on, pc["tex"], &"crier_scene")
 			on.draw_texture(pc["tex"], (p - Vector2(0, float(e[2])) - on.position).round() + pc["offset"], Color(1, 1, 1, float(e[5]) * 0.92 * fx))
 
 	## THE LAST SLATE, off the eaves by itself, after all of it; and what is left of it on the stones.

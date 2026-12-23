@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://utj8ycry3qgy"
-path="res://.godot/imported/cantor_anew_inks.png-862178ecc182c065dcf74a80f431bb09.ctex"
+uid="uid://fmylxv48v8pm"
+path="res://.godot/imported/cantor_anew_ink.png-ea205a16fee03e6390c744729008e22c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/monsters/cantor_anew_inks.png"
-dest_files=["res://.godot/imported/cantor_anew_inks.png-862178ecc182c065dcf74a80f431bb09.ctex"]
+source_file="res://assets/monsters/cantor_anew_ink.png"
+dest_files=["res://.godot/imported/cantor_anew_ink.png-ea205a16fee03e6390c744729008e22c.ctex"]
 
 [params]
 
