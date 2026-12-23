@@ -361,12 +361,14 @@ func _lay_king() -> void:
 	p.modulate = Color(0.94, 0.86, 0.78)
 	_ground.add_child(p)
 	_kings = [p]
-	var m: Dictionary = K["king_seated"]
-	var tex: Texture2D = load(DIR + "king_seated.png")
-	_stand(tex, [0, 0, m["w"], m["h"], m["x"], m["y"]], Iso.to_screen(g.x, g.y) - Vector2(0, float(land["dais"]) * ZPX), g.x + g.y - 0.2)
+	# (he himself, and his bands: pharaoh.gd)
+	king = King.new()
+	king.lay(self)
 
 
 var _kings: Array = []
+const King := preload("res://scripts/pharaoh.gd")
+var king = null
 
 
 # --- the ground by blocks ---
@@ -487,9 +489,15 @@ func _trace() -> void:
 					end = gold + Vector2(0.25, 0.25)
 					high = 5.36
 					_say("the king lit")
+					if king != null:
+						king.light(_segs, Vector3(p.x, p.y, up))
+						k = -1
 					break
 			if not _open(end) and not (_door_open and end.y > 90.0 and end.y < 92.1):
 				break
+		# (his mirror took it on: pharaoh.gd light)
+		if k < 0:
+			break
 		_segs.append([Vector3(p.x, p.y, up), Vector3(end.x, end.y, high), true])
 		if next >= 0:
 			_mirrors[next]["back"] = -way

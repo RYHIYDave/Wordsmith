@@ -5579,6 +5579,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_pyramid_floor.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "pharaoh":
+		await load("res://scripts/check_pharaoh.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "pyramid":
 		await load("res://scripts/check_pyramid.gd").new().run(self, hero, dir)
 	if _arg("only") == "dunes":
