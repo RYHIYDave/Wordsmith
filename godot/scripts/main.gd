@@ -1321,6 +1321,8 @@ func _ready() -> void:
 	if _arg("bossretry") != "":
 		BOSS_RETRY = _arg("bossretry") == "1"
 	# (THE MONSTERS' TRUE FACINGS, facings.gd FACINGS: `--facings=1` for its checks and films, set before any figure is drawn)
+	if _arg("oasis") != "":
+		Oasis.OASIS = _arg("oasis") == "1"
 	if _arg("facings") == "1":
 		preload("res://scripts/facings.gd").FACINGS = true
 	elif _arg("facings") == "0":
@@ -2411,9 +2413,15 @@ func _armed() -> void:
 		loot.all_for_him()
 
 
+## THE OASIS TOWN (oasis.gd OASIS, off; `--oasis=1` for a run): the place "oasis", while he is on it; null anywhere else.
+const Oasis := preload("res://scripts/oasis.gd")
+var oasis = null
+
+
 ## Lay a place out, and set him down in it: `arrive` says where (the town's start, the foot of floor 1's gate, the top of
 ## the town's stairs).
 func _build(where: String, arrive: String) -> void:
+	oasis = null
 	# (THE BOSS FOUGHT AGAIN: a boss's fight is of the floor it was begun on; a new place, none begun)
 	retry = {}
 	fall_retry = false
@@ -2492,7 +2500,9 @@ func _build(where: String, arrive: String) -> void:
 	var back := Node2D.new()
 	_place.add_child(back)
 	var floor_layer: Node2D
-	if looked:
+	if Oasis.OASIS and where == "oasis":
+		oasis = Oasis.new()
+	if looked or oasis != null:
 		floor_layer = Node2D.new()
 	else:
 		var fl := FloorLayer.new()
@@ -2519,7 +2529,7 @@ func _build(where: String, arrive: String) -> void:
 	perils.stands = stands
 	stands.map = map
 	stands.art = ground
-	stands.build_walls = not looked
+	stands.build_walls = not looked and oasis == null
 	# (every wall stands and fades round him on floors 1 to 5; the town's hall leaves its near walls out)
 	stands.fade = not is_home(where)
 	_place.add_child(stands)
@@ -2576,6 +2586,11 @@ func _build(where: String, arrive: String) -> void:
 		# (FLOOR 10'S WAY IN TO ITS BOSS: the causeway under all that stands, the gate among it, the mist over: act1/f10_gate.gd)
 		f10gate = F10Gate.dress(self, look, look_flats, stands)
 
+	if oasis != null:
+		oasis.stands = stands
+		oasis.hero = hero
+		_place.add_child(oasis)
+		oasis.lay(floor_layer)
 	hero.map = map
 	# (what of the look stands behind raised ground, cut off by it: look.gd clip_behind)
 	if look != null:
@@ -3096,6 +3111,10 @@ func _build(where: String, arrive: String) -> void:
 			_veil.material.set_shader_parameter("deep", day["vignette"])
 			_veil.material.set_shader_parameter("veil_rgb", Color8(day["tint"][0], day["tint"][1], day["tint"][2]))
 		_veil.material.set_shader_parameter("veil_a", float(day.get("dark", 0.0)))
+		# (the oasis town: its evening is painted in it; the corners a little darker)
+		if oasis != null:
+			_veil.material.set_shader_parameter("veil_a", 0.0)
+			_veil.material.set_shader_parameter("deep", 0.3)
 	if is_home(where):
 		_veil.material.set_shader_parameter("veil_a", 0.0)
 	# (FLOORS 6 TO 10 BESIDES THEIR FIGHTS: the floor's strongholds, its part of the quest line, the quest marks: act1/quest610.gd)
@@ -5520,6 +5539,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (SEEN THROUGH THE SAME WAY ON EVERY FLOOR, its films: check_see_one.gd, --floor=N [--seeone=1] [--route=...])
 	if _arg("only") == "seeone":
 		await load("res://scripts/check_see_one.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "oasis":
+		await load("res://scripts/check_oasis.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (FLOOR 4 LONGER WITH THE DIGGERS' BREACH, on the floor itself: check_breach_floor.gd, with --longer=4)
