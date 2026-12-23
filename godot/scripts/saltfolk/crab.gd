@@ -37,6 +37,11 @@ func reachable(m) -> bool:
 	return m.dead or not (str(a1["go"]) == "burst" and float(a1["t"]) < 0.35)
 
 
+## (naked, it runs between its fellows, never held up by them)
+func aloft(m) -> bool:
+	return not m.dead and str(a1["go"]) == "bare"
+
+
 func life_floor(m) -> float:
 	return m.max_life * SHELL if str(a1["go"]) != "bare" and str(a1["go"]) != "burst" else 0.0
 

@@ -35,6 +35,14 @@ func run(main, hero, d: String) -> void:
 		print("SALTLAND WRONG: no flat, or the desert's own are off")
 		return
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 5)
+	# (his talents spent and his words set, as a player of his level would have them: the worm's own check does the same)
+	var C = load("res://scripts/check_salt_fight.gd").new()
+	C.M = M
+	C.h = h
+	C._seasoned()
+	M.loot.derive()
+	h.life = h.max_life
+	h.barrier = h.max_barrier
 	h.walked = 9999.0
 	if M._touch != null:
 		M._touch.set_process(false)
@@ -298,7 +306,8 @@ func _wait_there(here: Vector2) -> void:
 
 # --- walked ---
 
-const WAY := [Vector2(34, 34), Vector2(24, 52), Vector2(14, 66), Vector2(20, 82), Vector2(38, 86), Vector2(40, 66), Vector2(44, 46), Vector2(58, 38), Vector2(66, 22), Vector2(82, 14), Vector2(86, 34), Vector2(84, 46)]
+const FILM := [Vector2(34, 29.5), Vector2(41, 34), Vector2(47, 38), Vector2(56, 40), Vector2(47, 46), Vector2(36, 48), Vector2(29, 58)]
+const WAY := [Vector2(41, 34), Vector2(47, 39), Vector2(56, 41), Vector2(40, 46), Vector2(24, 52), Vector2(14, 66), Vector2(20, 82), Vector2(38, 86), Vector2(40, 66), Vector2(56, 34), Vector2(66, 22), Vector2(82, 14), Vector2(86, 34), Vector2(84, 46)]
 
 func _push(w: Vector2) -> void:
 	h.auto_dir = Iso.to_screen(w.x, w.y).normalized() if w != Vector2.ZERO else Vector2.ZERO
@@ -323,7 +332,16 @@ func _walk(film: bool) -> void:
 	h.unhurt = false
 	var mem := 0.0
 	var most := 0.0
-	while t < secs and i < WAY.size():
+	var way: Array = FILM if film else WAY
+	if film:
+		M.loot.msgs.clear()
+	var falls := 0
+	while t < secs and i < way.size():
+		if not h.alive:
+			falls += 1
+			print("SALTLAND he fell at %.0f s" % t)
+			if film:
+				break
 		var was: float = h.life
 		var a := Time.get_ticks_usec()
 		var dt := await _frame()
@@ -337,7 +355,11 @@ func _walk(film: bool) -> void:
 		if h.life < was:
 			most = maxf(most, (was - h.life) / h.max_life)
 		low = minf(low, h.life / h.max_life)
-		if h.life < h.max_life * 0.3:
+		if h.life < h.max_life * 0.3 and film and M.loot.potions > 0:
+			h.life = h.max_life
+			M.loot.potions -= 1
+			pots += 1
+		elif h.life < h.max_life * 0.3:
 			h.life = h.max_life
 			pots += 1
 		var target = null
@@ -366,7 +388,7 @@ func _walk(film: bool) -> void:
 		worst = maxi(worst, awake)
 		on = maxi(on, seen)
 		mem = maxf(mem, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0)
-		var go: Vector2 = WAY[i] - h.world
+		var go: Vector2 = way[i] - h.world
 		if go.length() < 2.5:
 			i += 1
 			continue
@@ -410,4 +432,4 @@ func _walk(film: bool) -> void:
 			if is_instance_valid(m):
 				fell[m.kind] = int(fell.get(m.kind, 0)) + 1
 	print("SALTLAND %s walked %d s to stop %d of %d; %d of %d fallen %s; awake at once at most %d, living within 14 tiles at most %d; hardest blow %.0f%% of him, lowest life %d%%, flasks %d; caught on the salt %d, shells %d, called %d; pictures held at most %d MB; longest frame %d ms" % [
-		h.cls, int(t), i, WAY.size(), int(gone.get("n", 0)), start.size(), fell, worst, on, most * 100.0, int(low * 100.0), pots, int(L.used.get("salt_caught", 0)), int(L.used.get("salt_shell", 0)), int(L.used.get("salt_called", 0)), int(mem), int(slow)])
+		h.cls, int(t), i, way.size(), int(gone.get("n", 0)), start.size(), fell, worst, on, most * 100.0, int(low * 100.0), pots, int(L.used.get("salt_caught", 0)), int(L.used.get("salt_shell", 0)), int(L.used.get("salt_called", 0)), int(mem), int(slow)])

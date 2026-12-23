@@ -11,7 +11,7 @@ import fs from 'node:fs';
 const OUT = 'godot/assets/salt';
 const LAND = 96;
 const NEAR = 45;
-const START = 11;
+const START = 14;
 const HIS = 24;
 type Kind = 'leech' | 'scorpion' | 'cultist' | 'qgolem' | 'hound';
 const KINDS: Record<Kind, { name: string; from: string; life: number; dmg: number; speed: number; xp: number }> = {
@@ -31,7 +31,7 @@ const S = (n: number): Pack => ({ how: 'open', who: [['hound', n]], wide: 2.8, p
 const P = (n: number): Pack => ({ how: 'open', who: [['hound', n]], wide: 2.4, place: 'priest' });
 // (in the order he can meet them, the nearest to where he comes in first)
 const PACKS: Pack[] = [
-  W(10), C(8), K(3, 5), S(14), W(12, true), C(8), G(7), K(4, 6), W(14), P(8), C(9, true), S(16), K(4, 8), W(14), G(8), C(8), K(5, 6, true),
+  W(12), C(8), K(4, 6), S(14), W(12, true), C(8), G(7), K(4, 6), W(14), P(8), C(9, true), S(16), K(4, 8), W(14), G(8), C(8), K(5, 6, true),
   W(16), S(16), C(9), P(9), K(4, 8), W(14, true), G(8), C(10), K(5, 8), W(16), C(9, true), K(5, 7), G(9), W(14),
 ];
 const WORDS: string[][] = [['frost', 'swift'], ['lightning', 'swift'], ['power', 'frost'], ['fire', 'swift']];
@@ -50,8 +50,10 @@ const salt = (x: number, y: number): boolean => (land.patches as number[][]).som
   return (a / (w * 0.52)) ** 2 + (b / (h * 0.52)) ** 2 < 1;
 });
 // their middles: scattered, none near another, each tried a good many times for the widest gap
-const at: [number, number][] = [];
-for (let i = 0; i < PACKS.length; i++) {
+// (the first four where he goes first, one after another: the young, the heaps, the post, the scarabs' place)
+const FIRST: [number, number][] = [[39, 32], [47.5, 38.5], [58.5, 40], [29, 58]];
+const at: [number, number][] = [...FIRST];
+for (let i = FIRST.length; i < PACKS.length; i++) {
   let best: [number, number] = [0, 0], gap = -1;
   for (let t = 0; t < 900; t++) {
     const x = 3 + rnd() * (LAND - 6), y = 3 + rnd() * (LAND - 6);
@@ -62,7 +64,7 @@ for (let i = 0; i < PACKS.length; i++) {
   if (gap < 6.5) throw new Error(`pack ${i}: no room (${gap.toFixed(1)})`);
   at.push(best);
 }
-at.sort((a, b) => far(...a, start) - far(...b, start));
+at.splice(FIRST.length, 99, ...at.slice(FIRST.length).sort((a, b) => far(...a, start) - far(...b, start)));
 
 const read = (f: string): { monsters: Record<string, unknown>[]; defs: Record<string, unknown> } => JSON.parse(fs.readFileSync(`godot/assets/${f}/monsters.json`, 'utf8'));
 const defs: Record<string, unknown> = {};
