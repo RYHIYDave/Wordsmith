@@ -250,21 +250,24 @@ void fragment() {
 				if (p2.x > w.x || p2.x < -w.y || p2.y > w.z || p2.y < -w.w) { continue; }
 				float al = 0.0, d = 9.0, big = 1.0;
 				if (fr.x > -900.0 && p2.x > 0.0) { d = length(p2) - fr.x; al = atan(p2.y, p2.x) * max(fr.x, 2.0); }
-				if (fr.y > -900.0 && abs(p2.x - fr.y) < 1.2) { d = fr.y - p2.x; al = p2.y; big = 0.75; }
-				if (fr.z > -900.0 && abs(p2.y - fr.z) < 1.2) { d = fr.z - p2.y; al = p2.x; big = 0.75; }
-				if (fr.w > -900.0 && abs(-p2.y - fr.w) < 1.2) { d = fr.w + p2.y; al = p2.x; big = 0.75; }
+				if (fr.y > -900.0 && abs(p2.x - fr.y) < 1.2) { d = fr.y - p2.x; al = p2.y; big = 0.9; }
+				if (fr.z > -900.0 && abs(p2.y - fr.z) < 1.2) { d = fr.z - p2.y; al = p2.x; big = 0.9; }
+				if (fr.w > -900.0 && abs(-p2.y - fr.w) < 1.2) { d = fr.w + p2.y; al = p2.x; big = 0.9; }
+				// (it does not come on in a line: here ahead, there behind)
+				if (d < 9.0) { d += 0.55 * (ns(vec2(al * 0.75 + 50.0, s * 1.5)) - 0.5) + 0.22 * (ns(vec2(al * 2.3 + 60.0, s * 3.0)) - 0.5); }
 				// (dust driven along the stones before it, in long torn tongues)
 				if (i == 0 && d > 0.0 && d < 1.3) { float du = ns(vec2(al * 2.2, d * 1.6 - s * 9.0)) - 0.55 * d; if (du > 0.42) { col = vec4(du > 0.62 ? D2 : D1, 0.9); } }
 				if (d > 0.02 || d < -0.21) { continue; }
 				// (its top torn: broad heaps, and teeth in them)
 				float tear = 0.62 * ns(vec2(al * 0.8 + 3.0, s * 4.0)) + 0.26 * ns(vec2(al * 2.6 + 8.0, s * 7.0)) + 0.22 * ns(vec2(al * 8.0, s * 12.0));
-				float hh = big * 46.0 * (0.12 + 1.0 * tear);
+				tear = smoothstep(0.30, 0.78, tear);
+				float hh = big * 62.0 * (0.10 + tear);
 				if (z > hh) { continue; }
 				float zz = z / hh, st = ns(vec2(al * 3.0 + 1.5 * zz, zz * 1.3 - s * 7.0));
 				vec4 a_ = st > 0.62 ? vec4(0.62, 0.59, 0.72, 0.62) : (st > 0.4 ? vec4(0.44, 0.41, 0.57, 0.55) : vec4(0.20, 0.17, 0.32, 0.6));
 				// (its crest a heavy lip of dust, thick and thin, pale on top and brown under it)
-				float lip = 5.0 + 13.0 * ns(vec2(al * 1.3 + 20.0, s * 5.0));
-				if (hh - z < lip) { a_ = vec4(hh - z < lip * 0.5 ? D3 : D2, 1.0); }
+				float lip = (8.0 + 16.0 * ns(vec2(al * 2.1 + 20.0, zz * 1.5 - s * 5.0))) * (0.5 + 0.75 * tear);
+				if (hh - z < lip) { a_ = vec4(hh - z < lip * 0.5 && tear > 0.04 ? D3 : (hh - z < lip * 0.85 ? D2 : D1), 1.0); }
 				// (its foot: the ground it tears up)
 				else if (z < 4.0 + 12.0 * ns(vec2(al * 1.7 + 40.0, s * 4.0))) { a_ = vec4(D1 * (st > 0.5 ? 1.0 : 0.62), 1.0); }
 				col = vec4(mix(col.rgb * step(0.01, col.a), a_.rgb, col.a > 0.0 ? a_.a : 1.0), max(col.a, a_.a));
@@ -436,7 +439,7 @@ static func _heave(c: CanvasItem, p: Dictionary, s: float) -> void:
 	var f := Vector2(p["fx"], p["fy"])
 	var hand := int(p["hand"])
 	var B: float = CR.WALLS["back"]
-	for i in 190:
+	for i in 380:
 		var a := _h(i, 1, 131)
 		var b := _h(i, 2, 131)
 		var q := Vector2.ZERO
@@ -459,7 +462,7 @@ static func _heave(c: CanvasItem, p: Dictionary, s: float) -> void:
 			continue
 		var z := (16.0 + 34.0 * _h(i, 3, 131)) * 4.0 * u * (1.0 - u)
 		var m := _s(A1.beside(o, f, hand, q.x, q.y))
-		var r := 4.5 + 5.0 * _h(i, 4, 131)
+		var r := 4.5 + 8.0 * pow(_h(i, 4, 131), 2.0)
 		var w := u * 5.0 * (_h(i, 5, 131) - 0.5) + i
 		var x := Vector2(cos(w), sin(w) * 0.6) * r
 		var y := Vector2(-sin(w), cos(w) * 0.6) * r * 0.7

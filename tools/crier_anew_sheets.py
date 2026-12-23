@@ -38,7 +38,7 @@ elif what == 'look':
 else:
     d, fr, n0, out = a[0], a[1], int(a[2]), a[3]
     P = [('toll_0', 'THE TOLL: his handbell hauled up'), ('toll_1', 'rung with his whole back'), ('toll_4', 'the dust draws tight round you'), ('toll_5', 'and the stones jump'),
-         ('shout_1', 'THE SHOUT: all the air of the square goes in'), ('shout_2', 'and out: he is half as broad behind it'), ('shout_5', 'a low wall of bent air'), ('shout_6', 'and back off three walls'),
+         ('shout_1', 'THE SHOUT: all the air of the square goes in'), ('shout_2', 'and out: he is half as broad behind it'), ('shout_5', 'a low wall of bent air'), ('shout_8', 'and back off three walls'),
          ('proclaim_0', "THE PROCLAMATION: the city's banner"), ('proclaim_1', 'flung down the lane'), ('proclaim_4', 'it burns through'), ('crowd_0', 'THE CROWD: sunk round the breath'),
          ('crowd_1', 'flung up at the sky'), ('die_60', 'HIS DEATH: the Hush pours out of him'), ('die_140', 'his knees go'), ('die_260', 'on his face, empty'),
          (n0 + 60, 'THE ENTRANCE: heels together'), (n0 + 128, 'he breathes in'), (n0 + 166, 'the shout nobody hears'), (n0 + 236, 'very satisfied')]

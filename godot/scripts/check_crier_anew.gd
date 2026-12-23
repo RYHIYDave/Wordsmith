@@ -12,7 +12,7 @@ const CR := preload("res://scripts/act2/crier.gd")
 
 ## [name, act, seconds into it, where the hero stands from him (tiles)]
 const POSES := [
-	["toll", 0, [0.8, 0.95, 0.985, 1.5, 1.6, 1.72], Vector2(3.0, 0.6)], ["shout", 1, [1.0, 1.6, 1.74, 1.82, 1.95, 2.1, 2.55], Vector2(4.6, 0.8)],
+	["toll", 0, [0.8, 0.95, 0.985, 1.5, 1.6, 1.72], Vector2(3.0, 0.6)], ["shout", 1, [1.0, 1.6, 1.74, 1.82, 1.95, 2.1, 2.55, 2.95, 3.25, 3.5], Vector2(4.6, 0.8)],
 	["proclaim", 2, [1.2, 1.41, 1.46, 1.7, 2.6], Vector2(4.2, 0.4)], ["crowd", 3, [1.3, 1.62, 1.9, 2.3], Vector2(3.6, 1.4)],
 ]
 
