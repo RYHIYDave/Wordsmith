@@ -2,7 +2,7 @@
 
 Each word a new Tinkerer can have on floors 1 to 5 (the floors' own six, Volatile from the furnace, and Smoking, hers), and each meld of two
 of them, set alone in one slot and played for 9 seconds into four enemies held in a knot (`--only=tinkwords`). 100% is the same move with no word. In
-brackets, the same word on her as she is today. Taken before the last change (the blast staggers), which touches no damage.
+brackets, the same word on her as she is today. Taken before the last round, which moved each hit by a hair (CARDS.md).
 
 A few points either way is chance: each is one run.
 
@@ -62,10 +62,10 @@ A few points either way is chance: each is one run.
 
 | Unique | Its card | |
 |---|---|---|
-| Tarwrench | Your turrets' bombs stick to what they hit and burst a moment later, 100% wider. | worded anew, checked |
+| Tarwrench | Your turrets' bombs stick to what they hit and burst a moment later, 100% wider. Your turrets' Energy Bolts leave tar on an enemy, slowing the enemy by 50% for 2 seconds. | worded anew, checked |
 | The Foreman's Wrench | When you throw a turret, each of your Golems throws a bomb at the same spot. | worded anew, checked |
 | The Company Scrip | Planting your Golem and Blast Jump have no cooldown. | worded anew, checked |
 | The Second Whistle | +1 Golem, at full strength. | the same, checked |
 | The Tow Line | Your Golem rides Blast Jump with you and lands with a ground pound. | the same, checked |
 
-With Energy Turrets there are no bombs to stick: the Tarwrench then does nothing.
+With Energy Turrets the Tarwrench's bolts leave tar that sticks to an enemy and slows it by 50% for 2 seconds; its card says so.
