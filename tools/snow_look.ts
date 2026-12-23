@@ -113,17 +113,19 @@ function farOff(S: Scene): number {
   paintFar(S);
   // THE FAR ARMY: ranks to the mountain's foot, smaller as they go
   let far = 0;
-  for (const [y0, k, gap, fog] of [[176, 0.13, 7, 0.55], [180, 0.17, 10, 0.48], [185, 0.23, 14, 0.4], [192, 0.3, 21, 0.3], [202, 0.4, 31, 0.2]] as const) {
+  for (const [y0, k, gap, fog] of [[177, 0.14, 9, 0.62], [187, 0.24, 17, 0.4], [201, 0.4, 32, 0.16]] as const) {
     const C = { w: Math.round(330 * k) + 30, h: Math.round(250 * k) + 30, ax: Math.round(140 * k) + 15, ay: Math.round(190 * k) + 15 };
     const kinds = [0, 1, 2, 3, 4, 5, 6].map((i) => man(106 + i * 3, { ...POSES[i === 6 ? 'bear' : RANK[i % 6]], seed: i + 3, coat: i % 3 === 1 ? 'gold' : i % 3 === 2 ? 'wine' : 'red', ice: 0.2 }, C, k));
     const riders = [horse(104, { ...HORSES.gallop, seed: 4, ice: 0.2 }, C, k)];
     for (let i = 0; i * gap < 1330; i++) {
       const x = i * gap - 20 + hash(i, y0, 1) * gap * 0.6;
-      if (hash(Math.floor(x / (gap * 6)), y0, 2) < 0.24) continue;
+      if (vn(x / (gap * 5), y0, 6) < 0.43) continue;
       const y = y0 - (x - 633) * 0.006 + (hash(i, y0, 3) - 0.5) * 6 * k * 4;
       const p = put(hash(i, y0, 5) < 0.05 ? riders[0] : kinds[hash(i, y0, 6) < 0.07 ? 6 : Math.floor(hash(i, y0, 4) * 6)], C, x, y, { fog });
       lay(S, p); far++;
     }
+    // (the wind's snow, stopped between one depth and the next)
+    for (let i = 0; i < 340; i++) { const x = hash(i, y0, 8) * 1266, y = y0 - 5 + hash(i, y0, 9) * 12; if (vn(x / 70, y0, 10) > 0.48) for (let q = 0; q < 3 + hash(i, y0, 11) * 7; q++) S.put(x + q, y, [250, 214, 200], 0.6); }
   }
   // (the volley's head, far off over the plain already)
   for (let i = 0; i < 420; i++) { const u = hash(i, 1, 33), x = 560 + u * 560, y = 150 - u * 78 + (hash(i, 2, 33) + hash(i, 3, 33) - 1) * 46, l = 9 - u * 5; for (let k = 0; k < l; k++) S.put(x + k, y + k * (u * 0.5 - 0.32), k > l - 2 ? [255, 226, 196] : [58, 28, 52]); }
@@ -384,7 +386,7 @@ function thaw(out: string): void {
     arrows.push({ x, y, h, turn: -0.5 + u * 0.5, long: 36, seed: i });
   }
   for (const p of stand) castOf(S, p);
-  heroShade(S, 'hero_ready', HERO.x, HERO.y);
+  heroShade(S, 'hero_run', HERO.x, HERO.y);
   for (const a of arrows) arrowShade(S, a);
   paintPlain(S, marks, [], (x, y) => 0.2 * Math.max(0, 1 - Math.hypot((x - HERO.x) / 420, (y - HERO.y) / 210)) - 0.2 * Math.max(0, (y - 470) / 115), () => 0, (x, y, shut) => { const [q, t] = warmth(x, y); return t >= 1 ? null : thawed(x, y, q, t, shut); });
   for (const p of stand) oval(S, p.x, p.y, 15);
@@ -392,7 +394,7 @@ function thaw(out: string): void {
   oval(S, HERO.x, HERO.y, 17);
   // (arrows fallen where it is warm: stuck in the wet)
   for (let i = 0; i < 17; i++) { const a = hash(i, 1, 61) * 6.28, r = 0.35 + hash(i, 2, 61) * 0.55, x = HERO.x + Math.cos(a) * r * WARM.rx, y = HERO.y + Math.sin(a) * r * WARM.ry; if (Math.abs(x - HERO.x) < 60 && y > HERO.y - 20) continue; arrow(S, { x: x - 6, y: y, h: 12, turn: 1.05 + hash(i, 3, 61) * 0.35, long: 26, seed: i }); }
-  setHero(S, 'hero_ready', HERO.x, HERO.y);
+  setHero(S, 'hero_run', HERO.x, HERO.y);
   for (const { p, state } of where) {
     const dx = HERO.x - p.x, dy = HERO.y - p.y, a = Math.atan2(dy, dx), near = 1.5 * p.y + 60;
     if (state === 'half') {
