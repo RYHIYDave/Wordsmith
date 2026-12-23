@@ -18,7 +18,7 @@ static var HORDES := false
 const Rabble := preload("res://scripts/rabble.gd")
 const Words := preload("res://scripts/words.gd")
 
-## (floors from .. to: how many crowds; how many of one stand at once, least and most. In all WHOLE times that come, in four surges)
+## (floors from .. to: how many crowds; how many of one stand at once, least and most. In all WHOLE times that come, in five surges)
 const FLOORS := [
 	{"to": 1, "n": [1, 1], "size": [8, 8]},
 	{"to": 5, "n": [5, 6], "size": [15, 30]},
@@ -29,13 +29,13 @@ const FLOORS := [
 ## (each floor's lightest folk; a floor not named here has no crowds yet)
 const FOLK := {1: "skeleton", 2: "skeleton", 9: "wolf"}
 ## (how far apart they keep, tiles: a wolf is a long one)
-const ROOM := {"skeleton": 0.74, "wolf": 1.0}
+const ROOM := {"skeleton": 0.74, "wolf": 1.1}
 ## (how many press right up to him; the rest stand a ring further out till there is room)
 const FRONT := 9
 const SHAPES := ["stream", "ring", "waves"]
 const SHARE := 0.3
 ## (of a plain one's of its kind on the floor: its life, its blow; its pace over theirs)
-const LIFE := 0.2
+const LIFE := 0.14
 const BLOW := 0.6
 const PACE := 1.25
 ## (how many may be striking at once, and the least time between two blows begun)
@@ -44,9 +44,11 @@ const GAP := 0.22
 const TELLS := 3
 ## (seconds from one surge of a crowd to the next, if he does not mow it down sooner)
 const SURGE := 5.0
-const WHOLE := 1.6
-## (he has mown a surge down: so long to breathe, and then the next is heard)
-const BREATH := 1.8
+## (between one crowd and the next at the least)
+const QUIET := 3.5
+const WHOLE := 3.0
+## (most of a surge down, the next is heard, so long before it comes: a crowd is one fight that swells and falls; the quiet is between crowds)
+const BREATH := 0.5
 const BODIES := 70
 const GOLD := Color("#ffd27a")
 
@@ -76,6 +78,8 @@ var _cry_t := 0.0
 var _cries := 0
 var _far := PackedInt32Array()
 var _crumb := 1.0
+var _quiet := 0.0
+var _over := false
 ## (the shortest way from the floor's start to its boss, tile by tile)
 var road := PackedInt32Array()
 var _purse := {}
@@ -157,7 +161,7 @@ func _plan(depth: int, kind: String, rng: RandomNumberGenerator) -> void:
 			break
 	var many := rng.randi_range(int(row["n"][0]), int(row["n"][1]))
 	var a := 16
-	var b := way.size() - 20
+	var b := way.size() - 28
 	if b - a < many * 8:
 		many = maxi(1, (b - a) / 8)
 	var last := ""
@@ -276,17 +280,34 @@ func tick(dt: float) -> void:
 	if _ways_t <= 0.0:
 		_ways_t = 0.25
 		_ways.clear()
+	# (his fight with the boss is the boss's: no more come, and those that stand run)
+	if _frame % 32 == 0 and not _over and _boss_up():
+		_over = true
+		for m in mgr.list:
+			if is_instance_valid(m) and m.rabble and not m.dead:
+				m.runs = maxf(m.runs, 3.0)
+				if not m.seen:
+					gone(m)
+		for c in crowds:
+			c["births"] = []
 	for c in crowds:
-		if c["state"] == "wait":
-			if beat == 1 and hero.alive and not _busy():
+		if c["state"] == "wait" and not _over:
+			if beat == 1 and hero.alive and clock > _quiet - QUIET + 2.5 and not _busy():
 				var d: float = hero.world.distance_to(c["at"])
 				if d < 18.0:
 					_figure(c["kind"])
-				# (come to it, or gone by it on another side of the same place)
-				if d < 5.5 and (d < 1.5 or mgr.sees(hero.world, c["at"])) or d < 17.0 and _on(hero.world) >= _on(c["at"]) + 2:
+				# (come to it; or gone by it, by another side or while the one before was on: it finds him where he is, after a breath)
+				if d < 5.5 and (d < 1.5 or mgr.sees(hero.world, c["at"])) or clock > _quiet and _on(hero.world) >= _on(c["at"]) + 2 and _on(hero.world) < road.size() - 12:
 					_begin(c, hero)
 		elif c["state"] == "on":
 			_run(c, dt, hero)
+
+
+func _boss_up() -> bool:
+	for m in mgr.list:
+		if is_instance_valid(m) and m.boss and not m.dead and m.state != "sleep" and not m.waits:
+			return true
+	return false
 
 
 ## One crowd at a time.
@@ -498,15 +519,15 @@ func _begin(c: Dictionary, hero) -> void:
 	c["state"] = "on"
 	c["t"] = 0.0
 	c["began"] = clock
-	# FOUR SURGES, the third the height of it; each a while after the one before, or as soon as he has mown most of that down (`_run`)
+	# FIVE SURGES, the fourth the height of it; each a while after the one before, or as soon as he has mown most of that down (`_run`)
 	var size: int = c["size"]
 	var births: Array = []
-	var parts := [0.16, 0.24, 0.36, 0.24] if size > 10 else [1.0]
+	var parts := [0.1, 0.16, 0.2, 0.34, 0.2] if size > 10 else [1.0]
 	var t := 0.7
 	var k := 0
 	for u in parts.size():
 		var many: int = size - k if u == parts.size() - 1 else roundi(size * float(parts[u]))
-		var gap: float = {"stream": 0.11, "ring": 0.045, "waves": 0.06}[str(c["shape"])]
+		var gap: float = {"stream": 0.1, "ring": 0.045, "waves": 0.06}[str(c["shape"])] * (0.55 if u == 3 else 1.0)
 		for q in many:
 			births.append({"t": t + q * gap + randf() * 0.12, "u": u, "side": u % 2 if str(c["shape"]) == "waves" else 0, "a": k * 2.39996})
 			k += 1
@@ -531,7 +552,7 @@ func _run(c: Dictionary, dt: float, hero) -> void:
 	var births: Array = c["births"]
 	var made := 0
 	# (most of the last surge down: the next comes sooner, after a breath)
-	if beat == 3 and not births.is_empty() and float(births[0]["t"]) > float(c["t"]) + BREATH and int(c["alive"]) <= maxi(1, int(c["most"]) / 9):
+	if beat == 3 and not births.is_empty() and float(births[0]["t"]) > float(c["t"]) + BREATH and int(c["alive"]) <= maxi(2, int(c["most"]) * 3 / 10):
 		var on: float = float(births[0]["t"]) - float(c["t"]) - BREATH
 		for b in births:
 			b["t"] = float(b["t"]) - on
@@ -683,6 +704,7 @@ func _last_of(c: Dictionary, hero) -> void:
 func _end(c: Dictionary, _hero) -> void:
 	c["state"] = "done"
 	c["took"] = clock - float(c["began"])
+	_quiet = clock + QUIET
 	var L = main.loot
 	if int(c["fell"]) * 2 < int(c["size"]) or _purse.is_empty():
 		return

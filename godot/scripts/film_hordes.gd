@@ -123,13 +123,13 @@ func play(c: Dictionary, secs: float, after: float) -> void:
 			h.auto_attack = true
 			h.auto_whirl = foes.size() >= 4 and l < 7.0
 			if l < 1.8 and swipe <= 0.0:
-				var away: Vector2 = (h.world - mid).normalized()
+				var away: Vector2 = ((h.world - mid).normalized() + (c["at"] - h.world) * 0.35).normalized()
 				if not M.map.walkable(int(h.world.x + away.x * 3.0), int(h.world.y + away.y * 3.0)):
 					away = away.rotated(1.5 * side)
 				h.auto_lunge = h.world + away * 3.5
 				swipe = 2.6
 			elif l < 3.0:
-				var away: Vector2 = (h.world - mid).normalized().rotated(0.7 * side)
+				var away: Vector2 = ((h.world - mid).normalized().rotated(0.7 * side) + (c["at"] - h.world) * 0.35).normalized()
 				if not M.map.walkable(int(h.world.x + away.x * 1.4), int(h.world.y + away.y * 1.4)):
 					side = -side
 				walk(away)
@@ -168,6 +168,20 @@ func run(main, hero, _dir: String) -> void:
 	await M._wait(1.0)
 	var H = M._monsters.horde
 	print("HORDEFILM crowds ", H.crowds.map(func(c): return [c["i"], c["shape"], c["size"], c["at"]]))
+	# (WS_BLOW=1: one great blow alone, to be looked at frame by frame: 26 packed round him, his hold)
+	if _env("WS_BLOW", "") != "":
+		await clearing(f)
+		var them := ring(26, 1.0, 3.0)
+		await M._wait(0.5)
+		cut("blow")
+		for k in 75:
+			if mage:
+				h._turn((them[0].world - h.world).normalized() if is_instance_valid(them[0]) else h.face)
+			h.auto_whirl = k > 4 and k < 40
+			await frame()
+		cut_end("blow")
+		print("HORDEFILM DONE")
+		return
 	var want := _env("WS_CROWDS", "1 2" if mage else "0 1").split(" ", false)
 	for i in want:
 		var c: Dictionary = H.crowds[int(i)]

@@ -69,6 +69,11 @@ func cut_lights(_dark) -> void:
 	pass
 
 
+## (nothing over its head, not its bar either)
+func _shows_over() -> bool:
+	return false
+
+
 ## (a trap's spikes, a dart: a share of a big one's life; one of the rabble is done with it)
 func hurt(dmg: float) -> void:
 	super.hurt(maxf(dmg, life))
