@@ -30,6 +30,7 @@ var _under_for := 0.0
 var _was_under := false
 var _third: Array = []
 var _in_hall := false
+var _dead := 0.0
 var _today := {}
 var _way: Node2D
 var _awake := false
@@ -220,7 +221,7 @@ func _swim(dt: float) -> void:
 			if _looked >= 3.4 or fight:
 				mode = "ahead"
 		else:
-			to = G.at(clampf(G.along(hero.world) + 7.5, 5.0, G.len + 3.0), -1.5)
+			to = G.at(clampf(G.along(hero.world) * 1.5 + 8.0, 5.0, G.len + 14.0), -2.0)
 			reach = 540.0
 	else:
 		if mode == "home" or mode == "looks" or mode == "ahead":
@@ -290,6 +291,9 @@ func _swim(dt: float) -> void:
 	if b > 1.0:
 		_blink_at = _t + 9.0 + 6.0 * _rand(int(_t), 3)
 	power *= 1.0 - 0.94 * shut
+	# (its own light: when he is dead it goes out of the fen for good, slowly, and what is left is the evening)
+	_dead = move_toward(_dead, 1.0 if _he_is_dead() else 0.0, dt / 5.0)
+	power *= 1.0 - _dead
 	var s := Iso.to_screen(at.x, at.y) + Vector2(0, 26.0 + 5.0 * sin(_t * 1.1))
 	var k2 := minf(1.0, dt * 2.2)
 	glow = Vector4(s.x, s.y, lerpf(glow.z, reach + 14.0 * sin(_t * 1.7), k2), lerpf(glow.w, power, minf(1.0, dt * (30.0 if shut > 0.0 else 5.0))))
@@ -297,6 +301,16 @@ func _swim(dt: float) -> void:
 		var v := Vector2(goes.x - goes.y, (goes.x + goes.y) * 0.5 * 1.75).normalized()
 		eye_way = eye_way.slerp(v, minf(1.0, dt * 1.8)).normalized() if eye_way.dot(v) > -0.95 else eye_way.rotated(dt)
 	eye = Vector4(lerpf(eye.x, wide, k2), 1.0 - shut, pupil, clampf((Iso.to_screen(hero.world.x, hero.world.y).x - s.x) / 260.0, -1.0, 1.0))
+
+
+## The Drowned Eye struck dead (his death lies on his stone; or he is not on the floor at all any more).
+func _he_is_dead() -> bool:
+	if monsters == null:
+		return false
+	for m in monsters.list:
+		if is_instance_valid(m) and m.boss:
+			return m.dead
+	return monsters.list.size() > 0
 
 
 ## Whether a boss's entrance is being played.

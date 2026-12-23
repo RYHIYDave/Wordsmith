@@ -30,6 +30,10 @@ func run(M, hero, dir: String) -> void:
 	if M.sight != null:
 		M.sight.see_all()
 	var tag := "new" if Places.ON.has(10) else "today"
+	# (what he and they walk by: the same to the byte with the switch on and off)
+	print("FENANEW %s %s: tiles %s walk %s step %s nav %s" % [lay, tag, hash(M.map.tiles), hash(M.map.walk), hash(M.map.step), hash(M.map.nav)])
+	if M._arg("part") == "grid":
+		return
 	match M._arg("part"):
 		"walk":
 			await _walk(lay, tag)
@@ -120,6 +124,14 @@ func _shot(name: String, bare_only := false) -> void:
 	for ty in [Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_TYPE_CANVAS]:
 		calls += vp.get_render_info(ty, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
 	print("FENANEW %s: draw calls %d; textures %.1f MB" % [name, calls, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0])
+	if _m.prison_anew != null:
+		# (what the place itself holds: a byte a dot of its sheet, its floor, its bed and net, and the blocks unpacked just now)
+		var A = _m.prison_anew
+		var held: float = A._sheet.get_width() * A._sheet.get_height() + A._floor.get_width() * A._floor.get_height()
+		for f in ["net", "bed"]:
+			held += A.sea[f].get_width() * A.sea[f].get_height()
+		held += A._blocks.values().filter(func(b): return b["node"] != null).size() * A.BLOCK * A.BLOCK
+		print("FENANEW %s: the place holds %.1f MB" % [name, held / 1048576.0])
 	for n in L:
 		n.visible = true
 
@@ -163,7 +175,17 @@ func _put(at: Vector2, n: int) -> void:
 		L[i].world = at + RING[i] * 0.8
 		L[i].face = (_h.world - L[i].world).normalized()
 		L[i].state = "sleep"
+		# (a film is short, and he is at his first level in it: they fall as they do to one who has come so far)
+		L[i].life = minf(L[i].life, 26.0)
 		L[i]._place()
+
+
+func _away(at: Vector2, r: float) -> void:
+	for m in _m._monsters.list:
+		if is_instance_valid(m) and not m.boss and not m.has_meta("used") and not m.held_in and m.world.distance_to(at) < r:
+			m.world = Vector2(224.0, 44.0)
+			m.state = "sleep"
+			m._place()
 
 
 func _film() -> void:
@@ -174,6 +196,8 @@ func _film() -> void:
 	_h.unhurt = false
 	_h.max_life = 900.0
 	_h.life = 900.0
+	_away(Vector2(37.0, 193.0), 13.0)
+	_away(Vector2(58.0, 190.0), 14.0)
 	_put(Vector2(37.0, 193.0), 5)
 	_h.world = VIEWS["first"]
 	await _p._for(6.5)
@@ -184,24 +208,34 @@ func _film() -> void:
 	await _p._to(Vector2(51.5, 191.5), true, 9.0)
 	await _p._to(Vector2(58.4, 189.5), false, 4.0)
 	await _p._for(3.4)
-	_put(Vector2(87.4, 158.6), 6)
+	_away(Vector2(87.4, 158.6), 20.0)
+	_put(Vector2(87.4, 158.6), 7)
 	_p._mark("second")
 	_h.world = Vector2(82.2, 166.8)
 	_m.prison_anew.at = Vector2(84.5, 167.5)
 	await _p._for(0.3)
-	await _p._to(Vector2(87.4, 158.6), true, 12.0)
+	await _p._to(Vector2(87.4, 158.6), true, 9.0)
 	_p._mark("gate")
 	var G = _m.map.f10gate
 	_h.world = G.at(-8.5, -1.0)
 	_m.prison_anew.at = G.at(3.0, -8.0)
 	for m in _m._monsters.list:
 		if is_instance_valid(m) and not m.boss and m.world.distance_to(_h.world) < 18.0:
-			m.world = Vector2(20.0, 194.0)
+			m.world = Vector2(224.0, 44.0)
 			m._place()
 	await _p._for(0.3)
 	await _p._to(G.at(-2.0), false, 4.0)
 	await _p._for(3.2)
-	await _p._to(G.at(12.6), false, 6.0)
-	await _p._for(20.0)
+	await _p._to(G.at(12.0), false, 6.0)
+	# (its last steps by the stick alone: past its end no tile is his to walk to)
+	_p._go(Vector2(0, -1))
+	await _p._for(0.5)
+	_p._go(Vector2.ZERO)
+	# (over to his stone, up its jetty: his entrance begins at the first step onto it and leads him; then his first blows)
+	await _p._for(1.7)
+	_p._go(Vector2(0, -1))
+	await _p._for(1.3)
+	_p._go(Vector2.ZERO)
+	await _p._for(17.5)
 	_p._mark("end")
 	print("FENANEW FILM DONE")

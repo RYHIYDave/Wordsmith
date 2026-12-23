@@ -229,7 +229,7 @@ vec3 open_water(vec2 q, float n, int st) {
 	float back = -w.x, dim = 0.0;
 	if (R > 20.0 && back > -1.5 && back < 5.2) {
 		float body = length(vec2(back - 0.5, w.y * 1.25)) - 1.45;
-		float u = w.y - sin(back * 1.7 - t * 2.6) * 0.16 * back;
+		float u = w.y - sin(back * 1.7 - t * 2.6) * 0.085 * back;
 		float arm = abs(abs(u) - 0.5 * (0.7 + back * 0.12)) - 0.3 * (1.0 - back / 5.2);
 		dim = body < 0.0 || (back > 0.6 && (arm < 0.0 || abs(u) < 0.2 * (1.0 - back / 4.4))) ? 1.0 : 0.0;
 	}
@@ -421,7 +421,8 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		for f in ["net", "bed"]:
 			sea[f] = ImageTexture.create_from_image(_numbers(dir + "shared.solid", sh[1], sh[0][f]["at"]))
 		var all := Polygon2D.new()
-		all.polygon = PackedVector2Array([Vector2(-900, -520), Vector2(900, -520), Vector2(900, 520), Vector2(-900, 520)])
+		# (wide enough for a picture drawn back and leaned, as on the boss's stone)
+		all.polygon = PackedVector2Array([Vector2(-1500, -1000), Vector2(1500, -1000), Vector2(1500, 1000), Vector2(-1500, 1000)])
 		all.material = _mat(SEA_ALL)
 		place.add_child(all)
 		place.move_child(all, back.get_index())
