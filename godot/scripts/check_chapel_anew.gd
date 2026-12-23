@@ -233,6 +233,9 @@ func _film(C, M, hero) -> void:
 	var t := 0.0
 	while t < 9.0 and not M._monsters.list.filter(func(m): return is_instance_valid(m) and m.boss and not m.dead).is_empty():
 		var b = M._monsters.list.filter(func(m): return is_instance_valid(m) and m.boss)[0]
+		# (his entrance keeps him whole for its while: then a few blows)
+		if t > 2.6:
+			b.life = minf(b.life, 26.0)
 		hero._turn((b.world - hero.world).normalized())
 		hero.auto_attack = true
 		t += await C._frame()
