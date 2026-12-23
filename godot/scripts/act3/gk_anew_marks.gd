@@ -659,7 +659,11 @@ static func stands(P, p: Dictionary) -> bool:
 				var pics: Array = Fx.FACE[int(f["kind"]) % Fx.FACE.size()]
 				var left := (w - at).dot(Vector2(1, -1)) < 0.0
 				var pic: Array = pics[(1 if left else 0) * 3 + posmod(floori(t * 14.0) + n, 3)]
-				_stand(P, p, "gk_face%d" % n, pic, w, w.x + w.y + 0.1, float(f["z"]), 1.0 - _e(0.85, 1.0, f["k"]))
+				# (a face, and two half in the dark behind it, higher and lower: a crowd of them, not a string)
+				var back := n % 3
+				var s := _stand(P, p, "gk_face%d" % n, pic, w, w.x + w.y + (0.1 if back == 0 else -0.25), float(f["z"]) + [0.0, 17.0, -13.0][back], 1.0 - _e(0.85, 1.0, f["k"]))
+				if back != 0:
+					s.modulate = Color(0.42, 0.4, 0.58, s.modulate.a)
 				n += 1
 			_rest_hidden(p, "gk_face", n)
 		"gking:hush":

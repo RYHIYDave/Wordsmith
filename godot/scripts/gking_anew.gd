@@ -12,7 +12,7 @@ const DRAWN := {"gking": "gking_anew", "gking_1": "gking_anew_1", "gking_2": "gk
 const NAMES := ["gking_anew", "gking_anew_1", "gking_anew_2"]
 ## The top of him as he stands, game pixels from the floor (the Hush's head; his crown): over it go his bar and his runes. And higher in some moves.
 const TOP := {"gking_anew": 80.0, "gking_anew_1": 63.0, "gking_anew_2": 80.0}
-const HIGH := {"decree": 10.0, "weight": 22.0, "climbOff": 6.0}
+const HIGH := {"decree": 6.0, "weight": 12.0, "climbOff": 6.0}
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
 const KEEP_MS := 1600
 static var _lists = null

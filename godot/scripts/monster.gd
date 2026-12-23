@@ -2718,7 +2718,7 @@ func say(text: String, secs: float, lift := SAY_LIFT, fallen := false) -> void:
 	_said_lift = lift
 	# (THE KING PAINTED ANEW, off: he is taller: over the runes he carries, as it stood over them)
 	if art != null and KingAnew.is_drawn(art.name):
-		_said_lift = maxf(lift, float(KingAnew.TOP[art.name]) + 24.0)
+		_said_lift = maxf(lift, float(KingAnew.TOP[art.name]) + 36.0)
 	_said_fallen = fallen
 	queue_redraw()
 

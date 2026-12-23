@@ -43,7 +43,7 @@ const neckOf = (h: HushPose, k = 0.35): V3 => lerp3(h.nape, h.head, k);
 function thing(t: number, hr: V3): { h: HushPose; sword: { at: V3; way: V3 } } {
   const g = 0.3 * Math.sin(t * 2.6), hold = smo(T.GRIP - 0.03, T.GRIP + 0.06, t), up = smo(T.HEAVE, T.HIGH, t);
   // (it looks at him; at us; at the bird; at us; at the hand round its neck)
-  const us = [-32, 4], him = [-112, -16], bird = [22, -18];
+  const us = [17, 12], him = [-112, -16], bird = [44, -22];
   let look = [mixn(him[0], us[0], smo(T.LOOK, T.LOOK + 0.35, t)), mixn(him[1], us[1], smo(T.LOOK, T.LOOK + 0.35, t))];
   if (t > T.BIRD) { const k = smo(T.BACK + 0.05, T.BACK + 0.3, t); look = [mixn(bird[0], us[0], k), mixn(bird[1], us[1], k)]; }
   if (t > T.GRIP - 0.1) { const k = smo(T.GRIP - 0.05, T.GRIP + 0.08, t); look = [mixn(look[0], -58, k), mixn(look[1], -20 + 34 * up, k)]; }
