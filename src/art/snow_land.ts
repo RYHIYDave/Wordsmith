@@ -19,7 +19,7 @@ const gauss = (u: number, c: number, s: number): number => Math.exp(-(((u - c) /
 export const wayY = (u: number): number => SY + RISE * u + 72 * Math.sin((u / 2600) * 2 * Math.PI) + 9 * Math.sin(u / 340 + 1.3);
 /** WHERE THE LAND OPENS and the mountain stands over the ridge: at the start, three times on the way, and over the last field. */
 export const VIEWS = [0, 2600, 5200, 7800, LONG - 100] as const;
-export const ridgeOf = (u: number): number => wayY(u) - (232 - 112 * Math.max(...VIEWS.map((c) => gauss(u, c, c === VIEWS[4] ? 900 : 620)))) + 9 * (vn(u / 46, 1, 5) - 0.5) + 5 * Math.sin(u / 60);
+export const ridgeOf = (u: number): number => wayY(u) - (228 - 140 * Math.max(...VIEWS.map((c) => gauss(u, c, c === VIEWS[4] ? 900 : 620)))) + 9 * (vn(u / 46, 1, 5) - 0.5) + 5 * Math.sin(u / 60);
 export const bankOf = (u: number): number => wayY(u) + 205 + 52 * Math.sin(u / 1150 + 2) + 90 * gauss(u, LONG - 500, 800) + 12 * (vn(u / 60, 2, 5) - 0.5);
 /** Is a place of the picture open snow? `r` pixels in from its edges. */
 export function open(X: number, Y: number, r = 0): boolean {
@@ -32,11 +32,11 @@ export const at = (u: number, v = 0): [number, number] => [SX + u, wayY(u) + v];
 export type Order = 'CHARGE' | 'SHOOT' | 'HALT';
 export interface Pack { u: number; v: number; n: number; ranks: number; shout?: Order }
 export const PACKS: readonly Pack[] = [
-  { u: 620, v: -44, n: 4, ranks: 3 }, { u: 1080, v: 66, n: 5, ranks: 4 }, { u: 1500, v: -52, n: 6, ranks: 4, shout: 'CHARGE' }, { u: 2050, v: 40, n: 6, ranks: 4 },
-  { u: 2560, v: -30, n: 6, ranks: 4 }, { u: 3000, v: 60, n: 6, ranks: 4, shout: 'SHOOT' }, { u: 3420, v: -90, n: 6, ranks: 4 }, { u: 3860, v: 30, n: 6, ranks: 4, shout: 'HALT' },
-  { u: 4330, v: -60, n: 6, ranks: 4 }, { u: 4720, v: 74, n: 6, ranks: 4, shout: 'CHARGE' }, { u: 5160, v: -20, n: 6, ranks: 4 }, { u: 5640, v: 50, n: 6, ranks: 4, shout: 'SHOOT' },
+  { u: 620, v: 6, n: 4, ranks: 3 }, { u: 1080, v: 66, n: 5, ranks: 4 }, { u: 1500, v: -52, n: 6, ranks: 4, shout: 'CHARGE' }, { u: 2050, v: 40, n: 6, ranks: 4 },
+  { u: 2560, v: 20, n: 6, ranks: 4 }, { u: 3000, v: 60, n: 6, ranks: 4, shout: 'SHOOT' }, { u: 3420, v: -90, n: 6, ranks: 4 }, { u: 3860, v: 30, n: 6, ranks: 4, shout: 'HALT' },
+  { u: 4330, v: -60, n: 6, ranks: 4 }, { u: 4720, v: 74, n: 6, ranks: 4, shout: 'CHARGE' }, { u: 5160, v: 30, n: 6, ranks: 4 }, { u: 5640, v: 50, n: 6, ranks: 4, shout: 'SHOOT' },
   { u: 6040, v: -76, n: 7, ranks: 4 }, { u: 6500, v: 34, n: 7, ranks: 4, shout: 'CHARGE' }, { u: 6960, v: -50, n: 6, ranks: 4 }, { u: 7350, v: 60, n: 6, ranks: 4, shout: 'HALT' },
-  { u: 7760, v: -20, n: 7, ranks: 4 }, { u: 8240, v: 44, n: 7, ranks: 4, shout: 'SHOOT' }, { u: 8660, v: -70, n: 7, ranks: 4 }, { u: 9080, v: 10, n: 7, ranks: 4, shout: 'CHARGE' },
+  { u: 7760, v: 26, n: 7, ranks: 4 }, { u: 8240, v: 44, n: 7, ranks: 4, shout: 'SHOOT' }, { u: 8660, v: -70, n: 7, ranks: 4 }, { u: 9080, v: 10, n: 7, ranks: 4, shout: 'CHARGE' }, { u: 9480, v: -10, n: 5, ranks: 4 },
 ];
 /** THE ARROWS' SWARMS: over where, how many. */
 export const SWARMS: readonly { u: number; v: number; n: number }[] = [
@@ -44,8 +44,8 @@ export const SWARMS: readonly { u: number; v: number; n: number }[] = [
 ];
 /** What lies on the snow: [what, along, under the way]. */
 export const THINGS: readonly (readonly ['cart' | 'cart2' | 'fallen' | 'fallen2' | 'gallop' | 'rearing' | 'standard' | 'standard2', number, number])[] = [
-  ['fallen', 250, 118], ['cart', 860, -120], ['standard', 1290, 128], ['gallop', 1840, -110], ['cart2', 2300, 130], ['rearing', 2790, -86], ['standard2', 3260, -40], ['fallen2', 3640, 120], ['cart', 4120, 116], ['gallop', 4560, 20],
-  ['standard', 4930, -120], ['fallen', 5420, -96], ['rearing', 5890, 110], ['cart2', 6270, 126], ['standard2', 6760, -130], ['fallen2', 7180, -110], ['gallop', 7560, -50], ['cart', 8010, 124], ['standard', 8480, -30], ['rearing', 8900, 96], ['fallen', 9420, 120], ['standard2', 9700, -70],
+  ['fallen', 250, 118], ['cart', 860, -120], ['standard', 1660, 130], ['gallop', 1840, -110], ['cart2', 2300, 130], ['rearing', 2790, -40], ['standard2', 3260, -40], ['fallen2', 3640, 120], ['cart', 4120, 116], ['gallop', 4560, 20],
+  ['standard', 4900, -70], ['fallen', 5420, -96], ['rearing', 5890, 110], ['cart2', 6270, 126], ['standard2', 6760, -130], ['fallen2', 7180, -110], ['gallop', 7560, -36], ['cart', 8010, 124], ['standard', 8480, -30], ['rearing', 8900, 96], ['fallen', 9420, 120], ['standard2', 9700, -70],
 ];
 const CHEST_AT: readonly (readonly [number, number])[] = [[980, 150], [2180, -140], [3500, 150], [4480, 140], [5560, 150], [6880, 130], [8120, -130], [9500, 140]];
 /** (as near the edge as the snow is open) */

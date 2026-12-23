@@ -45,14 +45,17 @@ const clear = (X: number, Y: number, r = 26): boolean => open(X, Y, r) && things
 PACKS.forEach((p, i) => {
   if (p.shout) {
     // (the officer behind his ranks, on their near side: his shout hangs over the open snow beside them)
-    const [X, Y] = at(p.u - p.n * 48 - 30, p.v + p.ranks * 25 + 46);
+    let [X, Y] = at(p.u - p.n * 48 - 30, p.v + p.ranks * 25 + 46);
+    while (!open(X, Y, 34) || things.some((t) => Math.hypot((t.X - X - 100) / 190, (t.Y - Y) / 60) < 1)) { Y -= 6; if (Y < ridgeOf(X - SX) + 40) { [X, Y] = at(X - SX - 60, p.v + p.ranks * 25 + 46); } }
     men.push({ X, Y, pack: i, officer: true });
     cries.push({ X, Y, word: p.shout, pack: i });
   }
+});
+PACKS.forEach((p, i) => {
   for (let r = 0; r < p.ranks; r++) for (let n = 0; n < p.n; n++) {
     const u = p.u + (n - (p.n - 1) / 2) * 98 + (r % 2) * 46 + (hash(i * 7 + n, r, 1) - 0.5) * 18;
     const X = SX + u, Y = wayY(u) + p.v + (r - (p.ranks - 1) / 2) * 48 + (hash(i * 7 + n, r, 2) - 0.5) * 12;
-    if (clear(X, Y) && cries.every((c) => Math.hypot(c.X + 100 - X, (c.Y - Y) * 2) > 120 || c.pack !== i) && men.every((m) => Math.hypot(m.X - X, (m.Y - Y) * 2) > 58)) men.push({ X, Y, pack: i });
+    if (clear(X, Y) && cries.every((c) => Math.hypot((c.X + 120 - X) / 172, (c.Y - 24 - Y) / 62) > 1) && men.every((m) => Math.hypot(m.X - X, (m.Y - Y) * 2) > 58)) men.push({ X, Y, pack: i });
   }
 });
 

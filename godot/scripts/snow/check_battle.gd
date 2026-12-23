@@ -141,7 +141,7 @@ func _rules() -> void:
 			"CHARGE":
 				await _at(Vector2(q["at"]) + Vector2(1.6, 0.4), 0.2)
 				var was := men.map(func(m): return m.world)
-				D.struck(h.world, 1.6)
+				D.struck(Vector2(q["at"]) + Vector2(1.4, -1.4), 0.9)
 				await M._wait(1.7)
 				var ran := 0
 				for i in men.size():
@@ -151,13 +151,13 @@ func _rules() -> void:
 			"SHOOT":
 				await _at(Vector2(q["at"]) + Vector2(1.6, 0.4), 0.2)
 				var flown: int = D.stats["flown"]
-				D.struck(h.world, 1.6)
+				D.struck(Vector2(q["at"]) + Vector2(1.4, -1.4), 0.9)
 				await M._wait(0.2)
 				_is(D.stats["flown"] - flown >= 15, "SHOOT: %d arrows come down" % (D.stats["flown"] - flown))
 			"HALT":
 				await _at(Vector2(q["at"]) + Vector2(1.6, 0.4), 1.5)
 				var up := _men(func(m): return not m.h2.frozen and m.world.distance_to(h.world) < 6.0)
-				D.struck(h.world, 1.6)
+				D.struck(Vector2(q["at"]) + Vector2(1.4, -1.4), 0.9)
 				await M._wait(0.3)
 				var held := up.filter(func(m): return is_instance_valid(m) and m.h2.frozen)
 				_is(up.size() > 0 and held.size() == up.size(), "HALT: %d awake, all stopped" % up.size())
@@ -203,13 +203,13 @@ func _go(film: bool) -> void:
 				if d < best:
 					best = d
 					target = m
-		var p := _way(s)
+		var p: Vector2 = _way(s)
 		while s < end and p.distance_to(h.world) < 1.8:
 			s += 0.25
 			p = _way(s)
 		if s >= end and target == null:
 			break
-		var goal := p
+		var goal: Vector2 = p
 		# (a shout by the way is worth a step aside)
 		var cry = null
 		for q in D._shouts:
@@ -218,7 +218,7 @@ func _go(film: bool) -> void:
 				if c.distance_to(h.world) < (6.0 if film else 5.0):
 					cry = c + Vector2(0.5, 0.5)
 		var close: bool = target != null and best < 1.75
-		var go := goal - h.world
+		var go: Vector2 = goal - h.world
 		if cry != null and (target == null or film):
 			go = cry - h.world
 			if go.length() < 1.3:
@@ -232,9 +232,9 @@ func _go(film: bool) -> void:
 		h.auto_attack = close
 		h.auto_whirl = close and cry == null and fmod(t, 6.0) < 2.2
 		if go.length() > 0.1:
-			var w := go.normalized()
+			var w: Vector2 = go.normalized()
 			for a in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6]:
-				var v := w.rotated(a if stuck < 1.0 else a + 1.2)
+				var v: Vector2 = w.rotated(a if stuck < 1.0 else a + 1.2)
 				if M.map.fits(h.world.x + v.x * 0.9, h.world.y + v.y * 0.9, 0.3) and M.map.fits(h.world.x + v.x * 1.8, h.world.y + v.y * 1.8, 0.3):
 					w = v
 					break

@@ -225,7 +225,8 @@ func _warm(dt: float) -> void:
 			s.calm = 0.0
 			s.angry = false
 			continue
-		s.calm += dt
+		# (one struck in his ice comes for as long as the hero is anywhere he might reach)
+		s.calm = 0.0 if s.angry and m.world.distance_squared_to(hero.world) < s.REACH * s.REACH else s.calm + dt
 		if s.calm > (s.CALM if s.angry else 0.12):
 			s.freeze(m)
 			stats["froze"] += 1
@@ -597,7 +598,7 @@ func _place_back() -> void:
 	var left := c.x - half.x - 20.0
 	var wide := half.x * 2.0 + 40.0
 	_back.visible = ry > c.y - half.y - 260.0
-	_sky.position = Vector2(left - 380.0 - on * (2048.0 - wide - 400.0), ry - 236.0).round()
+	_sky.position = Vector2(left - 380.0 - on * (2048.0 - wide - 400.0), ry - 212.0).round()
 	# (the evening goes on over the picture's top)
 	if _sky.position.y > c.y - half.y:
 		_sky.position.y = lerpf(_sky.position.y, c.y - half.y, 1.0) if _sky.position.y - (c.y - half.y) < 60.0 else _sky.position.y

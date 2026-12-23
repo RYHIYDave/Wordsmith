@@ -3,7 +3,7 @@
 ##   FROZEN he is scenery: asleep (monster.gd "sleep"), costing next to nothing, but he can be struck. battle.gd says when he thaws and when
 ##     he freezes: he keeps the picture he froze in, and what he has lost of his life stays lost.
 ##   HE THAWS: he shivers in his ice (SHIVER), it bursts off him, and he comes, his colours coming back as he runs.
-##   ANGRY: struck in his ice, he and those by him come wherever the thaw is; CALM seconds out of the hero's reach and he is ice again.
+##   ANGRY: struck in his ice, he and those by him come wherever the thaw is; CALM seconds with the hero past REACH tiles and he is ice again.
 ##   THE THRUST (frames 0 to 38): drawn back and held; home at frame 20: whoever stands before his point. The officer cuts.
 ##   A CHARGE (a shout broken): off down his line, straight, over whoever is in the way.
 extends "res://scripts/act1/act1.gd"
@@ -12,6 +12,7 @@ const DIR := "res://assets/snowfolk"
 const FIGURES := ["snow_a", "snow_b", "snow_c", "snow_d", "snow_o"]
 const SHIVER := 0.42
 const CALM := 3.0
+const REACH := 13.0
 const GAIT := {"pace": 3.5, "cycle": 1.0 / 30.0, "setOff": 0.0, "halt": 0.0, "stopAt": 1.7, "slack": 0.3, "trueBack": true}
 const THRUST := [{"id": "snow_spear:thrust", "clip": "attack", "long": 38.0 / 30.0, "hit": 20.0 / 30.0, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.7, "near": 0.0, "far": 2.1}]
 const CUT := [{"id": "snow_officer:cut", "clip": "attack", "long": 38.0 / 30.0, "hit": 20.0 / 30.0, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.6, "near": 0.0, "far": 1.7}]
@@ -19,7 +20,7 @@ const CHARGE_PACE := 7.0
 const CHARGE_LONG := 1.5
 
 var frozen := true
-var ice := 1.3
+var ice := 1.0
 ## (seconds left shivering before his ice bursts; less than 0: not thawing)
 var shiver := -1.0
 var angry := false
@@ -29,7 +30,7 @@ var halted := 0.0
 var charge := {}
 var pose := "p0"
 var _froze := ["", 0]
-var _shown_ice := -1.0
+var _shown_ice := -1
 var _dressed := false
 var _coat := 0
 
@@ -72,9 +73,19 @@ func iced(m, dt: float) -> bool:
 		ice = minf(1.0, ice + dt * 2.2)
 		_wear(m)
 	halted = maxf(0.0, halted - dt)
-	if not _dressed and m._sprite != null and m._sprite.texture != null:
-		return false
+	# (off his screen he is not drawn)
+	if not near(m):
+		_undress(m)
+		return true
 	return _dressed and m._sprite.texture != null
+
+
+static func near(m) -> bool:
+	var h = m.mgr.hero if m.mgr != null else null
+	if h == null or not is_instance_valid(h):
+		return false
+	var d: Vector2 = Iso.to_screen(m.world.x - h.world.x, m.world.y - h.world.y)
+	return absf(d.x) < 860.0 and absf(d.y) < 480.0
 
 
 func thaw(m, by_blow := false) -> void:
@@ -199,10 +210,10 @@ const SKINS := [["#6c4048", "#a26a5c", "#cc9478", "#e8b896", "#fcdcbc"], ["#5c36
 const INK := """
 shader_type canvas_item;
 uniform sampler2D pal : filter_nearest;
-instance uniform float ice = 0.0;
-instance uniform float coat = 0.0;
-instance uniform float edge = 1.0;
-instance uniform float seed = 0.0;
+uniform float ice = 0.0;
+uniform float coat = 0.0;
+uniform float edge = 1.0;
+uniform float seed = 0.0;
 varying vec4 own;
 const vec3 LYING[5] = vec3[5](vec3(0.329, 0.298, 0.58), vec3(0.498, 0.439, 0.698), vec3(0.706, 0.58, 0.769), vec3(0.918, 0.722, 0.706), vec3(1.0, 0.894, 0.808));
 const vec3 ICE[5] = vec3[5](vec3(0.251, 0.227, 0.486), vec3(0.431, 0.408, 0.714), vec3(0.643, 0.612, 0.863), vec3(0.855, 0.804, 0.949), vec3(1.0, 0.949, 0.918));
@@ -224,17 +235,31 @@ void fragment() {
 			bool up = d % 2 == 1;
 			vec2 p = floor(UV / TEXTURE_PIXEL_SIZE) + seed * 97.0;
 			float n = vn(p / 6.0) * 0.7 + vn(p / 2.6) * 0.3;
-			if (n + (up ? 0.42 : 0.0) > 1.16 - 0.62 * ice) c = up ? LYING[min(4, tone + (n > 0.6 ? 1 : 0))] : ICE[tone];
-			else c = mix(c, ICE[min(4, tone + 1)], clamp(ice * 0.42, 0.0, 0.6));
+			if (n + (up ? 0.42 : 0.0) > 1.14 - 0.5 * ice) c = up ? LYING[min(4, tone + (n > 0.6 ? 1 : 0))] : ICE[tone];
+			else c = mix(c, ICE[min(4, tone + 1)], ice * 0.3);
 		}
 		COLOR = vec4(c * own.rgb, own.a);
 	}
 }
 """
+## (one material to a coat and a tenth of ice, shared by all who are so: no number of a man's own is asked of the shader)
+static var _mats := {}
 static var _mat: ShaderMaterial = null
 
 
-static func ink() -> ShaderMaterial:
+static func ink(coat: int, tenth: int) -> ShaderMaterial:
+	var key := coat * 16 + tenth
+	if not _mats.has(key):
+		var m: ShaderMaterial = _first().duplicate()
+		m.set_shader_parameter("coat", float(coat))
+		m.set_shader_parameter("seed", float(coat) * 0.37)
+		m.set_shader_parameter("ice", 0.0 if tenth > 10 else tenth / 10.0)
+		m.set_shader_parameter("edge", 0.0 if tenth > 10 else 1.0)
+		_mats[key] = m
+	return _mats[key]
+
+
+static func _first() -> ShaderMaterial:
 	if _mat == null:
 		_mat = ShaderMaterial.new()
 		_mat.shader = Shader.new()
@@ -258,19 +283,27 @@ static func ink() -> ShaderMaterial:
 
 
 func _wear(m) -> void:
-	if m._sprite == null:
+	if m._sprite == null or not near(m):
 		return
-	if not _dressed:
-		_dressed = true
-		m._sprite.material = ink()
-		m._sprite.set_instance_shader_parameter("coat", float(_coat + COATS.size() * (int(m.own_seed * 331.0) % 3)))
-		m._sprite.set_instance_shader_parameter("seed", m.own_seed)
-	if ice != _shown_ice:
-		_shown_ice = ice
-		m._sprite.set_instance_shader_parameter("ice", ice)
+	_dressed = true
+	var k := 11 if m.dead else ceili(ice * 10.0)
+	if k != _shown_ice:
+		_shown_ice = k
+		m._sprite.material = ink(_coat + COATS.size() * (int(m.own_seed * 331.0) % 3), k)
+
+
+func _undress(m) -> void:
+	if _dressed:
+		_dressed = false
+		_shown_ice = -1
+		m._sprite.material = null
+		m._sprite.texture = null
 
 
 func shown(m) -> Dictionary:
+	if not near(m):
+		_undress(m)
+		return {"hide": true}
 	_wear(m)
 	if m.dead:
 		return {}
@@ -282,6 +315,3 @@ func shown(m) -> Dictionary:
 		return {"list": _froze[0], "i": _froze[1]}
 	return {}
 
-
-func died(m) -> void:
-	m._sprite.set_instance_shader_parameter("edge", 0.0)
