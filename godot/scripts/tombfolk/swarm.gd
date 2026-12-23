@@ -7,6 +7,8 @@ extends RefCounted
 const Iso := preload("res://scripts/iso.gd")
 const TILE := 39.191835884530846
 const N := 37
+## Where on him the ten hold on: how high (dots), how far to a side (-1 to 1): six at his shins, then one and one and one.
+const HOLDS := [[46.0, 0.9], [35.0, -1.0], [27.0, 0.5], [18.0, -0.5], [3.0, -1.0], [5.0, 0.8], [8.0, -0.3], [11.0, 0.95], [2.0, 0.2], [13.0, -0.9]]
 enum { RUN, HEAP, CREST, ON, FLY, BACK, FLEE, GONE }
 ## (its warning, seconds; the crest's flight)
 const WARN := 0.62
@@ -86,10 +88,10 @@ func strike(at: Vector2) -> void:
 
 ## Where on him this one holds on: many low, few high.
 func _hold(b: Dictionary, n: int) -> void:
-	var r := _rng.randf()
-	b["u"] = 3.0 + 34.0 * r * r if n > 2 else [49.0, 41.0, 33.0][n]
-	b["side"] = _rng.randf_range(-1.0, 1.0) if n > 2 else [0.2, -0.9, 0.8][n]
-	if b["u"] > 18.0:
+	var h: Array = HOLDS[mini(n, HOLDS.size() - 1)]
+	b["u"] = h[0]
+	b["side"] = h[1]
+	if h[0] > 14.0:
 		b["size"] = 0
 
 
@@ -102,7 +104,7 @@ static func _wide(u: float) -> float:
 func fling(from: Vector2) -> void:
 	var n := 0
 	for b in B:
-		if b["m"] == ON or (b["m"] == RUN and n < 4):
+		if b["m"] == ON or (b["m"] == RUN and Vector2(b["p"]).distance_to(from) < 1.2):
 			if n >= 13:
 				break
 			n += 1
@@ -160,15 +162,13 @@ func step(dt: float) -> void:
 		for b in B:
 			b["from"] = b["p"]
 			b["fz"] = b["z"]
-			# (sixteen of them on him, no more: he is seen through them; the rest are about his feet)
-			if b["c"] > 0.3 and n < 16:
+			# (ten of them on him, no more: he is seen through them; the rest are about his feet)
+			if b["c"] > 0.3 and n < HOLDS.size():
 				b["m"] = CREST
 				_hold(b, n)
 				n += 1
 			else:
 				b["m"] = RUN
-				_hold(b, 9)
-				b["u"] = minf(b["u"], 16.0)
 				b["slot"] = Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(0.42, 0.95)
 	elif state == CREST and t >= LEAP:
 		state = ON
@@ -226,7 +226,7 @@ func _one(b: Dictionary, dt: float) -> void:
 			# (it holds, shifts, climbs a little, slips back)
 			b["p"] = Vector2(b["p"]).lerp(prey, minf(1.0, dt * 14.0))
 			b["z"] = move_toward(b["z"], b["u"] + 3.0 * sin(b["t"] * 3.0 + b["leg"]), 70.0 * dt)
-			b["side"] = clampf(b["side"] + sin(b["t"] * 2.1 + b["leg"] * 5.0) * dt * 0.7, -1.0, 1.0)
+			b["side"] = clampf(b["side"] + sin(b["t"] * 2.1 + b["u"]) * dt * 0.25, -1.0, 1.0)
 		FLY:
 			b["p"] = p + b["v"] * dt
 			b["z"] += b["vz"] * dt
