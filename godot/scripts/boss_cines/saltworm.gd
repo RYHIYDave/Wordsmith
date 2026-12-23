@@ -55,7 +55,7 @@ const ENTRANCE := {
 		{"t": CRACK, "do": "own", "fn": "crack"},
 		{"t": CRACK2, "do": "own", "fn": "crack2"},
 		{"t": BREAK - Worm.BULGE, "do": "own", "fn": "comes"},
-		{"t": BREAK + 0.75, "do": "name", "secs": 2.7, "at": 0.85},
+		{"t": BREAK + 0.75, "do": "name", "secs": 2.2, "at": 0.832},
 	],
 }
 
@@ -154,7 +154,7 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var z := lerpf(1.0, 2.3, _e(0.1, STOP + 0.35, t))
 	# (closer to it as it looks up)
 	var b := _e(LOOK, AT_US, t)
-	at = at.lerp(tw + Vector2(-34.0 * s, 26), b)
+	at = at.lerp(tw + Vector2(-34.0 * s, 17), b)
 	z = lerpf(z, 2.5, b)
 	b = _e(RUN, UNDER, t)
 	at = at.lerp(tw + Vector2(-26.0 * s, 30), b)
