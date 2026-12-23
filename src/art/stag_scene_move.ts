@@ -312,7 +312,7 @@ export function himPainted(t: number, side: Side, on: boolean): Painted {
         for (let j = 0; j < 3; j++) px.d[i + j] = Math.round(px.d[i + j] + (q[j] - px.d[i + j]) * a);
       }
     }
-    if (lit > 0.05) lights.push({ x: c[0], y: c[1], r: 13 + 20 * great, color: FLAME[3], a: Math.min(0.55, 0.32 * lit + 0.18 * great) });
+    if (lit > 0.05) lights.push({ x: c[0], y: c[1], r: 13 + 12 * great, color: FLAME[3], a: 0.32 * lit * (1 - great) + 0.13 * great });
   }
   return { px, lights };
 }

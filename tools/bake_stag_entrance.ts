@@ -110,7 +110,7 @@ for (const side of (process.argv[2] ? [process.argv[2]] : ['r', 'l']) as M.Side[
   const f1 = Math.ceil(T.opened * 15);
   const pics = {
     tree: { from: f0 / 15, fps: 15, at: M.PROJ(M.treeRoot(side).x, M.treeRoot(side).y), frames: run(f1 - f0 + 1, (i) => pic(M.treePainted((f0 + i) / 15, side), C.ax, C.ay)) },
-    bank: { from: 0, fps: 1, at: [0, 0], frames: [pic(bankPainted(760, 300, 3), 380, 276)] },
+    bank: { from: 0, fps: 1, at: [0, 0], frames: [pic(bankPainted(960, 340, 3), 480, 314)] },
     wisp: { from: 0, fps: 1, at: [0, 0], frames: [pic(wispPainted(420, 64, 8), 210, 40), pic(wispPainted(300, 40, 5), 150, 8)] },
   };
   const name = `stag_entrance_${side}`;

@@ -1,7 +1,7 @@
 ## THE HOLLOW STAG'S ENTRANCE (floor 9), for boss_cine.gd: THE BRANCHES MOVE (its art: src/art/stag_scene.ts, stag_scene_move.ts, baked by
 ## tools/bake_stag_entrance.ts; how such a scene is made: docs/audit/2026-12-20/boss-intros).
 ## At the far end of his clearing, in every laying, stand the bare grey trees of the way down. HE STANDS BESIDE THEM BEHIND ONE MORE (`wait`), split
-## down its middle, his antlers its crown: the hero has been looking at him since he walked in. The clearing half crossed (`meet`): a bird stops in
+## down its middle, his antlers its crown: the hero has been looking at him since he walked in. As he comes into it a bird stops in
 ## its song; two eyes open in the split, and blink; the branches turn, are antlers; he forces the tree apart and comes out, three steps, the wood
 ## closing behind the hero; he rears before the mist, the light in his ribs flaring, and comes down with his bellow; his antlers put down at the
 ## hero, his name, his fight's own stand, the fight. IT DOES NOT TOUCH THE HERO.
@@ -20,12 +20,12 @@ const DIR := "res://assets/monsters"
 
 const ENTRANCE := {
 	"wait": {"at": "work_at", "clip": "idle", "min_lead": 0.0},
-	## (met when the clearing is half crossed, not at its edge: boss_cine.gd `meet_share`)
-	"meet": 0.36,
 	"long": T.END + 0.05,
 	"breath": 1.2,
 	"no_ring": true,
 	"hero_out": true,
+	## (his line over his back, behind his antlers: from his middle back away from the hero)
+	"line_beside": -68.0,
 	"zoom": 2.0, "toward": 1.0, "up": 84.0, "ease": 7.0,
 	## (from where he waits to where he stands: src/art/stag_scene_move.ts END, along and across the way he faces)
 	"follow": {"from": T.OPEN, "to": T.OUT, "fwd": 1.11, "left": -1.87},
@@ -59,7 +59,7 @@ const ENTRANCE := {
 		{"t": T.HIT, "do": "hold", "secs": 0.1},
 		{"t": T.HIT, "do": "own", "fn": "struck"},
 		{"t": T.LOW - 0.1, "do": "name", "secs": 3.2},
-		{"t": T.STAND, "do": "shot", "kind": "both", "zoom": 1.0, "secs": 0.4},
+		{"t": T.LOW, "do": "shot", "kind": "both", "zoom": "fit", "most": 1.4, "secs": 0.36},
 		{"t": T.END, "do": "own", "fn": "his_own"},
 	],
 }
@@ -70,7 +70,7 @@ const LINE := "HRRAAAWWNN!"
 const AT := {
 	"floor9": [Vector2(17.5, 94.7), "r"],
 	"floor9_n1": [Vector2(18.6, 91.2), "r"],
-	"floor9_n2": [Vector2(110.2, 16.1), "l"],
+	"floor9_n2": [Vector2(110.9, 16.6), "l"],
 	"floor9_n3": [Vector2(102.2, 23.0), "l"],
 }
 
@@ -171,7 +171,11 @@ static func struck(c, _b) -> void:
 		return
 	var FL = load("res://scripts/fx_looks.gd")
 	fx.ring(at.x, at.y, 2.4, 0.4, PackedColorArray([FL.P["st6"], FL.P["st6"], FL.P["st5"]]), false, {"heavy": true})
-	fx.spray(at.x, at.y, 30, PackedColorArray([Color("#4c3c30"), Color("#5e4a3a"), Color("#56663a")]), 3.4, 95.0, 2.0)
+	# (earth and grass flung out along the floor from under his hoofs, none of it over him)
+	for i in 34:
+		var a := randf() * TAU
+		fx.add(at.x + cos(a) * 0.6, at.y + sin(a) * 0.6, 1.0, cos(a) * randf_range(1.6, 4.4), sin(a) * randf_range(1.6, 4.4), randf_range(12.0, 58.0), randf_range(0.35, 0.7),
+			Color(["#4c3c30", "#5e4a3a", "#56663a"][i % 3]), 1.0, 150.0)
 	fx.smoke(at.x, at.y, 0.9, 12)
 
 
@@ -230,7 +234,10 @@ class Wood extends Node:
 		# (the tree's foot is before him down the screen; what of it is before him is cut out of his own pictures, so it stands behind them)
 		tree = _hang(int(pics["tree"]["frames"][0]), base, -1.0)
 		tree.name = "stag_split_tree"
+		# (the bank of mist, twice: behind the tree as he comes out of it; and, once he stands before it, over the tree and the pines by it, so that
+		# there is nothing but mist behind him as he rears)
 		mist = [_hang(int(pics["wisp"]["frames"][0]), base, -30.0, 0.7), _hang(int(pics["wisp"]["frames"][1]), base, 30.0, 0.8),
+			_hang(int(pics["bank"]["frames"][0]), to, Iso.to_screen(base.x, base.y).y - Iso.to_screen(to.x, to.y).y - 3.0, 0.0),
 			_hang(int(pics["bank"]["frames"][0]), to, -34.0, 0.0)]
 
 	## `n` needles and bits of bark let go of round `at`, as far as `r` tiles off, from as high as `high`.
@@ -241,7 +248,7 @@ class Wood extends Node:
 		for i in n:
 			var p := at + Vector2.from_angle(randf() * TAU) * r * sqrt(randf())
 			fx.add(p.x, p.y, randf_range(high * 0.3, high), randf_range(-0.5, 0.5), randf_range(-0.5, 0.5), randf_range(-6.0, 26.0), randf_range(0.8, 1.7),
-				Color(NEEDLE[i % NEEDLE.size()]), 2.0 if i % 3 else 1.0, randf_range(50.0, 110.0))
+				Color(NEEDLE[i % NEEDLE.size()]), 1.0, randf_range(50.0, 110.0))
 
 	func _process(dt: float) -> void:
 		if not is_instance_valid(m) or m.dead:
@@ -256,7 +263,8 @@ class Wood extends Node:
 			t = float(c.t)
 		if done:
 			after += dt
-			mist[2].modulate.a = move_toward(mist[2].modulate.a, 0.0, dt / 0.5)
+			for k in [2, 3]:
+				mist[k].modulate.a = move_toward(mist[k].modulate.a, 0.0, dt / 0.5)
 			_wall(-1.0)
 			if after > 0.8 and mist[2].modulate.a <= 0.0:
 				_clear()
@@ -275,7 +283,9 @@ class Wood extends Node:
 		# (the mist comes up behind him before he rears, and goes as he puts his antlers down)
 		var a := smoothstep(T.FALLS_3 - 0.35, T.OUT + 0.35, t) * (1.0 - smoothstep(T.HIT + 0.25, T.STAND, t))
 		mist[2].modulate.a = a
-		mist[2].position.x = Iso.to_screen(to.x, to.y).x + 5.0 * (t - T.UP)
+		mist[3].modulate.a = smoothstep(T.OUT, T.OUT + 0.5, t) * (1.0 - smoothstep(T.HIT + 0.25, T.LOW + 0.2, t))
+		for k in [2, 3]:
+			mist[k].position.x = Iso.to_screen(to.x, to.y).x + 5.0 * (t - T.UP)
 		# (needles and bark off the branches as they move, and as the tree gives)
 		_drop -= dt
 		if t > T.MOVE + 0.1 and t < T.OPENED + 0.4 and _drop <= 0.0:
@@ -286,12 +296,12 @@ class Wood extends Node:
 
 	## HOW CLOSE THE CAMERA IS: slowly in on the eyes, closer as he comes out, back a little for the whole of him reared.
 	func _close(t: float) -> float:
-		var keys := [[0.0, 2.0], [T.MOVE, 2.2], [T.OPEN, 2.2], [T.FALLS_1, 2.6], [T.FALLS_3, 2.7], [T.OUT + 0.45, REAR_ZOOM], [T.HIT, REAR_ZOOM], [T.LOW, 2.2], [T.STAND, 1.6]]
+		var keys := [[0.0, 2.0], [T.MOVE, 2.2], [T.OPEN, 2.2], [T.FALLS_1, 2.5], [T.FALLS_3, 2.6], [T.OUT + 0.45, REAR_ZOOM], [T.HIT, REAR_ZOOM], [T.LOW, 2.2], [T.STAND, 1.6]]
 		for k in range(1, keys.size()):
 			if t < float(keys[k][0]):
 				return lerpf(float(keys[k - 1][1]), float(keys[k][1]), smoothstep(float(keys[k - 1][0]), float(keys[k][0]), t))
 		return 1.6
-	const REAR_ZOOM := 2.4
+	const REAR_ZOOM := 2.2
 
 	## THE WOOD CLOSES BEHIND THE HERO: his fight's own clumps of roots and thorny trunks (stag_marks.gd), bursting up round the clearing's edge on
 	## the hero's side; a picture only, nothing in it strikes or bars the way; sunk away again as the fight begins.

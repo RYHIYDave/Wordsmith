@@ -109,12 +109,6 @@ static func spec_of(kind: String) -> Dictionary:
 	return e if e is Dictionary else {}
 
 
-## WHEN HE IS MET, out on open ground with no gate (`meet`, his file's own: the share of the way out from his ground's middle the hero has to come
-## within, so that what his scene is about is on the screen before it begins; doors.gd). Without it, or with no entrance to play: `else_`, as today.
-static func meet_share(boss, else_: float) -> float:
-	return float(spec_of(str(boss.kind)).get("meet", else_)) if takes(boss) else else_
-
-
 ## The kinds with an entrance: the files in the folder (for the checks and the films).
 static func kinds() -> Array:
 	# (not how the game finds a kind's file: spec_of asks for its path, ResourceLoader.exists, which holds in an exported game too,
