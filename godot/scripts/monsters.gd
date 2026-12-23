@@ -802,6 +802,14 @@ func rally(m: Monster) -> void:
 		loot.say("%s rallies his pack" % m.title, MSG_FOE)
 
 
+## Whether a boss wakes with no roar: he has an entrance in the game, and it plays now, or it does not (a retry) and he has no voice of his own.
+func _staged(m: Monster) -> bool:
+	var C = load("res://scripts/boss_cine.gd")
+	if not C.BOSS_INTROS or C.spec_of(str(m.kind)).is_empty():
+		return false
+	return C.takes(m) or not Monster.BOSS_VOICE.has(m.kind)
+
+
 ## Pack-mates within 14 tiles wake with it; a boss roars, the others call out.
 func wake(m: Monster) -> void:
 	# (THE CELL ROW: nothing wakes one shut in his cell; his door and his turn do: cell_row.gd)
@@ -811,7 +819,11 @@ func wake(m: Monster) -> void:
 	if m.chained == 1:
 		return
 	var voice: String = Monster.VOICE.get(m.kind, "")
-	if m.boss and Monster.BOSS_VOICE.has(m.kind):
+	if m.boss and _staged(m):
+		# (NO ROAR AT THE DOOR: a boss who has an entrance wakes without one: its own sounds begin it, boss_cine.gd. Fought again after a fall,
+		# with no entrance, the common roar is not heard either: his line and the music begin the fight; a voice of his own is)
+		pass
+	elif m.boss and Monster.BOSS_VOICE.has(m.kind):
 		# (a boss who roars: his own roar as the fight begins: game.ts wakeUp)
 		sfx.play(str(Monster.BOSS_VOICE[m.kind]) + "_roar")
 	elif m.kind == "stoker" and sfx.new_on():
