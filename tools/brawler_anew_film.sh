@@ -1,5 +1,5 @@
 #!/bin/bash
-# THE BRAWLER PAINTED ANEW, FILMED with its sound (check_brawler_anew.gd _film): a fight on floor 1, one on floor 6, half a minute of a boss.
+# THE BRAWLER PAINTED ANEW, FILMED with its sound (check_brawler_anew.gd _film): floors 2 and 6, every blow he has.
 #   tools/brawler_anew_film.sh <scratch dir> <out.mp4>
 set -e
 # (the movie writer takes the size of its pictures from the project's own window, 960 x 540: the phone's in its place while the film is made)

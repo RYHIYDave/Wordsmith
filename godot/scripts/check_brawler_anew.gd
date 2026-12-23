@@ -2,7 +2,7 @@
 ##   --place=floor1            on that floor, its nearest monsters round him, the same held moment twice: <dir>/<place>_<moment>_today.png, _new.png (guard, run, hook)
 ##   --wholly=1                is he new EVERYWHERE with the switch on and today's everywhere with it off, each list as long as today's, each picture there: his own
 ##                             wraps and the six uniques', dungeon and town, the class card, the figure on the GEAR page, his copy of floor 18. BRAWLERANEW <what>: OK or WRONG
-##   --film=1 --brawleranew=1  under Godot's movie writer (tools/brawler_anew_film.sh): a dark floor, a light one, a boss's first half minute. Nobody fells him till its last seconds.
+##   --film=1 --brawleranew=1  under Godot's movie writer (tools/brawler_anew_film.sh): floor 2 and floor 6, every punch and kick he has, his jump, his roll, his fall at the end
 extends "res://scripts/check_warrior_anew.gd"
 
 const Baked := preload("res://scripts/baked_hero.gd")
@@ -151,167 +151,123 @@ func _wholly(dir: String) -> void:
 
 
 # ---- THE FILM ----
-const Talents := preload("res://scripts/talents.gd")
-
-
-## As a player that far on: his talent points spent (no NEW TALENT over the picture; check_city_stair.gd).
-func _seasoned() -> void:
-	M.loot.meld_taught = true
-	M.loot.points = 0
-	for guard in 40:
-		if Talents.spent(h.cls, h.talents) >= Talents.points(M.loot.talent_level()):
-			break
-		for tl in Talents.tree(h.cls)["talents"]:
-			var id: String = tl["id"]
-			if Talents.ported(h.cls, id) and not h.talents.has(id) and Talents.take_problem(h.cls, M.loot.talent_level(), h.talents, id) == "":
-				h.talents.append(id)
-				break
-	h.talents_changed()
+## Row by row, a floor's: the stone that makes the row's third hit (or none), and what is pressed: T a tap, H a hold, S a swipe onto the nearest of them (after
+## punches the hammerfist, after kicks the flying knee), D a jump out of the way, R his roll.
+const ROWS := {
+	"floor2": [["", "TTT"], ["", "HHH"], ["", "R"], ["", "HT"], ["vuppercut", "TTT"], ["", "TTS"], ["vleapkick", "HHH"], ["", "D"], ["", "THT"]],
+	"floor6": [["vjumpknee", "HHH"], ["", "TTT"], ["", "R"], ["", "HHS"], ["vuppercut", "TTT"], ["", "D"], ["vleapkick", "HHH"]],
+}
+## (the moves he was seen in, and for how many pictures)
+var seen := {}
+var down := 0
 
 
 func _film() -> void:
 	h.unhurt = true
 	M.loot.taught = true
-	for part in [["floor1", 15.0], ["floor6", 15.0], [M._arg("bossfloor") if M._arg("bossfloor") != "" else "floor5", 27.0]]:
-		# (on the first floor as he begins; then as one with his talents taken, so that his other blows are seen too)
-		if part[0] != "floor1":
-			M.loot.level = 20
-			_seasoned()
-		await M.go_to(part[0], "start")
+	for place in ROWS:
+		await M.go_to(place, "start")
 		await M._wait(1.0)
 		h.walked = 9999.0
-		var boss = null
-		for o in M._monsters.list:
-			if is_instance_valid(o) and o.boss:
-				boss = o
-		var end: bool = part[1] > 20.0
+		if M.sight != null:
+			M.sight.see_all()
 		var packs := {}
 		for o in M._monsters.list.duplicate():
 			if not is_instance_valid(o) or o.boss:
 				continue
 			var n: int = packs.get(o.pack_id, 0) + 1
 			packs[o.pack_id] = n
-			if end or n > 5 or bool(o.elite) or bool(o.champion) or not o.words.is_empty() or str(o.kind).contains("golem") or str(o.kind) in ["firepot", "chanter", "unfinished"]:
+			if n > 4 or bool(o.elite) or bool(o.champion) or not o.words.is_empty() or str(o.kind).contains("golem") or str(o.kind) in ["firepot", "chanter", "unfinished", "cultist"]:
 				M._monsters.list.erase(o)
 				o.queue_free()
-		print("FILM fight %s, boss %s, %s" % [part[0], str(boss.kind) if boss != null else "-", h._sprite.texture.atlas.resource_path])
-		if end and boss != null:
-			# (a few steps off, where the ground between them is open all the way)
-			for a in 16:
-				var way := Vector2.RIGHT.rotated(PI * 0.75 + a * PI / 8.0)
-				h.world = boss.world + way * 3.4
-				if range(1, 5).all(func(k): var q: Vector2 = boss.world + way * k; return M.map.walkable(floori(q.x), floori(q.y))):
-					break
-			h.world = M._free_near(h.world)
-			h._place()
-			h._turn((boss.world - h.world).normalized())
-			await _round(part[1], boss)
-		else:
-			_to_crowd()
-			await _round(part[1], null)
-	# (and at the last he falls)
-	h.unhurt = false
+		print("FILM fight %s, %s" % [place, h._sprite.texture.atlas.resource_path])
+		# (on open ground, that nothing of the floor's stands before him; they come to him)
+		var finder := Ranger.new()
+		finder.M = M
+		finder.h = h
+		h.world = finder._open_spot(5)
+		h._place()
+		for row in ROWS[place]:
+			h.talents = [] if row[0] == "" else [row[0]]
+			await _row(row[1])
+	# (and at the last he falls: nobody near him, so that he is seen)
 	for o in M._monsters.list.duplicate():
 		if is_instance_valid(o) and not o.boss:
 			M._monsters.list.erase(o)
 			o.queue_free()
-	var down := 0
-	for k in 300:
-		if h.alive:
-			h.life = minf(h.life, 1.0)
-		else:
-			down += 1
-		if down > 58:
-			break
+	await M._wait(0.6)
+	h.unhurt = false
+	h.life = 0.0
+	h._fall()
+	var fell: bool = not h.alive
+	while down < 62:
+		down += 1
 		await M.get_tree().process_frame
-	print("BRAWLERANEW film done, felled: %s, his moves in it: %s" % [str(down > 0), str(seen)])
+	print("BRAWLERANEW film done, felled: %s, his moves in it: %s" % [str(fell), str(seen)])
 
 
-## (the moves he was seen in, and for how many pictures)
-var seen := {}
+func _tick() -> void:
+	await M.get_tree().process_frame
+	h.life = h.max_life
+	# (no poison, chill or fire laid over his colours: he is what is looked at)
+	h.poison_t = 0.0
+	h.chill_t = 0.0
+	h.burn_t = 0.0
+	for o in M._monsters.list:
+		if is_instance_valid(o) and not o.boss:
+			o.life = minf(maxf(o.life, 30.0) if h.kit.r5_n > 0 else o.life, 90.0)
+	if not h.kit.mv.is_empty():
+		var id := str(h.kit.mv["id"])
+		seen[id] = int(seen.get(id, 0)) + 1
 
 
-## `secs` of a fight: up to the nearest (or the boss), his taps and holds in turn, a swipe now and then, a step away after a row of blows.
-func _round(secs: float, boss) -> void:
-	var t := 0.0
-	var row := 0
-	var next_swipe := 2.6
-	var away := 0.0
-	var press := 0.0
-	var spot: Vector2 = h.world
-	var stuck := 0.0
-	const PRESSES := ["tap", "tap", "tap", "hold", "tap", "hold", "tap", "hold", "hold", "tap", "tap", "hold", "hold", "hold"]
-	while t < secs:
-		await M.get_tree().process_frame
-		var dt: float = M.get_process_delta_time()
-		t += dt
-		away -= dt
-		press -= dt
-		h.life = maxf(h.life, h.max_life * 0.6)
-		# (no poison, chill or fire laid over his colours, and never more than two of a boss's raised dead round him: he is what is looked at)
-		h.poison_t = 0.0
-		h.chill_t = 0.0
-		h.burn_t = 0.0
-		if boss != null:
-			for o in _foes().slice(2):
-				M._monsters.list.erase(o)
-				o.queue_free()
-		for o in M._monsters.list:
-			if is_instance_valid(o) and not o.boss:
-				o.life = minf(o.life, 90.0)
-			elif is_instance_valid(o):
-				o.life = maxf(o.life, o.max_life * 0.6)
-		if not h.kit.mv.is_empty():
-			seen[str(h.kit.mv["id"])] = int(seen.get(str(h.kit.mv["id"]), 0)) + 1
-		var foe = boss
-		if boss == null:
-			var near := _foes()
-			stuck = stuck + dt if h.world.distance_to(spot) < 0.25 and h.kit.mv.is_empty() else 0.0
-			if stuck == 0.0:
-				spot = h.world
-			if near.is_empty() or near[0].world.distance_to(h.world) > 9.0 or stuck > 1.0:
-				if stuck > 1.0 and not near.is_empty():
-					M._monsters.list.erase(near[0])
-					near[0].queue_free()
-				stuck = 0.0
-				# (the next of them come to him from the edge of the picture: no cut)
-				var from: Vector2 = Iso.screen_dir_to_world(Vector2(1.0 if row % 2 == 0 else -1.0, 0.35)).normalized() * 7.5
-				for k in mini(5, near.size()):
-					near[k].world = M._free_near(h.world + from + Vector2(k % 3 - 1, k / 3) * 1.2)
-					near[k]._place()
-				continue
-			foe = near[0]
-		if not is_instance_valid(foe) or foe.dead:
+## Up to the nearest of them (the next brought to the edge of the picture if none is near); then the row, pressed as a thumb would.
+func _row(keys: String) -> void:
+	var foe = null
+	for k in 150:
+		var near := _foes()
+		if near.is_empty():
 			break
-		if boss != null:
-			stuck = stuck + dt if h.world.distance_to(spot) < 0.1 and h.kit.mv.is_empty() and h.world.distance_to(boss.world) > 2.6 and h.auto_dir != Vector2.ZERO else 0.0
-			spot = h.world
-			if stuck > 0.6:
-				# (something in his way: round it)
-				away = 0.6
-				stuck = 0.0
+		foe = near[0]
 		var to: Vector2 = foe.world - h.world
-		var far := to.length()
-		var scr: Vector2 = Iso.to_screen(to.x, to.y).normalized()
-		if t > next_swipe and far < 5.0:
-			next_swipe = t + 3.7
-			h.auto_dir = Vector2.ZERO
-			h.auto_lunge = foe.world if int(t) % 2 == 0 else M._free_near(h.world + Vector2(-to.y, to.x).normalized() * 2.2)
-			press = 0.15
-		elif away > 0.0:
-			h.auto_dir = (-scr + scr.orthogonal() * 0.8).normalized()
-		elif far > (2.2 if boss != null else 1.5):
-			h.auto_dir = scr
-		else:
-			h.auto_dir = Vector2.ZERO
-			h._turn(to.normalized())
-			if press <= 0.0:
-				if PRESSES[row % PRESSES.size()] == "tap":
-					h.auto_attack = true
-				else:
-					h.auto_whirl = true
-				row += 1
-				press = 0.42
-				if row % 9 == 0:
-					away = 0.7
+		# (far off, or something in his way: they come to him)
+		if to.length() > 7.0 or k == 36:
+			for i in mini(3, near.size()):
+				near[i].world = M._free_near(h.world + Iso.screen_dir_to_world(Vector2(1.0, 0.3)).normalized() * (1.6 if k == 36 else 4.0) + Vector2(i % 2, i / 2) * 1.0)
+				near[i]._place()
+			continue
+		if to.length() < 1.45 and h.kit.mv.is_empty():
+			break
+		h.auto_dir = Iso.to_screen(to.x, to.y).normalized() if to.length() >= 1.45 else Vector2.ZERO
+		await _tick()
 	h.auto_dir = Vector2.ZERO
+	h.kit.r5_n = 0
+	for c in keys:
+		if is_instance_valid(foe) and not foe.dead:
+			h._turn((foe.world - h.world).normalized())
+		var way: Vector2 = h.face
+		if c == "S" or c == "D" or c == "R":
+			# (what was pressed before is played out first)
+			for k in 90:
+				if h.kit.mv.is_empty() and h.kit.queue.is_empty():
+					break
+				await _tick()
+		match c:
+			"T":
+				h.auto_attack = true
+			"H":
+				h.auto_whirl = true
+			"S":
+				h.auto_lunge = foe.world if is_instance_valid(foe) else h.world + way * 2.5
+			"D":
+				h.auto_lunge = M._free_near(h.world + Vector2(-way.y, way.x) * 2.2)
+			"R":
+				h.auto_roll = M._free_near(h.world + Vector2(way.y, -way.x) * 3.0)
+		for k in 9:
+			await _tick()
+	for k in 100:
+		if h.kit.mv.is_empty() and h.kit.queue.is_empty() and k > 8:
+			break
+		await _tick()
+	for k in 4:
+		await _tick()
