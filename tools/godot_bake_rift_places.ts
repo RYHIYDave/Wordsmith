@@ -21,7 +21,7 @@ const OUT = path.resolve('godot/assets/rift');
 type RGB = [number, number, number];
 const hex = (s: string): RGB => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
 /** The winter noon, from the deepest shade of the ice to the snow in the sun. */
-const DAY = ['#2c5072', '#3d6a90', '#5688ae', '#77a6c8', '#9cc2dc', '#bfd9ea', '#dbeaf4', '#eef6fb', '#ffffff'].map(hex);
+const DAY = ['#122846', '#1b3a62', '#28527f', '#3a6c9c', '#5a8dba', '#86b2d4', '#b4d2e8', '#d8e8f4', '#f2f8fd'].map(hex);
 const day = (r: number, g: number, b: number): RGB => {
   const l = (r * 0.3 + g * 0.5 + b * 0.2) / 255;
   return DAY[Math.max(0, Math.min(8, Math.round((l - 0.06) * 11.5)))];

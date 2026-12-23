@@ -2841,6 +2841,9 @@ func _show() -> void:
 		_sprite.offset = Vector2(f["offset"].x, -above)
 		_sprite.self_modulate = Color.WHITE.lerp(Color("#160a1c"), 0.85 * (1.0 - up))
 		_sprite.self_modulate.a = minf(1.0, 0.35 + up)
+		# (THE RIFT, rift_play.gd: one climbing in over its stones is lit as it is, and cut off by them alone)
+		if has_meta("climbs"):
+			_sprite.self_modulate = Color.WHITE
 	# (THE LAST WORDS' LOOKS, render/words7.ts lookW7: its own picture changed by a word: tinted, held, cut in two)
 	if mgr.fx != null and mgr.fx.get("w7") != null:
 		mgr.fx.w7.look_on(self, _sprite)

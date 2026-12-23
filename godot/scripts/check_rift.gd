@@ -118,6 +118,8 @@ func run(main, hero, d: String) -> void:
 					await _names(r)
 				"look":
 					await _look_at(r)
+				"motion":
+					await _motion(r)
 				"blow":
 					await _blow(r)
 				_:
@@ -309,6 +311,10 @@ func _win(r) -> void:
 	_line(names_over == 0, "names lying over each other: %d of %d pairs looked at" % [names_over, names_n])
 	await _as_it_was(r)
 	await M._wait(0.6)
+	if M._arg("calm") == "1" and r.ending != "sealed":
+		await M._wait(3.0)
+		print("RIFT FILM to %d" % Engine.get_process_frames())
+		return
 	# (for a film he stops as he has broken it, so that what it held is seen lying there)
 	var calm: bool = M._arg("calm") == "1"
 	var ok: bool = await _walk_to(r.at if calm else r.at + Vector2(0.4, 0.5), 1.5 if calm else 1.0, 8.0)
@@ -701,6 +707,53 @@ func _look_at(r) -> void:
 	await _until(func(): return r.phase == "chest", 6.0)
 	await M._wait(1.0)
 	await _snap("look_shut")
+
+
+## THE MOTION, picture by picture (mo_<what>_<frame>.png; with `--hold=4` its guardian soon): the opening, the climbing in, its guardian's
+## coming, and the end: won, or with `--lose=1` lost.
+func _motion(r) -> void:
+	h.unhurt = true
+	_beside(r, 3.0)
+	await M._wait(8.0)
+	M.loot.msgs.clear()
+	h.auto_dir = Vector2.ZERO
+	await _walk_to(r.at, 1.2, 9.0)
+	await _until(func(): return r.phase == "ripping", 6.0)
+	h.auto_dir = Vector2.ZERO
+	for f in 72:
+		if f % 4 == 0 or (f > 16 and f < 34 and f % 2 == 0):
+			await _snap("mo_open_%02d" % f)
+		await M.get_tree().process_frame
+	h.world = r.at
+	var t := 0.0
+	while r.phase == "open" and t < 40.0:
+		r.look.R = maxf(r.look.R, 4.6)
+		if h.world.distance_to(r.at) > 1.2:
+			h.world = r.at
+		_hand()
+		h.auto_dir = Vector2.ZERO
+		if M._arg("lose") == "1" and t > 2.0:
+			r._snap()
+		t += DT
+		await M.get_tree().process_frame
+	h.auto_attack = false
+	h.auto_whirl = false
+	h.auto_dir = Vector2.ZERO
+	if r.phase == "chief":
+		h.world = r.at + Vector2(0.8, 0.8)
+		await M._wait(0.05)
+		for f in 90:
+			if f % 6 == 0:
+				await _snap("mo_chief_%02d" % f)
+			await M.get_tree().process_frame
+		r.chief.damage(1.0e9)
+		await M.get_tree().process_frame
+	var f := 0
+	while f < 220 and not r.phase in ["chest", "done"]:
+		if f % (4 if M._arg("lose") == "1" else 12) == 0:
+			await _snap("mo_end_%03d" % f)
+		f += 1
+		await M.get_tree().process_frame
 
 
 ## Its guardian alone with him, who only stands where it can strike him: what each blow of its costs him.

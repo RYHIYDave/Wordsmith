@@ -37,7 +37,7 @@ const LOOKS := {
 	"mere": {
 		"stands": [["pine0", -4.0, -3.2], ["pine1", -5.0, -1.1], ["pine2", -2.7, -4.3], ["ice2", 0.7, -4.6], ["ice1", -4.4, 2.3], ["ice0", 4.0, -2.9]],
 		"air": {"wind": Vector2(3.4, -1.2), "high": 150.0, "fall": 0.5, "quick": 1.3, "long": 1.3, "near": Color(1.0, 1.0, 1.0), "far": Color(0.80, 0.90, 0.98)},
-		"light": Color(0.74, 0.96, 1.30), "gain": 1.12, "shade": Color(0.44, 0.52, 0.74), "drift": 1.0, "heat": 0.0, "sun": 0.9, "glow": Color(0.62, 0.82, 1.0),
+		"light": Color(0.46, 0.68, 1.16), "gain": 1.0, "shade": Color(0.42, 0.50, 0.80), "drift": 1.0, "heat": 0.0, "sun": 0.9, "glow": Color(0.50, 0.74, 1.0),
 		"grain": [Color("#ffffff"), Color("#dbeaf4"), Color("#9cc2dc")]},
 	"dunes": {
 		"stands": [],
@@ -57,13 +57,16 @@ uniform float tear_seed = 0.0;
 uniform float shake = 0.0;
 // (where it is flung outward: each the way it lies, how wide, how far)
 uniform vec4 surges[5];
+// (where its guardian breaks through: the way it lies, how far)
+uniform vec3 breach = vec3(1.0, 0.0, 0.0);
+float broken(vec2 u) { return breach.z * smoothstep(0.80, 0.97, dot(u, breach.xy)); }
 float rim(float a) {
 	vec2 u = vec2(cos(a), sin(a));
 	float out_by = shake * sin(a * 9.0 + TIME * 47.0) * 0.12;
 	for (int i = 0; i < 5; i++) {
 		if (surges[i].w > 0.0) out_by += surges[i].w * smoothstep(surges[i].z, 1.0, dot(u, surges[i].xy));
 	}
-	return R + out_by + min(R * 0.12, 1.0) * (0.34 * sin(a * 5.0 + tear_seed) + 0.24 * sin(a * 11.0 + tear_seed * 2.3) + 0.15 * sin(a * 23.0 + tear_seed * 4.1));
+	return R + out_by + 1.5 * broken(u) + min(R * 0.12, 1.0) * (0.34 * sin(a * 5.0 + tear_seed) + 0.24 * sin(a * 11.0 + tear_seed * 2.3) + 0.15 * sin(a * 23.0 + tear_seed * 4.1));
 }
 """
 ## THE LIGHT ON THIS FLOOR: the floor's own picture again, in the other place's light where nothing stands between, in its shade behind what does.
@@ -212,7 +215,12 @@ uniform float gain = 2.0;
 uniform float lit = 1.0;
 uniform float home = 6.2;
 uniform float closing = 0.0;
+// (0 still whole floor; 1 hanging where they stopped)
+uniform float flung = 1.0;
+// (0 hanging; 1 all of them down, each in its own time)
 uniform float fall = 0.0;
+// (somebody stands behind them here: seen through)
+uniform float clear = 0.0;
 varying vec2 of_floor;
 varying vec3 n;
 varying vec3 k;
@@ -229,20 +237,28 @@ void vertex() {
 	// (fewer of them as it draws in: each sinks and drops when there is no more room for it)
 	float room = smoothstep(0.0, 0.14, clamp(R / 5.6, 0.22, 1.0) - fract(r2 * 7.31 + r1 * 3.7) * 0.92);
 	float inner = 1.0 - clamp((off + 0.45) / 1.9, 0.0, 1.0);
-	float down = max(fall, closing * 0.35 * inner);
+	float mine = clamp(fall * 2.2 - fract(r1 * 5.3 + r2 * 3.1) * 1.2, 0.0, 1.0);
+	float down = max(mine, closing * 0.35 * inner);
+	// (thrown from under his feet: out fast, a little past, and stopped)
+	float o = clamp(flung * 1.35 - 0.35 * r1, 0.0, 1.0);
+	float went = o <= 0.0 ? 0.0 : 1.0 + 2.2 * pow(o - 1.0, 3.0) + 1.2 * pow(o - 1.0, 2.0);
+	float near = clamp((dir.x + dir.y) * 0.85, 0.0, 1.0);
 	float high = mix(0.16, 1.55, r1 * (0.35 + 0.65 * inner)) + 0.05 * sin(TIME * (0.8 + r2) + r1 * 40.0) + shake * 0.06 * sin(TIME * 40.0 + r1 * 90.0);
+	high *= mix(1.0, 0.24, near);
+	high += broken(dir) * (0.7 + 1.5 * r2);
+	high += sin(3.14159 * o) * (1.3 + 2.4 * r2);
 	high = mix(high, 0.03, down * down) * room;
 	// (tipped away from the break, the innermost furthest: some right over)
 	float tip = mix(0.22, 1.25 + 1.5 * step(0.72, r2), inner * (0.35 + 0.65 * r2)) * (r1 > 0.5 ? 1.0 : -0.75);
-	tip = mix(tip, (r2 - 0.5) * 0.55, down) + 0.07 * sin(TIME * (0.6 + r1 * 0.7) + r2 * 50.0) * (1.0 - fall);
+	tip = mix(tip, (r2 - 0.5) * 0.55, down) + 0.07 * sin(TIME * (0.6 + r1 * 0.7) + r2 * 50.0) * (1.0 - mine) + (1.0 - went) * (4.0 + 5.0 * r2) * (r1 > 0.5 ? 1.0 : -1.0);
 	vec3 ax = normalize(vec3(-dir.y, dir.x, 0.35 * (r1 - 0.5)));
-	float size = room * clamp(R / 5.0, 0.62, 1.05);
+	float size = room * clamp(R / 5.0, 0.62, 1.05) * step(0.001, o);
 	v = turned(v, ax, tip) * size;
 	float face = UV.y;
 	vec3 m = face == 1.0 ? vec3(0.0, 0.0, 1.0) : (face == 0.0 ? vec3(0.0, 0.0, -1.0) : vec3(cos((face - 2.0) * 6.2831853), sin((face - 2.0) * 6.2831853), 0.0));
 	n = turned(m, ax, tip);
 	if (dot(n, vec3(0.612, 0.612, 0.5)) <= 0.0) v = vec3(0.0);
-	vec2 w = dir * (rim(a) + off * mix(0.9, 1.0, inner)) + v.xy;
+	vec2 w = dir * mix(home * (0.10 + 0.45 * r2), rim(a) + off * mix(0.9, 1.0, inner), went) + v.xy;
 	VERTEX = floor(vec2((w.x - w.y) * 32.0, (w.x + w.y) * 16.0 - (high + v.z) * 39.0) - stood + 0.5);
 	k = vec3(face, UV.x, r1);
 	way = dir;
@@ -261,7 +277,53 @@ void fragment() {
 	float g = floor(clamp(l + under, 0.0, 1.0) * 5.0 + 0.5) / 5.0;
 	// (and what stands in this floor's own light is seen by it: its top the brightest)
 	float day = k.x == 1.0 ? 1.0 : (k.x == 0.0 ? 0.55 : 0.70);
-	COLOR = vec4(own * (day * (0.84 + 0.18 * gain * lit) + light * g * 0.48 * gain * lit) + light * g * 0.035 * gain * lit, 1.0);
+	COLOR = vec4(own * (day * (0.84 + 0.18 * gain * lit) + light * g * 0.48 * gain * lit) + light * g * 0.035 * gain * lit, 1.0 - 0.80 * clear);
+}
+"""
+## THE FLOOR SWELLING before it breaks: its own picture lifted in a dome, its slabs coming apart, the light in the cracks. VERTEX: tiles from
+## the middle.
+const DOME_SHADER := "shader_type canvas_item;\n" + """
+uniform sampler2D floor_pic : filter_nearest, repeat_disable;
+uniform vec3 light = vec3(1.0);
+uniform vec3 g0 : source_color;
+uniform float k = 0.0;
+uniform float gain = 2.0;
+varying vec2 w;
+varying float slope;
+vec2 h2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.xx + p.yx) * p.xy); }
+void vertex() {
+	w = VERTEX;
+	float d = length(w) / 3.3;
+	float up = pow(max(0.0, 1.0 - d * d), 1.5);
+	slope = dot(normalize(w + 0.001), vec2(-0.707, -0.707)) * d * (1.0 - d) * 2.4;
+	VERTEX = vec2((w.x - w.y) * 32.0, (w.x + w.y) * 16.0 - up * k * k * 34.0 + sin(TIME * 70.0 + d * 9.0) * 1.2 * k * up);
+}
+void fragment() {
+	float d = length(w) / 3.3;
+	vec4 f = texture(floor_pic, floor(vec2((w.x - w.y) * 32.0, (w.x + w.y) * 16.0)) / vec2(1088.0, 544.0) + 0.5);
+	vec2 q = w * 1.45;
+	vec2 b = floor(q);
+	vec2 mine = vec2(0.0);
+	float m1 = 9.0;
+	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+		vec2 o = b + vec2(float(i), float(j));
+		vec2 r = o + 0.27 + 0.46 * h2(o + 17.0) - q;
+		float l = dot(r, r);
+		if (l < m1) { m1 = l; mine = r; }
+	}
+	float seam = 9.0;
+	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+		vec2 o = b + vec2(float(i), float(j));
+		vec2 r = o + 0.27 + 0.46 * h2(o + 17.0) - q;
+		vec2 v = r - mine;
+		if (dot(v, v) > 0.0001) seam = min(seam, dot(0.5 * (mine + r), normalize(v)));
+	}
+	// (each slab tipped its own way, so that it is stone coming apart and no net)
+	vec2 own = h2(floor((q + mine) * 7.0) + 3.0) - 0.5;
+	float wide = 0.17 * k * k * smoothstep(1.0, 0.1, d) * (0.35 + 1.3 * h2(b + 5.0).x);
+	vec3 c = f.rgb * (1.0 + slope * k + (own.x + own.y) * 0.55 * k + 0.25 * k + light * gain * 0.10 * k * (1.0 - d));
+	if (seam < wide) c = seam > wide - 0.03 ? vec3(0.05, 0.04, 0.06) : g0 * (0.55 + 0.6 * k);
+	COLOR = vec4(c, f.a * step(d, 1.0) * step(0.02, k));
 }
 """
 ## THE LIGHT STOOD UP between the stones: each shaft VERTEX (across it, how high up it 0 to 1), COLOR (its angle, wide, high, own number).
@@ -269,6 +331,7 @@ const SHAFT_SHADER := "shader_type canvas_item;\nrender_mode blend_add;\n" + RIM
 uniform sampler2D grain : filter_linear, repeat_enable;
 uniform vec3 glow : source_color;
 uniform float lit = 1.0;
+uniform float tall = 1.0;
 varying vec3 k;
 varying float way_far;
 void vertex() {
@@ -278,11 +341,11 @@ void vertex() {
 	float size = clamp(R / 5.0, 0.35, 1.1);
 	float wide = (0.16 + 0.55 * COLOR.g * COLOR.g) * size * (1.0 + 0.5 * s);
 	vec2 w = dir * (rim(a) + 0.35 + s * 0.55) + vec2(-dir.y, dir.x) * VERTEX.x * wide;
-	float high = (60.0 + 120.0 * COLOR.b) * size * (0.86 + 0.14 * sin(TIME * (0.5 + COLOR.a) + COLOR.a * 40.0));
+	float high = (60.0 + 120.0 * COLOR.b) * size * (tall + 1.6 * broken(dir)) * (0.86 + 0.14 * sin(TIME * (0.5 + COLOR.a) + COLOR.a * 40.0));
 	VERTEX = vec2((w.x - w.y) * 32.0, (w.x + w.y) * 16.0 - s * high);
 	k = vec3(UV.x, s, COLOR.a);
 	// (those at the near side are seen through: fainter)
-	way_far = 1.0 - 0.62 * clamp((dir.x + dir.y) * 0.7, 0.0, 1.0);
+	way_far = (1.0 - 0.62 * clamp((dir.x + dir.y) * 0.7, 0.0, 1.0)) * (1.0 + 1.3 * broken(dir)) * (0.8 + 0.2 * tall);
 }
 void fragment() {
 	float dust = texture(grain, vec2(k.x * 0.35 + k.z * 9.0, k.y * 0.9 - TIME * 0.05)).r;
@@ -336,6 +399,9 @@ var _lit: Polygon2D
 var _stones: Array = []
 var _shafts: MeshInstance2D
 var _snow: MeshInstance2D
+var _dome: MeshInstance2D = null
+var _back := 0.0
+var _breach := Vector3(1, 0, 0)
 var _stood: Array = []
 var _faces: Array = []   # [what stands in its light, its own self_modulate, how much of the light reaches it, its tile's distance]
 ## (what the floor's look stands on each tile within reach: tile -> [its nodes]; those hidden now, each with whether it was seen)
@@ -612,13 +678,97 @@ func shine(v: float) -> void:
 	_light_faces()
 
 
-## SHUT, how far (0 to 1): the stones down, crooked, a drift of the other place left lying among them.
-func rest(k: float) -> void:
-	_ground.material.set_shader_parameter("left", k)
+func _tell_stones(what: String, v) -> void:
 	for s in _stones:
 		if is_instance_valid(s):
-			s.material.set_shader_parameter("fall", k)
+			s.material.set_shader_parameter(what, v)
+
+
+## THE FLOOR SWELLS (0 to 1) before it breaks; nothing of it once it has.
+func swell(k: float) -> void:
+	if k <= 0.0:
+		if _dome != null:
+			_dome.queue_free()
+			_dome = null
+		return
+	if _dome == null:
+		if pics == null or pics.floor_pic == null:
+			return
+		var v := PackedVector2Array([Vector2.ZERO])
+		var ix := PackedInt32Array()
+		for i in 12:
+			for j in 36:
+				v.append(Vector2.from_angle(j * TAU / 36.0) * 3.3 * (i + 1) / 12.0)
+				var o := 1 + i * 36 + j
+				var n := 1 + i * 36 + (j + 1) % 36
+				if i == 0:
+					ix.append_array([0, o, n])
+				else:
+					ix.append_array([o - 36, o, n, o - 36, n, n - 36])
+		var uv := PackedVector2Array()
+		uv.resize(v.size())
+		var col := PackedColorArray()
+		col.resize(v.size())
+		col.fill(Color.WHITE)
+		_dome = MeshInstance2D.new()
+		_dome.mesh = _mesh(v, uv, col, ix)
+		var L: Dictionary = LOOKS[place]
+		var m := shader("dome", DOME_SHADER)
+		m.set_shader_parameter("floor_pic", pics.floor_pic)
+		m.set_shader_parameter("light", Vector3(L["light"].r, L["light"].g, L["light"].b))
+		m.set_shader_parameter("gain", L["gain"])
+		m.set_shader_parameter("g0", L["grain"][0])
+		_dome.material = m
+		add_child(_dome)
+		RenderingServer.canvas_item_set_custom_rect(_dome.get_canvas_item(), true, Rect2(-300, -200, 600, 400))
+	_dome.material.set_shader_parameter("k", k)
+
+
+## Its stones thrown out (0 whole floor, 1 hanging), and its light with them: over-bright and high as they fly.
+func fling(k: float, flash: float) -> void:
+	_tell_stones("flung", k)
+	_shafts.material.set_shader_parameter("tall", 1.0 + 1.0 * flash)
+
+
+## THE FAR RIM BROKEN OPEN at angle `a`, `k` (0 to 1): its stones up and out of the way, the light behind.
+func break_at(a: float, k: float) -> void:
+	_breach = Vector3(cos(a), sin(a), k)
+	for m in _mats:
+		m.set_shader_parameter("breach", _breach)
+
+
+## NO STONE BEFORE A FACE: the near stones go clear where he or one of `list` stands behind them.
+func give_way(dt: float, hero, list: Array) -> void:
+	for i in _stones.size():
+		var s = _stones[i]
+		if not is_instance_valid(s):
+			continue
+		var want := 0.0
+		var n := 0
+		for m in [hero] + list:
+			if not is_instance_valid(m):
+				continue
+			var d: Vector2 = m.position - s.position
+			# (behind them, as near as a body is high, and as wide as these stones lie)
+			if absf(d.x) < 26.0 + R * 9.0 and d.y < 4.0 and d.y > -58.0:
+				want = 1.0
+				break
+		var now := move_toward(float(s.get_meta("clear", 0.0)), want, dt * 5.0)
+		if now != float(s.get_meta("clear", 0.0)):
+			s.set_meta("clear", now)
+			s.material.set_shader_parameter("clear", now)
+
+
+## THE STONES FALL (0 to 1), each in its own time.
+func drop(k: float) -> void:
+	_tell_stones("fall", k)
+
+
+## SHUT, how far (0 to 1): a drift of the other place left lying among the stones that fell.
+func rest(k: float) -> void:
+	_ground.material.set_shader_parameter("left", k)
 	if k >= 1.0:
+		_tell_stones("clear", 0.0)
 		for n in [_lit, _shafts, _snow]:
 			if n != null:
 				n.visible = false
@@ -870,6 +1020,8 @@ class Rip extends Node2D:
 	## (how far its loose pieces stand off it)
 	var curl := 14.0
 	var glow := 0.8
+	## (how near he is, 0 to 1: it shivers)
+	var stir := 0.0
 	var t := 0.0
 	var place := "mere"
 	var _win: Texture2D
@@ -910,7 +1062,7 @@ class Rip extends Node2D:
 	func _mid(u: float) -> float:
 		var k := pow(u, 0.8) * 4.6 + 0.3
 		var i := floori(k)
-		return lerpf(_n(i, 71) - 0.5, _n(i + 1, 71) - 0.5, k - i) * minf(tall * 0.30, 40.0) * (1.0 - 0.35 * u)
+		return lerpf(_n(i, 71) - 0.5, _n(i + 1, 71) - 0.5, k - i) * minf(tall * 0.30, 40.0) * (1.0 - 0.35 * u) + (_n(i, int(t * 22.0) % 97) - 0.5) * 7.0 * stir * stir
 
 	## Its two edges at step `i` from its top: broken straight from step to step.
 	func _edge(i: int) -> Array:
@@ -953,7 +1105,7 @@ class Rip extends Node2D:
 			var u := 0.10 + 0.80 * _n(i, 21)
 			var way := -1.0 if i % 2 == 0 else 1.0
 			var e: Vector2 = (L if way < 0.0 else Q)[clampi(roundi(u * STEPS), 0, STEPS)]
-			var c := e + Vector2(way * (7.0 + curl * (0.4 + _n(i, 22))), 4.0 * sin(t * (0.7 + _n(i, 23)) + i * 2.0))
+			var c := e + Vector2(way * (7.0 + curl * (0.4 + _n(i, 22))), (4.0 + 5.0 * stir) * sin(t * (0.7 + _n(i, 23)) * (1.0 + 5.0 * stir) + i * 2.0))
 			var s := (4.0 + 10.0 * _n(i, 24)) * clampf(tall / 122.0, 0.5, 1.8)
 			var a := _n(i, 25) * TAU + 0.12 * sin(t * 0.9 + i)
 			var P := PackedVector2Array()
@@ -990,7 +1142,7 @@ class Rip extends Node2D:
 				var k := float(j) / n
 				var w := (3.0 + 15.0 * sin(PI * clampf(k * 0.86 + 0.10, 0.0, 1.0))) * (0.65 + 0.7 * _n(j, 51)) * clampf(wide / 34.0, 0.8, 2.0)
 				P.append([foot + dir * long * k + side * (_n(j, 52) - 0.5) * 34.0 * minf(1.0, k * 3.0), w, 0.85 * glow * pow(1.0 - k, 0.7)])
-			var c0 := Color(c, P[0][2])
+			var c0 := Color(c, P[0][2] * (1.0 - 0.35 * stir * _n(3, int(t * 17.0) % 89)))
 			var c1 := Color(c, P[1][2])
 			_floor_light.draw_primitive(PackedVector2Array([P[0][0] - side * P[0][1], P[0][0] + side * P[0][1], P[1][0] + side * P[1][1], P[1][0] - side * P[1][1]]), PackedColorArray([c0, c0, c1, c1]), PackedVector2Array())
 		var tex: Texture2D = preload("res://scripts/figure_glow.gd").tex()

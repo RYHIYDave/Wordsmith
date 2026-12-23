@@ -5,7 +5,7 @@
 ##     has one. SOME FLOORS HAVE NONE (the Ledge Road and Echo Canyon, floors 7 and 8, have not one of 4 tiles): there it opens where the
 ##     most of it is floor, and THE ICE IS REAL GROUND WHILE IT LIES THERE (`_ground`): he walks everywhere he sees ice. Never where the
 ##     ice would join two stretches of the floor that are far apart by foot; one left on it as it shuts is carried in with the rim.
-##   IT OPENS as he comes within TOUCH of it: to OPEN tiles in OPEN_IN seconds.
+##   IT OPENS as he comes within TOUCH of it, or as the first dies at it: to OPEN tiles, in OPENS seconds (`_ripping`), and nothing hurts him in them.
 ##   IT SHUTS: SHUT tiles a second, whether he is in it or not, times his hero's own number (PULL_AT). LIFE TAKEN HOLDS IT (GIVES): what
 ##     he takes off one of them runs the rim out at once by that share of what its whole life gives, its death the rest; never past MOST.
 ##   WHAT COMES OUT: waves of WAVE over the rim, no more than AT_ONCE on their feet, of the floor's own strength.
@@ -39,7 +39,9 @@ const WORD_IN := 3
 const FROM := 2
 const TOUCH := 1.25
 const OPEN := 6.2
-const OPEN_IN := 0.5
+## (its opening: all of it, and how long the floor swells before it breaks, seconds)
+const OPENS := 1.6
+const SWELL := 0.62
 const SHUT := 0.3
 ## (and so much more by HARD seconds: the longer it is held the harder it pulls)
 const SHUT_MORE := 0.38
@@ -83,7 +85,7 @@ const LEFT_R := 2.0
 ## (how near its chest's middle he can stand, tiles)
 const CHEST_R := 1.05
 ## (seconds of its guardian's fall seen before it is gone)
-const FALLS := 1.0
+const FALLS := 1.5
 
 ## THE PLACES THAT CAN SHOW THROUGH, one entry each: `on` the floors it opens on (empty: any); `kinds` what comes out: the game's kind and
 ## the floor whose file has its numbers, the figure it is drawn as, how many of a wave, how strong beside a plain one of the floor's
@@ -171,7 +173,6 @@ var _defs_put: Array = []
 var _was := {}           # tile -> [tiles, walk, cut, step, gap] as the floor had it
 var _ground_r := -1.0
 var _ink: Ink
-var _gate = null
 var _chief_t := 0.0
 var _chest: Chest = null
 var _hum: AudioStreamPlayer
@@ -468,6 +469,8 @@ func _say(text: String) -> void:
 
 ## Each frame while it is open: where he is, for the crowd's wash; his rim; how high each one's picture reaches, for its bar and name.
 func _seen_through() -> void:
+	if look != null and is_instance_valid(look) and phase in ["open", "chief"]:
+		look.give_way(get_process_delta_time(), hero, out.map(func(o): return o["m"]))
 	var inside: bool = look != null and is_instance_valid(look) and hero.alive and hero.world.distance_to(at) < R()
 	if inside and _him == null:
 		_him = Him.new()
@@ -519,59 +522,86 @@ func _shimmer() -> void:
 	if d < 9.0 and not loot.rift_told:
 		loot.rift_told = true
 		_say(P["line"])
-	if hero.alive and d < TOUCH and figs != null and figs.whole() and pics.light_pic != null:
+	rip.stir = clampf((6.0 - d) / 4.5, 0.0, 1.0)
+	var set_off: bool = d < TOUCH
+	# (or the first to die at it)
+	if d < 9.0 and not set_off:
+		for m in monsters.list:
+			if is_instance_valid(m) and m.dead and m._dead_for < 0.3 and m.world.distance_to(at) < 2.6:
+				set_off = true
+	if hero.alive and set_off and figs != null and figs.whole() and pics.light_pic != null:
 		_to("ripping")
 		pics.again()
-		_play("ledge_crumble", -1.0, 0.7)
+		_play("ledge_crumble", -2.0, 0.6)
 		_play("mirror_crack", -6.0, 0.8)
 
 
 ## It rips: a breath held, down to the ground, and out.
+## THE OPENING, 1.6 s, and nothing hurts him in it. The crack runs down into the ground and he is pushed back; the floor swells and comes
+## apart (SWELL); it breaks: its slabs are flung out and up, and stop, hanging; the light falls through them all at once.
 func _ripping() -> void:
-	if t < 0.22:
-		var k := t / 0.22
-		rip.tall = lerpf(122.0, 250.0, k * k)
-		rip.off = lerpf(6.0, 0.0, k)
-		rip.wide = lerpf(34.0, 46.0, k)
-		rip.curl = lerpf(14.0, 40.0, k)
+	hero._invuln = maxf(hero._invuln, 0.25)
+	if look == null:
+		look = Look.new()
+		look.place = place
+		look.pics = pics
+		look.tear(main, at, 0.0)
+		look.shine(0.0)
+		look.fling(0.0, 0.0)
+		_make_defs()
+		monsters.perils.warm(_kinds_here() + P["films"])
+		_warmed = true
+		_play("beamHum", -4.0, 0.5)
+	if t < SWELL:
+		var k := t / SWELL
+		rip.stir = 1.0
+		rip.off = lerpf(6.0, 0.0, minf(1.0, k * 4.0))
+		rip.tall = lerpf(122.0, 172.0, k * k)
+		rip.wide = lerpf(34.0, 20.0, k)
+		look.swell(k)
+		if not has_meta("pushed") and hero.world.distance_to(at) < 2.4:
+			set_meta("pushed", true)
+			var d: Vector2 = hero.world - at
+			hero.knock(d.normalized() if d.length() > 0.1 else Vector2(0.7, 0.7), 1.5)
+		if fmod(t, 0.13) < get_process_delta_time():
+			hero.kick(1.0 + 2.0 * k)
+			_ink.burst(Vector2.from_angle(_rng.randf() * TAU) * _rng.randf() * 1.6, 0.6)
 		return
-	look = Look.new()
-	look.place = place
-	look.pics = pics
-	look.tear(main, at, 0.4)
-	_ink.wind_t = 0.0
-	hero.kick(12.0)
-	monsters.fx.hold(0.09)
-	_play("gust", 1.0, 0.8)
-	_play("slab_quake", 1.0, 0.8)
-	_play("shatter", -5.0, 0.7)
-	if hero.props != null and is_instance_valid(hero.props):
-		hero.props.strike(at, OPEN)
-	_make_defs()
-	monsters.perils.warm(_kinds_here() + P["films"])
-	_warmed = true
-	_fill()
-	_to("open")
-	held = 0.0
-
-
-func _open(dt: float) -> void:
+	if not has_meta("broke"):
+		set_meta("broke", true)
+		look.swell(0.0)
+		_ink.wind_t = 0.0
+		_ink.scraps(1.6)
+		hero.kick(15.0)
+		monsters.fx.hold(0.10)
+		# (one deep blow)
+		_play("slab_quake", 5.0, 0.5)
+		_play("trapBoom", 1.0, 0.5)
+		_play("gust", 1.0, 0.7)
+		if hero.props != null and is_instance_valid(hero.props):
+			hero.props.strike(at, OPEN)
+	var u := t - SWELL
 	if rip != null:
-		# (the standing tear thrown wide and gone into the circle)
-		var k := t / 0.28
+		var k := u / 0.16
 		if k >= 1.0:
 			rip.queue_free()
 			rip = null
 		else:
-			rip.wide = lerpf(34.0, 300.0, k)
-			rip.tall = lerpf(230.0, 40.0, k * k)
-			rip.modulate.a = 1.0 - k * k
-	if t < OPEN_IN and phase == "open" and held < OPEN_IN:
-		# (out past where it will lie, and back)
-		var u := t / OPEN_IN
-		look.R = OPEN * (1.0 + 2.2 * pow(u - 1.0, 3.0) + 1.2 * pow(u - 1.0, 2.0)) if u > 0.0 else 0.4
-		held += dt
-		return
+			rip.wide = lerpf(20.0, 260.0, k)
+			rip.modulate.a = 1.0 - k
+	var o := clampf(u / 0.40, 0.0, 1.0)
+	look.R = OPEN * (1.0 + 2.2 * pow(o - 1.0, 3.0) + 1.2 * pow(o - 1.0, 2.0)) if o > 0.0 else 0.0
+	look.fling(clampf(u / 0.52, 0.0, 1.0), clampf(1.0 - (u - 0.25) / 0.7, 0.0, 1.0))
+	look.shine(minf(1.0, u / 0.10) + 0.5 * clampf(1.0 - u / 0.5, 0.0, 1.0))
+	if u >= OPENS - SWELL:
+		look.shine(1.0)
+		look.fling(1.0, 0.0)
+		_fill()
+		_to("open")
+		held = 0.0
+
+
+func _open(dt: float) -> void:
 	held += dt
 	_fallen()
 	_melting(dt)
@@ -682,13 +712,22 @@ func _fill() -> void:
 
 
 func _come_out(dt: float) -> void:
+	_climbing(dt)
 	_come -= dt
 	while _come <= 0.0 and not _queue.is_empty() and out.size() < _most() and hero.world.distance_to(at) < R() + 5.0:
 		_come += 0.05
-		if not _one(_queue[0]):
+		var q: Dictionary = _queue[0]
+		if not _one(q):
 			_come = 0.2
 			return
 		_queue.pop_front()
+		if q["kind"] in LEAP:
+			# (those that leap come as a pack: up to three more of the kind over the same stones)
+			for k in 3:
+				var i := _queue.find(q)
+				if i < 0 or out.size() >= _most() or not _one(q, _last_a + (0.16 + 0.05 * k) * (1.0 if k % 2 == 0 else -1.0) * (1 + k / 2)):
+					break
+				_queue.remove_at(i)
 
 
 ## How hard it draws shut now, tiles a second.
@@ -716,16 +755,17 @@ func _most() -> int:
 
 
 ## One over the rim, up from under the page's edge: never within 2.6 tiles of him (1.5 where the circle is small), nor on another.
-func _one(q: Dictionary) -> bool:
+func _one(q: Dictionary, by := INF) -> bool:
 	var least := minf(2.6, R() * 0.75)
-	for k in 14:
-		var a := _rng.randf() * TAU
-		var p := at + Vector2.from_angle(a) * maxf(0.8, R() - 0.45)
+	for k in (14 if by == INF else 1):
+		var a := _rng.randf() * TAU if by == INF else by
+		var p := at + Vector2.from_angle(a) * maxf(0.8, R() - (1.5 if q["kind"] in LEAP else 0.8))
 		if p.distance_to(hero.world) < least or not monsters.clear(p.x, p.y, 0.42):
 			continue
 		if out.any(func(o): return is_instance_valid(o["m"]) and o["m"].world.distance_to(p) < (float(o["wide"]) + float(q["wide"])) * 0.42):
 			continue
-		_make(q, p)
+		_climb(_make(q, p), a, p, q["kind"] in LEAP)
+		_last_a = a
 		return true
 	return false
 
@@ -765,13 +805,68 @@ func _make(q: Dictionary, p: Vector2):
 		m.dmg_min = whole_of * float(CHIEF_BLOW[0])
 		m.dmg_max = whole_of * float(CHIEF_BLOW[1])
 	else:
-		# (up over the edge)
-		m.arrive(0.0, 0.62)
-		m._arrive["opened"] = true
-		m._arrive["age"] = 0.2
-		m._t = 0.42
+		m.state = "rise"
+		m._t = 9.0
 	out.append({"m": m, "wide": float(q["wide"]), "gives": str(q["gives"])})
 	return m
+
+
+## THEY CLIMB IN over the hanging stones: hands and head first over the top of one, then the body, and down inside; those that LEAP come
+## over in one bound. Nothing reaches one, nor does it strike, till it is down.
+const LEAP := ["wolf", "dune_jackal"]
+const CLIMBS := 0.62
+const LEAPS := 0.46
+var _climbs: Array = []
+var _last_a := 0.0
+
+
+func _climb(m, a: float, to: Vector2, leaps: bool) -> void:
+	m.set_meta("climbs", true)
+	var from := at + Vector2.from_angle(a) * (R() + (1.1 if leaps else 0.45))
+	_climbs.append({"m": m, "a": a, "from": from, "to": to, "t": -_rng.randf_range(0.0, 0.10), "leaps": leaps, "secs": LEAPS if leaps else CLIMBS})
+	m.world = from
+	m._arrive = {"age": 0.0, "rise": 1.0, "opened": true}
+	m._set_list("attack" if leaps else ("crawl" if m.art.has("crawl") else "walk"), true)
+	_step_climb(_climbs[-1], 0.0)
+
+
+func _climbing(dt: float) -> void:
+	for c in _climbs:
+		if is_instance_valid(c["m"]) and not c["m"].dead:
+			_step_climb(c, dt)
+	_climbs = _climbs.filter(func(c): return is_instance_valid(c["m"]) and not c["m"].dead and c["t"] < c["secs"])
+
+
+func _step_climb(c: Dictionary, dt: float) -> void:
+	c["t"] += dt
+	var m = c["m"]
+	var k := clampf(float(c["t"]) / float(c["secs"]), 0.0, 1.0)
+	var up := 0.0
+	if c["leaps"]:
+		m.world = (c["from"] as Vector2).lerp(c["to"], k)
+		m.pop = 25.0 * sin(PI * pow(k, 0.85)) + 5.0 * (1.0 - k)
+		up = clampf(k / 0.22, 0.0, 1.0)
+	else:
+		# (the top of the stone is where it shows first; it hauls itself up over it, and drops)
+		var over := clampf(k / 0.62, 0.0, 1.0)
+		var down := clampf((k - 0.62) / 0.38, 0.0, 1.0)
+		var top := at + Vector2.from_angle(c["a"]) * (R() + 0.1)
+		m.world = (c["from"] as Vector2).lerp(top, over).lerp(c["to"], down)
+		m.pop = 13.0 * (1.0 - down * down)
+		up = 0.16 + 0.84 * smoothstep(0.0, 1.0, over) if k > 0.0 else 0.0
+	# (monster.gd risen_by, turned about: the age at which that much of it is up)
+	m._arrive["age"] = 0.3 + 0.7 * (1.0 - sqrt(1.0 - up))
+	m.face = (hero.world - m.world).normalized()
+	if k >= 1.0:
+		m.pop = 0.0
+		m._arrive = {}
+		m.remove_meta("climbs")
+		m._sprite.self_modulate = Color.WHITE
+		m._sprite.region_enabled = false
+		m.state = "chase"
+		m._t = 0.0
+		if not c["leaps"]:
+			_ink.burst(m.world - at, 0.35)
 
 
 func _no_lane(m) -> void:
@@ -790,9 +885,6 @@ func _fallen() -> void:
 			continue
 		if not m.dead:
 			_taken(o)
-			# (its coming up is the page's sound, not the game's rift's)
-			if m.state == "rise" and m._t <= 0.05 and not m._arrive.is_empty():
-				m._arrive = {}
 			# (they are the ice's: one the rim has passed, or that has followed him off it, melts)
 			o["off"] = float(o.get("off", 0.0)) + get_process_delta_time() if m != chief and m.world.distance_to(at) > R() + 0.7 else 0.0
 			if float(o["off"]) > 0.6:
@@ -850,30 +942,20 @@ func _call_chief() -> void:
 	_queue = []
 	_more = 0.0
 	look.strain(0.0, 0.0)
-	# (far across from him, to the side the screen is widest, on whole ground)
-	var best := at
+	# (on the far side, to his left or his right, where the screen shows all of it, coming broad across to him; on whole ground)
+	var best := PI
 	var score := -INF
-	for k in 16:
-		var a := k * TAU / 16.0
-		var p := at + Vector2.from_angle(a) * maxf(1.0, R() - 2.3)
-		if not monsters.clear(p.x, p.y, 0.8):
-			continue
+	for k in 13:
+		var a := -PI + (k - 1) * PI / 22.0
+		var p := at + Vector2.from_angle(a) * (CHIEF_R - 2.0)
 		var s := Iso.to_screen(p.x - hero.world.x, p.y - hero.world.y)
-		var v := minf(absf(s.x), 330.0) - absf(s.y - 10.0) * 0.9 - (40.0 if s.x > 0.0 else 0.0)
+		var v := -absf(absf(s.x) - 210.0) - absf(s.y + 40.0) * 1.6 - (0.0 if monsters.clear(p.x, p.y, 0.8) else 900.0)
 		if v > score:
 			score = v
-			best = p
-	_gate = Look.Rip.new()
-	_gate.place = place
-	_gate.tall = 30.0
-	_gate.wide = 4.0
-	_gate.off = 0.0
-	_gate.curl = 12.0
-	_gate.position = Iso.to_screen(best.x, best.y)
-	_gate.set_meta("at", best)
-	monsters.stands.add_child(_gate)
-	_play("slab_quake", 1.0, 0.6)
-	_play("mirror_crack", -3.0, 0.6)
+			best = a
+	_comes = best
+	_play("slab_quake", 2.0, 0.6)
+	_play("gust", 0.0, 0.6)
 
 
 func _chief(dt: float) -> void:
@@ -892,52 +974,7 @@ func _chief(dt: float) -> void:
 				_queue.append(P["kinds"][_rng.randi_range(0, (P["kinds"] as Array).size() - 2)])
 		_chief_in(dt)
 	_come_out(dt)
-	if _gate != null and is_instance_valid(_gate):
-		var g: Vector2 = _gate.get_meta("at")
-		var way: Vector2 = (hero.world - g).normalized() if chief == null else _gate.get_meta("way")
-		if t < 0.55:
-			var k := 1.0 - pow(1.0 - t / 0.55, 3.0)
-			_gate.tall = lerpf(30.0, 236.0, k)
-			_gate.wide = lerpf(4.0, 216.0, k)
-			_gate.curl = lerpf(12.0, 42.0, k)
-			_gate.glow = 0.9
-		elif chief == null:
-			hero.kick(9.0)
-			_play("gust", 0.0, 0.7)
-			var m = _make(P["chief"], g - way * 1.5)
-			m.xp = float(_plain["xp"]) * CHIEF_XP
-			if "rift" in m.h2:
-				m.h2.rift = self
-			m.face = way
-			m.state = "rise"
-			m._t = 9.0
-			m._set_list("walk", true)
-			m.modulate.a = 0.0
-			chief = m
-			_chief_t = 0.0
-			_gate.set_meta("way", way)
-		elif chief.state == "rise":
-			# (head first through it: what of it is still behind the page is seen only through the tear)
-			_chief_t += dt
-			var k2 := clampf(_chief_t / 1.5, 0.0, 1.0)
-			chief.world = g + way * lerpf(-1.9, 1.7, k2 * k2 * (3.0 - 2.0 * k2))
-			chief.face = way
-			chief.modulate.a = smoothstep(0.30, 0.46, k2)
-			if _chief_t >= 1.5:
-				chief.modulate.a = 1.0
-				chief._t = 0.0
-				chief.state = "chase"
-				chief._set_list("idle")
-				sfx.play("boss_roar", -2.0)
-				hero.kick(7.0)
-				_gate.set_meta("shut", t)
-		elif _gate.has_meta("shut"):
-			var k3: float = (t - float(_gate.get_meta("shut"))) / 0.4
-			_gate.wide = lerpf(216.0, 0.0, k3)
-			_gate.curl = lerpf(42.0, 4.0, k3)
-			if k3 >= 1.0:
-				_gate.queue_free()
-				_gate = null
+	_guardian_comes(dt)
 	if chief != null and (not is_instance_valid(chief) or chief.dead):
 		_owed = 0.0
 		_melt_all()
@@ -946,6 +983,69 @@ func _chief(dt: float) -> void:
 		monsters.fx.hold(0.16)
 		hero.kick(12.0)
 		_play("gust", -2.0, 1.2)
+
+
+## ITS GUARDIAN COMES, 2.4 s: the whole far rim breaks open, the other place's light behind it, and it climbs through as one great body,
+## each step felt, its name with it.
+const COMES := 2.0
+var _comes := 0.0
+
+
+func _guardian_comes(dt: float) -> void:
+	if chief != null and not is_instance_valid(chief):
+		return
+	if t < 0.4:
+		look.break_at(_comes, smoothstep(0.0, 1.0, t / 0.4))
+		return
+	var out_of := Vector2.from_angle(_comes)
+	if chief == null:
+		look.break_at(_comes, 1.0)
+		hero.kick(12.0)
+		_play("trapBoom", 0.0, 0.55)
+		_ink.scraps(1.2)
+		var m = _make(P["chief"], at + out_of * (R() + 1.6))
+		m.xp = float(_plain["xp"]) * CHIEF_XP
+		if "rift" in m.h2:
+			m.h2.rift = self
+		m.state = "rise"
+		m._t = 9.0
+		m.set_meta("climbs", true)
+		m._arrive = {"age": 0.0, "rise": 1.0, "opened": true}
+		m._set_list("walk", true)
+		chief = m
+		_chief_t = 0.0
+		main.boss_card(P["chief"]["name"], 3.0)
+	if chief.dead or chief.state != "rise":
+		# (the rim closes after it)
+		var k := clampf(1.0 - (_chief_t - COMES) / 0.7, 0.0, 1.0)
+		if _chief_t < COMES + 0.8:
+			_chief_t += dt
+			look.break_at(_comes, k * k)
+		return
+	var was := _chief_t
+	_chief_t += dt
+	var k2 := clampf(_chief_t / COMES, 0.0, 1.0)
+	chief.world = at + out_of * lerpf(R() + 1.6, maxf(1.0, R() - 2.0), smoothstep(0.0, 1.0, k2))
+	chief.face = -out_of
+	var up := 0.22 + 0.78 * smoothstep(0.0, 1.0, clampf(k2 / 0.42, 0.0, 1.0))
+	chief._arrive["age"] = 0.3 + 0.7 * (1.0 - sqrt(1.0 - up))
+	chief.pop = 9.0 * (1.0 - smoothstep(0.5, 0.95, k2))
+	for f in [0.55, 1.15, 1.7]:
+		if was < f and _chief_t >= f:
+			hero.kick(6.0)
+			_play("slam", -2.0, 0.6)
+			_ink.burst(chief.world - at, 1.4)
+	if _chief_t >= COMES:
+		chief.pop = 0.0
+		chief._arrive = {}
+		chief.remove_meta("climbs")
+		chief._sprite.self_modulate = Color.WHITE
+		chief._sprite.region_enabled = false
+		chief._t = 0.0
+		chief.state = "chase"
+		chief._set_list("idle")
+		sfx.play("boss_roar", -1.0)
+		hero.kick(8.0)
 
 
 ## Its guardian is the other place's: never past its rim, carried in with it (not out of the middle of a leap).
@@ -987,55 +1087,68 @@ func _snap() -> void:
 	_melt_all()
 
 
+## LOST: quick and hard. The light is gone out of it at a stroke, and every stone comes down together.
 func _snapping(dt: float) -> void:
-	look.R = maxf(1.0, look.R - dt * 9.0)
-	look.shine(clampf(1.0 - (t - 0.2) / 0.6, 0.0, 1.0))
-	look.rest(clampf((t - 0.1) / 0.6, 0.0, 1.0))
+	look.shine(clampf(1.0 - t / 0.14, 0.0, 1.0))
+	look.R = maxf(1.0, look.R - dt * 11.0)
+	look.drop(clampf((t - 0.14) / 0.26, 0.0, 1.0))
+	look.rest(clampf((t - 0.14) / 0.3, 0.0, 1.0))
+	if not has_meta("down") and t > 0.36:
+		set_meta("down", true)
+		hero.kick(11.0)
+		_play("slam", 2.0, 0.6)
+		_play("slab_quake", 0.0, 0.9)
+		_ink.scraps(1.4)
 	_melting(dt)
 	if t > 1.1:
 		_over()
 
 
+## WON: slow. Its guardian falls and is let lie a moment; the tear draws in gently; the light goes out of the stones; then they fall, one
+## after another, each heard; the wind has stopped. The chest is there as the last of them lies.
+const DARKENS := 1.5
+const DROPS := 1.7
+const THUDS := 9
 func _sealing(dt: float) -> void:
 	_melting(dt)
-	# (its guardian falls, and as it comes down goes to ink, letters thrown out of it every way)
 	if t < FALLS:
 		return
-	if not has_meta("inked"):
-		set_meta("inked", true)
-		if chief != null and is_instance_valid(chief):
-			var p: Vector2 = chief.world - at
-			chief.visible = false
-			for i in 3:
-				_ink.burst(p + Vector2.from_angle(i * 2.1) * 0.5, 4.0)
-			for i in 12:
-				_ink.letter(p, 0.0, 2.2, i * TAU / 12.0)
-			_play("ledge_crumble", -3.0, 0.8)
-			hero.kick(7.0)
-	if t < FALLS + 0.45:
-		return
-	# (it draws in to the last of it; the light goes; the stones come down)
+	if chief != null and is_instance_valid(chief):
+		# (its body goes back to what it is of)
+		if not has_meta("gone"):
+			set_meta("gone", true)
+			for i in 4:
+				_ink.burst(chief.world - at + Vector2.from_angle(i * 1.6) * 0.5, 3.0)
+			_play("gust", -4.0, 1.1)
+		var g := clampf((t - FALLS) / 0.9, 0.0, 1.0)
+		chief.modulate = Color.WHITE.lerp(Color((Look.LOOKS[place]["grain"] as Array)[1], 0.0), g * g)
+		chief.scale = Vector2(1.0 + 0.12 * g, 1.0 - 0.7 * g * g)
 	if not has_meta("sealed_at"):
-		look.R = maxf(LEFT_R, look.R - dt * lerpf(4.0, 14.0, minf(1.0, (t - FALLS - 0.45) / 0.4)))
-		look.strain(0.0, 0.2)
+		look.R = maxf(LEFT_R, look.R - dt * lerpf(0.6, 5.0, clampf((t - FALLS) / 1.2, 0.0, 1.0)))
+		look.strain(0.0, 0.0)
 		if look.R <= LEFT_R:
 			set_meta("sealed_at", t)
-			look.strain(0.0, 0.0)
-			hero.kick(8.0)
-			_play("frost" if place == "mere" else "gust", -1.0, 0.8)
 		return
 	var k: float = t - float(get_meta("sealed_at"))
-	look.shine(clampf(1.0 - (k - 0.5) / 0.9, 0.0, 1.0))
-	look.rest(clampf(k / 0.55, 0.0, 1.0))
-	if k >= 0.4 and _chest == null:
-		hero.kick(6.0)
-		_play("ledge_crumble", 0.0, 0.8)
-		_ink.scraps(1.3)
+	look.shine(pow(clampf(1.0 - k / DARKENS, 0.0, 1.0), 1.4))
+	var f := clampf((k - DARKENS + 0.1) / DROPS, 0.0, 1.0)
+	look.drop(f)
+	look.rest(clampf((k - DARKENS * 0.5) / 1.4, 0.0, 0.99))
+	var n := int(f * THUDS)
+	if n > int(get_meta("thuds", 0)):
+		set_meta("thuds", n)
+		_play("slam" if n % 3 == 0 else "ledge_crumble", -9.0 + _rng.randf_range(-3.0, 2.0), _rng.randf_range(0.7, 1.5))
+		hero.kick(1.2)
+		_ink.burst(Vector2.from_angle(n * 2.4) * LEFT_R, 0.4)
+	if f >= 0.75 and _chest == null:
 		_chest = Chest.new()
 		_chest.place = place
 		_chest.position = Iso.to_screen(at.x, at.y)
 		monsters.stands.add_child(_chest)
-	if k > 1.5:
+		hero.kick(4.0)
+		_play("slam", -3.0, 0.8)
+		_ink.burst(Vector2.ZERO, 2.0)
+	if f >= 1.0 and k > DARKENS + DROPS + 0.3:
 		_over()
 
 
@@ -1065,7 +1178,7 @@ func _melting(dt: float) -> void:
 		if is_instance_valid(q[0]):
 			var k := clampf(q[1] / 0.8, 0.0, 1.0)
 			q[0].scale = Vector2(1.0 + 0.5 * k, 1.0 - k * k)
-			q[0].modulate = Color(1, 1, 1).lerp(Color(0.2, 0.22, 0.34, 0.0), k * k)
+			q[0].modulate = Color(1, 1, 1).lerp(Color((Look.LOOKS[place]["grain"] as Array)[1], 0.0), k * k)
 			if k >= 1.0:
 				q[0].queue_free()
 	_melt = _melt.filter(func(q): return is_instance_valid(q[0]) and q[1] < 0.8)
@@ -1075,14 +1188,16 @@ func _melting(dt: float) -> void:
 func _over() -> void:
 	# (the floor's own ground again; what lies on it, the stones and the drift, stays: rift.gd rest)
 	_shut_ground()
+	look.shine(0.0)
+	look.drop(1.0)
 	look.rest(1.0)
+	_climbs = []
 	lies = look
 	look = null
-	for q in [rip, _gate]:
+	for q in [rip]:
 		if q != null and is_instance_valid(q):
 			q.queue_free()
 	rip = null
-	_gate = null
 	for q in _melt:
 		if is_instance_valid(q[0]):
 			q[0].queue_free()
@@ -1260,9 +1375,14 @@ func _hold_in() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_RESUMED and phase in ["ripping", "open", "chief"]:
 		if look == null:
-			# (not yet ripped to the ground: as if never touched)
+			# (not yet begun to open: as if never touched)
 			_to("shimmer")
 		else:
+			look.swell(0.0)
+			look.fling(1.0, 0.0)
+			if rip != null:
+				rip.queue_free()
+				rip = null
 			_snap()
 
 
@@ -1271,7 +1391,7 @@ func _exit_tree() -> void:
 		_him.queue_free()
 	if figs != null:
 		figs.let_go()
-	for q in [rip, _gate, _chest]:
+	for q in [rip, _chest]:
 		if q != null and is_instance_valid(q) and not q.is_queued_for_deletion():
 			q.queue_free()
 
@@ -1304,11 +1424,11 @@ func _sounds(_dt: float) -> void:
 			p.stop()
 	if not on:
 		return
-	var tight := clampf(1.0 - R() / OPEN, 0.0, 1.0) if phase == "open" and held > OPEN_IN else 0.15
-	_hum.pitch_scale = lerpf(0.42, 1.15, tight * tight)
-	_hum.volume_db = linear_to_db(maxf(0.001, near * lerpf(0.10, 0.5, tight)))
+	var tight := clampf(1.0 - R() / OPEN, 0.0, 1.0) if phase == "open" and held > 0.5 else 0.15
+	_hum.pitch_scale = lerpf(0.42, 1.15, tight * tight) + (0.25 * rip.stir if phase == "shimmer" and rip != null else 0.0)
+	_hum.volume_db = linear_to_db(maxf(0.001, near * lerpf(0.10, 0.5, tight) * (1.0 + (3.0 * rip.stir if phase == "shimmer" and rip != null else 0.0)) * (minf(1.0, look.glow) if look != null and is_instance_valid(look) else 1.0)))
 	_wind.pitch_scale = 1.0
-	_wind.volume_db = linear_to_db(maxf(0.001, near * (0.35 if phase == "shimmer" else 0.7)))
+	_wind.volume_db = linear_to_db(maxf(0.001, near * (0.35 if phase == "shimmer" else 0.7 * (minf(1.0, look.glow) if look != null and is_instance_valid(look) else 1.0))))
 
 
 # --- grit, stone, the air thrown out of it ---
