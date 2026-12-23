@@ -17,7 +17,7 @@ const BURNS := 0.055
 const SHOVES := 0.016
 const LIFE_K := 2.25
 ## What each blow is of her roll.
-const HITS := {"stab": 0.54, "pass": 1.2, "legs": 0.48, "clap": 1.55, "rush": 0.8, "tumble": 1.15, "fire": 0.16, "tongue": 0.6, "bite": 1.45, "out": 0.55,
+const HITS := {"stab": 0.50, "pass": 1.2, "legs": 0.45, "clap": 1.55, "rush": 0.8, "tumble": 1.15, "fire": 0.16, "tongue": 0.6, "bite": 1.45, "out": 0.49,
 	"river": 0.34, "dive": 1.6}
 ## The hours: the white day, the evening, the dark when she has drunk the light, the night.
 const HOUR := {1: Color.WHITE, 2: Color(0.62, 0.64, 0.81), 3: Color(0.33, 0.36, 0.57)}
@@ -188,6 +188,7 @@ func _first(m) -> void:
 	_last_life = m.life
 	if m.mgr.main != null and "_arg" in m.mgr.main or m.mgr.main.has_method("_arg"):
 		var from: String = m.mgr.main._arg("mothact")
+		order = Array(m.mgr.main._arg("mothorder").split(",", false))
 		if from != "":
 			_begin_at(m, int(from))
 
@@ -205,6 +206,7 @@ const SAID := {
 ## (at most two of hers in any second; a small one only half a second after the last)
 static var _said_at: Array = [-9.0, -9.0]
 static var _said_clock := 0.0
+var order: Array = []
 
 
 static func sound(m, name: String, vol: float) -> void:
@@ -247,9 +249,15 @@ func _next(m, hero) -> void:
 			ready.append(k)
 	# (the one she has not made for the longest)
 	ready.sort_custom(func(a, b): return float(since[a]) > float(since[b]))
+	# (a check asks for them in its own order: `--mothorder=pass,clap,legs`)
+	for k in order:
+		if ready.has(k):
+			ready = [k]
+			break
 	if stabs >= 1 + int(randf() < 0.55) and not ready.is_empty() and (stage == 2 or lamp_t > 3.5):
 		stabs = 0
 		since[ready[0]] = 0.0
+		order.erase(ready[0])
 		go(m, {"pass": "away", "legs": "over", "clap": "perch", "tongue": "coil", "shake": "shake", "swarm": "away", "eyes": "torise"}[ready[0]], {"then": "swarm"} if ready[0] == "swarm" else {})
 		return
 	stabs += 1

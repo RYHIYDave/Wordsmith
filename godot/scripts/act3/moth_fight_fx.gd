@@ -308,6 +308,11 @@ func _bit(p: Vector2, h: float, way: Vector2, climb: float, big: float, kind: in
 		bits.append([p, h, way, climb, big, kind, 0.0, long, randf() * TAU])
 
 
+## A number of its own for each place, 0 to 1, the same each picture.
+static func GP_hash(i: int, j: int) -> float:
+	return fposmod(sin(i * 12.9898 + j * 78.233) * 43758.5453, 1.0)
+
+
 # --- frame by frame ---
 
 const FIRE_LONG := 5.0
@@ -536,21 +541,60 @@ func _draw_mid_now() -> void:
 		for i in 6:
 			var e := at(of.top + Vector2.from_angle(of.ENDS[[0, 3, 4, 5, 6, 7][i]]) * (of.top_r + 0.1)) - Vector2(0, 26)
 			_rope(e, c + Vector2(signf(e.x - c.x) * 40.0, 30.0 + 14.0 * i), 6.0, 3.0)
-		var puls := 1.0 + 0.03 * sin(clock * (4.0 + of.t * 1.6))
-		var tone: Color = of.hour.lightened(0.30)
-		var rows := 40
+		# (wound silk, grey, thread over thread; the lamp lights it from below; she is a dark thing in it that fills it, and pushes)
+		var T: float = of.t
+		var cold: Color = of.hour.lightened(0.12)
+		var push := Vector2(0.30 + 0.40 * GP_hash(int(T * 1.6), 3), 0.5 + 0.5 * sin(fposmod(T * 1.6, 1.0) * TAU - PI * 0.5))
+		var side := 1.0 if int(T * 1.6) % 2 == 0 else -1.0
+		var rows := 84
 		for i in rows:
 			var u := (i + 0.5) / rows
-			var w := 96.0 * pow(sin(PI * clampf(u * 0.96 + 0.02, 0.0, 1.0)), 0.72) * puls * k
-			var y := c.y - 165.0 + 330.0 * u
-			var v := 0.50 + 0.16 * (((i * 7) % 5) / 4.0)
-			for part in [[-1.0, 1.0, 0.72], [-0.82, 0.62, 1.0], [-0.6, 0.05, 1.24]]:
-				_mid.draw_rect(Rect2(dot2(Vector2(c.x + w * part[0], y)), Vector2(snappedf(w * (part[1] - part[0]), 2.0), 10)), Color(v, v * 0.98, v * 1.12) * tone * part[2])
-		for i in 26:
-			var u := (i + 1) / 28.0
-			var w := 94.0 * pow(sin(PI * u), 0.72) * puls * k
-			var tilt := 30.0 * sin(i * 2.4)
-			_mid.draw_line(Vector2(c.x - w, c.y - 165.0 + 330.0 * u), Vector2(c.x + w, c.y - 165.0 + 330.0 * u + tilt), Color(0.86, 0.85, 0.94, 0.8) * tone, 2.0)
+			var y := c.y - 168.0 + 336.0 * u
+			# (a cord above, a heavy belly below its middle, a wrung end)
+			var w := (9.0 + 92.0 * pow(maxf(0.0, sin(PI * pow(u, 1.25))), 0.9)) * k
+			var swell := 17.0 * push.y * smoothstep(0.8, 2.5, T) * exp(-pow((u - push.x) / 0.085, 2.0))
+			var l := w + (swell if side < 0.0 else 0.0) + 3.0 * GP_hash(i, 5)
+			var r := w + (swell if side > 0.0 else 0.0) + 3.0 * GP_hash(i, 6)
+			var lit := pow(u, 2.4)
+			for j in 7:
+				var x0 := lerpf(-l, r, j / 7.0)
+				var x1 := lerpf(-l, r, (j + 1) / 7.0)
+				var round_ := sin(PI * (j + 0.5) / 7.0)
+				var wound := (0.10 if ((i + j * 3 * (1 if (i / 12) % 2 == 0 else -1)) % 9 + 9) % 9 < 2 else 0.0) - 0.07 * GP_hash(i * 7 + j, 8)
+				var v := 0.30 + 0.34 * round_ + wound
+				var tone := Color(v, v * 0.98, v * 0.97) * cold + Color(0.52, 0.30, 0.12) * lit * (0.30 + 0.6 * round_)
+				# (her, folded in it)
+				var in_x := absf((j + 0.5) / 7.0 - 0.5) * 2.0
+				var her := smoothstep(0.95, 0.35, in_x + pow(absf(u - 0.56) * 2.1, 2.0)) * lerpf(0.25, 0.82, smoothstep(0.5, 4.6, T))
+				tone = tone.lerp(Color(0.07, 0.055, 0.09), her)
+				tone.a = 1.0
+				_mid.draw_rect(Rect2(dot2(Vector2(c.x + x0, y)), Vector2(snappedf(x1 - x0, 2.0) + 2.0, 4)), tone)
+		for i in 30:
+			var u := (i + 1.5) / 33.0
+			var w := (9.0 + 92.0 * pow(maxf(0.0, sin(PI * pow(u, 1.25))), 0.9)) * k
+			var tilt := 34.0 * sin(i * 2.4)
+			var y := c.y - 168.0 + 336.0 * u
+			var g := 0.62 + 0.25 * GP_hash(i, 9)
+			_mid.draw_line(dot2(Vector2(c.x - w, y - tilt * 0.5)), dot2(Vector2(c.x + w, y + tilt * 0.5)), Color(g * cold.r + 0.3 * u * u, g * cold.g + 0.17 * u * u, g * cold.b, 0.75), 2.0)
+			if i % 4 == 0:
+				# (a loose end)
+				var e := Vector2(c.x + (w if i % 8 == 0 else -w), y)
+				_mid.draw_line(e, e + Vector2(signf(e.x - c.x) * 10.0 + 5.0 * sin(clock * 1.7 + i), 22.0), Color(g * cold.r, g * cold.g, g * cold.b, 0.7), 2.0)
+		# (her eyes through it; then a foot, and another)
+		var see := smoothstep(2.8, 3.6, T)
+		for e in [-1.0, 1.0]:
+			var q := dot2(c + Vector2(24.0 * e, 62.0))
+			_mid.draw_rect(Rect2(q - Vector2(9, 6), Vector2(18, 12)), Color(0.86, 0.24, 0.48, 0.55 * see))
+			_mid.draw_rect(Rect2(q - Vector2(6, 4), Vector2(12, 8)), Color(0.03, 0.025, 0.06, see))
+		for q in [[3.7, 1.0, -30.0], [4.15, -1.0, 20.0], [4.5, 1.0, 58.0]]:
+			var o := smoothstep(q[0], q[0] + 0.12, T)
+			if o > 0.0:
+				var r0: Vector2 = c + Vector2(70.0 * q[1], q[2])
+				var r1: Vector2 = r0 + Vector2(62.0 * q[1], -44.0) * o
+				var r2: Vector2 = r1 + Vector2(30.0 * q[1], 74.0) * o
+				_mid.draw_polyline(PackedVector2Array([r0, r1, r2]), Color(0.55, 0.14, 0.32), 12.0)
+				_mid.draw_polyline(PackedVector2Array([r0, r1, r2]), Color(0.09, 0.07, 0.11), 9.0)
+				_mid.draw_line(r0 - Vector2(0, 3), r1 - Vector2(0, 3), Color(0.42, 0.34, 0.38), 2.0)
 	# HER TONGUE: a dark spring with a lit back
 	if of.tongue.size() > 1:
 		var pts := PackedVector2Array()
@@ -684,7 +728,7 @@ func _draw_glow_now() -> void:
 			_glow.draw_texture_rect(T, Rect2(p - Vector2(q[0], q[0] * 0.8), Vector2(q[0] * 2.0, q[0] * 1.6)), false, Color(0.95, 0.50, 0.17, q[1] * of.belly * (1.0 + 0.06 * sin(clock * 13.0))))
 	if of != null and of.cocoon.z > 0.01:
 		var p := at(Vector2(of.cocoon.x, of.cocoon.y)) - Vector2(0, 170)
-		_glow.draw_texture_rect(T, Rect2(p - Vector2(120, 150), Vector2(240, 300)), false, Color(0.62, 0.16, 0.34, (0.24 + 0.05 * of.t) * (0.8 + 0.2 * sin(clock * (4.0 + of.t * 1.6)))))
+		_glow.draw_texture_rect(T, Rect2(p + Vector2(-110, 10), Vector2(220, 170)), false, Color(0.55, 0.28, 0.10, 0.22))
 	if of != null and sipping > 0.01 and of.tongue.size() > 2:
 		# (the flame going up it, swallow by swallow)
 		for i in of.tongue.size():

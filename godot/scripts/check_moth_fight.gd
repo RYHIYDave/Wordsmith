@@ -65,6 +65,8 @@ func run(main, hero, b, at: Vector2, d: String) -> void:
 	var tol: Array = []
 	var was := ""
 	F.cost.fill(0)
+	if M._arg("lampat") != "":
+		F.lamp_t = float(M._arg("lampat"))
 	var tex0 := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)
 	var tex := 0.0
 	var draws := 0.0
@@ -224,13 +226,6 @@ func _play(dt: float) -> void:
 			if best_d > 1.5 and h._lunge_cd <= 0.0 and F.move != "pass":
 				h.auto_lunge = p + best * 3.0
 			return
-	if F.gone():
-		# (back to the middle, his eyes on her)
-		if p.distance_to(top) > 4.0:
-			_go(top - p)
-		h._turn((F.pos - p).normalized())
-		return
-	var to: Vector2 = F.pos - p
 	if F.move == "cocoon":
 		# (the ropes, while there is time)
 		for q in F.ropes:
@@ -241,6 +236,20 @@ func _play(dt: float) -> void:
 				else:
 					h.auto_attack = true
 				return
+	if F.move == "last" or F.move == "burst" and F.t < 0.9:
+		# (he looks on)
+		if p.distance_to(F.pos) < 3.6:
+			_go(p - F.pos)
+		else:
+			h._turn((F.pos - p).normalized())
+		return
+	if F.gone():
+		# (back to the middle, his eyes on her)
+		if p.distance_to(top) > 4.0:
+			_go(top - p)
+		h._turn((F.pos - p).normalized())
+		return
+	var to: Vector2 = F.pos - p
 	var spot: Vector2 = F.pos
 	if reach > 3.0 and F.move != "cling":
 		# (one who fights from further off)
