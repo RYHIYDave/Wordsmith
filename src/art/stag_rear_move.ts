@@ -197,7 +197,9 @@ export function figureAt(t: number): Rear {
     const stifle: P2 = [hip[0] + lp(12, 20, low) + 0.25 * (foot[0] - hip[0]), hip[1] - lp(14, 8, low)];
     const hock = bent(stifle, [foot[0], foot[1]], lp(26, 34, low), lp(24, 25, low), -1);
     const S: P3[] = [hip, [stifle[0], stifle[1], lp(hip[2], foot[2], 0.3) + (i === 3 ? -2 : 3)], [hock[0], hock[1], foot[2]], foot, down];
-    return S.map((p, n) => (n === 0 ? hip : l3(p, J[n], n === 4 && t > T.hit ? 0 : kH)));
+    // (his hoof is where it was set down whatever his body does; what is over it follows it, the higher the less)
+    const away = r.x - STANDS[0], hold = [0, 0.25, 0.7, 1, 1];
+    return S.map((p, n) => (n === 0 ? hip : n === 4 ? p : l3(p, [J[n][0] - away * hold[n], J[n][1], J[n][2]], kH)));
   };
   const swingOf = (i: number): P2 => { const h = feet[i], v = cl(h.up / 20); const f = mine(h)[0] - HOME[i][0]; return [cl(f * 0.22, -5, 5) * (1 - kB), (h.up > 0 ? -1 : 1) * (1 - kB) * walk * (h.up > 0 ? 3 * v : 1.5)]; };
   const wind = t > R.down ? -7 * st(R.down, R.down + 0.15, t) * (1 - st(T.hit, T.hit + 0.1, t)) + 8 * st(T.hit, T.hit + 0.12, t) * (1 - st(T.hit + 0.5, T.low + 0.3, t)) : t > R.go ? -6 * Math.sin(Math.PI * cl(rise)) + 2.4 * held * Math.exp(-(t - R.up) * 2) * Math.sin((t - R.up) * 9) : 1.6 * Math.sin((t - 3) * 4.6 - 1) * walk;
