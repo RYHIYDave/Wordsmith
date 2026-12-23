@@ -66,8 +66,8 @@ const ENTRANCE := {
 		{"t": LIFT + 0.28, "do": "own", "fn": "raised"},
 		{"t": LIFT + 0.28, "do": "kick", "n": 4.0},
 		{"t": SAY, "do": "own", "fn": "his_line", "secs": 2.5, "says": true},
-		{"t": SAY + 0.95, "do": "own", "fn": "said_back", "pitch": 0.86, "db": -8.0},
-		{"t": SAY + 1.6, "do": "own", "fn": "said_back", "pitch": 0.72, "db": -13.0},
+		{"t": SAY + 0.95, "do": "own", "fn": "said_back", "pitch": 0.86, "db": -11.0},
+		{"t": SAY + 1.6, "do": "own", "fn": "said_back", "pitch": 0.72, "db": -15.0},
 		{"t": GONE, "do": "own", "fn": "toll", "db": 0.0, "reach": 11.0},
 		{"t": GONE, "do": "sound", "name": "slam", "db": -11.0},
 		{"t": GONE, "do": "kick", "n": 3.0},
@@ -288,8 +288,10 @@ class Choir extends Node:
 	var yours = null
 	var spot := {}
 	var blocked: Array = []
-	## (and every lesser thing that stands there: a dead tree, a bush: none behind or before the hero's own)
+	## (and every lesser thing that stands there: a dead tree, a bush: none behind or before the hero or its own, if there is such a
+	## place; else it is faded out while they stand there, [the thing, its own strength], and is back as the fight begins)
 	var things: Array = []
+	var faded: Array = []
 	var laid := false
 	var G: Dictionary
 	var pics: Dictionary
@@ -428,6 +430,12 @@ class Choir extends Node:
 			box = r2 if box.size == Vector2.ZERO else box.merge(r2)
 		box = box.merge(Rect2(at_px(stop) + Vector2(-70, -236), Vector2(140, 262)))
 		if not spot.is_empty():
+			var both := [Rect2(at_px(spot["E"]) + Vector2(-34, -112), Vector2(68, 116)), Rect2(at_px(spot["H"]) + Vector2(-38, -108), Vector2(76, 112))]
+			for n in look.stands.get_children():
+				if n is Sprite2D and n.has_meta("look") and n.region_enabled and n.region_rect.size.x * n.scale.x >= 36.0 and n.region_rect.size.x * n.scale.x < 150.0:
+					var nr := Rect2(n.position + n.offset * n.scale, n.region_rect.size * n.scale).grow(-6.0)
+					if both.any(func(b): return b.intersects(nr)):
+						faded.append([n, n.self_modulate.a])
 			yours = load("res://scripts/hero_echo.gd").new(m.mgr.hero)
 			look.stands.add_child(yours)
 		print("CANTOR CHOIR: he comes from %s to %s; %d echoes (%s); the hero to %s, its own echo out of the wall at %s to %s" % [G["far"], stop, echoes.size(), echoes.map(func(e): return e["side"]), spot.get("H"), spot.get("W"), spot.get("E")])
@@ -435,7 +443,7 @@ class Choir extends Node:
 	## THE HERO'S PLACE: below him on the screen, near enough that the three are in one close picture; its own echo's place an arm's length off,
 	## level with it on the screen; and behind that a wall with nothing before it, two or three strides off. The nearest such to where the
 	## hero comes in, with a clear way to it.
-	func _find_spot(stop: Vector2) -> void:
+	func _find_spot(stop: Vector2, wide := false) -> void:
 		var map = m.mgr.map
 		var h: Vector2 = m.mgr.hero.world
 		var least := INF
@@ -443,14 +451,14 @@ class Choir extends Node:
 			for j in range(-16, 17):
 				var H := stop + Vector2(i, j) * 0.5
 				var o := H - stop
-				if o.x + o.y < 2.4 or o.x + o.y > 6.0 or absf(o.x - o.y) > 9.0 or not m.mgr.clear(H.x, H.y, 0.42):
+				if o.x + o.y < (1.6 if wide else 2.4) or o.x + o.y > (9.0 if wide else 6.0) or absf(o.x - o.y) > 9.0 or not m.mgr.clear(H.x, H.y, 0.42):
 					continue
 				for left in [true, false]:
 					var E := H + (Vector2(-1.25, 1.25) if left else Vector2(1.25, -1.25))
 					if not m.mgr.clear(E.x, E.y, 0.35):
 						continue
 					var k: float = own()._run(map, E, Vector2(-1, 0) if left else Vector2(0, -1))
-					if k < 0.7 or k > 4.6:
+					if k < (0.4 if wide else 0.7) or k > (7.0 if wide else 4.6):
 						continue
 					var f: float = own()._face(map, E.y if left else E.x, E.x if left else E.y, left)
 					var W := Vector2(f, E.y) if left else Vector2(E.x, f)
@@ -458,10 +466,10 @@ class Choir extends Node:
 					if blocked.any(func(r): return r.intersects(body) or r.has_point(at_px(H)) or r.has_point(at_px(E))):
 						continue
 					var stood := Rect2(at_px(E) + Vector2(-30, -100), Vector2(60, 104))
-					if things.any(func(r): return r.intersects(stood)):
-						continue
+					var you := Rect2(at_px(H) + Vector2(-34, -104), Vector2(68, 108))
+					var cluttered: int = things.filter(func(r): return r.intersects(stood)).size() + things.filter(func(r): return r.intersects(you)).size()
 					var way := h.distance_to(H)
-					var ok := way < 13.0
+					var ok := way < (18.0 if wide else 13.0)
 					for q in int(way * 3.0):
 						var p := h.lerp(H, q / (way * 3.0))
 						ok = ok and m.mgr.clear(p.x, p.y, 0.3)
@@ -469,10 +477,14 @@ class Choir extends Node:
 						continue
 					# (the two of them to one side of him, not before him)
 					var mid := (H + E) / 2.0 - stop
-					var cost := way * 0.2 + maxf(0.0, k - 2.0) * 1.0 + absf(o.x + o.y - 3.2) * 0.9 + absf(absf(mid.x - mid.y) - 3.6) * 0.9
+					# (a tree behind a head is antlers on it: a place with nothing there if there is one)
+					var cost := cluttered * 1.0 + way * 0.2 + maxf(0.0, k - 2.0) * 1.0 + absf(o.x + o.y - 3.2) * 0.9 + absf(absf(mid.x - mid.y) - 3.6) * 0.9
 					if cost < least:
 						least = cost
 						spot = {"H": H, "E": E, "W": W, "side": "L" if left else "R"}
+		# (it is never to be left out for want of a perfect place: once more, less nice about it)
+		if spot.is_empty() and not wide:
+			_find_spot(stop, true)
 
 	## THE HERO'S OWN, by the scene's clock: out of the rock at the hero's walk, stopped, turned; the weapon up; to dust, the last of them.
 	func _yours() -> void:
@@ -704,6 +716,7 @@ class Choir extends Node:
 		sunk *= clampf(1.0 - (t - GONE) / 0.6, 0.0, 1.0)
 		dim.color.a = sunk
 		dim.visible = sunk > 0.004
+		_fade(clampf((t - YOURS + 0.35) / 0.3, 0.0, 1.0) * clampf(1.0 - (t - OVER) / 0.4, 0.0, 1.0))
 		for s in haze:
 			s.modulate.a = clampf(1.0 - (t - 1.2) / 2.0, 0.0, 1.0)
 			s.visible = s.modulate.a > 0.0
@@ -731,7 +744,14 @@ class Choir extends Node:
 		m._set_list("idle", true)
 		m._show()
 
+	func _fade(k: float) -> void:
+		for q in faded:
+			if is_instance_valid(q[0]):
+				q[0].self_modulate.a = float(q[1]) * (1.0 - k)
+
 	func _clear() -> void:
+		_fade(0.0)
+		faded = []
 		for e in echoes:
 			for k in ["s", "glow", "pool"]:
 				if is_instance_valid(e[k]):
