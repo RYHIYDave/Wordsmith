@@ -61,15 +61,15 @@ interface Stuff {
 const st7 = (...s: string[]): readonly RGB[] => s.map(hex);
 const MATS: Record<number, Stuff> = {
   // felt: soft, dull, the light sinks in; its lit side goes to a warm lilac
-  [M.Felt]: { r: st7('#1d1240', '#301a62', '#4b2894', '#6d3cc0', '#9160de', '#b78cec', '#e2c0f0'), gain: 1.0, lift: 0.0, takes: 0.8 },
+  [M.Felt]: { r: st7('#1d1240', '#301a62', '#4b2894', '#6d3cc0', '#9462ea', '#b88ef6', '#e2c4fa'), gain: 1.0, lift: 0.0, takes: 0.8 },
   // the robe's wool, a little deeper and bluer than the hat
-  [M.Robe]: { r: st7('#170f38', '#28185a', '#3f2488', '#5c35b2', '#7d50d2', '#a478e2', '#d2a8ec'), gain: 1.05, lift: 0.05, takes: 0.5 },
+  [M.Robe]: { r: st7('#170f38', '#28185a', '#3f2488', '#5c35b2', '#8354e0', '#a97cee', '#d4acf4'), gain: 1.05, lift: 0.1, takes: 0.5 },
   [M.Lining]: { r: st7('#120c2c', '#1b1140', '#281858', '#382270', '#4a2e88', '#5c3c9c', '#7450b0'), gain: 0.8, lift: -0.08, takes: 0.7 },
   [M.Teal]: { r: st7('#0e1838', '#113354', '#145670', '#187c8c', '#2fa2a4', '#62c4ba', '#a4dfcc'), gain: 1.0, lift: 0.01, takes: 0.45 },
   [M.TealIn]: { r: st7('#0c1230', '#0f2040', '#113250', '#144662', '#185c74', '#227486', '#368c98'), gain: 0.7, lift: -0.08, takes: 0.6 },
   [M.Hair]: { r: st7('#380a40', '#660f52', '#9c1a64', '#d82e7a', '#f25e94', '#ff92ae', '#ffd0d0'), gain: 1.15, lift: 0.02, takes: 0.5 },
   [M.Skin]: { r: st7('#43204a', '#74395a', '#ac6064', '#d68a74', '#f0b08e', '#fdd2ae', '#fff0d6'), gain: 0.9, lift: 0.28, takes: 0.5 },
-  [M.Boot]: { r: st7('#1a1034', '#321a48', '#4e285a', '#6e3a68', '#8e5078', '#ac708c', '#d2a0ac'), gain: 1.05, lift: 0.0, takes: 0.7 },
+  [M.Boot]: { r: st7('#21133e', '#3b2052', '#562c60', '#763f6e', '#94557e', '#ac708c', '#d2a0ac'), gain: 1.05, lift: 0.05, takes: 0.7 },
   [M.Sole]: { r: st7('#140b1e', '#20122a', '#2e1a34', '#40263e', '#563448', '#704854', '#8c6060'), gain: 0.8, lift: 0, takes: 0.4 },
   [M.Glove]: { r: st7('#1a0d2c', '#2e163e', '#46204c', '#642e5a', '#86446c', '#aa6484', '#d090a4'), gain: 1.05, lift: 0.02, takes: 0.9, w: 1.2 },
   [M.Hose]: { r: st7('#110e2a', '#1b183c', '#2a2652', '#3e3a6a', '#585286', '#7a74a4', '#a8a0c0'), gain: 0.9, lift: 0, takes: 0.6 },
@@ -308,7 +308,8 @@ function settle(o: Solid, W: number, H: number, lamp: Lamp | null, out: number):
       sumW[g] += wt; sumK[g] += k; cnt[g]++; zs[g] += B.z[q];
       all += wt;
     }
-    if (all < 7.5) continue;
+    // (a dot she fills a quarter of is hers: she has no ring of ink to stand in for her edge)
+    if (all < 4) continue;
     let g = 0;
     for (let i = 1; i < keys.length; i++) if (sumW[i] > sumW[g]) g = i;
     const q = (Y + y0) * W + X + x0, c = cnt[g], m = keys[g] % 64;
@@ -455,14 +456,14 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
       [0.88, lA + 0.35, -lA - 0.35, lA + 0.3, -0.16],
       [1.0, lA + 0.6, -lA - 0.5, lA + 0.45, 0.02],
     ];
-    o.tube(shaft.map(([t, f, b, w, k]) => ({ c: add(lerp3(knee, ankle, t), mul(sf, (f + b) / 2)), u: mul(sf, (f - b) / 2), v: mul(so, w), k })), 10, M.Boot, `boot${sd}`, { flat: 0.3 });
+    o.tube(shaft.map(([t, f, b, w, k]) => ({ c: add(lerp3(knee, ankle, t), mul(sf, (f + b) / 2)), u: mul(sf, (f - b) / 2 + 0.35), v: mul(so, w + 0.35), k })), 10, M.Boot, `boot${sd}`, { flat: 0.3 });
     // the cuff: the leather turned down, wider at its lower edge, dipped behind the knee and cut to a point before it
     {
       const N = 14;
       const c0 = lerp3(knee, ankle, 0.05);
       const ring = (g: number, drop: number, pt: number): V3[] => Array.from({ length: N }, (_, j) => {
         const a = (j / N) * Math.PI * 2;
-        return add(add(c0, mul(sh, drop + pt * Math.max(0, Math.cos(a)) ** 3 - 0.5 * Math.max(0, -Math.cos(a)))), add(mul(sf, Math.cos(a) * (lK + g)), mul(so, -Math.sin(a) * (lK + g))));
+        return add(add(c0, mul(sh, drop + pt * Math.max(0, Math.cos(a)) ** 3 - 0.5 * Math.max(0, -Math.cos(a)))), add(mul(sf, Math.cos(a) * (lK + 0.3 + g)), mul(so, -Math.sin(a) * (lK + 0.3 + g))));
       });
       o.grid([ring(0.1, 0.3, -0.5), ring(0.75, -0.1, -0.5), ring(1.15, 1.2, 0.2), ring(1.3, 2.5, 0.9)], M.Boot, `cuff${sd}`, { round: true, back: M.Sole, flat: 0.6, tint: (i) => [0, 0.1, 0.02, 0.1][i] });
     }
@@ -480,7 +481,7 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     const F = foot.map(([t, w, hi, lo]) => Array.from({ length: N }, (_, j): V3 => {
       const [cx, cy] = prof((j / N) * Math.PI * 2);
       const m = lo + (hi - lo) * 0.4;
-      const P = add(add(heel, mul(fd, t < 0 ? t : t * long)), add(mul(fs, cx * w * (cy > 0 ? 1 - 0.25 * cy : 1)), mul(fu, cy > 0 ? m + (hi - m) * cy : m + (m - lo) * cy)));
+      const P = add(add(heel, mul(fd, t < 0 ? t : t * long)), add(mul(fs, cx * (w + 0.3) * (cy > 0 ? 1 - 0.25 * cy : 1)), mul(fu, cy > 0 ? m + (hi - m) * cy : m + (m - lo) * cy)));
       return P[2] < 0.02 ? [P[0], P[1], 0.02] : P;
     }));
     F.unshift(F[0].map(() => add(add(heel, mul(fd, -0.5)), mul(fu, 1.4))));
@@ -577,7 +578,7 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     for (let i = 0; i < C; i++) {
       const a = (i / C) * 2 * Math.PI, w = fold[i];
       const ring = (r: { c: V3; u: V3; v: V3 }, more: number): V3 => add(r.c, add(mul(norm(r.u), Math.cos(a) * (len(r.u) + more)), mul(norm(r.v), Math.sin(a) * (len(r.v) + more))));
-      const R = hemR[i] + 0.35 + w * 1.05 + Math.sin((wind + (i / C) * 2) * Math.PI * 2) * 0.3;
+      const R = hemR[i] + 0.8 + w * 1.05 + Math.sin((wind + (i / C) * 2) * Math.PI * 2) * 0.3;
       const hem = add([centre[0] + outs[i][0] * R, centre[1] + outs[i][1] * R, hemUp[i] - 0.55 * w] as V3, add(lag, mul(outs[i], gale * 0.4 * Math.max(0, -Math.cos(a)))));
       const band = add(hem, [0, 0, 1.0]);
       const hipP = ring(hipRing, 0.35 + 0.35 * w);
@@ -645,7 +646,7 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     const point = squareTo(sub(ud, fd), ud);
     const root = add(sh, mul(out, -1.4));
     o.rod([root, add(sh, mul(ud, 0.3)), lerp3(sh, el, 0.28), lerp3(sh, el, 0.55), lerp3(sh, el, 0.74), lerp3(sh, el, 0.88), add(el, mul(point, 0.15)), add(el, mul(fd, 1.3)), add(el, mul(fd, 2.1))],
-      [aS + 0.2, aS + 0.4, aS + 0.4, aE + 0.7, aE + 0.95, aE + 0.5, aE + 0.75, aE + 0.75, aE + 0.35], point, 9, M.Robe, `arm${sd}`,
+      [aS - 0.3, aS + 0.05, aS + 0.35, aE + 0.7, aE + 0.95, aE + 0.5, aE + 0.75, aE + 0.75, aE + 0.35], point, 9, M.Robe, `arm${sd}`,
       { flat: 0.7, ks: [0, 0.05, 0, 0, 0.05, -0.13, 0.04, 0.1, -0.05], shape: (a, i) => (i === 4 || i === 6 ? 1 + 0.08 * Math.cos(a * 3) : 1) });
     // the vambrace: flat plates round her forearm, a ridge down its outside, its two edges rolled; dark leather straps show between
     const [, fb0] = frame(fd, squareTo(sub(el, lerp3(sh, ha, 0.5)), fd));
@@ -780,7 +781,7 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     const U = tippedFrom(st, fu, BRIM_TIP);
     const Fh = norm(sub(ff, mul(U, dot(ff, U))), ff), Lh = cross(U, Fh);
     const C0 = add(HC, mul(fu, R[2] * 1.08));
-    const wide = MU_BRIM * B.tall + 1.1;
+    const wide = MU_BRIM * B.tall + 1.5;
     const C = 30;
     const brim = (r: number, dz: number, wave: number): V3[] => Array.from({ length: C }, (_, j): V3 => {
       const a = (j / C) * Math.PI * 2;
@@ -797,12 +798,12 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     const tip = add(add(C0, add(mul(U, MU_POINT * 0.8), add(mul(Fh, -MU_BENT * 1.3), mul(Lh, 0.8)))), nod);
     const at = (k: number): V3 => (k <= 0.7 ? lerp3(base, bendAt, k / 0.7) : bez(bendAt, add(bendAt, mul(U, 1.6)), tip, (k - 0.7) / 0.3));
     // (up the cone: how far, how much thicker or thinner than a straight cone, lighter or darker)
-    const up: [number, number, number][] = [[0, 1.02, 0], [0.12, 1.04, 0], [0.24, 1.06, 0], [0.33, 1.02, 0], [0.39, 1.06, 0], [0.48, 1.08, 0], [0.56, 1.0, 0], [0.61, 1.12, 0], [0.7, 1.1, 0], [0.78, 0.95, -0.1], [0.85, 1.1, 0.05], [0.93, 1.1, 0.03], [1.0, 1.0, 0.05]];
+    const up: [number, number, number][] = [[0, 1.02, 0], [0.12, 1.04, 0], [0.24, 1.06, 0], [0.33, 1.02, 0], [0.39, 1.06, 0], [0.48, 1.08, 0], [0.56, 1.05, 0], [0.61, 1.09, 0], [0.7, 1.08, 0], [0.78, 1.0, -0.08], [0.85, 1.1, 0.04], [0.93, 1.1, 0.03], [1.0, 1.0, 0.05]];
     const rings = up.map(([k, g, t]) => {
       const c = at(k);
       const d = norm(sub(at(Math.min(1, k + 0.05)), at(Math.max(0, k - 0.05))), U);
       const u = norm(sub(Fh, mul(d, dot(Fh, d))), Fh), v = norm(cross(d, u));
-      const r = Math.max(0.35, R[1] * 1.38 * (1 - k) ** 0.85 + 0.35) * g;
+      const r = Math.max(0.35, R[1] * 1.45 * (1 - k) ** 0.8 + 0.6) * g;
       return { c, u: mul(u, r), v: mul(v, r), k: t };
     });
     // (the dents run aslant: deep on one side of her hat, gone on the other)
@@ -812,7 +813,7 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
         const a = (j / 16) * Math.PI * 2;
         return i === 3 ? -0.16 * dent(a, 0.7) : i === 4 ? 0.1 * dent(a, 0.7) : i === 6 ? -0.18 * dent(a, -1.5) : i === 7 ? 0.12 * dent(a, -1.5) : i === 2 ? -0.1 * dent(a, 3.4) : 0;
       } });
-    o.tube([[0.35, 1.0, 0], [0.55, 1.05, 0.05], [1.35, 1.0, 0.08], [1.6, 0.94, 0]].map(([h2, g, k]) => ({ c: add(C0, mul(U, h2)), u: mul(Fh, R[1] * 1.46 * g), v: mul(Lh, R[1] * 1.46 * g), k })), 16, M.Glow, 'band', { flat: 0.5 });
+    o.tube([[0.35, 1.0, 0], [0.55, 1.05, 0.05], [1.35, 1.0, 0.08], [1.6, 0.94, 0]].map(([h2, g, k]) => ({ c: add(C0, mul(U, h2)), u: mul(Fh, (R[1] * 1.45 + 1.25) * g), v: mul(Lh, (R[1] * 1.45 + 1.25) * g), k })), 16, M.Glow, 'band', { flat: 0.5 });
     {
       // the patch, on the left of her hat
       const c = at(0.24), r = R[1] * 1.28 * 0.76 ** 0.9 + 0.55;
@@ -891,7 +892,7 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
       dot1(x + outward, y - 1, '#4a1c48');
       dot1(x, y, '#1a1030');
       // (the white of it, on the side she looks away from)
-      if (Math.abs(facing[0]) < 0.75 || k * look < 0) dot1(x - look, y, '#e8d8d8');
+      if (facing[2] > 0.2 && (Math.abs(facing[0]) < 0.75 || k * look < 0)) dot1(x - look, y, '#e8d8d8');
     }
     const m = seen(atF(0.9, 0, -0.58));
     if (m) {

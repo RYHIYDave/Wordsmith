@@ -549,6 +549,9 @@ var stays_down := false
 
 func _ready() -> void:
 	var clips_all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))
+	# (the Mage painted anew: her braids' ends in the look of the rest of her hair, baked_hero.gd MAGE_ANEW, off)
+	if BakedHero.MAGE_ANEW and FileAccess.file_exists(BakedHero.ANEW_DIR + "/tails.json"):
+		clips_all["tails"].merge(JSON.parse_string(FileAccess.get_file_as_string(BakedHero.ANEW_DIR + "/tails.json")), true)
 	tails = Tails.new(clips_all["tails"])
 	# (ATTACK SPEED: the greatsword's pictures' own times, his Strike's blow picture among them, to clock them by his pace: _show)
 	_clips_gs = clips_all["warrior"]["lists"]

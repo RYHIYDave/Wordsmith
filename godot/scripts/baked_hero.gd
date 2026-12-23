@@ -39,7 +39,15 @@ const PACK_KEEP := 6000
 
 ## `cls`: of a group that holds several heroes (the class cards, `cards`), which. The Brawler is baked only as the veteran
 ## (game/veteran.ts VETERAN, on): a place with no other key takes its veteran's.
+## THE MAGE PAINTED ANEW (src/art/mage_anew.ts; tools/mage_anew_bake.ts bakes a few of her lists into a copy of her files): off;
+## `--mageanew=1` on for a run (main.gd). With no copy there she is as she is.
+static var MAGE_ANEW := false
+const ANEW_DIR := "res://assets/heroes_anew"
+
+
 func _init(dir: String, group: String, place := "dungeon", cls := "") -> void:
+	if MAGE_ANEW and group == "mage" and FileAccess.file_exists(ANEW_DIR + "/mage.json"):
+		dir = ANEW_DIR
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, group]))
 	for s in data["sheets"]:
 		sheets.append(load("%s/%s" % [dir, s]))
