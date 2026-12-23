@@ -11,8 +11,12 @@ extends Node2D
 
 ## PICTURES FIRST: off until the yes.
 static var DESERT := false
+## A PLAINER WATER for a weak phone (`--plainsky=1`): the same sky, held still, no breath in the water and no threads of light on it.
+static var PLAIN_SKY := false
 
 const Iso := preload("res://scripts/iso.gd")
+const Ink := preload("res://scripts/salt_ink.gd")
+const Worm := preload("res://scripts/salt_worm.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const DIR := "res://assets/salt/"
 const RINGS := 96
@@ -23,13 +27,17 @@ var hero = null
 var monsters = null
 var flats: Node2D
 var stands: Node2D
+var sfx = null
 var land := {}
-var worm := {}
+## Him: his moves (salt_worm.gd).
+var worm = null
 var far := 640.0
 ## The line that comes toward him under the water: where its head is (tiles), which way it goes, how long it is behind; {} none.
 var wake := {}
-## Where the mirror is broken: [place, how far round (tiles)].
+## Where the mirror is broken: {at, wide, t (since), heal (how long its mending takes, 0 not yet), h (mending since)}; its water slows.
 var broken: Array = []
+## Where it swells before he comes: {at, long, t, node}.
+var _bulges: Array = []
 var _t := 40.0
 var _mats: Array = []
 var _sky: Node2D
@@ -47,24 +55,30 @@ var _glow: Node2D
 const SKY := """
 shader_type canvas_item;
 uniform sampler2D sky : filter_nearest, repeat_enable;
+uniform sampler2D inks : filter_nearest;
 uniform float far = 640.0;
 uniform vec2 slid = vec2(0.0);
 uniform float now = 0.0;
 varying vec2 wp;
 void vertex() { wp = VERTEX; }
 float r2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+// (the sky's picture, one byte a dot, `v` dots up from the horizon)
+vec3 air(float x, float v) {
+	return texelFetch(inks, ivec2(int(textureLod(sky, vec2(x / 2048.0, 1.0 - clamp(v, 0.5, 1279.5) / 1280.0), 0.0).r * 255.0 + 0.5), 0), 0).rgb;
+}
 vec3 water(vec2 p) {
-	float v = max(p.y - far, 1.0) - slid.y;
-	vec3 c = textureLod(sky, vec2((p.x - slid.x) / 2048.0, 1.0 - (v + 0.5) / 1280.0), 0.0).rgb;
-	return c * vec3(0.87, 0.82, 0.92);
+	return air(p.x - slid.x, max(p.y - far, 1.0) - slid.y + 0.5) * vec3(0.87, 0.82, 0.92);
 }
 """
 
 const GROUND := """
+uniform bool plain = false;
 void fragment() {
 	vec2 p = floor(wp) + 0.5;
-	if (p.y < far) {
-		COLOR = vec4(textureLod(sky, vec2((p.x - slid.x) / 2048.0, 1.0 - (far - p.y) / 1280.0), 0.0).rgb, 1.0);
+	if (plain) {
+		COLOR = vec4(p.y < far ? air(p.x - slid.x, far - p.y) : water(p), 1.0);
+	} else if (p.y < far) {
+		COLOR = vec4(air(p.x - slid.x, far - p.y), 1.0);
 	} else {
 		float d = p.y - far;
 		// (the water all but still: a breath of it, more toward the eye)
@@ -158,7 +172,8 @@ void fragment() {
 	float up = slope.x * -0.7 + slope.y * dir.x * 0.4;
 	vec3 c = water(p + vec2(slope.y * 60.0 + slope.x * 24.0, slope.x * 78.0));
 	// (a face turned to the sun takes the gold from low on the horizon; one turned away, the dark overhead)
-	vec3 low = textureLod(sky, vec2((p.x + h * 90.0) / 2048.0, 1.0 - (135.0 + 80.0 * h + 40.0 * r2(floor(p / 5.0))) / 1280.0), 0.0).rgb;
+	vec3 low = air(p.x + h * 90.0, 135.0 + 80.0 * h + 40.0 * r2(floor(p / 5.0)));
+	c *= mix(vec3(1.0), vec3(0.6, 0.55, 0.7), fade * smoothstep(0.0, 0.3, k));
 	if (up > 1.7) c = mix(c, low, 0.95);
 	else if (up > 0.9) c = mix(c, low, 0.45);
 	else if (up < -1.9) c = c * vec3(0.62, 0.58, 0.74);
@@ -166,9 +181,9 @@ void fragment() {
 	if (h > 0.98 && fade > 0.15) c = mix(c, vec3(1.0, 0.96, 0.9), 0.9);
 	// (his two bow waves, running off to either side)
 	float bow = side - (wide - 0.2);
-	float run = 1.0 - along / 5.5;
-	if (abs(bow + 0.12 * (nz(vec2(along * 3.0, 9.0)) - 0.5)) < 0.03 + 0.05 * run && r2(vec2(floor(along * 7.0), sign(over))) < 0.25 + 1.2 * run) c = mix(c, vec3(1.0, 0.95, 0.88), 0.85);
-	else if (bow < 0.0 && bow > -0.3) c *= mix(vec3(1.0), vec3(0.62, 0.57, 0.7), max(run, 0.0));
+	float run = 1.0 - along / 7.5;
+	if (abs(bow + 0.12 * (nz(vec2(along * 3.0, 9.0)) - 0.5)) < 0.05 + 0.1 * run && r2(vec2(floor(along * 7.0), sign(over))) < 0.3 + 1.4 * run) c = vec3(1.0, 0.98, 0.93);
+	else if (bow < 0.0 && bow > -0.3) c *= mix(vec3(1.0), vec3(0.42, 0.37, 0.52), max(run, 0.0));
 	// (toward its sides it is only a shiver of the picture that lies there)
 	else if (bow > 0.0) c = water(p + vec2(0.0, 10.0 * sin(along * 9.0)));
 	COLOR = vec4(c, 1.0);
@@ -179,6 +194,9 @@ void fragment() {
 const SHATTER := """
 uniform vec2 mid;
 uniform float wide = 6.0;
+// (how far it has run out, 0 to 1; how far it has mended)
+uniform float grown = 1.0;
+uniform float whole = 0.0;
 void fragment() {
 	vec2 p = floor(wp) + 0.5;
 	vec2 f = (vec2(p.x / 32.0 + p.y / 16.0, p.y / 16.0 - p.x / 32.0) * 0.5) - mid;
@@ -192,16 +210,44 @@ void fragment() {
 	float ring = 1.6, inside = 0.0, i = 0.0;
 	for (int j = 0; j < 5; j++) { float nx = ring * (1.42 + 0.3 * r2(vec2(n, float(j) + 9.0))); if (r < ring) break; inside = ring; ring = nx; i += 1.0; }
 	float reach = wide * (0.62 + 0.38 * r2(vec2(n, 2.0)));
-	if (r > reach) discard;
+	if (r > reach * grown) discard;
+	// (its pieces go under one by one, the furthest first; those that are left rock on the water)
+	if (whole > 0.0 && r2(vec2(n, i + 11.0)) * 0.55 + 0.45 * (1.0 - r / wide) < whole) discard;
+	float rock = sin(now * 2.3 + 7.0 * r2(vec2(n, i + 3.0)));
 	vec2 h = vec2(r2(vec2(n, i)), r2(vec2(i + 4.0, n))) - 0.5;
-	vec3 c = water(p + h * vec2(420.0, 300.0));
+	vec3 c = water(p + h * vec2(420.0, 300.0) + vec2(5.0, 9.0) * rock * (1.0 - 0.6 * whole));
 	c *= 0.78 + 0.5 * r2(vec2(n + 3.0, i));
 	float edge = min(min(bent, 1.0 - bent) * r * 0.37, min(ring - r, r - inside));
 	float pale = 1.0 - 0.55 * r / wide;
 	if (edge < 0.035) c = mix(c, vec3(1.0, 0.95, 0.87), pale);
 	else if (edge < 0.075) c = mix(c, vec3(0.16, 0.11, 0.27), 0.7 * pale);
 	// (the hole itself, black water)
-	if (r < 1.55) c = vec3(0.09, 0.06, 0.17);
+	if (r < 1.55 * (1.0 - whole)) c = vec3(0.09, 0.06, 0.17);
+	COLOR = vec4(c, 1.0);
+}
+"""
+
+
+## THE MIRROR SWELLING where he is about to come: the sky in it drawn up over a dome, lit on the sun's side, and at the last cracked.
+const BULGE := """
+uniform vec2 mid;
+uniform float k = 0.0;
+void fragment() {
+	vec2 p = floor(wp) + 0.5;
+	vec2 d = vec2(p.x - mid.x, (p.y - mid.y) * 2.0);
+	float R = 128.0 * (0.55 + 0.45 * k), r = length(d);
+	if (r > R) discard;
+	float u = r / R, up = sqrt(1.0 - u * u);
+	vec2 n = d / max(r, 1.0);
+	vec3 c = water(p - vec2(n.x, n.y * 0.5) * u * up * 120.0 * k - vec2(0.0, 60.0 * k * up));
+	float lit = dot(n, vec2(-0.66, -0.75)) * u;
+	if (lit > 0.55) c = mix(c, vec3(1.0, 0.95, 0.86), 0.75 * k);
+	else if (lit > 0.3) c = mix(c, vec3(1.0, 0.9, 0.8), 0.32 * k);
+	else if (lit < -0.45) c *= mix(vec3(1.0), vec3(0.5, 0.45, 0.62), k);
+	if (u > 0.93) c = mix(c, vec3(1.0, 0.95, 0.88), 0.7 * k);
+	float a = atan(d.y, d.x) / 6.28318 * 11.0;
+	float w = fract(a + 0.22 * sin(r * 0.11 + floor(a) * 2.0)) - 0.5;
+	if (k > 0.5 && abs(w) * r * 0.57 < 1.4 && u < (k - 0.5) * 2.2 * (0.6 + 0.4 * r2(vec2(floor(a), 4.0)))) c = vec3(1.0, 0.97, 0.92);
 	COLOR = vec4(c, 1.0);
 }
 """
@@ -209,7 +255,6 @@ void fragment() {
 
 func _init() -> void:
 	land = JSON.parse_string(FileAccess.get_file_as_string(DIR + "land.json"))
-	worm = JSON.parse_string(FileAccess.get_file_as_string(DIR + "worm.json"))
 	far = land["far"]
 
 
@@ -218,7 +263,8 @@ func _made(code: String) -> ShaderMaterial:
 	m.shader = Shader.new()
 	m.shader.code = code
 	if code.begins_with(SKY):
-		m.set_shader_parameter("sky", load(DIR + "sky.png"))
+		m.set_shader_parameter("sky", Ink.sheet("sky"))
+		m.set_shader_parameter("inks", load(DIR + "sky_inks.png"))
 		m.set_shader_parameter("far", far)
 	_mats.append(m)
 	return m
@@ -228,6 +274,7 @@ func _made(code: String) -> ShaderMaterial:
 func lay(ground: Node2D) -> void:
 	_sky = Node2D.new()
 	_sky.material = _made(SKY + GROUND)
+	_sky.material.set_shader_parameter("plain", PLAIN_SKY)
 	_sky.draw.connect(func(): _sky.draw_rect(_seen(), Color.WHITE))
 	ground.add_child(_sky)
 	# (the pyramid far off, and itself in the water: they go with the sky, not with the floor)
@@ -248,7 +295,7 @@ func lay(ground: Node2D) -> void:
 	_wake_n.material = _made(SKY + WAKE)
 	_wake_n.draw.connect(func():
 		if not wake.is_empty():
-			_wake_n.draw_rect(_seen(), Color.WHITE))
+			_wake_n.draw_colored_polygon(_wedge(), Color.WHITE))
 	ground.add_child(_wake_n)
 	_mirror = Node2D.new()
 	_mirror.material = _made(MIRROR)
@@ -268,6 +315,21 @@ func lay(ground: Node2D) -> void:
 	_drops = Node2D.new()
 	_drops.draw.connect(_draw_drops)
 	flats.add_child(_drops)
+	worm = Worm.new()
+	add_child(worm)
+	worm.begin(self, hero, sfx)
+
+
+## The line's own wedge on the ground, and a little round it: nothing else of the screen is worked out for it.
+func _wedge() -> PackedVector2Array:
+	var d: Vector2 = wake["dir"]
+	var s := d.orthogonal()
+	var far_end: Vector2 = wake["tip"] - d * float(wake["len"])
+	var w := 1.2 + 0.3 * float(wake["len"])
+	var out := PackedVector2Array()
+	for p in [wake["tip"] + d * 1.0 + s * 1.3, wake["tip"] + d * 1.0 - s * 1.3, far_end - s * w, far_end + s * w]:
+		out.append(Iso.to_screen(p.x, p.y))
+	return out
 
 
 ## What the screen shows, on the ground's own picture pixels.
@@ -286,7 +348,7 @@ func _process(dt: float) -> void:
 	_t += dt
 	var c := _cam()
 	# (near the horizon the water holds the sky exactly; further out it goes along with him, three parts in four)
-	var slid := Vector2(roundf(c.x * 0.86), roundf(maxf(0.0, c.y - far - 340.0) * 0.75))
+	var slid := Vector2(roundf(c.x * 0.86), roundf(maxf(0.0, c.y - far - 340.0) * 0.75)) if not PLAIN_SKY else Vector2(roundf(c.x), roundf(maxf(0.0, c.y - far - 340.0)))
 	for m in _mats:
 		m.set_shader_parameter("now", _t)
 		m.set_shader_parameter("slid", slid)
@@ -302,6 +364,8 @@ func _process(dt: float) -> void:
 		for m in monsters.list:
 			if is_instance_valid(m) and not m.dead and m.kind != "vulture" and m.kind != "bat" and m.is_visible_in_tree():
 				_walked(m, m.r)
+	worm.step(dt)
+	_mend(dt)
 	for n in [_sky, _wake_n, _mirror, _drops]:
 		n.queue_redraw()
 
@@ -354,7 +418,8 @@ func shiver(p: Vector2) -> float:
 		if along > -2.5 and along < float(wake["len"]):
 			k = clampf(1.0 - (side - 0.6 - 0.27 * maxf(along, 0.0)) / 1.6, 0.0, 1.0) * clampf(1.0 + minf(along, 0.0) / 2.5, 0.0, 1.0)
 	for b in broken:
-		k = maxf(k, clampf(1.3 - p.distance_to(b[0]) / float(b[1]), 0.0, 1.0))
+		if b["heal"] == 0.0 or b["h"] < b["heal"] * 0.6:
+			k = maxf(k, clampf(1.3 - p.distance_to(b["at"]) / float(b["wide"]), 0.0, 1.0))
 	return k
 
 
@@ -401,39 +466,69 @@ func _walked(who, r: float) -> void:
 	_walkers[id] = who.world
 
 
-# --- the worm ---
+# --- the mirror broken, and mending ---
 
-## One of his pieces, as it stands to the hero at `at`: his picture among the figures, and what the water shows of him under it.
-func stand(piece: String, at: Vector2) -> void:
-	var e: Dictionary = worm[piece]
-	var o := Iso.to_screen(at.x, at.y).round()
-	var s := Sprite2D.new()
-	s.texture = load(DIR + "worm_%s.png" % piece)
-	s.centered = false
-	s.position = Vector2(o.x, o.y + float(e["at"]) * 22.627)
-	s.offset = Vector2(e["x"], float(e["y"]) + o.y - s.position.y)
-	stands.add_child(s)
-	var m := Sprite2D.new()
-	m.texture = load(DIR + "worm_%s_m.png" % piece)
-	m.centered = false
-	m.position = o
-	m.offset = Vector2(e["mx"], e["my"])
-	m.modulate = Color(0.1, 1, 1, 0.86)
-	m.material = _mirror.material
-	_marks.add_child(m)
-
-
-## The mirror broken round `p`, `wide` tiles out.
-func shatter(p: Vector2, wide: float) -> void:
-	broken.append([p, wide])
+## The mirror broken round `p`, `wide` tiles out: it runs out in a tenth of a second and stays till it is told to `heal`.
+func shatter(p: Vector2, wide: float) -> Dictionary:
 	var n := Node2D.new()
 	n.material = _made(SKY + SHATTER)
 	n.material.set_shader_parameter("mid", p)
 	n.material.set_shader_parameter("wide", wide)
+	n.material.set_shader_parameter("grown", 0.0)
 	var o := Iso.to_screen(p.x, p.y)
 	n.draw.connect(func(): n.draw_rect(Rect2(o - Vector2(wide * 46.0, wide * 23.0), Vector2(wide * 92.0, wide * 46.0)), Color.WHITE))
 	_marks.add_child(n)
-	_marks.move_child(n, broken.size() - 1)
+	_marks.move_child(n, broken.size())
+	var b := {"at": p, "wide": wide, "node": n, "t": 0.0, "heal": 0.0, "h": 0.0}
+	broken.append(b)
+	return b
+
+
+func heal(b, long: float) -> void:
+	if b != null and b["heal"] == 0.0:
+		b["heal"] = long
+
+
+## The mirror swelling at `p`, `long` seconds till it breaks.
+func bulge(p: Vector2, long: float) -> void:
+	var n := Node2D.new()
+	n.material = _made(SKY + BULGE)
+	var o := Iso.to_screen(p.x, p.y).round()
+	n.material.set_shader_parameter("mid", o)
+	n.draw.connect(func(): n.draw_rect(Rect2(o - Vector2(130, 65), Vector2(260, 130)), Color.WHITE))
+	_marks.add_child(n)
+	_bulges.append({"node": n, "long": long, "t": 0.0})
+
+
+func _mend(dt: float) -> void:
+	for b in broken.duplicate():
+		b["t"] += dt
+		b["node"].material.set_shader_parameter("grown", minf(1.0, 0.25 + b["t"] / 0.13))
+		if b["heal"] > 0.0:
+			b["h"] += dt
+			b["node"].material.set_shader_parameter("whole", b["h"] / b["heal"])
+			if b["h"] >= b["heal"]:
+				_drop(b["node"])
+				broken.erase(b)
+	for b in _bulges.duplicate():
+		b["t"] += dt
+		b["node"].material.set_shader_parameter("k", clampf(b["t"] / b["long"], 0.0, 1.0) ** 1.4)
+		if b["t"] >= b["long"]:
+			_drop(b["node"])
+			_bulges.erase(b)
+
+
+func _drop(n: Node2D) -> void:
+	_mats.erase(n.material)
+	n.queue_free()
+
+
+## How much the water slows whoever wades there: 1 not at all.
+func slow_at(p: Vector2) -> float:
+	for b in broken:
+		if p.distance_to(b["at"]) < float(b["wide"]) * 0.6 * (1.0 if b["heal"] == 0.0 else 1.0 - b["h"] / b["heal"]):
+			return 0.6
+	return 1.0
 
 
 ## Water thrown up off the crests of the line that comes.

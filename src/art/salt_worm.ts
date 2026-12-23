@@ -38,6 +38,9 @@ const DROPS = ramp('#b093b4', '#dcc3cc', '#f6e6dc', '#fffdf6');
 const FIRE = ramp('#3a0d2c', '#7a1058', '#c0206a', '#ff4f8a', '#ffb070', '#fff0a0', '#fffbe0');
 const INK = hex('#0e0c24');
 const RIM = hex('#ff4f8a');
+export const RIM_A = 110;
+/** Every colour he can be painted in, in one list (tools/godot_salt.ts: a picture of him is one byte a dot, its place in this list). */
+export const INKS: readonly (readonly RGB[])[] = [PLATE, FLESH, INNER, FIRE, ROSE, VIOLET, SALTY, SKYFACE, DROPS, [INK]];
 
 type Tri = { p: [V3, V3, V3]; n: [V3, V3, V3]; uv: [number, number][]; m: Mat; s: number };
 /** A heap of flat pieces, built up and then painted once. */
@@ -150,34 +153,49 @@ export function way(pts: V3[], back: V3 | ((k: number) => V3)): Way {
   });
   return { p, t, n, len: (p.length - 1) * STEP };
 }
-/** An arch from one hole to the next, `h` high. */
-export function arch(a0: number, b0: number, a1: number, b1: number, h: number): Way {
-  const pts: V3[] = [];
-  for (let i = -2; i <= 14; i++) {
-    const f = Math.PI * (1 - i / 12);
-    const k = 0.5 + 0.5 * Math.cos(f);
-    pts.push([a0 + (a1 - a0) * k, b0 + (b1 - b0) * k, h * Math.sin(f) * (Math.sin(f) > 0 ? 1 : 1.1)]);
-  }
-  const mid: V3 = [(a0 + a1) / 2, (b0 + b1) / 2, -0.6];
-  const n = pts.length - 1;
-  return way(pts, (k) => {
-    const q = pts[Math.min(n, Math.round(k * n))];
-    return norm(add(sub(q, mid), [0, 0.35, 0.2]));
-  });
+/** One ring of his plates (tiles). */
+export const RING = 0.92;
+/** A place on a way, `s` tiles along it; past either end it goes on straight. */
+export function onWay(w: Way, s: number): { p: V3; t: V3; n: V3 } {
+  const q = s / STEP, i = clamp(Math.round(q), 0, w.p.length - 1);
+  return { p: add(w.p[i], w.t[i], (q - i) * STEP), t: w.t[i], n: w.n[i] };
 }
-const RING = 0.92;
-/** His hide along `w`, `R(k)` thick (k: 0 to 1 along it); `slide`: how much of a ring he has gone by. */
-export function body(o: Solid, w: Way, R: (k: number) => number, slide: number, seed: number, reefs: [number, number, number][]): void {
+/** What of him there is: measured back from his head's root (`m`, tiles), so that he keeps his plates and his reefs however he lies. */
+export type Hide = {
+  R: (m: number) => number;
+  /** his first ring's free edge, in rings behind the root; which plates ring n has (the same number, the same plates) */
+  first: number;
+  id: (n: number) => number;
+  /** each reef: how far back, round from his spine, how big, its own number */
+  reefs: readonly (readonly [number, number, number, number])[];
+  /** where his tail ends */
+  end: number;
+  seed: number;
+};
+/** His hide along `w`, his head's root at `S` on it. */
+export function hide(o: Solid, w: Way, S: number, H: Hide): void {
   const at = (s: number, th: number, r: number): V3 => {
-    const i = clamp(Math.round(s / STEP), 0, w.p.length - 1);
-    const b = cross(w.t[i], w.n[i]);
-    return add(add(w.p[i], w.n[i], Math.cos(th) * r), b, Math.sin(th) * r);
+    const f = onWay(w, s), b = cross(f.t, f.n);
+    return add(add(f.p, f.n, Math.cos(th) * r), b, Math.sin(th) * r);
   };
-  const rad = (s: number): number => R(clamp(s / w.len));
-  o.skin(Math.round(w.len * 6), 28, (u, v) => at(u * w.len, v * Math.PI * 2, rad(u * w.len) * (0.86 + 0.02 * Math.sin(u * w.len * 22))), Mat.Flesh, seed);
+  const { seed } = H;
+  const rad = (s: number): number => H.R(Math.max(0, S - s));
+  // (only what is over the water, and a little under it)
+  const over = (s: number): boolean => onWay(w, s).p[2] > -3.2;
+  const L = Math.min(H.end, S + 1);
+  const cuts = Math.ceil(L / 1.5);
+  for (let c = 0; c < cuts; c++) {
+    const m0 = (c * L) / cuts, m1 = ((c + 1) * L) / cuts;
+    if (!over(S - m0) && !over(S - m1)) continue;
+    o.skin(9, 28, (u, v) => {
+      const m = m1 + (m0 - m1) * u;
+      return at(S - m, v * Math.PI * 2, rad(S - m) * (0.86 + 0.02 * Math.sin(m * 22)));
+    }, Mat.Flesh, seed);
+  }
   const N = 9;
-  for (let i = -2; i < w.len / RING; i++) {
-    const s0 = (i + slide) * RING;
+  for (let n = 0; (H.first + n - 1.5) * RING < H.end; n++) {
+    const i = H.id(n), s0 = S - (H.first + n) * RING;
+    if (!over(s0) && !over(s0 + RING)) continue;
     for (let j = 0; j < N; j++) {
       const id = seed * 131 + i * 17 + j;
       const h = (k: number): number => rnd(id, k, 61);
@@ -188,38 +206,48 @@ export function body(o: Solid, w: Way, R: (k: number) => number, slide: number, 
       const f = (u: number, v: number, deep: number): V3 => {
         const chip = (0.2 * rnd(id, 10 + Math.round(v * 7), 62) + (Math.abs(v - (h(5) < 0.5 ? 0 : 1)) < 0.2 && h(6) < 0.45 ? 0.3 : 0)) * (1 - u);
         const side = (1 - 0.09 * rnd(id, 20 + Math.round(u * 5), 63)) * (1 - 0.16 * u);
-        const s = s0 + (u + chip * 0.75) * long;
-        const r = rad(s) * (0.93 + (lift + 0.055) * (1 - u) + lean * (v - 0.5) + 0.035 * Math.sin(v * Math.PI)) - deep;
+        const s = Math.min(S, Math.max(S - H.end, s0 + (u + chip * 0.75) * long));
+        const R = rad(s), r = R * (0.93 + (lift + 0.055) * (1 - u) + lean * (v - 0.5) + 0.035 * Math.sin(v * Math.PI)) - Math.min(deep, R * 0.2);
         return at(s, c + (v * 2 - 1) * half * side, r);
       };
-      if (s0 + long < 0 || s0 > w.len) continue;
+      if (s0 > S || s0 + long < S - H.end) continue;
       o.thick(5, 7, (u, v) => f(u, v, 0), (u, v) => f(u, v, 0.13), Mat.Plate, Mat.Salt, id);
     }
   }
-  // (THE REEFS: each [how far along, round from his spine, how big])
-  reefs.forEach(([k, th, size], q) => {
+  // (his tail's end: a flail of crystal)
+  if (over(S - H.end)) {
+    const F = onWay(w, S - H.end + 0.55), B = cross(F.t, F.n);
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.4, k = i ? 0.42 + 0.3 * rnd(i, 1, 72) : 0;
+      o.crystal(F.p, add(add(mul(F.t, -1), F.n, Math.cos(a) * k), B, Math.sin(a) * k), 1.75 - 0.85 * k - 0.3 * rnd(i, 2, 72), 0.2 - 0.07 * k, i % 3 ? Mat.Violet : Mat.Rose, 900 + i * 13);
+    }
+  }
+  for (const [back, th, size, q] of H.reefs) {
+    if (!over(S - back)) continue;
     const n = Math.round(9 + size * 9);
     for (let i = 0; i < n; i++) {
       const h = (j: number): number => rnd(q * 40 + i, j, seed + 71);
       const da = (h(0) + h(1) - 1) * 1.25 * size, dt = (h(2) + h(3) - 1) * 0.85 * size;
-      const s = k * w.len + da, far = Math.hypot(da / 1.1, dt / 0.8) / size;
-      if (s < 0 || s > w.len) continue;
-      const m = clamp(Math.round(s / STEP), 0, w.p.length - 1);
-      const p = at(s, th + dt, rad(s) * 0.92), out = norm(sub(p, w.p[m]));
-      const d = add(add(out, w.t[m], -0.35 + 0.55 * da), cross(w.t[m], w.n[m]), 0.5 * dt);
+      const s = S - back + da, far = Math.hypot(da / 1.1, dt / 0.8) / size;
+      if (s > S || s < S - H.end) continue;
+      const F = onWay(w, s);
+      const p = at(s, th + dt, rad(s) * 0.92), out = norm(sub(p, F.p));
+      const d = add(add(out, F.t, -0.35 + 0.55 * da), cross(F.t, F.n), 0.5 * dt);
       const l = size * (0.55 + 1.15 * Math.max(0, 1 - far) + 0.35 * h(4));
       o.crystal(p, d, l, 0.075 + 0.1 * l * (0.7 + 0.6 * h(5)), (q + (h(6) < 0.18 ? 1 : 0)) % 2 ? Mat.Violet : Mat.Rose, seed * 77 + q * 50 + i * 13);
     }
-  });
+  }
 }
 
 // --- HIS HEAD --------------------------------------------------------------------------------------------------------------
 
 export const HEAD = { long: 5.5, fingers: 5 } as const;
-/** His head on the end of `w`, `R` thick at its root; `open`: 0 shut like a drill, 1 open like a hand (each finger its own). */
-export function head(o: Solid, w: Way, R: number, open: readonly number[], turn: number, seed: number): void {
-  const e = w.p.length - 1;
-  const root = w.p[e], T = w.t[e], X = w.n[e], Y = cross(T, X);
+/** His head, its root at `S` on `w`, `R` thick there; `open`: 0 shut like a drill, 1 open like a hand (each finger its own); `alike`:
+ * every finger the same, for when he winds round. It bends with the way it goes. */
+export function head(o: Solid, w: Way, S: number, R: number, open: readonly number[], turn: number, seed: number, alike = false): void {
+  const rootF = onWay(w, S);
+  const root = rootF.p, T = rootF.t, X = rootF.n, Y = cross(T, X);
+  const F = (x: number): { p: V3; t: V3; x: V3; y: V3 } => { const f = x > 0 ? onWay(w, S + x) : { p: add(root, T, x), t: T, n: X }; return { p: f.p, t: f.t, x: f.n, y: cross(f.t, f.n) }; };
   const L = HEAD.long, NN = 40;
   const prof = (t: number): number => R * Math.pow(Math.max(0, 1 - t), 0.92) * (1 + 0.72 * t);
   const rdir = (a: number): V3 => add(mul(X, Math.cos(a)), Y, Math.sin(a));
@@ -244,10 +272,11 @@ export function head(o: Solid, w: Way, R: number, open: readonly number[], turn:
       const A = line[i], B = line[i + 1];
       const lx = A.x + (B.x - A.x) * k, lr = A.r + (B.r - A.r) * k, la = A.a + (B.a - A.a) * k;
       const ang = base + twist * t;
-      const out = rdir(ang), side = rdir(ang + Math.PI / 2);
-      const nn = add(mul(out, Math.cos(la)), T, -Math.sin(la));
+      const G = F(lx), dir = (a: number): V3 => add(mul(G.x, Math.cos(a)), G.y, Math.sin(a));
+      const out = dir(ang), side = dir(ang + Math.PI / 2);
+      const nn = add(mul(out, Math.cos(la)), G.t, -Math.sin(la));
       const w0 = prof(t), be = (v * 2 - 1) * (Math.PI / HEAD.fingers) * (0.985 + 0.02 * op);
-      const c = add(add(root, T, lx), out, lr);
+      const c = add(G.p, out, lr);
       return add(add(c, nn, w0 * (Math.cos(be) - 1) * (1 - 0.35 * op) + off), side, w0 * Math.sin(be));
     };
     // (its outside: five lapped shells of glaze, each with a keel, their edges broken; its point one long horn of salt)
@@ -255,7 +284,7 @@ export function head(o: Solid, w: Way, R: number, open: readonly number[], turn:
     const shells = 6;
     for (let q = shells - 1; q >= 0; q--) {
       const t0 = q / shells, long = q === shells - 1 ? 1 / shells : 1.35 / shells;
-      const id = seed + j * 31 + q * 7;
+      const id = seed + (alike ? 0 : j * 31) + q * 7;
       const f = (u: number, v: number, deep: number): V3 => {
         const chip = 0.2 * rnd(id, 10 + Math.round(v * 8), 64) * (1 - u) + 0.5 * Math.abs(v - 0.5) * (1 - u);
         const t = Math.min(1, t0 + (u + chip) * long * 0.98);
@@ -275,14 +304,13 @@ export function head(o: Solid, w: Way, R: number, open: readonly number[], turn:
       }
   }
   // (THE FIRE seen in the seams while he is shut)
-  if (most < 0.35) o.skin(30, 30, (u, v) => add(add(root, T, u * L * 0.96), rdir(v * Math.PI * 2), prof(u) * 0.9), Mat.Fire, 1);
+  if (most < 0.06) o.skin(30, 30, (u, v): V3 => { const G = F(u * L * 0.96), a = v * Math.PI * 2; return add(add(G.p, G.x, Math.cos(a) * prof(u) * 0.9), G.y, Math.sin(a) * prof(u) * 0.9); }, Mat.Fire, 1);
   // (HIS THROAT, going down and back into him in rings, burning at its end)
   const deep = 3.1;
-  o.skin(60, 40, (u, v) => {
-    const s = clamp(Math.round(e - (u * deep) / STEP), 0, e), a = v * Math.PI * 2;
+  if (most > 0.05) o.skin(60, 40, (u, v) => {
+    const a = v * Math.PI * 2;
     const rr = (R * (0.97 - 0.62 * Math.pow(u, 0.75))) * (1 + 0.075 * Math.sin(u * 52)) * (1 + 0.05 * Math.sin(a * 5));
     // (straight back along his own point, not round his neck's bend: it is looked into)
-    void s;
     // (and sinking as it goes back, down into his neck: so what burns at its end is seen from above)
     return add(add(add(root, T, -u * deep), rdir(a), rr), [0, 0, -0.85 * u ** 1.3]);
   }, Mat.Fire, 2);
@@ -291,50 +319,41 @@ export function head(o: Solid, w: Way, R: number, open: readonly number[], turn:
     const a = u * Math.PI * 2, b = v * Math.PI * 2;
     return add(add(root, rdir(a), R * 1.02 + 0.27 * Math.cos(b)), T, 0.02 + 0.27 * Math.sin(b));
   }, Mat.Inner, 9);
-  o.skin(6, 24, (u, v) => add(add(add(root, T, -deep), rdir(v * Math.PI * 2), R * 0.4 * u), [0, 0, -0.85]), Mat.Fire, 3);
+  if (most > 0.05) o.skin(6, 24, (u, v) => add(add(add(root, T, -deep), rdir(v * Math.PI * 2), R * 0.4 * u), [0, 0, -0.85]), Mat.Fire, 3);
 }
 
 // --- THE BURST ------------------------------------------------------------------------------------------------------------
 
-/** Slabs of the crust stood on edge round a hole at (a, b), `r` across, thrown outward; `gap`: leave them out toward the eye. */
-export function broken(o: Solid, a: number, b: number, r: number, n: number, seed: number, tall = 1): void {
+/** Slabs of the crust stood on edge round a hole at (0, 0), `r` across, `up` of the way up; `near`: only those before him, or behind. */
+export function broken(o: Solid, r: number, n: number, seed: number, tall: number, up: number, near: boolean): void {
   for (let i = 0; i < n; i++) {
     const h = (k: number): number => rnd(i, k, seed);
     const t = ((i + 0.6 * (h(0) - 0.5)) / n) * Math.PI * 2;
     const d: V3 = [Math.cos(t), Math.sin(t), 0];
+    if (d[1] > -0.12 !== near) continue;
     const size = (0.62 + 0.5 * h(1)) * tall;
     // (hinged up at the hole's edge: its wet face away from him, its white broken underside toward him)
-    const tilt = 0.95 + 0.6 * h(2);
-    const c = add([a, b, 0], d, r + 0.28 + 0.35 * h(3));
+    const tilt = (0.95 + 0.6 * h(2)) * Math.min(1, up * (0.8 + 0.5 * h(5)));
+    const c = add([0, 0, 0], d, r + 0.28 + 0.35 * h(3));
     o.slab([c[0], c[1], size * 0.5 * Math.sin(tilt)], [d[0] * Math.sin(tilt), d[1] * Math.sin(tilt), Math.cos(tilt)], h(4) * 6, size, 0.2, seed * 10 + i);
   }
 }
-/** Slabs in the air: thrown up out of (a, b), out to `wide`, up to `high`; none over `clear`. */
-export function thrown(o: Solid, a: number, b: number, wide: number, high: number, n: number, seed: number, clear: readonly [number, number, number] = [0, 0, 0]): void {
+/** The water flung up in a crown round (0, 0), `t` of its time gone (0 to 1): torn blades of it leaping up and out, `high` at the most,
+ * and the drops off their points; it comes apart as it falls. */
+export function crown(o: Solid, r: number, high: number, n: number, seed: number, t01: number): void {
+  const rise = Math.sin(Math.min(1, t01 * 1.12) * Math.PI) ** 0.6, spread = 0.35 + 1.15 * t01, torn = Math.round(100 * step(0.3, 0.95, t01));
   for (let i = 0; i < n; i++) {
     const h = (k: number): number => rnd(i, k, seed);
-    const t = (i / n) * Math.PI * 2 + h(0), far = wide * (0.5 + 0.55 * h(1));
-    const z = high * (0.25 + 0.75 * h(2)) * (1.15 - 0.45 * (far / wide)), size = 0.42 + 0.78 * h(3) ** 1.4;
-    const c: V3 = [a + Math.cos(t) * far, b + Math.sin(t) * far, z];
-    // (none before the hero: `clear`, a place on the picture and how far round it, picture pixels)
-    if (Math.hypot(c[0] * PXA - clear[0], c[1] * PXB - c[2] * PXZ - clear[1]) < clear[2] + size * PXA) continue;
-    o.slab(c, norm([h(4) - 0.5, h(5) * 0.9 - 0.2, h(6) - 0.4]), h(7) * 6, size, 0.2, seed * 10 + i);
-  }
-}
-/** The water flung up in a crown round (a, b): torn blades of it leaping up and out, `high` at the most, and the drops off their points. */
-export function crown(o: Solid, a: number, b: number, r: number, high: number, n: number, seed: number): void {
-  for (let i = 0; i < n; i++) {
-    const h = (k: number): number => rnd(i, k, seed);
-    const t = ((i + 0.7 * (h(0) - 0.5)) / n) * Math.PI * 2, tall = high * (0.3 + 0.7 * h(1) ** 1.3), out = 0.5 + 0.9 * h(2), wide = 0.16 + 0.2 * h(3);
+    const t = ((i + 0.7 * (h(0) - 0.5)) / n) * Math.PI * 2, tall = high * rise * (0.3 + 0.7 * h(1) ** 1.3), out = spread * (0.5 + 0.9 * h(2)), wide = 0.16 + 0.2 * h(3);
     const at = (u: number, v: number): V3 => {
       const w = wide * (1 - u) ** 0.7 * (v * 2 - 1), far = r + out * u ** 1.7;
-      return [a + Math.cos(t) * far - Math.sin(t) * w, b + Math.sin(t) * far + Math.cos(t) * w, tall * (1 - (1 - u) ** 1.8)];
+      return [Math.cos(t) * far - Math.sin(t) * w, Math.sin(t) * far + Math.cos(t) * w, tall * (1 - (1 - u) ** 1.8)];
     };
-    o.skin(14, 4, at, Mat.Drop, i);
+    if (torn < 90) o.skin(14, 4, at, Mat.Drop, i + torn * 1000);
     for (let j = 0; j < 26; j++) {
       const q = (k: number): number => rnd(i * 50 + j, k, seed + 1);
-      const p = at(0.55 + 0.45 * q(0), 0.5), l = q(1) * 0.9;
-      o.dots.push({ p: [p[0] + Math.cos(t) * l + (q(2) - 0.5) * 0.5, p[1] + Math.sin(t) * l + (q(3) - 0.5) * 0.5, p[2] + 0.5 * l * q(4) + 0.2], r: q(5) < 0.2 ? 4 : q(5) < 0.6 ? 3 : 2, k: q(4) });
+      const p = at(0.55 + 0.45 * q(0), 0.5), l = q(1) * (0.3 + 1.5 * t01);
+      o.dots.push({ p: [p[0] + Math.cos(t) * l + (q(2) - 0.5) * 0.5, p[1] + Math.sin(t) * l + (q(3) - 0.5) * 0.5, Math.max(0, p[2] + 0.5 * l * q(4) + 0.2 - 1.2 * t01 * t01 * q(5))], r: q(5) < 0.2 ? 4 : q(5) < 0.6 ? 3 : 2, k: q(4) });
     }
   }
 }
@@ -368,9 +387,10 @@ function raster(o: Solid, W: number, H: number, pr: (p: V3) => V3, keep: (z: num
 }
 
 /** `o` as the game's camera sees it, or (`mirror`) as the still water shows it; cut to its own size, its middle (0, 0) at a = b = z = 0. */
-export function paint(o: Solid, mirror = false, rim = true): Picture {
+/** `g`: its grain, 1 a dot to a picture pixel. */
+export function paint(o: Solid, mirror = false, rim = true, g = 1): Picture {
   const s = mirror ? -1 : 1;
-  const pr = (p: V3): V3 => [p[0] * PXA, p[1] * PXB - s * p[2] * PXZ, p[1] * EYE[1] + s * p[2] * EYE[2]];
+  const pr = (p: V3): V3 => [p[0] * PXA * g, (p[1] * PXB - s * p[2] * PXZ) * g, p[1] * EYE[1] + s * p[2] * EYE[2]];
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   const grow = (p: V3): void => {
     if (p[2] < 0) return;
@@ -382,9 +402,10 @@ export function paint(o: Solid, mirror = false, rim = true): Picture {
   const ox = Math.floor(x0) - 4, oy = Math.floor(y0) - 4, W = Math.ceil(x1) + 4 - ox, H = Math.ceil(y1) + 6 - oy;
   const B = raster(o, W, H, (p) => { const q = pr(p); return [q[0] - ox, q[1] - oy, q[2]]; }, (z) => z >= 0);
   // (the light's own view of him, for his shadow on himself)
-  const lx = norm(cross([0, 0, 1], LIGHT)), ly = cross(LIGHT, lx), LS = 26;
+  const lx = norm(cross([0, 0, 1], LIGHT)), ly = cross(LIGHT, lx), LS = 26 * Math.max(0.6, g);
   let u0 = 1e9, v0 = 1e9, u1 = -1e9, v1 = -1e9;
   for (const t of o.tris) for (const p of t.p) { const u = dot(p, lx), v = dot(p, ly); u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+  if (u1 < u0) u0 = u1 = v0 = v1 = 0;
   const SW = Math.ceil((u1 - u0) * LS) + 4, SH = Math.ceil((v1 - v0) * LS) + 4;
   const S = raster(o, SW, SH, (p) => [(dot(p, lx) - u0) * LS + 2, (dot(p, ly) - v0) * LS + 2, dot(p, LIGHT)], () => true);
   const eye: V3 = [0, EYE[1], s * EYE[2]], halfway = norm(add(LIGHT, eye));
@@ -409,7 +430,7 @@ export function paint(o: Solid, mirror = false, rim = true): Picture {
       // (the dark of every fold: how much of him stands before it, close by)
       let occ = 0;
       for (let i = 0; i < 12; i++) {
-        const an = i * 0.5236, rr = i % 2 ? 5 : 11;
+        const an = i * 0.5236, rr = (i % 2 ? 5 : 11) * g;
         const X = x + Math.round(Math.cos(an) * rr), Y = y + Math.round(Math.sin(an) * rr);
         if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
         const dz = B.z[Y * W + X] - B.z[q];
@@ -468,8 +489,8 @@ export function paint(o: Solid, mirror = false, rim = true): Picture {
         }
         case Mat.Drop: {
           // (torn along its length, brightest at its edge and its point)
-          const g = vn(uv[1] * 7 + t.s * 5, uv[0] * 2.2, 85);
-          if (g < 0.16 + 0.5 * uv[0]) continue;
+          const g = vn(uv[1] * 7 + (t.s % 1000) * 5, uv[0] * 2.2, 85);
+          if (g < 0.16 + 0.5 * uv[0] + 0.006 * Math.floor(t.s / 1000)) continue;
           c = band(DROPS, 0.12 + 0.75 * uv[0] + 0.55 * (g - 0.45) + (Math.abs(uv[1] - 0.5) > 0.4 ? 0.3 : 0), x, y, 0.3);
           break;
         }
@@ -487,7 +508,7 @@ export function paint(o: Solid, mirror = false, rim = true): Picture {
     for (let y = 1; y < H - 1; y++)
       for (let x = 1; x < W - 1; x++) {
         const q = y * W + x;
-        if (B.t[q] < 0 && (worm(q - 1) || worm(q + 1) || worm(q - W) || worm(q + W))) put(q, RIM, 110);
+        if (B.t[q] < 0 && (worm(q - 1) || worm(q + 1) || worm(q - W) || worm(q + W))) put(q, RIM, RIM_A);
       }
   }
   for (const e of o.dots) {

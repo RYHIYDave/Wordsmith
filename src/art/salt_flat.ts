@@ -87,13 +87,13 @@ export function paintSky(): Uint8Array {
       const dx = (x - cl.x) / (cl.w / 2), up = (y - cl.y) / cl.h;
       // (two or three towers of it, the rest low)
       const tall = Math.sqrt(Math.max(0, 1 - dx * dx)) * (0.3 + 0.75 * vn(x / (cl.h * 1.5), 5, cl.s));
-      const foot = Math.min(0, up - 0.16 * vn(x / (cl.h * 0.55), 6, cl.s) - 0.05 * vn(x / 11, 7, cl.s)) * 5;
+      const foot = Math.min(0, up - 0.34 * vn(x / (cl.h * 0.62), 6, cl.s) - 0.1 * vn(x / 17, 7, cl.s) + 0.1) * 2.6;
       return Math.min(0.5, 1.25 * (tall - up)) + foot + 0.95 * (curd(x, y, cell, 60 + (cl.s % 7) * 5) - 0.5);
     };
     const far = Math.round(step(120, 520, cl.y) * 4) / 4;
     const R = [0, 1, 2, 3, 4, 5].map((i) => [0, 1, 2].map((j) => Math.round(CLOUD_LOW[i][j] + (CLOUD_HIGH[i][j] - CLOUD_LOW[i][j]) * far)) as unknown as RGB);
     const s = cell * 0.17;
-    for (let y = Math.max(0, Math.floor(cl.y - cl.h * 0.16)); y < Math.min(h, cl.y + cl.h * 1.3); y++)
+    for (let y = Math.max(0, Math.floor(cl.y - cl.h * 0.4)); y < Math.min(h, cl.y + cl.h * 1.3); y++)
       for (let x = Math.floor(cl.x - cl.w / 2 - 8); x < cl.x + cl.w / 2 + 8; x++) {
         const b = body(x, y);
         if (b <= 0.03) continue;

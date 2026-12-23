@@ -1322,6 +1322,8 @@ func _ready() -> void:
 		BOSS_RETRY = _arg("bossretry") == "1"
 	if _arg("desert") != "":
 		Salt.DESERT = _arg("desert") == "1"
+	if _arg("plainsky") == "1":
+		Salt.PLAIN_SKY = true
 	# (THE MONSTERS' TRUE FACINGS, facings.gd FACINGS: `--facings=1` for its checks and films, set before any figure is drawn)
 	if _arg("facings") == "1":
 		preload("res://scripts/facings.gd").FACINGS = true
@@ -2590,6 +2592,7 @@ func _build(where: String, arrive: String) -> void:
 		salt.flats = flats
 		salt.stands = stands
 		salt.hero = hero
+		salt.sfx = hero.sfx
 		salt.lay(floor_layer)
 		_place.add_child(salt)
 	hero.map = map
@@ -5540,6 +5543,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (SEEN THROUGH THE SAME WAY ON EVERY FLOOR, its films: check_see_one.gd, --floor=N [--seeone=1] [--route=...])
 	if _arg("only") == "seeone":
 		await load("res://scripts/check_see_one.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "saltmoves":
+		await load("res://scripts/check_salt_moves.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "salt":

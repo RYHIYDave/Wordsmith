@@ -1,11 +1,13 @@
 // THE SALT FLAT baked for Godot (art/salt_flat.ts, art/salt_worm.ts; read by godot/scripts/salt.gd): godot/assets/salt/
 //   layout.json, monsters.json   the floor's walk grid and what stands on it, as every floor's
-//   sky.png, salt_<n>.png, pyramid.png, land.json   the sky, the patches of bare salt, the pyramid far off; where they lie
-//   worm_<piece>.png, worm_<piece>_m.png, worm.json   the worm's pieces and what the water shows of each
-//   npx tsx tools/godot_salt.ts [--sky] [--salt] [--data] [--worm [piece]]   (nothing given: all of it)
+//   sky.bin, sky_inks.png, salt_<n>.png, pyramid.png, land.json   the sky, the patches of bare salt, the pyramid far off; where they lie
+//   worm_<group>.bin, worm_<group>.json, worm_inks.png   the worm's frames and what the water shows of each (at half the grain)
+//   npx tsx tools/godot_salt.ts [--sky] [--salt] [--data] [--worm [group]]   (nothing given: all of it)
 import fs from 'node:fs';
+import zlib from 'node:zlib';
 import { SKY, paintPyramid, paintSalt, paintSky, vn } from '../src/art/salt_flat';
-import { Solid, arch, body, broken, crown, head, paint, thrown, way } from '../src/art/salt_worm';
+import { GROUPS, frames } from '../src/art/salt_moves';
+import { INKS, PXZ, RIM_A, Solid, paint } from '../src/art/salt_worm';
 import { encodePng } from './png.mjs';
 
 const OUT = 'godot/assets/salt';
@@ -24,53 +26,101 @@ const PATCHES: [number, number, number][] = [
 const SIZES: [number, number][] = [[620, 300], [400, 200], [760, 360]];
 
 if (has('--sky')) {
-  fs.writeFileSync(`${OUT}/sky.png`, encodePng(SKY.w, SKY.h, paintSky()));
   fs.writeFileSync(`${OUT}/pyramid.png`, encodePng(150, 70, paintPyramid(150, 70)));
 }
 if (has('--salt')) SIZES.forEach(([w, h], n) => fs.writeFileSync(`${OUT}/salt_${n}.png`, encodePng(w, h, paintSalt(w, h, 3 + n * 10))));
 
-if (has('--worm')) {
-  // (each piece's place: across the screen and toward the eye from the hero, tiles; `at`: the depth it stands at among the figures)
-  const pieces: Record<string, { at: number; make: (o: Solid) => void }> = {
-    burst: { at: 0.5, make: (o) => {
-      const w = way([[4.3, 0.4, -2], [3.9, 0.4, 0], [3.8, 0.4, 2.6], [3.1, 0.5, 5.1]], [1, 0.1, 0]);
-      body(o, w, () => 1.6, 0.3, 9, [[0.5, 0.1, 1.15], [0.72, -0.5, 0.95], [0.9, 0.3, 0.95]]);
-      head(o, w, 1.72, [0, 0, 0, 0, 0], 0.4, 11);
-      broken(o, 3.9, 0.4, 1.75, 11, 5, 1.4);
-      thrown(o, 3.9, 0.4, 5.6, 7.6, 34, 8, [0, -30, 62]);
-      crown(o, 3.9, 0.4, 1.75, 4.4, 44, 4);
-    } },
-    open: { at: -6.2, make: (o) => {
-      const w = way([[3.4, -6.4, -2], [3.6, -6.4, 0], [3.5, -6.3, 2.8], [2.8, -6.0, 5.0], [1.6, -4.9, 6.0], [0.5, -3.1, 6.0]], [0.7, -0.8, 0.8]);
-      body(o, w, (k) => 1.6 + 0.1 * k, 0.3, 9, [[0.3, 0.2, 1], [0.5, 0.5, 1.15], [0.66, -0.3, 1.15], [0.84, 0.3, 1.05]]);
-      head(o, w, 1.75, [1, 0.92, 1, 0.9, 1], 0.95, 11);
-      broken(o, 3.6, -6.4, 1.75, 11, 5, 1.2);
-    } },
-  };
-  const gate = (k: string, a0: number, b0: number, a1: number, b1: number, h: number, r: number, seed: number): void => {
-    pieces[k] = { at: (b0 + b1) / 2, make: (o) => {
-      body(o, arch(a0, b0, a1, b1, h), () => r, (seed * 0.37) % 1, seed, [[0.26, 0.15, 0.85 * r / 1.4], [0.45, -0.3, 1.15 * r / 1.4], [0.6, 0.35, 0.95 * r / 1.4], [0.76, 0, 0.8 * r / 1.4]]);
-      broken(o, a0, b0, r * 1.06, 9, seed + 5);
-      broken(o, a1, b1, r * 1.06, 9, seed + 6);
-    } };
-  };
-  gate('gate1', 6.6, -5.6, 12.2, -4.0, 4.4, 1.42, 3);
-  gate('gate2', -5.2, -7.6, -10.3, -6.4, 4.1, 1.28, 4);
-  gate('gate3', -11.6, -5.2, -15.6, -2.4, 3.4, 1.12, 6);
-  const one = args[args.indexOf('--worm') + 1];
-  const file = `${OUT}/worm.json`;
-  for (const [k, p] of Object.entries(pieces)) {
-    if (args.includes('--worm') && one && !one.startsWith('--') && one !== k) continue;
-    const o = new Solid();
-    p.make(o);
-    const a = paint(o), m = paint(o, true, false);
-    fs.writeFileSync(`${OUT}/worm_${k}.png`, encodePng(a.w, a.h, a.d));
-    fs.writeFileSync(`${OUT}/worm_${k}_m.png`, encodePng(m.w, m.h, m.d));
-    fs.writeFileSync(`${file}.${k}`, JSON.stringify({ at: p.at, x: a.x, y: a.y, mx: m.x, my: m.y }));
-    console.log(`${k}: ${a.w} x ${a.h}, in the water ${m.w} x ${m.h}; ${o.tris.length} pieces`);
+// ONE BYTE A DOT: each picture's dots are places in a list of colours; raw, packed (deflate), read by salt_ink.gd
+const pack = (name: string, w: number, h: number, d: Uint8Array): void => {
+  const head = Buffer.alloc(8);
+  head.writeUInt32LE(w, 0);
+  head.writeUInt32LE(h, 4);
+  fs.writeFileSync(`${OUT}/${name}.bin`, Buffer.concat([head, zlib.deflateSync(d, { level: 9 })]));
+};
+const listOf = (colours: readonly (readonly number[])[]): { at: Map<number, number>; row: Uint8Array } => {
+  const row = new Uint8Array(256 * 4), at = new Map<number, number>();
+  colours.forEach((c, i) => {
+    row.set([c[0], c[1], c[2], c[3] ?? 255], (i + 1) * 4);
+    const k = ((c[0] << 16) | (c[1] << 8) | c[2]) * 256 + (c[3] ?? 255);
+    if (!at.has(k)) at.set(k, i + 1);
+  });
+  return { at, row };
+};
+const inks = (d: Uint8Array, L: ReturnType<typeof listOf>): Uint8Array => {
+  const out = new Uint8Array(d.length / 4);
+  for (let i = 0; i < out.length; i++) {
+    if (d[i * 4 + 3] === 0) continue;
+    const v = L.at.get(((d[i * 4] << 16) | (d[i * 4 + 1] << 8) | d[i * 4 + 2]) * 256 + d[i * 4 + 3]);
+    if (v === undefined) throw new Error('a colour that is not in the list');
+    out[i] = v;
   }
-  const parts = Object.keys(pieces).filter((k) => fs.existsSync(`${file}.${k}`));
-  fs.writeFileSync(file, JSON.stringify(Object.fromEntries(parts.map((k) => [k, JSON.parse(fs.readFileSync(`${file}.${k}`, 'utf8'))]))));
+  return out;
+};
+if (has('--sky')) {
+  const d = paintSky(), seen = new Map<number, number[]>();
+  for (let i = 0; i < d.length; i += 4) seen.set((d[i] << 16) | (d[i + 1] << 8) | d[i + 2], [d[i], d[i + 1], d[i + 2]]);
+  const L = listOf([...seen.values()]);
+  pack('sky', SKY.w, SKY.h, inks(d, L));
+  fs.writeFileSync(`${OUT}/sky_inks.png`, encodePng(256, 1, L.row));
+  console.log(`sky: ${seen.size} colours`);
+}
+if (has('--worm')) {
+  const rows = INKS.flat(), L = listOf([...rows, [255, 79, 138, RIM_A]]);
+  fs.writeFileSync(`${OUT}/worm_inks.png`, encodePng(256, 1, L.row));
+  // (where each colour's family begins and ends in the list: the crystals and the fire are lit up by it)
+  let n = 1;
+  fs.writeFileSync(`${OUT}/worm_inks.json`, JSON.stringify(Object.fromEntries(['plate', 'flesh', 'inner', 'fire', 'rose', 'violet', 'salt', 'sky', 'drops', 'ink'].map((k, i) => { const e = [n, n + INKS[i].length - 1]; n += INKS[i].length; return [k, e]; }))));
+  const one = args[args.indexOf('--worm') + 1] ?? '';
+  for (const g of GROUPS) {
+    if (!all && one && !one.startsWith('--') && one !== g) continue;
+    const t0 = Date.now(), W = 2048, STRIP = 48, PAD = 4;
+    type P = { list: string; m: boolean; w: number; h: number; x: number; y: number; d: Uint8Array; sx: number; sy: number };
+    const pics: P[] = [];
+    for (const f of frames(g)) {
+      const o = new Solid();
+      f.make(o);
+      for (const m of g === 'broken' ? [false] : [false, true]) {
+        const p = paint(o, m, !m && g !== 'broken', m ? 0.5 : 1);
+        pics.push({ list: f.list, m, w: p.w, h: p.h, x: p.x, y: p.y + (g === 'broken' && /slab|bit/.test(f.list) ? Math.round(20 * PXZ) : 0), d: inks(p.d, L), sx: 0, sy: 0 });
+      }
+    }
+    // (each cut into strips STRIP wide, each strip to what is painted in it: an arch is mostly air. The water's have PAD dots of their
+    // neighbours on either side, for its shiver to reach into; a list is [sheet x, y, width, height, place x, y] a strip, one after another)
+    type Q = { d: Uint8Array; w: number; h: number; sx: number; sy: number };
+    const strips: Q[] = [];
+    const cut = new Map<P, [Q, number, number, number][]>();
+    for (const p of pics) {
+      const list: [Q, number, number, number][] = [];
+      const pad = p.m ? PAD : 0, wide = p.m ? STRIP / 2 : STRIP;
+      const from = Math.floor(p.x / wide) * wide;
+      for (let X = from; X < p.x + p.w; X += wide) {
+        let y0 = 1e9, y1 = -1, x0 = 1e9, x1 = -1;
+        for (let y = 0; y < p.h; y++) for (let x = Math.max(0, X - p.x); x < Math.min(p.w, X - p.x + wide); x++) if (p.d[y * p.w + x]) (y0 = Math.min(y0, y)), (y1 = y), (x0 = Math.min(x0, x)), (x1 = Math.max(x1, x));
+        if (y1 < 0) continue;
+        const w = x1 - x0 + 1 + 2 * pad, h = y1 - y0 + 1, d = new Uint8Array(w * h);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const q = x + x0 - pad; if (q >= 0 && q < p.w) d[y * w + x] = p.d[(y + y0) * p.w + q]; }
+        const q: Q = { d, w, h, sx: 0, sy: 0 };
+        strips.push(q);
+        list.push([q, p.x + x0, p.y + y0, pad]);
+      }
+      cut.set(p, list);
+    }
+    let x = 0, y = 0, row = 0;
+    for (const p of [...strips].sort((a, b) => b.h - a.h)) {
+      if (x + p.w > W) (x = 0), (y += row + 1), (row = 0);
+      p.sx = x; p.sy = y;
+      x += p.w + 1;
+      row = Math.max(row, p.h);
+    }
+    const H = y + row, sheet = new Uint8Array(W * H);
+    if (H > 4096) throw new Error(`${g}: ${H} rows`);
+    for (const p of strips) for (let j = 0; j < p.h; j++) sheet.set(p.d.subarray(j * p.w, (j + 1) * p.w), (p.sy + j) * W + p.sx);
+    pack(`worm_${g}`, W, H, sheet);
+    const lists: Record<string, number[][]> = {}, water: Record<string, number[][]> = {};
+    for (const p of pics) ((p.m ? water : lists)[p.list] ??= []).push(cut.get(p)!.flatMap(([q, X, Y, pad]) => [q.sx + pad, q.sy, q.w - 2 * pad, q.h, X, Y]));
+    fs.writeFileSync(`${OUT}/worm_${g}.json`, JSON.stringify({ lists, water }));
+    console.log(`${g}: ${Object.entries(lists).map(([k, v]) => `${k} ${v.length}`).join(', ')}; ${((W * H) / 1e6).toFixed(1)} MB; ${Math.round((Date.now() - t0) / 1000)} s`);
+  }
 }
 if (has('--data')) {
   const walk: number[] = [];

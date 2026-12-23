@@ -35,20 +35,13 @@ func run(main, hero, dir: String) -> void:
 				m.world = m.get_meta("spot")
 				here += 1
 		hero.lean = Vector2.ZERO
-		S.wake = {}
+		S.worm.clear()
 		match k:
 			"warning":
 				S.wake = {"tip": _at(at, 1.75, -0.55), "dir": Vector2(at - _at(at, 1.75, -0.55)).normalized(), "len": 11.5}
 			"burst":
-				S.shatter(_at(at, 3.9, 0.4), 7.6)
-				S.stand("burst", at)
 				hero.lean = Vector2(60, -104)
 			"open":
-				S.shatter(_at(at, 3.6, -6.4), 4.6)
-				for e in [[6.6, -5.6], [12.2, -4.0], [-5.2, -7.6], [-10.3, -6.4], [-11.6, -5.2]]:
-					S.shatter(_at(at, e[0], e[1]), 3.4)
-				for p in ["gate3", "gate2", "gate1", "open"]:
-					S.stand(p, at)
 				hero.lean = Vector2(0, -132)
 		await main._wait(0.75)
 		hero.life = hero.max_life
@@ -58,6 +51,22 @@ func run(main, hero, dir: String) -> void:
 		if k == "warning":
 			for i in 6:
 				S.ring(_at(at, 3.0 + 1.6 * i + 1.1 * sin(i * 2.3), -1.0 - 0.6 * i + 3.4 * cos(i * 3.1)), 70.0, 0.15 + 0.11 * fmod(i * 3.7, 7.0))
+		if k == "burst":
+			S.worm.burst(S.worm.off(at, 3.9, 0.4), 0.0)
+			await main._wait(S.worm.BULGE + 0.43)
+		if k == "open":
+			# (three arches of him going by, and his head over the place a tile before the hero)
+			var W = S.worm
+			for g in [["gate2", 5.4, -5.3, 5.9, 0.5], ["gate1", -5.4, -7.2, -5.9, -0.5], ["gate1", -12.6, -4.6, -5.9, -0.5]]:
+				var f: Dictionary = W._figure(1, 0.0, 0.0)
+				var p: Vector2 = W.off(at, g[1], g[2])
+				W._pose(f, g[0], "pass", 3, p)
+				for q in [p, W.off(p, g[3], g[4])]:
+					S.shatter(q, 3.4)
+					for h in ["near", "far"]:
+						W._pose_thing(W._thing(h, 1.3 if h == "near" else -1.6), 3, q)
+			W.over(W.off(at, 0.0, -1.0), 1)
+			await main._wait(W.BULGE + W.RISEN + W.PART + 0.42)
 		await main.get_tree().process_frame
 		await main.get_tree().process_frame
 		await RenderingServer.frame_post_draw
