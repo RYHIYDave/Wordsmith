@@ -59,7 +59,7 @@ vec3 tone(int n, vec2 w) {
 
 func _mat(code: String) -> ShaderMaterial:
 	if code == NUMBERS or code == STANDS:
-		code = code.replace("texelFetch(tones, ivec2(n, 0), 0).rgb", "tone(n, at)")
+		code = code.replace("texelFetch(tones, ivec2(n, 0), 0).rgb", "tone(n, at)").replace("texelFetch(tones, ivec2(n, ROW), 0).rgb", "tone(n, at)")
 		if not code.contains("varying vec2 at;"):
 			code = code.replace("void fragment()", "varying vec2 at;\nvoid vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }\nvoid fragment()")
 		code = code.replace("void vertex()", LOOKUP + "void vertex()")
@@ -71,7 +71,7 @@ func _mat(code: String) -> ShaderMaterial:
 
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	dir = HERE
-	drips = false
+	drips = 0.0
 	in_shade = Color(0.9, 0.86, 1.06)
 	in_light = Color(1.2, 1.08, 0.94)
 	deep_far = [0.55, Vector2(342, 61)]
@@ -831,7 +831,7 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 		_same(on_floor, spr)
 		on_floor.material = _cast_mat(spr, false)
 		on_floor.material.set_shader_parameter("shade", Vector3(0.15, 0.1, 0.24))
-		on_floor.self_modulate = Color(lift / 100.0, 1, 1)
+		on_floor.self_modulate = Color(0.5 + lift / 100.0, 1, 1)
 		on_floor.transform = Transform2D(across, -Iso.to_screen(way.x * far, way.y * far) / ZPX, foot) * home
 		on_floor.visible = true
 	if burns <= 0.05:

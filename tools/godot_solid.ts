@@ -2,9 +2,12 @@
 //   <out>/<laying>.solid   one file a laying: its ground in blocks of 512 dots, what stands cut into pieces on one sheet, what moves step by
 //                          step, how its floor is lit; every dot one byte. <out>/shared.solid: the colours, the deep. (Packed by
 //                          tools/godot_solid_pack.py; `*.solid` is in every export's own list.)
-//   npx tsx tools/godot_solid.ts <place> [laying ...] [deep]          all of it, on four hands: some five minutes a laying
+//                          (a place with `heights`: under each block of the ground, in 32 rows more, how high every fourth dot of it is;
+//                          one with a `film`: <out>/<its name>.solid, its pictures on one sheet and its shadow)
+//   npx tsx tools/godot_solid.ts <place> [laying ...] [deep] [film]          all of it, on four hands: some five minutes a laying
 //   WS_MOVERS=1 before it: only what moves baked again, the rest as it was last (seconds)
 //   npx tsx tools/godot_solid.ts <place> <laying> --at=x,y [--day]    one screen round (x, y) to look at: $WS_TMP/look.png, seconds
+//   (WS_NEAR="x,y;x,y": only the ground round these places is baked, for a look at them in the game itself; never for a release)
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import * as A from '../src/art/solid/world';
@@ -14,7 +17,7 @@ import { encodePng } from './png.mjs';
 
 const TMP = process.env.WS_TMP ?? 'node_modules/.cache/solid';
 fs.mkdirSync(TMP, { recursive: true });
-const HANDS = 4, B = 512;
+const HANDS = 4, B = 512, HB = B / 4;
 const args = process.argv.slice(2), place = PLACES[args[0]];
 type Piece = { id: number; d: number; tag: number; x: number; y: number; w: number; h: number; c: Uint8Array };
 /** The dots of a stretch cut into pieces, one a thing. */
@@ -73,17 +76,37 @@ if (args[1] === 'hand') {
     if (place.sky) (out.cloud = A.CLOUD), (out.cloud_day = A.CLOUD_DAY);
     if (place.deepMore) out.more = place.deepMore;
     if (place.rows) out.rows = { ...Object.fromEntries(Object.entries(place.rows).map(([k, m]) => [k, A.rowOf(m)])), all: A.rowsNow() };
+  } else if (name === 'film') {
+    const q = place.film!;
+    q.lay();
+    out.frames = [];
+    for (let n = k; n < q.n; n += HANDS) {
+      const c = new Cut(), T = q.things(n);
+      A.withThings(T, () => {
+        const b = [0, 1, 2].map((i) => Math.min(...T.map((t) => t.box[i]))).concat([3, 4, 5].map((i) => Math.max(...T.map((t) => t.box[i])))), [x0, y0, x1, y1] = onScreen(b);
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const o = A.look(x, y, false); if (o.c) c.put(1, 0, x, y, o.c); }
+      });
+      out.frames.push({ n, ...(told(c.out())[0] as object) });
+    }
+    const [X, Y, Z] = q.at;
+    out.at = [(X - Y) * 32, (X + Y) * 16 - Z * A.ZPX];
+    const N = 512, a = new Uint8Array(N * N);
+    if (k === 0) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) a[y * N + x] = q.shade(((x + 0.5) / N - 0.5) * q.wide, ((y + 0.5) / N - 0.5) * q.wide) * 255;
+    out.shade = Buffer.from(a).toString('base64');
   } else {
     const laid = place.lay(name), blocks = A.blocks(B), cut = new Cut();
     if (!again) out.blocks = [];
     // (dealt out one after another, so that each hand has near ones and far ones)
-    blocks.forEach(([bx, by], n) => {
+    const near = (process.env.WS_NEAR ?? '').split(';').filter(Boolean).map((q) => q.split(',').map(Number)).map(([x, y]) => [(x - y) * 32, (x + y) * 16]);
+    const wanted = near.length ? blocks.filter(([bx, by]) => near.some(([x, y]) => bx * B < x + 760 && bx * B + B > x - 760 && by * B < y + 420 && by * B + B > y - 420)) : blocks;
+    wanted.forEach(([bx, by], n) => {
       if (again || n % HANDS !== k) return;
-      const g = new Uint8Array(B * B);
+      const g = new Uint8Array(B * B + (place.heights ? HB * HB : 0));
       let any = false;
       for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) {
         const X = bx * B + x, Y = by * B + y, o = A.look(X, Y, false);
         if (!o.c) continue;
+        if (place.heights && x % 4 === 2 && y % 4 === 2) { const st = o.stand, z = st ? A.look(X, Y, true).z : o.z; g[B * B + (y >> 2) * HB + (x >> 2)] = Math.max(1, Math.min(255, Math.round(((z + 1) / 6) * 255))); if (st) A.look(X, Y, false); }
         if (o.stand) { cut.put(o.id, o.d, X, Y, o.c, o.tag); g[y * B + x] = A.look(X, Y, true).c; } else g[y * B + x] = o.c;
         any = true;
       }
@@ -92,7 +115,7 @@ if (args[1] === 'hand') {
     if (!again) out.pieces = told(cut.out());
     out.movers = [];
     laid.movers.forEach((m, n) => {
-      if (n % HANDS !== k) return;
+      if (n % HANDS !== k || m.again) return;
       const steps = m.steps.map((things) => {
         const c = new Cut();
         if (m.well) {
@@ -113,6 +136,16 @@ if (args[1] === 'hand') {
       out.lamps = A.lampList().filter((l) => !l.dark).map((l) => [l.x, l.y, l.z, l.k].map((v) => Math.round(v * 1000) / 1000));
       out.more = laid.more;
     }
+  }
+  // (what lays the place itself anew at each of its steps: last, as the place is then no longer whole)
+  if (k === 1 && !['film', 'deep'].includes(name)) for (const m of place.lay(name).movers) if (m.again) {
+    const [x0, y0, x1, y1] = onScreen(m.again), w = x1 - x0 + 1, at = (): Uint8Array => { const a = new Uint8Array(w * (y1 - y0 + 1)); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) a[(y - y0) * w + x - x0] = A.look(x, y, true).c; return a; };
+    const whole = at(), steps = m.steps.map((_, n) => {
+      const c = new Cut();
+      if (n) { place.lay(name, n); at().forEach((v, i) => { if (v && v !== whole[i]) c.put(1, 0, x0 + (i % w), y0 + Math.floor(i / w), v); }); }
+      return { stand: false, pics: told(c.out()) };
+    });
+    out.movers.push({ kind: m.kind, i: m.i, x: m.x, y: m.y, steps });
   }
   fs.writeFileSync(`${TMP}/${name}_${k}.json`, JSON.stringify(out));
   process.exit(0);
@@ -140,9 +173,9 @@ if (at) {
   fs.writeFileSync(`${TMP}/look.png`, encodePng(w, h, d));
 } else {
   const names = args.slice(1).filter((q) => !q.startsWith('--'));
-  for (const name of names.length ? names : ['deep', ...place.layings]) {
+  for (const name of names.length ? names : ['deep', ...(place.film ? ['film'] : []), ...place.layings]) {
     const t = Date.now();
     if (!args.includes('--pack')) await hands('hand', name); // (--pack: what was baked last, packed again)
-    console.log(execFileSync('python3', ['tools/godot_solid_pack.py', TMP, name, place.out, JSON.stringify(place.layings)]).toString().trim(), `${((Date.now() - t) / 1000).toFixed(0)} s`);
+    console.log(execFileSync('python3', ['tools/godot_solid_pack.py', TMP, name === 'film' ? place.film!.name : name, place.out, JSON.stringify(place.layings)]).toString().trim(), `${((Date.now() - t) / 1000).toFixed(0)} s`);
   }
 }

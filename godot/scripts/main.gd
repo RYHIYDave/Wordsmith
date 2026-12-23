@@ -2795,6 +2795,7 @@ func _build(where: String, arrive: String) -> void:
 	var shadows := Shadows.new()
 	shadows.hero = hero
 	shadows.monsters = monsters
+	shadows.near_only = prison_anew != null
 	_place.add_child(shadows)
 	_place.move_child(shadows, fx.get_index() + 1)
 	if not is_home(where):
@@ -6309,6 +6310,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "iron":
 		# (THE BLACK IRON PRISON ANEW, floor 3's stills: check_iron.gd)
 		await load("res://scripts/check_iron.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "chapelanew":
+		await load("res://scripts/check_chapel_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "prison":

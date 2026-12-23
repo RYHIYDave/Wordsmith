@@ -31,8 +31,6 @@ var laying := ""
 var by_day := false
 ## (ground held ready besides what is round him, in dots: empty, none)
 var also := Rect2()
-## (water drips where the light goes through)
-var drips := true
 ## (figures out of the light and in it; by day)
 var in_shade := Color(0.86, 0.87, 1.08)
 var in_light := Color(1.24, 1.23, 1.18)
@@ -65,6 +63,11 @@ var rests := false
 var _own: Array = []
 ## (motes and drips only here, tiles; everywhere if it is empty)
 var dust_in := Rect2()
+## (what a torch's warmth adds to a figure near it)
+var warm_tint := Color(0.42, 0.14, -0.22, 0.0)
+## (a shadow's colour)
+var night_cast := Vector3(0.14, 0.17, 0.35)
+var day_cast := Vector3(0.33, 0.29, 0.36)
 ## How far each of the deep's pictures slides with him (0 with the floor, 1 not at all), and from where.
 var deep_far := [0.5, Vector2.ZERO]
 var deep_near := [0.26, Vector2.ZERO]
@@ -101,6 +104,16 @@ var _foe_open := 0.0
 var _foe_at := Vector3.ZERO
 var _bits: Array = []  # dust and stones thrown: [at, speed, born, lives, size, colour]
 var _stair := {}
+var _most := 0         # the most blocks of ground held at once
+## (a place whose blocks carry, in 32 rows more, how high every fourth dot is: solid_places.ts `heights`; it gives its own `_ground_mat`)
+var heights := false
+## (how many dots past the screen a block of the ground is kept once it is in)
+var keep_by := 900.0
+## (how many of the motes are drips, and what colour the dust is)
+var drips := 0.035
+## (what is thrown up where something breaks: its dust, and paler its stones)
+var thrown := Color(0.5, 0.52, 0.68)
+var dust := Color(0.9, 0.95, 1.0)
 
 const NUMBERS := """
 shader_type canvas_item;
@@ -228,7 +241,7 @@ varying vec2 at;
 //CLOUDED
 varying flat float lift;
 varying flat float strong;
-void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; lift = COLOR.r * 100.0; strong = COLOR.g; }
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; lift = COLOR.r * 100.0 - 50.0; strong = COLOR.g; }
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
 	if (sort > 0) { int n = int(c.r * 255.0 + 0.5); c = n == 0 ? vec4(0.0) : vec4(texelFetch(pal, ivec2(n, 0), 0).rgb, 1.0); }
@@ -318,8 +331,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		place.add_child(s)
 		place.move_child(s, back.get_index() + _deep.size())
 		_deep.append(s)
-	_ground_mat = _mat(NUMBERS)
-	_stand_mat = _mat(STANDS)
+	_materials()
 	_under = Node2D.new()
 	_flat = Node2D.new()
 	floor_layer.add_child(_under)
@@ -333,7 +345,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	place.add_child(_air)
 	for b in head["blocks"]:
 		_blocks[Vector2i(int(b[0] / BLOCK), int(b[1] / BLOCK))] = {"at": [b[2], b[3]], "node": null, "asked": false}
-	_sheet = ImageTexture.create_from_image(_numbers(_path, _base, head["sheet"]["at"]))
+	_sheet = ImageTexture.create_from_image(_sheet_with(_numbers(_path, _base, head["sheet"]["at"])))
 	_floor = _numbers(_path, _base, head["floor"]["at"])
 	_floor_tex = ImageTexture.create_from_image(_floor)
 	for p in head["pieces"]:
@@ -430,6 +442,29 @@ func way_woken() -> void:
 	pass
 
 
+## (a place may put more on the sheet under what is on it, so that it is drawn with the rest in one go)
+func _sheet_with(i: Image) -> Image:
+	return i
+
+
+## What this place holds in the picture memory at the most, told in megabytes (a byte a dot): for the checks.
+func held() -> String:
+	var ground := _most * BLOCK * BLOCK / 1048576.0
+	var sheet := _sheet.get_width() * _sheet.get_height() / 1048576.0
+	var light := _floor.get_width() * _floor.get_height() / 1048576.0
+	var deeps := 0.0
+	for n in _deep[0].get_parent().get_children():
+		if n is Polygon2D and n.texture != null and n.texture.get_width() == 1536:
+			deeps += 1536 * 768 / 1048576.0
+	return "%.1f MB held (ground %d blocks %.1f, what stands %.1f, the light %.1f, the deep %.1f)" % [ground + sheet + light + deeps, _most, ground, sheet, light, deeps]
+
+
+## (what its ground and what stands are drawn with; a place may have its own)
+func _materials() -> void:
+	_ground_mat = _mat(NUMBERS)
+	_stand_mat = _mat(STANDS)
+
+
 ## A piece of the sheet where it belongs: [sheet x, y, wide, high, screen x, y, depth].
 func _piece(p: Array, on: Node2D) -> Sprite2D:
 	var s := Sprite2D.new()
@@ -466,7 +501,7 @@ func _stream(now := false) -> void:
 	if now and hero != null:
 		see = Rect2(Iso.to_screen(hero.world.x, hero.world.y) - Vector2(700, 380), Vector2(1400, 760))
 	var ask := see.grow(300.0)
-	var keep := see.grow(900.0)
+	var keep := see.grow(keep_by)
 	# (`also`: somewhere the camera is about to go)
 	for k in _blocks:
 		var b: Dictionary = _blocks[k]
@@ -487,6 +522,7 @@ func _stream(now := false) -> void:
 	_lock.unlock()
 	for g in got:
 		_block_in(g[0], g[1])
+	_most = maxi(_most, _under.get_child_count())
 
 
 func _unpack(k: Vector2i, at: Array) -> void:
@@ -500,6 +536,9 @@ func _block_in(k: Vector2i, i: Image) -> void:
 	var s := Sprite2D.new()
 	s.texture = ImageTexture.create_from_image(i)
 	s.centered = false
+	if heights:
+		s.region_enabled = true
+		s.region_rect = Rect2(0, 0, BLOCK, BLOCK)
 	s.position = Vector2(k) * BLOCK
 	s.material = _ground_mat
 	_under.add_child(s)
@@ -516,24 +555,6 @@ func _show(key: String, k: int) -> void:
 		for s in m["steps"][i]:
 			s.visible = i == k and not rests
 	m["shown"] = k
-
-
-## A state of the place by its name (a furnace going out, a way opening, a warp): the ways, the quests or a door ask for it of the look (look.gd
-## show_variant and its three fellows), `k` 0 to 1 so far along: a place shows what it has of it.
-func show_variant(_name: String, _k: float) -> void:
-	pass
-
-
-func has_variant(_name: String) -> bool:
-	return false
-
-
-func play_variant(_name: String, _from := 0.0, _loop := false) -> void:
-	pass
-
-
-func clear_variant(_name: String) -> void:
-	pass
 
 
 ## The floor's trap `i` (traps.gd): spikes `down`, about to come (`warn`, how far through) or `up` so far; or a plate, trodden or not.
@@ -581,6 +602,60 @@ func prop_broken(i: int) -> void:
 	if m["shadow"] != null:
 		m["shadow"].visible = false
 	_burst(Iso.to_screen(m["at"].x, m["at"].y) - Vector2(0, 14), 14, 90.0)
+
+
+## A state of the place `k` of the way there (the cave out of a boss's hall as it opens): a mover of that name, step by step, dust at each.
+func show_variant(name: String, k: float) -> void:
+	var m = _movers.get(name + "0")
+	if m == null:
+		return
+	var n := clampi(roundi(k * (m["steps"].size() - 1)), 0, m["steps"].size() - 1)
+	if n == m["shown"]:
+		return
+	if n > maxi(0, int(m["shown"])) and hero != null:
+		hero.kick(5.0)
+		for i in 3:
+			_burst(Iso.to_screen(m["at"].x, m["at"].y) + Vector2((i - 1) * 40.0, (i - 1) * 20.0 - 40.0), 16, 130.0)
+	_show(name + "0", n)
+
+
+## THE WAYPOINT (its dais is of the place itself): motes that rise from it, and the column of light as he goes and comes (0.25: its second half).
+var _dais: Node2D
+var _dais_warp := -1.0
+func play_variant(name: String, from := 0.0, _loop := false) -> void:
+	if name == "warp":
+		_dais_warp = from
+
+
+func has_variant(name: String) -> bool:
+	return _movers.has(name + "0")
+
+
+func clear_variant(_name: String) -> void:
+	pass
+
+
+func _lay_dais(at: Vector2) -> void:
+	_dais = Node2D.new()
+	_dais.position = Vector2(0, (at.x + at.y + 0.3) * Iso.HH)
+	_dais.set_meta("anew", true)
+	_dais.draw.connect(_draw_dais.bind(Iso.to_screen(at.x, at.y) - _dais.position))
+	stands.add_child(_dais)
+
+
+func _draw_dais(at: Vector2) -> void:
+	if _dais_warp >= 0.0:
+		var f := int(_dais_warp * 20.0)
+		var wide: float = [4.0, 20.0, 40.0, 72.0, 66.0, 40.0, 18.0, 8.0, 4.0][mini(f, 8)]
+		for q in [[1.0, Color("#0e6a80")], [0.8, Color("#22c4d8")], [0.5, Color("#a8fff4")], [0.28, Color.WHITE]]:
+			var w: float = roundf(wide * float(q[0]) / 2.0)
+			_dais.draw_rect(Rect2(at + Vector2(-w, -210.0 + w * 0.5), Vector2(w * 2.0, 210.0 - w * 0.5)), q[1])
+		return
+	for i in 14:
+		var u := fposmod(_t * (0.22 + 0.16 * _rand(i, 1)) + _rand(i, 2), 1.0)
+		var a := _rand(i, 3) * TAU + _t * 0.3
+		var p := at + Vector2(cos(a) * 26.0, sin(a) * 13.0 - 62.0 * u)
+		_dais.draw_rect(Rect2(p.round(), Vector2(2, 4 if i % 3 == 0 else 2)), Color(0.5, 1.0, 0.98, (1.0 - u) * 0.95))
 
 
 ## THE STAIRS OPEN at place `k`: the floor's flags break loose one after another and fall into the dark, down onto the steps under them.
@@ -717,6 +792,12 @@ func _process(dt: float) -> void:
 		if on:
 			f[1].texture = _flame_tex[(n + int(f[2])) % _flame_tex.size()]
 	_step_stair(dt)
+	if _dais != null:
+		if _dais_warp >= 0.0:
+			_dais_warp += dt
+			if _dais_warp > 0.45:
+				_dais_warp = -1.0
+		_dais.queue_redraw()
 	_air.queue_redraw()
 
 
@@ -738,17 +819,34 @@ func _cast_of(sort: int, pal, water: bool) -> ShaderMaterial:
 		m.set_shader_parameter("water", 1.0 if water else 0.0)
 		if pal != null:
 			m.set_shader_parameter("pal", pal)
-		if by_day:
-			m.set_shader_parameter("shade", Vector3(0.33, 0.29, 0.36))
+		m.set_shader_parameter("shade", day_cast if by_day else night_cast)
 		_cast_mats[key] = m
 	return _cast_mats[key]
 
 
 ## How a thing's height and breadth lie on the floor in this light.
-func _laid(foot: Vector2, water: bool) -> Transform2D:
+func _laid(foot: Vector2, water: bool, w: Vector2) -> Transform2D:
 	if water:
 		return Transform2D(Vector2(1, 0), Vector2(0, -1), foot)
-	return Transform2D(Vector2(-0.37, 0.45), Vector2(-(FALL.x - FALL.y) * 32.0, -(FALL.x + FALL.y) * 16.0) / ZPX, foot)
+	var f := _fall_at(w)
+	return Transform2D(_breadth_at(w, f), Vector2(-(f.x - f.y) * 32.0, -(f.x + f.y) * 16.0) / ZPX, foot)
+
+
+## (a place lit from within has a way of its own at each spot)
+func _fall_at(_w: Vector2) -> Vector2:
+	return FALL
+
+
+func _breadth_at(_w: Vector2, _f: Vector2) -> Vector2:
+	return Vector2(-0.37, 0.45)
+
+
+## How much of the light is on one who stands here, 0 to 1: at his feet, his middle, his head.
+func _light_at(w: Vector2) -> float:
+	var k := 0.0
+	for z in [0.05, 0.7, 1.3]:
+		k += at_floor(w + FALL * float(z)).r / 3.0
+	return k
 
 
 ## One figure in this light: its tint, its shadow, itself in the water.
@@ -758,12 +856,9 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 		return
 	var id: int = m.get_instance_id()
 	seen[id] = true
-	# (the light on him: at his feet, his middle, his head)
-	var k := 0.0
-	for z in [0.05, 0.7, 1.3]:
-		k += at_floor(m.world + FALL * float(z)).r / 3.0
+	var k := _light_at(m.world)
 	var here := at_floor(m.world)
-	var want: Color = (day_shade if by_day else in_shade).lerp(day_light if by_day else in_light, k) + Color(0.42, 0.14, -0.22, 0.0) * here.g
+	var want: Color = (day_shade if by_day else in_shade).lerp(day_light if by_day else in_light, k) + warm_tint * here.g
 	var now: Color = _lit.get(id, want)
 	now = now.lerp(want, minf(1.0, dt * 12.0))
 	_lit[id] = now
@@ -796,8 +891,8 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 		s.offset = spr.offset
 		s.centered = spr.centered
 		s.flip_h = spr.flip_h
-		s.self_modulate = Color(lift / 100.0, 1, 1)
-		s.transform = _laid(foot, i == 0) * home
+		s.self_modulate = Color(0.5 + lift / 100.0, 1, 1)
+		s.transform = _laid(foot, i == 0, m.world) * home
 
 
 ## A chest's, an urn's shadow: once, till it is broken.
@@ -815,8 +910,8 @@ func _prop_shadow(m: Dictionary) -> void:
 	s.region_rect = from.region_rect
 	s.offset = from.offset
 	s.material = _cast_of(2, _tones, false)
-	s.self_modulate = Color(lift / 100.0, 1, 1)
-	s.transform = _laid(foot, false) * Transform2D(0.0, from.position - foot)
+	s.self_modulate = Color(0.5 + lift / 100.0, 1, 1)
+	s.transform = _laid(foot, false, w) * Transform2D(0.0, from.position - foot)
 	_cast.add_child(s)
 	m["shadow"] = s
 
@@ -959,7 +1054,7 @@ func _draw_air() -> void:
 				var at := Iso.to_screen(m[0].x, m[0].y)
 				if absf(at.x - mid.x) > 700.0 or absf(at.y - mid.y) > 520.0:
 					continue
-				if r > 0.965 and drips:
+				if r > 1.0 - drips:
 					var z := fposmod(_t * 0.7 + r * 90.0, 1.6) * 5.0
 					if z < 4.6:
 						_air.draw_rect(Rect2((at - Vector2(0, maxf(0.0, 4.0 - z) * ZPX)).round(), Vector2(2, 10 if z < 4.0 else 2)), Color(0.86, 0.95, 1.0, 0.9))
@@ -968,7 +1063,7 @@ func _draw_air() -> void:
 				var u := _t * (0.2 + 0.3 * r) + r * 60.0
 				at += Vector2(cos(u) * 9.0, sin(u) * 5.0 - float(m[1]) * ZPX)
 				var big := 2.0 if r > 0.4 else 1.0
-				_air.draw_rect(Rect2(at.round(), Vector2(big, big)), Color(0.9, 0.95, 1.0, 0.18 + 0.6 * maxf(0.0, sin(u * 3.0))))
+				_air.draw_rect(Rect2(at.round(), Vector2(big, big)), Color(dust, 0.18 + 0.6 * maxf(0.0, sin(u * 3.0))))
 	# (a chest not yet opened glints now and then, in the dark as in the light)
 	if stands.map != null:
 		for p in stands.map.props:
@@ -997,4 +1092,4 @@ func _burst(at: Vector2, n: int, fast: float) -> void:
 		var r := _rand(int(at.x) + i * 7, int(_t * 60.0) + i)
 		var q := _rand(int(at.y) + i * 13, i)
 		var dust := i % 3 != 0
-		_bits.append([at + Vector2((r - 0.5) * 30.0, (q - 0.5) * 14.0), Vector2((r - 0.5) * fast, -fast * (0.3 + 0.7 * q) * (0.5 if dust else 1.0)), _t, 0.5 + 0.5 * q, 6.0 if dust else 3.0, Color(0.5, 0.52, 0.68, 0.45) if dust else Color(0.66, 0.68, 0.82, 1.0)])
+		_bits.append([at + Vector2((r - 0.5) * 30.0, (q - 0.5) * 14.0), Vector2((r - 0.5) * fast, -fast * (0.3 + 0.7 * q) * (0.5 if dust else 1.0)), _t, 0.5 + 0.5 * q, 6.0 if dust else 3.0, Color(thrown, 0.45) if dust else thrown.lightened(0.3)])

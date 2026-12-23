@@ -6,16 +6,26 @@ import type { Layout, RGB } from '../src/art/solid/world';
 import { MIST, layTomb } from '../src/art/king_tomb';
 import type { Laid, Thing } from '../src/art/king_tomb';
 import { TOMB_DEEP } from '../src/art/king_tomb_deep';
+import { MIST as YARD_MIST, layYard } from '../src/art/yard_anew';
+import { layRow } from '../src/art/row_anew';
+import * as YD from '../src/art/yard_deep';
 import { DEEP, HOT, layIron } from '../src/art/iron_prison';
 import { DOORS, IRON_DEEP, TURNS, WHEEL, turned } from '../src/art/iron_prison_deep';
+import { MIST as CHAPEL_MIST, chandelierShade, chandelierThings, layChapel, layFilm } from '../src/art/bone_chapel';
+import { CHAPEL_DEEP } from '../src/art/bone_chapel_deep';
 
-export type Place = { out: string; layings: string[]; lay: (name: string) => Laid; deep?: Deep; mist: number; sky?: Sky;
+export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => Laid; deep?: Deep; mist: number; sky?: Sky;
   /** Rows of colours Godot must know by name. */
-  rows?: Record<string, number>; 
+  rows?: Record<string, number>;
   /** What turns in its near deep: so many steps of it, each drawn whole within a box of that picture; -1: the picture without it. */
-  wheel?: { steps: number; box: number[]; at: (n: number) => void }; 
+  wheel?: { steps: number; box: number[]; at: (n: number) => void };
   /** More that Godot must know of the deep. */
-  deepMore?: unknown };
+  deepMore?: unknown;
+  /** (how high each fourth dot of its ground is, kept too: for a light that turns, solid_place.gd) */
+  heights?: boolean;
+  /** (a thing that turns, a film of its own: how many pictures, where it hangs while they are made, the dark it is laid in, the things it is at
+   *  each; and its shadow on its own plane, a picture so many tiles wide) */
+  film?: { name: string; n: number; at: [number, number, number]; lay: () => void; things: (n: number) => ReturnType<typeof chandelierThings>; shade: (u: number, v: number) => number; wide: number } };
 /** An open place's own pictures, in place of a deep: each its name, how wide and high, and a dot of it; their colours by night and by day. */
 export type Sky = { pictures: [string, number, number, (x: number, y: number) => number][]; tones: () => { night: RGB[]; day: RGB[] }; more: Record<string, unknown> };
 export const read = (f: string): any => JSON.parse(fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : gunzipSync(fs.readFileSync(f + '.gz')).toString());
@@ -40,9 +50,6 @@ export function today(name: string): { layout: Layout; things: Thing[]; arches: 
   }
   return { layout, things, arches, gate: read(`godot/assets/${name}/gate.json`) };
 }
-import { MIST as YARD_MIST, layYard } from '../src/art/yard_anew';
-import { layRow } from '../src/art/row_anew';
-import * as YD from '../src/art/yard_deep';
 export const PLACES: Record<string, Place> = {
   tomb: {
     out: 'godot/assets/prison_anew', layings: ['floor1v4', 'floor1v4_n1', 'floor1v4_n2', 'floor1v4_n3'], deep: TOMB_DEEP, mist: MIST,
@@ -64,6 +71,14 @@ export const PLACES: Record<string, Place> = {
     out: 'godot/assets/iron_anew', layings: ['floor3v4', 'floor3v4_n1', 'floor3v4_n2', 'floor3v4_n3'], deep: IRON_DEEP, mist: DEEP, rows: { hot: HOT, deep: DEEP }, wheel: { steps: TURNS, box: WHEEL, at: turned }, deepMore: { doors: DOORS },
     // (its look has pictures without names: what stands where is written down by tools/iron_prison_things.ts)
     lay: (name) => layIron({ name, layout: read(`godot/assets/${name}/layout.json`), things: read('tools/iron_prison_things.json')[name].things }) as Laid,
+  },
+  chapel: {
+    out: 'godot/assets/chapel_anew', layings: ['floor4v4', 'floor4v4_n1', 'floor4v4_n2', 'floor4v4_n3'], deep: CHAPEL_DEEP, mist: CHAPEL_MIST, heights: true,
+    film: { name: 'chandelier', n: 32, at: [20.5, 20.5, 2.5], lay: () => layFilm(20.5, 20.5, 2.5), things: (n) => chandelierThings(20.5, 20.5, 2.5, n, 32), shade: chandelierShade, wide: 6 },
+    lay: (name, step = 0) => {
+      const t = read('tools/floor4_things.json')[name];
+      return layChapel({ name, layout: read(`godot/assets/${name}/layout.json`), things: t.things, tiles: t.tiles, wayIn: t.wayIn, breaks: t.breaks }, step);
+    },
   },
 };
 /** Each thing of a look once (a thing sorted slice by slice is told many times). */

@@ -8,12 +8,13 @@ import numpy as np
 from PIL import Image
 
 tmp, name, out, layings = sys.argv[1:5]
-H = [json.load(open(f'{tmp}/{name}_{k}.json')) for k in range(4)]
+import os
+H = [json.load(open(f'{tmp}/{name}_{k}.json' if os.path.exists(f'{tmp}/{name}_{k}.json') else f'{tmp}/film_{k}.json')) for k in range(4)]
 blob = bytearray()
 
 def webp(a):
     b = io.BytesIO()
-    Image.fromarray(np.dstack([a, a, a])).save(b, 'WEBP', lossless=True, quality=90, method=5)
+    Image.fromarray(np.dstack([a, a, a])).save(b, 'WEBP', lossless=True, quality=100, method=6)
     return b.getvalue()
 
 def pic(a):
@@ -40,6 +41,8 @@ def sheet(P, W=2560):
             y += h + 1
         at[i] = (r[0], r[1])
         r[0] += w + 1
+    if y > 4040 and W < 4096:  # (a place may lay some rows more under it: solid_place.gd _sheet_with)
+        return sheet(P, W + 512)
     s = np.zeros((y, W), dtype=np.uint8)
     for i, (a, b) in at.items():
         h, w = P[i].shape
@@ -73,6 +76,15 @@ if name == 'deep':
         W = sorted((q for h in H for q in h['wheel']), key=lambda q: q['n'])
         head['wheel'] = {**{k: W[0][k] for k in 'xywh'}, 'steps': [pic(raw(q['c'], q['w'])) for q in W]}
     name = 'shared'
+elif 'frames' in H[0]:
+    # (a film: its pictures on one sheet; of each [sheet x, y, wide, high, and where its corner is from the thing's middle])
+    F = sorted((f for h in H for f in h['frames']), key=lambda f: f['n'])
+    P = [raw(f['c'], f['w']) for f in F]
+    s, at = sheet(P)
+    ox, oy = H[0]['at']
+    head = {'sheet': {'w': s.shape[1], 'h': s.shape[0], 'at': pic(s)}, 'shade': {'w': 512, 'h': 512, 'at': pic(raw(H[0]['shade'], 512))},
+            'frames': [[at[i][0], at[i][1], f['w'], f['h'], f['x'] - round(ox), f['y'] - round(oy)] for i, f in enumerate(F)]}
+    print('film sheet', s.shape)
 else:
     head = {k: H[0][k] for k in ('lamps', 'more')}
     L = [b for h in H for b in h['blocks']]

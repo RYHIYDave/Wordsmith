@@ -1219,6 +1219,8 @@ func _pic_on(s: Sprite2D, key: String) -> void:
 ## for this frame round a point of the screen (`at`, game pixels), `r` across its half and 0.62 of that up and down, as strong
 ## as `a`. Asked for afresh every frame by whatever shines (perils.gd); no more than SPOTS_MOST at once.
 func spot(at: Vector2, r: float, a: float) -> void:
+	if anew != null:
+		return
 	if _dark == null or a <= 0.0 or r <= 0.0 or _spots_at.size() >= SPOTS_MOST:
 		return
 	_spots_at.append(at * 2.0)
