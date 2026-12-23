@@ -3,6 +3,7 @@
 ##   `--what=look`   him and the hero side by side, standing (with `--censoranew=0` for today's)
 ##   `--what=sides`  each blow and what it lays, side by side, from four facings, every tenth of a second round the blow
 ##   `--what=plates` his hall with nobody in it, piece by piece, by day, half struck out, dark, and with its faces clean (for tools/censor_fight_drawn.py)
+##   `--what=mask`   A WORD STRUCK OUT IS A MASK, NEVER A LOSS: home again whatever happens, and nothing of the hero's written. A line each, WRONG where not
 ##   `--what=ink`    five strokes of his crossing, close: marked, struck, lying, a sixth struck and the oldest soaking in
 ##   `--what=fight`  a real fight, both their lives real, the hero played by `_play`: `--secs=70`. Prints CENSFIGHT lines. For a film:
 ##     `--frames=<dir>` keeps every picture as the phone shows it from the frame CENSFIGHT FROM says, the sound from --write-movie
@@ -48,6 +49,8 @@ func run(main, hero, d: String) -> void:
 			await _look()
 		"sides":
 			await _sides()
+		"mask":
+			await _mask()
 		"plates":
 			await _plates()
 		"ink":
@@ -102,6 +105,8 @@ func _calm() -> void:
 	boss._cd = 99.0
 	for k in boss.h2.cds.size():
 		boss.h2.cds[k] = 99.0
+	if boss.h2.get("rest") != null:
+		boss.h2.rest = 9.0
 
 
 func _look() -> void:
@@ -149,6 +154,120 @@ func _sides() -> void:
 				boss.h2.a1["sn"] = 0
 				await M.get_tree().process_frame
 	print("CENSANEW SIDES done")
+
+
+# --- the word ----------------------------------------------------------------------------------------------------------------------------------
+
+var _bad := 0
+func _is(ok: bool, what: String) -> void:
+	if not ok:
+		_bad += 1
+	print("CENSWORD %s  %s" % ["ok   " if ok else "WRONG", what])
+
+
+## His thread on the hero, at once.
+func _take_it() -> bool:
+	h.word_back = 9.0
+	boss.h2.held = null
+	h.unhurt = false
+	boss.h2.caught(boss, h)
+	return h.loadout.struck != null
+
+
+func _mask() -> void:
+	var L = h.loadout
+	await _still()
+	_calm_hold()
+	L.set_level(20, true)
+	for i in 3:
+		for k in L.front[i].size():
+			L.take(i, "front", k)
+		for k in L.behind[i].size():
+			L.take(i, "behind", k)
+	# (without a word: he does not make the move)
+	boss.h2.plain = 1
+	boss.h2.cds = [0.0, 0.0, 0.0]
+	boss.h2._choose(boss, h)
+	_is(str(boss.h2.acts()[boss.h2.next]["id"]) == "cens:cross", "a hero with no word: the cross comes in its place (%s)" % boss.h2.acts()[boss.h2.next]["id"])
+	boss.h2.caught(boss, h)
+	_is(L.struck == null and boss.h2.held == null, "and nothing is taken of one who has none")
+	L.put(0, "front", "fire")
+	L.put(0, "behind", "swift")
+	L.put(1, "front", "frost")
+	L.put(2, "front", "power")
+	var run := func() -> String: return JSON.stringify([L.front, L.behind, Save.run_of(M)["front"], Save.run_of(M)["behind"], M.loot.words])
+	var whole: String = run.call()
+	var hot: String = L.r(0)["element"]
+	# (which: the one used last)
+	for q in [[0, "fire"], [1, "frost"], [2, "power"]]:
+		boss.h2._last_move = q[0]
+		_is(_take_it() and L.struck["w"] == q[1] and int(L.struck["skill"]) == q[0], "after move %d he takes its word (%s)" % [q[0], L.struck["w"] if L.struck != null else "none"])
+		h.word_home()
+	boss.h2._last_move = 0
+	_take_it()
+	_is(L.r(0)["element"] != hot and hot == "fire", "struck out, the move goes without it (%s, was %s)" % [L.r(0)["element"], hot])
+	_is(L.wfronts(0).is_empty() and L.wbehinds(0) == ["swift"], "only that one word is out (%s, %s)" % [L.wfronts(0), L.wbehinds(0)])
+	_is(run.call() == whole, "nothing of his is written: his slots as they were")
+	await _snap("mask_button")
+	# (three knocks, while it glows)
+	boss.h2.hurt_voice(boss, 1.0, false)
+	_is(int(boss.h2.held["n"]) == 0, "not to be knocked loose before he has struck with it")
+	boss.h2.held["glow"] = 9.0
+	boss.h2.held["in"] = 0.0
+	for k in 3:
+		boss.h2._knock_gap = 0.0
+		boss.h2.hurt_voice(boss, 1.0, false)
+	_is(L.struck == null and L.r(0)["element"] == hot and boss.h2.held == null, "home by three blows while it glows")
+	# (its time)
+	_take_it()
+	var t := 0.0
+	while L.struck != null and t < 20.0:
+		_calm_hold()
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	_is(absf(t - 12.0) < 0.6 and L.r(0)["element"] == hot, "home by itself after 12 s (%.1f)" % t)
+	await _wait_calm(0.2)
+	_is(boss.h2.held == null, "and he holds it no more")
+	# (taken out of its slot while it is out)
+	_take_it()
+	var w: String = L.take(0, "front", 0)
+	_is(w == "fire" and L.struck == null, "taken out on the gear screen it is in his hand (%s)" % w)
+	L.put(0, "front", "fire")
+	boss.h2.held = null
+	# (the floor left)
+	_take_it()
+	h.fresh_place()
+	_is(L.struck == null and run.call() == whole, "home when the floor is left")
+	boss.h2.held = null
+	# (the game closed: what is saved while it is out has it, and what is read again has nothing struck out)
+	_take_it()
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(Save.run_of(M)))
+	_is(not JSON.stringify(saved).contains("struck") and JSON.stringify(saved["front"]) == JSON.stringify(L.front), "the save made while it is out has the word in its slot, and knows of nothing struck out")
+	Save.restore_run(M, saved)
+	L = h.loadout
+	_is(run.call() == whole, "the game closed and begun again from it: his words as they were (%s)" % [L.front])
+	h.word_home()
+	boss.h2.held = null
+	# (he falls)
+	_take_it()
+	h.practice = false
+	h._fall()
+	_is(L.struck == null and not h.alive, "home when the hero falls")
+	h.revive(1.0)
+	boss.h2.held = null
+	# (the Censor falls)
+	_take_it()
+	boss.hurt(1e9)
+	await M.get_tree().process_frame
+	_is(L.struck == null and boss.dead, "home when the Censor falls")
+	_is(run.call() == whole, "and after all of it his slots are as they were")
+	print("CENSWORD done: %d wrong" % _bad)
+
+
+func _calm_hold() -> void:
+	_calm()
+	boss.h2.rest = 9.0
+	boss.h2.next = 0
 
 
 func _plates() -> void:
@@ -300,7 +419,7 @@ func _fight() -> void:
 	M.loot.derive()
 	_taught()
 	# (a word set in his moves, for the Hush to darken)
-	print("CENSFIGHT his word set: '%s'" % h.loadout.put(0, "front", "power"))
+	print("CENSFIGHT his word set: '%s'" % h.loadout.put(0, "front", M._arg("word") if M._arg("word") != "" else "power"))
 	# (with his entrance's switch on: walked in to it, and the fight from its end)
 	print("CENSFIGHT WALKS IN %d" % Engine.get_process_frames())
 	var w := 0.0
@@ -333,6 +452,7 @@ func _fight() -> void:
 	var said := 0
 	var was := ""
 	var last_life: float = h.life
+	var word_out := ""
 	while t < secs and is_instance_valid(boss) and not boss.dead:
 		var a := Time.get_ticks_usec()
 		await _frame()
@@ -344,12 +464,16 @@ func _fight() -> void:
 				now += s.get_width() * s.get_height()
 		held = maxi(held, now)
 		# (each of his moves as it begins, and the side of him that is seen)
-		var doing: String = str(CE.ACTS[boss.h2.act["i"]]["id"]) if boss.h2.act != null and boss.state == "act" else ""
+		var doing: String = str(boss.h2.acts()[boss.h2.act["i"]]["id"]) if boss.h2.act != null and boss.state == "act" else ""
 		if doing != was:
 			if doing != "":
 				var a0: float = rad_to_deg(boss.face.angle_to(Vector2(1, 1).normalized()))
 				print("CENSFIGHT   %.1f s: %s, %s" % [t, doing, "FACING US" if absf(a0) < 68.0 else "turned from us"])
 			was = doing
+		var out: String = str(h.loadout.struck["w"]) if h.loadout.struck != null else ""
+		if out != word_out:
+			print("CENSFIGHT   %.1f s: %s" % [t, "HIS WORD STRUCK OUT: " + out if out != "" else "his word home (it was out %.1f s; %s)" % [h.word_age, "set as before: %s" % [h.loadout.front]]])
+			word_out = out
 		if h.life < last_life - 1.0:
 			print("CENSFIGHT   %.1f s: the hero struck, %d left" % [t, h.life])
 		last_life = h.life
@@ -365,6 +489,7 @@ func _fight() -> void:
 		_play()
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
+	print("CENSSOUNDS " + JSON.stringify(boss.h2.get("heard") if boss.h2 != null else []))
 	print("CENSFIGHT %.1f s: %s; his life %d%% left; moves %s; flasks %d; the most of his pictures held %.1f MB; the longest frame %.0f ms" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), M._monsters.used, flasks, held / 1e6, slow])
 	var u := 0.0
 	var fell: Vector2 = boss.world
@@ -401,6 +526,15 @@ func _go(way: Vector2) -> void:
 func _hot(p: Vector2, soon: float) -> bool:
 	for q in M._monsters.perils.list:
 		match str(q.get("a1", "")):
+			"cens:stroke":
+				var o := Vector2(q["x"], q["y"])
+				var r1 := Vector2((p - o).dot(Vector2(q["fx"], q["fy"])), (p - o).dot(Vector2(q["fx"], q["fy"]).orthogonal()))
+				if r1.x > -0.6 and r1.x < float(q["a"]) + 0.5 and absf(r1.y) < float(q["w"]) + 0.35 and not q.has("soak"):
+					if (float(q["t"]) < 0.0 and float(q["t"]) > -minf(soon, 0.5)) or float(q["t"]) > 0.7:
+						return true
+			"cens:thread":
+				if int(q["done"]) == 0 and soon > 2.0:
+					return true
 			"censor:bars":
 				if (int(q["done"]) == 0 and float(q["t"]) > -minf(soon, 0.5)) or (int(q.get("lasting", 0)) == 1 and float(q["dry"]) < 0.0 and h.life < h.max_life * 0.5):
 					for b in q["bars"]:
@@ -418,7 +552,9 @@ func _hot(p: Vector2, soon: float) -> bool:
 	var f: Vector2 = boss.face
 	var d: Vector2 = p - boss.world
 	var r := Vector2(d.dot(f), d.dot(Vector2(f.y, -f.x)))
-	match str(CE.ACTS[boss.h2.act["i"]]["id"]):
+	match str(boss.h2.acts()[boss.h2.act["i"]]["id"]):
+		"cens:stroke", "cens:cross", "cens:take":
+			return false
 		"censor:slash":
 			return t < 0.83 and t > 0.8 - soon * 1.5 and d.length() < 3.05 and r.x > -0.1 and absf(rad_to_deg(atan2(r.y, r.x))) < 58.0
 		"censor:strike":
@@ -435,6 +571,11 @@ func _play() -> void:
 	var p: Vector2 = h.world
 	# (a player with his wits about him, not a machine: he sees it late as often as not)
 	_n += 1
+	# (his brush pointed at him: he gives ground, and the thread is seen)
+	var takes: bool = boss.h2.has_method("caught") and ((boss.h2.act == null and int(boss.h2.next) == 2) or (boss.h2.act != null and boss.h2.act["t"] < 0.62 and str(boss.h2.acts()[boss.h2.act["i"]]["id"]) == "cens:take"))
+	if takes and p.distance_to(boss.world) < 4.4:
+		_go((p - boss.world).normalized() + Vector2(0.5, 0.5))
+		return
 	if _hot(p, 0.85 if posmod(_n / 80, 6) > 0 else 0.3):
 		var best := Vector2.ZERO
 		var best_d := INF
@@ -457,6 +598,9 @@ func _play() -> void:
 	# (he keeps below him on the screen, now on his one hand and now on the other, so that he is seen from before; whoever else stands at his elbow
 	# he strikes in passing)
 	var way := Vector2(1.0, 0.25).normalized() if posmod(_n / 330, 2) == 0 else Vector2(0.25, 1.0).normalized()
+	# (his own fight: beside him on the screen, not between him and us, the side he is on already)
+	if boss.h2.get("held") != null or boss.h2.has_method("caught"):
+		way = Vector2(1.0, 0.12).normalized() if (p - boss.world).dot(Vector2(1, -1)) >= 0.0 else Vector2(0.12, 1.0).normalized()
 	var spot: Vector2 = boss.world + way * 1.35
 	# (he does not let himself be led into a corner: he falls back to the middle of the hall, and is followed there)
 	for r0 in M.map.rooms:
@@ -464,7 +608,8 @@ func _play() -> void:
 			var mid := Vector2(float(r0["x"]) + float(r0["w"]) / 2.0, float(r0["y"]) + float(r0["h"]) / 2.0) 
 			# (down the screen as far as the near wall lets them; then up the hall again with him after, and round below him once more)
 			var low: float = (boss.world - mid).dot(Vector2(1, 1).normalized())
-			_up = low > (0.5 if _up else 3.0)
+			# (his own fight: he keeps to the middle by himself)
+			_up = low > (0.5 if _up else 3.0) and not boss.h2.has_method("caught")
 			if _up:
 				spot = boss.world - Vector2(1, 1).normalized() * 3.0
 	if not M.map.walkable(floori(spot.x), floori(spot.y)):

@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { paintCa } from '../src/art/censor_anew';
+import { brushAt, paintCa } from '../src/art/censor_anew';
 import { CA_LISTS, CA_MOVES, frameOf } from '../src/art/censor_anew_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { encodePng } from './png.mjs';
@@ -17,7 +17,7 @@ const arg = (k: string): string | undefined => process.argv.find((a) => a.starts
 const lists = arg('lists')?.split(',') ?? [...CA_LISTS];
 const sides = arg('sides')?.split(',') ?? [...ORDER];
 
-interface Meta { list: string; i: number; w: number; h: number; ax: number; ay: number; at: number; lights: unknown[] }
+interface Meta { list: string; i: number; w: number; h: number; ax: number; ay: number; at: number; lights: unknown[]; tip: number[] }
 if (arg('worker')) {
   // --- one side's lists painted, their pictures cut to size, into one file
   const [side, out] = (arg('worker') as string).split('|');
@@ -38,7 +38,9 @@ if (arg('worker')) {
       const L: unknown[] = [], r2 = (v: number): number => Math.round(v * 50) / 100;
       const gives = (q: readonly [number, number, number], r: number, color: string, a: number): void => { const [gx, gy] = p.at(q); L.push({ x: r2(gx - x0), y: r2(gy - y0), r: Math.round(r * 10) / 10, color, a: Math.round(a * 100) / 100 }); };
       void gives;
-      metas.push({ list, i, w, h, ax: p.ax - x0, ay: p.ay - y0, at, lights: L });
+      // (where the hair of his brush is, for what burns in it: from his feet, in dots)
+      const br = brushAt(fr.p), y3 = ((fr.p.turn ?? 0) * Math.PI) / 180, q = [0, 1, 2].map((k) => (br.base[k] + br.tip[k]) / 2), tp = p.at([q[0] * Math.cos(y3) - q[1] * Math.sin(y3), q[0] * Math.sin(y3) + q[1] * Math.cos(y3), q[2]]);
+      metas.push({ list, i, w, h, ax: p.ax - x0, ay: p.ay - y0, at, lights: L, tip: [Math.round(tp[0] - p.ax), Math.round(tp[1] - p.ay)] });
       bufs.push(b);
       at += b.length;
     }
@@ -124,6 +126,7 @@ for (const g of got) {
   }
 }
 writeFileSync(path.join(dir, `${NAME}.json`), JSON.stringify({ mark: 'anew', figure: NAME, sheets, frames, parts, lens, at, groups }));
+writeFileSync(path.join(dir, `${NAME}_brush.json`), JSON.stringify(Object.fromEntries(lists.map((l) => [l, ORDER.map((sd) => got.find((g) => g.s === sd)?.m.filter((m) => m.list === l).sort((a, b) => a.i - b.i).flatMap((m) => m.tip) ?? [])]))));
 const ink = new Uint8Array(256 * 4);
 INK.forEach((c, i) => { ink[(i + 1) * 4] = c & 255; ink[(i + 1) * 4 + 1] = (c >> 8) & 255; ink[(i + 1) * 4 + 2] = (c >> 16) & 255; ink[(i + 1) * 4 + 3] = c >>> 24; });
 writeFileSync(path.join(dir, `${NAME}_ink.png`), encodePng(256, 1, Buffer.from(ink)));

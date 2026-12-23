@@ -1222,9 +1222,15 @@ func _word_piece(w: String, form: String, rune: bool, s := -1, k := -1) -> Dicti
 	var dark := _moth_is(_moth_dark, s, form, k)
 	var back := not dark and _moth_is(_moth_back, s, form, k)
 	var c := HUSHED if hero.hush_t > 0.0 else (MOTH_GREY if dark else (Color.WHITE if back else Color(_data["word_color"][w])))
-	if rune:
-		return {"kind": "rune", "text": text, "color": c, "w": 12.0, "word": w, "grey": dark}
-	return {"kind": "word", "text": text, "color": c, "w": _width(text), "word": w}
+	var out := {"kind": "rune", "text": text, "color": c, "w": 12.0, "word": w, "grey": dark} if rune else {"kind": "word", "text": text, "color": c, "w": _width(text), "word": w}
+	# (THE CENSOR PAINTED ANEW, off: a word he has struck out: his ink lies over it; the button as wide as ever: act2/censor_word.gd)
+	if s >= 0 and hero.loadout.struck != null and hero.loadout.is_struck(s, form, k):
+		out["ink"] = hero.word_age
+	elif s >= 0 and hero.word_back < 0.6 and hero.word_was != null and int(hero.word_was["skill"]) == s and hero.word_was["side"] == form and int(hero.word_was["idx"]) == k:
+		out["home"] = hero.word_back
+		if hero.word_back < 0.12:
+			out["color"] = Color.WHITE
+	return out
 
 
 func _empty(glow: bool) -> Dictionary:
@@ -1429,6 +1435,8 @@ func _draw_dodge(ex: float, py: float, ps: float, ready: Dictionary, skills: Arr
 		_rect(ex + 1 + fi * 5, py + 1, 5, 5, ink)
 		_rect(ex + 2 + fi * 5, py + 2, 3, 3, Color(_data["word_color"][w]))
 		fi += 1
+	if hero.loadout.struck != null and int(hero.loadout.struck["skill"]) == 2 and hero.loadout.is_struck(2, hero.loadout.struck["side"], int(hero.loadout.struck["idx"])):
+		_ink_over(ex + 2, py - 4 if hero.loadout.struck["side"] == "front" else py + ps - 12, ps - 4, 16, hero.word_age)
 	var bi := 0
 	for w in hero.loadout.behinds(2):
 		_rect(ex + 1 + bi * 5, py + ps - 6, 5, 5, ink)
@@ -1655,7 +1663,48 @@ func _draw_phrase(ps: Array, x0: float, y: float, h: float, pulse: bool) -> void
 				var plus: Color = T["accent"] if glow else T["edge"]
 				_rect(x + 3, sy + 6, 5, 1, plus)
 				_rect(x + 5, sy + 4, 1, 5, plus)
+		if p.has("ink"):
+			_ink_over(x, y, float(p["w"]), h, float(p["ink"]))
+		elif p.has("home"):
+			_ink_off(x, y, float(p["w"]), h, float(p["home"]))
 		x += float(p["w"]) + float(_data["sizes"]["piece_gap"])
+
+
+# --- A WORD STRUCK OUT (THE CENSOR PAINTED ANEW, off: loadout.gd `struck`) ---
+
+## One wet black bar over the word, drawn on it from left to right, `age` seconds ago; it drips.
+func _ink_over(x: float, y: float, w: float, h: float, age: float) -> void:
+	var tex: Texture2D = load("res://assets/fx/censor_anew_ink.png")
+	var on := clampf(age / 0.13, 0.0, 1.0)
+	var m := y + floorf(h / 2.0)
+	var wide := (w + 11.0) * on
+	for row in [0, 4]:
+		_ci.draw_texture_rect_region(tex, Rect2(x - 5, m - 9, wide, 18), Rect2(0, row * 96, 768.0 * on, 96))
+	if on < 1.0:
+		return
+	var ink := Color("#05060e")
+	for i in 3:
+		var at := roundf(x + w * [0.12, 0.47, 0.8][i])
+		var slow: float = [1.0, 0.55, 0.8][i]
+		var u := fposmod(age * 0.42 * slow + i * 0.37, 1.0)
+		var long := 2.0 + minf(4.0, age * 1.5) * slow
+		_rect(at, m + 4, 1, roundf(long * (0.6 + 0.4 * u)), ink)
+		_rect(at - (1 if u > 0.6 else 0), m + 4 + roundf(long * (0.6 + 0.4 * u)), 2 if u > 0.6 else 1, 2, ink)
+		if u < 0.25 and age > 1.2:
+			_rect(at, m + 6 + long + roundf(120.0 * u * u), 1, 2, ink)
+
+
+## The word home again: the ink bursts off it.
+func _ink_off(x: float, y: float, w: float, h: float, age: float) -> void:
+	var c := Vector2(x + w / 2.0, y + h / 2.0)
+	for i in 22:
+		var a := fmod(absf(sin(i * 12.9898) * 43758.5453), 1.0)
+		var b := fmod(absf(sin(i * 78.233) * 12345.678), 1.0)
+		var from := Vector2(x + w * a, c.y + (b - 0.5) * 6.0)
+		var v := Vector2((a - 0.5) * 130.0, -40.0 - 70.0 * b)
+		var p := from + v * age + Vector2(0, 260.0) * age * age
+		var sz := roundf(lerpf(3.0, 1.0, age / 0.6)) + (1.0 if i % 4 == 0 else 0.0)
+		_rect(roundf(p.x), roundf(p.y), sz, sz, Color(Color("#05060e"), clampf((0.6 - age) / 0.15, 0.0, 1.0)))
 
 
 # --- WORD FOUND (hud.ts drawToast): the word just come by, at the top of the screen for a moment ---

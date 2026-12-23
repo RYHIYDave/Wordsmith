@@ -112,6 +112,10 @@ static func _strokes(P) -> Array:
 				for b in p["bars"]:
 					var L := _lies(b, p)
 					_wet.append([p, L[0], L[1], float(b["long"]), float(b["wide"]) / 2.0])
+			"cens:stroke":
+				if t < 0.0 or p.has("soak") or t > float(p["dur"]) - SOAK:
+					continue
+				_wet.append([p, Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), float(p["a"]), float(p["w"])])
 			"censor:line", "censor:margin":
 				if t < 0.0 or p.has("soak") or t > float(CE.STRIKE["lie"]) - SOAK:
 					continue

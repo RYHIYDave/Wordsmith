@@ -79,6 +79,7 @@ const Keybearers := preload("res://scripts/keybearers.gd")
 const Turnkey := preload("res://scripts/turnkey.gd")
 ## THE BOSSES THAT FIGHT BY THEIR OWN RULES (game/bosses.ts BossRules), each a script of its own with `step(m, dt, hero)`, handed
 ## the monster every frame it is awake in place of the common rules below (and `died(m)`, if it has one, as it falls): by kind.
+const CensorAnew := preload("res://scripts/censor_anew.gd")
 const BOSS_AI := {
 	"headsman": Headsman,
 	"amalgam": Amalgam, "mite": Amalgam.Mite, "beast": Amalgam.Beast,
@@ -567,6 +568,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 			life = maxf(1.0, roundf(life * lk))
 	if BOSS_AI.has(kind):
 		h2 = BOSS_AI[kind].new()
+		# (THE CENSOR PAINTED ANEW, off: a fight of his own, act2/censor_fight.gd)
+		if kind == "censor" and CensorAnew.CENSOR_ANEW:
+			h2 = load("res://scripts/act2/censor_fight.gd").new()
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
 		if h2.has_method("begun"):
 			h2.begun(self)

@@ -1975,6 +1975,13 @@ func _process(dt: float) -> void:
 		hush_t = maxf(0.0, hush_t - on)
 		if hush_t == 0.0:
 			loadout.set_hushed(false)
+	# (a word of his struck out: its time, and no longer)
+	word_back += on
+	if loadout.struck != null:
+		word_t -= on
+		word_age += on
+		if word_t <= 0.0:
+			word_home()
 	if shock_t > 0.0:
 		shock_t -= on
 	if burn_t > 0.0:
@@ -3178,6 +3185,7 @@ func _fall() -> void:
 	if kit != null and kit.has_method("turn_man"):
 		kit.turn_man()
 	alive = false
+	word_home()
 	sfx.voice(cls, "death")
 	# (the hero falls, its own recorded sound under his cry: the new sound batch, sfx.gd NEW_SOUNDS)
 	sfx.play_new("death", -2.0)
@@ -3214,6 +3222,30 @@ func hush(secs := HUSH_FOR) -> void:
 		return
 	hush_t = maxf(hush_t, secs)
 	loadout.set_hushed(true)
+
+
+## A WORD OF HIS STRUCK OUT for `secs` at the most (the Censor painted anew; loadout.gd `struck`: a mask, nothing of his is written). It comes home
+## when its time is up, when he falls, when he leaves the floor, or when he has struck it loose (word_home). `word_back`: how long since it came.
+var word_t := 0.0
+var word_age := 0.0
+var word_back := 9.0
+var word_was = null
+
+
+func word_struck(i: int, side: String, idx: int, secs: float) -> bool:
+	if not alive or not loadout.strike_out(i, side, idx):
+		return false
+	word_t = secs
+	word_age = 0.0
+	return true
+
+
+func word_home() -> void:
+	word_t = 0.0
+	if loadout.struck != null:
+		word_was = loadout.struck
+		word_back = 0.0
+		loadout.give_back()
 
 
 ## (game.ts lastWordsKill, REAPING in front) Every wait of his moves that is running shortened by `secs`.
@@ -3262,6 +3294,7 @@ func fresh_place() -> void:
 	for k in ["bleed_by", "bleed_src", "bleed_from"]:
 		foe_hi.erase(k)
 	_worse = {}
+	word_home()
 	# (ACT 2, THE HUSH: none carries off the place; his words are his again: game.ts clearLevel)
 	hush_t = 0.0
 	loadout.set_hushed(false)

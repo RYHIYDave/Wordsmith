@@ -102,14 +102,16 @@ const idle: CaMove = {
   long: IDLE, fps: 10, n: 24, loop: true,
   pose: (t) => { const a = (t / IDLE) * Math.PI * 2; return { ...REST, breath: 0.5 + 0.5 * Math.sin(a), hz: 0.7 * Math.sin(a), ruff: 0.35 + 0.05 * Math.sin(a + 1), rz: REST.rz + 0.5 * Math.sin(a), headTurn: 3 * Math.sin(a), tilt: 1.5 * Math.sin(a) }; },
 };
-// --- HIS GLIDE: no step; upright; the hem behind him; the brush's hair drawn along the floor at his side ----------------------------------------------------
+// --- HIS GLIDE: no step; leaning into it, the brush across him in both hands, his hem streaming after ---------------------------------------------------------
 const WALK = 1.5;
-export const PACE = 0.8 * TILE3;
+/** How far he goes in a second of these pictures, his own lengths (godot/scripts/act2/censor_fight.gd PACE, in tiles). */
+export const PACE = 2.6 * TILE3;
+const GLIDE: Partial<Pose> = { lean: 22, hx: 5, headUp: 15, rx: 32, ry: -20, rz: 70, az: 62, el: 34, grip: 0.36, on: 1, two: 0.7, ruff: 0.15, flare: 0.25, eRy: -0.7, eLy: 0.7 };
 const walk: CaMove = {
   long: WALK, fps: 12, n: 18, loop: true, go: PACE,
   pose: (t) => {
     const a = (t / WALK) * Math.PI * 2;
-    return { ...REST, lean: 6 + 1.2 * Math.sin(a * 2), twist: 4 * Math.sin(a), hy: 1.3 * Math.sin(a), hz: 1 + 0.9 * Math.sin(a * 2), headUp: -3, ruff: 0.4, rx: 4, rz: 65 + 0.8 * Math.sin(a * 2), az: -118, el: -58, lx: 4 + 2 * Math.sin(a), eRx: -1 };
+    return { ...REST, ...GLIDE, lean: 22 + 1.6 * Math.sin(a * 2), twist: 3 * Math.sin(a), hy: 1.2 * Math.sin(a), hz: 3 + 1.1 * Math.sin(a * 2), rz: 70 + 0.9 * Math.sin(a * 2 + 0.6), el: 34 + 2 * Math.sin(a), breath: 0.5 };
   },
 };
 const reel: CaMove = {
@@ -179,6 +181,39 @@ const hush: CaMove = {
     [2.3, { ruff: 0.6, lean: -2, headUp: 0, finger: 0, lx: 10, ly: 26, lz: 58, rx: 16, ry: -34, rz: 66, az: -40, el: -50, hz: 2, flare: 0.1, eLx: -0.7, eLy: 0.12 }, 'io'],
   ], {}, { spin: 360 }),
 };
+// --- TWO STROKES WITHOUT A STOP: from the ground up; across the floor; and down with all of him ----------------------------------------------------------------
+const cross_: CaMove = {
+  long: 2.3, fps: 30, n: 69, throws: [0.555, 0.74], splash: 1.5,
+  pose: beats(2.3, [
+    [0.24, { hx: -12, hy: -3, hz: -12, lean: 20, twist: -62, headTurn: 54, headUp: 10, rx: -8, ry: -34, rz: 62, az: -150, el: -39, grip: 0.3, two: -0.62, on: 1, ruff: 0.9, flare: 0.35, eRx: -0.3, eRy: -0.8, eRz: 0.3, eLx: 0.3, eLy: 0.9, eLz: -0.2 }, 'io'],
+    [0.5, { hx: -15, hz: -17, lean: 24, twist: -68, headTurn: 58, ruff: 1, breath: 1 }, 'out'],
+    [0.567, { hx: 2, hy: -2, hz: -12, lean: 24, twist: -24, headTurn: 20, rx: 24, ry: -38, rz: 60, az: -56, el: -35, eRx: -0.6, eRz: -0.6 }, 'in'],
+    [0.6, { hx: 14, hy: 0, hz: -4, lean: 13, twist: 14, headTurn: -4, headUp: 0, rx: 34, ry: -26, rz: 72, az: 15, el: -25 }, 'lin'],
+    [0.7, { hx: 21, hy: 3, hz: 6, lean: -2, twist: 44, headTurn: -26, rx: 30, ry: 12, rz: 98, az: 52, el: 24, flare: 0.8 }, 'lin'],
+    // (and on, in one breath: the swing itself turns him and takes him over the floor)
+    [0.88, { ...GLIDE, hy: 0, twist: 10, headTurn: 0, lean: 28, hz: 6, flare: 0.8, ruff: 0.3 }, 'io'],
+    [1.12, { lean: 24, hz: 9, twist: 0 }, 'lin'],
+    [1.34, { hx: -8, hz: 26, lean: -24, headUp: -2, twist: 0, rx: 6, ry: -12, rz: 119, az: 0, el: 118, two: -0.6, ruff: 1, flare: 0.8, eRx: 0.4, eRy: -1, eRz: 0, eLx: 0.4, eLy: 1, eLz: 0 }, 'io'],
+    [1.41, { hx: -10, hz: 29, lean: -28, el: 126 }, 'out'],
+    [1.46, { hx: 6, hz: 14, lean: 14, rx: 38, ry: -14, rz: 104, az: 4, el: 44 }, 'in'],
+    [1.5, { hx: 20, hz: -7, lean: 38, headUp: 30, rx: 38, ry: -20, rz: 60, az: 8, el: -42, flare: 1, press: 1, ruff: 0.85, eRz: -0.3, eLz: -0.3 }, 'lin'],
+    [1.85, { hx: 18, hz: -8, lean: 38, headUp: 32, flare: 0.5 }, 'out'],
+    [2.15, { hx: 6, hz: 2, lean: 10, headUp: 0, rx: 20, ry: -24, rz: 62, az: -16, el: -58, press: 0, ruff: 0.5, flare: 0.1, on: 0, grip: 0.4 }, 'io'],
+  ]),
+};
+// --- HE TAKES A WORD: drawn up behind his own shoulder; the brush thrown out at you to the end of his arm, and held there; then up before his mask, and it drinks ---------
+const take: CaMove = {
+  long: 2.3, fps: 30, n: 69,
+  pose: beats(2.3, [
+    [0.3, { hx: -12, hz: -7, lean: -8, twist: -46, headTurn: 40, headUp: 4, rx: 6, ry: -40, rz: 92, az: 40, el: 22, grip: 0.36, lx: 26, ly: 20, lz: 84, ruff: 0.8, eLy: 1, eLz: -0.2, flare: 0.3 }, 'io'],
+    [0.5, { hx: -15, hz: -9, twist: -52, breath: 1 }, 'lin'],
+    [0.58, { hx: 13, hz: -4, lean: 14, twist: 30, headTurn: -20, headUp: 2, rx: 42, ry: -14, rz: 86, az: 0, el: -1, grip: 0.24, lx: -22, ly: 36, lz: 70, eLx: -0.8, eLy: 0.8, eLz: 0.2, ruff: 1, flare: 0.8 }, 'in'],
+    [0.98, { hx: 14, lean: 15, flare: 0.25 }, 'out'],
+    [1.22, { hx: -4, hz: 5, lean: -10, twist: -4, headUp: 14, headTurn: -14, rx: 24, ry: -28, rz: 94, az: 24, el: 76, grip: 0.4, lx: 22, ly: 30, lz: 88, eLx: 0, eLy: 1, eLz: -0.2 }, 'io'],
+    [1.8, { hz: 8, lean: -15, headUp: 20, breath: 0 }, 'io'],
+    [2.08, { hx: 0, hz: 1, lean: 0, headUp: 0, headTurn: 0, rx: 20, ry: -30, rz: 72, az: -20, el: -30, ruff: 0.5, lx: 10, ly: 26, lz: 58, eLx: -0.7, eLy: 0.12, eLz: -1 }, 'io'],
+  ]),
+};
 const DIE = 3.0;
 const die: CaMove = {
   long: DIE, fps: 20, n: 60,
@@ -195,8 +230,8 @@ const die: CaMove = {
     [2.45, { slump: 1, fall: 1 }, 'out'],
   ], {}, { slump: 1, fall: 1, bare: 1, open: 1, pale: 1, dropped: 1, ruff: 1, flare: 0.9, hz: 0, lean: -6, headUp: 10, rx: 10, ry: -26, rz: 40, lx: 10, ly: 26, lz: 40 }),
 };
-export const CA_MOVES: Record<string, CaMove> = { idle, walk, reel, attack, strike, redact, hush, die };
-export const CA_LISTS = ['idle', 'walk', 'reel', 'attack', 'strike', 'redact', 'hush', 'die'] as const;
+export const CA_MOVES: Record<string, CaMove> = { idle, walk, reel, attack, strike, redact, hush, die, cross: cross_, take };
+export const CA_LISTS = ['idle', 'walk', 'reel', 'attack', 'cross', 'take', 'hush', 'die'] as const;
 
 // --- WHAT HANGS, AND WHAT IS THROWN ---------------------------------------------------------------------------------------------------------------------------
 interface Bit { p: V3; v: V3; t: number; k: number; drop: boolean; r: number }

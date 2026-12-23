@@ -53,6 +53,22 @@ static func dress(sprite: CanvasItem, art, list := "") -> void:
 		sprite.material = null
 
 
+## WHERE THE HAIR OF HIS BRUSH IS NOW, from his feet, the picture's dots (tools/censor_anew_bake.ts: x, y of every picture, side by side).
+static var _brush = null
+
+static func brush(m) -> Vector2:
+	if _brush == null:
+		_brush = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/censor_anew_brush.json"))
+	var all = _brush.get(m._list)
+	if all == null or m.art == null or m.art.name != DRAWN:
+		return Vector2(0, -110)
+	var row: Array = all[m.art.side_of(m.face.x, m.face.y)[0]]
+	var n := row.size() / 2
+	var i := int(m._anim_t * m.art.fps(m._list))
+	i = i % n if m._list in ["idle", "walk"] else clampi(i, 0, n - 1)
+	return Vector2(row[i * 2], row[i * 2 + 1])
+
+
 ## What he may show next, held while he is near (monsters.gd): his stand, walk and being struck from the side he is seen from and the two beside it; his
 ## moves from the side he is seen from; his death once he is low.
 static func hold(m) -> void:
@@ -60,11 +76,15 @@ static func hold(m) -> void:
 	var here: int = m.art.side_of(m.face.x, m.face.y)[0]
 	m.art.want("idle", here)
 	if m.h2 != null and m.h2.act == null:
+		# (he turns to the hero as he begins one)
+		if m.mgr != null and m.mgr.hero != null and is_instance_valid(m.mgr.hero):
+			var to: Vector2 = m.mgr.hero.world - m.world
+			here = m.art.side_of(to.x, to.y)[0]
 		# (his cut always; of the others those he may begin within a moment)
 		m.art.want("attack", here)
-		for i in [1, 2, 3]:
-			if m.h2.cds.size() > i and float(m.h2.cds[i]) < 1.8:
-				m.art.want(["", "strike", "redact", "hush"][i], here)
+		for i in range(1, m.h2.cds.size()):
+			if float(m.h2.cds[i]) < 1.8:
+				m.art.want(str(m.h2.acts()[i]["clip"]), here)
 		for turn in [deg_to_rad(45.0), deg_to_rad(-45.0)]:
 			var f: Vector2 = m.face.rotated(turn)
 			m.art.want("idle", m.art.side_of(f.x, f.y)[0])
