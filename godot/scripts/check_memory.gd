@@ -4,6 +4,7 @@
 ##   --only=memtruth --shots=<dir>    whether the engine's count of a picture is the memory it takes: forty pictures of 2048 x 2048 made,
 ##       the process's own memory and the engine's count before and after; at four bytes a dot, two and one.
 ##   --only=memformats --shots=<dir> WS_FORMATS=<the folder tools/sheet_formats.py wrote>: the time to take each sheet in, four ways.
+##       WS_HELD_LEFT=1: each boss's floor left for the next, and what is still held of him there said ("LEFT").
 ## The true bytes: every picture file of the game the engine now has in hand (ResourceLoader.has_cached), its width x height x the
 ## bytes a dot of its own format. What is made while the game runs (light maps, the fog, letters) is not in it.
 extends RefCounted
@@ -152,15 +153,31 @@ func _fight(kind: String, f: int, secs: float) -> void:
 	P.dir = dir
 	P.kind = kind
 	var best := {}
-	var rec := {"n": 0}
+	var rec := {"n": 0, "t": 0.0, "from": Time.get_ticks_msec(), "keep": -1, "set": -1}
 	var tick := func() -> void:
 		rec["n"] += 1
 		h.life = h.max_life
+		var b = P._boss
+		if b == null or not is_instance_valid(b):
+			rec["from"] = Time.get_ticks_msec()
+		else:
+			rec["t"] += M.get_process_delta_time()
+			# (his life brought down evenly through the fight, so that every form and phase of his is met)
+			b.life = minf(b.life, b.max_life * maxf(0.04, 1.0 - 0.96 * float(rec["t"]) / secs))
+			# (a figure held a move at a time lets go by the real clock; this machine is slower than the game's own time, so the wait is
+			# made as much longer: what a phone at full speed holds)
+			if b.get("art") != null and b.art != null and b.art.lazy:
+				if b.art.keep_ms != rec["set"]:
+					rec["keep"] = b.art.keep_ms
+				var slow: float = clampf((Time.get_ticks_msec() - rec["from"]) / 1000.0 / maxf(0.5, float(rec["t"])), 0.25, 8.0)
+				rec["set"] = int(rec["keep"] * slow)
+				b.art.keep_ms = rec["set"]
 		if rec["n"] % 10 == 0 and P._boss != null and is_instance_valid(P._boss):
 			_sample(best, "his fight")
 	M.get_tree().process_frame.connect(tick)
 	await P._fight("warrior", f, "good", secs)
 	M.get_tree().process_frame.disconnect(tick)
+	_put("(%s: %.0f s of his fight in %.0f real seconds)" % [kind, rec["t"], (Time.get_ticks_msec() - rec["from"]) / 1000.0])
 	if best.has("by"):
 		row("floor%d with %s" % [f, kind], best["by"], best["eng"])
 
@@ -208,6 +225,10 @@ func run(main, hero, d: String) -> void:
 				if int(Profile.FLOOR_OF[kind]) == f and kind != "wsboss":
 					await _fight(kind, f, fight)
 			h.unhurt = true
+			if OS.get_environment("WS_HELD_LEFT") == "1":
+				M.go_to("town", "start")
+				await M._wait(4.0)
+				row("LEFT %s, in town" % place, held(), engine())
 		_save()
 	_save()
 	print("MEMHELD DONE")
