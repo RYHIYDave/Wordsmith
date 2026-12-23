@@ -30,6 +30,7 @@ var _was := -1
 
 
 func _init() -> void:
+	RL.irons()
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Anew.file("tinkerer_fx.json")))
 	var img: Image = (load(Anew.file("tinkerer_fx-0.png")) as Texture2D).get_image()
 	if img.is_compressed():

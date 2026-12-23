@@ -314,12 +314,16 @@ export function tinkererSolid(o: Laid): Solid7 {
     const dirAt = (i: number): V3 => norm(sub(line[Math.min(n, i + 1)], line[Math.max(0, i - 1)]));
     // (they lick out along it and curl up at the end, one after another, all the one way: never a pair, or they are ears)
     const tongue = (name: string, i: number, side: number, long: number, w: number): void => {
-      const d = dirAt(i), h = norm(sub(fu, mul(d, dot(fu, d))), ff), a = at3(line[i], X, side * 0.9, h, 0.5), e = norm(at3(d, X, side * 0.4, h, 0.3));
-      lock(name, [at3(a, d, -1.8), at3(a, e, long * 0.35), at3(at3(a, e, long * 0.72), h, 0.4), at3(at3(a, e, long), h, 1.9)], w, h);
+      const d = dirAt(i), h = norm(sub(fu, mul(d, dot(fu, d))), ff), a = at3(line[i], X, side * 0.9, h, 0.5), e = norm(at3(d, X, side * 0.42, h, 0.22));
+      lock(name, [at3(a, d, -1.8), at3(a, e, long * 0.35), at3(at3(a, e, long * 0.72), h, 0.2), at3(at3(a, e, long), h, 1.2)], w, h);
     };
-    // (and one short lick low on its left, out of the tie: from in front it is a fire then, not a cone)
-    lock('lickA', [at3(line[1], X, 0.6), at3(line[1], X, 2.4, fu, 1.2), at3(line[1], X, 3.6, fu, 3.2), at3(line[1], X, 3.7, fu, 5.4)], 1.5, fu);
-    lock('lickB', [at3(line[0], X, -0.6, fu, 0.8), at3(line[0], X, -2.6, fu, 1.4), at3(line[0], X, -3.8, fu, 3.0)], 1.2, fu);
+    // (and two short licks low out of the tie, the way the whole of it goes: from in front it is a fire then, not a cone; as she runs it streams)
+    const lick = (name: string, i: number, side: number, long: number, w: number): void => {
+      const d = dirAt(i), a = at3(line[i], X, side * 0.7), e = norm(at3(at3([0, 0, 0], d, 1), X, side * 0.95, fu, 0.3));
+      lock(name, [a, at3(a, e, long * 0.4), at3(at3(a, e, long * 0.75), d, 0.4), at3(at3(a, e, long * 0.95), d, 1.6)], w, fu);
+    };
+    lick('lickA', 1, 1, 5.0, 1.5);
+    lick('lickB', 0, -1, 4.4, 1.2);
     tongue('tongueA', 2, 0.7, 6.4, 1.9);
     tongue('tongueB', 3, -0.8, 6.0, 1.7);
     tongue('tongueC', 4, 0.5, 4.6, 1.4);
@@ -408,7 +412,7 @@ export function laySolids(b: Solid7, its: Sculpt, pre: string, view: PaintView, 
     let m = of.get(i);
     if (m === undefined) {
       const mid = ramp7(r[3])[0], metal = Math.max(...mid) > 120;
-      of.set(i, (m = mid[2] > 200 && mid[0] < 120 ? b.stuff({ ramp: CYANG, takes: 0, glows: true, lift: 0.02, gain: 1.3, seam: 0.4 }) : b.stuff({ ramp: seven(r), gain: 1.35, lift: Math.min(...mid) > 110 ? -0.14 : metal ? -0.08 : 0.03, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.4, whole: 3, spark: metal ? 14 : undefined })));
+      of.set(i, (m = mid[2] > 200 && mid[0] < 120 ? b.stuff({ ramp: CYANG, takes: 0, glows: true, lift: 0.02, gain: 1.3, seam: 0.4 }) : b.stuff({ ramp: seven(r), gain: 1.35, lift: Math.min(...mid) > 110 ? -0.14 : metal ? -0.08 : 0.03, least: 2, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.4, whole: 3, spark: metal ? 14 : undefined })));
     }
     d.m = m;
     if (lift) d.lift = lift;
