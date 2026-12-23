@@ -87,10 +87,16 @@ func left(cls: String, f: int) -> void:
 		L.behind[i] = ["fire", null, null]
 	L.refresh()
 	# (one to strike at, so that the move lands and leaves its ground; then others set down on it, he doing nothing)
-	var first := ring(3, 0.9, 1.4)
-	await press(1 if cls != "tinkerer" else 0, 1.2, first)
-	wipe()
-	var there: Array = M._monsters.hero.wakes.list.duplicate()
+	# (a move may still be on its wait, its ground gone out before it is looked for: till there is some, five times at the most)
+	var there: Array = []
+	for k in 5:
+		var first := ring(3, 0.9, 1.4)
+		await press(k % 2 if cls != "tinkerer" else 0, 1.5, first, 1)
+		wipe()
+		there = h.wakes.list.duplicate()
+		if not there.is_empty():
+			break
+		await M._wait(1.0)
 	var on: Array = []
 	for z in there:
 		for k in 3:
@@ -98,7 +104,8 @@ func left(cls: String, f: int) -> void:
 			if M._monsters.clear(p.x, p.y, 0.2):
 				on.append(M._monsters.horde.one(M._monsters.horde.FOLK[f], p, {}))
 	await M._wait(2.0)
-	var burnt := on.filter(func(m): return not is_instance_valid(m) or m.dead).size()
+	# (harmed, not always down: a young hero's bites are small, and they walk off it)
+	var burnt := on.filter(func(m): return not is_instance_valid(m) or m.dead or m.life < m.max_life).size()
 	wipe()
 	var sp := ring(4)
 	for m in sp:
@@ -114,7 +121,7 @@ func left(cls: String, f: int) -> void:
 		await M._wait(8.0)
 		called = g.filter(func(m): return not is_instance_valid(m) or m.dead).size()
 		wipe()
-	print("HORDES left  %-8s floor %d: %d of %d fell on the ground he had left burning (%d patches), %d of 4 on spikes%s" % [cls, f, burnt, on.size(), there.size(), spiked, ", %d of 8 to his Golem in 8 s, he doing nothing" % called if called >= 0 else ""])
+	print("HORDES left  %-8s floor %d: %d of %d harmed or down on the ground he had left burning (%d patches), %d of 4 on spikes%s" % [cls, f, burnt, on.size(), there.size(), spiked, ", %d of 8 to his Golem in 8 s, he doing nothing" % called if called >= 0 else ""])
 	if burnt == 0 or spiked < 4 or called == 0:
 		wrong += 1
 		print("HORDES WRONG: what %s leaves does not reach them" % cls)
