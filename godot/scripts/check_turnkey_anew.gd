@@ -45,6 +45,8 @@ func run(main, hero, d: String) -> void:
 			await _poses()
 		"ails":
 			await _ails()
+		"plates":
+			await _plates()
 		"rules":
 			await _rules()
 		"hands":
@@ -218,6 +220,39 @@ func _poses() -> void:
 				if s > 0.5 and t < 1.0:
 					h.auto_dir = Vector2.ZERO
 			await _snap("fall_%03d" % roundi(s * 100.0))
+
+
+## FOR STILLS LAID OVER THE FLOOR (tools/turnkey_key_scenes.py): the room without either; and with the hero alone, turned to where he would stand:
+## [name, the way he faces, how far the hero is]. PLATE lines: where his feet and the hero's are on the picture.
+const PLATES := [["cut", Vector2(1, -1), [1.6]], ["haul", Vector2(1, 0), [4.2, 3.0, 1.45]], ["lock", Vector2(1, -1), [2.9]]]
+
+
+func _plates() -> void:
+	_alone()
+	var r: Rect2i = CR.rooms["turnkey"]
+	tk.visible = false
+	M._monsters.list.erase(tk)
+	var mid := Vector2(r.position) + Vector2(r.size) * 0.5
+	for P in PLATES:
+		var way: Vector2 = P[1].normalized()
+		var i := 0
+		for d in P[2]:
+			var his: Vector2 = mid - way * float(P[2][0]) * 0.5 + Vector2(1.5, 0.1)
+			h.world = his + way * float(d)
+			h._place()
+			h._turn(-way)
+			for q in 30:
+				h.auto_dir = Vector2.ZERO
+				h.visible = true
+				await _frame()
+			await _snap("%s_%d_hero" % [P[0], i])
+			var X: Transform2D = M.get_viewport().get_canvas_transform()
+			print("PLATE %s_%d %s %s" % [P[0], i, X * Iso.to_screen(his.x, his.y), X * Iso.to_screen(h.world.x, h.world.y)])
+			h.visible = false
+			for q in 3:
+				await _frame()
+			await _snap("%s_%d_bare" % [P[0], i])
+			i += 1
 
 
 func _ails() -> void:
