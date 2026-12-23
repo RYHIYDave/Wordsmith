@@ -20,6 +20,9 @@ const Iso := preload("res://scripts/iso.gd")
 const T := preload("res://scripts/king_entrance_times.gd")
 const LINE := "Music! Music!"
 const FILE := "res://assets/monsters/king_entrance.json"
+## (with HIM PAINTED ANEW, off: the same scene, his new figure in it: gking_anew.gd)
+const FILE_ANEW := "res://assets/monsters/king_entrance_anew.json"
+const Anew := preload("res://scripts/gking_anew.gd")
 const DIR := "res://assets/monsters"
 ## (keep.ts: the throne's place from his own, where he waits today, straight down the hall from it; the foot of its steps, where this leaves
 ## him; the songbird's broken body and the little table, from the throne)
@@ -71,6 +74,10 @@ const ENTRANCE := {
 }
 
 
+static func file() -> String:
+	return FILE_ANEW if Anew.GKING_ANEW else FILE
+
+
 static func low(c, b: Dictionary) -> void:
 	var sfx = c.m.mgr.sfx
 	sfx.play(str(b["name"]), float(b["db"]))
@@ -110,7 +117,7 @@ static func throne_of(m) -> Vector2:
 
 ## (boss_cine.gd `wait`) His bed set on the throne's dais, and he at the foot of its steps, not to be seen.
 static func abed(m) -> Dictionary:
-	if not GKING_INTRO or m.mgr == null or m.mgr.map == null or m.mgr.main == null or m.mgr.main.look == null or scene_of(m) != null or not FileAccess.file_exists(FILE):
+	if not GKING_INTRO or m.mgr == null or m.mgr.map == null or m.mgr.main == null or m.mgr.main.look == null or scene_of(m) != null or not FileAccess.file_exists(file()):
 		return {}
 	var at := throne_of(m)
 	if at == Vector2.INF:
@@ -210,7 +217,7 @@ void fragment() {
 		process_priority = 50
 
 	func lay() -> void:
-		J = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+		J = JSON.parse_string(FileAccess.get_file_as_string(FILE_ANEW if Anew.GKING_ANEW else FILE))
 		for n in J["sheets"]:
 			tex.append(load(DIR + "/" + str(n)))
 		var sh := Shader.new()
@@ -357,7 +364,7 @@ void fragment() {
 	## (the same pose, but his face and the Hush's a little further round in the one than in the other).
 	func _veil() -> void:
 		_veiled = true
-		var head: Vector2 = m.position + Vector2(-4, -84)
+		var head: Vector2 = m.position + Vector2(-4, -100 if Anew.GKING_ANEW else -84)
 		for q in [[Vector2(26, -20), 0, 0.0], [Vector2(12, 6), 1, -0.03], [Vector2(38, 8), 2, 0.02], [Vector2(20, -6), 1, 0.0]]:
 			var s := _put(head + q[0], 190.0)
 			_puffs.append({"s": s, "k": q[1], "t": q[2], "long": 0.78, "v": Vector2(-100.0, -5.0)})

@@ -35,6 +35,7 @@
 ##     "curtains", "grab".
 extends "res://scripts/act3/hc.gd"
 
+const Anew := preload("res://scripts/gking_anew.gd")
 const TILE3 := 39.191835884530846
 ## (KING_TUNE.charge: its warning, how long he runs and how fast, how far; how near he must pass; the line of sparks: how far
 ## behind him, how long after he stops it bursts, when after that its pops strike and how near the line, its share of his blow)
@@ -226,7 +227,8 @@ static func faces_now(p: Dictionary) -> Array:
 
 ## Where the Hush stands at his side.
 static func hush_spot(m) -> Vector2:
-	return beside(m.world, m.face, hand_of(true, m.face), HUSH["fwd"], HUSH["left"])
+	# (HE PAINTED ANEW, off: truly turned to each side, never a mirror: his left is his left)
+	return beside(m.world, m.face, 1 if Anew.GKING_ANEW else hand_of(true, m.face), HUSH["fwd"], HUSH["left"])
 
 
 ## His charge's line of sparks: from behind where he set off to behind where he is or stopped, along the way he ran.
@@ -290,6 +292,8 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 
 func start(m, a: Dictionary, _hero) -> void:
 	var id := str(a["id"])
+	if Anew.GKING_ANEW:
+		act["hand"] = 1
 	# (his blows square to the way his picture faces; his charge goes straight at the hero)
 	if id != "gking:climb" and id != "gking:charge":
 		m.face = square_of(m.face)
@@ -315,8 +319,12 @@ func end(m, a: Dictionary, _hero) -> void:
 	if id == "gking:climb":
 		# (his last phase: the King alone, the Hush standing at his side)
 		m.form = 1
-		m.mgr.look_to(m, "gking_1")
-		var hq := {"dur": 1e9, "b": STAND, "hfig": m.mgr.figure_of("gking_2")}
+		var was = m.art
+		m.mgr.look_to(m, Anew.figure_of("gking_1"))
+		# (HE PAINTED ANEW, off: a form at a time in hand: what he was let go of)
+		if Anew.GKING_ANEW and was != m.art:
+			was.let_go()
+		var hq := {"dur": 1e9, "b": STAND, "hfig": m.mgr.figure_of(Anew.figure_of("gking_2"))}
 		if Fear.has(str(m.kind)):
 			# (BY HIS PROFILE, his switch on: the line its arms will shoot along drawn as wide as they catch, "grab.r", `gr`; else today's)
 			hq["gr"] = size_of(m, "grab", "r", float(GRAB["catch"]))
