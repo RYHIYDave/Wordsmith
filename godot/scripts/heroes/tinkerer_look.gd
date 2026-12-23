@@ -870,9 +870,9 @@ func _draw_lamps(c: CanvasItem) -> void:
 		if float(q["broke"]) >= 0.0 or float(q["t"]) < float(kit._C()["set"]):
 			continue
 		var x := roundf(_gx(q["x"], q["y"])) * 2.0
-		# (its barrel over whoever stands before it)
+		# (its barrel over the enemies who stand before it; never over her or her Golem)
 		var S: float = TK.SEEN
-		if q.has("top"):
+		if q.has("top") and _foe_before(q):
 			var T: Array = q["top"]
 			_part(c, T[0], x, roundf(_gy(q["x"], q["y"])) * 2.0, S, T[2], T[3], false)
 		var y := roundf(_gy(q["x"], q["y"])) * 2.0 - (32.0 + float(TK.TALL)) * S
@@ -883,6 +883,21 @@ func _draw_lamps(c: CanvasItem) -> void:
 		for w in [[10.0, Color("#0a2a38")], [6.0, Color("#22d0e0")], [2.0, Color.WHITE]]:
 			var d: float = w[0]
 			c.draw_colored_polygon(PackedVector2Array([Vector2(x, y - d), Vector2(x + d, y), Vector2(x, y + d), Vector2(x - d, y)]), w[1])
+
+
+## (HER TURRETS) Whether an enemy stands before turret `q`, near enough to hide it, and she does not.
+func _foe_before(q: Dictionary) -> bool:
+	var at := Vector2(q["x"], q["y"])
+	var deep := at.x + at.y
+	var w: Vector2 = kit.h.world
+	if w.x + w.y > deep - 0.1 and w.distance_to(at) < 2.0:
+		return false
+	if kit.h.monsters == null:
+		return false
+	for m in kit.h.monsters.list:
+		if is_instance_valid(m) and not m.dead and m.world.x + m.world.y > deep - 0.1 and m.world.distance_to(at) < 2.0:
+			return true
+	return false
 
 
 ## (HER TURRETS) Its fuse lit, spitting white and cyan over its top.
