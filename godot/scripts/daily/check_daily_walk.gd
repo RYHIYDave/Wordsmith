@@ -15,12 +15,14 @@ const NEAR := 6.5
 
 var P
 var log_t := 0.0
+## (what says when he is done, for a floor that is not the day's: check_play_film.gd; null: the day's try)
+var over = null
 
 
 func race(main, hero) -> Dictionary:
 	M = main
 	h = hero
-	var D = M.daily
+	var D = M.daily if over == null else over
 	P = Profile.new()
 	# (nobody looks: nothing drawn, which is most of what a walk costs)
 	if DisplayServer.get_name() == "headless" and not OS.has_environment("WS_WALK_DRAWN"):
@@ -55,8 +57,8 @@ func race(main, hero) -> Dictionary:
 					print(row)
 		return {"done": false, "clock": 0.0, "falls": [], "low": 1.0, "flasks": 0, "stalls": 0, "dead": 0, "all": 0, "boss_t": 0.0, "at": h.world}
 	var racing: bool = M._arg("race") == "1"
-	var melee: bool = h.cls in ["warrior", "brawler"]
-	var reach := 1.5 if melee else 4.8
+	var melee: bool = h.cls in ["warrior", "brawler", "demon"]
+	var reach := (2.4 if h.cls == "demon" else 1.5) if melee else 4.8
 	var flask := float(OS.get_environment("WS_WALK_FLASK")) if OS.has_environment("WS_WALK_FLASK") else 0.4
 	var low := 1.0
 	var falls: Array = []

@@ -59,6 +59,18 @@ DAYS = [
 ]
 
 
+# WITH A HERO'S SWITCH ON the day is told or dealt otherwise (daily.gd entry; assets/daily/days_with.json: by the switch, by the day's number,
+# what of its entry is another). The Demon (heroes/demon.gd DEMON_HERO), in the Warlock's place on the select screen, has his days too; the
+# Tinkerer with turrets (tinkerer_turrets.gd TINK_TURRETS) keeps her days, her gear, her words and her talents, and is called what she is.
+# DAYS_JSON ITSELF STAYS AS IT WAS, so that with the switches off a day is the same to the last byte.
+B['demon'] = {
+    'blaze': ('Stay in the fire', ['dmfeast', 'dmhide', 'dmdread', 'dmward'], {'f1': 'fire', 'f2': 'vast', 'b1': 'leech', 'b2': 'guarding'}),
+    'damning': ('Burn, then blast', ['dmpursuit', 'dmfan', 'dmdrag', 'dmpyre'], {'f1': 'fire', 'f2': 'power', 'b1': 'leech', 'b2': 'swift'}),
+}
+AS_DEMON = {'demon': 'blaze', 'hex': 'damning'}
+WITH_TURRETS = {'bombs': 'Turrets', 'golem': 'Golem and turrets'}
+
+
 def read(path):
     return json.load(open(path)) if os.path.exists(path) else json.loads(gzip.open(path + '.gz').read())
 
@@ -103,7 +115,16 @@ if __name__ == '__main__':
         a = DAYS[(i + 1) % len(DAYS)]
         if a[0] == day[0] or a[2] == day[2]: bad.append(f'day {i + 1} and the next: the same floor or hero')
     if len({d['cls'] for d in out}) != 6: bad.append('not all six heroes')
+    others = {'demonhero': {}, 'tinkturrets': {}}
+    for i, day in enumerate(DAYS):
+        if day[2] == 'warlock':
+            e, b = make((day[0], day[1], 'demon', AS_DEMON[day[3]]) + tuple(day[4:]))
+            bad += [f'day {i + 1}, the Demon: {x}' for x in b]
+            others['demonhero'][str(i + 1)] = {k: v for k, v in e.items() if v != out[i][k]}
+        if day[2] == 'tinkerer':
+            others['tinkturrets'][str(i + 1)] = {'idea': WITH_TURRETS[day[3]]}
     if bad: sys.exit('\n'.join(bad))
     p = f'{R}/daily/days.json'
     write(out, p)
+    open(f'{R}/daily/days_with.json', 'w').write(json.dumps(others, separators=(',', ':'), ensure_ascii=False) + '\n')
     print(f'{len(out)} days, {os.path.getsize(p) // 1024} KB; heroes', {c: sum(d["cls"] == c for d in out) for c in trials}, 'floors', sorted({d['floor'] for d in out}))

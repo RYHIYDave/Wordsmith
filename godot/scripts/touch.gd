@@ -42,7 +42,7 @@ const MODES := ["auto", "tap", "face", "one"]
 const LABEL := {"auto": "ATTACKS: AUTO AIM", "tap": "ATTACKS: WHERE YOU TAP", "face": "ATTACKS: THE WAY YOU FACE", "one": "ATTACKS: ONE HAND"}
 ## (main.ts SPOT_SIZE: how wide either side and how tall a thing is touched, game pixels)
 const SPOT_SIZE := {"way": [24, 26], "body": [22, 20], "wordsmith": [18, 54], "armourer": [18, 54], "mystic": [34, 40], "lexicon": [18, 44],
-	"stash": [20, 28], "stranger": [18, 54], "chained": [16, 42], "altar": [20, 30], "bossdoor": [20, 62], "rift": [22, 66]}
+	"stash": [20, 28], "stranger": [18, 54], "chained": [16, 42], "altar": [20, 30], "bossdoor": [20, 62], "testboard": [28, 50], "rift": [22, 66]}
 const KEEP := "user://touch.cfg"
 ## SWAP SIDES (his idea, 15 Dec 2026: “In the options, I need a toggle or control option so that you can control the character on the
 ## right side of the screen and tap on the left.”): MOVE: LEFT THUMB (as ever) or MOVE: RIGHT THUMB, the player's pick in OPTIONS and
@@ -922,6 +922,10 @@ func _spot_at(p: Vector2) -> Dictionary:
 	var bd = main.get("practice_door")
 	if bd != null and is_instance_valid(bd):
 		test.call("bossdoor", "bossdoor", bd.AT, bd.spot())
+	# (THE TEST PAGE's board, the same: test_board.gd)
+	var tb = main.get("practice_board")
+	if tb != null and is_instance_valid(tb):
+		test.call("testboard", "testboard", tb.AT, tb.spot())
 	# (THE CHAINED RARE, while his chains hold him: touched, he is walked to and his chains broken there: chained_rare.gd)
 	for cr in main.get("chained_rares"):
 		if town == null and cr != null and is_instance_valid(cr) and cr.held():

@@ -180,6 +180,9 @@ var practice := false
 ## THE BOSS DOOR (boss_door.gd, behind BossDoor.BOSS_DOOR): the practice room's door (null none), its list while it is up (a
 ## CanvasLayer, null none), and a boss's fight picked from it (boss_fight.gd, null none: there the hero can fall).
 var practice_door = null
+## THE TEST PAGE (test_page.gd TEST_PAGE, off): its board in the practice room (null none)
+const TestPage := preload("res://scripts/test_page.gd")
+var practice_board = null
 var door_list = null
 var boss_fight = null
 ## THE FIRST LEVELS' MOMENT: a move just opened with a level, {skill, t} (main.ts moveToast: the HUD's NEW MOVE and its plate's
@@ -1788,7 +1791,7 @@ func _ready() -> void:
 	if first == "":
 		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
-	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only").begins_with("daily") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun", "onerunfilm", "runsaves", "runfilm"]
+	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only").begins_with("daily") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun", "onerunfilm", "runsaves", "runfilm", "playjoin", "playfilm", "testpage"]
 	var fresh := new_hero.duplicate()
 	new_hero = {}
 	var carried := carry_on
@@ -1955,7 +1958,7 @@ func _ready() -> void:
 	elif carried != "" and not _restored.is_empty():
 		# (A SAVE EACH: another hero carried on from his card: in his town as CONTINUE leaves him, the start screen not raised again)
 		_resume()
-	elif saving and _arg("cls") == "" and (_arg("only").begins_with("daily") or _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live", "onerun", "onerunfilm", "runsaves", "runfilm"] + (["onelife_live"] if preload("res://scripts/check_one_life.gd").stage > 0 else [])) and wake_note == "" and not woke:
+	elif saving and _arg("cls") == "" and (_arg("only").begins_with("daily") or _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live", "onerun", "onerunfilm", "runsaves", "runfilm", "playjoin", "playfilm", "testpage"] + (["onelife_live"] if preload("res://scripts/check_one_life.gd").stage > 0 else [])) and wake_note == "" and not woke:
 		# (THE HANNAR MANOR GAMES SPLASH first, as the game begins for him: splash.gd; not in the checks' runs)
 		if OneLife.to_cards:
 			# (ONE LIFE: from a lost hero straight to the hero cards, for the next)
@@ -1966,6 +1969,7 @@ func _ready() -> void:
 		else:
 			title_up(first)
 	woke = false
+	TestPage.settled()
 	if daily != null:
 		daily.ready_up()
 	if shots != "":
@@ -2972,6 +2976,13 @@ func _build(where: String, arrive: String) -> void:
 			practice_door.main = self
 			practice_door.hero = hero
 			stands.add_child(practice_door)
+		# (THE TEST PAGE's board, on a tester's phone only: test_page.gd, its switch off)
+		practice_board = null
+		if TestPage.tester():
+			practice_board = preload("res://scripts/test_board.gd").new()
+			practice_board.main = self
+			practice_board.hero = hero
+			stands.add_child(practice_board)
 	# (the films of what this floor's kinds mark and throw up: fetched now, behind the game; the other floors' let go)
 	var kinds := {}
 	for m in monsters.list:
@@ -3862,6 +3873,8 @@ func prompt() -> Array:
 	# (THE BOSS DOOR, in the practice room: boss_door.gd)
 	if practice_door != null and is_instance_valid(practice_door) and practice_door.here():
 		return practice_door.prompt()
+	if practice_board != null and is_instance_valid(practice_board) and practice_board.here():
+		return practice_board.prompt()
 	# (a stronghold's altar; an obelisk in the Fen: act1/quest610.gd)
 	if quest610 != null and str(quest610.prompt()[0]) != "":
 		return quest610.prompt()
@@ -6145,6 +6158,17 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/daily/check_daily.gd").new().go(self, hero, dir)
 		return
 	# (ONE RUN, ONE LIFE: check_one_run.gd, one long chain through several runs of the app: tools/one_run_check.sh)
+	# (THE NEW WAY TO PLAY, ONE BUILD: --only=playjoin --step=<name>, tools/play_join_check.py: check_play_join.gd)
+	if _arg("only") == "playjoin":
+		await load("res://scripts/check_play_join.gd").new().go(self, hero, dir)
+		return
+	# (THE TEST PAGE: --only=testpage --testpage=1 --step=<name>, tools/test_page_check.py: check_test_page.gd)
+	if _arg("only") == "playfilm":
+		await load("res://scripts/check_play_film.gd").new().go(self, hero, dir)
+		return
+	if _arg("only") == "testpage":
+		await load("res://scripts/check_test_page.gd").new().run(self, hero, dir)
+		return
 	if _arg("only") == "onerun":
 		await load("res://scripts/check_one_run.gd").new().go(self, hero, dir)
 		return

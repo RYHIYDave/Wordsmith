@@ -14,7 +14,8 @@
 ## No save is written or read by the checks and shot modes (`--only`, `--shots`): the game's automated tests switch saving off.
 extends RefCounted
 
-const PATH := "user://wordsmith_save.json"
+## (THE TEST PAGE, test_page.gd: with any of its rows on, in a folder of its own)
+static var PATH: String = preload("res://scripts/test_page.gd").folder() + "wordsmith_save.json"
 const V := 1
 const Words := preload("res://scripts/words.gd")
 
@@ -251,8 +252,8 @@ static func _meta_of(main) -> Dictionary:
 ##   read moved aside: aside()); 4. NEW moved to the save. Windows will not move a file onto one that is there, so each step moves
 ##   onto a name that is free. Stopped between 3 and 4, the save is missing and NEW whole: read() takes NEW. Stopped in 1 or 2,
 ##   NEW is broken and the save as it was: read() takes the save, and NEW is written over next time (it was never a save).
-const NEW := "user://wordsmith_save.json.new"
-const BAK := "user://wordsmith_save.json.bak"
+static var NEW: String = PATH + ".new"
+static var BAK: String = PATH + ".bak"
 ## (what is known good, so that a write reads back only what it wrote: the save and BAK as last written or read whole)
 static var _good_save := false
 static var _good_bak := false
@@ -268,6 +269,10 @@ static func write(main, run = false) -> bool:
 		var keep: Dictionary = preload("res://scripts/floor_keep.gd").of(main)
 		if not keep.is_empty():
 			file["run"]["keep"] = keep
+		# (closed on the question after a fall, and written before it is asked again, as when a talent tree has changed meanwhile: the
+		# question stays with him, or a second closing would let him off it: main.gd _one_life_step)
+		if not main.fallen_run.is_empty():
+			file["run"]["fallen"] = main.fallen_run
 	# (A SAVE EACH: the other heroes' runs beside, the hero in play never among them; kept as they are with the switch off too, so
 	# that a game played with it off loses none of them)
 	if file["run"] is Dictionary:

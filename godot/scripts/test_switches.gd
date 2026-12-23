@@ -28,6 +28,8 @@ static func args() -> PackedStringArray:
 			_args = PackedStringArray()
 			if not given.is_empty():
 				print("TEST SWITCHES SHUT (a release build): ignored %s" % " ".join(given))
+		# (THE TEST PAGE, test_page.gd: what a tester has switched on there, after what is given here; nothing without its own gate)
+		_args.append_array(preload("res://scripts/test_page.gd").flags())
 	return _args
 
 

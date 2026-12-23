@@ -1367,6 +1367,14 @@ func _in(p: Vector2, r: float) -> Vector2:
 func _hold_in() -> void:
 	if hero.world.distance_to(at) < MOST + 1.0 and not map.walkable(floori(hero.world.x), floori(hero.world.y)):
 		hero.world = _in(hero.world, hero.RADIUS)
+	# (THE TINKERER's turrets and her Golem, standing where the ice was: with the rim too, not left over the edge)
+	if hero.kit != null and hero.kit.get("contraptions") != null:
+		for q in (hero.kit.contraptions as Array) + (hero.kit.golems as Array):
+			var p := Vector2(q["x"], q["y"])
+			if p.distance_to(at) < MOST + 1.0 and not map.walkable(floori(p.x), floori(p.y)):
+				p = _in(p, 0.3)
+				q["x"] = p.x
+				q["y"] = p.y
 	for m in monsters.list:
 		if is_instance_valid(m) and not m.dead and m.state != "rise" and m.world.distance_to(at) < MOST + 1.0 and not map.walkable(floori(m.world.x), floori(m.world.y)):
 			m.world = _in(m.world, 0.3)

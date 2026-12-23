@@ -32,6 +32,8 @@ var say := ""
 var w := {}
 var _hits: Array = []
 var _hero = null
+## (that hero the Demon: his pictures are his card's, half the size)
+var _demon := false
 var _was_paused := false
 var _hidden: Array = []
 
@@ -73,7 +75,15 @@ func _ready() -> void:
 		w = {"front": r["front"], "behind": r["behind"], "words": r["words"]}
 	else:
 		w = Daily.laid(n).duplicate(true)
-	_hero = BakedHero.new("res://assets/heroes", str(e["cls"] if not at_end else Daily.entry(n + 1)["cls"]))
+	var c := str(e["cls"] if not at_end else Daily.entry(n + 1)["cls"])
+	# (THE DEMON, his card's pictures: his others are coloured only as he is played; THE RANGER PAINTED ANEW, a group of her own)
+	_demon = c == "demon"
+	_hero = BakedHero.new("res://assets/heroes", "demon-card", "card", c) if _demon else BakedHero.new("res://assets/heroes", main.Hero.group_of(c))
+
+
+## What the shop knows the day's hero by: the Demon by the Warlock's purchase (class_cards.gd SHOP_AS).
+func _sold_as() -> String:
+	return preload("res://scripts/class_cards.gd")._sold_as(str(e["cls"]))
 
 
 func close() -> void:
@@ -132,7 +142,7 @@ func do(what: String, arg = null) -> void:
 		"town":
 			DailyRun.back(main)
 		"buy":
-			main.shop.buy(str(e["cls"]))
+			main.shop.buy(_sold_as())
 		"word", "slot", "pouch":
 			_move(what, arg)
 
@@ -265,14 +275,14 @@ func _frame(W: float, H: float, pw: float, ph: float) -> Vector2:
 
 ## The hero as he stands, his feet at `at`, `k` game pixels to one of his.
 func _stand(at: Vector2, k: float, a := 1.0) -> void:
-	var side := 0 if _hero.sides() == 2 else BakedHero.SIDES.find("toward")
-	var c: int = _hero.count(side, BakedHero.IDLE)
+	var side := 0 if _hero.sides() == 2 or _demon else BakedHero.SIDES.find("toward")
+	var c: int = _hero.count(side, 0 if _demon else BakedHero.IDLE)
 	if c == 0:
 		return
-	var f: Dictionary = _hero.frame(side, BakedHero.IDLE, int(t * 12.0) % c)
+	var f: Dictionary = _hero.frame(side, 0 if _demon else BakedHero.IDLE, int(t * 12.0) % c)
 	var p: Dictionary = f["part"]
 	var tex: AtlasTexture = f["tex"]
-	var u := k / 2.0
+	var u := k / (4.0 if _demon else 2.0)
 	draw_texture_rect_region(tex.atlas, Rect2(at.x - float(p["ax"]) * u, at.y - float(p["ay"]) * u, float(p["w"]) * u, float(p["h"]) * u), tex.region, Color(1, 1, 1, a))
 
 
@@ -450,7 +460,7 @@ func end_line(r: Dictionary) -> String:
 func _draw_end(W: float, H: float) -> void:
 	var T: Dictionary = hud.T
 	var r := Daily.result(n)
-	var sale: bool = main.shop != null and main.shop.locked(str(e["cls"]))
+	var sale: bool = main.shop != null and main.shop.locked(_sold_as())
 	var won: bool = r.get("home", false)
 	var pw := minf(W - 8.0, 330.0)
 	var ph := minf(H - 6.0, 246.0 if sale else 220.0)
@@ -484,7 +494,7 @@ func _draw_end(W: float, H: float) -> void:
 	_t("In %s" % Daily.till_next(), p.x + 92, y + floorf(bh / 2.0) + 6.0, T["accent"])
 	_btn(Rect2(mid - 60, p.y + ph - 30.0 - (24.0 if sale else 0.0), 120, 24), "TOWN", "town", true)
 	if sale:
-		var s := "The %s can be yours: %s" % [Daily.hero_name(e), main.shop.price(str(e["cls"]))]
+		var s := "The %s can be yours: %s" % [Daily.hero_name(e), main.shop.price(_sold_as())]
 		var b := Rect2(p.x + 12, p.y + ph - 24, pw - 24, 18)
 		_t(s if main.shop.busy == "" else "...", mid, b.position.y + 6, T["gold"], {"align": "center"})
 		_hits.append([b, "buy"])

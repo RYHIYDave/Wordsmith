@@ -4710,6 +4710,13 @@ func _rec_side(x0: float, w: float) -> void:
 	y += 12.0
 	var by: Dictionary = main.delve_best_by
 	var order: Array = REC_CLASSES.duplicate()
+	# (THE DEMON, heroes/demon.gd, in the Warlock's place as on the hero cards; under him, where a Warlock has cut a notch)
+	if preload("res://scripts/heroes/demon.gd").on():
+		if by.has("warlock"):
+			order.append("demon")
+		else:
+			order[order.find("warlock")] = "demon"
+	var was := order.duplicate()
 	order.sort_custom(func(a, b):
 		var ra: Dictionary = by.get(a, {"depth": 0, "endless": 0})
 		var rb: Dictionary = by.get(b, {"depth": 0, "endless": 0})
@@ -4717,7 +4724,7 @@ func _rec_side(x0: float, w: float) -> void:
 			return int(ra["depth"]) > int(rb["depth"])
 		if int(ra["endless"]) != int(rb["endless"]):
 			return int(ra["endless"]) > int(rb["endless"])
-		return REC_CLASSES.find(a) < REC_CLASSES.find(b))
+		return was.find(a) < was.find(b))
 	var cx := [x0 + 8.0, x0 + 40.0, x0 + w * 0.56, x0 + w * 0.78]
 	_text(Vector2(cx[1], y), "HERO", 9, DIM)
 	_text(Vector2(cx[2], y), "DEPTH", 9, DIM)

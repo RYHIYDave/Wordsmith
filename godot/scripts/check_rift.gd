@@ -185,8 +185,8 @@ func _hand() -> void:
 			if is_instance_valid(m) and not m.dead and m.state != "rise" and m.world.distance_to(h.world) < 2.6:
 				by += 1
 		# (rooted: both his moves, as the steady hand has them: all he does not do is move; stand: his strike alone)
-		h.auto_whirl = hand == "rooted" and by >= 3 if h.cls in ["warrior", "brawler"] else (hand == "rooted" and n != null and (by >= 2 or Engine.get_process_frames() % 40 == 0))
-		h.auto_attack = n != null and n.world.distance_to(h.world) < (2.2 if h.cls in ["warrior", "brawler"] else 6.5)
+		h.auto_whirl = hand == "rooted" and by >= 3 if h.cls in ["warrior", "brawler", "demon"] else (hand == "rooted" and n != null and (by >= 2 or Engine.get_process_frames() % 40 == 0))
+		h.auto_attack = n != null and n.world.distance_to(h.world) < (2.2 if h.cls in ["warrior", "brawler", "demon"] else 6.5)
 		if h.auto_attack:
 			h.face = (n.world - h.world).normalized()
 		return
@@ -208,7 +208,7 @@ func _hand() -> void:
 		else:
 			to = r.at
 	h.auto_dir = Vector2.ZERO
-	if not h.cls in ["warrior", "brawler"]:
+	if not h.cls in ["warrior", "brawler", "demon"]:
 		# (from afar: off whoever is near, round the middle; at the nearest, all the while)
 		if best != null and bd < 6.5:
 			h.face = (best.world - h.world).normalized()

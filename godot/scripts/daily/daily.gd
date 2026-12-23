@@ -39,10 +39,14 @@ const FIRST := 20810
 const DAY := 86400.0
 
 const LIST := "res://assets/daily/days.json"
-const FILE := "user://daily.json"
-const SEND := "user://daily_send.json"
+## (with a hero's switch on, what of a day is another: by the switch, by the day's number: tools/daily_days.py)
+const WITH := "res://assets/daily/days_with.json"
+## (THE TEST PAGE, test_page.gd: with any of its rows on, in a folder of its own)
+static var FILE: String = preload("res://scripts/test_page.gd").folder() + "daily.json"
+static var SEND: String = preload("res://scripts/test_page.gd").folder() + "daily_send.json"
 
 static var _list = null
+static var _with = null
 static var _book = null
 ## (the checks': seconds the clock on the wall is put on by)
 static var now_add := 0.0
@@ -115,7 +119,46 @@ static func list() -> Array:
 ## What day `n` is: {floor, name, level_name, laying, cls, level, idea, attrs, gear, front, behind, talents, picks}.
 static func entry(n: int) -> Dictionary:
 	var L := list()
-	return L[posmod(n - 1, L.size())] if not L.is_empty() else {}
+	if L.is_empty():
+		return {}
+	var i := posmod(n - 1, L.size())
+	var e: Dictionary = L[i]
+	for k in switched():
+		var o = with()[k].get(str(i + 1)) if with().has(k) else null
+		if o is Dictionary:
+			e = e.duplicate()
+			e.merge(o, true)
+	return e
+
+
+## THE HEROES' SWITCHES that change a day: the Demon in the Warlock's place (heroes/demon.gd), the Tinkerer's turrets. A list given by
+## `--list=` is taken as it is.
+static func switched() -> Array:
+	var out: Array = []
+	for a in preload("res://scripts/test_switches.gd").args():
+		if a.begins_with("--list="):
+			return out
+	if preload("res://scripts/heroes/demon.gd").on():
+		# (his name and his moves in the game's tables, before he has ever been played: the day's panel asks for them)
+		preload("res://scripts/heroes/demon.gd").install()
+		out.append("demonhero")
+	if preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS:
+		out.append("tinkturrets")
+	return out
+
+
+static func with() -> Dictionary:
+	if _with == null:
+		var d = JSON.parse_string(FileAccess.get_file_as_string(WITH)) if FileAccess.file_exists(WITH) else null
+		_with = d if d is Dictionary else {}
+	return _with
+
+
+## What the day was dealt from, as a mark: the list, and with a switch on what it changes.
+static func mark() -> String:
+	var t := FileAccess.get_file_as_string(LIST)
+	var sw := switched()
+	return "%08x" % hash(t if sw.is_empty() else t + FileAccess.get_file_as_string(WITH) + str(sw))
 
 
 static func hero_name(e: Dictionary) -> String:
@@ -241,7 +284,7 @@ static func over(n: int, r: Dictionary) -> void:
 		book()["me"] = id
 	write()
 	if r.get("home", false):
-		_put(SEND, JSON.stringify({"day": n, "ms": int(r["ms"]), "clean": r["clean"], "data": "%08x" % hash(FileAccess.get_file_as_string(LIST)), "who": book()["me"]}))
+		_put(SEND, JSON.stringify({"day": n, "ms": int(r["ms"]), "clean": r["clean"], "data": mark(), "who": book()["me"]}))
 
 
 ## The seals the stone wears: of the last `most` days, oldest first: 0 none, 1 a seal, 2 a clean day's.

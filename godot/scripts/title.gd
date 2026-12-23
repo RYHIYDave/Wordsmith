@@ -599,6 +599,13 @@ func _draw_front() -> void:
 		for i in 3:
 			_rect(ci, 0, rows_top - 18.0 + i * 2.0, W, 2, Color(night, [0.15, 0.3, 0.45][i]))
 		_rect(ci, 0, rows_top - 12.0, W, Hh - rows_top + 12.0, Color(night, 0.6))
+	# (THE TEST PAGE, test_page.gd: something new is on, and these are not his real heroes)
+	if preload("res://scripts/test_page.gd").on():
+		var ins := _safe()
+		var tw := PF.width("TEST") * 2.0
+		_rect(ci, 4.0 + float(ins["l"]), 4.0 + float(ins["t"]), tw + 12.0, 22.0, Color(K["smithNight"]))
+		_rect(ci, 4.0 + float(ins["l"]), 25.0 + float(ins["t"]), tw + 12.0, 1.0, T["accent"])
+		_text(ci, "TEST", 10.0 + float(ins["l"]), 8.0 + float(ins["t"]), T["accent"], {"scale": 2, "shadow": P["black"]})
 	# the name of the game, over the column's head
 	_text(ci, str(K["title"]), floorf(W / 2.0), L["nameY"], T["text"], {"align": "center", "scale": L["big"], "shadow": T["call"]})
 	var items := _items()
