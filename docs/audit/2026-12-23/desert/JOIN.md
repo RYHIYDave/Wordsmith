@@ -18,9 +18,9 @@ One switch: `desert.gd DESERT`, off. `--desert=1 --place=dunes|canyon|town|pyram
 | | pictures in memory as he comes in, MB | on disk, MB |
 | --- | --- | --- |
 | 21 dunes | 156 | 13.0, the king 47.6, his entrance 2.8 |
-| 22 canyon | 145 | 28.0, the flood spirit 1.6 |
+| 22 canyon | 153 | 28.0, the flood spirit 1.6 |
 | 23 town | 134 | 19.2, the djinn 7.0 |
-| 24 pyramid | 185 | 18.7, the pharaoh 14.7 |
+| 24 pyramid | 190 | 18.7, the pharaoh 14.7 |
 | 25 salt flat | 146 | 10.7, the worm in it |
 
 (From the practice room's door, the check's own print. A boss's pictures come in as he is met: the king at most 46 MB, the worm 41, the djinn 43.)
