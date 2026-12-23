@@ -24,6 +24,8 @@ const FIRE := """
 uniform float now = 0.0;
 uniform float sunk = 0.0;
 uniform int upto = 0;
+// (the black room's light on its floor given up to the Prince's own: x that of the window he waltzes by, y all of it)
+uniform vec2 his = vec2(0.0);
 float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float vn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1.0, 0.0)), f.x), mix(h1(i + vec2(0.0, 1.0)), h1(i + 1.0), f.x), f.y); }
 // (tongues of shade that run up through what is lit, along the way the light falls)
@@ -31,6 +33,10 @@ int leap(int n, vec2 f) {
 	if (n == 0 || n > upto) return n;
 	int t = (n - 1) % 9;
 	if (t < 5) return n;
+	if ((his.x > 0.0 || his.y > 0.0) && f.x > 114.05 && f.y > 24.05 && f.x < 135.0 && f.y < 42.0) {
+		float k = abs(f.x - 116.1 - 1.175 * (f.y - 24.0)) < 1.15 ? max(his.x, his.y) : his.y;
+		if (h1(floor(f * 7.0)) < k) return n - t + (min(f.x - 114.0, f.y - 24.0) < 3.6 ? 4 : 3);
+	}
 	float along = dot(f, vec2(0.7615, 0.6481));
 	float over = dot(f, vec2(0.6481, -0.7615));
 	float v = vn(vec2(over * 2.7 + 0.35 * sin(along * 1.6 + now), along * 0.85 - now * 1.6));
@@ -47,6 +53,7 @@ uniform vec3 pic = vec3(0.0);
 uniform vec2 cell = vec2(92.0, 96.0);
 uniform float feet = 94.0;
 uniform int row = 0;
+uniform int dark = 1;
 varying vec2 at;
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 float point(float u, float b, float h, float r) {
@@ -62,12 +69,13 @@ void fragment() {
 	vec2 q = vec2((u - pic.z) * 32.0 * (wall.x < 0.5 ? 1.0 : -1.0) + cell.x * 0.5, feet - (z - 0.42) * 39.2);
 	if (d > -0.03 || q.x < 0.0 || q.y < 0.0 || q.x >= cell.x || q.y >= cell.y) discard;
 	if (texelFetch(TEXTURE, ivec2(q + vec2(pic.x * cell.x, pic.y * cell.y)), 0).r < 0.5) discard;
-	COLOR = vec4(texelFetch(tones, ivec2(row + 2, 0), 0).rgb, 1.0);
+	COLOR = vec4(texelFetch(tones, ivec2(row + dark, 0), 0).rgb, 1.0);
 }
 """
 
 var _fires: Array = []
 var _whole: Image           # the colours as they were baked
+var _as_baked := PackedColorArray()
 var _now_img: Image
 var _state: Array = []      # each room's fire: [its level now, till when]
 var _struck := -99.0        # when the clock struck last
@@ -128,6 +136,8 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	super(place, back, floor_layer)
 	_whole = _tones.get_image()
 	_now_img = _whole.duplicate()
+	for n in 256:
+		_as_baked.append(_whole.get_pixel(n, 0))
 	var more: Dictionary = head["more"]
 	for i in 8:
 		_state.append([0.0, 0.0])
@@ -195,6 +205,7 @@ func _process(dt: float) -> void:
 	_show("swing0", clampi(roundi(2.0 + 2.45 * sin(_swing * PI)), 0, 4))
 	for n in _ways:
 		n.queue_redraw()
+	_give_way(dt)
 	# (whoever is in a room is a little of its colour)
 	var k := part_at(hero.world)
 	var want := Color(1, 1, 1)
@@ -206,6 +217,32 @@ func _process(dt: float) -> void:
 	var low := 1.0 - 0.16 * _level
 	in_light = Color(1.26 * _room_tint.r, 1.24 * _room_tint.g, 1.22 * _room_tint.b) * Color(low, low, low)
 	in_shade = Color(0.98, 0.97, 1.06).lerp(Color(0.98 * _room_tint.r, 0.97 * _room_tint.g, 1.06 * _room_tint.b), 0.4) * Color(low, low, low)
+
+
+## THE PRINCE BRINGS LIGHT OF HIS OWN: his entrance (boss_cines/prince.gd) one window's, and, painted anew, his whole fight (prince_anew_hall.gd, a child
+## of the perils' layer): there this room's own goes from the floor; the windows stay lit.
+var _his := Vector2.ZERO
+var _asked := 0.0
+var _wants := Vector2.ZERO
+func _give_way(dt: float) -> void:
+	if hero.world.x < 95.0:
+		return
+	if _t > _asked:
+		_asked = _t + 0.2
+		_wants = Vector2.ZERO
+		if monsters != null:
+			for m in monsters.list:
+				if is_instance_valid(m) and m.boss and m.has_meta("prince_scene") and is_instance_valid(m.get_meta("prince_scene")):
+					_wants.x = 1.0
+			if monsters.get("perils") != null and is_instance_valid(monsters.perils):
+				for c in monsters.perils.get_children():
+					var of: Script = c.get_script()
+					if of != null and of.resource_path.ends_with("prince_anew_hall.gd") and not c.is_queued_for_deletion():
+						_wants.y = 1.0
+	if _his != _wants:
+		_his = _his.move_toward(_wants, dt / 0.5)
+		for m in _fires:
+			m.set_shader_parameter("his", _his)
 
 
 # --- the fires, and the clock ---
@@ -268,12 +305,12 @@ func _colour() -> void:
 	var warm := int(rows["floor"])
 	var flame := int(rows["flame"])
 	var out := int(rows["stone"])
-	for n in range(1, 256):
+	for n in range(1, _as_baked.size() - 8):
 		var t := (n - 1) % 9
 		var at := n - t
 		# (the walls' heads and the night outside go grey with it, not all the way; no fire lights them)
 		if n >= out and n < out + 18:
-			var o := _whole.get_pixel(n, 0)
+			var o := _as_baked[n]
 			var l := o.get_luminance() * 0.9
 			o = o.lerp(Color(l * 0.96, l * 0.97, l * 1.14), _grey[t] * 0.78)
 			_now_img.set_pixel(n, 0, o)
@@ -288,13 +325,22 @@ func _colour() -> void:
 			v = lerpf(v, 1.0, 0.75 * maxf(0.0, _level))
 		v = clampf(v, 0.0, 8.0)
 		var a := int(v)
-		var c := _whole.get_pixel(at + a, 0).lerp(_whole.get_pixel(at + mini(8, a + 1), 0), v - a)
+		var c := _as_baked[at + a].lerp(_as_baked[at + mini(8, a + 1)], v - a)
 		if _grey[t] > 0.0:
 			var g := c.get_luminance() * 0.96 + 0.03
 			c = c.lerp(Color(g * 0.98, g * 0.98, g * 1.08), _grey[t])
 		_now_img.set_pixel(n, 0, c)
 		_now_img.set_pixel(n, 1, c)
 	(_tones as ImageTexture).update(_now_img)
+
+
+## (the polished floor gives back him and those near him; of the others only their shadow falls: each picture in it is one more to draw)
+func _light_one(m, dt: float, seen: Dictionary) -> void:
+	super(m, dt, seen)
+	if m != hero and m.world.distance_squared_to(hero.world) > 64.0:
+		var two = _shades.get(m.get_instance_id())
+		if two != null:
+			two[0].visible = false
 
 
 # --- the couples ---

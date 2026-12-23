@@ -111,7 +111,7 @@ func _still(v: String, at: Vector2, tag: String) -> void:
 					m._place()
 					break
 		print("MASQUE the pack: %d" % used.size())
-	for i in 6:
+	for i in (6 if v != "hall" else 16):
 		await _m._wait(0.07)
 		await _shot("%s_%s_%d" % [v, tag, i])
 	_go(Vector2.ZERO)

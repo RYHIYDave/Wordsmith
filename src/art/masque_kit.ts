@@ -32,7 +32,7 @@ const cloth = (t: RGB[], k: number): RGB[] => t.map((c, i) => {
 /** (the shade's own two tones lie close, so that a floor's working stays quiet) */
 const near = (t: RGB[], q = 0.42, q4 = 0.45): RGB[] => { const m = (a: RGB, b: RGB, k: number): RGB => a.map((v, i) => Math.round(v + (b[i] - v) * k)) as RGB; return [t[0], t[1], t[2], m(t[2], t[3], q), m(t[3], t[4], q4), ...t.slice(5)]; };
 export const STUFFS: Stuff[] = [
-  ...SEVEN.map((s, k) => ({ tones: near(T(s), 0.42, k === 6 ? 0.9 : 0.45) })),
+  ...SEVEN.map((s, k) => ({ tones: near(T(s), 0.42, k === 6 ? 0.9 : k === 2 ? 0.8 : 0.45) })),
   ...SEVEN.map((s, k) => ({ tones: near(cloth(T(s), k), 0.6) })),
   /* gallery floor */ { warm: true, tones: T('211c3a 322b50 483f67 61577f 7d7497 9c95b0 beb9c8 dcd9dd f7f5ef') },
   /* gallery wall  */ { warm: true, tones: T('1e1838 2d244c 413663 594b7a 746791 9389ab b5aec3 d5d1da f4f2f2') },
@@ -364,9 +364,9 @@ export function viol(x: number, y: number): void {
 /** A mask dropped on the floor: a small pale face, two dark eyes, a ribbon. */
 export function mask(x: number, y: number, s: number): void {
   const t = h2(s, 1) * 6.28, c = Math.cos(t), n = Math.sin(t), k = at(x, y);
-  put({ d: 0, box: B(x, y, 0.36, 0.1), m: (a, b, z) => { const u = (a - x) * c + (b - y) * n, v = (b - y) * c - (a - x) * n; if (z < 0.03 && hy(u / 0.13, v / 0.17) > 1) return soft(k, 1.2); return ab(hy(ab(u) - 0.055, v + 0.03) - 0.0) < 0.032 ? soft(k, -2) : hard(k, 1.5); }, f: (a, b, z) => {
+  put({ d: 0, box: B(x, y, 0.46, 0.1), m: (a, b, z) => { const u = (a - x) * c + (b - y) * n, v = (b - y) * c - (a - x) * n; if (z < 0.03 && hy(u / 0.18, v / 0.23) > 1) return soft(k, 1.2); return ab(hy(ab(u) - 0.075, v + 0.04) - 0.0) < 0.042 ? soft(k, -2) : hard(k, 1.5); }, f: (a, b, z) => {
     const u = (a - x) * c + (b - y) * n, v = (b - y) * c - (a - x) * n;
-    return mn(mx((hy(u / 0.13, v / 0.17) - 1) * 0.13, z - 0.075 + (u * u + v * v) * 1.6) * 0.7, mx(ab(u - 0.05 * Math.sin(v * 12)) - 0.018, ab(v - 0.02) - 0.34, z - 0.015));
+    return mn(mx((hy(u / 0.18, v / 0.23) - 1) * 0.18, z - 0.075 + (u * u + v * v) * 0.9) * 0.7, mx(ab(u - 0.05 * Math.sin(v * 12)) - 0.018, ab(v - 0.02) - 0.42, z - 0.015));
   } });
 }
 /** Gilt things scattered: rings, a cup on its side, a chain. */
