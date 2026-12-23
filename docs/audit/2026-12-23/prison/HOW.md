@@ -115,3 +115,13 @@ a thing's own `v`; `heights`, `film` and a mover's `again` (tools/solid_places.t
   hang the rest unlit: many soft lamps run together into one yellow floor. Godot moves the rim a little with the lantern (`_draw_rims`).
 - **A face or a figure cut in a wall is seen from above and from one side.** Lean its face back (0.4) and turn it toward the eye (0.4), or its brow hides
   its eyes. Of two figures on both sides of a way the near one hides the far: one, on the far side, and nothing higher than a knee before it.
+
+## Added with floor 20 (the Quiet Tower: src/art/quiet_anew.ts, quiet_deep.ts, godot/scripts/quiet_anew.gd)
+
+- **A place with no light at all:** put no `open`, no `source`, no lamp. What is left is the shape's own shade; raise or lower it with `S.v` till the ground is where you want it.
+- **A map that is solid between its rooms** (every tile not floor is wall): keep one tile of wall round the floor and make the rest nothing, before `begin`, or there is no distance.
+- **Stone that goes into the fog:** cut the wall's own shape by a slow noise (`shreds`), and pale it in two flat steps below the cut. The noise's fine part must not depend on the height, or needles and loose crumbs are left.
+- **A window one sees through** goes through the wall aslant, the way the eye looks (`lancet`); what goes by behind it is a node between the deep and the ground: the wall cuts it.
+- **Fog, a passing dimness, a warm pool** cost least in the place's own shaders: `_mat` of the place adds a few lines to the general ones (AIR, ON_GROUND, ON_STANDS, ON_DEEP).
+- **Colour that comes back:** `colours`' day list need not be the day: it is laid over the first list row by row.
+- **In a check, never put all monsters on one tile:** their names make room for one another, and the frame does not end.

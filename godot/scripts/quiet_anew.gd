@@ -326,7 +326,7 @@ func _process(dt: float) -> void:
 	var sc = _her.get_meta("moth_scene") if _her != null and _her.has_meta("moth_scene") else null
 	var scene: bool = sc != null and is_instance_valid(sc) and not sc._turned
 	_thick = move_toward(_thick, 0.0 if scene else (float(THICK.get(_room, 0.4)) * (0.5 if foes > 0 else 1.0) * (0.55 if _home >= 0.0 else 1.0)), dt * 0.35)
-	_step_beat(dt, mid, scene)
+	_step_beat(dt, mid, scene, foes > 0)
 	_wind = move_toward(_wind, 0.0, dt * 26.0)
 	var push := 1.0 + _wind * 0.16
 	_slide[0] += Vector2(-5.0 * push, -0.8) * dt
@@ -361,8 +361,6 @@ func _process(dt: float) -> void:
 	var hu: float = clampf((9.0 - w.distance_to(Vector2(head["more"]["hands"][0], head["more"]["hands"][1]))) / 2.5, 0.0, 2.0)
 	_hands_k = move_toward(_hands_k, hu, dt * 1.4)
 	_show("hands0", roundi(_hands_k))
-	for q in [_way_warp, _on_warp]:
-		pass
 	if _way_warp >= 0.0:
 		_way_warp = _way_warp + dt if _way_warp < 0.5 else -1.0
 	if _on_warp >= 0.0:
@@ -374,11 +372,12 @@ func _process(dt: float) -> void:
 
 # --- the wingbeat ---
 
-func _step_beat(dt: float, mid: Vector2, scene: bool) -> void:
+## (none begins while anybody fights him: nothing dims behind a warning; one that is on its way goes on to its end)
+func _step_beat(dt: float, mid: Vector2, scene: bool, fought: bool) -> void:
 	var step := int(STEP.get(_room, 0))
 	if _beat < 0.0:
 		_next -= dt
-		if _next > 0.0 or scene or _home >= 0.0 or (step == 10 and _her != null):
+		if _next > 0.0 or scene or fought or _home >= 0.0 or (step == 10 and _her != null):
 			_wave = Vector2(-3, 0)
 			for q in _passes.get_children():
 				q.visible = false

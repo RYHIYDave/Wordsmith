@@ -385,42 +385,44 @@ func _film() -> void:
 	_h.max_life = 900.0
 	_h.life = 900.0
 	var P = _m.prison_anew
-	_place_him(Vector2(20.4, 90.6))
-	await _for(5.5)
-	_quiet()
-	P._next = 2.0
-	_mark("in")
-	await _for(0.8)
-	await _to(Vector2(26.0, 88.0), false)
-	await _for(1.2)
-	_mark("cut")
-	_place_him(Vector2(33.5, 87.5))
-	_pack(Vector2(39.5, 87.0), 5)
-	await _for(0.8)
-	_mark("looms")
-	await _to(Vector2(41.5, 87.0), true, 10.0)
-	_mark("cut")
-	_place_him(Vector2(35.5, 70.5))
-	_pack(Vector2(30.5, 69.0), 5)
-	await _for(1.0)
-	P._next = 0.6
-	_mark("cocoon")
-	await _for(1.5)
-	await _to(Vector2(29.5, 71.0), true, 11.0)
-	await _for(0.6)
-	_mark("cut")
-	_place_him(Vector2(20.5, 40.5))
-	await _for(0.8)
-	P._next = 2.2
-	_mark("hands")
-	await _to(Vector2(17.0, 35.4), false)
-	await _for(2.8)
-	_mark("cut")
+	if _m._arg("bit") != "stair":
+		_place_him(Vector2(20.4, 90.6))
+		await _for(5.5)
+		_quiet()
+		P._next = 2.0
+		_mark("in")
+		await _for(0.8)
+		await _to(Vector2(26.0, 88.0), false)
+		await _for(1.2)
+		_mark("cut")
+		_place_him(Vector2(33.5, 87.5))
+		_pack(Vector2(39.5, 87.0), 5)
+		await _for(0.8)
+		_mark("looms")
+		await _to(Vector2(41.5, 87.0), true, 10.0)
+		_mark("cut")
+		_place_him(Vector2(35.5, 70.5))
+		_pack(Vector2(30.5, 69.0), 5)
+		await _for(1.0)
+		P._next = 0.6
+		_mark("cocoon")
+		await _for(1.5)
+		await _to(Vector2(29.5, 71.0), true, 11.0)
+		await _for(0.6)
+		_mark("cut")
+		_place_him(Vector2(20.5, 40.5))
+		await _for(0.8)
+		P._next = 2.2
+		_mark("hands")
+		await _to(Vector2(17.0, 35.4), false)
+		await _for(2.8)
+		_mark("cut")
 	_place_him(Vector2(28.6, 14.0))
 	for m in _m._monsters.list:
+		# (all of them gone: `_away` had them on one tile, and there their names would make room for one another without end)
 		if is_instance_valid(m) and not m.boss:
-			m.world = Vector2(22.5, 91.5)
-			m._place()
+			m.dead = true
+			m.visible = false
 	await _for(0.8)
 	P._next = 0.4
 	_mark("stair")
