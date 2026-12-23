@@ -56,7 +56,7 @@ export const GU_TOP: GuPose = {
 /** IT IS DOWN: his whole weight gone over the front knee and through a straight arm into the flat of his hand, his other arm thrown up
  *  behind him, his face lifted over the blow. */
 export const GU_DOWN: GuPose = {
-  hip: [26, 0, -40], hips: [22, 4, 24], chest: [42, 8, 26], head: [-54, 0, -30], handR: [106, -14, 15], handL: [-26, 74, 128], footR: [-38, -22, 15], footL: [58, 24, 10], toeR: 48, outR: -30, outL: 8,
+  hip: [26, 0, -40], hips: [22, 0, 10], chest: [38, 0, 4], head: [-50, -6, -46], handR: [106, -14, 15], handL: [-26, 74, 128], footR: [-38, -22, 15], footL: [58, 24, 10], toeR: 48, outR: -30, outL: 8,
   elbowR: [0, -0.8, 0.6], elbowL: [-0.4, 0.4, 1], kneeR: [1, -0.3, -0.2], wake: 1, seated: false, palmR: [0, 0, -1], palmL: [0.2, 0.9, 0.3], wayR: [1, 0, 0], curlR: 0, curlL: 0.45, dust: 1, at: 12, brother: 0,
 };
 export const guHand = (Q: GuPose): V3 => jointsOf(FRAME, Q).arm.R.fist;
@@ -160,6 +160,8 @@ export function guardian(yaw: number, pose: Partial<GuPose> = {}, C: Canvas = GU
   const gold = g.sc.mat({ ramp: GILT, crease: 0.2, paint: (h) => (hash(Math.floor(h.x / 3), Math.floor(h.y / 3), 6) < 0.25 ? shadeOf(STONE, h.tone) : null) });
   const dark = g.sc.mat({ ramp: ['#120a1c', '#120a1c', '#1e1028', '#2a1630', '#3a2038'] });
   const ember = g.sc.mat({ ramp: FLAME, crease: 0, paint: (h) => shadeOf(FLAME, h.tone >= 2 ? 4 : h.tone >= 1 ? 3 : 2) });
+  // (his eyes: pink about a gold heart, or on pale stone they are lost)
+  const look = g.sc.mat({ ramp: FLAME, crease: 0, paint: (h) => FLAME[Math.abs(Math.abs(H.back(g.own(h))[1]) - 5.9) < 2.2 ? 3 : 2] });
   const slabs = g.sc.mat({ ramp: SEAT, crease: 0.25, paint: (h) => { const q = T.back(g.own(h)); return mod(q[2], 21) < 1.1 || crack(q, 22) < 0.7 ? shadeOf(SEAT, h.tone - 1.4) : speck(SEAT, h); } });
   if (Q.seated) throne(g, false, Q.brother);
 
@@ -221,7 +223,7 @@ export function guardian(yaw: number, pose: Partial<GuPose> = {}, C: Canvas = GU
       g.ell(stone, 'brow', [18.4, s * 5.8, 187], [3.6, 5.4, 1.5], 0.8, 'head', H);
       g.ell(dark, 'soc' + s, [18.8, s * 5.9, 182.8], [2.6, 4.8, 2.5], 0.2, undefined, H);
       if (Q.wake < 0.3) g.ell(stone, 'ball' + s, [19.2, s * 5.9, 182.4], [2.2, 4, 1.7], 0.1, 'head', H);
-      else g.ell(ember, 'eye' + s, [20, s * 5.9, 182.8], [2.2, 4.6, Q.wake < 0.9 ? 1.1 : 2.1], 0, undefined, H);
+      else g.ell(look, 'eye' + s, Q.wake < 0.9 ? [21.2, s * 5.9, 181.8] : [20.4, s * 5.9, 182.4], [2.2, 4.8, Q.wake < 0.9 ? 1.3 : 2.1], 0, undefined, H);
     }
     g.boxOn(striped, 'beard', H.to([18, 0, 156.5]), H.way([2.7, 0, 0.7]), H.way([0, 3.6, 0]), H.way([-1.6, 0, 8.6]), 1.4, 0.3, 'head');
     g.ell(striped, 'nemes', [-3, 0, 191], [15, 16.4, 11], 3, 'nem', H);

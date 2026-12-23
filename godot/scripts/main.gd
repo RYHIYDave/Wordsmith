@@ -5772,6 +5772,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_boss_intro.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE PYRAMID'S FIVE, their stills in the pyramid itself: check_tombfolk.gd, with --desert=1 --place=pyramid_floor)
+	if _arg("only") == "tombfolk":
+		await load("res://scripts/check_tombfolk.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE SLOT CANYON'S OWN, their rules, pictures and films: check_canyonfolk.gd, with --desert=1)
 	if _arg("only") == "canyonfolk":
 		await load("res://scripts/check_canyonfolk.gd").new().run(self, hero, dir)
