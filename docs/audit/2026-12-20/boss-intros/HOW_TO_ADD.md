@@ -182,6 +182,8 @@ by the key. `c` is the entrance: `c.m` the boss, `c.hero`, `c.t` its clock (belo
 | `wait` {at, clip, out, min_lead, sound, db, near, far} | he is at his work, or not to be seen, from the moment the floor is laid. `at`: the file's function (boss) -> {at, face}, or {} to open as ever | Headsman, Rat King |
 | `at_once` | the scene begins the moment his fight does, not as his work comes round | Cantor |
 | `meet` | no gate: his fight begins as the hero comes within so many tiles, on every floor out in the open | Queen, Crier, Censor |
+| `gate_at` | the second at which his gate falls behind the hero, for a scene whose own that blow is; without it, as it begins | Warden |
+| `pair` | true: two bosses in the one scene, both held, both let go: `names` (what the card says), `breath_other` (so much longer for the other) | the Quill and the Scraper |
 | `no_roar` | out on his ground he wakes without his roar as it begins | Moth |
 | `breath` | his first move no sooner than so many seconds after the scene | most |
 
@@ -197,6 +199,9 @@ by the key. `c` is the entrance: `c.m` the boss, `c.hero`, `c.t` its clock (belo
 
 **The line**
 
+ONE SIZE FOR THE LINE is a switch, `LINE_ONE_SIZE` in `boss_cine.gd`, OFF till the owner has seen it: off, a line is as big as the scene's camera makes it. One
+scene alone can ask for it: `line_one_size`. What follows holds with it on.
+
 ONE SIZE ON THE GLASS in every scene, whatever the camera does: `LINE_BIG` in `boss_cine.gd`, drawn by `monster.gd` `say_big`. There is
 no key for it. It grows from the end nearest him, so leave room for its length away from him: about 25 dots of the screen a letter at most.
 It never leaves the picture: with no room by him it is pushed in, or stands on his other side, or under the upper bar.
@@ -207,12 +212,13 @@ It never leaves the picture: with no room by him it is pushed in, or stands on h
 | `line_beside` | how far from his middle it begins, game pixels |
 | `line_at` | "beside": beside him before over him |
 | `no_line` | he never speaks (Censor, Moth, Princess) |
+| `line_one_size` | true: the one size for this scene alone, whatever the switch (Physician) |
 | `c.m._say_kept` | set after `call_line`: a place of the scene's own for the line (Rat King, Drowned Eye) |
 
 **The hero**
 
 Nothing hurts the hero and the other monsters stand aside, in every scene, by the stage (`scene_safe.gd`). The life bar and the thumb's
-marks are put away in every scene by `HERO_BAR_OFF` (off; `--herobaroff=1`): film with it. There is no key for either.
+marks are put away in every scene by `HERO_BAR_OFF` (on; `--herobaroff=0` for a run with them). There is no key for either.
 
 | key | what it does | an example |
 |---|---|---|
@@ -244,6 +250,7 @@ marks are put away in every scene by `HERO_BAR_OFF` (off; `--herobaroff=1`): fil
 | `flips` | how often the hero goes in or out of the picture |
 | `hero_whole` [from, to] | the hero, feet and shadow, is whole then: the check asks it |
 | `line_gap` | how far from his figure his line may stand, dots of the screen; 40 unless said |
+| `head_at` | the file's function (c): where the top of his head is drawn, when that is not over the place he stands on: his line is measured from it |
 | `walks` | he himself walks in it, at most 0.12 of a tile a frame |
 | `way` | the file's function (boss) -> {from, to}: where the hero is set down and walks to |
 
@@ -251,8 +258,11 @@ marks are put away in every scene by `HERO_BAR_OFF` (off; `--herobaroff=1`): fil
 short so many seconds in, and nothing else (for a scene kept on the boss as the meta `<kind>_scene`); `--bossend=1` his fight to its end;
 `--eyepart=off,on,cut,retry` the Drowned Eye's parts; `--cls=`, `--companion=1`. Every scene is cut short once in a whole run.
 
-**The switches of all scenes**: `docs/audit/2026-12-23/entrances/ALL.md`. For a run: `--herobaroff=1`, `--lineonesize=0`.
+**The switches of all scenes**: `docs/audit/2026-12-23/entrances/ALL.md`. For a run: `--herobaroff=0`, `--lineonesize=1`.
 
 **A boss met some other way than by a gate or his ground**: what meets him calls `boss_cine.gd` `begin(boss, hero, main)` and the stage does the
 rest: the Drowned Eye (`act1/colossus.gd` tick), the Moth (`act3/tower.gd`, her pictures taken in while the screen is dark), the Warped
 Wordsmith (`final_arena.gd`; his check is `--only=wsintro`).
+
+**The hero's picture changes under the camera.** `cam` is asked before the hero's picture of the frame is set. A shot that leaves the hero out must keep clear of the
+WIDEST they are (the Mage's staff and the Ranger's bow reach 50 to a side), or a corner of them comes in for one frame as they turn (Cantor, `Hw`).
