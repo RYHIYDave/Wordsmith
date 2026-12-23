@@ -150,7 +150,7 @@ export const COMB = { half: 4.7, long: 25, teeth: 6 } as const;
 export interface CombAt { back: V3; way: V3; across: V3; tips: V3[]; tip: V3 }
 export function combOf(at: V3, way: V3, across: V3): CombAt {
   const w = norm(way), a = sq(across, w), n = cross(a, w), tips: V3[] = [];
-  for (let i = 0; i < COMB.teeth; i++) { const k = (i / (COMB.teeth - 1)) * 2 - 1; tips.push(at3(at, a, k * COMB.half * 3.2, w, COMB.long * (1 - 0.16 * k * k), n, 4.4)); }
+  for (let i = 0; i < COMB.teeth; i++) { const k = (i / (COMB.teeth - 1)) * 2 - 1; tips.push(at3(at, a, k * COMB.half * 3.0, w, COMB.long * (1 - 0.16 * k * k), n, 2.6)); }
   return { back: at, way: w, across: a, tips, tip: at3(at, w, COMB.long) };
 }
 export const combIn = (s: Skeleton): CombAt => combOf(at3(s.handR, s.point, 1.6), s.point, s.across);
@@ -191,7 +191,7 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
   const hair = b.stuff({ ramp: HAIR, gain: 1.4, lift: -0.06, whole: 3 });
   const flat = (r: typeof HAIR, tone: number, glows = false): number => b.stuff({ ramp: r, takes: 0, glows, bold: 1.8, paint: (_u, _v, tn) => tone - tn });
   const ink = flat(HAIR, 0), lips = flat(PLUM, 3), pink = flat(PINK, x.eyes > 1.3 ? 5 : 3, true), white = flat(SKIN, 6), shade = flat(SKIN, 2), drop = flat(POISON, 5, true);
-  const tooth = b.stuff({ ramp: TORTOISE, gain: 1.5, lift: 0.0, bold: 1.1, paint: (u, _v, tn) => (u > 0.86 ? [poison, 4] as const : u < 0.14 ? [silver, 4] as const : tn > 4 ? -1 : hash(Math.floor(u * 9), 3, 3) > 0.72 ? 1 : 0) });
+  const tooth = b.stuff({ ramp: TORTOISE, gain: 1.5, lift: 0.0, bold: 1.1, paint: (u, _v, tn) => (u > 0.86 ? [poison, 4] as const : u < 0.08 ? [silver, 3] as const : tn > 4 && u < 0.3 ? -1 : 0) });
   const poison = b.stuff({ ramp: POISON, bold: 1.4 });
 
   // --- THE MIRRORS: cells of broken pieces, by how far down her and how far across (dots) ---
@@ -323,11 +323,11 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
   if (!o.noComb) {
     const { back: c, way: w, across: a } = cm, n = cross(a, w);
     const P = (k: number, h: number): V3 => at3(c, a, k * COMB.half * 1.3, w, h - 1.2 - 1.2 * k * k);
-    // (its back a crescent of silver, its horns curled)
-    b.loft('combback', silver, along([-1.12, -0.8, -0.4, 0, 0.4, 0.8, 1.12].map((k) => ({ p: P(k, Math.abs(k) > 1 ? -2.2 : 0), x: Math.abs(k) > 1 ? 0.7 : 1.7 - 0.5 * Math.abs(k), y: Math.abs(k) > 1 ? 0.7 : 1.4 })), w, 5), { cap: [true, true] });
+    // (its back a bar of black silver, in her fist)
+    b.loft('combback', band, along([-1, -0.6, 0, 0.6, 1].map((k) => ({ p: P(k, Math.abs(k) > 1 ? -2.2 : 0), x: Math.abs(k) > 1 ? 0.7 : 1.2 - 0.3 * Math.abs(k), y: Math.abs(k) > 1 ? 0.7 : 1.2 })), w, 5), { cap: [true, true] });
     for (let i = 0; i < COMB.teeth; i++) {
       const k = (i / (COMB.teeth - 1)) * 2 - 1, L = COMB.long * (1 - 0.16 * k * k), r = at3(c, a, k * COMB.half, w, 1 - 1.5 * k * k);
-      b.loft(`tooth${i}`, tooth, along([{ p: r, x: 1.1, y: 1.4 }, { p: at3(r, w, L * 0.34, n, -4.2, a, k * 6.6), x: 1.35, y: 1.5 }, { p: at3(r, w, L * 0.7, n, -2.4, a, k * 9.6), x: 1.1, y: 1.1 }, { p: cm.tips[i], x: 0.35, y: 0.35 }], n, 4, 45), { cap: [true, true] });
+      b.loft(`tooth${i}`, tooth, along([{ p: r, x: 1.1, y: 1.4 }, { p: at3(r, w, L * 0.34, n, -3.0, a, k * 6.6), x: 1.35, y: 1.5 }, { p: at3(r, w, L * 0.7, n, -2.4, a, k * 9.6), x: 1.1, y: 1.1 }, { p: cm.tips[i], x: 0.35, y: 0.35 }], n, 4, 45), { cap: [true, true] });
     }
     if (!x.comb) {
       // her fist closed over its back

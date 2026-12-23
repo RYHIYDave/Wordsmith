@@ -29,7 +29,7 @@ const EASE: Record<Ease, (u: number) => number> = { io: (u) => u * u * (3 - 2 * 
 /** HOW SHE STANDS: very upright, her chin raised, the comb hung from her hand well out from her, teeth down; her left hand lifted a little, open. */
 export const REST: Pose = {
   px: 0, py: 0, pz: 3, yaw: 0, pitch: -2, roll: 0, twist: 4, bend: -3, side: 0, faceTurn: -6, faceUp: 3, faceTilt: -4,
-  rhx: 1, rhy: -21, rhz: -8, re: 6, lhx: 14, lhy: 10, lhz: -11, le: -10, az: -24, el: -48, cr: 84,
+  rhx: 3, rhy: -24, rhz: -6, re: 6, lhx: 14, lhy: 10, lhz: -11, le: -10, az: -46, el: -50, cr: 70,
   curl: 0.3, wrist: 20, turnh: 0, eyes: 1, hot: 0, flash: -1, crown: 0, crack: 0, wide: 0,
 };
 const KEYS = Object.keys(REST) as Key[];
@@ -89,7 +89,7 @@ const idle: QaMove = {
 const SPEED = (2.0 * TILE3) / SCALE, WALK = 16 / 12;
 const walk: QaMove = {
   long: WALK, fps: 12, n: 16, loop: true, go: () => SPEED,
-  pose: (t) => { const a = (t / WALK) * Math.PI * 2; return { ...R, pz: R.pz + 1 + 0.6 * Math.sin(a), pitch: 5, bend: 0, faceUp: 4, faceTurn: -3, twist: 0, rhx: -2, rhy: -21, lhx: 11, lhy: 13, lhz: -12, side: 0.6 * Math.sin(a), flash: -1 + flashes([0.1, 1.2])(t) }; },
+  pose: (t) => { const a = (t / WALK) * Math.PI * 2; return { ...R, pz: R.pz + 1 + 0.6 * Math.sin(a), pitch: 5, bend: 0, faceUp: 4, faceTurn: -3, twist: 0, rhx: 0, rhy: -24, lhx: 11, lhy: 13, lhz: -12, side: 0.6 * Math.sin(a), flash: -1 + flashes([0.1, 1.2])(t) }; },
 };
 // --- THE COMB: from a statue to full length in two frames ---
 export const LUNGE = (1.6 * TILE3) / SCALE;
