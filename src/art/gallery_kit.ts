@@ -14,7 +14,7 @@ const mx = Math.max, mn = Math.min, ab = Math.abs, hy = Math.hypot;
 export const FLOOR = 0, MARBLE = 1, WALL = 2, SILVER = 3, GLASS = 4, SNOW = 5, VIOLET = 6, WOOD = 7, DEAD = 8, RED = 9, PANE = 10, MIST = 11, STONE = 12;
 const T = (s: string): RGB[] => s.split(' ').map((h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as RGB);
 export const STUFFS: Stuff[] = [
-  /* floor  */ { tones: T('222348 383a63 545780 70759b 9196b4 b1b8ca cfd7e1 e6edf1 f9fcfb') },
+  /* floor  */ { tones: T('20224a 363a61 4f5379 70759b 9196b4 b1b8ca cfd7e1 e6edf1 f9fcfb') },
   /* marble */ { tones: T('2c2c54 474a78 666b9a 868cb4 a6adc9 c4cbdb dce3ea eef3f4 fdfefc') },
   /* silk   */ { tones: T('1a1b40 25295a 323a72 424d88 57659d 7584b2 9babca c3d0df e6eef2') },
   /* silver */ { tones: T('23254c 3a3f6c 565e8c 7680aa 98a4c4 bac6da d6e0ea ecf3f6 ffffff') },
@@ -25,7 +25,7 @@ export const STUFFS: Stuff[] = [
   /* dead   */ { tones: T('241f3a 38314c 4f465c 6a5f6c 877c80 a59b98 c3bab2 ddd7cd f3f0e8') },
   /* red    */ { tones: T('3a0a2c 5c0d32 84112f a8182f cc2430 e6423e f47a62 fbb49c fff0e6') },
   /* pane   */ { tones: T('5b6c9e 7287b4 8ca2c9 a6bad8 c0d0e4 d6e2ee e8f0f5 f5f9fb ffffff') },
-  /* mist   */ { tones: T('2c3260 363f70 434e81 536094 6674a5 7d8cb6 98a6c8 b6c2d9 d4dde8') },
+  /* mist   */ { tones: T('2e3563 3b4576 4b588a 5f6e9e 7888b4 95a5c9 b3c1da d0dbe9 e8eff5') },
   /* stone  */ { tones: T('20224a 2c305a 3a4069 4f5682 717aa2 9ba4c1 bcc4d6 dae0e8 f3f6f7') },
 ];
 
@@ -181,7 +181,7 @@ function floorSkin(px: number, py: number, i: number, j: number): void {
   if (inHall(px, py)) {
     // THE MIRROR HALL: one great oval let into it, a band of silver round it, rays of a paler stone
     const u = (px - hall.x) / (hall.a - 0.9), w = (py - hall.y) / (hall.b - 0.9), q = hy(u, w), an = (Math.atan2(w, u) / 6.2832 + 0.5) * 16, ray = ab(an - Math.round(an)) * q;
-    S.mirror = 0.55;
+    S.mirror = 0.32;
     if (q < 0.985) v = (Math.floor(an + 0.5) & 1 ? -0.32 : 0.2) + (q > 0.52 ? 0 : 0.12);
     if (ab(q - 0.99) < 0.018 || ab(q - 0.52) < 0.012) { S.m = SILVER; v = 0.4; } else if (q > 0.52 && q < 0.985 && ray < 0.012) v -= 0.8;
   }
@@ -224,7 +224,7 @@ function stoneSkin(px: number, py: number, pz: number, u: number, nx: number, ny
     if (e > 0.2) { const g = ab(((f / 0.75) % 1) - 0.5) + ab(((pz / 1.05 + (Math.floor(f / 0.75) & 1) * 0.5) % 1) - 0.5) * 0.7; S.v += g < 0.13 ? 0.6 : g < 0.17 ? -0.35 : 0; } else S.v -= 0.25;
     return;
   }
-  if (what === 2 && pz < 1) { S.m = SNOW; S.v = -0.2; return; }
+  if (what === 2 && pz < 1) { S.m = MARBLE; S.v = nz > 0.5 ? (mn(ab(px / 1.5 - Math.round(px / 1.5)), ab(py / 1.5 - Math.round(py / 1.5))) < 0.02 ? -1.2 : -0.6) : -0.3; return; }
   if (what === 2) { S.m = WALL; S.v = -0.9 + (mn(ab(px / 2 - Math.round(px / 2)), ab(py / 2 - Math.round(py / 2))) < 0.012 ? -0.6 : 0); return; }
   if (what === 1) { S.m = STONE; S.v = pz - Math.floor(pz / 0.8) * 0.8 < 0.05 ? -0.9 : 0; return; }
   S.v += nz > 0.75 ? 0.05 : 0;
@@ -239,6 +239,8 @@ export const SKIN: Skin = {
     else if (m === VIOLET) S.v += 0.35;
   },
   ripple: () => 0, mirrors: inHall,
+  // (the walls' foot goes down into the falling snow, darker first, then lost)
+  foot: (k, _x, _y, _z, nx) => (k < 0.36 ? 9 : k < 0.62 ? (nx > 0.5 ? 1 : 2) : k < 0.86 ? (nx > 0.5 ? 2 : 3) : -1),
 };
 
 // --- what hangs and stands ---

@@ -3,7 +3,7 @@
 ##   SHE WALKS IN THE MIRRORS (`_she`): along a gallery the Queen keeps step with him, one mirror ahead, behind the silver, and never in the gallery
 ##     itself; he stops, she stops; in the last glass before her hall she turns her head to him. In some glasses nobody is ever seen, one is blind
 ##     with frost; while anything fights him she is not there.
-##   HE IS IN THEM TOO: his own picture, as far behind the glass as he is before it.
+##   HE IS IN THEM TOO: his own picture, as far behind the glass as he is before it; not in the one she is in.
 ##   IT SNOWS: beyond the walls, behind the windows, and the flakes' shadows go over floor and walls where the light falls (all in the shaders: no
 ##     picture is drawn for a flake).
 ##   A MIRROR THAT CRACKS LOSES ITS LIGHT (`_out`): the patch it lays on the floor goes out for good. In her hall three great ones go out, one with
@@ -17,7 +17,7 @@ const AX := 1.02
 const AY := 0.76
 ## (how many patches gone out the shader knows at once: those nearest; how far behind the glass she goes; how far ahead of him; from how near he is seen)
 const PANES := 6
-const BEHIND := 0.85
+const BEHIND := 0.5
 const AHEAD := 3.1
 const SEEN := 6.5
 ## (the glasses that never show her: she is not in every one)
@@ -80,6 +80,7 @@ uniform vec4 glass = vec4(0.0);
 uniform vec4 shape = vec4(1.0);
 uniform sampler2D pal : filter_nearest;
 uniform bool numbers = false;
+uniform vec4 tint = vec4(1.0);
 varying vec2 at;
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
@@ -95,8 +96,8 @@ void fragment() {
 	if (shape.z < 0.5) { float up = b - (shape.y - r); e = up > 0.0 ? length(vec2(u, up)) - r : max(abs(u) - r, -b); }
 	else { float R = shape.x * 1.05; float up = b - (shape.y - sqrt(R * R - (R - r) * (R - r))); e = up > 0.0 ? max(length(vec2(abs(u) + R - r, up)) - R, abs(u) - r) : max(abs(u) - r, -b); }
 	float g = mod(u * 0.9 + b * 0.62 + shape.w + 20.0, 2.3);
-	float keep = g < 0.42 ? 0.45 : (g > 0.56 && g < 0.68 ? 0.6 : 0.86);
-	COLOR = e < -0.075 ? vec4(c.rgb * COLOR.rgb, c.a * keep * COLOR.a) : vec4(0.0);
+	float keep = g < 0.42 ? 0.72 : (g > 0.56 && g < 0.68 ? 0.8 : 0.95);
+	COLOR = e < -0.075 ? vec4(c.rgb * tint.rgb, c.a * keep * tint.a) : vec4(0.0);
 }
 """
 
@@ -142,7 +143,7 @@ func _mat(code: String) -> ShaderMaterial:
 		float s = i == 0 ? 11.0 : (i == 1 ? 21.0 : 40.0);
 		vec2 q = (floor(at + slid * (i == 2 ? 1.6 : 1.0)) + vec2(8.0 * sin(now * 0.6 + float(i)) + now * 7.0, -now * (i == 0 ? 24.0 : (i == 1 ? 44.0 : 78.0)))) / s;
 		vec2 g = floor(q);
-		if (h1(g + float(i) * 5.0) > 0.52 && length(q - g - 0.3 - 0.4 * vec2(h1(g + 2.3), h1(g + 6.1))) < (i == 2 ? 0.07 : 0.1)) n = n - (n - 1) % 9 + (i == 0 ? 6 : 7);
+		if (h1(g + float(i) * 5.0) > (i == 2 ? 0.72 : 0.6) && length(q - g - 0.3 - 0.4 * vec2(h1(g + 2.3), h1(g + 6.1))) < (0.05 + 0.05 * h1(g + 8.3)) * (i == 2 ? 0.9 : 1.0)) n = n - (n - 1) % 9 + (i == 0 ? 4 : (i == 1 ? 6 : 7));
 	}
 	COLOR = n == 0 ||""")
 	elif code == CAST:
@@ -395,17 +396,27 @@ func _she(dt: float) -> void:
 		var last: Array = _mir[LAST]["q"]
 		var at_last: bool = face == int(last[0]) and int(last[1]) == wall % 1000 and _way > 0.0 and to > float(last[2]) - 0.2
 		if at_last:
-			to = float(last[2]) - 0.1
+			to = float(last[2]) - BEHIND
 			turn = _q.x != INF and absf(_q.x - to) < 0.25 and s > to - 5.0
 			if s > to + 3.0:
 				show = false
+		elif pace <= 0.6:
+			# (he stands: she goes on to the middle of the next glass that shows her, and stands in it)
+			var near := INF
+			for m in _mir:
+				var q: Array = m["q"]
+				var far: float = (float(q[2]) - s) * _way
+				if int(q[0]) == face and int(q[0]) * 1000 + int(q[1]) == wall and not EMPTY.has(m["i"]) and _whole(m["i"]) and far > 0.8 and far < 6.5 and far < near:
+					near = far
+			if near < INF:
+				to = s + _way * near - BEHIND
 		if _q.x == INF:
 			_q.x = to - _way * 0.6
 		var d := to - _q.x
 		# (she goes when he goes, and stands when he stands; if he has drawn level she is quicker for a step)
-		if absf(d) > 0.12 and (pace > 0.6 or absf(d) > 1.4 or at_last):
+		if absf(d) > 0.12 and (pace > 0.6 or absf(d) > 0.15):
 			walking = true
-			_q.x += signf(d) * minf(absf(d), dt * clampf(pace, 2.0, 9.0) * (1.25 if absf(d) > 0.8 else 1.0))
+			_q.x += signf(d) * minf(absf(d), dt * clampf(pace, 2.6, 9.0) * (1.25 if absf(d) > 0.8 else 1.0))
 	_here = move_toward(_here, 1.0 if show else 0.0, dt / (0.5 if show else 0.3))
 	_turned = move_toward(_turned, 5.0 if turn and not walking else 0.0, dt * 9.0)
 	_gait = fposmod(_gait + dt * 12.0, 16.0)
@@ -416,7 +427,7 @@ func _she(dt: float) -> void:
 		var spr: Sprite2D = m["she"]
 		var q: Array = m["q"]
 		spr.visible = false
-		if _here <= 0.0 or _q.x == INF or int(q[0]) * 1000 + int(q[1]) != _q_wall or EMPTY.has(m["i"]) or not _whole(m["i"]) or absf(float(q[2]) - _q.x) > 2.4:
+		if _here <= 0.0 or _q.x == INF or int(q[0]) * 1000 + int(q[1]) != _q_wall or EMPTY.has(m["i"]) or not _whole(m["i"]) or absf(float(q[2]) - BEHIND - _q.x) > 2.4:
 			continue
 		var f: Array = _her["frames"][list][n]
 		var at := Vector2(_q.x, float(q[1]) - BEHIND) if int(q[0]) == 0 else Vector2(float(q[1]) - BEHIND, _q.x)
@@ -424,8 +435,8 @@ func _she(dt: float) -> void:
 		spr.region_rect = Rect2(f[0], f[1], f[2], f[3])
 		spr.offset = Vector2(-float(f[4]), -float(f[5]))
 		spr.position = Iso.to_screen(at.x, at.y).round()
-		spr.modulate = Color(1, 1, 1, floorf(_here * 5.0) / 5.0)
-		if absf(float(q[2]) - _q.x) < 0.8:
+		spr.material.set_shader_parameter("tint", Color(1, 1, 1, floorf(_here * 5.0) / 5.0))
+		if absf(float(q[2]) - BEHIND - _q.x) < 0.8:
 			_seen_in = m["i"]
 
 
@@ -438,8 +449,9 @@ func _him() -> void:
 		var q: Array = m["q"]
 		m["him"].visible = false
 		var out: float = (w.y if int(q[0]) == 0 else w.x) - float(q[1])
-		var off: float = absf((w.x if int(q[0]) == 0 else w.y) - float(q[2]))
-		if out > 0.05 and out < SEEN and off < 1.9 and _whole(m["i"]) and int(q[7]) == 0:
+		# (as the eye stands, he is seen in the glass as far along the wall from him as he is out from it)
+		var off: float = absf((w.x if int(q[0]) == 0 else w.y) + out - float(q[2]))
+		if out > 0.05 and out < 4.2 and off < 1.7 and _whole(m["i"]) and int(q[7]) == 0 and not m["she"].visible:
 			near[int(q[0])].append(m)
 	if spr == null or not spr.visible or not hero.visible or (near[0].is_empty() and near[1].is_empty()):
 		return
@@ -461,7 +473,7 @@ func _him() -> void:
 			s.offset = spr.offset
 			s.scale = spr.scale * Vector2(-1, 1)
 			s.position = Iso.to_screen(w.x, 2.0 * p - w.y) if f == 0 else Iso.to_screen(2.0 * p - w.x, w.y)
-			s.modulate = Color(0.62, 0.72, 0.98, 1.0)
+			s.material.set_shader_parameter("tint", Color(0.62, 0.72, 0.98, 1.0))
 	hero.face = was
 	if side != null:
 		hero._side = side

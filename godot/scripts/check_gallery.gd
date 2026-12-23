@@ -112,7 +112,8 @@ func _still(v: String, at: Vector2, tag: String) -> void:
 				m._place()
 	elif v == "fight":
 		var used: Array = []
-		for w in PACK:
+		var firsts := PACK.filter(func(q): return q[0] == "reflection")
+		for w in firsts + PACK.filter(func(q): return q[0] != "reflection"):
 			for m in _kinds(w[0]):
 				if not used.has(m) and not m.boss:
 					used.append(m)
@@ -120,6 +121,11 @@ func _still(v: String, at: Vector2, tag: String) -> void:
 					m.face = (at - m.world).normalized()
 					m.state = "chase"
 					m._place()
+					# (his reflections first: they step out of the glasses, which takes them a breath and a half)
+					if w == firsts[-1]:
+						await _m._wait(1.75)
+						_h.world = at
+						_h._place()
 					break
 		print("GALLERY the pack: %d" % used.size())
 	for i in 6:
@@ -209,6 +215,9 @@ func _work() -> void:
 		print("GALLERY WORK: the switch is off")
 		return
 	for leg in [["gallery", Vector2(57.5, 37.6), Vector2(78.5, 37.6)], ["last", Vector2(103.0, 38.9), Vector2(124.0, 38.9)], ["back", Vector2(78.0, 37.6), Vector2(62.0, 37.6)], ["side", Vector2(29.0, 24.0), Vector2(29.0, 42.0)]]:
+		# (--leg=gallery and so on: only that way along; --leg=rest: what comes after them)
+		if _m._arg("leg") not in ["", leg[0]]:
+			continue
 		_place_him(leg[1])
 		await _m._wait(0.6)
 		var told: Array = []
@@ -229,6 +238,8 @@ func _work() -> void:
 		await _m._wait(0.8)
 		await _shot("work_%s_stop" % leg[0])
 		print("GALLERY WORK she, %s: in the glasses [number, how far ahead of him] %s; standing still she is %s" % [leg[0], told, "there" if P._here > 0.9 else "gone"])
+	if _m._arg("leg") not in ["", "rest"]:
+		return
 	# he stands by the last glass
 	_place_him(Vector2(113.2, 38.6))
 	_go(_screen(Vector2(1, 0)))

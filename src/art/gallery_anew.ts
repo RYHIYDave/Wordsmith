@@ -7,7 +7,7 @@ import type { Layout } from './solid/world';
 import { h2 } from './solid/shapes';
 import * as K from './gallery_kit';
 import type { Deep } from './solid/deep';
-import { about, wrap } from './solid/deep';
+import { about } from './solid/deep';
 
 const mx = Math.max, mn = Math.min, ab = Math.abs;
 type Room = { id: number; x: number; y: number; w: number; h: number; kind: string };
@@ -28,6 +28,8 @@ const WINDOWS: ['x' | 'y', number, number, number][] = [
   ['y', 45, 69.6, 2.1], ['x', 63, 49.4, 2.0], ['y', 24, 121.3, 1.8], ['y', 24, 124.9, 1.6], ['x', 119, 28, 2.0],
   ['y', 36, 161, 2.6], ['x', 157, 37.6, 1.6],
 ];
+/** The glasses nobody is ever seen in (godot/scripts/gallery_anew.gd EMPTY): smaller than hers. */
+const EMPTY = [0, 3, 6, 8, 11, 15];
 export function layGallery(L0: Layout, t: Told, gallery: { mirrors: { tx: number; ty: number; variant: number }[] }): { movers: Mover[]; more: Record<string, unknown> } {
   A.setLight(1.02, 0.76, 5.4, -5.2, 4.7);
   A.colours(K.STUFFS, K.STUFFS[K.PANE].tones, (c) => c);
@@ -44,7 +46,7 @@ export function layGallery(L0: Layout, t: Told, gallery: { mirrors: { tx: number
   K.fresh({ x: hall.x + hall.w / 2, y: hall.y + hall.h / 2, a: hall.w / 2, b: hall.h / 2 });
   for (let j = 0; j < A.H; j++) for (let i = 0; i < A.W; i++) if (A.isTall(i, j)) A.setWall(i, j, 4.2);
   // (before each skylight broken through the wall toward the eye has come down to a kerb, so that one sees what is down there)
-  for (const [x0, y0, x1, y1] of [[71, 41, 77, 43], [112, 43, 118, 45], [33, 25, 35, 29]]) for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) if (A.wallHeight(i, j)) A.setWall(i, j, 0.42, false);
+  for (const [x0, y0, x1, y1] of [[71, 41, 80, 43], [112, 43, 121, 45], [33, 25, 35, 29]]) for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) if (A.wallHeight(i, j)) A.setWall(i, j, 0.42, false);
   const roomAt = (x: number, y: number): Room | undefined => rooms.find((r) => x >= r.x - 0.5 && x <= r.x + r.w + 0.5 && y >= r.y - 0.5 && y <= r.y + r.h + 0.5);
   const movers: Mover[] = [], panes: Pane[] = [], mirrors: (K.Mirror & { i: number })[] = [];
   /** A patch of day from a window higher than the picture, its middle on (x, y). */
@@ -56,7 +58,7 @@ export function layGallery(L0: Layout, t: Told, gallery: { mirrors: { tx: number
 
   // THE MIRRORS where they hang today; three sizes; one blind with frost
   gallery.mirrors.forEach((q, i) => {
-    const face = q.variant & 1 ? 'x' : 'y', s = h2(q.tx, q.ty, 9), big = [2.8, 3.1, 3.36][Math.floor(s * 3)], M: K.Mirror & { i: number } = { i, face, p: face === 'x' ? q.tx : q.ty, c: (face === 'x' ? q.ty : q.tx) + 0.5, z: 0.32, w: [1.42, 1.54, 1.66][Math.floor(s * 3)], h: big, head: s * 7 % 1 < 0.35 ? 'p' : 'r', seed: q.tx * 7 + q.ty, frost: i === 8 };
+    const face = q.variant & 1 ? 'x' : 'y', s = h2(q.tx, q.ty, 9), n = EMPTY.includes(i) ? Math.floor(s * 2) : 2, big = [2.7, 3.05, 3.4][n], M: K.Mirror & { i: number } = { i, face, p: face === 'x' ? q.tx : q.ty, c: (face === 'x' ? q.ty : q.tx) + 0.5, z: 0.32, w: [1.42, 1.54, 1.72][n], h: big, head: s * 7 % 1 < 0.35 ? 'p' : 'r', seed: q.tx * 7 + q.ty, frost: i === 8 };
     mirrors.push(M);
     K.mirror(M, true);
     K.bay(face, M.p, M.c - 0.9, M.c + 0.9);
@@ -159,29 +161,29 @@ function roof(cx: number, cy: number, rx: number, ry: number): A.Opening {
   } };
 }
 
-/** WHAT LIES BEYOND: the palace's roofs in the snow, steep, with dormers and chimneys, and courts deep between them; far off, all of it paler. */
-function house(u: number, w: number, z: number, L: number, R: number, H: number, up: number): number {
-  const ridge = H + up * (1 - ab(w) / R);
-  let d = mx(ab(u) - L, ab(w) - R, (z - ridge) * 0.62);
-  const g = about2(u, 2.1);
-  if (ab(u) < L - 0.6) d = mn(d, mx(ab(g) - 0.36, ab(w) - R * 0.72, (z - H - up * 0.62 + ab(g) * 0.9) * 0.7));
-  return d;
-}
-const about2 = (v: number, n: number): number => v - Math.round(v / n) * n;
+/** WHAT LIES BEYOND: the palace's roofs in the snow: long and steep, a snowed-over court between them; a row of tall windows under the eaves, dark; two towers with
+ *  low caps, chimneys in pairs. Few and large, in deep blue shade, paler far off. */
+const ROOF: [number, number, number, number, number, number, number][] = [ // (along x or y, its middle x, y, half its length, half its breadth, eaves, ridge)
+  [0, 12, 5.5, 12.1, 2.6, 2.9, 5.6], [1, 18.5, 15.5, 8.2, 2.9, 3.6, 6.8], [0, 7, 15, 5.2, 2.2, 1.9, 4.2],
+];
 export const ROOFS: Deep = {
-  top: 7.4, moon: null, shafts: [],
+  top: 7.6, moon: null, shafts: [],
   near: (x, y, z, far) => {
-    let d = mn(house(about(x, 6), about(y, 5), z, 12.5, 2.1, 2.6, 2.4), house(about(y, 14), about(x, 17), z, 7.2, 2.2, 3.4, 2.6));
-    d = mn(d, house(about(y, 15), about(x, 4.5), z, 4.3, 1.7, 1.6, 2.0));
-    if (!far) for (const [a, b, h] of [[2.5, 5.6, 5.9], [10.6, 4.5, 5.6], [17.4, 11, 6.9], [16.7, 18.5, 6.6], [4.9, 16.5, 4.4]]) d = mn(d, mx(ab(about(x, a)) - 0.34, ab(about(y, b)) - 0.28, z - h));
+    let d = 9;
+    for (const [on, a, b, L, R, e, r] of ROOF) {
+      const u = ab(on ? about(y, b) : about(x, a)), w = ab(on ? about(x, a) : about(y, b)), s = (r - e) / R;
+      d = mn(d, mx(u - L, w - R, z - e), mx(u - L - 0.15, w - R - 0.25, (z - r + w * s) / Math.hypot(1, s), e - 0.35 - z));
+    }
+    for (const [a, b, r, h] of [[3.4, 9.6, 1.5, 5.6], [22.2, 21, 1.35, 6.4]]) { const u = ab(about(x, a)), w = ab(about(y, b)), o = mx(u, w, (u + w) * 0.7071); d = mn(d, mx(o - r, z - h), mx(o - r - 0.2 + mx(0, z - h) * 1.5, h - 0.2 - z, z - h - 1) * 0.55); }
+    if (far) return mn(d, z - 0.1);
+    for (const [a, b, h] of [[8.6, 5.5, 6.4], [18.5, 11.2, 7.5]]) d = mn(d, mx(ab(about(x, a)) - 0.3, ab(about(y, b)) - 0.3, z - h));
     return d;
   },
   own: (x, y, z, nx, ny, nz, _v, far) => {
-    // (snow on whatever looks up; walls in two blues, a dark window here and there; toward the ground it all goes into the falling snow)
-    let v = nz > 0.3 ? (ny > nx ? 4.6 : 4.0) + (nz > 0.85 ? 0.6 : 0) : ny > nx ? 2.4 : 1.5;
-    if (nz < 0.3 && z > 0.5) { const u = ab(ny) > ab(nx) ? x : y, f = ab(about2(u, 1.1)), q = wrap(z, 1.5); if (f < 0.2 && q > 0.45 && q < 1.2) v -= 1.2; }
-    const k = Math.round(mn(1, mx(0, 1 - z / 4.4)) * 3) / 3;
-    v = v * (1 - k * 0.55) + 3.6 * k * 0.55;
-    return far ? v * 0.36 + 2.9 : v;
+    let v = nz > 0.25 ? (nz > 0.9 ? 3.6 : ny > nx ? 3.5 : 2.4) : ny > nx ? 1.3 : 0.4;
+    if (nz < 0.2 && z > 0.8 && z < 2.4) { const u = ab(ny) > ab(nx) ? x : y; if (ab(u / 1.2 - Math.round(u / 1.2)) < 0.17) v -= 0.8; }
+    const k = Math.round(mn(1, mx(0, 1 - z / 5)) * 3) / 3;
+    v = v * (1 - k * 0.5) + 2.6 * k * 0.5;
+    return far ? v * 0.34 + 2.3 : v;
   },
 };
