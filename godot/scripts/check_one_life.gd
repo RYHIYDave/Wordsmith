@@ -354,7 +354,7 @@ func live(main, hero, d: String) -> void:
 		M.entry = Save.run_of(M).duplicate(true)
 		M.loot.stash[0] = {"slot": "ring", "name": "check", "rarity": 1}
 		stash_was = M.loot.stash.filter(func(x): return x != null).size()
-		R.used_on = str(M.place)
+		M.risen_on = str(M.place)
 		await _kill(null)
 		await _until(func() -> bool: return M._mini.open == "death", 3.0)
 		await _run(1.2)
@@ -364,7 +364,7 @@ func live(main, hero, d: String) -> void:
 	if stage == 2:
 		# (a test hero of the level select, floor 3, lost)
 		stage = 3
-		R.used_on = str(M.place)
+		M.risen_on = str(M.place)
 		await _kill(null)
 		await _until(func() -> bool: return M._mini.open == "death", 3.0)
 		await _run(1.2)

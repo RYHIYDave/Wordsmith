@@ -373,6 +373,7 @@ func _step6() -> void:
 	M._resume()
 	await _go(1.0)
 	_line(M._mini.open == "onelife", "told, once")
+	_line(M.welcome_line() == preload("res://scripts/phone_words.gd").f("Welcome back. The waypoint leads to dungeon %d.", [M.way_down()]), "welcomed: \"%s\"" % M.welcome_line())
 	await _go(1.2)
 	if DisplayServer.get_name() != "headless":
 		await M._snap(dir + "/told_%s.png" % run.get("mode"))
@@ -392,3 +393,273 @@ func _step6() -> void:
 	_line(M._mini.open == "" and _run_kept().get("oneLife") == true, "and not told again")
 	h.life = 1.0
 	_line(await _falls() and await _asked(), "%s, he falls: the question like anyone's" % ("Hardcore before" if hard else "Normal before"))
+
+
+# --- THE FILM ------------------------------------------------------------------------------------------------------------------
+## `--only=onerunfilm --run=1 --ad=fake --write-movie x.avi`: the chain in short cuts, every frame of a cut kept as the phone shows it;
+## a line a cut, ONERUN CUT <name> <first frame of the film> <first picture> <pictures>; joined by tools/one_run_film.py.
+static var pics := 0
+static var film_next := false
+static var film_i := 0
+var _cut := ""
+var _from := 0
+var _pic0 := 0
+
+
+func _frame() -> float:
+	await M.get_tree().process_frame
+	if _cut != "":
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_jpg("%s/fr_%05d.jpg" % [dir, pics], 0.93)
+		pics += 1
+	return M.get_process_delta_time()
+
+
+func _cut_on(name: String) -> void:
+	_cut = name
+	_from = Engine.get_frames_drawn()
+	_pic0 = pics
+
+
+func _cut_off() -> void:
+	print("ONERUN CUT %s %d %d %d" % [_cut, _from, _pic0, pics - _pic0])
+	_cut = ""
+
+
+func _plain() -> void:
+	M.loot.taught = true
+	M.loot.quest_given = true
+	h.walked = 1000.0
+	M.guide.met = true
+	for k in ["low", "quick", "slow", "evade", "flask"]:
+		M.guide.set(k, true)
+
+
+## Beside the thickest of the floor's packs, a few steps off.
+func _at_pack() -> void:
+	var best = null
+	var most := -1
+	for m in M._monsters.list:
+		if not is_instance_valid(m) or m.dead or m.boss:
+			continue
+		var c := 0
+		for q in M._monsters.list:
+			if is_instance_valid(q) and not q.dead and not q.boss and q.world.distance_to(m.world) < 5.0:
+				c += 1
+		if c > most:
+			most = c
+			best = m
+	h.world = M._free_near(best.world + Vector2(2.8, 2.8))
+	h.face = (best.world - h.world).normalized()
+	h._place()
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and not m.boss and m.world.distance_to(h.world) < 9.0:
+			m.wake_up()
+
+
+func film_run(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	R = M._revive
+	if M._touch != null:
+		# (the phone's own buttons shown, their hold on him let go: these hands are the film's)
+		M._touch.set_process(false)
+		M._touch.set_physics_process(false)
+	if film_next:
+		await _film_next()
+		print("ONERUN FILM DONE %d pictures" % pics)
+		M.get_tree().quit()
+		return
+	M._title_picked("warrior", "normal", "town")
+	await _go(0.5)
+	var r: Dictionary = M.trial_run("warrior", 3)
+	r["way"] = 2
+	r["cleared"] = 1
+	r["front"] = [["fire"], [], []]
+	r["oneLife"] = true
+	r["kills"] = 212
+	r["gold"] = 640
+	Save.restore_run(M, r)
+	M.loot.derive()
+	_plain()
+	# (what lies in the stash: his own gear's like)
+	var at := 0
+	var left: Dictionary = M.trial_run("ranger", 2)["gear"]
+	for sl in left:
+		if left[sl] is Dictionary and at < 7:
+			M.loot.stash[at] = left[sl].duplicate(true)
+			at += 1
+	M._build("town", "start")
+	M._arrived()
+	await _go(1.5)
+	_tidy()
+	# INTO THE FLOOR
+	h.world = M._way.at
+	h._place()
+	M._way.warp()
+	await _go(4.0, func() -> bool: return M.place == "floor2")
+	_cut_on("in")
+	await _go(2.8)
+	_cut_off()
+	# THE HORDE
+	h.life = h.max_life
+	_at_pack()
+	await _go(0.3)
+	_cut_on("horde")
+	await _fight(4.2)
+	_cut_off()
+	_at_pack()
+	await _go(0.3)
+	_cut_on("horde2")
+	await _fight(4.2)
+	_cut_off()
+	# ITS BOSS
+	var b = _boss()
+	h.unhurt = true
+	h.world = M._free_near(b.world + b.face * 5.0)
+	h._place()
+	await _go(9.0, func() -> bool: return not b.waits and b.state != "sleep" and h.scene_pace == 0.0)
+	await _go(3.0)
+	b.life = b.max_life * 0.3
+	_cut_on("boss")
+	var t := 0.0
+	while t < 12.0 and is_instance_valid(b) and not b.dead:
+		if t > 5.5:
+			b.life = minf(b.life, b.max_life * 0.01)
+		_at(b)
+		_tidy()
+		await _frame()
+		t += 1.0 / 30.0
+	h.auto_attack = false
+	h.auto_whirl = false
+	h.auto_dir = Vector2.ZERO
+	# (his fall, the waypoint risen)
+	await _go(7.5, func() -> bool: _tidy(); return M.home_way.open())
+	await _go(0.7)
+	_cut_off()
+	# HOME, from a few steps off
+	var w = M.home_way
+	_path = []
+	h.scene_pace = 1.0
+	t = 0.0
+	while t < 12.0 and is_instance_valid(w) and w.state == "open":
+		if _cut == "" and h.world.distance_to(w.at) < 3.6:
+			_cut_on("home")
+		_walk(w)
+		_tidy()
+		await _frame()
+		t += 1.0 / 30.0
+	await _go(5.0, func() -> bool: return M.is_home(M.place))
+	await _go(2.6)
+	_cut_off()
+	# DOWN AGAIN, the next floor
+	await _go(0.5)
+	h.world = M._way.at
+	h._place()
+	await _go(0.4)
+	_cut_on("down")
+	await _go(0.6)
+	M._way.warp()
+	await _go(4.0, func() -> bool: return M.place == "floor3")
+	await _go(2.0)
+	_cut_off()
+	# HE FALLS
+	h.life = h.max_life
+	_at_pack()
+	await _go(0.4)
+	_cut_on("fall")
+	await _fight(3.0)
+	await _film_fall()
+	await _go(1.0, func() -> bool: return R.state == "asking")
+	await _go(3.2)
+	R.press("yes")
+	await _go(0.2)
+	_cut_off()
+	# (the ad left out of the film)
+	await _go(6.0, func() -> bool: return R._ads.left() < 0.2)
+	_cut_on("rise")
+	await _go(0.4)
+	await _go(3.0)
+	await _fight(2.0)
+	_cut_off()
+	_at_pack()
+	await _go(0.3)
+	_cut_on("again")
+	await _film_fall()
+	await _go(3.5, func() -> bool: return M._mini.open == "death")
+	await _go(4.2)
+	_cut_off()
+	film_next = true
+	M._mini._press("death")
+	await M.tree_exited
+
+
+## At the boss, as a player is: up to him and at him.
+func _at(b) -> void:
+	var to: Vector2 = b.world - h.world
+	if to.length() > 1.6 + b.r:
+		h.auto_attack = false
+		h.auto_dir = Vector2((to.x - to.y) * 32.0, (to.x + to.y) * 16.0).normalized()
+	else:
+		h.auto_dir = Vector2.ZERO
+		h._turn(to.normalized())
+		h.auto_attack = true
+		h.auto_whirl = true
+
+
+## He is worn down by what is round him, fighting on, and falls to one of them.
+func _film_fall() -> void:
+	h.unhurt = false
+	h.shield_t = 0.0
+	h.barrier = 0.0
+	h.stats["dodge"] = 0.0
+	var t := 0.0
+	var whole: float = h.max_life
+	while t < 14.0 and h.alive:
+		h.life = minf(h.life, whole * maxf(0.004, 0.5 - t * 0.2))
+		h.barrier = 0.0
+		var m = _near(30.0)
+		if m != null:
+			if m.state == "sleep":
+				m.wake_up()
+			_at(m)
+			h.auto_whirl = false
+			h.auto_attack = t < 1.2
+		_tidy()
+		await _frame()
+		t += 1.0 / 30.0
+	h.auto_attack = false
+	h.auto_dir = Vector2.ZERO
+
+
+func _film_next() -> void:
+	var ts = M._title.get_child(0)
+	await _go(0.4)
+	_cut_on("cards")
+	await _go(1.6)
+	ts.cards.chosen = "ranger"
+	M.sfx.play("click")
+	await _go(1.2)
+	_cut_off()
+	M._title_picked("ranger", "normal", "town")
+	_plain()
+	await _go(1.5)
+	_tidy()
+	# (at the stash)
+	for st in M.town.data["stations"]:
+		if str(st["kind"]) == "stash":
+			h.world = M._free_near(Vector2(float(st["x"]), float(st["y"])) + Vector2(0.6, 1.0))
+			h._place()
+	await _go(0.5)
+	_cut_on("stash")
+	await _go(1.0)
+	M._inv.open_service("stash")
+	M.sfx.play("click")
+	await _go(1.6)
+	for i in 4:
+		M.loot.unstash_item(i)
+		M.sfx.play("click")
+		await _go(0.55)
+	await _go(1.8)
+	_cut_off()
