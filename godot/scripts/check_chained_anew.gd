@@ -1,6 +1,8 @@
 ## THE CHAINED ONE PAINTED ANEW, IN THE RUNNING GAME (`--only=chainedanew --chainedanew=1 --bossintros=0 --shots=<dir> --phone=1266x585 --touch=1`): floor 3, his hall.
 ##   `--what=poses`  each of his moves begun and pictured at the seconds POSES says, as free as it says, the hero before him; then his death (`--pose=<name>` one of them)
 ##   `--what=look`   him and the hero side by side, standing and walking, in each of his three states (with `--chainedanew=0` for today's)
+##   `--what=shadows` him in his hall (with `--prisonanew=1` in the solid one) in each state, in the throw, the hook, the whirl, burning, chilled, poisoned, and lying dead: his
+##                   shadow has his shape, and no colour lies on a box round him
 ##   `--what=fight`  a real fight, both their lives real, the hero played by `_play`: `--secs=70`, `--ahead=8` (the hero's gear of floor 8), `--wait=24` (pictures he stands off before he goes in), `--opens=ball,hook` (his first moves), `--entrance=1 --bossintros=1` (his entrance before it). Prints CHAINFIGHT lines. For a film: --write-movie
 extends RefCounted
 
@@ -56,6 +58,8 @@ func run(main, hero, d: String) -> void:
 			await _look()
 		"fight":
 			await _fight()
+		"shadows":
+			await _shadows()
 		_:
 			await _poses()
 
@@ -187,6 +191,120 @@ func _poses() -> void:
 			t += M.get_process_delta_time()
 		await _snap("die_%d" % roundi(T * 100))
 	print("CHAINEDANEW POSES done")
+
+
+# --- his shadow, and the colours laid on him ---
+
+## The spot of his hall with the most light on it and round it, where there is a solid place to ask (its floor's own light).
+func _lit_spot(near: Vector2) -> Vector2:
+	var P = M.get("prison_anew")
+	if P == null or not P.has_method("at_floor"):
+		return near
+	var best := near
+	var most := -1.0
+	for r in M.map.rooms:
+		if r["kind"] != "boss":
+			continue
+		for x in range(int(r["x"]), int(r["x"]) + int(r["w"])):
+			for y in range(int(r["y"]), int(r["y"]) + int(r["h"])):
+				var w := Vector2(x + 0.5, y + 0.5)
+				var k := 0.0
+				# (floor 3's: two tiles or three from a basket on a wall, whose light throws his shadow; not on a grate)
+				if P.get("_lamps") != null:
+					if P.grate_at(w) >= 0 or P.at_floor(w).r <= 0.5:
+						continue
+					for l in P._lamps:
+						var d2: float = l[0].distance_to(w)
+						if float(l[2]) >= 1.0 and d2 < 3.2:
+							k = maxf(k, 60.0 - 10.0 * absf(d2 - 2.6))
+				for a in 12:
+					for d in [0.0, 1.2, 2.4, 3.6]:
+						var q: Vector2 = w + Vector2.from_angle(a * TAU / 12.0) * float(d)
+						k += (P.at_floor(q).r if M.map.fits(q.x, q.y, 0.5) else -1.0)
+				if k > most:
+					most = k
+					best = w
+	print("CHAINEDANEW the lightest spot %s: %.2f of the light" % [best, most / 48.0])
+	return best
+
+
+func _shadows() -> void:
+	await _still()
+	var home: Vector2 = _lit_spot(boss.world)
+	boss.world = home
+	for f in 3:
+		_free(f)
+		h.world = home + Vector2(3.2, 0.6)
+		h._place()
+		boss.world = home
+		await _wait_calm(1.0)
+		await _snap("s_stand%d" % f)
+		# (and seen from his other side)
+		h.world = home + Vector2(-3.0, 0.8)
+		h._place()
+		boss.world = home
+		await _wait_calm(1.0)
+		await _snap("s_other%d" % f)
+	for q in [["whirl", 1, 0, [1.35, 2.62]], ["hook", 2, 0, [1.7, 2.95]], ["ball", 3, 1, [1.12, 1.95, 2.42]], ["lash", 0, 2, [2.72, 2.95]]]:
+		boss.world = home
+		_free(int(q[2]))
+		h.held = 0.0
+		h.life = h.max_life
+		h.world = home + (Vector2(4.6, 0.3) if q[0] != "lash" else Vector2(3.0, 0.4))
+		h._place()
+		await _wait_calm(1.0)
+		boss.h2._last_call = boss.h2._clock
+		boss.h2._start(boss, int(q[1]), h)
+		var i := 0
+		while boss.h2.act != null and i < q[3].size():
+			await M.get_tree().process_frame
+			if boss.h2.act != null and float(boss.h2.act["t"]) >= float(q[3][i]):
+				await _snap("s_%s%d" % [q[0], i])
+				i += 1
+		while boss.h2.act != null:
+			await M.get_tree().process_frame
+		await _wait_calm(1.0)
+	# (on a grate, lit from beneath, his shadow up the wall)
+	var P2 = M.get("prison_anew")
+	if P2 != null and P2.get("_grates") != null and not P2._grates.is_empty():
+		for g in P2._grates:
+			var on: Vector2 = (g[0] as Rect2).get_center()
+			if on.distance_to(home) < 14.0:
+				_free(2)
+				boss.world = on
+				h.world = on + Vector2(2.2, 2.2)
+				h._place()
+				await _wait_calm(1.0)
+				await _snap("s_grate")
+				break
+	_free(1)
+	h.world = home + Vector2(3.2, 0.6)
+	h._place()
+	boss.world = home
+	for k in ["burning", "poisoned", "chilled"]:
+		boss.life = boss.max_life * 0.6
+		boss.burn_t = 5.0 if k == "burning" else 0.0
+		boss.burn_dps = 0.1
+		boss.poison_t = 5.0 if k == "poisoned" else 0.0
+		boss.poison_dps = 0.1
+		boss.poison_n = 3 if k == "poisoned" else 0
+		boss.chill_t = 5.0 if k == "chilled" else 0.0
+		boss.chill = 0.5 if k == "chilled" else 0.0
+		await _wait_calm(0.8)
+		await _snap("s_" + k)
+	boss.burn_t = 0.0
+	boss.chill_t = 0.0
+	_free(2)
+	h.world = home + Vector2(0.6, 3.4)
+	h._place()
+	await _wait_calm(0.8)
+	M._speech = null
+	boss.hurt(1e9)
+	await M._wait(1.0)
+	await _snap("s_dying")
+	await M._wait(2.0)
+	await _snap("s_dead")
+	print("CHAINEDANEW SHADOWS done, on %s" % M.look.place if M.get("look") != null else "CHAINEDANEW SHADOWS done")
 
 
 # --- a real fight -------------------------------------------------------------------------------------------------------------------------------------------

@@ -320,11 +320,11 @@ func _snap(p: Dictionary, t: float, o: Vector2) -> void:
 # --- on the floor ---------------------------------------------------------------------------------------------------------------------------------------------
 
 ## A picture painted from above laid on the floor at `at`, turned `a`; only its first `k` run out yet.
-func _flat(film: String, at: Vector2, a: float, col: Color, k := 1.0, long := 1.0) -> void:
+func _flat(film: String, at: Vector2, a: float, col: Color, k := 1.0, long := 1.0, wide := 1.0) -> void:
 	var q: Array = _d["pics"][int(_d["films"][film][0])]
 	var o := Iso.to_screen(at.x, at.y)
 	var e := (Iso.to_screen(cos(a), sin(a)) - Iso.to_screen(0, 0)) / FLAT
-	var s := (Iso.to_screen(-sin(a), cos(a)) - Iso.to_screen(0, 0)) / FLAT
+	var s := (Iso.to_screen(-sin(a), cos(a)) - Iso.to_screen(0, 0)) / FLAT * wide
 	floor_node.draw_set_transform_matrix(Transform2D(e, s, o))
 	var w := float(q[3]) * clampf(k, 0.0, 1.0)
 	if w >= 1.0:
@@ -367,7 +367,8 @@ func _draw_floor() -> void:
 				var a: Vector2 = p["a"]
 				var b: Vector2 = p["b"]
 				var film := "furrowd" if p["ball"] else "scratchd"
-				_flat(film, a, (b - a).angle(), Color(1, 1, 1, 0.95 * (1.0 - smooth((t - 1.6) / 0.8))), a.distance_to(b) / 7.0)
+				# (the ball's as wide as the ball lies in the floor, and the floor seen through it: whole and black, run straight up the screen, it was a slab)
+				_flat(film, a, (b - a).angle(), Color(1, 1, 1, (0.5 if p["ball"] else 0.75) * (1.0 - smooth((t - 1.6) / 0.8))), a.distance_to(b) / 7.0, 1.0, 0.5 if p["ball"] else 1.0)
 			"co_flung":
 				if p.has("shade") and p["flying"]:
 					# (the ball's shadow where it will come down, darker and wider as it nears)
