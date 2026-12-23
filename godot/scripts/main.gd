@@ -2414,6 +2414,17 @@ func _armed() -> void:
 		loot.all_for_him()
 
 
+## WHAT A PLACE LEAVES BEHIND IS LET GO OF WITH IT: what the bosses' own scripts keep between frames, not in the place itself, and so not
+## gone with it: the Censor's ink (each of its marks holds his whole figure, 663 MB: act2/censor.gd pool), the Colossus's pictures, those
+## asked for and not yet come too (act1/colossus_art.gd), the Unfinished's and the Warped Wordsmith's sheets of pieces.
+func _leave_nothing() -> void:
+	preload("res://scripts/act2/censor.gd").pool = {}
+	preload("res://scripts/act1/colossus_art.gd").let_go_all()
+	preload("res://scripts/act1/colossus_draw.gd").forget()
+	preload("res://scripts/act1/unfinished_marks.gd").forget()
+	preload("res://scripts/act3/ws_paint.gd").forget()
+
+
 ## Lay a place out, and set him down in it: `arrive` says where (the town's start, the foot of floor 1's gate, the top of
 ## the town's stairs).
 func _build(where: String, arrive: String) -> void:
@@ -2431,6 +2442,7 @@ func _build(where: String, arrive: String) -> void:
 		hero.get_parent().remove_child(hero)
 	if _place != null:
 		_place.free()
+	_leave_nothing()
 	# (THE SKILL TREES: Unbreakable once in each dungeon: game.ts enterDungeon, from his town or the camp into a floor)
 	if is_home(place) and not is_home(where):
 		hero.unbroken = false
