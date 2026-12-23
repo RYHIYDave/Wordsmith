@@ -8,5 +8,5 @@
 6. A place's script has `_init(dir)`, `lay(ground, map)`; if it needs them `begin()`, `chart()`, `var monsters`. Its check gets a line in `CHECKS`.
 7. A boss: his row in `PLACES` (`boss`), his switch in `HANGS`, and one line in `begun`, where his place says he goes (flood spirit: canyon; djinn: town; pharaoh: pyramid, whose sleeping king, `_kings`, then goes). `end` is his spot.
 8. Monsters of a place's own: `dunefolk/folk.gd dress` gives them by the stand-in's kind and the floor's file; then `own: true` in the row. How strong they are is reckoned as the floor is laid (`how_strong`): bake them as they stand to each other.
-9. `layouts.json`: keep every place's layings. `export_presets.cfg`: keep every `*.bin` line. `monster.gd BOSS_AI`: keep both sides.
+9. The pyramid's first look (`assets/pyramid`, `pyramid.gd`, `check_pyramid.gd`) stays deleted if git asks. `layouts.json`: keep every place's layings. `export_presets.cfg`: keep every `*.bin` line. `monster.gd BOSS_AI`: keep both sides.
 10. Then: `--headless --import`, the place's own check (`rules`), and `--only=desert --which=door --floors=<its number>`; with the switch off, `--only=desert --which=off`.
