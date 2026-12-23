@@ -1,0 +1,705 @@
+## THE CRIER'S ENTRANCE (floor 11), for boss_cine.gd: THE SHOUT YOU CANNOT HEAR (its art: src/art/crier_scene.ts and crier_square.ts, baked by
+## tools/bake_crier_entrance.ts). Behind CRIER_INTRO, off: `--crierintro=1`.
+## HE STANDS FAR OFF IN HIS SQUARE as you come in by the lane (`wait`), the herald's banners and his lanterns out along the house fronts.
+## No gate: it begins as the hero comes within `meet` tiles. HE MARCHES OUT, heels ringing; halts, CRACK; looks you down and up; clears his
+## throat. He lifts the great trumpet in both hands and BREATHES IN, and in: everything leans to him, the hero dragged a step; at the fullest a
+## button goes off his coat, up, down, "tink": the last sound there is. Then none (`silence`), and THE SHOUT, which is seen only by what it
+## does: a storm in a cone out of the brass, down the square and along the house front, each thing torn off as it comes to it and all of it blown
+## the one way, the hero pushed back in the midst of it. His line, "...", over it. The last slate drops: that is heard, and all sound is back.
+## IT HARMS NOBODY. What the storm took from the fronts stays gone (they are his scene's own things; nothing of them stands on the floor); the
+## market stall, blown inside out, is as it was before the fight begins.
+extends RefCounted
+
+static var CRIER_INTRO := false
+
+const Iso := preload("res://scripts/iso.gd")
+const Glow := preload("res://scripts/figure_glow.gd")
+const BakedFigure := preload("res://scripts/baked_figure.gd")
+const T := preload("res://scripts/crier_entrance_times.gd")
+const DIR := "res://assets/monsters"
+const LINE := "..."
+## (his own lengths to a tile)
+const TILE := 39.19
+## (the way from the hero to him: src/art/crier_scene.ts SCENE_WAY, turned about)
+const WAY := Vector2(0.4695, -0.8829)
+## (where the hero stands for it, from the middle of his ground; how far off he halts)
+const MARK := Vector2(-9.9, 0.6)
+const FAR := 7.0
+## (how far the hero is dragged to him, and then pushed away, tiles)
+const DRAG := 0.5
+const PUSH := 1.5
+## (how fast the storm goes down the square, tiles a second; and when it is on the hero)
+const FRONT := 11.0
+const REACHES := T.SHOUT + 0.3
+
+const ENTRANCE := {
+	"switch": "CRIER_INTRO",
+	"wait": {"at": "far_off", "clip": "idle", "out": 0.1},
+	"meet": 11.9,
+	"walk": {"to": "mark", "until": 1.3},
+	"cam": "cam",
+	"silence": {"from": T.HUSH, "to": T.CLINK},
+	"long": T.LONG,
+	"breath": 1.4,
+	"no_ring": true,
+	"zoom": 1.0, "ease": 7.0, "line_beside": 13.0, "marches": true,
+	"light": {"r": 120.0, "a": 1.0, "up": 34.0, "pool": "#ffb080", "pool_a": 0.2, "pool_r": 66.0, "pool_from": 0.0, "pool_in": 0.3},
+	"beats": [
+		{"t": 0.0, "do": "clip", "clip": "march"},
+		{"t": 0.0, "do": "sound", "name": "breeze", "db": -2.0},
+		{"t": 0.25, "do": "sound", "name": "door", "db": -14.0},
+		{"t": T.HEELS[0], "do": "own", "fn": "heel"},
+		{"t": T.HEELS[1], "do": "own", "fn": "heel"},
+		{"t": T.HEELS[2], "do": "own", "fn": "heel"},
+		{"t": T.HEELS[3], "do": "own", "fn": "heel"},
+		{"t": T.ACT, "do": "clip", "clip": "act"},
+		{"t": T.CRACK, "do": "own", "fn": "crack"},
+		{"t": T.CRACK, "do": "kick", "n": 2.6},
+		{"t": T.COUGH, "do": "own", "fn": "cough"},
+		{"t": T.LIPS + 0.03, "do": "own", "fn": "draught", "pitch": 0.72, "db": -4.0},
+		{"t": T.LIPS + 0.37, "do": "own", "fn": "draught", "pitch": 0.62, "db": -1.0},
+		{"t": T.LIPS + 0.73, "do": "own", "fn": "draught", "pitch": 0.5, "db": 2.0},
+		{"t": T.POP, "do": "sound", "name": "click", "db": 2.0},
+		{"t": T.TINK, "do": "sound", "name": "coin", "db": 0.0},
+		{"t": T.SHOUT, "do": "kick", "n": 8.0},
+		{"t": T.SHOUT + 0.06, "do": "own", "fn": "his_line", "secs": T.SHOUT_END - T.SHOUT + 0.1, "says": true},
+		{"t": T.SHOUT + 0.3, "do": "kick", "n": 6.0},
+		{"t": T.SHOUT + 0.65, "do": "kick", "n": 5.0},
+		{"t": T.SHOUT + 1.0, "do": "kick", "n": 4.0},
+		{"t": T.SHOUT + 1.35, "do": "kick", "n": 3.0},
+		{"t": T.CLINK, "do": "sound", "name": "break_pottery", "db": -5.0},
+		{"t": T.CLINK + 0.03, "do": "sound", "name": "f11_pigeons", "db": -1.0},
+		{"t": T.CLINK + 0.12, "do": "sound", "name": "bell_muffled", "db": -6.0},
+		{"t": T.CLINK - 0.45, "do": "name", "secs": 3.2, "at": 0.8},
+	],
+}
+
+
+static func _at_pitch(c, name: String, db: float, pitch: float) -> void:
+	var sfx = c.m.mgr.sfx
+	sfx.play(name, db)
+	if sfx.last_player != null:
+		sfx.last_player.pitch_scale = pitch
+
+
+static func heel(c, _b) -> void:
+	_at_pitch(c, "step_stone", 5.0, 0.8)
+	c.hero.kick(0.7)
+
+
+static func crack(c, _b) -> void:
+	_at_pitch(c, "step_stone", 8.0, 1.25)
+	_at_pitch(c, "atkStone", -8.0, 1.5)
+
+
+static func cough(c, _b) -> void:
+	_at_pitch(c, "crier_hurt", -7.0, 0.85)
+
+
+static func draught(c, b) -> void:
+	_at_pitch(c, "gust", float(b["db"]), float(b["pitch"]))
+
+
+## His line, "...": said as large as any, and there is nothing to hear.
+static func his_line(c, b) -> void:
+	c.m.say(LINE, float(b["secs"]))
+
+
+static func scene_of(m):
+	return m.get_meta("crier_scene") if m.has_meta("crier_scene") and is_instance_valid(m.get_meta("crier_scene")) else null
+
+
+static func mark(c) -> Vector2:
+	var sc = scene_of(c.m)
+	return sc.mark if sc != null else c.hero.world
+
+
+static func figure(name: String):
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, name]))
+	return BakedFigure.new(DIR, name, data["info"])
+
+
+## HE WAITS FAR OFF, his square dressed. {} (his opening as today) where the ground is not as it was when this was made.
+static func far_off(m) -> Dictionary:
+	if not CRIER_INTRO or m.mgr == null or m.mgr.map == null or m.mgr.map.land == null or m.mgr.main == null or m.mgr.main.look == null or scene_of(m) != null:
+		return {}
+	var area = m.mgr.map.area("boss")
+	if area == null or not FileAccess.file_exists(DIR + "/crier_entrance.json"):
+		return {}
+	var mk := Vector2(area["blob"]["x"], area["blob"]["y"]) + MARK
+	for d in [-PUSH, 0.0, FAR, FAR + T.MARCHED * 0.5, FAR + T.MARCHED]:
+		var p: Vector2 = mk + WAY * d
+		if not m.mgr.map.walkable(floori(p.x), floori(p.y)) or not m.mgr.clear(p.x, p.y, 0.4):
+			return {}
+	var sc := Scene.new()
+	sc.m = m
+	sc.look = m.mgr.main.look
+	sc.mark = mk
+	sc.halt = mk + WAY * FAR
+	sc.own_art = m.art
+	var own = load("res://scripts/boss_cines/crier.gd")
+	sc.art = own.figure("crier_entrance")
+	sc.props = own.figure("crier_entrance_props")
+	sc.pics = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/crier_entrance_props.json"))["pics"]
+	m.art = sc.art
+	m.set_meta("crier_scene", sc)
+	m.mgr.add_child(sc)
+	return {"at": sc.halt + WAY * T.MARCHED, "face": -WAY}
+
+
+static func _e(a: float, b: float, t: float) -> float:
+	var v := clampf((t - a) / (b - a), 0.0, 1.0)
+	return v * v * (3.0 - 2.0 * v)
+
+
+## THE CAMERA (boss_cine.gd `cam`): in on the two of them as he marches out; closer with every draught of his breath; thrown back by the shout,
+## and held there; out again to both.
+static func cam(c, V: Vector2) -> Dictionary:
+	var sc = scene_of(c.m)
+	var t: float = c.t
+	var him: Vector2 = c.hero.position
+	if sc == null:
+		return {"at": him + Vector2(0, -24), "zoom": 1.0}
+	var k := minf(V.x / 1266.0, V.y / 585.0)
+	var h: Vector2 = Iso.to_screen(sc.halt.x, sc.halt.y)
+	var at: Vector2 = ((him + sc.his_at(t)) / 2.0 + Vector2(0, -40)).lerp(h + Vector2(-118, -52), _e(0.7, T.CRACK, t))
+	var z := lerpf(1.1, 1.8, _e(0.2, T.CRACK, t))
+	var b := _e(T.LIFTS, T.FULL, t)
+	at = at.lerp(h + Vector2(-112, -54), b)
+	z = lerpf(z, 2.2, b)
+	b = _e(T.SHOUT - 0.02, T.SHOUT + 0.1, t)
+	at = at.lerp(h + Vector2(-150, -52), b)
+	z = lerpf(z, 1.9, b)
+	b = _e(T.SHOUT_END + 0.1, T.PROUD, t)
+	at = at.lerp(h + Vector2(-135, -50), b)
+	z = lerpf(z, 1.75, b)
+	b = _e(T.LONG - 0.7, T.LONG, t)
+	at = at.lerp((him + h) / 2.0 + Vector2(0, -36), b)
+	z = lerpf(z, 1.15, b)
+	return {"at": at, "zoom": z * k}
+
+
+## THE SCENE'S OWN THINGS, by its clock: his march, his square's things and what becomes of each, the air he draws in, the storm, the hero in it.
+class Scene extends Node:
+	const DUST := ["#efe4d2", "#cdbfae", "#a39488", "#756a72"]
+	const LIGHT := ["#ffffff", "#e6def2", "#b9aecb"]
+	## (along the west front, x of its wall: [what, how far along it from where he halts])
+	const FRONTS := [["b", -5.0], ["l", -2.9], ["b", 2.0], ["l", 3.8], ["b", 9.6], ["l", 11.4], ["b", 13.2], ["b", 16.0]]
+	const SHUTTERS := [["shutLo", -4.1], ["shutHi", 3.34], ["shutLo", 10.3], ["shutHi", 13.0]]
+	const WALL := 82.05
+	const EAVES := 176.0
+	const STALL := Vector2(996.0, 2178.0)
+	const LINEN := [Vector2(972.0, 2105.5), Vector2(924.0, 2148.5)]
+	var m
+	var look
+	var art
+	var own_art
+	var props
+	var pics: Dictionary
+	var mark: Vector2
+	var halt: Vector2
+	var done := false
+	var t := -1.0
+	## [{s, kind, d (tiles from the bell), y}]
+	var _hung: Array = []
+	var _glows: Array = []
+	var _stall: Node2D
+	var _stall_own: Sprite2D
+	var _linen: Array = []
+	## (everything loose: {k (its pictures), from (floor), z, d, v (floor), vz, g, spin, at0 (when it goes), rest (drawn lying till then), big})
+	var _loose: Array = []
+	var _air: Node2D
+	var _back: Node2D
+	var _ground: Node2D
+	var _tex := {}
+
+	func _ready() -> void:
+		process_priority = 50
+		_dress()
+
+	func his_at(at: float) -> Vector2:
+		var w: Vector2 = halt + WAY * maxf(0.0, T.MARCHED - T.PACE * maxf(0.0, at))
+		return Iso.to_screen(w.x, w.y)
+
+	## A point of his (toward the hero, to his left, up) on the screen, he being where he halts.
+	func _his(p: Vector3) -> Vector2:
+		var f := -WAY
+		var w: Vector2 = halt + (f * p.x + Vector2(f.y, -f.x) * p.y) / TILE
+		return Iso.to_screen(w.x, w.y) - Vector2(0, p.z)
+
+	## The floor under the trumpet's mouth as he shouts: where the storm comes from.
+	func _mouth() -> Vector2:
+		return halt - WAY * (T.BELL.x / TILE)
+
+	func _h(i: int, n: int) -> float:
+		return fposmod(sin(float(i) * 12.9898 + float(n) * 78.233) * 43758.5453, 1.0)
+
+	func pic(key: String, i: int) -> Dictionary:
+		var id := int(pics[key][i % (pics[key] as Array).size()])
+		if not _tex.has(id):
+			var f: Array = props._frames[id]
+			var p: Dictionary = props._parts[int(f[5])]
+			var tex := AtlasTexture.new()
+			tex.atlas = props.sheets[int(f[0])]
+			tex.region = Rect2(f[1], f[2], f[3], f[4])
+			_tex[id] = {"tex": tex, "offset": -Vector2(p["ax"], p["ay"]) * float(p.get("density", 1))}
+		return _tex[id]
+
+	## (`before`: sorted so far down the screen from its own foot)
+	func _put(key: String, i: int, where: Vector2, before := 3.0) -> Sprite2D:
+		var s := Sprite2D.new()
+		s.centered = false
+		s.position = where + Vector2(0, before)
+		s.set_meta("before", before)
+		_as(s, key, i)
+		look.stands.add_child(s)
+		return s
+
+	func _as(s: Sprite2D, key: String, i: int) -> void:
+		var f := pic(key, i)
+		s.texture = f["tex"]
+		s.offset = f["offset"] - Vector2(0, float(s.get_meta("before")))
+
+	# --- his square, dressed ---
+	func _dress() -> void:
+		var mouth := _mouth()
+		for e in FRONTS:
+			var w := Vector2(WALL, halt.y + float(e[1]))
+			var s := _put("hang" if e[0] == "b" else "lit", 0, Iso.to_screen(w.x, w.y))
+			_hung.append({"s": s, "kind": e[0], "d": w.distance_to(mouth), "w": w, "behind": float(e[1]) < 0.0})
+			if e[0] == "l":
+				var g := Sprite2D.new()
+				g.texture = Glow.tex()
+				g.material = Glow.added()
+				g.position = Iso.to_screen(w.x, w.y) + Vector2(18, -72)
+				g.scale = Vector2.ONE * (120.0 / g.texture.get_width())
+				g.modulate = Color("#ffb060", 0.42)
+				g.z_index = 51
+				look.stands.add_child(g)
+				_hung.back()["glow"] = g
+		for e in SHUTTERS:
+			var w := Vector2(WALL - 0.02, halt.y + float(e[1]))
+			var s := _put(e[0], 0, Iso.to_screen(w.x, w.y), 2.0)
+			s.visible = false
+			_hung.append({"s": s, "kind": e[0], "d": w.distance_to(mouth), "w": w, "behind": float(e[1]) < 0.0})
+		for n in look.stands.get_children():
+			if n is Sprite2D and n.region_enabled:
+				if n.position.distance_to(STALL) < 3.0 and n.region_rect.size == Vector2(120, 140):
+					_stall = n
+				elif n.region_rect.size == Vector2(40, 82) and LINEN.any(func(q): return n.position.distance_to(q) < 2.0):
+					_linen.append(n)
+		_scatter(mouth)
+		_ground = Node2D.new()
+		_ground.draw.connect(_draw_ground)
+		look.flat_layer.add_child(_ground)
+		# (the storm behind the hero, and before them)
+		_back = Node2D.new()
+		_back.draw.connect(_draw_back)
+		look.stands.add_child(_back)
+		_air = Node2D.new()
+		_air.z_index = 1
+		_air.draw.connect(_draw_air)
+		look.stands.add_child(_air)
+
+	func _go(key: String, from: Vector2, z: float, d: float, late := 0.0, rest := true, seed := 0) -> void:
+		var way: Vector2 = (from - _mouth()).normalized()
+		# (all of it goes the one way: out from the brass, and gathered in to the way he shouts)
+		way = (way * 0.5 - WAY).normalized()
+		_loose.append({"k": key, "from": from, "z": z, "at0": T.SHOUT + d / FRONT + late, "v": way * (8.5 + 6.0 * _h(seed, 1)), "vz": 26.0 + 90.0 * _h(seed, 2),
+			"g": 70.0 + 60.0 * _h(seed, 3), "spin": 1.6 + 2.6 * _h(seed, 4), "i": int(8.0 * _h(seed, 5)), "rest": rest})
+
+	func _scatter(mouth: Vector2) -> void:
+		var f := -WAY
+		var l := Vector2(f.y, -f.x)
+		for i in 46:
+			var d := 0.6 + 12.0 * sqrt(_h(i, 11))
+			var p: Vector2 = mouth + f * d + l * (_h(i, 12) - 0.5) * (1.2 + d * 0.95)
+			if m.mgr.map.walkable(floori(p.x), floori(p.y)):
+				_go("slate" if i % 9 == 0 else "paper", p, 0.0, d, 0.0, true, i)
+		# (the slates, row by row up the roof, each row a little after the one under it)
+		for r in 4:
+			for j in 16:
+				var i2 := 100 + r * 16 + j
+				var y := halt.y - 3.0 + 12.5 * (j + 0.5 * (r % 2)) / 16.0
+				var w := Vector2(WALL + 0.25, y)
+				_go("slate", w, EAVES + r * 7.0, w.distance_to(mouth), 0.12 + 0.2 * r, false, i2)
+				_loose.back()["vz"] = -110.0 - 90.0 * _h(i2, 6)
+				_loose.back()["g"] = 210.0
+		for e in _hung:
+			var i3 := 200 + _hung.find(e)
+			if e["kind"] == "b" and not e["behind"]:
+				_go("cloth", e["w"], 0.0, e["d"], 0.55, false, i3)
+				_loose.back()["cloth"] = true
+			elif str(e["kind"]).begins_with("shut"):
+				_go("leaf", e["w"], 88.0 if e["kind"] == "shutHi" else 34.0, e["d"], 0.3, false, i3)
+		for i in LINEN.size():
+			var q: Vector2 = Iso.to_world(LINEN[i])
+			_go("linen", q, 60.0, q.distance_to(mouth), 0.28, false, 300 + i)
+
+	# --- by the clock ---
+	func _process(_dt: float) -> void:
+		if not is_instance_valid(m) or m.dead:
+			_clear()
+			return
+		var c = m.cine
+		if c == null:
+			_clear()
+			return
+		_warm()
+		if c.waiting:
+			# (rocking on his heels, till you are near: then still, as his march begins from)
+			var near: bool = m.mgr.hero != null and m.world.distance_to(m.mgr.hero.world) < 14.5
+			if near and (has_meta("stood") or fmod(float(m._anim_t), 3.0) < 0.12):
+				set_meta("stood", true)
+				m._anim_t = 0.0
+			_sway(Time.get_ticks_msec() / 1000.0)
+			if not has_meta("laid"):
+				set_meta("laid", true)
+				_ground.queue_redraw()
+			return
+		t = maxf(0.0, float(c.t))
+		if t >= T.LONG - 0.001:
+			_clear()
+			return
+		if str(m._list) == "march":
+			m._anim_t = t + 0.002
+		elif str(m._list) == "act":
+			m._anim_t = t - T.ACT + 0.002
+		m.world = halt + WAY * maxf(0.0, T.MARCHED - T.PACE * t)
+		m.face = -WAY
+		m._place()
+		m._show()
+		m._sprite.self_modulate = Color(1.4, 1.36, 1.32)
+		_sway(t)
+		_fronts_step()
+		_hero_step(c)
+		_back.position = Vector2(0, c.hero.position.y - 3.0)
+		_back.queue_redraw()
+		_air.queue_redraw()
+		_ground.queue_redraw()
+
+	func _warm() -> void:
+		if own_art != null and own_art.near and m.mgr.hero != null and m.world.distance_to(m.mgr.hero.world) < 22.0:
+			m.mgr._far_for[own_art.name] = 0.0
+			own_art.fetch()
+			own_art.collect()
+
+	func _sway(at: float) -> void:
+		if t >= T.LIPS:
+			return
+		for i in _hung.size():
+			var e: Dictionary = _hung[i]
+			if e["kind"] == "b":
+				_as(e["s"], "hang", int(at * 5.0 + i) % 4)
+
+	func _fronts_step() -> void:
+		var fr := int(t * 15.0)
+		for i in _hung.size():
+			var e: Dictionary = _hung[i]
+			var s: Sprite2D = e["s"]
+			var u: float = t - T.SHOUT - float(e["d"]) / FRONT
+			var hard: bool = not e["behind"]
+			if e["kind"] == "b":
+				if u >= 0.0 and hard:
+					_as(s, "flat" if u < 0.55 else "arm", fr + i)
+				elif t >= T.LIPS + 0.3 and t < T.SHOUT:
+					_as(s, "lean", int(t * 7.0) + i)
+				elif t >= T.SHOUT:
+					_as(s, "hang", fr + i)
+			elif e["kind"] == "l":
+				if u >= 0.0 and hard:
+					_as(s, "out" if t < T.SHOUT_END else "dead", fr + i)
+					e["glow"].visible = false
+				elif t >= T.LIPS + 0.3 and t < T.SHOUT:
+					_as(s, "drawn", 0)
+				elif t >= T.SHOUT and not hard:
+					_as(s, "lit", 0)
+			elif u >= 0.0:
+				s.visible = true
+				_as(s, e["kind"], 0 if u < 0.07 else 1 if u < 0.3 else 2)
+		for n in _linen:
+			if is_instance_valid(n) and t >= T.SHOUT + 0.28 + Vector2(Iso.to_world(n.position)).distance_to(_mouth()) / FRONT:
+				n.visible = false
+		# (the stall's awning, over its back beam and inside out, straining there; and flopped back as the storm goes)
+		if _stall != null and is_instance_valid(_stall):
+			var w: Vector2 = Iso.to_world(STALL)
+			var u2: float = t - T.SHOUT - w.distance_to(_mouth()) / FRONT
+			var on := u2 >= 0.0 and t < T.SHOUT_END + 0.35
+			if on and _stall_own == null:
+				_stall_own = _put("awning", 0, _stall.position, 0.0)
+			_stall.visible = not on
+			if _stall_own != null:
+				_stall_own.visible = on
+				var up := int(u2 * 30.0) if t < T.SHOUT_END else int((T.SHOUT_END + 0.3 - t) * 16.0)
+				_as(_stall_own, "awning", clampi(up, 0, 4) if up < 5 or t >= T.SHOUT_END else 3 + fr % 2)
+
+	## THE HERO IN IT: dragged half a step to him by the breath; pushed back by the shout with the feet dug in, rocked back as every hero is by a
+	## blow (their own `reel`, a fifth of the way in: the one rule for all six).
+	func _hero_step(c) -> void:
+		var h = c.hero
+		if not is_instance_valid(h) or not h.alive or t < T.LIPS:
+			return
+		var drag: float = DRAG * _ease(T.LIPS + 0.3, T.FULL, t)
+		var push: float = (DRAG + PUSH) * (1.0 - pow(1.0 - clampf((t - REACHES) / 1.25, 0.0, 1.0), 2.0))
+		var to: Vector2 = mark + WAY * (drag - push)
+		if h._clear(to.x, to.y):
+			h.world = to
+		var struck := t >= REACHES - 0.03 and t < T.SHOUT_END + 0.08
+		h.fling_pic = [46, 0.2] if struck else []
+		h.scene_wind = 3.2 if struck else (-1.1 * _ease(T.LIPS, T.LIPS + 0.5, t) if t < T.SHOUT else 0.0)
+
+	func _ease(a: float, b: float, x: float) -> float:
+		var v := clampf((x - a) / (b - a), 0.0, 1.0)
+		return v * v * (3.0 - 2.0 * v)
+
+	# --- drawn by the clock: small square dots, on the game's own grid of two ---
+	func _dot(on: Node2D, p: Vector2, s: float, col: Color) -> void:
+		on.draw_rect(Rect2((p / 2.0).floor() * 2.0, Vector2(s, s)), col)
+
+	func _draw_ground() -> void:
+		for e in _loose:
+			if e["rest"] and t < float(e["at0"]):
+				# (stirred toward him as he breathes in)
+				var from: Vector2 = e["from"]
+				from += (halt - from).normalized() * 0.4 * _ease(T.LIPS + 0.2, T.FULL, t) * (0.4 + _h(int(from.x * 100.0), 7))
+				var f := pic(e["k"], int(e["i"]))
+				_ground.draw_set_transform(Iso.to_screen(from.x, from.y).round(), 0.6 * _h(int(from.x * 90.0), 8), Vector2(1.0, 0.5))
+				_ground.draw_texture(f["tex"], f["offset"], Color(0.82, 0.8, 0.84))
+		_ground.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		if t < REACHES or not is_instance_valid(m) or m.cine == null:
+			return
+		# (two furrows from the hero's heels)
+		var h = m.cine.hero
+		if not is_instance_valid(h):
+			return
+		var a: Vector2 = mark + WAY * DRAG
+		var n := int(a.distance_to(h.world) * 26.0)
+		var fade := 1.0 - _ease(T.PROUD, T.LONG - 0.1, t)
+		var side := Vector2(-WAY.y, WAY.x) * 0.17
+		for g in [-1.0, 1.0]:
+			for i in n:
+				var w: Vector2 = a.lerp(h.world, float(i) / n) + side * g
+				var p := Iso.to_screen(w.x, w.y)
+				_dot(_ground, p, 4.0, Color(0.09, 0.07, 0.11, 0.75 * fade))
+				if _h(i, 40) > 0.35:
+					_dot(_ground, p + Vector2(0, 4.0 if g > 0.0 else -4.0), 2.0, Color(DUST[1 if _h(i, 41) > 0.5 else 2], 0.9 * fade))
+
+	func _draw_air() -> void:
+		if t < 0.0:
+			return
+		if t >= T.LIPS + 0.05 and t < T.HUSH:
+			_draw_breath()
+		if t >= T.POP and t < T.SHOUT + 0.1:
+			_draw_button()
+		if t >= T.SHOUT and t < T.SHOUT_END + 0.8:
+			_billows(_air, true)
+			_draw_storm()
+		for e in _loose:
+			_draw_loose(e)
+		if t >= T.CLINK - 0.42:
+			_draw_last()
+
+	func _scrap(key: String, i: int, p: Vector2, turn := 0.0, a := 1.0) -> void:
+		var f := pic(key, i)
+		_air.draw_set_transform(p.round(), turn, Vector2.ONE)
+		_air.draw_texture(f["tex"], f["offset"], Color(1, 1, 1, a))
+		_air.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	func _draw_loose(e: Dictionary) -> void:
+		var u: float = t - float(e["at0"])
+		var from: Vector2 = e["from"]
+		if u < 0.0:
+			return
+		if u > 1.5:
+			return
+		var w: Vector2 = from + Vector2(e["v"]) * (u + 0.7 * u * u)
+		var z: float = float(e["z"]) + float(e["vz"]) * u - 0.5 * float(e["g"]) * u * u
+		if z < 2.0:
+			z = 2.0 + absf(sin(u * 9.0)) * 7.0
+		_scrap(e["k"], int(e["i"]) + int(u * float(e["spin"]) * 8.0), Iso.to_screen(w.x, w.y) - Vector2(0, z), sin(u * 5.0) * 0.4 if e.has("cloth") else 0.0)
+
+	## THE AIR RUNNING TO THE TRUMPET, from all round before it, along the floor and up into the brass.
+	func _draw_breath() -> void:
+		var k := _ease(T.LIPS, T.FULL, t)
+		var to := _his(T.BELL_FULL)
+		var f := -WAY
+		var l := Vector2(f.y, -f.x)
+		for i in 86:
+			if _h(i, 21) > 0.25 + k:
+				continue
+			var life := 0.5 + 0.35 * _h(i, 22)
+			var v := fposmod(t / life + _h(i, 23), 1.0)
+			var a := (_h(i, 24) - 0.5) * 2.6
+			var r := 1.6 + 6.5 * _h(i, 25)
+			var g: Vector2 = halt + (f * cos(a) + l * sin(a)) * r
+			var p0 := Iso.to_screen(g.x, g.y) - Vector2(0, 3.0 + 40.0 * _h(i, 26) * _h(i, 27))
+			var was := Vector2.INF
+			for j in 6:
+				var q := v - j * 0.02
+				if q <= 0.0:
+					break
+				var s := q * q
+				var p := p0.lerp(to, s) + Vector2(0, 22.0 * sin(PI * s) * (1.0 - s))
+				if was != Vector2.INF:
+					_air.draw_line(was, p, Color(DUST[clampi(j / 2, 0, 3)], minf(1.0, v * 5.0) * (0.95 - j * 0.12)), 2.0)
+				was = p
+
+	## HIS BUTTON: off his coat, up in the light, down, and on the stones.
+	func _draw_button() -> void:
+		var u := t - T.POP
+		var long: float = T.TINK - T.POP
+		var from := _his(T.BUTTON)
+		var land := _his(Vector3(62.0, 26.0, 0.0))
+		var p: Vector2
+		var fr := int(u * 40.0)
+		if u < long:
+			var k := u / long
+			p = from.lerp(land, k) - Vector2(0, 4.0 * 84.0 * k * (1.0 - k))
+		else:
+			var b := clampf((u - long) / 0.16, 0.0, 1.0)
+			p = land + Vector2(-9.0 * b, 3.0 * b - 4.0 * 7.0 * b * (1.0 - b))
+			if b >= 1.0:
+				fr = 2
+		_scrap("button", fr, p - Vector2(0, 3))
+		if fr % 8 in [1, 2] and u < long + 0.16:
+			for d in [Vector2(0, -6), Vector2(0, 6), Vector2(-6, 0), Vector2(6, 0), Vector2(0, -4), Vector2(0, 4), Vector2(-4, 0), Vector2(4, 0), Vector2.ZERO]:
+				_dot(_air, p + d - Vector2(0, 3), 2.0, Color("#fff4c8"))
+
+	## THE STORM, a cone out of the brass. IN THE AIR, light: straight, thin, fast, each wider of the way than the last. ON THE STONES, dust: torn up
+	## from under it in billows that grow as they go, low; at its head, and once more behind it, a torn front of the biggest. It parts round the hero.
+	func _draw_storm() -> void:
+		var u := t - T.SHOUT
+		var mouth := _mouth()
+		var f := -WAY
+		var l := Vector2(f.y, -f.x)
+		var end: float = T.SHOUT_END - T.SHOUT - 0.3
+		for i in 120:
+			var life := 0.34 + 0.2 * _h(i, 31)
+			var v := u - life * _h(i, 32)
+			if v < 0.0 or v - fmod(v, life) > end:
+				continue
+			var id := i + int(v / life) * 131
+			var age := fmod(v, life)
+			var a := (_h(id, 33) + _h(id, 34) - 1.0) * 0.62
+			var up := (_h(id, 38) - 0.36) * 0.5
+			var sp := 24.0 + 12.0 * _h(id, 36)
+			var way := f * cos(a) + l * sin(a)
+			var d1 := sp * age
+			var d0 := maxf(0.0, d1 - 0.7 - 1.6 * _h(id, 37))
+			var w0 := mouth + way * d0
+			var w1 := mouth + way * d1
+			var z0: float = maxf(3.0, T.BELL.z + up * d0 * TILE)
+			var z1: float = maxf(3.0, T.BELL.z + up * d1 * TILE)
+			var c := Color(LIGHT[id % 3], 0.6 * minf(1.0, (life - age) * 8.0))
+			_air.draw_line(Iso.to_screen(w0.x, w0.y) - Vector2(0, z0), Iso.to_screen(w1.x, w1.y) - Vector2(0, z1), c, 2.0 if id % 4 else 4.0)
+
+	func _draw_back() -> void:
+		_billows(_back, false)
+
+	## (`near`: those before the hero, else those behind)
+	func _billows(on: Node2D, near: bool) -> void:
+		if t < T.SHOUT or t > T.SHOUT_END + 0.9 or not is_instance_valid(m) or m.cine == null:
+			return
+		var u := t - T.SHOUT
+		var mouth := _mouth()
+		var h = m.cine.hero
+		var f := -WAY
+		var l := Vector2(f.y, -f.x)
+		var end: float = T.SHOUT_END - T.SHOUT - 0.3
+		var hd: float = (h.world - mouth).dot(f)
+		var all: Array = []
+		for i in 110:
+			var life := 0.62 + 0.4 * _h(i, 61)
+			var v := u - 0.04 - life * _h(i, 62)
+			if v < 0.0 or v - fmod(v, life) > end:
+				continue
+			var id := i + int(v / life) * 97
+			var age := fmod(v, life)
+			var d := 0.7 + (11.0 + 7.0 * _h(id, 63)) * age
+			if d > FRONT * 1.2 * u + 0.6:
+				continue
+			var a := (_h(id, 64) + _h(id, 65) - 1.0) * 0.66
+			all.append([d, a * d * 0.95, 20.0 * _h(id, 66) * minf(1.0, d / 3.0), minf(3.0, d * 0.42 + _h(id, 67)), id, clampf((life - age) * 7.0, 0.0, 1.0)])
+		# (the two fronts: the biggest, shoulder to shoulder but for where they are torn)
+		for q in 2:
+			var d: float = FRONT * 1.2 * (u - 0.5 * q)
+			if d < 0.7 or d > 17.0:
+				continue
+			for i in 17:
+				var a := (float(i) / 16.0 - 0.5) * 1.15
+				if _h(i, 70 + q) < 0.22:
+					continue
+				for r in 2:
+					all.append([d + 0.5 * _h(i, 71 + q) - r * 0.55, sin(a) * d, r * (10.0 + 16.0 * _h(i, 73)) * minf(1.0, d / 3.0), minf(3.0, 0.8 + d * 0.5), i * 3 + q + r + int(t * 12.0), 1.0])
+		var fx: float = 1.0
+		for e in all:
+			var d: float = e[0]
+			var side: float = e[1]
+			# (it parts round the hero, and stays parted a little way behind them)
+			var near_him := clampf(1.0 - absf(d - hd - 0.5) / 2.4, 0.0, 1.0)
+			var keep := 0.95 * near_him
+			if absf(side) < keep:
+				side = keep * (1.0 if side >= 0.0 else -1.0)
+			var w: Vector2 = mouth + f * d + l * side
+			var p := Iso.to_screen(w.x, w.y)
+			if (p.y > h.position.y) != near:
+				continue
+			var pc := pic("puff", int(e[3]) * 2 + int(e[4]) % 2)
+			on.draw_texture(pc["tex"], (p - Vector2(0, float(e[2])) - on.position).round() + pc["offset"], Color(1, 1, 1, float(e[5]) * 0.92 * fx))
+
+	## THE LAST SLATE, off the eaves by itself, after all of it; and what is left of it on the stones.
+	func _draw_last() -> void:
+		var w := Vector2(WALL + 2.0, halt.y + 4.6)
+		var p := Iso.to_screen(w.x, w.y)
+		var k := (t - T.CLINK + 0.42) / 0.42
+		if k < 1.0:
+			_scrap("slate", int(k * 10.0), p - Vector2(14.0 * (1.0 - k), 170.0 * (1.0 - k * k)))
+			return
+		var u := t - T.CLINK
+		for i in 6:
+			var v := Vector2((_h(i, 61) - 0.5) * 70.0, -40.0 - 60.0 * _h(i, 62))
+			var q := minf(u, 0.34)
+			var s := p + v * q + Vector2(0, 0.5 * 420.0 * q * q)
+			_dot(_air, s, 4.0, Color("#6c6779" if i % 2 else "#464257", 1.0 - _ease(T.LONG - 0.4, T.LONG - 0.05, t)))
+
+	# --- his fight's own again; and his square as the storm left it ---
+	func _clear() -> void:
+		if done:
+			return
+		done = true
+		if is_instance_valid(m):
+			if own_art != null and m.art == art:
+				if own_art.near:
+					own_art.fetch()
+					own_art.collect()
+				m.art = own_art
+				m._list = ""
+				m._set_list("idle", true)
+				m._show()
+			m._sprite.self_modulate = Color.WHITE
+			if m.has_meta("crier_scene"):
+				m.remove_meta("crier_scene")
+			var h = m.mgr.hero if m.mgr != null else null
+			if h != null and is_instance_valid(h):
+				h.fling_pic = []
+				h.scene_wind = 0.0
+		var blown := t >= T.SHOUT
+		for e in _hung:
+			if not is_instance_valid(e["s"]):
+				continue
+			if blown and not e["behind"]:
+				if e["kind"] == "b":
+					_as(e["s"], "arm", 0)
+				elif e["kind"] == "l":
+					_as(e["s"], "dead", 0)
+					e["glow"].visible = false
+		if _stall != null and is_instance_valid(_stall):
+			_stall.visible = true
+		if not blown:
+			for n in _linen:
+				if is_instance_valid(n):
+					n.visible = true
+		for s in [_stall_own, _air, _back, _ground]:
+			if s != null and is_instance_valid(s):
+				s.queue_free()
+		queue_free()

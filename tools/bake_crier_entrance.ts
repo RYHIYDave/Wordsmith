@@ -1,94 +1,152 @@
-// THE CRIER'S ENTRANCE, PAINTED (src/art/crier_scene.ts; played by godot/scripts/boss_cines/crier.gd).
-//   npx tsx tools/bake_crier_entrance.ts peek <dir>     his poses to look at, side by side
-import { mkdirSync, writeFileSync } from 'node:fs';
+// THE CRIER'S ENTRANCE, BAKED FOR GODOT (src/art/crier_scene.ts, src/art/crier_square.ts; played by godot/scripts/boss_cines/crier.gd). A
+// figure of his own and a sheet of his square's things, as the Chained One's are (tools/bake_chained_entrance.ts): his fight's files are not
+// opened. Run again, the same bytes.
+//   npx tsx tools/bake_crier_entrance.ts        then: godot --headless --path godot --import
+// Makes godot/assets/monsters/crier_entrance.json (a figure as baked_figure.gd reads one: `idle` he waits, `march`, `act`),
+// crier_entrance_props.json (`pics`: each a run of pictures round its own point) and their sheets, and godot/scripts/crier_entrance_times.gd.
+import { existsSync, unlinkSync, writeFileSync } from 'node:fs';
 import { Px } from '../src/engine/px';
-import { paintMobOn } from '../src/art/new_mobs3';
+import { crierActionMob } from '../src/art/crier_action';
 import * as S from '../src/art/crier_scene';
 import * as Q from '../src/art/crier_square';
-import { HERO_BRACED } from '../src/art/crier_hero';
-import { WU_REAR3 } from '../src/art/warrior_up_moves';
-import { paintWu } from '../src/art/warrior_up_art';
+import { stall } from '../src/art/floor11';
+import { toSprite } from '../src/art/kit';
+import { sideCanvas, sideStage } from '../src/art/mob_turned';
+import { paintMobOn } from '../src/art/new_mobs3';
 import { encodePng } from './png.mjs';
 
-declare const process: { argv: string[] };
-const [, , what, dir] = process.argv;
-if (what === 'peek') {
-  mkdirSync(dir, { recursive: true });
+(Px.prototype as unknown as { toCanvas: (this: Px) => unknown }).toCanvas = function (this: Px): unknown {
+  return this;
+};
+const DIR = 'godot/assets/monsters';
+const SHEET = 2048;
+type Pic = { px: Px; part: Record<string, unknown> };
+const picOf = (px: Px, ax: number, ay: number, lights: unknown[] = [], aura: unknown = null): Pic => {
+  const s = toSprite({ px, lights } as never, aura as never, ax, ay) as unknown as { img: Px; w: number; h: number; ax: number; ay: number; density?: number; lights?: unknown[]; aura?: unknown };
+  return { px: s.img, part: { w: s.w, h: s.h, ax: s.ax, ay: s.ay, density: s.density ?? 1, lights: s.lights ?? [], ...(s.aura ? { aura: s.aura } : {}) } };
+};
+/** Pictures laid in rows on sheets, the tallest first; one the same as one before is laid once. */
+class Sheets {
+  frames: number[][] = [];
+  parts: Record<string, unknown>[] = [];
+  private pics: Pic[] = [];
+  private seen = new Map<string, number>();
+  add(p: Pic): number {
+    const key = `${JSON.stringify(p.part)}:${Buffer.from(p.px.d.buffer, p.px.d.byteOffset, p.px.d.length).toString('base64')}`;
+    const was = this.seen.get(key);
+    if (was !== undefined) return was;
+    this.pics.push(p);
+    this.seen.set(key, this.pics.length - 1);
+    return this.pics.length - 1;
+  }
+  write(name: string): { sheets: string[]; raw: number } {
+    const order = this.pics.map((_, i) => i).sort((a, b) => this.pics[b].px.h - this.pics[a].px.h || a - b);
+    const sheets: { rows: { y: number; h: number; x: number }[]; at: [number, number, number][]; high: number }[] = [];
+    this.frames = this.pics.map(() => []);
+    this.parts = this.pics.map((p) => p.part);
+    for (const i of order) {
+      const { w, h } = this.pics[i].px;
+      let done = false;
+      for (let k = 0; k <= sheets.length && !done; k++) {
+        if (k === sheets.length) sheets.push({ rows: [], at: [], high: 0 });
+        const sh = sheets[k];
+        let row = sh.rows.find((r) => r.h >= h && r.x + w <= SHEET);
+        if (!row && sh.high + h <= SHEET) {
+          row = { y: sh.high, h, x: 0 };
+          sh.rows.push(row);
+          sh.high += h;
+        }
+        if (!row) continue;
+        this.frames[i] = [k, row.x, row.y, w, h, i];
+        sh.at.push([i, row.x, row.y]);
+        row.x += w;
+        done = true;
+      }
+    }
+    let raw = 0;
+    const names = sheets.map((sh, k) => {
+      const wide = Math.max(...sh.at.map(([i, x]) => x + this.pics[i].px.w));
+      const px = new Px(wide, sh.high);
+      for (const [i, x, y] of sh.at) {
+        const p = this.pics[i].px;
+        for (let r = 0; r < p.h; r++) px.d.set(p.d.subarray(r * p.w * 4, (r + 1) * p.w * 4), ((y + r) * wide + x) * 4);
+      }
+      raw += px.d.length;
+      const file = `${name}-${k}.png`;
+      writeFileSync(`${DIR}/${file}`, Buffer.from(encodePng(px.w, px.h, px.d)));
+      return file;
+    });
+    for (let k = names.length; existsSync(`${DIR}/${name}-${k}.png`); k++) unlinkSync(`${DIR}/${name}-${k}.png`);
+    return { sheets: names, raw };
+  }
+}
+
+
+const run = (n: number, f: (i: number) => number): number[] => Array.from({ length: n }, (_, i) => f(i));
+// --- himself ---
+{
+  const mob = S.crierSceneMob();
+  const fight = crierActionMob();
   const C = S.SCENE_CANVAS;
-  const names = ['halt', 'breath', 'shout'];
-  const all = new Px(C.w * names.length, C.h);
-  names.forEach((n, i) => {
-    const p = paintMobOn(S.crierSceneMob(), n, 0, S.sceneStage()).px;
-    for (let y = 0; y < C.h; y++) for (let x = 0; x < C.w; x++) {
-      const a = (y * C.w + x) * 4;
-      const b = (y * all.w + x + i * C.w) * 4;
-      const k = p.d[a + 3] / 255;
-      const g = [74, 68, 78];
-      for (let j = 0; j < 3; j++) all.d[b + j] = p.d[a + j] * k + g[j] * (1 - k);
-      all.d[b + 3] = 255;
-    }
-  });
-  writeFileSync(`${dir}/peek.png`, Buffer.from(encodePng(all.w, all.h, all.d)));
+  const all = new Sheets();
+  const him = (move: string, t: number): number => {
+    const p = paintMobOn(mob, move, t, S.sceneStage());
+    return all.add(picOf(p.px, C.ax, C.ay, p.lights, { ...mob.aura, x: C.ax - 2, y: C.ay - 54 }));
+  };
+  // (the last of all is his fight's stand's own first picture, from the side his fight shows him: nothing changes as it takes him up)
+  const stood = (): number => {
+    const c = sideCanvas(fight, 'sideL');
+    const p = paintMobOn(fight, 'stand', 0, sideStage(fight, 'sideL'));
+    return all.add(picOf(p.px, c.ax, c.ay, p.lights, { ...fight.aura, x: c.w - fight.aura.x }));
+  };
+  const nAct = Math.round((S.LONG - S.ACT) * 30);
+  const lists: [string, number, number[]][] = [
+    ['idle', fight.idleFps, run(fight.idleFrames, (i) => him('stand', i / fight.idleFps))],
+    ['march', 30, run(Math.round(S.ACT * 30), (i) => him(...S.marchAt(i / 30)))],
+    ['act', 30, run(nAct + 1, (i) => (i === nAct ? stood() : him('act', i / 30)))],
+  ];
+  const name = 'crier_entrance';
+  const { sheets, raw } = all.write(name);
+  const lens = Array.from({ length: 8 }, (_, s) => (s === 0 ? lists.map((l) => l[2].length) : []));
+  const at: number[] = [];
+  lists.forEach(([, , fr], li) => fr.forEach((f, i) => at.push(0, li, i, f)));
+  const info = { [name]: { sides: 8, lists: lists.map(([n, fps]) => ({ name: n, fps })) } };
+  writeFileSync(`${DIR}/${name}.json`, JSON.stringify({ figure: name, sheets, frames: all.frames, parts: all.parts, lens, at, info }));
+  console.log(`${name}: ${all.frames.length} pictures on ${sheets.length} sheets, ${(raw / 1e6).toFixed(1)} MB raw`);
 }
-if (what === 'props') {
-  // (each piece as a picture of its own, and what the stills lay it by: godot/scripts/film_crier_poses.gd)
-  mkdirSync(dir, { recursive: true });
-  const list: Record<string, { ax: number; ay: number }> = {};
-  const save = (n: string, px: Px, can: Q.Can): void => {
-    writeFileSync(`${dir}/${n}.png`, Buffer.from(encodePng(px.w, px.h, px.d)));
-    list[n] = { ax: can.ax, ay: can.ay };
-  };
-  const m = S.crierSceneMob();
-  const bells: Record<string, readonly number[]> = {};
-  for (const [n, q] of [['halt', S.HALT], ['breath', S.BREATH], ['shout', S.SHOUT]] as const) {
-    const [x, y] = S.sceneStage().at(S.bellAt(q).rim);
-    bells[n] = [x - S.SCENE_CANVAS.ax, y - S.SCENE_CANVAS.ay];
-  }
-  for (const n of ['halt', 'breath', 'shout']) save(n, paintMobOn(m, n, 0, S.sceneStage()).px, S.SCENE_CANVAS);
-  save('march', paintMobOn(m, 'walk', 9 / 15, S.sceneStage()).px, S.SCENE_CANVAS);
-  const [wx, wy] = S.SCENE_WAY;
-  const WALLS = { w: Q.floorWay(1, 0), n: Q.floorWay(Math.SQRT1_2, Math.SQRT1_2) } as const;
-  const WAYS = { on: Q.floorWay(0, 1), back: Q.floorWay(0, -1), east: Q.floorWay(0.9, -0.45) } as const;
-  for (const [wn, out] of Object.entries(WALLS)) for (const [bn, blow] of Object.entries(WAYS)) {
-    for (const [kn, k] of [['hang', 0.06], ['lean', 0.45], ['flat', 1]] as const) save(`banner_${wn}_${bn}_${kn}`, Q.paintBanner(out, blow, k, 1.3), Q.BANNER_CANVAS);
-    save(`lamp_${wn}_${bn}_lit`, Q.paintLamp(out, blow, 4, true).px, Q.LAMP_CANVAS);
-    save(`lamp_${wn}_${bn}_lean`, Q.paintLamp(out, blow, 30, true).px, Q.LAMP_CANVAS);
-    save(`lamp_${wn}_${bn}_out`, Q.paintLamp(out, blow, 74, false).px, Q.LAMP_CANVAS);
-  }
-  const heroIn = (name: string, mv: unknown, way: number): void => {
-  const h = paintWu(mv as never, 0, 'side');
-  // (his scarf's two ends, which the game hangs, stood straight back in it)
-  const big = new Px(h.px.w + 60, h.px.h);
-  for (let y = 0; y < h.px.h; y++) for (let x = 0; x < h.px.w; x++) if (h.px.has(x, y)) for (let j = 0; j < 4; j++) big.d[(y * big.w + x + 60) * 4 + j] = h.px.d[(y * h.px.w + x) * 4 + j];
-  const ends = new Px(big.w, big.h);
-  for (const [i, tl] of ((h as unknown as { tails?: { x: number; y: number }[] }).tails ?? []).entries()) {
-    for (let k = 0; k < 38 - i * 7; k++) {
-      const w = 3.4 - k * 0.035;
-      const y0 = tl.y + k * (0.1 + 0.12 * i) + Math.sin(k * 0.55 + i * 2) * (0.5 + k * 0.03);
-      for (let v = -w / 2; v <= w / 2; v += 0.5) ends.set(Math.round(tl.x + 60 - k * way), Math.round(y0 + v), v < -0.6 ? '#ff6a48' : v < 0.9 ? '#d02a34' : '#8c1a30');
-    }
-  }
-  Q.seamed(ends);
-  for (let y = 0; y < big.h; y++) for (let x = 0; x < big.w; x++) if (!big.has(x, y) && ends.has(x, y)) for (let j = 0; j < 4; j++) big.d[(y * big.w + x) * 4 + j] = ends.d[(y * big.w + x) * 4 + j];
-  save(name, big, { w: big.w, h: big.h, ax: h.ax + 60, ay: h.ay });
-  };
-  heroIn('hero', HERO_BRACED, 1);
-  heroIn('hero_drawn', WU_REAR3, -0.9);
-  const b = S.bellAt(S.SHOUT);
-  // (his lengths to the floor's: x toward the hero)
-  const turn = (p: readonly [number, number, number]): [number, number, number] => { const f = Q.floorWay(wx, wy); return [f[0] * p[0] - f[1] * p[1], f[1] * p[0] + f[0] * p[1], p[2]]; };
-  const R: Q.Can = { w: 900, h: 620, ax: 660, ay: 360 };
-  save('rings', Q.paintRings(turn(b.rim), turn(b.way), 1, R), R);
-  const br = S.bellAt(S.BREATH);
-  save('inrush', Q.paintInrush(turn(br.rim), turn(br.way), R), R);
-  save('ground', Q.paintGroundRings(turn([b.rim[0], b.rim[1], 0]), turn(b.way), 1, R), R);
-  save('slates', Q.paintSlates(Q.floorWay(0, 1), Q.floorWay(1, 0), 150, 7), Q.SLATE_CANVAS);
-  save('slates2', Q.paintSlates(Q.floorWay(0, 1), Q.floorWay(1, 0), 150, 19), Q.SLATE_CANVAS);
+// --- his square's things ---
+{
+  const all = new Sheets();
+  const pic = (px: Px, c: Q.Can): number => all.add(picOf(px, c.ax, c.ay));
+  const W = Q.floorWay(1, 0);
+  const along = Q.floorWay(0, 1);
+  const TO = Q.floorWay(0.25, 1);
+  const FROM = Q.floorWay(0.7, -0.7);
   const TINT = ['#1a1418', '#5e3634', '#7c4a44', '#9a6256'];
-  const wall = [Q.floorWay(0, 1), Q.floorWay(1, 0)] as const;
-  save('shut_hi', Q.paintShutters(...wall, 88, [0, 0], TINT), Q.SHUTTER_CANVAS);
-  save('shut_lo', Q.paintShutters(...wall, 34, [0, 0], TINT), Q.SHUTTER_CANVAS);
-  save('slam_hi', Q.paintShutters(...wall, 88, [0, 62], TINT), Q.SHUTTER_CANVAS);
-  save('slam_lo', Q.paintShutters(...wall, 34, [48, 20], TINT), Q.SHUTTER_CANVAS);
-  writeFileSync(`${dir}/list.json`, JSON.stringify({ ...list, bells }));
+  const ban = (blow: typeof TO, k: number, part: 'all' | 'arm' | 'cloth' = 'all'): number[] => run(4, (i) => pic(Q.paintBanner(W, blow, k, (i / 4) * Math.PI * 2, part), Q.BANNER_CANVAS));
+  const shut = (up: number, open: readonly [number, number]): number => pic(Q.paintShutters(along, W, up, open, TINT), Q.SHUTTER_CANVAS);
+  const lamp = (blow: typeof TO, a: number, lit: boolean): number => pic(Q.paintLamp(W, blow, a, lit).px, Q.LAMP_CANVAS);
+  const scrap = (w: Parameters<typeof Q.paintScrap>[0], n = 8): number[] => run(n, (i) => pic(Q.paintScrap(w, i / n), Q.SCRAP_CANVAS));
+  const pics: Record<string, number[]> = {
+    hang: ban(TO, 0.07), lean: ban(FROM, 0.45), flat: ban(TO, 1), cloth: ban(TO, 1, 'cloth'), arm: [pic(Q.paintBanner(W, TO, 0, 0, 'arm'), Q.BANNER_CANVAS)],
+    lit: [lamp(TO, 4, true)], drawn: [lamp(FROM, 30, true)], out: [lamp(TO, 72, false), lamp(TO, 60, false)], dead: [lamp(TO, 0, false)],
+    shutHi: [shut(88, [70, 60]), shut(88, [0, 0]), shut(88, [0, 200])], shutLo: [shut(34, [60, 70]), shut(34, [0, 0]), shut(34, [200, 0])],
+    awning: [0.2, 0.45, 0.72, 0.92, 1].map((b) => { const s = stall(0, false, 1, b) as unknown as { img: Px; ax: number; ay: number }; return pic(s.img, { w: s.img.w, h: s.img.h, ax: 100, ay: 182 }); }),
+    puff: [9, 9, 14, 14, 20, 20, 27, 27].map((r, i) => pic(Q.paintPuff(r, 31 + i), Q.PUFF_CANVAS)),
+    slate: scrap('slate'), paper: scrap('paper'), leaf: scrap('leaf'), button: scrap('button'), linen: scrap('cloth'),
+  };
+  const name = 'crier_entrance_props';
+  const { sheets, raw } = all.write(name);
+  const info = { [name]: { sides: 8, lists: [] } };
+  writeFileSync(`${DIR}/${name}.json`, JSON.stringify({ figure: name, sheets, frames: all.frames, parts: all.parts, lens: Array.from({ length: 8 }, () => []), at: [], info, pics }));
+  console.log(`${name}: ${all.frames.length} pictures on ${sheets.length} sheets, ${(raw / 1e6).toFixed(1)} MB raw`);
 }
+const [bx, by] = [S.bellNow(S.FULL), S.bellNow(S.SHOUT_AT + 0.1)].map((b) => b.rim);
+const T: [string, number, string][] = [
+  ['ACT', S.ACT, 'his march done: `act` from here'], ['MARCHED', S.MARCHED, 'how far he marches, tiles'], ['PACE', S.PACE, 'tiles a second'], ['CRACK', S.CRACK, 'heels together'],
+  ['LOOK_DOWN', S.LOOK_DOWN, 'he looks you down, and up'], ['COUGH', S.COUGH, 'he clears his throat'], ['LIFTS', S.LIFTS, 'the trumpet lifted'], ['LIPS', S.LIPS, 'to his lips: he breathes in'],
+  ['FULL', S.FULL, 'and can hold no more'], ['POP', S.POP, 'a button goes'], ['TINK', S.TINK, 'and is on the stones'], ['HUSH', S.HUSH_AT, 'every sound cut'], ['SHOUT', S.SHOUT_AT, 'THE SHOUT'],
+  ['SHOUT_END', S.SHOUT_END, 'his breath is out'], ['CLINK', S.CLINK, 'the last slate falls, and is heard'], ['PROUD', S.PROUD, 'very satisfied'], ['LONG', S.LONG, "his fight's own stand"],
+];
+const v3 = (n: string, v: readonly number[], w: string): string => `## ${w} (his lengths: toward the hero, to his left, up)\nconst ${n} := Vector3(${v.map((q) => q.toFixed(2)).join(', ')})\n`;
+writeFileSync('godot/scripts/crier_entrance_times.gd', `## WRITTEN BY tools/bake_crier_entrance.ts, never by hand: the times of the Crier's entrance as drawn, seconds (src/art/crier_scene.ts).\nextends RefCounted\n\n${T.map(([n, v, w]) => `## ${w}\nconst ${n} := ${Number.isInteger(v) ? v.toFixed(1) : +v.toFixed(6)}\n`).join('')}## each boot down on the march\nconst HEELS := [${S.HEELS.map((h) => h.toFixed(4)).join(', ')}]\n${v3('BELL_FULL', bx, "his trumpet's mouth as his breath is fullest")}${v3('BELL', by, 'and as he shouts')}${v3('BUTTON', S.buttonAt(), 'where the button goes from')}`);

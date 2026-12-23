@@ -10,7 +10,7 @@ import { add, cross, dot, len, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
 import { Sheet, stage } from './skin';
 import type { Stage } from './skin';
-import type { Px } from '../engine/px';
+import { Px } from '../engine/px';
 
 export type Can = { w: number; h: number; ax: number; ay: number };
 export const T = 32 / Math.sqrt(2 / 3);
@@ -66,12 +66,15 @@ export const BANNER_CANVAS: Can = { w: 260, h: 260, ax: 130, ay: 220 };
  * A HERALD'S BANNER on an iron arm out of a house front: oxblood, a cream border, his brass trumpet on it. `out` the way the arm stands
  * out of the wall; `blow` the way the air goes past it and `k` how hard (0 hanging, 1 stood straight out flat); `t` its ripple.
  */
-export function paintBanner(out: V3, blow: V3, k: number, t: number, can: Can = BANNER_CANVAS): Px {
+export function paintBanner(out: V3, blow: V3, k: number, t: number, part: 'all' | 'arm' | 'cloth' = 'all', can: Can = BANNER_CANVAS): Px {
   const st = stage('front', can.ax, can.ay, can);
   const sh = new Sheet(can.w, can.h);
   const root: V3 = [0, 0, BANNER.up];
-  bar(sh, st, root, add(root, mul(out, BANNER.arm)), 1, IRON);
-  bar(sh, st, add(root, [0, 0, -16]), add(root, mul(out, 20)), 0, IRON);
+  if (part !== 'cloth') {
+    bar(sh, st, root, add(root, mul(out, BANNER.arm)), 1, IRON);
+    bar(sh, st, add(root, [0, 0, -16]), add(root, mul(out, 20)), 0, IRON);
+  }
+  if (part === 'arm') return seamed(sh);
   const b = norm(blow);
   // (each length of it further down hangs by its own weight and is carried by the air: at the hem most)
   const tip = (v: number): number => (k >= 0.98 ? 88 + 5 * Math.sin(v * 9 - t) : k * (52 + 34 * v) + 5 * Math.sin(v * 5 - t) * (0.3 + k));
@@ -134,106 +137,6 @@ export function paintLamp(out: V3, blow: V3, swing: number, lit: boolean, can: C
   return { px: seamed(sh), at: add(top, mul(down, 9)) };
 }
 
-const AIR = ['#f4eeff', '#cfc6e6', HUSH[4], HUSH[3]] as const;
-/**
- * THE SHOUT IN THE AIR: ring on ring of it going out of the brass along `way` from `rim`, each wider and thinner than the one behind it,
- * the air between drawn out in streaks. `k` how far out the first has got (0 to 1).
- */
-export function paintRings(rim: V3, way: V3, k: number, can: Can, reach = 330): Px {
-  const st = stage('front', can.ax, can.ay, can);
-  const sh = new Sheet(can.w, can.h);
-  const e1 = norm(cross(way, [0, 0, 1]));
-  const e2 = cross(way, e1);
-  const at = (d: number, r: number, a: number): V3 => add(add(rim, mul(way, d)), add(mul(e1, Math.cos(a) * r), mul(e2, Math.sin(a) * r)));
-  const wide = (d: number): number => 12 + 0.36 * d;
-  const dot2 = (p: V3, c: string, s: number): void => {
-    const [x, y] = st.at(p);
-    if (p[2] < 1) return;
-    for (let i = 0; i < s; i++) for (let j = 0; j < s; j++) sh.set(Math.round(x) + i, Math.round(y) + j, c);
-  };
-  for (let i = 0; i < 80; i++) {
-    const a = hash(i, 1, 501) * Math.PI * 2;
-    const d0 = hash(i, 2, 501) * reach * k * 0.85;
-    const long = 20 + hash(i, 3, 501) * 80;
-    const f = 0.35 + 0.6 * hash(i, 4, 501);
-    for (let s = 0; s < long; s += 0.7) {
-      const d = d0 + s;
-      if (d > reach * k) break;
-      dot2(at(d, wide(d) * f, a), AIR[d < 90 ? 1 : d < 200 ? 2 : 3], 1);
-    }
-  }
-  const RINGS = 4;
-  for (let j = RINGS - 1; j >= 0; j--) {
-    const d = reach * k * [1, 0.66, 0.36, 0.13][j];
-    if (d < 6) continue;
-    const r = wide(d);
-    const u = d / reach;
-    const thick = Math.round(4.4 + 1.6 * u);
-    const n = Math.ceil(r * 14);
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2;
-      // (it tears as it goes)
-      if (hash(Math.floor(a * 9), j, 502) < u * 0.3 - 0.1) continue;
-      for (let w = 0; w < thick * 1.6; w += 0.7) {
-        const wob = 1 + 0.022 * Math.sin(a * 3 + j * 2) + 0.012 * Math.sin(a * 7 + j);
-        dot2(at(d - w * 1.5, r * wob - w * 0.5, a), AIR[Math.min(3, Math.floor((w / (thick * 1.6)) * 2.8))], 1);
-      }
-    }
-  }
-  return sh;
-}
-/** THE BREATH DRAWN IN: the air and the dust of the square running to the bell from all round before it, faster and closer as they come. */
-export function paintInrush(rim: V3, way: V3, can: Can): Px {
-  const st = stage('front', can.ax, can.ay, can);
-  const sh = new Sheet(can.w, can.h);
-  const f = norm([way[0], way[1], 0]);
-  const l: V3 = [-f[1], f[0], 0];
-  for (let i = 0; i < 64; i++) {
-    const a = (hash(i, 1, 521) - 0.5) * 2.5;
-    const r = 60 + hash(i, 2, 521) * 250;
-    const from = add(add([rim[0], rim[1], 2 + hash(i, 3, 521) * 70], mul(f, Math.cos(a) * r)), mul(l, Math.sin(a) * r));
-    const long = 0.16 + 0.12 * hash(i, 4, 521);
-    for (let k = 0; k <= 60; k++) {
-      const u = (k / 60) * long;
-      // (bowed: along the floor first, then up into the bell)
-      const p = add(from, mul(sub(rim, from), u));
-      const [x, y] = st.at([p[0], p[1], p[2] - Math.sin(Math.min(1, u * 2) * Math.PI) * 5]);
-      const c = k > 48 ? '#f0e4d4' : k > 26 ? '#b8a8a4' : '#77697a';
-      sh.set(Math.round(x), Math.round(y), c);
-      if (k > 44) sh.set(Math.round(x), Math.round(y) + 1, c);
-    }
-  }
-  return sh;
-}
-/** THE SHOUT ALONG THE GROUND: the dust of the square driven before it in fans, ring on ring, from under the bell (`from`) the way it goes. */
-export function paintGroundRings(from: V3, way: V3, k: number, can: Can, reach = 380): Px {
-  const st = stage('front', can.ax, can.ay, can);
-  const sh = new Sheet(can.w, can.h);
-  const f = norm([way[0], way[1], 0]);
-  const l: V3 = [-f[1], f[0], 0];
-  const DUST = ['#d8cbbd', '#a99b98', '#7d7180', '#585064'] as const;
-  for (let j = 0; j < 5; j++) {
-    const d = reach * k * (1 - j / 5) ** 1.1;
-    if (d < 20) continue;
-    const u = d / reach;
-    const n = Math.ceil(d * 9);
-    for (let i = 0; i < n; i++) {
-      const a = (i / n - 0.5) * Math.PI * 1.5;
-      const side = Math.cos(a * 0.62);
-      const ragged = (hash(Math.floor(a * 26), j, 511) - 0.5) * 11 * u;
-      for (let w = 0; w < 8 * side; w += 1.1) {
-        if (hash(i, Math.floor(w * 3) + j * 50, 512) < 0.18 + (w / 8) * 0.55) continue;
-        const r = d + ragged - w * 2.2;
-        const puff = Math.max(0, (hash(i, j, 513) - 0.45) * 13 * side * (1 - w / 9));
-        const p = add(add(from, add(mul(f, Math.cos(a) * r), mul(l, Math.sin(a) * r))), [0, 0, puff]);
-        const [x, y] = st.at([p[0], p[1], puff]);
-        sh.set(Math.round(x), Math.round(y), DUST[Math.min(3, Math.floor((w / 8) * 3 + u * 0.9))]);
-      }
-    }
-  }
-  return sh;
-}
-
 export const SHUTTER_CANVAS: Can = { w: 70, h: 160, ax: 35, ay: 140 };
 /** A WINDOW'S SHUTTERS thrown shut over it: its middle `up` the wall, `along` the way the wall runs, `out` the way it faces; `open` how far each leaf still stands off the wall (degrees; 0 shut). */
 export function paintShutters(along: V3, out: V3, up: number, open: readonly [number, number], tint: readonly string[], can: Can = SHUTTER_CANVAS): Px {
@@ -242,6 +145,11 @@ export function paintShutters(along: V3, out: V3, up: number, open: readonly [nu
   const W = 9.5;
   const H = 27;
   for (const g of [-1, 1]) {
+    // (a leaf torn off its hinges (`open` over 180): the window black behind where it was)
+    if (open[g < 0 ? 0 : 1] > 180) {
+      patch(sh, st, (u, v) => add(add(add(mul(along, g * W * (1 - u)), mul(out, 0.6)), [0, 0, up - H / 2 + v * H]), [0, 0, 0]), (u, v) => (u > 0.9 || Math.abs(v - 0.5) < 0.04 ? IRON[1] : '#15111c'), 26, 60);
+      continue;
+    }
     const a = (open[g < 0 ? 0 : 1] * Math.PI) / 180;
     const hinge = add(add(mul(along, g * W), mul(out, 1)), [0, 0, up - H / 2]);
     const way = add(mul(along, -g * Math.cos(a)), mul(out, Math.sin(a)));
@@ -254,22 +162,69 @@ export function paintShutters(along: V3, out: V3, up: number, open: readonly [nu
   return seamed(sh);
 }
 
-export const SLATE_CANVAS: Can = { w: 200, h: 300, ax: 100, ay: 280 };
-/** SLATES RUN OFF A ROOF: a run of them over the eaves (`up` high) and in the air under it, turning as they fall. `along` the way the wall runs, `out` the way it faces. */
-export function paintSlates(along: V3, out: V3, up: number, seed: number, can: Can = SLATE_CANVAS): Px {
+export const PUFF_CANVAS: Can = { w: 144, h: 84, ax: 60, ay: 54 };
+/** A BILLOW OF DUST torn off the stones, `r` across its half: clumped, lit from the upper left, ragged at its tail (to the right: it is going left). */
+export function paintPuff(r: number, seed: number, can: Can = PUFF_CANVAS): Px {
+  const p = new Px(can.w, can.h);
+  const TONES = ['#4e4654', '#726670', '#978884', '#bcab9c', '#dccdb8'] as const;
+  const lumps = Array.from({ length: 13 }, (_, i) => {
+    const a = hash(i, 1, seed) * Math.PI * 2;
+    const d = (i ? 0.62 : 0) * r * Math.sqrt(hash(i, 2, seed));
+    return { x: Math.cos(a) * d * 2.1, y: Math.sin(a) * d * 0.62, r: r * (i ? 0.26 + 0.26 * hash(i, 3, seed) : 0.5) };
+  });
+  for (let y = 0; y < can.h; y += 2) for (let x = 0; x < can.w; x += 2) {
+    let best = -9;
+    let l = 0;
+    for (const q of lumps) {
+      const u = (x - can.ax - q.x) / q.r;
+      const v = (y - can.ay - q.y) / q.r;
+      const z2 = 1 - u * u - v * v;
+      if (z2 <= 0) continue;
+      const z = Math.sqrt(z2) * q.r - q.y * 0.4;
+      if (z > best) {
+        best = z;
+        l = -0.45 * u - 0.72 * v + 0.42 * Math.sqrt(z2);
+      }
+    }
+    if (best <= -9) continue;
+    const tail = clampTo((x - can.ax + r * 0.6) / (r * 2.3));
+    const g = hash(x, y, seed + 7);
+    if (g < tail * 1.05 - 0.1) continue;
+    const c = TONES[Math.max(0, Math.min(4, Math.floor(1.7 + l * 2.6 + (g - 0.5) * 0.7)))];
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) p.set(x + i, y + j, c);
+  }
+  return p;
+}
+const clampTo = (v: number): number => Math.max(0, Math.min(1, v));
+
+export const SCRAP_CANVAS: Can = { w: 72, h: 72, ax: 36, ay: 36 };
+/** ONE FLAT THING TURNING OVER IN THE AIR, `k` of the way round (0 to 1): a slate, a sheet of paper, a shutter's leaf, his button. */
+export function paintScrap(what: 'slate' | 'paper' | 'leaf' | 'button' | 'cloth', k: number, can: Can = SCRAP_CANVAS): Px {
   const st = stage('front', can.ax, can.ay, can);
   const sh = new Sheet(can.w, can.h);
+  const [w, h] = { slate: [15, 11], paper: [11, 14], leaf: [10, 27], button: [13, 13], cloth: [30, 44] }[what];
+  const r = k * Math.PI * 2;
+  const a = norm([Math.cos(r * 0.5) * 0.8, Math.sin(r * 0.5) * 0.8, 0.5 * Math.sin(r)]);
+  const up = norm([0.3 * Math.sin(r), 0.4, Math.cos(r)]);
+  const b = norm(sub(up, mul(a, dot(up, a))));
+  const n = cross(a, b);
   const S = ['#1c1a28', '#353243', '#585469', '#8a8498'] as const;
-  for (let i = 0; i < 22; i++) {
-    const h = (n: number): number => hash(i, n, seed);
-    const fall = h(1) ** 0.8;
-    const c = add(add(mul(along, (h(2) - 0.5) * 92), mul(out, 6 + 34 * Math.sqrt(fall))), [0, 0, up * (1 - fall * 0.86)] as V3);
-    const a = norm([h(3) - 0.5, h(4) - 0.5, (h(5) - 0.5) * (0.4 + fall)]);
-    const b = norm(cross(a, norm([h(6) - 0.5, h(7) - 0.5, h(8) + 0.2])));
-    patch(sh, st, (u, v) => add(c, add(mul(a, (u - 0.5) * 15), mul(b, (v - 0.5) * 11))), (_u, _v, lt) => S[lt > 0.6 ? 3 : lt > 0.1 ? 2 : 1], 16, 12);
-  }
+  const LEAF = ['#1a1418', '#5e3634', '#7c4a44', '#9a6256'] as const;
+  const PAPER = ['#6c6258', '#988c7c', '#cbbfa8', '#ece2cc'] as const;
+  patch(sh, st, (u, v) => {
+    const bow = what === 'paper' ? 3 * Math.sin(u * 3.1) : what === 'cloth' ? 4 * Math.sin(v * 8 + r) + 2 * Math.sin(u * 5) : 0;
+    return add(add(mul(a, (u - 0.5) * w), mul(b, (v - 0.5) * h)), mul(n, bow));
+  }, (u, v, l) => {
+    const i = l > 0.6 ? 3 : l > 0.15 ? 2 : 1;
+    if (what === 'slate') return S[i];
+    if (what === 'button') return Math.hypot(u - 0.5, v - 0.5) > 0.5 ? null : Math.hypot(u - 0.42, v - 0.42) < 0.16 ? BRASS[3] : BRASS[i];
+    if (what === 'leaf') return Math.abs(v - 0.22) < 0.05 || Math.abs(v - 0.78) < 0.05 ? IRON[2] : LEAF[u < 0.08 || u > 0.92 ? 0 : i];
+    if (what === 'paper') return v > 0.15 && v < 0.85 && Math.floor(v * 9) % 2 === 0 && u > 0.18 && u < 0.8 ? PAPER[1] : PAPER[i];
+    return PAPER[i];
+  }, Math.ceil(w * 2.2), Math.ceil(h * 2.2));
   return seamed(sh);
 }
-void dot;
+void HUSH;
+void hash;
 void len;
 void OAK;

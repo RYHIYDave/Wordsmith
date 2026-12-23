@@ -11,6 +11,7 @@
 // HIS PLACE IS WHERE HE HALTS: the game carries him to it on his march (MARCHED tiles, PACE), and there he stays to the end, which is his
 // fight's own stand as the game has it seen from there.
 
+import { along1 } from './along_keys';
 import { between, footOn, footwork, leaning, plantOf } from './bosses3';
 import type { Plant } from './bosses3';
 import { CR_BASE, CR_BODY, CR_K, D, TRUMPET_HOLD, waistOf } from './crier';
@@ -46,10 +47,13 @@ function mouthOf(pose: P): V3 {
   return add(s.head, add(mul(s.face[0], B.headR[0]), mul(s.face[2], -B.headR[2] * 0.42)));
 }
 /** The trumpet to his lips in both hands, running (az, el): his right hand near the mouthpiece, his left `two` further up it, under it. */
-function toLips(body: P, az: number, el: number, draw: number, two: number, le: V3, re: V3): P {
+function toLips(body: P, az: number, el: number, draw: number, two: number, le: V3, re: V3, off = 1.2): P {
   const w = heading(az, el);
-  const hand = add(mouthOf(body), mul(w, TRUMPET_HOLD(draw) + 1.2));
-  const q: P = { ...body, rhIn: 2, rhx: hand[0], rhy: hand[1], rhz: hand[2], wAz: az, wEl: el, draw, lhIn: 3, lhx: two, lhy: 0, lhz: 0 };
+  const hand = add(mouthOf(body), mul(w, TRUMPET_HOLD(draw) + off));
+  // (his left hand put on the brass as a point of its own, not `lhIn` 3: with both hands on one thing the skeleton draws the THING in to where
+  // both arms clear his chest (skeleton.ts BOTH HANDS ON ONE HILT), and on him that is 14 under his lips)
+  const lh = add(hand, mul(w, two));
+  const q: P = { ...body, rhIn: 2, rhx: hand[0], rhy: hand[1], rhz: hand[2], wAz: az, wEl: el, draw, lhIn: 2, lhx: lh[0], lhy: lh[1], lhz: lh[2] };
   const a = elbowFor(B, { ...R, ...q } as Posed, true, norm(le));
   return { ...q, le: a, re: elbowFor(B, { ...R, ...q, le: a } as Posed, false, norm(re)) };
 }
@@ -69,7 +73,7 @@ const BREATH_BODY: P = {
   pt: 1, pEl: 0.35, gale: 0,
 };
 /** (the lean, the bend, the trumpet's rise and his chin: for the check that finds where it clears his chest, swollen) */
-export const breathOf = (lean: number, more: number, el: number, chin: number): P => toLips({ ...BREATH_BODY, ...leaning(24, lean, more, 12), faceUp: chin }, 2, el, 0.2, 19 * K, [0.1, 0.9, -0.45], [0, -0.85, -0.3]);
+export const breathOf = (lean: number, more: number, el: number, chin: number, off = 1.2, body: P = {}): P => toLips({ ...BREATH_BODY, ...body, ...leaning(24, lean, more, 12), faceUp: chin }, 2, el, 0.08, 4.8 * K, [0.1, 0.9, -0.45], [0, -0.85, -0.3], off);
 export const BREATH: P = breathOf(-10, -5, 44, 34);
 
 /** THE SHOUT at its height: one line from his back heel to the bell, everything he has thrown down it. */
@@ -78,14 +82,14 @@ const SHOUT_BODY: P = {
   px: 24 * K, py: 0, pz: -6.5 * K, yaw: 26, twist: 12, ...leaning(26, 15, 4, 12), hunch: 3, shrug: 0.3, faceTurn: 6, faceUp: 8, faceTilt: 0, lk: 10, rk: -10,
   pt: 0.25, pEl: 1, gale: 1,
 };
-export const SHOUT: P = toLips(SHOUT_BODY, 2, 14, 0.2, 19 * K, [0.1, 0.9, -0.5], [-0.2, -0.85, 0.1]);
+export const SHOUT: P = toLips(SHOUT_BODY, 2, 14, 0.08, 4.8 * K, [0.1, 0.9, -0.5], [-0.2, -0.85, 0.1]);
 
 // ---------------------------------------------------------------------------------------------
 // WHAT THE BREATH AND THE SHOUT DO TO HIM: `pt` how full of air he is (0 as he is), `pEl` how purple he is in the face, `gale` how the shout streams his clothes back
 
 const BODY_PIECES = new Set(['body', 'vest', 'lapel', 'chain', 'strap']);
 const RUDDY = ['#3a1c22', '#8a4e44', '#c4866a'];
-const PURPLE = ['#3a0c3a', '#a01c62', '#e8508c'];
+const PURPLE = ['#220826', '#581244', '#8c2c54'];
 
 /** Everything on his trunk pushed out from its middle line by the air in him: most at his chest, nothing at his neck. */
 function swollen(b: Bit, s: Skeleton, air: number): Bit {
@@ -157,7 +161,7 @@ function flushed(b: Bit, k: number): Bit {
 function cheeks(s: Skeleton, k: number, red: number): Bit[] {
   const [f, l, u] = s.face;
   const skin = red > 0.6 ? [PURPLE[0], PURPLE[0], PURPLE[1], PURPLE[2], PURPLE[2]] as const : [RUDDY[0], RUDDY[0], RUDDY[1], RUDDY[2], RUDDY[2]] as const;
-  return [-1, 1].map((g): Bit => ({ part: 'head', piece: 'cheeks', shape: { k: 'ball', c: add(s.head, add(mul(f, B.headR[0] * (0.6 + 0.16 * k)), add(mul(l, g * B.headR[1] * (0.5 + 0.42 * k)), mul(u, -B.headR[2] * 0.34)))), ax: sphere(B.headR[0] * 0.66 * k), skin } }));
+  return [-1, 1].map((g): Bit => ({ part: 'head', piece: 'cheeks', shape: { k: 'ball', c: add(s.head, add(mul(f, B.headR[0] * (0.56 + 0.1 * k)), add(mul(l, g * B.headR[1] * (0.6 + 0.42 * k)), mul(u, -B.headR[2] * 0.46)))), ax: sphere(B.headR[0] * 0.54 * k), skin } }));
 }
 
 const BELL_ROUND = -98;
@@ -248,12 +252,11 @@ const BR = noFeet(BREATH);
 const SH = noFeet(SHOUT);
 /** The breath, `k` of the way in (0 at his lips, empty; 1 the fullest), up on his toes by as much. */
 const drawn = (k: number, more: P = {}): P => {
-  const b = noFeet(breathOf(-2 - 8 * k, -2 - 3 * k, 22 + 22 * k, 10 + 24 * k));
-  return { ...b, pt: k, pEl: 0.05 + 0.55 * k * k, pz: (0.6 + 6.8 * k) * K, shrug: 0.4 * k, ...more };
+  return noFeet(breathOf(-2 - 8 * k, 4 - 3 * k, 24 + 20 * k, 17 + 13 * k, 1.2, { pt: k, pEl: 0.05 + 0.55 * k * k, pz: (0.6 + 6.8 * k) * K, shrug: 0.4 * k, ...more }));
 };
 const heaving = (n: number, amt = 1): P => {
   const j = n % 2 ? 1 : -1;
-  return { ...SH, px: (SH.px as number) + j * 0.9 * amt, rhx: (SH.rhx as number) + j * 0.9 * amt, rhz: (SH.rhz as number) + j * 0.7 * amt, pz: (SH.pz as number) - (n % 3) * 0.3 * amt, faceTilt: j * 2 * amt };
+  return { ...SH, px: (SH.px as number) + j * 0.9 * amt, rhx: (SH.rhx as number) + j * 0.9 * amt, lhx: (SH.lhx as number) + j * 0.9 * amt, lhz: (SH.lhz as number) + j * 0.7 * amt, rhz: (SH.rhz as number) + j * 0.7 * amt, pz: (SH.pz as number) - (n % 3) * 0.3 * amt, faceTilt: j * 2 * amt };
 };
 const KEYS: Key3[] = [
   { at: 0, pose: {} },
@@ -272,12 +275,9 @@ const KEYS: Key3[] = [
   { at: 44 * FR, pose: LIFT, ease: 'io' },
   { at: 50 * FR, pose: drawn(0), ease: 'io' },
   // (in, and in: three great draughts, each a held moment after it, and still more)
-  { at: 58 * FR, pose: drawn(0.42), ease: 'io' },
-  { at: 61 * FR, pose: drawn(0.38), ease: 'io' },
-  { at: 69 * FR, pose: drawn(0.76), ease: 'io' },
-  { at: 72 * FR, pose: drawn(0.72), ease: 'io' },
-  { at: 80 * FR, pose: drawn(1), ease: 'io' },
-  ...Array.from({ length: 12 }, (_, i): Key3 => ({ at: (82 + i * 2) * FR, ease: 'io', pose: { ...drawn(1), pEl: 0.6 + 0.02 * i, faceTilt: i % 2 ? 1.4 : -1.4, pz: (7.4 + (i % 2 ? 0.3 : 0)) * K } })),
+  // (said anew at every frame, so that the trumpet is at his lips in all of them)
+  ...Array.from({ length: 30 }, (_, i): Key3 => ({ at: (51 + i) * FR, ease: 'lin', pose: drawn(along1([50, 58, 61, 69, 72, 80], [0, 0.42, 0.38, 0.76, 0.72, 1], 51 + i)) })),
+  ...Array.from({ length: 24 }, (_, i): Key3 => ({ at: (81 + i) * FR, ease: 'lin', pose: drawn(1, { pEl: 0.6 + 0.01 * i, faceTilt: i % 2 ? 0.8 : -0.8, pz: (7.4 + (i % 2 ? 0.25 : 0)) * K }) })),
   // THE SHOUT, thrown in two frames
   { at: 106 * FR, pose: heaving(0, 0), ease: 'in' },
   ...Array.from({ length: 17 }, (_, i): Key3 => ({ at: (109 + i * 3) * FR, ease: 'io', pose: heaving(i + 1, 1 - i / 22) })),
