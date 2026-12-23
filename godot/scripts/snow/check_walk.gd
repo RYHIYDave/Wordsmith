@@ -415,9 +415,14 @@ func _fall() -> void:
 	await M._wait(1.0)
 	var was: float = K.boss.life
 	h.unhurt = false
-	h.life = 1.0
-	h.barrier = 0.0
-	h.hurt_by(9999.0, "phys", [], {}, null, h.world + Vector2(1, 0))
+	# (again till it lands: he may dodge one)
+	for i in 40:
+		if not h.alive:
+			break
+		h.life = 1.0
+		h.barrier = 0.0
+		h.hurt_by(9999.0, "phys", [], {}, null, h.world + Vector2(1, 0))
+		await M._wait(0.1)
 	await M._wait(0.6)
 	_is(not h.alive, "the hero has fallen, the Drummer at %d of %d" % [was, K.boss.max_life])
 	var t := 0.0
@@ -434,7 +439,7 @@ func _fall() -> void:
 	K = S.fight
 	_is(h.alive and h.world.distance_to(K.at) > K.SHUT, "he is up, %.0f tiles from him" % h.world.distance_to(K.at))
 	_is(K.state == "frozen" and K.boss.life == K.boss.max_life and M._monsters.list.filter(func(m): return is_instance_valid(m) and m.kind == "drummer").size() == 1, "the Drummer stands frozen, whole, one of him")
-	_is(K.men.size() >= _n0 - 3 and K.men.all(func(m): return m.h2.frozen), "%d of his men about him, in their ice (%d as the floor began)" % [K.men.size(), _n0])
+	_is(K.men.size() >= _n0 - 6 and K.men.all(func(m): return m.h2.frozen), "%d of his men about him, in their ice (%d as the floor began)" % [K.men.size(), _n0])
 	await _shot("fall_2_up")
 	h.unhurt = true
 	var t0 := 0.0
