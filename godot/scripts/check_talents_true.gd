@@ -284,7 +284,7 @@ func _strength(l: int) -> void:
 			var C: Dictionary = Words.data()["classes"][c]
 			M.loot.attrs[str(C["primary"])] += 125.0
 		M.loot.derive()
-		for worded in [false, true]:
+		for worded in ([false, true] if M._arg("words") == "" else [M._arg("words") == "1"]):
 			for s in sets:
 				TT.TALENTS_TRUE = s[2]
 				h.talents = (Talents.starting(c) as Array) + (s[1] as Array)
