@@ -3509,7 +3509,7 @@ func _lay_tags() -> void:
 			tags.append(d)
 	if tags.size() < 2:
 		for d in tags:
-			d["tag"].position.y = 0.0
+			d["tag"].position.y = -float(d["node"].get_meta("up", 0.0))
 		return
 	tags.sort_custom(func(a, b): return a["node"].position.y > b["node"].position.y)
 	var placed: Array = []
@@ -3530,7 +3530,8 @@ func _lay_tags() -> void:
 				break
 			y -= 8.0
 		placed.append(Vector3(x, y, w))
-		tag.position.y = (y - y0) * 2.0
+		# (`up`: raised with the sand under it, on the open dunes only: desert.gd)
+		tag.position.y = (y - y0) * 2.0 - float(d["node"].get_meta("up", 0.0))
 
 
 ## A piece's name over it as it lies on the floor (render.ts labels): in the small letters on a dark strip, 20 game pixels up,

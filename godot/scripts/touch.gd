@@ -946,6 +946,9 @@ func _draw() -> void:
 	# (BOSS INTROS, boss_cine.gd: not while his entrance holds the screen, its writing put away; none, as before)
 	if lock != null and is_instance_valid(lock) and not lock.dead and mode != "tap" and lock.get("cine") == null:
 		var c: Vector2 = Iso.to_screen(lock.world.x, lock.world.y)
+		# (on the open dunes, at the sand's height under it: desert.gd)
+		if main.desert != null:
+			c.y -= main.desert.at(lock.world.x, lock.world.y)
 		_lock_ring(c, maxf(0.62, float(lock.r) * 1.9), now)
 
 

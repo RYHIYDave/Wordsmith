@@ -12,7 +12,6 @@ extends Node2D
 static var DESERT := false
 
 const Iso := preload("res://scripts/iso.gd")
-const MageLook := preload("res://scripts/heroes/mage_look.gd")
 const DIR := "res://assets/dunes/"
 const PRINTS := 6000
 const FILL := 40.0
@@ -124,16 +123,16 @@ void fragment() {
 	// (the wind fills it from its sunward side: it closes and pales)
 	float size = what.y * (1.0 - 0.45 * age * age);
 	float d = foot(p, dir, size);
-	float up = foot(p + vec2(-3.0, -1.0), dir, size);
-	float down = foot(p + vec2(-3.0, -2.0), dir, size);
+	float up = foot(p + vec2(-2.0, -1.0), dir, size);
+	float down = foot(p + vec2(-2.0, -1.0), dir, size);
 	bool dark = what.w > 0.5;
 	float left = 1.0 - floor(age * 5.0) / 5.0;
 	if (d < 1.0) {
 		vec3 deep = dark ? vec3(0.255, 0.192, 0.305) : vec3(0.549, 0.373, 0.408);
 		vec3 mid = dark ? vec3(0.353, 0.267, 0.376) : vec3(0.69, 0.486, 0.361);
-		COLOR = vec4(up > 1.0 ? deep : mid, 0.92 * left);
+		COLOR = vec4(up > 1.0 ? deep : mid, 0.8 * left);
 	} else if (down < 1.0) {
-		COLOR = vec4(dark ? vec3(0.549, 0.373, 0.408) : vec3(0.965, 0.851, 0.6), 0.85 * left);
+		COLOR = vec4(dark ? vec3(0.549, 0.373, 0.408) : vec3(0.965, 0.851, 0.6), 0.5 * left);
 	} else discard;
 }
 """
@@ -178,12 +177,12 @@ func trail(a: Vector2, b: Vector2, r: float, ago := 0.0, wind := 0.6, seed := 0.
 
 
 func _stride(r: float) -> float:
-	return 0.34 + r * 0.75
+	return 0.3 + r * 0.85
 
 
 func _foot(c: Vector2, way: Vector2, r: float, i: int, ago := 0.0) -> void:
 	var f := way.normalized()
-	print_at(c + f.orthogonal() * r * (0.42 if i % 2 == 0 else -0.42), f, 0.07 + r * 0.36, ago)
+	print_at(c + f.orthogonal() * r * (0.42 if i % 2 == 0 else -0.42), f, 0.035 + r * 0.27, ago)
 
 
 func _process(dt: float) -> void:
@@ -197,6 +196,28 @@ func _process(dt: float) -> void:
 			if is_instance_valid(m) and not m.dead and m.kind != "vulture" and m.kind != "bat" and m.is_visible_in_tree():
 				_walked(m, m.r)
 	_casts.queue_redraw()
+	_lift_loot()
+
+
+## What lies dropped on the sand, at the sand's height there: its place among what stands is kept, only its picture is raised
+## (loot.gd lays everything as if on a flat floor).
+func _lift_loot() -> void:
+	if monsters == null or monsters.loot == null:
+		return
+	for d in monsters.loot._drops:
+		var n = d["node"]
+		if not is_instance_valid(n):
+			continue
+		var up := roundf(at(d["at"].x, d["at"].y))
+		var had: float = n.get_meta("up", 0.0)
+		if up == had:
+			continue
+		n.set_meta("up", up)
+		if n.get("anchor") != null:
+			n.anchor.y += up - had
+		for c in n.get_children():
+			if c is Node2D and c != d.get("tag"):
+				c.position.y -= up - had
 
 
 func _walked(who, r: float) -> void:
@@ -216,7 +237,7 @@ func _walked(who, r: float) -> void:
 
 
 func _draw_casts() -> void:
-	var tex := MageLook.blot()
+	var tex := _soft()
 	if hero != null and is_instance_valid(hero) and hero.is_visible_in_tree():
 		_cast(tex, hero.world, 0.36)
 	if monsters != null:
@@ -237,7 +258,26 @@ func _cast(tex: Texture2D, p: Vector2, r: float) -> void:
 	var wide := Vector2(-way.y, way.x).normalized() * r * 34.0
 	wide.y *= 0.75
 	_casts.draw_set_transform_matrix(Transform2D(way * 0.62, wide, a + way * 0.5))
-	_casts.draw_texture_rect(tex, Rect2(-1, -1, 2, 2), false, Color(1, 1, 1, 0.6))
+	_casts.draw_texture_rect(tex, Rect2(-1, -1, 2, 2), false, Color(0.31, 0.215, 0.36, 0.72))
+
+
+var _blot: GradientTexture2D
+
+
+## A soft round of white, to be laid in the shade's own violet.
+func _soft() -> Texture2D:
+	if _blot == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.8), Color(1, 1, 1, 0)])
+		_blot = GradientTexture2D.new()
+		_blot.gradient = g
+		_blot.width = 64
+		_blot.height = 64
+		_blot.fill = GradientTexture2D.FILL_RADIAL
+		_blot.fill_from = Vector2(0.5, 0.5)
+		_blot.fill_to = Vector2(1.0, 0.5)
+	return _blot
 
 
 const WIND_W := 230.0
@@ -260,19 +300,19 @@ float vn(vec2 p) {
 void fragment() {
 	vec2 p = floor(at);
 	float k = p.x / 230.0;
-	// (thrown off the crest, up a little, then down along the wind)
-	float v = p.y - floor(p.x * 0.5) - 26.0 + 9.0 * sin(k * 3.0) - 16.0 * k * k;
-	float gust = 0.55 + 0.45 * vn(vec2(now * 0.45 + what.x * 9.0, what.x * 31.0));
-	float wide = 1.5 + 17.0 * k;
+	// (a gust takes one stretch of the crest and leaves the next: most of it is still at any moment)
+	float gust = smoothstep(0.42, 0.72, vn(vec2(now * 0.35 + what.x * 9.0, what.z * 0.16 - now * 0.12)));
+	// (thrown off the crest nearly level, bending down the wind, snaking a little as it goes)
+	float v = p.y - floor(p.x * 0.5) - 26.0 + 20.0 * k * (1.0 - 0.6 * k) + 3.5 * sin(k * 7.0 - now * 3.0 + what.x * 6.3) * k;
+	float wide = 1.5 + 10.0 * sqrt(k);
 	float off = abs(v) / wide;
 	if (off > 1.0) discard;
-	float s = vn(vec2(p.x / 46.0 - now * 4.2 + what.x * 77.0, v / 2.1 + what.x * 13.0));
-	s += 0.35 * vn(vec2(p.x / 13.0 - now * 11.0, v / 1.3 + 40.0 * what.x));
-	float have = s * what.y * gust * (1.0 - 0.45 * off);
-	float need = 0.34 + 0.52 * k;
-	if (have < need) discard;
-	float a = k < 0.25 ? 0.95 : (k < 0.6 ? 0.8 : 0.55);
-	COLOR = vec4(have > need + 0.16 ? vec3(0.965, 0.851, 0.6) : vec3(0.929, 0.776, 0.51), a);
+	// (its body: a veil of grains, thick at the crest, torn into threads, then single grains)
+	float s = vn(vec2(p.x / 70.0 - now * 3.0 + what.x * 77.0, v / 4.0 + what.x * 13.0));
+	float grain = r2(vec2(floor(p.x / 3.0 - now * 60.0), floor(v) + 91.0 * what.x));
+	float have = (0.35 + 0.65 * s) * gust * what.y * (1.0 - 0.5 * off * off) * (1.0 - k * k) * (1.0 - 0.45 * k);
+	if (have < 0.2 + 0.42 * grain) discard;
+	COLOR = vec4(k < 0.3 ? vec3(0.965, 0.851, 0.6) : vec3(0.929, 0.776, 0.51), k < 0.3 ? 0.9 : (k < 0.6 ? 0.7 : 0.5));
 }
 """
 
@@ -287,7 +327,7 @@ func _make_wind() -> void:
 	for i in c.size():
 		var p := Iso.to_screen(c[i][0], c[i][1]) - Vector2(4, float(c[i][2]) + 26.0)
 		mm.set_instance_transform_2d(i, Transform2D(0.0, p.round()))
-		mm.set_instance_custom_data(i, Color(fmod(i * 0.618034, 1.0), 0.75 + 0.5 * float(c[i][3]), 0, 0))
+		mm.set_instance_custom_data(i, Color(fmod(i * 0.618034, 1.0), 0.75 + 0.5 * float(c[i][3]), float(c[i][1]) + 40.0 * floorf(float(c[i][0]) / 17.0), 0))
 	_wind_mat = ShaderMaterial.new()
 	_wind_mat.shader = Shader.new()
 	_wind_mat.shader.code = WIND_SHADER

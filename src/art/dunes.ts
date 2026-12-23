@@ -171,7 +171,7 @@ export const LETTERS: readonly Letter[] = [
   // (by the way in: an E, fallen back against the ridge, one corner under)
   { id: 'e', ch: 'E', at: [28.4, 38.8, 2.0], size: 1.3, half: 1.0, ...axes(-20, 42, -13), seed: 3, drift: 0.7 },
   // (the open middle: the A thrown on its back; the R standing in the sand, its leg broken off and lying by: he goes under its bowl)
-  { id: 'a', ch: 'A', at: [50.4, 39.6, 1.45], size: 1.4, half: 1.05, ...axes(-24, 52, 15), seed: 5, drift: 0.6 },
+  { id: 'a', ch: 'A', at: [49.7, 39.9, 1.45], size: 1.4, half: 1.05, ...axes(-24, 52, 15), seed: 5, drift: 0.6 },
   { id: 'r', ch: 'R', at: [62.6, 35.4, 4.3], size: 1.3, half: 0.95, ...axes(3, 12, 8), cut: [[1, -0.9, 1.9]], seed: 8, drift: 0.35 },
   { id: 'rleg', ch: 'R', at: [62.8, 42.6, 0.4], size: 1.3, half: 0.9, ...axes(-24, 64, 62), cut: [[-1, 0.62, -0.75], [0.1, 1, 3.0]], seed: 9, drift: 0.3 },
   // (over the bowl's shoulder: an N gone all but its corner)

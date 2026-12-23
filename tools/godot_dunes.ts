@@ -113,18 +113,23 @@ if (all || args.includes('--data')) {
   }));
   fs.writeFileSync(`${OUT}/land.json`, JSON.stringify({ w, h, hg: HG, pieces: Object.fromEntries(Object.entries(SPOTS).map(([k, at]) => [k, pieceOf(at)])), spots: SPOTS, crests: crests().map((c) => [c[0], c[1], c[2] * ZPX, c[3]].map((v) => Math.round(v * 100) / 100)) }));
   // (the game's own monsters standing in for the desert's: as they are laid on their own floors, set round each spot)
-  const from = (f: string, k: string): Record<string, unknown> => JSON.parse(fs.readFileSync(`godot/assets/${f}/monsters.json`, 'utf8')).monsters.find((m: Record<string, unknown>) => m.kind === k && !m.elite && !m.champion);
+  const from = (f: string, k: string): Record<string, unknown> => {
+    const all: Record<string, unknown>[] = JSON.parse(fs.readFileSync(`godot/assets/${f}/monsters.json`, 'utf8')).monsters.filter((m: Record<string, unknown>) => m.kind === k);
+    const m = all.find((e) => !e.elite && !e.champion) ?? all[0];
+    if (!m) throw new Error(`no ${k} on ${f}`);
+    return { ...m, elite: false, champion: false, rarity: undefined };
+  };
   const defs = Object.assign({}, ...['floor1', 'floor2', 'floor7', 'floor8', 'floor10'].map((f) => JSON.parse(fs.readFileSync(`godot/assets/${f}/monsters.json`, 'utf8')).defs));
   const KIND: Record<string, Record<string, unknown>> = { skeleton: from('floor1', 'skeleton'), archer: from('floor1', 'archer'), brute: from('floor1', 'brute'), scorpion: from('floor8', 'scorpion'), vulture: from('floor7', 'vulture'), dagger: from('floor10', 'dagger') };
   const PACK = ['skeleton', 'skeleton', 'brute', 'skeleton', 'dagger', 'scorpion', 'skeleton', 'archer', 'skeleton', 'dagger', 'skeleton', 'scorpion', 'brute', 'skeleton', 'archer', 'skeleton', 'dagger', 'skeleton', 'skeleton', 'vulture'];
   // (which way they come from at each spot, and how far off the nearest of them are)
-  const COME: Record<string, [number, number]> = { start: [0.15, 5], middle: [2.7, 5], boss: [-0.6, 4] };
+  const COME: Record<string, [number, number]> = { start: [0.15, 6.5], middle: [2.7, 5.5], boss: [-0.6, 5] };
   const monsters: unknown[] = [];
   for (const [k, [a, near]] of Object.entries(COME)) {
     const [cx, cy] = SPOTS[k as keyof typeof SPOTS];
     PACK.forEach((kind, i) => {
       const t = a + (((i * 0.618) % 1) - 0.5) * 2.1;
-      let r = near + ((i * 0.37) % 1) * 5.5;
+      let r = near + ((i * 0.37) % 1) * 5.5 + (kind === 'vulture' ? 3 : 0);
       while (!clearAt(cx + Math.cos(t) * r, cy + Math.sin(t) * r) && r < 14) r += 0.5;
       monsters.push({ ...KIND[kind], id: monsters.length + 1, x: cx + Math.cos(t) * r, y: cy + Math.sin(t) * r, packId: monsters.length + 1, state: 'chase', words: [], carries: [], half: [] });
     });

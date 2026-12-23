@@ -1,6 +1,9 @@
 // The open dunes (src/art/dunes.ts): no ground hides ground; the hero has his room at each spot; what Godot reads is what is painted.
+// @ts-ignore
 import assert from 'node:assert/strict';
+// @ts-ignore
 import fs from 'node:fs';
+// @ts-ignore
 import { test } from 'node:test';
 import { LAND, SPOTS, ZPX, clearAt, foldAt, heightAt, letterAt, LETTERS } from '../src/art/dunes';
 

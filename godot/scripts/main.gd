@@ -3116,7 +3116,7 @@ func _build(where: String, arrive: String) -> void:
 		# (the open dunes: the brightest floor, the screen's corners all but clear)
 		if desert != null:
 			desert.monsters = monsters
-			_veil.material.set_shader_parameter("deep", 0.2)
+			_veil.material.set_shader_parameter("deep", 0.1)
 	if is_home(where):
 		_veil.material.set_shader_parameter("veil_a", 0.0)
 	# (FLOORS 6 TO 10 BESIDES THEIR FIGHTS: the floor's strongholds, its part of the quest line, the quest marks: act1/quest610.gd)
