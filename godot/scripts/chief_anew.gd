@@ -16,23 +16,40 @@ const TOP := 104.0
 const HIGH := {"attack": 46.0, "slam": 80.0, "warcry": 12.0, "rush": 4.0}
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
 const KEEP_MS := 450
-## THE FIRE'S LIGHT MUST NOT BLEACH HIM: a place's lights are added over what stands in them, and his pale feet went white beside his own fire. Within such a
-## light he is as much darker as it adds (`fires`: where, world px; how wide; how strong).
+## NO LIGHT LIES ON HIM BUT HIS OWN COLOURS. A place's lights are added over all that stands in them, and his camp's fire made him pink: near him they are laid
+## on the ground, under what stands (`_ground_fires`). By day a fire gives him a thin warm edge on the side that faces it (`fire`: where, world px; how far; how
+## strong). STRUCK, he lights up only where the blade lands (`hit`: where, how wide, how much; warchief.gd flash_k), a quarter of him, two pictures long.
 const OWN := """
 uniform sampler2D ink : filter_nearest, repeat_disable;
-uniform vec4 fires[4];
+uniform vec4 fire = vec4(0.0);
+uniform vec4 hit = vec4(0.0);
+float there(vec2 uv, sampler2D pic) {
+	return texelFetch(ink, ivec2(int(texture(pic, uv).r * 255.0 + 0.5), 0), 0).a;
+}
 void fragment() {
 	if (cut_off(world)) {
 		discard;
 	}
 	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * tint;
-	float k = 0.0;
-	for (int i = 0; i < 4; i++) {
-		if (fires[i].z > 0.0) {
-			k = max(k, fires[i].w * smoothstep(1.0, 0.0, length(world - fires[i].xy) / fires[i].z));
+	vec2 to = fire.xy - world;
+	float far = length(to);
+	if (c.a > 0.0 && fire.z > 0.0 && far < fire.z) {
+		vec2 st = to / max(far, 1.0) * TEXTURE_PIXEL_SIZE;
+		if (there(UV + st * 1.5, TEXTURE) < 0.5 || there(UV + st * 2.5, TEXTURE) < 0.5) {
+			c.rgb = mix(c.rgb, vec3(1.0, 0.64, 0.26), 0.8 * fire.w * (1.0 - far / fire.z));
 		}
 	}
-	c.rgb *= 1.0 - 0.55 * k;
+	if (hit.w > 0.0) {
+		// (a torn burst, no disc: long and short rays; his own colours lit up, white only at its heart)
+		vec2 q = (world - hit.xy) * vec2(1.0, 1.15);
+		float a = atan(q.y, q.x) + hit.x * 0.13;
+		float r = hit.z * (0.5 + 0.28 * abs(sin(a * 2.5)) + 0.22 * abs(sin(a * 4.0 + 1.3)));
+		float k = length(q) / r;
+		if (k < 1.0) {
+			c.rgb = min(c.rgb * 1.75 + 0.1, vec3(1.0));
+			c.rgb = mix(c.rgb, vec3(1.0, 0.97, 0.88), k < 0.42 ? hit.w : 0.0);
+		}
+	}
 	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
 }
 """
@@ -107,20 +124,42 @@ static func shows(m, list: String, _i: int) -> void:
 		_by_fires(m)
 
 
+## The lights of the place near him, laid on the ground; the nearest gives him his warm edge.
 static func _by_fires(m) -> void:
 	var look = m.mgr.perils.look if m.mgr != null and m.mgr.perils != null else null
 	if look == null or m._sprite.material == null:
 		return
 	var at: Vector2 = m._sprite.global_position
-	var near: Array = []
+	var best := 1e9
+	var f := Vector4.ZERO
 	for g in look._glow_nodes:
-		if is_instance_valid(g) and g.is_visible_in_tree():
-			var r: float = 0.5 * g.region_rect.size.x * g.global_scale.x
-			if absf(g.global_position.x - at.x) < r + 200.0 and absf(g.global_position.y - at.y) < r + 300.0:
-				near.append(Vector4(g.global_position.x, g.global_position.y, r, minf(1.0, g.modulate.a * 2.4)))
-	near.sort_custom(func(a, b): return a.w * a.z > b.w * b.z)
-	near.resize(4)
-	m._sprite.material.set_shader_parameter("fires", near.map(func(q): return q if q != null else Vector4.ZERO))
+		if not is_instance_valid(g):
+			continue
+		var d: float = g.global_position.distance_to(at)
+		if d > 700.0:
+			continue
+		if not g.has_meta("grounded") and look.flat_layer != null:
+			g.set_meta("grounded", true)
+			g.reparent(look.flat_layer, true)
+			g.z_index = 0
+			g.modulate = Color(1.0, 0.82, 0.5, g.modulate.a)
+		if d < best and g.is_visible_in_tree():
+			best = d
+			f = Vector4(g.global_position.x, g.global_position.y, 260.0, minf(1.0, g.modulate.a * 3.0))
+	m._sprite.material.set_shader_parameter("fire", f)
+
+
+## Struck just now by a blow (warchief.gd flash_k): where the blade lands on him.
+static func struck(m) -> void:
+	if m._sprite.material == null or not m._sprite.material.has_meta("clips"):
+		return
+	var h := Vector4.ZERO
+	if m._flash > 0.0 and m.struck_t < 0.067 and m.mgr.hero != null:
+		var to: Vector2 = m.mgr.hero.global_position - m.global_position
+		h = Vector4(m.global_position.x, m.global_position.y - 62.0, 44.0, 0.8)
+		h.x += clampf(to.x, -58.0, 58.0)
+		h.y += clampf(to.y, -46.0, 34.0)
+	m._sprite.material.set_shader_parameter("hit", h)
 
 
 static var _him = null

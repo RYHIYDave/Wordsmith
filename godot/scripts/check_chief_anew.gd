@@ -57,6 +57,7 @@ func run(main, hero, d: String) -> void:
 		M._touch.set_process(false)
 	match what:
 		"look": await _look()
+		"plates": await _plates()
 		"ails": await _ails()
 		"fight": await _fight()
 		"cost": await _cost()
@@ -101,11 +102,29 @@ func _open(far: float, k0 := 0) -> Vector2:
 
 func _look() -> void:
 	await _still()
-	for k in 3:
-		h.world = boss.world + [Vector2(2.4, 0.2), Vector2(0.4, 2.4), Vector2(-2.6, -1.0)][k]
+	for k in 4:
+		# (from four sides, the hero beside him, never between him and the eye)
+		h.world = boss.world + [Vector2(3.4, 0.0), Vector2(0.0, 3.4), Vector2(-3.4, 0.0), Vector2(0.0, -3.4)][k]
 		h._place()
 		await _calm(0.8)
 		await _snap("look%d" % k)
+
+
+## His clearing with nobody in it and nothing over it: what his fight is drawn on (tools/chief_anew_fight_drawn.py).
+func _plates() -> void:
+	await _still()
+	var home: Vector2 = boss.world
+	for n in M.get_tree().root.find_children("*", "CanvasLayer", true, false):
+		n.visible = false
+	M._monsters.list.erase(boss)
+	boss.queue_free()
+	for k in 5:
+		h.world = home + [Vector2(0, 0), Vector2(-3, 2), Vector2(2, -3), Vector2(3, 2), Vector2(-2, -2)][k]
+		h._place()
+		for i in 45:
+			await M.get_tree().process_frame
+			h.modulate.a = 0.0
+		await _snap("plate%d" % k)
 
 
 func _ails() -> void:

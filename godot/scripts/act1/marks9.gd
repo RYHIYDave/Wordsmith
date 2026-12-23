@@ -355,7 +355,6 @@ static func glow(P, c: CanvasItem, p: Dictionary) -> void:
 		var m = p.get("src")
 		if m != null and is_instance_valid(m) and not m.dead:
 			if ChiefAnew.CHIEF_ANEW:
-				ChiefMarks.red_edges(c, float(P._clock), minf(1.0, float(m.h2.a1.get("rage", 0.0)) / 1.5))
 				return
 			_wash(c, RAGE_RED, (0.14 + 0.06 * sin(float(P._clock) * 9.0)) * minf(1.0, float(m.h2.a1.get("rage", 0.0)) / 1.5), true, P._clock)
 		return
@@ -368,7 +367,7 @@ static func glow(P, c: CanvasItem, p: Dictionary) -> void:
 		_wash(c, DARK, dark * 0.45, true, P._clock)
 		_mist_in(c, dark, P._clock)
 	if _boss(p) == "warchief" and ChiefAnew.CHIEF_ANEW:
-		ChiefMarks.flash(c, float(g[4]) * 0.8)
+		ChiefMarks.flash(c, float(g[4]) * 0.2)
 		return
 	_wash(c, FLASH[_boss(p)], g[4], false, P._clock)
 

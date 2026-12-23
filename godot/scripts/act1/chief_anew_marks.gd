@@ -556,32 +556,24 @@ static func _needles(c: CanvasItem, p: Dictionary, t: float) -> void:
 		c.draw_line(q - w, q + w, TURF[i % 3] if i % 4 else SOIL[3], 2.0)
 
 
-## THE RAGE while it is on him: his breath smokes, and his hide throws sparks.
+## THE RAGE while it is on him, in his own stuff and no light: leaves torn off his mantle and flying, his breath steaming before his mouth.
 static func rage(P, c: CanvasItem, m, left: float) -> void:
 	var s: Vector2 = Iso.to_screen(m.world.x, m.world.y) - Vector2(0.0, m._lift)
 	var t: float = P._clock
-	for i in 16:
+	for i in 26:
 		if h(i, 25.0) > left:
 			continue
-		var k := fposmod(t * (0.9 + h(i, 26.0)) + h(i, 27.0), 1.0)
-		var q := s + Vector2((h(i, 28.0) - 0.5) * 110.0 + sin(t * 5.0 + i) * 5.0, -46.0 - 150.0 * k)
-		var r := (5.0 + 5.0 * h(i, 29.0)) * (1.0 - k)
-		var w := Vector2(sin(t * 4.0 + i) * 0.4, -1.0) * r
-		_poly(c, PackedVector2Array([(q + w * 1.5).round(), (q + Vector2(r * 0.4, 0)).round(), (q - w * 0.7).round(), (q - Vector2(r * 0.4, 0)).round()]), HOT if k < 0.35 else (PINK if k < 0.7 else Color("#a02458")))
-
-
-## The screen's four edges dull red while he rages, beating, as wide as the phone's picture is.
-static func red_edges(c: CanvasItem, t: float, left: float) -> void:
-	var z: Vector2 = c.get_viewport_rect().size
-	var col := Color(0.62, 0.07, 0.2, (0.2 + 0.07 * sin(t * 9.0)) * left)
-	var no := Color(col, 0.0)
-	c.draw_set_transform_matrix(c.get_global_transform_with_canvas().affine_inverse())
-	var w := z.x * 0.2
-	var hh := z.y * 0.2
-	for q in [[Vector2(0, 0), Vector2(z.x, 0), Vector2(z.x, hh), Vector2(0, hh)], [Vector2(0, z.y), Vector2(z.x, z.y), Vector2(z.x, z.y - hh), Vector2(0, z.y - hh)],
-		[Vector2(0, 0), Vector2(0, z.y), Vector2(w, z.y), Vector2(w, 0)], [Vector2(z.x, 0), Vector2(z.x, z.y), Vector2(z.x - w, z.y), Vector2(z.x - w, 0)]]:
-		c.draw_polygon(PackedVector2Array(q), PackedColorArray([col, col, no, no]))
-	c.draw_set_transform_matrix(Transform2D())
+		var k := fposmod(t * (0.8 + 0.7 * h(i, 26.0)) + h(i, 27.0), 1.0)
+		var a := TAU * h(i, 28.0) + k * 2.2
+		var q := s + Vector2(cos(a) * (46.0 + 90.0 * k), -70.0 - 90.0 * h(i, 29.0) - 46.0 * k + 90.0 * k * k + sin(a) * 26.0)
+		var w := Vector2(cos(t * 9.0 + i), sin(t * 7.0 + i * 2.0) * 0.7) * (4.0 + 5.0 * h(i, 30.0)) * minf(1.0, (1.0 - k) * 3.0)
+		var o := w.orthogonal() * 0.42
+		_poly(c, PackedVector2Array([(q - w).round(), (q + o).round(), (q + w).round(), (q - o).round()]), STRAW[int(h(i, 31.0) * 5.99)])
+	var f: Vector2 = Iso.to_screen(m.face.x, m.face.y).normalized()
+	for i in 5:
+		var k := fposmod(t * 1.4 + i * 0.2, 1.0)
+		var q := s + Vector2(f.x * (52.0 + 44.0 * k), -84.0 + f.y * 26.0 - 20.0 * k)
+		_rag(c, q, 5.0 + 11.0 * k, 0.25 + 0.75 * k, i * 1.7)
 
 
 ## The whole of the phone's picture lit for a blink as a heavy blow lands.

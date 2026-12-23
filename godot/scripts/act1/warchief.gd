@@ -175,6 +175,14 @@ func can(_m, a: Dictionary, _dist: float, _los: bool) -> bool:
 	return true
 
 
+## (how much of him goes white as he is struck, monster.gd: painted anew, none; he lights up where the blade lands: chief_anew.gd struck)
+func flash_k(m) -> float:
+	if not ChiefAnew.CHIEF_ANEW:
+		return 1.0
+	ChiefAnew.struck(m)
+	return 0.0
+
+
 ## NEVER LONG ON ONE SPOT (painted anew): after every second blow made where he stood he takes his rush, if it is ready and he has room to run: it leaves him
 ## at the other side of his camp. The rush itself, its warning, wait and harm are as they were.
 const STAYS := 2
@@ -231,7 +239,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	if float(a1["step"]) >= every:
 		a1["step"] = float(a1["step"]) - every
 		if dist < float(FOOTFALL["near"]):
-			hero.kick(FOOTFALL["by"])
+			hero.kick(float(FOOTFALL["by"]) * (2.2 if ChiefAnew.CHIEF_ANEW and raging() else 1.0))
 			if ChiefAnew.CHIEF_ANEW:
 				a1["steps"] = int(a1.get("steps", 0)) + 1
 				peril(m, "warchief:step", m.world, {"dur": 1.2, "a": Stoker.nearest_frame(m.face), "b": float(a1["steps"] % 40)})

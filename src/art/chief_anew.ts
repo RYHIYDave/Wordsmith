@@ -111,6 +111,10 @@ export interface CaFrame {
   spit?: number;
   /** (his arrival) What his left hand holds: a haunch of meat. */
   meat?: boolean;
+  /** His own tree is not in his hands (it stands where he drove it in). */
+  bare?: boolean;
+  /** More than him, added in his own lengths before he is turned on the floor (a tree he has torn out). */
+  more?: (b: Solid7, M: Mats, r: Rig) => void;
 }
 export const STILL: Hang = { belly: [0, 0, 0], cheek: [0, 0, 0], hide: [0, 0, 0], kilt: [0, 0, 0], fling: 0 };
 /** HIM STANDING: the tree lying on his right shoulder, his fist low on it, his elbow by his ribs, his head a little to the other side; his left arm hanging heavy, bent, open. */
@@ -165,7 +169,7 @@ export const clubAt = (p: Pose, d: number): V3 => at3(add(p.fistR, p.hip), norm(
 
 // --- THE PIECES -------------------------------------------------------------------------------------------------------------------------------
 type Row = { p: V3; x: number; y: number; o?: number };
-const row = (p: V3, x: number, y = x, o = 0): Row => ({ p, x, y, o });
+export const row = (p: V3, x: number, y = x, o = 0): Row => ({ p, x, y, o });
 
 /** A hand closed round a shaft at `g` along `ax` (its thumb toward `ax`), come to it from `from`. */
 function grip(b: Solid7, name: string, m: number, nail: number, g: V3, ax: V3, from: V3, r: number, big: number): void {
@@ -221,8 +225,8 @@ function onTrunk(u: number, deg: number, out: number, belly: V3 = [0, 0, 0], bre
   return [f + x + belly[0] * bl, y + belly[1] * bl, u + belly[2] * bl];
 }
 
-interface Mats { [k: string]: number }
-function mats(b: Solid7, stone: number): Mats {
+export interface Mats { [k: string]: number }
+export function mats(b: Solid7, stone: number): Mats {
   const M: Mats = {}, line = stone > 0 ? (-14 + stone * 164) * CK : -1e9;
   // (HIS DEATH: the stone creeping up him from the floor: everything of him under its line)
   const S = (k: string, s: Stuff, takes = true): void => {
@@ -306,7 +310,7 @@ function limb(b: Solid7, name: string, m: number, rows: readonly Row[], ref: V3,
 }
 
 /** THE CLUB from a fist at `h` along `d`. */
-function clubSolid(b: Solid7, M: Mats, h: V3, d: V3): void {
+export function clubSolid(b: Solid7, M: Mats, h: V3, d: V3): void {
   const x = sq([0.3, 0.8, 0.5], d), y = cross(d, x), P = (a: number, u = 0, v = 0): V3 => at3(h, d, a, x, u, y, v);
   // the handle, worn; the trunk, bent a little on its way; the bole
   b.loft('clbut', M.wood, along([row(P(CLUB.butt), 2.2), row(P(CLUB.butt + 1), 2.9)], x, 7), { cap: [true, true] });
@@ -611,7 +615,8 @@ export function solidOf(fr: CaFrame): Solid7 {
   // --- HIS HEAD, HIS CROWN, HIS CLUB -----------------------------------------------------------------------------------------------------------------
   const H = headSolid(b, M, r, p, hang.cheek);
   crownSolid(b, M, H, r.head, add(hang.cheek, mul(hang.hide, 0.35)));
-  clubSolid(b, M, r.fistR, r.dir);
+  if (!fr.bare) clubSolid(b, M, r.fistR, r.dir);
+  fr.more?.(b, M, r);
   if (!(fr.stone && fr.stone > 0.6)) b.glows.push({ a: H(10.5, 4.8, 1.4), b: H(10.5, -4.8, 1.4), r: 4.6, k: 0.75 });
   // (its way through the air: torn sheets of dust and fire, two or three tones, gone in frames)
   if (fr.smear && fr.smear.length > 1) {
