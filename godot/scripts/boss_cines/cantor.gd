@@ -3,9 +3,10 @@
 ## HE IS HEARD BEFORE HE IS SEEN (`wait`): far up his ground, in the haze under its two far walls, swinging his bell.
 ## The hero comes into his ground: he comes down toward us, a step, a stroke, a step; stops; nothing for half a second. Then, too late, the
 ## same steps and the same bell: an echo walks out of the one wall, stone running off it, and another out of the other. He strikes once
-## more, and the echo RUNS: down both walls, one after another out of the rock, each a beat behind the last and a little fainter, till they
-## stand all round. Every staff goes up together, held. "Your echo is mine now.", and the canyon says it back, twice. One stroke: they go
-## to dust, the far ones first, and he stands as his fight has him.
+## more, and the echo runs: four more out of the rock, round the bowl, each a beat behind the last. Every staff goes up together; silence. Then
+## ONE MORE STEPS OUT OF THE WALL, AND IT IS THE HERO'S (hero_echo.gd): their own body, weapon and walk, in the echoes' pink; it stops an
+## arm's length off and turns to them. "Your echo is mine now." It lifts their own weapon, and the canyon says the line back, twice.
+## One stroke: they go to dust, the hero's own the last, and he stands as his fight has him.
 ## EVERY ECHO DOES HIS OWN MOVES, picture for picture, late. It touches nobody.
 ## His pictures here are a figure of their own (cantor_entrance), put on him as his floor is laid and taken off as his fight begins.
 extends RefCounted
@@ -32,37 +33,45 @@ const LATE_2 := LATE + 0.25
 const STRIKE := LATE + 1.45
 ## (the choir: the first answers so long after him, each next so long after the last)
 const BEAT := 0.5
-const NEXT := 0.13
-const LIFT := STRIKE + 1.9
-const SAY := LIFT + 0.4
-const LAST := SAY + 2.42
+const NEXT := 0.15
+const LIFT := STRIKE + 1.25
+## (half a second of nothing under the raised staffs; then the hero's own, heard in the rock, seen, stopped; and he speaks)
+const YOURS := LIFT + T.LIFT + 0.45
+const COME_IN := 0.75
+const SAY := YOURS + COME_IN + 0.1
+const RAISE := SAY + 0.75
+const LAST := SAY + 2.3
 const GONE := LAST + T.LAST_AT
 const OVER := LAST + T.LAST
-const RANKS := 6
+const RANKS := 3
+## (and the hero's own goes to dust so long after the first of the others)
+const YOURS_GONE := GONE + 0.3
 
 const ENTRANCE := {
-	"wait": {"at": "work_at", "clip": "idle", "sound": "bell_ring", "db": -9.0, "near": 6.0, "far": 26.0},
-	"at_once": true, "walks": true, "no_bar": true, "no_ring": true, "flips": 2, "switch": "CANTOR_INTRO",
+	"wait": {"at": "work_at", "clip": "idle", "sound": "bell_ring", "db": -11.5, "near": 6.0, "far": 26.0},
+	"at_once": true, "walks": true, "no_bar": true, "no_ring": true, "flips": 3, "walk": {"to": "hero_to", "until": YOURS - 0.05}, "looks": "hero_looks",
+	## (the two of them close, him over them: the staff he holds up may go out of the top of the picture)
+	"open": [[YOURS - 0.4, OVER]], "switch": "CANTOR_INTRO",
 	"long": OVER + 0.08,
 	"breath": 1.4,
-	"cam": "cam", "zoom": 1.5, "ease": 6.0, "line_beside": 20.0,
+	"cam": "cam", "zoom": 1.5, "ease": 6.0, "line_beside": 14.0,
 	"beats": [
-		{"t": T.STROKE - WALK_IN, "do": "own", "fn": "toll", "db": -3.0, "reach": 6.0},
+		{"t": T.STROKE - WALK_IN, "do": "own", "fn": "toll", "db": -5.5, "reach": 6.0},
 		{"t": T.STROKE - WALK_IN, "do": "kick", "n": 1.0},
-		{"t": T.STROKE + T.ROUND - WALK_IN, "do": "own", "fn": "toll", "db": -1.0, "reach": 7.0},
+		{"t": T.STROKE + T.ROUND - WALK_IN, "do": "own", "fn": "toll", "db": -3.5, "reach": 7.0},
 		{"t": T.STROKE + T.ROUND - WALK_IN, "do": "kick", "n": 1.4},
-		{"t": STRIKE + T.STRIKE_AT, "do": "own", "fn": "toll", "db": 2.0, "reach": 11.0},
+		{"t": STRIKE + T.STRIKE_AT, "do": "own", "fn": "toll", "db": -0.5, "reach": 11.0},
 		{"t": STRIKE + T.STRIKE_AT, "do": "kick", "n": 3.0},
-		{"t": LIFT - 0.1, "do": "sound", "name": "choir_rise", "db": 1.0},
+		{"t": LIFT - 0.1, "do": "sound", "name": "choir_rise", "db": -1.5},
 		{"t": LIFT + 0.28, "do": "own", "fn": "raised"},
 		{"t": LIFT + 0.28, "do": "kick", "n": 4.0},
 		{"t": SAY, "do": "own", "fn": "his_line", "secs": 2.5, "says": true},
-		{"t": SAY + 1.0, "do": "own", "fn": "said_back", "pitch": 0.86, "db": -6.0},
-		{"t": SAY + 1.75, "do": "own", "fn": "said_back", "pitch": 0.72, "db": -12.0},
-		{"t": GONE, "do": "own", "fn": "toll", "db": 3.0, "reach": 11.0},
-		{"t": GONE, "do": "sound", "name": "slam", "db": -5.0},
+		{"t": SAY + 0.95, "do": "own", "fn": "said_back", "pitch": 0.86, "db": -8.0},
+		{"t": SAY + 1.6, "do": "own", "fn": "said_back", "pitch": 0.72, "db": -13.0},
+		{"t": GONE, "do": "own", "fn": "toll", "db": 0.0, "reach": 11.0},
+		{"t": GONE, "do": "sound", "name": "slam", "db": -8.0},
 		{"t": GONE, "do": "kick", "n": 3.0},
-		{"t": GONE + 0.1, "do": "sound", "name": "choir_silent", "db": 0.0},
+		{"t": GONE + 0.1, "do": "sound", "name": "choir_silent", "db": -2.5},
 		{"t": OVER - 0.7, "do": "name", "secs": 3.4},
 	],
 }
@@ -95,6 +104,20 @@ static func said_back(c, b) -> void:
 	if K != null and ResourceLoader.exists(VOICE):
 		K.say_back(load(VOICE), float(b["pitch"]), float(b["db"]))
 
+## Where the hero walks to while the first of it goes on: the place its echo will come to it at; where the hero is, if there is none.
+static func hero_to(c) -> Vector2:
+	var K = choir(c)
+	if K == null or K.spot.is_empty():
+		return c.hero.world
+	# (no sooner than must be: as the echo runs, not across the close picture of the three)
+	var way: float = c.hero.world.distance_to(K.spot["H"])
+	return K.spot["H"] if c.t > minf(YOURS - 0.45 - way / maxf(1.0, c.hero.walk_pace()), STRIKE + 0.9) else c.hero.world
+
+## Their own echo, once it is there to be looked at.
+static func hero_looks(c) -> Vector2:
+	var K = choir(c)
+	return K.spot["E"] if K != null and not K.spot.is_empty() and c.t > YOURS + 0.1 and c.t < OVER - 0.25 else c.m.world
+
 static func raised(c, _b) -> void:
 	var K = choir(c)
 	if K != null:
@@ -117,7 +140,7 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var a: Dictionary = on.call(1.0, him.x)
 	a["at"].y = him.y - 60.0
 	var H: Rect2 = c._hero_box().grow(10.0) if is_instance_valid(c.hero) else Rect2(him, Vector2.ZERO)
-	var his := Rect2(him + Vector2(-60, -190), Vector2(120, 206))
+	var his := Rect2(him + Vector2(-80, -190), Vector2(160, 206))
 	var room := Vector2(V.x, high)
 	a = _whole(a, his, H, room)
 	b = _whole(b, his, H, room, true)
@@ -128,10 +151,10 @@ static func cam(c, V: Vector2) -> Dictionary:
 	three = _whole(three, U3, H, room, true)
 	# (the choir, and the hero with it where that costs it nothing of its size; else the hero left out whole)
 	var U: Rect2 = K.box.merge(H)
-	var z: float = clampf(minf((V.x - 24.0) / U.size.x, (high - 16.0) / U.size.y), 0.8, 1.6)
-	if z < 0.94:
+	var z: float = clampf(minf((V.x - 24.0) / U.size.x, (high - 16.0) / U.size.y), 0.8, 1.35)
+	if z < 1.15:
 		U = K.box
-		z = clampf(minf((V.x - 24.0) / U.size.x, (high - 16.0) / U.size.y), 0.8, 1.6)
+		z = clampf(minf((V.x - 24.0) / U.size.x, (high - 16.0) / U.size.y), 0.8, 1.35)
 	var all := {"at": U.get_center(), "zoom": z}
 	all = _whole(all, U, H, room)
 	var end: Dictionary = on.call(1.45, him.x)
@@ -139,7 +162,13 @@ static func cam(c, V: Vector2) -> Dictionary:
 	out = _mix(out, three, (c.t - STOP) / 1.0)
 	out = _mix(out, all, (c.t - STRIKE - 0.05) / 1.7)
 	end = _whole(end, his, H, room)
-	return _mix(out, end, (c.t - GONE + 0.1) / 0.55)
+	# (face to face, the hero and its own; he over them, behind: as close as holds the two and him to the top of his pipes)
+	if K.yours != null and not K.spot.is_empty():
+		var E0: Vector2 = K.at_px(K.spot["E"])
+		var U2: Rect2 = c._hero_box().merge(Rect2(E0 + Vector2(-36, -104), Vector2(72, 110))).merge(Rect2(him + Vector2(-46, -142), Vector2(92, 146))).grow(4.0)
+		var z2: float = clampf(minf(V.x / U2.size.x, high / U2.size.y), 1.3, 2.0)
+		out = _mix(out, {"at": U2.get_center(), "zoom": z2}, (c.t - YOURS + 0.2) / 0.7)
+	return _mix(out, end, (c.t - GONE - 0.35) / 0.5)
 
 ## The hero whole in a shot, or whole out of it: moved the least it can be, `hold` kept in it.
 static func _whole(d: Dictionary, hold: Rect2, H: Rect2, room: Vector2, out_only := false) -> Dictionary:
@@ -254,6 +283,11 @@ class Choir extends Node:
 	var look
 	var art
 	var own_art
+	## (the hero's own echo, and where: {E: its place, H: the hero's, W: where in the wall, side}; the ruins, on the screen)
+	var yours = null
+	var spot := {}
+	var blocked: Array = []
+	var laid := false
 	var G: Dictionary
 	var pics: Dictionary
 	var got := {}
@@ -318,33 +352,10 @@ class Choir extends Node:
 		_echo("L", G["L"], G["L"].x - OUT, 1, LATE)
 		_echo("R", G["R"], G["R"].y - OUT, 1, LATE_2)
 		var stop: Vector2 = G["stop"]
-		for side in ["L", "R"]:
-			var left: bool = side == "L"
-			var along: float = G["L"].y if left else G["R"].x
-			var face: float = echoes[0 if left else 1]["face"]
-			for k in range(2, RANKS + 1):
-				# (the next a good stride on; a jut or a gap in the wall passed over, by half a tile at a time)
-				var f := INF
-				for tries in 4:
-					along += 1.25 if tries == 0 else 0.5
-					f = own()._face(m.mgr.map, along, stop.x if left else stop.y, left)
-					if f != INF and absf(f - face) <= 2.6:
-						break
-					f = INF
-				if f == INF:
-					break
-				face = f
-				var at := Vector2(f + T.RISE_TO, along) if left else Vector2(along, f + T.RISE_TO)
-				_echo(side, at, f, k, STRIKE + BEAT + NEXT * (k - 1))
 		box3 = Rect2(at_px(stop) + Vector2(-60, -190), Vector2(120, 206))
 		for e in echoes:
-			var p := at_px(e["at"])
-			var r := Rect2(p + Vector2(-58, -232), Vector2(116, 250))
-			box = r if box.size == Vector2.ZERO else box.merge(r)
-			if int(e["rank"]) == 1:
-				box3 = box3.merge(Rect2(p + Vector2(-56, -188), Vector2(112, 200)))
+			box3 = box3.merge(Rect2(at_px(e["at"]) + Vector2(-56, -188), Vector2(112, 200)))
 		var c0 := at_px(stop)
-		box = box.merge(Rect2(c0 + Vector2(-70, -236), Vector2(140, 262)))
 		var far: Vector2 = G["far"]
 		for q in [["haze", far - Vector2(0.5, 0.5), 0], ["haze", far + Vector2(0.9, -1.9), 0], ["wisp", far + Vector2(0.25, 0.25), 0]]:
 			var s := Sprite2D.new()
@@ -363,7 +374,134 @@ class Choir extends Node:
 		rings = Rings.new()
 		look.flat_layer.add_child(rings)
 		z_was = m.z_index
-		print("CANTOR CHOIR: he comes from %s to %s; %d echoes, %d down the one wall, %d down the other" % [G["far"], stop, echoes.size(), echoes.filter(func(e): return e["side"] == "L").size(), echoes.filter(func(e): return e["side"] == "R").size()])
+
+	## (as the hero is met) THE REST OF THE CHOIR AND THE HERO'S PLACE, by where the hero comes from: first the hero's, by a wall with nothing before
+	## it; then two more down either wall, each with a body's width of free wall between it and the next, none at a ruin; where a wall is
+	## seen along its length and has no room, the other wall has more.
+	func lay_rest() -> void:
+		laid = true
+		var stop: Vector2 = G["stop"]
+		for n in look.stands.get_children():
+			if n is Sprite2D and n.has_meta("look") and n.region_enabled and n.region_rect.size.x * n.scale.x >= 90.0 and n.region_rect.size.x * n.scale.x <= 320.0:
+				blocked.append(Rect2(n.position + n.offset * n.scale, n.region_rect.size * n.scale))
+		_find_spot(stop)
+		var taken: Array = echoes.map(func(e): return at_px(e["at"]))
+		var many := {"L": 1, "R": 1}
+		# (a side's next two; then, a side short, the other's)
+		for q in ["L", "R", "L", "R", "L", "R"]:
+			if echoes.size() >= 6:
+				break
+			var left: bool = q == "L"
+			var first: Dictionary = echoes[0 if left else 1]
+			var got_one := false
+			for k in range(1, 44):
+				var along: float = (first["at"].y if left else first["at"].x) + k * 0.25
+				var f: float = own()._face(m.mgr.map, along, stop.x if left else stop.y, left)
+				if f == INF or absf(f - float(first["face"])) > 7.0:
+					continue
+				var at := Vector2(f + T.RISE_TO, along) if left else Vector2(along, f + T.RISE_TO)
+				var p := at_px(at)
+				var off := p - at_px(stop)
+				if absf(off.x) > 420.0 or off.y > 118.0:
+					continue
+				var body := Rect2(p + Vector2(-30, -140), Vector2(60, 142))
+				if taken.any(func(o): return absf(o.x - p.x) < 76.0) or blocked.any(func(r): return r.intersects(body)):
+					continue
+				if not spot.is_empty() and (at_px(spot["W"]).x - p.x) ** 2 < 66.0 ** 2 and at_px(spot["W"]).y > p.y - 40.0:
+					continue
+				taken.append(p)
+				many[q] += 1
+				_echo(q, at, f, int(many[q]), STRIKE + BEAT + NEXT * (int(many[q]) - 1))
+				got_one = true
+				break
+			if not got_one:
+				many[q] = 9
+		for e in echoes:
+			var p2 := at_px(e["at"])
+			var r2 := Rect2(p2 + Vector2(-58, -232), Vector2(116, 250))
+			box = r2 if box.size == Vector2.ZERO else box.merge(r2)
+		box = box.merge(Rect2(at_px(stop) + Vector2(-70, -236), Vector2(140, 262)))
+		if not spot.is_empty():
+			yours = load("res://scripts/hero_echo.gd").new(m.mgr.hero)
+			look.stands.add_child(yours)
+		print("CANTOR CHOIR: he comes from %s to %s; %d echoes (%s); the hero to %s, its own echo out of the wall at %s to %s" % [G["far"], stop, echoes.size(), echoes.map(func(e): return e["side"]), spot.get("H"), spot.get("W"), spot.get("E")])
+
+	## THE HERO'S PLACE: below him on the screen, near enough that the three are in one close picture; its own echo's place an arm's length off,
+	## level with it on the screen; and behind that a wall with nothing before it, two or three strides off. The nearest such to where the
+	## hero comes in, with a clear way to it.
+	func _find_spot(stop: Vector2) -> void:
+		var map = m.mgr.map
+		var h: Vector2 = m.mgr.hero.world
+		var least := INF
+		for i in range(-16, 17):
+			for j in range(-16, 17):
+				var H := stop + Vector2(i, j) * 0.5
+				var o := H - stop
+				if o.x + o.y < 2.4 or o.x + o.y > 6.0 or absf(o.x - o.y) > 9.0 or not m.mgr.clear(H.x, H.y, 0.42):
+					continue
+				for left in [true, false]:
+					var E := H + (Vector2(-1.05, 1.05) if left else Vector2(1.05, -1.05))
+					if not m.mgr.clear(E.x, E.y, 0.35):
+						continue
+					var k: float = own()._run(map, E, Vector2(-1, 0) if left else Vector2(0, -1))
+					if k < 0.7 or k > 4.6:
+						continue
+					var f: float = own()._face(map, E.y if left else E.x, E.x if left else E.y, left)
+					var W := Vector2(f, E.y) if left else Vector2(E.x, f)
+					var body := Rect2(at_px(W) + Vector2(-24, -104), Vector2(48, 108))
+					if blocked.any(func(r): return r.intersects(body) or r.has_point(at_px(H)) or r.has_point(at_px(E))):
+						continue
+					var way := h.distance_to(H)
+					var ok := way < 13.0
+					for q in int(way * 3.0):
+						var p := h.lerp(H, q / (way * 3.0))
+						ok = ok and m.mgr.clear(p.x, p.y, 0.3)
+					if not ok:
+						continue
+					# (the two of them to one side of him, not before him)
+					var mid := (H + E) / 2.0 - stop
+					var cost := way * 0.2 + maxf(0.0, k - 2.0) * 1.0 + absf(o.x + o.y - 3.2) * 0.9 + absf(absf(mid.x - mid.y) - 3.6) * 0.9
+					if cost < least:
+						least = cost
+						spot = {"H": H, "E": E, "W": W, "side": "L" if left else "R"}
+
+	## THE HERO'S OWN, by the scene's clock: out of the rock at the hero's walk, stopped, turned; the weapon up; to dust, the last of them.
+	func _yours() -> void:
+		var q: float = t - YOURS
+		if yours == null or q < 0.0:
+			return
+		var left: bool = spot["side"] == "L"
+		var h: Vector2 = m.mgr.hero.world
+		var E: Vector2 = spot["E"]
+		var W: Vector2 = spot["W"] + (Vector2(0.2, 0) if left else Vector2(0, 0.2))
+		var lift := float(m.mgr.map.lift_at(E.x, E.y))
+		var gone := clampf((t - YOURS_GONE) / T.DUST, 0.0, 1.0)
+		if once("yours"):
+			m.mgr.sfx.play("ledge_crumble", -3.0)
+			ring(W, 2.5, 0.8)
+		if gone >= 1.0:
+			yours.visible = false
+			return
+		var stone := 1.2 * (1.0 - clampf((q - 0.12) / 0.75, 0.0, 1.0))
+		var on := "front" if left else "frontL"
+		var at_him := "side" if left else "sideL"
+		if q < COME_IN:
+			# (its feet by the way it goes: the hero's own walk, as many of its pictures as the hero shows over the same ground)
+			var gone_on: float = W.distance_to(E) * q / COME_IN
+			yours.pose(W.lerp(E, q / COME_IN), lift, on, 2, int(gone_on / maxf(1.0, m.mgr.hero.SPEED) * 30.0), stone, 0.0)
+			return
+		if once("yours_there"):
+			m.mgr.sfx.play("step_stone", -6.0)
+		# (turned: its face to yours, a moment after its feet)
+		var side := on if q < COME_IN + 0.12 else at_him
+		if t < RAISE:
+			yours.pose(E, lift, side, 0, int((q - COME_IN) * 12.0), stone, 0.0)
+			return
+		if once("yours_up"):
+			m.mgr.sfx.play("echo", -5.0)
+			ring(E, 3.0, 0.9)
+		var up: int = yours.raised(yours.BakedHero.SIDES.find(at_him))
+		yours.pose(E, lift, at_him, 14, mini(int((t - RAISE) * 26.0), up), 0.0, gone)
 
 	func own():
 		return load("res://scripts/boss_cines/cantor.gd")
@@ -392,7 +530,7 @@ class Choir extends Node:
 		var i := 0
 		# (its place by the picture it is in, not by the clock between two: its feet do not slide)
 		var on := OUT if first else T.RISE_TO
-		var gone_at: float = GONE + 0.05 * (RANKS - int(e["rank"]))
+		var gone_at: float = GONE + 0.07 * maxi(0, RANKS - int(e["rank"]))
 		if t >= gone_at:
 			name = "dust"
 			i = int((t - gone_at) * 20.0)
@@ -431,7 +569,7 @@ class Choir extends Node:
 		if t >= LIFT:
 			lit *= 1.35
 		# (as he speaks, and each time the canyon says it back, their light goes out along the walls from him, one after another)
-		for w in [LIFT + 0.28, SAY + 0.1, SAY + 1.0, SAY + 1.75]:
+		for w in [LIFT + 0.28, SAY + 0.1, SAY + 0.95, SAY + 1.6]:
 			var on_t: float = t - float(w) - 0.09 * (int(e["rank"]) - 1)
 			if on_t > 0.0:
 				lit += 1.5 * exp(-on_t * 5.0)
@@ -451,14 +589,14 @@ class Choir extends Node:
 		var n: int = echoes.find(e)
 		var soft := -3.5 * (int(e["rank"]) - 1)
 		if once("rock%d" % n):
-			sfx.play("ledge_crumble", (-3.0 if first else -8.0) + soft * 0.5)
+			sfx.play("ledge_crumble", (-5.5 if first else -9.0) + soft * 0.5)
 		if first and q > 0.55 and once("step%d" % n):
 			sfx.play("step_stone", -6.0)
 		var struck: float = float(e["late"]) + (T.STROKE if first else T.STRIKE_AT)
 		if t >= struck and once("bell%d" % n):
-			_bell(at, (-7.0 if first else -8.0) + soft * 0.6, 0.94 if first else 0.94 - 0.03 * int(e["rank"]), float(e["a"]) * 0.8, 5.0 if first else 3.5)
+			_bell(at, (-9.5 if first else -10.0) + soft * 0.6, 0.94 if first else 0.94 - 0.03 * int(e["rank"]), float(e["a"]) * 0.8, 5.0 if first else 3.5)
 		if first and t >= STRIKE + BEAT + T.STRIKE_AT and once("again%d" % n):
-			_bell(at, -7.0, 0.92, 0.8, 4.0)
+			_bell(at, -9.5, 0.92, 0.8, 4.0)
 
 	func _bell(at: Vector2, db: float, pitch: float, a: float, reach: float) -> void:
 		var sfx = m.mgr.sfx
@@ -472,11 +610,11 @@ class Choir extends Node:
 	func shaken() -> void:
 		var FL = load("res://scripts/fx_looks.gd")
 		var fx = m.mgr.fx
-		m.mgr.sfx.play("ledge_crumble", 0.0)
-		m.mgr.sfx.play("bell_ring", 0.0)
+		m.mgr.sfx.play("ledge_crumble", -2.5)
+		m.mgr.sfx.play("bell_ring", -2.5)
 		ring(m.world, 11.0, 1.0)
 		for e in echoes:
-			if int(e["rank"]) in [1, 4]:
+			if int(e["rank"]) in [1, 3]:
 				ring(e["at"], 7.0, 0.8)
 			if fx != null:
 				var f0: Vector2 = Vector2(float(e["face"]) + 0.2, e["at"].y + 0.7) if e["side"] == "L" else Vector2(e["at"].x + 0.7, float(e["face"]) + 0.2)
@@ -547,9 +685,12 @@ class Choir extends Node:
 			t = maxf(0.0, float(c.t))
 			m.z_index = 2
 			_near()
+			if not laid and is_instance_valid(c.hero):
+				lay_rest()
 			_him(c)
 		for e in echoes:
 			_echo_step(e)
+		_yours()
 		var sunk := clampf((t - LATE - 0.2) / 1.2, 0.0, 1.0) * 0.22 + clampf((t - STRIKE - T.STRIKE_AT) / 0.9, 0.0, 1.0) * 0.24
 		sunk *= clampf(1.0 - (t - GONE) / 0.6, 0.0, 1.0)
 		dim.color.a = sunk
@@ -557,7 +698,7 @@ class Choir extends Node:
 		for s in haze:
 			s.modulate.a = clampf(1.0 - (t - 1.2) / 2.0, 0.0, 1.0)
 			s.visible = s.modulate.a > 0.0
-		if done and t > GONE + 1.4:
+		if done and t > GONE + 1.6:
 			_clear()
 
 	## (his fight's own pictures, let go of while he is far off, read in ahead of it: monsters.gd _hold_near)
@@ -587,7 +728,7 @@ class Choir extends Node:
 				if is_instance_valid(e[k]):
 					e[k].queue_free()
 		echoes = []
-		for s in haze + [dim, rings]:
+		for s in haze + [dim, rings, yours]:
 			if is_instance_valid(s):
 				s.queue_free()
 		haze = []

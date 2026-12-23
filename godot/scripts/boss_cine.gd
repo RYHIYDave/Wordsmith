@@ -46,6 +46,7 @@ const TOWARD := 0.9
 ##   own    a static function of his own file, `fn`, called with (this entrance, the beat): anything his alone (a mark of his own,
 ##          a sound of his own), without touching this file. A mark it lays on the floor it hands to the stage as it lays it
 ##          (`c.hand(P.list.back())`): swept off as the entrance ends (NOTHING LEFT BEHIND, below)
+##   `looks`   the file's function (this entrance): where the hero, held, looks, instead of at him
 ## TWO KEYS OF THE CANTOR'S, off unless a file says them: `at_once`: his scene begins the moment his fight does, not as his work comes round
 ##          (`wait`). `no_bar`: the hero's life bar put away with the rest of the screen's writing while the framing holds (hero.gd). (For the
 ##          check: `walks`: he himself walks in it, his place changing.)
@@ -544,6 +545,9 @@ func _process(dt: float) -> void:
 			# (the hero turned to face him, and held so)
 			if is_instance_valid(m) and not led:
 				var to_him: Vector2 = m.world - hero.world
+				# (`looks`: the hero turned to where his file's function says, not to him)
+				if spec.has("looks") and own != null:
+					to_him = Vector2(own.call(str(spec["looks"]), self)) - hero.world
 				if to_him.length() > 0.01:
 					hero.face = to_him.normalized()
 	if not is_instance_valid(m) or m.dead or not is_instance_valid(hero) or not hero.alive or t >= long:
