@@ -240,7 +240,7 @@ func _camera(dt: float) -> void:
 		if f0 != null and f0.ph > 1 and f0.mode == "fight" and f0.shovel == null:
 			var at0 := F.stone_to_world(stone, F.HIS_PLACE.x, F.HIS_PLACE.y)
 			over = (hero.world.x + hero.world.y - at0.x - at0.y) * 8.0 + (ALL_OF_HIM if f0.ph == 2 else CLOSE_BY)
-			want = minf(want, SCREEN.y / clampf(over + UNDER_HERO, VIEW["h"], 400.0))
+			want = minf(want, SCREEN.y / clampf(over + UNDER_HERO, VIEW["h"], 424.0))
 	zoom += (want - zoom) * (1.0 - exp(-dt * VIEW["ease"]))
 	if absf(want - zoom) < 0.004:
 		zoom = want

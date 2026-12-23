@@ -280,7 +280,7 @@ func _film() -> void:
 	h.auto_attack = false
 	_go(Vector2.ZERO)
 	print("FILM DIES %d" % Engine.get_frames_drawn())
-	await _secs(11.5)
+	await _secs(9.5)
 	print("FILM TO %d; his moves %s" % [Engine.get_frames_drawn(), str(M._monsters.used)])
 
 

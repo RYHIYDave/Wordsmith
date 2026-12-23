@@ -1044,8 +1044,8 @@ static func _ground(g: Cx, S: Vector2, f, t: float) -> void:
 				var w: float = F.GAZE["width"] / 2.0 * 22.0 * (0.6 + 0.5 * n1(far * 2 + d * 0.3, 41))
 				g.fill = Color(C_SCORCH, 0.12 * al)
 				if Anew.EYE_ANEW:
-					w *= 0.35 + 0.8 * h(roundf(d * 10), k, 8)
-					g.rect(roundf(q.x - w / 2 + (h(roundf(d * 10), k, 6) - 0.5) * 9.0), roundf(q.y - 2 - 3 * h(roundf(d * 10), k, 5)), roundf(w), 2 + roundf(4 * h(roundf(d * 10), k, 4)))
+					w *= 0.12 + 0.42 * h(roundf(d * 10), k, 8)
+					g.rect(roundf(q.x - w / 2 + (h(roundf(d * 10), k, 6) - 0.5) * 20.0), roundf(q.y - 2 - 3 * h(roundf(d * 10), k, 5)), roundf(w), 1 + roundf(2 * h(roundf(d * 10), k, 4)))
 				else:
 					g.rect(roundf(q.x - w / 2), roundf(q.y - 2), roundf(w), 4)
 				if h(roundf(d * 10), k, 3) < 0.08 * al:
