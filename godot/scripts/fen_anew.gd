@@ -131,7 +131,6 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	if ResourceLoader.exists(EYE + ".png"):
 		_J = JSON.parse_string(FileAccess.get_file_as_string(EYE + ".json"))
 		_his = Sprite2D.new()
-		_his.texture = load(EYE + ".png")
 		_his.region_enabled = true
 		_his.scale = Vector2.ONE * 2.0 / float(_J["sheets"]["eye"]["per"])
 		_his.visible = false
@@ -380,6 +379,11 @@ func _show_his() -> void:
 	if _his == null:
 		return
 	var t := _looked
+	# (its picture held only while it is wanted: his entrance has the same one, and lets it go as his fight begins)
+	if mode == "looks" and _his.texture == null:
+		_his.texture = load(EYE + ".png")
+	elif mode != "looks" and _his.texture != null:
+		_his.texture = null
 	_his.visible = mode == "looks" and Places.EYE_AT_GATE != 1 and t >= PARTS[0] - 0.12 and t < SHUTS[1] + 0.35
 	if not _his.visible:
 		return
