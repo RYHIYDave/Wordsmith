@@ -33,8 +33,8 @@ static var RATKING_GIANT := false:
 		_fit(on)
 ## (what the giant's body changes, tiles, degrees: today's kept in WAS)
 const FIT := {"GAIT": {"stopAt": 3.6, "cycle": 0.25}, "BITE9": {"near": 1.6, "reach": 5.1, "arc": 68.0}, "ROLL9": {"half": 1.4, "endR": 2.6},
-	"UNKNOT9": {"ring": 4.0}, "WORDS": {"from": 2.7, "rise": 25.0}, "UNKNOT": {"near": 3.4, "far": 5.4, "apart": 5.0, "room": 1.5},
-	"far": [4.8, 12.0, 0.0, 9.0], "near": [0.0, 3.2, 3.4, 0.0], "r": 1.9}
+	"UNKNOT9": {"ring": 4.0}, "WORDS": {"from": 2.7, "rise": 25.0}, "UNKNOT": {"near": 3.4, "far": 5.4, "apart": 5.0, "room": 1.9},
+	"far": [4.8, 12.0, 0.0, 9.0], "near": [0.0, 3.2, 2.2, 0.0], "r": 1.9}
 ## (HARDER BY WHAT HE DOES, not by more life: under two thirds of it a bite is followed by another at once, he turned on the hero afresh;
 ## under a third his roll comes back)
 const AGAIN := {"bite": 0.66, "roll": 0.34}
@@ -152,6 +152,7 @@ func reachable(_m) -> bool:
 ## (what goes with the giant: made as he first wakes)
 var rats = null
 var _again := false
+var _before := ""
 
 
 ## BY HIS PROFILE, as act1.gd has it; but how near and how far the giant reaches is his body's.
@@ -168,6 +169,26 @@ func fast_now() -> bool:
 	var t: float = act["t"]
 	var id: String = acts()[act["i"]]["id"]
 	return (id == "ratking:roll" and t >= float(ROLL9["strike"][0]) and t < float(ROLL9["brake"])) or (id == "ratking:unknot" and t >= float(UNKNOT9["hit"]) - 0.04 and t < float(UNKNOT9["hit"]) + 0.14)
+
+
+## A BODY AS BROAD AS HIS KEEPS OFF THE WALLS: where there is not room for it he goes back from them, a step at a time (not in his roll's run,
+## nor while he is rats).
+func _off_walls(m, dt: float) -> void:
+	if fast_now() or unknotted() or m.mgr.clear(m.world.x, m.world.y, 1.7):
+		return
+	var v := Vector2.ZERO
+	for k in 16:
+		var d := Vector2.from_angle(k * TAU / 16.0)
+		for far in [1.1, 1.8, 2.6]:
+			if not m.mgr.clear(m.world.x + d.x * far, m.world.y + d.y * far, 0.3):
+				v -= d / far
+	if v.length() > 0.01:
+		slide(m, v.normalized() * 2.6 * dt)
+
+
+## (a body as big as his flashes fainter as it is struck: monster.gd)
+func flash_k(_m) -> float:
+	return 0.3 if RATKING_GIANT else 1.0
 
 
 ## (touch.gd: the gold ring of whoever is aimed at is drawn by him, under his feet)
@@ -290,6 +311,7 @@ func tick(m, dt: float, _dist: float, _hero) -> bool:
 		_with(m)
 		if rats != null:
 			rats.fighting = true
+			_off_walls(m, dt)
 			# (one that cannot keep up, now and then, as he goes)
 			if mode == "walk" and floori(was / 0.5) != floori(a1["fight"] / 0.5):
 				rats.spill(1, 1.3, -m.face, 30.0)
@@ -330,7 +352,8 @@ static func flight_of(m, at: Vector2, f: Vector2) -> float:
 
 ## When his word's line is locked on his move's clock: BY HIS PROFILE, "wordLock" (WORDS9.lock today, 1.0 s).
 func word_lock(m) -> float:
-	return float(fear_k(m, "wordLock", WORDS9["lock"]))
+	# (the giant's leaves him two tiles nearer whoever it is for, so its line is locked that much sooner: as long a warning as the knot's)
+	return float(fear_k(m, "wordLock", WORDS9["lock"])) - (0.21 if RATKING_GIANT else 0.0)
 
 
 ## wordFrom: where his word flies from now, and its way: toward his aim (act x, y).
@@ -594,7 +617,10 @@ func end(m, a: Dictionary, hero) -> void:
 	var was := _again
 	_again = false
 	var id := fear_id(a)
-	if was or not AGAIN.has(id) or m.life > m.max_life * float(AGAIN[id]) or not m.sees_hero(hero):
+	# (his burst and the bite on its heels are blow enough: that bite is not followed by another)
+	var heels := _before == "unknot"
+	_before = id
+	if was or (id == "bite" and heels) or not AGAIN.has(id) or m.life > m.max_life * float(AGAIN[id]) or not m.sees_hero(hero):
 		return
 	var i: int = 0 if id == "bite" else 2
 	var A := acts()

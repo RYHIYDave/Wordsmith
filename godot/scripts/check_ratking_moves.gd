@@ -3,7 +3,7 @@
 ## stepped out of), is struck, and dies. Run with --write-movie for the film (tools/ratking_moves_film.sh). It checks as it goes: that each
 ## blow lands and is got out of; what of memory he holds; that nothing he is cut from is missing; that his crown never leaves the picture nor
 ## goes behind his name; that a touch on the floor still lands where the finger is, the picture drawn back.
-## WS_RK_ONLY=<a,b>: some of it only: walk, bite, words, roll, unknot, struck, die. WS_RK_STILLS=1: a picture every sixth frame.
+## WS_RK_ONLY=<a,b>: some of it only: walk, bite, words, roll, unknot, struck, stages, die. WS_RK_STILLS=1: a picture every sixth frame.
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
@@ -22,6 +22,8 @@ var crown := INF
 var frames := 0
 var slow := 0.0
 var stage := ""
+var begun := 0
+var _was_act = null
 
 
 func _line(good: bool, s: String) -> void:
@@ -91,6 +93,9 @@ func _move(i: int, away := Vector2.ZERO, when := 0.35, rest := 0.35) -> bool:
 	var guard := 0
 	while boss.h2.act != null and guard < 240:
 		guard += 1
+		if not is_same(boss.h2.act, _was_act):
+			_was_act = boss.h2.act
+			begun += 1
 		var t: float = boss.h2.act["t"]
 		B._stick(Vector2.ZERO)
 		if away != Vector2.ZERO and t > when and t < when + 1.1:
@@ -185,6 +190,21 @@ func run(main, hero, d: String) -> void:
 			await _strikes()
 			await _for(0.35)
 		await _for(0.4)
+	if does.call("stages"):
+		# (HIS SECOND STAGE: a bite, and another at once, turned on the hero afresh; HIS THIRD: the roll that comes back)
+		boss.life = boss.max_life * 0.5
+		boss.h2._before = ""
+		_stand(HOME, HOME + Vector2(0.7071, -0.7071) * 3.2)
+		await _for(0.3)
+		begun = 0
+		await _move(0)
+		_line(begun == 2, "his second stage: a bite is followed by another at once (%d begun)" % begun)
+		boss.life = boss.max_life * 0.25
+		_stand(HOME + Vector2(1, 2), HOME + Vector2(-4.0, 2))
+		await _for(0.3)
+		begun = 0
+		await _move(2, Vector2(0, -1), 0.3)
+		_line(begun == 2, "his third stage: his roll comes back (%d begun)" % begun)
 	# (a touch on the floor lands where the finger is, the picture drawn back)
 	var V: Transform2D = M.get_viewport().get_canvas_transform()
 	var P := Vector2(900, 300)
