@@ -64,7 +64,7 @@ export function colours(stuffs: Stuff[], torch: RGB[], day: (c: RGB, tone: numbe
       const k = w > 2 ? [0.42, 0.84][w - 3] : (below?.mix ?? [0, 0.3, 0.76])[w], T = w > 2 ? second : w === 2 && below ? below.ramp : torch, base = s.tones[4], g = (base[0] + base[1] + base[2]) / 330;
       const mix = (c: RGB, i: number): RGB => [0, 1, 2].map((q) => Math.round(mn(255, c[q] * (1 - k) + T[i][q] * (0.75 + 0.25 * g) * k))) as RGB;
       s.tones.forEach((c, i) => { NIGHT.push(mix(c, i)); DAY.push(mix(day(c, i, m), i)); });
-      const keep = s.warm ? [0.26, 0.5, 0.8, 0.5, 0.8][w] : 0.26, at = ROW[m][w];
+      const keep = s.warm ? [0.26, 0.5, 0.8][w] : 0.26, at = ROW[m][w];
       for (const [from, to] of [[NIGHT, CLOUD], [DAY, CLOUD_DAY]]) s.tones.forEach((_, i) => {
         const t = i < 4 || s.steady ? i : 4 + (i - 4) * keep, a = Math.floor(t), b = mn(8, a + 1);
         to.push([0, 1, 2].map((q) => Math.round(from[at + a][q] * (1 - t + a) + from[at + b][q] * (t - a))) as RGB);

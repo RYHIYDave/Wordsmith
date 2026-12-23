@@ -72,6 +72,7 @@ const CHAIN_TEXT := Color("#f2eee6")
 const CHAIN_EDGE := Color("#9a98a8")
 const Stoker := preload("res://scripts/stoker.gd")
 const Fleshmancer := preload("res://scripts/fleshmancer.gd")
+const FleshAnew := preload("res://scripts/fleshmancer_anew.gd")
 const MiniFm := preload("res://scripts/minifm.gd")
 const Keybearers := preload("res://scripts/keybearers.gd")
 ## (FLOOR 2 LONGER, THE CELL ROW: the turnkey, by his own rules: turnkey.gd; cell_row.gd)
@@ -2752,7 +2753,14 @@ func _die() -> void:
 		mgr.hero.killed(self)
 		# (and his word on a big kill: game.ts quip, speech.gd)
 		if mgr.main != null and mgr.main._speech != null:
-			mgr.main._speech.killed(self)
+			if art != null and art.name == FleshAnew.DRAWN:
+				# (the hero holds his tongue till the pit has closed: his line stood over the whole of that death)
+				var talk = mgr.main._speech
+				get_tree().create_timer(FleshAnew.QUIET).timeout.connect(func() -> void:
+					if is_instance_valid(self) and is_instance_valid(mgr):
+						talk.killed(self))
+			else:
+				mgr.main._speech.killed(self)
 	# (THE WARLOCK: a cursed one dying spreads every burn on it to those near it: game.ts kill, spreadBurns)
 	if curse_t > 0.0:
 		mgr.spread_burns(self)
@@ -2915,6 +2923,8 @@ func _show() -> void:
 	# (one painted truly from all eight sides, never mirrored: the endless boss; the Troll Chieftain redrawn, act1/warchief.gd)
 	# (THE CULT ANEW, behind cult_anew.gd CULT_ANEW: another picture of the same moment, the old figure's never asked for)
 	var anew: bool = CultAnew.CULT_ANEW and CultAnew.on(self)
+	if dead and art.name == FleshAnew.DRAWN:
+		FleshAnew.fallen(self, _dead_for)
 	var f: Dictionary = CultAnew.frame_of(self, "idle" if held else _list) if anew else art.frame(face.x, face.y, list, i, kind == "wsboss" or ((kind == "warchief" or kind == "foreman" or kind == "unfinished" or kind == "warden") and art.sides == 8) or (art.sides == 8 and (art.name in CELL_ROW_FIGURES or art.name in CLIMBER_FIGURES)))
 	if anew and f.is_empty():
 		if _sprite.texture != null:
@@ -2926,8 +2936,14 @@ func _show() -> void:
 	_lit_f = f
 	if had or not (f.get("lights", []) as Array).is_empty():
 		_lights.queue_redraw()
+	if kind == "fleshmancer" or FleshAnew.anew(art):
+		FleshAnew.dress(_sprite, art, _list)
 	_sprite.texture = f["tex"]
 	_sprite.offset = f["offset"]
+	if FleshAnew.anew(art):
+		FleshAnew.part(self, mgr.hero if mgr != null else null)
+	if dead and kind == "fleshmancer":
+		_sprite.offset.y -= FleshAnew.still_up(self, _dead_for)
 	_sprite.flip_h = f["flip"]
 	_sprite.scale = Vector2.ONE * float(f["scale"]) * look
 	# (a body as big as the Moth's flashes fainter: render.ts, its kind's own Act1Fx.flash)
@@ -3073,6 +3089,9 @@ var dead2 := {}
 func _head() -> float:
 	Looks.ready_up()
 	# (THE BARS BY THE FIGURE, behind its switch, off: a redrawn figure's own top: bars_by_figure.gd)
+	# (THE FLESHMANCER PAINTED ANEW, off: over the skull on his staff)
+	if FleshAnew.anew(art):
+		return FleshAnew.top(_sprite)
 	var own: float = BarsByFigure.top_of(art.name) if art != null else -1.0
 	if own >= 0.0:
 		return own
@@ -3225,9 +3244,14 @@ func _draw_over(c: CanvasItem) -> void:
 		# floors past the fifth has none yet, and was drawn as an empty dark square, two of them a dark bar over the Carrion Queen)
 		var shown: Array = carries.filter(func(w): return mgr.loot.pics.has("word:" + str(w)))
 		var n := shown.size()
+		var by := 0.0
+		if FleshAnew.anew(art):
+			var to := FleshAnew.aside(self, top, n * 14.0)
+			by = roundf(to.x)
+			top = roundf(to.y)
 		for i in n:
 			var w: String = shown[i]
-			var x := -floorf((n * 14.0 - 2.0) / 2.0) + i * 14.0
+			var x := -floorf((n * 14.0 - 2.0) / 2.0) + i * 14.0 + by
 			var iy := top - 13.0 + bob
 			c.draw_rect(Rect2(x - 1.0, iy - 1.0, 14.0, 14.0), INK)
 			c.draw_rect(Rect2(x - 1.0, iy + 13.0, 14.0, 1.0), Looks.WORD.get(w, FR4))
