@@ -25,7 +25,7 @@ function scree(x: number, y: number): number {
   h += a < 1.35 ? -0.75 * (1 - (a / 1.35) ** 2) : a < 2.3 ? 0.42 * Math.sin(((a - 1.35) / 0.95) * 3.14) : 0;
   return h;
 }
-const LIGHTS = [[4, 5, 3.3, 6], [16, 5, 3.3, 6], [19, 17, 3.3, 5.4], [6, 15.5, 3.3, 5.4]]; // (each over the middle of a bay)
+const LIGHTS = [[4, 5, 3.3, 6.6], [16, 5, 3.3, 6.6], [19, 17, 3.3, 6.2], [6, 15.5, 3.3, 6.2], [10, 11, 3.3, 5.6]]; // (each over the middle of a bay; five, so that no passage over the pit is without one)
 export const CHAPEL_DEEP: Deep = {
   top: 7.8, moon: null, shafts: [],
   near: (x, y, z, far) => {

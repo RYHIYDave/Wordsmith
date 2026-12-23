@@ -886,14 +886,15 @@ export function layChapel(q: Input, opened = 0): Laid {
   }
   // THE PARAPETS OF THE PASSAGES, where no chandelier reaches: somebody has set candles along them
   for (let j = 1; j < A.H - 1; j++) for (let i = 1; i < A.W - 1; i++) {
-    if (A.wallHeight(i, j) !== 2 || isMine(i, j) || A.cutAt(i, j) || A.isTall(i, j)) continue;
-    const lx = A.isFloor(i, j - 1), ly = A.isFloor(i - 1, j);
-    if (lx === ly || (lx ? i : j) % 4 !== 1 || lights.some((q) => hy(i + 0.5 - q[0], j + 0.5 - q[1]) < q[2] + 0.5)) continue;
-    const X = i + (lx ? 0.5 : 0.3), Y = j + (lx ? 0.3 : 0.5), s = i * 31 + j, D = i + j + 1.02, L = Array.from({ length: 5 }, (_, k) => ({ u: (k - 2) * 0.16 + (h2(k, s) - 0.5) * 0.06, w: (h2(k, s, 1) - 0.5) * 0.2, h: 0.12 + 0.28 * h2(k, s, 2) }));
-    const at = (q: { u: number; w: number }): [number, number] => (lx ? [X + q.u, Y + q.w] : [X + q.w, Y + q.u]);
-    A.add({ f: (x, y, z) => { let d = mx(hy((x - X) / (lx ? 0.5 : 0.2), (y - Y) / (lx ? 0.2 : 0.5)) * 0.25 - 0.25 + noise(x * 8, y * 8, s) * 0.05, z - 2.04, 1.95 - z); for (const q of L) { const [a, b] = at(q); d = mn(d, taperLight(x - a, y - b, z - 2, q.h, 0.055)); } return d; }, m: WAX, stand: true, lampSafe: true, d: D, box: [X - 0.6, Y - 0.6, 1.95, X + 0.6, Y + 0.6, 2.45] });
+    if (A.wallHeight(i, j) !== 2 || isMine(i, j) || (A.cutAt(i, j) && A.cutAt(i, j) !== 5) || A.isTall(i, j)) continue;
+    const both = A.cutAt(i, j) === 5, lx = A.isFloor(i, j - 1), ly = A.isFloor(i - 1, j);
+    // (both: a passage that goes straight across the screen; its tiles are cut across, the line its parapet stands on)
+    if ((lx === ly && !both) || (both ? i % 3 : (lx ? i : j) % 4) !== 1 || lights.some((q) => hy(i + 0.5 - q[0], j + 0.5 - q[1]) < q[2] + 0.5)) continue;
+    const X = i + (both ? 0.3 : lx ? 0.5 : 0.3), Y = j + (both ? 0.3 : lx ? 0.3 : 0.5), s = i * 31 + j, D = i + j + 1.02, L = Array.from({ length: 5 }, (_, k) => ({ u: (k - 2) * 0.16 + (h2(k, s) - 0.5) * 0.06, w: (h2(k, s, 1) - 0.5) * 0.2, h: 0.12 + 0.28 * h2(k, s, 2) }));
+    const at = (q: { u: number; w: number }): [number, number] => (both ? [X + (q.w + q.u) * 0.7071, Y + (q.w - q.u) * 0.7071] : lx ? [X + q.u, Y + q.w] : [X + q.w, Y + q.u]);
+    A.add({ f: (x, y, z) => { let d = mx((both ? hy((x - X - (y - Y)) * 1.414, (x - X + y - Y) * 3.5) : hy((x - X) / (lx ? 0.5 : 0.2), (y - Y) / (lx ? 0.2 : 0.5))) * 0.25 - 0.25 + noise(x * 8, y * 8, s) * 0.05, z - 2.04, 1.95 - z); for (const q of L) { const [a, b] = at(q); d = mn(d, taperLight(x - a, y - b, z - 2, q.h, 0.055)); } return d; }, m: WAX, stand: true, lampSafe: true, d: D, box: [X - 0.6, Y - 0.6, 1.95, X + 0.6, Y + 0.6, 2.45] });
     for (const q of L) { const [a, b] = at(q); flame(a, b, 2 + q.h + 0.02, 0.85 + 0.3 * h2(Math.round(q.u * 50), s, 4), D + 0.1); }
-    A.lamp(X - (lx ? 0 : 0.35), Y - (lx ? 0.35 : 0), 2.55, 4.6, 2.3);
+    A.lamp(X - (both ? 0.3 : lx ? 0 : 0.35), Y - (both ? 0.3 : lx ? 0.35 : 0), 2.55, 5.2, 2.6);
   }
   A.seal();
   const r3 = (v: number): number => Math.round(v * 1000) / 1000;
