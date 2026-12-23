@@ -179,7 +179,11 @@ func _process(dt: float) -> void:
 			if main != null:
 				main.boss_fight_begun(_back_from(boss))
 			if boss.state == "sleep":
-				monsters.wake(boss)
+				# (BOSS INTROS, boss_cine.gd `quiet`: woken without a sound, his entrance's first)
+				if BossCine.takes(boss) and bool(BossCine.spec_of(str(boss.kind)).get("quiet", false)):
+					boss.wake_up()
+				else:
+					monsters.wake(boss)
 			# (FLOOR 13'S DOUBLE BOSS: the two wake together)
 			var other = _partner(boss)
 			if other != null and other.state == "sleep":
@@ -493,6 +497,11 @@ func _open_ground() -> bool:
 
 ## Whether the hero has come into the boss's ground: well inside his area (assets/floor<N>/boss.json), or within 6 tiles of him.
 func _into_ground(boss) -> bool:
+	# (BOSS INTROS, boss_cine.gd `meet`: an entrance that begins nearer him than his ground does)
+	if BossCine.takes(boss):
+		var E: Dictionary = BossCine.spec_of(str(boss.kind))
+		if E.has("meet"):
+			return hero.world.distance_to(boss.world) <= float(E["meet"])
 	return BossGround.inside(BossGround.of(map.depth), hero.world) or hero.world.distance_to(boss.world) <= MEET_NEAR
 
 

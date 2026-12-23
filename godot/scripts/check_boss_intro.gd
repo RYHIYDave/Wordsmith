@@ -31,7 +31,7 @@ const UCine := preload("res://scripts/act1/unfinished_cine.gd")
 const UF := preload("res://scripts/act1/unfinished.gd")
 
 ## (the kinds whose way in is their own: not walked here)
-const OWN_WAY := ["eye", "moth", "wsboss", "scraper", "quill", "keyblade", "keyflame", "warchief", "mistwolf", "stoker"]
+const OWN_WAY := ["eye", "wsboss", "scraper", "quill", "keyblade", "keyflame", "warchief", "mistwolf", "stoker"]
 
 var M
 var h
@@ -309,6 +309,15 @@ func _go_in(kind: String, tag: String) -> Dictionary:
 	if boss == null:
 		_line(false, "%s: floor %d has him" % [tag, f])
 		return {}
+	# (THE MOTH, floor 20: up her tower's own stair, by which she is met: act3/tower.gd)
+	if kind == "moth":
+		var up := {"boss": boss, "boss_at": boss.world, "working": false}
+		h.unhurt = false
+		if film:
+			_roll()
+		up["walked"] = await _up_tower()
+		up["said_before"] = boss._said_frame
+		return up
 	var ways := _ways_in(boss)
 	# (`--bossside=left` or `right`: in through his gate hugging that side of it, as the screen has it, not by its middle)
 	var side: String = M._arg("bossside")
@@ -347,6 +356,22 @@ func _go_in(kind: String, tag: String) -> Dictionary:
 	w["walked"] = walked
 	w["boss"] = boss
 	return w
+
+
+## From before the Quiet Tower's stair, up it on his own feet, till she is met on the top.
+func _up_tower() -> bool:
+	var S: Dictionary = M.tower.plan["stair"]
+	var stair := Vector2(S["x"], S["y"])
+	var back := Vector2(S["back"]["x"], S["back"]["y"])
+	h.world = M._free_near(stair + (back - stair).normalized() * 4.0)
+	h.face = (stair - h.world).normalized()
+	await _secs(1.0)
+	await _walk(stair, 8.0, func() -> bool: return M.tower._going)
+	var t := 0.0
+	while t < 8.0 and not M._doors._met:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	return M._doors._met
 
 
 func _pass(kind: String, on: bool, tag0 := "") -> void:
@@ -394,7 +419,7 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 			W["said_frame"] = boss._said_frame
 			W["said"] = int(W["said"]) + 1
 		if t > 1.0 and t < 1.2:
-			W["held"] = bool(W["held"]) or h.held > 0.0
+			W["held"] = bool(W["held"]) or h.held > 0.0 or h.scene_pace > 0.0
 			if Cine._on != null and is_instance_valid(Cine._on) and not Cine._on._rects.is_empty():
 				W["bars"] = bool(W["bars"]) or (Cine._on._rects[0] as ColorRect).visible
 			W["card"] = bool(W["card"]) or M._hud.card_only
@@ -414,6 +439,9 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 				var feet_in: bool = str(Cine._on.spec.get("tall", "top")) == "feet"
 				if pic.size.y > Cine.band.size.y - 2.0 * Cine.band_in and (pic.end.y <= B1.end.y if feet_in else pic.position.y >= B1.position.y) and pic.position.x >= B1.position.x and pic.end.x <= B1.end.x:
 					W["tall"] = int(W.get("tall", 0)) + 1
+				elif (Cine._on.spec.get("open", []) as Array).any(func(o): return float(Cine._on.t) >= float(o[0]) and float(Cine._on.t) <= float(o[1])):
+					# (coming down out of the sky: outside the picture by the scene's own say, and counted apart)
+					W["open"] = int(W.get("open", 0)) + 1
 				elif not B1.encloses(pic):
 					bad = "his picture %s" % pic
 				elif lb.size != Vector2.ZERO and not Cine.band.grow(1.0).encloses(lb):
@@ -515,11 +543,15 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 			var sprang: Vector2 = P["was"]
 			var short_by: float = (from - sprang).length() - (bite - sprang).length() if from != Vector2.INF and bite != Vector2.INF else -99.0
 			_line(short_by >= -0.05, "ON: his blow bites at the hero or short of the hero, never beyond (laying %s): the hero %.2f tiles from where he sprang, the bite %.2f: %.2f tiles short" % [lay, (from - sprang).length() if from != Vector2.INF else -1.0, (bite - sprang).length() if bite != Vector2.INF else -1.0, short_by])
-		_line(int(X["line"]) > 0 and int(X["line_out"]) == 0 and float(X.get("hood_gap", 999.0)) <= 40.0, "ON: his line on the screen whole, clear of both bars, in all %d frames it was up%s; at most %.0f px from his hood" % [int(X["line"]), (" but %d (first: %s)" % [int(X["line_out"]), X["line_worst"]]) if int(X["line_out"]) > 0 else "", float(X.get("hood_gap", -1.0))])
+		# (one with no line in doors.gd says none: the Moth)
+		var mute: bool = load("res://scripts/doors.gd").LINES.get(kind, []).is_empty() and Cine.spec_of(kind).has("quiet")
+		_line(int(X["line"]) == 0 if mute else int(X["line"]) > 0 and int(X["line_out"]) == 0 and float(X.get("hood_gap", 999.0)) <= 40.0, "ON: his line on the screen whole, clear of both bars, in all %d frames it was up%s; at most %.0f px from his hood" % [int(X["line"]), (" but %d (first: %s)" % [int(X["line_out"]), X["line_worst"]]) if int(X["line_out"]) > 0 else "", float(X.get("hood_gap", -1.0))])
 		_line(int(X["bars"]) > 0 and int(X["badges"]) == 0, "ON: no badge of his drawn while the bars were on (%d frames with the bars, %d with a badge; he carries %d)" % [int(X["bars"]), int(X["badges"]), boss.carries.size()])
 		if Cine.spec_of(kind).get("beats", []).any(func(b): return str(b["do"]) == "shot"):
 			_line(int(X["leap"]) > 0 and int(X["leap_out"]) == 0, "ON: from the two-shot (%.2f s in) to the fight, the hero never cut by the screen's edge or a bar, whole or not in the shot, in all %d frames but %d%s" % [float(X.get("leap_from", -1.0)), int(X["leap"]), int(X["leap_out"]), (" (first: %s)" % X["leap_worst"]) if X["leap_worst"] != "" else ""])
-		_line(int(X.get("flips", 0)) <= 1, "ON: the camera does not go to and fro: the hero came into the frame or left it %d time(s) (at most once)" % int(X.get("flips", 0)))
+		_line(int(X.get("flips", 0)) <= int(Cine.spec_of(kind).get("flips", 1)), "ON: the camera does not go to and fro: the hero came into the frame or left it %d time(s) (at most %d%s)" % [int(X.get("flips", 0)), int(Cine.spec_of(kind).get("flips", 1)), ", the scene's own cuts" if Cine.spec_of(kind).has("flips") else ""])
+		if int(W.get("open", 0)) > 0:
+			print("BOSSINTRO ON: %d frames by the scene's own say (`open`) not asked to be inside the band" % int(W["open"]))
 		_line(W["held"] and W["bars"] and W["card"], "ON: in it, the hero held %s, the bars across the screen %s, the screen's writing put away %s" % [W["held"], W["bars"], W["card"]])
 		_line(int(W["framed"]) > 0 and int(W["out"]) == 0, "ON: framed safe: in %d frames of it (the framing in), his picture and his line inside the band between the bars in all but %d%s%s" % [W["framed"], W["out"], (" (first: %s)" % W["worst"]) if W["worst"] != "" else "", ("; in %d his picture alone was taller than the band, his %s kept inside it" % [int(W["tall"]), "feet" if str(Cine.spec_of(kind).get("tall", "top")) == "feet" else "top"]) if int(W.get("tall", 0)) > 0 else ""])
 	else:
@@ -587,7 +619,7 @@ func _fall_and_again(kind: String, w: Dictionary) -> Dictionary:
 		again["to"] = mid + (mid - h.world).normalized() * 4.0
 	else:
 		again["to"] = boss.world
-	again["walked"] = await _walk(again["to"], 14.0, func() -> bool: return _begun(again))
+	again["walked"] = await _walk(again["to"], 14.0, func() -> bool: return _begun(again)) if kind != "moth" else await _up_tower()
 	again["f_in"] = Engine.get_frames_drawn()
 	# (out on open ground, where he wakes may have no straight way to the boss (floor 8's gorge): set down at a spot well back
 	# from his ground with a clear way to him, as _go_in, the next if hemmed in there)
