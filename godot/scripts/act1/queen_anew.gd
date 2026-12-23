@@ -1,8 +1,9 @@
 ## THE CARRION QUEEN PAINTED ANEW (floor 7's boss): the switch, her pictures, her list of colours, her shadow, and what she throws off. OFF till the owner's yes;
 ## `--queenanew=1` turns it on for a run (anew.gd ROWS). Her painter and her moves: src/art/carrion_anew.ts, _moves.ts (baked by tools/carrion_anew_bake.ts).
-## Her rules, their times, reaches and numbers are act1/queen.gd's, switch on or off; so is where every warning lies (queen_marks.gd draws today's).
+## Her rake, her gust, her call and her Eclipse keep act1/queen.gd's times, reaches and numbers; HER OWN HERE, only with the switch on: her walk and her glide, the drop in
+## place of her dive, and what she chooses (`ACTS`, `may`, `tick`, `dropping`). Off, queen.gd's as before.
 ##   HER WARNINGS ARE HERS: her shadow falls over the rock she will strike, its edge torn as her wings are, and in it the rock is already scored by her claws
-##   (the rake, the dive); for her gust her own fallen feathers lie along its rays, all pointing away from her, and shiver.
+##   (the rake); the drop is her own shape's shadow and nothing else (`_falling`); for her gust her own fallen feathers lie along its rays, all pointing away from her, and shiver.
 extends RefCounted
 
 const All := preload("res://scripts/anew.gd")
