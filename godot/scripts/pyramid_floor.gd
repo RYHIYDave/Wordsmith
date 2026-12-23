@@ -6,8 +6,10 @@
 ##   THE PAINT IS ALIVE: every painted figure and every head is one instance of one MultiMesh; a head is dealt again as he passes. A
 ##     figure with pink eyes is one that will step out: a wall's pack is as many as are painted on it. Its white shape stays.
 ##   THE BEAM falls on the first mirror and goes from mirror to mirror (`_trace`). A turning mirror that is struck goes round one
-##     notch. What stands in the beam burns: monsters only. On the disc over the gold room's door it opens it; so does the last hall
-##     cleared.
+##     notch; AS SOON AS ITS LIGHT FALLS ON THE NEXT it falls into its socket (`_catch`) and no blow turns it any more, and the beam
+##     springs on. What stands in it burns: monsters only. The disc over the gold room's door blazes when it is reached, and the door
+##     grinds open by it, a second in which nothing hurts him; the last hall cleared opens it too.
+##   THREE LAYINGS (art/pyramid_floor.ts WAYS), one a visit (new_floor.gd): each its own files, the pictures they share in SHARED.
 ##   THE TRAPS hurt whoever is in them, him and them alike: plates (spears), blades, the painted archers.
 ##   THE PACKS wait held: in sight, under the floor, in a wall, a whole rank behind him; the great guardian by the last door.
 extends Node2D
@@ -15,14 +17,18 @@ extends Node2D
 const Iso := preload("res://scripts/iso.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
 const Arrow := preload("res://scripts/arrow.gd")
-const DIR := "res://assets/pyramid_floor/"
+const SHARED := "res://assets/pyramid_floor/"
 const AWAKE_MOST := 46
 const GIVE_UP := 24.0
 const HERO_R := 0.3
 const ZPX := 39.2
 const SEGS := 6
+## (how fast the beam springs on from a mirror that has caught, tiles a second)
+const SPRING := 62.0
 const FIRST := {"up": 13.0, "z": 1.6}
 
+## (its files: the laying dealt this visit)
+var DIR := SHARED
 var main = null
 var hero = null
 var monsters = null
@@ -70,12 +76,13 @@ var _door_open := false
 var _clear := 0.0
 
 
-static func _json(f: String):
-	return JSON.parse_string(FileAccess.get_file_as_string(DIR + f + ".json"))
+static func _json(f: String, dir := SHARED):
+	return JSON.parse_string(FileAccess.get_file_as_string(dir + f + ".json"))
 
 
-func _init() -> void:
-	land = _json("floor")
+func _init(from := SHARED) -> void:
+	DIR = from
+	land = _json("floor", DIR)
 	for b in land["blocks"]:
 		_all_blocks[Vector2i(int(b[0]), int(b[1]))] = true
 
@@ -192,8 +199,8 @@ func _mat(code: String, light := false) -> ShaderMaterial:
 func lay(ground: Node2D, on) -> void:
 	map = on
 	_ground = ground
-	_tones = load(DIR + "tones.png")
-	_things = load(DIR + "things.png")
+	_tones = load(SHARED + "tones.png")
+	_things = load(SHARED + "things.png")
 	_thing = _json("things")
 	_ground_mat = _mat(NUMBERS, true)
 	_front_mat = _mat(NUMBERS, true)
@@ -238,7 +245,7 @@ func _lay_people() -> void:
 		_dress(i, f[0], "on")
 	var n := MultiMeshInstance2D.new()
 	n.multimesh = _figs
-	n.texture = load(DIR + "wall.png")
+	n.texture = load(SHARED + "wall.png")
 	n.material = _mat(PAINTED, true)
 	n.material.set_shader_parameter("sheet", Vector2(W["size"][0], W["size"][1]))
 	_ground.add_child(n)
@@ -318,11 +325,14 @@ func _swap(s: Sprite2D, key: String, x: float, y: float, d := 0.0) -> void:
 
 func _lay_stands() -> void:
 	var sheet: Texture2D = load(DIR + "stands.png")
-	for e in _json("stands"):
+	for e in _json("stands", DIR):
 		var s := _stand(sheet, [e["sx"], e["sy"], e["w"], e["h"], 0, 0], Vector2(e["x"], e["y"]), e["d"])
 		s.material = _ground_mat if e["id"] == "stump" else _front_mat
 		if str(e["id"]).begins_with("leaf"):
 			_leaves.append([s, -1.0 if e["id"] == "leaf1" else 1.0, s.offset])
+	var F: Dictionary = land["front"]
+	_disc = _put("disc", (float(F["door"][0]) + float(F["door"][1])) / 2.0, F["y"], 0.02)
+	_disc.visible = false
 
 
 func _lay_props() -> void:
@@ -355,14 +365,14 @@ func _lay_king() -> void:
 	var g := Vector2(land["gold"][0], land["gold"][1])
 	var mid := float(land["apse"]) / 2.0
 	var p := Sprite2D.new()
-	p.texture = load(DIR + "paint_seated.png")
+	p.texture = load(SHARED + "paint_seated.png")
 	p.centered = false
 	p.position = (Iso.to_screen(g.x + mid, g.y + mid) - Vector2(0, 0.74 * ZPX)).round() + Vector2(K["paint_seated"]["x"], K["paint_seated"]["y"])
 	p.modulate = Color(0.94, 0.86, 0.78)
 	_ground.add_child(p)
 	_kings = [p]
 	var m: Dictionary = K["king_seated"]
-	var tex: Texture2D = load(DIR + "king_seated.png")
+	var tex: Texture2D = load(SHARED + "king_seated.png")
 	_stand(tex, [0, 0, m["w"], m["h"], m["x"], m["y"]], Iso.to_screen(g.x, g.y) - Vector2(0, float(land["dais"]) * ZPX), g.x + g.y - 0.2)
 
 
@@ -430,7 +440,7 @@ func _lay_mirrors() -> void:
 		var outs: Array = []
 		for o in q["outs"]:
 			outs.append(Vector2(o[0], o[1]))
-		var M := {"at": Vector2(q["x"], q["y"]), "outs": outs, "i": int(q["start"]), "right": int(q["right"]), "turns": q["turns"], "way": outs[int(q["start"])], "from": Vector2.ZERO, "swing": 1.0, "rest": 0.0, "lit": false, "back": Vector2.ZERO}
+		var M := {"at": Vector2(q["x"], q["y"]), "outs": outs, "i": int(q["start"]), "right": int(q["right"]), "turns": q["turns"], "way": outs[int(q["start"])], "from": Vector2.ZERO, "swing": 1.0, "rest": 0.0, "lit": false, "caught": not q["turns"], "back": Vector2.ZERO}
 		M["pic"] = _put("mirror0", q["x"], q["y"])
 		M["glare"] = _glare(105.0 if q["turns"] else 70.0)
 		_mirrors.append(M)
@@ -442,10 +452,14 @@ var _sky
 
 
 func _open(p: Vector2) -> bool:
-	return map.tile(floori(p.x), floori(p.y)) == 1 and map.shut[floori(p.y) * map.w + floori(p.x)] == 0
+	# (over a pit too: it is light)
+	return map.tile(floori(p.x), floori(p.y)) in [1, 3] and map.shut[floori(p.y) * map.w + floori(p.x)] == 0
 
 
-## THE WAY OF THE LIGHT, from the first mirror on: each piece [from, to, whether it burns].
+## THE WAY OF THE LIGHT, from the first mirror on: each piece [from, to, whether it burns]. Past the mirror that has just caught
+## (`_from`) it has only come `_run` tiles yet.
+var _from := -1
+var _run := 0.0
 func _trace() -> void:
 	var up: float = land["beam_up"]
 	for M in _mirrors:
@@ -454,19 +468,24 @@ func _trace() -> void:
 	_segs = [[Vector3(a0.x - 0.25, a0.y - 0.25, FIRST["up"]), Vector3(a0.x, a0.y, FIRST["z"]), false]]
 	_mirrors[0]["back"] = Vector2.ZERO
 	var k := 0
-	var n := 0
-	while k >= 0 and n < _mirrors.size():
-		n += 1
+	var left := 1e9
+	var disc := false
+	while k >= 0:
 		var M: Dictionary = _mirrors[k]
 		M["lit"] = true
+		if k == _from:
+			left = _run
 		var p: Vector2 = M["at"]
 		var way: Vector2 = M["way"]
 		var next := -1
 		var g := 0.0
 		var end := p
 		var high := up
-		while g < 90.0:
+		var last: bool = k == _mirrors.size() - 1
+		var hit := false
+		while g < 90.0 and left > 0.0:
 			g += 0.1
+			left -= 0.1
 			end = p + way * g
 			for j in _mirrors.size():
 				if j != k and not _mirrors[j]["lit"] and end.distance_to(_mirrors[j]["at"]) < 0.3:
@@ -474,27 +493,96 @@ func _trace() -> void:
 					end = _mirrors[j]["at"]
 			if next >= 0:
 				break
-			# (its own disc over the door: straight up to it from the last mirror, and in through the open door to the king's)
-			if k == _mirrors.size() - 1 and way.y < -0.99:
-				if not _door_open and end.y <= float(land["front"]["y"]):
-					end.y = float(land["front"]["y"])
+			# (the disc over the door: up to it from the last mirror; and in through the open door to the king's)
+			if last and way.y < -0.99:
+				var door := float(land["front"]["y"])
+				if _door <= 0.0 and end.y <= door:
+					end.y = door
 					high = 4.35
-					if M["swing"] >= 1.0:
-						open_door("the sun")
+					hit = true
 					break
-				var gold := Vector2(land["gold"][0], land["gold"][1])
-				if _door_open and end.y < float(land["front"]["y"]) - 3.0:
-					end = gold + Vector2(0.25, 0.25)
+				if _door > 0.0 and end.y < door - 3.0:
+					end = Vector2(land["gold"][0], land["gold"][1]) + Vector2(0.25, 0.25)
 					high = 5.36
+					hit = true
 					_say("the king lit")
 					break
-			if not _open(end) and not (_door_open and end.y > 90.0 and end.y < 92.1):
+				if _door > 0.0 and end.y < door + 0.1:
+					continue
+			if not _open(end):
 				break
 		_segs.append([Vector3(p.x, p.y, up), Vector3(end.x, end.y, high), true])
 		if next >= 0:
 			_mirrors[next]["back"] = -way
+		disc = disc or (hit and M["caught"])
+		if (next >= 0 or hit) and M["swing"] >= 1.0 and not M["caught"]:
+			_catch(k)
+			break
 		k = next
+	if disc and not _disc_lit:
+		_light_disc()
 	_show_beam()
+
+
+## A MIRROR THAT HAS FOUND THE NEXT ONE falls into its socket: a clang, a ring of dust, gold all round it; and the beam springs on.
+func _catch(k: int) -> void:
+	var M: Dictionary = _mirrors[k]
+	M["caught"] = true
+	M["drop"] = 0.0
+	_from = k
+	_run = 0.0
+	_say("mirrors caught")
+	main.sfx.play("gate_fall", -1.0)
+	main.sfx.play("bell_ring", -4.0)
+	hero.kick(2.4)
+	var at: Vector2 = M["at"]
+	for i in 26:
+		var a := i / 26.0 * TAU
+		var s := Iso.to_screen(at.x, at.y)
+		_bits.append([s + Vector2(cos(a) * 26.0, sin(a) * 13.0), Vector2(cos(a) * 170.0, sin(a) * 85.0 - 24.0), 0.55, Color("#e8c98e").darkened(randf() * 0.3), 4.0])
+	burst(at, 10, 150.0, "#ffe08a", 60.0)
+
+
+var _disc_lit := false
+var _disc: Sprite2D
+var _disc_t := 0.0
+## THE DISC OVER THE DOOR TAKES THE SUN: grey to blazing gold; and by its light the door goes.
+func _light_disc() -> void:
+	_disc_lit = true
+	_say("the disc lit")
+	if _door_open:
+		return
+	main.sfx.play("bell_ring", 0.0)
+	main.sfx.play("seal_burn", -3.0)
+	hero.kick(1.6)
+	var x: float = (float(land["front"]["door"][0]) + float(land["front"]["door"][1])) / 2.0
+	burst(Vector2(x, float(land["front"]["y"]) + 0.1), 16, 190.0, "#ffe08a", 4.35 * ZPX)
+	# (one second in which nobody hits him)
+	hero._invuln = maxf(hero._invuln, 1.1)
+	_later = 0.45
+
+
+var _later := 0.0
+func _blaze(dt: float) -> void:
+	if _later > 0.0:
+		_later -= dt
+		if _later <= 0.0:
+			open_door("the sun")
+	if _from >= 0 and _run < 400.0:
+		_run += SPRING * dt
+		_trace()
+	for M in _mirrors:
+		if M.has("drop"):
+			M["drop"] = float(M["drop"]) + dt
+			if M["drop"] > 0.16:
+				M.erase("drop")
+	if not _disc_lit:
+		return
+	_disc_t = minf(1.0, _disc_t + dt / 0.3)
+	_disc.visible = true
+	# (white hot as it takes, then gold, breathing a little)
+	var k := 1.0 + 1.6 * pow(1.0 - _disc_t, 2.0) + 0.06 * sin(_t * 3.0)
+	_disc.modulate = Color(k, k, k, _disc_t * (1.0 - 0.86 * _clear))
 
 
 ## (which of the eight pictures of a mirror faces between where the light comes from and where it goes)
@@ -515,7 +603,7 @@ func _show_beam() -> void:
 		_strip(Iso.to_screen(a.x, a.y) - Vector2(0, a.z * ZPX), Iso.to_screen(b.x, b.y) - Vector2(0, b.z * ZPX), a.x + a.y, b.x + b.y, 1.0 if s[2] else 1.5)
 	_sky_at()
 	for M in _mirrors:
-		_swap(M["pic"], "mirror%d" % _facing(M), M["at"].x, M["at"].y)
+		_swap(M["pic"], ("caught%d" if M["caught"] and M["turns"] else "mirror%d") % _facing(M), M["at"].x, M["at"].y)
 		M["pic"].self_modulate = Color.WHITE if M["lit"] else Color(0.42, 0.36, 0.44)
 		M["glare"].visible = M["lit"]
 		_glare_at(M["glare"], Iso.to_screen(M["at"].x, M["at"].y) - Vector2(0, 1.6 * ZPX), M["at"].x + M["at"].y + 0.6)
@@ -557,7 +645,7 @@ func _light() -> void:
 	var h := Vector2(hero.world.x, hero.world.y)
 	var L := _segs.duplicate()
 	# (the day at the head of the stairs)
-	if h.y < 40.0:
+	if h.y < 34.0 and h.x < 54.0:
 		L.append([Vector3(9.5, 18.5, 5.2), Vector3(14.5, 18.5, 3.4), false])
 	if L.size() > SEGS:
 		L.sort_custom(func(p, q): return _off(p, h) < _off(q, h))
@@ -587,7 +675,7 @@ func _off(s: Array, h: Vector2) -> float:
 ## A BLOW NEAR A MIRROR turns it one notch, if it is one that turns (hero.gd _break_props and bells_at_wall).
 func struck(at: Vector2, rad: float) -> void:
 	for M in _mirrors:
-		if not M["turns"] or M["rest"] > 0.0 or M["at"].distance_to(at) > rad + 0.55:
+		if not M["turns"] or M["caught"] or M["rest"] > 0.0 or M["at"].distance_to(at) > rad + 0.55:
 			continue
 		M["i"] = (int(M["i"]) + 1) % M["outs"].size()
 		M["from"] = M["way"]
@@ -724,19 +812,21 @@ func open_door(why: String) -> void:
 	for x in range(int(land["front"]["door"][0]), int(land["front"]["door"][1])):
 		map.shut[(int(land["front"]["y"]) - 1) * map.w + x] = 0
 		burst(Vector2(x + 0.5, 92.2), 6, 90.0, "#dc9a34", 40.0)
-	_trace.call_deferred()
 
 
 func _slide_door(dt: float) -> void:
 	if _door_open and _door < 1.0:
+		var was := _door
 		_door = minf(1.0, _door + dt / 1.7)
+		if was <= 0.0:
+			_trace()
 		var k := _door * _door * (3.0 - 2.0 * _door)
 		for l in _leaves:
 			l[0].offset = l[2] + (Vector2(32, 16) * 2.62 * k * l[1]).round()
 	# (the door's front turns clear while he is behind it)
 	var h: Vector2 = hero.world
 	var y := float(land["front"]["y"])
-	var behind: bool = h.y < y + 0.1 and h.y > y - 7.0 and h.x > 96.0
+	var behind: bool = h.y < y + 0.1 and h.y > y - 7.0 and absf(h.x - float(land["gold"][0])) < 12.0
 	_clear = move_toward(_clear, 1.0 if behind else 0.0, dt / 0.3)
 	_front_mat.set_shader_parameter("see", 1.0 - 0.86 * _clear)
 
@@ -1002,13 +1092,13 @@ func _wait_and_wake(dt: float) -> void:
 				go = near < 3.6 or (P["at"].distance_to(h) < 6.5 and monsters.sees(who.world, h))
 			"rank":
 				# (when he has all but gone by the whole of it, and none of it is before him)
-				go = near < 9.0 and h.y > 32.0 and h.y < 37.0 and P["all"].all(func(m): return m.world.x > h.x - 1.8)
+				go = near < 9.0 and _gone_by(P, h)
 			"guard":
 				# (he sits as he is gone by; and gets up behind him)
 				if near < 6.5:
 					P["met"] = true
 				# (or when he is leaned on, or nobody else of the hall is left to stand before him)
-				go = P.has("met") and (near > 8.0 or near < 2.2 or h.y < 93.0 or _alone(P))
+				go = P.has("met") and (near > 8.0 or near < 2.2 or h.y < float(land["front"]["y"]) + 1.0 or _alone(P))
 		if not go or (awake + P["all"].size() > AWAKE_MOST and near > 3.5 and P["how"] != "guard"):
 			continue
 		P["out"] = true
@@ -1024,6 +1114,18 @@ func _wait_and_wake(dt: float) -> void:
 		for m in P["all"]:
 			if is_instance_valid(m):
 				m.wake_up()
+
+
+## Whether he is in the corridor of a rank, and all of it is behind him.
+func _gone_by(P: Dictionary, h: Vector2) -> bool:
+	var f: Dictionary = _fig[int(P["figs"][0])]
+	var off: float = (h.x if f["x"] else h.y) - float(f["at"])
+	if off < 0.0 or off > 5.0:
+		return false
+	for i in P["figs"]:
+		if ((h.y if f["x"] else h.x) - float(_fig[int(i)]["along"])) * int(f["dir"]) < -1.8:
+			return false
+	return true
 
 
 ## Whether the last hall's packs are all fallen but this one.
@@ -1163,6 +1265,7 @@ func _process(dt: float) -> void:
 	_light()
 	_burn(dt)
 	_slide_door(dt)
+	_blaze(dt)
 	_watch_props()
 	_spears(dt)
 	_cut(dt)

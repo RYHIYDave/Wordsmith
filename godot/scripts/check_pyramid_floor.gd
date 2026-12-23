@@ -3,7 +3,9 @@
 ##   stills  (or none given) pictures along the way
 ##   rules   everything reached; nobody in a wall; the mirrors, the beam, the door both ways; the traps; the packs in the walls
 ##   play    `--trial=13`: a hero as the level select makes him walks and fights it to the throne: how long, how many awake at once
-##   film    about a minute: the heads, the rank, a mirror struck, a trap used on a pack, the gold door (with --write-movie)
+##   (WS_LAYING=pyramid_floor, pyramid_floor_n1, pyramid_floor_n2: which of its three layings)
+##   mirrors half a minute of the mirrors catching, one after the other, to the door (with --write-movie)
+##   film    (the first laying) about a minute: the heads, the rank, a mirror struck, a trap used on a pack, the gold door (with --write-movie)
 ##   cost    the worst screens' draw calls and pictures held
 extends RefCounted
 
@@ -35,10 +37,12 @@ func run(main, hero, d: String) -> void:
 	if P == null or not P.has_method("struck"):
 		print("PYRAMID WRONG: the switch is off (--desert=1 --place=pyramid_floor)")
 		return
+	print("PYRAMID laid: %s" % P.DIR.get_base_dir().get_file())
 	match M._arg("pyramid"):
 		"rules": await _rules()
 		"play": await _play()
 		"film": await _film()
+		"mirrors": await _mirrors_film()
 		"cost": await _cost()
 		_: await _stills()
 	print("PYRAMID DONE%s" % ("" if _bad == 0 else ": %d WRONG" % _bad))
@@ -78,42 +82,47 @@ func _aim(k: int) -> void:
 		await M._wait(0.7)
 
 
+func _pack(name: String) -> Dictionary:
+	for id in P._packs:
+		if P._packs[id]["name"] == name:
+			return P._packs[id]
+	return {}
+
+
+## Where he stands to have a rank all behind him, near its last.
+func _past_rank() -> Vector2:
+	var R: Dictionary = _pack("rank")
+	var ends: Array = R["figs"].map(func(i): return P._fig[int(i)]["along"])
+	var f: Dictionary = P._fig[int(R["figs"][0])]
+	var a: float = (ends.max() + 1.2) if f["dir"] > 0 else (ends.min() + 0.6)
+	return Vector2(a, f["at"] + 2.5)
+
+
 func _stills() -> void:
 	h.unhurt = true
 	await M._wait(5.0)
 	await _snap("1_way_in")
-	await _at(Vector2(38, 34.5), 0.9)
-	await _snap("2_paint")
-	await _at(Vector2(25.2, 34.5), 0.45)
-	await _snap("3_rank_a")
-	await M._wait(0.5)
-	await _snap("3_rank_b")
-	await _at(Vector2(24.5, 59), 0.8)
-	await _snap("4_first_mirror")
-	await _aim(0)
-	await _snap("5_beam_turned")
-	await _at(Vector2(68, 57.5), 1.0)
-	await _aim(1)
-	await _snap("6_second_hall")
-	await _at(Vector2(80, 32), 1.0)
-	await _snap("7_store")
-	await _at(Vector2(71.5, 74.5), 1.3)
-	await _snap("8_archers")
-	await _at(Vector2(58, 87), 1.0)
-	await _snap("9_blades")
-	await _at(Vector2(27, 97), 0.8)
-	await _snap("a_tomb")
-	await _at(Vector2(59, 104.5), 0.95)
-	await _snap("b_plates")
-	await _at(Vector2(105, 98), 1.1)
-	await _snap("c_last_hall")
-	await _aim(5)
-	await M._wait(0.9)
-	await _snap("d_door")
-	await _at(Vector2(105.5, 88), 0.8)
-	await _snap("e_behind_front")
-	await _at(Vector2(110, 80), 0.8)
-	await _snap("f_gold_room")
+	await _at(_past_rank(), 1.0)
+	await _snap("2_rank")
+	for k in P._mirrors.size():
+		if P._mirrors[k]["turns"]:
+			await _at(P._mirrors[k]["at"] + Vector2(2.4, 2.4), 0.9)
+			await _snap("3_mirror%d_a" % k)
+			await _aim(k)
+			await M._wait(0.6)
+			await _snap("3_mirror%d_b" % k)
+	for q in P.land["pits"]:
+		await _at(Vector2(float(q["x"]) + float(q["w"]) + 1.6, float(q["y"]) + float(q["h"]) + 1.6), 0.8)
+		await _snap("4_pit")
+	await _at(_pack("store")["at"], 0.8)
+	await _snap("5_store")
+	await _at(_pack("tomb")["at"], 0.8)
+	await _snap("6_tomb")
+	await _at(Vector2(P.land["blades"][0]["x"] + 2.0, P.land["blades"][0]["y"]), 0.8)
+	await _snap("7_blade")
+	var g := Vector2(P.land["gold"][0], P.land["gold"][1])
+	await _at(g + Vector2(3.6, 5.6), 0.9)
+	await _snap("8_gold")
 
 
 var _jars := {}
@@ -170,14 +179,14 @@ func _rules() -> void:
 		long += a.distance_to(b)
 		for k in 60:
 			var p := a.lerp(b, k / 60.0)
-			if not M.map.fits(p.x, p.y, 0.3) and not (p.y > 90.4 and p.y < 92.6):
+			if not M.map.fits(p.x, p.y, 0.3) and absf(p.y - float(P.land["front"]["y"]) + 0.5) > 1.1:
 				clear = false
 				print("PYRAMID   the way is shut at %s" % p)
 	_is(clear, "the way through is clear, %d tiles long" % int(long))
 	# no lane under four tiles: every floor tile is in some four-by-four square of floor (mirrors and stumps not counted)
 	var thin := 0
 	for i in M.map.w * M.map.h:
-		if M.map.tiles[i] != 1 or i % M.map.w > 96 and i / M.map.w < 92:
+		if M.map.tiles[i] != 1 or (absi(i % M.map.w - int(P.land["gold"][0])) < 11 and i / M.map.w < int(P.land["front"]["y"]) and i / M.map.w > int(P.land["front"]["y"]) - 26):
 			continue
 		var ok := false
 		for b in 4:
@@ -199,61 +208,88 @@ func _rules() -> void:
 			hid += P._packs[id]["all"].size()
 	_is(pink == hid, "%d painted spearmen with pink eyes, %d monsters in the walls" % [pink, hid])
 	# the door is shut
-	_is(not _flood(M.map.start, false).has(Vector2i(105, 80)), "the gold room is shut at first")
+	_is(not _flood(M.map.start, false).has(_gold_tile()), "the gold room is shut at first")
 	# heads
 	var had: int = P.told.get("heads", 0)
-	await _at(Vector2(40, 33.6), 0.4)
-	await _at(Vector2(33, 33.6), 0.4)
-	_is(int(P.told.get("heads", 0)) - had > 6, "%d heads turned as he went by" % (int(P.told.get("heads", 0)) - had))
-	# the rank
-	await _at(Vector2(25.0, 34.5), 1.8)
+	var R: Dictionary = _pack("rank")
+	var y: float = P._fig[int(R["figs"][0])]["at"] + 1.6
 	for id in P._packs:
 		if P._packs[id]["how"] == "rank":
-			print("PYRAMID   the rank: %s, he at %s; %s" % [P._packs[id]["out"], h.world, P._packs[id]["all"].map(func(m): return m.world.x if is_instance_valid(m) else -1.0)])
-	_is(int(P.told.get("stepped out", 0)) == 15, "the rank: %d stepped out at once behind him" % int(P.told.get("stepped out", 0)))
+			P._packs[id]["how"] = "wait"
+	await _at(Vector2(R["at"].x + 4.0, y), 0.4)
+	await _at(Vector2(R["at"].x - 4.0, y), 0.4)
+	R["how"] = "rank"
+	_is(int(P.told.get("heads", 0)) - had > 6, "%d heads turned as he went by" % (int(P.told.get("heads", 0)) - had))
+	# the rank
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and not m.held_in:
+			m.damage(999999.0)
+	await _at(_past_rank(), 1.9)
+	_is(int(P.told.get("stepped out", 0)) >= R["figs"].size(), "the rank: %d of %d stepped out at once behind him" % [int(P.told.get("stepped out", 0)), R["figs"].size()])
 	# the beam: it burns them and not him
 	for m in M._monsters.list:
-		if is_instance_valid(m) and not m.dead and m.world.distance_to(h.world) < 30.0:
-			m.damage(99999.0)
-	await _at(Vector2(26.5, 60), 0.3)
+		if is_instance_valid(m) and not m.dead and not m.held_in:
+			m.damage(999999.0)
+	var G0: Dictionary = P._mirrors[0]
+	var spot: Vector2 = G0["at"] + G0["way"] * 3.4
+	h.world = spot + G0["way"] * 3.0
+	h.home = h.world
 	h.unhurt = false
 	h.life = h.max_life
-	h.world = Vector2(26.5, 63)
-	var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.kind == "skeleton")
-	var one = L[0]
+	var one = null
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and m.kind == "skeleton" and m.world.distance_to(h.world) > 24.0:
+			one = m
 	for m in M._monsters.list:
 		if is_instance_valid(m) and not m.dead and m != one and m.world.distance_to(h.world) < 22.0:
-			m.damage(99999.0)
+			m.held_in = false
+			m.damage(999999.0)
 	one.held_in = false
 	one.set_meta("row_hidden", false)
 	var life0: float = one.life
 	for k in 12:
-		one.world = Vector2(26.5, 59)
+		one.world = spot
 		await M._wait(0.1)
 	_is(one.life < life0 * 0.7 or one.dead, "one in the beam: %d of %d life left after 1.2 s" % [int(one.life), int(life0)])
 	_is(h.life >= h.max_life, "he stands in it unhurt")
 	h.unhurt = true
-	# the mirrors, struck by his own blow
-	var i0: int = P._mirrors[0]["i"]
-	h.world = P._mirrors[0]["at"] + Vector2(0, 1.1)
-	h._break_props(0, h.world + Vector2(0, -0.6), 0.6)
+	# the mirrors: each blow a notch; the one that finds the next catches, and no blow turns it any more
+	var turning: Array = range(P._mirrors.size()).filter(func(k): return P._mirrors[k]["turns"])
+	h.world = G0["at"] + Vector2(1.1, 0.4)
+	var i0: int = G0["i"]
+	h._break_props(0, G0["at"] + Vector2(0.5, 0.2), 0.6)
 	await M._wait(0.8)
-	_is(int(P._mirrors[0]["i"]) != i0, "his blow turns a mirror")
-	await _aim(0)
-	_is(P._mirrors[1]["lit"], "the first set right lights the second")
-	await _aim(1)
-	_is(P._mirrors[5]["lit"], "the second set right lights the last")
-	_is(not P._door_open, "the door still shut")
-	await _aim(5)
-	await M._wait(0.4)
-	_is(P._door_open and P.told.has("door by the sun"), "the last set right opens the door")
-	await M._wait(2.0)
-	var F := _flood(M.map.start, false)
-	_is(F.has(Vector2i(105, 80)), "the gold room is open")
-	_is(_flood(Vector2(105.5, 82), false).has(Vector2i(M.map.start.floor())), "and he can come back out of it")
+	_is(int(G0["i"]) != i0, "his blow turns a mirror")
+	# (the second set right before the first: nothing yet, for no light is on it)
+	var B: Dictionary = P._mirrors[turning[1]]
+	for n in 5:
+		if int(B["i"]) != int(B["right"]):
+			P.struck(B["at"], 0.5)
+			await M._wait(0.7)
+	_is(not B["caught"], "one with no light on it does not catch")
+	for n in turning.size():
+		var k: int = turning[n]
+		for t in 6:
+			if not P._mirrors[k]["caught"]:
+				P.struck(P._mirrors[k]["at"], 0.5)
+				await M._wait(0.75)
+		await M._wait(1.4)
+		_is(P._mirrors[k]["caught"] and int(P._mirrors[k]["i"]) == int(P._mirrors[k]["right"]), "mirror %d of three catches where it finds the next" % (n + 1))
+		var had2: int = P._mirrors[k]["i"]
+		P.struck(P._mirrors[k]["at"], 0.8)
+		await M._wait(0.6)
+		_is(int(P._mirrors[k]["i"]) == had2, "and no blow turns it any more")
+		if n == 0:
+			_is(B["lit"] and B["caught"], "the light springs on: the second, already right, catches by it")
+		if n == 1:
+			_is(not P._door_open, "the door still shut")
+	_is(P._disc_lit and P._door_open and P.told.has("door by the sun"), "the disc blazes and the door opens by it")
+	await M._wait(2.4)
+	_is(_flood(M.map.start, false).has(_gold_tile()), "the gold room is open")
+	_is(_flood(Vector2(_gold_tile()), false).has(Vector2i(M.map.start.floor())), "and he can come back out of it")
 	_is(P.told.has("the king lit"), "the beam goes on to the king's disc")
 	# the traps: a monster and he, on the plates and under the blade
-	for where in [["the plates", Vector2(59, 104.5)], ["the blade", Vector2(60.5, 86.5)]]:
+	for where in [["the plates", Vector2(P.land["plates"][0]["x"] + 1.0, P.land["plates"][0]["y"] + 2.5)], ["the blade", Vector2(P.land["blades"][0]["x"], P.land["blades"][0]["y"])]]:
 		await _at(where[1] + Vector2(3.6, 0), 0.2)
 		for m in M._monsters.list:
 			if is_instance_valid(m) and not m.dead and m.world.distance_to(h.world) < 24.0:
@@ -275,28 +311,37 @@ func _rules() -> void:
 				break
 		_is((q.dead or q.life < was) and least < h.max_life, "%s: it lost %d of %d, he %d of %d" % [where[0], int(was - q.life), int(was), int(h.max_life - least), int(h.max_life)])
 		h.unhurt = true
-	await _at(Vector2(71.5, 74), 2.4)
+	await _at(Vector2(P.land["archers"]["at"] + 2.6, P.land["archers"]["along"][1] + 0.8), 2.6)
 	_is(int(P.told.get("painted arrows", 0)) >= 4, "the painted archers loosed %d" % int(P.told.get("painted arrows", 0)))
 	# the other way: a fresh floor, its last hall cleared
 	M.go_to("pyramid_floor", "start")
-	await M._wait(1.5)
+	await M._wait(1.8)
 	P = M.pyramid
+	print("PYRAMID   come again: %s" % P.DIR.get_base_dir().get_file())
 	_is(not P._door_open, "come again, the door is shut")
 	for id in P._packs:
 		if str(P._packs[id]["name"]).begins_with("hall3") or P._packs[id]["name"] == "guardian":
 			for m in P._packs[id]["all"]:
 				m.held_in = false
 				m.set_meta("row_hidden", false)
-				m.world = Vector2(104, 100)
+				m.world = _hall()
 	for n in 6:
 		await M._wait(0.2)
 		for id in P._packs:
 			if str(P._packs[id]["name"]).begins_with("hall3") or P._packs[id]["name"] == "guardian":
 				for m in P._packs[id]["all"]:
 					if is_instance_valid(m) and not m.dead:
-						h.world = Vector2(104, 104)
+						h.world = _hall() + Vector2(0, 4)
 						m.damage(999999.0)
 	_is(P._door_open and P.told.has("door by the hall cleared"), "the last hall cleared opens it too")
+
+
+func _hall() -> Vector2:
+	return Vector2(P.land["last"][0] + 8.0, P.land["last"][1] + 8.0)
+
+
+func _gold_tile() -> Vector2i:
+	return Vector2i(int(P.land["gold"][0]) + 3, int(P.land["gold"][1]) + 6)
 
 
 func _way(s: float) -> Vector2:
@@ -391,8 +436,8 @@ func _play() -> void:
 		if s >= long and p.distance_to(h.world) < 1.6:
 			break
 		# (at the door, shut: the last hall is fought out)
-		if p.y < 92.5 and p.x > 100.0 and not P._door_open:
-			var left: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.world.x > 94.0)
+		if p.y < float(P.land["front"]["y"]) + 0.6 and absf(p.x - float(P.land["gold"][0])) < 6.0 and p.y > float(P.land["front"]["y"]) - 12.0 and not P._door_open:
+			var left: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and Rect2(P.land["last"][0], P.land["last"][1], 23, 20).has_point(m.world))
 			if not left.is_empty():
 				left.sort_custom(func(a, b): return a.world.distance_squared_to(h.world) < b.world.distance_squared_to(h.world))
 				p = left[0].world
@@ -541,9 +586,42 @@ func _film() -> void:
 	RenderingServer.frame_post_draw.disconnect(_frame)
 
 
+## THE MIRRORS CATCHING: he fights beside each till it has caught, the ways between them cut.
+func _mirrors_film() -> void:
+	h.unhurt = true
+	DirAccess.make_dir_recursive_absolute(dir + "/film")
+	M.loot.msgs.clear()
+	var turning: Array = range(P._mirrors.size()).filter(func(k): return P._mirrors[k]["turns"])
+	for n in turning.size():
+		var G: Dictionary = P._mirrors[turning[n]]
+		var at: Vector2 = G["at"]
+		await _at(at + Vector2(3.0, 3.0) if n < 2 else at + Vector2(2.6, 3.2), 0.15)
+		if n == 0:
+			RenderingServer.frame_post_draw.connect(_frame)
+		await _until(1.3, at + Vector2(0.9, 0.9), 3.2, true)
+		var t := 0.0
+		while not G["caught"] and t < 9.0:
+			await _until(0.55, at + Vector2(0.8, 0.8), 1.8, false)
+			h._turn((at - h.world).normalized())
+			h.auto_attack = true
+			await M._wait(0.4)
+			h.auto_attack = false
+			t += 0.95
+		_push(Vector2.ZERO)
+		await _until(2.6 if n < 2 else 0.6, at + G["way"] * 3.0 + Vector2(1.4, 1.4) if n < 2 else at + Vector2(2.2, -3.0), 4.5, true)
+	var f := float(P.land["front"]["y"])
+	var x := float(P.land["gold"][0])
+	await _until(2.4, Vector2(x + 2.4, f + 3.4), 1.6)
+	_kill_near(7.0)
+	await _until(4.6, [Vector2(x + 1.0, f + 1.6), Vector2(x + 0.6, f - 4.0), Vector2(x + 1.6, f - 8.0), Vector2(x + 2.6, f - 10.4)], 0.0)
+	await M._wait(1.6)
+	RenderingServer.frame_post_draw.disconnect(_frame)
+	print("PYRAMID mirrors caught %d, door open %s" % [int(P.told.get("mirrors caught", 0)), P._door_open])
+
+
 func _cost() -> void:
 	h.unhurt = true
-	for at in [Vector2(26, 58), Vector2(68, 57), Vector2(60, 104.5), Vector2(105, 101), Vector2(108, 82)]:
+	for at in P._mirrors.map(func(q): return q["at"] + Vector2(2, 2)) + [_hall(), Vector2(_gold_tile())]:
 		await _at(at, 1.5)
 		var draws := 0.0
 		for i in 30:

@@ -5,6 +5,8 @@
 //                     blades, spears, the mummies leaving the wall
 //   wall.png          the procession: bodies, heads, white shapes, for each wall and each way
 //   floor.json        where everything goes; layout.json, monsters.json: as every floor's
+//   THREE LAYINGS (WS_PYRAMID=0, 1, 2; art/pyramid_floor.ts WAYS): the second's and third's own files in assets/pyramid_floor_n1, _n2; the
+//   pictures all three share (tones, things, wall) in the first's.
 //   npx tsx tools/godot_pyramid_floor.ts [ground <k> <n>] [things] [data]   (nothing given: all of it, the ground on four hands)
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -15,7 +17,8 @@ import { WM, wallMummy } from '../src/art/wall_mummy';
 import { ENEMY_RIM } from '../src/art/mkit';
 import { encodePng } from './png.mjs';
 
-const OUT = 'godot/assets/pyramid_floor';
+const SHARED = 'godot/assets/pyramid_floor';
+const OUT = F.LAYING ? `${SHARED}_n${F.LAYING}` : SHARED;
 fs.mkdirSync(OUT, { recursive: true });
 const args = process.argv.slice(2);
 const all = args.length === 0;
@@ -28,7 +31,7 @@ const put = (p: Pic, x: number, y: number, c: readonly number[], a = 255): void 
   p.d[q] = c[0]; p.d[q + 1] = c[1]; p.d[q + 2] = c[2]; p.d[q + 3] = a;
 };
 const rgb = (s: string): [number, number, number] => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
-const save = (n: string, p: Pic): void => fs.writeFileSync(`${OUT}/${n}.png`, encodePng(p.w, p.h, p.d));
+const save = (n: string, p: Pic, dir = OUT): void => fs.writeFileSync(`${dir}/${n}.png`, encodePng(p.w, p.h, p.d));
 const part = (n: string, v: unknown): void => fs.writeFileSync(`${OUT}/${n}.json`, JSON.stringify(v));
 const code = (d: F.Dot): [number, number, number] => [d[0] * 8 + d[3], Math.round(d[1] * 28), Math.min(255, Math.round(d[2] * 32))];
 function tight(p: Pic): { p: Pic; x: number; y: number } {
@@ -57,7 +60,7 @@ function blocks(): [number, number][] {
   const s = new Set<string>();
   for (let y = 0; y < F.H; y++) for (let x = 0; x < F.W; x++) {
     if (F.awayAt(x + 0.5, y + 0.5) > 7) continue;
-    const up = F.heightOf(x, y) > 1 ? 190 : x > 96 && y < 92 && y > 62 ? 300 : 20;
+    const up = F.heightOf(x, y) > 1 ? 190 : Math.abs(x - F.GOLD[0]) < 11 && Math.abs(y - F.GOLD[1]) < 11 ? 300 : 20;
     for (const [dx, dy] of [[-32, -up], [32, -up], [-32, 32], [32, 32]]) s.add(`${Math.floor(((x - y) * 32 + dx) / B)},${Math.floor(((x + y) * 16 + dy) / B)}`);
   }
   return [...s].map((q) => q.split(',').map(Number) as [number, number]).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
@@ -74,12 +77,13 @@ if (args[0] === 'ground') {
 }
 if (all) await Promise.all([0, 1, 2, 3].map((k) => new Promise<void>((ok, no) => spawn('npx', ['tsx', 'tools/godot_pyramid_floor.ts', 'ground', String(k), '4'], { stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error(`ground ${k}`)) : ok())))));
 
-if (all || args[0] === 'things') {
+if (all || args[0] === 'things' || args[0] === 'stands') {
+  const shared = F.LAYING === 0 && args[0] !== 'stands';
   const tp = pic(9, 32);
   F.TONES.forEach((r, j) => r.forEach((c, i) => put(tp, i, j, c)));
-  save('tones', tp);
+  if (shared) save('tones', tp);
   // THE PROCESSION, for each wall and each way
-  {
+  if (shared) {
     const H = FIG.h + FIG.w / 2 + 2;
     const pics: Pic[] = [], key: string[] = [], off: [number, number][] = [];
     const add = (k: string, f: Flat): void => {
@@ -96,7 +100,7 @@ if (all || args[0] === 'things') {
         pics.push(t.p);
       }
     };
-    for (const k of ['bearer', 'dancer', 'ox', 'spear', 'bow', 'bow2'] as FigureKind[]) {
+    for (const k of ['bearer', 'dancer', 'ox', 'spear', 'bow', 'bow2', 'harp', 'boat', 'hunter', 'fowler'] as FigureKind[]) {
       add(k, figure(k));
       if (k !== 'bow2') for (const l of ['on', 'out', 'back'] as const) add(`${k}_${l}`, head(k, l));
       if (k === 'spear') add(`${k}_gone`, ghost(k));
@@ -136,7 +140,7 @@ if (all || args[0] === 'things') {
     console.log(`stands ${s.p.w} x ${s.p.h}, ${out.length} pieces`);
   }
   // THINGS IN THEIR COLOURS, each from its floor point
-  {
+  if (shared) {
     const pics: Pic[] = [], key: string[] = [], off: [number, number][] = [];
     const add = (k: string, w: number, h: number, ax: number, ay: number, f: (x: number, y: number) => readonly number[] | null, ink = false): void => {
       const p = pic(w, h);
@@ -146,7 +150,11 @@ if (all || args[0] === 'things') {
       key.push(k); off.push([t.x - ax, t.y - ay]); pics.push(t.p);
     };
     const room = (bs: ReturnType<typeof jar>, dim: number) => { const R = { ...MIRRORS, blocks: bs, beam: [], glow: [], dim }; return (x: number, y: number): readonly number[] | null => roomAt(R as never, x, y, true)?.c ?? null; };
-    for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; add(`mirror${i}`, 100, 130, 50, 105, room(mirror('m', 0, 0, 1.6, [Math.cos(a), Math.sin(a), i > 3 && i < 7 ? -0.55 : 0.85], 0.72), 2.9), true); }
+    for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; const n: [number, number, number] = [Math.cos(a), Math.sin(a), i > 3 && i < 7 ? -0.55 : 0.85];
+      add(`mirror${i}`, 100, 130, 50, 105, room(mirror('m', 0, 0, 1.6, n, 0.72), 2.9), true);
+      // (caught: sunk a little into its socket, its bronze gone to bright gold, a gold collar round its foot)
+      const f = room(mirror('m', 0, 0, 1.6, n, 0.8), 3.4);
+      add(`caught${i}`, 104, 134, 52, 108, (x, y) => { const c = f(x, y - 3); if (!c) { const e = Math.hypot(x / 25, (y - 1) / 12.5); return e < 1 && e > 0.62 && y > -4 ? (e > 0.86 ? [255, 214, 104] : [210, 138, 38]) : null; } const l = (c[0] * 0.5 + c[1] * 0.4 + c[2] * 0.1) / 255; return c[2] > 150 ? c : [Math.min(255, 130 + l * 210), Math.min(255, 62 + l * 230), Math.min(255, 22 + l * 120)]; }, true); }
     (['#b8623c', '#3558bc', '#2f8a64'] as const).forEach((c, i) => {
       add(`jar${i}`, 50, 70, 25, 50, room(jar(0, 0, [1.05, 0.9, 1.15][i], c), 3.0), true);
       // (broken: its foot, and pieces of it lying round)
@@ -172,6 +180,8 @@ if (all || args[0] === 'things') {
       const d = wallMummy(w, i / 3);
       add(`mummy_${w}${i}`, WM.w, WM.h, WM.ax, WM.ay, (x, y) => { const X = x + WM.ax, Y = y + WM.ay; const c = d.px.get(X, Y); if (c) return rgb(c); return d.px.get(X - 1, Y) || d.px.get(X + 1, Y) || d.px.get(X, Y - 1) || d.px.get(X, Y + 1) ? RIM : null; });
     }
+    // THE DISC OVER THE DOOR, blazing (from the middle of the door's foot, on the front's face)
+    add('disc', 260, 240, 130, 210, (x, y) => { const q = x / 32; return F.discAt((F.FRONT.door[0] + F.FRONT.door[1]) / 2 + q, (q * 16 - y) / ZPX); });
     const s = sheet(pics, 512);
     save('things', s.p);
     part('things', Object.fromEntries(key.map((k, i) => [k, [...s.at[i], pics[i].w, pics[i].h, ...off[i]]])));
@@ -183,7 +193,7 @@ if (all || args[0] === 'data') {
   for (let y = 0; y < F.H; y++) for (let x = 0; x < F.W; x++) {
     const f = F.isFloor(x, y);
     walk.push(f ? 1 : 0);
-    tiles.push(f ? 1 : F.isFloor(x + 1, y) || F.isFloor(x - 1, y) || F.isFloor(x, y + 1) || F.isFloor(x, y - 1) || F.isFloor(x + 1, y + 1) || F.isFloor(x - 1, y - 1) || F.isFloor(x + 1, y - 1) || F.isFloor(x - 1, y + 1) ? 2 : 0);
+    tiles.push(f ? 1 : F.isPit(x, y) ? 3 : F.isFloor(x + 1, y) || F.isFloor(x - 1, y) || F.isFloor(x, y + 1) || F.isFloor(x, y - 1) || F.isFloor(x + 1, y + 1) || F.isFloor(x - 1, y - 1) || F.isFloor(x + 1, y - 1) || F.isFloor(x - 1, y + 1) ? 2 : 0);
   }
   const block = (x: number, y: number): void => { walk[Math.floor(y) * F.W + Math.floor(x)] = 0; };
   for (const [x, y] of F.STUMPS) block(x, y);
@@ -196,11 +206,8 @@ if (all || args[0] === 'data') {
     props.push({ i: props.length, kind, x: tx + 0.5, y: ty + 0.5, tx, ty, state: 0, solid: true, ...more });
     walk[ty * F.W + tx] = 0;
   };
-  const jars: [number, number][] = [];
-  for (let y = 25; y < 37; y++) for (let x = 74; x < 87; x++) if (((x < 77 || x > 84 || y < 28) || (x > 78 && x < 82 && y > 30 && y < 33)) && dice(x * 31 + y, 7) < 0.62) jars.push([x, y]);
-  jars.push([24, 49], [25, 49], [23, 64], [33, 64], [32, 49], [33, 50], [61, 64], [62, 65], [81, 64], [81, 63], [96, 110], [95, 109], [115, 93], [115, 110], [114, 111], [21, 101], [22, 102], [21, 92], [44, 106], [49, 17]);
-  for (const [x, y] of jars) set('urn', x, y, { pic: Math.floor(dice(x, y) * 3) });
-  for (const [x, y] of [[21, 97], [80, 26], [32, 65], [81, 47], [96, 93], [113, 76]]) set('chest', x, y);
+  for (const [x, y] of F.LAY.jars) set('urn', x, y, { pic: Math.floor(dice(x, y) * 3) });
+  for (const [x, y] of F.LAY.chests) set('chest', x, y);
 
   // WHO WAITS IN IT. THE SIX KINDS OF THE PYRAMID, and who stands in for each till it is in the game: change this table alone.
   const KINDS: Record<string, { from: string; kind: string; name: string; life: number; dmg: number; speed: number; xp: number }> = {
@@ -214,19 +221,7 @@ if (all || args[0] === 'data') {
   };
   /** (all of them, over the dunes' three floors before) */
   const TOUGH = { life: 1.55, dmg: 1.35 };
-  // [name, where, how it waits, who, its rank]. `stand`: in sight; `under`: hidden till he is among them; `wall`: painted till he comes by;
-  // `rank`: painted, till he has all but gone by the whole of it: then all at once
-  type Pack = [string, number, number, 'stand' | 'under' | 'wall' | 'rank' | 'guard', Record<string, number>, ('leader' | 'blue')?];
-  const PACKS: Pack[] = [
-    ['a1', 30, 18.5, 'stand', { mummy: 7 }], ['a1b', 41, 18.5, 'under', { scarab: 14 }], ['a2', 48.5, 28, 'stand', { mummy: 8, guard: 2 }],
-    ['a3', 39, 34.5, 'stand', { mummy: 9, bow: 2 }], ['rank', 34, 34.5, 'rank', { mummy: 15 }], ['a4', 20.5, 43, 'under', { scarab: 16 }],
-    ['hall1', 26, 57, 'stand', { mummy: 17 }], ['hall1w', 15, 57, 'wall', { mummy: 8 }], ['hall1b', 30, 61, 'stand', { guard: 6, priest: 2 }, 'blue'],
-    ['b1', 47, 56.5, 'stand', { mummy: 13, bow: 3 }], ['hall2', 66, 58, 'stand', { guard: 8, bow: 4 }], ['hall2w', 69, 48, 'wall', { mummy: 9 }], ['hall2b', 76, 53, 'stand', { mummy: 14, priest: 2 }, 'leader'],
-    ['store', 80.5, 34, 'under', { scarab: 24 }], ['c1', 71.5, 75, 'stand', { mummy: 11 }], ['c2', 64, 86.5, 'stand', { guard: 6, mummy: 6 }], ['c2w', 49, 86.5, 'wall', { mummy: 8 }], ['c2b', 48, 86.5, 'stand', { mummy: 8, bow: 3 }],
-    ['tomb', 26, 97, 'stand', { cobra: 9 }], ['c3', 42.5, 96, 'under', { scarab: 20 }], ['c4', 53, 104.5, 'stand', { mummy: 12, guard: 3 }], ['c4b', 71, 104.5, 'stand', { guard: 9, bow: 4 }, 'blue'], ['c4w', 84, 104.5, 'wall', { mummy: 11 }],
-    ['hall3', 104, 106, 'stand', { mummy: 16, priest: 2 }, 'leader'], ['hall3w', 95, 97, 'wall', { mummy: 6 }], ['hall3b', 111, 103, 'stand', { guard: 9, bow: 4 }], ['neck', 80, 42, 'stand', { mummy: 9 }], ['hall1c', 21.5, 63, 'stand', { mummy: 12 }], ['hall2c', 65, 49.5, 'stand', { mummy: 9, bow: 3 }], ['b1b', 56, 56.5, 'under', { scarab: 18 }],
-    ['c2c', 54, 86.5, 'stand', { guard: 6, priest: 1 }], ['tombb', 36.5, 97, 'under', { scarab: 16 }], ['c4c', 88, 105, 'stand', { cobra: 3, mummy: 8 }], ['guardian', 110.5, 94.3, 'guard', { guardian: 1 }],
-  ];
+  const PACKS = F.LAY.packs;
   const src: Record<string, { monsters: Record<string, unknown>[]; defs: Record<string, unknown> }> = {};
   const model = (k: string): Record<string, unknown> => {
     const K = KINDS[k];
@@ -242,9 +237,10 @@ if (all || args[0] === 'data') {
   let ranked = 0;
   const figs = F.FIGURES_ON;
   PACKS.forEach(([name, cx, cy, how, who, rank], pid) => {
-    const list = Object.entries(who).flatMap(([k, n]) => Array.from({ length: n }, () => k)).sort((a, b) => (b === 'priest' ? 1 : 0) - (a === 'priest' ? 1 : 0));
-    let at: [number, number][] = [];
     const mine = figs.map((f, i) => [f, i] as const).filter(([f]) => f.pack === name);
+    // (a wall's pack is as many as are painted on it)
+    const list = Object.entries(how === 'wall' || how === 'rank' ? { mummy: mine.length } : who).flatMap(([k, n]) => Array.from({ length: n }, () => k)).sort((a, b) => (b === 'priest' ? 1 : 0) - (a === 'priest' ? 1 : 0));
+    let at: [number, number][] = [];
     if (how === 'wall' || how === 'rank') {
       if (mine.length !== list.length) throw new Error(`rank ${name}: ${mine.length} painted for ${list.length}`);
       at = mine.map(([f]) => (f.wall === 'y' ? [f.along, f.at + 0.75] : [f.at + 0.75, f.along]));
@@ -273,21 +269,21 @@ if (all || args[0] === 'data') {
   part('monsters', { hero: { x: start[0], y: start[1] }, monsters, defs });
   const zero = walk.map(() => 0);
   part('layout', {
-    depth: 13, seed: 1, w: F.W, h: F.H, title: { name: 'The Pyramid', level: '' }, ways: null, body: null, tiles, variant: zero, cut: null, height: null, walk, low: zero, stair: null, step: null, open: tiles.map((t) => (t === 1 ? 1 : 0)),
+    depth: 13, seed: F.LAYING + 1, w: F.W, h: F.H, title: { name: 'The Pyramid', level: '' }, ways: null, body: null, tiles, variant: zero, cut: null, height: null, walk, low: zero, stair: null, step: null, open: tiles.map((t) => (t === 1 || t === 3 ? 1 : 0)),
     start: { x: start[0], y: start[1], fx: 1, fy: 0 }, boss: { x: F.GOLD[0], y: F.GOLD[1] },
     rooms: [
       { id: 0, x: 16, y: 16, w: 12, h: 5, kind: 'start', path: 0 },
       ...F.RECTS.filter((r) => ['hall1', 'hall2', 'hall3'].includes(r.name)).map((r, i) => ({ id: i + 1, x: r.x, y: r.y, w: r.w, h: r.h, kind: 'normal', path: i + 1 })),
       ...F.RECTS.filter((r) => ['store', 'tomb'].includes(r.name)).map((r, i) => ({ id: i + 4, x: r.x, y: r.y, w: r.w, h: r.h, kind: 'treasure', path: i + 4 })),
-      { id: 9, x: 99, y: 69, w: 16, h: 16, kind: 'boss', path: 9 },
+      { id: 9, x: F.LAY.last[0] + 5, y: F.LAY.last[1] - 23, w: 16, h: 16, kind: 'boss', path: 9 },
     ],
     props, doors: [], stairs: [], waypoint: null, hazards: [], levers: [], packs: Object.keys(packs).map(Number), arena: null,
   });
-  const way = [start, [48.5, 18.5], [48.5, 34.5], [20.5, 34.5], [20.5, 50], [24.5, 58.5], [36, 57], [58, 57], [66, 57], [75, 58], [80, 53], [80, 34], [80, 50], [75, 58], [71, 60], [70.8, 68], [70.8, 87], [60, 87], [43, 87.3], [43, 97], [27, 97], [43, 97], [43, 104.8], [92, 105.2], [103, 105.6], [108.6, 105.6], [108.6, 98], [105.5, 93.8], [105.5, 86], [108.5, 82]];
+  const way = F.LAY.way;
   part('floor', {
     w: F.W, h: F.H, block: B, blocks: blocks(), gold: F.GOLD, dais: F.DAIS, apse: -5.2, zpx: ZPX, sight: SIGHT, way,
     figures: figs.map((f) => [f.k, f.wall, Math.round(f.along * 100) / 100, f.at, f.dir, f.pack, f.up]), ranks: F.RANKS, archers: F.ARCHERS, mirrors: F.MIRRORS_ON, beam_up: F.BEAM_UP,
-    plates: F.PLATES, blades: F.BLADES, front: F.FRONT, stumps: F.STUMPS, packs,
+    plates: F.PLATES, blades: F.BLADES, front: F.FRONT, stumps: F.STUMPS, packs, pits: F.PITS, last: F.LAY.last,
   });
   console.log(`data: ${monsters.length} monsters in ${PACKS.length} packs, ${props.length} props, ${blocks().length} blocks, ${figs.length} painted figures`);
 }

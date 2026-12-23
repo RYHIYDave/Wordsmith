@@ -604,7 +604,7 @@ export function figureLight(R: Room, wall: 'x' | 'y', along: number, at: number,
 // ---------------------------------------------------------------------------------------------------------------------------
 // THE PROCESSION: flat, bright, a red-brown line round every colour. All walk to the picture's left.
 
-export type FigureKind = 'bearer' | 'dancer' | 'spear' | 'ox' | 'bow' | 'bow2';
+export type FigureKind = 'bearer' | 'dancer' | 'spear' | 'ox' | 'bow' | 'bow2' | 'harp' | 'boat' | 'hunter' | 'fowler';
 export const FIGURES: readonly FigureKind[] = ['bearer', 'dancer', 'spear', 'ox'];
 /** Its canvas: the ground at `foot`, its middle at `mid`. */
 export const FIG = { w: 84, h: 128, mid: 42, foot: 120 } as const;
@@ -724,6 +724,68 @@ export function figure(kind: FigureKind): Flat {
       b.limb([[-13, 64], [-22, 54], [-25, 40], [-23, 26], [-14, 14]], 3, 3, C.gold);
       b.limb([[-13, 63], [-14, 15]], 1.2, 1.2, C.line, null);
     }
+  } else if (kind === 'harp') {
+    // THE HARPIST, down on one knee, the great bowed harp against the shoulder
+    b.poly([[-24, 4], [-12, 0], [-6, 10], [-10, 60], [-16, 84], [-21, 84], [-17, 58], [-17, 16]], C.gold);
+    b.poly([[-21, 84], [-14, 84], [-12, 92], [-18, 95], [-23, 90]], C.lapis);
+    for (let i = 0; i < 5; i++) b.limb([[-15, 74 - i * 12], [4 + (i % 2), 34 - i * 5]], 1, 1, C.line, null);
+    b.limb([[10, 26], [-4, 24], [-6, 3]], 8, 5, C.skin);
+    b.poly([[-3, 5], [-3, 0], [-14, 0], [-7, 5]], C.skin);
+    b.limb([[14, 24], [22, 8], [6, 3]], 9, 5, C.skin);
+    b.poly([[2, 32], [20, 32], [25, 12], [-2, 18]], C.white);
+    b.poly([[-1, 48], [20, 48], [16, 28], [4, 28]], C.skin);
+    b.poly([[2, 32], [18, 32], [18, 27], [3, 27]], C.ochre);
+    b.poly([[1, 49], [17, 49], [13, 40], [5, 40]], C.green);
+    b.limb([[0, 45], [-8, 34], [-14, 44]], 5, 3.6, C.skin);
+    b.limb([[17, 45], [10, 32], [-9, 28]], 5, 3.6, C.skin);
+  } else if (kind === 'boat') {
+    // A BOAT ON BLUE WATER, its ends curled up, two at the oars and one who steers (his is the head that turns)
+    b.poly([[-40, 10], [40, 10], [40, 0], [-40, 0]], C.lapis);
+    for (let i = 0; i < 6; i++) b.limb([[-38 + i * 14, 5], [-33 + i * 14, 7], [-28 + i * 14, 5]], 1.4, 1.4, C.white, null);
+    for (const x of [-20, 18]) {
+      b.poly([[x - 6, 42], [x + 6, 42], [x + 4, 22], [x - 4, 22]], C.dark);
+      b.poly([[x - 5, 28], [x + 6, 28], [x + 7, 20], [x - 6, 20]], C.white);
+      b.oval(x - 1, 49, 6, 7, C.hair);
+      b.oval(x - 3, 48, 4, 5, C.dark, null);
+      b.limb([[x - 4, 39], [x - 12, 31], [x + 9, 3]], 2.6, 2.6, '#8a5a2c');
+      b.limb([[x - 5, 40], [x - 9, 34]], 4, 3.6, C.dark);
+    }
+    b.poly([[-7, 57], [5, 57], [3, 38], [-5, 38]], C.skin);
+    b.poly([[-6, 40], [5, 40], [7, 20], [-7, 20]], C.white);
+    b.poly([[-5, 58], [4, 58], [2, 50], [-3, 50]], C.gold);
+    b.limb([[-6, 55], [-14, 48], [-13, 60]], 4.4, 3.4, C.skin);
+    b.limb([[-13, 72], [-13, 22]], 2, 2, '#8a5a2c');
+    b.poly([[-38, 44], [-40, 36], [-33, 21], [-22, 13], [22, 13], [33, 20], [40, 36], [38, 46], [34, 42], [35, 35], [28, 25], [-28, 25], [-35, 35], [-33, 42]], C.green);
+    b.limb([[-28, 20], [28, 20]], 2.4, 2.4, C.gold, null);
+  } else if (kind === 'hunter') {
+    // THE HUNTER IN THE REEDS: striding, his throwing stick back over his head; tall reeds, two birds going up
+    for (const [x, h] of [[-38, 64], [-32, 82], [-26, 58], [-35, 48], [30, 52], [36, 66]] as const) (b.limb([[x, 0], [x + 1, h]], 2.4, 1.6, C.green), b.poly([[x - 3, h - 2], [x + 5, h - 2], [x + 6, h + 9], [x + 1, h + 5], [x - 4, h + 9]], C.green));
+    legs(b, C.skin, 11);
+    b.limb([[10, 66], [22, 74], [18, 90]], 5.4, 4, C.skin);
+    b.poly([[15, 92], [20, 89], [31, 97], [26, 104], [22, 98]], '#8a5a2c');
+    chest(b, C.skin);
+    b.poly([[-7, 50], [8, 50], [12, 27], [-9, 30]], C.white);
+    b.poly([[-7, 51], [8, 51], [8, 46], [-6, 46]], C.gold);
+    collar(b, C.lapis, C.ochre);
+    b.limb([[-10, 64], [-19, 60], [-25, 64]], 5.4, 4, C.skin);
+    for (const [x, y] of [[-33, 101], [-19, 107]] as const) (b.poly([[x - 7, y], [x, y - 3], [x + 7, y - 1], [x + 2, y + 1]], C.lapis), b.poly([[x - 1, y], [x + 4, y + 9], [x + 5, y - 1]], C.ochre));
+  } else if (kind === 'fowler') {
+    // THE BIRD CATCHER: leaning back on his rope, the net before him full of wings
+    b.limb([[5, 40], [12, 22], [19, 4]], 7, 4, C.dark);
+    b.poly([[23, 5], [23, 0], [10, 0], [16, 5]], C.dark);
+    b.limb([[3, 40], [-6, 24], [-6, 4]], 8, 4.6, C.dark);
+    b.poly([[-3, 6], [-3, 0], [-16, 0], [-10, 5]], C.dark);
+    b.poly([[-10, 68], [12, 69], [10, 46], [-1, 46]], C.dark);
+    b.poly([[-3, 50], [12, 50], [17, 27], [-3, 28]], C.white);
+    b.poly([[-3, 51], [12, 51], [12, 46], [-2, 46]], C.green);
+    collar(b, C.gold, C.ochre);
+    b.poly([[-40, 4], [-24, 0], [-12, 6], [-13, 24], [-25, 32], [-38, 24]], C.plaster);
+    for (let i = 0; i < 4; i++) (b.limb([[-38 + i * 7, 3], [-34 + i * 6, 28]], 1, 1, C.line, null), b.limb([[-39, 7 + i * 6], [-13, 8 + i * 5]], 1, 1, C.line, null));
+    b.poly([[-33, 12], [-25, 9], [-20, 14], [-26, 18]], C.lapis);
+    b.poly([[-30, 21], [-22, 18], [-18, 23], [-25, 27]], C.ochre);
+    b.limb([[-16, 28], [-2, 52], [14, 58]], 1.6, 1.6, '#8a5a2c', null);
+    b.limb([[-8, 65], [-12, 54], [-3, 50]], 5.2, 4, C.dark);
+    b.limb([[11, 66], [20, 60], [11, 56]], 5.2, 4, C.dark);
   } else if (kind === 'dancer') {
     // one knee drawn up, her back bent, both arms over her head
     b.limb([[2, 42], [9, 24], [10, 4]], 7, 4, C.skin);
@@ -755,7 +817,7 @@ export function figure(kind: FigureKind): Flat {
   return b.d;
 }
 /** Where a head sits on each. */
-const headAt: Record<FigureKind, P2> = { bow: [-1, 78], bow2: [-1, 78], spear: [-1, 78], bearer: [-3, 78], dancer: [-1, 79], ox: [-27, 63] };
+const headAt: Record<FigureKind, P2> = { harp: [9, 58], boat: [-2, 66], hunter: [-1, 78], fowler: [-1, 78], bow: [-1, 78], bow2: [-1, 78], spear: [-1, 78], bearer: [-3, 78], dancer: [-1, 79], ox: [-27, 63] };
 export type Look = 'on' | 'out' | 'back';
 /** ITS HEAD: going on its way, turned out of the wall, or turned back over its shoulder; its eye always wide. `burn`: the eye of one about to come. */
 export function head(kind: FigureKind, look: Look): Flat {
@@ -785,8 +847,8 @@ export function head(kind: FigureKind, look: Look): Flat {
     b.dot(hx - 2 * s - (s > 0 ? 2 : 0), hy + 4, pupil, 2, 2);
     return b.d;
   }
-  const skin = kind === 'bearer' ? C.dark : C.skin;
-  const long = kind === 'dancer';
+  const skin = kind === 'bearer' || kind === 'fowler' ? C.dark : C.skin;
+  const long = kind === 'dancer' || kind === 'harp';
   if (look === 'out') {
     // (nobody in such a picture ever looks out of it: this one does)
     b.poly([[hx - 9, hy + 6], [hx - 6, hy + 11], [hx + 6, hy + 11], [hx + 9, hy + 6], [hx + 10, hy - (long ? 14 : 8)], [hx - 10, hy - (long ? 14 : 8)]], C.hair);
