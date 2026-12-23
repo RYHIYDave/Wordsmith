@@ -51,7 +51,7 @@ func _title():
 
 func _flags_on() -> Array:
 	return [M.OneRun.on(), M.DemonHero.on(), preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS, preload("res://scripts/cards_true.gd").CARDS_TRUE,
-		preload("res://scripts/talents_true.gd").TALENTS_TRUE, preload("res://scripts/warrior_anew.gd").ON, M.Hero.RANGER_ANEW, M.BakedHero.MAGE_ANEW, M.Hero.HERO_GLOW_BEHIND]
+		preload("res://scripts/talents_true.gd").TALENTS_TRUE, preload("res://scripts/warrior_anew.gd").ON, M.Hero.RANGER_ANEW, M.BakedHero.MAGE_ANEW, M.Hero.HERO_GLOW_BEHIND, preload("res://scripts/facings.gd").TRUE_HAND]
 
 
 func _all(v: bool) -> bool:
@@ -120,9 +120,9 @@ func _s_find() -> void:
 	await _press(p, "row", "paint")
 	_line(p.rows == ["run", "paint"], "two rows on: %s" % [p.rows])
 	await _shot("page_two_on")
-	for r in ["demon", "turrets", "cards", "cards", "cards"]:
+	for r in ["demon", "turrets", "cards", "cards", "cards", "hands"]:
 		await _press(p, "row", r)
-	_line(p.rows.size() == 5, "all on: %s" % [p.rows])
+	_line(p.rows.size() == TP.ROWS.size(), "all on: %s" % [p.rows])
 	await _press(p, "heroes")
 	await _shot("page_heroes")
 	await _press(p, "bring", "warrior")
@@ -130,7 +130,7 @@ func _s_find() -> void:
 	await _press(p, "back")
 	p._start_only_writes = true
 	await _press(p, "start")
-	_line(TP.kept().size() == 5 and p.saved, "START WITH THESE: written down %s; on a phone it says \"%s\"" % [TP.kept(), p.say])
+	_line(TP.kept().size() == TP.ROWS.size() and p.saved, "START WITH THESE: written down %s; on a phone it says \"%s\"" % [TP.kept(), p.say])
 	await _shot("page_saved")
 
 
@@ -175,7 +175,7 @@ func _s_test() -> void:
 	var p = await _at_board()
 	if p == null:
 		return
-	_line(p.rows.size() == 5, "the page shows what is on: %s" % [p.rows])
+	_line(p.rows.size() == TP.ROWS.size(), "the page shows what is on: %s" % [p.rows])
 	for r in TP.ROWS:
 		await _press(p, "row", r[0])
 	p._start_only_writes = true

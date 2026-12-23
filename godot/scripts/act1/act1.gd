@@ -24,6 +24,7 @@ extends RefCounted
 
 const CWF := preload("res://scripts/class_words.gd")
 const Iso := preload("res://scripts/iso.gd")
+const Facings := preload("res://scripts/facings.gd")
 const Chained := preload("res://scripts/chained.gd")
 ## (defs.ts TUNE.heroRadius; HEAVY.knock: tiles a heavy blow's step knocks him; TUNE.poisonTime)
 const HERO_R := 0.3
@@ -281,7 +282,7 @@ func start_act(m, A: Array, i: int, hero) -> void:
 	if to.length() > 0.01:
 		m.face = to.normalized()
 	m.state = "act"
-	act = {"i": i, "t": 0.0, "hand": hand_of(gait()["trueBack"], m.face), "x": hero.world.x, "y": hero.world.y}
+	act = {"i": i, "t": 0.0, "hand": hand_of(gait()["trueBack"], m.face, m.art), "x": hero.world.x, "y": hero.world.y}
 	m._set_list(a["clip"], true)
 	var named: String = str(a["id"]).replace(":", "_")
 	m.mgr.used[named] = m.mgr.used.get(named, 0) + 1
@@ -410,10 +411,9 @@ func _show(m) -> void:
 
 ## handOf: 1 if its left in its picture is the world's left of the way it faces, -1 if its right is. `true_back`: its pictures
 ## from behind are painted as the camera truly sees it; the others' are painted turned over.
-static func hand_of(true_back: bool, f: Vector2) -> int:
-	var flipped := f.x - f.y < 0.0
-	var back := f.x + f.y < -0.2
-	return -1 if flipped != (back and not true_back) else 1
+## (LEFT AND RIGHT: which hand figure `art` is drawn with, facings.gd `hand`)
+static func hand_of(true_back: bool, f: Vector2, art = null) -> int:
+	return Facings.hand(art, f, true_back)
 
 
 ## beside: a point `fwd` tiles before a figure at `at` facing `f` and `left` tiles to the left it is drawn with.

@@ -32,6 +32,7 @@ const ROWS := [
 	["demon", "The Demon", "A new hero, in the Warlock's place among the heroes.", ["demonhero=1"]],
 	["turrets", "Turrets for the Tinkerer", "Tap sets up a turret. New talents.", ["tinkturrets=1"]],
 	["cards", "Cards that tell the truth", "What a card says is what a blow does. Broken talents mended.", ["cardstrue=1", "talentstrue=1"]],
+	["hands", "Enemies strike with the right hand", "A blow lands and is warned on the side you see it on.", ["truehand=1"]],
 ]
 
 const HOME := "user://"

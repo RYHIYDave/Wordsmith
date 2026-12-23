@@ -11,3 +11,34 @@
 extends RefCounted
 
 static var FACINGS := true
+
+## LEFT AND RIGHT (docs/audit/2026-12-23/left-right/TABLE.md): THE ONE PLACE THAT SAYS WHICH HAND A FIGURE IS DRAWN WITH. The rules of its
+## blows, their warnings and what it lets fly count tiles "to the left it is drawn with". While a figure facing screen-left was the
+## mirror's picture of its other side, that was its right. Since FACINGS its pictures are truly turned, its left is its left whichever
+## way it faces; the rules went on turning it over, and a blow counted on the other side from where it was drawn.
+## With it on, one drawn truly (four sides or eight) has its own left; one whose pictures are still mirrored, as before. Off: as before.
+## OFF in the build of the new way to play (feat/play-join); `--truehand=1` on for a run (main.gd), and a row of the test page.
+static var TRUE_HAND := false
+
+
+## Whether figure `art` (a baked_figure.gd) is drawn truly from the way it faces, and the rules are to know it.
+static func truly(art) -> bool:
+	return TRUE_HAND and FACINGS and art != null and (art.sides == 4 or art.sides == 8)
+
+
+## 1 if the left it is drawn with, facing `f`, is the world's left of the way it faces; -1 if its right is. `true_back`: of one still
+## mirrored, whether its pictures from behind are painted as the camera truly sees it (the others' are painted turned over).
+static func hand(art, f: Vector2, true_back := true) -> int:
+	if truly(art):
+		return 1
+	return -1 if (f.x - f.y < 0.0) != (f.x + f.y < -0.2 and not true_back) else 1
+
+
+## The way on the floor that the picture shown of it faces: one of the four corners (two sides, mirrored, or four), or of the eight.
+static func axis(art, f: Vector2) -> Vector2:
+	if truly(art) and art.sides == 8:
+		var k := floori(rad_to_deg(f.angle()) / 45.0 + 0.5)
+		return Vector2(1, 0).rotated(deg_to_rad(45.0 * k))
+	if f.x + f.y < -0.2:
+		return Vector2(-1, 0) if f.x - f.y < 0.0 else Vector2(0, -1)
+	return Vector2(0, 1) if f.x - f.y < 0.0 else Vector2(1, 0)

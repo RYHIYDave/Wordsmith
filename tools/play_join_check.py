@@ -15,7 +15,7 @@ MORE = [a[7:] for a in opt if a.startswith('--flag=')]
 HEROES = next((a[9:].split(',') for a in opt if a.startswith('--heroes=')), ['warrior', 'ranger', 'mage', 'demon', 'tinkerer', 'brawler', 'warlock'])
 NAME = re.search(r'config/name="([^"]+)"', open(f'{ROOT}/godot/project.godot').read())[1]
 PAINT = ['--warrioranew=1', '--rangeranew=1', '--mageanew=1', '--heroglowbehind=1']
-ALL = PAINT + ['--demonhero=1', '--tinkturrets=1', '--cardstrue=1', '--talentstrue=1']
+ALL = PAINT + ['--demonhero=1', '--tinkturrets=1', '--cardstrue=1', '--talentstrue=1', '--truehand=1']
 OLD = json.load(open(f'{ROOT}/docs/audit/2026-12-23/one-life/old_saves/normal.json'))
 TRIAL = json.load(open(f'{ROOT}/godot/assets/loot/trials.json'))['trials']
 

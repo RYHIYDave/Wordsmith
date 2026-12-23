@@ -38,7 +38,7 @@ first = marks(); print('TESTPAGE the real files before:', first)
 step('find'); step('test'); step('real')
 t = f'{u}/test'
 print('TESTPAGE the test folder:', sorted(os.listdir(t)))
-rows = ['run', 'paint', 'demon', 'turrets', 'cards']
+rows = ['run', 'paint', 'demon', 'turrets', 'cards', 'hands']
 json.dump({'rows': rows, 'starts': 2}, open(f'{t}/on.json', 'w')); step('broken')
 json.dump({'rows': rows, 'starts': 0}, open(f'{t}/on.json', 'w')); step('gate', 0)
 print(f'TESTPAGE ALL: {bad} WRONG')
