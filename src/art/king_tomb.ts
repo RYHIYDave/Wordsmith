@@ -751,7 +751,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
       v += (noise(px * 5 + pz * 3, py * 5 - pz * 4, 19) - 0.5) * 0.7 + 0.25;
       if (up && noise(px * 2.1, py * 2.1, 20) > 0.8) (m = MOSS), (v -= 0.2);
     }
-    if (up && what === 2) { v += 0.3 + (h2(Math.floor((px + py) * 0.8), Math.floor(px - py), 21) - 0.5) * 0.7; if (noise(px * 1.1, py * 1.1, 22) + (noise(px * 6, py * 6, 26) - 0.5) * 0.3 > 0.78) m = MOSS; }
+    if (up && what === 2) { v += 0.3 + (h2(Math.floor((px + py) * 0.8), Math.floor(px - py), 21) - 0.5) * 0.7; if (noise(px * 1.1, py * 1.1, 22) + (noise(px * 7, py * 7, 26) - 0.5) * 0.6 > 0.86) (m = MOSS), (v += (noise(px * 9, py * 9, 28) - 0.4) * 1.6); }
   } else if (m === BARK || m === WOOD) {
     v += (noise((px - py) * 15 + noise(pz * 2, px, 27) * 3, pz * 2.4 + (px + py) * 2, 23) - 0.5) * 2.1;
     if (nz > 0.5 && noise(px * 3, py * 3 + pz, 24) > 0.74) (m = MOSS), (v += 0.2);
@@ -768,12 +768,12 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   const inn = -near(px - nx * 0.045, py - ny * 0.045, pz - nz * 0.045, ground);
   const edge = what === 1 && up ? 0 : mx(0, 1 - inn / 0.045 - 0.12);
   // what the night itself gives: from above and from the left most
-  let amb = 1.0 + 1.35 * mx(0, bz) + 0.95 * mx(0, by) - 0.35 * mx(0, bx) + 0.25 * mx(0, -by);
+  let amb = 0.68 + 1.35 * mx(0, bz) + 0.95 * mx(0, by) - 0.35 * mx(0, bx) + 0.25 * mx(0, -by);
   v = (v * 0.8 + amb + edge * 1.1) * ao + 0.25;
   // THE MOON
   const face = bx * LX + by * LY + bz * LZ;
   const lit = face > 0.02 && moon(px, py, pz, nx, ny, nz);
-  if (lit) v += 2.0 + 2.85 * Math.sqrt(face) + (gloss ? gloss * 0.9 : 0);
+  if (lit) v += (what === 1 ? 1.62 : 2.0) + 2.85 * Math.sqrt(face) + (gloss ? gloss * 0.9 : 0);
   else {
     // (its light thrown back up from the floor it falls on)
     let near0 = 0;
@@ -785,7 +785,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
     let air = 0;
     const z1 = mx(0, pz) + 0.25;
     for (let q = 0; q < 12; q++) { const z = z1 + (q + h2(sx, sy, 1) * 0.6) * 0.36; if (z > 4.4) break; air += open(px + K * (z - pz), py + K * (z - pz), z) * (1 - z / 5.2); }
-    v += mn(1.35, air * 0.17);
+    v += mn(1.5, air * 0.27);
   }
   // THE TORCHES
   let warm = 0;

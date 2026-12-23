@@ -17,7 +17,7 @@ const FALL := Vector2(1.25, -0.52)
 const ZPX := 39.2
 const CULL := 14
 const IN_SHADE := Color(0.86, 0.87, 1.08)
-const IN_MOON := Color(1.2, 1.2, 1.16)
+const IN_MOON := Color(1.24, 1.23, 1.18)
 
 var main = null
 var hero = null
@@ -94,7 +94,7 @@ void fragment() {
 	vec2 p = vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5;
 	vec4 g = texture(ground, (p - from.xy) / from.z);
 	if (water > 0.5) COLOR = vec4(c.rgb * vec3(0.42, 0.55, 0.85) + vec3(0.02, 0.05, 0.12), step(0.5, c.a) * 0.62 * step(0.5, g.b));
-	else COLOR = vec4(0.15, 0.17, 0.36, step(0.5, c.a) * step(0.5, g.r) * (1.0 - g.b) * 0.84);
+	else COLOR = vec4(0.15, 0.17, 0.36, step(0.5, c.a) * step(0.5, g.r) * (1.0 - g.b) * 0.92);
 }
 """
 
@@ -128,7 +128,7 @@ func lay(place: Node2D, back: Node2D) -> void:
 		s.material = _mat(DEEP)
 		place.add_child(s)
 		place.move_child(s, back.get_index() + _deep.size())
-		_deep.append([s, 0.5 if f == "deep_far" else 0.26])
+		_deep.append([s, 0.5 if f == "deep_far" else 0.26, Vector2(342, 61) if f == "deep_far" else Vector2(-188, 123)])
 	_under = Node2D.new()
 	place.add_child(_under)
 	place.move_child(_under, _deep[1][0].get_index() + 1)
@@ -234,7 +234,7 @@ func _process(dt: float) -> void:
 	mid = mid.round()
 	for d in _deep:
 		d[0].position = mid
-		d[0].material.set_shader_parameter("slid", (mid * (1.0 - float(d[1]))).round())
+		d[0].material.set_shader_parameter("slid", (mid * (1.0 - float(d[1])) + d[2]).round())
 	var hp := Iso.to_screen(hero.world.x, hero.world.y)
 	_stand_mat.set_shader_parameter("him", Vector3(hp.x, hp.y - 34.0, hp.y))
 	var seen := {}

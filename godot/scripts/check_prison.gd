@@ -7,7 +7,7 @@ const Anew := preload("res://scripts/prison_anew.gd")
 const VIEWS := {"first": Vector2(108.2, 54.5), "fight": Vector2(90.3, 74.8), "edge": Vector2(125.6, 63.2), "warden": Vector2(68.5, 163.5)}
 ## (who stands where: a kind, tiles from the hero)
 const WHO := {
-	"fight": [["skeleton", -1.6, 0.9], ["skeleton", 1.5, 1.2], ["skeleton", 1.9, -0.9], ["skeleton", -0.6, -2.2], ["archer", -5.5, -1.4], ["archer", 0.8, -5.2], ["brute", -3.3, 2.4], ["skeleton", 3.6, 1.1]],
+	"fight": [["skeleton", -2.3, -1.5], ["skeleton", 0.3, 2.9], ["skeleton", 2.7, 1.9], ["skeleton", 5.0, 0.0], ["archer", -5.6, 0.6], ["archer", 0.6, -6.0], ["brute", -3.4, 3.6], ["skeleton", 6.0, -3.6]],
 	"edge": [["skeleton", -4.5, -3.0], ["skeleton", -6.0, -1.0], ["archer", -7.5, -4.5]],
 	"warden": [["warden", -5.0, 0.6]],
 }
@@ -41,14 +41,6 @@ func run(M, hero, dir: String) -> void:
 					m.world = Vector2(20.5 + far % 6, 28.5)
 					far += 1
 					m._place()
-		for w in WHO.get(v, []):
-			for m in M._monsters.list:
-				if is_instance_valid(m) and m.kind == w[0] and not used.has(m):
-					used.append(m)
-					m.world = VIEWS[v] + Vector2(w[1], w[2])
-					m.face = (hero.world - m.world).normalized()
-					m._place()
-					break
 		if Anew.ON:
 			M.prison_anew.show_view(v)
 		await M._wait(1.4)
@@ -58,11 +50,18 @@ func run(M, hero, dir: String) -> void:
 		if M.guide != null:
 			M.guide._speak = {}
 		hero.world = VIEWS[v]
-		if v == "fight":
-			for m in used:
-				if m.world.distance_to(hero.world) < 9.0:
+		# (set down only now, so that they stand where they are meant to as the picture is taken)
+		for w in WHO.get(v, []):
+			for m in M._monsters.list:
+				if is_instance_valid(m) and m.kind == w[0] and not used.has(m):
+					used.append(m)
+					m.world = VIEWS[v] + Vector2(w[1], w[2])
+					m.face = (hero.world - m.world).normalized()
 					m.state = "chase"
-			await M._wait(0.55)
+					m._place()
+					break
+		if v == "fight":
+			await M._wait(0.2)
 		else:
 			await M._wait(0.1)
 		await RenderingServer.frame_post_draw

@@ -76,7 +76,7 @@ export function deepDot(sx: number, sy: number): number {
     const rip = Math.sin(Y * 0.75 + noise(X * 0.02, Y * 0.1, 2) * 9);
     // (the moon lies in the water, broken by it)
     const mxx = sx - 1010 + (rip > 0.5 ? 7 : 0) + noise(3, sy * 0.35, 4) * 12 - 6, myy = sy - 250, q0 = Math.hypot(mxx, myy);
-    const gl = q0 < 44 ? (noise(sx * 0.06, sy * 0.06, 9) > 0.62 ? 6.4 : 8) : mx(0, 1 - ab(mxx) / (46 + ab(myy) * 0.35)) * mx(0, 1 - ab(myy) / 190) * (rip > 0.25 ? 4.2 : 1.1);
+    const gl = q0 < 44 ? 8 - mx(0, noise(sx * 0.045, sy * 0.045, 9) - 0.45) * 2.6 - (q0 > 38 ? 1 : 0) : mx(0, 1 - ab(mxx) / (46 + ab(myy) * 0.35)) * mx(0, 1 - ab(myy) / 190) * (rip > 0.25 ? 4.2 : 1.1);
     if (q0 < 44 && !(rip > 0.93)) return put(MIST, gl);
     return put(MIST, 1.15 + (rip > 0.9 ? 0.55 : 0) + gl + air + mx(0, 1 - q0 / 300) * 1.2);
   }
@@ -87,11 +87,12 @@ export function deepDot(sx: number, sy: number): number {
   // courses, only just seen
   const c = Math.floor(pz / 0.7), f = ab(ny) > ab(nx) ? px : py;
   if (nz / nl < 0.7 && (m(pz, 0.7) < 0.05 || m(f + h2(c, 3) * 2, 1.7) < 0.05)) v -= 0.7;
-  if (lit) v += 1.6 + 1.6 * face;
+  if (lit) v += 2.4 + 1.8 * face;
   // the mist lies thicker the deeper it goes
   const k = mn(1, mx(0, 1 - pz / (far ? 5 : 3.4)));
   v = v * (1 - k * 0.75) + (far ? 1.9 : 1.55) * k + air;
   if (far) v = v * 0.42 + 1.45;
+  else v = v * 1.2 + 0.1;
   if (!far && pz < 0.5 && h2(sx >> 1, sy >> 1, 7) * 0.5 > pz) return 0;
   return put(MIST, v);
 }
