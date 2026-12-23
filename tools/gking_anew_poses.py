@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw, ImageFont
 d, fr, out = sys.argv[1:4]
 P = [('charge_0', 'THE CHARGE: sunk back, the lane cut'), ('charge_2', 'the Hush rides him at you'), ('charge_4', 'the furrow bursts'), ('decree_0', 'THE DECREE: heaved up'), ('decree_1', 'driven into the stones'),
      ('weight_1', "THE CROWN'S WEIGHT: it hurls it up"), ('weight_3', 'the shadow burns in'), ('weight_5', 'hauled down'), ('curtains_0', 'THE CURTAINS: wound round'), ('curtains_3', 'the faces come'),
-     ('climb_1', 'IT CLIMBS OFF HIM'), ('grab_1', 'THE HUSH: it reaches'), ('shield_1', 'it wraps itself round him'), ('fog_2', 'its fog lies'), ('die_100', 'HIS DEATH: both knees'), ('die_260', 'a tower comes down'),
+     ('climb_1', 'IT CLIMBS OFF HIM'), ('grab_1', 'THE HUSH: it reaches'), ('shield_1', 'it wraps itself round him'), ('fog_2', 'its fog lies'), ('die_235', 'HIS DEATH: a tower comes down'), ('die_350', 'on his side, the Hush gone'),
      ('e_1', 'THE ENTRANCE: a thing in his bed, his crown on it'), ('e_2', 'he tears it off him'), ('e_3', 'a king for one breath'), ('e_4', 'it is on his back')]
 W, H = 640, 440
 f = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 19)
