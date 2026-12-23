@@ -11,7 +11,7 @@
 ##   WHAT COMES OUT: waves of WAVE over the rim, no more than AT_ONCE on their feet, of the floor's own strength.
 ##     Fewer as it draws in; one off the ice melts, and gives nothing.
 ##   HELD OPEN for HOLD seconds: its guardian. The rim is thrown out to CHIEF_R as it steps through, and then draws in again (CHIEF_PULL),
-##     and its place's own keep coming, one or two at a time (CHIEF_EVERY): it must be beaten before the page shuts. Beaten, the page mends
+##     and its place's own keep coming, one or two at a time (CHIEF_EVERY): it must be beaten before the tear shuts. Beaten, it mends
 ##     itself and leaves a chest.
 ##   SHUT TOO EARLY (under GONE tiles): it snaps shut and what came out of it melts. Nothing is lost.
 ##   NOTHING OF IT IS SAVED: a game brought back onto the floor has none (main.gd _visit_kept); the app only put away, it is shut as he
@@ -52,12 +52,16 @@ const FEW := 4
 const MOST := 7.5
 const GIVES := {"small": 0.2, "big": 0.4, "rare": 0.8, "chief": 3.0}
 ## HOW HARD IT PULLS AT EACH HERO (times SHUT): measured, so that a steady hand holds it about two times in three with every one of them
-const PULL_AT := {"warrior": 1.42, "mage": 1.73, "brawler": 1.2, "tinkerer": 1.08, "warlock": 1.3, "ranger": 1.25}
+const PULL_AT := {"warrior": 1.3, "mage": 1.54, "brawler": 1.2, "tinkerer": 1.08, "warlock": 1.25, "ranger": 1.21}
 ## (and on the first floors softer, the same for all: SOFT of it on floor 2, all of it from floor 8)
 const SOFT := 0.9
+## WHO STANDS STILL IS DRAWN IN ON: not gone STILL_R tiles from where he was for STILL_FOR seconds (his own blows carry him about by less), it pulls so much harder till he moves; the same for all
+const STILL_FOR := 2.0
+const STILL_R := 1.2
+const STILL := 1.4
 ## (how much harder than its kind's share a blow of theirs is: who stands still among them pays for it)
 const BLOW := 1.2
-## ITS GUARDIAN'S FIGHT: how wide the page is torn as it comes; how hard it draws in then, tiles a second; seconds between its place's
+## ITS GUARDIAN'S FIGHT: how wide it is torn as it comes; how hard it draws in then, tiles a second; seconds between its place's
 ## own, and how many of them at once
 const CHIEF_R := 5.6
 const CHIEF_PULL := 0.42
@@ -78,7 +82,7 @@ const HEAR := 13.0
 const LEFT_R := 2.0
 ## (how near its chest's middle he can stand, tiles)
 const CHEST_R := 1.05
-## (seconds of its guardian's fall seen before it goes to ink)
+## (seconds of its guardian's fall seen before it is gone)
 const FALLS := 1.0
 
 ## THE PLACES THAT CAN SHOW THROUGH, one entry each: `on` the floors it opens on (empty: any); `kinds` what comes out: the game's kind and
@@ -131,6 +135,7 @@ static var place_for := ""
 static var pull_for := 0.0
 static var chief_pull_for := CHIEF_PULL
 static var word_for := -1
+static var still_for := STILL
 
 var main
 var map: FloorMap
@@ -177,6 +182,8 @@ var _thin := 0.0
 var _lull := LULL
 var _second := false
 var _felt := 0.0
+var _stood_at := Vector2.INF
+var _stood_t := 0.0
 var _more := 0.0
 var _strip: Strip = null
 var _him: Him = null
@@ -601,6 +608,7 @@ func _open(dt: float) -> void:
 
 ## The rim, a frame: what has been given runs out quickly; all the while it draws in, `by` tiles a second. Whether it has shut.
 func _drawn_in(dt: float, by: float) -> bool:
+	_standing(dt)
 	var give := minf(_owed, 3.2 * dt)
 	_owed -= give
 	look.R = minf(MOST, look.R + give - by * dt)
@@ -690,7 +698,16 @@ func pull() -> float:
 
 ## This hero's own number (PULL_AT), softer on the first floors (SOFT).
 func his_pull() -> float:
-	return (pull_for if pull_for > 0.0 else float(PULL_AT.get(hero.cls, 1.0))) * lerpf(SOFT, 1.0, clampf((float(map.depth) - FROM) / 6.0, 0.0, 1.0))
+	return (pull_for if pull_for > 0.0 else float(PULL_AT.get(hero.cls, 1.0))) * lerpf(SOFT, 1.0, clampf((float(map.depth) - FROM) / 6.0, 0.0, 1.0)) * lerpf(1.0, still_for, clampf((_stood_t - STILL_FOR) / 0.5, 0.0, 1.0))
+
+
+## How long he has not taken a step.
+func _standing(dt: float) -> void:
+	if hero.world.distance_to(_stood_at) > STILL_R:
+		_stood_at = hero.world
+		_stood_t = 0.0
+	else:
+		_stood_t += dt
 
 
 ## How many may be on their feet: AT_ONCE on the whole circle, fewer as it draws in, so that the ice and its edge are seen to the last.

@@ -81,6 +81,8 @@ func run(main, hero, d: String) -> void:
 		hand = M._arg("hand")
 	if M._arg("chiefpull") != "":
 		Play.chief_pull_for = float(M._arg("chiefpull"))
+	if M._arg("still") != "":
+		Play.still_for = float(M._arg("still"))
 	if M._arg("word") != "":
 		Play.word_for = int(M._arg("word"))
 	var part: String = M._arg("part") if M._arg("part") != "" else "all"
@@ -166,7 +168,10 @@ func _hand() -> void:
 		return
 	if hand in ["stand", "rooted"]:
 		var to_c: Vector2 = Iso.to_screen(r.at.x - h.world.x, r.at.y - h.world.y)
-		h.auto_dir = to_c.normalized() if h.world.distance_to(r.at) > 0.5 else Vector2.ZERO
+		if h.world.distance_to(r.at) <= 0.5:
+			r.set_meta("there", true)
+		# (once there he never takes a step again, wherever his own blows carry him)
+		h.auto_dir = to_c.normalized() if not r.has_meta("there") else Vector2.ZERO
 		var n = null
 		var by := 0
 		for m in M._monsters.list:
