@@ -19,6 +19,7 @@
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
+const Numbered := preload("res://scripts/numbered.gd")
 const L := preload("res://scripts/fx_looks.gd")
 const BakedHero := preload("res://scripts/baked_hero.gd")
 const Hero := preload("res://scripts/hero.gd")
@@ -306,6 +307,9 @@ func follow() -> void:
 			over.material = _flat_material()
 			m.add_child(over)
 			_tints[id] = over
+		# (one whose pictures are numbers has no clear dots of its own: looked up, or the colour lies on it as a box)
+		var colours := Numbered.list(sp.material)
+		over.material = _flat_material() if colours == null else Numbered.flat(colours)
 		over.visible = true
 		over.texture = sp.texture
 		over.offset = sp.offset
