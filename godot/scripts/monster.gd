@@ -142,6 +142,10 @@ const BOSS_AI := {
 	# (FLOOR 2'S WALL CLIMBERS, over the castle's outer wall into its courtyards: climber.gd; laid by climbers.gd behind main.gd
 	# WALL_CLIMBERS, off)
 	"climber": preload("res://scripts/climber.gd"),
+	# (THE OPEN DUNES' SIX, the desert's first floor, behind its switch, off: dunefolk/folk.gd)
+	"dune_jackal": preload("res://scripts/dunefolk/jackal.gd"), "dune_devil": preload("res://scripts/dunefolk/devil.gd"),
+	"dune_grub": preload("res://scripts/dunefolk/grub.gd"), "dune_raider": preload("res://scripts/dunefolk/raider.gd"),
+	"dune_archer": preload("res://scripts/dunefolk/archer.gd"), "dune_giant": preload("res://scripts/dunefolk/giant.gd"),
 }
 ## (floors 6 to 8's: the chanter's ward over the cult near it, the jostle of those up in the air or under the lip: act1.gd)
 const Act1 := preload("res://scripts/act1/act1.gd")
@@ -199,6 +203,8 @@ const VOICE := {
 	"cultist": "cult", "dagger": "cult", "priest": "cult", "chanter": "cult", "firepot": "cult",
 	# (floor 2's wall climbers, of the cult: climber.gd)
 	"climber": "cult",
+	# (the open dunes' six: dunefolk/folk.gd)
+	"dune_jackal": "hound", "dune_devil": "devil", "dune_grub": "bug", "dune_raider": "watch", "dune_archer": "watch", "dune_giant": "stone",
 }
 const ATK := {
 	"skeleton": "atkBones", "champion": "atkBones", "beast": "atkBones", "mite": "atkBones", "brute": "atkTroll", "bat": "atkBat",

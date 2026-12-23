@@ -23,7 +23,7 @@ import type { Light, Sprite } from '../engine/px';
 import { toSprite } from './kit';
 import type { Ramp } from './kit';
 import { ENEMY_RIM, FLAME } from './mkit';
-import { DEEP, DUST, GRIT, HEART } from './dust_devils';
+import { DEEP as RED_DEEP, DUST as RED_DUST, GRIT as RED_GRIT, HEART } from './dust_devils';
 import { TW_BOLTS } from './action_f6_canyon';
 import { BOLT, tileAt } from './action_f6_fx';
 import type { PaintView } from './skin';
@@ -97,9 +97,16 @@ function radiusAt(Q: DvPose, u: number): number {
   return Q.foot + (Q.top - Q.foot) * k ** 1.6;
 }
 
+/** ITS COLOURS, where they are not the canyon's red (the open dunes', art/desert_devil.ts): its near sand, its far sand, its grit; and its
+ *  far and its near sand given back apart as well (`layers`), so that who it runs through can be drawn inside it. */
+export interface DvSkin { dust: Ramp; deep: Ramp; grit: readonly string[]; layers?: boolean }
+
 /** ONE FRAME OF IT from side `yaw` (degrees, its own turn), its pictures and its lights. `world` points (game-world, its own lengths,
  *  about its foot) are drawn where they lie whatever way it faces: the lightning's places are the game's. */
-export function dvPaint(Q: DvPose, yaw: number, t: number, bolts: boolean, view: PaintView = 'front'): { px: Px; lights: Light[] } {
+export function dvPaint(Q: DvPose, yaw: number, t: number, bolts: boolean, view: PaintView = 'front', skin?: DvSkin): { px: Px; lights: Light[]; far?: Px } {
+  const DUST = skin?.dust ?? RED_DUST;
+  const DEEP = skin?.deep ?? RED_DEEP;
+  const GRIT = skin?.grit ?? RED_GRIT;
   const a = yaw * D;
   // (its own forward and left in the world, as the other figures' frames are built: art/qgolem2_sculpt.ts frameOf)
   const F0 = norm([1, -1, 0]);
@@ -132,7 +139,8 @@ export function dvPaint(Q: DvPose, yaw: number, t: number, bolts: boolean, view:
   const d = draw(sc, view, DV_CANVAS.ax, DV_CANVAS.ay, DV_CANVAS, undefined, Q.alive ? ENEMY_RIM : null);
   const pr = (q: V3): readonly number[] => d.st.at(P(q));
   // (which way is toward the eye, on the floor: what is that way is in front)
-  const eyeW: V3 = [1, 1, 0];
+  // (the red one's as it was baked; a new skin's by the camera's own way: art/skeleton.ts `project`)
+  const eyeW: V3 = skin ? [1, -1, 0] : [1, 1, 0];
   const eyeOwn = [dot3(eyeW, F), dot3(eyeW, L)];
   const nearOf = (q: V3, c: V3): number => ((q[0] - c[0]) * eyeOwn[0] + (q[1] - c[1]) * eyeOwn[1]) / Math.SQRT2;
   const back = new Px(d.px.w, d.px.h);
@@ -243,6 +251,11 @@ export function dvPaint(Q: DvPose, yaw: number, t: number, bolts: boolean, view:
   };
   over(out, back);
   over(out, d.px);
+  const far = skin?.layers ? new Px(out.w, out.h) : undefined;
+  if (far) {
+    far.d.set(out.d);
+    out.d.fill(0);
+  }
   // (the near sand thinned before its bell, so that its bell is seen through it)
   if (!Q.bellDown) {
     const bp = pr(bellAt);
@@ -328,7 +341,7 @@ export function dvPaint(Q: DvPose, yaw: number, t: number, bolts: boolean, view:
     const bp = pr(bellAt);
     lights.push({ x: bp[0], y: bp[1], r: 10 + Q.glow * 10, color: HEART[3], a: Math.min(0.6, 0.2 + Q.glow * 0.25) });
   }
-  return { px: out, lights };
+  return { px: out, lights, far };
 }
 
 export { WAIST as DV_WAIST, TWIST as DV_TWIST };
