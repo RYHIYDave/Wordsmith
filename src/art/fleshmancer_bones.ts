@@ -490,7 +490,7 @@ function paintedHim(h: HimNow, t: number, come: V3): HimPic {
       [30, 8, 14].forEach((a, j) => { px.d[k * 4 + j] = Math.min(255, Math.round(px.d[k * 4 + j] * (1 + 0.2 * step) + a * step)); });
     }
   }
-  if (h.fire > 0.05) lights.push({ x: sx, y: sy, r: 26 + 30 * h.fire, color: SOCKET, a: 0.42 * h.fire });
+  if (h.fire > 0.05) lights.push({ x: sx, y: sy, r: 22 + 14 * h.fire, color: SOCKET, a: 0.4 * h.fire });
   return { px, lights, ax: c.ax, ay: c.ay, skull: [sx - c.ax, sy - c.ay], hand: [g[0] - c.ax, g[1] - c.ay] };
 }
 export function paintHim(t: number): HimPic {

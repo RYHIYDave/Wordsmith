@@ -52,7 +52,7 @@ const ENTRANCE := {
 		{"t": T.RISE + 0.6, "do": "sound", "name": "step_carpet", "db": -7.0},
 		{"t": T.RISE + 1.05, "do": "sound", "name": "bowDraw", "db": -13.0},
 		{"t": T.GRIP + 0.05, "do": "sound", "name": "tut_step", "db": -8.0},
-		{"t": T.TEAR, "do": "sound", "name": "flesh_tear", "db": 0.0},
+		{"t": T.TEAR, "do": "sound", "name": "flesh_tear", "db": -2.0},
 		{"t": T.TEAR + 0.1, "do": "kick", "n": 5.0},
 		{"t": T.TORN + 0.12, "do": "sound", "name": "fire", "db": -5.0},
 		## (they drop, one, two, three; the blades; the rattle)
@@ -278,7 +278,7 @@ class Bones extends Node:
 			# (a pale light on each, so that they are seen for what they are wherever in the hall they lie; gone as the camera draws back)
 			var pale := 1.0 - smoothstep(T.STOOD, T.UP, t)
 			if pale > 0.01:
-				_lit.append({"at": s.position + Vector2(0, -10.0 - 34.0 * up), "r": 62.0, "c": Color(0.62, 0.56, 0.86, 0.26 * pale)})
+				_lit.append({"at": s.position + Vector2(0, -10.0 - 34.0 * up), "r": 62.0, "c": Color(0.66, 0.6, 0.86, (0.28 if i == 1 else 0.2) * pale)})
 			blades[i].visible = t < T.GRAB + T.APART * i - 0.001
 			if t < T.TURNED:
 				var of: Array = data["dead"]["R" if side == "right" else "L"][i]
