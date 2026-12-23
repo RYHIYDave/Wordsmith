@@ -9,7 +9,7 @@ import { ENEMY_RIM } from './mkit';
 import { Solid7, along, paint7, ramp7 } from './anew_solid';
 import { QA_CANVAS, clamp, combIn, crownOf, drawQa, layGlass, mixn, qaStage, tornLights } from './gqueen_anew';
 import type { QaDrawn, QaFrame, Splinter } from './gqueen_anew';
-import { DIE_PARTS, GLASS_AT, IN_HIT, OUT_GO, OUT_HIT, QA_MOVES, SH, frameOf, glassInAt, ramp, stoodAt } from './gqueen_anew_moves';
+import { DIE, GLASS_AT, IN_HIT, OUT_GO, OUT_HIT, QA_MOVES, SH, frameOf, glassInAt, ramp, stoodAt } from './gqueen_anew_moves';
 import type { QaMove } from './gqueen_anew_moves';
 import type { PaintView, Stage } from './skin';
 import { add, mul } from './skeleton';
@@ -124,12 +124,14 @@ function both(a: Px, za: Float32Array, b: Px, zb: Float32Array): void {
 
 // --- PIECES CUT OUT OF A PICTURE -----------------------------------------------------------------------------------------------------------------
 type P2 = readonly [number, number];
-interface Piece { cut: readonly P2[]; from: Px; to: P2; size: number; turn: number; flat: number; glass: number }
+interface Piece { cut: readonly P2[]; from: Px; to: P2; size: number; turn: number; flat: number; glass: number; /** How flat it lies on the floor, 0 to 1. */ lie?: number }
 /** A piece of a picture, cut along `cut`, laid with its middle at `to`, smaller, turned, its breadth folded by `flat`: its edges glass. */
 function lay(out: Px, q: Piece): void {
   const n = q.cut.length, cx = q.cut.reduce((s, p) => s + p[0], 0) / n, cy = q.cut.reduce((s, p) => s + p[1], 0) / n;
   const c = Math.cos(q.turn), s = Math.sin(q.turn), fx = Math.max(q.glass < 1 ? 0.38 : 0.12, Math.abs(q.flat));
   const P = q.cut.map(([x, y]): P2 => { const u = (x - cx) * q.size * fx, v = (y - cy) * q.size; return [q.to[0] + u * c - v * s, q.to[1] + u * s + v * c]; });
+  const low = 1 - 0.54 * (q.lie ?? 0);
+  if (q.lie) P.forEach((p, i) => { P[i] = [p[0], q.to[1] + (p[1] - q.to[1]) * low]; });
   const area = P.reduce((a, p, i) => a + p[0] * P[(i + 1) % n][1] - P[(i + 1) % n][0] * p[1], 0), sg = Math.sign(area) || 1;
   const x0 = Math.max(1, Math.floor(Math.min(...P.map((p) => p[0])))), x1 = Math.min(W - 2, Math.ceil(Math.max(...P.map((p) => p[0]))));
   const y0 = Math.max(1, Math.floor(Math.min(...P.map((p) => p[1])))), y1 = Math.min(H - 2, Math.ceil(Math.max(...P.map((p) => p[1]))));
@@ -142,13 +144,13 @@ function lay(out: Px, q: Piece): void {
       if (d < near) { near = d; lit = sg * (ey * -0.62 + ex * 0.78) > 0; }
     }
     if (!ok) continue;
-    const dx = x + 0.5 - q.to[0], dy = y + 0.5 - q.to[1], u = (dx * c + dy * s) / (q.size * fx), v = (-dx * s + dy * c) / q.size;
+    const dx = x + 0.5 - q.to[0], dy = (y + 0.5 - q.to[1]) / low, u = (dx * c + dy * s) / (q.size * fx), v = (-dx * s + dy * c) / q.size;
     const X = Math.floor(cx + u), Y = Math.floor(cy + v), k = y * W + x;
     const i = X >= 0 && Y >= 0 && X < W && Y < H ? (Y * W + X) * 4 : -1, a = i >= 0 ? q.from.d[i + 3] / 255 : 0;
     if (a > 0) over(out.d, k, [q.from.d[i], q.from.d[i + 1], q.from.d[i + 2]], a);
     else if (q.glass > 0) over(out.d, k, BODY, 0.42 * q.glass);
-    if (near < 0.95 && q.glass > 0 && (q.glass >= 1 || (lit && a > 0.2))) over(out.d, k, lit ? (q.glass >= 1 ? BLAZE : COLD) : DARK, lit ? (q.glass >= 1 ? 1 : 0.85) : 0.9);
-    else if (near < 2 && lit && q.glass > 0) over(out.d, k, COLD, 0.4);
+    if (near < 0.95 && q.glass > 0 && 1) over(out.d, k, lit ? BLAZE : DARK, lit ? 1 : 0.9);
+    else if (near < 2 && lit && q.glass >= 1) over(out.d, k, COLD, 0.4);
   }
 }
 /** Her eight panes: two across and four up over her as she stands, crooked. */
@@ -218,59 +220,76 @@ function cuts(name: string, i: number, hit: number): Splinter[] {
 }
 
 // --- HER DEATH ---------------------------------------------------------------------------------------------------------------------------------------
-/** The crack that runs up her, from the hem to her crown, light out of it. */
-function crackUp(d: QaDrawn, fr: QaFrame, k: number): void {
-  if (k <= 0) return;
-  const S = [[0, 0, 0] as V3, fr.cloth.c[3], fr.s.pelvis, fr.s.ribs, fr.s.neck, fr.s.head, add(fr.s.head, mul(fr.s.face[2], 9))].map((p) => d.st.at(p));
-  const top = S[S.length - 1][1], foot = S[0][1], N = 17, pts: P2[] = [];
+/** The line down the middle of her as the eye sees it, crown to hem. */
+function spine(d: QaDrawn, fr: QaFrame): P2[] {
+  return [add(fr.s.head, mul(fr.s.face[2], 9)), fr.s.head, fr.s.neck, fr.s.ribs, fr.s.pelvis, fr.cloth.c[3], [fr.s.pelvis[0], fr.s.pelvis[1], 0] as V3].map((p) => d.st.at(p) as unknown as P2);
+}
+/** The crack that runs down her from her crown, light out of it; how far down the picture it has come. */
+function crackDown(d: QaDrawn, fr: QaFrame, k: number): number {
+  const S = spine(d, fr), top = S[0][1], foot = S[S.length - 1][1], N = 13, pts: P2[] = [];
+  if (k <= 0) return top;
   for (let i = 0; i <= N; i++) {
-    const y = mixn(foot, top, clamp((i + (hash(i, 7, 53) - 0.5) * 0.9) / N));
+    const y = mixn(top, foot, clamp((i + (hash(i, 7, 53) - 0.5) * 0.9) / N));
     let j = 0;
-    while (j < S.length - 2 && S[j + 1][1] > y) j++;
+    while (j < S.length - 2 && S[j + 1][1] < y) j++;
     const u = clamp((y - S[j][1]) / (S[j + 1][1] - S[j][1] || 1));
     pts.push([mixn(S[j][0], S[j + 1][0], u) + (hash(i, 2, 53) - 0.5) * 11, y]);
   }
-  const line = (a: P2, b: P2, core: number): void => {
+  const line = (a: P2, b: P2): void => {
     const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 2);
     for (let i = 0; i <= n; i++) {
       const x = Math.floor(mixn(a[0], b[0], i / n)), y = Math.floor(mixn(a[1], b[1], i / n));
-      for (let q = -1; q <= core + 1; q++) { const m = y * W + x + q; if (x + q > 0 && x + q < W && y > 0 && y < H && d.px.d[m * 4 + 3] > 0) over(d.px.d, m, q >= 0 && q <= core ? BLAZE : COLD, q >= 0 && q <= core ? 1 : 0.38); }
+      for (let q = -1; q <= 1; q++) { const m = y * W + x + q; if (x + q > 0 && x + q < W && y > 0 && y < H && d.px.d[m * 4 + 3] > 0) over(d.px.d, m, q ? COLD : BLAZE, q ? 0.4 : 1); }
     }
   };
-  const upto = k * N;
-  for (let i = 0; i < Math.min(N, upto); i++) {
-    line(pts[i], pts[i + 1], k > 0.98 && i < 6 ? 1 : 0);
-    if (hash(i, 8, 53) > 0.45) { const s = hash(i, 6, 53) > 0.5 ? 1 : -1, L = 5 + 13 * hash(i, 5, 53), m: P2 = [pts[i][0] + s * L * 0.5, pts[i][1] - L * 0.15]; line(pts[i], m, 0); line(m, [pts[i][0] + s * L, pts[i][1] - L * 0.9], 0); }
+  for (let i = 0; i < Math.min(N, k * N); i++) {
+    line(pts[i], pts[i + 1]);
+    if (hash(i, 8, 53) > 0.68) { const s = hash(i, 6, 53) > 0.5 ? 1 : -1, L = 6 + 15 * hash(i, 5, 53), m: P2 = [pts[i][0] + s * L * 0.5, pts[i][1] + L * 0.15]; line(pts[i], m); line(m, [pts[i][0] + s * L, pts[i][1] + L * 0.9]); }
+  }
+  return mixn(top, foot, k) + 4;
+}
+const DEEP = [38, 46, 116], THIN = [150, 168, 246];
+/** What of her is above `y` turned to glass: her own drawing in it thin and cold, the hall seen through her, one edge of her blazing and one dark. */
+function toGlass(px: Px, y1: number): void {
+  const was = px.d.slice(), at = (k: number): boolean => was[k * 4 + 3] > 0;
+  for (let y = 1; y < Math.min(H - 1, y1); y++) for (let x = 1; x < W - 1; x++) {
+    const k = y * W + x, i = k * 4;
+    if (!at(k)) continue;
+    const l = clamp((was[i] * 0.3 + was[i + 1] * 0.55 + was[i + 2] * 0.15) / 225), lit = !at(k - 1) || !at(k - W), dark = !at(k + 1) || !at(k + W);
+    for (let n = 0; n < 3; n++) px.d[i + n] = lit ? BLAZE[n] : dark ? DARK[n] : Math.round(DEEP[n] + (THIN[n] - DEEP[n]) * l + (l > 0.8 ? 60 : 0));
+    px.d[i + 3] = lit ? 255 : dark ? 235 : Math.round(255 * (0.34 + 0.44 * l));
   }
 }
-/** She comes apart from the top down; every piece falls and lies; her crown hangs a breath longer, and rings. */
-function fallApart(out: Px, st: Stage, own: Px, fr: QaFrame, t: number): void {
-  const s = 17, top = 26, cells: { cut: P2[]; cx: number; cy: number; go: number; i: number }[] = [];
-  let y0 = H, y1 = 0;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (own.d[(y * W + x) * 4 + 3]) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  const g = (i: number, j: number): P2 => [i * s + (hash(i, j, 61) - 0.5) * 12, top + j * s + (hash(j, i, 62) - 0.5) * 12];
-  for (let j = Math.floor((y0 - top) / s) - 1; top + j * s < y1 + s; j++) for (let i = 1; i * s < W - s; i++) {
-    const q = [g(i, j), g(i + 1, j), g(i + 1, j + 1), g(i, j + 1)], tri = hash(i, j, 63) > 0.5;
-    for (const cut of tri ? [[q[0], q[1], q[2]], [q[0], q[2], q[3]]] : [[q[0], q[1], q[3]], [q[1], q[2], q[3]]]) {
-      const cx = (cut[0][0] + cut[1][0] + cut[2][0]) / 3, cy = (cut[0][1] + cut[1][1] + cut[2][1]) / 3, X = Math.floor(cx), Y = Math.floor(cy);
-      if (X < 1 || Y < 1 || X >= W || Y >= H || !cut.concat([[cx, cy]]).some(([a, b]) => own.d[(Math.floor(b * 0.8 + cy * 0.2) * W + Math.floor(a * 0.8 + cx * 0.2)) * 4 + 3])) continue;
-      cells.push({ cut, cx, cy, go: 0.62 * ((cy - y0) / (y1 - y0)) + 0.1 * hash(X, Y, 64), i: X * 7 + Y });
-    }
+/** SHE GOES FROM THE TOP DOWN, in ten great panes: each tips from where it stood, slides off her to its own side and lies. `t` seconds since the first. */
+function goes(out: Px, own: Px, t: number): void {
+  let x0 = W, x1 = 0, y0 = H, y1 = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (own.d[(y * W + x) * 4 + 3] > 150) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  // (each as wide as she is there)
+  const R = 5, yAt = (j: number): number => mixn(y0 - 1, y1 + 2, j / R), wide = (j: number): P2 => {
+    let a = W, b = 0;
+    for (let y = Math.max(0, Math.floor(yAt(j) - (j ? 5 : 0))); y < Math.min(H, yAt(j) + (j < R ? 7 : 0)); y++) for (let x = x0; x <= x1; x++) if (own.d[(y * W + x) * 4 + 3] > 150) { a = Math.min(a, x); b = Math.max(b, x); }
+    return a > b ? [x0, x1] : [a - 1, b + 2];
+  };
+  const E = Array.from({ length: R + 1 }, (_, j) => wide(j));
+  const g = (i: number, j: number): P2 => [i === 0 ? E[j][0] : i === 2 ? E[j][1] : mixn(E[j][0], E[j][1], 0.36 + 0.28 * hash(j, 1, 61)), yAt(j) + (j && j < R ? (i === 1 ? 4 : -4) * (j & 1 ? 1 : -1) : 0)];
+  const all: { cut: P2[]; go: number; side: number; n: number }[] = [];
+  for (let j = 0; j < R; j++) for (const i of [0, 1]) all.push({ cut: [g(i, j), g(i + 1, j), g(i + 1, j + 1), g(i, j + 1)], go: 0.13 * j + 0.06 * ((i + j) & 1), side: i ? 1 : -1, n: j * 2 + i });
+  // (the lowest first: what falls comes to lie over what fell before it, and before what still stands)
+  for (const q of [...all].reverse()) {
+    const cx = q.cut.reduce((s, p) => s + p[0], 0) / 4, cy = q.cut.reduce((s, p) => s + p[1], 0) / 4, u = t - q.go, h = hash(q.n, 3, 61), h2 = hash(q.n, 4, 61);
+    if (u <= 0) { lay(out, { cut: q.cut, from: own, to: [cx, cy], size: 1, turn: 0, flat: 1, glass: 0 }); continue; }
+    // (first it tips on its foot, then it goes)
+    const row = q.n >> 1, floor = AY + [-13, 13, -2, 8, 3][row] + (q.side > 0 ? 5 : -3) + 4 * h, tipT = 0.12, v = Math.max(0, u - tipT * 0.6), T = Math.sqrt(Math.max(0.03, (floor - cy) / 330)), k = Math.min(1, v / T), tip = clamp(u / tipT);
+    const x = cx + q.side * (3 * tip + ([46, 30, 38, 18, 9][row] + 10 * h2) * k), y = cy + (floor - cy) * k * k, slide = k >= 1 ? 4 * (1 - Math.exp(-(v - T) * 9)) : 0;
+    lay(out, { cut: q.cut, from: own, to: [x + q.side * slide, y], size: 1, turn: q.side * (0.16 * tip + (0.5 + 0.7 * h) * k), flat: 1, glass: 0.75, lie: k * k });
   }
-  const fall: typeof cells = [];
-  for (const c of cells) if (t < c.go) lay(out, { cut: c.cut, from: own, to: [c.cx, c.cy], size: 1.02, turn: 0, flat: 1, glass: 0 }); else fall.push(c);
-  for (const c of fall) {
-    const u = t - c.go, h = hash(c.i, 1, 65), h2 = hash(c.i, 2, 65), floor = AY + (h - 0.5) * 44 + 2, x = AX + (c.cx - AX) * 1.15 + (h2 - 0.5) * 46, T = Math.sqrt(Math.max(0.02, (floor - c.cy + 6) / 300));
-    if (h > 0.74 && u > T + 0.12) continue;
-    const k = Math.min(1, u / T), down = k >= 1;
-    lay(out, { cut: c.cut, from: own, to: [mixn(c.cx, x, k), c.cy - 6 * Math.sin(k * Math.PI) * (1 - k) + (floor - c.cy) * k * k], size: 1.08, turn: (h - 0.5) * 7 * k, flat: down ? 0.6 : Math.cos(k * (4 + 5 * h2)), glass: 0.35 });
-  }
-  // the crown: hangs where she wore it, then drops, leaps once, rocks and is still
-  const at = fr.s.head, go = 0.86, u = t - go, z0 = at[2] + 7, T = Math.sqrt(z0 / 190);
-  let z = z0, tip = 0;
-  if (u > 0) { z = Math.max(4, z0 - 190 * u * u); if (u > T) { const v = u - T; z = 4 + Math.max(0, 9 * Math.sin((v / 0.26) * Math.PI) * (v < 0.26 ? 1 : 0)); tip = 0.42 * Math.exp(-v * 3.2) * Math.cos(v * 15) + 0.2; } else tip = u * 0.5; }
-  const cr = crownOf({ ...fr.s, head: [at[0] * 0.6, at[1] * 0.6, z - 7], face: [[Math.cos(tip), 0, -Math.sin(tip)], [0, 1, 0], [Math.sin(tip), 0, Math.cos(tip)]] } as never);
-  layGlass(out, null, st, cr);
+}
+/** HER CROWN, alone: where she wore it till she is gone; it falls last, leaps once, rocks and lies. `t` seconds since it was let go. */
+function crownAlone(out: Px, z: Float32Array | null, st: Stage, fr: QaFrame, t: number): void {
+  if (t <= 0) { layGlass(out, z, st, crownOf(fr.s)); return; }
+  const at = fr.s.head, z0 = at[2] + 7, T = Math.sqrt(z0 / 400), v = Math.max(0, t - T), k = clamp(t / T);
+  const up = t < T ? z0 - 400 * t * t : 4 + (v < 0.2 ? 8 * Math.sin((v / 0.2) * Math.PI) : 0), tip = mixn(Math.asin(clamp(-fr.s.face[0][2], -1, 1)), 0.2, k) + 0.4 * (t > T ? Math.exp(-v * 5) * Math.sin(v * 17) : 0);
+  layGlass(out, null, st, crownOf({ ...fr.s, head: [at[0] * (1 - 0.3 * k), at[1], up - 7], face: [[Math.cos(tip), 0, -Math.sin(tip)], [0, 1, 0], [Math.sin(tip), 0, Math.cos(tip)]] } as never));
 }
 
 // --- EVERY PICTURE OF HER --------------------------------------------------------------------------------------------------------------------------------
@@ -330,19 +349,22 @@ export function paintList(name: string, i: number, view: PaintView): QaPicture {
     else if (i >= Math.round(OUT_GO * 30)) panes(px, st, on(62), m, name, outI, view, i === outI - 1 ? 0.3 : 0.68, 6);
     return done(px, null);
   }
-  if (m.kind === 'die' && t >= DIE_PARTS) {
-    const at = Math.round(DIE_PARTS * m.fps), f0 = frameOf(m, at), d = drawQa({ ...f0, x: { ...f0.x, crown: 1 } }, view, { crown: false }), own = new Px(W, H);
-    crackUp(d, f0, 1);
-    own.d.set(d.px.d);
-    const px = new Px(W, H);
-    fallApart(px, d.st, own, f0, t - DIE_PARTS);
+  if (m.kind === 'die' && t >= DIE.crack[0]) {
+    // (she kneels still from here on; her comb lies where it fell, her crown is a thing of its own)
+    const f0 = t < DIE.parts ? fr : frameOf(m, Math.round(DIE.parts * m.fps)), d = drawQa(f0, view, { crown: false, noComb: true }), comb = drawQa(f0, view, { onlyComb: true }), px = new Px(W, H);
+    const k = ramp(t, DIE.crack[0], DIE.crack[1]);
+    const far = crackDown(d, f0, clamp(k));
+    toGlass(d.px, k >= 1 ? H : far);
+    if (k >= 1) crackDown(d, f0, 1);
+    px.d.set(comb.px.d);
+    if (t < DIE.parts) { both(px, comb.z.slice(), d.px, d.z); crownAlone(px, d.z, d.st, f0, 0); return done(px, null); }
+    goes(px, d.px, t - DIE.parts);
+    crownAlone(px, null, d.st, f0, t - DIE.crown);
     return done(px, null);
   }
   const d = drawQa(fr, view);
   if (name === 'attack') layGlass(d.px, d.z, d.st, cuts(name, i, 24));
   if (m.kind === 'shatter') layGlass(d.px, d.z, d.st, storm(t, fr.s.pelvis));
   if (m.kind === 'reflect') layGlass(d.px, d.z, d.st, handful(t, fr.s.handL));
-  if (m.kind === 'die') crackUp(d, fr, ramp(t, 0.3, 1.2));
-  if (m.kind === 'die' && t > 0.4) lights.push({ x: d.head[0], y: d.head[1] + 60, r: 40, color: '#dfe6ff', a: 0.3 * fr.x.crack });
   return done(d.px, d);
 }

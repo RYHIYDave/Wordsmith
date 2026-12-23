@@ -144,7 +144,7 @@ func _poses() -> void:
 	M._speech = null
 	boss.hurt(1e9)
 	var t := 0.0
-	for T in [0.12, 0.8, 1.3, 1.7, 1.95, 2.2, 2.7, 3.6]:
+	for T in [0.3, 0.7, 1.3, 1.7, 2.0, 2.3, 2.7, 3.6]:
 		while t < T:
 			await M.get_tree().process_frame
 			t += M.get_process_delta_time()
@@ -162,8 +162,27 @@ func _season() -> void:
 
 func _fight() -> void:
 	h.unhurt = true
-	h.world = M._spot_near(boss.world, 6.0, boss.world)
-	h._place()
+	if M._arg("entrance") == "1":
+		# (THE WHOLE OF IT IN ONE: he walks into her hall as in the game, her entrance plays, and the fight goes on from it)
+		var way: Dictionary = load("res://scripts/boss_cines/gqueen.gd").door(boss)
+		_taught()
+		h.world = way["from"]
+		h._place()
+		await M._wait(0.8)
+		print("GQFILM FROM %d" % Engine.get_process_frames())
+		var w := 0.0
+		while w < 30.0 and (boss.cine == null or boss.cine.waiting):
+			_go(way["to"] - h.world)
+			await _frame()
+			w += M.get_process_delta_time()
+		h.auto_dir = Vector2.ZERO
+		while w < 45.0 and (boss.cine != null or boss.waits):
+			await _frame()
+			w += M.get_process_delta_time()
+		print("GQFILM ENTRANCE done after %.1f s" % w)
+	else:
+		h.world = M._spot_near(boss.world, 6.0, boss.world)
+		h._place()
 	M.loot.derive()
 	_taught()
 	h.life = h.max_life

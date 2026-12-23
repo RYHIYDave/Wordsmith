@@ -158,12 +158,20 @@ const shatter: QaMove = {
 };
 // --- STRUCK, AND HER DEATH ---
 const reel: QaMove = { long: 0.4, fps: 30, n: 13, pose: beats(0.4, [[f(2), { px: -7, pitch: -13, bend: -14, twist: -10, faceUp: 18, faceTurn: 16, lhx: 8, lhy: 21, lhz: -3, rhx: 4, rhy: -23, rhz: -3, az: -70, el: -40, curl: 0, pz: 5 }, 'out']], { flash: flashes([0, f(6)]) }) };
-/** The crack is at her crown; she comes apart from here. */
-export const DIE_PARTS = 1.5;
+/** HER DEATH, in two parts. First as the owner passed it: struck, her hand to her crown, the comb falls from her fist, she sinks slowly to her knees.
+ * Then the crack runs down her, she kneels a breath as a figure of glass, and goes from the top down (gqueen_anew_glass.ts). */
+export const DIE = { drop: 0.45, knees: 1.25, crack: [1.15, 1.55], parts: 1.85, crown: 2.6 } as const;
+const HOLD: Partial<Pose> = { px: -1, pz: 1, pitch: 0, bend: 3, faceUp: -6, faceTurn: 0, faceTilt: 5, lhx: 9, lhy: -4, lhz: 24, le: 40, wrist: 0, curl: 0.4, rhx: 6, rhy: -17, rhz: -14, eyes: 1 };
+const KNEELS: Partial<Pose> = { px: 0, pz: -26, pitch: 5, bend: 8, faceUp: -16, faceTurn: 2, faceTilt: 8, lhx: 13, lhy: -3, lhz: -21, le: -8, wrist: 0, curl: 0.35, rhx: 13, rhy: 3, rhz: -21, re: 8, eyes: 0, wide: 11 };
+const diePose = beats(3.4, [[0.1, { px: -7, pitch: -13, bend: -14, faceUp: 18, lhx: 8, lhy: 20, lhz: 0, rhx: 3, rhy: -22, rhz: -4, curl: 0 }, 'out'], [0.36, HOLD], [0.6, { ...HOLD, bend: 6, faceUp: -12 }],
+  [DIE.knees, KNEELS], [1.45, { ...KNEELS, bend: 11, faceUp: -20 }]], {}, { end: { ...KNEELS, bend: 11, faceUp: -20 } });
 const die: QaMove = {
-  long: 3.4, fps: 20, n: 69, kind: 'die',
-  pose: beats(3.4, [[0.12, { px: -7, pitch: -13, bend: -14, faceUp: 18, lhx: 8, lhy: 20, lhz: 0, rhx: 3, rhy: -22, rhz: -4, curl: 0 }, 'out'], [0.5, { px: -2, pitch: 0, bend: 6, faceUp: -20, faceTurn: 0, lhx: 13, lhy: 3, lhz: -9, curl: 0.2, wrist: 0, eyes: 1 }],
-    [1.05, { px: 0, pitch: -3, bend: -6, faceUp: 16, faceTurn: 24, lhx: 12, lhy: 9, lhz: 12, wrist: 40, curl: 0, eyes: 0.6, crack: 1 }, 'io'], [DIE_PARTS, { bend: -7, faceUp: 20, faceTurn: 26, eyes: 0 }, 'lin']], {}, { end: { bend: -7, pitch: -3, faceUp: 20, faceTurn: 26, eyes: 0, crack: 1, lhx: 12, lhy: 9, lhz: 12, wrist: 40, curl: 0, rhx: 3, rhy: -22, rhz: -4 } }),
+  long: 3.4, fps: 20, n: 69, kind: 'die', pose: diePose,
+  comb: (t) => {
+    if (t < DIE.drop) return null;
+    const c = combIn(solve(QA_BODY, boned(diePose(DIE.drop)) as never)), u = clamp((t - DIE.drop) / 0.38), k = smooth(u), ring_ = u >= 1 ? 2.2 * Math.max(0, Math.sin((t - DIE.drop - 0.38) * 16)) * Math.exp(-(t - DIE.drop - 0.38) * 9) : 0;
+    return { at: [c.back[0] + 7 * k, c.back[1] - 7 * k, mixn(c.back[2], 2.2, u * u) + ring_], way: norm(lerp3(c.way, [0.72, -0.62, -0.05], k)), across: norm(lerp3(c.across, [0.62, 0.72, 0.03], k)) };
+  },
 };
 export const QA_MOVES: Readonly<Record<string, QaMove>> = { idle, walk, attack, die, reel, glassIn, glassOut, reflect, shatter };
 /** The lists' order in her file, as today's. */
@@ -258,7 +266,7 @@ export function clothOf(m: QaMove): QaCloth[] {
     if (t >= next / m.fps - 1e-9 && t >= -1e-9) {
       const fall = clamp(-vz * 0.02, -3, 9), un = (p: V3): V3 => [p[0] - X, p[1], p[2]], ph = m.loop ? (t / m.long) * Math.PI * 2 : t * 5;
       out.push({
-        c: skirt.P.map(un), turn: [...A], flare: WIDE.map((v, i) => v + (fall + clamp(Math.abs(W[i]) * 0.012, 0, 7)) * ((i + 1) / LINKS) ** 1.3),
+        c: skirt.P.map(un), turn: [...A], flare: WIDE.map((v, i) => v + (m.stood ? 0 : m.pose(m.loop ? t : Math.max(0, t)).wide) * ((i + 1) / LINKS) + (fall + clamp(Math.abs(W[i]) * 0.012, 0, 7)) * ((i + 1) / LINKS) ** 1.3),
         // (as she rises out of it her train is lifted off the floor at its root, and lies down again)
         train: T.map((p, i) => { const q = un(p); return [q[0], q[1] + (m.go ? 1.6 * Math.sin(ph - i * 1.1) * (i / TRAIN) : 0), 0.9 + Math.max(0, skirt.P[LINKS - 1][2] - 2) * (1 - (i + 1) / TRAIN) ** 1.5 + clamp(fall * 0.4, 0, 3) * (i & 1)] as V3; }),
         wide: TW.map((v, i) => v + fall * 0.3 * (i / TRAIN)), sleeveL: [...sl.P.map(un)], sleeveR: [...sr.P.map(un)],

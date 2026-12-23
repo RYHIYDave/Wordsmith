@@ -174,7 +174,7 @@ function hand(b: Solid7, name: string, m: number, w: V3, d: V3, n: V3, side: num
 
 /** HER, one moment, from one side, before the light goes round her edge. */
 export interface QaDrawn { px: Px; ax: number; ay: number; z: Float32Array; st: Stage; dr: Drawn7; tip: [number, number]; head: [number, number]; hot: number }
-export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass?: number; glassAt?: number; noComb?: boolean } = {}): QaDrawn {
+export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass?: number; glassAt?: number; noComb?: boolean; onlyComb?: boolean } = {}): QaDrawn {
   const { w: W, h: H, ax, ay } = QA_CANVAS;
   const st = qaStage(view);
   const { s, x, cloth } = fr;
@@ -391,6 +391,7 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
     b.glows.length = 0;
     crown = crown.map((c) => ({ ...c, a: over(c.a), b: over(c.b), tip: over(c.tip) }));
   }
+  if (o.onlyComb) { const g = new Set([0, 1, 2, 3, 4, 5].map((i) => b.named(`tooth${i}`)).concat(b.named('combback'))); b.tris.splice(0, b.tris.length, ...b.tris.filter((t) => g.has(t.g))); crown = []; }
   const dr = paint7(b, st, [], W, H, null);
   const out = dr.px;
   layGlass(out, dr.z, st, crown);
