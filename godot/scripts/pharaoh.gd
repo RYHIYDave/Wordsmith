@@ -1488,7 +1488,7 @@ func _do_blow() -> void:
 		for q in 6:
 			burst(c + fl(randf_range(-1, 1), randf_range(-1, 1), 0.1), 10, "#d8c48e", 170.0)
 		if hero_at().distance_to(c) < 2.2:
-			_hits("blow", 3.3, _flat(hero_at() - c) + Vector2(0.05, 0.05), 2.8))
+			_hits("blow", 3.0, _flat(hero_at() - c) + Vector2(0.05, 0.05), 2.8))
 	for i in 9:
 		_then(tell + 1.75 + i * 0.045, func() -> void: _mat("undone").set_shader_parameter("eat", (i + 1) / 9.0))
 	_then(tell + 1.85, func() -> void:
