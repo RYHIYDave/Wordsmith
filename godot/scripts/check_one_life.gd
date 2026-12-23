@@ -328,6 +328,20 @@ func live(main, hero, d: String) -> void:
 		stage = 1
 		M._mini._press("death")
 		return
+	if stage == 2:
+		# (a test hero of the level select, floor 3, lost)
+		stage = 3
+		R.used_on = str(M.place)
+		await _kill(null)
+		await _until(func() -> bool: return M._mini.open == "death", 3.0)
+		await _run(1.2)
+		M._mini._press("death")
+		return
+	if stage == 3:
+		_line(M.trial == 3 and h.alive and h.cls == "mage" and M.place == "floor3" and M._title == null and M._mini.open == "", "a test hero of the level select lost: the same made again (%s, floor %d)" % [h.cls, M.trial])
+		print("ONELIFE LIVE: %d checks, %s" % [n, "all OK" if bad.is_empty() else "WRONG: %s" % [bad]])
+		M.get_tree().quit()
+		return
 	var ts = M._title.get_child(0) if M._title != null else null
 	_line(ts != null and ts.cards != null and M._restored.is_empty() and ts.cards.one_life, "as in play: lost, \"Next hero\": the game begun again at the hero cards, no hero saved")
 	_line(M.loot.stash.filter(func(x): return x != null).size() == stash_was and M.deaths == 1, "the stash kept (%d item), one hero lost" % stash_was)
@@ -337,4 +351,6 @@ func live(main, hero, d: String) -> void:
 	_line(h.cls == "ranger" and M.hero_mode == "normal" and r is Dictionary and r.get("oneLife") == true and M._mini.open == "", "the next hero begun, the one kind, nothing to tell; the stash his to open")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Save.PATH))
 	print("ONELIFE LIVE: %d checks, %s" % [n, "all OK" if bad.is_empty() else "WRONG: %s" % [bad]])
-	M.get_tree().quit()
+	stage = 2
+	M.new_hero = {"cls": "mage", "trial": 3}
+	M._begin_again()
