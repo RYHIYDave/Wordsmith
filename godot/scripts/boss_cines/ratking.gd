@@ -22,6 +22,7 @@ const NAME := "ratking_entrance"
 const LINE := "Hear ye! Hear ye! ...Squeak!"
 
 ## The grating's middle, at the foot of the far wall (src/art/ratking_grate.ts); 39.19 of the art's lengths to a tile.
+const RK := preload("res://scripts/act2/ratking.gd")
 const GATE := Vector2(104.0, 90.83)
 ## (what he has become seen close, and his name over it, and out again in the last OUT seconds)
 const OVER := T.GONE + 0.9
@@ -34,6 +35,8 @@ const ENTRANCE := {
 	"wait": {"at": "gone", "clip": "idle"},
 	"walk": {"to": "mark", "until": 5.6},
 	"cam": "cam",
+	## (THE GIANT FIGHTS: nothing begins until his pictures are in hand)
+	"ready": "in_hand",
 	"long": OVER,
 	"breath": 1.4,
 	"no_ring": true, "no_shadow": true,
@@ -107,6 +110,22 @@ static func scene_of(m):
 	return m.get_meta("ratking_scene") if m.has_meta("ratking_scene") and is_instance_valid(m.get_meta("ratking_scene")) else null
 
 
+## THE GIANT'S PICTURES IN HAND (boss_cine.gd `ready`): asked for as the hero comes near (Scene `_warm`), and the scene's first beat waits for
+## them: he is never seen as anything else. After WAITS seconds the last of them are read there and then.
+const WAITS := 8.0
+static func in_hand(c, dt: float) -> bool:
+	var sc = scene_of(c.m)
+	if not RK.RATKING_GIANT or sc == null or sc.own_art == null or not sc.own_art.has_method("finish"):
+		return true
+	if sc.own_art.whole():
+		return true
+	sc.waited += dt
+	if sc.waited < WAITS:
+		return false
+	sc.own_art.finish()
+	return true
+
+
 ## Where the hero stands for it: before the place the King rears on, six tiles off. From the tunnel by the grating he goes by its mouth.
 static func mark(c) -> Vector2:
 	var h: Vector2 = c.hero.world
@@ -163,13 +182,21 @@ static func cam(_c, V: Vector2) -> Dictionary:
 	at = at.lerp(pt(120, 20, 72), b)
 	z = lerpf(z, 1.8, b)
 	b = _e(T.REAR, T.REARED - 0.1, t)
-	at = at.lerp(pt(196, 72, 86), b)
+	at = at.lerp(pt(196, 72, 100 if RK.RATKING_GIANT else 86), b)
+	if RK.RATKING_GIANT:
+		# (he rears higher: his crown kept in)
+		z = lerpf(z, 1.58, b)
 	# (down with him, and in on what he becomes, the small one on the top of it; out again as the hero is given back)
 	b = _e(T.DROP + 0.05, T.SLAM + 0.1, t)
 	at = at.lerp(pt(200, 60, 60), b)
 	b = _e(T.SLAM + 0.08, T.GONE + 0.06, t)
-	at = at.lerp(pt(154, 8, 22), b)
-	z = lerpf(z, 2.0, b)
+	if RK.RATKING_GIANT:
+		# (THE GIANT FIGHTS: he stays what he is, and all of him is kept in the picture; out to where his fight is seen from)
+		at = at.lerp(pt(182, 34, 66), b)
+		z = lerpf(z, 1.7, b)
+	else:
+		at = at.lerp(pt(154, 8, 22), b)
+		z = lerpf(z, 2.0, b)
 	b = _e(OVER - OUT, OVER, t)
 	at = at.lerp(_c.hero.position + Vector2(0, -24), b)
 	z = lerpf(z, 1.0, b)
@@ -196,6 +223,9 @@ class Scene extends Node:
 	var _fly: Array = []
 	var _run: Array = []
 	var _burst := false
+	## (how long the first beat waited for his pictures; how many frames showed another's in their place)
+	var waited := 0.0
+	var _other := 0
 	var _slam := false
 	const RUN_FOR := 0.85
 
@@ -244,6 +274,28 @@ class Scene extends Node:
 		look.stands.add_child(s)
 		return s
 
+	## THE GIANT FIGHTS (act2/ratking.gd RATKING_GIANT): from when he rears it is he who fights that is seen, in his fight's own pictures
+	## (their list `enter`), down onto the pose he begins his fight from: nothing of him changes as it takes over.
+	func _giant(t: float) -> bool:
+		if not RK.RATKING_GIANT or t < T.BURST:
+			return false
+		if own_art == null or not own_art.has_method("pic"):
+			_other += 1
+			return false
+		if not own_art.whole():
+			own_art.finish()
+		# (first the heap of him out of the hole in the wall, a quarter of a second; then himself)
+		var f: Dictionary = own_art.frame(WAY.x, WAY.y, "spill", int((t - T.BURST) * 30.0 + 0.001)) if t < T.REAR else own_art.frame(WAY.x, WAY.y, "enter", int((t - T.REAR) * 30.0 + 0.001))
+		m._sprite.texture = f["tex"]
+		m._sprite.offset = f["offset"]
+		m._sprite.scale = Vector2.ONE * float(f["scale"]) * m.look
+		m._sprite.region_enabled = false
+		m._sprite.material = own_art.paint()
+		RK.Riders.on(m, own_art)
+		for s in _over:
+			s.visible = false
+		return true
+
 	func _process(dt: float) -> void:
 		if not is_instance_valid(m) or m.dead:
 			_clear()
@@ -258,6 +310,9 @@ class Scene extends Node:
 		_light(c)
 		if c.waiting:
 			m._sprite.visible = false
+			# (asked for ahead, as he is near enough to come: monsters.gd NEAR_FETCH)
+			if RK.RATKING_GIANT and m.mgr.hero != null and m.mgr.hero.world.distance_to(GATE) < 40.0:
+				_warm()
 			return
 		_warm()
 		if c.t >= T.GONE + 0.02:
@@ -265,7 +320,7 @@ class Scene extends Node:
 			_give_back()
 			_runs(dt)
 			var lit := 1.0 - _k(OVER - OUT, OVER, c.t)
-			m._sprite.self_modulate = Color(1, 1, 1).lerp(Color(1.55, 1.45, 1.45), lit)
+			m._sprite.self_modulate = Color(1, 1, 1).lerp(Color(1.55, 1.45, 1.45), 0.0 if RK.RATKING_GIANT else lit)
 			return
 		m._sprite.visible = true
 		var t := float(m._anim_t) if str(m._list) == "scene" else 0.0
@@ -283,6 +338,7 @@ class Scene extends Node:
 			_over[i].visible = i < now.size()
 			if i < now.size():
 				_show_on(_over[i], int(now[i]))
+		_giant(t)
 		_paper_step(t)
 		_shadow(t)
 		_flies(dt)
@@ -365,6 +421,13 @@ class Scene extends Node:
 
 	## THE RATS TOO MANY: out from under him every way along the floor, into the cracks.
 	func _scatter() -> void:
+		if RK.RATKING_GIANT and m.h2 != null and own_art.has_method("pic"):
+			# (his own rats: shaken off as he lands, and back in)
+			m.h2._with(m)
+			if m.h2.rats != null:
+				m.h2.rats.art = own_art
+				m.h2.rats.spill(26, 3.0)
+				return
 		const W := [Vector2(1, 0), Vector2(0, -1), Vector2(-1, 0), Vector2(0, 1)]
 		var hero: Vector2 = m.mgr.hero.world if m.mgr.hero != null else Vector2.INF
 		for i in 26:
@@ -443,6 +506,8 @@ class Scene extends Node:
 			_shine.scale = Vector2(0.75, 0.62)
 			_shine.position = at + Vector2(14, -52)
 			m.get_parent().add_child(_shine)
+		if RK.RATKING_GIANT:
+			a = 0.0
 		_shine.modulate = Color(0.75, 1.0, 0.62, 0.6 * a)
 
 	## THE RED OF HIS EYES AND HIS TEETH on the floor before him, laid on added over the dark; less of it on what he becomes.
@@ -474,6 +539,8 @@ class Scene extends Node:
 		if done:
 			return
 		done = true
+		if RK.RATKING_GIANT and OS.has_environment("WS_RK_TRACE"):
+			print("RATKING ENTRANCE waited %.2f s for his pictures; frames of any other giant: %d" % [waited, _other])
 		for s in _over + [_paper, _shade] + _fly.map(func(e): return e["s"]):
 			if s != null and is_instance_valid(s):
 				s.queue_free()

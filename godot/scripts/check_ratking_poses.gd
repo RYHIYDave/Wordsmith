@@ -84,6 +84,8 @@ func run(M, h, dir: String) -> void:
 				# (he waits, his pictures read in, till the last frames: then still, his bar up)
 				var last := i >= int(S.get("frames", 50)) - 4
 				boss.waits = not last
+				if S.has("boss"):
+					boss.world = Vector2(S["boss"][0], S["boss"][1])
 				boss.set_process(not last)
 				M._monsters.set_process(not last)
 				boss._sprite.visible = str(S.get("fight", "")) == "own"

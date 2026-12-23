@@ -1,0 +1,34 @@
+middling: fell in 0 of 12 fights, most in one 0; blows 44, average 12%, biggest 24% (at the top of its roll 29%)
+   brawler 0 won 32 s falls 0 flasks 1
+   brawler 1 won 29 s falls 0 flasks 2
+   mage 0 won 17 s falls 0 flasks 0
+   mage 1 won 16 s falls 0 flasks 0
+   ranger 0 won 23 s falls 0 flasks 0
+   ranger 1 won 22 s falls 0 flasks 0
+   tinkerer 0 won 28 s falls 0 flasks 0
+   tinkerer 1 won 27 s falls 0 flasks 0
+   warlock 0 won 20 s falls 0 flasks 0
+   warlock 1 won 22 s falls 0 flasks 0
+   warrior 0 won 26 s falls 0 flasks 0
+   warrior 1 won 25 s falls 0 flasks 0
+   bite: 18 blows, average 13%, biggest 24%
+   roll: 17 blows, average 12%, biggest 24%
+   unknot: 9 blows, average 12%, biggest 20%
+never: fell in 0 of 12 fights, most in one 0; blows 62, average 12%, biggest 20% (at the top of its roll 22%)
+   brawler 0 won 18 s falls 0 flasks 1
+   brawler 1 won 18 s falls 0 flasks 0
+   mage 0 won 19 s falls 0 flasks 0
+   mage 1 won 18 s falls 0 flasks 0
+   ranger 0 won 18 s falls 0 flasks 0
+   ranger 1 won 20 s falls 0 flasks 0
+   tinkerer 0 won 25 s falls 0 flasks 0
+   tinkerer 1 won 33 s falls 0 flasks 0
+   warlock 0 won 21 s falls 0 flasks 0
+   warlock 1 won 20 s falls 0 flasks 0
+   warrior 0 won 24 s falls 0 flasks 0
+   warrior 1 won 21 s falls 0 flasks 0
+   bite: 25 blows, average 12%, biggest 16%
+   roll: 28 blows, average 12%, biggest 20%
+   unknot: 9 blows, average 11%, biggest 15%
+least warning: {'ratking:bite': 0.64, 'ratking:roll': 0.65, 'ratking:unknot': 0.67, 'ratking:words': 0.67}
+least time from the end of it to his next move: {'bite': 0.03, 'bite (second of a pair)': 1.3, 'roll': 1.27, 'roll (second of a pair)': 1.3, 'unknot': 1.3, 'words': 0.03}

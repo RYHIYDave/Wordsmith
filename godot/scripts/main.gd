@@ -1548,6 +1548,9 @@ func _ready() -> void:
 	# (THE RAT KING'S ENTRANCE, off till his yes: `--ratkingintro=1`: boss_cines/ratking.gd)
 	if _arg("ratkingintro") != "":
 		load("res://scripts/boss_cines/ratking.gd").RATKING_INTRO = _arg("ratkingintro") == "1"
+	# (THE RAT KING FIGHTS AS THE GIANT HE IS, off till his yes: `--ratkinggiant=1`: act2/ratking.gd RATKING_GIANT)
+	if _arg("ratkinggiant") != "":
+		load("res://scripts/act2/ratking.gd").RATKING_GIANT = _arg("ratkinggiant") == "1"
 	# (THE DROWNED EYE'S ENTRANCE, off till his yes: `--eyeintro=1`: boss_cines/eye.gd)
 	if _arg("eyeintro") != "":
 		load("res://scripts/boss_cines/eye.gd").EYE_INTRO = _arg("eyeintro") == "1"
@@ -5890,6 +5893,18 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "fall":
 		await preload("res://scripts/check_fall.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "ratkingking":
+		await load("res://scripts/check_ratking_king.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "ratkingdeadly":
+		await load("res://scripts/check_ratking_deadly.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "ratkingmoves":
+		await load("res://scripts/check_ratking_moves.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "ratkingposes":

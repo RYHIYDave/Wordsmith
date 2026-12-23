@@ -3057,6 +3057,11 @@ var dead2 := {}
 
 ## How far up its head is from the floor point under it, game pixels (FIGURE_SIZE[figureOf(m)].top).
 func _head() -> float:
+	# (one whose height is his own from moment to moment: the giant Rat King)
+	if h2 != null and h2.has_method("head_now"):
+		var now: float = h2.head_now()
+		if now >= 0.0:
+			return now
 	Looks.ready_up()
 	# (THE BARS BY THE FIGURE, behind its switch, off: a redrawn figure's own top: bars_by_figure.gd)
 	# (THE FLESHMANCER PAINTED ANEW, off: over the skull on his staff)

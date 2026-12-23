@@ -99,7 +99,15 @@ func read(m: Object) -> int:
 	return bits
 
 
-static func _flat_material() -> ShaderMaterial:
+## (one whose dots are places in a list of colours, 0 nothing there: the giant Rat King, act2/ratking_ink.gd)
+static var _flat_inked: ShaderMaterial
+static func _flat_material(inked := false) -> ShaderMaterial:
+	if inked:
+		if _flat_inked == null:
+			_flat_inked = ShaderMaterial.new()
+			_flat_inked.shader = Shader.new()
+			_flat_inked.shader.code = SILHOUETTE.replace("texture(TEXTURE, UV).a", "step(0.002, texture(TEXTURE, UV).r)")
+		return _flat_inked
 	if _flat == null:
 		_flat = ShaderMaterial.new()
 		_flat.shader = Shader.new()
@@ -307,6 +315,12 @@ func follow() -> void:
 			m.add_child(over)
 			_tints[id] = over
 		over.visible = true
+		var inked: bool = sp.texture != null and sp.texture.has_meta("inked")
+		if inked:
+			# (the giant Rat King: gone while he is a swarm, and nothing of him left lying; so big that half of it says it)
+			over.visible = sp.visible
+			tint.a *= 0.5
+		over.material = _flat_material(inked)
 		over.texture = sp.texture
 		over.offset = sp.offset
 		over.flip_h = sp.flip_h
