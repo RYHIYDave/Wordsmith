@@ -14,7 +14,8 @@
 ## No save is written or read by the checks and shot modes (`--only`, `--shots`): the game's automated tests switch saving off.
 extends RefCounted
 
-const PATH := "user://wordsmith_save.json"
+## (THE TEST PAGE, test_page.gd: with any of its rows on, in a folder of its own)
+static var PATH: String = preload("res://scripts/test_page.gd").folder() + "wordsmith_save.json"
 const V := 1
 const Words := preload("res://scripts/words.gd")
 
@@ -42,7 +43,7 @@ static func each_on(main) -> bool:
 
 ## A saved hero's line, in the start screen's CONTINUE words, his class's name left off: "level 7, dungeon 3, Hardcore".
 static func line_of(run: Dictionary) -> String:
-	return preload("res://scripts/phone_words.gd").f("level %d, dungeon %d%s", [int(_num(run.get("level"), 1)), maxi(1, int(_num(run.get("depth"), 1))), ", Hardcore" if str(run.get("mode", "")) == "hardcore" else ""])
+	return preload("res://scripts/phone_words.gd").f("level %d, dungeon %d%s", [int(_num(run.get("level"), 1)), maxi(1, int(_num(run.get("depth"), 1))), ", Hardcore" if str(run.get("mode", "")) == "hardcore" and not preload("res://scripts/one_life.gd").on() else ""])
 
 
 ## THE SECOND SLOTS LATER (words.gd SLOTS_LATER; the Story's words, docs/story/slot_moment.md part 2): what he is told once, as he
@@ -153,6 +154,10 @@ static func run_of(main) -> Dictionary:
 		run["talents"] = h.talents.duplicate()
 	if not h.picks.is_empty():
 		run["picks"] = h.picks.duplicate()
+	# (A TREE CHANGED BY A SWITCH: which are on, so that a talent gone since gives its point back; nothing while they are off: tree_change.gd)
+	var trees: Array = preload("res://scripts/tree_change.gd").marks(h.cls)
+	if not trees.is_empty():
+		run["trees"] = trees
 	# (THE BRAWLER'S COMBOS: his save mended once, heroes/brawler5.gd mend_save)
 	if h.cls == "brawler" and preload("res://scripts/heroes/brawler5.gd").on():
 		run["b5Mended"] = true
@@ -189,6 +194,22 @@ static func run_of(main) -> Dictionary:
 	# (THE STORY'S LINES said to him, story_lines.gd: written only once one has been said)
 	if not loot.story_said.is_empty():
 		run["storySaid"] = loot.story_said.keys()
+	# (ONE LIFE, one_life.gd: written only once it has been on for him, so that without it the save is as it was)
+	if main.one_told:
+		run["oneLife"] = true
+	# (ONE RUN, one_run.gd: the step of difficulty his floors past the last built go on from; with its switch off never written)
+	if main.OneRun.on() and int(main.endless) > 0:
+		run["steps"] = main.steps.duplicate()
+		# (at the bottom of the shaft, its boss not yet beaten: brought back into its landing: main.gd _ready)
+		if main.place == "final" and main.final_open:
+			run["atBottom"] = true
+	if main.risen_on != "":
+		run["risenOn"] = main.risen_on
+	# (THE QUESTS, ONE FLOOR EACH, quests_one_floor.gd: written only with its switch on)
+	preload("res://scripts/quests_one_floor.gd").save(main, run)
+	# (THE RIFT: its one line told: written only once it has been: rift_play.gd)
+	if loot.rift_told:
+		run["riftTold"] = true
 	return run
 
 
@@ -231,8 +252,8 @@ static func _meta_of(main) -> Dictionary:
 ##   read moved aside: aside()); 4. NEW moved to the save. Windows will not move a file onto one that is there, so each step moves
 ##   onto a name that is free. Stopped between 3 and 4, the save is missing and NEW whole: read() takes NEW. Stopped in 1 or 2,
 ##   NEW is broken and the save as it was: read() takes the save, and NEW is written over next time (it was never a save).
-const NEW := "user://wordsmith_save.json.new"
-const BAK := "user://wordsmith_save.json.bak"
+static var NEW: String = PATH + ".new"
+static var BAK: String = PATH + ".bak"
 ## (what is known good, so that a write reads back only what it wrote: the save and BAK as last written or read whole)
 static var _good_save := false
 static var _good_bak := false
@@ -243,6 +264,15 @@ static var put_aside: Array = []
 
 static func write(main, run = false) -> bool:
 	var file := {"v": V, "run": run_of(main) if run is bool else run, "meta": meta_of(main)}
+	# (ONE FLOOR IS ONE RUN: the floor he is on as it stands, to be picked up again: floor_keep.gd; {} with its switch off)
+	if run is bool:
+		var keep: Dictionary = preload("res://scripts/floor_keep.gd").of(main)
+		if not keep.is_empty():
+			file["run"]["keep"] = keep
+		# (closed on the question after a fall, and written before it is asked again, as when a talent tree has changed meanwhile: the
+		# question stays with him, or a second closing would let him off it: main.gd _one_life_step)
+		if not main.fallen_run.is_empty():
+			file["run"]["fallen"] = main.fallen_run
 	# (A SAVE EACH: the other heroes' runs beside, the hero in play never among them; kept as they are with the switch off too, so
 	# that a game played with it off loses none of them)
 	if file["run"] is Dictionary:
@@ -316,6 +346,11 @@ static func read() -> Dictionary:
 			for c in d[HEROES]:
 				if d[HEROES][c] is Dictionary and str(c) != in_play:
 					others[str(c)] = d[HEROES][c]
+		# (THE DEMON's save with his switch off, heroes/demon.gd: there is no such hero. Kept among the others, not opened: opened, he came
+		# back a Warrior, and the next write went over the real Warrior's own save)
+		if d.get("run") is Dictionary and str(d["run"].get("cls", "")) == "demon" and not load("res://scripts/heroes/demon.gd").on():
+			others["demon"] = d["run"]
+			d["run"] = null
 		return d
 	others = {}
 	return {}
@@ -410,6 +445,10 @@ static func restore_run(main, s: Dictionary) -> void:
 	main.own_word_given = s.get("ownWord", false) == true
 	# (NORMAL OR HARDCORE: a hero saved before there were modes, Normal: game/modes.ts MODE_BEFORE)
 	main.hero_mode = "hardcore" if s.get("mode") == "hardcore" else "normal"
+	# (ONE LIFE, one_life.gd: whether he has been told; the floor he last rose on; and, closed on the question, the fall it asks of)
+	main.one_told = s.get("oneLife", false) == true
+	main.risen_on = str(s.get("risenOn", ""))
+	main.fallen_run = s["fallen"] if s.get("fallen") is Dictionary else {}
 	loot.level = maxi(1, int(_num(s.get("level"), 1)))
 	loot.xp = maxf(0.0, _num(s.get("xp"), 0.0))
 	loot.points = maxi(0, int(_num(s.get("points"), 0)))
@@ -445,6 +484,7 @@ static func restore_run(main, s: Dictionary) -> void:
 	var vk = s.get("visit")
 	main.visit_keep = {"place": str(vk.get("place", "")), "seed": int(_num(vk.get("seed"), -1)), "layout": str(vk.get("layout", ""))} if vk is Dictionary else {}
 	main.delve = maxi(1, int(_num(s.get("delve"), 1)))
+	main.steps = main.OneRun.steps_of(s)
 	var ef := int(_num(s.get("endlessFloor"), 0))
 	main.endless_floor = (ef if ef >= 1 and ef <= main.last_built() else main.endless_floor_for(main.endless, 0)) if main.endless > 0 else 0
 	main.rim_seen = clampi(int(_num(s.get("rimSeen"), 0)), 0, main.endless)
@@ -497,6 +537,7 @@ static func restore_run(main, s: Dictionary) -> void:
 	loot.burn_tut = str(s.get("burnTut", "")) if s.get("burnTut", "") in ["due", "done"] else ""
 	loot.told_carrier = s.get("toldCarrier", false) == true
 	loot.chained_told = s.get("chainedTold", false) == true
+	loot.rift_told = s.get("riftTold", false) == true
 	loot.mallet_taken = s.get("malletTaken", false) == true
 	loot.chained_beaten = (s.get("chainedBeaten") as Array).filter(func(f): return f is float or f is int).map(func(f): return int(f)) if s.get("chainedBeaten") is Array else []
 	if q != null:
@@ -574,6 +615,7 @@ static func restore_run(main, s: Dictionary) -> void:
 			var g: Array = h.loadout.slots(clampi(int(p[0]), 0, 2), p[1])
 			if int(p[0]) >= 0 and int(p[0]) <= 2 and int(p[2]) >= 0 and int(p[2]) < g.size() and g[int(p[2])] == null:
 				h.loadout.fresh[str(key)] = true
+	preload("res://scripts/quests_one_floor.gd").restore(main, s)
 	# (back in his town, his life and his flasks full: game.ts restore)
 	h.life = h.max_life
 	loot.potions = loot.POTIONS

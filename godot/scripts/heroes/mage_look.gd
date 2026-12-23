@@ -102,7 +102,9 @@ class _Air extends Node2D:
 	var look
 
 	func _draw() -> void:
-		look.draw_air(self)
+		# (the floor thrown away, and his look with it, in the frame this is still to be drawn in: the engine falls over a thing freed)
+		if is_instance_valid(look):
+			look.draw_air(self)
 
 
 ## (render/fx.ts holdBeam: the beam held runs, this frame, from the wand to the first wall; a Twin pair both, side by side)

@@ -29,6 +29,7 @@ const Inkling2 := preload("res://scripts/act2/inkling2.gd")
 const Devil2 := preload("res://scripts/act1/devil2.gd")
 const Spawn2 := preload("res://scripts/act1/spawn2.gd")
 const QuarryCarvers := preload("res://scripts/act1/quarry_carvers.gd")
+const Dunefolk := preload("res://scripts/dunefolk/folk.gd")
 const Monster := preload("res://scripts/monster.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const Arrow := preload("res://scripts/arrow.gd")
@@ -74,6 +75,9 @@ func decoy_for(m):
 	var best = null
 	var bd := INF
 	for d in decoys:
+		# (THE TINKERER'S TURRETS, coming down: only those it caught the eye of as it landed; a boss never)
+		if d.has("turret") and (m.boss or not (d["only"] as Array).has(m)):
+			continue
 		var dist: float = m.world.distance_to(Vector2(d["x"], d["y"]))
 		if float(d["t"]) > 0.0 and dist <= float(d["r"]) + m.r and dist < bd:
 			best = d
@@ -140,6 +144,25 @@ var _near_gone := 0.0
 var _far_for := {}
 
 
+## (LEFT AND RIGHT, perils.gd hold_true) Which of `kinds` have one near enough to want what they lay to their left and right: floor 9's
+## two side bosses once their lair is entered or they are awake; the others within TRUE_NEAR.
+const TRUE_NEAR := 18.0
+
+
+func _true_near(kinds: Dictionary) -> Dictionary:
+	var out := {}
+	for m in list:
+		if not is_instance_valid(m) or not kinds.has(m.kind) or out.has(m.kind) or m.dead:
+			continue
+		if FETCH_AT.has(m.kind):
+			var area = map.area(str(FETCH_AT[m.kind])) if map != null else null
+			if m.state != "sleep" or (area != null and FloorMap.blob_dist(area["blob"], hero.world) < FETCH_INTO):
+				out[m.kind] = true
+		elif m.world.distance_to(hero.world) <= TRUE_NEAR:
+			out[m.kind] = true
+	return out
+
+
 func _hold_near(dt: float) -> void:
 	_near_in -= dt
 	_near_gone += dt
@@ -148,6 +171,8 @@ func _hold_near(dt: float) -> void:
 	_near_in = NEAR_EVERY
 	var gone := _near_gone
 	_near_gone = 0.0
+	if perils != null and is_instance_valid(perils) and not perils._true_of.is_empty():
+		perils.hold_true(_true_near(perils._true_of), gone, NEAR_KEEP)
 	var nearest := {}
 	for m in list:
 		if is_instance_valid(m) and m.art != null and (m.art.near or m.art.lazy or m.art.deferred):
@@ -304,7 +329,8 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 			foremen.append(m0)
 			continue
 		# (FLOOR 6 LONGER: the foreman's and the terrace boss's hooks, act1/quarry_carvers.gd FOREMAN, TERRACE_BOSS)
-		var m: Dictionary = QuarryCarvers.dress(m0, path, data["defs"])
+		# (THE DESERT, its open dunes and its slot canyon: their own monsters in their stand-ins' places, behind its switch: dunefolk/folk.gd)
+		var m: Dictionary = Dunefolk.dress(QuarryCarvers.dress(m0, path, data["defs"]), path, data["defs"])
 		var figure: String = m["figure"]
 		# (FLOOR 2 LONGER, THE CELL ROW: its two figures' lists are the row's own: assets/cellrow/lists.json)
 		if not info.has(figure) and Monster.CELL_ROW_FIGURES.has(figure):
@@ -333,6 +359,8 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 		if drawn != figure and not info.has(drawn) and info.has(figure):
 			# (the centipede's lists the crawler's and its climb: Crawler.lists_of)
 			info[drawn] = Crawler.lists_of(info[figure]) if drawn == Crawler.DRAWN else (redrawn_lists(drawn) if redrawn_lists(drawn) != null else info[figure])
+		if not _figures.has(figure) and Dunefolk.is_one(figure):
+			_figures[figure] = BakedFigure.new(Dunefolk.dir_of(figure), figure, Dunefolk.info(), false, true)
 		if not _figures.has(figure):
 			_figures[figure] = BakedFigure.new(figures_dir, drawn, info, FETCH_AT.has(figure), not FETCH_AT.has(figure))
 		# (the first plain one of each kind, wordless, of no pack's rank: what a boss calls up of it is made as it is: call_up)
@@ -625,15 +653,32 @@ func _shock_beat(dt: float) -> void:
 
 ## BURNING AND POISON BITE, twice a second (game.ts updateDots): what burns takes half its burning a second, what is poisoned
 ## half its poison a second; neither flashes it.
+var _dot_odd := false
+var _burn_sum := 0.0
 func _dots(dt: float) -> void:
 	_dot_t -= dt
 	if _dot_t > 0.0:
 		return
 	_dot_t += 0.5
+	# (THE DEMON: one Burn number an enemy a second, both halves of it: heroes/demon.gd)
+	var whole: bool = hero != null and is_instance_valid(hero) and hero.cls == "demon"
+	# (and with more than six of them burning, one number for them all, over the far edge of his ring)
+	var crowd: bool = whole and hero.kit != null and hero.kit.crowded()
+	_dot_odd = not _dot_odd
 	for m in list:
 		if not is_instance_valid(m) or m.dead or SceneSafe.sets_aside(m):
 			continue
-		if m.burn_t > 0.0:
+		if whole:
+			m.burn_owed += m.burn_dps * 0.5 if m.burn_t > 0.0 else 0.0
+			if m.burn_owed > 0.0 and (_dot_odd or m.burn_t <= 0.0 or m.burn_owed >= m.life):
+				var owed: float = maxf(1.0, roundf(m.burn_owed))
+				m.burn_owed = 0.0
+				m.hush = crowd
+				m.hushed = 0.0
+				m.damage(owed, "fire", false, false, [], false, true)
+				m.hush = false
+				_burn_sum += m.hushed
+		elif m.burn_t > 0.0:
 			m.damage(maxf(1.0, roundf(m.burn_dps * 0.5)), "fire", false, false, [], false, true)
 		if not m.dead and m.poison_t > 0.0 and m.poison_dps > 0.0:
 			var tick := maxf(1.0, roundf(m.poison_dps * 0.5))
@@ -659,6 +704,9 @@ func _dots(dt: float) -> void:
 			m.damage(maxf(1.0, roundf(m.hell_dps * 0.5)), "fire", false, false, [], false, true, m.last_skill)
 		if not m.dead and m.curse_t > 0.0 and m.curse_dps > 0.0:
 			m.damage(maxf(1.0, roundf(m.curse_dps * 0.5)), "phys", false, false, [], false, true, m.last_skill)
+	if _burn_sum > 0.0 and whole and (_dot_odd or not crowd):
+		hero.kit.tell_burn(_burn_sum)
+		_burn_sum = 0.0
 	# (and what burns and poisons the hero, on the same clock)
 	if hero != null and is_instance_valid(hero):
 		hero.dots()
@@ -1488,13 +1536,15 @@ func _fly(dt: float) -> void:
 ## Amalgamation: a boss is not jostled by the small fry about him, the other gives way the whole way; and a monster is held off
 ## the hero by four fifths of its own radius and his, so that the hero can be dragged to a maw 1.15 before a body 1.1 round.)
 func _part() -> void:
+	# (THE DEMON: On All Fours, running he goes through them and pushes none aside: heroes/demon.gd)
+	var through: bool = hero != null and is_instance_valid(hero) and hero.cls == "demon" and hero.kit != null and hero.kit.runs_through()
 	for i in list.size():
 		var a := list[i]
 		# (nor one up in the air or under the lip, floors 6 to 8's: it neither jostles nor is jostled, nor is held off the hero)
 		if a.dead or a.state == "sleep" or a.state == "rise" or Monster.Act1.away(a):
 			continue
 		# (FLOOR 6 LONGER, THE CARVERS' FLOOR: a half-cut golem held in the wall gives way to nothing, as a boss to his small fry)
-		if hero != null and hero.alive and a.carvers != "held":
+		if hero != null and hero.alive and a.carvers != "held" and not through:
 			var h: Vector2 = a.world - hero.world
 			var hl := h.length()
 			var hneed := a.r * 0.8 + HERO_R

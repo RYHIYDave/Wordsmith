@@ -39,6 +39,7 @@ func _run(secs: float) -> void:
 
 
 func run(main, hero, d: String) -> void:
+	preload("res://scripts/heroes/tinkerer_turrets.gd").off_for("check_talents")
 	M = main
 	h = hero
 	# (this check reads his tree as a new Warrior has it: the greatsword alone, his Whirl his own)
@@ -839,14 +840,21 @@ func _warlock_tree() -> void:
 	await _snap("warlock_damned_soul")
 	await _run(0.5)
 	_line(raised == 1 and kit.souls.is_empty() and two[1].curse_t > 0.0 and two[1].hell_t > 0.0, "Damned Souls: the demon's kill rises as a soul (%d) that flew into the one near, cursing it and setting it alight" % raised)
-	# THE BOUND DEMON: the demon tears out beside him and fights while he stays a man, till the pact runs dry
+	# THE BOUND DEMON (THE DEMON MADE TERRIBLE, warlock.gd DEMON2: "no longer keeps him a man: when the demon burns out it tears free of him
+	# and fights at his side"): he changes as ever; the demon burnt out, it is torn out beside the man and fights on, its pact 8 s of the
+	# demon's. (Till 23 Dec 2026 this held him to the rule before it, torn out at once while he stays a man, and read WRONG in every run.)
 	kit._become("man")
 	kit.change = {}
 	_take(["hunger", "feast", "bloodlust", "bounddemon"])
 	kit.pact = full
 	h.auto_change = true
-	await _run(0.1)
-	var out: bool = not kit.bound.is_empty() and kit.form == "man"
+	await _run(float(kit.W["change"]["secs"]) + 0.15)
+	var changed: bool = kit.form == "demon" and kit.bound.is_empty()
+	kit.pact = 0.05
+	await _run(float(kit.W["burnOut"]["secs"]) + 0.2)
+	var out: bool = changed and not kit.bound.is_empty() and kit.form == "man"
+	var secs: float = kit.pact / full * float(kit.W["pact"]["demonSecs"])
+	out = out and absf(secs - float(kit.D2["boundSecs"])) < 0.4
 	m = _foes([[2.5, 1.0]], true)[0]
 	m.curse_t = 0.0
 	life0 = m.life
@@ -859,7 +867,7 @@ func _warlock_tree() -> void:
 	var burnt: bool = not kit.bound.is_empty() and kit.bound["act"] == "out"
 	await _run(1.2)
 	_line(out and struck and drawn and burnt and kit.bound.is_empty() and kit.pact == 0.0,
-		"Bound Demon: torn out beside him while he stays a man (%s), drawn among the figures (%s), it went for the one near, struck and cursed it (%s); its pact dry, it burnt out (%s) and was gone" % [out, drawn, struck, burnt])
+		"Bound Demon: he changed, and as the demon burnt out it tore free beside the man (%s) for %.1f s more, drawn among the figures (%s), it went for the one near, struck and cursed it (%s); its pact dry, it burnt out (%s) and was gone" % [out, secs, drawn, struck, burnt])
 	_take([])
 	kit.pact = 0.0
 	h.world = start

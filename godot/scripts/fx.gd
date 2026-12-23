@@ -864,7 +864,7 @@ func sky_bolt(x: float, y: float, big: bool) -> void:
 
 
 ## Lightning along the ground between two points (fx.ts groundBolt).
-func ground_bolt(x0: float, y0: float, x1: float, y1: float, colors = null) -> void:
+func ground_bolt(x0: float, y0: float, x1: float, y1: float, colors = null, from := Vector2.ZERO) -> void:
 	var pts := PackedFloat32Array([x0, y0])
 	var segs := maxi(3, mini(7, _round(Vector2(x1 - x0, y1 - y0).length() * 1.6)))
 	for i in range(1, segs):
@@ -874,6 +874,9 @@ func ground_bolt(x0: float, y0: float, x1: float, y1: float, colors = null) -> v
 	pts.append(x1)
 	pts.append(y1)
 	bolts.append({"pts": pts, "t": 0.0, "colors": colors if colors != null else L.VOLT})
+	# (out of a mouth that stands over the floor, screen pixels: the Tinkerer's turrets)
+	if from != Vector2.ZERO:
+		bolts.back()["from"] = Vector2(from.x / 2.0, from.y / 2.0 + 10.0)
 	if bolts.size() > 40:
 		bolts.pop_front()
 
@@ -1049,6 +1052,9 @@ func _handle(e: Dictionary) -> void:
 				streaks(e["x1"], e["y1"], 4, L.VOLT, 4.0, 2.0, {"up": 30.0, "grav": 120.0, "life": 0.22, "z": 12.0})
 		"buff":
 			_buff(e)
+		"ignite" when demon_fire():
+			# (his fire is cyan, and his own look's: heroes/demon_look.gd)
+			pass
 		"ignite":
 			flames(e["x"], e["y"], 0.3, 7)
 			flash(e["x"], e["y"], 10.0, 0.3, 0.08, PackedColorArray([L.P["fr6"], L.P["fr5"]]))
@@ -1229,6 +1235,12 @@ func _cast(e: Dictionary) -> void:
 
 
 ## A blow landed (fx.ts case 'hit').
+## (THE DEMON, heroes/demon.gd) Whether all that burns here burns with his fire, which is cyan.
+func demon_fire() -> bool:
+	var h = hero()
+	return h != null and is_instance_valid(h) and str(h.cls) == "demon"
+
+
 func _hit(e: Dictionary) -> void:
 	var x: float = e["x"]
 	var y: float = e["y"]
@@ -1247,6 +1259,8 @@ func _hit(e: Dictionary) -> void:
 	var of_poison: bool = e.get("kind", "") == "poison"
 	if of_poison:
 		ramp = L.VENOM
+	elif el == "fire" and not on_hero and demon_fire():
+		ramp = PackedColorArray([Color("#0c6a80"), Color("#22d0e0"), Color("#7af8f0"), Color("#e8ffff")])
 	var crit: bool = e.get("crit", false)
 	var heavy: bool = e.get("heavy", false)
 	# (big and wild: what his blade hits is struck hard, and what it is made of flies off it)
@@ -1256,7 +1270,9 @@ func _hit(e: Dictionary) -> void:
 	if on_hero:
 		float_text(x, y, "-" + amount, L.P["bl4"], false, 30.0)
 	else:
-		float_text(x, y, amount + "!" if crit else amount, L.P["gd4"] if crit else (L.P["vn4"] if of_poison else (L.P["white"] if el == "phys" else ramp[ramp.size() - 2])), crit or heavy)
+		float_text(x, y, amount + "!" if crit else amount, L.P["gd4"] if crit else (L.P["vn4"] if of_poison else (L.P["white"] if el == "phys" else ramp[ramp.size() - 2])), crit or heavy,
+			# (over THE DEMON's fire where it stands taller than the enemy, not in it: heroes/demon.gd lone)
+			56.0 if el == "fire" and demon_fire() and hero().kit != null and hero().kit.lone() > 0.0 else 26.0)
 		if of_poison:
 			streaks(x, y, 4, L.rest(L.VENOM), 2.6, 2.0, {"up": 70.0, "grav": 300.0, "life": 0.4, "z": 12.0})
 	spray(x, y, 5 if on_hero else 3, PackedColorArray([L.P["bl4"], L.P["bl3"]]) if on_hero else ramp, 2.2, 50.0, 12.0)
@@ -1648,7 +1664,8 @@ func ambient(list: Array, dt: float) -> void:
 			shock.seen(m, amb, lit)
 		# on fire: flames off it, and its light
 		if burning:
-			if randf() < 0.55 * amb:
+			# (THE DEMON's fire is cyan, his own look's: heroes/demon_look.gd)
+			if randf() < 0.55 * amb and not demon_fire():
 				flames(at.x, at.y, 0.22, 1, 0.9)
 			if lit:
 				look.spot(Vector2(gx(at.x, at.y), gy(at.x, at.y) - 12.0), 56.0 if m.boss else (44.0 if m.champion else 26.0), 0.7)
@@ -2295,6 +2312,14 @@ func _paint_air(c: CanvasItem) -> void:
 			var y0 := gy(pts[i], pts[i + 1]) - 10.0
 			var x1 := gx(pts[i + 2], pts[i + 3])
 			var y1 := gy(pts[i + 2], pts[i + 3]) - 10.0
+			if b.has("from"):
+				var fr: Vector2 = b["from"]
+				var k0 := 1.0 - i / float(pts.size() - 2)
+				var k1 := 1.0 - (i + 2) / float(pts.size() - 2)
+				x0 += fr.x * k0
+				y0 += fr.y * k0
+				x1 += fr.x * k1
+				y1 += fr.y * k1
 			# a glow either side of the white core while it is fresh
 			if bt < 0.08:
 				pline(c, x0, y0 + 1.0, x1, y1 + 1.0, cs[3])
@@ -2527,5 +2552,11 @@ func _paint_text(c: CanvasItem) -> void:
 			var half := PF.width(f["text"]) / 2.0 + 4.0
 			if view_w > 2.0 * half:
 				x = clampf(x, left + half, left + view_w - half)
-		PF.draw(c, f["text"], x, y, f["color"], {"align": "center", "font": "normal" if big else "small", "shadow": ink})
+		# (THE DEMON's one number for a crowd, half as large again: heroes/demon.gd tell_burn)
+		var k: float = f.get("scale", 1.0)
+		if k != 1.0:
+			c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2) * k)
+		PF.draw(c, f["text"], x / k, y / k, f["color"], {"align": "center", "font": "normal" if big else "small", "shadow": ink})
+		if k != 1.0:
+			c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

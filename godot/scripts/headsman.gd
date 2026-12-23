@@ -35,6 +35,8 @@
 ##   the hero has done meanwhile (a hero who follows him in is under it again). The bound is ACTS' "back", never picked on its own.
 extends RefCounted
 
+const Facings := preload("res://scripts/facings.gd")
+
 const Fear := preload("res://scripts/boss_fear.gd")
 
 const GAIT := {"pace": 1.6, "cycle": 10.0 / 15.0, "setOff": 0.34064691833451377, "halt": 0.4073135850011804, "stopAt": 2.6, "slack": 0.6}
@@ -212,7 +214,7 @@ func _start(m, i: int, hero, bound_ok := true) -> void:
 	if to.length() > 0.01:
 		m.face = to.normalized()
 	m.state = "act"
-	act = {"i": i, "t": 0.0, "hand": hand_of(m.face), "a": 0.0, "b": 0, "x": hero.world.x, "y": hero.world.y,
+	act = {"i": i, "t": 0.0, "hand": hand_of(m.face, m.art), "a": 0.0, "b": 0, "x": hero.world.x, "y": hero.world.y,
 		"rate": float(fear_of(i, "rate"))}
 	m._set_list(a["clip"], true)
 	m.mgr.used[a["id"]] = m.mgr.used.get(a["id"], 0) + 1
@@ -235,9 +237,9 @@ func _start_back(m, then: int, n: int, hero) -> void:
 	var f := Vector2(-away.y, away.x)
 	m.face = f
 	m.state = "act"
-	act = {"i": BACK, "t": 0.0, "hand": hand_of(f), "a": 0.0, "b": 0, "x": hero.world.x, "y": hero.world.y,
+	act = {"i": BACK, "t": 0.0, "hand": hand_of(f, m.art), "a": 0.0, "b": 0, "x": hero.world.x, "y": hero.world.y,
 		"rate": float(fear_of(1, "rate")), "then": then, "left": n - 1, "to": m.world + away * BOUND}
-	m._set_list("dashL" if hand_of(f) == 1 else "dashR", true)
+	m._set_list("dashL" if hand_of(f, m.art) == 1 else "dashR", true)
 	m.mgr.used["back"] = m.mgr.used.get("back", 0) + 1
 
 
@@ -421,7 +423,7 @@ func _clear(m, a: Dictionary, hero) -> bool:
 	var sh: Array = SHIFT[a["id"]]
 	var to: Vector2 = hero.world - m.world
 	var f: Vector2 = to.normalized() if to.length() > 0.01 else m.face
-	var end := beside(m.world, f, hand_of(f), sh[0], sh[1])
+	var end := beside(m.world, f, hand_of(f, m.art), sh[0], sh[1])
 	var n := maxi(2, ceili(m.world.distance_to(end) / 0.25))
 	for k in range(1, n + 1):
 		if not _walkable(m, m.world.lerp(end, float(k) / n)):
@@ -438,8 +440,9 @@ func _walkable(m, p: Vector2) -> bool:
 
 ## game/facing.ts handOf, for pictures from behind painted as the camera truly sees them: 1 if his left in his picture is the
 ## world's left of the way he faces, -1 if his right is (he is drawn turned over when he faces screen-left).
-static func hand_of(f: Vector2) -> int:
-	return -1 if f.x - f.y < 0.0 else 1
+## (LEFT AND RIGHT: which hand figure `art` is drawn with, facings.gd `hand`)
+static func hand_of(f: Vector2, art = null) -> int:
+	return Facings.hand(art, f)
 
 
 ## A point `fwd` tiles before him and `left` tiles to the left he is drawn with (beside).

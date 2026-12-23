@@ -15,6 +15,7 @@
 extends RefCounted
 
 const Facings := preload("res://scripts/facings.gd")
+const Anew := preload("res://scripts/warrior_anew.gd")
 
 var name := ""
 var sides := 2
@@ -57,7 +58,7 @@ func _init(dir: String, figure: String, lists_info: Dictionary, defer := false, 
 	if not FileAccess.file_exists("%s/%s.json" % [dir, figure]) or not lists_info.has(figure):
 		_lists = [[]]
 		return
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, figure]))
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, Anew.figure(figure)]))
 	lazy = data.has("groups")
 	deferred = defer and not lazy
 	near = near_him and not lazy and not deferred
@@ -132,7 +133,11 @@ static func eight_side(fx: float, fy: float) -> int:
 
 ## Figures of four sides drawn truly whatever FACINGS says: already so behind switches of their own (floor 7's centipede,
 ## act1/crawler.gd CENTIPEDE).
-const TRUE_ALREADY := ["centipede"]
+const TRUE_ALREADY := ["centipede",
+	# (the open dunes' six: dunefolk/folk.gd)
+	"dune_jackal", "dune_devil", "dune_grub", "dune_raider", "dune_archer", "dune_giant",
+	# (the slot canyon's four: canyonfolk/)
+	"canyon_bat", "canyon_vulture", "canyon_snake", "canyon_golem"]
 
 
 ## The side it is seen from facing (fx, fy), and whether that side's pictures are mirrored: [side, left].

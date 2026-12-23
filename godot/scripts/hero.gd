@@ -85,6 +85,8 @@
 ##     on them.
 extends Node2D
 
+const TalentsTrue := preload("res://scripts/talents_true.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
@@ -112,6 +114,19 @@ const CLIP_FPS := 30.0
 ## class card in `cards`: art/ranger_up_moves.ts RANGER_RUN_REDRAW, on), so nothing here chooses it: this says only that it is in.
 ## (The films: check_ranger_run.gd, `--only=rangerrun --cls=ranger`.)
 const RANGER_RUN_REDRAW := true
+## THE RANGER PAINTED ANEW (src/art/ranger_anew.ts), OFF: with it on he is shown everywhere (in a fight, in town, on the inventory's doll,
+## on his class card, with each of his unique bows) from the groups `ranger_anew` and `ranger_anew-<bow>` (tools/ranger_anew_bake.sh), and the
+## feather in his cap is painted anew (tails.gd BARBS). `--rangeranew=1` on for a run (main.gd; check_ranger_anew.gd, --only=rangeranew).
+static var RANGER_ANEW := false:
+	set(on):
+		RANGER_ANEW = on
+		preload("res://scripts/tails.gd").BARBS = on
+
+
+## The group of a hero's pictures (assets/heroes): `g`, his class or a skin's of his.
+static func group_of(g: String) -> String:
+	return "ranger_anew" + g.substr(6) if RANGER_ANEW and (g == "ranger" or g.begins_with("ranger-")) else g
+
 ## (wuFacing: k = round(angle / 45 degrees), 0 down and to the right on the screen, then round)
 const FACING := ["front", "toward", "frontL", "sideL", "backL", "away", "back", "side"]
 const STEP_EVERY := 0.25
@@ -273,6 +288,7 @@ var shield_t := 0.0
 ## again when nothing has touched him for a while (BARRIER_WAIT, then BARRIER_FILL of it a second).
 var barrier := 0.0
 var max_barrier := 0.0
+var _gear_barrier := 0.0
 ## (DEFENCE IN EVERY TREE: Evasive, the seconds left after a roll; Counter Shot, a blow dodged, the next arrow ready: talents.gd)
 var evasive_t := 0.0
 var counter_ready := false
@@ -446,6 +462,12 @@ var _tails_back: Node2D
 var _tails_front: Node2D
 ## (the lights his frame gives off, a lit crystal, and his feather's: added, over his picture: render/figure.ts lights)
 var _lights: Node2D
+## HIS LIGHT ON THE GROUND AND BEHIND HIM, NEVER OVER HIM: the pool behind him and what his frame gives off were added over a pale floor and
+## over his own picture, and washed him out. On: they lie flat on the floor round his feet and, fainter, as a halo behind the thing that
+## shines, drawn before his picture, and the weaker the brighter the ground is (figure_glow.gd under). All six heroes; the friend's cyan
+## as ever. OFF; `--heroglowbehind=1` on for a run (main.gd).
+static var HERO_GLOW_BEHIND := false
+var _pools: Array = []
 ## (the seconds since his tails were last moved on: they are moved once a frame, however often his picture is chosen)
 var _tails_dt := 0.0
 ## WARPED IN (main.ts enter; render.ts `coming`, ARRIVE_IN): a hero just come into the world, picked on a class card, comes together
@@ -534,6 +556,17 @@ var blow_by = null
 ## the top of its roll, {of, roll_k}, where the mark carries no source of its own (the Fleshmancer's, his switch off): perils.gd
 ## _hurt; nothing in the game reads it)
 var peril_by := {}
+## (ONE LIFE, one_life.gd: whose blow last reached him, by name, and what of theirs he fell of, "fire", "poison", "cold", "wounds", ""
+## the blow itself)
+var struck_by := ""
+const OneLife := preload("res://scripts/one_life.gd")
+var fell_of := ""
+## (a trap says its name here while it strikes him: traps.gd, act3's nettles, mirrors and portcullis)
+var trap_by := ""
+const STRUCK_FOR := 6.0
+const BossFallen := preload("res://scripts/boss_fallen.gd")
+var _struck_at := -99.0
+var _fell_due := false
 var bleed_at := Vector2.INF
 ## (THE HIGH CITY, FLOOR 16: in the Swan Gardens' nettles, and a moment after, his pace times this: act3/garden.gd)
 var nettle_k := 1.0
@@ -555,7 +588,7 @@ var stays_down := false
 
 func _ready() -> void:
 	var clips_all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))
-	tails = Tails.new(clips_all["tails"])
+	tails = Tails.new(BakedHero.tails_of(clips_all["tails"]))
 	# (ATTACK SPEED: the greatsword's pictures' own times, his Strike's blow picture among them, to clock them by his pace: _show)
 	_clips_gs = clips_all["warrior"]["lists"]
 	_aura = Sprite2D.new()
@@ -563,6 +596,13 @@ func _ready() -> void:
 	_aura.material = Glow.added()
 	_aura.visible = false
 	add_child(_aura)
+	for under in [true, false]:
+		var pool := Node2D.new()
+		pool.material = Glow.under() if under else Glow.added()
+		pool.draw.connect(_draw_pool.bind(pool))
+		pool.visible = false
+		_pools.append(pool)
+		add_child(pool)
 	_tails_back = Node2D.new()
 	_tails_back.draw.connect(func(): tails.draw_on(_tails_back, 0.0, -_lift, false, 2.0, _tails_mod()))
 	add_child(_tails_back)
@@ -599,7 +639,8 @@ func _ready() -> void:
 ## His most life (loot.gd derive): what he had more of comes with it, as the game's derive does.
 func set_max_barrier(v: float) -> void:
 	var was := max_barrier
-	max_barrier = maxf(0.0, v) + _talent_barrier()
+	_gear_barrier = maxf(0.0, v)
+	max_barrier = _gear_barrier + _talent_barrier()
 	barrier = max_barrier if barrier >= was else minf(barrier, max_barrier)
 
 
@@ -651,7 +692,8 @@ func _talent_armour() -> float:
 				n += 1
 		var B: Dictionary = Talents.def("bulwark")
 		k *= minf(float(B["most"]), 1.0 + float(B["each"]) * n)
-	if kit != null and kit.has_method("hellhide") and kit.hellhide():
+	# (THE DEMON's Hellhide is no armour: heroes/demon.gd)
+	if cls != "demon" and kit != null and kit.has_method("hellhide") and kit.hellhide():
 		k *= float(Talents.def("hellhide"))
 	return k
 
@@ -660,6 +702,9 @@ func _talent_armour() -> float:
 func _talent_barrier() -> float:
 	if Talents.DEFENCE_TALENTS and has("iceshell"):
 		return roundf(max_life * float(Talents.def("iceshell")["life"]))
+	# (THE DEMON: Soul Ward, where his gear gives him no barrier: heroes/demon.gd)
+	if cls == "demon" and kit != null and _gear_barrier <= 0.0:
+		return kit.own_barrier()
 	return 0.0
 
 
@@ -1040,7 +1085,8 @@ func hit_span(i: int) -> Array:
 			var b2 := base_for(e2)
 			v = (float(b[top]) - w * 0.5) * (1.0 + (stats["dmg_pct"] + _el_pct(el)) / 100.0) \
 				+ (float(b2[top]) - w * 0.5) * (1.0 + (stats["dmg_pct"] + _el_pct(e2)) / 100.0) * _half_k(el, e2, float(r.get("power_k", 1.0)))
-		out.append(maxi(1, roundi(v * float(r["dmg_mult"]))))
+		# (THE CARDS TELL THE TRUTH, cards_true.gd, its switch off: a move whose blows are shares of its hit, the least and the most)
+		out.append(maxi(1, roundi(v * float(r["dmg_mult"]) * float(preload("res://scripts/cards_true.gd").span(self, i)[top]))))
 	return out
 
 
@@ -1301,7 +1347,7 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 		var DF: Dictionary = Talents.D["tune"]["deepFreeze2"]
 		m.throw_from(world, float(DF["far"]), float(DF["secs"]), true)
 	if not quiet and kit != null and kit.has_method("release_charge"):
-		kit.release_charge(m, at)
+		kit.release_charge(m, at, i)
 	# (THE SKILL TREES REMADE: Giant Slayer, each hit on an elite or a boss cracks its guard: it takes more from everything)
 	if not m.dead and (m.elite or m.boss) and has("giantslayer"):
 		m.cracks = mini(int(Talents.D["tune"]["giantSlayer2"]["most"]), m.cracks + 1)
@@ -1798,7 +1844,7 @@ func _strike(i: int, from: Vector2, way: Vector2, frac: float, n := 0, echo := f
 ## of the Whirlwind; "land": the Lunge's landing). The first three struck are hit in full; the fourth and those after,
 ## quietly. `leaves`: whether it leaves what the words behind the move leave. `db`: how loud what it strikes sounds. How many
 ## it struck.
-func _blast(i: int, at: Vector2, rad: float, frac: float, style: String, leaves: bool, db: float, n := 0, echo := false) -> int:
+func _blast(i: int, at: Vector2, rad: float, frac: float, style: String, leaves: bool, db: float, n := 0, echo := false, but: Array = []) -> int:
 	var r: Dictionary = loadout.r(i)
 	var front: Array = loadout.wfronts(i)
 	_tell(_vast_edge(r, rad, {"t": "burst", "x": at.x, "y": at.y, "r": rad, "el": r["element"], "style": style, "words": front, "n": n, "echo": echo}))
@@ -1810,7 +1856,7 @@ func _blast(i: int, at: Vector2, rad: float, frac: float, style: String, leaves:
 	var hits := 0
 	if monsters != null:
 		for m in monsters.list:
-			if not is_instance_valid(m) or m.dead or m.state == "rise":
+			if not is_instance_valid(m) or m.dead or m.state == "rise" or but.has(m):
 				continue
 			if m.world.distance_to(at) <= rad + m.r and not monsters.shut_in(m):
 				hit_monster(m, i, frac, hits >= 3)
@@ -1908,6 +1954,10 @@ func _process(dt: float) -> void:
 	if not alive:
 		_down_for += dt
 		_sprite.modulate.a = clampf(1.0 - _down_for, 0.0, 1.0)
+		# (one whose fall is drawn: the Demon's, heroes/demon.gd)
+		if kit != null and kit.has_method("fall_alpha"):
+			_sprite.modulate.a = kit.fall_alpha(_down_for)
+			_show()
 		if _down_for >= BACK_AFTER and not stays_down:
 			_back()
 		return
@@ -1918,7 +1968,8 @@ func _process(dt: float) -> void:
 	if max_barrier > 0.0:
 		_barrier_wait = maxf(0.0, _barrier_wait - dt)
 		if _barrier_wait <= 0.0 and barrier < max_barrier:
-			barrier = minf(max_barrier, barrier + max_barrier * BARRIER_FILL * dt)
+			# (THE DEMON's far slower: heroes/demon.gd)
+			barrier = minf(max_barrier, barrier + max_barrier * BARRIER_FILL * dt * (kit.barrier_fill_k() if cls == "demon" and kit != null else 1.0))
 	# (what the monsters' melded words left on him goes with what laid it: game.ts updateHero)
 	if poison_t <= 0.0:
 		siphon_less = 0.0
@@ -2456,9 +2507,13 @@ func _fly(dt: float) -> void:
 		var at: Vector2 = world + face * LUNGE["ahead"]
 		var rad: float = LUNGE["radius"] * float(r2["size"])
 		var each: float = r2["count_dmg"]
+		# (TALENTS_TRUE: with Drilled Lunge, whom he has struck on the way his landing does not strike again)
+		var met: Array = []
+		if TalentsTrue.TALENTS_TRUE and has("drilledleap"):
+			met = monsters.list.filter(func(m): return is_instance_valid(m) and (_lunge.get("hit", []) as Array).has(m.id))
 		for n in int(r2["count"]):
 			if n == 0:
-				_blast(2, at, rad, each, "land", true, -4.0)
+				_blast(2, at, rad, each, "land", true, -4.0, 0, false, met)
 			else:
 				_after(0.28 * n, func() -> void: _blast(2, at, rad * 1.15, each, "land", false, -4.0, n))
 		if float(r2["echo"]) > 0.0:
@@ -2633,8 +2688,22 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 	var was_off := harder_off
 	harder_off = true
 	var before := last_blow
+	# (ONE LIFE: whose blow it is, kept only if it reaches him)
+	# (one nobody owns, a word's work a while after its monster's blow: that monster's still, for a few seconds; else the dungeon's)
+	var struck_was := struck_by
+	var at_was := _struck_at
+	if OneLife.ONE_LIFE and alive:
+		var by := OneLife.striker(self, src)
+		if by != "":
+			struck_by = by
+			_struck_at = _clock
+		elif struck_by == "" or _clock - _struck_at > STRUCK_FOR:
+			struck_by = "the dungeon"
 	_hurt_by(raw, el, words, half, src, from, bare, hard, own)
 	harder_off = was_off
+	if OneLife.ONE_LIFE and (is_same(before, last_blow) or last_blow.get("dodged", false) or last_blow.get("blocked", false)):
+		struck_by = struck_was
+		_struck_at = at_was
 	if not is_same(before, last_blow):
 		last_blow["bo"] = bo
 		if bm != null and hard != 1.0 and not last_blow.get("dodged", false) and not last_blow.get("blocked", false):
@@ -2661,6 +2730,12 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from: Vector2, bare: bool, hard: float, own: float) -> void:
 	if not alive or _invuln > 0.0:
 		return
+	# (A BOSS THAT HAS FALLEN HURTS NOBODY: boss_fallen.gd)
+	if BossFallen.BOSS_FALLEN:
+		var why := BossFallen.spared(self, src)
+		if why != "":
+			BossFallen.kept.append({"t": _clock, "why": why, "raw": raw})
+			return
 	# (THE PACKSTRAP: a blow reached him, shield or none: its shield comes back only so long after the last)
 	if uniques != null:
 		uniques.blow_came()
@@ -2834,6 +2909,9 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 	# (THE THREE DEFENCES: BARRIER, his second life, takes what is left first)
 	# (BOSSES HIT HARDER: what his barrier took, and how much harder the blow was, kept with it for the checks: check_boss_hit.gd)
 	var b_was := barrier
+	# (THE DEMON: Hellhide, each blow widens his ring: heroes/demon.gd)
+	if kit != null and kit.has_method("hit_taken"):
+		kit.hit_taken()
 	if not unhurt:
 		dmg = _through_barrier(dmg)
 	if dmg <= 0.0:
@@ -3020,7 +3098,7 @@ func dots() -> void:
 			life -= _through_barrier(b)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": b, "crit": false, "el": "fire", "onHero": true})
 		if life <= 0.0:
-			_fall()
+			_fall("fire")
 			return
 	if poison_t > 0.0:
 		var p := maxf(1.0, roundf(poison_dps * 0.5))
@@ -3028,7 +3106,7 @@ func dots() -> void:
 			life -= _through_barrier(p)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": p, "crit": false, "el": "phys", "onHero": true, "poison": true})
 		if life <= 0.0:
-			_fall()
+			_fall("poison")
 			return
 	# (EVERY WORD ON A DUNGEON: Frostbite, while he is chilled by it)
 	if chill_t > 0.0 and frostbite_dps > 0.0:
@@ -3037,7 +3115,7 @@ func dots() -> void:
 			life -= _through_barrier(f)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": f, "crit": false, "el": "frost", "onHero": true})
 		if life <= 0.0:
-			_fall()
+			_fall("cold")
 			return
 	# (THE LAST WORDS: a monster's Bleeding, more while he walks)
 	if bleed_t > 0.0 and bleed_dps > 0.0:
@@ -3052,7 +3130,7 @@ func dots() -> void:
 			life -= _through_barrier(b)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": b, "crit": false, "el": "phys", "onHero": true})
 		if life <= 0.0:
-			_fall()
+			_fall("wounds")
 
 
 ## (game.ts moveOpen) Is move `i` open to him: always in the practice room; by his level while THE FIRST LEVELS hold.
@@ -3150,13 +3228,17 @@ func no_mana() -> void:
 
 ## He falls. (In THE PRACTICE ROOM he does not: game.ts die, "The practice room only knocks the wind out of you": up again at
 ## once, his life full, a moment untouchable.)
-func _fall() -> void:
+func _fall(of := "") -> void:
+	fell_of = of
 	if practice:
 		life = max_life
 		_invuln = maxf(_invuln, 1.5)
 		_tell({"t": "text", "x": world.x, "y": world.y, "text": "UP AGAIN", "color": "#9ff6ff"})
 		return
 	life = 0.0
+	# (ONE LIFE: written down as it happens, before anything of it is shown: main.gd fell_now)
+	if OneLife.ONE_LIFE and stays_down and monsters != null and is_instance_valid(monsters) and monsters.main != null:
+		_fell_due = true
 	# (THE WARLOCK: the demon falls as the man it was, its pact gone: game.ts die)
 	if kit != null and kit.has_method("turn_man"):
 		kit.turn_man()
@@ -3166,6 +3248,9 @@ func _fall() -> void:
 	sfx.play_new("death", -2.0)
 	_down_for = 0.0
 	_end_act()
+	if _fell_due:
+		_fell_due = false
+		monsters.main.fell_now()
 
 
 ## THE AD REVIVE (ad_revive.gd): fallen, he gets back up where he fell, his life full, nothing of what was on him as he fell
@@ -3207,7 +3292,14 @@ func cool_by(secs: float) -> void:
 		_lunge_cd = maxf(0.01, _lunge_cd - secs)
 
 
+## (A BOSS FALLEN, the hero has won: what burns, poisons, bleeds or chills him is out: boss_fallen.gd)
+func let_go() -> void:
+	for k in ["burn_t", "burn_dps", "poison_t", "poison_dps", "bleed_t", "bleed_dps", "chill_t", "chill_k", "hex_t"]:
+		set(k, 0.0)
+
+
 func fresh_place() -> void:
+	BossFallen.forget()
 	last.fresh_place()
 	if cw != null:
 		cw.fresh_place()
@@ -3517,7 +3609,7 @@ func _show() -> void:
 			_sprite.texture = g["tex"]
 			_sprite.offset = g["offset"]
 			_sprite.scale = Vector2(-1.0 if _flip else 1.0, 1.0) * float(g["scale"])
-			_sprite.self_modulate = Color(2.0, 0.7, 0.7) if _flash > 0.0 else Color.WHITE
+			_sprite.self_modulate = _hit_tint()
 			_with(g, side)
 			return
 	var shown: BakedHero = art
@@ -3547,8 +3639,21 @@ func _show() -> void:
 	_sprite.texture = f["tex"]
 	_sprite.offset = f["offset"]
 	_sprite.scale = Vector2.ONE * float(f["scale"])
-	_sprite.self_modulate = Color(2.0, 0.7, 0.7) if _flash > 0.0 else Color.WHITE
+	_sprite.self_modulate = _hit_tint()
 	_with(f, side)
+
+
+## Struck, he is red for a moment. THE DEMON, whose place is in the middle of them, would be red all the time and nothing of him seen: only a short,
+## fainter one, and no more than two a second (heroes/demon.gd).
+var _red_at := -9.0
+func _hit_tint() -> Color:
+	if _flash <= 0.0:
+		return Color.WHITE
+	if cls != "demon":
+		return Color(2.0, 0.7, 0.7)
+	if _clock - _red_at > 0.5:
+		_red_at = _clock
+	return Color(1.7, 0.8, 0.85) if _clock - _red_at < 0.07 else Color.WHITE
 
 
 ## (THE PLAIN ROLL: roll.gd look) Him as he rolls: the list and frame it picks, squashed low, faded in (Blink). False: his own.
@@ -3605,12 +3710,22 @@ func _town_moves(side: int, list: int) -> BakedHero:
 	return art
 
 
+var _tails_own := {}
+var _tails_for = null
+
+
 ## What is drawn with the frame shown (render.ts: drawAura, then the tails behind, the picture, the tails in front): the pool of
 ## light behind him, only while he is whole (`st.alpha === 1`); his tails moved on and painted, hung the way his side faces
 ## (warrior_up_art.ts wuTailsFacing: the three sides that face screen-left, -1), his feet where he stands on the screen.
 func _with(f: Dictionary, side: int) -> void:
 	if tails == null:
 		return
+	# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: his scarf's ends in the paint his pictures ask for; their own again with any others)
+	if art != _tails_for:
+		_tails_for = art
+		if _tails_own.is_empty():
+			_tails_own = tails.defs
+		tails.wear(art.tail_looks if not art.tail_looks.is_empty() else _tails_own)
 	_shown = f
 	_coming = 1.0 - _arrive_t / _arrive_for if _arrive_t >= 0.0 else 0.0
 	_sprite.visible = _coming <= 0.0
@@ -3619,7 +3734,10 @@ func _with(f: Dictionary, side: int) -> void:
 	var ax := float(p["ax"])
 	var ay := float(p["ay"])
 	var au = p.get("aura")
-	_aura.visible = au != null and _sprite.modulate.a >= 1.0 and visible and _coming <= 0.0 and ride_lift > -0.5
+	_aura.visible = au != null and _sprite.modulate.a >= 1.0 and visible and _coming <= 0.0 and ride_lift > -0.5 and not HERO_GLOW_BEHIND
+	for pool in _pools:
+		pool.visible = HERO_GLOW_BEHIND
+		pool.queue_redraw()
 	if _aura.visible:
 		_aura.position = Vector2((float(au["x"]) - ax) * 2.0 * (-1.0 if _flip else 1.0), (float(au["y"]) - ay) * 2.0 - _lift)
 		_aura.scale = Vector2.ONE * float(au["r"]) * 4.0 / 64.0
@@ -3639,10 +3757,39 @@ func _with(f: Dictionary, side: int) -> void:
 	_lights.queue_redraw()
 
 
+## His light behind him (HERO_GLOW_BEHIND): the pool round his feet, flat on the floor; and of each thing on him that shines, its own pool on
+## the floor below it and a halo behind him where it is.
+func _draw_pool(on: Node2D) -> void:
+	if _shown.is_empty() or not visible or _coming > 0.0 or ride_lift <= -0.5:
+		return
+	var whole := clampf(_sprite.modulate.a, 0.0, 1.0)
+	if whole <= 0.02:
+		return
+	var p: Dictionary = _shown["part"]
+	var way := -1.0 if _flip else 1.0
+	var au = p.get("aura")
+	if au != null and whole >= 1.0:
+		var r := float(au["r"]) * 2.0
+		var c := Glow.tint(au, 1.5)
+		on.draw_texture_rect(Glow.tex(), Rect2(-r, -r * 0.5, r * 2.0, r), false, c)
+	var all: Array = []
+	for l in p.get("lights", []):
+		all.append([l, Vector2((float(l["x"]) - float(p["ax"])) * 2.0 * way, (float(l["y"]) - float(p["ay"])) * 2.0)])
+	for l in tails.lights():
+		all.append([l, Vector2(float(l["x"]), float(l["y"])) * 2.0])
+	for one in all:
+		var r: float = float(one[0]["r"]) * 2.0
+		var at: Vector2 = one[1]
+		var c := Glow.tint(one[0])
+		c.a *= whole
+		on.draw_texture_rect(Glow.tex(), Rect2(at.x - r, -r * 0.5, r * 2.0, r), false, Color(c, c.a * 0.7))
+		on.draw_texture_rect(Glow.tex(), Rect2(at.x - r * 0.6, at.y - _lift - r * 0.6, r * 1.2, r * 1.2), false, Color(c, c.a * 0.8))
+
+
 ## (render/figure.ts lights; engine/px.ts drawLights, drawGlow) What his frame gives off (a lit crystal: the bake's part `lights`,
 ## {x, y, r, color, a}, game pixels) and the light his feather carries (tails.gd lights), added, over his picture; out as he falls.
 func _draw_lights() -> void:
-	if _shown.is_empty() or not visible or _coming > 0.0 or ride_lift <= -0.5:
+	if HERO_GLOW_BEHIND or _shown.is_empty() or not visible or _coming > 0.0 or ride_lift <= -0.5:
 		return
 	var lit := clampf(_sprite.modulate.a, 0.0, 1.0)
 	if lit <= 0.02:
@@ -3839,7 +3986,7 @@ func arm() -> void:
 		if has("gunarm"):
 			grows[1] = "int"
 		if has("contraptions"):
-			grows[0] = "int" if str(picks.get("contraptions", "")) == "energy" else "dex"
+			grows[0] = "int" if preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS or str(picks.get("contraptions", "")) == "energy" else "dex"
 	if grows != loadout.grows:
 		loadout.grows = grows
 		loadout.refresh()
@@ -3906,7 +4053,11 @@ func _lay_arts(s: Dictionary) -> void:
 		group = "warrior-" + arms()
 		places = {"dungeon": arms(), "town": arms() + "Town"}
 	skin = str(s.get("group", ""))
+	# (THE DEMON is drawn the same whatever he holds: heroes/demon.gd)
+	if cls == "demon":
+		return
 	var demon = arts.get("demon")
+	group = group_of(group)
 	arts = {"dungeon": BakedHero.new(dir, group, places["dungeon"]), "town": BakedHero.new(dir, group, places["town"])}
 	if cls == "warlock":
 		arts["blaze"] = BakedHero.new(dir, group, places["blaze"])
@@ -3948,6 +4099,9 @@ func _talent_hit_mult(m) -> float:
 	# (THE WARLOCK'S DEMON MADE TERRIBLE: Dread, what is near the demon takes more from him: heroes/warlock.gd)
 	if kit != null and kit.has_method("dread_k"):
 		k *= kit.dread_k(m)
+	# (THE TINKERER'S TURRETS: Crossfire: heroes/tinkerer_rigs.gd)
+	if cls == "tinkerer" and kit != null and has("crossfire"):
+		k *= kit.rigs.cross_k(m)
 	return k
 
 
@@ -4059,7 +4213,7 @@ func _kindle(at: Vector2, i := -1) -> void:
 		if z.get("from", "") == "kindling" and Vector2(z["x"], z["y"]).distance_to(at) < float(K["apart"]):
 			return
 	var before: int = wakes.list.size()
-	wakes.add_patch(i, "burn", at, float(K["r"]), float(K["secs"]), talent_hit("fire", float(K["share"]), i), "fire")
+	wakes.add_patch(i, "burn", at, float(K["r"]), float(K["secs"]), TalentsTrue.mage_hit(self, "fire", float(K["share"]), i, i), "fire")
 	if wakes.list.size() > before:
 		wakes.list.back()["from"] = "kindling"
 
@@ -4108,7 +4262,8 @@ func swap() -> void:
 		want[1] = hold
 	elif cls == "tinkerer":
 		# (her tree's CONTRAPTION: in her Vial Toss's place)
-		if has("contraptions"):
+		# (HER TURRETS FROM HER FIRST LEVEL, heroes/tinkerer_turrets.gd: no talent needed)
+		if has("contraptions") or preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS:
 			want[0] = "contraption"
 	elif cls == "ranger":
 		if has("snare"):

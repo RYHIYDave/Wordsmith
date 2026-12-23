@@ -12,6 +12,7 @@ extends Node2D
 
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const Iso := preload("res://scripts/iso.gd")
+const Facings := preload("res://scripts/facings.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const MM := preload("res://scripts/monster_moves.gd")
 ## (the Headsman's vault, as the game draws it: art/headsman2_shots.ts)
@@ -296,10 +297,59 @@ func floor_blow(at: Vector2, rad: float) -> void:
 
 
 func drop(src: Object, kinds := ["warn", "lane", "aim"]) -> void:
+	# (A BOSS FALLEN: his warnings fade, not gone in a frame: boss_fallen.gd)
+	if BossFallen.BOSS_FALLEN and BossFallen.is_boss(src) and bool(src.get("dead")):
+		for p in list:
+			if p.get("src") == src and p["kind"] in kinds and not p.has("fade"):
+				p["fade"] = BossFallen.FADE
+		return
 	for p in list:
 		if p.get("src") == src and p["kind"] in kinds:
 			_film_free(p)
 	list = list.filter(func(p): return not (p.get("src") == src and p["kind"] in kinds))
+
+
+const BossFallen := preload("res://scripts/boss_fallen.gd")
+## A FALLEN BOSS'S MARKS, that go the frame he falls (they are drawn off the move he was making): the same drawn on as they stood, by a
+## second one of these laid over this, that only draws, thinning away over FADE. `_mine`: his marks and his move as he was killed
+## (boss_fallen.gd note), looked at once the next step has taken what it takes; `_was`: in that second one, him and his move.
+var _mine := {}
+var _was := {}
+
+
+func _as_was(on: bool) -> void:
+	if _was.is_empty() or not is_instance_valid(_was["m"]) or _was["m"].h2 == null or not "act" in _was["m"].h2:
+		return
+	_was["m"].h2.act = _was["act"] if on else null
+
+
+func _fade_out() -> void:
+	var gone: Array = _mine["marks"].filter(func(p): return not list.any(func(q): return is_same(p, q)))
+	var was := {"m": _mine["m"], "act": _mine["act"]}
+	_mine = {}
+	if gone.is_empty():
+		return
+	var g = (get_script() as GDScript).new()
+	g.map = map
+	g.hero = hero
+	g.sfx = sfx
+	g.stands = stands
+	g.look = look
+	g._clock = _clock
+	g.list = gone
+	g._was = was
+	g.set_process(false)
+	g.z_index = z_index
+	get_parent().add_child(g)
+	get_parent().move_child(g, get_index() + 1)
+	var tw = g.create_tween()
+	tw.tween_property(g, "modulate:a", 0.0, BossFallen.FADE)
+	tw.tween_callback(g.queue_free)
+
+
+## (1, or on its way out, a fallen boss's: boss_fallen.gd)
+func _fade_of(p: Dictionary) -> float:
+	return clampf(float(p["fade"]) / BossFallen.FADE, 0.0, 1.0) if p.has("fade") else 1.0
 
 
 func _ready() -> void:
@@ -315,7 +365,131 @@ func _ready() -> void:
 		_fx = {"films": {}, "pics": [], "sheets": []}
 		if FileAccess.file_exists(FX_DIR + "fx.json"):
 			_fx = JSON.parse_string(FileAccess.get_file_as_string(FX_DIR + "fx.json"))
+			if Facings.TRUE_HAND and FileAccess.file_exists(FX_DIR + "fx_true.json"):
+				_add_true(JSON.parse_string(FileAccess.get_file_as_string(FX_DIR + "fx_true.json")))
 			_fx_sheets.resize(_fx["sheets"].size())
+
+
+## (LEFT AND RIGHT, facings.gd TRUE_HAND) The films that differ left from right, painted from the two sides that face screen-left
+## (tools/godot_fx_true.ts), added to the others.
+static func _add_true(T: Dictionary) -> void:
+	var s0: int = _fx["sheets"].size()
+	var p0: int = _fx["pics"].size()
+	_fx["sheets"].append_array(T["sheets"])
+	for q in T["pics"]:
+		q[0] = int(q[0]) + s0
+		_fx["pics"].append(q)
+	for s in T["sets"]:
+		_fx["sets"][s] = T["sets"][s].map(func(i): return int(i) + s0)
+	_inks = {}
+	for i in T["inks"]:
+		_inks[int(i) + s0] = T["inks"][i]
+	_true_of = {}
+	for k in T["kinds"]:
+		for s in T["kinds"][k]:
+			var i := int(_fx["sets"][s][0])
+			if _inks.has(i):
+				_true_of[k] = i
+			else:
+				_fx["kinds"][k] = _fx["kinds"].get(k, []) + [s]
+	for f in T["films"]:
+		for L in T["films"][f]["layers"]:
+			T["films"][f]["layers"][L] = T["films"][f]["layers"][L].map(func(i): return int(i) + p0 if int(i) >= 0 else int(i))
+		_fx["films"][f] = T["films"][f]
+
+
+## Those of them that are numbers, half a byte a dot (tools/godot_fx_true.ts INKED): each sheet's colours; whose sheet each is.
+static var _inks := {}
+static var _true_of := {}
+## (how long since one of its kind was last near, seconds, for each held)
+static var _true_far := {}
+
+
+## THEY ARE HELD ONLY WHILE THEIR KIND IS NEAR (monsters.gd _fetch_lairs): fetched behind the game as one of `near` comes within reach
+## (the Troll Chieftain and the Mist Wolf, as their lair is entered), let go of once none has been for `keep` seconds.
+func hold_true(near: Dictionary, gone: float, keep: float) -> void:
+	for k in _true_of:
+		var i: int = _true_of[k]
+		if near.has(k):
+			_true_far[i] = 0.0
+			if _fx_sheets[i] == null and not _fx_asked.has(i):
+				_fx_asked[i] = true
+				ResourceLoader.load_threaded_request(FX_DIR + str(_fx["sheets"][i]))
+		elif _fx_sheets[i] != null or _fx_asked.has(i):
+			_true_far[i] = float(_true_far.get(i, 0.0)) + gone
+			if float(_true_far[i]) >= keep:
+				if _fx_asked.has(i):
+					_fx_asked.erase(i)
+					ResourceLoader.load_threaded_get(FX_DIR + str(_fx["sheets"][i]))
+				_fx_sheets[i] = null
+
+
+## What gives a sheet of numbers its colours back: a layer over `c`, one a sheet, given each picture as `c` is drawn and drawn after
+## it. (A picture is in one half of the sheet's bytes or the other: told it by the colour it is drawn with.)
+class _Ink extends Node2D:
+	const CODE := """
+shader_type canvas_item;
+uniform sampler2D pal : filter_nearest;
+varying flat float half_;
+void vertex() { half_ = COLOR.r; }
+void fragment() {
+	int v = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	COLOR = texelFetch(pal, ivec2(half_ > 0.5 ? v / 16 : v % 16, 0), 0);
+}
+"""
+	static var _shader: Shader = null
+	var todo: Array = []
+
+	func dress(colours: Array) -> void:
+		if _shader == null:
+			_shader = Shader.new()
+			_shader.code = CODE
+		var im := Image.create(16, 1, false, Image.FORMAT_RGBA8)
+		for k in colours.size():
+			im.set_pixel(k, 0, Color(str(colours[k])))
+		var M := ShaderMaterial.new()
+		M.shader = _shader
+		M.set_shader_parameter("pal", ImageTexture.create_from_image(im))
+		material = M
+
+	func _draw() -> void:
+		for q in todo:
+			draw_texture_rect_region(q[0], q[1], q[2], q[3])
+
+
+## `c` is drawn afresh: what lay over it is gone till it is given again.
+func _ink_clear(c: CanvasItem) -> void:
+	for i in _inks:
+		var n = c.get_node_or_null(NodePath("Ink%d" % i))
+		if n != null and not n.todo.is_empty():
+			n.todo = []
+			n.queue_redraw()
+
+
+func _ink_pic(c: CanvasItem, i: int, r: Rect2, from: Rect2, half: int) -> void:
+	var key := NodePath("Ink%d" % i)
+	var n = c.get_node_or_null(key)
+	if n == null:
+		n = _Ink.new()
+		n.name = "Ink%d" % i
+		n.dress(_inks[i])
+		c.add_child(n)
+	n.todo.append([_sheet(i), r, from, Color(float(half), 0.0, 0.0)])
+	n.queue_redraw()
+
+
+## The film `name` seen from `view` ("front", "back"), turned over or not: [its name, turned over]. For one who faces screen-left
+## and is drawn truly, its own film from there if it has one (LEFT AND RIGHT, facings.gd TRUE_HAND); `layer`, and `i` its picture's
+## number: only if that film has that picture (one not there, -2, is as the mirror's). For one who faces screen-right, its true back
+## ("T") if the film from behind is painted turned over.
+func seen_as(name: String, view: String, flip: bool, layer := "", i := -1) -> Array:
+	var film := "%s_%s" % [name, view]
+	var own := film + ("L" if flip else "T")
+	if Facings.TRUE_HAND and Facings.FACINGS and has_film(own):
+		var L: Array = _fx["films"][own]["layers"].get(layer, [])
+		if layer == "" or (not L.is_empty() and (i < 0 or i >= L.size() or int(L[i]) != -2)):
+			return [own, false]
+	return [film, flip]
 
 
 ## A sheet of the films' pictures: loaded when first wanted, if the floor did not fetch it as it began.
@@ -373,6 +547,9 @@ func _film_pic(c: CanvasItem, name: String, layer: String, i: int, at: Vector2, 
 	# (`flip`: mirrored about its floor point, as the game turns a picture over: a rect of less than no width draws it turned
 	# over, in the same place: its left edge where the turned picture's is)
 	var r := Rect2(at.x - float(q[5]) - float(q[3]), at.y + float(q[6]), -float(q[3]), float(q[4])) if flip else Rect2(at + Vector2(q[5], q[6]), Vector2(q[3], q[4]))
+	if q.size() > 7:
+		_ink_pic(c, int(q[0]), r, Rect2(q[1], q[2], q[3], q[4]), int(q[7]))
+		return
 	c.draw_texture_rect_region(_sheet(int(q[0])), r, Rect2(q[1], q[2], q[3], q[4]))
 
 
@@ -855,7 +1032,10 @@ class _Air extends Node2D:
 	var perils
 
 	func _draw() -> void:
+		perils._as_was(true)
+		perils._ink_clear(self)
 		perils._draw_air(self)
+		perils._as_was(false)
 
 
 func _process(dt: float) -> void:
@@ -863,6 +1043,13 @@ func _process(dt: float) -> void:
 	_twin_step(dt)
 	var keep: Array = []
 	for p in list:
+		if p.has("fade"):
+			p["fade"] = float(p["fade"]) - dt
+			if float(p["fade"]) > 0.0:
+				keep.append(p)
+			else:
+				_film_free(p)
+			continue
 		# (THE FLESHMANCER BY HIS PROFILE: what he sends out on his act's clock, `fm_rate` times as fast: fleshmancer.gd _tag)
 		p["t"] += dt * float(p["fm_rate"]) if p.has("fm_rate") else dt
 		var stays := true
@@ -1012,6 +1199,8 @@ func _process(dt: float) -> void:
 		else:
 			_film_free(p)
 	list = keep
+	if not _mine.is_empty():
+		_fade_out()
 	_flung_step()
 	if not _fm_tasks.is_empty():
 		_fm_claim(false)
@@ -1403,16 +1592,24 @@ func _band(a: Vector2, b: Vector2, half: float) -> PackedVector2Array:
 
 
 func _draw() -> void:
+	_as_was(true)
+	_draw_floor()
+	_as_was(false)
+
+
+func _draw_floor() -> void:
+	_ink_clear(self)
 	for p in list:
 		match p["kind"]:
 			"warn":
 				# (THE GAME'S RED CIRCLE, as render.ts draws a 'warn' zone: its faint ground darkening as the moment comes, the
 				# fill growing from its middle, and its ring of single pixels)
 				var k: float = clampf(p["t"] / p["dur"], 0.0, 1.0)
-				draw_colored_polygon(_ring(p["x"], p["y"], p["r"]), Color(BL3, 0.16 + 0.3 * k))
+				var f: float = _fade_of(p)
+				draw_colored_polygon(_ring(p["x"], p["y"], p["r"]), Color(BL3, (0.16 + 0.3 * k) * f))
 				if p["r"] * k > 0.03:
-					draw_colored_polygon(_ring(p["x"], p["y"], p["r"] * k), Color(BL4, 0.3))
-				_ring_dots(p["x"], p["y"], p["r"], BL5)
+					draw_colored_polygon(_ring(p["x"], p["y"], p["r"] * k), Color(BL4, 0.3 * f))
+				_ring_dots(p["x"], p["y"], p["r"], Color(BL5, f))
 			"blast":
 				var k: float = p["t"] / 0.3
 				draw_polyline(_ring(p["x"], p["y"], p["r"] * (0.6 + 0.5 * k)), Color(1, 0.75, 0.8, 1.0 - k), 4.0)
@@ -1428,7 +1625,7 @@ func _draw() -> void:
 			"fm_circle", "fm_death":
 				_draw_fm2(p)
 			"lane":
-				_lane_at(p["a"], p["b"], p["half"], clampf(p["t"] / p["dur"], 0.0, 1.0), clampf(p["gone"], 0.0, 1.0))
+				_lane_at(p["a"], p["b"], p["half"], clampf(p["t"] / p["dur"], 0.0, 1.0), clampf(maxf(p["gone"], 1.0 - _fade_of(p)), 0.0, 1.0))
 			"aim":
 				# (THE GAME'S OWN line of aim, art/mob_shots.ts drawAimLine: it runs out from him as he draws, from 0.52 s into his
 				# draw (defs.ts AIM.from), a dotted line of the enemy's pink whose dots run away from him, chevrons at its height)
@@ -2153,7 +2350,8 @@ func _draw_co_left(p: Dictionary) -> void:
 	var way: Vector2 = p["way"]
 	var hand: int = p["hand"]
 	var v := _view_of(way)
-	var film := "co_left_%d_%s" % [int(p["which"]), v[0]]
+	v = seen_as("co_left_%d" % int(p["which"]), v[0], v[1])
+	var film: String = v[0]
 	if has_film(film):
 		# (THE GAME'S OWN picture of what his breaking chain left lying, as he was seen then: art/bosses3.ts makeLeftBehindArt)
 		_film_pic(self, film, "floor", 0, Iso.to_screen(o.x, o.y), v[1])
@@ -2750,7 +2948,8 @@ func _draw_st(p: Dictionary) -> void:
 			for i in int(ST.COALS["n"]):
 				_film_floor("st_coal_%d" % i, t, ST.coal_spot(k, o, p["aim"], i), flip)
 		else:
-			_film_floor("%s_%s" % [p["kind"], "front" if k < 2 else "back"], t, o, flip)
+			var as_he := seen_as(p["kind"], "front" if k < 2 else "back", flip)
+			_film_floor(as_he[0], t, o, as_he[1])
 		return
 	match p["kind"]:
 		"st_coals":
@@ -3043,7 +3242,9 @@ class _Glow extends Node2D:
 	var perils
 
 	func _draw() -> void:
+		perils._as_was(true)
 		perils._draw_glow(self)
+		perils._as_was(false)
 
 
 ## The hands of his dead bursting up all round him as he dies, each among the figures at its own depth (the game's own

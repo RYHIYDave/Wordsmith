@@ -433,6 +433,8 @@ var told_carrier := false
 var chained_beaten: Array = []
 ## (THE CHAINED FOE MADE PLAIN: whether this hero has been shown the banner the first time he met one: chained_rare.gd)
 var chained_told := false
+## (THE RIFT, rift_play.gd: whether this hero has been told the one line of it, the first time he comes near one)
+var rift_told := false
 ## (FLOOR 6 LONGER, THE CARVERS' FLOOR: the master mason's mallet has fallen for this hero, the first time the foreman fell: it falls
 ## once for each hero; kept in his save as `malletTaken`: act1/quarry_carvers.gd)
 var mallet_taken := false
@@ -796,6 +798,9 @@ var cls := "warrior"
 
 func set_class(c: String, fresh: bool) -> void:
 	cls = c
+	# (THE DEMON's finds: talons where another finds wraps: heroes/demon_talons.gd)
+	if DemonHero.on():
+		DemonHero.Talons.install(self, c == "demon")
 	var C: Dictionary = Words.data()["classes"][c]
 	if fresh:
 		for k in ["str", "dex", "int"]:
@@ -1027,6 +1032,9 @@ func from_breakable(at: Vector2) -> void:
 ## before it; and now and then a word (TUNE.chestWord; the first chest opened in a treasure vault, TUNE.vaultWord: the
 ## likeliest place on a floor to find one).
 func from_chest(at: Vector2, vault: bool) -> void:
+	if main != null and main.daily != null:
+		_orb(at + Vector2(0, 0.6))
+		return
 	var before := at + Vector2(0, 0.6)
 	var n: int = 1 + (1 if vault and randf() < 0.5 else 0) + (hero.uniques.chest_more() if hero.uniques != null else 0)
 	for i in n:
@@ -1397,6 +1405,8 @@ func _lists_at(p: int) -> Array:
 	if _depths.has(key):
 		here = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/depth/" + key + ".json"))
 	var lists: Array = [[], [], []]
+	if cls == "demon" and here != _pools:
+		DemonHero.Talons.turn(here, true)
 	for q in here:
 		for it in here[q]:
 			var r := int(it["rarity"])
@@ -1439,6 +1449,7 @@ static var OWN_WEAPON_LEAN := 0.625
 
 
 ## His class's own kind of weapon, by its name ("Greatsword", "Bow", ...), or "".
+const DemonHero := preload("res://scripts/heroes/demon.gd")
 func own_kind() -> String:
 	return str(_starters.get(cls, {}).get("kind", ""))
 
@@ -1665,6 +1676,8 @@ func take_back(by: String) -> void:
 
 ## A WORD FALLS (game.ts addDrop 'word'; the event wordDrop): within 0.7 of where it fell, or just there; it is heard.
 func _word(at: Vector2, w: String, just_there := false) -> void:
+	if main != null and main.daily != null:
+		return
 	# (a word that is not one of floors 1 to 5's has no rune stone here yet)
 	if not pics.has("word:" + w):
 		return
@@ -1693,6 +1706,9 @@ func word_color(w: String) -> Color:
 
 
 func _drop(kind: String, at: Vector2, pic: String, extra: Dictionary) -> void:
+	# (THE DAILY FLOOR: nothing drops but the fight's life orbs)
+	if main != null and main.daily != null and kind != "orb":
+		return
 	var n := Node2D.new()
 	var s := Sprite2D.new()
 	s.texture = _pic_tex(pic)
@@ -1711,7 +1727,8 @@ func _drop(kind: String, at: Vector2, pic: String, extra: Dictionary) -> void:
 		n.add_child(tag)
 	n.position = Iso.to_screen(at.x, at.y)
 	stands.add_child(n)
-	var d := {"kind": kind, "at": at, "node": n, "age": 0.0}
+	# (`pic`: its picture, for a floor picked up again: floor_keep.gd)
+	var d := {"kind": kind, "at": at, "node": n, "age": 0.0, "pic": pic}
 	d.merge(extra)
 	_drops.append(d)
 
@@ -2074,6 +2091,9 @@ func xp_to_next(l: int) -> float:
 
 
 func gain_xp(n: float) -> void:
+	# (THE DAILY FLOOR: nothing is gained in it)
+	if main != null and main.daily != null:
+		return
 	# (10% more for each word burned into the dungeon at the Rim's gate: game.ts gainXp)
 	if main != null and main.burned_weight() > 0.0:
 		n = roundf(n * (1.0 + 0.1 * main.burned_weight()))
@@ -2914,7 +2934,7 @@ const TAKEN := {"leap": 0.22, "slam": 0.5, "burst": 0.3, "gone": 0.8, "top_z": 4
 ## Has the wordsmith his ask for the Meldstone (game.ts meldAskDue): the armourer has rewarded him, it is not asked, not his,
 ## and the gate down the mountain is still barred.
 func meld_ask_due() -> bool:
-	return furnace == "done" and not meld_ask and meld == "" and (main == null or int(main.way_depth) < 6)
+	return furnace == "done" and not meld_ask and meld == "" and (main == null or (int(main.way_depth) < 6 and not main.OneRun.lost(main, "meld")))
 
 
 ## The wordsmith asks for it (game.ts handIn 'meldAsk').
@@ -2945,6 +2965,8 @@ func _giver_says(who: String, line: String) -> void:
 ## THE FLESHMANCER DEAD (fleshmancer.gd died; game.ts dropLoot): until it has been brought to the wordsmith, and while none lies
 ## there yet, the Meldstone, under the floor just where he went down (STONE_RISE), to burst up out of it.
 func meldstone_rises(at: Vector2) -> void:
+	if main != null and main.daily != null:
+		return
 	if meld != "" or stands == null or map == null:
 		return
 	for d in _drops:
@@ -3824,6 +3846,8 @@ func royal_floor() -> bool:
 ## A royal's card lying face up where a touched one died (render.ts: the card, popping up as it lands; named in its royal's colour,
 ## render/royal_cards.ts royalLabelColor).
 func _card(at: Vector2, r: String) -> void:
+	if main != null and main.daily != null:
+		return
 	if not pics.has("card:" + r):
 		return
 	var p := _scatter(at)
