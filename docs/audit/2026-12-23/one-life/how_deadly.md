@@ -122,8 +122,8 @@ What is weak:
   the numbers beside them are not exact.
 - **Most floors were not played to the end.** In 100 seconds he killed from 7% of a floor (the Mage on floor 10) to 99%, less than half
   on many early floors. Floor 10 above all was barely tested: most heroes met almost nothing there.
-- **He never runs away**, and he may not read the wind-ups of monsters with rules of their own (most from floor 6 on), so floor 19 may be
-  kinder to a person. A person also gets surprised, tired and distracted, which he does not.
+- **He never runs away**, and he does not see the wind-ups of monsters with rules of their own (the King's Knights among them: state "act",
+  act1.gd, where he looks for "windup"), so floor 19 is likely kinder to a person who dodges. A person also gets surprised, tired and distracted, which he does not.
 - **He starts every floor and every boss fresh**, with full life and flasks. A person reaches a boss with what the floor left him.
 - **The Drowned Eye** is not settled: only 2 of 12 fights were won in the time given, because the player cannot use the stones of the
   third phase.
