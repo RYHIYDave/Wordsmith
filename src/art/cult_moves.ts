@@ -47,7 +47,7 @@ function cloth(who: Who, look: number, c: Clip<CuPose>, dt: number): (f: number)
 const clip = (frames: number, fps: number, step: number, pose: (f: number) => CuPose, more: Partial<CultClip> = {}): CultClip => ({ frames, fps, step, pose, ...more });
 
 // ------------------------------------------------------------------------------------------------ THE CULTIST
-const cIdle = clip(24, 20, 2, (f) => { const a = (f / 24) * TAU; return { ...C0, flick: f / 24, hip: [Math.sin(a) * 0.6, Math.cos(a) * 0.9, -0.5 - 0.4 * Math.sin(a * 2)], chest: [17 + 2 * Math.sin(a), 2.5 * Math.cos(a), 0], head: [-3 + 3 * Math.sin(a + 1), 0, 7 * Math.sin(a)], handL: [13 + 0.8 * Math.sin(a), 11, 31 + 0.9 * Math.cos(a)], fire: 1 + 0.12 * Math.sin(a * 2) }; }, { loop: true });
+const cIdle = clip(24, 20, 2, (f) => { const a = (f / 24) * TAU; return { ...C0, flick: f / 24, hip: [Math.sin(a) * 0.6, Math.cos(a) * 0.9, -0.5 - 0.4 * Math.sin(a * 2)], chest: [17 + 2 * Math.sin(a), 2.5 * Math.cos(a), 0], head: [-14 + 3 * Math.sin(a + 1), 0, 6 * Math.sin(a)], handL: [8 + 0.8 * Math.sin(a), 19, 33 + 0.9 * Math.cos(a)], fire: 1 + 0.12 * Math.sin(a * 2) }; }, { loop: true });
 /** He glides: small quick steps, four to a round, the head low and nearly still, the robe dragging. */
 const C_GO = (16 / 28) * 2.6 * TILE3;
 /** A foot on the floor for half of its round, going back under him at just his pace, then through to the front. */
@@ -56,8 +56,8 @@ const cWalk = clip(16, 28, 1, (f) => {
   const p = f / 16, a = p * TAU * 2;
   const st = (q: number): V3 => steps(q, C_GO / 2, 3);
   const R = st(p * 2), L = st(p * 2 + 0.5);
-  return { ...C0, flick: p, hip: [2, Math.sin(a) * 1.4, -1.6 - 0.8 * Math.cos(a * 2)], hips: [9, Math.sin(a) * 3, Math.cos(a) * 9], chest: [22, -Math.sin(a) * 3, -Math.cos(a) * 12], head: [-10, 0, Math.cos(a) * 4],
-    footR: [R[0], -3.6, R[2]], footL: [L[0], 3.6, L[2]], handL: [14 + Math.cos(a), 10, 31 + Math.sin(a * 2)], handR: [4 + 6 * Math.cos(a), -10, 25], stream: [-0.75, -1], trail: [-2 + Math.cos(p * TAU), Math.sin(p * TAU) * 1.5, 0] };
+  return { ...C0, flick: p, hip: [2, Math.sin(a) * 1.4, -1.6 - 0.8 * Math.cos(a * 2)], hips: [9, Math.sin(a) * 3, Math.cos(a) * 9], chest: [22, -Math.sin(a) * 3, -Math.cos(a) * 12], head: [-20, 0, Math.cos(a) * 4],
+    footR: [R[0], -3.6, R[2]], footL: [L[0], 3.6, L[2]], handL: [9 + Math.cos(a), 18.5, 33 + Math.sin(a * 2)], handR: [4 + 6 * Math.cos(a), -10, 25], stream: [-0.75, -1], trail: [-2 + Math.cos(p * TAU), Math.sin(p * TAU) * 1.5, 0] };
 }, { loop: true, carry: (f) => [(f / 16) * C_GO, 0] });
 /** THE THROW, 60 frames, his blow on frame 36 (the sigil bursts then): he feeds the flame between both hands, bent over it; it swells up over
  *  his cowl, he bent back under it on his hind leg; he steps, and hurls it with all of him, and ends folded over his front knee. */
@@ -76,7 +76,7 @@ const cThrow = clip(60, 30, 2, (() => {
     [36, { hip: [11, 0, -11], hips: [20, 0, 14], chest: [42, 0, 22], head: [-34, 0, 0], handR: [35, -9, 17], handL: [38, 5, 17], palmR: 0.2, palmL: 0.2, fire: 2.4 }, linear],
     [40, { hip: [11, 0, -13], chest: [47, 0, 26], head: [-30, 0, 0], handR: [16, -12, 5], handL: [19, 7, 5], fire: 0 }, easeOut],
     [46, { hip: [10, 0, -12], chest: [40, 0, 14], head: [-32, 0, 0] }],
-    [53, { hip: [2, 0, -4], hips: [8, 0, 0], chest: [30, 0, 0], head: [-10, 0, 0], handR: [8, -8, 24], handL: [13, 9, 27], palmL: 1, palmR: 0, elbowR: C0.elbowR, elbowL: C0.elbowL }],
+    [53, { hip: [2, 0, -4], hips: [8, 0, 0], chest: [30, 0, 0], head: [-10, 0, 0], handR: [8, -8, 24], handL: [11, 14, 29], palmL: 1, palmR: 0, elbowR: C0.elbowR, elbowL: C0.elbowL }],
     [59, { ...C0 }],
   ]);
   return (f) => {
@@ -108,7 +108,7 @@ const reel = (who: Who): CultClip => {
     [0, guttered(who, { hip: [-3, 0, -2], hips: [-8, -6, -20], chest: [-16, -10, -30], head: [-16, -14, -34], cowl: 0 }, 0.7)] as K,
     [3, guttered(who, { hip: [-7, -1, -5], hips: [-12, -8, -30], chest: [-26, -14, -46], head: [-22, -18, -44], cowl: 1, handL: [-3, 15, 62], handR: st ? [-6, -20, 33] : [-20, -15, 24], palmL: 1, palmR: 1, blade: norm([-0.7, -0.6, 0.5]), elbowL: [0, 1, 0.4], elbowR: [-0.6, -1, 0.2], eyes: 0, ...(st ? { staff: norm([-0.4, -0.35, 1]) } : {}) }, 0.3), easeOut],
     [8, guttered(who, { hip: [-8, -1, -6], hips: [2, -4, -18], chest: [16, -8, -30], head: [18, -8, -14], handL: [14, 3, 49], handR: st ? [-2, -19, 33] : [-11, -12, 23] }, 0.35)],
-    [13, guttered(who, { hip: [-3, 0, -3], hips: [6, 0, -4], chest: [24, 0, -6], head: [6, 0, 4], cowl: 1, handL: [9, 9, 45], handR: st ? [0, -17, 33] : [8, -9, 43], ...(st ? { staff: norm([-0.1, -0.1, 1]) } : {}) }, 0.7)],
+    [13, guttered(who, { hip: [-3, 0, -3], hips: [6, 0, -4], chest: [24, 0, -6], head: [6, 0, 4], cowl: 1, handL: [12, 10, 44], handR: st ? [0, -17, 33] : [8, -9, 43], ...(st ? { staff: norm([-0.1, -0.1, 1]) } : {}) }, 0.7)],
     [17, { ...R }],
   ]);
   return clip(18, 30, 2, (f) => { const p = k(f); return { ...p, cowl: f >= 2 && f < 14 ? 1 : 0, eyes: f < 2 || f >= 14 ? 1 : 0, footR: fr(f), footL: fl(f), flick: mod(f / 9, 1), stream: [-0.5, -0.9] }; });
@@ -231,7 +231,7 @@ const kFrenzy = clip(82, 30, 2, (() => {
 })(), { hit: 36, carry: (f) => [came(f), 0] });
 
 // ------------------------------------------------------------------------------------------------ THE PRIEST
-const pIdle = clip(24, 20, 2, (f) => { const a = (f / 24) * TAU; return { ...P0, flick: f / 24, hip: [Math.sin(a) * 0.5, Math.cos(a) * 0.7, 0.5 - 0.4 * Math.sin(a * 2)], chest: [10 + 1.6 * Math.sin(a), 2 * Math.cos(a), 0], head: [-16 + 2 * Math.sin(a + 1), 0, 8 * Math.sin(a)], handL: [13, 11, 32 + Math.cos(a)], swing: [0.16 * Math.sin(a), 0.1 * Math.cos(a), 0], fire: 1 + 0.12 * Math.sin(a * 2) }; }, { loop: true });
+const pIdle = clip(24, 20, 2, (f) => { const a = (f / 24) * TAU; return { ...P0, flick: f / 24, hip: [Math.sin(a) * 0.5, Math.cos(a) * 0.7, 0.5 - 0.4 * Math.sin(a * 2)], chest: [10 + 1.6 * Math.sin(a), 2 * Math.cos(a), 0], head: [-16 + 2 * Math.sin(a + 1), 0, 8 * Math.sin(a)], handL: [8, 19, 34 + Math.cos(a)], swing: [0.16 * Math.sin(a), 0.1 * Math.cos(a), 0], fire: 1 + 0.12 * Math.sin(a * 2) }; }, { loop: true });
 const P_GO = (24 / 27) * 1.7 * TILE3;
 /** He strides, the staff set down before him, leant on, swung on. */
 const pWalk = clip(24, 27, 2, (f) => {
@@ -243,7 +243,7 @@ const pWalk = clip(24, 27, 2, (f) => {
   const hand: V3 = [5 + 4 * Math.sin(a - 0.4), -17, 34 + up * 0.6];
   const d: V3 = [hand[0] - base, 1, hand[2] - up];
   return { ...P0, flick: p, hip: [1, Math.sin(b) * 1.8, -0.8 - 1.1 * Math.cos(b * 2)], hips: [5, Math.sin(b) * 4, Math.cos(b) * 10], chest: [13, -Math.sin(b) * 4, -Math.cos(b) * 11], head: [-20, 0, Math.cos(b) * 3], footR: [R[0], -3.6, R[2]], footL: [L[0], 3.6, L[2]], toeR: 0,
-    handR: hand, staff: norm(d), under: Math.hypot(...d), handL: [14, 10 + Math.sin(a), 32], stream: [-0.5, -1], swing: [0.2 * Math.cos(a * 2), 0.1 * Math.sin(a), 0] };
+    handR: hand, staff: norm(d), under: Math.hypot(...d), handL: [9, 18.5 + Math.sin(a), 34], stream: [-0.5, -1], swing: [0.2 * Math.cos(a * 2), 0.1 * Math.sin(a), 0] };
 }, { loop: true, carry: (f) => [(f / 24) * P_GO, 0] });
 /** HIS FIRE, 33 frames, let go on frame 22 (the game's own bolt leaves then): it is drawn up out of his palm to a ball behind his head, his
  *  staff thrust forward, all of him wound back; and flung overarm, a long step under it. */

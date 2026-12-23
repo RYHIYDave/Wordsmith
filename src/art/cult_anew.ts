@@ -27,6 +27,7 @@ const CORD = ['#1e1432', '#3a2844', '#624858', '#92705e', '#be9870', '#e2c690', 
 const SKIN = ['#1c1034', '#3c2048', '#6a3c56', '#9c686a', '#c69684', '#e4c0a4', '#fbe6cc'];
 const OLDSKIN = ['#1a1236', '#36244c', '#5e4460', '#8c7076', '#b69c94', '#d8c6b4', '#f6ecd8'];
 const BONE = ['#20163c', '#443460', '#756388', '#a696a6', '#d2c4bc', '#efe4d0', '#fffbee'];
+const SKULLBONE = ['#24122c', '#4a2f3a', '#7c5a48', '#ac8658', '#d2b272', '#ecd89c', '#fbf2cc'];
 const RAGS = ['#0e0a1e', '#1e1732', '#352a48', '#534662', '#7a6a84', '#a494a4', '#cec2c6'];
 const WOOD = ['#120a1e', '#261732', '#44283e', '#6a4044', '#93624e', '#bb8a62', '#e2bc88'];
 const IRON = ['#0c0a1e', '#1b1938', '#32305c', '#55548c', '#888abc', '#c2c6e4', '#fbfbff'];
@@ -35,7 +36,7 @@ const HAIR = [['#160818', '#2c1024', '#4c1c2c', '#743030', '#a04c38', '#c87850',
 const RAW = ['#2a0818', '#4c1024', '#7a1c30', '#a83440', '#d05850', '#ee8c74', '#ffc4a4'];
 
 /** Each one's size on the picture: as high as he is today. */
-export const SIZE: Record<Who, number> = { cultist: 0.94, dagger: 1, priest: 0.93 };
+export const SIZE: Record<Who, number> = { cultist: 1, dagger: 1.04, priest: 0.98 };
 
 export interface CuPose extends ManPose {
   /** The flame: how big (0 none, 1 what he carries, 3 what he throws), where (null: over his left palm), the way it streams on the picture,
@@ -83,8 +84,8 @@ const frameOf = (look: number): Frame => ({ ...MAN, shoulder: [0, 7 * LOOK[look]
 /** STANDING, each his own way. */
 export const REST_OF: Record<Who, CuPose> = (() => {
   const base: CuPose = {
-    hip: [0, 0, -0.5], hips: [4, 0, 0], chest: [17, 0, 0], head: [-3, 0, 0], handR: [7, -8, 25], handL: [13, 11, 31], footR: [-2, -3.6, 2.2], footL: [2.5, 3.6, 2.2],
-    elbowR: [-0.7, -0.8, -0.3], elbowL: [-0.6, 0.8, -0.5], fire: 1, fireAt: null, stream: [0, -1], flick: 0, cowl: 0, tip: [0, 0, 0], trail: [-1, 0, 0], whip: 0, lift: 0,
+    hip: [0, 0, -0.5], hips: [4, 0, 0], chest: [17, 0, 0], head: [-14, 0, 0], handR: [7, -8, 25], handL: [8, 19, 33], footR: [-2, -3.6, 2.2], footL: [2.5, 3.6, 2.2],
+    elbowR: [-0.7, -0.8, -0.3], elbowL: [-0.5, 0.5, -0.9], fire: 1, fireAt: null, stream: [0, -1], flick: 0, cowl: 0, tip: [0, 0, 0], trail: [-1, 0, 0], whip: 0, lift: 0,
     palmL: 1, palmR: 0, blade: [0.3, 0, -1], both: 0, staff: null, under: 0, swing: [0, 0, 0], smoke: 0, eyes: 1, burn: 0, heap: 0, dead: 0,
   };
   return {
@@ -93,7 +94,7 @@ export const REST_OF: Record<Who, CuPose> = (() => {
       ...base, hip: [-1, 0, -4], hips: [14, 0, 0], chest: [26, 0, -10], head: [-22, 0, 8], footR: [-6, -5, 2.2], footL: [6, 4.6, 2.2], handR: [11, -17, 25], handL: [17, 9, 24],
       elbowR: [-0.5, -0.5, -0.9], elbowL: [-0.3, 0.5, -0.9], fire: 0, palmL: 0.6, blade: norm([0.55, 0, 0.83]), trail: [-1.5, 0, 0],
     },
-    priest: { ...base, hip: [0, 0, 0.5], hips: [2, 0, 0], chest: [10, 0, 0], head: [-16, 0, 0], handR: [1, -17.5, 33], staff: norm([0.03, -0.05, 1]), under: 33, elbowR: [-0.4, -1, -0.5] },
+    priest: { ...base, hip: [0, 0, 0.5], hips: [2, 0, 0], chest: [10, 0, 0], head: [-14, 0, 0], handR: [1, -17.5, 33], staff: norm([0.03, -0.05, 1]), under: 33, elbowR: [-0.4, -1, -0.5] },
   };
 })();
 
@@ -207,9 +208,30 @@ export function blaze(L: Lit, x: number, y: number, z: number, size: number, way
   }
 }
 
-const SKULL_INK = { H: '#fffbee', L: '#efe4d0', m: '#b8a8a8', s: '#756388', k: '#0a0618' };
-const SKULL_R = ['..HHHLL..', '.HHHLLLm.', 'HHLLLLLLm', 'HLLLLLLms', 'LLkkLLkks', 'mLkeLLkes', 'mLkkLLkkm', 'mLLLLkLLs', '.LLLkkLm.', '.LkLkLkm.', '.LkkkkkL.', '.mkkkkkL.', '.mkkkkkm.', '.mLkLkLm.', '..mLLms..'];
-const SKULL_L = ['..HHHLL..', '.HHLLLLm.', 'HHLLLLLms', 'HHLLLLLms', 'kkLLkkLLs', 'keLLkeLms', 'kkLLkkLms', 'LLkLLLLs.', '.LkkLLLs.', '.kLkLkLm.', '.LkkkkkL.', '.LkkkkkL.', '.LkkkkkL.', '.mLkLkLm.', '..mLLms..'];
+const SKULL_INK = { H: '#fbf2cc', L: '#e2c88a', m: '#b48c5c', s: '#74503f', k: '#0a0614', c: '#7c4440' };
+/** The skull he wears, dot by dot, turned to the right: a crack down its brow, cheekbones, a hole for a nose, single teeth, the jaw on its cord. */
+const SKULL_R = ['..HHHLL...', '.HHHLkLLm.', 'HHLLLkLLLm', 'HLLLkLLLLm', 'HLLLkkLLLm', 'mssmLLmssm', 'LkkkLLkkks', 'LkekLLkeks', 'mkksLLskkm', 'HLmLkkLmLH', '.sHLkkLHs.', '..LkLLkLm.', '..L.kLk.m.'.replace(/\./g, 'k').replace(/^kk/, 'c.').replace(/k$/, 'c'), 'c.kkkLkkkc', 'c.kkkkkkkc', '.ckkkkkkc.', '.mkLkkLkLs', '.mLLmLLmLs', '..mLLLLms.', '...mmms...'];
+const SKULL_L = SKULL_R.map((r) => { const q = [...r].reverse(); const a = q.findIndex((c) => c !== '.'), b = q.length - 1 - [...q].reverse().findIndex((c) => c !== '.'); if (q[a] === 'm' || q[a] === 's') q[a] = 'L'; if (q[b] === 'H') q[b] = 'm'; return q.join(''); });
+/** THE POINT OF THE COWL: heavy cloth, short, and it always HANGS: from the crown back and down, or over whichever side he is bent to; it
+ *  trails after the head, and no part of it is ever higher than where it is sewn on (tools/cult_peak.ts goes through every frame for it). */
+export function hangs(H: Seg, T: V3, C: V3, R: number, L: number, lag: V3): readonly [V3, V3, V3] {
+  const flat = (v: V3): V3 => [v[0], v[1], 0];
+  let w = add(flat(H.way([-1, 0, 0])), mul(flat(lag), 0.16));
+  if (len3(w) < 0.45) w = add(w, mul(flat(H.way([0, 1, 0])), 0.8));
+  w = norm(w, [-1, 0, 0]);
+  const out = (p: V3): V3 => { const v = sub(p, C); const d = len3(v); const q = d < R ? add(C, mul(v, R / (d || 1))) : p; return [q[0], q[1], Math.min(q[2], T[2] - 0.6)]; };
+  const m = out(add(T, add(mul(w, L * 0.5), [0, 0, -L * 0.22])));
+  const e = out(add(m, add(mul(w, L * 0.1), [0, 0, -L * 0.6])));
+  return [T, m, [e[0], e[1], Math.min(e[2], m[2] - 1)]];
+}
+/** How long it is, by look; none on the torn one. */
+const PEAK = [8, 6.5, 0] as const;
+/** Its three points for a pose, and the crown's own height, for the check. */
+export function peakOf(look: number, Q: CuPose): { pts: readonly [V3, V3, V3]; crown: number } | null {
+  if (!PEAK[look]) return null;
+  const H = jointsOf(frameOf(look), Q).head;
+  return { pts: hangs(H, H.to([-3.4, 0, 51.6]), H.to([-0.9, 0, 48.6]), 7.4, PEAK[look], Q.tip), crown: H.to([-0.9, 0, 48.6])[2] + 6.2 };
+}
 export interface CuDrawn { px: Px; lit: Lit; J: Joints; flame: readonly [number, number, number] | null; eyes: readonly (readonly [number, number])[]; bead: readonly [number, number] | null }
 /** Where the flame's foot is, his own lengths. */
 export function flameAt(J: Joints, Q: CuPose): V3 { return Q.fireAt ?? add(J.arm.L.fist, [1.2, 0, 1.6]); }
@@ -224,6 +246,9 @@ export function paintCult(who: Who, look: number, yaw: number, Q: CuPose, C: Can
     const j0 = jointsOf(B, Q);
     P = { ...Q, handL: lerp3(Q.handL, add(j0.arm.R.fist, mul(norm(Q.blade), -3.2)), Q.both) };
   }
+  // (his face turned a little to the eye, as today's is: the dark with two fires in it is what he is known by)
+  const own: V3 = norm([1, -1, Math.SQRT2 * Math.tan(30 * D)]);
+  if (Q.cowl <= 0.5 && Q.dead < 0.5 && dot3(g.F, own) > 0) P = { ...P, head: [P.head[0], P.head[1], P.head[2] + (dot3(g.L, own) > 0 ? 20 : -20)] };
   const J = jointsOf(B, P);
   const seed = look * 7 + (who === 'cultist' ? 1 : priest ? 2 : 3);
   const char = (n: V3 | null, p: V3): number => (Q.burn > 0 && p[2] < Q.burn * 62 + (hash(Math.floor(p[0] / 2), Math.floor(p[1] / 2), 5) - 0.5) * 9 ? -1.7 : 0);
@@ -236,6 +261,7 @@ export function paintCult(who: Who, look: number, yaw: number, Q: CuPose, C: Can
   const cord = of({ tones: CORD, at: (p) => ({ d: mod(p[2] * 1.3 + (p[0] - p[1]) * 0.9, 2.2) < 0.8 ? -1.2 : 0 }) });
   const skin = of({ tones: K.skin, hollow: 0.16, at: (p, n, tag) => (tag === 'arm' && mod(p[2] * 0.9 + p[0] * 0.5 + p[1] * 0.4, 4.2) < 0.85 ? { d: -1.1 } : tag === 'foot' ? { d: -0.9 + 0.8 * hash(Math.floor(p[0]), Math.floor(p[1]), 3) } : null) });
   const bone = of({ tones: BONE, shine: 0.22, least: 0.5, at: (p) => ({ d: hash(Math.floor(p[0] * 0.8), Math.floor(p[2] * 0.8 + p[1]), 8) < 0.12 ? -1 : 0 }) });
+  const old = of({ tones: SKULLBONE, shine: 0.15, least: 0.42, at: (p) => ({ d: hash(Math.floor(p[0] * 0.8), Math.floor(p[2] * 0.8 + p[1]), 8) < 0.14 ? -1 : 0 }) });
   const rags = of({ tones: RAGS, hollow: 0.2, at: (p) => { const b = mod(p[2] * 0.95 + (p[0] + p[1] * 0.6) * 0.35, 3); return { d: b < 0.8 ? -1.5 : b > 2.3 ? 0.6 : 0 }; } });
   const wood = of({ tones: WOOD, shine: 0.12 });
   const iron = of({ tones: IRON, shine: 0.35 });
@@ -396,27 +422,24 @@ export function paintCult(who: Who, look: number, yaw: number, Q: CuPose, C: Can
   const Co = (m: number, piece: string, a: V3, b: V3, ra: number, rb: number, bl = 1): void => g.cone(m, piece, h(...a), h(...b), ra * sz, rb * sz, bl, undefined, H);
   g.cone(skin, 'neck', J.chest.to([0, 0, 41]), H.to([0.4, 0, 46]), 2.3, 2.2, 0.6);
   if (up > 0.5) {
-    const tr = Q.tip;
-    // (the cowl: deep, its mouth a dark with an edge; its point fallen back)
-    E(cowl, 'cowl', [-0.9, 0, 48.6], [6.0, 5.5, 6.6], 1.4);
-    Co(cowl, 'cowl', [-1.6, 0, 43.2], [-0.8, 0, 47], 5.6, 5.2, 1.6);
+    // (the cowl: deep, rounded; its mouth a great round dark with an edge; its point fallen)
+    E(cowl, 'cowl', [-0.9, 0, 48.6], [6.2, 5.9, 6.7], 1.4);
+    Co(cowl, 'cowl', [-1.6, 0, 43.2], [-0.8, 0, 47], 5.8, 5.5, 1.6);
     if (K.tip > 0) {
-      const tl = K.tip * (priest ? 0.9 : 1);
-      Co(cowl, 'cowl', [-1.0, 0, 52.6], [-3.2 * tl, 0, 56.8 + (tl - 1) * 4], 3.4, 2.0, 1.6);
-      const e: V3 = [-6.2 * tl + tr[0], tr[1], 57.6 + (tl - 1) * 5 + tr[2]];
-      Co(cowl, 'cowl', [-3.2 * tl, 0, 56.8 + (tl - 1) * 4], e, 2.0, 1.1, 1);
-      Co(cowl, 'cowl', e, [e[0] - 2.6 * tl + tr[0] * 0.7, e[1] + tr[1] * 0.7, e[2] - 2.6 + tr[2] * 0.5], 1.1, 0.4, 0.8);
+      const [t0, t1, t2] = hangs(H, H.to([-3.4, 0, 51.6]), H.to([-0.9, 0, 48.6]), 7.4, PEAK[look], Q.tip);
+      g.cone(cowl, 'cowl', t0, t1, 2.7, 2.1, 1.8);
+      g.cone(cowl, 'cowl', t1, t2, 2.1, 0.9, 1);
     } else {
       // (TORN: its crown gone, a ragged edge standing round a shaved, branded scalp)
       E(cowl, 'cowl', [-1.6, 0, 55.4], [4.6, 4.2, 3.0], 0, true);
       for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU + 0.3; const c: V3 = [-1.2 + Math.cos(a) * 4.5, Math.sin(a) * 4.1, 52]; Co(cowl, 'cowl', c, [c[0] * 1.08, c[1] * 1.1, 53.4 + 2.4 * hash(i, 1, 6)], 1.1, 0.35, 0.5); }
       E(skin, 'scalp', [-0.8, 0, 49.4], [4.3, 3.9, 4.6], 0.5);
     }
-    E(cowl, 'cowl', [5.6, 0, 47.4], [4.4, 3.5, 4.9], 0, true);
+    E(cowl, 'cowl', [6.0, 0, 47.6], [5.3, 4.6, 5.6], 0, true);
     // (its hem round the mouth)
-    const lip = (a: number): V3 => [3.4 + 0.5 * Math.cos(a) - 1.2 * Math.max(0, Math.sin(a)) * 0, Math.cos(a) * 4.1, 47.6 + Math.sin(a) * 5.3];
+    const lip = (a: number): V3 => [3.0 + 0.9 * Math.abs(Math.sin(a)), Math.cos(a) * 4.9, 47.6 + Math.sin(a) * 5.7];
     for (let i = 0; i < 12; i++) Co(cowl, 'lip', lip((i / 12) * TAU), lip(((i + 1) / 12) * TAU), 1.0, 1.0, 0.5);
-    E(inside, 'dark', [0.2, 0, 47.4], [3.7, 3.7, 4.9], 0);
+    E(inside, 'dark', [-0.4, 0, 47.5], [3.6, 4.5, 5.5], 0);
     if (look === 1 && !priest) {
       // (an old man's beard out of the dark)
       for (const s of [-1, 0, 1]) g.cone(hair, 'beard', H.to([3.6, s * 1.2, 43.6]), add(H.to([5.2, s * 0.8, 37.4 - 1.4 * (s === 0 ? 1 : 0)]), [Q.trail[0] * 0.3, 0, 0]), 1.4, 0.4, 0.8);
@@ -430,14 +453,21 @@ export function paintCult(who: Who, look: number, yaw: number, Q: CuPose, C: Can
     }
     if (priest) {
       // (THE MASK: the cult's shrieking skull, long, of one bone, its jaw dropped wide)
-      E(bone, 'mask', [2.6, 0, 51.2], [3.4, 4.9, 4.4], 0.8);
-      for (const s of [1, -1]) { Co(bone, 'mask', [4.6, s * 0.7, 51.2], [4.2, s * 3.6, 52.2], 0.9, 0.8, 0.5); E(bone, 'mask', [3.9, s * 3.3, 47.4], [1.8, 1.4, 1.4], 0.8); Co(bone, 'mask', [3.4, s * 3.4, 47], [4.8, s * 2.0, 38.6], 1.0, 1.0, 0.6); E(inside, 'pit' + s, [5.4, s * 2.0, 49.4], [1.1, 1.45, 1.6], 0); }
-      Co(bone, 'mask', [5.2, -1.6, 38.2], [5.2, 1.6, 38.2], 1.3, 1.3, 0.6);
-      E(inside, 'maw', [4.2, 0, 42.8], [1.2, 2.3, 3.6], 0);
-      Co(bone, 'mask', [5.0, -2.0, 47], [5.0, 2.0, 47], 0.7, 0.7, 0.4);
-      for (const y of [-1.5, 0, 1.5]) Co(bone, 'mask', [5.2, y, 46.6], [5.2, y, 45.2], 0.5, 0.4, 0.1);
-      // (and a crown of finger bones standing round the cowl)
-      for (const i of [-2, -1, 1, 2]) Co(bone, 'crown' + i, [0.6 - Math.abs(i) * 0.8, i * 2.1, 54.6 - Math.abs(i) * 1.3], [0.2 - Math.abs(i) * 1.2, i * 3.6, 60 - Math.abs(i) * 1.6], 0.95, 0.4, 0);
+      E(old, 'mask', [3.0, 0, 49.8], [3.0, 4.6, 4.5], 0.8);
+      for (const s of [1, -1]) {
+        Co(old, 'mask', [4.8, s * 0.8, 51.2], [4.0, s * 3.8, 51.4], 0.9, 0.9, 0.4);
+        E(old, 'mask', [3.8, s * 3.9, 47.2], [2.0, 1.4, 1.2], 0.6);
+        E(inside, 'pit' + s, [5.2, s * 2.1, 49.2], [1.2, 1.5, 1.5], 0);
+        // (the jaw, tied on with a cord, hanging too low)
+        Co(cord, 'tie' + s, [2.6, s * 4.4, 47.4], [3.2, s * 3.6, 40], 0.45, 0.45, 0);
+        Co(old, 'jaw', [3.0, s * 3.4, 40.6], [5.2, s * 1.8, 36.4], 1.0, 1.2, 0.5);
+      }
+      Co(old, 'jaw', [5.4, -1.8, 36.2], [5.4, 1.8, 36.2], 1.3, 1.3, 0.5);
+      E(inside, 'maw', [3.4, 0, 42], [1.2, 2.6, 4.0], 0);
+      Co(old, 'mask', [5.0, -2.2, 46], [5.0, 2.2, 46], 0.8, 0.8, 0.4);
+      for (const [y, l] of [[-1.7, 2.2], [0.2, 1.2], [1.8, 2.8]] as const) Co(old, 'mask', [5.2, y, 45.6], [5.2, y, 45.6 - l], 0.6, 0.4, 0.1);
+      // (and a few finger bones standing round the cowl)
+      for (const i of [-2, -1, 1, 2]) Co(old, 'crown' + i, [0.2 - Math.abs(i) * 0.8, i * 2.3, 54.4 - Math.abs(i) * 1.5], [-0.8 - Math.abs(i) * 1.2, i * 3.8, 58.2 - Math.abs(i) * 1.8], 0.95, 0.5, 0);
     }
   } else {
     // THE FACE, seen for a moment: a tired, starved, human one
@@ -448,14 +478,14 @@ export function paintCult(who: Who, look: number, yaw: number, Q: CuPose, C: Can
     if (look === 0) {
       E(hair, 'hair', [-0.9, 0, 50.6], [4.9, 4.6, 4.7], 0.6);
       E(hair, 'hair', [4.6, 0, 47.6], [3.6, 3.6, 4.2], 0, true);
-      g.rod(hair, 'plait', [H.to([-3, 2.8, 47]), add(H.to([-6, 5, 43]), Q.tip), add(H.to([-8, 6, 38]), mul(Q.tip, 1.2))], [1.7, 1.4, 0.7], 0.6);
+{ const [t0, t1, t2] = hangs(H, H.to([-3.6, 1.6, 47.6]), H.to([0, 0, 48.4]), 5.6, 12, Q.tip); g.rod(hair, 'plait', [t0, t1, [t2[0], t2[1], Math.max(1, t2[2])]], [1.8, 1.5, 0.7], 0.6); }
     } else if (look === 1) {
       for (const s of [-1, 0, 1]) Co(hair, 'beard', [3.4, s * 1.6, 44.4], [5.0, s * 0.8, 38.8], 1.5, 0.4, 1);
       E(hair, 'fringe', [-2.6, 0, 47.6], [2.9, 4.5, 2.6], 0.6);
     }
     // (his cowl a heap of cloth behind his neck, its point hanging)
     g.rod(cowl, 'fallen', [H.to([0.6, 4.8, 43]), H.to([-4, 4.8, 44.4]), H.to([-6, 0, 45]), H.to([-4, -4.8, 44.4]), H.to([0.6, -4.8, 43])], [1.6, 2.4, 2.8, 2.4, 1.6], 1.4);
-    if (K.tip > 0) g.rod(cowl, 'fallen', [H.to([-6, 0, 45]), add(H.to([-9, 0, 42]), Q.tip), add(H.to([-10, 0, 37]), mul(Q.tip, 1.6))], [2.4, 1.6, 0.4], 1);
+    if (K.tip > 0) { const [t0, t1, t2] = hangs(H, H.to([-6, 0, 45]), H.to([-1, 0, 46]), 6.4, 6, Q.tip); g.rod(cowl, 'fallen', [t0, t1, t2], [2.4, 1.6, 0.6], 1); }
   }
   // ------------------------------------------------------------------ WHAT HE HOLDS
   let bead: V3 | null = null;
@@ -512,16 +542,15 @@ export function paintCult(who: Who, look: number, yaw: number, Q: CuPose, C: Can
   const lit = light(g.sc, stuff, C.ax, C.ay, C.w, C.h, lamp, { rim: Q.dead < 0.5, size: SIZE[who] });
   // ------------------------------------------------------------------ WHAT IS LAID ON HIM: his eyes, his brand, the marks
   const eyes: [number, number][] = [];
-  const eye = (l: number): V3 => H.to(h(priest ? 6.3 : 3.7, l, priest ? 49.6 : 48.2));
-  const own: V3 = norm([1, -1, Math.SQRT2 * Math.tan(30 * D)]);
+  const eye = (l: number): V3 => H.to(h(priest ? 6.3 : 3.6, l, priest ? 48.4 : 48.4));
   const face = dot3(g.F, own) * H.way([1, 0, 0])[0] + dot3(g.L, own) * H.way([1, 0, 0])[1] + own[2] * H.way([1, 0, 0])[2];
   if (priest && up > 0.5 && face > -0.05) {
     // (his mask, dot by dot: a skull, long, its jaw dropped wide)
     const right = lit.at(g.W(H.to(h(6, 0, 48))))[0] >= lit.at(g.W(H.to(h(0, 0, 48))))[0];
-    lay(lit, g.W(H.to(h(5.4, 0, 45.6))), right ? SKULL_R : SKULL_L, { ...SKULL_INK, e: Q.eyes > 0.2 ? '#ffd0a0' : '#0a0618', p: Q.eyes > 0.2 ? SOCKET : '#0a0618' }, 4.5);
+    lay(lit, g.W(H.to(h(5.4, 0, 45.4))), right ? SKULL_R : SKULL_L, { ...SKULL_INK, e: Q.eyes > 0.2 ? '#ffd0a0' : '#0a0618', p: Q.eyes > 0.2 ? SOCKET : '#0a0618' }, 4.5);
     for (const s of [1, -1]) { const q = lit.at(g.W(eye(s * 2))); eyes.push([q[0], q[1]]); }
   } else if (up > 0.5 && Q.eyes > 0.2 && face > 0.1) for (const s of [1, -1]) {
-    const p = g.W(eye(s * (priest ? 2.0 : 1.75)));
+    const p = g.W(eye(s * (priest ? 2.0 : 2.05)));
     const q = lit.at(p);
     // (two burning slits, slanting in and down to the nose)
     const left = lit.at(g.W(eye(s)))[0] < lit.at(g.W(eye(0)))[0];
@@ -534,7 +563,7 @@ export function paintCult(who: Who, look: number, yaw: number, Q: CuPose, C: Can
   }
   if (up <= 0.5 && look !== 0 || (up > 0.5 && huge)) lay(lit, g.W(H.to(h(1.6, 0.8, 53.4))), ['r.r', 'rrr', '.r.'], { r: '#a02c40' }, 1.2);
   // (THE CULT'S MARK at the end of the stole: the skull, its jaw dropped)
-  if (!knife && Q.burn < 0.3) {
+  if (priest && Q.burn < 0.3) {
     const p = badge ?? belt;
     if (dot3(own, g.F) > 0) lay(lit, g.W(p), ['.bb.', 'bbbb', 'dbdb', 'bbbb', 'b..b', '.bb.'], { b: '#ffe6cc', d: '#54103e' }, 4);
   }
