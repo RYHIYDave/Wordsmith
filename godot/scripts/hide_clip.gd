@@ -11,6 +11,7 @@ const Ink := preload("res://scripts/ink.gd")
 
 const FloorMap := preload("res://scripts/floor_map.gd")
 const MOST := 8
+const DesertInk := preload("res://scripts/dunefolk/ink.gd")
 
 static var _shader: Shader = null
 
@@ -133,6 +134,10 @@ static func outline(map: FloorMap, i: int, floor_at: float) -> PackedVector2Arra
 
 ## What of `node` falls inside the blocks `pts` is not drawn (none: drawn whole). Its material made once and kept.
 static func apply(node: CanvasItem, pts: PackedVector2Array) -> void:
+	# (the desert's own, whose pictures are numbers with their colours beside them: cut off by their own shader, dunefolk/ink.gd)
+	if node.material != null and node.material.has_meta("figure"):
+		DesertInk.clipped(node, pts)
+		return
 	if pts.is_empty():
 		if Ink.is_shader(node.material, shader()):
 			node.material.set_shader_parameter("n", 0)

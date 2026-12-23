@@ -29,6 +29,25 @@ static func added() -> CanvasItemMaterial:
 	return _add
 
 
+static var _under: ShaderMaterial = null
+
+
+## A LIGHT THAT DOES NOT WASH OUT WHAT IS BRIGHT (hero.gd HERO_GLOW_BEHIND): laid twice in one shape, first with this, which takes from the
+## ground the share of itself that the light brings, then added: so much of the light as the ground has not already. On a dark floor all
+## of it, on a pale one hardly any; nothing of the screen is read.
+static func under() -> ShaderMaterial:
+	if _under == null:
+		_under = ShaderMaterial.new()
+		_under.shader = Shader.new()
+		_under.shader.code = """shader_type canvas_item;
+render_mode blend_mul, unshaded;
+varying vec4 tint;
+void vertex() { tint = COLOR; }
+void fragment() { COLOR = vec4(vec3(1.0) - tint.rgb * tint.a * texture(TEXTURE, UV).a, 1.0); }
+"""
+	return _under
+
+
 ## A light's colour with its strength as alpha (px.ts addLight: its `a`, 0.5 where it has none, times `strength`).
 static func tint(l: Dictionary, strength := 1.0) -> Color:
 	var c := Color(str(l["color"]))

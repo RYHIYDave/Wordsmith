@@ -97,6 +97,8 @@ const BOSS_AI := {
 	"leech": preload("res://scripts/act1/leech.gd"), "spawn": preload("res://scripts/act1/spawn.gd"),
 	"drowned": preload("res://scripts/act1/drowned.gd"),
 	"warchief": preload("res://scripts/act1/warchief.gd"), "mistwolf": preload("res://scripts/act1/mistwolf.gd"),
+	# (THE RIFT'S GUARDIAN: rift_play.gd, behind rift.gd RIFT, off)
+	"winterwolf": preload("res://scripts/rift_wolf.gd"),
 	# (THE QUARRY'S FOREMAN, the carvers' floor's champion, his own fight: act1/foreman.gd, behind its switch FOREMAN, off)
 	"foreman": preload("res://scripts/act1/foreman.gd"),
 	# (THE BOSSES OF FLOORS 8 AND 9, each by his own rules: game/act1_rules/cantor.ts, stag.ts; scripts/act1/)
@@ -145,6 +147,13 @@ const BOSS_AI := {
 	# (FLOOR 2'S WALL CLIMBERS, over the castle's outer wall into its courtyards: climber.gd; laid by climbers.gd behind main.gd
 	# WALL_CLIMBERS, off)
 	"climber": preload("res://scripts/climber.gd"),
+	# (THE OPEN DUNES' SIX, the desert's first floor, behind its switch, off: dunefolk/folk.gd)
+	"dune_jackal": preload("res://scripts/dunefolk/jackal.gd"), "dune_devil": preload("res://scripts/dunefolk/devil.gd"),
+	"dune_grub": preload("res://scripts/dunefolk/grub.gd"), "dune_raider": preload("res://scripts/dunefolk/raider.gd"),
+	"dune_archer": preload("res://scripts/dunefolk/archer.gd"), "dune_giant": preload("res://scripts/dunefolk/giant.gd"),
+	# (the slot canyon's four: canyonfolk/)
+	"canyon_bat": preload("res://scripts/canyonfolk/bat.gd"), "canyon_vulture": preload("res://scripts/canyonfolk/vulture.gd"),
+	"canyon_snake": preload("res://scripts/canyonfolk/snake.gd"), "canyon_golem": preload("res://scripts/canyonfolk/golem.gd"),
 }
 ## (floors 6 to 8's: the chanter's ward over the cult near it, the jostle of those up in the air or under the lip: act1.gd)
 const Act1 := preload("res://scripts/act1/act1.gd")
@@ -187,7 +196,7 @@ const VOICE := {
 	"brute": "troll", "bat": "bat", "shade": "spirit",
 	"vulture": "vulture", "crawler": "bug", "scorpion": "bug", "rubbling": "stone", "qgolem": "stone", "foreman": "stone", "devil": "devil",
 	# (floors 9 and 10's, and floor 9's side bosses)
-	"wolf": "wolf", "mistwolf": "wolf", "deer": "deer", "leech": "leech", "spawn": "leech", "drowned": "spirit", "warchief": "troll",
+	"wolf": "wolf", "mistwolf": "wolf", "winterwolf": "wolf", "deer": "deer", "leech": "leech", "spawn": "leech", "drowned": "spirit", "warchief": "troll",
 	# (the city's: sound_families.ts VOICE, its third batch the silent ones)
 	"rat": "rat", "inkling": "ink", "bookwarden": "book", "hound": "hound", "hushed": "hushed", "fieldhand": "hushed", "patient": "hushed", "watch": "watch",
 	# (the High City's)
@@ -202,12 +211,15 @@ const VOICE := {
 	"cultist": "cult", "dagger": "cult", "priest": "cult", "chanter": "cult", "firepot": "cult",
 	# (floor 2's wall climbers, of the cult: climber.gd)
 	"climber": "cult",
+	# (the open dunes' six: dunefolk/folk.gd)
+	"dune_jackal": "hound", "dune_devil": "devil", "dune_grub": "bug", "dune_raider": "watch", "dune_archer": "watch", "dune_giant": "stone",
+	"canyon_bat": "bat", "canyon_vulture": "vulture", "canyon_snake": "bug", "canyon_golem": "stone",
 }
 const ATK := {
 	"skeleton": "atkBones", "champion": "atkBones", "beast": "atkBones", "mite": "atkBones", "brute": "atkTroll", "bat": "atkBat",
 	"dagger": "atkDagger", "cultist": "atkHex", "priest": "atkHex", "boneward": "atkShield", "shade": "atkSpirit", "climber": "atkDagger",
 	"chanter": "atkHex", "vulture": "atkVulture", "crawler": "atkSting", "scorpion": "atkSting", "rubbling": "atkStone", "qgolem": "atkStone", "foreman": "atkStone", "firepot": "atkFirepot",
-	"wolf": "atkBite", "mistwolf": "atkBite", "deer": "atkAntler", "leech": "atkLeech", "spawn": "atkLeech", "drowned": "atkSpirit", "warchief": "atkTroll",
+	"wolf": "atkBite", "mistwolf": "atkBite", "winterwolf": "atkBite", "deer": "atkAntler", "leech": "atkLeech", "spawn": "atkLeech", "drowned": "atkSpirit", "warchief": "atkTroll",
 	# (the city's)
 	"rat": "atkRat", "ratking": "atkRat", "hushed": "atkClub", "watch": "atkClub", "inkling": "atkInk", "bookwarden": "atkBook",
 	# (the High City's)
@@ -359,6 +371,11 @@ var own_seed := 0.0
 ##   stagger_t, stagger_cd            HEAVY behind's cracked ground: it reels; and how long before that ground can stagger it again
 var burn_t := 0.0
 var burn_dps := 0.0
+## (THE DEMON's Burn, told once a second: what it has burned and not yet been told, monsters.gd _dots)
+var burn_owed := 0.0
+## (and over a crowd of them not told by each: what the last such bite came to)
+var hush := false
+var hushed := 0.0
 var chill_t := 0.0
 var chill := 0.0
 var frozen_t := 0.0
@@ -1787,7 +1804,11 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 	# (THE DAMAGE WORDS REWORKED, words.gd POISON_KIND: a hit of poison is told so, for its own look: fx.gd _hit, fx_shock.gd)
 	elif Words.POISON_KIND and el == "poison":
 		told["kind"] = "poison"
-	_tell(told)
+	# (THE DEMON, over a crowd: its Burn told in one number for them all, monsters.gd _dots)
+	if hush:
+		hushed = dmg
+	else:
+		_tell(told)
 	# (ACT 1: one whose rules hold its life up is kept there: the Carrion Queen, who must first be where her death was drawn:
 	# game.ts damageMonster, lifeFloor)
 	if h2 != null and h2.has_method("life_floor"):
@@ -2761,6 +2782,7 @@ func _die() -> void:
 	# (WORDMELDING: what had been done to it is cleared once the move that killed it has answered for it, below: Shatter reads its
 	# frost, Rupture its poison, Powderkeg its burning, as game.ts kill does)
 	_set_list("die", true)
+	preload("res://scripts/boss_fallen.gd").note(self)
 	mgr.perils.drop(self)
 	if h2 != null and h2.has_method("died"):
 		h2.died(self)
@@ -3006,6 +3028,9 @@ func _show() -> void:
 		_sprite.offset = Vector2(f["offset"].x, -above)
 		_sprite.self_modulate = Color.WHITE.lerp(Color("#160a1c"), 0.85 * (1.0 - up))
 		_sprite.self_modulate.a = minf(1.0, 0.35 + up)
+		# (THE RIFT, rift_play.gd: one climbing in over its stones is lit as it is, and cut off by them alone)
+		if has_meta("climbs"):
+			_sprite.self_modulate = Color.WHITE
 	# (THE LAST WORDS' LOOKS, render/words7.ts lookW7: its own picture changed by a word: tinted, held, cut in two)
 	if mgr.fx != null and mgr.fx.get("w7") != null:
 		mgr.fx.w7.look_on(self, _sprite)
@@ -3096,6 +3121,9 @@ var _over: _Over
 func _head() -> float:
 	Looks.ready_up()
 	# (THE BARS BY THE FIGURE, behind its switch, off: a redrawn figure's own top: bars_by_figure.gd)
+	# (THE RIFT's figures: as high as the picture it is in, rift_play.gd)
+	if has_meta("ink_top"):
+		return float(get_meta("ink_top"))
 	var own: float = BarsByFigure.top_of(art.name) if art != null else -1.0
 	if own >= 0.0:
 		return own
@@ -3359,6 +3387,10 @@ func _to_view() -> Transform2D:
 
 ## Whether its name is drawn over it now (_draw_over).
 func name_shown() -> bool:
+	# (THE DEMON: over a crowd round him only elites' and bosses' names: heroes/demon.gd names_down)
+	if not elite and not boss and mgr != null and mgr.hero != null and is_instance_valid(mgr.hero) and mgr.hero.cls == "demon" and mgr.hero.kit != null \
+			and mgr.hero.kit.names_down():
+		return false
 	return _shows_over() and not boss and (named() and (rarity != "blue" or mgr.speaks.get(pack_id) == self) or altar_named())
 
 
@@ -3585,7 +3617,7 @@ func _drawn_to_decoy(dt: float, reach: float) -> bool:
 			state = "recover"
 			_t = RECOVER
 			_cd = float(def["cooldown"]) * randf_range(0.9, 1.2)
-			var e := {"t": "decoyStruck", "x": d["x"], "y": d["y"], "golem": d.get("golem") != null}
+			var e := {"t": "decoyStruck", "x": d["x"], "y": d["y"], "golem": d.get("golem") != null, "turret": d.has("turret")}
 			if mgr.hero.kit != null:
 				mgr.hero.kit._say(e)
 			else:

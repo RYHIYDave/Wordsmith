@@ -21,6 +21,8 @@ func _draw() -> void:
 		labels.append_array(main.ways.exit_labels())
 	if main._stairs != null and is_instance_valid(main._stairs):
 		labels.append_array(main._stairs.exit_labels())
+	if main.home_way != null and is_instance_valid(main.home_way):
+		labels.append_array(main.home_way.exit_labels())
 	if labels.is_empty():
 		return
 	var h = main.hero

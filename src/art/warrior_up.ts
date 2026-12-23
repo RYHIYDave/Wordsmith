@@ -168,6 +168,8 @@ export interface WuAround {
   smear?: number;
   /** Where the wind has got to, 0..1. */
   wind?: number;
+  /** (Only art/warrior_anew.ts reads it) The pose his light is taken from: one he has hardly left (`stillPose`). */
+  steady?: { s: Skeleton; q: Posed };
   /**
    * WHAT HE HOLDS IN PLACE OF HIS GREAT SWORD (art/warrior_up_weapons.ts, a mock-up behind a switch that is off): `lay` puts it
    * into his sculpture before it is drawn, so that it and he are one picture; `extras` draws what is of the old kind for it (its

@@ -742,6 +742,9 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		var swing: bool = (not good or (dl <= reach + tr + 0.3 and not (held_off and melee))) and bool(tg.get("real", true))
 		h.auto_attack = swing
 		h.auto_whirl = swing
+		# (the Tinkerer's big shot held till it is full and let go, as she is played; let go at once it was three tenths of one)
+		if h.cls == "tinkerer" and h.kit != null and not h.kit.TK.TINK_TURRETS:
+			h.kit.hold_auto = swing and h.kit.golems.any(func(g): return g["act"] == "charge" and float(g["act_t"]) < 1.0)
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
 	h.auto_whirl = false

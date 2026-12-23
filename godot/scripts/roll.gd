@@ -180,7 +180,11 @@ func _begin(at: Vector2, way: Vector2) -> void:
 			h.sfx.play("swing", -6.0)
 		"rollbomb":
 			h.sfx.play_new("roll_tumble", -2.0, "dodge", -4.0)
-			bombs.append({"world": from, "t": 0.0, "fuse": float(T["fuse"])})
+			# (THE TINKERER A TURRET HERO, heroes/tinkerer_turrets.gd, on: a turret there)
+			if h.kit != null and h.kit.get("TK") != null and h.kit.TK.TINK_TURRETS:
+				h.kit.drop_turret(from)
+			else:
+				bombs.append({"world": from, "t": 0.0, "fuse": float(T["fuse"])})
 		_:
 			# (the dodge's whoosh till the new sound batch, sfx.gd NEW_SOUNDS: a body tumbling over the floor)
 			h.sfx.play_new("roll_tumble", -2.0, "dodge", -4.0)

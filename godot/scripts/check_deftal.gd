@@ -45,6 +45,7 @@ func _page(id: String, taken: Array, name: String) -> void:
 
 
 func run(main, hero, d: String) -> void:
+	preload("res://scripts/heroes/tinkerer_turrets.gd").off_for("check_deftal")
 	M = main
 	h = hero
 	dir = d

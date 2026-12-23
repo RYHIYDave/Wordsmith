@@ -1532,6 +1532,16 @@ func _draw_plate(s: int, r: Rect2, pieces: Array, keys: Array, ready: Dictionary
 	# (a move that holds more than one charge: how many it has now, small, in its picture's corner: hud.ts maxCharges)
 	if ready.has("max") and int(ready["max"][s]) > 1:
 		_text(str(int(ready["have"][s])), r.position.x + 18, iy + 13, P["white"], {"align": "right", "font": "small", "shadow": ink})
+	# (THE TINKERER'S TURRETS, heroes/tinkerer_turrets.gd, on: how many stand, a lamp each along the foot of its picture; with all
+	# standing the first beats: the next tap blows the oldest up)
+	if s == 0 and hero.cls == "tinkerer" and hero.kit != null and hero.kit.TK.TINK_TURRETS:
+		var lit: int = hero.kit.turrets_up()
+		var most: int = int(hero.kit._C()["most"])
+		for k in most:
+			var lx := r.position.x + 2 + k * 6
+			_rect(lx, iy + 15, 5, 4, ink)
+			var beat: bool = k == 0 and lit >= most and fmod(Time.get_ticks_msec() / 1000.0, 0.3) < 0.15
+			_rect(lx + 1, iy + 16, 3, 2, P["white"] if beat else (T["accent"] if k < lit else T["edge"]))
 	_draw_phrase(pieces[s], r.position.x + 20 + PAD, r.position.y, PH, pulse)
 	# (with a finger: TAP and HOLD over the plates, hud.ts `gestures`)
 	_text(keys[s] if not _touching() or _pad() else ["TAP", "HOLD"][s], r.position.x + 1, r.position.y - 6, T["dim"], {"font": "small", "shadow": ink})
@@ -1835,6 +1845,11 @@ func _banner_lines(b: Dictionary, W: float) -> void:
 		rows.append([9.0 * scale + 1.0, 12.0 + _width(l["how"]) * scale + 4.0 * scale + _width(l["what"]) * scale, l, scale, since])
 	var cw := _width(cap, "small")
 	var bh := 4.0 + 8.0 + 3.0
+	# (a line under them all: the ward-stone's hunt, quests_one_floor.gd)
+	var under: Array = PF.wrap(str(b.get("sub", "")), max_w) if str(b.get("sub", "")) != "" else []
+	for u in under:
+		cw = maxf(cw, _width(u))
+		bh += 9.0
 	for r in rows:
 		cw = maxf(cw, r[1])
 		bh += r[0]
@@ -1863,6 +1878,9 @@ func _banner_lines(b: Dictionary, W: float) -> void:
 			_text(l["how"], x + 12, y, T["good"] if l["done"] else (P["white"] if flash else T["accent"]), {"scale": scale, "shadow": P["ink"]})
 			_text(l["what"], x + 12 + hw + 4 * scale, y, T["good"] if l["done"] else P["white"], {"scale": scale, "shadow": P["ink"]})
 		y += r[0]
+	for u in under:
+		_text(u, cx, y + 1, T["text"], {"align": "center", "shadow": P["ink"]})
+		y += 9.0
 
 
 # --- THE BOSS'S NAME ACROSS THE SCREEN (ui/cards.ts drawBossCard) ---
@@ -1980,14 +1998,16 @@ func _floor_card(W: float, H: float) -> void:
 	var x := cx - roundf(lw / 2.0)
 	var ly := y + h + 5.0
 	# (ENDLESS_CARD_SLIP: a dark slip under the lines below the name, so that they read over the floor and what lies on it)
-	if ENDLESS_CARD_SLIP and floor_card.has("warn"):
+	if ENDLESS_CARD_SLIP and (floor_card.has("warn") or floor_card.has("slip")):
 		var sw := lw + 56.0
-		var sh := (0.0 if no_level else 12.0) + 10.0
+		# (ONE RUN: past the last floor built the slip without the warning)
+		var sh := (0.0 if no_level else 12.0) + (10.0 if floor_card.has("warn") else 0.0)
 		if floor_card.has("hero"):
 			var hl: String = str(floor_card["hero"])
 			sw = maxf(sw, PF.width(hl.to_upper(), "small") + gap * hl.length() + 12.0)
 			sh += 12.0
-		sw = maxf(sw, _width(str(floor_card["warn"]).to_upper()) + 16.0)
+		if floor_card.has("warn"):
+			sw = maxf(sw, _width(str(floor_card["warn"]).to_upper()) + 16.0)
 		_rect(roundf(cx - sw / 2.0), ly - 4.0, roundf(sw), sh + 4.0, Color(STONE_INK, 0.72 * a))
 	for i in level.length():
 		var ch := level[i]
@@ -2042,6 +2062,9 @@ func _skills() -> Array:
 	# (THE WARLOCK AS THE DEMON: its three on his buttons)
 	if hero != null and hero.kit != null and hero.kit.get("form") == "demon" and of.has(hero.cls + ":demon"):
 		return of[hero.cls + ":demon"]
+	# (THE DEMON, a hero of his own: heroes/demon.gd; the same three signs)
+	if hero != null and hero.cls == "demon" and of.has("warlock:demon"):
+		return of["warlock:demon"]
 	# (THE WARRIOR'S BATTLE AXE AND WARHAMMER: their three on his buttons once his tree picks one: hero.gd arm)
 	if hero != null and hero.cls == "warrior" and of.has("warrior:" + str(hero.weapon)):
 		return of["warrior:" + str(hero.weapon)]
@@ -2059,6 +2082,13 @@ func _skills() -> Array:
 		for i in 3:
 			var id: String = hero.loadout.id(i)
 			var base: Dictionary = of[hero.cls][i]
+			# (THE TINKERER'S TURRETS, heroes/tinkerer_turrets.gd, on: her tap by its new name)
+			if id == "contraption" and hero.kit != null and hero.kit.TK.TINK_TURRETS:
+				var tur: Dictionary = (info[id] as Dictionary).duplicate()
+				tur["name"] = hero.kit.TK.SKILL["contraption"]["name"]
+				tur["key"] = base["key"]
+				out.append(tur)
+				continue
 			if info.has(id) and id != base["id"]:
 				var d: Dictionary = (info[id] as Dictionary).duplicate()
 				d["key"] = "LEFT CLICK" if i == 0 else ("HOLD RIGHT CLICK" if float(d["channel"]) > 0.0 else "RIGHT CLICK")

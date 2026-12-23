@@ -241,7 +241,8 @@ func _state_tint(q: Array, m: Object) -> Color:
 		return Color(L.P["bu4"], 0.34)
 	if q[3]:
 		# on fire: it flickers orange under the flames
-		return Color(L.P["fr4"], 0.16 + 0.14 * absf(sin(t * 17.0 + id)))
+		# (THE DEMON's fire is cyan: heroes/demon.gd)
+		return Color(Color("#22d0e0") if fx.demon_fire() else L.P["fr4"], 0.16 + 0.14 * absf(sin(t * 17.0 + id)))
 	if q[4]:
 		# poisoned: it goes a sick green, the sicker the more doses it carries
 		return Color(L.P["vn4"], minf(0.5, 0.2 + state(m, "poison_n") * 0.04) + 0.06 * sin(t * 6.0 + id))
@@ -342,6 +343,9 @@ func _hero_tint() -> void:
 			tint = Color(L.P["bu4"], 0.3)
 		elif float(h.get("poison_t")) > 0.0:
 			tint = Color(L.P["vn4"], 0.3)
+		# (THE DEMON is black all over: a tint made for coloured clothes would be all there is to see of him: heroes/demon.gd)
+		if str(h.cls) == "demon":
+			tint.a *= 0.4
 	var over = h.get_node_or_null("StateTint")
 	if tint.a <= 0.0:
 		if over != null:

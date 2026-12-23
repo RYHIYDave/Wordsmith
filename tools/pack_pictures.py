@@ -33,6 +33,8 @@ INK = os.path.join(ASSETS, "ink")
 KEPT = os.path.join(GODOT, "..", ".ink-cache")
 MADE = os.path.join(KEPT, "packs")
 FOLDERS = ["monsters", "heroes", "companions", "foreman"]
+# (shown only through a shader of its own that ink.gd does not teach: heroes/demon_look.gd _shape)
+OWN_SHADER = ["demon-shapes.json"]
 LEVEL = int(os.environ.get("INK_LEVEL", "19"))
 HEAD = struct.Struct("<4sIIII16s16s")
 # (the file's format, which ink.gd knows it by: another mark for any change to what a pack holds)
@@ -48,6 +50,9 @@ def figures():
                 j = json.load(h)
             if os.path.exists(f[:-5] + "_ink.png"):
                 # (painted one byte a dot, its list beside it: nothing to pack; ink.gd list_beside)
+                continue
+            if "inks" in j or os.path.basename(f) in OWN_SHADER:
+                # (the Demon painted anew: his pictures are places in a list of his own already, demon_inks.gd)
                 continue
             if not isinstance(j, dict) or "frames" not in j or not isinstance(j.get("sheets"), list):
                 continue

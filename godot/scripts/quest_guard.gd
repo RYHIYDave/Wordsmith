@@ -40,6 +40,7 @@ extends Node
 const Iso := preload("res://scripts/iso.gd")
 const Stoker := preload("res://scripts/stoker.gd")
 const KB := preload("res://scripts/keybearers.gd")
+const QOF := preload("res://scripts/quests_one_floor.gd")
 
 static var QUEST_PIECE_GUARD := true
 ## (THE WAYPOINT HOME IS NEVER HELD, above: ON at his word of 13 Dec 2026; off, the waypoint home refuses as the ways on do)
@@ -115,7 +116,7 @@ func pieces() -> Array:
 		for t in q6._things:
 			if (t["what"] == "piece" or t["what"] == "roll") and is_instance_valid(t["node"]):
 				var piece: bool = t["what"] == "piece"
-				out.append(_p("q6:%s:%d" % [t["what"], t["node"].get_instance_id()], "ward-stone piece" if piece else "muster roll page",
+				out.append(_p("q6:%s:%d" % [t["what"], t["node"].get_instance_id()], "ward-stone piece" if piece else ("muster roll" if QOF.on() else "muster roll page"),
 					"THE WARD-STONE" if piece else "THE MUSTER ROLL", t["at"], q6.PULL, _bring_thing.bind(t), float(t["age"]) >= 0.0))
 		# (floor 9: a piece still carried by a foe alive on the floor: the Mist Wolf, the Troll Chieftain, a lair's guardian)
 		if main._monsters != null and int(main.map.depth) == 9:
@@ -143,7 +144,7 @@ func pieces() -> Array:
 		for t in q11._things:
 			if is_instance_valid(t["node"]):
 				var cl: bool = t["what"] == "clapper"
-				out.append(_p("q11:%s:%d" % [t["what"], int(t["n"])], "bell clapper" if cl else "unstruck page", "THE CLAPPER" if cl else "THE UNSTRUCK PAGES",
+				out.append(_p("q11:%s:%d" % [t["what"], int(t["n"])], "bell clapper" if cl else ("city seal" if QOF.on() else "unstruck page"), "THE CLAPPER" if cl else ("THE CITY SEALS" if QOF.on() else "THE UNSTRUCK PAGES"),
 					t["at"], q11.PULL, _bring_thing.bind(t), true))
 		if q11._jar != null:
 			var j: Dictionary = q11._jar
@@ -341,9 +342,12 @@ func found(p: Dictionary) -> bool:
 func _after_last_boss() -> bool:
 	if not (WAYHOME_OPEN and PIECES_COME) or not on() or main.map == null:
 		return false
+	# (ONE FLOOR IS ONE RUN: no floor is come back to once its boss is beaten: on every floor, he dead, what lies comes to him)
+	if main.OneFloor.here(main):
+		return main.home_way != null and is_instance_valid(main.home_way) and main.home_way.won
 	var d := int(main.map.depth)
 	var w = main.get("ways")
-	return (d == 10 or d == 15) and w != null and is_instance_valid(w) and bool(w.get("_boss_dead"))
+	return (d == 10 or d == 15 or QOF.on()) and w != null and is_instance_valid(w) and bool(w.get("_boss_dead"))
 
 
 func _come(p: Dictionary) -> void:
@@ -419,8 +423,17 @@ func _process(_dt: float) -> void:
 				_seen[p["id"]] = true
 	# (FLOORS 10 AND 15, THEIR BOSS DEAD: every piece lying comes to him at once, found or not, and any that comes after)
 	if _after_last_boss():
+		# (ONE FLOOR IS ONE RUN: and what a living foe still carries, floor 9's: he lets it fall, for the floor is not come back to and
+		# the waypoint home is never held)
+		if main.OneFloor.here(main) and main.quest610 != null and main._monsters != null:
+			for m in main._monsters.list:
+				if is_instance_valid(m) and not m.dead and m.has_meta("piece"):
+					var k := int(m.get_meta("piece"))
+					m.remove_meta("piece")
+					main.quest610._drop_piece(k, m.world)
 		for p in pieces():
-			if p["carrier"] == "":
+			# (QUESTS_ONE_FLOOR: the songbird lies before the throne for him to see and take; it comes only as he is taken home)
+			if p["carrier"] == "" and not (QOF.on() and p["id"] == "q16:bird" and main.home_way != null and is_instance_valid(main.home_way) and main.home_way.state != "taking"):
 				_come(p)
 		ps = pieces()
 	for p in ps:
@@ -475,6 +488,9 @@ func log_lines(lines: Array) -> Array:
 	var done := {}
 	for p in pieces():
 		if p["carrier"] != "" or p["own_log"] or done.has(p["title"]):
+			continue
+		# (THE QUESTS, ONE FLOOR EACH: till he has seen it, the quest's own line, which says what to look for and how many)
+		if QOF.on() and not found(p) and out.any(func(l): return str(l[0]) == str(p["title"])):
 			continue
 		done[p["title"]] = true
 		var line := [p["title"], "Pick up the %s." % str(p["name"])]

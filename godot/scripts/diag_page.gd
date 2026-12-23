@@ -15,6 +15,7 @@ extends RefCounted
 const PF := preload("res://scripts/pixel_font.gd")
 const About := preload("res://scripts/about_page.gd")
 const TouchGrow := preload("res://scripts/touch_grow.gd")
+const TestPage := preload("res://scripts/test_page.gd")
 
 ## (ON at his pick, 13 Dec 2026, by pop-up: “Yes, put it in (Recommended)”)
 static var DIAG_PAGE := true
@@ -308,12 +309,17 @@ static func layout(ts) -> Dictionary:
 		var bw := PF.width("BOSSES") + 24.0
 		var right: float = (out["ls"] as Rect2).position.x - 8.0 if out.has("ls") else copy.end.x
 		out["bd"] = Rect2(right - bw, foot - bh - 4.0, bw, bh)
+	# (THE TEST PAGE, test_page.gd TEST_PAGE: NEW THINGS, left of those)
+	if ts.main != null and TestPage.gate():
+		var nw := PF.width("NEW THINGS") + 24.0
+		var end: float = (out["bd"] as Rect2).position.x - 8.0 if out.has("bd") else ((out["ls"] as Rect2).position.x - 8.0 if out.has("ls") else copy.end.x)
+		out["nt"] = Rect2(end - nw, foot - bh - 4.0, nw, bh)
 	return out
 
 
 ## The top of the buttons over the foot's row (LEVEL SELECT, BOSSES), the page's lines kept above it; the foot's without them.
 static func _lines_end(L: Dictionary) -> float:
-	for k in ["ls", "bd"]:
+	for k in ["ls", "bd", "nt"]:
 		if L.has(k):
 			return float((L[k] as Rect2).position.y)
 	return float(L["foot"])
@@ -366,6 +372,8 @@ static func draw(ts, ci: CanvasItem) -> void:
 		ts._button(ci, L["ls"], "LEVEL SELECT")
 	if L.has("bd"):
 		ts._button(ci, L["bd"], "BOSSES")
+	if L.has("nt"):
+		ts._button(ci, L["nt"], "NEW THINGS")
 	ts._button(ci, L["test"], "TESTING..." if busy else "TEST ONE-BYTE PICTURES", {"disabled": busy})
 	ts._button(ci, L["copy"], "COPY")
 	ts._button(ci, L["cap"], "FRAME CAP")
@@ -386,6 +394,9 @@ static func press(ts, p: Vector2) -> void:
 	elif L.has("bd") and (L["bd"] as Rect2).has_point(p):
 		ts._click()
 		bosses(ts)
+	elif L.has("nt") and (L["nt"] as Rect2).has_point(p):
+		ts._click()
+		new_things(ts)
 	elif (L["cap"] as Rect2).has_point(p):
 		ts._click()
 		preload("res://scripts/frame_cap.gd").step(ts.main)
@@ -428,6 +439,23 @@ static func bosses(ts) -> void:
 		ts.page = "pause"
 		_panel_shut(main)
 	preload("res://scripts/boss_door.gd").list_for(main)
+
+
+## NEW THINGS (test_page.gd): this phone a tester's from now on, and to the practice room, where the board stands. In play the hero is saved
+## first, as he is saved leaving; the practice room never saves.
+static func new_things(ts) -> void:
+	var main = ts.main
+	if main == null:
+		return
+	TestPage.mark_tester()
+	if main._title == null:
+		main.save_now()
+		ts.page = "pause"
+		_panel_shut(main)
+	main.new_hero = {"cls": main.hero.cls, "practice": true}
+	main.trial_file = {}
+	main.get_tree().paused = false
+	main._begin_again()
 
 
 ## The pause panel closed under what opens next (the start screen, the bosses' list), the game kept held: the panel, closed, would
