@@ -10,7 +10,7 @@ const FAST := 9.2
 const HALF := 1.12
 const NOSE := 2.7
 const TAIL := 2.5
-const SIDE := 1.25
+const SIDE := 1.6
 
 ## (so large a thing does not go white from end to end)
 func flash() -> float:
@@ -24,6 +24,8 @@ var beaten := false
 var tries := 0
 var _trot := 0.0
 var _off := false
+var _aloft := false
+var _dash := false
 var _thin := 1.0
 var _path := PackedInt32Array()
 var _path_t := 0.0
@@ -143,6 +145,11 @@ func acts(m, dt: float, hero) -> void:
 				S.hero.kick(1.2)
 				S.kicked_up(m.world - line * 1.5, -line, 6)
 			# (it runs on past him, till the ground ends)
+			# (nor does it stop with its hindquarters still over the gap)
+			var b: int = m.get_meta("b", 7)
+			var hangs: bool = at < 2.6 and not S.inside(b, S.on_back(b, m.world - line * 2.2), 0.2) and _open(m, m.world + line * 1.9)
+			if hangs and at > 0.4:
+				return
 			if not on_ or at > 1.9 or (at > 0.5 and (hero.world - m.world).dot(line) < -3.2):
 				begin_act(m, "skid", "skid")
 				S.sfx.play("ledge_crumble", 0.0)
@@ -172,6 +179,24 @@ func acts(m, dt: float, hero) -> void:
 		play("stand")
 		return
 	look(to, 0.55)
+	# (HE IS ON THE NEXT BACK: it gives its sign as the two close, and runs as they touch; never so late that it would be left on the ledge)
+	var b_: int = m.get_meta("b", 7)
+	if b_ != S.on and S.on >= 0:
+		if cd <= 0.0 and _time_to_go(m, b_, hero):
+			tries = 0
+			_trot = 0.0
+			begin_act(m, "sign", "sign")
+			S.sfx.play("deer_aggro", -2.0)
+			return
+		# (till then it waits behind the ledge, on its own back)
+		var post := _behind(m, b_)
+		if m.world.distance_to(post) > 0.7:
+			go(m, (post - m.world).normalized(), 3.6, dt, 0.35)
+			look(post - m.world)
+			play("walk")
+		else:
+			play("stand")
+		return
 	# (no straight run at him from here, a ledge's corner between: it trots round to where there is one)
 	if cd <= 0.0 and not _clear_run(m, to.normalized(), minf(d - 0.6, 5.0)) and _trot < 5.0:
 		_trot += dt
@@ -196,6 +221,40 @@ func acts(m, dt: float, hero) -> void:
 		play("stand")
 
 
+## Behind the ledge that leads to where he is, whole on its own back.
+func _behind(m, b: int) -> Vector2:
+	for W in S.P["ways"]:
+		if W[0] == b and W[2] == S.on:
+			return S.now_at(b, float(S.P["backs"][b]["far"][W[1]]["f"]), -0.4)
+		if W[2] == b and W[0] == S.on:
+			return S.now_at(b, float(S.P["backs"][b]["near"][W[3]]["f"]), 0.4)
+	return m.world
+
+
+## Whether a sign given now ends in a run that gets it whole onto his back while the two touch.
+func _time_to_go(m, b: int, hero) -> bool:
+	var to: Vector2 = hero.world - m.world
+	if to.length() > 20.0:
+		return false
+	var d := to.normalized()
+	for e in S.P["ways"].size():
+		var W: Array = S.P["ways"][e]
+		var on_: bool = W[0] == b and W[2] == S.on
+		if not on_ and not (W[2] == b and W[0] == S.on):
+			continue
+		var L: Dictionary = S.P["backs"][b]["far" if on_ else "near"][W[1 if on_ else 3]]
+		# (its line lies along the ledge)
+		var q: Vector2 = S.on_back(b, m.world)
+		var r: Vector2 = S.on_back(b, m.world + d)
+		var k_: float = (float(L["end"]) - q.y) / (r.y - q.y) if absf(r.y - q.y) > 0.05 else -1.0
+		if k_ < 0.0 or absf(q.x + (r.x - q.x) * k_ - float(L["f"])) > 0.8 or not _clear_run(m, d, k_ - 0.6):
+			continue
+		# (the other's edge there by when it looks for it, and till it is past the ledge's end, and its own length and a little more onto the other)
+		var there: float = SIGN + 0.18 + maxf(0.0, k_ - 3.2) / FAST
+		return S.way_at(e, S.u + there)["g"] <= 0.0 and S.way_at(e, S.u + there + 8.4 / FAST)["g"] <= 0.0
+	return false
+
+
 func _clear_run(m, d: Vector2, long: float) -> bool:
 	var k := 0.8
 	while k < long:
@@ -207,6 +266,15 @@ func _clear_run(m, d: Vector2, long: float) -> bool:
 
 ## So large a thing never hides him: with him behind it, it thins.
 func shown(m) -> Dictionary:
+	# (OVER A LEDGE IT LEAPS, forelegs first: a root is narrower than it stands)
+	var b: int = m.get_meta("b", 7)
+	var goes: bool = (act == "charge" or clip == "charge") and not S.inside(b, S.on_back(b, m.world), 1.1)
+	high = move_toward(high, 40.0 if goes else 0.0, m.get_process_delta_time() * (230.0 if goes else 190.0))
+	if not goes and _aloft and high <= 0.0:
+		S.sfx.play("slab_quake", 0.0)
+		S.hero.kick(2.0)
+		S.kicked_up(m.world, way, 14)
+	_aloft = high > 0.0
 	var out := super(m)
 	if S.hero != null and is_instance_valid(S.hero) and not _pic.is_empty():
 		var h: Vector2 = S.hero.position - m.position
@@ -283,12 +351,14 @@ func _goes_home(m, dt: float, hero) -> void:
 		if absf(q.x - float(L["f"])) < 0.9 and q.y < -1.6:
 			var W: Array = S.P["ways"][e]
 			var g: Dictionary = S.P["backs"][W[2]]["near"][W[3]]
-			if S.touching(e) and S.way_at(e, S.u)["k"] < 0.35 or q.y < float(L["end"]) * 0.55:
-				target = S.now_at(W[2], float(g["f"]), 2.0) if S.touching(e) else S.now_at(i, L["f"], float(L["end"]) * 0.5)
-			else:
+			if S.touching(e) and S.way_at(e, S.u)["k"] < 0.25:
+				_dash = true
+			if not _dash or not S.touching(e):
+				_dash = false
 				play("stand")
 				look(S.now_at(W[2], float(g["f"]), 2.0) - m.world)
 				return
+			target = S.now_at(W[2], float(g["f"]), 2.0)
 	var way_: Vector2 = target - m.world
 	if i == 9 and way_.length() > 2.0:
 		_path_t -= dt
@@ -298,8 +368,12 @@ func _goes_home(m, dt: float, hero) -> void:
 		var f: Vector2 = m.mgr.flow_dir(m.world, _path)
 		if f != Vector2.ZERO:
 			way_ = f
-	go(m, way_.normalized(), 4.4, dt, 0.35)
+	if i == 9 and not S.inside(9, S.on_back(9, m.world), 1.1) and _dash:
+		way_ = S.now_at(9, S.on_back(9, m.world).x, 0.0) - m.world
+	elif i == 9:
+		_dash = false
+	go(m, way_.normalized(), 9.4 if _dash else 4.4, dt, 0.35)
 	look(way_)
-	play("walk")
+	play("charge" if _dash else "walk")
 	if fmod(at, 0.33) < dt and m.world.distance_to(hero.world) < 9.0:
 		S.sfx.play("slab_quake", -16.0)

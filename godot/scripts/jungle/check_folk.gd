@@ -266,28 +266,32 @@ func W_lip(f: float) -> float:
 	return 0.2 + 0.55 * sin(f * 0.42 + 1.0) + 0.45 + 1.9 * pow(maxf(0.0, 1.0 - u * u), 0.7)
 
 
-## He has gone over the root of the young one's back, onto the greatest; the calf's line lies along the root, and the two touch.
+## He has gone over the root of the young one's back, onto the greatest, and the two have parted; it waits, gives its sign as they close, and comes.
 func _over(store: Array) -> void:
 	var L: Dictionary = W.P["backs"][7]["far"][0]
 	var g: Dictionary = W.P["backs"][9]["near"][1 if W.P["ways"][9][3] == 1 else 0]
 	var m = take(store, "calf", 7, float(L["f"]), 1.4, scr(1, -1))
 	m.state = "chase"
 	m.h2.cd = 99.0
-	h.world = W.now_at(7, float(L["f"]), -6.0)
-	# (the two touch for a while yet)
-	while not (W.touching(9) and W.way_at(9, W.u)["k"] < 0.1):
+	while W.touching(9):
 		W.u += 0.05
 		W._move()
-	h.world = W.now_at(7, float(L["f"]), float(L["end"]) + 2.0)
-	print("OVER ", W.CLOCKS[9], " ", W.way_at(9, W.u))
-	var to: Vector2 = W.now_at(9, float(g["f"]), 3.0)
-	await _play(1.5, false, func(t):
-		var d: Vector2 = to - h.world
-		h.auto_dir = Iso.to_screen(d.x, d.y).normalized() if d.length() > 0.4 else Vector2.ZERO
-		if t > 0.05 and m.h2.act == "" and m.h2.cd > 50.0:
-			m.h2.cd = 0.0)
-	# (over he goes and along her back; it comes after him, and there it has room)
-	await _play(9.5, false, func(t):
-		var aim: Vector2 = to if t < 1.0 else W.now_at(9, float(g["f"]) + (9.0 if t < 7.2 else 9.4), 1.2 if t < 6.9 else 5.4)
+	while not (W.wait_for(9) < 4.2):
+		W.u += 0.05
+		W._move()
+	C.put_on(9)
+	h.world = W.now_at(9, float(g["f"]), 3.6)
+	for i in 40:
+		await M.get_tree().process_frame
+	var ran := [0.0]
+	await _play(10.5, false, func(t):
+		if t > 0.05 and m.h2.cd > 50.0:
+			m.h2.cd = 0.0
+		if m.h2.act == "charge" and ran[0] == 0.0:
+			ran[0] = t
+		# (out of its way at the last; then round before it, towards the eye)
+		var aim: Vector2 = h.world
+		if ran[0] > 0.0 and t > ran[0] + 0.75:
+			aim = W.now_at(9, float(g["f"]) + 5.0, 3.4) if t < ran[0] + 2.4 else W.now_at(9, float(g["f"]) + 1.5, 6.4)
 		var d: Vector2 = aim - h.world
 		h.auto_dir = Iso.to_screen(d.x, d.y).normalized() if d.length() > 0.4 else Vector2.ZERO)

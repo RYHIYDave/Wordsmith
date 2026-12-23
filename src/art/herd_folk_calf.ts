@@ -39,8 +39,10 @@ function calf(q: CalfPose, side: number, rim: boolean): Pic {
 
   // THE TRUNK: haunches, barrel, a shoulder that stands highest, a deep breast
   const body = s.group({ disp: (x, y, z) => { const p = b.back([x, y, z]); return (fbm(p[0] * 1.5, p[1] * 1.5, p[2] * 1.5) - 0.5) * 0.3; } }), B = { mat: hide, g: body, blend: 0.55 };
-  E(b, -1.75, 0, 2.3, 1.15, 1.08, 1.12, B); E(b, -0.3, 0, 2.15, 1.7, 1.2, 1.12, B); E(b, 1.25, 0, 2.5, 1.2, 1.14, 1.25, B); E(b, 0.95, 0, 3.15, 0.95, 0.72, 0.7, B); E(b, 1.75, 0, 1.75, 0.8, 0.8, 0.75, B);
-  E(b, -0.3, 0, 1.45, 1.6, 0.85, 0.6, { ...B, mat: pale });
+  // (nearly half as broad as it is long: the hips two rounds with a dip between them, as the shoulders)
+  for (const e of [-1, 1]) { E(b, -1.75, e * 0.52, 2.26, 1.12, 0.94, 1.1, B); E(b, 1.25, e * 0.4, 2.46, 1.18, 1.04, 1.2, B); }
+  E(b, -0.3, 0, 2.15, 1.7, 1.6, 1.12, B); E(b, 0.95, 0, 3.15, 0.95, 0.86, 0.7, B); E(b, 1.75, 0, 1.75, 0.8, 1.0, 0.75, B);
+  E(b, -0.3, 0, 1.52, 1.6, 1.12, 0.52, { ...B, mat: pale });
   // (knobs of its back, one before the other)
   for (let i = 0; i < 5; i++) E(b, 0.3 - i * 0.55, 0, 3.32 - i * 0.05 - (i > 2 ? 0.1 * (i - 2) : 0), 0.24, 0.26, 0.2, { ...B, blend: 0.18 }, 10);
   // THE TAIL, short and thick, moss at its end
@@ -53,10 +55,10 @@ function calf(q: CalfPose, side: number, rim: boolean): Pic {
     const ph = ((q.step + (q.bound > 0.5 ? [0, 0.42, 0.55][i] + (e > 0 ? 0.08 : 0) : p + (e > 0 ? 0.5 : 0))) % 1 + 1) % 1, on = ph < 0.6, u = on ? ph / 0.6 : (ph - 0.6) / 0.4;
     const sw = q.go * (on ? 0.7 - 1.4 * u : -0.7 + 1.4 * u * u * (3 - 2 * u)), hi = q.go * (on ? 0 : 0.62 * Math.sin(u * Math.PI));
     const own = i === 0 ? (e > 0 ? [q.fore[0], q.fore[1]] : [q.fore[2], q.fore[3]]) : [0, 0], sat = i > 0 ? q.sit * (i === 2 ? 1 : 0.8) : 0;
-    const hip = b.to(f, e * 0.78, 1.95), foot = g.to(q.f * (q.go ? 0 : 1) * 0 + f + 0.1 + sw + own[0] + q.brace * (0.75 - 0.12 * i) + sat * (i === 2 ? 1.0 : 0.62), e * (0.92 + 0.22 * sat + 0.12 * q.brace), 0.26 + hi + own[1]);
+    const hip = b.to(f, e * 1.06, 1.95), foot = g.to(q.f * (q.go ? 0 : 1) * 0 + f + 0.1 + sw + own[0] + q.brace * (0.75 - 0.12 * i) + sat * (i === 2 ? 1.0 : 0.62), e * (1.24 + 0.22 * sat + 0.12 * q.brace), 0.26 + hi + own[1]);
     // (the knee stands before the line in the forelegs, behind it in the hind)
     const mid = mul(add(hip, foot), 0.5), out = (i === 0 ? 0.26 : i === 1 ? 0.12 : -0.22) + 0.55 * (hi + own[1]) + 0.5 * sat, knee = add(add(mid, mul(g.F, out)), mul(g.L, e * (0.14 + 0.3 * sat)));
-    s.ell(b.to(f, e * 0.72, 2.2), b.way(0.62, 0, 0), b.way(0, 0.46, 0), b.way(0, 0, 0.82), { ...o, blend: 0.45 });
+    s.ell(b.to(f, e * 1.02, 2.2), b.way(0.62, 0, 0), b.way(0, 0.46, 0), b.way(0, 0, 0.82), { ...o, blend: 0.45 });
     s.rod(hip, knee, 0.6, 0.4, { ...o, blend: 0.4 }); s.rod(knee, add(foot, [0, 0, 0.12]), 0.41, 0.34, o); s.ell(add(knee, mul(g.F, 0.1)), mul(g.F, 0.36), mul(g.L, 0.36), [0, 0, 0.3], { ...o, blend: 0.15 });
     const tipf = hi + own[1] > 0.1 ? -0.35 : 0, ff = norm(add(g.F, [0, 0, tipf]));
     s.ell(add(foot, mul(ff, 0.1)), mul(ff, 0.54), mul(g.L, 0.47), [0, 0, 0.27], { ...o, blend: 0.25 });
@@ -85,15 +87,15 @@ function calf(q: CalfPose, side: number, rim: boolean): Pic {
     // (its lid)
     const lg = s.group(); s.ell(ec, hd.way(0.285, 0, 0), hd.way(0, 0.265, 0), hd.way(0, 0, 0.285), { mat: hide, g: lg }); s.box(add(ec, hd.way(0, 0, 0.2 - 0.52 * q.lid - 0.3)), hd.way(0.5, 0, 0), hd.way(0, 0.5, 0), hd.way(0, 0, 0.3), 0.01, { mat: hide, g: lg, carve: true, blend: 0.02 });
     // (the bud of a horn; an ear like a wet leaf, half moss)
-    s.rod(hd.to(-0.12, e * 0.5, 0.85), hd.to(-0.24, e * 0.62, 1.22), 0.17, 0.09, { mat: nail, g: s.group(), blend: 0.05 }); E(hd, -0.1, e * 0.48, 0.8, 0.26, 0.24, 0.16, { ...H, blend: 0.12 });
+    s.rod(hd.to(-0.12, e * 0.5, 0.85), hd.to(-0.26, e * 0.7, 1.32), 0.2, 0.09, { mat: nail, g: s.group(), blend: 0.05 }); E(hd, -0.1, e * 0.48, 0.8, 0.26, 0.24, 0.16, { ...H, blend: 0.12 });
     const ea = s.group(); s.ell(hd.to(-0.52, e * 1.02, 0.36), hd.way(-0.16, e * 0.42, -0.1), hd.way(0.2, e * 0.07, 0), hd.way(0.02, e * 0.02, 0.09), { mat: hide, g: ea });
     for (let i = 0; i < 7; i++) hang(s, hd.to(-0.42 - 0.2 * r(), e * (0.8 + 0.5 * r()), 0.26), 0.3 + 0.3 * r(), moss, { wide: 0.035 });
     for (let i = 0; i < 5; i++) hang(s, jw.to(0.2 + 0.36 * i, e * (0.6 - 0.05 * i), -0.62), 0.22 + 0.34 * r(), moss, { wide: 0.03, blow: -0.12 * q.go });
   }
   // WHAT GROWS ON IT: tufts along its back and crown, three small ferns
-  for (let i = 0; i < 260; i++) { const f = -2.4 + 3.9 * r(), l = (r() - 0.5) * 1.5, u = 3.0 + 0.35 * Math.max(0, 1 - ((f - 0.9) / 1.1) ** 2) + 0.12 - l * l * 0.55 - (f < -1.2 ? (f + 1.2) ** 2 * 0.3 : 0); tuft(s, b.to(f, l, u - 0.03), norm(b.way(0, l, 1)), 0.17, moss, r, { blades: 2, light: -0.08 }); }
+  for (let i = 0; i < 380; i++) { const f = -2.4 + 3.9 * r(), l = (r() - 0.5) * 2.3, u = 3.0 + 0.35 * Math.max(0, 1 - ((f - 0.9) / 1.1) ** 2) + 0.12 - l * l * 0.3 - (f < -1.2 ? (f + 1.2) ** 2 * 0.3 : 0); tuft(s, b.to(f, l, u - 0.03), norm(b.way(0, l, 1)), 0.17, moss, r, { blades: 2, light: -0.08 }); }
   for (let i = 0; i < 70; i++) { const f = -0.5 + 1.0 * r(), l = (r() - 0.5) * 1.0; tuft(s, hd.to(f, l, 0.9 - l * l * 0.7 - f * f * 0.35), hd.U, 0.16, moss, r, { blades: 2, light: -0.08 }); }
-  for (const [f, l] of [[0.7, 0.3], [-0.9, -0.35], [-1.8, 0.3]]) for (let i = 0; i < 6; i++) { const a = i * 1.05 + f; frond(s, b.to(f, l, f > 0 ? 3.72 : f < -1.5 ? 3.16 : 3.24), b.way(Math.cos(a), Math.sin(a), 0), 0.6 + 0.16 * r(), 0.6, leaf, { rise: 0.75, wide: 0.17, light: 0.05, gap: 2 }); }
+  for (const [f, l] of [[0.7, 0.4], [-0.9, -0.6], [-1.8, 0.55]]) for (let i = 0; i < 6; i++) { const a = i * 1.05 + f; frond(s, b.to(f, l, f > 0 ? 3.72 : f < -1.5 ? 3.16 : 3.24), b.way(Math.cos(a), Math.sin(a), 0), 0.6 + 0.16 * r(), 0.6, leaf, { rise: 0.75, wide: 0.17, light: 0.05, gap: 2 }); }
   void k;
   const p = render(s, { view: VIEW, key: 0.72, sky: 0.31, ao: 0.6, seam: 0.12, far: 9, ...(rim ? { rim: [255, 79, 138] as const } : {}) }), d = p.d;
   for (let i = 3; i < d.length; i += 4) if (d[i] === 254) d[i] = 110;
@@ -103,7 +105,7 @@ const LOW: CalfPose = { ...C0, pitch: -11, up: -0.05, hf: 0.15, hu: -1.15, hp: -
 const RUN: CalfPose = { ...C0, go: 1.35, bound: 1, hf: 0.4, hu: -0.75, hp: -10, lid: 0.3, tail: 0 };
 const SAT: CalfPose = { ...C0, sit: 1, hf: -0.35, hu: -0.2, hp: -24, jaw: 4, up: 0.05, tail: 0.8 };
 export const CALF: Folk = {
-  shade: [128, 60],
+  shade: [128, 80],
   clips: { stand: { frames: 4, fps: 4, loop: true, rim: true }, walk: { frames: 8, fps: 12, loop: true, rim: true }, sign: { frames: 10, fps: 10, rim: true }, charge: { frames: 6, fps: 16, loop: true, rim: true }, skid: { frames: 3, fps: 10, rim: true }, shake: { frames: 6, fps: 12, loop: true, rim: true }, sit: { frames: 5, fps: 8 }, bleat: { frames: 4, fps: 6 } },
   paint: (clip, f, side, rim) => {
     const K: Record<string, readonly Key<CalfPose>[]> = {
