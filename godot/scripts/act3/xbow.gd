@@ -59,18 +59,9 @@ func tick(m, _dt: float, dist: float, hero) -> bool:
 		return true
 	if dist > 0.01:
 		m.face = (hero.world - m.world) / dist
-	if m._cd <= 0.0 and dist <= FAR and hero.alive and m.sees_hero(hero) and not (Fair.FAIR_FLOORS and _aiming(m) >= Fair.SHOTS_AT_ONCE):
+	if m._cd <= 0.0 and dist <= FAR and hero.alive and m.sees_hero(hero):
 		start_act(m, ACTS, SHOT_I, hero)
 	return true
-
-
-## (FAIR FLOORS: how many others are in their aim now: fair.gd)
-func _aiming(m) -> int:
-	var c := 0
-	for q in m.mgr.list:
-		if is_instance_valid(q) and q != m and not q.dead and str(q.kind) == "xbow" and q.h2 != null and q.h2.act is Dictionary and int(q.h2.act["i"]) == SHOT_I and float(q.h2.act["t"]) < float(SHOT["hit"]):
-			c += 1
-	return c
 
 
 func start(m, a: Dictionary, _hero) -> void:

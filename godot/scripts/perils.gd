@@ -84,9 +84,7 @@ func _hurt(p: Dictionary, dmg: float, at := Vector2.INF, el := "", tick := false
 		fm.fear_move = str(p["fear_move"])
 	if p.has("of"):
 		hero.peril_by = {"of": p["of"], "roll_k": float(p.get("roll_k", 1.0))}
-	hero.blow_of = str(p.get("a1", p.get("kind", "")))
 	hero.hurt_by(dmg, e, by.get("words", []), by.get("half", {}), null, from)
-	hero.blow_of = ""
 	hero.peril_by = {}
 	if fm != null and is_instance_valid(fm):
 		fm.fear_move = ""

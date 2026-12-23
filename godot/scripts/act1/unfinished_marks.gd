@@ -14,8 +14,6 @@
 ##                      down it (`d` how far), breaking at its end (`done` 2).
 extends RefCounted
 
-const Fair := preload("res://scripts/fair.gd")
-
 const Iso := preload("res://scripts/iso.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const UFR := preload("res://scripts/act1/unfinished.gd")
@@ -386,8 +384,7 @@ static func draw(P, p: Dictionary) -> void:
 			var S: Dictionary = UFR.uf()["stomp"]
 			var T: float = src.h2.act["t"]
 			var o := A1.beside(src.world, src.face, src.h2.act["hand"], S["at"][0], S["at"][1])
-			var from := float(S["warnFrom"]) - (Fair.STOMP_SOONER if Fair.FAIR_FLOORS else 0.0)
-			P._sweep_ring(o.x, o.y, S["r"], A1.clamp01((T - from) / (float(a["hit"]) - from - 0.05)), P._clock)
+			P._sweep_ring(o.x, o.y, S["r"], A1.clamp01((T - float(S["warnFrom"])) / (float(a["hit"]) - float(S["warnFrom"]) - 0.05)), P._clock)
 		"unfinished:fist":
 			# (MADE AGAIN: where his fist will come down, a ring brightening as it is wound up over his head)
 			if src == null or not is_instance_valid(src) or src.h2.act == null:
@@ -436,9 +433,6 @@ static func _draw2(P, p: Dictionary, t: float, at: Vector2, src) -> void:
 			var pt: Array = S["at"] if stomp else S["fist"]
 			var o := A1.beside(src.world, src.face, src.h2.act["hand"], pt[0], pt[1])
 			var from := float(S.get("warnFrom", 0.4))
-			# (FAIR FLOORS: the stomp told sooner: fair.gd)
-			if stomp and Fair.FAIR_FLOORS:
-				from -= Fair.STOMP_SOONER
 			var k := A1.clamp01((T - from) / (float(a["hit"]) - from - 0.05))
 			if k <= 0.0:
 				return

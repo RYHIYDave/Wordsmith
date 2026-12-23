@@ -5963,12 +5963,6 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_boss_intro.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	# (FAIR FLOORS, its measure: check_fair.gd)
-	if _arg("only") in ["fairref", "fairbook"]:
-		var cf = load("res://scripts/check_fair.gd").new()
-		await cf.call("refs" if _arg("only") == "fairref" else "booked", self, hero, dir)
-		get_tree().quit()
-		return
 	# (A BOSS THAT HAS FALLEN HURTS NOBODY: --only=bossfallen --bossfallen=0|1 [--boss=<kinds>], check_boss_fallen.gd)
 	if _arg("only") == "bossfallen":
 		await load("res://scripts/check_boss_fallen.gd").new().run(self, hero, dir)
