@@ -26,8 +26,8 @@ var block := Vector2.ZERO
 var blows := 0
 var _ring: Sprite2D
 var _stone: Sprite2D
-var _was_t := 0.0
-var _was_act := ""
+var _was_n := 0
+var _was_a = null
 var _shook := 0.0
 
 
@@ -93,14 +93,11 @@ func _process(dt: float) -> void:
 			at = h.world
 			_hold(h)
 			# (each blow of the hero's own goes into the block)
-			var act := str(h._act)
-			if act != "" and act != "lunge" and (_was_act == "" or float(h._t) < _was_t - 0.05):
+			if _struck_again(h):
 				blows += 1
 				_shook = 0.12
 				if blows % 3 == 0:
 					gate.dust(block, 3, 0.4)
-			_was_act = act
-			_was_t = float(h._t)
 			_shook = maxf(0.0, _shook - dt)
 			_stone.position = Iso.to_screen(block.x, block.y) + (Vector2(2, 0) if _shook > 0.06 else Vector2.ZERO)
 			if blows >= BLOWS or t > MOST or not h.alive or not is_instance_valid(boss) or boss.dead:
@@ -130,8 +127,21 @@ func _shut(h) -> void:
 	_stone = gate._pic("block")
 	_stone.position = _hand()
 	mgr.stands.add_child(_stone)
-	_was_act = str(h._act)
-	_was_t = float(h._t)
+	_struck_again(h)
+
+
+## Whether the hero has begun a blow since this was last asked, whatever their weapon.
+func _struck_again(h) -> bool:
+	var a = h.kit.get("attack") if h.kit != null else null
+	var n: int = h.uses[0] + h.uses[1]
+	var yes := false
+	if a is Dictionary and (h.kit.get("mv") == null):
+		yes = not a.is_empty() and not is_same(a, _was_a)
+	else:
+		yes = n != _was_n
+	_was_a = a
+	_was_n = n
+	return yes
 
 
 ## No farther from the block than the chain lets them.

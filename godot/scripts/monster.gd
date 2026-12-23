@@ -2759,10 +2759,10 @@ func _die() -> void:
 		mgr.hero.killed(self)
 		# (and his word on a big kill: game.ts quip, speech.gd)
 		if mgr.main != null and mgr.main._speech != null:
-			if art != null and art.name == FleshAnew.DRAWN:
+			if art != null and (art.name == FleshAnew.DRAWN or art.name == WardenAnew.DRAWN):
 				# (the hero holds his tongue till the pit has closed: his line stood over the whole of that death)
 				var talk = mgr.main._speech
-				get_tree().create_timer(FleshAnew.QUIET).timeout.connect(func() -> void:
+				get_tree().create_timer(WardenAnew.QUIET if art.name == WardenAnew.DRAWN else FleshAnew.QUIET).timeout.connect(func() -> void:
 					if is_instance_valid(self) and is_instance_valid(mgr):
 						talk.killed(self))
 			else:

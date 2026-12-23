@@ -122,6 +122,7 @@ func _keeps_off(cls: String) -> Dictionary:
 	M.loot.derive()
 	h.life = h.max_life
 	h.barrier = h.max_barrier
+	M.loot.potions = M.loot.POTIONS
 	h.world = M._free_near(b.world + b.face * 6.0)
 	if M._touch != null:
 		M._touch.on = false
@@ -141,6 +142,9 @@ func _keeps_off(cls: String) -> Dictionary:
 		if h.life >= h.max_life - 0.5 and was < h.max_life * 0.5:
 			falls += 1
 		was = now
+		if h.life < h.max_life * 0.35 and M.loot.potions > 0:
+			M.loot.drink()
+			was = h.life + h.barrier
 		low = minf(low, h.life / h.max_life)
 		var to: Vector2 = b.world - h.world
 		var d := to.length()
@@ -167,5 +171,200 @@ func _keeps_off(cls: String) -> Dictionary:
 	return {"won": not is_instance_valid(b) or b.dead, "t": t, "falls": falls, "flasks": 0, "blows": [], "low": low, "lost": lost}
 
 
+func _thumb(way: Vector2) -> Vector2:
+	return Iso.to_screen(way.x, way.y).normalized() if way.length() > 0.01 else Vector2.ZERO
+
+
+class Late extends Node:
+	var M
+
+	func _ready() -> void:
+		process_priority = 10000
+
+	func _process(_dt: float) -> void:
+		if M._touch != null:
+			M._touch.on = true
+
+
 func _film() -> void:
-	pass
+	var cls := _env("WS_WF_CLS", "warrior")
+	seed(int(_env("WS_WF_SEED", "5")))
+	await P._trial(cls, 1)
+	var b = M._d_boss()
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m) and m != b:
+			M._monsters.list.erase(m)
+			m.queue_free()
+	P._plain()
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	# (the player here is no thumb on the glass: the touch stick is off for him while he plays, and on for the words on the screen, the phone's)
+	var late := Late.new()
+	late.M = M
+	M.add_child(late)
+	M._hud.process_priority = 10001
+	var hands := func() -> void: if M._touch != null: M._touch.on = false
+	M.get_tree().process_frame.connect(hands)
+	M.get_tree().physics_frame.connect(hands)
+	M._hud.floor_card = {}
+	var room: Array = Hall.plan()["room"]
+	var o := Vector2(room[0], room[1])
+	b.world = o + Vector2(9.0, 16.6)
+	b.face = Vector2(1, 1).normalized()
+	h.world = o + Vector2(15.4, 19.0)
+	b.waits = false
+	b.wake_up()
+	var big := float(_env("WS_WF_BIG", "1"))
+	b.max_life *= big
+	b.life = b.max_life
+	var secs := float(_env("WS_WF_SECS", "75"))
+	var out: String = M._arg("shots")
+	var n := 0
+	var shot := [0]
+	var log = preload("res://scripts/sfx_log.gd").put_on(M, func(): return shot[0])
+	log.boss = b
+	# (his name's card and his first word gone by)
+	var pre := 0.0
+	while pre < 3.7:
+		b.waits = false
+		b.world = o + Vector2(9.0, 16.6)
+		if b.h2 != null:
+			b.h2.act = null
+			b.h2.wait = 0.5
+		await M.get_tree().process_frame
+		pre += M.get_process_delta_time()
+	Anew.told.clear()
+	print("WARDENFILM BEGIN ", Engine.get_process_frames())
+	var t := 0.0
+	var gone := 0.0
+	var was = null
+	var baits := 0
+	var red_n := 0
+	var rolled := -9.0
+	var R = b.h2
+	var held := 0.0
+	var clock0: float = R.clock
+	var place := Vector2.INF
+	while t < secs and gone < float(_env("WS_WF_AFTER", "7.6")):
+		if _env("WS_WF_DRY", "") == "":
+			await RenderingServer.frame_post_draw
+			M.get_viewport().get_texture().get_image().save_png("%s/f%04d.png" % [out, n])
+		n += 1
+		shot[0] = n
+		await M.get_tree().process_frame
+		var dt: float = M.get_process_delta_time()
+		t += dt
+		h.auto_attack = false
+		h.auto_whirl = false
+		var way := Vector2.ZERO
+		var on: bool = is_instance_valid(b) and not b.dead
+		if not on:
+			# (he goes after him a few steps, and stands and looks)
+			gone += dt
+			for d in M.loot._drops:
+				if is_instance_valid(d.get("node")):
+					d["node"].visible = false
+			var E = R.end
+			if E != null and is_instance_valid(E):
+				if place == Vector2.INF:
+					place = E.foot + E.out * 2.0 + Vector2(E.out.y, E.out.x) * 2.6
+				if h.world.distance_to(place) > 0.4 and gone > 0.7:
+					way = M._monsters.flow_dir(h.world, M._monsters.flow_to(place))
+				else:
+					h._turn((E.foot - h.world).normalized())
+			h.auto_dir = _thumb(way)
+			continue
+		var act = R.act
+		var id := str(act["id"]) if act != null else ""
+		var at: float = act["t"] if act != null else 0.0
+		var g = R.gate
+		if g != null and act != was:
+			if id == "slam" and g.phase == "red":
+				baits += 1
+			was = act
+		var to: Vector2 = b.world - h.world
+		var d := to.length()
+		var look: Vector2 = R.seen()
+		var red: bool = g != null and g.phase == "red"
+		if red and g.t < 0.1:
+			baits = 0
+			red_n = g.times
+		var step_out := func() -> Vector2:
+			var sd := look.cross(-to)
+			var w := Vector2(-look.y, look.x) * (1.0 if sd >= 0.0 else -1.0)
+			if not M._monsters.clear(h.world.x + w.x * 1.2, h.world.y + w.y * 1.2, 0.3):
+				w = -w
+			return w
+		var chain = R.chain if R.chain != null and is_instance_valid(R.chain) and R.chain.bound() else null
+		if red and g.is_red(h.world):
+			var f: PackedInt32Array = M._monsters.flow_to(g.door + Vector2(0.2, -2.6 * g.side))
+			var need: float = f[floori(h.world.y) * M.map.w + floori(h.world.x)] / 10.0 / 4.6
+			var left: float = g.red_secs() - g.t
+			if id == "slam" and at > 0.3 and at < 0.8:
+				way = step_out.call()
+			elif left < need + 0.5 or baits >= (2 if red_n == 0 else 1) or not g.is_red(b.world):
+				way = M._monsters.flow_dir(h.world, f)
+			elif d > 2.3:
+				way = to / d if d < 2.6 else M._monsters.flow_dir(h.world, M._monsters.flow_to(b.world))
+		elif g != null and (red or g.phase == "down" or (g.phase == "rise" and g.t < 0.35)):
+			var stand: Vector2 = g.door + Vector2(-1.4, -3.2 * g.side)
+			if stand.distance_to(h.world) > 0.35 and red:
+				way = (stand - h.world).normalized()
+			else:
+				h._turn(to / maxf(d, 0.01))
+		elif id == "slam" and at > 0.3 and at < 0.8 and d < 4.3:
+			way = step_out.call()
+		elif id == "side" and at > 0.22 and at < 0.95 and d < 3.9:
+			way = -to / maxf(d, 0.01)
+			if t - rolled > 4.0 and chain == null:
+				h.auto_lunge = h.world + way * 3.2
+				rolled = t
+		elif chain != null:
+			# (the block between the two of them: let him bring his own hammer down on it)
+			var spot: Vector2 = chain.block + (chain.block - b.world).normalized() * 0.95
+			if spot.distance_to(h.world) > 0.3:
+				way = (spot - h.world).normalized()
+			else:
+				h._turn(to / maxf(d, 0.01))
+				if d < 2.3:
+					h.auto_attack = true
+		elif R.chained_n == 0 and b.life < b.max_life * 0.56 and R.calls >= 1 and R.dead.size() <= 1 and id != "fling" and (g == null or g.phase == "none"):
+			# (a breath, five tiles off: that is what the shackle is for)
+			if d < 5.2:
+				way = -to / maxf(d, 0.01)
+				if not M._monsters.clear(h.world.x + way.x, h.world.y + way.y, 0.35):
+					way = way.rotated(1.2)
+			else:
+				h._turn(to / d)
+		elif not R.dead.is_empty():
+			# (his dead come for whoever is nearest: he is kept between them and the hero)
+			var mid := Vector2.ZERO
+			for q in R.dead:
+				mid += q.world / R.dead.size()
+			var spot: Vector2 = b.world + (b.world - mid).normalized() * 1.7
+			if spot.distance_to(h.world) > 0.5:
+				way = (spot - h.world).normalized()
+				# (round him, not through him)
+				if d < 1.3:
+					way = (way + (-to / maxf(d, 0.01)) * 0.9).normalized()
+			elif d < 2.4:
+				h._turn(to / maxf(d, 0.01))
+				h.auto_attack = true
+		else:
+			# (beside him on the screen, not before him)
+			var by: Vector2 = b.world + Vector2(1.15, -1.15) * (1.0 if to.y - to.x > 0.0 else -1.0)
+			if d >= 3.2:
+				way = M._monsters.flow_dir(h.world, M._monsters.flow_to(b.world))
+			elif d > 2.1:
+				way = (by - h.world).normalized()
+			else:
+				h._turn(to / maxf(d, 0.01))
+				h.auto_attack = true
+				h.auto_whirl = id in ["pinned", "gate"] or (id == "slam" and at > 0.8) or (id == "side" and at > 1.0)
+		h.auto_dir = _thumb(way)
+	h.auto_dir = Vector2.ZERO
+	log.write(out + "/sounds.json")
+	for e in Anew.told:
+		print("WARDENFILM %.1f  %s" % [e[0] - clock0, e[1]])
+	print("WARDENFILM %.1f s, %d frames; the hero at %.0f%%, he %s" % [t, n, h.life / h.max_life * 100.0, "dead" if not is_instance_valid(b) or b.dead else "at %.0f%%" % (b.life / b.max_life * 100.0)])
+	print("WARDENFILM DONE")

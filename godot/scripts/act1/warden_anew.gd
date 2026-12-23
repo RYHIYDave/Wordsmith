@@ -28,8 +28,8 @@ const DRAWN := "warden_anew"
 const KEEP_MS := 2500
 ## (src/art/warden_prison_moves.ts: the pictures of each move, 30 a second; LIE to RISE he lies)
 const FPS := 30.0
-const SLAM := {"n": 47, "hit": 0.75, "aims": 0.42, "near": 2.9, "from": 0.4, "to": 3.75, "half": 1.2, "after": 0.9, "dmg": 0.8}
-const SIDE := {"n": 49, "from": 0.567, "to": 0.967, "aims": 0.4, "reach": 3.45, "after": 0.9, "dmg": 0.7}
+const SLAM := {"n": 47, "hit": 0.75, "aims": 0.42, "near": 2.9, "from": 0.4, "to": 3.75, "half": 1.2, "after": 0.9, "dmg": 0.7}
+const SIDE := {"n": 49, "from": 0.567, "to": 0.967, "aims": 0.4, "reach": 3.45, "after": 0.9, "dmg": 0.6}
 const GATE := {"n": 67, "hit": 0.667}
 const BEATS := {"n": 51, "hit": 1.067, "at": [0.65, 0.35], "count": 4}
 const FLING := {"n": 51, "hit": 0.8, "aims": 0.72, "near": 2.6, "far": 8.8, "every": 15.0, "dmg": 0.35}
@@ -45,10 +45,12 @@ const PACE := 2.2
 const TURN := 5.0
 const TURN_UP := 2.6
 const FIRST_AT := 0.75
-const LIFE := 3.2
+const LIFE := 4.2
 const EVERY := 27.0
 const LOSES := 0.12
 const LIES_FOR := 2.5
+## (how long after his fall the hero's word on it waits: till the key has turned)
+const QUIET := 7.2
 
 static var _lists = null
 static var _shader: Shader = null
@@ -147,6 +149,10 @@ func _gate(m):
 		gate.mgr = m.mgr
 		m.mgr.stands.add_child(gate)
 	return gate
+
+
+func acts() -> Array:
+	return ACTS
 
 
 func _bound() -> bool:
@@ -459,13 +465,20 @@ func _let_out(m, hero, g) -> void:
 	var n := 0
 	for d in doors:
 		var out := out_of(d)
-		var at: Vector2 = Iso.to_world(d.position) + out * 0.9
+		var sill: Vector2 = Iso.to_world(d.position) + out * 0.5
+		var at := sill
+		for k in 12:
+			at = sill + out * (0.4 + 0.25 * k)
+			if m.mgr.clear(at.x, at.y, 0.34):
+				break
 		var tw: Tween = d.create_tween()
 		tw.tween_interval(0.06 * n)
 		tw.tween_method(func(k: float) -> void:
 			d.open = k
 			d.again(), d.open, 1.0, 0.16)
-		_one(m, at, out)
+		var q = _one(m, at, out)
+		if q != null:
+			q.h2.comes(sill, at)
 		n += 1
 	# (a hall without them: they come out along its far walls)
 	while n < BEATS["count"] and not g.closed():
@@ -480,16 +493,17 @@ static func out_of(d) -> Vector2:
 	return Vector2(0, 1) if int(d.way) == 1 else Vector2(1, 0)
 
 
-func _one(m, at: Vector2, out: Vector2) -> void:
+func _one(m, at: Vector2, out: Vector2):
 	var q = m.mgr.call_up("skeleton", at, 7000 + calls, out)
 	if q == null:
-		return
+		return null
 	q.h2 = Prisoner.new()
 	q.h2.rules = self
 	q.h2.boss = m
 	q.max_life = maxf(1.0, roundf(q.max_life * 0.6))
 	q.life = q.max_life
 	dead.append(q)
+	return q
 
 
 ## (one of them has struck him: he sees to them)

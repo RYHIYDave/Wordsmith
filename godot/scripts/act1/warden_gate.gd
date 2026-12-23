@@ -415,6 +415,8 @@ func _strike() -> void:
 		hole.visible = false
 		mgr.main.look.flat_layer.add_child(hole)
 		_holes[side].append(hole)
+		# (one in three stays as it is; the others close to a scar as the wall goes up, so that the floor can still be read)
+		hole.set_meta("stays", _h(p["at"].x * 3.0, p["at"].y * 5.0) < 0.3)
 		# (none stands in whom it has struck: he lies between them)
 		if clear:
 			var s := _pic("in%d" % int(_h(p["at"].y, p["at"].x) * 2.99))
@@ -472,6 +474,10 @@ func _process(dt: float) -> void:
 				mgr.sfx.play("f5_winch", -8.0)
 				for h in _holes[side]:
 					h.visible = true
+					if not h.get_meta("stays"):
+						var tw: Tween = h.create_tween()
+						tw.tween_interval(3.0)
+						tw.tween_property(h, "modulate:a", 0.0, 1.5)
 				_open()
 		"rise":
 			# (hauled up link by link, slow and then quicker)
@@ -494,6 +500,10 @@ func _thin(dt: float) -> void:
 	for b in _bars:
 		var s: Sprite2D = b[0]
 		var over: bool = h.world.y < row + 0.4 and absf(s.position.x - at.x) < 44.0 and s.position.y - at.y < 170.0
+		# (and he, big as he is, a little)
+		if not over and is_instance_valid(boss) and boss.world.y < row + 0.4:
+			var him := Iso.to_screen(boss.world.x, boss.world.y)
+			over = absf(s.position.x - him.x) < 62.0 and s.position.y - him.y < 190.0
 		s.modulate.a = move_toward(s.modulate.a, 0.38 if over else 1.0, dt * 5.0)
 
 

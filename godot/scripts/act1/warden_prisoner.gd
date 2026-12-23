@@ -15,9 +15,27 @@ var act = null
 var who = null
 var _look := 0.0
 var _wait := 0.3
+var from := Vector2.ZERO
+var to_at := Vector2.ZERO
+var _coming := 0.0
+var _long := 0.1
+
+
+func comes(a: Vector2, b: Vector2) -> void:
+	from = a
+	to_at = b
+	_long = maxf(0.1, a.distance_to(b) / 3.2)
+	_coming = _long
 
 
 func step(m, dt: float, hero) -> void:
+	# (out of the dark of the cell, over its sill, to where there is floor to stand on)
+	if _coming > 0.0:
+		_coming -= dt
+		m.world = from.lerp(to_at, clampf(1.0 - _coming / _long, 0.0, 1.0))
+		m._turn_to(to_at - from, 1.0)
+		m._set_list("walk")
+		return
 	_look -= dt
 	_wait = maxf(0.0, _wait - dt)
 	var him: bool = is_instance_valid(boss) and not boss.dead

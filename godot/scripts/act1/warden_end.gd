@@ -23,6 +23,7 @@ var out := Vector2(1, 0)
 var from := Vector2.ZERO
 var pace := 0.0
 var lean := Vector2.ZERO
+var zoom := 1.0
 var _links: Node2D
 var _furrow: Node2D
 var _ploughed: Array = []
@@ -42,6 +43,15 @@ func _ready() -> void:
 	_furrow.draw.connect(_draw_furrow)
 	mgr.main.look.flat_layer.add_child(_furrow)
 	from = boss.world
+	# (killed by his own wall, or while it stands: he lies there till it has gone up; then they come for him)
+	if gate.phase != "none":
+		phase = "lies"
+		boss.h2.look = boss.h2.look
+		return
+	_let_go()
+
+
+func _let_go() -> void:
 	boss.h2.look = out
 	boss.face = out
 	# (his hammer lies where he let go of it)
@@ -55,6 +65,8 @@ func _ready() -> void:
 
 func shown() -> Dictionary:
 	match phase:
+		"lies":
+			return {"list": "pinned", "i": mini(12, int(t * 30.0))}
 		"fled":
 			return {"list": "fled", "i": mini(9, int(t * 20.0))}
 		"haul":
@@ -72,6 +84,11 @@ func _process(dt: float) -> void:
 		return
 	t += dt
 	match phase:
+		"lies":
+			if gate.phase == "none":
+				t = 0.25
+				phase = "fled"
+				_let_go()
 		"fled":
 			door.open = clampf((t - 0.1) / 0.2, 0.0, 1.0)
 			door.again()
@@ -133,7 +150,7 @@ func _process(dt: float) -> void:
 					mgr.sfx.play("chain_snap", -10.0)
 					boss.h2._tell("the key turns")
 	_links.queue_redraw()
-	_camera(dt, phase != "still" or t < 2.4)
+	_camera(dt, phase != "lies" and (phase != "still" or t < 2.4))
 
 
 func _lay_lamp() -> void:
@@ -176,16 +193,31 @@ func _camera(dt: float, on: bool) -> void:
 		var at: Vector2 = Iso.to_screen(foot.x, foot.y) if phase in ["shuts", "still"] or not is_instance_valid(boss) else boss.position
 		to = (at + Vector2(0, -50) - Iso.to_screen(h.world.x, h.world.y)) * 0.62
 		var view: Vector2 = h.get_viewport().get_visible_rect().size
-		to = to.clamp(-view * 0.36, view * 0.36)
+		to = to.clamp(-view * 0.36 / zoom, view * 0.36 / zoom)
 	elif lean.length() < 1.0:
+		_near(dt, 1.6)
 		if phase == "still" and t > 4.0 and lean != Vector2.ZERO:
 			lean = Vector2.ZERO
 			h.lean = lean
 		return
 	lean += (to - lean) * (1.0 - exp(-dt * 3.0))
 	h.lean = lean
+	_near(dt, 1.0)
+
+
+## (closer and closer on the door, until the key has turned)
+func _near(dt: float, slow: float) -> void:
+	var want := 1.45 if phase in ["end", "shuts"] or (phase == "still" and t < 2.2) else 1.0
+	if zoom == want:
+		return
+	zoom += (want - zoom) * (1.0 - exp(-dt * 1.5 * slow))
+	if absf(zoom - want) < 0.004:
+		zoom = want
+	mgr.hero._cam.zoom = Vector2(zoom, zoom)
 
 
 func _exit_tree() -> void:
 	if mgr != null and is_instance_valid(mgr) and mgr.hero != null and is_instance_valid(mgr.hero):
 		mgr.hero.lean = Vector2.ZERO
+		if mgr.hero._cam != null and zoom != 1.0:
+			mgr.hero._cam.zoom = Vector2.ONE
