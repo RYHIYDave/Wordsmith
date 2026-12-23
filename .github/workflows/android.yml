@@ -194,6 +194,34 @@ jobs:
           VER
           grep -n '^config/version=' godot/project.godot || true
 
+      # THE FIGURES' SHEETS PACKED SMALL (tools/pack_pictures.py, godot/scripts/ink.gd; nothing while its PICTURE_LISTS is off). The build never
+      # fails on it: broken or too slow, the game is built with the PNGs, whole. The packs are kept between builds; a sheet is packed again
+      # only when its PNG, its list or the packs' own format has changed (each pack says what it was made of).
+      - name: The packed pictures of the last build
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: .ink-cache/packs
+          key: ink-${{ runner.os }}-newest
+          restore-keys: ink-${{ runner.os }}-
+      - name: The figures' sheets packed small
+        id: ink
+        continue-on-error: true
+        timeout-minutes: 45
+        run: |
+          if grep -qE '^static var PICTURE_LISTS := true' godot/scripts/ink.gd; then
+            python3 -m venv ink-venv
+            ink-venv/bin/pip install -q "numpy>=1.26" "pillow>=10" "zstandard>=0.22"
+            ink-venv/bin/python tools/pack_pictures.py --build
+            echo "packed=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - name: The packed pictures kept for the next build
+        if: steps.ink.outputs.packed == 'yes'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: .ink-cache/packs
+          key: ink-${{ runner.os }}-${{ hashFiles('tools/pack_pictures.py', '.ink-cache/packs/*/*.ink') }}
       - name: The game's data brought in
         run: |
           ./godot-bin --headless --path godot --import > import.log 2>&1 || true

@@ -24,6 +24,8 @@
 ##     drags itself up out of it (the golem itself the game's own rising, monster.gd arrive), stone and dust thrown up.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const F9 := preload("res://scripts/act1/f9_boss.gd")
@@ -691,7 +693,7 @@ static func _fig(P, p: Dictionary, key: String, fig, list: String, i: int, at: V
 		p[key] = s
 	var fr: Dictionary = fig.frame(way.x, way.y, list, i)
 	s.visible = true
-	s.texture = fr["tex"]
+	Ink.wear(s, fr["tex"])
 	s.flip_h = fr["flip"]
 	s.scale = Vector2.ONE * float(fr["scale"])
 	s.position = Iso.to_screen(at.x, at.y)

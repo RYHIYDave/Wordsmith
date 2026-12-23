@@ -26,6 +26,8 @@
 ## shown beside the bag on the gear screen) and lies and is taken as the game draws it (quest610.gd `Thing`).
 extends Node2D
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const Look := preload("res://scripts/look.gd")
 const Monster := preload("res://scripts/monster.gd")
@@ -615,6 +617,7 @@ class _RiserPic extends Node2D:
 		var to: Vector2 = holds.hero.world - r["at"]
 		var f: Dictionary = r["fig"].frame(to.x, to.y, "idle", int(age * r["fig"].fps("idle")) % maxi(1, r["fig"].count(0, "idle")))
 		var tex: Texture2D = f["tex"]
+		Ink.dress(self, tex)
 		var off: Vector2 = f["offset"]
 		var sc: float = f["scale"]
 		var above := roundf(-off.y * up)
