@@ -3185,7 +3185,10 @@ function paint0(pose: ColossusPose, fr: Frame): ColossusPicture {
         const runS = RUN_AT / (MELT_RUN * mk + 1e-6);
         const low = sm01(S.melt.floor + 140, S.melt.floor, fz);
         const q = mk * (0.3 + 0.55 * runS + 0.35 * low) + Math.max(0, mk - 0.8) * 1.2 + (bayer(i, j) - 0.5) * 0.3;
-        if (q > 0.62) {
+        if (EYE_ANEW.on) {
+          // (painted again: black, but the gold under the water still finds the wet of it, less and less)
+          if (q > 0.44) col = mixRGB(col, HANG.sludge[Math.max(0, Math.min(4, tn))], q > 0.86 ? 0.88 : q > 0.72 ? 0.8 : q > 0.62 ? 0.68 : 0.45);
+        } else if (q > 0.62) {
           col = SLUDGE[Math.max(0, Math.min(4, tn))];
           gloss = 2.2;
         } else if (q > 0.44) {
@@ -3437,7 +3440,7 @@ function hangingsMoving(px: Px, near: Float32Array, kind: Uint8Array, zh: Float3
             put(i, y0 + 2, CM[1], n, z);
             if (big) put(i + 1, y0 + 2, CM[0], n, z);
             put(i, y0 + 3, CM[0], n, z);
-            put(i - (big ? 1 : 0), y0 + 1, SHEEN_C(), n, z);
+            put(i - (big ? 1 : 0), y0 + 1, EYE_ANEW.on && mk > 0.3 ? HANG.sludge[3] : SHEEN_C(), n, z);
           };
           // (its bead: on its end while it swells; let go, falling, until it meets the water under it)
           if (age < 0) bead(j + len, p > 0.35);

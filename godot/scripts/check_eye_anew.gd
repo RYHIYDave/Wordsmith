@@ -48,8 +48,6 @@ func run(main, hero, dir: String) -> void:
 	h.max_life = 100000.0
 	h.life = h.max_life
 	h.unhurt = true
-	# (no obelisks of the cult: while one burns he cannot be struck dead)
-	M.practice = true
 	h.walked = 9999.0
 	M.loot.taught = true
 	h.world = Vector2(float(M.map.landing["x"]), float(M.map.landing["y"]))
@@ -165,6 +163,8 @@ func _begin(ph: int, what: String) -> void:
 					n += 1
 					await M.get_tree().process_frame
 		"die":
+			_out()
+			await _secs(0.2)
 			b.hurt(1e9)
 	b.h2._handle(b, S, ev)
 
@@ -190,7 +190,6 @@ func _film() -> void:
 	P._boss = b
 	P._plain()
 	h.practice = true
-	M.practice = true
 	h.walked = 9999.0
 	M.loot.taught = true
 	# (as a player that far on: no talent point waiting, no button for one over the picture)
@@ -270,6 +269,15 @@ func _film() -> void:
 	print("FILM TO %d; his moves %s" % [Engine.get_frames_drawn(), str(M._monsters.used)])
 
 
+## (the cult's obelisks put out, as the quest has them put out: while one burns he cannot be struck: act1/pillars.gd)
+func _out() -> void:
+	var q6 = M.get("quest610")
+	var Q = q6.get("pillars") if q6 != null else null
+	if Q != null and is_instance_valid(Q):
+		for p in Q.pillars:
+			p["lit"] = false
+
+
 ## What he does and when, so that all of his moves are in a minute of it: each begun by his own rules, only sooner; his tentacles worn down by the
 ## hero's blows, the last blow of each phase left to him.
 func _direct(t: float, done: Dictionary) -> void:
@@ -306,5 +314,6 @@ func _direct(t: float, done: Dictionary) -> void:
 		if not done.has("p3"):
 			done["p3"] = true
 			f.eye_in = 0.4
+			_out()
 		if t > 9.5 and f.eye == null and b.life > b.max_life * 0.02:
 			b.life = b.max_life * 0.02
