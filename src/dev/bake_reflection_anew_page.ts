@@ -3,6 +3,7 @@
 import { MAGE_ANEW } from '../art/mage_anew';
 import { RANGER_ANEW } from '../art/ranger_anew';
 import { WARRIOR_ANEW } from '../art/warrior_anew';
+import { TINKERER_ANEW } from '../art/tinkerer_anew';
 import './bake_monsters_page';
 
-WARRIOR_ANEW.on = RANGER_ANEW.on = MAGE_ANEW.on = true;
+WARRIOR_ANEW.on = RANGER_ANEW.on = MAGE_ANEW.on = TINKERER_ANEW.on = true;

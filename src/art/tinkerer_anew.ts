@@ -7,7 +7,7 @@
 // three vials in loops at the chest, her rack of vials on her back; copper hair in big locks tied up like a flame; a wrench that has weight.
 import type { Px } from '../engine/px';
 import type { Drawn, Prim } from '../dev/sculpt';
-import { Sculpt } from '../dev/sculpt';
+import { LAST, Sculpt } from '../dev/sculpt';
 import { ghostOf, marched, seven } from './anew_marched';
 import { Solid7, along, paint7, ramp7, ring, steady } from './anew_solid';
 import type { Drawn7, RGB } from './anew_solid';
@@ -68,7 +68,7 @@ export interface Laid {
   fistL: Fist | null;
   fistR: Fist | null;
 }
-export interface Seen extends Drawn { seven: Drawn7; s: Skeleton }
+export interface Seen extends Drawn { seven: Drawn7; s: Skeleton; told: Sculpt }
 /** For `calmHer` only: the pieces her light is taken from; and when only her pieces are wanted, where they are put. */
 const HER = { still: null as Solid7 | null, only: false, got: null as Solid7 | null };
 
@@ -415,6 +415,22 @@ export function laySolids(b: Solid7, its: Sculpt, pre: string, view: PaintView, 
   });
 }
 
+/** What she is made of, told as the old sculptor tells it (nothing of it is drawn), for who makes something of her picture afterwards: her reflection's
+ * cracks lie on her trunk and head and are never seen through a limb, and its eyes are hers (art/reflections_up.ts). */
+function told(o: Laid, b: Solid7): Sculpt {
+  const t = new Sculpt(), hexOf = (c: RGB): string => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+  t.spin = o.turn;
+  for (const s of b.stuffs) t.mat({ ramp: [1, 2, 3, 4, 5].map((i) => hexOf(s.ramp[i])) as unknown as Parameters<Sculpt['mat']>[0]['ramp'] });
+  const [ribs, belly, pel] = trunkOf(o.B, o.s);
+  for (const [p, tag] of [[ribs, 'ribs'], [belly, 'belly'], [pel, 'pelvis']] as const) t.ell(0, 'trunk', p.c, [mul(p.r[0], p.h[0] + 1), mul(p.r[1], p.h[1] + 1), mul(p.r[2], p.h[2])], 1, { tag });
+  const skull = o.sc.prims.find((p) => p.tag === 'skull' && p.k === 'ell');
+  if (skull) t.prims.push({ ...skull, mat: 0 });
+  // (her trouser legs, her skin, gloves, boots, bracer and steel: all but her trunk's own)
+  for (const m of [2, 4, 8, 9, 10, 11]) t.cone(m, 'armR', o.s.handR, o.s.handR, 0.1, 0.1);
+  for (const m of o.sc.marks) if (m.c === '#1a0c1a') t.marks.push({ ...m, on: -1 });
+  return t;
+}
+
 /** HER, painted: in place of the old sculptor's `draw`. */
 export function paintTinkererAnew(o: Laid, rim: string | null): Seen {
   if (HER.only) {
@@ -429,8 +445,9 @@ export function paintTinkererAnew(o: Laid, rim: string | null): Seen {
   if (!o.plain && o.wrench[1] > o.wrench[0]) laySolids(b, some(o, ...o.wrench), 'wrench', o.view, st, ax, ay, size);
   if (o.held[1] > o.held[0]) laySolids(b, some(o, ...o.held), 'held', o.view, st, ax, ay, size);
   const drawn = paint7(b, st, sheets, size.w, size.h, rim, HER.still);
+  const sc = (LAST.sc = told(o, b));
   // (the stage not yet turned, as the old sculptor hands it back: whoever draws on her picture afterwards turns his points himself)
-  return { px: drawn.px as Px, z: drawn.z, stuff: drawn.stuff, st: raw, seven: drawn, s: o.s };
+  return { px: drawn.px as Px, z: drawn.z, stuff: drawn.stuff, st: raw, seven: drawn, s: o.s, told: sc };
 }
 
 const RAW = new Map<string, Seen>(), MOVE = new WeakMap<object, number>(), KNOWN = new Map<object, { s: Skeleton; i: number }[]>();
@@ -473,5 +490,6 @@ export function calmHer(move: object, tag: string, t: number, long: number, loop
   while (wide && wide < 4 && far(wide + 1) < 4) wide++;
   const own = raw(at(t));
   const near = Array.from({ length: 2 * wide + 1 }, (_, i) => (i === wide ? own : raw(at(t + (i - wide) * dt))).seven);
+  LAST.sc = own.told;
   return { ...own, px: steady(near, wide, wide) };
 }

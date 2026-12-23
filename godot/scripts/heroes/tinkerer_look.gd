@@ -36,6 +36,7 @@
 ##   blastLand      a thud of dust where she comes down
 extends Node2D
 
+const Anew := preload("res://scripts/heroes/tinkerer_anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 const TK := preload("res://scripts/heroes/tinkerer_turrets.gd")
 const RigsLook := preload("res://scripts/heroes/tinkerer_rigs_look.gd")
@@ -170,7 +171,7 @@ class _Stand extends Node2D:
 
 func _ready() -> void:
 	var look_name := "golem_wheel" if WHEEL_LOOK or wheel_look_now else "golem"
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/%s.json" % look_name))
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Anew.file(look_name + ".json")))
 	GRUN_ROUND = int(d.get("runN", 16))
 	_gpics = d["pics"]
 	_clips = d["clips"]
@@ -190,7 +191,7 @@ func _ready() -> void:
 		_gsheets.append(null)
 	CH = d["charge"]
 	paint = Paint.new(CH)
-	var f: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/tinkerer_fx.json"))
+	var f: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Anew.file("tinkerer_fx.json")))
 	_fpics = f["pics"]
 	for c in f["brew"]:
 		BREW.append(Color(c))
@@ -198,7 +199,7 @@ func _ready() -> void:
 		GUN.append(Color(c))
 	CON = f["con"]
 	paint.set_con(CON, BREW)
-	_fsheet = load("res://assets/heroes/tinkerer_fx-0.png")
+	_fsheet = load(Anew.file("tinkerer_fx-0.png"))
 	air = _Air.new()
 	air.look = self
 	air.z_index = 40
@@ -501,7 +502,7 @@ func gpiece(c: CanvasItem, key: String, x: float, y: float, flip := false, a := 
 	var src := Rect2(p[0], p[1], p[2], p[3])
 	var sn: int = int(p[6]) if (p as Array).size() > 6 else 0
 	if _gsheets[sn] == null:
-		_gsheets[sn] = load("res://assets/heroes/%s-%d.png" % [_gsheet_name, sn])
+		_gsheets[sn] = load(Anew.file("%s-%d.png" % [_gsheet_name, sn]))
 	var sheet: Texture2D = _gsheets[sn]
 	if flip:
 		# (mirrored about its anchor, as flipSprite turns a picture over)

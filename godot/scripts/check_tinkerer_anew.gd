@@ -121,7 +121,23 @@ func wholly(dir: String) -> void:
 	say(h.art.sheets[0].resource_path.begins_with(want), "in the dungeon: " + h.art.sheets[0].resource_path)
 	for f in ["golem.json", "golem_wheel.json", "tinkerer_fx.json"]:
 		say(FileAccess.file_exists(Anew.file(f)) or ResourceLoader.exists(Anew.file(f)), "her %s: %s" % [f, Anew.file(f)])
-	await M._snap("%s/wholly_%s.png" % [dir, "new" if on else "today"])
+	var tag := "new" if on else "today"
+	await M._snap("%s/wholly_%s.png" % [dir, tag])
+	var Sk := preload("res://scripts/skins.gd")
+	for u in Sk.OF_UNIQUE["tinkerer"].keys():
+		M.loot.gear["mainhand"] = M.loot.unique_piece(u)
+		M.loot.derive()
+		await M._wait(0.3)
+		say(h.art.sheets[0].resource_path.begins_with(want) and str(h.skin) != "", "in her hands %s: %s" % [u, h.art.sheets[0].resource_path])
+	M.loot.gear["mainhand"] = null
+	M.loot.derive()
+	M._inv.toggle()
+	await M._wait(0.8)
+	await M._snap("%s/doll_%s.png" % [dir, tag])
+	M._inv.toggle()
+	M.cards_up(M.place)
+	await M._wait(0.8)
+	await M._snap("%s/card_%s.png" % [dir, tag])
 	print("TINKERERANEW wholly done, %d wrong" % wrong)
 
 

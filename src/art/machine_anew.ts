@@ -53,11 +53,11 @@ export function machineSolid(sc: Sculpt, big: boolean): Solid7 {
     return 0;
   };
   const rust = b.stuff({ ramp: RUST, gain: 1.3, takes: 0.4 });
-  const step7 = [1, 1, 2, 3, 4, 5, 5];
-  const plate = b.stuff({ ramp: BRONZE, gain: 1.55, lift: big ? -0.13 : -0.07, steps: step7, seam: 0.45, whole: big ? 4 : 3, edge: true, spark: 26, paint: sheet(rust) });
-  const brass = b.stuff({ ramp: BRONZE, gain: 1.5, lift: -0.06, steps: step7, seam: 0.45, whole: 3, edge: true, spark: 18 });
-  const iron = b.stuff({ ramp: IRON, gain: 1.45, lift: -0.13, steps: step7, seam: 0.45, whole: 3, edge: true, spark: 22 });
-  const copper = b.stuff({ ramp: COPPERS, gain: 1.45, lift: -0.1, steps: step7, seam: 0.45, whole: 3, edge: true, spark: 16 });
+  const step7 = big ? [1, 1, 2, 3, 4, 5, 5] : [1, 1, 2, 3, 3, 4, 5];
+  const plate = b.stuff({ ramp: BRONZE, gain: 1.55, lift: big ? -0.13 : -0.12, steps: step7, seam: 0.45, whole: big ? 4 : 3, edge: true, spark: 26, paint: sheet(rust) });
+  const brass = b.stuff({ ramp: BRONZE, gain: 1.5, lift: big ? -0.06 : 0.0, least: big ? 0 : 2, steps: big ? step7 : [1, 2, 2, 3, 4, 4, 5], seam: 0.45, whole: 3, edge: big, spark: big ? 18 : undefined });
+  const iron = b.stuff({ ramp: IRON, gain: 1.45, lift: -0.13, steps: step7, seam: 0.45, whole: 3, edge: true, spark: big ? 22 : undefined });
+  const copper = b.stuff({ ramp: COPPERS, gain: big ? 1.45 : 1.25, lift: big ? -0.1 : -0.14, least: big ? 0 : 1, steps: step7, seam: 0.45, whole: 3, edge: big, spark: big ? 16 : undefined });
   const rod = b.stuff({ ramp: IRON, gain: 1.3, lift: 0.12, steps: [2, 2, 3, 4, 5, 6, 6], seam: 0.4, whole: 2, bold: 1.4 });
   const soot = b.stuff({ ramp: SOOT, gain: 1.2, lift: -0.08, seam: 0.5, whole: 3, takes: 0.8 });
   const bore = b.stuff({ ramp: SOOT, takes: 0.3, paint: (_u, _v, t) => -t });
@@ -74,7 +74,7 @@ export function machineSolid(sc: Sculpt, big: boolean): Solid7 {
     if (s === undefined) {
       const c = [0, 1, 2, 3, 4].map((t) => probe(sc.mats[mi], prim, t, p)), on = lum(rgb(c[4])) > 120;
       const mid = rgb(c[2]);
-      lamps.set(mi, (s = b.stuff({ ramp: on ? FIRE : seven([c[0], c[1], c[2], c[3], c[4]]), takes: 0, glows: true, seam: on ? undefined : 0.4, paint: on ? (_u, v, t) => (lum(mid) > 190 ? (v < 0.5 ? 6 : 5) : v < 0.5 ? 5 : 3) - t : undefined })));
+      lamps.set(mi, (s = b.stuff({ ramp: on ? FIRE : seven([c[0], c[1], c[2], c[3], c[4]]), takes: 0, glows: true, seam: on ? undefined : 0.4, paint: on ? (_u, v, t) => (!big ? (v < 0.3 ? 5 : v < 0.65 ? 3 : 2) : lum(mid) > 190 ? (v < 0.5 ? 6 : 5) : v < 0.5 ? 5 : 3) - t : undefined })));
     }
     return s;
   };
@@ -129,6 +129,12 @@ export function machineSolid(sc: Sculpt, big: boolean): Solid7 {
     const m = glows || fam === 'light' ? lamp(q.mat, q, mid) : fam === 'brass' ? brass : fam === 'iron' ? iron : fam === 'copper' ? copper : fam === 'dark' ? soot : other(q.mat);
     if (q.k === 'tri') { b.tri(name, m, q.a, q.b, q.c); b.tri(name, m, q.a, q.c, q.b); return; }
     if (q.k === 'cone') {
+      // (a small barrel ends where its mouth is)
+      const mouth = tag === 'barrel' && !big ? sc.prims.find((p) => p.k === 'ell' && p.tag === 'bore' && p.piece === q.piece) as Extract<Prim, { k: 'ell' }> | undefined : undefined;
+      if (mouth) {
+        const w = sub(q.b, q.a), k = dot(sub(mouth.c, q.a), w) / dot(w, w);
+        if (k > 0.2 && k < 1) q = { ...q, b: lerp3(q.a, q.b, k), rb: q.ra + (q.rb - q.ra) * k };
+      }
       const v = sub(q.b, q.a), L = len(v), ax = norm(v, [0, 0, 1]), { ra, rb } = q;
       if (tag === 'tyre' || tag === 'roller') {
         // THE TYRE: iron, its lugs standing off it one after another, turned as far as its wheel is
@@ -199,9 +205,9 @@ export function machineSolid(sc: Sculpt, big: boolean): Solid7 {
       }
       // a block of plate, its long edges cut off
       const [T, U, V] = [...all].sort((p, r) => r[1] - p[1]).map((p) => p[0]);
-      const cut = Math.min(0.32, (q.round || 0.2) / Math.max(0.3, Math.min(len(U), len(V))) * 0.6 + 0.08);
+      const { c: mc } = q, cut = Math.min(0.32, (q.round || 0.2) / Math.max(0.3, Math.min(len(U), len(V))) * 0.6 + 0.08);
       const face = [[1, 1 - cut], [1 - cut, 1], [-1 + cut, 1], [-1, 1 - cut], [-1, -1 + cut], [-1 + cut, -1], [1 - cut, -1], [1, -1 + cut]] as const;
-      b.loft(tag === 'guard' ? `${q.piece}:guard` : name, m, [face.map(([x, y]) => at3(at3(q.c, T, -1), U, x, V, y)), face.map(([x, y]) => at3(at3(q.c, T, 1), U, x, V, y))], { cap: [true, true] });
+      b.loft(tag === 'guard' ? `${q.piece}:guard` : name, m, [face.map(([x, y]) => at3(at3(mc, T, -1), U, x, V, y)), face.map(([x, y]) => at3(at3(mc, T, 1), U, x, V, y))], { cap: [true, true] });
       return;
     }
     // A BALL OR A DISC
@@ -210,15 +216,27 @@ export function machineSolid(sc: Sculpt, big: boolean): Solid7 {
       // THE FURNACE: the fire far in, bright at its heart, and ribs of iron before it: they stand black against it, lit from within on their edges
       const ax = looks(small), [y0] = turned(ax), x0 = cross(y0, ax), r = len(big1) * GRATE.k, M = m, hot = lit(q.mat, q, mid);
       q = { ...q, c: at3(at3(q.c, y0, r * GRATE.up), ax, GRATE.out) };
+      const { c: at0 } = q;
       const fire = hot ? furnace : M;
-      lathe(name, bore, q.c, ax, [[ls + 0.3, r * 1.1], [ls + 0.31, r]], 14, { cap: [false, true] });
+      lathe(name, bore, at0, ax, [[ls + 0.3, r * 1.1], [ls + 0.31, r]], 14, { cap: [false, true] });
       const flame = (k: number, a: number, v: number): void => {
-        const pts = ring(at3(q.c, ax, ls + a), mul(x0, r * k * 1.05), mul(y0, r * k), 10, (_d, j) => 0.85 + 0.25 * hash(j * 3 + k * 10));
-        for (let j = 0; j < 10; j++) b.tri(name + 'f', fire, at3(q.c, ax, ls + a), pts[j], pts[(j + 1) % 10], 0, -1, [0, v, 0, v, 0, v]);
+        const pts = ring(at3(at0, ax, ls + a), mul(x0, r * k * 1.05), mul(y0, r * k), 10, (_d, j) => 0.85 + 0.25 * hash(j * 3 + k * 10));
+        for (let j = 0; j < 10; j++) b.tri(name + 'f', fire, at3(at0, ax, ls + a), pts[j], pts[(j + 1) % 10], 0, -1, [0, v, 0, v, 0, v]);
       };
       flame(0.98, 0.5, 0.9); flame(0.68, 0.6, 0.5); flame(0.32, 0.7, 0.1);
-      for (const k of [-0.36, 0.36]) b.block(`${name}r${k}`, bore, at3(at3(q.c, ax, ls + 1.5), x0, k * r), mul(y0, r * Math.sqrt(1 - k * k) * 1.02), mul(x0, 0.6), mul(ax, 0.5), 0.05);
-      if (hot) b.glows.push({ a: at3(q.c, ax, ls + 3), b: at3(q.c, ax, ls + 3), r: r * 2.2, k: 1.25 });
+      for (const k of [-0.36, 0.36]) b.block(`${name}r${k}`, bore, at3(at3(at0, ax, ls + 1.5), x0, k * r), mul(y0, r * Math.sqrt(1 - k * k) * 1.02), mul(x0, 0.6), mul(ax, 0.5), 0.05);
+      if (hot) b.glows.push({ a: at3(at0, ax, ls + 3), b: at3(at0, ax, ls + 3), r: r * 2.2, k: 1.25 });
+      return;
+    }
+    if (tag === 'bore') {
+      // (a small gun's mouth: black, a bright lip round it, the pilot flame deep in it)
+      const barrel = sc.prims.filter((p) => p.k === 'cone' && p.tag === 'barrel' && p.piece === q.piece).pop() as Extract<Prim, { k: 'cone' }> | undefined;
+      let ax = norm(small);
+      if (barrel && dot(ax, sub(barrel.b, barrel.a)) < 0) ax = mul(ax, -1);
+      const r = len(big1);
+      lathe(name + 'l', brass, q.c, ax, [[-0.6, r * 1.5], [0.7, r * 1.6], [0.8, r * 1.1]], 10, { dk: 0.06 });
+      lathe(name, bore, q.c, ax, [[0.6, r * 1.2], [0.75, r * 1.15]], 10, { cap: [false, true] });
+      lathe(name + 'p', pilot, at3(q.c, ax, 0.85), ax, [[0, r * 0.62], [0.05, r * 0.55]], 5, { cap: [false, true] });
       return;
     }
     if (tag === 'bezel') { const ax = looks(small), [x, y] = turned(ax), r = len(big1) * GRATE.k * 0.95, c = at3(at3(q.c, x, r * GRATE.up), ax, GRATE.out); lathe(name, iron, c, ax, [[-ls * 4, r * 0.9], [ls * 0.4, r * 1.12], [ls * 1.6, r * 1.06], [ls * 1.6, r * 0.84]], 14, { own: [0, 1, 2] }); rivets(`${name}~2`, ring(at3(c, ax, ls * 1.6), mul(x, r * 0.96), mul(y, r * 0.96), 8), ax, 2); return; }

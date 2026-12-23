@@ -4,6 +4,7 @@
 ## Its pictures are cut out of her effects' sheet, which is let go of again: some thirty little ones.
 extends RefCounted
 
+const Anew := preload("res://scripts/heroes/tinkerer_anew.gd")
 const TK := preload("res://scripts/heroes/tinkerer_turrets.gd")
 const RL := preload("res://scripts/heroes/tinkerer_rigs_look.gd")
 
@@ -29,8 +30,8 @@ var _was := -1
 
 
 func _init() -> void:
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/tinkerer_fx.json"))
-	var img: Image = (load("res://assets/heroes/tinkerer_fx-0.png") as Texture2D).get_image()
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Anew.file("tinkerer_fx.json")))
+	var img: Image = (load(Anew.file("tinkerer_fx-0.png")) as Texture2D).get_image()
 	if img.is_compressed():
 		img.decompress()
 	for s in [["tumble", 8], ["open", 15], ["shot", 11], ["stand", 1]]:

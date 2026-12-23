@@ -17,6 +17,7 @@ import { crc32, deflateSync } from 'node:zlib';
 import { Px } from '../src/engine/px';
 import type { Sprite } from '../src/engine/px';
 import { paintWithoutCanvas, paintingOf } from '../tests/helpers';
+import { TINKERER_ANEW } from '../src/art/tinkerer_anew';
 import { gameSwitches } from './godot_switches';
 import { Light, SMOKE, cloud } from '../src/dev/warlock_fx';
 import { BREW, CAP, VAPOUR, lampRing, thud, vialBurst, vialSprite } from '../src/dev/contraption_fx';
@@ -39,6 +40,9 @@ import { P } from '../src/art/palette';
 
 paintWithoutCanvas();
 gameSwitches();
+// (THE TINKERER PAINTED ANEW: TINK_ANEW=1 makes them new, into a folder of their own beside today's: godot/scripts/heroes/tinkerer_anew.gd)
+TINKERER_ANEW.on = process.env.TINK_ANEW === '1';
+const OUT = `godot/assets/${TINKERER_ANEW.on ? 'heroes_anew' : 'heroes'}`;
 const G = 2;
 const VIEWS = ['front', 'back'] as const;
 
@@ -136,11 +140,13 @@ for (const r of SHELL_RADII) {
 }
 
 // ---- THE GOLEM ----
+// (painted anew, her effects alone: the look with legs is no longer shown, tinkerer_look.gd WHEEL_LOOK)
+const GVIEWS = TINKERER_ANEW.on ? [] : VIEWS;
 const golem = new Map<string, Sprite>();
 const clips: Record<string, { n: number; fps: number; hit: number | null }> = {};
 let aura: { x: number; y: number; r: number; color: string; a: number } | null = null;
 const art = makeGolemArt('cannon');
-for (const view of VIEWS) {
+for (const view of GVIEWS) {
   const set = art[view];
   const idle = set.idle[0];
   golem.set(`${view}:idle:0`, idle);
@@ -170,7 +176,7 @@ for (const view of VIEWS) {
   }
 }
 // (ITS SMALL SHOT: its cannon brought down and fired, art/tinkerer_art.ts golemSet attack2)
-for (const view of VIEWS) {
+for (const view of GVIEWS) {
   const c = art[view].clips!.attack2!;
   clips.shot = { n: c.frames.length, fps: c.fps, hit: c.hit ?? null };
   c.frames.forEach((s, i) => golem.set(`${view}:shot:${i}`, s));
@@ -178,7 +184,7 @@ for (const view of VIEWS) {
 // (ITS BIG SHOT, frame by frame from her whistle (dev/golem_moves.ts chargeFrame says which): the cannon's shell, the tesla coil's
 // beam; and everything at it as it braces, charges and fires, on the floor under it and in the air over it)
 const charge: Record<string, number> = {};
-for (const gun of ['cannon', 'tesla'] as const) for (const view of VIEWS) {
+for (const gun of ['cannon', 'tesla'] as const) for (const view of GVIEWS) {
   const frames = golemCharge(view, gun);
   charge[gun] = frames.length;
   frames.forEach((s, i) => golem.set(`${gun}:${view}:charge:${i}`, s));
@@ -190,7 +196,7 @@ for (const gun of ['cannon', 'tesla'] as const) for (const view of VIEWS) {
 }
 // (HER TREE'S GUN ARM: the Golem with the tesla coil in its cannon's place, standing, running, rocket-jumping and winding down)
 const tesla = makeGolemArt('tesla');
-for (const view of VIEWS) {
+for (const view of GVIEWS) {
   golem.set(`tesla:${view}:idle:0`, tesla[view].idle[0]);
   tesla[view].clips!.fall!.frames.forEach((s, i) => golem.set(`tesla:${view}:down:${i}`, s));
   golemRunFrames(view, 'tesla').forEach((s, i) => golem.set(`tesla:${view}:run:${i}`, s));
@@ -206,7 +212,7 @@ for (const view of VIEWS) {
 // (as the painter reads them: in the figures' own measure, the world's x and y along the floor and z up, golemShotAt's muzzle)
 const muzzle: Record<string, number[][]> = {};
 const mouth = (gun: 'cannon' | 'tesla', f: number, view: 'front' | 'back'): number[] => [...golemShotAt(gun, f, view, () => [0, 0]).muzzle];
-for (const view of VIEWS) {
+for (const view of GVIEWS) {
   muzzle[`cannon:${view}`] = [mouth('cannon', GCHARGE.fire, view)];
   muzzle[`tesla:${view}`] = Array.from({ length: BEAM_FRAMES + 1 }, (_, k) => mouth('tesla', GCHARGE.fire + k, view));
 }
@@ -214,7 +220,7 @@ rocketPuffFx().forEach((list, v) => list.forEach((s, age) => golem.set(`puff${v}
 // (ITS TRAIL: the puffs born at each frame b of its flight, for each view, turned over or not: where they are (tiles from where it
 // took off, less the way it has come, dx and dy times b over its flight, which the game adds) and how high, and which puff)
 const trail: Record<string, [number, number, number, number][][]> = {};
-for (const view of VIEWS) for (const flip of [false, true]) {
+for (const view of GVIEWS) for (const flip of [false, true]) {
   const births: [number, number, number, number][][] = [[]];
   for (let b = 1; b <= ROCKET.flight; b++) births.push(rocketTrail(view, flip, 0, 0, b).filter((p) => p.age === 0).map((p) => [p.x, p.y, p.up, p.v]));
   trail[`${view}:${flip ? 1 : 0}`] = births;
@@ -296,12 +302,12 @@ function pack(pics: Map<string, Sprite>, name: string): Record<string, number[]>
       for (let c = 0; c < 4; c++) out[d + c] = p.d[o + c];
     }
   }
-  sheets.forEach((d, n) => writeFileSync(`godot/assets/heroes/${name}-${n}.png`, png(SHEET_W, Math.max(1, heights[n]), d)));
+  sheets.forEach((d, n) => writeFileSync(`${OUT}/${name}-${n}.png`, png(SHEET_W, Math.max(1, heights[n]), d)));
   console.log(`${name}: ${pics.size} pictures on ${sheets.length} sheet(s) ${SHEET_W} wide, ${heights.join(', ')} tall`);
   return placed;
 }
 const blow = golemBlow();
-writeFileSync('godot/assets/heroes/golem.json', JSON.stringify({
+if (!TINKERER_ANEW.on) writeFileSync(`${OUT}/golem.json`, JSON.stringify({
   pics: pack(golem, 'golem'),
   clips,
   aura,
@@ -319,7 +325,7 @@ writeFileSync('godot/assets/heroes/golem.json', JSON.stringify({
     beamFrames: BEAM_FRAMES, beamEndUp: BEAM_END_UP, muzzle, unitsPerTile: UNITS_PER_TILE, shellRadii: SHELL_RADII,
   },
 }));
-writeFileSync('godot/assets/heroes/tinkerer_fx.json', JSON.stringify({
+writeFileSync(`${OUT}/tinkerer_fx.json`, JSON.stringify({
   pics: pack(fx, 'tinkerer_fx'),
   brew: BREW,
   gunGlow: GUN_GLOW,
