@@ -8,7 +8,7 @@ import type { Ramp } from './kit';
 import { add, cross, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
 import type { Hit } from '../dev/sculpt';
-import { Fig, TAU, dot3, hash, len3, lerp, lerp3, mod, shadeOf } from './desert_kit';
+import { Fig, STILL, TAU, dot3, hash, len3, lerp, lerp3, mod, shadeOf } from './desert_kit';
 
 /** Old linen, tea-brown: never clean, never white. */
 export const LINEN: Ramp = ['#24161e', '#573a34', '#92694a', '#d8ac74', '#fce6b4'];
@@ -119,4 +119,18 @@ export function along(S: readonly V3[], t: number): V3 {
     const [a, b, d, e] = [p(i - 1)[n], p(i)[n], p(i + 1)[n], p(i + 2)[n]];
     return 0.5 * (2 * b + (d - a) * k + (2 * a - 5 * b + 4 * d - e) * k * k + (3 * b - a - 3 * d + e) * k ** 3);
   }) as unknown as V3;
+}
+/** ALL OF A FIGURE `k` TIMES ITS SIZE about its floor point, once it is built: its dots stay the picture's own, and it is painted in the
+ *  lengths it was built in. */
+export function grow(g: Fig, k: number): void {
+  const m = (v: V3): V3 => mul(v, k);
+  g.sc.prims.forEach((p, i) => {
+    const c = { ...p, blend: p.blend * k, ...(p.cuts ? { cuts: p.cuts.map((q) => ({ n: q.n, o: q.o * k })) } : {}) };
+    if (c.k === 'cone') Object.assign(c, { a: m(c.a), b: m(c.b), ra: c.ra * k, rb: c.rb * k });
+    else if (c.k === 'tri') Object.assign(c, { a: m(c.a), b: m(c.b), c: m(c.c), thick: c.thick * k });
+    else Object.assign(c, { c: m(c.c), axes: c.axes.map(m), ...(c.k === 'box' ? { round: c.round * k } : {}) });
+    g.sc.prims[i] = c;
+  });
+  const was = g.whole ?? STILL;
+  g.whole = { to: (q) => m(was.to(q)), way: (v) => m(was.way(v)), back: (p) => was.back(mul(p, 1 / k)) };
 }

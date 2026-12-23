@@ -5,9 +5,11 @@
 //   onearm   the left arm gone at the shoulder, its bands hanging from the stump; its head fallen over to that side
 //   dragger  wound over head and all but one eye; its leg's band unrolled, trailing behind it over the floor
 //   shroud   bowed under a torn shroud over its head and back
+import { Px } from '../engine/px';
+import { dot } from './desert_show';
 import { ENEMY_RIM, FLAME } from './mkit';
 import type { Ramp } from './kit';
-import { add, cross, mul, norm, sub } from './skeleton';
+import { add, cross, mul, norm, project, sub } from './skeleton';
 import type { V3 } from './skeleton';
 import { draw } from '../dev/sculpt';
 import type { Drawn } from '../dev/sculpt';
@@ -426,3 +428,22 @@ const OUT: Clip<MuPose> = {
 };
 export const MU_CLIPS = { stand: STAND, walk: WALK, limp: LIMP, attack: RUSH, hang: HANG, cling: CLING, hurt: HURT, die: DIE, burn: BURN, raised: RAISED, wall: OUT };
 void easeIn;
+
+/** THE HOLE IT LEAVES in the painted wall: the dark behind the plaster, its broken edge pale; its floor point the mummy's own, 22 before it. */
+export function wallHole(yaw: number, C: Canvas = MU_CANVAS): Px {
+  const px = new Px(C.w, C.h);
+  const g = new Fig(yaw);
+  const inside = (l: number, u: number): number => {
+    const e = (hash(Math.floor(u / 4), Math.floor(l / 5), 71) - 0.5) * 4 + Math.sin(u * 0.45 + l * 0.2) * 1.4;
+    const body = 11 - Math.abs(l - 0.5) + e - Math.max(0, u - 52) * 1.1 - Math.max(0, 10 - u) * 0.35;
+    const arm = 5 - Math.hypot(l - 12, (u - 47) * 0.8) + e * 0.7;
+    return Math.max(body, arm);
+  };
+  for (let l = -20; l <= 22; l += 0.4) for (let u = 1; u <= 64; u += 0.4) {
+    const d = inside(l, u);
+    if (d < 0) continue;
+    const p = project(g.W([-22, l, u]), 'front');
+    dot(px, C.ax + p[0], C.ay + p[1], d < 0.9 ? '#fffaea' : d < 1.9 ? '#c4b09e' : d < 2.8 ? '#4a3850' : hash(Math.round(l), Math.round(u), 5) < 0.06 ? HOLLOW[4] : HOLLOW[1], 1);
+  }
+  return px;
+}

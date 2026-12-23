@@ -8,11 +8,12 @@ import { add, cross, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
 import { draw } from '../dev/sculpt';
 import type { Drawn } from '../dev/sculpt';
-import { D, Fig, dot3, hash, jointsOf, lerp, lerp3, mod, offRod, seg, shadeOf } from './desert_kit';
-import type { Canvas, Frame, Joints, ManPose } from './desert_kit';
+import { D, Fig, TAU, crack, dot3, easeIn, easeOut, hash, jointsOf, keyed, lerp, lerp3, linear, mod, offRod, planted, seg, shadeOf, stride } from './desert_kit';
+import type { Canvas, Clip, Frame, Joints, ManPose } from './desert_kit';
+import { chips } from './tomb_show';
 import { GILT, LAPIS, REDDLE, openHand } from './tomb_kit';
 
-export const PR_CANVAS: Canvas = { w: 340, h: 300, ax: 170, ay: 215 };
+export const PR_CANVAS: Canvas = { w: 380, h: 340, ax: 190, ay: 245 };
 const LACQUER: Ramp = ['#07060f', '#12101f', '#252339', '#57587a', '#f2e6cc'];
 const FINE: Ramp = ['#3a2c42', '#8a7068', '#cbb192', '#f2e2bc', '#fffbea'];
 const FRAME: Frame = { hipU: 38, hipOut: 3.7, thigh: 18.6, shin: 18.4, waist: [0, 0, 42], shoulder: [0, 9.2, 60], neck: [0.6, 0, 63], armUp: 17, armFore: 17.5 };
@@ -31,17 +32,22 @@ export interface PrPose extends ManPose {
   jaw: number;
   fall: readonly [number, number];
   dead: number;
+  /** His lacquer split, 0 to 1; its flakes falling, frames ago (under 0: none). */
+  cracks: number;
+  flakes: number;
 }
+/** The staff from foot to the middle of its fan. */
+const LONG = 101;
 /** WAITING: straight, grave, the staff stood on the floor, his long hand laid open before his collar. */
 export const PR_STAND: PrPose = {
   hip: [0, 0, -0.8], hips: [0, 0, 0], chest: [2, 0, 0], head: [6, 0, -4], handR: [1, -23, 53], handL: [15, 6, 56], footR: [-4, -4, 2.6], footL: [6, 4, 2.6], outR: -16, outL: 8,
-  elbowR: [-0.5, -1, -0.4], elbowL: [-0.2, 1, -0.6], staff: norm([0.02, -0.06, 1]), foot: 53, face: [1, 0, 0], burn: 0.35, palm: [-0.4, -0.7, 0.3], curl: 0.35, spread: 0.7, wind: [-0.12, 0, 0], jaw: 0, fall: [0, 0], dead: 0,
+  elbowR: [-0.5, -1, -0.4], elbowL: [-0.2, 1, -0.6], staff: norm([0.02, -0.06, 1]), foot: 53, face: [1, 0, 0], burn: 0.35, palm: [-0.4, -0.7, 0.3], curl: 0.35, spread: 0.7, wind: [-0.12, 0, 0], jaw: 0, fall: [0, 0], dead: 0, cracks: 0, flakes: -1,
 };
 /** HE CALLS THE SIGN DOWN: a long step, all of him drawn up after the staff held as high as his arm goes; the other hand thrown out flat over
  *  the place, its fingers wide; his muzzle comes down to look along it. */
 export const PR_CALL: PrPose = {
   hip: [5, 0, -5], hips: [-6, 0, -16], chest: [-13, 9, -22], head: [30, -6, 34], handR: [-3, -25, 91], handL: [44, 17, 57], footR: [-17, -7, 3.4], footL: [20, 5, 2.6], toeR: 16, outR: -38, outL: 4,
-  elbowR: [0, -1, -0.2], elbowL: [0, 0.6, -0.9], staff: norm([0.3, -0.2, 1]), foot: 40, face: norm([1, 0.05, -0.2]), burn: 1, palm: [0.2, 0, -1], curl: 0.12, spread: 1.7, wind: [-0.75, -0.1, 0.25], jaw: 0.7, fall: [0, 0], dead: 0,
+  elbowR: [0, -1, -0.2], elbowL: [0, 0.6, -0.9], staff: norm([0.3, -0.2, 1]), foot: 40, face: norm([1, 0.05, -0.2]), burn: 1, palm: [0.2, 0, -1], curl: 0.12, spread: 1.7, wind: [-0.75, -0.1, 0.25], jaw: 0.7, fall: [0, 0], dead: 0, cracks: 0, flakes: -1,
 };
 /** HE RAISES THEM: both arms drawn slowly up and out, the bands of the fallen running from his open hands. */
 export const PR_RAISE: PrPose = {
@@ -63,9 +69,9 @@ function pleats(g: Fig, J: Joints, m: number, piece: string, c0: V3, turn: (v: V
       const k = j / 6;
       const r = Math.hypot(Math.cos(a) * lerp(r0[0], r1[0], k), Math.sin(a) * lerp(r0[1], r1[1], k));
       let p = add(add(c0, mul(out, r)), add([0, 0, -long * k], mul(wind, k * k * long * 0.55)));
-      if (keep) for (let t = 0; t < 3; t++) for (const s of ['R', 'L'] as const) for (const [A, B, q] of [[J.leg[s].hip, J.leg[s].knee, 4.6], [J.leg[s].knee, J.leg[s].ankle, 4]] as const) {
+      if (keep) for (let t = 0; t < 3; t++) for (const s of ['R', 'L'] as const) for (const [A, B, q] of [[J.leg[s].hip, J.leg[s].knee, 6.6], [J.leg[s].knee, J.leg[s].ankle, 5.6]] as const) {
         const f = offRod(p, A, B);
-        if (f.d < q) p = add(p, mul(norm(add(f.out, mul(out, 0.9))), q - f.d));
+        if (f.d < q) p = add(p, mul(norm(add(f.out, mul(out, 1.5))), (q - f.d) * 1.2));
       }
       pts.push([p[0], p[1], Math.max(1.2, p[2])]);
       w.push(((r * (Math.abs(to - from) * D)) / n) * 1.25 + 0.4);
@@ -81,7 +87,17 @@ export function priest(yaw: number, pose: Partial<PrPose> = {}, C: Canvas = PR_C
   const J = jointsOf(FRAME, Q);
   const T = J.chest;
   const H = J.head;
-  const lac = g.sc.mat({ ramp: LACQUER, crease: 0.25 });
+  const lac = g.sc.mat({
+    ramp: LACQUER, crease: 0.25,
+    paint: (h) => {
+      if (Q.cracks <= 0) return null;
+      // (it splits from the breast outward; what burnt in him shows, then goes out)
+      const q = (h.prim.piece === 'head' || h.prim.piece.startsWith('ear') ? H : T).back(g.own(h));
+      const k = crack(q, 7.5);
+      if (hash(Math.floor(q[1] / 9), Math.floor(q[2] / 9), 4) > Q.cracks * 1.3) return null;
+      return k < 0.32 * Q.cracks + 0.1 ? (Q.dead > 0.9 ? GILT[1] : FLAME[4]) : k < 0.66 * Q.cracks ? (Q.dead > 0.9 ? LACQUER[0] : FLAME[2]) : null;
+    },
+  });
   const ear = g.sc.mat({ ramp: REDDLE, crease: 0.2 });
   const gold = g.sc.mat({ ramp: GILT, crease: 0.2 });
   const kilt = g.sc.mat({ ramp: FINE, crease: 0.3, paint: (h) => (h.prim.tag === 'p1' ? shadeOf(FINE, h.tone - 1) : null) });
@@ -174,7 +190,7 @@ export function priest(yaw: number, pose: Partial<PrPose> = {}, C: Canvas = PR_C
   // THE STAFF, and on it THE FAN: nine gold blades about a burning coal, broad as his shoulders
   const fist = J.arm.R.fist;
   const S = (n: number): V3 => add(fist, mul(sd, n));
-  const top = 50;
+  const top = LONG - Q.foot;
   g.cone(wood, 'staff', S(-Q.foot + 2), S(top - 6), 1.05, 1.05, 0.1);
   for (const n of [-Q.foot + 2, -14, 14, 34]) g.cone(gold, 'st' + n, S(n - 1.2), S(n + 1.2), 1.7, 1.7, 0.1);
   const nf = norm(sub(Q.face, mul(sd, dot3(Q.face, sd))), [1, 0, 0]);
@@ -197,5 +213,87 @@ export function priest(yaw: number, pose: Partial<PrPose> = {}, C: Canvas = PR_C
     const q: V3[] = [[2, -5], [11, -6], [18, 0], [20, 8], [17.6, 15]].map(([x, z]) => add(c, add(mul(ac, s * x), mul(sd, z))));
     g.rod(fan, 'horn' + s, q, [1.5, 1.7, 1.5, 1.1, 0.3], 0.5);
   }
-  return draw(g.sc, 'front', C.ax, C.ay, C, undefined, Q.dead > 0.5 ? null : ENEMY_RIM);
+  if (Q.flakes >= 0) { const fl = g.sc.mat({ ramp: LACQUER, crease: 0 }); chips(g, fl, T.to([6, 0, 54]), [1, 0, 0], Q.flakes, 14, 2.6, 26, 12, 9, 10); chips(g, fl, T.to([0, 0, 50]), [0.2, 0.9, 0], Q.flakes - 7, 9, 2.2, 22, 13, 9, 8); }
+  return draw(g.sc, 'front', C.ax, C.ay, C, undefined, Q.dead > 0.9 ? null : ENEMY_RIM);
 }
+
+// ------------------------------------------------------------------------------------------------ HIS MOVES
+const STAND: Clip<PrPose> = {
+  frames: 90, loop: true,
+  pose: (f) => { const b = Math.sin((f / 90) * TAU); const c = Math.sin((f / 90) * TAU + 1.2); return { ...PR_STAND, chest: [2 - b * 1.6, 0, 0], head: [6 + c * 2, 0, -4 + b * 5], handL: [15, 6, 56 + b * 1.6], curl: 0.35 + c * 0.12, wind: [-0.12 - b * 0.04, 0, 0], burn: 0.35 }; },
+};
+/** HIS WALK, 60 frames a round: long slow steps, each foot set like a thing of weight; the staff's foot set down with every other one. */
+export const PR_PACE = 0.5 * 39.19 / 30;
+const WALK: Clip<PrPose> = {
+  frames: 60, loop: true, carry: (f) => [f * PR_PACE, 0],
+  pose: (f) => {
+    const p = f / 60;
+    const [r, ru] = stride(p, 0.62, PR_PACE * 60, 4.5);
+    const [l, lu] = stride(p + 0.5, 0.62, PR_PACE * 60, 4.5);
+    const [st, su] = stride(p + 0.42, 0.62, PR_PACE * 60, 6);
+    const side = Math.cos((p - 0.1) * TAU);
+    const u = 53 + su * 0.6;
+    const way = norm([-(st * 0.012), 0, 1]);
+    return { ...PR_STAND, hip: [1, -side * 1.2, -1.4 - 0.7 * Math.cos(p * 2 * TAU)], hips: [0, side * 2, -side * 6], chest: [4, -side * 2, side * 7], head: [5, 0, -side * 5], footR: [r, -4, 2.6 + ru], footL: [l, 4, 2.6 + lu], toeR: ru > 1 ? 14 : 0, toeL: lu > 1 ? 14 : 0, handR: [st * 0.5 + 3, -23, u], staff: way, foot: Math.max(40, (u - Math.max(1, su)) / way[2]), wind: [-0.6, side * 0.1, 0.02] };
+  },
+};
+/** THE SIGN, 92 frames: he gathers, bowed, the staff drawn back; rises, slowly, all of him after it, his hand flung out over the place (the sign
+ *  begins at 20); strains higher while it grows, one whole second; then the staff comes down with all of him behind it, its foot on the
+ *  floor at 50 as the sign takes; stays bowed over it. */
+export const PR_HIT = 50;
+export const PR_SIGN = 20;
+const CALL: Clip<PrPose> = {
+  frames: 92, hit: PR_HIT,
+  pose: (() => {
+    const down = norm([0.1, -0.06, 1]);
+    const b = keyed<PrPose>(PR_STAND, [
+      [0, {}], [9, { hip: [-5, 0, -9], hips: [4, 0, -12], chest: [22, 0, -20], head: [-6, 0, 24], handR: [-10, -25, 50], staff: norm([-0.3, -0.12, 1]), foot: 45, handL: [16, 12, 46], curl: 0.9, spread: 0.3, wind: [0.1, 0, 0] }],
+      [20, { ...PR_CALL, burn: 0.7 }], [36, { chest: [-16, 9, -24], handR: [-5, -24, 93], burn: 0.9, curl: 0.4 }], [47, { hip: [2, 0, -1], chest: [-20, 9, -26], head: [38, -6, 36], handR: [-8, -23, 96], staff: norm([0.12, -0.16, 1]), foot: 42, burn: 1, curl: 0.9, spread: 1.2, toeR: 22, wind: [-0.3, 0, -0.1] }],
+      [48, { handR: [-7, -23, 97] }, linear], [49, { hip: [8, 0, -7], hips: [6, 0, -4], chest: [4, 0, -8], head: [10, 0, 10], handR: [16, -20, 66], staff: down, foot: 42 }, linear],
+      [50, { hip: [12, 0, -15], hips: [18, 0, 0], chest: [26, 0, 0], head: [-26, 0, 0], handR: [27, -14, 42.6], foot: 42, handL: [25, 17, 27], elbowL: [-0.6, 1, 0.2], palm: [0, -1, 0], curl: 1.3, spread: 0.2, wind: [-0.9, 0, 0.7], jaw: 1 }, linear],
+      [54, { hip: [12, 0, -18], chest: [31, 0, 0], handR: [27, -14, 42.2], wind: [-0.4, 0, 0.1], jaw: 0.6 }, easeOut], [66, { burn: 0.5, wind: [-0.2, 0, 0] }],
+      [80, { hip: [3, 0, -5], hips: [4, 0, 0], chest: [10, 0, 0], head: [0, 0, 0], handR: [14, -20, 50], foot: 49, handL: [18, 9, 48], palm: PR_STAND.palm, elbowL: PR_STAND.elbowL, curl: 0.5, spread: 0.6, jaw: 0 }], [92, { ...PR_STAND }],
+    ]);
+    const R = planted(PR_STAND.footR, [[3, 9, [-14, -6, 2.6], 4], [47, 50, [-10, -7, 2.6], 5], [70, 80, PR_STAND.footR, 4]]);
+    const L = planted(PR_STAND.footL, [[11, 19, [21, 5, 2.6], 7], [80, 90, PR_STAND.footL, 4]]);
+    return (f) => { const q = b(f); const s = f > 22 && f < 48 ? Math.sin(f * 2.4) * 0.5 : 0; return { ...q, footR: R(f), footL: L(f), toeR: f > 49 && f < 70 ? 40 : f > 20 && f < 49 ? q.toeR : 0, handR: add(q.handR, [0, s, 0]) }; };
+  })(),
+};
+/** HE RAISES THEM, 100 frames: both arms from the floor to over his head, as slow as a tide, his fingers closing on what he lifts. */
+const RAISE: Clip<PrPose> = {
+  frames: 100,
+  pose: (() => {
+    const b = keyed<PrPose>(PR_STAND, [
+      [0, {}], [16, { hip: [3, 0, -13], hips: [14, 0, 0], chest: [28, 0, 0], head: [-30, 0, 0], handR: [22, -25, 42], staff: norm([-0.05, -0.1, 1]), foot: 40.5, handL: [27, 20, 29], palm: [0.2, 0, 1], elbowL: [-0.3, 1, -0.3], curl: 0.15, spread: 1.6, burn: 0.6, wind: [0, 0, 0] }],
+      [22, { curl: 0.9 }], [62, { ...PR_RAISE, curl: 0.95, burn: 1 }], [72, { chest: [-17, 0, -4], handR: [13, -30, 82], handL: [20, 31, 85], jaw: 0.6 }], [82, {}], [100, { ...PR_STAND }],
+    ]);
+    const R = planted(PR_STAND.footR, [[4, 13, [-9, -7, 2.6], 4], [86, 96, PR_STAND.footR, 4]]);
+    const L = planted(PR_STAND.footL, [[6, 15, [11, 6, 2.6], 4], [84, 94, PR_STAND.footL, 4]]);
+    return (f) => { const q = b(f); const s = f > 24 && f < 80 ? Math.sin(f * 2.2) * 0.5 : 0; return { ...q, footR: R(f), footL: L(f), handL: add(q.handL, [0, s, 0]) }; };
+  })(),
+};
+/** STRUCK, 16 frames: bent over the blow, the staff still in his fist. */
+const HURT: Clip<PrPose> = { frames: 16, pose: keyed<PrPose>(PR_STAND, [[0, {}], [2, { hip: [-6, 0, -5], hips: [-8, 5, 14], chest: [-16, 8, 20], head: [-22, 10, 24], handL: [20, 26, 62], curl: 0.1, spread: 1.7, wind: [0.8, 0.2, 0.2], jaw: 0.9 }, easeOut], [8, { hip: [-3, 0, -7], hips: [6, 0, 0], chest: [20, 0, -4], head: [4, 0, 0], handL: [10, 4, 47], curl: 0.8, wind: [-0.4, 0, 0], jaw: 0.3 }], [16, { ...PR_STAND }]]) };
+/** HIS END, 84 frames: both hands to the staff; he goes down along it, hand under hand, to his knees; his lacquer splits from the breast out and
+ *  flakes away; his head goes down last, and what burnt in him is out. */
+const DIE: Clip<PrPose> = {
+  frames: 84,
+  pose: (() => {
+    const way = norm([-0.02, 0.05, 1]);
+    const foot: V3 = [17, -7, 1];
+    const on = (h: number): V3 => add(foot, mul(way, h));
+    const hold = (h: number): Partial<PrPose> => ({ handR: on(h), foot: h, staff: way, handL: on(h - 7), palm: [0, -1, 0], elbowL: [-0.2, 1, -0.4], elbowR: [-0.4, -1, -0.2], curl: 1.3, spread: 0.1 });
+    const b = keyed<PrPose>(PR_STAND, [
+      [0, {}], [4, { hip: [-6, 0, -4], hips: [-6, 0, 10], chest: [-15, 6, 12], head: [-26, 0, 14], jaw: 1, handL: [19, 14, 60], wind: [0.6, 0, 0.2], cracks: 0.1 }, easeOut], [13, { ...hold(56), hip: [2, 0, -8], hips: [8, 0, -8], chest: [14, 0, -8], head: [-10, 0, 0], wind: [-0.2, 0, 0], cracks: 0.35, burn: 0.8 }],
+      [22, { ...hold(52), cracks: 0.5 }], [38, { ...hold(37), hip: [0, 0, -20.5], hips: [6, 0, -6], chest: [16, 0, -8], head: [-18, 0, 0], jaw: 0.6, cracks: 0.8, burn: 0.4 }, easeIn], [41, { hip: [0, 0, -19] }], [44, { hip: [0, 0, -21] }],
+      [54, { head: [-26, 0, 6], jaw: 0.9, cracks: 1, burn: 0.2 }], [66, { ...hold(31), hips: [14, 0, -6], chest: [30, 0, -8], head: [44, 8, 0], jaw: 0.1, dead: 1, burn: 0 }], [69, { head: [38, 8, 0] }], [72, { head: [45, 8, 0] }], [84, {}],
+    ]);
+    const R = planted(PR_STAND.footR, [[24, 36, [-20, -6, 3.2], 4]]);
+    const L = planted(PR_STAND.footL, [[27, 38, [-17, 6, 3.2], 4]]);
+    return (f) => ({ ...b(f), footR: R(f), footL: L(f), toeR: 74 * Math.min(1, Math.max(0, (f - 24) / 12)), toeL: 74 * Math.min(1, Math.max(0, (f - 27) / 11)), kneeR: f > 24 ? [0.8, -0.2, -0.7] : [1, -0.35, 0], kneeL: f > 24 ? [0.8, 0.2, -0.7] : [1, 0.35, 0], flakes: f >= 40 ? f - 40 : -1, dead: f >= 60 ? 1 : 0 });
+  })(),
+};
+export const PR_CLIPS = { stand: STAND, walk: WALK, attack: CALL, raise: RAISE, hurt: HURT, die: DIE };
+export const prFoot = (Q: PrPose): V3 => add(jointsOf(FRAME, Q).arm.R.fist, mul(norm(Q.staff), -Q.foot));
+export const prChest = (Q: PrPose): V3 => jointsOf(FRAME, Q).chest.to([0, 0, 56]);
+export const prFeet = (Q: PrPose): V3[] => { const J = jointsOf(FRAME, Q); return [J.leg.R.ankle, J.leg.L.ankle]; };

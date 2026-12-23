@@ -47,8 +47,8 @@ for (const h of HOW) {
 const done = new Set<unknown>();
 for (const [name, k0] of Object.entries(TOMB)) {
   const K = k0 as unknown as TombKind<unknown>;
-  if (!K.feet || done.has(K.clips) || (only.length && !only.includes(name))) continue;
-  done.add(K.clips);
+  if (!K.feet || done.has(K.clips.walk) || (only.length && !only.includes(name))) continue;
+  done.add(K.clips.walk);
   const down = K.down ?? 2.4;
   const line: string[] = [];
   for (const [m, clip] of Object.entries(K.clips)) {

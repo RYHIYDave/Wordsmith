@@ -58,21 +58,21 @@ export function chips(g: Fig, m: number, at: V3, way: V3, age: number, n: number
   }
 }
 /** DUST run out low over the floor and up a little, torn, never a ring: `age` frames, `size` its reach (lengths). */
-export function dustOut(px: Px, g: Fig, C: Canvas, at: V3, age: number, size: number, seed: number, much = 1, r: Ramp = TOMB_DUST): void {
+export function dustOut(px: Px, g: Fig, C: Canvas, at: V3, age: number, size: number, seed: number, much = 1, r: Ramp = TOMB_DUST, coarse = 0): void {
   const s = age / 30;
   if (s < 0 || s > 1.25) return;
   for (let j = 0; j < 13 * much; j++) {
     // (tongues of it, each its own way, length and speed)
     const a = (j + hash(j, 1, seed) * 0.9) / (13 * much) * TAU;
     const far = size * (0.35 + hash(j, 2, seed) * 0.8) * (1 - (1 - clamp01(s / 0.7)) ** 3);
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 60 + coarse * 90; i++) {
       const k = hash(i, j, seed + 1);
       if (hash(i, j, seed + 2) < s * 0.95) continue;
       const q = far * (0.45 + 0.55 * k);
       const w = (0.12 + 0.2 * k) * (hash(i, j, seed + 3) - 0.5) * 2;
       const up = hash(i, j, seed + 4) ** 2 * size * 0.3 * (0.3 + s);
       const p = project(g.W([at[0] + Math.cos(a + w) * q, at[1] + Math.sin(a + w) * q, at[2] + up]), 'front');
-      dot(px, C.ax + p[0], C.ay + p[1], shadeOf(r, 1.2 + hash(i, j, seed + 5) * 2.8 - s), hash(i, j, 3) < 0.35 ? 2 : 1);
+      dot(px, C.ax + p[0], C.ay + p[1], shadeOf(r, 1.2 + hash(i, j, seed + 5) * 2.8 - s), (hash(i, j, 3) < 0.35 ? 2 : 1) + (hash(i, j, 8) < coarse * 0.7 ? 1 + coarse : 0));
     }
   }
 }
