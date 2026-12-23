@@ -2710,6 +2710,9 @@ func _build(where: String, arrive: String) -> void:
 			# (Plundering burned in is carried by none of them: its gold is the level's instead, loot.gd DOOR_GOLD_WORDS)
 			monsters.strength["laid"] = FoeWords.foe_words_of(dungeon_words.filter(func(w): return not loot.DOOR_WORDS.has(str(w))))
 		var mdata: Dictionary = JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/monsters.json"))
+		# (the Foreman's words, as every boss has them: jungle/foreman_ground.gd)
+		if louse != null and louse.has_method("words_of"):
+			louse.words_of(mdata, loot, Array(_arg("words").split(",", false)))
 		# (the kinds of which the floor's file itself lays a plain one, before this visit's rolls: monsters.gd CRIER_CALLS)
 		monsters.file_plain = Monsters.plain_kinds(mdata)
 		# (A FLOOR'S PACKS LAID ANEW EACH VISIT: its ordinary packs dealt out afresh by the visit's number, before any grows: shuffle_visit.gd)
@@ -4880,6 +4883,10 @@ func _fw_line(name: String, line: String, ok: bool) -> void:
 func _shoot(hero: Hero, dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	hero.unhurt = true
+	if _arg("only") == "campforeman":
+		await load("res://scripts/jungle/check_foreman.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "logcamp":
 		await load("res://scripts/jungle/check_camp.gd").new().run(self, hero, dir)
 		get_tree().quit()
