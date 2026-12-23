@@ -19,6 +19,8 @@
 ## against the game's own, fillRect for fillRect.
 extends RefCounted
 
+const Facings := preload("res://scripts/facings.gd")
+
 const GP := preload("res://scripts/act2/gp.gd")
 
 static var _D := {}
@@ -456,7 +458,8 @@ static func phantom_over(x: float, y: float, ax: float, ay: float, i: int, t: fl
 ## facing (fx, fy) as her picture does (her left in it as it is drawn: handOf with her true back).
 static func art_to_world(x: float, y: float, fx: float, fy: float, p: Array) -> Array:
 	var T: float = data()["tile3"]
-	var hand := -1.0 if fx - fy < 0.0 else 1.0
+	# (LEFT AND RIGHT, facings.gd TRUE_HAND: painted from all eight sides, never mirrored)
+	var hand := -1.0 if fx - fy < 0.0 and not (Facings.TRUE_HAND and Facings.FACINGS) else 1.0
 	var fwd: float = float(p[0]) / T
 	var left: float = float(p[1]) / T
 	return [x + fx * fwd + fy * hand * left, y + fy * fwd - fx * hand * left]
