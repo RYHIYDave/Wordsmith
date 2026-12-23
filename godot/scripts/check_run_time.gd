@@ -28,6 +28,7 @@ var _held := 0.0
 var _side_t := 0.0
 var _turns := 0
 var out_on := false
+var boss_met := false
 ## (`--hand=careless`: he never gets out of a blow's way)
 var evades := true
 
@@ -96,6 +97,7 @@ func run(main, hero, d: String) -> void:
 		print("RUNTIME   .. down: at %s, going %s, paused %s, the way awake %s, here %s, he at %s, the way at %s" % [M.place, M._going, M.get_tree().paused, M._way.awake if M._way != null else "-", M._way.here() if M._way != null else "-", h.world, to])
 		falls = 0
 		falls_way = 0
+		boss_met = false
 		low_way = 1.0
 		flasks = 0
 		last_ev = -99.0
@@ -125,6 +127,9 @@ func _boss_down() -> bool:
 
 
 func _done() -> bool:
+	# (`--till=boss`: no further than his boss awake: the falls before him are what is asked)
+	if boss_met and M._arg("till") == "boss":
+		return true
 	if _boss_down():
 		if over < 0.0:
 			over = _now()
@@ -195,6 +200,7 @@ func _mid(_dt: float, t: float) -> bool:
 	for m in M._monsters.list:
 		if is_instance_valid(m) and m.boss and (m.dead or m.state != "sleep"):
 			up = true
+	boss_met = up
 	if not up:
 		low_way = minf(low_way, h.life / maxf(1.0, h.max_life))
 	if not h.alive:

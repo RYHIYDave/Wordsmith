@@ -55,6 +55,9 @@ func run(main, hero, dir: String) -> void:
 	h = hero
 	h.unhurt = true
 	RenderingServer.frame_pre_draw.connect(_drawn)
+	if OS.has_environment("WS_HC_FLOORS"):
+		await _floors(OS.get_environment("WS_HC_FLOORS").split(" ", false), dir)
+		return
 	var kind := _env("WS_HC_KIND", "dagger")
 	var frames := int(_env("WS_HC_FRAMES", "36"))
 	var where: String = M._arg("floor") if M._arg("floor") != "" else "floor9"
@@ -124,3 +127,43 @@ func _parts(frames: int) -> void:
 			q[0].visible = q[2]
 		if M.sight != null:
 			M.sight.process_mode = sg
+
+
+## EACH FLOOR AT ITS FULLEST (WS_HC_FLOORS="1 2 3"): the place of its biggest crowd, its packs about it put away: the frame without the crowd,
+## and with as many of it round him as ever stand at once.
+func _floors(which: Array, dir: String) -> void:
+	var frames := int(_env("WS_HC_FRAMES", "40"))
+	for f in which:
+		M._build("floor%s" % f, "start")
+		M._arrived()
+		await M._wait(0.6)
+		var mgr = M._monsters
+		var H = mgr.horde
+		var c: Dictionary = H.crowds.back() if not H.crowds.is_empty() else {}
+		if c.is_empty():
+			print("HORDECOST floor %s: no crowd" % f)
+			continue
+		for o in H.crowds:
+			o["state"] = "done"
+		for m in mgr.list.duplicate():
+			if is_instance_valid(m) and not m.boss and m.world.distance_to(c["at"]) < 16.0:
+				mgr.take_off(m)
+		h.world = c["at"]
+		h._place()
+		H._figure(c["kind"])
+		await M._wait(1.5)
+		var r0: Dictionary = await _measure(frames)
+		var k := 0
+		for t in 4000:
+			if k >= int(c["most"]):
+				break
+			var p: Vector2 = h.world + Vector2.from_angle(randf() * TAU) * randf_range(1.5, 6.5)
+			if mgr.clear(p.x, p.y, 0.3) and mgr.sees(h.world, p) and H.one(c["kind"], p, {}) != null:
+				k += 1
+		await M._wait(2.5)
+		var r: Dictionary = await _measure(frames)
+		print("HORDECOST floor %-2s %-9s %3d at once | scripts %6.2f ms without, %6.2f with them | the monsters' own %5.2f, %5.2f | draw calls %4.0f, %4.0f" % [f, c["kind"], k, r0["all"], r["all"], r0["mon"], r["mon"], r0["draws"], r["draws"]])
+		if dir != "":
+			await RenderingServer.frame_post_draw
+			M.get_viewport().get_texture().get_image().save_jpg("%s/full_%s.jpg" % [dir, f], 0.9)
+	print("HORDECOST DONE")

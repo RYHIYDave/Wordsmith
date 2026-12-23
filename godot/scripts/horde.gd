@@ -65,7 +65,8 @@ const TURNED := {3: 0.9, 4: 0.9}
 const FEWER := {3: 3, 4: 4, 5: 4}
 const IN_ALL := {3: 2.4, 4: 2.4, 5: 2.4, 7: 2.5, 8: 2.5, 9: 2.7, 10: 2.0, 14: 2.8, 16: 2.8}
 ## (how hard they bite, floor by floor: set so that one who stands still in the thick of the biggest crowd has 14 seconds and more)
-const BITE := {1: 0.7, 2: 0.7, 3: 0.7, 4: 0.7, 5: 0.7}
+const BITE := {1: 0.7, 2: 0.9, 3: 1.0, 4: 1.0, 5: 1.0, 6: 1.25, 7: 1.4, 8: 1.2, 9: 1.1, 10: 1.35, 11: 1.35, 12: 1.2, 13: 1.25, 14: 1.2, 15: 1.35}
+const BITE_ELSE := 1.2
 ## (kinds with more than one figure: how many)
 const FORMS := {"hushed": 3}
 const SHARE := 0.3
@@ -238,10 +239,13 @@ func _plan(kind: String, rng: RandomNumberGenerator) -> void:
 				if at < 0 and i >= 0 and i < _far.size() and _far[i] >= 0:
 					at = i
 	if at < 0:
-		# (no way to him by foot as the floor lies: the tower's last stair; else the nearest one can come to him)
+		# (no way to him by foot as the floor lies: the tower's last stair, the Fen's landing; else the nearest one can come to him)
 		var to: Vector2 = boss.world
 		if map.land is Dictionary and map.land.get("tower") is Dictionary:
 			to = Vector2(float(map.land["tower"]["stair"]["x"]), float(map.land["tower"]["stair"]["y"]))
+		elif map.landing is Dictionary:
+			# (the Fen: its landing, from where he is carried over to the stone)
+			to = Vector2(float(map.landing["x"]), float(map.landing["y"]))
 		var bd := INF
 		for i in _far.size():
 			if _far[i] >= 0:
@@ -269,8 +273,11 @@ func _plan(kind: String, rng: RandomNumberGenerator) -> void:
 				row = r
 				break
 	var many := mini(rng.randi_range(int(row["n"][0]), int(row["n"][1])), int(FEWER.get(depth, 99)))
+	print_verbose("HORDE floor %d: %d steps to its boss" % [depth, way.size()])
 	var a := 16
 	var b := way.size() - 28
+	if b <= a:
+		return
 	if b - a < many * 8:
 		many = maxi(1, (b - a) / 8)
 	var last := ""
@@ -729,7 +736,8 @@ func one(kind: String, at: Vector2, c: Dictionary, s := {}) -> Object:
 	var f: Vector2 = (mgr.hero.world - at).normalized() if mgr.hero.world.distance_to(at) > 0.01 else Vector2(1, 0)
 	d.merge({"id": 100000 + mgr._called, "x": at.x, "y": at.y, "fx": f.x, "fy": f.y, "packId": -1, "a1": null, "xp": _crumb}, true)
 	if FORMS.has(kind):
-		var form: int = dice.randi() % int(FORMS[kind])
+		# (a whole crowd of one figure, so that it is one draw)
+		var form: int = int(c.get("i", 0)) % int(FORMS[kind])
 		d["figure"] = kind if form == 0 else "%s_%d" % [kind, form]
 	var m = Rabble.new()
 	m.mgr = mgr
@@ -743,7 +751,7 @@ func one(kind: String, at: Vector2, c: Dictionary, s := {}) -> Object:
 	var kd: float = float(mgr.strength.get("dmg", 1.0)) if not mgr.strength.is_empty() else 1.0
 	m.max_life = maxf(1.0, roundf(LIFE * float(ms["life"]) * k))
 	m.life = m.max_life
-	var bite: float = float(ms["dmg"]) * kd * float(BITE.get(depth, 1.0))
+	var bite: float = float(ms["dmg"]) * kd * float(BITE.get(depth, BITE_ELSE))
 	m.dmg_min = float(BLOW[0]) * bite
 	m.dmg_max = float(BLOW[1]) * bite
 	m.shield = 0.0
