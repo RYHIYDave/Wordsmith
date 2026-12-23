@@ -1,4 +1,5 @@
-## LEFT AND RIGHT, ON FILM (`--only=leftrightfilm --kinds=<one kind> --act=<its act> --at=<before it>,<to its true left> --secs=<n>
+## LEFT AND RIGHT, ON FILM (`--only=leftrightfilm --kinds=<one kind> --act=<its act> --at=<before it>,<to its true left> (`--near=<kind>`: where one of that
+## kind stands) --secs=<n>
 ## --shots=<dir>`, with `--truehand=1` or without; `--place=floorN`; facings.gd TRUE_HAND, check_left_right.gd): one act of a kind made
 ## at the hero in its own place, facing down and to the left and then up and to the left, the hero standing at one spot before it; the
 ## ground that counts, asked of the fight as the check asks it, laid pale over the floor from a moment before each blow to a moment
@@ -29,7 +30,7 @@ func run(main, hero, dir: String) -> void:
 	rec["art"] = BakedFigure.new(DIR, rec["drawn"], mgr._info, false, true)
 	# (where it stands on its floor, or the widest ground near there)
 	for m in mgr.list:
-		if is_instance_valid(m) and m.kind == kind:
+		if is_instance_valid(m) and m.kind == (M._arg("near") if M._arg("near") != "" else kind):
 			C = m.world
 			break
 	C = _widest(C)
@@ -40,9 +41,10 @@ func run(main, hero, dir: String) -> void:
 	var A := []
 	var i := -1
 	var keep_main = mgr.main
-	var at := M._arg("at").split(",")
+	var at: PackedStringArray = M._arg("at").split(",")
 	var n_f := 0
 	for f in [Vector2(0, 1), Vector2(-1, 0)]:
+		RenderingServer.render_loop_enabled = false
 		_still(true)
 		mgr.main = null
 		_sweep()
@@ -60,28 +62,48 @@ func run(main, hero, dir: String) -> void:
 				y += CELL
 			x += CELL
 		mgr.main = keep_main
+		h.fx.clear()
 		h.life = h.max_life
 		h.world = C + f * 3.0
-		for k in 20:
+		for k in (400 if n_f == 0 else 30):
 			await M.get_tree().process_frame
 		var m = _make(rec, f)
-		_begin(m, A, i)
 		h.world = C + f * float(at[0]) + _left(f) * float(at[1])
 		h.face = -f
 		h._place()
 		m.art.fetch()
-		var act = m.h2.act
+		var act = null
 		_still(false)
 		h.set_process(true)
 		M.set_process(false)
+		RenderingServer.render_loop_enabled = true
 		clock = -0.4
+		# (the picture's middle between the two of them)
+		var cam: Camera2D = M.get_viewport().get_camera_2d()
+		var eye := Iso.to_screen(C.x + f.x * 2.2, C.y + f.y * 2.2)
 		var act_i: int = i
 		# (a moment's stand before it begins)
 		for k in int((0.4 + float(M._arg("secs"))) * 60.0):
 			var dt := 1.0 / 60.0
 			clock += dt
 			h.life = maxf(h.life, h.max_life * 0.5)
-			if clock > 0.0 and is_instance_valid(m):
+			# (no door line and no entrance holds it)
+			m.waits = false
+			m._said_t = 0.0
+			if act == null and clock <= 0.0:
+				m.face = f
+				m._anim_t += dt
+				m._place()
+				m._show()
+			elif act == null:
+				# (begun on a hero dead ahead, as the check begins it)
+				var stood: Vector2 = h.world
+				h.world = C + f * 3.0
+				m.state = "chase"
+				_begin(m, A, i)
+				act = m.h2.act
+				h.world = stood
+			if act != null and is_instance_valid(m):
 				if m.h2.act == null or not is_same(m.h2.act, act):
 					# (over: it stands)
 					m._cd = 9.0
@@ -91,6 +113,12 @@ func run(main, hero, dir: String) -> void:
 					m._cd = 9.0
 					m.step(dt, h)
 				P._process(dt)
+			cam.global_position = eye
+			cam.reset_smoothing()
+			# (the buttons, cards and names off the picture: the ground is what it is about)
+			for c in M.find_children("*", "CanvasLayer", true, false):
+				if c.layer > 0:
+					c.visible = false
 			tint.queue_redraw()
 			P.queue_redraw()
 			await M.get_tree().process_frame
@@ -99,6 +127,7 @@ func run(main, hero, dir: String) -> void:
 			n_f += 1
 		clock = -9.0
 		_sweep()
+	print("LEFTRIGHT FILM at %s, room %s" % [C, M.map.w])
 	print("LEFTRIGHT FILM %s: %d frames" % [M._arg("act"), n_f])
 
 
@@ -112,14 +141,14 @@ func _still(on: bool) -> void:
 func _widest(near: Vector2) -> Vector2:
 	var best := near
 	var room := -1.0
-	for dy in range(-4, 5):
-		for dx in range(-4, 5):
+	for dy in range(-14, 15):
+		for dx in range(-14, 15):
 			var p := near + Vector2(dx, dy)
 			var r := 0.0
 			while r < 7.0 and range(16).all(func(k): var q := p + Vector2(r, 0).rotated(k * TAU / 16.0); return M.map.walkable(floori(q.x), floori(q.y))):
 				r += 0.5
-			if r - 0.1 * Vector2(dx, dy).length() > room:
-				room = r - 0.1 * Vector2(dx, dy).length()
+			if r - 0.02 * Vector2(dx, dy).length() > room:
+				room = r - 0.02 * Vector2(dx, dy).length()
 				best = p
 	return best
 

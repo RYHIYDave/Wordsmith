@@ -10,7 +10,7 @@ the last part is the same with it on. "Left" and "right" are the figure's own tr
 - **off**: by how many tiles what counts (or what is laid) lies from where the side it is drawn with would have it. More than a quarter is a NO.
 - "drawn middle" beside a counted side: the swing's own middle is under 0.12 to a side; the hand is then told from all its acts together (last table).
 
-**Today: 729 lines, 221 disagree.**
+**Today: 721 lines, 215 disagree. With the switch on: 665 lines, 0 disagree.**
 
 ## What disagrees today, by act
 
@@ -24,7 +24,6 @@ the last part is the same with it on. "Left" and "right" are the figure's own tr
 | 2 | headsman:dashL | 3 | 3.00 |
 | 2 | headsman:dashR | 3 | 3.00 |
 | 13 | fieldhand:boom | 8 | 2.94 |
-| 18 | gqueen:glass | 6 | 2.80 |
 | 17 | footman:tray | 3 | 2.63 |
 | 16 | groom:whistle | 4 | 2.60 |
 | 19 | gking:climb | 4 | 2.55 |
@@ -736,14 +735,6 @@ the last part is the same with it on. "Left" and "right" are the figure's own tr
 | 17 | prince:waltz | goes | up | - | left 3.97 | - | yes | 0.00 |
 | 17 | prince:waltz | goes | up-right | - | left 3.97 | - | yes | 0.00 |
 | 17 | prince:waltz | goes | right | - | left 3.97 | - | yes | 0.00 |
-| 18 | gqueen:glass | goes | down-right | right 4.19 | middle | - | yes | 0.00 |
-| 18 | gqueen:glass | goes | down | right 3.26 | right 1.98 | - | **NO** | 1.98 |
-| 18 | gqueen:glass | goes | down-left | right 5.03 | right 2.80 | - | **NO** | 2.80 |
-| 18 | gqueen:glass | goes | left | - | right 1.98 | - | **NO** | 1.98 |
-| 18 | gqueen:glass | goes | up-left | left 5.07 | middle | - | yes | 0.00 |
-| 18 | gqueen:glass | goes | up | left 3.29 | left 1.98 | - | **NO** | 1.98 |
-| 18 | gqueen:glass | goes | up-right | left 4.17 | left 2.80 | - | **NO** | 2.80 |
-| 18 | gqueen:glass | goes | right | - | left 1.98 | - | **NO** | 1.98 |
 | 18 | lady:glide | the way it goes round him | down-right | by its hand | the same way | - | yes | - |
 | 18 | lady:glide | the way it goes round him | down-left | by its hand | the other way | - | **NO** | - |
 | 18 | lady:glide | the way it goes round him | up-left | by its hand | the other way | - | **NO** | - |
@@ -835,6 +826,7 @@ Under about 1.5 the figure moves so alike on both sides that its pictures cannot
 | minifm | breachfm | 8 | no | + + + + + + + + | 1.1 times |
 | minifm | minifm | 8 | no | + + + + + + + + | 1.1 times |
 | mistwolf | mistwolf | 8 | no | + + + + + + + + | 1.1 times |
+| moth | moth | 8 | no | + + + + + + + + | 0.8 times |
 | order | order | 4 | no | + + + + | 1.1 times |
 | order | order_1 | 4 | no | + + + + | 2.7 times |
 | order | order_2 | 4 | no | + + + + | 1.8 times |
@@ -873,3 +865,493 @@ Under about 1.5 the figure moves so alike on both sides that its pictures cannot
 | wolf | wolf4 | 4 | no | + - + + | 1.3 times |
 | xbow | xbow | 4 | no | + + + + | 2.8 times |
 
+## The lines that disagreed, with the switch on
+
+| floor | act | blow | facing | drawn | counted | warned | agree | off |
+|---|---|---|---|---|---|---|---|---|
+| 2 | headsman:dashL | goes | down-right | left 1.50 | left 1.50 | - | yes | 0.00 |
+| 2 | headsman:dashL | goes | down | left 1.50 | left 1.50 | - | yes | 0.00 |
+| 2 | headsman:dashL | goes | down-left | left 1.49 | left 1.50 | - | yes | 0.00 |
+| 2 | headsman:dashL | goes | left | left 1.52 | left 1.50 | - | yes | 0.00 |
+| 2 | headsman:dashL | goes | up-left | left 1.50 | left 1.50 | - | yes | 0.00 |
+| 2 | headsman:dashL | goes | up | left 1.50 | left 1.50 | - | yes | 0.00 |
+| 2 | headsman:dashL | goes | up-right | left 1.49 | left 1.50 | - | yes | 0.00 |
+| 2 | headsman:dashL | goes | right | left 1.50 | left 1.50 | - | yes | 0.00 |
+| 2 | headsman:dashR | goes | down-right | right 1.49 | right 1.50 | - | yes | 0.00 |
+| 2 | headsman:dashR | goes | down | right 1.50 | right 1.50 | - | yes | 0.00 |
+| 2 | headsman:dashR | goes | down-left | right 1.51 | right 1.50 | - | yes | 0.00 |
+| 2 | headsman:dashR | goes | left | right 1.49 | right 1.50 | - | yes | 0.00 |
+| 2 | headsman:dashR | goes | up-left | right 1.49 | right 1.50 | - | yes | 0.00 |
+| 2 | headsman:dashR | goes | up | right 1.50 | right 1.50 | - | yes | 0.00 |
+| 2 | headsman:dashR | goes | up-right | right 1.50 | right 1.50 | - | yes | 0.00 |
+| 2 | headsman:dashR | goes | right | right 1.49 | right 1.50 | - | yes | 0.00 |
+| 2 | headsman:flurry | blow 1 at 0.62 s | down-right | left 0.24 | left 1.77 | - | yes | 0.00 |
+| 2 | headsman:flurry | blow 1 at 0.62 s | down | left 0.29 | left 1.77 | - | yes | 0.00 |
+| 2 | headsman:flurry | blow 1 at 0.62 s | down-left | middle | left 1.77 | - | yes | 0.00 |
+| 2 | headsman:flurry | blow 1 at 0.62 s | left | left 0.12 | left 1.77 | - | yes | 0.00 |
+| 2 | headsman:flurry | blow 1 at 0.62 s | up-left | left 0.43 | left 1.77 | - | yes | 0.00 |
+| 2 | headsman:flurry | blow 1 at 0.62 s | up | left 0.42 | left 1.77 | - | yes | 0.00 |
+| 2 | headsman:flurry | blow 1 at 0.62 s | up-right | left 0.45 | left 1.77 | - | yes | 0.00 |
+| 2 | headsman:flurry | blow 1 at 0.62 s | right | left 0.21 | left 1.77 | - | yes | 0.00 |
+| 2 | headsman:flurry | blow 2 at 1.10 s | down-right | right 0.81 | right 1.65 | - | yes | 0.00 |
+| 2 | headsman:flurry | blow 2 at 1.10 s | down | right 0.91 | right 1.65 | - | yes | 0.00 |
+| 2 | headsman:flurry | blow 2 at 1.10 s | down-left | right 1.09 | right 1.65 | - | yes | 0.00 |
+| 2 | headsman:flurry | blow 2 at 1.10 s | left | right 1.09 | right 1.65 | - | yes | 0.00 |
+| 2 | headsman:flurry | blow 2 at 1.10 s | up-left | right 0.87 | right 1.65 | - | yes | 0.00 |
+| 2 | headsman:flurry | blow 2 at 1.10 s | up | right 0.91 | right 1.65 | - | yes | 0.00 |
+| 2 | headsman:flurry | blow 2 at 1.10 s | up-right | right 1.13 | right 1.65 | - | yes | 0.00 |
+| 2 | headsman:flurry | blow 2 at 1.10 s | right | right 0.86 | right 1.65 | - | yes | 0.00 |
+| 2 | headsman:flurry | blow 3 at 1.58 s | down-right | middle | middle | - | yes | 0.00 |
+| 2 | headsman:flurry | blow 3 at 1.58 s | down | middle | middle | - | yes | 0.00 |
+| 2 | headsman:flurry | blow 3 at 1.58 s | down-left | right 0.18 | middle | - | yes | 0.00 |
+| 2 | headsman:flurry | blow 3 at 1.58 s | left | right 0.26 | middle | - | yes | 0.00 |
+| 2 | headsman:flurry | blow 3 at 1.58 s | up-left | middle | middle | - | yes | 0.00 |
+| 2 | headsman:flurry | blow 3 at 1.58 s | up | middle | middle | - | yes | 0.00 |
+| 2 | headsman:flurry | blow 3 at 1.58 s | up-right | middle | middle | - | yes | 0.00 |
+| 2 | headsman:flurry | blow 3 at 1.58 s | right | left 0.12 | middle | - | yes | 0.00 |
+| 3 | chained:breakBall | what it lays and throws, 0.92 s | every facing | by the body | - | left 0.14 | yes | 0.00 |
+| 3 | chained:breakBall | what it lays and throws, 1.08 s | every facing | by the body | - | left 0.56 | yes | 0.00 |
+| 3 | chained:breakBall | what it lays and throws, 1.30 s | every facing | by the body | - | left 0.56 | yes | 0.00 |
+| 3 | chained:hook | blow 1 at 1.64 s | down-right | right 0.12 | right 0.45 | - | yes | 0.00 |
+| 3 | chained:hook | blow 1 at 1.64 s | down | right 0.12 | right 0.45 | - | yes | 0.00 |
+| 3 | chained:hook | blow 1 at 1.64 s | down-left | right 0.16 | right 0.45 | - | yes | 0.00 |
+| 3 | chained:hook | blow 1 at 1.64 s | left | middle | right 0.45 | - | yes | 0.00 |
+| 3 | chained:hook | blow 1 at 1.64 s | up-left | middle | right 0.45 | - | yes | 0.00 |
+| 3 | chained:hook | blow 1 at 1.64 s | up | middle | right 0.45 | - | yes | 0.00 |
+| 3 | chained:hook | blow 1 at 1.64 s | up-right | middle | right 0.45 | - | yes | 0.00 |
+| 3 | chained:hook | blow 1 at 1.64 s | right | right 0.19 | right 0.45 | - | yes | 0.00 |
+| 3 | chained:hook | blow 2 at 3.08 s | down-right | middle | middle | middle | yes | 0.00 |
+| 3 | chained:hook | blow 2 at 3.08 s | down | middle | middle | middle | yes | 0.00 |
+| 3 | chained:hook | blow 2 at 3.08 s | down-left | middle | middle | middle | yes | 0.00 |
+| 3 | chained:hook | blow 2 at 3.08 s | left | middle | middle | middle | yes | 0.00 |
+| 3 | chained:hook | blow 2 at 3.08 s | up-left | middle | middle | middle | yes | 0.00 |
+| 3 | chained:hook | blow 2 at 3.08 s | up | middle | middle | middle | yes | 0.00 |
+| 3 | chained:hook | blow 2 at 3.08 s | up-right | middle | middle | middle | yes | 0.00 |
+| 3 | chained:hook | blow 2 at 3.08 s | right | middle | middle | middle | yes | 0.00 |
+| 3 | chained:hook | what it lays and throws, 1.53 s | every facing | by the body | - | right 0.26 | yes | 0.00 |
+| 3 | chained:hook | what it lays and throws, 1.75 s | every facing | by the body | - | right 0.32 | yes | 0.00 |
+| 3 | chained:lash | blow 1 at 0.87 s | down-right | right 0.28 | middle | - | yes | 0.00 |
+| 3 | chained:lash | blow 1 at 0.87 s | down | right 0.14 | middle | - | yes | 0.00 |
+| 3 | chained:lash | blow 1 at 0.87 s | down-left | right 0.19 | middle | - | yes | 0.00 |
+| 3 | chained:lash | blow 1 at 0.87 s | left | middle | middle | - | yes | 0.00 |
+| 3 | chained:lash | blow 1 at 0.87 s | up-left | middle | middle | - | yes | 0.00 |
+| 3 | chained:lash | blow 1 at 0.87 s | up | middle | middle | - | yes | 0.00 |
+| 3 | chained:lash | blow 1 at 0.87 s | up-right | middle | middle | - | yes | 0.00 |
+| 3 | chained:lash | blow 1 at 0.87 s | right | right 0.25 | middle | - | yes | 0.00 |
+| 3 | chained:lash | blow 2 at 1.74 s | down-right | middle | right 0.45 | - | yes | 0.00 |
+| 3 | chained:lash | blow 2 at 1.74 s | down | middle | right 0.45 | - | yes | 0.00 |
+| 3 | chained:lash | blow 2 at 1.74 s | down-left | middle | right 0.45 | - | yes | 0.00 |
+| 3 | chained:lash | blow 2 at 1.74 s | left | middle | right 0.45 | - | yes | 0.00 |
+| 3 | chained:lash | blow 2 at 1.74 s | up-left | middle | right 0.45 | - | yes | 0.00 |
+| 3 | chained:lash | blow 2 at 1.74 s | up | middle | right 0.45 | - | yes | 0.00 |
+| 3 | chained:lash | blow 2 at 1.74 s | up-right | middle | right 0.45 | - | yes | 0.00 |
+| 3 | chained:lash | blow 2 at 1.74 s | right | middle | right 0.45 | - | yes | 0.00 |
+| 3 | chained:lash | blow 3 at 2.95 s | down-right | middle | middle | middle | yes | 0.00 |
+| 3 | chained:lash | blow 3 at 2.95 s | down | middle | middle | middle | yes | 0.00 |
+| 3 | chained:lash | blow 3 at 2.95 s | down-left | middle | middle | middle | yes | 0.00 |
+| 3 | chained:lash | blow 3 at 2.95 s | left | left 0.20 | middle | middle | yes | 0.00 |
+| 3 | chained:lash | blow 3 at 2.95 s | up-left | middle | middle | middle | yes | 0.00 |
+| 3 | chained:lash | blow 3 at 2.95 s | up | middle | middle | middle | yes | 0.00 |
+| 3 | chained:lash | blow 3 at 2.95 s | up-right | left 0.16 | middle | middle | yes | 0.00 |
+| 3 | chained:lash | blow 3 at 2.95 s | right | middle | middle | middle | yes | 0.00 |
+| 3 | stoker:coals | what it lays and throws, 1.95 s | every facing | by the body | - | right 0.24 | yes | 0.00 |
+| 3 | stoker:coals | what it lays and throws, 2.11 s | every facing | by the body | - | right 0.19 | yes | 0.00 |
+| 3 | stoker:coals | what it lays and throws, 2.33 s | every facing | by the body | - | right 0.18 | yes | 0.00 |
+| 3 | stoker:rake | blow 1 at 1.07 s | down-right | right 1.08 | middle | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 1 at 1.07 s | down | right 1.08 | middle | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 1 at 1.07 s | down-left | right 1.18 | middle | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 1 at 1.07 s | left | right 1.18 | middle | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 1 at 1.07 s | up-left | right 0.65 | middle | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 1 at 1.07 s | up | right 0.82 | middle | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 1 at 1.07 s | up-right | right 0.82 | middle | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 1 at 1.07 s | right | right 1.08 | middle | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 2 at 1.53 s | down-right | left 0.33 | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 2 at 1.53 s | down | left 0.33 | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 2 at 1.53 s | down-left | left 0.23 | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 2 at 1.53 s | left | left 0.23 | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 2 at 1.53 s | up-left | left 0.30 | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 2 at 1.53 s | up | left 0.55 | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 2 at 1.53 s | up-right | left 0.55 | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 2 at 1.53 s | right | left 0.33 | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 3 at 2.03 s | down-right | middle | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 3 at 2.03 s | down | middle | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 3 at 2.03 s | down-left | left 0.13 | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 3 at 2.03 s | left | left 0.13 | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 3 at 2.03 s | up-left | left 0.46 | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 3 at 2.03 s | up | left 0.54 | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 3 at 2.03 s | up-right | left 0.54 | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 3 at 2.03 s | right | middle | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 4 at 2.53 s | down-right | right 0.27 | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 4 at 2.53 s | down | right 0.27 | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 4 at 2.53 s | down-left | right 0.40 | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 4 at 2.53 s | left | right 0.40 | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 4 at 2.53 s | up-left | middle | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 4 at 2.53 s | up | middle | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 4 at 2.53 s | up-right | middle | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 4 at 2.53 s | right | right 0.27 | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 5 at 3.03 s | down-right | - | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 5 at 3.03 s | down | - | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 5 at 3.03 s | down-left | - | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 5 at 3.03 s | left | - | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 5 at 3.03 s | up-left | - | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 5 at 3.03 s | up | - | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 5 at 3.03 s | up-right | - | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 5 at 3.03 s | right | - | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 6 at 3.53 s | down-right | - | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 6 at 3.53 s | down | - | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 6 at 3.53 s | down-left | - | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 6 at 3.53 s | left | - | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 6 at 3.53 s | up-left | - | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 6 at 3.53 s | up | - | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 6 at 3.53 s | up-right | - | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 6 at 3.53 s | right | - | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 7 at 4.03 s | down-right | - | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 7 at 4.03 s | down | - | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 7 at 4.03 s | down-left | - | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 7 at 4.03 s | left | - | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 7 at 4.03 s | up-left | - | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 7 at 4.03 s | up | - | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 7 at 4.03 s | up-right | - | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 7 at 4.03 s | right | - | right 0.12 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 8 at 4.53 s | down-right | - | left 2.30 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 8 at 4.53 s | down | - | left 2.30 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 8 at 4.53 s | down-left | - | left 2.30 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 8 at 4.53 s | left | - | left 2.30 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 8 at 4.53 s | up-left | - | left 2.30 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 8 at 4.53 s | up | - | left 2.30 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 8 at 4.53 s | up-right | - | left 2.30 | middle | yes | 0.00 |
+| 3 | stoker:rake | blow 8 at 4.53 s | right | - | left 2.30 | middle | yes | 0.00 |
+| 3 | stoker:rake | what it lays and throws, 0.93 s | every facing | by the body | - | right 0.35 | yes | 0.00 |
+| 3 | stoker:rake | what it lays and throws, 1.15 s | every facing | by the body | - | right 2.05 | yes | 0.00 |
+| 3 | stoker:rake | what it lays and throws, 1.31 s | every facing | by the body | - | right 0.75 | yes | 0.00 |
+| 3 | stoker:rake | what it lays and throws, 1.53 s | every facing | by the body | - | right 0.29 | yes | 0.00 |
+| 4 | minifm:minifire | blow 1 at 0.87 s | down-right | middle | right 0.25 | middle | yes | 0.00 |
+| 4 | minifm:minifire | blow 1 at 0.87 s | down | middle | right 0.25 | middle | yes | 0.00 |
+| 4 | minifm:minifire | blow 1 at 0.87 s | down-left | middle | right 0.25 | middle | yes | 0.00 |
+| 4 | minifm:minifire | blow 1 at 0.87 s | left | middle | right 0.25 | middle | yes | 0.00 |
+| 4 | minifm:minifire | blow 1 at 0.87 s | up-left | middle | right 0.25 | middle | yes | 0.00 |
+| 4 | minifm:minifire | blow 1 at 0.87 s | up | middle | right 0.25 | middle | yes | 0.00 |
+| 4 | minifm:minifire | blow 1 at 0.87 s | up-right | middle | right 0.25 | middle | yes | 0.00 |
+| 4 | minifm:minifire | blow 1 at 0.87 s | right | middle | right 0.25 | middle | yes | 0.00 |
+| 4 | minifm:minifire | blow 1 at 0.87 s | down-right | middle | right 0.25 | middle | yes | 0.00 |
+| 4 | minifm:minifire | blow 1 at 0.87 s | down | middle | right 0.25 | middle | yes | 0.00 |
+| 4 | minifm:minifire | blow 1 at 0.87 s | down-left | middle | right 0.25 | middle | yes | 0.00 |
+| 4 | minifm:minifire | blow 1 at 0.87 s | left | middle | right 0.25 | middle | yes | 0.00 |
+| 4 | minifm:minifire | blow 1 at 0.87 s | up-left | middle | right 0.25 | middle | yes | 0.00 |
+| 4 | minifm:minifire | blow 1 at 0.87 s | up | middle | right 0.25 | middle | yes | 0.00 |
+| 4 | minifm:minifire | blow 1 at 0.87 s | up-right | middle | right 0.25 | middle | yes | 0.00 |
+| 4 | minifm:minifire | blow 1 at 0.87 s | right | middle | right 0.25 | middle | yes | 0.00 |
+| 4 | minifm:minifire | what it lays and throws, 0.99 s | every facing | by the body | - | right 1.69 | yes | 0.00 |
+| 4 | minifm:minifire | what it lays and throws, 0.99 s | every facing | by the body | - | right 1.69 | yes | 0.00 |
+| 4 | minifm:minifire | what it lays and throws, 1.15 s | every facing | by the body | - | right 0.46 | yes | 0.00 |
+| 4 | minifm:minifire | what it lays and throws, 1.15 s | every facing | by the body | - | right 0.46 | yes | 0.00 |
+| 4 | minifm:minifire | what it lays and throws, 1.37 s | every facing | by the body | - | left 0.35 | yes | 0.00 |
+| 4 | minifm:minifire | what it lays and throws, 1.37 s | every facing | by the body | - | left 0.35 | yes | 0.00 |
+| 5 | fleshmancer:fire | blow 1 at 1.08 s | down-right | right 0.17 | middle | middle | yes | 0.00 |
+| 5 | fleshmancer:fire | blow 1 at 1.08 s | down | right 0.17 | middle | middle | yes | 0.00 |
+| 5 | fleshmancer:fire | blow 1 at 1.08 s | down-left | right 0.18 | middle | middle | yes | 0.00 |
+| 5 | fleshmancer:fire | blow 1 at 1.08 s | left | right 0.18 | middle | middle | yes | 0.00 |
+| 5 | fleshmancer:fire | blow 1 at 1.08 s | up-left | middle | middle | middle | yes | 0.00 |
+| 5 | fleshmancer:fire | blow 1 at 1.08 s | up | right 0.14 | middle | middle | yes | 0.00 |
+| 5 | fleshmancer:fire | blow 1 at 1.08 s | up-right | right 0.12 | middle | middle | yes | 0.00 |
+| 5 | fleshmancer:fire | blow 1 at 1.08 s | right | middle | middle | middle | yes | 0.00 |
+| 5 | fleshmancer:fire | blow 2 at 4.73 s | down-right | - | right 1.45 | middle | yes | 0.00 |
+| 5 | fleshmancer:fire | blow 2 at 4.73 s | down | - | right 1.45 | middle | yes | 0.00 |
+| 5 | fleshmancer:fire | blow 2 at 4.73 s | down-left | - | right 1.45 | middle | yes | 0.00 |
+| 5 | fleshmancer:fire | blow 2 at 4.73 s | left | - | right 1.45 | middle | yes | 0.00 |
+| 5 | fleshmancer:fire | blow 2 at 4.73 s | up-left | - | right 1.45 | middle | yes | 0.00 |
+| 5 | fleshmancer:fire | blow 2 at 4.73 s | up | - | right 1.45 | middle | yes | 0.00 |
+| 5 | fleshmancer:fire | blow 2 at 4.73 s | up-right | - | right 1.45 | middle | yes | 0.00 |
+| 5 | fleshmancer:fire | blow 2 at 4.73 s | right | - | right 1.45 | middle | yes | 0.00 |
+| 5 | fleshmancer:fire | what it lays and throws, 1.19 s | every facing | by the body | - | left 2.12 | yes | 0.00 |
+| 5 | fleshmancer:fire | what it lays and throws, 1.35 s | every facing | by the body | - | left 0.49 | yes | 0.00 |
+| 5 | fleshmancer:fire | what it lays and throws, 1.57 s | every facing | by the body | - | right 0.79 | yes | 0.00 |
+| 7 | crawler:swipe | blow 1 at 0.40 s | down-right | right 0.29 | left 0.45 | - | yes | 0.00 |
+| 7 | crawler:swipe | blow 1 at 0.40 s | down-left | middle | left 0.45 | - | yes | 0.00 |
+| 7 | crawler:swipe | blow 1 at 0.40 s | up-left | middle | left 0.45 | - | yes | 0.00 |
+| 7 | crawler:swipe | blow 1 at 0.40 s | up-right | right 0.15 | left 0.45 | - | yes | 0.00 |
+| 8 | cantor:copies | blow 1 at 3.17 s | down-right | - | left 0.50 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 1 at 3.17 s | down | - | left 0.50 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 1 at 3.17 s | down-left | - | left 0.50 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 1 at 3.17 s | left | - | left 0.50 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 1 at 3.17 s | up-left | - | left 0.50 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 1 at 3.17 s | up | - | left 0.50 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 1 at 3.17 s | up-right | - | left 0.50 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 1 at 3.17 s | right | - | left 0.50 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 2 at 3.33 s | down-right | - | right 0.50 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 2 at 3.33 s | down | - | right 0.50 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 2 at 3.33 s | down-left | - | right 0.50 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 2 at 3.33 s | left | - | right 0.50 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 2 at 3.33 s | up-left | - | right 0.50 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 2 at 3.33 s | up | - | right 0.50 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 2 at 3.33 s | up-right | - | right 0.50 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 2 at 3.33 s | right | - | right 0.50 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 3 at 3.53 s | down-right | - | right 0.47 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 3 at 3.53 s | down | - | right 0.47 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 3 at 3.53 s | down-left | - | right 0.47 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 3 at 3.53 s | left | - | right 0.47 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 3 at 3.53 s | up-left | - | right 0.47 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 3 at 3.53 s | up | - | right 0.47 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 3 at 3.53 s | up-right | - | right 0.47 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 3 at 3.53 s | right | - | right 0.47 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 4 at 3.70 s | down-right | - | left 0.47 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 4 at 3.70 s | down | - | left 0.47 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 4 at 3.70 s | down-left | - | left 0.47 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 4 at 3.70 s | left | - | left 0.47 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 4 at 3.70 s | up-left | - | left 0.47 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 4 at 3.70 s | up | - | left 0.47 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 4 at 3.70 s | up-right | - | left 0.47 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | blow 4 at 3.70 s | right | - | left 0.47 | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | mark cantor:copy at 2.20 s | down-right | - | - | left 1.17 | yes | 0.00 |
+| 8 | cantor:copies | mark cantor:copy at 2.20 s | down | - | - | left 1.17 | yes | 0.00 |
+| 8 | cantor:copies | mark cantor:copy at 2.20 s | down-left | - | - | left 1.17 | yes | 0.00 |
+| 8 | cantor:copies | mark cantor:copy at 2.20 s | left | - | - | left 1.17 | yes | 0.00 |
+| 8 | cantor:copies | mark cantor:copy at 2.20 s | up-left | - | - | left 1.17 | yes | 0.00 |
+| 8 | cantor:copies | mark cantor:copy at 2.20 s | up | - | - | left 1.17 | yes | 0.00 |
+| 8 | cantor:copies | mark cantor:copy at 2.20 s | up-right | - | - | left 1.17 | yes | 0.00 |
+| 8 | cantor:copies | mark cantor:copy at 2.20 s | right | - | - | left 1.17 | yes | 0.00 |
+| 8 | cantor:copies | mark cantor:copy at 2.20 s | down-right | - | - | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | mark cantor:copy at 2.20 s | down | - | - | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | mark cantor:copy at 2.20 s | down-left | - | - | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | mark cantor:copy at 2.20 s | left | - | - | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | mark cantor:copy at 2.20 s | up-left | - | - | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | mark cantor:copy at 2.20 s | up | - | - | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | mark cantor:copy at 2.20 s | up-right | - | - | right 1.17 | yes | 0.00 |
+| 8 | cantor:copies | mark cantor:copy at 2.20 s | right | - | - | right 1.17 | yes | 0.00 |
+| 8 | cantor:rockfall | blow 1 at 1.40 s | down-right | middle | left 1.05 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 1 at 1.40 s | down | middle | left 1.05 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 1 at 1.40 s | down-left | right 0.13 | left 1.05 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 1 at 1.40 s | left | middle | left 1.05 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 1 at 1.40 s | up-left | middle | left 1.05 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 1 at 1.40 s | up | middle | left 1.05 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 1 at 1.40 s | up-right | middle | left 1.05 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 1 at 1.40 s | right | right 0.16 | left 1.05 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 2 at 1.56 s | down-right | middle | middle | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 2 at 1.56 s | down | middle | middle | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 2 at 1.56 s | down-left | middle | middle | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 2 at 1.56 s | left | middle | middle | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 2 at 1.56 s | up-left | middle | middle | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 2 at 1.56 s | up | middle | middle | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 2 at 1.56 s | up-right | middle | middle | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 2 at 1.56 s | right | middle | middle | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 3 at 1.68 s | down-right | middle | right 1.20 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 3 at 1.68 s | down | middle | right 1.20 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 3 at 1.68 s | down-left | middle | right 1.20 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 3 at 1.68 s | left | right 0.16 | right 1.20 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 3 at 1.68 s | up-left | middle | right 1.20 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 3 at 1.68 s | up | middle | right 1.20 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 3 at 1.68 s | up-right | middle | right 1.20 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 3 at 1.68 s | right | middle | right 1.20 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 4 at 1.96 s | down-right | left 0.26 | left 2.30 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 4 at 1.96 s | down | left 0.27 | left 2.30 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 4 at 1.96 s | down-left | left 0.28 | left 2.30 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 4 at 1.96 s | left | left 0.17 | left 2.30 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 4 at 1.96 s | up-left | left 0.32 | left 2.30 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 4 at 1.96 s | up | left 0.25 | left 2.30 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 4 at 1.96 s | up-right | left 0.29 | left 2.30 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 4 at 1.96 s | right | left 0.20 | left 2.30 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 5 at 2.12 s | down-right | left 0.12 | right 2.40 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 5 at 2.12 s | down | left 0.15 | right 2.40 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 5 at 2.12 s | down-left | left 0.18 | right 2.40 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 5 at 2.12 s | left | middle | right 2.40 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 5 at 2.12 s | up-left | left 0.19 | right 2.40 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 5 at 2.12 s | up | left 0.19 | right 2.40 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 5 at 2.12 s | up-right | left 0.17 | right 2.40 | - | yes | 0.00 |
+| 8 | cantor:rockfall | blow 5 at 2.12 s | right | left 0.27 | right 2.40 | - | yes | 0.00 |
+| 8 | cantor:strike | blow 1 at 1.03 s | down-right | right 0.14 | right 0.15 | middle | yes | 0.00 |
+| 8 | cantor:strike | blow 1 at 1.03 s | down | middle | right 0.15 | middle | yes | 0.00 |
+| 8 | cantor:strike | blow 1 at 1.03 s | down-left | right 0.17 | right 0.15 | middle | yes | 0.00 |
+| 8 | cantor:strike | blow 1 at 1.03 s | left | middle | right 0.15 | middle | yes | 0.00 |
+| 8 | cantor:strike | blow 1 at 1.03 s | up-left | right 0.13 | right 0.15 | middle | yes | 0.00 |
+| 8 | cantor:strike | blow 1 at 1.03 s | up | middle | right 0.15 | middle | yes | 0.00 |
+| 8 | cantor:strike | blow 1 at 1.03 s | up-right | middle | right 0.15 | middle | yes | 0.00 |
+| 8 | cantor:strike | blow 1 at 1.03 s | right | right 0.16 | right 0.15 | middle | yes | 0.00 |
+| 8 | cantor:strike | blow 2 at 1.49 s | down-right | right 0.30 | right 0.30 | middle | yes | 0.00 |
+| 8 | cantor:strike | blow 2 at 1.49 s | down | right 0.29 | right 0.30 | middle | yes | 0.00 |
+| 8 | cantor:strike | blow 2 at 1.49 s | down-left | right 0.29 | right 0.30 | middle | yes | 0.00 |
+| 8 | cantor:strike | blow 2 at 1.49 s | left | right 0.17 | right 0.30 | middle | yes | 0.00 |
+| 8 | cantor:strike | blow 2 at 1.49 s | up-left | right 0.33 | right 0.30 | middle | yes | 0.00 |
+| 8 | cantor:strike | blow 2 at 1.49 s | up | right 0.33 | right 0.30 | middle | yes | 0.00 |
+| 8 | cantor:strike | blow 2 at 1.49 s | up-right | middle | right 0.30 | middle | yes | 0.00 |
+| 8 | cantor:strike | blow 2 at 1.49 s | right | right 0.28 | right 0.30 | middle | yes | 0.00 |
+| 8 | cantor:strike | what it lays and throws, 0.90 s | every facing | by the body | - | right 0.29 | yes | 0.00 |
+| 9 | warchief:slam | blow 1 at 1.03 s | down-right | left 0.25 | right 0.15 | middle | yes | 0.00 |
+| 9 | warchief:slam | blow 1 at 1.03 s | down | left 0.25 | right 0.15 | middle | yes | 0.00 |
+| 9 | warchief:slam | blow 1 at 1.03 s | down-left | middle | right 0.15 | middle | yes | 0.00 |
+| 9 | warchief:slam | blow 1 at 1.03 s | left | middle | right 0.15 | middle | yes | 0.00 |
+| 9 | warchief:slam | blow 1 at 1.03 s | up-left | left 0.23 | right 0.15 | middle | yes | 0.00 |
+| 9 | warchief:slam | blow 1 at 1.03 s | up | middle | right 0.15 | middle | yes | 0.00 |
+| 9 | warchief:slam | blow 1 at 1.03 s | up-right | middle | right 0.15 | middle | yes | 0.00 |
+| 9 | warchief:slam | blow 1 at 1.03 s | right | left 0.25 | right 0.15 | middle | yes | 0.00 |
+| 9 | warchief:slam | what it lays and throws, 0.92 s | every facing | by the body | - | right 0.15 | yes | 0.00 |
+| 9 | warchief:slam | what it lays and throws, 1.14 s | every facing | by the body | - | right 0.15 | yes | 0.00 |
+| 9 | warchief:slam | what it lays and throws, 1.30 s | every facing | by the body | - | right 0.15 | yes | 0.00 |
+| 9 | warchief:slam | what it lays and throws, 1.52 s | every facing | by the body | - | right 0.16 | yes | 0.00 |
+| 9 | warchief:smash | what it lays and throws, 1.44 s | every facing | by the body | - | right 0.23 | yes | 0.00 |
+| 9 | warchief:smash | what it lays and throws, 1.60 s | every facing | by the body | - | right 0.23 | yes | 0.00 |
+| 11 | watch:lantern | blow 1 at 1.47 s | down-right | left 0.12 | middle | middle | yes | 0.00 |
+| 11 | watch:lantern | blow 1 at 1.47 s | down-left | middle | middle | middle | yes | 0.00 |
+| 11 | watch:lantern | blow 1 at 1.47 s | up-left | left 0.14 | middle | middle | yes | 0.00 |
+| 11 | watch:lantern | blow 1 at 1.47 s | up-right | left 0.16 | middle | middle | yes | 0.00 |
+| 11 | watch:lantern | blow 2 at 1.97 s | down-right | middle | middle | middle | yes | 0.00 |
+| 11 | watch:lantern | blow 2 at 1.97 s | down-left | middle | middle | middle | yes | 0.00 |
+| 11 | watch:lantern | blow 2 at 1.97 s | up-left | left 0.21 | middle | middle | yes | 0.00 |
+| 11 | watch:lantern | blow 2 at 1.97 s | up-right | left 0.28 | middle | middle | yes | 0.00 |
+| 11 | watch:lantern | blow 3 at 2.47 s | down-right | - | middle | middle | yes | 0.00 |
+| 11 | watch:lantern | blow 3 at 2.47 s | down-left | - | middle | middle | yes | 0.00 |
+| 11 | watch:lantern | blow 3 at 2.47 s | up-left | - | middle | middle | yes | 0.00 |
+| 11 | watch:lantern | blow 3 at 2.47 s | up-right | - | middle | middle | yes | 0.00 |
+| 11 | watch:lantern | blow 4 at 2.97 s | down-right | - | middle | middle | yes | 0.00 |
+| 11 | watch:lantern | blow 4 at 2.97 s | down-left | - | middle | middle | yes | 0.00 |
+| 11 | watch:lantern | blow 4 at 2.97 s | up-left | - | middle | middle | yes | 0.00 |
+| 11 | watch:lantern | blow 4 at 2.97 s | up-right | - | middle | middle | yes | 0.00 |
+| 11 | watch:lantern | blow 5 at 3.47 s | down-right | - | middle | middle | yes | 0.00 |
+| 11 | watch:lantern | blow 5 at 3.47 s | down-left | - | middle | middle | yes | 0.00 |
+| 11 | watch:lantern | blow 5 at 3.47 s | up-left | - | middle | middle | yes | 0.00 |
+| 11 | watch:lantern | blow 5 at 3.47 s | up-right | - | middle | middle | yes | 0.00 |
+| 11 | watch:lantern | blow 6 at 3.97 s | down-right | - | left 0.30 | middle | yes | 0.00 |
+| 11 | watch:lantern | blow 6 at 3.97 s | down-left | - | left 0.30 | middle | yes | 0.00 |
+| 11 | watch:lantern | blow 6 at 3.97 s | up-left | - | left 0.30 | middle | yes | 0.00 |
+| 11 | watch:lantern | blow 6 at 3.97 s | up-right | - | left 0.30 | middle | yes | 0.00 |
+| 12 | dredger:net | what it lays and throws, 1.39 s | every facing | by the body | - | left 0.20 | yes | 0.00 |
+| 13 | carter:lash | blow 1 at 0.87 s | down-right | right 0.18 | right 0.30 | - | yes | 0.00 |
+| 13 | carter:lash | blow 1 at 0.87 s | down-left | right 0.18 | right 0.30 | - | yes | 0.00 |
+| 13 | carter:lash | blow 1 at 0.87 s | up-left | middle | right 0.30 | - | yes | 0.00 |
+| 13 | carter:lash | blow 1 at 0.87 s | up-right | right 0.15 | right 0.30 | - | yes | 0.00 |
+| 13 | fieldhand:boom | blow 1 at 0.80 s | down-right | middle | left 0.90 | middle | yes | 0.00 |
+| 13 | fieldhand:boom | blow 1 at 0.80 s | down-left | middle | left 0.90 | middle | yes | 0.00 |
+| 13 | fieldhand:boom | blow 1 at 0.80 s | up-left | middle | left 0.90 | middle | yes | 0.00 |
+| 13 | fieldhand:boom | blow 1 at 0.80 s | up-right | middle | left 0.90 | middle | yes | 0.00 |
+| 13 | fieldhand:boom | blow 2 at 1.17 s | down-right | middle | right 0.18 | middle | yes | 0.00 |
+| 13 | fieldhand:boom | blow 2 at 1.17 s | down-left | middle | right 0.18 | middle | yes | 0.00 |
+| 13 | fieldhand:boom | blow 2 at 1.17 s | up-left | middle | right 0.18 | middle | yes | 0.00 |
+| 13 | fieldhand:boom | blow 2 at 1.17 s | up-right | middle | right 0.18 | middle | yes | 0.00 |
+| 13 | fieldhand:boom | blow 3 at 1.90 s | down-right | right 0.18 | right 1.47 | middle | yes | 0.00 |
+| 13 | fieldhand:boom | blow 3 at 1.90 s | down-left | middle | right 1.47 | middle | yes | 0.00 |
+| 13 | fieldhand:boom | blow 3 at 1.90 s | up-left | middle | right 1.47 | middle | yes | 0.00 |
+| 13 | fieldhand:boom | blow 3 at 1.90 s | up-right | middle | right 1.47 | middle | yes | 0.00 |
+| 13 | fieldhand:boom | what it lays and throws, 0.67 s | every facing | by the body | - | right 0.42 | yes | 0.00 |
+| 13 | fieldhand:boom | what it lays and throws, 0.67 s | every facing | by the body | - | right 0.42 | yes | 0.00 |
+| 14 | orderly:blow | mark orderly:slam at 0.90 s | down-right | - | - | right 0.12 | yes | 0.00 |
+| 14 | orderly:blow | mark orderly:slam at 0.90 s | down-left | - | - | right 0.12 | yes | 0.00 |
+| 14 | orderly:blow | mark orderly:slam at 0.90 s | up-left | - | - | right 0.12 | yes | 0.00 |
+| 14 | orderly:blow | mark orderly:slam at 0.90 s | up-right | - | - | right 0.12 | yes | 0.00 |
+| 14 | orderly:blow | what it lays and throws, 0.99 s | every facing | by the body | - | right 0.12 | yes | 0.00 |
+| 14 | orderly:blow | what it lays and throws, 1.15 s | every facing | by the body | - | right 0.12 | yes | 0.00 |
+| 14 | orderly:blow | what it lays and throws, 1.37 s | every facing | by the body | - | right 0.12 | yes | 0.00 |
+| 14 | physician:rap | what it lays and throws, 1.05 s | every facing | by the body | - | right 0.17 | yes | 0.00 |
+| 14 | physician:rap | what it lays and throws, 1.21 s | every facing | by the body | - | right 0.13 | yes | 0.00 |
+| 14 | physician:rounds | what it lays and throws, 0.83 s | every facing | by the body | - | right 0.38 | yes | 0.00 |
+| 14 | physician:rounds | what it lays and throws, 1.05 s | every facing | by the body | - | right 0.37 | yes | 0.00 |
+| 14 | physician:rounds | what it lays and throws, 1.21 s | every facing | by the body | - | right 0.40 | yes | 0.00 |
+| 14 | physician:rounds | what it lays and throws, 1.43 s | every facing | by the body | - | right 0.37 | yes | 0.00 |
+| 15 | bookwarden:barrage | what it lays and throws, 1.35 s | every facing | by the body | - | left 0.23 | yes | 0.00 |
+| 15 | bookwarden:barrage | what it lays and throws, 1.57 s | every facing | by the body | - | left 0.24 | yes | 0.00 |
+| 15 | bookwarden:slam | mark bookwarden:mark at 0.90 s | down-right | - | - | right 0.31 | yes | 0.00 |
+| 15 | bookwarden:slam | mark bookwarden:mark at 0.90 s | down-left | - | - | right 0.31 | yes | 0.00 |
+| 15 | bookwarden:slam | mark bookwarden:mark at 0.90 s | up-left | - | - | right 0.31 | yes | 0.00 |
+| 15 | bookwarden:slam | mark bookwarden:mark at 0.90 s | up-right | - | - | right 0.31 | yes | 0.00 |
+| 15 | bookwarden:slam | what it lays and throws, 0.99 s | every facing | by the body | - | right 0.32 | yes | 0.00 |
+| 15 | bookwarden:slam | what it lays and throws, 1.15 s | every facing | by the body | - | right 0.29 | yes | 0.00 |
+| 15 | bookwarden:slam | what it lays and throws, 1.37 s | every facing | by the body | - | right 0.48 | yes | 0.00 |
+| 15 | censor:slash | what it lays and throws, 0.70 s | every facing | by the body | - | right 1.23 | yes | 0.00 |
+| 15 | censor:slash | what it lays and throws, 0.92 s | every facing | by the body | - | right 0.28 | yes | 0.00 |
+| 15 | censor:slash | what it lays and throws, 1.08 s | every facing | by the body | - | right 0.23 | yes | 0.00 |
+| 15 | censor:slash | what it lays and throws, 1.30 s | every facing | by the body | - | right 0.23 | yes | 0.00 |
+| 15 | censor:strike | blow 1 at 0.90 s | down-right | middle | right 0.15 | right 0.19 | yes | 0.00 |
+| 15 | censor:strike | blow 1 at 0.90 s | down | middle | right 0.15 | right 0.19 | yes | 0.00 |
+| 15 | censor:strike | blow 1 at 0.90 s | down-left | right 0.25 | right 0.15 | right 0.19 | yes | 0.00 |
+| 15 | censor:strike | blow 1 at 0.90 s | left | middle | right 0.15 | right 0.19 | yes | 0.00 |
+| 15 | censor:strike | blow 1 at 0.90 s | up-left | middle | right 0.15 | right 0.19 | yes | 0.00 |
+| 15 | censor:strike | blow 1 at 0.90 s | up | middle | right 0.15 | right 0.19 | yes | 0.00 |
+| 15 | censor:strike | blow 1 at 0.90 s | up-right | middle | right 0.15 | right 0.19 | yes | 0.00 |
+| 15 | censor:strike | blow 1 at 0.90 s | right | right 0.23 | right 0.15 | right 0.19 | yes | 0.00 |
+| 15 | censor:strike | mark censor:aim at 0.03 s | down-right | - | - | right 0.19 | yes | 0.00 |
+| 15 | censor:strike | mark censor:aim at 0.03 s | down | - | - | right 0.19 | yes | 0.00 |
+| 15 | censor:strike | mark censor:aim at 0.03 s | down-left | - | - | right 0.19 | yes | 0.00 |
+| 15 | censor:strike | mark censor:aim at 0.03 s | left | - | - | right 0.19 | yes | 0.00 |
+| 15 | censor:strike | mark censor:aim at 0.03 s | up-left | - | - | right 0.19 | yes | 0.00 |
+| 15 | censor:strike | mark censor:aim at 0.03 s | up | - | - | right 0.19 | yes | 0.00 |
+| 15 | censor:strike | mark censor:aim at 0.03 s | up-right | - | - | right 0.19 | yes | 0.00 |
+| 15 | censor:strike | mark censor:aim at 0.03 s | right | - | - | right 0.19 | yes | 0.00 |
+| 15 | censor:strike | mark censor:line at 0.90 s | down-right | - | - | right 0.19 | yes | 0.00 |
+| 15 | censor:strike | mark censor:line at 0.90 s | down | - | - | right 0.19 | yes | 0.00 |
+| 15 | censor:strike | mark censor:line at 0.90 s | down-left | - | - | right 0.19 | yes | 0.00 |
+| 15 | censor:strike | mark censor:line at 0.90 s | left | - | - | right 0.19 | yes | 0.00 |
+| 15 | censor:strike | mark censor:line at 0.90 s | up-left | - | - | right 0.19 | yes | 0.00 |
+| 15 | censor:strike | mark censor:line at 0.90 s | up | - | - | right 0.19 | yes | 0.00 |
+| 15 | censor:strike | mark censor:line at 0.90 s | up-right | - | - | right 0.19 | yes | 0.00 |
+| 15 | censor:strike | mark censor:line at 0.90 s | right | - | - | right 0.19 | yes | 0.00 |
+| 15 | censor:strike | what it lays and throws, 0.80 s | every facing | by the body | - | right 0.17 | yes | 0.00 |
+| 15 | censor:strike | what it lays and throws, 1.02 s | every facing | by the body | - | right 0.18 | yes | 0.00 |
+| 15 | censor:strike | what it lays and throws, 1.18 s | every facing | by the body | - | right 0.16 | yes | 0.00 |
+| 15 | censor:strike | what it lays and throws, 1.40 s | every facing | by the body | - | right 0.13 | yes | 0.00 |
+| 16 | gardener:lunge | blow 1 at 1.17 s | down-right | middle | middle | middle | yes | 0.00 |
+| 16 | gardener:lunge | blow 1 at 1.17 s | down-left | middle | middle | middle | yes | 0.00 |
+| 16 | gardener:lunge | blow 1 at 1.17 s | up-left | middle | middle | middle | yes | 0.00 |
+| 16 | gardener:lunge | blow 1 at 1.17 s | up-right | middle | middle | middle | yes | 0.00 |
+| 16 | gardener:lunge | mark gardener:clip at 1.17 s | down-right | - | - | left 0.16 | yes | 0.00 |
+| 16 | gardener:lunge | mark gardener:clip at 1.17 s | down-left | - | - | left 0.16 | yes | 0.00 |
+| 16 | gardener:lunge | mark gardener:clip at 1.17 s | up-left | - | - | left 0.16 | yes | 0.00 |
+| 16 | gardener:lunge | mark gardener:clip at 1.17 s | up-right | - | - | left 0.16 | yes | 0.00 |
+| 16 | gardener:lunge | what it lays and throws, 1.29 s | every facing | by the body | - | left 0.19 | yes | 0.00 |
+| 16 | gardener:lunge | what it lays and throws, 1.45 s | every facing | by the body | - | left 0.17 | yes | 0.00 |
+| 16 | gardener:lunge | what it lays and throws, 1.67 s | every facing | by the body | - | left 0.17 | yes | 0.00 |
+| 16 | groom:whistle | mark groom:horse at 0.30 s | down-right | - | - | left 1.30 | yes | 0.00 |
+| 16 | groom:whistle | mark groom:horse at 0.30 s | down-left | - | - | left 1.30 | yes | 0.00 |
+| 16 | groom:whistle | mark groom:horse at 0.30 s | up-left | - | - | left 1.30 | yes | 0.00 |
+| 16 | groom:whistle | mark groom:horse at 0.30 s | up-right | - | - | left 1.30 | yes | 0.00 |
+| 16 | groom:whistle | what it lays and throws, 1.33 s | every facing | by the body | - | right 0.45 | yes | 0.00 |
+| 17 | footman:tray | blow 1 at 0.90 s | down-right | middle | left 0.51 | middle | yes | 0.00 |
+| 17 | footman:tray | blow 1 at 0.90 s | down-left | middle | left 0.51 | middle | yes | 0.00 |
+| 17 | footman:tray | blow 1 at 0.90 s | up-left | middle | left 0.51 | middle | yes | 0.00 |
+| 17 | footman:tray | blow 1 at 0.90 s | up-right | middle | left 0.51 | middle | yes | 0.00 |
+| 17 | footman:tray | blow 2 at 1.17 s | down-right | right 0.13 | left 0.85 | middle | yes | 0.00 |
+| 17 | footman:tray | blow 2 at 1.17 s | down-left | right 0.13 | left 0.85 | middle | yes | 0.00 |
+| 17 | footman:tray | blow 2 at 1.17 s | up-left | middle | left 0.85 | middle | yes | 0.00 |
+| 17 | footman:tray | blow 2 at 1.17 s | up-right | middle | left 0.85 | middle | yes | 0.00 |
+| 17 | footman:tray | blow 3 at 1.33 s | down-right | right 0.13 | right 0.57 | middle | yes | 0.00 |
+| 17 | footman:tray | blow 3 at 1.33 s | down-left | right 0.13 | right 0.57 | middle | yes | 0.00 |
+| 17 | footman:tray | blow 3 at 1.33 s | up-left | middle | right 0.57 | middle | yes | 0.00 |
+| 17 | footman:tray | blow 3 at 1.33 s | up-right | middle | right 0.57 | middle | yes | 0.00 |
+| 17 | footman:tray | blow 4 at 1.60 s | down-right | middle | right 0.65 | middle | yes | 0.00 |
+| 17 | footman:tray | blow 4 at 1.60 s | down-left | middle | right 0.65 | middle | yes | 0.00 |
+| 17 | footman:tray | blow 4 at 1.60 s | up-left | middle | right 0.65 | middle | yes | 0.00 |
+| 17 | footman:tray | blow 4 at 1.60 s | up-right | middle | right 0.65 | middle | yes | 0.00 |
+| 17 | footman:tray | what it lays and throws, 0.99 s | every facing | by the body | - | left 0.60 | yes | 0.00 |
+| 17 | footman:tray | what it lays and throws, 1.15 s | every facing | by the body | - | left 1.32 | yes | 0.00 |
+| 17 | footman:tray | what it lays and throws, 1.37 s | every facing | by the body | - | left 0.40 | yes | 0.00 |
+| 18 | lady:glide | the way it goes round him | down-right | by its hand | the same way | - | yes | - |
+| 18 | lady:glide | the way it goes round him | down-left | by its hand | the same way | - | yes | - |
+| 18 | lady:glide | the way it goes round him | up-left | by its hand | the same way | - | yes | - |
+| 18 | lady:glide | the way it goes round him | up-right | by its hand | the same way | - | yes | - |
+| 19 | gking:climb | mark gking:hush at 2.60 s | down-right | - | - | left 1.28 | yes | 0.00 |
+| 19 | gking:climb | mark gking:hush at 2.60 s | down | - | - | left 1.28 | yes | 0.00 |
+| 19 | gking:climb | mark gking:hush at 2.60 s | down-left | - | - | left 1.28 | yes | 0.00 |
+| 19 | gking:climb | mark gking:hush at 2.60 s | left | - | - | left 1.28 | yes | 0.00 |
+| 19 | gking:climb | mark gking:hush at 2.60 s | up-left | - | - | left 1.28 | yes | 0.00 |
+| 19 | gking:climb | mark gking:hush at 2.60 s | up | - | - | left 1.28 | yes | 0.00 |
+| 19 | gking:climb | mark gking:hush at 2.60 s | up-right | - | - | left 1.28 | yes | 0.00 |
+| 19 | gking:climb | mark gking:hush at 2.60 s | right | - | - | left 1.28 | yes | 0.00 |
+| 19 | gking:climb | what it lays and throws, 2.60 s | every facing | by the body | - | left 1.12 | yes | 0.00 |
+| 19 | gking:curtains | what it lays and throws, 1.22 s | every facing | by the body | - | right 0.85 | yes | 0.00 |
+| 19 | gking:curtains | what it lays and throws, 1.38 s | every facing | by the body | - | right 0.30 | yes | 0.00 |
+| 19 | gking:curtains | what it lays and throws, 1.60 s | every facing | by the body | - | left 0.27 | yes | 0.00 |
+| 19 | kknight:banner | mark kknight:banner at 1.37 s | down-right | - | - | left 0.76 | yes | 0.00 |
+| 19 | kknight:banner | mark kknight:banner at 1.37 s | down-left | - | - | left 0.76 | yes | 0.00 |
+| 19 | kknight:banner | mark kknight:banner at 1.37 s | up-left | - | - | left 0.76 | yes | 0.00 |
+| 19 | kknight:banner | mark kknight:banner at 1.37 s | up-right | - | - | left 0.76 | yes | 0.00 |
+| 19 | kknight:banner | mark kknight:bannerwarn at 0.03 s | down-right | - | - | left 0.76 | yes | 0.00 |
+| 19 | kknight:banner | mark kknight:bannerwarn at 0.03 s | down-left | - | - | left 0.76 | yes | 0.00 |
+| 19 | kknight:banner | mark kknight:bannerwarn at 0.03 s | up-left | - | - | left 0.76 | yes | 0.00 |
+| 19 | kknight:banner | mark kknight:bannerwarn at 0.03 s | up-right | - | - | left 0.76 | yes | 0.00 |
+| 19 | kknight:banner | what it lays and throws, 1.27 s | every facing | by the body | - | left 0.75 | yes | 0.00 |
+| 19 | kknight:banner | what it lays and throws, 1.49 s | every facing | by the body | - | left 0.76 | yes | 0.00 |
+| 19 | kknight:banner | what it lays and throws, 1.65 s | every facing | by the body | - | left 0.75 | yes | 0.00 |
+| 19 | kknight:banner | what it lays and throws, 1.87 s | every facing | by the body | - | left 0.76 | yes | 0.00 |
+| 19 | kknight:cleave | what it lays and throws, 1.25 s | every facing | by the body | - | right 0.18 | yes | 0.00 |
+| 19 | kknight:cleave | what it lays and throws, 1.41 s | every facing | by the body | - | right 0.19 | yes | 0.00 |
+| 20 | hshape:glide | the way it goes round him | down-right | by its hand | the same way | - | yes | - |
+| 20 | hshape:glide | the way it goes round him | down-left | by its hand | the same way | - | yes | - |
+| 20 | hshape:glide | the way it goes round him | up-left | by its hand | the same way | - | yes | - |
+| 20 | hshape:glide | the way it goes round him | up-right | by its hand | the same way | - | yes | - |

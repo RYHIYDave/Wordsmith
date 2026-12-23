@@ -543,8 +543,9 @@ func _kind(rec: Dictionary) -> void:
 	for i in A.size():
 		if A[i].get("bound", false):
 			continue
-		if str(A[i]["id"]) in ["princess:leap", "unfinished:rockslide"]:
-			# (from place to place round her arena; down the lanes of its terrace: by the room, not by a side of its own)
+		if str(A[i]["id"]) in ["princess:leap", "unfinished:rockslide", "gqueen:glass"]:
+			# (from place to place round her arena; down the lanes of its terrace; out of a glass behind him, the way he does not
+			# face: by the room or by the hero, not by a side of its own)
 			continue
 		if str(A[i]["id"]).contains(":glide") or str(A[i]["id"]) in ["lady:left", "lady:right"]:
 			continue
