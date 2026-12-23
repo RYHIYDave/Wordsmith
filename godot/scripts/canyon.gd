@@ -24,6 +24,9 @@ var land := {}
 var dark := 0.0
 var out := 0.0
 var climb := 0.0
+## how fast the runnels run, and which way (the flood spirit draws them back: flood_spirit.gd)
+var flow := 1.0
+var _ran := 40.0
 var beams: Array = []
 ## where the spirit stands (its lamp lights the floor round it), and how strongly
 var lamp := Vector3(0, 0, 0)
@@ -56,6 +59,7 @@ uniform vec3 lamp;
 uniform float dark = 0.0;
 uniform float climb = 0.0;
 uniform float now = 0.0;
+uniform float ran = 0.0;
 const float TONES = 12.0;
 varying vec2 at;
 void vertex() { at = VERTEX; }
@@ -101,7 +105,7 @@ void fragment() {
 		float have = floor_ ? smoothstep(0.0, 0.3, climb) : smoothstep(0.0, 1.0, climb * 10.5 - z);
 		float go = floor_ ? 0.0 : z;
 		float side = floor(p.x / 9.0);
-		float s = fract(go * 0.55 - now * 1.5 + r2(vec2(side, 3.0)));
+		float s = fract(go * 0.55 - ran * 1.5 + r2(vec2(side, 3.0)));
 		float wide = floor_ ? 0.45 : 0.4 + 0.45 * s;
 		if (run > 1.0 - wide * have) {
 			float core = (run - (1.0 - wide)) / wide;
@@ -243,6 +247,7 @@ func strength(i: int) -> float:
 
 func _process(dt: float) -> void:
 	_t += dt
+	_ran += dt * flow
 	var here: Vector2 = hero.world if hero != null and is_instance_valid(hero) else Vector2.ZERO
 	var near: Array = []
 	for i in beams.size():
@@ -267,6 +272,7 @@ func _process(dt: float) -> void:
 		m.set_shader_parameter("dark", dark)
 		m.set_shader_parameter("climb", climb)
 		m.set_shader_parameter("now", fmod(_t, 512.0))
+		m.set_shader_parameter("ran", fposmod(_ran, 512.0))
 	_rain_node.visible = dark > 0.3
 	if _rain_node.visible:
 		_rain.set_shader_parameter("now", fmod(_t, 64.0))

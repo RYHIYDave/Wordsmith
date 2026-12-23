@@ -1323,6 +1323,9 @@ func _ready() -> void:
 	# (THE MONSTERS' TRUE FACINGS, facings.gd FACINGS: `--facings=1` for its checks and films, set before any figure is drawn)
 	if _arg("desert") != "":
 		Desert.DESERT = _arg("desert") == "1"
+	# (THE FLOOD SPIRIT, the slot canyon's boss, flood_spirit.gd FLOOD, off: `--flood=1` beside `--desert=1`)
+	if _arg("flood") != "":
+		preload("res://scripts/flood_spirit.gd").FLOOD = _arg("flood") == "1"
 	if _arg("facings") == "1":
 		preload("res://scripts/facings.gd").FACINGS = true
 	elif _arg("facings") == "0":
@@ -5550,6 +5553,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "canyon":
 		await load("res://scripts/check_canyon.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "flood":
+		await load("res://scripts/check_flood.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "dunes":
