@@ -12,9 +12,14 @@
 extends Node
 
 static var BOSS_INTROS := true
+## HIS BAR AND HIS THUMB'S MARK PUT AWAY, in every entrance (the Unfinished's opening too): the life bar over the hero's head (hero.gd
+## bar_off) while the black bars are on, as the monsters' are; the mark of the thumb on the screen, and the guide's ghost of a gesture
+## (touch.gd _draw_screen), while the scene holds him; the thumb itself is read as ever. OFF; `--herobaroff=1` for a run (main.gd).
+static var HERO_BAR_OFF := false
 
 const Glow := preload("res://scripts/figure_glow.gd")
 const Iso := preload("res://scripts/iso.gd")
+const SceneSafe := preload("res://scripts/scene_safe.gd")
 
 ## (as unfinished_cine.gd: how long the framing takes to come in and to go; how much of the screen each bar takes; how close the
 ## camera comes; where on him it looks, game pixels up from his feet, and how far of the way from the hero to him)
@@ -64,6 +69,8 @@ const TOWARD := 0.9
 ## HIS OWN FRAMING (`pan`: [[seconds, right, up], ...], none unless said): where the camera looks till the entrance's first shot, in screen units
 ## from where he stands (`right`: toward the side of the screen he faces), eased from one to the next, in place of SAFE FRAMING's own choice:
 ## for a scene that is more than he (the Fleshmancer's slab), whose file then answers for it that he is whole in the frame.
+## THE HERO NOT DRAWN (`hero_seen`: the file's function (this entrance) -> 0 to 1, none unless said): for a shot whose edge he stands on, or that
+## he would cover (the Warlock as the demon).
 ## THE WARLOCK'S BOUND DEMON OUT OF THE PICTURE (`alone`: true): as big as a boss, it walked across the scene: it fades as the framing comes in
 ## and is back as it goes. Only its picture: where it is and what it does are as they were.
 ## TALLER THAN THE BAND (`tall`): where one of his pictures alone is taller than the band, "top" (as it is unless said) keeps his
@@ -191,8 +198,12 @@ func _sweep(why: String) -> void:
 
 
 func _exit_tree() -> void:
+	if HERO_BAR_OFF and is_instance_valid(hero):
+		hero.bar_off = false
+	SceneSafe.let_go(self)
 	_fling_off()
 	_demon_seen(1.0)
+	_hero_seen(1.0)
 	# (the floor gone with the entrance still on: its marks swept as it goes)
 	_sweep("the floor gone")
 
@@ -334,6 +345,7 @@ static func begin(boss, h, mn) -> float:
 		frame_on = Engine.get_frames_drawn()
 		frame_off = -1
 		last_sweep = {}
+		SceneSafe.hold(w, boss, h)
 		return w.long + w.lead
 	last_lead = 0.0
 	if _on != null and is_instance_valid(_on):
@@ -351,6 +363,8 @@ static func begin(boss, h, mn) -> float:
 	boss.cine = c
 	boss.mgr.add_child(c)
 	_on = c
+	# (NOBODY TOUCHES HIM while it holds him, and the others give way: scene_safe.gd)
+	SceneSafe.hold(c, boss, h)
 	return c.long
 
 
@@ -390,6 +404,8 @@ func _beat(b: Dictionary) -> void:
 			m.mgr.sfx.play(str(b["name"]), float(b.get("db", 0.0)))
 		"kick":
 			hero.kick(float(b["n"]))
+			# (`down`: true: it throws the picture down only, the ground toward us, never up: hero.gd kick_down)
+			hero.kick_down = bool(b.get("down", false))
 		"hold":
 			if m.mgr.fx != null and m.mgr.fx.has_method("hold_for"):
 				m.mgr.fx.hold_for(float(b["secs"]))
@@ -554,6 +570,7 @@ func _process(dt: float) -> void:
 			m.cine = null
 			m.loop_list = ""
 		if not _out:
+			SceneSafe.let_go(self)
 			_fling_off()
 			if spec.has("walk") and is_instance_valid(hero):
 				hero.scene_pace = 0.0
@@ -571,6 +588,8 @@ func _process(dt: float) -> void:
 	_k = lerpf(_k, want, 1.0 - exp(-dt * float(spec.get("ease", EASE))))
 	if _out and _k < 0.01:
 		_k = 0.0
+	if spec.has("hero_seen") and own != null:
+		_hero_seen(clampf(float(own.call(str(spec["hero_seen"]), self)), 0.0, 1.0) if not _out else 1.0)
 	if bool(spec.get("alone", false)):
 		_demon_seen(1.0 - _k if _k < 0.98 else 0.0)
 	var cam: Camera2D = hero._cam if is_instance_valid(hero) else null
@@ -616,6 +635,11 @@ func _process(dt: float) -> void:
 		var panned: bool = spec.has("pan") and _shot.is_empty() and is_instance_valid(m) and not free
 		if panned and not _out:
 			aim = _pan_at()
+			# (on a narrow screen, the least to the side that keeps his own picture whole)
+			var nb := _now_box()
+			var wide := V0.x / 2.0 / Z
+			if nb.size.x <= 2.0 * wide:
+				aim.x = clampf(aim.x, nb.end.x - wide, nb.position.x + wide)
 			_last_aim = aim
 			_last_zoom = Z
 		elif is_instance_valid(m) and not _out and not free:
@@ -643,6 +667,8 @@ func _process(dt: float) -> void:
 		m.say_off = base + (_line_at if _line_at != null else Vector2.ZERO)
 	var V: Vector2 = get_viewport().get_visible_rect().size
 	_bars_at(roundf(V.y * BARS * _k), V)
+	if HERO_BAR_OFF and is_instance_valid(hero):
+		hero.bar_off = _k >= 0.05
 	if main != null:
 		# (the screen's writing put away while the framing holds, his name alone drawn: hud.gd card_only)
 		if main._hud != null:
@@ -893,6 +919,14 @@ func _shot_aim(V: Vector2, Z: float) -> Vector2:
 		var B := _now_box().merge(_hero_box())
 		return Vector2(m.position.x + side * V.x / 6.0 / Z, B.get_center().y)
 	return _shot_box(false).get_center()
+
+
+## (`hero_seen`) How much of the hero is drawn, 0 to 1, his shadow and his light with him (shadows.gd asks whether he is seen).
+func _hero_seen(a: float) -> void:
+	if not is_instance_valid(hero) or not spec.has("hero_seen"):
+		return
+	hero.visible = a > 0.02
+	hero.modulate.a = a
 
 
 ## (`alone`) How much of the Warlock's Bound Demon is seen, 0 to 1 (heroes/warlock_look.gd keeps `modulate` for its own coming and going).

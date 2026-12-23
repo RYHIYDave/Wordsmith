@@ -38,6 +38,7 @@ extends Node2D
 
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const Melds52T := preload("res://scripts/melds52.gd")
+const SceneSafe := preload("res://scripts/scene_safe.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
@@ -698,6 +699,13 @@ func step(dt: float, hero) -> void:
 		if not still and (state != "sleep" or (hero.alive and d0 <= 32.0 and mgr.sees(world, hero.world))):
 			_turn_to(hero.world - world, d0)
 		_set_list("idle")
+		_place()
+		_show()
+		queue_redraw()
+		return
+	# (a boss's entrance holds the hero: it gives way and looks on, what is on it standing still; frozen, stunned or staggered, it comes
+	# round first: scene_safe.gd)
+	if frozen_t <= 0.0 and stun_t <= 0.0 and stagger_t <= 0.0 and SceneSafe.stand_by(self, dt):
 		_place()
 		_show()
 		queue_redraw()
@@ -2302,7 +2310,7 @@ func break_off() -> void:
 ## SURGE.monsterRadius round it after a warning (a minion's, of its leader's Surging, for less).
 func _surge(dt: float) -> void:
 	var sk := word_share("surging")
-	if sk <= 0.0:
+	if sk <= 0.0 or SceneSafe.on():
 		return
 	var S: Dictionary = Words.data()["last"]["surge"]
 	if surge_t < 0.0:
@@ -2441,6 +2449,67 @@ const SAY_BESIDE := 44.0
 ## the band of writing at its top (SAY_TOP_BAND), beside his head on the side with room (lower down his side, to his middle, as far as
 ## the screen's top asks), no tail; else under his feet.
 func _say_place() -> Dictionary:
+	var at := _say_near()
+	return _say_inside(at) if _say_clear and not _in_opening() and _in_entrance() else at
+
+
+## (BOSS INTROS, every boss's entrance) HIS LINE NEVER LEAVES THE PICTURE: where the place found for it is off the screen or on a bar (a
+## tablet's screen, close in), it is pushed in, a small margin from the edge; where it would then lie on his face, or over much more of him
+## than it did, it goes to his other side; and with no room there, or none anywhere by him to begin with, to a place of its own under the
+## upper bar, in the middle, and stays there while it is up. A line that is whole on the screen is not touched.
+var _say_moved := {}
+
+
+func _say_inside(at: Dictionary) -> Dictionary:
+	var C = load("res://scripts/boss_cine.gd")._on
+	var bar := 0.0
+	if not C._rects.is_empty() and (C._rects[0] as ColorRect).visible:
+		bar = (C._rects[0] as ColorRect).size.y
+	var w := PF.width(_said) + 10.0
+	var xf := _to_view()
+	var view := _over.get_viewport_rect()
+	var edge := SLIP_EDGE * xf.get_scale().y
+	var room := Rect2(view.position + Vector2(0, bar), view.size - Vector2(0, 2.0 * bar))
+	var slip := func(x: float, y: float) -> Rect2:
+		return xf * Rect2(x - w / 2.0, y - 7.0, w, 21.0)
+	var how: String = str(_say_moved["how"]) if _say_moved.get("frame", -1) == _said_frame else ""
+	if how == "":
+		var r: Rect2 = slip.call(float(at["x"]), float(at["y"]))
+		if room.encloses(r):
+			return at
+		how = "band"
+		if not at.get("last", false):
+			var head := _head() + _lift / 2.0
+			var face_at: Rect2 = xf * Rect2(-14.0, -head - 8.0, 28.0, 34.0)
+			var him: Rect2 = xf * Rect2((C._now_box().position - position) / 2.0, C._now_box().size / 2.0)
+			var clear := func(q: Rect2) -> bool:
+				return room.grow(-edge + 0.5).encloses(q) and not q.intersects(face_at) \
+					and q.intersection(him).get_area() - r.intersection(him).get_area() <= 0.15 * him.get_area()
+			if clear.call(_pushed(r, room.grow(-edge))):
+				how = "pushed"
+			elif clear.call(_pushed(slip.call(-float(at["x"]), float(at["y"])), room.grow(-edge))):
+				how = "other"
+		_say_moved = {"frame": _said_frame, "how": how}
+	var to: Rect2
+	if how == "band":
+		var size: Vector2 = xf.get_scale() * Vector2(w, 21.0)
+		to = Rect2(Vector2(view.get_center().x - size.x / 2.0, room.position.y + edge), size)
+	else:
+		to = _pushed(slip.call(float(at["x"]) * (-1.0 if how == "other" else 1.0), float(at["y"])), room.grow(-edge))
+	var p: Vector2 = xf.affine_inverse() * to.position
+	return {"x": p.x + w / 2.0, "y": p.y + 7.0, "tail": false}
+
+
+## `r` moved the least it can be to lie inside `room`.
+func _pushed(r: Rect2, room: Rect2) -> Rect2:
+	var p := r.position
+	for ax in 2:
+		p[ax] = maxf(room.position[ax], minf(p[ax], room.end[ax] - r.size[ax]))
+	return Rect2(p, r.size)
+
+
+## (where it stands by him, as far as there is room: `last`, there was none and it lies under his feet)
+func _say_near() -> Dictionary:
 	if not _say_clear or _in_opening():
 		return {"x": say_off.x, "y": say_off.y - _said_lift, "tail": true}
 	var w := PF.width(_said) + 10.0
@@ -2487,7 +2556,8 @@ func _say_place() -> Dictionary:
 		_say_kept = {"frame": _said_frame, "at": {"x": 0.0, "y": over, "tail": true}}
 		return _say_kept["at"]
 	if cine:
-		_say_kept = {"frame": _said_frame, "at": {"x": 0.0, "y": 6.0, "tail": false}}
+		_say_kept = {"frame": _said_frame, "at": {"x": 0.0, "y": 6.0, "tail": false, "last": true}}
+		return _say_kept["at"]
 	return {"x": 0.0, "y": 6.0, "tail": false}
 
 
