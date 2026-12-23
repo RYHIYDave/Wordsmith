@@ -7,7 +7,7 @@
 ##     1.5 s where they fall. The shovel stuck in the floor, he hangs on it till 3.0: an opening.
 ##   THE RUNAWAY ENGINE (engine; 3.5 tiles off or more; every 6 s): his lane is light on the floor and the floor going hot along it, his aim settled 0.45 s in;
 ##     from 0.8 s he runs 9.6 tiles a second. Into a wall: a heap of coals before him burns 2.5 s, he sits down and shakes his head (up at 2.6 s: his great opening);
-##     below half his life he first turns at the wall and comes back. No wall within 10 tiles: he brakes sideways into THE SHOVEL.
+##     below half his life (or with no room to run at the hero, for a run-up) he first turns at the wall and comes back. No wall within 10 tiles: he brakes sideways into THE SHOVEL.
 ##   THE BLOWOUT (blowout; below half his life, then every 9 s): swelling 1.3 s; then a jet of fire five tiles long, turning once round to his right in 1.6 s; a cough,
 ##     and he looks into himself (1.0 s): an opening. From then on he stays aglow, a quarter faster in everything.
 extends "res://scripts/stoker.gd"
@@ -24,7 +24,9 @@ const BETWEEN := [0.22, 0.38]
 const FIERCE := 1.25
 const WALKS := 2.8
 ## (each blow, times his own; the burning's; no nearer than this is he to walk)
-const HARD := {"left": 0.95, "right": 0.95, "round": 1.1, "engine": 1.3, "jet": 1.35, "coal": 0.5, "burn": 0.25, "every": 0.5}
+const HARD := {"left": 1.1, "right": 1.1, "round": 1.25, "engine": 1.4, "jet": 1.45, "coal": 0.55, "burn": 0.28, "every": 0.5}
+## (his openings are longer than today's: so much more life, that he stands about 40 s)
+const LIFE := 1.3
 ## (the swings, from the picture each begins to the one it is done, the act's seconds: SHOVEL_T; `ahead`, how long before the blade the floor goes hot)
 const SWINGS := [["left", 0.74, 0.92], ["right", 1.12, 1.29], ["round", 1.29, 2.2]]
 const AHEAD := 0.25
@@ -76,7 +78,9 @@ static func eighth(d: Vector2) -> Vector2:
 var fierce := false
 var _row: Array = []
 var _was := Vector2.ZERO
-var _field: Dictionary = {}
+var _safe := Vector2.INF
+## (how long something low has held him up that he can see the hero over)
+var _held := 0.0
 
 
 func acts() -> Array:
@@ -88,7 +92,8 @@ func pace() -> float:
 
 
 func begun(m) -> void:
-	Fx.hall(m)
+	m.max_life = roundf(m.max_life * LIFE)
+	m.life = m.max_life
 
 
 func step(m, dt: float, hero) -> void:
@@ -99,6 +104,11 @@ func step(m, dt: float, hero) -> void:
 		cds[k] -= dt * m.frenzy() * pace()
 	if act != null and m.state != "act":
 		_break_off()
+	# (never left standing in a wall, whatever carried him)
+	if m.mgr.clear(m.world.x, m.world.y, minf(m.r, 0.42)):
+		_safe = m.world
+	elif _safe != Vector2.INF:
+		m.world = _safe
 	if act != null:
 		_go_on(m, dt * pace(), hero)
 		return
@@ -115,7 +125,7 @@ func step(m, dt: float, hero) -> void:
 	# (he comes on: straight at the hero, or round what is between them)
 	var v := Vector2.ZERO
 	if hero.alive and dist > 1.15:
-		v = to / dist if los else m.mgr.flow_dir(m.world)
+		v = to / dist if los and _held < 0.2 else m.mgr.flow_dir(m.world)
 	if v == Vector2.ZERO:
 		if dist > 0.01:
 			m.face = to / dist
@@ -128,7 +138,9 @@ func step(m, dt: float, hero) -> void:
 		m.face = v
 		# (m.speed: his own from the floor's file, twice over)
 		var sp: float = m.speed * (WALKS / float(GAIT["pace"])) * m.slow() * m.rage() * pace()
+		var from: Vector2 = m.world
 		_carry(m, v * sp * dt)
+		_held = minf(1.6, _held + dt) if from.distance_to(m.world) < sp * dt * 0.4 else maxf(0.0, _held - dt * 0.4)
 		var before := gt
 		gt += dt * sp / WALKS
 		if floori(gt / 0.4) > floori(before / 0.4):
@@ -151,6 +163,9 @@ func _pick(m, dist: float, los: bool) -> int:
 		return -1
 	if cds[2] <= 0.0 and m.life < m.max_life * 0.5 and dist <= MOVES[2]["far"]:
 		return 2
+	# (held up: he goes at them from where he stands)
+	if _held > 0.7 and dist <= 6.0:
+		return 1 if cds[1] <= 0.0 else 0
 	var tired: bool = _row.size() >= 2 and _row[-1] == 0 and _row[-2] == 0
 	if cds[1] <= 0.0 and dist >= (0.0 if tired else MOVES[1]["near"]) and dist <= MOVES[1]["far"]:
 		return 1
@@ -178,6 +193,7 @@ func _start(m, i: int, hero) -> void:
 			_lay_sweep(m, m.world, act["base"], 0.0)
 		"engine":
 			act["runs"] = 1
+			_run_up(m, to)
 			_list(m, "start")
 			_aim(m, hero)
 			_sound(m, "furnace_out", 0.7)
@@ -421,24 +437,45 @@ func _falls(m, from: Vector2, to: Vector2) -> Vector2:
 
 # --- THE RUNAWAY ENGINE ---
 
+## How far he can run that way: [tiles, whether a wall ends it].
+func _open(m, f: Vector2) -> Array:
+	var far := 0.0
+	while far < float(RUN["most"]):
+		var q: Vector2 = m.world + f * (far + 0.12)
+		if not m.mgr.clear(q.x, q.y, minf(m.r, 0.42)):
+			return [far, true]
+		far += 0.12
+	return [far, false]
+
+
+## With no room to run at the hero (a wall close behind them), he takes a run-up: off the other way, round on his heel at that wall, and back at them.
+func _run_up(m, to: Vector2) -> void:
+	if to.length() < 0.1 or float(_open(m, to.normalized())[0]) >= float(MOVES[1]["near"]):
+		return
+	var best := float(MOVES[1]["near"])
+	for k in 16:
+		var f := Vector2.from_angle(TAU * k / 16.0)
+		var lane := _open(m, f)
+		if lane[1] and f.dot(to.normalized()) < 0.2 and float(lane[0]) > best:
+			best = lane[0]
+			act["up"] = f
+
+
 ## His lane: from where he stands to the hero and on, to the first wall in it or as far as he runs. Where he faces goes with it.
 func _aim(m, hero) -> void:
 	var d: Vector2 = hero.world - m.world
-	if d.length() > 0.3:
+	if act.has("up") and int(act["runs"]) == 1:
+		act["way"] = act["up"]
+	elif d.length() > 0.3:
 		act["way"] = d.normalized()
 	elif not act.has("way"):
 		act["way"] = act["base"]
 	var f: Vector2 = act["way"]
 	act["base"] = eighth(f)
 	m.face = act["base"]
-	var far := 0.0
-	act["wall"] = false
-	while far < float(RUN["most"]):
-		var q: Vector2 = m.world + f * (far + 0.12)
-		if not m.mgr.clear(q.x, q.y, minf(m.r, 0.42)):
-			act["wall"] = true
-			break
-		far += 0.12
+	var lane := _open(m, f)
+	var far: float = lane[0]
+	act["wall"] = lane[1]
 	act["far"] = far
 	if act["peril"] == null or act["peril"].get("run", 0) != act["runs"]:
 		act["peril"] = Fx.lay(m, "lane", m.world, {"f": f, "far": far, "run": act["runs"], "dur": 9.0, "wind": 0.8 if act["list"] == "start" else 0.5})
@@ -452,6 +489,13 @@ func _aim(m, hero) -> void:
 func _run(m) -> void:
 	act["gone"] = 0.0
 	act["base"] = eighth(act["way"])
+	# (his lane as it is from where his winding up has brought him)
+	var lane := _open(m, act["way"])
+	act["far"] = lane[0]
+	act["wall"] = lane[1]
+	act["peril"]["far"] = float(lane[0]) + (0.9 if lane[1] else 0.0)
+	act["peril"]["x"] = m.world.x
+	act["peril"]["y"] = m.world.y
 	_list(m, "run")
 	_sound(m, "fire", 0.9)
 
@@ -486,7 +530,7 @@ func _running(m, dt: float, hero) -> void:
 	_sound(m, "slam", 1.0)
 	_sound(m, "slab_quake", 0.8)
 	Fx.wall(m, m.world + f * 0.9, f)
-	if m.life < m.max_life * 0.5 and int(act["runs"]) == 1:
+	if (m.life < m.max_life * 0.5 or act.has("up")) and int(act["runs"]) == 1:
 		act["runs"] = 2
 		act["peril"] = null
 		_aim(m, hero)

@@ -13,7 +13,7 @@ const NAME := "stoker_anew"
 ## The top of him as he stands (his flue), game pixels from the floor: over it go his bar and his runes; and lower when he is bent.
 const TOP := 78.0
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
-const KEEP_MS := 700
+const KEEP_MS := 500
 static var _lists = null
 static var _ink: Texture2D = null
 ## (the same list as he is once he has blown out: his iron still glowing)
@@ -72,9 +72,12 @@ static func hot_ink() -> Texture2D:
 static func hold(m) -> void:
 	m.art.keep_ms = KEEP_MS
 	var here: int = m.art.side_of(m.face.x, m.face.y)[0]
-	m.art.want("idle", here)
 	var ai = m.h2
 	var act = ai.act if ai != null else null
+	# (turned round and round by his own fire he needs neither, from any side but the one he ends on)
+	var spun: bool = act != null and act["list"] == "jet"
+	if not spun:
+		m.art.want("idle", here)
 	if act == null:
 		var hero = m.mgr.hero
 		if hero != null and is_instance_valid(hero) and ai != null and ai.has_method("acts") and ai.cds.size() == 3:
@@ -94,7 +97,7 @@ static func hold(m) -> void:
 		var lists: Array = {"start": ["run"], "run": ["crash" if act.get("wall", true) else "brake"], "swell": ["jet"], "jet": ["cough", "jet"], "wheel": ["run"]}.get(str(act["list"]), [])
 		for l in lists:
 			m.art.want(l, m.art.side_of(b.x, b.y)[0])
-		if act["list"] == "run" and act.get("wall", false) and m.life < m.max_life * 0.5 and int(act["runs"]) == 1:
+		if act["list"] == "run" and act.get("wall", false) and (m.life < m.max_life * 0.5 or act.has("up")) and int(act["runs"]) == 1:
 			var hero2 = m.mgr.hero
 			var back: Vector2 = -b if hero2 == null else (hero2.world - (m.world + b * 2.0))
 			m.art.want("wheel", m.art.side_of(back.x, back.y)[0])
@@ -104,7 +107,7 @@ static func hold(m) -> void:
 		if act["list"] == "jet":
 			var f2: Vector2 = b.rotated(PI / 2.0)
 			m.art.want("jet", m.art.side_of(f2.x, f2.y)[0])
-	if m.life < m.max_life * 0.12:
+	if m.life < m.max_life * 0.12 and not spun:
 		m.art.want("die", here)
 
 

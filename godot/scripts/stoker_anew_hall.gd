@@ -21,6 +21,8 @@ var floor_l: Node2D
 var light: Node2D
 var over: Node2D
 var glow: Node2D
+## (his bars' light on the floor, stoker_anew_fx.gd Gleam: cut off where the floor ends, as all of it)
+var bars: ShaderMaterial
 var veil: Node2D
 var jet: Array = []
 var props: Array = []  # [p, sprite]
@@ -168,6 +170,7 @@ static func of(perils):
 
 func _ready() -> void:
 	Fx._ready_up()
+	bars = _mat(FLOOR.replace("canvas_item;", "canvas_item; render_mode blend_add;"))
 	light = _layer(_draw_light, LIGHT, 0)
 	floor_l = _layer(_draw_floor, FLOOR, 0)
 	over = _layer(_draw_over, "", 45)
@@ -189,6 +192,7 @@ func _map() -> void:
 	mask = ImageTexture.create_from_image(Image.create_from_data(map.w, map.h, false, Image.FORMAT_L8, b))
 	for n in [light, floor_l]:
 		n.material.set_shader_parameter("mask", mask)
+	bars.set_shader_parameter("mask", mask)
 	# (what stands in his hall, a tile of it by itself: pillars, throwing his light's shadows)
 	_posts = []
 	if map.arena != null and map.arena.has("room"):

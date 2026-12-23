@@ -549,7 +549,7 @@ static func gleam(m, list: String, _i: int) -> void:
 		if _add == null:
 			_add = CanvasItemMaterial.new()
 			_add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-		s.material = _add
+		s.material = _add if hall(m) == null else hall(m).bars
 		m.add_child(s)
 		m.move_child(s, 0)
 	s.list = list

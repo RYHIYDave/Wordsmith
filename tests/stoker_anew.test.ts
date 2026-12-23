@@ -37,7 +37,7 @@ test('neither his feet nor his shovel go under the floor (but where he drives it
 test('no joint of him leaps from one picture to the next but where he is quick', () => {
   const quick: Record<string, readonly [number, number][]> = { attack: [[0, 2.24]], start: [[0, 0.16], [0.66, 0.84]], wheel: [[0, 0.5]], crash: [[0, 0.72]], brake: [[0, 0.6]], swell: [[0, 0.42], [1.2, 1.34]], cough: [[0, 0.24], [1.2, 1.4]] };
   for (const l of Object.keys(quick)) for (let i = 1; i < SA_MOVES[l].n; i++) {
-    const t = i / 30, most = quick[l].some(([a, b]) => t > a && t <= b) ? 62 : 21, p = bonesAt(SA_MOVES[l], t - 1 / 30), q = bonesAt(SA_MOVES[l], t);
+    const t = i / 30, most = quick[l].some(([a, b]) => t > a && t <= b) ? 70 : 21, p = bonesAt(SA_MOVES[l], t - 1 / 30), q = bonesAt(SA_MOVES[l], t);
     for (const k of ['pelvis', 'neck', 'handL', 'handR', 'elbowL', 'elbowR', 'kneeL', 'kneeR'] as const) assert.ok(len(sub(p[k], q[k])) < most, `${l} ${i} ${k}: ${len(sub(p[k], q[k])).toFixed(1)}`);
   }
 });

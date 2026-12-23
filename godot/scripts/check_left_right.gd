@@ -42,7 +42,7 @@ const HALF := 14
 var dice := 7
 var _dots := 0
 ## (acts the same on both sides by where they strike, but with something thrown or laid to one side)
-const LOOK_ALSO := ["footman:tray", "stoker:rake", "chained:breakL", "chained:breakBall"]
+const LOOK_ALSO := ["footman:tray", "stoker:rake", "stoker:shovel", "chained:breakL", "chained:breakBall"]
 
 var M
 var h

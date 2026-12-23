@@ -47,7 +47,7 @@ func run(main, hero, d: String) -> void:
 		print("STOKERANEW WRONG: no Stoker")
 		return
 	for m in M._monsters.list.duplicate():
-		if m != boss and is_instance_valid(m) and m.world.distance_to(boss.world) < 18.0:
+		if m != boss and is_instance_valid(m):  # (the floor to himself: an archer had come up from far off and shot at the hero all through)
 			M._monsters.list.erase(m)
 			m.queue_free()
 	if M._touch != null:
@@ -289,6 +289,7 @@ func _fight() -> void:
 	var slow := 0.0
 	var worst := 0.0
 	var last: float = h.life
+	var did := ""
 	while t < secs and is_instance_valid(boss) and not boss.dead:
 		var a := Time.get_ticks_usec()
 		await _frame()
@@ -308,8 +309,17 @@ func _fight() -> void:
 		if not h.alive:
 			break
 		_play()
+		var doing := "" if boss.h2 == null or boss.h2.act == null else str(boss.h2.act.get("list", boss.h2.act["i"]))
+		if doing != did:
+			print("STOKERACT %.2f %s, the hero %.1f tiles off" % [t, doing if doing != "" else "comes on", h.world.distance_to(boss.world)])
+			did = doing
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
+	if t >= secs:
+		print("STOKERFIGHT TIME: he at %s %s cd %.1f %s mode %s face %s, the hero at %s, seen %s, act %s" % [boss.world, boss.state, boss._cd, boss.h2.cds, boss.h2.mode, boss.face, h.world, boss.sees_hero(h), boss.h2.act])
+	for o in M._monsters.list:
+		if is_instance_valid(o) and o != boss and not o.dead and o.state != "sleep":
+			print("STOKERFIGHT AWAKE TOO: %s %s, %.1f tiles off" % [o.kind, o.state, o.world.distance_to(h.world)])
 	print("STOKERFIGHT %s %s %.1f s: %s; his life %d%% left; moves %s; flasks %d; his worst blow %d%%; the most of his pictures held %.1f MB; the longest frame %.0f ms" % [M._arg("cls"), M._arg("hands"), t, "THE HERO FELL" if not h.alive else ("HE IS DEAD" if boss.dead else "time"), roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), M._monsters.used, flasks, roundi(worst * 100), held / 1e6, slow])
 	if M._arg("frames") == "":
 		return
