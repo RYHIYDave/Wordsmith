@@ -346,7 +346,8 @@ func _ways_in(boss) -> Array:
 		for ty in range(int(boss.world.y) - 24, int(boss.world.y) + 25):
 			for tx in range(int(boss.world.x) - 24, int(boss.world.x) + 25):
 				var p := Vector2(tx + 0.5, ty + 0.5)
-				if not h._clear(p.x, p.y) or into.call(p) < 1.25:
+				# (never where his scene would begin at once, his `meet`: the hero stands there two seconds before setting out)
+				if not h._clear(p.x, p.y) or into.call(p) < 1.25 or p.distance_to(boss.world) < float(E.get("meet", 0.0)) + 1.0:
 					continue
 				for w4 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
 					var far: float = (boss.world - p).dot(w4)
