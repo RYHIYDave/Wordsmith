@@ -63,7 +63,7 @@ export function daubed(a: number, b: number, w: number, h: number, seed: number,
 }
 /** The day through a window in a wall x = p (its middle at y, its sill at z): where it falls on the floor; `away`: a window higher than the
  *  picture, so that nothing stands in its way. */
-function dayFrom(p: number, y: number, z: number, w: number, h: number, seed: number, cover = 1): void {
+export function dayFrom(p: number, y: number, z: number, w: number, h: number, seed: number, cover = 1): void {
   const at = (X: number, Y: number): [number, number] => { const zz = (X - p) / A.AX; return [Y - A.AY * zz - y, zz - z]; };
   const x0 = p + z * A.AX, x1 = p + (z + h) * A.AX, ys = [y - w / 2 + A.AY * z, y + w / 2 + A.AY * z, y - w / 2 + A.AY * (z + h), y + w / 2 + A.AY * (z + h)];
   A.open({ x0, x1, y0: mn(...ys), y1: mx(...ys), f: (X, Y) => { const [a, b] = at(X, Y); return daubed(a, b, w, h, seed, cover); }, hull: (X, Y) => { const [a, b] = at(X, Y); return ab(a) < w / 2 && b > 0 && b < h; } });
@@ -108,7 +108,7 @@ export const WHO: Head[] = [
   { hair: 1, beard: 0, jaw: 0.92, long: 1, nose: 0.9, brow: 0.8, age: 0, cap: 2 },
   { hair: 1, beard: 1, jaw: 1.1, long: 0.98, nose: 1.1, brow: 1.2, age: 0, cap: 0 },
 ];
-const egg = (u: number, w: number, z: number, a: number, b: number, c: number): number => (hy(u / a, w / b, z / c) - 1) * mn(a, b, c);
+export const egg = (u: number, w: number, z: number, a: number, b: number, c: number): number => (hy(u / a, w / b, z / c) - 1) * mn(a, b, c);
 /** A head, its chin at z 0.5 and its crown near 1, looking toward +w. Cut in planes: brow, cheeks, jaw, a nose with a ridge, eyes set deep. */
 export function head(u: number, w: number, z: number, H: Head): number {
   const a = ab(u), zz = (z - 0.76) / (H.long * 1.24), low = mx(0, mn(1, (0.02 - zz) / 0.25));
@@ -165,24 +165,66 @@ export function struck(u: number, w: number, z: number, s: number, upTo = 1): bo
   }
   return false;
 }
+/** HIS OWN is struck harder than any: one full pull from over his brow down across the whole face, and it runs. */
+function struckHard(u: number, w: number, z: number, upTo: number): boolean {
+  if (w < -0.12) return false;
+  const q = 1 - (u + 0.36) / 0.72, t = (z - 0.8 - u * 0.62) / 0.15;
+  if (q < upTo && brushed(q, t, 9, 0.9)) return true;
+  for (let k = 0; k < 5; k++) { const a = -0.16 + 0.085 * k, l = 0.16 + 0.34 * h2(k, 41), c = 0.8 + a * 0.62; if (1 - (a + 0.36) / 0.72 < upTo && ab(u - a) < 0.018 && z < c && z > c - l) return true; }
+  return false;
+}
 /** A thing of marble turned by `turn` toward +x from +y and leaned back by `back`, k high, its foot at (x, y, z). */
-const put = (X: number, Y: number, Z: number, k: number, turn: number, back: number, f: F3): F3 => {
+export const put = (X: number, Y: number, Z: number, k: number, turn: number, back: number, f: F3): F3 => {
   const c = Math.cos(turn), s = Math.sin(turn);
   return (x, y, z) => { const p = (x - X) / k, q = (y - Y) / k, r = (z - Z) / k, u = p * c - q * s, w = p * s + q * c; return f(u, w + (r - 0.4) * back, r) * k * 0.8; };
 };
-export type Told = { who: number; stroke: number };
-export function bustAt(x: number, y: number, z: number, k: number, turn: number, t: Told, o: { stand?: boolean; d?: number } = {}): void {
-  const H = WHO[t.who % WHO.length], s = Math.round(x * 31 + y * 17 + z * 5), r = 0.52 * k;
-  const seen = put(x, y, z, k, turn, 0.36, (u, w, zz) => (t.stroke > 0 && struck(u, w, zz, s, t.stroke) ? 1 : (zz > 0.55 && (w < 0.075 || zz > 0.975)) || zz < 0.48 ? 2 : 0));
-  A.add({ f: put(x, y, z, k, turn, 0.36, (u, w, zz) => bust(u, w, zz, H)), m: (a, b, c) => { const q = seen(a, b, c) / (k * 0.8); if (q > 0.5 && q < 1.5) { S.lit = 2.4; return INK; } S.v = q > 1.5 ? -0.75 : 0.35; return MARBLE; }, box: [x - r, y - r, z, x + r, y + r, z + 1.32 * k], ...o });
+/** ONE OF THEM, where it stands: `k` its height, `turn` toward +x from +y, `flat`: on a wall (it hides nobody). */
+export type Face = { x: number; y: number; z: number; k: number; turn: number; who: number; seed: number; room: number; stand: boolean; d: number; own?: number };
+type Add = Parameters<typeof A.add>[0];
+/** His shape, with so much of the stroke on it (0 none, 1 all); `over`: only the stroke, laid over a face that stands there clean. */
+export function faceOf(t: Face, stroke: number, over = false): Add {
+  const r = 0.52 * t.k, H = WHO[t.who % WHO.length], own = t.own, shape = own === undefined ? (u: number, w: number, z: number): number => bust(u, w, z, H) : (u: number, w: number, z: number): number => heroBust(u, w, z, own);
+  const at = put(t.x, t.y, t.z, t.k, t.turn, 0.36, shape), fat = over ? 0.006 : 0;
+  const seen = put(t.x, t.y, t.z, t.k, t.turn, 0.36, (u, w, zz) => (stroke > 0 && (own === undefined ? struck(u, w, zz, t.seed, stroke) : struckHard(u, w, zz, stroke)) ? 1 : (zz > 0.55 && (w < 0.075 || zz > 0.975)) || zz < 0.48 ? 2 : 0));
+  const f: F3 = over ? (x, y, z) => { const d = at(x, y, z) - fat; return d > 0.03 || seen(x, y, z) / (t.k * 0.8) === 1 || ab(seen(x, y, z) / (t.k * 0.8) - 1) < 0.01 ? d : mx(d, 0.012); } : at;
+  return { f, m: (a, b, c) => { const q = seen(a, b, c) / (t.k * 0.8); if (q > 0.5 && q < 1.5) { S.lit = 2.4; return INK; } S.v = q > 1.5 ? -0.75 : 0.35; return MARBLE; }, box: [t.x - r - fat, t.y - r - fat, t.z, t.x + r + fat, t.y + r + fat, t.z + (own === undefined ? 1.32 : 1.62) * t.k], stand: t.stand, d: t.d + (over ? 0.02 : 0) };
+}
+/** THE HERO'S OWN HEAD, in the marble as far as it is cut: which of the six (`HEROES`). Rough below the neck: nobody has finished it. */
+export const HEROES = ['warrior', 'ranger', 'mage', 'warlock', 'tinkerer', 'brawler'];
+function heroBust(u: number, w: number, z: number, n: number): number {
+  const a = ab(u), zz = (z - 0.76) / 1.24, bare: Head = { hair: [0, 0, 5, 0, 1, 1][n], beard: n === 1 ? 3 : 0, jaw: [1, 1, 0.86, 0.9, 0.96, 1.12][n], long: 1, nose: 1, brow: 1, age: 0, cap: 0 };
+  // (a block half cut: broad steps where his shoulders will be)
+  let d = mn(mx(a - 0.36, ab(w) - 0.24, z - 0.36, -z), mx(a - 0.3 + mx(0, z - 0.4), ab(w) - 0.2, z - 0.5), mx(hy(a, w) - 0.105, z - 0.7, 0.4 - z));
+  if (n === 0) {
+    // the Warrior: his peaked helm, its beak, the slit; his scarf round the neck
+    d = mn(d, mx(egg(a, w - 0.01, zz, 0.225, 0.235, 0.34) + mx(0, zz - 0.1) * 0.12, -0.2 - zz), mx(a - 0.12 + (w - 0.12) * 0.42, ab(zz + 0.035 + (w - 0.2) * 0.35) - 0.075 + mx(0, w - 0.2) * 0.2, w - 0.42, 0.1 - w), mx(a - 0.017, w - 0.25, 0.1 - zz, zz - 0.32, -w));
+    d = mx(d, -mx(a - 0.15, ab(zz - 0.062) - 0.017, 0.12 - w));
+    return mn(d, mx(ab(hy(a, w) - 0.17) - 0.07, ab(z - 0.47 + w * 0.12) - 0.065) + 0.014 * Math.sin(Math.atan2(w, u) * 9));
+  }
+  d = mn(d, head(u, w, z, bare));
+  if (n === 1) d = mn(d, mx(hy(u * 0.92 - 0.045, w + 0.02) - 0.33, ab(zz - 0.235 - u * 0.16) - 0.055 + mx(0, hy(u, w) - 0.2) * 0.12), mx(hy(a, w + 0.01) - 0.235, ab(zz - 0.165) - 0.03), mx(ab(a - 0.085) - 0.06, ab(zz - 0.04) - 0.045, w - 0.235, 0.12 - w));
+  if (n === 2) d = mn(d, mx(hy(u, w) - 0.44, ab(zz - 0.16 + hy(u, w) * 0.1) - 0.022), mx(hy(u - mx(0, zz - 0.3) * 0.35, w + mx(0, zz - 0.3) * 0.3) - 0.235 + mx(0, zz - 0.16) * 0.42, 0.14 - zz, zz - 0.66) * 0.8, mx(hy(a - 0.17, w - 0.1) - 0.05, zz + 0.02, -0.38 - zz) + 0.012 * Math.sin(zz * 60));
+  if (n === 3) {
+    // the Warlock: his hood close round a face in its shade, two horns that go up and back
+    d = mn(d, mx(egg(a, w + 0.03, zz - 0.01, 0.25, 0.26, 0.31), -mx(egg(a, w - 0.2, zz + 0.02, 0.14, 0.2, 0.2), -9)), mx(ab(hy(a / 1.15, w) - 0.18) - 0.07, ab(z - 0.47) - 0.09));
+    d = mn(d, capsule(a, w, zz, [0.13, 0.02, 0.2], [0.26, -0.04, 0.38], 0.055, 0.045), capsule(a, w, zz, [0.26, -0.04, 0.38], [0.24, -0.12, 0.58], 0.045, 0.012));
+  }
+  if (n === 4) d = mn(d, mx(ab(hy(a / 0.215, (w + 0.01) / 0.22) - 1) * 0.2 - 0.03, ab(zz - 0.13) - 0.045), capsule(u, w, zz, [0, -0.02, 0.2], [0.03, -0.06, 0.44], 0.17, 0.1), capsule(u, w, zz, [0.03, -0.06, 0.44], [0.02, 0.08, 0.6], 0.1, 0.035), mx(hy(ab(a - 0.085), zz - 0.13) - 0.06, w - 0.25, 0.1 - w));
+  if (n === 5) d = mn(d, mx(ab(hy(a / 0.205, (w + 0.005) / 0.212) - 1) * 0.2 - 0.028, ab(zz - 0.115) - 0.042), mx(ab(zz - 0.06 - u * 0.25) - 0.045 - 0.01 * Math.sin(u * 30), ab(w + 0.16 + mx(0, u - 0.2) * 0.3) - 0.025, u - 0.62, 0.1 - u));
+  return d;
 }
 
 // --- floor and walls ---
 type Pool = { x: number; y: number; r: number; k: number };
 let pools: Pool[] = [], rings: { x: number; y: number; r: number }[] = [], near = new Uint8Array(0);
+/** A place begun: no ink on its floor yet, no round floor. */
+export const fresh = (): void => { pools = []; rings = []; near = new Uint8Array(A.W * A.H); };
+export const round = (x: number, y: number, r: number): void => { rings.push({ x, y, r }); };
+/** All ink told: which tiles have any. */
+export const inked = (): void => { for (const p of pools) for (let j = Math.floor(p.y - 2.4 * p.r); j <= p.y + 2.4 * p.r; j++) for (let i = Math.floor(p.x - 2.4 * p.r); i <= p.x + 2.4 * p.r; i++) if (i >= 0 && j >= 0) near[j * A.W + i] = 1; };
 export const ink = (x: number, y: number, r: number, k = 1): void => { pools.push({ x, y, r, k }); };
 /** How deep in spilled ink a place is: below 1 in it. */
-function inkAt(x: number, y: number): number {
+export function inkAt(x: number, y: number): number {
   let s = 0;
   for (const p of pools) { const q = ((x - p.x) ** 2 + ((y - p.y) * p.k) ** 2) / (p.r * p.r); if (q < 6) s += 1 / (0.12 + q * q); }
   return s <= 0 ? 9 : 0.9 / s + (noise(x * 5, y * 5, 61) - 0.5) * 0.2 + (noise(x * 1.9, y * 1.9, 62) - 0.5) * 0.9;
@@ -204,7 +246,10 @@ function floorSkin(px: number, py: number, i: number, j: number): void {
     // HIS HALL: a round floor: rings, and rays from the middle
     v = (h2(Math.floor((Math.atan2(py - r.y, px - r.x) / 6.2832 + 0.5) * 24), Math.floor(q / 2.6), 5) - 0.5) * 0.6;
     const an = (Math.atan2(py - r.y, px - r.x) / 6.2832 + 0.5) * 24, ray = ab(an - Math.round(an)) * (q * 6.2832) / 24;
-    for (const g of [r.r, r.r - 0.55, r.r * 0.62, r.r * 0.3]) if (ab(q - g) < (g === r.r - 0.55 ? 0.05 : 0.15)) { v = -1.3; S.m = STONE; }
+    for (const g of [r.r, r.r - 0.55]) if (ab(q - g) < (g === r.r - 0.55 ? 0.05 : 0.15)) { v = -1.3; S.m = STONE; }
+    // (three shallow steps down toward the middle, to look at: where one goes away from the eye its riser is seen, in shade; on this side only its lip)
+    const far = mx(0, -(px - r.x + py - r.y) / (q * 1.4142 + 1e-6));
+    for (const [g, n] of [[r.r * 0.86, 0], [r.r * 0.62, 1], [r.r * 0.3, 2]]) { if (q < g) v -= 0.36 * (n ? 1 : 0.6); if (q < g && q > g - 0.62 * far) { v = -1.5; S.m = STONE; } else if (q < g + 0.09 && q >= g) { v = 1.0; S.m = STONE; } }
     if (q > r.r * 0.3 && q < r.r * 0.62 && ray < 0.03) v -= 1;
     if (q > r.r * 0.62 && q < r.r - 0.6 && ray < 0.03) v -= 1;
   }
@@ -232,7 +277,8 @@ function stoneSkin(px: number, py: number, pz: number, u: number, nx: number, ny
     }
   } else {
     S.m = what === 2 ? STONE : S.m;
-    v = (noise(px * 2 + pz, py * 2 - pz, 19) - 0.5) * 0.16 + (nz > 0.75 ? 0.3 : 0);
+    v = nz > 0.75 ? 0.08 : (noise(px * 2 + pz, py * 2 - pz, 19) - 0.5) * 0.16;
+    if (what === 2 && nz > 0.75) { const a = ab(px / 1.5 - Math.round(px / 1.5)) * 1.5, b = ab(py / 1.5 - Math.round(py / 1.5)) * 1.5; if (mn(a, b) < 0.028) v -= 0.9; }
     if (what === 1 && ab(nz) < 0.5) { const c = Math.floor(pz / 0.8), uu = Number.isNaN(u) ? px + py : u; if (pz - c * 0.8 < 0.05 || ab(((uu + (c & 1) * 0.8) / 1.6) % 1) < 0.03) v -= 1; }
   }
   S.v = v;
@@ -250,7 +296,7 @@ export const SKIN: Skin = {
 // --- what hangs and stands ---
 const inEgg = (u: number, z: number, a: number, b: number): number => hy(u / a, z / b);
 /** A GREAT PORTRAIT in a gilt frame, and over its face the stroke, past the frame's edge and on over the wall, still running. */
-function portrait(face: 'x' | 'y', p: number, c: number, z: number, w: number, h: number, seed: number): void {
+export function portrait(face: 'x' | 'y', p: number, c: number, z: number, w: number, h: number, seed: number): void {
   const T = A.onFace(face, p), hw = w / 2, hh = h / 2, zc = z + hh, flip = face === 'x' ? -1 : 1;
   const over = (u: number, zz: number): boolean => { const g = u * flip, t = (zz - zc - h * 0.17 - g * 0.16) / (h * 0.105), q = (g + w * 0.66) / (w * 1.32); if (brushed(q, t, seed, 0.6)) return true; for (let k = 0; k < 6; k++) { const a = -w * 0.5 + w * h2(k, seed, 5), top = zc + h * 0.17 + a * 0.16; if (ab(g - a) < 0.02 + 0.014 * h2(k, seed, 7) && zz < top && zz > top - h * (0.15 + 0.5 * h2(k, seed, 6))) return true; } return false; };
   const r2 = h2(seed, 1), coat = r2 < 0.4 ? WALL : r2 < 0.7 ? PAINT : GILT, grey = h2(seed, 2);
@@ -275,48 +321,70 @@ function portrait(face: 'x' | 'y', p: number, c: number, z: number, w: number, h
 export function pilaster(face: 'x' | 'y', p: number, c: number, top: number): void {
   A.add({ f: A.onFace(face, p)((u, w, z) => { const g = ab(u - c); return mn(mx(g - 0.2, w - 0.13, -w - 0.1, z - top), mx(g - 0.27, w - 0.2, -w - 0.1, z - 0.62), mx(g - 0.24 - mx(0, z - top + 0.42) * 0.25, w - 0.16 - mx(0, z - top + 0.42) * 0.25, -w - 0.1, ab(z - top + 0.2) - 0.2)); }), m: STONE, box: A.faceBox(face, p, c - 0.36, -0.1, 0, c + 0.36, 0.3, top + 0.02) });
 }
-/** A ROW OF THE GREAT: a stepped bench of stone, `n` steps high, a tile thick; on each step their heads, side by side, all looking one way
- *  (+y). `told` says of each how much of his stroke is there. */
-export function row(x0: number, x1: number, y: number, told: (tier: number, i: number, x: number) => number, seed: number, tiers = 2): void {
-  const cx = (x0 + x1) / 2, hx = (x1 - x0) / 2, st = { stand: true, d: cx + y + 0.5 }, step = [0.36, 1.08, 1.8].slice(0, tiers);
+/** A BENCH OF STONE for the great, `tiers` steps high, a tile thick, along x (they look toward +y) or along y (toward +x): it stands, and tells where its busts go,
+ *  the lowest step first, each step from the bench's beginning on. */
+export function bench(alongX: boolean, a0: number, a1: number, p: number, tiers: number, room: number): Face[] {
+  const c = (a0 + a1) / 2, h = (a1 - a0) / 2, D = c + p + 0.5, step = [0.36, 1.08, 1.8].slice(0, tiers), out: Face[] = [];
   const back = (t: number): number => (t ? (tiers < 3 ? 0.44 : 0.72 - 0.34 * (t - 1)) : 1); // (how far out step t stands from the row's back)
-  A.add({ ...st, f: (a, b, z) => {
-    const u = ab(a - cx) - hx, w = b - y;
+  A.add({ stand: true, d: D, f: (x, y, z) => {
+    const u = ab((alongX ? x : y) - c) - h, w = (alongX ? y : x) - p;
     let d = mx(u, ab(w - 0.5) - 0.5, z - 0.1);
-    step.forEach((h, t) => { const e = back(t); d = mn(d, mx(u + 0.02, w - e + 0.02, 0.02 - w, z - h), mx(u, w - e, -w, ab(z - h) - 0.05)); });
+    step.forEach((s, t) => { const e = back(t); d = mn(d, mx(u + 0.02, w - e + 0.02, 0.02 - w, z - s), mx(u, w - e, -w, ab(z - s) - 0.05)); });
     return d;
-  }, m: STONE, box: [x0, y, 0, x1, y + 1, step[tiers - 1] + 0.06] });
-  const n = Math.round((x1 - x0) / 1.42), pitch = (x1 - x0) / n;
+  }, m: STONE, box: alongX ? [a0, p, 0, a1, p + 1, step[tiers - 1] + 0.06] : [p, a0, 0, p + 1, a1, step[tiers - 1] + 0.06] });
+  const n = mx(1, Math.round((a1 - a0) / 1.42)), g = (a1 - a0) / n;
   for (let t = 0; t < tiers; t++) for (let i = 0; i < n - (t & 1); i++) {
-    const x = x0 + pitch * (i + 0.5 + (t & 1) * 0.5), s = Math.floor(h2(Math.round(x * 3), y * 2 + t, seed) * 97), k = told(t, i, x), Z = step[t] + 0.05, e = back(t);
-    if (k >= 1 && h2(s, 21, i) < 0.09) continue; // (one was carried off)
-    bustAt(x, y + (tiers < 2 ? 0.5 : e - 0.27), Z, 1.4 + 0.08 * h2(s, 4), 0.45 + 0.2 * (h2(s, 5) - 0.5), { who: s, stroke: k }, st);
-    // (it ran down over the step)
-    if (k >= 1 && h2(s, 8) < 0.7) A.add({ ...st, f: (a, b, z) => { let d = 9; for (let q = 0; q < 3; q++) { const g = x - 0.2 + 0.4 * h2(q, s, 9), low = t ? step[t - 1] : 0.02 + 0.2 * h2(q, s, 11) * h2(q, s, 12); d = mn(d, mx(ab(a - g) - 0.022 - 0.022 * h2(q, s, 10), ab(b - y - e) - 0.02, z - Z, low - z)); } return d; }, m: INK, box: [x - 0.25, y + e - 0.02, 0, x + 0.25, y + e + 0.02, Z + 0.01] });
+    const u = a0 + g * (i + 0.5 + (t & 1) * 0.5), w = p + (tiers < 2 ? 0.5 : back(t) - 0.27), s = Math.floor(h2(Math.round(u * 3), p * 2 + t, 47) * 97), turn = 0.45 + 0.2 * (h2(s, 5) - 0.5);
+    out.push({ x: alongX ? u : w, y: alongX ? w : u, z: step[t] + 0.05, k: 1.4 + 0.08 * h2(s, 4), turn: alongX ? turn : Math.PI / 2 - turn, who: s, seed: Math.round(u * 31 + p * 17 + t * 5), room, stand: true, d: D });
   }
+  return out;
+}
+/** What ran down from a struck face over the front of its step: `front` how far out that is, `low` where it ends. */
+export function ran(t: Face, alongX: boolean, front: number, low: number): void {
+  const s = t.seed, c = alongX ? t.x : t.y, B = [c - 0.25, front - 0.02, c + 0.25, front + 0.02];
+  A.add({ stand: t.stand, d: t.d, m: INK, f: (x, y, z) => { const a = alongX ? x : y, b = alongX ? y : x; let d = 9; for (let q = 0; q < 3; q++) d = mn(d, mx(ab(a - c + 0.2 - 0.4 * h2(q, s, 9)) - 0.022 - 0.022 * h2(q, s, 10), ab(b - front) - 0.02, z - t.z, low + 0.2 * h2(q, s, 11) * h2(q, s, 12) - z)); return d; }, box: alongX ? [B[0], B[1], 0, B[2], B[3], t.z + 0.01] : [B[1], B[0], 0, B[3], B[2], t.z + 0.01] });
 }
 /** THE STROKE THAT DRAWS ITSELF: wet ink in the air along a row, from x0 on; its head is over the next face, thick, throwing drops ahead; its tail
  *  is gone in hairs. (y, z): where it goes, just before the faces. */
-export function wet(x0: number, x1: number, y: number, z: number, d: number, seed: number): void {
-  const L = x1 - x0, mid = (s: number): number => z + 0.1 * Math.sin(s * 5.2 + 0.4) + 0.16 * mx(0, s - 0.7) * (s - 0.7) * 8, out = (s: number): number => y + 0.06 * Math.sin(s * 7) + 0.12 * s;
-  A.add({ stand: true, d, m: (a, b, c) => { const t = c - mid(mn(1, mx(0, (a - x0) / L))); S.lit = noise(a * 1.1, t * 17, seed) > 0.74 ? 7.4 : noise(a * 0.9, t * 9, seed + 1) > 0.66 ? 3.4 : 1.3; void b; return INK; }, f: (a, b, c) => {
-    const s = (a - x0) / L, t = (c - mid(mn(1, mx(0, s)))) / (0.3 + 0.1 * s), on = brushed(1 - s, t, seed, 0.42);
-    // the body of it, swelling toward its head; flat, a little bowed
+export function wet(alongX: boolean, at0: number, p: number, z: number, L: number, seed: number, d: number): Add {
+  const mid = (s: number): number => z + 0.07 * Math.sin(s * 5.2 + seed) + 0.1 * mx(0, s - 0.7) * (s - 0.7) * 8, out = (s: number): number => 0.05 * Math.sin(s * 7 + seed) + 0.08 * s, big = mn(1, L / 2.4);
+  const f = (a: number, b: number, c: number): number => {
+    const s = a / L, t = (c - mid(mn(1, mx(0, s)))) / ((0.2 + 0.1 * s) * big + 0.06), on = brushed(1 - s, t, 5, 0.42);
     let q = on ? mx(ab(b - out(s) - t * t * 0.05) - 0.03 - 0.05 * s * s, -s * L, (s - 0.985) * L) : 0.05;
-    const hz = mid(1), hx = x1 - 0.06;
-    q = mn(q, (hy((a - hx) * 0.8, (b - out(1)) * 1.5, c - hz) - 0.38) * 0.6);
-    // tongues thrown forward from it, and drops
-    for (let k = 0; k < 5; k++) { const zz = hz - 0.28 + 0.14 * k, l = 0.34 + 0.5 * h2(k, seed, 3), g = (a - hx - 0.1) / l; if (g > 0 && g < 1) q = mn(q, hy(b - out(1), c - zz - g * g * 0.12 * (k - 1.6)) - 0.06 * (1 - g)); }
-    for (let k = 0; k < 11; k++) q = mn(q, hy(a - hx - 0.45 - 1.0 * h2(k, seed, 5), b - out(1) - 0.3 * (h2(k, seed, 6) - 0.3), c - hz - 0.65 * (h2(k, seed, 7) - 0.45)) - 0.028 - 0.04 * h2(k, seed, 8));
-    // it runs already
-    for (let k = 0; k < 9; k++) { const u = 0.2 + 0.78 * h2(k, seed, 9), g = x0 + u * L, l = 0.2 + 0.5 * h2(k, seed, 10), top = mid(u) - 0.14; q = mn(q, mx(hy(a - g, b - out(u)) - 0.02 - 0.012 * h2(k, seed, 11), c - top, top - l - c), hy(a - g, b - out(u), c - top + l) - 0.04); }
+    const hz = mid(1), hx = L - 0.06;
+    q = mn(q, (hy((a - hx) * 0.8, (b - out(1)) * 1.5, c - hz) - 0.27 * big - 0.05) * 0.6);
+    for (let k = 0; k < 5; k++) { const zz = hz - 0.22 + 0.11 * k, l = 0.24 + 0.34 * h2(k, seed, 3), g = (a - hx - 0.1) / l; if (g > 0 && g < 1) q = mn(q, hy(b - out(1), c - zz - g * g * 0.12 * (k - 1.6)) - 0.06 * (1 - g)); }
+    for (let k = 0; k < 6; k++) { const u = 0.2 + 0.78 * h2(k, 5, 9), g = u * L, l = 0.14 + 0.4 * h2(k, seed, 10), top = mid(u) - 0.12; q = mn(q, mx(hy(a - g, b - out(u)) - 0.02 - 0.012 * h2(k, 5, 11), c - top, top - l - c), hy(a - g, b - out(u), c - top + l) - 0.04); }
     return q * 0.7;
-  }, box: [x0 - 0.1, y - 0.3, z - 0.95, x1 + 1.6, y + 0.55, z + 0.75] });
+  };
+  return { stand: true, d, f: (x, y, c) => (alongX ? f(x - at0, y - p, c) : f(y - at0, x - p, c)), m: (x, y, c) => { const a = (alongX ? x : y) - at0, t = c - mid(mn(1, mx(0, a / L))); S.raw = noise(a * 1.1 + seed, t * 17, 5) > 0.75 ? 7 : noise(a * 0.9 + seed, t * 9, 6) > 0.64 ? 3 : 0.4; return INK; },
+    box: alongX ? [at0 - 0.1, p - 0.25, z - 0.75, at0 + L + 0.75, p + 0.4, z + 0.6] : [p - 0.25, at0 - 0.1, z - 0.75, p + 0.4, at0 + L + 0.75, z + 0.6] };
 }
-/** A post of stone with one of the great on it. */
-export function post(x: number, y: number, seed: number, stroke = 1): void {
+/** A post of stone; whoever stands on it is told. */
+export function post(x: number, y: number, seed: number, room: number, own?: number): Face {
   A.add({ stand: true, d: x + y, f: (a, b, z) => mn(mx(oct(a - x, b - y, 0.3), z - 0.95), mx(oct(a - x, b - y, 0.38), ab(z - 0.95) - 0.06), mx(oct(a - x, b - y, 0.4), z - 0.14)), m: STONE, box: [x - 0.42, y - 0.42, 0, x + 0.42, y + 0.42, 1.02] });
-  bustAt(x, y, 1.0, 1.2, 0.5, { who: seed, stroke }, { stand: true, d: x + y });
+  return { x, y, z: 1.0, k: 1.2, turn: 0.55, who: seed, seed: Math.round(x * 31 + y * 17 + 5), room, stand: true, d: x + y, own };
+}
+/** A HEAD THAT FELL, as big as a man's chest, on its cheek; the stroke came to it all the same. */
+export function fallen(x: number, y: number, seed: number): void {
+  const H = { ...WHO[seed % 12], cap: 0 }, k = 1.75, turn = 0.5 + 0.5 * h2(seed, 3), c = Math.cos(turn), s = Math.sin(turn), side = seed & 1 ? 1 : -1;
+  const at = (f: F3): F3 => (a, b, z) => { const p = (a - x) / k, q = (b - y) / k, u = p * c - q * s, w = p * s + q * c; return f(side * (z / k - 0.17), w, 0.76 + side * u * 1); };
+  const cut = at((u, w, z) => mx(head(u, w, z, H), 0.5 - z + 0.05 * noise(u * 9, w * 9, seed))), on = at((u, w, z) => (struck(u, w, z, seed) ? 1 : 0));
+  A.add({ stand: true, d: x + y, f: (a, b, z) => mn(cut(a, b, z) * k * 0.8, z > 0.2 ? 9 : mx(oct(a - x - 0.38, b - y - 0.3, 0.1), z - 0.12), z > 0.2 ? 9 : mx(oct(a - x + 0.36, b - y - 0.36, 0.07), z - 0.08)), m: (a, b, z) => { if (on(a, b, z)) { S.lit = 2.4; return INK; } S.v = 0.2; return MARBLE; }, box: [x - 0.62, y - 0.62, 0, x + 0.62, y + 0.62, 0.85] });
+}
+/** ONE NOT YET SHOWN: sacking over a bust on its crate, roped; what is under it can be guessed. */
+export function wrapped(x: number, y: number, seed: number): void {
+  A.add({ stand: true, d: x + y, m: (a, b, z) => { if (z < 0.52) { S.v = ab(((z * 4) % 1) - 0.5) < 0.08 ? -1.2 : 0; return STONE; } if (ab(z - 0.98 - 0.1 * Math.sin((a - x) * 5)) < 0.035) return GILT; S.v = 0.5; return PAINT; }, f: (a, b, z) => {
+    const u = a - x, w = b - y, an = Math.atan2(w, u), r = hy(u, w), g = z < 0.98 ? 0.17 + (0.98 - z) * 0.62 : z < 1.2 ? 0.17 + (z - 0.98) * 0.3 : 0.236 * Math.sqrt(mx(0.02, 1 - ((z - 1.24) / 0.34) ** 2));
+    return mn(mx(ab(u) - 0.42, ab(w) - 0.42, z - 0.52), mx(r - g - 0.028 * Math.sin(an * 7 + z * 3 + seed) * (z < 1.1 ? 1 : 0.4), z - 1.57, 0.5 - z) * 0.7);
+  }, box: [x - 0.52, y - 0.52, 0, x + 0.52, y + 0.52, 1.6] });
+}
+/** WHERE THEY WORK: a trestle with buckets of black, a brush as wide as a hand laid across them, dripping. */
+export function trestle(x: number, y: number): void {
+  A.add({ stand: true, d: x + y, m: (a, b, z) => (z > 0.62 && hy(ab(a - x) - 0.22, b - y) < 0.15 ? INK : z > 0.6 && z < 0.98 && hy(ab(a - x) - 0.22, b - y) < 0.24 ? STONE : z > 0.98 && a - x > 0.2 ? INK : GILT), f: (a, b, z) => {
+    const u = a - x, w = b - y, q = hy(ab(u) - 0.22, w);
+    return mn(mx(ab(u) - 0.48, ab(w) - 0.3, ab(z - 0.56) - 0.045), mx(ab(ab(u) - 0.36) - 0.05, ab(ab(w) - 0.05 - (0.56 - z) * 0.35) - 0.045, z - 0.56), mx(q - 0.17 - (z - 0.6) * 0.1, z - 0.94, 0.56 - z, -mx(q - 0.16, 0.84 - z)), mx(ab(u) - 0.46, ab(w - u * 0.3) - (u > 0.2 ? 0.1 : 0.035), ab(z - 1.0) - (u > 0.2 ? 0.05 : 0.03)));
+  }, box: [x - 0.5, y - 0.46, 0, x + 0.5, y + 0.46, 1.08] });
 }
 
 // --- HIS HALL ---
@@ -333,10 +401,10 @@ function judge(u: number, w: number, z: number, H: Head): number {
   return mn(d, bustHead(u / HK, (w - 0.2 - (z - 1.5) * 0.1) / HK, (z - HZ) / HK, H) * HK * 0.85);
 }
 const HK = 1.72, HZ = 0.76;
-const bustHead = (u: number, w: number, z: number, H: Head): number => mn(head(u, w, z, H), mx(hy(u, w) - 0.105, z - 0.72, 0.45 - z));
+export const bustHead = (u: number, w: number, z: number, H: Head): number => mn(head(u, w, z, H), mx(hy(u, w) - 0.105, z - 0.72, 0.45 - z));
 export const TIERS = [{ d: 0, h: 1.6 }, { d: 1.9, h: 3.35 }, { d: 3.8, h: 5.1 }];
 /** THE ROUND HALL: over its two far walls three steps of judges, bent round its corner, leaning over him. (x0, y0): the hall's far corner. */
-function judges(x0: number, y0: number, x1: number, y1: number): void {
+export function judges(x0: number, y0: number, x1: number, y1: number): void {
   const R = 4.6, off = (x: number, y: number): number => { const a = x0 + R - x, b = y0 + R - y; return a > 0 && b > 0 ? hy(a, b) - R : mx(a, b) - R; };
   const inside = (x: number, y: number): number => mx(x - x1, y - y1);
   A.add({ m: (x, y, z) => { S.v = 0; const q = off(x, y); for (const t of TIERS) if (z > t.h - 0.95 && z < t.h - 0.2 && q > t.d - 0.05 && q < t.d + 0.3) { const u = (x - y) * 1.1; if (ab(u - Math.round(u)) < 0.4 && ab(z - t.h + 0.57) < 0.27) return WALL; } return STONE; }, f: (x, y, z) => {
@@ -361,7 +429,7 @@ function judges(x0: number, y0: number, x1: number, y1: number): void {
   });
 }
 /** Where his desk stood: a great bowl of black ink on a round foot. */
-function bowl(x: number, y: number, big: number): void {
+export function bowl(x: number, y: number, big: number): void {
   A.add({ stand: true, d: x + y, f: (a, b, z) => { const r = hy(a - x, b - y) / big; return mn(mx(r - 0.42 - mx(0, z - 0.3) * 0.5, z - 0.78, -mx(r - 0.6, 0.66 - z)), mx(r - 0.5, z - 0.12)) * 0.8; }, m: (a, b, z) => (z < 0.7 && z > 0.6 && hy(a - x, b - y) / big < 0.6 ? INK : STONE), box: [x - 0.7 * big, y - 0.7 * big, 0, x + 0.7 * big, y + 0.7 * big, 0.8] });
 }
 
@@ -392,55 +460,4 @@ export function ground(L: Layout, keep = 2): Layout {
   }
   const none = new Array(L.tiles.length).fill(0);
   return { ...L, tiles: o, height: L.height ?? none, stair: L.stair ?? none, cut: L.cut ?? none };
-}
-export function layFaces(L0: Layout): Laid {
-  A.reach(8.6, 8);
-  A.colours(STUFFS, STUFFS[GILT].tones, day);
-  const L = ground(L0);
-  pools = []; rings = [];
-  A.begin(L, SKIN, 1.95);
-  near = new Uint8Array(A.W * A.H);
-  for (let j = 0; j < A.H; j++) for (let i = 0; i < A.W; i++) if (A.isTall(i, j)) A.setWall(i, j, 3.98);
-  const boss = L.rooms.find((r) => r.kind === 'boss')!, hall = L.rooms.find((r) => r.id === 4)!;
-  const inHall = (x: number, y: number): boolean => x >= hall.x - 1 && x <= hall.x + hall.w && y >= hall.y - 1 && y <= hall.y + hall.h;
-  // his hall's far walls give way to the judges
-  for (let j = boss.y - 8; j < boss.y + boss.h; j++) for (let i = boss.x - 8; i < boss.x + boss.w; i++) if (i >= 0 && j >= 0 && (i < boss.x || j < boss.y)) A.setWall(i, j, A.isTall(i, j) ? 0.3 : A.wallHeight(i, j) ? 0.3 : 0);
-  A.faces((face, p, a, b) => {
-    const mid = (a + b) / 2, X = face === 'y' ? mid : p, Y = face === 'y' ? p : mid;
-    if (X >= boss.x - 1 && X <= boss.x + boss.w && Y >= boss.y - 1 && Y <= boss.y + boss.h) return;
-    const n = mx(1, Math.round((b - a) / 3.4)), wide = (b - a) / n;
-    for (let i = 0; i <= n; i++) if (n > 1 || b - a > 2) pilaster(face, p, mn(b - 0.25, mx(a + 0.25, a + i * wide)), 3.72);
-    for (let i = 0; i < n; i++) {
-      const c = a + (i + 0.5) * wide, s = Math.round(c * 7 + p * 13);
-      if (wide < 2.4) continue;
-      if (face === 'x') window(face, p, c, 0.95, 1.95, 2.72, s);
-      else portrait(face, p, c, 1.08, 1.7, 2.2, s);
-    }
-  });
-  // THE ROWS. In the hall the stroke is on its way along one of them: behind it all are struck, before it they still look at you
-  const wave = { y: hall.y + 5, x: hall.x + 13.35 };
-  for (const r of rowsOf(L0)) {
-    const here = r.room === hall.id && r.y === wave.y && r.x0 > hall.x + 8;
-    row(r.x0, r.x1, r.y, here ? (t, _i, x) => (x < wave.x - 0.35 - t * 0.7 ? 1 : ab(x - wave.x + t * 0.7) < 0.55 ? 0.5 : 0) : () => 1, r.y, r.room !== hall.id ? 2 : r.y > wave.y ? 1 : r.y < wave.y ? 3 : 2);
-    if (!here) for (let x = r.x0 + 0.6; x < r.x1; x += 1.3) if (h2(Math.round(x * 5), r.y, 71) < 0.42) ink(x, r.y + 1.12, 0.3 + 0.32 * h2(Math.round(x * 5), r.y, 72), 1.5);
-  }
-  wet(wave.x - 3.6, wave.x + 0.05, wave.y + 1.2, 1.5, wave.x + wave.y + 2.4, 5);
-  for (const [x, y, r] of [[wave.x - 3.0, wave.y + 1.5, 0.75], [wave.x - 1.6, wave.y + 1.75, 0.95], [wave.x - 0.4, wave.y + 1.45, 0.5], [wave.x - 5.2, wave.y + 1.9, 0.85], [hall.x + 9.6, hall.y + 9.6, 0.75], [hall.x + 9.4, hall.y + 12.6, 0.6], [hall.x + 9.9, hall.y + 3.6, 0.7], [hall.x + 19.2, hall.y + 6.4, 0.9], [hall.x + 1.5, hall.y + 5.5, 0.8]]) ink(x, y, r, 1.35);
-  for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) {
-    const c = j * L.w + i;
-    if (L.tiles[c] !== 1 || L.walk[c] || L0.tiles[c] === 2) continue;
-    if (i >= boss.x + 10 && i <= boss.x + 16 && j === 31) { bowl(i + 0.5, j + 0.5, i === 33 ? 1.15 : 0.8); continue; }
-    post(i + 0.5, j + 0.5, i * 3 + j * 7);
-  }
-  rings.push({ x: boss.x + 13, y: boss.y + 12.5, r: 11.6 });
-  judges(boss.x, boss.y, boss.x + boss.w, boss.y + boss.h);
-  // THE DAY from the windows above the picture: long daubed panes of it over the floor
-  for (const [y, z, w, h, s] of [[128.9, 9.2, 5.2, 7.4, 3], [130.2, 4.2, 4.6, 5.2, 8], [138.6, 6.4, 4.8, 7.4, 14]]) dayFrom(hall.x, y, z, w, h, s, 0.72);
-  dayFrom(boss.x - 9, boss.y + 13.6, 8.2, 6.8, 10.5, 21, 0.72);
-  dayFrom(boss.x - 5.5, boss.y + 25.6, 8.6, 5.4, 9, 33, 0.8);
-  dayFrom(boss.x - 5.5, boss.y + 5.2, 7.6, 5.4, 10.5, 27, 0.72);
-  for (const p of pools) for (let j = Math.floor(p.y - 2.4 * p.r); j <= p.y + 2.4 * p.r; j++) for (let i = Math.floor(p.x - 2.4 * p.r); i <= p.x + 2.4 * p.r; i++) if (i >= 0 && j >= 0) near[j * A.W + i] = 1;
-  void inHall;
-  A.seal();
-  return { movers: [], more: { pools: pools.filter((p) => inHall(p.x, p.y)).map((p) => [p.x, p.y, p.r]) } };
 }

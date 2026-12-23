@@ -6,15 +6,17 @@ import type { Layout } from '../src/art/solid/world';
 import { MIST, layTomb } from '../src/art/king_tomb';
 import type { Laid, Thing } from '../src/art/king_tomb';
 import { TOMB_DEEP } from '../src/art/king_tomb_deep';
+import type { Mover as FaceMover } from '../src/art/face_floor';
 import * as LAIR from '../src/art/lair_mine';
 import type { Mover as LairMover } from '../src/art/lair_mine';
 import { FACES_DEEP } from '../src/art/face_deep';
+import { layFaces } from '../src/art/face_floor';
 import * as FACES from '../src/art/face_hall';
 import * as WORKS from '../src/art/face_works';
 import { PIT_DEEP, TEMPLE_DEEP } from '../src/art/lair_mine_deep';
 
 /** `deep2`, `mist2`: what lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
-export type Place = { out: string; layings: string[]; lay: (name: string) => { movers: (Laid['movers'][number] | LairMover)[]; more: Record<string, unknown> }; deep: Deep; mist: number; deep2?: Deep; mist2?: number };
+export type Place = { out: string; layings: string[]; lay: (name: string) => { movers: (Laid['movers'][number] | LairMover | FaceMover)[]; more: Record<string, unknown> }; deep: Deep; mist: number; deep2?: Deep; mist2?: number };
 export const read = (f: string): any => JSON.parse(fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : gunzipSync(fs.readFileSync(f + '.gz')).toString());
 /** What a floor of today has in it, by its own files: its map, and what stands where (its look's items). */
 export function today(name: string): { layout: Layout; things: Thing[]; arches: { alongX: boolean; a: number; p: number }[]; gate: any } {
@@ -46,7 +48,7 @@ export const PLACES: Record<string, Place> = {
     out: 'godot/assets/lair_anew', layings: ['floor5v4', 'floor5v4_n1', 'floor5v4_n2', 'floor5v4_n3'], deep: PIT_DEEP, mist: LAIR.MIST, deep2: TEMPLE_DEEP, mist2: LAIR.MIST2,
     lay: (name) => LAIR.layLair(read(`godot/assets/${name}/layout.json`) as Layout, read(`tools/floor5_things/${name}.json`)),
   },
-  // (floor 15, first pictures: godot/scripts/faces_look.gd; its files are not in the game: godot/assets/faces_look is made by this tool)
-  faces: { out: 'godot/assets/faces_look', layings: ['floor15'], deep: FACES_DEEP, mist: FACES.MIST, lay: () => FACES.layFaces(read('godot/assets/floor15/layout.json') as Layout) },
+  // (floor 15, the Hall of Faces: godot/scripts/faces_anew.gd; its one laying)
+  faces: { out: 'godot/assets/faces_anew', layings: ['floor15'], deep: FACES_DEEP, mist: FACES.MIST, lay: () => layFaces(read('godot/assets/floor15/layout.json') as Layout) },
   works: { out: 'godot/assets/works_look', layings: ['floor15'], deep: FACES_DEEP, mist: WORKS.MIST, lay: () => WORKS.layWorks(read('godot/assets/floor15/layout.json') as Layout) },
 };

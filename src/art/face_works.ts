@@ -4,7 +4,7 @@ import * as A from './solid/world';
 import type { Layout, RGB, Skin, Stuff } from './solid/world';
 import { capsule, h2, noise, oct } from './solid/shapes';
 import { ground, pilaster, rowsOf, window } from './face_hall';
-import type { Laid } from './face_hall';
+import type { Laid } from './face_floor';
 
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs, hy = Math.hypot;

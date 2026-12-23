@@ -10,6 +10,5 @@ node_modules
 # the unit suite run by tools/unit.mjs: its frozen copies, its results kept, its logs
 .unit/
 __pycache__/
-# the first pictures of floor 15 (tools/godot_solid.ts faces, works): not in the game
-godot/assets/faces_look/
+# the first pictures of floor 15, the thought not taken (tools/godot_solid.ts works): not in the game
 godot/assets/works_look/
