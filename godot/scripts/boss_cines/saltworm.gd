@@ -55,9 +55,14 @@ const ENTRANCE := {
 		{"t": CRACK, "do": "own", "fn": "crack"},
 		{"t": CRACK2, "do": "own", "fn": "crack2"},
 		{"t": BREAK - Worm.BULGE, "do": "own", "fn": "comes"},
-		{"t": BREAK + 0.75, "do": "name", "secs": 2.7, "at": 0.8},
+		{"t": BREAK + 0.75, "do": "name", "secs": 2.7, "at": 0.85},
 	],
 }
+
+
+## The water a clear reflection is seen through: the lake's own for its figures, all but still.
+static func twin_water(mirror: String) -> String:
+	return mirror.replace("0.26)", "0.07)").replace("vec3(0.86, 0.8, 0.9)", "vec3(1.0, 0.97, 1.02)").replace("px = 1.3 *", "px = 0.9 *").replace("+ 0.9 *", "+ 0.5 *")
 
 
 static func scene_of(c):
@@ -91,6 +96,8 @@ static func ring(c, _b) -> void:
 
 
 static func crack(c, _b) -> void:
+	# (his open hand is not seen again: let go of before the fight's pictures come)
+	scene_of(c).no_hand()
 	scene_of(c).cracks[0]["t"] = 0.0
 	c.m.mgr.sfx.play("mirror_crack", 0.0)
 	c.hero.kick(2.0)
@@ -109,7 +116,7 @@ static func comes(c, _b) -> void:
 	S.worm.over(c.hero.world, scene_of(c).side)
 	S.worm.moves[-1]["wait"] = true
 	S.scene_done = c.hero.world
-	for g in ["breath", "sway", "over1", "over2", "gate1", "gate2", "felled1", "felled2"]:
+	for g in ["breath", "sway", "over1", "over2", "gate1", "felled1"]:
 		Ink.fetch("worm_" + g)
 
 
@@ -155,15 +162,15 @@ static func cam(c, V: Vector2) -> Dictionary:
 	b = _e(UNDER, OPEN + 0.3, t)
 	at = at.lerp(sc.maw_at + Vector2(-14.0 * s, 0), b)
 	z = lerpf(z, 1.18, b)
-	b = _e(GONE + 0.1, ALONE + 0.45, t)
+	b = _e(GONE + 0.35, ALONE + 0.65, t)
 	at = at.lerp(h + Vector2(0, 6), b)
 	z = lerpf(z, 2.3, b)
 	b = _e(CRACK, CRACK2 + 0.2, t)
 	z = lerpf(z, 1.9, b)
 	# (all his height, and the hero under it)
 	b = _e(BREAK - 0.1, BREAK + 0.42, t)
-	at = at.lerp(h + Vector2(34.0 * s, -200), b)
-	z = lerpf(z, 0.87, b)
+	at = at.lerp(h + Vector2(34.0 * s, -205), b)
+	z = lerpf(z, 0.81, b)
 	b = _e(OVER - 0.35, OVER, t)
 	at = at.lerp(h + Vector2(0, -24) + Vector2(26.0 * s, -112), b)
 	z = lerpf(z, 1.0, b)
@@ -239,7 +246,7 @@ class Scene extends Node2D:
 		twin.begin(h)
 		twin.visible = false
 		# (a breath of the water in it: hardly any, it is to be seen)
-		twin.material = S._made(S.MIRROR.replace("0.26)", "0.07)").replace("vec3(0.86, 0.8, 0.9)", "vec3(1.0, 0.97, 1.02)").replace("px = 1.3 *", "px = 0.9 *").replace("+ 0.9 *", "+ 0.5 *"))
+		twin.material = S._made(load("res://scripts/boss_cines/saltworm.gd").twin_water(S.MIRROR))
 		_lid = Node2D.new()
 		_lid.material = _mat
 		_lid.draw.connect(_draw_maw.bind(_lid, true))
@@ -323,9 +330,10 @@ class Scene extends Node2D:
 		if t >= UNDER + 0.1:
 			S.deep.want = 0.0
 		var on := t >= UNDER and t < ALONE + 0.3
-		_maw.visible = on
-		_lid.visible = on and t >= SHUT + 0.07
-		if on:
+		if _tex != null:
+			_maw.visible = on
+			_lid.visible = on and t >= SHUT + 0.07
+		if on and _tex != null:
 			# (its middle on his own picture: what is drawn is told in the picture's own dots)
 			_mat.set_shader_parameter("mid", Vector2(0, -50))
 			_mat.set_shader_parameter("up", _e2(OPEN - 0.1, OPEN + 0.35, t) * (1.0 - _e2(SHUT + 0.16, GONE + 0.3, t)))
@@ -334,6 +342,11 @@ class Scene extends Node2D:
 			_lid.queue_redraw()
 		if ring_t >= 0.0:
 			ring_t += dt
+			# (the light he shut on, going out over the lake: salt.gd lit_wave)
+			var u := clampf(ring_t / 1.5, 0.0, 1.0)
+			S.wave_at = maw_at
+			S.wave_r = 150.0 + 1050.0 * (1.0 - pow(1.0 - u, 1.7))
+			S.wave_k = smoothstep(0.0, 0.08, ring_t) * pow(1.0 - u, 0.7)
 		var left := false
 		for q in cracks:
 			if q["t"] > -5.0:
@@ -347,11 +360,23 @@ class Scene extends Node2D:
 	static func _e2(a: float, b: float, t: float) -> float:
 		return smoothstep(a, b, t)
 
-	func end() -> void:
+	func no_hand() -> void:
+		if _tex == null:
+			return
+		_maw.queue_free()
+		_lid.queue_free()
+		_maw = null
+		_lid = null
+		_tex = null
 		S._mats.erase(_mat)
-		S._mats.erase(twin.material)
+		_mat = null
 		Ink.drop("worm_maw")
+
+	func end() -> void:
+		no_hand()
+		S._mats.erase(twin.material)
 		S.calm = 0.0
+		S.wave_k = 0.0
 		if S.stage == self:
 			S.stage = null
 		queue_free()
@@ -376,18 +401,6 @@ class Scene extends Node2D:
 			k += 6
 
 	func _draw_lines() -> void:
-		# (the ring: glints thrown off a wave going out over the lake, broken, never twice alike)
-		if ring_t >= 0.0 and ring_t < 1.6:
-			var r := 60.0 + 760.0 * (1.0 - pow(1.0 - ring_t / 1.6, 2.0))
-			var a := 1.0 - ring_t / 1.6
-			for i in 260:
-				var h := fmod(i * 0.618034, 1.0)
-				var g := fmod(i * 0.754878, 1.0)
-				if fmod(h * 7.0 + floorf(ring_t * 14.0) * 0.31, 1.0) > 0.62:
-					continue
-				var d := Vector2.from_angle(TAU * i / 260.0) * (r + (g - 0.5) * (14.0 + 46.0 * ring_t)) * Vector2(1.0, 0.5)
-				var w := 3.0 + 11.0 * h * absf(sin(TAU * i / 260.0))
-				_lines.draw_rect(Rect2((maw_at + d).round(), Vector2(w, 2.0)), Color(1.0, 0.86 + 0.1 * g, 0.80 + 0.14 * h, a * (0.4 + 0.6 * g)))
 		for q in cracks:
 			if q["t"] < 0.0:
 				continue

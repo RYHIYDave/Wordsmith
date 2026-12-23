@@ -194,15 +194,29 @@ func _walk_in() -> void:
 	var at: Array = Array(M._arg("stills").split(",", false)).map(func(q): return float(q))
 	var n0 := 0
 	var life: float = h.life
+	var most := 0.0
+	var sec := 0
+	var tex0 := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)
+	var tex := 0.0
 	while Cine._on != null and is_instance_valid(Cine._on) and not Cine._on._out:
 		await _frame()
+		# (his pictures held, those read and not yet shown with them; and the textures the scene put on the card)
+		var held := float(Ink.held())
+		for k in Ink._coming:
+			var im = Ink._coming[k]["img"]
+			held += im.get_width() * im.get_height() if im != null else 0
+		most = maxf(most, held)
+		if int(Cine._on.t if is_instance_valid(Cine._on) else 0.0) != sec:
+			sec += 1
+			print("SALTFIGHT   %d s: %.1f MB of him, %.1f MB on the card" % [sec, held / 1e6, (Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) - tex0) / 1e6])
+		tex = maxf(tex, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) - tex0)
 		if n0 < at.size() and is_instance_valid(Cine._on) and Cine._on.t >= at[n0]:
 			await RenderingServer.frame_post_draw
 			M.get_viewport().get_texture().get_image().save_png("%s/scene_%d.png" % [dir, n0])
 			n0 += 1
 		if at.size() > 0 and n0 >= at.size():
 			return
-	print("SALTFIGHT the scene over; the hero's life %d of %d" % [h.life, life])
+	print("SALTFIGHT the scene over; the hero's life %d of %d; at most %.1f MB of his pictures held in it, %.1f MB more on the card than before it; its open hand let go of as it ended: %s" % [h.life, life, most / 1e6, tex / 1e6, not Ink._kept.has("worm_maw")])
 
 
 func _frame() -> void:

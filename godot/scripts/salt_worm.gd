@@ -313,11 +313,19 @@ func _step_slabs(dt: float) -> void:
 			continue
 		var fr: Array = G["lists"][s["list"]]
 		var o := Iso.to_screen(s["at"].x, s["at"].y).round()
+		# (NEVER BEFORE HIS FACE: up in the air anywhere over him, it goes by behind him: his depth less a little, its place on the screen kept)
+		var back := 0.0
+		if s["z"] > 0.7:
+			for m in moves:
+				if m.get("fig") != null and m["kind"] in ["stand", "breath", "over"]:
+					var hb: Vector2 = Iso.to_screen(m["at"].x, m["at"].y)
+					if absf(o.x - hb.x) < 270.0 and o.y >= hb.y:
+						back = maxf(back, o.y - hb.y + 2.0)
 		for q in [s["node"], s["water"]]:
 			q.tex = G["tex"]
 			q.f = fr[posmod(int(s["f"]), fr.size())]
-			q.up = roundf(s["z"] * PXZ)
-			q.position = o
+			q.up = roundf(s["z"] * PXZ) - (back if q == s["node"] else 0.0)
+			q.position = o - Vector2(0, back if q == s["node"] else 0.0)
 			q.queue_redraw()
 
 
@@ -1042,6 +1050,10 @@ func _do_breath(m: Dictionary, dt: float) -> bool:
 		if fmod(t, 0.09) < dt:
 			salt.ring(at + L * randf_range(5.0, REACH), 60.0)
 		m["line"] = [at + L * 4.6, at + L * REACH]
+		_spit(at + L * 5.6)
+		if m["twin"] != 0.0:
+			var L2 := off(Vector2.ZERO, _way(ang + m["twin"]).x, _way(ang + m["twin"]).y)
+			_spit(at + L2 * 5.6)
 		if u < 0.96:
 			_hit("beam", at + L * 4.6, REACH - 4.6)
 		return false
@@ -1139,20 +1151,68 @@ func _draw_beam() -> void:
 			var qx := func(far: float, z: float) -> Vector2: return o + Vector2(e.x * far * PXA, e.y * far * PXB - z * PXZ)
 			var s2: Vector2 = qx.call(5.6, 0.0)
 			_ray(qx.call(2.7, -4.2), s2, 2.0 * k, 36.0 * k, 0.6)
-			_ray(s2, qx.call(REACH, 0.0), 38.0 * k, 26.0 * k, 0.92)
+			_tear(s2, qx.call(REACH, 0.0), 40.0 * k, 17.0 * k)
 			_burn(s2, k)
 		_ray(under, strike, 20.0 * k, 34.0 * k, 0.42 if m["twin"] == 0.0 else 0.0)
-		_ray(strike, end, 40.0 * k, 26.0 * k, 1.0)
+		_tear(strike, end, 42.0 * k, 18.0 * k)
 		_ray(mouth, strike, 24.0 * k, 44.0 * k, 1.0)
 		_burn(strike, k)
 
 
+## WHERE IT STRIKES, THE LAKE MELTS: a ragged patch, white hot in its middle, boiling; its edge never the same twice; it spits, and steams.
 func _burn(at: Vector2, k: float) -> void:
+	var tick := floorf(_t * 18.0)
 	for i in 5:
-		var r := (34.0 - i * 6.0 + 4.0 * sin(_t * 37.0 + i)) * k
-		_beams.draw_set_transform(at.round(), 0.0, Vector2(1.0, 0.52))
-		_beams.draw_circle(Vector2.ZERO, r * 1.35, FIRE[i + 1])
-	_beams.draw_set_transform(Vector2.ZERO)
+		var r: float = [64.0, 50.0, 39.0, 28.0, 17.0][i] * k
+		var pts := PackedVector2Array()
+		for a in 26:
+			# (tongues of it: long ones and short, each frame others; the inner ones slower than the outer)
+			var h := fposmod(sin(a * 12.9898 + (tick + i * 3.0) * 78.233) * 43758.5453, 1.0)
+			var slow := 0.5 + 0.5 * sin(a * 2.4 + _t * (7.0 - i) + i * 1.9)
+			var out: float = r * (0.62 + 0.34 * slow + (0.55 if i < 3 else 0.3) * h * h)
+			pts.append((at + Vector2.from_angle(TAU * a / 26.0) * out * Vector2(1.0, 0.5) + Vector2(0, 3.0 * sin(_t * 23.0 + a))).round())
+		var c: Color = [Color(0.36, 0.05, 0.26, 0.8), Color("#c0206a"), Color("#ff6f7a"), Color("#ffd08a"), Color("#fffbe8")][i]
+		if Geometry2D.triangulate_polygon(pts).size() > 0:
+			_beams.draw_colored_polygon(pts, c)
+	# (bubbles of it swelling and bursting, off its middle)
+	for i in 7:
+		var u := fposmod(_t * (2.2 + 0.4 * i) + i * 0.37, 1.0)
+		var p := at + Vector2.from_angle(i * 2.4 + floorf(_t * (2.2 + 0.4 * i) + i * 0.37) * 1.7) * (14.0 + 5.0 * i) * Vector2(1.0, 0.5)
+		var rr := (3.0 + 8.0 * u) * k
+		if u < 0.8:
+			_beams.draw_rect(Rect2((p - Vector2(rr, rr * 0.7)).round(), Vector2(rr * 2.0, rr * 1.2).round()), Color("#ffe9b0") if i % 2 else Color("#ff8a80"))
+
+
+## (what it spits, and its steam: from the water's own clock, once a step: `_do_breath`)
+func _spit(p: Vector2) -> void:
+	_spray(p, 3, 6.5, Color("#fff0b8") if randf() < 0.5 else Color("#ff8f94"), 0.8)
+	for i in 2:
+		_motes.append({"at": p + Vector2.from_angle(randf() * TAU) * randf() * 1.1, "v": Vector2(0.4, -0.4) * randf_range(-0.6, 1.2), "z": randf_range(0.1, 0.5), "vz": randf_range(1.6, 3.4), "g": 0.0, "t": 0.0,
+			"life": randf_range(0.5, 1.1), "c": Color(0.98, 0.86, 0.88, 0.6), "s": randf_range(5.0, 11.0)})
+
+
+## THE LENGTH THAT RUNS OUT OF IT along the lake: no shaft but a tear, burning: broad and ragged where it is torn out of the patch, thinning as it
+## goes, its two edges jagged, each its own way, pieces of it left behind.
+func _tear(a: Vector2, b: Vector2, wa: float, wb: float) -> void:
+	var side := (b - a).normalized().orthogonal() * Vector2(1.0, 1.0)
+	const N := 30
+	var tick := floorf(_t * 20.0)
+	for i in 5:
+		var w: float = [1.0, 0.76, 0.54, 0.34, 0.17][i]
+		var l := PackedVector2Array()
+		var r := PackedVector2Array()
+		for j in N + 1:
+			var u := float(j) / N
+			var h1 := fposmod(sin(j * 12.9898 + (tick + i) * 78.233) * 43758.5453, 1.0)
+			var h2 := fposmod(sin(j * 39.425 + (tick + i) * 11.135) * 24634.6345, 1.0)
+			var wide := lerpf(wa, wb, pow(u, 0.7)) * w * (1.0 if u < 0.93 else 1.0 - (u - 0.93) * 11.0)
+			var c := a.lerp(b, u) + side * sin(u * 26.0 - _t * 17.0) * 2.5
+			l.append(c + side * maxf(0.8, wide * (0.55 + 0.9 * h1 * h1 + 0.25 * sin(u * 40.0 - _t * 30.0))))
+			r.append(c - side * maxf(0.8, wide * (0.55 + 0.9 * h2 * h2 + 0.25 * sin(u * 34.0 - _t * 26.0 + 2.0))))
+		r.reverse()
+		l.append_array(r)
+		var col: Color = [Color(0.36, 0.05, 0.26, 0.6), Color("#c0206a"), Color("#ff4f8a"), Color("#ffb070"), Color("#fff6cc")][i]
+		_beams.draw_colored_polygon(l, col)
 
 
 ## A shaft of it from `a` to `b`, `wa` and `wb` half as wide at its ends, burning from pink at its edge to gold and white within.

@@ -53,7 +53,7 @@ const N := {
 	"stand": [3.0, 2.8, 1.7], "slabs": [[0.3, 1.3, 2.3], [0.2, 0.95, 1.7, 2.4], [0.15, 0.8, 1.45]],
 	# (how long a wake hunts at most; how long he swims between moves)
 	"hunt": 4.6, "swim": 0.95,
-	"first": 1.0, "scene_fall": 1.25,
+	"first": 1.0, "scene_fall": 1.7,
 }
 
 var S = null
@@ -163,6 +163,10 @@ func tick(mon, dt: float, _dist: float, h) -> bool:
 			W.struck.disconnect(c["callable"])
 		W.struck.connect(_struck_by)
 		W.ready_for(FIRST)
+		# (those of his later moves: read beside the game, no frame waits for them)
+		for g in SOON:
+			Ink.fetch("worm_" + g)
+		_then(2.5, func(): W.ready_for(SOON))
 		_life = m.life
 		_then(float(N["first"]) if S.scene_done == Vector2.INF else 0.0, _enter)
 	m._bar = 0.0
@@ -193,7 +197,8 @@ func _of(k: String) -> float:
 
 # --- his pictures held: no more than 45 MB of him at any moment ---
 
-const FIRST := ["rise", "broken", "breath", "sway", "over1", "over2", "gate1", "gate2", "felled1", "felled2"]
+const FIRST := ["rise", "broken", "breath", "sway", "over1", "over2", "gate1", "felled1"]
+const SOON := ["gate2", "felled2"]
 var _held := 0
 
 func _sheets() -> void:
