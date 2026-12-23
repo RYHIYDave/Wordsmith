@@ -648,6 +648,9 @@ func _step_zones(dt: float) -> void:
 ## The spirits: each goes for the nearest enemy and strikes it each REAP.spiritEvery seconds (what it kills is no one's, and raises
 ## none); with none near, it keeps by him.
 func _step_spirits(dt: float) -> void:
+	# (a boss's entrance holds him, scene_safe.gd: they stand as they are)
+	if hero.scene_on:
+		return
 	var R: Dictionary = L()["reap"]
 	for k in range(spirits.size() - 1, -1, -1):
 		var sp: Dictionary = spirits[k]
