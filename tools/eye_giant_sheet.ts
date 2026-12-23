@@ -3,6 +3,7 @@
 // <what>.png (him), <what>.front.png (what is before him), <what>.json (the darkness and the lights). tools/eye_giant_sheet.py lays them on the game's picture.
 import { writeFileSync } from 'node:fs';
 import { h3, paintGiant, rest, seen, spline, tongueRest, MAT, type Pic, type Pose, type Tube } from '../src/art/eye_giant';
+import { GULLET, ground, paintInside, type Man, type Room } from '../src/art/eye_inside';
 import { encodePng } from './png.mjs';
 
 type V = [number, number, number];
@@ -66,7 +67,8 @@ const O = (): [number, number] => [HERO[0] + dx, HERO[1] - 151.6 + 51 + dy];
 /** A place of the world on the picture. */
 const at = (p: V): [number, number] => { const [x, y] = seen(p); const [ox, oy] = O(); return [ox + x, oy + y]; };
 interface Light { x: number; y: number; rx: number; ry: number; c: RGB; k: number }
-const look = { dark: 1, tint: [1, 1, 1], lights: [] as Light[], bg: 'a' };
+const look = { dark: 1, tint: [1, 1, 1], lights: [] as Light[], bg: 'a' as string | null, heroes: [] as { cut: string; x: number; y: number; flip?: boolean; turn?: number; big?: number; over?: boolean }[] };
+let room: Room | null = null;
 const light = (p: V, rx: number, ry: number, c: string, k: number): void => { const [x, y] = at(p); look.lights.push({ x, y, rx, ry, c: hex(c), k }); };
 
 /** Where he comes out of the water: his shadow on it, foam that breaks about him. */
@@ -374,8 +376,147 @@ plumes(front, [[-30, 0, 144], [0, 0, 152], [30, 0, 144]], 22, 104, 0, 23, 9);
   light([38, 20, 236], 150, 80, '#ffc060', 0.22);
   light([0, 110, 60], 110, 90, '#ff8a30', 0.25);
 }
+// --- HIS THIRD ACT, HE SWALLOWS YOU (drawn only) ---
+/** Inside him: a place of his belly on the picture, on its floor or `up` over it. */
+const IN: [number, number] = [476, 296];
+const inAt = (x: number, z: number, up = 0): [number, number] => { const [a, b] = seen([x, Math.max(ground(x, z), room?.bile ?? 0) + up, z]); return [IN[0] + a, IN[1] + b]; };
+const heroIn = (cut: string, x: number, z: number, flip = false, up = 0): void => { const [a, b] = inAt(x, z, up); look.heroes.push({ cut, x: a, y: b, flip }); };
+const man = (x: number, z: number, face: number, seed: number, down = 0, tilt = 0, arms?: [number, number]): Man => ({ c: [x, ground(x, z) - down, z], face, seed, tilt, arms });
+const inLight = (x: number, z: number, up: number, rx: number, ry: number, c: string, k: number): void => { const [a, b] = inAt(x, z, up); look.lights.push({ x: a, y: b, rx, ry, c: hex(c), k }); };
+const plank = (L: Layer, x: number, y: number, len: number, t: number): void => { for (let s = -len; s < len; s++) for (let w = 0; w < 5; w++) L.px(x + s * Math.cos(t) - w * Math.sin(t), y + s * Math.sin(t) + w * Math.cos(t), w === 0 ? hex('#b58a58') : w === 4 ? hex('#1d1412') : h3(s >> 2, w, 3) > 0.6 ? hex('#6d4f3b') : hex('#523a2c')); };
+if (what === 'in1') {
+  look.bg = 'c_none'; dx = -91; dy = -11.3; look.dark = 0.44;
+  const c: V = [-214, 0, 224];
+  const [px, py] = at(c);
+  paintAt = [px, py];
+  pose = {
+    open: 1.2, yaw: 0.62, lean: [58, 14], sink: 34, throat: 1.5, belly: 1.3, look: [0.4, -0.45], eyeR: 23, tongue: [[8, 60, 14], [30, 92, 34], [22, 132, 46], [62, 168, 68]],
+    tubes: [
+      { pts: [[-52, 112, -50], [-30, 176, -70], [40, 186, -78], [120, 120, -80], [172, 40, -76], [214, 8, -66], [236, 14, -50], [226, 26, -40]], r0: 30, r1: 6, mat: MAT.arm, under: [0, -0.8, 0.5], eyes: 8, seed: 1, club: 16 },
+      { pts: [[34, 96, 72], [66, 96, 112], [126, 60, 118], [180, 16, 108], [226, 8, 92], [240, 18, 78], [226, 28, 70]], r0: 28, r1: 6, mat: MAT.arm, under: [0, 0.6, 0.6], eyes: 7, seed: 2, club: 16 },
+    ],
+  };
+  back.disc(px, py + 8, 150, 60, (k) => [WATER[0], 0.6 * cl((1 - k) * 2.4)]);
+  for (let i = 0; i < 170; i++) {
+    const X0 = -120 + h3(i, 1, 41) * 300, z = 112 + h3(i, 2, 41) * 200, L = 18 + h3(i, 3, 41) * 60;
+    const [x, y] = at([X0, 0, z]);
+    for (let s = 0; s < L; s++) { const k = s / L; back.px(x + s, y + (z < 214 ? -1 : 1) * k * k * 6, s < 3 ? FOAM[2] : k < 0.4 ? GOLD[3] : WATER[4], 0.85 * (1 - k * 0.7)); }
+  }
+  for (const [X, z, t] of [[-34, 176, 0.3], [-10, 252, -0.4], [40, 222, 0.1]]) { const [x, y] = at([X, 14, z]); plank(front, x, y, 17, t); }
+  drops(front, [-150, 0, 214], 330, 150, 170, 42);
+  slabs(front, [-120, 0, 262], 10, 70, 50, 44);
+  { const [x, y] = at([-86, 26, 214]); look.heroes.push({ cut: 'leap_b', x, y, turn: -34, over: true }); look.lights.push({ x: x - 20, y: y - 20, rx: 190, ry: 120, c: hex('#ff9a38'), k: 1.1 }); }
+} else if (what === 'in2') {
+  // THE JAWS SHUT: seen from within, the last slit of the fen between their teeth
+  look.bg = 'c_none'; look.dark = 0.8;
+  pose = { open: 0, only: true, tubes: [] };
+  for (let x = 0; x < W; x++) {
+    const u = (x - 476) / 430;
+    const g = 46 * Math.max(0, 1 - u * u) ** 0.7, mid = 214 + 20 * u * u - 8 * Math.sin(x * 0.012);
+    for (let y = 0; y < H; y++) {
+      const d = Math.abs(y - mid) - g - 3 * n2(x * 0.06, y < mid ? 1 : 2, 81);
+      if (d < 0) continue;
+      const rib = Math.abs(n2(x * 0.03 + (y - mid) * 0.004, (y - mid) * 0.03, 82) - 0.5);
+      const t = d < 3 ? hex('#d86b52') : d < 9 ? hex('#8a2a2c') : d < 24 + 20 * n2(x * 0.03, 3, 83) ? hex('#4c1526') : d < 70 + 30 * n2(x * 0.02, 5, 84) ? (rib < 0.05 ? hex('#3a1024') : hex('#230a1a')) : rib < 0.04 ? hex('#170812') : hex('#0a040b');
+      front.px(x, y, t);
+    }
+  }
+  for (let row = 0; row < 2; row++) for (let i = 0; i < 34; i++) for (const s of [-1, 1]) {
+    const x0 = 40 + i * 26.5 + (s > 0 ? 13 : 0) + (h3(i, s, 85) - 0.5) * 9 + row * 9;
+    const u = (x0 - 476) / 430;
+    if (Math.abs(u) > 0.98) continue;
+    const g = 46 * Math.max(0, 1 - u * u) ** 0.7, mid = 214 + 20 * u * u - 8 * Math.sin(x0 * 0.012);
+    const L = (row ? 74 : 46) * (0.65 + 0.6 * h3(i, s, 86)) * (0.55 + 0.45 * (1 - u * u)), w = (row ? 11 : 7) * (0.8 + 0.4 * h3(i, s, 87));
+    const y0 = mid + s * (g + (row ? 26 : 5));
+    for (let v = -8; v < L; v++) {
+      const r = w * (1 - Math.max(0, v) / L) ** 0.8;
+      const bend = (h3(i, s, 88) - 0.5) * 12 * (v / L) ** 2;
+      for (let a = -r; a <= r; a++) front.px(x0 + a + bend, y0 - s * v, a > r - 1.2 || a < -r + 1 ? hex('#3b2933') : v < 2 + 5 * h3(Math.round(x0 + a), i, 90) ? hex('#4c1526') : v < 9 ? hex('#8a6a4c') : a < -r * 0.3 ? hex('#fdf6da') : a < r * 0.35 ? hex('#d8c892') : hex('#937a55'));
+    }
+  }
+  look.heroes.push({ cut: 'leap_b', x: 470, y: 262, turn: 62, big: 2, over: true });
+  drops(front, [-20, 0, 60], 120, 300, 120, 89);
+} else if (what.startsWith('in') && what !== 'in7' && what !== 'in8') {
+  look.bg = null;
+  paintAt = IN;
+  pose = { open: 0, only: true, tubes: [] };
+  if (what === 'in3') {
+    room = { bile: -7, gullet: 0, men: [man(-190, -30, 0.6, 1, 16, 1.2), man(214, 40, -0.8, 4, 20, -1)], t: 0.3 };
+    heroIn('run_up', -10, 40);
+    inLight(-10, 40, 10, 120, 60, '#ffc060', 0.25);
+  } else if (what === 'in4') {
+    room = { bile: 3, gullet: 0, t: 1.2, men: [man(-66, 66, 1.3, 1, 2, 0.1, [0.9, 0.5]), man(28, 14, -0.9, 2, 0, -0.2, [0.3, 1]), man(-120, -30, 0.9, 4, 6, 0.3), man(-10, -66, 0.1, 5, 10, 0.2, [1, 1]), man(74, 110, -1.7, 7, 4, -0.2, [0.7, 0.8]), man(190, -30, -0.8, 8, 9, -0.3), man(-206, 60, 1.1, 10, 14, 0.4), man(110, -86, -0.3, 11, 17, 0, [1, 0.9]), man(-90, -112, 0.4, 13, 20, 0, [1, 0.8])] };
+    heroIn('hit_b', -10, 52);
+    inLight(-10, 52, 16, 110, 60, '#60e0ff', 0.25);
+  } else if (what === 'in5') {
+    room = { bile: 8, gullet: 1, day: 0.5, t: 2, men: [man(-60, 20, 0.9, 1, 4, 0.1, [0.8, 0.5]), man(-196, -44, 1, 4, 6, 0.3), man(30, -60, 0, 5, 8, 0, [1, 1])] };
+    look.dark = 0.62;
+    pose = { open: 0, only: true, tubes: [], eyeR: 27, look: [-0.42, -0.4], tongue: [[24, 196, -262], [24, 170, -214], [44, 150, -150], [20, 150, -96], [-6, 152, -50]] };
+    const E = inAt(-6, -50, 152 - Math.max(ground(-6, -50), 8));
+    // its light goes looking over the floor
+    const [fx, fy] = inAt(-118, 60);
+    front.poly([[E[0] - 9, E[1] + 5], [E[0] + 7, E[1] + 9], [fx + 82, fy + 18], [fx - 76, fy - 6]], hex('#ffcf60'), 0.2);
+    front.poly([[E[0] - 5, E[1] + 6], [E[0] + 3, E[1] + 8], [fx + 46, fy + 10], [fx - 42, fy]], hex('#ffe9a0'), 0.18);
+    look.lights.push({ x: fx, y: fy, rx: 104, ry: 46, c: hex('#ffd060'), k: 1.5 }, { x: E[0], y: E[1], rx: 90, ry: 70, c: hex('#ffa040'), k: 0.8 });
+    heroIn('run_l', 176, 62);
+  } else {
+    room = { bile: 13, gullet: 1, day: 0.8, t: 3, men: [man(-236, -56, 1, 4, 2, 0.2), man(196, -44, -0.9, 8, 2, -0.2, [0.9, 0.5]), man(-120, -100, 0.5, 11, 22, 0, [1, 1])] };
+    look.dark = 0.85;
+    pose = { open: 0, only: true, tubes: [], eyeR: 29, lids: 0.75, look: [0.1, -0.45], tongue: [[24, 196, -262], [24, 170, -214], [90, 158, -150], [112, 178, -60], [40, 156, 26], [-34, 96, 66], [-66, 50, 84]] };
+    const hit = inAt(-70, 96);
+    for (let i = 0; i < 2; i++) { const L = i ? front : back; void L; }
+    front.disc(hit[0], hit[1] + 6, 64, 18, (k, a, b) => (k > 0.72 && n2(a * 0.12, b * 0.3, 91) > 0.35 ? [BILE[k > 0.9 ? 5 : 4], 0.95] : null));
+    drops(front, [-70, 0, 170], 170, 84, 96, 92, [BILE[3], BILE[4], BILE[5]]);
+    const p: [number, number][] = [[-52, -4], [-40, 8], [-18, 14], [8, 16], [32, 12], [50, 2]];
+    p.forEach(([a, b], i) => { const h = 30 + 26 * h3(i, 1, 93), l = a * 0.6; for (let v = 0; v < h; v++) { const u = v / h, r = 5 * (1 - u) ** 0.6; for (let e = -r; e <= r; e++) front.px(hit[0] + a + l * u * u + e, hit[1] + b - h * (1 - (1 - u) ** 1.4), u > 0.8 || e < -r + 1 ? BILE[5] : e > r * 0.3 ? BILE[2] : BILE[3]); } });
+    heroIn('leap_a', 40, 104, false, 16);
+    look.lights.push({ x: hit[0], y: hit[1] - 20, rx: 130, ry: 80, c: hex('#ffb040'), k: 0.5 });
+  }
+} else if (what === 'in7') {
+  look.bg = 'a_none'; look.dark = 0.9; look.tint = [0.95, 1.03, 0.9];
+  pose = { open: 1.25, sick: 0.5, belly: 0.7, throat: 1.6, lean: [0, 74], sink: 10, small: 0.4, look: [0, -0.6], lids: 0.9, tongue: [[0, 88, -4], [46, 124, 6], [74, 170, 20], [58, 212, 40], [30, 226, 66]], tubes: [{ ...left, pts: [[-88, 138, -6], [-140, 150, 30], [-184, 110, 70], [-196, 40, 104], [-168, 10, 122], [-134, 14, 126], [-128, 30, 124]] }, right, quiet] };
+  waterline([0, 0, 12], 112, 44, 1);
+  // THE FLOOD out of him: down over his chin, along the stone
+  const mouth: V = [0, 112, 96];
+  const down = spline([mouth, [0, 96, 150], [2, 40, 190], [4, 0, 214]], 90).map(at);
+  down.forEach(([x, y], i) => { const f = i / 90, w = 26 + 40 * f + 8 * n2(i * 0.12, 1, 95); for (let a = -w; a <= w; a++) for (let e = 0; e < 3; e++) { const m = n2((x + a) * 0.11, y * 0.03 - f * 10, 96), c = Math.abs(a) > w - 3 ? BILE[5] : m > 0.66 ? BILE[4] : m > 0.46 ? BILE[3] : m > 0.28 ? BILE[2] : GOLD[1]; front.px(x + a, y + e, c); } });
+  { const [x, y] = at([4, 0, 236]); front.disc(x, y, 176, 50, (k, a, b) => { const e = k + (n2(a * 0.05, b * 0.1, 97) - 0.5) * 0.6; if (e > 0.92) return null; if (e > 0.84) return [BILE[5], 1]; const m = n2(a * 0.06 , b * 0.16, 98); return [m > 0.62 ? BILE[4] : m > 0.42 ? BILE[3] : m > 0.24 ? BILE[2] : BILE[1], 0.96]; }); }
+  room = { only: true, bile: -99, gullet: 0, men: [{ c: [-92, 8, 214], face: 0.8, tilt: 1.6, seed: 1, arms: [1, 0.2] }, { c: [66, 60, 176], face: -0.9, tilt: -2.4, seed: 2, arms: [1, 1] }, { c: [112, 4, 236], face: -0.6, tilt: 1.9, seed: 4 }, { c: [-40, 56, 160], face: 0.3, tilt: 2.2, seed: 5, arms: [1, 0.9] }, { c: [-146, 0, 252], face: 1, tilt: 0.7, seed: 7, arms: [0.6, 0.9] }] };
+  for (const [X, y, z, l, t] of [[-120, 40, 190, 20, 0.6], [50, 70, 190, 24, -0.8], [140, 20, 220, 18, 0.2], [-20, 90, 180, 16, 1.3], [96, 8, 272, 22, -0.1], [-60, 4, 274, 24, 0.15]]) { const [x, yy] = at([X, y, z]); plank(front, x, yy, l, t); }
+  drops(front, [0, 20, 210], 340, 180, 150, 99, [BILE[3], BILE[4], BILE[5], FOAM[2]]);
+  { const [x, y] = at([112, 74, 236]); look.heroes.push({ cut: 'leap_b', x, y, turn: 48, over: true }); }
+  light([0, 40, 190], 200, 100, '#c8d040', 0.35);
+} else if (what === 'in8') {
+  look.bg = 'b_none'; dx = 79; dy = -11.3; look.dark = 0.8;
+  pose = {
+    open: 1.15, belly: 0.34, throat: 0.6, lean: [-20, 142], sink: 40, small: 0.24, lids: 0.62, look: [-0.45, -0.3], eyeR: 26,
+    tongue: [[-24, 60, 96], [-30, 60, 150], [-4, 26, 196], [44, 14, 222], [30, 14, 268], [-40, 20, 262]],
+    tubes: [
+      { pts: [[-90, 86, 30], [-140, 80, 70], [-170, 34, 110], [-176, 10, 158], [-150, 9, 206], [-126, 9, 236], [-138, 10, 256]], r0: 30, r1: 6, mat: MAT.arm, under: [0.4, 0.6, 0.5], eyes: 6, seed: 1, club: 18 },
+      { pts: [[70, 86, 30], [128, 86, 64], [160, 30, 108], [166, 10, 150], [190, 9, 196], [172, 9, 232], [148, 10, 226]], r0: 30, r1: 6, mat: MAT.arm, under: [-0.4, 0.6, 0.5], eyes: 6, seed: 2, club: 18 }, quiet],
+  };
+  waterline([0, 0, 40], 130, 50, 1, 0.75);
+  { const [x, y] = at([0, 0, 200]); back.disc(x, y, 200, 74, (k) => [hex('#08070f'), 0.55 * cl((1 - k) * 2)]);
+    back.disc(x - 20, y + 26, 150, 34, (k, a, b) => (k + n2(a * 0.06, b * 0.14, 101) * 0.5 > 1 ? null : [n2(a * 0.08, b * 0.2, 102) > 0.6 ? BILE[3] : BILE[1], 0.85])); }
+  for (const [X, z, l, t] of [[-90, 290, 20, 0.2], [96, 282, 22, -0.3], [130, 180, 16, 0.6]]) { const [x, y] = at([X, 3, z]); plank(back, x, y, l, t); }
+  slabs(back, [30, 0, 250], 8, 150, 8, 103);
+  drops(front, [-40, 10, 262], 70, 50, 50, 104, [hex('#ffd650'), hex('#d8501c'), FOAM[2]]);
+  { const [x, y] = at([-96, 0, 266]); look.heroes.push({ cut: 'hit_c', x, y }); }
+  light([-40, 20, 262], 110, 60, '#ffb040', 0.5);
+}
 const [ox, oy] = paintAt ?? O();
 const pic: Pic = paintGiant(pose, W, H, ox, oy);
+if (room) {
+  const inner = paintInside(room, W, H, ox, oy);
+  if (room.only) {
+    for (let o = 0; o < W * H; o++) if (inner.d[o * 4 + 3]) front.px(o % W, Math.floor(o / W), [inner.d[o * 4], inner.d[o * 4 + 1], inner.d[o * 4 + 2]]);
+  } else {
+    const was = back.d.slice();
+    back.d.set(inner.d);
+    for (let o = 0; o < W * H; o++) { if (was[o * 4 + 3]) back.px(o % W, Math.floor(o / W), [was[o * 4], was[o * 4 + 1], was[o * 4 + 2]], was[o * 4 + 3] / 255); if (inner.z[o] > -1e7 && inner.z[o] > pic.z[o] + 2) pic.d[o * 4 + 3] = 0; }
+  }
+}
+void GULLET;
 void hero; void root; void right;
 back.save(`${dir}/${what}.back.png`);
 writeFileSync(`${dir}/${what}.png`, encodePng(W, H, new Uint8Array(pic.d.buffer)));

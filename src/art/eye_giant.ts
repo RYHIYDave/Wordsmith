@@ -72,6 +72,8 @@ export interface Pose {
   bulge?: number;
   /** His clock, seconds. */
   t?: number;
+  /** His tongue, his eye and his tentacles alone (seen from inside him, or trailing). */
+  only?: boolean;
   /** Without what stands behind. */
   bare?: boolean;
 }
@@ -341,6 +343,7 @@ export function paintGiant(pose: Pose, W = 460, H = 340, ax = 230, ay = 270): Pi
     const x = q[0], y = q[1], z = q[2];
     const X = Math.abs(x);
     let d = 1e9;
+    if (!pose.only) {
     // HIS TRUNK: belly, waist, breast, hunched shoulders, his back
     let b = ell(x, y, z, 0, 42, 14, 90, 62, 60);
     b = smin(b, ell(x, y, z, 0, -34, 4, 104, 50, 72), 26);
@@ -485,6 +488,7 @@ export function paintGiant(pose: Pose, W = 460, H = 340, ax = 230, ay = 270): Pi
       const arc = Math.max(Math.abs(Math.hypot(X1, Y1 - 3) - 16) - 2.4, Y1 + 2, Math.abs(Z1) - 2.6);
       const e = Math.min(shank, stock, arc) * 0.85;
       if (e < d) { d = e; mat = M.iron; }
+    }
     }
     // HIS TENTACLES (in the world's own space: some stand apart from him)
     for (let i = 0; i < tubes.length; i++) {
@@ -880,7 +884,7 @@ export function paintGiant(pose: Pose, W = 460, H = 340, ax = 230, ay = 270): Pi
       }
     }
   };
-  if (smallK > -1) {
+  if (smallK > -1 && !pose.only) {
     let id = 0;
     // on his jaws: down each side of the split, and scattered over the cheeks
     const onJaw = (s: number, x: number, y: number, r: number): void => {
@@ -938,7 +942,7 @@ export function paintGiant(pose: Pose, W = 460, H = 340, ax = 230, ay = 270): Pi
       if ((f < 0.12 || f > 0.88 || Math.abs(f - 0.5) < 0.08) && fat && y + 1 < H) put(x, y + 1, R7.spit[3]);
     }
   };
-  if (open > 0.4) {
+  if (open > 0.4 && !pose.only) {
     for (const [yl, yr, sag, fat] of [[104, 100, 5, 1], [122, 114, 9, 1], [138, 142, 14, 0], [170, 156, 20, 1], [196, 188, 26, 0]]) {
       const a = seen(out(unjaw([-3, yl, rimZ(yl) + 3], -1))), b = seen(out(unjaw([-3, yr, rimZ(yr) + 3], 1)));
       string(a, b, sag, fat);
