@@ -17,7 +17,7 @@ const DEF := {"kind": "king_soldier", "name": "Helmet Scorpion", "life": 1, "dmg
 	"ranged": false, "projSpeed": 0, "keepMax": 0, "element": "phys", "aoe": 0, "minDepth": 99, "weight": 0, "size": "small"}
 ## (its life, two blows of a hero of that floor at most; its own blow, which each thing it does takes a share of)
 const LIFE := 420.0
-const BLOW := [84.0, 112.0]
+const BLOW := [118.0, 152.0]
 const NIP := {"dmg": 0.55, "at": 1.05, "reach": 1.35, "every": [1.6, 2.8]}
 const GAIT := {"pace": 2.0, "cycle": 8.0 / 30.0, "setOff": 0.0, "halt": 0.0, "stopAt": 1.0, "slack": 0.2, "trueBack": true}
 
@@ -37,6 +37,7 @@ var host = null
 var carries := ""
 var beat := -1.0
 var high := 0.0
+var _gone := 0.0
 
 
 static func arts() -> Array:
@@ -209,7 +210,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 				do("daze", randf_range(1.2, 1.9))
 		"climb":
 			var k2: Vector2 = host.king.world - m.world if host != null and is_instance_valid(host.king) else Vector2.ZERO
-			_go(m, k2, dt, 6.4)
+			_go(m, k2, dt, 8.5)
 			if k2.length() < 2.3 and host != null:
 				host.mount(m)
 			elif t > 4.0:
@@ -227,7 +228,11 @@ func shown(m) -> Dictionary:
 	if m._sprite != null and m._sprite.material == null:
 		m._sprite.material = material()
 	if m.dead:
-		return {}
+		# (THE FALLEN are nobody's to mistake: half the sand's own colour at once, and in a second and a half the sand has them)
+		_gone += m.get_process_delta_time()
+		m._sprite.modulate = Color.WHITE.lerp(Color(0.9, 0.74, 0.6, 1.0), clampf(_gone / 0.4, 0.0, 1.0) * 0.8)
+		m._sprite.modulate.a = 1.0 - clampf((_gone - 1.3) / 0.45, 0.0, 1.0)
+		return {"hide": true} if _gone > 1.75 else {}
 	var L := "idle"
 	var i := 0
 	var n30 := int(gt * 30.0)

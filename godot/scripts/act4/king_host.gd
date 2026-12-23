@@ -49,12 +49,22 @@ func alive(what := []) -> Array:
 func lost(m) -> void:
 	men.erase(m)
 	fallen += 1
+	if is_instance_valid(king) and king.h2 != null:
+		king.h2.felled(king)
 
 
 ## Gone under the sand, or up on his back: off the floor, and nobody the wiser.
 func off(m) -> void:
 	men.erase(m)
-	king.mgr.take_off(m)
+	m.visible = false
+	m.h2.does = "lie"
+	# (never in the middle of the game's own round of its monsters, monsters.gd _process: it would pass over the next one, and lose it)
+	_off.call_deferred(king.mgr, m)
+
+
+static func _off(ms, m) -> void:
+	if is_instance_valid(ms) and is_instance_valid(m):
+		ms.take_off(m)
 
 
 func sunk(m) -> void:
@@ -179,9 +189,17 @@ func _filled(r: Dictionary) -> void:
 	r["men"] = (r["men"] as Array).filter(func(m): return is_instance_valid(m) and not m.dead and m.h2.does in ["slot", "low", "rise"])
 
 
+## (a rank that comes no more: its mark goes from the ground with it)
+func _unmark() -> void:
+	for p in king.mgr.perils.list:
+		if p.has("rank"):
+			p["dur"] = 0.0
+
+
 ## THE RANKS BROKEN: helmets slip, all of them blind for `secs`.
 func break_ranks(secs: float) -> void:
 	tally["broken"] += 1
+	_unmark()
 	ranks.clear()
 	beat = -1.0
 	for m in alive(["slot", "low", "run", "nip", "rise", "throw"]):
@@ -191,6 +209,7 @@ func break_ranks(secs: float) -> void:
 
 ## As he goes under they run apart, all over the bowl.
 func scatter() -> void:
+	_unmark()
 	ranks.clear()
 	beat = -1.0
 	var had: Array = []
@@ -208,6 +227,7 @@ func scatter() -> void:
 
 ## All of them into the sand where they are, and still: helmets, lying about.
 func be_still() -> void:
+	_unmark()
 	ranks.clear()
 	beat = -1.0
 	for m in alive():
@@ -228,6 +248,7 @@ func climb(n: int) -> void:
 
 
 func flee() -> void:
+	_unmark()
 	ranks.clear()
 	beat = -1.0
 	for m in alive():

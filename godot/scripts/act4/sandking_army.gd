@@ -26,18 +26,22 @@ const WHAT := ["field", "field", "fort", "field", "alone"]
 const FALSE := [3, 5, 7]
 const LOOKS := [9.0, 8.0, 7.0]
 ## (each time he beats it to its end, less is needed to put him out of the next)
-const BREAKS := 0.045
+const BREAKS := 0.03
 const BEATS := 11
+## (he holds the beat at least so long, however hard he is struck: the ranks are seen to march and lower their spears)
+const HOLDS := 5
 const DAZED := 5.5
 const BELLY := 1.6
 const BELLY_LOOPS := 4
 const SEATS := 10
 const GUARDED := 0.4
 const IN_ORDER := 6
-const LONG := 34.0
+const LONG := 26.0
+const PRICED := 16.0
+const PRICE := 0.007
 const OPEN := 1.25
-const WARDED := 0.34
-const KNOCK := 0.007
+const WARDED := 0.4
+const KNOCK := 0.012
 const FURY := 1.2
 const VOLLEY := {"n": 4, "r": 1.0, "dmg": 1.7, "lead": 1.05}
 const NEW := ["clap", "drum", "over", "volley"]
@@ -93,6 +97,7 @@ func spawned(m) -> void:
 	a1["drum_cd"] = 0.0
 	a1["clap_cd"] = 0.0
 	a1["open_t"] = 0.0
+	a1["mount_t"] = 0.0
 	a1["volley_cd"] = 6.0
 
 
@@ -122,7 +127,8 @@ func _due(s: int) -> bool:
 
 func life_floor(m) -> float:
 	var s := int(a1.get("stop", 0))
-	return m.max_life * float(STOPS[s]) if s < STOPS.size() else 0.0
+	# (at his drum he can always be struck out of the beat)
+	return m.max_life * (float(STOPS[s]) - (0.04 if _id() == "drum" else 0.0)) if s < STOPS.size() else 0.0
 
 
 ## (his waits, his pace under the sand and his heaves go by thirds of his life; alone, by the last of them)
@@ -131,7 +137,7 @@ func life_floor(m) -> float:
 func harm_k(m) -> float:
 	var k := _guard()
 	var s := int(a1.get("stop", 0))
-	if s < STOPS.size() and not _due(s):
+	if s < STOPS.size() and not _due(s) and _id() != "drum":
 		k *= clampf((m.life / m.max_life - float(STOPS[s])) / 0.09, 0.12, 1.0)
 	return k
 
@@ -141,12 +147,28 @@ func _guard() -> float:
 		return BELLY
 	if float(a1.get("open_t", 0.0)) > 0.0:
 		return OPEN
+	var t := float(tally["parts"].get(part(), 0.0))
+	# (his people tire: a hero who cannot break the beat is not kept at it for ever, and after LONG a part ends soon)
+	var tired := minf(2.0, maxf(0.0, t - LONG) / 3.0)
+	if part() == 4:
+		return 1.0 + minf(1.0, maxf(0.0, (t - 15.0) / 10.0)) + tired
+	if part() == 3 and float(a1["mount_t"]) > 0.0:
+		return WARDED
 	if part() == 3 and not riders.is_empty():
-		return lerpf(1.0, WARDED, clampf(float(riders.size()) / SEATS, 0.0, 1.0)) + maxf(0.0, (float(tally["parts"].get(3, 0.0)) - 30.0) / 30.0)
-	if _open_now() or part() == 4 or host == null:
-		return 1.0
-	# (his people tire: a hero who cannot break the beat is not kept at it for ever)
-	return minf(1.5, GUARDED + 0.45 * int(a1.get("stood", 0)) + maxf(0.0, (float(tally["parts"].get(part(), 0.0)) - 20.0) / 22.0)) if host.alive(["run", "nip", "slot", "low", "rise", "throw"]).size() >= IN_ORDER else 1.0
+		return lerpf(1.0, WARDED, clampf(float(riders.size()) / SEATS, 0.0, 1.0)) + minf(1.5, maxf(0.0, (t - 22.0) / 8.0)) + tired
+	if _open_now() or host == null:
+		return 1.0 + tired
+	if host.alive(["run", "nip", "slot", "low", "rise", "throw"]).size() < IN_ORDER:
+		return 1.0 + tired
+	return minf(2.2, GUARDED + 0.45 * int(a1.get("stood", 0)) + maxf(0.0, (t - 18.0) / 12.0)) + tired
+
+
+## One of his people is felled. In a part that has gone on a while (PRICED seconds) each one costs him a little of himself: a hero who fights
+## from afar, whose shots his people stop, gets at him through them. Never past the stop he is held at.
+func felled(m) -> void:
+	if part() == 4 or float(tally["parts"].get(part(), 0.0)) < PRICED or a1.get("then") != null or m.dead:
+		return
+	m.life = maxf(minf(m.life, life_floor(m)), m.life - PRICE * m.max_life)
 
 
 ## (his sting stuck in the sand, or lying spent after the sweep)
@@ -198,7 +220,6 @@ func _shown(m) -> Dictionary:
 # --- what he does next ---
 
 func _choose(m, dist: float) -> int:
-	var fit: int = host.alive(["run", "nip", "slot", "rise"]).size() if host != null else 0
 	var p := part()
 	if p < 4 and host != null and a1.get("then") == null and (str(a1.get("last", "")) != "clap" or int(a1["claps"]) % 2 == 1):
 		if p == 3:
@@ -206,10 +227,7 @@ func _choose(m, dist: float) -> int:
 				a1["claps"] = 0
 				return _at("clap")
 		elif float(a1["clap_cd"]) <= 0.0 and host.ranks.is_empty() and int(a1.get("formed", 0)) == 0:
-			# (the first clap calls, the second sets them in ranks; few left, he calls again)
-			if int(a1["claps"]) % 2 == 0 or fit >= 7:
-				return _at("clap")
-			a1["claps"] = 0
+			# (the first clap calls, the second sets them in ranks, those felled in between made up out of the sand)
 			return _at("clap")
 		if p == 3 and float(a1["volley_cd"]) <= 0.0 and riders.size() >= 2:
 			return _at("volley")
@@ -258,7 +276,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 		back.name = "KingBack"
 		m.add_child(back)
 	host.tick(dt)
-	for k in ["drum_cd", "clap_cd", "volley_cd", "open_t"]:
+	for k in ["drum_cd", "clap_cd", "volley_cd", "open_t", "mount_t"]:
 		a1[k] = float(a1[k]) - dt
 	tally["parts"][part()] = float(tally["parts"].get(part(), 0.0)) + dt
 	_struck_off(m)
@@ -273,8 +291,11 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	if part() == 3 and riders.size() < SEATS and a1.get("under") == null and a1.get("then") == null and not _id() in ["burrow", "comeup", "over"]:
 		a1["climb_t"] = float(a1.get("climb_t", 0.0)) - dt
 		if float(a1["climb_t"]) <= 0.0:
-			a1["climb_t"] = 1.2
-			host.climb(mini(3, SEATS - riders.size()))
+			var all: bool = float(a1["mount_t"]) > 0.0
+			a1["climb_t"] = 0.3 if all else 1.2
+			host.climb(mini(SEATS if all else 3, SEATS - riders.size()))
+	if riders.size() >= SEATS:
+		a1["mount_t"] = 0.0
 	return out
 
 
@@ -314,7 +335,7 @@ func _begin_then(m) -> void:
 				x.h2.do("run")
 			host.ranks.clear()
 			a1["clap_cd"] = 14.0
-			a1["volley_cd"] = 4.0
+			a1["volley_cd"] = 7.5
 			a1["climb_t"] = 0.0
 			host.climb(SEATS)
 		"alone":
@@ -524,7 +545,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				host.on_beat()
 				for i in 3:
 					sound(m, "step_earth", 0.5)
-			if a1.get("then") == null and int(a1["broke"]) == 0 and float(a1["drum_life"]) - m.life >= BREAKS / (1.0 + 1.2 * int(a1.get("stood", 0))) * m.max_life:
+			if a1.get("then") == null and int(a1["broke"]) == 0 and int(a1["beats"]) <= BEATS - HOLDS and float(a1["drum_life"]) - m.life >= BREAKS / (1.0 + 1.2 * int(a1.get("stood", 0))) * m.max_life:
 				# OUT OF THE BEAT, and all of them with him
 				a1["broke"] = 1
 				a1["beats"] = 0
@@ -592,8 +613,12 @@ func end(m, a: Dictionary, hero) -> void:
 			if a1.get("dive") != "field" and part() == 3:
 				a1["again"] = 0
 				m._cd = 0.2
-				cds[_at("burrow")] = 8.0
-				a1["next"] = -1
+				cds[_at("burrow")] = 16.0
+				# (he claps, and all of them come up on him at once: till they sit there none is knocked off)
+				a1["claps"] = 0
+				a1["last"] = ""
+				a1["next"] = _at("clap")
+				a1["mount_t"] = 6.0
 				return
 			super.end(m, a, hero)
 			a1["again"] = 0
@@ -667,13 +692,13 @@ func _struck_off(m) -> void:
 		_was_life = m.life
 	var got: float = _was_life - m.life
 	_was_life = m.life
-	if got <= 0.0 or riders.is_empty() or part() != 3:
+	if got <= 0.0 or riders.is_empty() or part() != 3 or float(a1["mount_t"]) > 0.0:
 		return
 	_lost += got / m.max_life
 	var n := int(_lost / KNOCK)
 	if n > 0:
 		_lost -= n * KNOCK
-		n = mini(n, 3)
+		n = mini(n, 2)
 		tally["knocked"] += mini(n, riders.size())
 		_shed(m, n)
 		sound(m, "chain_snap", 0.5)

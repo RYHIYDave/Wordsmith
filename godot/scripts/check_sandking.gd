@@ -713,6 +713,9 @@ func _army_film() -> void:
 	_seasoned()
 	filming = true
 	picks = [true, false, true]
+	# (what he leaves would lie over his death: held back in the film alone)
+	boss.summoned = true
+	boss.carries = []
 	seed(int(OS.get_environment("WS_SK_SEED")) if OS.has_environment("WS_SK_SEED") else 5)
 	if M._touch != null:
 		M._touch.on = true
