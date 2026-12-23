@@ -89,17 +89,27 @@ export interface ShirtAt {
   /** The way its front faces, and the way it hangs. */
   face: V3;
   down: V3;
+  /** Drawn out flat between her hands, 0 to 1. */
+  taut?: number;
+  /** The moon behind it, 0 to 1: its light through every stitch, and along its hairs. */
+  moon?: number;
   /** Its hem and its loose sleeve swung (its own lengths, along `a` to `b`, and along `face`). */
   swing: readonly [number, number];
   t: number;
 }
 const SHIRT_LONG = 31;
+/** THE MOON BEHIND IT, 0 to 1: every gap between the stitches a small light. */
+const GLINT: Ramp = ['#8f957c', '#b9bda2', '#dcdcc6', '#f3f0de', '#fffdf2'];
 /** KNITTING: rows of small Vs, each row its own, the thread's twist in it; `s` across, `v` down. */
-function knit(s: number, v: number, tone: number, ramp: Ramp): string {
+function knit(s: number, v: number, tone: number, ramp: Ramp, moon = 0): string {
   const W = 1.9;
   const H = 1.75;
   const x = Math.abs((((s / W) % 1) + 1) % 1 - 0.5) * 2;
   const y = (((v / H + x * 0.62) % 1) + 1) % 1;
+  if (moon > 0 && x < 0.3 && y > 0.3 && y < 0.8) {
+    const n = hash(Math.floor(s / W + 0.5), Math.floor(v / H), 4451);
+    if (n < 0.86 * moon) return GLINT[n < 0.34 * moon ? 4 : n < 0.62 * moon ? 3 : 2];
+  }
   if (y < 0.24 || x < 0.1) return ramp[Math.max(0, tone - 1)];
   if (y > 0.7 && x > 0.35) return ramp[Math.min(4, tone + 1)];
   return ramp[tone];
@@ -141,6 +151,7 @@ function leaf(put: Put, part: string, at: V3, out: V3, down: V3, size: number, s
  * loops open on the needle, the thread going from it. Leaves and thorns stand out of the knitting, thick along the hem and the neck.
  */
 export function shirtBits(S: ShirtAt, put: Put): { needle: V3; loose: V3 } {
+  const moon = S.moon ?? 0;
   const across = sub(S.b, S.a);
   const wide = Math.hypot(across[0], across[1], across[2]);
   const e = norm(across);
@@ -154,11 +165,12 @@ export function shirtBits(S: ShirtAt, put: Put): { needle: V3; loose: V3 } {
     // (her hands nearer together than it is wide: gathered at the top, falling out to its own width)
     return (wide / 2) * (1 - Math.pow(v, 0.55)) + own * Math.pow(v, 0.55);
   };
+  const taut = S.taut ?? 0;
   const slack = Math.max(0, 1 - wide / 2 / full);
   // (ITS WEIGHT: wet, it drags down between her hands, its folds running from each hand down and in under its own neck)
   const at = (c: number, v: number, front: number): V3 => {
     const sway = v * v;
-    const drape = Math.sin(Math.abs(c) * 7.5 + v * 3.4 + 0.5) * (0.5 + 1.1 * v);
+    const drape = Math.sin(Math.abs(c) * 7.5 + v * 3.4 + 0.5) * (0.5 + 1.1 * v) * (1 - 0.65 * taut);
     const bulge = front * (1.5 + 2.2 * v) * Math.sqrt(Math.max(0, 1 - c * c)) + drape + 0.8 * v * Math.sin(c * 4.1 + 0.7);
     const sag = (3.4 + 9 * slack) * (1 - c * c) * (1 - 0.55 * v) - 1.6 * v * Math.pow(Math.abs(c), 3);
     return add(add(mid, mul(e, c * half(v) + S.swing[0] * sway + 0.5 * Math.sin(v * 5 + 1) * v)), add(mul(d, v * SHIRT_LONG + sag), mul(f, bulge + S.swing[1] * sway)));
@@ -201,11 +213,11 @@ export function shirtBits(S: ShirtAt, put: Put): { needle: V3; loose: V3 } {
         if (vv - top < 0.05 && Math.abs(cc) < 0.5) return (outside ? YARN : YARN_IN)[Math.max(1, Math.min(4, tone + (Math.floor((s + y) / 0.9) % 2 ? 1 : 0)))];
         // (the folds: deep and dark where it falls in, wet light along their backs)
         const w1 = Math.sin(Math.abs(cc) * 7.5 + vv * 3.4 + 0.5);
-        const k = w1 < -0.55 ? -2 : w1 < -0.1 ? -1 : w1 > 0.86 ? 1 : 0;
+        const k = w1 < -0.55 - 0.3 * taut ? -2 + Math.round(taut) : w1 < -0.1 - 0.5 * taut ? -1 : w1 > 0.86 ? 1 : 0;
         const wl = wool(s, y);
         if (!outside) return knit(s, y, Math.max(0, tone - 1), YARN_IN);
         if (w1 > 0.9 && hash(Math.floor(s * 2.2), Math.floor(y * 2.2), 4412) < 0.16) return WET;
-        return knit(s, y, Math.max(0, Math.min(4, tone + k)), wl);
+        return knit(s, y, Math.max(0, Math.min(4, tone + k)), wl, moon * (Math.abs(cc) > 0.93 ? 0.3 : 1));
       } });
     }
   }
@@ -242,7 +254,7 @@ export function shirtBits(S: ShirtAt, put: Put): { needle: V3; loose: V3 } {
           const s = (i + 0.5 + (a / lu) * 0.5) * 2.1;
           const y = y0 + (b / lw) * (long / (4 * ROWS));
           const g1 = Math.sin(y * 1.1 + Math.sin(s) * 0.6);
-          return fr === out ? knit(s, y, Math.max(0, Math.min(4, tone + (g1 < -0.6 ? -1 : 0))), wool(s + 9, y + 6)) : knit(s, y, Math.max(0, tone - 1), YARN_IN);
+          return fr === out ? knit(s, y, Math.max(0, Math.min(4, tone + (g1 < -0.6 ? -1 : 0))), wool(s + 9, y + 6), moon * 0.8) : knit(s, y, Math.max(0, tone - 1), YARN_IN);
         } });
       }
     }
@@ -284,9 +296,9 @@ export function shirtBits(S: ShirtAt, put: Put): { needle: V3; loose: V3 } {
     const o = norm(add(add(mul(e, hash(seed, 1, 4420) * 2 - 1), mul(d, 0.5 - hash(seed, 2, 4420) * 0.7)), mul(f, 0.45)));
     leaf(put, 'shirt', p, o, d, size, seed, S.t);
   };
-  [[-0.72, 0.2], [0.64, 0.34], [-0.1, 0.55], [0.5, 0.72]].forEach(([c, v], i) => put2(c, v, 31 + i, 2.5 + 0.7 * hash(i, 3, 4421)));
+  [[-0.7, 0.42], [0.55, 0.68]].forEach(([c, v], i) => put2(c, v, 31 + i, 2.5 + 0.7 * hash(i, 3, 4421)));
   // (at the hem, hanging out under it here and there, one over another, no two alike)
-  [[-0.95, 0.5, 2.7], [-0.78, -0.35, 3.4], [-0.45, 0.25, 2.4], [-0.3, -0.5, 3.0], [0.08, 0.35, 3.3], [0.22, -0.2, 2.3], [0.55, -0.45, 3.1], [0.74, 0.3, 2.6], [0.95, 0.6, 3.2]].forEach(([c, o, z], i) =>
+  [[-0.9, 0.5, 2.6], [-0.5, -0.3, 2.9], [0.05, 0.35, 2.8], [0.45, -0.3, 2.4], [0.88, 0.5, 2.9]].forEach(([c, o, z], i) =>
     leaf(put, 'shirt', add(at(c, 0.93 - 0.05 * (i % 2), 1), mul(f, 0.5)), norm(add(d, add(mul(e, o), mul(f, 0.25)))), f, z * 0.8, 50 + i, S.t));
   // (and round the neck)
   [[-0.5, 0.03, -0.8], [0.47, 0.04, 0.9], [0.3, 0.2, 0.5]].forEach(([c, v, o], i) => leaf(put, 'shirt', add(at(c, v, 1), mul(f, 0.5)), norm(add(mul(e, o), add(mul(d, 0.4), mul(f, 0.4)))), d, 2.3, 60 + i, S.t));
@@ -318,6 +330,14 @@ export function shirtBits(S: ShirtAt, put: Put): { needle: V3; loose: V3 } {
     const v = (i + hash(i, 6, 4432)) / 9;
     const h = mul(norm(cross(whole.way, f)), i % 2 ? 1 : -1);
     hair('sleeveA', add(lerp3(at(-0.95, 0.06, 0), whole.end, v), mul(h, 4.2)), norm(add(h, mul(d, 0.4 - 0.7 * hash(i, 5, 4432)))));
+  }
+  if (moon > 0.05) {
+    // (against the moon its every edge is alight: the hairs all along its shoulders, its sides, its sleeve, its hem)
+    const edge = (part: string, p: V3, o: V3, i: number): void => put(part, 'hair', { k: 'rod', a: p, b: add(p, mul(o, 0.9 + 1.5 * hash(i, 9, 4452) * moon)), ra: 0.2, rb: 0.16, ramp: GLINT });
+    for (let i = 0; i < 34; i++) for (const q of [1, -1]) edge('shirt', at(q, 0.08 + 0.9 * (i / 34), 0), norm(add(mul(e, q), mul(d, 0.8 * hash(i, q + 11, 4452) - 0.4))), i * 2 + q);
+    for (let i = 0; i < 22; i++) edge('shirt', at(-0.98 + (1.96 * i) / 21, 0.94, 1), norm(add(d, mul(e, hash(i, 13, 4452) - 0.5))), i + 90);
+    const h = norm(cross(whole.way, f));
+    for (let i = 0; i < 26; i++) edge('sleeveA', add(lerp3(at(-0.95, 0.04, 0), whole.end, i / 25), mul(h, i % 2 ? 4.0 : -4.0)), norm(add(mul(h, i % 2 ? 1 : -1), mul(d, 0.6 * hash(i, 14, 4452) - 0.3))), i + 130);
   }
   return { needle: nb, loose: add(n0, mul(h1, -4.4)) };
 }
@@ -561,19 +581,19 @@ function gripOn(put: Put, h: V3, q: number): void {
 // WHERE EVERYTHING IS
 
 /** Where the hero is stood for it, tiles from her on the floor. */
-const HIM = 104;
+const HIM = 108;
 export const MARK: readonly [number, number] = [2.75 * Math.cos((HIM * Math.PI) / 180), 2.75 * Math.sin((HIM * Math.PI) / 180)];
 /** Her facings (paintFine `deg`): to him (her body a little less far round than he is); and at her knitting, her back half to him. */
-export const DEG_HIM = -77;
+export const DEG_HIM = -64;
 export const DEG_KNIT = 38;
 export const SWAN_K = 2;
 /** How near the camera comes for the shirt: as near as holds her crown and the hero's feet; she is painted a dot to a dot of the screen for it. */
-export const NEAR_K = 3.6;
+export const NEAR_K = 4;
 /** Her seat, from where she stands in her fight (the figures' own lengths, on the floor): behind her as she knits, so that she comes forward off it. */
 export const SEAT: V3 = spun([-27, 0, 0], DEG_KNIT);
 /** THE ELEVEN on the ground: across and down the screen from her (dots at zoom 1), and how far each lies turned from the hero (degrees). The way he comes in, from up and left, is left open. */
 export const ELEVEN: ReadonlyArray<readonly [number, number, number]> = [
-  [-186, 82, 62], [56, 86, -58], [-206, 12, -66], [150, 64, 48], [-124, -84, -60], [114, -22, -52], [-268, -58, 40], [240, 12, 74], [-34, -92, -38], [212, -78, 34], [94, -88, -66],
+  [-190, 72, 62], [58, 74, -58], [-206, 10, -66], [150, 62, 48], [-124, -99, -60], [114, -22, -52], [-278, -56, 40], [240, 10, 74], [-34, -100, -38], [214, -78, 34], [94, -98, -66],
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -583,19 +603,22 @@ export const STOP = 1.6;
 /** (the needles stop; all in the same breath the necks go up) */
 export const BITE = 2.2;
 export const RISE = 2.65;
-export const SHAKE = 3.4;
-export const HOLD = 4.05;
-export const NOD = 4.85;
-export const HUSH = 5.25;
+export const SHAKE = 3.3;
+/** (held up whole before her, only her eyes over it) */
+export const HOLD = 3.85;
+/** (lowered a hand's breadth: her face) */
+export const LOWER = 4.65;
+export const NOD = 5.02;
+export const HUSH = 5.3;
 /** (she lets it fall: they go up) */
-export const FALL = 6.6;
+export const FALL = 6.1;
 /** (the wings the whole picture) */
-export const COVER = 7.0;
-export const LONG = 8.7;
+export const COVER = 6.6;
+export const LONG = 8.1;
 export const STITCH = 0.8;
 /** (her near pictures from here, her far ones again from there) */
 export const NEAR_FROM = 2.4;
-export const FAR_FROM = 7.05;
+export const FAR_FROM = COVER;
 
 const FIELDS = ['px', 'py', 'pz', 'yaw', 'pitch', 'roll', 'twist', 'bend', 'side', 'hunch', 'faceTurn', 'faceUp', 'faceTilt', 'lhx', 'lhy', 'lhz', 'le', 'rhx', 'rhy', 'rhz', 're', 'lfx', 'lfy', 'lfz', 'lfp', 'lft', 'rfx', 'rfy', 'rfz', 'rfp', 'rft', 'lk', 'rk', 'lkUp', 'rkUp'] as const;
 type Full = Record<(typeof FIELDS)[number], number>;
@@ -611,8 +634,9 @@ const REST_FULL: Full = (() => {
 })();
 const WORK = fullOf(knitting(0, 0).pose);
 const UP: Pose = { px: 1.5, pz: PRINCESS_REST.pz, pitch: 3, bend: 4, lfx: 3, rfx: -4 };
-const hold = (more: Pose): Full => fullOf({ ...UP, faceUp: 5, faceTilt: 4, faceTurn: 3, lhx: 21.5, lhy: 12.2, lhz: 53.5, le: -20, rhx: 21.5, rhy: -12.2, rhz: 53.5, re: 20, ...more });
-const LIPS_BODY: Pose = { px: 0.8, pitch: 1, bend: 3, faceUp: 4, faceTilt: 13, faceTurn: 2, lhx: 15.5, lhy: 12.5, lhz: 51, le: -24 };
+const hold = (more: Pose): Full => fullOf({ ...UP, faceUp: 5, faceTilt: 4, faceTurn: -9, lhx: 21.5, lhy: 12.2, lhz: 53.5, le: -20, rhx: 21.5, rhy: -12.2, rhz: 53.5, re: 20, ...more });
+const TALL = { px: 0.5, pitch: 0, bend: -1, pz: 3.6, faceUp: 4, faceTilt: 0, faceTurn: -10, lhx: 16.2, lhy: 12.6, lhz: 76, le: -14, rhx: 16.2, rhy: -12.6, rhz: 76, re: 14 };
+const LIPS_BODY: Pose = { px: 0.8, pitch: 1, bend: 3, faceUp: 4, faceTilt: 13, faceTurn: -8, lhx: 15.5, lhy: 12.5, lhz: 51, le: -24 };
 /** Where her hand is with its first finger on her lips. */
 export const LIPS: V3 = (() => {
   const s0 = skeletonOf({ ...hold(LIPS_BODY), lhIn: 2, rhIn: 2 } as Pose);
@@ -637,17 +661,20 @@ const KEYS: ReadonlyArray<readonly [number, Full]> = [
   // (the shake: thrown up and snapped down and out, all her back in it)
   [SHAKE + 0.16, hold({ pitch: -6, bend: -9, pz: 4.2, lhx: 13.5, lhy: 10.5, lhz: 64, rhx: 13.5, rhy: -10.5, rhz: 64, faceUp: 8 })],
   [SHAKE + 0.3, hold({ pitch: 8, bend: 12, pz: 0.6, px: 2.5, lhx: 23, lhy: 12.4, lhz: 47, rhx: 23, rhy: -12.4, rhz: 47, faceUp: 0 })],
-  [HOLD, hold({ lhz: 54, rhz: 54 })],
-  // (she measures him: her head to one side, the shirt moved a little after him)
-  [HOLD + 0.35, hold({ faceTilt: 17, faceUp: 6, roll: 1.5, lhz: 54.2, rhz: 53 })],
-  [NOD - 0.1, hold({ faceTilt: 17, faceUp: 6, lhx: 22, rhx: 22, lhz: 53.4, rhz: 53.2 })],
+  // (THE GREAT PICTURE: straight up to her full height, both arms out before her, the shirt whole from her two hands, her eyes over its collar)
+  [HOLD, hold(TALL)],
+  [LOWER - 0.32, hold({ ...TALL, faceTilt: 3, lhz: TALL.lhz + 0.5, rhz: TALL.rhz + 0.5 })],
+  [LOWER - 0.02, hold({ ...TALL, faceTilt: 6 })],
+  // (a hand's breadth down: her face, her head to one side)
+  [LOWER + 0.24, hold({ pitch: 1, bend: 2, faceTilt: 17, faceUp: 6, lhx: 22, rhx: 22, lhz: 55, rhz: 54.4 })],
   // (it fits: one nod)
-  [NOD + 0.13, hold({ faceTilt: 11, faceUp: -13, bend: 6 })],
-  [NOD + 0.32, hold({ faceTilt: 12, faceUp: 6 })],
+  [NOD - 0.06, hold({ pitch: 1, bend: 2, faceTilt: 17, faceUp: 6, lhx: 22, rhx: 22, lhz: 54.6, rhz: 54 })],
+  [NOD + 0.1, hold({ faceTilt: 11, faceUp: -13, bend: 6 })],
+  [NOD + 0.25, hold({ faceTilt: 12, faceUp: 6 })],
   [HUSH, hold({ faceTilt: 12, faceUp: 5 })],
   [HUSH + 0.22, hold({ ...LIPS_BODY, rhx: 17, rhy: -13, rhz: 60.5, re: 16, faceTilt: 12 })],
-  [HUSH + 0.46, hush()],
-  [FALL - 0.12, hush({ faceTilt: 15, faceUp: 6 })],
+  [HUSH + 0.42, hush()],
+  [FALL - 0.1, hush({ faceTilt: 15, faceUp: 6 })],
   // (her hands opened, thrown wide and up: and they go)
   [FALL + 0.1, hold({ faceTilt: 5, faceUp: 0, bend: 8, pitch: 3, pz: 0.6, lhx: 15, lhy: 14, lhz: 48, rhx: 14, rhy: -10, rhz: 62, le: -20, re: 14 })],
   [FALL + 0.36, hold({ pitch: -5, bend: -10, pz: 5, faceTilt: 0, faceUp: 14, faceTurn: 0, lhx: 6, lhy: 21, lhz: 74, rhx: 6, rhy: -21, rhz: 74, le: -10, re: 10, lfp: 26, rfp: 30 })],
@@ -662,14 +689,16 @@ const offK = track([[RISE + 0.05, 0], [RISE + 0.4, 0.72], [SHAKE + 0.05, 1]]);
 export const degAt = (t: number): number => DEG_KNIT + (DEG_HIM - DEG_KNIT) * turnK(t);
 export const offAt = (t: number): V3 => mul(SEAT, 1 - offK(t));
 /** THE SHIRT'S WEIGHT: swung out before her and back, along her hands and toward him. */
-const swingF = track([[RISE, -2], [SHAKE - 0.1, -7], [SHAKE + 0.16, -4], [SHAKE + 0.32, 17], [SHAKE + 0.5, -6], [HOLD + 0.05, 3.4], [HOLD + 0.28, -1.6], [HOLD + 0.5, 0.6], [HOLD + 0.75, 0], [NOD + 0.1, 1.2], [NOD + 0.35, -0.7], [HUSH, 0], [HUSH + 0.4, 2], [HUSH + 0.8, -0.6], [HUSH + 1.1, 0]]);
-const swingS = track([[RISE, 7], [SHAKE - 0.15, 9], [SHAKE + 0.2, -4], [SHAKE + 0.5, 2.6], [HOLD + 0.1, -1.4], [HOLD + 0.5, 1.3], [HOLD + 0.8, 0], [HUSH, 0], [HUSH + 0.3, 7.5], [HUSH + 0.62, -1.4], [HUSH + 0.95, 3.2], [HUSH + 1.25, 2.2]]);
+const swingF = track([[RISE, -2], [SHAKE - 0.1, -7], [SHAKE + 0.16, -4], [SHAKE + 0.32, 17], [SHAKE + 0.46, -5], [HOLD + 0.06, 2.6], [HOLD + 0.26, -1.2], [HOLD + 0.5, 0.4], [LOWER, 0], [LOWER + 0.2, -2.4], [LOWER + 0.42, 1], [HUSH, 0], [HUSH + 0.35, 2], [HUSH + 0.65, -0.6], [FALL, 0]]);
+const swingS = track([[RISE, 7], [SHAKE - 0.15, 9], [SHAKE + 0.2, -4], [SHAKE + 0.46, 2.4], [HOLD + 0.1, -1.2], [HOLD + 0.4, 0.7], [HOLD + 0.7, 0], [HUSH, 0], [HUSH + 0.26, 7.5], [HUSH + 0.52, -1.4], [FALL - 0.02, 2.6]]);
+/** THE MOON COMES THROUGH IT as she holds it up, and less as she lowers it. */
+export const moonAt = (t: number): number => smooth01(SHAKE + 0.32, HOLD, t) * (1 - 0.55 * smooth01(LOWER, LOWER + 0.3, t)) * (1 - smooth01(HUSH, HUSH + 0.4, t));
 /** (how far its right shoulder has slipped from her hand) */
-const slip = track([[HUSH + 0.02, 0], [HUSH + 0.3, 1.08], [HUSH + 0.5, 1]]);
-const smooth01 = (a: number, b: number, t: number): number => {
+const slip = track([[HUSH + 0.02, 0], [HUSH + 0.26, 1.08], [HUSH + 0.44, 1]]);
+function smooth01(a: number, b: number, t: number): number {
   const u = Math.max(0, Math.min(1, (t - a) / (b - a)));
   return u * u * (3 - 2 * u);
-};
+}
 /** THE STORM they make, 0 to 1. */
 export const stormAt = (t: number): number => smooth01(FALL + 0.05, FALL + 0.35, t) * (1 - smooth01(COVER + 0.5, LONG - 0.15, t));
 
@@ -680,7 +709,7 @@ export function herAt(t: number): HerAt {
   const pose: Pose = { ...p, lhIn: 2, rhIn: 2 };
   const wind = stormAt(t);
   const come: V3 = wind > 0.01 ? [wind * (-1.6 + 1.2 * Math.sin(t * 17)), wind * (3.2 + 1.3 * Math.sin(t * 13 + 1)), -0.6 * wind] : t > RISE && t < HOLD ? mul([1, -0.7, 0], 1.6 * Math.sin((Math.PI * (t - RISE)) / (HOLD - RISE))) : [0, 0, 0];
-  const at: HerAt = { pose, t, come, smile: 0.4 + 0.6 * smooth01(HOLD, HOLD + 0.4, t) };
+  const at: HerAt = { pose, t, come, smile: 0.4 + 0.6 * smooth01(LOWER, LOWER + 0.3, t) };
   if (t < RISE + 0.1) return { ...at, more: (s, put) => inWork(s, put, t) };
   if (t >= COVER + 0.12) return { ...at, vine: (m) => restVine(m.s, m) };
   // (it falls from her opened hand, crumpling)
@@ -689,14 +718,14 @@ export function herAt(t: number): HerAt {
   const k = slip(t);
   return {
     ...at,
-    hush: t > HUSH + 0.3 && t < FALL + 0.03,
+    hush: t > HUSH + 0.27 && t < FALL + 0.03,
     shirt: (s) => {
       const b = add(s.handL, [0.9, 0.4 * k, -0.6]);
       const a = lerp3(add(s.handR, [0.9, 0, -0.6]), add(b, [0.7, -18.4, -9.9]), Math.min(1, k));
       const f0 = (v: V3, less: number): V3 => (drop > 0 ? [LET[0] + v[0] * 0.12, v[1], Math.max(3, LET[1] - g + less)] : v);
       // (its hem on the ground, the rest folds down after it and lies)
       const laid = drop > 0 ? Math.max(0.04, Math.min(1, (Math.max(3, LET[1] - g) - 1.5) / 36)) : 1;
-      return { a: f0(a, k > 0.5 ? -9 : 0), b: f0(b, 0), face: [1, 0, 0.05], down: laid < 1 ? [Math.sqrt(1 - laid * laid), 0, -laid] : [0.03, 0, -1], swing: [swingS(t), swingF(t)], t };
+      return { a: f0(a, k > 0.5 ? -9 : 0), b: f0(b, 0), face: [1, 0, 0.05], down: laid < 1 ? [Math.sqrt(1 - laid * laid), 0, -laid] : [0.03, 0, -1], swing: [swingS(t), swingF(t)], moon: moonAt(t), taut: smooth01(SHAKE + 0.35, HOLD, t) * (1 - smooth01(HUSH, HUSH + 0.3, t)), t };
     },
     more: (s, put) => {
       if (drop <= 0) gripOn(put, s.handL, 1);

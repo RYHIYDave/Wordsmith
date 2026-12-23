@@ -43,27 +43,27 @@ const ENTRANCE := {
 		{"t": T.SHAKE + 0.28, "do": "own", "fn": "low", "name": "nettle", "db": 6.0, "pitch": 0.75},
 		{"t": T.SHAKE + 0.3, "do": "kick", "n": 1.6},
 		{"t": T.HOLD, "do": "own", "fn": "show", "clip": "fit"},
-		{"t": T.HOLD + 0.55, "do": "own", "fn": "low", "name": "nettle", "db": -9.0, "pitch": 0.55},
+		{"t": T.LOWER, "do": "own", "fn": "show", "clip": "lower"},
+		{"t": T.LOWER, "do": "own", "fn": "low", "name": "nettle", "db": -9.0, "pitch": 0.55},
 		{"t": T.NOD + 0.1, "do": "own", "fn": "low", "name": "nettle", "db": -8.0, "pitch": 0.7},
 		{"t": T.HUSH, "do": "own", "fn": "show", "clip": "hush"},
 		## (the hiss, all of them, low, swelling)
 		{"t": T.HUSH + 0.05, "do": "own", "fn": "low", "name": "atkSwan", "db": -13.0, "pitch": 0.62},
-		{"t": T.HUSH + 0.35, "do": "own", "fn": "low", "name": "swan_hurt", "db": -10.0, "pitch": 0.5},
-		{"t": T.HUSH + 0.65, "do": "own", "fn": "low", "name": "atkSwan", "db": -7.0, "pitch": 0.55},
-		{"t": T.HUSH + 0.88, "do": "own", "fn": "low", "name": "swan_aggro", "db": -6.0, "pitch": 0.5},
-		{"t": T.HUSH + 1.1, "do": "own", "fn": "low", "name": "atkSwan", "db": -3.0, "pitch": 0.6},
-		{"t": T.STILL, "do": "own", "fn": "show", "clip": "still"},
+		{"t": T.HUSH + 0.28, "do": "own", "fn": "low", "name": "swan_hurt", "db": -10.0, "pitch": 0.5},
+		{"t": T.HUSH + 0.48, "do": "own", "fn": "low", "name": "atkSwan", "db": -7.0, "pitch": 0.55},
+		{"t": T.HUSH + 0.58, "do": "own", "fn": "low", "name": "swan_aggro", "db": -6.0, "pitch": 0.5},
+		{"t": T.HUSH + 0.68, "do": "own", "fn": "low", "name": "atkSwan", "db": -3.0, "pitch": 0.6},
 		{"t": T.FALL, "do": "own", "fn": "show", "clip": "fall"},
 		{"t": T.FALL + 0.04, "do": "own", "fn": "low", "name": "swan_aggro", "db": 0.0, "pitch": 0.85},
 		{"t": T.FALL + 0.08, "do": "own", "fn": "low", "name": "gust", "db": 1.0, "pitch": 0.9},
 		{"t": T.FALL + 0.1, "do": "own", "fn": "low", "name": "nettle", "db": 1.0, "pitch": 0.6},
 		{"t": T.FALL + 0.16, "do": "kick", "n": 5.0},
 		{"t": T.FALL + 0.24, "do": "own", "fn": "low", "name": "atkSwan", "db": -1.0, "pitch": 0.8},
-		{"t": T.FALL + 0.34, "do": "own", "fn": "low", "name": "gust", "db": 3.0, "pitch": 0.72},
+		{"t": T.FALL + 0.3, "do": "own", "fn": "low", "name": "gust", "db": 3.0, "pitch": 0.72},
 		{"t": T.COVER, "do": "kick", "n": 6.0},
 		{"t": T.COVER - 0.25, "do": "name", "secs": 2.4, "at": 0.84},
 		{"t": T.FAR_FROM, "do": "own", "fn": "show", "clip": "wings"},
-		{"t": T.FALL + 0.66, "do": "own", "fn": "low", "name": "gust", "db": -2.0, "pitch": 1.0},
+		{"t": T.FALL + 0.72, "do": "own", "fn": "low", "name": "gust", "db": -2.0, "pitch": 1.0},
 		## (the vine come into her hand: the sound her fight opens with, kept for here: _still_now)
 		{"t": T.COVER + 0.6, "do": "own", "fn": "low", "name": "princess_roar", "db": -5.0, "pitch": 1.0},
 		{"t": T.COVER + 1.2, "do": "own", "fn": "low", "name": "swan_aggro", "db": -12.0, "pitch": 0.7},
@@ -131,12 +131,14 @@ static func cam(c, V: Vector2) -> Dictionary:
 	if sc == null:
 		return {"at": c.hero.position + Vector2(0, -24), "zoom": 1.0}
 	var k := minf(V.x / 1266.0, V.y / 585.0)
-	var at: Vector2 = sc.at + Vector2(-10, -24)
+	var at: Vector2 = sc.at + Vector2(-14, -35)
 	var z := 2.0
 	var b := _e(T.NEAR_FROM - 0.3, T.NEAR_FROM + 0.3, t)
-	at = at.lerp(sc.at + Vector2(-44, -27), b)
-	z = lerpf(z, 3.6, b)
-	b = _e(T.FALL + 0.02, T.COVER + 0.05, t)
+	# (and on in, slowly, all the while she has the shirt in her hands: as near as holds her crown and the ground under his boots)
+	var c1 := clampf((t - T.NEAR_FROM) / (T.HUSH - T.NEAR_FROM), 0.0, 1.0)
+	at = at.lerp(sc.at + Vector2(-52, -19).lerp(Vector2(-50, -19.5), c1), b)
+	z = lerpf(z, lerpf(3.55, 4.35, c1 * (2.0 - c1)), b)
+	b = _e(T.FALL + 0.02, T.COVER, t)
 	at = at.lerp(sc.at + Vector2(-34, -38), b)
 	z = lerpf(z, 2.0, b)
 	b = _e(T.COVER + 0.7, OVER, t)
@@ -149,8 +151,14 @@ class Scene extends Node:
 	const DIM := Color(0.60, 0.66, 0.84)
 	## (those that go by us: which, when from her letting go, how long, from where to where in the picture from its middle (its half-width
 	## and half-height 1), how big, turned the other way)
-	const BY := [[0, 0.06, 0.95, -1.35, 1.9, 1.0, -1.7, 1.0, false], [1, 0.13, 0.95, 1.4, 1.9, -0.75, -1.7, 1.0, false], [2, 0.2, 0.8, 0.15, 2.1, -0.05, -1.9, 1.1, false],
-		[1, 0.27, 0.85, -1.7, 1.2, 0.5, -1.9, 1.05, true], [0, 0.31, 0.85, 1.75, 1.1, -0.4, -1.9, 0.95, true], [2, 0.38, 0.8, 0.85, 2.0, 0.7, -1.9, 1.0, false], [2, 0.42, 0.8, -0.85, 2.0, -0.75, -1.9, 1.0, true]]
+	const BY := [[0, 0.06, 0.95, -1.35, 1.9, 1.0, -1.7, 1.0, false], [1, 0.12, 0.95, 1.4, 1.9, -0.75, -1.7, 1.0, false], [2, 0.18, 0.8, 0.15, 2.1, -0.05, -1.9, 1.1, false],
+		[1, 0.22, 0.85, -1.7, 1.2, 0.5, -1.9, 1.05, true], [0, 0.26, 0.85, 1.75, 1.1, -0.4, -1.9, 0.95, true], [2, 0.3, 0.8, 0.85, 2.0, 0.7, -1.9, 1.0, false], [2, 0.32, 0.8, -0.85, 2.0, -0.75, -1.9, 1.0, true]]
+	## (THE LAST, so near that nothing else is seen: a wing across the whole picture and another over it: which, when from COVER, from where to
+	## where, how big, turned the other way)
+	const SHUT := [[2, -0.17, 0.42, -0.35, 1.5, -0.2, -1.7, 3.3, false], [2, -0.13, 0.42, 0.55, 1.7, 0.5, -1.6, 3.1, true], [0, -0.11, 0.4, -0.9, 1.3, 0.3, -1.9, 2.6, false]]
+	const WHITE := Color(0.80, 0.78, 0.84)
+	## (those that come leaning in from the sides while she holds it up: which, when, from where to where, from her on the screen)
+	const LEANS := [[5, T.SHAKE + 0.1, Vector2(150, -22), Vector2(112, -20)], [0, T.HOLD + 0.1, Vector2(-262, 44), Vector2(-214, 38)], [7, T.HOLD + 0.55, Vector2(190, 12), Vector2(140, 14)], [6, T.LOWER + 0.1, Vector2(-268, -40), Vector2(-212, -36)]]
 	const FEATHERS := 46
 	var m
 	var look
@@ -171,6 +179,10 @@ class Scene extends Node:
 	var _bed: Array = []
 	var _seat: Sprite2D
 	var _by: Array = []
+	var _shut: Array = []
+	var _white: ColorRect
+	var _halo: Sprite2D
+	var _from: Array = []
 	var _down: Array = []
 	var _layer: CanvasLayer
 	var _night: Sprite2D
@@ -227,6 +239,12 @@ class Scene extends Node:
 		_night = _round([Color(1.0, 1.0, 1.0), Color(0.82, 0.86, 1.0), NIGHT, NIGHT], [0.0, 0.1, 0.3, 1.0], Vector2(9, 9), CanvasItemMaterial.BLEND_MODE_MUL)
 		_pool = _round([Color(0.40, 0.46, 0.60), Color(0.32, 0.38, 0.52), Color(0.10, 0.13, 0.2), Color(0, 0, 0)], [0.0, 0.5, 0.78, 1.0], Vector2(1.55, 1.55), CanvasItemMaterial.BLEND_MODE_ADD)
 		_pool.position += Vector2(-10, 2)
+		# (the moon behind her as she holds it up: soft, silver, on the air at her back)
+		_halo = _round([Color(0.52, 0.55, 0.6), Color(0.3, 0.33, 0.4), Color(0.08, 0.09, 0.13), Color(0, 0, 0)], [0.0, 0.3, 0.7, 1.0], Vector2(0.92, 1.7), CanvasItemMaterial.BLEND_MODE_ADD)
+		_halo.reparent(look.stands)
+		_halo.position = at + Vector2(-4, -1)
+		_halo.offset = Vector2(0, -26)
+		_halo.modulate = Color(0, 0, 0)
 
 	func _round(cols: Array, offs: Array, big: Vector2, mode: int) -> Sprite2D:
 		var g := GradientTexture2D.new()
@@ -314,7 +332,9 @@ class Scene extends Node:
 			_still_now()
 		_her_own(t)
 		_ticks(t, far_off)
-		m._sprite.self_modulate = Color(1.3, 1.3, 1.34) if t < T.NEAR_FROM else Color(1.12, 1.12, 1.14).lerp(Color.WHITE, _e(T.COVER, OVER, t))
+		m._sprite.self_modulate = Color(1.3, 1.3, 1.34) if t < T.NEAR_FROM else Color(1.14, 1.12, 1.14).lerp(Color.WHITE, _e(T.COVER, OVER, t))
+		var moon := _e(T.SHAKE + 0.3, T.HOLD, t) * (1.0 - 0.5 * _e(T.LOWER, T.LOWER + 0.3, t)) * (1.0 - _e(T.HUSH, T.HUSH + 0.5, t))
+		_halo.modulate = Color(moon, moon, moon)
 		_swans_step(t)
 		_bed_step(t)
 		if t >= T.FALL:
@@ -364,15 +384,23 @@ class Scene extends Node:
 			s.set_meta("shade", _shade.back())
 			_swans.append(s)
 			var d := deg_to_rad(-float(data["far"]["up"][i]))
+			_from.append(p)
 			_heads.append(Vector2((cos(d) - sin(d)) * 32.0, (cos(d) + sin(d)) * 16.0))
 			# (the nearest to him a breath before the furthest)
 			_late.append(clampf((p - him).length() / 340.0, 0.0, 1.0) * 0.22)
 
 	func _swans_step(t: float) -> void:
+		if not _swans.is_empty() and t > T.NEAR_FROM + 0.35:
+			for e in LEANS:
+				var k := _e(float(e[1]), float(e[1]) + 0.75, t)
+				_from[int(e[0])] = (e[2] as Vector2).lerp(e[3], k) + Vector2(0, -1.5 * absf(sin(k * 9.0)) * (1.0 - k))
+				(_swans[int(e[0])].get_meta("shade") as Sprite2D).position = at + Vector2(_from[int(e[0])]) + Vector2(0, -2)
 		for i in _swans.size():
 			var s: Sprite2D = _swans[i]
 			var late: float = _late[i]
 			var lit := 0.0
+			if t < T.FALL:
+				s.position = at + Vector2(_from[i])
 			if t < T.STOP + 0.04 + late:
 				# (asleep, breathing; one, then another, lifts its wings and settles them again)
 				var br := 1 + int(roundf(sin(_clock * 1.5 + i * 1.9)))
@@ -381,7 +409,7 @@ class Scene extends Node:
 					show_pic(s, "swans", "stir%d" % i, int(st / 0.12))
 				else:
 					show_pic(s, "swans", "sleep%d" % i, br)
-			elif t < T.HUSH + 0.3 + late * 2.0:
+			elif t < _leaning(i) and t < T.HUSH + 0.1 + late:
 				var k := (t - T.STOP - 0.04 - late) / 0.62
 				lit = clampf(k, 0.0, 1.0)
 				# (up, and then never quite still)
@@ -389,12 +417,19 @@ class Scene extends Node:
 				show_pic(s, "swans", "neck%d" % i, mini(int((1.0 - pow(1.0 - lit, 2.0)) * 7.0), 6) if k < 1.0 else n)
 			elif t < T.FALL + late * 0.5:
 				lit = 1.0
-				var h := (t - T.HUSH - 0.3 - late * 2.0) / 0.75
+				var h := (t - minf(_leaning(i), T.HUSH + 0.1 + late)) / 0.6
 				show_pic(s, "swans", "hiss%d" % i, clampi(int(h * 3.0) - (1 if h > 1.0 and sin(_clock * 21.0 + i * 2.0) > 0.3 else 0), 0, 2))
 			else:
 				lit = 1.0
 				_goes(s, i, t - T.FALL - late * 0.5)
 			s.modulate = DIM.lerp(Color(0.95, 0.97, 1.0), lit) if s.visible and t < T.FALL else s.modulate
+
+	## (from when its neck is out to him)
+	func _leaning(i: int) -> float:
+		for e in LEANS:
+			if int(e[0]) == i:
+				return float(e[1]) + 0.35
+		return INF
 
 	## One of them going up: its wings thrown open, off along its way, and up into the dark.
 	func _goes(s: Sprite2D, i: int, u: float) -> void:
@@ -402,7 +437,7 @@ class Scene extends Node:
 		var run := maxf(0.0, u - 0.1)
 		var on := 1.1 * run + 4.2 * run * run
 		var up := 40.0 * run + 150.0 * run * run
-		var p := at + Vector2(data["far"]["lie"][i][0], data["far"]["lie"][i][1]) + Vector2(_heads[i]) * on
+		var p := at + Vector2(_from[i]) + Vector2(_heads[i]) * on
 		s.position = p
 		if u < 0.24:
 			show_pic(s, "swans", "open%d" % i, clampi(int(u / 0.08), 0, 2), up)
@@ -427,7 +462,7 @@ class Scene extends Node:
 				show_pic(e[0], "near" if near else "far", "nettle", int(e[3]))
 		# (the wind of their wings: laid flat, out from under them; and gone when nothing can be seen but wings)
 		var w := _e(T.FALL + 0.05, T.FALL + 0.3, t)
-		var fade := 1.0 - _e(T.COVER + 0.04, T.COVER + 0.22, t)
+		var fade := 0.0 if t >= T.COVER else 1.0
 		for e in _bed:
 			var s: Sprite2D = e[0]
 			var side := signf(float(e[2]) - at.x + 1.0)
@@ -438,7 +473,7 @@ class Scene extends Node:
 		_night.modulate = Color.WHITE
 		if t > T.COVER:
 			# (the lawn's own light again, little by little)
-			var b := _e(T.COVER + 0.2, OVER - 0.05, t)
+			var b := _e(T.COVER - 0.02, T.COVER + 0.06, t) * 0.8 + 0.2 * _e(T.COVER + 0.2, OVER - 0.05, t)
 			var g: Gradient = (_night.texture as GradientTexture2D).gradient
 			g.colors = PackedColorArray([Color.WHITE, Color(0.82, 0.86, 1.0).lerp(Color.WHITE, b), NIGHT.lerp(Color.WHITE, b), NIGHT.lerp(Color.WHITE, b)])
 			_pool.modulate = Color(1.0 - b, 1.0 - b, 1.0 - b)
@@ -462,6 +497,13 @@ class Scene extends Node:
 				var s := put(_layer, "by", "by%d" % int(e[0]), 0, Vector2.ZERO)
 				s.visible = false
 				_by.append(s)
+			_white = ColorRect.new()
+			_white.color = WHITE
+			_white.set_anchors_preset(Control.PRESET_FULL_RECT)
+			_white.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_layer.add_child(_white)
+			for e in SHUT:
+				_shut.append(put(_layer, "by", "by%d" % int(e[0]), 0, Vector2.ZERO))
 		var u := t - T.FALL
 		for i in BY.size():
 			var e: Array = BY[i]
@@ -475,6 +517,18 @@ class Scene extends Node:
 			s.position = V * 0.5 * (Vector2.ONE + Vector2(lerpf(e[3], e[5], v), lerpf(e[4], e[6], v)))
 			# (turned the other way by its own node, so that its place in the picture is its own too)
 			s.scale = Vector2(-1.0 if bool(e[8]) else 1.0, 1.0) * float(e[7]) * k
+		# (THE WHOLE PICTURE WINGS: three frames, white on white, and out of it the place of her fight)
+		_white.color.a = clampf((t - T.COVER + 0.07) / 0.05, 0.0, 1.0) * (1.0 - clampf((t - T.COVER - 0.06) / 0.1, 0.0, 1.0))
+		_white.visible = _white.color.a > 0.0
+		for i in SHUT.size():
+			var e: Array = SHUT[i]
+			var s: Sprite2D = _shut[i]
+			var q: float = (t - T.COVER - float(e[1])) / float(e[2])
+			s.visible = q > 0.0 and q < 1.0
+			if s.visible:
+				show_pic(s, "by", "by%d" % int(e[0]), (4 + int(q * 3.0) + i) % 6)
+				s.position = V * 0.5 * (Vector2.ONE + Vector2(lerpf(e[3], e[5], q), lerpf(e[4], e[6], q)))
+				s.scale = Vector2(-1.0 if bool(e[8]) else 1.0, 1.0) * float(e[7]) * k
 		for f in _down:
 			var s: Sprite2D = f[0]
 			var q: float = u - float(f[1])
@@ -509,7 +563,7 @@ class Scene extends Node:
 		m._show()
 
 	func _clear() -> void:
-		for s in _swans + _shade + _bed.map(func(e): return e[0]) + [_seat, _night, _pool]:
+		for s in _swans + _shade + _bed.map(func(e): return e[0]) + [_seat, _night, _pool, _halo]:
 			if s != null and is_instance_valid(s):
 				s.queue_free()
 		_swans = []

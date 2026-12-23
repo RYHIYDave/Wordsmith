@@ -108,9 +108,9 @@ const FAR: L[] = [
 const NEARS: L[] = [
   list(SET.near, S.NEAR_K, 'rise', S.NEAR_FROM, S.SHAKE, 20),
   list(SET.near, S.NEAR_K, 'shake', S.SHAKE, S.HOLD, 30),
-  list(SET.near, S.NEAR_K, 'fit', S.HOLD, S.HUSH, 12),
-  list(SET.near, S.NEAR_K, 'hush', S.HUSH, S.HUSH + 1.3, 15),
-  list(SET.near, S.NEAR_K, 'still', S.HUSH + 1.3, S.FALL, 10),
+  list(SET.near, S.NEAR_K, 'fit', S.HOLD, S.LOWER, 12),
+  list(SET.near, S.NEAR_K, 'lower', S.LOWER, S.HUSH, 20),
+  list(SET.near, S.NEAR_K, 'hush', S.HUSH, S.FALL, 15),
   list(SET.near, S.NEAR_K, 'fall', S.FALL, S.FAR_FROM, 24),
 ];
 // HER SEAT AND THE NETTLES, for both
@@ -193,8 +193,8 @@ save('by', []);
 console.log(`all: ${(whole / 1e6).toFixed(1)} MB raw`);
 const T: [string, number, string][] = [
   ['STITCH', S.STITCH, 'one stitch, a tick'], ['STOP', S.STOP, 'the needles stop, the necks go up'], ['NEAR_FROM', S.NEAR_FROM, 'her near pictures from here'], ['BITE', S.BITE + 0.24, 'the thread bitten through'],
-  ['RISE', S.RISE, 'she gets up and turns'], ['SHAKE', S.SHAKE, 'the shirt shaken out'], ['HOLD', S.HOLD, 'held up against him'], ['NOD', S.NOD, 'it fits'], ['HUSH', S.HUSH, 'a finger to her lips'],
-  ['STILL', S.HUSH + 1.3, 'held so'], ['FALL', S.FALL, 'she lets it fall: they go up'], ['COVER', S.COVER, 'wings the whole picture'], ['FAR_FROM', S.FAR_FROM, 'her far pictures again'], ['LONG', S.LONG, "her fight's own stand"],
+  ['RISE', S.RISE, 'she gets up and turns'], ['SHAKE', S.SHAKE, 'the shirt shaken out'], ['HOLD', S.HOLD, 'held up whole before her'], ['LOWER', S.LOWER, 'lowered: her face'], ['NOD', S.NOD, 'it fits'], ['HUSH', S.HUSH, 'a finger to her lips'],
+  ['FALL', S.FALL, 'she lets it fall: they go up'], ['COVER', S.COVER, 'wings the whole picture'], ['FAR_FROM', S.FAR_FROM, 'her far pictures again'], ['LONG', S.LONG, "her fight's own stand"],
 ];
 writeFileSync('godot/scripts/princess_entrance_times.gd', `## WRITTEN BY tools/bake_princess_entrance.ts, never by hand: the times of the Princess's entrance as drawn, seconds from the hero's coming (src/art/princess_scene.ts).
 extends RefCounted
