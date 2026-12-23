@@ -55,8 +55,9 @@ export const DOORS = { y: 12, z: 2.6, first: 1.5, every: 3, half: 0.62, high: 1.
 function farAt(X: number, Y: number): number {
   // (the wall's face, its roof, then the coals)
   const face = (Y - 16 * DOORS.y + 0) / 1, q = X / 32;
-  for (let n = -3; n <= 4; n++) {
-    const y = DOORS.y + P * n, x = q + y, z = ((x + y) * 16 - Y) / ZPX;
+  // (a row of them every twelve tiles)
+  for (let n = -6; n <= 8; n++) {
+    const y = DOORS.y + (P / 2) * n, x = q + y, z = ((x + y) * 16 - Y) / ZPX;
     if (z >= 0 && z < DOORS.z) {
       const u = wrap(x - DOORS.first + DOORS.every / 2, DOORS.every) - DOORS.every / 2, a = ab(u);
       if (a < DOORS.half && z < DOORS.high) return 0.4;
@@ -81,7 +82,9 @@ function dot(sx: number, sy: number, far: boolean): number {
   const nx = near(px + e, py, pz) - near(px - e, py, pz), ny = near(px, py + e, pz) - near(px, py - e, pz), nz = near(px, py, pz + e) - near(px, py, pz - e), l = Math.hypot(nx, ny, nz) || 1;
   // (lit from beneath: the lower, the brighter, in flat steps; its heads dark, an edge of ember on them)
   const low = Math.round((1 - mn(1, mx(0, pz / 6.4))) * 5) / 5, up = nz / l;
-  const v = up > 0.6 ? 0.7 + low * 0.9 : 0.9 + low * low * 4.4 + (ny > nx ? 0.7 : 0) - up * 1.2;
+  // (the wheel that turns stands out from what stands still: its rim and spokes catch the fire)
+  const w0 = turn >= 0 ? gear(about(px, 11), about(py, 5.5), pz - 2.6, 3.9, turn) : 9, wheel = w0 < 0.02 ? (up > 0.6 ? 1.1 : 1.5) : 0;
+  const v = wheel + (up > 0.6 ? 0.7 + low * 0.9 : 0.9 + low * low * 4.4 + (ny > nx ? 0.7 : 0) - up * 1.2);
   return 1 + mx(0, mn(8, Math.round(v)));
 }
 export const IRON_DEEP: Deep = { top: TOPZ, moon: null, shafts: [], near: (x, y, z) => near(x, y, z), dot };

@@ -563,7 +563,7 @@ func _heap(n: int) -> ImageTexture:
 				if d > 1.0 or x < 0 or y < 0 or x > 277 or y > 107:
 					continue
 				var up := (c.y - y) / r + (c.x - x) / r * 0.3
-				I.fill_rect(Rect2i(x, y, 2, 2), Color("#6c2a36") if up > 0.55 else Color("#4d1e34") if up > 0.0 else Color("#36162f"))
+				I.fill_rect(Rect2i(x, y, 2, 2), Color("#96423f") if up > 0.6 else Color("#6e2c3c") if up > 0.1 else Color("#4a2038"))
 	return ImageTexture.create_from_image(I)
 
 
@@ -594,13 +594,14 @@ func _draw_doors() -> void:
 	var D := _doors_told
 	var at := func(x: float, y: float, z: float) -> Vector2:
 		return Vector2(((x - y) * 32.0 - 420.0) / 2.0, ((x + y) * 16.0 - z * ZPX - 260.0) / 2.0)
-	for i in 8:
-		var u := fposmod(_t / 1.3 - float(i) * 1.0, 8.0)
-		var up := clampf(u / 0.25, 0.0, 1.0) * clampf((2.1 - u) / 0.45, 0.0, 1.0)
+	for n in 16:
+		var i := n % 8
+		var u := fposmod(_t / 1.1 - float(i) - 3.5 * (n / 8), 8.0)
+		var up := clampf(u / 0.25, 0.0, 1.0) * clampf((2.6 - u) / 0.45, 0.0, 1.0)
 		if up <= 0.02:
 			continue
 		var x: float = float(D["first"]) + i * float(D["every"])
-		var y: float = D["y"]
+		var y: float = float(D["y"]) - 12.0 * (n / 8)
 		var w: float = float(D["half"]) - 0.05
 		var h: float = float(D["high"]) * up
 		var face := PackedVector2Array([at.call(x - w, y, 0.0), at.call(x + w, y, 0.0), at.call(x + w, y, h), at.call(x - w, y, h)])

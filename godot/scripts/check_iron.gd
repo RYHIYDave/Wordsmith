@@ -71,6 +71,9 @@ func run(M, hero, dir: String) -> void:
 			for m in M._monsters.list:
 				if is_instance_valid(m) and m.kind == w[0] and not used.has(m):
 					used.append(m)
+					# (hung up between his pillars, his entrance's own place: he stays there)
+					if m.has_meta("pillars"):
+						break
 					m.world = spots[v] + Vector2(w[1], w[2])
 					m.face = (hero.world - m.world).normalized()
 					# (he has not seen him yet: his gate stands open)
@@ -114,6 +117,19 @@ func _part(M, hero, dir: String, lay: String, tag: String) -> void:
 			await _states(M, hero, dir, tag)
 		"film":
 			await _film(M, hero, P)
+		"deep":
+			# (what lives below: the same edge, a second apart)
+			hero.world = Vector2(80.5, 188.5) - Vector2(0, 1.0)
+			_quiet(M, hero)
+			for n in M.get_tree().root.find_children("*", "CanvasLayer", true, false):
+				n.visible = false
+			for i in 6:
+				hero.lean = Vector2(-260, 260)
+				await M._wait(0.8)
+				await _snap(M, "%s/deep_%d.png" % [dir, i])
+				var A = M.prison_anew
+				if A != null:
+					print("IRON DEEP %d: mid %s wheel %s smoke %s" % [i, A._mid(), A._wheel[1].map(func(s): return [s.position, s.visible]), A._smoke.map(func(q): return q[0].position)])
 
 
 func _quiet(M, hero) -> void:
