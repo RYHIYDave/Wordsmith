@@ -226,7 +226,7 @@ export function paint(o: Solid, v: number, rim = true): Picture {
     const X = Math.floor((dot(P, lx) - u0) * LS + 2), Y = Math.floor((dot(P, ly) - v0) * LS + 2);
     const shade = X >= 0 && Y >= 0 && X < L.w && Y < L.h && L.z[Y * L.w + X] > dot(P, LIGHT) + 1.5;
     const diff = Math.max(0, dot(N, LIGHT)), m = o.tris[n].m;
-    for (const e of fires) { const v = sub(e.p, P), l = len(v); if (l < e.r) warm += e.k * (0.25 + 0.75 * Math.max(0, dot(N, v) / Math.max(l, 0.1))) * (1 - l / e.r); }
+    for (const e of fires) { const v = sub(e.p, P), l = len(v); if (l < e.r) warm += e.k * (0.2 + 0.8 * Math.max(0, dot(N, v) / Math.max(l, 0.1))) * (1 - l / e.r) ** 1.35; }
     // (light eats the shade: what of it faces the light is its deepest)
     if (m === M.Shade) return clamp(0.05 + (shade ? 0.3 : 0.42) * (1 - diff) + o.tris[n].k, 0, 0.68);
     // (a wing's skin is lit through, from whichever side the light comes)

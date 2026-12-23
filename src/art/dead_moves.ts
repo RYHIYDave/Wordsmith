@@ -7,20 +7,20 @@ import type { How, Look, Part, Places, Pose, Who } from './dead_bones';
 import { D, M, Solid, WORLD, add, along, at, clamp, cross, dot, eyeOf, hash, len, mul, norm, sub, turned, way } from './dead_solid';
 import type { Fr, V3 } from './dead_solid';
 
-type Ease = (k: number) => number;
-const smooth: Ease = (k) => clamp(k) ** 2 * (3 - 2 * clamp(k));
-const out3: Ease = (k) => 1 - (1 - clamp(k)) ** 3;
-const in2: Ease = (k) => clamp(k) ** 2;
-const lin: Ease = (k) => clamp(k);
+export type Ease = (k: number) => number;
+export const smooth: Ease = (k) => clamp(k) ** 2 * (3 - 2 * clamp(k));
+export const out3: Ease = (k) => 1 - (1 - clamp(k)) ** 3;
+export const in2: Ease = (k) => clamp(k) ** 2;
+export const lin: Ease = (k) => clamp(k);
 function mix<T>(a: T, b: T, k: number): T {
   if (typeof a === 'number') return (a + ((b as number) - a) * k) as T;
   if (Array.isArray(a)) return a.map((v, i) => mix(v, (b as unknown[])[i], k)) as T;
   return k >= 0.5 ? b : a;
 }
-const blend = (a: Pose, b: Pose, k: number): Pose => Object.fromEntries(Object.keys(a).map((n) => [n, n === 'arrow' || n === 'has' ? (k >= 1 ? b[n] : a[n]) : mix(a[n as keyof Pose], b[n as keyof Pose], k)])) as unknown as Pose;
+const blend = <T extends object>(a: T, b: T, k: number): T => Object.fromEntries(Object.keys(a).map((n) => [n, n === 'arrow' || n === 'has' ? (k >= 1 ? b[n as keyof T] : a[n as keyof T]) : mix(a[n as keyof T], b[n as keyof T], k)])) as unknown as T;
 type Key = readonly [number, Partial<Pose>, Ease?];
 /** Key poses, each said by what is new in it. */
-function keyed(base: Pose, keys: readonly Key[]): (f: number) => Pose {
+export function keyed<T extends object = Pose>(base: T, keys: readonly (readonly [number, Partial<T>, Ease?])[]): (f: number) => T {
   let q = base;
   const K = keys.map(([t, p, e]) => ({ t, q: (q = { ...q, ...p }), e: e ?? smooth }));
   return (f) => {
@@ -222,7 +222,7 @@ const backOf = (S: Pose): readonly Key[] => [
 ];
 
 // --- OUT OF THE FLOOR: a hand first, then the skull, his elbows on the edge, hauled up; the flags and the earth thrown off him ---
-const G = 420;
+export const G = 420;
 function rubble(o: Solid, t: number, seed: number, n: number, from: V3, wide: number, m: readonly M[]): void {
   for (let i = 0; i < n; i++) {
     const t0 = hash(i, 1, seed) * 0.45, q = t - t0;
