@@ -1288,8 +1288,8 @@ func _con_at(c: Dictionary) -> Vector2:
 ## down, a bounce; shut; springing open; its mortar kicked by a shot; set up.
 func draw_con(node: CanvasItem, c: Dictionary) -> void:
 	var view := "back" if float(c["fx"]) + float(c["fy"]) < -0.2 else "front"
-	# (Flames: out of the bombs' wide mouth)
-	var pre := "con:%s:%s:" % ["bombs" if kit.ammo() == "flames" else kit.ammo(), view]
+	# (Flames: out of the bombs' wide mouth; painted anew, a machine of its own)
+	var pre := "con:%s:%s:" % ["bombs" if kit.ammo() == "flames" and not Anew.ON else kit.ammo(), view]
 	var clips: Dictionary = CON["clips"]
 	var t: float = c["t"]
 	var lift := 0.0

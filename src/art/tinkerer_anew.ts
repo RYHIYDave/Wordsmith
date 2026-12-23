@@ -23,7 +23,7 @@ import { turnedStage } from './warrior_up';
 export const TINKERER_ANEW = { on: false, calm: true, stand: 10 };
 
 // --- HER COLOURS: today's own families, seven tones each, the light warm and pale, the dark going to indigo and wine
-const DENIM = ramp7('#15133a', '#232a62', '#34498c', '#4d70b4', '#749ad0', '#a9c6e6', '#e0ecf6');
+const DENIM = ramp7('#110f30', '#1a1e4e', '#263470', '#38549a', '#7096ce', '#a4c2e4', '#d4e4f2');
 const SHIRT = ramp7('#120f2e', '#1c1c4c', '#2a2f6c', '#3d4a90', '#566cb0', '#7f97cc', '#b4c4e4');
 const SKIN7 = ramp7('#4a1c40', '#7e3a54', '#b0605e', '#d98d74', '#f3b592', '#ffd9b8', '#fff2de');
 const HAIR = ramp7('#2c0828', '#560e2c', '#861a28', '#b02c22', '#d04822', '#ee7434', '#ffb070');
@@ -85,16 +85,12 @@ export function tinkererSolid(o: Laid): Solid7 {
 
   // --- WHAT SHE IS MADE OF
   const denim = b.stuff({ ramp: DENIM, gain: 1.35, lift: -0.03, steps: [1, 1, 2, 3, 4, 4, 5], seam: 0.8, whole: 4, takes: 0.4 });
-  const hem = b.stuff({ ramp: DENIM, gain: 1.1, lift: 0.17, steps: [2, 2, 3, 4, 5, 6, 6], seam: 0.5, whole: 3, takes: 0 });
-  // (her trouser legs, `u` down the leg, `v` round it from the front: the knee worn pale, two great folds that run round to the back of the knee)
+  const hem = b.stuff({ ramp: DENIM, gain: 1.1, lift: 0.1, steps: [2, 2, 3, 3, 4, 4, 5], seam: 0.5, whole: 3, takes: 0 });
+  // (her trouser legs: one lit plane from thigh to shin, one in shadow, nothing between them but the edge; `u` down the leg, `v` round it from the
+  // front: the knee worn pale, the only patch there is)
   const jean = b.stuff({
-    ramp: DENIM, gain: 1.35, lift: -0.03, steps: [1, 1, 2, 3, 4, 4, 5], seam: 0.8, whole: 3, takes: 0.4,
-    paint: (u, v, t) => {
-      const a = Math.min(v, 1 - v) * 2, f = u - 0.16 * a;
-      if (u > 0.44 && u < 0.68 && a < 0.42 - 2.4 * Math.abs(u - 0.56) && t >= 3) return 1;
-      if ((f > 0.2 && f < 0.26) || (f > 0.72 && f < 0.78)) return t >= 3 ? -1 : 0;
-      return 0;
-    },
+    ramp: DENIM, gain: 1.35, lift: -0.03, steps: [1, 1, 2, 2, 4, 4, 4], seam: 0.8, whole: 9, takes: 0.4,
+    paint: (u, v, t) => (t >= 4 && u > 0.46 && u < 0.66 && Math.min(v, 1 - v) * 2 < 0.4 - 2.2 * Math.abs(u - 0.56) ? 1 : 0),
   });
   const shirt = b.stuff({ ramp: SHIRT, gain: 1.35, lift: 0.04, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.8, whole: 4, takes: 0.3 });
   const skin = b.stuff({ ramp: SKIN7, gain: 1.15, lift: 0.07, steps: [1, 2, 3, 3, 4, 5, 5], least: 1, whole: 3, takes: 0.3 });
@@ -130,7 +126,7 @@ export function tinkererSolid(o: Laid): Solid7 {
       { p: K(0.06), x: lK + 1.5, y: lK + 1.1 },
       { p: K(0.3), x: lK + 0.8, y: lK + 1.2 },
       { p: K(0.66), x: lA + 1.6, y: lA + 1.6 },
-    ], foot, 6), { cap: [true, true], dk: (i) => (i === 4 ? -0.05 : 0) });
+    ], foot, 6), { cap: [true, true], dk: (_i, j) => (j === 0 || j === 5 ? 0.04 : 0) });
     // the hem turned up: the pale inside of the cloth
     b.loft(`hem${S}`, hem, along([{ p: K(0.62), x: lA + 1.9, y: lA + 1.9 }, { p: K(0.66), x: lA + 2.35, y: lA + 2.3 }, { p: K(0.8), x: lA + 2.3, y: lA + 2.2 }], foot, 7), { cap: [true, true] });
     // THE BOOT: a shaft, a heel, a hard round toe; laced to the ankle

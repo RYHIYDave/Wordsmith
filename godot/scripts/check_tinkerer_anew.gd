@@ -42,6 +42,8 @@ func _both(name: String, dir: String) -> void:
 	var was = h.art
 	for on in [false, true]:
 		Anew.ON = on
+		# (his light behind him, as the new heroes are meant to be seen)
+		h.HERO_GLOW_BEHIND = on
 		h.art = Baked.new("res://assets/heroes", "tinkerer")
 		h.arts["dungeon"] = h.art
 		h._show()
@@ -49,6 +51,7 @@ func _both(name: String, dir: String) -> void:
 			await M.get_tree().process_frame
 		await M._snap("%s/%s_%s.png" % [dir, name, "new" if on else "today"])
 	Anew.ON = false
+	h.HERO_GLOW_BEHIND = false
 	h.art = was
 	h.arts["dungeon"] = was
 	Engine.time_scale = 1.0
@@ -56,7 +59,7 @@ func _both(name: String, dir: String) -> void:
 
 func phone(dir: String) -> void:
 	var ring := [Vector2(2.6, -0.9), Vector2(3.4, -2.6), Vector2(1.2, -3.0), Vector2(-0.8, -2.7), Vector2(-2.6, -2.4), Vector2(-3.0, -0.6), Vector2(-2.7, 1.3), Vector2(-1.2, 3.1), Vector2(4.6, 1.0)]
-	for fl in [1, 6]:
+	for fl in [1, 6, 13]:
 		await M.go_to("floor%d" % fl, "start")
 		await M._wait(1.2)
 		if M.sight != null:
@@ -119,8 +122,9 @@ func wholly(dir: String) -> void:
 	await M._wait(0.6)
 	var want := Anew.DIR if on else "res://assets/heroes/"
 	say(h.art.sheets[0].resource_path.begins_with(want), "in the dungeon: " + h.art.sheets[0].resource_path)
-	# (golem.json, her tune and the look with legs that is no longer shown, is always read from today's place: heroes/tinkerer.gd)
-	for f in ["golem_wheel.json", "tinkerer_fx.json"]:
+	# (her Golem is today's, switch on or off: tinkerer_anew.gd GOLEM)
+	say(Anew.file("golem_wheel.json") == "res://assets/heroes/golem_wheel.json", "her Golem is today's")
+	for f in ["tinkerer_fx.json"]:
 		say(FileAccess.file_exists(Anew.file(f)) or ResourceLoader.exists(Anew.file(f)), "her %s: %s" % [f, Anew.file(f)])
 	var tag := "new" if on else "today"
 	await M._snap("%s/wholly_%s.png" % [dir, tag])
@@ -142,34 +146,49 @@ func wholly(dir: String) -> void:
 	print("TINKERERANEW wholly done, %d wrong" % wrong)
 
 
-## THE FILM: she plays a dark floor and a light one, every move of hers, a crowd, then a boss's first half minute.
+## THE FILM: she plays a dark floor and a light one with her three turrets, one kind a fight, then a boss with the third.
 func film(_dir: String) -> void:
-	for place in ["floor2", "floor6"]:
-		await M.go_to(place, "start")
-		await M._wait(1.6)
+	h.HERO_GLOW_BEHIND = true
+	for one in [["floor2", "bombs", 11.0], ["floor2", "energy", 11.0], ["floor6", "flames", 15.0]]:
+		if M.place != one[0]:
+			await M.go_to(one[0], "start")
+			await M._wait(1.4)
+			_thin()
 		h.walked = 9999.0
-		var packs := {}
-		for o in M._monsters.list.duplicate():
-			if not is_instance_valid(o) or o.boss:
-				continue
-			var n: int = packs.get(o.pack_id, 0) + 1
-			packs[o.pack_id] = n
-			if n > 5 or bool(o.elite) or bool(o.champion) or str(o.kind) in ["qgolem", "firepot", "minifm", "chanter", "cultist", "priest"]:
-				M._monsters.list.erase(o)
-				o.queue_free()
+		_turret(one[1])
 		_to_crowd()
-		await M._wait(0.5)
-		print("FILM fight ", place)
-		await _fight(16.0, false)
-	# (a boss: the light floor's own)
+		await M._wait(0.4)
+		print("FILM fight ", one[0], " ", h.kit.ammo())
+		await _fight(one[2], false)
+	_turret("energy")
 	for o in M._monsters.list:
 		if is_instance_valid(o) and o.boss and not o.dead:
 			h.world = M._free_near(o.world + Vector2(3.5, 3.5))
 			h._place()
 			print("FILM boss ", o.kind)
-			await _fight(24.0, true)
+			await _fight(20.0, true)
 			break
 	print("TINKERERANEW film done")
+
+
+## Which turret her tap throws (her tree's pick), the old ones gone.
+func _turret(kind: String) -> void:
+	if not h.talents.has("contraptions"):
+		h.talents.append("contraptions")
+	h.picks["contraptions"] = kind
+	h.kit.contraptions.clear()
+
+
+func _thin() -> void:
+	var packs := {}
+	for o in M._monsters.list.duplicate():
+		if not is_instance_valid(o) or o.boss:
+			continue
+		var n: int = packs.get(o.pack_id, 0) + 1
+		packs[o.pack_id] = n
+		if n > 5 or bool(o.elite) or bool(o.champion) or str(o.kind) in ["qgolem", "firepot", "minifm", "chanter", "cultist", "priest"]:
+			M._monsters.list.erase(o)
+			o.queue_free()
 
 
 func _foe(boss: bool):
@@ -212,8 +231,8 @@ func _to_crowd() -> bool:
 
 func _fight(secs: float, boss: bool) -> void:
 	var t := 0.0
-	var next := {"hold": 1.2, "leap": 4.0, "roll": 7.0}
-	var stay := 0.0
+	# (no Golem: he is to be made again)
+	var next := {"leap": 5.0, "roll": 8.0}
 	var side := 1.0
 	var way := Vector2.ZERO
 	var turn := 0.0
@@ -221,7 +240,6 @@ func _fight(secs: float, boss: bool) -> void:
 		var dt: float = M.get_process_delta_time()
 		t += dt
 		turn -= dt
-		stay -= dt
 		h.life = h.max_life
 		for o in M._monsters.list:
 			if is_instance_valid(o) and not o.boss:
@@ -245,23 +263,15 @@ func _fight(secs: float, boss: bool) -> void:
 			var ahead: Vector2 = h.world + Iso.screen_dir_to_world(way).normalized() * 1.5
 			if way != Vector2.ZERO and not M.map.walkable(floori(ahead.x), floori(ahead.y)):
 				way = -way
-		if stay > 0.0:
-			h.auto_dir = Vector2.ZERO
+		h.auto_dir = way
+		if t > next["leap"]:
+			next["leap"] = t + 7.0
+			h.auto_lunge = M._free_near(h.world - to.normalized() * 4.0 + to.orthogonal().normalized() * side)
+		elif t > next["roll"]:
+			next["roll"] = t + 7.5
+			h.auto_roll = M._free_near(h.world + Iso.screen_dir_to_world(scr.orthogonal() * side).normalized() * 3.0)
 		else:
-			h.auto_dir = way
-			if t > next["hold"]:
-				next["hold"] = t + 8.0
-				stay = 1.4
-				h.auto_whirl = true
-			elif t > next["leap"]:
-				next["leap"] = t + 6.0
-				h.auto_lunge = M._free_near(h.world - to.normalized() * 4.0 + to.orthogonal().normalized() * side)
-			elif t > next["roll"]:
-				next["roll"] = t + 6.5
-				h.auto_roll = M._free_near(h.world + Iso.screen_dir_to_world(scr.orthogonal() * side).normalized() * 3.0)
-			else:
-				h.auto_attack = fmod(t, 2.0) < 1.0
+			h.auto_attack = fmod(t, 3.0) < 1.6
 		await M.get_tree().process_frame
-		h.auto_whirl = false
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false

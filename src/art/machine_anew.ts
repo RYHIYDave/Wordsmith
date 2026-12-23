@@ -42,8 +42,14 @@ function family(m: Mat): Family {
   return 'other';
 }
 
+/** WHAT A TURRET OF HERS IS FOR, seen in its outline: a fat mortar with its bombs behind it; a coil of stepped rings with a ball of light; two tall
+ * bottles of fuel and a long nozzle with a lip. All on today's legs and turntable, along today's aim, kicked and folded as today. */
+export type Job = 'mortar' | 'coil' | 'flamer';
+/** Set while the flame-thrower is painted: it is built as the bombs' (dev/sculpt_contraption.ts knows of no third kind). */
+export const MACHINE = { flames: false, lip: [0, 0, 0] as V3 };
+
 /** The pieces of a machine, from its solids. `F`: the way it looks (its furnace's bars stand across it), for a Golem. */
-export function machineSolid(sc: Sculpt, big: boolean): Solid7 {
+export function machineSolid(sc: Sculpt, big: boolean, job?: Job): Solid7 {
   const b = new Solid7();
   b.sun = 0.56;
   // (`u` along a sheet, `v` round it, in the whole solid's own measure: a seam at each whole number of u, rivets each side of it, rust run from it)
@@ -63,6 +69,8 @@ export function machineSolid(sc: Sculpt, big: boolean): Solid7 {
   const bore = b.stuff({ ramp: SOOT, takes: 0.3, paint: (_u, _v, t) => -t });
   const rivet = b.stuff({ ramp: BRONZE, takes: 0 });
   const others = new Map<string, number>(), lamps = new Map<number, number>();
+  const bomb = b.stuff({ ramp: SOOT, gain: 1.6, lift: 0.0, steps: [1, 1, 2, 3, 4, 5, 6], seam: 0.4, whole: 2, spark: 8 });
+  const pilot2 = b.stuff({ ramp: FIRE, takes: 0, glows: true, bold: 2, paint: (_u, _v, t) => 4 - t });
   const pilot = b.stuff({ ramp: FIRE, takes: 0, glows: true, paint: (_u, _v, t) => 1 - t });
   const glassy = b.stuff({ ramp: FIRE, takes: 0, glows: true, paint: (_u, v, t) => (v < 0.35 || v > 0.9 ? 2 : 3) - t });
   const furnace = b.stuff({ ramp: FIRE, takes: 0, glows: true, paint: (_u, v, t) => (v > 0.7 ? 1 : v > 0.3 ? 3 : 5) - t });
@@ -119,7 +127,7 @@ export function machineSolid(sc: Sculpt, big: boolean): Solid7 {
   const looks = (v: V3): V3 => norm(add(norm(v), [0, 0, 0.5]));
   sc.prims.forEach((q0) => {
     let q = q0;
-    if (q.carve) return;
+    if (q.carve || (job && (q.piece === 'barrel' || q.piece === 'magazine' || (q.piece === 'gear' && job !== 'mortar') || (q.piece === 'body' && q.tag === 'housing')))) return;
     const mt = sc.mats[q.mat], fam = family(mt), tag = q.tag ?? '', i = count.get(q.piece + tag) ?? 0;
     count.set(q.piece + tag, i + 1);
     const name = `${q.piece}:${tag}:${i}`;
@@ -274,12 +282,70 @@ export function machineSolid(sc: Sculpt, big: boolean): Solid7 {
     rivets(`${name}~2`, rows[3].map((p, j) => lerp3(p, rows[4][j], 0.25)), null, 2);
     if (r > 6) rivets(`${name}~3`, rows[4].map((p, j) => lerp3(p, rows[5][j], 0.3)), null, 2);
   });
+  if (job) {
+    // ITS WORKS, along its aim: from the foot of today's barrel or coil to its end, at the size it is unfolded to (`K`)
+    const of = (tag: string): Prim[] => sc.prims.filter((p) => p.tag === tag);
+    const [c0, c1] = of('housing') as Extract<Prim, { k: 'cone' }>[], K = c0.ra / 5.4, up = norm(sub(c0.b, c0.a), [0, 0, 1]);
+    const tube = of(job === 'coil' ? 'coilbase' : 'barrel') as Extract<Prim, { k: 'cone' }>[], end = (of('terminal')[0] ?? of('bore')[0]) as Extract<Prim, { k: 'ell' }>;
+    const a = tube[0].a, tip = end ? end.c : tube[tube.length - 1].b, ax = norm(sub(tip, a)), L = len(sub(tip, a)), back = norm(sub(mul(ax, -1), mul(up, -dot(ax, up))), [0, -1, 0]), across = cross(up, back);
+    void c1;
+    // (the turntable: a low iron drum in a brass ring)
+    lathe('table', iron, c0.a, up, [[-0.6 * K, 4.2 * K], [0, 4.9 * K], [2.2 * K, 4.3 * K], [2.6 * K, 2.6 * K]], 10, { cap: [true, true], dk: 0.08 });
+    if (job === 'mortar') {
+      // THE MORTAR: a short fat pot, as wide as it is long, its bell black inside; behind it three round bombs in a cradle, their fuses up
+      lathe('pot', copper, a, ax, [[-3.0 * K, 1.6 * K], [-2.2 * K, 3.2 * K], [0, 3.9 * K], [L * 0.55, 3.4 * K]], 12, { cap: [true, false], dk: 0.05 });
+      lathe('ringA', brass, at3(a, ax, L * 0.12), ax, [[-0.7 * K, 3.9 * K], [-0.6 * K, 4.6 * K], [0.6 * K, 4.6 * K], [0.7 * K, 3.9 * K]], 12, {});
+      lathe('bell', brass, at3(a, ax, L * 0.55), ax, [[0, 3.4 * K], [L * 0.28, 4.4 * K], [L * 0.45, 5.6 * K], [L * 0.52, 5.4 * K], [L * 0.52, 4.4 * K]], 14, {});
+      lathe('mouth', bore, at3(a, ax, L * 1.06), ax, [[0, 4.5 * K], [0.02, 4.4 * K]], 14, { cap: [false, true] });
+      const cr = at3(a, back, 5.6 * K, up, -0.4 * K);
+      b.block('cradle', iron, at3(cr, up, -1.6 * K), mul(across, 4.6 * K), mul(back, 2.2 * K), mul(up, 0.6 * K), 0.05);
+      for (const [x, y] of [[-2.3, 0.9], [2.3, 0.9], [0, 4.7]]) {
+        const p = at3(at3(cr, across, x * K), up, y * K);
+        b.ball(`bomb${x}`, bomb, p, mul(across, 2.35 * K), mul(back, 2.35 * K), mul(up, 2.35 * K), 5, 9);
+        lathe(`fuse${x}`, brass, at3(p, up, 2.0 * K), up, [[0, 0.9 * K], [0.8 * K, 0.8 * K]], 5, { cap: [false, true] });
+        if (x === 0) lathe('wick', rod, at3(p, up, 2.8 * K), up, [[0, 0.45 * K], [1.6 * K, 0.4 * K]], 4, { cap: [true, true] });
+      }
+    } else if (job === 'coil') {
+      // THE COIL: an iron core, three rings of copper stepped down from great to small, a ball of light in a claw; behind, its dynamo on edge
+      lathe('core', soot, a, ax, [[-1.5 * K, 2.2 * K], [L * 0.86, 1.2 * K]], 8, { cap: [true, true] });
+      [[0.05, 5.6], [0.34, 4.5], [0.62, 3.4]].forEach(([k, r], i) => lathe(`turn${i}`, copper, at3(a, ax, L * k), ax, [[-0.6 * K, r * 0.86 * K], [-0.5 * K, r * K], [0.5 * K, r * K], [0.6 * K, r * 0.86 * K]], 14, { cap: [true, true], dk: 0.05 }));
+      for (let i = 0; i < 3; i++) {
+        const w = (i / 3) * Math.PI * 2 + 0.5, [x, y] = turned(ax), o = at3([0, 0, 0], x, Math.cos(w), y, Math.sin(w));
+        b.loft(`claw${i}`, rod, [0, 1, 2].map((k) => { const p = at3(at3(a, ax, L * (0.78 + 0.1 * k)), o, [1.2, 2.9, 2.5][k] * K); return [at3(p, o, 0.5 * K), at3(p, cross(ax, o), 0.5 * K), at3(p, o, -0.5 * K), at3(p, cross(ax, o), -0.5 * K)]; }), { cap: [true, true] });
+      }
+      const on = !end || lum(rgb(probe(sc.mats[end.mat], end, 4, end.c))) > 90;
+      b.ball('ball', on ? glassy : soot, tip, mul(ax, 2.3 * K), mul(across, 2.3 * K), mul(cross(ax, across), 2.3 * K), 5, 9);
+      if (on) b.dot(at3(at3(tip, up, 1.2 * K), across, -0.6 * K), white, 6, 'ball', 0, 0, 4);
+      if (on) b.glows.push({ a: tip, b: tip, r: 6 * K, k: 0.9 });
+      const dy = at3(a, back, 5.0 * K, up, 1.8 * K);
+      lathe('dynamo', iron, dy, across, [[-1.7 * K, 3.0 * K], [-1.4 * K, 3.9 * K], [1.4 * K, 3.9 * K], [1.7 * K, 3.0 * K]], 12, { cap: [true, true], dk: 0.05 });
+      lathe('hub', brass, dy, across, [[-2.5 * K, 1.3 * K], [2.5 * K, 1.3 * K]], 7, { cap: [true, true] });
+    } else {
+      // THE FLAME-THROWER: two tall bottles of fuel strapped side by side behind; a long thin pipe carried level, a broad flat lip and the pilot under it
+      const base = at3(a, back, 3.6 * K, up, -1.4 * K), out = norm(sub(mul(back, -1), mul(up, -0.12))), foot = at3(a, up, 0.6 * K), lip = at3(foot, out, L * 1.02);
+      for (const e of [1, -1]) {
+        const b0 = at3(base, across, e * 2.9 * K);
+        lathe(`tank${e}`, brass, b0, up, [[0, 2.0 * K], [0.5 * K, 2.8 * K], [8.2 * K, 2.8 * K], [10.0 * K, 1.9 * K], [10.6 * K, 0.8 * K]], 9, { cap: [true, true], dk: e > 0 ? 0.03 : 0 });
+        lathe(`valve${e}`, rod, at3(b0, up, 10.4 * K), up, [[0, 0.8 * K], [1.5 * K, 0.8 * K]], 5, { cap: [true, true] });
+      }
+      b.block('strap', iron, at3(base, up, 5.4 * K), mul(across, 6.0 * K), mul(back, 3.1 * K), mul(up, 0.75 * K), 0.04);
+      lathe('pipe', iron, foot, out, [[-3.2 * K, 1.9 * K], [0, 2.0 * K], [L * 0.2, 1.3 * K], [L * 0.75, 1.3 * K]], 7, { cap: [true, true], dk: 0.06 });
+      const sv = cross(out, up), hv = cross(sv, out), sect = (k: number, w: number, h: number): V3[] => [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([x, y]) => at3(at3(foot, out, L * k), sv, x * w * K, hv, y * h * K));
+      b.loft('lip', copper, [sect(0.68, 1.4, 1.4), sect(0.92, 3.5, 1.7), sect(1.04, 3.8, 1.9)], { cap: [true, false], dk: () => 0.06 });
+      MACHINE.lip = lip;
+      const m4 = sect(1.03, 3.2, 1.3);
+      b.quad('slot', bore, m4[0], m4[1], m4[2], m4[3]);
+      const f4 = sect(1.08, 1.4, 0.8);
+      b.quad('flame', pilot2, f4[0], f4[1], f4[2], f4[3]);
+      b.glows.push({ a: lip, b: lip, r: 3.6 * K, k: 0.8 });
+    }
+  }
   return b;
 }
 
 /** A machine of hers, painted: in place of the old sculptor's `draw`. */
-export function paintMachineAnew(sc: Sculpt, view: PaintView, rim: string | null, big: boolean, size: { w: number; h: number; ax: number; ay: number } = CANVAS3): Drawn {
+export function paintMachineAnew(sc: Sculpt, view: PaintView, rim: string | null, big: boolean, job?: Job, size: { w: number; h: number; ax: number; ay: number } = CANVAS3): Drawn {
   const raw = stage(view, size.ax, size.ay, size), sheets: Sheet[] = [];
-  const d = paint7(machineSolid(sc, big), turnedStage(raw, sc.spin), sheets, size.w, size.h, rim);
+  const d = paint7(machineSolid(sc, big, job === 'mortar' && MACHINE.flames ? 'flamer' : job), turnedStage(raw, sc.spin), sheets, size.w, size.h, rim);
   return { px: d.px, z: d.z, stuff: d.stuff, st: raw };
 }

@@ -17,6 +17,7 @@ import { crc32, deflateSync } from 'node:zlib';
 import { Px } from '../src/engine/px';
 import type { Sprite } from '../src/engine/px';
 import { paintWithoutCanvas, paintingOf } from '../tests/helpers';
+import { MACHINE } from '../src/art/machine_anew';
 import { TINKERER_ANEW } from '../src/art/tinkerer_anew';
 import { gameSwitches } from './godot_switches';
 import { Light, SMOKE, cloud } from '../src/dev/warlock_fx';
@@ -117,8 +118,10 @@ for (let i = 0; i < 8; i++) {
   }
 }
 const conClips: Record<string, { n: number; fps: number }> = {};
-for (const ammo of ['bombs', 'energy'] as const) {
-  const art = makeContraptionArt(ammo);
+// (painted anew, the flame-thrower is a machine of its own; today it is drawn as the bombs')
+for (const ammo of TINKERER_ANEW.on ? (['bombs', 'energy', 'flames'] as const) : (['bombs', 'energy'] as const)) {
+  MACHINE.flames = ammo === 'flames';
+  const art = makeContraptionArt(ammo === 'flames' ? 'bombs' : ammo);
   for (const view of ['front', 'back'] as const) {
     const set = art[view];
     set.tumble.forEach((sp, i) => fx.set(`con:${ammo}:${view}:tumble:${i}`, sp));
@@ -129,6 +132,9 @@ for (const ammo of ['bombs', 'energy'] as const) {
       c.frames.forEach((sp, i) => fx.set(`con:${ammo}:${view}:${name}:${i}`, sp));
     }
   }
+  // (painted now, while it is known which it is)
+  for (const [k, sp] of fx) if (k.startsWith(`con:${ammo}:`)) paintingOf(sp);
+  MACHINE.flames = false;
 }
 const SHELL_RADII = [1.5, 2, 2.5];
 for (const r of SHELL_RADII) {

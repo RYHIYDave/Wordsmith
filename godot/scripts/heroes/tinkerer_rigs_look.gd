@@ -128,6 +128,9 @@ func mouth(c: Dictionary) -> Vector2:
 		up = 0.0
 	var side := 1.0 if float(c["fx"]) - float(c["fy"]) >= 0.0 else -1.0
 	var back: bool = float(c["fx"]) + float(c["fy"]) < -0.2
+	# (painted anew, the flame-thrower is a machine of its own: its lip lower and further out than the mortar's mouth)
+	if preload("res://scripts/heroes/tinkerer_anew.gd").ON and kit.ammo() == "flames":
+		return off(c) + Vector2(side * (4.0 if back else 11.0), -((22.0 if back else 14.0) + up)) * float(TK.SEEN)
 	return off(c) + Vector2(side * (3.0 if back else 9.0), -(21.0 + up)) * float(TK.SEEN)
 
 

@@ -667,7 +667,7 @@ export function sculptContraptionBuild(view: GameView, build: ContraptionBuild, 
   shotAtBy((q) => mul(q, CONTRAPTION_SCALE * grow));
   if (TINKERER_ANEW.on) {
     LAST.sc = sc;
-    return paintMachineAnew(sc, view, FRIEND_RIM, false);
+    return paintMachineAnew(sc, view, FRIEND_RIM, false, build === 'tripod' ? (ammo === 'energy' ? 'coil' : 'mortar') : undefined);
   }
   return draw(sc, view, CANVAS3.ax, CANVAS3.ay, CANVAS3, undefined, FRIEND_RIM);
 }
