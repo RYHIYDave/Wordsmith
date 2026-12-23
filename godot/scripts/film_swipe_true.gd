@@ -16,6 +16,10 @@ func run(check) -> void:
 	M = C.M
 	h = C.h
 	await C._place_him(2.0)
+	# (the Whirl, one turn; and no hold of the game's, so that both halves keep the same clock)
+	h.talents = []
+	h.arm()
+	h.fx.holds = false
 	for on in [false, true]:
 		Swipe.ON = on
 		seed(3)
@@ -74,8 +78,8 @@ func fight(check) -> void:
 	h.talents = ["gswhirlwind"]
 	h.arm()
 	await F._to("floor6", true)
-	await F._ring(8)
-	F.life = 2.0
+	await F._ring(10)
+	F.life = 7.0
 	await F._kept("NEW", 15.0)
 	F.words.free()
 	print("FILM done")
