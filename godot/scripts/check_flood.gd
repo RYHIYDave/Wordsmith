@@ -480,6 +480,8 @@ func _fight(main, hero, D, dir: String) -> void:
 				await RenderingServer.frame_post_draw
 				main.get_viewport().get_texture().get_image().save_jpg("%s/%05d.jpg" % [_dir, Engine.get_process_frames()], 0.9)
 			await main.get_tree().process_frame
+	if _s != null and is_instance_valid(_s) and not _s.gave.is_empty():
+		print("FLOOD LOOT the last thing fallen %.1f s into its death, what it leaves laid at %.1f s" % _s.gave)
 	print("FLOOD DONE at %d" % Engine.get_process_frames())
 
 

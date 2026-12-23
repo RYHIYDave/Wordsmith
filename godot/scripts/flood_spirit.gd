@@ -1392,14 +1392,17 @@ func _landed(b: Dictionary, at: Vector3) -> void:
 ## later than 8 s in), then laid round the lamp's own place where nothing lies and he can walk.
 var gives: Array = []
 var fallen_at := -1.0
+## (for the check: when in its death the last of it had fallen, when what it leaves was laid)
+var gave: Array = []
 
 
 func _give(dt: float) -> void:
 	if gives.is_empty() or _loose.is_empty():
 		return
 	if fallen_at < 0.0:
-		if t > 8.0 or _loose.all(func(b): return b["still"] > 0.1):
+		if t > 8.0 or _loose.all(func(b): return b["still"] > 0.1 or float(b.get("down", 0.0)) > 0.12):
 			fallen_at = 0.0
+			gave = [t, -1.0]
 		return
 	fallen_at += dt
 	if fallen_at < 1.0:
@@ -1412,6 +1415,7 @@ func _give(dt: float) -> void:
 		d["at"] = world_of(p)
 		d["node"].position = Iso.to_screen(d["at"].x, d["at"].y)
 		d["age"] = 0.0
+	gave[1] = t
 	gives = []
 
 
@@ -1427,6 +1431,8 @@ func clear_near(at: Vector3, put: Array, map) -> Vector3:
 			free = free and p.distance_to(q) > 1.5
 		for s in stones:
 			free = free and (not s["up"] or Vector2(p.x, p.z).distance_to(s["at"]) > float(s["r"]) + 0.6)
+			# (nor behind one, where it would be hidden)
+			free = free and not (s["up"] and absf(p.x - s["at"].x) < float(s["r"]) + 0.5 and p.z < s["at"].y and p.z > s["at"].y - 3.8)
 		for b in _loose:
 			var n: Array = b["p"]
 			for j in n.size():

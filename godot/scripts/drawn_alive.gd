@@ -486,6 +486,8 @@ func _fall(dt: float) -> void:
 						p[i].y = r
 						o[i] = Vector3(lerpf(o[i].x, p[i].x, 0.12), minf(o[i].y, r + (p[i].y - o[i].y) * -0.18) if o[i].y > r else r, lerpf(o[i].z, p[i].z, 0.12))
 		b["still"] = b["still"] + dt if moved < 0.0044 else 0.0
+		# (fallen, if it still settles a little: slower than two tiles a second)
+		b["down"] = float(b.get("down", 0.0)) + dt if moved < 0.033 and b["hit"] else 0.0
 		# (its place read back from its points)
 		var c := Vector3.ZERO
 		for v in p:
