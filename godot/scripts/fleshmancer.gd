@@ -778,27 +778,27 @@ static func fire_lanes(mini: bool) -> Array:
 
 
 ## Whether a hero `fwd` tiles before him and `left` to his left is burned `t` seconds into his fire: in the stream, or in a
-## lane burning (fireStrikes).
-static func fire_strikes(t: float, fwd: float, left: float, mini: bool) -> bool:
+## lane burning (fireStrikes). `cut`: when the stream was cut short, if it was (perils.gd fm_cut).
+static func fire_strikes(t: float, fwd: float, left: float, mini: bool, cut := INF) -> bool:
 	var size: Dictionary = MINI_FIRE if mini else FIRE
 	var d := sqrt(fwd * fwd + left * left)
 	if d < size["land"] - 0.2 or d > size["reach"] + 0.3:
 		return false
 	var b := atan2(left, fwd)
-	var now := fire_way(t, mini)
+	var now := fire_way(t, mini) if t < cut else NAN
 	if not is_nan(now) and _beside_way(b, now, size["half"], d):
 		return true
 	for l in fire_lanes(mini):
-		if t >= l["at"] and t < l["at"] + size["burn"] and _beside_way(b, l["a"], size["laneHalf"], d):
+		if l["at"] <= cut and t >= l["at"] and t < l["at"] + size["burn"] and _beside_way(b, l["a"], size["laneHalf"], d):
 			return true
 	return false
 
 
 ## Whether he is in the stream itself now (not only a lane): the stream burns the more (game/fm_action.ts inStream).
-static func in_stream(t: float, fwd: float, left: float, mini: bool) -> bool:
+static func in_stream(t: float, fwd: float, left: float, mini: bool, cut := INF) -> bool:
 	var size: Dictionary = MINI_FIRE if mini else FIRE
 	var now := fire_way(t, mini)
-	if is_nan(now):
+	if is_nan(now) or t >= cut:
 		return false
 	var d := sqrt(fwd * fwd + left * left)
 	if d < size["land"] - 0.2 or d > size["reach"] + 0.3:

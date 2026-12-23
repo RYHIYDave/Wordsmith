@@ -1117,7 +1117,28 @@ func fm_rings(at: Vector2, aim: float, dmg: float, src: Object = null) -> void:
 ## `face`, `hand`: the way he faced as he began, and the hand he is drawn with (the stream turns to the left he is drawn with).
 func fm_fire(at: Vector2, face: Vector2, hand: int, dmg: float, mini: bool, src: Object = null) -> void:
 	var dur: float = FM.FM2["lasts"]["mini" if mini else "fire"]
-	list.append({"kind": "fm_fire", "x": at.x, "y": at.y, "t": 0.0, "dur": dur, "dmg": dmg, "face": face, "hand": hand, "mini": mini, "last": -1.0, "by": _by(src)})
+	list.append({"kind": "fm_fire", "x": at.x, "y": at.y, "t": 0.0, "dur": dur, "dmg": dmg, "face": face, "hand": hand, "mini": mini, "last": -1.0, "by": _by(src), "pours": src})
+
+
+## A MINI FLESHMANCER DEAD AS HE POURS (minifm.gd died): the stream stops with him; the lanes it has lit burn out as they would, and none it
+## had not come to is lit. Dead before it came, or once it is over: nothing of it to stop.
+func fm_cut(src: Object) -> void:
+	for p in list:
+		if p["kind"] != "fm_fire" or not p["mini"] or p.get("pours") != src or p.has("cut") or float(p["t"]) > FM.MINI_STOP:
+			continue
+		p["cut"] = float(p["t"])
+		if float(p["t"]) < FM.MINI_HIT:
+			p["dur"] = float(p["t"])
+		var was = p.get("fm_live")
+		if was == null:
+			continue
+		# (its pictures painted from here on without the stream; the one on the screen kept till the first of them is done)
+		var live = FmPaint.live_fire(p["face"], p["hand"], true, p["dur"])
+		live.aim2 = p["cut"]
+		live.tex = was.tex
+		live.lies = was.lies
+		_fm_tasks.append_array(was.over())
+		p["fm_live"] = live
 
 
 ## `which`: which of the heaps he calls on it is (each bursts a little after the one before).
@@ -1177,9 +1198,9 @@ func _step_fm(p: Dictionary) -> bool:
 		"fm_fire":
 			if t - float(p["last"]) >= FM.FM2["tick"]:
 				var rel := FM.from_figure(at, p["face"], p["hand"], h)
-				if FM.fire_strikes(t, rel.x, rel.y, p["mini"]):
+				if FM.fire_strikes(t, rel.x, rel.y, p["mini"], p.get("cut", INF)):
 					p["last"] = t
-					_hurt(p, float(p["dmg"]) * (1.0 if FM.in_stream(t, rel.x, rel.y, p["mini"]) else float(FM.FM2["laneShare"])), Vector2.INF, "", true)
+					_hurt(p, float(p["dmg"]) * (1.0 if FM.in_stream(t, rel.x, rel.y, p["mini"], p.get("cut", INF)) else float(FM.FM2["laneShare"])), Vector2.INF, "", true)
 		"fm_rise":
 			if not p["done"] and t >= 0.0:
 				p["done"] = true

@@ -114,17 +114,28 @@ func frame(side: int, list: int, i: int) -> Dictionary:
 	return out
 
 
+## The packs none of which has been wanted for PACK_KEEP let go of (once a second at most). Asked as a frame of a pack is, and of the looks he is
+## not in now (hero.gd _show): a look left, the Warlock's demon burnt out, asked for no more frames and held its last packs, tens of
+## megabytes, till the hero was made anew.
+func trim() -> void:
+	if _ptex.is_empty():
+		return
+	var now := Time.get_ticks_msec()
+	if now - _ptrim <= 1000:
+		return
+	_ptrim = now
+	for q in _ptex.keys():
+		if now - int(_pused.get(q, 0)) > PACK_KEEP:
+			_ptex.erase(q)
+			_pcache.erase(q)
+
+
 ## A frame from a pack (PACKS): its sheet taken in if it is not yet; packs not wanted for PACK_KEEP let go of.
 func _pack_frame(at: Vector2i) -> Dictionary:
 	var pi := at.x
 	var now := Time.get_ticks_msec()
 	_pused[pi] = now
-	if now - _ptrim > 1000:
-		_ptrim = now
-		for q in _ptex.keys():
-			if now - int(_pused.get(q, 0)) > PACK_KEEP:
-				_ptex.erase(q)
-				_pcache.erase(q)
+	trim()
 	var cache: Dictionary = _pcache.get(pi, {})
 	if cache.has(at.y):
 		return cache[at.y]

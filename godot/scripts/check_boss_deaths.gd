@@ -41,7 +41,8 @@ func run(main, hero, dir: String) -> void:
 	# (in at his door as the profile run comes in, and his title card over: he no longer waits)
 	h.world = M._free_near(b.world + b.face * 6.0)
 	var w := 0.0
-	while b.waits and w < 12.0:
+	# (his entrance, where he has one, however long: main.gd scene_over)
+	while b.waits and (w < 12.0 or h.scene_on):
 		# (one out on open ground waits till he comes into it: brought nearer each second)
 		if int(w) != int(w - M.get_process_delta_time()) and w > 1.0:
 			h.world = M._free_near(h.world.move_toward(b.world, 2.0))
