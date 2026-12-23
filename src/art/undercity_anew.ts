@@ -137,14 +137,30 @@ function stoneSkin(x: number, y: number, z: number, u: number, nx: number, ny: n
   if (z >= -0.02 && (z < low * 0.7 || (run > 0.8 && z < 2.4 * run))) { S.m = SLIME; S.v = S.v * 0.6 - 0.1; }
   if (z < -0.7) feet(u, z);
 }
-/** THE OUTSIDE OF IT ALL, going down into the old cistern: more pigeonholes, most of them dark, some burning still. */
+/** THE OUTSIDE OF IT ALL, going down into the old cistern: here and there a ragged handful of pigeonholes with a jar in each, most still burning; and
+ *  between them the mouths of old pipes, a thin fall out of each that catches the light. */
 function feet(u: number, z: number): void {
-  const w = 0.62, h = 0.82, i = fl(u / w), j = fl(z / h), a = u - (i + 0.5) * w, b = z - (j + 0.14) * h;
-  if (h2(fl(i / 7), j, 43) < 0.42 || z < -3.4 || b < 0) return;
-  if (mx(ab(a) - 0.21, b > 0.36 ? Math.hypot(a, b - 0.36) - 0.21 : -b) > 0) return;
-  const jar = mx(ab(a) - (b < 0.36 ? 0.14 : 0.07), b - 0.5), on = h2(fl(i / 7), j, 44) < 0.62 && h2(i, j, 45) < 0.8;
+  const span = 8.4, k = fl(u / span), r = h2(k, 5, 43), mid = (k + 0.3 + 0.4 * h2(k, 6, 43)) * span;
+  if (r < 0.36) {
+    // (a pipe, its lip of stone, its fall)
+    const v = u - mid, q = Math.hypot(v, z + 1.35);
+    if (q < 0.3) { S.m = BRICK; S.raw = 0.2; if (z < -1.5 && ab(v) < 0.14) { S.m = WATER; S.raw = 5 + 2 * noise(u * 30, z * 6, 46); } return; }
+    if (q < 0.43) { S.m = PAVE; S.raw = z > -1.35 ? 4.4 : 2.6; return; }
+    const w = 0.085 + 0.03 * noise(z * 3, k, 47) + 0.02 * ab(z + 1.5);
+    if (z < -1.5 && ab(v + 0.03 * Math.sin(z * 4)) < w) { const n = noise(v * 40, z * 2.2, 48), low = mx(0, (-z - 2.6) * 0.9); S.m = WATER; S.raw = mx(1.6, (n > 0.62 ? 7.4 : n > 0.38 ? 5.6 : 4) - low); }
+    return;
+  }
+  const w = 0.56, h = 0.74, i = fl(u / w), j = fl((z + 0.8) / h), a = u - (i + 0.5) * w, b = z + 0.8 - (j + 0.1) * h;
+  if (j > -1 || j < -4 || b < 0) return;
+  // (ragged: the nearer its middle the surer; no row whole)
+  const far = Math.hypot((u - mid) * 0.75, (j + 1.9 + h2(k, 7, 43)) * 1.1);
+  if (h2(i, j, 44) > 1.25 - far * 0.62 || mx(ab(a) - 0.22, b > 0.34 ? Math.hypot(a, b - 0.34) - 0.22 : -b) > 0) return;
   S.m = BRICK; S.raw = 0.4;
-  if (jar < 0) { if (on) { S.m = HONEY; S.raw = b > 0.36 ? 2 : 6.6 - ab(a) * 16; } else { S.m = GLASS; S.raw = ab(a + 0.06) < 0.03 ? 3 : 1.6; } }
+  // (the jar: its belly, its shoulder, its neck, its cork)
+  const half = b < 0.3 ? 0.155 : b < 0.38 ? 0.155 - (b - 0.3) * 1.1 : 0.062, on = h2(i, j, 45) < 0.72, full = 0.12 + 0.24 * h2(j, i, 45);
+  if (ab(a) > half || b < 0.02 || b > 0.5) return;
+  if (b > 0.42) { S.m = BONE; S.raw = 3.4; return; }
+  if (on && b < full) { S.m = HONEY; S.raw = 7 - ab(a) * 17 - (b < 0.05 ? 1.5 : 0); } else { S.m = GLASS; S.raw = ab(a + 0.07) < 0.025 ? 4 : 1.8; }
 }
 const SKIN: Skin = {
   water: WATER, mist: MIST, worked: [BRICK, BRICK], floor: floorSkin, stone: stoneSkin, footLies: true, canal: SUNK, clean: true,

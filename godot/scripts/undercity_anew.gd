@@ -14,6 +14,7 @@ extends "res://scripts/solid_place.gd"
 const HERE := "res://assets/undercity_anew/"
 const Places := preload("res://scripts/places_anew.gd")
 const RK := preload("res://scripts/act2/ratking.gd")
+const RP := preload("res://scripts/act2/rk_paint.gd")
 const REACH := 6.0
 
 var _light_at := {}
@@ -30,6 +31,10 @@ var _warp := -9.0
 var _boss = null
 var _onward := -1.0
 var _giant := false
+var _flood: Node2D
+var _sluice = null         # his sluices' peril, while it runs
+var _ink = null            # the giant's own shader, given back as this place goes
+var _side := Vector2(1, 0)
 var _stances: Texture2D
 var _stops: Node2D
 var _fell: Node2D
@@ -92,6 +97,11 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_rats.material = _rat_mat()
 	_rats.draw.connect(_draw_rats)
 	_flat.add_child(_rats)
+	_flood = Node2D.new()
+	_flood.material = _flood_mat()
+	_flood.draw.connect(_draw_flood)
+	_flat.add_child(_flood)
+	RP.water_elsewhere = true
 	_stops = Node2D.new()
 	_stops.draw.connect(_draw_stops)
 	_flat.add_child(_stops)
@@ -117,6 +127,7 @@ func _process(dt: float) -> void:
 	_turn_to(dt)
 	_go_home(dt)
 	_sluices()
+	_flood.queue_redraw()
 	if _onward >= 0.0:
 		_onward += dt
 		_show("onward0", clampi(int(_onward * 9.0), 0, 3))
@@ -166,12 +177,195 @@ func show_trap(i: int, beat: String, k: float, _pressed: bool) -> void:
 ## His sluices' iron, by the peril's own clock.
 func _sluices() -> void:
 	var t := -1.0
+	_sluice = null
 	if monsters != null and monsters.perils != null:
 		for p in monsters.perils.list:
-			if p is Dictionary and str(p.get("kind", "")) == "ratking:sluice":
+			if p is Dictionary and str(p.get("a1", "")) == "ratking:sluice":
 				t = float(p["t"])
+				_sluice = p
 	for i in 4:
 		_show("sluice%d" % i, clampi(roundi(RK.gate_up(t, i if i < 2 else i + 1) * 4.0), 0, 4) if t >= 0.0 else 0)
+
+
+## THE WATER THAT COMES OUT OF THEM (where and when it runs is the peril's: act2/ratking.gd flood_span): this floor's green, torn along by its own
+## speed, honey in it where a light falls, a ragged pale front, white where it meets him, the King and the pillars.
+func _flood_mat() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D ground : filter_nearest;
+uniform vec2 size = vec2(1.0);
+uniform float t = 0.0;
+// (each lane: where across the hall its near side is, how far its tail and its front have come, tiles)
+uniform vec4 lane[5];
+uniform float from = 0.0;
+// (what stands in it: where, how thick)
+uniform vec3 stands[3];
+varying flat int me;
+float h2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float noise(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y);
+}
+void vertex() { me = int(COLOR.r * 8.0 + 0.5); }
+void fragment() {
+	// (its place on the floor, held to dots of two)
+	vec2 s = floor(vec2((UV.x - UV.y) * 32.0, (UV.x + UV.y) * 16.0) / 2.0) * 2.0 + 1.0;
+	vec2 w = vec2(s.x / 32.0 + s.y / 16.0, s.y / 16.0 - s.x / 32.0) * 0.5;
+	float u = w.x - from, v = w.y - lane[me].x, tail = lane[me].y, front = lane[me].z, seed = float(me) * 17.0;
+	float run = u - t * 7.0;
+	// (torn: tongues at the front, holes at the tail, a bitten line along each side)
+	float tongue = (noise(vec2(v * 2.3 + seed, t * 3.0)) - 0.35) * 1.5 + (noise(vec2(v * 7.0, t * 9.0 + seed)) - 0.5) * 0.5;
+	float side = min(v, 3.0 - v) - 0.16 * noise(vec2(run * 1.6, seed + floor(v)));
+	float back = front + min(0.0, tongue) - u, begun = u - tail - 1.4 * noise(vec2(run * 0.8, v * 3.0 + seed));
+	bool ahead = back < 0.0 && back > -0.5 * noise(vec2(v * 5.0, t * 5.0 + seed)) && noise(w * 9.0 + t) > 0.5;
+	if (side < 0.0 || u < 0.0 || (back < 0.0 && !ahead) || (tail > 0.0 && begun < 0.0)) discard;
+	int g = int(texture(ground, w * 8.0 / size).r * 255.0 + 0.5);
+	float warm = float(g % 64) / 63.0;
+	// (long streaks along it, broken; a swell that goes down it)
+	float a = noise(vec2(run * 0.55, v * 6.0 + seed)), b = noise(vec2(run * 1.7 + 9.0, v * 11.0 + seed)), swell = sin(run * 1.9 + a * 4.0) * 0.5 + 0.5;
+	float k = a * 0.6 + swell * 0.3 + b * 0.25;
+	vec3 c = k < 0.36 ? vec3(0.075, 0.212, 0.216) : k < 0.56 ? vec3(0.11, 0.298, 0.267) : k < 0.76 ? vec3(0.173, 0.404, 0.322) : vec3(0.298, 0.533, 0.384);
+	if (b > 0.66 && a > 0.38) c = vec3(0.486, 0.675, 0.471);
+	// (the honey light on it, in pieces, torn long)
+	float gl = noise(vec2(run * 0.9 + 3.0, v * 13.0));
+	if (gl > 0.8 - 0.42 * warm) c = gl > 0.95 - 0.36 * warm ? vec3(1.0, 0.84, 0.5) : vec3(0.93, 0.6, 0.24);
+	// (white: at its front, along its sides, where it leaves the gate)
+	float foam = max(max(1.0 - back / 0.85, 0.75 - side / 0.16), 1.0 - u / 0.7);
+	foam += (noise(vec2(run * 3.0, v * 9.0)) - 0.5) * 0.9;
+	// (and round what stands in it: heaped before it, a wake behind)
+	for (int i = 0; i < 3; i++) {
+		if (stands[i].z <= 0.0) continue;
+		vec2 d = w - stands[i].xy;
+		float r = stands[i].z;
+		float bow = 1.0 - abs(length(d) - r - 0.12) / 0.2;
+		if (d.x < 0.25 * r) foam = max(foam, bow + (b - 0.5) * 0.7);
+		else foam = max(foam, 0.95 - abs(abs(d.y) - r * 0.8 - d.x * 0.16) / 0.12 - d.x / (r * 4.5) + (b - 0.5) * 0.9);
+	}
+	if (ahead) c = vec3(0.722, 0.816, 0.604);
+	else if (foam > 0.72) c = vec3(0.925, 0.941, 0.808);
+	else if (foam > 0.42) c = vec3(0.722, 0.816, 0.604);
+	else if (foam > 0.2) c = vec3(0.486, 0.675, 0.471);
+	COLOR = vec4(c, 1.0);
+}
+"""
+	m.set_shader_parameter("ground", _floor_tex)
+	m.set_shader_parameter("size", Vector2(_floor.get_size()))
+	return m
+
+
+func _draw_flood() -> void:
+	if _sluice == null:
+		return
+	var C := RK.cistern_of_peril(_sluice)
+	var L := RK.lanes_for(C["across"])
+	var long := 2.0 * float(C["half"])
+	var x0 := float(C["x"]) - float(C["half"])
+	var told := PackedVector4Array()
+	for i in 5:
+		if i >= L.size():
+			told.append(Vector4.ZERO)
+			continue
+		var y0 := float(C["y"]) + float(L[i]["y"]) - float(L[i]["half"])
+		var sp := RK.flood_span(float(_sluice["t"]), i, long)
+		told.append(Vector4(y0, sp.x, sp.y if sp.y < long else long + 3.0, 0))
+		if sp.y <= sp.x:
+			continue
+		var a := x0 + maxf(0.0, sp.x)
+		var b := x0 + minf(long, sp.y + 0.6)
+		var P := PackedVector2Array([Vector2(a, y0), Vector2(b, y0), Vector2(b, y0 + 3.0), Vector2(a, y0 + 3.0)])
+		var c := Color(i / 8.0, 0, 0)
+		var at := PackedVector2Array()
+		for q in P:
+			at.append(Iso.to_screen(q.x, q.y))
+		_flood.draw_polygon(at, PackedColorArray([c, c, c, c]), P, null)
+	var m: ShaderMaterial = _flood.material
+	m.set_shader_parameter("lane", told)
+	m.set_shader_parameter("from", x0)
+	m.set_shader_parameter("t", float(_sluice["t"]))
+	var his := Vector3.ZERO
+	if _boss != null and is_instance_valid(_boss) and not _boss.dead and _boss._sprite.visible:
+		his = Vector3(_boss.world.x, _boss.world.y, 1.5 if _giant else 0.9)
+	m.set_shader_parameter("stands", PackedVector3Array([Vector3(hero.world.x, hero.world.y, 0.34), his, Vector3(x0 + 16.6, float(C["y"]) - float(C["across"]) / 2.0 + 3.5, 0.86)]))
+
+
+## Spray where it strikes what stands in it.
+func _draw_spray() -> void:
+	if _sluice == null:
+		return
+	var C := RK.cistern_of_peril(_sluice)
+	var L := RK.lanes_for(C["across"])
+	var t := float(_sluice["t"])
+	var S: Array = [[hero.world, 0.3, 26, 34.0]]
+	if _boss != null and is_instance_valid(_boss) and not _boss.dead and _boss._sprite.visible:
+		S.append([_boss.world, 1.3 if _giant else 0.8, 40, 46.0])
+	var n := 0
+	for e in S:
+		n += 1
+		var w: Vector2 = e[0]
+		var q := RK.in_cistern(C, w.x, w.y)
+		if not RK.flooded(q.x, q.y, t, C["half"], L):
+			continue
+		for i in int(e[2]):
+			var r := _rand(i, 91 + n)
+			var u := fposmod(_t * (1.5 + r) + _rand(i, 95 + n) * 7.0, 1.0)
+			var a := (_rand(i, 97 + n) - 0.5) * PI
+			# (from its near side, thrown up and back along the current)
+			var o := Vector2(-cos(a), sin(a)) * float(e[1]) + Vector2(u * 0.9, 0)
+			var at := Iso.to_screen(w.x + o.x, w.y + o.y) - Vector2(0, float(e[3]) * (0.5 + r) * 4.0 * u * (1.0 - u))
+			var s := 4.0 if i % 3 == 0 else 2.0
+			_air.draw_rect(Rect2((at / 2.0).round() * 2.0, Vector2(s, s)), Color(0.93, 0.95, 0.82, 0.95) if i % 2 else Color(0.62, 0.78, 0.56, 0.9))
+
+
+# --- the giant in this light ---
+
+## HE IS PAINTED FOR THE OLD DARK, his fur pale under a veil that is no longer there. Here his one material is given this hall's light: his own
+## colours lower and warmer, a warm edge toward the nearest jars, violet dark on the side away from them, in six steps. (His own shader comes back
+## as this place goes.)
+func _in_his_light() -> void:
+	var M: ShaderMaterial = load("res://scripts/act2/ratking_ink.gd").paint()
+	_ink = [M, M.shader]
+	var sh := Shader.new()
+	sh.code = """
+shader_type canvas_item;
+uniform sampler2D inks : filter_nearest;
+// (on the screen, toward the light; how strong it is here)
+uniform vec2 side = vec2(1.0, 0.0);
+uniform float near = 0.5;
+varying vec4 tint;
+varying vec2 at;
+void vertex() { tint = COLOR; at = VERTEX; }
+void fragment() {
+	int i = int(textureLod(TEXTURE, UV, 0.0).r * 255.0 + 0.5);
+	if (i == 0) discard;
+	vec3 c = texelFetch(inks, ivec2(i, 0), 0).rgb;
+	float light = dot(c, vec3(0.3, 0.55, 0.15));
+	// (which side of him: his middle is some fifty dots over his feet)
+	float k = dot((at + vec2(0.0, 52.0)) / vec2(92.0, 66.0), normalize(side + vec2(0.0, -0.35)));
+	// (what stands out on him takes the light first, what lies in the folds the dark: so no line goes through him)
+	k = k * 0.62 + (light - 0.4) * 0.95;
+	float s = floor(clamp(k + 0.5, 0.0, 0.999) * 6.0) / 5.0;
+	vec3 low = c * vec3(0.5, 0.41, 0.52) + vec3(0.022, 0.012, 0.035);
+	vec3 lit = c * mix(vec3(0.86, 0.74, 0.66), vec3(1.0, 0.82, 0.66), near);
+	vec3 o = mix(low, lit, s);
+	// (the edge itself: where toward the light there is no more of him)
+	vec2 px = TEXTURE_PIXEL_SIZE * normalize(side + vec2(0.0, -0.5));
+	if (textureLod(TEXTURE, UV + px * 3.0, 0.0).r < 0.002) o = mix(c * vec3(1.0, 0.8, 0.55), vec3(1.0, 0.72, 0.36), 0.55 * (0.5 + 0.5 * near));
+	// (what burns in him, his eyes and the light between his teeth, keeps its own colour)
+	if (max(c.r, max(c.g, c.b)) > 0.9 && max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b)) > 0.35) o = c;
+	COLOR = vec4(o, 1.0) * tint;
+}
+"""
+	M.shader = sh
+
+
+func _exit_tree() -> void:
+	RP.water_elsewhere = false
+	if _ink != null:
+		_ink[0].shader = _ink[1]
 
 
 # --- the whispering wall ---
@@ -348,6 +542,9 @@ func _river(dt: float) -> void:
 		for m in monsters.list:
 			if is_instance_valid(m) and m.boss:
 				_boss = m
+	# (as soon as his own pictures are in hand: in his entrance already)
+	if _giant and _ink == null and _boss != null and is_instance_valid(_boss) and _boss.art.has_method("pic"):
+		_in_his_light()
 	var out: bool = _boss == null or not is_instance_valid(_boss) or _boss.dead or (not _boss.waits and _boss.world.distance_to(hero.world) < 26.0)
 	if out:
 		_dry = move_toward(_dry, 1.0, dt / 2.5)
@@ -633,9 +830,9 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 	seen[id] = true
 	var here := at_floor(m.world)
 	var want: Color = in_shade.lerp(in_light, clampf(here.g * 1.3, 0.0, 1.0)) * (1.0 if m == hero else 1.12)
-	# (THE GIANT, act2/ratking.gd RATKING_GIANT, is painted for the old dark, which lay over him: here his own brown is given back to him)
-	if m == _boss and _giant:
-		want *= Color(0.66, 0.6, 0.62)
+	# (THE GIANT, act2/ratking.gd RATKING_GIANT, has this hall's light in his own material: _in_his_light)
+	if m == _boss and _giant and spr.material != null:
+		want = Color(1.06, 1.02, 1.04)
 	var now: Color = _lit.get(id, want)
 	now = now.lerp(want, minf(1.0, dt * 10.0))
 	_lit[id] = now
@@ -659,6 +856,11 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 			best = k
 			from = p
 			high = l[3]
+	if m == _boss and _ink != null and best > 0.0:
+		var to_it := (Iso.to_screen(from.x, from.y) - Iso.to_screen(m.world.x, m.world.y)).normalized()
+		_side = _side.lerp(to_it, minf(1.0, dt * 3.0))
+		_ink[0].set_shader_parameter("side", _side)
+		_ink[0].set_shader_parameter("near", clampf(best * 1.6, 0.0, 1.0))
 	var foot := Iso.to_screen(m.world.x, m.world.y)
 	var home: Transform2D = Transform2D(0.0, -foot) * (_cast.global_transform.affine_inverse() * spr.global_transform)
 	var sunk := float(head["more"]["sunk"]) * ZPX
@@ -804,6 +1006,7 @@ func _draw_air() -> void:
 					var k := sin(talks / 0.05 * PI)
 					_air.draw_rect(Rect2(j[0] - Vector2(4, 7), Vector2(8, 13)), Color(1.0, 0.9, 0.6, 0.75 * k))
 					_air.draw_rect(Rect2(j[0] - Vector2(6, 4), Vector2(12, 8)), Color(1.0, 0.8, 0.42, 0.45 * k))
+	_draw_spray()
 	# THE WATER GOES: short lights on it, down the way the rats go
 	var sunk := float(head["more"]["sunk"]) * ZPX
 	var here := Vector2i((hero.world / 8.0).floor())

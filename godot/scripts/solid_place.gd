@@ -100,7 +100,13 @@ void fragment() {
 	for (int i = 0; i < 6; i++) {
 		if (wide[i].z > 0.0 && deep > win[i].z + 2.0) {
 			float q = length((at - win[i].xy) / wide[i].xy);
-			a = min(a, 1.0 - wide[i].z * (1.0 - wide[i].w) * (1.0 - smoothstep(0.55, 1.0, q)));
+			// (its rim is no haze: it breaks up in the picture's own dots, two by two, in three steps)
+			float rim = ceil(clamp((q - 0.55) / 0.45, 0.0, 1.0) * 3.0) / 4.0;
+			ivec2 c = ivec2(floor(at / 2.0));
+			int cx = c.x & 1;
+			int cy = c.y & 1;
+			float own = (float((cx ^ cy) * 2 + cy) + 0.5) / 4.0;
+			if (q < 1.0 && own > rim) a = min(a, 1.0 - wide[i].z * (1.0 - wide[i].w));
 		}
 	}
 	COLOR = vec4(texelFetch(tones, ivec2(n, row), 0).rgb, a);
@@ -535,8 +541,8 @@ func _cast_mat(spr: Sprite2D, water: bool) -> ShaderMaterial:
 	var pal = null
 	if spr.material is ShaderMaterial:
 		# (the list its numbers are looked up in: `pal`, or the Fleshmancer's `ink`)
-		for list in ["pal", "ink"]:
-			if spr.material.shader.code.contains("uniform sampler2D " + list):
+		for list in ["pal", "ink", "inks"]:
+			if spr.material.shader.code.contains("uniform sampler2D " + list + " "):
 				pal = spr.material.get_shader_parameter(list)
 	return _cast_of(1 if pal != null else 0, pal, water)
 

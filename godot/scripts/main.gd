@@ -5770,6 +5770,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (FLOOR 12 PAINTED ANEW, its pictures, its walk and its film: check_undercity.gd)
+	if _arg("only") == "undercityking":
+		await load("res://scripts/check_undercity_king.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "undercity":
 		await load("res://scripts/check_undercity.gd").new().run(self, hero, dir)
 		get_tree().quit()

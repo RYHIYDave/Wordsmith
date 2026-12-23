@@ -40,7 +40,7 @@ export const CISTERN_DEEP: Deep = {
       if (q > 3.2) continue;
       const side = ab(u) > ab(w) ? w : u, skin = mx(ab(u), ab(w)) < r + 0.08;
       const i = Math.floor(side / 0.4 + 40), j = Math.floor((z - 0.8) / 0.95), h = wrap(z - 0.8, 0.95), v = ab(wrap(side, 0.4) - 0.2);
-      if (skin && z > 0.8 && z < 2.7 && ab(side) < r * 0.8 && h < 0.42 && v < 0.12 - mx(0, h - 0.24) * 0.5 && h2(i + (ab(u) > ab(w) ? 9 : 0), j, a * 3) < 0.62) return 4.9;
+      if (skin && z > 0.8 && z < 2.7 && ab(side) < r * 0.8 && h < 0.42 && v < 0.12 - mx(0, h - 0.24) * 0.5 && h2(i + (ab(u) > ab(w) ? 9 : 0), j, a * 3) < 0.36) return 4.9;
       return skin && z < 2.9 ? 1.1 : z < 0.7 ? 1.1 : 0;
     }
     return 0;
