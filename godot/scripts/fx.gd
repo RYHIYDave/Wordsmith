@@ -57,6 +57,7 @@ extends Node2D
 const PF := preload("res://scripts/pixel_font.gd")
 const L := preload("res://scripts/fx_looks.gd")
 const Wild := preload("res://scripts/fx_wild.gd")
+const Swipe := preload("res://scripts/swipe_true.gd")
 const WildMage := preload("res://scripts/fx_wild_mage.gd")
 const WildRanger := preload("res://scripts/fx_wild_ranger.gd")
 const Words3 := preload("res://scripts/fx_words3.gd")
@@ -1344,8 +1345,12 @@ func _swing(e: Dictionary) -> void:
 		colors = L.MIRROR
 	# (big and wild: a crescent of the friend's light in place of the plain cut, with wind off its edge and dust: fx_wild.gd)
 	var combo := int(e.get("combo", figures.hero_combo()))
+	# (THE SWIPE IS THE SHEET THE BLADE SWEEPS, swipe_true.gd: his own sheet is there already, laid by his pictures; one who is not there sweeps his own)
+	var own := Swipe.covers(hero())
+	if own and (second or echo):
+		hero().swipe.ghost(hero().swipe.list_now() if hero().swipe.list_now() in [14, 19, 20] else 14, Vector2(x, y) if echo else Vector2(x + dy * 0.7, y - dx * 0.7), Vector2(dx, dy), 0, second)
 	var drawn := wild.swing(x, y, dx, dy, reach, not heavy and not fast and not second and el == "phys", combo == 1, echo)
-	if not drawn:
+	if not drawn and not own:
 		slash(x, y, a, reach, 0.13 if fast else (0.24 if heavy else 0.16), colors, heavy, {"fast": fast, "rev": second, "jag": el == "lightning", "faint": echo})
 	var tip_x := x + dx * reach * 0.85
 	var tip_y := y + dy * reach * 0.85
@@ -1360,6 +1365,9 @@ func _swing(e: Dictionary) -> void:
 		figures.phantom(x + dy * 0.7, y - dx * 0.7, dx, dy, L.P["tl4"], 0.32, 0.0, 0.85)
 		spray(x + dy * 0.7, y - dx * 0.7, 8, L.MIRROR, 2.2, 70.0, 10.0)
 		flash(x + dy * 0.7, y - dx * 0.7, 14.0, 0.3, 0.09, L.MIRROR)
+	if own:
+		_strewn(x, y, dx, dy, reach, el, w)
+		return
 	if el == "fire":
 		# flames stand along the path of the blade
 		for i in 6:
@@ -1388,6 +1396,36 @@ func _swing(e: Dictionary) -> void:
 			var b := a + (i / 4.0 - 0.5) * 1.6
 			streaks(x + cos(b) * reach * 0.88, y + sin(b) * reach * 0.88, 1, drops, 2.4, 2.0, {"dx": cos(b), "dy": sin(b), "spread": 0.5, "up": 30.0, "grav": 260.0, "life": 0.35, "z": 11.0})
 		bubbles(tip_x, tip_y, 0.3, 2)
+
+
+## What the words strew along a blow, laid along the blade's own path (swipe_true.gd floor_way) in place of one fixed arc.
+func _strewn(x: float, y: float, dx: float, dy: float, reach: float, el: String, w) -> void:
+	var sw = hero().swipe
+	var list: int = sw.list_now() if sw.list_now() in [14, 19, 20] else 14
+	var way: PackedVector2Array = sw.floor_way(list, Swipe.side_of(Vector2(dx, dy)), 6, reach * 0.88)
+	for i in way.size():
+		var px := x + way[i].x
+		var py := y + way[i].y
+		var on: Vector2 = (way[mini(i + 1, way.size() - 1)] - way[maxi(i - 1, 0)]).normalized()
+		if el == "fire":
+			flames(px, py, 0.1, 1)
+			streaks(px, py, 1, L.EMBER, 4.0, 2.0, {"dx": on.x, "dy": on.y, "spread": 0.5, "up": 60.0, "grav": 160.0, "life": 0.4})
+		elif el == "frost":
+			shards(px, py, 1, 2.5)
+			if i == way.size() - 1:
+				snow(px, py, 0.6, 4)
+		elif el == "lightning":
+			streaks(px, py, 1, L.VOLT, 4.0, 2.0, {"dx": on.x, "dy": on.y, "spread": 0.6, "life": 0.2})
+			if i > 0:
+				ground_bolt(x + way[i - 1].x, y + way[i - 1].y, px, py)
+		if _has(w, "leech"):
+			streaks(px, py, 1, L.BLOOD, 2.0, 2.0, {"dx": on.x, "dy": on.y, "spread": 0.8, "up": 20.0, "grav": 260.0, "life": 0.4, "z": 12.0})
+		if _has(w, "volatile") and i % 2 == 0:
+			w610.crackle(px, py, 0.15, 1)
+		if _has(w, "poison"):
+			streaks(px, py, 1, L.rest(L.VENOM), 2.4, 2.0, {"dx": on.x, "dy": on.y, "spread": 0.5, "up": 30.0, "grav": 260.0, "life": 0.35, "z": 11.0})
+			if i == way.size() - 1:
+				bubbles(px, py, 0.3, 2)
 
 
 ## An area struck (fx.ts case 'burst').
@@ -1447,7 +1485,11 @@ func _burst(e: Dictionary) -> void:
 				cs = PackedColorArray([P["white"], P["vn5"], P["vn4"]])
 		if echo or (second and el == "phys" and not power):
 			cs = L.MIRROR
-		whirls.append({"x": x, "y": y, "r": r, "t": 0.0, "dur": 0.22 if quick else 0.3, "colors": cs, "heavy": power, "jag": el == "lightning", "faint": echo, "rev": second})
+		if Swipe.covers(hero()):
+			if echo or second:
+				hero().swipe.ghost(44, Vector2(x, y), hero().face, 1, second)
+		else:
+			whirls.append({"x": x, "y": y, "r": r, "t": 0.0, "dur": 0.22 if quick else 0.3, "colors": cs, "heavy": power, "jag": el == "lightning", "faint": echo, "rev": second})
 		if power:
 			kick(1.2)
 		var bits := 2 if echo else 4
@@ -1486,7 +1528,11 @@ func _burst(e: Dictionary) -> void:
 		colors = L.MIRROR
 	elif second and el == "phys":
 		colors = L.MIRROR
-	if area:
+	# (the one-turn Whirl's ring is his blade's own sheet: swipe_true.gd)
+	var turn: bool = style == "slam" and Swipe.covers(hero()) and str(hero().arms()) == ""
+	if turn and (echo or second):
+		hero().swipe.ghost(44, Vector2(x, y), hero().face, 1, second)
+	if area and not turn and not (style == "land" and Swipe.covers(hero())):
 		ring(x, y, r, 0.14 if fast else (0.32 if style == "nova" else 0.26), colors, style != "warp" and not echo, {"heavy": power, "jag": el == "lightning", "double": second or echo})
 	if power:
 		# Power's own mark, on top of whatever the ability does

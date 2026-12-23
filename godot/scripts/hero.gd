@@ -514,6 +514,9 @@ var _clips_gs := {}
 ## THE WARRIOR MOVES ANEW (warrior_moves.gd, its switch off): which of his new pictures is shown. Only `_anew()` lets it be asked.
 const Moves := preload("res://scripts/warrior_moves.gd")
 var moves := Moves.new()
+## THE SWIPE IS THE SHEET THE BLADE SWEEPS (swipe_true.gd, its switch off): made when first wanted.
+const Swipe := preload("res://scripts/swipe_true.gd")
+var swipe = null
 
 
 func _anew() -> bool:
@@ -3599,6 +3602,8 @@ func _show() -> void:
 			_sprite.offset = g["offset"]
 			_sprite.scale = Vector2(-1.0 if _flip else 1.0, 1.0) * float(g["scale"])
 			_sprite.self_modulate = _hit_tint()
+			if Swipe.ON:
+				Swipe.seen(self, own[0], side, clampi(own[1], 0, own_art.count(side, own[0]) - 1))
 			_with(g, side)
 			return
 	var shown: BakedHero = art
@@ -3631,6 +3636,8 @@ func _show() -> void:
 	_sprite.offset = f["offset"]
 	_sprite.scale = Vector2.ONE * float(f["scale"])
 	_sprite.self_modulate = _hit_tint()
+	if Swipe.ON:
+		Swipe.seen(self, _list, side, i)
 	_with(f, side)
 
 
@@ -3662,6 +3669,8 @@ func _show_anew(side: int) -> bool:
 	_sprite.offset = f["offset"]
 	_sprite.scale = Vector2.ONE * float(f["scale"])
 	_sprite.self_modulate = _hit_tint()
+	if Swipe.ON:
+		Swipe.seen(self, pic[1], pic[0], clampi(pic[2], 0, art.count(pic[0], pic[1]) - 1))
 	_with(f, pic[0])
 	return true
 

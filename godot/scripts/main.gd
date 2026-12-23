@@ -1604,6 +1604,9 @@ func _ready() -> void:
 	# (THE WARRIOR MOVES ANEW, warrior_moves.gd: off till his yes)
 	if _arg("warriormoves") != "":
 		preload("res://scripts/warrior_moves.gd").ON = _arg("warriormoves") == "1"
+	# (THE SWIPE IS THE SHEET THE BLADE SWEEPS, swipe_true.gd: off till his yes)
+	if _arg("swipetrue") != "":
+		preload("res://scripts/swipe_true.gd").ON = _arg("swipetrue") == "1"
 	hero = Hero.new()
 	hero.art = BakedHero.new(HERO_DIR, "warrior")
 	hero.sfx = sfx
@@ -4947,6 +4950,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (FLOOR 3'S FURNACE STEP BY STEP, its pictures for his yes: check_furnace_steps.gd)
 	if _arg("only") == "furnacesteps":
 		await preload("res://scripts/check_furnace_steps.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE SWIPE IS THE SHEET THE BLADE SWEEPS, measured, pictured and filmed: check_swipe_true.gd, --only=swipetrue)
+	if _arg("only") == "swipetrue":
+		await preload("res://scripts/check_swipe_true.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE WARRIOR MOVES ANEW, checked and filmed in the running game: check_warrior_moves.gd, --only=warriormoves)

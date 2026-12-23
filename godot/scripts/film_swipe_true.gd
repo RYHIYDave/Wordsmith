@@ -1,0 +1,81 @@
+## THE SWIPE, FILMED (check_swipe_true.gd --film=two and --film=fight; tools/swipe_film.sh). TWO: an empty piece of floor, the same moves by the same clock, first with
+## today's swipe, then the new: the three cuts, the Whirl, the lunge, each at full speed and at half, from two sides. HALF <0 today, 1 new> <from> <to>; SLOW <from> <to>.
+## FIGHT: fifteen seconds of play against a pack, the new one alone. KEEP <from> <to>.
+extends RefCounted
+
+const Swipe := preload("res://scripts/swipe_true.gd")
+const Iso := preload("res://scripts/iso.gd")
+var C
+var M
+var h
+var start := 0
+
+
+func run(check) -> void:
+	C = check
+	M = C.M
+	h = C.h
+	await C._place_him(2.0)
+	for on in [false, true]:
+		Swipe.ON = on
+		seed(3)
+		C.back(Iso.screen_dir_to_world(Vector2(1, 0)).normalized())
+		await C.frames(30)
+		C.bare()
+		start = Engine.get_process_frames()
+		for w in [Vector2(1, 0), Vector2(-1, 0.5)]:
+			var way: Vector2 = Iso.screen_dir_to_world(w.normalized()).normalized()
+			for slow in [false, true]:
+				var a := Engine.get_process_frames()
+				Engine.time_scale = 0.5 if slow else 1.0
+				C.back(way)
+				await _for(0.25, func(_t): pass)
+				await _for(1.75, func(_t): h.auto_attack = true)
+				h.auto_attack = false
+				await _for(0.6, func(_t): pass)
+				C.back(way)
+				h.auto_whirl = true
+				await _for(0.05, func(_t): pass)
+				h.auto_whirl = false
+				await _for(0.6, func(_t): pass)
+				C.back(way)
+				h.world = C.spot - way * 1.4
+				h._place()
+				h.auto_lunge = h.world + way * 2.8
+				await _for(0.75, func(_t): pass)
+				Engine.time_scale = 1.0
+				if slow:
+					print("SLOW %d %d" % [a - start, Engine.get_process_frames() - start])
+		print("HALF %d %d %d" % [int(on), start, Engine.get_process_frames()])
+	print("FILM done")
+
+
+## So many seconds of the game's own time.
+func _for(secs: float, each: Callable) -> void:
+	var t := 0.0
+	while t < secs - 1e-4:
+		each.call(t)
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+
+
+func fight(check) -> void:
+	C = check
+	M = C.M
+	h = C.h
+	var F = load("res://scripts/film_warrior_moves.gd").new()
+	F.M = M
+	F.h = h
+	F.P = F.Played.new()
+	F.P.M = M
+	F.P.h = h
+	F.words = Label.new()
+	Swipe.ON = true
+	h.talents = ["gswhirlwind"]
+	h.arm()
+	await F._to("floor6", true)
+	await F._ring(8)
+	F.life = 2.0
+	await F._kept("NEW", 15.0)
+	F.words.free()
+	print("FILM done")
