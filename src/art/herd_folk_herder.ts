@@ -143,16 +143,16 @@ function walk(k: number): HerderPose {
   const s = Math.sin(k * 6.283), c = Math.cos(k * 6.283);
   return P({ hip: [1, 0, 34.6 + 1.3 * Math.cos(k * 12.566)], lean: 17, twist: 10 * c, tip: 2 * s, nod: -2, look: -6 * c, fl: foot(k + 0.02, 5.6), fr: foot(k + 0.52, -5.6), hand: [7 - 4 * c, -13, 41 + s], az: 6, el: 34 + 2 * s, free: 1, left: [3 + 10 * -c * -1 * 0.8, 13, 41], blow: 0.45 + 0.2 * s });
 }
-// THE GOAD'S BLOW (54 dots a tile): a boatman's gaff: drawn back over his shoulder, thrown out at the full stretch of both arms and a long step, the
-// hook over; then HE HAULS: all his weight goes back and down, hands to his hip.
+// THE GOAD'S BLOW (54 dots a tile): a boatman's gaff: swung up over his head and behind it, brought down at the full stretch of both arms and a long
+// step, the hook over; then HE HAULS: all his weight goes back and down, hands to his hip.
 export const STRIKE = { hit: 6, frames: 14 };
 const GOADING: readonly Key<HerderPose>[] = [
   [0, P({ hand: [2, -14, 46], az: 0, el: 34, free: 0, grip: 17 })],
-  [4, P({ hip: [-9, 0, 31], lean: -15, twist: -46, tip: 0, nod: 8, look: 34, fl: [15, 6, 0, -12], fr: [-15, -8, 0, 0], hand: [-15, -11, 63], az: 8, el: 24, free: 0, grip: 20, blow: 0.2 }), 'out'],
-  [5, P({ hip: [5, 0, 31], lean: 24, twist: 6, nod: 0, look: 4, fl: [24, 6, 1, 0], fr: [-15, -8, 0, 20], hand: [12, -9, 58], az: 3, el: 4, free: 0, grip: 18, blow: 0.9 }), 'in'],
+  [4, P({ hip: [-9, 0, 31], lean: -15, twist: -46, tip: 0, nod: 8, look: 34, fl: [15, 6, 0, -12], fr: [-15, -8, 0, 0], hand: [-3, -21, 52], az: -8, el: 104, free: 0, grip: 9, blow: 0.2 }), 'out'],
+  [5, P({ hip: [5, 0, 31], lean: 24, twist: 6, nod: 0, look: 4, fl: [24, 6, 1, 0], fr: [-15, -8, 0, 20], hand: [18, -17, 58], az: 3, el: 38, free: 0, grip: 13, blow: 0.9 }), 'in'],
   [6, P({ hip: [14, 0, 26], lean: 44, twist: 34, nod: -26, look: -20, fl: [32, 6, 0, 0], fr: [-16, -8, 0, 44], hand: [35, -4, 41], az: -1, el: -13, free: 0, grip: 12, blow: 1 }), 'line'],
   [7, P({ hip: [14, 0, 25.5], lean: 45, twist: 35, nod: -26, look: -20, fl: [32, 6, 0, 0], fr: [-16, -8, 0, 46], hand: [35, -4, 38], az: -1, el: -15, free: 0, grip: 12, blow: 0.7 }), 'line'],
-  [10, P({ hip: [-12, 0, 24], lean: -28, twist: -34, nod: 16, look: 26, fl: [17, 7, 0, -22], fr: [-20, -9, 0, 0], hand: [-13, -14, 35], az: 3, el: -2, free: 0, grip: 9, blow: 0.6 }), 'in'],
+  [10, P({ hip: [-12, 0, 24], lean: -28, twist: -34, nod: 16, look: 26, fl: [17, 7, 0, -22], fr: [-20, -9, 0, 0], hand: [-13, -14, 35], az: 3, el: -2, free: 0, grip: 6, blow: 0.6 }), 'in'],
   [12, P({ hip: [-10, 0, 27], lean: -16, twist: -24, nod: 10, look: 18, fl: [15, 7, 0, -10], fr: [-17, -8, 0, 0], hand: [-10, -14, 40], az: 3, el: 10, free: 0, grip: 14, blow: 0.2 })],
   [13, P({ hip: [-4, 0, 33], lean: 2, twist: -4, fl: [11, 6.5, 0, 0], fr: [-11, -7, 0, 0], hand: [-2, -14, 45], az: 2, el: 26, free: 0, grip: 18 })],
 ];

@@ -1,4 +1,4 @@
-## THE HERDERS, who drive the beasts: by the ropes, at the fire, two on watch, one asleep. THE GOAD: drawn back over the shoulder, thrown out at the
+## THE HERDERS, who drive the beasts: by the ropes, at the fire, two on watch, one asleep. THE GOAD: swung up behind his head, brought down at the
 ## full stretch, and hauled: it takes him off his feet and toward the edge. THE CALL: hook in the hide, shell to the mouth; the back under all of
 ## them shakes itself, and whoever is not hooked in slides. They are. Struck before the shell sounds, he does not call.
 extends "res://scripts/jungle/folk.gd"
@@ -7,7 +7,9 @@ const SPEED := 2.5
 const NEAR := 1.1
 const REACH := 2.75
 ## (the goad, seconds: his arm goes back; it lands; the haul; he stands again)
-const LANDS := 0.72
+const LANDS := 22.0 / 30.0
+## (the strike itself: two pictures of the game's thirty)
+const GOES := 2.0 / 30.0
 const HAULS := 0.98
 const STANDS := 1.5
 const SOUNDS := 0.95
@@ -83,14 +85,14 @@ func acts(m, dt: float, hero) -> void:
 	match act:
 		"goad":
 			# (its fourteen pictures by their moments: back, a breath held there, out, hauled)
-			var f := at / 0.42 * 4.0 if at < 0.42 else (4.0 if at < LANDS - 0.13 else (4.0 + (at - LANDS + 0.13) / 0.13 * 2.0 if at < LANDS else (6.0 + (at - LANDS) * 9.0 if at < LANDS + 0.12 else 7.0 + (at - LANDS - 0.12) / (HAULS - LANDS - 0.12) * 3.0 if at < HAULS else 10.0 + (at - HAULS) / (STANDS - HAULS) * 3.0)))
+			var f := at / 0.42 * 4.0 if at < 0.42 else (4.0 if at < LANDS - GOES else (4.0 + (at - LANDS + GOES) / GOES * 2.0 if at < LANDS else (6.0 + (at - LANDS) * 9.0 if at < LANDS + 0.12 else 7.0 + (at - LANDS - 0.12) / (HAULS - LANDS - 0.12) * 3.0 if at < HAULS else 10.0 + (at - HAULS) / (STANDS - HAULS) * 3.0)))
 			ct = (f + 0.01) / 15.0
 			if at < 0.5:
 				look(to)
-			if at >= LANDS - 0.13 and at < LANDS:
-				if at - dt < LANDS - 0.13:
+			if at >= LANDS - GOES and at < LANDS:
+				if at - dt < LANDS - GOES:
 					S.sfx.play("atkSpear", -3.0)
-				go(m, way, 3.2, dt)
+				go(m, way, 6.4, dt)
 			if at >= LANDS and at - dt < LANDS:
 				var h: Vector2 = hero.world - m.world
 				caught = hero.alive and h.length() < REACH and absf(way.angle_to(h)) < (0.3 if h.length() > 1.4 else 0.6)

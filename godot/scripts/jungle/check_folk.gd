@@ -201,13 +201,16 @@ func _film(store: Array) -> void:
 		"home":
 			h.world = W.now_at(7, 3.0, 1.6)
 			var m = take(store, "calf", 7, -0.6, -0.2, scr(-1, 0.2))
-			m.life = 60.0
+			m.life = 90.0
 			m.h2.begin_act(m, "shake", "shake")
 			await _play(16.0, false, func(t):
-				if t > 0.5 and t < 1.6 and not m.h2.beaten:
+				if t < 1.3:
 					h.face = (m.world - h.world).normalized()
-					h.auto_attack = true)
-
+					h.auto_attack = true
+					if t > 0.8 and not m.h2.beaten:
+						m.hurt(200.0)
+				elif t > 5.2:
+					C._go(W.now_at(7, -0.8, -2.2), 0.3))
 
 func W_lip(f: float) -> float:
 	var u := (f - 0.6) / 9.4
@@ -234,6 +237,8 @@ func _over(store: Array) -> void:
 		h.auto_dir = Iso.to_screen(d.x, d.y).normalized() if d.length() > 0.4 else Vector2.ZERO
 		if t > 0.05 and m.h2.act == "" and m.h2.cd > 50.0:
 			m.h2.cd = 0.0)
-	await _play(5.0, false, func(_t):
-		var d: Vector2 = to - h.world
+	# (over he goes and along her back; it comes after him, and there it has room)
+	await _play(9.5, false, func(t):
+		var aim: Vector2 = to if t < 1.0 else W.now_at(9, float(g["f"]) + (9.0 if t < 7.2 else 9.4), 1.2 if t < 6.9 else 5.4)
+		var d: Vector2 = aim - h.world
 		h.auto_dir = Iso.to_screen(d.x, d.y).normalized() if d.length() > 0.4 else Vector2.ZERO)

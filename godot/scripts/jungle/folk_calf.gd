@@ -22,6 +22,8 @@ var v := 0.0
 var struck := false
 var beaten := false
 var tries := 0
+var _trot := 0.0
+var _thin := 1.0
 var _path := PackedInt32Array()
 var _path_t := 0.0
 
@@ -169,9 +171,18 @@ func acts(m, dt: float, hero) -> void:
 		play("stand")
 		return
 	look(to, 0.55)
-	# (never so near that it could not get going, nor from where it has no room before it)
+	# (no straight run at him from here, a ledge's corner between: it trots round to where there is one)
+	if cd <= 0.0 and not _clear_run(m, to.normalized(), minf(d - 0.6, 5.0)) and _trot < 5.0:
+		_trot += dt
+		var v_ := to_him(m, hero)
+		go(m, v_, 3.6, dt, 0.35)
+		look(v_)
+		play("walk")
+		return
+	# (never so near that it could not get going)
 	if cd <= 0.0 and (d > 3.4 or tries > 40) and d < 13.0:
 		tries = 0
+		_trot = 0.0
 		begin_act(m, "sign", "sign")
 		S.sfx.play("deer_aggro", -2.0)
 		return
@@ -182,6 +193,26 @@ func acts(m, dt: float, hero) -> void:
 		play("walk")
 	else:
 		play("stand")
+
+
+func _clear_run(m, d: Vector2, long: float) -> bool:
+	var k := 0.8
+	while k < long:
+		if not _open(m, m.world + d * k):
+			return false
+		k += 0.8
+	return true
+
+
+## So large a thing never hides him: with him behind it, it thins.
+func shown(m) -> Dictionary:
+	var out := super(m)
+	if S.hero != null and is_instance_valid(S.hero) and not _pic.is_empty():
+		var h: Vector2 = S.hero.position - m.position
+		var hides: bool = act != "charge" and act != "skid" and h.y < 0.0 and Rect2(_pic[5] + 14.0, _pic[6] + 10.0, _pic[3] - 28.0, _pic[4]).has_point(h - Vector2(0, 34))
+		_thin = move_toward(_thin, 0.42 if hides else 1.0, m.get_process_delta_time() * 5.0)
+		node.self_modulate.a *= _thin
+	return out
 
 
 ## On its line; whoever is in its way is thrown out of it, once.

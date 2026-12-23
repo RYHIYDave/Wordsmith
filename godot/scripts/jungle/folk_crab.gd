@@ -7,6 +7,8 @@ const REACH := 1.75
 ## (the strike, seconds: it opens; its blow falls; it shuts again)
 const OPENS := 0.14
 const FALLS := 0.42
+## (the fall itself: two pictures of the game's thirty)
+const GOES := 2.0 / 30.0
 const SHUTS := 0.72
 const SLOW_IN := 0.62
 
@@ -61,7 +63,7 @@ func acts(m, dt: float, hero) -> void:
 			return
 		"strike":
 			# (the opening held a breath longer than it was painted: the sign)
-			ct = (at / FALLS * 5.0 if at < FALLS else 5.0 + (at - FALLS) * 14.0) / 15.0 if at < SHUTS else (9.0 + (at - SHUTS) / SLOW_IN * 1.9) / 15.0
+			ct = (at / (FALLS - GOES) * 4.0 if at < FALLS - GOES else (4.0 + (at - FALLS + GOES) / GOES * 2.0 if at < FALLS else 6.01 + (at - FALLS) * 9.0)) / 15.0 if at < SHUTS else (9.0 + (at - SHUTS) / SLOW_IN * 1.9) / 15.0
 			if at < FALLS * 0.7:
 				look(to)
 			if at >= FALLS and at - dt < FALLS:
