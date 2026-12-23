@@ -46,14 +46,14 @@ B = {
 }
 # the days: (floor, which of its layings, hero, build[, kit floor])
 DAYS = [
-    (2, 3, 'warrior', 'hammer'), (8, 1, 'mage', 'frost', 6), (5, 2, 'ranger', 'venom'), (9, 1, 'brawler', 'punch'), (3, 0, 'warlock', 'demon'),
-    (14, 0, 'tinkerer', 'golem'), (6, 1, 'warrior', 'axe'), (9, 2, 'ranger', 'wind'), (4, 3, 'mage', 'fire', 3), (17, 0, 'warlock', 'hex', 15),
-    (7, 0, 'brawler', 'kick'), (14, 0, 'warrior', 'sword'), (2, 2, 'tinkerer', 'bombs'), (6, 0, 'mage', 'storm'), (15, 0, 'ranger', 'venom'),
-    (5, 0, 'warlock', 'demon'), (19, 0, 'warrior', 'hammer', 18), (3, 2, 'brawler', 'fire'), (8, 3, 'tinkerer', 'golem'), (13, 0, 'mage', 'frost', 11),
-    (4, 1, 'ranger', 'wind'), (16, 0, 'warrior', 'axe'), (6, 2, 'warlock', 'hex'), (9, 0, 'brawler', 'punch'), (18, 0, 'mage', 'fire'),
-    (7, 2, 'tinkerer', 'bombs'), (11, 0, 'ranger', 'venom'), (2, 1, 'warlock', 'demon'), (14, 0, 'warrior', 'sword'), (5, 3, 'mage', 'storm'),
-    (7, 3, 'brawler', 'kick'), (3, 3, 'ranger', 'eye'), (12, 0, 'tinkerer', 'golem'), (8, 0, 'warrior', 'hammer'), (17, 0, 'mage', 'frost'),
-    (4, 2, 'brawler', 'fire'), (15, 0, 'warlock', 'demon'), (6, 3, 'ranger', 'venom'), (19, 0, 'tinkerer', 'bombs'), (9, 3, 'mage', 'storm'),
+    (2, 3, 'warrior', 'hammer'), (4, 1, 'mage', 'frost'), (5, 2, 'ranger', 'venom'), (9, 3, 'brawler', 'punch'), (3, 2, 'warlock', 'demon'),
+    (14, 0, 'tinkerer', 'golem'), (6, 1, 'warrior', 'axe'), (9, 2, 'ranger', 'wind'), (4, 0, 'mage', 'fire', 3), (5, 1, 'warlock', 'hex'),
+    (7, 0, 'brawler', 'kick'), (9, 0, 'warrior', 'sword'), (2, 2, 'tinkerer', 'bombs'), (5, 3, 'mage', 'storm'), (15, 0, 'ranger', 'venom'),
+    (5, 0, 'warlock', 'demon'), (6, 2, 'warrior', 'hammer'), (3, 2, 'brawler', 'fire'), (8, 3, 'tinkerer', 'golem'), (7, 2, 'mage', 'frost'),
+    (4, 1, 'ranger', 'wind'), (5, 1, 'warrior', 'axe'), (7, 3, 'warlock', 'hex'), (9, 3, 'brawler', 'punch'), (4, 2, 'mage', 'storm'),
+    (7, 2, 'tinkerer', 'bombs'), (16, 0, 'ranger', 'venom'), (2, 1, 'warlock', 'demon'), (6, 1, 'warrior', 'sword'), (5, 0, 'mage', 'storm'),
+    (7, 3, 'brawler', 'kick'), (3, 0, 'ranger', 'eye'), (6, 0, 'tinkerer', 'golem'), (8, 0, 'warrior', 'hammer'), (5, 2, 'mage', 'frost'),
+    (4, 2, 'brawler', 'fire'), (15, 0, 'warlock', 'demon'), (6, 3, 'ranger', 'venom'), (19, 0, 'tinkerer', 'golem'), (4, 3, 'mage', 'fire', 3),
 ]
 
 
@@ -61,13 +61,13 @@ def read(path):
     return json.load(open(path)) if os.path.exists(path) else json.loads(gzip.open(path + '.gz').read())
 
 
-out, bad = [], []
-for i, day in enumerate(DAYS):
+def make(day):
+    """The day's entry, and what is wrong with it."""
     f, which, cls, build = day[:4]
+    bad = []
     kit = day[4] if len(day) > 4 else max(4, f)
     base = TODAY.get(f, f'floor{f}')
-    names = [base] + [e['name'] for e in layouts.get(base, {}).get('layings', []) if e['name'] != base and e['name'] not in HELD]
-    laying = names[which % len(names)]
+    names = layings(f)
     title = read(f'{R}/{base}/layout.json')['title']
     h = trials[cls][str(kit)]
     idea, talents, places = B[cls][build]
@@ -76,15 +76,32 @@ for i, day in enumerate(DAYS):
     for p, w in places.items():
         (front if p[0] == 'f' else behind)[int(p[1]) - 1][0] = w
     n = points + (1 if cls == 'warrior' else 0)
-    if len(talents) < n: bad.append(f'day {i + 1}: {len(talents)} talents of {n}')
-    if not 3 <= len(places) <= 5: bad.append(f'day {i + 1}: {len(places)} words')
-    if not 2 <= f <= 19: bad.append(f'day {i + 1}: floor {f}')
-    a = DAYS[(i + 1) % len(DAYS)]
-    if a[0] == f or a[2] == cls: bad.append(f'day {i + 1} and the next: the same floor or hero')
-    out.append({'floor': f, 'name': title['name'], 'level_name': title['level'], 'laying': laying, 'cls': cls, 'level': h['level'], 'idea': idea,
-        'talents': talents[:n], 'picks': {}, 'front': front, 'behind': behind, 'attrs': h['attrs'], 'gear': h['gear']})
-if len({d['cls'] for d in out}) != 6: bad.append('not all six heroes')
-if bad: sys.exit('\n'.join(bad))
-p = f'{R}/daily/days.json'
-open(p, 'w').write('{"days":[\n' + ',\n'.join(json.dumps(d, separators=(',', ':'), ensure_ascii=False) for d in out) + '\n]}\n')
-print(f'{len(out)} days, {os.path.getsize(p) // 1024} KB; heroes', {c: sum(d["cls"] == c for d in out) for c in trials}, 'floors', sorted({d['floor'] for d in out}))
+    if len(talents) < n: bad.append(f'{len(talents)} talents of {n}')
+    if not 3 <= len(places) <= 5: bad.append(f'{len(places)} words')
+    if not 2 <= f <= 19: bad.append(f'floor {f}')
+    return {'floor': f, 'name': title['name'], 'level_name': title['level'], 'laying': names[which % len(names)], 'cls': cls, 'level': h['level'], 'idea': idea,
+        'talents': talents[:n], 'picks': {}, 'front': front, 'behind': behind, 'attrs': h['attrs'], 'gear': h['gear']}, bad
+
+
+def layings(f):
+    base = TODAY.get(f, f'floor{f}')
+    return [base] + [e['name'] for e in layouts.get(base, {}).get('layings', []) if e['name'] != base and e['name'] not in HELD]
+
+
+def write(entries, p):
+    open(p, 'w').write('{"days":[\n' + ',\n'.join(json.dumps(d, separators=(',', ':'), ensure_ascii=False) for d in entries) + '\n]}\n')
+
+
+if __name__ == '__main__':
+    out, bad = [], []
+    for i, day in enumerate(DAYS):
+        e, b = make(day)
+        out.append(e)
+        bad += [f'day {i + 1}: {x}' for x in b]
+        a = DAYS[(i + 1) % len(DAYS)]
+        if a[0] == day[0] or a[2] == day[2]: bad.append(f'day {i + 1} and the next: the same floor or hero')
+    if len({d['cls'] for d in out}) != 6: bad.append('not all six heroes')
+    if bad: sys.exit('\n'.join(bad))
+    p = f'{R}/daily/days.json'
+    write(out, p)
+    print(f'{len(out)} days, {os.path.getsize(p) // 1024} KB; heroes', {c: sum(d["cls"] == c for d in out) for c in trials}, 'floors', sorted({d['floor'] for d in out}))

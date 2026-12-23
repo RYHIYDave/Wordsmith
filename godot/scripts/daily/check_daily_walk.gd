@@ -22,6 +22,11 @@ func race(main, hero) -> Dictionary:
 	h = hero
 	var D = M.daily
 	P = Profile.new()
+	# (nobody looks: nothing drawn, which is most of what a walk costs)
+	if DisplayServer.get_name() == "headless" and not OS.has_environment("WS_WALK_DRAWN"):
+		M._place.visible = false
+		M._hud.visible = false
+		M._mini.visible = false
 	P.M = main
 	P.h = hero
 	P.REACT = REACT
@@ -75,6 +80,7 @@ func race(main, hero) -> Dictionary:
 	var boss_t := 0.0
 	var hit_life := INF
 	var hit_since := 0.0
+	var wall := Time.get_ticks_msec()
 	while t < WALK_CAP and not D.done:
 		await M.get_tree().process_frame
 		if M._revive != null and M._revive.up():
@@ -261,6 +267,7 @@ func race(main, hero) -> Dictionary:
 					await M.get_tree().process_frame
 	h.auto_dir = Vector2.ZERO
 	h.blow_log = null
+	print("DAILYWALK   %.0f s of the game in %.0f s" % [t, (Time.get_ticks_msec() - wall) / 1000.0])
 	var dead: int = all - M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.summoned).size()
 	return {"done": D.done, "clock": D.clock, "falls": falls, "low": maxf(0.0, low), "flasks": flasks, "stalls": stalls, "dead": dead, "all": all, "boss_t": boss_t, "at": h.world}
 

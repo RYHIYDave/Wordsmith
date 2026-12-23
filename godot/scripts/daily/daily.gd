@@ -102,7 +102,12 @@ static func told(secs: float) -> String:
 
 static func list() -> Array:
 	if _list == null:
-		var d = JSON.parse_string(FileAccess.get_file_as_string(LIST)) if FileAccess.file_exists(LIST) else null
+		# (`--list=<file>`: another list for a run: tools/daily_tune.py)
+		var at := LIST
+		for a in preload("res://scripts/test_switches.gd").args():
+			if a.begins_with("--list="):
+				at = a.split("=", true, 1)[1]
+		var d = JSON.parse_string(FileAccess.get_file_as_string(at)) if FileAccess.file_exists(at) else null
 		_list = d["days"] if d is Dictionary and d.get("days") is Array else []
 	return _list
 
