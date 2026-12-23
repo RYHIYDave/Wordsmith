@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SIGHT } from '../src/art/pyramid';
-import { FIGURES_ON, H, MIRRORS_ON, RANKS, STUFF, W, dotAt, isFloor } from '../src/art/pyramid_floor';
+import { SIGHT, TALL } from '../src/art/pyramid';
+// (one laying a run: WS_PYRAMID=0, 1, 2)
+import { FIGURES_ON, H, LAY, MIRRORS_ON, RANKS, STUFF, STUMPS, W, dotAt, heightOf, inRow, isFloor } from '../src/art/pyramid_floor';
 
 test('nothing of the ground hides whoever stands on any tile of the floor', () => {
   for (let y = 0; y < H; y++)
@@ -14,10 +15,29 @@ test('nothing of the ground hides whoever stands on any tile of the floor', () =
     }
 });
 test('each rank on the walls is whole, and only ranks have pink eyes', () => {
-  for (const r of RANKS) assert.equal(FIGURES_ON.filter((f) => f.pack === r.pack).length, r.n);
+  for (const r of RANKS) assert.equal(FIGURES_ON.filter((f) => f.pack === r.pack).length, r.n, r.pack);
   assert.ok(FIGURES_ON.every((f) => (f.k === 'spear') === RANKS.some((r) => r.pack === f.pack)));
 });
 test('every stuff has a number under the dark\'s, and the mirrors stand on the floor', () => {
   assert.ok(STUFF.length < 31);
   for (const m of MIRRORS_ON) assert.ok(isFloor(Math.floor(m.x), Math.floor(m.y)));
+});
+test('each row of statues has its tall painted wall and its free floor, and no rank, trap, mirror or thing of the floor in it', () => {
+  assert.ok(LAY.statues.length >= 2);
+  for (const s of LAY.statues) {
+    assert.equal(s.to - s.from, 10);
+    for (let a = s.from; a < s.to; a++) {
+      const at = (d: number): [number, number] => (s.wall === 'y' ? [a, s.at + d] : [s.at + d, a]);
+      assert.equal(heightOf(...at(-1)), TALL, `${s.name}: the wall at ${a}`);
+      for (let d = 0; d < s.deep + s.free; d++) assert.ok(isFloor(...at(d)), `${s.name}: no floor at ${at(d)}`);
+    }
+  }
+  const clear = (x: number, y: number, what: string): void => assert.ok(!inRow(LAY.statues, x, y, true), `${what} at ${x},${y}`);
+  for (const [x, y] of [...STUMPS, ...LAY.jars, ...LAY.chests]) clear(x, y, 'a thing');
+  for (const m of MIRRORS_ON) clear(m.x, m.y, 'a mirror');
+  for (const b of LAY.blades) clear(b.x, b.y, 'a blade');
+  for (const p of LAY.plates) for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) clear(x, y, 'a plate');
+  for (const f of FIGURES_ON) if (f.pack) assert.ok(!inRow(LAY.statues, ...(f.wall === 'y' ? [f.along, f.at + 0.75] as const : [f.at + 0.75, f.along] as const)), `${f.pack} steps down into a statue`);
+  // (nor does his way go through where they sit)
+  LAY.way.slice(1).forEach(([x, y], i) => { const [a, b] = LAY.way[i]; for (let t = 0; t <= 1; t += 0.01) assert.ok(!inRow(LAY.statues, a + (x - a) * t, b + (y - b) * t), `the way at ${x},${y}`); });
 });

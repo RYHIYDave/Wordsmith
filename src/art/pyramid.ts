@@ -53,7 +53,7 @@ const tone = (c: string, v: number, px: number, py: number): RGB => {
 };
 
 /** The paint: few colours, strong. */
-export const PAINT = { plaster: '#ead2a0', white: '#fff3d6', line: '#5a2c22', lapis: '#3558bc', ochre: '#c04a2c', green: '#2f8a64', gold: '#eeb03c', skin: '#a44a2a', dark: '#6e2f22', hair: '#231a2c' } as const;
+export const PAINT = { plaster: '#ead2a0', white: '#fff3d6', line: '#5a2c22', lapis: '#3558bc', ochre: '#c04a2c', green: '#2f8a64', gold: '#eeb03c', skin: '#c8703e', fair: '#e2a852', dark: '#6e2f22', hair: '#231a2c' } as const;
 
 // ---------------------------------------------------------------------------------------------------------------------------
 // BLOCKS
@@ -610,6 +610,7 @@ export const FIGURES: readonly FigureKind[] = ['bearer', 'dancer', 'spear', 'ox'
 export const FIG = { w: 84, h: 128, mid: 42, foot: 120 } as const;
 export type Flat = Map<number, string>;
 type P2 = readonly [number, number];
+const PAINT_W = FIG.w, PAINT_FOOT = FIG.foot, PAINT_MID = FIG.mid;
 class Brush {
   readonly d: Flat = new Map();
   /** What is drawn is grown about this point of it, by so much. */
@@ -654,6 +655,20 @@ class Brush {
     const cx = FIG.mid + x, cy = FIG.foot - y;
     this.lay((a, b) => ((a - cx) / rx) ** 2 + ((b - cy) / ry) ** 2 < 1, c, cx - rx, cy - ry, cx + rx, cy + ry, line);
   }
+  /** A face laid down dot for dot, its lower left at (x, y); a dark line round what of it is skin or hair. */
+  map(x: number, y: number, rows: readonly string[], skin: string, band: string, iris: string): void {
+    const shade = skin === PAINT.fair ? '#b97a34' : '#96482a';
+    const lip = skin === PAINT.fair ? '#b4502f' : '#8a3324';
+    const of: Record<string, string> = { H: PAINT.hair, B: band, S: skin, D: shade, E: shade, K: '#21121c', W: '#fbeecb', I: iris, R: lip };
+    const at = (i: number, j: number): string => rows[j]?.[i] ?? '.';
+    const put = (i: number, j: number, c: string): void => void this.d.set((PAINT_FOOT - Math.round(y) - rows.length + 1 + j) * PAINT_W + PAINT_MID + Math.round(x) + i, c);
+    const wide = Math.max(...rows.map((q) => q.length));
+    for (let j = -1; j < rows.length; j++) for (let i = -1; i <= wide; i++) {
+      const c = at(i, j);
+      if (c !== '.') put(i, j, of[c]);
+      else if ([at(i - 1, j), at(i + 1, j), at(i, j - 1), at(i, j + 1)].some((q) => q !== '.')) put(i, j, PAINT.line);
+    }
+  }
   dot(x: number, y: number, c: string, w = 1, h = 1): void {
     [x, y] = this.g([x, y]).map(Math.round) as unknown as [number, number];
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.d.set((FIG.foot - y + j) * FIG.w + FIG.mid + x + i, c);
@@ -691,16 +706,16 @@ export function figure(kind: FigureKind): Flat {
     // (one round boss and no other mark: two of them read as a figure 2)
     b.oval(-20.5, 45, 5, 6.5, C.ochre);
   } else if (kind === 'bearer') {
-    legs(b, C.dark, 8);
-    chest(b, C.dark);
+    legs(b, C.skin, 8);
+    chest(b, C.skin);
     b.poly([[-7, 50], [8, 50], [10, 22], [-8, 24]], C.white);
     b.poly([[-7, 51], [8, 51], [8, 46], [-6, 46]], C.lapis);
     collar(b, C.green, C.gold);
     // a great jar on the shoulder behind, an arm up round it; birds hung from the other hand
     b.poly([[8, 66], [22, 66], [27, 78], [24, 90], [19, 94], [19, 99], [11, 99], [11, 94], [6, 90], [4, 78]], C.gold);
     b.poly([[5, 80], [26, 80], [25, 86], [6, 86]], C.lapis);
-    b.limb([[11, 65], [24, 60], [25, 74]], 5.4, 4, C.dark);
-    b.limb([[-10, 65], [-16, 54], [-22, 48]], 5.4, 4, C.dark);
+    b.limb([[11, 65], [24, 60], [25, 74]], 5.4, 4, C.skin);
+    b.limb([[-10, 65], [-16, 54], [-22, 48]], 5.4, 4, C.skin);
     b.poly([[-24, 50], [-19, 50], [-17, 34], [-21, 28], [-26, 36]], C.lapis);
     b.poly([[-26, 48], [-22, 50], [-25, 37], [-31, 33]], C.green);
   } else if (kind === 'bow' || kind === 'bow2') {
@@ -729,27 +744,26 @@ export function figure(kind: FigureKind): Flat {
     b.poly([[-24, 4], [-12, 0], [-6, 10], [-10, 60], [-16, 84], [-21, 84], [-17, 58], [-17, 16]], C.gold);
     b.poly([[-21, 84], [-14, 84], [-12, 92], [-18, 95], [-23, 90]], C.lapis);
     for (let i = 0; i < 5; i++) b.limb([[-15, 74 - i * 12], [4 + (i % 2), 34 - i * 5]], 1, 1, C.line, null);
-    b.limb([[10, 26], [-4, 24], [-6, 3]], 8, 5, C.skin);
-    b.poly([[-3, 5], [-3, 0], [-14, 0], [-7, 5]], C.skin);
-    b.limb([[14, 24], [22, 8], [6, 3]], 9, 5, C.skin);
+    b.limb([[10, 26], [-4, 24], [-6, 3]], 8, 5, C.fair);
+    b.poly([[-3, 5], [-3, 0], [-14, 0], [-7, 5]], C.fair);
+    b.limb([[14, 24], [22, 8], [6, 3]], 9, 5, C.fair);
     b.poly([[2, 32], [20, 32], [25, 12], [-2, 18]], C.white);
-    b.poly([[-1, 48], [20, 48], [16, 28], [4, 28]], C.skin);
+    b.poly([[-1, 48], [20, 48], [16, 28], [4, 28]], C.fair);
     b.poly([[2, 32], [18, 32], [18, 27], [3, 27]], C.ochre);
     b.poly([[1, 49], [17, 49], [13, 40], [5, 40]], C.green);
-    b.limb([[0, 45], [-8, 34], [-14, 44]], 5, 3.6, C.skin);
-    b.limb([[17, 45], [10, 32], [-9, 28]], 5, 3.6, C.skin);
+    b.limb([[0, 45], [-8, 34], [-14, 44]], 5, 3.6, C.fair);
+    b.limb([[17, 45], [10, 32], [-9, 28]], 5, 3.6, C.fair);
   } else if (kind === 'boat') {
     // A BOAT ON BLUE WATER, its ends curled up, two at the oars and one who steers (his is the head that turns)
     b.poly([[-40, 10], [40, 10], [40, 0], [-40, 0]], C.lapis);
     for (let i = 0; i < 6; i++) b.limb([[-38 + i * 14, 5], [-33 + i * 14, 7], [-28 + i * 14, 5]], 1.4, 1.4, C.white, null);
     for (const x of [-20, 18]) {
-      b.poly([[x - 6, 42], [x + 6, 42], [x + 4, 22], [x - 4, 22]], C.dark);
+      b.poly([[x - 6, 42], [x + 6, 42], [x + 4, 22], [x - 4, 22]], C.skin);
       b.poly([[x - 5, 28], [x + 6, 28], [x + 7, 20], [x - 6, 20]], C.white);
-      b.oval(x - 1, 49, 6, 7, C.hair);
-      b.oval(x - 3, 48, 4, 5, C.dark, null);
       b.limb([[x - 4, 39], [x - 12, 31], [x + 9, 3]], 2.6, 2.6, '#8a5a2c');
-      b.limb([[x - 5, 40], [x - 9, 34]], 4, 3.6, C.dark);
+      b.limb([[x - 5, 40], [x - 9, 34]], 4, 3.6, C.skin);
     }
+    for (const x of [-20, 18]) b.map(x - 6, 41, ROWER, C.skin, C.ochre, INKED);
     b.poly([[-7, 57], [5, 57], [3, 38], [-5, 38]], C.skin);
     b.poly([[-6, 40], [5, 40], [7, 20], [-7, 20]], C.white);
     b.poly([[-5, 58], [4, 58], [2, 50], [-3, 50]], C.gold);
@@ -771,11 +785,11 @@ export function figure(kind: FigureKind): Flat {
     for (const [x, y] of [[-33, 101], [-19, 107]] as const) (b.poly([[x - 7, y], [x, y - 3], [x + 7, y - 1], [x + 2, y + 1]], C.lapis), b.poly([[x - 1, y], [x + 4, y + 9], [x + 5, y - 1]], C.ochre));
   } else if (kind === 'fowler') {
     // THE BIRD CATCHER: leaning back on his rope, the net before him full of wings
-    b.limb([[5, 40], [12, 22], [19, 4]], 7, 4, C.dark);
-    b.poly([[23, 5], [23, 0], [10, 0], [16, 5]], C.dark);
-    b.limb([[3, 40], [-6, 24], [-6, 4]], 8, 4.6, C.dark);
-    b.poly([[-3, 6], [-3, 0], [-16, 0], [-10, 5]], C.dark);
-    b.poly([[-10, 68], [12, 69], [10, 46], [-1, 46]], C.dark);
+    b.limb([[5, 40], [12, 22], [19, 4]], 7, 4, C.skin);
+    b.poly([[23, 5], [23, 0], [10, 0], [16, 5]], C.skin);
+    b.limb([[3, 40], [-6, 24], [-6, 4]], 8, 4.6, C.skin);
+    b.poly([[-3, 6], [-3, 0], [-16, 0], [-10, 5]], C.skin);
+    b.poly([[-10, 68], [12, 69], [10, 46], [-1, 46]], C.skin);
     b.poly([[-3, 50], [12, 50], [17, 27], [-3, 28]], C.white);
     b.poly([[-3, 51], [12, 51], [12, 46], [-2, 46]], C.green);
     collar(b, C.gold, C.ochre);
@@ -784,20 +798,20 @@ export function figure(kind: FigureKind): Flat {
     b.poly([[-33, 12], [-25, 9], [-20, 14], [-26, 18]], C.lapis);
     b.poly([[-30, 21], [-22, 18], [-18, 23], [-25, 27]], C.ochre);
     b.limb([[-16, 28], [-2, 52], [14, 58]], 1.6, 1.6, '#8a5a2c', null);
-    b.limb([[-8, 65], [-12, 54], [-3, 50]], 5.2, 4, C.dark);
-    b.limb([[11, 66], [20, 60], [11, 56]], 5.2, 4, C.dark);
+    b.limb([[-8, 65], [-12, 54], [-3, 50]], 5.2, 4, C.skin);
+    b.limb([[11, 66], [20, 60], [11, 56]], 5.2, 4, C.skin);
   } else if (kind === 'dancer') {
     // one knee drawn up, her back bent, both arms over her head
-    b.limb([[2, 42], [9, 24], [10, 4]], 7, 4, C.skin);
-    b.poly([[13, 5], [13, 0], [1, 0], [7, 5]], C.skin);
-    b.limb([[0, 42], [-15, 36], [-11, 17]], 8, 4.4, C.skin);
-    b.poly([[-9, 18], [-12, 11], [-22, 13], [-15, 19]], C.skin);
-    b.poly([[-10, 67], [11, 69], [7, 47], [-4, 46]], C.skin);
+    b.limb([[2, 42], [9, 24], [10, 4]], 7, 4, C.fair);
+    b.poly([[13, 5], [13, 0], [1, 0], [7, 5]], C.fair);
+    b.limb([[0, 42], [-15, 36], [-11, 17]], 8, 4.4, C.fair);
+    b.poly([[-9, 18], [-12, 11], [-22, 13], [-15, 19]], C.fair);
+    b.poly([[-10, 67], [11, 69], [7, 47], [-4, 46]], C.fair);
     b.poly([[-5, 52], [9, 52], [22, 26], [15, 17], [4, 27], [-13, 27]], C.green);
     b.poly([[-5, 53], [9, 53], [9, 48], [-5, 47]], C.gold);
     collar(b, C.ochre, C.gold);
-    b.limb([[-9, 66], [-21, 74], [-20, 92]], 5, 3.6, C.skin);
-    b.limb([[10, 67], [22, 80], [12, 96]], 5, 3.6, C.skin);
+    b.limb([[-9, 66], [-21, 74], [-20, 92]], 5, 3.6, C.fair);
+    b.limb([[10, 67], [22, 80], [12, 96]], 5, 3.6, C.fair);
     b.oval(-20, 97, 5.5, 5.5, C.gold);
     b.oval(-20, 97, 3, 3, C.ochre, null);
     b.limb([[14, 97], [24, 88], [29, 70], [25, 56]], 3.4, 2.4, C.ochre);
@@ -816,6 +830,78 @@ export function figure(kind: FigureKind): Flat {
   }
   return b.d;
 }
+/** The dark of an iris, of kohl, of a line round a face. */
+const INKED = '#21121c';
+/** THE FACES, drawn dot for dot, as the painters of such walls drew them: H hair, B its band, S skin, D the skin's own shade (a nose, a
+ * nostril, under a lip), E an ear, K kohl (the brow, the lids, the long line drawn out from the eye), W the white, I the iris, R a lip.
+ * From the side the eye is still the whole eye. (No white rings, no dark faces: a face with a nose, a closed mouth and an ear.) */
+const SIDE_FACE = [
+  '.......HHHHHHHHH......',
+  '.....HHHHHHHHHHHHH....',
+  '....HHHHHHHHHHHHHHH...',
+  '...HHHHHHHHHHHHHHHHH..',
+  '...BBBBBBBBBBBBBBBBB..',
+  '...BBBBBBBBBBBBBBBBBB.',
+  '...SSSSSSSHHHHHHHHHHH.',
+  '...SSSSSSSSHHHHHHHHHH.',
+  '...SSSSSSSSSHHHHHHHHH.',
+  '...SKKKKKKSSHHHHHHHHH.',
+  '...SSSSSSSKSHHHHHHHHH.',
+  '...SSKKKKKSSSHHHHHHHH.',
+  '..SSKWIIWWKKKSHHHHHHH.',
+  '..SSKWIIWKKSSSEEHHHHH.',
+  '.SSSSKKKKSSSSSEEHHHHH.',
+  '.SSSSSSSSSSSSSEHHHHHH.',
+  'SSSSSSSSSSSSSSSHHHHHH.',
+  '.DDSSSSSSSSSSSHHHHHHH.',
+  '..SSSSSSSSSSSSHHHHHHH.',
+  '..RRRRSSSSSSSSHHHHHHH.',
+  '..DDDDSSSSSSSSHHHHHHH.',
+  '..RRRSSSSSSSSHHHHHHHH.',
+  '..SSSSSSSSSSSHHHHHHHH.',
+  '...SSSSSSSSSSHHHHHHHH.',
+  '....SSSSSSDDHHHHHHHH..',
+  '.......DDSSSSHHHHHHH..',
+  '........SSSSSSHHHHHH..',
+  '........SSSSSSHHHHHH..',
+  '........SSSSSSHHHHHH..',
+  '........SSSSSSHHHHH...',
+];
+/** From the front: its left half and its middle column; the other half is the same. */
+const FRONT_FACE = [
+  '.....HHHHHHH',
+  '...HHHHHHHHH',
+  '..HHHHHHHHHH',
+  '.HHHHHHHHHHH',
+  '.BBBBBBBBBBB',
+  'HBBBBBBBBBBB',
+  'HHHHSSSSSSSS',
+  'HHHSSSSSSSSS',
+  'HHHSSSSSSSSS',
+  'HHHSKKKKKSSS',
+  'HHHKSSSSSSSS',
+  'HHHSSKKKKSSS',
+  'HHKKKWIIWKSS',
+  'HEESKWIIWKSD',
+  'HEESSKKKKSSD',
+  'HHESSSSSSSSD',
+  'HHHSSSSSSSSD',
+  'HHHSSSSSSSDD',
+  'HHHSSSSSSSDD',
+  'HHHSSSSSSSSS',
+  'HHHHSSSSRRRR',
+  'HHHHSSSSSDDD',
+  'HHHHSSSSSRRR',
+  'HHHH.SSSSSSS',
+  'HHHH..SSSSSS',
+  'HHHH...DDSSS',
+  'HHHH....DDDD',
+  'HHHH...SSSSS',
+  'HHHH...SSSSS',
+  'HHHH...SSSSS',
+];
+/** One at the oars, far smaller, the same face. */
+const ROWER = ['...HHHHHH..', '..HHHHHHHH.', '..BBBBBBBB.', '..SSSSSHHHH', '..SKKKSHHHH', '..SWIKKHHHH', '.SSSSSSSHHH', '.SSSSSSEHHH', '..RRSSSHHHH', '..SSSSSHHH.', '...SSSSHHH.', '....SSSS...', '....SSSS...'];
 /** Where a head sits on each. */
 const headAt: Record<FigureKind, P2> = { harp: [9, 58], boat: [-2, 66], hunter: [-1, 78], fowler: [-1, 78], bow: [-1, 78], bow2: [-1, 78], spear: [-1, 78], bearer: [-3, 78], dancer: [-1, 79], ox: [-27, 63] };
 export type Look = 'on' | 'out' | 'back';
@@ -847,25 +933,12 @@ export function head(kind: FigureKind, look: Look): Flat {
     b.dot(hx - 2 * s - (s > 0 ? 2 : 0), hy + 4, pupil, 2, 2);
     return b.d;
   }
-  const skin = kind === 'bearer' || kind === 'fowler' ? C.dark : C.skin;
-  const long = kind === 'dancer' || kind === 'harp';
-  if (look === 'out') {
-    // (nobody in such a picture ever looks out of it: this one does)
-    b.poly([[hx - 9, hy + 6], [hx - 6, hy + 11], [hx + 6, hy + 11], [hx + 9, hy + 6], [hx + 10, hy - (long ? 14 : 8)], [hx - 10, hy - (long ? 14 : 8)]], C.hair);
-    b.poly([[hx - 3, hy - 5], [hx + 3, hy - 5], [hx + 3, hy - 12], [hx - 3, hy - 12]], skin);
-    b.oval(hx, hy, 6.8, 8.6, skin);
-    b.poly([[hx - 7, hy + 10], [hx + 7, hy + 10], [hx + 6, hy + 4.4], [hx - 6, hy + 4.4]], C.hair, null);
-    for (const q of [-1, 1]) (b.oval(hx + q * 3, hy + 1, 2.7, 2.4, '#fffdf0', '#1a0c18'), b.dot(hx + q * 3 - 1, hy + 2, pupil, 2, 2));
-    b.dot(hx - 2, hy - 5, C.line, 4, 1);
-  } else {
-    b.poly(at([[-3, 10], [4, 11], [9, 7], [10, -2], [9, long ? -18 : -9], [2, long ? -16 : -9], [0, 2]]), C.hair);
-    b.poly(at([[-2, -5], [4, -5], [4, -12], [-2, -12]]), skin);
-    b.poly(at([[-6, 8], [2, 9], [4, 2], [3, -6], [-4, -8], [-6, -5], [-6, -2], [-9.5, -1], [-7, 4]]), skin);
-    b.poly(at([[-6, 9], [-2, 11], [5, 11], [4, 4], [-6, 6]]), C.hair, null);
-    b.oval(hx - 2.6 * s, hy + 1.6, 3.4, 2.4, '#fffdf0', '#1a0c18');
-    b.dot(Math.round(hx - 3 * s) - (s > 0 ? 1 : 0), hy + 3, pupil, 2, 2);
-  }
-  b.poly([[hx - 8, hy + 8], [hx + 8, hy + 8], [hx + 8, hy + 5], [hx - 8, hy + 5]], kind === 'spear' ? C.ochre : kind === 'bow' || kind === 'bow2' ? C.green : C.gold);
+  // (men in warm red ochre, women in yellow ochre: as the painters of such walls had it)
+  const woman = kind === 'dancer' || kind === 'harp';
+  const band = kind === 'spear' ? C.ochre : kind === 'bow' || kind === 'bow2' ? C.green : C.gold;
+  const wakes = kind === 'spear' || kind === 'bow' || kind === 'bow2';
+  const rows = look === 'out' ? FRONT_FACE.map((q) => q + [...q.slice(0, -1)].reverse().join('')) : look === 'back' ? SIDE_FACE.map((q) => [...q].reverse().join('')) : SIDE_FACE;
+  b.map(hx - (look === 'out' ? 11 : look === 'back' ? 11 : 12), hy - 14, woman ? rows : rows.slice(0, -5).concat(rows.slice(-5).map((q) => q.replace(/H/g, '.'))), woman ? C.fair : C.skin, band, wakes ? '#ff4f8a' : INKED);
   return b.d;
 }
 /** THE WHITE SHAPE one leaves behind it: bare plaster, its edge broken, cracks going out from it. */

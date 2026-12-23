@@ -5,6 +5,7 @@
 ##   play    `--trial=13`: a hero as the level select makes him walks and fights it to the throne: how long, how many awake at once
 ##   (WS_LAYING=pyramid_floor, pyramid_floor_n1, pyramid_floor_n2: which of its three layings)
 ##   mirrors half a minute of the mirrors catching, one after the other, to the door (with --write-movie)
+##           `--curious=1`: he strikes a lit mirror he comes by until it has caught
 ##   film    (the first laying) about a minute: the heads, the rank, a mirror struck, a trap used on a pack, the gold door (with --write-movie)
 ##   cost    the worst screens' draw calls and pictures held
 extends RefCounted
@@ -227,9 +228,10 @@ func _rules() -> void:
 	await _at(_past_rank(), 1.9)
 	_is(int(P.told.get("stepped out", 0)) >= R["figs"].size(), "the rank: %d of %d stepped out at once behind him" % [int(P.told.get("stepped out", 0)), R["figs"].size()])
 	# the beam: it burns them and not him
-	for m in M._monsters.list:
+	# (lifted off, not killed: a body that falls by a mirror turns it)
+	for m in M._monsters.list.duplicate():
 		if is_instance_valid(m) and not m.dead and not m.held_in:
-			m.damage(999999.0)
+			M._monsters.take_off(m)
 	var G0: Dictionary = P._mirrors[0]
 	var spot: Vector2 = G0["at"] + G0["way"] * 3.4
 	h.world = spot + G0["way"] * 3.0
@@ -240,10 +242,9 @@ func _rules() -> void:
 	for m in M._monsters.list:
 		if is_instance_valid(m) and not m.dead and m.kind == "skeleton" and m.world.distance_to(h.world) > 24.0:
 			one = m
-	for m in M._monsters.list:
+	for m in M._monsters.list.duplicate():
 		if is_instance_valid(m) and not m.dead and m != one and m.world.distance_to(h.world) < 22.0:
-			m.held_in = false
-			m.damage(999999.0)
+			M._monsters.take_off(m)
 	one.held_in = false
 	one.set_meta("row_hidden", false)
 	var life0: float = one.life
@@ -260,6 +261,21 @@ func _rules() -> void:
 	h._break_props(0, G0["at"] + Vector2(0.5, 0.2), 0.6)
 	await M._wait(0.8)
 	_is(int(G0["i"]) != i0, "his blow turns a mirror")
+	i0 = G0["i"]
+	if is_instance_valid(one) and not one.dead and not G0["caught"]:
+		one.world = G0["at"] + Vector2(1.6, 1.0)
+		one.damage(999999.0)
+		await M._wait(0.8)
+		_is(int(G0["i"]) != i0, "a body that falls by it turns it")
+	# (the first set back to where it began, whatever the blow and the body made of it)
+	for k in turning:
+		var G: Dictionary = P._mirrors[k]
+		G["caught"] = false
+		G["i"] = int(P.land["mirrors"][k]["start"])
+		G["way"] = G["outs"][G["i"]]
+		G["swing"] = 1.0
+	P._from = -1
+	P._trace()
 	# (the second set right before the first: nothing yet, for no light is on it)
 	var B: Dictionary = P._mirrors[turning[1]]
 	for n in 5:
@@ -409,6 +425,12 @@ func _play() -> void:
 	var lowest := 1.0
 	var marks: Array = []
 	var alone := 0.0
+	var curious: bool = M._arg("curious") == "1"
+	var sun := 0.0
+	if M._arg("from") != "":
+		s = float(M._arg("from"))
+		h.world = M._free_near(_way(s))
+		h.home = h.world
 	while t < 900.0:
 		await M.get_tree().process_frame
 		if M._inv != null and M._inv.visible:
@@ -441,7 +463,29 @@ func _play() -> void:
 			if not left.is_empty():
 				left.sort_custom(func(a, b): return a.world.distance_squared_to(h.world) < b.world.distance_squared_to(h.world))
 				p = left[0].world
-		_go(p, dt, 8.0)
+		# (a mirror with the sun on it, near his way: with nobody at him, he has a swing at it)
+		var glass = null
+		if curious and awake < 4:
+			for G in P._mirrors:
+				if G["lit"] and G["turns"] and not G["caught"] and G["at"].distance_to(h.world) < 9.0:
+					glass = G
+		if glass != null:
+			sun += dt
+			var to: Vector2 = glass["at"] - h.world
+			if to.length() < 2.0:
+				_push(Vector2.ZERO)
+				h._turn(to.normalized())
+				h.auto_attack = true
+				h.auto_whirl = false
+				_stuck = 0.0
+				continue
+			if to.length() < 3.0 and awake <= 1:
+				_push(to)
+				_stuck = 0.0
+				continue
+			_go(glass["at"], dt, 3.0)
+		else:
+			_go(p, dt, 8.0)
 		if _stuck > 4.0:
 			_is(false, "stuck at %s going for %s" % [h.world, p])
 			await M._snap_plain(dir + "/stuck.png")
@@ -449,6 +493,9 @@ func _play() -> void:
 			s += 2.0
 		if int(t / 60.0) != int((t - dt) / 60.0):
 			print("PYRAMID   %d s: at %s for %s, %d awake, told %s" % [int(t), h.world, p, awake, P.told])
+			for m in M._monsters.list:
+				if is_instance_valid(m) and not m.dead and not m.held_in and m.world.distance_to(h.world) < 9.0:
+					print("PYRAMID     by him: %s at %s, %s, life %d of %d, seen %s" % [m.kind, m.world, m.state, int(m.life), int(m.max_life), m.visible])
 		if marks.size() < int(s / 50.0):
 			marks.append("%d tiles at %d s" % [marks.size() * 50 + 50, int(t)])
 			print("PYRAMID   %s" % marks[-1])
@@ -459,6 +506,7 @@ func _play() -> void:
 	for m in L:
 		dead += 1 if not is_instance_valid(m) or m.dead else 0
 	print("PYRAMID walked to the throne in %d s; %d of %d fallen; %d awake at once at most; nobody in sight %d%% of the time; flasks %d; level %d; told %s" % [int(t), dead, L.size(), worst, int(100.0 * alone / t), pots, int(h.level) if h.get("level") != null else 0, P.told])
+	print("PYRAMID mirrors: %d struck, %d caught, %d s spent at them" % [int(P.told.get("mirrors struck", 0)), int(P.told.get("mirrors caught", 0)), int(sun)])
 	_is(t < 899.0, "he came to the throne")
 
 
