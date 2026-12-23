@@ -103,6 +103,7 @@ static func work_at(m) -> Dictionary:
 	w.to = w.base + Vector2(data["shift"]["x"], data["shift"]["y"])
 	m.art = w.art
 	m.set_meta("branches", w)
+	w.anew = REAR
 	w.build()
 	m.mgr.add_child(w)
 	return {"at": w.base, "face": Vector2(1, -1) if str(AT[lay][1]) == "r" else Vector2(-1, 1)}
@@ -210,7 +211,7 @@ static func beside(c) -> Vector2:
 const EYE := [[0.0, 0.0, 66.0, 2.0], [T.MOVE, 0.0, 66.0, 2.1], [T.OPEN, 0.0, 68.0, 2.2], [T.FALLS_1, 10.0, 72.0, 2.5], [T.FALLS_3, 44.0, 78.0, 2.5],
 	[T.OUT + 0.4, 84.0, 94.0, 2.2], [T.HIT, 84.0, 94.0, 2.2], [T.LOW, 90.0, 76.0, 1.8], [T.END - 0.1, 100.0, 52.0, 1.25], [T.END + 0.1, 100.0, 50.0, 1.2]]
 ## (the painted rear's: he whole between the bars, hoof to antler)
-const EYE_REAR := [T.UP, T.DOWN, 90.0, 101.0, 2.1]
+const EYE_REAR := [T.UP, T.DOWN, 92.0, 98.0, 2.0]
 static func eye(c, _v: Vector2) -> Dictionary:
 	var w = _wood(c)
 	var side: float = 1.0 if w == null or w.right else -1.0
@@ -249,6 +250,7 @@ class Wood extends Node:
 	var shine: Sprite2D
 	var right := true
 	var hero_to := Vector2.INF
+	var anew := false
 	var clumps: Array = []
 	var song = null
 	var done := false
@@ -294,7 +296,7 @@ class Wood extends Node:
 		# (his light in the mist and his breath, over the hero and all there is)
 		shine = _hang(int(pics["shine"]["frames"][0]), to, 60.0)
 		shine.visible = false
-		if REAR:
+		if anew:
 			_build_rear()
 
 	# --- the rear, painted ---
@@ -311,7 +313,7 @@ void fragment() {
 	float d = 9.0;
 	for (int i = 6; i >= 1; i--) { if (texture(TEXTURE, UV + px * float(i)).a < 0.5) { d = float(i); } }
 	float lum = dot(c.rgb, vec3(0.3, 0.5, 0.2));
-	float a = d < 2.5 ? 0.85 : (d < 7.0 && lum > 0.22 ? 0.42 : 0.0);
+	float a = d < 2.5 ? 0.9 : (d < 8.0 && lum > 0.2 ? 0.5 : 0.0);
 	COLOR = vec4(d < 2.5 ? vec3(0.96, 0.78, 0.45) : vec3(0.82, 0.58, 0.28), c.a > 0.5 ? a * glow : 0.0);
 }"
 	var rear := {}
@@ -438,7 +440,7 @@ void fragment() {
 		shine.visible = j >= 0 and j < (H["frames"] as Array).size()
 		if shine.visible:
 			_put(shine, int(H["frames"][j]))
-		if REAR:
+		if anew:
 			_rear(t)
 		# (the bellow's wind along the floor and past the hero: needles and moss driven by)
 		if t > T.DOWN and t < T.LOW and _drop <= 0.0:

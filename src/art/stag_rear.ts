@@ -43,7 +43,7 @@ export const POSES: Record<'side' | 'tall' | 'coiled', Rear> = {
     foreNear: [[26, 90, 12], [54, 94, 15], [60, 74, 15], [52, 64, 15]], foreFar: [[30, 98, -9], [62, 108, -12], [74, 92, -12], [69, 82, -12]], crest: [26, 128, 3], poll: [36, 140, 5], nose: [60, 128, 11], swing: 8, glow: 1 },
   tall: { rump: [-16, 62], withers: [-6, 118], hindNear: [[-9, 59, 10], [13, 48, 14], [-12, 33, 12], [-6, 10.5, 12], [3, 1.2, 13]], hindFar: [[-3, 60, -9], [25, 52, -10], [8, 36, -11], [17, 14, -11], [26, 5, -11]],
     foreNear: [[16, 104, 12], [42, 116, 15], [52, 98, 15], [46, 87, 15]], foreFar: [[18, 112, -9], [44, 132, -12], [60, 122, -12], [58, 111, -12]], crest: [2, 138, 3], poll: [10, 148, 5], nose: [34, 155, 11], swing: 8, glow: 1 },
-  coiled: { rump: [-33, 58], withers: [-3, 110], hindNear: [[-22, 57, 11], [5, 48, 15], [-24, 32, 13], [-17, 10.5, 13], [-8, 1.2, 14]], hindFar: [[-14, 60, -9], [19, 51, -10], [-1, 35, -11], [9, 14, -11], [18, 5, -11]],
+  coiled: { rump: [-33, 58], withers: [-3, 110], hindNear: [[-17, 60, 11], [8, 52, 15], [-30, 35, 13], [-20, 10.5, 13], [-11, 1.2, 14]], hindFar: [[-10, 61, -9], [22, 53, -10], [-3, 37, -11], [10, 14, -11], [19, 5, -11]],
     foreNear: [[23, 88, 13], [52, 97, 16], [57, 70, 16], [48, 60, 16]], foreFar: [[27, 100, -9], [59, 117, -12], [74, 95, -12], [68, 83, -12]], crest: [11, 134, 3], poll: [23, 148, 5], nose: [46, 128, 18], swing: 10, glow: 1 },
 };
 
@@ -91,16 +91,16 @@ export function built(P: Rear): Built {
     { a: on(L * 0.45, 17), b: on(L * 0.82, 21), ra: 15, rb: 19 },
     { a: on(L * 0.9, 20, 0), b: on(L * 0.98, 32, 2), ra: 16, rb: 10 },
     // (his near haunch, folded: the great muscle of it, and the thigh run down to his stifle)
-    { a: hip, b: mix3(hip, stifle, 0.45), ra: 17.5, rb: 14 },
-    { a: mix3(hip, stifle, 0.45), b: stifle, ra: 14, rb: 8 },
+    { a: hip, b: mix3(hip, stifle, 0.45), ra: 18, rb: 13.5 },
+    { a: mix3(hip, stifle, 0.45), b: stifle, ra: 13, rb: 7.5 },
   ]);
   const hind = (J: P3[], far: boolean): void => {
     const [h, st, hk, ft, tip] = J;
     const m: Mat = far ? 'far' : 'hide';
-    const heel = plus(hk, [-5, 3.8, 0]);
+    const heel = plus(hk, [-4.6, 4.6, 0]);
     if (far) put(m, 5, [{ a: h, b: st, ra: 13, rb: 7.5 }]);
     put(m, 2.6, [
-      { a: plus(st, [0, 0, 0]), b: mix3(st, hk, 0.45), ra: 8, rb: 6.6 }, { a: mix3(st, hk, 0.4), b: hk, ra: 6.4, rb: 3.4 },
+      { a: plus(st, [0, 0, 0]), b: mix3(st, hk, 0.45), ra: 7.4, rb: 5.6 }, { a: mix3(st, hk, 0.4), b: hk, ra: 5.4, rb: 3.3 },
       // (the string of his heel, the hock's hard point)
       { a: mix3(st, hk, 0.42), b: heel, ra: 3, rb: 1.6 }, { a: heel, b: hk, ra: 2.3, rb: 3.4 },
       { a: hk, b: mix3(hk, ft, 0.5), ra: 3.7, rb: 2.7 }, { a: mix3(hk, ft, 0.5), b: ft, ra: 2.6, rb: 3.1 },
@@ -126,7 +126,7 @@ export function built(P: Rear): Built {
   const fore = (J: P3[], far: boolean): void => {
     const [e, kn, ft, tip] = J;
     const m: Mat = far ? 'far' : 'hide';
-    const sh: P3 = far ? on(L * 0.94, 24, -9) : on(L * 0.95, 22, 12);
+    const sh: P3 = far ? on(L * 0.94, 24, -9) : on(L * 0.99, 23, 12);
     put(m, 4, [
       { a: sh, b: e, ra: far ? 9 : 11, rb: 8 }, { a: e, b: mix3(e, kn, 0.45), ra: 9, rb: 5.4 }, { a: mix3(e, kn, 0.45), b: kn, ra: 5.4, rb: 3.3 },
       { a: kn, b: plus(kn, [0.6, 0.6, 0]), ra: 4.4, rb: 4.1 },
@@ -193,7 +193,7 @@ export function built(P: Rear): Built {
   // HIS RIBS, bare like the staves of a barrel; two of them long snapped, and there the lantern shows
   const ribs: Built['ribs'] = [];
   for (let i = 0; i < 5; i++) {
-    const s = -20 + i * 8.2;
+    const s = [-19.5, -11.5, -3, 7.5, 16.5][i];
     const whole = i !== 2 && i !== 3;
     const wn = 17 + 1.3 * i, bow = 15 + 0.7 * i;
     const arc = (q: number): P3 => {
@@ -216,13 +216,12 @@ export function built(P: Rear): Built {
   const mid2 = (a: P3, b: P3, k: number, dy: number, dz: number): P3 => plus(mix3(a, b, k), [0, dy, dz]);
   const N = P.foreNear, F = P.foreFar;
   strips.push([mid2(N[0], N[1], 0.25, -6, 3), 15, 2.4, 'strip'], [mid2(N[0], N[1], 0.55, -4, 3), 10, 2, 'moss'], [mid2(F[0], F[1], 0.5, -4, 2), 14, 2.2, 'strip'], [mid2(F[0], F[1], 0.75, -3, 2), 8, 1.7, 'moss']);
-  strips.push([[P.rump[0] - 7, P.rump[1] - 2, 6], 15, 2.6, 'strip']);
-  strips.push([[hip[0] - 15, hip[1] - 4, 14], 19, 2.8, 'strip'], [[hip[0] - 9, hip[1] - 12, 22], 11, 2.4, 'moss']);
+  strips.push([[hip[0] - 14, hip[1] - 3, 14], 14, 2.8, 'strip'], [[hip[0] - 3, hip[1] - 12, 25], 12, 2.4, 'moss']);
   strips.forEach(([a, l, r, mat], i) => put(mat, 0.7, line([a, [a[0] + 1 - 2 * h1(i, 8), a[1] - l * 0.55, a[2] + 1.5], [a[0] - 1.5 + 3 * h1(i, 9), a[1] - l, a[2] + 1]], [r, r * 0.85, 0.5], 1.8), 0.5 * (h1(i, 5) - 0.5)));
   // his short tail, lifted
-  put('hide', 2, line([on(-2, 8, 0), on(-9, 3, 0), on(-14, 5, 0)], [4.5, 3.6, 0.8]), 0.1);
-  const hook = on(L * 0.56 + 19, 3.5, 2);
-  const lamp: P2 = [hook[0] + Math.sin(P.swing * D) * 24, hook[1] - Math.cos(P.swing * D) * 24];
+  put('hide', 2, line([[hip[0] - 13, hip[1] + 1, 0], [hip[0] - 20, hip[1] - 1, 0], [hip[0] - 23, hip[1] - 9, 0]], [4.4, 3.4, 0.7]), 0.3);
+  const hook = on(L * 0.56 + 23, 2, 2);
+  const lamp: P2 = [hook[0] + Math.sin(P.swing * D) * 26, hook[1] - Math.cos(P.swing * D) * 26];
   return { parts, B, ribs, hook, lamp, cut };
 }
 
@@ -360,7 +359,7 @@ export function rearPainted(P: Rear, outline = false): Px {
   // his edge: the enemy's pink, one dot, round the whole of him
   const has = (X: number, Y: number): boolean => X >= 0 && Y >= 0 && X < w && Y < h && T.who[Y * w + X] >= 0;
   const pink = rgb(ENEMY_RIM);
-  for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) if (!has(X, Y) && !px.d[(Y * w + X) * 4 + 3] && (has(X - 1, Y) || has(X + 1, Y) || has(X, Y - 1) || has(X, Y + 1))) put(Y * w + X, pink);
+  for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) if (!has(X, Y) && !px.d[(Y * w + X) * 4 + 3] && (has(X - 1, Y) || has(X + 1, Y) || has(X, Y - 1) || has(X, Y + 1))) put(Y * w + X, +has(X - 1, Y) + +has(X + 1, Y) + +has(X, Y - 1) + +has(X, Y + 1) > 3 ? ink : pink);
   return px;
 }
 
@@ -391,7 +390,9 @@ function lantern(px: Px, P: Rear, B: Built, T: ReturnType<typeof traced>): void 
   const { ax, ay, w } = REAR;
   const a = P.swing * D;
   const down: P2 = [Math.sin(a), -Math.cos(a)], side: P2 = [Math.cos(a), Math.sin(a)];
-  const set = (s: number, v: number, c: string, over = false): void => {
+  const K = 1.18;
+  const set = (s0: number, v0: number, c: string, over = false): void => {
+    const s = s0 < 9 ? s0 : 8 + (s0 - 9) * K, v = v0 * K;
     const X = Math.floor(ax + B.hook[0] + down[0] * s + side[0] * v), Y = Math.floor(ay - (B.hook[1] + down[1] * s + side[1] * v));
     // (his whole ribs, and what is before them, pass in front of it)
     const o = Y * w + X;
@@ -399,7 +400,7 @@ function lantern(px: Px, P: Rear, B: Built, T: ReturnType<typeof traced>): void 
     px.set(X, Y, c);
   };
   for (let s = -4; s < 11; s += 0.5) set(s, Math.floor(s) % 3 === 0 ? 0.6 : 0, Math.floor(s) % 3 === 1 ? IRON[1] : IRON[4]);
-  for (let s = 11; s <= 34; s += 0.5) for (let v = -7.5; v <= 7.5; v += 0.5) {
+  for (let s = 11; s <= 34; s += 0.25) for (let v = -7.5; v <= 7.5; v += 0.25) {
     const q = Math.abs(v);
     let c: string | null = null;
     if (s < 14) c = Math.abs(Math.hypot(s - 12.6, v) - 1.8) < 0.7 ? IRON[3] : null;
@@ -408,7 +409,7 @@ function lantern(px: Px, P: Rear, B: Built, T: ReturnType<typeof traced>): void 
     else if (s < 31) {
       // (its glass: the gold of it, one flame in the middle, four bars)
       if (q > 6) c = null;
-      else if (q > 5.2 || Math.abs(q - 2.6) < 0.35) c = IRON[0];
+      else if (q > 5.2 || Math.abs(q - 2.7) < 0.42) c = IRON[0];
       else c = Math.hypot(v * 1.1, (s - 26) * 0.7) < 3.4 ? GOLD[3] : GOLD[2];
       const fh = (s - 20.5) / 9;
       if (fh > 0 && q < 2.3 * Math.sin(Math.PI * Math.pow(cl(fh), 1.7))) c = GOLD[4];
@@ -495,7 +496,7 @@ export function lightPainted(P: Rear): Px {
     const b = bay(x, y);
     const dx = X - L[0], dy = Y - L[1];
     const d = Math.hypot(dx, dy);
-    const shade = Math.abs(Y - HERO_AT.y + 1.5 + (X - HERO_AT.x) * 0.045) - (4.5 + (X - HERO_AT.x) * 0.02);
+    const shade = Math.abs(Y - HERO_AT.y + 1.5 + (X - HERO_AT.x) * 0.045) - (5.5 + (X - HERO_AT.x) * 0.02);
     if (X > HERO_AT.x + 2 && shade < 0 && 1.05 - (X - HERO_AT.x) / 190 > b) { const c = rgb((X - HERO_AT.x) < 90 ? '#33443f' : '#4c5f5e'); p.d.set([c[0], c[1], c[2], 255], (y * w + x) * 4); continue; }
     // (his weight on the grass, under him)
     if (Math.pow((X + 2) / 44, 2) + Math.pow((Y - 1) / 9, 2) < 1.15 - b * 1.1) { set(y * w + x, '#33443f'); continue; }
@@ -513,10 +514,11 @@ export function lightPainted(P: Rear): Px {
       if (q < bar || q > 1 - bar) continue;
       const long = [230, 270, 360, 330, 270][i];
       const e = Math.min(q - bar, 1 - bar - q) / (0.5 - bar);
-      k = Math.pow(cl(1 - d / long), 0.95) * (0.66 + 0.4 * step01(0, 0.6, e));
+      k = Math.pow(cl(1 - d / long), 1.05) * (0.62 + 0.42 * step01(0, 0.6, e));
     }
     if (k <= 0) continue;
     k *= 0.78 + 0.5 * soft(X / 34 + 3, Y / 9, 21) - 0.35 * step01(0.55, 0.85, soft(X / 17, Y / 6, 31)) * step01(80, 220, d);
+    k = Math.min(k, d < 50 ? 1 : 0.86);
     // (what falls on the grass lies in flat streaks)
     if (Y < 2) k *= (y & 1 ? 0.45 : 0.95) * step01(-30, 0, Y);
     // (behind the hero, his own dark)
