@@ -14,18 +14,20 @@ extends "res://scripts/act1/act1.gd"
 const DIR := "res://assets/snowfolk"
 const FIGURES := ["snow_a", "snow_b", "snow_c", "snow_d", "snow_o"]
 const Ink := preload("res://scripts/snow/ink.gd")
-const SHIVER := 0.16
-const THAWS := 0.5
+const SHIVER := 0.12
+const THAWS := 0.3
 const FROSTS := 0.55
 const WAKE := 14.0 / 30.0
+## (how fast that waking goes)
+const WAKES := 1.35
 ## (all of him under it; none of it left)
 const ALL := 1.2
 const NONE := -0.2
 const CALM := 3.0
 const REACH := 13.0
 ## (how long a dead man lies as he fell; how long till he is under the snow)
-const COLD := 1.8
-const GONE := 5.2
+const COLD := 0.9
+const GONE := 2.5
 const LOOPS := ["idle", "walk", "slide"]
 const GAIT := {"pace": 3.5, "cycle": 1.0 / 30.0, "setOff": 0.0, "halt": 0.0, "stopAt": 1.7, "slack": 0.3, "trueBack": true}
 const THRUST := [{"id": "snow_spear:thrust", "clip": "attack", "long": 38.0 / 30.0, "hit": 20.0 / 30.0, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.45, "near": 0.0, "far": 2.1}]
@@ -46,6 +48,10 @@ var angry := false
 var calm := 0.0
 ## (stopped by HALT: seconds it still holds him, whatever is warm)
 var halted := 0.0
+## (how long the ring's edge has been on him; and whether he is one of the six who may come to the hero: battle.gd _warm, _turns)
+var warm := 0.0
+var turn := true
+var _goes := 1.0 if randf() < 0.5 else -1.0
 var charge := {}
 ## (on the Drummer's field he goes where drummer_fight.gd says; and once the Drummer has fallen he is snow for good)
 var led = null
@@ -243,7 +249,7 @@ func step(m, dt: float, hero) -> void:
 		return
 	if waking >= 0.0:
 		m.state = "chase"
-		waking += dt * _quick
+		waking += dt * _quick * WAKES
 		if waking >= WAKE:
 			waking = -1.0
 			# (nobody near: he does not strike the air, he comes)
@@ -261,6 +267,8 @@ func step(m, dt: float, hero) -> void:
 
 ## HE COMES ABREAST of the others, not behind them: a lane of his own beside the straight way, closing over the last two tiles.
 func tick(m, dt: float, dist: float, hero) -> bool:
+	if act == null and not turn and led == null and hero.alive and dist < STAND + 1.6:
+		return _stands_off(m, dt, dist, hero)
 	if act != null or not hero.alive or dist < 2.05 or dist > 13.0 or _struck < 0.2 or not m.sees_hero(hero):
 		return false
 	var f: Vector2 = (hero.world - m.world) / dist
@@ -277,6 +285,32 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	if mode != "walk":
 		_to("walk")
 	gt += dt * sp / float(GAIT["pace"])
+	return true
+
+
+## THOSE WHOSE TURN IT IS NOT keep a little off him, spears up, going round: they never stand in a heap.
+const STAND := 3.55
+func _stands_off(m, dt: float, dist: float, hero) -> bool:
+	var f: Vector2 = (hero.world - m.world) / maxf(dist, 0.01)
+	var side := Vector2(-f.y, f.x) * _goes
+	var w: Vector2 = side * 0.75 + f * clampf((dist - STAND) * 1.4, -1.3, 1.0)
+	for o in m.mgr.list:
+		if o != m and is_instance_valid(o) and not o.dead and o.world.distance_squared_to(m.world) < 1.1:
+			w += (m.world - o.world) * 0.9
+	var sp: float = m.speed * m.slow() * 0.62
+	var was: Vector2 = m.world
+	if w.length() > 0.25:
+		slide(m, w.limit_length(1.0) * sp * dt)
+	var gone: float = m.world.distance_to(was)
+	if gone < sp * dt * 0.25:
+		_goes = -_goes
+	m.face = m.face.slerp(f, 0.25).normalized()
+	m.state = "chase"
+	if mode != "walk":
+		_to("walk")
+	gt += gone / float(GAIT["pace"]) * (1.0 if w.dot(f) > -0.2 else -1.0)
+	if gt < 0.0:
+		gt += 40.0
 	return true
 
 
@@ -348,22 +382,26 @@ static func ink():
 	return _ink
 
 
+var _under := 0
+var _dim := 0
 func _wear(m) -> void:
 	if m._sprite == null or not near(m):
 		return
 	_dressed = true
 	var h := ice
 	if m.dead:
-		# (the cold takes the dead: ice over him, and then the snow)
-		h = NONE if m._dead_for < COLD else NONE + (m._dead_for - COLD) * 1.6
-	var k: int = Ink.step_of(h) * 2 + (1 if m.dead else 0)
+		# (within a second he is cold and dark; and then the snow closes over him: ink.gd)
+		h = NONE
+	_under = clampi(int((m._dead_for - COLD) / (GONE - COLD) * 10.0), 0, 10) if m.dead else 0
+	_dim = clampi(int(m._dead_for * 4.0), 0, 3) if m.dead else 0
+	var k: int = (Ink.step_of(h) * 2 + (1 if m.dead else 0)) * 64 + _under * 4 + _dim
 	if k != _shown_ice:
 		_shown_ice = k
-		m._sprite.material = _material(m, k >> 1)
+		m._sprite.material = _material(m, k >> 7)
 
 
 func _material(m, k: int) -> ShaderMaterial:
-	return ink().of(_coat + COATS.size() * (int(m.own_seed * 331.0) % 3), k, m.dead)
+	return ink().of(_coat + COATS.size() * (int(m.own_seed * 331.0) % 3), k, m.dead, 0.0, _under, _dim)
 
 
 func _undress(m) -> void:
@@ -379,8 +417,6 @@ func shown(m) -> Dictionary:
 		_undress(m)
 		return {"hide": true}
 	_wear(m)
-	if m.dead and m._dead_for > GONE - 1.0:
-		m._sprite.modulate.a = snappedf(GONE - m._dead_for, 0.2)
 	if m.dead:
 		return {}
 	if _up_t >= 0.0:

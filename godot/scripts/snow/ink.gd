@@ -16,6 +16,9 @@ uniform float edge = 1.0;
 uniform float seed = 0.0;
 uniform float tall = 46.0;
 uniform float crack = 0.0;
+uniform float sunk = 0.0;
+uniform float dim = 0.0;
+uniform float rim = 0.0;
 varying vec4 own;
 varying float up;
 const vec3 LYING[7] = vec3[7](vec3(0.298, 0.275, 0.565), vec3(0.416, 0.376, 0.667), vec3(0.541, 0.486, 0.737), vec3(0.706, 0.58, 0.769), vec3(0.847, 0.659, 0.729), vec3(0.949, 0.776, 0.714), vec3(1.0, 0.902, 0.824));
@@ -33,10 +36,14 @@ void fragment() {
 	float n = vn(p / 6.0) * 0.7 + vn(p / 2.6) * 0.3;
 	float deep = line + (n - 0.5) * 0.34 - up;
 	if (line < 0.0) deep = -1.0;
+	// (THE FALLEN GO UNDER: the snow closes over him from below, torn, what lies highest last)
+	float over = sunk * 1.35 - n * 0.75 - clamp(up + 0.12, 0.0, 0.6);
+	if (sunk > 0.0 && over > 0.09) discard;
 	if (d == 3) {
 		if (deep > 0.0) discard;
 		COLOR = vec4(1.0, 0.31, 0.541, 0.43 * edge);
 	}
+	else if (d == 1 && rim > 0.0 && deep <= 0.0 && (texture(TEXTURE, UV - vec2(0.0, TEXTURE_PIXEL_SIZE.y)).r * 255.0 < 3.5 || texture(TEXTURE, UV - vec2(TEXTURE_PIXEL_SIZE.x, 0.0)).r * 255.0 < 3.5)) { COLOR = vec4(vec3(0.93, 0.6, 0.46) * own.rgb, own.a); }
 	else if (d == 1) { COLOR = vec4((deep > 0.0 ? vec3(0.2, 0.18, 0.42) : vec3(0.055, 0.047, 0.141)) * own.rgb, own.a); }
 	else {
 		vec3 c = texelFetch(pal, ivec2(d, int(coat + 0.5)), 0).rgb;
@@ -60,6 +67,9 @@ void fragment() {
 			else c = mix(c, ICE[min(6, tone + 1)], 0.62);
 		}
 		else if (deep > -0.14 && line > 0.02 && line < 1.1) c = c * 0.72 + vec3(0.02, 0.02, 0.06);
+		if (rim > 0.0 && deep <= 0.0) c = c * 1.2 + vec3(0.035, 0.02, 0.03);
+		c = mix(c, dot(c, vec3(0.3, 0.5, 0.2)) * vec3(0.62, 0.62, 0.95), dim * 0.62);
+		if (sunk > 0.0 && over > 0.0) c = LYING[5];
 		COLOR = vec4(c * own.rgb, own.a);
 	}
 }
@@ -96,9 +106,10 @@ static func step_of(h: float) -> int:
 	return 0 if h <= -0.2 else clampi(ceili((h + 0.2) / 1.4 * STEPS), 1, STEPS)
 
 
-## `dead`: no edge of light on him.
-func of(coat: int, step: int, dead := false, crack := 0.0) -> ShaderMaterial:
-	var key := (coat * 64 + step * 2 + (1 if dead else 0)) * 4 + int(crack * 2.0)
+## `dead`: no edge of light on him; `under`: how far the snow is over him, 0 to 10; `cold`: how far his colours are gone, 0 to 3; `rim`: a great
+## one, its upper edge lit against the evening.
+func of(coat: int, step: int, dead := false, crack := 0.0, under := 0, cold := 0, rim := false) -> ShaderMaterial:
+	var key := (((coat * 64 + step * 2 + (1 if dead else 0)) * 4 + int(crack * 2.0)) * 16 + under) * 8 + cold * 2 + (1 if rim else 0)
 	if not _mats.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = _shader
@@ -109,6 +120,9 @@ func of(coat: int, step: int, dead := false, crack := 0.0) -> ShaderMaterial:
 		m.set_shader_parameter("tall", _tall)
 		m.set_shader_parameter("line", -1.0 if step == 0 else maxf(0.001, float(step) / STEPS * 1.4 - 0.2))
 		m.set_shader_parameter("crack", crack)
+		m.set_shader_parameter("sunk", under / 10.0)
+		m.set_shader_parameter("dim", cold / 3.0)
+		m.set_shader_parameter("rim", 1.0 if rim else 0.0)
 		m.set_shader_parameter("edge", 0.0 if dead else 1.0)
 		_mats[key] = m
 	return _mats[key]

@@ -120,7 +120,7 @@ static func unpack(m: String, want: Array) -> Dictionary:
 
 
 ## Which moves he has in each look.
-const IN_LOOK := {1: ["frozen", "idle", "walk", "beat", "sweep", "slam", "lift", "gather", "charge", "slide", "stamp", "shake"],
+const IN_LOOK := {1: ["idle", "walk", "beat", "sweep", "slam", "lift", "gather", "charge", "slide", "stamp", "shake"],
 	2: ["idle", "walk", "beat", "sweep", "slam", "lift", "gather", "charge", "slide", "stamp", "smash"],
 	3: ["idle", "walk", "sweep", "gather", "charge", "slide", "pound", "fall"]}
 

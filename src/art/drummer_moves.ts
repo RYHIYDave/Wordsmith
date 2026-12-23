@@ -228,6 +228,27 @@ export const MOVES: Readonly<Record<string, Move>> = {
       [81, { ...STAND, feet: undefined as never }],
     ], [(f) => foreUp(f - 6, 0, 1.75, 16), (f) => foreUp(f - 6, 1, 1.95, 16), step(2, [12, 22, [-24, 20, 0], 4], [66, 76, HOME[2], 4]), step(3, [8, 16, [-50, -20, 0], 3], [72, 81, HOME[3], 3])], [[0, 20, 40, 32], [1, 20, 40, 46]]),
   },
+  // HE WAKES (his entrance, drummer_fight.gd `_entering`): out of the very pose he froze in, the club over the drum since that day; the ice falls
+  // off him while he only shivers; then he gathers all his weight behind that one blow, slowly, and it comes down
+  wake: {
+    frames: 116, hit: 71, looks: [1], picks: [0, 10, 20, 30, 35, 40, 45, 50, 55, 60, 65, 69, 70, 71, 74, 82, 92, 104],
+    pose: move(116, [
+      [0, { ...POSE.frozen, feet: undefined as never, ice: 0.5, swing: 0 }],
+      [14, { head: [-3, 0, 2], ears: [0.42, 0.5], roll: 1.6 }],
+      [26, { head: [-8, 0, -2], ears: [0.6, 0.7], roll: -1.6, mouth: 0.25 }],
+      [40, { lean: 7, by: [5, 0, -6], roll: 0, head: [12, 0, 0], ears: [0.2, 0.2], drag: 20, mouth: 0.1, trunk: T([10, 0], [40, 0], [26, 0], [-66, 0], [-92, 0]) }],
+      [62, { ...high, feet: undefined as never, ice: 0.5, lean: -21, trunk: T([40, 0], [84, 0], [112, 0], [158, 0], [206, 0]) }, smooth],
+      [68, { lean: -24, by: [-11, 0, -11], head: [-37, 0, 0], drag: 14, trunk: T([44, 0], [90, 0], [124, 0], [178, 0], [230, 0]) }],
+      [69, { lean: -12, by: [-4, 0, -9], head: [-30, 0, 0], ears: [0.7, 0.7], drag: 40, swing: 12, trunk: T([46, 0], [74, 0], [92, 0], [118, 0], [140, 0]) }, linear],
+      [70, { lean: 1, by: [4, 0, -9], ears: [0.7, 0.7], drag: 46, swing: 16, mouth: 0.6, trunk: T([44, 0], [52, 0], [26, 0], [10, 0], [6, 0]), onto: 0 }, linear],
+      [71, { ...beat, feet: undefined as never, ice: 0.5, mouth: 0.3, drag: 10 }, linear],
+      [72, { lean: 12, by: [10, 0, -12], drag: -30, ears: [1.1, 1.1] }, linear],
+      [80, { lean: 11, by: [10, 0, -11], ears: [0.8, 0.8], drag: 20, beat: 0.8 }],
+      [88, { ears: [0.4, 0.4], drag: 20, beat: 0.7, swing: 18, mouth: 0 }],
+      [100, { lean: 4, by: [2, 0, -3], head: [-6, 0, 0], onto: 0, beat: 0, swing: -4, trunk: T([20, 0], [16, 0], [-60, 0], [-80, 0], [-50, 0]) }],
+      [115, { ...STAND, feet: undefined as never }],
+    ], [planted([33, 18, 0], [[46, 69, [30, 19, 15], 6], [69, 71, [47, 25, 0], 0], [100, 113, HOME[0], 6]]), planted([20, -18, 0], [[90, 102, HOME[1], 4]]), planted([-38, 17, 0], [[36, 48, [-34, 18, 0], 5], [103, 114, HOME[2], 4]]), planted([-52, -16, 0], [[30, 42, [-60, -17, 0], 6], [92, 106, HOME[3], 5]])], [[0, 46, 71, 34]]),
+  },
   // HIS FALL: the hind legs first, slowly; then the fore; the trunk comes up once more over the drum's place, and does not come down
   fall: {
     frames: 126, looks: [3], picks: [0, 6, 12, 19, 26, 32, 38, 47, 56, 71, 84, 92, 100, 112],

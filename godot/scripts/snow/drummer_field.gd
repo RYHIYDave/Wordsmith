@@ -533,6 +533,19 @@ func beat_of(D, m: String, f: int) -> void:
 				say("slam", -15.0, 0.6)
 				hero.kick(0.8)
 				snow.grains(foot + Vector2(randf_range(-60, 60), randf_range(-14, 14)), 8, 70.0)
+		"wake":
+			if f == 34:
+				say("chained_roar", -10.0, 0.5)
+			if f == 44:
+				say("f3_chains", -6.0, 0.7)
+			if f == 58:
+				say("boss_roar", -6.0, 0.55)
+				breath(D.on(D.part("root")), Vector2(-26, -10))
+			if f == 69:
+				say("swing", 1.0, 0.5)
+			if f == 71:
+				_boom(D, skin, false)
+				crack(D.under(D.part("drum")) + Vector2(-20, 34), 1, 20.0)
 		"beat", "smash":
 			if f == 6:
 				say("chained_roar", -13.0, 0.6)

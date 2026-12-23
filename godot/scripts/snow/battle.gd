@@ -12,20 +12,30 @@ extends Node2D
 
 ## PICTURES FIRST: off until the yes.
 static var SNOW := false
-## HOW A SHOUT LOOKS, not chosen yet: "word", the word in ice; "voice", the sound itself as blades of ice.
-static var SHOUT_LOOK := "word"
+## HOW A SHOUT LOOKS, not chosen yet, one number (`--shout=N`): 1 the word in ice, 2 the breath as a plume of ice, 3 the voice itself as blades
+## of ice (no letters); 0 no shouts at all.
+static var SHOUT_LOOK := 3
 
 const Iso := preload("res://scripts/iso.gd")
 const DIR := "res://assets/battle/"
 const RING := 4.0
 const LEAVES := 4.35
+## (who is not wholly ice hears him from further off: how near he wakes, how far he follows; the rest go by the ring)
+const BANDS := {"half": [7.5, 11.0], "xbow": [6.2, 10.5], "engine": [10.5, 15.0]}
+## (a great one the ring's edge only touches takes its time, both ways: seconds, and a hand's breadth of floor)
+const LAG_IN := 0.28
+const LAG_OUT := 0.9
+const BREADTH := 0.45
+## THE KNOT: so many at a time come within reach of him; the others stand off this far, going round, till a place is free
+const REACH_HIM := 6
+const STAND_OFF := 3.55
 const CLOSES := 3.0
 const HIST := 10
 const CAST := Vector2(1.42, 0.36)
 ## (the way the army charges, over the floor)
 const CHARGE := Vector2(0.62, -0.785)
-const GRAINS := 700
-const ARROW_DMG := 9.0
+const GRAINS := 1100
+const ARROW_DMG := 34.0
 
 const Folk := preload("res://scripts/snow/folk.gd")
 ## (what the five others throw and leave, once one of them is here: folk_fx.gd)
@@ -109,12 +119,21 @@ void fragment() {
 		}
 		if (t >= 0.0) {
 			bool shut = d < 5;
-			if (edge > 0.97) c = snow[shut ? 3 : 10].rgb;
-			else if (edge > 0.9) c = snow[2 + int(n * 1.4 + 0.5)].rgb;
+			float isle = texelFetch(wet, q + ivec2(0, 256), 0).r;
+			if (edge > 0.93) {
+				// (the snow's broken lip: in its own blue shade, and only where it looks at the sun a thin line of light)
+				vec2 o = normalize((p - been[int(t * 9.0 + 0.5)]) / vec2(181.0, 90.5));
+				if (edge < 0.99) c = snow[shut ? 1 : 3 + int(n * 1.5)].rgb;
+				else if (edge < 1.02 && dot(o, vec2(0.93, 0.36)) > 0.45 && !shut) c = snow[9].rgb;
+			}
+			else if (edge > 0.93 - isle * 0.5) {
+				// (SLUSH: grey and blue, and the brown ground coming through it in torn patches)
+				float s = isle * 0.7 + n * 0.3;
+				c = s > 0.62 ? snow[shut ? 3 : 6].rgb : (s > 0.5 ? snow[shut ? 2 : 4].rgb : (s > 0.43 ? mix(snow[2].rgb, EARTH[2], 0.5) : EARTH[1 + int(n * 1.9)]));
+			}
 			else {
-				float isle = texelFetch(wet, q + ivec2(0, 256), 0).r;
 				float need = 0.82 - edge * 0.3;
-				if (edge > 0.52 && isle > need) c = snow[isle < need + 0.03 ? 3 : (shut ? 4 : (isle > need + 0.1 ? 9 : 7))].rgb;
+				if (edge > 0.52 && isle > need) c = snow[isle < need + 0.03 ? 3 : (shut ? 4 : (isle > need + 0.1 ? 7 : 5))].rgb;
 				else {
 					int k = int(texelFetch(wet, q, 0).r * 255.0 / 32.0 + 0.5);
 					if (shut) k = max(0, k - 1);
@@ -122,7 +141,7 @@ void fragment() {
 					float age = t + (n - 0.5) * 0.3 * min(1.0, t * 9.0);
 					if (age > 0.12) {
 						float frost = texelFetch(wet, q + ivec2(512, 256), 0).r;
-						if (frost < age * 1.3 - 0.12) c = frost < age * 1.3 - 0.26 ? snow[d].rgb : snow[shut ? 4 : 9].rgb;
+						if (frost < age * 1.3 - 0.12) c = frost < age * 1.3 - 0.26 ? snow[d].rgb : snow[shut ? 3 : 6].rgb;
 						else c = CAUGHT[frost > 0.99 ? 6 : clamp(int(float(k) * 0.8 + age * 1.6), 0, 5)];
 					}
 				}
@@ -176,6 +195,7 @@ func begin() -> void:
 	fight = DrummerFight.new()
 	add_child(fight)
 	fight.lay(self)
+	_lay_folk()
 	var loot = main.loot
 	var pool: Array = loot.drops_at(loot.power()).filter(func(w): return loot.pics.has("word:" + str(w)))
 	if not pool.is_empty():
@@ -205,6 +225,11 @@ func _process(dt: float) -> void:
 		been.append(Iso.to_screen(p.x, p.y))
 	_mat_g.set_shader_parameter("been", been)
 	_warm(dt)
+	_turns(dt)
+	_clear_him(dt)
+	_still = _still + dt if hero.world.distance_to(_stood) < 0.7 else 0.0
+	if _still == 0.0:
+		_stood = hero.world
 	_fly(dt)
 	_bits_go(dt)
 	_casts.queue_redraw()
@@ -224,24 +249,99 @@ func _warm(dt: float) -> void:
 			continue
 		var s = m.h2
 		var d2: float = m.world.distance_squared_to(ring)
+		var k: String = m.kind.substr(5)
+		var big: bool = k in Folk.KINDS and s is Folk
 		if s.frozen:
-			if s.halted <= 0.0 and not s.for_good and hero.alive and d2 < RING * RING:
+			var r: float = BANDS[k][0] if BANDS.has(k) and big else RING
+			s.warm = s.warm + dt if d2 < r * r else 0.0
+			if s.halted <= 0.0 and not s.for_good and hero.alive and s.warm > 0.0 and (not big or s.warm >= LAG_IN or d2 < (r - 0.8) * (r - 0.8)):
 				s.thaw(m)
 				stats["thawed"] += 1
 			continue
 		awake += 1
 		if not s.charge.is_empty():
 			continue
-		if d2 < LEAVES * LEAVES:
+		var out: float = (BANDS[k][1] if BANDS.has(k) and big else LEAVES) + (BREADTH if big else 0.0)
+		if d2 < out * out:
 			s.calm = 0.0
 			s.angry = false
 			continue
 		# (one struck in his ice comes for as long as the hero is anywhere he might reach)
 		s.calm = 0.0 if s.angry and m.world.distance_squared_to(hero.world) < s.REACH * s.REACH else s.calm + dt
-		if s.calm > (s.CALM if s.angry else 0.12) and not (s._thawing or s.shiver >= 0.0):
+		if s.calm > (s.CALM if s.angry else (LAG_OUT if big else 0.12)) and not (s._thawing or s.shiver >= 0.0):
 			s.freeze(m)
 			stats["froze"] += 1
 	stats["awake_most"] = maxi(stats["awake_most"], awake)
+
+
+## THE FIVE OTHERS where the way has them (land.json `folk`), in their ice, looking down the way he comes.
+func _lay_folk() -> void:
+	var i := 0
+	for q in land.get("folk", []):
+		Folk.put(monsters, str(q["k"]), Vector2(q["x"], q["y"]), -CHARGE.rotated((i % 3 - 1) * 0.12), 900 + i)
+		i += 1
+
+
+## THE LAST FIELD: the five others are gone from the floor as its fight begins (their pictures make room for his), and what they threw.
+func folk_off(_at: Vector2) -> void:
+	for m in monsters.list.duplicate():
+		if is_instance_valid(m) and m.h2 is Folk:
+			monsters.take_off(m)
+	if folk != null:
+		for q in folk.stuck:
+			q["s"].queue_free()
+		for k in ["stuck", "bolts", "balls", "shades", "ways", "bits"]:
+			folk.get(k).clear()
+	for k in Folk.KINDS:
+		monsters._figures.erase("snow_" + k)
+
+
+## THE HERO FELL IN HIS FIGHT and is up again outside the field (main.gd _retry_wake): the Drummer as the floor laid him, whole, in his ice, and his
+## army with him.
+func again() -> void:
+	fight.leave()
+	fight.queue_free()
+	fight = DrummerFight.new()
+	add_child(fight)
+	fight.short = true
+	fight.lay(self)
+	ring = hero.world
+	for i in _hist.size():
+		_hist[i] = ring
+
+
+## SIX AT A TIME: the nearest of the awake have a place by him, and keep it till they fall or he has left them; the great ones take theirs first.
+var _turn_t := 0.0
+func _turns(dt: float) -> void:
+	_turn_t -= dt
+	if _turn_t > 0.0:
+		return
+	_turn_t = 0.2
+	var free := REACH_HIM
+	var men: Array = []
+	for m in monsters.list:
+		if not is_instance_valid(m) or m.dead or not m.kind.begins_with("snow_") or m.h2.frozen:
+			continue
+		var d: float = m.world.distance_to(hero.world)
+		if m.h2 is Folk:
+			free -= 1 if d < 3.2 else 0
+		else:
+			men.append([d - (1.1 if m.h2.turn else 0.0), m])
+	men.sort_custom(func(a, b): return a[0] < b[0])
+	for i in men.size():
+		men[i][1].h2.turn = i < maxi(2, free)
+	stats["near_most"] = maxi(int(stats.get("near_most", 0)), men.filter(func(q): return q[1].world.distance_to(hero.world) < 2.5).size())
+
+
+## HE IS SEEN: whoever stands before him on the picture is seen through while he does.
+func _clear_him(dt: float) -> void:
+	for m in monsters.list:
+		if not is_instance_valid(m) or m.dead or not m.kind.begins_with("snow_"):
+			continue
+		var d: Vector2 = m.position - hero.position
+		var over: bool = d.y > 2.0 and d.y < (150.0 if m.kind == "snow_engine" else 62.0) and absf(d.x) < (90.0 if m.kind == "snow_engine" else (46.0 if m.h2 is Folk else 24.0))
+		if over or m.modulate.a < 1.0:
+			m.modulate.a = move_toward(m.modulate.a, 0.42 if over else 1.0, dt * 5.0)
 
 
 ## A man struck in his ice (soldier.gd step): he and those right beside him are out of it, and come.
@@ -260,9 +360,16 @@ func struck_ice(m) -> void:
 # --- the shouts ---
 
 func _make_shouts() -> void:
-	var tex: Texture2D = load(DIR + "shouts.png")
+	_bits_n = Node2D.new()
+	_bits_n.z_index = 1
+	_bits_n.draw.connect(_draw_bits)
+	add_child(_bits_n)
+	if SHOUT_LOOK == 0:
+		return
+	_shout_tex = load(DIR + "shouts%d.png" % SHOUT_LOOK)
+	var tex := _shout_tex
 	for q in land["shouts"]:
-		var c: Dictionary = _cuts["shouts"]["%s_%s" % [q["word"], SHOUT_LOOK]]
+		var c: Dictionary = _cuts["shouts"]["%s_%d" % [q["word"], SHOUT_LOOK]]
 		var s := Sprite2D.new()
 		s.texture = tex
 		s.centered = false
@@ -274,10 +381,9 @@ func _make_shouts() -> void:
 		s.offset = Vector2(-c["ax"], -c["ay"]) - Vector2(100, 6)
 		stands.add_child(s)
 		_shouts.append({"word": str(q["word"]), "at": Vector2(q["x"], q["y"]), "pack": int(q["pack"]), "node": s, "cut": c, "left": true})
-	_bits_n = Node2D.new()
-	_bits_n.z_index = 1
-	_bits_n.draw.connect(_draw_bits)
-	add_child(_bits_n)
+
+
+var _shout_tex: Texture2D = null
 
 
 ## A blow of his at `at`, `rad` tiles round (hero.gd _break_props): the shout it reaches breaks, and does what it says.
@@ -355,10 +461,9 @@ func _bits_go(dt: float) -> void:
 func _draw_bits() -> void:
 	_draw_breaths()
 	_bits_n.draw_set_transform(Vector2.ZERO)
-	var tex: Texture2D = load(DIR + "shouts.png")
 	for b in _bits:
 		_bits_n.draw_set_transform((b["p"] as Vector2).round() + b["r"].size / 2.0, snappedf(b["a"], 0.4), Vector2.ONE)
-		_bits_n.draw_texture_rect_region(tex, Rect2(-b["r"].size / 2.0, b["r"].size), b["r"], Color(1, 1, 1, clampf((1.5 - b["t"]) * 3.0, 0.0, 1.0)))
+		_bits_n.draw_texture_rect_region(_shout_tex, Rect2(-b["r"].size / 2.0, b["r"].size), b["r"], Color(1, 1, 1, clampf((1.5 - b["t"]) * 3.0, 0.0, 1.0)))
 
 
 # --- the arrows ---
@@ -413,6 +518,8 @@ func _set_arrow(a: Dictionary) -> void:
 	_asm.set_instance_transform_2d(a["i"], Transform2D(-0.2, (p + CAST * h).round()))
 
 
+var _still := 0.0
+var _stood := Vector2.INF
 func _loose(a: Dictionary, now := false) -> void:
 	a["is"] = "shakes"
 	a["t"] = a["wait"] * (0.5 if now else 1.0)
@@ -438,12 +545,17 @@ func _fly(dt: float) -> void:
 					a["t"] = 0.0
 					a["from"] = a["p"]
 					a["high"] = a["h"]
+					a["by"] = Vector2(400, -72)
+					# (one who stands still is where they come down: every second of those behind him; its shadow runs to him before it)
+					var him: Vector2 = Iso.to_screen(hero.world.x, hero.world.y) - a["p"]
+					if _still > 0.45 and a["i"] % 2 == 0 and him.x > 60.0 and him.length() < 620.0:
+						a["by"] = him + Vector2(randf_range(-26, 26), randf_range(-13, 13))
 					grains(a["p"] - Vector2(0, a["h"]), 3, 40.0)
 			"flies":
 				# (on, along the charge, nosing over; its shadow runs ahead to where it will come down)
 				a["t"] += dt
 				var k: float = minf(1.0, a["t"] / 0.85)
-				a["p"] = a["from"] + Vector2(400, -72) * k
+				a["p"] = a["from"] + a["by"] * k
 				a["h"] = maxf(4.0, a["high"] * (1.0 + 0.25 * k - 1.25 * k * k))
 				a["turn"] = lerpf(-0.22, 0.42, k)
 				_set_arrow(a)

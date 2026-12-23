@@ -2,6 +2,7 @@
 //   <move>.bin, <move>.json   its pictures at one byte a dot, cut in strips; inks.png the list of colours
 //   npx tsx tools/godot_drummer.ts paint <cache> <move> <yaw> ...   paints them into the cache (minutes: several at a time side by side)
 //   npx tsx tools/godot_drummer.ts pack <cache> [half]               packs what the cache holds
+//   npx tsx tools/godot_drummer.ts pack <cache> only <move> ...      packs those alone, by the colours already in inks.png (new ones added)
 // A picture he wears in more looks than one is held once: what is the same in all of them, and for each look what is its own.
 import fs from 'node:fs';
 import zlib from 'node:zlib';
@@ -16,7 +17,7 @@ const [, , job, CACHE, ...rest] = process.argv;
  *  camera (left, down left, down right, right): so his drum, and his rearing, are never lost behind him. The lift and the sweep, which
  *  reaches far to either side of where he looks, from the four corners. */
 const FACED = ['beat', 'stamp', 'shake', 'smash', 'pound', 'fall', 'frozen'];
-const YAWS = (m: string): number[] => (FACED.includes(m) ? [-45, 270, 45, 90] : ['lift', 'sweep'].includes(m) ? [-45, 45, 135, 225] : [-45, 0, 45, 90, 135, 180, 225, 270]);
+const YAWS = (m: string): number[] => (m === 'wake' ? [-45] : FACED.includes(m) ? [-45, 270, 45, 90] : ['lift', 'sweep'].includes(m) ? [-45, 45, 135, 225] : [-45, 0, 45, 90, 135, 180, 225, 270]);
 const looksOf = (m: string): readonly (1 | 2 | 3)[] => (m === 'frozen' ? [1] : MOVES[m].looks);
 const picksOf = (m: string): readonly number[] => (m === 'frozen' ? [0] : MOVES[m].picks);
 const CAN = { w: 1120, h: 860, ax: 560, ay: 500 };
@@ -60,6 +61,15 @@ if (job === 'paint') {
     console.log(m, yaw, out.length, 'pictures', Math.round((Date.now() - t0) / 100) / 10, 's');
   }
 }
+/** The colours packed before, by their numbers. */
+function INKS(inks: Map<number, number>, row: Uint8Array): void {
+  const b = fs.readFileSync(`${OUT}/inks.png`), part: Record<string, Buffer> = {};
+  for (let o = 8; o < b.length;) { const n = b.readUInt32BE(o), t = b.toString('latin1', o + 4, o + 8); part[t] = Buffer.concat([part[t] ?? Buffer.alloc(0), b.subarray(o + 8, o + 8 + n)]); o += n + 12; }
+  const raw = zlib.inflateSync(part.IDAT);
+  if (part.IHDR[9] !== 3 || part.IHDR[8] !== 8 || raw[0] !== 0) throw new Error('inks.png is not a picture of 256 colours');
+  for (let i = 0; i < 256; i++) { const q = raw[i + 1]; row.set([...part.PLTE.subarray(q * 3, q * 3 + 3), part.tRNS && q < part.tRNS.length ? part.tRNS[q] : 255], i * 4); }
+  for (let i = 1; i < 256; i++) if (row[i * 4 + 3]) inks.set(((row[i * 4] << 16) | (row[i * 4 + 1] << 8) | row[i * 4 + 2]) * 256 + row[i * 4 + 3], i);
+}
 if (job === 'pack') {
   fs.mkdirSync(OUT, { recursive: true });
   interface P { f: number; l: number; w: number; h: number; x: number; y: number; at: number; n: number; club: number[]; hold: number[]; drum: number[]; root: number[]; d: Uint8Array }
@@ -68,7 +78,9 @@ if (job === 'pack') {
   const GS = ['same', 'back1', 'back2', 'drum1', 'drum3'];
   let total = 0, disk = 0;
   const held: Record<number, number> = {}, per1: Record<string, number> = {};
-  for (const m of ['frozen', ...Object.keys(MOVES)]) {
+  const ONLY = rest[0] === 'only' ? rest.slice(1) : null;
+  if (ONLY) INKS(inks, row);
+  for (const m of ONLY ?? ['frozen', ...Object.keys(MOVES)]) {
     const W = 2048, STRIP = 24, strips: { d: Uint8Array; w: number; h: number; sx: number; sy: number; key: number; g: string }[] = [], lists: Record<string, unknown> = {}, where: Record<string, unknown> = {};
     let count = 0;
     for (const yaw of YAWS(m)) {

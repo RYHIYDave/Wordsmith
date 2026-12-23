@@ -101,7 +101,7 @@ func _men(f: Callable) -> Array:
 func _rules() -> void:
 	h.unhurt = true
 	var all := _men(func(_m): return true)
-	_is(all.size() > 380 and all.all(func(m): return m.h2.frozen or m.world.distance_to(h.world) < 5.0), "%d men, frozen" % all.size())
+	_is(all.size() > 240 and all.all(func(m): return m.h2.frozen or m.world.distance_to(h.world) < 5.0), "%d men, frozen" % all.size())
 	# (everyone can be reached)
 	var seen := {}
 	var todo := [Vector2i(M.map.start.floor())]

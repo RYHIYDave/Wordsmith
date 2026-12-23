@@ -770,7 +770,7 @@ const GOLD_SHARE := 0.25
 static var BOSS_RETRY := true
 ## (each put here only once its check has it right, every row: check_boss_retry.gd; not: floor 9's side bosses (an ordinary fall), the
 ## Warped Wordsmith (the bottom of the shaft is an endless level: a death there is the hero's end, as before))
-const RETRY_KINDS := ["warden", "headsman", "amalgam", "chained", "fleshmancer", "unfinished", "queen", "cantor", "stag", "crier",
+const RETRY_KINDS := ["drummer", "warden", "headsman", "amalgam", "chained", "fleshmancer", "unfinished", "queen", "cantor", "stag", "crier",
 	"eye", "ratking", "scraper", "quill", "physician", "censor", "princess", "prince", "gqueen", "gking", "moth"]
 ## (for the check only: kinds tried before they are put among RETRY_KINDS: check_boss_retry.gd)
 static var RETRY_TRY: Array = []
@@ -1324,7 +1324,7 @@ func _ready() -> void:
 	if _arg("snow") != "":
 		SnowBattle.SNOW = _arg("snow") == "1"
 	if _arg("shout") != "":
-		SnowBattle.SHOUT_LOOK = _arg("shout")
+		SnowBattle.SHOUT_LOOK = int({"none": 0, "word": 1, "plume": 2, "voice": 3}.get(_arg("shout"), int(_arg("shout"))))
 	if _arg("facings") == "1":
 		preload("res://scripts/facings.gd").FACINGS = true
 	elif _arg("facings") == "0":
@@ -11282,7 +11282,12 @@ func _retry_wake() -> void:
 			stag = stag or (m.boss and m.kind == "stag")
 			_monsters.take_off(m)
 	for rec in _monsters.boss_recs:
-		_monsters.remake(rec)
+		# (one who lays himself: the snow's Drummer, his ice and his army with him: snow/battle.gd again)
+		if not rec.get("own", false):
+			_monsters.remake(rec)
+	var own_field: bool = snow != null and is_instance_valid(snow) and snow.fight != null
+	if own_field:
+		snow.again()
 	# (BOSS INTROS ON A RETRY, boss_cine.gd BOSS_INTROS_ON_RETRY: the kinds of this fight noted, for the short opening when it is off)
 	for rec in _monsters.boss_recs:
 		preload("res://scripts/boss_cine.gd").again[str(rec["m"]["kind"])] = true

@@ -1,5 +1,5 @@
-## THE SNOW'S FIVE OTHER MONSTERS (kinds "snow_half", "snow_xbow", "snow_wall", "snow_high", "snow_engine"), behind battle.gd SNOW, off; nothing
-## lays them on a floor yet. Painted by src/art/snowfolk_*.ts, baked by tools/godot_bake_snowfolk.ts. Frozen, thawed and frozen again as the
+## THE SNOW'S FIVE OTHER MONSTERS (kinds "snow_half", "snow_xbow", "snow_wall", "snow_high", "snow_engine"), behind battle.gd SNOW, off; battle.gd
+## lays them where the way teaches them (src/art/snow_land.ts FOLK). Painted by src/art/snowfolk_*.ts, baked by tools/godot_bake_snowfolk.ts. Frozen, thawed and frozen again as the
 ## army's men are (soldier.gd, which this goes by); what they throw and leave: folk_fx.gd.
 ##   THE HALF-THAWED turns himself with his pole, an eighth at a stroke, and slides, spinning, sword out: whoever is in his way goes down, his
 ##     own too; the edge of the snow throws him back. A blow cracks his block; the next one breaks it, and he is an officer on his legs.
@@ -166,7 +166,7 @@ func wakes_into() -> Array:
 
 
 func _material(m, k: int) -> ShaderMaterial:
-	return ink_of(who).of(0, k, m.dead, _crack)
+	return ink_of(who).of(0, k, m.dead, _crack, _under, _dim, who in ["wall", "high"])
 
 
 func thaw(m, by_blow := false) -> void:

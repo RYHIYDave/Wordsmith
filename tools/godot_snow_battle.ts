@@ -3,7 +3,7 @@
 //   g_<x>_<y>.png                 the snow, in blocks of 512, one byte a dot (nothing over the ridge)
 //   wet.png                       four measures of the thawed ground, tiling: its tone, its ragged edge, its islands, its frost
 //   sky.png, far1.png .. far3.png the evening and the mountain; the far army in three depths, each tiling
-//   things.png, shouts.png, arrow.png, chest.png
+//   things.png, shouts1.png .. shouts3.png, arrow.png, chest.png
 //   node --import tsx tools/godot_snow_battle.ts [--data|--ground|--back|--things]      (no name: all, about a minute)
 import fs from 'node:fs';
 import zlib from 'node:zlib';
@@ -12,7 +12,7 @@ import { HORSES, HORSE_CANVAS, POSES, cart, horse, man, standard } from '../src/
 import type { Shot } from '../src/art/snow_army';
 import { GLASS, SNOW, Scene, castOf, lay, paintFar, paintPlain, vn } from '../src/art/snow_battle';
 import type { Mark, Placed, RGB } from '../src/art/snow_battle';
-import { BOSS, CHESTS, FROM, GRID, LONG, PACKS, RISE, SWARMS, SX, THINGS, at, bankOf, open, pools, ridgeOf, toTile, wayY } from '../src/art/snow_land';
+import { BOSS, CHESTS, FOLK, FROM, GRID, LONG, PACKS, RISE, SWARMS, SX, THINGS, at, bankOf, open, pools, ridgeOf, toTile, wayY } from '../src/art/snow_land';
 import { SHOUT_CANVAS, shout } from '../src/art/snow_shout';
 import type { Word } from '../src/art/snow_shout';
 import { hash } from '../src/art/snow_kit';
@@ -51,11 +51,14 @@ PACKS.forEach((p, i) => {
     cries.push({ X, Y, word: p.shout, pack: i });
   }
 });
+/** The five others: how far round each no man of the ranks stands (picture pixels across). */
+const ROOM = { half: 74, xbow: 62, wall: 150, high: 130, engine: 170 } as const;
+const folk = FOLK.map((q) => { const [X, Y] = at(q.u, q.v); if (!open(X, Y, 26) || things.some((t) => Math.hypot(t.X - X, (t.Y - Y) * 2) < 70)) throw new Error(`no room for ${q.k} at ${q.u}`); return { k: q.k, X, Y }; });
 PACKS.forEach((p, i) => {
   for (let r = 0; r < p.ranks; r++) for (let n = 0; n < p.n; n++) {
     const u = p.u + (n - (p.n - 1) / 2) * 98 + (r % 2) * 46 + (hash(i * 7 + n, r, 1) - 0.5) * 18;
     const X = SX + u, Y = wayY(u) + p.v + (r - (p.ranks - 1) / 2) * 48 + (hash(i * 7 + n, r, 2) - 0.5) * 12;
-    if (clear(X, Y) && cries.every((c) => Math.hypot((c.X + 120 - X) / 172, (c.Y - 24 - Y) / 62) > 1) && men.every((m) => Math.hypot(m.X - X, (m.Y - Y) * 2) > 58)) men.push({ X, Y, pack: i });
+    if (clear(X, Y) && folk.every((q) => Math.hypot(q.X - X, (q.Y - Y) * 2) > ROOM[q.k]) && cries.every((c) => Math.hypot((c.X + 120 - X) / 172, (c.Y - 24 - Y) / 62) > 1) && men.every((m) => Math.hypot(m.X - X, (m.Y - Y) * 2) > 58)) men.push({ X, Y, pack: i });
   }
 });
 
@@ -155,8 +158,9 @@ function pack(list: { name: string; d: Uint8ClampedArray; w: number; h: number; 
 function thingsAndShouts(): void {
   const T = Object.entries(KINDS).map(([name, f]) => { const s = f().d.px; return { name, d: s.d, w: s.w, h: s.h, ax: HORSE_CANVAS.ax, ay: HORSE_CANVAS.ay }; });
   const a = pack(T, 640, 'things.png');
-  const cs = (['CHARGE', 'SHOOT', 'HALT'] as const).flatMap((w) => (['word', 'voice'] as const).map((k) => { const s = shout(k, 104, 50, SHOUT_CANVAS, w).d.px; return { name: `${w}_${k}`, d: s.d, w: s.w, h: s.h, ax: SHOUT_CANVAS.ax, ay: SHOUT_CANVAS.ay }; }));
-  const c = pack(cs, 640, 'shouts.png');
+  // (HOW A SHOUT LOOKS, 1 to 3 in this order, battle.gd SHOUT_LOOK: a sheet to each, so that only the one in use is held)
+  const c: Record<string, Cut> = {};
+  (['word', 'breath', 'voice'] as const).forEach((k, i) => Object.assign(c, pack((['CHARGE', 'SHOOT', 'HALT'] as const).map((w) => { const s = shout(k, 104, 50, SHOUT_CANVAS, w).d.px; return { name: `${w}_${i + 1}`, d: s.d, w: s.w, h: s.h, ax: SHOUT_CANVAS.ax, ay: SHOUT_CANVAS.ay }; }), 640, `shouts${i + 1}.png`)));
   // AN ARROW, lying to the right: its shaft, its head, its feathers, frost along it
   const A = new Uint8Array(42 * 7 * 4), dot = (x: number, y: number, h: string): void => { const v = parseInt(h.slice(1), 16); A.set([v >> 16, (v >> 8) & 255, v & 255, 255], (y * 42 + x) * 4); };
   for (let x = 2; x < 36; x++) { dot(x, 3, '#2a1a28'); dot(x, 2, hash(Math.floor(x / 5), 3, 5) < 0.3 ? '#e8c4c0' : '#7a4a3a'); }
@@ -222,6 +226,7 @@ function data(): void {
     spots: { start: S0.map(r2), boss: E0.map(r2), views: [2600, 5200, 7800].map((u) => toTile(...at(u, -40)).map(r2)) }, things: things.map((t) => ({ k: t.k, x: t.X, y: t.Y })),
     shouts: cries.map((c) => ({ word: c.word, x: r2(toTile(c.X, c.Y)[0]), y: r2(toTile(c.X, c.Y)[1]), pack: c.pack })), swarms: SWARMS.map((s) => ({ x: Math.round(at(s.u, s.v)[0]), y: Math.round(at(s.u, s.v)[1]), n: s.n })),
     word: toTile(...at(2140, 90)).map(r2),
+    folk: folk.map((q) => ({ k: q.k, x: r2(toTile(q.X, q.Y)[0]), y: r2(toTile(q.X, q.Y)[1]) })),
   }));
   const wide = Array.from({ length: Math.floor(LONG / 100) }, (_, i) => (bankOf(i * 100) - ridgeOf(i * 100) - 17) / 22.6);
   console.log(`data: ${way.length} points of way, ${Math.round(LONG / 45.25)} tiles; ${Math.min(...wide).toFixed(1)} to ${Math.max(...wide).toFixed(1)} tiles wide; ${monsters.length} men in ${PACKS.length} packs, ${cries.length} shouts, ${SWARMS.length} swarms, ${lost} tiles shut in and closed; start ${S0.map(r2)}, end ${E0.map(r2)}, from ${FROM.x},${FROM.y}`);
