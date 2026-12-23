@@ -54,6 +54,9 @@ const TOWARD := 0.9
 ## HIS WAIT AT HIS WORK (`wait`): from the moment his floor is laid, at a place of his own and at his work, his list going round; the
 ## entrance goes on out of it (`wait`, `begin`, below).
 ## NO RING (`no_ring`: true): the dotted ring of his words is not drawn under him while he waits and through his entrance (shadows.gd).
+## A CAMERA OF ITS OWN (`camera`: a static function of his file, called with (this entrance, the screen's size), giving {"aim": where it
+## looks, world units, "zoom"}; {}: the stage's own): for a scene that is not on him all through (the Amalgamation, who is not there at
+## first). SAFE FRAMING, below, is then that function's to keep; the bars, the easing in and the easing out are the stage's.
 ## TALLER THAN THE BAND (`tall`): where one of his pictures alone is taller than the band, "top" (as it is unless said) keeps his
 ## top inside it; "feet" his feet, and as much over them as there is room for.
 ## HIS LINE'S PLACE (`line_at`): "beside" to have it beside him before over him (SAFE FRAMING, below, chooses where there is room).
@@ -569,11 +572,18 @@ func _process(dt: float) -> void:
 				var fz: float = float(_shot["fromZ"]) if float(_shot["fromZ"]) > 0.0 else _zoom_now
 				aim = fa.lerp(ta, ks)
 				_zoom_now = lerpf(fz, tz, ks)
+		# (A CAMERA OF ITS OWN: `camera`)
+		var free := {}
+		if spec.has("camera") and is_instance_valid(m) and own != null and own.has_method(str(spec["camera"])):
+			free = own.call(str(spec["camera"]), self, V0)
+			if not free.is_empty():
+				aim = free["aim"]
+				_zoom_now = free["zoom"]
 		var z := lerpf(1.0, _zoom_now, _k)
 		cam.zoom = Vector2(z, z)
 		var Z := _zoom_now
 		var hb := roundf(V0.y * BARS * _k)
-		if is_instance_valid(m) and not _out:
+		if is_instance_valid(m) and not _out and free.is_empty():
 			aim = _safe(aim, V0, Z, roundf(V0.y * BARS))
 			aim = _hero_whole_or_out(aim, V0, Z, roundf(V0.y * BARS))
 			_last_aim = aim
@@ -581,7 +591,7 @@ func _process(dt: float) -> void:
 		hero.lean = (aim - hero.position - Vector2(0, -24)) * _k
 		var c: Vector2 = hero.position + Vector2(0, -24) + hero.lean
 		# (and where the camera is now, at the zoom and the bars it has now, as the framing comes in: kept whole from then on)
-		if is_instance_valid(m) and not _out:
+		if is_instance_valid(m) and not _out and free.is_empty():
 			c = c.lerp(_safe(c, V0, z, hb), clampf((_k - 0.6) / 0.35, 0.0, 1.0))
 			hero.lean = c - hero.position - Vector2(0, -24)
 		# (the band he is kept in now, from where the camera is set: for the check)

@@ -30,11 +30,11 @@ const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 type Put = (part: string, piece: string, shape: Bit['shape']) => void;
 
 /** A shape of its heap: each of its eight lumps (forward, to its left, up; half-sizes; tipped back, degrees), in the fight's own order. */
-interface Shape {
+export interface Shape {
   lumps: ReadonlyArray<{ at: V3; r: V3; back?: number }>;
 }
 /** STOOD UP: a wide foot of bones, a narrow waist, great shoulders its arms come out of, the maw in its breast, the crowd of skulls over it, its hump the crown of it. */
-const STOOD: Shape = {
+export const STOOD: Shape = {
   lumps: [
     { at: [-6, 0, 10], r: [56, 58, 15] }, // its foot
     { at: [-10, 0, 60], r: [35, 39, 58] }, // its trunk
@@ -42,12 +42,12 @@ const STOOD: Shape = {
     { at: [2, 0, 174], r: [25, 31, 24] }, // its top, leaning out over what stands before it
     { at: [-6, -46, 137], r: [25, 27, 25] }, // its right shoulder
     { at: [-6, 46, 137], r: [25, 27, 25] }, // its left
-    { at: [-24, -30, 30], r: [32, 32, 30] }, // what it drags, drawn in under it
-    { at: [-20, 32, 26], r: [30, 30, 26] },
+    { at: [-22, -24, 22], r: [32, 32, 24] }, // what it drags, drawn in under it
+    { at: [-20, 26, 20], r: [30, 30, 22] },
   ],
 };
 /** HALF MADE: a steep heap still climbing on itself, no shoulders yet. */
-const HALF: Shape = {
+export const HALF: Shape = {
   lumps: [
     { at: [0, 0, 9], r: [66, 72, 14] },
     { at: [-6, 6, 34], r: [44, 47, 36] },
@@ -61,7 +61,7 @@ const HALF: Shape = {
 };
 
 /** Its heap in a shape, turned `turn` degrees toward its left on the floor. */
-function frameOf(shape: Shape, m: Moment, turn: number, grown: number): AmFrame {
+export function frameOf(shape: Shape, m: Moment, turn: number, grown: number): AmFrame {
   const f0 = norm([m.s.chest[0][0], m.s.chest[0][1], 0], [1, 0, 0]);
   const a0 = turn * D;
   const f: V3 = [f0[0] * Math.cos(a0) - f0[1] * Math.sin(a0), f0[0] * Math.sin(a0) + f0[1] * Math.cos(a0), 0];
@@ -95,7 +95,7 @@ function frameOf(shape: Shape, m: Moment, turn: number, grown: number): AmFrame 
 }
 
 /** An arm of the crown: from which lump, round it, how far up; which way its hand is flung (degrees round from straight up, toward its left; and forward); its two bones; how thick. */
-interface Ray {
+export interface Ray {
   name: string;
   li: number;
   deg: number;
@@ -106,7 +106,7 @@ interface Ray {
   b: number;
   r: number;
 }
-const CROWN: ReadonlyArray<Ray> = [
+export const CROWN: ReadonlyArray<Ray> = [
   { name: 'R3', li: 4, deg: -80, v: -0.35, to: -88, fwd: 0.35, a: 40, b: 46, r: 8.6 },
   { name: 'R2', li: 4, deg: -95, v: 0.4, to: -57, fwd: 0.2, a: 46, b: 54, r: 9.6 },
   { name: 'R1', li: 3, deg: -100, v: 0.2, to: -25, fwd: 0.15, a: 44, b: 54, r: 9.6 },
@@ -115,7 +115,7 @@ const CROWN: ReadonlyArray<Ray> = [
   { name: 'L3', li: 5, deg: 80, v: -0.35, to: 86, fwd: 0.35, a: 40, b: 46, r: 8.6 },
 ];
 /** An arm flung out along its ray: its elbow bowed out and down, its claws curling in over what stands before it. */
-function rayArm(fr: AmFrame, R: Ray, open: number): AmLimb {
+export function rayArm(fr: AmFrame, R: Ray, open: number): AmLimb {
   const sh = fr.onLump(R.li, R.deg, R.v, 0.8);
   const a = R.to * D;
   const way = norm(add(add(mul(fr.l, Math.sin(a)), [0, 0, Math.cos(a)]), mul(fr.f, R.fwd)));
@@ -124,7 +124,7 @@ function rayArm(fr: AmFrame, R: Ray, open: number): AmLimb {
   return { name: R.name, sh, el, hand, r: R.r };
 }
 /** Between the great arms, the dead's own, thinner, reaching: the points of the crown between its rays. */
-const BETWEEN: ReadonlyArray<Ray> = [
+export const BETWEEN: ReadonlyArray<Ray> = [
   { name: 'b0', li: 3, deg: -40, v: 0.8, to: -9, fwd: 0.1, a: 30, b: 34, r: 3.8 },
   { name: 'b1', li: 3, deg: 40, v: 0.8, to: 5, fwd: 0.1, a: 24, b: 28, r: 3.4 },
   { name: 'b2', li: 4, deg: -120, v: 0.85, to: -41, fwd: 0, a: 32, b: 34, r: 3.8 },
@@ -133,7 +133,7 @@ const BETWEEN: ReadonlyArray<Ray> = [
   { name: 'b5', li: 5, deg: 90, v: 0.1, to: 70, fwd: 0.1, a: 33, b: 36, r: 3.6 },
 ];
 /** ITS MAW, WIDE: a great ragged split across its breast (as its fight has it, turned some way to the eye), its lips long fangs, down its throat the fire: pink, and gold-white at the heart of it. */
-function mawBits(bits: Bit[], st: Stage, fr: AmFrame, t: number): void {
+export function mawBits(bits: Bit[], st: Stage, fr: AmFrame, t: number, o: { open: number; lit: number; small: number } = { open: 1, lit: 1, small: 1 }): void {
   const put: Put = (part, piece, shape) => { bits.push({ part, piece, shape }); };
   const B = fr.lumps[2];
   const cam = Math.atan2(dot(st.eye, fr.l), dot(st.eye, fr.f)) / D;
@@ -144,8 +144,10 @@ function mawBits(bits: Bit[], st: Stage, fr: AmFrame, t: number): void {
   const fo = norm(cross(la, ua));
   const out = 1 / Math.hypot(Math.cos(a) / B.r[0], Math.sin(a) / B.r[1]);
   const c = add(B.c, add(mul(fa, out * 0.88), [0, 0, -5]));
-  const wide = 43;
-  const high = 32;
+  // (no wider than the lump it is in: small, while that is)
+  const fit = Math.min(1, B.r[1] / 51) * o.small;
+  const wide = 43 * fit * (0.72 + 0.28 * o.open);
+  const high = Math.max(2.5, 32 * fit * o.open);
   // (nothing of the heap lies across it: no bone, no skull before the fire)
   const over = (p: V3 | undefined): boolean => {
     if (!p) return false;
@@ -160,15 +162,16 @@ function mawBits(bits: Bit[], st: Stage, fr: AmFrame, t: number): void {
   for (const x of kept) bits.push(x);
   const lip = (x: number, s: number): number => high * Math.pow(Math.max(0, 1 - x * x), s > 0 ? 0.62 : 0.45) * (0.9 + 0.1 * Math.sin(x * 13 + s));
   put('maw', 'maw', {
-    k: 'ball', c, ax: [mul(fo, 9), mul(la, wide), mul(ua, high)],
+    k: 'ball', c, ax: [mul(fo, 9 * fit), mul(la, wide), mul(ua, high)],
     skin: (u) => {
       if (u[0] < -0.2) return null;
       const z = u[2] * high;
       const e = lip(u[1], Math.sign(z)) - Math.abs(z);
       if (e < 0) return null;
-      if (e < 3.2) return '#120d20';
+      if (e < Math.min(3.2, high * 0.3)) return '#120d20';
       const n = 0.13 * Math.sin(u[1] * 19 + t * 9) + 0.1 * Math.sin(u[1] * 41 - t * 13);
-      const h = Math.hypot(u[1] * 1.05, u[2] * 1.15 + 0.3) + n * (u[2] > 0 ? 1.6 : 0.6);
+      const h = Math.hypot(u[1] * 1.05, u[2] * 1.15 + 0.3) + n * (u[2] > 0 ? 1.6 : 0.6) + (1 - o.lit) * 0.9;
+      if (h > 1.25) return '#120d20';
       return h < 0.27 ? FLAME[4] : h < 0.46 ? FLAME[3] : h < 0.68 ? FLAME[2] : h < 0.88 ? FLAME[1] : FLAME[0];
     },
   });
@@ -176,16 +179,14 @@ function mawBits(bits: Bit[], st: Stage, fr: AmFrame, t: number): void {
     for (let i = 0; i <= 15; i++) {
       const x = ((i + 0.3 * hash(i, s + 5, 371)) / 15.3) * 1.9 - 0.95;
       const big = hash(i, s + 9, 371);
-      const base = add(c, add(add(mul(la, x * wide), mul(ua, s * (lip(x, s) + 0.5))), mul(fo, 9 * Math.sqrt(Math.max(0, 1 - x * x)) + 0.5)));
-      const L = (6 + 6 * big + (big > 0.65 ? 7 : 0)) * (1 - 0.45 * x * x);
-      put('teeth', 'maw', { k: 'rod', a: base, b: add(base, add(mul(ua, -s * L), add(mul(fo, 2.2), mul(la, (hash(i, s + 3, 371) - 0.5) * 3)))), ra: big > 0.65 ? 2.7 : 2.0, rb: 0.3, ramp: OSS });
+      const base = add(c, add(add(mul(la, x * wide), mul(ua, s * (lip(x, s) + 0.5))), mul(fo, (9 * Math.sqrt(Math.max(0, 1 - x * x)) + 0.5) * fit)));
+      const L = (6 + 6 * big + (big > 0.65 ? 7 : 0)) * (1 - 0.45 * x * x) * fit * Math.min(1, 0.25 + 0.75 * o.open);
+      put('teeth', 'maw', { k: 'rod', a: base, b: add(base, add(mul(ua, -s * L), add(mul(fo, 2.2), mul(la, (hash(i, s + 3, 371) - 0.5) * 3)))), ra: (big > 0.65 ? 2.7 : 2.0) * fit, rb: 0.3, ramp: OSS });
     }
   }
-  put('maw', 'maw', { k: 'glow', p: add(c, mul(fo, 10)), c: '#ff3a78', r: 62, a: 0.5 });
-  put('maw', 'maw', { k: 'glow', p: add(c, mul(fo, 10)), c: '#ffb070', r: 24, a: 0.3 });
 }
 /** Long bones packed over the front of it, running up it as if still climbing: pale, so that it is seen in the dark. */
-function climbing(put: Put, fr: AmFrame, n: number, on: readonly number[], seed: number): void {
+export function climbing(put: Put, fr: AmFrame, n: number, on: readonly number[], seed: number): void {
   for (let i = 0; i < n; i++) {
     const li = on[i % on.length];
     const p = fr.onLump(li, -125 + 250 * hash(i, 1, seed), -0.8 + 1.65 * hash(i, 2, seed), 1.0);
@@ -203,7 +204,7 @@ function climbing(put: Put, fr: AmFrame, n: number, on: readonly number[], seed:
   }
 }
 /** The bigger skulls on it, staring, the fire in them. */
-function starers(put: Put, st: Stage, fr: AmFrame, list: ReadonlyArray<readonly [number, number, number, number]>, t: number): void {
+export function starers(put: Put, st: Stage, fr: AmFrame, list: ReadonlyArray<readonly [number, number, number, number]>, t: number): void {
   list.forEach(([li, deg, v, r], i) => {
     const p = fr.onLump(li, deg, v, 0.98);
     const n = fr.normalOn(li, p);
@@ -213,7 +214,7 @@ function starers(put: Put, st: Stage, fr: AmFrame, list: ReadonlyArray<readonly 
 }
 
 /** THE CLAWS OF A GREAT HAND flung open: five long fingers of three bones each, spread as wide as a hand goes, hooked in at their ends over what stands before it. */
-function greatHand(put: Put, part: string, arm: AmLimb, fr: AmFrame, open: number): void {
+export function greatHand(put: Put, part: string, arm: AmLimb, fr: AmFrame, open: number): void {
   const fd = norm(sub(arm.hand, arm.el));
   // (the palm turned forward, to what stands before it)
   const palm = norm(sub(fr.f, mul(fd, dot(fr.f, fd))));
@@ -236,6 +237,8 @@ function greatHand(put: Put, part: string, arm: AmLimb, fr: AmFrame, open: numbe
     put(part, part, { k: 'rod', a: d, b: e, ra: r * 0.66, rb: r * 0.2, ramp: OSS, far: true });
   }
 }
+/** (which lump, round it, how far up it, how big) */
+export const STARERS: ReadonlyArray<readonly [number, number, number, number]> = [[2, -34, 0.72, 9], [2, -8, 0.8, 10], [2, 20, 0.76, 9.5], [2, 48, 0.62, 8], [2, -62, 0.55, 8], [3, -34, 0.0, 8], [3, 4, 0.2, 9.5], [3, 40, -0.05, 8], [3, -8, -0.55, 7], [4, -30, 0.35, 7.5], [5, 34, 0.3, 7.5], [4, -50, -0.4, 6.5], [5, 48, -0.45, 6.5], [1, -38, -0.1, 7.5], [1, 22, -0.25, 7], [1, -4, -0.5, 8], [0, -30, 0.7, 6.5], [0, 35, 0.7, 7]];
 /** Its bits stood up, all its arms open round it (`open`, 0 drawn in to 1 flung wide). */
 function crownBits(st: Stage, m: Moment, turn: number): Bit[] {
   const fr = frameOf(STOOD, m, turn, 1);
@@ -250,13 +253,48 @@ function crownBits(st: Stage, m: Moment, turn: number): Bit[] {
   for (const a of arms) greatHand(put, `claw${a.name}`, a, fr, 1);
   climbing(put, fr, 250, [1, 2, 3, 2, 4, 5, 1, 0, 6, 7], 311);
     // (over its maw the crowd of the dead, and down its trunk)
-  starers(put, st, fr, [[2, -34, 0.72, 9], [2, -8, 0.8, 10], [2, 20, 0.76, 9.5], [2, 48, 0.62, 8], [2, -62, 0.55, 8], [3, -34, 0.0, 8], [3, 4, 0.2, 9.5], [3, 40, -0.05, 8], [3, -8, -0.55, 7], [4, -30, 0.35, 7.5], [5, 34, 0.3, 7.5], [4, -50, -0.4, 6.5], [5, 48, -0.45, 6.5], [1, -38, -0.1, 7.5], [1, 22, -0.25, 7], [1, -4, -0.5, 8], [0, -30, 0.7, 6.5], [0, 35, 0.7, 7]], m.t);
+  starers(put, st, fr, STARERS, m.t);
   footBits(put, st, fr, 60, 1);
+  roots(put, fr, 1);
   mawBits(bits, st, fr, m.t);
   return bits;
 }
+/** ITS TRUNK, seen: great long bones run up it from its spread foot to under its breast, as roots run up a tree, pale, with the dead's skulls between (`k`, 0 to 1, how far up they have come). */
+export function roots(put: Put, fr: AmFrame, k: number): void {
+  if (k <= 0.02) return;
+  for (let i = 0; i < 17; i++) {
+    // (no two alike: some short, some long, leaning over one another, a gap where the dead look out)
+    const a = (-120 + 240 * ((i + 1.5 * (hash(i, 1, 431) - 0.5)) / 16)) * D;
+    const lean = (hash(i, 8, 431) - 0.5) * 0.9;
+    const wide = 48 + 22 * hash(i, 2, 431);
+    const knee = 38 + 9 * hash(i, 3, 431);
+    const tall = 0.62 + 0.5 * hash(i, 9, 431);
+    const p0 = fr.at(-8 + Math.cos(a) * wide, Math.sin(a) * wide * 1.04, 2 + 9 * hash(i, 4, 431));
+    const p1 = fr.at(-9 + Math.cos(a + lean * 0.5) * knee, Math.sin(a + lean * 0.5) * knee, (24 + 24 * hash(i, 5, 431)) * tall);
+    const p2 = fr.at(-7 + Math.cos(a + lean) * (knee - 1), Math.sin(a + lean) * (knee + 1), (62 + 28 * hash(i, 6, 431)) * tall);
+    const r = 2.0 + 1.9 * hash(i, 7, 431);
+    const part = `root${i % 6}`;
+    const seg = (a0: V3, b0: V3, u: number, r0: number): void => {
+      if (u <= 0) return;
+      const b = add(a0, mul(sub(b0, a0), Math.min(1, u)));
+      put(part, part, { k: 'rod', a: a0, b, ra: r0, rb: r0 * 0.85, ramp: OSS });
+      for (const e of [a0, b]) put(part, part, { k: 'ball', c: e, ax: sphere(r0 * 1.45), skin: OSS });
+    };
+    seg(p0, p1, k * 2, r);
+    seg(p1, p2, k * 2 - 1, r * 0.9);
+  }
+}
+/** An armful of the dead in a hand, `k` of it. */
+export function armful(put: Put, st: Stage, hand: V3, k: number): void {
+  for (let i = 0; i < 9 * k; i++) longBone(put, `arm${i % 4}`, add(hand, [6 * (hash(i, 1, 377) - 0.5), 14 * (hash(i, 2, 377) - 0.5), 3 + 9 * hash(i, 3, 377)]), norm([hash(i, 4, 377) - 0.5, hash(i, 5, 377) - 0.5, 0.7 * (hash(i, 6, 377) - 0.4)]), 24, 1.9);
+  if (k < 0.5) return;
+  for (const [i, d] of ([[0, [6, -6, 14]], [1, [4, 9, 12]]] as const)) {
+    const look = faceAlong(norm(add(st.eye, [0.3 - i, 0.4, 0])), norm([0.2 * i, 0.3, 1]));
+    skull(st, put, `ak${i}`, `ak${i}`, add(hand, [...d]), look, [6.6, 5.9, 6.1], OSS, eyesOf(st, look), 0.8, true, 5);
+  }
+}
 /** The loose bones and skulls lying round its foot. */
-function footBits(put: Put, st: Stage, fr: AmFrame, n: number, lit: number): void {
+export function footBits(put: Put, st: Stage, fr: AmFrame, n: number, lit: number): void {
   for (let i = 0; i < n; i++) {
     const a = hash(i, 1, 331) * TAU;
     const d = 58 + 32 * hash(i, 2, 331);
@@ -267,7 +305,7 @@ function footBits(put: Put, st: Stage, fr: AmFrame, n: number, lit: number): voi
     } else longBone(put, `ft${i % 7}`, p, norm([Math.cos(i * 1.7), Math.sin(i * 1.7), 0.08]), 11 + 6 * hash(i, 3, 331), 1.5);
   }
 }
-function longBone(put: Put, part: string, c: V3, way: V3, L: number, r: number): void {
+export function longBone(put: Put, part: string, c: V3, way: V3, L: number, r: number): void {
   const a = add(c, mul(way, -L / 2));
   const b = add(c, mul(way, L / 2));
   const sd = mul(norm(cross(way, UPV), [0, 1, 0]), r * 0.85);
@@ -300,11 +338,7 @@ function pourBits(st: Stage, m: Moment, turn: number): Bit[] {
   {
     const a = arms[2];
     greatHand(put, 'clawL2', a, fr, 0.8);
-    for (let i = 0; i < 9; i++) longBone(put, `arm${i % 4}`, add(a.hand, [6 * (hash(i, 1, 377) - 0.5), 14 * (hash(i, 2, 377) - 0.5), 3 + 9 * hash(i, 3, 377)]), norm([hash(i, 4, 377) - 0.5, hash(i, 5, 377) - 0.5, 0.7 * (hash(i, 6, 377) - 0.4)]), 24, 1.9);
-    for (const [i, d] of ([[0, [6, -6, 14]], [1, [4, 9, 12]]] as const)) {
-      const look = faceAlong(norm(add(st.eye, [0.3 - i, 0.4, 0])), norm([0.2 * i, 0.3, 1]));
-      skull(st, put, `ak${i}`, `ak${i}`, add(a.hand, [...d]), look, [6.6, 5.9, 6.1], OSS, eyesOf(st, look), 0.8, true, 5);
-    }
+    armful(put, st, a.hand, 1);
   }
   // (bones tumbling up over it, not yet of it)
   for (let i = 0; i < 46; i++) {
@@ -316,7 +350,7 @@ function pourBits(st: Stage, m: Moment, turn: number): Bit[] {
 }
 
 /** A DRIFT OF BONES lying in the empty hall, before any of it moves: a low heap, dead: no fire in it, no light in its skulls. */
-function driftBits(st: Stage, m: Moment, k: 0 | 1): Bit[] {
+export function driftBits(st: Stage, m: Moment, k: 0 | 1, full = 1): Bit[] {
   const bits: Bit[] = [];
   const put: Put = (part, piece, shape) => { bits.push({ part, piece, shape }); };
   const far: V3 = [0, 0, -400];
@@ -325,9 +359,16 @@ function driftBits(st: Stage, m: Moment, k: 0 | 1): Bit[] {
   const fr = frameOf({ lumps: k === 0
     ? [L([0, 0, 2], [34, 44, 9]), L([-4, 8, 8], [22, 26, 16]), L([4, -20, 5], [20, 20, 12]), none, none, none, none, none]
     : [L([0, 0, 2], [28, 34, 8]), L([-2, -6, 7], [20, 22, 13]), none, none, none, none, none, none] }, m, 0, 1);
-  for (const lump of fr.lumps) if (lump.c[2] > -100) put('heap', 'heap', { k: 'ball', c: lump.c, ax: [mul(fr.f, lump.r[0]), mul(fr.l, lump.r[1]), [0, 0, lump.r[2]]], skin: K.massSkin(Math.max(lump.r[0], lump.r[1]) / 3.4, lump.seed + k, 0) });
+  // (run empty as the flood takes it, from its top down: `full`)
+  const low = 0.25 + 0.75 * full;
+  for (const lump of fr.lumps as unknown as ReadonlyArray<{ c: [number, number, number]; r: [number, number, number] }>) {
+    lump.c[2] *= low;
+    lump.r[2] *= low;
+    for (const i of [0, 1] as const) lump.r[i] *= 0.6 + 0.4 * full;
+  }
+  if (full > 0.2) for (const lump of fr.lumps) if (lump.c[2] > -100) put('heap', 'heap', { k: 'ball', c: lump.c, ax: [mul(fr.f, lump.r[0]), mul(fr.l, lump.r[1]), [0, 0, lump.r[2]]], skin: K.massSkin(Math.max(lump.r[0], lump.r[1]) / 3.4, lump.seed + k, 0) });
   const on = k === 0 ? [0, 1, 2, 0, 1] : [0, 1, 0];
-  for (let i = 0; i < (k === 0 ? 150 : 100); i++) {
+  for (let i = 0; i < (k === 0 ? 150 : 100) * full; i++) {
     const li = on[i % on.length];
     const sd = 401 + k;
     const p = fr.onLump(li, hash(i, 1, sd) * 360, 0.05 + 0.9 * hash(i, 2, sd), 1.02);
@@ -335,7 +376,7 @@ function driftBits(st: Stage, m: Moment, k: 0 | 1): Bit[] {
     const way = norm(cross(n, norm([hash(i, 3, sd) - 0.5, hash(i, 4, sd) - 0.5, 0.2])));
     longBone(put, `d${i % 11}`, add(p, mul(n, 1)), way, 13 + 8 * hash(i, 5, sd), 1.5);
   }
-  for (let i = 0; i < (k === 0 ? 15 : 10); i++) {
+  for (let i = 0; i < (k === 0 ? 15 : 10) * full; i++) {
     const li = on[i % on.length];
     const p = fr.onLump(li, hash(i, 1, 411 + k) * 360, 0.1 + 0.8 * hash(i, 2, 411 + k), 1.05);
     const n = fr.normalOn(li, p);
@@ -408,4 +449,88 @@ export function loosePainted(kind: LooseKind, turn: number, view: 'front' | 'fro
   }
   const lights = paintBits(st, bits, [0, 0, 0]);
   return { px: st.whole(rim), lights };
+}
+
+/** A drift at one of its fullnesses, on its own canvas. */
+export const DRIFT_CANVAS: Canvas = { w: 200, h: 140, ax: 100, ay: 96 };
+export const DRIFT_STAGES = [1, 0.8, 0.6, 0.4, 0.22, 0.08] as const;
+export function driftPainted(k: 0 | 1, full: number): Painted {
+  const st = stage('front', DRIFT_CANVAS.ax, DRIFT_CANVAS.ay, DRIFT_CANVAS);
+  const lights = paintBits(st, driftBits(st, { s: { chest: [[1, 0, 0]], pelvis: [0, 0, 0] } } as unknown as Moment, k, full), [0, 0, 0]);
+  return { px: st.whole(null), lights };
+}
+
+/** THE FLOOD: a roller of the dead going along the floor, bones and skulls climbing over one another in it, round and round: the head of a stream (high, skulls to the front of it) or a length of its body. WAVE_TURNS pictures round; it goes any way. */
+export const WAVE_TURNS = 8;
+export const WAVE_CANVAS: Canvas = { w: 130, h: 104, ax: 65, ay: 70 };
+export function wavePainted(head: boolean, turn: number): Painted {
+  const C = WAVE_CANVAS;
+  const st = stage('front', C.ax, C.ay, C);
+  const bits: Bit[] = [];
+  const put: Put = (part, piece, shape) => { bits.push({ part, piece, shape }); };
+  const w = (turn / WAVE_TURNS) * TAU;
+  const n = head ? 46 : 26;
+  const wide = head ? 25 : 21;
+  const high = head ? 24 : 12;
+  for (let i = 0; i < n; i++) {
+    const a = hash(i, 1, 601) * TAU;
+    const d = Math.sqrt(hash(i, 2, 601));
+    // (each goes over the top of it and down its front in its own time)
+    const ph = w + hash(i, 3, 601) * TAU;
+    const x = Math.cos(a) * d * wide + 7 * Math.cos(ph);
+    const y = Math.sin(a) * d * wide + 7 * Math.sin(ph * 1 + i);
+    const z = 2.5 + (1 - d * d * 0.8) * high * (0.55 + 0.45 * Math.sin(ph)) + (i % 7 === 0 ? 7 * Math.max(0, Math.sin(ph)) : 0);
+    if (i % (head ? 5 : 8) === 0) {
+      const look = faceAlong(norm(add(st.eye, [0.7 * Math.sin(ph), 0.7 * Math.cos(ph), 0.2])), norm([Math.sin(ph) * 0.8, Math.cos(ph) * 0.5, 1]));
+      const r = 5.6;
+      skull(st, put, `w${i}`, `w${i}`, [x, y, z + 3], look, [r, r * 0.9, r * 0.92], OSS, eyesOf(st, look), 0, i % 2 === 0, 3);
+    } else longBone(put, `w${i}`, [x, y, z], norm([Math.cos(ph + i), Math.sin(ph + i), 0.7 * Math.sin(ph * 1 + 1)]), 15 + 9 * hash(i, 4, 601), 1.7);
+  }
+  const lights = paintBits(st, bits, [0, 0, 0]);
+  return { px: st.whole(null), lights };
+}
+
+// ---------------------------------------------------------------------------------------------
+// THE SKULL that comes to his feet: rolling, rocking, lit, turned to look up at him, snatched back.
+export const SKULL_CANVAS: Canvas = { w: 56, h: 56, ax: 28, ay: 36 };
+export const SKULL_R = 7.7;
+/** (the way it rolls, in the space of the front it is painted from: from where the thing will stand to the hero) */
+const rollWay = (side: number): V3 => [Math.cos(20 * D), side * Math.sin(20 * D), 0];
+/** `over`: how far it has rolled past where it lies, degrees; `look`: how far it has turned to look up at him; `eyes`: how lit. */
+export function rolledSkull(view: 'front' | 'frontL', over: number, look: number, eyes: number): Painted {
+  const C = SKULL_CANVAS;
+  const st = stage(view, C.ax, C.ay, C);
+  const bits: Bit[] = [];
+  const put: Put = (part, piece, shape) => { bits.push({ part, piece, shape }); };
+  const d = rollWay(view === 'front' ? 1 : -1);
+  const axis = norm(cross(UPV, d));
+  const th = over * D;
+  const spin = (v: V3): V3 => add(add(mul(v, Math.cos(th)), mul(cross(axis, v), Math.sin(th))), mul(axis, dot(axis, v) * (1 - Math.cos(th))));
+  const eh = norm([st.eye[0], st.eye[1], 0]);
+  const side = norm(cross(UPV, eh));
+  // (lying: on its cheek, its face half to the eye, looking at nothing; then up at him)
+  const f0 = norm(add(add(mul(eh, 0.95), mul(side, -0.35)), [0, 0, -0.12]));
+  const u0 = norm(add(mul(side, 0.95), [0, 0, 0.35]));
+  const f1 = norm(add(add(mul(d, 0.8), mul(eh, 0.6)), [0, 0, 0.62]));
+  const mixv = (a: V3, b: V3, k: number): V3 => norm(add(mul(a, 1 - k), mul(b, k)));
+  const face = faceAlong(spin(mixv(f0, f1, look)), spin(mixv(u0, norm([0.02, 0, 1]), look)));
+  const r = SKULL_R;
+  const c: V3 = [0, 0, r * 0.95];
+  const mid = eyesOf(st, face);
+  skull(st, put, 'k', 'k', c, face, [r, r * 0.9, r * 0.92], OSS, mid, 0, true, 3);
+  if (eyes > 0.02) {
+    for (const s of [-1, 1]) {
+      const a = (mid + s * 29) * D;
+      const p = norm([Math.cos(a) * Math.cos(0.3), Math.sin(a) * Math.cos(0.3), Math.sin(0.3)]);
+      const w = add(add(mul(face[0], p[0]), mul(face[1], p[1])), mul(face[2], p[2]));
+      if (dot(w, st.eye) < 0.12) continue;
+      const at = add(c, mul(w, r * 0.86));
+      put('k', 'k', { k: 'ball', c: at, ax: sphere(1.1 + 1.15 * eyes), skin: () => (eyes > 0.5 ? FLAME[2] : FLAME[1]) });
+      if (eyes > 0.6) put('k', 'k', { k: 'ball', c: add(at, mul(st.eye, 1.4)), ax: sphere(1.15 * eyes), skin: () => FLAME[4] });
+      put('k', 'k', { k: 'glow', p: at, c: '#ff4f8a', r: 11 * eyes, a: 0.85 * eyes });
+    }
+    put('k', 'k', { k: 'glow', p: c, c: '#ff3a78', r: 26 * eyes, a: 0.3 * eyes });
+  }
+  const lights = paintBits(st, bits, [0, 0, 0]);
+  return { px: st.whole(null), lights };
 }
