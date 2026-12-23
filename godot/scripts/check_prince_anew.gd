@@ -177,8 +177,11 @@ func _poses() -> void:
 		await M._wait(0.7)
 	if M._arg("pose") != "" and M._arg("pose") != "die":
 		return
+	# (`--dieat=x,y`: where he falls; the doorway, say)
+	if M._arg("dieat") != "":
+		home = Vector2(float(M._arg("dieat").get_slice(",", 0)), float(M._arg("dieat").get_slice(",", 1)))
 	boss.world = home
-	h.world = home + Vector2(3.6, 1.6)
+	h.world = home + (Vector2(3.6, 1.6) if M._arg("dieat") == "" else Vector2(-3.6, 1.0))
 	h._place()
 	await _wait_calm(0.9)
 	# (no word of the hero's over the picture)
@@ -260,10 +263,10 @@ func _fight() -> void:
 	print("PRINCEFIGHT %.1f s: %s; his life %d%% left; moves %s; flasks %d; the most of his pictures held %.1f MB; the longest frame %.0f ms" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), M._monsters.used, flasks, held / 1e6, slow])
 	var u := 0.0
 	var fell: Vector2 = boss.world
-	while u < 5.0:
+	while u < 8.6:
 		# (he steps back from what comes up, to the side he is on)
 		var off: Vector2 = h.world - fell
-		_go((Vector2(1, -1) if off.x - off.y >= 0.0 else Vector2(-1, 1)) + off.normalized() * 0.4 if absf(off.x - off.y) < 3.6 and u < 1.2 else Vector2.ZERO)
+		_go((Vector2(1, -1) if off.x - off.y >= 0.0 else Vector2(-1, 1)) + off.normalized() * 0.4 if absf(off.x - off.y) < 6.0 and u < 2.6 else Vector2.ZERO)
 		if h.auto_dir == Vector2.ZERO and is_instance_valid(boss):
 			h._turn((boss.world - h.world).normalized())
 		await _frame()
