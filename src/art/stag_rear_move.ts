@@ -288,7 +288,7 @@ export function burstPainted(q: number, seed = 1, big = 1): Px {
   return p;
 }
 /** THE CHANGE TO HIS FIGHT'S PICTURE is made behind this: the last bank of the mist goes over him and off, low and torn. `q` 0 to 1; whole before him from 0.34 to 0.5. */
-export const VEIL = { w: 190, h: 100, ax: 95, ay: 88 } as const;
+export const VEIL = { w: 210, h: 122, ax: 105, ay: 108 } as const;
 export function veilPainted(q: number): Px {
   const { w, h, ax, ay } = VEIL;
   const p = new Px(w, h);
@@ -298,7 +298,7 @@ export function veilPainted(q: number): Px {
     // (long flat streaks of it, each its own length and pace, over one another; dense only before him, out to nothing on every side)
     const row = Math.floor(y / 5), pace = 0.5 + 1.1 * h1(row, 88);
     const streak = soft((x - drift * pace) / 26 + 9 * h1(row, 89), y / 4.5, 71), fine = soft((x - drift * 1.8) / 9, y / 2.4, 83);
-    const near = Math.exp(-Math.pow((x - ax - 5) / 48, 2) - Math.pow((up - 36) / (up > 36 ? 44 : 42), 2));
+    const near = Math.exp(-Math.pow((x - ax - 5) / 48, 2) - Math.pow((up - 36) / (up > 36 ? 36 : 42), 2));
     const wide = Math.exp(-Math.pow((x - ax) / 74, 2) - Math.pow((up - 22) / 27, 2));
     const a = 2.1 * near * Math.pow(thick, 0.8) + (streak * 1.5 + fine * 0.5 - 0.72) * (0.9 * wide + 0.8 * near) * Math.min(1, thick * 1.8);
     const b = ([0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5][(y & 3) * 4 + (x & 3)] + 0.5) / 16;
