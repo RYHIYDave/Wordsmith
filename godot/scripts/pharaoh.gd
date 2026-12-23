@@ -962,7 +962,7 @@ func _do_hurl() -> void:
 		if hero_at().distance_to(to) < 0.95:
 			_hits("hurl", 2.2, Vector2(1, 1), 1.2)
 		# (what he threw gets up)
-		_raise(to + Vector3(0.3, 0.3, 0)))
+		_raise(to + Vector3(0.3, 0.3, 0), true))
 	_then(1.8, func() -> void:
 		b.weight = true
 		_to_rest(0, 1.1))
@@ -2187,7 +2187,7 @@ func _flash() -> void:
 ## THEIRS GO IN HERE: this and _his_dead are all there is of them; what gets up should be the game's own (art/desert-pyramid-monsters),
 ## made at `d["p"]` when `d["is"]` becomes "up".
 func lay_dead(p: Vector3, how := "lain", k := 0, side := "", fig := -1) -> void:
-	var d := {"p": p, "is": how, "t": 0.0, "k": k, "side": side, "fig": fig, "node": null}
+	var d := {"p": p, "is": how, "how0": how, "t": 0.0, "k": k, "side": side, "fig": fig, "node": null}
 	if how == "lain":
 		d["node"] = pic("lain%d" % (0 if k % 2 == 0 else 2), seen(p), deep(p))
 	dead.append(d)
@@ -2235,24 +2235,34 @@ func _his_dead(dt: float) -> void:
 				if d["node"] != null:
 					d["node"].queue_free()
 					d["node"] = null
-				_raise(d["p"])
+				_raise(d["p"], d["how0"] == "lain")
 	dead = dead.filter(func(d: Dictionary) -> bool: return d["is"] != "gone")
 	_the_risen(dt)
 
 
-## HIS DEAD ON THEIR FEET: each is one of the game's monsters (a shambling mummy, weak, that leaves nothing), and only its picture is
-## his. When the pyramid's own are in (art/desert-pyramid-monsters), call one of them up in _raise and take the pictures out.
+## HIS DEAD ON THEIR FEET: each is one of the game's monsters (a shambling mummy, weak, that leaves nothing) in the pyramid's own
+## pictures (tombfolk/figure.gd, art/desert-pyramid-monsters): the figure is led by the monster, wherever the game sends it.
+const Figure := preload("res://scripts/tombfolk/figure.gd")
+const BUILDS := ["mummy_bare", "mummy_gilded", "mummy_onearm", "mummy_dragger", "mummy_shroud"]
+## Up off the floor in this long (their picture of it is 72 frames).
+const UP_IN := 1.1
+var _whites := {}
 var risen: Array = []
-const MUMMY := {"kind": "skeleton", "figure": "skeleton", "name": "Shambling Mummy", "r": 0.32, "life": 150, "maxLife": 150, "dmgMin": 24.0, "dmgMax": 30.0, "speed": 1.7, "boss": false, "words": [], "half": [], "carries": []}
+const MUMMY := {"kind": "skeleton", "figure": "skeleton", "name": "Shambling Mummy", "r": 0.32, "life": 150, "maxLife": 150, "dmgMin": 24.0, "dmgMax": 30.0, "speed": 1.2, "boss": false, "words": [], "half": [], "carries": []}
 
-func _raise(p: Vector3) -> void:
+func _raise(p: Vector3, off_floor := false) -> void:
 	var mgr = P.monsters
 	if mgr == null or risen.filter(func(e: Dictionary) -> bool: return not e["gone"]).size() >= DEAD_MOST:
 		return
 	var m = mgr.call_up_as(MUMMY, at + Vector2(p.x, p.y), 7007, _flat(hero_at() - p))
 	if m == null:
 		return
-	risen.append({"m": m, "n": pic("dead_0_w0", Vector2.ZERO, 0.0), "sh": shade(17.0), "k": randf(), "was": m.world, "gone": false, "t": 0.0, "p": p})
+	var f := Figure.new(P.stands, _under, BUILDS[int(_told.get("raised", 0)) * 2 % 5], m.world, 2, "raised" if off_floor else "walk")
+	f.led = true
+	if off_floor:
+		f.pace = 72.0 / Figure.FPS / UP_IN
+		m.rise(UP_IN)
+	risen.append({"m": m, "f": f, "n": f.sprite, "sh": shade(17.0), "k": randf(), "was": m.world, "gone": false, "t": 0.0, "p": p})
 	_told["raised"] = int(_told.get("raised", 0)) + 1
 
 
@@ -2272,6 +2282,8 @@ func _the_risen(dt: float) -> void:
 		var m = e["m"]
 		e["t"] += dt
 		if e["gone"]:
+			if e["t"] < 1.8 and e["f"].move == "die":
+				e["f"].step(dt)
 			if e["t"] > 5.0 and e["n"] != null:
 				e["n"].queue_free()
 				e["sh"].queue_free()
@@ -2285,9 +2297,11 @@ func _the_risen(dt: float) -> void:
 			if is_instance_valid(m):
 				m.visible = false
 			scraps(e["p"] + Vector3(0, 0, 0.8), 6, 90.0)
-			e["n"].material = _mat("own")
+			e["n"].material = e["f"].K["ink"]
 			e["sh"].visible = false
-			turn_to(e["n"], "lain0" if int(e["k"] * 10.0) % 2 else "lain2", seen(e["p"]), deep(e["p"]) - 0.3)
+			e["f"].at = at + _flat(e["p"])
+			e["f"].pace = 1.0
+			e["f"].play("die")
 			continue
 		if state == "dead" and e["t"] > 0.6 + e["k"] * 2.0:
 			m.life = 0.0
@@ -2296,21 +2310,44 @@ func _the_risen(dt: float) -> void:
 		m.look = 0.0001
 		var p := Vector3(m.world.x - at.x, m.world.y - at.y, 0)
 		e["p"] = p
-		e["k"] = fmod(e["k"] + m.world.distance_to(e["was"]) / 0.89, 1.0)
+		var went: float = m.world.distance_to(e["was"])
 		e["was"] = m.world
-		var y := posmod(roundi(rad_to_deg(atan2((m.face.x - m.face.y) * S, (m.face.x + m.face.y) * S)) / 45.0), 8)
-		var name := "dead_%d_w%d" % [y, int(e["k"] * 8.0) % 8]
-		if m.state == "windup":
-			name = "dead_%d_h%d" % [y, 1 if m._t < 0.25 else 0]
-		elif m.state == "recover":
-			name = "dead_%d_h%d" % [y, clampi(2 + int((0.3 - m._t) / 0.075), 2, 5)]
-		turn_to(e["n"], name, seen(p), deep(p))
-		e["n"].material = _burnt() if P._burning.has(m) else (_mat("white") if m._flash > 0.0 else _mat("own"))
+		var f: Figure = e["f"]
+		if f.move == "raised" and not f.done:
+			f.at = m.world
+			f.step(dt)
+			e["sh"].position = seen(p)
+			continue
+		var d: Vector2 = m.face
+		f.side = (0 if d.x > 0.0 else 3) if absf(d.x) > absf(d.y) * (1.0 if f.side in [0, 3] else 1.35) else (2 if d.y > 0.0 else 1)
+		var want := "walk" if went > 0.002 else "stand"
+		if P._burning.has(m):
+			want = "burn"
+		elif m.state == "windup" or m.state == "recover":
+			want = "attack"
+		if f.move != want:
+			f.at = m.world
+			f.play(want)
+		if want == "attack":
+			# (its two steps and its hands: they are on him as the game's blow falls; what the steps carry it is taken off again, for it
+			# stands where the game has it)
+			var hit := float(f.K["moves"]["attack"]["hit"])
+			f.t = (maxf(0.0, hit - m._t * Figure.FPS) if m.state == "windup" else minf(53.0, maxf(hit, f.t * Figure.FPS + dt * Figure.FPS))) / Figure.FPS
+			f.pace = 0.0
+			f.at = m.world
+			f.at -= f.here() - m.world
+		else:
+			f.pace = clampf(went / maxf(dt, 0.001) / 0.46, 0.8, 2.6) if want == "walk" else 1.0
+			f.at = m.world
+		f.step(dt)
+		if m._flash > 0.0:
+			if not _whites.has(f.kind):
+				_whites[f.kind] = f.K["ink"].duplicate()
+				_whites[f.kind].set_shader_parameter("tint", Color(1, 1, 1, 0.85))
+			e["n"].material = _whites[f.kind]
+		else:
+			e["n"].material = f.K["ink"]
 		e["sh"].position = seen(p)
-
-
-func _burnt() -> ShaderMaterial:
-	return _mat("burn", 0.0, 1.0)
 
 
 # --- THE CAMERA ---

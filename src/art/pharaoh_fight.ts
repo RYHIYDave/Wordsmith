@@ -400,59 +400,6 @@ export function lain(turn: number, wakes: boolean): Drawn {
   if (wakes) for (const s of [1, -1]) sc.mark(p(35, s * 2.8, 14 + lift * 1.35), FLAME[3], 2, 2, 0, 0, 5);
   return draw(sc, 'front', LAIN.ax, LAIN.ay, LAIN);
 }
-/**
- * HIS OWN DEAD ON THEIR FEET, till the game's own are in (art/tomb_mummy.ts, the pyramid's monsters): `turn` which way he goes (0 at
- * the eye), `k` how far through a step (0 to 1), `reach` how far through a blow (0 none; 0.45 drawn back; 0.6 to 1 it falls).
- */
-export const DEAD = { w: 170, h: 170, ax: 85, ay: 130 } as const;
-export function shamble(turn: number, k: number, reach: number): Drawn {
-  const sc = new Sculpt();
-  const { F, L, P: P0 } = ways(turn);
-  const PL: Ramp = ['#3c2c48', '#76606c', '#b49c88', '#dcc8a4', '#f6ead0'];
-  const e = (a: number, b: number, v: number): number => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
-  const back = e(0, 0.45, reach) * (1 - e(0.45, 0.6, reach)), down = e(0.45, 0.6, reach) * (1 - e(0.8, 1, reach));
-  const w = k * Math.PI * 2, lurch = Math.sin(w * 2) * 1.4;
-  const P = (f: number, l: number, u: number): V3 => P0(f * 1.08, l * 1.08, u * 1.08);
-  const loc = (p: V3): V3 => [dot(p, F), dot(p, L), p[2]];
-  const cloth = (along: (h: Hit) => number, sd: number) => (h: Hit): string | null => { const q = along(h) / 3.8 + 0.1 * loc(h.p)[1], v = q - Math.floor(q); return PL[clamp(h.tone - (v < 0.27 ? 2 : (Math.floor(q) * 7 + sd) % 5 === 0 ? 1 : 0), 0, 4)]; };
-  const body = sc.mat({ ramp: PL, crease: 0.4, paint: cloth((h) => loc(h.p)[2], 1) });
-  const limb = (a: V3, b: V3, sd: number): number => { const d = norm(sub(b, a)); return sc.mat({ ramp: PL, crease: 0.35, paint: cloth((h) => dot(sub(h.p, a), d), sd) }); };
-  const dark = sc.mat({ ramp: ['#120a1c', '#1c0f28', '#2a1836', '#2a1836', '#3a2444'] });
-  const A = (rf: number, rl: number, ru: number): readonly [V3, V3, V3] => [mul(F, rf * 1.08), mul(L, rl * 1.08), [0, 0, ru * 1.08]];
-  const lean = 5 + Math.sin(w) * 1 - back * 6 + down * 9, sway = Math.cos(w) * 2.4, hu = 30 + lurch - down * 4;
-  sc.ell(body, 'b', P(0, sway * 0.5, hu), A(5, 7, 5.5), 3);
-  sc.cone(body, 'b', P(0, sway * 0.5, hu + 1), P(lean * 0.7, sway * 0.8, hu + 14), 4.8, 5.8, 4);
-  sc.ell(body, 'b', P(lean, sway, hu + 17), A(6, 9.4, 7), 4);
-  const hd: V3 = [lean + 4, sway + 2.4 * Math.cos(w + 0.8), hu + 32];
-  sc.cone(body, 'h', P(lean + 1, sway, hu + 23), P(hd[0] - 1, hd[1], hd[2] - 5), 2.9, 2.9, 2);
-  sc.ell(body, 'h', P(...hd), A(6.4, 6, 7.4), 2);
-  sc.ell(dark, 'm', P(hd[0] + 5.4, hd[1], hd[2] - 4), A(2, 2.6, 3), 0);
-  for (const s of [1, -1]) sc.mark(P(hd[0] + 6, hd[1] + s * 2.6, hd[2] + 1), FLAME[3], 2, 2, 0, 0, 4);
-  for (const s of [1, -1] as const) {
-    // (one leg steps, the other is dragged after it: the foot on the floor goes back as he goes on)
-    const q = (((k + (s > 0 ? 0 : 0.5)) % 1) + 1) % 1, on = q < 0.62;
-    const f = on ? 10 - (q / 0.62) * 20 : -10 + ((q - 0.62) / 0.38) * 20, up = on ? 0 : Math.sin(((q - 0.62) / 0.38) * Math.PI) * (s > 0 ? 5 : 2);
-    const hip = P(0, s * 4 + sway * 0.5, hu), ank = P(f, s * 5, 3.4 + up), knee = bend(hip, ank, 17.4, 16.8, F);
-    sc.cone(limb(hip, knee, 3 + s), `l${s}`, hip, knee, 4.2, 3.4, 2);
-    sc.cone(limb(knee, ank, 13 + s), `l${s}`, knee, ank, 3.5, 2.5, 1);
-    sc.cone(body, `l${s}`, ank, add(ank, add(mul(F, 7.4), [0, 0, -1.4])), 2.6, 1.9, 1);
-    const sh = P(lean, sway + s * 9.6, hu + 21);
-    const hang = s > 0 ? [lean + 15, 12, hu + 25 + lurch] : [lean + 9 + 3 * Math.sin(w), -14, hu + 12];
-    const hit = s > 0 ? 1 : 0.7;
-    const hand3 = P(hang[0] - 20 * back * hit + 12 * down * hit, hang[1] - s * 4 * down, hang[2] + 22 * back * hit - 14 * down * hit);
-    const el = bend(sh, hand3, 14, 14, add(mul(L, s * 0.7), [0, 0, -1]));
-    const d = norm(sub(hand3, el)), tip = add(el, mul(d, Math.min(14, Math.hypot(...sub(hand3, el)))));
-    sc.cone(limb(sh, el, 23 + s), `a${s}`, sh, el, 3.1, 2.6, 1.5);
-    sc.cone(limb(el, tip, 33 + s), `a${s}`, el, tip, 2.7, 2.1, 1);
-    hand(sc, body, `f${s}`, tip, d, add(F, [0, 0, -0.6]), 0.8, s < 0 ? 1 : -1, 0.78);
-  }
-  const E = (st: Stage): void => {
-    const B = (pts: V3[], sd: number): void => void ribbon(st, { pts, w: 3.6, seed: sd, torn: true, across: (q, _p, al) => add(cross(al, st.eye), mul(st.eye, 0.5 * Math.sin(q * 6 + sd))) });
-    B([P(lean + 9, -14, hu + 10), P(lean + 6, -15, hu), P(lean + 3 + 2 * Math.sin(w - 1), -15, hu - 11)], 51);
-    B([P(-3, 4, hu + 3), P(-7, 6, hu - 9), P(-11 + 2 * Math.sin(w - 1), 8, hu - 20)], 52);
-  };
-  return draw(sc, 'front', DEAD.ax, DEAD.ay, DEAD, E);
-}
 /** HIS GOLD GONE GREY: each colour of him, the light out of it. */
 export function dead(c: string): [number, number, number] {
   const v = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));

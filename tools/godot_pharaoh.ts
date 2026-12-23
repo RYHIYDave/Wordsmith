@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import os from 'node:os';
 import zlib from 'node:zlib';
-import { CLIPS, DEAD, LAIN, PART, SEEN_AS, WEIGHT, WRAP, clip, dead, king, lain, loose, mask, shamble, weight, wrapTurn } from '../src/art/pharaoh_fight';
+import { CLIPS, LAIN, PART, SEEN_AS, WEIGHT, WRAP, clip, dead, king, lain, loose, mask, weight, wrapTurn } from '../src/art/pharaoh_fight';
 import { SEEN } from '../src/art/skin';
 import { GOLD, KING_K, asPaint, sculptKing } from '../src/art/pharaoh';
 import { ENEMY_RIM } from '../src/art/mkit';
@@ -89,11 +89,6 @@ for (const s of [-1, 1] as const)
     lay(`hand${s < 0 ? 'R' : 'L'}_${i}`, loose(way([-0.25, s * 0.25, 1], [1, s * -0.12, -0.12], k), way([1, s * -0.25, 0.15], [0, 0, -1], k), 0.72 + 0.28 * k, s < 0 ? 1 : -1), PART.ax, PART.ay);
   }
 for (const s of [-1, 1] as const) lay(`clap${s < 0 ? 'R' : 'L'}`, loose([0.12, s * -0.16, 1], [0.35, -s, 0], 0.95, s < 0 ? 1 : -1), PART.ax, PART.ay);
-// (his dead, from eight sides: a step of eight pictures, a blow of six)
-for (let y = 0; y < 8; y++) {
-  for (let i = 0; i < 8; i++) lay(`dead_${y}_w${i}`, shamble(y * 45, i / 8, 0), DEAD.ax, DEAD.ay);
-  for (let i = 0; i < 6; i++) lay(`dead_${y}_h${i}`, shamble(y * 45, 0.1, [0.2, 0.45, 0.6, 0.75, 0.88, 1][i]), DEAD.ax, DEAD.ay);
-}
 for (let i = 0; i < 3; i++) lay(`wrap${i}`, wrapTurn(i), WRAP.ax, WRAP.ay);
 for (let i = 0; i < 16; i++) lay(`weight${i}`, weight((i / 16) * Math.PI * 2), WEIGHT.ax, WEIGHT.ay);
 [[-62, 0], [28, 1], [118, 0]].forEach(([t, w], i) => lay(`lain${i}`, lain(t, w === 1), LAIN.ax, LAIN.ay));
