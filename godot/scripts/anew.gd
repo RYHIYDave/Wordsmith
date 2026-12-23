@@ -16,7 +16,7 @@ const ROWS := {
 	"ratking": {"arg": "ratkinggiant", "of": "act2/ratking", "on": "RATKING_GIANT", "scene": "ratking", "intro": ["RATKING_INTRO", "ratkingintro"], "names": [], "quiet": 2.4},
 	"physician": {"arg": "physiciananew", "of": "physician_anew", "on": "PHYSICIAN_ANEW", "scene": "physician", "intro": ["PHYSICIAN_INTRO", "physicianintro"], "names": ["physician_anew", "physician_anew_next"], "quiet": 3.3},
 	"princess": {"arg": "princessanew", "of": "princess_anew", "on": "PRINCESS_ANEW", "scene": "princess", "intro": ["PRINCESS_INTRO", "princessintro"], "names": ["princess_anew"], "quiet": 3.0},
-	"prince": {"arg": "princeanew", "of": "prince_anew", "on": "PRINCE_ANEW", "scene": "prince", "intro": ["PRINCE_INTRO", "princeintro"], "names": ["prince_anew"], "quiet": 3.7},
+	"prince": {"arg": "princeanew", "of": "prince_anew", "on": "PRINCE_ANEW", "scene": "prince", "intro": ["PRINCE_INTRO", "princeintro"], "names": ["prince_anew", "prince_fight"], "quiet": 3.7},
 	"gqueen": {"arg": "gqueenanew", "of": "gqueen_anew", "on": "GQUEEN_ANEW", "scene": "gqueen", "intro": ["GQUEEN_INTRO", "gqueenintro"], "names": ["gqueen_anew", "gqueen_anew_entrance"], "quiet": 3.5},
 	"gking": {"arg": "gkinganew", "of": "gking_anew", "on": "GKING_ANEW", "scene": "gking", "intro": ["GKING_INTRO", "gkingintro"], "names": ["gking_anew", "gking_anew_1", "gking_anew_2"], "quiet": 3.6},
 }

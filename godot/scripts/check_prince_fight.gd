@@ -1,0 +1,429 @@
+## THE PRINCE'S NEW FIGHT, IN THE RUNNING GAME (`--only=princefight --princeanew=1 --princefight=1 --placesanew=17 --shots=<dir> --phone=1266x585 --touch=1`): act3/prince_fight.gd.
+##   `--what=poses`   each of his moves begun and pictured at its moments (`--pose=<name>`: only it)
+##   `--what=six`     the six, at a phone's size at one times, and where he stands: for a stranger's eye (`--cut=n`: how many rents)
+##   `--what=fight`   whole fights, both lives real. `--heroes=warrior,mage,ranger --hands=middling,never --fights=2`; prints PF lines and the totals. `--film=1`: one, for a film: `--frames=<dir>`
+##                    keeps every picture, `--soundlog=<json>` every sound; `--princeintro=1`: from his entrance on
+##   `--what=ails`    burning, poisoned, chilled
+extends RefCounted
+
+const Iso := preload("res://scripts/iso.gd")
+const Save := preload("res://scripts/save.gd")
+const PF := preload("res://scripts/act3/prince_fight.gd")
+
+var M
+var h
+var boss
+var dir := ""
+var _room := Rect2(114, 24, 21, 18)
+var _shot := 0
+var _log = null
+
+
+func run(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
+	match M._arg("what"):
+		"fight":
+			await _fights()
+		"six":
+			await _meet("warrior")
+			await _six()
+		"ails":
+			await _meet("warrior")
+			await _ails()
+		_:
+			await _meet("warrior")
+			await _poses()
+
+
+func _snap(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	M.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, name])
+
+
+func _meet(cls: String) -> void:
+	M.set_class(cls, true)
+	Save.restore_run(M, M.trial_run(cls, int(M._arg("gear")) if M._arg("gear") != "" else 17))
+	M.loot.derive()
+	await M.go_to("floor17", "down")
+	await M._wait(1.2)
+	h = M.hero
+	boss = null
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.boss:
+			boss = m
+	if M._touch != null:
+		M._touch.set_process(false)
+	M.loot.taught = true
+	M.loot.meld_taught = true
+	M.loot.points = 0
+	h.walked = 9999.0
+	h.loadout.front[0] = ["fire"]
+	if h.loadout.front.size() > 1:
+		h.loadout.front[1] = ["power"]
+	M.loot.derive()
+	for o in M._monsters.list.duplicate():
+		if is_instance_valid(o) and o != boss:
+			M._monsters.list.erase(o)
+			o.queue_free()
+	if M.sight != null:
+		M.sight.see_all()
+
+
+func _frame() -> float:
+	await M.get_tree().process_frame
+	if M._arg("frames") != "":
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), _shot], 0.95)
+		_shot += 1
+	return M.get_process_delta_time()
+
+
+func _quiet() -> void:
+	if M._hud != null:
+		M._hud.card = {}
+		M._hud.floor_card = {}
+	if M.guide != null:
+		M.guide._speak = {}
+
+
+## He awake in the middle of his hall and doing nothing of his own.
+func _calm(secs: float) -> void:
+	var t := 0.0
+	while t < secs:
+		boss._cd = 9.0
+		boss.h2.clock_at = boss.h2.t + 9.0
+		boss.h2.a1["dart"] = boss.h2.t + 9.0
+		h.life = h.max_life
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+
+
+func _set_up(at := Vector2(124.0, 33.0), off := Vector2(2.6, 1.2)) -> void:
+	h.unhurt = true
+	boss.waits = false
+	if boss.state == "sleep":
+		boss.state = "chase"
+	boss.world = at
+	h.world = at + off
+	h._place()
+	boss.face = off.normalized()
+	await _calm(0.5)
+	boss.world = at
+	h.world = at + off
+	boss.h2.act = null
+	boss.h2.next = -1
+	boss.state = "chase"
+	_quiet()
+
+
+func _shots(name: String, at: Array, clock: Callable, most := 9.0) -> void:
+	var i := 0
+	var t := 0.0
+	while i < at.size() and t < most:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		if boss.h2.act == null:
+			boss._cd = 9.0
+		var now: float = clock.call()
+		if now >= float(at[i]):
+			await _snap("%s_%d" % [name, i])
+			i += 1
+	print("PF %s: %d of %d" % [name, i, at.size()])
+
+
+func _poses() -> void:
+	var only: String = M._arg("pose")
+	var R = boss.h2
+	var by_act := func() -> float: return float(R.act["t"]) if R.act != null else -1.0
+	await _set_up()
+	await _calm(1.0)
+	for off in ([Vector2(3.4, 1.0), Vector2(-3.4, 0.6), Vector2(0.8, 3.4), Vector2(-0.6, -3.4)] if only == "three" else [Vector2(3.6, -1.6)]):
+		if only != "" and only != "three":
+			break
+		await _set_up(Vector2(124.0, 33.0), off)
+		R.start_act(boss, PF.ACTS, PF.A["three"], h)
+		await _shots("three%s" % ("" if only == "" else "_%d_%d" % [off.x, off.y]), [0.3, 0.41, 0.46, 0.75, 0.9, 1.0, 1.2, 1.45, 1.55, 1.62, 1.75], by_act)
+		await _shots("bow", [0.5], func() -> float: return by_act.call() if R.doing() == "bow" else -1.0)
+	if only in ["", "dance"]:
+		for push in [Vector2.ZERO, Vector2(1, 0)]:
+			await _set_up(Vector2(124.0, 33.0), Vector2(1.6, -0.6))
+			R.start_act(boss, PF.ACTS, PF.A["ask"], h)
+			await _shots("ask%d" % int(push.x), [0.3, 0.75], by_act)
+			var side := func() -> float:
+				if R.doing() == "hold" and push != Vector2.ZERO:
+					var w := Vector2.from_angle(R._guests + PI)
+					h.auto_dir = Iso.to_screen(w.x, w.y).normalized()
+				return by_act.call() if R.doing() == "hold" else -1.0
+			await _shots("hold%d" % int(push.x), [0.2, 0.7, 1.3, 2.0, 2.7, 3.15, 3.28, 3.4], side)
+			h.auto_dir = Vector2.ZERO
+			await _shots("after%d" % int(push.x), [0.1, 0.3, 0.5], func() -> float: return by_act.call() if R.doing() in ["stuck", "fling"] else -1.0)
+			print("PF dance: %s" % R._told)
+	if only in ["", "which"]:
+		for right in [false, true]:
+			await _set_up()
+			R.start_act(boss, PF.ACTS, PF.A["whirl"], h)
+			await _shots("ring%d" % int(right), [0.2, 0.5, 0.9], by_act)
+			await _shots("choose%d" % int(right), [0.3, 1.0], func() -> float: return by_act.call() if R.doing() == "choose" else -1.0)
+			if right:
+				boss.hurt(5.0)
+			else:
+				R.doubles[0].hurt(5.0)
+			await _shots("chosen%d" % int(right), [0.1, 0.4, 0.62, 0.72, 0.9], func() -> float: return by_act.call() if R.doing() in ["all", "down"] else -1.0)
+			print("PF which: %s, %d left" % [R._told, R.doubles.size()])
+			await _calm(1.0)
+	if only in ["", "clock"]:
+		for near in [true, false]:
+			await _set_up(Vector2(122.0, 33.0), Vector2(3.0, 1.0) if near else Vector2(6.5, 2.0))
+			R.great_end = -99.0
+			R.clock_at = R.t
+			R.strokes = 1
+			await _shots("climb%d" % int(near), [0.4, 1.0, 1.4], func() -> float: return R.clock_t if R.clock == 1 else -1.0)
+			await _shots("strike%d" % int(near), [0.1, 0.3, 0.55, 0.8, 0.93, 0.98, 1.1], func() -> float: return R.clock_t if R.clock == 2 else -1.0, 3.0)
+			await _calm(0.6)
+			await _snap("clock_after%d" % int(near))
+	if only in ["", "mask"]:
+		await _set_up(Vector2(122.0, 33.0), Vector2(3.0, 1.0))
+		R.start_act(boss, PF.ACTS, PF.A["give"], h)
+		await _shots("give", [0.3, 0.7, 0.96, 1.08], by_act)
+		h.auto_dir = Vector2(-1, 0.1)
+		await _shots("worn", [0.3, 0.9, 1.5, 2.2, 3.0, 4.0], func() -> float: return R.worn)
+		h.auto_dir = Vector2.ZERO
+		await _calm(1.0)
+		await _snap("mask_back")
+	if only in ["", "end"]:
+		await _set_up()
+		M._speech = null
+		boss.life = 1.0
+		boss.hurt(1e9)
+		await _shots("end", [0.3, 0.7, 1.05, 1.5, 2.0, 2.5, 3.1, 4.2, 5.5], func() -> float: return boss._dead_for)
+	print("PF POSES DONE")
+
+
+func _six() -> void:
+	var R = boss.h2
+	for k in 6:
+		await _set_up(Vector2(124.0, 33.0) + Vector2(k % 3 - 1, k / 3))
+		R.rents = int(M._arg("cut")) if M._arg("cut") != "" else 3
+		R.start_act(boss, PF.ACTS, PF.A["whirl"], h)
+		while R.doing() != "choose":
+			await M.get_tree().process_frame
+		await _calm(0.5)
+		await _snap("six_%d" % k)
+		var p: Vector2 = M.get_viewport().get_canvas_transform() * Iso.to_screen(boss.world.x, boss.world.y)
+		var q: Vector2 = p - M.get_viewport().get_canvas_transform() * Iso.to_screen(h.world.x, h.world.y)
+		print("PF SIX %d: he stands %d across, %d down of the hero" % [k, q.x, q.y])
+		R._undouble(false)
+		R.act = null
+
+
+func _ails() -> void:
+	await _set_up()
+	for q in ["none", "burn_t", "poison_t", "chill_t"]:
+		for k in ["burn_t", "poison_t", "chill_t"]:
+			boss.set(k, 4.0 if k == q else 0.0)
+		await _calm(0.5)
+		await _snap("ails_%s" % q)
+	print("PF AILS DONE")
+
+
+# --- whole fights --------------------------------------------------------------------------------------------------------------------------------------------
+
+func _fights() -> void:
+	var heroes: Array = (M._arg("heroes") if M._arg("heroes") != "" else "warrior").split(",")
+	var hands: Array = (M._arg("hands") if M._arg("hands") != "" else "middling").split(",")
+	var n := int(M._arg("fights")) if M._arg("fights") != "" else 1
+	for hand in hands:
+		var falls := 0
+		var all := 0
+		var secs := 0.0
+		for cls in heroes:
+			for k in n:
+				seed(1000 * k + 17 + (int(M._arg("seed")) if M._arg("seed") != "" else 0))
+				await _meet(cls)
+				var q: Dictionary = await _fight(cls, hand)
+				falls += int(q["fell"])
+				secs += q["t"]
+				all += 1
+		print("PF TOTAL %s: fell in %d of %d; %.0f s a fight" % [hand, falls, all, secs / maxf(1, all)])
+	print("PF FIGHTS DONE")
+
+
+var _hand := ""
+var _late := 0.0
+var _n := 0
+var _p_told := ""
+var _told_for := 0.0
+
+
+func _fight(cls: String, hand: String) -> Dictionary:
+	_hand = hand
+	h.unhurt = false
+	h.world = Vector2(118.5, 36.5)
+	if boss.cine != null and M._arg("princeintro") == "1":
+		h.world = Vector2(115.6, 30.0)
+	else:
+		boss.waits = false
+		boss.world = Vector2(124.5, 32.0)
+		if boss.state == "sleep":
+			boss.state = "chase"
+	h._place()
+	M.loot.derive()
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	M.loot.potions = M.loot.POTIONS
+	h.blow_log = []
+	if M._arg("soundlog") != "":
+		_log = preload("res://scripts/sfx_log.gd").put_on(M, func(): return _shot)
+		_log.boss = boss
+	var whole: float = h.max_life + h.max_barrier
+	var t := 0.0
+	var did := {}
+	var time := {}
+	var was := ""
+	var worst := 0.0
+	var by := {}
+	var flasks := 0
+	var fell := false
+	var held := 0
+	var said := 0
+	var lost_mask := 0.0
+	while t < 200.0 and is_instance_valid(boss) and not boss.dead:
+		var dt: float = await _frame()
+		if boss.cine != null and boss.waits:
+			continue
+		t += dt
+		var R = boss.h2
+		var d: String = R.doing()
+		if R.clock > 0 and d == "":
+			d = "clock"
+		time[d] = float(time.get(d, 0.0)) + dt
+		if d != was and d != "":
+			did[d] = int(did.get(d, 0)) + 1
+		was = d
+		for lb in h.blow_log:
+			if lb.get("dodged", false) or lb.get("blocked", false):
+				continue
+			var x: float = (float(lb.get("dmg", 0.0)) + float(lb.get("barrier", 0.0))) / whole
+			worst = maxf(worst, x)
+			var n: String = R.doing() if R.clock != 2 else "hand"
+			if not by.has(n):
+				by[n] = []
+			by[n].append(roundi(x * 100.0))
+		h.blow_log.clear()
+		var now := 0
+		for s in boss.art.sheets:
+			if s != null:
+				now += s.get_width() * s.get_height()
+		held = maxi(held, now)
+		if h.life < h.max_life * 0.35 and M.loot.potions > 0 and h.alive:
+			M.loot.drink()
+			flasks += 1
+		if not h.alive:
+			fell = true
+			break
+		_play(dt)
+	h.auto_dir = Vector2.ZERO
+	h.auto_attack = false
+	var R = boss.h2 if is_instance_valid(boss) else null
+	var spread := {}
+	for k in time:
+		spread[k if k != "" else "walks"] = "%d%%" % roundi(100.0 * float(time[k]) / maxf(1.0, t))
+	print("PF %s %s: %s at %.0f s; his life %d%%, the hero's %d%%; flasks %d; worst blow %d%%; blows %s; did %s; time %s; told %s; %.1f MB held" % [cls, hand, "THE HERO FELL" if fell else ("won" if boss.dead else "time"), t, roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), roundi(100.0 * h.life / h.max_life), flasks, roundi(worst * 100.0), by, did, spread, R.made, held / 1e6])
+	var u := 0.0
+	while boss.dead and u < (7.5 if M._arg("film") == "1" else 0.3):
+		u += await _frame()
+		if M._arg("film") == "1" and boss.world.distance_to(h.world) > 0.5:
+			h._turn((boss.world - h.world).normalized())
+	if _log != null:
+		_log.write(M._arg("soundlog"))
+	if fell:
+		h.revive(2.0)
+	return {"fell": fell, "t": t}
+
+
+func _go(way: Vector2) -> void:
+	h.auto_dir = Iso.to_screen(way.x, way.y).normalized() if way.length() > 0.01 else Vector2.ZERO
+
+
+func _roll(way: Vector2) -> void:
+	h.auto_lunge = h.world + way.normalized() * 3.0
+
+
+## THE TWO HANDS. Middling: he sees what comes a quarter of a second late, and one time in five not at all. Never: he walks at him and strikes, and dodges nothing.
+func _play(dt: float) -> void:
+	h.auto_dir = Vector2.ZERO
+	h.auto_attack = false
+	var R = boss.h2
+	var p: Vector2 = h.world
+	var to: Vector2 = boss.world - p
+	var good := _hand == "middling"
+	var d: String = R.doing()
+	var key: String = d + str(R.clock) + str(R._aimed)
+	if key != _p_told:
+		_p_told = key
+		_told_for = 0.0
+		_late = 9.0 if randf() < 0.2 else randf_range(0.18, 0.34)
+		if M._arg("film") == "1":
+			_late = 0.2 if randf() > 0.12 else 9.0
+	_told_for += dt
+	var sees: bool = good and _told_for >= _late
+	if R.clock == 2:
+		# (even who never dodges lets go when all colour goes; now and then not)
+		if sees or not good and R.clock_t > 0.2 and R.strokes % 3 != 0:
+			return
+	if d == "hold":
+		if sees:
+			_go(Vector2.from_angle(R._guests + PI))
+		return
+	if R.worn >= 0.0:
+		if good:
+			# (through him, the ball behind; then out of it)
+			if R.worn > 3.6:
+				_roll(-to)
+			else:
+				_go(to + to.normalized() * 2.0 if R.worn > 0.7 and int(R.a1.get("trod", 0)) >= 0 else Vector2(to.y, -to.x) + to * 0.2)
+			return
+	if d == "choose":
+		var aim = boss
+		if not sees and (not good or _late > 5.0) and not R.doubles.is_empty():
+			aim = R.doubles[0]
+		if good and _told_for < 0.9:
+			return
+		var w: Vector2 = aim.world - p
+		h._turn(w.normalized())
+		if w.length() > 1.3:
+			_go(w)
+		h.auto_attack = w.length() < 1.6
+		return
+	if sees:
+		if d == "three" and R._aimed and float(R.act["t"]) < 1.62:
+			var f: Vector2 = boss.face
+			var off := (p - boss.world).cross(f)
+			if absf(off) < 1.3 and (p - boss.world).dot(f) > -0.4:
+				_go(Vector2(f.y, -f.x) * (1.0 if off >= 0.0 else -1.0))
+				if absf(off) < 0.5 and float(R.act["t"]) > 1.3 and h._lunge_cd <= 0.0:
+					_roll(Vector2(f.y, -f.x) * (1.0 if off >= 0.0 else -1.0))
+				return
+		if d == "three" and not R._aimed and to.length() < 2.4:
+			_go(-to)
+			return
+		if d == "dance" and to.length() < 3.2:
+			# (half the time he takes the hand)
+			if R.made.get("dance", 0) % 2 == 0:
+				_go(-to)
+			return
+		if d == "all" and float(R.act["t"]) < 0.65:
+			_roll(Vector2.from_angle(R._turned + PI / 6.0))
+			return
+		if R.clock == 1:
+			if to.length() > 3.2:
+				_go(to)
+			return
+	h._turn(to.normalized())
+	if to.length() > 1.45:
+		_go(to)
+		return
+	h.auto_attack = true

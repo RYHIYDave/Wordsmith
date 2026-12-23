@@ -569,6 +569,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 			life = maxf(1.0, roundf(life * lk))
 	if BOSS_AI.has(kind):
 		h2 = BOSS_AI[kind].new()
+		# (THE PRINCE'S NEW FIGHT, off: prince_anew.gd PRINCE_FIGHT)
+		if kind == "prince" and Anew.on("prince") and Anew.script_of("prince").PRINCE_FIGHT:
+			h2 = load("res://scripts/act3/prince_fight.gd").new()
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
 		if h2.has_method("begun"):
 			h2.begun(self)
@@ -2939,6 +2942,9 @@ func _show() -> void:
 	Ink.wear(_sprite, f["tex"])
 	_sprite.offset = f["offset"]
 	_sprite.flip_h = f["flip"]
+	# (one of the six, act3/prince_fight.gd: drawn as he is)
+	if has_meta("prince_double"):
+		Anew.script_of("prince").Fight.dress(self, _sprite)
 	if Anew.ROWS.has(kind):
 		Anew.shows(self, list, i)
 		# (his own look-up taken off as he shows another figure: that one's)

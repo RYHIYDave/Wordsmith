@@ -10,6 +10,9 @@ const ENTRANCE := "prince_anew_entrance"
 const DIR := "res://assets/monsters/"
 
 static var PRINCE_ANEW := false
+## HIS NEW FIGHT (act3/prince_fight.gd: another figure, other rules), off: `--princefight=1`; needs PRINCE_ANEW.
+static var PRINCE_FIGHT := false
+const Fight := preload("res://scripts/prince_fight_show.gd")
 ## (whether his own room is lit by its windows now)
 static var hall_on := false
 const RIM := Color("#ff4f8a")
@@ -28,10 +31,12 @@ static var _fx_sheets := {}
 
 ## The figure he is drawn from (monsters.gd redrawn).
 static func figure_of(figure: String) -> String:
-	return DRAWN if PRINCE_ANEW and figure == "prince" else figure
+	return (Fight.DRAWN if PRINCE_FIGHT else DRAWN) if PRINCE_ANEW and figure == "prince" else figure
 
 
-static func lists_of(_name := "") -> Variant:
+static func lists_of(name := "") -> Variant:
+	if name == Fight.DRAWN:
+		return Fight.lists_of()
 	if _lists == null:
 		_lists = JSON.parse_string(FileAccess.get_file_as_string(DIR + "prince_anew_lists.json"))[DRAWN]
 	return _lists
@@ -135,6 +140,9 @@ static func dress(m, sprite: CanvasItem, art, list: String) -> void:
 ## What he may show next, held while he is near (monsters.gd): his stand, his step and being struck from the side he is seen from and the two beside
 ## it; his moves from the side he is seen from; his death once he is low. In a move he turns no more: it, and what comes after it.
 static func hold(m) -> void:
+	if m.art.name == Fight.DRAWN:
+		Fight.hold(m)
+		return
 	m.art.keep_ms = KEEP_MS
 	var here: int = m.art.side_of(m.face.x, m.face.y)[0]
 	if m.h2 != null and m.h2.act != null:
@@ -180,6 +188,9 @@ static func drop_fx() -> void:
 
 ## Each picture of a boss of this kind (monster.gd _show, by anew.gd): list `list`, its frame `i`.
 static func shows(m, _shown: String, _i: int) -> void:
+	if m.art != null and m.art.name == Fight.DRAWN:
+		Fight.dress(m, m._sprite)
+		return
 	dress(m, m._sprite, m.art, m._list)
 
 
