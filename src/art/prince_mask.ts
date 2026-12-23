@@ -248,3 +248,29 @@ export function throughIt(): Px {
   }
   return p;
 }
+
+/** THE WINDOW'S LIGHT ON THE FLOOR (the game's own floor: 32 across and 16 down to a tile each way): the tall pointed window laid out long over the boards from the wall's foot, its leads the shadows in it. Its anchor (`ax`, `ay`) is the window's foot. */
+export const POOL = { w: 420, h: 260, ax: 300, ay: 20, long: 7.4, half: 1.15 } as const;
+export function windowLight(): Px {
+  const { w, h, ax, ay, long, half } = POOL;
+  const p = new Px(w, h);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const X = x + 0.5 - ax;
+      const Y = y + 0.5 - ay;
+      const u = (X / 32 + Y / 16) / 2;
+      const v = (Y / 16 - X / 32) / 2;
+      if (v < 0.15 || v > long) continue;
+      // (it widens as it goes; its far end the arch's point)
+      const wide = half * (0.72 + 0.28 * (v / long)) * (v > long - 2.2 ? Math.sqrt(Math.max(0, 1 - ((v - long + 2.2) / 2.2) ** 2)) : 1);
+      const e = Math.abs(u) / Math.max(0.01, wide);
+      if (e > 1) continue;
+      const a1 = u * 2.6 + v * 1.1;
+      const a2 = u * 2.6 - v * 1.1;
+      const lead = Math.abs(a1 - Math.round(a1)) < 0.085 || Math.abs(a2 - Math.round(a2)) < 0.085 || e > 0.93;
+      const k = (1 - 0.45 * (v / long)) * (1 - 0.3 * e * e) + (noise(x / 9, y / 5, 7831) - 0.5) * 0.22;
+      const c = lead ? REDS[1] : pick(REDS, 2.1 + 3.1 * k);
+      set(p, x, y, c, Math.round(lead ? 120 : 215 * Math.min(1, 0.35 + 0.75 * k)));
+    }
+  return p;
+}

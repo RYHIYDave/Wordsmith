@@ -25,6 +25,9 @@ export interface Say {
   way?: 1 | -1;
   /** The rapier in his hand. */
   armed?: boolean;
+  /** His hands open, each with the way its palm looks and how far its fingers are bent; not said, as his fight has them. */
+  left?: readonly [V3, number];
+  right?: readonly [V3, number];
   /** The second mask, lying on his open left palm: the way it looks (his own forward, left, up). */
   gift?: V3;
 }
@@ -41,25 +44,25 @@ const foot = (side: 'L' | 'R', at: readonly [number, number], turn: number, pitc
 
 /** HE WALTZES, his right arm round the back of a partner who is not there, his left holding out a hand that is not there; his head bent to a face. `rise`: up on his toes (1) or down in the step (0). */
 export const waltz = (rise: number, sway: number, turnHead: number): P => ({
-  ...arms({ px: 0, py: 0, pz: -1.5 + 3.4 * rise, yaw: 0, pitch: -3, bend: -9, roll: 0, side: 7 * sway, twist: 4, faceTurn: turnHead, faceUp: -8 + 8 * rise, faceTilt: 10 * sway, lk: 6, rk: -4 }, [13, 17, 13], [21, 9, 2], 10, 74),
+  ...arms({ px: 0, py: 0, pz: -1.5 + 3.4 * rise, yaw: 0, pitch: -3, bend: -9, roll: 0, side: 7 * sway, twist: 4, faceTurn: turnHead, faceUp: 2 + 2 * rise, faceTilt: 10 * sway, lk: 6, rk: -4 }, [12.5, 15.5, 11], [21, 9, 2], 4, 74),
   ...foot('R', [13 - 6 * rise, -3], -4, 20 + 16 * rise),
   ...foot('L', [-12 + 6 * rise, 4.5], 12, 40),
 });
 /** THE BOW, a courtier's: his left leg out straight before him; his right drawn back, turned out and bent, all his weight sunk on it; folded forward from the hips; his right arm swept out wide behind him; his left held out, a mask on its open palm. */
 export const bow = (deep = 1): P => ({
-  ...arms({ px: -11 * deep, py: -1, pz: -9 * deep, yaw: 0, pitch: 30 * deep, bend: 46 * deep, roll: 0, side: 0, twist: -18, faceTurn: 24, faceUp: -14, faceTilt: 4, lk: 4, rk: -34 }, [24, 7, 6], [-10, -25, 7], -14, 20),
-  ...foot('L', [17, 4], 8, -10),
+  ...arms({ px: -11 * deep, py: -1, pz: -9 * deep, yaw: 0, pitch: 30 * deep, bend: 46 * deep, roll: 0, side: 0, twist: -18, faceTurn: 24, faceUp: -14, faceTilt: 4, lk: 4, rk: -34 }, [24, 7, 2.5], [-20, -13, 7], -14, 20),
+  ...foot('L', [16, 4], 8, 0),
   ...foot('R', [-10, -7], -62, 0),
 });
 /** THE TOSS: come up out of the bow, his weight gone forward onto his front foot, his left arm thrown up and out after the mask he has let go. */
 export const tossed = (): P => ({
-  ...arms({ px: 5, py: 0, pz: -1.5, yaw: 0, pitch: 10, bend: 4, roll: 0, side: 3, twist: -16, faceTurn: 14, faceUp: 10, faceTilt: 4, lk: 6, rk: -24 }, [21, 8, 17], [-15, -17, -2], -14, 20),
+  ...arms({ px: 5, py: 0, pz: -1.5, yaw: 0, pitch: 10, bend: 4, roll: 0, side: 3, twist: -16, faceTurn: 14, faceUp: 10, faceTilt: 4, lk: 6, rk: -24 }, [18.5, 7, 15], [-15, -17, -2], -14, 20),
   ...foot('L', [14, 4], 6, 6),
-  ...foot('R', [-13, -6], -40, 40),
+  ...foot('R', [-10, -6], -40, 40),
 });
 /** THE SALUTE: upright, his rapier raised before his mask, its point at the ceiling. */
 export const salute = (): P => ({
-  ...arms({ px: 0, py: 0, pz: 0, yaw: 0, pitch: 0, bend: -3, roll: 0, side: 0, twist: 14, faceTurn: 0, faceUp: 2, faceTilt: 0 }, [-6, 12, -16], [15, 9, -3], -40, 40),
+  ...arms({ px: 0, py: 0, pz: 0, yaw: 0, pitch: 0, bend: -3, roll: 0, side: 0, twist: 14, faceTurn: 0, faceUp: 2, faceTilt: 0 }, [-6, 12, -16], [15, 5.5, 6], -40, 30),
   wAz: 0, wEl: 88, wRoll: 0,
 });
 
@@ -142,6 +145,32 @@ export function giftBits(hand: V3, looks: V3, big = 1): Bit[] {
   return [{ part: 'gift', piece: 'gift', shape: { k: 'ball', c, ax: [mul(f, 3.0 * big), mul(l, 5.4 * big), mul(u, 6.8 * big)], skin: (q, tone, x, y) => (q[0] >= 0.2 ? face(q, tone, x, y) : q[0] > -0.5 && (q[1] / 0.9) ** 2 + (q[2] / 0.98) ** 2 <= 1 ? GILT[1] : null) } }];
 }
 
+/** Kid gloves, a shade paler than his fight has them: a hand that is empty has to be seen. */
+const KID: Ramp = ['#4a4652', '#77717f', '#a8a2b0', '#d0cad6', '#efecf2'];
+/** AN OPEN HAND, seen as one: a palm, four fingers a little spread and bent, a thumb. `palm`: the way the palm looks. */
+function openHand(s: Skeleton, side: 'L' | 'R', palm: V3, bent: number): Bit[] {
+  const hand = side === 'L' ? s.handL : s.handR;
+  const el = side === 'L' ? s.elbowL : s.elbowR;
+  const fore = norm(add(hand, mul(el, -1)));
+  const n = norm(add(palm, mul(fore, -dot(palm, fore))));
+  const across: V3 = [n[1] * fore[2] - n[2] * fore[1], n[2] * fore[0] - n[0] * fore[2], n[0] * fore[1] - n[1] * fore[0]];
+  const thumb = side === 'L' ? 1 : -1;
+  const bits: Bit[] = [];
+  const put = (shape: Bit['shape']): void => void bits.push({ part: `hand${side}`, piece: `hand${side}`, shape });
+  put({ k: 'ball', c: add(hand, mul(fore, 1.2)), ax: [mul(fore, 2.6), mul(across, 2.1), mul(n, 1.2)], skin: KID });
+  for (let i = 0; i < 4; i++) {
+    const w = (i - 1.5) * 1.05;
+    const base = add(hand, add(mul(fore, 3), mul(across, w)));
+    const way = norm(add(fore, add(mul(across, w * 0.2), mul(n, 0.15 + 0.35 * bent))));
+    const mid = add(base, mul(way, 1.9));
+    put({ k: 'rod', a: base, b: mid, ra: 0.72, rb: 0.66, ramp: KID });
+    put({ k: 'rod', a: mid, b: add(mid, mul(norm(add(way, mul(n, 0.9 * bent))), 1.7)), ra: 0.66, rb: 0.5, ramp: KID });
+  }
+  const tb = add(hand, add(mul(fore, 0.8), mul(across, thumb * 1.8)));
+  put({ k: 'rod', a: tb, b: add(tb, add(mul(across, thumb * 1.9), add(mul(fore, 1.5), mul(n, 0.6)))), ra: 0.8, rb: 0.55, ramp: KID });
+  return bits;
+}
+
 const momentOf = (s: Skeleton, q: Posed, t: number, come: V3): Moment => ({ s, q, t, come, wind: 0, blur: false, glint: 0, bare: false, skull: false, rally: 0 }) as unknown as Moment;
 
 /** Him as solids in a pose. */
@@ -153,7 +182,11 @@ export function bitsOf(st: Stage, pose: P, say: Say, t = 0): { bits: Bit[]; grai
   let bits = p.bits(st, m);
   const grains = p.grains(st, m);
   if (say.fling > 0) bits = bits.filter((b) => !b.part.startsWith('coat'));
-  if (say.gift) bits.push(...giftBits(add(s.handL, mul(norm(add(s.handL, mul(s.elbowL, -1))), 1.6)), say.gift));
+  for (const side of ['L', 'R'] as const) {
+    const h = side === 'L' ? say.left : say.right;
+    if (h) bits = [...bits.filter((b) => b.part !== `hand${side}`), ...openHand(s, side, h[0], h[1])];
+  }
+  if (say.gift) bits.push(...giftBits(add(s.handL, mul(norm(add(s.handL, mul(s.elbowL, -1))), 2.4)), say.gift));
   return { bits, grains, s };
 }
 
