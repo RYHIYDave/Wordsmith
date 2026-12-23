@@ -5148,6 +5148,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_memory.gd").new().formats(self, dir)
 		get_tree().quit()
 		return
+	# (WHAT THE FRAME IS SPENT ON, a fight, a boss, a walk: --only=framecost, check_frame_cost.gd)
+	if _arg("only") == "framecost":
+		await load("res://scripts/check_frame_cost.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (WHAT A FLOOR'S FRAME COSTS, PART BY PART: --only=floorcost, check_floor_cost.gd)
 	if _arg("only") == "floorcost":
 		await preload("res://scripts/check_floor_cost.gd").new().run(self, hero, dir)
