@@ -49,6 +49,8 @@ func _draw() -> void:
 				continue
 			# (BOSS INTROS: an entrance that says so (`no_ring`, boss_cine.gd) is played with no ring under him, his wait before it too)
 			var bare: bool = m.cine != null and is_instance_valid(m.cine) and bool(m.cine.spec.get("no_ring", false))
+			# (nor while it is not there at all: gone into its own flood, flood_fight.gd)
+			bare = bare or (m.h2 != null and m.h2.has_method("gone_under") and m.h2.gone_under())
 			if (m.named() or m.boss) and not bare:
 				Looks.ready_up()
 				var col: Color = Looks.WORD.get(str(m.words[0]), FR4) if not m.words.is_empty() else FR4

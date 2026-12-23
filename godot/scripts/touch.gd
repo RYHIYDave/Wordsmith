@@ -949,7 +949,9 @@ func _draw() -> void:
 		# (on the open dunes, at the sand's height under it: desert.gd)
 		if main.desert != null:
 			c.y -= main.desert.at(lock.world.x, lock.world.y)
-		_lock_ring(c, maxf(0.62, float(lock.r) * 1.9), now)
+		# (not round a boss gone down into its own flood: flood_fight.gd)
+		if not (lock.h2 != null and lock.h2.has_method("gone_under") and lock.h2.gone_under()):
+			_lock_ring(c, maxf(0.62, float(lock.r) * 1.9), now)
 
 
 ## What the game draws of the touches over everything (ui/hud.ts, its touch feedback, drawn in the HUD): on a node of its own above

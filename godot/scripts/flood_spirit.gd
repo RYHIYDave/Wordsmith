@@ -590,7 +590,7 @@ func _solve(dt: float) -> void:
 	for m in _mats:
 		m.set_shader_parameter("now", now)
 		m.set_shader_parameter("lamp", L)
-		m.set_shader_parameter("bolt", 1.0 if _bolt > 0.0 else 0.0)
+		m.set_shader_parameter("bolt", canyon.bolt if canyon != null else 0.0)
 		m.set_shader_parameter("flash", _flash)
 		m.set_shader_parameter("blow", _blow)
 	_wave_parts()
@@ -893,10 +893,12 @@ func _lay_in(L: Vector4) -> void:
 	var wet := 1.0 if not series.is_empty() or flood["h"] > 0.0 else (0.4 if canyon != null and canyon.climb > 0.5 else 0.0)
 	_brook = move_toward(_brook, wet, get_process_delta_time() * (1.1 if wet > _brook else 0.22))
 	fm.set_shader_parameter("brook", _brook)
-	fm.set_shader_parameter("bolt", 1.0 if _bolt > 0.0 else 0.0)
+	fm.set_shader_parameter("bolt", canyon.bolt if canyon != null else 0.0)
 	if canyon != null:
 		var c := Vector2(canyon.land["hall"]["x"], canyon.land["hall"]["y"])
-		canyon.grey = canyon.dark
+		# (gone again as the sun comes back)
+		canyon.grey = clampf(canyon.dark * 2.0 - 1.0, 0.0, 1.0)
+		# (the hall draws this next picture: what is drawn here goes by what it was told last, so that all are lit in the same two)
 		canyon.bolt = 1.0 if _bolt > 0.0 else 0.0
 		canyon.lamp = Vector3(c.x + (L.x + L.z) / sqrt(2.0), c.y + (L.z - L.x) / sqrt(2.0), L.w * (0.8 if _loose.is_empty() and alone <= 0.0 else 1.5))
 	_halo.visible = (not _loose.is_empty() or alone > 0.0) and L.w > 0.02
@@ -1326,10 +1328,10 @@ func _die(dt: float) -> void:
 
 ## what each thing rests on (its own measures: where, how thick there), and how it is flung as the water lets it go
 const RESTS := {
-	"tree": [[0, -1.6, 0, 0.3], [0, 3.6, 0, 0.5], [1.5, 4.6, 0.5, 0.1], [-1.5, 4.6, 0.5, 0.1], [0, 5.5, 0.3, 0.12], [0.6, -2.1, 0.2, 0.08]],
-	"bough": [[0, -0.6, 0, 0.38], [0, 2.6, 0, 0.42], [0.5, 1.7, -0.3, 0.08], [0, 1.0, 0.1, 0.36]],
+	"tree": [[0, -1.6, 0, 0.3], [0, 3.6, 0, 0.5], [0.05, -0.5, 0, 0.3], [0, 0.6, 0.05, 0.3], [0.05, 1.7, 0, 0.32], [0, 2.7, 0.05, 0.34], [1.5, 4.6, 0.5, 0.1], [-1.5, 4.6, 0.5, 0.1], [0, 5.5, 0.3, 0.12], [0.6, -2.1, 0.2, 0.08]],
+	"bough": [[0, -0.6, 0, 0.38], [0, 2.6, 0, 0.42], [0.5, 1.7, -0.3, 0.08], [0, 1.0, 0.1, 0.36], [0.36, -0.75, 0, 0.05], [-0.36, -0.75, 0, 0.05], [0, -0.75, 0.36, 0.05], [0, -0.75, -0.36, 0.05]],
 	"log": [[0, -2.2, 0, 0.46], [0, 2.2, 0, 0.36], [0.9, 1.45, 0.2, 0.08], [-0.75, 0.0, 0.38, 0.08]],
-	"skull": [[2.2, 1.3, 0.3, 0.06], [-1.75, 0.5, 0.1, 0.1], [0, -1.75, 1.05, 0.2], [0, 0.5, -0.5, 0.1], [0, 0.2, 0.62, 0.1]],
+	"skull": [[2.2, 1.3, 0.3, 0.06], [-1.75, 0.5, 0.1, 0.1], [0, -1.75, 1.05, 0.2], [0, 0.3, -0.55, 0.1], [0, 0.2, 0.62, 0.1], [0.72, 0.1, 0.05, 0.1], [-0.72, 0.1, 0.05, 0.1], [0.32, -1.5, 0.95, 0.1], [-0.32, -1.5, 0.95, 0.1]],
 	"wheel": [[1.1, 0, 0, 0.1], [-0.55, 0.95, 0, 0.1], [-0.55, -0.95, 0, 0.1], [0.55, 0.95, 0, 0.1], [0.55, -0.95, 0, 0.1], [0, 0, 0.18, 0.06], [0, 0, -0.18, 0.06], [-1.1, 0, 0, 0.1]],
 	"rail": [[0, -1.2, 0, 0.09], [0, 1.2, 0, 0.09], [0.1, 0, 0, 0.09], [0, 0, 0.08, 0.05]],
 	"bone": [[0, -0.66, 0, 0.12], [0, 0.66, 0, 0.12], [0.12, 0, 0, 0.05], [0, 0, 0.1, 0.05]],
@@ -1347,6 +1349,13 @@ func _let_loose() -> void:
 	for e in [["log1", 3.2, -1.2], ["barrel", 1.9, 1.0], ["bone1", 4.4, 0.7], ["bone2", 2.6, -0.8], ["rock2", 1.2, -1.6]]:
 		_part[e[0]].visible = true
 		_part[e[0]].transform = Transform3D(Basis(Vector3(0.3, 0.5, 0.8).normalized(), e[1] * 2.0), Vector3(e[2] * 0.6, e[1], -0.9))
+	_stand = []
+	_within = HALL - 0.55
+	for q in stones:
+		if q["up"]:
+			_stand.append(Vector4(q["at"].x, q["at"].y, minf(q["r"], 1.05) * 0.86, 2.3))
+	# (it falls toward the hall's middle, wherever it stood)
+	var home_ := Vector3(-base.x, 0, -base.z) * 0.7
 	for e in [["tree_a", "tree", Vector3(3.2, 0, -0.4), 2.2], ["tree_b", "tree", Vector3(-3.4, 0, -0.8), 2.2], ["bough_a", "bough", Vector3(2.4, 0, -2.6), 2.6], ["bough_b", "bough", Vector3(-1.6, 0, -3.2), 2.6],
 			["skull", "skull", Vector3(-3.0, 1.4, 1.2), 0.7], ["wheel", "wheel", Vector3(-4.6, 1.0, 0.2), 1.0], ["rail", "rail", Vector3(3.0, 0, 1.6), 3.0], ["lamp", "lamp", Vector3(0.35, 0.8, 3.4), 0.0],
 			["log1", "log", Vector3(1.0, 0, -4.4), 1.4], ["barrel", "barrel", Vector3(3.6, 2, 0.2), 3.0], ["bone1", "bone", Vector3(-2.6, 2, 2.4), 5.0], ["bone2", "bone", Vector3(2.9, 2, 2.0), -4.0], ["rock2", "rock", Vector3(-5.0, 0, -4.6), 1.0]]:
@@ -1369,7 +1378,7 @@ func _let_loose() -> void:
 		for r in rest:
 			var w: Vector3 = x * r
 			p.append(w)
-			o.append(w - ((e[2] as Vector3) + axis.cross(w - x * mid)) / 60.0)
+			o.append(w - ((e[2] as Vector3) + home_ + axis.cross(w - x * mid)) / 60.0)
 		_loose.append({"n": _part[e[0]], "k": e[1], "on": RESTS[e[1]], "rest": rest, "p": p, "o": o, "mid": mid, "sc": x.basis.get_scale().x, "still": 0.0, "hit": false})
 	_part["fire"].visible = true
 
@@ -1379,8 +1388,8 @@ func _landed(b: Dictionary, at: Vector3) -> void:
 	_say({"skull": "break_bone", "bone": "break_bone", "rock": "golem_boulder", "wheel": "break_wood", "lamp": "step_water"}.get(b["k"], "f4_cart" if b["k"] == "barrel" else "colossus_snap"), -4.0)
 
 
-## WHAT IT LEAVES FOR HIM (flood_fight.gd keep_drops): held till a second after the last thing has fallen (its first touch of the rock, and
-## no slower than 7 s in), then laid round the lamp's own place where nothing lies and he can walk.
+## WHAT IT LEAVES FOR HIM (flood_fight.gd keep_drops): held till a second after the last thing has fallen (it lies still; no
+## later than 8 s in), then laid round the lamp's own place where nothing lies and he can walk.
 var gives: Array = []
 var fallen_at := -1.0
 
@@ -1389,7 +1398,7 @@ func _give(dt: float) -> void:
 	if gives.is_empty() or _loose.is_empty():
 		return
 	if fallen_at < 0.0:
-		if t > 6.0 or _loose.all(func(b): return b["hit"] or b["still"] > 0.2):
+		if t > 8.0 or _loose.all(func(b): return b["still"] > 0.1):
 			fallen_at = 0.0
 		return
 	fallen_at += dt
@@ -1415,7 +1424,7 @@ func clear_near(at: Vector3, put: Array, map) -> Vector3:
 			continue
 		var free := true
 		for q in put:
-			free = free and p.distance_to(q) > 0.95
+			free = free and p.distance_to(q) > 1.5
 		for s in stones:
 			free = free and (not s["up"] or Vector2(p.x, p.z).distance_to(s["at"]) > float(s["r"]) + 0.6)
 		for b in _loose:
@@ -1423,7 +1432,7 @@ func clear_near(at: Vector3, put: Array, map) -> Vector3:
 			for j in n.size():
 				var u := Vector3(n[j].x, 0, n[j].z)
 				var v := Vector3(n[(j + 1) % n.size()].x, 0, n[(j + 1) % n.size()].z)
-				free = free and Geometry3D.get_closest_point_to_segment(p, u, v).distance_to(p) > 0.95
+				free = free and Geometry3D.get_closest_point_to_segment(p, u, v).distance_to(p) > 1.15
 		if free and map != null:
 			var w := world_of(p)
 			free = map.walkable(floori(w.x), floori(w.y))

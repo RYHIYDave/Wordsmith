@@ -79,6 +79,11 @@ func reachable(_m) -> bool:
 	return spirit != null and mood != "wake" and not (spirit.act in ["pour", "sink"]) and not (spirit.act == "spent" and spirit.t < 0.9) and mood != "under"
 
 
+## Not there: gone down into its whirl, or into the flood; or not yet come.
+func gone_under() -> bool:
+	return spirit == null or mood in ["wake", "under"] or spirit.act in ["pour", "sink"]
+
+
 func hittable(_m) -> bool:
 	return mood != "wake"
 

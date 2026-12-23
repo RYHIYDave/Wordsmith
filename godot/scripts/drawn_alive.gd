@@ -218,6 +218,10 @@ var _drops: MultiMesh
 var _next := 0
 var _rng := RandomNumberGenerator.new()
 var _loose: Array = []
+## what stands where they fall: x, z, how thick, how tall
+var _stand: Array = []
+## how far from the middle they may roll (the hall's wall)
+var _within := 99.0
 
 
 ## The ramps as a picture: a row to each, ten tones, dark to light.
@@ -462,6 +466,19 @@ func _fall(dt: float) -> void:
 						p[j] -= d
 				for i in p.size():
 					var r: float = fr[i][3] * b["sc"]
+					# (against what stands there: out of it, the short way)
+					var far := Vector2(p[i].x, p[i].z).length()
+					if far > _within:
+						p[i].x *= _within / far
+						p[i].z *= _within / far
+					for w in _stand:
+						var off := Vector2(p[i].x - w.x, p[i].z - w.y)
+						var l := off.length()
+						if p[i].y < w.w and l < w.z + r:
+							off *= (w.z + r) / maxf(l, 0.001)
+							p[i].x = w.x + off.x
+							p[i].z = w.y + off.y
+							o[i] = o[i].lerp(p[i], 0.3)
 					if p[i].y < r:
 						if not b["hit"] and o[i].y - p[i].y > 0.05:
 							b["hit"] = true
