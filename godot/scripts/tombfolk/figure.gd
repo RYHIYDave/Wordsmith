@@ -19,6 +19,8 @@ var high := 0.0
 ## (a jolt going through it: seconds left of it)
 var jolt := 0.0
 var done := false
+## Moved by whoever sends it (a crowd that makes room), not by its own walk.
+var led := false
 var sprite: Sprite2D
 var blot: Sprite2D
 var low := false
@@ -76,7 +78,7 @@ func step(dt: float) -> void:
 	var M: Dictionary = K["moves"][move]
 	t += dt * pace
 	jolt = maxf(0.0, jolt - dt)
-	if M.has("pace"):
+	if M.has("pace") and not led:
 		at += WAYS[side] * float(M["pace"]) * FPS * dt * pace / TILE
 	if not M["loop"] and not done and t * FPS >= float(M["frames"]):
 		done = true

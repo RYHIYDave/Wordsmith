@@ -74,7 +74,11 @@ func run(main, hero, d: String) -> void:
 		"walls": [["twenty out of the walls, a priest behind them", _twenty]],
 	}
 	var names := {"mummies": "MUMMIES", "swarm": "SCARABS", "cobra": "COBRA", "priest": "PRIEST", "guardian": "THE GUARDIAN", "walls": "MUMMIES"}
-	for a in A[act]:
+	var takes := str(M._arg("takes")).split(",", false)
+	for i in A[act].size():
+		var a: Array = A[act][i]
+		if not takes.is_empty() and not str(i) in takes:
+			continue
 		for slow in ([1.0] if act == "walls" else [1.0, 1.0 / 3.0]):
 			_clear()
 			_say.text = "%s: %s%s" % [names[act], a[0], "" if slow == 1.0 else "  (a third of the speed)"]
@@ -151,6 +155,19 @@ func _play(secs: float, each := Callable()) -> void:
 		h.life = h.max_life
 		if each.is_valid():
 			each.call(t, dt)
+
+
+## His thumb on the stick, the way `w` lies on the screen; none, let go.
+func _push(w: Vector2) -> void:
+	var d := Iso.to_screen(w.x, w.y).normalized() if w != Vector2.ZERO else Vector2.ZERO
+	var t = M._touch
+	if t != null and t.on:
+		t.stick["active"] = d != Vector2.ZERO
+		t.stick["ox"] = 88.0
+		t.stick["oy"] = 226.0
+		t.stick["dx"] = d.x
+		t.stick["dy"] = d.y
+	h.auto_dir = d
 
 
 ## The floor jumps, and all that stands near.
@@ -551,8 +568,8 @@ func _steps(g: Figure) -> void:
 func _slam(set_up: bool) -> void:
 	if set_up:
 		_go(HERE)
-		_put("guardian", HERE + Vector2(-4.5, 0.9), 0, "stand", 2.6)
-		_put("mummy_bare", HERE + Vector2(-2.2, 3.6), 0, "stand")
+		_put("guardian", HERE + Vector2(-3.7, 1.2), 0, "stand", 2.6)
+		_put("mummy_bare", HERE + Vector2(-1.6, 4.4), 0, "stand")
 		_put("mummy_gilded", HERE + Vector2(1.6, -2.4), 2, "stand")
 		return
 	var g: Figure = cast[0]
@@ -637,8 +654,8 @@ func _knees(set_up: bool) -> void:
 			var go := Vector2(0.15, 1.0) if h.world.y < HERE.y + 2.6 and not did.has(9) else Vector2.ZERO
 			if go == Vector2.ZERO and not did.has(9):
 				did[9] = true
-			h.auto_dir = Iso.to_screen(go.x, go.y).normalized() if go != Vector2.ZERO else Vector2.ZERO)
-	h.auto_dir = Vector2.ZERO
+			_push(go))
+	_push(Vector2.ZERO)
 
 
 func _sits(set_up: bool) -> void:
@@ -686,26 +703,48 @@ func _twenty(set_up: bool) -> void:
 			if f.move in ["attack", "hang", "cling"]:
 				near += 1
 		for f in cast.duplicate():
-			if not f.kind.begins_with("mummy") or f.move != "walk":
+			if not f.kind.begins_with("mummy") or not f.move in ["walk", "stand"]:
 				continue
-			# (each to him, along the hall's own ways; none into another)
+			f.led = true
 			var d: Vector2 = h.world - f.at
-			f.side = (0 if d.x > 0.0 else 3) if absf(d.x) > absf(d.y) * (1.0 if f.side in [0, 3] else 1.35) else (2 if d.y > 0.0 else 1)
-			f.pace = 1.5
+			# (each to him, with room about it: none into another, none into a pillar, none on him who has not caught him)
+			var v: Vector2 = d.normalized() * (0.95 if d.length() > 2.5 else (0.0 if d.length() > 2.1 else -0.5))
 			for o in cast:
-				if o != f and o.kind.begins_with("mummy") and o.at.distance_to(f.at) < 0.85 and (o.at - f.at).dot(Figure.WAYS[f.side]) > 0.0:
-					f.pace = 0.0
+				if o == f or o.has_meta("hole"):
+					continue
+				var q: Vector2 = f.at - o.here()
+				var room := 1.5 if o.kind == "priest" else 1.12
+				if q.length() < room and q.length() > 0.001:
+					v += q.normalized() * (room - q.length()) * 3.4
+			for w in [Vector2(65.5, 51.5), Vector2(77.5, 61.5), Vector2(73.3, 55.2)]:
+				var q: Vector2 = f.at - w
+				if q.length() < 1.5:
+					# (round it)
+					var tan := Vector2(-q.y, q.x).normalized()
+					v += q.normalized() * (1.5 - q.length()) * 4.0 + tan * signf(tan.dot(d)) * 0.7
+			v = v.limit_length(1.15)
+			f.at += v * dt
+			f.pace = clampf(v.length() / 0.46, 0.0, 2.2)
+			if v.length() < 0.22 and f.move == "walk":
+				f.play("stand")
+				f.pace = 1.0
+			elif v.length() > 0.4 and f.move == "stand":
+				f.play("walk")
+			elif f.move == "stand":
+				f.pace = 1.0
+			f.side = (0 if d.x > 0.0 else 3) if absf(d.x) > absf(d.y) * (1.0 if f.side in [0, 3] else 1.35) else (2 if d.y > 0.0 else 1)
 			if near < 4 and d.length() < 3.2 and not did.has("g%d" % near):
 				# (four at most have him at once, each from a side of its own)
 				for g in GRABS:
 					var w: Vector2 = Figure.WAYS[g[1]]
 					var start: Vector2 = h.world + g[2] - w * (62.0 / TILE + 0.42)
-					if not did.has(g) and start.distance_to(f.at) < 1.1 and f.move == "walk":
+					if not did.has(g) and start.distance_to(f.at) < 1.3 and f.move in ["walk", "stand"]:
 						did[g] = true
 						near += 1
 						f.side = g[1]
 						f.pace = 1.0
+						f.led = false
 						f.play("attack")
 						f.set_meta("end", h.world + g[2])
 						f.set_meta("hold", g[3])
-						f.at = f.at.lerp(start, 0.5))
+						f.at = f.at.lerp(start, 0.6))
