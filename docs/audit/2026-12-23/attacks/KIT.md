@@ -21,7 +21,8 @@ made with the same parts. Pictures only: what a word does, when, how hard and ho
 | `godot/scripts/attack_kit.gd` | the parts, the ways to lay them, and what fire makes of them |
 | `godot/scripts/sheet.gdshader` | one shader for all: corner colour r age or tone, g row, b which kind (0 sheet, 0.2 picture, 0.4 flat piece, 1 splinter), a inner edge |
 | `godot/scripts/fire_lit.gdshader` | a fire's light on one side of a figure |
-| `godot/scripts/fire_floor.gdshader` | its light on the floor |
+| `godot/scripts/fire_floor.gdshader` | its light on the floor: in the dark in three steps, on pale stone a fifth as strong, two steps, by whole slabs |
+| `godot/scripts/fire_shadow.gdshader` | the shadow of whoever it lights, away from it, on pale stone only |
 
 ## 3. The ways to lay a part (`fx.kit`)
 
@@ -37,7 +38,7 @@ made with the same parts. Pictures only: what a word does, when, how hard and ho
 | `ember(p, way, fast)` | what flies off, along the way the blade goes | embers |
 | `lick(p, way, now)` | a flame thrown off the blade's end, where the blade rises | the rising cut |
 | `glow_on(at, r, dur, wait, soot)` | light on the floor: the stones there warmed in three flat steps, their edges that look at the fire lit (`fire_floor.gdshader`); `soot`: what is left | everywhere |
-| `light(m, from, secs)` | two flat steps of light on the side that looks at the fire | hero and struck |
+| `light(m, from, secs)` | two flat steps of light on the side that looks at the fire; by day his shadow falls the other way | hero and struck |
 
 ## 4. The next word, step by step
 
