@@ -101,6 +101,13 @@ const toneAt = (nl: number, by = 0): number => {
   return v > 0.92 ? 4 : v > 0.56 ? 3 : v > 0.2 ? 2 : v > -0.22 ? 1 : 0;
 };
 
+/** How strongly he is lit from below as he is painted now (SkPose.under), and what his dark shell goes to in that light. */
+let UNDER = 0;
+const WARMED: Record<string, string> = {
+  '#0b0714': '#3a1230', '#191024': '#5a1e3c', '#301d34': '#8c3a40', '#50313a': '#b8643e',
+  '#0a0716': '#3a1230', '#160e2a': '#561c40', '#271a42': '#823450', '#3b2a5c': '#a85448',
+  '#08060e': '#321028', '#130d1c': '#54203a', '#2a1e34': '#8a4a48', '#2c2030': '#54203a', '#4a3844': '#8a4a48',
+};
 /** A PATCH: `g[i][j]` its points, i along (t), j across (s). Painted from both faces, lit by the face toward the eye. */
 export function patch(p: Ink, st: Stage, g: V3[][], hide: Hide, wrap = false): void {
   const I = g.length, J = g[0].length;
@@ -143,7 +150,14 @@ export function patch(p: Ink, st: Stage, g: V3[][], hide: Hide, wrap = false): v
         const nx = na[0] * ka + nb[0] * kb + nc[0] * kc, ny = na[1] * ka + nb[1] * kb + nc[1] * kc, nz = na[2] * ka + nb[2] * kb + nc[2] * kc;
         const nn = (Math.hypot(nx, ny, nz) || 1) * (nz < 0 ? -1 : 1);
         const t = (a[0] * ka + b[0] * kb + c[0] * kc) / (I - 1), s = (a[1] * ka + b[1] * kb + c[1] * kc) / (J - 1);
-        const col = hide(s, t, (nx * LX + ny * LY + nz * LZ) / nn);
+        const nl = (nx * LX + ny * LY + nz * LZ) / nn;
+        let col: string | null;
+        if (UNDER > 0) {
+          // (what faces down the screen, and a little what faces the eye, takes the light off the pit)
+          const low = (ny * 0.86 + nz * 0.2 + nx * 0.16) / nn;
+          col = hide(s, t, nl + UNDER * 0.5 * Math.max(0, low));
+          if (col && low > 0.34 - 0.2 * (UNDER - 1) && nl < 0.4) col = WARMED[col] ?? col;
+        } else col = hide(s, t, nl);
         if (col) p.put(x, y, col, Z[a[0]][a[1]] * ka + Z[b[0]][b[1]] * kb + Z[c[0]][c[1]] * kc);
       }
     }
@@ -272,6 +286,8 @@ export interface SkPose {
   crusher: Claw; spear: Claw;
   /** The pink in him (1 as he stands). */
   hot: number;
+  /** Light thrown up at him from below, off the sand and out of his own joints (0 none; 1 as he bursts out of the pit). */
+  under?: number;
   /** How hard the sand runs off him (0 to 1). */
   pour: number;
   /** The sand about him: over what height it stands at a place (what of him is under it is not seen); none, the flat floor. */
@@ -394,11 +410,11 @@ export function skClear(P: SkPose): SkPose {
       const O = skWorld(Q, [0, 0, 0]), pp = sub(skWorld(Q, Q[w].part), O), m = norm(sub(pp, mul(f, pp[0] * f[0] + pp[1] * f[1] + pp[2] * f[2])));
       if (big) for (const s of [1, -1]) { const t = Q[w].open * 0.52, base = add(A.wrist, add(mul(f, 61), mul(m, s * 26))); rods.push([base, add(base, add(mul(f, 134 * Math.cos(t)), mul(m, s * 134 * Math.sin(t)))), 10]); }
       else rods.push([add(A.wrist, mul(f, 60)), add(A.wrist, mul(f, 185)), 7]);
-      return rods.some(([a, b, q]) => [k, k + 2, k + 4].some((i) => gapOf(a, b, lerp(L.hips[i], L.knees[i], 0.35), L.knees[i]) < q + 11 || gapOf(a, b, L.knees[i], L.ankles[i]) < q + 8));
+      return rods.some(([a, b, q]) => [k, k + 2, k + 4].some((i) => gapOf(a, b, lerp(L.hips[i], L.knees[i], 0.35), L.knees[i]) < q + 12.5 || gapOf(a, b, L.knees[i], L.ankles[i]) < q + 9.5));
     };
     if (!bad(0)) continue;
     let hi = 10;
-    while (hi < 90 && bad(hi)) hi += 10;
+    while (hi < 130 && bad(hi)) hi += 10;
     let lo = hi - 10;
     for (let n = 0; n < 5; n++) { const m = (lo + hi) / 2; if (bad(m)) lo = m; else hi = m; }
     P = need(w, hi);
@@ -912,7 +928,9 @@ export function paintSandking(P: SkPose, side: MoreSide, can: { w: number; h: nu
   fig.wipe();
   sand.wipe();
   let n = 0;
+  UNDER = P.under ?? 0;
   if (him) sandkingParts(P, st, (name, _where, draw) => { if (him === 'took' && !TOOK.test(name)) return; fig.part = n++; draw(fig); }, bones, lights);
+  UNDER = 0;
   // what is under the sand is not seen
   const ex = st.seen([1, 0, 0]), ey = st.seen([0, 1, 0]), ez = st.seen([0, 0, 1]);
   const inv = inverse([[ex[0], ey[0], ez[0]], [ex[1], ey[1], ez[1]], [ex[2], ey[2], ez[2]]]);

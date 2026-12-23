@@ -34,7 +34,7 @@ export function mixPose(a: SkPose, b: SkPose, k: number): SkPose {
   return {
     ...b, x: mix(a.x, b.x, k), y: mix(a.y, b.y, k), z: mix(a.z, b.z, k), yaw: mix(a.yaw, b.yaw, k), pitch: mix(a.pitch, b.pitch, k), roll: mix(a.roll, b.roll, k),
     feet: a.feet.map((f, i) => mixV(f, b.feet[i], k)), tail: mixA(a.tail, b.tail, k), tailYaw: mix(a.tailYaw, b.tailYaw, k), bend: mixA(a.bend ?? BASE.bend!, b.bend ?? BASE.bend!, k),
-    crusher: mixC(a.crusher, b.crusher, k), spear: mixC(a.spear, b.spear, k), hot: mix(a.hot, b.hot, k), pour: mix(a.pour, b.pour, k),
+    crusher: mixC(a.crusher, b.crusher, k), spear: mixC(a.spear, b.spear, k), hot: mix(a.hot, b.hot, k), under: mix(a.under ?? 0, b.under ?? 0, k), pour: mix(a.pour, b.pour, k),
   };
 }
 /** Keys, each saying what changes from the one before it. */
@@ -226,15 +226,14 @@ const snap: SkMove = {
 };
 
 // ---------------------------------------------------------------------------------------------
-// THE SPEAR'S THRUST: drawn back along his flank, his right side with it; a harpooner's lunge, long, thin and quick; on through; drawn home
+// THE SPEAR'S THRUST: drawn back along his flank, his right side with it; a harpooner's lunge, long, thin and quick (two frames, as a thrust is); on through; drawn home
 
-const P_TOP = 19, P_HIT = 22, P_END = 56;
+const P_TOP = 19, P_HIT = 21, P_END = 55;
 const thrustAt = track([
   { f: 0, p: {} },
   { f: 14, p: { x: -34, y: -4, z: 37, yaw: -17, pitch: -5, roll: -4, spear: { elbow: [70, -136, 66], wrist: [64, -126, 54], way: [1, 0.2, -0.06], open: 0.12 }, crusher: { wrist: [116, 130, 8], elbow: [98, 116, 18], way: [0.86, 0.5, 0.1], open: 1 }, tail: [134, 112, 88, 58, 24, -18, -58], tailYaw: -8, hot: 1.4, pour: 0.6 } },
   { f: P_TOP, p: { x: -38, z: 35, yaw: -20, spear: { wrist: [56, -126, 58], open: 0.02 } } },
-  { f: P_TOP + 1, e: 'lin', p: { x: -14, z: 40, yaw: -11, pitch: 1, spear: { elbow: [80, -140, 26], wrist: [100, -122, 20], way: [1, 0.12, -0.06] } } },
-  { f: P_TOP + 2, e: 'lin', p: { x: 24, z: 41, yaw: 4, pitch: 5, spear: { elbow: [120, -110, 10], wrist: [156, -96, 4], way: [1, 0.0, -0.03] } } },
+  { f: P_TOP + 1, e: 'lin', p: { x: 8, z: 41, yaw: -4, pitch: 3, spear: { elbow: [100, -124, 18], wrist: [130, -110, 12], way: [1, 0.06, -0.04] } } },
   { f: P_HIT, e: 'lin', p: { x: 54, z: 38, yaw: 14, pitch: 6, roll: 4, spear: { elbow: [130, -80, 4], wrist: [192, -72, 0], way: [1, -0.13, 0.0], open: 0 }, crusher: { wrist: [96, 150, 14], elbow: [90, 122, 20], way: [0.5, 0.86, 0.1] }, tail: [126, 101, 72, 40, 6, -30, -62], tailYaw: 6, pour: 1 } },
   { f: P_HIT + 1, e: 'lin', p: { x: 72, yaw: 16 } },
   { f: P_HIT + 2, e: 'lin', p: { x: 84, yaw: 16.5 } },
@@ -397,15 +396,15 @@ const upL: Partial<Claw> = { elbow: [104, 128, 26], wrist: [112, 164, 40], way: 
 const upR: Partial<Claw> = { elbow: [102, -128, 26], wrist: [112, -162, 40], way: [0.3, -0.68, 0.66], part: [0.67, 0.65, 0.32], open: 1.8 };
 const BURIED = [236, 228, 220, 210, 200, 194, 190];
 const upAt = track([
-  { f: 0, p: { x: -30, z: -150, pitch: -46, tail: BURIED, hot: 2, pour: 1, crusher: { elbow: [118, 70, 10], wrist: [160, 52, 10], way: [1, -0.15, 0], open: 0 }, spear: { elbow: [118, -70, 10], wrist: [160, -52, 10], way: [1, 0.1, 0], open: 0 } } },
+  { f: 0, p: { x: -30, z: -150, pitch: -46, tail: BURIED, hot: 2, under: 1.2, pour: 1, crusher: { elbow: [118, 70, 10], wrist: [160, 52, 10], way: [1, -0.15, 0], open: 0 }, spear: { elbow: [118, -70, 10], wrist: [160, -52, 10], way: [1, 0.1, 0], open: 0 } } },
   { f: U_OUT - 2, e: 'in', p: { z: -110 } },
   { f: U_OUT, e: 'lin', p: { x: -34, z: -22, pitch: -56 } },
   { f: U_APEX, e: 'out', p: { x: -34, z: 80, pitch: -60, crusher: upL, spear: upR } },
   { f: U_FALL - 3, p: { x: -28, z: 84, pitch: -56, tail: [206, 196, 186, 172, 154, 132, 110] } },
   { f: U_FALL, e: 'in', p: { z: 80, pitch: -45, tail: [172, 160, 148, 134, 112, 82, 50] } },
-  { f: U_DOWN, e: 'in', p: { x: 4, z: 32, pitch: 8, tail: [126, 112, 98, 78, 50, 12, -26], crusher: { ...BASE.crusher, wrist: [140, 142, -8], open: 1.2 }, spear: BASE.spear, hot: 1.6 } },
+  { f: U_DOWN, e: 'in', p: { x: 4, z: 32, pitch: 8, tail: [126, 112, 98, 78, 50, 12, -26], crusher: { ...BASE.crusher, wrist: [140, 142, -8], open: 1.2 }, spear: BASE.spear, hot: 1.6, under: 0.5 } },
   { f: U_DOWN + 6, p: { x: 6, z: 37, pitch: 2, tail: [126, 101, 72, 40, 6, -30, -62] } },
-  { f: U_DOWN + 17, p: { x: 0, z: 47, pitch: -4, tail: [131, 108, 80, 48, 12, -30, -68], pour: 0.7, hot: 1.1 } },
+  { f: U_DOWN + 17, p: { x: 0, z: 47, pitch: -4, tail: [131, 108, 80, 48, 12, -30, -68], pour: 0.7, hot: 1.1, under: 0 } },
   { f: U_END, p: BASE },
 ]);
 const comeup: SkMove = {
@@ -436,7 +435,7 @@ const comeup: SkMove = {
 // ---------------------------------------------------------------------------------------------
 // HIS DEATH: the tail strikes wild, into the sand and into nothing; his legs give, one after another; he settles; the desert takes him back
 
-const X1 = 24, X1F = 37, X2 = 57, GIVE = 66, X_DOWN = 104, X_OUT = 112, X_COVER = 118, X_END = 234;
+const X1 = 24, X1F = 37, X2 = 57, GIVE = 66, X_DOWN = 104, X_OUT = 112, X_COVER = 118, X_END = 202;
 const deathFore = track([
   { f: 0, p: {} },
   { f: 2, e: 'lin', p: { x: -24, z: 38, pitch: -15, roll: 9, yaw: 7, tail: [142, 128, 108, 82, 48, 8, -26], hot: 2, pour: 1, crusher: { wrist: [104, 134, 28], elbow: [94, 118, 28], way: [0.7, 0.64, 0.4], part: [-0.55, 0.1, 0.79], open: 1.2 }, spear: { wrist: [104, -134, 26], elbow: [92, -118, 28], way: [0.74, -0.6, 0.36], open: 1 } } },
@@ -473,16 +472,16 @@ const death: SkMove = {
     for (let i = 0; i < 8; i++) { const u = (f - GIVE - GIVES[i] * 4.4) / 9; if (u > 0 && u < 1) { const j = Math.sin(u * Math.PI) * (1 - u); P = { ...P, z: P.z - 5 * j, roll: P.roll - Math.sign(SK_FEET[i][1]) * 6 * j, pitch: P.pitch + Math.sign(SK_FEET[i][0]) * 3 * j }; } }
     if (f > X_DOWN && f < X_OUT + 3) P = { ...P, tail: P.tail.map((d, i) => d + tremble(f, i, 1.2 * (i / 6))) };
     // (and the sand runs over him: he sinks, it rises, till only the spears and the red rag stand out)
-    const c = 0.5 * sm((f - X_COVER) / (X_END - 14 - X_COVER)) + 0.5 * cl01((f - X_COVER) / (X_END - 14 - X_COVER));
+    const c = cl01((f - X_COVER) / (X_END - 14 - X_COVER));
     const pitL = f < X1 ? 0 : 1 - sm((f - 96) / 30);
     const crater = pit(X1T[0], X1T[1], 44, 20, 15, pitL);
     const dune = (x: number, y: number): number => {
       const a = (x + 20) / 330, b = y / 220, e = Math.exp(-((a * a + b * b) ** 1.5));
-      // (it comes from behind him and up his windward side, and spills over)
-      const front = sm((c * 1.5 - (x * 0.4 - y * 0.6 + 260) / 620) * 3.2);
+      // (it comes from behind him: his tail goes first, then his back, his claws the last of him)
+      const front = sm((c * 1.3 - (x + 0.12 * y + 420) / 760) * 3.4);
       return 58 * e * front * (1 + 0.12 * (lump(x / 34, y / 30, 5) - 0.5)) + 4.5 * e * front * Math.sin((x - y * 0.35) / 10 + 2 * lump(x / 60, y / 60, 9)) * c;
     };
-    const sink = 54 * c;
+    const sink = 54 * c ** 1.25;
     const heaps: { c: V3; r: number }[] = [];
     if (pitL > 0.02 && f >= X1) heaps.push({ c: [X1T[0], X1T[1], 0], r: 104 });
     if (c > 0.01) heaps.push({ c: [-20, 0, 0], r: 470 });
