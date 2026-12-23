@@ -13,6 +13,7 @@ const STONES := ["#46566e", "#6c8294", "#93a7ae"]
 const WOODS := ["#47253a", "#90644c", "#b48a68", "#d6b68e"]
 ## (his old gallows' wood in the yard's light, darkest first)
 const OLD := ["#22162e", "#3c2136", "#5e3d40", "#7c5848", "#9a785c"]
+const NEARER := 0.9
 const TALL := 39.2        # a tile's height, screen dots
 
 static var _pics = null
@@ -304,7 +305,7 @@ func fell_gallows() -> void:
 func gallows_down() -> void:
 	var x0 := room.position.x + 0.35
 	var y0 := gallows_y - 3.4
-	var y1 := gallows_y + 3.4
+	var y1 := gallows_y + 3.4 - NEARER
 	beams = [[Vector2(x0, y0), Vector2(x0 + 3.4, y0)], [Vector2(x0, y1), Vector2(x0 + 3.4, y1)], [Vector2(x0 + 3.4, y0 - 0.6), Vector2(x0 + 3.4, y1 + 0.6)]]
 	for i in 7:
 		_throw(Vector2(x0 + 3.4, lerpf(y0, y1, i / 6.0)), 3, WOODS + STONES, 2.4, 3.6)
@@ -411,9 +412,14 @@ func _draw() -> void:
 		_draw_line_at(self, 0.0, Vector2.ZERO)
 
 
+## `p` kept on the yard's floor: no mark of his lies over a wall.
+func _in(p: Vector2) -> Vector2:
+	return p.clamp(room.position + Vector2(0.15, 0.15), room.end - Vector2(0.35, 0.35))
+
+
 func _draw_line_at(c: CanvasItem, z: float, o: Vector2) -> void:
 	var k := clampf((clock - float(_line["t"])) / 0.18, 0.0, 1.0)
-	var far := 1.25 * (0.35 + 0.65 * k)
+	var far: float = float(h2.LEAP["half"]) * (0.35 + 0.65 * k)
 	var w: Vector2 = _line["way"]
 	var side := Vector2(-w.y, w.x)
 	var beat := 0.86 + 0.14 * sin(clock * 26.0)
@@ -421,10 +427,10 @@ func _draw_line_at(c: CanvasItem, z: float, o: Vector2) -> void:
 		var pts := PackedVector2Array()
 		for i in 9:
 			var u := i / 4.0 - 1.0
-			pts.append(_px(_line["at"] + w * u * far + side * q[0] * (1.0 - pow(absf(u), 4.0)), z) - o)
+			pts.append(_px(_in(_line["at"] + w * u * far) + side * q[0] * (1.0 - pow(absf(u), 4.0)), z) - o)
 		for i in 9:
 			var u := 1.0 - i / 4.0
-			pts.append(_px(_line["at"] + w * u * far - side * q[0] * (1.0 - pow(absf(u), 4.0)), z) - o)
+			pts.append(_px(_in(_line["at"] + w * u * far) - side * q[0] * (1.0 - pow(absf(u), 4.0)), z) - o)
 		c.draw_colored_polygon(pts, Color(q[1], q[2] * k * beat))
 
 
@@ -443,7 +449,7 @@ func _draw_cut(q: Dictionary) -> void:
 		var u := i / float(n - 1)
 		var j := (_rand(i, q["seed"]) - 0.5) * 0.16
 		var h := (0.03 + 0.09 * sin(PI * (0.1 + 0.85 * u))) * (0.6 + 0.8 * _rand(i, q["seed"] + 7)) * float(q["big"])
-		var p: Vector2 = q["at"] + w * (u * 2.0 - 1.15) * L * 0.6 + side * j
+		var p: Vector2 = _in(q["at"] + w * (u * 2.0 - 1.15) * L * 0.6 + side * j)
 		hi.append(_px(p + side * h))
 		lo.append(_px(p - side * h))
 		mid.append(_px(p))
@@ -466,6 +472,8 @@ func _draw_pool() -> void:
 		return
 	var k: float = h2.shine / 8.0
 	var e = _edge_at()
+	# (up on the wall or in the air it does not lie on the floor below him)
+	k *= clampf(1.0 - (h2.up - 22.0) / 18.0, 0.0, 1.0)
 	if e != null and k > 0.05:
 		var foot := Iso.to_screen(boss.world.x, boss.world.y)
 		var at := Vector2(e.x, maxf(foot.y - 6.0, minf(foot.y + 24.0, e.y + 40.0)))
@@ -585,6 +593,9 @@ func _frame_at(y: float, h: float) -> Vector3:
 	var s := sin(deg_to_rad(deg))
 	var c := cos(deg_to_rad(deg))
 	var k := smoothstep(0.55, 1.0, u)
+	# (its south end clear of the wall's foot, where it lies)
+	if y > gallows_y:
+		y -= k * NEARER
 	return Vector3(gallows_x + h * s + k * 1.85, y, maxf(0.24, lerpf(2.75, 0.24, k) + h * c))
 
 

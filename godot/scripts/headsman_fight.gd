@@ -26,14 +26,14 @@ const DIR := "res://assets/monsters/"
 const LISTS := DIR + "headsman_fight_lists.json"
 
 ## (seconds, tiles, shares of his roll)
-const STROKE := {"long": 1.2, "lock": 0.44, "blow": 0.76, "done": 0.97, "reach": 4.05, "half": 0.46, "through": 1.3, "dmg": 0.82, "edge": 3.4}
-const STROKE_D := {"long": 1.0, "lock": 0.5, "blow": 0.74, "done": 0.86, "reach": 2.35, "half": 0.6, "through": 0.7, "dmg": 0.62, "edge": 1.9}
+const STROKE := {"long": 1.2, "lock": 0.44, "blow": 0.76, "done": 0.97, "reach": 4.05, "half": 0.46, "through": 1.3, "dmg": 0.28, "edge": 3.4}
+const STROKE_D := {"long": 1.0, "lock": 0.5, "blow": 0.74, "done": 0.86, "reach": 2.35, "half": 0.6, "through": 0.7, "dmg": 0.26, "edge": 1.9}
 const KICK := {"long": 0.8, "at": 0.4, "off": 1.5, "every": 20.0, "run": 7.4, "most": 1.7}
 const HEADS := {"n": 4, "live": 8.0}
-const LEAP := {"up": 0.6, "run": 0.95, "pace": 7.6, "lock": 0.26, "slam": 0.66, "long": 1.45, "fwd": 3.05, "reach": 1.3, "half": 1.15, "wide": 2.1, "dmg": 1.12, "lead": 0.5, "stuck": 2.0, "every": 15.0}
+const LEAP := {"up": 0.6, "run": 0.95, "pace": 7.6, "lock": 0.42, "slam": 0.66, "long": 1.45, "fwd": 3.05, "reach": 1.45, "half": 1.85, "wide": 2.1, "dmg": 0.62, "lead": 0.5, "stuck": 2.0, "every": 15.0}
 const HONE := {"full": 5.0, "most": 8.0, "back": 0.6}
-const AXE := {"cast": 0.53, "round": 2.4, "reach": 0.55, "r": 0.95, "dmg": 0.95, "every": 17.0, "chase": 5.0, "claw": 0.5, "clawAt": 0.44, "clawReach": 1.9, "clawEvery": 0.95, "fetch": 6.5}
-const NECK := {"long": 1.55, "lock": 0.78, "from": 1.0, "to": 1.24, "dmg": 1.0, "far": 10.0, "every": 15.0}
+const AXE := {"cast": 0.53, "round": 2.4, "reach": 0.55, "r": 0.95, "dmg": 0.5, "every": 17.0, "chase": 5.0, "claw": 0.24, "clawAt": 0.44, "clawReach": 1.9, "clawEvery": 0.95, "fetch": 6.5}
+const NECK := {"long": 1.55, "lock": 0.78, "from": 1.0, "to": 1.24, "dmg": 0.6, "far": 10.0, "every": 15.0}
 const GALLOWS := {"share": 0.1, "secs": 2.5, "deep": 4.4, "half": 4.0}
 const BIT := 1.5
 const BREAK_EVERY := 20.0
@@ -49,6 +49,7 @@ const SOUNDS := {"stroke": ["atkSteel", -4.0], "stone": ["slam", -3.0], "break":
 	"catch": ["atkShield", -8.0], "miss": ["punchWhoosh", -6.0], "stuck": ["atkShield", -4.0], "claw": ["punchWhoosh", -8.0], "neck": ["gust", -3.0], "creak": ["door", -6.0], "gallows": ["slab_quake", 0.0], "end": ["monster_die", -4.0]}
 
 var fx = null
+var begun_here := false
 var room := Rect2()
 ## His edge, 0 dead to 8 white; whether stone has broken it and it is not honed yet; when it last broke, and how long he has been dark.
 var shine := 8.0
@@ -67,11 +68,22 @@ var heads: Array = []
 var struck := 0         # blows that have reached him
 var _art_was = null
 var _dash := 6.0
+var _was_at := Vector2.INF
+var _held := 0.0         # how long he has walked and got nowhere
 var _speed_of_hero := Vector2.ZERO
 var _hero_was := Vector2.INF
 ## (for the checks: how often each move was used and how often it hit)
 var used := {}
 var landed := {}
+
+
+## (his life in the new fight, by what his table lays on: monster.gd asks as he is made)
+const LIFE := 1.8
+
+
+func begun(m) -> void:
+	m.max_life = roundf(m.max_life * LIFE)
+	m.life = m.max_life
 
 
 static func on() -> bool:
@@ -138,6 +150,8 @@ func point(m, which: int):
 
 ## What he may show next, held while he is near (monsters.gd): never more than a few moves of the side he is seen from.
 func hold(m) -> void:
+	if fx == null and not m.dead and m.is_inside_tree():
+		_lay(m)
 	if m.art == null or m.art.name != DRAWN:
 		Anew.hold(m)
 		return
@@ -163,7 +177,8 @@ func hold(m) -> void:
 
 # --- the beginning of his fight ------------------------------------------------------------------------------------------------------------------------
 
-func _begin(m) -> void:
+## His yard's things of the fight (his baskets of heads) stand there from the first he is near, asleep or in his entrance.
+func _lay(m) -> void:
 	for q in m.mgr.map.rooms:
 		if q["kind"] == "boss":
 			room = Rect2(q["x"], q["y"], q["w"], q["h"])
@@ -173,6 +188,12 @@ func _begin(m) -> void:
 	fx.h2 = self
 	m.mgr.perils.add_child(fx)
 	fx.lay(room)
+
+
+func _begin(m) -> void:
+	begun_here = true
+	if fx == null:
+		_lay(m)
 	next_in = 1
 	for k in ["heads", "leap", "axe", "neck"]:
 		last[k] = -1000.0
@@ -202,6 +223,11 @@ func flash_k(m) -> float:
 
 func lift(_m) -> float:
 	return up
+
+
+## (shadows.gd) On the wall and on his way down from it his shadow is not on the ground outside.
+func shadowless(m) -> bool:
+	return up > 4.0 and room.has_area() and not room.has_point(m.world)
 
 
 func aloft(_m) -> bool:
@@ -237,7 +263,7 @@ func snd(m, name: String, more := 0.0) -> void:
 # --- each moment ------------------------------------------------------------------------------------------------------------------------------------------
 
 func step(m, dt: float, hero) -> void:
-	if fx == null:
+	if not begun_here:
 		_begin(m)
 	if m.struck_t < dt * 1.5 and m.struck_t < 0.05:
 		_was_struck(m, hero)
@@ -247,7 +273,11 @@ func step(m, dt: float, hero) -> void:
 	_dash -= dt
 	dark_t = dark_t + dt if dark else 0.0
 	far_t = far_t + dt if act == null and hero.world.distance_to(m.world) > 4.4 else (0.0 if act == null else far_t)
-	heads = heads.filter(func(q): return is_instance_valid(q) and not q.dead)
+	# (one the game itself has let go of is gone for him too, or no more would ever come)
+	for q in heads:
+		if is_instance_valid(q) and not q in m.mgr.list:
+			q.queue_free()
+	heads = heads.filter(func(q): return is_instance_valid(q) and not q.is_queued_for_deletion() and not q.dead)
 	if act == null:
 		great = _great(m, hero)
 	if m.dead or not hero.alive:
@@ -255,6 +285,16 @@ func step(m, dt: float, hero) -> void:
 			super.step(m, dt, hero)
 			return
 	super.step(m, dt, hero)
+	# (walking and getting nowhere, his own scaffold in his way: he springs over it, down before the hero)
+	_held = _held + dt if act == null and mode == "walk" and m.world.distance_to(_was_at) < dt * 0.6 else 0.0
+	_was_at = m.world
+	if _held > 0.35 and hero.alive:
+		_held = 0.0
+		var to := _floor_near(m, hero.world + (m.world - hero.world).normalized() * 2.4)
+		_do(m, "spring", hero, {"then": "", "from": m.world, "to": to, "up0": 0.0, "up1": 0.0, "long": 0.62})
+		used["over"] = used.get("over", 0) + 1
+		_look(m, to - m.world)
+		snd(m, "up")
 
 
 func _ready_for(id: String, every: float) -> bool:
@@ -445,7 +485,7 @@ func _on_stroke(m, _dt: float, t: float, at: Callable, hero) -> void:
 		if not hit:
 			_stone(m, e)
 	if t >= s["long"]:
-		_stand(m, 0.06 if _clock - float(act.get("pause", 0.0)) > 0 else 0.0)
+		_stand(m, 0.3)
 
 
 ## His edge has met stone: broken, if it has been white long enough.
