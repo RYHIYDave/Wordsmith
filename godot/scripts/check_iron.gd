@@ -209,41 +209,51 @@ func _film(M, hero, P) -> void:
 	await P._for(1.6)
 	await P._to(Vector2(66.5, 66.5))
 	await P._to(Vector2(70.5, 72.5))
+	P._mark("cut")
+	await _stage(M, hero, P, Vector2(75.5, 85.5), Vector2(67.0, 84.0), 30.0)
+	P._pack(Vector2(66.5, 83.5), [["skeleton", 0, 0], ["skeleton", 1.4, 1.4], ["skeleton", -0.6, 2.4], ["archer", 1.5, -4.5]])
 	P._mark("first")
-	hero.world = Vector2(74.5, 80.5)
-	P._pack(Vector2(66.5, 83.5), [["skeleton", 0, 0], ["skeleton", 1.4, 1.4], ["skeleton", -0.6, 2.4], ["archer", 1.5, -4.5], ["archer", 3.5, 5.5]])
-	await P._to(Vector2(64.9, 83.4), true, 13.0)
-	await P._for(1.2)
+	await P._to(Vector2(64.9, 83.4), true, 11.0)
+	await P._to(Vector2(64.9, 83.4), false, 3.0)
+	await P._for(1.4)
+	P._mark("cut")
+	await _stage(M, hero, P, Vector2(150.5, 158.8), Vector2(143.0, 160.0), 30.0)
+	P._pack(Vector2(143.5, 158.6), [["skeleton", 0, 0], ["skeleton", 1.6, 0.6], ["skeleton", -1.4, 0.4], ["skeleton", -3.0, -0.4], ["archer", -6.5, 0.2]])
 	P._mark("river")
-	hero.world = Vector2(133.5, 163.2)
-	P._pack(Vector2(141.5, 163.0), [["skeleton", 0, 0], ["skeleton", 1.6, -1.0], ["skeleton", 2.2, 1.0], ["archer", 6.5, 0.0]])
-	await P._to(Vector2(143.5, 163.0), true, 13.0)
-	await P._to(Vector2(143.5, 158.8), true, 6.0)
+	await P._to(Vector2(142.0, 158.8), true, 11.0)
+	await P._to(Vector2(143.5, 161.0), false, 4.0)
+	P._mark("cut")
+	await _stage(M, hero, P, Vector2(78.0, 184.5), Vector2(84.0, 186.0), 30.0)
 	P._mark("edge")
-	hero.world = Vector2(78.5, 185.5)
-	for m in M._monsters.list:
-		if is_instance_valid(m) and not m.boss and m.world.distance_to(hero.world) < 18.0:
-			m.world = Vector2(150.5, 8.5)
-	await P._to(Vector2(86.5, 186.8), false, 6.0)
-	P._mark("furnace")
-	hero.world = Vector2(136.5, 36.5)
-	for m in M._monsters.list:
-		if is_instance_valid(m) and not m.boss and m.world.distance_to(hero.world) < 18.0:
-			m.world = Vector2(150.5, 8.5)
+	await P._to(Vector2(88.0, 186.8), false, 6.0)
+	await P._for(0.8)
+	P._mark("cut")
+	await _stage(M, hero, P, Vector2(137.0, 35.0), Vector2(136.0, 37.0), 24.0)
 	if M.furnace != null:
 		M.furnace.step = "gear"
 		M.look.show_variant("crank_set", 1.0)
-	await P._for(0.8)
-	await P._to(Vector2(133.2, 40.2), false, 6.0)
-	await P._for(4.2)
+	P._mark("furnace")
+	await P._for(0.6)
+	await P._to(Vector2(132.9, 39.9), false, 6.0)
+	await P._for(4.6)
+	P._mark("cut")
+	await _stage(M, hero, P, Vector2(147.5, 205.5), Vector2(140.0, 211.0), 30.0)
 	P._mark("door")
-	for m in M._monsters.list:
-		if is_instance_valid(m) and not m.boss and m.world.distance_to(Vector2(140, 211)) < 20.0:
-			m.world = Vector2(150.5, 8.5)
-	hero.world = Vector2(147.5, 205.5)
 	await P._to(Vector2(136.0, 212.5), false, 8.0)
 	await P._for(0.6)
 	await P._to(Vector2(126.5, 213.5), false, 5.0)
-	await P._for(3.0)
+	await P._for(5.0)
 	P._mark("end")
 	print("IRON FILM DONE")
+
+
+## (between two parts, not filmed: he is set down, whoever is about sent off, the ground waited for)
+func _stage(M, hero, P, at: Vector2, about: Vector2, wide: float) -> void:
+	P._on = false
+	hero.world = at
+	hero.life = hero.max_life
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.boss and m.world.distance_to(about) < wide:
+			m.world = Vector2(150.5 + randf() * 3.0, 7.5 + randf() * 3.0)
+			m.state = "sleep"
+	await P._for(1.2)

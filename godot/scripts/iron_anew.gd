@@ -81,6 +81,12 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	for i in _night.size():
 		_table.set_pixel(i, 0, _night[i])
 		_table.set_pixel(i, 1, _night[i])
+	# (a candle's flame is drawn with the sparks, not as a piece of its own: that spares two draw calls each)
+	for f in _flames.duplicate():
+		if f[1].scale.x < 1.0:
+			_candles.append(f[0])
+			f[1].queue_free()
+			_flames.erase(f)
 	_out_line()
 	_table_tex = ImageTexture.create_from_image(_table)
 	var h: Array = head["more"]["hall"]
@@ -121,6 +127,12 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		_wall_of_fire.position = Vector2(0, (_gate_at.x + _gate_at.y + 0.35) * Iso.HH)
 		_wall_of_fire.draw.connect(_draw_wall_of_fire)
 		stands.add_child(_wall_of_fire)
+	var top: Array = head["more"]["crown"]
+	_crown_at = Vector3(top[0], top[1], top[2])
+	_crown = Node2D.new()
+	_crown.position = Vector2(0, (_crown_at.x + _crown_at.y + 0.1) * Iso.HH)
+	_crown.draw.connect(_draw_crown)
+	stands.add_child(_crown)
 	_way = Node2D.new()
 	_way.draw.connect(_draw_way)
 	_flat.add_child(_way)
@@ -241,6 +253,16 @@ func _process(dt: float) -> void:
 		if _wall_of_fire.visible:
 			_wall_of_fire.queue_redraw()
 	_pillars_light()
+	var far: bool = hero.world.distance_squared_to(Vector2(_crown_at.x, _crown_at.y)) > 900.0
+	var gone := false
+	if monsters != null and not far:
+		for m in monsters.list:
+			if is_instance_valid(m) and m.has_meta("pillars"):
+				gone = true
+	_show("crown0", -1 if gone else 0)
+	_crown.visible = not gone and not far
+	if _crown.visible:
+		_crown.queue_redraw()
 	_set_dead()
 	_beat -= dt
 	if _beat <= 0.0:
@@ -288,6 +310,7 @@ func _breathe() -> void:
 
 var _alive: Array = []     # [kind, its mover, where, its own number, how far along]
 var _dead_parts: Array = []
+var _candles: Array = []
 var _gate_at := Vector2.INF
 var _gate_x := true
 var _mouth: Array = []
@@ -342,6 +365,28 @@ func _draw_wall_of_fire() -> void:
 		var u := fposmod(_t * (0.5 + 0.5 * _rand(i, 8)) + _rand(i, 9), 1.0)
 		var at := o + along * ((_rand(i, int(_t + i)) - 0.5) * 2.6) + Vector2(sin(u * 8.0 + i) * 6.0, -40.0 - 120.0 * u * (1.0 - dead))
 		c.draw_rect(Rect2(at.round(), Vector2(2, 2)), Color("#ffd98a") if u < 0.4 else Color("#f0682a"))
+
+
+## The great fire over his hall: tongues out of the basket, and sparks that fall from it.
+var _crown: Node2D
+var _crown_at := Vector3.ZERO
+func _draw_crown() -> void:
+	var o := Iso.to_screen(_crown_at.x, _crown_at.y) - Vector2(0, (_crown_at.z + 0.25) * ZPX) - _crown.position
+	var beat := int(_t * 11.0)
+	for deep in 3:
+		var col: Color = [Color("#b03a20"), Color("#f6882e"), Color("#ffd67a")][deep]
+		for i in 15:
+			var u := (i - 7) / 7.0
+			var n := _rand(i * 7 + deep * 31, beat) * 0.5 + _rand(i / 2 + deep * 17, beat / 2) * 0.5
+			var h: float = [52.0, 38.0, 22.0][deep] * (0.35 + 0.8 * n) * (1.0 - 0.45 * u * u)
+			var at := (o + Vector2(u * (26.0 - deep * 5.0), 5.0 * (1.0 - u * u))).round()
+			var lean := roundf((_rand(i, beat + 3) - 0.5) * 5.0)
+			_crown.draw_rect(Rect2(at + Vector2(-2, -h * 0.6), Vector2(4, h * 0.6)), col)
+			_crown.draw_rect(Rect2(at + Vector2(-1 + lean, -h), Vector2(2, h * 0.45)), col)
+	for i in 7:
+		var u := fposmod(_t * (0.35 + 0.3 * _rand(i, 4)) + _rand(i, 6), 1.0)
+		var at := o + Vector2((_rand(i, 5) - 0.5) * 44.0 + 6.0 * sin(u * 7.0 + i), 8.0 + 165.0 * u * u)
+		_crown.draw_rect(Rect2(at.round(), Vector2(2, 2)), Color("#ffb648") if u < 0.6 else Color("#b03a20"))
 
 
 ## (no pale dust here: what floats is spark and ash)
@@ -590,6 +635,12 @@ func _draw_air() -> void:
 		if dead > 0.4 and _dead_parts.any(func(r): return r.intersects(_grates[i][0])):
 			continue
 		_sparks(_grates[i][0], 13, i + 1, 5.2, mid)
+	for c in _candles:
+		if absf(c.x - mid.x) < 700.0 and absf(c.y - mid.y) < 360.0:
+			var up := 9.0 + roundf(4.0 * _rand(int(c.x), int(_t * 9.0)))
+			_air.draw_rect(Rect2((c + Vector2(-3, -up * 0.6)).round(), Vector2(6, up * 0.6 + 2)), Color("#f6882e"))
+			_air.draw_rect(Rect2((c + Vector2(-2, -up)).round(), Vector2(3, up)), Color("#ffb648"))
+			_air.draw_rect(Rect2((c + Vector2(-1, -up * 0.4)).round(), Vector2(2, up * 0.4 + 1)), Color("#fffce8"))
 	for i in _rivers.size():
 		_sparks(_rivers[i], 16, i + 50, 3.4, mid)
 	if not _mouth.is_empty() and dead < 0.4:

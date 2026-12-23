@@ -11,6 +11,7 @@ M=[(m[1],int(m[2])) for m in re.finditer(r'^FILM (\w+) (\d+)',open(f'{w}/log.txt
 have=sorted(int(f[1:7]) for f in os.listdir(w) if re.match(r'f\d{6}\.jpg',f))
 P=[]
 for (k,a),(_,b) in zip(M,M[1:]):
+    if k=='cut': continue  # (what lies between two parts)
     n=[x for x in have if a<x<=b]; e=n[0]
     while e+1 in n: e+=1
     p=f'{w}/{k}.mp4'; P.append(p); s=(e-n[0]+1)/30

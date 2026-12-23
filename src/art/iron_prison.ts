@@ -15,7 +15,7 @@ const mx = Math.max, mn = Math.min, ab = Math.abs;
 export const IRON = 0, FLAG = 1, STONE = 2, RUST = 3, WOOD = 4, RAG = 5, BONE = 6, HOT = 7, DEEP = 8, EDGE = 9;
 export const STUFFS: Stuff[] = [
   /* iron  */ { warm: true, tones: [[22, 17, 42], [31, 26, 60], [42, 38, 80], [55, 54, 102], [74, 76, 128], [104, 110, 160], [144, 152, 192], [194, 202, 224], [238, 242, 248]] },
-  /* flags */ { warm: true, tones: [[26, 17, 44], [38, 27, 62], [52, 40, 80], [68, 55, 99], [90, 77, 122], [120, 107, 150], [158, 146, 180], [204, 194, 212], [242, 234, 236]] },
+  /* flags */ { warm: true, tones: [[26, 17, 44], [38, 27, 62], [52, 40, 80], [68, 55, 99], [95, 81, 130], [122, 109, 152], [158, 146, 180], [204, 194, 212], [242, 234, 236]] },
   /* stone */ { warm: true, tones: [[24, 14, 40], [35, 21, 54], [48, 31, 69], [64, 43, 85], [84, 60, 104], [112, 86, 130], [150, 122, 160], [198, 174, 196], [240, 224, 230]] },
   /* rust  */ { warm: true, tones: [[28, 14, 38], [44, 20, 48], [64, 30, 54], [88, 43, 60], [116, 62, 68], [148, 90, 84], [184, 128, 110], [220, 178, 152], [246, 226, 206]] },
   /* wood  */ { warm: true, tones: [[24, 14, 36], [38, 22, 46], [56, 34, 54], [78, 50, 62], [104, 72, 72], [136, 102, 90], [172, 140, 118], [210, 186, 158], [240, 226, 204]] },
@@ -412,7 +412,7 @@ function thing(t: Thing, from: { x: number; y: number }): void {
     }
   } else if (what === 'brazier') {
     put((a, b, z) => { let q = mx(oct(a, b, 0.05), z - 1.0); for (const k of [0, 1, 2]) q = mn(q, capsule(a, b, z, [0, 0, 0.5], [Math.cos(k * 2.1 + 0.6) * 0.33, Math.sin(k * 2.1 + 0.6) * 0.33, 0.02], 0.035, 0.04)); return mn(q, bowl(a / 1.25, b / 1.25, (z - 1.2) / 1.25) * 1.2); }, (a, b, z) => (z > 1.2 && Math.hypot(a, b) < 0.25 ? HOT : IRON), 0.42, 1.5, 0, true);
-    A.lamp(X, Y, G + 1.6, 7, 1.6, 4);
+    A.lamp(X, Y, G + 1.6, 8.5, 1.9, 5.5);
   } else if (what === 'the feed trough') {
     put((a, b, z) => mn(mx(box(a, b, z, 0, 0, 0.27, 0.46, 0.27, 0.19), -mx(ab(a) - 0.38, ab(b) - 0.19, 0.2 - z)), mx(ab(ab(a) - 0.36) - 0.05, ab(b) - 0.24, z - 0.2)), (a, b, z) => (z < 0.24 && ab(a) < 0.36 && ab(b) < 0.18 ? RAG : ab(ab(a) - 0.3) < 0.04 ? IRON : WOOD), 0.5, 0.5);
   } else if (what === 'the stone bench') {
@@ -638,7 +638,9 @@ export function layIron(q: Input): Laid {
     }
   });
   for (const t of q.things) thing(t, from);
-  for (const r of L.rooms) fires(r, q.things, from);
+  for (const r of L.rooms) if (r !== boss) fires(r, q.things, from);
+  const crown = [boss.x + boss.w / 2 - 1, boss.y + boss.h / 2 - 1, 4.3];
+  movers.push(crownOf(crown[0], crown[1], crown[2]));
   posts();
   if (L.waypoint) {
     // (THE WAYPOINT: a plate of iron let into the floor, eight-sided, a groove round it: what glows in it is drawn live, cyan)
@@ -657,14 +659,31 @@ export function layIron(q: Input): Laid {
     A.add({ f: T((u, w, z) => mn(mx(ab(u - c) - 0.36, ab(z - 1.05) - 0.36, w - 0.12, -w - 0.05, -mx(ab(ab(u - c) - 0.0) - 0.07, ab(z - 1.05) - 0.2, 0.02 - w)), mx(Math.hypot(ab(u - c) - 0.27, ab(z - 1.05) - 0.27) - 0.05, w - 0.17))), m: T((u, _w, z) => (ab(z - 1.05) < 0.2 && ab(u - c) < 0.07 ? STONE : RUST)), box: A.faceBox(fc, q.dx ? x0 : y0, c - 0.4, 0, 0.65, c + 0.4, 0.2, 1.45) });
   }
   A.seal();
-  return { movers, more: { hall: [boss.x, boss.y, boss.w, boss.h], arena: L.arena ? [L.arena.room.x, L.arena.room.y, L.arena.room.w, L.arena.room.h] : null, mouth: M ? [M.alongX ? 1 : 0, M.plane, M.a + 1.5] : null,
+  return { movers, more: { crown, hall: [boss.x, boss.y, boss.w, boss.h], arena: L.arena ? [L.arena.room.x, L.arena.room.y, L.arena.room.w, L.arena.room.h] : null, mouth: M ? [M.alongX ? 1 : 0, M.plane, M.a + 1.5] : null,
     gate: L.doors.filter((d) => d.kind === 'bossgate').map((d) => [d.middle.x, d.middle.y, d.alongX ? 1 : 0])[0], grates: grates.map((g) => [g.x0, g.y0, g.x1, g.y1]), walls: lit.map((l) => { const q = Math.floor(l.u); return [l.face === 'x' ? 0 : 1, l.p, l.u, l.half, l.face === 'y' ? A.wallHeight(q, l.p - 1) : A.wallHeight(l.p - 1, q)]; }), rivers: rivers.map((r) => [r.x0, r.y0, r.x1, r.y1]) } };
+}
+/** THE GREAT FIRE OF HIS HALL: a basket as wide as a cart, on a chain that loses itself in the dark above, higher than he is tall: it burns on when the
+ *  furnace is dead. (A piece of its own, so that his entrance can be played without it.) */
+function crownOf(X: number, Y: number, Z: number): Mover {
+  A.lamp(X, Y, Z + 0.5, 10, 2.3, 6, false, true);
+  const k = 2.7, box0 = [X - 0.95, Y - 0.95, Z - 0.8, X + 0.95, Y + 0.95, 8.75];
+  const f: F3 = (x, y, z) => {
+    const a = x - X, b = y - Y, h = z - Z;
+    let q = bowl(a / k, b / k, h / k) * k * 0.92;
+    for (const n of [0.4, 2.49, 4.59]) q = mn(q, chain(a, b, h, [Math.cos(n) * 0.72, Math.sin(n) * 0.72, 0.5], [0, 0, 1.75], 0.075));
+    q = mn(q, mx(oct(a, b, 0.2), ab(h - 1.8) - 0.14));
+    // (its upper links go one after another)
+    const up = z - 7.2;
+    return mn(q, up > 0 && h2(Math.floor(z / 0.4), 3, 7) < up * 0.7 ? 0.3 : chain(a, b, z, [0, 0, Z + 1.9], [0, 0, 9], 0.13));
+  };
+  return { kind: 'crown', i: 0, x: X, y: Y, steps: [[{ f, m: (x, y, z) => (z - Z > 0.02 && z - Z < 0.42 && Math.hypot(x - X, y - Y) < 0.6 ? HOT : z - Z > 2 ? RUST : IRON), stand: true, lampSafe: true, d: X + Y, box: box0 }]] };
 }
 /** FIRE BASKETS ON CHAINS, where no other light reaches: each on an iron arm out of one of the room's own columns, over his head; no tile is shut by them. */
 function fires(r: { x: number; y: number; w: number; h: number }, things: Thing[], from: { x: number; y: number }): void {
+  const first = from.x > r.x && from.x < r.x + r.w && from.y > r.y && from.y < r.y + r.h;
   const cx = r.x + r.w / 2, cy = r.y + r.h / 2, P = things.filter((t) => t.what === 'pillar' && t.x > r.x && t.y > r.y && t.x < r.x + r.w && t.y < r.y + r.h && !(Math.hypot(from.x - t.x, from.y - t.y) < 7.5 && t.x + t.y > from.x + from.y - 1));
-  for (let n = 0; n < (r.w * r.h > 330 ? 3 : 2); n++) {
-    let best: Thing | null = null, bd = 6.2;
+  for (let n = 0; n < (first || r.w * r.h > 330 ? 3 : 2); n++) {
+    let best: Thing | null = null, bd = first ? 4.2 : 5.4;
     for (const t of P) {
       let d = 99;
       for (const l of A.lampList()) if (l.r > 3) d = mn(d, Math.hypot(l.x - t.x, l.y - t.y));
@@ -678,7 +697,7 @@ function fires(r: { x: number; y: number; w: number; h: number }, things: Thing[
     const arm: F3 = (x, y, z) => { const u = (x - bx) * ux + (y - by) * uy, w = ab(ux ? y - by : x - bx), h = z - G; return mn(mx(ab(h - 2.78) - 0.06, w - 0.06, ab(u - 0.55) - 0.5), mx(ab(h - 2.78 + (0.8 - u) * 0.8) - 0.06, w - 0.05, ab(u - 0.5) - 0.28), chain(x, y, h, [X, Y, 2.35], [X, Y, 2.78], 0.055)); };
     A.add({ f: arm, m: IRON, stand: true, lampSafe: true, d: bx + by + 0.03 + (ux + uy) * 0.5, box: [mn(bx, X) - 0.1, mn(by, Y) - 0.1, G + 2.1, mx(bx, X) + 0.1, mx(by, Y) + 0.1, G + 2.9] });
     A.add({ f: (x, y, z) => bowl((x - X) / 1.35, (y - Y) / 1.35, (z - Z) / 1.35) * 1.25, m: (x, y, z) => (z > Z && z < Z + 0.16 && Math.hypot(x - X, y - Y) < 0.29 ? HOT : IRON), stand: true, lampSafe: true, d: X + Y, box: [X - 0.42, Y - 0.42, Z - 0.35, X + 0.42, Y + 0.42, Z + 0.35] });
-    A.lamp(X, Y, Z + 0.28, 6.6, 1.75, 3.6);
+    A.lamp(X, Y, Z + 0.28, 6.6, 1.85, 3.8);
   }
 }
 /** Where a near wall is down to its kerb: iron posts on it, and a heavy chain from one to the next. */
