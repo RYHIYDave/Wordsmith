@@ -6,7 +6,8 @@
 ## back. Then from the drifts, from the corners, from under the hero's feet, THE FLOOD: every bone in the hall over the floor to one
 ## spot, the drifts run empty, the heap climbs on itself, arms come out of it and haul up the rest; deep in it a mouth lights, and
 ## opens. IT STANDS UP, held; "Join us.", its arms flung open on the "us". It throws itself down before the hero, the floor breaks
-## under its hands, bones leap up in a ring and rain down; and under that rain it is at its fight's own size, in its fight's own stand.
+## under its hands, bones leap up in a ring and rain down; and under that rain it is at its fight's own size. The camera goes in on it: it plants
+## its arms one after the other and heaves its mouth up at the hero, its name over that; and lets itself down into its fight's stand.
 ## IT TOUCHES NOBODY: its hands land two tiles short of the hero, and no bone of it strikes.
 ## IT IS NOT THERE BEFORE IT STANDS UP (`wait`, stand_at): from when the floor is laid it is at its scene's place, unseen, no picture
 ## of it drawn. Its pictures here are a figure of their own, put on it then and taken off as its fight begins.
@@ -29,19 +30,18 @@ const SNATCH := 3.4
 const POURS := 3.85
 const HEAP := 4.05
 const HIT := HEAP + Times.HIT
-const OVER := HEAP + Times.SETTLED
+const SETTLED := HEAP + Times.SETTLED
+const OVER := SETTLED + Times.HEAVE
 
 const ENTRANCE := {
 	"wait": {"at": "stand_at", "clip": "idle", "min_lead": 0.0},
-	"long": OVER + 0.1,
+	"long": OVER + 0.05,
 	"breath": 1.4,
 	"no_ring": true,
 	## (its camera is its own, below: boss_cine.gd `camera`)
 	"camera": "camera",
 	"zoom": 2.0, "ease": 9.0,
 	"line_beside": 72.0,
-	## (its line stands clear of its great body, not by a head: check_boss_intro.gd)
-	"line_gap": 190.0,
 	"follow": {"from": HIT - 0.17, "to": HIT, "fwd": Times.SHIFT, "left": 0.0},
 	"light": {"r": 120.0, "a": 1.0, "up": 34.0, "pool": "#ff3a78", "pool_a": 0.0, "pool_r": 10.0, "pool_from": 0.0, "pool_in": 0.1},
 	"beats": [
@@ -50,7 +50,9 @@ const ENTRANCE := {
 		{"t": HIT, "do": "own", "fn": "lands"},
 		{"t": HIT, "do": "kick", "n": 8.0},
 		{"t": HIT, "do": "hold", "secs": 0.08},
-		{"t": HIT - 0.55, "do": "name", "secs": 3.2},
+		{"t": SETTLED, "do": "own", "fn": "heaves"},
+		## (its name over its mouth heaved up at the hero: it comes up 1 s after it is asked for, hud.gd NAME_AT)
+		{"t": SETTLED + Times.GAPES - 1.05, "do": "name", "secs": 3.0},
 		{"t": OVER, "do": "own", "fn": "its_own"},
 	],
 }
@@ -96,6 +98,13 @@ static func lands(c, _b) -> void:
 	var H = hall(c)
 	if H != null:
 		H.struck(c)
+
+
+## In its fight's own body now, and its size: its arms planted one after the other, and its mouth heaved up at the hero.
+static func heaves(c, _b) -> void:
+	c.m._set_list("heave", true)
+	c.m._anim_t = maxf(0.0, c.t - SETTLED)
+	c.m._show()
 
 
 static func its_own(c, _b) -> void:
@@ -497,6 +506,13 @@ class Hall extends Node:
 			m.mgr.hero.kick(2.0)
 		if _once("back", HEAP + Times.BACK):
 			_hear("amalgam_roar", -2.0, 0.85)
+		for i in 6:
+			if _once("plant%d" % i, SETTLED + 0.12 + 0.067 * i):
+				_hear("slam", -13.0 + 1.4 * i, 1.35 - 0.05 * i)
+				m.mgr.hero.kick(0.9 + 0.25 * i)
+		if _once("heave", SETTLED + Times.HEAVES):
+			_hear("amalgam_roar", 3.0, 0.8)
+			m.mgr.hero.kick(3.0)
 		# (the long rattles let go of as it stands: the hall quiet for its words)
 		var q := clampf((t - (HEAP + Times.REARS + 0.1)) / 0.4, 0.0, 1.0)
 		for k in told.get("held", {}):
@@ -568,7 +584,7 @@ class Hall extends Node:
 	func _rain() -> void:
 		if hit_t < 0.0:
 			return
-		if _once("drag", OVER - 0.42):
+		if _once("drag", SETTLED - 0.3):
 			_hear("bones_aggro", -9.0, 0.8)
 		for i in 5:
 			if _once("rain%d" % i, hit_t + 0.36 + 0.09 * i):
@@ -586,7 +602,7 @@ class Hall extends Node:
 				up = 4.0 * 9.0 * b * (1.0 - b) if b < 1.0 else 0.0
 				turn = float(r["air"]) * float(r["spin"]) + minf(b, 1.0) * 1.5
 			# (and then all of it is dragged in to what it came off, faster and faster)
-			var back := clampf((t - (OVER - 0.42) - 0.012 * float(int(r["ph"]))) / 0.3, 0.0, 1.0)
+			var back := clampf((t - (SETTLED - 0.3) - 0.014 * float(int(r["ph"]))) / 0.34, 0.0, 1.0)
 			if back > 0.0:
 				var home: Vector2 = here + m.face.normalized() * Times.SHIFT
 				p = p.lerp(home, back * back)
@@ -608,13 +624,14 @@ class Hall extends Node:
 		var k := _maw()
 		if k > 0.01:
 			var on := ease_io((t - (HIT - 0.17)) / 0.17)
-			out.append([C + (scr(Vector2(1, 0) if view == "front" else Vector2(0, 1)) * Times.SHIFT) * on + Vector2(0, 12), 330.0 - 90.0 * on, "#ff3a78", 0.85 * k, 0.5])
+			out.append([C + (scr(Vector2(1, 0) if view == "front" else Vector2(0, 1)) * Times.SHIFT) * on + Vector2(0, 12), 330.0 - 70.0 * on, "#ff3a78", 0.85 * k, 0.5])
 		return out
 
 	func _maw() -> float:
 		if t < HEAP:
 			return 0.0
-		return (0.3 * clampf((t - HEAP - 0.3) / 0.9, 0.0, 1.0) + 0.7 * ease_io((t - HEAP - Times.LIGHTS) / 0.9)) * (1.0 - 0.8 * ease_io((t - OVER + 0.6) / 0.6))
+		# (its fight's own light, amalgam.gd MawLight, takes over from this one as the camera eases out: `maw_in`)
+		return (0.3 * clampf((t - HEAP - 0.3) / 0.9, 0.0, 1.0) + 0.7 * ease_io((t - HEAP - Times.LIGHTS) / 0.9)) * (1.0 - ease_io((t - OVER + 0.55) / 0.5))
 
 	func _glows() -> Array:
 		if not skull.visible or t < EYES:
@@ -649,7 +666,7 @@ class Hall extends Node:
 			if q["s"].visible:
 				look.spot((scr(q["at"]) + Vector2(0, -10)) / 2.0, 74.0, 0.85 * d)
 		if t > POURS:
-			var k := clampf((t - POURS) / 0.9, 0.0, 1.0) * (1.0 - clampf((t - OVER + 0.3) / 0.35, 0.0, 1.0))
+			var k := clampf((t - POURS) / 0.9, 0.0, 1.0) * (1.0 - clampf((t - OVER + 0.45) / 0.45, 0.0, 1.0))
 			look.spot(C / 2.0, 170.0, 0.95 * k)
 			look.spot((C + Vector2(0, -110)) / 2.0, 130.0, 0.8 * k)
 			look.spot((hp + Vector2(0, -30)) / 2.0, 60.0, 0.6 * k)
@@ -665,12 +682,15 @@ class Hall extends Node:
 		var foot := maxf(H.y + 14.0, C.y + 54.0)
 		var zc := floorf(room / (foot - (C.y - top - 4.0)) * 40.0) / 40.0
 		var S0: Vector2 = (scr(_boot()) + H) / 2.0 + Vector2(-side * 50.0, -44.0)
+		var stands := scr(here + (Vector2(1, 0) if view == "front" else Vector2(0, 1)) * Times.SHIFT)
 		var shots := [
 			[0.0, 0.0, S0, 2.0],
 			[SNATCH + 0.05, 0.75, Vector2(C.x * 0.62 + H.x * 0.38, C.y - 62.0), 1.5],
 			[HEAP + 1.35, 0.8, Vector2(C.x * 0.62 + H.x * 0.38, (C.y - top - 4.0 + foot) / 2.0), zc],
 			[HIT - 0.2, 0.55, Vector2(C.x * 0.42 + H.x * 0.58, (C.y + H.y) / 2.0 - 50.0), 1.5],
-			[OVER - 0.42, 0.5, H + Vector2(0, -24), 1.0],
+			# (IN ON IT as the bones are dragged back to it: its fight's own body fills the picture as the great one did, the hero at its edge)
+			[HIT + 0.3, 0.8, stands + Vector2(side * 76.0, -37.0), 2.2],
+			[OVER - 0.6, 0.6, H + Vector2(0, -24), 1.0],
 		]
 		var aim: Vector2 = shots[0][2]
 		var z: float = shots[0][3]
@@ -732,6 +752,7 @@ class Hall extends Node:
 		_flood()
 		_rain()
 		_noise()
+		m.set_meta("maw_in", ease_io((t - OVER + 0.55) / 0.5))
 		_holes()
 		# (over the hall's dark while it is lit by its own fire; and as its fight begins, as the hall has it)
 		if t >= HEAP:
@@ -759,6 +780,7 @@ class Hall extends Node:
 			return
 		m.art = own_art
 		m.set_meta("cine_unseen", false)
+		m.remove_meta("maw_in")
 		m.visible = true
 		m.seen = true
 		m.z_index = 0

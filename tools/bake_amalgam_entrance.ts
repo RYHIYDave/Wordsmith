@@ -107,6 +107,11 @@ for (const view of ['front', 'frontL'] as const) {
     return all.add(picOf(p.px, can.ax + (moved ? on[0] : 0), can.ay + (moved ? on[1] : 0), lights));
   };
   const own = amalgamActionMob();
+  const up = S.amalgamHeaveMob();
+  const heave = (t: number): number => {
+    const p = paintMobOn(up, 'heave', t, sideStage(up, view));
+    return all.add(picOf(p.px, oc.ax, oc.ay, (p.lights as { r: number }[]).filter((l) => l.r >= 14)));
+  };
   const oc = sideCanvas(own, view);
   const stood = (): number => all.add(picOf(paintMobOn(own, 'stand', 0, sideStage(own, view)).px, oc.ax, oc.ay));
   const run = (a: number, b: number, moved: boolean): number[] => {
@@ -126,6 +131,7 @@ for (const view of ['front', 'frontL'] as const) {
     ['idle', 10, [all.add(picOf(none, 1, 1))]],
     ['rise', 30, run(0, S.HIT, false)],
     ['down', 30, [...run(S.HIT, S.SETTLED, true), stood()]],
+    ['heave', 30, [...Array.from({ length: Math.round(S.HEAVE_LONG * 30) }, (_, i) => heave(i / 30)), stood()]],
   ];
   const skull = (o: number, l: number, e: number): number => { const p = R.rolledSkull(view, o, l, e); return all.add(picOf(p.px, R.SKULL_CANVAS.ax, R.SKULL_CANVAS.ay, p.lights)); };
   const seq = (n: number, f: (i: number) => number): number[] => Array.from({ length: n }, (_, i) => f(i));
@@ -163,6 +169,7 @@ if (want.includes('bones')) {
 const T: [string, number, string][] = [
   ['HALF', S.HALF_AT, 'the heap half made, its arms hauling'], ['GATHER', S.GATHER, 'it draws itself in'], ['REARS', S.REARS, 'it rears'], ['UP', S.UP_AT, 'at its full height'],
   ['SAY', S.SAY, 'its line'], ['US', S.US, 'on its "us" its arms are flung open'], ['BACK', S.BACK, 'it draws back'], ['THROW', S.THROW, 'it throws itself down'], ['HIT', S.HIT, 'it strikes the floor'],
-  ['SETTLED', S.SETTLED, "in its fight's own stand"], ['LIGHTS', S.LIGHTS, 'its mouth lights, deep inside'], ['OPENS', S.OPENS, 'and opens'], ['SHIFT', S.SHIFT, 'how far on its fight stands, tiles'],
+  ['SETTLED', S.SETTLED, "in its fight's own stand"], ['HEAVE', S.HEAVE_LONG, 'its last word, from SETTLED: its arms planted, its mouth heaved up at the hero, how long'], ['HEAVES', S.HEAVES, 'in it, it heaves up'], ['GAPES', S.GAPES, 'and is up'],
+  ['LIGHTS', S.LIGHTS, 'its mouth lights, deep inside'], ['OPENS', S.OPENS, 'and opens'], ['SHIFT', S.SHIFT, 'how far on its fight stands, tiles'],
 ];
 writeFileSync('godot/scripts/amalgam_entrance_times.gd', `## WRITTEN BY tools/bake_amalgam_entrance.ts, never by hand: the times of the Amalgamation's entrance as drawn, seconds from when its heap begins (src/art/amalgam_scene.ts).\nextends RefCounted\n\n${T.map(([n, v, w]) => `## ${w}\nconst ${n} := ${Number.isInteger(v) ? v.toFixed(1) : +v.toFixed(6)}\n`).join('')}`);

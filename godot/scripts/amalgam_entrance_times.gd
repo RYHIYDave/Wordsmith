@@ -20,7 +20,13 @@ const THROW := 4.0
 ## it strikes the floor
 const HIT := 4.2
 ## in its fight's own stand
-const SETTLED := 5.0
+const SETTLED := 4.85
+## its last word, from SETTLED: its arms planted, its mouth heaved up at the hero, how long
+const HEAVE := 1.2
+## in it, it heaves up
+const HEAVES := 0.44
+## and is up
+const GAPES := 0.6
 ## its mouth lights, deep inside
 const LIGHTS := 1.2
 ## and opens

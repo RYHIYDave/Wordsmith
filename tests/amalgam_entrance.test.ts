@@ -6,7 +6,8 @@ import nodeAssert from 'node:assert/strict';
 // @ts-ignore
 import { readFileSync } from 'node:fs';
 import type { Px } from '../src/engine/px';
-import { paintMobOn } from '../src/art/new_mobs3';
+import { AM_KIT } from '../src/art/bosses3';
+import { paintMobOn, posedOfMob, skeletonAt } from '../src/art/new_mobs3';
 import { sideCanvas, sideStage } from '../src/art/mob_turned';
 import { amalgamActionMob } from '../src/art/amalgam_action';
 import * as S from '../src/art/amalgam_scene';
@@ -99,4 +100,19 @@ test('the skull: whole in its picture, its eyes lit only when they are lit', () 
 test('the times the game plays it by are the ones it is drawn by', () => {
   const g = readFileSync('godot/scripts/amalgam_entrance_times.gd', 'utf8');
   for (const [n, v] of [['HIT', S.HIT], ['US', S.US], ['SETTLED', S.SETTLED], ['SHIFT', S.SHIFT]] as const) assert.equal(Number(new RegExp(`const ${n} := ([0-9.]+)`).exec(g)?.[1]), v);
+});
+
+test("its last word, in its fight's own body: every hand set down again on the floor where its fight has it, none under it, its mouth heaved up clear of its stand, nothing cut off or cyan", () => {
+  const up = S.amalgamHeaveMob();
+  const mv = up.more?.heave as { feet: (t: number) => Record<string, number>; ropes: (t: number) => Record<string, readonly (readonly number[])[]> };
+  const arms = (t: number) => AM_KIT.amArms(AM_KIT.amFrame(skeletonAt(up, 'heave', t), posedOfMob(up, 'heave', t)), posedOfMob(up, 'heave', t), mv.ropes(t) as never);
+  for (let t = 0; t <= S.HEAVE_LONG; t += 1 / 30) for (const a of arms(t)) assert.ok(a.hand[2] >= -0.01, `${a.name} ${t.toFixed(2)}: ${a.hand[2]}`);
+  // (reared, all six are on the floor still: it stands on them)
+  for (const a of arms(0.7)) assert.ok(a.hand[2] < 0.2, `${a.name} reared: ${a.hand[2]} over the floor`);
+  for (const t of [0, S.HEAVE_LONG]) for (const a of arms(t)) for (const i of [0, 1, 2] as const) assert.ok(Math.abs(a.hand[i] - AM_KIT.PLANT[a.name][i]) < 0.6, `${a.name} at ${t}: ${a.hand}`);
+  for (const v of VIEWS) {
+    const h = (t: number): number => { const p = paintMobOn(up, 'heave', t, sideStage(up, v)).px; assert.equal(edge(p), 0); assert.equal(cyan(p), 0); return box(p).h; };
+    const low = h(0);
+    assert.ok(h(0.62) > low * 1.25, `${v}: reared ${h(0.62)}, at rest ${low}`);
+  }
 });

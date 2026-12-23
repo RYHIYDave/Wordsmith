@@ -27,6 +27,7 @@
 extends RefCounted
 
 const BakedFigure := preload("res://scripts/baked_figure.gd")
+const Iso := preload("res://scripts/iso.gd")
 ## BY ITS PROFILE (boss_fear.gd, "amalgam"; docs/gameplay/bosses_and_barrier.md part m): each move's `rate` (its clock and its
 ## pictures, and the rain's skulls and the floor's arms laid on that clock) and `hit` (its own blow multiplier), while its switch
 ## is on; else every number its own, as today.
@@ -104,6 +105,75 @@ var act = null
 var phase := 0
 var _clock := 0.0
 var _last_call := -1000.0
+
+
+## THE LIGHT OF ITS MOUTH ON THE FLOOR (`--mawlight=0` for a run without: main.gd): a pink pool before it that goes where it goes and
+## breathes as its mouth opens and shuts, from when it is first seen till it falls. Light only: no picture, number or clock of its fight
+## is read by it but where its mouth is painted, and none is changed.
+static var MAW_LIGHT := true
+var _maw = null
+
+
+## (monster.gd _show asks each time it draws it: nothing of how it is drawn is changed here)
+func shown(m) -> Dictionary:
+	if MAW_LIGHT and _maw == null and m.mgr != null and m.mgr.main != null and m.mgr.main.look != null and m.mgr.main.look.flat_layer != null:
+		_maw = MawLight.new()
+		_maw.m = m
+		_maw.look = m.mgr.main.look
+		_maw.look.flat_layer.add_child(_maw)
+	return {}
+
+
+## The pool itself: under every figure and every mark on the floor's own layer, and a hole in the dark over it (look.gd spot).
+class MawLight extends Node2D:
+	const PINK := Color("#ff3a78")
+	const AHEAD := 0.75
+	const ACROSS := 205.0
+	var m
+	var look
+	var k := 0.0
+	var open := 0.3
+	var clock := 0.0
+
+	func _ready() -> void:
+		material = load("res://scripts/figure_glow.gd").added()
+		z_index = 0
+
+	func _process(dt: float) -> void:
+		if not is_instance_valid(m) or not is_instance_valid(look):
+			queue_free()
+			return
+		clock += dt
+		# (how wide its mouth is painted open now: the bake's own light in it, 7 game pixels across shut, 16 wide: bosses3.ts)
+		var r := 0.0
+		for l in m._lit_f.get("lights", []):
+			if str(l["color"]) == "#ff3a78":
+				r = maxf(r, float(l["r"]))
+		open = lerpf(open, clampf((r - 7.0) / 9.0, 0.0, 1.0), 1.0 - exp(-dt * 9.0))
+		var want := 1.0 if m.visible and m.seen and not m.dead and not bool(m.get_meta("cine_unseen", false)) else 0.0
+		if m.frozen_t > 0.0:
+			want *= 0.25
+		# (in its entrance the scene's own light, handed over to this one at its end)
+		if m.has_meta("amalgam_hall"):
+			k = want * float(m.get_meta("maw_in", 1.0))
+		else:
+			k = move_toward(k, want, dt * 2.5)
+		if k <= 0.0:
+			if m.dead:
+				queue_free()
+			visible = false
+			return
+		visible = true
+		position = m.position + Iso.to_screen(m.face.x, m.face.y) * AHEAD
+		look.spot((position + Vector2(0, -16)) / 2.0, 62.0 + 26.0 * open, k * (0.58 + 0.24 * open))
+		queue_redraw()
+
+	func _draw() -> void:
+		var breath := 0.94 + 0.06 * sin(clock * 2.6)
+		var c := PINK
+		c.a = k * breath * (0.44 + 0.24 * open)
+		var rr := ACROSS * (0.86 + 0.2 * open) * breath
+		draw_texture_rect(load("res://scripts/figure_glow.gd").tex(), Rect2(-rr, -rr * 0.5, rr * 2.0, rr), false, c)
 
 
 ## A step of it, awake (monster.gd step hands it here).

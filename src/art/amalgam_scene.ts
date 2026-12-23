@@ -14,6 +14,7 @@ import type { Stage } from './skin';
 import { add, lerp3, mul, norm, sub } from './skeleton';
 import type { Posed, V3 } from './skeleton';
 import { hash } from './kit';
+import { FLAME } from './mkit';
 
 const K = AM_KIT;
 const D = Math.PI / 180;
@@ -39,7 +40,7 @@ export const BACK = 3.72;
 export const THROW = 4.0;
 export const HIT = 4.2;
 /** And, under the bones coming down, it is at its fight's own size and stand. */
-export const SETTLED = 5.0;
+export const SETTLED = 4.85;
 export const LONG = SETTLED;
 /** Its mouth lights, deep inside; and is seen to open. */
 export const LIGHTS = 1.2;
@@ -298,3 +299,47 @@ export function throatAt(st: Stage, t: number, side: number): { at: [number, num
   const p = st.at(add(fr.lumps[2].c, mul(fr.f, fr.lumps[2].r[0])));
   return { at: [p[0], p[1]], lit: io(at01(t, LIGHTS, OPENS + 0.3)) * (1 - 0.7 * settleAt(t)) };
 }
+
+// --- ITS LAST WORD, IN ITS FIGHT'S OWN BODY AND SIZE: its arms plant one after the other, hind to front, and it heaves its mouth up at
+// the hero, held gaping, and lets itself down into its fight's stand (its own clock from SETTLED) ---
+export const HEAVE_LONG = 1.2;
+export const PLANTS: readonly number[] = [0, 0.065, 0.13, 0.2, 0.27, 0.34];
+export const HEAVES = 0.44;
+export const GAPES = 0.6;
+const LETS = 0.92;
+const heaveHands = K.handwork(Object.fromEntries((['R3', 'L3', 'R2', 'L2', 'R1', 'L1'] as const).map((n, i) => {
+  const home = K.PLANT[n];
+  // (its front hands and its side ones in a little, under its raised front, so that it stands on them; and out again as it comes down)
+  const near: V3 = i < 2 ? home : i < 4 ? [home[0] - 5, home[1] * 0.9, 0] : [home[0] - 13, home[1], 0];
+  const moves = [{ t0: PLANTS[i], t1: PLANTS[i] + 0.13, to: near, lift: i < 2 ? 11 : i < 4 ? 15 : 20 }];
+  if (i >= 2) moves.push({ t0: LETS + 0.03 * i - 0.05, t1: LETS + 0.03 * i + 0.11, to: home, lift: 5 });
+  return [n, { start: home, moves }];
+})));
+const RS = K.REST;
+const jolt = PLANTS.map((t, i) => ({ at: t + 0.13, pose: { pz: RS.pz - 2.2, roll: 0, py: i % 2 ? 1.6 : -1.6, pitch: RS.pitch + 2 }, ease: 'in' as const }));
+const heaveMove = K.amMove('It heaves its mouth up at him', {
+  keys: [
+    { at: 0, pose: {} },
+    ...jolt,
+    { at: GAPES, pose: { pz: RS.pz + 13, faceUp: 9, faceTilt: 21, pitch: RS.pitch - 3, px: -3, py: 0, draw: 1, pt: 1 }, ease: 'out' },
+    { at: 0.72, pose: { pz: RS.pz + 11.5, faceUp: 8.4, faceTilt: 19.5, py: 0.9, draw: 0.86, pt: 1 }, ease: 'io' },
+    { at: 0.82, pose: { pz: RS.pz + 13, faceUp: 9, faceTilt: 21, py: -0.8, draw: 1, pt: 1 }, ease: 'io' },
+    { at: LETS, pose: { pz: RS.pz + 12, faceUp: 8.5, faceTilt: 20, py: 0, px: -3, pitch: RS.pitch - 3, draw: 0.95, pt: 1 }, ease: 'io' },
+    { at: HEAVE_LONG - 0.03, pose: { faceUp: 0, faceTilt: 0 }, ease: 'io' },
+  ],
+}, heaveHands, { also: (t) => ({ burn: [[K.burning(t, 0.3, GAPES, LETS, HEAVE_LONG - 0.05), 0, 0]] }) });
+/** Down its throat, in this move, the crown's own fire: pink at its lips, gold-white at the heart of it (its fight's flat gold is for a mouth seen small). */
+const furnace = (b: Bit, m: Moment): Bit => {
+  if (b.part !== 'maw' || b.shape.k !== 'ball' || m.q.draw < 0.45) return b;
+  const was = b.shape.skin as (u: V3, tone: number) => string | null;
+  const wide = 0.62 + 0.3 * c01((m.q.draw - 0.45) / 0.4);
+  return { ...b, shape: { ...b.shape, skin: (u: V3, tone: number) => {
+    const c = was(u, tone);
+    if (c === null) return c;
+    const h = Math.hypot(u[1], u[2] * 1.05 + 0.24) + 0.1 * Math.sin(u[1] * 19 + m.t * 11) + 0.07 * Math.sin(u[1] * 41 - m.t * 15);
+    const f = h / wide;
+    return f < 0.34 ? FLAME[4] : f < 0.56 ? FLAME[3] : f < 0.8 ? FLAME[2] : f < 0.98 ? FLAME[1] : f < 1.1 ? FLAME[0] : c === FLAME[3] || c === FLAME[2] ? FLAME[0] : c;
+  } } };
+};
+/** Its fight's own Mob with that one move beside its own (its list `heave`). */
+export const amalgamHeaveMob = (): Mob => ({ ...MOB, id: 'amalgam+heave', more: { ...MOB.more, heave: heaveMove }, bits: (st, m) => MOB.bits(st, m).map((b) => furnace(b, m)) });
