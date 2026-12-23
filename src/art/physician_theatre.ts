@@ -28,6 +28,8 @@ const LINEN: Ramp[] = [
   ['#3c4038', '#3c4038', '#7c8272', '#a4aa96', '#bcc2ac'],
 ];
 const GAUZE: Ramp = ['#4e4a42', '#4e4a42', '#a49e8c', '#d2ccb8', '#e8e2ce'];
+/** (their hands as they clap: the gauze in the lamps' light, so that they are seen across the room) */
+const PALM: Ramp = ['#8a8474', '#c8c2ae', '#efe9d6', '#fffdf2', '#fffdf2'];
 const SHAWL: Ramp = ['#1e2026', '#1e2026', '#40434e', '#5a5e6a', '#5a5e6a'];
 const SKIN: Ramp = ['#4e403c', '#4e403c', '#8e7c70', '#b09c8c', '#b09c8c'];
 const OAK: Ramp = ['#22161a', '#382621', '#53392d', '#6e4f3b', '#8a684d'];
@@ -101,11 +103,11 @@ function sitter(put: Put, i: number, say: Sat, eye: V3): void {
     put('lap', 'thigh', { k: 'rod', a: hip, b: knee, ra: 3.7, rb: 3.1, ramp: gown });
     const sh = add(add(neck, mul(spine, -3)), [0, s * 5.6 * big, 0]);
     const el: V3 = say.clap === undefined ? [chest[0] + 0.6, s * 7.6 * big, low + 10.5] : [chest[0] + 2.4, s * (8 + say.clap) * big, low + 12];
-    const hand: V3 = say.clap === undefined ? [6.6, s * 1.3, low + 7.2] : [8.6 - say.clap, s * (1.1 + 4.6 * say.clap), low + 15.5 - 1.5 * say.clap];
+    const hand: V3 = say.clap === undefined ? [6.6, s * 1.3, low + 7.2] : [9.4 - say.clap, s * (1.5 + 6.2 * say.clap), low + 17 - 2 * say.clap];
     put(`arm${S}`, 'arm', { k: 'ball', c: sh, ax: sphere(2.5), skin: gown });
     put(`arm${S}`, 'arm', { k: 'rod', a: sh, b: el, ra: 2.4, rb: 2.1, ramp: gown });
     put(`fore${S}`, 'fore', { k: 'rod', a: el, b: add(hand, [-1.4, s * 0.8, 0]), ra: 2.1, rb: 1.9, ramp: gown });
-    put('hands', 'hand', { k: 'ball', c: hand, ax: say.clap === undefined ? [[2.3, 0, 0], [0, 1.5, 0], [0, 0, 1.1]] : [[1.9, 0, 0], [0, 1.2, 0], [0, 0, 2.5]], skin: GAUZE });
+    put('hands', 'hand', { k: 'ball', c: hand, ax: say.clap === undefined ? [[2.3, 0, 0], [0, 1.5, 0], [0, 0, 1.1]] : [[2.6, 0, 0], [0, 1.9, 0], [0, 0, 3.4]], skin: say.clap === undefined ? GAUZE : PALM });
   }
   // the gown down over both knees
   const across = (c: V3, u: V3, v: V3): Ring => ({ c, u, v });

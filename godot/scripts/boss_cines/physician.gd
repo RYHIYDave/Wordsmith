@@ -48,7 +48,7 @@ const ENTRANCE := {
 	"breath": 1.2,
 	"no_ring": true,
 	"bare": true,
-	"zoom": 1.0, "ease": 7.0, "line_beside": 18.0,
+	"zoom": 1.0, "ease": 7.0, "line_beside": 14.0,
 	## (close on him: from the waist up; and behind the eye and the ring, where he is not to be seen)
 	"open": [[CLOSE - 0.1, RAISE + 0.1], [EYE - 0.1, BACK + 0.12]],
 	## (the hero in the picture for the lamps, out of it close on him, in again for the knock; under the ring, and back)
@@ -85,6 +85,14 @@ static func low(c, b: Dictionary) -> void:
 	c.m.mgr.sfx.play(str(b["name"]), float(b["db"]))
 	if c.m.mgr.sfx.last_player != null:
 		c.m.mgr.sfx.last_player.pitch_scale = float(b["pitch"])
+
+
+## HIS LINE IN THE RING'S PICTURE, by the camera behind it: where the slip's middle is from him and how wide it is (world units, `line_beside`
+## 14); how close the camera is, at most, and so how big it is read; how far it begins from the ring (the screen's dots).
+const LINE_AT := Vector2(74, -78)
+const LINE_W := 92.0
+const LINE_BIG := 3.0
+const LINE_GAP := 22.0
 
 
 static func his_line(c, b: Dictionary) -> void:
@@ -189,9 +197,11 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var z := 1.6 * k
 	# (while the eye goes out and the ring comes in there is a blink of black: it moves in that)
 	if t >= RING and t < BACK:
-		var r: float = sc.ring_px(V)
-		var x := (V.x / 2.0 + r + V.x) / 2.0
-		return {"at": sc.at + Vector2((V.x / 2.0 - x) / z + 80.0, -84.0), "zoom": z}
+		# (his line, as big as there is room for beside the ring, up to LINE_BIG: close by it, level with the hero's chest)
+		var room: float = V.x / 2.0 - sc.ring_px(V) - LINE_GAP * k - 26.0
+		var big := minf(LINE_BIG * k, room / LINE_W)
+		var x: float = sc.ring_px(V) + LINE_GAP * k + LINE_W * big / 2.0
+		return {"at": sc.at + LINE_AT - Vector2(x, 10.0 * k) / big, "zoom": big}
 	# (his name comes up under his feet)
 	if t >= BACK:
 		return {"at": sc.at + Vector2(38, -92), "zoom": 1.48 * k}
@@ -284,7 +294,7 @@ class Audience extends Node:
 				var q: Dictionary = pics["seats"][i]
 				var r := _put(int(q["bow"][0]), Vector2(q["at"][0], q["at"][1]), n)
 				n = r[1]
-				seats.append({"s": r[0], "q": q, "i": i, "tempo": 0.27 + 0.09 * fposmod(i * 0.618, 1.0), "off": fposmod(i * 0.377, 1.0), "look": 2, "wait": 0.0})
+				seats.append({"s": r[0], "q": q, "i": i, "tempo": 0.3 + 0.2 * fposmod(i * 0.618, 1.0), "off": fposmod(i * 0.377, 1.0), "look": 2, "wait": 0.0})
 			n = _put(int(pics["rail"][tier]), Vector2.ZERO, n)[1]
 			for i in [tier * 2, tier * 2 + 1]:
 				var r2 := _put(int(pics["lamp"][0]), Vector2(pics["lamps"][i][0], pics["lamps"][i][1]), n)
@@ -509,6 +519,9 @@ class Scene extends Node:
 					own.low(c, {"name": "click", "db": -13.0, "pitch": 0.8 + 0.05 * i})
 				A.lit[i] = k * (0.55 + 0.45 * _e(0.12, 0.3, t - float(LAMP[0]) - float(LAMP[1]) * i))
 			A.doing = "bow" if t < KNOCK or str(m._list) == "raise" else "up" if t < TURN else "turn" if t < CLAP else "clap"
+		# (his line goes out with the ring)
+		if t >= SAY and str(m._said) == LINE:
+			m._said_t = clampf((BACK - t) * 2.5, 0.0, float(m._said_t))
 		_cover(c, t)
 
 	func _e(a: float, b: float, t: float) -> float:
@@ -547,8 +560,12 @@ class Scene extends Node:
 	func dots(V: Vector2) -> float:
 		return minf(V.y * 0.82 / 240.0, V.x / 430.0)
 
+	## (the ring's picture: near a square screen smaller, so that his line has room beside it)
+	func ring_dots(V: Vector2) -> float:
+		return minf(dots(V), V.x / 560.0)
+
 	func ring_px(V: Vector2) -> float:
-		return 118.0 * dots(V)
+		return 118.0 * ring_dots(V)
 
 	func _spr(p: Node2D, key: String, i := 0) -> Sprite2D:
 		var s := Sprite2D.new()
@@ -607,7 +624,7 @@ class Scene extends Node:
 		if t >= EYE and t < BACK:
 			m.mgr.hero.face = Vector2(1, 1).normalized()
 		if _ring.visible:
-			_ring.scale = Vector2(k, k)
+			_ring.scale = Vector2.ONE * ring_dots(V)
 			_sees(t - RING)
 
 	## THE HERO IN THE RING: every picture the hero is drawn with this frame, three dots to one, and the lines on the figure's own.
