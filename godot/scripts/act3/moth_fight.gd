@@ -17,8 +17,8 @@ const BURNS := 0.055
 const SHOVES := 0.016
 const LIFE_K := 2.1
 ## What each blow is of her roll.
-const HITS := {"stab": 0.50, "pass": 1.2, "legs": 0.45, "clap": 1.55, "rush": 0.8, "tumble": 1.15, "fire": 0.16, "tongue": 0.6, "bite": 1.45, "out": 0.49,
-	"river": 0.34, "dive": 1.6}
+const HITS := {"stab": 0.45, "pass": 1.2, "legs": 0.42, "clap": 1.3, "rush": 0.8, "tumble": 1.15, "fire": 0.16, "tongue": 0.6, "bite": 1.45, "out": 0.49,
+	"river": 0.26, "dive": 1.6}
 ## The hours: the white day, the evening, the dark when she has drunk the light, the night.
 const HOUR := {1: Color.WHITE, 2: Color(0.62, 0.64, 0.81), 3: Color(0.33, 0.36, 0.57)}
 const DARK := Color(0.14, 0.15, 0.27)
@@ -453,7 +453,12 @@ func _round(m, dt: float, hero) -> void:
 	var r := lerpf(float(K["r"]), 9.0, smoothstep(0.0, 0.8, t))
 	var p := top + Vector2.from_angle(a) * r
 	var was: Vector2 = pos
-	pos = pos.lerp(p, 1.0 - exp(-dt * 7.0))
+	if K.has("on_with"):
+		# (out of the middle of her ring she flies on, and comes about in a bend)
+		pos += (K["on_with"] as Vector2) * exp(-t * 2.2) * dt
+		pos = pos.lerp(p, (1.0 - exp(-dt * 7.0)) * smoothstep(0.1, 1.1, t))
+	else:
+		pos = pos.lerp(p, 1.0 - exp(-dt * 7.0))
 	vel = (pos - was) / maxf(dt, 0.001)
 	if vel.length() > 1.0:
 		m.face = vel.normalized()
@@ -1312,7 +1317,7 @@ func _through(m, dt: float, _hero) -> void:
 	fx.ahead(D, clampf(on / 0.15, 0.0, 1.0) * (0.0 if K.has("over") else 1.0))
 	trail.append([pos, 0.0])
 	if (pos - top).length() > 13.5 or on > 2.6:
-		go(m, "round", {"from": (pos - top).angle(), "turn": float(K["s"]), "r": _far})
+		go(m, "round", {"from": (pos - top).angle(), "turn": float(K["s"]), "r": _far, "on_with": vel})
 
 
 ## The river: whoever stands in it where it is low is bitten, again and again; right behind her it has not closed yet.
