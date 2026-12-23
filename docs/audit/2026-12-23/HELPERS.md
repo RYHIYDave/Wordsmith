@@ -370,3 +370,11 @@ The owner, of the Chained One's hook as it is today: "I have never been hit by t
 - THE ONE WHO KEEPS HIS DISTANCE. For every boss there must be an answer to: what happens to a Ranger who stays six tiles off for five seconds? At least one move reaches him there, soon, and wants something from him (a swipe over it, a
   pillar, a way in). Play it once with the Ranger and once with the Mage who do just that, and write down how often they were hit.
 - The numbers for how hard a boss is (section 10 and your order) stay as they are: more moves that hit, each a little less hard.
+
+## 17. THE TALE BEHIND A BOSS IS FOR US, NOT FOR THE PLAYER (23 Dec, evening)
+
+The owner, of the Princess's shirts of nettles: "Whatever this fairy tale is with the shirt and the swans I don't care what it is. I like the swans, she can fight with swans".
+
+- Nobody who plays has read the book. A move, a thing in a hand, a figure that must be explained by a tale is out, however pretty it is drawn. What stays is what one SEES: swans, a horse, a great bell, a long needle.
+- The test for every move and for every entrance: tell it in one sentence to somebody who knows neither the tale nor the game ("she throws her swans at you, and they fly back to her"). If the sentence needs "because in the story", the move goes.
+- One idea carries a fight, and it is one a child sees: the flock is her spear, her shield and her wings.
