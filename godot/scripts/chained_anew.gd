@@ -1,0 +1,141 @@
+## THE CHAINED ONE PAINTED ANEW (floor 3's boss): the switch, his pictures, their list of colours. OFF till the owner's yes; `--chainedanew=1` turns it on
+## for a run (main.gd). His painter and his moves: src/art/chained_anew.ts, _moves.ts (baked by tools/chained_anew_bake.ts); what he sends out:
+## chained_anew_fx.gd. His rules, their times, reaches and numbers are chained.gd's, switch on or off. With it on: his left is his left whichever way he
+## faces (he is truly turned, never a mirror), and he halts from whichever step of his walk he is in (`halt`, `halt1`, ...), at the moments he halts today.
+## Three figures, as free as he is (chained_anew0, 1, 2), a byte a dot, read a side and a move at a time (baked_figure.gd `groups`).
+extends RefCounted
+
+const LISTS := "res://assets/monsters/chained_anew_lists.json"
+const INK := "res://assets/monsters/chained_anew_ink.png"
+const NAMES := {"chained": "chained_anew0", "chained1": "chained_anew1", "chained2": "chained_anew2"}
+const ENTRANCE := "chained_anew_entrance"
+
+static var CHAINED_ANEW := false
+
+## How many whole numbers of his walk's clock one round of it is (chained_anew_moves.ts CYCLE): he may halt at each.
+const CYCLE := [2, 3, 4]
+## The top of him as he stands, game pixels from the floor, by how free he is: over it go his bar and his runes.
+const TOP := [62.0, 66.0, 82.0]
+## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
+const KEEP_MS := 1500
+
+static var _lists = null
+static var _shader: Shader = null
+static var _inks := {}
+
+
+static func figure_of(figure: String) -> String:
+	return NAMES[figure] if CHAINED_ANEW and NAMES.has(figure) else figure
+
+
+static func is_his(name: String) -> bool:
+	return name.begins_with("chained_anew")
+
+
+static func info() -> Dictionary:
+	if _lists == null:
+		_lists = JSON.parse_string(FileAccess.get_file_as_string(LISTS))
+	return _lists
+
+
+static func top(name: String) -> float:
+	return TOP[clampi(int(name.right(1)), 0, 2)] if name.right(1).is_valid_int() else 74.0
+
+
+## HIS PICTURES ARE ONE BYTE A DOT, each a place in a list of 256 colours. This looks the colour up; and leaves out what raised ground stands before, as
+## hide_clip.gd's own does (`pts`, `n`: HideClip.apply sets them on it).
+static func ink(list: String) -> ShaderMaterial:
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = """
+shader_type canvas_item;
+uniform sampler2D ink : filter_nearest, repeat_disable;
+uniform int n = 0;
+uniform vec2 pts[48];
+varying vec2 world;
+varying vec4 tint;
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+	tint = COLOR;
+}
+bool inside(vec2 p, int b) {
+	for (int k = 0; k < 6; k++) {
+		vec2 a = pts[b * 6 + k];
+		vec2 e = pts[b * 6 + (k + 1) % 6] - a;
+		vec2 q = p - a;
+		if (e.x * q.y - e.y * q.x < 0.0) {
+			return false;
+		}
+	}
+	return true;
+}
+void fragment() {
+	for (int b = 0; b < n; b++) {
+		if (inside(world, b)) {
+			discard;
+		}
+	}
+	COLOR = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * tint;
+}
+"""
+	var m := ShaderMaterial.new()
+	m.shader = _shader
+	if not _inks.has(list):
+		_inks[list] = load(list)
+	m.set_shader_parameter("ink", _inks[list])
+	m.set_meta("clips", true)
+	return m
+
+
+## The look-up put on what shows him (monster.gd), and taken off it when it shows a figure that has its own colours.
+static func dress(sprite: CanvasItem, art) -> void:
+	var mine: bool = art != null and is_his(art.name)
+	var has: bool = sprite.material != null and sprite.material.has_meta("clips")
+	if mine and not has:
+		sprite.material = ink(INK)
+	elif has and not mine:
+		sprite.material = null
+
+
+## What he may show next, held while he is near (monsters.gd): his stand and his walk from the side he is seen from and the two beside it (he turns as the
+## hero goes round him), his moves from the side he is seen from. In a move he turns no more (the lash once, as its lane is marked).
+static func hold(m) -> void:
+	var art = m.art
+	if m.has_meta("pillars"):
+		art = m.get_meta("pillars").own_art
+	if art == null or not art.lazy or not is_his(art.name):
+		return
+	art.keep_ms = KEEP_MS
+	art.collect()
+	var here: int = art.side_of(m.face.x, m.face.y)[0]
+	art.want("idle", here)
+	for turn in [deg_to_rad(45.0), deg_to_rad(-45.0)]:
+		var f: Vector2 = m.face.rotated(turn)
+		art.want("idle", art.side_of(f.x, f.y)[0])
+	var co = m.h2
+	if co == null:
+		return
+	if co.get("act") != null:
+		var id: String = co.ACTS[int(co.act["i"])]["id"]
+		if id == "lash":
+			art.want("attack", here)
+			art.want("hook", here)
+		elif id == "ball":
+			art.want("hook", here)
+		return
+	art.want("attack", here)
+	# (the moves whose wait is nearly over)
+	for i in co.cds.size():
+		if float(co.cds[i]) < 1.2 and i < 4 and art.has(co.ACTS[i]["clip"]):
+			art.want(co.ACTS[i]["clip"], here)
+	if m.life < m.max_life * 0.12:
+		art.want("die", here)
+
+
+## The state he will be in next: made ready as he tears loose (chained.gd _read_ahead), his stand from the side he is seen from and the two beside it.
+static func ready_next(m, next) -> void:
+	next.collect()
+	next.keep_ms = KEEP_MS
+	for turn in [0.0, deg_to_rad(45.0), deg_to_rad(-45.0)]:
+		var f: Vector2 = m.face.rotated(turn)
+		next.want("idle", next.side_of(f.x, f.y)[0])

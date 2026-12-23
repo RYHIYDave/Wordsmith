@@ -65,6 +65,7 @@ const Headsman := preload("res://scripts/headsman.gd")
 const Amalgam := preload("res://scripts/amalgam.gd")
 const Chained := preload("res://scripts/chained.gd")
 const ChainedRare := preload("res://scripts/chained_rare.gd")
+const ChainAnew := preload("res://scripts/chained_anew.gd")
 ## (THE CHAINED FOE MADE PLAIN: his slip's lettering, and the iron line under it)
 const CHAIN_TEXT := Color("#f2eee6")
 const CHAIN_EDGE := Color("#9a98a8")
@@ -2796,6 +2797,8 @@ func _show() -> void:
 	_lit_f = f
 	if had or not (f.get("lights", []) as Array).is_empty():
 		_lights.queue_redraw()
+	if kind == "chained":
+		ChainAnew.dress(_sprite, art)
 	_sprite.texture = f["tex"]
 	_sprite.offset = f["offset"]
 	_sprite.flip_h = f["flip"]
@@ -2926,6 +2929,9 @@ var _over: _Over
 func _head() -> float:
 	Looks.ready_up()
 	# (THE BARS BY THE FIGURE, behind its switch, off: a redrawn figure's own top: bars_by_figure.gd)
+	# (THE CHAINED ONE PAINTED ANEW, off: over his cage, bowed or upright)
+	if art != null and ChainAnew.is_his(art.name):
+		return ChainAnew.top(art.name)
 	var own: float = BarsByFigure.top_of(art.name) if art != null else -1.0
 	if own >= 0.0:
 		return own

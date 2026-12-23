@@ -1521,6 +1521,9 @@ func _ready() -> void:
 	# (MORE TOPS, on since the update of 20 Dec 2026: `--moretops=0` sets it off for a run: bars_by_figure.gd MORE_TOPS)
 	if _arg("moretops") != "":
 		preload("res://scripts/bars_by_figure.gd").MORE_TOPS = _arg("moretops") == "1"
+	# (THE CHAINED ONE PAINTED ANEW, off: `--chainedanew=1`: chained_anew.gd CHAINED_ANEW)
+	if _arg("chainedanew") != "":
+		preload("res://scripts/chained_anew.gd").CHAINED_ANEW = _arg("chainedanew") == "1"
 	# (THE UNFINISHED'S OPENING MENDED, on since 21 Dec 2026 at his yes to its film: `--unfintro=0` sets it off for a run: act1/unfinished.gd UNF_INTRO_MENDS)
 	if _arg("unfintro") != "":
 		preload("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS = _arg("unfintro") == "1"
@@ -5400,6 +5403,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "chained":
 		await preload("res://scripts/check_chained.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE CHAINED ONE PAINTED ANEW, his states, his moves and his fight pictured: check_chained_anew.gd)
+	if _arg("only") == "chainedanew":
+		await preload("res://scripts/check_chained_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "chained_film":

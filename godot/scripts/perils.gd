@@ -700,7 +700,7 @@ func _draw_air(c: CanvasItem) -> void:
 				var mid := Iso.to_screen(p["x"], p["y"]) + Vector2(0.0, -2.0 * float(p["high"]))
 				c.draw_texture_rect_region(_sheet(int(q[0])), Rect2(mid + Vector2(q[5], q[6]) * sc, Vector2(q[3], q[4]) * sc), Rect2(q[1], q[2], q[3], q[4]), Color(1, 1, 1, left))
 			continue
-		if p["kind"] == "co_flung" and has_film("co_hook_front"):
+		if p["kind"] == "co_flung" and not CoFx.mine(p) and has_film("co_hook_front"):
 			# (the chain out from his hand to his hook or his ball, over what stands: render/bossfx.ts air, drawChainOut)
 			var h: Vector2 = p["hand"]
 			var e: Vector2 = p["at"]
@@ -808,7 +808,7 @@ func _chain_out(c: CanvasItem, a: Vector2, b: Vector2, sag: float) -> void:
 func _flung_step() -> void:
 	var live := {}
 	for p in list:
-		if p["kind"] != "co_flung" or stands == null:
+		if p["kind"] != "co_flung" or stands == null or CoFx.mine(p):
 			continue
 		var src = p["src"]
 		if not is_instance_valid(src):
@@ -974,7 +974,7 @@ func _process(dt: float) -> void:
 			"st_coals", "st_rake", "st_ring", "st_blast":
 				# (THE STOKER'S, floor 3's furnace keeper: at the foot of this file)
 				stays = _st_stays(p)
-			"co_crack", "co_ring", "co_left", "co_aim", "co_reach", "co_flung":
+			"co_crack", "co_ring", "co_left", "co_aim", "co_reach", "co_flung", "co_snap", "co_puff", "co_furrow":
 				# (THE CHAINED ONE'S, at the foot of this file)
 				stays = _co_stays(p)
 			"kb_knife", "kb_ball", "kb_sigil", "kb_ring", "kb_reach":
@@ -990,6 +990,11 @@ func _process(dt: float) -> void:
 		if stays:
 			keep.append(p)
 			_spots_of(p)
+			if CoFx.mine(p):
+				if _co_fx == null:
+					_co_fx = CoFx.new(self)
+				_co_fx.step(p)
+				continue
 			var fm := _film_of(p)
 			if not fm.is_empty() and has_film(fm[0]):
 				_film_stands(p, fm[0], fm[1], fm[2])
@@ -1012,6 +1017,9 @@ func _process(dt: float) -> void:
 		else:
 			_film_free(p)
 	list = keep
+	if _co_fx != null:
+		_co_fx.floor_node.queue_redraw()
+		_co_fx.light_node.queue_redraw()
 	_flung_step()
 	if not _fm_tasks.is_empty():
 		_fm_claim(false)
@@ -1266,6 +1274,8 @@ func _fm_claim(all: bool) -> void:
 
 
 func _exit_tree() -> void:
+	if _co_fx != null:
+		CoFx.drop()
 	for p in list:
 		var live = p.get("fm_live")
 		if live != null:
@@ -1497,7 +1507,11 @@ func _draw() -> void:
 				# (THE STOKER'S, floor 3's furnace keeper: at the foot of this file)
 				_draw_st(p)
 			"co_crack", "co_ring", "co_left", "co_aim", "co_reach", "co_flung":
-				_draw_co(p)
+				# (he painted anew, off: chained_anew_fx.gd lays them; the lane's warning, and the ball's shadow where it will come down, as today's)
+				if not CoFx.mine(p) or (p["kind"] == "co_crack" and float(p["t"]) < 0.0):
+					_draw_co(p)
+				elif p["kind"] == "co_flung" and p["what"] == "ball" and p["flying"]:
+					draw_colored_polygon(_ring(p["far"].x, p["far"].y, 0.16 + 0.34 * float(p["k"]), 20), Color(0.02, 0.01, 0.06, 0.2 + 0.55 * float(p["k"])))
 			"kb_knife", "kb_ball", "kb_sigil", "kb_ring", "kb_reach":
 				_draw_kb(p)
 			"a1":
@@ -1978,6 +1992,10 @@ func _am_draw(p: Dictionary) -> void:
 
 const Chained := preload("res://scripts/chained.gd")
 const CO_IRON := Color(0.5, 0.48, 0.6)
+## (HE PAINTED ANEW, off: what he sends out laid by a file of its own: chained_anew_fx.gd; with it `co_snap`, a chain of his gone, `co_puff`, dust from under
+## his foot, and `co_furrow`, the way his hook or his ball was dragged home)
+const CoFx := preload("res://scripts/chained_anew_fx.gd")
+var _co_fx: RefCounted = null
 const CO_INK := Color(0.05, 0.05, 0.09)
 const CO_DUST := Color(0.78, 0.76, 0.86)
 
@@ -2041,6 +2059,12 @@ func _co_stays(p: Dictionary) -> bool:
 			return p["t"] < Chained.RING["long"]
 		"co_left":
 			return true
+		"co_snap":
+			return p["t"] < 1.6
+		"co_puff":
+			return p["t"] < 0.7
+		"co_furrow":
+			return p["t"] < 2.4
 		"co_aim", "co_reach":
 			return p["t"] < p["dur"] and not fell
 	return not fell
