@@ -38,6 +38,7 @@ extends Node2D
 
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const Melds52T := preload("res://scripts/melds52.gd")
+const SceneSafe := preload("res://scripts/scene_safe.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
@@ -698,6 +699,13 @@ func step(dt: float, hero) -> void:
 		if not still and (state != "sleep" or (hero.alive and d0 <= 32.0 and mgr.sees(world, hero.world))):
 			_turn_to(hero.world - world, d0)
 		_set_list("idle")
+		_place()
+		_show()
+		queue_redraw()
+		return
+	# (a boss's entrance holds the hero: it gives way and looks on, what is on it standing still; frozen, stunned or staggered, it comes
+	# round first: scene_safe.gd)
+	if frozen_t <= 0.0 and stun_t <= 0.0 and stagger_t <= 0.0 and SceneSafe.stand_by(self, dt):
 		_place()
 		_show()
 		queue_redraw()
@@ -2302,7 +2310,7 @@ func break_off() -> void:
 ## SURGE.monsterRadius round it after a warning (a minion's, of its leader's Surging, for less).
 func _surge(dt: float) -> void:
 	var sk := word_share("surging")
-	if sk <= 0.0:
+	if sk <= 0.0 or SceneSafe.on():
 		return
 	var S: Dictionary = Words.data()["last"]["surge"]
 	if surge_t < 0.0:

@@ -12,9 +12,14 @@
 extends Node
 
 static var BOSS_INTROS := true
+## HIS BAR AND HIS THUMB'S MARK PUT AWAY, in every entrance (the Unfinished's opening too): the life bar over the hero's head (hero.gd
+## bar_off) while the black bars are on, as the monsters' are; the mark of the thumb on the screen, and the guide's ghost of a gesture
+## (touch.gd _draw_screen), while the scene holds him; the thumb itself is read as ever. OFF; `--herobaroff=1` for a run (main.gd).
+static var HERO_BAR_OFF := false
 
 const Glow := preload("res://scripts/figure_glow.gd")
 const Iso := preload("res://scripts/iso.gd")
+const SceneSafe := preload("res://scripts/scene_safe.gd")
 
 ## (as unfinished_cine.gd: how long the framing takes to come in and to go; how much of the screen each bar takes; how close the
 ## camera comes; where on him it looks, game pixels up from his feet, and how far of the way from the hero to him)
@@ -193,6 +198,9 @@ func _sweep(why: String) -> void:
 
 
 func _exit_tree() -> void:
+	if HERO_BAR_OFF and is_instance_valid(hero):
+		hero.bar_off = false
+	SceneSafe.let_go(self)
 	_fling_off()
 	_demon_seen(1.0)
 	_hero_seen(1.0)
@@ -337,6 +345,7 @@ static func begin(boss, h, mn) -> float:
 		frame_on = Engine.get_frames_drawn()
 		frame_off = -1
 		last_sweep = {}
+		SceneSafe.hold(w, boss, h)
 		return w.long + w.lead
 	last_lead = 0.0
 	if _on != null and is_instance_valid(_on):
@@ -354,6 +363,8 @@ static func begin(boss, h, mn) -> float:
 	boss.cine = c
 	boss.mgr.add_child(c)
 	_on = c
+	# (NOBODY TOUCHES HIM while it holds him, and the others give way: scene_safe.gd)
+	SceneSafe.hold(c, boss, h)
 	return c.long
 
 
@@ -559,6 +570,7 @@ func _process(dt: float) -> void:
 			m.cine = null
 			m.loop_list = ""
 		if not _out:
+			SceneSafe.let_go(self)
 			_fling_off()
 			if spec.has("walk") and is_instance_valid(hero):
 				hero.scene_pace = 0.0
@@ -655,6 +667,8 @@ func _process(dt: float) -> void:
 		m.say_off = base + (_line_at if _line_at != null else Vector2.ZERO)
 	var V: Vector2 = get_viewport().get_visible_rect().size
 	_bars_at(roundf(V.y * BARS * _k), V)
+	if HERO_BAR_OFF and is_instance_valid(hero):
+		hero.bar_off = _k >= 0.05
 	if main != null:
 		# (the screen's writing put away while the framing holds, his name alone drawn: hud.gd card_only)
 		if main._hud != null:
