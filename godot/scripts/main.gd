@@ -1602,6 +1602,9 @@ func _ready() -> void:
 	# (THE WARPED WORDSMITH'S ENTRANCE, off till his yes: `--wsintro=1`: boss_cines/wsboss.gd)
 	if _arg("wsintro") != "":
 		load("res://scripts/boss_cines/wsboss.gd").WS_INTRO = _arg("wsintro") == "1"
+	# (THE PRINCESS PAINTED ANEW, off: `--princessanew=1`: princess_anew.gd PRINCESS_ANEW)
+	if _arg("princessanew") != "":
+		preload("res://scripts/princess_anew.gd").PRINCESS_ANEW = _arg("princessanew") == "1"
 	# (THE PRINCESS'S ENTRANCE, off till his yes: `--princessintro=1`: boss_cines/princess.gd)
 	if _arg("princessintro") != "":
 		load("res://scripts/boss_cines/princess.gd").PRINCESS_INTRO = _arg("princessintro") == "1"
@@ -5904,6 +5907,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (NOBODY TOUCHES HIM IN AN ENTRANCE: --only=scenesafe [--bosskind=chained], check_scene_safe.gd)
 	if _arg("only") == "scenesafe":
 		await preload("res://scripts/check_scene_safe.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE PRINCESS PAINTED ANEW, her moves pictured and fought: check_princess_anew.gd)
+	if _arg("only") == "princessanew":
+		await load("res://scripts/check_princess_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE PRINCE'S ENTRANCE CUT SHORT: --only=princecut --princeintro=1, check_prince_cut.gd)

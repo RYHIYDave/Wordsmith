@@ -71,6 +71,7 @@ const CHAIN_TEXT := Color("#f2eee6")
 const CHAIN_EDGE := Color("#9a98a8")
 const Stoker := preload("res://scripts/stoker.gd")
 const Fleshmancer := preload("res://scripts/fleshmancer.gd")
+const PrincessAnew := preload("res://scripts/princess_anew.gd")
 const MiniFm := preload("res://scripts/minifm.gd")
 const Keybearers := preload("res://scripts/keybearers.gd")
 ## (FLOOR 2 LONGER, THE CELL ROW: the turnkey, by his own rules: turnkey.gd; cell_row.gd)
@@ -2911,9 +2912,14 @@ func _show() -> void:
 	_lit_f = f
 	if had or not (f.get("lights", []) as Array).is_empty():
 		_lights.queue_redraw()
+	# (THE PRINCESS PAINTED ANEW, off: her pictures are places in a list of colours: princess_anew.gd)
+	if kind == "princess":
+		PrincessAnew.dress(self, _sprite, art, _list)
 	_sprite.texture = f["tex"]
 	_sprite.offset = f["offset"]
 	_sprite.flip_h = f["flip"]
+	if kind == "princess":
+		PrincessAnew.lay_shade(_sprite)
 	_sprite.scale = Vector2.ONE * float(f["scale"]) * look
 	# (a body as big as the Moth's flashes fainter: render.ts, its kind's own Act1Fx.flash)
 	var fk: float = h2.flash_k(self) if h2 != null and h2.has_method("flash_k") else 1.0
@@ -3054,6 +3060,9 @@ var _over: _Over
 ## How far up its head is from the floor point under it, game pixels (FIGURE_SIZE[figureOf(m)].top).
 func _head() -> float:
 	Looks.ready_up()
+	# (THE PRINCESS PAINTED ANEW, off: over her crown)
+	if art != null and art.name == PrincessAnew.DRAWN:
+		return PrincessAnew.top(_sprite)
 	# (THE BARS BY THE FIGURE, behind its switch, off: a redrawn figure's own top: bars_by_figure.gd)
 	var own: float = BarsByFigure.top_of(art.name) if art != null else -1.0
 	if own >= 0.0:

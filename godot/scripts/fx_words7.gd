@@ -4055,6 +4055,9 @@ func _cut_show(c: Dictionary, sprite: Sprite2D) -> void:
 	if since < 0.0 or c["src"] == null:
 		if sprite.texture != null:
 			var img := _image_of(sprite.texture)
+			# (THE PRINCESS PAINTED ANEW, off: the colours her places stand for)
+			if sprite.material != null and sprite.material.has_meta("clips"):
+				img = load("res://scripts/princess_anew.gd").coloured(img, sprite.material)
 			if sprite.flip_h:
 				img.flip_x()
 			var dn := maxi(1, _ri(2.0 / maxf(0.01, sprite.scale.x)))

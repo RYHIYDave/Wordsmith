@@ -18,6 +18,7 @@
 ## Left out: the drained grey of the cursed and the slowed (Hexing, Stilling), Twin's and an echo's phantoms.
 extends RefCounted
 
+const PrincessAnew := preload("res://scripts/princess_anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 const L := preload("res://scripts/fx_looks.gd")
 const BakedHero := preload("res://scripts/baked_hero.gd")
@@ -306,6 +307,14 @@ func follow() -> void:
 			over.material = _flat_material()
 			m.add_child(over)
 			_tints[id] = over
+		# (THE PRINCESS PAINTED ANEW, off: her pictures are places in a list of colours, with no clear dots of their own)
+		var listed: bool = sp.material != null and sp.material.has_meta("clips")
+		if listed != over.has_meta("listed"):
+			over.material = PrincessAnew.flat() if listed else _flat_material()
+			if listed:
+				over.set_meta("listed", true)
+			else:
+				over.remove_meta("listed")
 		over.visible = true
 		over.texture = sp.texture
 		over.offset = sp.offset
