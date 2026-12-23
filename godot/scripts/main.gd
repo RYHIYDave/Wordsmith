@@ -5826,6 +5826,14 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_fall.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "ratkingking":
+		await load("res://scripts/check_ratking_king.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "ratkingdeadly":
+		await load("res://scripts/check_ratking_deadly.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "ratkingmoves":
 		await load("res://scripts/check_ratking_moves.gd").new().run(self, hero, dir)
 		get_tree().quit()

@@ -21,7 +21,7 @@ const FOOT := 128.0
 const LEAN := 190.0
 const RING := 1.75
 const SEEN_THROUGH := 0.55
-const FLOOD := 78
+const FLOOD := 112
 ## (the hall's light on him, as on whoever is as big: where, how far up, how far round, how strong: look.gd spot, game pixels)
 const LIT := [[45.0, 95.0, 1.0], [95.0, 70.0, 0.8], [8.0, 95.0, 0.9]]
 

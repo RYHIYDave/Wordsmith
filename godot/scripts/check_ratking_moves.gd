@@ -193,7 +193,6 @@ func run(main, hero, d: String) -> void:
 	if does.call("stages"):
 		# (HIS SECOND STAGE: a bite, and another at once, turned on the hero afresh; HIS THIRD: the roll that comes back)
 		boss.life = boss.max_life * 0.5
-		boss.h2._before = ""
 		_stand(HOME, HOME + Vector2(0.7071, -0.7071) * 3.2)
 		await _for(0.3)
 		begun = 0
@@ -205,6 +204,14 @@ func run(main, hero, d: String) -> void:
 		begun = 0
 		await _move(2, Vector2(0, -1), 0.3)
 		_line(begun == 2, "his third stage: his roll comes back (%d begun)" % begun)
+	# (burning, chilled: the colour laid over him is his shape, not the box his picture lies in)
+	boss.burn_t = 1.0
+	await _for(0.2)
+	var over = boss.get_children().filter(func(c): return c is Sprite2D and c.visible and c.texture == boss._sprite.texture and c != boss._sprite)
+	_line(over.size() == 1 and over[0].material.shader.code.contains("step("), "burning, the colour over him is his own shape")
+	var im: Image = boss.art.colours_of(boss._sprite.texture)
+	_line(im.get_pixel(0, 0).a == 0.0 and im.get_used_rect().size.x > 100, "a copy of his picture has his colours, and nothing round him")
+	boss.burn_t = 0.0
 	if boss.h2.riders != null:
 		_line(boss.h2.riders.held() < 15 and boss.h2.riders.gone() > 0, "his big ones: %d on him at %d%% of his life, %d gone for good" % [boss.h2.riders.held(), roundi(100.0 * boss.life / boss.max_life), boss.h2.riders.gone()])
 	# (a touch on the floor lands where the finger is, the picture drawn back)

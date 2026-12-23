@@ -48,6 +48,18 @@ static func paint() -> ShaderMaterial:
 	return _paint
 
 
+## A picture of his in its own colours, for whoever copies it dot by dot.
+static func colours_of(tex: AtlasTexture) -> Image:
+	var from := tex.atlas.get_image().get_region(Rect2i(tex.region))
+	var inks: Array = _data["inks"].map(func(c): return Color("#" + str(c)))
+	var out := Image.create_empty(from.get_width(), from.get_height(), false, Image.FORMAT_RGBA8)
+	var d := from.get_data()
+	for i in d.size():
+		if d[i] > 0:
+			out.set_pixel(i % from.get_width(), i / from.get_width(), inks[d[i] - 1])
+	return out
+
+
 func has(list: String) -> bool:
 	return _d["lists"].has(list)
 
@@ -97,7 +109,7 @@ func frame(fx: float, fy: float, list: String, i: int, _eight := false) -> Dicti
 		return pic(8, "burst:%d" % _last(_d["burst"], t + 0.015))
 	if list == "die" and t >= float(_d["alone"][0]) - 0.01:
 		return pic(8, "alone:%d" % _last(_d["alone"], t + 0.015))
-	if list == "enter":
+	if list == "enter" or list == "spill":
 		side = 1
 	return pic(side, "%s:%d" % [list, int(_d["lists"][list]["frames"][k])])
 
@@ -119,6 +131,8 @@ func pic(s: int, key: String) -> Dictionary:
 	var tex := AtlasTexture.new()
 	tex.atlas = _sheet(s)
 	tex.region = Rect2(r[0], r[1], r[2], r[3])
+	# (its dots are places in his colours, not colours: for whoever lays a colour over it, or copies it: fx_figures.gd, fx_words7.gd)
+	tex.set_meta("inked", true)
 	# (where his big ones sit in it: ratking_riders.gd)
 	if s < 8 and _d["on"][s].has(key):
 		tex.set_meta("on", [s, _d["on"][s][key]])
@@ -130,22 +144,34 @@ func pic(s: int, key: String) -> Dictionary:
 # --- held only near him ---
 
 static func _read(name_: String) -> Image:
+	# (for a check: the reading made slow, so many seconds a sheet)
+	if OS.has_environment("WS_RK_SLOW"):
+		OS.delay_msec(int(1000.0 * float(OS.get_environment("WS_RK_SLOW"))))
 	var b := FileAccess.get_file_as_bytes(FIGHT + name_ + ".bin")
 	var w := b.decode_u32(0)
 	var h := b.decode_u32(4)
 	return Image.create_from_data(w, h, false, Image.FORMAT_L8, b.slice(8).decompress_dynamic(w * h, FileAccess.COMPRESSION_BROTLI))
 
 
+## ONE SHEET AT A TIME: the engine reads in the background in one line, and whoever asks after nine of his (a piece of the floor, wanted
+## now) would wait for all nine. The next is asked for as the last is in hand (`collect`).
 func fetch() -> void:
 	if fetched:
 		return
 	fetched = true
+	_ask()
+
+
+func _ask() -> void:
+	if not fetched or not _reading.is_empty():
+		return
 	for i in SHEETS.size():
-		if sheets[i] == null and not _reading.has(i):
+		if sheets[i] == null:
 			var e := {"img": null}
 			var n: String = SHEETS[i]
 			e["task"] = WorkerThreadPool.add_task(func(): e["img"] = _read(n))
 			_reading[i] = e
+			return
 
 
 func _take(i: int) -> void:
@@ -169,7 +195,8 @@ func collect() -> void:
 	for i in _reading.keys():
 		if WorkerThreadPool.is_task_completed(_reading[i]["task"]):
 			_take(i)
-			return
+			break
+	_ask()
 
 
 func whole() -> bool:
@@ -177,6 +204,13 @@ func whole() -> bool:
 		return false
 	collect()
 	return _reading.is_empty() and not sheets.has(null)
+
+
+## All of them, now, whatever it takes (his entrance, that has waited long enough: boss_cines/ratking.gd in_hand).
+func finish() -> void:
+	fetch()
+	for i in SHEETS.size():
+		_sheet(i)
 
 
 func let_go() -> void:

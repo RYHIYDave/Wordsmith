@@ -25,6 +25,8 @@ const Z: V3 = [0, 0, 1];
 export const R = RAD;
 /** How far his burst throws the furthest of him: the ring it strikes (4.3 tiles). */
 export const FAR = 172;
+/** The first of his burst, straight before him: how much of that way it goes, how high it is as it is flung and as it is down. */
+export const FIRST = { r: 0.93, z: [74, 8] } as const;
 
 export interface FightPose extends GiantPose {
   /** His head's and his jaws' breadth (1: as he stands). */
@@ -73,12 +75,13 @@ function coatAt(p: V3, id: number, head: boolean): Ramp7 {
 function cover(c: Skin, parts: FightPart[], at: V3, yaw: number, P0: { upTo?: number; burst?: { from: V3; k: number; fall?: number; dive?: number; far?: number }; keep?: number; keepHead?: number }, late: FightPart[][] = []): void {
   const eye = about(EYE, Z, -yaw);
   const place = (b: Bit[]): Bit[] => placedBits(b, at, yaw);
+  if (P0.burst) { flungInto(c, P0.burst); return; }
   for (const P of parts) {
     if (P.ra < 1) continue;
     const kept = P.head ? P0.keepHead ?? P0.keep ?? 1 : P0.keep ?? 1;
     const was = late.map((L) => L.find((q) => q.id === P.id) ?? P);
     const s = P.head ? 0.66 : P.ra < 20 ? 0.95 : 1.22;
-    if (!P0.burst && kept > 0.2) {
+    if (kept > 0.2) {
       // (under them, dark fur)
       const U = 0.93 * (0.3 + 0.7 * kept);
       const ball = (o: V3, q: number): Bit => ({ part: 'u', piece: 'coat', shape: { k: 'ball', c: o, ax: [[q, 0, 0], [0, q, 0], [0, 0, q]], skin: COAT } });
@@ -110,7 +113,7 @@ function cover(c: Skin, parts: FightPart[], at: V3, yaw: number, P0: { upTo?: nu
         const a = ((i + (r % 2) * 0.5 + 0.5 * (hash(id, 1, 40) - 0.5)) / many) * Math.PI * 2 + (P.spin ?? 0) * RAD;
         const nrm = norm(add(add(mul(e1, Math.cos(a) * w), mul(e2, Math.sin(a) * w)), mul(ax, past)));
         const facing = dot(nrm, eye);
-        if (facing < -0.3 && !P0.burst) continue;
+        if (facing < -0.3) continue;
         let on = add(lerpV(P.a, P.b, q), mul(nrm, R));
         if (on[2] < 1.5 || parts.some((M) => M !== P && M.id !== 30 && deep(M, on) < 0.95)) continue;
         const beat = hash(id, 21, 40);
@@ -118,19 +121,6 @@ function cover(c: Skin, parts: FightPart[], at: V3, yaw: number, P0: { upTo?: nu
         const a0 = a - (P.spin ?? 0) * RAD;
         const home = add(lerpV(R0.a, R0.b, q0), mul(add(add(mul(f1, Math.cos(a0) * w0), mul(f2, Math.sin(a0) * w0)), mul(ax0, past0)), r0));
         const coat = coatAt(home, id, !!P.head);
-        const B = P0.burst;
-        if (B) {
-          if (hash(id, 15, 40) < 0.78 || (P.ra < 20 && hash(id, 19, 40) < 0.5)) continue;
-          const dives = hash(id, 22, 40) < 0.5;
-          const o: V3 = [on[0] - B.from[0], on[1] - B.from[1], (on[2] - B.from[2]) * (dives ? 0.5 : 1)];
-          const l0 = Math.hypot(...o) || 1;
-          const far = Math.min(B.far ?? FAR, Math.max(34, Math.min(74, l0)) * B.k * (0.55 + 0.8 * hash(id, 16, 40))) / l0;
-          let p = add(B.from, mul(o, far));
-          p = [p[0], p[1], Math.max(7, p[2] * (1 - ((dives ? B.dive : B.fall) ?? 0)))];
-          const f = norm(add(norm(o), [0.5 * (hash(id, 17, 40) - 0.5), 0.5 * (hash(id, 18, 40) - 0.5), 0.1]));
-          loose(c, at, yaw, { p, f, s: 1.35 + 0.7 * hash(id, 20, 40), coat, u: hash(id, 23, 40), reach: 1 });
-          continue;
-        }
         // (along him as fur lies, the streams swinging a little; a head here and there lifted out of it)
         const rim = Math.abs(facing) < 0.36;
         const along = P.roll ? norm(cross(ax, nrm)) : mul(ax, P.back ? -1 : 1);
@@ -163,6 +153,76 @@ function cover(c: Skin, parts: FightPart[], at: V3, yaw: number, P0: { upTo?: nu
         laid(c, at, yaw, { c: p, f, u: nrm, s: big, coat, lie: { n: nrm, k: P.head ? 0.8 : 0.56 }, tail, ears: !P.head, eye: awake, turn: awake ? sd * (0.5 + 0.5 * hash(id, 7, 40)) : 0.4 * (hash(id, 7, 40) - 0.5), ao: P.head ? 0.95 : rim ? 0.1 : 0 });
       }
     }
+  }
+}
+
+/** THE BURST, ONE WHOLE ROUND OF RATS, the same from every side: they go out every way, evenly; seven in ten low over the floor toward the
+ * ring they will stand in, two in ten high, one in ten at the eye; and none so far apart that a slice of it is seen to be missing. */
+function flungInto(c: Skin, B: NonNullable<FightPose['burst']>): void {
+  const N = 230, out = Math.min(1, B.k / 2.2), far = B.far ?? FAR;
+  const toEye = norm(EYE);
+  for (let i = 0; i < N; i++) {
+    const h = (n: number): number => hash(i, n, 47);
+    // (golden angle: any run of them lies evenly about the round)
+    const a = i === 0 ? 0 : i * 2.399963 + 0.16 * (h(1) - 0.5);
+    const way: V3 = [Math.cos(a), Math.sin(a), 0];
+    const sort = i % 10;
+    const u = h(2);
+    let p: V3, f: V3, s = 1.3 + 0.7 * h(3);
+    if (sort < 7) {
+      const R = far * (i === 0 ? FIRST.r : 0.26 + 0.78 * Math.sqrt(u)) * out;
+      p = [way[0] * R, way[1] * R, i === 0 ? lerp(FIRST.z[0], FIRST.z[1], Math.min(1, B.dive ?? 0)) : lerp(10 + 92 * h(4), 6 + 5 * h(4), Math.min(1, B.dive ?? 0))];
+      f = [way[0], way[1], 0.12 - 0.3 * (B.dive ?? 0) * (1 - (B.dive ?? 0))];
+    } else if (sort < 9) {
+      const el = 0.5 + 0.75 * u;
+      const R = far * (0.4 + 0.5 * h(5)) * out;
+      p = [way[0] * R * Math.cos(el), way[1] * R * Math.cos(el), 50 + R * Math.sin(el)];
+      f = [way[0] * Math.cos(el), way[1] * Math.cos(el), Math.sin(el) - 1.6 * (B.fall ?? 0)];
+      p = [p[0], p[1], Math.max(7, p[2] * (1 - (B.fall ?? 0)))];
+    } else {
+      // (at the eye: over the middle of it, the nearest and the biggest)
+      const R = far * (0.2 + 0.5 * h(5)) * out;
+      const o = norm(add(mul(toEye, 1), mul(way, 0.75 * Math.sqrt(u))));
+      p = add([way[0] * 24, way[1] * 24, 46], mul(o, R));
+      f = add(o, [0, 0, -1.4 * (B.fall ?? 0)]);
+      p = [p[0], p[1], Math.max(9, p[2] * (1 - (B.fall ?? 0)))];
+      s *= 1.35;
+    }
+    f = norm(add(f, [0.3 * (h(6) - 0.5), 0.3 * (h(7) - 0.5), 0]));
+    loose(c, [0, 0, 0], 0, { p, f, s, coat: COATS[Math.floor(h(8) * 3.6)], u: h(9), reach: 1 });
+  }
+}
+
+/** THE HEAP HE COMES IN AS (his entrance's quarter second between the bars bursting and his rearing): rats, a whole wall of them, out of the
+ * hole at `from`; `k`, how far they have come (0 to 1) to where he will stand. */
+export function heapInto(c: Skin, from: V3, k: number): void {
+  const q = 1 - (1 - k) ** 2;
+  const front: V3 = [lerp(from[0] + 46, 8, q), lerp(from[1], 0, q), lerp(46, 58, q)];
+  const mid = lerpV(add(from, [0, 0, 40]), front, 0.5);
+  const part = (id: number, a: V3, b: V3, ra: number, rb: number): FightPart => ({ id, a, b, ra, rb, s: 1.8, big: 1.6, tone: 1, lit: 0, spin: k * 40 } as FightPart);
+  cover(c, [part(94, add(from, [6, 0, 38]), mid, 42, lerp(46, 56, q)), part(95, mid, front, lerp(46, 56, q), lerp(44, 62, q)), part(96, add(front, [-6, 40 * q, -22]), add(front, [14 * q, 34 * q, -30]), 26 * q + 8, 22 * q + 6), part(97, add(front, [-6, -40 * q, -22]), add(front, [14 * q, -34 * q, -30]), 26 * q + 8, 22 * q + 6)], [0, 0, 0], 0, {});
+  // (all of it rats head over heels, one climbing the next, out over the front: no hide to be seen)
+  const back = add(from, [16, 0, 40]);
+  for (let i = 0; i < 230; i++) {
+    const h = (n: number): number => hash(i, n, 59);
+    const w = i * 2.399963, m = i / 230;
+    // (six in ten along it, the rest round its front)
+    const cap = i % 5 > 2;
+    const r = lerp(44, lerp(46, 62, q), m) + 7 * (h(1) - 0.3);
+    const o: V3 = cap ? norm([0.15 + h(2), Math.cos(w), Math.sin(w) * 0.95 + 0.12]) : [0, Math.cos(w), Math.sin(w)];
+    const p = add(cap ? front : lerpV(back, front, h(3)), mul(o, r));
+    if (p[2] < 7 || dot(o, norm(EYE)) < -0.55 && !cap) continue;
+    const f = norm(add(add(mul(o, 0.55), [0.9, 0, 0]), [1.5 * (h(4) - 0.5), 1.7 * (h(5) - 0.5), 1.7 * (h(6) - 0.5)]));
+    loose(c, [0, 0, 0], 0, { p, f, s: 1.35 + 0.75 * h(7), coat: COATS[Math.floor(h(8) * 3.7)], u: (h(9) + k * 2.5) % 1, reach: h(10) < 0.6 ? 1 : 0 });
+  }
+  // (thrown off the front of it, and running before it)
+  for (let i = 0; i < 46; i++) {
+    const h = (n: number): number => hash(i, n, 53);
+    const a = (i / 46 - 0.5) * 3.7 + 0.2 * (h(1) - 0.5);
+    const R = lerp(52, 64, q) + (10 + 62 * h(2)) * (0.35 + 0.65 * k);
+    const low = i % 5 < 3;
+    const p: V3 = [front[0] + Math.cos(a) * R, front[1] + Math.sin(a) * R, low ? 8 : 30 + 92 * h(3)];
+    loose(c, [0, 0, 0], 0, { p, f: norm([Math.cos(a), Math.sin(a), low ? 0 : 0.5 - h(4)]), s: 1.4 + 0.6 * h(5), coat: COATS[Math.floor(h(6) * 3.6)], u: h(7) + k * 2, reach: low ? 0 : 1 });
   }
 }
 

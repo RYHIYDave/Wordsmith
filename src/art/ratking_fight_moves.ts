@@ -4,7 +4,7 @@ import type { V3 } from './skeleton';
 import { add } from './ratking_parts';
 import { mix } from './ratking_scene';
 import { roll9Along } from './ratking_action';
-import { BALL_R, FAR, HANGS, PROWL, SITS } from './ratking_fight';
+import { BALL_R, FAR, FIRST, HANGS, PROWL, SITS } from './ratking_fight';
 import type { FightPose } from './ratking_fight';
 
 const cl = (v: number): number => Math.max(0, Math.min(1, v));
@@ -126,15 +126,9 @@ export function spinAt(t: number): number {
   return own + (deg(Math.max(t, 41 / 30)) - deg(41 / 30)) * (SPINS / (deg(OPENS) - deg(41 / 30)));
 }
 const SPINS = 392;
-/** Where one of the foremost of him is, flung from `p` (the burst's own way, art/ratking_fight.ts cover). */
+/** Where the foremost of him is, flung from `p`: the rat that goes straight before him, low, to the ring (art/ratking_fight.ts flungInto, its first). */
 export function flungAt(p: V3, t: number): V3 {
-  const from = BURST_FROM;
-  const at = (k: number, dive: number): V3 => {
-    const o: V3 = [p[0] - from[0], p[1] - from[1], (p[2] - from[2]) * 0.5];
-    const l = Math.hypot(...o) || 1;
-    const far = Math.min(farAt(t), Math.max(34, Math.min(74, l)) * k * 1.3) / l;
-    return [from[0] + o[0] * far, from[1] + o[1] * far, Math.max(6, (from[2] + o[2] * far) * (1 - dive))];
-  };
+  const at = (k: number, dive: number): V3 => [farAt(t) * FIRST.r * Math.min(1, k / 2.2) + 20, 0, FIRST.z[0] + (FIRST.z[1] - FIRST.z[0]) * dive];
   if (t <= 1) return p;
   if (t < BURST[0].t) return p.map((v, i) => v + (at(BURST[0].k, BURST[0].dive)[i] - v) * ((t - 1) / (BURST[0].t - 1))) as unknown as V3;
   let i = 0;

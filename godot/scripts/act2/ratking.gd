@@ -33,9 +33,12 @@ static var RATKING_GIANT := false:
 		RATKING_GIANT = on
 		_fit(on)
 ## (what the giant's body changes, tiles, degrees: today's kept in WAS)
-const FIT := {"GAIT": {"stopAt": 3.6, "cycle": 0.25}, "BITE9": {"near": 1.6, "reach": 5.1, "arc": 68.0}, "ROLL9": {"half": 1.4, "endR": 2.6},
+const FIT := {"GAIT": {"stopAt": 3.6, "cycle": 0.25}, "BITE9": {"near": 1.6, "reach": 5.1, "arc": 68.0, "mark": 0.0}, "ROLL9": {"half": 1.4, "endR": 2.6, "mark": 0.01},
 	"UNKNOT9": {"ring": 4.0}, "WORDS": {"from": 2.7, "rise": 25.0}, "UNKNOT": {"near": 3.4, "far": 5.4, "apart": 5.0, "room": 1.9},
-	"far": [4.8, 12.0, 0.0, 9.0], "near": [0.0, 3.2, 2.2, 0.0], "r": 1.9}
+	"far": [4.8, 12.0, 0.0, 9.0], "near": [0.0, 3.2, 2.2, 0.0], "r": 1.9,
+	"dmg": [0.56, 0.5, 0.66, 0.2]}
+## (HE STANDS OPEN, so many seconds, after a pair, after his roll, and as he has heaped himself up again: he does nothing, and can be struck)
+const OPEN := 1.3
 ## (HARDER BY WHAT HE DOES, not by more life: under two thirds of it a bite is followed by another at once, he turned on the hero afresh;
 ## under a third his roll comes back)
 const AGAIN := {"bite": 0.66, "roll": 0.34}
@@ -97,6 +100,7 @@ func acts() -> Array:
 		if RATKING_GIANT:
 			for i in 4:
 				_acts9[i]["near"] = FIT["near"][i]
+				_acts9[i]["dmg"] = FIT["dmg"][i]
 				if i != 2:
 					_acts9[i]["far"] = FIT["far"][i]
 	return _acts9
@@ -154,13 +158,16 @@ func reachable(_m) -> bool:
 var rats = null
 var riders = null
 var _again := false
-var _before := ""
+var _open := 0.0
 
 
 ## BY HIS PROFILE, as act1.gd has it; but how near and how far the giant reaches is his body's.
 func fear_a(m, a: Dictionary, key: String):
 	if RATKING_GIANT and (key == "near" or key == "far"):
 		return a[key]
+	# (nothing at once on the heels of his burst: he stands open)
+	if RATKING_GIANT and key == "chain":
+		return ""
 	return super.fear_a(m, a, key)
 
 
@@ -186,6 +193,11 @@ func _off_walls(m, dt: float) -> void:
 				v -= d / far
 	if v.length() > 0.01:
 		slide(m, v.normalized() * 2.6 * dt)
+
+
+## No one blow of the giant's takes more than this share of the hero whole, his life and his Barrier (hero.gd _hurt_by).
+func most_k() -> float:
+	return 0.29 if RATKING_GIANT else INF
 
 
 ## (a body as big as his flashes fainter as it is struck: monster.gd)
@@ -325,6 +337,17 @@ func tick(m, dt: float, _dist: float, _hero) -> bool:
 		var c := cistern_of(m)
 		peril(m, "ratking:sluice", Vector2(c["x"], c["y"]), {"t": s, "hit": 0.0, "dur": float(SLUICES["burst"]) + float(FLOOD["runs"]) + float(FLOOD["drain"]) + 0.3,
 			"dmg": m._roll() * 0.6, "el": "frost", "a": c["half"], "b": c["across"], "c": 1 if c["alongY"] else 0, "d": 0})
+	# (he stands open: his moves' own waits go on, he does not)
+	if _open > 0.0 and act == null:
+		_open -= dt
+		m.state = "chase"
+		if mode != "stand":
+			_to("stand")
+		gt += dt
+		for k in cds.size():
+			cds[k] -= dt
+		_show(m)
+		return true
 	return false
 
 
@@ -356,8 +379,8 @@ static func flight_of(m, at: Vector2, f: Vector2) -> float:
 
 ## When his word's line is locked on his move's clock: BY HIS PROFILE, "wordLock" (WORDS9.lock today, 1.0 s).
 func word_lock(m) -> float:
-	# (the giant's leaves him two tiles nearer whoever it is for, so its line is locked that much sooner: as long a warning as the knot's)
-	return float(fear_k(m, "wordLock", WORDS9["lock"])) - (0.21 if RATKING_GIANT else 0.0)
+	# (the giant's leaves him two tiles nearer whoever it is for, so its line is locked that much sooner: never less than 0.6 s from the lock to the blow, however near he is)
+	return float(fear_k(m, "wordLock", WORDS9["lock"])) - (0.37 if RATKING_GIANT else 0.0)
 
 
 ## wordFrom: where his word flies from now, and its way: toward his aim (act x, y).
@@ -621,16 +644,16 @@ func end(m, a: Dictionary, hero) -> void:
 	var was := _again
 	_again = false
 	var id := fear_id(a)
-	# (his burst and the bite on its heels are blow enough: that bite is not followed by another)
-	var heels := _before == "unknot"
-	_before = id
-	if was or (id == "bite" and heels) or not AGAIN.has(id) or m.life > m.max_life * float(AGAIN[id]) or not m.sees_hero(hero):
+	if was or id == "roll" or id == "unknot":
+		_open = OPEN
+	if was or not AGAIN.has(id) or m.life > m.max_life * float(AGAIN[id]) or not m.sees_hero(hero):
 		return
 	var i: int = 0 if id == "bite" else 2
 	var A := acts()
 	var dist: float = hero.world.distance_to(m.world)
 	if dist < float(A[i]["near"]) * 0.6 or dist > float(A[i]["far"]) or not can(m, A[i], dist, true):
 		return
+	_open = 0.0
 	start_act(m, A, i, hero)
 	_again = true
 	if OS.has_environment("WS_RK_TRACE"):

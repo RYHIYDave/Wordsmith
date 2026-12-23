@@ -33,6 +33,8 @@ const L: Record<string, { fps: number; n: number; at: number[] }> = {
 const ENTERS = 1;
 const E_AT = [0, 0.09, 0.18, 0.28, 0.38, 0.48, 0.58, 0.68, 0.8, 0.92, 1.04, 1.18, 1.32, 1.44, 1.55, 1.62, 1.67, 1.72, 1.86, 1.94, 2.02];
 L.enter = { fps: 30, n: 63, at: E_AT };
+// (the quarter second before it: out of the hole in the wall)
+L.spill = { fps: 30, n: 8, at: Array.from({ length: 8 }, (_, i) => i / 30) };
 const ALONE = [0, 0.08, 0.16, 0.42, 0.54, 0.72, 0.84, 0.96].map((u) => M.ALONE + u);
 type Pic = { px: Px; ax: number; ay: number; key: string; on?: number[][] };
 const trim = (px: Px, ax: number, ay: number, key: string): Pic => {
@@ -56,7 +58,7 @@ function painted(what: string): Pic[] {
     return out;
   }
   const yaw = Number(what) * 45;
-  for (const [n, l] of Object.entries(L)) if (n !== 'enter' || Number(what) === ENTERS) l.at.forEach((t, i) => {
+  for (const [n, l] of Object.entries(L)) if ((n !== 'enter' && n !== 'spill') || Number(what) === ENTERS) l.at.forEach((t, i) => {
     const p = trim(paintAt(n, t, yaw, 1, B), B.ax, B.ay, `${n}:${i}`);
     // (where the big ones sit on him in it)
     if (LAST.P) p.on = seatsIn(LAST.c!, LAST.P, LAST.at, yaw, REFS);

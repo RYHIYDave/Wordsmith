@@ -1,10 +1,11 @@
 // ONE PICTURE OF THE GIANT RAT KING IN HIS FIGHT: move `list`, `t` seconds into it by its own clock, turned `yaw`; `fx` 0: the body bare.
 import type { Px } from '../engine/px';
-import { about, add, placedBits } from './ratking_parts';
+import { about, add, mul, norm, placedBits } from './ratking_parts';
 import { COATS, Skin } from './ratking_skin';
 import * as F from './ratking_fight';
 import * as M from './ratking_fight_moves';
 import * as H from './ratking_herald';
+import { RIDERS, bigInto } from './ratking_riders';
 import type { V3 } from './skeleton';
 
 /** The middle of him, snout to rump, over the point the game knows him by. */
@@ -29,6 +30,9 @@ export const poseAt = (list: string, t: number): F.FightPose => {
 };
 /** How long a stride lasts by his gait's clock, seconds (1.2 tiles a second: ratking.gd GAIT). */
 export const WALK_FOR = M.STRIDE / 1.2;
+const HOLE: V3 = [-150, -6, 0];
+/** (which of the big ones are seen on the front of the heap) */
+const BIG = [0, 1, 4, 5, 6, 8, 9, 11, 13];
 /** How far he leans on his cling as the small one: where he is on the giant, and in what pose. */
 const CLING: H.HeraldPose = { ...H.CROWNED, hips: [-1.4, 0, 3.5], lean: 38, hunch: 8, hp: 16, gape: 0.8, lids: 0, brow: -1, look: [0, -0.1], hands: [[5.6, 4.6, 2.2], [5.2, -4.8, 2]], elbows: [[-0.2, 1, 0.5], [-0.2, -1, 0.5]], crown: { tilt: 22, up: 0.2 } };
 const FAST: Record<string, readonly [number, number][]> = { attack: [[0.8, 1.3]], words: [[1.22, 1.5]], roll: [[0.1, 0.5], [2.1, 2.6]], unknot: [[0.8, 1.1]], reel: [[0, 0.3]], die: [[0, 1.2]], enter: [[0, 0.8], [1.4, 1.95]], knot: [[0.6, 0.9]] };
@@ -46,6 +50,17 @@ export function paintAt(list: string, t: number, yaw: number, fx = 1, B: Box = {
     // (the small one runs on the top of it, backward)
     const u = t * 22;
     F.riderInto(c, about([-4, 0, F.BALL_R * 2 + 1 + 1.6 * Math.abs(Math.sin(u))], Z, yaw), yaw - 12, { ...CLING, lean: 6, hands: [[2, 8, 12], [1, -8.4, 11]], fists: undefined, feet: [[2.4 * Math.sin(u), 2.6, 1.4 * Math.max(0, Math.cos(u))], [-2.4 * Math.sin(u), -2.7, 1.4 * Math.max(0, -Math.cos(u))]] });
+    F.litIn(c, null, [0, 0, 0], yaw, 0);
+    return c.done(RIM);
+  }
+  if (list === 'spill') {
+    // (out of the hole in the wall: 150 behind where he will stand, 6 to its right: boss_cines/ratking.gd GATE)
+    const k = Math.min(1, t / 0.25);
+    F.heapInto(c, HOLE, k);
+    BIG.forEach((i, n) => { const a = (n / BIG.length - 0.5) * 2.9, q = 1 - (1 - k) ** 2; const o: V3 = [Math.cos(a) * 0.8, Math.sin(a) * 0.8, 0.25 + 0.5 * ((n * 0.37) % 1)]; bigInto(c, RIDERS[i], add([-96 + 104 * q, -4, 54], mul(o, 58 + 6 * q)), norm(o), norm([Math.cos(a), Math.sin(a), 0.7 - (n % 3) * 0.5]), n % 4, n); });
+    // (the small one, swept up on the front of it)
+    const u = Math.min(1, k * 1.25);
+    F.riderInto(c, [-32 + 40 * u, 26 - 26 * u, 118 * Math.sin((u * Math.PI) / 2)], 26, H.FLUNG, -30 + 60 * u);
     F.litIn(c, null, [0, 0, 0], yaw, 0);
     return c.done(RIM);
   }
