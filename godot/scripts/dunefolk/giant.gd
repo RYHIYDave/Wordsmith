@@ -68,9 +68,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 ## HIS STONES LIE where he fell STONES_LIE seconds, long after the others' dead are gone; then the sand takes them as it takes everyone.
 const STONES_LIE := 14.0
 func died(m) -> void:
-	a1["taken"] = 0.0
+	laid(m, a1, STONES_LIE, 46.0)
 	sound(m, "ledge_crumble", 1.0)
-	peril(m, "dune:sink", m.world, {"sprite": m._sprite, "body": m, "hit": m.art.length("die") + STONES_LIE, "a": 46.0, "dur": m.art.length("die") + STONES_LIE + 5.0, "b": randf() * 100.0})
 	var tree = m.get_tree()
 	if tree == null:
 		return

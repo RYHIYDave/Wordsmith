@@ -10,6 +10,10 @@ static var ON := false
 const DIR := "res://assets/dunefolk"
 ## (the stand-in's kind on the dunes: which of the six it is)
 const STANDS_IN := {"hound": "dune_jackal", "devil": "dune_devil", "rubbling": "dune_grub", "dagger": "dune_raider", "archer": "dune_archer", "qgolem": "dune_giant"}
+## THE SLOT CANYON'S KINDS (the desert's second floor), by its own stand-ins (assets/canyon*/monsters.json, tools/godot_canyon.ts KINDS): the
+## jackals, raiders and archers of the dunes, and four of its own: canyonfolk/bat.gd, vulture.gd, snake.gd, golem.gd.
+const IN_CANYON := {"hound": "dune_jackal", "dagger": "dune_raider", "archer": "dune_archer", "bat": "canyon_bat", "vulture": "canyon_vulture", "leech": "canyon_snake", "qgolem": "canyon_golem"}
+const CANYON_DIR := "res://assets/canyonfolk"
 ## (what of its kind is its own, not the stand-in's: its body's half across, tiles; its pace, tiles a second)
 const OWN := {
 	"dune_jackal": {"name": "Jackal", "radius": 0.3, "speed": 4.6, "size": "small"},
@@ -18,6 +22,10 @@ const OWN := {
 	"dune_raider": {"name": "Raider", "radius": 0.3, "speed": 3.3, "size": "small"},
 	"dune_archer": {"name": "Raider Archer", "radius": 0.3, "speed": 3.6, "size": "small"},
 	"dune_giant": {"name": "Sand Giant", "radius": 0.75, "speed": 0.75, "size": "large"},
+	"canyon_bat": {"name": "Brown Bat", "radius": 0.26, "speed": 5.4, "size": "small"},
+	"canyon_vulture": {"name": "Dust Vulture", "radius": 0.3, "speed": 3.4, "size": "small"},
+	"canyon_snake": {"name": "Sand Snake", "radius": 0.28, "speed": 2.4, "size": "small"},
+	"canyon_golem": {"name": "Sandstone Golem", "radius": 0.8, "speed": 0.8, "size": "large"},
 }
 ## (a figure's own lengths to a tile: src/art/desert_kit.ts TILE3)
 const TILE3 := 39.191835884530846
@@ -33,15 +41,22 @@ static func is_one(kind: String) -> bool:
 static func info() -> Dictionary:
 	if _info == null:
 		_info = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/lists.json"))
+		_info.merge(JSON.parse_string(FileAccess.get_file_as_string(CANYON_DIR + "/lists.json")))
 	return _info
+
+
+## The folder its pictures are in.
+static func dir_of(kind: String) -> String:
+	return CANYON_DIR if kind.begins_with("canyon_") else DIR
 
 
 ## A monster of a floor's file (`path`) as this floor has it: one of the six in its stand-in's place, on the dunes only.
 ## (its layings lie in folders of their own: dunes, dunes_n1, dunes_n2, ...)
 static func dress(m: Dictionary, path: String, defs: Dictionary) -> Dictionary:
-	if not ON or not path.contains("/assets/dunes") or not STANDS_IN.has(m["kind"]):
+	if not ON:
 		return m
-	return as_one(m, STANDS_IN[m["kind"]], defs)
+	var here: Dictionary = STANDS_IN if path.contains("/assets/dunes") else (IN_CANYON if path.contains("/assets/canyon") else {})
+	return as_one(m, here[m["kind"]], defs) if here.has(m["kind"]) else m
 
 
 static func as_one(m: Dictionary, kind: String, defs: Dictionary) -> Dictionary:
@@ -113,9 +128,15 @@ static func others_on(m, hero) -> int:
 const Ink := preload("res://scripts/dunefolk/ink.gd")
 
 func shown(m) -> Dictionary:
+	return dyed(m, a1)
+
+
+static func dyed(m, a1) -> Dictionary:
 	if a1 is Dictionary and a1.has("taken"):
 		return {"hide": true} if float(a1["taken"]) >= 1.0 else {}
-	m._sprite.material = Ink.ink(DIR, m.kind)
+	# (coming up through the sand, cut off at it: that cut is kept till it is up)
+	if not (m.held_in and m._sprite.material != null and m._sprite.material.has_meta("cut")):
+		m._sprite.material = Ink.ink(dir_of(m.kind), m.kind)
 	return {}
 
 
@@ -123,8 +144,15 @@ func shown(m) -> Dictionary:
 ## the wind carries off (dune_marks.gd dune:sink). So the dead are never taken for the living, and there is less to draw.
 const LIES := 1.0
 func died(m) -> void:
+	laid(m, a1, LIES, 15.0)
+
+
+## `lies` seconds as he fell, and then the sand; `wide` the mound, picture pixels half across.
+static func laid(m, a1: Dictionary, lies: float, wide: float) -> void:
 	a1["taken"] = 0.0
-	peril(m, "dune:sink", m.world, {"sprite": m._sprite, "body": m, "hit": m.art.length("die") + LIES, "a": 15.0, "dur": m.art.length("die") + LIES + 4.4, "b": randf() * 100.0})
+	var falls: float = m.art.length("die") + lies
+	m.mgr.perils.list.append({"kind": "a1", "a1": "dune:sink", "x": m.world.x, "y": m.world.y, "fx": m.face.x, "fy": m.face.y, "t": 0.0, "hit": falls, "dur": falls + 4.4 + wide * 0.012, "dmg": 0.0,
+		"done": 0, "a": wide, "b": randf() * 100.0, "c": 0.0, "d": 0.0, "hand": 1, "src": m, "by": m.blow(), "fig": m.art, "sprite": m._sprite, "body": m})
 
 
 ## How far a list's carry has brought it by frame `f`: `P` [[frame, its own lengths], ...], straight between.

@@ -76,7 +76,9 @@ const OWN := {"unfinished": preload("res://scripts/act1/unfinished_marks.gd"), "
 	# (floor 2's wall climbers: the pink mark where one will land, its landing's dust: climber_marks.gd)
 	"climber": preload("res://scripts/climber_marks.gd"),
 	# (the open dunes' six: dunefolk/dune_marks.gd)
-	"dune": preload("res://scripts/dunefolk/dune_marks.gd")}
+	"dune": preload("res://scripts/dunefolk/dune_marks.gd"),
+	# (the slot canyon's: canyonfolk/canyon_marks.gd)
+	"canyon": preload("res://scripts/canyonfolk/canyon_marks.gd")}
 
 
 static func _own(p: Dictionary):
