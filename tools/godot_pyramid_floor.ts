@@ -247,7 +247,8 @@ if (all || args[0] === 'data') {
   };
   const monsters: Record<string, unknown>[] = [];
   const packs: Record<string, unknown> = {};
-  const free = (x: number, y: number): boolean => [[0, 0], [0.45, 0], [-0.45, 0], [0, 0.45], [0, -0.45], [0.36, 0.36], [-0.36, 0.36], [0.36, -0.36], [-0.36, -0.36]].every(([a, b]) => walk[Math.floor(y + b) * F.W + Math.floor(x + a)] === 1);
+  // (nobody waits where a row of statues' thrones go)
+  const free = (x: number, y: number): boolean => !F.inRow(F.LAY.statues, x, y) && [[0, 0], [0.45, 0], [-0.45, 0], [0, 0.45], [0, -0.45], [0.36, 0.36], [-0.36, 0.36], [0.36, -0.36], [-0.36, -0.36]].every(([a, b]) => walk[Math.floor(y + b) * F.W + Math.floor(x + a)] === 1);
   const WORDS = [['frost'], ['fire', 'swift'], ['lightning'], ['power', 'fire']];
   let ranked = 0;
   const figs = F.FIGURES_ON;
@@ -298,7 +299,7 @@ if (all || args[0] === 'data') {
   part('floor', {
     w: F.W, h: F.H, block: B, blocks: blocks(), gold: F.GOLD, dais: F.DAIS, apse: -5.2, zpx: ZPX, sight: SIGHT, way,
     figures: figs.map((f) => [f.k, f.wall, Math.round(f.along * 100) / 100, f.at, f.dir, f.pack, f.up]), ranks: F.RANKS, archers: F.ARCHERS, mirrors: F.MIRRORS_ON, beam_up: F.BEAM_UP,
-    plates: F.PLATES, blades: F.BLADES, front: F.FRONT, stumps: F.STUMPS, packs, pits: F.PITS, last: F.LAY.last,
+    plates: F.PLATES, blades: F.BLADES, front: F.FRONT, stumps: F.STUMPS, packs, pits: F.PITS, last: F.LAY.last, statues: F.LAY.statues,
   });
   console.log(`data: ${monsters.length} monsters in ${PACKS.length} packs, ${props.length} props, ${blocks().length} blocks, ${figs.length} painted figures`);
 }
