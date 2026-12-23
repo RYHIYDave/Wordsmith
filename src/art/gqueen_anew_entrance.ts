@@ -104,7 +104,16 @@ export function framePainted(t: number): Frame {
     // (still wet with the glass's light where she has only just come out of it)
     if (p[0] > 0 && t < GREAT && p[0] < 9) { const w = 0.8 * (1 - p[0] / 9) * (1 - sm(GREAT - 0.4, GREAT, t)); for (let n = 0; n < 3; n++) q[j + n] = Math.round(q[j + n] + ([214, 210, 255][n] - q[j + n]) * w); }
   }
-  for (const k of ['under', 'over', 'out'] as const) edge(out[k], ENEMY_RIM);
+  // (the enemy's edge round the whole of her, each dot of it in the layer it touches: none along the cut between two layers)
+  const all = new Px(W, H), had = new Uint8Array(W * H);
+  all.d.set(d.px.d);
+  for (let k = 0; k < W * H; k++) had[k] = all.d[k * 4 + 3] ? 1 : 0;
+  edge(all, ENEMY_RIM);
+  for (let k = W; k < W * (H - 1); k++) if (!had[k] && all.d[k * 4 + 3]) {
+    const n = [k - 1, k + 1, k - W, k + W].find((q) => had[q]);
+    const q = n === undefined ? undefined : (['out', 'over', 'under'] as const).find((l) => out[l].d[n * 4 + 3] > 0);
+    if (q) out[q].d.set(all.d.subarray(k * 4, k * 4 + 4), k * 4);
+  }
   return { ...out, line };
 }
 

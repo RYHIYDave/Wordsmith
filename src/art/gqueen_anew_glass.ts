@@ -147,7 +147,7 @@ function lay(out: Px, q: Piece): void {
     const i = X >= 0 && Y >= 0 && X < W && Y < H ? (Y * W + X) * 4 : -1, a = i >= 0 ? q.from.d[i + 3] / 255 : 0;
     if (a > 0) over(out.d, k, [q.from.d[i], q.from.d[i + 1], q.from.d[i + 2]], a);
     else if (q.glass > 0) over(out.d, k, BODY, 0.42 * q.glass);
-    if (near < 0.95 && q.glass > 0) over(out.d, k, lit ? BLAZE : DARK, lit ? 1 : 0.9);
+    if (near < 0.95 && q.glass > 0 && (q.glass >= 1 || (lit && a > 0.2))) over(out.d, k, lit ? (q.glass >= 1 ? BLAZE : COLD) : DARK, lit ? (q.glass >= 1 ? 1 : 0.85) : 0.9);
     else if (near < 2 && lit && q.glass > 0) over(out.d, k, COLD, 0.4);
   }
 }
@@ -214,7 +214,7 @@ function cuts(name: string, i: number, hit: number): Splinter[] {
   const m = QA_MOVES[name], n = i - hit;
   if (n < -1 || n > 1) return [];
   const to = combIn(stoodAt(m, Math.min(i, hit) / m.fps).s).tips, from = combIn(stoodAt(m, (hit - 2 + (n === 1 ? 1.1 : 0)) / m.fps).s).tips;
-  return to.map((p, j) => [p, j] as const).filter(([, j]) => (n < 1 ? j !== 1 && j !== 4 : j === 2 || j === 5)).map(([p, j]) => ({ a: add(p, [0, 0, 1.1]), b: add(p, [0, 0, -1.1]), tip: add(from[j], mul(add(p, mul(from[j], -1)), n === 1 ? 0.8 : 0.3 + 0.11 * ((j * 2) % 5))), k: 0.7 }));
+  return to.map((p, j) => [p, j] as const).filter(([, j]) => (n < 1 ? j !== 1 && j !== 4 : j === 2 || j === 5)).map(([p, j]) => ({ a: add(p, [0, 0, 1.1]), b: add(p, [0, 0, -1.1]), tip: add(from[j], mul(add(p, mul(from[j], -1)), n === 1 ? 0.8 : 0.52 + 0.08 * ((j * 2) % 5))), k: 0.7 }));
 }
 
 // --- HER DEATH ---------------------------------------------------------------------------------------------------------------------------------------
@@ -234,7 +234,7 @@ function crackUp(d: QaDrawn, fr: QaFrame, k: number): void {
     const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 2);
     for (let i = 0; i <= n; i++) {
       const x = Math.floor(mixn(a[0], b[0], i / n)), y = Math.floor(mixn(a[1], b[1], i / n));
-      for (let q = -core - 2; q <= core + 2; q++) { const m = y * W + x + q; if (x + q > 0 && x + q < W && y > 0 && y < H && d.px.d[m * 4 + 3] > 0) over(d.px.d, m, Math.abs(q) <= core ? BLAZE : COLD, Math.abs(q) <= core ? 1 : Math.abs(q) === core + 1 ? 0.75 : 0.3); }
+      for (let q = -1; q <= core + 1; q++) { const m = y * W + x + q; if (x + q > 0 && x + q < W && y > 0 && y < H && d.px.d[m * 4 + 3] > 0) over(d.px.d, m, q >= 0 && q <= core ? BLAZE : COLD, q >= 0 && q <= core ? 1 : 0.38); }
     }
   };
   const upto = k * N;
@@ -261,9 +261,9 @@ function fallApart(out: Px, st: Stage, own: Px, fr: QaFrame, t: number): void {
   for (const c of cells) if (t < c.go) lay(out, { cut: c.cut, from: own, to: [c.cx, c.cy], size: 1.02, turn: 0, flat: 1, glass: 0 }); else fall.push(c);
   for (const c of fall) {
     const u = t - c.go, h = hash(c.i, 1, 65), h2 = hash(c.i, 2, 65), floor = AY + (h - 0.5) * 44 + 2, x = AX + (c.cx - AX) * 1.15 + (h2 - 0.5) * 46, T = Math.sqrt(Math.max(0.02, (floor - c.cy + 6) / 300));
-    if (h > 0.6 && u > T + 0.12) continue;
+    if (h > 0.74 && u > T + 0.12) continue;
     const k = Math.min(1, u / T), down = k >= 1;
-    lay(out, { cut: c.cut, from: own, to: [mixn(c.cx, x, k), c.cy - 6 * Math.sin(k * Math.PI) * (1 - k) + (floor - c.cy) * k * k], size: 0.95, turn: (h - 0.5) * 9 * k, flat: down ? 0.42 : Math.cos(k * (4 + 5 * h2)), glass: 0.35 });
+    lay(out, { cut: c.cut, from: own, to: [mixn(c.cx, x, k), c.cy - 6 * Math.sin(k * Math.PI) * (1 - k) + (floor - c.cy) * k * k], size: 1.08, turn: (h - 0.5) * 7 * k, flat: down ? 0.6 : Math.cos(k * (4 + 5 * h2)), glass: 0.35 });
   }
   // the crown: hangs where she wore it, then drops, leaps once, rocks and is still
   const at = fr.s.head, go = 0.86, u = t - go, z0 = at[2] + 7, T = Math.sqrt(z0 / 190);
