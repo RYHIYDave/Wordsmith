@@ -1539,6 +1539,12 @@ func _ready() -> void:
 	# (THE BOSSES OF FLOORS 8 TO 19 PAINTED AGAIN, their entrances, the side bosses' arrivals, the city's small ones, all off: `--bossesanew=1` turns
 	# them on, and each its own flag: anew.gd ROWS, WITH)
 	preload("res://scripts/anew.gd").flags(_arg)
+	# (THE PRINCE'S NEW FIGHT, act3/prince_fight.gd PRINCE_FIGHT, off: `--princefight=1` for a run; needs PRINCE_ANEW)
+	if _arg("princefight") != "":
+		preload("res://scripts/prince_anew.gd").PRINCE_FIGHT = _arg("princefight") == "1"
+	# (FLOORS 6 TO 20 PAINTED AGAIN, places_anew.gd: `--placesanew=17`, `6,17` or `all` for a run)
+	if _arg("placesanew") != "":
+		preload("res://scripts/places_anew.gd").ON = range(6, 21) if _arg("placesanew") == "all" else Array(_arg("placesanew").split(",", false)).map(func(q): return int(q))
 	# (BOSS INTROS ON A RETRY, off at his word: `--bossintrosretry=1` plays a boss's entrance whole on the game's own retry: boss_cine.gd)
 	if _arg("bossintrosretry") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS_ON_RETRY = _arg("bossintrosretry") == "1"
@@ -2470,6 +2476,11 @@ func _armed() -> void:
 		loot.all_for_him()
 
 
+## (FLOORS PAINTED AGAIN, places_anew.gd, each its own number, off) A floor's new place while he is on it, standing in for its look; null anywhere else.
+const MasqueAnew := preload("res://scripts/masque_anew.gd")
+var prison_anew = null
+
+
 ## WHAT A PLACE LEAVES BEHIND IS LET GO OF WITH IT: what the bosses' own scripts keep between frames, not in the place itself, and so not
 ## gone with it: the Censor's ink (each of its marks holds his whole figure, 663 MB: act2/censor.gd pool), the Colossus's pictures, those
 ## asked for and not yet come too (act1/colossus_art.gd), the Unfinished's and the Warped Wordsmith's sheets of pieces.
@@ -2598,6 +2609,7 @@ func _build(where: String, arrive: String) -> void:
 		_hero_light.queue_free()
 		_hero_light = null
 	look = null
+	prison_anew = null
 	# (NIGHT, night.gd: night until the ride up from floor 5 brings the morning)
 	preload("res://scripts/night.gd").morning = loot.morning
 	# (THE TOWN'S STAIRS BLOCKED: shown filled with the fall where the rule says so, town_stairs_blocked (never with the switch
@@ -2638,6 +2650,17 @@ func _build(where: String, arrive: String) -> void:
 		look.floor_layer = floor_layer
 		look.flat_layer = look_flats
 		look.stands = stands
+		# (a floor made solid under one light stands in for its look: places_anew.gd)
+		if MasqueAnew.here(where, look.place):
+			prison_anew = MasqueAnew.new()
+		if prison_anew != null:
+			prison_anew.main = self
+			prison_anew.hero = hero
+			prison_anew.stands = stands
+			prison_anew.laying = look.place
+			prison_anew.by_day = loot.morning
+			look.anew = prison_anew
+			_place.add_child(prison_anew)
 		# (THE STAIRS CAVED IN: floor 1's stairwell's daylight out, its light and the pool of it on the floor: cave_in.gd)
 		if where == "floor1" and cave_in_on() and loot.stairs_caved:
 			look.lights_out = [Vector2(-1758.4, 1234.8) + _gate_shift(), Vector2(-1758.0, 1241.0) + _gate_shift()]
@@ -2707,6 +2730,8 @@ func _build(where: String, arrive: String) -> void:
 	hero.face = face
 	stands.add_child(hero)
 	stands.hero = hero
+	if prison_anew != null:
+		prison_anew.lay(_place, back, floor_layer)
 	if look != null:
 		_hero_light = look.lighting(_place, hero, 170.0 if where == "town" else 165.0)
 
@@ -2744,11 +2769,15 @@ func _build(where: String, arrive: String) -> void:
 	_place.move_child(wakes, perils.get_index())
 	hero.wakes = wakes
 	_place.add_child(monsters)
+	if prison_anew != null:
+		prison_anew.monsters = monsters
+		prison_anew.loot = loot
 	# (the soft shadow under every figure, the hero's and each monster's: shadows.gd. Over the floor and its marks, under what
 	# stands)
 	var shadows := Shadows.new()
 	shadows.hero = hero
 	shadows.monsters = monsters
+	shadows.near_only = prison_anew != null
 	_place.add_child(shadows)
 	_place.move_child(shadows, fx.get_index() + 1)
 	if not is_home(where):
@@ -6271,6 +6300,16 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE DARK MADE FASTER, THE SAME DOTS: look.gd dark1, dark2, grade_bytes against the old: check_dark_fast.gd)
 	if _arg("only") == "darkfast":
 		await preload("res://scripts/check_dark_fast.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE PRINCE'S NEW FIGHT: --only=princefight, check_prince_fight.gd)
+	if _arg("only") == "princefight":
+		await load("res://scripts/check_prince_fight.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE MASQUE ANEW, floor 17: --only=masqueanew, check_masque_anew.gd)
+	if _arg("only") == "masqueanew":
+		await load("res://scripts/check_masque_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (A WALL CUT AWAY SHOWS WHAT IS BEHIND IT: check_cutaway.gd, its pictures, with --cutawayclean=0 or 1)
