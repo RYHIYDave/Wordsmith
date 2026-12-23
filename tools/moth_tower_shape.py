@@ -1,0 +1,75 @@
+"""THE MOTH'S ENTRANCE: THE SHAPE OF THE TOWER'S TOP AS FLOOR 20 HAS IT, cut out of the black it stands in, so that the scene can put the
+grey, and then her, behind it (godot/scripts/boss_cines/moth.gd `tower`); and THE TOP OF ITS WALL, which the floor leaves black: stone laid on
+it for the scene, so that against a pale sky it is a wall and not a black band. Read from the floor's own recorded look; nothing of it changed.
+  python3 tools/moth_tower_shape.py <out dir>     -> tower.png (white: tower), coping.png; the lectern's foot at (550, 430) on both, two dots
+                                                     to a game pixel. Needs numpy, scipy, Pillow."""
+import json, sys
+import numpy as np
+from PIL import Image, ImageDraw
+from scipy import ndimage as nd
+from scipy.spatial import ConvexHull
+out = sys.argv[1]
+L = 'godot/assets/looks/'
+look = json.load(open(L + 'floor20.json')); pics = json.load(open(L + 'floor20_pics.json'))
+W, H, AX, AY = 1100, 800, 550, 430
+at = look['variants']['lectern']['at']; cx, cy = (at['x'] - at['y']) * 16, (at['x'] + at['y']) * 8
+ox, oy = int(cx * 2) - AX, int(cy * 2) - AY
+im = Image.new('RGBA', (W, H), (0, 0, 0, 255))
+for x, y, f in look['blocks']['list']:
+    if -512 < x * 512 - ox < W and -512 < y * 512 - oy < H:
+        im.paste(Image.open(L + f).convert('RGBA'), (x * 512 - ox, y * 512 - oy))
+ground = np.asarray(im.convert('RGB')).astype(int).max(2)
+sheet = Image.open(L + 'floor20.png').convert('RGBA')
+for i in sorted(look['items'], key=lambda i: i['d']):
+    if abs(i['x'] - cx) < 330 and abs(i['y'] - cy) < 220:
+        for f, x, y in (i.get('g') or [[i['f'][0], i['x'], i['y']]]):
+            q = pics[f]; t = Image.new('RGBA', (W, H))
+            t.paste(sheet.crop((q[0], q[1], q[0] + q[2], q[1] + q[3])), (int(x * 2 - q[4] - ox), int(y * 2 - q[5] - oy))); im.alpha_composite(t)
+if len(sys.argv) > 2: im.convert('RGB').save(out + '/top.png')
+def biggest(m):
+    lab, n = nd.label(m); return lab == 1 + int(np.argmax(nd.sum(m, lab, range(1, n + 1))))
+def shape(a):
+    dark = a < 24
+    lab, _ = nd.label(nd.binary_opening(dark, iterations=3))
+    m = biggest(~(nd.binary_dilation(lab == lab[2, 2], iterations=4) & dark))
+    return nd.binary_fill_holes(nd.binary_closing(np.pad(m, 9), iterations=5)[9:-9, 9:-9])
+a = np.asarray(im.convert('RGB')).astype(int).max(2)
+inner = shape(a)
+inner[250:380] |= nd.binary_closing(inner, structure=np.ones((61, 3)))[250:380]
+near = nd.binary_opening(a >= 24, iterations=2); near[:372] = False
+low = near.copy(); low[372:] |= inner[372:]
+ys, xs = np.where(low); P = np.stack([xs, ys], 1); hull = P[ConvexHull(P).vertices]
+d = Image.new('L', (W, H)); ImageDraw.Draw(d).polygon([tuple(map(int, p)) for p in hull], fill=255)
+hull = np.asarray(d) > 0
+# (its foot as the wall has it, not the hull's straight line)
+foot = np.zeros(W, int)
+for x in range(W):
+    c = np.where(near[:, x])[0]; foot[x] = c.max() if len(c) else -1
+yy, xx = np.mgrid[0:H, 0:W]
+full = inner | (hull & (yy <= foot[None, :]))
+full = biggest(nd.binary_closing(full, iterations=3))
+ring = full & ~inner & (nd.uniform_filter((a >= 24).astype(float), 5) < 0.45) | (full & ~inner & (a < 24))
+face = nd.binary_opening((a >= 24) & full & ~inner, iterations=3); ring &= ~nd.binary_dilation(face, iterations=1)
+top = np.zeros_like(full); top[1:] = inner[1:] & ~inner[:-1]
+# the far wall's top too: a course of stone along it, where it fades to black
+far = np.zeros_like(full)
+for x in range(W):
+    c = np.where(inner[:, x])[0]
+    if len(c) and c.min() < 330: far[max(0, c.min() - 5):c.min() + 9, x] = True
+full |= far; ring |= far
+# (and what the far wall's own jags left black at its two ends)
+ring |= nd.binary_opening(full & ~nd.binary_dilation(a >= 24, iterations=2), iterations=2) & (yy < 380) & (np.abs(xx - AX) > 330)
+rng = np.random.default_rng(20)
+S = np.array([[0x36, 0x36, 0x3c], [0x5a, 0x59, 0x58], [0x73, 0x71, 0x6d], [0x86, 0x83, 0x7e], [0xaa, 0xa6, 0x9d]])
+ang = np.arctan2((yy - AY) * 2.0, xx - AX); block = np.floor(ang * 26).astype(int)
+tone = rng.integers(1, 4, 400)[block % 400]
+tone = np.where(np.abs(ang * 26 - np.round(ang * 26)) < 0.07, 0, tone)
+tone = np.where((rng.random((H, W)) < 0.05) & (tone > 0), tone - 1, tone)
+edge = ring & ~nd.binary_erosion(ring, iterations=2)
+up = np.zeros_like(ring); up[2:] = ring[2:] & ~ring[:-2]
+tone = np.where(up, 4, np.where(edge, 0, tone))
+C = np.zeros((H, W, 4), 'uint8'); C[ring, :3] = S[tone[ring]]; C[ring, 3] = 255
+Image.fromarray((full * 255).astype('uint8')).save(out + '/tower.png'); Image.fromarray(C).save(out + '/coping.png')
+info = json.load(open(out + '/moth_scene.json')); info['coping'] = {'w': W, 'h': H, 'ax': AX, 'ay': AY, 'density': 2}; json.dump(info, open(out + '/moth_scene.json', 'w'))
+if len(sys.argv) > 2:
+    b = Image.new('RGBA', (W, H), (110, 114, 124, 255)); t = im.copy(); t.putalpha(Image.fromarray((full * 255).astype('uint8'))); b.alpha_composite(t); b.alpha_composite(Image.fromarray(C)); b.save(out + '/look.png')
