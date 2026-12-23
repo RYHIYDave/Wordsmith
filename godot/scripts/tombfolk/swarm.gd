@@ -274,7 +274,18 @@ func _one(b: Dictionary, dt: float) -> void:
 		BACK:
 			b["v"] = Vector2(b["v"]) * pow(0.02, dt)
 			b["p"] = p + b["v"] * dt * 0.5
-			if b["t"] > b["wait"]:
+			if b["wait"] == INF:
+				# (dead: a dry shell, and the draught of the place takes it)
+				var late: float = b["t"] - 0.9 - fmod(absf(b["slot"].x * 7.3 + b["slot"].y * 3.1), 1.2)
+				if late > 0.0:
+					b["p"] = p + Vector2(1.9, 0.7) * (late * late * 1.6 + 0.2) * dt
+					b["z"] = absf(sin(late * 11.0)) * 5.0
+					b["leg"] += 0.4
+					b["s"].modulate.a = clampf(1.3 - late, 0.0, 1.0)
+					if late > 1.3:
+						b["m"] = GONE
+						b["t"] = 1.0
+			elif b["t"] > b["wait"]:
 				b["m"] = RUN if state != FLEE else FLEE
 				if state == FLEE:
 					b["to"] = Vector2(roundf(p.x), p.y + 0.8)

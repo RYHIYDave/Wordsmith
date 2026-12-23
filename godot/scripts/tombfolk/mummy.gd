@@ -81,12 +81,16 @@ func aloft(_m) -> bool:
 	return float(a1["on"]) >= 0.0 or (float(a1["off"]) >= 0.0 and float(a1["off"]) < 9.0) or (float(a1["out"]) >= 0.0 and float(a1["out"]) < 60.0)
 
 
+## (drawn before him while it hangs on him, from whichever side)
 func over(_m) -> float:
-	return 0.0
+	return 1.6 if float(a1["on"]) >= 0.0 else 0.0
 
 
 func shown(m) -> Dictionary:
 	var its := super.shown(m)
+	# (come apart, there is nothing of it but what lies: fallen.gd)
+	if m.dead and m._anim_t * FPS >= 47.0:
+		return {"hide": true}
 	if m.dead or not its.is_empty():
 		return its
 	for q in [["out", "wall"], ["up", "raised"], ["off", "thrown"]]:
@@ -295,3 +299,6 @@ func died(m) -> void:
 	a1["off"] = -1.0
 	sound(m, "break_bone", 0.4)
 	dust(m, m.world, 20.0)
+	var D = floor_of(m)
+	if D != null and "_tomb" in D and D._tomb != null:
+		D._tomb.fallen.lay(m)

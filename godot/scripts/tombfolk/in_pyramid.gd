@@ -22,12 +22,16 @@ var minds: Array = []
 var pillars: Array = []
 var row := {}
 var pillar := {}
+var fallen
+var bound
 var _slowed := false
 var _tick := 0
 
 
 func _init(on) -> void:
 	F = on
+	fallen = preload("res://scripts/tombfolk/fallen.gd").new(on)
+	bound = preload("res://scripts/tombfolk/bound.gd").new(on)
 	for q in F.land["stumps"]:
 		pillars.append([Vector2(q[0], q[1]), 0.62])
 	for q in F._mirrors:
@@ -136,6 +140,7 @@ func _seat_him() -> void:
 	m.h2.a1["wake"] = -1.0
 	m.h2.a1["down"] = -1.0
 	m.h2.a1["fell"] = false
+	m.h2.a1["half"] = false
 	m.h2.act = null
 	m.state = "sleep"
 	m.life = m.max_life
@@ -393,7 +398,10 @@ func step(dt: float) -> void:
 	if _tick % 4 == 0:
 		Tomb.others(F.monsters)
 	# WHAT HANGS ON HIM SLOWS HIM: one mummy, two, three; a swarm a little
-	var n := Mummy.on_him(F.monsters).size()
+	var held := Mummy.on_him(F.monsters)
+	var n := held.size()
+	bound.step(dt, held)
+	fallen.step(dt)
 	var k: float = Mummy.HANGS["slow"][mini(n, 3)]
 	if minds.any(func(q): return q.on_him()):
 		k *= 0.8

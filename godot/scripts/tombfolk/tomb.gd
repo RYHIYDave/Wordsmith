@@ -64,7 +64,7 @@ func shown(m) -> Dictionary:
 		return {}
 	# (the fallen go dim where they lie, so that nobody living is lost among them; not the king: he is a statue)
 	if m.dead and m.kind != "tomb_guardian":
-		m._sprite.modulate = Color.WHITE.lerp(Color(0.46, 0.4, 0.5), clampf((m._dead_for - 1.4) / 1.6, 0.0, 1.0))
+		m._sprite.modulate = Color.WHITE.lerp(Color(0.8, 0.74, 0.76), clampf((m._dead_for - 1.4) / 1.6, 0.0, 1.0))
 	m._sprite.material = hot(m.art.name) if burns(m) else Ink.ink(TDIR, m.art.name)
 	return {}
 

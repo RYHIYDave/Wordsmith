@@ -94,6 +94,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if o == null or not is_instance_valid(o) or o.has_meta("raised"):
 				continue
 			o.set_meta("raised", true)
+			if floor_of(m)._tomb != null:
+				floor_of(m)._tomb.fallen.taken(o)
 			o._dead_for = maxf(o._dead_for, o.BODY_LIES)
 			var n = m.mgr.call_up("tomb_mummy", o.world, m.pack_id, hero.world - o.world, {"up": 1, "by": m.get_instance_id()})
 			if n == null:

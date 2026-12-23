@@ -574,7 +574,7 @@ func _play() -> void:
 			_stuck = 0.0
 			s += 2.0
 		if int(t / 60.0) != int((t - dt) / 60.0):
-			print("PYRAMID   %d s: at %s for %s, %d awake, told %s" % [int(t), h.world, p, awake, P.told])
+			print("PYRAMID   %d s: flasks %d, at %s for %s, %d awake, told %s" % [int(t), pots, h.world, p, awake, P.told])
 			for m in M._monsters.list:
 				if is_instance_valid(m) and not m.dead and not m.held_in and m.world.distance_to(h.world) < 9.0:
 					print("PYRAMID     by him: %s at %s, %s, life %d of %d, seen %s" % [m.kind, m.world, m.state, int(m.life), int(m.max_life), m.visible])

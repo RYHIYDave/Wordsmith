@@ -1742,6 +1742,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 			trace["(hit while cursed)"] = float(trace.get("(hit while cursed)", 0.0)) + dmg
 		if bm > 0.0 and el == "fire" and (burn_t > 0.0 or hell_t > 0.0) and not dot:
 			trace["(fire hit while burning)"] = float(trace.get("(fire hit while burning)", 0.0)) + dmg
+	# (one whose own rules say how much of a blow it feels now: the pyramid's stone guardian, tombfolk/guardian.gd takes)
+	if h2 != null and h2.has_method("takes"):
+		dmg = maxf(1.0, roundf(dmg * h2.takes(self)))
 	# (GUARDING, on it: its shield takes the harm first)
 	if shield > 0.0:
 		var soak := minf(shield, dmg)
