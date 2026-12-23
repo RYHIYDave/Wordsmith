@@ -28,6 +28,8 @@ export function today(name: string): { layout: Layout; things: Thing[]; arches: 
   // (a room's own ground lifts what is recorded on it: put back where it stands)
   return { layout, things, arches, gate: read(`godot/assets/${name}/gate.json`) };
 }
+import { MIST as YARD_MIST, layYard } from '../src/art/yard_anew';
+import * as YD from '../src/art/yard_deep';
 export const PLACES: Record<string, Place> = {
   tomb: {
     out: 'godot/assets/prison_anew', layings: ['floor1v4', 'floor1v4_n1', 'floor1v4_n2', 'floor1v4_n3'], deep: TOMB_DEEP, mist: MIST,
@@ -36,4 +38,22 @@ export const PLACES: Record<string, Place> = {
       return layTomb({ name, layout: t.layout, things: t.things, arches: t.arches, up: { x: t.gate.up.x, y0: Math.min(...ys), y1: Math.max(...ys) + 1 } });
     },
   },
+  yard: {
+    out: 'godot/assets/yard_anew', layings: ['floor2v3', 'floor2v3_n1', 'floor2v3_n2', 'floor2v3_n3'], mist: YARD_MIST,
+    lay: (name) => layYard({ layout: read(`godot/assets/${name}/layout.json`) as Layout, things: once(read(`godot/assets/looks/${name}.json`).items) }),
+    sky: {
+      pictures: [['far', YD.PW, YD.PH, (x, y) => { YD.ready(); return YD.dot(x, y); }], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)]],
+      tones: YD.tones, more: { moon: [YD.MOON.x, YD.MOON.y], skies: YD.SKY, bridge: [YD.BRIDGE.x0, YD.BRIDGE.x1, YD.BRIDGE.y] },
+    },
+  },
 };
+/** Each thing of a look once (a thing sorted slice by slice is told many times). */
+function once(items: { kind: string; what?: string; x: number; y: number }[]): Thing[] {
+  const seen = new Set<string>(), out: Thing[] = [];
+  for (const i of items) {
+    if (!['prop', 'wallpiece', 'other'].includes(i.kind) || !i.what) continue;
+    const a = i.x / 16, b = i.y / 8, x = (a + b) / 2, y = (b - a) / 2, k = `${i.what} ${x.toFixed(2)} ${y.toFixed(2)}`;
+    if (!seen.has(k)) (seen.add(k), out.push({ what: i.what, x, y }));
+  }
+  return out;
+}

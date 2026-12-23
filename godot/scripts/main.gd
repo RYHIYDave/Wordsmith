@@ -2422,6 +2422,7 @@ func _armed() -> void:
 
 ## THE KING'S TOMB ANEW (prison_anew.gd ON, off; `--prisonanew=1`): floor 1's new place while he is on it; null anywhere else.
 const PrisonAnew := preload("res://scripts/prison_anew.gd")
+const YardAnew := preload("res://scripts/yard_anew.gd")
 var prison_anew = null
 
 
@@ -2583,8 +2584,9 @@ func _build(where: String, arrive: String) -> void:
 		look.flat_layer = look_flats
 		look.stands = stands
 		# (THE KING'S TOMB ANEW, prison_anew.gd, off: floor 1 made solid under one moon stands in for its look)
-		if PrisonAnew.here(where, look.place):
-			prison_anew = PrisonAnew.new()
+		# (and floor 2, the Headsman's yard under the open sky, yard_anew.gd, by the same switch)
+		if PrisonAnew.here(where, look.place) or YardAnew.here(PrisonAnew.ON, where, look.place):
+			prison_anew = (PrisonAnew if where == "floor1" else YardAnew).new()
 			prison_anew.main = self
 			prison_anew.hero = hero
 			prison_anew.stands = stands

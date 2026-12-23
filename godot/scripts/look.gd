@@ -223,6 +223,11 @@ func _cage_out() -> void:
 func _ready() -> void:
 	if anew != null:
 		data = anew.look_data()
+		# (what the floor's traps are drawn with: traps.gd takes its pictures from here)
+		if anew.has_method("small_pics"):
+			var small: Array = anew.small_pics()
+			_sheet = small[0]
+			_pics = small[1]
 		_fogged = true
 		return
 	data = JSON.parse_string(Packed.text(DIR + place + ".json"))
@@ -455,6 +460,9 @@ func _ready() -> void:
 
 ## THE WAYPOINT WAKES (game.ts: as he first comes near it): its dais awake, its loop at 10 a second, the motes rising over it.
 func wake_waypoint() -> void:
+	if anew != null:
+		anew.way_woken()
+		return
 	# (a look recorded from the game has its waypoint awake as it stands: he comes in beside it)
 	if _format == 2:
 		return
@@ -469,6 +477,9 @@ func wake_waypoint() -> void:
 ## A WARP on the waypoint (render.ts standWays): the column of light, its frames at 20 a second from `from` seconds in (0 as he
 ## goes; 0.25 as he comes out of it, its second half), in place of the motes while it plays.
 func play_warp(from: float) -> void:
+	if anew != null:
+		anew.way_warp(from)
+		return
 	if _format == 2:
 		play_variant("warp", from)
 		return
@@ -622,6 +633,9 @@ var _block_nodes: Array = []
 ## (`keep`: tiles of the block whose look stays drawn all the same: cell_row.gd ROW_MEND's walls at the back of the ground seen through
 ## its ways out)
 func hide_block(r: Rect2i, hidden: bool, keep := {}) -> void:
+	if anew != null:
+		anew.hide_marked(hidden)
+		return
 	if _block_nodes.is_empty():
 		for e in _stand1:
 			var it: Dictionary = e[1]

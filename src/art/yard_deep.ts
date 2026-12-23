@@ -2,7 +2,7 @@
 // closing on itself from left to right. Above: the night sky, the great low moon behind the keep. Below it the prison goes on, a town of
 // towers on its rock, row behind row, each row paler, with mist between; at the bottom the ravine, and a bridge over it.
 // Numbers of its own (COLOURS): 1 to SKY are the sky, where the clouds run (live: prison_anew.gd).
-import { h2, noise } from './king_tomb';
+import { h2, noise } from './solid/shapes';
 
 export const PW = 1792, PH = 800;
 export const MOON = { x: 420, y: 250, r: 104 };
@@ -140,3 +140,19 @@ export function cloud(x: number, y: number): number {
   for (const [nx, ny] of [[3, 4], [7, 9], [15, 20], [32, 44]]) { v += k * per((X + w * 0.3) * nx, Y * ny, nx, ny, nx); k *= 0.55; }
   return Math.max(0, Math.min(1, v / 1.0 * 1.05));
 }
+
+/** Its colours by night, and by day: the same town in a gold morning, the moon a pale coin in it. */
+export const tones = (): { night: RGB[]; day: RGB[] } => ({
+  night: COLOURS,
+  day: COLOURS.map((c, i) => {
+    if (!i) return c;
+    if (i < GLOW) return lerp([122, 160, 196], [244, 214, 176], (i - NIGHT) / 13);
+    if (i < STAR) return lerp([214, 206, 194], [252, 236, 200], (i - GLOW) / 7);
+    if (i < DISC) return [176, 196, 212]; // (no star by day)
+    if (i <= SKY) return lerp([240, 226, 190], [255, 252, 236], (i - DISC) / 5);
+    if (i < MISTS + 12) return lerp([112, 128, 152], [236, 216, 190], (i - MISTS) / 11);
+    return [c[0] * 0.72 + 62, c[1] * 0.7 + 58, c[2] * 0.6 + 58].map(Math.round) as RGB;
+  }),
+});
+let laid = false;
+export const ready = (): void => { if (!laid) (laid = true), lay(); };

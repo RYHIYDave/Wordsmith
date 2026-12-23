@@ -99,6 +99,8 @@ else:
                 steps.append({'stand': s['stand'], 'pics': pics})
             movers.append({**{k: m[k] for k in ('kind', 'i', 'x', 'y')}, 'steps': steps})
     s, at = sheet(P)
+    if s.shape[0] > 4096: # (a place with much that stands: a broader sheet)
+        s, at = sheet(P, 4096)
     if s.shape[0] > 4096:
         sys.exit(f'{name}: the sheet of what stands is {s.shape[0]} high')
     where = lambda i: [at[i][0], at[i][1], P[i].shape[1], P[i].shape[0], info[i][0], info[i][1], round(info[i][2], 3)] + ([info[i][3]] if info[i][3] else [])
@@ -113,4 +115,4 @@ else:
 z = gzip.compress(json.dumps(head, separators=(',', ':')).encode(), 9)
 b = b'SOLD' + struct.pack('<II', len(z), len(json.dumps(head, separators=(',', ':')).encode())) + z + bytes(blob)
 open(f'{out}/{name}.solid', 'wb').write(b)
-print(f"{name}: {len(b) / 1048576:.2f} MB; " + (f"{len(head['blocks'])} blocks, {len(head['pieces'])} pieces, sheet 2048 x {head['sheet']['h']}, {len(head['movers'])} that move" if 'blocks' in head else 'the colours and the deep'))
+print(f"{name}: {len(b) / 1048576:.2f} MB; " + (f"{len(head['blocks'])} blocks, {len(head['pieces'])} pieces, sheet {head['sheet']['w']} x {head['sheet']['h']}, {len(head['movers'])} that move" if 'blocks' in head else 'the colours and the deep'))
