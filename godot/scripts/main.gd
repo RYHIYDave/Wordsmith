@@ -1330,6 +1330,9 @@ func _ready() -> void:
 		preload("res://scripts/act1/holds.gd").ALTAR_NAMES = true
 	elif _arg("altarnames") == "0":
 		preload("res://scripts/act1/holds.gd").ALTAR_NAMES = false
+	# (THE HUD'S WORDS EDGED, hud.gd, off: `--hudwordsedged=1` for a run)
+	if _arg("hudwordsedged") != "":
+		Hud.HUD_WORDS_EDGED = _arg("hudwordsedged") == "1"
 	# (THE PRISON'S DEAD ANEW, act1/dead2.gd DEAD_ANEW, off: `--deadanew=1` for a run)
 	if _arg("deadanew") != "":
 		preload("res://scripts/act1/dead2.gd").DEAD_ANEW = _arg("deadanew") == "1"

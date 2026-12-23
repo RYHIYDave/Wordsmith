@@ -347,7 +347,14 @@ func _button(x: float, y: float, w: float, h: float, label: String, small := fal
 	_text(label, x + floorf(w / 2.0), y + floorf((h - th) / 2.0) + (0.0 if small else 1.0), P["white"] if primary else T["text"], {"align": "center", "font": "small" if small else "normal"})
 
 
+## THE HUD'S WORDS EDGED: every small word of it that has a shadow gets a dark edge one picture dot wide all round, so that it reads over a
+## bright floor as over a dark one (LV, TAP, HOLD, SWIPE, the place's name). OFF till the yes; `--hudwordsedged=1` for a run (main.gd).
+static var HUD_WORDS_EDGED := false
+
+
 func _text(s: String, x: float, y: float, c: Color, opts := {}) -> float:
+	if HUD_WORDS_EDGED and opts.get("shadow") != null and int(opts.get("scale", 1)) == 1:
+		opts["edge"] = true
 	return PF.draw(_ci, s, x, y, c, opts)
 
 
