@@ -246,6 +246,31 @@ function solids(): Solid[] {
 // =============================================================================================
 // HIM, AND THE RING
 
+/** THE BOARDS BEHIND THE HERO in the ring: the theatre's oak, as close as the lens has it, sawdust in the seams, lit in the middle. */
+export const BOARDS = { w: 212, h: 212 } as const;
+const PLANK = ramp('#171114', '#251a19', '#33241e', '#443026', '#553d2f', '#674c3a');
+export function paintBoards(): Px {
+  const out = new Px(BOARDS.w, BOARDS.h);
+  for (let y = 0; y < BOARDS.h; y++)
+    for (let x = 0; x < BOARDS.w; x++) {
+      const X = x + 0.5 - BOARDS.w / 2;
+      const Y = y + 0.5 - BOARDS.h / 2;
+      const r = Math.hypot(X, Y);
+      if (r > 106) continue;
+      const v = Y - X * 0.5 + 400;
+      const n = Math.floor(v / 23);
+      const e = v - n * 23;
+      const along = X + 0.5 * Y + 47 * n;
+      let t = 3.5 + (hash(n, 3, 9) - 0.5) * 1.1 - 2.3 * sm(30, 106, r) + 0.5 * Math.sin(v * 1.9 + 2 * Math.sin(along * 0.03)) * (hash(x >> 2, y >> 1, 4) < 0.5 ? 1 : 0.3);
+      if (e < 2 || Math.abs(((along % 130) + 130) % 130) < 1.6) t = 0.4;
+      else if (e < 3.4) t += 0.8;
+      let c = PLANK[Math.floor(cl(t + (hash(x, y, 2) - 0.5) * 0.3, 0, 5))];
+      if (hash(x >> 1, y, 77) < 0.035 * (1 - r / 130)) c = rgb('#8c7a50');
+      out.d.set([c[0], c[1], c[2], 255], (y * BOARDS.w + x) * 4);
+    }
+  return out;
+}
+
 const L1 = norm([-0.5, 0.72, 0.62]);
 const BACKL = norm([0.86, 0.25, -0.34]);
 
@@ -362,7 +387,7 @@ export function paintEye(q: EyeSay): Px {
   const N = 2 * R;
   const out = new Px(N, N);
   // the lids' edges at x (-1 to 1): the inner corner toward the beak (left), a little lower than the outer
-  const upper = (x: number): number => mix(-0.3 * (1 - x * x) - 0.04, 0.69 * Math.max(0, 1 - Math.abs((x + 0.04) / 1.04) ** 2.4) - 0.03 * x, q.open);
+  const upper = (x: number): number => mix(-0.36 * (1 - x * x) - 0.06, 0.69 * Math.max(0, 1 - Math.abs((x + 0.04) / 1.04) ** 2.4) - 0.03 * x, q.open);
   const lower = (x: number): number => mix(-0.34 * (1 - x * x) - 0.05, -0.62 * Math.max(0, 1 - Math.abs((x - 0.05) / 1.03) ** 2.2), q.open);
   const ix = q.look[0];
   const iy = q.look[1];
@@ -510,14 +535,5 @@ export function paintThrough(): Px {
       if (Math.abs(u) > 0.93) v = 0;
       out.d.set([...(v <= 0 ? INK : BRASS[Math.floor(cl(v + (hash(x, y, 7) - 0.5) * 0.34, 0, 7))]), 255], o);
     }
-  return out;
-}
-
-/** Both together, for a look. */
-export function paintGreatMoment(q: EyeSay, face: Px = paintFace()): Px {
-  const out = new Px(EYE_W, EYE_H);
-  const e = paintEye(q);
-  for (let y = 0; y < e.h; y++) for (let x = 0; x < e.w; x++) if (e.d[(y * e.w + x) * 4 + 3]) out.d.set(e.d.subarray((y * e.w + x) * 4, (y * e.w + x) * 4 + 4), ((y + GLASS_AT.y - GLASS_AT.r) * EYE_W + x + GLASS_AT.x - GLASS_AT.r) * 4);
-  for (let k = 0; k < EYE_W * EYE_H; k++) if (face.d[k * 4 + 3]) out.d.set(face.d.subarray(k * 4, k * 4 + 4), k * 4);
   return out;
 }

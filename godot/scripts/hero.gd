@@ -3737,6 +3737,9 @@ func _draw() -> void:
 	# And then once it's like double your health, you get something else”.)
 	if max_barrier > 0.0 and barrier > max_life:
 		_barrier_glow(barrier / maxf(1.0, max_life))
+	# (BOSS INTROS, boss_cine.gd `bare`: an entrance that shows the hero without it; none, as before)
+	if load("res://scripts/boss_cine.gd").bare_now():
+		return
 	var fighting: bool = monsters != null and monsters.nearest(world, 9.0) != null
 	if not fighting and life >= max_life - 0.01 and (max_barrier <= 0.0 or barrier >= max_barrier - 0.01):
 		# (the Warlock's pact: always while it is full, he is the demon, or he changes: render.ts)

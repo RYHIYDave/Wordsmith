@@ -5775,9 +5775,9 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_boss_intro.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	# (THE PHYSICIAN'S ENTRANCE, its stills: --only=physposes, check_physician_poses.gd)
-	if _arg("only") == "physposes":
-		await preload("res://scripts/check_physician_poses.gd").new().run(self, hero, dir)
+	# (THE PHYSICIAN'S ENTRANCE, its two pictures that cover the screen, for one hero on one screen: --only=physring [--cls=], check_physician_ring.gd)
+	if _arg("only") == "physring":
+		await preload("res://scripts/check_physician_ring.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE BOSS FOUGHT AGAIN: --only=bossretry --bossretry=0|1, check_boss_retry.gd)

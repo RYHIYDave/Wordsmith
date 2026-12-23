@@ -2,8 +2,8 @@
 // his fight has now: art/physician.ts by way of art/physician_action.ts, whose Diagnosis has the great brass lens); only the poses are new, and
 // what is in his hands. Painted from his side, as the scene sees him (`side`: facing the right of the picture). His fight's files are not
 // touched, and nothing of the game imports this file.
-//   wipe   the lens held up to the lamp before his beak, wiped round with a white cloth; the cane tucked under his arm
-//   rap    drawn up tall, the ferrule just struck on the boards, the lens still in his other hand
+// The poses themselves, as they move: art/physician_scene.ts. Here: how he and what he holds are painted: the great lens (and shut on its
+// handle), the white cloth, the cane in his hand or tucked under his arm.
 // His syringe is in his coat till his fight begins.
 
 import type { Ramp } from './kit';
@@ -14,11 +14,9 @@ import type { Bit, Mob, MobMove, Moment, Put } from './new_mobs3';
 import type { Painted } from './kit';
 import { sideStage } from './mob_turned';
 import type { Stage } from './skin';
-import { add, cross, dot, elbowFor, lerp3, mul, norm, solve, sub } from './skeleton';
+import { add, cross, dot, lerp3, mul, norm, solve, sub } from './skeleton';
 import type { Bones, Posed, Skeleton, V3 } from './skeleton';
 
-const B = PH_BODY;
-const R = PH_REST;
 const BRASS: Ramp = ['#38280f', '#5a4218', '#a07a36', '#d0a656', '#ecca7c'];
 const CLOTH: Ramp = ['#6c6a72', '#8e8c92', '#c6c2be', '#ece8de', '#fffdf4'];
 const EBONY: Ramp = ['#0d0b0b', '#0d0b0b', '#2a2320', '#3e3530', '#4c423c'];
@@ -36,10 +34,15 @@ export function lensHere(s: Skeleton, eye: V3): { c: V3; n: V3; u: V3; v: V3 } {
   const u = norm(cross(up, n));
   return { c: add(s.handL, mul(up, HANDLE + LENS_R)), n, u, v: up };
 }
-function lens(put: Put, s: Skeleton, eye: V3, shine: number): void {
-  const L = lensHere(s, eye);
-  put('lens', 'handle', { k: 'rod', a: add(s.handL, mul(L.v, -3)), b: add(L.c, mul(L.v, -LENS_R)), ra: 0.95, rb: 0.95, ramp: BRASS });
-  put('lens', 'handle', { k: 'ball', c: add(s.handL, mul(L.v, -3.4)), ax: sphere(1.4), skin: BRASS });
+function lens(put: Put, s: Skeleton, eye: V3, shine: number, fold: number): void {
+  const O = lensHere(s, eye);
+  // (shut: turned down on its hinge, at the top of the handle, till the glass lies over his hand)
+  const g = fold * Math.PI * 0.94;
+  const hinge = add(O.c, mul(O.v, -LENS_R - 1));
+  const v = add(mul(O.v, Math.cos(g)), mul(O.n, Math.sin(g)));
+  const L = { u: O.u, v, n: norm(cross(O.u, v)), c: add(hinge, mul(v, LENS_R + 1)) };
+  put('lens', 'handle', { k: 'rod', a: add(s.handL, mul(O.v, -3)), b: hinge, ra: 0.95, rb: 0.95, ramp: BRASS });
+  put('lens', 'handle', { k: 'ball', c: add(s.handL, mul(O.v, -3.4)), ax: sphere(1.4), skin: BRASS });
   put('lens', 'glass', {
     k: 'panel', c: L.c, u: mul(L.u, LENS_R), v: mul(L.v, LENS_R),
     skin: (a0, b0) => {
@@ -58,7 +61,7 @@ function lens(put: Put, s: Skeleton, eye: V3, shine: number): void {
   const N = 24;
   const at = (i: number): V3 => add(L.c, add(mul(L.u, Math.cos((i / N) * Math.PI * 2) * LENS_R), mul(L.v, Math.sin((i / N) * Math.PI * 2) * LENS_R)));
   for (let i = 0; i < N; i++) put('lens', 'rim', { k: 'rod', a: at(i), b: at(i + 1), ra: 1.15, rb: 1.15, ramp: BRASS });
-  put('lens', 'flare', { k: 'glow', p: add(L.c, L.n), c: '#f4ecd2', r: 16, a: 0.3 });
+  put('lens', 'flare', { k: 'glow', p: add(L.c, L.n), c: '#f4ecd2', r: 14, a: 0.08 });
 }
 /** The white cloth in his right hand: a pad of it pressed on the glass under his fingers, the rest hanging in folds. */
 function cloth(put: Put, s: Skeleton, L: { c: V3; n: V3; u: V3; v: V3 }): void {
@@ -82,57 +85,43 @@ function tucked(put: Put, s: Skeleton): void {
   put('cane', 'cane', { k: 'rod', a: add(tip, mul(way, 1.8)), b: tip, ra: 0.8, rb: 0.65, ramp: SILVER });
 }
 
-type P = Partial<Bones>;
-const elbows = (p: P, l: V3, r: V3): P => {
-  const q = { ...R, ...p } as Posed;
-  const le = elbowFor(B, q, true, norm(l));
-  return { ...p, le, re: elbowFor(B, { ...q, le } as Posed, false, norm(r)) };
-};
-/** His side as the game's own bake has it (art/mob_turned.ts), on his fight's canvas. */
-const sideOf = (): Stage => sideStage(physicianActionMob(), 'side');
-const SIDE = sideOf();
-
-/** THE LENS HELD UP TO THE LAMP AND WIPED: `round`, where the cloth is on the glass (turns; 0 at its top). */
-export function wipePose(round: number): P {
-  const held: P = { px: -1, pz: R.pz + 0.6, pitch: 0, bend: 0, twist: 12, faceUp: 26, faceTurn: -4, faceTilt: 0, lhIn: 1, lhx: 29, lhy: -1, lhz: 7, rhIn: 1, rhx: 22, rhy: 4, rhz: 12 };
-  const p = elbows(held, [0.1, 0.8, -0.7], [0.2, -0.8, -0.6]);
-  const L = lensHere(solve(B, { ...R, ...p } as Posed), SIDE.eye);
-  const a = Math.PI / 2 - round * Math.PI * 2;
-  const on = add(add(L.c, mul(L.n, 2.2)), add(mul(L.u, Math.cos(a) * LENS_R * 0.45), mul(L.v, Math.sin(a) * LENS_R * 0.45)));
-  return elbows({ ...held, rhIn: 2, rhx: on[0], rhy: on[1], rhz: on[2] }, [0.1, 0.8, -0.7], [-0.1, -0.8, -0.75]);
-}
-/** THE RAP, struck: drawn up tall, the cane rammed upright on the boards at his near side, his head up and round to you. */
-const rapAt = (z: number): P => elbows({ px: 2, pz: R.pz - 1.5, pitch: 3, bend: 8, twist: -6, faceUp: 8, faceTurn: -34, faceTilt: -8, lhIn: 1, lhx: 22, lhy: 7, lhz: -12, rhIn: 1, rhx: 19, rhy: -5, rhz: z, wAz: -20, wEl: -80 }, [0, 0.85, -0.6], [-0.3, -0.8, -0.4]);
-export const RAP: P = ((): P => {
-  // (his hand as high as sets the ferrule on the boards, and no higher)
+/** How far out from the glass's middle the cloth goes round. */
+export const CIRCLE = LENS_R * 0.45;
+/** The hand of the cane as high as sets its ferrule on the boards, and no higher (`x`, `y`: from his shoulder). */
+export function rapHand(pose: (z: number) => Partial<Bones>, [x, y]: readonly [number, number]): V3 {
   let [a, b] = [-34, -8];
   for (let i = 0; i < 30; i++) {
     const m = (a + b) / 2;
-    if (caneOf(solve(B, { ...R, ...rapAt(m) } as Posed)).tip[2] > 0.6) b = m;
+    if (caneOf(solve(PH_BODY, { ...PH_REST, ...pose(m) } as Posed)).tip[2] > 0.6) b = m;
     else a = m;
   }
-  return rapAt(b);
-})();
+  return [x, y, b];
+}
 
-const NAMES = { wipe: 'The Physician wipes his lens', rap: 'The Physician raps for quiet' } as const;
-function bits(st: Stage, m: Moment): Bit[] {
-  const G = physicianActionMob();
-  const wipe = m.move === NAMES.wipe;
-  if (!wipe && m.move !== NAMES.rap) return G.bits(st, m);
-  const own = G.bits(st, m).filter((b) => b.part !== 'syringe' && !(wipe && b.part === 'cane'));
-  const put: Put = (part, piece, shape) => own.push({ part, piece, shape });
-  lens(put, m.s, st.eye, wipe ? 1 : 0.4);
-  if (wipe) {
-    cloth(put, m.s, lensHere(m.s, st.eye));
-    tucked(put, m.s);
-  }
-  return own;
+/** What he has about him at a moment: the lens in his left hand and how the light takes it (none: put away), how far it is shut; the cloth in
+ *  his right; the cane under his arm or in his hand; his syringe in his left hand. */
+export interface Things {
+  readonly lens: number | null;
+  readonly fold: number;
+  readonly cloth: boolean;
+  readonly cane: 'arm' | 'hand';
+  readonly syringe: boolean;
 }
-const still = (name: string, pose: P): MobMove => ({ name, motion: { keys: [{ at: 0, pose }, { at: 1, pose }] }, rest: R }) as MobMove;
-export function physicianEntranceMob(round = 0.44): Mob {
+const NAME = "The Physician's examination";
+/** His side as the game's own bake has it (art/mob_turned.ts), on his fight's canvas. */
+export const sideOf = (): Stage => sideStage(physicianActionMob(), 'side');
+export function paintAs({ pose, things }: { pose: Partial<Bones>; things: Things }): Painted {
   const G = physicianActionMob();
-  return { ...G, bits, grains: undefined, more: { ...G.more, wipe: still(NAMES.wipe, wipePose(round)), rap: still(NAMES.rap, RAP) } };
-}
-export function paintPose(which: 'wipe' | 'rap', round = 0.44): Painted {
-  return paintMobOn(physicianEntranceMob(round), which, 0.5, sideOf());
+  const bits = (st: Stage, m: Moment): Bit[] => {
+    if (m.move !== NAME) return G.bits(st, m);
+    const own = G.bits(st, m).filter((b) => (things.syringe || b.part !== 'syringe') && (things.cane === 'hand' || b.part !== 'cane'));
+    const put: Put = (part, piece, shape) => own.push({ part, piece, shape });
+    if (things.lens !== null) lens(put, m.s, st.eye, things.lens, things.fold);
+    if (things.cloth) cloth(put, m.s, lensHere(m.s, st.eye));
+    if (things.cane === 'arm') tucked(put, m.s);
+    return own;
+  };
+  const move = { name: NAME, motion: { keys: [{ at: 0, pose }, { at: 1, pose }] }, rest: PH_REST } as MobMove;
+  const mob: Mob = { ...G, bits, grains: undefined, more: { ...G.more, exam: move } };
+  return paintMobOn(mob, 'exam', 0.5, sideOf());
 }

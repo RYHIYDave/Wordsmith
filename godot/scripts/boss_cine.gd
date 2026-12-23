@@ -61,6 +61,7 @@ const TOWARD := 0.9
 ##   `cam`     the file's function (this entrance, the screen's size) -> {at, zoom}: the camera is the scene's own, SAFE FRAMING its business
 ##   `open`    [[from, to]]: seconds in which his picture may reach past the bars (coming down out of the sky); `flips`: how often the hero
 ##             goes in or out of the picture by the scene's own cuts (both for the check)
+##   `bare`    true: the hero's life bar is not drawn over the hero while it plays (hero.gd _draw)
 ## TALLER THAN THE BAND (`tall`): where one of his pictures alone is taller than the band, "top" (as it is unless said) keeps his
 ## top inside it; "feet" his feet, and as much over them as there is room for.
 ## HIS LINE'S PLACE (`line_at`): "beside" to have it beside him before over him (SAFE FRAMING, below, chooses where there is room).
@@ -358,6 +359,11 @@ func pose(boss, _dt: float) -> bool:
 	if boss != m or _out or t >= long:
 		return false
 	return true
+
+
+## Whether an entrance is on now that would have the hero without the life bar (`bare`).
+static func bare_now() -> bool:
+	return _on != null and is_instance_valid(_on) and not _on.waiting and not _on._out and bool(_on.spec.get("bare", false))
 
 
 func _beat(b: Dictionary) -> void:
