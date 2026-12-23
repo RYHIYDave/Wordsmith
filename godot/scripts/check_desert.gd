@@ -2,7 +2,8 @@
 ## (--phone=1266x585 --touch=1). `--which=door` (all of them, or `--floors=21,25`): in the practice room he is tapped to the desert's door; its
 ## list; the floor picked; the game begun again there: the right place, its number, its song, how strong its plain ones are, the pictures and
 ## memory it holds; a boss there is fought to his death by his own check's player (check_sandking.gd, check_salt_fight.gd); then the way home
-## wakes at the place's end, and takes him to town. `--which=off`, with the switch off: no door, no row, no place.
+## wakes at the place's end, and takes him to town. `--which=off`, with the switch off: no door, no row, no place. `--which=quests`: every laying of every place, with 0, 8 and 20 floors
+## cleared: no stronghold, bell, pillar, stone or chained rare of another floor's comes up on it.
 extends RefCounted
 
 const Desert := preload("res://scripts/desert.gd")
@@ -55,6 +56,9 @@ func run(main, _hero, d: String) -> void:
 	M = main
 	dir = d
 	M.loot.taught = true
+	if M._arg("which") == "quests":
+		await _quests()
+		return
 	if M._arg("which") == "off":
 		await _off()
 		return
@@ -150,4 +154,31 @@ func _off() -> void:
 	M.go_to("practice", "start")
 	await M._wait(1.5)
 	_is(M.place == "practice" and M.desert_door == null, "no door in the practice room")
+	print("DESERT DONE%s" % ("" if bad == 0 else ": %d WRONG" % bad))
+
+
+func _quests() -> void:
+	var L: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/newfloor/layouts.json"))
+	for where in Desert.PLACES:
+		if int(Desert.PLACES[where]["n"]) < 0:
+			continue
+		for w in (L[where]["layings"].map(func(q): return str(q["name"])) if L.has(where) else [where]):
+			var got: Array = []
+			Desert.laying = w
+			for cleared in [0, 8, 20]:
+				M.loot.cleared = cleared
+				M._build(where, "start")
+				for i in 20:
+					await M.get_tree().process_frame
+				var q = M.quest610
+				for one in [["stronghold", q.holds], ["altar rooms", q.rooms], ["pillars", q.pillars], ["stone", M.stone]]:
+					if one[1] != null and is_instance_valid(one[1]):
+						got.append(one[0])
+				if str(q.prompt()[0]) != "" or str(M.quest1115.prompt()[0]) != "":
+					got.append("a quest's use")
+				if not M.chained_rares.is_empty():
+					got.append("a chained rare")
+				if M.bells != null and M.bells.on():
+					got.append("bells")
+			_is(got.is_empty() and M.dir_of(where).get_file() == w, "%s: %s" % [w, "no other floor's quest" if got.is_empty() else got])
 	print("DESERT DONE%s" % ("" if bad == 0 else ": %d WRONG" % bad))
