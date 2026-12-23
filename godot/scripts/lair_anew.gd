@@ -12,7 +12,7 @@ extends "res://scripts/solid_place.gd"
 const HERE := "res://assets/lair_anew/"
 const REACH := 6.5
 ## (how wide a lantern's pool is on the floor, tiles: lair_mine.ts POOL)
-const POOL := 4.3
+const POOL := 4.05
 const RIM := 48
 
 var _part := PackedByteArray()
@@ -41,7 +41,7 @@ var _lights_by := {}     # what gives light, by cells of eight tiles: [place, he
 
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	dir = HERE
-	in_shade = Color(0.8, 0.88, 1.16)
+	in_shade = Color(0.96, 1.04, 1.32)
 	day_shade = in_shade
 	deep_far = [0.5, Vector2(300, 40)]
 	deep_near = [0.24, Vector2(-289, -96)]
@@ -162,7 +162,7 @@ func _draw_rims() -> void:
 						b.reverse()
 						a.append_array(b)
 						if not Geometry2D.triangulate_polygon(a).is_empty():
-							_rims.draw_colored_polygon(a, Color(0.56, 0.37, 0.22, 0.85) if side > 0.0 else Color(0.125, 0.135, 0.235, 0.86))
+							_rims.draw_colored_polygon(a, Color(0.56, 0.37, 0.22, 0.85) if side > 0.0 else Color(0.115, 0.125, 0.215, 0.86))
 					a = PackedVector2Array()
 					b = PackedVector2Array()
 
@@ -224,7 +224,7 @@ func _breathe(dt: float) -> void:
 	var held := false
 	if monsters != null and _in_temple > 0.0 and monsters.perils != null:
 		for p in monsters.perils.list:
-			if p is Dictionary and str(p.get("kind", "")) in ["warn", "lane", "fm_shards", "fm_rings", "fm_fire", "fm_circle", "fm_pit"]:
+			if p is Dictionary and str(p.get("kind", "")) in ["warn", "lane", "fm_shards", "fm_rings", "fm_fire", "fm_pit"]:
 				held = true
 				break
 	_hush = move_toward(_hush, 1.0 if held else 0.0, dt / 0.25)

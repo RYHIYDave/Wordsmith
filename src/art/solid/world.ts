@@ -543,7 +543,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
       // (a pool: its rim is uneven, as the glass and the smoke make it)
       const th = Math.atan2(ay, ax), u = (Math.hypot(ax, ay) / l.r) * (1 + 0.045 * Math.sin(3 * th + l.x * 7) + 0.03 * Math.sin(7 * th + l.y * 5));
       if (u > 1) continue;
-      k = l.k * (0.45 + 0.55 * mx(0, (ax * nx + ay * ny + az * nz) / q)) * (u < 0.86 ? 1.02 - 0.62 * u - 0.09 * Math.sin(th * 5 + l.y) * u : 0.36);
+      k = l.k * (0.45 + 0.55 * mx(0, (ax * nx + ay * ny + az * nz) / q)) * (u < 0.86 ? 1.02 - 0.74 * u - 0.09 * Math.sin(th * 5 + l.y) * u : 0.27);
     } else {
       if (q1 > l.r) continue;
       k = ((l.k * 3.6 * mx(0, 0.18 + (0.82 * (piece ? az : ax * nx + ay * ny + az * nz)) / q1)) / (1 + (q1 * q1) / fall)) * mn(1, (l.r - q1) / 0.9);

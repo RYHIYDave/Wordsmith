@@ -544,6 +544,10 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 	var Q := {"most": _pics_mb(), "in": _entrance_in_hand(kind)}
 	print("BOSSINTRO MEM %s as his fight began: %.1f MB of pictures, his entrance's own in hand %s" % [tag, Q["most"], Q["in"]])
 	var watch := func(t: float) -> void:
+		# (WS_BOSSINTRO_PICS=1: a picture of the screen at each second of his scene's own clock)
+		if on and OS.get_environment("WS_BOSSINTRO_PICS") == "1" and Cine._on != null and is_instance_valid(Cine._on) and float(Cine._on.t) >= float(X.get("pic_n", 0)) + 0.5:
+			M.get_viewport().get_texture().get_image().save_png("%s/%s_%02d.png" % [dir, tag, int(X.get("pic_n", 0))])
+			X["pic_n"] = int(X.get("pic_n", 0)) + 1
 		Q["most"] = maxf(float(Q["most"]), _pics_mb())
 		if on:
 			for c in _beside_him():

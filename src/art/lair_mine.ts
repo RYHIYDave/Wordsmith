@@ -23,8 +23,8 @@ const DARK = 6.5, PIT = 5.5;
 /** (the giants' stone, paler than the temple's: dust of the mine on it; and the rift far off, a coal) */
 const DUST = 5.3, FACE = 5.4, COAL = 8.5;
 export const STUFFS: Stuff[] = [
-  /* rock   */ { warm: true, tones: [[16, 21, 36], [22, 31, 49], [31, 43, 62], [43, 59, 76], [61, 79, 91], [88, 102, 106], [124, 132, 126], [172, 172, 154], [226, 220, 196]] },
-  /* earth  */ { warm: true, tones: [[20, 21, 38], [25, 28, 47], [31, 34, 58], [48, 50, 72], [70, 66, 78], [98, 82, 78], [128, 116, 102], [174, 156, 130], [222, 206, 176]] },
+  /* rock   */ { warm: true, tones: [[16, 21, 36], [22, 31, 49], [27, 38, 55], [43, 59, 76], [61, 79, 91], [88, 102, 106], [124, 132, 126], [172, 172, 154], [226, 220, 196]] },
+  /* earth  */ { warm: true, tones: [[20, 21, 38], [25, 28, 47], [29, 32, 54], [48, 50, 72], [70, 66, 78], [98, 82, 78], [128, 116, 102], [174, 156, 130], [222, 206, 176]] },
   /* timber */ { warm: true, tones: [[24, 18, 36], [38, 27, 46], [56, 38, 54], [80, 53, 60], [108, 74, 68], [142, 102, 82], [178, 138, 108], [212, 180, 144], [240, 222, 188]] },
   /* iron   */ { warm: true, tones: [[17, 18, 34], [24, 27, 47], [34, 39, 62], [47, 54, 79], [66, 75, 99], [94, 104, 127], [136, 146, 164], [188, 196, 208], [236, 242, 248]] },
   /* ore    */ { tones: [[30, 26, 42], [50, 40, 50], [78, 62, 56], [112, 90, 60], [152, 126, 70], [194, 166, 92], [226, 204, 134], [246, 234, 186], [255, 252, 232]] },
@@ -265,9 +265,9 @@ const LAMP = 1, FIRE = 0, FILL = 2;
 /** A lantern: hangs from its hook; what lights is drawn by godot, which swings it. */
 /** A LANTERN, each with a pool of light of its own, its rim hard; between two pools the dark. So most that hang here are out: whichever hangs within
  *  another's pool or close to it is black iron and nothing more, and every third of those is gone. */
-const POOL = 4.3, APART = 8.6;
+const POOL = 4.05, APART = 8.6;
 const hang = (x: number, y: number, z: number): void => {
-  if (!A.lampList().some((l) => l.sort === LAMP && Math.hypot(l.x - x, l.y - y) < APART)) { A.lamp(x, y, z, POOL, 4.4, { fall: -1, sort: LAMP }); return; }
+  if (!A.lampList().some((l) => l.sort === LAMP && Math.hypot(l.x - x, l.y - y) < APART)) { A.lamp(x, y, z, POOL, 4.1, { fall: -1, sort: LAMP }); return; }
   if (h2(Math.round(x * 5), Math.round(y * 5), 181) < 0.33) return;
   A.add({ f: (a, b, c) => { const u = a - x, v = b - y, h = c - z; return mn(mx(oct(u, v, 0.12), ab(h + 0.2) - 0.03), mx(oct(u, v, 0.13), ab(h - 0.1) - 0.04), mx(ab(ab(u) - 0.09) - 0.016, ab(ab(v) - 0.09) - 0.016, ab(h + 0.05) - 0.16), mx(ab(u) - 0.014, ab(v) - 0.014, ab(h - 0.24) - 0.12)); }, m: IRON, stand: true, lampSafe: true, d: x + y, box: [x - 0.15, y - 0.15, z - 0.25, x + 0.15, y + 0.15, z + 0.38] });
 };

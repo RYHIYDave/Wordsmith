@@ -45,6 +45,9 @@ func run(M, hero, dir: String) -> void:
 	_h.unhurt = false
 	_h.max_life = 900.0
 	_h.life = 900.0
+	if M._arg("part") == "burn":
+		await _burns(f)
+		return
 	if M._arg("part") == "cost":
 		await _cost(f)
 		return
@@ -76,16 +79,46 @@ func run(M, hero, dir: String) -> void:
 	await _set_down(P["hall"][0], 24.0)
 	_mark("hall")
 	for at in P["hall"][1]:
-		await _to(at, false, 5.0)
-		if Cine._on != null:
-			break
+		# (he waits there from the first, his scene's clock at nothing: it has begun once that runs)
+		if not _plays():
+			await _to(at, false, 5.0)
 	var t := 0.0
 	while t < 16.0:
 		t += await _frame()
-		if Cine._on != null and is_instance_valid(Cine._on) and Engine.get_frames_drawn() % 15 == 0:
+		if _plays() and Engine.get_frames_drawn() % 15 == 0:
 			print("CINE %d %.2f" % [Engine.get_frames_drawn(), Cine._on.t])
 	_mark("end")
 	print("PRISON WHOLE FILM DONE")
+
+
+## BURNING, POISONED, CHILLED (`--part=burn`): the floor's boss, and one of each kind that is about, side by side in each: the colour must lie on them and
+## not on a box round them (numbered.gd).
+func _burns(f: int) -> void:
+	_h.unhurt = true
+	var boss = _m._monsters.list.filter(func(m): return m.boss)[0]
+	_h.world = _m._free_near(boss.world + Vector2(4.0, 2.0))
+	_h._place()
+	var with: Array = [boss]
+	for m in _m._monsters.list:
+		if is_instance_valid(m) and not m.boss and not m.dead and with.size() < 6 and with.all(func(q): return q.kind != m.kind):
+			with.append(m)
+			m.world = boss.world + [Vector2.ZERO, Vector2(-2.5, 3.0), Vector2(0.5, 4.5), Vector2(3.5, -3.0), Vector2(1.0, -4.0), Vector2(-4.0, -1.0)][with.size() - 1]
+			m._place()
+	await _m._wait(6.0)
+	for k in 3:
+		for m in with:
+			if is_instance_valid(m) and not m.dead:
+				m.life = m.max_life
+				m.burn_t = 5.0 if k == 0 else 0.0
+				m.burn_dps = 0.1
+				m.poison_t = 5.0 if k == 1 else 0.0
+				m.poison_dps = 0.1
+				m.poison_n = 3 if k == 1 else 0
+				m.chill_t = 5.0 if k == 2 else 0.0
+				m.chill = 0.5 if k == 2 else 0.0
+		await _m._wait(0.8)
+		await _keep("floor%d_%s" % [f, ["burning", "poisoned", "chilled"][k]])
+	print("BURNS floor %d: %s" % [f, with.map(func(m): return m.art.name if is_instance_valid(m) else "-")])
 
 
 ## WHAT IT COSTS (`--part=cost`, with the switch on or off): every twelve tiles of the way to him the draw calls, with whoever stands there awake or
@@ -121,6 +154,10 @@ func _cost(f: int) -> void:
 
 
 const Cine := preload("res://scripts/boss_cine.gd")
+
+
+func _plays() -> bool:
+	return Cine._on != null and is_instance_valid(Cine._on) and float(Cine._on.t) > 0.0
 
 
 ## He is set down somewhere, not filmed: whoever is about sent off, the ground waited for.
