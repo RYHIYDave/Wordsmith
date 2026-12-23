@@ -7,10 +7,10 @@ import { EIGHT_VIEW } from './facings_turn';
 import { edge, hash } from './kit';
 import { ENEMY_RIM } from './mkit';
 import { Solid7, along, paint7, ramp7 } from './anew_solid';
-import { QA_CANVAS, clamp, combIn, crownOf, drawQa, layGlass, mixn, tornLights } from './gqueen_anew';
+import { QA_CANVAS, clamp, combIn, crownOf, drawQa, layGlass, mixn, qaStage, tornLights } from './gqueen_anew';
 import type { QaDrawn, QaFrame, Splinter } from './gqueen_anew';
-import { DIE_PARTS, IN_HIT, OUT_GO, OUT_HIT, QA_MOVES, SH, frameOf, ramp, stoodAt } from './gqueen_anew_moves';
-import { stage } from './skin';
+import { DIE_PARTS, GLASS_AT, IN_HIT, OUT_GO, OUT_HIT, QA_MOVES, SH, frameOf, glassInAt, ramp, stoodAt } from './gqueen_anew_moves';
+import type { QaMove } from './gqueen_anew_moves';
 import type { PaintView, Stage } from './skin';
 import { add, mul } from './skeleton';
 import type { V3 } from './skeleton';
@@ -33,19 +33,27 @@ const topAt = (x: number): number => GLASS.arch + GLASS.rise * Math.sqrt(Math.ma
 /** The glass as it is at a moment: how much of it has gathered, how much has burst again; ripples on it: where (across, up) and since when; how white. */
 export interface GlassNow { form: number; gone: number; ripples: readonly (readonly [number, number, number])[]; white?: number }
 interface Drawn { px: Px; z: Float32Array; pane: Uint8Array }
-function drawGlass(st: Stage, g: GlassNow): Drawn {
+function drawGlass(st0: Stage, g: GlassNow, deg: number): Drawn {
+  // (the glass is made across her left, then all of it turned round her to where it stands)
+  const A = ((deg - 90) * Math.PI) / 180, ca = Math.cos(A), sa = Math.sin(A), round = (p: V3): V3 => [p[0] * ca - p[1] * sa, p[0] * sa + p[1] * ca, p[2]];
+  const st = st0;
   const b = new Solid7();
   const gilt = b.stuff({ ramp: GILT, gain: 1.5, lift: 0.05, gloss: 0.8, shine: 1, edge: true });
   const slate = b.stuff({ ramp: SLATE, glows: true, takes: 0 });
   const tones: number[] = [];
-  const stuffOf = (tone: number): number => (tones[tone] ??= b.stuff({ ramp: SLATE, glows: true, takes: 0, paint: (_u, _v, tn, p) => {
+  const stuffOf = (tone: number): number => (tones[tone] ??= b.stuff({ ramp: SLATE, glows: true, takes: 0, paint: (_u, _v, tn, q0) => {
+    // (its own place on the glass, wherever that stands)
+    const p: V3 = [q0[0] * ca + q0[1] * sa, 0, q0[2]];
     let v = tone;
     const q = (p[0] * 0.55 + p[2] + 300) % 47;
     if (q < 5) v += 1; else if (q > 9 && q < 11) v += 1;
     for (const [rx, rz, s] of g.ripples) {
       if (s < 0 || s > 0.45) continue;
-      const d = Math.hypot(p[0] - rx, p[2] - rz), r = s * 150;
-      if (Math.abs(d - r) < 1.6 && hash(Math.floor(Math.atan2(p[2] - rz, p[0] - rx) * 3), Math.floor(rx), 7) > 0.25) v = 5; else if (Math.abs(d - r - 3) < 1.6) v = 0;
+      // (torn: each piece of a ring its own way out from the touch, most of it gone)
+      const an = Math.floor(((Math.atan2(p[2] - rz, p[0] - rx) / TAU + 1) % 1) * 11), h = hash(an, Math.floor(rx * 3 + rz), 7);
+      const d = Math.hypot(p[0] - rx, p[2] - rz) + (h - 0.5) * 9, r = s * 150;
+      if (h < 0.52) continue;
+      if (Math.abs(d - r) < 1.3) v = 5; else if (d < r && d > r - 4) v = Math.max(0, v - 1);
     }
     if (g.white) v = Math.max(v, Math.round(6 * g.white));
     return Math.max(0, Math.min(6, v)) - tn;
@@ -81,10 +89,11 @@ function drawGlass(st: Stage, g: GlassNow): Drawn {
     if (up > 0.99) post(way, 'frame'); else { post(way.slice(0, m + 1), 'frameL'); post(way.slice(n - m).reverse(), 'frameR'); }
     b.block('sill', gilt, [0, GLASS.y, 2.6], [GLASS.half + 6, 0, 0], [0, 4, 0], [0, 0, 2.6]);
   }
+  b.tris.forEach((t, i) => { b.tris[i] = { ...t, p: [round(t.p[0]), round(t.p[1]), round(t.p[2])], n: round(t.n) }; });
   const dr = paint7(b, st, [], W, H, null), names = dr.names, pane = new Uint8Array(W * H);
   for (let k = 0; k < W * H; k++) if (dr.piece[k] >= 0 && names[dr.piece[k]] === 'pane') pane[k] = 1;
   if (up > 0.99) {
-    const T = GLASS.arch + GLASS.rise, S: Splinter[] = [[0, 24, 5], [-9, 15, 4], [10, 18, 4.4], [-17, 9, 3.4], [19, 10, 3.6]].map(([x, L, w]) => ({ a: [x - w, GLASS.y, T - Math.abs(x) * 0.28] as V3, b: [x + w, GLASS.y, T - Math.abs(x) * 0.28] as V3, tip: [x * 1.5, GLASS.y, T + L - Math.abs(x) * 0.2] as V3, k: 0.6 }));
+    const T = GLASS.arch + GLASS.rise, S: Splinter[] = [[0, 24, 5], [-9, 15, 4], [10, 18, 4.4], [-17, 9, 3.4], [19, 10, 3.6]].map(([x, L, w]) => ({ a: [x - w, GLASS.y, T - Math.abs(x) * 0.28] as V3, b: [x + w, GLASS.y, T - Math.abs(x) * 0.28] as V3, tip: [x * 1.5, GLASS.y, T + L - Math.abs(x) * 0.2] as V3, k: 0.6 })).map((q) => ({ ...q, a: round(q.a), b: round(q.b), tip: round(q.tip) }));
     layGlass(dr.px, dr.z, st, S);
   }
   return { px: dr.px, z: dr.z, pane };
@@ -144,7 +153,7 @@ function lay(out: Px, q: Piece): void {
 }
 /** Her eight panes: two across and four up over her as she stands, crooked. */
 const PANES: P2[][] = (() => {
-  const X = [-34, -3, 36], Y = [8, -28, -58, -92, -146], g = (i: number, j: number): P2 => [AX + X[i] + (i === 1 ? [5, -8, 6, -6, 4][j] : 0), AY + Y[j] + [-3, 4, -4][i] * (j && j < 4 ? 1.6 : 0)];
+  const X = [-31, -3, 32], Y = [7, -25, -52, -83, -130], g = (i: number, j: number): P2 => [AX + X[i] + (i === 1 ? [5, -8, 6, -6, 4][j] : 0), AY + Y[j] + [-3, 4, -4][i] * (j && j < 4 ? 1.6 : 0)];
   const out: P2[][] = [];
   for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) out.push([g(i, j), g(i + 1, j), g(i + 1, j + 1), g(i, j + 1)]);
   return out;
@@ -152,15 +161,15 @@ const PANES: P2[][] = (() => {
 const SIDE_NAMES = ['front', 'side', 'away', 'backL', 'back', 'sideL', 'frontL', 'toward'] as const;
 const KEPT = new Map<string, Px>();
 /** Her as she is at one moment of a move from each of her sides, for her panes. */
-function sideOf(move: string, i: number, side: string): Px {
+function sideOf(m: QaMove, move: string, i: number, side: string): Px {
   const key = `${move}:${i}:${side}`;
   let p = KEPT.get(key);
-  if (!p) { p = new Px(W, H); p.d.set(drawQa(frameOf(QA_MOVES[move], i), EIGHT_VIEW[side as 'front']).px.d); KEPT.set(key, p); }
+  if (!p) { p = new Px(W, H); p.d.set(drawQa(frameOf(m, i), EIGHT_VIEW[side as 'front']).px.d); KEPT.set(key, p); }
   return p;
 }
 /** The panes at `k` of their way between her (0) and the glass (1): `st` says where the glass is in this picture. `inwards`: each in its own time. */
-function panes(out: Px, st: Stage, move: string, i: number, own: PaintView, k: number, skip = -1): void {
-  const goal = st.at([0, GLASS.y, 62]), first = SIDE_NAMES.findIndex((n) => EIGHT_VIEW[n] === own);
+function panes(out: Px, st: Stage, goal: P2, m: QaMove, move: string, i: number, own: PaintView, k: number, skip = -1): void {
+  const first = SIDE_NAMES.findIndex((n) => EIGHT_VIEW[n] === own);
   PANES.map((cut, n) => ({ cut, n })).sort((a, b) => hash(a.n, 1, 5) - hash(b.n, 1, 5)).forEach(({ cut, n }) => {
     if (n === skip) return;
     const t0 = 0.42 * hash(n, 2, 17), e = clamp((k - t0) / (1 - t0)), g = e ** 1.6;
@@ -169,7 +178,7 @@ function panes(out: Px, st: Stage, move: string, i: number, own: PaintView, k: n
     // (first a hand's breadth apart, each tipped its own way; then drawn in, turning)
     const o = Math.min(1, k * 7), a = hash(n, 3, 17) * TAU, bow = Math.sin(e * Math.PI) * 14;
     const to: P2 = [mixn(cx + (cx - AX) * 0.34 * o, goal[0], g) + Math.cos(a) * bow, mixn(cy + (cy - AY + 66) * 0.12 * o, goal[1], g) + Math.sin(a) * bow];
-    lay(out, { cut, from: sideOf(move, i, SIDE_NAMES[(first + [0, 3, 5, 1, 7, 2, 6, 4][n] + 8) % 8]), to, size: mixn(1, 0.16, g), turn: (hash(n, 4, 17) - 0.5) * (0.35 * o + 3.4 * g), flat: Math.cos((hash(n, 5, 17) - 0.3) * 5 * g), glass: 1 });
+    lay(out, { cut, from: sideOf(m, move, i, SIDE_NAMES[(first + [0, 3, 5, 1, 7, 2, 6, 4][n] + 8) % 8]), to, size: mixn(1, 0.16, g), turn: (hash(n, 4, 17) - 0.5) * (0.35 * o + 3.4 * g), flat: Math.cos((hash(n, 5, 17) - 0.3) * 5 * g), glass: 1 });
   });
 }
 
@@ -267,7 +276,8 @@ function fallApart(out: Px, st: Stage, own: Px, fr: QaFrame, t: number): void {
 // --- EVERY PICTURE OF HER --------------------------------------------------------------------------------------------------------------------------------
 export interface QaPicture { px: Px; ax: number; ay: number; lights: { x: number; y: number; r: number; color: string; a: number }[] }
 export function paintList(name: string, i: number, view: PaintView): QaPicture {
-  const m = QA_MOVES[name], t = i / m.fps, fr = frameOf(m, i), lights: QaPicture['lights'] = [];
+  const side = Object.keys(EIGHT_VIEW).find((k) => EIGHT_VIEW[k as 'front'] === view) as string, deg = GLASS_AT[side];
+  const m = name === 'glassIn' ? glassInAt(deg) : QA_MOVES[name], t = i / m.fps, fr = frameOf(m, i), lights: QaPicture['lights'] = [];
   const done = (px: Px, d: QaDrawn | null): QaPicture => {
     edge(px, ENEMY_RIM);
     if (d) {
@@ -278,14 +288,14 @@ export function paintList(name: string, i: number, view: PaintView): QaPicture {
     return { px, ax: AX, ay: AY, lights };
   };
   if (m.kind === 'in' || m.kind === 'out') {
-    const st = stage(view, AX, AY, QA_CANVAS), inn = m.kind === 'in';
+    const st = qaStage(view), inn = m.kind === 'in', A = ((deg - 90) * Math.PI) / 180, on = (z: number): P2 => st.at([-Math.sin(A) * GLASS.y, Math.cos(A) * GLASS.y, z]);
     const g = drawGlass(st, inn
-      ? { form: ramp(t, 0, 0.42) * 1.0, gone: clamp((t - 1.14) / 0.26), ripples: [[8, 78, t - 0.44], [8, 78, t - 0.6], [2, 62, t - 0.9], [-6, 70, t - 1.0], [4, 54, t - 1.08]] }
-      : { form: ramp(t, 0, 0.36), gone: clamp((t - 0.95) / 0.4), ripples: [[0, 80, t - 0.34], [0, 80, t - 0.48], [0, 66, t - 0.58], [0, 66, t - 0.66]], white: t >= OUT_GO - 0.001 && t < OUT_HIT ? 0.8 : 0 });
+      ? { form: ramp(t, 0, 0.42) * 1.0, gone: clamp((t - 1.14) / 0.26), ripples: [[8, 78, t - 0.44], [2, 62, t - 0.9], [-6, 70, t - 1.0]] }
+      : { form: ramp(t, 0, 0.36), gone: clamp((t - 0.95) / 0.4), ripples: [[0, 80, t - 0.34], [0, 66, t - 0.58]], white: t >= OUT_GO - 0.001 && t < OUT_HIT ? 0.8 : 0 }, deg);
     const hitI = Math.round(IN_HIT * 30), outI = Math.round(OUT_HIT * 30);
     const gpx = g.px, gz = g.z;
     if (inn && i < hitI) {
-      const im = drawQa(fr, view, { glass: GLASS.y });
+      const im = drawQa(fr, view, { glass: GLASS.y, glassAt: deg });
       inGlass(g, im.px, 0.9 * ramp(t, 0.36, 0.46));
       const d = drawQa(fr, view);
       both(d.px, d.z, gpx, gz);
@@ -300,7 +310,7 @@ export function paintList(name: string, i: number, view: PaintView): QaPicture {
         own.d.set(d.px.d);
         for (let y = hy - 14; y < hy + 13; y++) for (let x = hx - 12; x < hx + 13; x++) { const k = Math.floor(y) * W + Math.floor(x); if (d.px.d[k * 4 + 3] > 200 && Math.abs(x - hx) + Math.abs(y - hy) * 0.8 < 15) over(d.px.d, k, DARK, 0.92); }
         both(d.px, d.z, gpx, gz);
-        const go = d.st.at([0, GLASS.y, 74]);
+        const go = on(74);
         lay(d.px, { cut, from: own, to: [mixn(hx, go[0], 0.45), mixn(hy, go[1], 0.45) - 8], size: 1, turn: 0.4, flat: 0.9, glass: 1 });
         return done(d.px, d);
       }
@@ -309,15 +319,15 @@ export function paintList(name: string, i: number, view: PaintView): QaPicture {
     }
     if (!inn && t > 0.2) {
       // SHE IS IN IT before she is out of it: small and dark, coming nearer; her eyes first
-      const k = ramp(t, 0.2, 0.55), im = drawQa({ ...frameOf(m, outI), x: { ...fr.x, eyes: 2, hot: 0 } }, view, { glass: GLASS.y - 6 });
-      const far = new Px(W, H), z = 0.55 + 0.45 * k, [gx, gy] = st.at([0, GLASS.y, 20]);
+      const k = ramp(t, 0.2, 0.55), im = drawQa({ ...frameOf(m, outI), x: { ...fr.x, eyes: 2, hot: 0 } }, view, { glass: GLASS.y - 6, glassAt: deg });
+      const far = new Px(W, H), z = 0.55 + 0.45 * k, [gx, gy] = on(20);
       for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const X = Math.floor(gx + (x - gx) / z), Y = Math.floor(gy + (y - gy) / z); if (X < 0 || Y < 0 || X >= W || Y >= H) continue; for (let n = 0; n < 4; n++) far.d[(y * W + x) * 4 + n] = im.px.d[(Y * W + X) * 4 + n]; }
       inGlass(g, far, 0.25 + 0.7 * k);
     }
     const px = new Px(W, H);
     px.d.set(gpx.d);
-    if (inn) panes(px, st, name, hitI, view, clamp((t - IN_HIT + 1 / 30) / 0.36));
-    else if (i >= Math.round(OUT_GO * 30)) panes(px, st, name, outI, view, i === outI - 1 ? 0.3 : 0.68, 6);
+    if (inn) panes(px, st, on(62), m, `${name}${deg}`, hitI, view, clamp((t - IN_HIT + 1 / 30) / 0.36));
+    else if (i >= Math.round(OUT_GO * 30)) panes(px, st, on(62), m, name, outI, view, i === outI - 1 ? 0.3 : 0.68, 6);
     return done(px, null);
   }
   if (m.kind === 'die' && t >= DIE_PARTS) {

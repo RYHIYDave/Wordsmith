@@ -3,7 +3,7 @@
 // reached by its own ease: what is held is held, trembling; a blow is two frames; the follow-through is long.
 // HER CLOTH (`clothOf`): her skirt and her hanging sleeves are chains stepped 120 times a second through the move; her train is drawn after her
 // over the floor. Her panes, her looking-glass and her death: art/gqueen_anew_glass.ts.
-import { QA_BODY, clamp, combIn, mixn } from './gqueen_anew';
+import { QA_BODY, SCALE, clamp, combIn, mixn } from './gqueen_anew';
 import type { QaCloth, QaExtra, QaFrame } from './gqueen_anew';
 import { TILE3 } from './new_mobs3';
 import { add, len, lerp3, mul, norm, solve, standing, sub } from './skeleton';
@@ -70,6 +70,8 @@ export interface QaMove {
   pose: (t: number) => Pose;
   /** What the skeleton cannot say: her comb out of her hand. */
   comb?: (t: number) => QaExtra['comb'];
+  /** How she stands at a moment, where that is said another way than by `pose` (her entrance). */
+  stood?: (t: number) => Stood;
   /** She lies in the picture some other way than whole (art/gqueen_anew_glass.ts): into the glass, out of it, dying. */
   kind?: 'in' | 'out' | 'die' | 'reflect' | 'shatter';
 }
@@ -84,13 +86,13 @@ const idle: QaMove = {
       lhz: R.lhz + 0.7 * Math.sin(a + 0.6), rhz: R.rhz + 0.5 * Math.sin(a + 1), curl: R.curl + 0.1 * Math.sin(a), flash: -1 + flashes([0.7, 2.0])(t) };
   },
 };
-const SPEED = 2.0 * TILE3, WALK = 16 / 12;
+const SPEED = (2.0 * TILE3) / SCALE, WALK = 16 / 12;
 const walk: QaMove = {
   long: WALK, fps: 12, n: 16, loop: true, go: () => SPEED,
   pose: (t) => { const a = (t / WALK) * Math.PI * 2; return { ...R, pz: R.pz + 1 + 0.6 * Math.sin(a), pitch: 5, bend: 0, faceUp: 4, faceTurn: -3, twist: 0, rhx: -2, rhy: -21, lhx: 11, lhy: 13, lhz: -12, side: 0.6 * Math.sin(a), flash: -1 + flashes([0.1, 1.2])(t) }; },
 };
 // --- THE COMB: from a statue to full length in two frames ---
-export const LUNGE = 1.6 * TILE3;
+export const LUNGE = (1.6 * TILE3) / SCALE;
 const CB = [f(22), f(24)] as const;
 const COCKED: Partial<Pose> = {
   pz: 17, px: -9, yaw: -34, twist: -34, pitch: -14, bend: -20, side: 3, faceTurn: 6, faceUp: 0, faceTilt: 6, rhx: -14, rhy: -11, rhz: 24, re: 60, az: 6, el: 16, cr: 80,
@@ -110,12 +112,25 @@ const attack: QaMove = {
   ], { rhz: (t) => shiver(t, 0.7, 2) * held(f(12), CB[0])(t), pz: (t) => shiver(t, 0.4, 4) * held(f(12), CB[0])(t), flash: flashes([f(6), f(15)], [f(22), f(29)]) }, { end: { px: LUNGE } }),
 };
 // --- LOOKING GLASS ---
-const AT_GLASS: Partial<Pose> = { yaw: 80, twist: 8, pitch: 3, bend: 4, py: -5, faceTurn: 84, faceUp: 3, faceTilt: 0, lhx: 2, lhy: 25, lhz: 4, le: -20, curl: 0, wrist: 50, rhx: 14, rhy: 4, rhz: -14, az: 40, el: -65, cr: 90, eyes: 1.6 };
+/** WHERE HER GLASS STANDS, degrees to her left of the way she faces, by the side she is seen from: always beyond her and broad to the eye, never on its
+ * edge and never before her. She turns to it, whichever way that is. */
+export const GLASS_AT: Readonly<Record<string, number>> = { front: 90, back: 90, toward: 135, side: 135, away: 45, backL: -90, frontL: -90, sideL: -135 };
 export const IN_HIT = f(26), OUT_GO = f(18), OUT_HIT = f(20);
-const glassIn: QaMove = {
-  long: 1.4, fps: 30, n: 43, kind: 'in',
-  pose: beats(1.4, [[f(4), { faceTurn: 50, yaw: 14 }], [f(13), AT_GLASS], [f(23), { ...AT_GLASS, py: -4, pitch: 5, eyes: 2 }, 'lin'], [IN_HIT, { ...AT_GLASS, py: 0, pitch: 9 }, 'lin']], { flash: flashes([f(5), f(20)]) }, { end: { ...AT_GLASS } }),
-};
+const INS = new Map<number, QaMove>();
+export function glassInAt(deg: number): QaMove {
+  const have = INS.get(deg);
+  if (have) return have;
+  const c = Math.cos((deg - 90) * D), n = Math.sin((deg - 90) * D), t = (x: number, y: number): [number, number] => [x * c - y * n, x * n + y * c], [lx, ly] = t(2, 25), [rx, ry] = t(14, 4);
+  const back = (k: number): Partial<Pose> => { const [px, py] = t(0, k); return { px, py }; };
+  const at: Partial<Pose> = { yaw: deg - 10, twist: 8, pitch: 3, bend: 4, ...back(-5), faceTurn: deg - 6, faceUp: 3, faceTilt: 0, lhx: lx, lhy: ly, lhz: 4, le: -20, curl: 0, wrist: 50, rhx: rx, rhy: ry, rhz: -14, az: deg - 50, el: -65, cr: 90, eyes: 1.6 };
+  const m: QaMove = {
+    long: 1.4, fps: 30, n: 43, kind: 'in',
+    pose: beats(1.4, [[f(4), { faceTurn: deg * 0.55, yaw: deg * 0.16 }], [f(13), at], [f(23), { ...at, ...back(-4), pitch: 5, eyes: 2 }, 'lin'], [IN_HIT, { ...at, ...back(0), pitch: 9 }, 'lin']], { flash: flashes([f(5), f(20)]) }, { end: { ...at } }),
+  };
+  INS.set(deg, m);
+  return m;
+}
+const glassIn = glassInAt(90);
 const COMING: Partial<Pose> = { px: 8, py: 4, pz: 8, yaw: 4, twist: 22, pitch: 22, bend: 18, faceTurn: 0, faceUp: 2, rhx: 29, rhy: 0, rhz: 8, re: 10, az: 0, el: -14, cr: 80, lhx: -14, lhy: 18, lhz: 8, curl: 0, eyes: 2, hot: 1 };
 const glassOut: QaMove = {
   long: 1.5, fps: 30, n: 46, kind: 'out',
@@ -166,6 +181,7 @@ export function boned(p: Pose): Bones {
 export interface Stood { s: Skeleton; x: QaExtra; yaw: number }
 export function stoodAt(m: QaMove, t0: number): Stood {
   const t = m.loop ? ((t0 % m.long) + m.long) % m.long : clamp(t0, 0, m.long);
+  if (m.stood) return m.stood(t);
   return stand(m.pose(t), m.comb?.(t));
 }
 export function stand(p: Pose, comb: QaExtra['comb'] = null): Stood {

@@ -14,6 +14,7 @@ const SceneSafe := preload("res://scripts/scene_safe.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
+const GqueenAnew := preload("res://scripts/gqueen_anew.gd")
 const Warchief := preload("res://scripts/act1/warchief.gd")
 const Crawler := preload("res://scripts/act1/crawler.gd")
 const Unfinished := preload("res://scripts/act1/unfinished.gd")
@@ -250,6 +251,10 @@ func _fetch_lairs() -> void:
 			continue
 		# (floor 7's Carrion Queen, taken in a move at a time since the launch audit, 13 Dec 2026: her eight-sided pictures, 182 sheets,
 		# 2.5 GB whole: act1/queen.gd WANT_MOVES)
+		if m.kind == "gqueen" and m.art.name == GqueenAnew.DRAWN:
+			if m.world.distance_to(hero.world) <= FETCH_NEAR:
+				GqueenAnew.hold(m)
+			continue
 		if not (FETCH_AT.has(m.kind) or (m.kind == "unfinished" and Unfinished.UF2) or m.kind == "queen"):
 			continue
 		var area = map.area(str(FETCH_AT[m.kind])) if FETCH_AT.has(m.kind) else null
@@ -1303,7 +1308,7 @@ func arrive(m: Monster) -> void:
 ## THE TEN REDRAWN (his card “Upgrade the ten dumbest-looking enemies to the new art rules”): the figure a monster of `figure` is drawn
 ## from, each one's switch as it is (act1/brute2.gd, qgolem2.gd, bat2.gd, wolf2.gd, rubbling2.gd, leech2.gd, devil2.gd, spawn2.gd, act2/inkling2.gd).
 static func redrawn(figure: String) -> String:
-	return Spawn2.figure_of(Devil2.figure_of(Inkling2.figure_of(Leech2.figure_of(Rubbling2.figure_of(Wolf2.figure_of(Bat2.figure_of(Qgolem2.figure_of(Brute2.figure_of(figure)))))))))
+	return GqueenAnew.figure_of(Spawn2.figure_of(Devil2.figure_of(Inkling2.figure_of(Leech2.figure_of(Rubbling2.figure_of(Wolf2.figure_of(Bat2.figure_of(Qgolem2.figure_of(Brute2.figure_of(figure))))))))))
 
 
 ## A redrawn figure's lists as baked ({sides, lists}); null for any other figure.
@@ -1326,6 +1331,9 @@ static func redrawn_lists(drawn: String) -> Variant:
 		return Devil2.lists_of()
 	if drawn == Spawn2.DRAWN:
 		return Spawn2.lists_of()
+	# (the Queen of Glass painted anew, off: gqueen_anew.gd)
+	if drawn == GqueenAnew.DRAWN:
+		return GqueenAnew.lists_of()
 	return null
 
 

@@ -24,6 +24,13 @@ const TALL = buildOf(91, 1.3, { shoulders: 0.8, chest: 0.8, depth: 0.84, waist: 
 export const QA_BODY: Build = { ...TALL, neck: TALL.neck * 1.34 };
 export const QA_CANVAS = { w: 560, h: 420, ax: 250, ay: 290 };
 
+/** Her size in the picture over her own lengths: her head a quarter higher than it was, her crown above that. */
+export const SCALE = 0.9;
+export function qaStage(view: PaintView): Stage {
+  const { ax, ay } = QA_CANVAS, st = stage(view, ax, ay, QA_CANVAS), at0 = st.at, near0 = st.near, seen0 = st.seen;
+  return { ...st, at: (p) => { const [x, y] = at0(p); return [ax + (x - ax) * SCALE, ay + (y - ay) * SCALE]; }, near: (p) => near0(p) * SCALE, seen: (v) => mul(seen0(v) as V3, SCALE) };
+}
+
 // --- WHAT SHE IS MADE OF: seven tones each, darkest first ----------------------------------------------------------------------------------
 /** Satin, nearly black: it gives back the light only in hard strips. */
 const GOWN = ramp7('#07051a', '#0f0a2c', '#1c1244', '#321f66', '#543790', '#8b68c4', '#d8c2f4');
@@ -121,8 +128,8 @@ export function layGlass(out: Px, zs: Float32Array | null, st: Stage, list: read
 
 /** HER CROWN: frozen water, thrown: the way round it (0 her brow), how tall, how wide at its root, how far it leans out, and round after its neighbour. */
 const CROWN: readonly (readonly [number, number, number, number, number])[] = [
-  [4, 17, 5.0, 0.16, 6], [34, 25, 5.6, 0.34, 10], [66, 15, 5.0, 0.7, 8], [94, 29, 6.0, 0.56, 14], [124, 19, 5.2, 0.86, 10], [152, 35, 6.4, 0.66, 8], [184, 23, 5.6, 0.92, -8],
-  [216, 38, 6.8, 0.6, -10], [248, 21, 5.4, 0.86, -14], [278, 28, 6.0, 0.54, -12], [306, 14, 5.0, 0.7, -8], [335, 21, 5.4, 0.28, -8],
+  [4, 17, 5.0, 0.16, 6], [34, 25, 5.6, 0.34, 10], [66, 15, 5.0, 0.7, 8], [94, 29, 6.0, 0.56, 14], [124, 19, 5.2, 0.86, 10], [152, 32, 6.4, 0.66, 8], [184, 23, 5.6, 0.92, -8],
+  [216, 34, 6.8, 0.6, -10], [248, 21, 5.4, 0.86, -14], [278, 28, 6.0, 0.54, -12], [306, 14, 5.0, 0.7, -8], [335, 21, 5.4, 0.28, -8],
   [19, 9, 4.6, 0.3, 0], [80, 10, 5, 0.8, 0], [138, 11, 5, 1, 0], [200, 12, 5, 1, 0], [262, 10, 5, 0.9, 0], [320, 9, 4.6, 0.5, 0],
 ];
 export function crownOf(s: Skeleton, gone = 0): Splinter[] {
@@ -165,9 +172,9 @@ function hand(b: Solid7, name: string, m: number, w: V3, d: V3, n: V3, side: num
 
 /** HER, one moment, from one side, before the light goes round her edge. */
 export interface QaDrawn { px: Px; ax: number; ay: number; z: Float32Array; st: Stage; dr: Drawn7; tip: [number, number]; head: [number, number]; hot: number }
-export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass?: number } = {}): QaDrawn {
+export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass?: number; glassAt?: number; noComb?: boolean } = {}): QaDrawn {
   const { w: W, h: H, ax, ay } = QA_CANVAS;
-  const st = stage(view, ax, ay, QA_CANVAS);
+  const st = qaStage(view);
   const { s, x, cloth } = fr;
   const b = new Solid7();
   b.fire = PINK;
@@ -304,12 +311,13 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
     if (left) {
       const n0 = sq(add([0, 0, 1], mul(hf, -0.3)), fd), n1 = turnV(n0, fd, x.roll), axis = cross(n1, fd);
       hand(b, 'handL', skin, wr, turnV(fd, axis, -x.wrist), turnV(n1, axis, -x.wrist), -1, x.curl);
-    } else if (x.comb) hand(b, 'handR', skin, wr, fd, sq([0, 0, 1], fd), 1, 0.35);
+    } else if (o.noComb) { const n0 = sq(add([0, 0, 1], mul(hf, -0.3)), fd); hand(b, 'handR', skin, wr, fd, n0, 1, 0.05); }
+    else if (x.comb) hand(b, 'handR', skin, wr, fd, sq([0, 0, 1], fd), 1, 0.35);
   }
 
   // --- THE COMB ---------------------------------------------------------------------------------------------------------------------------------
   const cm = x.comb ? combOf(x.comb.at, x.comb.way, x.comb.across) : combIn(s);
-  {
+  if (!o.noComb) {
     const { back: c, way: w, across: a } = cm, n = cross(a, w);
     const P = (k: number, h: number): V3 => at3(c, a, k * COMB.half * 1.25, w, h - 1.5 * k * k);
     // (its back a crescent of silver, its horns curled)
@@ -365,10 +373,12 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
   void white;
 
   // (HER IMAGE IN A GLASS that stands across her left at `glass`: every piece of her turned over in it, so the comb is in the other hand)
-  const over = (p: V3): V3 => [p[0], 2 * (o.glass as number) - p[1], p[2]];
+  const gA = ((o.glassAt ?? 90) - 90) * D, gc = Math.cos(2 * gA), gs = Math.sin(2 * gA), gn: V3 = [-Math.sin(gA), Math.cos(gA), 0];
+  const flipped = (p: V3): V3 => [p[0] * gc + p[1] * gs, p[0] * gs - p[1] * gc, p[2]];
+  const over = (p: V3): V3 => add(flipped(p), mul(gn, 2 * (o.glass as number)));
   let crown = o.crown === false ? [] : crownOf(s, x.crown);
   if (o.glass !== undefined) {
-    b.tris.forEach((t, i) => { b.tris[i] = { ...t, p: [over(t.p[0]), over(t.p[1]), over(t.p[2])], n: [t.n[0], -t.n[1], t.n[2]] }; });
+    b.tris.forEach((t, i) => { b.tris[i] = { ...t, p: [over(t.p[0]), over(t.p[1]), over(t.p[2])], n: flipped(t.n) }; });
     b.glows.length = 0;
     crown = crown.map((c) => ({ ...c, a: over(c.a), b: over(c.b), tip: over(c.tip) }));
   }

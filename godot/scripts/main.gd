@@ -1560,6 +1560,9 @@ func _ready() -> void:
 	# (THE QUEEN OF THE HIGH CITY'S ENTRANCE, off till his yes: `--gqueenintro=1`: boss_cines/gqueen.gd)
 	if _arg("gqueenintro") != "":
 		load("res://scripts/boss_cines/gqueen.gd").GQUEEN_INTRO = _arg("gqueenintro") == "1"
+	# (THE QUEEN OF GLASS PAINTED ANEW, off: `--gqueenanew=1`: gqueen_anew.gd GQUEEN_ANEW)
+	if _arg("gqueenanew") != "":
+		preload("res://scripts/gqueen_anew.gd").GQUEEN_ANEW = _arg("gqueenanew") == "1"
 	# (THE MOTH'S ENTRANCE, off till his yes: `--mothintro=1`: boss_cines/moth.gd)
 	if _arg("mothintro") != "":
 		load("res://scripts/boss_cines/moth.gd").MOTH_INTRO = _arg("mothintro") == "1"
@@ -6488,6 +6491,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE KNIGHT ASLEEP IN THE KNIGHT-CAPTAIN: --only=captainknight, check_captain_knight.gd)
 	if _arg("only") == "captainknight":
 		await preload("res://scripts/check_captain_knight.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE QUEEN OF GLASS PAINTED ANEW, her moves pictured and fought: check_gqueen_anew.gd)
+	if _arg("only") == "gqueenanew":
+		await preload("res://scripts/check_gqueen_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "boss":

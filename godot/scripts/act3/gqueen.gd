@@ -194,7 +194,8 @@ func say(m, text: String, secs := float(TALK["secs"])) -> void:
 	P["say_t"] = secs
 	P["say_secs"] = secs
 	P["say_at"] = mir if d <= near else h + (mir - h) / d * near
-	P["say_lift"] = float(TALK["lift"]) if d <= near else 40.0
+	# (she painted anew is taller: her mirror's words clear of what stands over her)
+	P["say_lift"] = float(TALK["lift"]) if d <= near else (62.0 if preload("res://scripts/gqueen_anew.gd").GQUEEN_ANEW else 40.0)
 
 
 func tick(m, dt: float, _dist: float, _hero) -> bool:

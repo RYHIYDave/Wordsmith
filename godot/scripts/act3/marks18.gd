@@ -30,6 +30,7 @@ const QG := preload("res://scripts/act3/qguard.gd")
 const RF := preload("res://scripts/act3/reflection.gd")
 const QN := preload("res://scripts/act3/gqueen.gd")
 const PF := preload("res://scripts/pixel_font.gd")
+const Anew := preload("res://scripts/gqueen_anew.gd")
 
 const GLASS: Array[Color] = [Color("#6a7086"), Color("#b8c0d8"), Color("#eef2ff"), Color("#ffffff")]
 const PINK: Array[Color] = [Color("#7a1640"), Color("#ff3a78"), Color("#ff9cc4"), Color("#fff0f6")]
@@ -235,6 +236,11 @@ static func _stand_hall(P, p: Dictionary) -> void:
 		var w: Vector2 = g[0]
 		var k := 2 + ki if ki >= 0 else (1 if QN.AWAKE_ORDER.slice(0, awake).has(i) else 0)
 		P._film_one(p, "fx_glass%d" % i, P._still(name, "stand", k), w, w.x + w.y, flip)
+	if Anew.GQUEEN_ANEW:
+		var places: Array = []
+		for i in 12:
+			places.append(QN.pier_glass(F, i)[0] if not flip else null)
+		Anew.glasses(P, p, places, since, BURST0)
 	# HER MIRROR at the hall's end
 	var mir: Vector2 = F["mirror"]
 	var c: int = p["c"]
@@ -273,7 +279,10 @@ static func _stand_ring(P, p: Dictionary) -> void:
 		P._film_one(p, "fx_ring%d" % i, P._still(name, "stand", k), q, q.x + q.y, false)
 		# (her in it, cold and faint, only in its glass)
 		if k == 0 and _alive(src):
-			_her_in_glass(P, p, "fx_her%d" % i, gi, q, src)
+			if Anew.mine(src.art):
+				Anew.in_ring(P, p, "fx_her%d" % i, gi, q, src, i == int(p["a"]))
+			else:
+				_her_in_glass(P, p, "fx_her%d" % i, gi, q, src)
 		else:
 			_hide(p, "fx_her%d" % i)
 
@@ -343,7 +352,9 @@ static func draw(P, p: Dictionary) -> void:
 				var k := minf(1.0, t / maxf(0.1, float(p["c"]) + float(b["after"])))
 				GW.fan(P, Vector2(p["a"], p["b"]), Vector2(1, 0), 1, -PI, PI, b["burst"], k, P._clock)
 		"gqueen:cloud":
-			if P.has_film("gq_cloud"):
+			if Anew.GQUEEN_ANEW:
+				Anew.poison(P, Iso.to_screen(p["x"], p["y"]), t, float(QN.CLOUD["r"]), float(QN.CLOUD["long"]))
+			elif P.has_film("gq_cloud"):
 				var n: int = P._fx["films"]["gq_cloud"]["n"]
 				P._film_pic(P, "gq_cloud", "floor", mini(floori(t * 8.0), n - 1), Iso.to_screen(p["x"], p["y"]), false)
 		"gqueen:ring":
@@ -378,6 +389,15 @@ static func _shatter_glass(P, c: CanvasItem, F: Dictionary, since: float, air: b
 		return
 	var flying := since < BURST0 + FLY + 0.15
 	if flying != air:
+		return
+	if Anew.GQUEEN_ANEW:
+		var where := func(a: float, b: float) -> Vector2:
+			var w := QN.hall_at(F, a, b)
+			return Iso.to_screen(w.x, w.y)
+		if air:
+			Anew.flying(c, tab, since - BURST0, where)
+		else:
+			Anew.lying(c, tab[clampi(floori((since - BURST0) * 15.0), 0, tab.size() - 1)], P._clock, (since - BURST0 - FLY) / (LIE1 - BURST0 - FLY), where)
 		return
 	var pieces: Array = tab[clampi(floori((since - BURST0) * 15.0), 0, tab.size() - 1)]
 	var step := 1 if flying else 3
@@ -516,6 +536,16 @@ static func _ring_air(P, c: CanvasItem, p: Dictionary) -> void:
 			if int(p["b"]) & (1 << i):
 				continue
 			var q: Vector2 = spots[i]
+			if Anew.GQUEEN_ANEW:
+				# (long pieces of it, each in its own time)
+				var from := Iso.to_screen(q.x, q.y) - Vector2(0, 60)
+				var to := Iso.to_screen(h.x, h.y) - Vector2(0, 26)
+				for j in 7:
+					var h1 := GP.hash(i, j, 89)
+					var u := clampf(k * 1.25 - 0.3 * h1, 0.0, 1.0)
+					if u < 1.0:
+						Anew.piece(c, from.lerp(to, u) + Vector2(h1 - 0.5, GP.hash(j, i, 89) - 0.5) * 56.0 * (1.0 - u), (to - from).angle(), 16.0 + 18.0 * h1, 4.0, t * 14.0 + j, j == floori(k * 7.0))
+				continue
 			for j in 7:
 				var u := minf(1.0, k + j * 0.04)
 				var w := q.lerp(h, u)

@@ -70,6 +70,7 @@ const CHAIN_TEXT := Color("#f2eee6")
 const CHAIN_EDGE := Color("#9a98a8")
 const Stoker := preload("res://scripts/stoker.gd")
 const Fleshmancer := preload("res://scripts/fleshmancer.gd")
+const GqueenAnew := preload("res://scripts/gqueen_anew.gd")
 const MiniFm := preload("res://scripts/minifm.gd")
 const Keybearers := preload("res://scripts/keybearers.gd")
 ## (FLOOR 2 LONGER, THE CELL ROW: the turnkey, by his own rules: turnkey.gd; cell_row.gd)
@@ -2895,6 +2896,11 @@ func _show() -> void:
 	_lit_f = f
 	if had or not (f.get("lights", []) as Array).is_empty():
 		_lights.queue_redraw()
+	if kind == "gqueen":
+		GqueenAnew.dress(_sprite, art, _list)
+		# (painted anew she is taller: what she says stands over what she carries, as high over her as it did)
+		if art.name == GqueenAnew.DRAWN:
+			say_off.y = SAY_LIFT - (GqueenAnew.TOP + 42.0)
 	_sprite.texture = f["tex"]
 	_sprite.offset = f["offset"]
 	_sprite.flip_h = f["flip"]
@@ -3025,6 +3031,9 @@ var _over: _Over
 func _head() -> float:
 	Looks.ready_up()
 	# (THE BARS BY THE FIGURE, behind its switch, off: a redrawn figure's own top: bars_by_figure.gd)
+	# (THE QUEEN OF GLASS PAINTED ANEW, off: over her crown)
+	if GqueenAnew.mine(art):
+		return GqueenAnew.top(_sprite)
 	var own: float = BarsByFigure.top_of(art.name) if art != null else -1.0
 	if own >= 0.0:
 		return own
