@@ -7,6 +7,7 @@ import { ENEMY_RIM } from '../src/art/mkit';
 import { Comp, about, placedBits, sub, mul } from '../src/art/ratking_parts';
 import * as G from '../src/art/ratking_grate';
 import * as H from '../src/art/ratking_herald';
+import * as B from '../src/art/ratking_giant';
 import * as K from '../src/art/ratking_knot';
 import type { V3 } from '../src/art/skeleton';
 import { encodePng } from './png.mjs';
@@ -76,22 +77,23 @@ shots.push({ name: 'first', frames: 125, hero: [112.6, 90.2], bars: false, pics:
   const D = 2;
   const c = new Comp(400 * D, 290 * D, 120 * D, 210 * D, D);
   G.archInto(c, { broke: 1, crack: 1 });
-  K.burstInto(c);
-  K.leapers(c);
+  B.knotInto(c, 1);
+  B.leapers(c);
   G.BARS_Y.forEach((y, i) => c.add(G.tornBar(`t${i}`, y * 1.25, i % 2 === 0, 90 + 20 * (i % 3), Math.sign(y || 1) * 1.1)));
   ([[[150, -104, 40], [0.6, -0.5, 0.6], 46, 9], [[40, -110, 96], [0.2, 0.7, 0.7], 40, -7], [[190, 90, 60], [0.8, 0.3, -0.5], 44, 8], [[90, 96, 132], [0.3, -0.8, 0.5], 36, 6], [[226, -10, 112], [0.7, 0.6, 0.3], 38, -8]] as [V3, V3, number, number][]).forEach(([p, w, l, b], i) => c.add(G.flying(`f${i}`, p, w, l, b)));
   for (let i = 0; i < 16; i++) c.add(G.stoneBit(`s${i}`, [30 + 11 * i, (i % 2 ? 1 : -1) * (78 + ((i * 37) % 50)), 6 + ((i * 53) % 110)], 3 + (i % 4) * 1.6, i));
-  c.add(placedBits(H.heraldBits(H.FLUNG), [116, 4, 162], 10, S, (v) => about(v, [0, 1, 0], -24)));
+  c.add(placedBits(H.heraldBits(H.FLUNG), [150, 40, 150], 10, S, (v) => about(v, [0, 1, 0], -24)));
   shots.push({ name: 'knot', hero: [122, 86], aim: floor([112, 6, 0]), up: 101, zoom: 2, pics: [shade('sh3', [100, 0, 0], 104, 150), save('knot', c.done(ENEMY_RIM), 120 * D, 210 * D, D, [0, 0, 0], 70)], lights: [[...floor([90, 0, 0]), 40, 110, 1], [...floor([130, 0, 0]), 14, 100, 0.8], [...floor([116, 4, 0]), 92, 60, 1], [...GATE, 24, 60, 0.7]] });
 }
 // --- THE KING, REARED ---
 {
-  const D = 2;
-  const at: V3 = [230, 10, 0];
-  const c = new Comp(260 * D, 270 * D, 130 * D, 228 * D, D);
-  K.kingInto(c);
-  c.add(herald(H.CROWNED, K.TOP, 0));
-  const hole = gate('hole2', D, (g) => { G.archInto(g, { broke: 1, crack: 1 }); G.BARS_Y.forEach((y, i) => { if (i % 3 !== 1) g.add(G.tornBar(`t${i}`, y * 1.2, i % 2 === 0, 120, Math.sign(y || 1) * 0.6)); }); });
-  shots.push({ name: 'king', hero: floor([420, 150, 0]), aim: floor([300, 70, 0]), up: 80, zoom: 2, pics: [hole, shade('sh4', at, 106, 160), save('king', c.done(ENEMY_RIM), 130 * D, 228 * D, D, at, 10)], lights: [[...floor(at), 60, 120, 1], [...floor(at), 8, 100, 0.9], [...floor(at), 90, 50, 0.8], [...GATE, 20, 60, 0.7]] });
+  const D = 1.8;
+  const at: V3 = [215, 0, 0];
+  const c = new Comp(Math.ceil(360 * D), Math.ceil(290 * D), 190 * D, 235 * D, D);
+  const YAW = 38;
+  B.giantInto(c, B.REARED, [0, 0, 0], YAW);
+  c.add(herald(H.CROWNED, about(B.browOf(B.REARED), [0, 0, 1], YAW), YAW - 24));
+  const hole = gate('hole2', 2, (g) => { G.archInto(g, { broke: 1, crack: 1 }); G.BARS_Y.forEach((y, i) => { if (i % 3 !== 1) g.add(G.tornBar(`t${i}`, y * 1.2, i % 2 === 0, 120, Math.sign(y || 1) * 0.6)); }); });
+  shots.push({ name: 'king', hero: floor([410, 190, 0]), aim: floor([255, 60, 0]), up: 88, zoom: 1.8, pics: [hole, shade('sh4', at, 106, 160), save('king', c.done(ENEMY_RIM), 190 * D, 235 * D, D, at, 10)], lights: [[...floor(at), 60, 120, 1], [...floor(at), 8, 100, 0.9], [...floor(at), 90, 50, 0.8], [...GATE, 20, 60, 0.7]] });
 }
 writeFileSync(`${DIR}/shots.json`, JSON.stringify(shots, null, 1));
