@@ -399,6 +399,17 @@ func _pics_mb() -> float:
 	return Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0
 
 
+func _drawn_sheets(nd: Node, out: Dictionary) -> Dictionary:
+	if nd is Sprite2D and nd.is_visible_in_tree() and nd.texture != null:
+		var tx: Texture2D = nd.texture
+		if tx is AtlasTexture and tx.atlas != null:
+			tx = tx.atlas
+		out[tx.resource_path] = true
+	for c in nd.get_children():
+		_drawn_sheets(c, out)
+	return out
+
+
 func _entrance_in_hand(kind: String) -> Array:
 	var out: Array = []
 	for f in ResourceLoader.list_directory("res://assets/monsters"):
@@ -540,6 +551,7 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 				var on_scr: bool = Rect2(0.0, bar_h, Vs.x, Vs.y - 2.0 * bar_h).intersects(hb)
 				if X.has("hero_on") and bool(X["hero_on"]) != on_scr:
 					X["flips"] = int(X.get("flips", 0)) + 1
+					print("BOSSINTRO FLIP %.2f s: the hero %s the frame, his box %s, the band %s" % [t, "into" if on_scr else "out of", hb, Rect2(0.0, bar_h, Vs.x, Vs.y - 2.0 * bar_h)])
 				X["hero_on"] = on_scr
 			if not C._shot.is_empty() and float(C._k) >= 0.95 and not C._out and bar_h > 0.0:
 				if float(X.get("leap_from", -1.0)) < 0.0:
@@ -644,7 +656,9 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 	var left_over: bool = Cine._on != null or M._hud.card_only or not M._hud.visible or (M._mini != null and not M._mini.visible) or h.lean != Vector2.ZERO or (h._cam != null and h._cam.zoom != Vector2.ONE) or boss.cine != null
 	_line(not left_over, "%s: nothing of it left on the screen 4 s into the fight (bars %s, writing back %s, map back %s, camera zoom %s, lean %s)" % [tag, Cine._on != null, M._hud.visible and not M._hud.card_only, M._mini == null or M._mini.visible, h._cam.zoom if h._cam != null else Vector2.ONE, h.lean])
 	await _secs(1.0)
-	var still := _entrance_in_hand(kind)
+	# (what his entrance leaves lying in the place for good, the Chained One's broken pillars, is still drawn from its sheet: not counted)
+	var drawn := _drawn_sheets(M.get_tree().root, {})
+	var still := _entrance_in_hand(kind).filter(func(f): return not drawn.has("res://assets/monsters/" + str(f)))
 	print("BOSSINTRO MEM %s: %.1f MB of pictures at most till the fight; %.1f MB 5 s into it" % [tag, Q["most"], _pics_mb()])
 	if on:
 		_line(still.is_empty(), "ON: his entrance's own pictures let go of 5 s into the fight (still in hand: %s)" % [still])
