@@ -110,7 +110,7 @@ export function feather(len: number, turn: number, bow = 0.12, flat = 1, silver 
         // (its barbs lie toward its tip; where two let go of each other, it is torn open)
         const comb = u - Math.abs(v) * 0.9;
         const k = Math.floor(comb * 26);
-        const torn = len > 80 && hash(k, v < 0 ? 1 : 2, Math.round(len) + 1998) > 0.9 && Math.abs(v) > wide * 0.35;
+        const torn = len > 115 && hash(k, v < 0 ? 1 : 2, Math.round(len) + 1998) > 0.9 && Math.abs(v) > wide * 0.35;
         if (!torn) col = Math.abs(v) > wide - 2.4 / len ? vane[4] : vane[(v < 0 ? 3 : 2) - (hash(k, 3, 1999) > 0.6 ? 1 : 0)];
       }
       if (col) for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) px.set(x + a, y + b, col);
@@ -138,7 +138,8 @@ export function dust(near: boolean, k: number): Held {
     const far = lead * (near ? 0.9 : 1) * (0.6 + 0.55 * hash(j, 2, 1980));
     for (let i = 0; i < 15; i++) {
       const u = 0.42 + 0.58 * (i / 14);
-      if (hash(j, i, 1981) < 0.18) continue;
+      // (thinning as it goes: driven out, it comes apart)
+      if (hash(j, i, 1981) < 0.18 + 0.75 * Math.max(0, k - 0.45)) continue;
       const r = far * u;
       const m = (4 + 17 * u * u) * (0.65 + 0.6 * hash(j, i, 1982));
       const b = a + (hash(j, i, 1983) - 0.5) * 0.17;
@@ -146,7 +147,7 @@ export function dust(near: boolean, k: number): Held {
       S.egg(c, [[Math.cos(b), Math.sin(b), 0], [-Math.sin(b), Math.cos(b), 0], [0, 0, 1]], [m * 1.35, m, m * 0.9], (n, w) => {
         const g = hash(Math.floor((w[0] - w[1]) / 2.5), Math.floor((w[0] + w[1] - 2 * w[2]) / 2.5), 1985);
         const e = dot(n, V);
-        return e < 0.5 && g > e * 1.5 ? null : toneAt(n, DUST as never, -0.12 + 0.22 * (g - 0.5) + 0.25 * u - 0.12);
+        return e < 0.5 + 0.45 * k && g > e * (1.5 - 0.75 * k) ? null : toneAt(n, DUST as never, -0.12 + 0.22 * (g - 0.5) + 0.25 * u - 0.12);
       }, id++);
     }
   }

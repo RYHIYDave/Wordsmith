@@ -8,7 +8,6 @@ import type { Painted } from './kit';
 import { ENEMY_RIM, FLAME } from './mkit';
 import { paintBits } from './new_mobs3';
 import type { Bit } from './new_mobs3';
-import { MORE_TURN } from './sides_more';
 import { stage } from './skin';
 import { add, cross, mul, norm } from './skeleton';
 import type { V3 } from './skeleton';
@@ -42,23 +41,25 @@ export function landPose(): QueenPose {
   };
 }
 
-/** SHE SCREAMS: folded forward over the edge, her weight on her toes, her neck run out long and low at you, her beak as wide as it
- *  goes; her wings hunched high behind her, half shut, every feather on end. */
+/** Her wings in the scream: half open, thrown wide behind her as a cloak is, both broad to the eye: their undersides forward, hands hanging. */
+export const CLOAK: WingPose = { arm: [-0.3, 0.88, 0.34], fore: [0.02, 0.99, 0.06], hand: [0.05, 0.72, -0.7], top: [-0.92, 0, -0.15], tipTop: [-0.95, 0.1, -0.15], open: 1, fan: 0.9 };
+
+/** SHE SCREAMS: folded forward over the edge, her neck run out long and low at you, her beak as wide as it goes, her crown up; her wings
+ *  thrown wide behind her. */
 export function screamPose(): QueenPose {
-  const hunch: WingPose = { arm: [-0.55, 0.5, 0.62], fore: [-0.45, 0.8, 0.3], hand: [-0.2, 0.75, -0.62], top: [-0.85, 0, -0.1], tipTop: [-0.9, 0.2, -0.2], open: 1, fan: 1 };
   return {
     ...standPose(0),
-    body: [8, 0, 70],
-    pitch: -4,
+    body: [10, 0, 74],
+    pitch: 8,
     yaw: 0,
     roll: 0,
-    head: [128, -8, 92],
-    look: [1, -0.1, 0.3],
+    head: [150, 0, 84],
+    look: [1, 0, 0.16],
     gape: 1,
-    wings: [hunch, hunch],
-    feet: [[12, 24, 0], [8, -24, 0]],
+    wings: [CLOAK, CLOAK],
+    feet: [[14, 26, 0], [8, -26, 0]],
     grasp: [1, 1],
-    tail: 0.7,
+    tail: 1,
     heat: 1,
     ruffle: 1,
   };
@@ -83,21 +84,21 @@ function scream(P: QueenPose): Bit[] {
 /** THE LIGHT OF HER SCENE: her wings' undersides, which hang toward the eye, catch what light the road has (her own ramps, a step or
  *  so up them), so that they read as feathers and never as one dark shape. */
 const LIFT = 1.4;
-function litBits(P: QueenPose, t: number): Bit[] {
+function litBits(P: QueenPose, t: number, lit: number): Bit[] {
   const wide = P.gape >= 0.95;
   const own = wide ? queen2Bits(P, t).filter((b) => !(b.part === 'head' && (b.piece === 'jaw' || b.piece === 'maw'))).concat(scream(P)) : queen2Bits(P, t);
   return own.map((b) => {
     if (!b.part.startsWith('wing') || b.shape.k !== 'panel') return b;
     const skin = b.shape.skin;
-    return { ...b, shape: { ...b.shape, skin: (x: number, y: number, front: boolean, tone: number) => skin(x, y, front, Math.min(4, Math.round(tone + LIFT))) } };
+    return { ...b, shape: { ...b.shape, skin: (x: number, y: number, front: boolean, tone: number) => skin(x, y, front, Math.min(4, Math.round(tone + LIFT * lit))) } };
   });
 }
 
-/** A pose of hers painted from a side (`toward`: facing the eye). */
-export function paintEntrance(P: QueenPose, t = 0, side: 'toward' | 'front' | 'frontL' = 'toward', can: { w: number; h: number; ax: number; ay: number } = QE_CANVAS): Painted {
-  const front = stage('front', can.ax, can.ay, can);
-  const st = side === 'front' ? front : turnedStage(front, MORE_TURN[side]);
-  const lights = paintBits(st, litBits(P, t), mul(P.body, Q2_SCALE));
+/** A pose of hers painted turned `deg` from her front as the game has it (-45: facing the eye; -90: her other front); `lit`: how much of the
+ *  scene's own light is on her wings (1; 0: as her fight paints her). */
+export function paintEntrance(P: QueenPose, t = 0, deg = -45, lit = 1, can: { w: number; h: number; ax: number; ay: number } = QE_CANVAS): Painted {
+  const st = turnedStage(stage('front', can.ax, can.ay, can), deg);
+  const lights = paintBits(st, litBits(P, t, lit), mul(P.body, Q2_SCALE));
   return { px: st.whole(ENEMY_RIM), lights };
 }
 
