@@ -30,7 +30,7 @@ const shiver = (t: number, a: number, k: number): number => a * (Math.sin(t * 61
 const held = (a: number, b: number) => (t: number): number => ramp(t, a, a + 2 / 30) * (1 - ramp(t, b - 1 / 30, b));
 
 // --- HOW HE STANDS, as free as he is -------------------------------------------------------------------------------------------------------------------
-const L0: Plant = plantOf(B, 'L', {}, CO_REST), R0: Plant = plantOf(B, 'R', {}, CO_REST);
+export const L0: Plant = plantOf(B, 'L', {}, CO_REST), R0: Plant = plantOf(B, 'R', {}, CO_REST);
 const HANG = -(B.upperArm + B.foreArm);
 /** A whole pose: every number said. */
 const whole = (p: P): Bones => ({ ...CO_REST, hunch: 0, shrug: 0, ...p } as Bones);
@@ -103,7 +103,7 @@ export function hung(s: Skeleton, k: number): Skeleton {
 /** The bones of a pose. */
 export const boned = (q: Posed): Skeleton => hung(solve(B, q), q.gale ?? 0);
 export const stood = (m: CaMove, t: number): Skeleton => scaleS(boned(m.pose(m.loop ? ((t % m.long) + m.long) % m.long : clamp(t, 0, m.long))));
-const feetAt = (l: Plant, r: Plant, ll = 0, rl = 0): P => ({ ...footOn(B, 'L', l, ll), ...footOn(B, 'R', r, rl) });
+export const feetAt = (l: Plant, r: Plant, ll = 0, rl = 0): P => ({ ...footOn(B, 'L', l, ll), ...footOn(B, 'R', r, rl) });
 const FLAT_FEET: P = feetAt(L0, R0);
 /** How his feet stand at rest: flat; or, free, up on the balls of them, the left before. */
 const REST_OF: Readonly<Record<Free, P>> = { 0: FLAT_FEET, 1: FLAT_FEET, 2: feetAt({ ...L0, pitch: 16 }, { ...R0, pitch: 24 }) };
@@ -538,7 +538,9 @@ export function caMoves(free: Free): CaMove[] {
     ...(free < 2 ? [ballOf(free)] : []), ...(free === 0 ? [strained(breakLOf(), 'L', 0.62)] : []), ...(free === 1 ? [strained(breakBallOf(), 'ball', 1)] : []),
   ];
 }
-export const caMove = (free: Free, list: string): CaMove => caMoves(free).find((m) => m.list === list) as CaMove;
+/** Moments that are only drawn so far (tools/chained_fight_drawn.ts): worked out like his moves, and in no list the game's pictures are baked from. */
+export const DRAWN = new Map<string, CaMove>();
+export const caMove = (free: Free, list: string): CaMove => DRAWN.get(list) ?? caMoves(free).find((m) => m.list === list) as CaMove;
 
 // --- HIS CHAINS, HIS HAIR, HIS RAGS, worked out ----------------------------------------------------------------------------------------------------------------------------
 export const cuffRing = (s: Skeleton, S: 'L' | 'R'): V3 => { const h = S === 'L' ? s.handL : s.handR, e = S === 'L' ? s.elbowL : s.elbowR, d = norm(sub(h, e), [0, 0, -1]); return add(add(h, mul(d, -6.5)), mul(norm([d[0] * -d[2] * 0.3, 0, -1 + Math.abs(d[2])], [0, 0, -1]), 4.6)); };

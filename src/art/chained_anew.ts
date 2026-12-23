@@ -67,6 +67,8 @@ export interface CoExtra {
   cage?: { c: V3; r: Rot } | null;
   /** How tight the chains that drag him down lie on him. */
   heap?: readonly (readonly V3[])[];
+  /** The cage broken open before his face (his fight drawn anew, docs/audit/2026-12-23/chained-fight; nowhere in the game yet). */
+  broken?: boolean;
 }
 /** A chain as it hangs this moment: its points from its held end to its free one, and what is at that end. */
 export interface CoRopeAt { pts: readonly V3[]; end: 'torn' | 'hook' | 'ball' | null; hot?: number; hotFrom?: number; /** Hot from `hotFrom` all along to here, not round `hotFrom` alone. */ hotTo?: number }
@@ -81,9 +83,13 @@ export interface CoFrame {
   /** The ball, if it is his to show: its middle, the way to its staple. */
   ball: { c: V3; up: V3 } | null;
   t: number;
+  /** What else is painted with him, in his own space (his fight drawn anew: the great chain, its post). */
+  also?: (b: Solid7, m: Record<string, number>, eye: V3) => void;
+  /** Only that, and not him. */
+  only?: boolean;
 }
 
-const at3 = (c: V3, x: V3, a: number, y?: V3, b = 0, z?: V3, d = 0): V3 => {
+export const at3 = (c: V3, x: V3, a: number, y?: V3, b = 0, z?: V3, d = 0): V3 => {
   let p = add(c, mul(x, a));
   if (y) p = add(p, mul(y, b));
   if (z) p = add(p, mul(z, d));
@@ -207,7 +213,7 @@ export function gauntHand(b: Solid7, name: string, m: { skin: number; nail: numb
 
 /** HIS CAGE: heavy, riveted, as big as it was before (a twentieth or so over), its bars wide apart; the lowest bent outward by his own jaw when he is free (`bent`). */
 export const CAGE = 0.72;
-export function cageSolid(b: Solid7, m: { iron: number; rust: number }, c0: V3, r: Rot, bent = 0): void {
+export function cageSolid(b: Solid7, m: { iron: number; rust: number }, c0: V3, r: Rot, bent = 0, broken = false): void {
   const [f, l, u] = r, q0 = CAGE, c = c0;
   // (its round: longer before than behind, a muzzle's jut low in front)
   const at = (deg: number, z: number, k: number): V3 => {
@@ -217,6 +223,12 @@ export function cageSolid(b: Solid7, m: { iron: number; rust: number }, c0: V3, 
   const BARS = [23, -23, 66, -66, 108, -108, 152, -152];
   const PR: [number, number][] = [[-13.5, 0.9], [-9, 1.0], [-2, 1.07], [5, 1.06], [11, 0.92], [15.4, 0.6], [17.2, 0.24]];
   for (const deg of BARS) {
+    if (broken && Math.abs(deg) < 70) {
+      // (burst open: a stump of it under the brow, torn outward)
+      const o = norm(sub(at(deg, 6, 1), at3(c, u, 6 * q0)));
+      b.loft(`bar${deg}`, m.iron, along([{ p: at(deg, 15.4, 0.6), x: 1.25, y: 1.75 }, { p: at(deg, 9, 0.98), x: 1.25, y: 1.75 }, { p: at3(at(deg, 6, 1.04), o, 1.5), x: 1.2, y: 1.6 }, { p: at3(at(deg, Math.abs(deg) < 40 ? 4.5 : 2, 1.1), o, 4.6), x: 0.5, y: 0.6 }], o, 4, 45), { cap: [true, true], dk: () => 0.05 });
+      continue;
+    }
     const front = Math.abs(deg) < 40, bend = front ? bent : 0;
     const pts = PR.map(([z, k]) => { const q = at(deg, z, k); return bend && z < -5 ? at3(q, f, bend * 6.5 * clamp((-z - 4) / 9), u, -bend * 1.5, l, Math.sign(deg) * bend * 2.6 * clamp((-z - 4) / 9)) : q; });
     const o = norm(sub(at(deg, 0, 1), at3(c, u, 0)));
@@ -229,19 +241,34 @@ export function cageSolid(b: Solid7, m: { iron: number; rust: number }, c0: V3, 
     b.loft(name, m.iron, [O(-high, 0), O(-high, th), O(high, th), O(high, 0)], { open: !!open, dk: (i) => (i === 1 ? 0.03 : 0) });
     if (!open) return;
   };
-  hoop('jawhoop', -12.4, 0.93, 1.7, 1.5, bent > 0.4 ? 1 : 0);
+  if (!broken) hoop('jawhoop', -12.4, 0.93, 1.7, 1.5, bent > 0.4 ? 1 : 0);
   hoop('browhoop', 9.4, 0.98, 2.1, 1.7);
-  if (bent > 0.4) {
+  if (bent > 0.4 && !broken) {
     // (its two torn ends, thrust out and down by his jaw)
     for (const S of [1, -1]) b.loft(`torn${S}`, m.iron, along([{ p: at(40 * S, -12.4, 0.98), x: 1.3, y: 1.9 }, { p: at3(at(26 * S, -13.5, 1.0), f, 5 * bent, u, -2), x: 1.3, y: 1.8 }, { p: at3(at(20 * S, -14, 1), f, 9.5 * bent, u, -5.5, l, S * 2.5), x: 0.9, y: 1.1 }], u, 4, 45), { cap: [true, true], dk: () => 0.06 });
   }
   b.loft('crown', m.iron, [ring(at3(c, u, 14.6 * q0, f, 0.4), mul(f, 7.6 * q0), mul(l, 7.2 * q0), 10), ring(at3(c, u, 17.2 * q0, f, 0.3), mul(f, 6 * q0), mul(l, 5.6 * q0), 10), ring(at3(c, u, 18 * q0, f, 0.2), mul(f, 2), mul(l, 2), 10)], { cap: [false, true] });
   link(b, 'crownring', m.iron, at3(c, u, 19.6 * q0), u, f, 5.6, 5.2, 1.1);
   for (const deg of BARS) for (const [z, k] of [[9.4, 0.98], [-12.4, 0.93]] as const) {
-    if (z < 0 && bent > 0.4 && Math.abs(deg) < 40) continue;
+    if (z < 0 && (broken || (bent > 0.4 && Math.abs(deg) < 40))) continue;
     const p = at(deg, z, k), o = norm(sub(p, at3(c, u, z * q0)));
     b.block(`bolt${deg}${z}`, m.rust, at3(p, o, 2.3), mul(o, 0.7), mul(cross(u, o), 1.1), mul(u, 1.1), 0.1);
   }
+}
+
+/** His face when the cage is off it: a starved man's. The brow, the pits of his eyes, cheekbones, the hollows under them, a long jaw as open as `roar`. */
+function bareFace(b: Solid7, m: Record<'skin' | 'dim' | 'dark' | 'nail' | 'fire', number>, c: V3, f: V3, l: V3, u: V3, roar: number): void {
+  const row = (z: number, d: number, w: number, side: number): V3[] => [at3(c, u, z, l, w, f, side), at3(c, u, z, l, w * 0.62, f, d * 0.86), at3(c, u, z, l, w * 0.2, f, d), at3(c, u, z, l, -w * 0.2, f, d), at3(c, u, z, l, -w * 0.62, f, d * 0.86), at3(c, u, z, l, -w, f, side), at3(c, u, z, f, -4)];
+  b.loft('face', m.skin, [row(9, 7.6, 6.4, 0), row(4.6, 10.4, 7.2, 1), row(3.2, 9.4, 7.0, 1.5), row(-1.0, 10.2, 7.2, 2.5), row(-4.4, 9.4, 5.2, 1), row(-6.2, 9.6, 4.6, 0)], { cap: [true, true], dk: (i) => [0.04, 0.02, -0.12, 0.05, -0.16][i] ?? 0 });
+  b.loft('nose', m.skin, [[at3(c, f, 10, l, 0.9, u, 2.6), at3(c, f, 11, u, 2.6), at3(c, f, 10, l, -0.9, u, 2.6)], [at3(c, f, 9.6, l, 1.9, u, -3), at3(c, f, 12.9, u, -2.4), at3(c, f, 9.6, l, -1.9, u, -3)]], { cap: [true, true] });
+  for (const S of [1, -1]) b.quad(`pit${S}`, m.dark, at3(at3(c, f, 8.6), l, S * 7.0, u, 2.8), at3(at3(c, f, 10.6), l, S * 1.5, u, 3.4), at3(at3(c, f, 10.6), l, S * 1.7, u, -0.4), at3(at3(c, f, 9.2), l, S * 5.8, u, -0.6));
+  // (the jaw swings down and back; between it and the lip his throat, and his teeth)
+  const dz = -8.5 * roar, back = -2.4 * roar, J = (z: number, d: number, w: number): V3[] => [at3(c, u, z, l, w, f, back - 1), at3(c, u, z, l, w * 0.6, f, d * 0.86 + back), at3(c, u, z, l, 0, f, d + back), at3(c, u, z, l, -w * 0.6, f, d * 0.86 + back), at3(c, u, z, l, -w, f, back - 1), at3(c, u, z, f, -4)];
+  b.loft('jaw', m.skin, [J(-7.4 + dz, 9.0, 4.4), J(-10 + dz, 9.4, 3.8), J(-12.6 + dz, 8.0, 2.4)], { cap: [true, true], dk: (i) => (i ? -0.05 : 0.04) });
+  for (const S of [1, -1]) b.quad(`cheek${S}`, m.dim, at3(at3(c, f, 0), l, S * 5.4, u, -4), at3(at3(c, f, 5.4), l, S * 4.7, u, -5.4), at3(at3(c, f, 4.6 + back), l, S * 3.8, u, -8 + dz), at3(at3(c, f, -2 + back), l, S * 4.6, u, -9 + dz), -0.12);
+  b.quad('throat', m.dark, at3(at3(c, f, 6.6), l, 4.4, u, -5.6), at3(at3(c, f, 6.6), l, -4.4, u, -5.6), at3(at3(c, f, 5.8 + back), l, -3.9, u, -8 + dz), at3(at3(c, f, 5.8 + back), l, 3.9, u, -8 + dz));
+  if (roar > 0.5) b.quad('gullet', m.fire, at3(at3(c, f, 6.9), l, 1.9, u, -7.6), at3(at3(c, f, 6.9), l, -1.9, u, -7.6), at3(at3(c, f, 6.3 + back), l, -1.6, u, -8 + dz * 0.62), at3(at3(c, f, 6.3 + back), l, 1.6, u, -8 + dz * 0.62), 0, -1, [0.8, 0, 0.8, 0]);
+  for (let i = 0; i < 5; i++) { const y = (i - 2) * 1.7, d = 9.6 - Math.abs(i - 2) * 0.5; b.block(`tu${i}`, m.nail, at3(at3(c, f, d), l, y, u, -6.9), mul(f, 0.5), mul(l, 0.68), mul(u, 1.35), 0.05); b.block(`tl${i}`, m.nail, at3(at3(c, f, d - 0.6 + back), l, y * 0.86, u, -7.0 + dz), mul(f, 0.5), mul(l, 0.6), mul(u, 1.15)); }
 }
 
 /** HIM, one moment, from one side. */
@@ -474,10 +501,11 @@ export function paintCo(fr: CoFrame, view: PaintView, bare = false): { px: Px; a
   {
     const [f0, l0, u0] = s.face, f = mul(f0, CAGE), l = mul(l0, CAGE), u = mul(u0, CAGE), head = at3(s.head, f, 0.2, u, 0);
     // (the head in it: skin over a skull, all in the cage's own dark)
-    b.ball('skull', dark, at3(head, f, -0.6, u, 2.2), mul(f, 8.6), mul(l, 7.4), mul(u, 9.0), 6, 10);
-    b.loft('face', dark, [[2.6, 7.6, 5.0], [-2.4, 8.4, 4.6], [-6.6, 7.6, 3.6], [-9.8, 6.2, 2.4]].map(([z, d, w], i) => { const dz = i > 1 ? -3.6 * x.roar : 0; return [at3(head, u, z + dz, l, w), at3(head, u, z + dz, l, w * 0.5, f, d), at3(head, u, z + dz, l, -w * 0.5, f, d), at3(head, u, z + dz, l, -w), at3(head, u, z + dz, f, -3)]; }), { cap: [true, true] });
+    b.ball('skull', x.broken ? skin : dark, at3(head, f, -0.6, u, 2.2), mul(f, 8.6), mul(l, 7.4), mul(u, 9.0), 6, 10);
+    if (x.broken) bareFace(b, { skin: b.stuff({ ramp: SKIN, gain: 1.5, lift: 0.26, edge: true, whole: 6, least: 2 }), dim: b.stuff({ ramp: SKIN, gain: 1.2, lift: 0.02, whole: 4, least: 1 }), dark, nail, fire }, at3(head, f, 0.6), mul(f, 1.24), mul(l, 1.24), mul(u, 1.16), x.roar);
+    else b.loft('face', dark, [[2.6, 7.6, 5.0], [-2.4, 8.4, 4.6], [-6.6, 7.6, 3.6], [-9.8, 6.2, 2.4]].map(([z, d, w], i) => { const dz = i > 1 ? -3.6 * x.roar : 0; return [at3(head, u, z + dz, l, w), at3(head, u, z + dz, l, w * 0.5, f, d), at3(head, u, z + dz, l, -w * 0.5, f, d), at3(head, u, z + dz, l, -w), at3(head, u, z + dz, f, -3)]; }), { cap: [true, true] });
     for (const S of [1, -1]) {
-      const e = at3(head, f, 10.4, l, S * 4.3, u, 0.8);
+      const e = x.broken ? at3(head, f, 10.8, l, S * 5.0, u, 1.9) : at3(head, f, 10.4, l, S * 4.3, u, 0.8);
       eyeAt.push(e);
       if (eyes < 0.08) continue;
       const g = 1.36 + 0.46 * Math.min(2, eyes), core = eyes > 1.3 ? 6 : eyes > 0.4 ? 5 : 3;
@@ -486,7 +514,7 @@ export function paintCo(fr: CoFrame, view: PaintView, bare = false): { px: Px; a
       b.quad(`eyeh${S}`, fire, ...Q(1.45 * g, 0), 0, -1, [eyes > 1.3 ? 4 : 3, 0, eyes > 1.3 ? 4 : 3, 0]);
       b.quad(`eye${S}`, fire, ...Q(0.95 * g, 0.6), 0, -1, [core, 0, core, 0]);
     }
-    if (x.roar > 0.35 || free === 2) {
+    if (!x.broken && (x.roar > 0.35 || free === 2)) {
       // (his jaw, dropped; teeth, a red dark behind them)
       const dz = -3.6 * x.roar;
       b.quad('maw', fire, at3(head, f, 8.6, l, 2.6, u, -5.4), at3(head, f, 8.6, l, -2.6, u, -5.4), at3(head, f, 8.2, l, -2.2, u, -7.2 + dz), at3(head, f, 8.2, l, 2.2, u, -7.2 + dz), 0, -1, [0.6 + x.roar, 0, 0.6 + x.roar, 0]);
@@ -497,10 +525,12 @@ export function paintCo(fr: CoFrame, view: PaintView, bare = false): { px: Px; a
       b.glows.push({ a: at3(head, f, 17.5, l, 2.6, u, 0), b: at3(head, f, 17.5, l, -2.6, u, 0), r: 3.4 + 1.6 * Math.min(2, eyes), k: 0.42 * Math.min(2, eyes) });
     }
   }
-  cageSolid(b, M, hc, x.cage?.r ?? s.face, free === 2 ? 1 : 0);
+  cageSolid(b, M, hc, x.cage?.r ?? s.face, free === 2 ? 1 : 0, x.broken);
 
   // --- HIS HAIR, lank, pushed out between the bars -----------------------------------------------------------------------------------------------------------
   fr.hair.forEach((q, i) => {
+    // (the strands before his face went with the bars)
+    if (x.broken && [1, 6, 7].includes(i)) return;
     const L = q.length - 1;
     const rows = q.map((p, k) => {
       const t = norm(sub(q[Math.min(L, k + 1)], q[Math.max(0, k - 1)]), [0, 0, -1]), o = sq(sub(p, at3(s.head, s.face[2], -8)), t), sd = cross(t, o), w = k === L ? 0.3 : [1.6, 2.4, 2.3, 1.9, 1.4][Math.min(4, k)] * (0.8 + 0.4 * hash(i, 4, 4));
@@ -525,6 +555,8 @@ export function paintCo(fr: CoFrame, view: PaintView, bare = false): { px: Px; a
     if (r.end === 'hook') hookOnEnd(b, 'hook', M, at3(e, t, -1), t, sq(e[2] < 6 ? [0.2, 0.9, 0.35] : at3(uf, [0, 0, 1], 0.5), t));
     if (r.end === 'torn') b.loft(`torn${name}`, h > 0.35 ? hot : iron, along([{ p: at3(e, t, 0), x: 1.4, y: 1.4 }, { p: at3(e, t, 3, sq(uf, t), 1.6), x: 1.2, y: 1.2 }, { p: at3(e, t, 4.6, sq(uf, t), 4.2), x: 0.4, y: 0.4 }], uf, 5), { cap: [true, true] });
   }
+  if (fr.only) { b.tris.length = 0; b.dots.length = 0; b.glows.length = 0; }
+  fr.also?.(b, { iron, hot, stone, rust, skin, fire, dark, ghost, ghost2 }, eye);
   if (fr.ball && !bare) ballOnEnd(b, M, fr.ball.c, fr.ball.up);
   for (const [i, h] of (x.heap ?? []).entries()) chainOn(b, `h${i}`, M, h, eye, {});
 
