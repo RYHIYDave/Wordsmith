@@ -350,7 +350,7 @@ func _vial_bursts(v: Dictionary) -> void:
 		rad *= float(T["bigOne"]["wide"])
 	var at := Vector2(v["x1"], v["y1"])
 	_say({"t": "vialBurst", "x": at.x, "y": at.y, "r": rad, "little": little, "big": big, "brew": brew, "bomb": v.get("bomb", false) or TB.on,
-		"k": float(TB.BLAST["little"] if little else (TB.BLAST["big"] if big else TB.BLAST["plain"])) if TB.on else 1.0})
+		"k": TK.LITTLE * (0.7 if little else (2.4 if big else 1.0)) if TK.TINK_TURRETS and v.get("bomb", false) else float(TB.BLAST["little"] if little else (TB.BLAST["big"] if big else TB.BLAST["plain"])) if TB.on else 1.0})
 	_sfx("explode" if TB.on else "shatter", (0.15 if little else 0.3) if TB.on else (0.2 if little else 0.35))
 	if big:
 		_shake(4.0)
@@ -882,7 +882,7 @@ func _pounds(i: int, at: Vector2, frac: float, n: int, echo: bool, _g = null) ->
 	if h.monsters != null:
 		for m in h.monsters.list:
 			if is_instance_valid(m) and not m.dead and m.world.distance_to(at) <= rad + m.r:
-				m.throw_from(at, 1.2, 0.2)
+				m.throw_from(at, float(TK.PLANT["throw"]) if TK.TINK_TURRETS else 1.2, 0.2)
 
 
 ## (game.ts stepCharge, HER TREE'S GUN ARM in the game; every Golem's in the port) Golem `g` charging its big shot, each step.

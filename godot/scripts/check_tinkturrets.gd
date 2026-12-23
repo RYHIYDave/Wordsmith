@@ -69,6 +69,8 @@ func _set_out() -> void:
 		M.sight.see_all()
 	D._arena()
 	await D._set_out()
+	# (always the same kind, whatever the floor laid most of this time)
+	D.kind = "skeleton"
 	D.way = _open_way(D.spot)
 
 
@@ -337,7 +339,8 @@ func _rules() -> void:
 	h.world = D.spot + D.way * 0.0
 	_line(small >= 2 and big == 2 and at.distance_to(Vector2(K.golems[0]["x"], K.golems[0]["y"])) < 0.01, "nine seconds: %d small shots, %d big ones, and he has not moved" % [small, big])
 	var to: Vector2 = D.spot + side * 0.0 + D.way * 5.5
-	# (nobody near to lock onto: where she points)
+	# (where she points: the touch screen's own aim help kept out of it)
+	M._touch.set_process(false)
 	D._clear()
 	held = []
 	await _wait(0.3)
@@ -369,30 +372,44 @@ func _frame() -> void:
 	_film_t += M.get_process_delta_time()
 
 
+## Her thumb on the stick, walking her `way` (none: let go).
+func _stick(way: Vector2) -> void:
+	var T = M._touch
+	if way == Vector2.ZERO:
+		T.stick["active"] = false
+		T.stick["dx"] = 0.0
+		T.stick["dy"] = 0.0
+		return
+	var d: Vector2 = Iso.to_screen(way.x, way.y).normalized()
+	T.stick.merge({"active": true, "id": 99, "ox": 78.0, "oy": 205.0, "dx": d.x, "dy": d.y, "moved": 40.0}, true)
+
+
 func _go(way: Vector2, secs: float) -> void:
-	h.auto_dir = Iso.to_screen(way.x, way.y).normalized()
+	_stick(way)
 	var t := 0.0
 	while t < secs:
 		await _frame()
 		t += M.get_process_delta_time()
-	h.auto_dir = Vector2.ZERO
+	_stick(Vector2.ZERO)
 
 
-## A move pressed where she points it, while she walks `way` (none: she stands).
+## A touch where she points: a tap (0) or a hold (1), while the stick walks her `way`.
 func _press(i: int, at: Vector2, way := Vector2.ZERO) -> void:
+	var T = M._touch
 	var u: int = h.uses[i]
-	h.auto_dir = Iso.to_screen(way.x, way.y).normalized() if way != Vector2.ZERO else Vector2.ZERO
+	_stick(way)
 	for k in 45:
-		h.touch_aim[i] = at
+		T.on = true
+		var p: Vector2 = T.to_view(at) - Vector2(0, 8)
 		if i == 0:
-			h.auto_attack = true
+			T._tap = p
 		else:
-			h.auto_whirl = true
+			T.aim.merge({"active": true, "id": 98, "x": p.x, "y": p.y, "sx": p.x, "sy": p.y, "held": true}, true)
 		await _frame()
-		h.touch_aim[i] = at
 		if h.uses[i] > u:
 			break
-	h.touch_aim.erase(i)
+	T.aim["active"] = false
+	T.aim["held"] = false
 
 
 func _pack(at: Vector2, count: int, wide := 0.8) -> Array:
@@ -409,53 +426,107 @@ func _pack(at: Vector2, count: int, wide := 0.8) -> Array:
 	return ms
 
 
+func _about(ms: Array, at: Vector2, r: float) -> int:
+	return ms.filter(func(m): return m.world.distance_to(at) <= r).size()
+
+
+## The one with the most of them round it, within `r` of her.
+func _crowd(ms: Array, r: float):
+	var best = null
+	var most := 0
+	for m in ms:
+		var k := _about(ms, m.world, 1.5)
+		if m.world.distance_to(h.world) <= r and k > most:
+			most = k
+			best = m
+	return best
+
+
+## The way she walks to keep off them: where the nearest is farthest, on open floor, no farther than a few tiles from the hall's middle;
+## none while they are 1.9 tiles off.
+var _way := Vector2.ZERO
+func _off() -> Vector2:
+	var m = M._monsters.nearest(h.world, 1.9)
+	if m == null:
+		_way = Vector2.ZERO
+		return _way
+	var best := Vector2.ZERO
+	var top := -1e9
+	for a in 16:
+		var w := Vector2(cos(a * PI / 8.0), sin(a * PI / 8.0))
+		var sc := 0.0
+		for st in [0.6, 1.2, 1.8, 2.4, 3.0]:
+			var p: Vector2 = h.world + w * st
+			if not h._clear(p.x, p.y):
+				sc -= 3.0
+			for q in M._monsters.list:
+				if is_instance_valid(q) and not q.dead:
+					sc -= 1.0 / maxf(0.3, q.world.distance_to(p))
+		sc += w.dot(_way) * 0.6 - (h.world + w * 3.0).distance_to(D.spot + D.way * 4.0) * 0.35
+		if sc > top:
+			top = sc
+			best = w
+	_way = best
+	return best
+
+
 func _film() -> void:
 	await _set_out()
+	_level(3)
 	h.talents = []
 	h.talents_changed()
-	h.world = D.spot + D.way * 1.0
+	h.world = D.spot + D.way * 1.5
 	h._place()
 	h._turn(D.way)
 	var W: Vector2 = D.way
 	var S := Vector2(W.y, -W.x)
-	await M._wait(1.5)
+	M._touch.on = true
+	M._touch.mode = "tap"
+	await M._wait(1.2)
+	print("TINKFILM hall: way %s, kind %s, at %s" % [W, D.kind, h.world])
 	_mark("START")
+	_film_t = 0.0
 	# (she sees them coming and sets three ahead of them)
-	_pack(h.world + W * 9.0, 8)
-	await _frame()
-	await _press(0, h.world + W * 4.6 - S * 1.3)
+	_pack(h.world + W * 9.5, 10)
+	var o: Vector2 = h.world
+	await _press(0, o + W * 4.0 - S * 0.5)
 	_mark("one")
-	await _press(0, h.world + W * 4.6 + S * 1.3)
-	await _press(0, h.world + W * 2.9)
+	await _press(0, o + W * 3.0 + S * 0.9)
+	await _press(0, o + W * 1.9 - S * 0.5)
 	_mark("three")
-	await _go(-W, 0.5)
-	h._turn(W)
-	await _go(Vector2.ZERO, 0.7)
-	# (the crowd is over the first: the fourth)
-	await _press(0, h.world + W * 1.9 + S * 0.8)
-	_mark("fourth")
-	await _go(-S, 0.45)
-	await _press(0, h.world + W * 2.2)
-	_mark("fifth")
-	await _press(1, h.world + W * 3.0)
-	_mark("golem")
-	await _go(-W * 0.6 - S, 0.7)
-	_pack(h.world + W * 9.0, 8)
-	for k in 5:
-		var m = M._monsters.nearest(h.world, 7.0)
-		var at: Vector2 = m.world if m != null else h.world + W * 3.5
-		await _press(0, at)
-		_mark("tap %d" % k)
-		await _go(Vector2([0.0, -0.4, 0.3, -0.2, 0.0][k] * W.x + S.x * [1, -1, 1, 1, -1][k], [0.0, -0.4, 0.3, -0.2, 0.0][k] * W.y + S.y * [1, -1, 1, 1, -1][k]), 0.35)
-	var m2 = M._monsters.nearest(h.world, 9.0)
-	await _press(1, m2.world if m2 != null else h.world + W * 4.0)
-	_mark("golem again")
-	while _film_t < 17.5:
-		var m = M._monsters.nearest(h.world, 7.0)
-		if m != null:
-			await _press(0, m.world)
-			await _go(-W if m.world.distance_to(h.world) < 2.5 else S, 0.3)
-		else:
-			await _frame()
+	# (then she keeps off them, and every tap waits till they are over the oldest)
+	var held := 0.0
+	var second := false
+	var planted := 0
+	while _film_t < 17.0:
+		var way := _off()
+		_stick(way)
+		await _frame()
+		held += M.get_process_delta_time()
+		var alive: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead)
+		if not second and _film_t > 6.0:
+			second = true
+			_pack(o + W * 9.5, 14)
+			continue
+		var big = _crowd(alive, 6.0)
+		if big == null:
+			if second and alive.is_empty():
+				break
+			continue
+		if h.kit.charges[1] > 0 and ((planted == 0 and _film_t > 4.6) or (planted == 1 and _film_t > 9.5)):
+			await _press(1, big.world, way)
+			planted += 1
+			_mark("golem")
+			continue
+		var c = h.kit.next_to_blow()
+		var over: int = _about(alive, Vector2(c["x"], c["y"]), 2.3) if c != null else 9
+		if over >= 4 or held > 1.5:
+			# (ahead of them, between her and the thick of them)
+			var to: Vector2 = big.world - h.world
+			await _press(0, h.world + to.normalized() * clampf(to.length() - 1.0, 1.2, 3.0), way)
+			_mark("tap, %d by the oldest" % over)
+			held = 0.0
+	_stick(Vector2.ZERO)
+	await M._wait(1.0)
 	_mark("END")
 	print("TINKFILM life %d of %d" % [h.life, h.max_life])

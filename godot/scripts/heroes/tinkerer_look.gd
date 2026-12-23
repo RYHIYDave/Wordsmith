@@ -235,7 +235,7 @@ func on_event(e: Dictionary, _fx) -> void:
 		"contraption":
 			var cx: float = e["x"]
 			var cy: float = e["y"]
-			_later.append([_t + 12.0 / 30.0, func() -> void: thuds.append({"x": cx, "y": cy, "t": 0.0})])
+			_later.append([_t + 12.0 / 30.0, func() -> void: thuds.append({"x": cx, "y": cy, "t": 0.0, "k": 1.6 if TK.TINK_TURRETS else 1.0})])
 			_later.append([_t + (float(kit._C()["set"]) if TK.TINK_TURRETS else 38.0 / 30.0), func() -> void: lamps.append({"x": cx, "y": cy, "t": 0.0})])
 		# (HER TURRETS: the oldest blows up: her bomb's blast, bigger, its ring racing out, dust, and its brass flying)
 		"turretBlow":
@@ -753,7 +753,7 @@ func _draw() -> void:
 	for p in pounds:
 		_piece(self, "poundF:%d" % _at(24, float(p["t"]) / LIFE["pound"]), _gx(p["x"], p["y"]), _gy(p["x"], p["y"]))
 	for p in thuds:
-		_piece(self, "thud:%d" % _at(14, float(p["t"]) / LIFE["thud"]), _gx(p["x"], p["y"]), _gy(p["x"], p["y"]))
+		_piece(self, "thud:%d" % _at(14, float(p["t"]) / LIFE["thud"]), _gx(p["x"], p["y"]), _gy(p["x"], p["y"]), 1.0, float(p.get("k", 1.0)))
 	# (the ring and grit round a charging Golem; the shell's scorch and cracks where it burst)
 	for g in kit.golems:
 		if g["act"] != "charge":
@@ -825,6 +825,24 @@ func _draw_next(c: Dictionary) -> void:
 		draw_polyline(pts, col, 4.0)
 
 
+## (HER TURRETS) Over each turret standing, over whatever stands before it, a little lamp of her cyan, so that they are counted in the
+## thick of a crowd; the oldest of three, its fuse instead.
+func _draw_lamps(c: CanvasItem) -> void:
+	var goes_next = kit.next_to_blow()
+	for q in kit.contraptions:
+		if float(q["broke"]) >= 0.0 or float(q["t"]) < float(kit._C()["set"]):
+			continue
+		var x := roundf(_gx(q["x"], q["y"])) * 2.0
+		var y := roundf(_gy(q["x"], q["y"])) * 2.0 - 46.0 * float(TK.SEEN)
+		if q == goes_next:
+			_draw_fuse(c, x, y)
+			continue
+		y -= 6.0
+		for w in [[10.0, Color("#0a2a38")], [6.0, Color("#22d0e0")], [2.0, Color.WHITE]]:
+			var d: float = w[0]
+			c.draw_colored_polygon(PackedVector2Array([Vector2(x, y - d), Vector2(x + d, y), Vector2(x, y + d), Vector2(x - d, y)]), w[1])
+
+
 ## (HER TURRETS) Its fuse lit, spitting white and cyan over its top.
 func _draw_fuse(c: CanvasItem, x: float, y: float) -> void:
 	var step := floori(_t * 20.0)
@@ -858,6 +876,8 @@ func _draw_coins(c: CanvasItem) -> void:
 
 func draw_air(c: CanvasItem) -> void:
 	_draw_coins(c)
+	if TK.TINK_TURRETS and kit != null:
+		_draw_lamps(c)
 	# (its rocket trail, its puffs born out of its stacks' fire where it passed, hanging there)
 	for l in launches:
 		var k := floori(float(l["t"]) * 30.0)
@@ -1135,6 +1155,7 @@ func _place_cons(holder) -> void:
 		var at := _con_at(c)
 		# (a hair nearer than a figure on its spot: render.ts, its depth x + y + 0.01)
 		n.position = Iso.to_screen(at.x, at.y) + Vector2(0, 0.16)
+		n.scale = Vector2.ONE * (float(TK.SEEN) if TK.TINK_TURRETS else 1.0)
 		n.queue_redraw()
 	for id in _con_nodes.keys():
 		if not seen.has(id):
@@ -1193,9 +1214,7 @@ func draw_con(node: CanvasItem, c: Dictionary) -> void:
 	else:
 		key = "%sstand:0" % pre
 	var at := _con_at(c)
-	fpiece(node, key, 0.0, -lift * 2.0 - _lift(at.x, at.y) - 0.16, float(c["fx"]) - float(c["fy"]) < 0.0)
-	if kit.next_to_blow() == c and t >= OPEN0:
-		_draw_fuse(node, 0.0, -46.0 - _lift(at.x, at.y))
+	fpiece(node, key, 0.0, -lift * 2.0 - _lift(at.x, at.y) / node.scale.y - 0.16, float(c["fx"]) - float(c["fy"]) < 0.0)
 
 
 ## One of her effects' pieces, its anchor at (x, y) picture pixels on `c`, turned over about its anchor (flipSprite).

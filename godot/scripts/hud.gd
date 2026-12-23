@@ -2048,6 +2048,13 @@ func _skills() -> Array:
 		for i in 3:
 			var id: String = hero.loadout.id(i)
 			var base: Dictionary = of[hero.cls][i]
+			# (THE TINKERER'S TURRETS, heroes/tinkerer_turrets.gd, on: her tap by its new name)
+			if id == "contraption" and hero.kit != null and hero.kit.TK.TINK_TURRETS:
+				var tur: Dictionary = (info[id] as Dictionary).duplicate()
+				tur["name"] = hero.kit.TK.SKILL["contraption"]["name"]
+				tur["key"] = base["key"]
+				out.append(tur)
+				continue
 			if info.has(id) and id != base["id"]:
 				var d: Dictionary = (info[id] as Dictionary).duplicate()
 				d["key"] = "LEFT CLICK" if i == 0 else ("HOLD RIGHT CLICK" if float(d["channel"]) > 0.0 else "RIGHT CLICK")
