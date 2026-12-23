@@ -1559,6 +1559,9 @@ func _ready() -> void:
 	# (THE KING'S TOMB ANEW, floor 1 under one moon, prison_anew.gd, off till his yes to its pictures: `--prisonanew=1` for a run)
 	if _arg("prisonanew") != "":
 		PrisonAnew.ON = _arg("prisonanew") == "1"
+	# (FLOORS 6 TO 20 PAINTED ANEW, places_anew.gd, each off till his yes to it: `--placesanew=6`, `6,12` or `all` for a run)
+	if _arg("placesanew") != "":
+		PlacesAnew.ON = range(6, 21) if _arg("placesanew") == "all" else Array(_arg("placesanew").split(",", false)).map(func(n): return int(n))
 	if _arg("cutawayclean") != "":
 		preload("res://scripts/look.gd").CUTAWAY_CLEAN = _arg("cutawayclean") == "1"
 	# (THE TOWNS' EDGES, look.gd TOWN_EDGE, off till his yes to its pictures: `--townedge=1` for a run)
@@ -2426,6 +2429,8 @@ func _armed() -> void:
 ## THE KING'S TOMB ANEW (prison_anew.gd ON, off; `--prisonanew=1`): floor 1's new place while he is on it; null anywhere else.
 const PrisonAnew := preload("res://scripts/prison_anew.gd")
 const YardAnew := preload("res://scripts/yard_anew.gd")
+const PlacesAnew := preload("res://scripts/places_anew.gd")
+const QuarryAnew := preload("res://scripts/quarry_anew.gd")
 var prison_anew = null
 
 
@@ -2588,8 +2593,12 @@ func _build(where: String, arrive: String) -> void:
 		look.stands = stands
 		# (THE KING'S TOMB ANEW, prison_anew.gd, off: floor 1 made solid under one moon stands in for its look)
 		# (and floor 2, the Headsman's yard under the open sky, yard_anew.gd, by the same switch)
-		if PrisonAnew.here(where, look.place) or YardAnew.here(PrisonAnew.ON, where, look.place):
+		# (and floor 6, the Quarry at noon, quarry_anew.gd, by places_anew.gd)
+		if QuarryAnew.here(where, look.place):
+			prison_anew = QuarryAnew.new()
+		elif PrisonAnew.here(where, look.place) or YardAnew.here(PrisonAnew.ON, where, look.place):
 			prison_anew = (PrisonAnew if where == "floor1" else YardAnew).new()
+		if prison_anew != null:
 			prison_anew.main = self
 			prison_anew.hero = hero
 			prison_anew.stands = stands
@@ -6156,6 +6165,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (A WALL CUT AWAY SHOWS WHAT IS BEHIND IT: check_cutaway.gd, its pictures, with --cutawayclean=0 or 1)
+	# (FLOORS 6 TO 20 PAINTED ANEW: check_places.gd, `--floor=6`)
+	if _arg("only") == "places":
+		await load("res://scripts/check_places.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "prison":
 		await load("res://scripts/check_prison.gd").new().run(self, hero, dir)
 		get_tree().quit()

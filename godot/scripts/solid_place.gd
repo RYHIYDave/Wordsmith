@@ -50,6 +50,16 @@ var sky_slides := Vector2(0.035, 0.03)
 ## (how far the wind lays the flames over, in dots; 0 indoors)
 var wind := 0.0
 const CLOUDS_WIDE := Vector2(2300, 1150)
+## WIND IN THE LEAVES (the numbers from x up to y are leaves): waves of it go over the place, and what is of those numbers leans a dot with them.
+var sways := Vector2i.ZERO
+## DUST IN THE AIR: what colour the far picture goes, and how much, as the great cloud (`gloom`) is over everything. The shade figures throw (none: its own).
+var dusty := Color(0, 0, 0, 0)
+var shade_colour = null
+## LIGHT OF A SHAPE OF ITS OWN: a picture (1: light) laid over so much of the floor, where no cloud is felt. x, y its corner, then its size, tiles.
+var beam: Image = null
+var beam_at := Vector4.ZERO
+## (a flame's four tones, outermost first)
+var burns: Array = FIRE
 var _clouds: Image
 var _clouds_tex: Texture2D
 var _clouded: Array = []
@@ -112,17 +122,34 @@ const CLOUDED := """
 uniform sampler2D clouds : filter_linear, repeat_enable;
 uniform float cloudy = 0.6;
 uniform vec2 run = vec2(0.0);
-bool under(vec2 w) { return texture(clouds, (floor(w / 2.0) * 2.0 - run) / vec2(2300.0, 1150.0)).r > cloudy; }
+uniform sampler2D beam : filter_nearest;
+uniform vec4 beam_at = vec4(0.0);
+bool under(vec2 w) {
+	if (beam_at.z > 0.0) {
+		vec2 b = (vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5 - beam_at.xy) / beam_at.zw;
+		if (b.x > 0.0 && b.y > 0.0 && b.x < 1.0 && b.y < 1.0 && texture(beam, b).r > 0.001) return false;
+	}
+	return texture(clouds, (floor(w / 2.0) * 2.0 - run) / vec2(2300.0, 1150.0)).r > cloudy;
+}
 """
 const NUMBERS_OPEN := """
 shader_type canvas_item;
 render_mode unshaded;
 uniform sampler2D tones : filter_nearest;
+uniform ivec2 sways = ivec2(0);
+uniform float clock = 0.0;
 varying vec2 at;
 //CLOUDED
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	if (sways.y > 0) {
+		float g = sin(at.x * 0.011 + at.y * 0.017 - clock * 1.7) + 0.5 * sin(at.x * 0.043 - at.y * 0.021 - clock * 3.1);
+		if (g > 0.35) {
+			int m = int(texture(TEXTURE, UV - vec2((g > 1.05 ? 2.0 : 1.0) * TEXTURE_PIXEL_SIZE.x, 0.0)).r * 255.0 + 0.5);
+			if ((m >= sways.x && m < sways.y) || (n >= sways.x && n < sways.y)) n = m;
+		}
+	}
 	COLOR = n == 0 ? vec4(0.0) : vec4(texelFetch(tones, ivec2(n, under(at) ? 1 : 0), 0).rgb, 1.0);
 }
 """
@@ -139,6 +166,7 @@ uniform int skies = 0;
 uniform float gone = 0.0;
 uniform float gloom = 0.0;
 uniform bool day = false;
+uniform vec4 dusty = vec4(0.0);
 varying vec2 at;
 void vertex() { at = VERTEX; }
 void fragment() {
@@ -159,6 +187,7 @@ void fragment() {
 			c = d < thin + 0.035 || (up < thin && d < thin + 0.07) ? edge : d < thin + 0.1 ? mix(dark, edge, 0.3) : dark;
 		}
 	}
+	c = mix(c, dot(c, vec3(0.35, 0.45, 0.2)) * dusty.rgb, dusty.a * gloom);
 	COLOR = vec4(c, 1.0);
 }
 """
@@ -270,6 +299,10 @@ func _mat(code: String) -> ShaderMaterial:
 		m.set_shader_parameter("clouds", _clouds_tex)
 		m.set_shader_parameter("cloudy", cloudy)
 		_clouded.append(m)
+		if beam != null:
+			m.set_shader_parameter("beam", ImageTexture.create_from_image(beam))
+		if sways != Vector2i.ZERO and code == NUMBERS_OPEN:
+			m.set_shader_parameter("sways", sways)
 	return m
 
 
@@ -362,6 +395,7 @@ func _lay_sky(place: Node2D, back: Node2D, sh: Array) -> void:
 	s.material.set_shader_parameter("moon", Vector2(sh[0]["sky_more"]["moon"][0], sh[0]["sky_more"]["moon"][1]))
 	s.material.set_shader_parameter("skies", int(sh[0]["sky_more"]["skies"]))
 	s.material.set_shader_parameter("day", by_day)
+	s.material.set_shader_parameter("dusty", Vector4(dusty.r, dusty.g, dusty.b, dusty.a))
 	place.add_child(s)
 	place.move_child(s, back.get_index())
 	_deep.append(s)
@@ -377,6 +411,10 @@ func cloud_at() -> float:
 func under_cloud(at: Vector2) -> bool:
 	if _clouds == null:
 		return false
+	if beam_at.z > 0.0:
+		var b := (Iso.to_world(at) - Vector2(beam_at.x, beam_at.y)) / Vector2(beam_at.z, beam_at.w)
+		if b.x > 0.0 and b.y > 0.0 and b.x < 1.0 and b.y < 1.0 and beam.get_pixel(int(b.x * beam.get_width()), int(b.y * beam.get_height())).r > 0.001:
+			return false
 	var q := (at - run) / CLOUDS_WIDE * Vector2(_clouds.get_size())
 	return _clouds.get_pixel(posmod(int(q.x), _clouds.get_width()), posmod(int(q.y), _clouds.get_height())).r > cloud_at()
 
@@ -630,6 +668,8 @@ func _process(dt: float) -> void:
 		for m in _clouded:
 			m.set_shader_parameter("run", run.round())
 			m.set_shader_parameter("cloudy", cloud_at())
+			m.set_shader_parameter("beam_at", beam_at)
+			m.set_shader_parameter("clock", _t)
 		_deep[0].material.set_shader_parameter("gloom", gloom)
 		_deep[0].position = mid
 		_deep[0].material.set_shader_parameter("slid", (sky_at + mid * sky_slides).round())
@@ -681,6 +721,8 @@ func _cast_of(sort: int, pal, water: bool) -> ShaderMaterial:
 			m.set_shader_parameter("pal", pal)
 		if by_day:
 			m.set_shader_parameter("shade", Vector3(0.33, 0.29, 0.36))
+		if shade_colour != null:
+			m.set_shader_parameter("shade", shade_colour)
 		_cast_mats[key] = m
 	return _cast_mats[key]
 
@@ -853,10 +895,10 @@ func _make_flames() -> void:
 			for x in range(-wide, wide, 2):
 				var h := roundf(high * (1.0 - absf(x + 1) / (wide + 1.0)) * (0.55 + 0.75 * _rand(x + 40, n)) / 2.0) * 2.0 + 2.0
 				var lean := int(roundf(_rand(n, 3) * 2.0 - 1.0 + wind * (0.35 + 0.65 * _rand(n, 5)))) * 2
-				i.fill_rect(Rect2i(10 + x, 30 - int(h * 0.55), 2, int(h * 0.55) + 2), FIRE[c])
-				i.fill_rect(Rect2i(10 + x + lean, 30 - int(h), 2, int(h * 0.5)), FIRE[c])
+				i.fill_rect(Rect2i(10 + x, 30 - int(h * 0.55), 2, int(h * 0.55) + 2), burns[c])
+				i.fill_rect(Rect2i(10 + x + lean, 30 - int(h), 2, int(h * 0.5)), burns[c])
 				if absf(lean) > 2:
-					i.fill_rect(Rect2i(10 + x + lean / 2, 30 - int(h * 0.72), 2, int(h * 0.3)), FIRE[c])
+					i.fill_rect(Rect2i(10 + x + lean / 2, 30 - int(h * 0.72), 2, int(h * 0.3)), burns[c])
 		_flame_tex.append(ImageTexture.create_from_image(i))
 	for l in head["lamps"]:
 		var at := Iso.to_screen(l[0], l[1]) - Vector2(0, float(l[2]) * ZPX)
@@ -939,3 +981,13 @@ func _burst(at: Vector2, n: int, fast: float) -> void:
 		var q := _rand(int(at.y) + i * 13, i)
 		var dust := i % 3 != 0
 		_bits.append([at + Vector2((r - 0.5) * 30.0, (q - 0.5) * 14.0), Vector2((r - 0.5) * fast, -fast * (0.3 + 0.7 * q) * (0.5 if dust else 1.0)), _t, 0.5 + 0.5 * q, 6.0 if dust else 3.0, Color(0.5, 0.52, 0.68, 0.45) if dust else Color(0.66, 0.68, 0.82, 1.0)])
+
+
+## All of it drawn on this layer of the screen (look.gd set_cull: the hall of a stronghold drawn in its stead while he is in it).
+func on_layer(v: int) -> void:
+	for n in _own + _deep + [_under, _flat, _cast, _air] + _flames.map(func(f): return f[1]):
+		n.visibility_layer = v
+	for m in _movers.values():
+		for st in m["steps"]:
+			for s in st:
+				s.visibility_layer = v

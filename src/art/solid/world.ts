@@ -373,7 +373,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   let nx = near(px + e, py, pz, ground) - near(px - e, py, pz, ground), ny = near(px, py + e, pz, ground) - near(px, py - e, pz, ground), nz = near(px, py, pz + e, ground) - near(px, py, pz - e, ground);
   const nl = Math.hypot(nx, ny, nz) || 1;
   nx /= nl; ny /= nl; nz /= nl;
-  const up = nz > 0.75, flat = what === 1 && up && pz > -0.05;
+  const up = nz > 0.75, flat = up && pz > -0.05 && (what === 1 || (what === 4 && pz < 0.05));
   S.v = 0; S.gloss = 0; S.water = 9; S.lit = -1;
   S.m = what === 3 ? (typeof o!.m === 'number' ? o!.m : o!.m(px, py, pz)) : skin.worked[what === 2 || what === 4 ? 0 : 1];
   if (flat) {

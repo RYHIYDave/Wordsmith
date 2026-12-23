@@ -1,0 +1,187 @@
+// WHAT LIES OVER THE QUARRY'S EDGE (art/quarry_anew.ts is the quarry): one wide picture under everything, sliding a little as he goes and
+// closing on itself from left to right: the pit's far wall in its benches, pines on its brow, and below it the pit's floor, white in the haze.
+// AND HE IS IN IT: as high as the wall itself, half cut free, four times over, each time more of him (HIM: pictures of their own that Godot lays
+// into the wall as the hero comes on: quarry_anew.gd). He is a solid like the rest, under the same noon.
+// The eye looks along y, a little down; x goes right, z up; all in dots.
+import { h2, noise } from './solid/shapes';
+
+export const PW = 1792, PH = 800;
+type RGB = [number, number, number];
+export const COLOURS: RGB[] = [[0, 0, 0]];
+const lerp = (a: RGB, b: RGB, t: number): RGB => [0, 1, 2].map((q) => Math.round(a[q] + (b[q] - a[q]) * t)) as RGB;
+const ramp = (n: number, ...c: RGB[]): number => { const at = COLOURS.length; for (let i = 0; i < n; i++) { const t = (i / (n - 1)) * (c.length - 1), k = Math.min(c.length - 2, Math.floor(t)); COLOURS.push(lerp(c[k], c[k + 1], t - k)); } return at; };
+const SKY = ramp(6, [116, 170, 208], [168, 204, 218], [222, 228, 214]);
+/** The far wall, blue to cream, all of it pale: the air lies between. */
+const WALL = ramp(8, [92, 110, 160], [116, 134, 178], [146, 158, 188], [188, 180, 182], [222, 208, 184], [240, 228, 202]);
+/** Him: the same stone, harder: he is a tone deeper in every shade than the wall he is cut from. */
+const HIS = ramp(9, [54, 58, 106], [74, 82, 134], [98, 108, 156], [128, 130, 166], [172, 158, 164], [208, 188, 170], [234, 216, 188], [248, 236, 212]);
+const TREE = ramp(4, [54, 92, 116], [70, 112, 122], [92, 134, 124], [128, 160, 130]);
+const PIT = ramp(9, [150, 168, 194], [170, 184, 200], [192, 202, 208], [212, 214, 208], [228, 224, 208], [240, 234, 216]);
+const POOL = ramp(4, [136, 184, 198], [166, 206, 208], [206, 230, 222], [246, 250, 238]);
+const TIMBER = ramp(4, [70, 58, 96], [110, 82, 96], [160, 118, 100], [208, 168, 124]);
+export const WOOD = TIMBER;
+
+const mx = Math.max, mn = Math.min, ab = Math.abs;
+const wrap = (x: number): number => ((x % PW) + PW) % PW;
+/** Noise that closes on itself over the picture's width (`n` waves of it). */
+const round = (x: number, n: number, y: number, s: number): number => { const u = (wrap(x) / PW) * n, i = Math.floor(u), f = u - i, k = f * f * (3 - 2 * f); return noise(i, y, s) * (1 - k) + noise((i + 1) % n, y, s) * k; };
+/** Where he is in the picture: his middle, and the rectangle of his own pictures. */
+export const HIM = { x: 1010, x0: 770, y0: 60, w: 480, h: 440, stages: 4 };
+const FOOT = 505, DIP = 0.34, C = Math.sqrt(1 - DIP * DIP);
+// (a dot (sx, sy) sees what lies on the line x = sx, y * DIP - z * C = sy - FOOT)
+
+const BEN = [[0, -58], [62, -36], [128, -8], [196, 22], [262, 48], [330, 78], [388, 112]];
+/** The wall's front at height z of bench k: straight cuts, set back and out by whole blocks. */
+const front = (x: number, k: number): number => {
+  const a = Math.round(round(x, 9, k * 0.35, 5) * 5) * 15 - 38, b = Math.floor(round(x, 46, k + 3, 6) * 3) * 9;
+  return BEN[k][1] + a + b + (HIM.x - 250 < x && x < HIM.x + 250 ? 6 : 0);
+};
+let stage = -1;
+const box = (x: number, y: number, z: number, a: number, b: number, c: number, p: number, q: number, r: number): number => mx(ab(x - a) - p, ab(y - b) - q, ab(z - c) - r);
+/** Between a ball and a block: broad planes, blunt edges. */
+const lump = (x: number, y: number, z: number, a: number, b: number, c: number, p: number, q: number, r: number): number => { const u = ab((x - a) / p), v = ab((y - b) / q), w = ab((z - c) / r); return (mx(u, v, w, (u + v) * 0.74, (v + w) * 0.74, (u + w) * 0.74, (u + v + w) * 0.6) - 1) * mn(p, q, r) * 0.8; };
+const limb = (x: number, y: number, z: number, a: number[], b: number[], ra: number, rb: number): number => {
+  const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], px = x - a[0], py = y - a[1], pz = z - a[2], t = mn(1, mx(0, (px * ux + py * uy + pz * uz) / (ux * ux + uy * uy + uz * uz)));
+  const fx = ab(px - ux * t), fy = ab(py - uy * t), fz = ab(pz - uz * t);
+  return (mx(fx, fy, fz, (fx + fy) * 0.74, (fy + fz) * 0.74, (fx + fz) * 0.74) - ra - (rb - ra) * t) * 0.85;
+};
+let what = 0; // 1 the wall, 2 he, 3 rock not yet cut away from him
+function him(x0: number, y: number, z: number): number {
+  const x = x0 - HIM.x;
+  // the trunk: a chest as broad as a house front, his belly going back into the rock; the slope from his neck out to his shoulders
+  let d = lump(x, y, z, 0, -22, 226, 146, 76, 84);
+  d = mn(d, lump(x, y, z, -60, -76, 236, 66, 36, 42), lump(x, y, z, 62, -72, 236, 66, 36, 42), lump(x, y, z, 0, -30, 130, 100, 62, 86));
+  d = mn(d, limb(x, y, z, [-20, -34, 306], [-136, -38, 276], 40, 46), limb(x, y, z, [20, -34, 306], [134, -30, 274], 40, 46));
+  // (the plates of his belly)
+  for (let i = 0; i < 3; i++) d = mn(d, box(x, y, z, -19, -88, 178 - i * 31, 17 - i, 11, 13), box(x, y, z, 19, -86, 178 - i * 31, 17 - i, 11, 13));
+  // his right arm free: elbow out, forearm across on the ledge, the fist closed on it
+  d = mn(d, lump(x, y, z, -156, -44, 262, 52, 56, 56), limb(x, y, z, [-166, -50, 250], [-192, -84, 160], 43, 36), limb(x, y, z, [-192, -86, 156], [-112, -140, 118], 38, 27));
+  d = mn(d, lump(x, y, z, -80, -148, 114, 36, 28, 30));
+  for (let i = 0; i < 4; i++) d = mn(d, box(x, y, z, -104 + i * 15.5, -176, 112 - ab(i - 1.4) * 2, 6.6, 9, 17));
+  // his left arm hanging into the stone
+  d = mn(d, lump(x, y, z, 154, -34, 260, 52, 54, 54), limb(x, y, z, [166, -38, 246], [184, -40, 110], 43, 36));
+  // his neck, his head a little bowed: a heavy brow, deep eyes, a broken nose, a square jaw
+  d = mn(d, limb(x, y, z, [0, -30, 290], [-6, -76, 326], 46, 42));
+  const hx = x + 8 + (z - 340) * 0.06, hy = y + 108, hz = z - 342, u = hy * 0.99 + hz * 0.12, w = hz * 0.99 - hy * 0.12, a = ab(hx);
+  let h = lump(hx, u, w, 0, 4, 12, 50, 46, 50);
+  h = mn(h, lump(hx, u, w, 0, -22, -30, 40, 34, 30), lump(a, u, w, 27, -36, -9, 17, 13, 12));
+  h = mn(h, mx(box(a, u, w, 21, -44, 20, 23, 12, 8.5), w - 22 - a * 0.22));
+  h = mx(h, -lump(a, u, w, 20, -47, 4, 13, 16, 8.5), -box(hx, u, w, 2, -56, -33, 22, 12, 2.6));
+  h = mn(h, mx(a - 6.5 - mx(0, 12 - w) * 0.24, ab(u + 44 + w * 0.36) - 12, ab(w - 3) - 16));
+  // his crown: splinters of the rock, unlike one another
+  for (let i = 0; i < 9; i++) {
+    const t = -1.75 + i * 0.44, c = Math.sin(t) * 46, e = -Math.cos(t) * 32 + 6, l = [34, 56, 38, 62, 44, 70, 36, 58, 32][i], q = (w - 32) / l;
+    if (q > -0.3 && q < 1) h = mn(h, mx(ab(hx - c * (1 + q * 0.3)) - 11 * (1 - q), ab(u - e * (1 + q * 0.2)) - 10 * (1 - q)) * 0.8);
+  }
+  return mn(d, h);
+}
+/** The rock not yet cut away: blocks in front of him, fewer each time. */
+function uncut(x0: number, y: number, z: number): number {
+  const x = x0 - HIM.x, i = Math.floor((x + 300) / 46), low = [250, 172, 96, 40][stage] + (h2(i, stage, 3) - 0.5) * 34;
+  let d = mx(z - low, -108 - h2(i, stage, 4) * 26 + (z / 6) - y, ab(x) - 222);
+  if (stage < 2) d = mn(d, mx(x < (stage ? 104 : 66) ? 99 : -9, z - 344 + stage * 70 + h2(i, 2, 5) * 30, -92 - h2(i, 3, 4) * 20 - y, ab(x) - 214));
+  // (the ledge his arm lies on is never cut)
+  return mn(d, mx(z - 88, -168 - y, ab(x + 96) - 74));
+}
+function near(x: number, y: number, z: number): number {
+  let d = z + 0; // (the pit's floor)
+  what = 0;
+  const g = stage >= 0 && ab(x - HIM.x) < 236;
+  for (let k = 0; k < BEN.length; k++) {
+    const top = k + 1 < BEN.length ? BEN[k + 1][0] : 452 + round(x, 14, 1, 8) * 26, e = mx(z - top, front(x, k) + (g ? 34 : 0) - y);
+    if (e < d) { d = e; what = 1; }
+  }
+  if (g) {
+    const e = him(x, y, z), f = uncut(x, y, z);
+    if (f < d) { d = f; what = 3; }
+    if (e < d) { d = e; what = 2; }
+  }
+  return d;
+}
+const LX = -0.46, LY = -0.46, LZ = 0.76;
+function march(x: number, y: number, z: number, dx: number, dy: number, dz: number, far: number): number {
+  let t = 0;
+  for (let n = 0; n < 190 && t < far; n++) { const d = near(x + dx * t, y + dy * t, z + dz * t); if (d < 0.35) return t; t += mx(0.5, mn(40, d * 0.8)); }
+  return -1;
+}
+/** Pines along a brow, seen from far: small dark points, in stands. */
+function trees(x: number, y: number, brow: number): number {
+  let c = 0;
+  for (let k = 0; k < 2; k++) for (let q = -2; q <= 2; q++) {
+    const i = Math.floor(x / 9) + q, at = i * 9 + h2(((i % 199) + 199) % 199, k, 21) * 9, on = round(at, 30, k, 22);
+    if (on < 0.42) continue;
+    const h = (16 + 20 * h2(((i % 199) + 199) % 199, k, 23)) * (0.7 + on * 0.6), t = (brow + 5 * k - y) / h, u = x - at;
+    if (t < -0.1 || t > 1) continue;
+    const w = (1 - t) * h * 0.27 * (0.72 + 0.28 * (((1 - t) * 4) % 1));
+    if (ab(u) < w + 0.4) c = TREE + (u < -w * 0.2 ? (k ? 2 : 1) : k);
+  }
+  return c;
+}
+/** A dot of the picture; `s`: which of his stages (-1: the wall alone, before he was begun or after he has gone). */
+export function dot(x: number, y: number, s = -1): number {
+  stage = s;
+  const dy = C, dz = -DIP, Z = (FOOT - y) / C, t0 = -340; // (the eye's line: z falls as y grows)
+  const oy = t0, oz = Z + (t0 * DIP) / C * -1, t = march(x, oy, oz, 0, dy, dz, 1100);
+  const brow = (): number => { const top = 452 + round(x, 14, 1, 8) * 26; return FOOT - top * C + (front(x, 6)) * DIP; };
+  const put = (row: number, n: number, v: number): number => row + mx(0, mn(n - 1, Math.round(v)));
+  const tr = y < brow() + 8 ? trees(x, y, brow()) : 0;
+  if (t < 0 || oz + dz * t > 700) return tr || put(SKY, 6, y / 26 + (noise(x * 0.004, y * 0.03, 31) - 0.5));
+  const py = oy + dy * t, pz = oz + dz * t;
+  near(x, py, pz);
+  const w = what;
+  if (w === 0) {
+    // the pit's floor: pale beds and the dust over them; a pool the colour of milk under the wall; a road; all lost lower down in the haze
+    const u = noise(wrap(x) * 0.006 + (x > PW / 2 ? 0 : 0), y * 0.03, 41), px = ab(wrap(x - 560 + PW / 2) - PW / 2) / 190, q = Math.hypot(px, (y - 566) / 25) + (round(x, 40, y * 0.02, 42) - 0.5) * 0.3;
+    if (q < 1) return put(POOL, 4, q > 0.93 ? 3 : q > 0.86 ? 0 : 1 + (noise(x * 0.02, y * 0.3, 43) > 0.6 ? 1 : 0));
+    const road = ab(y - 600 - Math.sin((x / PW) * 12.566) * 26 - 8 * Math.sin((x / PW) * 37.7)) < 3.4, bed = Math.floor((x + y * 1.6) / 88) + Math.floor(y / 21) * 7;
+    const k = mn(1, mx(0, (y - 560) / 150));
+    let v = 4.6 + (h2(bed, 3, 44) - 0.5) * 2.0 * (1 - k) + (u - 0.5) * 1.6 * (1 - k);
+    if (road) v += 1.6 * (1 - k);
+    return put(PIT, 9, v * (1 - k) + 5 * k);
+  }
+  const e = 0.8, nx = near(x + e, py, pz) - near(x - e, py, pz), ny = near(x, py + e, pz) - near(x, py - e, pz), nz = near(x, py, pz + e) - near(x, py, pz - e), l = Math.hypot(nx, ny, nz) || 1;
+  const face = (nx * LX + ny * LY + nz * LZ) / l, up = nz / l, lit = face > 0.05 && march(x + (nx / l) * 2, py + (ny / l) * 2, pz + (nz / l) * 2, LX, LY, LZ, 420) < 0;
+  const r = 9, ao = mn(1, 0.45 + (0.55 * mx(0, near(x + (nx / l) * r, py + (ny / l) * r, pz + (nz / l) * r))) / r);
+  if (w === 2) {
+    const v = (1.0 + 1.2 * mx(0, up) - 0.7 * (nx / l > 0.4 ? 1 : 0) + 0.5 * mx(0, -ny / l)) * ao + (lit ? 1.4 + 3.6 * face : 0);
+    return put(HIS, 9, v);
+  }
+  if (tr && w === 1 && pz > 400) return tr;
+  let v = (1.5 + 1.4 * mx(0, up) - 0.9 * (nx / l > 0.4 ? 1 : 0)) * ao + (lit ? 1.0 + 2.9 * face : 0);
+  // (its courses; the drill's half holes on a few blocks; stains under a brow; the foot goes paler into the haze)
+  if (up < 0.5) {
+    const c = Math.floor(pz / 33), i = Math.floor((x + (c & 1) * 41) / 89.6), g = h2(((i % 20) + 20) % 20, c, 51);
+    if (wrap(x + (c & 1) * 41) % 89.6 < 1.3) v -= 0.7;
+    if (g < 0.16) v -= 0.6; else if (g > 0.86) v += 0.5;
+    if (g > 0.4 && g < 0.56 && x % 6 < 2.4 && pz - c * 33 > 12) v -= 0.6;
+  }
+  const h = mn(1, mx(0, 1 - pz / 120));
+  return put(w === 3 ? WALL : WALL, 8, v * (1 - h * 0.5) + 4.3 * h * 0.5);
+}
+/** His outline alone, as the sun lays it on the floor of his hall through the hole he leaves: his feet at the wall, his crown toward the eye. */
+export function shadowOf(u: number, v: number): number {
+  // (his whole figure as he tore through: legs apart, arms out from his sides, so that the light stands between them; v 0 his soles, 1 his crown)
+  const x = (u - 0.5) * 2, a = ab(x), z = v, side = (p: number[], q: number[], r: number, s: number): boolean => { const dx = q[0] - p[0], dy = q[1] - p[1], t = mn(1, mx(0, ((a - p[0]) * dx + (z - p[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(a - p[0] - dx * t, (z - p[1] - dy * t) * 1.0) < r + (s - r) * t; };
+  if (side([0.33, 0.0], [0.2, 0.36], 0.1, 0.15)) return 1; // (his legs)
+  if (z > 0.3 && z < 0.72 && a < 0.27 + (z - 0.3) * 0.42) return 1; // (his trunk)
+  if (side([0.5, 0.68], [0.84, 0.5], 0.13, 0.1) || side([0.84, 0.5], [0.7, 0.24], 0.1, 0.085) || Math.hypot(a - 0.69, z - 0.2) < 0.115) return 1; // (his arms, his fists)
+  if (z > 0.66 && z < 0.88 && a < 0.155 - mx(0, 0.75 - z) * 0.3) return 1; // (his head)
+  for (let i = -2; i <= 2; i++) if (z >= 0.86 && z < 0.97 + (i & 1) * 0.03 && ab(x - i * 0.072 * (1 + (z - 0.86) * 3)) < 0.036 * (1 - (z - 0.86) / 0.13)) return 1; // (its crown)
+  return 0;
+}
+/** THE SCAFFOLD ON HIS CHEST, a picture of its own: Godot lets it rise and sink as he breathes. */
+export const SCAFF = { x: HIM.x - 92, y: 252, w: 176, h: 176 };
+export function scaff(x: number, y: number): number {
+  // poles, three floors of boards, braces, a ladder; two men no taller than his thumb
+  const pole = [6, 48, 92, 134, 168], T = TIMBER;
+  const men = (a: number, b: number): number => { const u = x - a, v = y - b; return ab(u) < 1.6 && v > -4 && v <= 0 ? T : Math.hypot(u, v + 6) < 1.9 ? T + 2 : ab(u) < 2.6 && v > -4 && v < -2 ? T + 1 : 0; };
+  const m = men(66, 57) || men(118, 113) || men(30, 113);
+  if (m) return m;
+  for (const [b, a, c] of [[58, 40, 150], [114, 0, 174], [168, 0, 174]]) if (y >= b && y < b + 4 && x >= a && x < c && !((x + b) % 23 < 1)) return y < b + 2 ? T + 3 : T + 1;
+  for (const p of pole) if (x >= p && x < p + 3 && y > [48, 20, 26, 40, 74][pole.indexOf(p)]) return x === p ? T + 2 : T;
+  for (const [a, b, c, d] of [[6, 168, 48, 118], [92, 114, 134, 62], [134, 168, 168, 118], [48, 114, 92, 62]]) { const t = (x - a) / (c - a); if (t > 0 && t < 1 && ab(y - b - (d - b) * t) < 1.5) return T + 1; }
+  if (x > 100 && x < 110 && y > 112 && y < 168 && (x < 102 || x > 107 || y % 7 < 2)) return T + 2;
+  if (x > 70 && x < 80 && y > 58 && y < 114 && (x < 72 || x > 77 || y % 7 < 2)) return T + 2;
+  return 0;
+}
+export const tones = (): { night: RGB[]; day: RGB[] } => ({ night: COLOURS, day: COLOURS });

@@ -2220,6 +2220,10 @@ func hide_stands_at(p: Vector2, tol := 0.75, for_good := false) -> int:
 
 
 func show_variant(name: String, k: float) -> void:
+	# (a place made solid shows its own: a way opening, a seal broken)
+	if anew != null and anew.has_method("show_variant"):
+		anew.show_variant(name, k)
+		return
 	var V: Dictionary = data.get("variants", {})
 	if not V.has(name):
 		return
@@ -2227,6 +2231,8 @@ func show_variant(name: String, k: float) -> void:
 
 
 func has_variant(name: String) -> bool:
+	if anew != null and anew.has_method("has_variant"):
+		return anew.has_variant(name)
 	return data.get("variants", {}).has(name)
 
 
@@ -3793,6 +3799,8 @@ func set_cull(bit: int) -> void:
 	for c in stands.get_children():
 		if c.has_meta("look") and c.get_meta("look") == self:
 			c.visibility_layer = v
+	if anew != null:
+		anew.on_layer(v)
 
 
 static func _num(v, otherwise: float) -> float:

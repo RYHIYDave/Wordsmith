@@ -63,3 +63,20 @@ function once(items: { kind: string; what?: string; x: number; y: number }[]): T
   }
   return out;
 }
+import { MIST as QUARRY_MIST, PINES, layQuarry } from '../src/art/quarry_anew';
+import * as QD from '../src/art/quarry_deep';
+PLACES.quarry = {
+  out: 'godot/assets/quarry_anew', layings: ['', '_n1', '_n2', '_n3'].map((n) => `floor6v3${n}`), mist: QUARRY_MIST,
+  lay: (name) => {
+    const f = `godot/assets/${name}/`, T = JSON.parse(fs.readFileSync('tools/quarry_things.json', 'utf8'))[name] as [string, number, number][];
+    return layQuarry({ name, layout: read(`${f}layout.json`) as Layout, things: T.map(([what, x, y]) => ({ what, x, y })), land: read(`${f}land.json`), boss: read(`${f}boss.json`), holds: read(`${f}holds.json`), sight: fs.existsSync('tools/quarry_sight.json') ? JSON.parse(fs.readFileSync('tools/quarry_sight.json', 'utf8'))[name] : { at: [0, 330, 0, 0], seen: [] } });
+  },
+  sky: {
+    // (`him0` to `him3`: the piece of the far wall he is in, each time more of him; `scaff`: the scaffold on his chest)
+    pictures: [['far', QD.PW, QD.PH, (x, y) => QD.dot(x, y)], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)],
+      ...[0, 1, 2, 3].map((k): [string, number, number, (x: number, y: number) => number] => [`him${k}`, QD.HIM.w, QD.HIM.h, (x, y) => QD.dot(x + QD.HIM.x0, y + QD.HIM.y0, k)]),
+      ['light', 448, 448, (x, y) => QD.shadowOf((x + 0.5) / 448, (y + 0.5) / 448)],
+      ['scaff', QD.SCAFF.w, QD.SCAFF.h, QD.scaff]],
+    tones: QD.tones, more: { moon: [0, -4000], skies: 0, sways: PINES, him: [QD.HIM.x0, QD.HIM.y0], scaff: [QD.SCAFF.x, QD.SCAFF.y] },
+  },
+};
