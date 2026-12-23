@@ -27,6 +27,9 @@ var _parts: Array = []
 var _lists: Array = []  # [side][list] -> PackedInt32Array of frame indices (-1: in a pack)
 var _cache := {}
 var _dir := ""
+## (what he was made of: the checks)
+var group := ""
+var place := ""
 ## (his packs: their sheets' files and frames; where each frame in a pack is, by side, list and frame; the sheets taken in, and when
 ## each was last wanted)
 var _packs: Array = []
@@ -41,7 +44,9 @@ const PACK_KEEP := 6000
 
 ## `cls`: of a group that holds several heroes (the class cards, `cards`), which. The Brawler is baked only as the veteran
 ## (game/veteran.ts VETERAN, on): a place with no other key takes its veteran's.
-func _init(dir: String, group: String, place := "dungeon", cls := "") -> void:
+func _init(dir: String, of: String, at_place := "dungeon", cls := "") -> void:
+	group = of
+	place = at_place
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, group]))
 	for s in data["sheets"]:
 		sheets.append(load(Ink.path("%s/%s" % [dir, s])))

@@ -32,6 +32,11 @@ func _list(at: String) -> void:
 	for f in DirAccess.get_files_at(at):
 		if f.ends_with(".import") and (f.get_basename().get_extension() in ["png", "webp"]):
 			files.append(at + "/" + f.get_basename())
+		elif f.ends_with(".ink"):
+			# (a packed sheet, told by its PNG's name, which a build may no longer have: ink.gd)
+			var png := at.replace("res://assets/ink", "res://assets") + "/" + f.get_basename() + ".png"
+			if not ResourceLoader.exists(png):
+				files.append(png)
 	for d in DirAccess.get_directories_at(at):
 		_list(at + "/" + d)
 

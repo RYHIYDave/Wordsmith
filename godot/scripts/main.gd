@@ -5147,6 +5147,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_ink.gd").new().figures(self, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "inkfights":
+		await preload("res://scripts/check_ink.gd").new().fights(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "inkcost":
 		await preload("res://scripts/check_ink.gd").new().cost(self, hero, dir)
 		get_tree().quit()

@@ -57,6 +57,7 @@ class Loader extends ResourceFormatLoader:
 			cols.resize(rows * 1024)
 			had = ImageTexture.create_from_image(Image.create_from_data(256, rows, false, Image.FORMAT_RGBA8, cols))
 			had.set_meta(&"ink_cols", cols)
+			had.set_meta(&"ink_key", key)
 			_lists[key] = weakref(had)
 		_lock.unlock()
 		return had
@@ -300,9 +301,10 @@ static func among(node: CanvasItem, tex: Texture2D, kind := &"fx") -> void:
 	var S: Dictionary = _sets[kind]
 	var w := s.get_width()
 	var h := s.get_height()
-	var id := l.get_instance_id()
+	# (by the list itself: a sheet let go of and taken in again has another picture of the same list)
+	var id: String = l.get_meta(&"ink_key")
 	var size := w * 8192 + h
-	if S["sizes"].get(size, 0) != id:
+	if S["sizes"].get(size, "") != id:
 		if not S["rows"].has(id) and S["rows"].size() >= ROWS:
 			_new_set(kind, S)
 			S = _sets[kind]
@@ -383,3 +385,17 @@ static func image(tex: Texture2D) -> Image:
 		for i in n:
 			to[i] = cols[from[i]]
 	return Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, to.to_byte_array())
+
+
+## (the checks) Every node under `root` that shows a packed sheet through a material that does not read it, said in a line each.
+static func unread(root: Node, out := []) -> Array:
+	if root is Sprite2D and listed(root.texture):
+		var l: Texture2D = sheet_of(root.texture).get_meta(&"ink_list")
+		var n: CanvasItem = root
+		while n.use_parent_material and n.get_parent() is CanvasItem:
+			n = n.get_parent()
+		if n.material == null or not n.material.has_meta(&"ink_of") or int(n.material.get_meta(&"ink_of")) != l.get_instance_id():
+			out.append("%s under %s (%s)" % [root.name, root.get_parent().name, root.get_parent().get_script().resource_path if root.get_parent().get_script() != null else "no script"])
+	for c in root.get_children():
+		unread(c, out)
+	return out

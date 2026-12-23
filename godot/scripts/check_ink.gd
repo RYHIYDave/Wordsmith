@@ -56,7 +56,12 @@ func _still() -> void:
 			m.words = []
 			m.carries = []
 	h._kick = 0.0
+	h._shake = 0.0
 	M._monsters.fx.pn = 0
+	# (a blow's hold, which would set the game's time going again as it ends)
+	M._monsters.fx.freeze = 0.0
+	M._monsters.fx._held = false
+	Engine.time_scale = 0.0
 	# (the gold ring under the one he aims at)
 	for n in M.find_children("*", "", true, false):
 		if n.get_script() != null and n.get_script().resource_path == "res://scripts/touch.gd":
@@ -69,10 +74,13 @@ func _still() -> void:
 func _same(name: String, swap: Callable, on := Callable(), off := Callable(), tries := 4) -> void:
 	var pics: Array = []
 	for packed in [true, false, true]:
-		swap.call(packed)
+		await swap.call(packed)
 		_still()
 		if on.is_valid():
 			on.call()
+		# (what a state throws up as it begins, by chance)
+		await _wait(2)
+		M._monsters.fx.pn = 0
 		pics.append(await _shot())
 		if off.is_valid():
 			off.call()
@@ -222,30 +230,51 @@ func _films() -> void:
 
 ## The boss and the hero, on his floor: his states one by one, then moments of the fight as it comes.
 func _boss() -> void:
-	var w := (OS.get_environment("WS_INK_BOSS") if OS.has_environment("WS_INK_BOSS") else "moth 20").split(" ")
-	await M.go_to("floor" + w[1], "down")
+	for one in (OS.get_environment("WS_INK_BOSS") if OS.has_environment("WS_INK_BOSS") else "moth:20").split(" ", false):
+		await _one_boss(one.get_slice(":", 0), one.get_slice(":", 1))
+		Engine.time_scale = 1.0
+
+
+func _one_boss(kind: String, floor_n: String) -> void:
+	await M.go_to(floor_n if floor_n == "final" else "floor" + floor_n, "down")
 	await _wait(20)
 	var b = null
 	for m in M._monsters.list:
-		if is_instance_valid(m) and m.kind == w[0]:
+		if is_instance_valid(m) and m.kind == kind:
 			b = m
 	if b == null:
-		print("INKSAME: no %s on floor %s" % [w[0], w[1]])
+		print("INKSAME: no %s on floor %s" % [kind, floor_n])
 		wrong += 1
 		return
 	h.world = M._free_near(b.world + b.face * 3.0)
 	b.wake_up()
 	await _wait(150)
+	if not is_instance_valid(b):
+		print("INKSAME: %s gone before the check began" % kind)
+		wrong += 1
+		return
 	var fig: String = b.art.name
-	Ink.PICTURE_LISTS = false
-	var plain := BakedFigure.new(M._monsters._figures_dir, fig, M._monsters._info)
-	Ink.PICTURE_LISTS = true
-	var packed_art := BakedFigure.new(M._monsters._figures_dir, fig, M._monsters._info)
+	# (whoever stands near, by the figure he wears: packed and not)
+	var arts := {true: {}, false: {}}
+	var art_of := func(m, packed: bool):
+		var n: String = m.art.name
+		if not arts[packed].has(n):
+			Ink.PICTURE_LISTS = packed
+			arts[packed][n] = BakedFigure.new(M._monsters._figures_dir, n, M._monsters._info)
+			Ink.PICTURE_LISTS = true
+		return arts[packed][n]
 	var hs := _heroes(h.cls)
 	var swap := func(packed: bool) -> void:
-		b.art = packed_art if packed else plain
+		for m in M._monsters.list:
+			if is_instance_valid(m) and m.art != null and m.world.distance_to(h.world) < 16.0 and M._monsters._info.has(m.art.name) and m.art.count(0, "idle") > 0:
+				m.art = art_of.call(m, packed)
 		hs.call(packed)
 		_effects().call(packed)
+		if packed:
+			await _wait(2)
+			for u in Ink.unread(M.get_tree().root):
+				print("INKSAME %s: UNREAD %s" % [fig, u])
+				wrong += 1
 	Engine.time_scale = 0.0
 	await _same(fig + " as he stands", swap)
 	for s in [["_flash", 0.1, "struck white"], ["chill_t", 2.0, "chilled"], ["burn_t", 2.0, "burning"], ["poison_t", 2.0, "poisoned"], ["frozen_t", 2.0, "frozen"], ["stagger_t", 1.0, "staggered"], ["stun_t", 1.0, "stunned"]]:
@@ -267,7 +296,7 @@ func _boss() -> void:
 				c["node"].queue_free()
 		w7._cuts = {}
 		b._sprite.visible = true)
-	for k in 14:
+	for k in (int(OS.get_environment("WS_INK_MOMENTS")) if OS.has_environment("WS_INK_MOMENTS") else 14):
 		Engine.time_scale = 1.0
 		h.life = h.max_life
 		b.life = maxf(b.life, b.max_life * (1.0 - 0.05 * k))
@@ -337,6 +366,64 @@ func _hero() -> void:
 		h.set_physics_process(true)
 
 
+## The other five, each as his own test hero: standing, struck, in his moves' pictures; the Golem; the Brawler's action lines.
+func _crafts() -> void:
+	var P = load("res://scripts/check_boss_profile.gd").new()
+	P.M = M
+	P.h = h
+	P.dir = dir
+	for cls in (OS.get_environment("WS_INK_HERO") if OS.has_environment("WS_INK_HERO") else "mage ranger warlock tinkerer brawler").split(" ", false):
+		Engine.time_scale = 1.0
+		P.kind = "headsman"
+		await P._trial(cls, 2)
+		await _wait(40)
+		var two := {}
+		for packed in [true, false]:
+			Ink.PICTURE_LISTS = packed
+			var a := {}
+			for k in h.arts:
+				var g: String = h.arts[k].group
+				a[k] = BakedHero.new("res://assets/heroes", g, h.arts[k].place)
+			two[packed] = a
+		Ink.PICTURE_LISTS = true
+		var look = h.kit.look
+		var swap := func(packed: bool) -> void:
+			var key = h.arts.find_key(h.art)
+			h.arts = two[packed]
+			if key != null:
+				h.art = two[packed][key]
+			if cls == "tinkerer":
+				Ink.PICTURE_LISTS = packed
+				look._fsheet = load(Ink.path("res://assets/heroes/tinkerer_fx-0.png"))
+				for i in look._gsheets.size():
+					look._gsheets[i] = load(Ink.path("res://assets/heroes/%s-%d.png" % [look._gsheet_name, i]))
+				Ink.PICTURE_LISTS = true
+			_effects().call(packed)
+		if cls == "tinkerer":
+			h.kit._whistle(0, h.world + Vector2(1.5, 0.5), 1.0, 1)
+			await _wait(50)
+			print("INKSAME: %d golems stand" % h.kit.golems.size())
+		Engine.time_scale = 0.0
+		await _same(cls + " standing" + (", the Golem by her" if cls == "tinkerer" else ""), swap)
+		await _same(cls + " struck", swap, func(): h._flash = 0.1, func(): h._flash = 0.0)
+		await _same(cls + " chilled", swap, func(): h.chill_t = 2.0, func(): h.chill_t = 0.0)
+		var n_lists: int = h.art._lists[0].size()
+		for k in 8:
+			var side: int = k % h.art.sides()
+			var list := (k * 7 + 14) % n_lists
+			while h.art.count(side, list) == 0:
+				list = (list + 1) % n_lists
+			h.set_process(false)
+			h.set_physics_process(false)
+			await _same("%s from side %d, list %d" % [cls, side, list], swap, func(): Ink.wear(h._sprite, h.art.frame(side, list, h.art.count(side, list) / 2)["tex"]))
+			h.set_process(true)
+			h.set_physics_process(true)
+		if cls == "brawler":
+			for id in (look.V["moves"] as Dictionary).keys().slice(0, 6):
+				await _same("brawler's action lines, " + id, swap, func():
+					look.plays = [{"n": -5, "id": id, "x0": h.world.x, "y0": h.world.y, "fx": 1.0, "fy": 0.0, "f": 6.0, "rate": 30.0, "live": false, "struck": []}], func(): look.plays = [])
+
+
 ## Behind raised ground, him and a monster: cut by it (floor 3).
 func _relief() -> void:
 	var HC := preload("res://scripts/hide_clip.gd")
@@ -399,6 +486,44 @@ func _cards() -> void:
 				cc._layers[c]["body"].queue_redraw()
 		await _same("the cards' heroes held, %.1f gone" % gone, swap, on)
 	print("INKSAME: cards of %d heroes, the first %s" % [cc._art.size(), c0])
+
+
+## --only=inkfights: whole fights, WS_INK_FIGHTS="queen:mage chained:tinkerer", WS_INK_SECS (40) each, his life brought down evenly; every
+## fifth frame every sprite in the tree asked whether it reads the sheet it shows.
+func fights(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	var Profile := load("res://scripts/check_boss_profile.gd")
+	var secs := float(OS.get_environment("WS_INK_SECS")) if OS.has_environment("WS_INK_SECS") else 40.0
+	for one in OS.get_environment("WS_INK_FIGHTS").split(" ", false):
+		var P = Profile.new()
+		P.M = M
+		P.h = h
+		P.dir = dir
+		P.kind = one.get_slice(":", 0)
+		var seen := {}
+		var rec := {"n": 0, "t": 0.0, "read": 0, "marks": {}}
+		var tick := func() -> void:
+			rec["n"] += 1
+			h.life = h.max_life
+			var b = P._boss
+			if b != null and is_instance_valid(b):
+				rec["t"] += M.get_process_delta_time()
+				b.life = minf(b.life, b.max_life * maxf(0.04, 1.0 - 0.96 * float(rec["t"]) / secs))
+			if rec["n"] % 5 == 0:
+				for u in Ink.unread(M.get_tree().root):
+					seen[u] = int(seen.get(u, 0)) + 1
+				rec["read"] += 1
+		M.get_tree().process_frame.connect(tick)
+		await P._fight(one.get_slice(":", 1), int(Profile.FLOOR_OF[P.kind]), "good", secs)
+		M.get_tree().process_frame.disconnect(tick)
+		for u in seen:
+			print("INKFIGHTS %s: UNREAD %s (%d times)" % [one, u, seen[u]])
+		wrong += 1 if not seen.is_empty() or rec["t"] < 5.0 else 0
+		right += 1 if seen.is_empty() and rec["t"] >= 5.0 else 0
+		print("INKFIGHTS %s: %.0f s fought, the tree read %d times, %d unread" % [one, rec["t"], rec["read"], seen.size()])
+	print("INKFIGHTS: right %d / wrong %d" % [right, wrong])
 
 
 ## Every packed figure, a few of its frames, drawn both ways one after the other in the same places.
