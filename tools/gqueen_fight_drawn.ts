@@ -43,7 +43,7 @@ function make(s: Shot): QaFrame {
 }
 const T = Math.PI * 2; void T;
 const COCK: Partial<Pose> = { pz: 24, px: -12, yaw: -38, twist: -40, pitch: -16, bend: -26, side: 4, faceTurn: 26, faceUp: -4, rhx: -20, rhy: -20, rhz: 27, re: 50, az: 150, el: 50, cr: 80, lhx: 28, lhy: 6, lhz: 6, le: -10, curl: 0, wrist: 34, eyes: 2, hot: 1 };
-const RAKE: Partial<Pose> = { pz: -16, px: 44, yaw: 34, twist: 38, pitch: 30, bend: 30, faceTurn: -20, faceUp: 14, rhx: 28, rhy: -9, rhz: -16, re: 0, az: -4, el: -38, cr: 84, lhx: -24, lhy: 14, lhz: 18, le: 0, curl: 0, wrist: -10, eyes: 2, hot: 1 };
+const RAKE: Partial<Pose> = { pz: -8, px: 20, yaw: 26, twist: 34, pitch: 34, bend: 40, faceTurn: -16, faceUp: 12, rhx: 24, rhy: -8, rhz: -22, re: 0, az: -4, el: -52, cr: 84, lhx: -24, lhy: 14, lhz: 18, le: 0, curl: 0, wrist: -10, eyes: 2, hot: 1 };
 const TUG: Partial<Pose> = { pz: -4, px: -10, yaw: 14, twist: 26, pitch: -38, bend: -34, roll: 4, faceTurn: 10, faceUp: 34, faceTilt: 14, rhx: 18, rhy: -16, rhz: 26, re: 20, az: 10, el: 70, cr: 80, lhx: 14, lhy: 22, lhz: 22, le: 10, curl: 0, wrist: 40, eyes: 2 };
 const STILL: Partial<Pose> = { pz: 6, faceTurn: 0, faceUp: 6, bend: -6, pitch: -3, lhx: 5, lhy: 9, lhz: -20, curl: 0.2, eyes: 2 };
 const FLIES: Partial<Pose> = { pz: 2, px: 20, pitch: 58, bend: 14, twist: 24, yaw: 6, faceTurn: -4, faceUp: 44, rhx: 29, rhy: -8, rhz: 12, re: 0, az: 0, el: 6, cr: 80, lhx: -20, lhy: 14, lhz: 16, curl: 0, eyes: 2, hot: 1 };
@@ -66,7 +66,7 @@ const SHOTS: Record<string, Shot> = {
   into: { side: 'back', pose: { pz: 3, pitch: 10, lhx: 24, lhy: 8, lhz: 8, faceUp: 4, eyes: 2 }, train: lies(182, -3) },
   image: { side: 'frontL', pose: { ...STILL, rhx: 8, rhy: -22, rhz: 6, az: 10, el: 40, hot: 1 }, train: lies(180, 0) },
   falls: { side: 'frontL', pose: LIES, from: { pitch: 30 }, train: lies(182, 4, 9, 4) },
-  sail: { side: 'front', pose: SAILS, train: (h) => through([h, [h[0] - 18, h[1] + 6, 20], [h[0] - 26, h[1] + 14, 66], [h[0] - 44, h[1] + 22, 124]], 17, 60)(h), x: { flash: 0.8 } },
+  sail: { side: 'front', pose: SAILS, train: (h) => through([h, [h[0] - 30, h[1] + 8, 5], [h[0] - 62, h[1] + 14, 44], [h[0] - 92, h[1] + 18, 112]], 17, 56)(h), x: { flash: 0.8 } },
   burnt: { side: 'side', pose: BURNT, from: { pz: 10 }, train: lies(178, -4, 8.6, 6), x: { flash: 0.5 } },
   flick: { side: 'side', pose: FLICK, train: lies(172, 6) },
   asks: { side: 'side', pose: { ...BURNT, pz: -8, bend: 4, pitch: 4, faceUp: 22, faceTurn: 0, yaw: 0, twist: 0, lhx: 26, lhy: 6, lhz: 16, le: 0, curl: 0, wrist: 40, crown: 0.4 }, train: lies(176, 6, 8) },

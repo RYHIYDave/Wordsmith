@@ -1,5 +1,5 @@
 # THE QUEEN OF GLASS: HER FIGHT, DRAWN, as two pages and her black shapes. Nothing of it is built.
-#   npx tsx tools/gqueen_fight_drawn.ts <dir>/act;  <dir>/plate/hall0.png: her new hall, empty, off the phone's camera (floor 18 anew, art/floor18-anew);
+#   npx tsx tools/gqueen_fight_drawn.ts <dir>/act;  <dir>/plate: her new hall, empty, off the phone's camera (floor 18 anew, art/floor18-anew: tools/gqueen_fight_plate.py);
 #   python3 tools/gqueen_fight_drawn.py <dir> <out dir>       (the way of laying a page out: tools/wsboss_fight_drawn.py on art/wsboss-anew)
 import json, math, random, sys
 import numpy as np
@@ -16,7 +16,7 @@ def cut(F, i, flip=False):
 FN = lambda n, b=True: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans' + ('-Bold' if b else '') + '.ttf', n)
 PLATE = np.asarray(Image.open(f'{S}/plate/hall0.png').convert('RGB')).astype(np.float32)
 try: O0, TW = json.load(open(f'{S}/plate/board.json'))      # the middle of one dark square in it, and half a square's width
-except OSError: O0, TW = (632, 352), 32
+except OSError: O0, TW = (760, 416), 32
 ICE = [(22, 34, 92), (58, 88, 168), (124, 160, 226), (196, 220, 252), (250, 253, 255)]
 SUN = [(70, 40, 60), (150, 96, 70), (236, 178, 84), (255, 232, 160), (255, 255, 250)]
 VENOM = [(30, 4, 50), (76, 16, 104), (150, 42, 170), (216, 96, 224), (252, 214, 255)]
@@ -36,7 +36,7 @@ def dimmed(im, c, k):
 class Panel:
     """One moment, in the phone's own dots, shown `k` times as large. `at`: where in the plate its upper left corner lies."""
     def __init__(p, w, at, k=2, h=390, seed=1, amb=0.86):
-        p.k = k; p.w, p.h = math.ceil(w / k), math.ceil(h / k); p.size = (w, h); p.at = at; p.R = random.Random(seed); W, H = p.w, p.h; p.yy, p.xx = np.mgrid[0:H, 0:W]
+        at = (at[0] + 128, at[1] + 64); p.k = k; p.w, p.h = math.ceil(w / k), math.ceil(h / k); p.size = (w, h); p.at = at; p.R = random.Random(seed); W, H = p.w, p.h; p.yy, p.xx = np.mgrid[0:H, 0:W]
         p.bg = PLATE[np.clip(p.yy + at[1], 0, PLATE.shape[0] - 1), np.clip(p.xx + at[0], 0, PLATE.shape[1] - 1)].copy(); p.lit = np.ones((H, W, 3), np.float32) * amb; p.shad = np.zeros((H, W), np.uint8); p.lay = Image.new('RGBA', (W, H)); p.d = ImageDraw.Draw(p.lay)
     def flat(p, layer):
         """What lies on the floor: under every shadow and every light."""
@@ -150,49 +150,49 @@ import os
 FONT = next((f for f in sorted(os.listdir('godot/assets/font')) if f.endswith('.ttf')), None)
 three = (2384 - 14) // 3; four = (2384 - 21) // 4
 def comb():
-    a = Panel(three, (436, 190), seed=1); a.shaft(20, 90, 130); a.light(130, 160, 120, 0.4); k = a.put('comb1', 150, 172); pass
+    a = Panel(three, (740, 170), seed=1); a.shaft(20, 90, 130); a.light(130, 160, 120, 0.4); k = a.put('comb1', 150, 172); pass
     for _ in range(26): t = a.R.random() * 6.28; r = 26 * a.R.random() ** 0.5; a.d.point((k['handR'][0] - 6 + math.cos(t) * r, k['handR'][1] - 10 + math.sin(t) * r), fill=VENOM[a.R.choice([3, 4])] + (255,))
     a.hero(1904, 296, 176)
-    b = Panel(three, (436, 190), seed=2); b.shaft(20, 90, 130); b.furrows(196, 172, 150); k = b.put('comb2', 122, 164); c = (k['chest'][0] - 4, k['chest'][1]); b.claw(c, math.hypot(k['tip'][0] - c[0], k['tip'][1] - c[1]), -128, math.degrees(math.atan2(k['tip'][1] - c[1], k['tip'][0] - c[0])), 30); b.dust(k['tip'][0], k['tip'][1] + 8, 30, 34); b.hero(1099, 330, 150, up=8)
-    c = Panel(three, (436, 190), seed=3); c.shaft(20, 90, 130); c.light(190, 160, 120, 0.3); k = c.put('comb3', 236, 172); c.hero(1386, 128, 168); c.shards(150, 164, 22, 46, up=0.35, big=5);
-    return ('1', 'THE COMB', 'Up like a statue, then down at full length. Her everyday blow.', 'She drags a train of mirror. Get behind her and stand on it: the blow is jerked to a stop and she goes over backwards.', 'middling: two new body moves; the train, the furrows, his foot on her hem', [(a, 'Up on her toes, the comb thrown back behind her.'), (b, 'Down: its teeth tear five poisoned furrows, and they stay.'), (c, 'Stand on her train! Each time, a piece of it tears off.')])
+    b = Panel(three, (740, 170), seed=2); b.shaft(20, 90, 130); b.furrows(196, 172, 150); k = b.put('comb2', 122, 164); c = (k['chest'][0] - 4, k['chest'][1]); b.claw(c, math.hypot(k['tip'][0] - c[0], k['tip'][1] - c[1]), -128, math.degrees(math.atan2(k['tip'][1] - c[1], k['tip'][0] - c[0])), 30); b.dust(k['tip'][0], k['tip'][1] + 8, 30, 34); b.hero(1099, 330, 150, up=8)
+    c = Panel(three, (740, 170), seed=3); c.shaft(20, 90, 130); c.light(190, 160, 120, 0.3); k = c.put('comb3', 236, 172); c.hero(1386, 128, 168); c.shards(150, 164, 22, 46, up=0.35, big=5);
+    return ('1', 'THE COMB', 'Up like a statue, then down at full length. Her everyday blow.', 'She drags a train of mirror. Get behind her and stand on it: the blow is jerked to a stop and she goes over backwards.', 'middling: two new body moves; the train, the furrows, a foot on her hem', [(a, 'Up on her toes, the comb thrown back behind her.'), (b, 'Down: its teeth tear five poisoned furrows, and they stay.'), (c, 'Stand on her train! Each time, a piece of it tears off.')])
 def move():
-    a = Panel(three, (240, 60), k=1, seed=4)
+    a = Panel(three, (462, 80), k=1, seed=4)
     for n in range(-3, 5): a.square(n, -n, [1, 1, 1, 1, 1, 0.8, 0.5, 0.25][n + 3])
     q0, q1 = a.c(-4, 4), a.c(3, -3); a.put('move1', *a.c(-4, 4)); a.hero(1904, *a.c(3, -3))
-    b = Panel(three, (436, 200), seed=5)
-    for n in range(-4, 5): b.square(n, -n)
-    y = b.c(0, 0)[1]
+    b = Panel(three, (740, 170), seed=5)
+    for n in range(-4, 5): b.square(n + 1, 1 - n)
+    y = b.c(1, 1)[1]
     for i, al in ((0, 60), (1, 110)): b.put('move2', 60 + 66 * i, y + 4, sh=False, alpha=al, fx=glassy)
     k = b.put('move2', 214, y + 4); b.shards(170, y + 8, 40, 130, up=0.12, big=8); b.claw((k['tip'][0] - 120, k['tip'][1] + 6), 120, 6, 0, 24); b.hero(252, 338, y + 40, flip=True, up=12)
-    c = Panel(three, (240, 60), k=1, seed=6); me = (0, 0)
+    c = Panel(three, (462, 80), k=1, seed=6); me = (0, 0)
     for i in range(-5, 6):
         for d in ((1, 0), (0, 1), (1, 1), (1, -1)):
             if i and abs(i) < 5: c.square(me[0] + i * d[0], me[1] + i * d[1], [0, 1, 0.95, 0.7, 0.45][abs(i)])
-    c.put('move3', *c.c(0, 0)); c.light(*c.c(2, -1), 46, 0.8, CYAN); c.hero(1904, *c.c(2, -1)); return ('2', "THE QUEEN'S MOVE", 'She moves like the queen on the board: any distance, straight or slanting, in one blink.', "Stand a knight's leap away from her: no line of hers reaches you, and she must take one slow step first. Then it is your turn.", 'middling: the freezing squares, her flight along them; she already stands on a chequered floor', [(a, 'The squares on her line freeze white, one after another, up to you.'), (b, 'Gone, and there. The ice stays a while, and you slide on it.'), (c, "All her lines. A knight's leap off them she cannot touch you.")])
+    c.put('move1', *c.c(0, 0)); c.light(*c.c(2, -1), 46, 0.8, CYAN); c.hero(1904, *c.c(2, -1)); return ('2', "THE QUEEN'S MOVE", 'She moves like the queen on the board: any distance, straight or slanting, in one blink.', "Stand a knight's leap away from her: no line of hers reaches you, and she must take one slow step first. Then it is your turn.", 'middling: the freezing squares, her flight along them; she already stands on a chequered floor', [(a, 'The squares on her line freeze white, one after another, up to you.'), (b, 'Gone, and there. The ice stays a while, and you slide on it.'), (c, "All her lines. A knight's leap off them she cannot touch you.")])
 def pieces():
     row = [(-3, y) for y in range(-2, 3)]
-    a = Panel(four, (330, 90), k=1, seed=7)
+    a = Panel(four, (560, 80), k=1, seed=7)
     B = lambda p, i, j: p.c(i, j)
     for j in range(-2, 3): a.put('pawn', *a.c(-2, j))
     a.put('point', *a.c(-4, 1)); a.hero(1904, *a.c(2, -1))
-    b = Panel(four, (500, 200), seed=8); x, y = 96, 150
+    b = Panel(four, (740, 170), seed=8); x, y = 96, 150
     b.put('pawn', 70, 118); k = b.put('pawn', 108, 156); b.hero(910, 164, 184); b.put('pawnfall', 222, 140); b.shards(258, 142, 16, 24, up=0.4, big=6)
-    c = Panel(four, (500, 200), seed=9); c.light(120, 160, 130, 0.9)
+    c = Panel(four, (740, 170), seed=9); c.light(120, 160, 130, 0.9)
     for i, j in ((0, 0),): pass
     c.put('point', 116, 172, fx=glassy); c.shards(116, 150, 60, 90, up=0.75, big=10); c.hero(1904, 238, 180)
-    d = Panel(four, (500, 200), seed=10); y = 150
-    for n in range(-5, 6): d.square(n, -n - 1)
-    y = d.c(0, -1)[1]; k = d.put('move2', 124, y + 6); d.shards(190, y - 14, 90, 80, way=0, spread=1.0, up=0.75, big=13); d.put('pawnfall', 236, y - 10, sh=False); d.hero(1904, 262, y + 34)
-    return ('3', 'HER PIECES', 'Five pawns of glass. Whenever she moves, each goes one square on; at the far edge one becomes a second queen.', 'Pawns strike only slantwise: stand straight before one, and it is stuck. Stand behind one, and she smashes it herself.', 'large: the pieces, their steps, a second queen of glass with one blow of hers', [(a, 'She points. The whole row slides one square.'), (b, 'It topples slantwise. Straight before it he is safe.'), (c, 'One got across: a second queen, with a comb of her own.'), (d, 'Her own line runs through her own pawn.')])
+    d = Panel(four, (740, 170), seed=10); y = 150
+    for n in range(-5, 6): d.square(n + 1, -n)
+    y = d.c(1, 0)[1]; k = d.put('move2', 124, y + 6); d.shards(190, y - 14, 90, 80, way=0, spread=1.0, up=0.75, big=13); d.put('pawnfall', 236, y - 10, sh=False); d.hero(1904, 262, y + 34)
+    return ('3', 'HER PIECES', 'Five pawns of glass. Whenever she moves, each goes one square on; at the far edge one becomes a second queen.', 'Pawns strike only slantwise: stand straight before one, and it is stuck. Stand behind one, and she smashes it herself.', 'large: the pieces, their steps, a second queen of glass with one blow of hers', [(a, 'She points. The whole row slides one square.'), (b, 'It topples slantwise. Straight before it you are safe.'), (c, 'One got across: a second queen, with a comb of her own.'), (d, 'Her own line runs through her own pawn.')])
 def ring():
-    a = Panel(400, (500, 150), seed=11); a.glass(160, 130, 74, 124, 0.5, seed=3, lit=0.25, glow=0.6); 
+    a = Panel(400, (740, 170), seed=11); a.glass(160, 130, 74, 124, 0.5, seed=3, lit=0.25, glow=0.6); 
     def half(im):      # (what of her is through the glass already is of the glass)
-        q = np.asarray(im).copy(); g = np.asarray(glassy(im, 0.85)); xx = np.mgrid[0:q.shape[0], 0:q.shape[1]][1]; m = xx > A['into']['ax'] + 6; q[m] = g[m]; q[m, 3] = (q[m, 3] * 0.8).astype(np.uint8); return Image.fromarray(q)
+        q = np.asarray(im).copy(); g = np.asarray(glassy(im, 0.7)); xx = np.mgrid[0:q.shape[0], 0:q.shape[1]][1]; m = xx > A['into']['ax'] + 6; q[m] = g[m]; q[m, 3] = (q[m, 3] * 0.94).astype(np.uint8); return Image.fromarray(q)
     a.put('into', 130, 156, fx=half)
     for r0 in (16, 27, 40): a.d.arc([156 - r0 * 0.62, 76 - r0, 156 + r0 * 0.62, 76 + r0], 0, 360, fill=ICE[4 if r0 < 20 else 3] + (255,))
     a.hero(1386, 36, 112)
-    b = Panel(510, (375, 78), k=1, seed=12); cx, cy = 255, 214; G = []
+    b = Panel(510, (602, 60), k=1, seed=12); cx, cy = 255, 214; G = []
     for i in range(6): t = math.radians(-90 + 60 * i); G.append((cx + math.cos(t) * 205, cy + 40 + math.sin(t) * 104, i))
     for x, y, i in sorted(G, key=lambda g: g[1]):
         true = i == 5; sl = 0.5 if x < cx - 20 and y < cy + 40 or x > cx + 20 and y > cy + 40 else -0.5 if abs(x - cx) > 20 else 0.0
@@ -200,41 +200,41 @@ def ring():
         if not true: show.append((2184 if x < cx else 1904, -17 if x > cx else 17, False, 0.6, None))
         if y > cy + 60 and not b.lay.info.get('h'): b.hero(1904, cx, cy + 50); b.lay.info['h'] = 1
         b.glass(x, y, 66, 104, sl, show, seed=i + 2, glow=0.25)
-    e = Panel(480, (500, 170), seed=15); lone = [('image', 4, True, 0.8, None)]
+    e = Panel(480, (740, 170), seed=15); lone = [('image', 4, True, 0.8, None)]
     e.glass(66, 138, 82, 122, 0.5, [('image', -8, False, 0.8, lambda q: glassy(q, 0.6)), (1904, 20, False, 0.95, None)], seed=4, glow=0.3); e.glass(172, 138, 82, 122, -0.5, lone, seed=2, glow=0.8); e.hero(1015, 118, 190)
-    c = Panel(490, (500, 180), seed=13); c.glass(196, 116, 74, 118, 0.5, seed=5, broken=2, glow=0.7); c.put('falls', 160, 156); c.shards(150, 146, 70, 100, up=0.45, big=11); c.hero(518, 46, 180)
-    d = Panel(476, (500, 180), seed=14); d.glass(52, 130, 74, 118, -0.5, seed=6, glow=0.7, lit=0.3); k = d.put('comb2', 88, 168); d.claw((k['chest'][0], k['chest'][1]), 74, -110, 20, 28); d.shards(180, 90, 60, 120, up=0.7, big=9); d.hero(1099, 206, 178, up=2)
-    return ('4', 'THE RING OF MIRRORS', "She walks into one glass, and the hall's glasses close round you. She stands in every one of them.", 'A mirror shows you as well. In one glass you are missing: that is no picture, that is she. Break it.', 'middling: the ring stands today; what is seen in the glasses and her fall out of one are new', [(a, 'Into the glass as if into water.'), (b, 'Six glasses, and she is in all of them.'), (e, 'Left he is in it too. Right she is alone!'), (c, 'Right: she comes out on her face, in splinters.'), (d, 'Too late: she comes out behind him, and every glass bursts.')])
+    c = Panel(490, (740, 170), seed=13); c.glass(196, 116, 74, 118, 0.5, seed=5, broken=2, glow=0.7); c.put('falls', 160, 156); c.shards(150, 146, 70, 100, up=0.45, big=11); c.hero(518, 46, 180)
+    d = Panel(476, (740, 170), seed=14); d.glass(52, 130, 74, 118, -0.5, seed=6, glow=0.7, lit=0.3); k = d.put('comb2', 88, 168); d.claw((k['chest'][0], k['chest'][1]), 74, -110, 20, 28); d.shards(180, 90, 60, 120, up=0.7, big=9); d.hero(1099, 206, 178, up=2)
+    return ('4', 'THE RING OF MIRRORS', "She walks into one glass, and the hall's glasses close round you. She stands in every one of them.", 'A mirror shows you as well. In one glass you are missing: that is no picture, that is she. Break it.', 'middling: the ring stands today; what is seen in the glasses and her fall out of one are new', [(a, 'Into the glass as if into water.'), (b, 'Six glasses, and she is in all of them.'), (e, 'Left you are in it too. Right she is alone!'), (c, 'Right: she comes out on her face, in splinters.'), (d, 'Too late: out behind you, and every glass bursts.')])
 def sun():
     P = [(130, 60), (690, 150), (400, 330), (250, 250)]
-    a = Panel(three, (436, 170), seed=15, amb=0.72); a.shaft(56, 190, 150, 60, 90); a.light(150, 150, 150, 1.0, SUN); k = a.put('sail', 158, 178); m = (150, 66); a.glass(346, 132, 60, 104, -0.5, seed=4, lit=0.2, glow=0.4); a.motes((196, 84), (344, 76), 110); a.hero(2324, 280, 184)
+    a = Panel(three, (740, 170), seed=15, amb=0.72); a.shaft(56, 190, 150, 60, 90); a.light(150, 150, 150, 1.0, SUN); k = a.put('sail', 158, 178); m = (150, 66); a.glass(346, 132, 60, 104, -0.5, seed=4, lit=0.2, glow=0.4); a.motes((140, 60), (344, 76), 150); a.hero(2324, 280, 184)
     b = Panel(three, (240, 60), k=1, seed=16, amb=0.6); g = [(660, 176, -0.5, 2), (470, 372, 0.5, 5), (300, 172, 0.5, 7)]
     b.shaft(60, 160, 210, 70, 80); b.light(150, 210, 150, 0.9, SUN)
     b.glass(*g[2][:2], 62, 112, g[2][2], seed=7, glow=0.4, lit=0.3); b.glass(*g[0][:2], 62, 112, g[0][2], seed=2, glow=0.4, lit=0.3); b.put('sail', 140, 262); b.hero(252, 560, 336, flip=True, up=10)
-    h = lambda q: (q[0], q[1] - 58); b.glass(*g[1][:2], 62, 112, g[1][2], seed=5, glow=0.4, lit=0.3); b.ray((186, 172), h(g[0]), 9); b.ray(h(g[0]), h(g[1]), 9); b.ray(h(g[1]), h(g[2]), 9); 
+    h = lambda q: (q[0], q[1] - 58); b.glass(*g[1][:2], 62, 112, g[1][2], seed=5, glow=0.4, lit=0.3); b.ray((122, 143), h(g[0]), 9); b.ray(h(g[0]), h(g[1]), 9); b.ray(h(g[1]), h(g[2]), 9); 
     for q in g: b.light(q[0], q[1] - 20, 60, 0.8, SUN, 1.0)
-    c = Panel(three, (436, 170), seed=17, amb=0.66); c.light(90, 150, 130, 1.0, SUN); c.glass(306, 140, 70, 116, 0.0, seed=4, lit=0.5, glow=0.7); k = c.put('burnt', 128, 168); c.ray((306, 76), (k['chest'][0] + 4, k['chest'][1] - 6), 11); c.hero(910, 360, 172); c.shards(k['mid'][0], k['mid'][1] - 6, 60, 60, up=0.45, big=9); c.shards(k['chest'][0], k['chest'][1], 24, 34, big=6, col=SUN)
-    return ('5', 'SHE THROWS THE SUN', 'Her train goes up like a sail into the daylight, and throws it from glass to glass across the hall.', 'Every glass it touches can be struck, and swings round: send the light back to her.', 'large: the raised train, the beam and its corners, glasses that turn. It is the hall\'s one great light', [(a, 'The train goes up. Dust shines where the light will run.'), (b, 'Corner to corner. Where it strikes the floor it burns a while.'), (c, 'He strikes the glass, it swings, and she has it in her eyes.')])
+    c = Panel(three, (740, 170), seed=17, amb=0.66); c.light(90, 150, 130, 1.0, SUN); c.glass(306, 140, 70, 116, 0.0, seed=4, lit=0.5, glow=0.7); k = c.put('burnt', 128, 168); c.ray((306, 76), (k['chest'][0] + 4, k['chest'][1] - 6), 11); c.hero(910, 360, 172); c.shards(k['mid'][0], k['mid'][1] - 6, 60, 60, up=0.45, big=9); c.shards(k['chest'][0], k['chest'][1], 24, 34, big=6, col=SUN)
+    return ('5', 'SHE THROWS THE SUN', 'Her train goes up like a sail into the daylight, and throws it from glass to glass across the hall.', 'Every glass it touches can be struck, and swings round: send the light back to her.', 'large: the raised train, the beam and its corners, glasses that turn. It is the hall\'s one great light', [(a, 'The train goes up. Dust shines where the light will run.'), (b, 'Corner to corner. Where it strikes the floor it burns a while.'), (c, 'Strike the glass: it swings, and she has it in her eyes.')])
 def splinter():
-    a = Panel(four, (436, 190), seed=18); k = a.put('flick', 96, 170); q = k['handL']; a.ray((q[0] + 8, q[1]), (226, 116), 2, 0.6); a.shards(224, 116, 7, 12, big=8); a.hero(1904, 252, 176)
+    a = Panel(four, (740, 170), seed=18); k = a.put('flick', 96, 170); q = k['handL']; a.ray((q[0] + 8, q[1]), (226, 116), 2, 0.6); a.shards(224, 116, 7, 12, big=8); a.hero(1904, 252, 176)
     def screen(sd, crack=False):
-        p = Panel(four, (240, 60), k=1, seed=sd); p.glass(506, 170, 62, 112, 0.5, seed=3, glow=0.3); p.put('point', 200, 270); p.hero(1904, 390, 290); return p
+        p = Panel(four, (462, 80), k=1, seed=sd); p.glass(506, 170, 62, 112, 0.5, seed=3, glow=0.3); p.put('point', 200, 270); p.hero(1904, 390, 290); return p
     n = screen(19).done(); bi = screen(19).done(flip=True); d = ImageDraw.Draw(bi, 'RGBA'); R = random.Random(4)
     for _ in range(34):      # (splinters at the picture's own edge)
         s = R.choice('lrtb'); x, y = (0 if s == 'l' else four if s == 'r' else R.uniform(0, four)), (0 if s == 't' else 390 if s == 'b' else R.uniform(0, 390)); L, t = R.uniform(20, 74), R.uniform(-0.5, 0.5); w = {'l': 0, 'r': math.pi, 't': math.pi / 2, 'b': -math.pi / 2}[s] + t; e = (x + math.cos(w) * L, y + math.sin(w) * L); g = (-math.sin(w) * 11, math.cos(w) * 11); d.polygon([(x + g[0], y + g[1]), e, (x - g[0], y - g[1])], fill=ICE[3] + (120,)); d.line([(x + g[0], y + g[1]), e], fill=(255, 255, 255, 255), width=2); d.line([(x - g[0], y - g[1]), e], fill=ICE[1] + (255,), width=2)
-    c = Panel(four, (436, 170), seed=20); c.glass(206, 134, 74, 118, 0.5, seed=3, broken=2, glow=0.8, lit=0.2); c.hero(518, 112, 168); c.shards(206, 90, 80, 110, up=0.75, big=12)
+    c = Panel(four, (740, 170), seed=20); c.glass(206, 134, 74, 118, 0.5, seed=3, broken=2, glow=0.8, lit=0.2); c.hero(518, 112, 168); c.shards(206, 90, 80, 110, up=0.75, big=12)
     return ('6', 'THE SPLINTER', 'TO ASK YOU. She flicks a splinter into your eye: for three seconds the whole picture is its own mirror image.', 'It is only the glass that lies. Strike any mirror in the hall, and the world turns round again.', 'small, but it must be tried on a phone first: some may hate it. The fight is whole without it', [(a, 'A flick of her fingers. It can be dodged.'), (n, 'This is the hall as it is.'), (bi, 'And this is what you see and steer: left is right.'), (c, 'Any glass will do: it breaks, and the world turns back.')])
 def end():
     def great(p, x, y, **k): p.glass(x, y, 96, 150, 0.0, **k)
-    a = Panel(three, (436, 170), seed=21, amb=0.62); great(a, 306, 176, seed=2, lit=0.15, glow=0.8, show=[('asks', 6, True, 1.0, lambda q: glassy(q, 0.35))]); a.put('asks', 150, 178); a.shards(110, 176, 30, 90, up=0.3, big=6); a.hero(1386, 44, 116)
-    b = Panel(three, (436, 170), seed=22, amb=0.56); great(b, 306, 176, seed=2, lit=0.25, glow=0.8, broken=1.4); b.light(170, 176, 110, 0.6); b.put('die2', 172, 184); b.hero(1386, 44, 112)
-    c = Panel(three, (436, 170), seed=23, amb=0.5); great(c, 306, 176, seed=2, lit=0.1, glow=0.5, broken=1.4); c.light(170, 176, 90, 0.4); c.put('die3', 172, 184); c.shards(166, 178, 60, 80, up=0.3, big=9); c.hero(1386, 44, 112); c.says('The king is dying. Something sits on his chest.', 270, 4)
+    a = Panel(three, (740, 170), seed=21, amb=0.62); great(a, 306, 176, seed=2, lit=0.15, glow=0.8, show=[('asks', 6, True, 1.0, lambda q: glassy(q, 0.35))]); a.put('asks', 150, 178); a.shards(110, 176, 30, 90, up=0.3, big=6); a.hero(1386, 44, 116)
+    b = Panel(three, (740, 170), seed=22, amb=0.56); great(b, 306, 176, seed=2, lit=0.25, glow=0.8, broken=1.4); b.light(170, 176, 110, 0.6); b.put('die2', 172, 184); b.hero(1386, 44, 112)
+    c = Panel(three, (740, 170), seed=23, amb=0.5); great(c, 306, 176, seed=2, lit=0.1, glow=0.5, broken=1.4); c.light(170, 176, 90, 0.4); c.put('die3', 172, 184); c.shards(166, 178, 60, 80, up=0.3, big=9); c.hero(1386, 44, 112); c.says('The king is dying. Something sits on his chest.', 270, 4)
     return ('', 'HER END', 'She kneels, as you passed it. New: the crack in her and the crack in her glass are one.', None, 'small: her end stands; her last glass and its crack are new', [(a, 'One glass is left whole. She asks it once more.'), (b, 'No answer. The same crack runs through both of them.'), (c, 'She falls from the top down. For once the mirror tells the truth.')])
 def look(o, y):
     """Today's Queen and the new one, both sides, on her own floor."""
     d = ImageDraw.Draw(o); w = 1188
     for n, (t, u) in enumerate((('TODAY', 'as the game has her now'), ('NEW', 'taller, and with a train of broken mirror: it throws the light about, and you can stand on it'))):
-        p = Panel(w, (330, 176), seed=30 + n, h=380); X = 8 + n * (w + 8)
+        p = Panel(w, (560, 176), seed=30 + n, h=380); X = 8 + n * (w + 8)
         if n: p.shaft(30, 120, 150); p.light(190, 160, 130, 0.35); p.light(440, 160, 130, 0.35); p.put('look1', 214, 166); p.put('look2', 460, 154); p.hero(1386, 316, 178)
         else:
             j = OLD[0]
@@ -243,7 +243,7 @@ def look(o, y):
         o.paste(p.done(), (X, y + 28)); d.text((X, y + 3), t, font=FN(20), fill=(168, 28, 80)); d.text((X + d.textlength(t, font=FN(20)) + 14, y + 6), u, font=FN(16, False), fill=(28, 24, 40))
     return y + 28 + 380 + 8
 def shapes():
-    N = [('1 the comb', [('comb2', 0, 0)]), ('1 stand on her train', [('comb3', 0, 0), (1386, -108, 4)]), ("2 the queen's move", [('move2', 0, 0)]), ('3 her pieces', [('pawn', 60, -10), ('pawnfall', 130, 4), ('point', 0, 0)]), ('4 out of the mirror', [('falls', 0, 0)]), ('5 throws the sun', [('sail', 0, 0)]), ('5 sent back to her', [('burnt', 0, 0)]), ('6 the splinter', [('flick', 0, 0)]), ('her end', [('die1', 0, 0)])]
+    N = [('1 the comb, up', [('comb1', 0, 0)]), ('1 and down', [('comb2', 0, 0)]), ('1 stand on her train', [('comb3', 0, 0), (1386, -108, 4)]), ("2 the queen's move", [('move2', 0, 0)]), ('3 her pieces', [('pawn', 60, -10), ('pawnfall', 130, 4), ('point', 0, 0)]), ('4 out of the mirror', [('falls', 0, 0)]), ('5 throws the sun', [('sail', 0, 0)]), ('5 sent back to her', [('burnt', 0, 0)]), ('6 the splinter', [('flick', 0, 0)]), ('her end', [('die1', 0, 0)])]
     o = Image.new('RGB', (2400, 372), (236, 235, 240)); d = ImageDraw.Draw(o); d.text((8, 6), 'THE QUEEN OF GLASS: HER MOVES AS BLACK SHAPES', font=FN(21), fill=(28, 24, 40)); w, hh = 2392 // len(N), 320
     for i, (t, L) in enumerate(N):
         c = Image.new('RGBA', (560, 420))
@@ -269,4 +269,4 @@ if __name__ == '__main__':
         for n in sys.argv[3].split(','): page(f'_{n}.png', [look if n == 'look' else globals()[n]()], 0)
     else:
         page('fight_drawn.png', [look, comb(), move(), pieces(), ring()], 1)
-        page('fight_drawn_2.png', ["Glass after glass breaks, his work or hers, and none is put back: the hall grows darker, and her pieces fewer.", sun(), splinter(), end()], 2)
+        page('fight_drawn_2.png', ["Glass after glass breaks, your work or hers, and none is put back: the hall grows darker, and she has fewer ways through it.", sun(), splinter(), end()], 2)
