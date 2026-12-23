@@ -14,10 +14,11 @@
 import type { Light } from '../engine/px';
 import { Px } from '../engine/px';
 import type { TailDef, TailRoot } from '../engine/tails';
-import { Sculpt, draw } from '../dev/sculpt';
+import { Sculpt } from '../dev/sculpt';
+import { crookOf } from './staff_skins';
 import { MAGE_TAILS, book, bookShut, mageLight } from './hero_mage';
 import { SPARK, edge, hash } from './kit';
-import { MU_BENT, MU_BRIM, MU_CAPE, MU_HEM, MU_POINT, PLAIN_STAFF, streakAt } from './mage_up';
+import { MU_BENT, MU_BRIM, MU_CAPE, MU_HEM, MU_POINT, PLAIN_STAFF } from './mage_up';
 import type { MuAround, MuFrame, MuSide, StaffAt } from './mage_up';
 import { STAFF_DOWN, STAFF_UP } from './moves3';
 import { CANVAS3, eyesToward, girdle, mid, stage, tippedFrom } from './skin';
@@ -42,7 +43,7 @@ const clamp = (v: number, a = 0, b = 1): number => (v < a ? a : v > b ? b : v);
 // ---------------------------------------------------------------------------------------------
 // WHAT SHE IS MADE OF
 
-export const enum M { Felt, Robe, Lining, Teal, TealIn, Hair, Skin, Boot, Sole, Glove, Hose, Belt, Steel, Wood, Cord, Gem, Glow, Patch }
+export const enum M { Felt, Robe, Lining, Teal, TealIn, Hair, Skin, Boot, Sole, Glove, Hose, Belt, Steel, Wood, Cord, Gem, Glow, Patch, Oak, TealCord, Bone, PlumWood, Char, Ember, Iron, IceWood, Ice }
 interface Stuff {
   /** Seven tones, the deepest first. */
   r: readonly RGB[];
@@ -68,7 +69,7 @@ const MATS: Record<number, Stuff> = {
   [M.Teal]: { r: st7('#0e1838', '#113354', '#145670', '#187c8c', '#2fa2a4', '#62c4ba', '#a4dfcc'), gain: 1.0, lift: 0.01, takes: 0.45 },
   [M.TealIn]: { r: st7('#0c1230', '#0f2040', '#113250', '#144662', '#185c74', '#227486', '#368c98'), gain: 0.7, lift: -0.08, takes: 0.6 },
   [M.Hair]: { r: st7('#380a40', '#660f52', '#9c1a64', '#d82e7a', '#f25e94', '#ff92ae', '#ffd0d0'), gain: 1.15, lift: 0.02, takes: 0.5 },
-  [M.Skin]: { r: st7('#43204a', '#74395a', '#ac6064', '#d68a74', '#f0b08e', '#fdd2ae', '#fff0d6'), gain: 0.9, lift: 0.28, takes: 0.5 },
+  [M.Skin]: { r: st7('#43204a', '#74395a', '#ac6064', '#d68a74', '#f0b08e', '#fdd2ae', '#fff0d6'), gain: 0.9, lift: 0.28, takes: 0.28 },
   [M.Boot]: { r: st7('#21133e', '#3b2052', '#562c60', '#763f6e', '#94557e', '#ac708c', '#d2a0ac'), gain: 1.05, lift: 0.05, takes: 0.7 },
   [M.Sole]: { r: st7('#140b1e', '#20122a', '#2e1a34', '#40263e', '#563448', '#704854', '#8c6060'), gain: 0.8, lift: 0, takes: 0.4 },
   [M.Glove]: { r: st7('#1a0d2c', '#2e163e', '#46204c', '#642e5a', '#86446c', '#aa6484', '#d090a4'), gain: 1.05, lift: 0.02, takes: 0.9, w: 1.2 },
@@ -84,6 +85,27 @@ const MATS: Record<number, Stuff> = {
 const OUTER = '#120f2c';
 /** (what is only light, the streak and the sparks, has no line) */
 const lined = (m: number): boolean => m >= 0 && m < 1000;
+const STAFFS: Record<number, Stuff> = {
+  [M.Oak]: { r: st7('#20122a', '#3e2230', '#663a2e', '#8f5a34', '#b88046', '#dcac6c', '#f6dca4'), gain: 1.05, lift: 0.02, takes: 0.9, w: 1.5 },
+  [M.TealCord]: { r: MATS[M.Teal].r, gain: 1.0, lift: 0.08, takes: 0.8, w: 1.4 },
+  [M.Bone]: { r: st7('#2c2348', '#4c3e6a', '#786a8e', '#a698ae', '#cfc4c8', '#eee4d8', '#fffaf0'), gain: 1.1, lift: 0.02, takes: 0.9, w: 1.5 },
+  [M.PlumWood]: { r: st7('#21133e', '#3b2048', '#5a2f54', '#7e4664', '#a26478', '#c68c90', '#e8bcb0'), gain: 1.05, lift: 0.02, takes: 1, w: 1.5 },
+  [M.Char]: { r: st7('#120d1a', '#1f1724', '#33262e', '#4c3a3c', '#6a5450', '#8e7468', '#b89c88'), gain: 1.05, lift: 0.02, takes: 1, w: 1.5 },
+  [M.Ember]: { r: st7('#7a2a1c', '#a43c18', '#c8541c', '#e87424', '#ff9430', '#ffb84c', '#ffe08c'), gain: 0.8, lift: 0.05, takes: 0, w: 2, burns: true },
+  [M.Iron]: { r: st7('#17152c', '#2a2842', '#44425e', '#62607c', '#84829a', '#aeacbc', '#e2dede'), gain: 1.25, lift: 0.02, glint: 0.94, takes: 1.2, w: 1.5 },
+  [M.IceWood]: { r: st7('#0c1c3c', '#10345a', '#185a7c', '#2c869c', '#58b2b6', '#9cdcd0', '#e0f8ea'), gain: 1.05, lift: 0.02, takes: 0, w: 1.5 },
+  [M.Ice]: { r: st7('#1c3470', '#2c5aa0', '#4a8ccc', '#7ebce8', '#b0e0f8', '#dcf6ff', '#ffffff'), gain: 1.3, lift: 0.1, glint: 0.95, takes: 0, w: 1.4 },
+};
+Object.assign(MATS, STAFFS);
+/** What each of her other staffs is made of: its stuffs in the order art/staff_skins.ts names them, and what its grip is bound in. */
+const STAFF_OF: Record<string, { mats: readonly M[]; wrap: M }> = {
+  crook: { mats: [M.Oak, M.TealCord], wrap: M.Cord },
+  ebb: { mats: [M.Bone, M.TealCord], wrap: M.TealCord },
+  resonance: { mats: [M.PlumWood, M.Steel], wrap: M.Cord },
+  rod: { mats: [M.Char, M.Iron], wrap: M.Cord },
+  icicle: { mats: [M.IceWood, M.Ice], wrap: M.Cord },
+  walkingstick: { mats: [M.Oak], wrap: M.Oak },
+};
 const CY_NEAR: RGB = hex('#5ceaf0');
 const CY_FAR: RGB = hex('#1fa8c8');
 
@@ -236,7 +258,9 @@ function raster(o: Solid, w: number, h: number, at: Float64Array, seen: boolean)
 }
 
 /** Where her crystal burns, as the eye sees it, and how strongly. */
-interface Lamp { at: V3; s: number }
+interface Lamp { at: V3; s: number; warm?: boolean }
+const FIRE_NEAR: RGB = hex('#ffb45c');
+const FIRE_FAR: RGB = hex('#c0602c');
 /** What burns, gone cold: a dead stone, a thread with no light in it. */
 const COLD: Partial<Record<M, readonly RGB[]>> = {
   [M.Gem]: st7('#1a1e4a', '#28306a', '#3c4686', '#5862a2', '#7a84be', '#a0a8d6', '#c4c8e8'),
@@ -383,7 +407,7 @@ function settle(o: Solid, W: number, H: number, lamp: Lamp | null, out: number):
     if (cold) c = [0, 1, 2].map((i) => Math.round(c[i] + (cold[t][i] - c[i]) * dead)) as unknown as RGB;
     const g = cyan[q];
     if (g > 0.17) {
-      const [to, a] = g > 0.4 ? [CY_NEAR, 0.5] : [CY_FAR, 0.34];
+      const [to, a] = g > 0.4 ? [lamp?.warm ? FIRE_NEAR : CY_NEAR, 0.5] : [lamp?.warm ? FIRE_FAR : CY_FAR, 0.34];
       c = [0, 1, 2].map((i) => Math.round(c[i] + (to[i] - c[i]) * a)) as unknown as RGB;
     }
     px.d[q * 4] = c[0]; px.d[q * 4 + 1] = c[1]; px.d[q * 4 + 2] = c[2]; px.d[q * 4 + 3] = 255;
@@ -423,6 +447,41 @@ const PLEATS = [6, 47, 90, 131, 175, 217, 259, 312];
 const CAPE_FOLDS = [34, 78, 122, 160, 200, 238, 282, 326];
 /** Her cape's torn hem: how far each stretch of it hangs lower than the cloth it is cut from. */
 const RAGS = [0.4, 2.2, 0.7, 1.5, 3.1, 0.6, 1.0, 2.8, 1.2, 0.2, 2.4, 3.3, 0.9, 1.7, 0.3, 2.9, 1.1, 2.1, 0.5, 3.2, 1.4, 0.7, 2.6, 0.9, 1.9, 0.3, 2.7, 1.2, 0.5, 2.0, 0.8, 1.4, 0.3];
+
+/**
+ * THE STREAK HER SWUNG STAFF'S HEAD LEAVES: light torn off the stone, not a ribbon: shreds side by side along the way it has come, each its
+ * own length, the outer ones the longest, thinning and breaking up at their ends; white where they leave the stone, cyan, then deep.
+ * As long and as wide as today's (art/mage_up.ts streakAt), and only when it has moved as far.
+ */
+function tornStreak(st: Stage, around: MuAround, tip3: V3, fire: boolean): void {
+  const tr = around.trail;
+  if (!tr || tr.length < 2 || len(sub(tr[0][1], tr[tr.length - 1][1])) <= 8) return;
+  const fan = st.part(st.near(tip3) - 0.5);
+  const tones = fire ? ['#fff0a0', '#ffc24a', '#ff8a2a', '#a8441c'] : ['#f2fffd', SPARK[3], SPARK[2], '#127c98'];
+  const n = tr.length - 1;
+  const SH = 20;
+  for (let w = 0; w < SH; w++) {
+    const long = (0.3 + 0.7 * (w / (SH - 1)) ** 0.8) * (0.6 + 0.4 * hash(w >> 1, 3, 41));
+    const steps = 110;
+    let bit = 0;
+    for (let i = 1; i <= steps; i++) {
+      const age = i / steps;
+      if (age > long) break;
+      const k = age * n, a = Math.min(n - 1, Math.floor(k));
+      const from = lerp3(tr[a][0], tr[a + 1][0], k - a), to = lerp3(tr[a][1], tr[a + 1][1], k - a);
+      const rel = age / long;
+      // (torn: past the half of its length it comes in bits, each shorter than the last)
+      if (i % 9 === 0) bit = hash(w >> 1, Math.floor(i / 9), 43);
+      if (rel > 0.3 && bit < (rel - 0.2) * 1.05) continue;
+      // (as wide as today's: half the staff's reach where it leaves the stone, drawn in to its tip behind)
+      const inner = 0.55 + 0.42 * age ** 0.7;
+      const [x, y] = st.at(lerp3(from, to, (inner + ((1 - inner) * w) / (SH - 1) - 0.5) * 2));
+      const c = tones[Math.min(3, Math.floor(rel * 3.2 + ((w >> 1) % 3) * 0.35))];
+      fan.put(Math.floor(x), Math.floor(y), c, fan.near);
+      if (rel < 0.5) fan.put(Math.floor(x), Math.floor(y) + 1, c, fan.near);
+    }
+  }
+}
 
 export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, around: MuAround = {}, rim: string | null = WU_RIM): MuFrame {
   const { spin, camera: view, ax } = WU_SPIN[side];
@@ -874,8 +933,63 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     }
   }
 
+  // ---- ONE OF HER OTHER STAFFS: the very solids art/staff_skins.ts lays, each made of flat pieces in the new stuffs; its stone cut anew ----
+  let stone3 = gem3;
+  let size = 0;
+  if (skin && skin !== PLAIN_STAFF) {
+    const of = STAFF_OF[skin.id];
+    const sc = new Sculpt();
+    skin.sculpt(sc, staffAt, { wood: sc.mat({ ramp: ['#000', '#000', '#000', '#000', '#000'] }), silver: sc.mat({ ramp: ['#000', '#000', '#000', '#000', '#000'] }) });
+    let bend: { m: M; pts: V3[]; r: number[] } | null = null;
+    const lay = (): void => {
+      if (bend) o.rod(bend.pts, bend.r, out3, 6, bend.m, 'staffhead', { flat: 0.8, tint: (_, j) => (j % 3 === 0 ? 0.06 : j % 3 === 1 ? -0.05 : 0) });
+      bend = null;
+    };
+    for (const p of sc.prims) {
+      const m = of.mats[p.mat - 2];
+      const run = bend as { m: M; pts: V3[]; r: number[] } | null;
+      if (p.k === 'cone' && p.piece === 'staffhead' && run && run.m === m && len(sub(run.pts[run.pts.length - 1], p.a)) < 0.01) {
+        run.pts.push(p.b);
+        run.r.push(p.rb);
+        continue;
+      }
+      lay();
+      if (p.k === 'cone' && p.tag === 'wrap') {
+        const n = 13;
+        o.rod(Array.from({ length: n }, (_, i) => lerp3(p.a, p.b, i / (n - 1))), Array.from({ length: n }, (_, i) => p.ra + (i % 2 ? 0.16 : -0.06)), side3, 6, of.wrap, 'cord', { flat: 0.5, ks: Array.from({ length: n }, (_, i) => (i % 2 ? 0.1 : -0.18)) });
+      } else if (p.k === 'cone' && p.piece === 'staff' && p.tag === 'pole') {
+        // (its grain, a slow wander, and in charred wood the cracks that glow: always the same ones)
+        const n = 15;
+        const pt = Array.from({ length: n }, (_, i) => add(lerp3(p.a, p.b, i / (n - 1)), mul(side3, 0.16 * Math.sin(i * 1.7) * (i % (n - 1) ? 1 : 0))));
+        o.rod(pt, pt.map((_, i) => p.ra + ((p.rb - p.ra) * i) / (n - 1) + (i % 4 === 2 ? 0.12 : 0)), side3, 6, m, 'staff', {
+          flat: 1, tint: (i, j) => (j % 3 === 0 ? 0.08 : j % 3 === 1 ? -0.07 : 0) + (i % 4 === 2 ? -0.05 : 0),
+          stuff: m === M.Char ? (i, j) => ((i * 5 + j * 3) % 11 === 0 ? M.Ember : m) : undefined,
+        });
+      } else if (p.k === 'cone' && p.piece === 'staffhead' && p.tag !== 'icicle' && p.tag !== 'rime') bend = { m, pts: [p.a, p.b], r: [p.ra, p.rb] };
+      else if (p.k === 'cone') o.rod([p.a, lerp3(p.a, p.b, 0.5), p.b], [p.ra, (p.ra + p.rb) / 2 + 0.12, p.rb], side3, 5, m, p.piece, { flat: 1, tint: (_, j) => [0.14, -0.1, 0.05, -0.16, 0][j] });
+      else if (p.k === 'ell') o.egg(p.c, p.axes, m, p.tag === 'knot' ? 'staff' : 'staffhead', { flat: 0.6, n: 8, k: p.tag === 'knot' ? -0.06 : 0.02 });
+    }
+    lay();
+    const grow = 0.45 * Math.min(2, burn - 1);
+    const face = (j: number): number => [0.2, -0.08, 0.12, -0.2, 0.04, -0.06][j % 6] + 0.05 * Math.min(2, burn - 1);
+    if (skin.id === 'crook') {
+      const { end } = crookOf(staffAt);
+      stone3 = add(end, [0, 0, -3.4]);
+      size = 2.4 + grow;
+      const g = size / S, hang = (z1: number, w: number): { c: V3; u: V3; v: V3 } => ({ c: add(stone3, [0, 0, z1 * g * 1.35]), u: [w * g, 0, 0], v: [0, w * g, 0] });
+      o.rod([end, add(stone3, [0, 0, g])], [0.36, 0.36], side3, 4, M.Iron, 'chain', { flat: 1 });
+      o.tube([hang(1, 0.05), hang(0.15, 1.15), hang(-1, 0.05)], 6, M.Gem, 'gem', { flat: 1, cast: 0, tint: (i, j) => face(j) + (i === 0 ? 0.06 : i === 2 ? -0.08 : 0) });
+    } else if (skin.id === 'ebb' || skin.id === 'resonance') {
+      stone3 = add(tip3, mul(p3, skin.id === 'ebb' ? -0.8 : -1.4));
+      size = (skin.id === 'ebb' ? 2.6 : 2.0) + grow;
+      const g = (size * 1.12) / S;
+      o.egg(stone3, [mul(p3, g), mul(side3, g), mul(out3, g)], M.Gem, 'gem', { flat: 0.15, n: 10, cast: 0, k: 0.1 });
+    } else if (skin.id === 'rod') stone3 = add(tip3, mul(p3, 0.8));
+  }
+
   // ---- settled, and her light on her ----
-  const lamp: Lamp | null = skin && q.out < 0.5 ? { at: o.see(gem3), s: 0.85 + 0.45 * Math.min(2, burn - 1) } : null;
+  const shines = skin && skin.id !== 'icicle' && skin.id !== 'walkingstick';
+  const lamp: Lamp | null = shines && q.out < 0.5 ? { at: o.see(stone3), s: (skin === PLAIN_STAFF ? 0.85 : 0.65) + 0.45 * Math.min(2, burn - 1), warm: skin?.id === 'rod' } : null;
   const done = settle(o, CANVAS3.w, CANVAS3.h, lamp, q.out);
   const { px, z, stuff } = done;
   const W = CANVAS3.w, Hh = CANVAS3.h;
@@ -926,16 +1040,6 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
       px.d[k * 4 + 3] = 255;
     }
   };
-  if (skin && skin !== PLAIN_STAFF) {
-    // (one of her other staffs, as art/staff_skins.ts sculpts it, laid in by how near the eye it is)
-    const sc = new Sculpt();
-    sc.spin = spin;
-    const wood = sc.mat({ ramp: ['#241f58', '#373080', '#504aa6', '#726cc4', '#a09cdc'] });
-    const silver = sc.mat({ ramp: ['#2b2a5a', '#4b4e86', '#767cb0', '#a8b0d2', '#dcdee8'] });
-    skin.sculpt(sc, staffAt, { wood, silver });
-    const d = draw(sc, view, ax, ay, CANVAS3, (r) => skin.extras?.(turnedStage(r, spin), staffAt, lights), null);
-    lay(d.px, (k) => d.z[k], 900);
-  }
   const glints: [number, number, string][] = [];
   const parts: ReturnType<Stage['part']>[] = [];
   const fresh = stage(view, ax);
@@ -946,19 +1050,28 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     return p;
   };
   const S2 = turnedStage(fresh, spin);
+  if (skin) tornStreak(S2, around, tip3, skin.id === 'rod');
+  const heat = Math.max(0, burn - 1);
+  const [lx, ly] = st.at(stone3);
   if (skin === PLAIN_STAFF) {
-    streakAt(S2, around, tip3, tx, ty);
-    const heat = Math.max(0, burn - 1);
     const k = clamp((heat - 1.2) / 1.8), sm = k * k * (3 - 2 * k);
     lights.push({ x: tx, y: ty, r: 24 + 24 * sm + 3 * hash(Math.round(tx), Math.round(ty), Math.round(heat * 40)), color: SPARK[3], a: 0.44 + 0.28 * sm });
-    if (burn >= 1.5 && q.out < 0.25) {
-      const rays = Math.max(1, Math.min(6, Math.round((burn - 1) * 3)));
-      // (a glint off the stone: four thin rays from its own edge, along it and across it, white at the root)
-      const [gx, gy] = st.seen(p3), gl = Math.hypot(gx, gy);
-      const e: [number, number] = gl > 0.4 ? [gx / gl, gy / gl] : [0, -1];
-      for (const [dx, dy, from] of [[e[0], e[1], 10 * Math.max(0.35, gl / S)], ...(burn >= 2.6 ? [[-e[1], e[0], 3.5], [e[1], -e[0], 3.5]] : [])]) for (let i = 0; i < rays; i++) {
-        glints.push([Math.floor(tx + dx * (from + i)), Math.floor(ty + dy * (from + i)), i < rays * 0.4 ? '#eafffc' : i < rays * 0.75 ? SPARK[3] : SPARK[2]]);
-      }
+  } else if (size > 0) lights.push({ x: lx, y: ly, r: 16 + Math.min(2, heat) * 6, color: SPARK[3], a: 0.34 + Math.min(2, heat) * 0.18 });
+  // (the rod's honest fire, its own: only its streak is drawn above)
+  else if (skin) skin.extras?.(S2, { ...staffAt, around: { ...around, trail: undefined } }, lights);
+  if ((skin === PLAIN_STAFF || size > 0) && burn >= 1.5 && q.out < 0.25) {
+    const rays = Math.max(1, Math.min(size > 0 ? 4 : 6, Math.round((burn - 1) * 3)));
+    // (a glint off the stone: thin rays from its own edge, along it and, when it burns hot, across it, white at the root)
+    const [gx, gy] = size > 0 ? [0, -1] : st.seen(p3), gl = Math.hypot(gx, gy);
+    const e: [number, number] = gl > 0.4 ? [gx / gl, gy / gl] : [0, -1];
+    const edgeAt = size > 0 ? size + 1.5 : 10 * Math.max(0.35, gl / S), sideAt = size > 0 ? size + 1 : 3.5;
+    for (const [dx, dy, from] of [...(size > 0 && burn < 2.6 ? [] : [[e[0], e[1], edgeAt]]), ...(burn >= 2.6 ? [[-e[1], e[0], sideAt], [e[1], -e[0], sideAt]] : [])]) for (let i = 0; i < rays; i++) {
+      glints.push([Math.floor(lx + dx * (from + i)), Math.floor(ly + dy * (from + i)), i < rays * 0.4 ? '#eafffc' : i < rays * 0.75 ? SPARK[3] : SPARK[2]]);
+    }
+    // (Resonance's pulse as she casts hard: a ring of light out from the orb, a fainter one further out, broken: art/staff_skins.ts)
+    if (skin?.id === 'resonance' && burn >= 3.1) for (const [rr, c, keep] of [[size + 3.5, SPARK[3], 0.8], [size + 6.5, SPARK[2], 0.5]] as const) {
+      const n = Math.round(rr * 6);
+      for (let i = 0; i < n; i++) if (hash(i >> 1, Math.round(rr), 13) < keep) glints.push([Math.round(lx - 0.5 + Math.cos((i / n) * Math.PI * 2) * rr), Math.round(ly - 0.5 + Math.sin((i / n) * Math.PI * 2) * rr * 0.85), c]);
     }
   }
   if (q.prop === 5 && q.pt > 0.02) {
@@ -1011,4 +1124,24 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     px, lights, tails, charge: { x: tx, y: ty, heat: Math.max(0, burn - 1) },
     drawn: { px, z, stuff, st: fresh }, sc: new Sculpt(), s, spin, ax, ay, staffMats: [M.Wood, M.Steel], seen: { hemZ, cuffZ }, legMats: { hose: M.Hose, robe: M.Robe, boot: M.Boot },
   };
+}
+
+/**
+ * NO TONE BLINKS WHILE SHE STANDS: a dot of hers (never of what is only light) that is another colour than in the frame before and in the
+ * frame after, those two agreeing, takes theirs. `f` is changed where it is. Asked only where her bones hardly move over the three.
+ */
+export function steady(before: MuFrame, f: MuFrame, after: MuFrame): void {
+  const a = before.px.d, b = f.px.d, c = after.px.d;
+  const own = (s: Int32Array, k: number): boolean => s[k] < 1000;
+  for (let k = 0; k < f.drawn.stuff.length; k++) {
+    const i = k * 4;
+    if (Math.abs(a[i] - c[i]) + Math.abs(a[i + 1] - c[i + 1]) + Math.abs(a[i + 2] - c[i + 2]) > 18 || a[i + 3] !== c[i + 3]) continue;
+    if (b[i] === a[i] && b[i + 1] === a[i + 1] && b[i + 2] === a[i + 2] && b[i + 3] === a[i + 3]) continue;
+    if (!own(before.drawn.stuff, k) || !own(f.drawn.stuff, k) || !own(after.drawn.stuff, k)) continue;
+    b[i] = a[i]; b[i + 1] = a[i + 1]; b[i + 2] = a[i + 2]; b[i + 3] = a[i + 3];
+  }
+}
+/** Whether her bones went less than a dot over three frames. */
+export function stands(a: Skeleton, b: Skeleton): boolean {
+  return (['head', 'ribs', 'pelvis', 'elbowL', 'elbowR', 'kneeL', 'kneeR', 'ankleL', 'ankleR', 'handL', 'handR'] as const).every((n) => len(sub(a[n], b[n])) < 1) && len(sub(a.point, b.point)) < 0.03;
 }
