@@ -230,7 +230,7 @@ static func faces_now(p: Dictionary) -> Array:
 ## Where the Hush stands at his side.
 static func hush_spot(m) -> Vector2:
 	# (HE PAINTED ANEW, off: truly turned to each side, never a mirror: his left is his left)
-	return beside(m.world, m.face, 1 if Anew.GKING_ANEW else hand_of(true, m.face), HUSH["fwd"], HUSH["left"])
+	return beside(m.world, m.face, 1 if Anew.GKING_ANEW else hand_of(true, m.face, m.art), HUSH["fwd"], HUSH["left"])
 
 
 ## His charge's line of sparks: from behind where he set off to behind where he is or stopped, along the way he ran.
