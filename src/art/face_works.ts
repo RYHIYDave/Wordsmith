@@ -60,7 +60,7 @@ function furnace(): void {
   A.add({ lampSafe: true, m: IRON, f: T((u, w, z) => { const g = u - x; return mn(mx(ab(hole(g, z) - 0.1) - 0.09, w - 0.58, -w + 0.3, 0.2 - z), mx(ab(ab(g) - 1.85) - 0.07, w - 0.57, 0.2 - w, z - 3), mx(ab(z - 2.95) - 0.06, ab(g) - 2.3, w - 0.57, 0.2 - w)); }), box: A.faceBox('y', y, x - 2.4, 0.2, 0, x + 2.4, 0.6, 3.1) });
   // the fire: lumps with a dark crust, seams between them white; torn tongues over them
   A.add({ lampSafe: true, clear: true, m: (a, _b, z) => { const t = noise(a * 3.2, z * 2.2 - 1, 21) * 1.2 + (1.9 - z) * 1.6 - ab(a - x) * 0.7; S.raw = mx(2, mn(8, 3.6 + t * 1.7)); if (z < 0.75) { const q = noise(a * 5, z * 6, 22); S.raw = q > 0.62 ? 1 : q > 0.45 ? 5 : 8; } return FIRE; }, f: T((u, w, z) => mx(hole(u - x, z), w + 0.35, -w - 1.1)), box: A.faceBox('y', y, x - 1.4, -1.1, 0.3, x + 1.4, -0.3, 2.9) });
-  A.lamp(x, y + 1.0, 2.2, 27, 2.1, 60, 9);
+  A.lamp(x, y + 1.0, 2.2, 27, 2.6, 60, 9);
   A.lamp(x, y - 0.2, 1.4, 3, 1.4, 2, 9);
 }
 /** VATS along a row: great round kettles of copper hooped with iron, each on a ring of brick; the ink in them boils, heaves and runs over. */
@@ -94,7 +94,7 @@ function rack(x0: number, x1: number, y: number, seed: number, high = 3): void {
   }, box: [x0, y, 0, x1, y + 1, H + 0.55] });
 }
 export function layWorks(L0: Layout): Laid {
-  A.reach(8.2);
+  A.reach(8.2, 7.6);
   A.colours(STUFFS, HEAT, (c) => c);
   const L = ground(L0);
   spilt = [];
@@ -116,7 +116,7 @@ export function layWorks(L0: Layout): Laid {
     else rack(r.x0, r.x1, r.y, s, r.y > 122 ? 2 : 3);
     if (h2(s, 4) < 0.7) spilt.push([r.x0 + (r.x1 - r.x0) * h2(s, 6), r.y + 1.3, 0.4 + 0.5 * h2(s, 5)]);
   }
-  for (const q of [[59.3, 123.3, 0.7], [64.6, 123.4, 0.9], [66.6, 123.5, 0.7]]) spilt.push(q);
+  for (const q of [[59.3, 123.3, 0.7], [64.6, 123.4, 0.9], [66.6, 123.5, 0.7], [71.2, 122.4, 0.8], [61.9, 119.6, 0.6], [61.4, 128.6, 0.6]]) spilt.push(q);
   for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) {
     if (L.tiles[j * L.w + i] !== 1 || L.walk[j * L.w + i] || L0.tiles[j * L.w + i] === 2) continue;
     // (a cask of finished ink)

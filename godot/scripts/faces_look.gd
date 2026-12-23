@@ -16,3 +16,8 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	dir = "res://assets/%s_look/" % idea
 	in_shade = Color(0.95, 0.95, 1.04) if idea == "faces" else Color(0.98, 0.9, 0.92)
 	super(place, back, floor_layer)
+
+
+## (no flames of its own: the furnace's fire is in its picture)
+func _make_flames() -> void:
+	pass

@@ -3,9 +3,9 @@
 extends RefCounted
 
 const FacesLook := preload("res://scripts/faces_look.gd")
-const VIEWS := {"rows": Vector2(60.7, 122.7), "hall": Vector2(27.0, 27.5)}
-## (inklings: tiles from the hero, and how long each has been getting up)
-const UP := [[2.3, 0.9, 0.95], [4.5, 0.75, 0.55], [-2.6, 0.7, 0.7], [0.6, 3.1, 0.8]]
+const VIEWS := {"rows": Vector2(60.7, 122.7), "hall": Vector2(28.6, 28.4)}
+## (inklings: tiles from the hero; each a little later than the one before)
+const UP := [[0.9, 2.9], [9.7, -0.9], [4.9, 0.8], [-7.2, -1.2], [0.7, 5.9]]
 
 
 func run(M, hero, dir: String) -> void:
@@ -43,14 +43,17 @@ func run(M, hero, dir: String) -> void:
 			for i in mini(UP.size(), inks.size()):
 				inks[i].world = at + Vector2(UP[i][0], UP[i][1])
 				inks[i].face = (at - inks[i].world).normalized()
-				inks[i].rise(0.0)
+				inks[i].rise(3.0, "rise")
 				inks[i]._place()
-			hero.world = at - Vector2(1.6, 0)
-			hero.auto_dir = Vector2(32, 16).normalized()
+				await M._wait(0.16)
+			hero.world = at - Vector2(1.5, 0)
+			hero._place()
+			await M._wait(0.12)
+			_go(M, hero, Vector2(32, 16).normalized())
 		else:
 			for m in M._monsters.list:
 				if is_instance_valid(m) and m.boss:
-					m.world = at + Vector2(-2.6, -3.3)
+					m.world = at + Vector2(-2.3, -3.1)
 					m.face = (at - m.world).normalized()
 					m.state = "chase"
 					m._cd = 9.0
@@ -59,9 +62,7 @@ func run(M, hero, dir: String) -> void:
 			await RenderingServer.frame_post_draw
 			await M._wait(0.07)
 			M.get_viewport().get_texture().get_image().save_png("%s/%s_%s_%d.png" % [dir, v, tag, i])
-			if v == "rows" and hero.world.x > at.x + 0.6:
-				hero.auto_dir = Vector2.ZERO
-		hero.auto_dir = Vector2.ZERO
+		_go(M, hero, Vector2.ZERO)
 		for n in M.get_tree().root.find_children("*", "CanvasLayer", true, false):
 			n.visible = false
 		await RenderingServer.frame_post_draw
@@ -70,3 +71,13 @@ func run(M, hero, dir: String) -> void:
 		for n in M.get_tree().root.find_children("*", "CanvasLayer", true, false):
 			n.visible = true
 	print("FACES DONE (%s)" % tag)
+
+
+func _go(M, hero, d: Vector2) -> void:
+	var t = M._touch
+	t.stick["active"] = d != Vector2.ZERO
+	t.stick["ox"] = 88.0
+	t.stick["oy"] = 226.0
+	t.stick["dx"] = d.x * 40.0
+	t.stick["dy"] = d.y * 40.0
+	hero.auto_dir = d

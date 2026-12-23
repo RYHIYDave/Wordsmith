@@ -20,7 +20,9 @@ export const LX = -AX / LL, LY = -AY / LL, LZ = 1 / LL; // toward it
 /** The highest anything reaches (`reach`: a place with greater things says so before it is laid). */
 export let TOP = 5.3;
 export const FOOT = -5.2;
-export const reach = (top: number): void => { TOP = top; };
+/** (`walls`: the highest a wall may be laid, where a place lays them higher than its rooms' own: setWall) */
+let WALLS = 4.7;
+export const reach = (top: number, walls = 4.7): void => { TOP = top; WALLS = walls; };
 /** How high a level of raised ground stands (the game's own: floor_map.gd LEDGE_H, 24 dots). */
 export const RAISE = 24 / ZPX;
 const NN = Math.sqrt(2 * K * K + 1), EX = -K / NN, EY = -K / NN, EZ = -1 / NN;
@@ -279,7 +281,7 @@ function near(x: number, y: number, z: number, ground: boolean): number {
     const e = mx(part(i + a, j + b, x, y, kind[c] !== 1), z - (raised[c] ? RAISE : 0), FOOT - z);
     if (e < d) { d = e; hitWhat = 1; hitTile = c; }
   }
-  if (z < TOP - 0.6) {
+  if (z < WALLS) {
     let dw = 9, tw = -1;
     for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
       const c = here + b * W + a, h = wh[c];
@@ -350,7 +352,7 @@ export function sees(x: number, y: number, z: number, nx: number, ny: number, nz
   if (!passes(x, y, z)) return false;
   const px = x + nx * 0.02 + LX * 0.012, py = y + ny * 0.02 + LY * 0.012, pz = z + nz * 0.02 + LZ * 0.012;
   forLight = true;
-  const dark = march(px, py, pz, LX, LY, LZ, mx(0.1, (TOP - 0.4 - pz) / LZ), false);
+  const dark = march(px, py, pz, LX, LY, LZ, mx(0.1, (WALLS + 0.2 - pz) / LZ), false);
   forLight = false;
   return !dark;
 }

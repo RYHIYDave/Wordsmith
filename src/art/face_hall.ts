@@ -128,7 +128,7 @@ export function head(u: number, w: number, z: number, H: Head): number {
   // hair
   if (H.hair) {
     const wave = 0.008 * Math.sin((H.hair === 2 ? a * 46 : hy(a, w) * 34 + zz * 40 + Math.atan2(w, u) * 5));
-    let k = mx(egg(a, w + 0.012, zz - 0.02, 0.212, 0.212, 0.262) + wave, zz - 0.256 + (a + ab(w + 0.02)) * 0.24, mn(0.02 - zz + w * 0.3, 9), mn(w - 0.07, 0.17 - zz));
+    let k = mx(egg(a, w + 0.012, zz - 0.02, 0.212, 0.212, 0.262) + wave + (w > 0.05 ? 0.013 : 0), zz - 0.256 + (a + ab(w + 0.02)) * 0.24, mn(0.02 - zz + w * 0.3, 9), mn(w - 0.07, 0.17 - zz));
     if (H.hair === 4) k = mn(k, mx(egg(a, w + 0.02, zz - 0.04, 0.238, 0.236, 0.262) + 0.02 * Math.sin(a * 40) * Math.sin(zz * 38) * 1.2, mn(w - 0.08, 0.16 - zz)));
     if (H.hair === 2) k = mn(k, mx(ab(a - 0.17) - 0.055, ab(w + 0.05) - 0.13, zz - 0.12, -0.36 - zz) + wave, mx(a - 0.2, ab(w + 0.16) - 0.06, zz - 0.1, -0.4 - zz) + wave);
     if (H.hair === 3) k = mn(k, egg(a, w + 0.07, zz - 0.29, 0.09, 0.09, 0.075), mx(ab(zz - 0.235) - 0.018, hy(a, w + 0.06) - 0.09));
@@ -174,7 +174,7 @@ export type Told = { who: number; stroke: number };
 export function bustAt(x: number, y: number, z: number, k: number, turn: number, t: Told, o: { stand?: boolean; d?: number } = {}): void {
   const H = WHO[t.who % WHO.length], s = Math.round(x * 31 + y * 17 + z * 5), r = 0.52 * k;
   const seen = put(x, y, z, k, turn, 0.36, (u, w, zz) => (t.stroke > 0 && struck(u, w, zz, s, t.stroke) ? 1 : (zz > 0.55 && (w < 0.075 || zz > 0.975)) || zz < 0.48 ? 2 : 0));
-  A.add({ f: put(x, y, z, k, turn, 0.36, (u, w, zz) => bust(u, w, zz, H)), m: (a, b, c) => { const q = seen(a, b, c) / (k * 0.8); if (q > 0.5 && q < 1.5) return INK; S.v = q > 1.5 ? -0.75 : 0.35; return MARBLE; }, box: [x - r, y - r, z, x + r, y + r, z + 1.2 * k], ...o });
+  A.add({ f: put(x, y, z, k, turn, 0.36, (u, w, zz) => bust(u, w, zz, H)), m: (a, b, c) => { const q = seen(a, b, c) / (k * 0.8); if (q > 0.5 && q < 1.5) { S.lit = 2.4; return INK; } S.v = q > 1.5 ? -0.75 : 0.35; return MARBLE; }, box: [x - r, y - r, z, x + r, y + r, z + 1.32 * k], ...o });
 }
 
 // --- floor and walls ---
@@ -185,7 +185,7 @@ export const ink = (x: number, y: number, r: number, k = 1): void => { pools.pus
 function inkAt(x: number, y: number): number {
   let s = 0;
   for (const p of pools) { const q = ((x - p.x) ** 2 + ((y - p.y) * p.k) ** 2) / (p.r * p.r); if (q < 6) s += 1 / (0.12 + q * q); }
-  return s <= 0 ? 9 : 0.9 / s + (noise(x * 5, y * 5, 61) - 0.5) * 0.16;
+  return s <= 0 ? 9 : 0.9 / s + (noise(x * 5, y * 5, 61) - 0.5) * 0.2 + (noise(x * 1.9, y * 1.9, 62) - 0.5) * 0.9;
 }
 function floorSkin(px: number, py: number, i: number, j: number): void {
   // GREAT SLABS of two tiles, a dark band let in between fields of them; quiet
@@ -299,12 +299,12 @@ export function row(x0: number, x1: number, y: number, told: (tier: number, i: n
  *  is gone in hairs. (y, z): where it goes, just before the faces. */
 export function wet(x0: number, x1: number, y: number, z: number, d: number, seed: number): void {
   const L = x1 - x0, mid = (s: number): number => z + 0.1 * Math.sin(s * 5.2 + 0.4) + 0.16 * mx(0, s - 0.7) * (s - 0.7) * 8, out = (s: number): number => y + 0.06 * Math.sin(s * 7) + 0.12 * s;
-  A.add({ stand: true, d, m: INK, f: (a, b, c) => {
-    const s = (a - x0) / L, t = (c - mid(mn(1, mx(0, s)))) / (0.27 + 0.07 * s), on = brushed(1 - s, t, seed, 0.42);
+  A.add({ stand: true, d, m: (a, b, c) => { const t = c - mid(mn(1, mx(0, (a - x0) / L))); S.lit = noise(a * 1.1, t * 17, seed) > 0.74 ? 7.4 : noise(a * 0.9, t * 9, seed + 1) > 0.66 ? 3.4 : 1.3; void b; return INK; }, f: (a, b, c) => {
+    const s = (a - x0) / L, t = (c - mid(mn(1, mx(0, s)))) / (0.3 + 0.1 * s), on = brushed(1 - s, t, seed, 0.42);
     // the body of it, swelling toward its head; flat, a little bowed
     let q = on ? mx(ab(b - out(s) - t * t * 0.05) - 0.03 - 0.05 * s * s, -s * L, (s - 0.985) * L) : 0.05;
     const hz = mid(1), hx = x1 - 0.06;
-    q = mn(q, (hy((a - hx) * 0.8, (b - out(1)) * 1.5, c - hz) - 0.32) * 0.6);
+    q = mn(q, (hy((a - hx) * 0.8, (b - out(1)) * 1.5, c - hz) - 0.38) * 0.6);
     // tongues thrown forward from it, and drops
     for (let k = 0; k < 5; k++) { const zz = hz - 0.28 + 0.14 * k, l = 0.34 + 0.5 * h2(k, seed, 3), g = (a - hx - 0.1) / l; if (g > 0 && g < 1) q = mn(q, hy(b - out(1), c - zz - g * g * 0.12 * (k - 1.6)) - 0.06 * (1 - g)); }
     for (let k = 0; k < 11; k++) q = mn(q, hy(a - hx - 0.45 - 1.0 * h2(k, seed, 5), b - out(1) - 0.3 * (h2(k, seed, 6) - 0.3), c - hz - 0.65 * (h2(k, seed, 7) - 0.45)) - 0.028 - 0.04 * h2(k, seed, 8));
@@ -324,7 +324,7 @@ export function post(x: number, y: number, seed: number, stroke = 1): void {
 function judge(u: number, w: number, z: number, H: Head): number {
   const a = ab(u);
   if (a > 1.1 || w < -1 || w > 1.2) return mx(a - 0.85, ab(w) - 0.85);
-  const fold = 0.035 * (ab(((u * 3.6 + 20) % 1) - 0.5) * 4 - 1);
+  const fold = 0.035 * (ab(((u * 2.1 + 20) % 1) - 0.5) * 4 - 1);
   let d = mx(a - 0.62, ab(w + 0.1) - 0.5, z - 0.5); // (his block)
   d = mn(d, mx(a - 0.56 - mx(0, 0.55 - z) * 0.12, w - 0.56 - mx(0, 0.62 - z) * 0.06, -0.3 - w, z - 0.78 + mx(0, w) * 0.12 - (ab(a - 0.3) < 0.2 ? 0.07 : 0)) + (w > 0.3 ? fold : 0));
   d = mn(d, mx(a - 0.42 - mx(0, z - 0.7) * 0.3, ab(w + 0.1 - (z - 0.7) * 0.22) - 0.27, z - 1.72 + a * 0.5, 0.6 - z) + fold * 0.5);
@@ -355,8 +355,8 @@ function judges(x0: number, y0: number, x1: number, y1: number): void {
       if (s < La) { x = x0 + R - r; y = y1 - s; } else if (s < La + arc) { const g = (s - La) / r; x = x0 + R - Math.cos(g) * r; y = y0 + R - Math.sin(g) * r; } else { x = x0 + R + s - La - arc; y = y0 + R - r; }
       const g = Math.atan2(mid.x - x, mid.y - y) * 0.4 + Math.PI * 0.15, /* (toward the middle, and half toward the eye) */ q = Math.floor(h2(i, k, 91) * 97), c = Math.cos(g), sn = Math.sin(g), H = WHO[q % 12], kk = 1.14;
       const at = (f: (u: number, w: number, z: number) => number): F3 => (a, b, z) => { const X = (a - x) / kk, Y = (b - y) / kk; return f(X * c - Y * sn, X * sn + Y * c, (z - t.h) / kk); };
-      const m = at((u, w, z) => { const zz = (z - HZ) / HK, ww = (w - 0.2 - (z - 1.5) * 0.1) / HK; return zz > 0.44 && zz < 1.2 && ww > -0.05 ? (struck(u / HK, ww, zz, q + i) ? 1 : 2) : z < 1.6 && z > 0.1 && ww > 0.05 && ab(u - 0.12) < 0.02 && z > 0.7 ? 1 : 0; }), f = at((u, w, z) => judge(u, w, z, H));
-      A.add({ f: (a, b, z) => f(a, b, z) * kk * 0.8, m: (a, b, z) => { const g = m(a, b, z); if (g === 1) return INK; S.v = g ? 0.55 : -0.15; return MARBLE; }, box: [x - 1.15, y - 1.15, t.h, x + 1.15, y + 1.15, t.h + 2.5] });
+      const m = at((u, w, z) => { const zz = (z - HZ) / HK, ww = (w - 0.2 - (z - 1.5) * 0.1) / HK; return zz > 0.44 && zz < 1.2 && ww > -0.05 ? (struck(u / HK, ww, zz, q + i) ? 1 : 2) : zz > 0.05 && ww > 0.05 && struck(u / HK, ww, zz, q + i) ? 1 : 0; }), f = at((u, w, z) => judge(u, w, z, H));
+      A.add({ f: (a, b, z) => f(a, b, z) * kk * 0.8, m: (a, b, z) => { const g = m(a, b, z); if (g === 1) { S.lit = 2; return INK; } S.v = g ? 0.55 : -0.15; return MARBLE; }, box: [x - 1.15, y - 1.15, t.h, x + 1.15, y + 1.15, t.h + 3.2] });
     }
   });
 }
@@ -394,7 +394,7 @@ export function ground(L: Layout, keep = 2): Layout {
   return { ...L, tiles: o, height: L.height ?? none, stair: L.stair ?? none, cut: L.cut ?? none };
 }
 export function layFaces(L0: Layout): Laid {
-  A.reach(8.2);
+  A.reach(8.6, 8);
   A.colours(STUFFS, STUFFS[GILT].tones, day);
   const L = ground(L0);
   pools = []; rings = [];
@@ -425,7 +425,7 @@ export function layFaces(L0: Layout): Laid {
     if (!here) for (let x = r.x0 + 0.6; x < r.x1; x += 1.3) if (h2(Math.round(x * 5), r.y, 71) < 0.42) ink(x, r.y + 1.12, 0.3 + 0.32 * h2(Math.round(x * 5), r.y, 72), 1.5);
   }
   wet(wave.x - 3.6, wave.x + 0.05, wave.y + 1.2, 1.5, wave.x + wave.y + 2.4, 5);
-  for (const [x, y, r] of [[wave.x - 3.0, wave.y + 1.5, 0.75], [wave.x - 1.6, wave.y + 1.75, 0.95], [wave.x - 0.4, wave.y + 1.45, 0.5], [wave.x - 5.2, wave.y + 1.9, 0.85]]) ink(x, y, r, 1.35);
+  for (const [x, y, r] of [[wave.x - 3.0, wave.y + 1.5, 0.75], [wave.x - 1.6, wave.y + 1.75, 0.95], [wave.x - 0.4, wave.y + 1.45, 0.5], [wave.x - 5.2, wave.y + 1.9, 0.85], [hall.x + 9.6, hall.y + 9.6, 0.75], [hall.x + 9.4, hall.y + 12.6, 0.6], [hall.x + 9.9, hall.y + 3.6, 0.7], [hall.x + 19.2, hall.y + 6.4, 0.9], [hall.x + 1.5, hall.y + 5.5, 0.8]]) ink(x, y, r, 1.35);
   for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) {
     const c = j * L.w + i;
     if (L.tiles[c] !== 1 || L.walk[c] || L0.tiles[c] === 2) continue;
@@ -436,7 +436,7 @@ export function layFaces(L0: Layout): Laid {
   judges(boss.x, boss.y, boss.x + boss.w, boss.y + boss.h);
   // THE DAY from the windows above the picture: long daubed panes of it over the floor
   for (const [y, z, w, h, s] of [[128.9, 9.2, 5.2, 7.4, 3], [130.2, 4.2, 4.6, 5.2, 8], [138.6, 6.4, 4.8, 7.4, 14]]) dayFrom(hall.x, y, z, w, h, s, 0.72);
-  dayFrom(boss.x - 9, boss.y + 13.9, 8.2, 6.8, 10.5, 21, 0.72);
+  dayFrom(boss.x - 9, boss.y + 13.6, 8.2, 6.8, 10.5, 21, 0.72);
   dayFrom(boss.x - 5.5, boss.y + 25.6, 8.6, 5.4, 9, 33, 0.8);
   dayFrom(boss.x - 5.5, boss.y + 5.2, 7.6, 5.4, 10.5, 27, 0.72);
   for (const p of pools) for (let j = Math.floor(p.y - 2.4 * p.r); j <= p.y + 2.4 * p.r; j++) for (let i = Math.floor(p.x - 2.4 * p.r); i <= p.x + 2.4 * p.r; i++) if (i >= 0 && j >= 0) near[j * A.W + i] = 1;
