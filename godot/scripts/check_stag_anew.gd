@@ -176,6 +176,9 @@ func _fight() -> void:
 	h._place()
 	M.loot.derive()
 	_taught()
+	if M._arg("soundlog") != "":
+		_heard_all = preload("res://scripts/sfx_log.gd").put_on(M, func(): return _shot)
+		_heard_all.boss = boss
 	# (with his entrance's switch on: walked in to it, and the fight from its end)
 	print("STAGFIGHT WALKS IN %d" % Engine.get_process_frames())
 	var w := 0.0
@@ -244,9 +247,14 @@ func _fight() -> void:
 		await _frame()
 		u += M.get_process_delta_time()
 	await _snap("after")
+	if _heard_all != null:
+		_heard_all.write(M._arg("soundlog"))
+		print("STAGFIGHT SOUNDS %d written, %s asked for and not heard" % [_heard_all.log.size(), _heard_all.unheard])
 
 
 var _shot := 0
+## (`--soundlog=<json>`: every sound of the fight written down: sfx_log.gd)
+var _heard_all = null
 
 func _frame() -> void:
 	await M.get_tree().process_frame
