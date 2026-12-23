@@ -13,7 +13,7 @@ import { edge, hash } from './kit';
 import { ENEMY_RIM } from './mkit';
 import { Solid7, along, paint7, ramp7, ring } from './anew_solid';
 import type { RGB } from './anew_solid';
-import { PIVOT, headFrame, joint, lowerOf, sideSeen, turn, turned, worldOf } from './hollow_stag';
+import { PIVOT, headFrame, joint, lowerOf, sideSeen, turn, turned, viewOf, worldOf } from './hollow_stag';
 import type { HeadFrame, StagPose } from './hollow_stag';
 import { stage } from './skin';
 import type { PaintView, Stage } from './skin';
@@ -74,6 +74,8 @@ const UPPER = [15.5, 18.5], HIND = [19.0, 21.0];
 const NECK_ROOT: V3 = [26, 0, 59];
 const FORE_KNEE: V3 = [-2.2, 0, 21], FORE_FET: V3 = [-2.4, 0, 6.8], HOCK: V3 = [-6.2, 0, 23.5], HIND_FET: V3 = [-2.6, 0, 7.0];
 const MID: V3 = [-8, 0, 52];
+/** How much broader than his bones he is; and his hooves apart. */
+const BROAD = 1.2, STRADDLE = 1.32;
 /** His back's own bend, before his body is set where it is. */
 const bent = (P: SaPose, p: V3): V3 => {
   const k = clamp((p[0] - MID[0]) / 26, -1, 1), b = (P.bend ?? 0) * 0.5 * k * Math.abs(k) ** 0.4, t = (P.twist ?? 0) * 0.5 * k * Math.abs(k) ** 0.4;
@@ -81,15 +83,16 @@ const bent = (P: SaPose, p: V3): V3 => {
 };
 export function bonesOf(P0: SaPose): Bones {
   const P = P0;
-  const W = (p: V3): V3 => worldOf(P, bent(P, p));
+  // (as broad as such a beast is: a good half over today's thin one)
+  const W = (p: V3): V3 => worldOf(P, bent(P, [p[0], p[1] * BROAD, p[2]]));
   // (his head from his bent shoulders: today's frame, carried by what his neck's root has gone)
   const bendF = (P.bend ?? 0) * 0.5, twF = (P.twist ?? 0) * 0.5;
   const Q: StagPose = { ...P, neck: P.neck + bendF, head: [P.head[0] + twF, P.head[1] + bendF, P.head[2]] };
   const H0 = headFrame(Q), root0 = worldOf(P, NECK_ROOT), root = W(NECK_ROOT), off = sub(root, root0);
   const [ly, lp, lr] = P.lag ?? [0, 0, 0];
   const H: HeadFrame = { ...H0, at: add(H0.at, off), p: (v) => add(H0.p(v), off), q: (v) => add(H0.q(turn(v, ly, lp, lr)), off) };
-  const legs = P.feet.map((foot0, i): Leg => {
-    const front = i < 2, s = i % 2 ? 1 : -1, top = W(LEG_TOP[i]), fold = P.fold[i];
+  const legs = P.feet.map((spot, i): Leg => {
+    const front = i < 2, s = i % 2 ? 1 : -1, top = W(LEG_TOP[i]), fold = P.fold[i], foot0: V3 = [spot[0], spot[1] * STRADDLE, spot[2]];
     // (a hoof his leg cannot keep on its spot is torn up off it)
     const low0 = lowerOf(foot0, front ? FORE_KNEE : HOCK, fold), far = len(sub(low0, top)), most = (front ? 34 : 40) * 1.05, foot = far > most ? add(foot0, mul(sub(top, low0), 1 - most / far)) : foot0;
     const low = lowerOf(foot, front ? FORE_KNEE : HOCK, fold), fet = lowerOf(foot, front ? FORE_FET : HIND_FET, fold);
@@ -178,16 +181,17 @@ const RIBS = [10.2, 6.0, 1.6, -2.8, -7.2, -11.6];
 const EYE_AT: V3 = [-1.8, 0, 51.5], EYE_R = 8.8;
 const CAGE = { y: 11.8, z: 14.2, c: 50.8 };
 export interface Eye { at: V3; r: number }
-export const eyeOf = (B: Bones, seen: number): Eye => ({ at: B.W([EYE_AT[0], seen * 4.4, EYE_AT[2]]), r: EYE_R });
+/** (it lies toward whoever looks, in the window of his ribs on that side) */
+export const eyeOf = (B: Bones, seen: number, view: PaintView): Eye => ({ at: add(B.W([EYE_AT[0], seen * 4.6, EYE_AT[2]]), mul(viewOf(view).eye, 9.5 * (1 - B.lid) ** 0.5)), r: EYE_R });
 
 export function solidOf(B: Bones, chains: V3[][] | null, view: PaintView): { b: Solid7; m: Record<string, number>; eye: Eye } {
   const b = new Solid7(), { W, V, H } = B, side = V([0, 1, 0]), fw = V([1, 0, 0]), up = V([0, 0, 1]), seen = sideSeen(view);
   const grain = (k: number) => (u: number, v: number, t: number): number => (hash(Math.floor(v * 9 * k), Math.floor(u * 3 * k), 5) > 0.8 && t > 1 ? -1 : 0);
   const m = {
-    hide: b.stuff({ ramp: HIDE, gain: 1.16, lift: 0.02, edge: true, seam: 1.0, whole: 5 }), under: b.stuff({ ramp: HIDE, gain: 1, lift: -0.14, whole: 5 }), bone: b.stuff({ ramp: BONE, gain: 1.12, lift: 0.06, edge: true, whole: 3 }),
-    wood: b.stuff({ ramp: WOOD, gain: 1.2, lift: 0.05, edge: true, bold: 1.35 }), root: b.stuff({ ramp: ROOT, gain: 1.2, lift: -0.02, gloss: 0.93, shine: 1, bold: 1.1 }), moss: b.stuff({ ramp: MOSS, gain: 1.05, lift: 0.03, bold: 1.2 }),
+    hide: b.stuff({ ramp: HIDE, gain: 1.16, lift: -0.035, edge: true, seam: 1.0, whole: 5 }), under: b.stuff({ ramp: HIDE, gain: 1, lift: -0.14, whole: 5 }), bone: b.stuff({ ramp: BONE, gain: 1.12, lift: 0.06, edge: true, whole: 3 }),
+    wood: b.stuff({ ramp: WOOD, gain: 1.2, lift: 0.05, edge: true, bold: 1.35 }), root: b.stuff({ ramp: ROOT, gain: 1.2, lift: -0.02, gloss: 0.93, shine: 1, bold: 1.1 }), moss: b.stuff({ ramp: MOSS, gain: 1.0, lift: -0.05, bold: 1.2 }),
     mane: b.stuff({ ramp: MANE, gain: 1.35, lift: 0.08, gloss: 0.9, shine: 1, bold: 1.15 }), hoof: b.stuff({ ramp: HOOF, gain: 1.1, gloss: 0.92, shine: 1 }), dark: b.stuff({ ramp: DARK, gain: 0.7, lift: -0.08 }),
-    pit: b.stuff({ ramp: DARK, lift: -0.4, takes: 0 }), eye: b.stuff({ ramp: [...EYE, EYE[5]], takes: 0, glows: true, lift: 0.2, gain: 0.9 }), ember: b.stuff({ ramp: GOLD, takes: 0, glows: true, lift: 0.5 }),
+    pit: b.stuff({ ramp: DARK, lift: -0.4, takes: 0 }), eye: b.stuff({ ramp: [...EYE, EYE[5]], takes: 0, glows: true, lift: -0.02, gain: 0.8 }), ember: b.stuff({ ramp: GOLD, takes: 0, glows: true, lift: 0.5 }),
   };
   void grain;
   b.fire = GOLD;
@@ -218,7 +222,7 @@ export function solidOf(B: Bones, chains: V3[][] | null, view: PaintView): { b: 
     if (sd === 14 || sd === 11 || sd === 23) return;
     const n = V(norm([0, s * ny, nz])), d = norm(sub(down, mul(n, dot(down, n))));
     slab(`bark${sd}`, m.hide, W([x, s * y, z]), n, norm(add(d, mul(fw, -0.25))), l, w, 1.3 + 1.5 * hash(sd, 3, 78), sd);
-    if ((i === 0 || i === 9 || i === 8) && hash(sd, 4, 78) > 0.2) slab(`lichen${sd}`, m.moss, W([x + 1, s * (y - 0.6), z + 2.6]), n, d, 3.0, 3.6, 0.6, sd + 50);
+    if ((i === 0 || i === 9 || i === 8) && hash(sd, 4, 78) > 0.2) slab(`lichen${sd}`, m.moss, W([x + 1, s * (y - 0.6), z + 2.6]), n, d, 2.4, 2.8, 0.6, sd + 50);
   });
   // (what is left of the hide along his back, its edge torn; it stands clear of the eye)
   const NX = 8, NC = 7, bx = Array.from({ length: NX }, (_, i) => mixn(12, -16.5, i / (NX - 1)));
@@ -236,11 +240,11 @@ export function solidOf(B: Bones, chains: V3[][] | null, view: PaintView): { b: 
     b.loft(`bowl${s}`, m.dark, [0.02, 0.62, 0.86, 1].map((k) => Array.from({ length: 14 }, (_, j) => R((j / 14) * Math.PI * 2, k))));
   }
   // THE EYE, wet, gold, in its nest of roots
-  const E = eyeOf(B, seen);
+  const E = eyeOf(B, seen, view), C0 = W([EYE_AT[0], seen * 5.4, EYE_AT[2]]);
   b.ball('eye', m.eye, E.at, mul(fw, E.r), mul(side, E.r), mul(up, E.r), 9, 16);
   const open = 1 - B.lid, light = B.glow * (0.35 + 0.65 * open);
-  if (light > 0.03) b.glows.push({ a: E.at, b: E.at, r: 9.4 + 1.6 * Math.min(2.4, light), k: Math.min(1.75, 0.55 + 0.7 * light) });
-  const O = add(E.at, mul(side, seen * 2.5));
+  if (light > 0.03) b.glows.push({ a: C0, b: C0, r: 9.4 + 1.6 * Math.min(2.4, light), k: Math.min(1.75, 0.55 + 0.7 * light) });
+  const O = add(C0, mul(side, seen * 2.5));
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * Math.PI * 2 + 0.3, e = (r: number, o: number): V3 => at3(add(O, mul(side, seen * o)), fw, Math.cos(a) * r, up, Math.sin(a) * r);
     b.loft(`nest${i}`, m.root, along([{ p: e(8.3, 1.2), x: 0.5, y: 0.5 }, { p: e(10, 0.2), x: 1.3, y: 1.1 }, { p: e(13.2, -1.5), x: 1.6, y: 1.4 }], side, 5), {});
@@ -312,7 +316,7 @@ export function solidOf(B: Bones, chains: V3[][] | null, view: PaintView): { b: 
   });
 
   // HIS NECK, like a horse's: deep at the breast, its crest a ridge
-  const N = neckOf(B), wN = [9.2, 8.2, 6.7, 5.4, 4.7];
+  const N = neckOf(B), wN = [10.8, 9.4, 7.5, 5.9, 5.0];
   b.loft('neck', m.hide, N.crest.map((c, i) => { const t = N.throat[i], o = lerp3(c, t, 0.5), h = sub(c, o); return Array.from({ length: 9 }, (_, j) => { const a = (j / 9) * Math.PI * 2, k = Math.cos(a); return add(o, add(mul(h, k), mul(side, Math.sin(a) * wN[i] * (k > 0.4 ? 0.8 : 1)))); }); }), { cap: [true, true] });
   // HIS HEAD: a stag's long skull, the bare bone of it the palest thing on him, the sockets black and whole
   const hp = H.p;

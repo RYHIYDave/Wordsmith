@@ -217,9 +217,9 @@ function flying(l: SaList, t: number): Solid7 | null {
 }
 
 // --- HIS BREATH: the fog of the wood, torn, thinning as it goes ---
-interface Puff { p: V3; r: number; k: number; s: number }
+interface Puff { p: V3; r: number; k: number; s: number; w?: number }
 const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const VAPOUR: readonly (readonly [number, number, number])[] = [[126, 128, 150], [172, 172, 188], [222, 218, 226]];
+const VAPOUR: readonly (readonly [number, number, number])[] = [[104, 104, 122], [142, 142, 156], [190, 188, 198]];
 function breathOf(l: SaList, t: number): Puff[] {
   const out: Puff[] = [], snort = (at: number, life = 0.5): void => {
     const s = t - at;
@@ -241,7 +241,7 @@ function breathOf(l: SaList, t: number): Puff[] {
     const s = t - a;
     if (s < 0 || t > b) return;
     const all = clamp(s / 0.25) * (1 - sm((t - a) / (b - a)));
-    for (let i = 0; i < 16; i++) { const an = hash(i, 1, 96) * Math.PI * 2, g = 1 - Math.exp(-2.6 * s * (0.6 + 0.8 * hash(i, 2, 96))); out.push({ p: [-3 + Math.cos(an) * (14 + 50 * g), Math.sin(an) * (12 + 44 * g), 3 + 3 * hash(i, 3, 96)], r: 7 + 7 * g, k: all * 0.8, s: 40 + i }); }
+    for (let i = 0; i < 26; i++) { const an = (i * 2.4) % (Math.PI * 2), g = 1 - Math.exp(-2.4 * s * (0.5 + 0.9 * hash(i, 2, 96))); out.push({ p: [-3 + Math.cos(an) * (8 + 52 * g), Math.sin(an) * (6 + 46 * g), 1.5 + 2 * hash(i, 3, 96)], r: 4.5 + 5 * g * (0.6 + 0.8 * hash(i, 4, 96)), k: all * 0.42, s: 40 + i, w: 3.0 }); }
   };
   if (l === 'idle') snort(1.84);
   if (l === 'attack') snort(0.54, 0.42);
@@ -256,12 +256,12 @@ function vapour(d: SaDrawn, puffs: readonly Puff[], C: { w: number; h: number })
   if (!puffs.length) return;
   const { px, st, z } = d, at = puffs.map((p) => ({ ...p, at: st.at(p.p), n: st.near(p.p) }));
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-  for (const p of at) { x0 = Math.min(x0, p.at[0] - p.r * 1.6); x1 = Math.max(x1, p.at[0] + p.r * 1.6); y0 = Math.min(y0, p.at[1] - p.r * 1.2); y1 = Math.max(y1, p.at[1] + p.r * 1.2); }
+  for (const p of at) { x0 = Math.min(x0, p.at[0] - p.r * (p.w ?? 1.6)); x1 = Math.max(x1, p.at[0] + p.r * (p.w ?? 1.6)); y0 = Math.min(y0, p.at[1] - p.r * 1.2); y1 = Math.max(y1, p.at[1] + p.r * 1.2); }
   for (let y = Math.max(1, Math.floor(y0)); y < Math.min(C.h - 1, y1); y++) for (let x = Math.max(1, Math.floor(x0)); x < Math.min(C.w - 1, x1); x++) {
     let a = 0, top = 0, near = -1e9;
-    for (const p of at) { const dx = (x - p.at[0]) / 1.35, dy = y - p.at[1], v = (1 - Math.hypot(dx, dy) / p.r) * (0.5 + 1.1 * p.k); if (v > a) { a = v; top = -dy / p.r; near = p.n; } }
+    for (const p of at) { const dx = (x - p.at[0]) / (p.w ?? 1.35), dy = y - p.at[1], v = (1 - Math.hypot(dx, dy) / p.r) * (0.5 + 1.1 * p.k); if (v > a) { a = v; top = -dy / p.r; near = p.n; } }
     if (a <= 0) continue;
-    a = Math.min(0.95, a * 1.5) - 0.6 * hash(Math.floor(x / 4), Math.floor(y / 2), 97) * (1.15 - a);
+    a = Math.min(0.95, a * 1.5) - (0.42 * hash(x >> 3, y >> 1, 97) + 0.24 * hash(x >> 1, y, 93)) * (1.25 - a);
     const k = y * C.w + x, i = k * 4, b = BAY[(y & 3) * 4 + (x & 3)] / 16;
     if (a <= b * 0.85 + 0.06 || (px.d[i + 3] > 200 && z[k] > near + 2)) continue;
     const c = VAPOUR[Math.max(0, Math.min(2, Math.floor(1.3 + 1.2 * top + (b - 0.5) * 0.8)))];
