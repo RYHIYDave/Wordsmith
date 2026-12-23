@@ -44,7 +44,7 @@ function legOf(P: SteedAt, i: number): LegAt {
   const [a1, a2, a3] = P.legs[i], [l1, l2, l3] = LONG[i], top = steedAt(P, TOP[i]), dir = (a: number): V3 => turned(P, turn([0, 0, -1], 0, a, 0));
   const knee = add(top, mul(dir(a1), l1 * S)), fet = add(knee, mul(dir(a1 + a2), l2 * S)), end = add(fet, mul(dir(a1 + a2 + a3), l3 * S)), down = norm(lerp3(dir(a1 + a2 + a3), dir(a1 + a2), 0.35), [0, 0, -1]), g = P.grip[i];
   if (g <= 0) return { top, knee, fet, end, down };
-  const pl = P.plant[i], sole: V3 = [pl[0], pl[1], Math.min(0, P.z + 6) + (1 - g) * 11], gw = Math.min(1, g / 0.7), w = gw * gw * (3 - 2 * gw), f0 = turned(P, [1, 0, 0]), fw = norm([f0[0], f0[1], 0], [1, 0, 0]);
+  const pl = P.plant[i], sole: V3 = [pl[0], pl[1], Math.min(0, P.z + 12) + (1 - g) * 11], gw = Math.min(1, g / 0.7), w = gw * gw * (3 - 2 * gw), f0 = turned(P, [1, 0, 0]), fw = norm([f0[0], f0[1], 0], [1, 0, 0]);
   const pEnd: V3 = [sole[0], sole[1], sole[2] + HOOF], pFet = add(pEnd, add(mul(fw, -Math.sin(38 * D) * l3 * S), [0, 0, Math.cos(38 * D) * l3 * S]));
   const L1 = l1 * S, L2 = l2 * S, v = sub(pFet, top), d = Math.max(Math.abs(L1 - L2) + 0.01, Math.min(L1 + L2 - 0.01, len(v))), u = norm(v, [0, 0, -1]), want = mul(fw, i < 2 ? 1 : -1), n = norm(sub(want, mul(u, dot(want, u))), want);
   const ca = (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), sa = Math.sqrt(Math.max(0, 1 - ca * ca)), pK = add(top, add(mul(u, L1 * ca), mul(n, L1 * sa))), fI = add(top, mul(u, d)), eI = add(fI, sub(pEnd, pFet));

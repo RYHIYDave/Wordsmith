@@ -14,7 +14,7 @@ static var PRINCESS_ANEW := false
 const TOP := 50.0
 const HIGH := {"rideLeap": 46.0, "rideForm": 30.0, "rideEnd": 12.0, "vow": 8.0, "eleven": 8.0, "snare": 8.0}
 ## How long her sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
-const KEEP_MS := 2500
+const KEEP_MS := 1500
 
 static var _lists = null
 static var _shader: Shader = null
@@ -35,7 +35,8 @@ static func lists_of() -> Variant:
 
 
 ## HER PICTURES ARE ONE BYTE A DOT, each a place in a list of 256 colours: a quarter of the memory. This looks the colour up; and leaves out what
-## raised ground stands before, as hide_clip.gd's own does (`pts`, `n`: HideClip.apply sets them on it).
+## raised ground stands before, as hide_clip.gd's own does (`pts`, `n`: HideClip.apply sets them on it). `struck`: the hero's word's tint on her
+## as it lands, and how much of it (fx_words7.gd look_on).
 static func ink(figure: String) -> ShaderMaterial:
 	if _shader == null:
 		_shader = Shader.new()
@@ -44,6 +45,7 @@ shader_type canvas_item;
 uniform sampler2D ink : filter_nearest, repeat_disable;
 uniform int n = 0;
 uniform vec2 pts[48];
+uniform vec4 struck = vec4(0.0);
 varying vec2 world;
 varying vec4 tint;
 void vertex() {
@@ -67,7 +69,8 @@ void fragment() {
 			discard;
 		}
 	}
-	COLOR = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * tint;
+	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * tint;
+	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
 }
 """
 	var m := ShaderMaterial.new()

@@ -4014,7 +4014,10 @@ func look_on(m, sprite: Sprite2D) -> void:
 			if a["word"] == "mirroring" and a["side"] == "monster" and not ids.is_empty() and int(ids[0]) == m.id and float(a["t"]) < 0.15:
 				tint = [Color("#ffd8e8"), 0.4 * (1.0 - float(a["t"]) / 0.15)]
 				break
-	if tint != null:
+	# (THE PRINCESS PAINTED ANEW, off: her own look-up tints her; put aside, her places would be shown for colours)
+	if sprite.material is ShaderMaterial and sprite.material.has_meta("clips"):
+		sprite.material.set_shader_parameter("struck", Color(tint[0], tint[1]) if tint != null else Color(0, 0, 0, 0))
+	elif tint != null:
 		if _tint_mat == null:
 			var sh := Shader.new()
 			sh.code = TINT

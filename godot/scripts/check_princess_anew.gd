@@ -184,9 +184,17 @@ func _season() -> void:
 func _fight() -> void:
 	h.unhurt = true
 	h.world = M._spot_near(boss.world, 6.0, boss.world)
+	if M._arg("princessintro") == "1":
+		h.world = _clear_way(10.0)
 	h._place()
 	M.loot.derive()
 	_taught()
+	# (`--alone=1`: the garden's others left out of it, so that nothing but her is in the film)
+	if M._arg("alone") == "1":
+		for o in M._monsters.list.duplicate():
+			if is_instance_valid(o) and o != boss:
+				M._monsters.list.erase(o)
+				o.queue_free()
 	h.life = h.max_life
 	h.barrier = h.max_barrier
 	M.loot.potions = M.loot.POTIONS
@@ -225,6 +233,11 @@ func _fight() -> void:
 		if not h.alive:
 			print("PRINCESSFIGHT   he fell at %.1f s" % t)
 			break
+		# (he walks up to her, and stands through her entrance: it is not his to swing in)
+		if boss.cine != null or boss.waits:
+			h.auto_attack = false
+			_go(boss.world - h.world if boss.waits and h.world.distance_to(boss.world) > 6.5 else Vector2.ZERO)
+			continue
 		_play()
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
@@ -240,6 +253,26 @@ func _fight() -> void:
 		await _frame()
 		u += M.get_process_delta_time()
 	await _snap("after")
+
+
+## A place `far` tiles from her with nothing standing between, the nearest there is to straight below her on the screen.
+func _clear_way(far: float) -> Vector2:
+	for k in 32:
+		var a := PI / 4.0 + (k + 1) / 2 * (1.0 if k % 2 == 0 else -1.0) * TAU / 32.0
+		var w := Vector2.from_angle(a)
+		var ok := true
+		for i in range(4, int(far * 5.0) + 3):
+			for off in [-0.6, 0.0, 0.6]:
+				var q: Vector2 = boss.world + w * 0.2 * i + w.orthogonal() * off
+				if not M.map.walkable(floori(q.x), floori(q.y)):
+					ok = false
+			if not ok:
+				break
+		if ok:
+			print("PRINCESSFIGHT he comes from %d degrees" % roundi(rad_to_deg(a)))
+			return boss.world + w * far
+	print("PRINCESSFIGHT no clear way to her")
+	return M._free_near(boss.world + boss.face * far)
 
 
 var _shot := 0
