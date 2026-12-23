@@ -2223,6 +2223,8 @@ func hide_stands_at(p: Vector2, tol := 0.75, for_good := false) -> int:
 
 ## (THE KING'S ENTRANCE, boss_cines/gking.gd) What stands or lies with its anchor at `p` (as hide_stands_at), its nodes, nothing done to them.
 func stands_at(p: Vector2, tol := 0.75) -> Array:
+	if anew != null and anew.has_method("stands_at"):
+		return anew.stands_at(p, tol)
 	var out: Array = []
 	var items: Array = data.get("items", [])
 	for si in mini(items.size(), _s_node.size()):
