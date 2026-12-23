@@ -31,7 +31,7 @@ type More = Partial<Record<'px' | 'py' | 'pz' | 'pitch' | 'bend' | 'roll' | 'twi
 type Way = readonly (readonly [number, More])[];
 const BODY: Readonly<Record<string, Way>> = {
   // coiled down over the back foot; then all his length behind the blade; and he slides on after it
-  attack: [[0, {}], [0.3, { px: -7, pz: -7, twist: -10, bend: 6, pitch: 4 }], [0.52, { px: -9, pz: -9, twist: -14, bend: 8, pitch: 5 }], [0.6, { px: 6, pz: -7, pitch: 12, bend: 5, twist: 5 }], [0.74, { px: 9, pz: -8, pitch: 13, bend: 6, twist: 8 }], [1.0, { px: 5, pz: -4, pitch: 6, bend: 3 }], [1.3, {}]],
+  attack: [[0, {}], [0.2, { px: -6, pz: -17, twist: -8, bend: 0, pitch: 2 }], [0.52, { px: -9, pz: -20, twist: -14, bend: 2, pitch: 3 }], [0.6, { px: 6, pz: -12, pitch: 12, bend: 5, twist: 5 }], [0.74, { px: 9, pz: -13, pitch: 13, bend: 6, twist: 8 }], [1.0, { px: 5, pz: -11, pitch: 6, bend: 3 }], [1.3, {}]],
   dashL: [[0, {}], [0.07, { pz: -7, bend: 6, pitch: 6 }], [0.2, { roll: -13, pz: -6, bend: 7, pitch: 5 }], [0.31, { roll: -8, pz: -7, bend: 7 }], [0.4, { roll: 5, pz: -8, bend: 5 }], [0.5, {}]],
   dashR: [[0, {}], [0.07, { pz: -7, bend: 6, pitch: 6 }], [0.2, { roll: 13, pz: -6, bend: 7, pitch: 5 }], [0.31, { roll: 8, pz: -7, bend: 7 }], [0.4, { roll: -5, pz: -8, bend: 5 }], [0.5, {}]],
   flurry: [[0, {}], [0.36, { px: -5, pz: -6, twist: -8, bend: 5 }], [0.54, { px: -2, pz: -5, twist: -8 }], [0.62, { px: 5, pz: -6, pitch: 10, bend: 5, twist: 6 }], [0.76, { px: 4, pz: -6, pitch: 9, twist: 8 }], [0.94, { pz: -2, twist: 6, bend: -4 }], [1.08, { px: 5, pz: -7, pitch: 10, bend: 5, twist: -6 }], [1.2, { px: 4, pz: -6, pitch: 9, twist: -8 }], [1.42, { pz: 2, bend: -10, pitch: -6 }], [1.54, { px: 6, pz: -8, pitch: 12, bend: 9 }], [1.8, { px: 4, pz: -8, pitch: 11, bend: 8 }], [2.15, {}]],
@@ -232,21 +232,35 @@ function lightsOf(g: Built, st: Stage, lamp: number): HaLight[] {
 const E = HEADSMAN_ENTRANCE, EM = E.more as Readonly<Record<string, MobMove>>;
 export const SCENE_MOVES: Readonly<Record<string, { mv: MobMove; n: number }>> = Object.fromEntries((['whet', 'light', 'turn'] as const).map((l) => { const k = EM[l].motion.keys; return [l, { mv: EM[l], n: Math.round(k[k.length - 1].at * 30) + 1 }]; }));
 export const SCENE_LISTS = Object.keys(SCENE_MOVES);
+/** AT HIS WORK THE AXE RISES WITH HIM. His body is higher than the one the scene was made for; so that blade, stone and sparks are where they were ON HIM, before
+ * his chest and his face and never lower, they are lifted as much as his shoulders are; and let down as he swings the haft's foot to the floor. */
+const RISEN = 19;
+const risenAt = (list: string, t: number): number => (list === 'whet' ? RISEN : list === 'light' ? RISEN * (1 - ez((t - 0.07) / 0.15)) : 0);
+const lifted = (p: V3, h: number): V3 => [p[0], p[1], p[2] + h * c1(p[2] / 50)];
+function sceneTall(list: string, raw: Moment, t = raw.t): Moment {
+  const h = risenAt(list, t), o = tallMoment(raw);
+  if (h <= 0) return o;
+  const up = (p: V3): V3 => [p[0], p[1], p[2] + h], a = axe2Of(raw.s, raw.q), on = (p: V3): number => 1 - ez((len(sub(p, add(a.butt, mul(raw.s.point, dot(sub(p, a.butt), raw.s.point))))) - 2.6) / 14);
+  // (his left hand is at the stone all through it: held where the scene has it)
+  return { ...raw, s: tall({ ...raw.s, handL: up(raw.s.handL), handR: up(raw.s.handR) }, raw.q as unknown as Bones, Math.max(on(raw.s.handL), h / RISEN), 1) };
+}
+const sceneBones = (list: string) => (s: Skeleton, m: Moment): Skeleton => sceneTall(list, { ...m, s }).s;
 function sceneHung(list: string): Hung[] {
   const { mv, n } = SCENE_MOVES[list];
-  if (list === 'whet') { const h = clothOf('whet', E, mv, { n: n - 1, fps: 30, loop: true, bones: tallOf }); return [...h, h[0]]; }
-  if (list === 'light') return clothOf('light', E, mv, { n, fps: 30, loop: false, bones: tallOf, from: sceneHung('whet')[Math.round(WHET_OUT * 30)] });
-  return clothOf('turn', E, mv, { n, fps: 30, loop: false, bones: tallOf, from: last(sceneHung('light')), to: hungOf('vault')[Math.round(0.24 * 30)] });
+  if (list === 'whet') { const h = clothOf('whet', E, mv, { n: n - 1, fps: 30, loop: true, bones: sceneBones('whet') }); return [...h, h[0]]; }
+  if (list === 'light') return clothOf('light', E, mv, { n, fps: 30, loop: false, bones: sceneBones('light'), from: sceneHung('whet')[Math.round(WHET_OUT * 30)] });
+  return clothOf('turn', E, mv, { n, fps: 30, loop: false, bones: sceneBones('turn'), from: last(sceneHung('light')), to: hungOf('vault')[Math.round(0.24 * 30)] });
 }
 /** `stone`: only the stone he dropped, for the floor (the entrance's prop). */
 function paintScene(list: string, i: number, side: WuSide): { px: Px; g: Built; m: Moment; lights: HaLight[] } {
-  const { w, h, ax, ay } = HA_CANVAS, st = stage(EIGHT_VIEW[side], ax, ay, { w, h }), { mv } = SCENE_MOVES[list], raw = momentOf(E, mv, i / 30), m = tallMoment(raw), H = sceneHung(list);
-  const own = E.bits(st, raw).filter((b) => b.piece === 'stone' || b.piece === 'sparks');
+  const { w, h, ax, ay } = HA_CANVAS, st = stage(EIGHT_VIEW[side], ax, ay, { w, h }), { mv } = SCENE_MOVES[list], raw = momentOf(E, mv, i / 30), m = sceneTall(list, raw, i / 30), up = risenAt(list, i / 30), H = sceneHung(list);
+  const own = E.bits(st, raw).filter((b) => b.piece === 'stone' || b.piece === 'sparks').map((b) => { const q = b.shape; return { ...b, shape: q.k === 'rod' ? { ...q, a: lifted(q.a, up), b: lifted(q.b, up) } : q.k === 'mote' || q.k === 'glow' ? { ...q, p: lifted(q.p, up) } : q }; });
+  const A = axe2Of(raw.s, raw.q, list === 'turn' ? 1 : 0);
   let held = 1;
   const rods = own.flatMap((b) => (b.shape.k === 'rod' ? [b.shape] : []));
   if (rods.length) held = Math.min(1, Math.max(0, 1 - (Math.hypot(...sub(lerp3(rods[0].a, rods[0].b, 0.5), m.s.handL)) - 7) / 5));
   if (list === 'turn') held = 0;
-  const g = buildHa(m, H[i], { eyes: 1 + 0.7 * Math.min(1, m.glint), lead: list === 'turn' ? 1 : 0, curl: 0.12 + 0.6 * held, more: (b, k) => { for (const [n, r] of rods.entries()) { const d = norm(sub(r.b, r.a)); b.loft(`stone${n}`, k.stone, along([{ p: r.a, x: r.ra, y: r.ra * 0.7 }, { p: r.b, x: r.rb, y: r.rb * 0.7 }], cross(d, [0, 0, 1]), 4, 45), { cap: [true, true], dk: () => 0.05 }); } } }, st.eye);
+  const g = buildHa(m, H[i], { eyes: 1 + 0.7 * Math.min(1, m.glint), lead: list === 'turn' ? 1 : 0, curl: 0.12 + 0.6 * held, axe: { butt: [A.butt[0], A.butt[1], A.butt[2] + up], way: raw.s.point, out: A.out }, more: (b, k) => { for (const [n, r] of rods.entries()) { const d = norm(sub(r.b, r.a)); b.loft(`stone${n}`, k.stone, along([{ p: r.a, x: r.ra, y: r.ra * 0.7 }, { p: r.b, x: r.rb, y: r.rb * 0.7 }], cross(d, [0, 0, 1]), 4, 45), { cap: [true, true], dk: () => 0.05 }); } } }, st.eye);
   const { px, dr } = paintHa(g, st), lights = lightsOf(g, st, 1);
   for (const { shape: q } of own) {
     if (q.k === 'mote') {
