@@ -32,6 +32,11 @@ func _line(ok: bool, s: String) -> void:
 
 
 func run(main, hero, d: String) -> void:
+	await _ready_up(main, hero, d)
+	await _which()
+
+
+func _ready_up(main, hero, d: String) -> void:
 	M = main
 	h = hero
 	dir = d
@@ -47,6 +52,9 @@ func run(main, hero, d: String) -> void:
 	D = Dmg.new()
 	D.M = M
 	D.h = h
+
+
+func _which() -> void:
 	match M._arg("only"):
 		"tinkdmg":
 			await _measure()
@@ -438,14 +446,19 @@ func _tree() -> void:
 	Talents.D = {}
 	Talents.ready_up()
 	var same := now.size() == was.size()
+	var fresh: Array = []
+	var name_of := func(x): return TK.NODES[x]["id"] if TK.NODES.has(x) else x
 	for k in now.size():
-		same = same and now[k]["id"] == was[k]["id"] and now[k]["at"] == was[k]["at"] and now[k]["from"] == was[k]["from"] and now[k]["big"] == was[k]["big"]
-	_line(same, "her tree: %d stones, as many as before, by the same ids in the same places, joined the same way" % now.size())
+		same = same and now[k]["id"] == name_of.call(was[k]["id"]) and now[k]["at"] == was[k]["at"] and now[k]["from"] == (was[k]["from"] as Array).map(name_of)
+		if TK.IDS.has(now[k]["id"]):
+			fresh.append(now[k]["name"])
+	_line(same and fresh.size() == 5, "her tree: %d stones, as many as before, in the same places, joined the same way; new among them %s" % [now.size(), fresh])
+	# (what she had: ten points each; the five that went are let go of, with what could only be reached through one of them)
 	var kept: Array = saved.map(func(q): return Talents.clean("tinkerer", 50, q))
-	_line(kept == kept0 and kept[0].size() == 10 and kept[1].size() == 10, "two saved Tinkerers of ten points brought in: %d and %d still bought, none lost" % [kept[0].size(), kept[1].size()])
+	_line(kept0[0].size() == 10 and kept0[1].size() == 10 and kept.all(func(q): return not q.any(func(x): return TK.NODES.has(x))) and kept[0].size() < 10, "two saved Tinkerers of ten points brought in: %d and %d still bought, none of the five among them" % [kept[0].size(), kept[1].size()])
 	var odd: Array = []
 	for t in now:
-		for q in ["TAP becomes", "whistle", "Contraption", "Coin Toss", "HOLD to charge"]:
+		for q in ["TAP becomes", "whistle", "Contraption", "Coin Toss", "HOLD to charge", "gold", "smoke"]:
 			if q in str(t["text"]) or q in str(t["name"]):
 				odd.append(t["name"])
 	_line(odd.is_empty(), "no card speaks of what is gone (%s)" % [odd])
@@ -486,16 +499,6 @@ func _tree() -> void:
 	await _wait(2.0, held)
 	_line(int(h.fx.seen.get("arc", 0)) > 0, "Tesla Fence: lightning between two turrets (%d)" % int(h.fx.seen.get("arc", 0)))
 	# --- how they end
-	_take(["cointoss"])
-	held = await _field(o)
-	L.gold = 100
-	await _blow(o, held)
-	var coins: int = K.shots.filter(func(s): return s.get("look", "") == "coin").size() + int(0)
-	var g1: int = L.gold
-	L.gold = 3
-	K.shots.clear()
-	await _blow(o, held)
-	_line(g1 == 95 and L.gold == 3 and K.shots.is_empty(), "Jackpot: a blast's coins for 5 gold (100 to %d); with 3 gold, no coins and none spent (%d)" % [g1, L.gold])
 	_take(["thebigone"])
 	held = await _field(o)
 	K.blown = 0
@@ -503,24 +506,6 @@ func _tree() -> void:
 	var s2: float = held[0][0].stun_t
 	await _blow(o, held, 1)
 	_line(K.blown == 3 and s2 <= 0.0 and held[0][0].stun_t > 0.5, "The Big One: the 3rd blast stuns (%.1f s left; the 2nd, %.1f)" % [held[0][0].stun_t, s2])
-	_take(["smokescreen"])
-	held = await _field(o)
-	await _blow(o, held)
-	_line(M.wakes.list.any(func(w): return str(w.get("kind", "")) == "smoke"), "Smoke Screen: a cloud where one blew up")
-	_take(["alchemy"])
-	var golds := 0
-	for k in 6:
-		held = await _field(o)
-		for q in held:
-			q[0].life = 1.0
-			# (the floor's own, not one called up: those leave nothing)
-			q[0].summoned = false
-		L._drops = L._drops.filter(func(q): return q["kind"] != "gold")
-		L.kill_fly = false
-		K._blow_at(o, 0, 5.0, false)
-		await _wait(0.1)
-		golds += 1 if L._drops.any(func(q): return q["kind"] == "gold") else 0
-	_line(golds == 6, "Alchemy: 6 blasts that killed, gold from %d" % golds)
 	# --- the Golem's
 	_take(["growthserum"])
 	held = await _field(o)
@@ -545,7 +530,7 @@ func _tree() -> void:
 		K._plant(1, o + side * (k - 1) * 1.8, 1.0)
 		await _wait(2.2, held)
 	_line(K._up().size() == 2, "Mark II: planted three times, %d stand" % K._up().size())
-	_take(["gunarm", "lightningrod", "shrapnel", "prospector"])
+	_take(["gunarm", "lightningrod", "shrapnel"])
 	held = await _field(o)
 	K._plant(1, o - side * 2.0, 1.0)
 	await _wait(3.2, held)
@@ -630,6 +615,8 @@ func _tree() -> void:
 				h.auto_whirl = true
 				await _wait(0.6, held)
 				h.touch_aim.erase(1)
+				# (her thumb up again: held on, it planted him anew in the Tow Line's ride)
+				h.auto_whirl = false
 				ok = K.charges[1] == 1 and K._up().size() == 1
 			"towline":
 				K._plant(1, o + side * 1.5, 1.0)
@@ -638,6 +625,8 @@ func _tree() -> void:
 					if K._up()[0]["act"] == "stand":
 						break
 					await _wait(0.034, held)
+				# (one bracing for his big shot stays and fires it: his wait set well off)
+				K._up()[0]["big_cd"] = 9.0
 				K.charges[2] = 1
 				K._use_evasive(D.spot - D.way * 0.0 + side * 4.0, side)
 				await _wait(2.2, held)
@@ -1151,15 +1140,6 @@ func _cards() -> void:
 	_says(not big.is_empty() and big.all(func(q): return _is(q, 200.0, 2.0)), "GOLEM", "a big shot for 200%", "%s" % [big.map(func(q): return snappedf(q, 0.1))])
 	_says(at_big.size() >= 3 and absf(at_big[2] - at_big[1] - 6.0) < 0.5, "GOLEM", "every 6 seconds", "%.1f apart" % (at_big[2] - at_big[1] if at_big.size() >= 3 else 0.0))
 	# --- her tree
-	_take(["fortune"])
-	L.gold = 1000
-	held = await _field(o)
-	_plain()
-	held[0][0].life = 1e6
-	K._blow_at(o, 0, 1.0, false)
-	var rich: float = (1e6 - held[0][0].life) / _attr(0) / _unit * 100.0
-	L.gold = 0
-	_says(_is(rich, 49.5), "FORTUNE", "1% more for every 100 gold: at 1,000, 45 made 49.5", "%.1f" % rich)
 	_take(["clustervials"])
 	held = await _field(o)
 	K._throw_contraption(0, D.spot, o + side * 0.5, 1.0, true)
@@ -1198,7 +1178,7 @@ func _cards() -> void:
 	K._throw_contraption(0, D.spot, o + side * 0.5, 1.0, true)
 	await _wait(0.5, held)
 	b = await _blows(held, 0, 3.0)
-	_says(b.size() >= 2 and b.all(func(q): return _is(q, 20.0)), "ENERGY TURRETS", "(no number)", "bolts of %s" % [b.map(func(q): return snappedf(q, 0.1))])
+	_says(b.size() >= 2 and b.all(func(q): return _is(q, 17.0)), "ENERGY TURRETS", "Energy Bolts for 17%", "bolts of %s" % [b.map(func(q): return snappedf(q, 0.1))])
 	_take(["teslafence"])
 	held = await _field(o)
 	K._throw_contraption(0, D.spot, o + side * 3.0, 1.0, true)
@@ -1220,18 +1200,6 @@ func _cards() -> void:
 		spans.append(int(h.fx.seen.get("arc", 0)) > 0)
 	K.contraptions.clear()
 	_says(spans == [true, false], "TESLA FENCE", "up to 7 tiles apart", "at 6.9 %s, at 7.1 %s" % spans)
-	_take(["cointoss"])
-	held = await _field(o)
-	L.gold = 50
-	_plain()
-	K._jackpot(o - D.way * 1.5, 0, 1.0)
-	var coins: int = K.shots.filter(func(q): return q.get("look", "") == "coin").size()
-	# (one aimed straight at it)
-	K.shots = K.shots.slice(0, 1)
-	K.shots[0]["vx"] = D.way.x * 14.0
-	K.shots[0]["vy"] = D.way.y * 14.0
-	b = await _blows(held, 0, 0.5)
-	_says(coins == 8 and L.gold == 45 and b.size() == 1 and _is(b[0], 15.0), "JACKPOT", "8 coins, 15% each, 5 gold", "%d, %s, %d gold" % [coins, b.map(func(q): return snappedf(q, 0.1)), 50 - L.gold])
 	_take(["thebigone"])
 	var got: Array = []
 	for d in [4.5, 4.75]:
@@ -1285,35 +1253,20 @@ func _cards() -> void:
 	held = await _field(o)
 	K._plant(1, o - side * 2.0, 1.0)
 	_says(is_equal_approx(K._over_turrets, 5.0) and float(K._T()["overdrive"]["fast"]) == 2.0 and is_equal_approx(float(K.golems[0]["over_t"]), 5.0), "OVERDRIVE", "100% faster for 5 seconds", "x%.0f, turrets %.0f s, the Golem %.0f s" % [K._T()["overdrive"]["fast"], K._over_turrets, K.golems[0]["over_t"]])
-	_take(["smokescreen"])
-	held = await _field(o)
-	K._blow_at(h.world, 0, 1.0, false)
-	await _wait(0.1, held)
-	var dodge: float = h.dodge_chance()
-	var smoke_t := 0.1
-	c0 = h._clock - 0.1
-	while M.wakes.list.any(func(q): return str(q.get("kind", "")) == "smoke") and smoke_t < 6.0:
-		await _wait(0.01, held)
-		smoke_t = h._clock - c0
-	_says(dodge >= 0.5 and _is(smoke_t, 3.0, 0.4), "SMOKE SCREEN", "3 seconds, at least 50% dodge chance", "%.1f s, %.0f%%" % [smoke_t, dodge * 100.0])
-	_take(["lightningrod", "prospector", "bodyguard", "markii"])
+	_take(["lightningrod", "bodyguard", "markii"])
 	held = await _field(o)
 	K._plant(1, D.spot + D.way * 1.5, 1.0)
 	await _wait(1.0, held)
 	h.monsters.decoys.clear()
 	K._rod(K.golems[0])
 	var rod: Dictionary = h.monsters.decoys[0]
-	L._drops.clear()
-	L.kill_fly = false
-	K._prospect(o, K.golems[0])
-	var piles: int = L._drops.filter(func(q): return q["kind"] == "gold").size()
 	_says(float(rod["r"]) == 4.0 and float(rod["t"]) == 3.0, "LIGHTNING ROD", "4 tiles, 3 seconds", "%.0f, %.0f" % [rod["r"], rod["t"]])
-	_says(piles == 4, "PROSPECTOR", "4 piles", "%d" % piles)
 	var near: float = K.bodyguard(10.0)
 	K.golems[0]["x"] = h.world.x + 3.1
 	K.golems[0]["y"] = h.world.y
 	_says(near == 5.0 and K.bodyguard(10.0) == 10.0, "BODYGUARD", "within 3 tiles, 50%", "%.0f of 10 near, %.0f at 3.1 tiles" % [near, K.bodyguard(10.0)])
 	_says(K.golems_most() == 2, "MARK II", "2 Golems", "%d" % K.golems_most())
+	await _new_cards(o, side)
 	# --- the Tarwrench
 	_take(["contraptions"])
 	var gear0: Dictionary = L.gear.duplicate()
@@ -1341,15 +1294,79 @@ func _cards() -> void:
 	print("TINKTURRETS DONE %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else ": " + str(bad)])
 
 
+## The five new ones' numbers, and Flames'.
+func _new_cards(o: Vector2, side: Vector2) -> void:
+	var K = h.kit
+	var rows: Array = []
+	# --- TOTEM: one, two and three high: each bomb, and how far
+	_take(["totem"])
+	for high in [1, 2, 3]:
+		var held: Array = await _field(o)
+		for k in high:
+			K._throw_contraption(0, D.spot, o + side * 0.5, 1.0, true)
+		await _wait(0.55, held)
+		var b: Array = await _blows(held, 0, 2.6)
+		# (its heads shoot as one: what lands at once shared among them)
+		b = b.map(func(q): return q / high)
+		var top: float = b.max() if not b.is_empty() else 0.0
+		rows.append([K.rigs.tower(K.contraptions[0]).size(), snappedf(b.min() if not b.is_empty() else 0.0, 0.1), K.rigs.far(K.contraptions[0]), top])
+	var T: Dictionary = TK.TOTEM
+	_says(rows.map(func(q): return q[0]) == [1, 2, 3] and rows.map(func(q): return q[2]) == [0.0, 1.0, 2.0] and range(3).all(func(k): return _is(rows[k][1], 18.0 * (1.0 + float(T["hit"]) * k), 0.8)), "TOTEM", "up to 3 high, 1 tile farther and %.0f%% harder for each on top (18, %.1f, %.1f)" % [float(T["hit"]) * 100.0, 18.0 * (1.0 + float(T["hit"])), 18.0 * (1.0 + 2.0 * float(T["hit"]))], "bombs of %s, %s tiles farther" % [rows.map(func(q): return q[1]), rows.map(func(q): return q[2])])
+	# --- ASSEMBLY LINE
+	_take(["assemblyline"])
+	var held: Array = await _field(o)
+	K._throw_contraption(0, D.spot, o + side * 0.5, 1.0, true)
+	await _wait(0.55, held)
+	var b: Array = await _blows(held, 0, 2.6)
+	var sh: float = TK.ASSEMBLY["share"]
+	_says(int(K._C()["most"]) == 5 and not b.is_empty() and b.all(func(q): return _is(q, 18.0 * sh)), "ASSEMBLY LINE", "5 at once, each %.0f%% less (18 made %.1f)" % [(1.0 - sh) * 100.0, 18.0 * sh], "%d, bombs of %s" % [K._C()["most"], b.map(func(q): return snappedf(q, 0.1))])
+	# --- CROSSFIRE
+	_take(["crossfire"])
+	var X: Dictionary = TK.CROSS
+	var ks: Array = []
+	for many in [1, 2, 3]:
+		held = await _field(o)
+		for k in many:
+			K._throw_contraption(0, D.spot, o + side * (k - 1) * 1.4 - D.way * 0.7, 1.0, true)
+		await _wait(1.3, held)
+		var one: Array = (await _blows(held, 0, 1.3)).map(func(q): return q / many)
+		ks.append(snappedf(one.min() if not one.is_empty() else 0.0, 0.1))
+	_says(range(3).all(func(k): return _is(ks[k], 18.0 * (1.0 if k == 0 else 1.0 + float(X["each"]) * (k + 1)), 0.7)), "CROSSFIRE", "%.0f%% more for each of 2 or more, up to %.0f%%" % [float(X["each"]) * 100.0, float(X["most"]) * 100.0], "bombs of %s from one, two and three turrets" % [ks])
+	# --- SADDLE GUNS, ON THE MARCH
+	_says(int(TK.SADDLE["most"]) == 2 and float(TK.MARCH["from"]) == 4.0, "SADDLE GUNS, ON THE MARCH", "up to 2; more than 4 tiles", "%d; %.0f" % [TK.SADDLE["most"], TK.MARCH["from"]])
+	# --- FLAMES
+	_take(["contraptions"])
+	h.picks["contraptions"] = "flames"
+	held = await _field(o)
+	K._throw_contraption(0, D.spot, o + side * 1.0, 1.0, true)
+	await _wait(1.0, held)
+	var f0: int = K.rigs.told["flame"]
+	var c0: float = h._clock
+	b = await _blows(held, 0, 3.0)
+	var pace: float = (K.rigs.told["flame"] - f0) / (h._clock - c0)
+	var fl: float = float(TK.FLAME["share"]) / TK.TAP * 100.0
+	var whole: Array = b.filter(func(q): return q > fl * 0.8)
+	var burns: bool = held[0][0].burn_t > 0.0
+	var ins: Array = []
+	for d in [2.9, 3.2]:
+		held = await _field(o)
+		K._throw_contraption(0, D.spot, o - D.way * float(d), 1.0, true)
+		f0 = K.rigs.told["flame"]
+		await _wait(1.4, held)
+		ins.append(K.rigs.told["flame"] > f0)
+	h.picks.erase("contraptions")
+	_says(whole.size() >= 8 and _is(whole.min(), fl, 0.8) and _is(pace, 4.0, 0.3) and burns and ins == [true, false], "FLAMES", "%.0f%% 4 times a second, up to 3 tiles, Burn" % fl, "%.1f, %.1f times a second; at 2.9 %s, at 3.2 %s; burning %s" % [whole.min() if not whole.is_empty() else 0.0, pace, ins[0], ins[1], burns])
+
+
 ## Her tree's own screen, at three stones: --only=tinkstones.
 func _stones() -> void:
 	_level(50)
-	_take(["bombsaway", "clustervials", "contraptions", "teslafence", "lightningrod", "shrapnel", "markii", "tar"])
+	_take(["bombsaway", "assemblyline", "totem", "contraptions", "clustervials", "lightningrod"])
 	M._touch.on = true
 	var inv = M._inv
 	inv.toggle()
 	inv._page = "talents"
-	for id in ["thebigone", "gunarm"]:
+	for id in ["totem", "contraptions", "saddleguns"]:
 		inv._tal.sel = id
 		inv.queue_redraw()
 		await M._wait(0.4)

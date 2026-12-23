@@ -151,7 +151,9 @@ static func span(h, i: int) -> Array:
 	if TK.TINK_TURRETS and h.cls == "tinkerer":
 		match str(h.loadout.id(i)):
 			"contraption":
-				return [float(TK.LAND["share"]), float(TK.BLOW["share"])]
+				# (its Flames bite less than its landing; its Energy Bolt's leap is half the bolt)
+				var own := str(h.picks.get("contraptions", ""))
+				return [float(TK.FLAME["share"]) if own == "flames" else (float(TK.BOLT) * 1.2 * float(TK.LEAP["share"]) if own == "energy" else float(TK.LAND["share"])), float(TK.BLOW["share"])]
 			"golem":
 				return [float(TK.GOLEM) * 0.36, float(TK.GOLEM) * 1.8] if h.has("gunarm") else [float(TK.GOLEM) * float(TK.PLANT["slam"]), float(TK.GOLEM) * 2.4]
 	match str(h.loadout.id(i)):

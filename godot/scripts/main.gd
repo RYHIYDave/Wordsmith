@@ -5272,6 +5272,12 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "stairsrule":
 		await preload("res://scripts/check_stairs_rule.gd").new().run(self, hero, dir)
 		return
+	# (HER NEW TALENTS: --only=tinktalents, their rules; tinkflav, one flavour against another; tinkfilm4 --piece=<talent>, the film;
+	# tinkselect, the class cards: check_tinktalents.gd)
+	if _arg("only") in ["tinktalents", "tinkflav", "tinkfilm4", "tinkselect"]:
+		await load("res://scripts/check_tinktalents.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE TINKERER A TURRET HERO: --only=tinkturrets, the rules; tinkdmg, both ways measured; tinkfilm, the film: check_tinkturrets.gd)
 	if _arg("only") in ["tinkturrets", "tinkdmg", "tinkfilm", "tinktree", "tinkwords", "tinkfilm2", "tinkcards", "tinkstones", "tinkfilm3"]:
 		await load("res://scripts/check_tinkturrets.gd").new().run(self, hero, dir)

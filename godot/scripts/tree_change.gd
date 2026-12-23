@@ -12,7 +12,8 @@ const TK := preload("res://scripts/heroes/tinkerer_turrets.gd")
 ## By the switch's name: whose tree; `was`, what is in it only while the switch is off; `now`, only while it is on. (Two that share an
 ## id but are different talents stand in both: her Contraption, which gave her the tap she now begins with, and the Energy Turrets.)
 const CHANGES := {
-	"tinkturrets": {"cls": "tinkerer", "was": ["contraptions", "cointoss"], "now": ["contraptions", "cointoss"]},
+	"tinkturrets": {"cls": "tinkerer", "was": ["contraptions", "cointoss", "fortune", "alchemy", "prospector", "smokescreen"],
+		"now": ["contraptions", "totem", "assemblyline", "crossfire", "saddleguns", "onthemarch"], "told": "The Tinkerer has new talents: Totem and four more."},
 }
 ## (THE RANGER's place, when there is a new one: a row here with what leaves his tree and what comes, and its switch in is_on.)
 const TOLD := "Your talents have changed."
@@ -53,5 +54,10 @@ static func mend_save(main, r: Dictionary) -> bool:
 	for x in r["talents"]:
 		if not main.hero.talents.has(x) or not (left as Array).has(x):
 			n += 1
-	main.slot_note = (main.slot_note as Array) + [TOLD, "%d talent point%s back. Spend %s on the TALENTS page." % [n, " is" if n == 1 else "s are", "it" if n == 1 else "them"]]
+	# (`told`: a row's own words for its new tree, the switch being on)
+	var said := TOLD
+	for k in marks(main.hero.cls):
+		if not (r.get("trees", []) as Array).has(k):
+			said = str(CHANGES[k].get("told", TOLD))
+	main.slot_note = (main.slot_note as Array) + [said, "%d talent point%s back. Spend %s on the TALENTS page." % [n, " is" if n == 1 else "s are", "it" if n == 1 else "them"]]
 	return true

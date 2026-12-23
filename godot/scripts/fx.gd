@@ -864,7 +864,7 @@ func sky_bolt(x: float, y: float, big: bool) -> void:
 
 
 ## Lightning along the ground between two points (fx.ts groundBolt).
-func ground_bolt(x0: float, y0: float, x1: float, y1: float, colors = null) -> void:
+func ground_bolt(x0: float, y0: float, x1: float, y1: float, colors = null, from := Vector2.ZERO) -> void:
 	var pts := PackedFloat32Array([x0, y0])
 	var segs := maxi(3, mini(7, _round(Vector2(x1 - x0, y1 - y0).length() * 1.6)))
 	for i in range(1, segs):
@@ -874,6 +874,9 @@ func ground_bolt(x0: float, y0: float, x1: float, y1: float, colors = null) -> v
 	pts.append(x1)
 	pts.append(y1)
 	bolts.append({"pts": pts, "t": 0.0, "colors": colors if colors != null else L.VOLT})
+	# (out of a mouth that stands over the floor, screen pixels: the Tinkerer's turrets)
+	if from != Vector2.ZERO:
+		bolts.back()["from"] = Vector2(from.x / 2.0, from.y / 2.0 + 10.0)
 	if bolts.size() > 40:
 		bolts.pop_front()
 
@@ -2309,6 +2312,14 @@ func _paint_air(c: CanvasItem) -> void:
 			var y0 := gy(pts[i], pts[i + 1]) - 10.0
 			var x1 := gx(pts[i + 2], pts[i + 3])
 			var y1 := gy(pts[i + 2], pts[i + 3]) - 10.0
+			if b.has("from"):
+				var fr: Vector2 = b["from"]
+				var k0 := 1.0 - i / float(pts.size() - 2)
+				var k1 := 1.0 - (i + 2) / float(pts.size() - 2)
+				x0 += fr.x * k0
+				y0 += fr.y * k0
+				x1 += fr.x * k1
+				y1 += fr.y * k1
 			# a glow either side of the white core while it is fresh
 			if bt < 0.08:
 				pline(c, x0, y0 + 1.0, x1, y1 + 1.0, cs[3])
