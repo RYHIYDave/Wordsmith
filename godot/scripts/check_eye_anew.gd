@@ -1,5 +1,7 @@
 ## THE DROWNED EYE PAINTED AGAIN (act1/eye_anew.gd): `--only=eyeanew --eyeanew=1 --shots=<dir> --phone=1266x585 --touch=1`: his moves each at its
 ## greatest moment, pictured in the running game, brought about one by one: `--what=` some of the names below, or all.
+##   `--what=film --eyeintro=1` (with `--write-movie`): one run: his entrance, his whole fight, every move of his, his death; the hero played (the profile
+##   run's good player: check_boss_profile.gd), walking in on his own feet. Prints FILM FROM and FILM TO, the frames to cut it at.
 extends RefCounted
 
 const F := preload("res://scripts/act1/colossus_fight.gd")
@@ -28,6 +30,9 @@ var S: Vector2
 func run(main, hero, dir: String) -> void:
 	M = main
 	h = hero
+	if M._arg("what") == "film":
+		await _film()
+		return
 	seed(77)
 	load("res://scripts/boss_cine.gd").BOSS_INTROS = false
 	M.go_to("floor10", "down")
@@ -152,3 +157,144 @@ func _begin(ph: int, what: String) -> void:
 		"die":
 			b.hurt(1e9)
 	b.h2._handle(b, S, ev)
+
+
+# --- THE FILM ---
+
+func _film() -> void:
+	seed(int(M._arg("seed")) if M._arg("seed") != "" else 41)
+	load("res://scripts/boss_cine.gd").BOSS_INTROS = true
+	var P = load("res://scripts/check_boss_profile.gd").new()
+	P.M = M
+	P.h = h
+	P.kind = "eye"
+	P.REACT = 0.28
+	await P._trial("warrior", 10)
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m) and m.boss:
+			b = m
+		else:
+			M._monsters.list.erase(m)
+			m.queue_free()
+	S = Vector2(float(M.map.stone["cx"]), float(M.map.stone["cy"]))
+	P._boss = b
+	P._plain()
+	h.practice = true
+	M.practice = true
+	h.walked = 9999.0
+	M.loot.taught = true
+	# (as a player that far on: no talent point waiting, no button for one over the picture)
+	var T = load("res://scripts/talents.gd")
+	var more := true
+	while more and T.spent(h.cls, h.talents) < T.points(M.loot.talent_level()):
+		more = false
+		for tl in T.tree(h.cls)["talents"]:
+			if T.ported(h.cls, tl["id"]) and not h.talents.has(tl["id"]) and T.take_problem(h.cls, M.loot.talent_level(), h.talents, tl["id"]) == "":
+				h.talents.append(tl["id"])
+				h.talents_changed()
+				more = true
+				break
+	h.world = Vector2(float(M.map.landing["x"]), float(M.map.landing["y"]))
+	h._place()
+	var t := 0.0
+	while not M.stone.on_stone() or M.stone._going or t < 2.6:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	print("FILM FROM %d" % Engine.get_frames_drawn())
+	var frame: SceneTree = M.get_tree()
+	t = 0.0
+	# (from the jetty onto the stone)
+	while b.cine == null and t < 6.0:
+		var way: Vector2 = F.stone_to_world(S, 8.5, 7.0) - h.world
+		h.auto_dir = load("res://scripts/iso.gd").to_screen(way.x, way.y).normalized()
+		await frame.process_frame
+		t += M.get_process_delta_time()
+	h.auto_dir = Vector2.ZERO
+	while b.cine != null and is_instance_valid(b.cine):
+		await frame.process_frame
+	f = b.h2.a1.get("fight")
+	print("FILM FIGHT %d" % Engine.get_frames_drawn())
+	var dangers: Array = []
+	var warned: Array = []
+	var last := -9.0
+	var done := {}
+	var in_ph := 0.0
+	var was := ""
+	t = 0.0
+	while not b.dead and t < 120.0:
+		await frame.process_frame
+		var dt: float = M.get_process_delta_time()
+		t += dt
+		var now := "%d %s" % [f.ph, f.mode]
+		if now != was:
+			print("FILM %d %s" % [Engine.get_frames_drawn(), now])
+			was = now
+			in_ph = 0.0
+		in_ph += dt
+		_direct(in_ph, done)
+		P._eye_dangers(b, t, dangers, warned)
+		dangers = dangers.filter(func(x): return t < float(x["until"]))
+		var tg: Dictionary = P._target(b)
+		var to: Vector2 = Vector2(tg["at"]) - h.world
+		var esc: Dictionary = P._escape(b, dangers, t)
+		if not esc.is_empty():
+			h.auto_attack = false
+			h.auto_whirl = false
+			var way: Vector2 = esc["way"]
+			if float(esc["dist"]) / P.PACE + 0.1 > float(esc["left"]) and t - last > 1.4:
+				h.auto_lunge = h.world + way * maxf(2.5, float(esc["dist"]) + 1.0)
+				last = t
+			h.auto_dir = load("res://scripts/iso.gd").to_screen(way.x, way.y).normalized()
+			continue
+		var near: bool = to.length() <= 1.8 + float(tg["r"])
+		h.auto_dir = Vector2.ZERO if near else load("res://scripts/iso.gd").to_screen(to.x, to.y).normalized()
+		if to.length() > 0.01:
+			h._turn(to.normalized())
+		h.auto_attack = near and bool(tg.get("real", true))
+		h.auto_whirl = false
+	h.auto_attack = false
+	h.auto_dir = Vector2.ZERO
+	M.loot.set_process(false)
+	print("FILM DIES %d" % Engine.get_frames_drawn())
+	await _secs(11.5)
+	print("FILM TO %d; his moves %s" % [Engine.get_frames_drawn(), str(M._monsters.used)])
+
+
+## What he does and when, so that all of his moves are in a minute of it: each begun by his own rules, only sooner; his tentacles worn down by the
+## hero's blows, the last blow of each phase left to him.
+func _direct(t: float, done: Dictionary) -> void:
+	var low := func(share: float) -> void:
+		for m in M._monsters.list:
+			if is_instance_valid(m) and not m.dead and not m.boss and m.life > m.max_life * share:
+				m.life = m.max_life * share
+	if f.mode != "fight":
+		return
+	if f.ph == 1:
+		if t > 5.0:
+			low.call(0.02)
+	elif f.ph == 2:
+		# (a slap, his mouthful, both water slams and their crash, his gaze, then up at the stone's end)
+		if not done.has("p2"):
+			done["p2"] = true
+			f.body2_in = 0.4
+			f.body2_next = "bile"
+			f.water_in = 2.5
+			f.water_next = "both"
+			f.shovel_in = 9.5
+		if done.has("p2") and f.body2 != null and f.body2.kind == "bile" and not done.has("gaze"):
+			done["gaze"] = true
+		if done.has("gaze") and f.body2 == null and not done.has("gaze2"):
+			done["gaze2"] = true
+			f.body2_next = "gaze"
+			f.body2_in = 0.1
+		if f.shovel != null:
+			done["shovel"] = true
+		if done.has("shovel") and f.shovel == null:
+			f.shovel_in = INF
+			low.call(0.02)
+	elif f.ph == 3:
+		if not done.has("p3"):
+			done["p3"] = true
+			f.eye_in = 0.4
+		if t > 9.5 and f.eye == null and b.life > b.max_life * 0.02:
+			b.life = b.max_life * 0.02

@@ -42,7 +42,7 @@ static func seep(g, S: Vector2, pts: Array, fill: Color, stroke: Color, t: float
 			rim.append(_P(S, q.x, q.y))
 			k += 1
 	if fill.a > 0.0:
-		var c := Color(WATER[0].lerp(Color(fill, 1.0), 0.3), clampf(fill.a * 1.7 + 0.12, 0.0, 0.62))
+		var c := Color(WATER[0].lerp(Color(fill, 1.0), 0.16), clampf(fill.a * 1.7 + 0.12, 0.0, 0.62))
 		g.poly(rim, g.a(c))
 	if stroke.a <= 0.0:
 		return

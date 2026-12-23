@@ -436,7 +436,9 @@ function plan(want: readonly string[]): { moves: MoveSpec[]; layers: { key: stri
       return u * u * (3 - 2 * u);
     };
     add('death', 'death', () =>
-      Array.from({ length: DEATH_GONE + 30 }, (_, f) => {
+      Array.from({ length: DEATH_GONE + 30 }, (_, f0) => {
+        // (painted again: melting, slowly, a picture every other frame)
+        const f = EYE_ANEW.on && f0 >= DEATH.melt[0] ? f0 - (f0 % 2) : f0;
         const L = deathLayers(f, 0);
         return { ...fr([L.jaws, L.spit, L.tongue], L.smear), sunk: sm(DEATH.sink[0], DEATH.sink[1], f), pulse: f < DEATH.burst ? 1 : 0 };
       }),
@@ -662,15 +664,16 @@ function layFrame(F: FrameSpec, get: (key: string) => Raw): Pic {
       if (!him(q) || z[q] < 0 || hid[q] || flags[q] & 1) continue;
       const x = i + x0 + Math.round((n1((j + y0) * 0.11, 5) - 0.5) * 3);
       const cord = n1(x * 0.31, 7) * 0.65 + hh(x, 3) * 0.35;
-      if (cord < 1 - much * 0.62) continue;
+      // (it runs in the furrows and round what stands out of him: broken where he is lit)
+      if (cord < 1 - much * (0.4 + 0.16 * n1((j + y0) * 0.07 - k * 0.3, 9 + (x >> 2)))) continue;
       const long = 26 + 50 * hh(x, 11);
       const ph = (((j + y0) - k * (5 + 3 * hh(x, 13)) + 900 * hh(x, 17)) % long + long) % long / long;
       if (ph > 0.35 + 0.6 * much) continue;
       const lit = (r: number, g: number, b: number, a: number): void => { col[q * 3] += (r - col[q * 3]) * a; col[q * 3 + 1] += (g - col[q * 3 + 1]) * a; col[q * 3 + 2] += (b - col[q * 3 + 2]) * a; };
       const low = Math.exp(-z[q] / 110);
-      if (ph < 0.05) lit(255, 236, 178, 0.9);
-      else if (hh(x, 19) < 0.45) lit(150 + 90 * low, 168 + 10 * low, 150 - 60 * low, 0.55);
-      else lit(20 + 60 * low, 44 + 26 * low, 52 - 14 * low, 0.5);
+      if (ph < 0.035 && hh(x, 23) < 0.4) lit(255, 236, 178, 0.8);
+      else if (hh(x, 19) < 0.45) lit(120 + 90 * low, 140 + 10 * low, 130 - 60 * low, 0.36);
+      else lit(20 + 60 * low, 44 + 26 * low, 52 - 14 * low, 0.38);
       if (F.pour && z[q] >= -0.5) rgba.set([col[q * 3], col[q * 3 + 1], col[q * 3 + 2], 255], q * 4);
     }
   }

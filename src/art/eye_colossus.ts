@@ -2744,7 +2744,7 @@ function paint0(pose: ColossusPose, fr: Frame): ColossusPicture {
   const SQ = 8;
   const SQW = Math.ceil(w / SQ);
   const none = new Uint8Array(SQW * Math.ceil(h / SQ));
-  if (EYE_ANEW.on && raw && !S.melt) for (let j = 0; j < h; j += SQ) for (let i = 0; i < w; i += SQ) {
+  if (EYE_ANEW.on && raw) for (let j = 0; j < h; j += SQ) for (let i = 0; i < w; i += SQ) {
     const thick = (SQ * 0.7072) / (SEEN * zoom) + 2;
     const X = (i + SQ / 2 - ax) / (SEEN * zoom);
     const sd = (j + SQ / 2 - ay) / (SEEN * zoom);
