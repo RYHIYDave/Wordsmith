@@ -292,7 +292,8 @@ func _from_figure(boss, xf: Transform2D, r: Rect2) -> float:
 			var q: Vector2 = xf * (boss.position + from + Vector2(px + 0.5, y + 0.5) * sp.scale)
 			var d := Vector2(maxf(0.0, maxf(r.position.x - q.x, q.x - r.end.x)), maxf(0.0, maxf(r.position.y - q.y, q.y - r.end.y)))
 			best = minf(best, d.length_squared())
-	return sqrt(best)
+	# (an empty picture, his scene showing him some other way (the Glass Queen in her glass): nothing to measure from)
+	return sqrt(best) if best < INF else 0.0
 
 
 ## Where his fight begins: {gate} behind one, else {} out on his ground.
