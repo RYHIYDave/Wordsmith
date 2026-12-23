@@ -44,7 +44,7 @@ func absorbs(m) -> bool:
 
 func reachable(m) -> bool:
 	var K = Boss.king(m)
-	return K != null and K.awake and K.state == "throne" and not K.turned
+	return K != null and K.awake and K.state == "throne" and m.state != "rise"
 
 
 func seen_by(_m) -> bool:

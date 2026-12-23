@@ -250,11 +250,11 @@ func _hands(good: bool, melee: bool, reach: float, t: float, last_evade: float) 
 		return
 	if boss_open:
 		at = _rel(K.boss.world)
-		near = minf(reach, 2.0) + 0.95
+		near = minf(reach, 2.0) + (0.95 if K.state != "throne" else 0.2)
 		swing = true
 	elif K.state == "throne" and not K.turned and K.move != "tear" and K._guard <= 0.0 and (good and int(K._told.get("turned", 0)) >= 1 or int(K._told.get("turned", 0)) >= 3):
 		at = K.mirror
-		near = reach + 0.3
+		near = minf(reach, 1.9) + 0.3
 		swing = true
 	elif foe != null and foe.world.distance_to(h.world) < (5.0 if good else 3.0):
 		at = _rel(foe.world)

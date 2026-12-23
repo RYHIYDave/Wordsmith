@@ -1534,12 +1534,12 @@ func _ring(c: Vector3) -> void:
 
 # --- HIS MIND: a king who never hurries, and what is left of him, who does ---
 
-const OPEN := 8.6
+const OPEN := 9.6
 const GUARDS := 6.5
-const LAUGHS := 4.4
+const LAUGHS := 5.0
 ## (the most of his life an opening, and a laugh, is let cost him before he ends it)
-const OPEN_MOST := 0.084
-const LAUGH_MOST := 0.066
+const OPEN_MOST := 0.071
+const LAUGH_MOST := 0.056
 const DEAD_MOST := 12
 var _rest := 0.0
 var _guard := 0.0
@@ -1580,7 +1580,7 @@ func begun_in(mgr) -> void:
 			lay_dead(Vector3(-6.2, a, 0) if f["x"] else Vector3(a, -6.2, 0), "wall", 0, "x" if f["x"] else "y", i)
 
 
-const LIFE := 7700
+const LIFE := 7000
 const DEF := {"kind": "pharaoh", "name": "The Pharaoh", "life": 600, "dmgMin": 20, "dmgMax": 26, "speed": 0, "radius": 1.15, "range": 3.0, "windup": 1.0, "cooldown": 2,
 	"xp": 300, "ranged": false, "projSpeed": 0, "keepMax": 0, "element": "phys", "aoe": 0, "minDepth": 99, "weight": 0, "size": "boss"}
 
@@ -1653,6 +1653,19 @@ func mind(m, dt: float) -> void:
 	var w := Vector2(1.3, 1.3)
 	if state == "storm":
 		w = _flat(_foot + Vector3(0.7, 0.7, 0)) if _formed else _flat(face["p"])
+	elif turned:
+		# (open, he is struck at the step nearest the hero: his middle is walled in by the steps, and a bolt from beside them would end
+		# on the stone. In his armour he is not: the aim is to find the glass before him)
+		var to: Vector2 = P.hero.world - (at + w)
+		var way := to.normalized()
+		var map = P.hero.map
+		for i in range(1, 15):
+			var out := i * 0.2
+			if out >= to.length():
+				break
+			if map.flies(at.x + w.x + way.x * out, at.y + w.y + way.y * out, 0.3):
+				w += way * maxf(0.0, out - 0.45)
+				break
 	m.world = at + w
 	m.face = Vector2(S, S)
 	# (the glass is there to be struck only while a blow would turn it: else it would draw his aim from what matters)
