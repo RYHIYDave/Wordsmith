@@ -10,7 +10,7 @@ import { draw } from '../dev/sculpt';
 import type { Drawn, Hit } from '../dev/sculpt';
 import { D, Fig, TAU, dot3, hash, jointsOf, lerp3, mod, offRod, shadeOf } from './desert_kit';
 import type { Canvas, Frame, Joints, ManPose } from './desert_kit';
-import { FIRE, IRON, OXBLOOD, WOOD, grain, smoke } from './town_kit';
+import { FIRE, IRON, OXBLOOD, WOOD, grain, loose, sized, smoke, thicken } from './town_kit';
 import type { Tongue } from './town_kit';
 
 export const GD_CANVAS: Canvas = { w: 340, h: 280, ax: 160, ay: 190 };
@@ -33,9 +33,9 @@ export interface GdPose extends ManPose {
 /** ON HIS ROUND, AT A HALT: straight, the spear grounded by his foot, the shield before his left side. */
 export const GD_STAND: GdPose = {
   hip: [0, 0, -0.8], hips: [0, 0, -8], chest: [3, 0, -4], head: [2, 0, 8],
-  handR: [7, -14.5, 37], handL: [11, 13, 35], footR: [-2.5, -6, 2.8], footL: [4, 5, 2.8], outR: -26, outL: 12,
+  handR: [8, -19, 37], handL: [11, 13, 35], footR: [-2.5, -6, 2.8], footL: [4, 5, 2.8], outR: -26, outL: 12,
   elbowR: [-0.7, -0.8, -0.4], elbowL: [-0.6, 0.8, -0.4],
-  spear: norm([0.03, -0.03, 1]), butt: 35, shield: norm([1, 0.34, 0.08]), wind: [-0.3, 0.1, 0], ember: 1.5, t: 0,
+  spear: norm([0.02, -0.13, 1]), butt: 35, shield: norm([1, 0.34, 0.08]), wind: [-0.3, 0.1, 0], ember: 2.4, t: 0,
 };
 /** THE THRUST, AT FULL LENGTH: a stride as long as his legs go, his back leg one line with the spear, his shoulder behind it, the shield
  *  driven forward edge to edge with the next man's, the point far past it, over the notch between the two. */
@@ -43,16 +43,19 @@ export const GD_THRUST: GdPose = {
   hip: [12, 0, -10.5], hips: [20, 0, 22], chest: [20, 0, 26], head: [-20, 0, -44],
   handR: [40, -8.5, 45], handL: [28, 11, 29], footR: [-19, -7, 3.6], footL: [31, 5, 2.8], toeR: 46, outR: -28, outL: 4,
   elbowR: [-0.2, -0.8, 0.7], elbowL: [-0.4, 0.9, -0.5],
-  spear: norm([1, 0.02, -0.12]), butt: 30, shield: norm([1, 0.06, 0.05]), wind: [-1.2, 0, 0.5], ember: 2.2, t: 0.2,
+  spear: norm([1, 0.02, -0.12]), butt: 30, shield: norm([1, 0.06, 0.05]), wind: [-1.2, 0, 0.5], ember: 3, t: 0.2,
 };
+/** (it was built a size smaller than it stands) */
+const BIG = 1.1;
 export const gdJoints = (Q: GdPose): Joints => jointsOf(F, Q);
 /** His spear's point, and the middle of his chest. */
-export const gdPoint = (Q: GdPose): V3 => add(gdJoints(Q).arm.R.fist, mul(norm(Q.spear), 92 - Q.butt));
-export const gdChest = (Q: GdPose): V3 => gdJoints(Q).chest.to([0, 0, 42]);
+export const gdPoint = (Q: GdPose): V3 => mul(add(gdJoints(Q).arm.R.fist, mul(norm(Q.spear), 92 - Q.butt)), BIG);
+export const gdChest = (Q: GdPose): V3 => mul(gdJoints(Q).chest.to([0, 0, 42]), BIG);
 
 export function guard(yaw: number, pose: Partial<GdPose> = {}, C: Canvas = GD_CANVAS): Drawn {
   const Q = { ...GD_STAND, ...pose };
   const g = new Fig(yaw);
+  g.whole = sized(BIG);
   const J = gdJoints(Q);
   /** SCALES: rows that overlap, each scale round at its foot, a dark line under it, dull ones and lost ones among them. */
   const scales = (r: Ramp, u: number, a: number, tone: number, size = 2.7): string | null => {
@@ -129,6 +132,10 @@ export function guard(yaw: number, pose: Partial<GdPose> = {}, C: Canvas = GD_CA
   for (let i = 0; i < 7; i++) panel(hang, 'tasset', i, 7, 6.6, 10, 15, 1.0, 1.02);
   g.ell(cloth, 'sash', [0, 0, 32.4], [6.9, 8.1, 1.9], 0.4, undefined, J.hips);
   g.ell(plate, 'buckle', [6.6, 0, 32.4], [1.2, 2.4, 2.1], 0.2, undefined, J.hips);
+  // (what is left of a cloak, from his shoulders to his belt: from behind it is what parts one man of the four from the next)
+  const lat = J.chest.way([0, 1, 0]);
+  const cw = norm(add([-0.3, 0, -1], Q.wind));
+  for (const [y, long] of [[-5.6, 21], [0, 26], [5.6, 19]] as const) loose(g, cloth, 'cloak' + (y ? 1 : 0), J.chest.to([-7.4, y, 48]), cw, long, 7.4, lat, 1.6, 6, y + Q.t * 5);
   // HIS ARMS: a shoulder of three lames, smoke, a bracer, a gauntlet
   for (const s of ['R', 'L'] as const) {
     const y = s === 'L' ? 1 : -1;
@@ -193,6 +200,7 @@ export function guard(yaw: number, pose: Partial<GdPose> = {}, C: Canvas = GD_CA
   const r0 = H.to([-0.6, 0, 69.6]);
   const r1 = add(r0, add(mul(norm(Q.wind), 3), [0, 0, 1.6]));
   g.rod(cloth, 'tail', [r0, r1, add(r1, mul(tw, 7)), add(add(r1, mul(tw, 13)), [0, 0, -1])], [1.0, 1.7, 1.9, 0.5], 0.6);
+  thicken(g, BIG);
   const d = draw(g.sc, 'front', C.ax, C.ay, C, undefined, ENEMY_RIM);
   // WHAT HE IS MADE OF, leaking from his neck, his elbows, his knees
   const w2 = Q.wind;

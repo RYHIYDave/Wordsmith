@@ -11,7 +11,8 @@ import { draw } from '../dev/sculpt';
 import type { Drawn, Hit } from '../dev/sculpt';
 import { D, Fig, TAU, bend, dot3, hash, jointsOf, lerp3, mod, reach, seg, shadeOf } from './desert_kit';
 import type { Canvas, Frame, ManPose, Seg } from './desert_kit';
-import { BRASSY, IRON, OXBLOOD, WOOD, grain, loose, sized, thicken } from './town_kit';
+import { BRASSY, IRON, OXBLOOD, WOOD, grain, loose, sized, smoke, thicken, wayOf } from './town_kit';
+import type { Tongue } from './town_kit';
 
 export const CM_CANVAS: Canvas = { w: 520, h: 440, ax: 250, ay: 300 };
 const COAT: Ramp = ['#43262f', '#80543f', '#b98a5c', '#e0ba82', '#fbe6b8'];
@@ -43,14 +44,16 @@ export interface CmPose {
   man: ManPose;
   pole: V3;
   butt: number;
+  /** What its feet tear up (0 to 1). */
+  dust: number;
 }
 const SEAT: V3 = [-2, 0, 116];
 /** STANDING OVER HIM: its weight on three legs, its neck up in its S, its nose in the air, chewing; the rider at his ease, the pole up. */
 export const CM_STAND: CmPose = {
   at: [0, 0, 0], pitch: 0, roll: 0, neck: [-22, 34, 72, 82], turn: 10, nose: 4, gape: 0.3, chew: 1,
   feet: [[30, 9, 0], [22, -10, 0], [-24, 10, 0], [-34, -10, 0]], tail: 0, wind: [-0.25, 0.05, 0],
-  man: { hip: [0, 0, 0], hips: [4, 0, 0], chest: [10, 0, -8], head: [6, 0, 10], handR: [12, -16, 14], handL: [19, 4, 11], footR: [18, -17, -14], footL: [18, 17, -14], outR: -8, outL: 8, kneeR: [0.8, -0.8, 0.6], kneeL: [0.8, 0.8, 0.6], elbowR: [-0.6, -0.8, -0.2], elbowL: [-0.6, 0.8, -0.3] },
-  pole: norm([0.12, -0.1, 1]), butt: 38,
+  man: { hip: [0, 0, 0], hips: [4, 0, 0], chest: [10, 0, -8], head: [6, 0, 10], handR: [11, -21, 13], handL: [19, 4, 11], footR: [18, -17, -14], footL: [18, 17, -14], outR: -8, outL: 8, kneeR: [0.8, -0.8, 0.6], kneeL: [0.8, 0.8, 0.6], elbowR: [-0.6, -0.8, -0.2], elbowL: [-0.6, 0.8, -0.3] },
+  pole: norm([0.1, -0.24, 1]), butt: 38, dust: 0,
 };
 /** RUNNING HIM DOWN, at its longest: forelegs flung out before it, hind legs gone from under it, its neck shot out level, its mouth wide;
  *  the rider hung out of the saddle on its right side with the pole driven ahead of the beast's own nose, the hook at a man's height. */
@@ -58,7 +61,7 @@ export const CM_CHARGE: CmPose = {
   at: [8, 0, 0], pitch: -10, roll: -4, neck: [4, 20, 26, 12], turn: 0, nose: 6, gape: 1, chew: 0,
   feet: [[84, 8, 30], [36, -10, 34], [-62, 9, 3], [-80, -9, 15]], tail: 60, wind: [-1.3, 0.05, 0.4],
   man: { hip: [3, -5, 1], hips: [26, -24, 10], chest: [34, -30, 14], head: [-92, 36, -14], handR: [37, -35, -4], handL: [24, 5, 17], footR: [-4, -20, -14], footL: [12, 16, -10], toeR: 20, outR: -20, outL: 6, kneeR: [0.9, -0.7, 0.3], kneeL: [0.8, 0.8, 0.6], elbowR: [0, -0.8, 0.6], elbowL: [-0.6, 0.6, 0.5] },
-  pole: norm([1, -0.05, -0.34]), butt: 26,
+  pole: norm([1, -0.62, -0.55]), butt: 24, dust: 1,
 };
 const LEN = [17, 20, 21, 15] as const;
 const POLE = 112;
@@ -197,7 +200,7 @@ export function camelRaider(yaw: number, pose: Partial<CmPose> = {}, C: Canvas =
   { const r = T.to([-37, 0, 90]); const a = (-80 + Q.tail) * D; const w: V3 = [-Math.cos(a), 0, Math.sin(a)]; const e = add(r, mul(w, 21)); g.rod(coat, 'tail', [r, add(r, mul(w, 11)), e], [2.4, 1.6, 1.2], 0.6, 'leg'); for (const k of [-1, 0, 1]) tuft(e, add(mul(w, 9), add([0, k * 2.4, 0], mul(W, 3))), 1.8, 'tailend'); }
   // THE SADDLE CLOTH over the hump and down both flanks, gold at its hem, tassels along it
   for (const s of [1, -1]) {
-    const row = (f: number): V3[] => [[f, s * 2, 118], [f, s * 11.8, 110], [f, s * 17.0, 98], [f, s * 18.4, 86], [f, s * 18.6, 72]].map((v) => T.to(v as V3));
+    const row = (f: number): V3[] => [[f, s * 2, 118], [f, s * 11.8, 110], [f, s * 17.0, 98], [f, s * 18.4, 86], [f, s * 18.6, 72]].map((v) => T.to(v as unknown as V3));
     for (let i = 0; i < 6; i++) {
       const a = row(-22 + i * 6.4);
       const b = row(-22 + (i + 1) * 6.4);
@@ -351,5 +354,16 @@ export function camelRaider(yaw: number, pose: Partial<CmPose> = {}, C: Canvas =
     for (const k of [0, 1, 2]) g.cone(cord, 'prag', at(POLE - 14 - k * 1.5), add(at(POLE - 15 - k * 1.5), mul(norm(add(down(1), [0, (k - 1) * 0.3, 0])), 10 - k * 2)), 1.5, 0.7, 0.4);
   }
   thicken(g, BIG);
-  return draw(g.sc, 'front', C.ax, C.ay, C, undefined, ENEMY_RIM);
+  const d = draw(g.sc, 'front', C.ax, C.ay, C, undefined, ENEMY_RIM);
+  if (Q.dust > 0) {
+    // (the town's own dust, torn up behind each hind foot and under the fore one that comes down)
+    const all: Tongue[] = [];
+    for (let i = 0; i < 9; i++) {
+      const f = Q.feet[i < 7 ? 2 + (i % 2) : 1];
+      const p: V3 = [f[0] - 2 - hash(i, 1, 6) * 16, f[1] + (hash(i, 2, 6) - 0.5) * 16, 1];
+      all.push({ at: p, way: wayOf(d, g, p, mul([-24 - hash(i, 3, 6) * 16, (hash(i, 4, 6) - 0.5) * 18, 5 + hash(i, 5, 6) * 13], Q.dust)), w: 3.6 + hash(i, 6, 6) * 2.6, seed: i + 3 });
+    }
+    smoke(d, g, all, 0.3, ['#6a5a80', '#a48ca0', '#c8aca8'], 0);
+  }
+  return d;
 }
