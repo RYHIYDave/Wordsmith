@@ -13,6 +13,7 @@ extends "res://scripts/drawn_alive.gd"
 static var FLOOD := false
 
 const W := preload("res://scripts/flood_water.gd")
+const Wrack := preload("res://scripts/flood_wrack.gd")
 const Packed := preload("res://scripts/packed.gd")
 const DIR := "res://assets/flood/"
 ## the drawing's size, and where the middle of its foot lies in it
@@ -134,6 +135,7 @@ var P := {}
 var bones := {}
 var _mesh := {}
 var _floor: Polygon2D
+var _wrack: Array = []
 var _past: ImageTexture
 var _hist: Array = []
 var _spin := 0.0
@@ -190,6 +192,7 @@ func set_up(D, h) -> void:
 	_add("sheet_b", _grid(26, 44), W.SHEET, 3)
 	_add("flood", _grid(200, 150), W.FLOOD, 1)
 	_part["flood"].material_override.set_shader_parameter("ground", load(DIR + "floor.png"))
+	_wrack = Wrack.make(_view, _mat, load(DIR + "floor.png"))
 	for k in [["eye_a", 0.0, 0.46], ["eye_b", 0.0, 0.46], ["fire", 1.0, 0.62]]:
 		var q := QuadMesh.new()
 		q.size = Vector2(k[2] * 0.72, k[2])
@@ -462,7 +465,7 @@ func _solve(dt: float) -> void:
 		arms[s][1] = Transform3D(Basis(ux, up, ux.cross(up)), A["shoulder"])
 	if ride > 0.0:
 		var bob := 0.16 * sin(now * 3.1)
-		skull = skull.interpolate_with(Transform3D((Basis(Vector3.UP, 0.36 + 0.14 * sin(now * 1.7)) * Basis(Vector3.RIGHT, -0.28 + 0.13 * sin(now * 2.6)) * Basis(Vector3.BACK, 0.17 * sin(now * 2.1))).scaled(Vector3.ONE * 1.12), Vector3(fx_ - 2.7, 1.25 * fh + bob + 0.45, 0.5)), ride)
+		skull = skull.interpolate_with(Transform3D((Basis(Vector3.UP, 0.36 + 0.14 * sin(now * 1.7)) * Basis(Vector3.RIGHT, -0.28 + 0.13 * sin(now * 2.6)) * Basis(Vector3.BACK, 0.17 * sin(now * 2.1))).scaled(Vector3.ONE * 1.12), Vector3(fx_ - 1.7, 1.15 * fh + bob + 0.55, 0.5)), ride)
 		for s in ["a", "b"]:
 			var sg := 1.0 if s == "a" else -1.0
 			var y := Vector3(0.93, 0.2 + 0.1 * sin(now * 2.4 + sg), 0.24 * sg).normalized()
@@ -740,7 +743,14 @@ func _wave_parts() -> void:
 	_part["wagon"].visible = false
 	var on: bool = flood["h"] > 0.03
 	_part["flood"].visible = on
+	for n in _wrack:
+		n.visible = on
 	if on:
+		for n in _wrack:
+			var w: ShaderMaterial = n.material_override
+			w.set_shader_parameter("front", flood["x"])
+			w.set_shader_parameter("high", flood["h"])
+			w.set_shader_parameter("stone", _stone_list())
 		var m: ShaderMaterial = _part["flood"].material_override
 		m.set_shader_parameter("front", flood["x"])
 		m.set_shader_parameter("high", flood["h"])
@@ -752,7 +762,7 @@ func _wave_parts() -> void:
 	if _loose.is_empty():
 		if stones[2].has("log") and not on:
 			_part["log1"].visible = true
-		for e in [["log1", 1.6, -3.4, 0.0], ["log2", 3.4, 4.6, 2.0], ["log3", 4.6, -1.4, 4.0], ["barrel", 1.3, 2.9, 1.0], ["bone1", 2.7, -4.9, 3.0]]:
+		for e in [["log1", 1.6, -3.4, 0.0], ["log2", 1.5, 3.6, 2.0], ["log3", 1.7, -3.2, 4.0], ["barrel", 3.3, 2.9, 1.0], ["bone1", 2.7, -4.9, 3.0]]:
 			var n: Node3D = _part[e[0]]
 			n.visible = on
 			if e[0] == "log1" and stones[2].has("log"):
@@ -763,11 +773,18 @@ func _wave_parts() -> void:
 			if not on:
 				continue
 			var w: float = now * 1.6 + e[3]
-			var way := Basis(Vector3.UP, 0.5 * sin(now * 0.6 + e[3])) * Basis(Vector3.BACK, PI / 2.0 + 0.16 * sin(w)) if e[0].begins_with("log") else Basis(Vector3(0.3, 0.4, 0.9).normalized(), w)
-			var at := Vector3(flood["x"] - e[1], 0.72 * flood["h"] + 0.14 * sin(w * 1.3), e[2])
+			# (two trunks ride on what is pushed, across it, heaving)
+			var rides: bool = e[0] == "log2" or e[0] == "log3"
+			var way := Basis(Vector3.UP, (1.05 if e[0] == "log2" else -0.85) + 0.25 * sin(now * 1.1 + e[3])) * Basis(Vector3.BACK, PI / 2.0 + 0.2 * sin(w * 1.7)) if rides else Basis(Vector3.UP, 0.5 * sin(now * 0.6 + e[3])) * Basis(Vector3.BACK, PI / 2.0 + 0.16 * sin(w)) if e[0].begins_with("log") else Basis(Vector3(0.3, 0.4, 0.9).normalized(), w)
+			var at := Vector3(flood["x"] - e[1], (1.0 if rides else 0.72) * flood["h"] + 0.14 * sin(w * 1.3), e[2])
 			at = _round(at, 1.0)
 			at.y -= 1.2 * maxf(0.0, at.x - 6.2)
 			n.transform = Transform3D(way * Basis(Vector3.UP, w * 0.7), at)
+		if on:
+			# (a wagon's wheel, rolling and leaping before it all)
+			var at := _round(Vector3(flood["x"] - 0.55, 1.0 + 0.45 * absf(sin(now * 3.3)), 6.0), 1.0)
+			_part["wheel"].visible = at.x < 7.5
+			_part["wheel"].transform = Transform3D(Basis(Vector3.UP, 0.45 + 0.2 * sin(now * 1.3)) * Basis(Vector3.RIGHT, 0.25 * sin(now * 2.3)) * Basis(Vector3.BACK, -now * 6.0), at)
 
 
 ## A floating thing's place, borne round the stones and their lees, never through them.

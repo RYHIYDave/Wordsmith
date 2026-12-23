@@ -17,7 +17,10 @@ const RAMPS := [
 	"16121e 262030 3b3444 564e5a 746b72 93898a b2a8a3 cfc6bd e8e2da fdfbf6", # 7 canvas
 	"12091a 1f0c26 38103a 5a1a48 8a2a58 bc4468 e86c7c ff9c8c ffd0a8 fff0d8", # 8 the wave's belly by its eyes' light
 	"4a3a50 6e5c70 8e7e90 aa9cac c0b4c0 d4cad4 e4dee6 f0ecf2 f9f7fb ffffff", # 9 foam: cold, the storm's
-	"2a1a22 432e36 5e464c 7a6064 957a7c ae9694 c4afaa d6c6be e8dcd4 f8f1ea", # 10 foam: dirty, the flood's
+	"24150f 3b251a 543826 6f4e36 886548 9e7d5c b39472 c5a98a d3bca2 decdb8", # 10 foam: dirty tan, the flood's
+	"0b0507 1a0b0c 2e1211 461c17 602a20 7c3c2c 9a5640 b87a5c d3a684 ecd2b4", # 11 what it pushes: wet wood, red-brown
+	"150d0b 2a1b14 44301f 62482e 806140 9c7c55 b5976d cbb189 dcc8a6 ebdcc2", # 12 reeds
+	"0c0810 1b131a 2f2127 473338 61484a 7c605e 987c77 b49a93 d0bab1 e9dad2", # 13 the stones it rolls
 ]
 ## A LENGTH OF WATER drawn along a line of points: the trunk, the sleeves of the arms.
 const TUBE := """
@@ -304,7 +307,7 @@ float body(vec2 p, out float s, out float psi, out float near) {
 	vec2 q = vec2(p.x - run, p.y);
 	vec4 a = textureLod(grain, vec2(q.x * 0.045, q.y * 0.075), 0.0);
 	vec4 b = textureLod(grain, vec2(q.x * 0.11 + 0.4, q.y * 0.17), 0.0);
-	float h = smoothstep(0.0, 0.45, s) * (0.66 + 0.62 * exp(-(s - 0.8) * (s - 0.8) / 0.5)) + smoothstep(0.5, 1.8, s) * (1.3 * (a.a - 0.46) + 0.9 * (b.g - 0.47) + 0.2 * sin(q.x * 3.3 + 2.4 * sin(q.y * 0.9 + 1.0) + 5.0 * a.g));
+	float h = smoothstep(0.0, 0.45, s) * (0.42 + 0.26 * smoothstep(1.2, 3.0, s)) + smoothstep(0.5, 1.8, s) * (1.3 * (a.a - 0.46) + 0.9 * (b.g - 0.47) + 0.2 * sin(q.x * 3.3 + 2.4 * sin(q.y * 0.9 + 1.0) + 5.0 * a.g));
 	h = max(h, 0.16) * tail * high;
 	float open = 1.0;
 	for (int i = 0; i < 6; i++) {
@@ -344,19 +347,6 @@ void vertex() {
 	wp = vec3(p.x, h, p.y);
 	VERTEX = wp;
 }
-vec2 h2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.xx + p.yx) * p.xy); }
-vec3 heads(vec2 p) {
-	vec2 c = floor(p);
-	vec3 o = vec3(0.0, 0.0, 9.0);
-	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-		vec2 q = c + vec2(float(i), float(j));
-		vec2 r = h2(q + 7.0);
-		vec2 d = q + 0.5 + 0.36 * sin(now * (1.0 + r.y) + r * 6.28) - p;
-		float l = length(d) * (0.85 + 0.45 * r.x);
-		if (l < o.z) o = vec3(d, l);
-	}
-	return o;
-}
 void fragment() {
 	if (wp.y < 0.045) discard;
 	// (come out of the dark of the way in, not off a ruled line)
@@ -382,16 +372,11 @@ void fragment() {
 	else if (ln < 0.27 * smoothstep(0.44, 0.6, have)) tone -= 0.9;
 	// (and each hill's crest breaks a little)
 	else if (wp.y > high * 1.02 + 0.25 * (bite - 0.5) && b.b < 0.3) { tone = 5.0 + 2.0 * lit; row = 10.0; }
-	// ITS LIP, rolling over itself: dirty foam in heads, thrown on ahead, thinning back; so too where it breaks on the stones
-	float white = max(1.0 - smoothstep(0.7, 2.1, s_ + 0.7 * (a.a - 0.5)), smoothstep(0.35, 0.8, near_));
-	vec3 k = heads(vec2((wp.x - front * 0.45) * 2.5, (wp.z * 0.5 - wp.y * 0.87) * 3.1));
-	vec3 k2 = heads(vec2((wp.x - front * 0.6) * 5.4 + 3.0, (wp.z * 0.5 - wp.y * 0.87) * 6.4));
-	if (k2.z * 0.8 + 0.2 + 0.5 * (a.g - 0.5) < k.z) k = vec3(k2.xy, k2.z * 0.8 + 0.2);
-	float puff = 1.0 - k.z;
-	if (white * 1.25 + puff * 0.7 > 1.08) {
-		tone = 4.0 + 3.4 * (a.r - 0.35) + 2.6 * dot(-k.xy / 0.6, vec2(-0.55, -0.8)) + 2.2 * lit + 1.2 * puff - (s_ < 0.3 ? 2.6 : 0.0);
-		row = 10.0;
-	} else if (s_ < 0.4) { tone = 1.4 + 2.0 * (a.g - 0.4); row = 1.0; }
+	// UNDER WHAT IT PUSHES it is black; between the sticks and where it breaks on the stones, dirty foam in torn streaks, never a head of it
+	float brk = max(1.0 - smoothstep(1.6, 3.4, s_), smoothstep(0.35, 0.8, near_));
+	if (s_ < 3.0 + 0.8 * (a.a - 0.5)) { tone = min(0.3 + 0.5 * tone, 2.0); row = 11.0; }
+	float torn = texture(grain, vec2(q.y * 0.55 + 0.2 * a.g, q.x * 0.09)).g + 0.5 * (texture(grain, vec2(q.y * 1.7, q.x * 0.4)).r - 0.5);
+	if (torn > 0.76 - 0.12 * brk && brk > 0.05) { tone = 2.6 + 7.0 * (torn - 0.55) + 1.4 * lit; row = 10.0; }
 	float d = distance(wp, lamp.xyz);
 	float glow = lamp.w * exp(-d * d / 1.7);
 	if (glow > 0.2 + 0.3 * (a.g - 0.4) && row != 10.0) { row = 2.0; tone = 0.6 + 4.4 * glow + 4.0 * (a.r - 0.5); }
