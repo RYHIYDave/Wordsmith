@@ -69,7 +69,9 @@ static func hall(c):
 
 
 static func begins(c, _b) -> void:
+	c.m.set_meta("cine_unseen", false)
 	c.m.visible = true
+	c.m.seen = true
 	c.m._set_list("rise", true)
 	c.m._anim_t = maxf(0.0, c.t - HEAP)
 	c.m._show()
@@ -133,6 +135,7 @@ static func stand_at(m) -> Dictionary:
 			if not FileAccess.file_exists("%s/%s.json" % [DIR, name]):
 				return {}
 			var H := Hall.new()
+			m.set_meta("cine_unseen", true)
 			H.lay(m, at, hero_at, gate, view, map.room(int(d["room"])))
 			return {"at": at, "face": face}
 	return {}
@@ -234,7 +237,6 @@ class Hall extends Node:
 		loose = bd["pics"]
 		own_art = m.art
 		m.art = art
-		m.visible = false
 		m.set_meta("amalgam_hall", self)
 		_drifts(room)
 		_streams()
@@ -312,11 +314,11 @@ class Hall extends Node:
 				was = p
 			var st := {"o": o, "mid": mid, "len": L, "t0": POURS + float(from[i][1]) + 0.07 * i, "drift": from[i][2], "feet": i == from.size() - 1}
 			streams.append(st)
-			var n := 5 if st["feet"] else 8
+			var n := 11 if st["feet"] else 13
 			for k in n:
 				var s := _sprite()
 				waves.append({"s": s, "st": st, "k": k, "head": k == 0, "ph": (i * 3 + k * 5) % 8})
-			for k in 7:
+			for k in 8:
 				hops.append({"s": _sprite(), "st": st, "k": k, "kind": KINDS[(i + k * 3) % KINDS.size()], "ph": i * 2 + k})
 
 	func _bez(o: Vector2, mid: Vector2, k: float) -> Vector2:
@@ -325,7 +327,7 @@ class Hall extends Node:
 	## (how far along its way a stream's head is, tiles: slow off its heap, then faster and faster)
 	func _gone(st: Dictionary) -> float:
 		var x := maxf(0.0, t - float(st["t0"]))
-		var by := maxf(0.4, HEAP + 0.75 - float(st["t0"]))
+		var by := maxf(0.4, HEAP + 0.95 - float(st["t0"]))
 		return float(st["len"]) * pow(x / by, 1.7)
 
 	func _flood() -> void:
@@ -333,7 +335,7 @@ class Hall extends Node:
 		for w in waves:
 			var s: Sprite2D = w["s"]
 			var st: Dictionary = w["st"]
-			var on: float = _gone(st) - 0.62 * float(w["k"])
+			var on: float = _gone(st) - 0.66 * float(w["k"])
 			var L: float = st["len"]
 			# (into the heap: up its side, and part of it)
 			var into := on - (L - 1.1 - 0.35 * up)
@@ -348,14 +350,14 @@ class Hall extends Node:
 			var near := clampf(1.0 - p.distance_to(here) / 8.5, 0.0, 1.0)
 			var near_h := clampf(1.0 - p.distance_to(hero_at) / 4.0, 0.0, 1.0)
 			var grown := clampf(on / 0.7, 0.25, 1.0)
-			_at(s, p, maxf(0.0, into) * 46.0 * up, 0.34 + 0.52 * maxf(near, near_h) * (0.7 + 0.3 * up))
+			_at(s, p, maxf(0.0, into) * 46.0 * up, 0.44 + 0.48 * maxf(near, near_h) * (0.7 + 0.3 * up))
 			s.modulate.a = 1.0 - clampf((into - 0.55) / 0.35, 0.0, 1.0)
 			s.scale = Vector2.ONE if grown >= 1.0 else Vector2(1.0, grown)
 		for h in hops:
 			var s: Sprite2D = h["s"]
 			var st: Dictionary = h["st"]
 			var L: float = st["len"]
-			var on: float = _gone(st) + 0.35 - 0.66 * float(h["k"])
+			var on: float = _gone(st) + 0.35 - 1.05 * float(h["k"])
 			if t < POURS or on <= 0.1 or on > L + 0.3 or t > HEAP + Times.REARS + 0.15:
 				s.visible = false
 				continue
@@ -374,7 +376,7 @@ class Hall extends Node:
 			var gone := 0.0
 			for st in streams:
 				if st["drift"] == d:
-					gone = clampf(_gone(st) / 5.4, 0.0, 1.0)
+					gone = clampf(_gone(st) / 8.2, 0.0, 1.0)
 			var i := int(gone * 6.0)
 			d["s"].visible = i < 6
 			if i < 6:
@@ -424,7 +426,11 @@ class Hall extends Node:
 			hop = absf(sin(off * 2.6)) * 5.0 * clampf(off / 6.0, 0.0, 1.0)
 		elif t >= SNATCH:
 			hop = 5.0 * sin(minf(1.0, (t - SNATCH) / 0.3) * PI)
-		_at(skull, p, hop, 0.10 + 0.82 * dark * dark if t < EYES else 0.55 + 0.4 * dark)
+		_at(skull, p, hop, 0.5 + 0.42 * dark if t < EYES else 0.6 + 0.35 * dark)
+		# (out of the dark: seen through it more and more)
+		skull.modulate.a = clampf(1.25 - off / 6.0, 0.0, 1.0) if t < EYES else clampf(1.5 - off / 6.0, 0.0, 1.0)
+		if t >= EYES:
+			skull.modulate = Color(0.56, 0.46, 0.6, skull.modulate.a)
 		_knocks(off, p)
 
 	func _boot() -> Vector2:
@@ -551,8 +557,8 @@ class Hall extends Node:
 				m.mgr.fx.smoke(q.x, q.y, 1.0, 9)
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 77
-		for i in 84:
-			var a := TAU * i / 84.0 * 5.0 + rng.randf_range(-0.2, 0.2)
+		for i in 104:
+			var a := TAU * i / 104.0 * 5.0 + rng.randf_range(-0.2, 0.2)
 			var o := Vector2(cos(a), sin(a))
 			var r0 := rng.randf_range(0.3, 1.9)
 			# (the last of them from high up, straight down over it)
@@ -564,6 +570,8 @@ class Hall extends Node:
 	func _rain() -> void:
 		if hit_t < 0.0:
 			return
+		if _once("drag", OVER - 0.42):
+			_hear("bones_aggro", -9.0, 0.8)
 		for i in 5:
 			if _once("rain%d" % i, hit_t + 0.36 + 0.09 * i):
 				_hear("bones_death" if i % 2 else "atkBones", -10.0 - 1.5 * i, 1.0 + 0.07 * i)
@@ -579,13 +587,18 @@ class Hall extends Node:
 				var b: float = (t - hit_t - float(r["air"])) / 0.16
 				up = 4.0 * 9.0 * b * (1.0 - b) if b < 1.0 else 0.0
 				turn = float(r["air"]) * float(r["spin"]) + minf(b, 1.0) * 1.5
-			var left := 1.0 - clampf((t - (OVER - 0.32)) / 0.36, 0.0, 1.0)
-			if left <= 0.0 or p.distance_to(hero_w) < 1.0:
+			# (and then all of it is dragged in to what it came off, faster and faster)
+			var back := clampf((t - (OVER - 0.42) - 0.012 * float(int(r["ph"]))) / 0.3, 0.0, 1.0)
+			if back > 0.0:
+				var home: Vector2 = here + m.face.normalized() * Times.SHIFT
+				p = p.lerp(home, back * back)
+				up += 10.0 * sin(back * PI)
+				turn += back * 8.0
+			if back >= 0.93 or p.distance_to(hero_w) < 1.0:
 				s.visible = false
 				continue
 			_tex(bones, s, int(loose[r["kind"]][posmod(int(turn) + int(r["ph"]), 8)]))
 			_at(s, p, up + 3.0, 0.86)
-			s.modulate.a = left
 
 	# --- its light: the pools on the floor under every figure, the glows over them, the holes in the hall's dark ---
 	func _pools() -> Array:
@@ -610,8 +623,16 @@ class Hall extends Node:
 			return []
 		var k := clampf((t - EYES) / 0.1, 0.0, 1.0)
 		# (they flare as they come alight)
-		var fl := 1.0 + 0.9 * maxf(0.0, 1.0 - (t - EYES) / 0.25)
-		var out: Array = [[skull.position + Vector2(1.0 * side, -9), 17.0 * fl, "#ff4f8a", 0.6 * k, 1.0], [skull.position + Vector2(0, -8), 44.0 * fl, "#ff3a78", 0.22 * k, 1.0]]
+		var fl := 1.0 + 0.7 * maxf(0.0, 1.0 - (t - EYES) / 0.25)
+		var out: Array = []
+		# (its two eyes, where they are painted: the brightest thing in the hall)
+		var f: Array = art._frames[int(str(skull.get_meta("pic")).get_slice(":", 1))]
+		var pt: Dictionary = art._parts[int(f[5])]
+		for l in pt["lights"]:
+			if float(l["r"]) < 7.0:
+				var p: Vector2 = skull.position + skull.offset - (skull.get_meta("base") as Vector2) + Vector2(float(l["x"]) - float(pt["ax"]), float(l["y"]) - float(pt["ay"])) * 2.0
+				out.append([p, 7.0 * fl, "#ff9ac0", 0.75 * k, 1.0])
+				out.append([p, 16.0 * fl, "#ff3a78", 0.4 * k, 1.0])
 		if t > SNATCH:
 			# (two lines of light where it was)
 			var back := scr(_boot()) - skull.position
@@ -650,7 +671,7 @@ class Hall extends Node:
 			[0.0, 0.0, S0, 2.0],
 			[SNATCH + 0.05, 0.75, Vector2(C.x * 0.62 + H.x * 0.38, C.y - 62.0), 1.5],
 			[HEAP + 1.35, 0.8, Vector2(C.x * 0.62 + H.x * 0.38, (C.y - top - 4.0 + foot) / 2.0), zc],
-			[HIT - 0.06, 0.42, Vector2(C.x * 0.42 + H.x * 0.58, (C.y + H.y) / 2.0 - 50.0), 1.5],
+			[HIT - 0.2, 0.55, Vector2(C.x * 0.42 + H.x * 0.58, (C.y + H.y) / 2.0 - 50.0), 1.5],
 			[OVER - 0.42, 0.5, H + Vector2(0, -24), 1.0],
 		]
 		var aim: Vector2 = shots[0][2]
@@ -666,11 +687,24 @@ class Hall extends Node:
 		if c.t >= HEAP and not done:
 			var half: Vector2 = Vector2(V.x / 2.0 - c.SAFE - 4.0, V.y / 2.0 - hb - c.SAFE - 2.0) / z
 			var B: Rect2 = c._now_box()
+			# (and the pictures just coming: thrown down, it goes further in a frame than the camera can follow after)
+			var falls: bool = c.t > HEAP + Times.THROW + 0.03
+			if str(m._list) == "rise":
+				var n: int = art.count(0, "rise")
+				var on := scr(m.face.normalized()) * Times.SHIFT
+				for j in range(2, 7):
+					var k: int = int(m._anim_t * 30.0) + j
+					var f: Dictionary = art.frame(m.face.x, m.face.y, "rise" if k < n else "down", k if k < n else 0, false)
+					var nb := Rect2(m.position + m._sprite.position + (f["offset"] as Vector2) + (Vector2.ZERO if k < n else on), (f["tex"] as Texture2D).get_size())
+					# (its hands coming down win over where they were: down with them, not after them)
+					B = nb if falls and j == 2 else B.merge(nb)
 			for ax in 2:
 				var lo: float = B.end[ax] - half[ax]
 				var hi: float = B.position[ax] + half[ax]
 				if lo <= hi:
 					aim[ax] = clampf(aim[ax], lo, hi)
+				elif falls:
+					aim[ax] = lo
 		return {"aim": aim, "zoom": z}
 
 	func _process(dt: float) -> void:
@@ -703,7 +737,7 @@ class Hall extends Node:
 		# (over the hall's dark while it is lit by its own fire; and as its fight begins, as the hall has it)
 		if t >= HEAP:
 			m.z_index = 51
-			var b := lerpf(0.62, 1.0, clampf((t - HEAP) / 1.8, 0.0, 1.0)) - 0.2 * ease_io((t - OVER + 0.5) / 0.5)
+			var b := lerpf(0.62, 1.0, clampf((t - HEAP) / 1.8, 0.0, 1.0)) - 0.17 * ease_io((t - OVER + 0.6) / 0.6)
 			m._sprite.modulate = Color(b, b, b)
 		glow.queue_redraw()
 		pool.queue_redraw()
@@ -725,7 +759,9 @@ class Hall extends Node:
 		if not is_instance_valid(m):
 			return
 		m.art = own_art
+		m.set_meta("cine_unseen", false)
 		m.visible = true
+		m.seen = true
 		m.z_index = 0
 		m._sprite.modulate = Color.WHITE
 		m._list = ""

@@ -492,7 +492,7 @@ export function wavePainted(head: boolean, turn: number): Painted {
 
 // ---------------------------------------------------------------------------------------------
 // THE SKULL that comes to his feet: rolling, rocking, lit, turned to look up at him, snatched back.
-export const SKULL_CANVAS: Canvas = { w: 56, h: 56, ax: 28, ay: 36 };
+export const SKULL_CANVAS: Canvas = { w: 60, h: 60, ax: 30, ay: 40 };
 export const SKULL_R = 7.7;
 /** (the way it rolls, in the space of the front it is painted from: from where the thing will stand to the hero) */
 const rollWay = (side: number): V3 => [Math.cos(20 * D), side * Math.sin(20 * D), 0];
@@ -509,15 +509,30 @@ export function rolledSkull(view: 'front' | 'frontL', over: number, look: number
   const eh = norm([st.eye[0], st.eye[1], 0]);
   const side = norm(cross(UPV, eh));
   // (lying: on its cheek, its face half to the eye, looking at nothing; then up at him)
-  const f0 = norm(add(add(mul(eh, 0.95), mul(side, -0.35)), [0, 0, -0.12]));
-  const u0 = norm(add(mul(side, 0.95), [0, 0, 0.35]));
+  const f0 = norm(add(add(mul(eh, 1), mul(side, -0.12)), [0, 0, 0.12]));
+  const u0 = norm(add(mul(side, 0.9), [0, 0, 0.5]));
   const f1 = norm(add(add(mul(d, 0.8), mul(eh, 0.6)), [0, 0, 0.62]));
   const mixv = (a: V3, b: V3, k: number): V3 => norm(add(mul(a, 1 - k), mul(b, k)));
-  const face = faceAlong(spin(mixv(f0, f1, look)), spin(mixv(u0, norm([0.02, 0, 1]), look)));
   const r = SKULL_R;
-  const c: V3 = [0, 0, r * 0.95];
+  const face = faceAlong(spin(mixv(f0, f1, look)), spin(mixv(u0, norm([0.02, 0, 1]), look)));
+  // (carried a little higher as its jaw comes under it, so that no part of it is in the floor)
+  const under = Math.max(0, -(face[0][2] * 0.5 - face[2][2] * 1.05) - 0.72);
+  const c: V3 = [0, 0, r * (0.95 + under)];
   const mid = eyesOf(st, face);
-  skull(st, put, 'k', 'k', c, face, [r, r * 0.9, r * 0.92], OSS, mid, 0, true, 3);
+  skull(st, put, 'k', 'k', c, face, [r, r * 0.88, r * 0.9], OSS, mid, 0, false, 3);
+  // (NOT A BALL: its cheeks, and under them its jaw, long and narrow, the teeth clenched in it; turned to the eye with its face)
+  {
+    const a = mid * D;
+    const f = add(mul(face[0], Math.cos(a)), mul(face[1], Math.sin(a)));
+    const l = add(mul(face[1], Math.cos(a)), mul(face[0], -Math.sin(a)));
+    const u = face[2];
+    const on = (x: number, y: number, z: number): V3 => add(c, add(add(mul(f, x * r), mul(l, y * r)), mul(u, z * r)));
+    for (const s of [-1, 1]) put('k', 'k', { k: 'ball', c: on(0.62, s * 0.5, -0.36), ax: sphere(r * 0.2), skin: OSS });
+    put('k', 'k', { k: 'ball', c: on(0.5, 0, -0.62), ax: [mul(f, r * 0.42), mul(l, r * 0.44), mul(u, r * 0.34)], skin: OSS });
+    put('k', 'k', { k: 'ball', c: on(0.52, 0, -1.02), ax: [mul(f, r * 0.42), mul(l, r * 0.46), mul(u, r * 0.26)], skin: OSS });
+    put('k', 'k', { k: 'rod', a: on(0.88, -0.36, -0.82), b: on(0.88, 0.36, -0.82), ra: r * 0.1, rb: r * 0.1, ramp: ['#0e0c24', '#0e0c24', '#0e0c24', '#0e0c24', '#0e0c24'] });
+    for (let i = 0; i < 4; i++) put('k', 'k', { k: 'rod', a: on(0.95, -0.27 + 0.18 * i, -0.7), b: on(0.95, -0.27 + 0.18 * i, -0.94), ra: r * 0.055, rb: r * 0.05, ramp: OSS });
+  }
   if (eyes > 0.02) {
     for (const s of [-1, 1]) {
       const a = (mid + s * 29) * D;
@@ -525,9 +540,9 @@ export function rolledSkull(view: 'front' | 'frontL', over: number, look: number
       const w = add(add(mul(face[0], p[0]), mul(face[1], p[1])), mul(face[2], p[2]));
       if (dot(w, st.eye) < 0.12) continue;
       const at = add(c, mul(w, r * 0.86));
-      put('k', 'k', { k: 'ball', c: at, ax: sphere(1.1 + 1.15 * eyes), skin: () => (eyes > 0.5 ? FLAME[2] : FLAME[1]) });
+      put('k', 'k', { k: 'ball', c: at, ax: sphere(1.2 + 1.25 * eyes), skin: () => (eyes > 0.5 ? FLAME[2] : FLAME[1]) });
       if (eyes > 0.6) put('k', 'k', { k: 'ball', c: add(at, mul(st.eye, 1.4)), ax: sphere(1.15 * eyes), skin: () => FLAME[4] });
-      put('k', 'k', { k: 'glow', p: at, c: '#ff4f8a', r: 11 * eyes, a: 0.85 * eyes });
+      put('k', 'k', { k: 'glow', p: at, c: '#ff4f8a', r: 8 * eyes, a: 0.5 * eyes });
     }
     put('k', 'k', { k: 'glow', p: c, c: '#ff3a78', r: 26 * eyes, a: 0.3 * eyes });
   }

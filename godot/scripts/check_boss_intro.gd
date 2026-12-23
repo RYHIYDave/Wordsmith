@@ -613,7 +613,10 @@ func _cut(kind: String) -> void:
 	var boss = w["boss"]
 	var t := 0.0
 	var on_floor := 0
-	while t < M._doors.intro_t and Cine._on != null and is_instance_valid(Cine._on):
+	# (all of it: `intro_t` runs down as `t` runs up, and read afresh each frame the two met at its middle, so that marks laid in its
+	# second half (the Amalgamation's, as it comes down) were never waited for)
+	var whole: float = M._doors.intro_t
+	while t < whole and Cine._on != null and is_instance_valid(Cine._on):
 		on_floor = _floor_marks(boss)
 		if on_floor > 0 and t > 0.2:
 			break
