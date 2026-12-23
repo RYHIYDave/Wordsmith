@@ -84,3 +84,28 @@ The Warlock cannot have Pyre before level 25 or Damned Souls before 30: at 10 an
 | Warlock, switch on | 7,162 | 22,973 |
 | on, Pyre 30% instead of 100% | 6,328 | 19,915 |
 | on, Damned Souls 50% instead of 150% | 7,446 | 18,318 |
+
+## The Mage once more, Overload at 20% (as it is with the switch on now): three runs each, the middle one
+
+This stands for the Mage in place of the first table above, whose "on" had Overload at 50%. In brackets, times the Warrior's (his one run above); after each, the lowest and highest of the three.
+
+| level | words | talents | switch | ONE | SIX | BOSS |
+|---|---|---|---|---|---|---|
+| 10 | none | none | off | 117 (1.06), 113 to 123 | 595 (2.63), 591 to 595 | 118 (1.08), 113 to 122 |
+| 10 | none | full | off | 131 (1.19), 127 to 135 | 667 (2.95), 658 to 694 | 130 (1.19), 127 to 137 |
+| 10 | none | full | on | 132 (1.20), 130 to 136 | 694 (3.07), 693 to 696 | 134 (1.23), 132 to 134 |
+| 10 | fire, lightning | none | off | 241 (1.35), 219 to 244 | 1,066 (2.09), 1,028 to 1,081 | 241 (1.37), 229 to 243 |
+| 10 | fire, lightning | full | off | 234 (1.31), 221 to 242 | 1,010 (1.98), 988 to 1,101 | 229 (1.30), 212 to 252 |
+| 10 | fire, lightning | full | on | 248 (1.39), 221 to 253 | 1,278 (2.51), 1,204 to 1,286 | 259 (1.47), 239 to 265 |
+| 20 | none | none | off | 443 (0.97), 421 to 443 | 2,561 (2.76), 2,407 to 2,627 | 459 (1.12), 443 to 460 |
+| 20 | none | full | off | 468 (1.02), 460 to 492 | 2,690 (2.90), 2,635 to 2,696 | 468 (1.15), 460 to 485 |
+| 20 | none | full | on | 553 (1.21), 537 to 578 | 2,628 (2.83), 2,566 to 2,695 | 537 (1.32), 523 to 551 |
+| 20 | fire, lightning | none | off | 864 (1.31), 855 to 969 | 3,740 (0.99), 3,692 to 3,814 | 965 (1.22), 933 to 1,020 |
+| 20 | fire, lightning | full | off | 955 (1.45), 922 to 1,002 | 4,176 (1.11), 4,172 to 4,183 | 931 (1.18), 906 to 990 |
+| 20 | fire, lightning | full | on | 1,109 (1.69), 1,063 to 1,116 | 4,863 (1.29), 4,844 to 4,882 | 1,073 (1.36), 1,059 to 1,092 |
+| 50 | none | none | off | 894 (0.78), 863 to 955 | 4,212 (2.14), 4,113 to 4,702 | 888 (0.60), 869 to 890 |
+| 50 | none | full | off | 1,017 (0.89), 951 to 1,031 | 5,785 (2.94), 5,581 to 5,981 | 1,007 (0.68), 995 to 1,011 |
+| 50 | none | full | on | 1,375 (1.21), 1,348 to 1,397 | 7,224 (3.67), 7,212 to 7,496 | 1,397 (0.95), 1,396 to 1,408 |
+| 50 | fire, lightning | none | off | 2,357 (0.90), 2,311 to 2,460 | 9,492 (1.22), 9,333 to 9,994 | 2,458 (0.68), 2,191 to 2,566 |
+| 50 | fire, lightning | full | off | 2,967 (1.13), 2,783 to 3,140 | 14,467 (1.85), 13,588 to 14,468 | 3,088 (0.85), 2,722 to 3,154 |
+| 50 | fire, lightning | full | on | 3,965 (1.51), 3,773 to 4,026 | 17,727 (2.27), 17,659 to 18,094 | 3,929 (1.08), 3,590 to 4,041 |
