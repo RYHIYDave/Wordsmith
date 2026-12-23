@@ -66,8 +66,8 @@ const IRON = ramp7('#16162e', '#2c2e4e', '#4a4e70', '#767c9a', '#aab2c4', '#dee6
 const LEATHER = ramp7('#150c1c', '#2a1826', '#462a30', '#6a443c', '#90644e', '#bc9270', '#e8cca4');
 const SAPPHIRE = ramp7('#0a0a34', '#14187a', '#2432b4', '#4460e4', '#86a4fa', '#ccdcff', '#ffffff');
 /** The Hush: ash, and what is inside its hollow. */
-export const ASH = ramp7('#120d1e', '#211a2e', '#342b42', '#4d4259', '#6d6074', '#958792', '#cbbfbe');
-const HOLLOW = ramp7('#0a0612', '#130d1d', '#1f172b', '#33293e', '#54475a', '#80727f', '#b0a3a6');
+export const ASH = ramp7('#161022', '#292136', '#40364c', '#5e5266', '#827586', '#ab9ea6', '#dcd2ce');
+const HOLLOW = ramp7('#150f20', '#261e32', '#40354a', '#665868', '#93868e', '#beb2b2', '#e6ded6');
 /** Sparks and hot iron. */
 export const FIRE7 = ramp7('#4c0c46', '#7a1058', '#c0206a', '#ff4f8a', '#ffb070', '#fff0a0', '#fffbea');
 const WARM = ramp7('#3c0c40', '#7a1652', '#bc2c60', '#f0586c', '#ff9470', '#ffcc90', '#fff2cc');
@@ -86,6 +86,9 @@ export interface Extra {
   sword: { way: V3; across: V3; at: V3 | null; sunk: number };
   /** His crown: on his head, away, or lying somewhere. */
   crown: 'on' | 'away' | { c: V3; up: V3; fwd: V3 };
+  /** His entrance: his mouth open (0 to 1); his right fist shut round something that goes along `fist`. */
+  cry?: number;
+  fist?: V3;
   /** The left hand: 0 hanging half shut, 1 open wide, 2 closed on the sword's grip. */
   left: number;
   /** The point of the sword cutting the stones (0 none, 1 dragged, 2 the charge); sparks thrown from a place: how long ago. */
@@ -193,7 +196,7 @@ function mats(b: Solid7, plates: PlateOf[], touch: readonly { p: V3; r: number }
     return h1 > 0.88 ? 1 : h1 < 0.13 && t > 1 ? -2 : 0;
   } });
   M.fog = b.stuff({ ramp: ASH, gain: 1.4, lift: -0.04, glows: true });
-  M.hollow = b.stuff({ ramp: HOLLOW, gain: 1.7, lift: 0.3, least: 2 });
+  M.hollow = b.stuff({ ramp: HOLLOW, gain: 1.7, lift: 0.24, least: 2 });
   return M;
 }
 
@@ -488,7 +491,8 @@ export function solidOf(fr: KaFrame): { b: Solid7 } {
       // the moustache, long, into the beard
       b.loft(`mous${S}`, M.hair, along([{ p: H(7.2, S * 0.4, -3.6), x: 1.2, y: 1.1 }, { p: H(6.8, S * 3.2, -5.0), x: 1.5, y: 1.3 }, { p: H(5.6, S * 5.0, -8.6), x: 1.1, y: 1.0 }, { p: H(5.4, S * 5.2, -12), x: 0.4, y: 0.4 }], ff, 5), { cap: [true, true] });
     }
-    b.quad('mouth', M.black, H(6.4, -1.6, -5.2), H(6.4, 1.6, -5.2), H(6.0, 1.3, -6.4), H(6.0, -1.3, -6.4));
+    const cry = clamp(x.cry ?? 0), mw = 1.6 + 1.2 * cry;
+    b.quad('mouth', M.black, H(6.4 + cry, -mw, -5.2 + 0.6 * cry), H(6.4 + cry, mw, -5.2 + 0.6 * cry), H(6.0 + 1.6 * cry, mw * 0.8, -6.4 - 4.2 * cry), H(6.0 + 1.6 * cry, -mw * 0.8, -6.4 - 4.2 * cry));
   }
   // THE BEARD in ropes down over the breastplate; his hair in ropes behind and before his shoulders
   {
@@ -528,7 +532,8 @@ export function solidOf(fr: KaFrame): { b: Solid7 } {
     plate(`fore${S}`, along([{ p: lerp3(el, wr, 0.2), x: 5.8, y: 5.6 }, { p: lerp3(el, wr, 0.5), x: 6.0, y: 5.6 }, { p: lerp3(el, wr, 0.74), x: 4.8, y: 4.5 }], r2, 8, 22), { cap: [true, true], trim: 0 });
     b.loft(`cuff${S}`, M.brass, along([{ p: lerp3(el, wr, 0.52), x: 7.4, y: 6.9 }, { p: lerp3(el, wr, 0.58), x: 7.6, y: 7.1 }, { p: lerp3(el, wr, 0.98), x: 4.4, y: 4.2 }], r2, 8, 22), { cap: [true, true], dk: (i, j) => (i ? 0 : 0.1) + (hash(j, i, 64) - 0.5) * 0.1 });
     const from = sub(el, hd), wield = !left && !x.sword.at;
-    if (wield) grip(b, 'handR', M.under, hd, x.sword.way, from, 1.6, 1.5);
+    if (!left && x.fist) grip(b, 'handR', M.under, hd, x.fist, from, 2.6, 1.5);
+    else if (wield) grip(b, 'handR', M.under, hd, x.sword.way, from, 1.6, 1.5);
     else if (left && x.left === 2) grip(b, 'handL', M.under, hd, x.sword.way, from, 1.6, 1.5);
     else openHand(b, `hand${S}`, M.under, at3(hd, fd, -2), fd, sq(at3(mul(ul, q), uf, 0.4), fd), left ? 1 : -1, left ? mixn(0.62, 0.12, clamp(x.left)) : 0.5, 1.5);
 
@@ -595,6 +600,12 @@ export function hushAlone(h: HushPose, t: number): Solid7 {
   const b = new Solid7();
   hushSolid(b, mats(b, [], []), h, t);
   return b;
+}
+/** It small, `k` of its size about `to` (what sat on his chest). */
+export function hushSmall(b: Solid7, h: HushPose, t: number, to: V3, k: number): void {
+  const n = b.tris.length;
+  hushSolid(b, mats(b, [], []), h, t);
+  for (let i = n; i < b.tris.length; i++) { const q = b.tris[i] as unknown as { p: V3[] }; q.p = q.p.map((p) => lerp3(to, p, k)); }
 }
 export function paintSolid(b: Solid7, view: PaintView, C = KA_CANVAS): { px: Px; ax: number; ay: number; at: (p: V3) => [number, number] } {
   const st = stage(view, C.ax, C.ay, C), dr = paint7(b, st, [], C.w, C.h, null);

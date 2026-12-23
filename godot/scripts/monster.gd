@@ -69,6 +69,7 @@ const ChainedRare := preload("res://scripts/chained_rare.gd")
 ## (THE CHAINED FOE MADE PLAIN: his slip's lettering, and the iron line under it)
 const CHAIN_TEXT := Color("#f2eee6")
 const CHAIN_EDGE := Color("#9a98a8")
+const KingAnew := preload("res://scripts/gking_anew.gd")
 const Stoker := preload("res://scripts/stoker.gd")
 const Fleshmancer := preload("res://scripts/fleshmancer.gd")
 const MiniFm := preload("res://scripts/minifm.gd")
@@ -2911,6 +2912,10 @@ func _show() -> void:
 	_lit_f = f
 	if had or not (f.get("lights", []) as Array).is_empty():
 		_lights.queue_redraw()
+	# (THE KING PAINTED ANEW, off: his pictures are places in a list of colours, and the floor feels his steps: gking_anew.gd)
+	if kind == "gking" and KingAnew.GKING_ANEW:
+		KingAnew.dress(_sprite, art, list)
+		KingAnew.steps(self, list, i)
 	_sprite.texture = f["tex"]
 	_sprite.offset = f["offset"]
 	_sprite.flip_h = f["flip"]
@@ -3054,6 +3059,9 @@ var _over: _Over
 ## How far up its head is from the floor point under it, game pixels (FIGURE_SIZE[figureOf(m)].top).
 func _head() -> float:
 	Looks.ready_up()
+	# (THE KING PAINTED ANEW, off: over the Hush's head, or his crown)
+	if art != null and KingAnew.is_drawn(art.name):
+		return KingAnew.top(_sprite, art.name)
 	# (THE BARS BY THE FIGURE, behind its switch, off: a redrawn figure's own top: bars_by_figure.gd)
 	var own: float = BarsByFigure.top_of(art.name) if art != null else -1.0
 	if own >= 0.0:

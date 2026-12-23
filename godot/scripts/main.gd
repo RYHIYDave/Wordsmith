@@ -1575,6 +1575,9 @@ func _ready() -> void:
 	# (THE PAIR'S ENTRANCE, the Scraper and the Quill, off till his yes: `--pairintro=1`: boss_cines/scraper.gd)
 	if _arg("pairintro") != "":
 		load("res://scripts/boss_cines/scraper.gd").PAIR_INTRO = _arg("pairintro") == "1"
+	# (THE KING PAINTED ANEW, off: `--gkinganew=1`: gking_anew.gd GKING_ANEW)
+	if _arg("gkinganew") != "":
+		preload("res://scripts/gking_anew.gd").GKING_ANEW = _arg("gkinganew") == "1"
 	# (THE KING'S ENTRANCE, off till his yes: `--gkingintro=1`: boss_cines/gking.gd)
 	if _arg("gkingintro") != "":
 		load("res://scripts/boss_cines/gking.gd").GKING_INTRO = _arg("gkingintro") == "1"
@@ -6577,6 +6580,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (PICTURES CUT OFF AT THEIR OWN EDGE, as the phone shows them: --only=cutpictures --bosskind=<kind>, check_cut_pictures.gd)
 	if _arg("only") == "cutpictures":
 		await preload("res://scripts/check_cut_pictures.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE KING PAINTED ANEW, his moves pictured and fought: check_gking_anew.gd)
+	if _arg("only") == "gkinganew":
+		await load("res://scripts/check_gking_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "boss":

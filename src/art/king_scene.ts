@@ -397,7 +397,7 @@ function climbing(s: Skeleton, t: number, k: number): HushPose {
 
 const LINEN: Ramp = ['#5a5c6a', '#7c7e8c', '#a0a2ae', '#c4c6ce', '#e4e6ea'];
 /** The sheet and the blanket, one cloth: thrown up off him as he comes, turning over in the air, down over the steps at his left. */
-function flung(st: Stage, t: number): void {
+export function flung(st: Stage, t: number): void {
   const u = c01((t - T.HEAVE) / 1.05);
   if (u <= 0) return;
   const land = sm(0.55, 1, u);
@@ -461,14 +461,14 @@ function flight(u: number): { c: V3; f: V3; l: V3; w: V3 } {
   return { c, f, l: l0, w: cross(f, l0) };
 }
 const FLY = 0.75;
-function pillowFlying(st: Stage, t: number): void {
+export function pillowFlying(st: Stage, t: number): void {
   const u = (t - T.HEAVE) / FLY;
   if (u <= 0 || u >= 1) return;
   const P = flight(u);
   pillow(st, P.c, mul(P.f, 13), mul(P.l, 17), mul(P.w, 6.5), true);
 }
 /** Feathers out of its split seam: few, bent, each its own; thrown, then hanging in the air and rocking slowly down long after. */
-function down(t: number): [V3, string, number][] {
+export function down(t: number): [V3, string, number][] {
   const out: [V3, string, number][] = [];
   for (let i = 0; i < 17; i++) {
     const born = 0.1 + 0.5 * (i / 17) ** 1.4;
@@ -535,7 +535,7 @@ export function puffPicture(k: number, seed: number): Px {
 export const newStage = (): Stage => stage('front', KE_CANVAS.ax, KE_CANVAS.ay, KE_CANVAS);
 const onlyThis = (st: Stage): Px => st.whole(null);
 /** The bed on the dais, made (its blanket and its pillows on it) or as he left it. */
-function bedOn(st: Stage, made: boolean): void {
+export function bedOn(st: Stage, made: boolean): void {
   dais(st);
   frame(st, 0);
   if (made) blanket(st, 0);
@@ -543,12 +543,12 @@ function bedOn(st: Stage, made: boolean): void {
 }
 const copy = (p: Px): Uint8ClampedArray => new Uint8ClampedArray(p.d);
 /** What of `p` is not in `base`: the rest cleared. */
-function less(p: Px, base: Uint8ClampedArray): Px {
+export function less(p: Px, base: Uint8ClampedArray): Px {
   for (let i = 0; i < p.d.length; i += 4) if (p.d[i] === base[i] && p.d[i + 1] === base[i + 1] && p.d[i + 2] === base[i + 2] && p.d[i + 3] === base[i + 3]) p.d[i + 3] = p.d[i] = p.d[i + 1] = p.d[i + 2] = 0;
   return p;
 }
 const BASE: Record<string, Uint8ClampedArray> = {};
-function base(which: 'dais' | 'made' | 'left'): Uint8ClampedArray {
+export function base(which: 'dais' | 'made' | 'left'): Uint8ClampedArray {
   if (BASE[which]) return BASE[which];
   const st = newStage();
   if (which === 'dais') dais(st);

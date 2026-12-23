@@ -92,9 +92,11 @@ export interface KaMove {
   say?: (t: number, g: Got) => Partial<Extra>;
   /** What the Hush does over and above its seat on him. */
   hush?: (t: number, h: HushPose, s: Skeleton) => HushPose;
-  /** Stretches in which every other picture will do (seconds). */
-  slow?: readonly (readonly [number, number])[];
+  /** Stretches in which fewer pictures will do (seconds). */
+  slow?: Slow;
 }
+/** Stretches [from, to, of how many pictures one is painted (2)]. */
+export type Slow = readonly (readonly [number, number, number?])[];
 
 // --- STANDING -----------------------------------------------------------------------------------------------------------------------------------
 /** A round: 3.6 s. Two heaving breaths; at the second the Hush hauls his head up by the crown to make him look, shakes it, and lets it fall. */
@@ -164,14 +166,14 @@ const chR = footway([{ t0: 0, t1: 0.08, x: R.rfx, y: R.rfy, turn: R.rft }, { t0:
 /** Set: sunk back on his right leg, all of him behind it, the sword hauled out behind along the stones; the Hush leaning back on the crown as on reins. */
 const SET: Partial<Pose> = {
   px: -20, pz: -24, yaw: -16, pitch: 26, bend: 22, twist: -18, hunch: 14, roll: 0, side: 0, nx: 13, nz: 9, ft: 10, fu: 16, fr: 0, lhx: 30, lhy: 4, lhz: -18, lo: 1, lu: 0, lb: 0, rhx: -26, rhy: -14, rhz: -22, ro: 1, ru: 0.4, rb: 0.4,
-  wa: -176, we: -30, wr: 70, fl: 1, op: 0.3, hb: -26, hs: 0, hh: 0, hu: -6, hr: 0, cL: 1, cR: 1, claw: 0.8,
+  wa: -190, we: -30, wr: 70, fl: 1, op: 0.3, hb: -26, hs: 0, hh: 0, hu: -6, hr: 0, cL: 1, cR: 1, claw: 0.8,
 };
 /** Running: laid along the floor, the Hush flat out over his head like a rider, one long arm flung at you. */
 const RUN = (t: number): Partial<Pose> => {
   const a = ((t - 0.97) / 0.5) * Math.PI * 2, st = ((t - 1.01) / 0.25) * Math.PI * 2;
   return {
     px: 8, pz: -17 - 3.5 * Math.cos(st), yaw: 6 * Math.sin(a), twist: -12 * Math.sin(a) - 8, pitch: 40 + 2 * Math.cos(st), bend: 22, hunch: 10, roll: 3 * Math.sin(a), side: 0, nx: 15, nz: 6, ft: 0, fu: 8 + 3 * Math.cos(st), fr: 0,
-    lhx: 20 + 16 * Math.cos(a), lhy: 8, lhz: -16 + 8 * Math.cos(a), lo: 1, lu: 0.1, lb: 0.3, rhx: -22, rhy: -13, rhz: -10, ro: 1, ru: 0.5, rb: 0.4, wa: -178 + 1.5 * Math.sin(a), we: -20, wr: 70, fl: 1, op: 0.1,
+    lhx: 20 + 16 * Math.cos(a), lhy: 8, lhz: -16 + 8 * Math.cos(a), lo: 1, lu: 0.1, lb: 0.3, rhx: -22, rhy: -13, rhz: -10, ro: 1, ru: 0.5, rb: 0.4, wa: -199 + 1.5 * Math.sin(a), we: -20, wr: 70, fl: 1, op: 0.1,
     hb: 62 + 5 * Math.cos(st), hf: 4, hs: 0, hh: 0, hu: 4, hr: 4 * Math.sin(a), cL: 1, cR: 0, aRx: 48, aRy: -5, aRz: 2, claw: 0.1,
   };
 };
@@ -191,7 +193,7 @@ const chargeBeats = beats(CH.long, [
   pz: (t) => shiver(t, 0.6, 1) * held(CH.set, CH.go)(t), rhx: (t) => shiver(t, 0.9, 2) * held(CH.set, CH.go)(t), fr: (t) => shiver(t, 3, 5) * held(CH.set, CH.go)(t), hb: (t) => shiver(t, 1.6, 3) * held(CH.set, CH.go)(t),
 });
 const attack: KaMove = {
-  long: CH.long, fps: 30, n: 82, go: (t) => (t > CH.run[0] && t < CH.run[1] ? CH.pace : 0), slow: [[0, 0.72], [1.75, 1.98], [2.2, 2.7]],
+  long: CH.long, fps: 30, n: 82, go: (t) => (t > CH.run[0] && t < CH.run[1] ? CH.pace : 0), slow: [[0, 0.72], [1.75, 1.98], [2.2, 2.7, 3]],
   pose: (t) => {
     const p = chargeBeats(t), l = chL(t), r = chR(t), k = t >= CH.hit && t <= CH.run[1] ? 1 : 0;
     return { ...(k ? { ...p, ...RUN(t) } : p), lfx: l.x, lfy: l.y, lfz: l.z, lfp: l.p, lft: l.turn, rfx: r.x, rfy: r.y, rfz: r.z, rfp: r.p, rft: r.turn } as Pose;
@@ -224,7 +226,7 @@ const dcBeats = beats(DC.long, [
   pz: (t) => shiver(t, 0.6, 1) * held(DC.up, DC.go)(t), rhz: (t) => shiver(t, 0.9, 2) * held(DC.up, DC.go)(t), we: (t) => shiver(t, 1.6, 5) * held(DC.up, DC.go)(t), hb: (t) => shiver(t, 2, 3) * held(DC.up, DC.go)(t),
 });
 const decree: KaMove = {
-  long: DC.long, fps: 30, n: 85, slow: [[0, 1.2], [1.5, 2.8]], pose: dcBeats,
+  long: DC.long, fps: 30, n: 85, slow: [[0, 1.2], [1.5, 2.8, 3]], pose: dcBeats,
   say: (t) => ({ burst: t >= DC.hit - 1e-6 && t < 1.95 ? { at: [swordOf(tipAt(decree, DC.hit)).guard[0] + 5, 0, 1], t: t - DC.hit + 0.02, n: 34, far: 44 } : null, smear: smearOf(decree, t, f(38), DC.hit) }),
 };
 
@@ -233,15 +235,15 @@ export const WE = { gather: [0.45, 0.9], send: f(33), hold: 3.5, go: f(121), hit
 const LOW: Partial<Pose> = { px: 0, pz: -20, yaw: 8, pitch: 20, bend: 34, twist: 10, nx: 12, nz: 0, fu: -20, lhx: 2, lhy: 16, lhz: -44, op: 0.8, hb: 30, hz: -3, hu: -34, claw: 1 };
 const FLUNG: Partial<Pose> = { px: -3, pz: 2, yaw: 0, pitch: -6, bend: -6, twist: -4, hunch: 4, nx: 6, nz: 12, fu: 40, ft: 6, lhx: 12, lhy: 10, lhz: 42, lo: 1, lu: 0, lb: 0.1, op: 1, hb: -10, hz: 7, hu: 34, cL: 0, cR: 0, aLx: 8, aLy: 12, aLz: 46, aRx: 8, aRy: -12, aRz: 46, claw: 0 };
 const STEER = (j: number): Partial<Pose> => ({ ...FLUNG, pz: -3, pitch: 2, bend: 6, yaw: 3 * j, twist: 5 * j, ft: 12 * j, fu: 34, nx: 8, nz: 10, lhx: 24, lhy: 8 + 8 * j, lhz: 34, hb: 6, hs: -9 * j, hz: 3, hu: 26, hh: 12 * j, hr: -8 * j, aLx: 24, aLy: 12 + 10 * j, aLz: 36, aRx: 24, aRy: -12 + 10 * j, aRz: 36, claw: 0.35 });
-const HAULED: Partial<Pose> = { ...FLUNG, px: -7, pz: 3, pitch: -12, bend: -12, lhx: 4, lhy: 12, lhz: 44, hb: -30, hz: 8, aLx: -2, aRx: -2, aLz: 48, aRz: 48, claw: 0.9, fu: 44 };
-const YANKED: Partial<Pose> = { px: 8, pz: -26, yaw: -6, pitch: 36, bend: 36, twist: -10, hunch: 16, nx: 14, nz: -4, fu: -22, ft: 0, lhx: 14, lhy: 8, lhz: -34, op: 0, hb: 74, hz: 0, hu: -20, aLx: 34, aLy: 10, aLz: -30, aRx: 34, aRy: -10, aRz: -30, cL: 0, cR: 0, claw: 1, lfx: 20, rfx: -16, rfz: 1, rfp: 8 };
+const HAULED: Partial<Pose> = { ...FLUNG, px: -11, pz: 4, pitch: -15, bend: -14, lhx: -8, lhy: 12, lhz: 46, hb: -30, hz: 8, aLx: -2, aRx: -2, aLz: 48, aRz: 48, claw: 0.9, fu: 44 };
+const YANKED: Partial<Pose> = { px: 12, pz: -30, yaw: -6, pitch: 36, bend: 36, twist: -10, hunch: 16, nx: 14, nz: -4, fu: -22, ft: 0, lhx: 18, lhy: 8, lhz: -40, op: 0, hb: 74, hz: 0, hu: -20, aLx: 34, aLy: 10, aLz: -30, aRx: 34, aRy: -10, aRz: -30, cL: 0, cR: 0, claw: 1, lfx: 20, rfx: -16, rfz: 1, rfp: 8 };
 const heldWe = held(3.5, WE.go);
 const weight: KaMove = {
-  long: WE.long, fps: 30, n: 169, slow: [[0, 0.98], [1.2, 3.96], [4.25, 5.6]],
+  long: WE.long, fps: 30, n: 169, slow: [[0, 0.96, 3], [1.2, 3.4, 4], [3.4, 3.96], [4.25, 5.6, 3]],
   pose: beats(WE.long, [
     [0.2, { pz: -14, bend: 30 }], [WE.gather[0], LOW], [WE.gather[1], { ...LOW, pz: -23, hb: 34 }, 'lin'], [f(31), { ...FLUNG, pz: -8, pitch: 6, bend: 8, lhz: 6, lhx: 24, cL: 1, cR: 1, hb: 4, fu: 6, nz: 6 }, 'lin'], [WE.send, FLUNG, 'lin'],
     [1.35, { ...FLUNG, hb: -16, pz: 4 }, 'out'], [1.75, STEER(0.8)], [2.3, STEER(-1)], [2.85, STEER(1)], [3.25, STEER(-0.2)], [WE.hold, HAULED], [WE.go, { ...HAULED, hb: -36, bend: -15 }, 'lin'],
-    [f(122), { ...YANKED, px: 2, pz: -10, pitch: 12, bend: 8, lhx: 32, lhz: 10, hb: 26, aLx: 40, aLz: 12, aRx: 40, aRz: 12, fu: 8, nz: 5 }, 'lin'], [WE.hit, YANKED, 'lin'], [4.25, { ...YANKED, pz: -29, bend: 40, hb: 82 }, 'out'], [4.45, YANKED],
+    [f(122), { ...YANKED, px: 2, pz: -10, pitch: 12, bend: 8, lhx: 32, lhz: 10, hb: 26, aLx: 40, aLz: 12, aRx: 40, aRz: 12, fu: 8, nz: 5 }, 'lin'], [WE.hit, YANKED, 'lin'], [4.25, { ...YANKED, pz: -33, bend: 40, hb: 82 }, 'out'], [4.45, YANKED],
     // (it holds its hands up for it, and sets it back on him)
     [4.85, { ...FLUNG, px: -2, pz: -6, pitch: 8, bend: 16, hunch: 12, fu: 10, nx: 10, nz: 6, lhx: 12, lhy: 12, lhz: -26, op: 0.3, hb: 2, aLz: 34, aRz: 34, hu: 24, lfx: R.lfx, rfx: R.rfx, rfz: 0, rfp: 0 }],
     [5.13, { ...FLUNG, px: -2, pz: -7, pitch: 9, bend: 18, hunch: 13, fu: 6, nx: 10, nz: 5, lhx: 12, lhy: 10, lhz: -34, op: 0.2, hb: 2, aLx: 16, aRx: 16, aLz: 20, aRz: 20, hu: 0 }], [WE.back, { cL: 1, cR: 1, claw: 0.8, hb: 12, hz: 2, pz: -10, fu: -4 }, 'lin'], [5.32, { pz: -13, bend: 30, nz: 1, fu: -18, hb: 24, hz: 0 }, 'out'],
@@ -261,7 +263,7 @@ const REACHED: Partial<Pose> = { px: -8, pz: -13, yaw: 26, pitch: 4, bend: 6, tw
 const THROWN: Partial<Pose> = { px: 10, pz: -22, yaw: -16, pitch: 26, bend: 26, twist: -34, side: 2, hunch: 12, nx: 14, ny: 0, nz: 3, ft: 0, fu: 4, fr: 0, lhx: 44, lhy: -8, lhz: 0, lo: 1, lu: 0.2, lb: 0, op: 1, hb: 62, hs: -8, hh: 0, hu: 2, cL: 0, cR: 1, aLx: 50, aLy: 4, aLz: -4, claw: 0, lfx: 26, rfx: -20, rfz: 2, rfp: 18 };
 const heldCu = held(CU.up, CU.go);
 const curtains: KaMove = {
-  long: CU.long, fps: 30, n: 76, slow: [[0, 0.98], [1.3, 2.5]],
+  long: CU.long, fps: 30, n: 76, slow: [[0, 0.98], [1.3, 2.5, 3]],
   pose: beats(CU.long, [
     [f(5), { pz: -14, bend: 30, twist: -4, lhx: 18, lhz: -34, hb: 24 }], [CU.up, REACHED], [CU.go, { ...REACHED, px: -11, twist: 50, lhx: -34, hb: -24 }, 'lin'],
     [f(32), { ...THROWN, px: 2, pz: -16, yaw: 0, twist: 4, pitch: 14, bend: 14, lhx: 22, lhy: 32, lhz: 14, hb: 20, hs: 6, aLx: 20, aLy: 44, aLz: 14, ft: 26 }, 'lin'], [CU.hit, THROWN, 'lin'], [f(37), { ...THROWN, pz: -25, bend: 32, twist: -42, lhx: 40, lhy: -16, lhz: -8, hb: 72 }, 'out'],
@@ -282,7 +284,7 @@ export const CLIMB = { let: 0.35, off: 1.2, down: 2.1, long: f(78) } as const;
 /** Where it stands once off him (his own lengths: before him, to his left), as gking.gd HUSH has it. */
 export const BESIDE: readonly [number, number] = [-8, 50];
 const climbOff: KaMove = {
-  long: CLIMB.long, fps: 30, n: 79, slow: [[0, 2.6]],
+  long: CLIMB.long, fps: 30, n: 79, slow: [[0, 0.4, 3], [0.4, 1.4], [1.4, 2.6, 3]],
   pose: beats(CLIMB.long, [
     [0.35, { pz: -18, pitch: 20, bend: 38, nz: -2, fu: -30, hb: 40, hz: -2 }], [0.7, { pz: -20, pitch: 22, bend: 40, hb: 0, hz: 8 }],
     // (its weight gone: he comes up out of it like a man out of water, his face to the ceiling)
@@ -304,7 +306,7 @@ export const DIE = { long: 3.6, sword: 0.42, knees: 1.0, fall: 2.45, crown: 1.9 
 const KNELT: Partial<Pose> = { px: -2, pz: -31, pitch: 10, bend: 20, roll: 0, side: 0, twist: 0, yaw: 0, lfx: -32, lfy: 2, lfz: 1.5, lfp: 78, lft: 4, rfx: -32, rfy: -2, rfz: 1.5, rfp: 78, rft: -4, lk: 8, rk: -8, lhx: 10, lhy: 9, lhz: -44, rhx: 10, rhy: -9, rhz: -44, fl: 0, op: 0.2 };
 const LAIN: Partial<Pose> = { px: 14, pz: -51, pitch: 82, bend: 6, hunch: 2, roll: 0, side: 0, twist: 0, nx: 14, ny: 4, nz: 1, ft: 62, fu: 0, fr: 0, lhx: 30, lhy: 12, lhz: -9, rhx: 8, rhy: -26, rhz: -9, lfx: -44, lfz: 2, lfp: 84, rfx: -46, rfz: 2, rfp: 84, op: 0.4 };
 const die: KaMove = {
-  long: DIE.long, fps: 20, n: 73,
+  long: DIE.long, fps: 20, n: 73, slow: [[0.1, 0.5], [1.1, 2.1, 3], [2.7, 3.6, 6]],
   pose: beats(DIE.long, [
     // (struck upright; he stands a moment)
     [0.12, { px: -11, pz: 0, pitch: -8, bend: -4, hunch: 4, twist: 12, nx: 5, nz: 12, fu: 34, fr: 10, lhx: 16, lhy: 22, lhz: -20, op: 1, hb: 46 }, 'lin'], [0.5, { px: -8, pz: 0, bend: -8, twist: 4, fu: 44, rhx: 4, rhy: -20, rhz: -34 }, 'out'],
@@ -342,9 +344,11 @@ const B = KA_BODY, STAND = standing(B);
 export interface Stood { s: Skeleton; x: Extra; head: { c: V3; r: Rot }; p: Pose }
 const NECK_LONG = 22;
 export function standAs(p: Pose, more?: Partial<Bones>, say?: (g: Got) => Partial<Extra>): Stood {
+  // (a foot tipped on its toes stands on them, not under the stones)
+  const lift = (z: number, tip: number): number => Math.max(z, B.ankle * Math.cos(tip * D) + B.ball * Math.sin(Math.max(0, tip) * D) - B.ankle - 0.5);
   const bones = (we: number): Posed => ({
     ...STAND, px: p.px, py: p.py, pz: p.pz, yaw: p.yaw, pitch: p.pitch, roll: p.roll, twist: p.twist, bend: p.bend, side: p.side, hunch: p.hunch,
-    lfx: p.lfx, lfy: p.lfy, lfz: p.lfz, lfp: p.lfp, lft: p.lft, rfx: p.rfx, rfy: p.rfy, rfz: p.rfz, rfp: p.rfp, rft: p.rft, lk: p.lk, rk: p.rk,
+    lfx: p.lfx, lfy: p.lfy, lfz: lift(p.lfz, p.lfp), lfp: p.lfp, lft: p.lft, rfx: p.rfx, rfy: p.rfy, rfz: lift(p.rfz, p.rfp), rfp: p.rfp, rft: p.rft, lk: p.lk, rk: p.rk,
     lhIn: 1, lhx: p.lhx, lhy: p.lhy, lhz: p.lhz, rhIn: 1, rhx: p.rhx, rhy: p.rhy, rhz: p.rhz, wAz: p.wa, wEl: we, wRoll: p.wr, ...more,
   } as Posed);
   let q = bones(p.we);
@@ -366,7 +370,9 @@ export function standAs(p: Pose, more?: Partial<Bones>, say?: (g: Got) => Partia
   s = solve(B, q);
   const ya = (p.yaw + p.twist * 0.7) * D, n: V3 = [p.nx * Math.cos(ya) - p.ny * Math.sin(ya), p.nx * Math.sin(ya) + p.ny * Math.cos(ya), p.nz], L = len(n);
   const head = { c: add(s.neck, L > NECK_LONG ? mul(n, NECK_LONG / L) : n), r: orient(p.ft + ya / D * 0.6, -p.fu, p.fr) };
-  let x: Extra = { sword: { way, across, at: null, sunk: Math.max(0, p.sunk) }, crown: 'on', left: p.gr > 0.6 ? 2 : clamp(p.op), cut: 0, burst: null, smear: [] };
+  // (driven in: as much of the blade is gone as would be under the stones)
+  const under = p.sunk > 0.5 && way[2] < -0.2 ? clamp((s.handR[2] - 0.6) / way[2] + SWORD.blade + SWORD.guard, 0, SWORD.blade - 8) : 0;
+  let x: Extra = { sword: { way, across, at: null, sunk: under }, crown: 'on', left: p.gr > 0.6 ? 2 : clamp(p.op), cut: 0, burst: null, smear: [] };
   if (say) x = { ...x, ...say({ s, x, head }) };
   return { s, x, head, p };
 }
@@ -386,9 +392,9 @@ function smearOf(m: KaMove, t: number, a: number, b: number): Extra['smear'] {
 
 // --- THE HUSH --------------------------------------------------------------------------------------------------------------------------------------------------------------
 const HU = { back: 26, nape: 8, neck: 11, arm: [25, 27], leg: [23, 25] } as const;
-interface HushSay { seat: V3; yaw: number; lean: number; side: number; turn: number; up: number; roll: number; handL: V3 | null; handR: V3 | null; aL: V3; aR: V3; claw: number; hangs: number }
+export interface HushSay { seat: V3; yaw: number; lean: number; side: number; turn: number; up: number; roll: number; handL: V3 | null; handR: V3 | null; aL: V3; aR: V3; claw: number; hangs: number }
 /** Its joints, from where it sits, how it leans, where its hands are. */
-function hushOf(q: HushSay): HushPose {
+export function hushOf(q: HushSay): HushPose {
   const F0: V3 = [Math.cos(q.yaw * D), Math.sin(q.yaw * D), 0], Lf: V3 = [-F0[1], F0[0], 0];
   const up = (deg: number): V3 => { const a = deg * D; return norm(at3(at3([0, 0, Math.cos(a)], F0, Math.sin(a)), Lf, Math.sin(q.side * D) * 0.9)); };
   // (its back a bow: each piece of it further over than the one below)
@@ -423,7 +429,7 @@ export function rider(g: Stood): HushPose {
   place(true); place(false);
   // (its legs: over the shoulders, down before them)
   for (const L of [true, false]) {
-    const k = L ? 1 : -1, hip = at3(h.seat, h.left, 4.2 * k), kn = at3(at3(s.neck, ul, 11 * k), uf, 6, up, 11), ft = at3(at3(s.neck, ul, 11.5 * k, uf, 15), uu, -13);
+    const k = L ? 1 : -1, hip = at3(h.seat, h.left, 4.2 * k), kn = at3(at3(s.neck, ul, 14 * k), uf, 9, up, 14), ft = at3(at3(s.neck, ul, 12.5 * k, uf, 21), uu, -11);
     const a = reach(hip, kn, HU.leg[0] * 0.5, HU.leg[0] * 0.5, up).end, d = reach(a, ft, HU.leg[1] * 0.5, HU.leg[1] * 0.5, uf).end;
     if (L) { h.kneeL = a; h.footL = d; } else { h.kneeR = a; h.footR = d; }
   }
@@ -497,7 +503,7 @@ export function hushFrame(list: string, i: number): { h: HushPose; t: number } {
 const LINKS = 13, LINK = [0, 15, 15, 15, 15, 14, 13, 12, 12, 12, 12, 11, 10];
 const HANGS = new Map<string, Hang[]>();
 /** The mantle and the rest through all of a move, a picture at a time. */
-export function hangsOf(m: KaMove, at0?: (t: number) => Stood, key = ''): Hang[] {
+export function hangsOf(m: KaMove, at0?: (t: number) => Stood, key = '', ground: (x: number) => number = () => 0): Hang[] {
   const id = key || String(Object.values(KA_MOVES).indexOf(m)), have = HANGS.get(id);
   if (have) return have;
   const dt = 1 / 120, out: Hang[] = [], lead = m.loop ? m.long * 2 : 1.2, memo = new Map<number, Stood>();
@@ -557,7 +563,8 @@ export function hangsOf(m: KaMove, at0?: (t: number) => Stood, key = ''): Hang[]
       // (it is heavy: nothing of it goes higher than what it hangs from; only in the charge does it lie out level on the air)
       const top = N[i - 1][2] + (go > 100 ? 1 - i * 0.2 : -LINK[i] * (i < 5 ? 0.42 : 0.16));
       if (N[i][2] > top && top > 1.5) N[i] = [N[i][0], N[i][1], mixn(N[i][2], top, 0.6)];
-      if (N[i][2] < 1.5) N[i] = [N[i][0], N[i][1], 1.5];
+      const fl = 1.5 + ground(N[i][0] - X);
+      if (N[i][2] < fl) N[i] = [N[i][0], N[i][1], fl];
     }
     V = N.map((p, i) => mul(sub(p, P[i]), 1 / dt)).map((v) => { const l = len(v), most = go > 100 ? 900 : 420; return l > most ? mul(v, most / l) : v; });
     P = N;
@@ -581,11 +588,14 @@ export function hangsOf(m: KaMove, at0?: (t: number) => Stood, key = ''): Hang[]
   HANGS.set(id, out);
   return out;
 }
-/** Which picture stands for picture `i` (in a move's slow stretches every other one). */
-export function shownAs(m: { fps: number; n: number; slow?: KaMove['slow'] }, i: number): number {
-  if (i % 2 === 0 || i === m.n - 1) return i;
-  const t = i / m.fps;
-  return m.slow?.some(([a, b]) => t - 1 / m.fps >= a - 1e-6 && t <= b + 1e-6) ? i - 1 : i;
+/** Which picture stands for picture `i` (in a move's slow stretches one for several). */
+export function shownAs(m: { fps: number; n: number; slow?: Slow }, i: number): number {
+  if (i === m.n - 1) return i;
+  for (const [a, b, every] of m.slow ?? []) {
+    const i0 = Math.ceil(a * m.fps - 1e-6), i1 = Math.floor(b * m.fps + 1e-6), k = every ?? 2;
+    if (i >= i0 && i <= i1) return i0 + Math.floor((i - i0) / k) * k;
+  }
+  return i;
 }
 /** Picture `i` of a move; `rides`: the Hush on his back. */
 export function frameOf(m: KaMove, i: number, rides = true): KaFrame {

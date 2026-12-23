@@ -8,6 +8,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { hushAlone, paintKa, paintSolid } from '../src/art/gking_anew';
+import type { Slow } from '../src/art/gking_anew_moves';
 import { HU_LISTS, HU_MOVES, KA_LISTS, KA_MOVES, frameOf, hushFrame, shownAs } from '../src/art/gking_anew_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { encodePng } from './png.mjs';
@@ -16,7 +17,9 @@ import { encodeGrey } from './png_grey';
 const ORDER = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'] as const;
 const arg = (k: string): string | undefined => process.argv.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1);
 const NAMES = ['gking_anew', 'gking_anew_1', 'gking_anew_2'], LISTS: readonly (readonly string[])[] = [KA_LISTS, KA_LISTS.slice(0, 8), HU_LISTS];
-const move = (fig: number, l: string): { n: number; fps: number; slow?: readonly (readonly [number, number])[] } => (fig === 2 ? HU_MOVES[l] : KA_MOVES[l]);
+const move = (fig: number, l: string): { n: number; fps: number; slow?: Slow } => (fig === 2 ? HU_MOVES[l] : KA_MOVES[l]);
+// (these three he begins square to the hall, act3/gking.gd square_of, and does not turn in: seen from four sides only)
+const SQUARE = ['decree', 'weight', 'curtains'], seen = (fig: number, l: string, side: number): boolean => fig === 2 || !SQUARE.includes(l) || [0, 1, 3, 5].includes(side);
 interface Meta { fig: number; side: number; li: number; i: number; w: number; h: number; ax: number; ay: number; at: number }
 if (arg('worker')) {
   // --- one side of one figure painted, its pictures cut to size, into one file
@@ -24,6 +27,7 @@ if (arg('worker')) {
   const metas: Meta[] = [], bufs: Buffer[] = [];
   let at = 0;
   LISTS[fig].forEach((list, li) => {
+    if (!seen(fig, list, side)) return;
     const m = move(fig, list);
     for (let i = 0; i < m.n; i++) {
       if (shownAs(m, i) !== i) continue;
@@ -80,7 +84,7 @@ for (const f of figs) {
   const QUIET = f === 2 ? ['idle', 'wrap'] : ['idle', 'walk', 'reel'];
   const frames: number[][] = [], parts: unknown[] = [], at: number[] = [], sheets: string[] = [], groups: Record<string, number[]> = {}, partOf = new Map<string, number>();
   for (const g of got.filter((q) => q.f === f)) {
-    const v = u32(g.b), num = new Map<string, number>(), rest = LISTS[f].filter((l) => !QUIET.includes(l)).map((l) => [l]);
+    const v = u32(g.b), num = new Map<string, number>(), rest = LISTS[f].filter((l) => !QUIET.includes(l) && seen(f, l, g.s)).map((l) => [l]);
     for (const heap of [QUIET, ...rest]) {
       const ms = g.m.filter((m) => heap.includes(LISTS[f][m.li])).sort((a, b) => b.h - a.h || a.at - b.at), area = ms.reduce((q, m) => q + (m.w + 1) * (m.h + 1), 0);
       // (rows of like heights; of several widths the one that wastes least)
@@ -107,10 +111,10 @@ for (const f of figs) {
       mem += best.w * best.h; disk += png.length; fight.push(best.w * best.h);
       pics += ms.length;
     }
-    LISTS[f].forEach((l, li) => { const m = move(f, l); for (let i = 0; i < m.n; i++) at.push(g.s, li, i, num.get(`${li}:${shownAs(m, i)}`)!); });
+    LISTS[f].forEach((l, li) => { if (!seen(f, l, g.s)) return; const m = move(f, l); for (let i = 0; i < m.n; i++) at.push(g.s, li, i, num.get(`${li}:${shownAs(m, i)}`)!); });
   }
   nsheets += sheets.length;
-  const js = JSON.stringify({ mark: 'anew', figure: NAME, sheets, frames, parts, lens: ORDER.map(() => LISTS[f].map((l) => move(f, l).n)), at, groups });
+  const js = JSON.stringify({ mark: 'anew', figure: NAME, sheets, frames, parts, lens: ORDER.map((_, s) => LISTS[f].map((l) => (seen(f, l, s) ? move(f, l).n : 0))), at, groups });
   disk += js.length;
   writeFileSync(path.join(dir, `${NAME}.json`), js);
 }
