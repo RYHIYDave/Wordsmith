@@ -214,6 +214,8 @@ var scene_pace := 0.0
 ## (the frame the start screen let go of the click that began the game: that press is no blow; main.gd _drop_held_clicks)
 var click_dropped_frame := -1
 var lean := Vector2.ZERO
+var look_up := Vector2.ZERO
+var look_want := Vector2.ZERO
 var world := Vector2.ZERO
 var home := Vector2.ZERO
 ## (render.ts: his picture's side is read from fx, fy as he is drawn, so it follows his facing however it is set: on coming into
@@ -1905,7 +1907,10 @@ func _process(dt: float) -> void:
 	last.step(dt)
 	if cw != null:
 		cw.step(dt)
-	_cam.offset = Vector2(0, -24 - (_lift - ride_lift - fling_lift)) + lean + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if _shake > 0.0 else Vector2.ZERO)
+	# (a boss far bigger than the picture draws the eye up toward him while he is fought: act3/moth_anew.gd asks for it each frame; asked no more, it goes back)
+	look_up = look_up.lerp(look_want, 1.0 - exp(-dt * 2.4)) if look_want != Vector2.ZERO or look_up.length() > 0.5 else Vector2.ZERO
+	look_want = Vector2.ZERO
+	_cam.offset = Vector2(0, -24 - (_lift - ride_lift - fling_lift)) + lean + look_up.round() + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if _shake > 0.0 else Vector2.ZERO)
 	if _kick > 0.3:
 		var kv := Vector2(roundf(randf_range(-_kick, _kick)), roundf(randf_range(-_kick, _kick) * 0.6)) * 2.0
 		# (KICKED ONE WAY, a boss's entrance (boss_cine.gd `kick`, `down`): the picture thrown down only, the ground toward us; what would have

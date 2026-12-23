@@ -249,7 +249,9 @@ void fragment() {
 			sound("smoke_puff", -2.0, 0.6)
 		if due("up", RISE):
 			sound("surge_wave", 1.0, 0.95)
-			sound("wolf_aggro", 5.0, 0.6)
+			# (painted anew it makes no roar of it: only the mist coming off it)
+			if not WolfAnew.mine(m.art):
+				sound("wolf_aggro", 5.0, 0.6)
 			hero.kick(5.0)
 			for i in 44:
 				var g := randf() * TAU

@@ -72,6 +72,8 @@ export interface WaPose {
   /** Seconds after which it comes round again to where it was (its stand, its walk), 0: it does not. */
   loop: number;
   rimless?: boolean;
+  /** Its tail swung out to its right, degrees. */
+  tailSide?: number;
 }
 export const WA_STAND: WaPose = {
   t: 0, root: [0, 0, 0], pitch: 0, turn: 0, roll: 0, pawsTurn: 0, bend: 0, arch: 0, stretch: 0, neckUp: 0, headUp: 0, headTurn: 0, headTilt: 0, jaw: 0.12, snarl: 0.55, ears: 0.4,
@@ -359,7 +361,7 @@ export function solidOf(p: WaPose): WaSolid {
   }
 
   // ITS TAIL: a brush of fog, long, its hairs run out into the air
-  const bk = J.dir(B, MID, [-1, 0, 0]), pts: V3[] = [B([-34, 0, 65])];
+  const ts = (p.tailSide ?? 0) * D, bk = J.dir(B, MID, [-Math.cos(ts), -Math.sin(ts), 0]), pts: V3[] = [B([-34, 0, 65])];
   for (let i = 0; i < 5; i++) { const an = (-62 + p.tailUp + i * 13 + wave(0.5, -i * 0.14) * 6) * D; pts.push(add(add(pts[i], mul(norm(add(mul(bk, Math.cos(an)), add([0, 0, Math.sin(an)], mul(w1, 0.35 + (1 - g) * 0.9)))), 11.5 * K)), mul(p.tailLag, 0.05 * (i + 1)))); }
   if (p.gone < 0.4) for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
     const h = hash(i, j, 81), dirT = norm(sub(pts[i + 1], pts[i])), up = norm(cross(dirT, side)), ang = (j / 4) * Math.PI * 2 + i, n = add(mul(side, Math.cos(ang)), mul(up, Math.sin(ang)));

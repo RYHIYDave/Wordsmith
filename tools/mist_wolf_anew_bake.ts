@@ -33,7 +33,7 @@ if (arg('worker')) {
     if (!seen(list, side)) continue;
     for (let i = 0; i < m.n; i++) {
       if (pictureOf(list, i) !== i) continue;
-      const fr = frameOf(list, i), p = (list === 'breath' ? paintBreath : paintWa)(fr, EIGHT_VIEW[side as 'front']);
+      const fr = frameOf(list, i, side), p = (list === 'breath' ? paintBreath : paintWa)(fr, EIGHT_VIEW[side as 'front']);
       const { w: W, h: H, d } = p.px;
       let x0 = W, x1 = -1, y0 = H, y1 = -1;
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }

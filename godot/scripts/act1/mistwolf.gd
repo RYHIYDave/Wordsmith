@@ -22,6 +22,8 @@
 ##     (0.5 s, 0.8 s), on the nearest whole floor to where its mist rises (or halfway to it).
 extends "res://scripts/act1/f9_boss.gd"
 
+const WolfAnew := preload("res://scripts/act1/mistwolf_anew.gd")
+
 ## (its own lengths to a length; WOLF_PLAY.walk)
 const WK := 1.1
 const WALK := {"pace": 2.4, "frames": 10, "fps": 16}
@@ -131,6 +133,9 @@ func aloft(m) -> bool:
 
 func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	var move := move_of(a["id"])
+	# (painted anew it rears higher than the picture: mistwolf_anew.gd)
+	if WolfAnew.WOLF_ANEW and ((move == "howl" and t0 < 2.4) or (move == "claw" and t0 < 0.95)):
+		WolfAnew.looked_up_to(m, hero, WolfAnew.HIGH["howl" if move == "howl" else "claw"])
 	var h: Vector2 = hero.world
 	var p := act_peril()
 	var x0: Vector2 = m.world

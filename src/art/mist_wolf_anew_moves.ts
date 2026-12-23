@@ -30,16 +30,17 @@ const BITE: Key<WaPose>[] = [
   [0.55, { root: [-27, 0, -21], pitch: -5, bend: -19, neckUp: -18, jaw: 0.45, eyes: 1.8 }],
   [0.6, { root: [2, 0, 16], pitch: -24, bend: 0, stretch: 0.8, neckUp: 22, headUp: 14, headTurn: 0, jaw: 1, gather: 0.4, claws: 1, pawFL: [46, 17, 46], pawFR: [54, -17, 38], pawHL: [-30, 15, 1], pawHR: [-25, -15, 4], tailUp: 14 }, 'in'],
   [0.633, { root: [12, 0, 15], pitch: 4, stretch: 1, neckUp: 14, headUp: 4, gather: 0.12, pawFL: [62, 17, 16], pawFR: [68, -17, 11], pawHL: [-24, 14, 26], pawHR: [-20, -14, 20] }, 'lin'],
-  [0.667, { root: [7, 0, -8], pitch: 21, stretch: 0.25, neckUp: -30, headUp: -26, jaw: 0, snarl: 1, gather: 0.42, pawFL: [48, 18, 0], pawFR: [54, -18, 0], pawHL: [-13, 14, 13], pawHR: [-8, -14, 10], tailUp: 26 }, 'lin'],
+  // (it comes down beside you, on the side toward the eye, its head laid over, and shuts across you)
+  [0.667, { root: [6, -18, -8], pitch: 18, turn: -15, bend: -8, roll: -9, stretch: 0.25, neckUp: -24, headUp: -9, headTurn: 16, headTilt: -18, jaw: 0, snarl: 1, gather: 0.42, pawFL: [42, 2, 0], pawFR: [38, -48, 0], pawHL: [-13, 3, 13], pawHR: [-8, -27, 10], tailUp: 26 }, 'lin'],
   // (the weight of it comes in after the teeth, down on them)
-  [0.734, { root: [7, 0, -11], pitch: 21, neckUp: -30, headUp: -26, arch: -4, gather: 0.6, pawHL: [-15, 17, 0], pawHR: [-8, -16, 0], tailUp: 10 }, 'out'],
-  [0.834, { root: [7, 0, -11.5], arch: -5 }],
-  // (it shakes what it has, and tears its head up and away)
-  [0.93, { arch: 0, turn: 10, bend: 26, roll: 13, headTurn: 34, headTilt: 26, root: [8, 3, -11], pawHR: [-7, -14, 9] }],
-  [1.04, { turn: -10, bend: -26, roll: -13, headTurn: -36, headTilt: -26, root: [8, -3, -11], pawHL: [-14, 17, 8], pawHR: [-7, -17, 0] }],
-  [1.12, { turn: 5, bend: 12, roll: 6, headTurn: 18, headTilt: 12, root: [8, 1, -8], pawHL: [-15, 16, 0] }],
-  [1.27, { turn: 0, bend: 0, roll: 0, headTurn: -8, headTilt: 0, root: [7, 0, 3], pitch: -16, neckUp: 34, headUp: 26, jaw: 0.9, bristle: 0.8, pawFL: [44, 17, 8], pawFR: [53, -17, 0], pawHL: [-15, 15, 0], pawHR: [-7, -15, 0], tailUp: 4, gather: 0.75, stretch: 0 }],
-  [1.44, { root: [11, 0, -2], pitch: 2, neckUp: 0, headUp: -4, headTurn: 0, jaw: 0.4, pawFL: [36, 16, 0], pawFR: [50, -16, 6], eyes: 1.2 }],
+  [0.734, { root: [6, -18, -11], pitch: 19, arch: -4, neckUp: -24, gather: 0.6, pawHL: [-15, 11, 0], pawHR: [-8, -24, 0], tailUp: 10 }, 'out'],
+  [0.834, { root: [6, -18, -11.5], arch: -5 }],
+  // (it shakes what it has: the whole back wrenched one way and the other, a hind paw torn off the floor each time)
+  [0.95, { arch: 0, turn: -24, bend: -26, roll: -18, headTurn: -6, headTilt: -36, root: [6, -14, -9], pawHR: [-7, -22, 9] }],
+  [1.06, { turn: 0, bend: 12, roll: 6, headTurn: 24, headTilt: 10, root: [6, -19, -9], pawHL: [-14, 13, 8], pawHR: [-7, -25, 0] }],
+  [1.15, { turn: -10, bend: -10, roll: -7, headTurn: 0, headTilt: -14, root: [6, -10, -8], pawHL: [-15, 12, 0] }],
+  [1.32, { turn: 0, bend: 0, roll: 0, headTurn: -8, headTilt: 0, root: [7, 0, 3], pitch: -16, neckUp: 34, headUp: 26, jaw: 0.9, bristle: 0.8, pawFL: [42, 14, 8], pawFR: [44, -30, 0], pawHL: [-15, 13, 0], pawHR: [-7, -18, 0], tailUp: 4, gather: 0.75, stretch: 0 }],
+  [1.46, { root: [11, 0, -2], pitch: 2, neckUp: 0, headUp: -4, headTurn: 0, jaw: 0.4, pawFL: [36, 16, 0], pawFR: [50, -16, 6], eyes: 1.2 }],
   [1.6, { ...S, root: [END, 0, 0], ...paws(END) }],
 ];
 
@@ -57,10 +58,11 @@ const CLAW: Key<WaPose>[] = [
   [0.787, { root: [8, 0, 3], pitch: -26, turn: -4, bend: -10, roll: -8, pawFL: [50, 26, 58], headTurn: 6 }, 'in'],
   [0.82, { root: [11, 0, -3], pitch: -15, turn: -27, bend: -22, roll: -19, headUp: -14, headTurn: 20, pawFL: [56, -38, 6], pawFR: [34, -30, 30] }, 'lin'],
   [0.934, { root: [-2, 0, 20], pitch: -68, turn: 0, bend: 0, roll: 0, headUp: -20, neckUp: 4, headTurn: 0, jaw: 1, pawFL: [-2, 22, 142], pawFR: [2, -22, 138], gather: 1, stretch: 0.3 }, 'out'],
-  [1.0, { root: [13, 0, -17], pitch: 19, neckUp: -22, headUp: -8, pawFL: [50, 19, 0], pawFR: [55, -19, 0], pawHL: [-16, 15, 15], pawHR: [-11, -15, 12], gather: 0.4, stretch: 0, tailUp: 28 }, 'in'],
-  [1.1, { root: [13, 0, -21], pitch: 21, neckUp: -25, pawHL: [-16, 16, 0], pawHR: [-10, -16, 0] }, 'out'],
-  [1.33, { root: [13, 0, -17], pitch: 14, neckUp: -14, jaw: 0.6, gather: 0.8, tailUp: 0, eyes: 1.5 }],
-  [1.6, { root: [13, 0, -4], pitch: 3, neckUp: -4, headUp: -4, pawFL: [40, 17, 8], pawFR: [50, -17, 0], claws: 0.5, bristle: 0.5 }],
+  // (both paws either side of you, its face down past your shoulder on the side toward the eye, open)
+  [1.0, { root: [12, -15, -17], pitch: 19, turn: -13, bend: -9, roll: -8, neckUp: -20, headUp: 0, headTurn: 8, headTilt: -16, pawFL: [49, 8, 0], pawFR: [49, -46, 0], pawHL: [-16, 10, 15], pawHR: [-11, -20, 12], gather: 0.4, stretch: 0, tailUp: 28 }, 'in'],
+  [1.1, { root: [12, -15, -21], pitch: 21, neckUp: -23, pawHL: [-16, 12, 0], pawHR: [-10, -21, 0] }, 'out'],
+  [1.33, { root: [11, -7, -17], pitch: 14, turn: -6, bend: -5, roll: -4, neckUp: -14, headTurn: 4, headTilt: -8, jaw: 0.6, gather: 0.8, tailUp: 0, eyes: 1.5 }],
+  [1.6, { root: [13, 0, -4], pitch: 3, turn: 0, bend: 0, roll: 0, headTurn: 0, headTilt: 0, neckUp: -4, headUp: -4, pawFL: [40, 17, 8], pawFR: [50, -17, 0], claws: 0.5, bristle: 0.5 }],
   [1.9, { ...S, root: [END, 0, 0], ...paws(END) }],
 ];
 
@@ -218,8 +220,23 @@ function looseOf(l: WaList): Loose[] {
   LOOSE.set(l, out);
   return out;
 }
+/** IT TURNED OVER ACROSS ITS OWN LENGTH, painted so and never flipped: what it did to its right it does to its left. */
+function other(p: WaPose): WaPose {
+  const y = (v: V3): V3 => [v[0], -v[1], v[2]];
+  return { ...p, root: y(p.root), turn: -p.turn, bend: -p.bend, roll: -p.roll, headTurn: -p.headTurn, headTilt: -p.headTilt, pawFL: y(p.pawFR), pawFR: y(p.pawFL), pawHL: y(p.pawHR), pawHR: y(p.pawHL), lag: y(p.lag), tailLag: y(p.tailLag), wind: y(p.wind) };
+}
+/** Seen from these the side toward the eye is its left: in the bite and the claws its head comes down there (from the others, to its right). */
+const LEFT_NEAR = ['frontL', 'backL', 'sideL'];
+/** It `t` seconds into `list` as it is painted for one of its sides. */
+export function poseOf(list: string, t: number, side = 'front'): WaPose {
+  const p = poseAt(list, t), q = (list === 'attack' || list === 'claw') && LEFT_NEAR.includes(side) ? other(p) : p;
+  // (from straight behind and before: the fog and the tail blown to one side, never between its legs)
+  if (side !== 'away' && side !== 'toward') return q;
+  const a = 0.95, w = q.wind;
+  return { ...q, tailSide: 58, wind: [w[0] * Math.cos(a) - w[1] * Math.sin(a), w[0] * Math.sin(a) + w[1] * Math.cos(a), w[2] + 2] };
+}
 /** It `t` seconds into `list`, over the floor point the rules have carried it to. */
-export function poseOf(list: string, t: number): WaPose {
+function poseAt(list: string, t: number): WaPose {
   const l = list as WaList;
   if (l === 'breath') return breath(t);
   if (l === 'idle') return idle(t);
@@ -230,7 +247,7 @@ export function poseOf(list: string, t: number): WaPose {
   const off = (v: V3): V3 => [v[0] - c, v[1], v[2]];
   return { ...p, t, loop: 0, root: [p.root[0] - c + sh * 0.7 * Math.sin(t * 88), p.root[1] + sh * 0.6 * Math.sin(t * 97 + 1), p.root[2] + sh * 0.35 * Math.sin(t * 79)], pawFL: off(p.pawFL), pawFR: off(p.pawFR), pawHL: off(p.pawHL), pawHR: off(p.pawHR), lag: q.lag, tailLag: q.tail, wind: q.wind, rimless: l === 'die' && t > 1.2 };
 }
-export const frameOf = (l: WaList, i: number): WaPose => poseOf(l, i / WA_MOVES[l].fps);
+export const frameOf = (l: WaList, i: number, side = 'front'): WaPose => poseOf(l, i / WA_MOVES[l].fps, side);
 /** The picture frame `i` of a list shows: where it is held, or gone into its cloud, one picture for two frames; for its last steps back to its stand too. */
 export function pictureOf(l: WaList, i: number): number {
   const t = i / WA_MOVES[l].fps, two = l === 'attack' ? (t > 0.35 && t < 0.53) || t > 1.14 : l === 'claw' ? (t > 0.44 && t < 0.58) || t > 1.12 : l === 'howl' ? t < 0.6 || t > 0.95 : l === 'lunge' ? t < 0.66 || t > 1.1 : l === 'cloud' ? t < 0.5 || (t > 0.8 && !HURTS.some((h) => t > h - 0.1 && t < h + 0.07)) : false;

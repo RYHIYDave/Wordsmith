@@ -69,6 +69,16 @@ static func hold(m) -> void:
 		m.art.want("die", here)
 
 
+## Reared up it is higher than the picture: the eye goes up with it as far as its head and its name need (hero.gd look_want), from the moment it gathers.
+static func looked_up_to(m, hero, high: float) -> void:
+	if not mine(m.art) or not hero.has_method("kick"):
+		return
+	var V: Vector2 = hero.get_viewport_rect().size
+	var y: float = V.y / 2.0 + 24.0 + (m.position.y - hero.position.y) - (TOP + high) * 2.0 - 30.0
+	if y < 26.0:
+		hero.look_want = Vector2(0, maxf(-150.0, y - 26.0))
+
+
 ## Each picture of it (monster.gd _show, by anew.gd): its colours looked up while it shows these.
 static func shows(m, list: String, _i: int) -> void:
 	var s: CanvasItem = m._sprite
