@@ -31,7 +31,7 @@ func run(main, hero, d: String) -> void:
 	await _till(Phys.OVER)
 	for i in 3:
 		await M.get_tree().process_frame
-	_line(boss.cine == null and str(boss.art.name) == "physician" and Phys.scene_of(boss) == null, "his fight's own pictures on him (%s)" % boss.art.name)
+	_line(boss.cine == null and str(boss.art.name) in ["physician", "physician_anew"] and Phys.scene_of(boss) == null, "his fight's own pictures on him (%s)" % boss.art.name)
 	# (`--bedfight=0`: without the fight)
 	if M._arg("bedfight") == "0":
 		print("NEXTBED: %d checks, %d wrong" % [n, bad])
