@@ -9,7 +9,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { KEY, TK_CANVAS, keyAt, paintTk } from '../src/art/turnkey_key';
-import { CUT, FALL, HAUL, LOCK, TILE3, TK_LISTS as TA_LISTS, TK_MOVES as TA_MOVES, WAKE, frameOf, stoodAt } from '../src/art/turnkey_key_moves';
+import { CUT, FALL, HAUL, LOCK, PLAIN, TILE3, TK_LISTS as TA_LISTS, TK_MOVES as TA_MOVES, WAKE, frameOf, stoodAt } from '../src/art/turnkey_key_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { shrunk } from '../src/art/turnkey_key';
 import { stage } from '../src/art/skin';
@@ -42,6 +42,8 @@ if (arg('worker')) {
       // (what light his coals give off: a point before his face, when his face is to be seen)
       const e = p.at([fr.head.c[0] + fr.head.r[0][0] * 7, fr.head.c[1] + fr.head.r[0][1] * 7, fr.head.c[2] + fr.head.r[0][2] * 7]);
       if (!fr.fall && fr.eyes > 0.5 && !['back', 'away', 'backL'].includes(side)) L.push({ x: r2(e[0] - x0), y: r2(e[1] - y0), r: 2.6, color: '#ff4f8a', a: 0.4 });
+      // (and his lantern)
+      if (fr.lamp && fr.lamp.k > 0.08) { const q = p.at(fr.lamp.c); L.push({ x: r2(q[0] - x0), y: r2(q[1] - y0), r: 13, color: '#ff9a48', a: +(0.42 * fr.lamp.k).toFixed(2) }); }
       metas.push({ list, i, w, h, ax: p.ax - x0, ay: p.ay - y0, at, lights: L });
       bufs.push(b);
       at += b.length;
@@ -58,9 +60,9 @@ const handOf = (side: string, list: string): number[][] => Array.from({ length: 
 const AT = Object.fromEntries(ORDER.map((s) => { const w = shrunk(stage(EIGHT_VIEW[s], 0, 0, TK_CANVAS)); return [s, (q: readonly [number, number, number]) => w.at(q as never) as unknown as number[]]; }));
 const hand = Object.fromEntries((['haul', 'miss'] as const).map((l) => [l, ORDER.map((s) => handOf(s, l))]));
 // --- how high the top of his cap is, a move at a time (as bars_by_figure.gd counts it: half dots, and room for the bar): his name stands over it, never on it
-const tops = Object.fromEntries((['wake', 'cut', 'haul', 'lock'] as const).map((l) => [l, Array.from({ length: TA_MOVES[l].n }, (_, i) => { const h = stoodAt(TA_MOVES[l], i / TA_MOVES[l].fps).head, c = h.c, u = h.r[2]; return Math.max(44, Math.round(-AT.side([c[0] + u[0] * 8, c[1] + u[1] * 8, c[2] + u[2] * 8])[1] / 2 + 8)); })]));
+const tops = Object.fromEntries((['wake', 'right', 'left', 'cut', 'haul', 'lock'] as const).map((l) => [l, Array.from({ length: TA_MOVES[l].n }, (_, i) => { const h = stoodAt(TA_MOVES[l], i / TA_MOVES[l].fps).head, c = h.c, u = h.r[2]; return Math.max(44, Math.round(-AT.side([c[0] + u[0] * 8, c[1] + u[1] * 8, c[2] + u[2] * 8])[1] / 2 + 8)); })]));
 const path1 = (list: string, a: number, b: number): number[][] => Array.from({ length: Math.round((b - a) * 60) + 1 }, (_, i) => { const p = keyAt(stoodAt(TA_MOVES[list], a + i / 60).key, (KEY.bit0 + KEY.bit1) / 2); return p.map((v) => +(v / TILE3).toFixed(3)); });
-const paths = Object.fromEntries((['cut', 'haul', 'lock'] as const).map((l) => [l, (TA_MOVES[l].sheet ?? []).map(([a, b]) => ({ from: a, to: b, every: 1 / 60, bit: path1(l, a, b) }))]));
+const paths = Object.fromEntries((['right', 'left', 'cut', 'haul', 'lock'] as const).map((l) => [l, (TA_MOVES[l].sheet ?? []).map(([a, b]) => ({ from: a, to: b, every: 1 / 60, bit: path1(l, a, b) }))]));
 if (process.argv.includes('numbers')) {
   // (`numbers`: only these written again, his pictures left as they are)
   const f = path.join(dir, `${NAME}.json`);
@@ -99,14 +101,14 @@ INK.forEach((c, i) => near.set(c, i + 1));
 for (const c of cols.slice(255)) near.set(c, INK.reduce((p, q, i) => (dist(c, q) < dist(c, INK[p]) ? i : p), 0) + 1);
 // --- the sheets: a side's quiet lists together, each of its moves by itself
 for (const f of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png`).test(f)) rmSync(path.join(dir, f));
-const QUIET = ['idle', 'walk', 'reel', 'miss'];
+const QUIET = ['idle', 'walk', 'reel', 'miss'], PLAINS = ['right', 'left'];
 const frames: number[][] = [], parts: unknown[] = [], at: number[] = [], sheets: string[] = [], groups: Record<string, number[]> = {};
 const lens = ORDER.map(() => TA_LISTS.map(() => 0));
 let mem = 0, disk = 0;
 const partOf = new Map<string, number>();
 for (const g of got) {
   const si = ORDER.indexOf(g.s as 'front'), v = new Uint32Array(g.b.buffer.slice(g.b.byteOffset, g.b.byteOffset + g.b.length));
-  const heaps = [QUIET.filter((l) => lists.includes(l)), ...lists.filter((l) => !QUIET.includes(l)).map((l) => [l])].filter((h) => h.length);
+  const heaps = [QUIET.filter((l) => lists.includes(l)), PLAINS.filter((l) => lists.includes(l)), ...lists.filter((l) => !QUIET.includes(l) && !PLAINS.includes(l)).map((l) => [l])].filter((h) => h.length);
   for (const heap of heaps) {
     const ms = g.m.filter((m) => heap.includes(m.list)).sort((a, b) => b.h - a.h || a.at - b.at);
     const area = ms.reduce((q, m) => q + (m.w + 1) * (m.h + 1), 0);
@@ -137,7 +139,7 @@ for (const g of got) {
     mem += best.w * best.h; disk += png.length;
   }
 }
-writeFileSync(path.join(dir, `${NAME}.json`), JSON.stringify({ mark: 'anew', figure: NAME, sheets, frames, parts, lens, at, groups, hand, tops, paths, cell_row: { cut: CUT, haul: HAUL, lock: LOCK, wake: WAKE, fall: FALL } }));
+writeFileSync(path.join(dir, `${NAME}.json`), JSON.stringify({ mark: 'anew', figure: NAME, sheets, frames, parts, lens, at, groups, hand, tops, paths, cell_row: { plain: PLAIN, cut: CUT, haul: HAUL, lock: LOCK, wake: WAKE, fall: FALL } }));
 const ink = new Uint8Array(256 * 4);
 INK.forEach((c, i) => { ink[(i + 1) * 4] = c & 255; ink[(i + 1) * 4 + 1] = (c >> 8) & 255; ink[(i + 1) * 4 + 2] = (c >> 16) & 255; ink[(i + 1) * 4 + 3] = c >>> 24; });
 writeFileSync(path.join(dir, `${NAME}_ink.png`), encodePng(256, 1, Buffer.from(ink)));

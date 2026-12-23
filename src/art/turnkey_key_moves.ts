@@ -59,6 +59,8 @@ export interface TkMove {
   sheet?: readonly (readonly [number, number])[];
   /** The mantle thrown up by a blow: how hard, at a moment. */
   gust?: (t: number) => number;
+  /** His cloth and keys hang heavy and swing late and little. */
+  calm?: boolean;
   /** From when nobody is in the coat any more. */
   empties?: number;
 }
@@ -67,23 +69,22 @@ const IDLE = 2.8, idle: TkMove = {
   long: IDLE, fps: 15, n: 42, loop: true,
   pose: (t) => { const a = (t / IDLE) * Math.PI * 2, br = Math.sin(a); return { ...LEAN, pz: LEAN.pz + 0.8 * br, gz: LEAN.gz - 0.8 * br, bend: LEAN.bend - 2 * br, ft: LEAN.ft + 10 * Math.sin(a * 0.5) ** 2 - 14 * sm((t - 1.6) / 0.3) * (1 - sm((t - 2.3) / 0.4)), eyes: 1 }; },
 };
-// HIS PACE: a lope, 3 tiles a second, bent under the key, long thin legs thrown out before him; one leg a little longer in it than the other.
-const PACE = 3 * TILE3, WALK = 0.8, LONG = 0.36, LAG = 0.46;
+// HIS PACE: 3 tiles a second, and calm: long flat strides, the heel down first, his back and the key on it hardly moving; what swings, swings late and little.
+const PACE = 3 * TILE3, WALK = 0.84, DOWN = 0.5;
 const step = (u0: number): { x: number; z: number; p: number } => {
-  const u = ((u0 % 1) + 1) % 1, far = PACE * WALK * LONG;
-  if (u < LONG) return { x: far * (0.56 - u / LONG), z: 0, p: u > LONG * 0.6 ? 34 * ((u / LONG - 0.6) / 0.4) : -8 * (1 - clamp(u / 0.06)) };
-  const k = (u - LONG) / (1 - LONG), e = k * k * (3 - 2 * k);
-  return { x: far * (-0.44 + e) - 9 * Math.sin(Math.PI * k) * (1 - k), z: 20 * Math.sin(Math.PI * Math.min(1, k * 1.05)) * (1 - 0.45 * k), p: 34 + 26 * Math.sin(Math.PI * k) - 42 * sm(k) };
+  const u = ((u0 % 1) + 1) % 1, far = PACE * WALK * DOWN;
+  if (u < DOWN) { const v = u / DOWN; return { x: far * (0.54 - v), z: 0, p: v < 0.16 ? -20 * (1 - v / 0.16) : v > 0.72 ? 30 * ((v - 0.72) / 0.28) : 0 }; }
+  const k = (u - DOWN) / (1 - DOWN);
+  return { x: far * (-0.46 + sm(k)), z: 6.5 * Math.sin(Math.PI * k), p: 30 - 50 * sm(k) };
 };
 const walk: TkMove = {
-  long: WALK, fps: 20, n: 16, loop: true, go: PACE,
+  long: WALK, fps: 16 / WALK, n: 16, loop: true, go: PACE, calm: true,
   pose: (t) => {
-    const u = t / WALK, L = step(u), R = step(u - LAG), a = u * Math.PI * 2, land = (q: number): number => { const v = (((u - q) % 1) + 1) % 1; return v < 0.5 ? Math.sin(Math.PI * Math.min(1, v / 0.3)) : 0; };
-    const sink = 5.5 * land(0) + 7.5 * land(LAG), up = 3.5 * (1 - Math.max(land(0), land(LAG)));
-    return { ...LEAN, ...CARRY, px: 4, pz: -6 - sink + up, py: -2.4 * Math.cos(a - 1.0), roll: -5 * Math.cos(a - 1.0), yaw: -4 - 11 * Math.cos(a), twist: 6 + 14 * Math.cos(a), pitch: 26 + sink * 0.5, bend: 20, fu: 20, lfx: L.x, lfz: L.z, lfp: L.p, rfx: R.x, rfz: R.z, rfp: R.p, lft: 6, rft: -8, ke: 50 - sink * 1.4 + up, gz: 7.5 - sink * 0.25, eyes: 1.2 };
+    const u = t / WALK, L = step(u), R = step(u + 0.5), a = u * Math.PI * 2, bob = Math.cos(2 * a - 0.5);
+    return { ...LEAN, ...CARRY, px: 3, pz: -10 - 0.9 * bob, py: -1.2 * Math.cos(a - 1.2), roll: -1.2 * Math.cos(a - 1.2), yaw: -4 - 5 * Math.cos(a), twist: 6 + 6 * Math.cos(a), pitch: 20, bend: 18, fu: 14, lfx: L.x, lfz: L.z, lfp: L.p, rfx: R.x, rfz: R.z, rfp: R.p, lft: 6, rft: -8, ke: 52 - 0.5 * bob, eyes: 1.2 };
   },
 };
-/** THE SAME LOPE STRUCK? No: he reels where he is. The key held across him, thrown back a step, every key on him flung up. */
+/** HE REELS where he is, struck. The key held across him, thrown back a step, every key on him flung up. */
 const BRACE: Partial<Pose> = { px: -2, pz: -9, yaw: -10, twist: -14, pitch: 6, bend: 6, hunch: 16, gx: 13, gy: -5, gz: -14, ka: -96, ke: -58, ba: -20, be: 0, hr: -8, hl: -20, two: 1, lfx: 12, lfy: 3, rfx: -12, rfy: -4, rft: -34, nx: 9, nz: 12, ft: 0, jaw: 0.3, eyes: 1.4 };
 const reel: TkMove = {
   long: 0.42, fps: 24, n: 10, gust: (t) => (t < 0.12 ? 1 : 0),
@@ -116,11 +117,28 @@ const BACK: Partial<Pose> = {
 const OUT: Partial<Pose> = { ...BACK, px: 14, yaw: -44, twist: -46, pitch: 12, bend: 8, gx: 2, gy: -23, gz: -8, ka: -140, ke: 12, ba: -230, be: 0, ft: 14 };
 export const CUT = { first: 0.8, second: 1.14 } as const;
 const cut: TkMove = {
-  long: 1.8, fps: 30, n: 54, sheet: [[0.735, CUT.first + 0.07], [CUT.second - 0.067, CUT.second + 0.08]],
-  pose: beats(1.8, [
+  long: 1.7, fps: 30, n: 51, sheet: [[0.735, CUT.first + 0.07], [CUT.second - 0.067, CUT.second + 0.08]],
+  pose: beats(1.7, [
     [0.2, { ...REAR, px: -3, pz: -11, gx: 14, gy: -14, gz: -14, ka: -80, ke: -20, ba: -10, twist: -20 }], [0.44, REAR, 'out'], [0.73, { ...REAR, px: -12, twist: -54, ka: -166 }, 'lin'],
-    [CUT.first, THROUGH, 'lin'], [CUT.first + 0.134, WRUNG, 'lin'], [CUT.second - 0.067, { ...WRUNG, twist: 62, ka: 158, gx: 0, gy: 22, pz: -18 }, 'out'], [CUT.second, BACK, 'lin'], [CUT.second + 0.134, OUT, 'lin'], [CUT.second + 0.3, { ...OUT, pz: -15 }, 'out'], [1.8, LEAN],
-  ]),
+    [CUT.first, THROUGH, 'lin'], [CUT.first + 0.134, WRUNG, 'lin'], [CUT.second - 0.067, { ...WRUNG, twist: 62, ka: 158, gx: 0, gy: 22, pz: -18 }, 'out'], [CUT.second, BACK, 'lin'], [CUT.second + 0.134, OUT, 'lin'], [CUT.second + 0.3, { ...OUT, pz: -15 }, 'out'], [1.7, BRACE],
+  ], BRACE),
+};
+/** THE EVERYDAY BLOW: once across, from his right or from his left, never into the floor. */
+export const PLAIN = 0.75;
+const right: TkMove = {
+  long: 1.3, fps: 30, n: 39, sheet: [[PLAIN - 0.065, PLAIN + 0.07]],
+  pose: beats(1.3, [
+    [0.16, { ...REAR, px: -4, pz: -11, gx: 8, gy: -16, gz: -13, ka: -100, ke: -16, ba: -30, twist: -28 }], [0.4, REAR, 'out'], [PLAIN - 0.0667, { ...REAR, px: -12, twist: -54, ka: -166 }, 'lin'],
+    [PLAIN, THROUGH, 'lin'], [PLAIN + 0.134, { ...WRUNG, px: 6 }, 'lin'], [PLAIN + 0.24, { ...WRUNG, px: 5, pz: -14 }, 'out'], [1.3, BRACE],
+  ], BRACE),
+};
+const WOUND: Partial<Pose> = { ...WRUNG, px: -10, pz: -10, twist: 62, yaw: 40, ka: 158, gx: -2, gy: 22, gz: -11, pitch: 4, bend: -2, lfx: -16, lfy: 6, lfz: 0, lfp: 0, rfx: 16, rfy: -4, rfz: 0, rfp: 0, rft: 0, jaw: 0.8 };
+const left: TkMove = {
+  long: 1.3, fps: 30, n: 39, sheet: [[PLAIN - 0.065, PLAIN + 0.07]],
+  pose: beats(1.3, [
+    [0.18, { ...WOUND, px: -4, twist: 30, ka: 90, gx: 10, gy: 14, ba: 160 }], [0.42, WOUND, 'out'], [PLAIN - 0.0667, { ...WOUND, px: -12, twist: 66, ka: 164 }, 'lin'],
+    [PLAIN, BACK, 'lin'], [PLAIN + 0.134, OUT, 'lin'], [PLAIN + 0.24, { ...OUT, pz: -15 }, 'out'], [1.3, { ...BRACE, ba: -380 }],
+  ], BRACE),
 };
 
 // --- 2 THE IRONS, THE HAUL -------------------------------------------------------------------------------------------------------------------------------------------
@@ -138,7 +156,7 @@ const POST: Partial<Pose> = { gx: 4, gy: -20, gz: -14, ka: -90, ke: -84, ba: 0, 
 /** The key brought down from behind his back over his head, his whole length after it. */
 const SPLIT: Partial<Pose> = { px: 9, py: 0, pz: -25, yaw: 0, twist: 0, pitch: 46, bend: 34, hunch: 24, nx: 12, ny: 0, nz: 6, fu: 26, ft: 0, two: 1, gx: 16, gy: 0, gz: -33, ka: 0, ke: -22, ba: 0, be: -68, hr: 4, hl: -10, lfx: 30, lfy: 4, lfz: 0, lfp: 0, rfx: -24, rfy: -3, rfz: 3, rfp: 34, rft: -14, jaw: 1, eyes: 2 };
 const haul: TkMove = {
-  long: 3.0, fps: 30, n: 90, sheet: [[2.38, HAUL.down + 0.034]],
+  long: 3.5, fps: 30, n: 105, sheet: [[2.38, HAUL.down + 0.034]],
   pose: beats(2.5, [
     [0.35, { ...POST, px: -8, pz: -6, yaw: 26, twist: 30, pitch: -4, bend: -2, hunch: 6, lhx: -14, lhy: 10, lhz: 4, ft: -8, nz: 12, eyes: 1.6, jaw: 0.4 }],
     [0.95, { px: -12, twist: 40, yaw: 34, lhx: -20, lhy: 12, lhz: 10, bend: -8 }, 'lin'],
@@ -148,7 +166,10 @@ const haul: TkMove = {
     [HAUL.pull + 0.16, { px: -20, pz: -21, yaw: 30, twist: 34, pitch: -24, bend: -14, hunch: 0, lhx: 2, lhy: 12, lhz: -4, lfx: 14, lfy: 2, lfz: 0, rfx: -22, rfz: 0, rfp: 0, rft: -40, gx: 16, gy: -22, gz: -4, ke: -80, ka: -40, nz: 13, nx: 8, ft: -10 }, 'out'],
     [HAUL.here, { px: -23, pz: -23, lhx: -14, lhy: 14, lhz: 2, twist: 46 }], 
     [HAUL.over, { px: 0, pz: 0, yaw: -6, twist: -10, pitch: -16, bend: -16, hunch: -4, two: 1, gx: -2, gy: -3, gz: 22, ka: 180, ke: 34, ba: 0, be: 56, hr: 4, hl: -10, lfx: 10, lfz: 12, rfx: -10, rft: -20, nx: 8, nz: 11, fu: 4, ft: 0 }, 'out'],
-    [2.394, { px: -5, pz: 3, ka: 176, ke: 22, bend: -24, lfx: 14, lfz: 16, jaw: 1, eyes: 2 }, 'lin'], [HAUL.down, SPLIT, 'lin'], [HAUL.down + 0.1, { ...SPLIT, pz: -28, gz: -35 }, 'out'], [2.66, { ...SPLIT, pz: -26, jaw: 0.4 }, 'lin'], [3.0, BRACE],
+    [2.394, { px: -5, pz: 3, ka: 176, ke: 22, bend: -24, lfx: 14, lfz: 16, jaw: 1, eyes: 2 }, 'lin'], [HAUL.down, SPLIT, 'lin'], [HAUL.down + 0.1, { ...SPLIT, pz: -28, gz: -35 }, 'out'], [2.62, { ...SPLIT, pz: -26, jaw: 0.4 }, 'lin'],
+    // (it is stuck: he sets a boot and heaves, once for nothing, and again)
+    [2.78, { ...SPLIT, px: -2, pz: -18, pitch: 26, bend: 18, lfx: 24, rfx: -14, rfz: 0, rfp: 0, gx: 23, gz: -39, jaw: 0.9, ft: 8 }, 'out'], [2.92, { ...SPLIT, px: 5, pz: -24, pitch: 40, bend: 32, lfx: 24, rfx: -14, rfz: 0, rfp: 0, gx: 17, jaw: 0.2 }],
+    [3.12, { ...SPLIT, px: -6, pz: -16, pitch: 16, bend: 8, lfx: 24, rfx: -16, rfz: 0, rfp: 0, gx: 23, gz: -41, jaw: 1, ft: -10 }, 'out'], [3.24, { ...BRACE, px: -12, pz: -12, pitch: -10, bend: -8, lfx: 16, ke: -30, jaw: 0.6 }, 'out'], [3.5, BRACE],
   ]),
   irons: whirl,
 };
@@ -197,8 +218,8 @@ const die: TkMove = {
     [FALL.empty, { px: 24, py: 21, pz: -31, yaw: -100, pitch: -10, bend: -4, twist: -10, roll: 0, lfx: 22, lfy: 30, rfx: 14, rfy: 34, lfp: 60, rfp: 60, fu: 26, ft: -96, fr: 20, jaw: 0.2, eyes: 0.4 }],
   ], BRACE),
 };
-export const TK_MOVES: Readonly<Record<string, TkMove>> = { idle, walk, reel, die, wake, cut, haul, miss, lock };
-export const TK_LISTS = ['idle', 'walk', 'reel', 'die', 'wake', 'cut', 'haul', 'miss', 'lock'] as const;
+export const TK_MOVES: Readonly<Record<string, TkMove>> = { idle, walk, reel, die, wake, right, left, cut, haul, miss, lock };
+export const TK_LISTS = ['idle', 'walk', 'reel', 'die', 'wake', 'right', 'left', 'cut', 'haul', 'miss', 'lock'] as const;
 void FOOT;
 
 // --- A POSE MADE A SKELETON ----------------------------------------------------------------------------------------------------------------------------------------------
@@ -226,7 +247,7 @@ const HUNG = new Map<TkMove, Hung[]>();
 export function hungOf(m: TkMove): Hung[] {
   const have = HUNG.get(m);
   if (have) return have;
-  const dt = 1 / 240, out: Hung[] = [], lead = m.loop ? Math.ceil(1.6 / m.long) * m.long : 0.8, go = m.go ?? 0;
+  const dt = 1 / 240, slow = m.calm ? 4 : 0, blown = m.calm ? 0.3 : 1, heavy = m.calm ? 1900 : 720, out: Hung[] = [], lead = m.loop ? Math.ceil(1.6 / m.long) * m.long : 0.8, go = m.go ?? 0;
   const belt = (s: Skeleton): V3[] => { const [f, l, u] = s.hips; return Array.from({ length: FOLDS }, (_, j) => { const a = (j / FOLDS) * Math.PI * 2, k = j % 2 ? 0.94 : 1.05; return at3(at3(s.pelvis, u, 3), f, Math.cos(a) * 6.2 * k, l, Math.sin(a) * 7.0 * k); }); };
   const pin = (s: Skeleton, i: number): V3 => {
     const [f, l, u] = s.chest, low = i < LOW, n = low ? LOW : UP, j = low ? i : i - LOW, g = azOf(i), x = Math.cos(g), y = Math.sin(g);
@@ -255,9 +276,9 @@ export function hungOf(m: TkMove): Hung[] {
     for (let j = 0; j < FOLDS; j++) {
       const o = norm([A[j][0] - pel[0], A[j][1] - pel[1], 0]);
       N[j][0] = A[j];
-      for (let i = 1; i <= ROWS; i++) { const v = V[j][i], q = 1 - 2.6 * dt; V[j][i] = [v[0] * q + (o[0] * (j % 2 ? 50 : 135) - go * 1.2) * dt, v[1] * q + o[1] * (j % 2 ? 50 : 135) * dt, v[2] * q - 720 * dt]; N[j][i] = add(N[j][i], mul(V[j][i], dt)); }
+      for (let i = 1; i <= ROWS; i++) { const v = V[j][i], q = 1 - (2.6 + slow) * dt; V[j][i] = [v[0] * q + (o[0] * blown * (j % 2 ? 50 : 135) - go * 1.2 * blown) * dt, v[1] * q + o[1] * blown * (j % 2 ? 50 : 135) * dt, v[2] * q - heavy * dt]; N[j][i] = add(N[j][i], mul(V[j][i], dt)); }
     }
-    for (let i = 0; i < Q.length; i++) { const v = W[i], q = 1 - 3.0 * dt; const G = (m.gust?.(t) ?? 0) * (0.7 + 0.6 * hash(i, 5, 2)), o = ways[i]; W[i] = [v[0] * q + (o[0] * 2600 * G - go * 0.6) * dt, v[1] * q + o[1] * 2600 * G * dt, v[2] * q + (3400 * G - 820) * dt]; Q[i] = add(Q[i], mul(W[i], dt)); }
+    for (let i = 0; i < Q.length; i++) { const v = W[i], q = 1 - (3.0 + slow) * dt; const G = (m.gust?.(t) ?? 0) * (0.7 + 0.6 * hash(i, 5, 2)), o = ways[i]; W[i] = [v[0] * q + (o[0] * 2600 * G - go * 0.6 * blown) * dt, v[1] * q + o[1] * 2600 * G * dt, v[2] * q + (3400 * G - 820) * dt]; Q[i] = add(Q[i], mul(W[i], dt)); }
     for (let it = 0; it < 6; it++) {
       for (let j = 0; j < FOLDS; j++) for (let i = 1; i <= ROWS; i++) {
         const up = N[j][i - 1], d = sub(N[j][i], up), L = len(d) || 1;
@@ -313,7 +334,7 @@ export function sheetOf(m: TkMove, t: number): TkFrame['sheet'] {
   });
 }
 const KEYM = new Map<string, GreatKey>();
-const keyOf = (m: TkMove, t: number): GreatKey => { const n = `${m.long}:${m.n}:${t.toFixed(4)}`; let k = KEYM.get(n); if (!k) KEYM.set(n, (k = stoodAt(m, t).key)); return k; };
+const keyOf = (m: TkMove, t: number): GreatKey => { const n = `${(m.sheet?.[0][0] ?? 0)}:${TK_LISTS.find((l) => TK_MOVES[l] === m)}:${t.toFixed(4)}`; let k = KEYM.get(n); if (!k) KEYM.set(n, (k = stoodAt(m, t).key)); return k; };
 
 /** What is left of him `t` seconds into his fall, once nobody is in the coat. */
 function fallen(m: TkMove, t: number): Pick<TkFrame, 'fall' | 'mantle' | 'head' | 'coat'> {
@@ -341,7 +362,32 @@ function fallen(m: TkMove, t: number): Pick<TkFrame, 'fall' | 'mantle' | 'head' 
   const c = s < 0.46 ? [c0[0] + (c1[0] - c0[0]) * u, c0[1] + (c1[1] - c0[1]) * u, c0[2] + (c1[2] - c0[2]) * u * u] as V3 : [c1[0] + (c2[0] - c1[0]) * r, c1[1] + (c2[1] - c1[1]) * r, c1[2] + (c2[2] - c1[2]) * r * r] as V3;
   return { fall: { rows, sleeves }, mantle, head: { c, r: orient(g0.pose.ft + 60 * s * (s < 0.86 ? 1 : 0.86 / s), 30 - 60 * u + 45 * r, 20 + 24 * r) }, coat: h0.coat };
 }
+/** THE LANTERN at his key's bow, a weight on a short ring, swinging after it. */
+const LAMPS = new Map<TkMove, { at: V3; c: V3 }[]>();
+const HANG = 10.5;
+function lampOf(m: TkMove): { at: V3; c: V3 }[] {
+  const have = LAMPS.get(m);
+  if (have) return have;
+  const dt = 1 / 240, out: { at: V3; c: V3 }[] = [], lead = m.loop ? Math.ceil(1.6 / m.long) * m.long : 0.5, memo = new Map<number, V3>();
+  // (hung from the lowest of the bow, wherever that is as the key turns)
+  const hook = (k0: number): V3 => { const u = m.loop ? (((k0 / 60) % m.long) + m.long) % m.long : clamp(k0 / 60, 0, m.long), k = Math.round(u * 6000); let g = memo.get(k); if (!g) { const q = stoodAt(m, u).key, n = cross(q.way, q.bit), d = sub([0, 0, -1], mul(n, -n[2])), l = len(d); memo.set(k, (g = at3(at3(q.g, q.way, KEY.ring), l > 0.05 ? mul(d, 1 / l) : q.way, KEY.R - 2))); } return g; };
+  let q = add(hook(-lead * 60), [0, 0, -HANG]), v: V3 = [0, 0, 0], next = 0;
+  for (let n = 0; out.length < m.n && n < 1e5; n++) {
+    const t = -lead + n * dt, k = Math.floor(t * 60 + 1e-9), a = lerp3(hook(k), hook(k + 1), t * 60 - k), was = q;
+    v = [v[0] * (1 - 3.5 * dt), v[1] * (1 - 3.5 * dt), v[2] * (1 - 3.5 * dt) - 700 * dt];
+    q = add(q, mul(v, dt)); q = add(a, mul(norm(sub(q, a), [0, 0, -1]), HANG));
+    if (q[2] < 5.8) q = add(a, mul(norm([q[0] - a[0] + 0.01, q[1] - a[1], 0]), HANG)).map((c, i) => (i === 2 ? 5.8 : c)) as unknown as V3;
+    v = mul(sub(q, was), 1 / dt); const l = len(v); if (l > 420) v = mul(v, 420 / l);
+    if (t >= next / m.fps - 1e-9 && t >= -1e-9) { out.push({ at: a, c: q }); next++; }
+  }
+  LAMPS.set(m, out);
+  return out;
+}
+/** How bright it burns: up as he winds a great blow, a flare as it lands, and out at the end. */
+const burns = (m: TkMove, t: number): number => m === die ? 0.75 * (1 - sm((t - 2.05) / 0.35)) + 0.12 * Math.sin(t * 40) * (t > 1.5 && t < 2.4 ? 1 : 0) : m === lock ? 0.8 + 0.2 * sm((t - LOCK.in) / 0.3) : 0.72 + 0.05 * Math.sin((t / m.long) * Math.PI * 2 * Math.round(m.long * 3)) + (m === wake ? 0.28 * sm((t - 0.3) / 0.25) * (1 - sm((t - 0.9) / 0.5)) : 0);
+/** The keys of his mantle catch the light one after another, from his left shoulder round to his right. */
+const glintOf = (m: TkMove, i: number): number => (m.loop ? Math.floor((i / m.n) * (m === walk ? 4 : 9)) * (m === walk ? 2 : 1) : Math.floor(i / 4)) % LOW;
 export function frameOf(m: TkMove, i: number): TkFrame {
   const t = i / m.fps, g = stoodAt(m, t), h = hungOf(m)[Math.min(i, m.n - 1)];
-  return { s: g.s, head: g.head, key: g.key, handL: g.pose.two > 0.6, coat: h.coat, mantle: h.mantle, jaw: g.pose.jaw, eyes: g.pose.eyes, irons: m.irons?.(t, g.s) ?? null, sheet: sheetOf(m, t), ...(m.empties !== undefined && t > m.empties + 1e-6 ? fallen(m, t) : {}) };
+  return { lamp: { ...lampOf(m)[Math.min(i, m.n - 1)], k: clamp(burns(m, t)) }, glint: glintOf(m, i), s: g.s, head: g.head, key: g.key, handL: g.pose.two > 0.6, coat: h.coat, mantle: h.mantle, jaw: g.pose.jaw, eyes: g.pose.eyes, irons: m.irons?.(t, g.s) ?? null, sheet: sheetOf(m, t), ...(m.empties !== undefined && t > m.empties + 1e-6 ? fallen(m, t) : {}) };
 }

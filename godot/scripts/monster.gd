@@ -2759,7 +2759,7 @@ func _die() -> void:
 		# (and his word on a big kill: game.ts quip, speech.gd)
 		if mgr.main != null and mgr.main._speech != null:
 			# (one painted again whose fall is long: the hero holds his tongue till it is over, or his line stands over the whole of it)
-			var hush := Anew.quiet(self)
+			var hush: float = h2.quiet() if h2 != null and h2.has_method("quiet") else Anew.quiet(self)
 			if hush > 0.0:
 				var talk = mgr.main._speech
 				get_tree().create_timer(hush).timeout.connect(func() -> void:
@@ -2807,7 +2807,9 @@ func _die() -> void:
 		var drops0: int = mgr.loot._drops.size()
 		mgr.loot.on_kill(self)
 		# (BOSS_DEATHS: what a boss drops held back till his death has played, or laid clear of his body)
-		if boss and BOSS_DEATHS > 0 and not kind in BOSS_DEATHS_NOT:
+		if h2 != null and h2.has_method("holds_loot"):
+			h2.holds_loot(self, drops0)
+		elif boss and BOSS_DEATHS > 0 and not kind in BOSS_DEATHS_NOT:
 			mgr.loot.boss_drops(drops0, world, art.length("die") if art != null and art.has("die") else 0.0, BOSS_DEATHS)
 		# (GREED in front of the move that killed it: its drops made with the better magic find; done. PLUNDER_PULL: its gold flying)
 		mgr.loot.kill_mf = 0.0

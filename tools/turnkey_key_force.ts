@@ -11,6 +11,8 @@ mkdirSync(out, { recursive: true });
 const xy = (p: V3): number[] => { const q = project(mul(p, TK_K), 'turn45' as never); return [q[0], q[1]].map((v) => +v.toFixed(2)); };
 const first = stoodAt(TK_MOVES.idle, 0), bit = (g: Stood): V3 => keyAt(g.key, (KEY.bit0 + KEY.bit1) / 2), T = TILE3;
 for (const [name, list, from, hit, end, move, ends, target] of [
+  ['plain_right', 'right', 0, 22, 38, "the Turnkey's everyday blow, from his right", 'through', [1.6 * T, 0, 26]],
+  ['plain_left', 'left', 0, 22, 38, "the Turnkey's everyday blow, from his left", 'through', [1.6 * T, 0, 26]],
   ['key_1', 'cut', 0, 24, 32, "the Turnkey's great key, swung", 'through', [1.6 * T, 0, 26]],
   ['key_2', 'cut', 24, 34, 48, "the Turnkey's great key, back again", 'through', [1.6 * T, 0, 26]],
   ['key_down', 'haul', 55, 74, 86, "the Turnkey's great key, brought down on the hauled", 'buried', [1.6 * T, 0, 6]],

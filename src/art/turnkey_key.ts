@@ -41,6 +41,10 @@ export interface TkFrame {
   irons: { path: V3[]; c: V3; ax: V3 } | null;
   /** The sheet the key's bit sweeps: bands along the bit's own path, each from behind to where the bit is now; how hot each is (0 to 1). */
   sheet?: { a: V3[]; b: V3[]; hot: number[] }[];
+  /** The lantern that hangs at his key's bow: where it is hung, where it hangs, how bright it burns. */
+  lamp?: { at: V3; c: V3; k: number };
+  /** Which key of his mantle catches the light now. */
+  glint?: number;
   /** He falls: his coat's rows where the cloth has got to, his sleeves, nobody in them any more. */
   fall?: { rows: V3[][]; sleeves: V3[][] } | null;
 }
@@ -133,7 +137,8 @@ export function solidOf(fr: TkFrame, more?: (b: Solid7) => void): Solid7 {
     }
   }
   // --- THE MANTLE ---------------------------------------------------------------------------------------------------------------------------------------------------
-  fr.mantle.forEach((k, i) => plume(b, `plume${i}`, iron, tip, k));
+  const spark = b.stuff({ ramp: TIP, gain: 1.6, lift: 0.5, least: 5, bold: 3, takes: 0 });
+  fr.mantle.forEach((k, i) => plume(b, `plume${i}`, iron, i === fr.glint ? spark : tip, i === fr.glint ? { ...k, tip: true } : k));
   greatKey(b, great, fr.key);
   if (fr.sheet) {
     const heat = b.stuff({ ramp: COAL, takes: 0, glows: true, bold: 1.2, paint: (u, _v, tn) => Math.round(u) - tn });
@@ -166,6 +171,16 @@ export function solidOf(fr: TkFrame, more?: (b: Solid7) => void): Solid7 {
     b.loft('lid', cap, [Q(5.2, 6.2, 5.6), Q(6.0, 8.2, 7.6), Q(7.6, 8.2, 7.6), Q(8.1, 7.2, 6.6)], { cap: [false, true], dk: (i) => (i === 1 ? 0.04 : 0) });
     b.loft('peak', cap, [[H(4.4, 4.7, 2.9), H(6.0, 2.6, 2.9), H(6.4, 0, 2.9), H(6.0, -2.6, 2.9), H(4.4, -4.7, 2.9)], [H(6.4, 4.9, 2.2), H(9.0, 2.6, 2.0), H(9.7, 0, 2.0), H(9.0, -2.6, 2.0), H(6.4, -4.9, 2.2)]], { open: true });
   }
+  if (fr.lamp) {
+    // THE LANTERN: a square of horn in an iron cage, a cap, a ring; its light warms the coat, the face and the key it hangs by
+    const { at, c, k } = fr.lamp, up = norm(sub(at, c), [0, 0, 1]), f = sq([1, 0, 0], up), l = cross(up, f);
+    const horn = b.stuff({ ramp: COAL, takes: 0, glows: true, bold: 3, paint: (_u, _v, tn) => Math.round(1 + 4.6 * k) - tn }), R = (h: number, w: number): V3[] => [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([x, y]) => at3(c, up, h, f, x * w, l, y * w));
+    b.loft('lamp', k > 0.05 ? horn : great, [R(-4, 2.7), R(2.6, 3.1)], { cap: [true, true] });
+    b.loft('lampcap', great, [R(2.6, 4.1), R(4.2, 3.6), R(6.8, 0.8)], { cap: [true, true] });
+    b.loft('lampfoot', great, [R(-5.6, 3.6), R(-4, 3.6)], { cap: [true, true] });
+    b.loft('lampring', great, along([{ p: at3(c, up, 6.4), x: 0.7, y: 0.7 }, { p: at, x: 0.7, y: 0.7 }], f, 4), { cap: [true, true] });
+    if (k > 0.05) b.glows.push({ a: at3(c, up, -3), b: at3(c, up, 3), r: 34 * k, k: 0.75 * k });
+  }
   if (fr.irons) {
     const { path, c, ax } = fr.irons;
     chain(b, 'link', great, path, [0, 0, 1], 5.2, 1.9);
@@ -178,7 +193,44 @@ export function shrunk(w: ReturnType<typeof stage>): ReturnType<typeof stage> { 
 /** HIM from one side. */
 export function paintTk(fr: TkFrame, view: PaintView, more?: (b: Solid7) => void, rim: string | null = ENEMY_RIM, can = TK_CANVAS): { px: Px; ax: number; ay: number; at: (p: V3) => [number, number] } {
   const { w, h, ax, ay } = can, st = shrunk(stage(view, ax, ay, can)), dr = paint7(solidOf(fr, more), st, [], w, h, null);
+  twoLights(dr, w, h);
+  if (fr.glint !== undefined) star(dr, w, h, `plume${fr.glint}t`);
   if (rim) edge(dr.px, rim);
   return { px: dr.px, ax, ay, at: (p) => st.at(p) as [number, number] };
+}
+/** HIS TWO EDGES OF LIGHT: the cold of the moon down the left of the picture, the warm of the torches down the right: a hard line where he ends, a dimmer one inside it;
+ * and the same, dimmer, where his hat, his sleeve or his key stands before the rest of him. */
+const MOON = [[176, 214, 246], [84, 122, 176]], TORCH = [[255, 188, 104], [176, 92, 52]];
+function twoLights(dr: ReturnType<typeof paint7>, w: number, h: number): void {
+  const { px, stuff, piece, z, names } = dr, d = px.d, skip = names.map((n) => /^(sheet|eye|mouth|socket|lamp$|link|iron|plume)/.test(n)), over = names.map((n) => /^(k(shaft|bit|ring|collar)|lid|band|sleeve|skull|cheek|chin)/.test(n));
+  const put = (k: number, c: number[]): void => { d[k * 4] = c[0]; d[k * 4 + 1] = c[1]; d[k * 4 + 2] = c[2]; }, thin = (k: number): boolean => stuff[k - 1] < 0 && stuff[k + 1] < 0;
+  const mark = new Int8Array(w * h);
+  for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+    const k = y * w + x;
+    if (stuff[k] < 0 || thin(k)) continue;
+    const q = piece[k], out = names[q]?.startsWith('plume');
+    if (skip[q] && !out) continue;
+    const left = stuff[k - 1] < 0, right = stuff[k + 1] < 0;
+    if (left || right) { mark[k] = left ? 1 : 3; continue; }
+    if (out) continue;
+    if (stuff[k - 2] < 0) mark[k] = 2; else if (stuff[k + 2] < 0) mark[k] = 4;
+    else if (over[q] && piece[k - 1] !== q && z[k] - z[k - 1] > 4) mark[k] = 2;
+    else if (over[q] && piece[k + 1] !== q && z[k] - z[k + 1] > 4) mark[k] = 4;
+  }
+  for (let k = 0; k < mark.length; k++) if (mark[k]) put(k, mark[k] < 3 ? MOON[mark[k] - 1] : TORCH[mark[k] - 3]);
+}
+/** A key catching the light: four short rays off the brightest of its tip. */
+function star(dr: ReturnType<typeof paint7>, w: number, h: number, name: string): void {
+  const n = dr.names.indexOf(name), d = dr.px.d;
+  let sx = 0, sy = 0, c = 0;
+  for (let k = 0; k < dr.piece.length; k++) if (dr.piece[k] === n && dr.stuff[k] >= 0) { sx += k % w; sy += Math.floor(k / w); c++; }
+  if (c < 3) return;
+  const x0 = Math.round(sx / c), y0 = Math.round(sy / c);
+  for (const [x, y, v] of [[0, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [2, 0, 1], [-2, 0, 1], [0, 2, 1], [0, -2, 1]]) {
+    const X = x0 + x, Y = y0 + y, i = (Y * w + X) * 4;
+    if (X < 1 || Y < 1 || X >= w - 1 || Y >= h - 1) continue;
+    const q = v ? [150, 190, 214] : [255, 255, 255];
+    d[i] = q[0]; d[i + 1] = q[1]; d[i + 2] = q[2]; d[i + 3] = 255;
+  }
 }
 void clamp; void mixn; void turn;

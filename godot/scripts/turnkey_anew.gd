@@ -14,7 +14,7 @@ const DRAWN := "turnkey_anew"
 const DIR := "res://assets/monsters"
 const ROW := "res://assets/cellrow/"
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
-const KEEP_MS := 1500
+const KEEP_MS := 900
 const PINK := [Color("#7a1058"), Color("#c0206a"), Color("#ff4f8a"), Color("#ff9a62"), Color("#ffe08a")]
 const DUST := [Color("#2c2c4a"), Color("#474a68"), Color("#6c7288"), Color("#969eac")]
 static var _tex := {}
@@ -62,7 +62,7 @@ static func shows(m) -> void:
 		return
 	m.set_meta("held_ms", now + 400)
 	var here: int = m.art.side_of(m.face.x, m.face.y, true)[0]
-	for l in ["idle", "cut", "haul", "lock"]:
+	for l in ["idle", "right"] + m.h2.soon():
 		m.art.want(l, here)
 	for turn in [PI / 4.0, -PI / 4.0]:
 		var f: Vector2 = m.face.rotated(turn)

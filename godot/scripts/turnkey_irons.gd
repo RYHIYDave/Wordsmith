@@ -13,6 +13,8 @@ var tk
 var m
 var row
 var hero
+## Whom they have shut on: the hero, or one of his own.
+var who
 ## Which way they were flung, how far they have gone (tiles), how far they may; on his ankle; past him.
 var dir := Vector2.ZERO
 var gone_by := 0.0
@@ -37,6 +39,7 @@ func begun(rules, his, r, h) -> void:
 	m = his
 	row = r
 	hero = h
+	who = h
 	dir = m.face
 	most = tk.HAUL_REACH
 	r.stands.add_child(self)
@@ -50,7 +53,7 @@ func begun(rules, his, r, h) -> void:
 
 
 func at() -> Vector2:
-	return hero.world if on else m.world + dir * gone_by
+	return who.world if on else m.world + dir * gone_by
 
 
 func step(t0: float, t1: float, H: Dictionary) -> void:
@@ -63,6 +66,14 @@ func step(t0: float, t1: float, H: Dictionary) -> void:
 		for j in range(1, n + 1):
 			var g := lerpf(was, gone_by, float(j) / n)
 			var q: Vector2 = m.world + dir * g
+			# (one of his own in the way: him, then)
+			for o in m.mgr.list:
+				if not on and is_instance_valid(o) and o != m and not o.dead and not o.held_in and o.state != "rise" and o.world.distance_to(q) < 0.42:
+					who = o
+					on = true
+					tk._say(m.mgr.sfx, "trap_plate", -2.0, 0.8)
+			if on:
+				break
 			if q.distance_to(hero.world) < 0.45 and hero.alive and hero._invuln <= 0.0:
 				on = true
 				_shut()
@@ -77,7 +88,7 @@ func step(t0: float, t1: float, H: Dictionary) -> void:
 		return
 	# (A ROLL OR A DODGE AS THEY SHUT: out of them)
 	var pull := float(H["pull"])
-	if not _hauling and t1 < pull + 0.1 and (hero._invuln > 0.0 or (hero.roll != null and hero.roll.active())):
+	if who == hero and not _hauling and t1 < pull + 0.1 and (hero._invuln > 0.0 or (hero.roll != null and hero.roll.active())):
 		gone_by = m.world.distance_to(hero.world)
 		dir = (hero.world - m.world).normalized()
 		on = false
@@ -86,38 +97,49 @@ func step(t0: float, t1: float, H: Dictionary) -> void:
 		tk._say(m.mgr.sfx, "chain_snap", -3.0, 1.3)
 		return
 	var here := float(H["here"])
+	if not is_instance_valid(who) or (who != hero and who.dead):
+		who = hero
+		on = false
+		missed = true
+		gone_by = 1.4
+		return
 	if t1 >= pull + 0.1 and t1 < here:
 		if not _hauling:
 			_hauling = true
-			_d0 = m.world.distance_to(hero.world)
+			_d0 = m.world.distance_to(who.world)
 			_u0 = smoothstep(pull, here, t1 - (t1 - t0))
 			hero.kick(3.0)
 			tk._say(m.mgr.sfx, "f3_chains", -1.0, 0.9)
 		_taut = 1.0
 		var u := (smoothstep(pull, here, t1) - _u0) / maxf(0.01, 1.0 - _u0)
 		var want := _d0 + (minf(_d0, tk.HAUL_TO) - _d0) * u
-		var d: Vector2 = hero.world - m.world
+		var d: Vector2 = who.world - m.world
 		var way := d.normalized() if d.length() > 0.05 else dir
 		var go := d.length() - want
 		while go > 0.0:
 			var s := minf(go, 0.08)
-			var p: Vector2 = hero.world - way * s
-			if not hero._clear(p.x, p.y):
+			var p: Vector2 = who.world - way * s
+			if not (hero._clear(p.x, p.y) if who == hero else m.mgr.clear(p.x, p.y, 0.3)):
 				break
-			hero.world = p
+			who.world = p
 			go -= s
-		hero.root_t = maxf(hero.root_t, 0.05)
-		if hero.roll != null and hero.roll.active():
-			hero.roll.mv = {}
-		hero._turn(-way)
-		hero.fling_pic = STRUCK.duplicate()
-		# (on his heels, his weight thrown back from the chain)
-		hero._sprite.rotation = clampf((way.x - way.y) * 0.22, -0.26, 0.26)
+		if who != hero:
+			who.stun_t = maxf(who.stun_t, 0.7)
+			who._place()
+		else:
+			hero.root_t = maxf(hero.root_t, 0.05)
+			if hero.roll != null and hero.roll.active():
+				hero.roll.mv = {}
+			hero._turn(-way)
+			hero.fling_pic = STRUCK.duplicate()
+			# (on his heels, his weight thrown back from the chain)
+			hero._sprite.rotation = clampf((way.x - way.y) * 0.22, -0.26, 0.26)
 		_next -= t1 - t0
 		if _next <= 0.0:
 			_next = 0.045
-			_puffs.append({"at": hero.world + Vector2(randf_range(-0.15, 0.15), randf_range(-0.15, 0.15)), "t": 0.0, "s": randf_range(5.0, 9.0)})
-		hero._place()
+			_puffs.append({"at": who.world + Vector2(randf_range(-0.15, 0.15), randf_range(-0.15, 0.15)), "t": 0.0, "s": randf_range(5.0, 9.0)})
+		if who == hero:
+			hero._place()
 	elif t1 >= here and _hauling:
 		let_go()
 	if t1 >= here + 0.1:
@@ -135,8 +157,9 @@ func _shut() -> void:
 func let_go() -> void:
 	if _hauling:
 		_hauling = false
-		hero.fling_pic = []
-		hero._sprite.rotation = 0.0
+		if who == hero:
+			hero.fling_pic = []
+			hero._sprite.rotation = 0.0
 
 
 func gone() -> void:
