@@ -1,7 +1,7 @@
 ## FLOOR 20 ANEW, LOOKED AT (`--only=quietanew --placesanew=20 --shots=<dir> --phone=1266x585 --touch=1`; without --placesanew the same places as they are
 ## today). The stills, or with --view=first,fight,great,hall some of them; --at=x,y;x,y any other places (after the banners are gone).
 ##   --part=walk   every screen of the way from where he comes in to the stair, and the top, without the HUD; the most draw calls of any
-##   --part=work [--bit=beat|hands|word]   what is alive: a wingbeat frame by frame, the hands, the trapdoor, the last word knocked down, the way on, colour coming back
+##   --part=work [--bit=beat|hands|word|fight]   what is alive: a wingbeat frame by frame, the hands, the trapdoor, the last word knocked down, the way on, colour coming back
 ##   --part=film   the film's walk (its frames are written here, its sound by --write-movie: tools/quiet_film.sh)
 extends RefCounted
 
@@ -222,6 +222,9 @@ func _work() -> void:
 		await _hands(P)
 	if bit == "hands":
 		return
+	if bit == "fight":
+		await _last(P)
+		return
 	# the trapdoor
 	var L = _m.look
 	var b = _boss()
@@ -269,6 +272,30 @@ func _go(d: Vector2) -> void:
 
 func _screen(d: Vector2) -> Vector2:
 	return Vector2((d.x - d.y) * 32.0, (d.x + d.y) * 16.0).normalized()
+
+
+## Her last phase as she comes to it herself: the flame knocked from its stand, she down on it; then her fall, and the colour.
+func _last(P) -> void:
+	var b = _boss()
+	_place_him(Vector2(89.6, 54.8))
+	await _wait(3.0)
+	b.life = b.max_life * 0.2
+	var t := 0.0
+	while t < 25.0 and not b.h2.perched():
+		await _wait(0.1)
+		t += 0.1
+		if P._down >= 0.0 and P._t - P._down < 0.11:
+			await _shot("work_last_down")
+	print("QUIET WORK her last phase: down on it %s after %.1f s, the word down %s" % [b.h2.perched(), t, P._down >= 0.0])
+	for i in 4:
+		await _wait(0.9)
+		await _shot("work_last_%d" % i)
+	_h.unhurt = true
+	b.hurt(b.max_life * 2.0) if b.has_method("hurt") else b.set("life", 0.0)
+	for i in 5:
+		await _wait(2.6)
+		await _shot("work_fall_%d" % i)
+	print("QUIET WORK her fall: dead %s; colour %s; the way on %s" % [not is_instance_valid(b) or b.dead, P._home_k, P._on_way])
 
 
 ## Pressed out as he comes near.
