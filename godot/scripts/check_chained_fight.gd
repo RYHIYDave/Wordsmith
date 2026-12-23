@@ -1,0 +1,324 @@
+## THE CHAINED ONE'S NEW FIGHT, IN THE RUNNING GAME (`--only=chainedfight --chainedfight=1 --prisonanew=1 --bossintros=0 --shots=<dir> --phone=1266x585 --touch=1`):
+##   `--what=poses`  each of his moves begun and pictured at the seconds POSES says (`--pose=<name>[,<name>]` only those), the hero where it says; `--free=0..2`
+##   `--what=play`   a fight of `--secs=60`, the hero (`--cls=warrior`) played by `--hand=knows` (his film's), `good`, `careless` or `shy` (six tiles off, shooting); a line of
+##                   numbers at its end (CHAINEDFIGHT DONE): how often each move was made and struck. `--seed=`, `--share=0.7` his life at the start, `--ahead=5`
+##   `--sounds=<file>` what he is heard with, as a list
+extends "res://scripts/check_chained_anew.gd"
+
+const CF := preload("res://scripts/chained_fight.gd")
+
+## [name, act, how free, seconds of its own clock, where the hero stands from the post (tiles), where he does]
+const SHOTS := [
+	["stand", "", 0, [0.3], Vector2(2.6, 1.0), Vector2(1.0, 0.2)], ["lash", "lash", 0, [0.6, 0.88, 1.74], Vector2(4.2, 0.4), Vector2(1.2, 0.4)],
+	["caught", "lash", 0, [1.2, 2.0], Vector2(6.6, 6.0), Vector2(2.3, 2.3)], ["sweep", "sweep", 0, [0.5, 0.9, 1.2, 1.5, 1.8, 2.1], Vector2(7.0, -2.0), Vector2(1.6, 0.4)],
+	["charge", "charge", 0, [0.3, 0.6, 0.9, 1.4], Vector2(7.4, 1.4), Vector2(-2.4, 0.4)], ["round", "round", 0, [0.5, 0.95, 1.3, 1.7], Vector2(-3.0, 1.6), Vector2(2.4, 0.4)],
+	["bound", "bound", 0, [0.6], Vector2(2.2, 1.6), Vector2(1.0, 0.2)], ["cage", "cage", 0, [1.0, 1.55, 1.85, 2.4], Vector2(4.6, 0.6), Vector2(2.0, 0.4)],
+	["dark", "", 1, [1.0, 2.2, 3.4], Vector2(6.0, 1.0), Vector2(-1.0, 0.4)], ["tear", "tear", 1, [0.8, 1.45, 1.6, 1.9, 2.4], Vector2(6.0, 1.4), Vector2(1.6, 0.6)],
+	["carry", "", 2, [0.4], Vector2(4.4, 0.6), Vector2(1.6, 0.6)], ["slam", "slam", 2, [0.5, 0.85, 0.94, 1.02, 1.5, 2.1], Vector2(5.6, 1.0), Vector2(1.4, 0.6)],
+	["towed", "towed", 2, [0.6, 1.0, 1.4, 1.9], Vector2(5.0, 0.8), Vector2(1.4, 0.6)], ["sat", "sat", 2, [0.8], Vector2(3.6, 0.8), Vector2(1.4, 0.6)],
+	["die", "die", 2, [0.6, 1.4, 2.1, 2.7, 3.2, 3.7, 4.8], Vector2(4.6, 1.8), Vector2(1.4, 0.6)],
+]
+var hits := 0
+var falls := 0
+
+
+func run(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
+	var cls: String = M._arg("cls") if M._arg("cls") != "" else "warrior"
+	M.set_class(cls, true)
+	var him: Dictionary = M.trial_run(cls, 3)
+	if M._arg("ahead") != "":
+		var far: Dictionary = M.trial_run(cls, int(M._arg("ahead")))
+		for k in ["level", "attrs", "gear"]:
+			him[k] = far[k]
+	Save.restore_run(M, him)
+	M.loot.derive()
+	if M._arg("laying") != "":
+		preload("res://scripts/new_floor.gd").on = true
+		M.visit_keep = {"place": "floor3", "seed": 4242, "layout": M._arg("laying")}
+	M.loot.furnace = "out"
+	M.go_to("floor3", "down")
+	await M._wait(1.2)
+	h = M.hero
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.boss:
+			boss = m
+	if boss == null or not (boss.h2 is CF):
+		print("CHAINEDFIGHT WRONG: no boss of the new fight")
+		return
+	for o in M._monsters.list.duplicate():
+		if is_instance_valid(o) and not o.boss:
+			M._monsters.take_off(o)
+	if M.sight != null:
+		M.sight.see_all()
+	guide = preload("res://scripts/check_boss_intro.gd").new()
+	guide.M = M
+	guide.h = h
+	print("CHAINEDFIGHT pit: middle %s, half %s, %d columns, %d baskets" % [boss.h2.mid, boss.h2.half, boss.h2.columns.size(), boss.h2.baskets.size()])
+	if M._arg("what") == "play":
+		await _go_at_it()
+	else:
+		await _shots()
+
+
+func _ready_him() -> void:
+	_taught()
+	h.world = M._free_near(boss.world + Vector2(4.0, 1.0))
+	h._place()
+	boss.waits = false
+	if boss.state == "sleep":
+		boss.wake_up()
+	# (his name and his line said and gone)
+	var t := 0.0
+	while t < 5.5:
+		boss._cd = 9.0
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	boss._cd = 0.5
+	boss.h2._away = 0.0
+
+
+func _shots() -> void:
+	h.unhurt = true
+	await _ready_him()
+	if M._touch != null:
+		M._touch.set_process(false)
+	var only: Array = Array(M._arg("pose").split(",", false))
+	var B = boss.h2
+	var p0: Vector2 = B.post
+	for q in SHOTS:
+		if not only.is_empty() and not only.has(q[0]):
+			continue
+		B.act = null
+		boss.state = "chase"
+		B.wound = 0.0
+		B.dark = 0.0
+		B.given = 0
+		B.post = p0
+		B.fell = -1.0 if int(q[2]) < 2 else 0.0
+		_free(int(q[2]))
+		B.form = int(q[2])
+		boss.life = boss.max_life * [1.0, 0.6, 0.3][int(q[2])]
+		boss.world = p0 + q[5]
+		h.world = p0 + q[4]
+		h._place()
+		h.face = (boss.world - h.world).normalized()
+		h._turn(h.face)
+		boss.face = (h.world - boss.world).normalized()
+		await _hush(0.5)
+		if q[0] == "dark":
+			B.dark = 20.0
+			for b in B.baskets:
+				b["lit"] = false
+			# (the way he walked)
+			B.trail = []
+			for i in 16:
+				B.trail.append([p0 + Vector2(1.4 + i * 0.3, 2.6 - 0.012 * i * i), B._clock - 1.6 + i * 0.1])
+			B.trail.append(null)
+		elif q[1] == "die":
+			boss.life = 1.0
+			boss.hurt(9999.0)
+		elif q[1] != "":
+			if q[1] == "bound":
+				B.wound = 6.2
+			B._start(boss, q[1], h)
+			if q[1] == "sweep":
+				B.act["s"] = 1.0
+		var t := 0.0
+		for i in (q[3] as Array).size():
+			while t < float(q[3][i]):
+				await M.get_tree().process_frame
+				t += M.get_process_delta_time()
+				if q[0] in ["stand", "carry"]:
+					boss._cd = 9.0
+			await _snap("%s_%d" % [q[0], i])
+		if q[1] == "die":
+			break
+		await _hush(0.1)
+	print("CHAINEDFIGHT poses done")
+
+
+func _hush(secs: float) -> void:
+	var t := 0.0
+	while t < secs:
+		boss._cd = 9.0
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	boss.h2._away = 0.0
+
+
+func _go_at_it() -> void:
+	h.unhurt = true
+	await _ready_him()
+	_spend()
+	var hand: String = M._arg("hand") if M._arg("hand") != "" else "knows"
+	var B = boss.h2
+	if M._arg("share") != "":
+		boss.life = boss.max_life * float(M._arg("share"))
+	if M._arg("sounds") != "":
+		B.heard = []
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	M.loot.potions = M.loot.POTIONS
+	h.world = M._free_near(B.post + Vector2(7.6, 1.0))
+	h._place()
+	h.unhurt = false
+	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 60.0
+	var t := 0.0
+	var life0: float = boss.life
+	var worst := 0.0
+	var whole: float = h.max_life + h.max_barrier
+	var last: float = h.life + h.barrier
+	var flasks := 0
+	print("CHAINEDFIGHT FROM %d: his life %d, the hero's %d and %d" % [Engine.get_process_frames(), boss.life, h.life, h.max_barrier])
+	while t < secs and is_instance_valid(boss) and not boss.dead:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		var now: float = h.life + h.barrier
+		if now < last - 0.5:
+			worst = maxf(worst, (last - now) / whole)
+		last = now
+		if h.life < h.max_life * 0.35 and M.loot.potions > 0 and h.alive:
+			M.loot.drink()
+			flasks += 1
+			last = h.life + h.barrier
+		if not h.alive:
+			falls += 1
+			print("CHAINEDFIGHT   he fell at %.1f s" % t)
+			break
+		if M._arg("trace") == "1" and Engine.get_process_frames() % 30 == 0:
+			print("CHAINEDFIGHT   %.1f s: he %s %s, %.1f off; the post gave %d, wound %.1f, dark %.1f, away %.1f; lives %d, %d" % [t, B.act["id"] if B.act != null else B.mode, boss._list, h.world.distance_to(boss.world), B.given, B.wound, B.dark, B._away, boss.life, h.life])
+		_steer = Vector2.ZERO
+		_hand(hand, M.get_process_delta_time())
+		guide._stick(_steer)
+	guide._stick(Vector2.ZERO)
+	h.auto_attack = false
+	h.auto_whirl = false
+	print("CHAINEDFIGHT DONE %s %s: %.1f s, %s; his life %d of %d; the hero %s, worst blow %.0f%%, flasks %d; used %s; struck %s" % [h.cls, hand, t, "HE IS DEAD" if boss.dead else ("FELL" if not h.alive else "time"), boss.life, life0, "alive" if h.alive else "dead", worst * 100.0, flasks, JSON.stringify(B.used), JSON.stringify(B.struck)])
+	if boss.dead:
+		await M._wait(6.6)
+	if M._arg("sounds") != "":
+		var f := FileAccess.open(M._arg("sounds"), FileAccess.WRITE)
+		f.store_string(JSON.stringify(B.heard))
+		f.close()
+
+
+## (his talent points spent, as a player's that far on: check_chained_anew.gd _fight)
+func _spend() -> void:
+	for g in 40:
+		var free := ""
+		for tl in Talents.tree(h.cls)["talents"]:
+			if free == "" and Talents.ported(h.cls, tl["id"]) and not h.talents.has(tl["id"]) and Talents.take_problem(h.cls, M.loot.talent_level(), h.talents, tl["id"]) == "":
+				free = tl["id"]
+		if free == "" or Talents.spent(h.cls, h.talents) >= Talents.points(M.loot.talent_level()):
+			break
+		h.talents.append(free)
+	h.talents_changed()
+
+
+var _warn: Array = []
+var _clk := 0.0
+var _swipe_at := -9.0
+
+
+## A pair of hands. Each reads what he shows REACT after it shows.
+func _hand(hand: String, dt: float) -> void:
+	_clk += dt
+	h.auto_attack = false
+	h.auto_whirl = false
+	var B = boss.h2
+	for d in B.dangers(boss):
+		d["born"] = _clk
+		d["strike"] = _clk + float(d["len"])
+		d["until"] = _clk + float(d["until_in"])
+		d["act"] = B.act
+		_warn.append(d)
+	_warn = _warn.filter(func(d): return _clk < float(d["until"]))
+	var p: Vector2 = h.world
+	var to: Vector2 = boss.world - p
+	var far := to.length()
+	h._turn(to.normalized())
+	var ranged: bool = not h.cls in ["warrior", "brawler"]
+	var react := 0.25 if hand == "knows" else 0.4
+	if hand in ["knows", "good", "shy"]:
+		for d in _warn:
+			if _clk < float(d["born"]) + react or not _inside(d, p):
+				continue
+			var way := _out_of(d, p)
+			var left: float = float(d["strike"]) - _clk
+			# (out of it on foot if there is time; else over it)
+			if way["dist"] / 4.6 > left - 0.05 and left < 0.24 and _clk - _swipe_at > 1.0:
+				_swipe_at = _clk
+				h.auto_lunge = p + (way["way"] as Vector2) * 3.4
+			if way["dist"] < 6.0:
+				_go(way["way"])
+				return
+	var act = B.act
+	var id := str(act["id"]) if act != null else ""
+	var reach := 1.5 if not ranged else 4.6
+	if hand == "shy":
+		if far < 5.6:
+			_go(_away(p))
+		elif far > 7.0:
+			_go(to)
+		h.auto_attack = true
+		return
+	if hand == "knows":
+		_knowing(B, id, p, to, far, reach)
+		return
+	if far > reach:
+		_go(to)
+	h.auto_attack = far <= reach + 0.4
+	h.auto_whirl = h.auto_attack
+
+
+func _inside(d: Dictionary, p: Vector2) -> bool:
+	return bool(d["fn"].call(p)) if d["shape"] == "fn" else p.distance_to(d["c"]) <= float(d["r"])
+
+
+func _out_of(d: Dictionary, p: Vector2) -> Dictionary:
+	var best := {"way": (p - boss.world).normalized(), "dist": 9.0}
+	for i in 16:
+		var w := Vector2.from_angle(i * TAU / 16.0)
+		for k in range(1, 26):
+			var q := p + w * 0.25 * k
+			if not h._clear(q.x, q.y):
+				break
+			if not _inside(d, q):
+				if 0.25 * k + 0.2 < float(best["dist"]):
+					best = {"way": w, "dist": 0.25 * k + 0.2}
+				break
+	return best
+
+
+## ONE WHO KNOWS HIM (his film): baits the run from a step outside the circle, goes round the post now and then, stands off his nose, hits him while he is open.
+func _knowing(B, id: String, p: Vector2, to: Vector2, far: float, reach: float) -> void:
+	var open: bool = id in CF.OPEN or (id == "slam" and float(B.act["t"]) > 1.05) or (id == "maul" and float(B.act["t"]) > 0.5) or (id == "lash" and float(B.act["t"]) > 1.8)
+	if B.dark > 0.0 and B.form == 1:
+		# (he leaps where the trail ends: beside him then, and at him; else off a little and still)
+		if open or far < 1.9:
+			if far > reach:
+				_go(to)
+			else:
+				h.auto_attack = true
+		elif far < 2.6 and _clk - _swipe_at > 2.2:
+			_swipe_at = _clk
+			h.auto_lunge = p + to.orthogonal().normalized() * 4.0
+		elif far > 6.0:
+			_go(to)
+		return
+	if id == "" and B.form < 2 and B.cds[CF.index("charge")] < 0.4 and not open:
+		# (a step outside the circle, before him)
+		var spot: Vector2 = B.post + (p - B.post).normalized() * (B.reach() + 0.9)
+		if p.distance_to(spot) > 0.4:
+			_go(spot - p)
+		return
+	if id in ["charge", "sweep", "round", "cage", "tear"] and not open:
+		return
+	if far > reach:
+		_go(to)
+	else:
+		h.auto_attack = true

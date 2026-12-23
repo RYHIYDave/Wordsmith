@@ -288,6 +288,9 @@ func clear() -> void:
 ## A blow of the hero's that reaches `rad` round `at` (game.ts breakProps, bosses.floorBlow): what a kind of its own has lying on the
 ## floor there takes it too (the Princess's snare: act3/pr_marks.gd).
 func floor_blow(at: Vector2, rad: float) -> void:
+	# (THE CHAINED ONE'S NEW FIGHT, off: a dead fire basket struck burns again: chained_fight.gd)
+	if co_fight != null and is_instance_valid(co_fight) and is_instance_valid(co_fight.m):
+		co_fight.h.floor_blow(co_fight.m, at, rad)
 	for p in list:
 		if p["kind"] == "a1" and str(p.get("a1", "")).begins_with("princess:"):
 			PRM.floor_blow(self, p, at, rad)
@@ -2145,6 +2148,8 @@ const CO_IRON := Color(0.5, 0.48, 0.6)
 ## his foot, and `co_furrow`, the way his hook or his ball was dragged home)
 const CoFx := preload("res://scripts/chained_anew_fx.gd")
 var _co_fx: RefCounted = null
+## (his new fight, off: its pit, chained_fight_fx.gd)
+var co_fight = null
 const CO_INK := Color(0.05, 0.05, 0.09)
 const CO_DUST := Color(0.78, 0.76, 0.86)
 

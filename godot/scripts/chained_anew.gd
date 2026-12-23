@@ -11,6 +11,13 @@ const NAMES := {"chained": "chained_anew0", "chained1": "chained_anew1", "chaine
 const ENTRANCE := "chained_anew_entrance"
 
 static var CHAINED_ANEW := false
+## HIS NEW FIGHT (chained_fight.gd), off: `--chainedfight=1`, and CHAINED_ANEW with it. His pictures are then of files of their own, made a fifth larger.
+static var CHAINED_FIGHT := false
+const FIGHT_NAMES := {"chained": "chained_fight0", "chained1": "chained_fight1", "chained2": "chained_fight2"}
+const FIGHT_LISTS := "res://assets/monsters/chained_fight_lists.json"
+const FIGHT_INK := "res://assets/monsters/chained_fight_ink.png"
+static var _fight_lists = null
+static var _fps := {}
 
 ## How many whole numbers of his walk's clock one round of it is (chained_anew_moves.ts CYCLE): he may halt at each.
 const CYCLE := [2, 3, 4]
@@ -25,14 +32,30 @@ static var _inks := {}
 
 
 static func figure_of(figure: String) -> String:
+	if CHAINED_FIGHT and FIGHT_NAMES.has(figure):
+		return FIGHT_NAMES[figure]
 	return NAMES[figure] if CHAINED_ANEW and NAMES.has(figure) else figure
 
 
 static func is_his(name: String) -> bool:
-	return name.begins_with("chained_anew")
+	return name.begins_with("chained_anew") or name.begins_with("chained_fight")
+
+
+## How many pictures a second a list of his new fight has.
+static func fps_of(name: String, list: String) -> float:
+	if _fps.is_empty():
+		info()
+		for n in _fight_lists:
+			for l in _fight_lists[n]["lists"]:
+				_fps["%s:%s" % [n, l["name"]]] = float(l["fps"])
+	return float(_fps.get("%s:%s" % [name, list], 10.0))
 
 
 static func info() -> Dictionary:
+	if CHAINED_FIGHT:
+		if _fight_lists == null:
+			_fight_lists = JSON.parse_string(FileAccess.get_file_as_string(FIGHT_LISTS))
+		return _fight_lists
 	if _lists == null:
 		_lists = JSON.parse_string(FileAccess.get_file_as_string(LISTS))
 	return _lists
@@ -41,6 +64,8 @@ static func info() -> Dictionary:
 ## (over his hands or his ball, where a move puts them over his head: `top`, kept on his picture by `dress`)
 static func top(name: String, sprite = null) -> float:
 	var own: float = TOP[clampi(int(name.right(1)), 0, 2)] if name.right(1).is_valid_int() else 74.0
+	if name.begins_with("chained_fight"):
+		own *= 1.2
 	return own if sprite == null else maxf(own, float(sprite.get_meta("top", own)))
 
 
@@ -91,7 +116,7 @@ void fragment() {
 
 ## The list of colours a figure of his is painted from: his fight's one, or his entrance's own.
 static func ink_of(name: String) -> String:
-	return "res://assets/monsters/%s_ink.png" % name if name.begins_with(ENTRANCE) else INK
+	return "res://assets/monsters/%s_ink.png" % name if name.begins_with(ENTRANCE) else (FIGHT_INK if name.begins_with("chained_fight") else INK)
 
 
 ## The look-up put on what shows him (monster.gd), and taken off it when it shows a figure that has its own colours.
@@ -114,6 +139,9 @@ static func hold(m) -> void:
 	if m.has_meta("pillars"):
 		art = m.get_meta("pillars").own_art
 	if art == null or not art.lazy or not is_his(art.name):
+		return
+	if CHAINED_FIGHT and m.h2 != null and m.h2.has_method("hold") and art == m.art:
+		m.h2.hold(m)
 		return
 	art.keep_ms = KEEP_MS
 	art.collect()

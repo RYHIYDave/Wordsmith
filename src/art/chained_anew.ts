@@ -69,6 +69,8 @@ export interface CoExtra {
   heap?: readonly (readonly V3[])[];
   /** The cage broken open before his face (his fight drawn anew, docs/audit/2026-12-23/chained-fight; nowhere in the game yet). */
   broken?: boolean;
+  /** The great chain at his neck in place of the ball (his new fight). */
+  post?: boolean;
 }
 /** A chain as it hangs this moment: its points from its held end to its free one, and what is at that end. */
 export interface CoRopeAt { pts: readonly V3[]; end: 'torn' | 'hook' | 'ball' | null; hot?: number; hotFrom?: number; /** Hot from `hotFrom` all along to here, not round `hotFrom` alone. */ hotTo?: number }
@@ -482,7 +484,7 @@ export function paintCo(fr: CoFrame, view: PaintView, bare = false): { px: Px; a
       const { c, r } = spineAt(h), a = deg * D, cs = Math.cos(a), sn = Math.sin(a), w = h < -0.4 ? 10.2 : 19.4 - 4 * clamp((h - 0.6) / 0.4), d = h < -0.4 ? 8.8 : 13.4 - 3 * clamp((h - 0.6) / 0.4);
       return at3(c, r[0], cs * d * k + 0.6, r[1], sn * w * k);
     };
-    const runs: [number, number][] = free === 0 && !fr.also ? [[0.9, -42], [0.66, -14], [0.42, 16], [0.2, 48], [0.0, 82], [-0.12, 118], [-0.22, 155], [-0.32, 192], [-0.46, 230], [-0.62, 268], [-0.74, 305], [-0.82, 340], [-0.9, 372], [-0.98, 404]] : [[0.9, -42], [0.66, -14], [0.42, 16], [0.2, 48], [0.02, 82], [-0.12, 118], [-0.22, 155]];
+    const runs: [number, number][] = free === 0 && !fr.also && !x.post ? [[0.9, -42], [0.66, -14], [0.42, 16], [0.2, 48], [0.0, 82], [-0.12, 118], [-0.22, 155], [-0.32, 192], [-0.46, 230], [-0.62, 268], [-0.74, 305], [-0.82, 340], [-0.9, 372], [-0.98, 404]] : [[0.9, -42], [0.66, -14], [0.42, 16], [0.2, 48], [0.02, 82], [-0.12, 118], [-0.22, 155]];
     windOn('wt', runs.map(([h, d]) => P(h, d)), (p) => norm(sub(p, s.ribs)));
     const back: [number, number][] = [[0.9, -42], [1.02, -78], [0.86, -125], [0.6, -158], [0.3, 178], [0.05, 150]];
     windOn('wb', back.map(([h, d]) => P(h, d, h > 0.95 ? 0.95 : 1)), (p) => norm(sub(p, s.ribs)));

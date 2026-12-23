@@ -164,7 +164,7 @@ for (const name of only ?? Object.keys(SHOTS)) {
   if (q.of) fr = caFrame(q.free, q.of[0], q.of[1]);
   else {
     const long = q.keys![q.keys!.length - 1].at;
-    DRAWN.set(name, { list: name, long, fps: 100, n: Math.round(long * 100) + 1, openEnd: true, pose: (t) => bonesAt(q.keys!, q.keys![0].pose as Bones, t) as Posed, x: () => ({}), ball: () => null, hold: (n) => (n === 'ball' ? 'out' : undefined), aim: q.aim, ghosts: () => (q.ghosts ? [1 / 60, 2 / 60, 3 / 60] : []) });
+    DRAWN.set(`${q.free}:${name}`, { list: name, long, fps: 100, n: Math.round(long * 100) + 1, openEnd: true, pose: (t) => bonesAt(q.keys!, q.keys![0].pose as Bones, t) as Posed, x: () => ({}), ball: () => null, hold: (n) => (n === 'ball' ? 'out' : undefined), aim: q.aim, ghosts: () => (q.ghosts ? [1 / 60, 2 / 60, 3 / 60] : []) });
     fr = caFrame(q.free, name, Math.round((q.at ?? 0) * 100));
   }
   delete fr.ropes.ball; if (!q.heap) delete fr.ropes.stubBall;

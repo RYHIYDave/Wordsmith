@@ -1536,6 +1536,11 @@ func _ready() -> void:
 	# (THE CHAINED ONE PAINTED ANEW, off: `--chainedanew=1`: chained_anew.gd CHAINED_ANEW)
 	if _arg("chainedanew") != "":
 		preload("res://scripts/chained_anew.gd").CHAINED_ANEW = _arg("chainedanew") == "1"
+	# (HIS NEW FIGHT, off: `--chainedfight=1`, which puts his new look on too: chained_fight.gd)
+	if _arg("chainedfight") != "":
+		preload("res://scripts/chained_anew.gd").CHAINED_FIGHT = _arg("chainedfight") == "1"
+		if _arg("chainedfight") == "1":
+			preload("res://scripts/chained_anew.gd").CHAINED_ANEW = true
 	# (THE UNFINISHED'S OPENING MENDED, on since 21 Dec 2026 at his yes to its film: `--unfintro=0` sets it off for a run: act1/unfinished.gd UNF_INTRO_MENDS)
 	if _arg("unfintro") != "":
 		preload("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS = _arg("unfintro") == "1"
@@ -5526,6 +5531,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE CHAINED ONE PAINTED ANEW, his states, his moves and his fight pictured: check_chained_anew.gd)
+	if _arg("only") == "chainedfight":
+		await preload("res://scripts/check_chained_fight.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "chainedanew":
 		await preload("res://scripts/check_chained_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()

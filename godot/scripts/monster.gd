@@ -567,7 +567,8 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 			max_life = maxf(1.0, roundf(max_life * lk))
 			life = maxf(1.0, roundf(life * lk))
 	if BOSS_AI.has(kind):
-		h2 = BOSS_AI[kind].new()
+		# (THE CHAINED ONE'S NEW FIGHT, off: chained_fight.gd)
+		h2 = (load("res://scripts/chained_fight.gd") if kind == "chained" and ChainAnew.CHAINED_FIGHT else BOSS_AI[kind]).new()
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
 		if h2.has_method("begun"):
 			h2.begun(self)

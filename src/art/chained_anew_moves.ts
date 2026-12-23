@@ -80,6 +80,8 @@ export interface CaMove {
   /** Chains it begins with or ends with, if they are not his stand's. */
   names?: (t: number) => string[];
   endFree?: Free; shift?: number; openEnd?: boolean;
+  /** The move it comes out of, if not his stand: how his chains, his hair and his rags lie as it begins. */
+  after?: string;
   /** Pictures of it that may be shown for two (its slow parts): the frame shown at frame `i`. */
   as?: (i: number) => number;
   /** Chains that drag him down: when each comes over him, and from where to where on the floor (degrees, how far). */
@@ -106,18 +108,18 @@ export const stood = (m: CaMove, t: number): Skeleton => scaleS(boned(m.pose(m.l
 export const feetAt = (l: Plant, r: Plant, ll = 0, rl = 0): P => ({ ...footOn(B, 'L', l, ll), ...footOn(B, 'R', r, rl) });
 const FLAT_FEET: P = feetAt(L0, R0);
 /** How his feet stand at rest: flat; or, free, up on the balls of them, the left before. */
-const REST_OF: Readonly<Record<Free, P>> = { 0: FLAT_FEET, 1: FLAT_FEET, 2: feetAt({ ...L0, pitch: 16 }, { ...R0, pitch: 24 }) };
+export const REST_OF: Readonly<Record<Free, P>> = { 0: FLAT_FEET, 1: FLAT_FEET, 2: feetAt({ ...L0, pitch: 16 }, { ...R0, pitch: 24 }) };
 /** The feet of a move, taken up from how he stands and given back to it (`from`, `to`: as free as he is before and after). */
 const handed = (from: Free, to: Free, long: number, ft: (t: number) => P) => (t: number): P => {
   const k = Math.max(from === 2 ? 1 - ramp(t, 0, 0.12) : 0, to === 2 ? ramp(t, long - 0.14, long) : 0), q = ft(t) as Record<string, number>;
   return k > 0 ? (Object.fromEntries(Object.entries(q).map(([n, v]) => [n, /^[lr]f[xyzpt]$/.test(n) ? v + (((REST_OF[2] as Record<string, number>)[n] ?? 0) - ((FLAT_FEET as Record<string, number>)[n] ?? 0)) * k : v])) as P) : q as P;
 };
-const eyesOf = (base: number, ...h: (readonly [number, number, number])[]) => (t: number): number => base + Math.max(0, ...h.map(([a, b, c]) => ramp(t, a, b) * (1 - ramp(t, c + 0.05, c + 0.25))));
+export const eyesOf = (base: number, ...h: (readonly [number, number, number])[]) => (t: number): number => base + Math.max(0, ...h.map(([a, b, c]) => ramp(t, a, b) * (1 - ramp(t, c + 0.05, c + 0.25))));
 /** Of 30 pictures a second every third where nothing is quick (his own clock runs half as fast again and more: boss_fear.gd `rate`), and every `step`th in each stretch named. */
-const paced = (...quick: (readonly [number, number, number])[]) => (i: number): number => { const q = quick.find(([a, b]) => i >= a && i <= b); return q ? q[0] + Math.floor((i - q[0]) / q[2]) * q[2] : i - (i % 3); };
+export const paced = (...quick: (readonly [number, number, number])[]) => (i: number): number => { const q = quick.find(([a, b]) => i >= a && i <= b); return q ? q[0] + Math.floor((i - q[0]) / q[2]) * q[2] : i - (i % 3); };
 
 // --- STANDING --------------------------------------------------------------------------------------------------------------------------------------------
-function idleOf(free: Free): CaMove {
+export function idleOf(free: Free): CaMove {
   const R = CA_REST[free], long = [3.0, 2.0, 2.0][free], fps = [9, 11, 10][free];
   const pose = (t: number): Posed => {
     const a = (t / long) * TAU, s1 = Math.sin(a), c1 = Math.cos(a), s2 = Math.sin(2 * a), s3 = Math.sin(3 * a + 1);
@@ -164,7 +166,7 @@ const pullAt = (u: number): number => { const q = haulAt(u); return q < 0.16 ? 1
 const came = (u: number): number => { const q = haulAt(u); return ramp(q, 0.02, 0.12) * (1 - ramp(q, 0.14, 0.4)); };
 /** The ball behind him as he walks: it lies, falls back from him, and is jerked after him. */
 const dragged = (free: Free, g: number): V3 => { const q = haulAt(g / CYCLE[free]), far = [27, 34, 0][free], k = q < 0.16 ? smooth(q / 0.16) : 1 - (q - 0.16) / 0.84; return [BALL_HOME[0] - far * 0.62 + far * k, BALL_HOME[1], BALL_HOME[2] + (q < 0.16 ? 3.2 * Math.sin((q / 0.16) * Math.PI) : 0)]; };
-function walkAt(free: Free, g: number): Posed {
+export function walkAt(free: Free, g: number): Posed {
   const R = CA_REST[free], u = g / CYCLE[free], a = u * TAU;
   const r = step(free, u, R0), l = step(free, u + 0.5, L0);
   const ft = feetAt(l.p, r.p, l.lift, r.lift);
@@ -194,12 +196,12 @@ const GO = 0.389;
 function walkX(free: Free) { return (t: number): Partial<CoExtra> => ({ eyes: [1, 1.3, 1.8][free], curlL: free === 0 ? 0.8 : free === 1 ? 0.2 + 0.15 * Math.sin(t * 5) : 0.85, curlR: free === 0 ? 0.5 : 0.9, wristL: free === 1 ? -20 : 0, roar: free === 2 ? 0.5 : 0 }); }
 const walkOf = (free: Free): CaMove => { const fps = [10, 8, 7.5][free]; return { list: 'walk', long: CYCLE[free], fps, n: CYCLE[free] * fps, loop: true, ground: GROUND, pose: (t) => walkAt(free, t), x: walkX(free), ...(free < 2 ? { ball: (t: number) => dragged(free, t) } : {}) }; };
 const N_GO = 7, F_GO = 18, GO_AS = (i: number): number => (i === 5 ? 4 : i);
-const setOffOf = (free: Free): CaMove => ({ list: 'setOff', long: GO, fps: F_GO, n: N_GO, as: GO_AS, ground: GROUND, openEnd: true, x: walkX(free), ...(free < 2 ? { ball: (t: number) => lerp3(BALL_HOME, dragged(free, t - GO + CYCLE[free]), smooth(t / GO)) } : {}), pose: (t) => { const k = t / GO, a = { ...CA_REST[free], ...REST_OF[free] } as Posed; const q = mixed(a, walkAt(free, t - GO + CYCLE[free]), smooth(k)); q.pitch += 4 * Math.sin(Math.PI * k); q.pz -= 2 * Math.sin(Math.PI * k); return q; } });
+export const setOffOf = (free: Free): CaMove => ({ list: 'setOff', long: GO, fps: F_GO, n: N_GO, as: GO_AS, ground: GROUND, openEnd: true, x: walkX(free), ...(free < 2 ? { ball: (t: number) => lerp3(BALL_HOME, dragged(free, t - GO + CYCLE[free]), smooth(t / GO)) } : {}), pose: (t) => { const k = t / GO, a = { ...CA_REST[free], ...REST_OF[free] } as Posed; const q = mixed(a, walkAt(free, t - GO + CYCLE[free]), smooth(k)); q.pitch += 4 * Math.sin(Math.PI * k); q.pz -= 2 * Math.sin(Math.PI * k); return q; } });
 /** Halting from his walk where its clock stands at the whole number `j`. */
-const haltOf = (free: Free, j: number): CaMove => ({ list: j ? `halt${j}` : 'halt', long: GO, fps: F_GO, n: N_GO, as: GO_AS, ground: GROUND, x: walkX(free), ...(free < 2 ? { ball: (t: number) => lerp3(dragged(free, j + t), BALL_HOME, smooth(t / GO)) } : {}), pose: (t) => { const k = t / GO, z = { ...CA_REST[free], ...REST_OF[free] } as Posed; const q = mixed(walkAt(free, j + t), z, smooth(k)); q.pitch -= (free === 2 ? 9 : 4) * Math.sin(Math.PI * k); q.lfz += 2.5 * Math.sin(Math.PI * k); q.rfz += 2.5 * Math.sin(Math.PI * k); return q; } });
+export const haltOf = (free: Free, j: number): CaMove => ({ list: j ? `halt${j}` : 'halt', long: GO, fps: F_GO, n: N_GO, as: GO_AS, ground: GROUND, x: walkX(free), ...(free < 2 ? { ball: (t: number) => lerp3(dragged(free, j + t), BALL_HOME, smooth(t / GO)) } : {}), pose: (t) => { const k = t / GO, z = { ...CA_REST[free], ...REST_OF[free] } as Posed; const q = mixed(walkAt(free, j + t), z, smooth(k)); q.pitch -= (free === 2 ? 9 : 4) * Math.sin(Math.PI * k); q.lfz += 2.5 * Math.sin(Math.PI * k); q.rfz += 2.5 * Math.sin(Math.PI * k); return q; } });
 
 // --- STRUCK: thrown to the end of his own chain, and jerked back; the iron swings on -------------------------------------------------------------------------
-function reelOf(free: Free): CaMove {
+export function reelOf(free: Free): CaMove {
   const R = CA_REST[free], g = [1, 1.15, 1.25][free];
   const back: P = { ...R, gale: 0, shrug: 0, px: R.px - 11 * g, pz: R.pz + 2, pitch: R.pitch - 17 * g, bend: R.bend - 20 * g, hunch: (R.hunch as number) * 0.3, twist: R.twist + 20 * g, side: R.side - 7, faceUp: 24, faceTilt: 16, faceTurn: 16, lhIn: 1, lhx: 4, lhy: 24, lhz: -30, rhIn: 1, rhx: -8, rhy: -24, rhz: -34, le: 0, re: 0 };
   const yank: P = { ...R, px: R.px + 2, pz: R.pz - 3, pitch: R.pitch + 8, bend: R.bend + 10, twist: R.twist - 6, faceUp: R.faceUp - 6 };
@@ -210,13 +212,13 @@ function reelOf(free: Free): CaMove {
 // --- HIS OWN FOUR ---------------------------------------------------------------------------------------------------------------------------------------------
 const OLD = chainedActionMob(0);
 type Keyed = { keys: readonly Key3[]; feet: (t: number) => P };
-const from = (free: Free, k: Keyed, long: number, bow?: (t: number) => number): ((t: number) => Posed) => {
+export const from = (free: Free, k: Keyed, long: number, bow?: (t: number) => number): ((t: number) => Posed) => {
   const keys = k.keys.map((q) => ({ ...q, pose: thrown(free, q.pose, bow?.(q.at) ?? 1), as: undefined }) as Key3);
   const feet = handed(free, free, long, k.feet);
   return (t) => ({ ...bonesAt(keys, CA_REST[free], t), ...feet(t) });
 };
 const track = (t: number, pts: readonly (readonly [number, number])[]): number => { let i = 1; while (i < pts.length - 1 && t > f(pts[i][0])) i++; const [a, x] = pts[i - 1], [b, y] = pts[i]; return mixn(x, y, clamp((t * 30 - a) / (b - a))); };
-function lashOf(free: Free): CaMove {
+export function lashOf(free: Free): CaMove {
   const old = OLD.attack;
   // (the finisher: his arms out along the floor before him, a rail of chain from each; of one chain, both hands on it)
   const w = free === 0 ? 12 : 4, far = B.shoulderHalf;
@@ -491,7 +493,7 @@ function breakBallOf(): CaMove {
 
 // --- HIS CHAINS DRAG HIM DOWN ----------------------------------------------------------------------------------------------------------------------------------------
 const TUCK = 58, KNEE = K.kneeDown;
-function dieOf(free: Free): CaMove {
+export function dieOf(free: Free): CaMove {
   const R = CA_REST[free], F = { L: plantBy(L0, R0.at[0] - L0.at[0], 0), R: R0 };
   const kn = (lean: number, more: P): P => kneelSettle(B, CO_REST, { ...R, gale: 0, hunch: 0, shrug: 0, le: 0, re: 0, ...kneelHips(B, CO_REST, F, TUCK, KNEE, lean), ...more }, F, TUCK, KNEE);
   const st = (p: P): P => ({ ...R, gale: 0.2, hunch: 0, shrug: 0, le: 0, re: 0, lhIn: 1, rhIn: 1, ...p });
@@ -538,9 +540,9 @@ export function caMoves(free: Free): CaMove[] {
     ...(free < 2 ? [ballOf(free)] : []), ...(free === 0 ? [strained(breakLOf(), 'L', 0.62)] : []), ...(free === 1 ? [strained(breakBallOf(), 'ball', 1)] : []),
   ];
 }
-/** Moments that are only drawn so far (tools/chained_fight_drawn.ts): worked out like his moves, and in no list the game's pictures are baked from. */
+/** Moves of his by `how free:name` that go before today's: his new fight's (chained_fight_moves.ts), and the moments its pages were drawn from. */
 export const DRAWN = new Map<string, CaMove>();
-export const caMove = (free: Free, list: string): CaMove => DRAWN.get(list) ?? caMoves(free).find((m) => m.list === list) as CaMove;
+export const caMove = (free: Free, list: string): CaMove => DRAWN.get(`${free}:${list}`) ?? caMoves(free).find((m) => m.list === list) as CaMove;
 
 // --- HIS CHAINS, HIS HAIR, HIS RAGS, worked out ----------------------------------------------------------------------------------------------------------------------------
 export const cuffRing = (s: Skeleton, S: 'L' | 'R'): V3 => { const h = S === 'L' ? s.handL : s.handR, e = S === 'L' ? s.elbowL : s.elbowR, d = norm(sub(h, e), [0, 0, -1]); return add(add(h, mul(d, -6.5)), mul(norm([d[0] * -d[2] * 0.3, 0, -1 + Math.abs(d[2])], [0, 0, -1]), 4.6)); };
@@ -613,7 +615,7 @@ export function worked(free: Free, list: string): Held[] {
   const m = caMove(free, list), names = [...NAMES[free]];
   const stand = list === 'idle' ? null : worked(free, 'idle')[0];
   const goalOf = m.openEnd ? null : m.endFree !== undefined ? worked(m.endFree, 'idle')[0] : stand, shift = m.shift ?? 0;
-  const start = list.startsWith('halt') ? worked(free, 'walk')[Math.round((list === 'halt' ? 0 : Number(list.slice(4))) / KEEP)] : stand;
+  const start = m.after ? worked(free, m.after)[0] : list.startsWith('halt') ? worked(free, 'walk')[Math.round((list === 'halt' ? 0 : Number(list.slice(4))) / KEEP)] : stand;
   const uAt = (t: number): Skeleton => boned(m.pose(m.loop ? ((t % m.long) + m.long) % m.long : clamp(t, 0, m.long)));
   let u0 = uAt(0), s0 = scaleS(u0);
   const rope: Record<string, Chain> = {};
