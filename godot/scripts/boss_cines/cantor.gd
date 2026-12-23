@@ -17,6 +17,11 @@ const Glow := preload("res://scripts/figure_glow.gd")
 const T := preload("res://scripts/cantor_entrance_times.gd")
 const DIR := "res://assets/monsters"
 const NAME := "cantor_entrance"
+## (HIM PAINTED AGAIN, act1/cantor_anew.gd, off till his yes: the same scene and times, his new figure; the bell seen as dust and stones that jump)
+const Anew := preload("res://scripts/act1/cantor_anew.gd")
+static func figure() -> String:
+	return "cantor_entrance_anew" if Anew.CANTOR_ANEW else NAME
+
 ## ITS SWITCH, off till the owner has seen it: `--cantorintro=1` (main.gd).
 static var CANTOR_INTRO := false
 
@@ -267,18 +272,18 @@ static func work_at(m) -> Dictionary:
 	if m.mgr == null or m.mgr.map == null or m.mgr.main == null or m.has_meta("choir_scene"):
 		return {}
 	var look = m.mgr.main.look
-	if look == null or look.stands == null or look.flat_layer == null or not FileAccess.file_exists("%s/%s.json" % [DIR, NAME]):
+	if look == null or look.stands == null or look.flat_layer == null or not FileAccess.file_exists("%s/%s.json" % [DIR, figure()]):
 		return {}
 	var G := ground(m)
 	if G.is_empty():
 		return {}
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, NAME]))
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, figure()]))
 	var K := Choir.new()
 	K.m = m
 	K.look = look
 	K.G = G
 	K.pics = data["pics"]
-	K.art = BakedFigure.new(DIR, NAME, data["info"])
+	K.art = BakedFigure.new(DIR, figure(), data["info"])
 	K.own_art = m.art
 	m.art = K.art
 	m.set_meta("choir_scene", K)
@@ -587,7 +592,7 @@ class Choir extends Node:
 		return load("res://scripts/boss_cines/cantor.gd")
 
 	func ring(at: Vector2, reach: float, a: float) -> void:
-		rings.list.append({"at": at_px(at), "t": 0.0, "reach": reach * 45.0, "a": a})
+		rings.list.append({"at": at_px(at), "t": 0.0, "reach": reach * 45.0, "a": a, "w": at})
 
 	## Once for each echo (`key`): its own bell, its own steps.
 	func once(key: String) -> bool:
@@ -853,6 +858,12 @@ class Rings extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		if Anew.CANTOR_ANEW:
+			for r in list:
+				# (over the floor there, however high it lies)
+				draw_set_transform(r["at"] - Iso.to_screen(r["w"].x, r["w"].y))
+				load("res://scripts/act1/cantor_voice.gd").rung(self, r["w"], r["t"], float(r["reach"]) / 45.0 * 0.4, float(r["a"]))
+			return
 		for r in list:
 			var u: float = r["t"] / FOR
 			for row in 3:

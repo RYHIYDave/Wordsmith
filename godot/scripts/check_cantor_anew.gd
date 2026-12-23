@@ -8,7 +8,7 @@ const R := Vector2(1, 0)
 const DR := Vector2(1, 0.5)
 const DL := Vector2(-1, 0.5)
 const LOOK := {
-	"stand": [-1, DL, 2.2, 0.6], "walk": [9, DR, 7.0, 1.12], "strike_held": [0, R, 2.6, 0.86], "strike_blow": [0, R, 2.6, 1.05], "strike_dl": [0, DL, 2.4, 1.05], "strike_echo": [0, R, 3.4, 1.5],
+	"stand": [-1, DL, 2.2, 0.6], "walk": [9, DR, 7.0, 1.12], "strike_held": [0, R, 2.6, 0.86], "strike_fall": [0, R, 3.4, 1.0], "strike_blow": [0, R, 2.6, 1.05], "strike_dl": [0, DL, 2.4, 1.05], "strike_echo": [0, R, 3.4, 1.5],
 	"shout_breath": [1, DR, 3.6, 0.88], "shout_let": [1, DR, 3.6, 1.07], "shout_out": [1, DR, 4.2, 1.2], "shout_wall": [1, R, 4.2, 1.42], "shout_back": [1, DR, 3.0, 1.66],
 	"copies_ring": [2, Vector2(0, 1), 3.4, 0.8], "copies_torn": [2, Vector2(0, 1), 3.4, 1.05], "rock_ram": [3, DR, 3.4, 0.44], "rock_sing": [3, DR, 3.4, 1.2], "rock_fall": [3, Vector2(0, 1), 3.4, 1.72],
 	"struck": [8, DR, 1.6, 0.1], "death_note": [7, DR, 3.6, 0.75], "death_torn": [7, DR, 3.6, 1.26], "death_gone": [7, DR, 3.6, 1.5], "death_bell": [7, DR, 3.6, 2.4],
@@ -21,6 +21,9 @@ func run(main, hero, d: String, _w: String) -> void:
 	dir = d
 	which = "cantor"
 	HeroS.BOSS_HIT_HARDER = false
+	if M._arg("film") == "1":
+		await _film()
+		return
 	Shapes.CANTOR = false
 	M.loot.taught = true
 	await _setup(8)
@@ -109,3 +112,21 @@ func _shown() -> void:
 		M._touch.on = true
 	M.loot.taught = true
 	M.loot.level = 4
+
+
+## A REAL FIGHT, for a film (`--film=1`, run with --write-movie): the floor's test Warrior played as check_boss_profile.gd's good player plays,
+## the Cantor's life his own and his fight as it is live; the frames where it begins and where it is over printed, for the cut.
+func _film() -> void:
+	var Pf = load("res://scripts/check_boss_profile.gd").new()
+	Pf.M = M
+	Pf.h = h
+	Pf.dir = dir
+	Pf.kind = "cantor"
+	Pf.before_fight = func():
+		_seasoned()
+		print("CANTORANEW FILM FROM %d" % Engine.get_frames_drawn())
+	seed(int(M._arg("seed")) if M._arg("seed") != "" else 8)
+	var rec: Dictionary = await Pf._fight("warrior", 8, "good", float(M._arg("secs")) if M._arg("secs") != "" else 90.0)
+	print("CANTORANEW FILM DEAD %d after %.1f s, his blows landed %d, moves %s" % [Engine.get_frames_drawn(), float(rec.get("t", 0.0)), rec.get("blows", []).size(), str(M._monsters.used)])
+	await M._wait(3.6)
+	print("CANTORANEW FILM OVER %d" % Engine.get_frames_drawn())

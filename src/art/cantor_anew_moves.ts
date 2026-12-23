@@ -88,10 +88,10 @@ function strike(): Motion {
 function shout(): Motion {
   const { long, warn, lunge, hit } = CANTOR_SHOUT, G = 0.92;
   void lunge;
-  const px = c([[0, 0], [warn, -11], [G, -14], [hit, 16], [1.12, 19], [1.44, 20], [1.5, 15], [1.8, 5], [long, 0]]);
+  const px = c([[0, 0], [warn, -13], [G, -18], [hit, 18], [1.12, 19], [1.44, 20], [1.5, 15], [1.8, 5], [long, 0]]);
   const pz = c([[0, 0], [warn, 2], [G, 1], [hit, -14], [1.12, -16], [1.5, -14], [1.8, -4], [long, 0]]);
-  const pitch = c([[0, 0], [warn, -9], [G, -12], [hit, 23], [1.12, 26], [1.44, 25], [1.52, 19], [1.8, 6], [long, 0]]);
-  const bend = c([[0, 0], [warn, -20], [G, -26], [hit, 24], [1.12, 28], [1.44, 27], [1.52, 20], [1.8, 5], [long, 0]]);
+  const pitch = c([[0, 0], [warn, -12], [G, -19], [hit, 31], [1.12, 33], [1.44, 32], [1.52, 22], [1.8, 6], [long, 0]]);
+  const bend = c([[0, 0], [warn, -26], [G, -37], [hit, 33], [1.12, 36], [1.44, 35], [1.52, 24], [1.8, 5], [long, 0]]);
   const up = c([[0, 0], [warn, 26], [G, 34], [hit, 46], [1.12, 50], [1.44, 50], [1.8, 6], [long, 0]]);
   const turn = c([[0, 0], [0.3, -q0('faceTurn')], [1.8, -q0('faceTurn')], [long, 0]]);
   const lfx = c([[0, 0], [G, 0], [hit, 30], [1.6, 30], [1.88, 0], [long, 0]]);
@@ -255,9 +255,9 @@ function fallen(u: number, L: Look, cl: V3): Partial<Look> {
   const from = add(AT0.hang, mul(AT0.down, 5.5));
   const B0 = BELL_ROLL, r = 5.3, w = clamp01((u - B0.land * 0.5) / (B0.stop - B0.land * 0.5)), way = 1 - (1 - w) ** 2;
   const z = u < B0.land ? from[2] + (r - from[2]) * (u / B0.land) ** 2 : r + 9 * Math.max(0, Math.sin(Math.PI * Math.min(1, (u - B0.land) / 0.24))) * (u < B0.land + 0.24 ? 1 : 0);
-  const a = 0.95 - 0.1 * way, at: V3 = [from[0] + 12 * Math.min(1, u / 0.24) + 26 * way, from[1] - 4 + 74 * way, z];
+  const a = 0.9 - 0.2 * way, at: V3 = [from[0] + 12 * Math.min(1, u / 0.24) + 26 * way, from[1] - 4 + 74 * way, z];
   const rock = u > B0.stop ? 0.5 * Math.exp(-(u - B0.stop) * 3) * Math.sin((u - B0.stop) * 19) : 0;
-  const side = norm([Math.cos(a), Math.sin(a) * -1, -0.16]);
+  const side = norm([Math.cos(a), Math.sin(a), -0.16]);
   const down = norm(lerp3(AT0.down, side, smooth(u / 0.22)));
   return { gone: true, staff: { foot, up }, loose: { at, down, roll: (78 * way) / r + rock }, clap: u > B0.toll ? 1.3 * Math.exp(-(u - B0.toll) * 3) * Math.cos((u - B0.toll) * 24) : Math.sin(u * 21) * (1 - w) };
 }
@@ -285,7 +285,7 @@ export function lookOf(move: string, m: Moment): Look {
       const S = CANTOR_SHOUT, fill = bump(t, 0.05, S.warn, 0.93, 0.98), out = bump(t, 0.95, 1.0, 1.38, 1.5);
       return { ...L, jaw: 0.12 * fill + bump(t, 0.94, 1.0, 1.4, 1.6), open: 0.1 + 0.95 * fill + 0.45 * out, shake: 0.25 * upTo(t, S.warn, 0.9) * (t < 0.95 ? 1 : 0) + 1.2 * out + (t > S.back ? 0.8 * Math.exp(-(t - S.back) * 8) : 0),
         swing: 0.08 * Math.sin(t * 6) - 0.5 * out * Math.abs(Math.sin(t * 30)), clap: out * Math.sin(t * 34) + ring(t - S.back, 1),
-        nod: [0, 0.2 * bump(t, 0.93, 0.98, 1.4, 1.6)], wind: add(mul(fwd, -11 * out), mul(fwd, 3.2 * fill * (t < 0.93 ? 1 : 0) + 7 * (t > S.back ? Math.exp(-(t - S.back) * 6) : 0))) };
+        nod: [0, 0.2 * bump(t, 0.6, 0.9, 0.93, 0.975) + 0.08 * bump(t, 0.97, 1.04, 1.4, 1.6)], wind: add(mul(fwd, -11 * out), mul(fwd, 3.2 * fill * (t < 0.93 ? 1 : 0) + 7 * (t > S.back ? Math.exp(-(t - S.back) * 6) : 0))) };
     }
     case 'copies': {
       const C = CANTOR_COPIES, up = bump(t, 0.3, C.raise, 1.2, 1.6);

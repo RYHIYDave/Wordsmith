@@ -75,7 +75,8 @@ static func _lay(P, c: CanvasItem, over: bool) -> Lay:
 	L.pics = _at
 	L.c = c
 	L.over = over
-	L.line = Iso.to_screen(P.hero.world.x, P.hero.world.y).y
+	if P != null:
+		L.line = Iso.to_screen(P.hero.world.x, P.hero.world.y).y
 	return L
 
 
@@ -98,11 +99,39 @@ static func _toll(L: Lay, at: Vector2, tau: float, r: float, seed: int, k := 1.0
 		L.puff(i + seed, at + _dir(a) * d, _dir(a) * 1.1, tau - d * 0.09, 0.42)
 
 
+## (his entrance's strokes, boss_cines/cantor.gd: all of it on the canvas it is given)
+static func rung(c: CanvasItem, at: Vector2, tau: float, r: float, k: float) -> void:
+	if _tex == null:
+		_lay(null, c, false)
+	var L := Lay.new()
+	L.tex = _tex
+	L.pics = _at
+	L.c = c
+	L.line = INF
+	_toll(L, at, tau, r, 11, 1.0 + 1.6 * k)
+
+
+## WHERE A THING HAS JUST SWUNG, over his head and down before him: torn sheets of his light, thickest where it is now, gone in four frames. From `from`
+## degrees over the floor to `to`, `r` tiles round a point `fwd` tiles before him and `high` dots up.
+static func _sweep(L: Lay, s: Dictionary, T: float, when: Array, from: float, to: float, k: float, high: float, fwd: float, long: float) -> void:
+	if T < float(when[0]) or T > float(when[1]) + 0.12:
+		return
+	for i in 17:
+		var u := i / 16.0
+		var age: float = T - lerpf(when[0], when[1], u)
+		if age < 0.0 or age > 0.11 + 0.03 * _h(i, 95.0):
+			continue
+		var a := deg_to_rad(lerpf(from, to, u))
+		var o := long * (0.86 + 0.24 * _h(i, 96.0))
+		L.put("breath%d" % (i % 3), clampi(int(age / 0.028) + (0 if u > 0.4 else 1), 0, 5), s["at"] + s["f"] * (fwd + cos(a) * o / T3), maxf(2.0, high + sin(a) * o - 14.0), k, i % 2 == 0, 1)
+
+
 # --- THE STRIKE: the bell on the rock, and a beat later the same blow again with nobody there ---
 static func _strike(L: Lay, s: Dictionary, T: float) -> void:
 	var S: Dictionary = CN.STRIKE
 	var spot := CN.strike_spot(s)
 	var tau := T - 1.0
+	_sweep(L, s, T, [0.94, 1.0], 104.0, -24.0, 1.0, 78.0, 0.62, 72.0)
 	if tau < 0.0:
 		return
 	var te: float = tau - float(S["echo"])
@@ -241,7 +270,7 @@ static func _shout(L: Lay, p: Dictionary, s: Dictionary, T: float) -> void:
 				if T - 1.0 < ph * 0.16:
 					continue
 				var across := (i - 4) * 0.17
-				var on: Vector2 = c + s["f"] * (1.05 + 1.5 * ph) + side * across * (1.0 + 0.8 * ph)
+				var on: Vector2 = c + s["f"] * (1.05 + 1.9 * ph) + side * across * (1.0 + 0.8 * ph)
 				L.put("breath%d" % ((i + q) % 3), int(ph * 6.0), on, 62.0 - 9.0 * absf(i - 4) - 26.0 * ph, 1.0, i < 4)
 	# THE FRONT: each place of the ground as it passes; and again as it comes back off the wall
 	for g in _ground():
@@ -438,9 +467,9 @@ static func _all(P, c: CanvasItem, over: bool, p: Dictionary) -> void:
 		"cantor:sing":
 			var s := {"at": Vector2(p["x"], p["y"]), "f": Vector2(p["fx"], p["fy"]), "hand": int(p["hand"])}
 			if int(p["a"]) == 0:
-				_strike(L, s, float(p["T"]))
+				_strike(L, s, float(p.get("T", 0.0)))
 			else:
-				_shout(L, p, s, float(p["T"]))
+				_shout(L, p, s, float(p.get("T", 0.0)))
 		"cantor:rock":
 			rock(L, p)
 		"cantor:copy":

@@ -16,13 +16,18 @@ import { sideCanvas, sideStage } from '../src/art/mob_turned';
 import { turnedStage } from '../src/art/warrior_up';
 import type { WuSide } from '../src/art/warrior_up';
 import { stage } from '../src/art/skin';
+import { ANEW_CANVAS, anewStage } from '../src/art/cantor_anew';
+import { anewAt } from '../src/art/cantor_anew_moves';
+import { paintScene, sceneEcho } from '../src/art/cantor_anew_scene';
 import { encodePng } from './png.mjs';
 
 (Px.prototype as unknown as { toCanvas: (this: Px) => unknown }).toCanvas = function (this: Px): unknown {
   return this;
 };
 const DIR = 'godot/assets/monsters';
-const NAME = 'cantor_entrance';
+/** (`--anew`: the same scene, the same times, with him as he is painted again: src/art/cantor_anew_scene.ts; its times are not written again) */
+const ANEW = process.argv.includes('--anew');
+const NAME = ANEW ? 'cantor_entrance_anew' : 'cantor_entrance';
 const SHEET = 2048;
 type Pic = { px: Px; part: Record<string, unknown> };
 const picOf = (px: Px, ax: number, ay: number, lights: unknown[] = [], aura: unknown = null): Pic => {
@@ -46,6 +51,7 @@ const { CS } = S;
 const can = sideCanvas(CANTOR, 'toward');
 /** Him, `deg` round from his front (toward the eye: -45). */
 const him = (move: string, t: number, deg = -45): number => {
+  if (ANEW) { const p = paintScene(move, t, deg); return add(picOf(p.px, ANEW_CANVAS.ax, ANEW_CANVAS.ay, p.lights)); }
   const p = paintMobOn(S.CANTOR_ENTRANCE, move, t, turnedStage(stage('front', can.ax, can.ay, can), deg));
   return add(picOf(p.px, can.ax, can.ay, p.lights, CANTOR.aura));
 };
@@ -54,6 +60,7 @@ const last = (side: WuSide, deg: number): number[] => {
   const n = Math.round(CS.last * 30);
   return run(n + 1, (i) => {
     if (i < n) return him('last', i / 30, -45 + (deg + 45) * smooth((i / 30 - 0.04) / 0.3));
+    if (ANEW) { const q = anewAt('stand', 0, anewStage(side)); return add(picOf(q.px, ANEW_CANVAS.ax, ANEW_CANVAS.ay, q.lights)); }
     const c = sideCanvas(CANTOR, side);
     const p = paintMobOn(CANTOR, 'stand', 0, sideStage(CANTOR, side));
     return add(picOf(p.px, c.ax, c.ay, p.lights, CANTOR.aura));
@@ -78,7 +85,7 @@ const coming = (on: number, t: number, a: number, b: number): Emerge => ({ stone
 const sides: [string, WuSide, number][] = [['L', 'front', 1], ['R', 'frontL', 2]];
 for (const [k, side, seed] of sides) {
   const echo = (move: string, t: number, e: Emerge = { stone: 0 }): number => {
-    const p = S.paintEcho(move, t, side, e, seed);
+    const p = ANEW ? sceneEcho(move, t, side, e, seed) : S.paintEcho(move, t, side, e, seed);
     return add(picOf(p.px, p.ax, p.ay));
   };
   const nLate = Math.round((CS.round + CS.stop) * E);
@@ -144,5 +151,5 @@ const T: [string, number, string][] = [
   ['LIFT', CS.lift, 'the staff thrust up'], ['LAST', CS.last, 'its foot brought down on the rock, and into his stand'], ['LAST_AT', CS.lastAt, 'its stroke'], ['DUST', CS.dust, 'an echo gone to dust'],
   ['PACE', CS.pace, 'tiles a second'], ['STOP_ON', S.STOP_ON, 'how far a stop still carries him, tiles'], ['STOP_POW', S.STOP_POW, 'and how it slows'], ['LATE_FROM', S.LATE_FROM, "from the wall's face, tiles: where the first two begin"], ['RISE_FROM', S.RISE.from, "and the choir's"], ['RISE_TO', S.RISE.to, 'and where they end'], ['RISE_IN', 0.7, 'in so many seconds'],
 ];
-writeFileSync('godot/scripts/cantor_entrance_times.gd', `## WRITTEN BY tools/bake_cantor_entrance.ts, never by hand: the times of the Cantor's entrance as drawn, seconds (src/art/cantor_scene.ts).\nextends RefCounted\n\n${T.map(([n, v, w]) => `## ${w}\nconst ${n} := ${Number(v.toFixed(4))}${Number.isInteger(Number(v.toFixed(4))) ? '.0' : ''}`).join('\n')}\n`);
+if (!ANEW) writeFileSync('godot/scripts/cantor_entrance_times.gd', `## WRITTEN BY tools/bake_cantor_entrance.ts, never by hand: the times of the Cantor's entrance as drawn, seconds (src/art/cantor_scene.ts).\nextends RefCounted\n\n${T.map(([n, v, w]) => `## ${w}\nconst ${n} := ${Number(v.toFixed(4))}${Number.isInteger(Number(v.toFixed(4))) ? '.0' : ''}`).join('\n')}\n`);
 console.log(`${NAME}: ${pics.length} pictures on ${names.length} sheets, ${(raw / 1e6).toFixed(1)} MB raw`);
