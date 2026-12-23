@@ -154,12 +154,12 @@ func end(m, a: Dictionary, _hero) -> void:
 	# (BY HIS PROFILE: his copies' own clock, and their pictures, run `copyRate` times as fast once they begin his last move)
 	var cr := float(fear_k(m, "copyRate", 1.0))
 	for j in 2:
-		var o := on_picture(m.face, 0.0, (1.0 if j == 0 else -1.0) * float(COPIES["side"]))
+		var o := on_picture(m.face, 0.0, (1.0 if j == 0 else -1.0) * float(COPIES["side"]), m.art)
 		# (how far into his move it is as he ends it, and so how much of its end it has still to play)
 		var from: float = float(COPIES["long"]) - float(COPIES["delay"][j])
 		var tail: float = float(COPIES["long"]) - from
 		# (BY HIS PROFILE: each blow of a copy is of his move "copies", for its own blow multiplier: boss_fear.gd "cantor")
-		peril(m, "cantor:copy", m.world + o, {"a": which, "b": from, "c": j, "d": tail, "dmg": dmg, "dur": tail + float(ECHO_MOVES[which]["long"]) / cr + float(COPIES["fade"]), "hit": 1e9, "hand": hand_of(true, m.face),
+		peril(m, "cantor:copy", m.world + o, {"a": which, "b": from, "c": j, "d": tail, "dmg": dmg, "dur": tail + float(ECHO_MOVES[which]["long"]) / cr + float(COPIES["fade"]), "hit": 1e9, "hand": hand_of(true, m.face, m.art),
 			"fear_move": "copies", "cr": cr})
 
 
@@ -208,7 +208,11 @@ static func singer(at: Vector2, f: Vector2, hand: int) -> Dictionary:
 
 ## onPicture: where a point of his picture is on the floor from where he stands (tiles before him and to his left in the
 ## picture, as it is painted): his picture is one of four ways round, so what it paints round him is where it shows it.
-static func on_picture(f: Vector2, fwd: float, left: float) -> Vector2:
+static func on_picture(f: Vector2, fwd: float, left: float, art = null) -> Vector2:
+	# (LEFT AND RIGHT, facings.gd TRUE_HAND: painted from all eight sides, never mirrored: along the way his picture faces, to his own left)
+	if Facings.truly(art):
+		var w := Facings.axis(art, f)
+		return w * fwd + Vector2(w.y, -w.x) * left
 	var a := fwd
 	var b := -left
 	if f.x + f.y < -0.2:
@@ -314,7 +318,7 @@ static func rock(P, src, by: Dictionary, at: Vector2, hit: float, dmg: float, a:
 ## rocksRound: the six rocks round one who sings, where his picture lays them (`own`: his, which his picture paints; else a copy's).
 static func rocks_round(P, src, by: Dictionary, s: Dictionary, dmg: float, own: bool) -> void:
 	for q in ROCKFALL["rocks"]:
-		var o := on_picture(s["f"], float(q[1]), float(q[2]))
+		var o := on_picture(s["f"], float(q[1]), float(q[2]), src.art if src != null and is_instance_valid(src) else null)
 		rock(P, src, by, s["at"] + o, float(q[0]) - float(ROCKFALL["sing"]), dmg, 0 if own else 1, float(q[3]), "rockfall" if own else "copies")
 
 
