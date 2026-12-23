@@ -56,21 +56,21 @@ const shots: Pic[] = [];
 const shot = (name: string, v: Way, d: number, side: number, pics: Pic[], more: Pic = {}): void => {
   const hero = before(v, d, side), m = before(v, 1.7);
   shots.push({ name, bars: false, fight: 'giant', hero, face: [-FACE[v][0], -FACE[v][1]], frames: shots.length ? 60 : 330, pics,
-    glows: [[...m, 300, 0.6]], lights: [[0, 0, 60, 150, 0.9], [...m, 20, 150, 1], [...hero, 10, 90, 0.8]], aim: hero, up: 78, zoom: 1, ...more });
+    glows: [[...m, 300, 0.6]], lights: [[0, 0, 60, 150, 0.9], [...m, 20, 150, 1], [...hero, 10, 90, 0.8]], aim: hero, up: 62, zoom: 1, ...more });
 };
 const loose = (n: number, seed: number, f: (h: (k: number) => number, i: number) => V3): NonNullable<G.AgPose['loose']> => Array.from({ length: n }, (_, i) => { const h = (k: number): number => hash(seed + i, k, 991); return [f(h, i), 0.75 + 0.55 * h(9), seed + i] as const; });
 
-shot('stands', 'front', 4.1, 0.3, [ground('g1', 128), figure('p1', G.STANDS, 'front')]);
-shot('crown', 'toward', 3.9, 1.2, [ground('g2', 118), figure('p2', G.CROWN, 'toward')], { up: 172, lights: [[0, 0, 40, 140, 0.9], [0, 0, 120, 150, 1], [...before('toward', 2), 10, 150, 1]] });
-shot('fan', 'front', 4.4, 0.35, [ground('g3', 150), figure('p3', G.FAN, 'front')]);
+shot('stands', 'front', 3.5, 0.3, [ground('g1', 105), figure('p1', G.STANDS, 'front')]);
+shot('crown', 'toward', 3.3, 1.1, [ground('g2', 97), figure('p2', G.CROWN, 'toward')], { up: 128, lights: [[0, 0, 40, 140, 0.9], [0, 0, 120, 150, 1], [...before('toward', 2), 10, 150, 1]] });
+shot('fan', 'front', 4.1, 0.35, [ground('g3', 123), figure('p3', G.FAN, 'front')]);
 {
   const up = loose(52, 40, (h, i) => { const a = (i / 52) * 6.283 + 0.4 * h(1), r = 118 + 62 * h(2); return [48 + Math.cos(a) * r * 0.9, Math.sin(a) * r, 12 + 118 * h(3) * (1 - 0.4 * h(4))]; });
-  shot('slam', 'front', 4.3, 0.4, [ground('g4', 150, (px) => { for (const [f, l] of [[112, 74], [112, -74], [34, 116], [34, -116]]) { const q = onFloor('front', f, l); cracks(px, px.w / 2 + q[0], px.h / 2 + q[1], f > 60 ? 120 : 76, f + l + 300); } }), figure('p4', { ...G.SLAM, loose: up }, 'front')]);
+  shot('slam', 'front', 3.7, 0.4, [ground('g4', 123, (px) => { for (const [f, l] of [[112, 74], [112, -74], [34, 116], [34, -116]]) { const q = onFloor('front', f, l); cracks(px, px.w / 2 + q[0] * G.SIZE, px.h / 2 + q[1] * G.SIZE, f > 60 ? 104 : 66, f + l + 300); } }), figure('p4', { ...G.SLAM, loose: up }, 'front')]);
 }
 {
   // (what lies there is dragged along the floor into it, thicker toward the mouth)
   const drag = loose(34, 140, (h) => { const q = h(1) ** 1.3, d = 104 + 110 * q; return [d, (h(2) - 0.5) * 2 * (34 + 48 * q), 5 + 20 * h(3) * (1 - q)]; });
-  shot('devour', 'toward', 4.5, 0.3, [ground('g5', 140), figure('p5', { ...G.DEVOUR, loose: drag }, 'toward')]);
+  shot('devour', 'toward', 3.9, 0.3, [ground('g5', 115), figure('p5', { ...G.DEVOUR, loose: drag }, 'toward')]);
 }
 shots.push({ name: 'today', bars: false, fight: 'own', hero: before('front', 2.3), face: [-1, 0], frames: 90 });
 writeFileSync(`${DIR}/shots.json`, JSON.stringify(shots));

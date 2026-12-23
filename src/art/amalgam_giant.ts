@@ -3,7 +3,8 @@
 // with a mouth: a trunk of bones laid all one way (from the mouth back over its hump, like the lie of a hide), the mouth at its end, four great arms
 // that carry it, six that reach. ONE body: a pose bends its trunk (`trunk`) and says where each hand is, and everything on it goes along.
 // Painted by art/anew_solid.ts: the place's light from the upper left, and the fire in its throat on all that faces it.
-// Lengths: x the way it faces, y to its left, z up; 1 is a picture dot.
+// Lengths: x the way it faces, y to its left, z up. The poses are told in its own lengths; SIZE of them is a picture dot, and it is painted at that
+// size (its pieces are made smaller, never its dots).
 import { Solid7, along, paint7, ramp7, ring } from './anew_solid';
 import type { Drawn7 } from './anew_solid';
 import { at3, blade, clamp, deadHand, longBone, mixn, rib, skullSolid, sq, turn } from './amalgam_bones';
@@ -15,6 +16,8 @@ import { add, cross, dot, len, lerp3, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
 
 const D = Math.PI / 180;
+/** Picture dots to one of its own lengths: standing it is 1.5 to 1.8 times the old heap (which is 177 by 119 dots, the middle of four sides), its crown as high as its entrance's 360. */
+export const SIZE = 0.82;
 export const AG_CANVAS = { w: 620, h: 600, ax: 310, ay: 440 };
 
 // --- what it is made of (darkest first): bone is ivory, honey, violet and indigo, never white but where the light strikes it full ---
@@ -90,7 +93,7 @@ export const STANDS: AgPose = {
   arms: {
     ...both('front', { ...FRONT, u: 0.62, v: 74, hand: [54, 80, 15], pole: [-0.75, 0.75, 0.1], d: [0.9, 0.3, -0.3], n: [0.3, 0, 1], floor: true }),
     ...both('hind', { ...HIND, u: 0.33, v: 84, hand: [-46, 82, 13], pole: [-0.5, 0.8, 0.45], d: [0.45, 0.85, -0.28], n: [0, 0.3, 1], floor: true }),
-    ...both('reach', { ...REACH, u: 0.86, v: 62, hand: [116, 62, 92], pole: [-0.2, 0.7, 0.8], d: [0.95, -0.25, -0.2], n: [0.1, 0.1, 1], curl: 0.12 }),
+    ...both('reach', { ...REACH, u: 0.86, v: 62, hand: [108, 82, 88], pole: [-0.2, 0.7, 0.8], d: [0.95, -0.25, -0.2], n: [0.1, 0.1, 1], curl: 0.12 }),
     topL: { ...LESS, u: 0.66, v: 24, hand: [36, 40, 166], pole: [-0.6, 0.5, 0.7], d: [0.75, 0.25, 0.65], n: [-0.6, 0, 1], curl: 0.2 },
     topR: { ...REACH, u: 0.6, v: -26, hand: [0, -56, 164], pole: [-0.7, -0.4, 0.3], d: [0.5, -0.2, 0.8], n: [-0.8, 0, 0.5], curl: 0.15 },
     backL: { ...LESS, u: 0.42, v: 40, hand: [-58, 66, 132], pole: [-0.4, 0.5, 0.2], d: [-0.4, 0.5, 0.7], n: [-0.5, 0, 0.6], curl: 0.3 },
@@ -129,7 +132,7 @@ export const FAN: AgPose = {
     { p: [28, 0, 70], r: 39, s: 58 },
   ],
   mouth: { p: [66, 0, 60], d: [0.95, 0, 0.32], open: 0.85, s: 54 }, heat: 1.7, drift: 0.9,
-  shot: [[-60, 172], [-43, 190], [-25, 176], [-8, 196], [9, 180], [26, 194], [43, 174], [60, 186]],
+  shot: [[-60, 206], [-43, 232], [-25, 212], [-8, 236], [9, 214], [26, 234], [43, 208], [60, 226]],
   arms: {
     ...both('front', { ...FRONT, u: 0.62, v: 74, hand: [48, 98, 15], pole: [-0.8, 0.6, 0.5], d: [0.75, 0.6, -0.3], n: [0.3, 0, 1], floor: true }),
     ...both('hind', { ...HIND, u: 0.33, v: 84, hand: [-62, 88, 13], pole: [-0.3, 0.8, 0.6], d: [0.1, 0.95, -0.28], n: [0, 0.3, 1], floor: true }),
@@ -165,11 +168,11 @@ export const DEVOUR: AgPose = {
     { p: [-74, 0, 46], r: 28, s: 47 },
     { p: [-44, 0, 88], r: 35, s: 52 },
     { p: [-10, 0, 96], r: 42, s: 64 },
-    { p: [20, 0, 74], r: 46, s: 72 },
+    { p: [20, 0, 74], r: 47, s: 78 },
   ],
-  mouth: { p: [62, 0, 60], d: [0.88, 0, 0.48], open: 1.3, s: 80 }, heat: 2, drift: 0.9,
+  mouth: { p: [62, 0, 60], d: [0.88, 0, 0.48], open: 1.35, s: 90 }, heat: 2, drift: 0.9,
   arms: {
-    ...both('front', { ...FRONT, u: 0.6, v: 66, hand: [52, 116, 11], pole: [-0.4, 0.6, 0.9], d: [0.95, 0.12, -0.16], n: [0.2, 0, 1], floor: true, curl: 0.25, spread: 1.2 }),
+    ...both('front', { ...FRONT, u: 0.6, v: 66, hand: [52, 124, 11], pole: [-0.4, 0.6, 0.9], d: [0.95, 0.12, -0.16], n: [0.2, 0, 1], floor: true, curl: 0.25, spread: 1.2 }),
     ...both('hind', { ...HIND, u: 0.33, v: 84, hand: [-52, 92, 12], pole: [-0.3, 0.8, 0.6], d: [0.35, 0.9, -0.28], n: [0, 0.3, 1], floor: true }),
     ...both('reach', { ...REACH, u: 0.74, v: 40, hand: [72, 96, 146], pole: [-0.3, 0.7, 0.6], d: [0.6, 0.2, 0.7], n: [-0.7, 0, 0.7], curl: 0.15 }),
     ...both('top', { ...LESS, u: 0.62, v: 20, hand: [20, 40, 178], pole: [-0.7, 0.4, 0.8], d: [0.5, 0.1, 0.8], n: [-0.8, 0, 0.6], curl: 0.2 }),
@@ -312,11 +315,11 @@ export function solidOf(P: AgPose, still?: boolean): Solid7 {
   // the jaws: no lip, but bones of all sizes driven in side by side along its edge, one over the end of the next, none like another
   const EDGE = [[-100, -66, 7.4, 0], [-74, -44, 6.0, 5], [-52, -14, 7.8, 1], [-22, 12, 5.6, 6], [4, 42, 7.6, 2], [34, 66, 6.2, 5], [58, 100, 7.6, 0], [94, 126, 8.6, 1], [118, 158, 7.0, 4], [150, 190, 9.2, 0], [182, 218, 7.2, 5], [210, 246, 8.8, 2], [238, 268, 6.4, 3]] as const;
   EDGE.forEach(([d0, d1, r, m], i) => {
-    const k = 1.05 + 0.1 * (i % 2) + 0.05 * hash(i, 3, 71), f = i % 2 ? -4 : 2, ks = [1.35, 0.92, 0.88, 0.95, 1.4];
-    b.loft(`j${i}`, BONES[m], along([0, 0.2, 0.5, 0.8, 1].map((q, n2) => { const a = mixn(d0, d1, q); return { p: lip(a, k, f), x: r * ks[n2] * 0.95, y: r * ks[n2] }; }), mn, 6, 30), { cap: [true, true] });
+    const k = 1.05 + 0.1 * (i % 2) + 0.05 * hash(i, 3, 71), f = i % 2 ? -4 : 2, ks = [0.55, 1.28, 1.2, 0.9, 0.84, 0.92, 1.2, 1.3, 0.5];
+    b.loft(`j${i}`, BONES[m], along([0, 0.05, 0.14, 0.27, 0.5, 0.73, 0.86, 0.95, 1].map((q, n2) => { const a = mixn(d0, d1, q); return { p: lip(a, k, f), x: r * ks[n2] * 0.95, y: r * ks[n2] }; }), mn, 8, 22), { cap: [true, true] });
   });
-  // (under the jaw the ends of them hang loose, long and short, over the trunk: no rim, no pot)
-  for (let i = 0; i < 9; i++) {
+  // (under the jaw the ends of them hang loose, long and short, over the trunk: no rim, no pot; only when it is reared: low, they would be so many little legs)
+  if (M.p[2] > 125) for (let i = 0; i < 9; i++) {
     const h = (k: number): number => hash(i, k, 73), a = 180 + (i - 4) * 17 + 8 * (h(1) - 0.5), p = lip(a, 1.12, -2), L = 20 + 26 * h(2);
     const d = norm([mn[0] * -0.35 + 0.2 * (h(3) - 0.5), Math.sin(a * D) * 0.45 + 0.5 * (h(4) - 0.5), -1]), e = at3(p, d, L);
     if (e[2] > 6) longBone(b, `jh${i}`, BONES[Math.floor(h(5) * 7)], p, e, 2.8 + 2.4 * h(6), mn, 3);
@@ -381,6 +384,10 @@ export function solidOf(P: AgPose, still?: boolean): Solid7 {
   // ---- the fire's light on all that faces it ----
   const g = P.heat * (0.55 + 0.6 * o);
   b.glows.push({ a: at3(M.p, ml, -wide * 0.5, mn, 10 + 16 * o, mu, -hiL * 0.2), b: at3(M.p, ml, wide * 0.5, mn, 10 + 16 * o, mu, -hiL * 0.2), r: 28 + 18 * o, k: 0.75 * g });
+  // ---- all of it at the size it is painted ----
+  const z = (p: V3): V3 => mul(p, SIZE);
+  for (const t of b.tris) t.p = [z(t.p[0]), z(t.p[1]), z(t.p[2])];
+  b.glows.forEach((l, i) => { b.glows[i] = { a: z(l.a), b: z(l.b), r: l.r * SIZE, k: l.k }; });
   return b;
 }
 
