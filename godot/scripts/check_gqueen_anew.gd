@@ -306,6 +306,12 @@ func _play() -> void:
 			return
 	if not boss.h2.reachable(boss):
 		return
+	# (he keeps the fight in the middle of her hall, off its walls)
+	var F := QN.hall_frame(M)
+	var off := Vector2(F["x"], F["y"]) - p
+	if absf(off.y) > 4.0 or absf(off.x) > 6.0:
+		_go(off)
+		return
 	var to: Vector2 = foe.world - p
 	h._turn(to.normalized())
 	# (not on top of him: a blade's length off, and rather below him on the screen or beside him than before his face)

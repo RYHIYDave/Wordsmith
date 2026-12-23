@@ -107,7 +107,7 @@ const attack: QaMove = {
   pose: beats(1.5, [
     [f(5), { pz: 0, px: 3, pitch: 4, bend: 5, yaw: -12, twist: -10, faceTurn: 4, rhx: 2, rhy: -18, rhz: -2, az: -30, el: -30, cr: 70, lhx: 20, lhz: -6, eyes: 1.5 }],
     [f(12), COCKED], [CB[0], { ...COCKED, px: -11, bend: -25, twist: -39, pz: 19 }, 'lin'], [CB[1], STABBED, 'lin'],
-    [f(29), { ...STABBED, px: LUNGE * 0.98, pz: -12, bend: 28, pitch: 21, twist: 37, rhx: 33, rhz: -6, hot: 0.6 }, 'out'],
+    [f(32), { ...STABBED, px: LUNGE * 0.95, pz: -11, bend: 27, pitch: 21, twist: 37, rhx: 33, rhz: -6, hot: 0.6 }, 'out'],
     [f(38), { px: LUNGE, pz: 0, yaw: 6, twist: 10, pitch: 8, bend: 9, faceUp: 4, rhx: 18, rhy: -12, rhz: -10, az: -20, el: -50, cr: 70, lhx: 4, lhy: 16, lhz: -10, eyes: 1.2, hot: 0 }],
   ], { rhz: (t) => shiver(t, 0.7, 2) * held(f(12), CB[0])(t), pz: (t) => shiver(t, 0.4, 4) * held(f(12), CB[0])(t), flash: flashes([f(6), f(15)], [f(22), f(29)]) }, { end: { px: LUNGE } }),
 };
@@ -148,11 +148,11 @@ const reflect: QaMove = {
 };
 // --- SHATTER: her greatest ---
 export const SH = [f(39), f(41)] as const;
-const ARMS_UP: Partial<Pose> = { pz: 27, px: -3, yaw: 0, twist: 0, pitch: -9, bend: -21, faceTurn: 0, faceUp: 22, faceTilt: 0, lhx: 6, lhy: 24, lhz: 22, le: -20, curl: 0, wrist: 34, turnh: 0, rhx: 6, rhy: -25, rhz: 21, re: 20, az: -75, el: 58, cr: 60, eyes: 2, hot: 1 };
-const SLAMMED: Partial<Pose> = { pz: -13, px: 7, yaw: 0, twist: 0, pitch: 10, bend: 15, faceTurn: 0, faceUp: 4, lhx: 5, lhy: 29, lhz: -13, le: 0, curl: 0, wrist: -10, turnh: 0, rhx: 5, rhy: -29, rhz: -13, re: 0, az: -68, el: -26, cr: 60, eyes: 2, hot: 1 };
+const ARMS_UP: Partial<Pose> = { pz: 30, px: -6, yaw: 0, twist: 0, pitch: -9, bend: -21, faceTurn: 0, faceUp: 22, faceTilt: 0, lhx: 6, lhy: 24, lhz: 22, le: -20, curl: 0, wrist: 34, turnh: 0, rhx: 0, rhy: -23, rhz: 24, re: 20, az: -130, el: 62, cr: 60, eyes: 2, hot: 1 };
+const SLAMMED: Partial<Pose> = { pz: -14, px: 15, yaw: 0, twist: 0, pitch: 10, bend: 15, faceTurn: 0, faceUp: 4, lhx: 5, lhy: 29, lhz: -13, le: 0, curl: 0, wrist: -10, turnh: 0, rhx: 9, rhy: -28, rhz: -15, re: 0, az: -54, el: -44, cr: 60, eyes: 2, hot: 1 };
 const shatter: QaMove = {
   long: 2.5, fps: 30, n: 76, kind: 'shatter',
-  pose: beats(2.5, [[f(7), { pz: -5, bend: 16, pitch: 7, faceUp: -10, lhx: 14, lhy: 1, lhz: -20, curl: 0.8, rhx: 13, rhy: -6, rhz: -18, az: -10, el: -60, cr: 80 }], [f(16), ARMS_UP], [SH[0], { ...ARMS_UP, pz: 32, bend: -27, lhz: 24, rhz: 23 }, 'lin'], [SH[1], SLAMMED, 'lin'],
+  pose: beats(2.5, [[f(7), { pz: -5, bend: 16, pitch: 7, faceUp: -10, lhx: 14, lhy: 1, lhz: -20, curl: 0.8, rhx: 13, rhy: -6, rhz: -18, az: -10, el: -60, cr: 80 }], [f(16), ARMS_UP], [SH[0], { ...ARMS_UP, pz: 40, px: -9, bend: -28, lhz: 26, rhz: 26 }, 'lin'], [SH[1], SLAMMED, 'lin'],
     [f(50), { ...SLAMMED, pz: -17, bend: 20, pitch: 12, lhz: -17, rhz: -17, hot: 0.4 }, 'out'], [f(63), { pz: 2, px: 1, bend: 8, pitch: 4, lhx: 13, lhy: 13, lhz: -14, rhx: 9, rhy: -18, rhz: -13, hot: 0, eyes: 1.2 }]],
     { lhz: (t) => shiver(t, 0.8, 2) * held(f(16), SH[0])(t), rhz: (t) => shiver(t, 0.8, 5) * held(f(16), SH[0])(t), pz: (t) => shiver(t, 0.6, 3) * held(f(16), SH[0])(t), flash: flashes([f(8), f(20)], [f(24), f(36)], [f(41), f(49)]) }),
 };

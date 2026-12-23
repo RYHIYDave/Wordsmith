@@ -97,7 +97,8 @@ export function framePainted(t: number): Frame {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = y * W + x, j = k * 4;
     if (!d.px.d[j + 3]) continue;
-    const z = d.z[k], v: V3 = [x + 0.5 - ax, y + 0.5 - ay, z < -1e8 ? d.st.near(g.s.head) : z], p: V3 = [dot(r0, v), dot(r1, v), dot(r2, v)];
+    // (the dark line outside her is as near as the dot it lies along)
+    const z = Math.max(d.z[k], ...(d.z[k] < -1e8 ? [d.z[k + 1], d.z[k + W], d.z[k - 1], d.z[k - W]] : [])), v: V3 = [x + 0.5 - ax, y + 0.5 - ay, z < -1e8 ? d.st.near(g.s.head) : z], p: V3 = [dot(r0, v), dot(r1, v), dot(r2, v)];
     if (Math.abs(p[0]) < 1.6) line.push([p[1], p[2]]);
     const q = out[p[0] > 0 ? 'out' : p[0] - p[1] > IMAGE[0] - IMAGE[1] + 2 ? 'over' : 'under'].d;
     for (let n = 0; n < 4; n++) q[j + n] = d.px.d[j + n];
