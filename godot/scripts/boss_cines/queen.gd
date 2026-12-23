@@ -1,5 +1,5 @@
 ## THE CARRION QUEEN'S ENTRANCE (floor 7), for boss_cine.gd: HER SHADOW FIRST (its art: src/art/queen_scene.ts, carrion_queen2_entrance.ts
-## and queen_perch.ts, baked by tools/bake_queen_entrance.ts). Behind QUEEN_INTRO, off: `--queenintro=1`.
+## and queen_perch.ts, baked by tools/bake_queen_entrance.ts). Her switch QUEEN_INTRO: ON since 24 Dec 2026 (`--queenintro=0` off for a run).
 ## HER PERCH IS EMPTY as you come (`wait`): from the moment the floor is laid she is not there to be seen, the place's nest and bones alone.
 ## No gate: it begins as the hero comes within `meet` tiles of her perch (doors.gd), and he walks the few steps to before it (`walk`).
 ##   HER SHADOW comes up from behind him, over him and all that stands, up the mountain's shelf and down its face, and off over the drop, one
@@ -12,7 +12,7 @@
 ## HER PICTURES HERE ARE FIGURES OF THEIR OWN (queen_entrance_front, _frontL, _props), as the Chained One's are: her fight's files not touched.
 extends RefCounted
 
-static var QUEEN_INTRO := false
+static var QUEEN_INTRO := true
 
 const Iso := preload("res://scripts/iso.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")

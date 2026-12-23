@@ -19,8 +19,8 @@ const DIR := "res://assets/monsters"
 const LINE := "Your bones will serve."
 const OVER := T.SCENE + 0.05
 
-## THE SWITCH, OFF till the owner's yes to its film (`--fleshintro=1`: main.gd): off, he opens as he does today.
-static var FLESH_INTRO := false
+## THE SWITCH, ON since 24 Dec 2026 (`--fleshintro=0`: main.gd): off, he opens as he did before.
+static var FLESH_INTRO := true
 
 const ENTRANCE := {
 	"switch": "FLESH_INTRO",
