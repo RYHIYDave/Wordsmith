@@ -440,7 +440,7 @@ class Choir extends Node:
 				if o.x + o.y < 2.4 or o.x + o.y > 6.0 or absf(o.x - o.y) > 9.0 or not m.mgr.clear(H.x, H.y, 0.42):
 					continue
 				for left in [true, false]:
-					var E := H + (Vector2(-1.05, 1.05) if left else Vector2(1.05, -1.05))
+					var E := H + (Vector2(-1.25, 1.25) if left else Vector2(1.25, -1.25))
 					if not m.mgr.clear(E.x, E.y, 0.35):
 						continue
 					var k: float = own()._run(map, E, Vector2(-1, 0) if left else Vector2(0, -1))

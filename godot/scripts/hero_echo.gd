@@ -88,18 +88,26 @@ func _process(dt: float) -> void:
 	_dt += dt
 
 
-## The frame of the hero's own blow with the weapon highest, whoever it is: found from the pictures themselves.
+## The frame of the hero's own blow with the weapon highest, whoever it is: found from the pictures themselves;
+## of those that reach no further toward the hero than the way they stand does: it touches nobody.
 func raised(side: int) -> int:
 	if _raise < 0:
 		var n: int = hero.art.count(side, BakedHero.ATTACK)
 		var best := INF
 		_raise = 0
+		var stands: float = _reach(hero.art.frame(side, BakedHero.IDLE, 0), side) + 6.0
 		for i in int(n * 0.6):
-			var top: float = hero.art.frame(side, BakedHero.ATTACK, i)["offset"].y
-			if top < best:
+			var f: Dictionary = hero.art.frame(side, BakedHero.ATTACK, i)
+			var top: float = f["offset"].y
+			if top < best and _reach(f, side) <= stands:
 				best = top
 				_raise = i
 	return _raise
+
+
+## (how far a picture reaches the way it faces, its own dots)
+func _reach(f: Dictionary, side: int) -> float:
+	return -float(f["offset"].x) if BakedHero.SIDES[side] in ["frontL", "sideL", "backL"] else float(f["offset"].x) + (f["tex"] as Texture2D).get_size().x
 
 
 ## Seen now: at `at` on the floor, facing the way `side` is ("front", "side", ...), in frame `i` of `list` (the hero's own lists).
