@@ -6,8 +6,10 @@ import type { Layout } from '../src/art/solid/world';
 import { MIST, layTomb } from '../src/art/king_tomb';
 import type { Laid, Thing } from '../src/art/king_tomb';
 import { TOMB_DEEP } from '../src/art/king_tomb_deep';
+import { DEEP, HOT, layIron } from '../src/art/iron_prison';
+import { IRON_DEEP } from '../src/art/iron_prison_deep';
 
-export type Place = { out: string; layings: string[]; lay: (name: string) => Laid; deep: Deep; mist: number };
+export type Place = { out: string; layings: string[]; lay: (name: string) => Laid; deep: Deep; mist: number; /** Rows of colours Godot must know by name. */ rows?: Record<string, number> };
 export const read = (f: string): any => JSON.parse(fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : gunzipSync(fs.readFileSync(f + '.gz')).toString());
 /** What a floor of today has in it, by its own files: its map, and what stands where (its look's items). */
 export function today(name: string): { layout: Layout; things: Thing[]; arches: { alongX: boolean; a: number; p: number }[]; gate: any } {
@@ -33,5 +35,10 @@ export const PLACES: Record<string, Place> = {
       const t = today(name), ys = t.gate.tiles.map((q: number[]) => q[1]);
       return layTomb({ name, layout: t.layout, things: t.things, arches: t.arches, up: { x: t.gate.up.x, y0: Math.min(...ys), y1: Math.max(...ys) + 1 } });
     },
+  },
+  iron: {
+    out: 'godot/assets/iron_anew', layings: ['floor3v4', 'floor3v4_n1', 'floor3v4_n2', 'floor3v4_n3'], deep: IRON_DEEP, mist: DEEP, rows: { hot: HOT, deep: DEEP },
+    // (its look has pictures without names: what stands where is written down by tools/iron_prison_things.ts)
+    lay: (name) => layIron({ name, layout: read(`godot/assets/${name}/layout.json`), things: read('tools/iron_prison_things.json')[name].things }) as Laid,
   },
 };
