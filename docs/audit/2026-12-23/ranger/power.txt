@@ -1,0 +1,13 @@
+RANGERBOW POWER floor 10, drowned, level 50, a bow of 18 to 30, no words, four times 30 s each
+RANGERBOW POWER hunting / Barbed Arrows, 1 enemies: 74 a second before, 82 after (+11%)
+RANGERBOW POWER hunting / Barbed Arrows, 6 enemies: 228 a second before, 321 after (+41%)
+RANGERBOW POWER wild / Leaping Traps, 1 enemies: 64 a second before, 68 after (+6%)
+RANGERBOW POWER wild / Leaping Traps, 6 enemies: 137 a second before, 157 after (+14%)
+RANGERBOW POWER both companions / both, 1 enemies: 79 a second before, 87 after (+10%)
+RANGERBOW POWER both companions / both, 6 enemies: 225 a second before, 394 after (+75%)
+RANGERBOW POWER wild and Rally / Leaping, Trap Shot, 1 enemies: 51 a second before, 71 after (+41%)
+RANGERBOW POWER wild and Rally / Leaping, Trap Shot, 6 enemies: 65 a second before, 183 after (+180%)
+RANGERBOW POWER all three / all three, 1 enemies: 67 a second before, 93 after (+39%)
+RANGERBOW POWER all three / all three, 6 enemies: 73 a second before, 261 after (+258%)
+RANGERBOW POWER ten points, 1 enemies: 28 a second before, 68 after (+139%)
+RANGERBOW POWER ten points, 6 enemies: 82 a second before, 249 after (+205%)
