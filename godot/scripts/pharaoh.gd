@@ -1538,8 +1538,8 @@ const OPEN := 9.6
 const GUARDS := 6.5
 const LAUGHS := 5.0
 ## (the most of his life an opening, and a laugh, is let cost him before he ends it)
-const OPEN_MOST := 0.071
-const LAUGH_MOST := 0.056
+const OPEN_MOST := 0.068
+const LAUGH_MOST := 0.052
 const DEAD_MOST := 12
 var _rest := 0.0
 var _guard := 0.0
@@ -1580,7 +1580,7 @@ func begun_in(mgr) -> void:
 			lay_dead(Vector3(-6.2, a, 0) if f["x"] else Vector3(a, -6.2, 0), "wall", 0, "x" if f["x"] else "y", i)
 
 
-const LIFE := 7000
+const LIFE := 5900
 const DEF := {"kind": "pharaoh", "name": "The Pharaoh", "life": 600, "dmgMin": 20, "dmgMax": 26, "speed": 0, "radius": 1.15, "range": 3.0, "windup": 1.0, "cooldown": 2,
 	"xp": 300, "ranged": false, "projSpeed": 0, "keepMax": 0, "element": "phys", "aoe": 0, "minDepth": 99, "weight": 0, "size": "boss"}
 
@@ -1647,6 +1647,16 @@ func pained(_dmg: float, crit: bool) -> void:
 			face["v"] += Vector3(-S, -S, 0.5) * 3.0
 
 
+## The least life one opening leaves him: the strongest hand takes no more of him in one than this (the last of it is never held back).
+func bears(m) -> float:
+	var least := 0.0
+	if state == "throne" and turned and _open_t > 0.0:
+		least = _open_life - m.max_life * 0.10
+	elif state == "storm" and face.get("is", "") == "laugh":
+		least = _laugh_life - m.max_life * 0.075
+	return ceilf(least) if least > m.max_life * 0.02 else 0.0
+
+
 ## WHAT HE DOES NEXT, asked every step he is awake (pharaoh_boss.gd tick).
 func mind(m, dt: float) -> void:
 	# (his body in the game goes where he is)
@@ -1694,7 +1704,7 @@ func _on_throne(m, dt: float) -> void:
 			_open_life = m.life
 		_open_t += dt
 		# (he is let go of when the time is up, or once he has lost a good piece of himself: no hero ends him in one opening)
-		if move == "sag" and (_open_t > OPEN or (_open_t > 1.9 and _open_life - m.life > m.max_life * OPEN_MOST)):
+		if move == "sag" and (_open_t > OPEN or (_open_t > 1.2 and _open_life - m.life > m.max_life * OPEN_MOST)):
 			right_mirror()
 		return
 	_open_t = 0.0
@@ -1744,7 +1754,7 @@ func _in_storm(dt: float) -> void:
 	if face["is"] == "laugh":
 		if _laugh_life < 0.0:
 			_laugh_life = boss.life
-		if face["t"] > LAUGHS or (face["t"] > 0.9 and _laugh_life - boss.life > boss.max_life * LAUGH_MOST):
+		if face["t"] > LAUGHS or (face["t"] > 0.6 and _laugh_life - boss.life > boss.max_life * LAUGH_MOST):
 			face["is"] = "roam"
 			_laugh_life = -1.0
 			_rest = 0.45

@@ -52,7 +52,7 @@ func wordless() -> bool:
 ## (half his life is his till the great moment is over)
 func life_floor(m) -> float:
 	var K = king(m)
-	return ceilf(m.max_life * 0.5) if K != null and not K.unwound() else 0.0
+	return 0.0 if K == null else maxf(ceilf(m.max_life * 0.5) if not K.unwound() else 0.0, K.bears(m))
 
 
 func hurt_voice(m, dmg: float, crit: bool) -> void:
