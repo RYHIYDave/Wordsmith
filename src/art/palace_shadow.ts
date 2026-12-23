@@ -15,6 +15,7 @@ import { Px } from '../engine/px';
 
 export const SHADE = { flat: '#0b0917', lee: '#191430', seam: '#352f52', rim: '#dcd9ec', rim2: '#7f799f', smoke: '#241e3c', smoke2: '#433c62', smoke3: '#6d6690', pink: '#ff4f8a', deep: '#b81c62', bone: '#e9e4f0' } as const;
 const C3 = Object.fromEntries(Object.entries(SHADE).map(([k, v]) => [k, rgb(v)])) as unknown as Record<keyof typeof SHADE, readonly [number, number, number]>;
+const ASH = ['#4c4c58', '#7a7a86'].map(rgb);
 /** Noise that goes round: `t` 0 to 1 upward by a whole number of its own lengths. */
 const drift = (x: number, y: number, t: number, s: number): number => { const per = 8, w = mod(y + t * per, per); return lerp(vnoise(x + 90, w + 20, s), vnoise(x + 90, w + 20 - per, s), w / per); };
 
@@ -146,7 +147,7 @@ export function ghostOf(d: PalDrawn, Q: PalPose, C: Canvas, seed: number): Px {
     const q = clamp01((far - 11) / 52);
     const n = drift(x / 3.4, y / 9, Q.flick, seed);
     if (n < 0.18 + q * 0.62 + gone * 0.9) { px.d[k + 3] = 0; continue; }
-    if (n < 0.3 + q * 0.62) { const c = q > 0.5 ? C3.smoke3 : C3.smoke2; px.d.set(c, k); }
+    if (n < 0.3 + q * 0.62) { px.d.set(q > 0.5 ? ASH[1] : ASH[0], k); }
   }
   if (Q.dead < 0.5) {
     // (only the mask's own hood has the enemy's edge)

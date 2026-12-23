@@ -43,6 +43,7 @@ export const PT = {
   silk: ['#181438', '#2e2a58', '#504c7e', '#7c7aa6', '#aaaac8', '#d4d4e6', '#f6f6fc'],
   bone: ['#2e2246', '#584868', '#8e7c8a', '#c2b2ac', '#e6dac6', '#fbf4e2', '#ffffff'],
   mail: ['#0c0c26', '#1a1c44', '#30366a', '#525c94', '#8490be', '#bcc8e2', '#f2f8ff'],
+  ash: ['#08080c', '#101016', '#1c1c24', '#2c2c36', '#444450', '#6c6c78', '#acacb6'],
   leaf: ['#0a1030', '#12284a', '#1e4c56', '#347254', '#62a04c', '#a2cc58', '#e4f094'],
 } as const;
 export type PTone = keyof typeof PT;
@@ -50,6 +51,7 @@ export type PTone = keyof typeof PT;
 export const PAL_COLOURS: Partial<Record<Palace, readonly Partial<Record<PTone, PTone>>[]>> = {
   groom: [{}, { hair: 'grey' }, { hair: 'mustard', sack: 'linen' }],
   gardener: [{}, { green: 'plum', felt: 'straw' }, { green: 'rust', felt: 'grey' }],
+  mask: [{ velvet: 'ash', boot: 'ash' }],
   lady: [{}, { hair: 'grey', violet: 'plum' }, { hair: 'rust', violet: 'blue' }],
 };
 
@@ -107,7 +109,7 @@ const PREST: Record<Palace, PalPose> = (() => {
     // (planted, broad, the fork upright beside him, the free hand forward)
     groom: { ...base, hip: [0, 0, -1.6], hips: [2, 0, 6], chest: [6, 0, 10], head: [-6, 0, -10], footR: [-5, -6, 2.2], footL: [5, 5.6, 2.2], handR: [6, -18, 30], handL: [15, 10, 32], elbowR: [-0.7, -0.8, -0.2], elbowL: [-0.5, 0.9, -0.4], openR: 0, openL: 0.9, tool: norm([-0.04, -0.14, 1]), flat: [0.4, 1, 0] },
     // (bent, his hands apart on the two hafts, the blades open up and before him)
-    gardener: { ...base, hip: [-1.4, 0, -3], hips: [12, 0, 0], chest: [24, 0, 0], head: [-26, 0, 0], footR: [-5, -5, 2.2], footL: [5, 4.8, 2.2], handR: [18, -7.4, 26], handL: [19, 4.6, 27], elbowR: [-0.6, -1, -0.2], elbowL: [-0.6, 1, -0.2], openR: 0, openL: 0, tool: norm([0.24, 0.05, 1]) },
+    gardener: { ...base, hip: [-1.4, 0, -3], hips: [12, 0, 0], chest: [24, 0, 0], head: [-26, 0, 0], footR: [-5, -5, 2.2], footL: [5, 4.8, 2.2], handR: [21, -4.6, 23], handL: [22, 7, 25], elbowR: [-0.6, -1, -0.2], elbowL: [-0.6, 1, -0.2], openR: 0, openL: 0, tool: norm([0.42, 0.1, 1]) },
     // (upright, narrow over the wide hoops; the glass up beside her face, the other hand on her skirt)
     lady: { ...base, ...lady, handR: [9.5, -15, 46], handL: [9, 14, 31], elbowR: [-0.2, -1, -0.5], elbowL: [-0.7, 0.8, 0], openR: 0, openL: 0.3, tool: norm([0.1, -0.2, 1]), flat: [1, -0.1, 0.1] },
     // (utterly still: straight, the head a little down, a white hand on the knife's hilt)
@@ -118,7 +120,7 @@ const PREST: Record<Palace, PalPose> = (() => {
     princess: { ...base, ...lady, chest: [0, 0, -14], handR: [12, -15, 30], handL: [15, 9, 34], openR: 0, openL: 0.8, elbowR: [-0.4, -1, 0], elbowL: [-0.4, 1, -0.2], wings: 0.55 },
     prince: { ...base, hip: [-0.6, 0, -0.6], hips: [-2, 0, -24], chest: [-4, 0, -14], head: [0, 0, 26], footR: [-6, -4, 2.2], footL: [8, 3, 2.2], handR: [8, -21, 30], handL: [-6, 14, 31], elbowR: [-0.4, -0.9, 0.2], elbowL: [-0.6, 1, 0.1], openR: 0, openL: 0.3, tool: norm([-0.16, 0.05, 1]) },
     queen: { ...base, ...lady, hips: [-2, 0, 0], chest: [-3, 0, -10], head: [-6, 0, 0], handR: [12, -16, 37], handL: [10, 12, 33], openR: 0, openL: 0.5, elbowR: [-0.4, -1, 0.1], elbowL: [-0.4, 1, 0.1], tool: norm([0.35, -0.2, 1]) },
-    king: { ...base, hip: [0, 0, -1.4], hips: [2, 0, 8], chest: [8, 0, 8], head: [-8, 0, -8], footR: [-6, -7, 2.2], footL: [6, 6.4, 2.2], handR: [14, -17, 30], handL: [13, 14, 27], elbowR: [-0.4, -1, 0], elbowL: [-0.5, 1, 0.1], openR: 0, openL: 0.1, tool: norm([0.5, -0.42, -0.62]), flat: [0.6, 0.6, 0.2] },
+    king: { ...base, hip: [0, 0, -1.4], hips: [2, 0, 8], chest: [8, 0, 8], head: [-8, 0, -8], footR: [-6, -7, 2.2], footL: [6, 6.4, 2.2], handR: [11, -20, 33], handL: [13, 14, 27], elbowR: [-0.4, -1, 0], elbowL: [-0.5, 1, 0.1], openR: 0, openL: 0.1, tool: norm([-0.06, -0.5, 1]), flat: [0.7, 0.7, 0.2] },
   };
 })();
 for (const w of Object.keys(PREST) as Palace[]) enlist(w, frameOf(w), PREST[w]);

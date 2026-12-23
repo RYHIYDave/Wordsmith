@@ -29,26 +29,24 @@ const over = (c: C, f: (f: number, p: P) => Partial<P>): C => ({ ...c, pose: (i)
 const GO = (3.35721725415588 * TILE3) / BUILDS.gardener.size;
 const lunge = (): C => {
   const R = restOf('gardener');
-  const fl = planted(R.footL, [[2, 8, [9, 7, 2.2], 3], [30, 35, [GO - 6, 5, 2.2], 13], [52, 60, [GO + 5, 4.8, 2.2], 4]]);
-  const fr = planted(R.footR, [[4, 10, [-13, -7, 2.2], 3], [31, 38, [GO - 40, -6, 2.6], 11], [38, 44, [GO - 34, -6, 2.6], 0.4], [56, 66, [GO - 5, -5, 2.2], 6]]);
+  const fl = planted(R.footL, [[2, 8, [9, 7, 2.2], 3], [33, 35, [GO - 6, 5, 2.2], 13], [35, 39, [GO + 5, 5, 2.2], 0.4], [54, 61, [GO + 5, 4.8, 2.2], 3]]);
+  const fr = planted(R.footR, [[4, 10, [-13, -7, 2.2], 3], [33, 36, [GO - 42, -6, 2.6], 11], [36, 40, [GO - 28, -6, 2.6], 0.4], [56, 66, [GO - 5, -5, 2.2], 6]]);
   const k = keyed<P>(R, [
     [0, {}] as K,
     [10, { hip: [-8, 0, -12.4], hips: [14, 0, -10], chest: [30, 0, -14], head: [-44, 0, 16], handR: [-6, -15, 17], handL: [4, 6, 22], tool: norm([1, 0.1, 0.16]), eyes: 2, elbowR: [-1, -0.4, 0.2], elbowL: [-0.4, 1, 0.1] }],
-    [28, { hip: [-11, 0, -13.6], hips: [16, 0, -13], chest: [34, 0, -18], head: [-48, 0, 20], handR: [-10, -16, 16], handL: [0, 7, 22] }],
-    [31, { hip: [6, 0, -6], hips: [34, 0, 0], chest: [30, 0, -4], head: [-54, 0, 4], handR: [22, -12, 26], handL: [24, 10, 27] }, easeIn],
-    [33, { hip: [GO * 0.5, 0, 0], hips: [60, 0, 2], chest: [24, 0, 0], head: [-66, 0, 0], handR: [GO * 0.5 + 33, -11.4, 36], handL: [GO * 0.5 + 33, 11.4, 36], tool: norm([1, 0, 0.06]) }, linear],
-    [34, { hip: [GO * 0.78, 0, -3], handR: [GO * 0.78 + 34, -10, 30], handL: [GO * 0.78 + 34, 10, 30], tool: norm([1, 0, -0.06]) }, linear],
-    [35, { hip: [GO - 17, 0, -11.6], hips: [54, 0, 3], chest: [26, 0, 0], head: [-60, 0, 0], handR: [GO + 11, -2.6, 16], handL: [GO + 11, 2.6, 16], tool: norm([1, 0, -0.16]) }, linear],
-    [39, { hip: [GO - 11, 0, -14.4], hips: [50, 0, 3], chest: [36, 0, 0], head: [-58, 0, 0], handR: [GO + 15, -2.4, 9], handL: [GO + 15, 2.4, 9], tool: norm([1, 0, -0.1]) }, easeOut],
-    [48, { hip: [GO - 10, 0, -14], hips: [40, 0, 3], chest: [40, 5, 0], head: [-40, 0, 0], handR: [GO + 13, -3, 10], handL: [GO + 13, 3, 10], eyes: 1 }],
+    [33, { hip: [-11, 0, -13.6], hips: [16, 0, -13], chest: [34, 0, -18], head: [-48, 0, 20], handR: [-10, -16, 16], handL: [0, 7, 22] }],
+    [34, { hip: [GO * 0.5, 0, 0], hips: [60, 0, 2], chest: [24, 0, 0], head: [-66, 0, 0], handR: [GO * 0.5 + 33, -11.4, 36], handL: [GO * 0.5 + 33, 11.4, 36], tool: norm([1, 0, 0.06]) }, linear],
+    [35, { hip: [GO - 22, 0, -11.6], hips: [54, 0, 3], chest: [26, 0, 0], head: [-60, 0, 0], handR: [GO + 6, -2.6, 16], handL: [GO + 6, 2.6, 16], tool: norm([1, 0, -0.16]) }, linear],
+    [39, { hip: [GO - 4, 0, -14.4], hips: [50, 0, 3], chest: [36, 0, 0], head: [-58, 0, 0], handR: [GO + 25, -2.4, 9], handL: [GO + 25, 2.4, 9], tool: norm([1, 0, -0.1]) }, easeOut],
+    [48, { hip: [GO - 4, 0, -14], hips: [40, 0, 3], chest: [40, 5, 0], head: [-40, 0, 0], handR: [GO + 23, -3, 10], handL: [GO + 23, 3, 10], eyes: 1 }],
     [60, { hip: [GO - 1, 0, -7.4], hips: [24, 4, 0], chest: [36, -6, 0], head: [-34, 0, 0], handR: [GO + 15, -5, 18], handL: [GO + 16, 4, 18], tool: norm([1, 0, 0.2]) }],
     [70, { hip: [GO + 1, 0, -4], hips: [14, -4, 0], chest: [26, 4, 0], head: [-26, 0, 0], handR: [GO + 17, -7, 24], handL: [GO + 18, 5, 24], tool: norm([0.7, 0, 0.8]) }],
     [84, { ...R, hip: [R.hip[0] + GO, 0, R.hip[2]], handR: [R.handR[0] + GO, R.handR[1], R.handR[2]], handL: [R.handL[0] + GO, R.handL[1], R.handL[2]] }],
   ]);
   return clip(85, 30, 4, (f) => {
-    const p = k(f), t = f > 10 && f < 29 ? (f % 4 < 2 ? 0.7 : -0.7) : 0;
-    return { ...p, handR: [p.handR[0], p.handR[1] - t, p.handR[2]] as V3, handL: [p.handL[0], p.handL[1] + t, p.handL[2]] as V3, footL: f >= 84 ? [R.footL[0] + GO, R.footL[1], 2.2] as V3 : fl(f), footR: fr(f), toeR: f > 30 && f < 57 ? 62 : 0, kneeR: f > 34 && f < 54 ? [0.7, -0.2, -0.7] as V3 : [1, -0.35, 0] as V3, hush: f > 30 && f < 44 ? 1.2 : 0, flick: mod(f / 15, 1), way: [-0.8, -0.3] as const };
-  }, { hit: 35, sharp: [[29, 39]] }) as unknown as C;
+    const p = k(f), t = f > 10 && f < 32 ? (f % 8 < 4 ? 0.7 : -0.7) : 0;
+    return { ...p, handR: [p.handR[0], p.handR[1] - t, p.handR[2]] as V3, handL: [p.handL[0], p.handL[1] + t, p.handL[2]] as V3, footL: f >= 84 ? [R.footL[0] + GO, R.footL[1], 2.2] as V3 : fl(f), footR: fr(f), toeR: f > 33 && f < 57 ? 62 : 0, kneeR: f > 34 && f < 54 ? [0.7, -0.2, -0.7] as V3 : [1, -0.35, 0] as V3, hush: f > 33 && f < 44 ? 1.2 : 0, flick: mod(f / 15, 1), way: [-0.8, -0.3] as const };
+  }, { hit: 35, sharp: [[33, 39]] }) as unknown as C;
 };
 
 // ================================================================================================ THE GROOM
@@ -113,11 +111,11 @@ const palm = (w: Palace): C => {
   const k = keyed<P>(R, [
     [0, {}] as K,
     [12, { hip: [-6, 0, -7], hips: [0, 0, -30], chest: [2, 0, -52], head: [0, 0, 74], handR: [-17, -14, 40], openR: 1, handL: [18, 0, 44], openL: 1, elbowR: [-0.4, -0.8, 0], eyes: 2 }],
-    [25, { hip: [-8, 0, -8.4], hips: [0, 0, -36], chest: [0, 0, -62], head: [0, 0, 86], handR: [-20, -11, 41], handL: [19, -2, 45] }],
-    [27, { hip: [5, 0, -6], hips: [12, 0, 4], chest: [10, 0, 6], head: [-10, 0, 0], handR: [12, -16, 48], handL: [6, 18, 42] }, linear],
+    [26, { hip: [-8, 0, -8.4], hips: [0, 0, -36], chest: [0, 0, -62], head: [0, 0, 86], handR: [-20, -11, 41], handL: [19, -2, 45] }],
+    [27, { hip: [2, 0, -7], hips: [8, 0, -14], chest: [6, 0, -24], head: [-10, 0, 30], handR: [-10, -17, 47], handL: [6, 18, 42] }, linear],
     [28, { hip: [11, 0, -8.6], hips: [22, 0, 20], chest: [22, 0, 30], head: [-28, 0, -34], handR: [39, -2, 45], handL: [-14, 19, 38], elbowR: [0, -1, -0.3] }, linear],
-    [32, { hip: [12, 0, -9.6], hips: [24, 0, 24], chest: [25, 0, 36], head: [-30, 0, -42], handR: [40, 1, 44], handL: [-17, 18, 40] }, easeOut],
-    [44, { hip: [10, 0, -8], chest: [20, 0, 28], head: [-26, 0, -32], handR: [36, 0, 42], eyes: 1 }],
+    [32, { hip: [20, 0, -11], hips: [32, 0, 24], chest: [27, 0, 38], head: [-36, 0, -44], handR: [58, 2, 40], handL: [-12, 18, 42] }, easeOut],
+    [44, { hip: [16, 0, -9], hips: [24, 0, 18], chest: [20, 0, 28], head: [-28, 0, -32], handR: [44, 0, 42], eyes: 1 }],
     [60, { ...R }],
   ]);
   return clip(61, 30, 4, (f) => ({ ...k(f), footL: fl(f), footR: fr(f), toeR: f > 25 && f < 50 ? 48 : 0, flick: mod(f / 20, 1) }), { hit: 28, sharp: [[25, 29]] }) as unknown as C;
@@ -219,16 +217,15 @@ const lash = (): C => {
   const k = keyed<P>(R, [
     [0, {}] as K,
     [8, { hip: [-4, 0, -2], hips: [-4, 0, -34], chest: [-10, 0, -52], head: [-4, 0, 74], handR: [-18, -17, 50], handL: [18, 6, 46], wings: 0.9 }],
-    [21, { hip: [-5, 0, -2], chest: [-14, 0, -58], handR: [-20, -15, 54], wings: 1, vine: 58, vineAz: 215, vineUp: 6, eyes: 2 }],
-    [22, { hip: [2, 0, -2], hips: [6, 0, -10], chest: [2, 0, -16], head: [-8, 0, 20], handR: [8, -20, 56], vine: far * 0.62, vineAz: -64, vineUp: 24, wings: 0.7 }, linear],
-    [23, { hip: [6, 0, -3], hips: [12, 0, 4], chest: [10, 0, 8], head: [-14, 0, 0], handR: [24, -12, 50], vine: far * 0.92, vineAz: -30, vineUp: 14 }, linear],
+    [22, { hip: [-5, 0, -2], chest: [-14, 0, -58], handR: [-20, -15, 54], wings: 1, vine: 58, vineAz: 215, vineUp: 6, eyes: 2 }],
+    [23, { hip: [6, 0, -3], hips: [12, 0, 4], chest: [10, 0, 8], head: [-14, 0, 0], handR: [24, -12, 50], vine: far * 0.8, vineAz: -46, vineUp: 20 }, linear],
     [24, { hip: [9, 0, -4], hips: [16, 0, 16], chest: [16, 0, 26], head: [-20, 0, -26], handR: [29, 6, 40], vine: far, vineAz: 4, vineUp: 5, handL: [-10, 18, 40], wings: 0.4 }, linear],
     [27, { hip: [10, 0, -4], chest: [20, 0, 36], handR: [22, 18, 34], vine: far * 0.86, vineAz: 42, vineUp: 2 }, easeOut],
     [34, { chest: [14, 0, 26], handR: [18, 14, 34], vine: far * 0.4, vineAz: 50, vineUp: 0, eyes: 1 }],
     [40, { ...R, vine: 0 }],
     [48, {}],
   ]);
-  return clip(49, 30, 6, (f) => { const p = k(f); return { ...p, vine: f < 9 ? 0 : f < 22 ? lerp(24, 58, clamp01((f - 9) / 8)) : f > 37 ? 0 : p.vine, vineAz: f < 22 ? 215 : p.vineAz, vineUp: f < 22 ? 6 : p.vineUp, flick: mod(f / 24, 1), smoke: 0.8 }; }, { hit: 24, sharp: [[21, 26]] }) as unknown as C;
+  return clip(49, 30, 6, (f) => { const p = k(f); return { ...p, vine: f < 9 ? 0 : f < 23 ? lerp(24, 58, clamp01((f - 9) / 8)) : f > 37 ? 0 : p.vine, vineAz: f < 23 ? 215 : p.vineAz, vineUp: f < 23 ? 6 : p.vineUp, flick: mod(f / 24, 1), smoke: 0.8 }; }, { hit: 24, sharp: [[21, 26]] }) as unknown as C;
 };
 /** THE SNARE, 49 frames, on 25: both hands and the wings lifted high, held; then down on her knees with both fists into the floor. */
 const snare = (): C => {
@@ -247,19 +244,18 @@ const snare = (): C => {
 /** THE PRINCE: THE THRUST, 61 frames, on 26: a flourish; coiled right back on his hind leg, the cane drawn to his ear; one long lunge, his body a
  *  line behind it; and back on his toes. */
 const thrust = (): C => {
-  const R = restOf('prince'), S = BUILDS.prince.size, far = (3.2 * TILE3) / S - 72;
-  const fl = planted(R.footL, [[8, 13, [4, 4, 2.2], 3], [22, 26, [far + 27, 4, 2.2], 7], [36, 42, R.footL, 8]]);
-  const fr = planted(R.footR, [[6, 12, [-12, -5, 2.2], 3], [23, 27, [far - 22, -4, 2.4], 4], [34, 41, R.footR, 8]]);
+  const R = restOf('prince'), S = BUILDS.prince.size, far = (3.2 * TILE3) / S - 80;
+  const fl = planted(R.footL, [[8, 13, [4, 4, 2.2], 3], [24, 26, [far + 32, 4, 2.2], 7], [36, 42, R.footL, 8]]);
+  const fr = planted(R.footR, [[6, 12, [-12, -5, 2.2], 3], [24, 28, [far - 15, -4, 2.4], 4], [34, 41, R.footR, 8]]);
   const k = keyed<P>(R, [
     [0, {}] as K,
     [6, { chest: [-4, 0, 0], handR: [18, -14, 52], tool: norm([0.7, -0.3, 0.7]) }],
     [13, { hip: [-9, 0, -6], hips: [-4, 0, -30], chest: [-6, 0, -46], head: [0, 0, 74], handR: [-15, -11, 50], tool: norm([-1, -0.1, 0.02]), handL: [19, 5, 48], openL: 1, eyes: 2 }],
-    [22, { hip: [-11, 0, -7.6], chest: [-9, 0, -50], handR: [-18, -10, 50] }],
-    [24, { hip: [far * 0.42, 0, -6], hips: [16, 0, -8], chest: [10, 0, -10], head: [-10, 0, 14], handR: [far * 0.42 + 12, -10, 47] }, easeIn],
-    [25, { hip: [far * 0.8, 0, -8], hips: [30, 0, 6], chest: [14, 0, 14], head: [-30, 0, -10], handR: [far * 0.8 + 32, -6, 42] }, linear],
+    [24, { hip: [-11, 0, -7.6], chest: [-9, 0, -50], handR: [-18, -10, 50] }],
+    [25, { hip: [far * 0.4, 0, -8], hips: [30, 0, 6], chest: [14, 0, 14], head: [-30, 0, -10], handR: [far * 0.4 + 24, -8, 46] }, linear],
     [26, { hip: [far, 0, -11.6], hips: [38, 0, 12], chest: [18, 0, 26], head: [-42, 0, -22], handR: [far + 42, -2, 36], tool: norm([-1, 0, 0.03]), handL: [far - 22, 14, 40] }, linear],
-    [30, { hip: [far + 1.5, 0, -12.6], hips: [40, 0, 12], handR: [far + 43, -1, 34] }, easeOut],
-    [35, { hip: [far - 2, 0, -9], hips: [24, 0, 0], chest: [10, 0, 6], head: [-24, 0, 0], handR: [far + 28, -8, 38] }],
+    [30, { hip: [far + 15, 0, -13.6], hips: [44, 0, 12], handR: [far + 62, -1, 31], handL: [far - 8, 14, 42] }, easeOut],
+    [35, { hip: [far + 8, 0, -10], hips: [24, 0, 0], chest: [10, 0, 6], head: [-24, 0, 0], handR: [far + 36, -8, 38] }],
     [42, { hip: [-2, 0, 2], hips: [-4, 0, -16], chest: [-6, 0, -20], head: [0, 0, 30], handR: [17, -14, 44], tool: norm([-0.6, 0, 0.8]), handL: [2, 18, 48], eyes: 1 }],
     [49, { ...R }], [60, {}],
   ]);
@@ -293,7 +289,7 @@ const comb = (): C => {
     [21, { hip: [-4, 0, 0.4], chest: [-20, 0, -28], handR: [-9, -13, 66], tool: norm([-0.5, 0, 0.9]) }],
     [23, { hip: [4, 0, -3], hips: [14, 0, 6], chest: [12, 0, 6], head: [-16, 0, 0], handR: [18, -10, 60], tool: norm([0.8, 0, 0.6]), handL: [4, 17, 38] }, easeIn],
     [24, { hip: [8, 0, -7], hips: [26, 0, 12], chest: [30, 0, 14], head: [-38, 0, -10], handR: [32, -3, 26], tool: norm([0.8, 0.1, -0.56]), handL: [-10, 17, 34] }, linear],
-    [28, { hip: [8, 0, -8], chest: [36, 0, 20], handR: [28, 3, 17], tool: norm([0.7, 0.3, -0.6]) }, easeOut],
+    [28, { hip: [9, 0, -10], chest: [40, 0, 24], handR: [25, 11, 11], tool: norm([0.3, 0.85, -0.5]) }, easeOut],
     [35, { hip: [3, 0, -3], hips: [8, 0, 0], chest: [14, 0, 0], head: [-14, 0, 0], handR: [18, -8, 30], tool: norm([0.6, 0, 0.5]), eyes: 1 }],
     [45, { ...R }],
   ]);
@@ -431,10 +427,10 @@ const swanLists = (): Record<string, CityClip<SwanPose>> => {
     [0, {}] as SK,
     [5, { at: [-3, 0, 0], lean: -14, ...COIL, L: SAIL, R: SAIL, gape: 0.9, eyes: 2 }, easeOut],
     [12, { at: [-6, 0, -2.4], lean: -20, ...COIL, head: [-6, 0, 0], gape: 1, L: SAIL, R: { ...SAIL, wri: [-1, 6, 16], tip: [-6, 6, 23] }, footL: [3, 4, 0.8], footR: [-5, -4, 0.8] }],
-    [13, { at: [2, 0, 1], lean: -4, footR: [-3, -4, 0.8] }, linear],
-    [14, { at: [X - 5, 0, 6], lean: 6, yaw: 10, ...HIGH, R: { ...WIDE, elb: [3, 4, 5], wri: [9, 8, 9], tip: [10, 15, 14] }, L: { ...WIDE, wri: [-2, 13, 9], tip: [-8, 20, 12] }, footL: [X - 8, 3.4, 5], footR: [X - 14, -3.4, 5] }, linear],
+    [13, {}],
+    [14, { at: [X - 9, 0, 6], lean: 6, yaw: 10, ...HIGH, R: { ...WIDE, elb: [3, 4, 5], wri: [9, 8, 9], tip: [10, 15, 14] }, L: { ...WIDE, wri: [-2, 13, 9], tip: [-8, 20, 12] }, footL: [X - 8, 3.4, 5], footR: [X - 14, -3.4, 5] }, linear],
     [15, { at: [X, 0, 2.4], lean: 15, yaw: 20, n1: [9, 0, 3], n2: [16, 0, 3], n3: [25, -1, 2], head: [10, 0, -12], gape: 0.1, R: { elb: [5, 3, 1], wri: [14.5, 3.4, 0.4], tip: [16, 9, -7], sec: [-0.8, 0.5, 0.3], pri: [-0.3, 0.9, -0.5] }, L: { ...WIDE, wri: [-4, 13, 7], tip: [-12, 18, 10] }, footL: [X + 4, 4, 0.8], footR: [X - 9, -3.6, 2] }, linear],
-    [19, { at: [X + 1, 0, 0.6], lean: 13, R: { elb: [5, 3.4, -1], wri: [13, 5, -5], tip: [13, 12, -10], sec: [-0.8, 0.5, 0.2], pri: [-0.4, 0.9, -0.3] }, footR: [X - 6, -3.6, 0.8] }, easeOut],
+    [19, { at: [X + 4, 0, 0.6], lean: 14, R: { elb: [5, 3.4, -1], wri: [13, 5, -5], tip: [13, 12, -10], sec: [-0.8, 0.5, 0.2], pri: [-0.4, 0.9, -0.3] }, footR: [X - 6, -3.6, 0.8] }, easeOut],
     [26, { at: [X * 0.4, 0, 0], lean: 0, yaw: 0, ...HIGH, L: BUSK, R: BUSK, gape: 0.4, footL: [X * 0.4 + 2, 3.4, 2.4], footR: [X * 0.4 - 3, -3.4, 0.8], eyes: 1 }],
     [32, { ...S0 }],
   ]);

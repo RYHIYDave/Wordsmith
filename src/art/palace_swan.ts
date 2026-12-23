@@ -52,9 +52,9 @@ export const BUSK = w([-3.6, 3, 4.4], [4, 4.6, 9], [-4, 4.8, 11.5], [-0.35, 0.08
 export const SAIL = w([-2, 3.6, 6], [2.6, 5.6, 15], [-1.4, 7, 22.5], [-0.97, 0.04, 0.24], [-0.62, 0.16, 0.8]);
 export const WIDE = w([0.6, 6, 2.4], [3, 14, 6], [0, 22, 7], [-1, 0.16, -0.1], [-0.7, 0.9, 0]);
 export const DOWN = w([1, 5.6, -0.6], [4, 13, -3.4], [3, 19, -8], [-0.95, 0.3, -0.24], [-0.6, 0.72, -0.62]);
-export const NECK = 25;
+export const NECK = 28.5;
 export const SWAN_REST: SwanPose = {
-  at: [0, 0, 0], lean: 0, roll: 0, yaw: 0, n1: [9, 0, 3], n2: [-6, 0, 15], n3: [5.6, 0, 23], head: [10, 0, 0], gape: 0, L: BUSK, R: BUSK, footL: [1.6, 3.4, 0.8], footR: [-2, -3.4, 0.8], eyes: 1, burst: 0, many: 0, dead: 0,
+  at: [0, 0, 0], lean: 0, roll: 0, yaw: 0, n1: [9, 0, 3], n2: [-7, 0, 17], n3: [3.6, 0, 25], head: [10, 0, 0], gape: 0, L: BUSK, R: BUSK, footL: [1.6, 3.4, 0.8], footR: [-2, -3.4, 0.8], eyes: 1, burst: 0, many: 0, dead: 0,
 };
 /** Its neck's points, its root to its head, just as long as it is however it is bent. */
 export function neckOf(Q: SwanPose): V3[] {
@@ -85,10 +85,10 @@ export function paintSwan(who: SwanWho, yaw: number, Q: SwanPose, C: Canvas = SW
   const S = swanBody(Q);
   const at = (p: V3): V3 => { const q = S.to(p); return [q[0], q[1], Math.max(0.5, q[2])]; };
   // (duckweed dried on its breast and its belly, a few flecks on its back)
-  const plume = of({ tones: ST.plume, hollow: 0.26, least: 0.38, at: (p, n) => { const q = S.back([dot3(p, g.F), dot3(p, g.L), p[2]]); const c = hash(Math.floor(q[0] / 2.4), Math.floor(q[2] / 1.6) + Math.floor(q[1] / 2.6) * 9, 7); return c < 0.17 && q[2] < 9 && n[2] < 0.5 ? { as: weed } : { d: (c > 0.8 ? -0.7 : 0) + (n[2] < -0.2 ? -0.8 : 0) }; } });
+  const plume = of({ tones: ST.plume, hollow: 0.26, least: 0.5, at: (p, n) => { const q = S.back([dot3(p, g.F), dot3(p, g.L), p[2]]); const c = hash(Math.floor(q[0] / 2.4), Math.floor(q[2] / 1.6) + Math.floor(q[1] / 2.6) * 9, 7); return c < 0.17 && q[2] < 9 && n[2] < 0.5 ? { as: weed } : { d: (c > 0.8 ? -0.7 : 0) + (n[2] < -0.2 ? -0.8 : 0) }; } });
   const weed = of({ tones: ST.weed, least: 0.3 });
-  const neck = of({ tones: ST.plume, hollow: 0.2, least: 0.16 });
-  const quills = [0, 1].map((o) => of({ tones: ST.plume, hollow: 0.2, least: 0.38, at: () => ({ d: o ? -0.55 : 0.1 }) }));
+  const neck = of({ tones: ST.plume, hollow: 0.2, least: 0.4 });
+  const quills = [0, 1].map((o) => of({ tones: ST.plume, hollow: 0.2, least: 0.5, at: () => ({ d: o ? -0.55 : 0.1 }) }));
   const prim = [0, 1].map((o) => of({ tones: ST.under, hollow: 0.2, least: 0.42, at: () => ({ d: o ? 0.2 : 0.8 }) }));
   const bill = of({ tones: ST.bill, shine: 0.4, least: 0.44 });
   const jet = of({ tones: ST.jet, shine: 0.6 });
@@ -133,11 +133,11 @@ export function paintSwan(who: SwanWho, yaw: number, Q: SwanPose, C: Canvas = SW
   }
   // ITS NECK AND HEAD
   const pts = neckOf(Q).map((p) => at(add(ROOT, p)));
-  g.rod(neck, 'neck', pts, pts.map((_, i) => lerp(3.1, 1.75, Math.min(1, (i / (pts.length - 1)) * 1.6))), 0.9);
+  g.rod(neck, 'neck', pts, pts.map((_, i) => lerp(2.9, 1.5, Math.min(1, (i / (pts.length - 1)) * 1.6))), 0.9);
   const hd = seg([0, 0, 0], Q.head[0], Q.head[1], Q.head[2], [0, 0, 0]);
   const c0 = pts[pts.length - 1];
   const H = (p: V3): V3 => { const q = add(c0, S.way(hd.way(p))); return [q[0], q[1], Math.max(0.5, q[2])]; };
-  g.cone(neck, 'neck', c0, H([2.4, 0, 0.5]), 2.35, 2.2, 0.8);
+  g.cone(neck, 'neck', c0, H([2.4, 0, 0.5]), 2.15, 2.0, 0.8);
   g.cone(jet, 'mask', H([3.4, 0, 0.3]), H([5.0, 0, 0]), 1.75, 1.4, 0.4);
   for (const s of [1, -1]) g.cone(jet, 'mask', H([4.2, s * 1.0, 0.3]), H([2.4, s * 2.05, 0.7]), 0.8, 0.5, 0.3);
   g.ellOn(jet, 'knob', H([5.2, 0, 1.6]), [1.25, 0, 0], [0, 1.2, 0], [0, 0, 1.25], 0.3);
