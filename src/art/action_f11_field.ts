@@ -507,12 +507,19 @@ export function sicklePainted(t: number, view: 'front' | 'back'): { px: Px; ligh
 }
 /** The curve marked on the ground, `k` (0 to 1) of it laid, on a canvas whose anchor is where the reaper stands (its ax, ay). */
 export const CURVE_CANVAS = { w: 640, h: 380, ax: 120, ay: 190 } as const;
-export function curvePainted(k: number, view: 'front' | 'back', gone = 0): Px {
+export function curvePainted(k: number, view: 'front' | 'back' | 'rear' | 'frontL' | 'backL', gone = 0): Px {
   const C = CURVE_CANVAS;
   const px = new Px(C.w, C.h);
   const dot2 = pen(px, true);
   const pts = boomCurve(240);
-  const side = (x: number, y: number): [number, number] => (view === 'front' ? tileAt(C.ax, C.ay, x, -y) : tileAt(C.ax, C.ay, y, -x));
+  // (`rear`, `frontL`, `backL`: truly turned, its left its own left whichever way it faces: tools/godot_fx_true.ts)
+  const side = (x: number, y: number): [number, number] => {
+    if (view === 'front') return tileAt(C.ax, C.ay, x, -y);
+    if (view === 'rear') return tileAt(C.ax, C.ay, -y, -x);
+    if (view === 'frontL') return tileAt(C.ax, C.ay, y, x);
+    if (view === 'backL') return tileAt(C.ax, C.ay, -x, y);
+    return tileAt(C.ax, C.ay, y, -x);
+  };
   const n = Math.round(pts.length * clamp01(k));
   for (let i = Math.round(pts.length * clamp01(gone)); i < n; i++) {
     const [x, y] = pts[i];

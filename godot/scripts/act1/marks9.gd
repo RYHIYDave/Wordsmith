@@ -20,6 +20,7 @@
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
+const Facings := preload("res://scripts/facings.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const DE := preload("res://scripts/act1/deer.gd")
 const DR := preload("res://scripts/act1/drowned.gd")
@@ -73,6 +74,14 @@ static func _move(p: Dictionary) -> String:
 static func _film9(p: Dictionary) -> String:
 	var k := int(p["a"])
 	return "%s_%s_%s" % ["wc" if _boss(p) == "warchief" else "mw", _move(p), "front" if k < 2 else "rear"]
+
+
+## (LEFT AND RIGHT, facings.gd TRUE_HAND) How far aside the film of the Chieftain's smash or slam is laid where it is turned over and he
+## is not: what it shows lies all round where his club lands, a little to his right; turned over, to his left: moved back over it.
+static func _aside9(p: Dictionary, flip: bool) -> Vector2:
+	if not flip or not Facings.TRUE_HAND or not Facings.FACINGS or _boss(p) != "warchief" or not WC.LANDS.has(_move(p)):
+		return Vector2.ZERO
+	return WC.spot(p, WC.CK, 0.0, 2.0 * float(WC.LANDS[_move(p)][1])) - Vector2(p["x"], p["y"])
 
 
 ## (game/facing.ts backView, flipped)
@@ -187,7 +196,8 @@ static func draw(P, p: Dictionary) -> void:
 		if _boss(p) == "warchief" and chief_warn(P, p):
 			return
 		if _live9(p) and P.has_film(name) and not _anew(p):
-			P._film_floor(name, t, at, bool(int(p["a"]) % 2 == 1))
+			var as_he: Array = P.seen_as(name.get_slice("_", 0) + "_" + _move(p), name.get_slice("_", 2), int(p["a"]) % 2 == 1, "floor")
+			P._film_floor(as_he[0], t, at + _aside9(p, as_he[1]), as_he[1])
 
 
 ## THE TROLL CHIEFTAIN'S WARNINGS AS BIG AS HIS BLOWS (part t; his pick, 5 Dec 2026: “Blows cover more ground (Recommended)”):
@@ -304,7 +314,10 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 	var name := _film9(p)
 	var flip := int(p["a"]) % 2 == 1
 	if P.has_film(name):
-		P._film_pic(c, name, "air", P._film_frame(name, t), Iso.to_screen(p["x"], p["y"]), flip)
+		var i: int = P._film_frame(name, t)
+		var as_he: Array = P.seen_as(name.get_slice("_", 0) + "_" + _move(p), name.get_slice("_", 2), flip, "air", i)
+		var at := Vector2(p["x"], p["y"]) + _aside9(p, as_he[1])
+		P._film_pic(c, as_he[0], "air", i, Iso.to_screen(at.x, at.y), as_he[1])
 	# (its claws flashing out of its cloud where the hero is, each of its blows that struck him)
 	if _boss(p) == "mistwolf" and _move(p) == "cloud":
 		var h: Vector2 = P.hero.world
