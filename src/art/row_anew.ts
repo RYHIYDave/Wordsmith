@@ -250,7 +250,7 @@ function stoneOf(px: number, py: number, pz: number, u: number, nx: number, ny: 
   stoneSkin(px, py, pz, u, nx, ny, nz, what);
   if (Number.isNaN(u) || S.m === SLATE) return;
   // (the outer wall's outside: the moon full on it, less toward its foot)
-  if (what !== 3 && py > front + 0.5 && ny > 0.5) { S.lit = mx(1, mn(6.4, 6.2 + S.v * 0.7 + mn(0, pz - 0.05) * 1.9)); return; }
+  if (what !== 3 && py > front + 0.5 && ny > 0.5) { S.lit = mx(1, mn(6.4, 6.3 + S.v * 0.8 + mn(0, pz) * 1.5)); return; }
   // soot and dark gathered under the vault; damp at the foot
   if (what === 2 && pz > 1.7) S.v -= (pz - 1.7) * 0.9;
   for (const t of lined) {

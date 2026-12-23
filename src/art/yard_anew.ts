@@ -799,8 +799,8 @@ function overs(): Record<string, number[]> {
   };
   for (const [x, y, ox, oy] of climbed) {
     const house = ofRow(x + 0.5, y + 0.5) === 1;
-    // (between two battlements, where the wall goes on far enough toward the eye to hide all of him but his hands and his head)
-    if (!house) { const off = [0.5, -0.5, -1.5, -2.5].find((q) => [0.5, 1.5].every((k) => isWall(Math.floor(x + oy * (0.5 + q + k)), Math.floor(y + ox * (0.5 + q + k))))) ?? 0.5; O[`${x},${y},${ox}`] = [off, ...at4(x, y, ox, oy, off)]; continue; }
+    // (between two battlements, where the wall goes on far enough toward the eye to hide all of him but his hands and his head; never behind a tower)
+    if (!house) { const off = [0.5, -0.5, -1.5, 1.5, -2.5, 2.5, -3.5, 3.5].find((q) => mx(...[-0.4, 0, 0.4].flatMap((e) => at4(x, y, ox, oy, q + e))) < A.wallHeight(x, y) + 0.6 && [0.5, 1.5].every((k) => isWall(Math.floor(x + oy * (0.5 + q + k)), Math.floor(y + ox * (0.5 + q + k))))) ?? 0.5; O[`${x},${y},${ox}`] = [off, ...at4(x, y, ox, oy, off)]; continue; }
     let best: number[] | null = null, bad = 1e9;
     for (const off of [0.5, -0.5, 1.5, -1.5, 2.5, -2.5, 3.5, -3.5, 4.5, -4.5, 5.5, -5.5, 6.5, -6.5, 7.5, -7.5]) {
       const P = at4(x, y, ox, oy, off), l = at4(x, y, ox, oy, off - 0.4), r = at4(x, y, ox, oy, off + 0.4);
@@ -809,6 +809,11 @@ function overs(): Record<string, number[]> {
       if (b < bad) (bad = b), (best = [off, ...P]);
     }
     O[`${x},${y},${ox}`] = best!;
+  }
+  // (how high it is along the wall's own edge, each half tile, where a tower stands on it: `edge x,y,way`)
+  for (const [x, y, ox, oy] of climbed) {
+    const e = [0.25, 0.75].map((u) => mx(...[0.14, 0.4].flatMap((s) => [-0.15, 0, 0.15].map((q) => A.topAt(oy ? x + u + q : x + 1 - s, oy ? y + 1 - s : y + u + q)))));
+    if (mx(...e) > A.wallHeight(x, y) + 0.7) O[`edge ${x},${y},${ox}`] = e;
   }
   for (const k in O) O[k] = O[k].map((v) => Math.round(v * 100) / 100);
   return O;

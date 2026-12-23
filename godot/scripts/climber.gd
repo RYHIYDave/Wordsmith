@@ -136,6 +136,21 @@ func _way(m) -> Dictionary:
 
 
 ## `s` tiles back from the wall's face, `off` aside of its place.
+## How high the wall's own edge is where it is now along it: its battlements, or the tower that stands on it there (it bounds up onto
+## that, over it, and down again).
+func _edge_high(m) -> float:
+	var A = m.mgr.main.prison_anew
+	var best := 0.0
+	var al := float(a1["al"])
+	for k in 5:
+		var at := _base(al + (k - 2) * 0.25)
+		var e: Array = A.way_over(Vector2i(floori(at.x), floori(at.y)), int(a1["ox"]), "edge ")
+		var u := at.x if float(a1["oy"]) > 0.5 else at.y
+		var h: float = maxf(float(ov["h"]), float(e[0 if fposmod(u, 1.0) < 0.5 else 1])) if e.size() == 2 else float(ov["h"])
+		best += h / 5.0
+	return best
+
+
 func _over_at(s: float, off: float) -> Vector2:
 	return _base(float(a1["al"])) + _out() * (0.5 - s) + _along_way() * off
 
@@ -172,7 +187,7 @@ func _come_over(m, t: float) -> void:
 		var v := clamp01((t - up - OVER) / TO_EDGE)
 		_play("skitter" if v < 1.0 else "perch")
 		s = lerpf(lerpf(far + 0.3, far - 0.45, u), 0.14, v)
-		a1["lift"] = lerpf(float(ov["z"]) + 0.42 * sin(PI * u), float(ov["h"]), smoothstep(0.35, 0.8, v)) * DOTS
+		a1["lift"] = lerpf(float(ov["z"]) + 0.42 * sin(PI * u), _edge_high(m), smoothstep(0.35, 0.8, v)) * DOTS
 		m.world = _over_at(s, (off + BETWEEN * (1.0 - u)) * (1.0 - smoothstep(0.0, 1.0, v)))
 		return
 	# (over the ridge on all fours, down the slates faster and faster, a spring up onto the battlements)
@@ -195,7 +210,7 @@ func _come_over(m, t: float) -> void:
 		_play("skitter")
 		var g := (w - 0.84) / 0.16
 		s = lerpf(edge, 0.14, g)
-		a1["lift"] = lerpf(_high(edge), float(ov["h"]), g) * DOTS + 16.0 * sin(PI * g)
+		a1["lift"] = lerpf(_high(edge), _edge_high(m), g) * DOTS + 16.0 * sin(PI * g)
 	m.world = _over_at(s, (off + BETWEEN * (1.0 - minf(1.0, w / 0.3))) * (1.0 - smoothstep(0.3, 0.95, w)))
 
 
@@ -479,6 +494,8 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 ## its mark laid, and its leap.
 func _on_top(m, dt: float, hero) -> void:
 	m.z_index = 1
+	if not ov.is_empty():
+		a1["top"] = _edge_high(m) * DOTS
 	var T := times()
 	var al := float(a1["al"])
 	match str(a1["ph"]):

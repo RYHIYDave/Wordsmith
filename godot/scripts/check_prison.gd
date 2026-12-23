@@ -521,7 +521,7 @@ func _film3() -> void:
 	_h.max_life = 900.0
 	_h.life = 900.0
 	_clear(Vector2(31, 33), 12.0)
-	_h.world = Vector2(31.5, 32.0)
+	_h.world = Vector2(29.6, 29.4)
 	await _for(6.0)
 	_quiet()
 	_mark("in")
@@ -539,14 +539,14 @@ func _film3() -> void:
 	_m.cell_row.raise_gate()
 	await _for(1.0)
 	await _to(Vector2(113.5, 25.0), false, 4.0)
-	await _to(Vector2(112.0, 33.5), false, 4.0)
+	await _to(Vector2(110.5, 30.4), false, 4.0)
 	_h.face = Vector2(0, -1)
 	await _for(5.5)
 	_mark("wall")
 	_clear(Vector2(26, 56), 14.0)
-	_h.world = Vector2(24.5, 53.5)
+	_h.world = Vector2(21.6, 52.6)
 	_h.face = Vector2(-1, 0)
-	await _for(7.0)
+	await _for(7.4)
 	_mark("end")
 	print("PRISON FILM DONE")
 

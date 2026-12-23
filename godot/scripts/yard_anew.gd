@@ -178,9 +178,9 @@ func hide_marked(hidden: bool) -> void:
 				d["node"].self_modulate.a = 0.0 if hidden else 1.0
 
 
-## How a wall is where a climber comes over it (climber.gd): its front tile and which way in; [] where this laying says nothing of it.
-func way_over(t: Vector2i, ox: int) -> Array:
-	return (head["more"].get("over", {}) as Dictionary).get("%d,%d,%d" % [t.x, t.y, ox], [])
+## How a wall is where a climber comes over it (climber.gd): its front tile and which way in; [] where this laying says nothing of it. (`what` "edge ": where a tower stands on it, how high its edge is.)
+func way_over(t: Vector2i, ox: int, what := "") -> Array:
+	return (head["more"].get("over", {}) as Dictionary).get("%s%d,%d,%d" % [what, t.x, t.y, ox], [])
 
 
 ## Slates broken off the roof under what slides down it.
