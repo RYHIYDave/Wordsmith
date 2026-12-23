@@ -226,6 +226,9 @@ class Hall extends Node:
 
 	## (put at a point of the floor, `up` over it; `lit`: 0 as the hall's own dark has it, else over that dark, so bright)
 	func _at(s: Sprite2D, p: Vector2, up: float, lit: float) -> void:
+		# (in a hall lit anew, by candles, nothing of it is in the dark)
+		if lit > 0.0 and m.mgr.main.get("prison_anew") != null:
+			lit = lerpf(lit, 1.0, 0.75)
 		s.position = scr(p)
 		s.offset = (s.get_meta("base") as Vector2) - Vector2(0, up / s.scale.y)
 		s.z_index = 51 if lit > 0.0 else 0

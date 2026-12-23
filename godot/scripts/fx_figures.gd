@@ -320,6 +320,9 @@ func follow() -> void:
 			# (the giant Rat King: gone while he is a swarm, and nothing of him left lying; so big that half of it says it)
 			over.visible = sp.visible
 			tint.a *= 0.5
+			# (the giant Amalgamation, bigger still, and all of it fine bones: amalgam.gd tint_k)
+			if m.h2 != null and m.h2.has_method("tint_k"):
+				tint.a *= m.h2.tint_k()
 		over.material = _flat_material(inked)
 		over.texture = sp.texture
 		over.offset = sp.offset

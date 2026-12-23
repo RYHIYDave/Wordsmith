@@ -345,7 +345,8 @@ func _shade_under() -> void:
 	# (no broader than it is yet, as it heaps itself up)
 	k *= clampf(m._sprite.texture.get_size().x / 230.0, 0.2, 1.0)
 	if k > 0.0:
-		draw_texture_rect(_dark, Rect2(at - Vector2(122, 60) * k, Vector2(244, 120) * k), false)
+		# (in a hall lit anew it throws its own shadow too: solid_place.gd)
+		draw_texture_rect(_dark, Rect2(at - Vector2(122, 60) * k, Vector2(244, 120) * k), false, Color(1, 1, 1, 0.55 if m.mgr.main.get("prison_anew") != null else 1.0))
 
 
 ## A torn pool round `c`, `r` across, its edge going in and out and never the same twice a tenth of a second.
@@ -361,7 +362,7 @@ func _pool(c: Vector2, r: float, seed_: int) -> PackedVector2Array:
 
 
 func _draw() -> void:
-	if not is_instance_valid(m) or not m._sprite.visible or m._sprite.texture == null or not m.art.has_method("pic"):
+	if not is_instance_valid(m) or not m.visible or m.get_meta("cine_unseen", false) or not m._sprite.visible or m._sprite.texture == null or not m.art.has_method("pic"):
 		return
 	_shade_under()
 	if _hot > 0.02:
@@ -421,7 +422,7 @@ func _process(dt: float) -> void:
 
 func _mouth(dt: float) -> void:
 	var w: Array = m._lit_f.get("maw", [])
-	var live: bool = m._sprite.visible and w.size() == 5 and float(w[4]) > 0.0
+	var live: bool = m._sprite.visible and m.visible and not m.get_meta("cine_unseen", false) and w.size() == 5 and float(w[4]) > 0.0
 	var a := 1.0 - exp(-dt * 16.0)
 	_open = lerpf(_open, float(w[3]) if live else 0.0, a)
 	_hot = lerpf(_hot, float(w[4]) if live else 0.0, a)
@@ -432,7 +433,7 @@ func _mouth(dt: float) -> void:
 		_maw = to if _maw == Vector2.ZERO else _maw.lerp(to, a)
 		var flick := 0.96 + 0.04 * sin(_clock * 17.0)
 		look.spot(_maw / 2.0 - Vector2(0, float(w[2]) * 0.35), (46.0 + 46.0 * _open) * flick, minf(1.0, 0.5 + 0.35 * _hot))
-	if m._sprite.visible and m._sprite.texture != null:
+	if m._sprite.visible and m._sprite.texture != null and m.visible and not m.get_meta("cine_unseen", false):
 		# (whoever is as big is seen: the hall's own light on it, colder and less)
 		var c: Vector2 = Iso.to_screen(m.world.x, m.world.y) / 2.0
 		var k: float = 1.0 if not m.dead else clampf(3.4 - m._anim_t, 0.4, 1.0)

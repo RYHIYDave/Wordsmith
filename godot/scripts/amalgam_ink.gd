@@ -35,22 +35,22 @@ func _init() -> void:
 		sheets.append(null)
 
 
-# --- its colours ---
+# --- its colours (`pal`, by which name the halls lit anew know that a picture is numbers, and throw its true shadow: solid_place.gd _cast_mat) ---
 
 const LOOK_UP := """shader_type canvas_item;
-uniform sampler2D inks : filter_nearest;
+uniform sampler2D pal : filter_nearest;
 varying vec4 tint;
 void vertex() { tint = COLOR; }
 void fragment() {
 	int i = int(textureLod(TEXTURE, UV, 0.0).r * 255.0 + 0.5);
 	if (i == 0) { discard; }
-	COLOR = vec4(texelFetch(inks, ivec2(i, 0), 0).rgb, 1.0) * tint;
+	COLOR = vec4(texelFetch(pal, ivec2(i, 0), 0).rgb, 1.0) * tint;
 }
 """
 ## The same for the body itself: WHERE IT STANDS OVER THE HERO it goes thin round him, in two steps (`him`, on the floor's own dots; `thin` 0 to 1);
 ## and what falls behind raised ground is cut off by it (hide_clip.gd, its own rule and its own numbers: `n`, `pts`).
 const BODY := """shader_type canvas_item;
-uniform sampler2D inks : filter_nearest;
+uniform sampler2D pal : filter_nearest;
 uniform vec2 him = vec2(0.0);
 uniform float thin = 0.0;
 uniform int n = 0;
@@ -81,7 +81,7 @@ void fragment() {
 		a = r < 46.0 ? 0.24 : (r < 60.0 ? 0.5 : (r < 72.0 ? 0.76 : 1.0));
 		a = mix(1.0, a, thin);
 	}
-	COLOR = vec4(texelFetch(inks, ivec2(i, 0), 0).rgb, a) * tint;
+	COLOR = vec4(texelFetch(pal, ivec2(i, 0), 0).rgb, a) * tint;
 }
 """
 
@@ -101,7 +101,7 @@ static func paint() -> ShaderMaterial:
 		_plain = ShaderMaterial.new()
 		_plain.shader = Shader.new()
 		_plain.shader.code = LOOK_UP
-		_plain.set_shader_parameter("inks", _colours())
+		_plain.set_shader_parameter("pal", _colours())
 	return _plain
 
 
@@ -110,7 +110,7 @@ static func body_paint() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
 	m.shader.code = BODY
-	m.set_shader_parameter("inks", _colours())
+	m.set_shader_parameter("pal", _colours())
 	m.set_meta("clips", true)
 	return m
 

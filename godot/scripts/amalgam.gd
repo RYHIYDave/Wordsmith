@@ -184,7 +184,12 @@ func head_now() -> float:
 
 ## (a body as big as its own flashes fainter as it is struck: monster.gd)
 func flash_k(_m) -> float:
-	return 0.3 if giant != null else 1.0
+	return 0.16 if giant != null else 1.0
+
+
+## (burning, chilled: the colour laid over it, in shares of what is laid over any as big: fx_figures.gd)
+func tint_k() -> float:
+	return 0.5 if giant != null else 1.0
 
 
 ## No one blow of the giant's takes more than this share of the hero whole (hero.gd _hurt_by).
