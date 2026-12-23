@@ -90,7 +90,8 @@ static func is_on(m) -> bool:
 
 ## THE TABLE MADE READY, as he is set down on his floor (act2/physician.gd spawned): one to a floor.
 static func make_ready(m) -> void:
-	if not is_on(m):
+	# (HIS NEW FIGHT, off, has the same table and lamp, his entrance or none: physician_fight.gd)
+	if not is_on(m) and not (load("res://scripts/physician_fight.gd").on() and m.mgr != null and m.mgr.map != null and int(m.mgr.map.depth) == 14 and FileAccess.file_exists(DIR + "/physician_bed.json")):
 		return
 	var b := Bed.new()
 	b.m = m
@@ -280,6 +281,8 @@ class Bed extends Node:
 	var _own = null
 	var _glow = null
 	var _glow_at := Vector2.ZERO
+	## (his new fight hangs the lamp itself: act2/ph_hall.gd)
+	var taken := false
 	var _table: Sprite2D
 	var _lamp: Sprite2D
 	var _chain: Node2D
@@ -300,7 +303,7 @@ class Bed extends Node:
 			return
 		# (seen as the floor's own would be: not under the fog. While the scene is there the lamp is the scene's)
 		var seen: bool = not _own.get_meta("fog", false)
-		var free: bool = seen and (not is_instance_valid(m) or own.scene_of(m) == null)
+		var free: bool = seen and (not is_instance_valid(m) or own.scene_of(m) == null) and not taken
 		_own.visible = false
 		_table.visible = seen
 		_lamp.visible = free

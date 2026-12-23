@@ -2809,7 +2809,7 @@ func _die() -> void:
 		mgr.loot.on_kill(self)
 		# (BOSS_DEATHS: what a boss drops held back till his death has played, or laid clear of his body)
 		if boss and BOSS_DEATHS > 0 and not kind in BOSS_DEATHS_NOT:
-			mgr.loot.boss_drops(drops0, world, art.length("die") if art != null and art.has("die") else 0.0, BOSS_DEATHS)
+			mgr.loot.boss_drops(drops0, world, h2.end_secs() if h2 != null and h2.has_method("end_secs") else (art.length("die") if art != null and art.has("die") else 0.0), BOSS_DEATHS)
 		# (GREED in front of the move that killed it: its drops made with the better magic find; done. PLUNDER_PULL: its gold flying)
 		mgr.loot.kill_mf = 0.0
 		mgr.loot.kill_fly = false

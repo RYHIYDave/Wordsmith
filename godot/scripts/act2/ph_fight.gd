@@ -5,7 +5,7 @@
 ##     who of the three in their beds is alive: his straps cut in time, he runs, and comes back at the end; else he gets up, and is the Physician's.
 ##   3 THE NEEDLE IS FOR HIMSELF: the glass fills, 1.2 s, in the colour of what he will be. RED: an arm like a cask, the boards break and stay broken (a hole
 ##     slows, it never holds). GREEN: on all fours, dart after dart at the heels; the needle left in the boards, he comes back for it. A blow on his
-##     hand (from before him) while it fills, and he has taken the BLUE: asleep on one leg.
+##     hand (from before him: he hides it with his back) while it fills, and he has taken the BLUE: asleep on one leg.
 ##   HALF HIS LIFE: the ward's lights out; the lamp over his table is left, and it swings (ph_hall.gd).
 ##   4 LEECHES: five out of a jar; each drinks a little of the hero's life and crawls home with it: trodden on, he has it back; home, it heals him.
 ##   5 THE BED ON WHEELS: heard first; then straight down the ward behind it. Caught, the hero lies in it and is wheeled to the lamp: a swipe rolls him
@@ -21,16 +21,17 @@ const BF := preload("res://scripts/baked_figure.gd")
 ## (his lines said by his own moves, not by the bosses' calls: act1.gd start_act)
 const CALLS := {}
 
-const LIFE := 1.0
+## (his life, times the floor's: a fight of 70 to 110 s)
+const LIFE := 3.8
 ## (`dose`: what the needle has made of him; tiles a second: a heron's walk; quicker with the arm; on all fours)
 const PACE := {"": 1.7, "red": 2.5, "green": 6.4}
 const GAIT := {"pace": 1.45 / 1.5, "cycle": 1.0 / 12.0, "setOff": 0.0, "halt": 0.0, "stopAt": 1.7, "slack": 0.35, "trueBack": true}
-const RAP := {"taps": [0.13, 0.31], "aim": 0.62, "hit": 1.0, "long": 1.6, "over": 0.95, "to": 2.75, "half": 0.7, "at": 1.95, "r": 1.0}
+const RAP := {"taps": [0.13, 0.31], "aim": [0.79, 0.92], "hit": 1.0, "long": 1.6, "over": 0.95, "to": 2.75, "half": 0.8, "at": 1.95, "r": 1.1}
 const CLUB := {"hit": 0.75, "long": 1.35, "aim": 0.5, "at": 1.35, "r": 1.55}
 const LENS := {"up": 0.45, "look": 2.2, "long": 22.0 / 12.0 + 1.2, "half": 0.24, "reach": 15.0, "turn": 0.85, "find": 0.16, "double": 9.0, "wake": 7.0}
 const NEEDLE := {"from": 0.35, "to": 1.55, "in": 1.62, "long": 2.1, "near": 2.6, "far": 8.0}
 const MODE_FOR := {"red": 8.0, "green": 7.0, "blue": 3.0}
-const DART := {"crouch": 0.42, "past": 2.4, "r": 0.72, "rest": 0.34, "dmg": 0.55}
+const DART := {"crouch": 0.42, "past": 2.4, "r": 0.72, "rest": 0.34, "dmg": 0.48}
 const FLING := {"hit": 0.66, "long": 1.2, "n": 5}
 const BED := {"off": 1.44, "fetch": 1.5, "aim": 0.8, "run": 7.6, "far": 12.0, "half": 0.72, "carry": 1.6, "hold": 0.3, "op_from": 0.5, "op_hit": 1.4, "work": 1.6, "round": 0.6, "open": 2.5, "miss": 0.9}
 const LEECH := {"share": 0.04, "heals": 0.02, "most": 0.08}
@@ -38,7 +39,7 @@ const GREAT := 14.0
 const FOE := Color("#ff8a3a")
 
 const ACTS := [
-	{"id": "physician:rap", "clip": "rap", "long": 1.6, "hit": 1.0, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.22, "near": 0.0, "far": 2.5},
+	{"id": "physician:rap", "clip": "rap", "long": 1.6, "hit": 1.0, "dmg": 0.82, "cooldown": 0.0, "first": 0.0, "after": 0.22, "near": 0.0, "far": 2.5},
 	{"id": "physician:club", "clip": "clubhit", "long": 1.35, "hit": 0.75, "dmg": 1.2, "cooldown": 0.0, "first": 0.0, "after": 0.2, "near": 0.0, "far": 2.6, "forced": true},
 	{"id": "physician:needle", "clip": "needle", "long": 2.1, "hit": 1.62, "dmg": 0.0, "cooldown": 17.0, "first": 7.5, "after": 0.05, "near": 0.0, "far": 14.0, "great": true},
 	{"id": "physician:lens", "clip": "lens", "long": 22.0 / 12.0 + 1.2, "hit": 0.45, "dmg": 0.0, "cooldown": 20.0, "first": 3.0, "after": 0.25, "near": 0.0, "far": 14.0, "great": true,
@@ -244,6 +245,21 @@ func can(m, a: Dictionary, dist: float, _los: bool) -> bool:
 	return true
 
 
+## Of his great moves that are ready, the one that has waited longest (none is starved by the ones after it); else his everyday blow.
+func _pick(m, A: Array, dist: float, los: bool) -> int:
+	var best := -1
+	var most := -INF
+	for i in A.size():
+		var a: Dictionary = A[i]
+		if a.get("forced", false) or cds[i] > 0.0 or not los or dist > float(a["far"]) or not can(m, a, dist, los):
+			continue
+		var w: float = -float(cds[i]) + 100.0 if a.get("great", false) else 0.0
+		if w > most:
+			most = w
+			best = i
+	return best
+
+
 func start(m, a: Dictionary, hero) -> void:
 	# (truly turned to each side, never a mirror: his left is his left)
 	act["hand"] = 1
@@ -255,10 +271,15 @@ func start(m, a: Dictionary, hero) -> void:
 	match id:
 		"rap":
 			_raps += 1
+			# (how long he follows the hero with it: no two alike, so that nobody walks out of it by the clock)
+			act["aim_to"] = randf_range(RAP["aim"][0], RAP["aim"][1])
 		"needle":
 			var next: String = "green" if last_colour == "red" else ("red" if last_colour == "green" else ("red" if randf() < 0.5 else "green"))
 			act["colour"] = next
 			juice = next
+			# (HE HIDES IT WITH HIS BACK: turned away from the hero as he plants it, to the side that is nearer us: who wants his hand must run round him)
+			var off: float = 2.1 if (m.face.rotated(2.1).x + m.face.rotated(2.1).y) >= (m.face.rotated(-2.1).x + m.face.rotated(-2.1).y) else -2.1
+			act["hide"] = atan2(m.face.y, m.face.x) + off
 			Hall.snd(m, "fill")
 		"lens":
 			act["aim"] = atan2(m.face.y, m.face.x)
@@ -288,7 +309,7 @@ func _turn(m, hero, dt: float, k: float) -> void:
 func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 	match str(a["id"]):
 		"physician:rap":
-			if t1 < float(RAP["aim"]):
+			if t1 < float(act["aim_to"]):
 				_turn(m, hero, dt, 6.0)
 			for k in 2:
 				if crossed(t0, t1, float(RAP["taps"][k])):
@@ -318,7 +339,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 					hall.hole(at)
 		"physician:needle":
 			if t1 < float(NEEDLE["from"]):
-				_turn(m, hero, dt, 5.0)
+				var a0 := atan2(m.face.y, m.face.x)
+				m.face = Vector2.from_angle(a0 + clampf(wrapf(float(act["hide"]) - a0, -PI, PI), -9.0 * dt, 9.0 * dt))
 			if hall != null:
 				hall.glowing(juice, clamp01((t1 - float(NEEDLE["from"])) / 1.2))
 			if crossed(t0, t1, float(NEEDLE["in"])):
@@ -622,6 +644,11 @@ func shown(m) -> Dictionary:
 	return {"list": "die", "i": int(i)}
 
 
+## How long his end takes: what he drops falls then (monster.gd _die).
+func end_secs() -> float:
+	return 5.0
+
+
 func died(m) -> void:
 	dose = ""
 	juice = ""
@@ -638,7 +665,14 @@ func died(m) -> void:
 ## He does not cry out when he is struck: the blow rings on brass and glass; a hiss as each quarter of his life goes.
 var _quarter := 4
 
+## (struck, he is lit where the blade lands and nowhere else: chips of brass and wax there; his whole figure hardly at all)
+func flash_k(_m) -> float:
+	return 0.1
+
+
 func hurt_voice(m, _dmg: float, _crit: bool) -> void:
+	if hall != null and is_instance_valid(hall):
+		hall.struck()
 	var q := ceili(4.0 * m.life / m.max_life)
 	if q < _quarter:
 		_quarter = q

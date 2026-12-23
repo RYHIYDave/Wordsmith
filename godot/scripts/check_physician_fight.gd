@@ -1,9 +1,12 @@
 ## THE PHYSICIAN'S NEW FIGHT, LOOKED AT AND PLAYED (`--only=physicianfight --physicianfight=1 --shots=<ABS dir> --phone=1266x585 --touch=1`; physician_fight.gd):
 ##   `--what=poses`  each move from a chosen side, a picture at its moments (`--pose=rap` one alone; `--face=1,0`)
+##   `--what=fight`  a whole fight, the Warrior of floor 14's test hero, by a player who finds each clever answer once (`--secs=`, `--life=` his life's share as
+##                 it begins, `--seed=`, `--soundlog=<json>`: sfx_log.gd); filmed with --write-movie (tools/physician_fight_film.sh)
 ##   `--what=burn`   burning, poisoned, chilled
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
+const Save := preload("res://scripts/save.gd")
 const F := preload("res://scripts/act2/ph_fight.gd")
 var M
 var h
@@ -18,7 +21,15 @@ func run(main, hero, d: String) -> void:
 	h = hero
 	dir = d
 	h.unhurt = true
+	if M._arg("what") == "fight":
+		M.set_class("warrior", true)
+		Save.restore_run(M, M.trial_run("warrior", 14))
+		M.loot.derive()
 	M.loot.taught = true
+	M.loot.meld_taught = true
+	M.loot.points = 0
+	h.walked = 9999.0
+	seed(int(M._arg("seed")) if M._arg("seed") != "" else 4)
 	await M.go_to("floor14", "down")
 	await M._wait(1.0)
 	if M.sight != null:
@@ -41,6 +52,8 @@ func run(main, hero, d: String) -> void:
 	print("PHFIGHT waited %.1f s" % w)
 	print("PHFIGHT his figure %s, his rules %s" % [boss.art.name, boss.h2.get_script().resource_path])
 	match M._arg("what"):
+		"fight":
+			await _fight()
 		_:
 			await _poses()
 	print("PHFIGHT done")
@@ -132,3 +145,254 @@ func _poses() -> void:
 			await M.get_tree().process_frame
 			t2 += M.get_process_delta_time()
 		await _snap("die_%d" % roundi(T * 10))
+
+
+# --- a whole fight ---------------------------------------------------------------------------------------------------------------------------
+
+var _frame_n := 0
+var _raps := 0
+var _needles := 0
+var _beds := 0
+var _was_act = null
+var _heard = null
+var _side := 1.0
+var _roll_in := 0.0
+
+
+func _go(way: Vector2) -> void:
+	h.auto_dir = Iso.to_screen(way.x, way.y).normalized() if way.length() > 0.02 else Vector2.ZERO
+
+
+func _to(at: Vector2, near := 0.12) -> bool:
+	var d: Vector2 = at - h.world
+	if d.length() <= near:
+		return true
+	# (round him, not through him)
+	var off: Vector2 = h.world - boss.world
+	if off.length() < 1.15 and d.normalized().dot(-off.normalized()) > 0.35:
+		d = d.normalized() + off.normalized().rotated(1.2 * _side) * 1.1
+	# (and round what stands there)
+	for k in [0.0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8]:
+		var q: Vector2 = h.world + d.normalized().rotated(k) * 0.6
+		if boss.mgr.clear(q.x, q.y, 0.3):
+			d = d.rotated(k)
+			break
+	_go(d)
+	return false
+
+
+func _hit_him() -> void:
+	h._turn((boss.world - h.world).normalized())
+	h.auto_attack = true
+
+
+func _play(_dt: float) -> void:
+	h.auto_dir = Vector2.ZERO
+	h.auto_attack = false
+	var r = boss.h2
+	var hall = r.hall
+	var a = r.act
+	if hall == null or not h.alive:
+		return
+	if a != null and not is_same(a, _was_act):
+		match str(F.ACTS[a["i"]]["id"]):
+			"physician:rap":
+				_raps += 1
+			"physician:needle":
+				_needles += 1
+			"physician:bed":
+				_beds += 1
+		_was_act = a
+	var id: String = str(F.ACTS[a["i"]]["id"]).trim_prefix("physician:") if a != null else ""
+	var t: float = float(a["t"]) if a != null else 0.0
+	var off: Vector2 = h.world - boss.world
+	# (in the bed: a swipe, before the lamp)
+	if hall.carried:
+		if str(a["ph"]) == "carry" and float(a["pt"]) > 1.25 and _beds != 2:
+			h.auto_roll = h.world + Vector2(1, 1)
+		return
+	# (the full ones, before they are home)
+	var best = null
+	for q in hall._leeches:
+		if q["do"] == "home" and (best == null or h.world.distance_to(q["at"]) < h.world.distance_to(best["at"])):
+			best = q
+	if best != null and id != "bed" and h.world.distance_to(best["at"]) < 4.0:
+		_to(Vector2(best["at"]), 0.05)
+		return
+	# (the second time he knows what the glass is: round him, to his hand)
+	if id == "needle" and _needles == 2 and t < 1.6:
+		var hand: Vector2 = boss.world + boss.face * 1.5
+		if h.world.distance_to(hand) < 0.7 or off.normalized().dot(boss.face) > 0.75:
+			_hit_him()
+		else:
+			var turn := signf(off.cross(boss.face)) if absf(off.cross(boss.face)) > 0.05 else 1.0
+			_go(off.normalized().rotated(1.35 * turn) + off.normalized() * (1.6 - off.length()))
+		return
+	# (whose heart glows: to his bed, and the straps cut)
+	if hall._wake > 0.0 and hall._alive_bed >= 0 and id != "rap" and r.dose == "":
+		var b: Vector2 = hall.beds[hall._alive_bed]["at"]
+		if h.world.distance_to(b) > 1.25:
+			_to(b, 1.2)
+		else:
+			h._turn((b - h.world).normalized())
+			h.auto_attack = true
+		return
+	if r.dose == "blue":
+		if off.length() > 1.5:
+			_to(boss.world + off.normalized() * 1.35)
+		else:
+			_hit_him()
+		return
+	if r.dose == "green":
+		if not r._dart.is_empty():
+			var w: Vector2 = r._dart["way"]
+			_go(w.orthogonal() * signf(w.orthogonal().dot(off) + 0.01))
+			if off.length() < 2.4 and _roll_in <= 0.0:
+				h.auto_roll = h.world + w.orthogonal() * signf(w.orthogonal().dot(off) + 0.01) * 2.0
+				_roll_in = 2.0
+		elif off.length() < 1.7:
+			_hit_him()
+		else:
+			_go(-off)
+		return
+	match id:
+		"rap":
+			if t > 0.5 and t < 1.05:
+				if _raps % 3 == 0:
+					_to(boss.world + boss.face * 0.7, 0.1)
+				elif _raps % 3 == 1:
+					_go(boss.face.orthogonal() * (1.0 if boss.face.orthogonal().dot(off) >= 0.0 else -1.0))
+				return
+		"club":
+			if t < 0.8:
+				_go(off)
+				return
+		"lens":
+			if t < 1.5 or off.length() < 1.7:
+				if off.length() > 3.0:
+					_go(-off)
+				elif off.length() < 2.2:
+					_go(off)
+				return
+			_go(off.orthogonal() * _side)
+			return
+		"needle":
+			if _needles == 2 and t < 1.6:
+				# (round him to his hand)
+				if _to(boss.world + boss.face * 1.55, 0.5):
+					_hit_him()
+				return
+			if off.length() < 1.6:
+				_hit_him()
+				return
+		"bed":
+			var ph: String = a["ph"]
+			if ph == "aim" or ph == "run":
+				if _beds == 1:
+					# (he does not know it yet)
+					if off.length() < 4.0:
+						_go(off)
+					return
+				var o: Vector2 = boss.face.orthogonal()
+				_go(o * (1.0 if o.dot(off) >= 0.0 else -1.0))
+				return
+			if ph == "op" or ph == "miss":
+				if _to(boss.world - boss.face * 1.1 + boss.face.orthogonal() * 0.5 * _side, 0.35):
+					_hit_him()
+				return
+	# (beside him on the screen, not before him: on whichever hand he is nearer)
+	var across := Vector2(1, -1).normalized()
+	if off.dot(across) * _side < -0.4:
+		_side = -_side
+	var spot: Vector2 = boss.world + across * _side * 1.4 + Vector2(1, 1).normalized() * 0.15
+	if not boss.mgr.clear(spot.x, spot.y, 0.3):
+		_side = -_side
+		spot = boss.world + across * _side * 1.4
+	if r.dose == "red" and a == null and off.length() < 2.4 and boss._cd <= 0.1:
+		_go(off)
+		return
+	if _to(spot, 0.4) or off.length() < 1.55:
+		_hit_him()
+
+
+func _fight() -> void:
+	h.world = M._free_near(boss.world + Vector2(1, -1).normalized() * 5.6)
+	h._place()
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	M.loot.potions = M.loot.POTIONS
+	h.unhurt = false
+	# (Power on two of his moves, and nothing that burns: a film shows the Physician, not the fire on him)
+	h.loadout.front[0] = ["power"]
+	h.loadout.front[1] = ["power"]
+	M.loot.derive()
+	# (the thumb's stick, untouched, would hold him still: this player's hands are the check's; the buttons stay on the glass)
+	if M._touch != null:
+		M._touch.set_process(false)
+	# (nothing left to learn: no button for it over the picture)
+	M.loot.taught = true
+	M.loot.meld_taught = true
+	M.loot.points = 0
+	M.loot.words = {}
+	if M._arg("life") != "":
+		boss.life = boss.max_life * float(M._arg("life"))
+	if M._arg("hits") != "":
+		# (a hero who has done less so far, or more: his life as it would then be)
+		boss.max_life *= float(M._arg("hits"))
+		boss.life *= float(M._arg("hits"))
+	if M._arg("soundlog") != "":
+		_heard = preload("res://scripts/sfx_log.gd").put_on(M, func(): return Engine.get_process_frames())
+		_heard.boss = boss
+	print("PHFIGHT FROM %d: his life %d, the hero's %d and %d" % [Engine.get_process_frames(), boss.life, h.life, h.max_barrier])
+	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 110.0
+	var t := 0.0
+	var said := ""
+	var held := 0
+	var slow := 0.0
+	var flasks := 0
+	var low: float = 1.0
+	while t < secs and is_instance_valid(boss) and not boss.dead:
+		var a0 := Time.get_ticks_usec()
+		await M.get_tree().process_frame
+		slow = maxf(slow, (Time.get_ticks_usec() - a0) / 1000.0)
+		var dt: float = M.get_process_delta_time()
+		t += dt
+		_roll_in -= dt
+		var now := 0
+		for x in boss.art.sheets:
+			if x != null:
+				now += x.get_width() * x.get_height()
+		held = maxi(held, now)
+		low = minf(low, (h.life + h.barrier) / (h.max_life + h.max_barrier))
+		var doing: String = (str(F.ACTS[boss.h2.act["i"]]["id"]) + " " + str(boss.h2.act.get("ph", ""))) if boss.h2.act != null else str(boss.h2.dose)
+		if doing != said:
+			said = doing
+			if doing != "":
+				print("PHFIGHT T %6.1f %s   his %d%% the hero's %d%%" % [t, doing, roundi(100.0 * boss.life / boss.max_life), roundi(100.0 * h.life / h.max_life)])
+		if h.life < h.max_life * 0.45 and M.loot.potions > 0 and h.alive:
+			M.loot.drink()
+			flasks += 1
+		if not h.alive:
+			print("PHFIGHT he fell at %.1f" % t)
+			break
+		_play(dt)
+		if M._arg("trace") != "" and int(t * 30.0) % 20 == 0:
+			print("PHFIGHT trace %.1f: %.2f off, act '%s', attack %s, dir %s, uses %s, his life %d, waits %s" % [t, h.world.distance_to(boss.world), h._act, h.auto_attack, h.auto_dir, h.uses, boss.life, boss.waits])
+	print("PHFIGHT T %6.1f END %s; tally %s; flasks %d; least %d%%; his pictures held at most %.1f MB; longest frame %.0f ms" % [t, "HE IS DEAD" if boss.dead else "time", JSON.stringify(boss.h2.tally), flasks, roundi(100 * low), held / 1e6, slow])
+	print("PHFIGHT DEAD AT %d" % Engine.get_process_frames())
+	h.auto_attack = false
+	var u := 0.0
+	var fell: Vector2 = boss.world
+	while u < 7.0:
+		# (he steps back, to the side he is on, and looks on)
+		var off: Vector2 = h.world - fell
+		h.auto_dir = Vector2.ZERO
+		if u < 1.3 and off.length() < 3.2:
+			_go((Vector2(1, -1) if off.x - off.y >= 0.0 else Vector2(-1, 1)).normalized() + Vector2(1, 1) * 0.25)
+		else:
+			h._turn((fell - h.world).normalized())
+		await M.get_tree().process_frame
+		u += M.get_process_delta_time()
+	if _heard != null:
+		_heard.write(M._arg("soundlog"))
+	print("PHFIGHT TO %d" % Engine.get_process_frames())
