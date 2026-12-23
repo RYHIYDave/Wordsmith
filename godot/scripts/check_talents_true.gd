@@ -289,10 +289,10 @@ func _strength(l: int) -> void:
 				TT.TALENTS_TRUE = s[2]
 				h.talents = (Talents.starting(c) as Array) + (s[1] as Array)
 				h.picks["aura"] = "lightning"
-				# (`--pyre=`, `--souls=`: another share, for sizing it)
-				for k in ["pyre", "souls"]:
-					if M._arg(k) != "" and s[2]:
-						Talents.D["warlockTalents"][k]["share"] = float(M._arg(k))
+				# (another share with the switch on, for sizing it: Pyre's, the souls', the Lightning Aura's bolt, Overload's, Kindling's ground)
+				for k in [["pyre", "warlockTalents", "pyre", "share"], ["souls", "warlockTalents", "souls", "share"], ["bolt", "swapTune", "aura", "bolt"], ["overload", "tune", "overload2", "share"], ["kindling", "tune", "kindling2", "share"]]:
+					if M._arg(k[0]) != "" and s[2]:
+						Talents.D[k[1]][k[2]][k[3]] = float(M._arg(k[0]))
 				h.talents_changed()
 				M.loot.derive()
 				_words("fire" if worded else null, "lightning" if worded else null)
