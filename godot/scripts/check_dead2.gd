@@ -1,11 +1,12 @@
 ## THE PRISON'S DEAD ANEW, LOOKED AT AND CHECKED IN THE GAME (--only=dead2; act1/dead2.gd DEAD_ANEW), at the phone's size.
 ##   --part=pack    a pack of eight (five skeletons, three archers) standing round the hero on floor 1 and on floor 6, today's and the new
 ##   --part=rules   the switch off: every one of them as it was; on: three looks each, four sides, and their blows' moments, pace and life the same
+##   --part=third   the boneward among eight, a pack of shades on floors 2 and 6, a golem on floor 4: today's and the new
 ##   --part=film    the moves one after another, then a pack's fight on floor 1 (with --write-movie)
 extends RefCounted
 
 const Dead2 := preload("res://scripts/act1/dead2.gd")
-const KINDS := ["skeleton", "archer", "champion", "boneward", "marksman"]
+const KINDS := ["skeleton", "archer", "champion", "boneward", "marksman", "shade", "golem", "bat"]
 var M
 var h
 var n := 0
@@ -32,7 +33,7 @@ func run(main, hero, dir: String) -> void:
 	M.loot.taught = true
 	h.walked = 999.0
 	_d1 = JSON.parse_string(FileAccess.get_file_as_string("res://assets/floor1/monsters.json"))["defs"]
-	for f in ["floor1v2", "floor3"]:
+	for f in ["floor1v2", "floor3", "floor4v3"]:
 		_d1.merge(JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/monsters.json" % f))["defs"])
 	var part: String = M._arg("part") if M._arg("part") != "" else "rules"
 	match part:
@@ -47,6 +48,12 @@ func run(main, hero, dir: String) -> void:
 			for on in [false, true]:
 				Dead2.DEAD_ANEW = on
 				await _pack("floor3", "%s/pack_floor3_%s.png" % [dir, "new" if on else "today"])
+		"third":
+			for q in [["floor3", "boneward", 8], ["floor2", "shade", 6], ["floor6", "shade", 6], ["floor4", "golem", 1]]:
+				await _floor(q[0])
+				for on in [false, true]:
+					Dead2.DEAD_ANEW = on
+					await _pack(q[0], "%s/third_%s_%s.png" % [dir, q[0], "new" if on else "today"], q[1], q[2])
 		"film":
 			await load("res://scripts/check_dead2_film.gd").new().film(self, dir)
 		_:
@@ -115,14 +122,16 @@ func one(kind: String, at: Vector2, face: Vector2, state := "chase", id := -1):
 	return m
 
 
-func _pack(fl: String, path: String) -> void:
+func _pack(fl: String, path: String, only := "", count := 8) -> void:
 	clear()
 	var at := [Vector2(2.2, -1.2), Vector2(3.0, 0.6), Vector2(1.2, 2.2), Vector2(-1.0, 2.8), Vector2(-2.6, 1.0), Vector2(-2.2, -1.8), Vector2(0.4, -3.0), Vector2(3.6, -2.6)]
-	for i in 8:
+	for i in count:
 		var p: Vector2 = h.world + at[i] * (1.0 if fl == "floor1" else 0.95)
 		var kind := "archer" if i in [4, 6, 7] else "skeleton"
 		if fl == "floor3":
 			kind = ["boneward", "champion", "skeleton", "boneward", "marksman", "boneward", "archer", "skeleton"][i]
+		if only != "":
+			kind = only if only != "boneward" or i in [0, 3, 5] else kind
 		var m = one(kind, p, (h.world - p).normalized(), "chase", 7000 + i)
 		m._anim_t = i * 0.17
 		m.held_in = true
@@ -143,7 +152,7 @@ func _rules(dir: String) -> void:
 				var a = one(kind, h.world + Vector2(4, 4), Vector2(1, 0), "sleep", 100 + i)
 				looks[a.art.get_meta("dead2") if a.art.has_meta("dead2") else str(a.art.name)] = a.art
 			clear()
-			_line(looks.size() == (3 if on and not kind in Dead2.BIG else 1), "%s, the switch %s: drawn from %s" % [kind, "on" if on else "off", ", ".join(looks.keys())])
+			_line(looks.size() == (int(Dead2.LOOKS.get(kind, 1)) if on else 1), "%s, the switch %s: drawn from %s" % [kind, "on" if on else "off", ", ".join(looks.keys())])
 			if on:
 				var short := []
 				for k in looks:

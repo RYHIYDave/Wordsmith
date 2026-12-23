@@ -39,7 +39,7 @@ export function along(o: V3, z: V3, x: V3): Fr {
   return { o, z: Z, x: X, y: cross(Z, X) };
 }
 
-export const enum M { Bone, Void, Teal, Red, Rust, Mail, Wood, Tooth, Pink, Shaft, Air, Gold, Shade, Stone, Wax, Ember, Fur, Skin, Oak }
+export const enum M { Bone, Void, Teal, Red, Rust, Mail, Wood, Tooth, Pink, Shaft, Air, Gold, Shade, Stone, Wax, Ember, Fur, Skin, Oak, Flake }
 const ramp = (...s: string[]): RGB[] => s.map(hex);
 export const RAMPS: readonly RGB[][] = [
   ramp('#211a3c', '#43345f', '#725a78', '#a58f8c', '#d0bb98', '#ecdbb2', '#fff8e0'),
@@ -63,13 +63,14 @@ export const RAMPS: readonly RGB[][] = [
   ramp('#120a1a', '#22131f', '#381f28', '#543030', '#74483a', '#98684a', '#c6966a'),
   ramp('#1c0818', '#380c22', '#5c122a', '#861e2e', '#b43834', '#dc6440', '#f8a05c'),
   ramp('#0e0a18', '#1c1422', '#30222c', '#483234', '#64463c', '#866248', '#b48c60'),
+  ramp('#1c1236', '#2a1c50', '#3a2a68', '#4c3a80', '#5e4c96', '#7464ac', '#9c90c8'),
 ];
 export const RIM: RGB = hex('#ff4f8a');
 export const RIM_A = 165;
 /** Every colour of theirs in one list: 0 nothing, 1 the edge of light, then the ramps, seven by seven (a picture is one byte a dot). */
 export const PALETTE: readonly (readonly [number, number, number, number])[] = [[0, 0, 0, 0], [...RIM, RIM_A], ...RAMPS.flatMap((r) => r.map((c) => [...c, 255] as const))];
 /** How much of the light each stuff drinks: bone the least, so that it is what stands out of him. */
-const SOAK = [0.03, 0, -0.14, -0.12, -0.16, -0.16, -0.1, 0, 0, 0, 0, 0, 0, -0.1, 0, 0, -0.08, 0, -0.06];
+const SOAK = [0.03, 0, -0.14, -0.12, -0.16, -0.16, -0.1, 0, 0, 0, 0, 0, 0, -0.1, 0, 0, -0.08, 0, -0.06, 0];
 const ink = (m: M, tone: number): number => 2 + m * 7 + Math.max(0, Math.min(6, tone));
 
 type Tri = { p: [V3, V3, V3]; n: V3; m: M; s: number; k: number; least: number };
@@ -153,9 +154,11 @@ export const SIDES: readonly { name: string; f: readonly [number, number]; l: re
   { name: 'frontL', f: [-H, H], l: [H, H] },
   { name: 'backL', f: [-H, -H], l: [-H, H] },
 ];
+const LIGHT = norm([-0.58, 0.46, 0.68]);
+/** Where the light comes from, in his own ways, from side `v`. */
+export const lightOf = (v: number): V3 => { const S = SIDES[v]; return [LIGHT[0] * S.f[0] + LIGHT[1] * S.f[1], LIGHT[0] * S.l[0] + LIGHT[1] * S.l[1], LIGHT[2]]; };
 /** Where the eye is, in his own ways, from side `v`: what looks at you looks there. */
 export const eyeOf = (v: number): V3 => { const S = SIDES[v]; return [S.f[1], S.l[1], 0]; };
-const LIGHT = norm([-0.58, 0.46, 0.68]);
 const EYE: V3 = [0, Math.sqrt(3) / 2, 0.5];
 const ACROSS = 1.1547, NEAR = 0.57735;
 /** A point of his, on the picture. */
@@ -217,7 +220,7 @@ export function paint(o: Solid, v: number, rim = true): Picture {
   const kOf = (n: number, x: number, y: number, z: number): number => {
     warm = 0;
     // (the point itself, from where it is on the picture and how near)
-    if (o.tris[n].m === M.Air) return 0.55 + o.tris[n].k;
+    if (o.tris[n].m === M.Air || o.tris[n].m === M.Flake) return 0.55 + o.tris[n].k;
     const sx = (x + 0.5) / N3 + ox, sy = (y + 0.5) / N3 + oy;
     const a = sx / ACROSS, b = (sy + 2 * z) / (NEAR + 2 * EYE[1]), u = 2 * (z - b * EYE[1]);
     const P: V3 = [a, b, u];
@@ -228,9 +231,10 @@ export function paint(o: Solid, v: number, rim = true): Picture {
     const diff = Math.max(0, dot(N, LIGHT)), m = o.tris[n].m;
     for (const e of fires) { const v = sub(e.p, P), l = len(v); if (l < e.r) warm += e.k * (0.2 + 0.8 * Math.max(0, dot(N, v) / Math.max(l, 0.1))) * (1 - l / e.r) ** 1.35; }
     // (light eats the shade: what of it faces the light is its deepest)
-    if (m === M.Shade) return clamp(0.05 + (shade ? 0.3 : 0.42) * (1 - diff) + o.tris[n].k, 0, 0.68);
+    if (m === M.Shade) return clamp((shade ? 0.3 : 0.16) + 0.3 * (1 - diff) + o.tris[n].k, 0, 0.68);
+    if (m === M.Pink) return o.tris[n].least || 0.5;
     // (a wing's skin is lit through, from whichever side the light comes)
-    if (m === M.Skin) return (shade ? 0.16 : 0.26) + 0.62 * Math.abs(dot(Nn[n], LIGHT)) + o.tris[n].k;
+    if (m === M.Skin) return (shade ? 0.12 : 0.2) + 0.5 * Math.abs(dot(Nn[n], LIGHT)) + o.tris[n].k;
     return Math.max(o.tris[n].least ? o.tris[n].least + o.tris[n].k : 0, (shade ? 0.1 + 0.2 * diff : 0.2 + 0.68 * diff) + 0.08 * Math.max(0, N[2]) + o.tris[n].k + SOAK[o.tris[n].m]);
   };
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -267,7 +271,11 @@ export function paint(o: Solid, v: number, rim = true): Picture {
     // (his outside on the side away from the light, dark: he stands out on a pale floor by his own shade, not by a line round him)
     const lee = [nb[2], nb[3]].some((e) => e < 0 || mat[e] < 0);
     if ((mat[q] < M.Pink || mat[q] > M.Shade) && lee) k = Math.min(k - 0.12, 0.38);
-    if (mat[q] === M.Shade) k = lee ? (nb[2] < 0 || mat[nb[2]] < 0 ? 0.88 : 0.74) : under > 0 ? 0 : Math.min(k, 0.7);
+    if (mat[q] === M.Shade) {
+      // (one flat of it before another: a dim cold edge there too, on the side away from the light)
+      const lap = [nb[2], nb[3]].some((e) => e >= 0 && mat[e] === M.Shade && piece[e] !== piece[q] && depth[e] < depth[q] - 2.4);
+      k = lee ? (nb[2] < 0 || mat[nb[2]] < 0 ? 0.88 : 0.74) : under > 0 ? 0 : lap ? 0.62 : Math.min(k, 0.56);
+    }
     // (what a fire of his own lights takes the fire's colours)
     if (glow[q] > 0.2 && mat[q] !== M.Pink && mat[q] !== M.Gold && mat[q] !== M.Shade) { d[q] = ink(M.Ember, Math.floor(clamp(Math.max(glow[q] * 0.95, k * 0.75 + glow[q] * 0.35) - (under > 0 ? 0.18 : 0), 0, 0.999) * 7)); continue; }
     d[q] = ink(mat[q], Math.floor(clamp(k, 0, 0.999) * 7));
@@ -308,7 +316,7 @@ export function paint(o: Solid, v: number, rim = true): Picture {
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
       const q = y * w + x;
       if (d[q] || !out[q]) continue;
-      const n = [q - 1, q + 1, q - w, q + w].filter((e) => d[e] > 1 && (d[e] < 2 + M.Air * 7 || d[e] >= 2 + M.Shade * 7)).length;
+      const n = [q - 1, q + 1, q - w, q + w].filter((e) => d[e] > 1 && (d[e] < 2 + M.Air * 7 || (d[e] >= 2 + M.Shade * 7 && d[e] < 2 + M.Flake * 7))).length;
       if (n > 0 && n < 3) d[q] = 1;
     }
   }

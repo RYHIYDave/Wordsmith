@@ -1,6 +1,6 @@
 // THE PRISON'S DEAD BAKED FOR THE GAME, as the other monsters are (godot/scripts/baked_figure.gd): godot/assets/dead/dead_<who>_<look>.json,
 // its sheets dead_<who>_<look>-<n>.png, and lists.json, pal.png beside them, from their four true sides.
-//   node --import tsx tools/godot_bake_dead.ts [who look]        one of the six (or all, one after another); prints what each takes in memory
+//   node --import tsx tools/godot_bake_dead.ts [who look]        one of them (or all, one after another; `lists`: only lists.json, pal.png and the niche); prints what each takes in memory
 // A SHEET IS A SHEET OF NUMBERS, one byte a dot: which colour of dead_solid.ts PALETTE each dot is (0: nothing); act1/dead2.gd's shader gives the
 // colours back. A picture is cropped to what is drawn in it, laid tallest first, and held once however often it comes.
 import fs from 'node:fs';
@@ -8,8 +8,9 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { PALETTE, paint } from '../src/art/dead_solid';
 import type { Picture } from '../src/art/dead_solid';
-import { CLIPS, frame, hole } from '../src/art/dead_moves';
-import type { Look, Who } from '../src/art/dead_bones';
+import { hole } from '../src/art/dead_moves';
+import { ALL as CLIPS, LOOKS, drawn } from '../src/art/dead_all';
+import type { Any } from '../src/art/dead_all';
 import { encodePng } from './png.mjs';
 
 const dir = path.resolve('godot/assets/dead');
@@ -33,11 +34,13 @@ const crop = (p: Picture): Picture => {
   if (x1 < 0) return { w: 1, h: 1, x: 0, y: 0, d: new Uint8Array(1) };
   const w = x1 - x0 + 1, h = y1 - y0 + 1, d = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) d.set(p.d.subarray((y0 + y) * p.w + x0, (y0 + y) * p.w + x0 + w), y * w);
-  return { w, h, x: p.x + x0, y: p.y + y0, d, eyes: p.eyes };
+  return { w, h, x: p.x + x0, y: p.y + y0, d, eyes: p.eyes, hearths: p.hearths };
 };
 const SHEET = 1024;
-function bake(K: Look): number {
-  const name = `dead_${K.who}_${K.n}`, clips = CLIPS[K.who], names = Object.keys(clips), t0 = Date.now();
+/** (a move the game has no use for yet is drawn, not baked) */
+const baked = (w: Any): string[] => Object.keys(CLIPS[w]).filter((m) => !CLIPS[w][m].unused);
+function bake(K: { who: Any; n: number }): number {
+  const name = `dead_${K.who}_${K.n}`, clips = CLIPS[K.who], names = baked(K.who), t0 = Date.now();
   for (const f of fs.readdirSync(dir)) if (new RegExp(`^${name}-\\d+\\.png(\\.import)?$`).test(f)) fs.rmSync(path.join(dir, f));
   const pics: Picture[] = [], had = new Map<string, number>(), at: number[] = [], lens: number[][] = [];
   const bytes: Record<string, number> = {};
@@ -49,7 +52,7 @@ function bake(K: Look): number {
         let n: number | undefined;
         if (c.hold && i % c.hold(i)) n = at[at.length - 1];
         else {
-          const p = crop(paint(frame(K, m, i, v), v)), k = `${p.w},${p.x},${p.y},${Buffer.from(p.d).toString('latin1')}`;
+          const p = crop(paint(drawn(K.who, K.n, m, i, v), v)), k = `${p.w},${p.x},${p.y},${Buffer.from(p.d).toString('latin1')}`;
           n = had.get(k);
           if (n === undefined) { n = pics.length; had.set(k, n); pics.push(p); bytes[m] = (bytes[m] ?? 0) + p.w * p.h; }
         }
@@ -78,6 +81,8 @@ function bake(K: Look): number {
     for (let j = 0; j < p.h; j++) sheet.set(p.d.subarray(j * p.w, (j + 1) * p.w), (y + j) * SHEET + x);
     // (the points of light in his sockets, over the place's dark: as today's skeleton has them)
     const lights = (p.eyes ?? []).map(([ex, ey, r]) => ({ x: Math.round((ex - p.x) * 2) / 4, y: Math.round((ey - p.y) * 2) / 4, r, color: '#ff4f8a', a: r > 2 ? 0.3 : 0.42 }));
+    // (a fire in him: today's golem's own light, as wide, on the floor before him too)
+    for (const [ex, ey, r, a] of p.hearths ?? []) lights.push({ x: Math.round((ex - p.x) * 2) / 4, y: Math.round((ey - p.y) * 2) / 4, r: r / 2, color: '#ff8a4a', a: Math.round(a * 20) / 20 });
     const pk = JSON.stringify([p.x, p.y, lights]);
     if (!partOf.has(pk)) { partOf.set(pk, parts.length); parts.push({ ax: -p.x / 2, ay: -p.y / 2, density: 2, ...(lights.length ? { lights } : {}) }); }
     frames[n] = [sheets.length, x, y, p.w, p.h, partOf.get(pk)!];
@@ -88,17 +93,15 @@ function bake(K: Look): number {
   console.log(`${name}: ${pics.length} pictures, ${sheets.length} sheets, ${(mem / 1048576).toFixed(2)} MB in memory, ${(disk / 1024).toFixed(0)} KB on disk, ${((Date.now() - t0) / 1000).toFixed(0)} s; dots by move ${Object.entries(bytes).map(([k, b]) => `${k} ${(b / 1048576).toFixed(2)}`).join(', ')}`);
   return mem;
 }
-const ALL: readonly Who[] = ['skeleton', 'archer', 'champion', 'boneward', 'marksman'];
-/** (three looks of the plain dead; the big ones are each themselves) */
-const looks = (w: Who): (0 | 1 | 2)[] => (w === 'skeleton' || w === 'archer' ? [0, 1, 2] : [0]);
+const ALL = Object.keys(CLIPS) as Any[], looks = (w: Any): readonly number[] => LOOKS[w];
 const [who, n] = process.argv.slice(2);
-if (who) bake({ who: who as Who, n: Number(n) as 0 });
-if (!who || (who === 'skeleton' && n === '0')) {
+if (who && who !== 'lists') bake({ who: who as Any, n: Number(n) });
+if (!who || who === 'lists' || (who === 'skeleton' && n === '0')) {
   // (the niche in the wall, from its two sides, as it looks: act1/dead2.gd lays it)
   const holes = [0, 2].map((v) => crop(paint(hole(), v, false)));
   holes.forEach((p, i) => fs.writeFileSync(path.join(dir, `niche_${i}.png`), encodePng(p.w, p.h, Buffer.from([...p.d].flatMap((c) => [...PALETTE[c]])))));
   fs.writeFileSync(path.join(dir, 'niche.json'), JSON.stringify(holes.map((p) => [p.x, p.y])));
   fs.writeFileSync(path.join(dir, 'pal.png'), encodePng(PALETTE.length, 1, Buffer.from(PALETTE.flatMap((c) => [...c]))));
-  fs.writeFileSync(path.join(dir, 'lists.json'), JSON.stringify(Object.fromEntries(ALL.flatMap((w) => looks(w).map((i) => [`dead_${w}_${i}`, { sides: 4, lists: Object.entries(CLIPS[w]).map(([k, c]) => ({ name: k, fps: c.fps })) }])))));
+  fs.writeFileSync(path.join(dir, 'lists.json'), JSON.stringify(Object.fromEntries(ALL.flatMap((w) => looks(w).map((i) => [`dead_${w}_${i}`, { sides: 4, lists: baked(w).map((k) => ({ name: k, fps: CLIPS[w][k].fps })) }])))));
 }
 if (!who) for (const w of ALL) for (const i of looks(w)) bake({ who: w, n: i });
