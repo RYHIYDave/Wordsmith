@@ -107,6 +107,9 @@ static func move(id: String, was: String) -> String:
 static func talent(cls: String, id: String, was: String) -> String:
 	if CARDS_TRUE and TT.TALENTS_TRUE and TT.TALENTS.get(cls, {}).has(id):
 		return str(TT.TALENTS[cls][id])
+	# (the one number the mends themselves change: said with CARDS_TRUE off too)
+	if TT.TALENTS_TRUE and cls == "mage" and id == "overload":
+		return str(TT.TALENTS[cls][id])
 	return str(TALENTS[cls][id]) if CARDS_TRUE and TALENTS.has(cls) and TALENTS[cls].has(id) else was
 
 

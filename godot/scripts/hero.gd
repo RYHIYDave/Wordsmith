@@ -2449,9 +2449,13 @@ func _fly(dt: float) -> void:
 		var at: Vector2 = world + face * LUNGE["ahead"]
 		var rad: float = LUNGE["radius"] * float(r2["size"])
 		var each: float = r2["count_dmg"]
+		# (TALENTS_TRUE: with Drilled Lunge, whom he has struck on the way his landing does not strike again)
+		var met: Array = []
+		if TalentsTrue.TALENTS_TRUE and has("drilledleap"):
+			met = monsters.list.filter(func(m): return is_instance_valid(m) and (_lunge.get("hit", []) as Array).has(m.id))
 		for n in int(r2["count"]):
 			if n == 0:
-				_blast(2, at, rad, each, "land", true, -4.0)
+				_blast(2, at, rad, each, "land", true, -4.0, 0, false, met)
 			else:
 				_after(0.28 * n, func() -> void: _blast(2, at, rad * 1.15, each, "land", false, -4.0, n))
 		if float(r2["echo"]) > 0.0:

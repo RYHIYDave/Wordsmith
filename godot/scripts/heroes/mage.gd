@@ -558,7 +558,7 @@ func on_kill(m) -> void:
 		var near: Array = h.monsters.list.filter(func(o): return is_instance_valid(o) and not o.dead and o != m and not h.monsters.shut_in(o) and o.world.distance_to(at) <= float(O["reach"]))
 		near.sort_custom(func(a, b): return a.world.distance_to(at) < b.world.distance_to(at))
 		near = near.slice(0, int(O["n"]))
-		var jolt: float = TalentsTrue.mage_hit(h, "lightning", float(O["share"]))
+		var jolt: float = TalentsTrue.mage_hit(h, "lightning", TalentsTrue.OVERLOAD if TalentsTrue.TALENTS_TRUE else float(O["share"]))
 		for o in near:
 			h._tell({"t": "arc", "x0": at.x, "y0": at.y, "x1": o.world.x, "y1": o.world.y})
 			# (SHOCK, words.gd: Overload passes on the real Shock, bolts and all, for a Shock's whole time: the dead one's own, or,

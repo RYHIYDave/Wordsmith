@@ -32,6 +32,8 @@ func run(main, hero, d: String) -> void:
 	match M._arg("part"):
 		"cards":
 			await _cards()
+		"charge":
+			await _charge()
 		"look":
 			await _look()
 		"strength":
@@ -121,6 +123,13 @@ func _faults() -> void:
 			await _run(1.2)
 			hits.append(_of(0, false).size())
 		print("TALENTSTRUE %s | Shoulder Charge of 3 tiles, one enemy at 1, 2.5, 3.2 and 4 tiles | struck %s times" % [s, str(hits)])
+		var lunge: Array = []
+		for far in [1.0, 2.5, 3.2, 6.5]:
+			await _lay([[far, 0.0]], ["greatsword", "sweepingcut", "drilledleap"])
+			await _swipe_to(_at(3.0))
+			await _run(1.2)
+			lunge.append(_of(0, false).size())
+		print("TALENTSTRUE %s | Drilled Lunge of 3 tiles, one enemy at 1, 2.5, 3.2 and 6.5 tiles | struck %s times" % [s, str(lunge)])
 		var n5 := await _chain()
 		print("TALENTSTRUE %s | Thunder Knee with Lightning Stance, seven in a line that die at a touch | the lightning goes on %d times" % [s, n5])
 		if on:
@@ -130,6 +139,8 @@ func _faults() -> void:
 				bad.append("Pyre")
 			if hits.max() != 1 or hits.slice(0, 3).min() != 1:
 				bad.append("Shoulder Charge")
+			if lunge != [1, 1, 1, 0]:
+				bad.append("Drilled Lunge")
 			if n5 != 4:
 				bad.append("Thunder Knee")
 	TT.TALENTS_TRUE = false
@@ -180,6 +191,7 @@ func _look() -> void:
 	pin = false
 	M.loot.derive()
 	_plain_pack()
+	M.get_viewport().warp_mouse(Vector2(4, 4))
 	await _demon([[1.6, 0.0], [5.4, 0.6]], ["damnedsouls"])
 	for m in pack:
 		m.max_life = 2000.0
@@ -215,6 +227,27 @@ func _look() -> void:
 	for f in 6:
 		await M._snap("%s/pyre_%s_%02d.png" % [dir, tag, f])
 		await _run(0.05)
+
+
+## A Shoulder Charge through one enemy, frame by frame: the numbers over it.
+func _charge() -> void:
+	TT.TALENTS_TRUE = M._arg("talentstrue") == "1"
+	var tag := "on" if TT.TALENTS_TRUE else "off"
+	await _hall("warrior")
+	pin = false
+	M.loot.derive()
+	_plain_pack()
+	await M._wait(4.0)
+	M.get_viewport().warp_mouse(Vector2(4, 4))
+	await _lay([[2.4, 0.0]], ["warhammer"])
+	M.loot.derive()
+	h.auto_lunge = _at(3.0)
+	await _run(0.3)
+	for f in 24:
+		await _run(0.03)
+		if f % 2 == 1:
+			await M._snap("%s/charge_%s_%02d.png" % [dir, tag, f])
+	print("TALENTSTRUE CHARGE %s: struck %s" % [tag, str(_of(0, false))])
 
 
 func _cards() -> void:
@@ -290,7 +323,9 @@ func _strength(l: int) -> void:
 				h.talents = (Talents.starting(c) as Array) + (s[1] as Array)
 				h.picks["aura"] = "lightning"
 				# (another share with the switch on, for sizing it: Pyre's, the souls', the Lightning Aura's bolt, Overload's, Kindling's ground)
-				for k in [["pyre", "warlockTalents", "pyre", "share"], ["souls", "warlockTalents", "souls", "share"], ["bolt", "swapTune", "aura", "bolt"], ["overload", "tune", "overload2", "share"], ["kindling", "tune", "kindling2", "share"]]:
+				for k in [["pyre", "warlockTalents", "pyre", "share"], ["souls", "warlockTalents", "souls", "share"], ["bolt", "swapTune", "aura", "bolt"], ["kindling", "tune", "kindling2", "share"]]:
+					if M._arg("overload") != "":
+						TT.OVERLOAD = float(M._arg("overload"))
 					if M._arg(k[0]) != "" and s[2]:
 						Talents.D[k[1]][k[2]][k[3]] = float(M._arg(k[0]))
 				h.talents_changed()
@@ -330,7 +365,7 @@ func _fight(c: String, scene: String, life: float) -> float:
 			K.turn_man()
 			K.pact = 0.0
 	await M._wait(0.5)
-	seed(7)
+	seed(7 + int(M._arg("run")))
 	var mid: Vector2 = home + way * 3.5
 	var n6 := 6 if scene == "six" else 1
 	var spots: Array = []
