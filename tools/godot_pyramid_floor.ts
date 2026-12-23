@@ -250,7 +250,8 @@ if (all || args[0] === 'data') {
     scarab: { from: 'floor6v3', kind: 'rubbling', name: 'Scarab', life: 80, dmg: 14, speed: 2.5, xp: 11 },
     cobra: { from: 'floor8v3', kind: 'scorpion', name: 'Tomb Cobra', life: 300, dmg: 30, speed: 2.0, xp: 40 },
     guard: { from: 'floor4v3', kind: 'boneward', name: 'Cursed Guard', life: 260, dmg: 28, speed: 1.8, xp: 32 },
-    bow: { from: 'floor3v4', kind: 'archer', name: 'Tomb Archer', life: 125, dmg: 19, speed: 2.2, xp: 22 },
+    // (the bowmen's places: young cobras, and in the last hall one priest more)
+    asp: { from: 'floor8v3', kind: 'scorpion', name: 'Tomb Cobra', life: 125, dmg: 24, speed: 2.0, xp: 22 },
     priest: { from: 'floor4v3', kind: 'priest', name: 'Jackal Priest', life: 280, dmg: 26, speed: 1.7, xp: 48 },
     guardian: { from: 'floor6v3', kind: 'qgolem', name: 'Stone Guardian', life: 3200, dmg: 66, speed: 1.1, xp: 400 },
   };
@@ -275,7 +276,8 @@ if (all || args[0] === 'data') {
   PACKS.forEach(([name, cx, cy, how, who, rank], pid) => {
     const mine = figs.map((f, i) => [f, i] as const).filter(([f]) => f.pack === name);
     // (a wall's pack is as many as are painted on it)
-    const list = Object.entries(how === 'wall' || how === 'rank' ? { mummy: mine.length } : who).flatMap(([k, n]) => Array.from({ length: n }, () => k)).sort((a, b) => (b === 'priest' ? 1 : 0) - (a === 'priest' ? 1 : 0));
+    const list = Object.entries(how === 'wall' || how === 'rank' ? { mummy: mine.length } : who).flatMap(([k, n]) => Array.from({ length: n }, () => k))
+      .map((k, i, l) => (k !== 'bow' ? k : name === 'hall3b' && l.indexOf('bow') === i ? 'priest' : 'asp')).sort((a, b) => (b === 'priest' ? 1 : 0) - (a === 'priest' ? 1 : 0));
     let at: [number, number][] = [];
     if (how === 'wall' || how === 'rank') {
       if (mine.length !== list.length) throw new Error(`rank ${name}: ${mine.length} painted for ${list.length}`);

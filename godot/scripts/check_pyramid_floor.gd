@@ -12,6 +12,8 @@
 ##   statues the rows' places, statues stood in each for the picture: `--seated=<folder>` with <who>_y.png, <who>_x.png and at.json
 ##   walls   every painting with him before it, and the wall half way to the next
 ##   heads   (the first laying) past the pharaoh's wall and the boat's, nobody else there (with --write-movie)
+##   places  eight places of the first laying, always the same
+##   again   he falls to the pharaoh, wakes outside, and goes in again: the king and his hall whole (twice over)
 ##   cost    the worst screens' draw calls and pictures held
 extends RefCounted
 
@@ -56,6 +58,7 @@ func run(main, hero, d: String) -> void:
 		"statues": await _statues()
 		"pit": await _pit_film()
 		"places": await _places()
+		"again": await _again()
 		_: await _stills()
 	print("PYRAMID DONE%s" % ("" if _bad == 0 else ": %d WRONG" % _bad))
 
@@ -152,6 +155,75 @@ func _places() -> void:
 		n += 1
 		await _snap("place%d" % n)
 		print("PYRAMID   place %d: %d draw calls, %d MB" % [n, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1e6])
+
+
+## THE KING AFTER A FALL.
+func _again() -> void:
+	# (as a player's hero comes down to it: check_boss_retry.gd _onto)
+	M.set_class("warrior", true)
+	load("res://scripts/save.gd").restore_run(M, M.trial_run("warrior", 24))
+	M.loot.derive()
+	M.hero_mode = "normal"
+	M.in_endless = false
+	M.loot.gold = 1000
+	await M.go_to("pyramid_floor", "down")
+	await M._wait(1.5)
+	P = M.pyramid
+	var g := Vector2(P.land["gold"][0], P.land["gold"][1])
+	h.unhurt = true
+	h.stays_down = true
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m) and not m.boss and m.world.distance_to(g) < 34.0:
+			M._monsters.take_off(m)
+	P.open_door("the check")
+	await M._wait(2.2)
+	for n in 2:
+		h.world = g + Vector2(4.0, 7.6)
+		h.home = h.world
+		for k in 200:
+			await M._wait(0.1)
+			if P.king2.awake and P.king2.scene == null:
+				break
+		var K = P.king2
+		var b = K.boss
+		_is(K.awake and b != null and not b.dead and not M.retry.is_empty(), "time %d: he comes in, the king fights (awake %s, the fight noted %s, bars %d)" % [n + 1, K.awake, not M.retry.is_empty(), K._bars.size()])
+		if b == null:
+			return
+		await M._wait(6.0)
+		b.life = b.max_life * 0.4
+		K.raise_dead(Vector2(3.0, 3.0))
+		for c in K.coffins.slice(0, 5):
+			K.smash(c)
+		await M._wait(2.0)
+		if n == 0:
+			await _snap("again_1_fight")
+		var stands: int = P.stands.get_child_count()
+		h.unhurt = false
+		h._invuln = 0.0
+		h.life = 0.0
+		h._fall()
+		for k in 240:
+			await M.get_tree().process_frame
+			if M._mini.open == "death":
+				break
+		_is(M._mini.open == "death" and M.fall_retry, "time %d: he falls, and the screen says he fights again" % (n + 1))
+		M._mini._press("death")
+		await M._wait(0.8)
+		h.unhurt = true
+		var kings: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and m.kind == "pharaoh2" and not m.is_queued_for_deletion())
+		var Q = P.king2
+		_is(h.alive and not Q.come_in(h) and h.world.distance_to(g) > 9.0, "time %d: he is up, %.0f tiles from the throne" % [n + 1, h.world.distance_to(g)])
+		_is(kings.size() == 1 and Q != K and Q.boss == kings[0] and kings[0].life == float(K.LIFE) and kings[0].state == "sleep" and not Q.awake, "time %d: one king, his whole life (%d), waiting" % [n + 1, int(kings[0].life) if not kings.is_empty() else -1])
+		_is(Q.coffins.size() == 20 and Q.coffins.all(func(c): return c["is"] == "shut") and Q.risen.is_empty() and Q._bars.is_empty() and M.map.fence == null, "time %d: his hall as it was: twenty coffins shut, none risen, the way in open" % (n + 1))
+		_is(M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.pack_id == 7007 and not m.is_queued_for_deletion()).is_empty(), "time %d: none of his dead left" % (n + 1))
+		_is(P.stands.get_child_count() <= stands, "time %d: nothing of the first fight left standing (%d things, %d in the fight)" % [n + 1, P.stands.get_child_count(), stands])
+		var was: Vector2 = h.world
+		h.world = g + Vector2(3.0, 10.6)
+		h.home = h.world
+		await M._wait(0.3)
+		if n == 0:
+			await _snap("again_2_waits")
+		h.world = was
 
 
 var _jars := {}

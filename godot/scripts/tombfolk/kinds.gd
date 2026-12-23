@@ -1,6 +1,7 @@
 ## THE PYRAMID'S FIVE IN THE GAME, behind the desert's switch, OFF: who they are, whose places they take (the stand-ins of assets/pyramid_floor*/
 ## monsters.json, tools/godot_pyramid_floor.ts KINDS), and their pictures as the game's figures (baked_figure.gd) from their own sheets
-## (tools/tomb_bake.ts). The cursed guards and the bowmen of the packs are not of these: they stay as they are.
+## (tools/tomb_bake.ts). THE GUARDS of its packs are the oasis town's (townfolk/guard.gd), dead longer: their colours tombfolk/old_guard-pal.png
+## (tools/tomb_guard_pal.py). On THE SALT FLAT (`salted`) the scarabs and the priests stand again, with a crust of salt.
 extends RefCounted
 
 const DIR := "res://assets/tombfolk"
@@ -43,6 +44,32 @@ static func dress(m: Dictionary, defs: Dictionary) -> Dictionary:
 	var s := float(m.get("seed", 0.5))
 	o["speed"] = float(W["speed"]) * (0.82 + 0.42 * fmod(s * 7.31, 1.0) if kind == "tomb_mummy" else 1.0)
 	o["figure"] = BUILDS[int(s * 997.0) % 5] if kind == "tomb_mummy" else kind.trim_prefix("tomb_")
+	o["a1"] = null
+	return o
+
+
+## On the salt flat, by the place its file gives (`place`: tools/godot_salt_packs.ts): its life and blows its stand-in's, so that a pack
+## stays as strong as it was, times these (weighed: check_salt_folk.gd `--scene=weigh`).
+const SALTED := {"scarab": {"life": 1.7, "dmg": 2.2}, "priest": {"life": 2.6, "dmg": 1.6}}
+static func salted(m: Dictionary, defs: Dictionary) -> Dictionary:
+	var kind := "tomb_" + str(m["place"])
+	var W: Dictionary = OWN[kind]
+	if not defs.has(kind):
+		var D: Dictionary = (defs[m["kind"]] as Dictionary).duplicate(true)
+		D["kind"] = kind
+		for k in ["name", "radius", "speed", "size"]:
+			D[k] = W[k]
+		defs[kind] = D
+	var o := m.duplicate(true)
+	o["kind"] = kind
+	o["figure"] = m["place"]
+	o["name"] = W["name"]
+	o["r"] = W["radius"]
+	o["speed"] = W["speed"]
+	for k in ["life", "maxLife"]:
+		o[k] = roundf(float(m[k]) * float(SALTED[m["place"]]["life"]))
+	for k in ["dmgMin", "dmgMax"]:
+		o[k] = float(m[k]) * float(SALTED[m["place"]]["dmg"])
 	o["a1"] = null
 	return o
 

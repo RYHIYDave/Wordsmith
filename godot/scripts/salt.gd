@@ -349,6 +349,8 @@ func _init(_from := "") -> void:
 
 func _exit_tree() -> void:
 	Folk.on_water = false
+	if _tomb != null:
+		_tomb.gone()
 	Ink.drop_all()
 
 
@@ -491,6 +493,8 @@ func _process(dt: float) -> void:
 			if is_instance_valid(m) and not m.dead and m.kind != "saltworm" and m.kind != "vulture" and m.kind != "bat" and not m.held_in and m.kind != "salt_worm" and m.is_visible_in_tree() and m.position.distance_squared_to(c) < 810000.0:
 				_walked(m, m.r)
 	_step_packs()
+	if _tomb != null:
+		_tomb.step(dt)
 	worm.step(dt * pace)
 	_step_fins()
 	if deep != null:
@@ -518,7 +522,7 @@ var _shown_in := {}
 func _mirror_of(kind: String) -> Node2D:
 	if not _mirrors.has(kind):
 		var n := Node2D.new()
-		n.material = Colours.mirrored(kind, self, Folk.dir_of(kind))
+		n.material = Colours.mirrored(kind.trim_prefix("tomb_"), self, "res://assets/tombfolk" if kind.begins_with("tomb_") else Folk.dir_of(kind))
 		n.draw.connect(func():
 			for m in _shown_in.get(kind, []):
 				if is_instance_valid(m):
@@ -1009,6 +1013,8 @@ const WAKES := {"swim": 17.0, "heap": 4.6, "post": 15.0, "open": 13.0}
 const AWAKE_MOST := 46
 const GIVE_UP := 27.0
 var _packs := {}
+## THE PYRAMID'S OWN among them, their swarms (saltfolk/guests.gd).
+var _tomb = null
 ## (his fight begun: the flat is his; none of the packs is in it)
 var hushed := false
 
@@ -1027,6 +1033,12 @@ func begin() -> void:
 		m.held_in = true
 	for P in _packs.values():
 		_set_posts(P)
+	if _packs.values().any(func(P): return P["all"].any(func(m): return str(m.kind).begins_with("tomb_"))):
+		_tomb = load("res://scripts/saltfolk/guests.gd").new(self)
+		for P in _packs.values():
+			var L: Array = P["all"].filter(func(m): return m.kind == "tomb_scarab")
+			for i in range(0, L.size(), 6):
+				_tomb.swarm(L.slice(i, i + 6))
 
 
 ## Two of a cultists' pack stand at the post, side by side to it.

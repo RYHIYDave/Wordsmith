@@ -133,7 +133,7 @@ func _march(m, sq: Dictionary, dt: float, hero) -> void:
 	var before := absf((sq["f"] as Vector2).angle_to(to)) < 0.75
 	sq["wait"] = float(sq["wait"]) + dt if los and d < 2.9 else 0.0
 	if los and d < 2.75 and before and float(sq["cd"]) <= 0.0 and (off < 0.4 or float(sq["wait"]) > 1.4) and up.all(func(o): return o.state != "act"):
-		if not Deal.book(up[0], float(ACTS[0]["hit"])):
+		if not Deal.book(up[0], float(ACTS[0]["hit"])) or (in_tomb(m) and not load("res://scripts/tombfolk/tomb.gd").book(up[0], float(ACTS[0]["hit"]))):
 			return
 		sq["drill"] = 0.0
 		for o in up:
@@ -238,8 +238,17 @@ func _rings(m) -> void:
 				sfx.play(q[1], q[2]))
 
 
+## IN THE PYRAMID (tombfolk/kinds.gd): dead longer, in their own colours; and they keep the turns of the pack they stand in (tombfolk/tomb.gd).
+static func in_tomb(m) -> bool:
+	var D = m.mgr.main.desert if m.mgr.main != null else null
+	return D != null and "_tomb" in D and D._tomb != null
+
+
 func shown(m) -> Dictionary:
 	var its := super.shown(m)
+	if in_tomb(m) and not (m.held_in and m._sprite.material.has_meta("cut")):
+		var T = load("res://scripts/tombfolk/tomb.gd")
+		m._sprite.material = T.hot("old_guard") if T.burns(m) else Ink.ink(T.TDIR, "old_guard")
 	if not its.is_empty():
 		return its
 	if float(a1["heap"]) >= 0.0:

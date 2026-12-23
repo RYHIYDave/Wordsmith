@@ -2,10 +2,9 @@
 //   node --import tsx tools/godot_salt_packs.ts        prints how many of each, and where the first of them lie
 // About 350, in packs of 8 to 20, none within START of where he comes in nor within HIS of the great worm (salt_boss.gd CLEAR). The kinds are
 // written down by the game's own stand-ins (dunefolk/folk.gd IN_SALT gives the flat its own): leech, the worm's young; scorpion, the salt crab;
-// cultist, the worm cultist; qgolem, the dunes' sand giant; hound, the dunes' jackal.
-// TWO KINDS ARE STILL TO COME from the pyramid: the scarabs and the jackal priests. Their places are laid and marked: every monster there has
-// `place`: "scarab" or "priest" (and its pack the same, in `waits`), the dunes' jackals standing in. When they are there: a line each in PACKS'
-// `who` and in IN_SALT.
+// cultist, the worm cultist; qgolem, the dunes' sand giant; hound, those two.
+// TWO KINDS ARE THE PYRAMID'S, the scarabs and the jackal priests: every monster of theirs has `place`: "scarab" or "priest" (and its pack the
+// same, in `waits`), written down as the dunes' jackal, whose strength they have (tombfolk/kinds.gd salted; their swarms saltfolk/guests.gd).
 import fs from 'node:fs';
 
 const OUT = 'godot/assets/salt';

@@ -87,8 +87,23 @@ func shown(m) -> Dictionary:
 			_lat = move_toward(_lat, 0.0, m.get_process_delta_time() * 1.6)
 		var off := left_of(way4(m.face)) * _lat
 		m._sprite.position -= Iso.to_screen(off.x, off.y)
+	if on_water:
+		if a1 is Dictionary and a1.has("taken"):
+			return {"hide": true} if float(a1["taken"]) >= 1.0 else {}
+		m._sprite.material = crusted(m.art.name)
+		return {}
 	m._sprite.material = hot(m.art.name) if burns(m) else (linen(m) if m.kind == "tomb_mummy" and not m.dead else Ink.ink(TDIR, m.art.name))
 	return {}
+
+
+## On the salt flat: salt dried on it.
+static func crusted(figure: String) -> ShaderMaterial:
+	if not _linens.has(figure) or not is_instance_valid(_linens[figure]):
+		var M: ShaderMaterial = Ink.ink(TDIR, figure).duplicate()
+		M.set_shader_parameter("crust", 1.0)
+		M.set_meta("figure", figure)
+		_linens[figure] = M
+	return _linens[figure]
 
 
 ## NO TWO ALIKE IN THE FRONT ROW, AND THOSE BEHIND HALF A TONE DARKER: each has its own linen, one of three; the further it is from him the more of
@@ -121,9 +136,10 @@ static func hot(figure: String) -> ShaderMaterial:
 	return _hot[figure]
 
 
-## (no sand takes these: they lie, and are gone as the game's others are)
-func died(_m) -> void:
-	pass
+## (no sand takes these: they lie, and are gone as the game's others are; the salt flat's water takes them)
+func died(m) -> void:
+	if on_water:
+		laid(m, a1, LIES, 0.0)
 
 
 # --- the pack's turns ---
@@ -213,7 +229,9 @@ func strikes(m, hero, a: Dictionary, way: Vector2, far: float, shake: float) -> 
 ## Dust knocked up where something lands.
 func dust(m, at: Vector2, size: float) -> void:
 	var D = floor_of(m)
-	if D != null and D.has_method("burst"):
+	if on_water:
+		puff(m, at, size)
+	elif D != null and D.has_method("burst"):
 		D.burst(at, clampi(int(size / 3.0), 3, 16), 40.0 + size, "#b08a62", 3.0)
 
 

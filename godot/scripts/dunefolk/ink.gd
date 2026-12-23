@@ -9,12 +9,14 @@ uniform sampler2D pal : filter_nearest;
 uniform vec4 tint = vec4(0.0);
 uniform float sunk = 0.0;
 uniform float burns = 0.0;
+uniform float crust = 0.0;
 uniform vec4 part = vec4(0.0, 0.0, 1.0, 1.0);
 uniform vec3 sand[4];
 uniform int n = 0;
 uniform vec2 pts[48];
 varying vec2 world;
 varying vec4 own;
+varying vec2 spot;
 bool inside(vec2 p, int b) {
 	for (int k = 0; k < 6; k++) {
 		vec2 u = pts[b * 6 + k];
@@ -25,7 +27,7 @@ bool inside(vec2 p, int b) {
 	return true;
 }
 float r2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
-void vertex() { own = COLOR; world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void vertex() { own = COLOR; spot = VERTEX; world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	for (int b = 0; b < n; b++) if (inside(world, b)) discard;
 	vec4 t = texture(TEXTURE, UV);
@@ -35,6 +37,11 @@ void fragment() {
 	float a = t.a * ink.a;
 	// (in the pyramid's beam: white and gold by its own light and dark)
 	if (burns > 0.0) c = mix(vec3(0.98, 0.62, 0.16), vec3(1.0, 0.99, 0.90), smoothstep(0.05, 0.42, dot(c, vec3(0.4, 0.45, 0.15)) + 0.06 * sin(TIME * 40.0 + UV.y * 300.0)));
+	// (salt dried on it, thicker the nearer the floor: the salt flat's)
+	if (crust > 0.0) {
+		float l = dot(c, vec3(0.4, 0.45, 0.15));
+		if (r2(floor(spot / 3.0)) > 0.86 - 0.5 * smoothstep(-42.0, 0.0, spot.y) && l > 0.08) c = mix(vec3(0.50, 0.46, 0.66), vec3(0.98, 0.94, 0.97), min(1.0, l * 2.0));
+	}
 	if (sunk > 0.0) {
 		vec2 p = floor(UV / TEXTURE_PIXEL_SIZE) - part.xy;
 		float up = 1.0 - p.y / part.w;

@@ -12,6 +12,7 @@ const N := Vector2(0, -1)
 const SO := Vector2(0, 1)
 const WE := Vector2(-1, 0)
 var main
+var out := ""
 var hero
 var S
 var lean := Vector2.ZERO
@@ -24,9 +25,13 @@ var worst := 0
 var marks := {}
 
 
-func run(m, h, _d: String) -> void:
+func run(m, h, d: String) -> void:
 	main = m
 	hero = h
+	out = d
+	if main._arg("scene") == "weigh":
+		await _weigh()
+		return
 	S = main.salt
 	if S == null:
 		print("SALT FOLK WRONG: no salt flat here (--desert=1 --place=salt)")
@@ -597,3 +602,71 @@ func _horde() -> void:
 	_leaper(E, 4.2)
 	_leaper(SO, 4.6)
 	await _go(6.8, Vector2.ZERO, Vector2(-20, -10))
+
+
+## HOW STRONG THE TWO GUEST KINDS' PACKS ARE (`--scene=weigh`): each of those packs alone, the hero (`--trial=25`) going for the nearest, striking.
+func _weigh() -> void:
+	S = main.desert
+	var T := {}
+	var two := {}
+	for id in S._packs.keys():
+		var pl: String = S.land["waits"][str(id)].get("place", "")
+		if pl != "" and not two.has(pl):
+			two[pl] = id
+	for m in main._monsters.list.duplicate():
+		if is_instance_valid(m) and not m.boss and not m.pack_id in two.values():
+			main._monsters.take_off(m)
+	if main._arg("one") != "":
+		two = {main._arg("one"): two[main._arg("one")]}
+	for id in two.values():
+		var P: Dictionary = S._packs[id]
+		var w: Dictionary = S.land["waits"][str(id)]
+		if not w.has("place") or P["all"].filter(func(m): return is_instance_valid(m)).is_empty():
+			continue
+		var L: Array = P["all"].filter(func(m): return is_instance_valid(m))
+		var many := L.size()
+		for m in main._monsters.list.duplicate():
+			if is_instance_valid(m) and not m in L and not m.boss and not S.land["waits"].get(str(m.pack_id), {}).has("place") and m.world.distance_to(Vector2(w["x"], w["y"])) < 30.0:
+				main._monsters.take_off(m)
+		hero.world = main._free_near(Vector2(w["x"], w["y"]) + Vector2(7, 0))
+		hero.home = hero.world
+		hero.life = hero.max_life
+		hero.unhurt = false
+		var lost := 0.0
+		var t := 0.0
+		var was: float = hero.life
+		while t < 45.0:
+			if fmod(t, 5.0) < 0.034 and not L.is_empty() and is_instance_valid(L[0]):
+				print("SALT   %.0f s: nearest %s at %s, held %s, he at %s, life %d, act %s, cd %.1f, clock %.1f, paused %s, sees %s, h2 %s" % [t, L[0].state, L[0].world, L[0].held_in, hero.world, hero.life, hero._act, L[0]._cd, main._monsters.perils._clock, main.get_tree().paused, L[0].sees_hero(hero), L[0].h2.act if L[0].h2 != null else "-"])
+			await main.get_tree().process_frame
+			t += main.get_process_delta_time()
+			lost += maxf(0.0, was - hero.life)
+			if hero.life < hero.max_life * 0.4:
+				hero.life = hero.max_life
+			was = hero.life
+			L = L.filter(func(m): return is_instance_valid(m) and not m.dead)
+			if L.is_empty():
+				break
+			L.sort_custom(func(a, b): return a.world.distance_squared_to(hero.world) < b.world.distance_squared_to(hero.world))
+			var d: Vector2 = L[0].world - hero.world
+			var go: Vector2 = Iso.to_screen(d.x, d.y).normalized() if d.length() > 1.2 else Vector2.ZERO
+			hero.auto_dir = go
+			if main._touch != null and main._touch.on:
+				main._touch.stick["active"] = go != Vector2.ZERO
+				main._touch.stick["ox"] = 88.0
+				main._touch.stick["oy"] = 226.0
+				main._touch.stick["dx"] = go.x
+				main._touch.stick["dy"] = go.y
+			if d.length() < 2.0:
+				hero._turn(d.normalized())
+			hero.auto_attack = d.length() < 2.0
+		hero.auto_attack = false
+		hero.auto_dir = Vector2.ZERO
+		print("SALT WEIGH %s: %d, %.0f s, %d left, he lost %.2f of his life" % [w["place"], many, t, L.size(), lost / hero.max_life])
+		if not T.has(w["place"]):
+			T[w["place"]] = [0.0, 0.0]
+			main.get_viewport().get_texture().get_image().save_png("%s/weigh_%s.png" % [out, w["place"]])
+		T[w["place"]][0] += t
+		T[w["place"]][1] += lost / hero.max_life
+	print("SALT WEIGH DONE %s" % T)
+

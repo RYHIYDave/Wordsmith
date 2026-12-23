@@ -17,8 +17,8 @@ const IN_CANYON := {"hound": "dune_jackal", "dagger": "dune_raider", "archer": "
 const Tomb := preload("res://scripts/tombfolk/kinds.gd")
 const CANYON_DIR := "res://assets/canyonfolk"
 ## THE SALT FLAT'S (the desert's last floor), by its own stand-ins (tools/godot_salt_packs.ts): its own three, saltfolk/young.gd, crab.gd and
-## cultist.gd; the dunes' giant; and the dunes' jackals where the pyramid's scarabs and jackal priests will be (`place` in the floor's file).
-const IN_SALT := {"leech": "salt_worm", "scorpion": "salt_crab", "cultist": "salt_cultist", "hound": "dune_jackal", "qgolem": "dune_giant"}
+## cultist.gd; the dunes' giant; and, where its file says `place`, the pyramid's scarabs and jackal priests (tombfolk/kinds.gd salted).
+const IN_SALT := {"leech": "salt_worm", "scorpion": "salt_crab", "cultist": "salt_cultist", "qgolem": "dune_giant"}
 const SALT_DIR := "res://assets/saltfolk"
 ## (while the salt flat is laid, salt.gd: what the dunes' own throw up there is water, and the water takes their dead)
 static var on_water := false
@@ -79,7 +79,9 @@ static func dress(m: Dictionary, path: String, defs: Dictionary) -> Dictionary:
 	if not ON:
 		return m
 	if path.contains("/assets/pyramid_floor"):
-		return Tomb.dress(m, defs)
+		return as_one(m, "town_guard", defs) if m["kind"] == "boneward" else Tomb.dress(m, defs)
+	if m.has("place") and path.contains("/assets/salt/"):
+		return Tomb.salted(m, defs)
 	var here: Dictionary = STANDS_IN if path.contains("/assets/dunes") else (IN_CANYON if path.contains("/assets/canyon") else (IN_SALT if path.contains("/assets/salt/") else {}))
 	return as_one(m, here[m["kind"]], defs) if here.has(m["kind"]) else m
 

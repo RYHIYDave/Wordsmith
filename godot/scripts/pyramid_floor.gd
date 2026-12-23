@@ -524,6 +524,18 @@ const King2 := preload("res://scripts/pharaoh2.gd")
 var king2 = null
 
 
+## THE HERO HAS FALLEN TO THE KING AND WAKES (main.gd _retry_wake): the king whole again on his feet, his hall as it was, none of his dead left.
+func again() -> void:
+	if king2 == null:
+		return
+	king2.gone()
+	king2 = King2.new()
+	king2.lay(self)
+	for m in monsters.list:
+		if is_instance_valid(m) and m.kind == "pharaoh2" and not m.dead and not m.is_queued_for_deletion():
+			king2.take(m)
+
+
 # --- the ground by blocks ---
 
 func _stream(now := false) -> void:

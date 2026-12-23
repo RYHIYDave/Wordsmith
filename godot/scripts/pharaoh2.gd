@@ -225,7 +225,7 @@ func lay(floor_of_it) -> void:
 	_figure.material = _body_mat
 	_figure.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_figure.draw.connect(func() -> void: _draw_him(_figure))
-	P.stands.add_child(_figure)
+	_stands_there(_figure)
 	_make_shaft()
 	_stand_coffins()
 	play("idle", 0)
@@ -260,6 +260,9 @@ func _ink(tint := Color.WHITE) -> ShaderMaterial:
 func _darken() -> void:
 	for m in [P._ground_mat, P._front_mat]:
 		var s: String = m.shader.code
+		# (his hall made again: it is in it)
+		if s.contains("uniform vec4 hall"):
+			continue
 		s = s.replace("uniform float see = 1.0;", "uniform float see = 1.0;\nuniform vec4 hall = vec4(0.0);\nuniform vec4 sun = vec4(0.0);\nuniform vec4 curse = vec4(0.0);")
 		s = s.replace("		float par = mod", "		float pink = 0.0;\n		float par = mod")
 		s = s.replace("		v = clamp(v, 0.0, 8.0);", HALL)
@@ -312,8 +315,32 @@ func _put(k: String, p: Vector2, tint := Color.WHITE, on: Node2D = null, z := 0.
 	else:
 		s.position = Vector2(0, (at.x + at.y + p.x + p.y + d) * Iso.HH)
 		s.offset = o - s.position
-		P.stands.add_child(s)
+		_stands_there(s)
 	return s
+
+
+## (all of his that stands among what stands: put away with him, `gone`)
+var _own: Array = []
+func _stands_there(n: Node) -> void:
+	_own = _own.filter(func(q): return is_instance_valid(q))
+	_own.append(n)
+	P.stands.add_child(n)
+
+
+## HE IS TAKEN AWAY, everything of his fight with him: the hero fell, and another is laid in his place (pyramid_floor.gd again).
+func gone() -> void:
+	_shut_in(false)
+	if scene != null:
+		scene.clear()
+		scene = null
+	for n in _own + [_walls, _floor, _shadow]:
+		if is_instance_valid(n):
+			n.queue_free()
+	for m in [P._ground_mat, P._front_mat]:
+		m.set_shader_parameter("sun", Vector4.ZERO)
+		m.set_shader_parameter("curse", Vector4.ZERO)
+	set_process(false)
+	queue_free()
 
 
 func say(name: String, db := 0.0) -> void:
@@ -409,7 +436,7 @@ func _make_shaft() -> void:
 	_shaft.mesh = m
 	var hold := Node2D.new()
 	hold.add_child(_shaft)
-	P.stands.add_child(hold)
+	_stands_there(hold)
 
 
 ## In the sun: it bites.
@@ -488,6 +515,7 @@ func raise_dead(p: Vector2, off_floor := false) -> void:
 		return
 	var f := Figure.new(P.stands, _floor, KINDS[int(_told.get("raised", 0)) * 2 % 5], m.world, 2, "raised" if off_floor else "walk")
 	f.led = true
+	_own.append(f.sprite)
 	if off_floor:
 		f.pace = 72.0 / Figure.FPS / 1.1
 		m.rise(1.1)
@@ -583,7 +611,7 @@ func _fx_new(life: float, f: Callable, on_floor := false, d := 0.0) -> Dictionar
 		_floor.add_child(n)
 	else:
 		n.position = Vector2(0, (at.x + at.y + kp.x + kp.y + d) * Iso.HH)
-		P.stands.add_child(n)
+		_stands_there(n)
 	var o := {"node": n, "t": 0.0, "life": life}
 	n.draw.connect(func() -> void: f.call(n, o["t"]))
 	_fx.append(o)
@@ -1017,7 +1045,7 @@ func _wall_of_dust() -> void:
 		mesh.material = mat
 		n.position = Vector2(0, (at.x + at.y + o.x + o.y + (5.0 if near else -0.8)) * Iso.HH)
 		n.add_child(mesh)
-		P.stands.add_child(n)
+		_stands_there(n)
 		_fx_new(0.95, func(_m: Node2D, t: float) -> void:
 			var r := 1.0 + 11.5 * (1.0 - pow(1.0 - t / 0.95, 1.8))
 			var c := seen(o) - n.position
@@ -1202,7 +1230,7 @@ func _ring_falls(i: int) -> void:
 	var from := kp + Vector2(0.2, 0.2)
 	var n := Node2D.new()
 	n.position = Vector2(0, (at.x + at.y + to.x + to.y) * Iso.HH)
-	P.stands.add_child(n)
+	_stands_there(n)
 	var o := {"t": 0.0}
 	n.draw.connect(func() -> void:
 		var t: float = o["t"]
@@ -1257,7 +1285,21 @@ func begun_in(mgr) -> void:
 	mgr._defs["pharaoh2"] = DEF.duplicate()
 	var m = mgr.call_up_as({"kind": "pharaoh2", "name": "The Pharaoh", "figure": "skeleton", "r": 1.15, "life": LIFE, "maxLife": LIFE, "dmgMin": 92.0, "dmgMax": 112.0, "speed": 0.0,
 		"boss": true, "xp": 1400, "words": [], "half": [], "carries": []}, at + kp, -7, Vector2(S, S))
+	# (written down as the floor's own bosses are, to be laid again if the hero falls: main.gd _retry_wake)
+	mgr.boss_recs = [{"m": {"id": m.id, "kind": "pharaoh2", "name": "The Pharaoh", "figure": "skeleton", "x": m.world.x, "y": m.world.y, "fx": S, "fy": S, "r": 1.15, "life": LIFE, "maxLife": LIFE,
+		"dmgMin": 92.0, "dmgMax": 112.0, "speed": 0.0, "elite": false, "champion": false, "boss": true, "packId": -7, "xp": 1400, "words": [], "half": [], "carries": [], "state": "sleep"},
+		"def": mgr._defs["pharaoh2"], "figure": "skeleton", "drawn": "skeleton"}]
+	take(m)
+
+
+## He is the one the game's blows know as `m`.
+func take(m) -> void:
 	m.state = "sleep"
+	# (his numbers are his own: the floor's strength is not laid on him, whenever he is laid)
+	m.max_life = float(LIFE)
+	m.life = m.max_life
+	m.dmg_min = 92.0
+	m.dmg_max = 112.0
 	boss = m
 	if Cine.takes(m):
 		load("res://scripts/boss_cines/pharaoh2.gd").stand(self)
@@ -1279,14 +1321,23 @@ func come_in(hero) -> bool:
 		kp = before(0.0, 1.4, 0)
 		play("idle", 0)
 		awake = true
+		_noted()
 		_rest = 1.0
 		return true
 	if not awake:
 		awake = true
+		_noted()
 		_rest = 1.0
 		say("colossus_rise", -2.0)
 		_shut_in()
 	return true
+
+
+## (his floor has no doors of the game's own, doors.gd, that would note it: the fight has begun; fallen in it, the hero wakes before the gold door)
+func _noted() -> void:
+	var D: Dictionary = P.land["front"]
+	if P.main.retry.is_empty():
+		P.main.boss_fight_begun(Vector2((float(D["door"][0]) + float(D["door"][1])) / 2.0, float(D["y"]) + 3.0))
 
 
 ## THE WAY OUT IS SHUT as he wakes: two coffins come down across it, and lie there till he is dust.

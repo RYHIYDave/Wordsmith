@@ -117,6 +117,7 @@ func broken(m, _a: Dictionary, _hero) -> void:
 
 ## HE FALLS: they come apart, one after another, nearest first.
 func died(m) -> void:
+	super.died(m)
 	_living()
 	var L: Array = a1["his"]
 	L.sort_custom(func(a, b): return a.world.distance_squared_to(m.world) < b.world.distance_squared_to(m.world))
