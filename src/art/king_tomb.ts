@@ -471,7 +471,8 @@ function chestOf(X: number, Y: number, G: number, open: boolean): Parameters<typ
     return mn(body, lid);
   };
   const m = (a: number, b: number, z: number): number => (open && ab(a) < 0.36 && ab(b) < 0.22 && z < 0.4 ? IRON : ab(ab(a) - 0.3) < 0.05 || ab(z - 0.46) < 0.035 || (ab(a) < 0.09 && ab(z - 0.4) < 0.1) || ab(a) > 0.41 ? BRASS : MARBLE);
-  return [{ f: (x, y, z) => f(x - X, y - Y, z - G), m: (x, y, z) => m(x - X, y - Y, z - G), stand: true, d: X + Y, box: [X - 0.55, Y - 0.75, G, X + 0.55, Y + 0.45, G + 1.0] }];
+  const k = 1.22; // (large enough to be seen for what it is)
+  return [{ f: (x, y, z) => f((x - X) / k, (y - Y) / k, (z - G) / k) * k, m: (x, y, z) => m((x - X) / k, (y - Y) / k, (z - G) / k), stand: true, d: X + Y, box: [X - 0.65, Y - 0.9, G, X + 0.65, Y + 0.55, G + 1.2] }];
 }
 function urnOf(X: number, Y: number, G: number, squat: boolean, broken: boolean): Parameters<typeof A.add>[0][] {
   const s = Math.round(X * 31 + Y * 17), k = squat ? 1.2 : 1, box0 = [X - 0.45, Y - 0.45, G, X + 0.45, Y + 0.45, G + 0.95];
@@ -525,7 +526,11 @@ export function layTomb(q: Input): Laid {
       movers.push({ kind: 'door', i, x: X, y: Y, steps: Array.from({ length: 9 }, (_, k) => portcullis(d.alongX, X, Y, k / 8)) });
     }
   });
-  for (const a of q.arches) archway(a.alongX, a.a, a.p);
+  for (const a of q.arches) {
+    archway(a.alongX, a.a, a.p);
+    // (a small fall of light in every other way through)
+    if (h2(a.a, a.p, 61) < 0.55) { const s = a.a * 31 + a.p; A.open(opening(a.alongX ? a.a + 2.5 : a.p + 1.6, a.alongX ? a.p + 1.6 : a.a + 2.5, 1.75, 'fallen', s)); }
+  }
   for (const r of L.rooms) roomLight(r, at);
   for (const t of q.things) thing(t);
   for (const p of L.props) {
