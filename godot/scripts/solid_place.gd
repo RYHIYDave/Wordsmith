@@ -96,6 +96,7 @@ var _flame_tex: Array = []
 var _motes := {}
 var _blocks := {}      # Vector2i -> {rect, at, node, asked}
 var _ready_blocks: Array = []
+var _was_at := Vector2.INF
 var _lock := Mutex.new()
 var _movers := {}      # "door3" -> {steps: [[Sprite2D]], shown}
 var _bins := {}        # what stands, by cells of 256 dots: [rect, depth]
@@ -596,7 +597,7 @@ func _stream(now := false) -> void:
 	for k in _blocks:
 		var b: Dictionary = _blocks[k]
 		var r := Rect2(Vector2(k) * BLOCK, Vector2(BLOCK, BLOCK))
-		if b["node"] == null and not b["asked"] and r.intersects(ask):
+		if b["node"] == null and (now or not b["asked"]) and r.intersects(see if now and b["asked"] else ask):
 			b["asked"] = true
 			if now:
 				_block_in(k, _numbers(_path, _base, b["at"]))
@@ -622,6 +623,9 @@ func _unpack(k: Vector2i, at: Array) -> void:
 
 
 func _block_in(k: Vector2i, i: Image) -> void:
+	# (asked for before he was set down here, and unpacked twice: once is enough)
+	if _blocks[k]["node"] != null:
+		return
 	var s := Sprite2D.new()
 	s.texture = ImageTexture.create_from_image(i)
 	s.centered = false
@@ -764,7 +768,9 @@ func _process(dt: float) -> void:
 	if rests:
 		_step_stair(dt)
 		return
-	_stream()
+	# (set down far off all at once, waked elsewhere or carried over: the ground there waited for, or he stands over nothing till it is unpacked)
+	_stream(_was_at != Vector2.INF and hero.world.distance_squared_to(_was_at) > 64.0)
+	_was_at = hero.world
 	var mid := _mid()
 	if open_sky:
 		run += run_by * dt
