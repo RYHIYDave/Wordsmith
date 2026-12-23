@@ -41,9 +41,26 @@ var _ptrim := 0
 const PACK_KEEP := 6000
 
 
+## THE MAGE PAINTED ANEW (src/art/mage_anew.ts; every list of hers baked by tools/mage_anew_bake.ts into a folder of its own, laid out as
+## today's): off; `--mageanew=1` on for a run (main.gd), before her pictures are first asked for. All of her or nothing: her own staff and
+## the six others, in a dungeon and in town, her class card, her doll in the inventory, and her braids' ends (tails_of).
+static var MAGE_ANEW := false
+const ANEW_DIR := "res://assets/heroes_anew"
+
+
+## The heroes' tails (clips.json `tails`), the Mage's braids as she is painted now.
+static func tails_of(tails: Dictionary) -> Dictionary:
+	if MAGE_ANEW:
+		tails = tails.duplicate()
+		tails.merge(JSON.parse_string(FileAccess.get_file_as_string(ANEW_DIR + "/tails.json")), true)
+	return tails
+
+
 ## `cls`: of a group that holds several heroes (the class cards, `cards`), which. The Brawler is baked only as the veteran
 ## (game/veteran.ts VETERAN, on): a place with no other key takes its veteran's.
 func _init(dir: String, group: String, place := "dungeon", cls := "") -> void:
+	if MAGE_ANEW and (group == "mage" or group.begins_with("mage-") or (group == "cards" and cls == "mage")):
+		dir = ANEW_DIR
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, Anew.group(group, cls)]))
 	for s in data["sheets"]:
 		sheets.append(load("%s/%s" % [dir, s]))

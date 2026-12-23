@@ -263,7 +263,7 @@ func _on_bought(cls: String) -> void:
 ## the things done left standing, and the tails.
 func _new_fig() -> Dictionary:
 	return {"stood": 0.0, "wait": 4.0, "turn": 0, "gap": 0.0, "doing": 0, "doingT": 0.0, "loopFrom": 0.0, "runAt": -1.0, "sinceStop": -1.0,
-		"stopOf": 0, "tails": Tails.new(D["tails"]), "shown": {}, "gone": 0.0}
+		"stopOf": 0, "tails": Tails.new(BakedHero.tails_of(D["tails"])), "shown": {}, "gone": 0.0}
 
 
 ## figure.ts reset: a card that has just come on screen. `wait` before the first thing done; `turn`, which of the two first; `gap`

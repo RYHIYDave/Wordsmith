@@ -462,6 +462,12 @@ var _tails_back: Node2D
 var _tails_front: Node2D
 ## (the lights his frame gives off, a lit crystal, and his feather's: added, over his picture: render/figure.ts lights)
 var _lights: Node2D
+## HIS LIGHT ON THE GROUND AND BEHIND HIM, NEVER OVER HIM: the pool behind him and what his frame gives off were added over a pale floor and
+## over his own picture, and washed him out. On: they lie flat on the floor round his feet and, fainter, as a halo behind the thing that
+## shines, drawn before his picture, and the weaker the brighter the ground is (figure_glow.gd under). All six heroes; the friend's cyan
+## as ever. OFF; `--heroglowbehind=1` on for a run (main.gd).
+static var HERO_GLOW_BEHIND := false
+var _pools: Array = []
 ## (the seconds since his tails were last moved on: they are moved once a frame, however often his picture is chosen)
 var _tails_dt := 0.0
 ## WARPED IN (main.ts enter; render.ts `coming`, ARRIVE_IN): a hero just come into the world, picked on a class card, comes together
@@ -571,7 +577,7 @@ var stays_down := false
 
 func _ready() -> void:
 	var clips_all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))
-	tails = Tails.new(clips_all["tails"])
+	tails = Tails.new(BakedHero.tails_of(clips_all["tails"]))
 	# (ATTACK SPEED: the greatsword's pictures' own times, his Strike's blow picture among them, to clock them by his pace: _show)
 	_clips_gs = clips_all["warrior"]["lists"]
 	_aura = Sprite2D.new()
@@ -579,6 +585,13 @@ func _ready() -> void:
 	_aura.material = Glow.added()
 	_aura.visible = false
 	add_child(_aura)
+	for under in [true, false]:
+		var pool := Node2D.new()
+		pool.material = Glow.under() if under else Glow.added()
+		pool.draw.connect(_draw_pool.bind(pool))
+		pool.visible = false
+		_pools.append(pool)
+		add_child(pool)
 	_tails_back = Node2D.new()
 	_tails_back.draw.connect(func(): tails.draw_on(_tails_back, 0.0, -_lift, false, 2.0, _tails_mod()))
 	add_child(_tails_back)
@@ -3676,7 +3689,10 @@ func _with(f: Dictionary, side: int) -> void:
 	var ax := float(p["ax"])
 	var ay := float(p["ay"])
 	var au = p.get("aura")
-	_aura.visible = au != null and _sprite.modulate.a >= 1.0 and visible and _coming <= 0.0 and ride_lift > -0.5
+	_aura.visible = au != null and _sprite.modulate.a >= 1.0 and visible and _coming <= 0.0 and ride_lift > -0.5 and not HERO_GLOW_BEHIND
+	for pool in _pools:
+		pool.visible = HERO_GLOW_BEHIND
+		pool.queue_redraw()
 	if _aura.visible:
 		_aura.position = Vector2((float(au["x"]) - ax) * 2.0 * (-1.0 if _flip else 1.0), (float(au["y"]) - ay) * 2.0 - _lift)
 		_aura.scale = Vector2.ONE * float(au["r"]) * 4.0 / 64.0
@@ -3696,10 +3712,39 @@ func _with(f: Dictionary, side: int) -> void:
 	_lights.queue_redraw()
 
 
+## His light behind him (HERO_GLOW_BEHIND): the pool round his feet, flat on the floor; and of each thing on him that shines, its own pool on
+## the floor below it and a halo behind him where it is.
+func _draw_pool(on: Node2D) -> void:
+	if _shown.is_empty() or not visible or _coming > 0.0 or ride_lift <= -0.5:
+		return
+	var whole := clampf(_sprite.modulate.a, 0.0, 1.0)
+	if whole <= 0.02:
+		return
+	var p: Dictionary = _shown["part"]
+	var way := -1.0 if _flip else 1.0
+	var au = p.get("aura")
+	if au != null and whole >= 1.0:
+		var r := float(au["r"]) * 2.0
+		var c := Glow.tint(au, 1.5)
+		on.draw_texture_rect(Glow.tex(), Rect2(-r, -r * 0.5, r * 2.0, r), false, c)
+	var all: Array = []
+	for l in p.get("lights", []):
+		all.append([l, Vector2((float(l["x"]) - float(p["ax"])) * 2.0 * way, (float(l["y"]) - float(p["ay"])) * 2.0)])
+	for l in tails.lights():
+		all.append([l, Vector2(float(l["x"]), float(l["y"])) * 2.0])
+	for one in all:
+		var r: float = float(one[0]["r"]) * 2.0
+		var at: Vector2 = one[1]
+		var c := Glow.tint(one[0])
+		c.a *= whole
+		on.draw_texture_rect(Glow.tex(), Rect2(at.x - r, -r * 0.5, r * 2.0, r), false, Color(c, c.a * 0.7))
+		on.draw_texture_rect(Glow.tex(), Rect2(at.x - r * 0.6, at.y - _lift - r * 0.6, r * 1.2, r * 1.2), false, Color(c, c.a * 0.8))
+
+
 ## (render/figure.ts lights; engine/px.ts drawLights, drawGlow) What his frame gives off (a lit crystal: the bake's part `lights`,
 ## {x, y, r, color, a}, game pixels) and the light his feather carries (tails.gd lights), added, over his picture; out as he falls.
 func _draw_lights() -> void:
-	if _shown.is_empty() or not visible or _coming > 0.0 or ride_lift <= -0.5:
+	if HERO_GLOW_BEHIND or _shown.is_empty() or not visible or _coming > 0.0 or ride_lift <= -0.5:
 		return
 	var lit := clampf(_sprite.modulate.a, 0.0, 1.0)
 	if lit <= 0.02:

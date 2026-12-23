@@ -1305,6 +1305,12 @@ func _ready() -> void:
 	# (THE FRAME CAP, on at 60 on Android since 17 Dec 2026 (an iPhone, a computer, a --touch=1 check: none): frame_cap.gd)
 	preload("res://scripts/frame_cap.gd").apply(self)
 	# (THE CRESTS THAT READ, monster.gd CREST_FEW, on at 2: `--crestfew=0` for today's way, `1` or `3` for the others)
+	# (THE MAGE PAINTED ANEW, baked_hero.gd MAGE_ANEW, off: --mageanew=1 on for a run)
+	if _arg("mageanew") != "":
+		BakedHero.MAGE_ANEW = _arg("mageanew") == "1"
+	# (HIS LIGHT BEHIND HIM, hero.gd HERO_GLOW_BEHIND, off: --heroglowbehind=1 on for a run)
+	if _arg("heroglowbehind") != "":
+		preload("res://scripts/hero.gd").HERO_GLOW_BEHIND = _arg("heroglowbehind") == "1"
 	if _arg("crestfew") != "":
 		preload("res://scripts/monster.gd").CREST_FEW = int(_arg("crestfew"))
 	# (THE BOSSES' DEATHS SEEN WHOLE, monster.gd BOSS_DEATHS, on at 3: `--bossdeaths=0` for today's way, `1` (held back) or `2` (laid clear))
@@ -6190,6 +6196,23 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE CITY'S FIVE WORDS: check_citywords.gd)
 	if _arg("only") == "citywords":
 		await preload("res://scripts/check_citywords.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE MAGE PAINTED ANEW, today and new on one moment: --only=mageanew, check_mage_anew.gd)
+	if _arg("only") == "mageanewfilm":
+		await preload("res://scripts/film_mage_anew.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "mageanewrest":
+		await preload("res://scripts/check_mage_anew.gd").new().rest(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "heroglow":
+		await preload("res://scripts/check_mage_anew.gd").new().glow(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "mageanew":
+		await preload("res://scripts/check_mage_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CRESTS THAT READ: --only=crests --crestfew=0..3, check_crests.gd)

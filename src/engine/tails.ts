@@ -49,6 +49,9 @@ export interface TailDef {
    * its upper edge lit, its under side dark, two folds running slantwise down it, dark where it comes out from under the knot.
    */
   cloth?: readonly [string, string, string, string, string];
+  /** The colour of the seam round it, where it is not the style's ink; and, for a plait, how many pixels long each crossing of it is. */
+  seam?: string;
+  weave?: number;
 }
 
 /** Where a tail is fixed on a frame. */
@@ -127,6 +130,7 @@ export class Tails {
   private mask = new Uint8Array(PW * PH);
   /** (how far down its tail each pixel of cloth painted anew is, 0 to 255) */
   private along = new Uint8Array(PW * PH);
+  private cross: Uint8Array | null = null;
 
   constructor(private defs: Readonly<Record<string, TailDef>>) {}
 
@@ -341,6 +345,9 @@ export class Tails {
     let y1 = -1;
     const tones: [number, number, number][] = [];
     const tips: ([number, number, number] | null)[] = [];
+    const seams: [number, number, number][] = [];
+    const weaves: number[] = [];
+    const cross = (this.cross ??= new Uint8Array(PW * PH));
     let k = 0;
     let barb = 0;
     for (const [id, c] of this.chains) {
@@ -355,6 +362,9 @@ export class Tails {
       tones.push(rgb(d.dark), rgb(d.mid), rgb(d.light));
       tips.push(d.tip ? rgb(d.tip) : null);
       cloths.push(d.cloth ? d.cloth.map(rgb) : null);
+      seams.push(d.seam ? rgb(d.seam) : [INK[0], INK[1], INK[2]]);
+      const weave = d.weave ?? 0;
+      weaves.push(weave);
       // discs strung along the chain, half a picture pixel apart
       for (let i = 0; i < d.n; i++) {
         const ax = (c.p[i * 2] - this.ox) * 2 + HW;
@@ -391,6 +401,12 @@ export class Tails {
                   this.sun[m] = (bx - ax) * 0.8 - (by - ay) * 0.6 > 0 ? 1 : -1;
                 }
               }
+              // (a plait: how far down its crossing a pixel is, each crossing a chevron with its point down the middle)
+              if (weave) {
+                const l = Math.hypot(bx - ax, by - ay) || 1;
+                const down = (i + u) * d.seg * 2 + (ex * (bx - ax) + ey * (by - ay)) / l;
+                cross[py * PW + px] = Math.floor(down + Math.abs(ex * (by - ay) - ey * (bx - ax)) / l + 60) % weave;
+              }
               if (px < x0) x0 = px;
               if (px > x1) x1 = px;
               if (py < y0) y0 = py;
@@ -419,12 +435,14 @@ export class Tails {
         const o = i * 4;
         const m = mask[i];
         if (m === 0) {
-          // the seam: an empty pixel beside a filled one (none round cloth painted anew)
+          // the seam: an empty pixel beside a filled one, in that one's own seam colour (none round cloth painted anew)
           const by = mask[i - 1] || mask[i + 1] || mask[i - PW] || mask[i + PW];
-          if (by && !cloths[(by > 100 ? by - 100 : by) - 1]) {
-            out[o] = INK[0];
-            out[o + 1] = INK[1];
-            out[o + 2] = INK[2];
+          const of = (by > 100 ? by - 100 : by) - 1;
+          if (by && !cloths[of]) {
+            const ink = seams[of];
+            out[o] = ink[0];
+            out[o + 1] = ink[1];
+            out[o + 2] = ink[2];
             out[o + 3] = 255;
           } else out[o + 3] = 0;
           continue;
@@ -469,7 +487,8 @@ export class Tails {
           out[o + 3] = 255;
           continue;
         }
-        const tone = b <= 1 && a > 1 ? 0 : a <= 1 ? 2 : b <= 2 && a > 2 ? 0 : a <= 2 && b > 2 ? 2 : 1;
+        const plain = b <= 1 && a > 1 ? 0 : a <= 1 ? 2 : b <= 2 && a > 2 ? 0 : a <= 2 && b > 2 ? 2 : 1;
+        const tone = !weaves[id - 1] ? plain : cross[i] === 0 ? 0 : cross[i] === 1 ? Math.min(2, plain + 1) : plain;
         const c = tones[(id - 1) * 3 + tone];
         out[o] = c[0];
         out[o + 1] = c[1];

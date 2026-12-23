@@ -42,6 +42,7 @@ var placed := false
 var mask := PackedByteArray()
 ## (CLOTH PAINTED ANEW, a def's `cloth`, engine/tails.ts: five tones, no seam round it; how far down its tail each pixel is, 0 to 255)
 var along := PackedByteArray()
+var cross := PackedByteArray()
 ## (the two patches as last painted: their pictures, and the box of each that was painted, or an empty Rect2i)
 var tex := {false: null, true: null}
 var box := {false: Rect2i(), true: Rect2i()}
@@ -284,6 +285,9 @@ func paint(over: bool) -> Rect2i:
 	var tones: Array = []
 	var tips: Array = []
 	var cloths: Array = []
+	# (a braid of the Mage painted anew, src/engine/tails.ts `seam` and `weave`: its own seam, and its crossings)
+	var seams: Array = []
+	var weaves: Array = []
 	var k := 0
 	var barb := 0
 	for id_ in chains:
@@ -309,6 +313,11 @@ func paint(over: bool) -> Rect2i:
 		tips.append(_rgb(d["tip"]) if d.has("tip") else null)
 		var cloth_on := d.has("cloth")
 		cloths.append(d["cloth"].map(_rgb) if cloth_on else null)
+		seams.append(_rgb(d["seam"]) if d.has("seam") else INK)
+		var weave := int(d.get("weave", 0))
+		weaves.append(weave)
+		if weave > 0 and cross.is_empty():
+			cross.resize(PW * PH)
 		var n := int(d["n"])
 		var w0 := float(d["w0"])
 		var w1 := float(d["w1"])
@@ -350,6 +359,10 @@ func paint(over: bool) -> Rect2i:
 								_far[m_] = t
 								_wide[m_] = (ex * (by - ay) - ey * (bx - ax)) / maxf(0.0001, sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)))
 								_sun[m_] = 1.0 if (bx - ax) * 0.8 - (by - ay) * 0.6 > 0.0 else -1.0
+						if weave > 0:
+							var l := maxf(0.001, sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)))
+							var down := (i + u) * float(d["seg"]) * 2.0 + (ex * (bx - ax) + ey * (by - ay)) / l
+							cross[py * PW + px] = int(floorf(down + absf(ex * (by - ay) - ey * (bx - ax)) / l + 60.0)) % weave
 						if px < x0:
 							x0 = px
 						if px > x1:
@@ -381,7 +394,7 @@ func paint(over: bool) -> Rect2i:
 			var o := i * 4
 			var m: int = mask[i]
 			if m == 0:
-				# the seam: an empty pixel beside a filled one (none round cloth painted anew)
+				# the seam: an empty pixel beside a filled one, in that one's own seam colour (none round cloth painted anew)
 				var by: int = mask[i - 1]
 				if by == 0:
 					by = mask[i + 1]
@@ -389,10 +402,12 @@ func paint(over: bool) -> Rect2i:
 					by = mask[i - PW]
 				if by == 0:
 					by = mask[i + PW]
-				if by != 0 and cloths[(by - 100 if by > 100 else by) - 1] == null:
-					work[o] = INK[0]
-					work[o + 1] = INK[1]
-					work[o + 2] = INK[2]
+				by = by - 100 if by > 100 else by
+				if by != 0 and cloths[by - 1] == null:
+					var ink: Array = seams[by - 1]
+					work[o] = ink[0]
+					work[o + 1] = ink[1]
+					work[o + 2] = ink[2]
 					work[o + 3] = 255
 				else:
 					work[o + 3] = 0
@@ -436,6 +451,8 @@ func paint(over: bool) -> Rect2i:
 				work[o + 3] = 255
 				continue
 			var tone := 0 if (b <= 1 and a > 1) else (2 if a <= 1 else (0 if (b <= 2 and a > 2) else (2 if (a <= 2 and b > 2) else 1)))
+			if int(weaves[id - 1]) > 0:
+				tone = 0 if cross[i] == 0 else (mini(2, tone + 1) if cross[i] == 1 else tone)
 			var col: Array = tones[(id - 1) * 3 + tone]
 			work[o] = col[0]
 			work[o + 1] = col[1]
