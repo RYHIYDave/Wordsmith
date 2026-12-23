@@ -8,6 +8,7 @@
 ##   off      the switch off: where he would lie, no king, and none of his pictures taken in
 ##   intro    his entrance (boss_cines/sandking.gd), the hero walking into the bowl; a still every WS_SK_EVERY seconds (none: for --write-movie)
 ##   look     stills of each move and mark
+##   armyfall (with --kingarmy=1) the hero falls among his ranks, in the still field and before the fort, and wakes: all as before the fight
 ##   armyfilm (with --kingarmy=1) one fight of him with his army, all five parts, for --write-movie; WS_SK_LIFE: the share of his life he has in it
 ##   army     (with --kingarmy=1) stills of what is new: the rabble, the ranks, the wall, the throw, the still field, on his back, the fort
 ##   With `--desert=1 --sandking=1`, where the open dunes are: in their bowl. Without: on the practice room's floor.
@@ -40,6 +41,7 @@ func run(main, hero, d: String) -> void:
 		"moth": await _moth()
 		"army": await _army()
 		"armyfilm": await _army_film()
+		"armyfall": await _army_fall()
 		"off": await _off()
 		"still": await _still_hero()
 		"intro": await _intro()
@@ -736,6 +738,50 @@ func _army_film() -> void:
 	_still()
 	await M._wait(6.6)
 	print("SANDKING FILM to %d" % Engine.get_frames_drawn())
+
+
+func _army_fall() -> void:
+	var bad := 0
+	for what in ["ranks", "field", "fort"]:
+		await _begin("warrior")
+		h.practice = false
+		h.unhurt = true
+		var home: Vector2 = boss.h2._home()
+		var H = boss.h2
+		match what:
+			"ranks":
+				await _till(func(): return H.host != null and not H.host.ranks.is_empty(), 25.0, "ranks")
+			"field":
+				await _till(func(): return H.host != null, 5.0, "his host")
+				H.a1["drummed"] = 2
+				boss.life = boss.max_life * float(H.STOPS[0])
+				await _till(func(): return H.heaps.size() > 0, 20.0, "the field")
+				await M._wait(1.0)
+			"fort":
+				await _till(func(): return H.host != null, 5.0, "his host")
+				H.a1["stop"] = 2
+				boss.life = boss.max_life * float(H.STOPS[2])
+				await _till(func(): return H.riders.size() >= 5, 25.0, "the fort")
+		h.unhurt = false
+		h.stays_down = true
+		h._invuln = 0.0
+		h.life = 0.0
+		h._fall()
+		var t := 0.0
+		while t < 5.0 and M._mini.open != "death":
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+		M._mini._press("death")
+		await M._wait(1.5)
+		var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.is_queued_for_deletion())
+		var kings: Array = L.filter(func(m): return m.kind == "sandking")
+		var heaps: int = L.filter(func(m): return m.kind == "king_heap").size()
+		var men: Array = L.filter(func(m): return m.kind == "king_soldier")
+		var ok: bool = kings.size() == 1 and kings[0].life == kings[0].max_life and heaps == 0 and h.alive and (men.is_empty() or men.all(func(m): return m.h2.host == kings[0].h2.host))
+		print("SANDKING FALL among the %s: %s (kings %d, whole %s, heaps %d, his people %d; he lies %.1f tiles from his place)" % [what, "OK" if ok else "WRONG", kings.size(), kings.size() == 1 and kings[0].life == kings[0].max_life, heaps, men.size(), kings[0].world.distance_to(home) if kings.size() > 0 else -1.0])
+		bad += 0 if ok else 1
+		h.stays_down = false
+	print("SANDKING FALL: %s" % ("PASS" if bad == 0 else "FAIL"))
 
 
 func _army() -> void:

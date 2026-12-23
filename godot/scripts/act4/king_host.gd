@@ -119,6 +119,8 @@ func call_up(n: int) -> void:
 
 ## THE RANKS: those that run about fall in, spears first, then shields, then spears again.
 func form() -> void:
+	# (as many as it takes: those felled since the first clap are made up out of the sand)
+	call_up(15)
 	var L := alive(["run", "nip", "rise"])
 	var h: Vector2 = hero().world
 	L.sort_custom(func(a, b): return a.world.distance_squared_to(king.world) < b.world.distance_squared_to(king.world))
@@ -149,6 +151,8 @@ func form() -> void:
 		ranks.append(r)
 		for m in some:
 			m.h2.carries = w[0]
+			if m.h2.does == "rise":
+				continue
 			m.h2.do("slot")
 			FX.burst(king.get_parent(), "foot", MK.on(king.mgr.perils, m.world), 0, 0.0, 0.8, randf() < 0.5)
 		_place_rank(r)
@@ -172,7 +176,7 @@ func _place_rank(r: Dictionary) -> void:
 
 
 func _filled(r: Dictionary) -> void:
-	r["men"] = (r["men"] as Array).filter(func(m): return is_instance_valid(m) and not m.dead and m.h2.does in ["slot", "low"])
+	r["men"] = (r["men"] as Array).filter(func(m): return is_instance_valid(m) and not m.dead and m.h2.does in ["slot", "low", "rise"])
 
 
 ## THE RANKS BROKEN: helmets slip, all of them blind for `secs`.
@@ -280,7 +284,8 @@ func _lower(r: Dictionary) -> void:
 	tally["charges"] += 1
 	var wide: float = (r["men"].size() - 1) * APART / 2.0 + 0.5
 	for m in r["men"]:
-		m.h2.do("low")
+		if m.h2.does == "slot":
+			m.h2.do("low")
 	king.mgr.perils.list.append({"kind": "a1", "a1": "sandking:lane", "x": r["c"].x, "y": r["c"].y, "fx": r["f"].x, "fy": r["f"].y, "t": 0.0, "hit": 0.0, "dur": float(SPEARS["lead"]) + (float(SPEARS["far"]) - 1.4) / float(SPEARS["pace"]), "dmg": 0.0, "done": 0,
 		"a": 0.0, "b": 0.0, "c": 0.0, "d": 0.0, "hand": 1, "src": king, "by": king.blow(), "fig": king.art, "from": 0.4, "to": SPEARS["far"], "half": wide, "lead": SPEARS["lead"], "rank": true})
 	king.h2.sound(king, "crank_turn", 0.7)

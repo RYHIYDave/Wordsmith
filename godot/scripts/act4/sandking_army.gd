@@ -29,11 +29,12 @@ const LOOKS := [9.0, 8.0, 7.0]
 const BREAKS := 0.045
 const BEATS := 11
 const DAZED := 5.5
-const BELLY := 1.8
-const BELLY_LOOPS := 5
+const BELLY := 1.6
+const BELLY_LOOPS := 4
 const SEATS := 10
-const GUARDED := 0.45
+const GUARDED := 0.4
 const IN_ORDER := 6
+const LONG := 34.0
 const OPEN := 1.25
 const WARDED := 0.34
 const KNOCK := 0.007
@@ -83,6 +84,7 @@ func acts() -> Array:
 
 func spawned(m) -> void:
 	super.spawned(m)
+	m.tree_exiting.connect(_left)
 	a1["ph"] = 2
 	a1["stop"] = 0
 	a1["part"] = 0
@@ -94,6 +96,16 @@ func spawned(m) -> void:
 	a1["volley_cd"] = 6.0
 
 
+## (he is taken off the floor: the hero has fallen, or left: his people and his heaps go with him)
+func _left() -> void:
+	for h in heaps:
+		if is_instance_valid(h):
+			h.mgr.take_off(h)
+	heaps.clear()
+	if host != null:
+		host.end()
+
+
 func part() -> int:
 	return int(a1.get("part", 0))
 
@@ -102,6 +114,9 @@ func part() -> int:
 ## WHAT MUST HAVE HAPPENED before a part gives way to the next, however hard he is struck: the drum beaten, broken or not (twice before the
 ## second still field); a handful of his people thrown. Near the mark with that still to come, his guard closes.
 func _due(s: int) -> bool:
+	# (never waited for longer than LONG: his people may be too few for it)
+	if float(tally["parts"].get(part(), 0.0)) > LONG:
+		return true
 	return [int(a1.get("drummed", 0)) >= 1, int(a1.get("drummed", 0)) >= 2, true, int(tally["volleys"]) >= 1, true][s]
 
 
@@ -127,11 +142,11 @@ func _guard() -> float:
 	if float(a1.get("open_t", 0.0)) > 0.0:
 		return OPEN
 	if part() == 3 and not riders.is_empty():
-		return lerpf(1.0, WARDED, clampf(float(riders.size()) / SEATS, 0.0, 1.0))
+		return lerpf(1.0, WARDED, clampf(float(riders.size()) / SEATS, 0.0, 1.0)) + maxf(0.0, (float(tally["parts"].get(3, 0.0)) - 30.0) / 30.0)
 	if _open_now() or part() == 4 or host == null:
 		return 1.0
 	# (his people tire: a hero who cannot break the beat is not kept at it for ever)
-	return minf(1.0, GUARDED + 0.45 * int(a1.get("stood", 0))) if host.alive(["run", "nip", "slot", "low", "rise", "throw"]).size() >= IN_ORDER else 1.0
+	return minf(1.5, GUARDED + 0.45 * int(a1.get("stood", 0)) + maxf(0.0, (float(tally["parts"].get(part(), 0.0)) - 20.0) / 22.0)) if host.alive(["run", "nip", "slot", "low", "rise", "throw"]).size() >= IN_ORDER else 1.0
 
 
 ## (his sting stuck in the sand, or lying spent after the sweep)
@@ -185,20 +200,20 @@ func _shown(m) -> Dictionary:
 func _choose(m, dist: float) -> int:
 	var fit: int = host.alive(["run", "nip", "slot", "rise"]).size() if host != null else 0
 	var p := part()
-	if p < 4 and host != null and a1.get("then") == null:
+	if p < 4 and host != null and a1.get("then") == null and (str(a1.get("last", "")) != "clap" or int(a1["claps"]) % 2 == 1):
 		if p == 3:
 			if float(a1["clap_cd"]) <= 0.0 and host.men.size() + riders.size() < 14:
 				a1["claps"] = 0
 				return _at("clap")
-		elif float(a1["clap_cd"]) <= 0.0 and host.ranks.is_empty():
+		elif float(a1["clap_cd"]) <= 0.0 and host.ranks.is_empty() and int(a1.get("formed", 0)) == 0:
 			# (the first clap calls, the second sets them in ranks; few left, he calls again)
 			if int(a1["claps"]) % 2 == 0 or fit >= 7:
 				return _at("clap")
 			a1["claps"] = 0
 			return _at("clap")
-		if p == 3 and float(a1["volley_cd"]) <= 0.0 and riders.size() >= 3:
+		if p == 3 and float(a1["volley_cd"]) <= 0.0 and riders.size() >= 2:
 			return _at("volley")
-		if p < 3 and float(a1["drum_cd"]) <= 0.0 and not host.ranks.is_empty() and str(a1.get("last", "")) != "clap":
+		if p < 3 and float(a1["drum_cd"]) <= 0.0 and (not host.ranks.is_empty() or int(a1.get("formed", 0)) == 1) and str(a1.get("last", "")) != "clap":
 			return _at("drum")
 	# (his own; the burrow only from the second part on, and never while the ranks wait for the beat)
 	var got := super._choose(m, dist)
@@ -282,6 +297,7 @@ func _stops(m) -> void:
 
 
 func _begin_then(m) -> void:
+	a1["formed"] = 0
 	var w := str(a1["then"])
 	a1["then"] = null
 	a1["stop"] = int(a1["stop"]) + 1
@@ -459,6 +475,7 @@ func start(m, a: Dictionary, hero) -> void:
 			_throw_riders(m, hero, float(a["hit"]))
 		"drum":
 			tally["drums"] += 1
+			a1["formed"] = 0
 			a1["beats"] = BEATS
 			a1["drum_life"] = m.life
 			a1["broke"] = 0
@@ -490,6 +507,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 					a1["clap_cd"] = [4.6, 3.0, 3.0, 11.0, 0.0][part()]
 				else:
 					host.form()
+					a1["formed"] = 1
 					a1["clap_cd"] = 9.0
 					a1["drum_cd"] = 0.7
 		"volley":

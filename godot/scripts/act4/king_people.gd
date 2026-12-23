@@ -17,7 +17,7 @@ const DEF := {"kind": "king_soldier", "name": "Helmet Scorpion", "life": 1, "dmg
 	"ranged": false, "projSpeed": 0, "keepMax": 0, "element": "phys", "aoe": 0, "minDepth": 99, "weight": 0, "size": "small"}
 ## (its life, two blows of a hero of that floor at most; its own blow, which each thing it does takes a share of)
 const LIFE := 420.0
-const BLOW := [64.0, 86.0]
+const BLOW := [84.0, 112.0]
 const NIP := {"dmg": 0.55, "at": 1.05, "reach": 1.35, "every": [1.6, 2.8]}
 const GAIT := {"pace": 2.0, "cycle": 8.0 / 30.0, "setOff": 0.0, "halt": 0.0, "stopAt": 1.0, "slack": 0.2, "trueBack": true}
 
@@ -145,7 +145,8 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	match does:
 		"rise":
 			if t - wait > 26.0 / 30.0:
-				do("run")
+				# (one called straight into a rank goes to its place in it)
+				do("slot" if carries != "" else "run")
 			elif t >= wait and t - dt < wait:
 				FX.burst(m.get_parent(), "foot", MK.on(m.mgr.perils, m.world), 0, 2.0, 1.2, randf() < 0.5)
 		"run":
