@@ -12,6 +12,8 @@ const BACK := 0.8
 const EASE := 2.2
 const SOFT := 4.6
 const QUICK := 6.6
+## (picture pixels a second, at most: he may come up far from the hero)
+const FASTEST := 520.0
 const TOWARD := 0.34
 const TOWARD_UNDER := 0.2
 ## (picture pixels: how far his pictures reach over, under and to either side of the ground he stands on: tail and sweep at their widest)
@@ -63,6 +65,7 @@ func _process(dt: float) -> void:
 	var w := QUICK if _rising() else SOFT
 	var h := minf(dt, 0.05)
 	going += ((to - look) * w * w - going * 2.0 * w) * h
+	going = going.limit_length(FASTEST)
 	look += going * h
 	fastest = maxf(fastest, going.length())
 	if not here and look.length() < 0.6 and z == 1.0:
