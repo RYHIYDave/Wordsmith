@@ -122,10 +122,15 @@ export function drummer(yaw: number, k: number, beat = 1, C: Canvas = DRUMMER_CA
   const head = g.sc.mat({ ramp: DRUM, crease: 0.1, paint: (h) => {
     const q = sub(g.own(h), dc), a = dot3(q, y), b = dot3(q, z), r = Math.hypot(a, b);
     const n = hash(Math.floor(a / 5), Math.floor(b / 5), 8);
+    const far = Math.hypot(a + 8, b), fold = mod(Math.atan2(b, a + 8) * 2.4, 1);
+    if (beat > 0 && far > 9 && far < 24 && fold < 0.16) return shadeOf(DRUM, h.tone - 1.3);
     if (r < 13 + n * 2 && r > 10.5 + n * 2) return shadeOf(DRUM, h.tone - 1.2);
     return Math.abs(a - 9 - Math.sin(b * 0.5)) < 0.7 && b > -4 ? DRUM[0] : r > 22 ? shadeOf(DRUM, h.tone - 1) : n > 0.86 ? shadeOf(DRUM, h.tone - 0.8) : null;
   } });
-  g.ellOn(head, 'skin', add(dc, mul(ax, 12.5)), mul(y, R - 0.6), mul(z, R - 0.6), mul(ax, 2.2), 0.3);
+  // (IT GIVES UNDER THE BLOW: driven in to a hollow where the shoe went into it, its folds run from there to the rim)
+  const HOLLOW: V3 = add(add(dc, mul(ax, 15)), mul(y, -8));
+  g.ellOn(head, 'skin', add(dc, mul(ax, 8.2)), mul(y, R - 0.6), mul(z, R - 0.6), mul(ax, 6.6), 0.3);
+  if (beat > 0) { const V = (q: V3): V3 => mul(add(add(mul(g.F, q[0]), mul(g.L, q[1])), [0, 0, q[2]]), k); g.sc.ell(head, 'skin', g.W(HOLLOW), [V(mul(y, 17)), V(mul(z, 17)), V(mul(ax, 1 + 5 * beat))], 2 * k, { carve: true }); }
   for (let i = 0; i < 13; i++) { const a = (i / 13) * TAU, b = ((i + 0.5) / 13) * TAU; g.rod(rope, 'lace', [at(12, a, R + 3), at(-11, b, R + 1.5), at(12, ((i + 1) / 13) * TAU, R + 3)], [0.9, 0.9, 0.9], 0.1); }
   // (the chains it hangs by, over the shoulders)
   for (const s of [1, -1]) {
@@ -135,7 +140,7 @@ export function drummer(yaw: number, k: number, beat = 1, C: Canvas = DRUMMER_CA
   for (let i = 0; i < 9; i++) drip(at(-10 + i * 2.4, Math.PI / 2 + (i % 2 ? 0.3 : -0.3) * (z[2] > 0 ? -1 : 1) + (z[2] > 0 ? Math.PI : 0), R + 1), 5 + hash(i, 2, 5) * 11, 1.4);
 
   // THE TRUNK, thrown up and out and brought down like a flail: its end, shod in iron, on the skin
-  const hit = add(add(dc, mul(ax, 15 - beat * 1.5)), mul(y, -8));
+  const hit = add(add(dc, mul(ax, 15 - beat * 4.5)), mul(y, -8));
   const root = H.to([79, 0, 85]);
   const P: V3[] = [];
   const c1 = add(root, [32, -2, 58]), c2 = add(hit, [66, -4, 58]);
