@@ -30,7 +30,7 @@ const HALL := """
 				vec2 d2 = q - sun.xy;
 				vec2 g2 = floor(w / 2.0);
 				float grain = fract(sin(dot(g2, vec2(12.9898, 78.233))) * 43758.5453);
-				v = own * 0.36 - 0.12 + add * 0.5;
+				v = (own * 0.36 - 0.12 + add * 0.5) * (1.0 - hall.w);
 				float up2 = z < 0.9 && f == 0 ? 1.0 : 0.0;
 				if (sun.z > 0.0) {
 					float r = length(d2) / sun.z + 0.05 * sin(atan(d2.y, d2.x) * 9.0) + 0.05 * (grain - 0.5);
@@ -65,8 +65,32 @@ uniform vec3 from = vec3(0.0, 0.0, 999.0);
 uniform float fade = 0.0;
 // (what lies on the floor lies on this room's: its middle's own corner, tiles; 0: not asked)
 uniform vec2 room = vec2(0.0);
+// (HE AS A STATUE, boss_cines/pharaoh2.gd: x how much of him is stone, y how light it is where no sun is on it, z his eyes shut in it; where the
+// sun has been he is himself: `disc`s, dots from his foot, and the `beam` now; `falls`: a statue going to pieces)
+uniform vec3 stone = vec3(0.0);
+uniform vec2 foot = vec2(0.0);
+uniform vec3 disc[14];
+uniform int discs = 0;
+uniform vec3 beam = vec3(0.0);
+uniform float falls = 0.0;
 varying vec2 at;
-void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+float hs(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float vs(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hs(i), hs(i + vec2(1.0, 0.0)), f.x), mix(hs(i + vec2(0.0, 1.0)), hs(i + vec2(1.0, 1.0)), f.x), f.y); }
+void vertex() {
+	// (each piece of it goes down by itself)
+	VERTEX.y += falls * falls * (26.0 + 60.0 * fract(VERTEX.x * 0.137)); VERTEX.x += falls * falls * (fract(VERTEX.x * 0.311) - 0.5) * 40.0;
+	at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+}
+vec3 as_stone(vec3 c, vec2 p, float light) {
+	vec2 q = floor(p);
+	float l = dot(c, vec3(0.36, 0.48, 0.16)) * 1.12 + 0.03;
+	l += 0.10 * (vs(q / 7.0) - 0.5) - (vs(q / vec2(5.0, 13.0) + 31.0) > 0.80 ? 0.10 : 0.0);
+	// (the dust of all that time on whatever looks up: on his head, his shoulders, his arms)
+	float d = step(0.40, l) * step(0.40, vs(q / vec2(9.0, 4.0) + 7.0));
+	l = floor(clamp(l * 6.5 + 0.5 * (mod(q.x + q.y, 2.0) - 0.5), 0.0, 6.0)) / 6.0;
+	vec3 g = mix(vec3(0.075, 0.062, 0.125), vec3(0.70, 0.66, 0.68), l);
+	return mix(g, vec3(0.80, 0.73, 0.64), 0.42 * d) * light;
+}
 void fragment() {
 	int i = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
 	vec4 c = texelFetch(inks, ivec2(i, 0), 0);
@@ -75,6 +99,23 @@ void fragment() {
 	if (room.x > 0.0) { vec2 q = vec2(at.x / 64.0 + at.y / 32.0, at.y / 32.0 - at.x / 64.0) - room; if (q.x < -6.5 || q.y < -6.5 || q.x > 9.45 || q.y > 9.45) { c.a = 0.0; } }
 	if (from.z < 900.0 && length((at - from.xy) * vec2(1.0, 2.0)) / 45.25 > from.z) { c.a = 0.0; }
 	if (fade > 0.0 && fract(sin(dot(floor(g / 2.0), vec2(12.9898, 78.233))) * 43758.5453) < fade) { c.a = 0.0; }
+	if (stone.x > 0.0) {
+		vec2 p = at - foot;
+		float n = 13.0 * (vs(floor(p) / 9.0) - 0.5) + 7.0 * (vs(floor(p) / 3.0 + 5.0) - 0.5);
+		float in_by = -999.0;
+		for (int k = 0; k < discs; k++) { in_by = max(in_by, disc[k].z - length(p - disc[k].xy) + n); }
+		bool shut = stone.z > 0.5 && length((p - vec2(-9.0, -249.0)) / vec2(6.5, 4.0)) < 1.0;
+		float lit = beam.z > 0.0 ? clamp((beam.z - length(p - beam.xy) + 0.5 * n) / 16.0, 0.0, 1.0) : 0.0;
+		lit = floor(lit * 3.0 + 0.5) / 3.0;
+		if (in_by > 0.0 && !shut) {
+			c.rgb *= mix(0.62, 1.16, lit);
+			// (the edge of it, where the grey is just going)
+			if (in_by < 3.0) { c.rgb = mix(c.rgb, vec3(1.0, 0.86, 0.52), 0.75); }
+		} else {
+			c.rgb = as_stone(shut ? vec3(0.40) + 0.12 * c.rgb : c.rgb, p, mix(stone.y, 1.05, shut ? min(lit, 0.8) : lit));
+			if (in_by > -4.0 && hs(floor(p / 2.0)) > 0.72) { c.rgb = vec3(1.0, 0.92, 0.70); }
+		}
+	}
 	COLOR = vec4(mix(c.rgb * tint.rgb, vec3(1.0, 0.95, 0.82), white * step(0.5, c.a)), c.a);
 }
 """
@@ -155,6 +196,9 @@ var looking := true
 var scripted := false
 var _lean := Vector2.ZERO
 var _zoom := 1.0
+## (his entrance, behind a switch of its own: boss_cines/pharaoh2.gd: its stage while he stands as a statue and wakes; null otherwise)
+const Cine := preload("res://scripts/boss_cine.gd")
+var scene = null
 
 
 func lay(floor_of_it) -> void:
@@ -1179,12 +1223,28 @@ func begun_in(mgr) -> void:
 		"boss": true, "xp": 1400, "words": [], "half": [], "carries": []}, at + kp, -7, Vector2(S, S))
 	m.state = "sleep"
 	boss = m
+	if Cine.takes(m):
+		load("res://scripts/boss_cines/pharaoh2.gd").stand(self)
 
 
 func come_in(hero) -> bool:
 	var h: Vector2 = hero.world - at
 	if not hero.alive or h.y > 8.6 or h.x < -6.4 or h.x > 9.5 or h.y < -6.4:
 		return false
+	# (his entrance: begun as the hero comes in; the fight, once it has let go of him)
+	if scene != null:
+		if scene.c == null:
+			Cine.begin(boss, hero, P.main)
+			scene.c = Cine._on
+		if scene.c == null or is_instance_valid(scene.c) and not scene.c._out:
+			return false
+		scene.clear()
+		scene = null
+		kp = before(0.0, 1.4, 0)
+		play("idle", 0)
+		awake = true
+		_rest = 1.0
+		return true
 	if not awake:
 		awake = true
 		_rest = 1.0
@@ -1543,6 +1603,12 @@ func struck(where: Vector2, rad: float) -> void:
 
 const SPOTS := [Vector2(2.0, 2.0), Vector2(6.3, 1.4), Vector2(1.4, 6.3), Vector2(5.8, 5.8), Vector2(5.0, -2.2), Vector2(-2.2, 5.0)]
 func _sunshine(dt: float) -> void:
+	# (till he has stepped off his plinth the light is his entrance's)
+	_shaft.visible = scene == null or scene.dark() < 1.0
+	if scene != null and scene.dark() > 0.0:
+		_shaft_mat.set_shader_parameter("strong", snappedf(1.0 - scene.dark(), 0.25))
+		_shaft_place()
+		return
 	var was := sun_on
 	sun_on = move_toward(sun_on, _sun_want, dt / 0.35)
 	if state == "wound" and awake:
@@ -1562,9 +1628,17 @@ func _sunshine(dt: float) -> void:
 		_told["lit"] = 1
 		_light()
 	_shaft_mat.set_shader_parameter("strong", snappedf(sun_on, 0.25))
+	_shaft_place()
+	_smokes()
+
+
+func _shaft_place() -> void:
 	var o := seen(sun)
 	_shaft.get_parent().position = Vector2(o.x, (at.x + at.y + maxf(sun.x + sun.y, 0.0) - 0.4) * Iso.HH)
 	_shaft.position = Vector2(0, o.y - _shaft.get_parent().position.y)
+
+
+func _smokes() -> void:
 	# (in it his linen smokes)
 	if state == "wound" and in_sun() and awake:
 		if _clock - float(_told.get("smoke", -9.0)) > 0.13:
@@ -1641,6 +1715,11 @@ func _process(dt: float) -> void:
 		return
 	_clock += dt
 	ct += dt * _pace
+	# (the game's own retry of him: he stands there awake)
+	if scene != null and scene.c == null and not Cine.takes(boss):
+		scene.clear()
+		scene = null
+		play("idle", 0)
 	threats = threats.filter(func(t: Dictionary) -> bool: return _clock < t["until"])
 	if threats.any(func(t: Dictionary) -> bool: return t["strike"] - _clock < 0.55):
 		_still_dead(0.5)
@@ -1662,7 +1741,7 @@ func _process(dt: float) -> void:
 	_white = maxf(0.0, _white - dt / 0.14)
 	_body_mat.set_shader_parameter("white", 0.38 if _white > 0.6 else (0.16 if _white > 0.1 else 0.0))
 	var hp: Vector2 = P.hero.position
-	var behind: bool = P.hero.world.x + P.hero.world.y < at.x + at.y + kp.x + kp.y and state != "tearing"
+	var behind: bool = scene == null and P.hero.world.x + P.hero.world.y < at.x + at.y + kp.x + kp.y and state != "tearing"
 	_body_mat.set_shader_parameter("him", Vector3(hp.x, hp.y - 34.0, 1.0 if behind else 0.0))
 	# (nobody walks through his legs)
 	if state in ["wound", "bare"] and awake and clip != "lunge":

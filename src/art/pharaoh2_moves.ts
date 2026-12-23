@@ -2,7 +2,7 @@
 // first, the breast a moment after, the arms last (`lag`); the flail's three chains swing by their own weight (`Chains`). 30 frames a second;
 // `pics` are the frames that are painted, each shown till the next. tools/godot_pharaoh2.ts bakes them, eight sides each, none mirrored.
 import { rnd } from './endless_splash';
-import { crook, flail, headpiece, king, pulled, ribbon, scarab } from './pharaoh2_king';
+import { crook, flail, headpiece, chestOf, king, pulled, ribbon, scarab } from './pharaoh2_king';
 import type { Built, Pose } from './pharaoh2_king';
 import { whole } from './pharaoh2_props';
 import { BONE, FIRE, GOLD, LINEN, Mat, SKIN, Solid, add, at, clamp, cross, dir, len, mix, mul, norm, step, sub, turned, vn } from './pharaoh2_solid';
@@ -111,6 +111,30 @@ function spew(o: Solid, c: V3, d: V3, n: number, u: number, far: number, seed: n
   }
 }
 
+// --- HIS WAKING, where he has stood as a statue: straight, his feet let into a low plinth, the flail on his breast (the grey is the game's: pharaoh2.gd) ---
+export const WAKE_GOES = 1.4;
+const STATUE: Partial<Key> = {
+  hip: [0, 0, 3.92], pelvis: [0, 0, 0], chest: [0.02, 0, 0], head: [-0.16, 0, 0], shrug: [0, 0],
+  L: hand([1.72, 0.62, 4.45], [0, 0, -1], [0.1, 1, 0.05], [0.9, -0.7, -0.4]), R: hand([-0.1, 1.42, 5.35], norm([-0.72, 0.12, 0.68]), norm([0.7, 0.5, 0.5]), [-1, -0.1, -0.9]),
+  fl: foot([0.52, 0.42, 0], 0.04), fr: foot([-0.52, -0.3, 0], -0.04), ce: [1.8, 0.9, 7.1], cw: [1, 0.25, 0],
+};
+/** The plinth under him, three blocks by three: the front ones thrown up as his foot is torn out, the rest as it comes down; all of it dust soon. */
+function plinth(o: Solid, t: number): void {
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+    const n = (i + 1) * 3 + j + 1, front = i >= 0 && j >= 0, t0 = front ? 36 + (n % 3) : 50 + (n % 2), u = clamp((t - t0) / 26), h = (k: number): number => rnd(n, k, 1700);
+    const c: V3 = [i * 1.3, 0.18 + j * 1.04, 0.26], w: V3 = [0.645, 0.515, 0.26];
+    if (t < t0) { o.box(c, [w[0], 0, 0], [0, w[1], 0], [0, 0, w[2]], Mat.Stone, n); o.box([c[0], c[1], 0.05], [w[0] * 1.08, 0, 0], [0, w[1] * 1.12, 0], [0, 0, 0.07], Mat.Stone, n + 9); continue; }
+    if (u >= 1) continue;
+    for (let q = 0; q < 4; q++) {
+      const g = (k: number): number => rnd(n * 4 + q, k, 1701), d = norm([c[0] + (g(0) - 0.5), c[1] + (g(1) - 0.3), 0]), f = Math.min(1, u * 1.6), p = add(add(c, [(q % 2 - 0.5) * 0.55, ((q >> 1) - 0.5) * 0.4, 0]), d, (0.5 + 1.5 * g(2)) * (1 - (1 - f) * (1 - f)));
+      const z = Math.max(0.1, 0.2 + (1.1 + 1.6 * g(3)) * 4 * f * (1 - f) * 0.7), r = (0.2 + 0.14 * g(4)) * (1 - step(0.62, 1, u)), a = g(5) * 6 + f * 5, x: V3 = [Math.cos(a) * r, Math.sin(a) * r, 0.3 * r], y: V3 = [-Math.sin(a) * r * 0.8, Math.cos(a) * r * 0.8, 0];
+      if (r > 0.02) o.box([p[0], p[1], z], x, y, [-0.2 * r, 0, r * 0.75], Mat.Stone, n + q);
+    }
+    void h;
+  }
+}
+const on = (p: Partial<Key>): Partial<Key> => { const g = (v?: V3): V3 | undefined => v && add(v, [0, WAKE_GOES, 0]), K = p as Key; return { ...p, hip: g(K.hip), ce: g(K.ce), L: { ...K.L, p: g(K.L.p)! }, R: { ...K.R, p: g(K.R.p)! }, fl: { ...K.fl, p: g(K.fl.p)! }, fr: { ...K.fr, p: g(K.fr.p)! } } as Partial<Key>; };
+
 export const CLIPS: Clip[] = [
   { name: 'idle', len: 64, loop: true, pics: every(0, 64, 8), sides: 8, fn: (t) => { const K = blend(STAND, STAND, 0), b = wave(t, 64); K.hip = [0.04 * b, -0.1, 3.84 + 0.05 * b]; K.chest = [0.24 - 0.05 * b, 0, -0.06 + 0.03 * wave(t, 64, 0.2)]; K.head = [-0.5 + 0.04 * b, 0, -0.12 + 0.05 * wave(t, 64, 0.35)]; K.shrug = [0.1 * b, 0.1 * b]; return K; } },
   { name: 'walk', len: 48, loop: true, pics: every(0, 48, 4), sides: 8, fn: walk },
@@ -160,6 +184,18 @@ export const CLIPS: Clip[] = [
       { t: 15, p: S({ hip: [0, -0.9, 2.9], pelvis: [0.02, 0, 0], chest: [-0.42, 0, 0], head: [-0.5, 0, 0], jaw: 1.4, open: 1.1, shrug: [0.5, 0.5], L: hand([3.2, 1.2, 4.4], norm([0.2, -0.3, -1]), [0.8, 0.6, 0.1], [0.8, -0.8, 0.3], 0.35, 1.2), R: hand([-3.2, 1.2, 4.4], norm([-0.2, -0.3, 1]), [-0.8, 0.6, 0.1], [-0.8, -0.8, 0.3], 0.35, 1.2), fl: foot([1.15, 0.3, 0], 0.4, 0.15, [0.7, 1, 0.1]), fr: foot([-1.15, -0.9, 0], -0.4, 0.4, [-0.7, 1, 0.1]) }), e: 'out' },
       { t: 37, p: S({ chest: [-0.5, 0, 0], head: [-0.62, 0, 0], hip: [0, -0.8, 2.85] }), e: 'io' }, { t: 58, p: LOW, e: 'io' }],
     extra: (o, B, t) => { if (t > 13 && t < 40) { spew(o, add(B.heart, B.chest.y, 0.9), norm([B.chest.y[0], 1, -0.55]), 46, (t - 13) / 9, 3.0, 2100); spew(o, at(B.head, 0, 0.8, -0.7), norm([B.head.y[0], 1, -0.3]), 12, (t - 13) / 8, 2.2, 2200); } return {}; } },
+  // --- HIS WAKING: a scene, one side of him ---
+  { name: 'wake', len: 90, sides: [0], hit: 50, lag: 0.8, pics: [0, 10, 14, 18, 23, 28, 32, 36, 38, 41, 45, 48, 50, 53, 57, 62, 67, 72, 77, 82, 86],
+    keys: [{ t: 0, p: S({ ...STAND, ...STATUE }) }, { t: 8, p: S({}) }, { t: 17, p: S({ chest: [-0.14, 0, 0.02], head: [-0.42, 0.05, -0.05], shrug: [0.35, 0.45], hip: [0, 0, 3.9] }), e: 'out' },
+      { t: 24, p: S({ chest: [0.06, 0, 0], head: [-0.4, 0, 0.1], shrug: [0.05, 0.05] }), e: 'io' },
+      { t: 35, p: S({ hip: [-0.34, 0.0, 3.62], pelvis: [0.12, 0.08, -0.12], chest: [0.3, 0.06, -0.12], head: [-0.55, 0, 0.12], shrug: [0.3, 0.6], fl: foot([0.52, 0.42, 0], 0.04, 0.35), L: hand([2.0, 0.35, 4.4], [0, 0, -1], [0.1, 1, 0.1], [0.8, -0.7, -0.6]), ce: [2.15, 0.7, 7.05] }), e: 'io' },
+      { t: 41, p: S({ hip: [-0.36, 0.05, 3.72], pelvis: [-0.1, 0.1, -0.2], chest: [-0.12, 0.08, -0.25], fl: foot([0.7, 1.35, 1.55], 0.08, 0.1), R: hand([-2.0, 0.9, 6.3], norm([-0.5, -0.3, 0.8]), [0.2, 0.3, 1], [-1, -0.6, -0.2]) }), e: 'out' },
+      { t: 45, p: S({ hip: [-0.3, 0.2, 3.75], fl: foot([0.76, 1.95, 1.6], 0.1, -0.25), head: [-0.45, 0, 0.1] }), e: 'io' },
+      { t: 50, p: S({ hip: [0.05, 1.25, 3.3], pelvis: [0.2, 0, 0.1], chest: [0.36, 0, 0.12], head: [-0.75, 0, -0.1], shrug: [0, 0], fl: foot([0.8, 2.35, 0], 0.15), fr: foot([-0.6, -0.3, 0], -0.2, 0.45), R: hand([-2.5, 1.9, 4.3], norm([-0.5, 0.5, 0.7]), [0.2, 1, 0.05], [-0.8, -0.8, -0.5]), L: hand([2.35, 1.3, 4.1], [0, 0, -1], [0.1, 1, 0.1], [0.8, -0.7, -0.6]), ce: [2.5, 1.8, 6.95] }), e: 'in' },
+      { t: 56, p: S({ hip: [0.08, 1.4, 3.18], chest: [0.42, 0, 0.12] }), e: 'out' },
+      { t: 67, p: S({ hip: [0.2, 1.4, 3.6], pelvis: [0.1, -0.04, 0.05], chest: [0.28, 0, 0], head: [-0.6, 0, 0], fl: foot([0.78, 1.75, 0], 0.25), fr: foot([-0.72, 0.5, 0.7], -0.25, 0.3), L: hand([2.3, 1.6, 4.25], [0, 0, -1], [0.1, 1, 0.1], [0.8, -0.7, -0.6]), ce: [2.45, 2.0, 6.95], R: hand([-2.4, 2.3, 4.2], norm([-0.35, 0.3, 0.9]), [0.2, 1, 0.05], [-0.8, -0.8, -0.5]) }), e: 'io' },
+      { t: 77, p: on(STAND), e: 'io' }, { t: 90, p: S({}) }],
+    extra: (o, _B, t) => { plinth(o, t); return { glows: t > 9 ? [{ p: at(_B.head, 0.28, 0.75, 0.05), r: 0.3, k: 0.45 }] : [] }; } },
   // --- HIS END: a scene, one side of him ---
   { name: 'end', len: 190, sides: [101], lag: 0.8, pics: [0, 4, 8, 12, 16, 21, 26, 32, 38, 44, 50, ...every(56, 178, 4)],
     keys: [{ t: 0, p: LOW }, { t: 10, p: S({ hip: [0, -0.6, 3.1], pelvis: [0.05, 0, 0], chest: [-0.35, -0.1, 0.1], head: [-0.8, -0.2, -0.3], jaw: 1.3, R: hand([-2.4, 1.6, 6.9], norm([1, 0.2, 0.2]), [-0.3, 0.2, 1], [-1, 0.1, -0.8], 0.2, 1.2), L: hand([2.6, 0.8, 4.2], norm([0.5, 0, -1]), [0.8, 0.5, -0.2], [0.8, -0.8, 0], 0.3, 1), fl: foot([1.1, 0.3, 0], 0.35), fr: foot([-1.0, -0.9, 0], -0.3) }), e: 'out' },
@@ -312,7 +348,10 @@ const swung = new Map<string, V3[][][]>();
 export type Shot = { o: Solid; L: Look; pts: Record<string, V3> };
 /** Frame `t` of a clip, on the side `yaw`: built, his size, turned. `pts`: places on him (tiles, from where he stands). */
 export function shot(c: Clip, t: number, yaw: number, bare = false): Shot {
-  const K = sample(c, t), o = new Solid(), B = king(o, K);
+  const K = sample(c, t), o = new Solid(), now = chestOf(K);
+  // (his headcloth's tail: its middle where his back was 2 and a half frames ago, its end where it was 5 ago, each a little beyond)
+  const ago = (n: number, k: number): Frame => { const F = chestOf(sample(c, c.loop ? (t - n + c.len) % c.len : Math.max(0, t - n))), m = (a: V3, b: V3): V3 => add(a, sub(b, a), k); return { o: m(now.o, F.o), x: now.x, y: m(now.y, F.y), z: m(now.z, F.z) }; };
+  const B = king(o, K, [ago(2.5, 1.2), ago(5, 1.45)]);
   const pts: Record<string, V3> = { chest: add(B.chest.o, B.chest.z, 0.2), head: B.head.o, heart: B.heart };
   if (K.flail) {
     if (!swung.has(c.name)) swung.set(c.name, swing(c));
