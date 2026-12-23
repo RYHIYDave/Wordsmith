@@ -1559,6 +1559,9 @@ func _ready() -> void:
 	# (THE KING'S TOMB ANEW, floor 1 under one moon, prison_anew.gd, off till his yes to its pictures: `--prisonanew=1` for a run)
 	if _arg("prisonanew") != "":
 		PrisonAnew.ON = _arg("prisonanew") == "1"
+	# (FLOORS 6 TO 20 ANEW, places_anew.gd ON, none till his yes to each: `--placesanew=12`, `6,12` or `all` for a run)
+	if _arg("placesanew") != "":
+		PlacesAnew.ON = range(6, 21) if _arg("placesanew") == "all" else Array(_arg("placesanew").split(",", false)).map(func(n): return int(n))
 	if _arg("cutawayclean") != "":
 		preload("res://scripts/look.gd").CUTAWAY_CLEAN = _arg("cutawayclean") == "1"
 	# (THE TOWNS' EDGES, look.gd TOWN_EDGE, off till his yes to its pictures: `--townedge=1` for a run)
@@ -2426,6 +2429,8 @@ func _armed() -> void:
 ## THE KING'S TOMB ANEW (prison_anew.gd ON, off; `--prisonanew=1`): floor 1's new place while he is on it; null anywhere else.
 const PrisonAnew := preload("res://scripts/prison_anew.gd")
 const YardAnew := preload("res://scripts/yard_anew.gd")
+const PlacesAnew := preload("res://scripts/places_anew.gd")
+const FenAnew := preload("res://scripts/fen_anew.gd")
 var prison_anew = null
 
 
@@ -2597,12 +2602,22 @@ func _build(where: String, arrive: String) -> void:
 			prison_anew.by_day = loot.morning
 			look.anew = prison_anew
 			_place.add_child(prison_anew)
+		# (FLOOR 10 ANEW, the Sunken Fen, fen_anew.gd, off: places_anew.gd)
+		elif FenAnew.here(PlacesAnew.ON, where, look.place):
+			prison_anew = FenAnew.new()
+			prison_anew.main = self
+			prison_anew.hero = hero
+			prison_anew.stands = stands
+			prison_anew.laying = look.place
+			look.anew = prison_anew
+			_place.add_child(prison_anew)
 		# (THE STAIRS CAVED IN: floor 1's stairwell's daylight out, its light and the pool of it on the floor: cave_in.gd)
 		if where == "floor1" and cave_in_on() and loot.stairs_caved:
 			look.lights_out = [Vector2(-1758.4, 1234.8) + _gate_shift(), Vector2(-1758.0, 1241.0) + _gate_shift()]
 		_place.add_child(look)
 		# (THE FEN'S WALKWAYS REMADE: their pictures under all that stands, the look's own things where they now are not drawn)
-		F10Walk.dress(self, look, look_flats, dir)
+		if not prison_anew is FenAnew:
+			F10Walk.dress(self, look, look_flats, dir)
 		# (FLOOR 10'S WAY IN TO ITS BOSS: the causeway under all that stands, the gate among it, the mist over: act1/f10_gate.gd)
 		f10gate = F10Gate.dress(self, look, look_flats, stands)
 
@@ -5858,6 +5873,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (FLOOR 10'S WALKWAY MOUTHS: check_f10_mouths.gd)
+	# (FLOOR 10 ANEW, its pictures, its film, its checks: check_fen_anew.gd)
+	if _arg("only") == "fenanew":
+		await load("res://scripts/check_fen_anew.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "f10mouths":
 		await load("res://scripts/check_f10_mouths.gd").new().run(self, hero, dir)
 		get_tree().quit()

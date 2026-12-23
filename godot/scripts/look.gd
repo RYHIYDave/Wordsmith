@@ -2220,6 +2220,9 @@ func hide_stands_at(p: Vector2, tol := 0.75, for_good := false) -> int:
 
 
 func show_variant(name: String, k: float) -> void:
+	if anew != null:
+		anew.show_variant(name, k)
+		return
 	var V: Dictionary = data.get("variants", {})
 	if not V.has(name):
 		return
@@ -2227,6 +2230,8 @@ func show_variant(name: String, k: float) -> void:
 
 
 func has_variant(name: String) -> bool:
+	if anew != null:
+		return anew._movers.has(name) or anew._movers.has(name + "0")
 	return data.get("variants", {}).has(name)
 
 

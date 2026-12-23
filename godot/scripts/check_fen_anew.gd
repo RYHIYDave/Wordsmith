@@ -1,0 +1,147 @@
+## FLOOR 10 ANEW, ITS STILLS (`--only=fenanew [--placesanew=10] --shots=<dir> --phone=1266x585 --touch=1 [--view=first,fight,great,hall] [--at=x,y;x,y]
+## [--laying=...]`): the same places with the switch off and on, the same figures; the frame's draw calls and memory at each. `--part=walk`: sixteen
+## places of the way without the HUD. `--part=film`: its film.
+extends RefCounted
+
+const NewFloor := preload("res://scripts/new_floor.gd")
+const Places := preload("res://scripts/places_anew.gd")
+const F := preload("res://scripts/act1/colossus_fight.gd")
+const VIEWS := {"first": Vector2(20.6, 194.2), "fight": Vector2(87.4, 158.6), "under": Vector2(58.6, 189.4), "great": Vector2.ZERO, "hall": Vector2(485.0, 106.0)}
+const RING := [Vector2(-2.6, -0.8), Vector2(0.4, 2.8), Vector2(2.7, 1.2), Vector2(1.6, -2.4), Vector2(-1.8, 2.4), Vector2(-3.2, -2.6), Vector2(3.3, -0.9), Vector2(-0.4, -3.4)]
+
+var _m
+var _h
+var _dir := ""
+
+
+func run(M, hero, dir: String) -> void:
+	hero.unhurt = true
+	M.loot.taught = true
+	hero.walked = 500.0
+	M._touch.on = true
+	NewFloor.on = true
+	_m = M
+	_h = hero
+	_dir = dir
+	var lay: String = M._arg("laying") if M._arg("laying") != "" else "floor10v3"
+	M.visit_keep = {"place": "floor10", "seed": 4242, "layout": lay}
+	await M.go_to("floor10", "down")
+	await M._wait(1.0)
+	if M.sight != null:
+		M.sight.see_all()
+	var tag := "new" if Places.ON.has(10) else "today"
+	match M._arg("part"):
+		"walk":
+			await _walk(lay, tag)
+			return
+		"onward":
+			await _onward(tag)
+			return
+	var spots: Dictionary = VIEWS.duplicate()
+	var only: Array = Array(M._arg("view").split(",", false))
+	if M._arg("at") != "":
+		spots = {}
+		only = []
+		for q in M._arg("at").split(";"):
+			spots["at_" + q.replace(",", "_")] = Vector2(float(q.get_slice(",", 0)), float(q.get_slice(",", 1)))
+	for v in spots:
+		if not only.is_empty() and not only.has(v):
+			continue
+		if v == "great":
+			spots[v] = M.map.f10gate.at(-1.6, -1.2)
+		await _go(spots[v])
+		if v == "great" and M.prison_anew != null:
+			var A = M.prison_anew
+			for i in 240:
+				if A._looked > 1.4:
+					break
+				await M._wait(0.05)
+		if v == "fight":
+			var near: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss)
+			near.sort_custom(func(a, b): return a.world.distance_squared_to(spots[v]) < b.world.distance_squared_to(spots[v]))
+			for i in mini(8, near.size()):
+				near[i].world = spots[v] + RING[i]
+				near[i].face = (hero.world - near[i].world).normalized()
+				near[i].state = "chase"
+				near[i]._place()
+			await M._wait(0.25)
+		elif v == "hall":
+			for m in M._monsters.list:
+				if is_instance_valid(m) and m.boss:
+					M._monsters.wake(m)
+			await M._wait(float(M._arg("hallfor")) if M._arg("hallfor") != "" else 4.0)
+			hero.world = spots[v]
+		_quiet()
+		await _shot("%s_%s" % [v, tag])
+	print("FENANEW DONE (%s)" % tag)
+
+
+func _go(p: Vector2) -> void:
+	_h.world = p
+	_h.face = Vector2(1, 0)
+	_h._place()
+	var far := 0
+	for m in _m._monsters.list:
+		if is_instance_valid(m) and not m.boss:
+			m.state = "sleep"
+			if m.world.distance_to(p) < 13.0:
+				m.world = p + Vector2(14.0 + far % 5, 14.0 + far / 5)
+				far += 1
+				m._place()
+	await _m._wait(3.0)
+	_h.world = p
+	_quiet()
+	await _m._wait(0.1)
+
+
+func _quiet() -> void:
+	if _m._hud != null:
+		_m._hud.card = {}
+		_m._hud.floor_card = {}
+	if _m.guide != null:
+		_m.guide._speak = {}
+
+
+func _shot(name: String, bare_only := false) -> void:
+	await RenderingServer.frame_post_draw
+	if not bare_only:
+		_m.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_dir, name])
+	var L: Array = _m.get_tree().root.find_children("*", "CanvasLayer", true, false).filter(func(n): return n.visible)
+	for n in L:
+		n.visible = false
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	_m.get_viewport().get_texture().get_image().save_png("%s/%s_bare.png" % [_dir, name])
+	var vp: Viewport = _m.get_viewport()
+	var calls := 0
+	for ty in [Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_TYPE_CANVAS]:
+		calls += vp.get_render_info(ty, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
+	print("FENANEW %s: draw calls %d; textures %.1f MB" % [name, calls, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0])
+	for n in L:
+		n.visible = true
+
+
+## Sixteen places: the islands' middles, evenly along the list, and the walkways' between.
+func _walk(lay: String, tag: String) -> void:
+	var W = _m.map.walkways
+	var P: Array = []
+	for k in range(0, W.walks.size(), 2):
+		var q: PackedVector2Array = W.walks[k]["pts"]
+		P.append(q[q.size() / 2] if k % 4 == 0 else q[2])
+	for i in mini(16, P.size()):
+		await _go(P[i])
+		await _shot("walk_%s_%02d_%s" % [lay, i, tag], true)
+	print("FENANEW WALK DONE")
+
+
+## The way on, on his stone, as it opens: shut, and four moments.
+func _onward(tag: String) -> void:
+	for m in _m._monsters.list:
+		if is_instance_valid(m):
+			m.state = "sleep"
+			m.visible = false
+	await _go(Vector2(487.0, 104.0))
+	for k in [0.0, 0.3, 0.55, 0.8, 1.0]:
+		_m.look.show_variant("onward", k)
+		await _m._wait(0.2)
+		await _shot("onward_%d_%s" % [int(k * 100.0), tag], true)

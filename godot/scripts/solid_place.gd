@@ -18,7 +18,15 @@ var FALL := Vector2(1.25, -0.52)
 const ZPX := 39.2
 const BLOCK := 512.0
 ## (how many of the light picture's dots to a tile)
-const FINE := 8.0
+var FINE := 8.0
+## WATER ONE SEES INTO (shared.solid has `sea`; solid/world.ts Skin.sea): its bed is one picture under everything, a light swims over that bed, and
+## each dot of the place says how much of it it takes. Where the light is (dots), how far it reaches, how strong; the eye it comes from: half its
+## width, how far its lids are open, how wide its pupil (0: none to be seen), where it looks.
+var sea := {}
+var glow := Vector4(0, 0, 420, 1)
+var eye := Vector4(120, 1, 0, 0)
+var eye_way := Vector2(1, 0)
+var _seas: Array = []
 
 var main = null
 var hero = null
@@ -162,6 +170,115 @@ void fragment() {
 	COLOR = vec4(c, 1.0);
 }
 """
+## Water one sees into, and the light that swims in it. `lit`: which row of colours a dot takes by how far off the light is, its edge broken by the
+## net it throws; `open_water`: the water's own dot: streaks of the evening on black, or the bed with the net over it, and the eye itself.
+const SEA := """
+uniform sampler2D tones : filter_nearest;
+uniform sampler2D net : filter_linear, repeat_enable;
+uniform sampler2D bed : filter_nearest;
+uniform vec4 glow = vec4(0.0);
+uniform vec4 eye = vec4(0.0);
+uniform float t = 0.0;
+uniform vec2 way = vec2(1.0, 0.0);
+uniform ivec4 rows = ivec4(0);
+float threads(vec2 q) {
+	vec2 p = q * vec2(1.0, 1.9);
+	return min(texture(net, (p + vec2(t * 15.0, t * 7.0)) / 640.0).r, texture(net, (p * 0.86 + vec2(90.0 - t * 12.0, t * 10.0)) / 640.0).r);
+}
+int lit(vec2 q, float n) {
+	float g = glow.w * 1.2 - length((q - glow.xy) / vec2(glow.z, glow.z * 0.54)) + (n - 0.42) * 0.34;
+	return g < 0.0 ? 0 : g < 0.32 ? 1 : g < 0.72 ? 2 : 3;
+}
+vec3 open_water(vec2 q, float n, int st) {
+	if (st == 0) {
+		// (the evening lying on it: broad still lengths, a little lighter, and here and there one bright thread of sky)
+		float far = texture(net, (q + vec2(t * 3.0, 0.0)) / vec2(3300.0, 1100.0)).r;
+		float s = texture(net, vec2(q.x / 1500.0 + t * 0.004, q.y / 210.0 - t * 0.006)).r;
+		float a = far * 0.7 + s * 0.5;
+		return texelFetch(tones, ivec2(rows.z + (s > 0.9 && far > 0.5 ? 2 : a > 0.86 ? 6 : a > 0.62 ? 3 : a > 0.34 ? 4 : 5), 0), 0).rgb;
+	}
+	vec2 e = q - glow.xy;
+	e.x += floor(sin(q.y * 0.07 + t * 1.5) * 2.0) * 2.0;
+	float R = eye.x, y = e.y * 1.75;
+	if (abs(e.x) < R * 1.3 && abs(y) < R * 1.15 && glow.w > 0.02) {
+		// (the eye: its lids two dark folds of hide, gold in torn streaks round a slit, water over all of it; with no pupil to be seen it is only a
+		// round light, deep down)
+		float lid = R * 0.8 * eye.y * (1.0 - pow(abs(e.x) / R, 2.3)), r = length(vec2(e.x, y)) / R;
+		int up = n > 0.78 ? 1 : 0;
+		if (eye.z <= 0.0) {
+			if (r + (n - 0.4) * 0.16 < 0.8 * eye.y) return texelFetch(tones, ivec2(rows.w + (r < 0.5 ? 8 : 7), 3), 0).rgb;
+		} else if (abs(e.x) < R && abs(y) < lid) {
+			vec2 p = vec2(e.x - eye.w * R * 0.24, y);
+			float c = length(p) / (R * 0.8), a = atan(p.y, p.x);
+			if (abs(p.x) < R * eye.z * (1.0 - pow(min(1.0, abs(p.y) / (R * 0.74)), 1.6))) return vec3(0.10, 0.06, 0.12);
+			// (streaks of three lengths that run out from the slit, broken where they cross the rings)
+			float k = texture(net, vec2(a * 0.95, c * 0.16)).r * 0.6 + (sin(a * 17.0) * sin(a * 7.0 + 1.0)) * 0.3;
+			int v = c > 1.0 ? 1 : c > 0.93 ? 0 : c < 0.34 ? (k > 0.3 ? 8 : 7) : c < 0.62 ? (k > 0.45 ? 7 : k > 0.1 ? 6 : 4) : (k > 0.5 ? 6 : k > 0.15 ? 4 : 2);
+			// (the brow's shadow lies over the top of it)
+			if (y < -lid + R * 0.17) v -= 3;
+			else if (y < -lid + R * 0.3) v -= 1;
+			return texelFetch(tones, ivec2(rows.w + clamp(v + up, 0, 8), 3), 0).rgb;
+		} else if (abs(y) < lid + R * (0.1 + 0.16 * (1.0 - abs(e.x) / (R * 1.3))) && abs(e.x) < R * 1.25) {
+			float f = (abs(y) - lid) / R;
+			return texelFetch(tones, ivec2(rows.w + clamp((f < 0.045 ? 0 : f < 0.1 ? 3 : 1) + up, 0, 8), f < 0.045 ? 1 : 3), 0).rgb * (f < 0.045 ? 0.55 : 0.8);
+		}
+	}
+	// (what carries it: a great dark body behind it, arms that trail and wave, over the bed and under all else)
+	vec2 g = vec2(e.x, y), w = vec2(dot(g, way), dot(g, vec2(-way.y, way.x))) / max(R, 1.0);
+	float back = -w.x, dim = 0.0;
+	if (R > 20.0 && back > -1.5 && back < 5.2) {
+		float body = length(vec2(back - 0.5, w.y * 1.25)) - 1.45;
+		float u = w.y - sin(back * 1.7 - t * 2.6) * 0.16 * back;
+		float arm = abs(abs(u) - 0.5 * (0.7 + back * 0.12)) - 0.3 * (1.0 - back / 5.2);
+		dim = body < 0.0 || (back > 0.6 && (arm < 0.0 || abs(u) < 0.2 * (1.0 - back / 4.4))) ? 1.0 : 0.0;
+	}
+	vec2 p = floor(q + vec2(sin(q.y * 0.09 + t * 1.6) * 2.5, sin(q.x * 0.05 + t) * 1.5));
+	int k = int(floor(p.y / 768.0)), x = int(p.x) - (k % 2 == 0 ? 0 : 1536);
+	int b = int(texelFetch(bed, ivec2(((x % 3072) + 3072) % 3072, int(p.y) - k * 768), 0).r * 255.0 + 0.5) - 1;
+	b = clamp(b + 1 + (n > 0.78 ? (st == 3 ? 3 : 2) : n > 0.66 ? 1 : 0) - int(dim) * 3, 0, 8);
+	return texelFetch(tones, ivec2(rows.w + b, st), 0).rgb * (dim > 0.5 ? 0.8 : 1.0);
+}
+"""
+const SEA_ALL := """
+shader_type canvas_item;
+render_mode unshaded;
+varying vec2 at;
+//SEA
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	vec2 q = floor(at / 2.0) * 2.0;
+	float n = threads(q);
+	COLOR = vec4(open_water(q, n, lit(q, n)), 1.0);
+}
+"""
+const NUMBERS_SEA := """
+shader_type canvas_item;
+render_mode unshaded;
+varying vec2 at;
+//SEA
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	if (n == 0) COLOR = vec4(0.0);
+	else {
+		vec2 q = floor(at / 2.0) * 2.0;
+		float w = threads(q);
+		int st = lit(q, w);
+		vec3 c = texelFetch(tones, ivec2(n, st), 0).rgb;
+		if (n >= rows.x && n < rows.x + 27) {
+			// (in the water: a shadow on it; a bank under it, a thing mirrored in it, streaks and net over both)
+			int k = n - rows.x;
+			if (n == rows.z) c = st == 0 ? c : open_water(q, w, st) * 0.72;
+			else if (k < 9 && st > 0) c = texelFetch(tones, ivec2(rows.x + min(8, k + (w > 0.8 ? 3 : w > 0.68 ? 1 : 0)), st), 0).rgb;
+			else if (k < 18) {
+				vec3 o = open_water(q, w, st);
+				if (st == 0) { if (o.r > 0.25 && k > 9) c = o; } else c = mix(o, c, 0.62);
+			}
+		}
+		COLOR = vec4(c, 1.0);
+	}
+}
+"""
 ## (a window: where, x and y; the depth of what is to be seen; its half width, half height, how far open)
 const STANDS := """
 shader_type canvas_item;
@@ -210,6 +327,7 @@ render_mode unshaded;
 uniform sampler2D ground : filter_nearest;
 uniform sampler2D pal : filter_nearest;
 uniform vec2 size = vec2(1.0);
+uniform float fine = 8.0;
 uniform vec3 shade = vec3(0.14, 0.17, 0.35);
 uniform float water = 0.0;
 uniform int sort = 0;
@@ -222,7 +340,7 @@ void fragment() {
 	if (sort > 0) { int n = int(c.r * 255.0 + 0.5); c = n == 0 ? vec4(0.0) : vec4(texelFetch(pal, ivec2(n, 0), 0).rgb, 1.0); }
 	vec2 w = floor(at) + vec2(0.5, 0.5 + lift);
 	vec2 p = vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5;
-	int g = int(texture(ground, p * 8.0 / size).r * 255.0 + 0.5);
+	int g = int(texture(ground, p * fine / size).r * 255.0 + 0.5);
 	float lit = g >= 128 ? 1.0 : 0.0;
 	float wet = (g % 128) >= 64 ? 1.0 : 0.0;
 	if (water > 0.5) COLOR = vec4(c.rgb * vec3(0.42, 0.55, 0.85) + vec3(0.02, 0.05, 0.12), step(0.5, c.a) * 0.62 * wet);
@@ -260,6 +378,16 @@ static func _numbers(path: String, base: int, at: Array) -> Image:
 func _mat(code: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
+	if not sea.is_empty() and (code == NUMBERS or code == STANDS or code == SEA_ALL):
+		if code == STANDS:
+			code = code.replace("uniform sampler2D tones : filter_nearest;", "//SEA").replace("ROW", "row").replace("	float a = 1.0;", "	vec2 q = floor(vec2(at.x, mix(at.y, deep, 0.75)) / 2.0) * 2.0;\n	int row = lit(q, threads(floor(at / 2.0) * 2.0));\n	float a = 1.0;")
+		m.shader.code = (NUMBERS_SEA if code == NUMBERS else code).replace("//CLOUDED", "").replace("//SEA", SEA)
+		m.set_shader_parameter("tones", _tones)
+		m.set_shader_parameter("net", sea["net"])
+		m.set_shader_parameter("bed", sea["bed"])
+		m.set_shader_parameter("rows", Vector4i(int(sea["at"]["sunk"]), int(sea["at"]["mirror"]), int(sea["at"]["sea"]), int(sea["at"]["bed"])))
+		_seas.append(m)
+		return m
 	var clouds := open_sky and (code == STANDS or code == NUMBERS or code == CAST)
 	if open_sky and code == NUMBERS:
 		code = NUMBERS_OPEN
@@ -285,13 +413,25 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	var sh: Array = _open(dir + "shared.solid")
 	open_sky = sh[0].has("sky") and not bare
 	_tones = _colours([sh[0]["day" if by_day else "night"]] + ([sh[0]["cloud_day" if by_day else "cloud"]] if open_sky else []))
+	if sh[0].has("sea"):
+		_tones = _colours(sh[0]["rows"])
+		sea = {"at": sh[0]["sea"]}
+		for f in ["net", "bed"]:
+			sea[f] = ImageTexture.create_from_image(_numbers(dir + "shared.solid", sh[1], sh[0][f]["at"]))
+		var all := Polygon2D.new()
+		all.polygon = PackedVector2Array([Vector2(-900, -520), Vector2(900, -520), Vector2(900, 520), Vector2(-900, 520)])
+		all.material = _mat(SEA_ALL)
+		place.add_child(all)
+		place.move_child(all, back.get_index())
+		_deep.append(all)
 	_path = dir + laying + ".solid"
 	var own: Array = _open(_path)
 	head = own[0]
 	_base = own[1]
 	if open_sky:
 		_lay_sky(place, back, sh)
-	for f in [] if open_sky or bare else ["far", "near"]:
+	FINE = float(head["floor"].get("fine", 8))
+	for f in [] if open_sky or bare or not sea.is_empty() else ["far", "near"]:
 		var s := Polygon2D.new()
 		s.polygon = PackedVector2Array([Vector2(-900, -520), Vector2(900, -520), Vector2(900, 520), Vector2(-900, 520)])
 		s.texture = ImageTexture.create_from_image(_numbers(dir + "shared.solid", sh[1], sh[0][f]["at"]))
@@ -634,7 +774,14 @@ func _process(dt: float) -> void:
 		_deep[0].position = mid
 		_deep[0].material.set_shader_parameter("slid", (sky_at + mid * sky_slides).round())
 		_deep[0].material.set_shader_parameter("gone", _t * 9.0 + 300.0)
-	for i in 0 if open_sky or bare else 2:
+	if not sea.is_empty():
+		_deep[0].position = mid
+		for m in _seas:
+			m.set_shader_parameter("glow", glow)
+			m.set_shader_parameter("eye", eye)
+			m.set_shader_parameter("way", eye_way)
+			m.set_shader_parameter("t", fposmod(_t, 4300.0))
+	for i in 0 if open_sky or bare or not sea.is_empty() else 2:
 		var d: Array = deep_near if i == 1 else deep_far
 		_deep[i].position = mid
 		_deep[i].material.set_shader_parameter("slid", (mid * (1.0 - float(d[0])) + d[1]).round())
@@ -676,6 +823,7 @@ func _cast_of(sort: int, pal, water: bool) -> ShaderMaterial:
 		m.set_shader_parameter("ground", _floor_tex)
 		m.set_shader_parameter("size", Vector2(_floor.get_size()))
 		m.set_shader_parameter("sort", sort)
+		m.set_shader_parameter("fine", FINE)
 		m.set_shader_parameter("water", 1.0 if water else 0.0)
 		if pal != null:
 			m.set_shader_parameter("pal", pal)
@@ -704,7 +852,7 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 	for z in [0.05, 0.7, 1.3]:
 		k += at_floor(m.world + FALL * float(z)).r / 3.0
 	var here := at_floor(m.world)
-	var want: Color = (day_shade if by_day else in_shade).lerp(day_light if by_day else in_light, k) + Color(0.42, 0.14, -0.22, 0.0) * here.g
+	var want: Color = (day_shade if by_day else in_shade).lerp(day_light if by_day else in_light, k) + Color(0.42, 0.14, -0.22, 0.0) * here.g + more_light(m)
 	var now: Color = _lit.get(id, want)
 	now = now.lerp(want, minf(1.0, dt * 12.0))
 	_lit[id] = now
@@ -739,6 +887,18 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 		s.flip_h = spr.flip_h
 		s.self_modulate = Color(lift / 100.0, 1, 1)
 		s.transform = _laid(foot, i == 0) * home
+
+
+## What else lights a figure in this place.
+func more_light(_m) -> Color:
+	return Color(0, 0, 0, 0)
+
+
+## A state of today's look by its name (look.gd show_variant: a stronghold's seal broken).
+func show_variant(name: String, k: float) -> void:
+	var key := name if _movers.has(name) else name + "0"
+	if _movers.has(key):
+		_show(key, roundi(k * (_movers[key]["steps"].size() - 1)))
 
 
 ## A chest's, an urn's shadow: once, till it is broken.

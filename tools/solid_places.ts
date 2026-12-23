@@ -7,7 +7,9 @@ import { MIST, layTomb } from '../src/art/king_tomb';
 import type { Laid, Thing } from '../src/art/king_tomb';
 import { TOMB_DEEP } from '../src/art/king_tomb_deep';
 
-export type Place = { out: string; layings: string[]; lay: (name: string) => Laid; deep?: Deep; mist: number; sky?: Sky };
+export type Place = { out: string; layings: string[]; lay: (name: string) => Laid; deep?: Deep; mist: number; sky?: Sky; sea?: Sea };
+/** Water one sees into (world.ts Skin.sea): the pictures Godot paints it with, and the rows of colours it chooses from (the dusk, the light far off, nearer, near). */
+export type Sea = { pictures: Sky['pictures']; rows: () => RGB[][]; more: () => Record<string, unknown> };
 /** An open place's own pictures, in place of a deep: each its name, how wide and high, and a dot of it; their colours by night and by day. */
 export type Sky = { pictures: [string, number, number, (x: number, y: number) => number][]; tones: () => { night: RGB[]; day: RGB[] }; more: Record<string, unknown> };
 export const read = (f: string): any => JSON.parse(fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : gunzipSync(fs.readFileSync(f + '.gz')).toString());
@@ -35,7 +37,15 @@ export function today(name: string): { layout: Layout; things: Thing[]; arches: 
 import { MIST as YARD_MIST, layYard } from '../src/art/yard_anew';
 import { layRow } from '../src/art/row_anew';
 import * as YD from '../src/art/yard_deep';
+import * as FN from '../src/art/fen_anew';
+import * as FD from '../src/art/fen_deep';
+import { rowOf } from '../src/art/solid/world';
 export const PLACES: Record<string, Place> = {
+  fen: {
+    out: 'godot/assets/fen_anew', layings: ['floor10v3', 'floor10v3_n1', 'floor10v3_n3', 'floor10v3_n4'], mist: FN.SEA,
+    lay: (name) => FN.layFen({ name, layout: read(`godot/assets/${name}/layout.json`) as Layout, walks: read(`godot/assets/${name}/walkways.json`), holds: read(`godot/assets/${name}/holds.json`), gate: read('godot/assets/f10gate/gate.json') }),
+    sea: { pictures: [['bed', FD.DW, FD.DH, FD.dot], ['net', 512, 512, FD.net]], rows: FN.palettes, more: () => ({ z: FN.WET, water: rowOf(FN.SUNK), sunk: rowOf(FN.SUNK), mirror: rowOf(FN.MIRROR), sea: rowOf(FN.SEA), bed: rowOf(FN.BED) }) },
+  },
   tomb: {
     out: 'godot/assets/prison_anew', layings: ['floor1v4', 'floor1v4_n1', 'floor1v4_n2', 'floor1v4_n3'], deep: TOMB_DEEP, mist: MIST,
     lay: (name) => {

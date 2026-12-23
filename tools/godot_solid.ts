@@ -46,13 +46,15 @@ if (args[1] === 'hand') {
   if (name === 'deep') {
     A.colours([], [], (c) => c);
     place.lay(place.layings[0]);
-    if (place.sky) {
-      for (const [n, w, h, dot] of place.sky.pictures) {
+    const far = place.sky ?? place.sea;
+    if (far) {
+      for (const [n, w, h, dot] of far.pictures) {
         const a: number[] = [];
         for (let y = 0; y < h; y++) if ((y >> 3) % HANDS === k) for (let x = 0; x < w; x++) a.push(dot(x, y));
         (out.pictures ??= {})[n] = { w, h, c: Buffer.from(a).toString('base64') };
       }
-      out.sky = place.sky.tones(); out.sky_more = place.sky.more;
+      if (place.sky) (out.sky = place.sky.tones()), (out.sky_more = place.sky.more);
+      if (place.sea) (out.sea = place.sea.more()), (out.rows = place.sea.rows());
     }
     if (place.deep) for (const far of [false, true]) {
       D.layDeep(place.deep, far, A.rowOf(place.mist));
@@ -96,10 +98,10 @@ if (args[1] === 'hand') {
       out.movers.push({ kind: m.kind, i: m.i, x: m.x, y: m.y, steps });
     });
     if (k === 0) {
-      const F = 8, w = A.W * F, h = A.H * F, f = new Uint8Array(w * h);
+      const F = A.W > 500 || place.sea ? 4 : 8, w = A.W * F, h = A.H * F, f = new Uint8Array(w * h);
       // (one byte: 128 the light, 64 water, the rest how warm)
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const q = A.floorAt((x + 0.5) / F, (y + 0.5) / F); f[y * w + x] = (q[0] ? 128 : 0) + (q[2] ? 64 : 0) + Math.round(q[1] * 63); }
-      out.floor = { w, h, c: Buffer.from(f).toString('base64') };
+      out.floor = { w, h, fine: F, c: Buffer.from(f).toString('base64') };
       out.lamps = A.lampList().filter((l) => !l.dark).map((l) => [l.x, l.y, l.z, l.k].map((v) => Math.round(v * 1000) / 1000));
       out.more = laid.more;
     }
@@ -124,6 +126,16 @@ const at = args.find((q) => q.startsWith('--at='));
 if (at) {
   const [x, y] = at.slice(5).split(',');
   await hands('look', args[1], x, y);
+  if (place.sea) { // (water one sees into is Godot's own to paint: here its bed, and the light it stands in by --lit=0 to 3)
+    const lit = Number((args.find((q) => q.startsWith('--lit=')) ?? '--lit=0').slice(6)), rows = (place.lay(args[1]), place.sea.rows()), B = place.sea.pictures[0], cx = Math.round((Number(x) - Number(y)) * 32) - 633, cy = Math.round((Number(x) + Number(y)) * 16) - 292, bed = A.rowOf(place.mist + 1), o = new Uint8Array(1266 * 584 * 4);
+    for (let k = 0; k < HANDS; k++) { const a = fs.readFileSync(`${TMP}/look_${k}`); let r = 0; for (let j = 0; j < 584; j++) if ((j >> 3) % HANDS === k) { for (let i = 0; i < 1266; i++) {
+      const e = Math.hypot((i - 633) / 440, (j - 330) / 225), st = lit ? Math.max(0, Math.min(3, Math.floor(4.2 - e * 3.4))) : 0;
+      let n = a[r * 1266 + i];
+      if (!n) { const X = cx + i, Y = cy + j, q = Math.floor(Y / B[2]); n = bed - 1 + (st ? B[3]((((X - q * 1536) % B[1]) + B[1]) % B[1], Y - q * B[2]) : 4); }
+      const c = rows[st][n]; o.set([c[0], c[1], c[2], 255], (j * 1266 + i) * 4); } r++; } }
+    fs.writeFileSync(`${TMP}/look.png`, encodePng(1266, 584, o));
+    process.exit(0);
+  }
   const w = 1266, h = 584, d = new Uint8Array(w * h * 4), T = JSON.parse(fs.readFileSync(`${TMP}/look_tones`, 'utf8'))[args.includes('--day') ? 1 : 0];
   for (let k = 0; k < HANDS; k++) { const a = fs.readFileSync(`${TMP}/look_${k}`); let r = 0; for (let j = 0; j < h; j++) if ((j >> 3) % HANDS === k) { for (let i = 0; i < w; i++) { const c = a[r * w + i] ? T[a[r * w + i]] : [60, 0, 60]; d.set([c[0], c[1], c[2], 255], (j * w + i) * 4); } r++; } }
   fs.writeFileSync(`${TMP}/look.png`, encodePng(w, h, d));
