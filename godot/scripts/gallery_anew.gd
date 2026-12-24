@@ -53,7 +53,8 @@ int flake(vec2 f) {
 	}
 	return d;
 }
-int shaded(int n) { if (n < 1) return n; int t = (n - 1) % 9; return t < 5 ? n : n - t + 3; }
+// (out of the light a square is again as dark as its own kind: the light squares and the dark ones)
+int shaded(int n) { if (n < 1) return n; int t = (n - 1) % 9; return t < 5 ? n : n - t + (t > 6 ? 3 : 1); }
 int lit_dot(int n, vec2 f) {
 	if (n < 1) return n;
 	int t = (n - 1) % 9;
@@ -81,13 +82,11 @@ uniform vec4 glass = vec4(0.0);
 uniform vec4 shape = vec4(1.0);
 uniform sampler2D pal : filter_nearest;
 uniform bool numbers = false;
-uniform bool listed = false;
 uniform vec4 tint = vec4(1.0);
 varying vec2 at;
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
-	if (listed) c = texelFetch(pal, ivec2(int(c.r * 255.0 + 0.5), textureSize(pal, 0).y > 1 ? int(c.a * 255.0 + 0.5) : 0), 0);
 	if (numbers) { int n = int(c.r * 255.0 + 0.5); c = n == 0 ? vec4(0.0) : vec4(texelFetch(pal, ivec2(n, 0), 0).rgb, 1.0); }
 	vec2 w = floor(at) + 0.5;
 	float p = glass.y - 0.05;
@@ -477,11 +476,6 @@ func _him() -> void:
 			s.scale = spr.scale * Vector2(-1, 1)
 			s.position = Iso.to_screen(w.x, 2.0 * p - w.y) if f == 0 else Iso.to_screen(2.0 * p - w.x, w.y)
 			s.material.set_shader_parameter("tint", Color(0.62, 0.72, 0.98, 1.0))
-			# (a picture whose dots are places in a list that goes with its sheet: ink.gd)
-			var listed: bool = InkArt.listed(spr.texture)
-			s.material.set_shader_parameter("listed", listed)
-			if listed:
-				s.material.set_shader_parameter("pal", InkArt.sheet_of(spr.texture).get_meta(&"ink_list"))
 	hero.face = was
 	if side != null:
 		hero._side = side

@@ -271,6 +271,25 @@ var mix_till := INF
 var _mix_last := {}
 
 
+## One file by its own name, as it was cut: no other take, no change of its height.
+func play_file(file: String, volume_db := 0.0) -> void:
+	var path := "res://assets/sound/%s.mp3" % file
+	if not ResourceLoader.exists(path):
+		return
+	asked += 1
+	var p := _voices[_next]
+	_next = (_next + 1) % VOICES
+	last_player = p
+	p.stream = load(path)
+	p.volume_db = volume_db
+	p.pitch_scale = 1.0
+	p.bus = &"Effects"
+	p.play()
+	heard.append([file, file + ".mp3"])
+	if heard.size() > 80:
+		heard.pop_front()
+
+
 func play(name: String, volume_db := 0.0) -> void:
 	var dull := 0
 	if not mix.is_empty() and _clock < mix_till:

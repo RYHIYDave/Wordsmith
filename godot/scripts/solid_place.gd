@@ -59,7 +59,7 @@ var gloom_every := 0.0
 var gloom_stays := 6.0
 var gloom := 0.0
 ## (a cloud closed over the whole of it by somebody's doing, 0 to 1: the Headsman's dead edge, headsman_fight_fx.gd)
-var shut := 0.0
+var closed_over := 0.0
 ## (where the far picture stands to the glass: its dot at the middle of the screen, and how much of his way it slides)
 var sky_at := Vector2(820, 330)
 var sky_slides := Vector2(0.035, 0.03)
@@ -321,6 +321,26 @@ shader_type canvas_item;
 render_mode unshaded;
 varying vec2 at;
 //SEA
+// THE STONE BITTEN (act1/eye_feast_draw.gd; none: `bitten` 0): what is gone of it is water. Each bite its middle and half widths, in tiles of the stone;
+// `isle` all that is left of it; `mid` the stone's middle, in dots; `dry` how far the water is drunk, 0 to 1, from him outward.
+uniform int bitten = 0;
+uniform vec4 bites[4];
+uniform vec4 isle = vec4(0.0);
+uniform vec2 mid = vec2(0.0);
+uniform float dry = 0.0;
+float out_of(vec4 b, vec2 p) {
+	vec2 q = (p - b.xy) / b.zw;
+	float f = (atan(q.y, q.x) / 6.2831853 + 0.5) * 11.0;
+	return length(q) - 1.0 - 0.13 * (abs(fract(f) * 2.0 - 1.0) - 0.5);
+}
+bool gone(vec2 p0) {
+	vec2 p = (p0 - mid) / vec2(45.2548, 22.6274) + vec2(8.5, 5.5);
+	if (p.x < -0.5 || p.x > 17.5 || p.y < -1.0 || p.y > 13.6) return false;
+	// (its near face hangs from its near edge; the lines along its other edges go with them)
+	p = clamp(p, vec2(0.05), vec2(16.95, 10.95));
+	for (int i = 0; i < min(bitten, 4); i++) if (out_of(bites[i], p) < 0.0) return true;
+	return isle.z > 0.0 && out_of(isle, p) > 0.0;
+}
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
@@ -330,7 +350,19 @@ void fragment() {
 		float w = threads(q);
 		int st = lit(q, w);
 		vec3 c = texelFetch(tones, ivec2(n, st), 0).rgb;
-		if (n >= rows.x && n < rows.x + 27) {
+		float a = 1.0;
+		bool drunk = dry > 0.0 && length((q - mid - vec2(0.0, -330.0)) * vec2(1.0, 1.7)) < dry * 1500.0;
+		if (bitten > 0 && gone(floor(at))) {
+			vec2 e = floor(at);
+			c = open_water(q, w, st);
+			// (black water where the stone was; the broken edge's shade on it, and a torn line of its light)
+			float under = (e.y - mid.y) / 22.6274 + 5.5;
+			if (st == 0 && isle.z <= 0.0) c *= mix(0.6, 1.0, smoothstep(10.6, 13.2, under));
+			if (!gone(e - vec2(0.0, 15.0))) c *= 0.45;
+			else if (!gone(e - vec2(0.0, 19.0)) && w > 0.4) c = vec3(0.86, 0.6, 0.2);
+			if (drunk) a = 0.0;
+		} else if (drunk && n >= rows.x && n < rows.x + 27) a = 0.0;
+		else if (n >= rows.x && n < rows.x + 27) {
 			// (in the water: a shadow on it; a bank under it, a thing mirrored in it, streaks and net over both)
 			int k = n - rows.x;
 			if (n == rows.z) c = st == 0 ? c : open_water(q, w, st) * 0.72;
@@ -341,7 +373,7 @@ void fragment() {
 				c = st == 0 ? (o.r > 0.3 && k > 9 ? o : c) : o * 0.88;
 			}
 		}
-		COLOR = vec4(c, 1.0);
+		COLOR = vec4(c, a);
 	}
 }
 """
@@ -431,6 +463,80 @@ void fragment() {
 	float wet = (g % 128) >= 64 ? 1.0 : 0.0;
 	if (water > 0.5) COLOR = vec4(c.rgb * wet_by + wet_and, step(0.5, c.a) * 0.62 * wet);
 	else COLOR = vec4(shade, step(0.5, c.a) * lit * (1.0 - wet * (1.0 - every)) * 0.92 * strong * (DIM));
+}
+"""
+
+
+## The bitten stone (act1/eye_feast_draw.gd): the holes in it, what is left of it; his light, while his fight has it: {at, reach, power, wide}; empty: the place's own.
+var feast_light := {}
+var _holed := 0
+
+
+func holes(H: Array, isle: Vector4, mid: Vector2) -> void:
+	if _ground_mat == null or (H.is_empty() and isle.z <= 0.0 and _holed == 0):
+		return
+	_holed = H.size() + (1 if isle.z > 0.0 else 0)
+	var four := PackedVector4Array(H)
+	four.resize(4)
+	_ground_mat.set_shader_parameter("bitten", maxi(H.size(), 1 if isle.z > 0.0 else 0))
+	_ground_mat.set_shader_parameter("bites", four)
+	_ground_mat.set_shader_parameter("isle", isle)
+	_ground_mat.set_shader_parameter("mid", mid)
+
+
+var _drunk := 0.0
+## How far the water is drunk (0 to 1), from him outward: what lies under it is seen (feast_bed).
+func drunk(k: float) -> void:
+	if k != _drunk and _ground_mat != null:
+		_drunk = k
+		_ground_mat.set_shader_parameter("dry", k)
+
+
+## The swamp without its water, laid over the water and under the ground: `p` its picture [texture, its numbers, what is held of it].
+func feast_bed(p: Array, mid: Vector2, inks: Texture2D, row: float) -> Node2D:
+	var s := Sprite2D.new()
+	s.texture = p[0]
+	s.centered = false
+	s.region_enabled = true
+	s.region_rect = Rect2(p[1][1], p[1][2], p[1][3], p[1][4])
+	s.position = mid + Vector2(p[1][5], p[1][6])
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = BED
+	m.set_shader_parameter("ink", inks)
+	m.set_shader_parameter("row", int(row))
+	m.set_shader_parameter("mid", mid)
+	m.set_shader_parameter("net", sea["net"])
+	s.material = m
+	var all: Node2D = _deep[0]
+	all.get_parent().add_child(s)
+	all.get_parent().move_child(s, all.get_index() + 1)
+	return s
+
+
+const BED := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D ink : filter_nearest;
+uniform sampler2D net : filter_linear, repeat_enable;
+uniform int row = 0;
+uniform vec2 mid = vec2(0.0);
+uniform float dry = 0.0;
+uniform float t = 0.0;
+varying vec2 at;
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	vec2 q = floor(at / 2.0) * 2.0;
+	float r = length((q - mid - vec2(0.0, -330.0)) * vec2(1.0, 1.7)), far = dry * 1500.0 + 90.0 * texture(net, q / vec2(640.0, 330.0)).r - 60.0;
+	if (n == 0 || r > far) discard;
+	vec3 c = texelFetch(ink, ivec2(n, row), 0).rgb;
+	// (what is left of the water runs down to him in torn threads; its edge, going)
+	float a = atan((q.y - mid.y + 330.0) * 1.7, q.x - mid.x), k = texture(net, vec2(a * 5.0, r / 5200.0 + t * 0.12)).r;
+	if (r > far - 16.0) c = vec3(0.81, 0.55, 0.13);
+	else if (k > 0.84 && r > far - 420.0 + 300.0 * k && dry < 0.995) c = mix(c, vec3(0.2, 0.19, 0.36), 0.8);
+	else if (r > far - 80.0) c *= 0.6;
+	COLOR = vec4(c, 1.0);
 }
 """
 
@@ -618,7 +724,7 @@ func _lay_sky(place: Node2D, back: Node2D, sh: Array) -> void:
 
 ## How thick a cloud must be just now to throw its shade.
 func cloud_at() -> float:
-	return (cloudy * (1.0 - gloom) - 0.01 * gloom) * (1.0 - shut) - 0.01 * shut
+	return (cloudy * (1.0 - gloom) - 0.01 * gloom) * (1.0 - closed_over) - 0.01 * closed_over
 
 
 ## Whether a light of its own shape falls on a place of the floor.

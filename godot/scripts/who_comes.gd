@@ -12,6 +12,9 @@ const WHO := {
 	"necromancer": 1.0, "assassin": 1.0, "cannoneer": 1.0, "gladiator": 1.0, "cleric": 1.0, "spellslinger": 1.0,
 }
 
+## (where the common row does not fit one fight, its own number for that hero)
+const HIS_OWN := {"eye": {"ranger": 0.8, "brawler": 1.05, "warlock": 0.5}}
+
 
 ## HOW LONG THEY LAST, A SWITCH OF ITS OWN, OFF (`--bosslife=1`; the owner's to say: the gameplay rulebook has a boss's life set by what he is, never raised to make a
 ## fight last): one number of life a fight (anew.gd FIGHTS' names), laid on with the row above, so that he lasts as long as THE MEASURE says; and where a fight made for half a
@@ -19,8 +22,7 @@ const WHO := {
 ## [life, blows]. For a run, to try others: WS_LIFE="queen:2.5:0.7,stag:2".
 static var LIFE_FOR_LENGTH := false
 const FIGHT := {
-	"turnkey": [9.0, 1.0], "stoker": [1.45, 1.0], "amalgam": [1.4, 1.0], "queen": [3.0, 0.65], "stag": [2.0, 0.65], "pair": [0.9, 1.0], "censor": [0.85, 1.0],
-	"prince": [0.9, 1.0], "king": [1.5, 1.0], "moth": [0.85, 1.0], "wolf": [2.4, 1.0],
+	"turnkey": [9.0, 1.0], "stoker": [1.3, 1.0], "amalgam": [1.7, 1.0], "queen": [3.0, 0.65], "stag": [2.2, 0.65], "king": [1.5, 1.0], "wolf": [3.0, 1.0],
 }
 static var _tried = null
 
@@ -33,13 +35,13 @@ static func fight_k(name: String) -> Array:
 	return _tried.get(name, FIGHT.get(name, [1.0, 1.0]) if LIFE_FOR_LENGTH else [1.0, 1.0])
 
 
-static func of(hero) -> float:
-	return float(WHO.get(str(hero.cls), 1.0)) if ON and hero != null and is_instance_valid(hero) else 1.0
+static func of(hero, name := "") -> float:
+	return float(HIS_OWN.get(name, {}).get(str(hero.cls), WHO.get(str(hero.cls), 1.0))) if ON and hero != null and is_instance_valid(hero) else 1.0
 
 
 static func lay_on(m, name: String) -> void:
 	var F := fight_k(name)
-	var k := of(m.mgr.hero if m.mgr != null else null) * float(F[0])
+	var k := of(m.mgr.hero if m.mgr != null else null, name) * float(F[0])
 	if k != 1.0:
 		m.max_life = maxf(1.0, roundf(m.max_life * k))
 		m.life = m.max_life

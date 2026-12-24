@@ -21,7 +21,10 @@ const F := preload("res://scripts/act1/colossus_fight.gd")
 const Art := preload("res://scripts/act1/colossus_art.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
-const DIR := "res://assets/eye_entrance/"
+## (him painted again, act1/eye_anew.gd: the same frames, his new flesh)
+const Anew := preload("res://scripts/act1/eye_anew.gd")
+const Giant := preload("res://scripts/act1/eye_giant.gd")
+
 const LINE := "You are seen."
 const NAME := "The Drowned Eye"
 
@@ -89,8 +92,8 @@ static var READ_AHEAD := true
 static func ahead() -> void:
 	if not READ_AHEAD:
 		return
-	for k in PICTURES:
-		var p := DIR + str(k) + ".png"
+	for k in Anew.scene_pictures(PICTURES):
+		var p := Anew.scene_dir() + str(k) + ".png"
 		if ResourceLoader.exists(p) and ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 			ResourceLoader.load_threaded_request(p)
 
@@ -103,7 +106,7 @@ static func ready_up(m, S: Vector2) -> void:
 
 
 static func _make(m, S: Vector2):
-	if not ResourceLoader.exists(DIR + "eye.png") or m.mgr.main == null or m.mgr.main.look == null:
+	if not ResourceLoader.exists(Anew.scene_dir() + "eye.png") or m.mgr.main == null or m.mgr.main.look == null:
 		return null
 	var sc := Scene.new()
 	sc.m = m
@@ -362,8 +365,8 @@ void fragment() {
 		base = Iso.to_screen(w.x, w.y)
 		var h := F.stone_to_world(stone, F.HIS_PLACE.x, F.HIS_PLACE.y)
 		mid = (Iso.to_screen(h.x, h.y) / 2.0).round() * 2.0
-		J = JSON.parse_string(FileAccess.get_file_as_string(DIR + "eye.json"))
-		for k in PICTURES:
+		J = JSON.parse_string(FileAccess.get_file_as_string(Anew.scene_dir() + "eye.json"))
+		for k in Anew.scene_pictures(PICTURES):
 			tex[k] = _read(k)
 		# --- on the floor, under every figure: the rings; the deep; him ---
 		floor_ = Node2D.new()
@@ -394,7 +397,7 @@ void fragment() {
 		for k in ["jaws", "eye", "arm0", "arm1"]:
 			var s := Sprite2D.new()
 			s.centered = false
-			s.texture = tex[k]
+			s.texture = tex.get(k)
 			s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			s.region_enabled = true
 			s.scale = Vector2.ONE * 2.0 / float(J["sheets"][k]["per"])
@@ -416,7 +419,7 @@ void fragment() {
 		_let_go()
 
 	static func _read(k: String) -> Texture2D:
-		var p := DIR + k + ".png"
+		var p := Anew.scene_dir() + k + ".png"
 		if ResourceLoader.load_threaded_get_status(p) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 			return ResourceLoader.load_threaded_get(p)
 		return load(p)
@@ -440,6 +443,11 @@ void fragment() {
 				img.set_pixel(i, j, Color(float(h.call(x, y, 2139)) * PI if float(h.call(x, y, 2138)) < 0.35 else -1.0, 0, 0))
 		var sh := Shader.new()
 		sh.code = DEEP
+		if Anew.EYE_ANEW:
+			# (his fire is gold now, not rose: its folds in the water with it)
+			for q in [["vec3(0.72, 0.27, 0.31)", "vec3(0.74, 0.42, 0.16)"], ["vec3(0.50, 0.14, 0.24)", "vec3(0.50, 0.24, 0.09)"], ["vec3(0.33, 0.085, 0.185)", "vec3(0.31, 0.135, 0.06)"],
+					["vec3(0.19, 0.05, 0.13)", "vec3(0.17, 0.075, 0.05)"], ["vec3(0.09, 0.025, 0.07)", "vec3(0.075, 0.035, 0.035)"], ["vec3(0.30, 0.13, 0.13)", "vec3(0.34, 0.22, 0.08)"], ["vec3(0.24, 0.05, 0.14)", "vec3(0.24, 0.12, 0.03)"]]:
+				sh.code = sh.code.replace(q[0], q[1])
 		var mt := ShaderMaterial.new()
 		mt.shader = sh
 		mt.set_shader_parameter("slabs", ImageTexture.create_from_image(img))
@@ -544,7 +552,9 @@ void fragment() {
 		_set_out()
 		if t >= CLOSE[0]:
 			# (his fight's own, read in behind the scene)
-			for k in ["lurk", "a3.stand", "a4.stand"]:
+			if Anew.EYE_ANEW:
+				Giant.want(["rise", "stand"])
+			for k in ([] if Anew.EYE_ANEW else ["lurk", "a3.stand", "a4.stand"]):
 				Art.has(k, 0)
 		if t >= ARMS + 0.5:
 			_lurk()
@@ -558,7 +568,7 @@ void fragment() {
 	## not yet up.
 	func _lurk() -> void:
 		# (once its pictures are in: till then his fight would draw a plain round of pink where his eye is)
-		if not Art.has("lurk", 0) and t < OVER - 0.12:
+		if not Anew.EYE_ANEW and not Art.has("lurk", 0) and t < OVER - 0.12:
 			return
 		var A: Dictionary = m.h2.a1
 		if not A.has("fight") or A["fight"].mode == "idle":
@@ -648,7 +658,8 @@ void fragment() {
 			lamp.material.set_shader_parameter("side", clampf(off.x / 90.0, -1.0, 1.0))
 		# --- his eye, and his jaws under the water behind it ---
 		spr["eye"].visible = t >= OPEN[0] - 0.05
-		spr["jaws"].visible = spr["eye"].visible
+		# (his new body has no jaws to be seen under the water: act1/eye_giant.gd)
+		spr["jaws"].visible = spr["eye"].visible and not Anew.EYE_ANEW
 		if spr["eye"].visible:
 			var L: Array = J["eye"]["lids"]
 			var N: Array = J["eye"]["looks"]
@@ -679,7 +690,7 @@ void fragment() {
 		var k := arms_k()
 		for n in 2:
 			var a: Sprite2D = spr["arm%d" % n]
-			a.visible = k >= 0
+			a.visible = k >= 0 and not Anew.EYE_ANEW
 			if a.visible:
 				_frame("arm%d" % n, k)
 				var wet := lerpf(1.3, 1.0, _e(ARMS + HANG, OVER - 0.1, t))
@@ -695,6 +706,13 @@ void fragment() {
 
 	## Where the underside of tentacle `n` is, `u` of the way along it, at frame `k`: game pixels from his middle at the water, and how high.
 	func _under_at(n: int, k: int, u: float) -> Vector3:
+		if Anew.EYE_ANEW:
+			var P: Array = Giant._curve(Giant.rearing(n, k / 30.0), 24)
+			var q := clampf(u, 0.0, 1.0) * 23.0
+			var w: Vector3 = (P[floori(q)] as Vector3).lerp(P[mini(floori(q) + 1, 23)], q - floorf(q))
+			var at := Giant.on(w) - Giant.on(Giant.W(F.HIS_PLACE.x, F.HIS_PLACE.y))
+			var r := 20.0 * pow(1.0 - u, 0.8)
+			return Vector3(at.x, at.y + r * 0.55, w.y * Giant.C30 - r * 0.5)
 		var S: Array = J["arms"]["spine"][n]
 		var L: Array = S[clampi(k, 0, S.size() - 1)]
 		var f := clampf(u, 0.0, 1.0) * (L.size() - 1)
@@ -711,9 +729,12 @@ void fragment() {
 	## THE WATER THEY BRING UP: at first broad sheets hanging off them, that tear and fall; then strings; then drops. Each let go at its own time, falling
 	## as water falls; dull, only its edges bright; a ring where it lands.
 	func _draw_run() -> void:
-		if arms_k() < 0 or not J.has("arms"):
+		if arms_k() < 0 or (not J.has("arms") and not Anew.EYE_ANEW):
 			return
 		var now := t - ARMS
+		if Anew.EYE_ANEW:
+			var hw := F.world_to_stone(stone, m.mgr.hero.world.x, m.mgr.hero.world.y)
+			Giant.draw_rearing(run, now, Giant.on(Giant.W(hw.x, hw.y)))
 		for n in 2:
 			for i in 74:
 				# (when it is let go; what it is, by when that is)

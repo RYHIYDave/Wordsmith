@@ -8,9 +8,13 @@
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import * as E from '../src/art/eye_scene';
+import { EYE_ANEW } from '../src/art/eye_anew';
 import { encodePng } from './png.mjs';
 
-const DIR = 'godot/assets/eye_entrance';
+// (HIM PAINTED AGAIN: WS_EYE_ANEW=1 before it: his new flesh, a dot a game pixel, into godot/assets/eye_anew/entrance)
+EYE_ANEW.on = process.env.WS_EYE_ANEW === '1';
+const DIR = EYE_ANEW.on ? 'godot/assets/eye_anew/entrance' : 'godot/assets/eye_entrance';
+const PER = EYE_ANEW.on ? 1 : 2;
 mkdirSync(DIR, { recursive: true });
 const ALL = ['eye', 'jaws', 'arm0', 'arm1'];
 const part = process.argv[2] === '--part' ? process.argv[3] : '';
@@ -57,8 +61,8 @@ function said1(k: string): Promise<string> {
     p.on('close', (code: number) => (code ? no(new Error(`${k}: ${code}`)) : ok(Buffer.concat(said).toString().trim())));
   });
 }
-if (part === 'eye') sheet('eye', 2, 1100, E.EYE_AT.map(E.eyePic));
-else if (part === 'jaws') sheet('jaws', 2, 1100, [E.jawsPic()]);
+if (part === 'eye') sheet('eye', PER, 1100, E.EYE_AT.map(E.eyePic));
+else if (part === 'jaws') sheet('jaws', PER, 1100, [E.jawsPic()]);
 else if (part) {
   // (a tentacle: half of its frames, every other one, by a process of its own, which is the slow of it; the other half here)
   const i = Number(part[3]);

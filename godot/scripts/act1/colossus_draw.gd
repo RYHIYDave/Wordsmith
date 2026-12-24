@@ -24,21 +24,21 @@ const PINK := Color("#ff3d8b")
 const GOLD := Color("#ffc23d")
 const FLESH := Color("#2e3a2b")
 const FLESH_LIT := Color("#4b5a3e")
-const FOAM := Color(214 / 255.0, 226 / 255.0, 214 / 255.0, 0.85)
+static var FOAM := Color(214 / 255.0, 226 / 255.0, 214 / 255.0, 0.85)
 ## (colossus_fx.ts: game pixels up for each tile of height; its colours)
 const UP := 19.6
-const C_WATER := Color8(14, 22, 18)
-const C_DEEP := Color8(8, 14, 11)
-const C_WAVE := Color8(22, 36, 30)
-const C_LIT := Color8(58, 82, 70)
-const C_FOAM := [Color("#5a6a60"), Color("#8e9c92"), Color("#c4cec4"), Color("#e8eee6")]
+static var C_WATER := Color8(14, 22, 18)
+static var C_DEEP := Color8(8, 14, 11)
+static var C_WAVE := Color8(22, 36, 30)
+static var C_LIT := Color8(58, 82, 70)
+static var C_FOAM := [Color("#5a6a60"), Color("#8e9c92"), Color("#c4cec4"), Color("#e8eee6")]
 ## (what flies when his stone bursts: of the stone it flies from: fen_anew.gd gives it its own while the fen is painted anew)
 const STONE_TODAY := [Color("#2a2830"), Color("#3c3944"), Color("#57525e"), Color("#77717e")]
 static var C_STONE: Array = STONE_TODAY
 const C_CRACK := Color("#141218")
-const C_GOO := [Color("#1c2412"), Color("#2e3a1c"), Color("#4a5a2a"), Color("#6e7c3a")]
-const C_SLIME := Color8(70, 92, 44)
-const C_BILE := [Color("#0c0c06"), Color("#25270c"), Color("#4a4e14"), Color("#7a7c1e"), Color("#b4ac34")]
+static var C_GOO := [Color("#1c2412"), Color("#2e3a1c"), Color("#4a5a2a"), Color("#6e7c3a")]
+static var C_SLIME := Color8(70, 92, 44)
+static var C_BILE := [Color("#0c0c06"), Color("#25270c"), Color("#4a4e14"), Color("#7a7c1e"), Color("#b4ac34")]
 const C_BURN := [Color("#c0206a"), Color("#ff4f8a"), Color("#ffb070"), Color("#fff0a0")]
 const C_BEAM := [Color("#7a1058"), Color("#c0206a"), Color("#ff4f8a"), Color("#ffb070"), Color("#fff0a0"), Color("#fffbe8")]
 const C_SCORCH := Color8(24, 12, 16)
@@ -310,6 +310,27 @@ static func keep(f) -> void:
 
 # --- the mark's calls (marks.gd hands "eye:fight" here) ---
 
+## (HIM PAINTED AGAIN, eye_anew.gd: the colours of the water, the goo and the bile by the light under the water)
+const Anew := preload("res://scripts/act1/eye_anew.gd")
+const Fx := preload("res://scripts/act1/eye_anew_fx.gd")
+const Giant := preload("res://scripts/act1/eye_giant.gd")
+static var _lit := false
+
+
+static func _by_that_light() -> void:
+	if _lit or not Anew.EYE_ANEW:
+		return
+	_lit = true
+	FOAM = Color(0.95, 0.8, 0.45, 0.85)
+	C_DEEP = Color("#060a10")
+	C_WAVE = Color("#143029")
+	C_LIT = Color("#4a5832")
+	C_FOAM = [Color("#3c4630"), Color("#7f7440"), Color("#cfa650"), Color("#fbe4a0")]
+	C_GOO = [Color("#1a1626"), Color("#35333a"), Color("#7c7d4c"), Color("#cfcb88")]
+	C_SLIME = Color("#6e6a3c")
+	C_BILE = [Color("#0e0914"), Color("#2c2016"), Color("#5e4818"), Color("#a07c22"), Color("#f0cc58")]
+
+
 static func mine(p: Dictionary) -> bool:
 	return str(p.get("a1", "")) == "eye:fight"
 
@@ -355,15 +376,31 @@ static func spots(P, p: Dictionary) -> void:
 	if f == null or S == Vector2.INF or P.look == null:
 		return
 	var at := _P(S, F.HIS_PLACE.x, F.HIS_PLACE.y)
+	var wide := 190.0
+	if Anew.EYE_ANEW:
+		at = Giant.at(S) + Vector2(float(Giant.G.get("bx", 0.0)), -46.0)
+		wide = 270.0
 	if float(p["a"]) == 1.0:
 		var k := floori((float(p["t"]) - float(p["c"])) * 30.0 + 1e-6)
 		var lit := 1.0 - clampf(float(k - F.DEATH["melt"][0]) / float(F.DEATH["gone"] - F.DEATH["melt"][0]), 0.0, 1.0)
 		if lit > 0.0:
-			P.look.spot(at + Vector2(0, -60), 190.0, 0.75 * lit)
+			P.look.spot(at + Vector2(0, -60), wide, 0.75 * lit)
 		return
 	var up := 0.0 if f.mode == "idle" else (1.0 if f.wake_t < 0.0 else clampf((f.wake_t - F.WAKE["lurk"][0]) / (F.WAKE["lurk"][1] - F.WAKE["lurk"][0]), 0.0, 1.0))
 	if up > 0.0:
-		P.look.spot(at + Vector2(0, -60), 190.0, 0.75 * up)
+		P.look.spot(at + Vector2(0, -60), wide, 0.75 * up)
+
+
+## (his new body's third act: act1/eye_belly_draw.gd)
+static var _belly = null
+static func _inside():
+	if _belly == null:
+		_belly = load("res://scripts/act1/eye_belly_draw.gd")
+	return _belly
+
+
+static func _within(f) -> bool:
+	return f.mode == "belly" or (f.mode == "retch" and f.ph_t < F.Belly.RETCH["out"])
 
 
 ## Under the figures.
@@ -372,10 +409,18 @@ static func draw(P, p: Dictionary) -> void:
 	var S: Vector2 = p.get("stone", Vector2.INF)
 	if S == Vector2.INF:
 		return
+	_by_that_light()
+	if Anew.EYE_ANEW:
+		var hero = P.hero
+		Anew.hero_x = Iso.to_screen(hero.world.x, hero.world.y).x / 2.0
 	var g := Cx.new(P)
 	P.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	if float(p["a"]) == 1.0:
 		_death(g, S, float(p["t"]) - float(p["c"]), P._clock, "ground")
+	elif f != null and Anew.EYE_ANEW and _within(f):
+		_inside().draw(g, S, f, P.hero.world, P._clock)
+	elif f != null and Anew.EYE_ANEW:
+		_draw_giant(g, S, f, p["boss"], P.hero.world, P._clock)
 	elif f != null:
 		_draw(g, S, f, p["boss"], P._clock)
 	P.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -391,12 +436,26 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	if float(p["a"]) == 1.0:
 		_death(g, S, float(p["t"]) - float(p["c"]), P._clock, "air")
+	elif f != null and _within(f):
+		_inside().air(g, S, f)
 	elif f != null:
 		var hx := _P(S, F.HIS_PLACE.x, F.HIS_PLACE.y)
 		var eye := _eye3(f, hx) if f.ph == 3 else _eye2(f, hx)
+		if Anew.EYE_ANEW:
+			eye = Giant.eye(S)
+			Giant.dark(g, S)
+			Giant.bile(g, S, f)
+			Giant.bolts(g, S, f, K["bolts"] if K.has("bolts") else [], f.time, true)
 		_air(g, S, f, P._clock, eye)
 		if (f.ph == 2 and f.mode == "change") or f.ph == 3:
 			_p3(g, S, f, p["boss"], hx, eye, P._clock, "air")
+	if f != null and f.ph == 3 and Anew.EYE_ANEW and float(p["a"]) != 1.0:
+		if not _within(f):
+			_inside().spew(g, S, f, true)
+		var seen: Rect2 = c.get_canvas_transform().affine_inverse() * c.get_viewport_rect()
+		seen = Rect2(seen.position / 2.0, seen.size / 2.0)
+		_inside().jaws(c, S, seen, f)
+		_inside().flood(c, seen, f)
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -414,6 +473,46 @@ static func _eye2(f, hx: Vector2) -> Vector2:
 		return Vector2.INF
 	var e := Art.eye(g2["mv"], g2["k"])
 	return hx + e if e != Vector2.INF else Vector2.INF
+
+
+## HIS NEW BODY (act1/eye_giant.gd): the stone's own marks first, then he, all of him moving by what the fight says.
+static func _draw_giant(g: Cx, S: Vector2, f, boss, hero: Vector2, t: float) -> void:
+	keep(f)
+	_ground(g, S, f, t)
+	if f.ph == 3:
+		_inside().spew(g, S, f, false)
+	var warn := func(k: float) -> Color: return GOLD if k > 0.75 else PINK
+	var sh = f.shovel
+	if sh != null and sh.t >= F.SHOVEL["tell"][0] and sh.t < F.SHOVEL["tell"][1]:
+		_boil(g, S, -F.SHOVEL["out"] if sh.end == "l" else F.STONE["w"] + F.SHOVEL["out"], t)
+	if sh != null and sh.snapping and f.mode != "swallow":
+		# (his jaws' own width, round, where they will shut)
+		var pts: Array = []
+		var m: float = (F.SNAP["across"][0] + F.SNAP["across"][1]) / 2.0
+		var hw: float = (F.SNAP["across"][1] - F.SNAP["across"][0]) / 2.0
+		for i in 15:
+			var a := -PI / 2.0 + PI * i / 14.0
+			var u: float = F.SNAP["deep"] * 1.12 * pow(maxf(0.0, cos(a)), 0.6)
+			pts.append(Vector2(u if sh.end == "l" else F.STONE["w"] - u, m + sin(a) * hw))
+		_poly(g, S, pts, Color(0.12, 0.02, 0.05, 0.45), GOLD if sh.snapped else PINK, [4, 3], 1.0, t)
+	var B = f.body2
+	if B != null and B.kind == "bile" and B.t < F.BODY2["bile"]["land"]:
+		_disc(g, S, B.at.x, B.at.y, F.BODY2["bile"]["splash"], Color(0.2, 0.3, 0.04, 0.12 + 0.3 * B.t), warn.call(B.t / F.BODY2["bile"]["land"]), [4, 3], t)
+	var E = f.eye if f.eye != null else (B if B != null and B.kind == "gaze" else null)
+	if E != null and E.kind == "gaze" and E.t < F.GAZE["warn"]:
+		var pts: Array = [E.at]
+		for i in 13:
+			var deg: float = E.a0 + (E.a1 - E.a0) * i / 12.0
+			pts.append(E.at + Vector2(sin(deg * F.D), cos(deg * F.D)) * 16.0)
+		_poly(g, S, pts, Color(0.3, 0.1, 0.02, 0.2), warn.call(E.t / F.GAZE["warn"]), [5, 3], 1.0, t)
+	for a in f.arms:
+		if a.state in ["stand", "slam", "smash"]:
+			_rings(g, S, F.root_at(a.u), 0.5, 0.3, t + a.k * 0.4, 11 + a.k, 0.7)
+	if (f.ph == 2 and f.mode == "change") or f.ph == 3:
+		_p3(g, S, f, boss, _P(S, F.HIS_PLACE.x, F.HIS_PLACE.y), Giant.eye(S), t, "ground")
+		Giant.bolts(g, S, f, K["bolts"], f.time, false)
+	g.alpha = 1.0
+	Giant.draw(g, S, f, boss, hero, t)
 
 
 # --- THE FIGHT DRAWN (render/act1_fx/colossus.ts draw) ---
@@ -469,7 +568,9 @@ static func _draw(g: Cx, S: Vector2, f, boss, t: float) -> void:
 			if not F.GAZE2_AIMED:
 				wants += ["bile", "gaze"]
 			else:
-				wants.append("bile")
+				# (painted again: his mouthful's pictures not beside his gaze's)
+				if not Anew.EYE_ANEW or (g2.is_empty() and not (f.body2 == null and f.body2_next == "gaze")):
+					wants.append("bile")
 				if not g2.is_empty():
 					wants += ["p2body", g2["mv"]]
 				elif f.body2_next == "gaze" and f.body2 == null:
@@ -739,6 +840,9 @@ static func _arm_pic(c: CanvasItem, f, a, mid: Vector2, in_entrance: bool, shove
 
 ## A polygon of the stone's points filled and stroked (a dashed stroke running as the clock goes).
 static func _poly(g: Cx, S: Vector2, pts: Array, fill: Color, stroke: Color, dash: Array, lw: float, t: float) -> void:
+	if Anew.EYE_ANEW and (not dash.is_empty() or stroke.a <= 0.0):
+		Fx.seep(g, S, pts, fill, stroke, t)
+		return
 	var p := PackedVector2Array()
 	for q in pts:
 		p.append(_P(S, q.x, q.y))
@@ -838,6 +942,13 @@ static func _bubbles(g: Cx, S: Vector2, spots: Array, k: float, t: float) -> voi
 				g.alpha = 0.85
 				g.stroke = C_FOAM[2] if i % 3 != 0 else C_FOAM[3]
 				g.lw = 1.0
+				if Anew.EYE_ANEW:
+					# (a skin of black water swelling, the light caught along its one side)
+					g.fill = Color(C_DEEP, 0.8)
+					g.rect(roundf(q.x - r), roundf(q.y - r * 0.6), roundf(r * 2.0), roundf(r * 1.2))
+					g.fill = C_FOAM[2]
+					g.rect(roundf(q.x - r), roundf(q.y - r * 0.6), roundf(maxf(1.0, r)), 1)
+					continue
 				g.begin()
 				g.ellipse(roundf(q.x) + 0.5, roundf(q.y) + 0.5, r, r * 0.7, 12)
 				g.do_stroke()
@@ -997,6 +1108,11 @@ static func _ground(g: Cx, S: Vector2, f, t: float) -> void:
 			var rr := d * PI / 180.0
 			for k in 14:
 				var far := 4.3 + k * 0.9
+				# (painted again: soot, thrown unevenly, no rows)
+				if Anew.EYE_ANEW:
+					if h(roundf(d * 10), k, 9) < 0.42:
+						continue
+					far += (h(roundf(d * 10), k, 7) - 0.5) * 1.5
 				var u := o.x + sin(rr) * far
 				var v := o.y + cos(rr) * far
 				if u < 0.0 or u > F.STONE["w"] or v < 0.0 or v > F.STONE["d"]:
@@ -1004,7 +1120,11 @@ static func _ground(g: Cx, S: Vector2, f, t: float) -> void:
 				var q := _P(S, u, v)
 				var w: float = F.GAZE["width"] / 2.0 * 22.0 * (0.6 + 0.5 * n1(far * 2 + d * 0.3, 41))
 				g.fill = Color(C_SCORCH, 0.12 * al)
-				g.rect(roundf(q.x - w / 2), roundf(q.y - 2), roundf(w), 4)
+				if Anew.EYE_ANEW:
+					w *= 0.12 + 0.42 * h(roundf(d * 10), k, 8)
+					g.rect(roundf(q.x - w / 2 + (h(roundf(d * 10), k, 6) - 0.5) * 20.0), roundf(q.y - 2 - 3 * h(roundf(d * 10), k, 5)), roundf(w), 1 + roundf(2 * h(roundf(d * 10), k, 4)))
+				else:
+					g.rect(roundf(q.x - w / 2), roundf(q.y - 2), roundf(w), 4)
 				if h(roundf(d * 10), k, 3) < 0.08 * al:
 					g.fill = C_BURN[1] if h(roundf(d * 10), k, 4) < 0.5 else C_BURN[2]
 					g.rect(roundf(q.x + (h(roundf(d), k) - 0.5) * w), roundf(q.y - 1), 1, 1)
@@ -1056,11 +1176,12 @@ static func _rings(g: Cx, S: Vector2, at: Vector2, ru: float, rv: float, t: floa
 		var n := roundi((ru + rv + grow * 2) * 10)
 		for i in n:
 			var k := float(i) / n
-			if n1(k * 13, s) < 0.45:
+			var w := n1(k * 13, s)
+			if w < (0.6 if Anew.EYE_ANEW else 0.45):
 				continue
 			var ang := k * TAU
 			var q := _P(S, at.x + cos(ang) * (ru + grow), at.y + sin(ang) * (rv + grow * 0.6))
-			g.rect(roundf(q.x), roundf(q.y), 2, 1)
+			g.rect(roundf(q.x), roundf(q.y), 2 if not Anew.EYE_ANEW else 2 + int(w * 5.0), 1)
 		g.restore()
 
 
@@ -1070,9 +1191,14 @@ static func _air(g: Cx, S: Vector2, f, t: float, eye3: Vector2) -> void:
 	var now: float = f.time
 	# THE WAVES: each a wall of black water, tallest at the back, its crest breaking white
 	for w in f.waves:
-		_wave(g, S, w.from, w.t, w.meets, t)
+		if Anew.EYE_ANEW:
+			Giant.wave(g, S, w, t)
+		else:
+			_wave(g, S, w.from, w.t, w.meets, t)
 	# THE CRASH: a plume of white water where they meet, falling back into foam that spreads over the stone and drains away
 	if not f.crash.is_empty():
+		if Anew.EYE_ANEW:
+			Giant.pillar(g, S, float(f.crash["t"]))
 		_plume(g, S, float(f.crash["t"]), t)
 	# THE SLAMS' CHUNKS AND GOO, flung up, tumbling, bouncing, splatting
 	for s in K["slams"]:
@@ -1082,7 +1208,9 @@ static func _air(g: Cx, S: Vector2, f, t: float, eye3: Vector2) -> void:
 		var la: Vector2 = s["line"]["a"]
 		var lb: Vector2 = s["line"]["b"]
 		var seed: float = s["seed"]
-		for i in 34:
+		if Anew.EYE_ANEW:
+			Fx.slap(g, S, s, age)
+		for i in (7 if Anew.EYE_ANEW else 34):
 			var k := h(seed, i, 21)
 			var u0 := la.x + (lb.x - la.x) * k
 			var v0 := la.y + (lb.y - la.y) * k
@@ -1144,7 +1272,7 @@ static func _air(g: Cx, S: Vector2, f, t: float, eye3: Vector2) -> void:
 	# HIS GLOB OF BILE IN FLIGHT, and its splash's gobs
 	var B = f.body2
 	var L: Dictionary = F.BODY2["bile"]
-	if B != null and B.kind == "bile" and B.t >= L["release"] and B.t < L["land"]:
+	if B != null and B.kind == "bile" and B.t >= L["release"] and B.t < L["land"] and not Anew.EYE_ANEW:
 		var throat := Vector2(7.79, -7.14)
 		var s: float = (B.t - L["release"]) / (L["land"] - L["release"])
 		var at := func(q: float) -> Vector2:
@@ -1226,6 +1354,10 @@ static func _air(g: Cx, S: Vector2, f, t: float, eye3: Vector2) -> void:
 		var fv: float = E.at.y + cos(r) * end
 		var nu := cos(r)
 		var nv := -sin(r)
+		if Anew.EYE_ANEW:
+			Fx.beam(g, S, Vector2(ex, ey), Vector2(lu, lv), Vector2(fu, fv), Vector2(nu, nv), gut, t)
+			g.alpha = 1.0
+			return
 		for q in [[1.5, C_BEAM[0], 0.3], [1.0, C_BEAM[2], 0.55], [0.55, C_BEAM[3], 0.8], [0.22, C_BEAM[5], 1.0]]:
 			var kk: float = q[0]
 			var flick := 0.9 + 0.2 * sin(t * 37 + kk * 9)
@@ -1290,6 +1422,9 @@ static func _wave(g: Cx, S: Vector2, from: String, s: float, meets: bool, t: flo
 		foot.append(fp)
 		back.append(bp)
 		v += 0.25
+	if Anew.EYE_ANEW:
+		Fx.wave(g, crest, foot, back, d, s, t)
+		return
 	# (its body: the back slope down into the water behind, the face up to the crest)
 	var top := INF
 	var bottom := -INF
@@ -1376,7 +1511,11 @@ static func _plume(g: Cx, S: Vector2, s: float, t: float) -> void:
 			var q := i / 12.0
 			pts.append(Vector2(mp.x - wide * 0.55 + wide * 1.1 * q, top + (1.0 - sin(PI * q)) * hi * UP * 0.8 + (n1(q * 6 + t * 3, 67) - 0.5) * 8))
 		pts.append(Vector2(mp.x + wide * 0.55, mp.y))
-		g.poly_grad(pts, top, mp.y, [[0.0, Color8(200, 214, 204, 0)], [0.35, Color(200 / 255.0, 214 / 255.0, 204 / 255.0, 0.35 * fall)], [1.0, Color(150 / 255.0, 170 / 255.0, 160 / 255.0, 0.55 * fall)]])
+		if Anew.EYE_ANEW:
+			# (black water heaved up, the gold under it standing through its foot)
+			g.poly_grad(pts, top, mp.y, [[0.0, Color(C_WAVE, 0.0)], [0.45, Color(C_WAVE, 0.42 * fall)], [0.8, Color(C_WAVE, 0.55 * fall)], [1.0, Color(C_LIT, 0.0)]])
+		else:
+			g.poly_grad(pts, top, mp.y, [[0.0, Color8(200, 214, 204, 0)], [0.35, Color(200 / 255.0, 214 / 255.0, 204 / 255.0, 0.35 * fall)], [1.0, Color(150 / 255.0, 170 / 255.0, 160 / 255.0, 0.55 * fall)]])
 		# (water thrown up in it: drops and strings, rising then falling back)
 		for i in 170:
 			var q := h(i, 61)
@@ -1526,7 +1665,7 @@ static func _p3(g: Cx, S: Vector2, f, boss, _mid: Vector2, eye: Vector2, t: floa
 			g.alpha = 1.0
 		return
 	# OVER IT: THE BOLTS: each falling out of the sky over its warning's last frames (from in front of him, a little to the left), bursting
-	for r in f.rains:
+	for r in ([] if Anew.EYE_ANEW else f.rains):
 		var fall: float = (r.t - 24.0 / 30.0) / (9.0 / 30.0)
 		if fall < 0.0 or fall >= 1.0:
 			continue
@@ -1542,7 +1681,7 @@ static func _p3(g: Cx, S: Vector2, f, boss, _mid: Vector2, eye: Vector2, t: floa
 				var j := (h(floorf(t * 30), k, 99) - 0.5) * 6 if k < 6 else 0.0
 				pts.append(Vector2(a.x + (b.x - a.x) * qq + j, a.y + (b.y - a.y) * qq))
 			g.c.draw_polyline(pts, Color(q[1], float(q[2])), float(q[0]))
-	for bo in K["bolts"]:
+	for bo in ([] if Anew.EYE_ANEW else K["bolts"]):
 		var s: float = now - float(bo["at"])
 		if s > 0.45:
 			continue
@@ -1625,7 +1764,8 @@ static func _death(g: Cx, S: Vector2, s: float, t: float, layer: String) -> void
 	var burst_s: float = s - F.DEATH["burst"] / 30.0
 	var D: Dictionary = F.DEATH
 	if layer == "ground":
-		Art.want(["death"], [])
+		if not Anew.EYE_ANEW:
+			Art.want(["death"], [])
 		# THE WATER over him: churned as he thrashes and slides back; boiling and heaving as he goes under; still at the end
 		var boil := pow(sin(PI * sm(D["boil"][0], D["boil"][1], fk)), 0.7) if fk >= D["boil"][0] else 0.0
 		var churn := 0.5 * (1 - sm(D["melt"][0], D["melt"][0] + 40, fk)) if fk >= 38 and fk < D["melt"][0] + 40 else 0.0
@@ -1703,6 +1843,9 @@ static func _death(g: Cx, S: Vector2, s: float, t: float, layer: String) -> void
 						g.rect(roundf(q.x), roundf(q.y), 1 + (i % 2), 1)
 				g.alpha = 1.0
 		# (his own pictures, from his middle at his place)
+		if Anew.EYE_ANEW:
+			Giant.death(g, S, s, t)
+			return
 		var hx := _P(S, F.HIS_PLACE.x, F.HIS_PLACE.y)
 		var k30 := floori(s * 30.0 + 1e-6)
 		if k30 < Art.frames("death"):

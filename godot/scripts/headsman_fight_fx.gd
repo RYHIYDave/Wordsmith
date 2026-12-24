@@ -150,7 +150,7 @@ func _exit_tree() -> void:
 		if is_instance_valid(s):
 			s.visible = true
 	if place != null and is_instance_valid(place):
-		place.shut = 0.0
+		place.closed_over = 0.0
 
 
 ## Two baskets by his scaffold, each with floor to stand on to kick it.
@@ -349,7 +349,7 @@ func _process(dt: float) -> void:
 	# (the cloud over a yard without his light)
 	_shut = move_toward(_shut, 1.0 if h2.dark and not _over else 0.0, dt * (1.6 if h2.dark else 1.1))
 	if place != null and is_instance_valid(place):
-		place.shut = _shut
+		place.closed_over = _shut
 	for b in _bits:
 		b["t"] += dt
 		b["p"] += b["v"] * dt

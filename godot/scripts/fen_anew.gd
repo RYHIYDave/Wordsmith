@@ -78,6 +78,7 @@ var _rings: Array = []   # [at (dots), born]
 var _ring_in := 2.0
 ## (for a check or a film: held where it is told)
 var hold_at = null
+var _feast_was := Vector2.ZERO
 
 
 static func here(on: Array, where: String, name: String) -> bool:
@@ -365,6 +366,17 @@ func _swim(dt: float) -> void:
 	if hold_at != null:
 		to = hold_at
 		at = to
+	if not feast_light.is_empty():
+		# (HE EATS THE FLOOR, act1/eye_feast.gd: the light under the water is he, and goes as he goes)
+		mode = "home"
+		_blink_at = _t + 9.0
+		glow = Vector4(feast_light["at"].x, feast_light["at"].y, lerpf(glow.z, feast_light["reach"], minf(1.0, dt * 6.0)), lerpf(glow.w, float(feast_light["power"]) * 0.97, minf(1.0, dt * 8.0)))
+		eye = Vector4(lerpf(eye.x, feast_light["wide"], minf(1.0, dt * 5.0)), feast_light.get("open", 1.0), feast_light.get("slit", 0.0), feast_light.get("look", 0.0))
+		var go := Vector2(glow.x, glow.y) - _feast_was
+		_feast_was = Vector2(glow.x, glow.y)
+		if go.length() > 1.0:
+			eye_way = eye_way.slerp((go * Vector2(1.0, 1.75)).normalized(), minf(1.0, dt * 4.0)).normalized() if eye_way.dot(go.normalized()) > -0.95 else eye_way.rotated(dt * 3.0)
+		return
 	var want := (to - at) * 1.6
 	if want.length() > fast:
 		want = want.normalized() * fast

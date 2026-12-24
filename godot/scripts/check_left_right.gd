@@ -344,6 +344,9 @@ func _begin(m, A: Array, i: int) -> void:
 		ai.start_act(m, A, i, h)
 	elif ai.has_method("_acts") and str(m.kind) != "minifm":
 		ai._start(m, A, i, h)
+	elif str(m.kind) == "chained" and ai.has_method("index"):
+		# (his new fight: by the move's name)
+		ai._start(m, str(A[i]["id"]), h)
 	elif str(m.kind) == "headsman":
 		# (the move itself, not the bounds back before it)
 		ai._start(m, i, h, false)
@@ -382,7 +385,7 @@ func _play(rec: Dictionary, i: int, f: Vector2, at: Vector2, marks := false) -> 
 	var spot := C + f * at.x + _left(f) * at.y
 	var t := 0.0
 	var last := 0.0
-	var steps := ceili((float(a["long"]) + 1.6) / DT)
+	var steps := ceili((float(a.get("long", 3.0)) + 1.6) / DT)
 	var seen := {}
 	for s in steps:
 		h.world = spot
@@ -572,7 +575,8 @@ func _kind(rec: Dictionary) -> void:
 	for i in A.size():
 		if A[i].get("bound", false):
 			continue
-		if str(A[i]["id"]) in ["princess:leap", "unfinished:rockslide", "gqueen:glass"]:
+		if str(A[i]["id"]) in ["princess:leap", "unfinished:rockslide", "gqueen:glass"] or (str(A[i]["id"]) == "physician:bed" and preload("res://scripts/physician_fight.gd").on()):
+			# (the Physician's bed on wheels in his new fight: down the ward, by the room, too)
 			# (from place to place round her arena; down the lanes of its terrace; out of a glass behind him, the way he does not
 			# face: by the room or by the hero, not by a side of its own)
 			continue

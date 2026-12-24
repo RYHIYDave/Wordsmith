@@ -305,7 +305,7 @@ func floor_blow(at: Vector2, rad: float) -> void:
 	for p in list:
 		if p["kind"] == "a1" and str(p.get("a1", "")).begins_with("princess:"):
 			PRM.floor_blow(self, p, at, rad)
-		elif p["kind"] == "a1" and str(p.get("a1", "")) == "gqueen:ring":
+		elif p["kind"] == "a1" and (str(p.get("a1", "")) == "gqueen:ring" or str(p.get("a1", "")).begins_with("gqueen:f_")):
 			M18.floor_blow(self, p, at, rad)
 		elif p["kind"] == "a1" and str(p.get("a1", "")) == "kknight:banner":
 			M19.floor_blow(self, p, at, rad)
