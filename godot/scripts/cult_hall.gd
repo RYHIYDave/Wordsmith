@@ -46,8 +46,8 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	burns = PINK
 	drips = 0.0
 	dust = Color(1.0, 0.72, 0.8)
-	in_shade = Color(0.84, 0.8, 1.08)
-	warm_tint = Color(0.34, -0.02, 0.1, 0.0)
+	in_shade = Color(1.12, 1.08, 1.24)
+	warm_tint = Color(0.3, -0.04, 0.02, 0.0)
 	night_cast = Vector3(0.05, 0.03, 0.12)
 	_off = Vector2((shift.x - shift.y) * 32.0, (shift.x + shift.y) * 16.0)
 	super(place, back, floor_layer)

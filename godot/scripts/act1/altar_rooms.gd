@@ -102,6 +102,9 @@ func _ready() -> void:
 	for k in _table:
 		if not (k in ["altar", "brazier", "banner", "gate", "flag", "gate_y", "altar_y"] or str(k).begins_with("front_")):
 			continue
+		# (painted anew: none of the old ones is held)
+		if Things.THINGS_ANEW:
+			continue
 		_frames[k] = (_table[k] as Array).map(func(f): return {"tex": load(AR_DIR + str(f["file"])), "ox": float(f["ox"]), "oy": float(f["oy"]), "w": int(f["w"]), "h": int(f["h"])})
 	if Things.THINGS_ANEW:
 		_frames.merge(Things.gate_frames(), true)
