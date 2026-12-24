@@ -46,15 +46,15 @@ const PHASES := [2.0 / 3.0, 1.0 / 3.0]
 const ROWS := {"x": 20.5, "from": 24.0, "high": 34.0, "fast": 8.0, "each": 1.02, "cut": 0.66}
 ## (the first two blows that reach him up there save the shaft he is at; then he strikes through whatever comes)
 const SAVED := 2
-const OUT := {"gone": 0.8, "pace": 3.7, "for": [1.5, 2.3], "warn": 0.72, "back": 0.3}
+const OUT := {"gone": 0.8, "pace": 3.7, "for": [1.5, 2.3], "warn": [0.55, 0.74], "back": 0.3, "split": 15.0}
 const PAINT := {"fast": 5.4, "shuts": 0.74, "long": 1.2, "again": 6.0}
 const BLIND_AGAIN := 8.5
 const DOUBLE := 2.0
 const STROKE := {"long": 5.0, "half": 0.62, "warn": 0.65, "from": 0.6, "lies": 9.0, "tick": 0.5, "tickDmg": 0.15, "slow": 0.35}
 const CROSS := {"second": 1.5, "go": [0.66, 1.18], "side": 2.7, "long": 5.4, "warn": 0.62, "fast": 7.5}
 ## (measured, not felt: check_ratking_deadly.gd --boss=censor; his life so many times his kind's, his blows so much of theirs)
-static var LIFE := 5.0
-static var HARM := 0.53
+static var LIFE := 5.6
+static var HARM := 0.46
 const GLOWS := 2.4
 const KNOCKS := 3
 const HELD_FOR := 12.0
@@ -71,9 +71,15 @@ var light := Light.new()
 var phase := 1
 var high := 0.0
 var hid := false
+## HIS HEM IS INK, and runs out over the stones about him: the end of each of its tongues, tiles; they come after him late (_hem).
+var hem: Array = []
+var flung := 0.0
+## (the checks: how often each move of his reached the hero)
+var hits := {}
 var _blind_cd := 0.0
 var _paint_cd := 0.0
 var _pace := PACE
+var _off := 0.0
 var _me2 = null
 var _life_was := INF
 var _knock_gap := 0.0
@@ -142,8 +148,16 @@ func step(m, dt: float, hero) -> void:
 	if rest < -3.0:
 		next = 0
 	# (the thread: from a little way off if he can, but he does not wait for it)
+	# (WHO KEEPS HIS DISTANCE is not left alone for it: after a moment of that his stroke runs out over the floor as far as he is, ten tiles at the most)
+	_off = _off + dt if dist > float(acts()[0]["far"]) else 0.0
+	var reach := float(acts()[next]["far"])
+	if _off > 1.0 and hero.alive and dist <= 10.0:
+		if next == 1:
+			next = 0
+		if next == 0:
+			reach = 10.0
 	var near := 2.8 if next == 2 and rest > -0.6 else 0.0
-	if hero.alive and rest <= 0.0 and dist >= near and dist <= float(acts()[next]["far"]) and dist >= float(acts()[next]["near"]) and m.sees_hero(hero):
+	if hero.alive and rest <= 0.0 and dist >= near and dist <= reach and dist >= float(acts()[next]["near"]) and m.sees_hero(hero):
 		start_act(m, acts(), next, hero)
 		return
 	if hero.alive:
@@ -272,16 +286,16 @@ func start(m, a: Dictionary, _hero) -> void:
 # --- what he lays ---
 
 ## A bar of ink, struck `warn` seconds from now, from `o` along `f`.
-func bar(m, o: Vector2, f: Vector2, long: float, warn: float, mult: float) -> Dictionary:
-	# (no further than the floor goes)
-	var on := 0.0
+func bar(m, o: Vector2, f: Vector2, long: float, warn: float, mult: float, over := false) -> Dictionary:
+	# (no further than the floor goes; `over`: under the busts and on, from the wall's foot)
+	var on := long if over else 0.0
 	while on < long and is_open(m, o + f * on):
 		on += 0.2
 	var by: Dictionary = m.blow()
 	if held != null:
 		by = {"el": held["el"] if held["el"] != "" else by["el"], "words": (by["words"] as Array) + ([] if by["words"].has(held["w"]) else [held["w"]]), "half": by["half"]}
 	var p := peril(m, "cens:stroke", o, {"t": -warn, "dur": float(STROKE["lies"]), "dmg": m._roll() * mult * HARM, "tick": m._roll() * HARM * float(STROKE["tickDmg"]), "a": maxf(1.0, on), "w": float(STROKE["half"]),
-		"fx": f.x, "fy": f.y, "by": by, "word": held["w"] if held != null else "", "el": held["el"] if held != null else "", "no": randi()})
+		"fx": f.x, "fy": f.y, "by": by, "mv": str(acts()[act["i"]]["id"]) if act != null else "cens:stroke", "word": held["w"] if held != null else "", "el": held["el"] if held != null else "", "no": randi()})
 	if act != null:
 		act["laid"].append(p)
 	return p
@@ -292,7 +306,9 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 		"cens:stroke":
 			var from: float = float(a["hit"]) - float(STROKE["warn"])
 			if crossed(t0, t1, from):
-				bar(m, m.world + m.face * float(STROKE["from"]), m.face, float(STROKE["long"]), float(STROKE["warn"]), float(a["dmg"]))
+				# (aimed now, as it is told, and a little before where he runs)
+				m.face = _toward(m, hero, 0.3)
+				bar(m, m.world + m.face * float(STROKE["from"]), m.face, maxf(float(STROKE["long"]), minf(10.0, m.world.distance_to(hero.world) + 1.2)), float(STROKE["warn"]), float(a["dmg"]))
 			if crossed(t0, t1, 0.74):
 				say(m, "swing", 0.9, true)
 			if crossed(t0, t1, a["hit"]):
@@ -330,6 +346,13 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				hero.kick(6.0)
 
 
+## The way to where the hero will be `lead` seconds on, at his pace.
+func _toward(m, hero, lead: float) -> Vector2:
+	var v := Vector2(float(a1.get("vx", 0.0)), float(a1.get("vy", 0.0)))
+	var to: Vector2 = hero.world + v * lead - m.world
+	return to.normalized() if to.length() > 0.4 else m.face
+
+
 ## The blow of it: heard, and felt.
 func _cut(m, hero, kick: float) -> void:
 	hero.kick(kick)
@@ -365,7 +388,10 @@ func _crossing(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 	if crossed(t0, t1, float(CROSS["second"]) - float(CROSS["warn"])) and act.has("at"):
 		# (where he will be by then, across the first)
 		var o: Vector2 = act["to"]
-		var f: Vector2 = (act["at"] - o).normalized() if (act["at"] - o).length() > 0.3 else m.face
+		var at := _ahead(m)
+		if at == Vector2.INF:
+			at = hero.world
+		var f: Vector2 = (at - o).normalized() if (at - o).length() > 0.3 else m.face
 		act["f2"] = f
 		act["second"] = bar(m, o + f * 0.6, f, float(CROSS["long"]), float(CROSS["warn"]), float(a["dmg"]))
 	if t1 > float(G[1]) and act.has("f2"):
@@ -410,6 +436,7 @@ func caught(m, hero) -> bool:
 	var q := Word.pick(hero, _last_move)
 	if q.is_empty() or held != null or not hero.word_struck(int(q["skill"]), str(q["side"]), int(q["idx"]), HELD_FOR):
 		return false
+	hits["cens:take"] = int(hits.get("cens:take", 0)) + 1
 	m.mgr.used["censor_word"] = int(m.mgr.used.get("censor_word", 0)) + 1
 	peril(m, "cens:sign", hero.world, {"dur": 0.62, "word": q["w"], "to": "brush"})
 	say(m, "censor_stamp", 0.9)
@@ -455,8 +482,8 @@ func hurt_voice(m, _dmg: float, _crit: bool) -> void:
 	if int(held["n"]) < KNOCKS:
 		return
 	_loose(m, m.mgr.hero)
-	# (up on the rows he goes on: the light first)
-	if act != null and int(act["i"]) == I_LIGHT:
+	# (it breaks off a stroke of his; a great move he goes on with)
+	if act != null and int(act["i"]) > 2:
 		return
 	# (it costs him: he reels, and is open)
 	if act != null:
@@ -546,6 +573,11 @@ func reachable(_m) -> bool:
 	return not hid
 
 
+## (struck he is not white all over: only where the blade lands: censor_anew_hall.gd LIT)
+func flash_k(_m) -> float:
+	return 0.0
+
+
 func lift(_m) -> float:
 	return high
 
@@ -602,7 +634,28 @@ func _there(m) -> void:
 		m.world += (mid - m.world).normalized() * 0.2
 
 
+const TONGUES := 13
+func _hem(m, dt: float) -> void:
+	var up := 0.0
+	if act != null and (m._list == "attack" or m._list == "cross" or m._list == "flood"):
+		var t: float = m._anim_t
+		for blow in ([0.8] if m._list == "attack" else ([0.6, 1.5] if m._list == "cross" else [2.1])):
+			up = maxf(up, smoothstep(blow - 0.07, blow + 0.04, t) * (1.0 - smoothstep(blow + 0.1, blow + 0.5, t)))
+	flung = up
+	for i in TONGUES:
+		var f := Vector2.from_angle(TAU * i / TONGUES + 0.3 * sin(clock * 0.7 + i))
+		var far := (1.25 + 0.65 * absf(sin(i * 2.4))) * (1.0 + 0.35 * up)
+		var want: Vector2 = m.world + f * far
+		if hem.size() <= i:
+			hem.append(want)
+		# (each as slow as it is long; never further behind than two tiles)
+		hem[i] = (hem[i] as Vector2).lerp(want, 1.0 - exp(-dt * (2.6 + 1.6 * absf(sin(i * 5.1)) + 7.0 * up)))
+		if (hem[i] as Vector2).distance_to(m.world) > 2.5:
+			hem[i] = m.world + ((hem[i] as Vector2) - m.world).normalized() * 2.5
+
+
 func _lights(m, dt: float, hero) -> void:
+	_hem(m, dt)
 	_life_was = m.life
 	_blind_cd -= dt
 	_paint_cd -= dt
@@ -698,7 +751,9 @@ func _striking_light(m, a: Dictionary, dt: float, hero) -> void:
 			if was < 0.05 and s >= 0.05:
 				# (and its strip on the floor with it)
 				var f := Light.FALL.normalized()
-				act["bar"] = bar(m, Vector2(23.3, Light.shaft_y(i, 23.3, S)), f, 6.0, float(ROWS["cut"]) - 0.05, float(a["dmg"]))
+				act["bar"] = bar(m, Vector2(20.7, Light.shaft_y(i, 20.7, S)), f, 9.0, float(ROWS["cut"]) - 0.05, float(a["dmg"]), true)
+				# (as broad as the shaft was)
+				act["bar"]["w"] = Light.BROAD / 2.0
 			if was < float(ROWS["cut"]) - 0.06 and s >= float(ROWS["cut"]) - 0.06:
 				say(m, "swing", 0.7, true)
 			if was < float(ROWS["cut"]) and s >= float(ROWS["cut"]):
@@ -757,13 +812,21 @@ func _going_out(m, a: Dictionary, dt: float, hero) -> void:
 			if s >= float(act["for"]) and m.world.distance_to(hero.world) < 4.2 and m.sees_hero(hero):
 				act["ph"] = 2
 				act["s"] = 0.0
+				# (no two alike: sometimes hardly time to roll)
+				act["warn"] = randf_range(OUT["warn"][0], OUT["warn"][1])
 				var at := _ahead(m)
 				m.face = ((at if at != Vector2.INF and at.distance_to(m.world) > 0.6 else hero.world) - m.world).normalized()
-				bar(m, m.world + m.face * float(STROKE["from"]), m.face, float(STROKE["long"]), float(OUT["warn"]), float(a["dmg"]))
+				# (out of the dark the stroke comes split in two, one to either hand of him: a step to the side is not enough)
+				var two: Array = []
+				for turn in [-OUT["split"], OUT["split"]]:
+					var f: Vector2 = m.face.rotated(deg_to_rad(float(turn)))
+					two.append(bar(m, m.world + f * float(STROKE["from"]), f, float(STROKE["long"]), float(act["warn"]), float(a["dmg"])))
+				two[0]["twin"] = two[1]
+				two[1]["twin"] = two[0]
 			elif s > 5.0:
 				act["t"] = a["long"]
 		2:
-			var blow: float = OUT["warn"]
+			var blow: float = act["warn"]
 			_pic(m, "attack", 0.8 + s - blow)
 			if hid and s >= blow - float(OUT["back"]):
 				hid = false

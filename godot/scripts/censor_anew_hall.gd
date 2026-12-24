@@ -1,6 +1,10 @@
 ## WHAT HIS FIGHT DOES TO HIS HALL (censor_anew.gd, off): shows what act2/censor_light.gd says of the light. It is the hall of marble faces' (faces_anew.gd,
 ## floor 15 painted anew, main.gd `prison_anew`): what of it is asked for is asked for by name, and in a hall that has none of it (today's library) only
 ## what he himself looks like is done. It harms nobody and changes no rule.
+##   FROM HIS FIRST SECOND THE GALLERIES SINK INTO SHADE (`cgal`), a third of their light, cold, nothing white, and the busts on the floor with them; what comes
+##     out of it is who acts: a face that opens its eyes. He and the light on the floor are the brightest things there.
+##   THE DAY ON HIS FLOOR IS ONE GREAT CLEAR SHAPE (`_window`): his window's five panes, a pointed arch, and the bars between them; nobody's shadow in it.
+##   HE IS LIT BY THE WORD IN HIS BRUSH, from its side; and struck he is white only where the blade lands (`LIT`).
 ##   A SHAFT STRUCK OUT: its strip goes off the floor, hair by hair; the last, and the other windows run black and it is dark.
 ##   IN THE GROUND'S OWN SHADER, and that of what stands (`_teach`): the dark; the faces' beams, in whose strips every dot has the tone it has by day; the
 ##     Hush's grey, and the lee of each bust where the colour stays; the flood, but where it is dry.
@@ -28,10 +32,13 @@ var _ghost: Sprite2D
 var _flaked: ShaderMaterial
 var _panes_were := {}
 var _day_back := false
+var _gal := 0.0
+var _lit: ShaderMaterial
 var _told := false
 
 const KNOWS := """
 uniform float cdark = 0.0;
+uniform float cgal = 0.0;
 uniform vec3 cnight = vec3(0.5, 0.55, 0.78);
 uniform vec4 cbeam[3];
 uniform vec3 cwide[3];
@@ -50,7 +57,15 @@ float c_lit(vec2 f) {
 	}
 	return o;
 }
+bool c_in(vec2 f) { return f.x > 20.0 && f.x < 46.0 && f.y > 19.0 && f.y < 44.0; }
 vec3 c_look(vec3 c, vec2 f, float day, float beam, float floor_) {
+	if (cgal > 0.0) {
+		float near_ = 0.0;
+		for (int i = 0; i < 3; i++) if (cwide[i].z > 0.0 && distance(f, cbeam[i].xy) < 1.7) near_ = cwide[i].z;
+		float sink = floor_ > 0.5 ? (c_in(f) ? 0.0 : 0.66) : 0.5 * (1.0 - near_);
+		vec3 cold = vec3(dot(c, vec3(0.3, 0.55, 0.15))) * vec3(0.86, 0.95, 1.2);
+		c = mix(c, min(mix(c, cold, 0.45) * (1.0 - sink), vec3(0.34, 0.37, 0.48)), cgal * step(0.01, sink));
+	}
 	if (floor_ > 0.5 && cflood.w > 0.0 && beam < 0.5 && day < 0.5) {
 		vec2 d = f - cflood.xy;
 		float r = length(d);
@@ -109,6 +124,34 @@ void fragment() {
 	COLOR = c * tint;
 }
 """
+## (`torch`: where the brush's head is, how strong; `torch_c` its colour; `hit`: where he was struck last, how far off it is white, how much)
+const LIT := """
+uniform sampler2D ink : filter_nearest, repeat_disable;
+uniform vec3 torch = vec3(0.0);
+uniform vec3 torch_c = vec3(1.0);
+uniform vec4 hit = vec4(0.0);
+void fragment() {
+	if (cut_off(world)) discard;
+	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * tint;
+	c.rgb = mix(c.rgb, struck.rgb, struck.a);
+	vec2 at = floor(world / 2.0) * 2.0;
+	if (torch.z > 0.0 && c.a > 0.5) {
+		// (in three flat steps, strongest on the edge that looks at it)
+		vec2 to = torch.xy - at;
+		float d = length(to);
+		vec2 way_ = to / max(d, 1.0);
+		float open_ = 1.0 - step(0.002, texture(TEXTURE, UV + way_ * TEXTURE_PIXEL_SIZE * 5.0).r);
+		float k = clamp(1.0 - d / 118.0, 0.0, 1.0) * torch.z;
+		k = floor(k * (1.0 + 0.9 * open_) * 4.0 + 0.5) / 4.0;
+		c.rgb += torch_c * k * (0.2 + 0.55 * open_ + 0.5 * dot(c.rgb, vec3(0.33)));
+	}
+	if (hit.w > 0.0) {
+		float r = distance(at, hit.xy) + 5.0 * sin(at.x * 0.9) * sin(at.y * 1.3);
+		if (r < hit.z) c.rgb = mix(c.rgb, r < hit.z * 0.55 ? vec3(1.0) : vec3(0.78, 0.86, 0.95), hit.w);
+	}
+	COLOR = c;
+}
+"""
 const EDGE := """
 uniform vec2 hero = vec2(0.0);
 void fragment() {
@@ -146,13 +189,13 @@ func _teach(P) -> void:
 	if (beam > 0.5 && n > 0 && tt < 5) n += min(4, 8 - tt);
 	// (the day that came by the other windows is baked into the numbers: it goes with the rest)
 	vec3 got = texelFetch(tones, ivec2(n, 0), 0).rgb;
-	if (n == own && (n - 1) % 9 >= 5 && !sun_ && beam < 0.5) got = mix(got, texelFetch(tones, ivec2(shaded(n), 0), 0).rgb, cdark);
+	if (n == own && (n - 1) % 9 >= 5 && !sun_ && beam < 0.5) got = mix(got, texelFetch(tones, ivec2(shaded(n), 0), 0).rgb, max(cdark, cgal));
 	COLOR = n == 0 ? vec4(0.0) : vec4(c_look(got, f, flat_ && sun_ ? 1.0 : 0.0, beam, 1.0), 1.0);""")
 			_mats.append(M)
 		elif c.contains("COLOR = vec4(texelFetch(tones, ivec2(n, row), 0).rgb, a);") and c.contains("deep"):
 			c = c.replace("void vertex()", KNOWS + "void vertex()")
 			c = c.replace("COLOR = vec4(texelFetch(tones, ivec2(n, row), 0).rgb, a);", """vec2 g = vec2(deep / 16.0 + at.x / 32.0, deep / 16.0 - at.x / 32.0) * 0.5;
-	COLOR = vec4(row == 1 ? texelFetch(tones, ivec2(n, row), 0).rgb : c_look(mix(texelFetch(tones, ivec2(n, 0), 0).rgb, texelFetch(tones, ivec2((n - 1) % 9 >= 5 ? shaded(n) : n, 0), 0).rgb, cdark), g, 0.0, 0.0, 0.0), a);""")
+	COLOR = vec4(row == 1 ? texelFetch(tones, ivec2(n, row), 0).rgb : c_look(mix(texelFetch(tones, ivec2(n, 0), 0).rgb, texelFetch(tones, ivec2((n - 1) % 9 >= 5 ? shaded(n) : n, 0), 0).rgb, max(cdark, cgal)), g, 0.0, 0.0, 0.0), a);""")
 			_mats.append(M)
 		else:
 			continue
@@ -195,6 +238,7 @@ func _tell(L) -> void:
 		fl = Vector4(L.flood["at"].x, L.flood["at"].y, L.flood["r"], L.flood["k"])
 	for M in _mats:
 		M.set_shader_parameter("cdark", L.dark)
+		M.set_shader_parameter("cgal", _gal)
 		M.set_shader_parameter("cbeam", bm)
 		M.set_shader_parameter("cwide", bw)
 		M.set_shader_parameter("cgrey", gr)
@@ -219,6 +263,13 @@ func _process(dt: float) -> void:
 	if P == null:
 		return
 	_teach(P)
+	if _whole == null:
+		_whole = _window(P._sun_img)
+		_draw_strips(P)
+	_gal = move_toward(_gal, 1.0 if not m.waits and not m.dead and m.cine == null else 0.0, dt / (1.0 if not m.dead else 2.0))
+	# (shadows on his lit floor are pale: what is black there is ink)
+	for c in P._cast_mats.values():
+		c.set_shader_parameter("shade", Vector3(0.14, 0.17, 0.35).lerp(Vector3(0.42, 0.45, 0.52), _gal))
 	if _shade0 == null:
 		_shade0 = P.in_shade
 		_light0 = P.in_light
@@ -248,9 +299,28 @@ func _strips(P, L, dt: float) -> void:
 		_gone[i] = move_toward(_gone[i], 1.0 - float(L.shafts[i]), dt / 0.4)
 	if was == _gone:
 		return
-	if _whole == null:
-		_whole = P._sun_img.duplicate()
 	_draw_strips(P)
+
+
+## HIS WINDOW ON THE FLOOR: five panes side by side, a pointed arch over all of them, broad bars between and one across. Nothing else.
+static func _window(was: Image) -> Image:
+	var W: int = was.get_width()
+	var H: int = was.get_height()
+	var img := Image.create(W, H, false, Image.FORMAT_R8)
+	for y in H:
+		# (0 at its foot, 1 at its point)
+		var v := (y + 0.5) / H
+		var half := 0.5 if v < 0.55 else 0.5 * sqrt(maxf(0.0, 1.0 - pow((v - 0.55) / 0.45, 2.0)))
+		if absf(v - 0.55) < 0.011 or v < 0.02 or v > 0.985:
+			continue
+		for x in W:
+			var u := (x + 0.5) / W
+			if absf(u - 0.5) > half - 0.01:
+				continue
+			var pane := fposmod(u * Light.SHAFTS, 1.0)
+			if pane > 0.05 and pane < 0.95:
+				img.set_pixel(x, y, Color(1, 0, 0))
+	return img
 
 
 func _draw_strips(P) -> void:
@@ -283,7 +353,7 @@ func _day(P, L, dt: float) -> void:
 			var o := Vector2(float(f[0]), float(f[1]))
 			P._falls.append({"a": Vector3(o.x + 0.2, o.y + 0.2, float(f[2])), "b": Vector3(o.x + 0.8, o.y + 0.8, 0.0), "t": -0.03 * i, "n": 9})
 	_clean(P, smoothstep(0.55, 1.7, t))
-	if t > 1.7 and _whole != null and _gone.any(func(g): return g > 0.0):
+	if t > 1.7 and _gone.any(func(g): return g > 0.0):
 		for i in Light.SHAFTS:
 			_gone[i] = maxf(0.0, _gone[i] - dt / 0.8)
 		_draw_strips(P)
@@ -337,6 +407,25 @@ func _self(L) -> void:
 		_ghost.material.set_shader_parameter("hero", Iso.to_screen(m.mgr.hero.world.x, m.mgr.hero.world.y) - Vector2(0, 40))
 	elif _ghost != null:
 		_ghost.visible = false
+	if not m.dead:
+		if _lit == null:
+			_lit = Anew.All.ink(load(INK), LIT)
+			s.material = _lit
+		var H = m.h2.held
+		var k := 0.0
+		if H != null and float(H["in"]) <= 0.0:
+			k = 0.85 + 0.15 * sin(m.h2.clock * 19.0) + (0.5 if float(H["glow"]) > 0.0 else 0.0)
+			var col: Color = Marks.Word.colour(H["w"])
+			if float(H["glow"]) > 0.0:
+				col = col.lerp(Color.WHITE, 0.4)
+			_lit.set_shader_parameter("torch_c", Vector3(col.r, col.g, col.b))
+		var b: Vector2 = m.to_global(s.position + Anew.brush(m) + Vector2(0, 0)) if H != null else Vector2.ZERO
+		_lit.set_shader_parameter("torch", Vector3(b.x, b.y, k))
+		# (where the blade lands: on his side that is toward the hero, at the hero's own height: a third of him at the most)
+		var since: float = m.struck_t
+		var from: Vector2 = Iso.to_screen(m.mgr.hero.world.x, m.mgr.hero.world.y) - m.position
+		var at: Vector2 = m.to_global(s.position + Vector2(clampf(from.x * 0.6, -20.0, 20.0), clampf(from.y * 0.35, -10.0, 8.0) - 46.0))
+		_lit.set_shader_parameter("hit", Vector4(at.x, at.y, 23.0, clampf(1.0 - since / 0.13, 0.0, 1.0)))
 	if m.dead and float(L.over) >= 0.0:
 		if _flaked == null:
 			_flaked = Anew.All.ink(load(INK), FLAKED)

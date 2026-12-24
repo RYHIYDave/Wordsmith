@@ -21,6 +21,8 @@ const Word := preload("res://scripts/act2/censor_word.gd")
 const Light := preload("res://scripts/act2/censor_light.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const HUD := preload("res://assets/hud/hud.png")
+## (tools/censor_fire_take.py: five flames of twelve pictures each, in fire's colours; below them the same in greys)
+const FLAMES := preload("res://assets/fx/censor_anew_flames.png")
 const RUN := 0.13
 const DRIES := 0.35
 ## (a stroke is looked at in cells, so many along it and so many across: where the day lies is told for each)
@@ -44,6 +46,11 @@ static func _h(i: int, j: int) -> float:
 	return fposmod(sin(float(i) * 127.1 + float(j) * 311.7 + 74.7) * 43758.5453, 1.0)
 
 
+static func _hit(p: Dictionary, id: String) -> void:
+	if _here(p) and p["src"].h2 != null and p["src"].h2.get("hits") != null:
+		p["src"].h2.hits[id] = int(p["src"].h2.hits.get(id, 0)) + 1
+
+
 static func _here(p: Dictionary) -> bool:
 	var s = p.get("src")
 	return s != null and is_instance_valid(s)
@@ -53,7 +60,10 @@ static func _here(p: Dictionary) -> bool:
 static func day_at(P, w: Vector2) -> bool:
 	var main = P.hero.monsters.main if P.hero.monsters != null else null
 	var place = main.get("prison_anew") if main != null else null
-	return place != null and is_instance_valid(place) and place.has_method("at_floor") and place.at_floor(w).r > 0.5
+	if place == null or not is_instance_valid(place) or not place.has_method("at_floor"):
+		return false
+	# (a bar of the window is no shade to stand in: what lies beside it on both hands is told for it)
+	return place.at_floor(w).r > 0.5 or (place.at_floor(w + Vector2(0.06, 0.24)).r > 0.5 and place.at_floor(w - Vector2(0.06, 0.24)).r > 0.5) or (place.at_floor(w + Vector2(0.3, -0.12)).r > 0.5 and place.at_floor(w - Vector2(0.3, -0.12)).r > 0.5)
 
 
 ## Whether his ink is dry at `w`: the day lies there, or a face looks there.
@@ -118,6 +128,7 @@ static func _hush_step(P, p: Dictionary, t: float) -> bool:
 		p["lee"] = Light.lee(c, hero.world)
 		if hero.alive and not p["lee"]:
 			hero.hush()
+			_hit(p, "cens:hush")
 			p["dark"] = 1
 			A1.word(p["src"], hero, "Hushed", Color("#9890b4"))
 	if not p.has("ends") and int(p["done"]) == 1 and R >= float(p["a"]) and (not p.has("dark") or hero.hush_t <= 0.0) and t > 3.4:
@@ -142,6 +153,7 @@ static func _flood_step(P, p: Dictionary, t: float) -> bool:
 		p["done"] = 1
 		if not dry and A1.open_to(hero):
 			P._hurt(p, p["dmg"], c)
+			_hit(p, "cens:flood")
 			hero.kick(4.0)
 	var k := clampf((float(p["dur"]) - t) / FLOOD_DRAINS, 0.0, 1.0)
 	p["src"].h2.light.flood = {"at": c, "r": R, "k": k}
@@ -178,7 +190,12 @@ static func _stroke_step(P, p: Dictionary, t: float) -> bool:
 		for i in SEG * BAND:
 			p["day"].append(dry_at(P, p, o + f * long * (i % SEG + 0.5) / SEG + side * (1.0 - 2.0 * (i / SEG + 0.5) / BAND)))
 		if r.x > -0.5 and r.x < long + 0.2 and absf(r.y) < float(p["w"]) + A1.HERO_R * 0.5 and A1.open_to(hero):
+			# (one stroke split in two strikes once)
+			if p.has("twin") and p["twin"].get("struck", false):
+				return true
+			p["struck"] = true
 			P._hurt(p, p["dmg"], o)
+			_hit(p, str(p.get("mv", "cens:stroke")))
 	# (a face that opens its eyes, or turns them, dries more of it: looked at three times a second)
 	elif _here(p) and p["src"].h2 != null and p["src"].h2.get("light") != null and not p["src"].h2.light.beams.is_empty() and t > float(p.get("looked", 0.0)) + 0.33:
 		p["looked"] = t
@@ -217,6 +234,13 @@ static func draw(P, p: Dictionary) -> void:
 				# (the brightest thing in the hall is he)
 				_glow_at(P, New._at(P.hero.world), 210.0, Color("#2c9cb4"), 0.34 * L.dark, 0.5)
 				_glow_at(P, New._at(P.hero.world), 96.0, Color("#7fe6f0"), 0.2 * L.dark, 0.5)
+			var H = p["src"].h2.held
+			if H != null and float(H["in"]) <= 0.0:
+				# (the word in his brush lights the floor about him)
+				var big := 1.35 if float(H["glow"]) > 0.0 else 1.0
+				_glow_at(P, New._at(p["src"].world), 190.0 * big, Word.colour(H["w"]), 0.26, 0.5)
+				_glow_at(P, New._at(p["src"].world), 96.0 * big, Word.colour(H["w"]), 0.3, 0.5)
+			_skirt(P, p["src"])
 			return
 		"cens:drawn":
 			_drawn(P, p)
@@ -257,7 +281,6 @@ static func draw(P, p: Dictionary) -> void:
 static func _dried(P, p: Dictionary, o: Vector2, f: Vector2, long: float, half: float, t: float, day: Array, fade := 1.0) -> void:
 	var row := int(absf(o.x * 3.0 + o.y * 5.0)) % 4
 	var k := clampf((t - 0.05) / (DRIES - 0.05), 0.0, 1.0)
-	New._straight(P, o, f, long, half * 1.25, 0.0, 1.0, New.DRY + row % 2, Color(1, 1, 1, 0.8 * k * New._e(0.0, 0.6, fade)))
 	# (as New._straight lies: the picture's upper side is the one away from us)
 	var side := Vector2(f.y, -f.x) * half * New.ROOM
 	var flip := side.x + side.y > 0.0
@@ -271,17 +294,29 @@ static func _dried(P, p: Dictionary, o: Vector2, f: Vector2, long: float, half: 
 			while j < SEG and day[j + SEG * b] == day[i + SEG * b]:
 				j += 1
 			var lit: bool = day[i + SEG * b]
-			if not lit or k < 1.0:
-				var u0 := float(i) / SEG
-				var u1 := float(j) / SEG
-				var a := o + f * long * u0
-				var c := o + f * long * u1
-				# (cells are numbered from his left across: -side to side)
-				var s0 := side * (1.0 - 2.0 * v0)
-				var s1 := side * (1.0 - 2.0 * v1)
-				for w in ([New.WET + row] if lit else [New.WET + row, New.LIGHT + row]):
-					_cell(P, a + s0, c + s0, c + s1, a + s1, u0, u1, 1.0 - v0 if flip else v0, 1.0 - v1 if flip else v1, w, Color(1, 1, 1, (1.0 - k if lit else 1.0) * New._e(0.35, 1.0, fade)))
+			var u0 := float(i) / SEG
+			var u1 := float(j) / SEG
+			var a := o + f * long * u0
+			var c := o + f * long * u1
+			# (cells are numbered from his left across: -side to side)
+			var s0 := side * (1.0 - 2.0 * v0)
+			var s1 := side * (1.0 - 2.0 * v1)
+			if lit and k > 0.0:
+				# (dry it is a grey crust, no more a danger: nothing black, no light on it)
+				_cell(P, a + s0, c + s0, c + s1, a + s1, u0, u1, 1.0 - v0 if flip else v0, 1.0 - v1 if flip else v1, New.WET + row, Color(12.5, 9.2, 4.7, 0.62 * k * New._e(0.0, 0.6, fade)))
+			for w in ([New.WET + row] if lit else [New.WET + row, New.LIGHT + row]):
+				_cell(P, a + s0, c + s0, c + s1, a + s1, u0, u1, 1.0 - v0 if flip else v0, 1.0 - v1 if flip else v1, w, Color(1, 1, 1, (1.0 - k if lit else 1.0) * New._e(0.35, 1.0, fade)))
 			i = j
+	# (cracked all over)
+	for n in int(long * 5.0):
+		var c0 := int(_h(n, int(p["no"]) % 53 + 9) * SEG * BAND) % (SEG * BAND)
+		if not day[c0] or k < 1.0:
+			continue
+		var q := New._at(o + f * long * (c0 % SEG + 0.5) / SEG + side / New.ROOM * (1.0 - 2.0 * (c0 / SEG + 0.5) / BAND))
+		var way := 1.0 if _h(n, 13) > 0.5 else -1.0
+		var q1 := q + Vector2(9.0, 5.0 * way)
+		P.draw_line(q, q1, Color(0.2, 0.2, 0.22, 0.8 * fade), 1.0)
+		P.draw_line(q1, q1 + Vector2(7.0, -4.0 * way), Color(0.2, 0.2, 0.22, 0.8 * fade), 1.0)
 	# (it goes off as steam)
 	if t < 1.4:
 		for n in 34:
@@ -337,6 +372,62 @@ static func _beads(P, p: Dictionary, o: Vector2, f: Vector2, long: float, half: 
 	P.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
+## HIS HEM OVER THE STONES: tongues of wet ink out of his robe's foot, two to three tiles from end to end, each coming after him in its own time; thrown up and
+## out as he strikes.
+static func _skirt(P, m) -> void:
+	var h2 = m.h2
+	if h2.hid or h2.hem.is_empty():
+		return
+	var z: float = h2.high * 2.0
+	var foot := New._at(m.world, z)
+	var body := PackedVector2Array()
+	for i in 20:
+		var a := TAU * i / 20.0
+		body.append(foot + Vector2(cos(a) * 40.0, sin(a) * 20.0) * (0.93 + 0.1 * sin(a * 5.0 + h2.clock)))
+	P.draw_colored_polygon(body, New.DEEP)
+	# (far ones first)
+	for back in [true, false]:
+		for i in h2.hem.size():
+			var end: Vector2 = h2.hem[i]
+			var f: Vector2 = end - m.world
+			if (f.x + f.y < 0.0) != back or f.length() < 0.2:
+				continue
+			var side := f.orthogonal().normalized()
+			var up: float = 34.0 * h2.flung * (0.4 + 0.6 * _h(i, 77))
+			var bend := side * 0.34 * sin(h2.clock * 1.3 + i * 2.1)
+			var w := 0.3 + 0.16 * _h(i, 78)
+			# (it runs, as wet ink does: broad where it leaves the robe, drawn thin, and a round drop at its end)
+			var was0 := Vector2.ZERO
+			var was1 := Vector2.ZERO
+			for k in 7:
+				var u := k / 6.0
+				var at: Vector2 = m.world + f * u + bend * u * u
+				var wide := w * (1.0 - 0.8 * smoothstep(0.0, 0.85, u))
+				var c0 := New._at(at + side * wide, z + up * u * u)
+				var c1 := New._at(at - side * wide, z + up * u * u)
+				if k > 0:
+					New._tri(P, was0, was1, c1, New.DEEP)
+					New._tri(P, was0, c1, c0, New.DEEP)
+					if k > 2 and k < 6 and i % 2 == 0:
+						P.draw_line((was0 if was0.y < was1.y else was1) + Vector2(0, 1), (c0 if c0.y < c1.y else c1) + Vector2(0, 1), New.LIT, 2.0)
+				was0 = c0
+				was1 = c1
+			var tip := (was0 + was1) / 2.0
+			var r := 4.0 + 5.0 * _h(i, 79)
+			P.draw_set_transform(tip.round(), 0.0, Vector2(1.5, 0.8))
+			P.draw_circle(Vector2.ZERO, r, New.DEEP)
+			P.draw_rect(Rect2(-r * 0.5, -r * 0.6, r * 0.7, 1.6), New.LIT)
+			P.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## One of the new fire's flames (`n`), its foot at `q`, so tall; in its own colours, or in `col`.
+static func _flame(c: CanvasItem, n: int, t: float, q: Vector2, size: float, col = null, a := 1.0) -> void:
+	var f := posmod(floori(t * 16.0) + n * 5, 12)
+	var row := n % 5 + (0 if col == null else 5)
+	var sz := Vector2(48, 68) * size
+	c.draw_texture_rect_region(FLAMES, Rect2((q - Vector2(24.0, 66.0) * size).round(), sz.round()), Rect2(f * 48, row * 68, 48, 68), Color(1, 1, 1, a) if col == null else Color(col, a))
+
+
 # --- a word in it ---
 
 static func _glow_at(c: CanvasItem, q: Vector2, r: float, col: Color, a: float, flat := 0.6) -> void:
@@ -355,19 +446,29 @@ static func _worded(P, p: Dictionary, o: Vector2, f: Vector2, long: float, half:
 	var flick := floori(t * 15.0)
 	match str(p["el"]):
 		"fire":
-			var n := int(long * 9.0)
+			# (ink that burns: tall where the brush was set down, lower and lower along it, the last of it embers; the smoke of it black)
+			var n := int(long * 3.4)
 			for i in n:
-				# (back to front, so that the near ones stand before the far)
 				var v := 1.0 - 2.0 * (i + 0.5) / n
-				var u := _h(i, s)
+				var u := fposmod(i * 0.618 + 0.1 * _h(i, s), 1.0)
 				var lean := 1.0 if side.x + side.y > 0.0 else -1.0
-				var q := New._at(o + f * long * (0.03 + 0.92 * u) + side * half * -v * lean * 0.85)
-				var h := (9.0 + 24.0 * _h(i, s + 4)) * hot * (0.7 + 0.5 * _h(i, flick + s))
-				var w := 3.0 + 4.0 * _h(i, s + 5)
-				var sway := 6.0 * (_h(i, flick + 31) - 0.5)
-				for q2 in [[1, 1.0], [2, 0.74], [3, 0.48], [4, 0.24]]:
-					var m: float = q2[1]
-					New._tri(P, q - Vector2(w * m, 0), q + Vector2(w * m, 0), q + Vector2(sway * m, -h * m), FIRE[q2[0]])
+				var q := New._at(o + f * long * (0.03 + 0.92 * u) + side * half * -v * lean * 0.8)
+				# (it dies from its far end back to where he stood)
+				var life := clampf((3.4 - 2.3 * u - t) / 0.7, 0.0, 1.0) * fade
+				var big := lerpf(1.3, 0.42, pow(u, 0.7)) * (0.75 + 0.5 * _h(i, s + 4)) * life * smoothstep(-0.02, 0.1, t - 0.12 * u)
+				if big > 0.16:
+					_flame(P, i + s, t + i * 0.17, q, big)
+				elif t < 7.0 and fade > 0.0:
+					P.draw_rect(Rect2(q.round(), Vector2(3, 2)), FIRE[1 + (i + flick / 3) % 2])
+			for i in 9:
+				var life := fposmod(t * 0.55 + _h(i, s + 21), 1.0)
+				var u := 0.75 * _h(i, s + 22)
+				if t > 3.6 - 2.0 * u:
+					continue
+				var q := New._at(o + f * long * u, 34.0 + 74.0 * life) + Vector2(12.0 * sin(life * 5.0 + i), 0)
+				var r := 5.0 + 11.0 * life
+				P.draw_circle(q.round(), r, Color(0.05, 0.045, 0.07, 0.5 * (1.0 - life) * fade))
+				P.draw_circle((q + Vector2(r * 0.7, 3)).round(), r * 0.7, Color(0.05, 0.045, 0.07, 0.42 * (1.0 - life) * fade))
 		"frost":
 			New._straight(P, o, f, long, half * 0.95, 0.0, 1.0, New.DRY + 1, Color(3.6, 4.6, 5.4, 0.85 * hot))
 			var n := int(long * 8.0)
@@ -504,19 +605,70 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 			var H: Dictionary = m.h2.held
 			if float(H["in"]) > 0.0:
 				return
-			var q := New._at(m.world) + Anew.brush(m)
+			var q := New._at(m.world, m.h2.high * 2.0) + Anew.brush(m)
 			var shake := 0.0
 			if H.has("shake"):
 				var since: float = float(m.h2.clock) - float(H["shake"])
 				if since < 0.25:
 					shake = (0.25 - since) * 40.0 * sin(since * 70.0)
-			var lit := 1.0 if float(H["glow"]) > 0.0 else 0.25
+			# (it can be won back now: it flares white-hot, more with each blow)
+			var hot := 0.0
 			if float(H["glow"]) > 0.0:
-				# (it can be knocked loose now: it beats, and stands out of the hair by as much as it has been struck)
-				lit = 0.85 + 0.25 * sin(t * 16.0)
-			q += Vector2(shake, -16.0 - 7.0 * float(H["n"]))
-			_sign(c, H["w"], q, 1.0, lit)
-			_dripping(c, H, New._at(m.world) + Anew.brush(m), t)
+				hot = 0.55 + 0.2 * sin(t * 16.0) + 0.12 * float(H["n"])
+			q.x += shake
+			_torch(c, H, q, t, hot)
+			_sign(c, H["w"], q + Vector2(30.0, -34.0), 1.0, 0.4 + 0.6 * minf(1.0, hot * 1.4))
+			_dripping(c, H, q, t)
+
+
+## THE WHOLE HEAD OF THE BRUSH BURNS WITH THE WORD, as big as his own head: fire, ice, sparks, rot; any other word a flame of its colour.
+static func _torch(c: CanvasItem, H: Dictionary, q: Vector2, t: float, hot: float) -> void:
+	var col := Word.colour(H["w"])
+	var big := 1.0 + 0.3 * hot
+	_glow_at(c, q, 92.0 * big, col, 0.5, 1.0)
+	_glow_at(c, q, 44.0 * big, col.lerp(Color.WHITE, 0.45 + 0.5 * hot), 0.7, 1.0)
+	match str(H["el"]):
+		"fire":
+			for i in 3:
+				_flame(c, i * 2 + 1, t * 1.15 + i * 0.3, q + Vector2([-9.0, 9.0, 0.0][i], [12.0, 13.0, 19.0][i]), [0.8, 0.74, 1.05][i] * big)
+			if hot > 0.0:
+				_flame(c, 7, t * 1.4, q + Vector2(0, 17), 0.8 * big, Color(1, 1, 0.94), minf(1.0, hot))
+		"frost":
+			for i in 13:
+				var a := TAU * i / 13.0 + 0.2 * sin(i * 7.0)
+				var l := (14.0 + 17.0 * _h(i, 5)) * big * (1.0 if a > PI else 0.72)
+				var f := Vector2(cos(a), sin(a))
+				var w := f.orthogonal() * (3.5 + 3.0 * _h(i, 6))
+				New._tri(c, q + w, q - w, q + f * l, (ICE[3] if i % 2 == 0 else ICE[2]).lerp(Color.WHITE, hot))
+				New._tri(c, q, q - w, q + f * l, ICE[1].lerp(Color.WHITE, hot))
+			for i in 4:
+				var life := fposmod(t * 0.9 + i * 0.25, 1.0)
+				c.draw_rect(Rect2((q + Vector2(26.0 * (_h(i, 8) - 0.5), 8.0 + 40.0 * life)).round(), Vector2(3, 3)), Color(ICE[3], 1.0 - life))
+		"lightning":
+			c.draw_circle(q, 10.0 * big, BOLT[2].lerp(Color.WHITE, hot))
+			for i in 7:
+				var a := TAU * i / 7.0 + floorf(t * 14.0) * 1.7
+				var was := q
+				for j in 4:
+					var to := q + Vector2.from_angle(a + 0.7 * (_h(i + j * 9, floori(t * 14.0)) - 0.5)) * (9.0 * (j + 1)) * big
+					c.draw_line(was, to, BOLT[2] if j < 2 else BOLT[1], 4.0 if j < 2 else 2.0)
+					c.draw_line(was, to, BOLT[3], 1.0)
+					was = to
+		"poison":
+			for i in 12:
+				var life := fposmod(t * (0.7 + 0.5 * _h(i, 3)) + _h(i, 4), 1.0)
+				var r := (5.0 + 8.0 * _h(i, 5)) * sin(life * PI) * big
+				var at := q + Vector2(34.0 * (_h(i, 6) - 0.5), 14.0 - 34.0 * life)
+				if r > 1.0:
+					c.draw_circle(at, r + 1.5, BANE[0])
+					c.draw_circle(at, r, BANE[1 + i % 2].lerp(Color.WHITE, hot * 0.7))
+					c.draw_rect(Rect2((at - Vector2(r * 0.4, r * 0.6)).round(), Vector2(3, 2)), BANE[3])
+			for i in 4:
+				var life := fposmod(t * 0.8 + i * 0.27, 1.0)
+				c.draw_rect(Rect2((q + Vector2(9.0 * i - 14.0, 10.0 + 50.0 * life * life)).round(), Vector2(3, 10)), Color(BANE[2], 1.0 - life))
+		_:
+			for i in 3:
+				_flame(c, i * 2 + 1, t + i * 0.3, q + Vector2([-9.0, 9.0, 0.0][i], [12.0, 13.0, 19.0][i]), [0.8, 0.74, 1.05][i] * big, col.lerp(Color.WHITE, 0.15 + 0.75 * hot))
 
 
 ## What drips and flies off the hair of a brush with a word in it.

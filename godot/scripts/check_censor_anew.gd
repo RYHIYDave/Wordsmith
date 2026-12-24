@@ -566,6 +566,14 @@ func _fight() -> void:
 	h._place()
 	M.loot.derive()
 	_taught()
+	# (`--soundlog=<json>`: every sound of the fight written down, and the music by itself: sfx_log.gd; for a film, no button asks for a talent)
+	var ears = null
+	if M._arg("soundlog") != "":
+		ears = preload("res://scripts/sfx_log.gd").put_on(M, func(): return _shot)
+		ears.boss = boss
+	if M._arg("frames") != "":
+		for i in 60:
+			h.talents.append("(film %d)" % i)
 	# (a word set in his moves, for the Hush to darken)
 	print("CENSFIGHT his word set: '%s'" % h.loadout.put(0, "front", M._arg("word") if M._arg("word") != "" else "power"))
 	# (with his entrance's switch on: walked in to it, and the fight from its end)
@@ -669,6 +677,9 @@ func _fight() -> void:
 		await _frame()
 		u += M.get_process_delta_time()
 	await _snap("after")
+	if ears != null:
+		ears.write(M._arg("soundlog"))
+		print("CENSFIGHT SOUNDS %d written, %s asked for and not heard" % [ears.log.size(), ears.unheard])
 
 
 var _shot := 0
