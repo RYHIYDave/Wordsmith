@@ -7,6 +7,9 @@
 import * as A from './solid/world';
 import type { Layout, Opening, RGB, Skin, Stuff } from './solid/world';
 import { box, h2, noise, oct } from './solid/shapes';
+import { WARM, yardAt } from './town_grounds';
+import { closeWalls } from './solid/corners';
+import type { Tiles } from './solid/corners';
 import type { F3 } from './solid/shapes';
 import { gate } from './solid/openings';
 import { CANVAS, EMBER, FIRES, FLAG, HIDDEN, IRON, KERB as UP, LEAF, PURPLE, SLEEPERS, SNOW, STONE, TEAL, WOOD, bedroll, cage, caravan, fallen, flame, gateBar, gateLeaves, hatch, horse, hotIron, setSmith, take, thing, washing } from './town_things';
@@ -52,6 +55,17 @@ const BAYS = [
   { i0: 16, i1: 18, j0: 3, j1: 6, cell: false }, // the smith's own wagon, its tail to him
 ];
 const bay = (i: number, j: number): boolean => BAYS.some((b) => i >= b.i0 && i < b.i1 && j >= b.j0 && j < b.j1);
+/** The gate's way out: no wall may close it. */
+const outWay = (i: number, j: number): boolean => i >= 13 && i < 15 && j < 5;
+/** The walls round the bays, whole (solid/corners.ts). */
+export function hallWalls(L: Tiles): void {
+  const as = L.tiles.slice();
+  for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) if (bay(i, j)) L.tiles[j * L.w + i] = 1;
+  closeWalls(L, 3, outWay);
+  for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) if (bay(i, j) && as[j * L.w + i] !== 1) L.tiles[j * L.w + i] = 2;
+}
+/** How high a wall stands: what is behind the hall's far sides whole, with a pier where it comes down to the near ones. */
+const highAt = (i: number, j: number): number => (i <= 2 || j <= 2 || (i < HALL.x1 && j < HALL.y1) || (i === HALL.x1 && j < 6) || (j === HALL.y1 && i < 3) ? TALL : LOW);
 /** The ring: its middle, its two circles cut in the floor. */
 const RING = { x: 9.5, y: 14.5, r0: 1.92, r1: 2.62 };
 const WINDOW = { p: 6, c: 8.6, r: 0.9, z0: 1.06, z1: 2.55 };
@@ -130,8 +144,8 @@ const SKIN: Skin = {
     else if (m === LEAF) S.v = nz > 0.5 ? 0.8 : (h2(Math.floor(x * 22), Math.floor(y * 22 + z * 22), 5) - 0.4) * 1.6;
     else if (m === SNOW) S.v = 0.5;
   },
-  // (out there it is lost in the snow's own dark, in flat bands)
-  foot: (_k, x, y, z, nx) => { const e = z + 2.1 + 0.55 * noise((x - y) * 0.7, 3, 6); return e > 0 ? 9 : e > -0.35 ? (nx > 0.5 ? 5 : 3) : e > -1.1 ? 3 : -1; },
+  // (its walls stand in the yard's snow: town_grounds.ts knows how high it lies)
+  foot: (_k, x, y, z) => (z < yardAt(x, y) ? -1 : 9),
   air: (_x, y) => y > 6,
   ripple: () => 0,
 };
@@ -143,7 +157,7 @@ const lancets: (u: number, z: number) => boolean = (u, z) => {
 /** THE MOON: outside everywhere; within by the one window. */
 function moon(): Opening {
   const g = gate('y', WINDOW.p, WINDOW.c - WINDOW.r, WINDOW.c + WINDOW.r, WINDOW.z0, WINDOW.z1, lancets);
-  const out = (x: number, y: number, z: number): boolean => y < 4.98 || x > HALL.x1 + 0.02 || y > HALL.y1 + 0.02 || z > 2.95 || ((x > HALL.x1 - 0.02 || y > HALL.y1 - 0.02) && z < 0);
+  const out = (x: number, y: number, z: number): boolean => (y < 4.98 && !(z < 2.95 && bay(Math.floor(x), Math.floor(y)))) || x > HALL.x1 + 0.02 || y > HALL.y1 + 0.02 || z > 2.95 || ((x > HALL.x1 - 0.02 || y > HALL.y1 - 0.02) && z < 0);
   return { x0: 0, y0: 0, x1: A.W, y1: A.H, f: () => true, hull: () => false, to: (x, y, z) => (out(x, y, z) ? 30 : g.f(x + A.AX * z, y + A.AY * z) ? g.to!(x, y, z) : -1) };
 }
 
@@ -177,9 +191,9 @@ export function layTown(layout: Layout, step = 0): Laid {
     const c = j * L.w + i;
     if (j === 5 && i >= 13 && i < 16) L.tiles[c] = 2;
     if (bay(i, j)) L.tiles[c] = 2;
-    else if (!L.tiles[c] && (bay(i + 1, j) || bay(i, j + 1) || bay(i + 1, j + 1) || bay(i - 1, j) || bay(i, j - 1))) L.tiles[c] = 2;
   }
-  A.begin(L, SKIN, LOW, undefined, (_k, i, j) => (i >= HALL.x1 || j >= HALL.y1 ? [LOW, true] : bay(i, j) ? [KERB, true] : [TALL, true]));
+  hallWalls(L);
+  A.begin(L, SKIN, LOW, undefined, (_k, i, j) => (bay(i, j) ? [KERB, true] : [highAt(i, j), true]));
   mouths();
   // THE WINDOW: two lancets, their frame of stone
   A.carve((x, y, z) => mx(ab(ab(x - WINDOW.c) - 0.47) - 0.36 + (z > WINDOW.z1 - 0.5 ? (z - WINDOW.z1 + 0.5) * 0.7 : 0), WINDOW.z0 - z, z - WINDOW.z1, ab(y - 5.5) - 0.8), [WINDOW.c - 0.95, 4.6, 0, WINDOW.c + 0.95, 6.3, 3]);
@@ -192,6 +206,8 @@ export function layTown(layout: Layout, step = 0): Laid {
   A.open({ ...g, f: () => false, hull: g.f, to: undefined });
   for (const p of layout.props) thing(p.kind, p.x, p.y);
   caravan();
+  // (the fire out in the lower ward, at its brazier: town_grounds.ts)
+  FIRES.push({ x: WARM.x, y: WARM.y, z: WARM.z, r: 0.17, h: 0.5, d: 0, lies: false });
   // THE RING'S LIGHT, round it, and out of the slab
   const M = 28;
   for (let q = 0; q < M; q++) { const a = (q / M) * 6.2832, b = ((q + 1) / M) * 6.2832; A.vein({ ax: RING.x + Math.cos(a) * 2.3, ay: RING.y + Math.sin(a) * 2.3, bx: RING.x + Math.cos(b) * 2.3, by: RING.y + Math.sin(b) * 2.3, wa: 0.05, wb: 0.05, r: 1.5, k: 0.62, z: 0.05 }); }
@@ -217,7 +233,7 @@ export function layTown(layout: Layout, step = 0): Laid {
   // (what moves throws its shadow from here, once: the horse; the cage does not)
   for (const q of take(() => horse(5.42, 17.3, UP))) A.add({ ...q, ghost: true });
   A.seal();
-  return { movers, more: { rows: A.rowsNow(), lift: LIFT, hidden: HIDDEN }, stair };
+  return { movers, more: { rows: A.rowsNow(), lift: LIFT, hidden: HIDDEN, outWays: [[13, 0, 16, 6]], lowWall: KERB, cuts: [[WINDOW.c - 1, 5.9, 0, WINDOW.c + 1, 6.1, 3], [13, 5.9, 0, 16, 6.1, 3]] }, stair };
 }
 const box3 = (cx: number, cy: number, cz: number, rx: number, ry: number, rz: number): F3 => (x, y, z) => box(x, y, z, cx, cy, cz, rx, ry, rz);
 void oct;
