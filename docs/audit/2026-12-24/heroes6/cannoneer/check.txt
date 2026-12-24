@@ -1,44 +1,53 @@
-stand (60): clean
+stand (60): 
+   gun in foreL: 18 of 60  8:1.6 9:1.6 10:1.6 11:1.6 12:1.6 13:1.6 14:1.6 15:1.6 16:1.6 43:1.6 44:1.6 45:1.6 46:1.6 47:1.6
 stand_hitch (37): 
-   mouth jumps: 2 of 37  13:7.1 14:12.9
+   gun in foreL: 8 of 37  3:1.6 4:1.6 5:1.6 13:1.6 19:1.6 20:1.6 21:1.6 22:1.6
+   hand off: 8 of 37  5:1.5 6:1.8 7:2.2 8:2.4 9:2.6 10:2.8 11:2.9 12:2.9
+   mouth jumps: 1 of 37  14:11.6
 stand_wipe (57): 
-   mouth jumps: 12 of 57  2:7.1 3:9.6 4:10.1 5:8.9 6:9.8 7:11.8 8:11.5 9:8.7 42:7.9 43:8.3 44:8.1 45:7.2
+   mouth jumps: 12 of 57  2:9.4 3:12.4 4:12.6 5:10.6 6:10.5 7:11.9 8:11.3 9:8.4 42:7.8 43:8.2 44:8.1 45:7.4
 run (16): clean
 town_stand (60): clean
-town_walk (16): 
-   gun in armR: 8 of 16  3:1.7 4:1.8 5:1.6 9:1.7 10:2.1 11:2.3 12:2.1 13:1.6
+town_walk (16): clean
 tap1 (23): 
    gun in trunk: 1 of 23  1:1.8
-   hand off: 3 of 23  3:1.3 5:1.3 6:1.5
+   hand off: 3 of 23  7:1.3 19:2.7 20:2.0
 tap2 (23): 
    foot R slides: 1 of 23  3:1.8
+   hand off: 3 of 23  8:2.2 19:2.6 20:1.4
 tap3 (23): 
    foot R slides: 1 of 23  14:2.1
+   hand off: 2 of 23  17:3.6 18:1.4
+   gun in foreL: 1 of 23  18:4.0
 hold (26): 
-   gun in armR: 3 of 26  4:2.2 5:2.2 6:1.8
    foot R slides: 1 of 26  9:4.4
-   gun in foreR: 4 of 26  10:1.6 11:1.7 12:1.6 13:1.6
-roll (14): clean
+roll (14): 
+   gun in foreL: 3 of 14  1:2.6 2:7.7 3:2.9
+   gun in armL: 1 of 14  2:1.9
+   hand off: 1 of 14  2:1.5
 big_in (25): 
-   gun in trunk: 3 of 25  5:1.7 6:2.0 7:1.6
-   gun in head: 2 of 25  6:4.9 7:3.5
-   gun in foreL: 1 of 25  14:2.2
-   hand off: 3 of 25  16:1.4 17:3.1 18:3.1
+   gun in foreL: 6 of 25  4:2.2 14:2.6 15:3.3 16:3.1 17:2.8 18:2.6
 big_1 (24): 
-   gun in foreL: 1 of 24  8:1.8
-   hand off: 8 of 24  8:1.4 9:3.2 10:3.8 11:3.4 12:3.1 13:2.9 14:2.8 15:1.7
+   gun in foreL: 13 of 24  7:2.0 8:4.1 9:5.0 10:4.6 11:4.2 12:3.5 13:2.8 14:2.3 15:2.7 16:2.1 19:1.7 20:1.8 21:1.7
+   gun in foreR: 2 of 24  9:1.7 10:1.9
+   hand off: 2 of 24  14:1.4 20:1.3
 big_2 (24): 
-   hand off: 7 of 24  8:2.1 9:3.3 10:3.6 11:3.0 12:2.5 13:2.1 14:2.0
-   gun in head: 3 of 24  19:2.1 20:2.3 21:2.0
+   gun in foreL: 15 of 24  8:2.6 9:3.8 10:3.7 11:3.4 12:2.8 13:2.3 14:2.1 15:2.7 16:1.9 17:2.0 18:2.4 19:2.5 20:2.6 21:2.3
+   gun in head: 1 of 24  20:1.7
 big_3 (16): clean
 big_go (19): 
-   hand off: 6 of 19  3:1.5 6:1.7 7:1.3 9:2.1 10:2.4 11:1.9
+   hand off: 4 of 19  10:2.4 16:1.8 17:2.5 18:2.9
 big_end (21): 
-   foot R slides: 3 of 21  11:2.5 12:2.4 13:2.0
-struck_f (13): clean
+   hand off: 12 of 21  0:2.9 1:2.9 2:3.1 3:3.3 4:3.4 5:3.6 6:3.7 7:3.8 8:3.9 9:2.1 16:1.6 17:1.4
+   foot R slides: 1 of 21  13:1.9
+struck_f (13): 
+   gun in trunk: 1 of 13  3:2.1
 struck_b (13): 
    foot R slides: 1 of 13  3:1.8
+   hand off: 4 of 13  6:1.5 7:2.4 8:2.5 9:2.0
 fall (77): 
-   gun in foreL: 4 of 77  46:2.8 47:2.8 48:2.9 51:2.7
-ready (35): clean
-CANNONEER CHECK: 21 moves, 622 pictures, 78 faults
+   gun in foreL: 2 of 77  28:1.6 29:2.2
+ready (35): 
+   hand off: 4 of 35  18:2.0 19:1.9 20:1.6 21:1.3
+   gun in foreL: 5 of 35  19:1.6 20:1.6 21:1.6 22:1.6 23:1.6
+CANNONEER CHECK: 21 moves, 622 pictures, 138 faults
