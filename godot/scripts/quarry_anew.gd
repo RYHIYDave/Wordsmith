@@ -103,6 +103,8 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	var sh: Array = _open(dir + "shared.solid")
 	var L: Dictionary = sh[0]["light"]
 	beam = _numbers(dir + "shared.solid", sh[1], L["at"])
+	if load("res://scripts/act1/unfinished_fight.gd").UNFINISHED_FIGHT:
+		_plain_gap()
 	sways = Vector2i(int(sh[0]["sky_more"]["sways"][0]), int(sh[0]["sky_more"]["sways"][1]))
 	super(place, back, floor_layer)
 	var more: Dictionary = head["more"]
@@ -290,6 +292,37 @@ func _draw_chips() -> void:
 
 
 ## HE HIMSELF, IN HIS HALL: out of the wall, his hole is there and the sun falls through it;
+## (his new fight: the sun that falls through his hole ends in a plain edge. The points of his crown read as a yellow hand on the floor, his arms as two hooks)
+func _plain_gap() -> void:
+	var w := beam.get_width()
+	var h := beam.get_height()
+	var on: Color = Color(1.0 / 255.0, 0, 0)
+	for y in h:
+		var a := -1
+		var b := -1
+		for x in w:
+			if beam.get_pixel(x, y).r > 0.001:
+				a = x if a < 0 else a
+				b = x
+		if y > h * 0.86:
+			beam.fill_rect(Rect2i(0, y, w, 1), Color(0, 0, 0))
+		elif a >= 0 and y > h * 0.3 and y < h * 0.72:
+			beam.fill_rect(Rect2i(a, y, b - a + 1, 1), on)
+
+
+## (his new fight, act1/unfinished_fight.gd: a giant is not in the sun or out of it by where one foot stands)
+var _on_him := false
+func _light_at(w: Vector2) -> float:
+	if _boss == null or not is_instance_valid(_boss) or w != _boss.world or _boss.art == null or _boss.art.name != "unfinished_fight":
+		return super(w)
+	var k := 0.0
+	for q in [Vector2.ZERO, Vector2(1.3, 0), Vector2(-1.3, 0), Vector2(0, 1.3), Vector2(0, -1.3)]:
+		k += super(w + q) / 5.0
+	# (one or the other, as his own colours are: half of both is mud)
+	_on_him = k > (0.4 if _on_him else 0.6)
+	return 1.0 if _on_him else 0.0
+
+
 func _step_boss(dt: float) -> void:
 	if _boss == null or not is_instance_valid(_boss):
 		_boss = null
@@ -300,7 +333,7 @@ func _step_boss(dt: float) -> void:
 					break
 	if _boss == null:
 		return
-	var free: bool = _boss.h2 != null and int(_boss.h2.a1.get("form", 0)) == 1
+	var free: bool = _boss.h2 != null and (int(_boss.h2.a1.get("form", 0)) == 1 or _boss.h2.a1.get("hole", false))
 	if _out:
 		_since += dt
 		if _since >= AFTER and beam_at.z <= 0.0:

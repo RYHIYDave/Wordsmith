@@ -1683,6 +1683,9 @@ func _ready() -> void:
 	# (HIS FIGHT, NEW, off, and only with him painted anew: `--headsmanfight=1`: headsman_fight.gd HEADSMAN_FIGHT)
 	if _arg("headsmanfight") != "":
 		preload("res://scripts/headsman_fight.gd").HEADSMAN_FIGHT = _arg("headsmanfight") == "1"
+	# (THE UNFINISHED'S NEW FIGHT, off: `--unfinishedfight=1`; with floor 6 painted anew: `--newfights=unfinished`: act1/unfinished_fight.gd)
+	if _arg("unfinishedfight") != "":
+		load("res://scripts/act1/unfinished_fight.gd").UNFINISHED_FIGHT = _arg("unfinishedfight") == "1"
 	# (THE CRIER'S NEW FIGHT, off; it needs --crieranew=1: act2/crier_fight.gd)
 	if _arg("crierfight") != "":
 		preload("res://scripts/act2/crier_fight.gd").CRIER_FIGHT = _arg("crierfight") == "1"
@@ -1811,6 +1814,9 @@ func _ready() -> void:
 	if _arg("talkclear") != "":
 		preload("res://scripts/hud.gd").TALK_CLEAR = _arg("talkclear") == "1"
 	# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: off till his yes)
+	# (THE MENUS PAINTED ANEW, off till they are all there: slate.gd)
+	if _arg("menusanew") != "":
+		preload("res://scripts/slate.gd").ON = _arg("menusanew") == "1"
 	if _arg("warrioranew") != "":
 		preload("res://scripts/warrior_anew.gd").ON = _arg("warrioranew") == "1"
 	# (THE WARRIOR MOVES ANEW, warrior_moves.gd: off till his yes)
@@ -1825,6 +1831,9 @@ func _ready() -> void:
 	# (THE PAINTED MOVES of every hero, painted_moves.gd: off, on with the heroes' row of the test page)
 	if _arg("paintedmoves") != "":
 		preload("res://scripts/painted_moves.gd").ON = _arg("paintedmoves") == "1"
+	# (THE THINGS IN THE BAG PAINTED ANEW, items_anew.gd: off; it belongs to the test page's "Everything new")
+	if _arg("itemsanew") != "":
+		preload("res://scripts/items_anew.gd").ON = _arg("itemsanew") == "1"
 	# (HE IS SEEN IN A CROWD, hero_edge.gd; A CROWD'S BLOWS TOLD APART, sfx.gd CROWD_BLOWS: off, on with the heroes' rows of the test page)
 	if _arg("heroedge") != "":
 		preload("res://scripts/hero_edge.gd").ON = _arg("heroedge") == "1"
@@ -1850,9 +1859,9 @@ func _ready() -> void:
 		if not PrisonWhole.Places.ON.has(10):
 			PrisonWhole.Places.ON = PrisonWhole.Places.ON + [10]
 	# (their life by which hero comes: `--whocomes=0` without: who_comes.gd)
-	# (and how long they last: about a minute, the four big ones up to two, his word of 24 Dec 2026: with the new fights on, `--bosslife=0` without: who_comes.gd
-	# LIFE_FOR_LENGTH, which only the new fights read)
-	preload("res://scripts/who_comes.gd").LIFE_FOR_LENGTH = _arg("bosslife") == "1" or (_arg("bosslife") == "" and not _arg("newfights") in ["", "0"])
+	# (and how long they last: `--bosslife=0`, for measuring, the life their makers gave them: who_comes.gd LIFE_FOR_LENGTH)
+	if _arg("bosslife") != "":
+		preload("res://scripts/who_comes.gd").LIFE_FOR_LENGTH = _arg("bosslife") == "1"
 	if _arg("whocomes") != "":
 		preload("res://scripts/who_comes.gd").ON = _arg("whocomes") == "1"
 	# (THE PRISON TOWN PAINTED ANEW, off till his yes: town_anew.gd, `--townanew=1` for a run)
@@ -5473,7 +5482,7 @@ const ANEW_CHECKS := {"chiefanew": "check_chief_anew", "eyeanew": "check_eye_ane
 	"ratkingdeadly": "check_ratking_deadly", "ratkingmoves": "check_ratking_moves", "physiciananew": "check_physician_anew", "censoranew": "check_censor_anew", "physicianfight": "check_physician_fight",
 	"physiciandeadly": "check_physician_deadly", "princessfight": "check_princess_fight", "princessdeadly": "check_princess_deadly", "princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew", "queenanew": "check_queen_anew",
 	"stokeranew": "check_stoker_anew", "gqueenfight": "check_gqueen_fight", "gqueendeadly": "check_gqueen_deadly", "gkinganew": "check_gking_anew", "wolfanew": "check_wolf_anew", "mothanew": "check_moth_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small",
-	"palacesmall": "check_palace_small", "citytwo": "check_city_two", "smalltrolls": "check_small_trolls", "mountaintwo": "check_mountain_two", "dancersanew": "check_dancers_anew", "palaceguards": "check_palace_guards", "smallanew": "check_small_anew", "turnkeyanew": "check_turnkey_anew", "sameoff": "check_same_off", "anew": "check_anew",
+	"palacesmall": "check_palace_small", "lineup": "check_line_up", "citytwo": "check_city_two", "smalltrolls": "check_small_trolls", "mountaintwo": "check_mountain_two", "dancersanew": "check_dancers_anew", "palaceguards": "check_palace_guards", "smallanew": "check_small_anew", "turnkeyanew": "check_turnkey_anew", "sameoff": "check_same_off", "anew": "check_anew",
 	"pairpainted": "check_pair_anew"}
 
 
@@ -5923,6 +5932,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/film_six_of_today.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "itemsanew":
+		await load("res://scripts/check_items_anew.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "twelve":
 		await load("res://scripts/check_twelve.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -5930,6 +5943,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE FILM OF THE GREAT JOIN: film_join.gd; tools/join_film.sh)
 	if _arg("only") == "joinfilm":
 		await load("res://scripts/film_join.gd").new().run(self, hero, dir)
+		return
+	if _arg("only") == "barrel":
+		await load("res://scripts/film_barrel.gd").new().run(self, hero, dir)
+		get_tree().quit()
 		return
 	if _arg("only") == "pagesgame":
 		await load("res://scripts/film_pages.gd").new().run(self, hero, dir)
@@ -7321,6 +7338,15 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_songbird_signs.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "menusoff":
+		await load("res://scripts/check_menus_off.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE MENUS PAINTED ANEW, used by touch: --only=menusanew --menusanew=1: check_menus_anew.gd)
+	if _arg("only") == "menusanew":
+		await load("res://scripts/check_menus_anew.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE SKILL TREES: --only=talents: check_talents.gd)
 	if _arg("only") == "talents":
 		await preload("res://scripts/check_talents.gd").new().run(self, hero, dir)
@@ -7560,6 +7586,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "apprentice":
 		await preload("res://scripts/check_apprentice.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE UNFINISHED'S NEW FIGHT: check_unfinished_fight.gd)
+	if _arg("only") == "unfinishedfight":
+		await load("res://scripts/check_unfinished_fight.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (HIS FIGHT, NEW: check_headsman_fight.gd)

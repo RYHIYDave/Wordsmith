@@ -524,7 +524,7 @@ func _hand(hand: String, dt: float) -> void:
 	var to: Vector2 = boss.world - p
 	var far := to.length()
 	h._turn(to.normalized())
-	var ranged: bool = not h.cls in ["warrior", "brawler"]
+	var ranged: bool = not h.cls in ["warrior", "brawler", "necromancer", "assassin", "gladiator", "cleric"]
 	if hand in ["knows", "good", "shy"]:
 		for d in _warn:
 			if hand == "knows" and d["act"] != null and str(d["act"]["id"]) == "sweep":
@@ -561,7 +561,7 @@ func _hand(hand: String, dt: float) -> void:
 	if far > reach:
 		_go(to)
 	h.auto_attack = far <= reach + 0.4
-	h.auto_whirl = h.auto_attack
+	h.auto_whirl = h.auto_attack and (not h.cls in ["necromancer", "assassin", "gladiator", "cleric", "spellslinger", "cannoneer"] or Engine.get_process_frames() % 120 < 24)
 
 
 ## THE CIRCLE AND THE SWEEP (`--hand=beats`): the run baited from a step outside; the sweep swiped over; the sweep caught on a column; the sweep that catches him.

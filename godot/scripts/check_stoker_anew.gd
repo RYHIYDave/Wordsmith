@@ -454,7 +454,7 @@ func _play() -> void:
 	if M._arg("hands") == "film":
 		_film_hand(p, to)
 		return
-	var near: float = 1.5 if h.cls in ["warrior", "brawler", "rogue"] else 3.6
+	var near: float = 1.5 if h.cls in ["warrior", "brawler", "rogue", "necromancer", "assassin", "gladiator", "cleric"] else 3.6
 	if to.length() < near - 0.55:
 		_go(-to if to.length() > 0.1 else Vector2(1, 0.2))
 		h.auto_attack = true

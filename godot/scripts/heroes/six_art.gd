@@ -125,7 +125,7 @@ func _named(L, at_place: String) -> void:
 		if most > 0:
 			var d: Dictionary = by[n]
 			var fps := float(d.get("fps", most / float(d["secs"]) if float(d.get("secs", 0.0)) > 0.0 else 30.0))
-			lists[n] = {"n": most, "fps": fps, "hit": d.get("hit"), "loop": d.get("loop"), "tip": d.get("tip"), "tip2": d.get("tip2"), "root": d.get("root"), "crest": d.get("crest"), "sweep2": d.get("sweep2"), "sweep": d.get("sweep"), "way": d.get("way"), "stride": d.get("stride", 0.0), "home": by.has(n + "_home")}
+			lists[n] = {"n": most, "fps": fps, "hit": d.get("hit"), "loop": d.get("loop"), "tip": d.get("tip"), "tip2": d.get("tip2"), "root": d.get("root"), "crest": d.get("crest"), "sweep2": d.get("sweep2"), "sweep": d.get("sweep"), "way": d.get("way"), "stands": d.get("stands"), "stride": d.get("stride", 0.0), "home": by.has(n + "_home")}
 
 	# (the lists are found again under their numbers: nothing kept of the old ones)
 	_cache.clear()

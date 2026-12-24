@@ -5,8 +5,8 @@ the city's second half). `tools/how_big.py <a .pck>` counts it: the Windows pack
 
 | | Friday | everything in, as merged | without the middle bodies (1a5d51417) | with round three, before 5 | now | aim | limit |
 |---|---|---|---|---|---|---|---|
-| Windows | 1,234 MB | 1,893 MB | 1,700 MB | 1,777 MB | **1,565 MB** (before 5's last step) | 1,850 | 2,000 |
-| Google's data pack | 1,002 MB | about 1,600 MB | 1,416 MB | 1,489 MB | **1,475 MB measured, about 1,466 with 5's last step** | 1,430 | 1,500 |
+| Windows | 1,234 MB | 1,893 MB | 1,700 MB | 1,777 MB | **1,553 MB** | 1,850 | 2,000 |
+| Google's data pack | 1,002 MB | about 1,600 MB | 1,416 MB | 1,489 MB | **1,462 MB** (everything of 24 December in, the Unfinished's fight, the menus, the items and the town too; the figures' sheets reckoned at a release's packing) | 1,430 | 1,500 |
 
 ## What was done
 1. THE MIDDLE BODIES OUT (77 MB): warden2, headsman_anew, fleshmancer_anew, chained_anew0 to 2, cantor_anew, crier_anew, physician_anew, princess_anew, prince_anew: their sheets only,
@@ -26,6 +26,6 @@ bosses' own sheets (1 in 100).
 moth 125, colossus 48, amalgam 42, queen 37, chained 26, unfinished 26, ratking 13, wsboss 12, stag 10, cantor 10, gking 9.5, stoker 8.8, warchief 8.6, fleshmancer 7.1, censor 6.8,
 scraper 6.2, mistwolf 5.9, crier 4.9, princess 4.8, quill 4.2, headsman 4.0, prince 3.1, physician 3.1, warden 2.0, gqueen 1.8. Together 440.
 
-## What nobody can meet and is still in (about 17 MB of Google's pack; asked on 24 December, not taken)
-the first Unfinished 6.4 (UF2 on since 8 December), the first Troll Chieftain 3.1 (CHIEFTAIN_REDRAW on), the middle Queen of Glass 4.4 and her entrance 0.3, the middle entrances of the Cantor,
-the Crier, the Fleshmancer, the Chained One and the Prince 3.0.
+6. WHAT NOBODY CAN MEET, OUT (about 28 MB of Google's pack): the first Unfinished and the first Troll Chieftain (redrawn long ago, their switches on since), the middle Queen of Glass, the middle
+   entrances of the Cantor, the Crier, the Fleshmancer, the Chained One, the Prince and the Queen of Glass, the refused giant Rat King. Sheets only, in the three export filters; the files stay here.
+   Each fought or entered with his row on and off afterwards, in a copy without them: no picture missing.

@@ -355,7 +355,7 @@ func _one(secs: float, says: bool) -> Dictionary:
 	var was := ""
 	var cls: String = h.cls
 	# (how near he stands to strike: as check_boss_profile.gd's players)
-	_near = 1.5 if cls in ["warrior", "brawler"] else 4.5
+	_near = 1.5 if cls in ["warrior", "brawler", "necromancer", "assassin", "gladiator", "cleric"] else 4.5
 	if h.kit != null:
 		_near = minf(_near, float(h.kit._def(0).get("range", _near)) - 0.3)
 	_near = maxf(_near, 1.2)

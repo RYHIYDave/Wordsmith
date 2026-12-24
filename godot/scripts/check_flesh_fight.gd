@@ -605,7 +605,7 @@ func _hot(p: Vector2, soon: float) -> bool:
 ## What a player would go for now: [where, how near].
 func _goal() -> Array:
 	var ai = boss.h2
-	var near: float = 1.4 if h.cls in ["warrior", "brawler", "rogue"] else 4.2
+	var near: float = 1.4 if h.cls in ["warrior", "brawler", "rogue", "necromancer", "assassin", "gladiator", "cleric"] else 4.2
 	if ai.heart != null and is_instance_valid(ai.heart):
 		return [ai.heart.world, near]
 	if not ai.ring.is_empty() and ai.ring["open"] < 0.0 and ai.ring["t"] > 0.9:
