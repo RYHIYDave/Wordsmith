@@ -1,0 +1,3194 @@
+[
+{
+"t": 0.17,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 0.43,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 0.47,
+"who": "the Prince: the first cut of his three",
+"was": "prince_cut",
+"now": [
+"prince_cut_1 at -0.10 s +0.0 dB"
+]
+},
+{
+"t": 0.7,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 0.9,
+"who": "the Prince: he turns, the cloak goes round (the second cut)",
+"was": "prince_turn",
+"now": [
+"prince_turn_1 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 0.97,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 1.23,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 1.43,
+"who": "the hero: a dash",
+"was": "dodge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 1.43,
+"who": "the hero: a dash",
+"was": "lunge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 1.43,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_1 +0.0 dB"
+]
+},
+{
+"t": 1.6,
+"who": "the Prince: the lunge lands",
+"was": "prince_lunge",
+"now": [
+"prince_lunge_1 at -0.09 s +0.0 dB"
+]
+},
+{
+"t": 1.77,
+"who": "the hero: the whirl comes down",
+"was": "slam",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 1.77,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 1.93,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 2.4,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 2.4,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 3.2,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 3.2,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_2 +0.0 dB"
+]
+},
+{
+"t": 3.2,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 3.67,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 3.93,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 4.2,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 4.5,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 4.5,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_3 +0.0 dB"
+]
+},
+{
+"t": 4.5,
+"who": "the hero: a hard blow lands",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -2.0 dB"
+]
+},
+{
+"t": 4.5,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 4.6,
+"who": "the Prince: the first cut of his three",
+"was": "prince_cut",
+"now": [
+"prince_cut_1 at -0.10 s +0.0 dB"
+]
+},
+{
+"t": 5.0,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 5.03,
+"who": "the Prince: he turns, the cloak goes round (the second cut)",
+"was": "prince_turn",
+"now": [
+"prince_turn_2 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 5.27,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 5.6,
+"who": "the hero: a dash",
+"was": "dodge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 5.6,
+"who": "the hero: a dash",
+"was": "lunge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 5.77,
+"who": "the Prince: the lunge lands",
+"was": "prince_lunge",
+"now": [
+"prince_lunge_1 at -0.09 s +0.0 dB"
+]
+},
+{
+"t": 5.93,
+"who": "the hero: the whirl comes down",
+"was": "slam",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 5.93,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 6.0,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 6.27,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 6.57,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 6.57,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 7.37,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 7.37,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_1 +0.0 dB"
+]
+},
+{
+"t": 7.37,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 7.47,
+"who": "the Prince: his line",
+"was": "prince_1_2",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 7.77,
+"who": "the Prince: he takes the hero into the dance",
+"was": "prince_take",
+"now": [
+"prince_turn_2 at -0.10 s +0.0 dB"
+]
+},
+{
+"t": 8.63,
+"who": "the dance: a beat of it, their steps",
+"was": "prince_beat",
+"now": [
+"prince_beat_1 +0.0 dB"
+]
+},
+{
+"t": 9.4,
+"who": "the dance: a beat of it, their steps",
+"was": "prince_beat",
+"now": [
+"prince_beat_1 +0.0 dB"
+]
+},
+{
+"t": 10.2,
+"who": "the dance: a beat of it, their steps",
+"was": "prince_beat",
+"now": [
+"prince_beat_1 +0.0 dB"
+]
+},
+{
+"t": 11.03,
+"who": "the guests: five blades thrust",
+"was": "prince_guests",
+"now": [
+"prince_guests_1 +0.0 dB"
+]
+},
+{
+"t": 11.03,
+"who": "the dance: he is run through by his own guests",
+"was": "prince_stuck",
+"now": [
+"(the same, low-pass 1800 Hz) -4.0 dB"
+]
+},
+{
+"t": 11.6,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 11.6,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 12.4,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 12.4,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_2 +0.0 dB"
+]
+},
+{
+"t": 12.4,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 13.17,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 13.4,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 13.67,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 13.93,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 14.07,
+"who": "the Prince: the first cut of his three",
+"was": "prince_cut",
+"now": [
+"prince_cut_1 at -0.10 s +0.0 dB"
+]
+},
+{
+"t": 14.2,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 14.47,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 14.5,
+"who": "the Prince: he turns, the cloak goes round (the second cut)",
+"was": "prince_turn",
+"now": [
+"prince_turn_1 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 14.73,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 15.0,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 15.03,
+"who": "the hero: a dash",
+"was": "dodge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 15.03,
+"who": "the hero: a dash",
+"was": "lunge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 15.03,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_3 +0.0 dB"
+]
+},
+{
+"t": 15.03,
+"who": "the hero: a hard blow lands",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -2.0 dB"
+]
+},
+{
+"t": 15.2,
+"who": "the Prince: the lunge lands",
+"was": "prince_lunge",
+"now": [
+"prince_lunge_1 at -0.09 s +0.0 dB"
+]
+},
+{
+"t": 15.37,
+"who": "the hero: the whirl comes down",
+"was": "slam",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 15.37,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 15.67,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 16.0,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 16.0,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 16.77,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 16.77,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_1 +0.0 dB"
+]
+},
+{
+"t": 16.77,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 17.37,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 17.63,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 18.13,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 18.13,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_2 +0.0 dB"
+]
+},
+{
+"t": 18.13,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 18.13,
+"who": "the Prince: the first cut of his three",
+"was": "prince_cut",
+"now": [
+"prince_cut_1 at -0.10 s +0.0 dB"
+]
+},
+{
+"t": 18.4,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 18.57,
+"who": "the Prince: he turns, the cloak goes round (the second cut)",
+"was": "prince_turn",
+"now": [
+"prince_turn_2 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 18.67,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 18.93,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 19.27,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 19.27,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_3 +0.0 dB"
+]
+},
+{
+"t": 19.27,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 19.33,
+"who": "the Prince: the lunge lands",
+"was": "prince_lunge",
+"now": [
+"prince_lunge_1 at -0.09 s +0.0 dB"
+]
+},
+{
+"t": 20.07,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 20.07,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 20.83,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 20.83,
+"who": "the hero: a hard blow lands",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -2.0 dB"
+]
+},
+{
+"t": 20.83,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 21.0,
+"who": "the Prince: six of him whirl out",
+"was": "prince_ring",
+"now": [
+"prince_ring_1 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 21.3,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 21.57,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 21.83,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 22.1,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 22.1,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 23.17,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 23.17,
+"who": "the six: an empty suit falls",
+"was": "prince_puff",
+"now": [
+"prince_puff_1 +0.0 dB"
+]
+},
+{
+"t": 23.17,
+"who": "the six: one of them struck down",
+"was": "monster_die",
+"now": []
+},
+{
+"t": 23.17,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 23.17,
+"who": "the Prince: down on his knees",
+"was": "prince_down",
+"now": [
+"prince_down_1 +0.0 dB"
+]
+},
+{
+"t": 23.93,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 23.93,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 24.73,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 24.73,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 25.5,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 25.5,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_1 +0.0 dB"
+]
+},
+{
+"t": 25.5,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 25.77,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 26.03,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 26.47,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 26.47,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 26.53,
+"who": "the Prince: the first cut of his three",
+"was": "prince_cut",
+"now": [
+"prince_cut_1 at -0.10 s +0.0 dB"
+]
+},
+{
+"t": 26.8,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 26.93,
+"who": "the Prince: he turns, the cloak goes round (the second cut)",
+"was": "prince_turn",
+"now": [
+"prince_turn_1 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 27.07,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 27.43,
+"who": "the hero: a dash",
+"was": "dodge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 27.43,
+"who": "the hero: a dash",
+"was": "lunge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 27.43,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_2 +0.0 dB"
+]
+},
+{
+"t": 27.53,
+"who": "the Prince: the lunge lands",
+"was": "prince_lunge",
+"now": [
+"prince_lunge_1 at -0.09 s +0.0 dB"
+]
+},
+{
+"t": 27.77,
+"who": "the hero: the whirl comes down",
+"was": "slam",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 27.77,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 27.93,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 28.4,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 28.4,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 29.13,
+"who": "the clock: its hand is wound up the wall",
+"was": "prince_climb",
+"now": [
+"prince_climb_1 +0.0 dB"
+]
+},
+{
+"t": 29.17,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 29.17,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_3 +0.0 dB"
+]
+},
+{
+"t": 29.17,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 29.7,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 29.97,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 30.23,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 30.37,
+"who": "the Prince: the first cut of his three",
+"was": "prince_cut",
+"now": [
+"prince_cut_1 at -0.10 s +0.0 dB"
+]
+},
+{
+"t": 30.5,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 30.5,
+"who": "the Prince: the lunge lands",
+"was": "prince_lunge",
+"now": [
+"prince_lunge_1 at -0.09 s +0.0 dB"
+]
+},
+{
+"t": 30.7,
+"who": "the clock: the stroke",
+"was": "prince_clock",
+"now": [
+"prince_clock_1 +0.0 dB"
+]
+},
+{
+"t": 30.8,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 30.8,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 31.37,
+"who": "the clock: its hand cuts",
+"was": "prince_hand",
+"now": [
+"prince_hand_1 at -0.36 s +0.0 dB"
+]
+},
+{
+"t": 31.6,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 31.6,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 31.73,
+"who": "the clock: its hand cuts",
+"was": "prince_hand",
+"now": []
+},
+{
+"t": 31.73,
+"who": "the Prince: down on his knees",
+"was": "prince_down",
+"now": [
+"prince_down_1 +0.0 dB"
+]
+},
+{
+"t": 32.37,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 32.37,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 33.17,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 33.17,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 33.93,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 33.93,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_1 +0.0 dB"
+]
+},
+{
+"t": 33.93,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 34.23,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 34.5,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 34.77,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 35.03,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 35.13,
+"who": "the Prince: the first cut of his three",
+"was": "prince_cut",
+"now": [
+"prince_cut_1 at -0.10 s +0.0 dB"
+]
+},
+{
+"t": 35.2,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 35.3,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 35.53,
+"who": "the Prince: he turns, the cloak goes round (the second cut)",
+"was": "prince_turn",
+"now": [
+"prince_turn_2 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 35.57,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 35.83,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 36.03,
+"who": "the hero: a dash",
+"was": "dodge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 36.03,
+"who": "the hero: a dash",
+"was": "lunge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 36.03,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_2 +0.0 dB"
+]
+},
+{
+"t": 36.13,
+"who": "the Prince: the lunge lands",
+"was": "prince_lunge",
+"now": [
+"prince_lunge_1 at -0.09 s +0.0 dB"
+]
+},
+{
+"t": 36.37,
+"who": "the hero: the whirl comes down",
+"was": "slam",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 36.37,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 36.6,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 37.0,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 37.0,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 37.8,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 37.8,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_3 +0.0 dB"
+]
+},
+{
+"t": 37.8,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 38.23,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 38.5,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 38.77,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 38.97,
+"who": "the Prince: the first cut of his three",
+"was": "prince_cut",
+"now": [
+"prince_cut_1 at -0.10 s +0.0 dB"
+]
+},
+{
+"t": 39.03,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 39.03,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_1 +0.0 dB"
+]
+},
+{
+"t": 39.03,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 39.4,
+"who": "the Prince: he turns, the cloak goes round (the second cut)",
+"was": "prince_turn",
+"now": [
+"prince_turn_1 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 39.53,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 39.9,
+"who": "the hero: a dash",
+"was": "dodge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 39.9,
+"who": "the hero: a dash",
+"was": "lunge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 40.0,
+"who": "the Prince: the lunge lands",
+"was": "prince_lunge",
+"now": [
+"prince_lunge_1 at -0.09 s +0.0 dB"
+]
+},
+{
+"t": 40.23,
+"who": "the hero: the whirl comes down",
+"was": "slam",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 40.23,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 40.4,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 40.87,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 40.87,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 41.63,
+"who": "the Prince: his line",
+"was": "prince_1_1",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 41.67,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 41.67,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_2 +0.0 dB"
+]
+},
+{
+"t": 41.67,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 41.97,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 41.97,
+"who": "the Prince: he takes the hero into the dance",
+"was": "prince_take",
+"now": [
+"prince_turn_2 at -0.10 s +0.0 dB"
+]
+},
+{
+"t": 42.83,
+"who": "the dance: a beat of it, their steps",
+"was": "prince_beat",
+"now": [
+"prince_beat_1 +0.0 dB"
+]
+},
+{
+"t": 43.6,
+"who": "the dance: a beat of it, their steps",
+"was": "prince_beat",
+"now": [
+"prince_beat_1 +0.0 dB"
+]
+},
+{
+"t": 44.4,
+"who": "the dance: a beat of it, their steps",
+"was": "prince_beat",
+"now": [
+"prince_beat_1 +0.0 dB"
+]
+},
+{
+"t": 45.23,
+"who": "the guests: five blades thrust",
+"was": "prince_guests",
+"now": [
+"prince_guests_1 +0.0 dB"
+]
+},
+{
+"t": 45.23,
+"who": "the dance: he is run through by his own guests",
+"was": "prince_stuck",
+"now": [
+"(the same, low-pass 1800 Hz) -4.0 dB"
+]
+},
+{
+"t": 45.8,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 45.8,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 46.6,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 46.6,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_3 +0.0 dB"
+]
+},
+{
+"t": 46.6,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 47.37,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 47.37,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 47.63,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 47.9,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 48.17,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 48.2,
+"who": "the Prince: the first cut of his three",
+"was": "prince_cut",
+"now": [
+"prince_cut_1 at -0.10 s +0.0 dB"
+]
+},
+{
+"t": 48.43,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 48.6,
+"who": "the Prince: he turns, the cloak goes round (the second cut)",
+"was": "prince_turn",
+"now": [
+"prince_turn_2 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 48.7,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 48.97,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 49.1,
+"who": "the hero: a dash",
+"was": "dodge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 49.1,
+"who": "the hero: a dash",
+"was": "lunge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 49.1,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_1 +0.0 dB"
+]
+},
+{
+"t": 49.2,
+"who": "the Prince: the lunge lands",
+"was": "prince_lunge",
+"now": [
+"prince_lunge_1 at -0.09 s +0.0 dB"
+]
+},
+{
+"t": 49.43,
+"who": "the hero: the whirl comes down",
+"was": "slam",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 49.43,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 49.7,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 50.07,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 50.07,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 50.87,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 50.87,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_2 +0.0 dB"
+]
+},
+{
+"t": 50.87,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 51.33,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 51.6,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 51.87,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 52.0,
+"who": "the Prince: the first cut of his three",
+"was": "prince_cut",
+"now": [
+"prince_cut_1 at -0.10 s +0.0 dB"
+]
+},
+{
+"t": 52.13,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 52.13,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_3 +0.0 dB"
+]
+},
+{
+"t": 52.13,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 52.4,
+"who": "the Prince: he turns, the cloak goes round (the second cut)",
+"was": "prince_turn",
+"now": [
+"prince_turn_1 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 52.83,
+"who": "the hero: a dash",
+"was": "dodge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 52.83,
+"who": "the hero: a dash",
+"was": "lunge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 52.93,
+"who": "the Prince: the lunge lands",
+"was": "prince_lunge",
+"now": [
+"prince_lunge_1 at -0.09 s +0.0 dB"
+]
+},
+{
+"t": 53.17,
+"who": "the hero: the whirl comes down",
+"was": "slam",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 53.17,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 53.2,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 53.47,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 53.8,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 53.8,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 54.6,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 54.6,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_1 +0.0 dB"
+]
+},
+{
+"t": 54.6,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 55.03,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 55.3,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 55.43,
+"who": "the Prince: he takes his mask off",
+"was": "prince_mask_off",
+"now": [
+"(the same, low-pass 2400 Hz) -2.0 dB"
+]
+},
+{
+"t": 55.43,
+"who": "the Prince: his line",
+"was": "prince_m0_1",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 55.57,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 55.83,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 55.83,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_2 +0.0 dB"
+]
+},
+{
+"t": 55.83,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 56.63,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 56.63,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 56.83,
+"who": "the hero: the mask closes on the face",
+"was": "prince_mask_on",
+"now": [
+"prince_mask_on_1 +0.0 dB"
+]
+},
+{
+"t": 57.13,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 57.4,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 57.67,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 57.83,
+"who": "the Prince: down on his knees",
+"was": "prince_down",
+"now": [
+"prince_down_1 +0.0 dB"
+]
+},
+{
+"t": 57.93,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 58.2,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 58.47,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 58.73,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 59.0,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 59.27,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 59.53,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 59.8,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 60.07,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 60.3,
+"who": "the hero: a dash",
+"was": "dodge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 60.3,
+"who": "the hero: a dash",
+"was": "lunge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 60.3,
+"who": "the mask comes off again",
+"was": "prince_mask_back",
+"now": [
+"(the same, low-pass 2400 Hz) -2.0 dB"
+]
+},
+{
+"t": 60.63,
+"who": "the hero: the whirl comes down",
+"was": "slam",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 60.73,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 61.0,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 61.27,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 61.47,
+"who": "the Prince: the first cut of his three",
+"was": "prince_cut",
+"now": [
+"prince_cut_1 at -0.10 s +0.0 dB"
+]
+},
+{
+"t": 61.53,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 61.8,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 61.8,
+"who": "the Prince: he turns, the cloak goes round (the second cut)",
+"was": "prince_turn",
+"now": [
+"prince_turn_2 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 62.07,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 62.33,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 62.33,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_3 +0.0 dB"
+]
+},
+{
+"t": 62.33,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 62.33,
+"who": "the Prince: the lunge lands",
+"was": "prince_lunge",
+"now": [
+"prince_lunge_1 at -0.09 s +0.0 dB"
+]
+},
+{
+"t": 63.13,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 63.13,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 63.9,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 63.9,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_1 +0.0 dB"
+]
+},
+{
+"t": 63.9,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 64.4,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 64.67,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 65.13,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 65.13,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_2 +0.0 dB"
+]
+},
+{
+"t": 65.13,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 65.13,
+"who": "the Prince: the first cut of his three",
+"was": "prince_cut",
+"now": [
+"prince_cut_1 at -0.10 s +0.0 dB"
+]
+},
+{
+"t": 65.47,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 65.53,
+"who": "the Prince: he turns, the cloak goes round (the second cut)",
+"was": "prince_turn",
+"now": [
+"prince_turn_1 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 65.67,
+"who": "the hero: struck",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 65.67,
+"who": "the hero: a voice",
+"was": "warrior_grunt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 65.73,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 65.97,
+"who": "the hero: a dash",
+"was": "dodge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 65.97,
+"who": "the hero: a dash",
+"was": "lunge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 66.07,
+"who": "the Prince: the lunge lands",
+"was": "prince_lunge",
+"now": [
+"prince_lunge_1 at -0.09 s +0.0 dB"
+]
+},
+{
+"t": 66.3,
+"who": "the hero: the whirl comes down",
+"was": "slam",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 66.3,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 66.6,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 66.93,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 66.93,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 67.7,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 67.7,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_3 +0.0 dB"
+]
+},
+{
+"t": 67.7,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 68.17,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 68.43,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 68.7,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 68.83,
+"who": "the Prince: the first cut of his three",
+"was": "prince_cut",
+"now": [
+"prince_cut_1 at -0.10 s +0.0 dB"
+]
+},
+{
+"t": 68.9,
+"who": "the hero: struck",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 68.97,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 69.17,
+"who": "the Prince: he turns, the cloak goes round (the second cut)",
+"was": "prince_turn",
+"now": [
+"prince_turn_2 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 69.23,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 69.3,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 69.6,
+"who": "the hero: a dash",
+"was": "dodge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 69.6,
+"who": "the hero: a dash",
+"was": "lunge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 69.6,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_1 +0.0 dB"
+]
+},
+{
+"t": 69.7,
+"who": "the Prince: the lunge lands",
+"was": "prince_lunge",
+"now": [
+"prince_lunge_1 at -0.09 s +0.0 dB"
+]
+},
+{
+"t": 69.93,
+"who": "the hero: the whirl comes down",
+"was": "slam",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 69.93,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 70.03,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 70.3,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 70.57,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 70.57,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 71.27,
+"who": "the Prince: six of him whirl out",
+"was": "prince_ring",
+"now": [
+"prince_ring_1 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 71.33,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 71.33,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 71.8,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 72.07,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 72.37,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 72.37,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 73.43,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 73.43,
+"who": "the six: an empty suit falls",
+"was": "prince_puff",
+"now": [
+"prince_puff_1 +0.0 dB"
+]
+},
+{
+"t": 73.43,
+"who": "the six: one of them struck down",
+"was": "monster_die",
+"now": []
+},
+{
+"t": 73.43,
+"who": "the hero: a hard blow lands",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -2.0 dB"
+]
+},
+{
+"t": 73.43,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 73.43,
+"who": "the Prince: down on his knees",
+"was": "prince_down",
+"now": [
+"prince_down_1 +0.0 dB"
+]
+},
+{
+"t": 74.23,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 74.23,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 75.0,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 75.0,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 75.8,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 75.8,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_2 +0.0 dB"
+]
+},
+{
+"t": 75.8,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 76.07,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 76.33,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 76.6,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 76.77,
+"who": "the Prince: the first cut of his three",
+"was": "prince_cut",
+"now": [
+"prince_cut_1 at -0.10 s +0.0 dB"
+]
+},
+{
+"t": 76.93,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 76.93,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_3 +0.0 dB"
+]
+},
+{
+"t": 76.93,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 77.13,
+"who": "the Prince: he turns, the cloak goes round (the second cut)",
+"was": "prince_turn",
+"now": [
+"prince_turn_1 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 77.6,
+"who": "the hero: a dash",
+"was": "dodge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 77.6,
+"who": "the hero: a dash",
+"was": "lunge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 77.7,
+"who": "the Prince: the lunge lands",
+"was": "prince_lunge",
+"now": [
+"prince_lunge_1 at -0.09 s +0.0 dB"
+]
+},
+{
+"t": 77.93,
+"who": "the hero: the whirl comes down",
+"was": "slam",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 77.93,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 77.97,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 78.23,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 78.57,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 78.57,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 79.37,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 79.37,
+"who": "the Prince: his blade meets the hero's",
+"was": "prince_parry",
+"now": [
+"prince_parry_1 +0.0 dB"
+]
+},
+{
+"t": 79.37,
+"who": "the hero: a hard blow lands",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -2.0 dB"
+]
+},
+{
+"t": 79.37,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 79.53,
+"who": "the clock: its hand is wound up the wall",
+"was": "prince_climb",
+"now": [
+"prince_climb_1 +0.0 dB"
+]
+},
+{
+"t": 79.87,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 80.17,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 80.43,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 80.47,
+"who": "the Prince: the first cut of his three",
+"was": "prince_cut",
+"now": [
+"prince_cut_1 at -0.10 s +0.0 dB"
+]
+},
+{
+"t": 80.7,
+"who": "the hero: a step",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 80.8,
+"who": "the Prince: he turns, the cloak goes round (the second cut)",
+"was": "prince_turn",
+"now": [
+"prince_turn_2 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 80.83,
+"who": "the Prince: the lunge lands",
+"was": "prince_lunge",
+"now": [
+"prince_lunge_1 at -0.09 s +0.0 dB"
+]
+},
+{
+"t": 81.03,
+"who": "the clock: the stroke",
+"was": "prince_clock",
+"now": [
+"prince_clock_1 +0.0 dB"
+]
+},
+{
+"t": 81.13,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 81.13,
+"who": "the hero: a hard blow lands",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -2.0 dB"
+]
+},
+{
+"t": 81.13,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 81.7,
+"who": "the clock: its hand cuts",
+"was": "prince_hand",
+"now": [
+"prince_hand_1 at -0.36 s +0.0 dB"
+]
+},
+{
+"t": 81.93,
+"who": "the hero: a swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 81.93,
+"who": "the hero: a blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 82.07,
+"who": "the clock: its hand cuts",
+"was": "prince_hand",
+"now": []
+},
+{
+"t": 82.07,
+"who": "the Prince: down on his knees",
+"was": "prince_down",
+"now": [
+"prince_down_1 +0.0 dB"
+]
+},
+{
+"t": 82.43,
+"who": "midnight: the mask cracks",
+"was": "prince_crack",
+"now": [
+"prince_crack_1 +0.0 dB"
+]
+},
+{
+"t": 82.43,
+"who": "the way on opens",
+"was": "power",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 83.43,
+"who": "midnight: the grey goes out of him",
+"was": "prince_fog",
+"now": [
+"prince_fog_1 +0.0 dB"
+]
+}
+]

@@ -1,0 +1,2322 @@
+[
+{
+"t": 9.23,
+"who": "the cloth",
+"was": "gust",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 9.47,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 9.73,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 10.03,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 10.03,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 10.03,
+"who": "the ground",
+"was": "slam",
+"now": [
+"pair_shell_1 +0.0 dB"
+]
+},
+{
+"t": 10.77,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 10.77,
+"who": "the ground",
+"was": "slam",
+"now": [
+"pair_shell_1 +0.0 dB"
+]
+},
+{
+"t": 10.77,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 11.17,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 11.44,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 11.5,
+"who": "the Scraper",
+"was": "scraper_claw",
+"now": [
+"pair_snip_2 +0.0 dB"
+]
+},
+{
+"t": 11.87,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 11.87,
+"who": "the ground",
+"was": "slam",
+"now": [
+"pair_shell_1 +0.0 dB"
+]
+},
+{
+"t": 11.87,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 12.61,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 12.61,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 12.61,
+"who": "the ground",
+"was": "slam",
+"now": [
+"pair_shell_1 +0.0 dB"
+]
+},
+{
+"t": 13.14,
+"who": "the Scraper's shell",
+"was": "atkShield",
+"now": [
+"pair_needle_1 +0.0 dB"
+]
+},
+{
+"t": 13.34,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 13.34,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 14.08,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 14.08,
+"who": "the ground",
+"was": "slam",
+"now": [
+"pair_shell_1 +0.0 dB"
+]
+},
+{
+"t": 14.08,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 14.78,
+"who": "the Scraper",
+"was": "scraper_roar",
+"now": [
+"(the same, low-pass 3600 Hz) -2.0 dB"
+]
+},
+{
+"t": 14.81,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 14.81,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 15.38,
+"who": "the Scraper",
+"was": "scraper_claw",
+"now": [
+"pair_line_1 +0.0 dB"
+]
+},
+{
+"t": 15.55,
+"who": "the game",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 15.55,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 15.55,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 16.45,
+"who": "the cloth",
+"was": "owl_ruffle",
+"now": [
+"pair_sheet_1 at -0.10 s +0.0 dB"
+]
+},
+{
+"t": 17.48,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 17.48,
+"who": "the cloth tearing",
+"was": "flesh_tear",
+"now": [
+"pair_tear_1 -2.0 dB"
+]
+},
+{
+"t": 18.62,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 18.62,
+"who": "the cloth tearing",
+"was": "flesh_tear",
+"now": [
+"pair_tear_1 -2.0 dB"
+]
+},
+{
+"t": 19.18,
+"who": "the Scraper",
+"was": "scraper_claw",
+"now": [
+"pair_snip_1 +0.0 dB"
+]
+},
+{
+"t": 19.75,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 19.75,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 19.75,
+"who": "the cloth tearing",
+"was": "flesh_tear",
+"now": [
+"pair_tear_1 -2.0 dB"
+]
+},
+{
+"t": 19.98,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 20.35,
+"who": "the Scraper's shell",
+"was": "atkShield",
+"now": [
+"pair_needle_1 -5.0 dB"
+]
+},
+{
+"t": 20.35,
+"who": "the game",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 20.55,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 20.55,
+"who": "the game",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 20.55,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 20.75,
+"who": "the Scraper's shell",
+"was": "atkShield",
+"now": [
+"pair_needle_1 -5.0 dB"
+]
+},
+{
+"t": 20.79,
+"who": "the game",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 20.82,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 21.55,
+"who": "the Scraper's shell",
+"was": "atkShield",
+"now": [
+"pair_needle_1 -5.0 dB"
+]
+},
+{
+"t": 21.95,
+"who": "the Scraper's shell",
+"was": "atkShield",
+"now": [
+"pair_needle_1 -5.0 dB"
+]
+},
+{
+"t": 22.25,
+"who": "the game",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 22.62,
+"who": "the cloth",
+"was": "gust",
+"now": [
+"pair_taut_1 -3.0 dB"
+]
+},
+{
+"t": 22.65,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 23.32,
+"who": "the cloth",
+"was": "gust",
+"now": [
+"pair_taut_1 +3.0 dB"
+]
+},
+{
+"t": 23.35,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 23.65,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 23.65,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 24.39,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 24.39,
+"who": "the ground",
+"was": "slam",
+"now": [
+"pair_shell_1 +0.0 dB"
+]
+},
+{
+"t": 24.39,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 24.62,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 25.12,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 25.12,
+"who": "the ground",
+"was": "slam",
+"now": [
+"pair_shell_1 +0.0 dB"
+]
+},
+{
+"t": 25.12,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 26.09,
+"who": "the cloth",
+"was": "gust",
+"now": [
+"pair_taut_1 +0.0 dB"
+]
+},
+{
+"t": 26.13,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 26.23,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 26.83,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 27.03,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 27.09,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 27.16,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 27.23,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 27.26,
+"who": "the cloth tearing",
+"was": "flesh_tear",
+"now": [
+"pair_tear_1 +2.0 dB"
+]
+},
+{
+"t": 27.29,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 27.59,
+"who": "the game",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 27.59,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 27.59,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 27.59,
+"who": "the Scraper",
+"was": "scraper_hurt",
+"now": [
+"(the same, low-pass 3600 Hz) -2.0 dB"
+]
+},
+{
+"t": 28.33,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 28.33,
+"who": "the game",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 28.33,
+"who": "the ground",
+"was": "slam",
+"now": [
+"pair_shell_1 +0.0 dB"
+]
+},
+{
+"t": 28.33,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 29.06,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 29.06,
+"who": "the ground",
+"was": "slam",
+"now": [
+"pair_shell_1 +0.0 dB"
+]
+},
+{
+"t": 29.06,
+"who": "the game",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 29.06,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 29.8,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 29.8,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 29.8,
+"who": "the ground",
+"was": "slam",
+"now": [
+"pair_shell_1 +0.0 dB"
+]
+},
+{
+"t": 30.53,
+"who": "the Scraper",
+"was": "scraper_claw",
+"now": [
+"pair_snip_2 +0.0 dB"
+]
+},
+{
+"t": 31.1,
+"who": "the Scraper's shell",
+"was": "atkShield",
+"now": [
+"pair_needle_1 +3.0 dB"
+]
+},
+{
+"t": 31.37,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 31.6,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 31.87,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 32.23,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 32.5,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 32.57,
+"who": "the Scraper",
+"was": "scraper_claw",
+"now": [
+"pair_snip_1 +0.0 dB"
+]
+},
+{
+"t": 32.77,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 33.03,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 33.2,
+"who": "the Scraper's shell",
+"was": "atkShield",
+"now": [
+"pair_needle_1 +0.0 dB"
+]
+},
+{
+"t": 33.47,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 33.47,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 33.87,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 34.14,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 34.14,
+"who": "the Scraper",
+"was": "scraper_claw",
+"now": [
+"pair_snip_2 +0.0 dB"
+]
+},
+{
+"t": 34.44,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 34.44,
+"who": "the ground",
+"was": "slam",
+"now": [
+"pair_shell_1 +0.0 dB"
+]
+},
+{
+"t": 34.44,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 34.94,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 35.7,
+"who": "the Scraper",
+"was": "scraper_claw",
+"now": [
+"pair_snip_1 +0.0 dB"
+]
+},
+{
+"t": 37.3,
+"who": "the Scraper",
+"was": "scraper_claw",
+"now": [
+"pair_snip_2 +0.0 dB"
+]
+},
+{
+"t": 37.3,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 37.67,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 38.14,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 38.14,
+"who": "the ground",
+"was": "slam",
+"now": [
+"pair_shell_1 +0.0 dB"
+]
+},
+{
+"t": 38.14,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 38.41,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 38.61,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 38.87,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 38.94,
+"who": "the Scraper",
+"was": "scraper_claw",
+"now": [
+"pair_snip_1 +0.0 dB"
+]
+},
+{
+"t": 39.17,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 39.17,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 39.58,
+"who": "the Scraper's shell",
+"was": "atkShield",
+"now": [
+"pair_needle_1 -5.0 dB"
+]
+},
+{
+"t": 39.91,
+"who": "the game",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 39.91,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 39.91,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 39.98,
+"who": "the Scraper's shell",
+"was": "atkShield",
+"now": [
+"pair_needle_1 -5.0 dB"
+]
+},
+{
+"t": 40.28,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 40.54,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 40.61,
+"who": "the Scraper",
+"was": "scraper_claw",
+"now": [
+"pair_snip_2 +0.0 dB"
+]
+},
+{
+"t": 40.81,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 41.18,
+"who": "the Scraper's shell",
+"was": "atkShield",
+"now": [
+"pair_needle_1 -5.0 dB"
+]
+},
+{
+"t": 41.21,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 41.21,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 41.55,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 41.61,
+"who": "the Scraper",
+"was": "scraper_hurt",
+"now": [
+"(the same, low-pass 3600 Hz) -2.0 dB"
+]
+},
+{
+"t": 41.78,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 42.55,
+"who": "the cloth",
+"was": "gust",
+"now": [
+"pair_taut_1 +3.0 dB"
+]
+},
+{
+"t": 42.58,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 42.85,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 43.11,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 43.35,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 43.61,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 43.68,
+"who": "the Scraper",
+"was": "scraper_claw",
+"now": [
+"pair_snip_1 +0.0 dB"
+]
+},
+{
+"t": 43.98,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 43.98,
+"who": "the ground",
+"was": "slam",
+"now": [
+"pair_shell_1 +0.0 dB"
+]
+},
+{
+"t": 43.98,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 44.48,
+"who": "the game",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 44.78,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 44.78,
+"who": "the ground",
+"was": "slam",
+"now": [
+"pair_shell_1 +0.0 dB"
+]
+},
+{
+"t": 44.78,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 45.18,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 45.25,
+"who": "the Scraper",
+"was": "scraper_claw",
+"now": [
+"pair_snip_2 +0.0 dB"
+]
+},
+{
+"t": 45.25,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 45.45,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 45.72,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 45.98,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 46.08,
+"who": "the Scraper's shell",
+"was": "atkShield",
+"now": [
+"pair_needle_1 +3.0 dB"
+]
+},
+{
+"t": 46.25,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 46.52,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 46.78,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 47.05,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 47.12,
+"who": "the Scraper",
+"was": "scraper_claw",
+"now": [
+"pair_snip_1 +0.0 dB"
+]
+},
+{
+"t": 47.12,
+"who": "the game",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 47.32,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 47.72,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 47.72,
+"who": "the ground",
+"was": "slam",
+"now": [
+"pair_shell_1 +0.0 dB"
+]
+},
+{
+"t": 47.72,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 48.52,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 48.79,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 48.99,
+"who": "the game",
+"was": "ledge_crumble",
+"now": [
+"pair_rip_1 +0.0 dB"
+]
+},
+{
+"t": 49.89,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 50.05,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 50.12,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 50.19,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 50.25,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 51.22,
+"who": "the Scraper",
+"was": "scraper_claw",
+"now": [
+"pair_snip_2 +0.0 dB"
+]
+},
+{
+"t": 51.32,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 52.39,
+"who": "the Scraper's shell",
+"was": "atkShield",
+"now": [
+"pair_needle_1 +0.0 dB"
+]
+},
+{
+"t": 52.39,
+"who": "the game",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 52.99,
+"who": "the Scraper",
+"was": "scraper_claw",
+"now": [
+"pair_snip_1 +0.0 dB"
+]
+},
+{
+"t": 52.99,
+"who": "the game",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 53.12,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 54.52,
+"who": "the game",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 54.52,
+"who": "the Scraper",
+"was": "scraper_claw",
+"now": [
+"pair_snip_2 +0.0 dB"
+]
+},
+{
+"t": 54.62,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 55.12,
+"who": "the Scraper's shell",
+"was": "atkShield",
+"now": [
+"pair_needle_1 +0.0 dB"
+]
+},
+{
+"t": 55.12,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 56.49,
+"who": "the Scraper",
+"was": "scraper_claw",
+"now": [
+"pair_snip_1 +0.0 dB"
+]
+},
+{
+"t": 56.49,
+"who": "the game",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 56.55,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 56.65,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 57.29,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 57.75,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 57.75,
+"who": "the Scraper",
+"was": "scraper_hurt",
+"now": [
+"(the same, low-pass 3600 Hz) -2.0 dB"
+]
+},
+{
+"t": 57.75,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 58.02,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 58.05,
+"who": "the Scraper",
+"was": "scraper_claw",
+"now": [
+"pair_snip_2 +0.0 dB"
+]
+},
+{
+"t": 58.05,
+"who": "the game",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 58.49,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 58.49,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 58.72,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 59.22,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 59.22,
+"who": "the ground",
+"was": "slam",
+"now": [
+"pair_shell_1 +0.0 dB"
+]
+},
+{
+"t": 59.22,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 59.46,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 59.59,
+"who": "the Scraper",
+"was": "scraper_claw",
+"now": [
+"pair_snip_1 +0.0 dB"
+]
+},
+{
+"t": 59.59,
+"who": "the game",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 59.66,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 59.96,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 59.96,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 60.19,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 60.69,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 60.69,
+"who": "the ground",
+"was": "slam",
+"now": [
+"pair_shell_1 +0.0 dB"
+]
+},
+{
+"t": 60.69,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 60.93,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 61.2,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 61.2,
+"who": "the Scraper",
+"was": "scraper_claw",
+"now": [
+"pair_snip_2 +0.0 dB"
+]
+},
+{
+"t": 61.2,
+"who": "the game",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 61.6,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 61.6,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 61.83,
+"who": "the Scraper's shell",
+"was": "atkShield",
+"now": [
+"pair_needle_1 -5.0 dB"
+]
+},
+{
+"t": 62.23,
+"who": "the Scraper's shell",
+"was": "atkShield",
+"now": [
+"pair_needle_1 -5.0 dB"
+]
+},
+{
+"t": 62.8,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 63.03,
+"who": "the Scraper's shell",
+"was": "atkShield",
+"now": [
+"pair_needle_1 -5.0 dB"
+]
+},
+{
+"t": 63.43,
+"who": "the Scraper's shell",
+"was": "atkShield",
+"now": [
+"pair_needle_1 -5.0 dB"
+]
+},
+{
+"t": 64.1,
+"who": "the cloth",
+"was": "gust",
+"now": [
+"pair_taut_1 -3.0 dB"
+]
+},
+{
+"t": 64.13,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 64.8,
+"who": "the cloth",
+"was": "gust",
+"now": [
+"pair_taut_1 +3.0 dB"
+]
+},
+{
+"t": 64.83,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 65.23,
+"who": "the Scraper",
+"was": "scraper_death",
+"now": [
+"(the same, low-pass 3600 Hz) -2.0 dB"
+]
+},
+{
+"t": 65.23,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 65.23,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 65.23,
+"who": "the game",
+"was": "rare",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 65.57,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 65.93,
+"who": "the ground",
+"was": "slam",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 65.97,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 65.97,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 66.3,
+"who": "the Scraper's shell",
+"was": "atkShield",
+"now": [
+"pair_stuck_1 +0.0 dB"
+]
+},
+{
+"t": 66.57,
+"who": "the Quill",
+"was": "quill_roar",
+"now": [
+"(the same, low-pass 3600 Hz) -2.0 dB"
+]
+},
+{
+"t": 66.7,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 66.7,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 66.94,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 67.2,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 67.34,
+"who": "the Scraper",
+"was": "scraper_claw",
+"now": [
+"pair_snip_1 +0.0 dB"
+]
+},
+{
+"t": 67.37,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 67.44,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 67.5,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 67.57,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 67.64,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 67.7,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 67.77,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 67.84,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 67.9,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 67.97,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 68.04,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 68.1,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 68.17,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 68.24,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 68.3,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 68.37,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 68.44,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 68.5,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 68.57,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 68.64,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 68.7,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 68.77,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 68.84,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 68.9,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 68.97,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 69.07,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 69.14,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 69.4,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 69.77,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 69.77,
+"who": "the game",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 69.77,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 70.51,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 70.51,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 71.24,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 71.24,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 71.48,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 71.54,
+"who": "the Scraper",
+"was": "scraper_claw",
+"now": [
+"pair_snip_2 +0.0 dB"
+]
+},
+{
+"t": 71.74,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 71.84,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 72.11,
+"who": "the game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 72.51,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 72.51,
+"who": "the game",
+"was": "rare",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 72.51,
+"who": "the Quill",
+"was": "quill_death",
+"now": [
+"(the same, low-pass 3600 Hz) -2.0 dB"
+]
+},
+{
+"t": 72.51,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+}
+]

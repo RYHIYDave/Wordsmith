@@ -1,0 +1,2722 @@
+[
+{
+"t": 0.17,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 0.37,
+"who": "the Crier",
+"was": "cf_breath",
+"now": [
+"cf_breath_1 +0.0 dB"
+]
+},
+{
+"t": 0.43,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 0.7,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 0.97,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 1.23,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 1.5,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 1.83,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 1.83,
+"who": "the Crier",
+"was": "cf_bell_tick",
+"now": [
+"cf_bell_tick_1 +0.0 dB"
+]
+},
+{
+"t": 1.83,
+"who": "the Crier",
+"was": "cf_bell_struck",
+"now": [
+"cf_bell_struck_1 +0.0 dB"
+]
+},
+{
+"t": 1.83,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 2.27,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 2.63,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 2.63,
+"who": "the Crier",
+"was": "cf_bell_tick",
+"now": [
+"cf_bell_tick_2 +0.0 dB"
+]
+},
+{
+"t": 2.63,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 2.9,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 3.43,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 3.43,
+"who": "the Crier",
+"was": "cf_bell_tick",
+"now": [
+"cf_bell_tick_3 +0.0 dB"
+]
+},
+{
+"t": 3.43,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 3.7,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 4.23,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 4.23,
+"who": "the Crier",
+"was": "cf_bell_tick",
+"now": [
+"cf_bell_tick_1 +0.0 dB"
+]
+},
+{
+"t": 4.23,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 4.5,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 4.67,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 4.93,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 5.2,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 5.33,
+"who": "the Crier",
+"was": "cf_swing",
+"now": [
+"cf_swing_1 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 5.47,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 5.47,
+"who": "the Crier",
+"was": "cf_club",
+"now": [
+"cf_club_1 +0.0 dB"
+]
+},
+{
+"t": 5.73,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 6.17,
+"who": "the Crier",
+"was": "cf_toll_up",
+"now": [
+"cf_toll_up_1 +0.0 dB"
+]
+},
+{
+"t": 6.2,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 6.2,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 6.53,
+"who": "the Crier",
+"was": "cf_heave",
+"now": [
+"cf_heave_1 +0.0 dB"
+]
+},
+{
+"t": 7.0,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 7.0,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 7.8,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 7.8,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 7.8,
+"who": "the Crier",
+"was": "cf_bell_down",
+"now": [
+"cf_bell_down_1 +0.0 dB"
+]
+},
+{
+"t": 8.6,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 8.6,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 8.6,
+"who": "the Crier",
+"was": "cf_bell_inside",
+"now": [
+"cf_bell_inside_1 +0.0 dB"
+]
+},
+{
+"t": 9.4,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 9.4,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 9.4,
+"who": "the Crier",
+"was": "cf_bell_inside",
+"now": [
+"cf_bell_inside_1 +0.0 dB"
+]
+},
+{
+"t": 10.2,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 10.2,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 10.2,
+"who": "the Crier",
+"was": "cf_bell_inside",
+"now": [
+"cf_bell_inside_1 +0.0 dB"
+]
+},
+{
+"t": 11.0,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 11.0,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 11.0,
+"who": "the Crier",
+"was": "cf_bell_inside",
+"now": [
+"cf_bell_inside_1 +0.0 dB"
+]
+},
+{
+"t": 11.8,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 11.8,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 11.8,
+"who": "the Crier",
+"was": "cf_bell_inside",
+"now": [
+"cf_bell_inside_1 +0.0 dB"
+]
+},
+{
+"t": 11.8,
+"who": "the Crier",
+"was": "cf_bell_breaks",
+"now": [
+"cf_bell_breaks_1 +0.0 dB"
+]
+},
+{
+"t": 12.6,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 12.6,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 13.4,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 13.4,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 14.2,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 14.2,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 15.0,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 15.0,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 15.3,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 15.53,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 15.8,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 16.07,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 16.2,
+"who": "the Crier",
+"was": "cf_swing",
+"now": [
+"cf_swing_1 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 16.33,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 16.33,
+"who": "the Crier",
+"was": "cf_club",
+"now": [
+"cf_club_1 +0.0 dB"
+]
+},
+{
+"t": 16.6,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 17.03,
+"who": "the Crier",
+"was": "cf_toll_up",
+"now": [
+"cf_toll_up_1 +0.0 dB"
+]
+},
+{
+"t": 17.1,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 17.1,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 17.27,
+"who": "the Crier",
+"was": "cf_breath",
+"now": [
+"cf_breath_cut_1 +0.0 dB"
+]
+},
+{
+"t": 17.37,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 17.9,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 17.9,
+"who": "the Crier",
+"was": "cf_dent",
+"now": [
+"cf_dent_1 +0.0 dB"
+]
+},
+{
+"t": 17.9,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 18.7,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 18.7,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 19.5,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 19.5,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 19.77,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 20.03,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 20.37,
+"who": "the Crier",
+"was": "cf_silence_ends",
+"now": [
+"cf_silence_ends_1 +0.0 dB"
+]
+},
+{
+"t": 20.53,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 20.53,
+"who": "the Crier",
+"was": "cf_bell_tick",
+"now": [
+"cf_bell_tick_2 +0.0 dB"
+]
+},
+{
+"t": 20.53,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 20.8,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 21.07,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 21.33,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 21.33,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 21.83,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 21.83,
+"who": "the Crier",
+"was": "cf_swing",
+"now": [
+"cf_swing_1 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 21.93,
+"who": "the Crier",
+"was": "cf_club",
+"now": [
+"cf_club_1 +0.0 dB"
+]
+},
+{
+"t": 22.1,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 22.37,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 22.53,
+"who": "the Crier",
+"was": "cf_hum",
+"now": [
+"cf_hum_1 +0.0 dB"
+]
+},
+{
+"t": 22.63,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 22.63,
+"who": "the Crier",
+"was": "cf_toll_up",
+"now": [
+"cf_toll_up_1 +0.0 dB"
+]
+},
+{
+"t": 22.63,
+"who": "the Crier",
+"was": "cf_tossed",
+"now": [
+"cf_tossed_1 +0.0 dB"
+]
+},
+{
+"t": 22.9,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 23.2,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 23.2,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 24.0,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 24.0,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 24.57,
+"who": "the Crier",
+"was": "cf_breath",
+"now": [
+"cf_breath_cut_1 +0.0 dB"
+]
+},
+{
+"t": 24.97,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 24.97,
+"who": "the Crier",
+"was": "cf_dent",
+"now": [
+"cf_dent_1 +0.0 dB"
+]
+},
+{
+"t": 24.97,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 25.23,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 25.4,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 25.8,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 25.8,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 26.27,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 26.6,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 26.6,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 26.87,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 27.13,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 27.4,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 27.4,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 27.7,
+"who": "the Crier",
+"was": "cf_silence_ends",
+"now": [
+"cf_silence_ends_1 +0.0 dB"
+]
+},
+{
+"t": 28.2,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 28.2,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 29.0,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 29.0,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 29.07,
+"who": "the Crier",
+"was": "cf_roll",
+"now": [
+"cf_roll_1 +0.0 dB"
+]
+},
+{
+"t": 29.27,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 29.53,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 29.93,
+"who": "the Crier",
+"was": "cf_tread",
+"now": [
+"cf_tread_1 +0.0 dB"
+]
+},
+{
+"t": 30.2,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 30.3,
+"who": "the Crier",
+"was": "cf_tread",
+"now": [
+"cf_tread_1 +0.0 dB"
+]
+},
+{
+"t": 30.5,
+"who": "the Crier",
+"was": "cf_slip",
+"now": [
+"cf_slip_1 +0.0 dB"
+]
+},
+{
+"t": 30.53,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 30.8,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 31.03,
+"who": "the Crier",
+"was": "cf_on_bell",
+"now": [
+"cf_on_bell_1 +0.0 dB"
+]
+},
+{
+"t": 31.07,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 31.33,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 31.6,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 31.6,
+"who": "the Crier",
+"was": "cf_bell_tick",
+"now": [
+"cf_bell_tick_3 +0.0 dB"
+]
+},
+{
+"t": 31.6,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 32.4,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 32.4,
+"who": "the Crier",
+"was": "cf_bell_tick",
+"now": [
+"cf_bell_tick_1 +0.0 dB"
+]
+},
+{
+"t": 32.4,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 33.2,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 33.2,
+"who": "the Crier",
+"was": "cf_bell_tick",
+"now": [
+"cf_bell_tick_2 +0.0 dB"
+]
+},
+{
+"t": 33.2,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 33.47,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 34.0,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 34.0,
+"who": "the Crier",
+"was": "cf_bell_tick",
+"now": [
+"cf_bell_tick_3 +0.0 dB"
+]
+},
+{
+"t": 34.0,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 34.8,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 34.8,
+"who": "the Crier",
+"was": "cf_bell_tick",
+"now": [
+"cf_bell_tick_1 +0.0 dB"
+]
+},
+{
+"t": 34.8,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 35.13,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 35.6,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 35.6,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 35.87,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 36.13,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 36.13,
+"who": "the Crier",
+"was": "cf_swing",
+"now": [
+"cf_swing_1 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 36.23,
+"who": "the Crier",
+"was": "cf_club",
+"now": [
+"cf_club_1 +0.0 dB"
+]
+},
+{
+"t": 36.4,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 36.87,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 36.87,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 36.97,
+"who": "the Crier",
+"was": "cf_toll_up",
+"now": [
+"cf_toll_up_1 +0.0 dB"
+]
+},
+{
+"t": 36.97,
+"who": "the Crier",
+"was": "cf_tossed",
+"now": [
+"cf_tossed_1 +0.0 dB"
+]
+},
+{
+"t": 37.17,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 37.67,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 37.67,
+"who": "the Crier",
+"was": "cf_bell_tick",
+"now": [
+"cf_bell_tick_2 +0.0 dB"
+]
+},
+{
+"t": 37.67,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 37.93,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 38.47,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 38.47,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 38.73,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 39.1,
+"who": "the Crier",
+"was": "cf_heave",
+"now": [
+"cf_heave_1 +0.0 dB"
+]
+},
+{
+"t": 39.27,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 39.27,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 39.5,
+"who": "the hero and the rest",
+"was": "dodge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 39.5,
+"who": "the hero and the rest",
+"was": "lunge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 39.87,
+"who": "the hero and the rest",
+"was": "slam",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 39.9,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 40.2,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 40.47,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 40.47,
+"who": "the Crier",
+"was": "cf_bell_down",
+"now": [
+"cf_bell_down_1 +0.0 dB"
+]
+},
+{
+"t": 40.73,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 41.1,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 41.1,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 41.9,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 41.9,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 42.7,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 42.7,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 43.23,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 43.5,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 43.5,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 44.0,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 44.2,
+"who": "the Crier",
+"was": "cf_swing",
+"now": [
+"cf_swing_1 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 44.27,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 44.3,
+"who": "the Crier",
+"was": "cf_club",
+"now": [
+"cf_club_1 +0.0 dB"
+]
+},
+{
+"t": 44.53,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 45.0,
+"who": "the Crier",
+"was": "cf_toll_up",
+"now": [
+"cf_toll_up_1 +0.0 dB"
+]
+},
+{
+"t": 45.03,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 45.03,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 45.3,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 45.33,
+"who": "the Crier",
+"was": "cf_breath",
+"now": [
+"cf_breath_cut_1 +0.0 dB"
+]
+},
+{
+"t": 45.83,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 45.83,
+"who": "the Crier",
+"was": "cf_dent",
+"now": [
+"cf_dent_1 +0.0 dB"
+]
+},
+{
+"t": 45.83,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 46.1,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 46.63,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 46.63,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 46.9,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 47.43,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 47.43,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 47.7,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 48.23,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 48.23,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 48.5,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 49.03,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 49.03,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 49.27,
+"who": "the Crier",
+"was": "cf_silence_ends",
+"now": [
+"cf_silence_ends_1 +0.0 dB"
+]
+},
+{
+"t": 49.3,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 49.7,
+"who": "the Crier",
+"was": "cf_beat",
+"now": [
+"cf_beat_1 +0.0 dB"
+]
+},
+{
+"t": 49.83,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 49.83,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 49.93,
+"who": "the Crier",
+"was": "cf_beat",
+"now": [
+"cf_beat_2 +0.0 dB"
+]
+},
+{
+"t": 50.1,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 50.13,
+"who": "the Crier",
+"was": "cf_beat",
+"now": [
+"cf_beat_1 +0.0 dB"
+]
+},
+{
+"t": 50.3,
+"who": "the Crier",
+"was": "cf_beat",
+"now": [
+"cf_beat_2 +0.0 dB"
+]
+},
+{
+"t": 50.63,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 50.63,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 51.43,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 51.43,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 51.53,
+"who": "the Crier",
+"was": "cf_roll",
+"now": [
+"cf_roll_1 +0.0 dB"
+]
+},
+{
+"t": 51.7,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 51.97,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 52.23,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 52.4,
+"who": "the Crier",
+"was": "cf_tread",
+"now": [
+"cf_tread_1 +0.0 dB"
+]
+},
+{
+"t": 52.67,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 52.77,
+"who": "the Crier",
+"was": "cf_tread",
+"now": [
+"cf_tread_1 +0.0 dB"
+]
+},
+{
+"t": 52.97,
+"who": "the Crier",
+"was": "cf_slip",
+"now": [
+"cf_slip_1 +0.0 dB"
+]
+},
+{
+"t": 53.0,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 53.27,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 53.5,
+"who": "the Crier",
+"was": "cf_on_bell",
+"now": [
+"cf_on_bell_1 +0.0 dB"
+]
+},
+{
+"t": 53.53,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 53.8,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 54.23,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 54.23,
+"who": "the Crier",
+"was": "cf_bell_tick",
+"now": [
+"cf_bell_tick_3 +0.0 dB"
+]
+},
+{
+"t": 54.23,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 54.57,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 55.03,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 55.03,
+"who": "the Crier",
+"was": "cf_bell_tick",
+"now": [
+"cf_bell_tick_1 +0.0 dB"
+]
+},
+{
+"t": 55.03,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 55.83,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 55.83,
+"who": "the Crier",
+"was": "cf_bell_tick",
+"now": [
+"cf_bell_tick_2 +0.0 dB"
+]
+},
+{
+"t": 55.83,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 56.1,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 56.63,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 56.63,
+"who": "the Crier",
+"was": "cf_bell_tick",
+"now": [
+"cf_bell_tick_3 +0.0 dB"
+]
+},
+{
+"t": 56.63,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 57.43,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 57.43,
+"who": "the Crier",
+"was": "cf_bell_tick",
+"now": [
+"cf_bell_tick_1 +0.0 dB"
+]
+},
+{
+"t": 57.43,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 57.7,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 57.9,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 58.17,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 58.43,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 58.57,
+"who": "the Crier",
+"was": "cf_swing",
+"now": [
+"cf_swing_1 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 58.7,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 58.7,
+"who": "the Crier",
+"was": "cf_club",
+"now": [
+"cf_club_1 +0.0 dB"
+]
+},
+{
+"t": 58.97,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 59.33,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 59.33,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 59.43,
+"who": "the Crier",
+"was": "cf_toll_up",
+"now": [
+"cf_toll_up_1 +0.0 dB"
+]
+},
+{
+"t": 59.43,
+"who": "the Crier",
+"was": "cf_tossed",
+"now": [
+"cf_tossed_1 +0.0 dB"
+]
+},
+{
+"t": 60.13,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 60.13,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 60.4,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 60.93,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 60.93,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 61.2,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 61.4,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 61.67,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 61.93,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 62.07,
+"who": "the Crier",
+"was": "cf_swing",
+"now": [
+"cf_swing_1 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 62.2,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 62.2,
+"who": "the Crier",
+"was": "cf_club",
+"now": [
+"cf_club_1 +0.0 dB"
+]
+},
+{
+"t": 62.47,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 62.9,
+"who": "the Crier",
+"was": "cf_toll_up",
+"now": [
+"cf_toll_up_1 +0.0 dB"
+]
+},
+{
+"t": 62.93,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 62.93,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 63.37,
+"who": "the Crier",
+"was": "cf_heave",
+"now": [
+"cf_heave_1 +0.0 dB"
+]
+},
+{
+"t": 63.73,
+"who": "the hero and the rest",
+"was": "dodge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 63.73,
+"who": "the hero and the rest",
+"was": "lunge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 64.07,
+"who": "the hero and the rest",
+"was": "slam",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 64.2,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 64.47,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 64.67,
+"who": "the Crier",
+"was": "cf_bell_down",
+"now": [
+"cf_bell_down_1 +0.0 dB"
+]
+},
+{
+"t": 64.73,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 65.2,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 65.2,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 66.0,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 66.0,
+"who": "the hero and the rest",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 66.0,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 66.8,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 66.8,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 67.6,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 67.6,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 67.87,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 68.13,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 68.3,
+"who": "the Crier",
+"was": "cf_swing",
+"now": [
+"cf_swing_1 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 68.4,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 68.4,
+"who": "the Crier",
+"was": "cf_club",
+"now": [
+"cf_club_1 +0.0 dB"
+]
+},
+{
+"t": 68.67,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 69.1,
+"who": "the Crier",
+"was": "cf_toll_up",
+"now": [
+"cf_toll_up_1 +0.0 dB"
+]
+},
+{
+"t": 69.17,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 69.17,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 69.43,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 69.7,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 69.97,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 70.0,
+"who": "the Crier",
+"was": "cf_swing",
+"now": [
+"cf_swing_1 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 70.13,
+"who": "the Crier",
+"was": "cf_club",
+"now": [
+"cf_club_1 +0.0 dB"
+]
+},
+{
+"t": 70.23,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 70.5,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 70.77,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 70.77,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 70.87,
+"who": "the Crier",
+"was": "cf_toll_up",
+"now": [
+"cf_toll_up_1 +0.0 dB"
+]
+},
+{
+"t": 70.87,
+"who": "the Crier",
+"was": "cf_tossed",
+"now": [
+"cf_tossed_1 +0.0 dB"
+]
+},
+{
+"t": 71.27,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 71.57,
+"who": "the hero and the rest",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 71.57,
+"who": "the hero and the rest",
+"was": "rare",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 71.57,
+"who": "the hero and the rest",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 71.67,
+"who": "the Crier",
+"was": "cf_end_pours",
+"now": [
+"cf_end_pours_1 +0.0 dB"
+]
+},
+{
+"t": 71.83,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 71.97,
+"who": "the hero and the rest",
+"was": "pickup",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 72.1,
+"who": "the hero and the rest",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 73.6,
+"who": "the Crier",
+"was": "cf_end_bell",
+"now": [
+"cf_end_bell_1 +0.0 dB"
+]
+},
+{
+"t": 74.67,
+"who": "the Crier",
+"was": "cf_end_voice",
+"now": [
+"(the same, low-pass 3200 Hz) -1.0 dB"
+]
+},
+{
+"t": 77.87,
+"who": "the hero and the rest",
+"was": "word",
+"now": [
+"(the same) +0.0 dB"
+]
+}
+]
