@@ -34,7 +34,7 @@ export const ROYAL_CANVAS: Canvas = { w: 640, h: 460, ax: 320, ay: 250 };
 export const PT = {
   ...T,
   felt: ['#1a1026', '#2c1c30', '#45303a', '#624743', '#7f5f50', '#9c7c62', '#bfa080'],
-  livery: quiet(['#26082c', '#4c0e3a', '#7e1c40', '#b43440', '#dc5a46', '#f48e68', '#ffc8a0'] as const),
+  livery: quiet(['#26082c', '#4c0e3a', '#7e1c40', '#b43440', '#dc5a46', '#f48e68', '#ffc8a0'] as const, 0.48),
   boot: ['#0c0a24', '#161238', '#262050', '#3e3870', '#625e98', '#a09cc8', '#eceaff'],
   satin: ['#1e1d38', '#353650', '#4f526b', '#70748b', '#9296a8', '#b4b7c3', '#d6d8dd'],
   violet: ['#120828', '#260f44', '#421a62', '#642a80', '#8c48a0', '#b87cc0', '#e6bcdc'],
