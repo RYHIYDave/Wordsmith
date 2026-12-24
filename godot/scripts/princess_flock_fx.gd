@@ -10,6 +10,9 @@ const NIGHT := Color(0.50, 0.60, 0.98)
 const DAY := Color(1.16, 1.06, 1.02)
 
 var boss = null
+## (her birds, and who keeps them, for when she is not there to ask)
+var flock: Array = []
+var mgr = null
 var dark := false
 var _k := 0.0
 var _day := 0.0
@@ -41,6 +44,10 @@ func _process(dt: float) -> void:
 		boss.h2.beat(boss, dt)
 	elif _ended < 0.0:
 		_light(1.0, true)
+		# (she is gone without having fallen, made again after the hero's fall: her birds go with her)
+		for s in flock:
+			if is_instance_valid(s) and is_instance_valid(mgr):
+				mgr.take_off(s)
 		queue_free()
 		return
 	if _ended >= 0.0:

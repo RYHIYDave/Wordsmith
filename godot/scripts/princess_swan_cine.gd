@@ -24,7 +24,7 @@ const COVER := 7.62
 const RING := 7.75
 const LONG := 9.4
 ## (where the hero stops, tiles from the middle; where the eleven lie, picture pixels from it, and the way each lies, degrees on the floor)
-const MARK := Vector2(3.0, 0.0)
+const MARK := Vector2(3.15, 0.0)
 const LIE := [[-150, -57, 0], [-54, -84, 95], [74, -80, 140], [170, -48, 200], [-201, 5, -40], [204, -2, 60], [-146, 63, 110], [-58, 90, 10], [30, 100, 230], [212, 48, 150], [-244, -40, 45]]
 
 const ENTRANCE := {
@@ -67,6 +67,7 @@ static func seat(m) -> Dictionary:
 	var sc := Scene.new()
 	sc.m = m
 	sc.look = m.mgr.main.look
+	sc.home = m.world
 	sc.at = Iso.to_screen(m.world.x, m.world.y) - Vector2(0, float(m.mgr.map.lift_at(m.world.x, m.world.y)))
 	m.h2.scene = sc
 	m.mgr.add_child(sc)
@@ -87,7 +88,7 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var k := minf(V.x / 1266.0, V.y / 585.0)
 	var a := _e(OPEN - 0.5, STAND + 0.5, t)
 	var b := _e(STAND + 0.3, LIPS + 0.1, t)
-	var at: Vector2 = (sc.at + Vector2(6, -6)).lerp(sc.at + Vector2(30, -14), a).lerp(sc.at + Vector2(30, -30), b)
+	var at: Vector2 = (sc.at + Vector2(6, -6)).lerp(sc.at + Vector2(30, -25), a).lerp(sc.at + Vector2(30, -30), b)
 	var z := lerpf(lerpf(2.0, 2.7, a), 3.0, b) + 0.12 * clampf((t - LIPS) / 1.0, 0.0, 1.0)
 	var o := _e(UP, COVER, t)
 	return {"at": at.lerp(sc.at + Vector2(8, -22), o), "zoom": lerpf(lerpf(z, 2.0, o), 1.6, _e(COVER + 0.6, LONG, t)) * k}
@@ -104,7 +105,8 @@ class Scene extends Node:
 	var m
 	var look
 	var at: Vector2
-	var art
+	## (where she lies: nothing moves her from it, no bird and no hero who comes near)
+	var home: Vector2
 	var data := {}
 	var _asked := false
 	var _pics := {}
@@ -222,6 +224,7 @@ class Scene extends Node:
 			for p in m.mgr.sfx._voices:
 				if p.playing and p.stream != null and str(p.stream.resource_path).contains("princess_roar"):
 					p.stop()
+		m.world = home
 		_birds()
 		_open()
 		if t >= UP:
@@ -312,6 +315,8 @@ class Scene extends Node:
 		show_pic(s, "by%d_%d" % [int(e[0]), (floori((u + 1.0) / 0.075) + i * 2) % 6])
 		s.position = V * 0.5 * (Vector2.ONE + Vector2(lerpf(e[3], e[5], q), lerpf(e[4], e[6], q)))
 		s.scale = Vector2.ONE * lerpf(e[7], e[8], q * q) * k
+		# (climbing: turned the way it goes; the picture is of one that flies level)
+		s.rotation = {0: -0.42, 1: 0.42, 2: 0.12, 3: 0.0}[int(e[0])] + 0.05 * sin(q * 5.0 + i * 2.0)
 
 	static func _e(a: float, b: float, v: float) -> float:
 		var u := clampf((v - a) / (b - a), 0.0, 1.0)

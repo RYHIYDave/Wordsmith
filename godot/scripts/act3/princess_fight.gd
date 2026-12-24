@@ -169,6 +169,8 @@ func _call(m) -> void:
 	if fx == null or not is_instance_valid(fx):
 		fx = FlockFx.new()
 		fx.boss = m
+		fx.mgr = m.mgr
+		fx.flock = flock
 		m.mgr.perils.get_parent().add_child(fx)
 		m.mgr.perils.get_parent().move_child(fx, m.mgr.perils.get_index() + 1)
 	var D: Dictionary = {"kind": "pswan", "name": "Wild Swan", "life": 1000, "dmgMin": 1, "dmgMax": 1, "speed": 4.0, "radius": 0.42, "range": 1.0, "windup": 0.5, "cooldown": 1.0,
