@@ -166,9 +166,9 @@ export function pine(X: number, Y: number, h: number, bare: number, s: number, s
     }
     return e * 0.86;
   };
-  put(f, (x, y, z) => (z < z0 - 0.3 || hy(x - X - lean * z, y - Y) < tr * 1.25 - (tr * 0.8 * z) / h + 0.03 ? bm : m), [X - R - 0.14, Y - R - 0.14, 0, X + R + 0.14, Y + R + 0.14, h], stand, d, (x, y, z) => {
+  put(f, (x, y, z) => (z < z0 - 0.3 || (z < h * 0.6 && hy(x - X - lean * z, y - Y) < tr * 1.25 - (tr * 0.8 * z) / h + 0.03) ? bm : m), [X - R - 0.14, Y - R - 0.14, 0, X + R + 0.14, Y + R + 0.14, h], stand, d, (x, y, z) => {
     const a = x - X - lean * z, b = y - Y, an = Math.atan2(b, a);
-    if (z < z0 - 0.3 || hy(a, b) < tr * 1.25) return plates(an, z, s) + 0.2 - dim * 0.6;
+    if (z < z0 - 0.3 || (z < h * 0.6 && hy(a, b) < tr * 1.25)) return plates(an, z, s) + 0.2 - dim * 0.6;
     // (boughs, broad: a lit one, a dark gap; darker toward the trunk)
     const k = fr((an + a0) * 2.1 + z * 0.9 + h2(s, 9)), q = hy(a, b) / R;
     return (k < 0.2 ? -0.75 : k > 0.72 ? 0.5 : 0) + q * 1.0 - 0.1 - dim + (h2(s, 8) - 0.5) * 0.7;

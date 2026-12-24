@@ -64,16 +64,20 @@ function cabin(X: number, Y: number, s: number, stand: boolean): void {
     (x, y) => (fr(ab(y - Y) / 0.24) < 0.2 ? -1 : fr(x / 0.3 + (Math.floor(ab(y - Y) / 0.24) & 1) * 0.5) < 0.12 ? -0.7 : (h2(Math.floor(x / 0.3), Math.floor(ab(y - Y) / 0.24), s) - 0.5) * 0.8));
   pine(X + 0.35, Y - 0.1, 5.0, 0.47, s + 3, stand, 0, undefined, d + 0.04);
 }
-/** A deer that stands: its body, its long neck, its head turned to us or down in the grass; `t` which way it stands. */
-function deer(X: number, Y: number, t: number, up: boolean, horns: boolean): Put {
-  const k = 0.82, V = turned(X, Y, t), L = [[0.4, 0.1], [0.34, -0.1], [-0.42, 0.1], [-0.36, -0.1]], head = up ? [0.72, 0.0, 1.42] : [0.98, 0, 0.32], nose = up ? [0.86, 0.17, 1.34] : [1.06, 0.05, 0.14];
-  return { f: V((u0, w0, z0) => {
-    const u = u0 / k, w = w0 / k, z = z0 / k;
-    let e = mn(capsule(u, w, z, [-0.4, 0, 0.88], [0.36, 0, 0.9], 0.19, 0.18), capsule(u, w, z, [0.4, 0, 0.96], head, 0.13, 0.07), capsule(u, w, z, head, nose, 0.085, 0.045));
-    for (const [a, b] of L) e = mn(e, capsule(u, w, z, [a, b, 0.8], [a + (a < 0 ? -0.07 : 0.02), b, 0.42], 0.09, 0.04), capsule(u, w, z, [a + (a < 0 ? -0.07 : 0.02), b, 0.42], [a, b, 0], 0.035, 0.03));
-    if (up) for (const q of [-1, 1]) { e = mn(e, capsule(u, w, z, head, [head[0] - 0.05, q * 0.2, 1.52], 0.04, 0.02)); if (horns) e = mn(e, capsule(u, w, z, [head[0], q * 0.05, 1.48], [head[0] - 0.16, q * 0.26, 1.85], 0.025, 0.02), capsule(u, w, z, [head[0] - 0.16, q * 0.26, 1.85], [head[0] + 0.02, q * 0.36, 2.15], 0.02, 0.014), capsule(u, w, z, [head[0] - 0.13, q * 0.22, 1.76], [head[0] + 0.12, q * 0.3, 1.95], 0.018, 0.012)); }
-    return e * k * 0.9;
-  }), m: V((u, _w, z) => (z > 1.5 * k && horns ? BONE : u < -0.52 * k && z < 1.0 * k ? PALE : HIDE)), v: (_x, _y, z) => (z < 0.62 * k ? -0.6 : 0.4), stand: false, d: X + Y, box: round(X, Y, 1.05, 1.85) };
+/** A deer that stands, side on to us: a deep chest, haunches, thin legs that bend at the hock, a neck that goes up from the shoulder, long ears, a white tail; its head turned
+ *  to us, or down in the grass. `t` which way it stands, `k` how big. */
+function deer(X: number, Y: number, t: number, up: boolean, horns: boolean, k: number): Put[] {
+  const V = turned(X, Y, t), side = Math.cos(t) - Math.sin(t) > 0 ? 1 : -1; // (which of its sides is ours)
+  const H: V3 = up ? [0.66, 0.05 * side, 1.52] : [0.86, 0.02, 0.36], N: V3 = up ? [0.76, 0.24 * side, 1.4] : [1.0, 0.04, 0.13];
+  const body = (u: number, w: number, z: number): number => mn(
+    hy((u - 0.26) / 0.3, w / 0.17, (z - 0.92) / 0.27) * 0.2 - 0.2, hy((u + 0.36) / 0.29, w / 0.18, (z - 0.95) / 0.26) * 0.2 - 0.2, capsule(u, w, z, [-0.36, 0, 0.98], [0.28, 0, 0.97], 0.17, 0.17));
+  const neck = (u: number, w: number, z: number): number => mn(capsule(u, w, z, [0.36, 0, 0.98], [(0.36 + H[0]) / 2 + (up ? 0.06 : 0.1), 0, (0.98 + H[2]) / 2], 0.15, 0.1), capsule(u, w, z, [(0.36 + H[0]) / 2 + (up ? 0.06 : 0.1), 0, (0.98 + H[2]) / 2], H, 0.1, 0.08));
+  const head = (u: number, w: number, z: number): number => mn(capsule(u, w, z, H, N, 0.09, 0.05), ...[-1, 1].map((q) => capsule(u, w, z, [H[0] - 0.03, H[1] + q * 0.06, H[2] + 0.05], up ? [H[0] - 0.1 + 0.02 * q, H[1] + q * 0.24, H[2] + 0.19] : [H[0] - 0.16, H[1] + q * 0.18, H[2] + 0.12], 0.045, 0.012)));
+  const legs = (u: number, w: number, z: number): number => { let e = 9; for (const [a, b, s] of [[0.34, 0.09, 0], [0.24, -0.09, 0], [-0.44, 0.1, 1], [-0.34, -0.1, 1]]) e = mn(e, s ? mn(capsule(u, w, z, [a + 0.05, b, 0.86], [a + 0.08, b, 0.56], 0.13, 0.055), capsule(u, w, z, [a + 0.08, b, 0.56], [a - 0.05, b, 0.4], 0.05, 0.034), capsule(u, w, z, [a - 0.05, b, 0.4], [a, b, 0.03], 0.034, 0.03)) : mn(capsule(u, w, z, [a, b, 0.8], [a + 0.01, b, 0.42], 0.075, 0.036), capsule(u, w, z, [a + 0.01, b, 0.42], [a, b, 0.03], 0.034, 0.03))); return e; };
+  const tail = (u: number, w: number, z: number): number => mn(capsule(u, w, z, [-0.63, 0, 1.06], [-0.72, 0, 0.86], 0.06, 0.03));
+  const antler = (u: number, w: number, z: number): number => { let e = 9; if (horns) for (const q of [-1, 1]) for (const [a, b] of [[[0, 0.05, 0.06], [-0.16, 0.22, 0.34]], [[-0.16, 0.22, 0.34], [0.0, 0.34, 0.66]], [[-0.1, 0.16, 0.24], [0.13, 0.24, 0.4]], [[-0.13, 0.27, 0.46], [-0.26, 0.36, 0.62]]]) e = mn(e, capsule(u, w, z, [H[0] + a[0], H[1] + q * a[1], H[2] + a[2]], [H[0] + b[0], H[1] + q * b[1], H[2] + b[2]], 0.028, 0.016)); return e; };
+  const S3 = (f: F3): F3 => V((u, w, z) => f(u / k, w / k, z / k) * k), m: F3 = V((u, w, z) => { const a = u / k, b = w / k, c = z / k; return tail(a, b, c) < 0.02 || (a < -0.56 && c > 0.72) ? PALE : antler(a, b, c) < 0.015 ? BONE : hy(a - N[0], b - N[1], c - N[2]) < 0.075 ? IRON : c < 0.74 && body(a, b, c) < 0.04 && ab(a) < 0.3 ? PALE : HIDE; });
+  return [{ f: S3((u, w, z) => mn(body(u, w, z), neck(u, w, z), head(u, w, z), legs(u, w, z), tail(u, w, z), antler(u, w, z)) * 0.8), m, v: V((u, w, z) => { const c = z / k; return c < 0.46 ? -1.5 : (c < 0.8 ? -0.8 : -0.35) + (h2(Math.floor(u / k * 11), Math.floor(c * 11 + w * 3), 3) > 0.9 && c > 0.95 && u < 0.3 * k ? 1.3 : 0); }), stand: false, d: X + Y, box: round(X, Y, 1.15 * k, 2.25 * k) }];
 }
 
 // --- the cult's ---
@@ -294,8 +298,8 @@ function wood(L: Layout, T: P.Thing9List): { herd: Put[][]; herdAt: number[]; ca
   // (they stand on a lit clearing of their own: no tree in it, none before it but bare trunks)
   P.CLEARING[0] = herdAt[0]; P.CLEARING[1] = herdAt[1];
   if (herdAt[0]) taken.push([herdAt[0], herdAt[1], 2.6], [herdAt[0] + 1.6, herdAt[1] + 1.6, 2.0], [herdAt[0] + 3.2, herdAt[1] + 3.2, 1.8]);
-  const spots = [[-1.5, 1.2, 0.5, 1], [-0.4, 0.1, 0.9, 0], [0.8, -0.7, 0.3, 0], [1.9, -1.6, 2.6, 0], [0.7, 0.9, 0.7, 0], [-1.4, -0.6, 0.2, 0]];
-  const herd = herdAt[0] ? [false, true].map((up) => spots.map(([a, b, t, h]) => deer(herdAt[0] + a, herdAt[1] + b, t, up, !!h))) : [];
+  const R = -Math.PI / 4, spots = [[-1.35, 1.35, R + 0.15, 1, 0.92], [0.35, 0.45, R + Math.PI - 0.2, 0, 0.8], [-0.7, -0.3, R - 0.2, 0, 0.78], [1.3, -1.35, R + Math.PI + 0.15, 0, 0.82]];
+  const herd = herdAt[0] ? [false, true].map((up) => spots.flatMap(([a, b, t, h, k]) => deer(herdAt[0] + a, herdAt[1] + b, t, up, !!h, k))) : [];
   // THE WOOD LOOKS BACK: hollow trunks at the far edge, few: one in the green, then nearer to one another; in the dead wood most
   const rims: number[][] = [];
   for (let j = 3; j < H - 13; j++) for (let i = 3; i < W - 13; i++) { const x = i + 0.5, y = j + 0.5; if (A.kindAt(i, j) && !isFloor(i, j) && far(x, y) < 1.8 && seenFrom(x, y) && allowed(x, y, 0.8) > 3 && !wet(x, y, 1.2) && clear(x, y, 0.8) && P.nightAt(x, y) < 0.1 && P.duskAt(x, y) < 0.1) rims.push([h2(i, j, 61), x, y]); }
