@@ -7,3 +7,14 @@ const MOVE := {"name": "JUGGLING", "verb": "THROW THE KNIVES", "icon": "volley",
 
 func shaped() -> void:
 	D["reach"] = float(h.kit.N["far"])
+
+
+func go_list() -> String:
+	var n: String = ["big_go_1", "big_go_1", "big_go_2", "big_go"][clampi(last_step, 0, 3)]
+	return n if h.art.named(n) >= 0 else "big_go"
+
+
+## He stays low till they are to tear loose: his fingers snap (big_end's blow) as they do.
+func waits() -> bool:
+	var snap: float = 0.233
+	return h.kit.knives.any(func(q): return q["st"] == "out" or q["st"] == "in" and float(q["t"]) < float(h.kit.N["stick"]) - snap)

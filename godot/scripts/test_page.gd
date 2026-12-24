@@ -32,7 +32,7 @@ const ROWS := [
 	["run", "The new way to play", "One floor is one run, one life, a floor of the day, rifts.", ["run=1"], ["one_run.gd", "RUN"]],
 	["paint", "New paint for the heroes", "The Warrior, the Ranger and the Mage painted anew.", ["warrioranew=1", "rangeranew=1", "mageanew=1", "heroglowbehind=1"], ["warrior_anew.gd", "ON"]],
 	["demon", "The Demon", "A new hero, in the Warlock's place among the heroes.", ["demonhero=1"], ["heroes/demon.gd", "DEMON_HERO"]],
-	["heroes6", "The six new heroes", "All open: pick one under NEW GAME. The Assassin still wears a stand-in.", ["heroes6=1", "heroes6open=1"], ["heroes/six.gd", "HEROES6"]],
+	["heroes6", "The six new heroes", "All open: pick one under NEW GAME.", ["heroes6=1", "heroes6open=1"], ["heroes/six.gd", "HEROES6"]],
 	["turrets", "Turrets for the Tinkerer", "Tap sets up a turret. New talents.", ["tinkturrets=1"], ["heroes/tinkerer_turrets.gd", "TINK_TURRETS"]],
 	["swipehold", "Swipe rolls, hold it for more", "Swipe rolls, swipe and hold is the big move.", ["swipeholdall=1"], ["aimed.gd", "SWIPE_HOLD_ALL"]],
 	["cards", "Cards that tell the truth", "The numbers on the cards are the real ones. Broken talents mended.", ["cardstrue=1", "talentstrue=1"], ["cards_true.gd", "CARDS_TRUE"]],

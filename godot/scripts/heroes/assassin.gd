@@ -136,6 +136,18 @@ func _hold(from: Vector2, _way: Vector2, to: Vector2, frac: float, n: int, first
 	if k > 0:
 		fr = float(k)
 	paid = {"m": best, "n": k, "frac": fr}
+	# (with his own pictures the stab lands a moment after he is there: hold_end's blow)
+	var late: float = float(h.art.lists["hold_end"]["hit"]) if own() and h.art.lists.has("hold_end") else 0.0
+	if late <= 0.0:
+		_pays(best, k, fr, frac, from)
+		return
+	_tail = {"n": "hold_end", "at": _clock + late}
+	_after(late, func() -> void: _pays(best, k, fr, frac, from))
+
+
+func _pays(best, k: int, fr: float, frac: float, from: Vector2) -> void:
+	if not is_instance_valid(best) or best.dead or not h.alive:
+		return
 	var at: Vector2 = best.world
 	h._tell({"t": "swing", "x": h.world.x, "y": h.world.y, "dx": h.face.x, "dy": h.face.y, "reach": 1.6, "el": h.loadout.r(1)["element"], "words": h.loadout.wfronts(1), "n": 0, "echo": false})
 	h.hit_monster(best, 1, frac * fr, false)
@@ -254,3 +266,20 @@ func _gone() -> void:
 	marks.clear()
 	knives.clear()
 	paid = {}
+
+
+# --- his own pictures ---
+
+## The smile on his mask widens with his count (nine steps); his daggers the pair he carries.
+func colours() -> void:
+	looks_and_worn(["plain", "black_glass", "bone", "copper"])
+
+
+## THE LAST ONE: gone in `hold`, behind them in `hold_end`.
+func own_picture(_moving: bool) -> Array:
+	if attack.is_empty() or int(attack["skill"]) != 1:
+		return []
+	var t: float = float(attack["age"]) - float(attack["wind"])
+	if t < 0.0:
+		return named("hold", float(attack["age"]), false, float(attack["wind"]))
+	return named("hold_end", t)

@@ -100,18 +100,30 @@ func waits() -> bool:
 	return false
 
 
+## (his own) The list of his blow (the Assassin has one for each step).
+func go_list() -> String:
+	return "big_go"
+
+
 var _back_t := -1.0
 func picture(side: int) -> Array:
 	var p: Array = []
+	# (held: the beginning once, then each step's own list from when that step was reached, round from where it says)
+	if h.kit.own() and str(D["kind"]) == "charge" and st == "hold" and h.art.named("big_in") >= 0 and h.art.named("big_1") >= 0:
+		var into: float = h.kit._secs("big_in")
+		if t < into:
+			return h.kit.named("big_in", t) + [h.art]
+		var s := maxi(1, steps)
+		return h.kit.named("big_%d" % s, t - maxf(into, float(D["steps"][s - 1])), true) + [h.art]
 	if h.kit.own() and str(D["kind"]) == "charge" and (st == "go" or end_t >= 0.0) and h.art.named("big_go") >= 0:
 		var t0: float = h.kit._clock - _gone_at
-		if t0 < h.kit._secs("big_go"):
+		if t0 < h.kit._secs(go_list()):
 			_back_t = -1.0
-			p = pic("big_go", t0, "once")
+			p = pic(go_list(), t0, "once")
 			end_t = 0.0 if end_t >= 0.0 else end_t
 		elif waits():
 			_back_t = -1.0
-			p = pic("big_wait", t0, "loop") if h.art.named("big_wait") >= 0 else pic("big_go", 99.0, "once")
+			p = pic("big_wait", t0, "loop") if h.art.named("big_wait") >= 0 else pic(go_list(), 99.0, "once")
 			end_t = 0.0 if end_t >= 0.0 else end_t
 		else:
 			if _back_t < 0.0:

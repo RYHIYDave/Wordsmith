@@ -166,6 +166,14 @@ func play(set_, n_: String, p: Vector2, side := 0, more := {}) -> void:
 		plays.append({"set": set_, "n": n_, "t": 0.0, "at": p, "side": side, "up": 0.0, "floor": false, "stands": false, "big": 1.0, "id": randi()}.merged(more, true))
 
 
+## A piece of the sheet of `things` in his own bake (its place there `r`: x, y, w, h), its point `mid` at `o`.
+var _things_pic: Texture2D = null
+func thing(c: CanvasItem, r: Array, o: Vector2, mid: Array, tint := Color.WHITE) -> void:
+	if _things_pic == null:
+		_things_pic = load("res://assets/heroes/" + str(kit.h.art.more["things"]["sheet"]))
+	c.draw_texture_rect_region(_things_pic, Rect2((o - Vector2(mid[0], mid[1]) * 2.0).round(), Vector2(r[2], r[3]) * 2.0), Rect2(r[0], r[1], r[2], r[3]), tint)
+
+
 ## (his own, with his pictures baked) What stands among everybody, told every frame.
 func stands_now(_dt: float) -> void:
 	pass

@@ -889,6 +889,8 @@ func _select() -> void:
 		for r in L["cards"]:
 			inside = inside and Rect2(0, 0, cc._W(), cc._H() - 22.0).encloses(r)
 		_line(Six.IDS.all(func(x): return ids.has(x)) and inside and (cc._locked("assassin") == (q[4] == false)) and not cc._locked("warrior") and not cc._locked("cleric"), "%s: %d heroes, %s; cards %d by %d; the Assassin %s, the Cleric (bought) open" % [q[0], ids.size(), ids, L["cw"], L["ch"], "for sale" if cc._locked("assassin") else "open"])
+		var bare: Array = Six.IDS.filter(func(x): return cc._art[x] == null or cc._art[x].count(0, 0) == 0 or cc._art[x].count(0, 2) == 0) if cc.get("_art") is Dictionary else ["?"]
+		_line(bare.is_empty(), "each of the six stands on his card and moves on it%s" % ("" if bare.is_empty() else ": not " + str(bare)))
 		layer.queue_free()
 		await M.get_tree().process_frame
 	Six.OPEN = true
@@ -988,7 +990,7 @@ func _stills() -> void:
 	var out: Array = []
 	var crowd := func(life: float) -> void:
 		# (all round him, for who fights all round; else a block before him)
-		if c != "assassin":
+		if true:
 			kind = str(M._arg("kind")) if M._arg("kind") != "" else "dagger"
 			for i in 9:
 				_foe(Vector2.from_angle(i * TAU / 9.0 + 0.2) * (2.6 + 1.1 * (i % 2)), life)
@@ -1815,6 +1817,8 @@ func _film() -> void:
 	K = h.kit
 	h.unhurt = true
 	M.loot.taught = true
+	M.loot.meld = ""
+	M.trial = f
 	h.walked = 1000.0
 	DirAccess.make_dir_recursive_absolute(dir + "/film")
 	# the pack: the floor's own, the plain ones, in its largest room
@@ -1823,6 +1827,10 @@ func _film() -> void:
 	for q in M.map.rooms:
 		if str(q["kind"]) != "boss" and (best == null or float(q["w"]) * float(q["h"]) > float(best["w"]) * float(best["h"])):
 			best = q
+	# (the slim ones first: he is to be seen among them)
+	pool.shuffle()
+	# (plain ones, of a man's size, with no word and so no name over them)
+	pool = pool.filter(func(m): return (m.get("words") == null or (m.words as Array).is_empty()) and not str(m.kind) in ["rubbling", "qgolem", "golem", "inkling"] and (f != 6 or str(m.kind) == "dagger"))
 	home = _open_place(best)
 	h.world = home
 	h._place()
@@ -1832,16 +1840,21 @@ func _film() -> void:
 	seed(77)
 	var send := func(n_: int, far: float, life: float) -> void:
 		for i in n_:
-			if pool.is_empty():
+			var m = pool.pop_front() if not pool.is_empty() else M._monsters.call_up("dagger", M._free_near(h.world + Vector2(6, 0)), 900, Vector2(1, 0))
+			if m == null:
 				return
-			var m = pool.pop_front()
-			M._monsters.list.append(m)
+			if not M._monsters.list.has(m):
+				M._monsters.list.append(m)
 			m.world = M._free_near(h.world + Vector2.from_angle(TAU * (i + randf() * 0.6) / n_) * (far + randf() * 1.6))
 			m.max_life *= life
 			m.life = m.max_life
 			m.speed *= 0.6
 			M._monsters.wake(m)
 	await M._wait(1.5)
+	if M._arg("peek") != "":
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_png("%s/peek.png" % dir)
+		return
 	_shooting = true
 	_reel()
 	var t0: int = M.get_tree().get_frame()
@@ -1882,6 +1895,10 @@ func _film() -> void:
 
 func _reel() -> void:
 	while _shooting and _shot_n < 600:
+		# (no numbers over everything: his is a film of him)
+		if M.fx != null:
+			M.fx._text.modulate.a = 0.0
+			M.fx._text.visible = false
 		await RenderingServer.frame_post_draw
 		var im: Image = M.get_viewport().get_texture().get_image()
 		im.save_jpg("%s/film/%04d.jpg" % [dir, _shot_n], 0.96)

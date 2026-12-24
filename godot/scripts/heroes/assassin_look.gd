@@ -1,8 +1,62 @@
 ## THE ASSASSIN'S STAND-IN LOOK (six_look.gd): a small cut of light on the enemy for each mark; his knives; the smile that grows with the marks.
 extends "res://scripts/heroes/six_look.gd"
 
+## PAINTED (assassin_anew-things.png): his daggers in flight and stuck in somebody (thirty-two ways round the floor), the cuts of the marks on their breast,
+## the eight slashes as they are paid, half of them behind both, half before. The torn strokes of his stabs, the knives he juggles and his belt are in his
+## own pictures.
+var _paid: Array = []
+
+
+func mine() -> bool:
+	return kit.own() and kit.h.art.more.has("things")
+
+
+func _stab(set_: String, u: Vector2) -> Array:
+	return kit.h.art.more["things"][set_]["at"][kit.look_name][posmod(roundi(u.angle() / TAU * 32.0), 32)]
+
+
+func _process(dt: float) -> void:
+	super(dt)
+	for q in _paid:
+		q["t"] = float(q["t"]) + dt
+	_paid = _paid.filter(func(q): return float(q["t"]) < 8.0 / 30.0)
+
+
+func floor_things() -> void:
+	if not mine():
+		return
+	for q in _paid:
+		var f: Array = kit.h.art.more["things"]["paid_behind"]["at"][int(float(q["t"]) * 30.0)]
+		thing(self, f, at(q["at"], 34.0), [f[4], f[5]])
+
+
+func _painted(c: CanvasItem) -> void:
+	var T: Dictionary = kit.h.art.more["things"]
+	for q in kit.knives:
+		if q["st"] == "out" and float(q["t"]) < 0.05:
+			continue
+		var u: Vector2 = q["dir"]
+		if q["st"] == "home":
+			u = kit.h.world - Vector2(q["x"], q["y"])
+		var f := _stab("stuck" if q["st"] == "in" and q["m"] != null else "dagger", u)
+		thing(c, f, at(Vector2(q["x"], q["y"]), 36.0), [f[4], f[5]])
+	for id in kit.marks:
+		var e: Dictionary = kit.marks[id]
+		if not is_instance_valid(e["m"]) or e["m"].dead:
+			continue
+		var f: Array = T["marks"]["at"][clampi(int(e["n"]), 1, 8) - 1]
+		thing(c, f, at(e["m"].world, 30.0), [f[4], f[5]], Color(1, 1, 1, clampf(float(e["t"]) * 2.0, 0.0, 1.0)))
+	for q in _paid:
+		var f: Array = T["paid_before"]["at"][int(float(q["t"]) * 30.0)]
+		thing(c, f, at(q["at"], 34.0), [f[4], f[5]])
+
 
 func told(e: Dictionary, fx) -> void:
+	if mine():
+		if str(e["t"]) == "asPaid":
+			_paid.append({"at": Vector2(e["x"], e["y"]), "t": 0.0})
+			fx.spray(e["x"], e["y"], 4 + 2 * int(e["n"]), cols(), 2.6, 60.0, 14.0)
+		return
 	match str(e["t"]):
 		"asStab":
 			var u := Vector2(e["dx"], e["dy"])
@@ -23,6 +77,9 @@ func _knife(c: CanvasItem, o: Vector2, turn: float) -> void:
 
 
 func air_things(c: CanvasItem) -> void:
+	if mine():
+		_painted(c)
+		return
 	for q in kit.knives:
 		var o := at(Vector2(q["x"], q["y"]), 34.0)
 		var u: Vector2 = Iso.to_screen(q["dir"].x, q["dir"].y) - Iso.to_screen(0, 0)

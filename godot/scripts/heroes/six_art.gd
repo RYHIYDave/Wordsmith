@@ -10,7 +10,7 @@
 extends "res://scripts/baked_hero.gd"
 
 const NAMES := ["stand", "stand2", "stand3", "run", "town_stand", "town_walk", "tap1", "tap2", "tap3", "hold", "hold_on", "hold_end", "roll",
-	"big_in", "big_1", "big_2", "big_3", "big_on", "big_go", "big_end", "big_walk", "struck_f", "struck_b", "fall", "card", "reload", "big_wait", "tap1_home", "tap2_home", "run_bare", "stand_bare"]
+	"big_in", "big_1", "big_2", "big_3", "big_on", "big_go", "big_end", "big_walk", "struck_f", "struck_b", "fall", "card", "reload", "big_wait", "tap1_home", "tap2_home", "run_bare", "stand_bare", "big_go_1", "big_go_2"]
 ## The lists the rest of the game asks for by number (baked_hero.gd IDLE, WALK, ...; a throw's in an entrance 46 and 47): every other from 200 on.
 const PLACES := {"stand": 0, "run": 2, "tap1": 14, "tap2": 19, "hold": 20, "roll": 40, "struck_f": 46, "struck_b": 47}
 const NEAR := {"stand2": "stand", "stand3": "stand", "town_stand": "stand", "town_walk": "run", "tap2": "tap1", "tap3": "tap2", "hold_on": "hold",
@@ -92,6 +92,12 @@ func _named(L, at_place: String) -> void:
 		for p in [["town_stand", "stand"], ["town_walk", "run"]]:
 			if by.has(p[0]) and _some(int(by[p[0]]["at"])):
 				by[p[1]] = by[p[0]]
+	# (on his card he has only what is drawn for it: that is how he stands there, and how he moves)
+	if at_place == "card":
+		var on := "card" if by.has("card") and _some(int(by["card"]["at"])) else "stand"
+		for p in ["stand", "run"]:
+			if by.has(on) and (not by.has(p) or not _some(int(by[p]["at"]))):
+				by[p] = by[on]
 	var was := _lists
 	_lists = []
 	for side in was.size():

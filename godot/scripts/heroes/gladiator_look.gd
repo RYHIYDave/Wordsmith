@@ -3,17 +3,10 @@ extends "res://scripts/heroes/six_look.gd"
 
 ## PAINTED (gladiator_anew-things.png): his shield in flight, twelve pictures of a turn; the tongues of flame on a plume that burns whole. What his blade and
 ## his shield's edge leave on the air is the sheet they really sweep (`sweep` in his bake, every 1/240 s).
-var _pic: Texture2D = null
 
 
 func mine() -> bool:
 	return kit.own() and kit.h.art.more.has("things")
-
-
-func _thing(c: CanvasItem, r: Array, o: Vector2, foot: Array) -> void:
-	if _pic == null:
-		_pic = load("res://assets/heroes/" + str(kit.h.art.more["things"]["sheet"]))
-	c.draw_texture_rect_region(_pic, Rect2(o - Vector2(foot[0], foot[1]) * 2.0, Vector2(r[2], r[3]) * 2.0), Rect2(r[0], r[1], r[2], r[3]))
 
 
 func _sweep(c: CanvasItem) -> void:
@@ -60,11 +53,11 @@ func air_things(c: CanvasItem) -> void:
 		var T: Dictionary = kit.h.art.more["things"]
 		_sweep(c)
 		for q in kit.discs:
-			_thing(c, T["disc"]["at"][int(_t * 30.0) % 12], at(Vector2(q["x"], q["y"]), 34.0), T["disc"]["middle"])
+			thing(c, T["disc"]["at"][int(_t * 30.0) % 12], at(Vector2(q["x"], q["y"]), 34.0), T["disc"]["middle"])
 		if k >= 0.999:
 			var p: Vector2 = kit.h.art.tip(kit._shown[0], kit.h._side, kit._shown[1], "crest")
 			if p != Vector2.INF:
-				_thing(c, T["flame"]["at"][int(_t * 12.0) % 6], at(kit.h.world, kit.h._lift) + p * 2.0, T["flame"]["foot"])
+				thing(c, T["flame"]["at"][int(_t * 12.0) % 6], at(kit.h.world, kit.h._lift) + p * 2.0, T["flame"]["foot"])
 		return
 	for q in kit.discs:
 		var o := at(Vector2(q["x"], q["y"]), 34.0)

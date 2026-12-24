@@ -360,24 +360,9 @@ func _gone() -> void:
 
 # --- his own pictures ---
 
-const Tiers := ["Iron", "Steel", "War"]
 ## The plume on his helmet comes alight as his favour grows (nine steps); his blade and shield the pair he carries.
 func colours() -> void:
-	if not h.art.more.has("looks"):
-		return
-	var it = h.uniques.loot.gear.get("mainhand") if h.uniques != null and h.uniques.loot != null else null
-	var i := 0
-	if it is Dictionary:
-		for q in 3:
-			if str(it.get("base", "")).begins_with(Tiers[q]):
-				i = q
-		if int(it.get("rarity", 0)) >= 3:
-			i = 3
-	var n: String = ["plain", "ivory", "night", "verdigris"][i]
-	var step := clampi(floori(float(worn()["k"]) * 8.0 + 0.001), 0, 8)
-	var key := "%s %d" % [n, step]
-	if key != h.art._key_now:
-		h.art.relit(key, (h.art.more["looks"][n]["inks"] as Dictionary).merged(h.art.more["worn"]["inks"][step], true))
+	looks_and_worn(["plain", "ivory", "night", "verdigris"])
 
 
 ## While his shield flies his arm is bare.

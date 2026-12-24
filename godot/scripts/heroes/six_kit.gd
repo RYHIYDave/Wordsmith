@@ -504,6 +504,28 @@ func weapon_look(names: Array) -> int:
 	return maxi(0, names.find(str(it.get("base", ""))))
 
 
+## A bake whose `looks` are its weapon's colours and whose `worn` what counts on him (nine steps), both laid on: `names` the looks, plainest to rarest.
+const TIERS := [["Iron", "Steel", "War"], ["Iron", "Hooked", "Night"]]
+func looks_and_worn(names: Array) -> void:
+	if not h.art.more.has("looks") or not h.art.more.has("worn"):
+		return
+	var it = h.uniques.loot.gear.get("mainhand") if h.uniques != null and h.uniques.loot != null else null
+	var i := 0
+	if it is Dictionary:
+		for T_ in TIERS:
+			i = maxi(i, T_.find(str(it.get("base", "")).get_slice(" ", 0)))
+		if int(it.get("rarity", 0)) >= 3:
+			i = 3
+	var step := clampi(floori(float(worn()["k"]) * 8.0 + 0.001), 0, 8)
+	look_name = names[i]
+	var key := "%s %d" % [names[i], step]
+	if key != h.art._key_now:
+		h.art.relit(key, (h.art.more["looks"][names[i]]["inks"] as Dictionary).merged(h.art.more["worn"]["inks"][step], true))
+
+
+var look_name := "plain"
+
+
 ## (his own) His colours of this moment (six_art.gd relit), told before each picture.
 func colours() -> void:
 	pass
