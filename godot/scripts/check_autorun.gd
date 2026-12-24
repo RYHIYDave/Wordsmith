@@ -403,7 +403,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 		# (A CHAINED RARE, held: nothing reaches him till his chains are broken, E within 2.4 tiles; a player after his word goes up
 		# to him and breaks them)
 		var chain = _held_chain(target)
-		see = see and _open_to(target)
+		see = see and _open_to(target) and (target is Spot or not M._monsters.shut_in(target))
 		if chain != null and dlen <= 2.2 and see and t - e_at > 1.5:
 			e_at = t
 			chains += 1
@@ -433,7 +433,8 @@ func _play(f: int, life_k: float) -> Dictionary:
 					vain += 1
 					if vain <= 3:
 						M._snap(dir + "/vain_%s_f%d_%d.png" % [h.cls, f, vain])
-					print("AUTORUN   struck in vain on floor %d at %s at %s at %s (%.1f of %.1f)" % [f, h.world, target.def.get("name", "?") if target.get("def") is Dictionary else "?", target.world, target.life, target.max_life])
+					print("AUTORUN   struck in vain on floor %d at %s at %s at %s (%.1f of %.1f), %s%s%s" % [f, h.world, target.def.get("name", "?") if target.get("def") is Dictionary else "?", target.world, target.life, target.max_life,
+						target.state, ", he waits" if target.waits else "", ", shut in" if M._monsters.shut_in(target) else ""])
 					# (twice in vain at the same one: let be for good)
 					var tried: int = int(vains.get(target.get_instance_id(), 0)) + 1
 					vains[target.get_instance_id()] = tried
