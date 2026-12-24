@@ -27,7 +27,10 @@ func run(main, hero, d: String) -> void:
 		"rollerfilm":
 			await _his_film()
 		_:
-			await _his_rules()
+			if M._arg("part") == "talents":
+				await _his_talents()
+			else:
+				await _his_rules()
 
 
 func _plain_her(lv: int, talents := []) -> void:
@@ -285,6 +288,89 @@ func _his_rules() -> void:
 	_line(K._up().size() == 2, "Mark II: %d out" % K._up().size())
 	print("ROLLER told %s" % K.roller.told)
 	print("ROLLER DONE: %d lines, wrong: %s" % [n, bad])
+
+
+## (`--only=roller --part=talents`) Each of her talents that touches her Golem, with the roller: OK or WRONG a line.
+func _his_talents() -> void:
+	await _set_out()
+	var K = h.kit
+	var side := Vector2(D.way.y, -D.way.x)
+	var spots: Array = [D.spot + D.way * 3.0, D.spot + D.way * 3.2 + side * 1.0, D.spot + D.way * 3.2 - side * 1.0]
+	# (his six blows into three held foes: his damage in 2.4 s, and what stood out meanwhile)
+	var go := func(talents: Array, each := Callable(), secs := 2.4) -> float:
+		_plain_her(20, talents)
+		_none()
+		await M._wait(0.3)
+		h.world = D.spot
+		h._place()
+		h._turn(D.way)
+		h.monsters.decoys.clear()
+		var ms := _dummies(spots)
+		var held: Array = range(3).map(func(k): return [ms[k], spots[k]])
+		await _hold(spots[0], held)
+		var t := 0.0
+		while t < secs:
+			await _wait(0.016, held)
+			t += M.get_process_delta_time()
+			if each.is_valid():
+				each.call()
+		return ms.reduce(func(a, m): return a + 1e9 - m.life, 0.0)
+	seed(7)
+	var T: Dictionary = K.roller.told
+	var c0: int = T["combo"]
+	var plain: float = await go.call([])
+	print("ROLLERTALENTS none: %.0f into three, %d rounds of six" % [plain, T["combo"] - c0])
+	var decoy := [0.0]
+	await go.call(["lightningrod"], func() -> void: decoy[0] = maxf(decoy[0], h.monsters.decoys.reduce(func(a, q): return maxf(a, float(q["t"])), 0.0)))
+	_line(decoy[0] > 2.5, "Lightning Rod: after the sixth he draws them for %.1f s" % decoy[0])
+	var sh: float = await go.call(["shrapnel"])
+	_line(sh > plain * 1.05, "Shrapnel: %.0f into the same three" % sh)
+	var zap := [0]
+	var arm := [""]
+	await go.call(["gunarm"], func() -> void:
+		arm[0] = K.arm_of()
+		zap[0] = maxi(zap[0], int(K._up()[0].get("hit_n", 0)) if not K._up().is_empty() else 0))
+	_line(arm[0] == "tesla" and zap[0] == 6, "Gun Arm: his arm is \"%s\", and he got to his sixth" % arm[0])
+	c0 = T["combo"]
+	await go.call(["overdrive"], Callable(), 4.6)
+	var fast: int = T["combo"] - c0
+	c0 = T["combo"]
+	await go.call([], Callable(), 4.6)
+	var slow: int = T["combo"] - c0
+	_line(fast > slow, "Overdrive: %d rounds of six in 4.6 s, %d without" % [fast, slow])
+	# (Growth Serum: a turret blown up beside him)
+	var most := [0.0]
+	await go.call(["growthserum"])
+	if not K._up().is_empty():
+		var g: Dictionary = K._up()[0]
+		await _put(Roller.at(g))
+		if not K.contraptions.is_empty():
+			K._blow_turret(K.contraptions.back())
+		for k in 12:
+			await _wait(0.03)
+			most[0] = maxf(most[0], K.golem_grow(g))
+		_line(most[0] > 1.9 and K.golem_might(g) > 1.9, "Growth Serum: a turret blown up beside him: %.1f times as big, %.1f times as strong" % [most[0], K.golem_might(g)])
+	# (Saddle Guns: one thrown onto him, and it goes where he goes)
+	_plain_her(20, ["saddleguns"])
+	_none()
+	h.world = D.spot
+	await _hold(D.spot + D.way * 2.0)
+	_none_foes()
+	await _wait(2.6)
+	if not K._up().is_empty():
+		var g: Dictionary = K._up()[0]
+		await _put(Roller.at(g))
+		var rides: Array = K.contraptions.filter(func(q): return q.has("ride"))
+		_stick(D.way)
+		await _wait(1.2)
+		_stick(Vector2.ZERO)
+		_line(rides.size() == 1 and Vector2(rides[0]["x"], rides[0]["y"]).distance_to(Roller.at(g)) < 0.6, "Saddle Guns: %d on him, and with him as he rolls" % rides.size())
+	# (Bodyguard: within three tiles of her)
+	_plain_her(20, ["bodyguard"])
+	await _wait(2.0)
+	var left: float = K.bodyguard(100.0)
+	_line(left < 100.0, "Bodyguard: of a blow of 100, %.0f is left for her as he stands by her" % left)
+	print("ROLLERTALENTS DONE: %d lines, wrong: %s" % [n, bad])
 
 
 func _none_foes() -> void:

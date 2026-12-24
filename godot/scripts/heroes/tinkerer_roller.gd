@@ -52,7 +52,7 @@ var kit:
 		return _kit.get_ref()
 var h
 ## (what has happened, for the checks)
-var told := {"sent": 0, "rolled": 0, "blow": 0, "thrown": 0, "back": 0, "combo": 0, "front": 0, "behind": 0}
+var told := {"sent": 0, "rolled": 0, "blow": 0, "thrown": 0, "back": 0, "combo": 0}
 
 
 ## Whether her Golem is the roller.
