@@ -32,13 +32,13 @@ def head(a, b=''):
     global y
     d.text((24, y), a, font=F(42), fill=TEAL); d.text((24 + d.textlength(a, font=F(42)) + 24, y + 10), b, font=F(29, False), fill=SOFT); y += 64
 # --- (a) his pick and she
-DK = (34, 32, 46); pick = Image.open(f'{S}/necromancer_pick.png').convert('RGB'); PH = 128
+DK = (34, 32, 46); pick = Image.open(f'{S}/necromancer_pick.png').convert('RGB'); PH = 108
 head('THE NECROMANCER, THE QUEEN', 'left your pick, right the new painting, the same size')
 def pane(im, x, k=6, wide=96): page.paste(up(im, k), (x, y))
 def picked(x0): p = pick.crop((x0, 96, x0 + 384, 480)).resize((96, 96), 0); o = Image.new('RGB', (96, PH), DK); o.paste(p, (0, PH - 96)); q = ImageDraw.Draw(o); q.rectangle((0, PH - 96, 34, PH - 90), fill=DK); return o
 def shown(n, w, hgt, foot, bg=DK, cx=None):
     im, ax, ay = her(n); b = im.getbbox(); o = Image.new('RGBA', (w, hgt), bg + (255,)); t = Image.new('RGBA', (w, hgt)); t.paste(im, (w // 2 - (b[0] + b[2]) // 2 if cx is None else cx - ax, foot - ay)); o.alpha_composite(t); return o.convert('RGB')
-for i, im in enumerate((picked(24), picked(408), shown('rest_front', 96, PH, PH - 7), shown('rest_back', 96, PH, PH - 7))):
+for i, im in enumerate((picked(24), picked(408), shown('rest_front', 96, PH, PH - 7), shown('rest_backL', 96, PH, PH - 7))):
     pane(im, 24 + i * 590 + (6 if i > 1 else 0))
 for i, t in enumerate(('your pick, front', 'your pick, behind', 'new, front', 'new, behind')): d.text((32 + i * 590 + (6 if i > 1 else 0), y + PH * 6 + 6), t, font=F(28), fill=INK)
 y += PH * 6 + 58
@@ -62,13 +62,13 @@ at_one(); y += 384
 # --- (d) what she does
 head('WHAT SHE DOES', 'her moves as they are, held as a queen holds herself')
 K = 4; w, h = 194, 146; BG = plate(4); fx = BG.width // 2; FY = json.load(open(f'{S}/plates/foot.json'))['4']
-def scene(things, lights, dx=0, dy=0): b = BG.crop((fx - 97 + dx, FY - 112 + dy, fx + 97 + dx, FY + 34 + dy)); return up(lay(b, things, lights), K)
+def scene(things, lights, dx=0, dy=0, k=K): ww, hh = w * K // k, h * K // k; b = BG.crop((fx - ww // 2 + dx, FY - hh * 3 // 4 + dy, fx - ww // 2 + dx + ww, FY - hh * 3 // 4 + dy + hh)); return up(lay(b, things, lights), k)
 P = [
     ('She glides, upright, her gown drawn after her.', scene([(her('run_5_front'), 104, 116)], [(118, 116, 50, 0.3)])),
-    ('The first reap.', scene([(her('tap1_8_front'), 70, 100)], [(112, 112, 60, 0.35)], 20)),
-    ('She flings out her hand, and her dead charge.', scene([(her('hold_7_front_3_1.6'), 54, 82), (act('dead1'), 112, 92), (act('dead2'), 156, 112), (act('dead3'), 104, 130)], [(76, 82, 50, 0.35), (112, 92, 26, 0.2), (156, 112, 26, 0.2), (104, 130, 26, 0.2)], -30, 10)),
-    ('The Harvest wound up: her dead have climbed the blade.', scene([(her('big_3_0_side'), 90, 128)], [(90, 124, 80, 0.3)], 0, 14)),
-    ('The wheel thrown.', scene([(her('big_go3_11_front'), 34, 84), (act('wheel'), 128, 112, {'z': 30})], [(134, 114, 60, 0.4)], 16, 4)),
+    ('The first reap.', scene([(her('tap1_8_front'), 80, 100)], [(112, 112, 60, 0.35)], 20)),
+    ('She flings out her hand, and her dead charge.', scene([(her('hold_7_front_3_1.6'), 52, 106), (act('dead1'), 124, 92), (act('dead2'), 168, 112), (act('dead3'), 116, 134)], [(74, 106, 50, 0.35), (124, 92, 26, 0.2), (168, 112, 26, 0.2), (116, 134, 26, 0.2)], -30, 10)),
+    ('The Harvest wound up, her dead on the blade.', scene([(her('big_3_0_side'), 90, 128)], [(90, 124, 80, 0.3)], 0, 14)),
+    ('The wheel thrown.', scene([(her('big_go3_11_front'), 30, 112), (act('wheel'), 164, 152, {'z': 30})], [(166, 146, 80, 0.4)], 16, 4, 3)),
     ('Her fall: she sits down on nothing, as on a throne.', scene([(her('fall_27_front'), 92, 116)], [(104, 122, 44, 0.25)], -14)),
 ]
 for i, (t, im) in enumerate(P):
