@@ -111,20 +111,20 @@ func _fly(q: Dictionary) -> void:
 	var up := 30.0 + 46.0 * sin(k * PI) * (1.0 - 0.3 * k) - 22.0 * k
 	var at := Iso.to_screen(p.x, p.y) - Vector2(0.0, up)
 	if q["was"] != Vector2.INF and at.distance_to(q["was"]) > 0.5:
-		flying("fire", at, (at - (q["was"] as Vector2)).normalized(), 0.45 if q["small"] else 0.8, p.distance_to(a) + 0.5, up, int(q["id"]))
+		flying(_stuff(), at, (at - (q["was"] as Vector2)).normalized(), 0.45 if q["small"] else 0.8, p.distance_to(a) + 0.5, up, int(q["id"]))
 		q["on"] = (at - (q["was"] as Vector2)).normalized()
 	q["was"] = at
 
 
 func _bursts(q: Dictionary) -> void:
 	var r: float = float(N["r"]) * float(h.loadout.r(2)["size"]) * (0.7 if q["small"] else 1.0)
-	blast(q["to"], r, float(N["dmg"]) * float(q["k"]), dir, 1, "fire")
+	blast(q["to"], r, float(N["dmg"]) * float(q["k"]), dir, 1, _stuff())
 	if not q["small"]:
 		var at: Vector2 = q["to"]
 		var k: float = q["k"]
 		# (Bombs Away: a second bomb where it bursts; her turrets on, it is Drop In)
 		if h.has("bombsaway") and not (h.kit.get("TK") != null and h.kit.TK.TINK_TURRETS):
-			h._after(0.18, func() -> void: blast(at, r, float(N["dmg"]) * k * 0.5, dir, 0, "fire"))
+			h._after(0.18, func() -> void: blast(at, r, float(N["dmg"]) * k * 0.5, dir, 0, _stuff()))
 		# (CLUSTER ROCKETS, bigcluster: three small ones out of it)
 		if h.has("bigcluster"):
 			for i in 3:
@@ -159,6 +159,11 @@ func draw_more(c: CanvasItem, here: Vector2) -> void:
 			continue
 		seen[m] = int(seen.get(m, 0)) + 1
 		c.draw_polyline(ring_points(m.world, m.r + 0.18 * int(seen[m]), here), Aimed.CYAN, 2.0)
+
+
+## (a rocket is fire; with a word on the move, of that word's stuff)
+func _stuff() -> String:
+	return "" if h.fx != null and h.fx.kit.ON and not h.fx.kit.of_slot(2) in ["", "own"] else "fire"
 
 
 var _bank := 0

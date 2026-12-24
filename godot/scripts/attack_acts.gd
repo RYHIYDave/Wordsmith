@@ -69,8 +69,15 @@ func act(P, ways: Array, x: float, y: float, r: float, m) -> void:
 					P.ember(P.screen(x, y) - Vector2(0.0, randf_range(14.0, 34.0)), _screen(way).rotated(randf_range(-0.14, 0.14)), randf_range(300.0, 560.0))
 			"thrown out":
 				var far := clampf(r, 1.1, 2.1)
-				for i in 8:
+				# (of stone: slabs broken unevenly along two thirds of a ring at most; a whole ring of eight read as a flower)
+				var slabs: bool = "stone" in P.name
+				var from := randf() * TAU
+				for i in (5 if slabs else 8):
 					var a := TAU * (i + randf_range(-0.25, 0.25)) / 8.0
+					if slabs:
+						a = from + TAU * 0.62 * (i + randf_range(-0.38, 0.38)) / 4.0
+						P.stand(at + Vector2.from_angle(a) * far * randf_range(0.3, 0.72), randf_range(0.34, 0.72), 0.4, 0.02 + 0.03 * randf())
+						continue
 					P.stand(at + Vector2.from_angle(a) * far * 0.55, 0.6, 0.4, 0.02)
 				_round(P, at, 8, 240.0, 460.0)
 			"held":

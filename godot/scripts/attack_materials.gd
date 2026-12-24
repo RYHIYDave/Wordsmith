@@ -271,7 +271,7 @@ static func mixed(both: String) -> Array:
 			continue
 		if body == "stone" and i in [1, 6]:
 			# (its joints aglow, wet, frosted, black; its lit edges with a breath of it)
-			var into := Color(its[{"shadow": 6, "blood": 3, "venom": 3, "steel": 0, "wind": 4, "smoke": 5}.get(other, 2)])
+			var into := Color(its[{"shadow": 6, "blood": 3, "venom": 3, "steel": 0, "wind": 4, "smoke": 5, "ice": 1}.get(other, 2)])
 			out.append(Color(into, 1.0) if i == 6 else c.lerp(Color(its[1]), 0.22))
 			continue
 		var l := c.get_luminance()

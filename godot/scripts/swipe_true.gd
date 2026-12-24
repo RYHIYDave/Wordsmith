@@ -85,7 +85,7 @@ const TONES := {
 	# (where two of the four meet)
 	"emberfork": ["#ffffff", "#fff6b8", "#ffd84a", "#ff9a28", "#d8501c", "#7e2018", "#2c1820", "#c8b8ff"],
 	"greenfire": ["#eeeca8", "#c8c862", "#98a236", "#6c7e20", "#48591a", "#2a3516", "#191c12", "#48591a"],
-	"ringice": ["#ffffff", "#dff6ff", "#a6dcf8", "#64b0ea", "#3a78cc", "#264c9c", "#fff060", "#fffcd0"],
+	"ringice": ["#ffffff", "#dff6ff", "#a6dcf8", "#64b0ea", "#3a78cc", "#264c9c", "#c8b8ff", "#f2ecff"],
 	"sickice": ["#ffffff", "#e4f2ee", "#b8d8d4", "#7cb0b4", "#4a7c80", "#2c4c4a", "#1a2c28", "#7c9a2c"],
 	"spitfork": ["#ffffff", "#e4f08a", "#b2ce3a", "#82a41e", "#4e7016", "#28420f", "#fff27a", "#a898f0"],
 	"shade": ["#04030a60", "#04030a60", "#04030a60", "#04030a60", "#04030a60", "#04030a60", "#04030a60", "#04030a60"],

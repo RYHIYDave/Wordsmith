@@ -74,8 +74,12 @@ func ended(broken: bool) -> void:
 		echo_way = h.face
 
 
-## Her deepest path in her tree (fire, lightning or frost), her staff's element while she has none of them.
+## THE WORD WINS: of the word before the move, where it is one of a kind of damage; else her deepest path in her tree (fire, lightning or frost), her staff's element while
+## she has none of them.
 func element() -> String:
+	for w in h.loadout.wfronts(2):
+		if w in ["fire", "frost", "lightning", "poison"]:
+			return w
 	var n := {"fire": 0, "lightning": 0, "frost": 0}
 	var path_of := {}
 	for d in Talents.tree("mage")["talents"]:
@@ -263,7 +267,10 @@ func _feed_look() -> void:
 		var tip := _stone() if k == 0 else Vector2.INF
 		if kit.ON:
 			var mat := preload("res://scripts/attack_materials.gd")
-			var of: String = mat.OF.get(el, kit.of_slot(2))
+			# (what its words or their meld are made of; none of theirs, her path's)
+			var of: String = kit.of_slot(2)
+			if of in ["", "own"]:
+				of = mat.OF.get(el, "")
 			if of != "" and of != "own":
 				q["made"] = of
 				var up := Vector2(0.0, 24.0)
