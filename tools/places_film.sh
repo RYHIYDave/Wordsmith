@@ -14,7 +14,7 @@ for (k,a),(_,b) in zip(M,M[1:]):
     n=[x for x in have if a<x<=b]; e=n[0]
     while e+1 in n: e+=1
     p=f'{w}/{k}.mp4'; P.append(p); s=(e-n[0]+1)/30
-    subprocess.run(['ffmpeg','-v','error','-y','-framerate','30','-start_number',str(n[0]),'-i',f'{w}/f%06d.jpg','-ss',str(n[0]/30),'-i',f'{w}/s.avi','-map','0:v','-map','1:a','-frames:v',str(e-n[0]+1),'-shortest','-vf','crop=1266:584:0:0','-af',f'afade=t=in:d=0.15,afade=t=out:st={s-0.2}:d=0.2','-c:v','libx264','-crf','21','-pix_fmt','yuv420p','-c:a','aac','-ar','48000','-b:a','128k',p],check=True)
+    subprocess.run(['ffmpeg','-v','error','-y','-framerate','30','-start_number',str(n[0]),'-i',f'{w}/f%06d.jpg','-ss',str(n[0]/30),'-i',f'{w}/s.avi','-map','0:v','-map','1:a','-frames:v',str(e-n[0]+1),'-shortest','-vf','crop=1266:584:0:0','-af',f'afade=t=in:d=0.15,afade=t=out:st={s-0.2}:d=0.2','-c:v','libx264','-crf',os.environ.get('CRF','21'),'-preset','slow','-pix_fmt','yuv420p','-c:a','aac','-ar','48000','-b:a','128k',p],check=True)
     print(k,round(s,1),'s')
 open(w+'/list.txt','w').write(''.join(f"file '{p}'\n" for p in P))
 subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',w+'/list.txt','-c','copy','-movflags','+faststart',out],check=True)

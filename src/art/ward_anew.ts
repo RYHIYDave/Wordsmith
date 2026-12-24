@@ -139,7 +139,7 @@ function floorSkin(px: number, py: number, i: number, j: number): void {
   if (near < 0.34) {
     const u = !floorL(i, j - 1) || !floorL(i, j + 1) ? px : py, f = fr(u / 0.8);
     S.v = v - 0.45 + (h2(Math.floor(u / 0.8), 1, 34) - 0.5) * 0.4 - (f < 0.045 || near > 0.3 ? 0.9 : 0);
-    S.mirror = wet * 0.5;
+    S.mirror = f < 0.06 || near > 0.29 ? 0 : wet * 0.5;
     return;
   }
   for (const q of squares) {
@@ -148,7 +148,7 @@ function floorSkin(px: number, py: number, i: number, j: number): void {
     if (d > q.r) continue;
     const ring = Math.floor((q.r - d) / 0.27), a = Math.atan2(py - q.y, px - q.x), n = mx(6, Math.round((d * 6.283) / 0.42)), s = (a / 6.283 + 1) * n + (ring & 1) * 0.5;
     S.v = v + 0.15 + (h2(Math.floor(s), ring, 35) - 0.5) * 0.35 - (fr((q.r - d) / 0.27) < 0.16 || fr(s) < 0.1 ? (ring === 0 ? 1.5 : 1.25) : 0);
-    S.mirror = wet * 0.45;
+    S.mirror = fr((q.r - d) / 0.27) < 0.2 || fr(s) < 0.13 ? 0 : wet * 0.45;
     return;
   }
   // (squares: flags half a tile deep; streets: smaller; the Crier's: the smallest and the calmest)
@@ -159,8 +159,9 @@ function floorSkin(px: number, py: number, i: number, j: number): void {
   if (wet > 0) {
     // (rain stands in the low places, no wider than a stone or two: it holds the fronts, upside down)
     const p = noise(px * 0.62 + 9, py * 0.62, 41) * 0.72 + noise(px * 1.9, py * 1.9, 42) * 0.28;
-    S.mirror = wet * 0.42;
-    if (p > 0.735 && wet > 0.6) { S.v = v - (p < 0.75 ? 0.25 : 0.7); S.mirror = 0.92; }
+    // (the joints mirror nothing: what is dark up there would lie in them as black scribbles)
+    S.mirror = e < 0.05 ? 0 : wet * 0.42;
+    if (p > 0.735 && wet > 0.6) { S.v = v - (p < 0.75 ? 0.25 : 0.7); S.mirror = e < 0.05 ? 0 : 0.92; }
   }
 }
 /** A front, `u` along it: stone below, a beam, timber and plaster above. */

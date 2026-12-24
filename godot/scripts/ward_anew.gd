@@ -502,7 +502,7 @@ func _pigeons(dt: float) -> void:
 	if _flown >= 0.0:
 		_flown += dt
 		return
-	if hero.world.distance_to(Vector2(_roost[0], _roost[1])) < 7.6 and hero.world.y > float(_roost[1]):
+	if hero.world.distance_to(Vector2(_roost[0], _roost[1])) < 9.6 and hero.world.y > float(_roost[1]):
 		_flown = 0.0
 		if main.sfx != null:
 			main.sfx.play("f11_pigeons", -3.0)
