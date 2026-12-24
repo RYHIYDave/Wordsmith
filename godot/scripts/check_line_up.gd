@@ -128,13 +128,18 @@ func _floors(h, dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(dir + "/floor")
 	var who: Array = Array(preload("res://scripts/hold_list.gd").HELD) if M._arg("who") == "held" else (Array(M._arg("who").split(",")) if M._arg("who") != "" else FLOORS.keys())
 	who.sort_custom(func(a, b): return FLOORS[a] < FLOORS[b])
+	# (nothing written over them: film_join.gd)
+	var F = load("res://scripts/film_join.gd").new()
+	F.M = M
+	F.h = h
 	var at := 0
 	var c := Vector2.ZERO
 	for kind in who:
 		if at != FLOORS[kind]:
 			at = FLOORS[kind]
 			await M.go_to("floor%d" % at, "down")
-			await M._wait(0.8)
+			F._plain()
+			await M._wait(5.0)
 			M.sight.see_all()
 			var most := -1
 			for ty in range(8, M.map.h - 8, 3):
