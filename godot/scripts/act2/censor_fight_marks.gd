@@ -148,7 +148,7 @@ static func _flood_step(P, p: Dictionary, t: float) -> bool:
 	var c := Vector2(p["x"], p["y"])
 	var d: float = hero.world.distance_to(c)
 	var R := minf(float(p["a"]), 0.6 + FLOOD_RUNS * t)
-	var dry := dry_at(P, p, hero.world, 0.25)
+	var dry := dry_at(P, p, hero.world)
 	if int(p["done"]) == 0 and (d <= R or R >= float(p["a"])):
 		p["done"] = 1
 		if not dry and A1.open_to(hero):

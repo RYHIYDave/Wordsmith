@@ -11,7 +11,7 @@
 ##   THE HUSH (cens:hush; not again within 16 s): a finger on his mask, and a wave out of him that wipes the colour and the hero's words away; in the lee of a
 ##     bust both stay.
 ##   FROM TWO THIRDS OF HIS LIFE (once): HE STRIKES OUT THE LIGHT (cens:light): up over the faces, and one stroke through each of the day's five shafts; a
-##     blow that reaches him up there saves the one he is at, twice. Then it is dark. HE STRIKES HIMSELF OUT (cens:out; 15 s): gone; only the wet of his hem goes on
+##     blow that reaches him up there saves the one he is at, once. Then it is dark. HE STRIKES HIMSELF OUT (cens:out; 15 s): gone; only the wet of his hem goes on
 ##     over the floor, and his edge where the hero's own light falls on it; the stroke comes from where the wet ends. Struck while he is gone, he is there.
 ##   FROM ONE THIRD: THE FACES OPEN THEIR EYES (act2/censor_light.gd): a bust struck looks at him, and its beam dries his ink; in it he is BLIND (cens:blind),
 ##     and struck double. He hurries to paint it shut (cens:paint). THE FLOOD (cens:flood; 18 s): all the ink of the hall to him, and out again from wall to
@@ -44,8 +44,8 @@ const GREATS := [[2, 3, 1], [5, 2, 1], [8, 5, 1, 2]]
 const PHASES := [2.0 / 3.0, 1.0 / 3.0]
 ## (the wall's foot he runs up from; how high the rows are there, game pixels; how fast he goes there)
 const ROWS := {"x": 20.5, "from": 24.0, "high": 34.0, "fast": 8.0, "each": 1.02, "cut": 0.66}
-## (the first two blows that reach him up there save the shaft he is at; then he strikes through whatever comes)
-const SAVED := 2
+## (the first blow that reaches him up there saves the shaft he is at; then he strikes through whatever comes)
+const SAVED := 1
 const OUT := {"gone": 0.8, "pace": 3.7, "for": [1.5, 2.3], "warn": [0.55, 0.74], "back": 0.3, "split": 15.0}
 const PAINT := {"fast": 5.4, "shuts": 0.74, "long": 1.2, "again": 6.0}
 const BLIND_AGAIN := 8.5
@@ -53,7 +53,7 @@ const DOUBLE := 2.0
 const STROKE := {"long": 5.0, "half": 0.62, "warn": 0.65, "from": 0.6, "lies": 9.0, "tick": 0.5, "tickDmg": 0.15, "slow": 0.35}
 const CROSS := {"second": 1.5, "go": [0.66, 1.18], "side": 2.7, "long": 5.4, "warn": 0.62, "fast": 7.5}
 ## (measured, not felt: check_ratking_deadly.gd --boss=censor; his life so many times his kind's, his blows so much of theirs)
-static var LIFE := 5.6
+static var LIFE := 5.2
 static var HARM := 0.46
 const GLOWS := 2.4
 const KNOCKS := 3
@@ -597,7 +597,7 @@ func _struck_at(at: Vector2, rad: float) -> void:
 		return
 	if hid:
 		# (not in the first moment: he is off at once)
-		if int(act["ph"]) == 1 and float(act["s"]) > 0.6 and at.distance_to(m.world) < rad + 0.8:
+		if int(act["ph"]) == 1 and float(act["s"]) > 0.6 and at.distance_to(m.world) < minf(rad, 0.9) + 0.6:
 			_found(m)
 		return
 	if phase == 3:
