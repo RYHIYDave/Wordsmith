@@ -620,7 +620,7 @@ func _rules_spellslinger() -> void:
 	h.auto_attack = false
 	shot = h.uses[0]
 	await _go(0.6)
-	_line(_near(gap, 1.5, 0.05) and _near(_hit(a) / _one(0), 6.0) and _near(_share(near, 0), 0.6), "TAP: six at 100%% (%.0f%% in all), then %.2f s, then the ring: %.0f%% to the one 1.8 off" % [_hit(a) / _one(0) * 100, gap, _share(near, 0) * 100])
+	_line(_near(gap, 1.5, 0.05) and _near(_hit(a) / _one(0), 6.0) and _near(_share(near, 0), 0.9), "TAP: six at 100%% (%.0f%% in all), then %.2f s, then the ring: %.0f%% to the one 1.8 off" % [_hit(a) / _one(0) * 100, gap, _share(near, 0) * 100])
 	for left in [6, 2]:
 		await _fresh()
 		K.loaded = left
@@ -1744,7 +1744,7 @@ func _tal_spellslinger() -> void:
 	a = _foe(Vector2(1.5, 0))
 	K.full_again()
 	await _go(0.1)
-	_t("ssfull", _near(_hit(a) / _one(0), 1.2), "%.0f%%" % (_hit(a) / _one(0) * 100))
+	_t("ssfull", _near(_hit(a) / _one(0), 1.6), "%.0f%%" % (_hit(a) / _one(0) * 100))
 
 
 # --- his tree as the phone shows it, and his cards ---

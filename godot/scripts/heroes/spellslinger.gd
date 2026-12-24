@@ -1,13 +1,13 @@
 ## THE SPELLSLINGER (six.gd; the frame he shares, six_kit.gd). One way of playing: six shots, and the reload is a blow of its own.
 ##   TAP, SPELL-SHOT      100%, reach 11, from one wand and then the other. After the sixth he reloads by himself, walking, 1.5 s; the wands snap full
-##                        and a ring goes out from him, 2.2 tiles, 60%.
+##                        and a ring goes out from him, 2.5 tiles, 90%.
 ##   HOLD, FAN            all that are left at once, 70% each; then he reloads.
 ##   BIG, THE DANCE       a channel, 3 s at most: he goes where the thumb leads at eight tenths of his run, eight shots a second at 45%, each at another
 ##                        enemy within 6 tiles; nothing grabs or pushes him; he ends with all six.
 ##   THE ROLL TURNED      (ssload) he reloads as he rolls.
 extends "res://scripts/heroes/six_kit.gd"
 
-static var N := {"shots": 6, "reload": 1.5, "novaR": 2.2, "nova": 0.6, "fan": 0.02, "beat": 0.1, "up": 24.0, "walk": 0.8, "every": 0.125, "reach": 6.0}
+static var N := {"shots": 6, "reload": 1.5, "novaR": 2.5, "nova": 0.9, "fan": 0.02, "beat": 0.1, "up": 24.0, "walk": 0.8, "every": 0.125, "reach": 6.0}
 
 var loaded: int = N["shots"]
 var reload_t := 0.0
@@ -70,7 +70,7 @@ func _nova() -> void:
 	novas += 1
 	h.sfx.play("nova", linear_to_db(0.7))
 	_say({"t": "ssNova", "x": h.world.x, "y": h.world.y, "r": rad})
-	h._blast(0, h.world, rad, 1.2 if h.has("ssfull") else float(N["nova"]), "shock", true, -4.0)
+	h._blast(0, h.world, rad, 1.6 if h.has("ssfull") else float(N["nova"]), "shock", true, -4.0)
 	if h.has("ssstorm"):
 		for k in 8:
 			shoot(0, h.world, Vector2.from_angle(k * TAU / 8.0), 7.0, 0.6, [], 1, false)

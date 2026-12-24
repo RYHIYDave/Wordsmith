@@ -137,7 +137,7 @@ func _job(c: String, f: int, sd: int, name: String) -> void:
 	var u: Array = h.uses.duplicate()
 	var wall := Time.get_ticks_msec()
 	var r: Dictionary = await _play(f, 1.0)
-	print("STRENGTH " + JSON.stringify({"cls": c, "job": name, "seed": sd, "s": snappedf(clock, 0.1), "won": _boss_down(), "falls": falls, "flasks": flasks,
+	print("STRENGTH " + JSON.stringify({"cls": c, "job": name, "seed": sd, "s": snappedf(clock, 0.1), "won": _boss_down(), "place": M.place, "left": _bosses.map(func(m): return [m.state, roundi(m.life), roundi(m.max_life)] if is_instance_valid(m) else ["gone"]), "falls": falls, "flasks": flasks,
 		"fight": snappedf(fight, 0.1), "harm": roundi(harm), "hps": snappedf(harm / maxf(0.1, fight), 0.1), "hit": roundi(h.avg_hit(0, 1.0)),
 		"life": roundi(h.max_life), "level": M.loot.level, "talents": h.talents.size(), "uses": range(3).map(func(i): return h.uses[i] - u[i]), "bigs": bigs, "stalls": r["stalls"], "met": met.size(), "wall": (Time.get_ticks_msec() - wall) / 1000}))
 

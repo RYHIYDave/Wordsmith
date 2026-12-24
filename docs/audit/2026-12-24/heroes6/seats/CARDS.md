@@ -148,5 +148,5 @@ Percents are of attack damage as the move cards say them (with "cards that tell 
 | hexes | Frost Hex | Your 2nd and 5th shots make enemies 30% slower for 2 seconds. | the second: 30% slower |
 | hexes | Storm Hex | Your 3rd and 6th shots throw lightning at 2 more enemies for 30% damage. | the third: 28% to another |
 | hexes | Curse of Six | Each Shot that hits makes that enemy take 4% more damage from you for 4 seconds, up to 24%. | after six: 120% |
-| hexes | Wide Ring | The ring after you reload reaches 3.2 tiles instead of 2.2. | 3.2 tiles |
-| hexes | Full Hat | The ring after you reload deals 120% damage instead of 60%. | 120% |
+| hexes | Wide Ring | The ring after you reload reaches 3.2 tiles instead of 2.5. | 3.2 tiles |
+| hexes | Full Hat | The ring after you reload deals 160% damage instead of 90%. | 160% |

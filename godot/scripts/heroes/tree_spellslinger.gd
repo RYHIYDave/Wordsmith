@@ -41,9 +41,9 @@ const NODES := {
 		["...XXX.", "..XXX..", ".XXooX.", "...XX..", "..XX..."]],
 	"sscurse": ["Curse of Six", "hexes", [3.15, 5.74], ["ssbolt"], true, "Each Shot that hits makes that enemy take 4% more damage from you for 4 seconds, up to 24%.",
 		["..XXX..", ".X...X.", "X..o..X", ".X...X.", "..XXX.."]],
-	"sswide": ["Wide Ring", "hexes", [9.28, 4.29], ["ssflame"], false, "The ring after you reload reaches 3.2 tiles instead of 2.2.",
+	"sswide": ["Wide Ring", "hexes", [9.28, 4.29], ["ssflame"], false, "The ring after you reload reaches 3.2 tiles instead of 2.5.",
 		["..XXX..", ".X...X.", "X.....X", ".X...X.", "..XXX.."]],
-	"ssfull": ["Full Hat", "hexes", [8.92, 5.16], ["sswide"], true, "The ring after you reload deals 120% damage instead of 60%.",
+	"ssfull": ["Full Hat", "hexes", [8.92, 5.16], ["sswide"], true, "The ring after you reload deals 160% damage instead of 90%.",
 		["..XXX..", "..XXX..", "..ooo..", "XXXXXXX", "......."]],
 }
 const PATHS := [
