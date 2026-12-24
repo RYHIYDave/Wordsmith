@@ -17,7 +17,7 @@ import type { Built, HaExtra } from './headsman_anew';
 import { clothOf } from './headsman_anew_cloth';
 import type { Hung } from './headsman_anew_cloth';
 import { biteAt } from './headsman_anew_fx';
-import { HA_MOVES, bonesOf, builtAt, hungOf } from './headsman_anew_moves';
+import { BLADE, HA_MOVES, bonesOf, builtAt, hungOf } from './headsman_anew_moves';
 import type { Stand } from './headsman_anew_moves';
 import { tall } from './headsman_anew_tall';
 import { hash } from './kit';
@@ -88,14 +88,15 @@ export function axeAlone(a: Axe): Solid7 {
 
 // --- ONE OF HIS HEADS: a skull with deep holes, a torn jaw, a rag of the blindfold --------------------------------------------------------------------------
 const BONE = ramp7('#1a1030', '#34203e', '#5c3c4e', '#8e6a66', '#c09c84', '#e2cba6', '#f8ecca'), PIT = ramp7('#0a0416', '#0a0416', '#0e061a', '#120820', '#160a26', '#1a0c2a', '#1e0e2e');
-const RAG = ramp7('#0e0420', '#1c0828', '#320a30', '#520c32', '#7c1230', '#ae1e34', '#dc4640'), HOTEYE = ramp7('#ff2f74', '#ff2f74', '#ff3f7e', '#ff4f8a', '#ff5f94', '#ff74a0', '#ff8cb0');
-export function skull(b: Solid7, c: V3, f: V3, u0: V3, r: number, gape: number, i = 0, fly = 0): void {
+// (the blindfold's rag: dark and narrow, so that what one sees is a face of bone)
+const RAG = ramp7('#0e0420', '#160826', '#220a2c', '#340c30', '#4c1034', '#6e1636', '#94243a'), HOTEYE = ramp7('#ff2f74', '#ff2f74', '#ff3f7e', '#ff4f8a', '#ff5f94', '#ff74a0', '#ff8cb0');
+export function skull(b: Solid7, c: V3, f: V3, u0: V3, r: number, gape: number, i = 0, fly = 0, awake = true): void {
   const u = sq(u0, f), l = cross(u, f), bone = b.stuff({ ramp: BONE, gain: 1.5, lift: -0.02, edge: true, whole: 4 }), pit = b.stuff({ ramp: PIT, takes: 0 }), hot = b.stuff({ ramp: HOTEYE, takes: 0, glows: true, bold: 1.8 }), rag = b.stuff({ ramp: RAG, gain: 1.5, lift: 0.02, edge: true });
   const P = (x: number, y: number, z: number): V3 => at3(c, f, x * r, l, y * r, u, z * r), rg = (x: number, w: number, z0: number, z1: number): V3[] => [[0, 1], [0.72, 0.72], [1, 0.05], [0.8, -0.6], [0.3, -1], [-0.3, -1], [-0.8, -0.6], [-1, 0.05], [-0.72, 0.72]].map(([y, z]) => P(x, y * w, z > 0 ? z * z1 : -z * z0));
   b.loft(`sk${i}`, bone, [rg(-1.05, 0.35, -0.1, 0.45), rg(-0.8, 0.78, -0.45, 0.86), rg(-0.15, 0.95, -0.62, 1.06), rg(0.5, 0.82, -0.62, 0.92), rg(0.86, 0.62, -0.6, 0.56), rg(0.98, 0.42, -0.56, 0.2)], { cap: [true, true], dk: (_k, j) => (j % 3 === 1 ? -0.05 : 0.03) });
   for (const s of [1, -1]) {
     b.loft(`skpit${i}${s}`, pit, [[[0.18, 0.34], [0.62, 0.3], [0.66, -0.02], [0.36, -0.16], [0.14, 0.02]].map(([y, z]) => P(1.0 - 0.28 * Math.abs(y), y * s, z)), [[0.2, 0.3], [0.56, 0.26], [0.6, 0], [0.36, -0.12], [0.18, 0.02]].map(([y, z]) => P(0.98, y * s, z))], { cap: [true, true] });
-    b.ball(`skeye${i}${s}`, hot, P(1.04, 0.38 * s, 0.1), mul(f, 0.1 * r), mul(l, 0.15 * r), mul(u, 0.12 * r), 3, 5);
+    if (awake) b.ball(`skeye${i}${s}`, hot, P(1.04, 0.38 * s, 0.1), mul(f, 0.1 * r), mul(l, 0.15 * r), mul(u, 0.12 * r), 3, 5);
     b.loft(`skbrow${i}${s}`, bone, along([{ p: P(1.02, 0.1 * s, 0.3), x: 0.12 * r, y: 0.12 * r }, { p: P(0.92, 0.7 * s, 0.44), x: 0.1 * r, y: 0.1 * r }], u, 4), { cap: [true, true] });
   }
   b.loft(`sknose${i}`, pit, [[P(1.03, 0, -0.1), P(1.03, 0.12, -0.32), P(1.03, -0.12, -0.32)], [P(1.05, 0, -0.12), P(1.05, 0.1, -0.31), P(1.05, -0.1, -0.31)]], { cap: [true, true] });
@@ -103,16 +104,21 @@ export function skull(b: Solid7, c: V3, f: V3, u0: V3, r: number, gape: number, 
   b.loft(`skmaw${i}`, pit, [[P(0.86, 0.36, -0.5), P(0.86, -0.36, -0.5), J(0.8, -0.34, -0.56), J(0.8, 0.34, -0.56)], [P(0, 0.4, -0.5), P(0, -0.4, -0.5), J(0, -0.4, -0.56), J(0, 0.4, -0.56)]], { cap: [true, true] });
   b.loft(`skjaw${i}`, bone, ([[[-0.2, 0.62], [-0.2, 0.44]], [[0.5, 0.56], [0.5, 0.38]], [[0.9, 0.3], [0.82, 0.2]]] as const).map(([[x, y], [x2, y2]]) => [J(x, y, -0.58), J(x, y, -0.92), J(x, -y, -0.92), J(x, -y, -0.58), J(x2, -y2, -0.6), J(x2, y2, -0.6)]), { cap: [true, true], dk: () => -0.03 });
   for (let k = 0; k < 6; k++) { const y = (k - 2.5) * 0.13; if (k !== (i * 2 + 1) % 6) b.block(`skt${i}${k}`, bone, P(0.98 - Math.abs(y) * 0.3, y, -0.64), mul(f, 0.05 * r), mul(l, 0.052 * r), mul(u, 0.12 * r)); if (k !== (i + 4) % 6) b.block(`skb${i}${k}`, bone, J(0.88 - Math.abs(y) * 0.4, y, -0.5), mul(f, 0.05 * r), mul(l, 0.052 * r), mul(u, 0.12 * r)); }
-  b.loft(`skrag${i}`, rag, [0.62, 0.9].map((z, q) => Array.from({ length: 10 }, (_, j) => { const an = (j / 10) * 2 * Math.PI, w = q ? 0.72 : 0.96; return P(Math.cos(an) * w * 0.98 - 0.1, Math.sin(an) * w * 0.93, z - 0.12 * Math.cos(an)); })), {});
-  b.loft(`skend${i}`, rag, [0, 1, 2, 3].map((k) => { const p = P(-1.0 - 0.45 * k, 0.1 * k, 0.75 + 0.22 * Math.sin(k * 1.7 + fly)); return [at3(p, u, 0.16 * r), at3(p, u, -0.16 * r)]; }), { open: true, back: rag });
+  b.loft(`skrag${i}`, rag, [0.74, 0.92].map((z, q) => Array.from({ length: 10 }, (_, j) => { const an = (j / 10) * 2 * Math.PI, w = q ? 0.7 : 0.86; return P(Math.cos(an) * w * 0.98 - 0.1, Math.sin(an) * w * 0.93, z - 0.12 * Math.cos(an)); })), {});
+  b.loft(`skend${i}`, rag, [0, 1, 2, 3].map((k) => { const p = P(-1.0 - 0.45 * k, 0.1 * k, 0.75 + 0.22 * Math.sin(k * 1.7 + fly)); return [at3(p, u, 0.1 * r), at3(p, u, -0.1 * r)]; }), { open: true, back: rag });
 }
 /** His basket, on its side or upright (`tip` 0 standing to 1 kicked over). */
 export function basket(b: Solid7, tip: number): void {
   const w = b.stuff({ ramp: ramp7('#1c1028', '#382034', '#5e3a3c', '#8a6048', '#b48a56', '#d6b072', '#f2d89a'), gain: 1.5, lift: 0.08, edge: true, bold: 1.2 }), dark = b.stuff({ ramp: PIT, takes: 0 });
   const ax = norm([Math.sin(tip * 1.75), 0, Math.cos(tip * 1.75)] as V3), u = sq([0.01, 0, 1], ax), l = cross(ax, u), c: V3 = [tip * 6, 0, 16 - tip * 3], rg = (d: number, r: number): V3[] => ring(at3(c, ax, d), mul(u, r), mul(l, r), 14);
-  b.loft('bk', w, [rg(-15, 10), rg(-9, 12), rg(-3, 12.6), rg(3, 13.6), rg(9, 14.2), rg(14, 15)], { cap: [true, false], back: dark, dk: (i, j) => ((i + j) % 2 ? -0.12 : 0.06) });
+  b.loft('bk', w, [rg(-15, 10), rg(-9, 12), rg(-3, 12.6), rg(3, 13.6), rg(9, 14.2), rg(14, 15)], { cap: [true, false], back: w, dk: (i, j) => ((i + j) % 2 ? -0.1 : 0.02) });
   b.loft('bkrim', w, [rg(13, 15.8), rg(16, 16), rg(16, 13.8)], {}); b.loft('bkin', dark, [rg(8, 12.5), rg(9, 0.5)], { cap: [false, true] });
-  if (tip < 0.5) { skull(b, at3(c, ax, 15, u, 4), norm([0.8, 0.5, 0.3]), [0, 0, 1], 9, 0.5, 5); skull(b, at3(c, ax, 13, u, -6, l, 4), norm([0.4, -0.9, 0.2]), [0, 0, 1], 8.5, 0.3, 6); }
+  // (three faces of bone, each turned its own way; the one before looks up at whoever comes)
+  if (tip < 0.5) {
+    skull(b, [c[0] + 3, c[1] + 8, c[2] + 24], norm([0.75, -0.6, 0.25]), [-0.15, 0, 1], 9.5, 0.15, 6, 0, false);
+    skull(b, [c[0] - 9, c[1] + 1, c[2] + 20], norm([-0.85, -0.55, 0.3]), [0.1, 0, 1], 9.5, 0.25, 5, 0, false);
+    skull(b, [c[0] + 5, c[1] - 5, c[2] + 20], norm([0.1, -0.92, 0.4]), [0.12, 0, 1], 10.5, 0.45, 8);
+  }
 }
 
 // --- HIS NEW MOVES: his hands said, the axe in them ----------------------------------------------------------------------------------------------------------
@@ -287,8 +293,8 @@ const axOf = (m: Moment): Axe => { const a = axe2Of(m.s, m.q); return { butt: a.
 const h2 = (c: string): RGB => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) as unknown as RGB;
 const SHEET = ['#f6f4fa', '#c8c8de', '#9494ba', '#5e5f92', '#3a3a6c'].map(h2), RIM = ['#ffc8d8', '#ff4f8a', '#c0286c', '#7a1a5c'].map(h2);
 /** The sheet the edge itself has swept, from horn to horn: whole and white at the blade, torn to long rags the further back; behind him where the blade was. */
-function sweepBehind(px: Px, dr: Drawn7, st: Stage, way: (b: number) => Axe, span: number, seed: number): void {
-  const W = px.w, H = px.h, N = 30, U = 60, at = Array.from({ length: N + 1 }, (_, i) => way((span * i) / N)), P = at.map((a) => Array.from({ length: U + 1 }, (_, j) => mul(onBlade(a, -1 + (2 * j) / U, 1), HF_K)));
+function sweepBehind(px: Px, dr: Drawn7, st: Stage, way: (b: number) => Axe, span: number, seed: number, K = HF_K): void {
+  const W = px.w, H = px.h, N = 30, U = 60, at = Array.from({ length: N + 1 }, (_, i) => way((span * i) / N)), P = at.map((a) => Array.from({ length: U + 1 }, (_, j) => mul(onBlade(a, -1 + (2 * j) / U, 1), K)));
   const gone = [0];
   for (let i = 1; i <= N; i++) gone.push(gone[i - 1] + len(sub(P[i][U >> 1], P[i - 1][U >> 1])));
   const all = Math.min(250, gone[N]);
@@ -314,6 +320,12 @@ function sweepBehind(px: Px, dr: Drawn7, st: Stage, way: (b: number) => Axe, spa
       }
     }
   }
+}
+
+/** His entrance's pictures (and all of headsman_anew) with this axe in them: tools/headsman_anew_bake.ts. */
+export function withNewBlade(): void {
+  BLADE.fit = (g) => { newBlade(g.b, g.axe ? { butt: g.axe.butt, pt: g.axe.pt, out: g.axe.out } : null); return g; };
+  BLADE.sweep = (px, dr, st, way, span, seed) => sweepBehind(px, dr, st, way, span, seed, 1);
 }
 
 // --- A PICTURE --------------------------------------------------------------------------------------------------------------------------------------------------

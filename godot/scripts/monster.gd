@@ -1719,6 +1719,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		dmg = maxf(1.0, roundf(dmg * (1.0 + 0.03 * cracks)))
 	# (one of the cult near a chanter that lives and is awake takes less: its ward, act1.gd warded)
 	dmg = Act1.warded(mgr, self, dmg)
+	# (one whose own rules leave it open for a while takes more from everybody: headsman_fight.gd)
+	if h2 != null and h2.has_method("open_k"):
+		dmg = maxf(1.0, roundf(dmg * float(h2.open_k())))
 	# (WORDMELDING, BLIGHT behind: a poisoned enemy it has touched takes more from everything)
 	if blight_t > 0.0 and poison_t > 0.0:
 		dmg = maxf(1.0, roundf(dmg * (1.0 + float(Words.data()["melds"]["tune"]["blight"]["more"]))))

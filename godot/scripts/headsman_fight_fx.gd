@@ -301,6 +301,9 @@ func fell_gallows() -> void:
 		for s in _hidden:
 			s.visible = false
 		place.no_ropes = true
+		# (the yard as it is without it: its shadow gone from the stones, from the boards and the walls)
+		for i in 2:
+			place._show("fallen%d" % i, 1)
 	for n in _timbers:
 		n.visible = true
 
@@ -480,7 +483,8 @@ func _draw_pool() -> void:
 	if e != null and k > 0.05:
 		var foot := Iso.to_screen(boss.world.x, boss.world.y)
 		var at := Vector2(e.x, maxf(foot.y - 6.0, minf(foot.y + 24.0, e.y + 40.0)))
-		_oval(_pool, at, 150.0 * (0.55 + 0.45 * k), Color(0.72, 0.76, 1.0, 0.30 * k + 0.3 * _pulse * k))
+		_oval(_pool, at, 250.0 * (0.45 + 0.55 * k), Color(0.60, 0.74, 1.0, 0.34 * k + 0.3 * _pulse * k))
+		_oval(_pool, at, 120.0 * (0.5 + 0.5 * k), Color(0.78, 0.86, 1.0, 0.42 * k))
 	if _pulse > 0.0:
 		_oval(_pool, Iso.to_screen(boss.world.x, boss.world.y), 330.0, Color(0.72, 0.76, 1.0, 0.26 * _pulse))
 	if not axe.is_empty() and axe["how"] in ["round", "past"]:
@@ -506,6 +510,11 @@ func _edge_at():
 
 
 # --- drawn over ---------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+## Where his edge's light comes from; null: he has not got it in his hands.
+func edge_light():
+	return _edge_at() if axe.is_empty() else null
+
 
 func _draw_shine() -> void:
 	var k: float = h2.shine / 8.0

@@ -39,6 +39,8 @@ const BIT := 1.5
 const BREAK_EVERY := 20.0
 ## (no great move again within this; and at least so many strokes between two great ones, so that the stroke is half of all he does)
 const AGAIN := 14.0
+## (what a stroke that finds nothing takes off his edge, of its eight)
+const FADES := 1.5
 const DARK_FOR := 4.0
 const DASH_EVERY := 13.0
 const WALL_UP := 45.0     # how high the battlements before the yard are, game pixels
@@ -47,6 +49,9 @@ const DECK_UP := 20.0     # his scaffold's boards
 const SOUNDS := {"stroke": ["atkSteel", -7.5], "break": ["shatter", -7.0], "wood": ["break_wood", -2.0], "kick": ["break_wood", -9.0], "bite": ["atkBite", -10.0],
 	"bitten": ["break_bone", -8.0], "up": ["lunge", -10.0], "leap": ["gust", -7.0], "land": ["explode", -5.0], "hone": ["headsman_hone", -9.5], "white": ["notch", -6.0], "cast": ["whirl", -5.0], 
 	"catch": ["atkShield", -8.0], "miss": ["punchWhoosh", -6.0], "stuck": ["atkShield", -4.0], "claw": ["punchWhoosh", -8.0], "neck": ["gust", -3.0], "gallows": ["slab_quake", 0.0], "end": ["monster_die", -4.0]}
+
+## (his own sounds, `<name>_1.mp3`, at 0 dB: each is played in the place of the borrowed one as soon as its file lies there)
+const OWN := {"stroke": "headsman_swing", "land": "headsman_stone", "break": "headsman_chip", "wood": "headsman_beam", "kick": "headsman_basket", "bite": "headsman_teeth", "cast": "headsman_round", "neck": "headsman_neck", "gallows": "headsman_gallows", "end": "headsman_coat"}
 
 var fx = null
 var begun_here := false
@@ -78,13 +83,24 @@ var used := {}
 var landed := {}
 
 
-## (his life in the new fight, by what his table lays on: monster.gd asks as he is made)
+## His life in the new fight, by what his table lays on (monster.gd asks as he is made). BY WHO COMES: on floor 2 a Warrior's hand does three times what a
+## Tinkerer's does, so with one life for all the fight was 42 s for the one and 148 s for the other; `WHO` brings them all to 60 to 90 s.
 const LIFE := 2.2
+const WHO := {"warrior": 1.55, "guardian": 1.5, "mage": 1.35, "warlock": 0.75, "ranger": 0.62, "tinkerer": 0.6}
 
 
 func begun(m) -> void:
-	m.max_life = roundf(m.max_life * LIFE)
+	var who := ""
+	if m.mgr != null and m.mgr.hero != null:
+		who = str(m.mgr.hero.cls)
+	m.max_life = roundf(m.max_life * LIFE * float(WHO.get(who, 1.0)))
 	m.life = m.max_life
+
+
+## (monster.gd _take) While his axe is out of his hands, held in wood or on his knees, he takes half as much again from everybody.
+const OPEN := ["stuck", "sit", "chase", "claw", "reach", "miss", "home", "under"]
+func open_k() -> float:
+	return 1.5 if act != null and act["id"] in OPEN else 1.0
 
 
 static func on() -> bool:
@@ -110,6 +126,46 @@ static func figure(m, name: String):
 	return m.mgr.figure_of(name)
 
 
+## HIS LIGHT IS HIS EDGE: cold and white it lies on him from the side the blade is on, as far as it is sharp (`lit`, 0 to 1); dark, he is dark. And the moon
+## has a cold rim along what of him stands toward it: hood, shoulders, hem.
+const LIGHT := """
+	vec4 c = texelFetch(ink, ivec2(n0, 0), 0);
+	ivec2 q = ivec2(floor(UV / TEXTURE_PIXEL_SIZE));
+	float l = max(c.r, max(c.g, c.b));
+	c.rgb *= mix(0.66, 1.0, lit);
+	float k = lit * (1.0 - smoothstep(24.0, 250.0, distance(world, edge)));
+	k = floor(k * 6.0 + 0.5) / 6.0;
+	// (his red stays red in it: a colour takes less of the cold than what is black or grey)
+	float strong = l - min(c.r, min(c.g, c.b));
+	c.rgb += vec3(0.60, 0.74, 1.0) * k * (0.07 + 0.66 * l * (1.0 - 0.6 * l)) * (1.0 - min(0.86, 1.5 * strong));
+	if (full(q - ivec2(1, 3), cell) && !full(q - ivec2(2, 6), cell)) c.rgb = mix(c.rgb, vec3(0.62, 0.76, 0.98), 0.62);
+	else if (full(q - ivec2(2, 6), cell) && !full(q - ivec2(3, 8), cell)) c.rgb = mix(c.rgb, vec3(0.40, 0.52, 0.80), 0.34);
+	COLOR = c * tint;
+"""
+static var _lit: Shader = null
+
+
+static func lit_shader() -> Shader:
+	if _lit == null:
+		var code: String = Anew.ink().shader.code
+		var last := "	COLOR = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * tint;"
+		assert(code.contains(last))
+		code = code.replace("varying vec2 world;", "uniform float lit = 1.0;\nuniform vec2 edge = vec2(0.0);\nuniform vec4 cell = vec4(0.0);\nvarying vec2 world;")
+		code = code.replace("void fragment() {", "void fragment() {\n	int n0 = int(texture(TEXTURE, UV).r * 255.0 + 0.5);\n	if (n0 == 0) discard;")
+		# (whether he is there at a dot of the sheet; beyond his own picture's edge he is not)
+		var light := LIGHT
+		for off in ["ivec2(1, 3)", "ivec2(2, 6)", "ivec2(3, 8)"]:
+			light = light.replace("full(q - %s, cell)" % off, _full(off))
+		code = code.replace(last, light)
+		_lit = Shader.new()
+		_lit.code = code
+	return _lit
+
+
+static func _full(off: String) -> String:
+	return "(all(greaterThanEqual(q - %s, ivec2(cell.xy))) && texelFetch(TEXTURE, q - %s, 0).r > 0.002)" % [off, off]
+
+
 ## His pictures' colours with so much of his edge white.
 static func ink(n: int) -> ShaderMaterial:
 	if not _mats.has(n):
@@ -120,6 +176,7 @@ static func ink(n: int) -> ShaderMaterial:
 		for i in 8:
 			img.set_pixel(1 + i, 0, Color("#fffdf6") if i < n else (Color("#5b5668") if i % 3 else Color("#494456")))
 		var q: ShaderMaterial = Anew.ink().duplicate()
+		q.shader = lit_shader()
 		q.set_shader_parameter("ink", ImageTexture.create_from_image(img))
 		q.set_meta("clips", true)
 		_mats[n] = q
@@ -128,7 +185,19 @@ static func ink(n: int) -> ShaderMaterial:
 
 ## (monster.gd _show) The look-up put on what shows him.
 func dress(m, sprite: CanvasItem) -> void:
-	sprite.material = ink(clampi(int(shine + 0.001), 0, 8))
+	var q := ink(clampi(int(shine + 0.001), 0, 8))
+	sprite.material = q
+	# (his axe out of his hands, its light goes with it)
+	var e = fx.edge_light() if fx != null else null
+	q.set_shader_parameter("lit", shine / 8.0 if e != null else 0.0)
+	if e != null:
+		q.set_shader_parameter("edge", e)
+	var t = sprite.get("texture")
+	if t is AtlasTexture:
+		q.set_shader_parameter("cell", Vector4(t.region.position.x, t.region.position.y, t.region.end.x, t.region.end.y))
+	# (his entrance's pictures are a tenth smaller: he comes up to his fight's size as it begins, and is not seen to jump)
+	if _clock < 0.7:
+		sprite.scale *= lerpf(0.909, 1.0, smoothstep(0.0, 0.7, _clock))
 
 
 ## Where his edge (0) or his left hand (1) is in the picture shown now, screen dots from his floor point; null: he has no axe in it.
@@ -256,6 +325,9 @@ func died(m) -> void:
 
 
 func snd(m, name: String, more := 0.0) -> void:
+	if OWN.has(name) and not m.mgr.sfx._takes_of(OWN[name]).is_empty():
+		m.mgr.sfx.play(OWN[name], more)
+		return
 	var s: Array = SOUNDS[name]
 	if s[1] > -60.0:
 		m.mgr.sfx.play(s[0], s[1] + more)
@@ -271,6 +343,7 @@ func step(m, dt: float, hero) -> void:
 	if _hero_was != Vector2.INF and dt > 0.0:
 		_speed_of_hero = _speed_of_hero.lerp(((hero.world - _hero_was) / dt).limit_length(6.0), minf(1.0, dt * 9.0))
 	_hero_was = hero.world
+	_look_on(m, hero, dt)
 	_dash -= dt
 	dark_t = dark_t + dt if dark else 0.0
 	far_t = far_t + dt if act == null and hero.world.distance_to(m.world) > 4.4 else (0.0 if act == null else far_t)
@@ -296,6 +369,23 @@ func step(m, dt: float, hero) -> void:
 		used["over"] = used.get("over", 0) + 1
 		_look(m, to - m.world)
 		snd(m, "up")
+
+
+## THE PICTURE OF HIS FIGHT is held between the hero and the middle of the yard, a quarter closer, and high enough that the yard fills it and not the outside
+## of its walls; the hero never nearer its lower edge than LOW dots (his buttons lie there).
+const NEARER := 1.25
+const LOW := 118.0
+func _look_on(m, hero, dt: float) -> void:
+	if hero.scene_on or not hero.alive or m.dead or not room.grow(0.6).has_point(hero.world) or not hero.is_inside_tree():
+		return
+	var mid := Iso.to_screen(room.get_center().x, room.get_center().y)
+	var see: Vector2 = hero.get_viewport_rect().size / NEARER
+	var at: Vector2 = hero.position
+	var c := Vector2(lerpf(at.x, mid.x, 0.6), lerpf(at.y, mid.y, 0.6) - 96.0)
+	c.x = clampf(c.x, at.x - see.x * 0.5 + 130.0, at.x + see.x * 0.5 - 130.0)
+	c.y = clampf(c.y, at.y - see.y * 0.5 + LOW / NEARER, at.y + see.y * 0.5 - 90.0)
+	hero.look_want = c - at + Vector2(0, 24)
+	hero.look_zoom_want = NEARER
 
 
 func _ready_for(id: String, every: float) -> bool:
@@ -483,10 +573,13 @@ func _on_stroke(m, _dt: float, t: float, at: Callable, hero) -> void:
 		if act.has("wood"):
 			_stick(m, e)
 			return
-		if not hit:
-			_stone(m, e)
+		if not hit and not dark:
+			shine = maxf(1.0, shine - FADES)
+			if shine <= 1.0:
+				_stone(m, e)
 	if t >= s["long"]:
-		_stand(m, 0.3)
+		if not _inward(m, hero):
+			_stand(m, 0.3)
 
 
 ## His edge has met stone: broken, if it has been white long enough.
@@ -548,6 +641,9 @@ func _on_goto(m, dt: float, t: float, _at: Callable, hero) -> void:
 	if d.length() < 0.3 or t > float(KICK["most"]) + 0.6:
 		if d.length() < 1.2:
 			m.world = to
+			if str(act["then"]) == "":
+				_stand(m, 0.0)
+				return
 			_do(m, str(act["then"]), hero, {"of": to})
 		else:
 			_stand(m, 0.0)
@@ -678,11 +774,17 @@ func _spot(m, hero) -> Array:
 	var w = fx.wood_near(aim, 0.85)
 	if w != null:
 		aim = w
+	var best := f
+	var least := INF
 	for turn in [0.0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, 3.0]:
 		var g: Vector2 = f.rotated(turn)
-		if _walkable(m, aim - g * float(LEAP["fwd"])):
-			return [aim, g]
-	return [aim, f]
+		var land: Vector2 = aim - g * float(LEAP["fwd"])
+		if _walkable(m, land):
+			var cost: float = absf(turn) * 1.2 + land.distance_to(_middle())
+			if cost < least:
+				least = cost
+				best = g
+	return [aim, best]
 
 
 func _on_leap(m, _dt: float, t: float, at: Callable, hero) -> void:
@@ -721,7 +823,25 @@ func _on_leap(m, _dt: float, t: float, at: Callable, hero) -> void:
 		snd(m, "land")
 		_stone(m, s[0])
 	if t >= LEAP["long"]:
-		_stand(m, 0.12)
+		if not _inward(m, hero):
+			_stand(m, 0.12)
+
+
+## HE DRAWS THE FIGHT INTO THE YARD: by the near walls after a stroke or a leap, he strides off toward the open floor before his scaffold.
+func _middle() -> Vector2:
+	return fx.scaffold + Vector2(-2.6, 2.0)
+
+
+func _inward(m, hero) -> bool:
+	if not hero.alive or m.world.y < room.end.y - 3.6 and m.world.x < room.end.x - 3.6:
+		return false
+	var to := _floor_near(m, m.world + (_middle() - m.world).limit_length(3.4))
+	if to.distance_to(m.world) < 1.2:
+		return false
+	_do(m, "goto", hero, {"then": "", "to": to, "pace": 5.6})
+	act["flow"] = m.mgr.flow_to(to)
+	used["inward"] = used.get("inward", 0) + 1
+	return true
 
 
 # --- HE HONES ----------------------------------------------------------------------------------------------------------------------------------------------------------

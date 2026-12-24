@@ -198,7 +198,8 @@ func _fights() -> void:
 				var ms := 0.0
 				var fr := 0
 				var taken := 0.0
-				while t < 150.0 and h.alive and is_instance_valid(boss) and not boss.dead:
+				var most := float(M._arg("most")) if M._arg("most") != "" else 150.0
+				while t < most and h.alive and is_instance_valid(boss) and not boss.dead:
 					await M.get_tree().process_frame
 					t += M.get_process_delta_time()
 					low = minf(low, h.life / h.max_life)
@@ -220,7 +221,7 @@ func _fights() -> void:
 				h.auto_dir = Vector2.ZERO
 				h.auto_attack = false
 				var H = boss.h2
-				print("HFIGHT %s %s: %.0f s, %s; his life %d%%, the hero's lowest %d%%, flasks %d; struck %d times for %d%% in all, the biggest %d%% (%s); %.0f ms a frame; used %s; hit %s; tapped %s" % [cls, who, t, "THE HERO FELL" if not h.alive else ("won" if boss.dead else "time"), roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), roundi(low * 100.0), pots - M.loot.potions, hits, roundi(100.0 * taken / h.max_life), roundi(top * 100.0), by, ms / maxi(1, fr), H.used, H.landed, h.uses])
+				print("HFIGHT %s %s: %.0f s, %s; (blows that reached him %d, his life %d in all) his life %d%%, the hero's lowest %d%%, flasks %d; struck %d times for %d%% in all, the biggest %d%% (%s); %.0f ms a frame; used %s; hit %s; tapped %s" % [cls, who, t, "THE HERO FELL" if not h.alive else ("won" if boss.dead else "time"), H.struck, boss.max_life, roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), roundi(low * 100.0), pots - M.loot.potions, hits, roundi(100.0 * taken / h.max_life), roundi(top * 100.0), by, ms / maxi(1, fr), H.used, H.landed, h.uses])
 				if not h.alive:
 					fell[who] = fell.get(who, 0) + 1
 				all[who] = all.get(who, 0) + 1
@@ -241,6 +242,8 @@ func _play_as(who: String) -> void:
 	var p: Vector2 = h.world
 	var to: Vector2 = boss.world - p
 	var ranged: bool = h.cls in ["ranger", "mage", "warlock", "tinkerer"] if h.get("cls") != null else false
+	# (his thumb gives the aim, as on a phone: at him, unless a head is what he strikes at)
+	h.touch_aim[0] = boss.world
 	var a: String = H.act["id"] if H.act != null else ""
 	if a != _seen:
 		_seen = a
@@ -253,12 +256,16 @@ func _play_as(who: String) -> void:
 			_go(M._monsters.flow_dir(p, M._monsters.flow_to(H._floor_near(boss, there))))
 			return
 	if who == "good" and _seen_t > 0.25 and _good(H, a, p, to):
+		h.auto_attack = ranged and h.auto_lunge == Vector2.INF and H.reachable(boss)
+		if h.auto_attack:
+			h._turn(to.normalized())
 		return
 	# (a head near: strike it, toward him if it may be)
 	if who != "careless":
 		for q in H.heads:
 			if is_instance_valid(q) and q.h2.how in ["hops", "holds"] and q.world.distance_to(p) < 1.6:
 				h._turn((q.world - p).normalized() if q.world.distance_to(p) > 0.1 else h.face)
+				h.touch_aim[0] = q.world
 				h.auto_attack = true
 				return
 	h._turn(to.normalized())
@@ -460,6 +467,8 @@ func _edge() -> void:
 
 var _most := 0
 var _front := 0
+var _wall := 0.0
+var _wall_over := 0
 var _all := 0
 var _last_a := ""
 var _told := []
@@ -480,13 +489,16 @@ func _whole() -> void:
 		_most = maxi(_most, now)
 		_front += 1 if h.world.y > rm.end.y - 2.6 or h.world.x > rm.end.x - 2.6 else 0
 		_all += 1
+		var out := _outside()
+		_wall += out
+		_wall_over += 1 if out > 0.2 else 0
 		var a: String = boss.h2.act["id"] if boss.h2.act != null else "-"
 		if a != _last_a:
 			_last_a = a
 			_told.append("%.1f %s" % [t, a])
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
-	print("HFIGHT FILM %.1f s, %s; his life %d%%; flasks %d; of his pictures held at the most %.1f MB; by the near walls %d%% of it; %s" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), 3 - M.loot.potions, _most / 1e6, 100 * _front / maxi(1, _all), ", ".join(_told)])
+	print("HFIGHT FILM %.1f s, %s; his life %d%%; flasks %d; of his pictures held at the most %.1f MB; by the near walls %d%% of it; the outside of the walls %.1f%% of the picture, over a fifth in %d%% of the pictures; %s" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), 3 - M.loot.potions, _most / 1e6, 100 * _front / maxi(1, _all), 100.0 * _wall / maxi(1, _all), 100 * _wall_over / maxi(1, _all), ", ".join(_told)])
 	for i in 84:
 		await _frame()
 
@@ -562,3 +574,18 @@ func _entrance() -> void:
 				n += 1
 	h.auto_dir = Vector2.ZERO
 	print("HFIGHT ENTRANCE %s after %.1f s: his pictures %s, his fight's clock %.1f, lights left behind %d" % ["HIS FIGHT IS ON" if boss.h2.begun_here else "NO FIGHT", t, boss.art.name, boss.h2._clock, boss.get_children().filter(func(q): return q.get_class() == "Node2D" and q.get_script() == null).size()])
+
+
+## How much of the picture is the outside of the yard's two near walls: all below their battlements' foot, from corner to corner.
+func _outside() -> float:
+	var T: Transform2D = M.get_viewport().get_canvas_transform()
+	var V: Vector2 = M.get_viewport().get_visible_rect().size
+	var up := Vector2(0, -2.0 * HF.WALL_UP)
+	var a: Vector2 = T * (Iso.to_screen(rm.position.x, rm.end.y) + up)
+	var b: Vector2 = T * (Iso.to_screen(rm.end.x, rm.end.y) + up)
+	var c: Vector2 = T * (Iso.to_screen(rm.end.x, rm.position.y) + up)
+	var sum := 0.0
+	for p in Geometry2D.intersect_polygons(PackedVector2Array([a, b, c, Vector2(c.x, 9999), Vector2(a.x, 9999)]), PackedVector2Array([Vector2.ZERO, Vector2(V.x, 0), V, Vector2(0, V.y)])):
+		for i in p.size():
+			sum += p[i].cross(p[(i + 1) % p.size()]) * 0.5
+	return absf(sum) / (V.x * V.y)
