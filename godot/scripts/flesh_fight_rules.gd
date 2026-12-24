@@ -12,6 +12,7 @@ const Iso := preload("res://scripts/iso.gd")
 const FF := preload("res://scripts/flesh_fight.gd")
 const Things := preload("res://scripts/flesh_fight_things.gd")
 const Fx := preload("res://scripts/flesh_fight_fx.gd")
+const Workshop := preload("res://scripts/flesh_workshop.gd")
 
 const BODIES := 6
 const GREAT := 14.0
@@ -208,12 +209,24 @@ func hurt_voice(m, dmg: float, _crit: bool) -> void:
 ## [the game's own that stands in, db, how low it is played]
 const SND := {
 	"arm_blow": ["slam", -4.0, 0.62], "arm_up": ["step_carpet", -5.0, 0.7], "cut": ["flesh_hurt", -9.0, 1.0], "sink": ["step_earth", -4.0, 0.7], "swell": ["reap_rise", -8.0, 0.8], "burst": ["explode", -7.0, 0.62],
-	"rib_off": ["break_bone", -5.0, 0.8], "rib_throw": ["haymaker", -6.0, 0.7], "rib_lands": ["atkSpear", -7.0, 0.7], "drink": ["leech", -7.0, 0.72], "body": ["break_bone", -8.0, 1.0], "puts": ["boss_roar", -4.0, 0.72],
+	"rib_off": ["break_bone", -5.0, 0.8], "rib_throw": ["haymaker", -6.0, 0.7], "rib_lands": ["atkSpear", -7.0, 0.7], "drink": ["leech", -7.0, 0.72], "body": ["break_bone", -8.0, 1.0], "breath": ["boss_roar", -4.0, 0.72],
 	"slap": ["explode", -3.0, 0.55], "falls": ["slam", -5.0, 0.5], "ring": ["bones_aggro", -7.0, 0.8], "ring_opens": ["chain_snap", -12.0, 0.6], "shakes": ["flesh_tear", -8.0, 0.8], "hand_claw": ["step_earth", -6.0, 0.9],
 	"crush": ["explode", -2.0, 0.5], "heart": ["flesh_tear", -5.0, 0.6], "ribs": ["ledge_crumble", -4.0, 0.6], "beat": ["slam", -3.0, 0.42], "runs": ["step_earth", -9.0, 0.6], "fire": ["fire", -5.0, 0.8], "bite": ["slam", -2.0, 0.5],
 	"dead_blow": ["punchWhoosh", -9.0, 0.7],
-	"heart_hit": ["shock_beat", -6.0, 0.6], "stops": ["shock_beat", -3.0, 0.4], "hurt": ["flesh_hurt", -4.0, 0.72], "dies": ["flesh_death", -2.0, 0.7],
+	"struck": ["shock_beat", -6.0, 0.6], "stops": ["shock_beat", -3.0, 0.4], "hurt": ["flesh_hurt", -4.0, 0.72], "dies": ["flesh_death", -2.0, 0.7],
 }
+
+
+## WHILE HE FIGHTS the hero lies a little lower and what the game plays for his dead is duller (docs/audit/2026-12-24/sounds/flesh/HOW.md); no stock roar.
+const STEAD := {"boss_roar": ["flesh3_breath", 0.0, true], "step_stone": ["", -4.0], "swing": ["", -2.0], "hit": ["", -2.0], "crit": ["flesh3_x_crit", -3.0],
+	"bones_hurt": ["flesh3_x_bones_hurt", -3.0], "bones_death": ["flesh3_x_bones_death", -3.0], "monster_die": ["flesh3_x_die", -3.0],
+	"rare": ["flesh3_x_rare", -2.0], "gate_rise": ["flesh3_x_gate", -2.0], "thunder": ["flesh3_x_thunder", -2.0]}
+const STEAD_BEFORE := {"boss_roar": ["flesh3_breath", 0.0, true]}
+
+
+static func soften(sfx, how: Dictionary) -> void:
+	sfx.stead = how
+	sfx.stead_till = sfx._clock + 0.4
 
 
 func snd(id: String) -> void:
@@ -267,6 +280,7 @@ func held_still(m) -> bool:
 	hero_ = h
 	if fx == null:
 		_lay(m)
+	soften(m.mgr.sfx, STEAD_BEFORE)
 	fx.begin(0.0)
 	_draw_things(m, h)
 	fx.end(0.0)
@@ -281,6 +295,7 @@ func step(m, dt: float, hero) -> void:
 	hero_ = hero
 	if fx == null:
 		_lay(m)
+	soften(m.mgr.sfx, STEAD)
 	in_act += dt
 	if _hero_was != Vector2.INF and dt > 0.0:
 		hv = hv.lerp(((hero.world - _hero_was) / dt).limit_length(6.0), clampf(dt * 9.0, 0.0, 1.0))
@@ -339,6 +354,7 @@ func _lay(m) -> void:
 	for r in m.mgr.map.rooms:
 		if r["kind"] == "boss":
 			hall = Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0)
+			Workshop.lay(self, m, r)
 	fx.centre = hall
 	great = {"rib": 3.0, "takes": 6.0, "body": 2.0}
 	var got: Array = []
@@ -1030,7 +1046,7 @@ func _puts_on(m, A: Dictionary, t0: float, t1: float, hero) -> void:
 				A["from"].append({"at": o.world, "i": -1})
 				gone(o)
 				o.dead = true
-		snd("puts")
+		snd("breath")
 		_last_call = _clock
 		_calls_out(m, "Your bones will serve.", 2.2)
 	if t1 < PUTS_ON:
@@ -1186,10 +1202,12 @@ func _gives(m, A: Dictionary, t0: float, t1: float, hero) -> void:
 		hero.kick(5.0)
 		fx.hole(m.world + Vector2(1, -1) * 1.1, 0.9, 40.0)
 		fx.hole(m.world - Vector2(1, -1) * 1.1, 0.9, 40.0)
+	# (it stretches for 0.98 s and gives way as the heart comes free)
+	if t0 < HEART_GOES - 0.98 and t1 >= HEART_GOES - 0.98 or t0 <= 0.0001 and HEART_GOES < 0.98:
+		snd("heart")
 	if t0 < HEART_GOES and t1 >= HEART_GOES:
 		phase = 3
 		in_act = 0.0
-		snd("heart")
 		fx.lay_net(hall, m.mgr.map)
 		fx.dark_to = 0.62
 		heart_at = Vector3(m.world.x, m.world.y, 62.0)
@@ -1410,7 +1428,7 @@ func heart_struck(dmg: float, over_time: bool) -> void:
 			swim = {}
 		_do(m, "doubled")
 	if not over_time:
-		snd("heart_hit")
+		snd("struck")
 	m._bar = 4.0
 	m.life -= maxf(1.0, roundf(dmg * THROUGH["heart"]))
 	m._tell({"t": "hit", "x": heart_at.x, "y": heart_at.y, "amount": dmg * THROUGH["heart"], "crit": false, "el": "phys", "onHero": false, "heavy": false})
@@ -1529,6 +1547,8 @@ class End extends Node:
 		if not is_instance_valid(fx):
 			queue_free()
 			return
+		if is_instance_valid(ai.m_):
+			ai.soften(ai.m_.mgr.sfx, STEAD)
 		fx.begin(dt)
 		fx.lights.clear()
 		fx.beat = -1.0

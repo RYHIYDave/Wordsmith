@@ -39,6 +39,10 @@ func run(main, _hero, d: String) -> void:
 	match M._arg("what"):
 		"sides":
 			await _sides()
+		"hall":
+			await _hall()
+		"beside":
+			await _beside()
 		"hands":
 			await _hands()
 		"fight":
@@ -257,6 +261,79 @@ func _sides() -> void:
 	print("FLESHFIGHT SIDES done")
 
 
+## HIS HALL WITH NOBODY IN IT: its cells written out, and pictures of it from its middle and toward its four corners (`--act=3`: as it is in the last act).
+func _hall() -> void:
+	var R: Dictionary = {}
+	for r in M.map.rooms:
+		if r["kind"] == "boss":
+			R = r
+	var x0 := int(R["x"])
+	var y0 := int(R["y"])
+	print("HALL %s" % [R])
+	for y in range(y0 - 2, y0 + int(R["h"]) + 2):
+		var row := ""
+		for x in range(x0 - 2, x0 + int(R["w"]) + 2):
+			var w: bool = M.map.walkable(x, y)
+			row += ("." if M._monsters.clear(x + 0.5, y + 0.5, 0.4) else "o") if w else "#"
+		print("HALL %3d %s" % [y, row])
+	if M.prison_anew != null:
+		print("LAMPS %s" % [M.prison_anew.head["lamps"].filter(func(l): return Rect2(x0 - 3, y0 - 3, float(R["w"]) + 6, float(R["h"]) + 6).has_point(Vector2(l[0], l[1])))])
+		print("HEAD %s" % [M.prison_anew.head.keys()])
+	h.unhurt = true
+	# (the hall is laid while he waits in his place; then he is out of the picture)
+	h.world = M._free_near(Vector2(x0 + float(R["w"]) / 2.0, y0 + float(R["h"]) / 2.0))
+	h._place()
+	for k in 5:
+		boss.waits = true
+		await M.get_tree().process_frame
+	if M._arg("act") == "3":
+		await _still(3)
+		await _calm(1.5)
+	else:
+		boss.world = Vector2(x0 - 9.0, y0 - 9.0)
+	# (nobody in it: neither he nor the hero, nor their mirror images on the wet stone, nor anything written)
+	var nobody := func() -> void:
+		h.visible = false
+		boss.visible = false
+		for n in M.get_children():
+			if n is CanvasLayer:
+				n.visible = false
+		if M.prison_anew != null:
+			M.prison_anew._cast.visible = false
+	var c := Vector2(x0 + float(R["w"]) / 2.0, y0 + float(R["h"]) / 2.0)
+	var o := minf(float(R["w"]), float(R["h"])) / 2.0 - 5.0
+	for q in [["mid", Vector2.ZERO], ["top", Vector2(-o, -o)], ["left", Vector2(-o, 3)], ["right", Vector2(3, -o)], ["low", Vector2(4, 4)], ["lowl", Vector2(-3, o)], ["lowr", Vector2(o, -3)]]:
+		h.world = M._free_near(c + q[1])
+		h._place()
+		for k in 60:
+			boss.waits = M._arg("act") != "3"
+			boss._cd = 99.0
+			h.life = h.max_life
+			await M.get_tree().process_frame
+		RenderingServer.frame_pre_draw.connect(nobody)
+		await M.get_tree().process_frame
+		await M.get_tree().process_frame
+		await _snap("hall_%s" % q[0])
+		RenderingServer.frame_pre_draw.disconnect(nobody)
+		h.visible = true
+		boss.visible = true
+	print("FLESHFIGHT HALL done")
+
+
+## He on two hands before the row along his wall, alone, at one times: to be laid beside others of his size.
+func _beside() -> void:
+	M.loot.words = {}
+	await _still(2)
+	boss.world = M._free_near(boss.h2.hall + Vector2(-3.0, -3.4))
+	h.world = boss.world + Vector2(3.4, 3.4)
+	h._place()
+	M._speech = null
+	for k in 3:
+		await _calm(0.6)
+		await _snap("beside_%d" % k)
+	print("FLESHFIGHT BESIDE done")
+
+
 ## Left and right: his great hand down on either side, from each facing, a cyan cross where the blow counts (it must lie under the painted hand).
 func _hands() -> void:
 	await _still(2)
@@ -438,6 +515,9 @@ func _frame() -> void:
 	await M.get_tree().process_frame
 	if _film():
 		M.loot.points = 0
+		# (no word waits for a place, nothing better lies in the bag: INVENTORY stays dark)
+		M.loot.words = {}
+		M.loot.bag = []
 		for d in M.loot._drops:
 			if is_instance_valid(d["node"]):
 				d["node"].queue_free()

@@ -8,6 +8,7 @@ import { Px } from '../engine/px';
 import { edge, hash } from './kit';
 import { ENEMY_RIM } from './mkit';
 import { Solid7, along, paint7, ramp7, ring } from './anew_solid';
+import type { RGB } from './anew_solid';
 import { stage } from './skin';
 import type { PaintView } from './skin';
 import { add, cross, dot, len, lerp3, mul, norm, sub } from './skeleton';
@@ -33,10 +34,11 @@ const lerpR = (r: readonly number[], k: number): number => { const u = clamp(k) 
 // --- THE BORROWED FLESH, SEWN: many men's strength in one limb (24 Dec) ------------------------------------------------------------------------------
 /** Four men's skins, dry and dark, their shadows violet and indigo; the thread; the iron one of them wore; the marks one of them had; nail and tendon. */
 const SKINS = [
-  ramp7('#100d22', '#1f1a36', '#342d48', '#504757', '#6e6468', '#8c8280', '#aaa094'),
-  ramp7('#0f0d1f', '#1d1b2f', '#302d38', '#494438', '#67603f', '#857b55', '#a2976f'),
-  ramp7('#130c20', '#251930', '#3c2836', '#583e3c', '#775844', '#957354', '#b0906e'),
-  ramp7('#130f25', '#261e3a', '#40354a', '#5f4e54', '#82695e', '#a28870', '#bfa68a'),
+  // (ash; sallow yellow; dark brown; bruised violet: dead men's skins of one family, dry, no green in any)
+  ramp7('#100d22', '#231d3a', '#40384f', '#665a63', '#8d7f7c', '#b0a294', '#cdbfab'),
+  ramp7('#120e22', '#291f39', '#4d3b47', '#7b5f52', '#a68462', '#caa67a', '#e2c598'),
+  ramp7('#110a1e', '#23152d', '#3e2738', '#604043', '#82594d', '#a2765d', '#bc9372'),
+  ramp7('#110b24', '#241738', '#412b51', '#654563', '#896075', '#aa8089', '#c5a1a0'),
 ];
 const TENDON = ramp7('#171029', '#2c213c', '#4a3a48', '#6e5a54', '#927c66', '#b29c7e', '#cbb898');
 const THREAD = ramp7('#05040e', '#05040e', '#070612', '#0a0818', '#0e0b1e', '#141026', '#1a1530');
@@ -44,17 +46,22 @@ const IRON = ramp7('#0d0e20', '#191b30', '#2a2d42', '#404456', '#5a5e6a', '#7a7c
 const INKED = ramp7('#0e1026', '#161c38', '#1f2b4a', '#2c3e5c', '#3d526c', '#50677c', '#667c8a');
 export interface Sewn { skin: number[]; groove: number; tendon: number; thread: number; iron: number; inked: number; nail: number }
 const SEWN = new WeakMap<Solid7, Sewn>();
+/** (his unfinished giants: the same skins gone dry and grey: the ramps they are to be painted in, before the first limb) */
+const GREYED = new WeakMap<Solid7, number>();
+export const greyed = (b: Solid7, k: number): void => { GREYED.set(b, k); };
+const grey = (ramp: readonly RGB[], k: number): readonly RGB[] => ramp.map((c) => { const l = c[0] * 0.35 + c[1] * 0.5 + c[2] * 0.15; return [0, 1, 2].map((i) => Math.round((c[i] + (l * [0.98, 0.97, 1.06][i] - c[i]) * k) * (1 - 0.22 * k))) as unknown as RGB; });
 export function sewn(b: Solid7): Sewn {
+  const gk = GREYED.get(b) ?? 0;
   let q = SEWN.get(b);
   if (!q) SEWN.set(b, (q = {
-    skin: SKINS.map((ramp, i) => b.stuff({ ramp, gain: 1.5, lift: [0, 0.02, 0.03, -0.02][i], edge: true, whole: 3, takes: 0.45 })), groove: b.stuff({ ramp: SKINS[0], gain: 0.8, lift: -0.3, whole: 4, takes: 0 }),
-    tendon: b.stuff({ ramp: TENDON, gain: 1.4, lift: 0.02, edge: true, whole: 2, takes: 0.4 }), thread: b.stuff({ ramp: THREAD, takes: 0, bold: 1.8 }), iron: b.stuff({ ramp: IRON, gain: 1.5, lift: 0, edge: true, whole: 3, takes: 0.6 }),
+    skin: SKINS.map((ramp, i) => b.stuff({ ramp: gk ? grey(ramp, gk) : ramp, gain: 1.5, lift: [0, 0.02, 0.03, -0.02][i], edge: true, whole: 3, takes: 0.45 })), groove: b.stuff({ ramp: SKINS[0], gain: 0.8, lift: -0.3, whole: 4, takes: 0 }),
+    tendon: b.stuff({ ramp: gk ? grey(TENDON, gk) : TENDON, gain: 1.4, lift: 0.02, edge: true, whole: 2, takes: 0.4 }), thread: b.stuff({ ramp: THREAD, takes: 0, bold: 1.8 }), iron: b.stuff({ ramp: IRON, gain: 1.5, lift: 0, edge: true, whole: 3, takes: 0.6 }),
     inked: b.stuff({ ramp: INKED, gain: 1.2, lift: 0.02, bold: 1.3, takes: 0 }), nail: b.stuff({ ramp: BONE, gain: 1.1, lift: -0.16, whole: 2, takes: 0.4 }),
   }));
   return q;
 }
 /** Black thread across a seam at `p`: `x` the way across it, `n` out of the skin. */
-function stitch(b: Solid7, m: number, p: V3, x: V3, n: V3, long: number, r: number): void {
+export function stitch(b: Solid7, m: number, p: V3, x: V3, n: V3, long: number, r: number): void {
   b.loft('stitch', m, along([{ p: at3(p, x, -long, n, -r * 0.8), x: r, y: r }, { p: at3(p, x, -long * 0.55, n, r * 0.9), x: r, y: r }, { p: at3(p, x, long * 0.55, n, r * 0.9), x: r, y: r }, { p: at3(p, x, long, n, -r * 0.8), x: r, y: r }], n, 4, 45), { cap: [true, true] });
 }
 /** AN IRON CUFF left on a wrist: a band in two halves with their rivets, two links of its chain hanging. */

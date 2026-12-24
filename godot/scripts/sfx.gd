@@ -199,8 +199,19 @@ var _same_last := {}
 var asked := 0
 
 
+## (A BOSS'S FIGHT THAT HAS THE GAME'S OWN SOUNDS PLAYED OTHERWISE WHILE IT GOES ON: name -> [what is played for it, "" itself; dB more; true: at that dB
+## whatever was asked]; till `stead_till` by `_clock`, a fight says it again as it goes: flesh_fight_rules.gd. Nobody else sets it.)
+var stead := {}
+var stead_till := -1.0
+
+
 func play(name: String, volume_db := 0.0) -> void:
 	asked += 1
+	if _clock < stead_till and stead.has(name):
+		var q: Array = stead[name]
+		volume_db = float(q[1]) if q.size() > 2 else volume_db + float(q[1])
+		if str(q[0]) != "" and not _takes_of(str(q[0])).is_empty():
+			name = str(q[0])
 	var takes: Array = _takes_of(name)
 	if takes.is_empty():
 		return
