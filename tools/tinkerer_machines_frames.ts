@@ -36,7 +36,7 @@ for (const { f: name, a, b, d } of list) {
     if ((f - a) / d % N === K) shop.delete(f);
     all.push({ f, golem: at(g.at), feet, fists, ...tell, foes, turrets: T, look: g.who });
   }
-  if (K === 0) writeFileSync(`${dir}/${name}.json`, JSON.stringify({ n: F.n, hold: F.hold, still: F.still, strip: F.strip, swings: F.swings, shots: F.shots.map((q) => ({ ...q, at: at(q.at) })), blows: F.blows.map((q) => ({ ...q, p: at(q.p), floor: at([q.p[0], q.p[1], 0]) })), foot: [ROOM.ax, ROOM.ay], turrets: Object.fromEntries(Object.entries(TURRETS).map(([k, v]) => [k, at(v)])), all }));
+  if (K === 0) writeFileSync(`${dir}/${name}.json`, JSON.stringify({ n: F.n, hold: F.hold, still: F.still, strip: F.strip, swings: F.swings, shots: F.shots.map((q) => ({ ...q, at: at(q.at) })), blows: F.blows.map((q) => ({ ...q, p: at(q.p), floor: at([q.p[0], q.p[1], 0]) })), foot: [ROOM.ax, ROOM.ay], turrets: Object.fromEntries(Object.entries({ ...TURRETS, ...F.turrets }).map(([k, v]) => [k, at(v)])), all }));
 }
 if (K === 0) for (let i = 0; i < 8; i++) { const s = new Shop(), a = i * 45 * Math.PI / 180, u: V3 = [Math.sin(a), 0, Math.cos(a)], r: V3 = [Math.cos(a), 0, -Math.sin(a)]; s.b.ball('bomb', s.bomb, [0, 0, 0], [6, 0, 0], [0, 6, 0], [0, 0, 6], 6, 8); s.pipe('plug', s.steel, [u[0] * 5, 0, u[2] * 5], [u[0] * 7.4, 0, u[2] * 7.4], 2.3, 2.1, 6); s.pipe('wick', s.copper, [u[0] * 7, 0, u[2] * 7], [u[0] * 10 + r[0] * 2, 0, u[2] * 10 + r[2] * 2], 1.1, 0.9, 5); writeFileSync(`${dir}/bomb_${i}.png`, pngRGBA(paintShop(s).px)); }
 // (her: she whistles and shows him where, then stands)

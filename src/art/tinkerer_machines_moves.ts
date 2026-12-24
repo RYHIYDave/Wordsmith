@@ -47,7 +47,7 @@ interface Throw { f: number; to: V3; n: number; high: number; spin: number; from
 interface Foe { kind: string; from: readonly [number, number]; to: readonly [number, number]; walk: readonly [number, number]; face?: number; throws: Throw[]; held?: readonly [number, number]; off?: number }
 export interface Shot { by: 'bombs' | 'bolts' | 'flames'; f: number; at: V3; n?: number }
 export interface Blow { f: number; p: V3; way: number; great?: boolean }
-export interface Fight { name: string; n: number; golem(f: number): Golem; foes: Foe[]; shots: Shot[]; blows: Blow[]; trail?: (f: number) => V3 | null; swings: (readonly [number, number, 'L' | 'R' | 'M'])[]; hold: readonly number[]; still: number; strip: readonly number[]; mouth?: (f: number) => { p: V3; way: V3 } }
+export interface Fight { name: string; n: number; golem(f: number): Golem; foes: Foe[]; shots: Shot[]; blows: Blow[]; trail?: (f: number) => V3 | null; swings: (readonly [number, number, 'L' | 'R' | 'M'])[]; hold: readonly number[]; still: number; strip: readonly number[]; turrets?: Partial<Record<Shot['by'], V3>>; mouth?: (f: number) => { p: V3; way: V3 } }
 export const TURRETS: Record<Shot['by'], V3> = { bombs: [-152, 46, 0], bolts: [-176, -44, 0], flames: [-112, 30, 0] };
 
 export function foeAt(F: Fight, id: number, f: number): FoeAt | null {
@@ -65,13 +65,13 @@ export function foeAt(F: Fight, id: number, f: number): FoeAt | null {
 /** The turrets: they turn to the foe nearest them, and kick as they fire. */
 export function turretsAt(F: Fight, f: number): TurretAt[] {
   return (['bombs', 'bolts', 'flames'] as const).map((kind) => {
-    const p = TURRETS[kind], mine = F.shots.filter((s) => s.by === kind), next = mine.find((s) => s.f + (s.n ?? 6) >= f) ?? mine[mine.length - 1], prev = mine.filter((s) => s.f + (s.n ?? 6) < f).pop(), aim = (s: Shot): number => { const a = Math.atan2(s.at[1] - p[1], s.at[0] - p[0]) / D; return clamp(a, -75, 40); };
+    const p = F.turrets?.[kind] ?? TURRETS[kind], mine = F.shots.filter((s) => s.by === kind), next = mine.find((s) => s.f + (s.n ?? 6) >= f) ?? mine[mine.length - 1], prev = mine.filter((s) => s.f + (s.n ?? 6) < f).pop(), aim = (s: Shot): number => { const a = Math.atan2(s.at[1] - p[1], s.at[0] - p[0]) / D; return clamp(a, -75, 40); };
     const a1 = next ? aim(next) : -20, a0 = prev ? aim(prev) : -24, yaw = next ? a0 + (a1 - a0) * ease((f - (next.f - 9)) / 6) : a0;
-    let fire = 0, load = 1, lid = 1;
+    let fire = 0, load = 1, lid = 0.03;
     for (const s of mine) {
       const d = f - s.f, n = s.n ?? 0;
       if (d >= -6 && d < 0) { fire = -0.16 * ease((d + 6) / 5); }
-      if (d >= 0 && d < n + 13) { fire = d < 2 ? 0.75 + 0.25 * d : d <= n + 2 ? 1 - (n ? 0.1 * (d % 2) : 0) : (1 - (d - n - 2) / 11) * Math.cos((d - n - 2) * 0.72); lid = d < 4 ? 1 - 0.6 * (d / 3) : 0.4 + 0.6 * ease((d - 4) / 7); load = d < 7 ? 0 : clamp((d - 7) / 6); }
+      if (d >= 0 && d < n + 13) { fire = d < 2 ? 0.75 + 0.25 * d : d <= n + 2 ? 1 - (n ? 0.1 * (d % 2) : 0) : (1 - (d - n - 2) / 11) * Math.cos((d - n - 2) * 0.72); lid = d < 1 ? 0.75 : d < 6 ? 0.95 : 0.03 + 0.92 * (1 - ease((d - 6) / 5)); load = d < 7 ? 0 : clamp((d - 7) / 6); }
     }
     return { kind, p, pose: { yaw, fire, lid, load, look: norm([Math.cos(yaw * D), Math.sin(yaw * D), 0]) } };
   });
@@ -180,26 +180,31 @@ const houndFight: Fight = (() => {
   const gape = flow([[0, 24], [16, 24], [23, 84], [26, 88], [27, 7], [43.5, 7], [44.5, 64], [49, 40], [53, 90], [56, 92], [57, 7], [62, 7], [63, 74], [68, 34], [73, 88], [75.5, 90], [76, 7], [89.5, 7], [90.5, 70], [98, 26], [122, 24]]);
   const neckUp = flow([[0, 22], [20, 20], [24, 4], [27, -30], [31, 2], [44, 10], [50, 30], [55, -8], [57, -34], [59, -36], [62.5, 74], [66, 40], [72, 14], [76, -30], [80, 2], [90, 10], [98, 22], [122, 22]]);
   const dip0 = flow([[0, 0], [22, 0], [24, 10], [27, 22], [30, 4], [44, -4], [48, -14], [51, -16], [55, 20], [57, 30], [60, 26], [63, -26], [66, -8], [72, 0], [76, 22], [79, 4], [90, -4], [93, -10], [98, 0], [122, 0]]);
-  const pose = (f: number): HoundPose => {
+  const pose0 = (f: number): HoundPose => {
     const p = mid(f), yw = yaw(f), s = swing(f), go = running(f), b = beat(f), dp = dip0(f)[0] + (go ? 11 * Math.sin(b * 2 * Math.PI + 2.4) : 0), z = go ? p[2] + 3.5 * Math.sin(b * 4 * Math.PI + 1) : p[2], air = Math.max(0, z - 44) * 0.9;
     const a = s === 1 ? S1 : S2, up = (q: Foot, k: number): Foot => (air > 1 ? { ...q, p: [q.p[0], q.p[1], Math.max(q.p[2], air * k)], dip: Math.max(q.dip ?? 0, 40) } : q), T = f < 44 ? '' : f < 76 ? '2' : '3';
     const feet = s ? { fl: round(f, a, 0, 24, 8), fr: round(f, a, 1, 24, -8), hl: round(f, a, 1, -17, 9), hr: round(f, a, 0, -17, -9) } : go ? { fl: run.fl(f), fr: run.fr(f), hl: run.hl(f), hr: run.hr(f) } : { fl: up((set as never)['fl' + T] ? ((set as Record<string, (f: number) => Foot>)['fl' + T])(f) : run.fl(f), 1), fr: up((set as Record<string, (f: number) => Foot>)['fr' + T](f), 0.8), hl: up((set as Record<string, (f: number) => Foot>)['hl' + T](f), 0.7), hr: up((set as Record<string, (f: number) => Foot>)['hr' + T](f), 0.55) };
     const F = frame(p, yw);
     return { p: [p[0], p[1], z], yaw: yw, dip: dp, roll: s ? 13 : 0, rump: s ? 16 : 0, rumpDip: go ? 15 * Math.sin(b * 2 * Math.PI + 0.6) : 0, ...feet, neckYaw: s ? -20 : -20, neckUp: neckUp(f)[0], gape: gape(f)[0], look: s ? undefined : at3([0, 0, 0], F.f, 1, [0, 0, 1], -0.25) };
   };
+  // (where one way of going gives over to the next, a foot steps from where it stood to where it is wanted: it is never simply somewhere else)
+  const TURNS = [22, S1, E1 + 1, S2, E2 + 1, 98], pose = (f: number): HoundPose => {
+    const q = pose0(f), T = TURNS.find((t) => f >= t && f < t + 4); if (T === undefined) return q;
+    const was = pose0(T - 1), k = (f - T + 1) / 5, go = (a: Foot, b: Foot): Foot => { const far = Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]); return far < 1.5 ? b : { p: add(lerp3(a.p, b.p, ease(k)), [0, 0, Math.sin(k * Math.PI) * Math.min(11, 3 + far * 0.3)]), yaw: b.yaw, dip: 40 * Math.sin(k * Math.PI) }; };
+    return { ...q, fl: go(was.fl, q.fl), fr: go(was.fr, q.fr), hl: go(was.hl, q.hl), hr: go(was.hr, q.hr) };
+  };
   const golem = (f: number): Golem => { const q = pose(f); return { who: 'hound', at: [q.p[0], q.p[1], 0], pose: q }; };
   return {
-    name: 'hound', n: 124, golem, hold: [44, 44, 44, 57, 90, 90], still: 36, strip: [12, 25, 31, 36, 41, 45],
+    name: 'hound', n: 124, turrets: { bolts: [-158, 88, 0] }, golem, hold: [44, 44, 44, 57, 90, 90], still: 36, strip: [12, 25, 31, 36, 41, 45],
     foes: [
       { kind: A, from: [96, -10], to: [52, -10], walk: [0, 27], held: [27, 44], throws: [{ f: 44, to: [-58, 4, 0], n: 18, high: 52, spin: 420 }, { f: 64, to: [-20, -92, 0], n: 18, high: 60, spin: 260 }] },
       { kind: K, from: [118, 44], to: [40, 36], walk: [0, 36], throws: [{ f: 34, to: [92, 96, 0], n: 20, high: 70, spin: -300 }] },
       { kind: M, from: [170, 22], to: [96, 10], walk: [0, 54], held: [57, 63], throws: [{ f: 63, to: [-50, -24, 0], n: 21, high: 120, spin: 560 }, { f: 85, to: [-14, 84, 0], n: 18, high: 60, spin: 240 }] },
       { kind: A, from: [250, -14], to: [178, -16], walk: [10, 75], held: [76, 90], throws: [{ f: 90, to: [-34, 12, 0], n: 21, high: 64, spin: 480 }] },
-      { kind: A, from: [210, -70], to: [116, -46], walk: [0, 40], throws: [{ f: 36, to: [170, -96, 0], n: 20, high: 62, spin: -330 }] },
       { kind: A, from: [230, 80], to: [112, 62], walk: [0, 42], throws: [{ f: 41, to: [160, 110, 0], n: 20, high: 80, spin: -330 }] },
       { kind: K, from: [250, 26], to: [166, 24], walk: [20, 80], throws: [{ f: 83, to: [226, 84, 0], n: 20, high: 70, spin: -300 }] },
     ],
-    shots: [{ by: 'bolts', f: 10, at: [60, -10, 0] }, { by: 'bombs', f: 29, at: [114, 60, 0] }, { by: 'bolts', f: 35, at: [120, -46, 0] }, { by: 'bombs', f: 52, at: [-58, 4, 0] }, { by: 'bolts', f: 84, at: [-50, -24, 0] }, { by: 'flames', f: 104, at: [-34, 12, 0], n: 14 }, { by: 'bombs', f: 114, at: [30, 10, 0] }],
+    shots: [{ by: 'bolts', f: 10, at: [60, -10, 0] }, { by: 'bombs', f: 29, at: [114, 60, 0] }, { by: 'bolts', f: 35, at: [50, 46, 62] }, { by: 'bombs', f: 52, at: [-58, 4, 0] }, { by: 'bolts', f: 84, at: [-50, -24, 0] }, { by: 'flames', f: 104, at: [-34, 12, 0], n: 14 }, { by: 'bombs', f: 114, at: [30, 10, 0] }],
     blows: [{ f: 27, p: [48, -10, 14], way: 0 }, { f: 34, p: [42, 34, 30], way: 60, great: true }, { f: 57, p: [98, 14, 14], way: 0 }, { f: 83, p: [168, 22, 30], way: 30, great: true }, { f: 76, p: [176, -16, 14], way: 0 }],
     swings: [],
   };

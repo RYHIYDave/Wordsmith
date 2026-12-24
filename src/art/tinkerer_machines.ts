@@ -154,7 +154,7 @@ function tripod(s: Shop, F: F3, r: number, z: number, out: number, long: number,
   }
 }
 const TK = 0.53;
-/** BOMBS: a fat open pot that leans back on its springs, its lid flapped up, a round bomb in its mouth. It squats as it fires. */
+/** BOMBS: a fat open pot that leans back on its springs, a round bomb in its mouth, the lid resting on it like a cap. It squats as it fires, and the lid flaps up. */
 export function bombs(q: TurretPose): [Shop, Told] {
   const s = new Shop(), k = q.fire, B = frame([0, 0, 0], q.yaw), c: V3 = at3([0, 0, 21.5 - 8 * k], B.f, -2 - 3 * k), F = frame(c, q.yaw, -50 - 7 * k), L = 9.5, R = 13.4;
   tripod(s, { ...B, c }, 9.5, -5, 25, 28, 0, 0, 6.5);
@@ -171,7 +171,7 @@ export function bombs(q: TurretPose): [Shop, Told] {
     s.pipe('plug', s.steel, at3(o, w, 10.2), at3(o, w, 13), 3.6, 3.4, 6); s.pipe('wick', s.copper, at3(o, w, 13), at3(o, w, 17.5, X, 3.8), 1.6, 1.3, 5);
   }
   // (the lid: on a copper hinge at the back of the rim)
-  const hinge = P(F, L + 0.6, 0, R + 2.6), w = (62 + 92 * (q.lid ?? 1)) * D, lf = at3([0, 0, 0], F.u, -Math.cos(w), F.f, Math.sin(w)), lu = cross(lf, F.l), G: F3 = { c: at3(hinge, lf, 12.6), f: lf, l: F.l, u: lu };
+  const hinge = P(F, L + 0.6, 0, R + 2.6), w = (62 + 92 * (q.lid ?? 0.03)) * D, lf = at3([0, 0, 0], F.u, -Math.cos(w), F.f, Math.sin(w)), lu = cross(lf, F.l), G: F3 = { c: at3(hinge, lf, 12.6), f: lf, l: F.l, u: lu };
   s.pipe('hinge', s.copper, at3(hinge, F.l, -4), at3(hinge, F.l, 4), 2.4, 2.4, 7, F.u);
   s.b.loft('lidb', s.steel, [ring(at3(G.c, lu, 0.4), mul(lf, 13), mul(F.l, 13.6), 12), ring(at3(G.c, lu, -0.6), mul(lf, 12), mul(F.l, 12.6), 12)], { cap: [true, true] });
   s.plate('lid', s.enamel(0.16, 0.0001), (u, v) => { const a = v * 2 * Math.PI, r = 1 - u * 0.98; return at3(at3(G.c, lu, 0.6 + 3 * (1 - r * r)), lf, Math.cos(a) * 13.2 * r, F.l, Math.sin(a) * 13.8 * r); }, 3, 12);

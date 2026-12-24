@@ -9,7 +9,10 @@ PAL_DUST = np.array([[0, 0, 0, 0]] + [[int(h[i:i + 2], 16) for i in (1, 3, 5)] +
 VOLT = ['#ffffff', '#fffcd0', '#fff060', '#c8b8ff', '#8a78f0', '#4c44b0', '#2a2468', '#ffffff']
 PAL_VOLT = np.array([[0, 0, 0, 0]] + [[int(h[i:i + 2], 16) for i in (1, 3, 5)] + [255] for h in VOLT], np.uint8)
 BOMB_FLIES = 12
-HERS = (-268, -34)  # (where she stands, in dots from the room's middle)
+FLOORS = os.path.join(ROOT, 'docs/audit/2026-12-24/tinkerer-machines/floors')  # (the phone's whole picture of three floors painted anew, nobody on them: --only=allplaces --part=still --placesanew=all)
+ON = {'roller': ('floor11', (316, 140)), 'boxer': ('floor18', (332, 176)), 'hound': ('floor1', (316, 165))}
+def ground(n): return Image.open(f'{FLOORS}/{n}.png').convert('RGB')
+HERS = (-252, -13)  # (where she stands, in dots from the room's middle)
 hexc = lambda h: tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
 @functools.lru_cache(None)
 def img(p): return Image.open(p).convert('RGBA')
