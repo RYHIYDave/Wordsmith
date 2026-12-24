@@ -1,0 +1,133 @@
+## THE CULT'S HALL ANEW, behind every stronghold's gate (things_anew.gd THINGS_ANEW, off): made solid under its own pink fire (src/art/cult_hold.ts; read its head,
+## and solid_place.gd's, which draws it). ONE bake for every floor, 17 by 19 tiles, laid wherever that hall's ground lies (`shift`), its stone in the tone of the
+## floor one came from (assets/things/tones.png). Laid by act1/holds.gd `_in_hall` the first time he comes into it, on a layer of the screen of its own.
+extends "res://scripts/solid_place.gd"
+
+const Things := preload("res://scripts/things_anew.gd")
+const HERE := "res://assets/things/hall/"
+## (where its fires stand, in its own tiles)
+const FIRES := [Vector2(3.5, 3.5), Vector2(13.5, 3.5), Vector2(3.5, 10.5), Vector2(13.5, 10.5)]
+const PINK := [Color("#8c1050"), Color("#ee3276"), Color("#ff92a4"), Color("#fff2e4")]
+
+var shift := Vector2.ZERO
+var depth := 1
+var _off := Vector2.ZERO
+
+
+## The hall whose own corner lies at tile `at`, on the screen's layer `bit`.
+static func make(on, at: Vector2i, bit: int):
+	var h = new()
+	h.main = on
+	h.hero = on.hero
+	h.monsters = on._monsters
+	h.loot = on.loot
+	h.stands = on.look.stands
+	h.shift = Vector2(at)
+	h.depth = int(on.map.depth)
+	var root: Node2D = on._place
+	var layers: Array = []
+	for l in [on.look.back_layer, on.look.floor_layer]:
+		var n := Node2D.new()
+		root.add_child(n)
+		root.move_child(n, l.get_index() + 1)
+		n.visibility_layer = 1 << bit
+		layers.append(n)
+	root.add_child(h)
+	h.visibility_layer = 1 << bit
+	h.lay(root, layers[0], layers[1])
+	h.on_layer(1 << bit)
+	return h
+
+
+func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
+	dir = HERE
+	laying = "hall"
+	bare = true
+	burns = PINK
+	drips = 0.0
+	dust = Color(1.0, 0.72, 0.8)
+	in_shade = Color(0.84, 0.8, 1.08)
+	warm_tint = Color(0.34, -0.02, 0.1, 0.0)
+	night_cast = Vector3(0.05, 0.03, 0.12)
+	_off = Vector2((shift.x - shift.y) * 32.0, (shift.x + shift.y) * 16.0)
+	super(place, back, floor_layer)
+	var beyond := Polygon2D.new()
+	beyond.polygon = PackedVector2Array([Vector2(-900, -520), Vector2(900, -520), Vector2(900, 520), Vector2(-900, 520)])
+	beyond.color = Color8(6, 5, 16)
+	back.add_child(beyond)
+	_deep = [beyond]
+
+
+## (its colours: this floor's, with the live things' own in the third row)
+func _materials() -> void:
+	var own := Things.tones(depth, true)
+	var i := _tones.get_image()
+	i.blit_rect(own, Rect2i(0, 0, 256, 1), Vector2i(0, 0))
+	i.blit_rect(own, Rect2i(0, 0, 256, 1), Vector2i(0, 1))
+	_tones = ImageTexture.create_from_image(i)
+	super()
+
+
+func _piece(p: Array, on: Node2D) -> Sprite2D:
+	p[4] = float(p[4]) + _off.x
+	p[5] = float(p[5]) + _off.y
+	p[6] = float(p[6]) + shift.x + shift.y
+	return super(p, on)
+
+
+## (small enough to be there whole)
+func _stream(_now := false) -> void:
+	if _under.get_child_count() > 0:
+		return
+	for k in _blocks:
+		_block_in(k, _numbers(_path, _base, _blocks[k]["at"]))
+		_blocks[k]["node"].position += _off
+
+
+func _make_flames() -> void:
+	for l in head["lamps"]:
+		l[0] = float(l[0]) + shift.x
+		l[1] = float(l[1]) + shift.y
+	super()
+
+
+func at_floor(w: Vector2) -> Color:
+	return super(w - shift)
+
+
+func _cast_of(sort: int, pal, water: bool) -> ShaderMaterial:
+	var m := super(sort, pal, water)
+	# (no one light here: his shadow lies wherever a fire throws it)
+	m.set_shader_parameter("every", 1.0)
+	return m
+
+
+func _fire_by(w: Vector2) -> Vector2:
+	var best := Vector2.ZERO
+	var far := INF
+	for f: Vector2 in FIRES:
+		var d := (w - shift).distance_squared_to(f)
+		if d < far:
+			far = d
+			best = f + shift
+	return best
+
+
+## (away from the nearest fire, longer the further off)
+func _fall_at(w: Vector2) -> Vector2:
+	var d := (w - _fire_by(w)) / 1.7
+	return d.normalized() * clampf(d.length(), 0.3, 1.15) if d.length() > 0.01 else Vector2(0.35, 0)
+
+
+func _breadth_at(_w: Vector2, f: Vector2) -> Vector2:
+	var n := Vector2(-f.y, f.x).normalized() * 0.62
+	var b := Vector2(n.x - n.y, (n.x + n.y) * 0.5)
+	return b if b.x > 0.0 else -b
+
+
+func _process(dt: float) -> void:
+	if (get_viewport().canvas_cull_mask & visibility_layer) == 0:
+		return
+	super(dt)
+	if not _deep.is_empty():
+		_deep[0].position = _mid()

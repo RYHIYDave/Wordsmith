@@ -205,13 +205,13 @@ const LIFE = ramp7('#3a0a34', '#6e0e3a', '#a8163a', '#dc2c3a', '#f8544a', '#ff94
 /** THE DROP OF LIFE: a drop as it falls, its point up, standing a hand over the floor, cut in flat faces with the light of it inside; its glow lies on the
  * floor. `f` 0 to 3: it swells and shrinks as a heart does. */
 export function life(f: number): Thing {
-  const b = new Solid7(), k = [1, 1.1, 1.04, 0.97][f], up = [0, 0.6, 0.4, 0.1][f];
+  const b = new Solid7(), k = [1.18, 1.3, 1.23, 1.15][f], up = [0, 0.6, 0.4, 0.1][f];
   const m = b.stuff({ ramp: LIFE, gain: 1.5, lift: 0.1, gloss: 0.9, shine: 2, whole: 2, least: 1 });
   const at = (z: number, r: number, x = 0): { p: V3; x: number; y: number } => ({ p: [x * k, 0, 4 + up + z * k], x: r * k, y: r * k });
   b.loft('drop', m, along([at(0, 0.8), at(1.6, 5.2), at(5.6, 7.4), at(10, 6.4), at(14.5, 3.4, 0.4), at(19, 1.3, 1.2), at(22.5, 0.2, 2.6)], [1, 0.3, 0], 7, 12), { cap: [true, true], dk: (i, j) => (i === 2 && j === 4 ? 0.16 : 0) });
-  return finish(b, 30, 38, 14, 31, (o) => {
-    for (let y = 0; y < 38; y++) for (let x = 0; x < 30; x++) {
-      const e = Math.hypot((x + 0.5 - 14.5) / (10.5 * k), (y + 0.5 - 32) / (4.9 * k));
+  return finish(b, 36, 46, 16, 39, (o) => {
+    for (let y = 0; y < 46; y++) for (let x = 0; x < 36; x++) {
+      const e = Math.hypot((x + 0.5 - 16.5) / (10.5 * k), (y + 0.5 - 40) / (4.9 * k));
       if (e < 0.55) mist(o, x, y, [255, 120, 80, 170]); else if (e < 1) mist(o, x, y, [214, 40, 58, 110]);
     }
   }, 0, false);
@@ -221,11 +221,11 @@ export function life(f: number): Thing {
 /** A SPIKE `k` of 7 steps up: forged iron, four-sided, broad at the foot, in the floor's own light (`own`: its paving's nine tones). */
 export function spike(k: number, own: readonly RGB[]): Thing {
   const w = 15, h = 38, d = new Uint8ClampedArray(w * h * 4), high = Math.round(5 + k * 4.6), ax = 7, ay = 34, iron = ramp7('#141430', '#2c2e54', '#4c5078', '#767c9c', '#a6acbe', '#d6d8dc', '#ffffff');
-  const mix = (i: number, t: number): RGB => [0, 1, 2].map((n) => iron[i][n] * 0.55 + own[t][n] * 0.45) as unknown as RGB;
+  const mix = (i: number, t: number, k = 0.45): RGB => [0, 1, 2].map((n) => iron[i][n] * (1 - k) + own[t][n] * k) as unknown as RGB;
   const put = (x: number, y: number, c: readonly number[], a = 255): void => { if (x >= 0 && y >= 0 && x < w && y < h) d.set([c[0], c[1], c[2], a], (y * w + x) * 4); };
   for (let i = 0; i < high; i++) {
-    const t = i / high, half = Math.max(0.5, 4.6 * (1 - t) ** 0.85 * (0.55 + 0.45 * Math.min(1, high / 26))), y = ay - i;
-    for (let x = Math.ceil(ax - half); x <= Math.floor(ax + half); x++) put(x, y + (i < 1 ? 0 : 0), x < ax ? mix(t > 0.75 ? 6 : 5, 7) : x === ax ? mix(4, 6) : mix(t < 0.25 ? 1 : 2, 2));
+    const t = i / high, half = Math.max(0.5, 5.8 * (1 - t) ** 0.95 * (0.55 + 0.45 * Math.min(1, high / 26))), y = ay - i;
+    for (let x = Math.ceil(ax - half); x <= Math.floor(ax + half); x++) put(x, y + (i < 1 ? 0 : 0), x < ax ? mix(t > 0.75 ? 6 : 5, 7, 0.75 - 0.6 * t) : x === ax ? mix(4, 6, 0.75 - 0.6 * t) : mix(t < 0.25 ? 1 : 2, 2, 0.75 - 0.4 * t));
     put(Math.floor(ax + half) + 1, y, [12, 10, 30]);
   }
   // (its foot, rounded into the hole, and the shadow it throws)

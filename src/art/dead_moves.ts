@@ -423,7 +423,7 @@ function dying(S: Pose, who: Who, kind: 'burst' | 'fall', f: number, K: Look, v:
   }
   return o;
 }
-const death = (S: Pose, who: Who, kind: 'burst' | 'fall'): Clip => ({ frames: 88, fps: 30, hold: (f) => (f < (LEAD[who] ?? 0) + 14 ? 1 : f < 32 ? 2 : f < 60 ? 6 : 3), solid: (f, K, v) => dying(S, who, kind, f, K, v) });
+export const death = (S: Pose, who: Who, kind: 'burst' | 'fall'): Clip => ({ frames: 88, fps: 30, hold: (f) => (f < (LEAD[who] ?? 0) + 14 ? 1 : f < 32 ? 2 : f < 60 ? 6 : 3), solid: (f, K, v) => dying(S, who, kind, f, K, v) });
 
 const SK: Record<string, Clip> = {
   idle: idle(STAND), walk: walk(STAND, 'skeleton'), run: run(STAND, 'skeleton'),
