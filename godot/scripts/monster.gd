@@ -670,6 +670,8 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		CitySmall.dress(self)
 	if PalaceSmall.PALACE_SMALL_ANEW:
 		PalaceSmall.dress(self)
+	if CityTwo.CITY_TWO_ANEW:
+		CityTwo.dress(self)
 	if SmallAnew.MOUNTAIN_SMALL_ANEW:
 		SmallAnew.dress(self)
 	if Dead2.DEAD_ANEW:
@@ -1992,7 +1994,7 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 			if art != null and art.get("who") != null:
 				mgr.voice("amg_tap", 0.7, -8.4, mgr.ENEMY_KEEP["hurt"])
 			else:
-				mgr.voice(VOICE[kind] + "_hurt", 0.7, -4.4, 1 if champion else mgr.ENEMY_KEEP["hurt"])
+				mgr.voice(CityTwo.voice(kind, VOICE[kind]) + "_hurt", 0.7, -4.4, 1 if champion else mgr.ENEMY_KEEP["hurt"])
 
 
 ## STILLING (game.ts timeOf): how fast its time runs now: slowed by a Stilling hit, and in a bubble (a boss half as much).
@@ -3073,7 +3075,7 @@ func _death_sound() -> void:
 		if art != null and art.get("who") != null:
 			mgr.sfx.play("amg_chip", -8.0)
 		else:
-			mgr.sfx.play(VOICE[kind] + "_death", -1.0 if champion else -4.0)
+			mgr.sfx.play(CityTwo.voice(kind, VOICE[kind]) + "_death", -1.0 if champion else -4.0)
 	elif VOICE.has(kind):
 		# (THE FOURTEENTH BATCH: the others of a family die with the plain sound of one with no voice, ENEMY_KEEP)
 		if art == null or art.get("who") == null:
@@ -3214,6 +3216,8 @@ func _show() -> void:
 		own = CitySmall.shown(self, own)
 	if not palace.is_empty():
 		own = PalaceSmall.shown(self, own)
+	if not two.is_empty():
+		own = CityTwo.shown(self, own)
 	if SmallAnew.MOUNTAIN_SMALL_ANEW:
 		own = SmallAnew.shown(self, own)
 	_sprite.visible = not own.has("hide")
@@ -3406,6 +3410,9 @@ var city := {}
 ## (THE PALACE'S, the same way: palace_small.gd)
 const PalaceSmall := preload("res://scripts/palace_small.gd")
 var palace := {}
+## (THE CITY'S SECOND HALF, the same way: city_two.gd)
+const CityTwo := preload("res://scripts/city_two.gd")
+var two := {}
 ## (THE MOUNTAIN'S: act1/small_anew.gd)
 const SmallAnew := preload("res://scripts/act1/small_anew.gd")
 const BarsByFigure := preload("res://scripts/bars_by_figure.gd")

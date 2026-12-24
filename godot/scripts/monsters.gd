@@ -914,7 +914,7 @@ func wake(m: Monster) -> void:
 	# (THE CHAINED RARE: nothing wakes him while his chains hold: chained_rare.gd)
 	if m.chained == 1:
 		return
-	var voice: String = Monster.VOICE.get(m.kind, "")
+	var voice: String = Monster.CityTwo.voice(m.kind, Monster.VOICE.get(m.kind, ""))
 	if m.h2 != null and m.h2.has_method("wake_voice"):
 		# (one with a voice of his own: headsman_fight.gd)
 		m.h2.wake_voice(m)
