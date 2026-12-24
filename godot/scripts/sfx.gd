@@ -199,9 +199,27 @@ var _same_last := {}
 var asked := 0
 
 
+## IN ONE FIGHT SOME SOUNDS SOFTER THAN ELSEWHERE (the hero's own in the Princess's: act3/princess_fight.gd SOFT), so that the boss's are heard: name -> {db, gap: at most once
+## in so many seconds, as: another file played in its place}; and all but `spared` so much softer for a moment (`under`). Empty and 0 at any other time: nothing changed.
+var soften := {}
+var under := 0.0
+var spared := ""
+var _soft_last := {}
+
+
 func play(name: String, volume_db := 0.0) -> void:
 	asked += 1
 	var takes: Array = _takes_of(name)
+	if soften.has(name):
+		var S: Dictionary = soften[name]
+		if _clock - float(_soft_last.get(name, -1e9)) < float(S.get("gap", 0.0)):
+			return
+		_soft_last[name] = _clock
+		volume_db += float(S["db"])
+		if S.has("as") and not _takes_of(str(S["as"])).is_empty():
+			takes = _takes_of(str(S["as"]))
+	if under != 0.0 and name != spared:
+		volume_db += under
 	if takes.is_empty():
 		return
 	if _clock - float(_same_last.get(name, -1e9)) < SAME_GAP:

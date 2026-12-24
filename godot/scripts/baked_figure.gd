@@ -50,6 +50,8 @@ var fetched := false
 ## has been near for a while (`let_go`, NEAR_DROP, NEAR_KEEP). A frame wanted before they have come in is taken in at once, so
 ## that none is ever shown missing (a boss's sheets, held from the floor's start till then, were up to 147 MB on a floor).
 var near := false
+## (THE CULT ANEW, cult_anew.gd: its pictures drawn in its stead by another figure: none of its own sheets asked for)
+var stand_in := false
 
 
 func _init(dir: String, figure: String, lists_info: Dictionary, defer := false, near_him := false) -> void:
@@ -62,7 +64,8 @@ func _init(dir: String, figure: String, lists_info: Dictionary, defer := false, 
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, figure]))
 	lazy = data.has("groups")
 	deferred = defer and not lazy
-	near = near_him and not lazy and not deferred
+	stand_in = load("res://scripts/cult_anew.gd").stands_in(figure)
+	near = (near_him or stand_in) and not lazy and not deferred
 	_list = Ink.list_beside("%s/%s_ink.png" % [dir, figure])
 	for s in data["sheets"]:
 		var path := Ink.path("%s/%s" % [dir, s])
@@ -265,7 +268,7 @@ static func _count_at_once(t0: int) -> void:
 
 ## (a figure fetched when it is wanted) All its sheets asked for off the game's thread now, to be in hand when it is first seen.
 func fetch() -> void:
-	if not (deferred or near) or fetched:
+	if not (deferred or near) or fetched or stand_in:
 		return
 	fetched = true
 	for n in _paths.size():
@@ -337,7 +340,7 @@ func collect() -> void:
 
 ## (a figure held only near him) Whether every sheet of it is in hand (those come in taken first).
 func whole() -> bool:
-	if not near:
+	if not near or stand_in:
 		return true
 	if not fetched:
 		return false

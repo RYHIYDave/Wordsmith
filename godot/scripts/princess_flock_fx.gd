@@ -99,11 +99,24 @@ func _light(k: float, back: bool) -> void:
 
 func _exit_tree() -> void:
 	_light(1.0, true)
+	if mgr != null and is_instance_valid(mgr) and mgr.sfx != null:
+		mgr.sfx.soften = {}
+		mgr.sfx.under = 0.0
 
 
 func ends(at: Vector2) -> void:
 	_ended = 0.0
 	_end_at = at
+	# (one swan's call over her, and all else under it)
+	if mgr != null and is_instance_valid(mgr):
+		mgr.sfx.under = -6.0
+		mgr.sfx.spared = "pswan_mourn"
+		get_tree().create_timer(2.0).timeout.connect(func() -> void:
+			if is_instance_valid(self) and is_instance_valid(mgr):
+				mgr.sfx.under = 0.0)
+		get_tree().create_timer(6.5).timeout.connect(func() -> void:
+			if is_instance_valid(self) and is_instance_valid(mgr):
+				mgr.sfx.soften = {})
 	get_tree().create_timer(5.6).timeout.connect(func() -> void:
 		if is_instance_valid(self):
 			burst(at, 30, 0.7, 26.0))
@@ -120,7 +133,7 @@ func burst(at: Vector2, n: int, far: float, long := 2.6) -> void:
 			"w": randf_range(-5.0, 5.0), "s": randf_range(4.0, 9.5), "t": 0.0, "long": long * randf_range(0.7, 1.2), "c": randi() % 3})
 
 
-const FEATHER := [Color("#fbfcff"), Color("#dde5f1"), Color("#b0b9d6")]
+const FEATHER := [Color("#fbfcff"), Color("#dde5f1"), Color("#b0b9d6"), Color("#d9dfa8"), Color("#bcc98a")]
 
 
 class Air extends Node2D:
@@ -133,6 +146,11 @@ class Air extends Node2D:
 			var u := Vector2.from_angle(f["a"]) * Vector2(1.0, 0.7)
 			var v := Vector2(-u.y, u.x) * 0.26
 			var s: float = f["s"]
+			if int(f["c"]) >= 3:
+				# (a blade of grass, torn off: long, thin, bent)
+				var g: Color = Color(FEATHER[f["c"]], 1.0 - F._e(float(f["long"]) - 0.4, float(f["long"]), f["t"]))
+				draw_polyline(PackedVector2Array([p - u * s, p + v * s * 0.7, p + u * s]), g, 2.0)
+				continue
 			var a: float = 1.0 - F._e(float(f["long"]) - 0.6, float(f["long"]), f["t"])
 			var c: Color = FEATHER[f["c"]]
 			draw_colored_polygon(PackedVector2Array([p - u * s, p + (v - u * 0.3) * s, p + (u * 0.7 + v * 0.8) * s, p + u * s, p + (u * 0.4 - v * 0.8) * s, p - (u * 0.35 + v * 0.7) * s]), Color(c, a))
@@ -244,6 +262,14 @@ func _wind() -> void:
 	var head := -10.0 + since / 0.8 * 24.0
 	var gone := 1.0 - _e(1.5, 2.4, since)
 	var way: Vector2 = _laid["way"]
+	# (torn blades and feathers run along with the wave)
+	if since < 0.75 and _t - _tore > 0.028:
+		_tore = _t
+		for e in [1.0, -1.0]:
+			var q: Vector2 = A["o"] + w * (head - randf_range(1.0, 4.0)) + side * e * lerpf(1.2, 6.4, randf())
+			if _feathers.size() < MOST and head > -8.0 and head < 13.0:
+				_feathers.append({"at": q, "v": w * randf_range(9.0, 15.0), "z": randf_range(3.0, 20.0), "vz": randf_range(20.0, 60.0), "a": Iso.to_screen(w.x, w.y).angle() + randf_range(-0.5, 0.5),
+					"w": randf_range(-3.0, 3.0), "s": randf_range(8.0, 15.0), "t": 0.0, "long": randf_range(0.9, 1.6), "c": [3, 4, 3, 4, 0][randi() % 5]})
 	_pts = PackedVector2Array()
 	_cols = PackedColorArray()
 	_tris = PackedInt32Array()
@@ -255,9 +281,15 @@ func _wind() -> void:
 		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _tris, _pts, _cols)
 
 
+var _tore := 0.0
 var _pts := PackedVector2Array()
 var _cols := PackedColorArray()
 var _tris := PackedInt32Array()
+
+
+## (the sheaf's blades from side to side: on today's dark lawn; on her own, in the morning: the grass's own tones, a little under them and a little over)
+const DARK := [Color(0.05, 0.10, 0.09), Color(0.13, 0.21, 0.13), Color(0.33, 0.44, 0.25), Color(0.20, 0.30, 0.17), Color(0.05, 0.10, 0.09)]
+const GOLD := [Color(0.35, 0.43, 0.29), Color(0.43, 0.51, 0.32), Color(0.69, 0.75, 0.49), Color(0.55, 0.62, 0.38), Color(0.38, 0.46, 0.30)]
 
 
 ## One sheaf of long grass, pressed over by the wind (`k`): five blades out of one root, bending together, the shade under them and the pale side of two of them.
@@ -266,7 +298,7 @@ func _sheaf(b: Dictionary, way: Vector2, k: float) -> void:
 	var tremble := 1.0 + 0.10 * sin(_t * 17.0 + float(b["ph"]))
 	for j in [-2, 2, -1, 1, 0]:
 		var L: float = float(b["long"]) * (1.0 - 0.13 * absf(j)) * (0.25 + 0.75 * k)
-		var tone: Color = Color(0.05, 0.10, 0.09) if absi(j) == 2 else Color(0.13, 0.21, 0.13) if j == -1 else Color(0.20, 0.30, 0.17) if j == 1 else Color(0.33, 0.44, 0.25)
+		var tone: Color = (GOLD if boss.h2.by_day() else DARK)[j + 2]
 		tone.a = 0.92 * k
 		for i in 8:
 			var u := i / 7.0

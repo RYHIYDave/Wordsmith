@@ -105,45 +105,19 @@ func _id() -> String:
 
 # --- how it sounds ---
 
-## HER FIGHT'S SOUNDS, each behind a name of its own (HELPERS.md section 14): borrowed from the game until hers are made (a file named <name>_1.mp3 laid in
-## assets/sound is played instead at once). [the borrowed takes, decibels, pitch]. Wings, feathers, hissing: nothing of wood, bone or metal.
-const SOUNDS := {
-	"pswan_hiss": [["swan_aggro_2"], -13.0, 0.8],
-	"pswan_dart": [["gust_1", "gust_2"], -1.0, 0.85],
-	"pswan_wing": [["stagger_hit_1"], -5.0, 0.9],
-	"pswan_down": [["swan_death_1"], -5.0, 0.9],
-	"pswan_struck": [["owl_ruffle_1"], -9.0, 1.0],
-	"pswan_rear": [["swan_aggro_1"], -13.0, 0.68],
-	"pswan_burst": [["f11_pigeons_1"], 2.0, 0.78],
-	"pswan_off": [["f11_pigeons_2"], -2.0, 0.85],
-	"pswan_wind": [["eyrie_wind_1"], 0.0, 1.35],
-	"pswan_vee": [["quill_swoop_1"], 0.0, 0.62],
-	"pswan_lift": [["f11_pigeons_2"], -1.0, 0.7],
-	"pswan_swing": [["gust_2"], 0.0, 0.62],
-	"pswan_fall": [["heavyKick_1"], -4.0, 0.8],
-	"pswan_hush": [["reap_spirit_1"], -7.0, 0.75],
-	"pswan_heads": [["owl_ruffle_1"], -9.0, 0.7],
-	"pswan_rise": [["foe_lunge_1"], 3.0, 0.75],
-	"pswan_neck": [["owl_ruffle_1"], -14.0, 0.9],
-	"pswan_open": [["owl_ruffle_1"], -3.0, 0.45],
-	"pswan_all": [["swan_aggro_1"], 1.0, 0.52],
-	"pswan_allup": [["f11_pigeons_1"], 1.0, 0.7],
-	"pswan_mourn": [["swan_death_1"], -5.0, 0.62],
-}
-
-static func borrow(sfx) -> void:
-	for n in SOUNDS:
-		if sfx._takes_of(n).is_empty():
-			sfx._takes[n] = SOUNDS[n][0].map(func(f): return load("%s%s.mp3" % [sfx.DIR, f]))
-
-
+## HER FIGHT'S SOUNDS, each a file of its own, made or darkened for her (tools/princess_soft_sounds.py), its loudness in it: wings, feathers, breath, grass.
 static func cry(m, name: String, _vol := 1.0) -> void:
-	var sfx = m.mgr.sfx
-	borrow(sfx)
-	var n: int = sfx.played.get(name, 0)
-	sfx.play(name, SOUNDS[name][1])
-	if int(sfx.played.get(name, 0)) > n:
-		sfx.last_player.pitch_scale *= float(SOUNDS[name][2])
+	m.mgr.sfx.play(name, 0.0)
+
+
+## THE HERO'S OWN SOUNDS IN HER FIGHT, softer, so that hers are heard (sfx.gd soften): so many decibels, at most once in so many seconds, a darker file in its place.
+const SOFT := {"step_earth": {"db": -2.0}, "step_gravel": {"db": -2.0}, "step_stone": {"db": -2.0}, "swing": {"db": -3.0}, "hit": {"db": -1.0}, "rare": {"db": -2.0},
+	"crit": {"db": -3.0, "as": "soft_crit"}, "power": {"db": -7.0, "gap": 0.45, "as": "soft_power"}, "whirl": {"db": -4.0, "gap": 0.45, "as": "soft_whirl"}}
+
+
+## (its hooves on grass, not on stone: princess.gd)
+func hooves(m) -> void:
+	cry(m, "pswan_hoof")
 
 
 # --- the flock ---
@@ -274,6 +248,7 @@ func beat(m, dt: float) -> void:
 	_hero_was = h.world if h != null else Vector2.INF
 	if m.dead or h == null:
 		return
+	m.mgr.sfx.soften = {} if m.waits and m.cine == null else SOFT
 	_far_t = _far_t + dt if h.world.distance_to(m.world) > float(FAR_OFF["d"]) else 0.0
 	match plan:
 		"burst":
@@ -333,7 +308,30 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 
 
 ## Her glide: a slow one between moves, near enough that he always has something to do with her ring.
+## Whether her lawn is the one painted anew (floor 16 in places_anew.gd), in the first gold of the morning.
+static func by_day() -> bool:
+	return load("res://scripts/places_anew.gd").ON.has(16)
+
+
+## (there she keeps to the side by the water, so many tiles from the middle: the lake and the falling pavilion stand behind her)
+const BY_WATER := Vector2(-3.5, -5.5)
+
+
 func _dart_spot(m, hero) -> Variant:
+	if not by_day():
+		return _spot_near(m, hero)
+	var best = null
+	var best_d := INF
+	var to := Vector2(float(a1.get("hx", m.world.x)), float(a1.get("hy", m.world.y))) + BY_WATER
+	for i in 5:
+		var p = _spot_near(m, hero)
+		if p != null and (p as Vector2).distance_to(to) + randf() * 1.5 < best_d:
+			best_d = (p as Vector2).distance_to(to)
+			best = p
+	return best
+
+
+func _spot_near(m, hero) -> Variant:
 	var h: Vector2 = hero.world
 	var gr := ground(m)
 	var d: float = m.world.distance_to(h)
@@ -623,6 +621,9 @@ func _arrow_goes(m, _dt: float) -> void:
 	if _arrow.is_empty():
 		return
 	var since: float = plan_t - float(_arrow["t"])
+	if not _arrow.has("heard") and since >= float(ARROW["wind"]) - 0.42:
+		_arrow["heard"] = true
+		cry(m, "pswan_vee", 1.0)
 	if not _arrow["flown"] and since >= float(ARROW["wind"]) - 0.3:
 		_arrow["flown"] = true
 		var up := birds().filter(func(s): return s.h2.doing in ["away", "off"])
@@ -635,7 +636,6 @@ func _arrow_goes(m, _dt: float) -> void:
 			else:
 				var n := (k + 1) / 2
 				s.h2.order("vee", {"way": _arrow["way"], "at": _arrow["at"], "side": (1.0 + 0.68 + 1.12 * (n - 1)) * (1.0 if k % 2 == 0 else -1.0), "behind": 0.9 * n, "speed": ARROW["speed"], "far": far})
-		cry(m, "pswan_vee", 1.0)
 	if since > float(ARROW["wind"]) + 2.2 + float(ARROW["alone"]) - 1.4:
 		_home()
 

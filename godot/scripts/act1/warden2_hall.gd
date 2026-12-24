@@ -105,8 +105,12 @@ static func lay(mgr) -> Dictionary:
 		n.wall = preload("res://scripts/act1/warden2.gd")._wall_at(mgr.stands, n.position)
 		n.set_meta("own", int(q[3]) == 1)
 		mgr.stands.add_child(n)
-		if int(q[3]) == 0:
+		# (a hall made solid has its arches built: src/art/king_tomb.ts cellsIn)
+		if int(q[3]) == 0 and look.anew == null:
 			n.arch(look, P["pics"])
+		# (a cell a tomb or a fallen pier stands before: its eyes and its light would shine through that)
+		if look.anew != null:
+			n.covered = look.anew.hides(n.position, n.position.y, [Vector2(0, -22), Vector2(-8, -30), Vector2(8, -30), Vector2(-4, -40), Vector2(5, -36)])
 		doors.append(n)
 	for q in P["hide"]:
 		for e in look._stand1:
@@ -117,6 +121,11 @@ static func lay(mgr) -> Dictionary:
 	lock.position = Iso.to_screen(at.x, at.y)
 	look.flat_layer.add_child(lock)
 	var torches: Array = look._stand1.filter(func(e): return str(e[1].get("what", "")) == "torch" and (e[0] as Node2D).position.distance_to(lock.position) < 1000.0).map(func(e): return e[0])
+	if look.anew != null:
+		torches = look.anew.fires_near(lock.position, 1000.0)
+	if look.anew != null:
+		look.anew._sheet_seen = null
+		print("WARDENHALL: %d cells, %d of them behind something" % [doors.size(), doors.filter(func(d): return d.covered).size()])
 	var out := {"doors": doors, "lock": lock, "at": at, "corner": o, "gate": P["gate"], "torches": torches}
 	mgr.stands.set_meta("warden_hall", out)
 	return out
@@ -162,13 +171,14 @@ class Door extends Node2D:
 	var _hot: Node2D
 	## (its wall's own picture, seen or not as it is: a hall not come to yet does not show its doors)
 	var wall: Sprite2D
+	var covered := false
 	var _look := 0.0
 
 	func _process(dt: float) -> void:
 		_look -= dt
 		if _look <= 0.0:
 			_look = 0.15
-			visible = wall == null or not is_instance_valid(wall) or wall.is_visible_in_tree() and wall.modulate.a > 0.02
+			visible = not covered and (wall == null or not is_instance_valid(wall) or wall.is_visible_in_tree() and wall.modulate.a > 0.02)
 
 	## IT SLAMS: `s` seconds from the moment it strikes home (before it: below 0): through its whole arc in four pictures, quicker and quicker;
 	## off the frame again once, a hand's breadth, and shut.

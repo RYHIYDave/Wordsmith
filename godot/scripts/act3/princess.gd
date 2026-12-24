@@ -66,6 +66,11 @@ const LEAP_I := 5
 const UNRIDE_I := 6
 
 
+## (what its hooves sound like as they come down)
+func hooves(m) -> void:
+	sound(m, "slam", 0.55)
+
+
 ## (whether the coming of her steed is told in words at the left: her fight anew tells nothing)
 var tells := true
 
@@ -633,7 +638,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			if hero.world.distance_to(f) <= size_of(m, "leap", "r", float(RIDE["r"])) + HERO_R * 0.5 and open_to(hero):
 				blow(m, hero, float(a["dmg"]))
 			hero.kick(3.0)
-			sound(m, "slam", 0.55)
+			hooves(m)
 
 
 ## The Eleven's lines laid through where the hero stands (`shift` across, `late` after): its mark, or {} where none run there.

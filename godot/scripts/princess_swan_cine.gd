@@ -18,7 +18,7 @@ const WAKE := 2.1
 const OPEN := 4.25
 const STAND := 4.75
 const LIPS := 5.95
-const HISS := 6.2
+const HISS := 6.0
 const UP := 7.05
 const COVER := 7.62
 const RING := 7.75
@@ -40,7 +40,7 @@ const ENTRANCE := {
 	"beats": [
 		{"t": WAKE, "do": "own", "fn": "cry", "name": "pswan_neck"},
 		{"t": OPEN, "do": "own", "fn": "cry", "name": "pswan_open"},
-		{"t": HISS, "do": "own", "fn": "cry", "name": "pswan_all"},
+		{"t": UP - 1.1, "do": "own", "fn": "cry", "name": "pswan_all"},
 		{"t": UP, "do": "own", "fn": "cry", "name": "pswan_allup"},
 		{"t": UP + 0.12, "do": "kick", "n": 3.0},
 		{"t": COVER, "do": "kick", "n": 5.0},
@@ -67,6 +67,10 @@ static func seat(m) -> Dictionary:
 	var sc := Scene.new()
 	sc.m = m
 	sc.look = m.mgr.main.look
+	# (on her lawn painted anew she lies nearer the water)
+	if m.h2.by_day():
+		m.world += Vector2(-1.5, -3.0)
+		sc.at = Iso.to_screen(m.world.x, m.world.y) - Vector2(0, float(m.mgr.map.lift_at(m.world.x, m.world.y)))
 	sc.home = m.world
 	sc.at = Iso.to_screen(m.world.x, m.world.y) - Vector2(0, float(m.mgr.map.lift_at(m.world.x, m.world.y)))
 	m.h2.scene = sc
@@ -96,6 +100,7 @@ static func cam(c, V: Vector2) -> Dictionary:
 
 class Scene extends Node:
 	const NIGHT := Color(0.34, 0.39, 0.60)
+	const DUSK := Color(0.55, 0.54, 0.62)
 	const WHITE := Color(0.86, 0.87, 0.94)
 	## [picture, when from their going up, how long, from where to where (1: the picture's half width and height), how big from, to]
 	const BY := [[0, 0.02, 0.8, -1.6, 0.9, 1.5, -1.1, 0.9, 0.9], [1, 0.08, 0.8, 1.6, 1.0, -1.5, -1.2, 0.95, 0.95], [2, 0.16, 0.7, 1.5, -0.9, -1.4, 0.9, 0.8, 1.1], [0, 0.2, 0.7, -1.6, 0.2, 1.6, -1.4, 0.8, 0.8],
@@ -107,6 +112,7 @@ class Scene extends Node:
 	var at: Vector2
 	## (where she lies: nothing moves her from it, no bird and no hero who comes near)
 	var home: Vector2
+	var day := false
 	var data := {}
 	var _asked := false
 	var _pics := {}
@@ -186,6 +192,13 @@ class Scene extends Node:
 
 	## THE MOON: the lawn put down to a deep blue, one pale pool of light with all of them in it.
 	func _light_down() -> void:
+		# (HER LAWN PAINTED ANEW, floor 16 in places_anew.gd, is in the first gold of the morning: no moon there; the edges a little darker, the middle a breath of gold)
+		day = load("res://scripts/places_anew.gd").ON.has(16)
+		if day:
+			_night = _round([Color.WHITE, Color(0.96, 0.95, 0.94), DUSK, DUSK], [0.0, 0.14, 0.40, 1.0], Vector2(9, 9), CanvasItemMaterial.BLEND_MODE_MUL)
+			_pool = _round([Color(0.12, 0.09, 0.03), Color(0.08, 0.06, 0.02), Color(0.02, 0.015, 0.0), Color(0, 0, 0)], [0.0, 0.4, 0.75, 1.0], Vector2(2.6, 2.6), CanvasItemMaterial.BLEND_MODE_ADD)
+			_shade = _round([Color(0.05, 0.08, 0.16, 0.6), Color(0.05, 0.08, 0.16, 0.42), Color(0.05, 0.08, 0.16, 0.0)], [0.0, 0.6, 1.0], Vector2(0.78, 0.72), CanvasItemMaterial.BLEND_MODE_MIX)
+			return
 		_night = _round([Color.WHITE, Color(0.84, 0.88, 1.0), NIGHT, NIGHT], [0.0, 0.12, 0.34, 1.0], Vector2(9, 9), CanvasItemMaterial.BLEND_MODE_MUL)
 		_pool = _round([Color(0.26, 0.31, 0.42), Color(0.2, 0.25, 0.36), Color(0.07, 0.09, 0.15), Color(0, 0, 0)], [0.0, 0.45, 0.76, 1.0], Vector2(2.5, 2.5), CanvasItemMaterial.BLEND_MODE_ADD)
 		_shade = _round([Color(0.02, 0.02, 0.08, 0.7), Color(0.02, 0.02, 0.08, 0.5), Color(0.02, 0.02, 0.08, 0.0)], [0.0, 0.6, 1.0], Vector2(0.78, 0.72), CanvasItemMaterial.BLEND_MODE_MIX)
@@ -210,7 +223,12 @@ class Scene extends Node:
 				B._plan("bed")
 				for s in B.birds():
 					var L: Array = LIE[s.h2.slot]
-					s.h2.order("bed", {"at": m.world + Iso.to_world(Vector2(L[0], L[1])), "face": Vector2.from_angle(deg_to_rad(float(L[2])))})
+					# (none in the water, nor on a wall: drawn in till it lies on the grass)
+					var off := Iso.to_world(Vector2(L[0], L[1]))
+					var k := 1.0
+					while k > 0.55 and not m.mgr.map.fits(m.world.x + off.x * k, m.world.y + off.y * k, 0.45):
+						k -= 0.05
+					s.h2.order("bed", {"at": m.world + off * k, "face": Vector2.from_angle(deg_to_rad(float(L[2])))})
 				_heap = [put(look.stands, "heapB0", at + Vector2(0, -0.4)), put(look.stands, "heapF0", at + Vector2(0, 0.4))]
 				_her = put(look.stands, "stand0", at)
 				_her.visible = false
@@ -232,6 +250,12 @@ class Scene extends Node:
 		var b := _e(COVER - 0.02, COVER + 0.06, t) * 0.8 + 0.2 * _e(COVER + 0.3, LONG - 0.1, t)
 		if b > 0.0:
 			var g: Gradient = (_night.texture as GradientTexture2D).gradient
+			if day:
+				# (softly back to the morning, over the whole of what is left)
+				b = _e(COVER - 0.1, LONG - 0.1, t)
+				g.colors = PackedColorArray([Color.WHITE, Color(0.96, 0.95, 0.94).lerp(Color.WHITE, b), DUSK.lerp(Color.WHITE, b), DUSK.lerp(Color.WHITE, b)])
+				_pool.modulate = Color(1.0 - b, 1.0 - b, 1.0 - b)
+				return
 			g.colors = PackedColorArray([Color.WHITE, Color(0.84, 0.88, 1.0).lerp(Color.WHITE, b), NIGHT.lerp(Color.WHITE, b), NIGHT.lerp(Color.WHITE, b)])
 			_pool.modulate = Color(1.0 - b, 1.0 - b, 1.0 - b)
 

@@ -32,6 +32,7 @@ const Iso := preload("res://scripts/iso.gd")
 const Look := preload("res://scripts/look.gd")
 const Monster := preload("res://scripts/monster.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
+const CultAnew := preload("res://scripts/cult_anew.gd")
 const Monsters := preload("res://scripts/monsters.gd")
 const Words := preload("res://scripts/words.gd")
 const FoeWords := preload("res://scripts/foe_words.gd")
@@ -615,7 +616,16 @@ class _RiserPic extends Node2D:
 		var up := 1.0 - (1.0 - k) * (1.0 - k)
 		var d: Dictionary = r["d"]
 		var to: Vector2 = holds.hero.world - r["at"]
-		var f: Dictionary = r["fig"].frame(to.x, to.y, "idle", int(age * r["fig"].fps("idle")) % maxi(1, r["fig"].count(0, "idle")))
+		var f: Dictionary = {}
+		# (THE CULT ANEW, behind cult_anew.gd CULT_ANEW: the look it will have when it is up)
+		if CultAnew.stands_in(r["fig"].name):
+			var got := CultAnew.picture(r["fig"], int(d.get("id", 0)), to, "idle", age)
+			if got.is_empty():
+				return
+			f = got["f"]
+			material = got["mat"]
+		else:
+			f = r["fig"].frame(to.x, to.y, "idle", int(age * r["fig"].fps("idle")) % maxi(1, r["fig"].count(0, "idle")))
 		var tex: Texture2D = f["tex"]
 		Ink.dress(self, tex)
 		var off: Vector2 = f["offset"]

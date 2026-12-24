@@ -30,6 +30,14 @@ func run(main, hero, d: String) -> void:
 		return
 	if M._touch != null:
 		M._touch.set_process(false)
+	# (`--clean=1`: for the owner's film: a Princess of no words and no other name, no INVENTORY button, no lines at the left)
+	if M._arg("clean") == "1":
+		boss.words = []
+		boss.half = []
+		boss.carries = []
+		boss.title = "The Princess"
+		load("res://scripts/hud.gd").FILM_CLEAR = true
+		M.get_tree().process_frame.connect(func() -> void: M.loot.msgs.clear())
 	match M._arg("what"):
 		"moves":
 			await _moves()
@@ -95,6 +103,9 @@ func _moves() -> void:
 		if is_instance_valid(o) and o != boss and o.kind != "pswan":
 			M._monsters.take_off(o)
 	var home: Vector2 = boss.world
+	# (`--at=2,-3`: so many tiles from the middle of her ground)
+	if M._arg("at") != "":
+		home += Vector2(float(M._arg("at").split(",")[0]), float(M._arg("at").split(",")[1]))
 	for q in MOVES:
 		if M._arg("pose") != "" and M._arg("pose") != q[0]:
 			continue
