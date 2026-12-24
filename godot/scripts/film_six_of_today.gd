@@ -3,7 +3,6 @@
 ## `--floor=floor6`. Pictures <dir>/<who>_<nn>.png every `--every=<n>` pictures, if asked. MEASURE <who>: the kit's and the frame's own time, the worst, what was struck out of the sound.
 extends "res://scripts/film_big.gd"
 
-const Talents := preload("res://scripts/talents.gd")
 const ROW := ["warrior", "ranger", "mage", "brawler", "tinkerer", "demon"]
 const WORD := {"warrior": "fire", "ranger": "lightning", "mage": "frost", "brawler": "lightning", "tinkerer": "poison", "demon": ""}
 var _shots := 0
@@ -31,14 +30,16 @@ func foes_at(spots: Array, k: float) -> void:
 		var at: Vector2 = h.world + spots[i]
 		if not M.map.open_at(floori(at.x), floori(at.y)):
 			continue
-		var m = M._monsters.call_up("skeleton", at, 900, -spots[i].normalized())
+		var m = M._monsters.call_up(_kinds[i % _kinds.size()], at, 900, -spots[i].normalized())
 		if m == null:
 			continue
 		m.seen = true
 		m.state = "chase"
 		m.max_life = h.avg_hit(0, 1.0) * k
 		m.life = m.max_life
-		m.speed *= 0.3
+		# (they stand apart: whoever is near enough strikes)
+		m.speed = 0.0
+		m._cd = 1.6 + 0.4 * i
 		foes_.append(m)
 
 
@@ -58,6 +59,7 @@ func _play(secs: float, what_: Callable = Callable()) -> void:
 
 
 var _worst := 0
+var _kinds: Array = ["dagger", "rubbling"]
 
 
 func _face_near() -> void:
@@ -78,6 +80,13 @@ func run(main, hero, d: String) -> void:
 	M.trial = 1
 	M._hud.lesson_t = -1.0
 	M.loot.words = {}
+	if M._arg("kinds") != "":
+		_kinds = Array(M._arg("kinds").split(","))
+	# (his boss far from the film: nobody wakes in it)
+	for m in M._monsters.list:
+		if is_instance_valid(m):
+			m.world = Vector2(-60, -60)
+			m.state = "sleep"
 	var room := _room()
 	var layer := CanvasLayer.new()
 	layer.layer = 120
@@ -86,6 +95,8 @@ func run(main, hero, d: String) -> void:
 	black.color = Color.BLACK
 	black.size = Vector2(4000, 4000)
 	layer.add_child(black)
+	# (the floor's own name gone from the glass first)
+	await M._wait(5.0)
 	var f0 := Engine.get_process_frames()
 	for key in ROW if M._arg("of") == "" else Array(M._arg("of").split(",")):
 		who = key
@@ -94,6 +105,11 @@ func run(main, hero, d: String) -> void:
 		await ready(CASES[key][0], CASES[key][1])
 		_spend(CASES[key][0])
 		h.talents_changed()
+		# (nothing of the hero before in his words)
+		for i in 3:
+			for s_ in ["front", "behind"]:
+				for j in h.loadout.slots(i, s_).size():
+					h.loadout.take(i, s_, j)
 		if WORD.get(key, "") != "":
 			M._w_put(h, 0, "front", [WORD[key]])
 			for i in [1, 2]:

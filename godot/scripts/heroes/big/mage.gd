@@ -241,6 +241,16 @@ func _feed_look() -> void:
 		q["jag"] = el == "lightning"
 		q["flicker"] = w.has("volatile")
 		q["faint"] = false
+		# (the attack kit on: her path's own stuff, or her words': attack_kit.gd; nothing of either, the beam as it was)
+		var kit = h.fx.kit
+		q["made"] = ""
+		if kit.ON:
+			var mat := preload("res://scripts/attack_materials.gd")
+			var of: String = mat.OF.get(el, kit.of_slot(2))
+			if of != "" and of != "own":
+				q["made"] = of
+				var up := Vector2(0.0, 24.0)
+				kit.pile(of).ray(Vector2(look._gx(q["x0"], q["y0"]), look._gy(q["x0"], q["y0"])) * 2.0 - up, Vector2(look._gx(q["x1"], q["y1"]), look._gy(q["x1"], q["y1"])) * 2.0 - up, 14.0, minf(1.0, 0.3 + t / 0.2))
 		k += 1
 
 
