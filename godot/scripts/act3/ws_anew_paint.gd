@@ -423,7 +423,7 @@ static func standing(P, p: Dictionary) -> void:
 					S.thing("met%d" % v, v, o + Vector2(0, -7), o.y, 1.0, 1.0 - 0.8 * c01((t - 0.7) / 0.7))
 				Sail.burn(S, "fire", way, p["lit"], t, 1.15, 88.0, Vector2(-signf(_come(p).x), 0.12), w.x + w.y * 2.0)
 				if t > 0.55:
-					Sail.smoulder(S, "fire", way.slice(0, maxi(4, way.size() * 2 / 3)), t, 34.0 + 16.0 * _h(w.x, 8.0), f * c01((t - 0.55) / 0.4), w.x * 2.0 + w.y, 1.0)
+					Sail.smoulder(S, "fire", way.slice(0, clampi(roundi(way.size() * (0.35 + 0.6 * _h(w.y, 9.0))), 4, way.size())), t, 13.0 + 34.0 * pow(_h(w.x, 8.0), 2.0), f * c01((t - 0.55) / 0.4), w.x * 2.0 + w.y, 1.0)
 		"ice":
 			var F: Dictionary = WS.A("FROST")
 			var fade := c01((dur - t) / 1.0)
