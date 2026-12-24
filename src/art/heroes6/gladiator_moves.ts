@@ -8,7 +8,11 @@ import type { GBones, GLook, GPosed } from './gladiator';
 export const FPS = 30;
 export type GP = Partial<GBones>;
 export interface GKey { f: number; p: GP; /** arrives at speed (a blow): the curve is not flattened here */ through?: boolean }
-export interface GMove { keys: readonly GKey[]; rest: GBones; loop?: boolean; /** pictures in which a blow lands */ hits?: readonly number[]; n: number }
+export interface GMove { keys: readonly GKey[]; rest: GBones; loop?: boolean; /** pictures in which a blow lands */ hits?: readonly number[]; n: number; /** how much of him is in THE GUARD at picture `f`, 0 to 1: the right arm, the left (two swords); without it his keys alone */ guard?: (f: number) => Guard }
+/** `sway`: how far the fists go forward and back with his stride, the right as it says, the left against it. `back`, 0 to 1: a blow being wound up inside
+ * the guard: the fists drawn back along his hips, the points opening; -1 to 0: the other way, the points dipping and turned in toward each
+ * other. */
+export interface Guard { r: number; l?: number; sway?: number; back?: number; /** with `back`: the points stay straight ahead (a stab) */ stab?: boolean }
 
 const EXTRA = { spin: 0, tumble: 0, tz: 26, ox: 0, oy: 0, oz: 0, sAz: 20, sEl: 6, hold: 0, shield: 1, helm: 1, fire: 0, pin: 0, finger: 0, laidSword: 0, laidShield: 0 };
 const BASE: GBones = { ...standing(G_BUILD), ...EXTRA };
@@ -93,8 +97,75 @@ function pins(m: GMove): V3[] {
   PINS.set(m, out);
   return out;
 }
+/** THE GUARD (his own pick of December, docs/mockups/heroes6_idles/gladiator_arms/standing_after.png): the fist closed round the grip low beside his own hip, thumb up, the elbow behind it, the blade
+ * forward and rising out of the fist. Found picture by picture from where his hip is, so that it never drifts across his belly; into a blow and home again the arm carries it, the blade by the
+ * shortest way round. In his own frame, before he is turned or tumbled. */
+export const GUARD = { fore: 2.8, out: 10.6, up: -3.4, rise: 33, aside: -8, elbow: 0 };
+const RAD = Math.PI / 180, v3dot = (a: readonly number[], b: readonly number[]): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const aimOf = (az: number, el: number): V3 => [Math.cos(el * RAD) * Math.cos(az * RAD), Math.cos(el * RAD) * Math.sin(az * RAD), Math.sin(el * RAD)];
+/** Two ways, `k` of the way from the one to the other by the shortest way round. */
+const between = (a: V3, b: V3, k: number): V3 => { const t = Math.acos(Math.max(-1, Math.min(1, v3dot(a, b)))); if (t < 1e-3) return b; const x = Math.sin((1 - k) * t) / Math.sin(t), y = Math.sin(k * t) / Math.sin(t); return [a[0] * x + b[0] * y, a[1] * x + b[1] * y, a[2] * x + b[2] * y]; };
+const over = (v: number, most: number): number => Math.max(0, v - most) ** 2;
+/** How far a blade held in `hand` along `g` is into his thighs and shins (0: clear of them). */
+const legs = (s: ReturnType<typeof solve>, hand: V3, g: V3): number => {
+  let sum = 0;
+  for (const [a, b, r] of [[s.hipL, s.kneeL, 5], [s.hipR, s.kneeR, 5], [s.kneeL, s.ankleL, 4.4], [s.kneeR, s.ankleR, 4.4]] as const) for (const u of [6, 11, 17, 23]) {
+    const p = [0, 1, 2].map((i) => hand[i] + g[i] * u - a[i]), d = [0, 1, 2].map((i) => b[i] - a[i]), t = Math.max(0, Math.min(1, v3dot(p, d) / v3dot(d, d)));
+    sum += over(r, Math.hypot(p[0] - d[0] * t, p[1] - d[1] * t, p[2] - d[2] * t));
+  }
+  return sum;
+};
+/** THE HAND FINDS ITS PLACE: as low at the hip and as near GUARD as a straight wrist and an elbow kept in behind it allow: how high the fist, how the blade lies, how the elbow hangs. */
+function settle(q: GBones, left: boolean, go: number, back: number, stab = false): { h: V3; az: number; el: number; e: number } {
+  const sg = left ? 1 : -1, s0 = solve(G_BUILD, q as Posed), hip = left ? s0.hipL : s0.hipR;
+  // (up, aside, rise, elbow, fore)
+  const fore = GUARD.fore - (stab ? 6.6 : back > 0 ? 4.4 : 2.4) * back, open = GUARD.aside + (stab ? 6 : back > 0 ? 23 : 9) * back, rise = GUARD.rise + (stab ? -12 : back > 0 ? 4 : 15) * back;
+  let x = [GUARD.up, open, rise, GUARD.elbow, fore];
+  const place = (v: number[]): V3 => [hip[0] + v[4] + go, s0.pelvis[1] + sg * GUARD.out, hip[2] + v[0] + go * 0.2];
+  const cost = (v: number[]): number => {
+    const h = place(v), s = solve(G_BUILD, { ...q, ...(left ? { lhIn: 2, lhx: h[0], lhy: h[1], lhz: h[2], le: v[3] } : { rhIn: 2, rhx: h[0], rhy: h[1], rhz: h[2], re: v[3] }) } as Posed);
+    const hand = left ? s.handL : s.handR, el = left ? s.elbowL : s.elbowR, sh = left ? s.shoulderL : s.shoulderR, d = [hand[0] - el[0], hand[1] - el[1], hand[2] - el[2]], l = Math.hypot(...d), fd = d.map((c) => c / l), g = aimOf(sg * v[1], v[2]);
+    const fl = Math.hypot(fd[0], fd[1]) || 1, side = [-fd[1] / fl, fd[0] / fl, 0], slant = Math.acos(Math.max(-1, Math.min(1, v3dot(g, fd)))) / RAD, aside = Math.abs(Math.asin(Math.max(-1, Math.min(1, v3dot(g, side)))) / RAD);
+    return over(slant, 83) + over(45, slant) + over(aside, 19) + 3 * over((el[1] - sh[1]) * sg, 4.5) + 30 * over((el[1] - hand[1]) * sg, 0.9) + 14 * legs(s, hand, g) + 4 * over(el[0] - hand[0], -2.2) + 6 * over(v[0], 4.4) + over(Math.abs(v[1]), 16) * 4 + over(v[2], 37) * 4 + over(17, v[2]) * 4 + 6 * over(v[4], 5.5) + 9 * over(-2.3, v[4]) + 10 * over(hip[2] - hand[2], 3) + 10 * over(hand[0] - hip[0], 6) + 4 * over(7.4, (hand[1] - s.pelvis[1]) * sg)
+      + 0.5 * (v[0] - GUARD.up) ** 2 + 0.03 * (v[1] - open) ** 2 + 0.06 * (v[2] - rise) ** 2 + 0.002 * v[3] ** 2 + 0.6 * (v[4] - fore) ** 2;
+  };
+  const down = (from: number[]): [number, number[]] => {
+    let y0 = from, c = cost(y0);
+    for (const step of [2, 1, 0.5, 0.25, 0.12]) for (let again = 0; again < 8; again++) {
+      let moved = false;
+      for (let i = 0; i < 5; i++) for (const d of [1, -1]) { const y = [...y0]; y[i] += d * step * [1, 4, 3, 9, 1][i]; const e = cost(y); if (e < c - 1e-9) { y0 = y; c = e; moved = true; break; } }
+      if (!moved) break;
+    }
+    return [c, y0];
+  };
+  let best = down(x);
+  // (coiled far round, the elbow may have to go the other way about: looked for only where the plain way leaves the wrist bent)
+  if (best[0] > 45) for (const e of [-70, -35, 35, 70]) { const other = down([0, 8, 30, e, fore]); if (other[0] < best[0] - 8) best = other; }
+  x = best[1];
+  return { h: place(x), az: sg * x[1], el: x[2] + go * 0.8, e: x[3] };
+}
+const SETTLED = new WeakMap<GMove, Map<number, GBones>>();
+function guarded(m: GMove, q: GBones, f: number): GBones {
+  const w = m.guard?.(f);
+  if (!w || (w.r <= 0 && !(w.l && w.l > 0))) return q;
+  let have = SETTLED.get(m);
+  if (!have) SETTLED.set(m, (have = new Map()));
+  const known = have.get(f);
+  if (known) return known;
+  const s = solve(G_BUILD, q as Posed), out = { ...q };
+  for (const left of [false, true]) {
+    const k = left ? (w.l ?? 0) : w.r;
+    if (k <= 0) continue;
+    const was = left ? s.handL : s.handR, t = settle(q, left, (w.sway ?? 0) * (left ? -1 : 1), w.back ?? 0, w.stab), h = [0, 1, 2].map((i) => was[i] + (t.h[i] - was[i]) * k);
+    const d = between(aimOf(left ? (q.lAz ?? 0) : q.wAz, left ? (q.lEl ?? 0) : q.wEl), aimOf(t.az, t.el), k), az = Math.atan2(d[1], d[0]) / RAD, el = Math.asin(Math.max(-1, Math.min(1, d[2]))) / RAD;
+    if (left) Object.assign(out, { lhIn: 2, lhx: h[0], lhy: h[1], lhz: h[2], le: q.le + (t.e - q.le) * k, lAz: az, lEl: el });
+    else Object.assign(out, { rhIn: 2, rhx: h[0], rhy: h[1], rhz: h[2], re: q.re + (t.e - q.re) * k, wAz: az, wEl: el, wRoll: q.wRoll * (1 - k) });
+  }
+  have.set(f, out);
+  return out;
+}
 export function at(m: GMove, f: number): GBones {
-  const q = rawAt(m, f);
+  const q = guarded(m, rawAt(m, f), f);
   if (m.loop) return q;
   const p = pins(m), g = Math.max(0, Math.min(m.n - 1, f)), i = Math.floor(g), j = Math.min(m.n - 1, i + 1), u = g - i;
   return { ...q, ox: q.ox + p[i][0] * (1 - u) + p[j][0] * u, oy: q.oy + p[i][1] * (1 - u) + p[j][1] * u };

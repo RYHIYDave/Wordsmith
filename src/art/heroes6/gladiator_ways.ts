@@ -1,7 +1,7 @@
 // THE GLADIATOR'S OTHER TWO WAYS: ONE long sword (the duellist: slow, long, exact) and TWO short ones (the dancer: never still). No shield anywhere. The same man,
 // the same painter (gladiator.ts), poses of their own; the shield's lists (gladiator_moves.ts) know nothing of this file. Thirty pictures a second.
 import { MOVES, REST, at as atOf } from './gladiator_moves';
-import type { GKey, GMove, GP } from './gladiator_moves';
+import type { GKey, GMove, GP, Guard } from './gladiator_moves';
 import type { GBones } from './gladiator';
 
 const k = (f: number, p: GP, through = false): GKey => ({ f, p, through });
@@ -32,9 +32,9 @@ const A1: GP = { ...ARM_L, ...ARM_R, yaw: 8, twist: 6, wAz: 12, wEl: 18 }, A2: G
 const OUT: GP = { ...ARM_R, lhIn: 1, lhx: 15, lhy: 2, lhz: -2, le: 0, yaw: -8, twist: 0 };
 const NEXT = ARM_R, GOT: GP = { ...ARM_R, rhx: 10, rhz: -6 };
 const F0 = Object.fromEntries(Object.entries(MOVES).map(([k0, m]) => [k0, forward(m)])) as Record<string, GMove>;
-export const SHIELD: Record<string, GMove> = { ...F0, rest: { rest: S, keys: [{ f: 0, p: {} }, { f: 1, p: {} }], n: 1 }, stand: STAND_F, run: RUN_F,
+const SHIELD0: Record<string, GMove> = { ...F0, rest: { rest: S, keys: [{ f: 0, p: {} }, { f: 1, p: {} }], n: 1 }, stand: STAND_F, run: RUN_F,
   // (the sword goes back round beside him, not through him)
-  tap1: ((m: GMove): GMove => ({ ...m, keys: [m.keys[0], { f: 2, p: { ...atOf(m, 2), rhx: 1, rhy: -11, rhz: -6, wAz: -14, wEl: 10 }, through: true }, ...m.keys.slice(1)] }))(mend(F0.tap1, { 15: A1 })), tap2: mend(F0.tap2, { 0: A1, 16: A2 }), tap3: mend(F0.tap3, { 0: A2 }), tap1_home: mend(F0.tap1_home, { 0: A1 }), tap2_home: mend(F0.tap2_home, { 0: A2 }),
+  tap1: ((m: GMove): GMove => ({ ...m, keys: [m.keys[0], { f: 2, p: { ...atOf(m, 2), rhx: 1, rhy: -11, rhz: -6, wAz: -14, wEl: 10 }, through: true }, ...m.keys.slice(1)] }))(mend(F0.tap1, { 4: { rhIn: 2, rhx: -27.6, rhy: -10.5, rhz: 23.8, wAz: -3, wEl: 11 }, 15: A1 })), tap2: mend(F0.tap2, { 0: A1, 4: { wAz: 16, wEl: 28 }, 5: { rhx: -3, rhy: -9, rhz: -11, wAz: -34, wEl: 24 }, 7: { rhx: -7, rhy: -9, rhz: -10, wAz: -62, wEl: 18 }, 16: A2 }), tap3: mend(F0.tap3, { 0: A2 }), tap1_home: mend(F0.tap1_home, { 0: A1 }), tap2_home: mend(F0.tap2_home, { 0: A2 }),
   hold: mend(F0.hold, { 28: ARM_L }), hold_on: mend(F0.hold_on, { 0: ARM_L, 8: ARM_L, 16: ARM_L }), hold_end: mend(F0.hold_end, { 0: ARM_L }),
   roll: mend(F0.roll, { 10: { ...ARM_L, ...NEXT, rhx: 9 }, 11: { ...ARM_L, ...NEXT } }),
   big_go: mend(F0.big_go, { 20: OUT }), big_wait: mend(F0.big_wait, { 0: OUT, 12: { ...OUT, lhz: -1.2 }, 24: OUT }),
@@ -142,8 +142,8 @@ const CROSSED: GP = { px: 7, pz: -9, yaw: 0, twist: 0, pitch: 14, bend: 14, rhx:
 /** ONE: right, left, in one breath, from outside in; the blades cross before him. */
 const T_TAP1 = two(14, [
   k(0, {}),
-  k(4, { px: -19, pz: -6, lfz: 2.4, lfp: -14, yaw: -26, twist: -32, pitch: -4, bend: -8, rhx: -10, rhy: -14, rhz: 8, re: -10, wAz: -166, wEl: 34, lhx: 0, lhy: 16, lhz: 9, le: -10, lAz: 120, lEl: 50, lfx: 9, rfx: -8 }),
-  k(5, { px: 15, pz: -8.5, yaw: 10, twist: 14, pitch: 14, bend: 8, faceUp: 2, rhIn: 1, rhx: 20, rhy: 4, rhz: 0, re: 0, wAz: 6, wEl: 14, lhIn: 1, lhx: 4, lhy: 15, lhz: 10, lAz: 92, lEl: 46, lfx: 18, lfy: 2, lft: 4, rfx: -9, rfp: 44, rfz: 5.4, rft: -20 }, true),
+  k(4, { px: -19, pz: -6, lfz: 2.4, lfp: -14, yaw: -26, twist: -32, pitch: -4, bend: -8, rhx: -10, rhy: -13, rhz: 4, re: -10, wAz: -158, wEl: 34, lhx: 0, lhy: 14, lhz: 3, le: -10, lAz: 92, lEl: 54, lfx: 9, rfx: -8 }),
+  k(5, { px: 15, pz: -8.5, yaw: 10, twist: 14, pitch: 14, bend: 8, faceUp: 2, rhIn: 1, rhx: 20, rhy: 4, rhz: 0, re: 0, wAz: 6, wEl: 14, lhIn: 1, lhx: 3, lhy: 14, lhz: 7, lAz: 90, lEl: 48, lfx: 18, lfy: 2, lft: 4, rfx: -9, rfp: 44, rfz: 5.4, rft: -20 }, true),
   k(6, { px: 12, pz: -9, yaw: 0, twist: 0, pitch: 16, bend: 10, faceUp: 2, rhIn: 1, rhx: 17, rhy: 8, rhz: -4, re: 0, wAz: 22, wEl: 34, lhIn: 1, lhx: 18, lhy: -3, lhz: 6, le: 0, lAz: -10, lEl: -8, lfx: 18, lfy: 2, lft: 4, rfx: -9, rfp: 44, rfz: 5.4, rft: -20 }, true),
   k(8, { px: 12, pz: -9, yaw: 0, twist: 0, pitch: 16, bend: 10, faceUp: 2, rhIn: 1, rhx: 13, rhy: 15, rhz: -7, re: 0, wAz: 84, wEl: 34, lhIn: 1, lhx: 16, lhy: -9, lhz: 5, le: 0, lAz: -34, lEl: -26, lfx: 18, lfy: 2, lft: 4, rfx: -9, rfp: 40, rfz: 5, rft: -20 }, true),
   k(14, { ...CROSSED }),
@@ -151,8 +151,8 @@ const T_TAP1 = two(14, [
 /** TWO: torn open: both backhanded, the chest out, one arm high and one low. */
 const T_TAP2 = two(16, [
   k(0, { ...CROSSED }),
-  k(4, { px: -1, pz: -13, yaw: 6, twist: 14, pitch: 18, bend: 24, rhx: 10, rhy: 13, rhz: -4, wAz: 140, wEl: 12, lhx: 13, lhy: -12, lhz: -8, lAz: -130, lEl: 10, lfx: 11, lfz: 2.4, lfp: -14 }),
-  k(5, { px: 11, pz: -4, yaw: -2, twist: -2, pitch: 6, bend: -12, faceUp: 10, rhIn: 1, rhx: 18, rhy: -4, rhz: 7, re: 0, wAz: -12, wEl: 24, lhIn: 1, lhx: 18, lhy: 4, lhz: -4, le: 0, lAz: 14, lEl: -6, lfx: 16, lfy: 2, lfp: 0, rfx: -9, rfp: 50, rfz: 7 }, true),
+  k(4, { px: -1, pz: -13, yaw: 6, twist: 14, pitch: 18, bend: 24, rhx: 4, rhy: 4, rhz: -9, wAz: 105, wEl: -4, lhx: 3, lhy: -3, lhz: -9.5, lAz: -94, lEl: 10, lfx: 11, lfz: 2.4, lfp: -14 }),
+  k(5, { px: 11, pz: -4, yaw: -2, twist: -2, pitch: 6, bend: -12, faceUp: 10, rhIn: 1, rhx: 18.6, rhy: -3, rhz: 9, re: 0, wAz: -6, wEl: 36, lhIn: 1, lhx: 18, lhy: 4, lhz: -4, le: 0, lAz: 14, lEl: -6, lfx: 16, lfy: 2, lfp: 0, rfx: -9, rfp: 50, rfz: 7 }, true),
   k(8, { px: 11, pz: -3.5, yaw: -10, twist: -14, pitch: -2, bend: -22, faceUp: 14, rhIn: 1, rhx: 11, rhy: -10, rhz: 13, re: 0, wAz: -56, wEl: 40, lhIn: 1, lhx: 12, lhy: 11, lhz: -9, le: 0, lAz: 56, lEl: -18, lfx: 16, lfy: 2, rfx: -9, rfp: 50, rfz: 7 }, true),
   k(16, {}),
 ], { hits: [5] });
@@ -160,7 +160,7 @@ const T_TAP2 = two(16, [
 const AIR: GP = { px: 6, pz: -3, pitch: 12, bend: -4, yaw: 6, twist: 14, side: 6, faceUp: 2, rhIn: 0, rhx: 7, rhy: -18, rhz: 9, re: 0, wAz: -58, wEl: 26, lhIn: 0, lhx: 7, lhy: 17, lhz: -9, le: 0, lAz: 62, lEl: -12, lfx: 9, lfy: 1, lfz: 10, lfp: 24, lft: 4, lk: 10, rfx: -11, rfy: -3, rfz: 12, rfp: 74, rft: -24, rk: -20 };
 const T_TAP3 = two(22, [
   k(0, {}),
-  k(6, { px: -12, pz: -16, yaw: -28, twist: -38, pitch: 16, bend: 14, rhx: -10, rhy: -12, rhz: 1, wAz: -168, wEl: 12, lhx: 13, lhy: -6, lhz: -3, lAz: -40, lEl: 10, rfp: 10, rfz: 1 }),
+  k(6, { px: -12, pz: -16, yaw: -28, twist: -38, pitch: 16, bend: 14, rhx: -8, rhy: -12, rhz: -4, wAz: -140, wEl: 22, lhx: 13, lhy: -4, lhz: 1, lAz: -22, lEl: 36, rfp: 10, rfz: 1 }),
   k(7, { ...AIR, spin: 100, oz: 12, px: 2, rhx: 6, rhy: -18, wAz: -80, wEl: 10 }, true),
   k(8, { ...AIR, spin: 328, faceTurn: 24, oz: 16, px: 17, rhy: -5, rhx: 18, wAz: 14, wEl: 12 }, true),
   k(11, { ...AIR, spin: 366, oz: 9, px: 8, rhx: 14, rhy: 0, rhz: 2, wAz: 34, wEl: 8 }, true),
@@ -242,5 +242,28 @@ const T_HOME = two(12, [
 
 export const ONE: Record<string, GMove> = { rest: one(1, [k(0, {}), k(1, {})]), tap1: O_TAP1, tap2: O_TAP2, tap3: O_TAP3, hold: O_HOLD, big_1: O_BIG[0], big_2: O_BIG[1], big_3: O_BIG[2], big_go: O_GO };
 
-export const TWO: Record<string, GMove> = { rest: two(1, [k(0, {}), k(1, {})]), tap1: T_TAP1, tap2: T_TAP2, tap3: T_TAP3, hold: T_HOLD, big_1: T_BIG[0], big_2: T_BIG[1], big_3: T_BIG[2], up: T_UP, cut: T_CUT, leap: T_LEAP, home: T_HOME,
+const TWO0: Record<string, GMove> = { rest: two(1, [k(0, {}), k(1, {})]), tap1: T_TAP1, tap2: T_TAP2, tap3: T_TAP3, hold: T_HOLD, big_1: T_BIG[0], big_2: T_BIG[1], big_3: T_BIG[2], up: T_UP, cut: T_CUT, leap: T_LEAP, home: T_HOME,
   stand: T_STAND, stand2: T_FLOURISH, run: T_RUN, town_stand: inTown(MOVES.town_stand), town_walk: inTown(MOVES.town_walk), tap1_home: two(8, [k(0, { ...CROSSED }), k(8, {})]), roll: T_ROLL, big_in: T_BIG_IN, struck_f: T_STRUCK_F, struck_b: T_STRUCK_B, fall: T_FALL };
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------
+// THE GUARD, where he is in it (gladiator_moves.ts GUARD): all of a stand, a run, a blow he takes; the first and the last pictures of whatever he does; between them the blow is its own.
+/** From the guard till picture `a`, out of it by `b`; on his way back from `c`, in it again from `d`. */
+const ease = (u: number): number => { const x = Math.max(0, Math.min(1, u)); return x * x * (3 - 2 * x); };
+const span = (a: number, b: number, c = 1e9, d = 1e9 + 1): ((f: number) => number) => (f) => (f <= a ? 1 : f < b ? 1 - ease((f - a) / (b - a)) : f <= c ? 0 : f < d ? ease((f - c) / (d - c)) : 1);
+const always = (): number => 1;
+const held = (all: Record<string, GMove>, how: Record<string, (f: number) => Guard>): Record<string, GMove> => Object.fromEntries(Object.entries(all).map(([k0, m]) => [k0, how[k0] ? { ...m, guard: how[k0] } : m]));
+/** (the two quick cuts of two swords, which land in the fifth picture: how much of the guard is left in the second, the third, the fourth) */
+const off = (two2: number, three: number, four: number, five: number, c: number, d: number) => (f: number): number => { const t = [1, 1, two2, three, four, five], i = Math.floor(f); return f < 5 ? t[i] + (t[i + 1] - t[i]) * (f - i) : f <= c ? 0 : f < d ? ease((f - c) / (d - c)) : 1; };
+const inR = (g: (f: number) => number) => (f: number): Guard => ({ r: g(f) }), inBoth = (g: (f: number) => number, l = g) => (f: number): Guard => ({ r: g(f), l: l(f) });
+/** (a blow of two swords, wound up from its first picture: the fists go back along his hips while they are still in the guard) */
+const coiled = (g: (f: number) => number, till = 3, way = 1) => (f: number): Guard => ({ r: g(f), l: g(f), back: f <= till + 1 ? way * Math.min(1, f / till) : 0 });
+const stride = (n: number, two = false) => (f: number): Guard => ({ r: 1, ...(two ? { l: 1 } : {}), sway: 1.5 * Math.cos((f / n) * 2 * Math.PI) });
+export const SHIELD: Record<string, GMove> = held(SHIELD0, {
+  rest: inR(always), stand: inR(always), cheer: inR(span(3, 9, 42, 50)), beat: inR(span(3, 7, 25, 32)), run: stride(16), run_bare: stride(16), big_wait: inR(always), struck_f: inR(always), struck_b: inR(always),
+  tap1: (f) => ({ r: span(3, 4, 7, 12)(f), back: f < 5 ? Math.min(1, f / 3) : 0, stab: true }), tap2: inR(span(3, 5, 7, 12)), tap3: (f) => ({ r: span(3, 6, 13, 19)(f), back: f < 6 ? 0.95 * Math.min(1, f / 2) : 0 }), tap1_home: inR(always), tap2_home: inR(always), hold: inR(span(3, 7)), hold_end: inR(span(-2, -1, 0, 7)), roll: inR(always),
+  big_in: inR(span(3, 8)), big_go: inR(span(-2, -1, 9, 17)), big_end: inR(always), fall: inR(span(0, 7)),
+});
+export const TWO: Record<string, GMove> = held(TWO0, {
+  rest: inBoth(always), stand: inBoth(always), stand2: inBoth(span(3, 5, 29, 36), span(3, 19, 29, 36)), run: stride(16, true), struck_f: inBoth(always), struck_b: inBoth(always),
+  tap1: coiled(off(0.94, 0.33, 0, 0, 7, 11), 2), tap2: coiled(off(0.96, 0.2, 0, 0, 8, 13), 2, -1), tap3: coiled(span(3, 6, 14, 19)), tap1_home: inBoth(always), hold: inBoth(span(3, 7, 45, 51)), roll: inBoth(always), big_in: inBoth(span(3, 8)), home: inBoth(span(-2, -1, 6, 9)), fall: inBoth(span(0, 7)),
+});

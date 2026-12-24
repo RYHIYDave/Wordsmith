@@ -308,7 +308,7 @@ export function build(p: GPosed, st: Stage, around: GAround): Solid7 {
     } else {
       // (three bands above the elbow, three below, each lapped under the one before it)
       for (let i = 0; i < 3; i++) b.loft(`band${i}`, bronze, [U(0.2 + i * 0.26, aS + 0.7 - i * 0.12), U(0.36 + i * 0.27, aS + 1.4 - i * 0.2), U(0.48 + i * 0.27, aS + 0.6 - i * 0.2)], { cap: [true, true], dk: (k) => (k ? -0.12 : 0.08) });
-      for (let i = 0; i < 3; i++) b.loft(`cuff${i}`, bronze, [V(-0.05 + i * 0.27, aE + 1.0 - i * 0.24), V(0.16 + i * 0.27, aE + 1.6 - i * 0.3), V(0.27 + i * 0.27, aE + 0.7 - i * 0.3)], { cap: [true, true], dk: (k) => (k ? -0.12 : 0.08) });
+      for (let i = 0; i < 3; i++) b.loft(`cuff${i}`, bronze, [V(-0.05 + i * 0.235, aE + 1.0 - i * 0.24), V(0.14 + i * 0.235, aE + 1.6 - i * 0.3), V(0.24 + i * 0.235, aE + 0.7 - i * 0.3)], { cap: [true, true], dk: (k) => (k ? -0.12 : 0.08) });
       // THE SHOULDER GUARD: one tall plate that stands up beside his helm, and a cap under it
       b.loft('cap', bronze, [[-52, 4.6], [6, 5.4], [70, 6.0]].map(([dg, r]) => {
         const way = norm(add(mul(cu, Math.cos(dg * D)), mul(outS, Math.sin(dg * D))));
@@ -331,9 +331,16 @@ export function build(p: GPosed, st: Stage, around: GAround): Solid7 {
       b.loft('thumbL', skin, ([[-0.4, 1.8, 0.9], [1.8, 4.0, 0.8]] as const).map(([x, y, w]) => [H(x - w, y, 0), H(x, y, w), H(x + w, y, 0), H(x, y, -w)]), { cap: [true, true], dk: () => 0.08 });
       continue;
     }
-    const F = [[-2.6, 1.1, 2.0], [-0.4, 2.3, 2.4], [1.4, 2.3, 2.5], [2.6, 0.8, 2.5], [2.3, -1.6, 2.4], [0.2, -2.1, 2.3]] as const;
+    // (as large as a fist round a hilt is: the back of it, the knuckles' ridge, four fingers told apart by their seams, the thumb over them)
+    const big = held ? 1.16 : 1;
+    b.loft(`wrist${S}`, skin, [ring(at3(hand, fd, -3.4), mul(sq(cu, fd), aW + 0.1), mul(norm(cross(fd, sq(cu, fd))), aW + 0.1), 6), ring(at3(hand, fd, -0.6), mul(sq(cu, fd), aW - 0.1), mul(norm(cross(fd, sq(cu, fd))), aW - 0.1), 6)], { dk: () => -0.04 });
+    const F = ([[-2.6, 1.1, 2.0], [-0.4, 2.3, 2.4], [1.4, 2.3, 2.5], [2.6, 0.8, 2.5], [2.3, -1.6, 2.4], [0.2, -2.1, 2.3]] as const).map(([x, o, w]) => [x * big, o * big, w * big] as const);
     const edge = ([x, o, w]: readonly [number, number, number], t: number): V3 => at3(hand, reach, x, bh, o, g, t * w);
-    for (let i = 0; i < 6; i++) b.quad(`fist${S}`, skin, edge(F[i], -1), edge(F[(i + 1) % 6], -1), edge(F[(i + 1) % 6], 1), edge(F[i], 1), i === 1 ? 0.12 : i === 2 ? 0 : -0.12);
+    for (let i = 0; i < 6; i++) {
+      // (the fingers, from the knuckles round to the palm: four, each a little darker or lighter than the next)
+      if (held && (i === 2 || i === 3)) for (let j = 0; j < 4; j++) b.quad(`fist${S}`, skin, edge(F[i], -1 + j * 0.5), edge(F[(i + 1) % 6], -1 + j * 0.5), edge(F[(i + 1) % 6], -0.5 + j * 0.5), edge(F[i], -0.5 + j * 0.5), (i === 2 ? 0.04 : -0.06) + (j % 2 ? 0.12 : -0.1));
+      else b.quad(`fist${S}`, skin, edge(F[i], -1), edge(F[(i + 1) % 6], -1), edge(F[(i + 1) % 6], 1), edge(F[i], 1), i === 1 ? 0.12 : i === 2 ? 0 : -0.12);
+    }
     for (const t of [-1, 1]) for (let i = 1; i < 5; i++) b.tri(`fist${S}`, skin, edge(F[0], t), edge(F[i], t), edge(F[i + 1], t), -0.05);
     const tb = ([x, y, o, r]: readonly [number, number, number, number]): V3[] => [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([i, j]) => at3(at3(hand, reach, x, g, y, bh, o), g, i * r, bh, j * r));
     b.loft(`thumb${S}`, skin, [tb([-1.6, 0.9, -1.0, 1.1]), tb([0.6, 2.1, -2.5, 1.1]), tb([2.3, 1.7, -2.5, 0.8])], { cap: [true, true], dk: () => 0.06 });
@@ -485,15 +492,17 @@ export function sword(b: Solid7, w: { hilt: V3; way: V3; edge: V3; long: number;
   const g = w.way, e = sq(w.edge, g), n = norm(cross(g, e)), nm = `sword${w.hand}`;
   const P = (u: number, x: number, z = 0): V3 => at3(w.hilt, g, u, e, x, n, z);
   const L = w.long, long2 = L > 35, big = long2 ? 1.45 : L > 25 ? 1.15 : 1;
-  const prof: readonly (readonly [number, number])[] = (long2 ? [[3.6, 2.2], [L * 0.5, 1.85], [L * 0.84, 2.1], [L + 3.2, 0.1]] : [[3.6, 2.3], [L * 0.45, 1.75], [L * 0.76, 2.35], [L + 3.2, 0.1]]).map(([u, x]) => [u, x * big] as const);
+  const prof: readonly (readonly [number, number])[] = (long2 ? [[4.2, 2.2], [L * 0.5, 1.85], [L * 0.84, 2.1], [L + 3.2, 0.1]] : [[4.2, 2.3], [L * 0.45, 1.75], [L * 0.76, 2.35], [L + 3.2, 0.1]]).map(([u, x]) => [u, x * big] as const);
   for (const z of [1, -1]) for (let i = 0; i < 3; i++) {
     const [u0, x0] = prof[i], [u1, x1] = prof[i + 1];
     for (const sg of [1, -1]) b.quad(nm + (sg > 0 ? 'a' : 'b'), steel, P(u0, 0, 0.75 * z), P(u1, 0, i === 2 ? 0 : 0.75 * z), P(u1, x1 * sg), P(u0, x0 * sg), sg > 0 ? 0.14 : -0.06);
     if (i < 2) b.quad(nm + 'c', core, P(u0, 0.55, 0.8 * z), P(u1, 0.55, 0.8 * z), P(u1, -0.55, 0.8 * z), P(u0, -0.55, 0.8 * z));
   }
-  b.block(nm + 'guard', m.bronze, P(2.9, 0), mul(e, 3.5 * big), mul(g, 0.9), mul(n, 1.2), 0.05);
-  b.loft(nm + 'grip', m.leather, [ring(P(long2 ? -9.4 : -3.0, 0), mul(e, 0.9), mul(n, 0.9), 5), ring(P(2.2, 0), mul(e, 0.9), mul(n, 0.9), 5)]);
-  b.ball(nm + 'pommel', m.bronze, P(long2 ? -10.6 : -4.2, 0), mul(e, 1.8), mul(n, 1.8), mul(g, 1.6), 3, 6, 0.05);
+  // (guard and pommel stand clear of the fist, before it and behind it, and brighter than the bands on his arm: one sees that he HOLDS it)
+  const hilt = b.stuff({ ramp: BRONZE, gain: 1.3, lift: 0.2, steps: [1, 2, 3, 4, 5, 5, 6], seam: 0.5, whole: 5, takes: 0, least: 3 });
+  b.block(nm + 'guard', hilt, P(3.6, 0), mul(e, 4.0 * big), mul(g, 0.95), mul(n, 1.7), 0.05);
+  b.loft(nm + 'grip', m.leather, [ring(P(long2 ? -9.4 : -4.2, 0), mul(e, 0.9), mul(n, 0.9), 5), ring(P(2.8, 0), mul(e, 0.9), mul(n, 0.9), 5)]);
+  b.ball(nm + 'pommel', hilt, P(long2 ? -10.6 : -5.2, 0), mul(e, 2.0), mul(n, 2.0), mul(g, 1.8), 3, 6, 0.05);
   b.glows.push({ a: P(4, 0), b: P(L, 0), r: 4, k: 0.55 });
 }
 

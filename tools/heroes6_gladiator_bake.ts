@@ -20,6 +20,7 @@ import { stage } from '../src/art/skin';
 import { turnedStage } from '../src/art/warrior_up';
 import type { V3 } from '../src/art/skeleton';
 import { edgeOf, png } from './heroes6_gladiator_lib';
+import { looked } from './heroes6_gladiator_hold_seen';
 import { swordAlone } from './heroes6_gladiator_icons';
 
 // (HIS TWO WAYS, each a file of its own: WAY=two for the two swords; else sword and shield)
@@ -97,7 +98,12 @@ function paint(name: string, side: number): Painted {
   const at = (p: V3): [number, number] => { const [x, y] = st.at(p); return [r1(x / 2), r1(y / 2)]; };
   const out: Painted = { list: name, side, pics: [], tip: [], root: [], crest: [] };
   let last: readonly [V3, V3] = edgeOf(of(0), L.what ?? 'R') ?? [of(0).s.elbowR, of(0).s.handR];
-  const drawn = L.f.map((f) => { const p = of(f); return paintGladiator(p, S, { prev: m.loop || f >= 1 ? of(f - 1) : p, past: m.loop || f >= 3 ? of(f - 3) : of(0), wind: m.loop ? f / m.n : 0, still: ROUND.includes(name) || name.startsWith('run') || name === 'town_walk' ? null : lightOf(f) }); });
+  const drawn = L.f.map((f) => {
+    const p = of(f), round = { prev: m.loop || f >= 1 ? of(f - 1) : p, past: m.loop || f >= 3 ? of(f - 3) : of(0), wind: m.loop ? f / m.n : 0, still: ROUND.includes(name) || name.startsWith('run') || name === 'town_walk' ? null : lightOf(f) }, d = paintGladiator(p, S, round), g = m.guard?.(f);
+    // (in the guard: no scrap of a blade beside his face, a shoulder or the crest)
+    if (g && g.r >= 1 && (g.l ?? 1) >= 1) looked(p, S, d.px as never, paintGladiator(p, S, { ...round, no: 'blades' }).px as never, true);
+    return d;
+  });
   L.f.forEach((f, i0) => {
     // (while he stands no dot blinks for one picture: against the picture before it and the one after)
     const p = of(f), N = drawn.length, px = L.still ? steady([-1, 0, 1].map((d) => drawn[(i0 + d + N) % N]), 1, 1) : drawn[i0].px;
