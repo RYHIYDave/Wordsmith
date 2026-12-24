@@ -131,9 +131,19 @@ static func short_now(boss) -> bool:
 	return not BOSS_INTROS_ON_RETRY and boss != null and again.has(str(boss.kind))
 
 
+## His own file: boss_cines/<kind>.gd; or, for one painted anew whose new entrance is on, boss_cines/<kind>_anew.gd (its `switch`).
+static func file_of(kind: String) -> String:
+	var anew := "%s/%s_anew.gd" % [DIR, kind]
+	if ResourceLoader.exists(anew):
+		var sc = load(anew)
+		if sc != null and bool(sc.get(str(sc.get("ENTRANCE")["switch"]))):
+			return anew
+	return "%s/%s.gd" % [DIR, kind]
+
+
 ## His entrance, from his own file; {} for a kind with none.
 static func spec_of(kind: String) -> Dictionary:
-	var path := "%s/%s.gd" % [DIR, kind]
+	var path := file_of(kind)
 	if not ResourceLoader.exists(path):
 		return {}
 	var sc = load(path)
@@ -156,7 +166,7 @@ static func kinds() -> Array:
 	var out: Array = []
 	for f in DirAccess.get_files_at(DIR):
 		var n := f.trim_suffix(".remap")
-		if n.ends_with(".gd") and not out.has(n.trim_suffix(".gd")):
+		if n.ends_with(".gd") and not n.ends_with("_anew.gd") and not out.has(n.trim_suffix(".gd")):
 			out.append(n.trim_suffix(".gd"))
 	out.sort()
 	return out
@@ -396,7 +406,7 @@ static func wait(boss, h, mn) -> void:
 	if not spec.has("wait"):
 		return
 	var W: Dictionary = spec["wait"]
-	var sc = load("%s/%s.gd" % [DIR, str(boss.kind)])
+	var sc = load(file_of(str(boss.kind)))
 	if sc == null or not sc.has_method(str(W["at"])) or boss.art == null or not boss.art.has(str(W["clip"])):
 		return
 	var at: Dictionary = sc.call(str(W["at"]), boss)
@@ -471,7 +481,7 @@ static func begin(boss, h, mn) -> float:
 	c.hero = h
 	c.main = mn
 	c.spec = spec_of(str(boss.kind))
-	c.own = load("%s/%s.gd" % [DIR, str(boss.kind)])
+	c.own = load(file_of(str(boss.kind)))
 	c.long = float(c.spec["long"])
 	frame_on = Engine.get_frames_drawn()
 	frame_off = -1
