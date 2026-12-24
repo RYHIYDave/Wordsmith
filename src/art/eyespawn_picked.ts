@@ -126,9 +126,9 @@ export function paintEyespawn(pose: Partial<EyPose> = {}, yaw = 0, size: { w: nu
       if (a < half) return keep(h, { s: 'slit', o: 0 });
       // (its fibres: they run out from the slit, no two alike, light and dark by turns; a paler collar halfway; the pink of the enemy's fire at its rim)
       const fib = noise(Math.cos(ang) * 5.5 + 9, Math.sin(ang) * 5.5 + 9, k * 1.3) * 3 + noise(Math.cos(ang) * 11, Math.sin(ang) * 11, 4) * 1.6, hot = (Q.flare - 1) * 0.8 - Q.dark * 6;
-      if (k > 0.72) return keep(h, { s: 'ring', o: 5.7 - 4.2 * (k - 0.72) / 0.28 + fib * 0.5 + hot, own: 1 });
+      if (k > 0.66) return keep(h, { s: 'ring', o: 4.9 - 3.4 * (k - 0.66) / 0.34 + fib * 0.5 + hot, own: 1 });
       const collar = 0.8 * Math.exp(-(((k - 0.5) / 0.1) ** 2));
-      return keep(h, { s: 'iris', o: 6.7 - 4.6 * k + fib * (0.35 + 0.4 * k) + collar + hot - (a < half + 0.045 ? 1.4 : 0), own: 1 });
+      return keep(h, { s: 'iris', o: 5.6 - 4.9 * k + fib * (0.35 + 0.4 * k) + collar + hot - (a < half + 0.045 ? 1.4 : 0), own: 1 });
     }
     const away = Math.acos(Math.max(-1, Math.min(1, n[0]))), v = veinAt(n, 0.052), back = step(1.6, 2.9, away);
     if (v.d < 0 && away > 0.62) return keep(h, { s: 'vein', o: 1.2 - 1.9 * v.w });

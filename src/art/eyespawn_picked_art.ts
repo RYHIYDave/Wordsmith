@@ -96,14 +96,14 @@ export function picture(which: string, i: number, side: number): Picture {
     const S = Array.from({ length: 17 }, (_, n) => armSpine(poseAt(c, from + ((to - from) * n) / 16), 0));
     for (let u = 0; u <= 1; u += 0.0035) {
       const q = u * 16, n = Math.min(15, Math.floor(q)), A = S[n], B = S[n + 1];
-      for (let v = 0.42; v <= 1; v += 0.012) {
+      for (let v = 0.42; v <= 1.12; v += 0.012) {
         // (strings of it, each let go at its own time: the outermost longest; between them the air)
         const lane = Math.floor(v * 24 + 1.1 * Math.sin(u * 7)), torn = hash(lane, 7, 3), old = 1 - u, drop = hash(Math.floor(u * 26 + torn * 9), lane, 6);
-        if (old > 0.12 + 0.95 * v * (0.4 + 0.75 * torn) - fade * 0.7 || v < 0.5 + 0.35 * old || drop < 0.1 + 0.75 * old * (1.15 - v) + 0.3 * fade) continue;
-        const p = mix3(along(A, v), along(B, v), q - n), xy = P.at(p), k = Math.round(xy[1]) * w + Math.round(xy[0]);
+        if (old > 0.32 + 0.95 * v * (0.45 + 0.75 * torn) - fade * 0.8 || v < 0.44 + 0.3 * old || drop < 0.05 + 0.6 * old * (1.15 - v) + 0.3 * fade) continue;
+        const beyond = Math.max(0, v - 1), e0 = mix3(along(A, Math.min(1, v)), along(B, Math.min(1, v)), q - n), e1 = mix3(along(A, 0.8), along(B, 0.8), q - n), p: V3 = [e0[0] + (e0[0] - e1[0]) * beyond * 4, e0[1] + (e0[1] - e1[1]) * beyond * 4, e0[2]], xy = P.at(p), k = Math.round(xy[1]) * w + Math.round(xy[0]);
         // (never over the arm that throws it)
         if (u > 0.72 && P.d[k]) continue;
-        put(p, 'spray', (v > 0.93 ? 6.9 : v > 0.83 ? 5.3 : 1.7 + 2.4 * v) - 2.4 * old + (torn > 0.72 ? 1.6 : torn < 0.3 ? -0.9 : 0));
+        put(p, 'spray', (v > 0.98 ? 6.9 : v > 0.84 ? 5.6 : 1.9 + 2.6 * v) - 2 * old + (torn > 0.72 ? 1.6 : torn < 0.3 ? -0.9 : 0));
       }
     }
     for (let n = 0; n < 16; n++) {
