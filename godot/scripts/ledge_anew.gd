@@ -312,8 +312,11 @@ func prop_broken(i: int) -> void:
 
 func _process(dt: float) -> void:
 	if _prop_mat != null:
-		for k in ["win", "wide"]:
-			_prop_mat.set_shader_parameter(k, _stand_mat.get_shader_parameter(k))
+		_prop_mat.set_shader_parameter("win", _stand_mat.get_shader_parameter("win"))
+		# (a crate or a pot is too low to hide him: seen through only a little, or its shade would lie there alone)
+		var wide = _stand_mat.get_shader_parameter("wide")
+		if wide is Array:
+			_prop_mat.set_shader_parameter("wide", wide.map(func(v): return Vector4(v.x, v.y, v.z, maxf(v.w, 0.75))))
 	if hero == null or not is_instance_valid(hero) or _under == null:
 		super(dt)
 		return
