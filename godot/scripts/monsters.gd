@@ -976,6 +976,8 @@ func shut_in(m) -> bool:
 	# (THE CELL ROW: one shut in his cell, till his turn comes to come out: cell_row.gd)
 	if m is Object and m.get("held_in") == true:
 		return true
+	if m is Object and m.get("passed") == true:
+		return true
 	if map == null or map.doors.is_empty() or hero == null:
 		return false
 	# (FAST_DOORS: the same doors asked in the same order, each one's room found once for the floor, not for every call; with

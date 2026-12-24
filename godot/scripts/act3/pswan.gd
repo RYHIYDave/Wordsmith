@@ -62,9 +62,10 @@ func in_ring() -> bool:
 	return doing == "ring"
 
 
-## Whether a blow can reach it: not while it is off over the wall, nor at her end.
+## Whether a blow can reach it: while it is her ring, her spear, or rears up and runs out. Else (dazed, up in the air, standing out there while she is alone, at her end)
+## what he strikes or shoots goes by it (monster.gd passed).
 func reachable(_m) -> bool:
-	return high < 26.0 and not doing in ["dazed", "away", "vee_top", "mourn", "leave", "haul", "ride"] and boss != null and is_instance_valid(boss) and not boss.dead and not boss.waits
+	return high < 26.0 and doing in ["ring", "spear", "rear", "rush"] and boss != null and is_instance_valid(boss) and not boss.dead and not boss.waits
 
 
 ## EACH BLOW ON IT, as monster.gd has taken it off its life (its life is only the clock of this): how much of a good one it was.
@@ -130,6 +131,7 @@ func step(m, dt: float, hero) -> void:
 	m.burn_t = 0.0
 	m.chill_t = 0.0
 	m.poison_t = 0.0
+	m.passed = not reachable(m)
 	if boss == null or not is_instance_valid(boss):
 		m.mgr.take_off.call_deferred(m)
 		return

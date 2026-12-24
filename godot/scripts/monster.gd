@@ -488,6 +488,8 @@ var cw_lost_t := 0.0
 ## (FLOOR 2 LONGER, THE CELL ROW: shut in his cell till its door bangs open and his turn comes to come out of it, asleep and out
 ## of everything's reach; coming out, he is walked through the doorway by the row: cell_row.gd)
 var held_in := false
+## (one no blow nor shot meets for now, though it stands or flies there: what is struck or shot goes by it: the Princess's swans, act3/pswan.gd; monsters.gd shut_in)
+var passed := false
 ## (FLOOR 4 LONGER, THE DIGGERS' BREACH: what it shows asleep, if not its idle: the lesser fleshmancer at work at his heap, "atHeap")
 var sleep_list := ""
 ## (BOSS INTROS, boss_cine.gd `wait`: a list of his that goes round as his stand does while he waits at his work for his entrance;
