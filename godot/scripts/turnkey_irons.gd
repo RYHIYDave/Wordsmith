@@ -263,17 +263,14 @@ func _open(k: float) -> Vector2:
 func _draw_cuff() -> void:
 	if _back >= 1.0:
 		return
-	if New._fx == null:
-		New._fx = JSON.parse_string(FileAccess.get_file_as_string(New.ROW + "irons_anew.json"))
-	var C: Dictionary = New._fx["canvas"]
-	var size := Vector2(float(C["w"]), float(C["h"]))
-	var anchor := Vector2(float(C["ax"]), float(C["ay"]))
+	var fx: Dictionary = New.fx()
 	var p := _end() - _cuff.position
 	if on and _back <= 0.0:
-		_cuff.draw_texture_rect_region(New._pic("irons_anew_ankles"), Rect2((p - anchor + Vector2(0, 7)).round(), size), Rect2(0, 0, size.x, size.y))
+		var C: Dictionary = fx["ankles"]
+		_cuff.draw_texture(New._pic("irons_anew_ankles"), (p - Vector2(C["ax"], C["ay"]) + Vector2(0, 7)).round())
 	else:
-		var n := int(New._fx["spin_frames"])
-		var f := posmod(int(gone_by * 2.6 + _back * 9.0), n)
+		var Q: Dictionary = fx["cuff"]
+		var f := int(gone_by * 2.6 + _back * 9.0)
 		# (a cuff at either end of the chain between them)
 		var a := p + _open(-1.0)
 		var b := p + _open(1.0)
@@ -283,6 +280,6 @@ func _draw_cuff() -> void:
 			var c1 := a.lerp(b, float(i + 1) / n2).round()
 			_cuff.draw_line(c0, c1, DARK, 5.0 if i % 2 == 0 else 4.0)
 			_cuff.draw_line(c0, c1, IRON[2] if i % 2 == 0 else IRON[1], 2.0)
-		for e in [a, b]:
-			for z in [[7.0, 5.0, DARK], [6.0, 3.0, IRON[2]]]:
-				_cuff.draw_arc(e, z[0], 0.6 + f, 5.6 + f, 10, z[2], z[1])
+		var size := Vector2(Q["w"], Q["h"])
+		for e in 2:
+			_cuff.draw_texture_rect_region(New._pic("irons_anew_cuff"), Rect2(([a, b][e] - Vector2(Q["ax"], Q["ay"])).round(), size), Rect2(posmod(f + 3 * e, int(Q["n"])) * size.x, 0, size.x, size.y))

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://nykirnbs0dpl"
-path="res://.godot/imported/irons_anew_lie.png-21ce6b72aeace6afb00d7c2436c88e03.ctex"
+uid="uid://okwp55r4g7ci"
+path="res://.godot/imported/vaultkey_anew.png-c69fe4cf1a18dd63afdf039c6a511de9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/cellrow/irons_anew_lie.png"
-dest_files=["res://.godot/imported/irons_anew_lie.png-21ce6b72aeace6afb00d7c2436c88e03.ctex"]
+source_file="res://assets/hud/vaultkey_anew.png"
+dest_files=["res://.godot/imported/vaultkey_anew.png-c69fe4cf1a18dd63afdf039c6a511de9.ctex"]
 
 [params]
 

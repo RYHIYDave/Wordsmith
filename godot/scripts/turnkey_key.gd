@@ -9,9 +9,9 @@
 ##     STUCK in the floor: he heaves at it till 3.2 s. A roll or a dodge as they shut frees the hero; thrown short he snatches them back.
 ##   THE LOCK (turnkey_lock.gd): he leaps, drives the key into the floor (0.92) and turns it: the stones turn under the hero and a cage shoots up round him, a gap
 ##     left toward the Turnkey, bent over his key, till 1.7 s. Caught in it he stands there 1.6 s, and the Turnkey comes round it and swings through the bars.
-##   THE PADLOCK: he holds one key up and turns it in the air: at 0.9 s a padlock on a chain snaps shut over one of the hero's three buttons (hero.gd button_shut: a mask,
-##     never a loss) for 5 s. A blow on him before that stops it. The key hangs in his mantle and glows; one blow on him while it does and the lock falls open.
-##     No sooner than 16 s after the last, never the same button twice running, his tap at the earliest the second time.
+##   THE PADLOCK, once in every fight at the least, from its sixth second on, wherever the hero stands: two paces back as he lifts one key and turns it in the air: at 0.9 s a padlock on a chain snaps shut over one of the hero's three buttons (hero.gd button_shut: a mask,
+##     never a loss) for 5 s. A blow on him while the key is up stops it. The key hangs in his mantle and glows; one blow on him while it does and the lock falls open.
+##     No sooner than 16 s after the last (stopped, he tries once more after 4 s), never the same button twice running, his tap at the earliest the second time.
 ##   After every second thing he does he is off to another place in the room.
 extends "res://scripts/turnkey.gd"
 
@@ -30,8 +30,9 @@ const TWICE := 4
 const PADLOCK := 5
 const PADLOCK_FOR := 5.0
 const PADLOCK_EVERY := 16.0
-## (he does it when the hero is a run off: he has time for it then)
-const PADLOCK_NEAR := 2.9
+## (the first in a fight comes so many seconds after he has seen the hero, or as soon after as he is free for it, whatever he did last)
+const PADLOCK_FIRST := 6.0
+const PADLOCK_AGAIN := 4.0
 ## A great one again no sooner than so long after it began.
 const GREAT := 14.2
 const KEY_REACH := 1.9
@@ -74,7 +75,7 @@ func begun(m) -> void:
 		{"id": "tk_lock", "clip": "lock", "long": m.art.length("lock"), "hit": float(l["in"]), "dmg": 0.0, "cooldown": GREAT - m.art.length("lock"), "first": 7.0, "after": 0.0, "near": 0.0, "far": 5.5},
 		{"id": "tk_wake", "clip": "wake", "long": m.art.length("wake"), "hit": 0.5, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 99.0, "far": 99.0},
 		{"id": "tk_twice", "clip": "cut", "long": m.art.length("cut"), "hit": float(c["first"]), "dmg": 1.0, "cooldown": GREAT - m.art.length("cut"), "first": 3.0, "after": 0.12, "near": 0.0, "far": 1.75},
-		{"id": "tk_padlock", "clip": "hold", "long": m.art.length("hold"), "hit": float(tm["padlock"]["snap"]), "dmg": 0.0, "cooldown": PADLOCK_EVERY, "first": 3.5, "after": 0.1, "near": 0.0, "far": 7.0},
+		{"id": "tk_padlock", "clip": "hold", "long": m.art.length("hold"), "hit": float(tm["padlock"]["snap"]), "dmg": 0.0, "cooldown": PADLOCK_EVERY, "first": 0.0, "after": 0.1, "near": 0.0, "far": 9.0},
 	]
 
 
@@ -108,6 +109,8 @@ func step(m, dt: float, hero) -> void:
 		lock = null
 	if act == null:
 		_free(m, dt)
+	if woken:
+		_since += dt
 	if lit_t > 0.0:
 		lit_t -= dt
 		if hero.shut_i != shut_last:
@@ -145,11 +148,11 @@ func _free(m, dt: float) -> void:
 func _pick(all: Array, dist: float, los: bool) -> int:
 	if not los:
 		return -1
-	# (after a great one an everyday blow; and of the great ones that are ready the one that suits how far off the hero is)
 	var last: int = made[-1] if not made.is_empty() else KEY
+	if cds[PADLOCK] <= 0.0 and _since >= PADLOCK_FIRST and lit_t <= 0.0 and lock == null and dist <= float(all[PADLOCK]["far"]) and (last == KEY or not PADLOCK in made):
+		return PADLOCK
+	# (after a great one an everyday blow; and of the great ones that are ready the one that suits how far off the hero is)
 	if last == KEY:
-		if cds[PADLOCK] <= 0.0 and lit_t <= 0.0 and lock == null and dist >= PADLOCK_NEAR and dist <= float(all[PADLOCK]["far"]):
-			return PADLOCK
 		if cds[IRONS] <= 0.0 and dist >= HAUL_NEAR and dist <= HAUL_FAR:
 			return IRONS
 		if cds[LOCK] <= 0.0 and lock == null and made.size() >= 2 and dist <= float(all[LOCK]["far"]) and Lock.spot(_map, _hero_at, Vector2.INF).distance_to(_hero_at) < 0.95:
@@ -219,6 +222,9 @@ func soon() -> Array:
 
 ## THE PADLOCK. Which button: of those he can see and use, never the last one again; his tap not the first time.
 var lit_t := 0.0
+var _since := 0.0
+var _again := false
+var _stopped := false
 var shut_last := -1
 var shuts := 0
 var _lit: Node2D = null
@@ -255,8 +261,10 @@ func _struck_open(m) -> void:
 	if lit_t > 0.0:
 		_dark(m)
 		New.say_new(m.mgr.sfx, "turnkey_open", 0.0, "ledge_crumble", -5.0, 1.0, 1)
-	elif act != null and int(act["i"]) == PADLOCK and float(act["t"]) < float(tm["padlock"]["snap"]):
+	elif act != null and int(act["i"]) == PADLOCK and float(act["t"]) >= float(tm["padlock"]["up"]) and float(act["t"]) < float(tm["padlock"]["snap"]):
+		# (not a blow already on its way as he began: one struck once the key is up)
 		act["stopped"] = true
+		_stopped = true
 
 
 func _dark(m) -> void:
@@ -380,7 +388,10 @@ func _acting(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 		"tk_padlock":
 			if to.length() > 0.01 and t1 < float(tm["padlock"]["snap"]):
 				m.face = to.normalized()
-			if KB.Kit.at(t0, t1, float(tm["padlock"]["snap"])):
+			# (two paces back, as his feet go in his picture)
+			var P: Dictionary = tm["padlock"]
+			_carry(m, New.axis(m), -float(P["far"]) * (smoothstep(float(P["from"]), float(P["to"]), t1) - smoothstep(float(P["from"]), float(P["to"]), t0)))
+			if KB.Kit.at(t0, t1, float(P["snap"])):
 				_snap(m, hero)
 		"tk_haul":
 			_haul(m, t0, t1, hero, to)
@@ -521,6 +532,14 @@ func _round(m, dt: float, hero) -> void:
 func _ended(m, _a: Dictionary) -> void:
 	if float(_a.get("cooldown", 0.0)) > 0.0:
 		cds[acts.find(_a)] = (PADLOCK_EVERY + 0.2 if _a["id"] == "tk_padlock" else GREAT) - _took
+		# (a padlock stopped by a blow: once more soon after, and then no sooner than ever)
+		if _a["id"] == "tk_padlock" and _stopped and not _again:
+			cds[PADLOCK] = PADLOCK_AGAIN
+			_again = true
+		elif _a["id"] == "tk_padlock":
+			_again = false
+		if _a["id"] == "tk_padlock":
+			_stopped = false
 	if _a.has("id") and _a["id"] != "tk_wake" and made.size() % 2 == 0 and lock == null and m.mgr.hero.alive:
 		_pick_off(m, m.mgr.hero)
 	var r = _row(m)

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://du7c5p0g0rged"
-path="res://.godot/imported/irons_anew_fly.png-b1deb3dfc8e22ee1511afd3f7ce9cf58.ctex"
+uid="uid://bw7gqgqdtl4oi"
+path="res://.godot/imported/irons_anew_cuff.png-e1cebfd60e3e654078ba9a359d3a1716.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/cellrow/irons_anew_fly.png"
-dest_files=["res://.godot/imported/irons_anew_fly.png-b1deb3dfc8e22ee1511afd3f7ce9cf58.ctex"]
+source_file="res://assets/cellrow/irons_anew_cuff.png"
+dest_files=["res://.godot/imported/irons_anew_cuff.png-e1cebfd60e3e654078ba9a359d3a1716.ctex"]
 
 [params]
 

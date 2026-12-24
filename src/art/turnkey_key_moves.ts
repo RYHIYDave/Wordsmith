@@ -204,15 +204,20 @@ const lock: TkMove = {
 
 // --- 4 THE PADLOCK ---------------------------------------------------------------------------------------------------------------------------------------------------------
 /** One key off his mantle, held up over his head and turned in the air as in a lock: at `snap` it bites. Then it goes back among the others. */
-export const PADLOCK = { up: 0.3, snap: 0.9, back: 1.2 } as const;
+/** (as he lifts it he goes two paces back: `far` tiles between `from` and `to`; the rule carries him so, turnkey_key.gd, and a foot that stands stays where it stands) */
+export const PADLOCK = { up: 0.3, snap: 0.9, back: 1.2, far: 1.2, from: 0.04, to: 0.6 } as const;
+const goneBy = (t: number): number => PADLOCK.far * TILE3 * sm((t - PADLOCK.from) / (PADLOCK.to - PADLOCK.from));
+/** A foot that goes from `a` to `b` (where they are when he has gone all the way) while it is in the air, `t0` to `t1`. */
+const pace = (t: number, a: number, b: number, t0: number, t1: number): { x: number; z: number; p: number } => { const k = clamp((t - t0) / (t1 - t0)), far = PADLOCK.far * TILE3; return { x: a + (b - far - a) * sm(k) + goneBy(t), z: 9 * Math.sin(Math.PI * k), p: 26 * Math.sin(Math.PI * k) }; };
 const UPHELD: Partial<Pose> = { ...POST, px: 2, pz: -2, yaw: -8, twist: -14, pitch: -6, bend: -8, hunch: 8, fu: -8, ft: 6, fr: 0, nx: 10, nz: 12, lhx: 15, lhy: 7, lhz: 31, jaw: 0.7, eyes: 2, lfx: 8, rfx: -8 };
-const hold: TkMove = {
-  long: 1.35, fps: 20, n: 27,
-  pose: beats(1.35, [
+const holds = beats(1.35, [
     [0.12, { ...POST, lhx: -4, lhy: 6, lhz: -6, twist: 10, px: -4 }], [PADLOCK.up, UPHELD, 'out'], [PADLOCK.snap - 0.1, { ...UPHELD, lhz: 32, pz: 0, bend: -10 }, 'lin'],
     [PADLOCK.snap, { ...UPHELD, lhx: 21, lhz: 24, pz: -9, pitch: 10, bend: 8, jaw: 1 }, 'lin'], [1.0, { ...UPHELD, lhx: 20, lhz: 22, pz: -9, pitch: 10, bend: 8 }, 'lin'],
     [PADLOCK.back, { ...POST, lhx: -4, lhy: 8, lhz: -4, twist: 12, pz: -6 }], [1.35, BRACE],
-  ], BRACE),
+  ], BRACE);
+const hold: TkMove = {
+  long: 1.35, fps: 20, n: 27,
+  pose: (t) => { const p = holds(t), L = pace(t, 12, 8, 0.28, 0.6), R = pace(t, -12, -8, 0.02, 0.32), up = sm(t / 0.1) * (1 - sm((t - 0.5) / 0.14)); return t > PADLOCK.back ? p : { ...p, gz: p.gz + 9 * up, pz: p.pz - 5 * up, lfx: L.x, lfz: L.z, lfp: L.p, rfx: R.x, rfz: R.z, rfp: R.p }; },
 };
 /** The key in his fingers at `t`: turned a quarter as he holds it up, and round at a stroke as it bites. */
 const hotOf = (t: number, s: Skeleton): TkFrame['hot'] => {

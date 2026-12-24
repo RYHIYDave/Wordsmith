@@ -2,6 +2,7 @@
 ## his own room, his warders sent off (but for the fight). With `--turnkeyanew=0`: today's, in the same places at the same moments.
 ##   `--what=look`   him and the hero side by side, from four of his sides
 ##   `--what=poses`  each move begun and pictured at the seconds POSES says; then his death
+##   `--what=piece`  ALL THAT IS HIS, for the table of old and new: his room with his warders, his desk and pegs, his gate, a cell let out; his fall, the vault's key, held
 ##   `--what=ails`   burning, poisoned, chilled, tinted by a word, cut off by a block: none lays a box over him
 ##   `--what=rules`  his numbers, his blow's reach and moment, his irons', as counted in the running game: TKANEW lines
 ##   `--what=hands`  how deadly he is: `--hand=fair` steps out of what he sees, half of it late; `--hand=never` never does. Six heroes, twice each
@@ -50,6 +51,8 @@ func run(main, hero, d: String) -> void:
 			await _ails()
 		"plates":
 			await _plates()
+		"piece":
+			await _piece()
 		"rules":
 			await _rules()
 		"hands":
@@ -304,6 +307,49 @@ func _plates() -> void:
 				await _frame()
 			await _snap("%s_%d_bare" % [P[0], i])
 			i += 1
+
+
+func _piece() -> void:
+	var r: Rect2i = CR.rooms["turnkey"]
+	var at := Vector2(r.position)
+	h.unhurt = true
+	h.auto_attack = false
+	h.auto_dir = Vector2.ZERO
+	var stay := func(p: Vector2, secs: float) -> void:
+		var t := 0.0
+		while t < secs:
+			h.world = p
+			h._place()
+			h.auto_dir = Vector2.ZERO
+			for m in M._monsters.list:
+				if is_instance_valid(m) and m.h2 is Turnkey:
+					m.h2.cds = [99.0, 99.0, 99.0, 99.0, 99.0, 99.0]
+			await _frame()
+			t += M.get_process_delta_time()
+	await stay.call(at + Vector2(5.0, 6.5), 0.3)
+	await _snap("room")
+	# (the prisoners: a cell of the hall let out)
+	if not CR.door_ks.is_empty():
+		var d := Vector2(CR.door_ks[0]) + Vector2(0.5, 3.0)
+		await stay.call(d, 0.6)
+		await _snap("cell_shut")
+		await stay.call(d, 2.2)
+		await _snap("cell_out")
+	_alone()
+	await _runs()
+	_calm()
+	_put(Vector2(1.6, -0.8))
+	await _frame()
+	tk.damage(tk.life + 1.0)
+	var key = CR.key_node
+	await stay.call(tk.world + Vector2(1.9, 0.9), 4.2)
+	await _snap("key")
+	var where: Vector2 = key.at
+	await stay.call(where, 0.6)
+	print("TKPIECE the key is held: %s" % CR.key_held)
+	await _snap("held")
+	await stay.call(Vector2(CR.gate_x + 1.5, CR.gate_wall_y + 2.4), 0.6)
+	await _snap("gate")
 
 
 func _ails() -> void:
@@ -939,6 +985,8 @@ func _hands() -> void:
 			if not got[0] and h.alive:
 				print("TKHANDS   (the clock ran out: the hero at %s, he at %s, %s, seen %s, his life %d, held in %s)" % [h.world, tk.world, tk.state, M._monsters.sees(h.world, tk.world), tk.life, tk.held_in])
 			print("TKHANDS %s %s %d: %s in %.0f s, %d%% of his life left" % ["fair" if fair else "never", cls, k + 1, "won" if got[0] else ("FELL" if not h.alive else "time"), got[1], roundi(got[2] * 100.0)])
+			if New.TURNKEY_ANEW:
+				print("TKHANDS   the padlock begun and snapped shut: %s" % [tk.h2.tally.get("tk_padlock", [0, 0])])
 			if not h.alive:
 				h.life = h.max_life
 				h.alive = true

@@ -126,7 +126,7 @@ func died(m) -> void:
 		at = New.key_at(m)
 	if not m.mgr.map.walkable(floori(at.x), floori(at.y)):
 		at = m.world
-	var key := KB.TempleKey.new()
+	var key = New.vault_key() if New.mine(m) else KB.TempleKey.new()
 	key.mgr = m.mgr
 	key.at = at
 	key.from = m.world

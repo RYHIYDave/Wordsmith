@@ -136,6 +136,25 @@ static func axis(m) -> Vector2:
 	return Facings.axis(m.art, m.face)
 
 
+## The vault's key, his great key's own small sister (as he falls: turnkey.gd died).
+static func vault_key() -> Node2D:
+	return load("res://scripts/turnkey_vault_key.gd").new()
+
+
+## The same as the hero holds it (minimap.gd).
+static func held_key() -> Texture2D:
+	if not _tex.has("held"):
+		_tex["held"] = load("res://assets/hud/vaultkey_anew.png")
+	return _tex["held"]
+
+
+## How the pictures of what leaves him are laid out (tools/turnkey_key_things_bake.ts).
+static func fx() -> Dictionary:
+	if _fx == null:
+		_fx = JSON.parse_string(FileAccess.get_file_as_string(ROW + "irons_anew.json"))
+	return _fx
+
+
 static func key_hid(key: Node2D) -> void:
 	key.modulate.a = 0.0
 	# (its name, its light and its shaft with it: held back by one that stands in their place)

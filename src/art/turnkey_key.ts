@@ -24,6 +24,10 @@ const COAT = ramp7('#070818', '#0c0f28', '#131a3c', '#1d2852', '#2d3d6c', '#465c
 /** Black iron: nearly none of the light, and then all of it on an edge. */
 const IRON = ramp7('#06060f', '#0c0c1a', '#161828', '#242a3e', '#3d485e', '#74889c', '#d8ecf0');
 const TIP = ramp7('#1a1e34', '#2e3850', '#50627a', '#7e96a8', '#b0c8d0', '#dcf0f0', '#ffffff');
+/** What his great key and his irons are of; the long keys of his mantle; the tips of those that catch the light. (tools/turnkey_key_things_bake.ts: the same, off him) */
+export const GREAT: Parameters<Solid7['stuff']>[0] = { ramp: IRON, gain: 1.6, lift: 0.03, edge: true, whole: 3, bold: 1.5, gloss: 0.955, shine: 1, steps: [0, 1, 2, 3, 4, 5, 5], takes: 0.9 };
+const FEATHER: Parameters<Solid7['stuff']>[0] = { ramp: IRON, gain: 1.5, lift: 0.0, whole: 2, bold: 1.4, seam: 0.5, steps: [0, 1, 2, 3, 3, 4, 4], takes: 0.5 };
+export const LITTIP: Parameters<Solid7['stuff']>[0] = { ramp: TIP, gain: 1.3, lift: 0.1, edge: true, bold: 2, takes: 0.4 };
 const BONE = ramp7('#241c3c', '#4a3c5c', '#7c6c78', '#b0a294', '#dccfb4', '#f4ecd6', '#fffef6');
 const COAL = ramp7('#5a0c38', '#a0184c', '#e83c5c', '#ff7a4c', '#ffb454', '#ffe08c', '#fff8dc');
 
@@ -107,9 +111,9 @@ export function solidOf(fr: TkFrame, more?: (b: Solid7) => void): Solid7 {
   b.fire = COAL;
   const coat = b.stuff({ ramp: COAT, gain: 1.4, lift: -0.08, whole: 6, takes: 0.7 });
   const coatIn = b.stuff({ ramp: COAT, gain: 0.7, lift: -0.2, takes: 0.4 });
-  const iron = b.stuff({ ramp: IRON, gain: 1.5, lift: 0.0, whole: 2, bold: 1.4, seam: 0.5, steps: [0, 1, 2, 3, 3, 4, 4], takes: 0.5 });
-  const great = b.stuff({ ramp: IRON, gain: 1.6, lift: 0.03, edge: true, whole: 3, bold: 1.5, gloss: 0.955, shine: 1, steps: [0, 1, 2, 3, 4, 5, 5], takes: 0.9 });
-  const tip = b.stuff({ ramp: TIP, gain: 1.3, lift: 0.1, edge: true, bold: 2, takes: 0.4 });
+  const iron = b.stuff(FEATHER);
+  const great = b.stuff(GREAT);
+  const tip = b.stuff(LITTIP);
   const cap = b.stuff({ ramp: IRON, gain: 1.4, lift: -0.08, edge: true, whole: 4, glows: true, takes: 0.6 });
   const bone = b.stuff({ ramp: BONE, gain: 1.4, lift: 0.14, least: 1, edge: true, bold: 1.8, whole: 2, takes: 0.4 });
   const face = b.stuff({ ramp: BONE, gain: 1.2, lift: 0.22, least: 2, bold: 1.8, whole: 2, takes: 0.25 });

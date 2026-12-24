@@ -1,11 +1,1 @@
-{
- "canvas": {
-  "w": 128,
-  "h": 80,
-  "ax": 64,
-  "ay": 48
- },
- "spin_frames": 16,
- "spin_turns": 4,
- "ankle_frames": 4
-}
+{"cuff":{"w":32,"h":32,"ax":16,"ay":16,"n":8},"ankles":{"w":64,"h":48,"ax":32,"ay":30},"key":{"w":48,"h":36,"ax":24,"ay":20,"n":5}}
