@@ -213,7 +213,7 @@ const F = KIN_REST.firepot, C0 = KIN_REST.chanter;
 const SAT: Partial<KinPose> = { hip: [-4, 0, -17.5], footR: [14, -7, 2.2], footL: [15, 7, 2.2], kneeR: [0.4, -0.5, 1], kneeL: [0.4, 0.5, 1], eyes: 0, trail: [0, 0, 0] };
 const FS: KinPose = { ...F, ...SAT, chest: [30, 6, 0], hips: [-6, 0, 0], head: [16, 6, 0], handR: [13, -11, 14], handL: [12, 8, 12], cord: [0.75, -0.25, -0.62], long: 5 };
 const CS: KinPose = { ...C0, ...SAT, chest: [24, -4, 0], hips: [-4, 0, 0], head: [20, -6, 0], handL: [11, 5, 15], face: norm([0.45, -0.1, 0.9]), handR: [14, -5, 21] };
-const down = (B: KinPose, over: number): Partial<KinPose> => ({ over, by: [over > 0 ? 8 : -8, 0, -22.5], hip: [0, 0, 0], hips: [0, 0, 0], chest: [4, 0, 0], eyes: 0, trail: [0, 0, 0] });
+const down = (B: KinPose, over: number): Partial<KinPose> => ({ over, by: [over > 0 ? 8 : -8, 0, B === F ? -17.5 : -22.5], hip: [0, 0, 0], hips: [0, 0, 0], chest: [4, 0, 0], eyes: 0, trail: [0, 0, 0] });
 
 export const KIN_LISTS: Record<Kin, Record<string, KinClip>> = {
   firepot: {
@@ -253,8 +253,8 @@ export const KIN_LISTS: Record<Kin, Record<string, KinClip>> = {
     ], { step: 1, sharp: [[0, 22]] }),
     fly: clip(F, 39, 20, [
       [2, { chest: [-14, 0, -20], hip: [-4, 0, 6], over: -34, by: [-4, 0, 4], handR: [18, -18, 48], handL: [18, 16, 46], footL: [12, 6, 16], footR: [9, -6, 11], pot: 0, lift: 4 }, easeOut],
-      [7, { ...down(F, -96), turn: 40, by: [-8, 0, -19], handR: [10, -20, 44], handL: [8, 19, 46], footL: [8, 7, 6], footR: [7, -7, 3] }, linear],
-      [10, { over: -84, by: [-8, 0, -22.5], turn: 58 }, easeOut], [13, { over: -88, turn: 62, lift: 0 }, easeIn], [38, { dead: 1 }, (k) => (k >= 1 ? 1 : 0)],
+      [7, { ...down(F, -96), turn: 40, by: [-8, 0, -14], handR: [10, -20, 44], handL: [8, 19, 46], footL: [8, 7, 6], footR: [7, -7, 3] }, linear],
+      [10, { over: -84, by: [-8, 0, -17.5], turn: 58 }, easeOut], [13, { over: -88, turn: 62, lift: 0 }, easeIn], [38, { dead: 1 }, (k) => (k >= 1 ? 1 : 0)],
     ], { step: 1, sharp: [[0, 14]] }),
     reel: clip(F, 10, 30, [[2, { chest: [2, 6, 22], hip: [-5, 0, -4], head: [-20, 0, 18], handR: [14, -20, 32], handL: [13, 16, 34], footR: [-9, -5, 2.2], trail: [5, 0, 0], cord: [0.6, -0.3, -0.7] }, easeOut], [5, { chest: [36, 0, 8], hip: [-3, 0, -6], head: [-10, 0, 8], trail: [-3, 0, 0], cord: [-0.3, 0.1, -1] }], [9, F]], { step: 1 }),
     doze: { frames: 8, fps: 5, loop: true, step: 1, pose: (f) => ({ ...FS, chest: [30 - 2 * wave(f, 8), 6, 0], head: [16 - 3 * wave(f, 8), 6, 0] }) },

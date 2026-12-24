@@ -1,5 +1,6 @@
 ## THE TROLLS AND THE CULT'S TWO ANEW IN THE GAME (--only=smalltrolls; small_trolls.gd), by `--part=`, `--who=brute,guard,chief,firepot,chanter` (all five if not given):
 ##   stand  five of each round the hero on its own floor, a still as the phone shows it, the switch off and on
+##   asleep fifteen of each not yet woken, a still
 ##   crowd  fifteen of each on its own floor, a still
 ##   rules  the switch: a fight of each, line for line the same with it off and on; its lists as long as the old; asleep, woken, struck, thrown,
 ##          dying: what is shown; how much of them is held
@@ -66,6 +67,9 @@ func _empty() -> void:
 func _call(kind: String, at: Vector2, _i: int, face: Vector2):
 	var G = M._monsters
 	var k: String = {"guard": "brute", "chief": "chieftain"}.get(kind, kind)
+	# (floors 3 and 4 lay one Bannerman in some of their layings only: his kind's own numbers, from one that has him)
+	if not G._defs.has(k):
+		G._defs[k] = JSON.parse_string(FileAccess.get_file_as_string("res://assets/floor3v4/monsters.json"))["defs"][k]
 	var d: Dictionary = G.fresh_plain(k)
 	if d.is_empty():
 		print("NO PLAIN ", k)
@@ -109,6 +113,8 @@ func run(main, hero, dir: String) -> void:
 					await _still(k, dir, 5, "stand")
 				"crowd":
 					await _still(k, dir, 15, "crowd")
+				"asleep":
+					await _still(k, dir, 15, "asleep")
 				"burn":
 					await _burn(k, dir)
 				_:
@@ -147,7 +153,10 @@ func _still(kind: String, dir: String, many: int, name: String) -> void:
 			if name == "crowd" and i % 4 == 3:
 				m.face = m.face.rotated(1.2 * (1 if i % 8 < 4 else -1))
 			var l: String = LISTS[i % 7]
-			m.state = "chase"
+			m.state = "chase" if name != "asleep" else "sleep"
+			if name == "asleep":
+				l = "idle"
+				m.face = Vector2.from_angle(i * 1.9)
 			m._set_list(l, true)
 			var f: int = [2, 5, 12, 9, 13, 20, 16][i % 7]
 			if l == "attack":

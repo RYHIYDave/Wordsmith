@@ -23,10 +23,10 @@ const RAMPAGE: BrClip = { ...BR_CLIPS.attack, keys: BR_CLIPS.attack.keys.map((k)
   if (is(1.0) || is(1.1)) return { ...k, p: { ...k.p, hip: up(h, [-5, -1, -1]), lean: 2, handR: [20, 11, 48], club: norm([-0.1, 0.8, 0.6]) } };
   if (is(T2)) return { ...k, p: { ...k.p, hip: up(h, [5, 0, -2]), lean: 30 } };
   if (is(1.27)) return { ...k, t: 1.38, e: 'lin', p: { ...k.p, hip: [C1 + 5, -1, -6], lean: 28 } };
-  if (is(1.32)) return { ...k, t: 1.53 };
-  if (is(1.41)) return { ...k, t: 1.59 };
-  if (is(1.52)) return { ...k, t: 1.68 };
-  if (is(1.66)) return { ...k, t: 1.76 };
+  if (is(1.32)) return { ...k, t: 1.56 };
+  if (is(1.41)) return { ...k, t: 1.64 };
+  if (is(1.52)) return { ...k, t: 1.72 };
+  if (is(1.66)) return { ...k, t: 1.78 };
   if (is(2.15)) return { ...k, p: { ...k.p, handR: [-3, -1, 75], club: norm([-0.55, 0.03, 0.83]) } };
   if (is(2.29)) return { ...k, t: 69 / 30, p: { ...k.p, lean: -4, headUp: 30, handR: [-5, -1, 74], club: norm([-0.62, 0, 0.78]) } };
   return k;
@@ -55,7 +55,7 @@ const flies: readonly Key[] = [
   { t: 0.3, e: 'lin', p: { fall: -82, hip: [-3, 0, 2], lean: -4, headUp: 10, dropped: { end: [4, -30, 14], dir: norm([-0.3, -0.7, -0.4]) }, handL: [14, 30, 34], handR: [12, -30, 34] } },
   { t: 0.4, e: 'in', p: { fall: -90, hip: [0, 0, 0], lean: 4, jaw: 0.6, dropped: { end: [-4, -30, 2.6], dir: norm([-0.55, -0.83, 0.0]) }, handL: [4, 32, 34], handR: [2, -32, 32] } },
   { t: 0.5, e: 'out', p: { fall: -80, footL: [12, 13, 10], footR: [12, -13, 12] } },
-  { t: 0.62, e: 'in', p: { fall: -90, footL: [4, 13, 4], footR: [5, -13, 5], eyes: 0.2 } },
+  { t: 0.62, e: 'in', p: { fall: -90, footL: [4, 13, 4], footR: [5, -13, 5], eyes: 0.2 } }, { t: 0.7, p: { eyes: 0, jaw: 0.4 } },
   { t: 21 / 20, p: { fall: -90, eyes: 0, jaw: 0.4, rimless: true } },
 ];
 const helds: readonly Key[] = [
@@ -84,7 +84,7 @@ export function trollLists(who: Troll): Record<string, TrollClip> {
       return fr;
     };
     const quick: [number, number][] = [...(tears ?? []).map(([a, b]) => [Math.floor(a * fps), Math.ceil(b * fps)] as [number, number]), ...(slam !== undefined ? [[Math.floor(slam * fps) - 1, Math.ceil((slam + 0.2) * fps)] as [number, number]] : [])];
-    o[name] = { frames, fps, loop: c.loop, step: slow || name === 'charge' ? 1 : name === 'die' ? 1 : 3, sharp: quick, pose };
+    o[name] = { frames, fps, loop: c.loop, step: name === 'idle' ? 2 : slow || name === 'charge' ? 1 : name === 'die' ? 2 : 4, sharp: name === 'die' ? [[6, 17]] : quick, pose };
   }
   const flags: Partial<BrPose> = who === 'guard' ? { guard: true } : who === 'chief' ? { chief: true } : {};
   const own = (keys: readonly Key[], frames: number, fps: number, loop: boolean, step: number, shut = false): TrollClip => {
@@ -93,7 +93,7 @@ export function trollLists(who: Troll): Record<string, TrollClip> {
   };
   o.doze = own(sleeps, 8, 5, true, 1, true);
   o.wake = own(wakes, 13, 30, false, 2);
-  o.fly = own(flies, 22, 20, false, 1);
+  o.fly = { ...own(flies, 22, 20, false, 2), sharp: [[1, 9]] };
   o.held = own(helds, 10, 30, false, 2);
   made.set(who, o);
   return o;
