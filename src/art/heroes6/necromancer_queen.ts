@@ -25,12 +25,12 @@ export const WOOD = ramp7('#221c2a', '#3c3440', '#625660', '#8c8080', '#b4a8a0',
 /** Mask, lips, the dark of a hollow. */
 export const INKS = ramp7('#0a0a14', '#10101c', '#1c1a2a', '#3a2038', '#54304c', '#7c7490', '#9a92ac');
 
-/** (the haft upright: the blade points a quarter turn on from `az`: out to her right and back, so that no side of her eight sees it on its edge) */
-const BLADE_AZ = -104 - 90;
-/** How she stands: the scythe planted out at her right, a little behind her, its blade turned out and back; the soul held up before her in the other. */
+/** HOW SHE STANDS (THE FORWARD RULE: everything goes the way she looks): the scythe upright before her right shoulder, her elbow bent and close, its foot beside
+ * the front of her hem, its blade pointing where she looks, edge down, like a beak over whoever stands before her; the soul in her left palm before her breast.
+ * (Its haft upright and its blade forward is told as 90 up and rolled 90, so that lowering it forward keeps the blade in the plane of her body.) */
 export const QREST: Pose = {
   ...REST, pitch: -1, bend: -2, hp: -2,
-  gx: -10, gy: -24, gz: 41, az: BLADE_AZ, el: 89, roll: 0, hr: 41, hl: 22, on: 0, lx: 14, ly: 10, lz: 43.5,
+  gx: 15.5, gy: -7.5, gz: 42, az: 0, el: 90, roll: 90, hr: 42, hl: 22, on: 0, lx: 10, ly: 5, lz: 40,
 };
 export interface QueenAround { dead?: number; t?: number; only?: 'scythe' | 'her'; /** How high the soul in her hand burns (1: as it always does; 1.8: one of her dead rises). */ flame?: number }
 
@@ -62,7 +62,7 @@ export function queenBones(p: Pose): Her {
   const elbow = (s: V3, h: V3, l: number): V3 => {
     const d = sub(h, s), n = len(d), r = Math.min(n, UPPER_Q + FORE_Q - 0.05);
     short = Math.max(short, n - r);
-    const x = norm(d), pole = sq(sum(mul(chest[1], 0.5 * l), mul(chest[2], -0.9), mul(chest[0], -0.35)), x, chest[1]);
+    const x = norm(d), pole = sq(sum(mul(chest[1], 0.12 * l), mul(chest[2], -0.95), mul(chest[0], -0.3)), x, chest[1]);
     const a = (UPPER_Q * UPPER_Q - FORE_Q * FORE_Q + r * r) / (2 * r), h2 = Math.sqrt(Math.max(0, UPPER_Q * UPPER_Q - a * a));
     return sum(s, mul(x, a), mul(pole, h2));
   };
@@ -88,9 +88,8 @@ function stuffs(b: Solid7): Stuffs {
 }
 const toned = (b: Solid7, from: number, m: number, tone: number): void => { for (let i = from; i < b.tris.length; i++) if (b.tris[i].m === m) (b.tris[i].uv as unknown as number[]).fill(tone); };
 
-// --- THE SCYTHE: a pale haft, a grip bound green, a small skull at the blade's root, a long crescent of cold steel, broad, its edge cyan. The blade is set
-// on the haft canted, as a scythe's is: its flat never lies in the haft's own line, so that from no side it is a line.
-const CANT = 40;
+// --- THE SCYTHE: a pale haft, a grip bound green, a small skull at the blade's root, a long crescent of cold steel, broad, its edge cyan. The blade lies
+// in the plane of the haft and of her own way forward: from the side it is long, from before it comes at you.
 export function queenGrowth(g: number): { long: number; wide: number; round: number } {
   const L = [33, 58, 100, 168], W = [8, 11, 15, 20], R = [58, 92, 128, 165], i = Math.min(2, Math.floor(clamp(g, 0, 3))), k = clamp(g, 0, 3) - i;
   return { long: mix(L[i], L[i + 1], k), wide: mix(W[i], W[i + 1], k), round: mix(R[i], R[i + 1], k) };
@@ -98,7 +97,7 @@ export function queenGrowth(g: number): { long: number; wide: number; round: num
 function bladePlace(top: V3, way: V3, blade: V3, g: { long: number; wide: number; round: number }, t: number): { c: V3; d: V3; o: V3; n: V3; w: number } {
   const a0 = -16, a = a0 + g.round * t, r = g.long / (g.round * D), x = r * (sin(a) - sin(a0)), y = r * (cos(a) - cos(a0));
   const d = add(mul(blade, cos(a)), mul(way, -sin(a))), o0 = add(mul(blade, sin(a)), mul(way, cos(a))), n0 = norm(cross(way, blade));
-  return { c: sum(top, mul(blade, x), mul(way, y - 1.5)), d, o: add(mul(o0, cos(CANT)), mul(n0, sin(CANT))), n: add(mul(n0, cos(CANT)), mul(o0, -sin(CANT))), w: g.wide * (t < 0.12 ? 0.7 + 2.5 * t : Math.pow(1 - (t - 0.12) / 0.88, 0.7) + 0.02) };
+  return { c: sum(top, mul(blade, x), mul(way, y - 1.5)), d, o: o0, n: n0, w: g.wide * (t < 0.12 ? 0.7 + 2.5 * t : Math.pow(1 - (t - 0.12) / 0.88, 0.7) + 0.02) };
 }
 export function queenBladeLine(top: V3, way: V3, blade: V3, grow = 0, n = 8): V3[] { const g = queenGrowth(grow); return Array.from({ length: n + 1 }, (_, i) => bladePlace(top, way, blade, g, i / n).c); }
 
@@ -118,12 +117,14 @@ function skull(b: Solid7, m: Stuffs, name: string, c: V3, f: Frame, r: number, s
 function longBone(b: Solid7, name: string, m: number, a: V3, c: V3, r: number, ref: V3): void {
   b.loft(name, m, along(([[0, 1.1], [0.12, 1.5], [0.26, 0.85], [0.74, 0.8], [0.88, 1.4], [1, 1]] as const).map(([t, x]) => ({ p: lerp3(a, c, t), x: r * x, y: r * x })), ref, 5), { cap: [true, true] });
 }
-function scythe(b: Solid7, m: Stuffs, h: { butt: V3; top: V3; way: V3; blade: V3; haR: V3 }, grow: number): void {
-  const { butt, top, way, blade } = h, n = norm(cross(way, blade)), g = queenGrowth(grow);
+function scythe(b: Solid7, m: Stuffs, h: { butt: V3; top: V3; way: V3; blade: V3; haR: V3 }, grow: number, as?: { long: number; wide: number; round: number }): void {
+  const { butt, top, way, blade } = h, n = norm(cross(way, blade)), g = as ?? queenGrowth(grow);
+  // (as the wheel its blade comes round past its own haft: it winds a little to the one side, so that it goes by it and not through it)
+  const place = (t: number): ReturnType<typeof bladePlace> => { const q = bladePlace(top, way, blade, g, t); return as ? { ...q, c: add(q.c, mul(n, 5 * t)) } : q; };
   b.loft('haft', m.wood, along([0, 0.25, 0.5, 0.75, 1].map((t) => ({ p: add(butt, mul(way, HAFT_Q * t)), x: 0.85, y: 0.85 })), blade, 5), { cap: [true, true] });
   b.loft('butt', m.steel, along([{ p: add(butt, mul(way, 0)), x: 0.7, y: 0.7 }, { p: add(butt, mul(way, 3)), x: 1.5, y: 1.5 }, { p: add(butt, mul(way, 6)), x: 1.3, y: 1.3 }], blade, 5), { cap: [true, true] });
   b.loft('grip', m.green, along([{ p: sub(h.haR, mul(way, 6)), x: 1.35, y: 1.35 }, { p: add(h.haR, mul(way, 6)), x: 1.35, y: 1.35 }], blade, 5), { cap: [true, true] });
-  const N = grow > 0.05 ? 12 : 7, P = Array.from({ length: N + 1 }, (_, i) => bladePlace(top, way, blade, g, i / N)), th = 0.8 + 0.4 * grow, from = b.tris.length;
+  const N = as ? 22 : grow > 0.05 ? 12 : 7, P = Array.from({ length: N + 1 }, (_, i) => place(i / N)), th = 1.1 + 0.3 * grow, from = b.tris.length;
   for (let i = 0; i < N; i++) {
     const A = P[i], B = P[i + 1];
     type Q = typeof A;
@@ -134,14 +135,14 @@ function scythe(b: Solid7, m: Stuffs, h: { butt: V3; top: V3; way: V3; blade: V3
   toned(b, from, m.light, 4);
   skull(b, m, 'root', add(top, mul(way, 0.4)), [n, blade, way], 2.8, false);
   if (grow > 0.05) {
-    const many = Math.round(5 + grow * 9), reach = 0.3 + 0.7 * clamp(grow);
+    const many = Math.round((5 + grow * 9) * (as ? 1.5 : 1)), reach = as ? 1.02 : 0.3 + 0.7 * clamp(grow);
     for (let i = 0; i < many; i++) {
-      const t = ((i + 0.5) / many) * reach * 0.94, q = bladePlace(top, way, blade, g, t), s = i % 2 ? 1 : -1, r1 = rnd(i, 3), r2 = rnd(i, 7);
+      const t = ((i + 0.5) / many) * reach * 0.94, q = place(t), s = i % 2 ? 1 : -1, r1 = rnd(i, 3), r2 = rnd(i, 7);
       const c = sum(q.c, mul(q.o, q.w * (0.5 + 0.12 * r1)), mul(q.n, s * (1.4 + r2))), L = (6 + 4.4 * grow) * (1.1 - 0.5 * t), dir = norm(sum(mul(q.d, 0.8), mul(q.o, 0.55 + 0.7 * r1), mul(q.n, s * 0.2)));
       if (i % 3 === 2) b.loft(`rib${i}`, m.bone, along([0, 0.35, 0.7, 1].map((k) => ({ p: sum(c, mul(dir, L * k * 1.1), mul(q.d, L * 0.5 * k * k)), x: 1.7 * (1 - k * 0.8), y: 1.3 * (1 - k * 0.8) })), q.n, 4), { cap: [true, true] });
       else longBone(b, `long${i}`, m.bone, sub(c, mul(dir, L * 0.5)), add(c, mul(dir, L * 0.6)), 1.25 + 0.2 * grow, q.n);
     }
-    for (let i = 0; i < Math.floor(grow + 0.3) * 2; i++) { const q = bladePlace(top, way, blade, g, 0.1 + i * 0.13), s = i % 2 ? 1 : -1; skull(b, m, `cap${i}`, sum(q.c, mul(q.o, q.w * 0.55), mul(q.n, s * 2.4)), [mul(q.n, s), q.d, q.o], 3.6 + grow * 0.3); }
+    for (let i = 0; i < Math.floor(grow + 0.3) * 2; i++) { const q = place(0.1 + i * 0.13), s = i % 2 ? 1 : -1; skull(b, m, `cap${i}`, sum(q.c, mul(q.o, q.w * 0.55), mul(q.n, s * 2.4)), [mul(q.n, s), q.d, q.o], 3.6 + grow * 0.3); }
   }
 }
 
@@ -163,21 +164,24 @@ function soul(b: Solid7, m: Stuffs, c: V3, t: number, big: number, lean: V3, sid
 /** HER CROWN: five long bones, the ribs of a fan that stands up behind her hair and sweeps back at its sides like a shell; small bones arch from tip to tip; at
  * its top a cyan stone. A bone is lit for each of her dead who stands. */
 const RIBS = [0, -37, 37, -72, 72];
-function crown(b: Solid7, m: Stuffs, h: Her, dead: number, lie: number, side: WuSide): void {
+function crown(b: Solid7, m: Stuffs, h: Her, dead: number, lie: number, side: WuSide, fold = 0): void {
   const [f0, l0, fu] = h.face, eye = -45 - SPIN[side], off0 = ((eye - Math.atan2(f0[1], f0[0]) / D + 540) % 360) - 180, off = Math.abs(off0) > 90 ? off0 - 180 * Math.sign(off0) : off0;
   // (it turns itself a little toward whoever looks, before or behind, as the old halo did: never more than 20 degrees)
   const tn = Math.abs(off) > 80 ? 0 : clamp(off, -20, 20), ff = add(mul(f0, cos(tn)), mul(l0, sin(tn))), fl = add(mul(l0, cos(tn)), mul(f0, -sin(tn)));
   const c0 = sum(h.head, mul(ff, -2.4), mul(fu, 2.2)), c: V3 = lie ? [mix(c0[0], h.pelvis[0], lie * 0.6), mix(c0[1], h.pelvis[1], lie * 0.6), mix(c0[2], 3, lie)] : c0;
   // (a place on the fan: how far out, how far round; it leans back a little, its sides more)
-  const q = (r: number, deg: number): V3 => sum(c, mul(fu, r * cos(deg) * 1.06 * (1 - 0.6 * lie)), mul(fl, r * sin(deg) * 0.86), mul(ff, -r * (0.16 + 0.16 * Math.abs(sin(deg)))));
-  RIBS.forEach((deg, i) => {
+  // (gathered: folded together and laid back)
+  const q = (r: number, deg: number): V3 => sum(q0(r, deg), mul(ff, -r * 0.5 * fold), mul(fu, -r * 0.18 * fold));
+  const q0 = (r: number, deg: number): V3 => sum(c, mul(fu, r * cos(deg) * 1.06 * (1 - 0.6 * lie)), mul(fl, r * sin(deg) * 0.86), mul(ff, -r * (0.16 + 0.16 * Math.abs(sin(deg)))));
+  RIBS.forEach((deg0, i) => {
+    const deg = deg0 * (1 - 0.55 * fold);
     const lit = i < dead, R = 13.2 - Math.abs(deg) * 0.02, from = b.tris.length;
     b.loft(`crown${i}`, lit ? m.light : m.bone, along([{ p: q(2.6, deg), x: 0.8, y: 0.8 }, { p: q(R * 0.55, deg), x: 0.7, y: 0.7 }, { p: q(R * 0.86, deg), x: 0.75, y: 0.75 }], ff, 5), { cap: [true, true] });
     toned(b, from, m.light, 3);
     b.loft(`knuck${i}`, m.bone, along([{ p: q(R * 0.84, deg), x: 0.8, y: 0.8 }, { p: q(R * 0.96, deg), x: 1.5, y: 1.3 }, { p: q(R * 1.1, deg), x: 0.8, y: 0.8 }, { p: q(R * 1.17, deg), x: 0.35, y: 0.35 }], ff, 5), { cap: [true, true] });
     if (lit) b.glows.push({ a: q(4, deg), b: q(R, deg), r: 1.8, k: 0.35 });
   });
-  for (const [a, z] of [[-72, -37], [-37, 0], [0, 37], [37, 72]] as const) b.loft(`arch${a}`, m.bone, along([0, 0.25, 0.5, 0.75, 1].map((k) => ({ p: q(10.6 + 1.2 * Math.sin(k * Math.PI), mix(a, z, k)), x: 0.6, y: 0.6 })), ff, 5), { cap: [true, true] });
+  for (const [a, z] of [[-72, -37], [-37, 0], [0, 37], [37, 72]] as const) b.loft(`arch${a}`, m.bone, along([0, 0.25, 0.5, 0.75, 1].map((k) => ({ p: q(10.6 + 1.2 * Math.sin(k * Math.PI), mix(a, z, k) * (1 - 0.55 * fold)), x: 0.6, y: 0.6 })), ff, 5), { cap: [true, true] });
   for (const s of [-1, 1]) b.loft(`end${s}`, m.bone, along([{ p: q(11.4, 72 * s), x: 1, y: 0.8 }, { p: q(10.4, 92 * s), x: 0.9, y: 0.7 }, { p: q(8, 106 * s), x: 0.4, y: 0.4 }], ff, 5), { cap: [true, true] });
   const from = b.tris.length;
   b.ball('stone', m.light, q(16.4, 0), mul(ff, 1.4), mul(fl, 1.4), mul(fu, 2.0), 3, 5);
@@ -190,8 +194,8 @@ export function layQueen(p: Pose, side: WuSide, a: QueenAround = {}): { b: Solid
   const b = new Solid7(), m = stuffs(b), h = queenBones(p), t = a.t ?? 0, { hips, chest, face, pelvis, waist, ribs, neck, head } = h, [cf, cl, cu] = chest;
   if (a.only !== 'scythe') {
     // --- THE GOWN: one closed bell from her waist to the floor: a line down its middle, seven folds that are nothing at the hip and stand out at the hem
-    const seat = smooth(p.sit), shut = smooth(p.shut), trail = p.pz < -1 ? 0.75 : 1, hem: V3 = [pelvis[0] + p.sx * trail, pelvis[1] + p.sy * trail, Math.max(0.8, 0.8 + p.sz * 0.5)], go = clamp(Math.hypot(p.sx, p.sy) / 11) * (1 - seat) * (p.pz < -1 ? 0.45 : 1);
-    const back = go > 0.05 ? norm([p.sx, p.sy, 0]) : ([-1, 0, 0] as V3), ball = at3(pelvis, hips[0], 3, hips[2], 3);
+    const seat = smooth(p.sit), shut = smooth(p.shut), trail = p.pz < -1 ? 0.75 : 1, hem: V3 = [pelvis[0] + p.sx * trail, pelvis[1] + p.sy * trail, Math.max(0.8, 0.8 + p.sz * 0.5)], spine = hips[2], tuck = add(waist, mul(spine, -38)), go = clamp(Math.hypot(p.sx, p.sy) / 11) * (1 - seat) * (p.pz < -1 ? 0.45 : 1);
+    const back = go > 0.05 ? norm([p.sx, p.sy, 0]) : ([-1, 0, 0] as V3);
     const mid = (u: number): V3 => {
       const k = Math.pow(u, 1.8), x: V3 = [mix(waist[0], hem[0], k), mix(waist[1], hem[1], k), mix(waist[2], hem[2], u)];
       if (!seat) return x;
@@ -207,14 +211,15 @@ export function layQueen(p: Pose, side: WuSide, a: QueenAround = {}): { b: Solid
       const deep = (0.03 + 0.05 * u) * (f > 0 ? f : f * 1.4), fl = mix(1, p.flare, Math.pow(u, 1.5)), tail = Math.max(0, dot(away, back)) ** 2 * u ** 5 * 9 * go;
       const r = mix(R(u), u < 0.14 ? 3.3 + u * 14 : u < 0.5 ? 5.3 : 5.3 + 8 * (u - 0.5) ** 1.4, seat) * fl * (1 + deep) + out, q: V3 = sum(c, mul(away, r), mul(back, tail), [0, 0, (p.flare - 1) * 5 * u * u]);
       if (!shut) return q;
-      const e = mix(-28, 205, u), rr = 13 + out, s = sum(ball, mul(hips[2], rr * 1.12 * cos(e * 0.86)), mul(norm(add(mul(hips[0], cos(deg)), mul(hips[1], sin(deg)))), rr * Math.max(0.2, Math.abs(sin(e * 0.86)))));
+      // (GATHERED for the roll: drawn close along the line of her body, like a raven's shut wings, its hem a narrow tail)
+      const line = lerp3(waist, tuck, u), s = sum(line, mul(add(mul(hips[0], cos(deg + 150 * u)), mul(hips[1], sin(deg + 150 * u))), (3.3 + 5.2 * Math.sin(Math.min(1, u * 1.25) * Math.PI) * (1 - 0.35 * u) + 1.6 * u) * (1 + deep * 2.2) + out));
       return lerp3(q, s, shut);
     };
     const U = [0, 0.14, 0.3, 0.5, 0.6, 0.72, 0.86, 0.955], row = (u: number, o = 0): V3[] => Array.from({ length: n }, (_, j) => G(u, j, o));
     b.loft('gown', m.gown, U.map((u) => row(u)), { cap: [true, false], back: m.gown });
     b.loft('hem', m.green, [row(0.955, 0.1), row(1, 0.25)], { back: m.gown, dk: () => -0.2 });
     // --- THE CORSET: close black, and laid round it four pairs of pale ribs from a breastbone, each lower one shorter
-    if (shut < 0.6) {
+    {
       const wf = hips[0], wl = hips[1], up = (z: number): V3 => (z < 0 ? at3(waist, hips[2], z) : z < 6.8 ? lerp3(waist, ribs, z / 6.8) : at3(ribs, cu, z - 6.8));
       const wide = (z: number): readonly [number, number] => { const T = [[-1.5, 3.3, 3.7], [1, 2.9, 3.2], [5, 3.5, 4.1], [8.4, 3.9, 4.9], [11, 2.5, 4.3], [12.6, 1.5, 1.8]] as const; let i = 0; while (i < T.length - 2 && z > T[i + 1][0]) i++; const k = (z - T[i][0]) / (T[i + 1][0] - T[i][0]); return [mix(T[i][1], T[i + 1][1], k), mix(T[i][2], T[i + 1][2], k)]; };
       const around = (z: number, deg: number, o: number): V3 => { const [x, y] = wide(z), f = z < 3 ? wf : cf, l = z < 3 ? wl : cl; return sum(up(z), mul(f, cos(deg) * (x + o)), mul(l, sin(deg) * (y + o))); };
@@ -277,10 +282,10 @@ export function layQueen(p: Pose, side: WuSide, a: QueenAround = {}): { b: Solid
       const cap = (z: number, x: number, y: number, o: number, open: number): V3[] => Array.from({ length: 11 }, (_, j) => { const d = open + ((360 - 2 * open) * j) / 10; return at(o + x * cos(d), y * sin(d), z); });
       b.loft('hair', m.hair, [cap(6.0, 1.4, 1.4, -1.0, 4), cap(5.2, 3.2, 3.2, -0.6, 10), cap(3.6, 3.75, 3.75, -0.4, 46), cap(1.4, 3.9, 3.9, -0.7, 88), cap(-1.4, 3.6, 3.6, -1.0, 104), cap(-3.6, 2.4, 2.5, -1.3, 116)], { open: true, cap: [true, false] });
       b.ball('knot', m.hair, at(-3.2, 0, 5.0), mul(ff, 2.6), mul(fl, 2.7), mul(fu, 2.4), 4, 7);
-      crown(b, m, h, a.dead ?? 0, smooth((p.gone - 0.8) / 0.2), side);
+      crown(b, m, h, a.dead ?? 0, smooth((p.gone - 0.8) / 0.2), side, smooth(p.shut));
     }
   }
-  if (a.only !== 'her' && !p.thrown && p.shut < 0.45 && p.gone < 0.9) scythe(b, m, h, p.grow);
+  if (a.only !== 'her' && !p.thrown && p.gone < 0.9) scythe(b, m, h, p.grow);
   if (p.gone > 0.02) {
     // (SHE GOES from the hem up, piece by piece, and what goes is feathers)
     const names = b.parts(), keep = b.tris.splice(0);
@@ -288,7 +293,8 @@ export function layQueen(p: Pose, side: WuSide, a: QueenAround = {}): { b: Solid
     for (let i = 0; i < 26; i++) { const k = (p.gone - (i / 26) * 0.7) / 0.3; if (k <= 0 || k >= 1) continue; const g = i * 137.5; feather(b, `f${i}`, i % 3 ? m.gown : m.green, [pelvis[0] + 9 * cos(g) - k * 20, pelvis[1] + 9 * sin(g) * (1 + k), (i / 26) * 50 + 6 + k * 12], [cos(g + k * 200), sin(g + k * 200), 0.6], [0.2, 0.3, 1], 8 - 3 * k, 3.8 - k, 0.8); }
   }
   if (p.tumble) {
-    const c: V3 = [p.px, p.py, p.axis + 5], way = (n: V3): V3 => [n[0] * cos(p.tumble) + n[2] * sin(p.tumble), n[1], -n[0] * sin(p.tumble) + n[2] * cos(p.tumble)], turn = (v: V3): V3 => add(c, way(sub(v, c)));
+    // (SHE ROLLS as a raven does, once round the line of her own body as she shoots along the floor; never head over heels)
+    const A = hips[2], T = p.tumble, way = (n: V3): V3 => sum(mul(n, cos(T)), mul(cross(A, n), sin(T)), mul(A, dot(A, n) * (1 - cos(T)))), turn = (v: V3): V3 => { const q = add(waist, way(sub(v, waist))); return [q[0], q[1], Math.max(0.3, q[2])]; };
     for (const x of b.tris) { (x as { p: unknown }).p = x.p.map(turn); x.n = way(x.n); }
     b.dots.forEach((d) => { d.p = turn(d.p); });
   }
@@ -300,4 +306,13 @@ export function paintQueen(p: Pose, side: WuSide, a: QueenAround = {}, c: Canvas
   const st = turnedStage(stage('front', c.ax, c.ay, c), SPIN[side]), { b, bones } = layQueen(p, side, a), s = still ? layQueen(still.p, side, still.a).b : null;
   const drawn = rimmed(paint7(b, st, [], c.w, c.h, null, s), rim, 40);
   return { px: drawn.px, drawn, bones, at: (v) => st.at(v) as readonly [number, number], edge: queenBladeLine(bones.top, bones.way, bones.blade, p.grow) };
+}
+
+/** THE WHEEL SHE THROWS: the grown scythe itself, whole, turning over and over the way she threw it: its haft whole from end to end, its blade drawn on round into
+ * the bright part of the ring, the bones of her dead along its back. `turn`: degrees; `step`: 1 to 3; `curl`: 0 the scythe as she lifted it, 1 the wheel. */
+export function paintQueenWheel(turn: number, side: WuSide, step = 3, curl = 1, c: Canvas = { w: 340, h: 300, ax: 170, ay: 220 }, rim: string | null = WU_RIM): Painted['px'] {
+  const b = new Solid7(), m = stuffs(b), g = queenGrowth(step), round = mix(g.round, 285, curl), R = mix(g.long / (g.round * D), 38, curl), hub: V3 = [0, 0, HAFT_Q - R + 4], way: V3 = [sin(turn), 0, cos(turn)], blade: V3 = [cos(turn), 0, -sin(turn)];
+  const top = add(hub, mul(way, R * cos(16))), butt = add(top, mul(way, -HAFT_Q));
+  scythe(b, m, { butt, top, way, blade, haR: add(butt, mul(way, 47)) }, step, { long: R * round * D, wide: g.wide, round });
+  return rimmed(paint7(b, turnedStage(stage('front', c.ax, c.ay, c), SPIN[side]), [], c.w, c.h, null), rim).px;
 }
