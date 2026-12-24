@@ -36,7 +36,7 @@ const SHAKE := {"shakes": 0.6, "n": [8, 6, 5], "each": 0.075, "pace": 11.5, "r":
 const ROLL := {"curl": 1.0, "lock": 0.78, "pace": 11.5, "half": [1.75, 1.5, 1.3], "body": 1.35, "most": 15.0, "turn": 0.42, "open": 2.1}
 const TOWER := {"climb": 1.15, "lock": 0.95, "leans": 0.5, "falls": 0.3, "lies": 0.6, "half": [1.15, 1.05, 0.95]}
 const STAR := {"tears": 0.45, "holds": 2.5, "snap": 0.24, "r": 3.0, "blow": 4.2, "reach": 3.6}
-const RIVER := {"pours": 1.0, "from": 4.9, "to": 1.75, "closes": 4.4, "half": 0.62, "w": 0.95, "follows": 1.3, "every": 0.38, "tumble": 2.4}
+const RIVER := {"pours": 1.0, "from": 4.9, "to": 1.75, "closes": 3.8, "half": 0.62, "w": 1.25, "follows": 1.3, "every": 0.38, "tumble": 2.4}
 const WASH := {"gone": 8.0, "again": 6.0}
 
 var move := ""

@@ -21,7 +21,7 @@ const HIS_OWN := {"eye": {"ranger": 0.8, "brawler": 1.05, "warlock": 0.5}, "ratk
 ## [life, blows]. For a run, to try others: WS_LIFE="queen:2.5:0.7,stag:2".
 static var LIFE_FOR_LENGTH := false
 const FIGHT := {
-	"turnkey": [9.0, 1.0], "stoker": [1.3, 1.0], "amalgam": [1.7, 1.0], "queen": [3.0, 0.65], "stag": [2.2, 0.65], "king": [1.5, 1.0], "wolf": [3.0, 1.0], "ratking": [2.0, 0.8],
+	"turnkey": [9.0, 1.0], "stoker": [1.3, 1.0], "amalgam": [1.7, 1.0], "queen": [3.0, 0.65], "stag": [2.2, 0.65], "king": [1.5, 1.0], "wolf": [3.0, 1.0], "ratking": [1.55, 0.9],
 }
 ## THE STRENGTH OF HIS BLOWS ALONE, whatever --bosslife says: of a fight in which the middling hand fell in more than 1 of 12 (the six heroes, twice each).
 ## Only downwards, a tenth at a time; never his life, never fewer moves.

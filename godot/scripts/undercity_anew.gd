@@ -201,7 +201,7 @@ func _sluices() -> void:
 
 
 ## THE WATER THAT COMES OUT OF THEM (where and when it runs is the peril's: act2/ratking.gd flood_span; all here goes by its clock).
-##   THE BODY: dark emerald, nearly one tone; two or three long tongues of a lighter green run down it, quick, and bend round what stands in it.
+##   THE BODY: dark emerald, nearly one tone; one broad long band of a lighter green runs down the middle of it, quick, and bends round what stands in it.
 ##   THE HEAD: a wave up to his knee, a dark hollow under a torn white lip; it goes as fast as the harm does (the whole hall in a third of a second),
 ##     breaks on the far wall and falls back.
 ##   ITS EDGES: no rim; foam where it strikes; here and there a thin sheet run out over the floor.
@@ -297,11 +297,11 @@ vec4 water(vec2 uv, int l) {
 	}
 	vec3 c = vec3(0.062, 0.196, 0.196);
 	if (noise(vec2((u - t * 5.0) * 0.16, bent * 0.8 + seed)) > 0.62) c = vec3(0.048, 0.16, 0.172);
-	// THE BANDS: two, broad, long, one lighter than the other, that bend with it
-	for (int k = 0; k < 2; k++) {
+	// THE BAND: one down the middle, broad, long, that bends with it, its upper side lighter
+	for (int k = 0; k < 1; k++) {
 		float K = float(k), L = 13.0 + 5.0 * h2(vec2(K, seed)), x = u - t * (7.6 + 1.6 * K) + 40.0 * h2(vec2(K + 3.0, seed)), n = floor(x / L), f = x / L - n;
-		float mid = 0.85 + 1.3 * K + 0.4 * (h2(vec2(n, seed + K)) - 0.5) + 0.26 * sin(u * 0.42 + seed + K * 2.0 - t * 1.6);
-		float wide = (0.36 + 0.16 * h2(vec2(n + 9.0, seed + K))) * pow(sin(f * 3.14159), 0.45), e = bent - mid;
+		float mid = 1.45 + 0.4 * (h2(vec2(n, seed + K)) - 0.5) + 0.26 * sin(u * 0.42 + seed + K * 2.0 - t * 1.6);
+		float wide = (0.62 + 0.2 * h2(vec2(n + 9.0, seed + K))) * pow(sin(f * 3.14159), 0.45), e = bent - mid;
 		if (abs(e) < wide) c = e < -wide * 0.3 && f > 0.2 && f < 0.94 ? vec3(0.19, 0.42, 0.325) : vec3(0.11, 0.3, 0.262);
 	}
 	// HONEY: in each stretch of the lane at most one gleam, and only where a lamp's light lies there

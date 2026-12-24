@@ -287,6 +287,12 @@ func _film() -> void:
 	print("RKF END %d: %.1f s, %s, worst blow %.1f%%, told %s, %d draw calls at most, slowest step %.1f ms; diary %s" % [Engine.get_process_frames(), t, "HE IS DEAD" if not is_instance_valid(boss) or boss.dead else ("THE HERO FELL" if not h.alive else "his life %d%%" % roundi(100.0 * boss.life / boss.max_life)), 100.0 * worst, F.told, draws, slow * 1000.0, F.diary])
 	var u := 0.0
 	while u < (6.0 if not is_instance_valid(boss) or boss.dead else 0.3):
+		if M._arg("frames") != "":
+			# (what he leaves, and what is written of it, not in the film)
+			M.loot.msgs.clear()
+			for d in M.loot._drops:
+				if d.get("node") != null and is_instance_valid(d["node"]):
+					d["node"].hide()
 		await _frame()
 		u += M.get_process_delta_time()
 		_hear(t + u)

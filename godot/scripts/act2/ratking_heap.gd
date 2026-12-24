@@ -104,7 +104,7 @@ var _smash := 0.0
 static func load_all() -> void:
 	if not _j.is_empty():
 		return
-	_j = JSON.parse_string(FileAccess.get_file_as_string(DIR + "pile.json"))
+	_j = JSON.parse_string(preload("res://scripts/ink.gd").words(DIR + "pile.json"))
 	_tex = load(DIR + "pile.png")
 	var img := Image.create_empty(256, 4, false, Image.FORMAT_RGBA8)
 	for r in 4:
@@ -594,6 +594,9 @@ func _goes(r: Rat, n: int, dt: float, hp: Vector2) -> void:
 	r.pose = pose
 	r.dark = lerpf(r.dark, float(q.get("d", 1.0)), 1.0 - exp(-dt * 7.0))
 	r.tied = q.get("tied", not own and form in ["pile", "walk", "star"] and knot_on > 0.5)
+	# (no tail is longer than a tail: one still far off runs loose, and is tied in as he comes)
+	if r.tied and Vector2(r.pos.x - knot_at.x, r.pos.y - knot_at.y).length() > (7.5 if form in ["star", "none"] else 3.9):
+		r.tied = false
 	r.roped = q.has("roped")
 	r.taut = 1.0 if form == "star" and not own else 0.0
 	# (one after another they look at him)
@@ -1030,6 +1033,7 @@ func _draw_shade() -> void:
 ## way, to the walls and away; the jars roll and lie there, shining; the little king is thrown up out of it, falls on his back, looks for his crown, and runs after them.
 ## The crown rolls round once, and lies still.
 const TEARS := 0.95
+const CROWN := Vector2(2.5, 2.3)
 
 
 func ends(who) -> void:
@@ -1084,6 +1088,12 @@ func ends(who) -> void:
 				return {}
 			S["p"] = to
 			return {"p": Vector3(to.x, to.y, 0.24), "f": Vector3(v.x, v.y, 0), "u": Vector3(0, 0, 1), "pose": "r", "k": 26.0, "tied": false})
+	# (the crown: out before him, or wherever there is floor)
+	for w in [CROWN, Vector2(3.2, -0.6), Vector2(-0.6, 3.2), -CROWN]:
+		_crown_to = w
+		var o: Vector2 = c + w
+		if _free_at(map, o.x, o.y) and _free_at(map, o.x + 0.7, o.y + 0.7) and _free_at(map, o.x - 1.0, o.y - 1.0):
+			break
 	for j in jars:
 		if not j["s"].visible:
 			j["on"] = false
@@ -1092,6 +1102,9 @@ func ends(who) -> void:
 		var out := randf_range(1.2, 3.2)
 		var p0: Vector3 = j["at"]
 		var to := c + Vector2.from_angle(a) * out
+		if to.distance_to(c + _crown_to) < 1.6:
+			# (the crown lies alone)
+			to = c - (to - c) * 0.7
 		j["rt"] = 0.0
 		j["role"] = func(_j2, rt: float, _dt: float) -> Dictionary:
 			var q := clampf((rt - 0.3) / 1.3, 0.0, 1.0)
@@ -1102,7 +1115,14 @@ func ends(who) -> void:
 	king.rt = 0.0
 	crown = _sprite(stands)
 	crown.visible = false
-	crown.self_modulate = Color(1, 1, 1, 0.88)
+	crown.self_modulate = Color(1.35, 1.35, 1.3, 0.88)
+	var g := Sprite2D.new()
+	g.texture = _glow
+	g.material = CanvasItemMaterial.new()
+	(g.material as CanvasItemMaterial).blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	g.scale = Vector2(1.5, 1.0)
+	g.modulate = Color(1, 1, 1, 0.8)
+	crown.add_child(g)
 	_crown_t = -TEARS
 	_crown_c = c
 	var off := Vector2(0.93, 0.36)
@@ -1129,6 +1149,7 @@ func ends(who) -> void:
 var torn_at := INF
 var _crown_t := INF
 var _crown_c := Vector2.ZERO
+var _crown_to := CROWN
 
 
 ## The knot at its end, and the crown after it.
@@ -1153,24 +1174,29 @@ func _ending(dt: float) -> void:
 	_crown_t += dt
 	if _crown_t < 0.0:
 		return
-	# (thrown up, down on its rim, once round in a wide curl that closes, and flat)
+	# (thrown up, down on its rim well out before him, once round in a curl that closes, and flat; its own small light on it)
 	crown.visible = true
+	var end := _crown_c + _crown_to
 	var p: Vector3
 	var w := 0
 	if _crown_t < 0.75:
 		var q := _crown_t / 0.75
-		p = Vector3(_crown_c.x + 1.5 * q, _crown_c.y + 0.5 * q, maxf(0.1, 2.4 * (1.0 - q) + 6.0 * q * (1.0 - q)))
+		var land := end + Vector2.from_angle(-PI * 0.75) * 1.5
+		p = Vector3(lerpf(_crown_c.x, land.x, q), lerpf(_crown_c.y, land.y, q), maxf(0.1, 2.4 * (1.0 - q) + 6.0 * q * (1.0 - q)))
 		w = int(_crown_t * 14.0) % 4
 	else:
 		var u := minf(_crown_t - 0.75, 2.2)
 		var e := 1.0 - pow(1.0 - u / 2.2, 2.0)
-		var a := -PI / 2.0 + e * TAU * 0.92
-		var r := 1.25 * (1.0 - 0.45 * e)
-		p = Vector3(_crown_c.x + 1.5 + cos(a) * r, _crown_c.y + 0.5 + 1.25 + sin(a) * r, 0.08 + 0.12 * absf(sin(u * 9.0)) * (1.0 - e))
+		var o := end + Vector2.from_angle(-PI * 0.75 + e * TAU * 1.05) * 1.5 * (1.0 - e)
+		p = Vector3(o.x, o.y, 0.08 + 0.12 * absf(sin(u * 9.0)) * (1.0 - e))
 		w = int(e * 13.0) % 4 if u < 2.2 else 1
 	p = _on_floor(p)
 	var off := _place(crown, p)
 	_cut(crown, "w%d" % w, off)
+	if crown.get_child_count() > 0:
+		(crown.get_child(0) as Sprite2D).position = off + Vector2(0, -6)
+	if look != null:
+		look.spot((Iso.to_screen(p.x, p.y) - Vector2(0, 14)) / 2.0, 26.0, 0.7)
 
 
 var _ends: Array = []
