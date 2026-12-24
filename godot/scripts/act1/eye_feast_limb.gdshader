@@ -123,8 +123,8 @@ void fragment() {
 		vec3 r = normalize(way);
 		float rim = dot(r, CAM);
 		float bit = h(floor(vec2(along * 130.0, 1.0)));
-		if (rim < 0.12 + 0.12 * bit && dot(r, SUN) > 0.05 && bit > 0.3) c = rim < 0.06 + 0.05 * bit ? vec3(0.70, 0.74, 0.86) : vec3(0.40, 0.42, 0.60);
-		else if (dot(r, normalize(SUN + CAM)) > 0.972 && t >= 2 && h(floor(vec2(along * 75.0, lay.x))) > 0.6) c = vec3(0.60, 0.63, 0.78);
+		if (rim < 0.12 + 0.12 * bit && dot(r, SUN) > 0.05 && bit > 0.3) c = rim < 0.06 + 0.05 * bit ? vec3(0.62, 0.72, 0.69) : vec3(0.35, 0.44, 0.43);
+		else if (dot(r, normalize(SUN + CAM)) > 0.972 && t >= 2 && h(floor(vec2(along * 75.0, lay.x))) > 0.6) c = vec3(0.52, 0.61, 0.58);
 	}
 	if (over < 2.4 && h(floor(at.xz / vec2(7.0, 9.0))) > 0.25) c = mix(c, h(floor(at.xz / vec2(7.0, 9.0))) > 0.8 ? vec3(1.0, 0.88, 0.48) : vec3(0.81, 0.55, 0.13), gold);
 	else if (over < 14.0) c = c * 0.75 + vec3(0.15, 0.09, 0.02) * gold;

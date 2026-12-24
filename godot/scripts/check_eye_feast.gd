@@ -82,6 +82,18 @@ func _stills() -> void:
 	h.max_life = 1e6
 	h.life = 1e6
 	h.unhurt = true
+	if M._arg("clean") == "1":
+		# (as a film shows him: his plain name, no banner, no button)
+		_plain()
+		h.practice = true
+		M.practice = true
+		load("res://scripts/hud.gd").filmed = true
+		b.words = []
+		b.title = "The Drowned Eye"
+		M.stone.met = true
+		b.summoned = true
+		h.max_life = 441.0
+		h.life = 441.0
 	await _to_stone()
 	var f = fight()
 	while f == null or f.mode == "idle":
@@ -128,6 +140,8 @@ func _stills() -> void:
 		else:
 			f.mv = {}
 			f.rest = 99.0
+			if M._arg("light") != "":
+				f.to = f.light
 		b.h2._handle(b, S, ev)
 		var t := 0.0
 		for w in q[1].split("/"):
@@ -135,6 +149,8 @@ func _stills() -> void:
 				await M.get_tree().process_frame
 				t += 1.0 / 30.0
 				h.world = F.stone_to_world(S, stand.x, stand.y) if M._arg("hold") == "1" else h.world
+				if q[0] == "none" and M._arg("light") != "":
+					f.light = Feast._from_round(float(M._arg("light")))
 			await _shot("%s_%s" % [q[0], w])
 			print("FEAST still %s %s, %.1f MB held, hero %s" % [q[0], w, Show.bytes() / 1048576.0, at()])
 		var n := 0
@@ -552,6 +568,18 @@ func _quest() -> void:
 	h.max_life = 1e6
 	h.life = 1e6
 	h.unhurt = true
+	if M._arg("clean") == "1":
+		# (as a film shows him: his plain name, no banner, no button)
+		_plain()
+		h.practice = true
+		M.practice = true
+		load("res://scripts/hud.gd").filmed = true
+		b.words = []
+		b.title = "The Drowned Eye"
+		M.stone.met = true
+		b.summoned = true
+		h.max_life = 441.0
+		h.life = 441.0
 	await _to_stone()
 	var f = fight()
 	while f == null or f.mode == "idle":

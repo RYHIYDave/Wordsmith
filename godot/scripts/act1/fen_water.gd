@@ -163,7 +163,7 @@ static func pale(rows: Array, first_water: int, end: int) -> Array:
 				n.append(c)
 				continue
 			var l := (float(c[0]) * 0.3 + float(c[1]) * 0.55 + float(c[2]) * 0.15)
-			var q := [lerpf(c[0], l, 0.42) * 1.20 + 6.0, lerpf(c[1], l, 0.42) * 1.17 + 6.0, lerpf(c[2], l, 0.62) * 1.08 + 4.0]
+			var q := [lerpf(c[0], l, 0.5) * 1.29 + 8.0, lerpf(c[1], l, 0.45) * 1.22 + 6.0, lerpf(c[2], l, 0.66) * 1.11 + 4.0]
 			n.append(q.map(func(v): return clampi(roundi(v), 0, 255)))
 		out.append(n)
 	return out

@@ -48,7 +48,7 @@ void fragment() {
 		c = g < 0.20 ? vec3(0.180, 0.400, 0.370) : g < 0.40 ? vec3(0.092, 0.250, 0.245) : g < 0.68 ? vec3(0.040, 0.125, 0.135) : vec3(0.018, 0.058, 0.070);
 		if (k > 0.84 && fract(w) < 0.24 && u > 0.12) c = vec3(0.250, 0.450, 0.420) * (1.1 - u * 0.7);
 		// (white where it strikes, in torn tongues thrown up off the ground, water between them)
-		float foam = 1.02 - 0.42 * pow(vn(q.x * 0.024 + t * 1.5, 11.0), 1.6) - 0.10 * vn(q.x * 0.11 - t * 3.0, 12.0);
+		float foam = 0.97 - 0.20 * vn(q.x * 0.020 + t * 1.5, 11.0) - 0.15 * vn(q.x * 0.057 - t * 1.1, 13.0) - 0.09 * vn(q.x * 0.16 - t * 3.0, 12.0);
 		if (u > foam) c = u > foam + 0.07 ? vec3(0.76, 0.85, 0.82) : vec3(0.36, 0.52, 0.51);
 	} else {
 		float u = q.y - 2.0;

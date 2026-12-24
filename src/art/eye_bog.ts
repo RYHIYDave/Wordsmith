@@ -31,9 +31,9 @@ export const RAMP = {
   pale: seven('#110e19 #221c28 #3a3136 #574a47 #7b6a5b #a08e74 #c6b592'),
   iron: seven('#090a12 #141620 #232633 #373b47 #52565e #777a7c #a4a5a0'),
   slime: seven('#0c0e14 #181d1f #272f2a #3b4536 #566046 #7a815a #a6a878'),
-  stone: seven('#14122a #211f38 #2f2d49 #413f5e #575573 #706d8a #9592ac'),
+  stone: seven('#16161c #25262c #37383d #505051 #6c6b68 #8a8780 #aeaa9f'),
   moss: seven('#10122a #18203a #223340 #2c4a49 #3b5e55 #527263 #7d9479'),
-  water: seven('#0c0b1e #1b1836 #2f2b52 #474370 #6a6b98 #a3abc4 #eef2ec'),
+  water: seven('#070f14 #0d1c22 #17303a #2b5054 #5c8683 #a4c4bd #e6f0ea'),
   gold: seven('#241018 #54261a #93521a #cf8c22 #f2be3a #ffe07a #fff6c8'),
   jelly: seven('#1a1330 #382845 #61495f #977266 #cba16c #f0d49a #fff8e0'),
   deep: seven('#0e0c20 #191633 #252148 #322d5a #45406f #a3abc4 #eef2ec'),
@@ -261,7 +261,7 @@ export function paintHeap(H: Heap, V0: HeapView, S: Shade, mirror?: number): Pai
     tone[o] = cl(n, T.m === 'bone' ? (T.dk < 0 ? 1 : 2) : 0, 6);
   }
   // THE EDGES: where a piece stands before what is behind it, its lit side a line of light, and the one behind goes dark along it
-  const t2 = new Int8Array(tone);
+  const t2 = new Int8Array(tone), bare = (u: number): boolean => who[u] < 0 || H.tris[who[u]].m === 'silt' || H.tris[who[u]].m === 'pool';
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
     const o = y * w + x; if (tone[o] < 0 || tone[o] === 20) continue; let near = false, far = false;
     for (const u of [o - 1, o + 1, o - w, o + w]) if (id[u] !== id[o] && who[u] >= 0 && t[u] < t[o] - 1.6) near = true;
@@ -275,7 +275,7 @@ export function paintHeap(H: Heap, V0: HeapView, S: Shade, mirror?: number): Pai
     // the gold from below: on lower edges only, and only near
     const y = Math.floor(o / w), dn = o + w, edge = y < h - 1 && (id[dn] !== id[o]) && (t[dn] > t[o] + 1.5); if (edge && V0.lamps.length) { const a = 1 - A[o] - Bc[o], p: V = [0, 1, 2].map((m) => T.a[m] * a + T.b[m] * A[o] + T.c[m] * Bc[o]) as V; let g = 0; for (const l of V0.lamps) g = Math.max(g, l.k / (1 + (Math.hypot(...sub(l.p, p)) / l.r) ** 3)); if (g > 0.3) q = mix(q, GOLD[g > 0.7 ? 4 : 3], cl(g * 0.8, 0, 0.7)); }
     // (and round all of him the enemy's own edge, thin and dull)
-    const xx = o % w; if (mirror === undefined && xx > 0 && xx < w - 1 && y > 0 && y < h - 1 && (who[o - 1] < 0 || who[o + 1] < 0 || who[o - w] < 0 || who[o + w] < 0)) q = !['wood', 'silt', 'pool', 'stone', 'moss', 'pale'].includes(T.m) && (who[o - 1] < 0 || who[o - w] < 0) && t2[o] >= 1 ? mix(q, WET, 0.72) : mix(q, RIM, 0.35);
+    const xx = o % w; if (mirror === undefined && T.m !== 'silt' && T.m !== 'pool' && xx > 0 && xx < w - 1 && y > 0 && y < h - 1 && (bare(o - 1) || bare(o + 1) || bare(o - w) || bare(o + w))) q = !['wood', 'silt', 'pool', 'stone', 'moss', 'pale'].includes(T.m) && (bare(o - 1) || bare(o - w)) && t2[o] >= 1 ? mix(q, WET, 0.72) : mix(q, RIM, 0.35);
     c[o * 3] = q[0]; c[o * 3 + 1] = q[1]; c[o * 3 + 2] = q[2];
   }
   return { t, c, id: who };

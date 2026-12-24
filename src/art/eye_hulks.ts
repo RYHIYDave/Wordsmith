@@ -5,7 +5,9 @@ import { add3, axes, h3, type V } from './eye_eats';
 import { Heap, type Stuff } from './eye_bog';
 import { wreck, type Group } from './eye_feast';
 
-const TAU = Math.PI * 2, BED = -152;
+const TAU = Math.PI * 2, BED = -152, SEA = -24;
+/** (each brought to its size on the phone: whole in the picture beside the stone) */
+const SMALL = [0.74, 0.8, 0.62, 0.86];
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
 const at = (p: V, ...q: (V | number)[]): V => { let r = p; for (let i = 0; i < q.length; i += 2) r = add3(r, q[i] as V, q[i + 1] as number); return r; };
 type Ax = [V, V, V];
@@ -63,4 +65,4 @@ export function hulk(H: Heap, k: (typeof HULKS)[number]): void {
   }
 }
 /** Each twice: out of the water, and down to its feet (the swamp drunk dry). */
-export const HULK: Group = { fps: 0, n: HULKS.length * 2, shot: (i) => { const H = new Heap(); hulk(H, HULKS[i >> 1]); return i & 1 ? { H, lamps: [], sea: BED + 8 } : { H, lamps: [] }; } };
+export const HULK: Group = { fps: 0, n: HULKS.length * 2, shot: (i) => { const H = new Heap(); hulk(H, HULKS[i >> 1]); const k = SMALL[i >> 1]; for (const t of H.tris) for (const q of ['a', 'b', 'c'] as const) t[q] = [t[q][0] * k, SEA + (t[q][1] - SEA) * k, t[q][2] * k]; return i & 1 ? { H, lamps: [], sea: BED + 8 } : { H, lamps: [] }; } };

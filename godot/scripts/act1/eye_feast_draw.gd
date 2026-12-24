@@ -144,7 +144,7 @@ static func twin(n: Pic, line: float, row: float, deep: float, t: float, on_: No
 	m.visible = n.visible and n.tex != null
 	if not m.visible:
 		return
-	m.scale = Vector2(n.scale.x, -1.0)
+	m.scale = Vector2(n.scale.x, -n.scale.y)
 	m.rotation = -n.rotation
 	m.position = Vector2(n.position.x, 2.0 * line - n.position.y)
 	if m.tex != n.tex or m.src != n.src or m.at != n.at:
@@ -917,7 +917,7 @@ static func _the_arm(f, M: Dictionary, t: float) -> void:
 	var age := t - float(Feast.ARM["hit"])
 	var gone := t - float(M["end"])
 	# (water runs off it, thick at first; drawn off, it takes with it what it lay on)
-	if G["drips"].size() < 60 and randf() < (0.85 if age < 0.5 else 0.3):
+	if G["drips"].size() < 18 and randf() < (0.85 if age < 0.5 else 0.3):
 		var i := randi_range(4, 28)
 		if P[i].y > 0.0:
 			G["drips"].append({"p": P[i] + Vector3(randf_range(-0.9, 0.9), -0.4, 0.8) * R[i], "l": randf_range(5.0, 16.0), "t": 0.3, "v": 0.0})
@@ -979,6 +979,8 @@ static func _drinks_it(f, K: Dictionary, at: Vector3, t: float) -> void:
 	var rolls: bool = t > float(K["back"])
 	var v: float = f.wave_v()
 	G["dry"] = 0.0 if rolls and v > 12.0 else sm(0.34, 1.0, g)
+	if float(G["dry"]) > 0.7:
+		G["dry"] = 1.0
 	G["sunk"] = FenWater.FALLS * floorf(pow(g, 1.25) * 12.0) / 12.0 if not (rolls and v > -1.0) else 0.0
 	G["flood"] = mid.y + (v - 5.5) * UNIT * 0.5 * DOT if rolls else -1e6
 	var pull := sm(a, a + 0.7, t) * (1.0 - sm(b - 0.1, b + 0.2, t))
@@ -988,7 +990,7 @@ static func _drinks_it(f, K: Dictionary, at: Vector3, t: float) -> void:
 		put("him", "rise", int(t / 0.5 * 8.0), at)
 	elif t < a:
 		put("him", "split", int((t - 0.5) / (a - 0.5) * 8.0), at)
-	elif t < b + 0.1:
+	elif float(G["dry"]) < 1.0 and t < b + 0.1:
 		put("him", "gape", int(G["t"] * 8.0) % 8, at)
 		# (his throat and his sides, fuller with every gulp)
 		var q := 1.0 + 0.10 * g + 0.018 * sin((t - a) * 9.0) * pull
@@ -1011,7 +1013,7 @@ static func _rolls(v: float, mid: Vector2) -> void:
 		G["sheet"] = FenWave.Sheet.new()
 		G["low"].get_parent().add_child(G["sheet"])
 		G["sheet"].show_behind_parent = true
-	W_.tell(mid, v, 176.0 * sm(-7.0, -4.0, v) * (1.0 - 0.86 * sm(2.0, 13.0, v)), sm(-5.0, -1.0, v), 2.0, G["t"])
+	W_.tell(mid, v, 236.0 * sm(-7.0, -4.0, v) * (1.0 - 0.9 * sm(3.5, 14.0, v)), sm(-5.0, -1.0, v), 2.0, G["t"])
 	G["sheet"].tell(mid, v, 1.0 - sm(13.0, 24.0, v), 1.0 - sm(24.0, 40.0, v), 2.0, G["t"], G.get("cuts", PackedVector4Array([Vector4.ONE, Vector4.ONE, Vector4.ONE, Vector4.ONE])), int(G.get("cut_n", 0)))
 
 
@@ -1307,8 +1309,8 @@ static func _sinks(c: CanvasItem, f, M: Dictionary, t: float) -> void:
 			var tip := Vector2(0, (r1 - 0.5) * 19.0 * k0)
 			c.draw_colored_polygon(PackedVector2Array([o - x, o - y, o + x, o + y]), Color("#100e20"))
 			var tone := (0.62 + 0.26 * r1) * (1.0 - 0.25 * k0)
-			c.draw_colored_polygon(PackedVector2Array([o - x * 0.93 + low - tip, o - y * 0.9 + low, o + x * 0.93 + low + tip, o + y * 0.93 + low * 0.6]), Color(0.31 * tone, 0.3 * tone, 0.44 * tone))
-			c.draw_line(o - x * 0.93 + low - tip, o - y * 0.9 + low, Color(0.42, 0.41, 0.55) * tone, 1.0)
+			c.draw_colored_polygon(PackedVector2Array([o - x * 0.93 + low - tip, o - y * 0.9 + low, o + x * 0.93 + low + tip, o + y * 0.93 + low * 0.6]), Color(0.43 * tone, 0.42 * tone, 0.40 * tone))
+			c.draw_line(o - x * 0.93 + low - tip, o - y * 0.9 + low, Color(0.55, 0.54, 0.51) * tone, 1.0)
 	if M.has("turn"):
 		return
 	var g := sm(0.1, 0.75, age) * (1.0 - sm(0.0, 0.5, gone))
@@ -1367,10 +1369,10 @@ static func _sett(c: CanvasItem, p: Vector2, s: float, k: float, big: float) -> 
 	var tone := 0.86 + 0.24 * h(s * 57.0, 9.0)
 	var top := PackedVector2Array([q - x * 0.95 - lean, q - y * 0.95, q + x * 0.95 + lean, q + y * 0.95])
 	var th := Vector2(0, 9)
-	c.draw_colored_polygon(PackedVector2Array([top[0], top[3], top[3] + th, top[0] + th]), Color("#24223c"))
-	c.draw_colored_polygon(PackedVector2Array([top[3], top[2], top[2] + th, top[3] + th]), Color("#1a182e"))
-	c.draw_colored_polygon(top, Color(0.31 * tone, 0.3 * tone, 0.43 * tone))
-	c.draw_line(top[0], top[1], Color(0.45, 0.44, 0.58), 1.0)
+	c.draw_colored_polygon(PackedVector2Array([top[0], top[3], top[3] + th, top[0] + th]), Color("#2b2b30"))
+	c.draw_colored_polygon(PackedVector2Array([top[3], top[2], top[2] + th, top[3] + th]), Color("#202126"))
+	c.draw_colored_polygon(top, Color(0.43 * tone, 0.42 * tone, 0.40 * tone))
+	c.draw_line(top[0], top[1], Color(0.58, 0.57, 0.54), 1.0)
 
 
 ## All of the stone but an island breaking up: its setts hop and tilt over his light, from the water's edges inward.
@@ -1412,11 +1414,11 @@ static func _run(c: CanvasItem, f, s: Dictionary) -> void:
 		var C := uv(at.x + e2.x * (j - back), at.y + e2.y * (j - back))
 		var D := uv(at.x + e.x * (j - back * 1.2), at.y + e.y * (j - back * 1.2))
 		var up := Vector2(0, (13.0 + 12.0 * h(i, 7.0)) * (1.0 - gone))
-		c.draw_colored_polygon(PackedVector2Array([A, B, C, D]), Color(0.13, 0.12, 0.27, 0.62 * (1.0 - gone)))
+		c.draw_colored_polygon(PackedVector2Array([A, B, C, D]), Color(0.045, 0.105, 0.12, 0.72 * (1.0 - gone)))
 		if up.y > 3.0:
-			c.draw_colored_polygon(PackedVector2Array([A, B, B - up * 0.7, (A + B) * 0.5 - up, A - up * 0.6]), Color("#474370") if h(i, 8.0) > 0.4 else Color("#2f2b52"))
+			c.draw_colored_polygon(PackedVector2Array([A, B, B - up * 0.7, (A + B) * 0.5 - up, A - up * 0.6]), Color("#2b5054") if h(i, 8.0) > 0.4 else Color("#17303a"))
 			if h(i, 9.0) > 0.45:
-				c.draw_colored_polygon(PackedVector2Array([A - up * 0.6, (A + B) * 0.5 - up, B - up * 0.7, (A + B) * 0.5 - up * 0.55]), Color("#8d8fb4"))
+				c.draw_colored_polygon(PackedVector2Array([A - up * 0.6, (A + B) * 0.5 - up, B - up * 0.7, (A + B) * 0.5 - up * 0.55]), Color("#a4c4bd"))
 
 
 static func _air(c: CanvasItem) -> void:
@@ -1572,7 +1574,7 @@ static func _stomach(f, _dt: float) -> void:
 		"look":
 			how = "half" if float(L["lids"]) < 0.3 else ""
 	var see := Vector3(f.belly.light.x, 0.0, f.belly.light.y) * K
-	if f.belly.eye in ["stuck", "up"]:
+	if f.belly.eye in ["stuck", "up", "look", "aim"]:
 		see = W(G["hero"].x, G["hero"].y)
 	# (it hangs from his roof, and swings: straight, its middle a little behind its end)
 	var hangs: bool = f.belly.eye in ["look", "aim"]

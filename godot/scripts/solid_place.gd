@@ -506,7 +506,7 @@ func feast_bed(p: Array, mid: Vector2, inks: Texture2D, row: float) -> Node2D:
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
 	m.shader.code = BED if not FenWater.ON else BED.replace("if (n == 0 || r > far) discard;", "far = 1700.0 * (1.0 - dry) + 60.0 * (texture(net, vec2(atan(q.y - mid.y + 200.0, q.x - mid.x) * 0.7, 0.3)).r - 0.5); r = length((q - mid - vec2(0.0, -200.0)) * vec2(1.0, 1.75)); if (n == 0 || (dry < 0.995 && r < far) || q.y < flood) discard;") \
-			.replace("	if (r > far - 16.0) c = vec3(0.81, 0.55, 0.13);\n	else if (k > 0.84 && r > far - 420.0 + 300.0 * k && dry < 0.995) c = mix(c, vec3(0.2, 0.19, 0.36), 0.8);\n	else if (r > far - 80.0) c *= 0.6;", "	if (dry < 0.995 && r < far + 5.0) c = vec3(0.250, 0.400, 0.400);\n	else if (dry < 0.995 && k > 0.80 && r < far + 500.0 * (k - 0.6)) c = k > 0.86 ? vec3(0.25, 0.40, 0.40) : vec3(0.030, 0.071, 0.084);\n	else if (dry < 0.995 && r < far + 70.0) c *= 0.55;\n	if (q.y < flood + 40.0) c *= 0.5;").replace("uniform float t = 0.0;", "uniform float t = 0.0;\nuniform float flood = -1e6;")
+			.replace("	if (r > far - 16.0) c = vec3(0.81, 0.55, 0.13);\n	else if (k > 0.84 && r > far - 420.0 + 300.0 * k && dry < 0.995) c = mix(c, vec3(0.2, 0.19, 0.36), 0.8);\n	else if (r > far - 80.0) c *= 0.6;", "	if (dry < 0.995 && r < far + 5.0) c = vec3(0.250, 0.400, 0.400);\n	else if (dry < 0.995 && r < far + 70.0) c *= 0.55;").replace("uniform float t = 0.0;", "uniform float t = 0.0;\nuniform float flood = -1e6;")
 	m.set_shader_parameter("ink", inks)
 	m.set_shader_parameter("row", int(row))
 	m.set_shader_parameter("mid", mid)
@@ -580,7 +580,7 @@ func _mat(code: String) -> ShaderMaterial:
 		m.shader.code = (NUMBERS_SEA if code == NUMBERS else code).replace("//CLOUDED", "").replace("//SEA", FenWater.SEA if FenWater.ON else SEA)
 		if FenWater.ON and code == NUMBERS:
 			# (the ground gives its water free: all of it is the one sheet under it, with the mirrors on it; black under a bitten edge)
-			m.shader.code = m.shader.code.replace("		COLOR = vec4(c, a);", "		if (bitten > 0 && gone(floor(at))) { a = 0.0; if (!gone(floor(at) - vec2(0.0, 25.0))) { c = vec3(0.10, 0.10, 0.125); a = 1.0; if (!gone(floor(at) - vec2(0.0, 3.0))) c = vec3(0.36, 0.35, 0.36); else if (gone(floor(at) - vec2(0.0, 19.0))) c *= 0.55; } }\n		else if (n >= rows.x && n < rows.x + 27) a = 0.0;\n		COLOR = vec4(c, a);")
+			m.shader.code = m.shader.code.replace("		COLOR = vec4(c, a);", "		if (bitten > 0 && gone(floor(at))) { a = 0.0; if (!gone(floor(at) - vec2(0.0, 25.0))) { c = vec3(0.10, 0.10, 0.125); a = 1.0; if (!gone(floor(at) - vec2(0.0, 3.0))) c = vec3(0.36, 0.35, 0.36); else if (gone(floor(at) - vec2(0.0, 19.0))) c *= 0.55; } }\n		else if (n >= rows.x + 9 && n < rows.x + 18) { float r = floor(floor(at.y) / 4.0); a = hh(vec2(r, floor(t * 2.0 + r * 0.31))) > 0.30 && !drunk ? 1.0 : 0.0; c = vec3(0.030, 0.045, 0.052) * (1.0 + 0.42 * float(n - rows.x - 9)); }\n		else if (n >= rows.x && n < rows.x + 27) a = 0.0;\n		COLOR = vec4(c, a);")
 		m.set_shader_parameter("tones", _tones)
 		m.set_shader_parameter("net", sea["net"])
 		m.set_shader_parameter("bed", sea["bed"])

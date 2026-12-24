@@ -12,7 +12,7 @@ const Iso := preload("res://scripts/iso.gd")
 const STANDS := [[5, -5.8, -6.2], [0, 22.4, -5.8], [7, 26.2, 1.2], [8, -10.4, -0.4], [1, -4.4, -2.4], [2, 20.6, -2.0], [6, 1.0, -9.8], [3, 15.6, -9.4], [9, 9.4, -13.4], [11, 5.2, -12.0],
 	[12, 27.8, -4.8], [13, -12.4, -4.6], [0, -13.4, -10.6], [7, 12.8, -12.4], [4, -1.6, -8.6], [1, 25.8, -10.6], [10, 18.6, -7.6], [11, 23.8, 7.8], [2, -7.4, 7.4], [13, 22.6, 13.2], [10, -5.4, 12.8], [12, -11.6, 14.8], [6, 27.4, 12.0], [9, -15.4, 4.2], [5, 30.6, -12.4]]
 ## (the fen's water anew, fen_water.gd: four great wrecks and no more, src/art/eye_hulks.ts HULKS: [which, where, half how wide it stands in the water])
-const HULKS := [[0, 21.0, -5.4, 0.0], [3, -4.6, -7.0, 17.0], [2, -8.6, 8.6, 0.0], [1, 24.2, 9.0, 0.0]]
+const HULKS := [[0, 19.3, -5.2, 0.0], [3, -0.6, -6.2, 17.0], [2, -4.4, 11.0, 0.0], [1, 21.0, 10.4, 0.0]]
 const FOG := [[-8.0, -4.4, 300.0], [2.6, -8.4, 420.0], [14.0, -7.6, 380.0], [23.8, -2.2, 320.0], [-9.6, 5.4, 280.0], [25.6, 6.0, 300.0], [8.0, -12.0, 460.0], [-8.0, 12.6, 260.0], [25.0, 12.8, 260.0]]
 
 static var now := {}
@@ -117,13 +117,19 @@ static func step(main, S: Vector2, dt: float, f) -> void:
 		if tex == null:
 			n.visible = false
 			continue
-		var to := Vector2(float(q["u"]), float(q["v"])).lerp(Vector2(8.5, -4.4), goes)
-		var bow := (Vector2(8.5, -4.4) - Vector2(float(q["u"]), float(q["v"]))).orthogonal() * 0.35 * sin(goes * PI)
-		to += bow
+		# (never over the stone: along its end first, then in to him behind it)
+		var from := Vector2(float(q["u"]), float(q["v"]))
+		var by := Vector2(8.5 + (14.5 if from.x > 8.5 else -14.5), -8.5)
+		var in_ := Vector2(8.5, -7.0)
+		var long := from.distance_to(by)
+		var way := goes * (long + by.distance_to(in_))
+		var to := from.lerp(by, way / long) if way < long else by.lerp(in_, (way - long) / by.distance_to(in_))
 		var at := mid + Show.uv(to.x, to.y)
 		n.put([tex, m, now["held"]], at, at.y)
-		n.rotation = snappedf(goes * 1.5 * (1.0 if float(q["u"]) < 8.5 else -1.0), 0.02) if FenWater.ON else snappedf(float(q["a"]) + 0.006 * sin(float(now["t"]) * 0.9 + float(q["u"])), 0.004)
+		n.rotation = snappedf(-goes * 1.1 * (1.0 if float(q["u"]) > 8.5 else -1.0), 0.02) if FenWater.ON else snappedf(float(q["a"]) + 0.006 * sin(float(now["t"]) * 0.9 + float(q["u"])), 0.004)
 		n.modulate = Color.WHITE
+		if FenWater.ON:
+			n.scale = Vector2.ONE * (1.0 - 0.55 * goes)
 		if FenWater.ON:
 			var line := at.y - Show.SEA * Show.C30 * Show.DOT
 			Show.twin(n, line, float(now["held"]["row"]), 120.0, now["t"], P.mirrors if P != null and is_instance_valid(P) else null)
