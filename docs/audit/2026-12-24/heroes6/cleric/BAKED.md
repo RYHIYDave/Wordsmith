@@ -1,12 +1,12 @@
 # THE CLERIC, BAKED
 
-`godot/assets/heroes/cleric_anew.json` and its sheets hold her with the plain censer. `cleric_anew-steeple`, `cleric_anew-bell` and
-`cleric_anew-reliquary` are the same lists, pictures and seconds with another censer. `cleric_anew_fx` is what her iron and her ward leave in the
+`godot/assets/heroes/cleric_anew.json` and its sheets hold her with the plain flail. `cleric_anew-star`, `cleric_anew-flanges` and
+`cleric_anew-bones` are the same lists, pictures and seconds with another flail. `cleric_anew_fx` is what her iron and her ward leave in the
 room. All of them are one byte a dot, two dots to a game pixel, thirty pictures a second. They are laid out as `godot/scripts/heroes/six_art.gd` (the
 seats' branch) reads a new hero. Sides are in the usual order: front, back, toward, frontL, sideL, backL, away, side.
 
 Sheets with no word in their name are held all the time. `-big-`, `-fall-`, `-habit-`, `-town-` and `-card-` are packs, one sheet a side, taken in when
-shown and let go after. "The iron" is the middle of the censer, the thing that hits.
+shown and let go after. "The iron" is the middle of the flail's head, the thing that hits.
 
 | list | what | pictures | seconds | the blow lands in picture (counted from 0) | seconds | goes round from picture |
 |---|---|---|---|---|---|---|
@@ -47,13 +47,13 @@ Where the iron is in the picture the blow lands in (game pixels from her foot, x
 
 | file | pictures | sheets held | dots held | packs, all eight sides together (one side is an eighth) | files | json |
 |---|---|---|---|---|---|---|
-| `cleric_anew` | 3292 | 3 | 5.19 MB | big 7.82 MB, fall 2.20 MB, habit 1.94 MB, town 1.22 MB, card 0.26 MB | 1.70 MB | 0.39 MB |
-| `cleric_anew-steeple` | 3292 | 3 | 5.15 MB | big 7.77 MB, fall 2.21 MB, habit 1.92 MB, town 0.95 MB, card 0.26 MB | 1.68 MB | 0.39 MB |
-| `cleric_anew-bell` | 3292 | 3 | 5.19 MB | big 7.85 MB, fall 2.19 MB, habit 1.93 MB, town 1.08 MB, card 0.26 MB | 1.66 MB | 0.39 MB |
-| `cleric_anew-reliquary` | 3292 | 3 | 5.15 MB | big 7.72 MB, fall 2.20 MB, habit 1.93 MB, town 1.08 MB, card 0.26 MB | 1.73 MB | 0.39 MB |
+| `cleric_anew` | 3068 | 3 | 5.16 MB | big 7.97 MB, fall 1.90 MB, habit 1.96 MB, town 0.79 MB, card 0.12 MB | 1.77 MB | 0.39 MB |
+| `cleric_anew-star` | 2558 | 3 | 4.74 MB | big 7.20 MB, fall 1.53 MB, habit 0.65 MB, town 0.50 MB, card 0.07 MB | 1.57 MB | 0.37 MB |
+| `cleric_anew-flanges` | 2558 | 3 | 4.75 MB | big 7.20 MB, fall 1.53 MB, habit 0.66 MB, town 0.50 MB, card 0.07 MB | 1.55 MB | 0.37 MB |
+| `cleric_anew-bones` | 2558 | 3 | 4.72 MB | big 7.15 MB, fall 1.51 MB, habit 0.66 MB, town 0.50 MB, card 0.07 MB | 1.59 MB | 0.37 MB |
 | `cleric_anew_fx` | | 1 | 2.38 MB | | 0.20 MB (json and all) | |
 
-All of it on disk: 8.54 MB.
+All of it on disk: 8.17 MB.
 
 ## In the json, beside what every hero has
 
@@ -61,6 +61,9 @@ All of it on disk: 8.54 MB.
 - `lists.<name>.behind[side]`: one letter a picture, `1` where the iron is further from us than she is. What trails from the iron is drawn under her there.
 - `hit` is the blow in seconds, `hit_picture` the same as a picture counted from 0, `loop` the second a held list goes round from, `stride` how many
   tiles one round of a run or walk covers (run 1.69, town_walk 1.02).
+- `names`: each list's number in a key's `lens`, for whoever looks a list up so (`docs/audit/2026-12-24/swipe-hold/HOW.md` of the swipe and hold branch).
+- The three spare flails show each picture twice in more places than the plain one (the ends of the taps, the beginning of Judgement, the habits, the
+  fall, the walk in town). Every list is as long as the plain one's.
 - `inks`: her colours as painted. `inks_of.<light|ember|frost|storm>[0..4]`: the same pictures with the coals low (0), as painted (3) or white (4), in
   each element. "The longer she fights, the brighter" is a change of list, no new picture. The coals' going out in `fall` and stirring in `stand2` are in
   the pictures.
@@ -89,7 +92,7 @@ with its alpha, not as six_art.gd takes in hers (all or nothing).
 
 | list | pictures | how |
 |---|---|---|
-| `smoke` | 4 | the line behind the iron, laid out straight: newest end at the right, 0.42 s of it. Lay it along the last 0.42 s of `tip` (a ribbon, its width as painted). Take another of the four each swing. Drawn under her where `behind` is 1. |
+| `smoke` | 4 | what trails from the iron, laid out straight: newest end at the right, 0.42 s of it, fire for the first 0.25 s, then rags of smoke; its torn edge UP. Lay it along the last 0.42 s of `tip` (a ribbon, its width as painted) with the torn edge on the side away from her: turned over when the iron goes the other way round. Take another of the four each swing. Drawn under her where `behind` is 1. |
 | `ward` | 8 a side, 30/s | on her foot. 0 to 2 it rises (from picture 2 of `hold`); 2 whole; 3 to 7 with one to five blows caught in it. In front of her in the sides front, toward, frontL, sideL, side; behind her in back, backL, away. |
 | `splinters` | 9 a side, 20/s | on her foot, from picture 4 of `hold_end`, once. |
 | `crater_floor`, `crater` | 19 | on the floor under the iron in picture 9 of `big_go` (its `tip`, 3.5 game pixels lower), the first under everybody, the second among them. Each picture is shown at its second in `times`, not evenly. |
@@ -101,8 +104,8 @@ The few coals flung off the iron at a blow are not baked: they are eight to twel
 
 ## The card, the bag, the chain's other irons
 
-`card` (place `card`, side front only) is for the choice of heroes. Her figure in the bag is `stand`, side front. The bag shows the censer she holds by
-taking the file of its name: steeple (a lantern with a green copper roof), bell (brass, mouth down), reliquary (a cage of six ribs).
+`card` (place `card`, side front only) is for the choice of heroes. Her figure in the bag is `stand`, side front. The bag shows the flail she holds by
+taking the file of its name: star (a round head, brass studs), flanges (six blades edged with green copper), bones (bone ribs bound by an iron belt).
 Only one of the four need ever be held.
 
 ## Made again with
