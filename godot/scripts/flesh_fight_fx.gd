@@ -10,10 +10,11 @@ const Anew := preload("res://scripts/fleshmancer_anew.gd")
 const DIR := "res://assets/fx/"
 ## (dots a tile in his painter's own measure: src/art/new_mobs3.ts TILE3)
 const T3 := 39.19
-const WAX := ["2c1a44", "553058", "87506e", "b87a84", "dba292", "f1ccae"]
-const DIM := ["160c28", "24143a", "3c1f4c", "5a2f5a", "7a4064", "9a586e"]
-const HOT := ["5a1048", "96205a", "d23a68", "f4687a", "ffa884", "ffe0ac"]
-const BONE := ["2a1c40", "4c3856", "7a6068", "a98a7a", "d2b694", "efdfbe"]
+## (dry sinew, pale only where the light is)
+const WAX := ["100d22", "221b36", "3c2f44", "604c4e", "866e5e", "a8906f", "c4b08e"]
+const DIM := ["120c24", "1e1534", "302344", "46344e", "5e4854", "786060"]
+const HOT := ["38102a", "661c34", "983240", "c4584a", "dc8860", "ecc08c"]
+const BONE := ["1a1430", "30264a", "54465c", "7c6c6c", "a3927f", "c6b498", "e0d2b2"]
 const FIRE := ["7a1058", "c0206a", "ff4f8a", "ffb070", "fff0a0"]
 const DARK := Color("120f2c")
 const STONE := ["18142a", "2c2640", "46405c", "625a76"]
@@ -218,22 +219,35 @@ func cord(key, a: Vector3, b: Vector3, run := -1.0, thick := 4.2, cut := -1.0, s
 	var sd := float(hash(str(key)) % 97)
 	solid(key, mid, 0.0, func(ci: RID, off: Vector2) -> void:
 		var side := (B - A).orthogonal().normalized()
-		for strand in 3:
-			var P := PackedVector2Array()
-			var R := PackedFloat32Array()
-			for i in n + 1:
-				var u := float(i) / n
-				var w := 0.0 if cut < 0.0 else maxf(0.0, 1.0 - absf(u - cut) * 4.0)
-				var g := 1.0 + (1.3 * exp(-pow((u - run) / 0.07, 2.0)) if run >= 0.0 else 0.0) + 0.16 * sin(u * 19.0 + sd)
-				var far := 1.0 + 2.2 * maxf(0.0, 0.12 - u) / 0.12
-				P.append(A.lerp(B, u) + Vector2(0, sag * 4.0 * u * (1.0 - u) + w * w * 22.0) + side * (sin(u * L / 34.0 + strand * 2.1 + sd + t * 1.5) * thick * 0.62 * far + 2.5 * sin(u * 7.0 + sd + t * 2.0) * sin(PI * u)))
-				R.append(maxf(0.8, thick * [0.7, 0.55, 0.5][strand] * g * (1.0 if cut < 0.0 else clampf(absf(u - cut) * 7.0 - 0.3, 0.0, 1.0))))
-			if strand == 0:
-				var W := PackedFloat32Array()
-				for r in R:
-					W.append(r * 1.7 + 0.6)
-				tube(ci, P, W, tones(["120f2c", "120f2c", "2c1a44", "2c1a44", "553058", "553058"]), off, sd, 0.0, true)
-			tube(ci, P, R, tones(WAX), off, sd + strand * 7.0, 0.3 * strand, false))
+		# (strands twisted round one another, no two as thick, each thick and thin by turns; those behind first)
+		var wide := PackedFloat32Array()
+		var mids := PackedVector2Array()
+		var grow := PackedFloat32Array()
+		n = clampi(int(L / 6.0), 5, 60)
+		for i in n + 1:
+			var u := float(i) / n
+			var w := 0.0 if cut < 0.0 else maxf(0.0, 1.0 - absf(u - cut) * 4.0)
+			mids.append(A.lerp(B, u) + Vector2(0, sag * 4.0 * u * (1.0 - u) + w * w * 22.0) + side * 2.5 * sin(u * 7.0 + sd + t * 2.0) * sin(PI * u))
+			grow.append((1.0 + (1.3 * exp(-pow((u - run) / 0.07, 2.0)) if run >= 0.0 else 0.0) + 1.1 * maxf(0.0, 0.12 - u) / 0.12) * (0.8 + 0.4 * h1(floorf(u * L / 17.0), sd)) * (1.0 if cut < 0.0 else clampf(absf(u - cut) * 7.0 - 0.3, 0.0, 1.0)))
+			wide.append(maxf(1.0, thick * 1.12 * grow[i]))
+		tube(ci, mids, wide, tones(["0d0a1c", "0d0a1c", "18122c", "18122c", "221b36", "221b36"]), off, sd, 0.0, true)
+		for back in [true, false]:
+			for strand in 4:
+				var P := PackedVector2Array()
+				var R := PackedFloat32Array()
+				for i in n + 2:
+					var u := float(i) / n
+					var turn := u * L / 11.0 + strand * TAU / 4.0 + sd
+					var there: bool = i <= n and (cos(turn) < 0.0) == back
+					if there:
+						P.append(mids[i] + side * sin(turn) * thick * 0.72 * grow[i])
+						R.append(maxf(0.8, thick * [0.5, 0.34, 0.44, 0.28][strand] * grow[i]))
+					if (not there or i > n) and P.size() > 0:
+						if P.size() > 1:
+							tube(ci, P, R, tones(WAX), off, sd + strand * 7.0 + i, (-1.1 if back else 0.35) + 0.3 * (strand % 2), false)
+						P = PackedVector2Array()
+						R = PackedFloat32Array()
+	)
 
 
 # --- the hall's ribs -------------------------------------------------------------------------------------------------------------------------------
@@ -270,8 +284,93 @@ func rib(i: int, k: float, to := Vector2.INF, down := 0.0) -> Vector3:
 			var q := float(j) / 16.0
 			S.append(scr(C[j]))
 			R.append(10.0 * (1.25 - q * 2.0 if q < 0.12 else 1.0) * lerpf(1.0, 0.16, pow(clampf((q - 0.35) / 0.65, 0.0, 1.0), 1.5)) * minf(1.0, 0.4 + k))
-		tube(ci, S, R, tones(BONE), off, i * 5.0, 0.55))
+		_bone(ci, S, R, off, i * 5.0)
+		_burst_slabs(ci, scr(Vector3(r.x, r.y, 0.0)) + off, i * 11.0, minf(1.0, k * 1.6)))
 	return C[16]
+
+
+## A GREAT BONE along `S`: flat planes; a ridge along it and the hollow under that; cracks; pits; a rough knuckle of two lobes at its root; worn and split at
+## its tip, where the sinew is bound on.
+func _bone(ci: RID, S: PackedVector2Array, R: PackedFloat32Array, off: Vector2, sd: float) -> void:
+	tube(ci, S, R, tones(BONE), off, sd, 0.9)
+	var n := S.size()
+	var N := PackedVector2Array()
+	for i in n:
+		var d := S[mini(n - 1, i + 1)] - S[maxi(0, i - 1)]
+		var q := Vector2(-d.y, d.x).normalized()
+		N.append(q if q.dot(Vector2(-0.62, -0.78)) > 0.0 else -q)
+	var line := func(P: PackedVector2Array, c: String, w: float) -> void:
+		for j in range(1, P.size()):
+			RenderingServer.canvas_item_add_line(ci, (P[j - 1] + off).round(), (P[j] + off).round(), Color(c), w)
+	# (the ridge, broken here and there; the hollow under it)
+	for j in range(1, n - 1):
+		if h1(j, sd) < 0.16:
+			continue
+		line.call(PackedVector2Array([S[j] + N[j] * R[j] * 0.34, S[j + 1] + N[j + 1] * R[j + 1] * 0.34]), BONE[6] if h1(j, sd + 4.0) > 0.4 else BONE[5], 2.0)
+		line.call(PackedVector2Array([S[j] + N[j] * R[j] * 0.1, S[j + 1] + N[j + 1] * R[j + 1] * 0.1]), BONE[2], 2.0)
+	# (cracks: some across, some along; each forks)
+	for q in 7:
+		var j := 1 + int(h1(q, sd + 9.0) * (n - 4))
+		var a := S[j].lerp(S[j + 1], h1(q, sd)) + N[j] * R[j] * (0.95 - 0.5 * h1(q, 2.0))
+		var t_ := (S[j + 1] - S[j]).normalized()
+		var P := PackedVector2Array([a])
+		for z in 4:
+			a += -N[j] * R[j] * (0.34 if q % 2 == 0 else 0.14) + t_ * R[j] * ((h1(z, q + sd) - 0.5) * 0.7 if q % 2 == 0 else 0.55)
+			P.append(a)
+		line.call(P, BONE[0], 1.6)
+		line.call(PackedVector2Array([P[2], P[2] + t_ * R[j] * 0.6 - N[j] * R[j] * 0.1]), BONE[1], 1.2)
+	# (pits where it is worn)
+	for q in 9:
+		var j := 1 + int(h1(q, sd + 21.0) * (n - 3))
+		var c := (S[j] + N[j] * R[j] * (1.3 * h1(q, sd + 3.0) - 0.7) + off).round()
+		RenderingServer.canvas_item_add_rect(ci, Rect2(c, Vector2(3, 2)), Color(BONE[1 if q % 2 == 0 else 2]))
+	# (the knuckle at its root: two lobes, flat, rough)
+	for lobe in [-1.0, 1.0]:
+		var c: Vector2 = S[1] + N[1] * R[1] * 0.62 * lobe
+		var r := R[1] * (0.92 if lobe > 0.0 else 0.78)
+		var W := PackedVector2Array()
+		for q in 8:
+			W.append((c + Vector2.from_angle(q * TAU / 8.0 + 0.3) * r * (0.86 + 0.28 * h1(q, sd + lobe)) + off).round())
+		for q in 8:
+			var m: Vector2 = (W[q] + W[(q + 1) % 8]) / 2.0 - c - off
+			var v: float = 3.0 + 2.2 * m.normalized().dot(Vector2(-0.62, -0.78)) + 0.8 * (h1(q, sd + 6.0) - 0.5)
+			RenderingServer.canvas_item_add_polygon(ci, PackedVector2Array([(c + off).round(), W[q], W[(q + 1) % 8]]), PackedColorArray([Color(BONE[clampi(int(v), 1, 6)])]))
+		W.append(W[0])
+		RenderingServer.canvas_item_add_polyline(ci, W, PackedColorArray([DARK]), 1.4)
+	# (sinew bound round it near its tip)
+	for q in 4:
+		var u := n - 2.4 + q * 0.42
+		var j := mini(n - 2, int(u))
+		var c := S[j].lerp(S[j + 1], u - j)
+		var w: float = lerpf(R[j], R[j + 1], u - j) + 1.6
+		line.call(PackedVector2Array([c - N[j] * w, c + N[j] * w]), WAX[2 + q % 3], 2.4)
+
+
+## The floor it broke out of: slabs of it on edge, leaning out from the hole, the nearer ones before it, its bone never seen to end.
+func _burst_slabs(ci: RID, c: Vector2, sd: float, k: float) -> void:
+	if k < 0.05:
+		return
+	for q in 11:
+		var an := PI * (q + 0.5 * h1(q, sd)) / 10.0 if q > 3 else PI + PI * (q + 0.5) / 4.0
+		var o := Vector2(cos(an), sin(an) * 0.5)
+		var far := (17.0 + 9.0 * h1(q, sd + 1.0)) * k
+		var p := c + o * far
+		var w := (6.0 + 6.0 * h1(q, sd + 2.0)) * k
+		var h := (8.0 + 10.0 * h1(q, sd + 3.0)) * k * (0.6 if q <= 3 else 1.0)
+		var x := Vector2(-o.y * 2.0, o.x * 0.5).normalized() * w
+		var top := Vector2(o.x * 6.0, -h + o.y * 4.0)
+		if q <= 3 and absf(o.x) < 0.6:
+			continue
+		var A := (p - x + Vector2(0, 3)).round()
+		var B := (p + x + Vector2(0, 3)).round()
+		var C := (p + x * 0.7 + top).round()
+		var D := (p - x * 0.8 + top * (0.7 + 0.5 * h1(q, sd + 5.0))).round()
+		var e := Vector2(3.0 + 2.0 * h1(q, sd), 2.0)
+		RenderingServer.canvas_item_add_polygon(ci, PackedVector2Array([B, C, C + e, B + e]), PackedColorArray([Color(STONE[0])]))
+		RenderingServer.canvas_item_add_polygon(ci, PackedVector2Array([A, B, C, D]), PackedColorArray([Color(STONE[1 + int(h1(q, sd + 7.0) * 2.4)])]))
+		RenderingServer.canvas_item_add_line(ci, D, C, Color(STONE[3]), 1.6)
+		RenderingServer.canvas_item_add_line(ci, A, D, DARK, 1.4)
+		RenderingServer.canvas_item_add_line(ci, A, B, DARK, 1.4)
 
 
 # --- the cords in the floor -------------------------------------------------------------------------------------------------------------------------
@@ -346,6 +445,15 @@ func _strip(q: Dictionary, near: Callable, hot: bool, ci: RID) -> void:
 		H.append(h)
 	if not hot:
 		tube(ci, S, R, tones(DIM), Vector2.ZERO, n * 3.0, -0.2)
+		# (its strands, twisted: a dark line and a pale one winding along it)
+		for w in 2:
+			var W2 := PackedVector2Array()
+			for j in S.size():
+				var d := S[mini(S.size() - 1, j + 1)] - S[maxi(0, j - 1)]
+				W2.append((S[j] + Vector2(-d.y, d.x).normalized() * R[j] * 0.75 * sin(j * 1.5 + w * 1.3 + float(q["r0"]))).round())
+			for j in range(1, W2.size()):
+				if (j + w) % 4 != 0:
+					RenderingServer.canvas_item_add_line(ci, W2[j - 1], W2[j], Color(DIM[0] if w == 0 else DIM[4]), 1.8 if w == 0 else 1.2)
 		return
 	# (one dark line round the whole of the swelling, then its planes, brightest in its middle)
 	var W := PackedVector2Array()

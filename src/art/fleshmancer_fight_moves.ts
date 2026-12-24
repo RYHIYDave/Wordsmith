@@ -8,7 +8,7 @@ import { FA_BODY, clamp, skullSolid } from './fleshmancer_anew';
 import type { FaFrame, FaMore } from './fleshmancer_anew';
 import { REST, beats, frameOf, held, shiver, FA_MOVES } from './fleshmancer_anew_moves';
 import type { Beat, FaMove, Pose } from './fleshmancer_anew_moves';
-import { boneOf, greatHand, greatRib, limb, waxStuff, wrap } from './fleshmancer_fight';
+import { boneOf, cuffOf, greatHand, greatRib, limb, waxStuff, wrap } from './fleshmancer_fight';
 import type { Solid7 } from './anew_solid';
 import { add, len, lerp3, mul, norm, reach, sub } from './skeleton';
 import type { Skeleton, V3 } from './skeleton';
@@ -41,8 +41,8 @@ function arm1(b: Solid7, m: Mats, s: Skeleton, q: Arm): void {
   const r = reach(root, P(q.w), UP1 * k, FORE1 * k, q.p), e = r.mid, w = r.end;
   const L = limb(b, 'great', wax, [P([-5, -4, -6]), root, add(lerp3(root, e, 0.5), [0, 1, 1.5]), e, add(lerp3(e, w, 0.45), [0, 0, 0.5]), w], [R * 0.8, R * 1.1, R * 1.0, R * 0.84, R * 1.05, R * 0.66], [0, 0, 1], 2, 14);
   wrap(b, 'gw1', m.trim, L, 6, R * 1.12, [0, 0, 1], 1.5);
-  wrap(b, 'gw2', m.wool, L, 12, R * 0.98, [0, 0, 1], 2.4);
-  wrap(b, 'gw3', m.wool, L, 9, R * 1.14, [0, 0, 1], 1.3);
+  if (f > 0.5) cuffOf(b, L, 13, R * 0.8, [0, 0, 1]); else wrap(b, 'gw2', m.wool, L, 12, R * 0.98, [0, 0, 1], 2.4);
+  
   greatHand(b, 'ghand', { wax, bone: m.bone }, { w, d: q.d, n: q.n, curl: q.c, big: 24 * (0.52 + 0.48 * f), side: 1, spread: 1.15 });
 }
 const UP2 = 42, FORE2 = 77;
@@ -61,7 +61,7 @@ function arms2(b: Solid7, m: Mats, s: Skeleton, l: Arm, r: Arm): void {
     }
     const k = reach(root, q.w, UP2, FORE2, q.p), e = k.mid, w = k.end, mid = (a: V3, c: V3, u: number, up: number): V3 => add(lerp3(a, c, u), [0, 0, up]);
     const L = limb(b, `two${S}`, wax, [root, mid(root, e, 0.5, 3), e, mid(e, w, 0.42, 1), w], [10, 15, 9.5, 14.5, 7.4], [0.2, 0, 1], 5 + S, 18, 0.24);
-    wrap(b, `tw1${S}`, m.wool, L, 16, 10.6, [0.2, 0, 1], 3.6); wrap(b, `tw2${S}`, m.trim, L, 9, 11.6, [0.2, 0, 1], 1.6); wrap(b, `tw3${S}`, m.wool, L, 10, 12.4, [0.2, 0, 1], 2.6);
+    if (S > 0) cuffOf(b, L, 16, 11.2, [0.2, 0, 1]); else wrap(b, `tw1${S}`, m.wool, L, 16, 10.6, [0.2, 0, 1], 3.6); wrap(b, `tw2${S}`, m.trim, L, 9, 11.6, [0.2, 0, 1], 1.6); wrap(b, `tw3${S}`, m.wool, L, 10, 12.4, [0.2, 0, 1], 2.6);
     for (const j of [4, 6]) for (const h of [1, -1]) greatRib(b, `hoop${S}${j}${h}`, m.old, [[L[j][0] - 4, L[j][1], L[j][2] + 14], [L[j][0] + 8, L[j][1] + h * 7, L[j][2] + 12], [L[j][0] + 14, L[j][1] + h * 6, L[j][2] + 2], [L[j][0] + 14, L[j][1] + h * 1.5, L[j][2] - 6]], 1.7, [0, 1, 0], 7, 0.5);
     boneOf(b, `ulna${S}`, m.bone, add(e, [-6, S * 7, 9]), add(L[13], [-3, S * 13, 0]), 2.6, 1.7);
     skullSolid(b, `sk${S}`, { bone: m.old, black: m.black, fire: m.fire }, at(-7, S * 25, 12), cf, cl, cu, 0.5, 0.02, 0.95);

@@ -189,8 +189,8 @@ func flash_k(m) -> float:
 
 ## The place lies on him a little, and no more: its lamps and the pink of its cracks would bleach robe, arm and hood to one tone.
 func own_light(want: Color) -> Color:
-	var c := Color(1.12, 1.06, 1.14).lerp(want, 0.18)
-	return Color(minf(c.r, 1.2), minf(c.g, 1.12), minf(c.b, 1.2))
+	var c := Color(1.2, 1.13, 1.2).lerp(want, 0.18)
+	return Color(minf(c.r, 1.26), minf(c.g, 1.18), minf(c.b, 1.26))
 
 
 func hurt_voice(m, dmg: float, _crit: bool) -> void:
