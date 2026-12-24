@@ -165,7 +165,7 @@ if (args[1] === 'look') {
   const step = Number(process.env.WS_STEP ?? 1);
   const [, , name, x, y, k] = args, cx = Math.round((Number(x) - Number(y)) * 32), cy = Math.round((Number(x) + Number(y)) * 16), w = 1266, h = 584;
   // (what moves, at its first step; WS_LAST=1: at its last)
-  for (const m of place.lay(name).movers) { const q = m.steps[process.env.WS_LAST ? m.steps.length - 1 : 0]; if (q) A.stood(q); }
+  for (const m of place.lay(name).movers) if (!process.env.WS_BARE) { const q = m.steps[process.env.WS_LAST ? m.steps.length - 1 : 0]; if (q) A.stood(q); }
   const a = new Uint8Array((w * h) / HANDS + w * 8);
   let r = 0;
   for (let j = 0; j < h; j++) if ((j >> 3) % HANDS === Number(k)) { for (let i = 0; i < w; i++) a[r * w + i] = A.look(cx + (i - 633) * step, cy + (j - 292) * step, false).c; r++; }

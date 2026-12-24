@@ -15,6 +15,9 @@ import { MIST as CHAPEL_MIST, chandelierShade, chandelierThings, layChapel, layF
 import { CHAPEL_DEEP } from '../src/art/bone_chapel_deep';
 import * as LAIR from '../src/art/lair_mine';
 import type { Mover as LairMover } from '../src/art/lair_mine';
+import * as QA from '../src/art/quarry_anew';
+import { MIST as QUARRY_MIST, PINES, layQuarry } from '../src/art/quarry_anew';
+import * as QD from '../src/art/quarry_deep';
 import { layLedge } from '../src/art/ledge_anew';
 import { MIST as LEDGE_MIST } from '../src/art/ledge_kit';
 import * as LD from '../src/art/ledge_deep';
@@ -225,17 +228,9 @@ PLACES.canyon = {
   sky: {
     pictures: [['far', CD.PW, CD.PH, CD.dot], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)]],
     tones: CD.tones, more: { moon: [0, -4000], skies: 0 },
+  },
+};
 // (floor 6, the Quarry in the late morning)
-import * as QA from '../src/art/quarry_anew';
-import { MIST as QUARRY_MIST, PINES, layQuarry } from '../src/art/quarry_anew';
-import * as QD from '../src/art/quarry_deep';
-/** The shortest way from where he comes in to the boss, tile by tile. */
-function wayOf(L: any): number[][] {
-  const at = (x: number, y: number): number => Math.floor(y) * L.w + Math.floor(x), a = at(L.start.x, L.start.y), b = at(L.boss.x, L.boss.y), came = new Map<number, number>([[a, a]]), q = [a], out: number[][] = [];
-  for (let i = 0; i < q.length && !came.has(b); i++) for (const d of [1, -1, L.w, -L.w]) { const n = q[i] + d; if (L.walk[n] && !came.has(n)) { came.set(n, q[i]); q.push(n); } }
-  for (let c = b; came.has(c) && c !== a; c = came.get(c)!) out.push([(c % L.w) + 0.5, Math.floor(c / L.w) + 0.5]);
-  return out;
-}
 PLACES.quarry = {
   out: 'godot/assets/quarry_anew', layings: ['', '_n1', '_n2', '_n3'].map((n) => `floor6v3${n}`), mist: QUARRY_MIST, beam: () => (QA.paint(), QA.BEAM),
   lay: (name) => {
