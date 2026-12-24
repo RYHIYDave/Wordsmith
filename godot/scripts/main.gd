@@ -1698,7 +1698,7 @@ func _ready() -> void:
 	# (THE NEW FIGHTS, all of them by one switch, off: `--newfights=1`, or a list of names: anew.gd FIGHTS)
 	preload("res://scripts/anew.gd").fights_flag(_arg)
 	# (their life by which hero comes: `--whocomes=0` without: who_comes.gd)
-	# (and how long they last, his to say, off: `--bosslife=1`: who_comes.gd LIFE_FOR_LENGTH)
+	# (and how long they last: `--bosslife=0`, for measuring, the life their makers gave them: who_comes.gd LIFE_FOR_LENGTH)
 	if _arg("bosslife") != "":
 		preload("res://scripts/who_comes.gd").LIFE_FOR_LENGTH = _arg("bosslife") == "1"
 	if _arg("whocomes") != "":
