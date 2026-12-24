@@ -2,7 +2,8 @@
 import { deflateSync } from 'node:zlib';
 import { writeFileSync } from 'node:fs';
 import { G_CANVAS, paintGladiator } from '../src/art/heroes6/gladiator';
-import type { GSide } from '../src/art/heroes6/gladiator';
+import type { GPosed, GSide } from '../src/art/heroes6/gladiator';
+import type { V3 } from '../src/art/skeleton';
 import { poseAt } from '../src/art/heroes6/gladiator_moves';
 import type { GMove } from '../src/art/heroes6/gladiator_moves';
 import type { GLook } from '../src/art/heroes6/gladiator';
@@ -37,10 +38,23 @@ export class Board implements Img {
   }
   save(f: string): void { writeFileSync(f, png(this.w, this.h, this.d)); }
 }
+const pt = (a: V3, d: V3, k: number): V3 => [a[0] + d[0] * k, a[1] + d[1] * k, a[2] + d[2] * k];
+/** Root and tip of what strikes: the sword (`R`, `L`), or the shield's leading edge (`S`). */
+export function edgeOf(p: GPosed, what: 'R' | 'L' | 'S'): readonly [V3, V3] | null {
+  if (what === 'S') return p.shield ? [pt(p.shield.c, p.shield.up, -2), pt(p.shield.c, p.shield.up, p.shield.r)] : null;
+  const w = p.blades.find((b) => b.hand === what);
+  return w ? [pt(w.hilt, w.way, 5), pt(w.hilt, w.way, w.long + 3)] : null;
+}
+/** The sheet swept in the `back` pictures up to `f`. */
+export function trailOf(m: GMove, f: number, what: 'R' | 'L' | 'S', back: number, look: GLook = {}): (readonly [V3, V3])[] {
+  const out: (readonly [V3, V3])[] = [];
+  for (let u = 0; u <= back + 1e-6; u += 0.125) { if (!m.loop && f - u < 0) break; const e = edgeOf(poseAt(m, f - u, look), what); if (e) out.push(e); }
+  return out;
+}
 /** One picture of a move. */
-export function shot(m: GMove, f: number, side: GSide, look: GLook = {}, rim: string | null = undefined as unknown as null): Img & { p: ReturnType<typeof poseAt> } {
+export function shot(m: GMove, f: number, side: GSide, look: GLook = {}, rim: string | null = undefined as unknown as null, sweeps: readonly (readonly ['R' | 'L' | 'S', number])[] = []): Img & { p: ReturnType<typeof poseAt> } {
   const p = poseAt(m, f, look), prev = m.loop || f >= 1 ? poseAt(m, f - 1, look) : p, past = m.loop || f >= 3 ? poseAt(m, f - 3, look) : poseAt(m, 0, look);
-  const d = paintGladiator(p, side, { prev, past, wind: m.loop ? f / m.n : 0, beat: f }, rim === undefined ? '#22d0e0' : rim);
+  const d = paintGladiator(p, side, { prev, past, wind: m.loop ? f / m.n : 0, beat: f, trails: sweeps.map(([w, n]) => trailOf(m, f, w, n, look)) }, rim === undefined ? '#22d0e0' : rim);
   return { w: d.px.w, h: d.px.h, d: d.px.d, p };
 }
 export const C = G_CANVAS;

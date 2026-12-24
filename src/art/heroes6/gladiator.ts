@@ -11,6 +11,7 @@ import { girdle, mid, stage } from '../skin';
 import type { Sheet, Stage } from '../skin';
 import { about, add, buildOf, cross, dot, len, lerp3, mul, norm, solve, sub, trunkOf } from '../skeleton';
 import type { Bones, Build, Posed, Rot, Skeleton, V3 } from '../skeleton';
+import { sweep } from '../warrior_anew';
 import { turnedStage } from '../warrior_up';
 
 // --- HIS COLOURS: seven tones each, the light warm and pale, the dark going to violet and indigo
@@ -27,7 +28,7 @@ const INK7 = ramp7(...Array.from({ length: 7 }, () => '#170c2a'));
 export const G_RIM = '#22d0e0';
 
 /** An arena champion's column: a deep barrel of a chest, solid hips, heavy limbs; shin and thigh of one length. 60 dots with his crest. */
-export const G_BUILD: Build = buildOf(54, 1.12, { shoulders: 1.56, chest: 1.5, depth: 1.22, waist: 1.12, hips: 1.14, legs: 0.98, arms: 1.02, limbs: 1.42, trunk: 1.02, pad: 0.8 });
+export const G_BUILD: Build = buildOf(53, 1.06, { shoulders: 1.56, chest: 1.5, depth: 1.22, waist: 1.12, hips: 1.14, legs: 0.98, arms: 1.02, limbs: 1.42, trunk: 1.02, pad: 0.8 });
 
 /** His pictures' own canvas and the floor point under him on it. */
 export const G_CANVAS = { w: 208, h: 184, ax: 104, ay: 134 };
@@ -110,7 +111,7 @@ export function posed(q: GBones, look: GLook = {}): GPosed {
   if (q.laidSword > 0.5) blades[0] = { hilt: down(10, -10, 1.3), way: way(-14, 0), edge: way(76, 0), long, hand: 'R' };
   if (arms === 'two') {
     // (the second sword lies in his left fist, held as a fist holds: square to the forearm, thrown forward)
-    const fd = norm(sub(s.handL, s.elbowL)), way = norm(add(mul(sq(turn(heading(q.sAz, q.sEl)), fd), 0.75), mul(fd, 0.66)));
+    const fd = norm(sub(s.handL, s.elbowL)), way = norm(add(add(mul(sq(turn(heading(q.sAz, q.sEl)), fd), 0.5), mul(fd, 0.5)), turn([0, 0, 0.95])));
     blades.push({ hilt: s.handL, way, edge: sq(fd, way), long, hand: 'L' });
   }
   return { s, q, shield, blades, ...(q.helm > 0.5 ? {} : { helmDown: { H: down(5, -21, G_BUILD.headR[2] * 1.45), ff: way(-30, 0), fl: way(60, 0), fu: [0, 0, 1] as V3 } }) };
@@ -124,6 +125,8 @@ export interface GAround {
   wind?: number;
   /** The fire's own flicker, a picture's number. */
   beat?: number;
+  /** What a blade (or the shield's edge) has just swept: its root and its tip, newest first; painted as a torn sheet that ends at the edge itself. */
+  trails?: readonly (readonly (readonly [V3, V3])[])[];
   /** Leave out: the blades (they are baked on a sheet of their own). */
   no?: 'blades' | 'body';
 }
@@ -132,8 +135,11 @@ export interface GAround {
 export function paintGladiator(p: GPosed, side: GSide, around: GAround = {}, rim: string | null = G_RIM, canvas = G_CANVAS): Drawn7 {
   const raw = stage('front', canvas.ax, canvas.ay, canvas);
   const sheets: Sheet[] = [];
+  const part0 = raw.part;
+  raw.part = (where) => { const s = part0(where); sheets.push(s); return s; };
   const st = turnedStage(raw, G_SIDES[side]);
   const b = build(p, st, around);
+  for (const tr of around.trails ?? []) sweep(st, [], tr, null, 4);
   const still = around.still && around.still !== p ? build(around.still, st, around) : null;
   return { ...paint7(b, st, sheets, canvas.w, canvas.h, rim, still), st } as Drawn7;
 }
@@ -364,18 +370,19 @@ export function crestAt(p: GPosed, around: GAround): CrestPlace {
 /** THE CREST: nine great tufts from over the brow, back across the helm and down between the shoulder blades, in a bronze holder; its fire. */
 export function crest(b: Solid7, at: CrestPlace, m: Stuffs, fire: number, beat: number): void {
   const { H, ff, fl, fu, back } = at, R = G_BUILD.headR, N = 9;
-  // (from 38 degrees before straight up, over, to 128 behind)
-  const A = (i: number): number => -40 + (i / N) * 178;
+  // (from over the brow, up over the crown and down behind; each tuft ends at a length of its own, so that its edge is hair and not a wheel's)
+  const A = (i: number): number => -34 + (i / N) * 164;
   const way = (a: number): V3 => add(mul(fu, Math.cos(a * D)), mul(ff, -Math.sin(a * D)));
-  const root = (a: number): V3 => at3(H, way(a), 0.35 * R[2] + R[2] * 1.02 - (a > 100 ? (a - 100) * 0.0 : 0), ff, -0.5);
-  // how long the hair is there: high over the brow and the crown, longest behind
-  const tall = (a: number): number => (a < 0 ? 7.6 + a * 0.028 : a < 90 ? 7.6 : 7.6 - (a - 90) * 0.045);
-  // how the hair leans: back from the way straight out
-  const lean = (a: number, t: number): V3 => at3(mul(way(a), t), way(a + 90), t * 0.32);
+  const root = (a: number): V3 => at3(H, way(a), 1.32 * R[2], ff, -0.5);
+  const LONG = [0.9, 1.06, 0.94, 1.12, 0.98, 1.14, 1.0, 1.12, 1.0];
+  // how long the hair is there: high over the crown, longest behind, where it streams off the nape
+  const tall = (a: number): number => (a < 20 ? 10.2 : a < 70 ? 10.2 - (a - 20) * 0.032 : 8.6 + (a - 70) * 0.035);
+  // how the hair leans: back from the way straight out, and at the nape out behind him
+  const lean = (a: number, t: number): V3 => { const off = a < 90 ? 0.42 : 0.42 - (a - 90) * 0.028; return at3(mul(way(a), t), way(a + 90), t * t * off); };
   for (let i = 0; i < N; i++) {
     const a0 = A(i), a1 = A(i + 1), nm = `tuft${i}`;
     const P = (a: number, t: number, y: number): V3 => {
-      const r = root(a), l = tall(a), k = t * t;
+      const r = root(a), l = tall(a) * (t > 0.5 ? 1 + (LONG[i] - 1) * (t - 0.5) * 2 : 1), k = t * t;
       return add(add(add(r, mul(lean(a, t), l)), mul(back, k * (0.6 + 0.5 * clamp((a + 40) / 178)))), mul(fl, y));
     };
     const col = (t: number): readonly [number, number] => {
@@ -387,7 +394,7 @@ export function crest(b: Solid7, at: CrestPlace, m: Stuffs, fire: number, beat: 
     const T = [0, 0.34, 0.68, 1], w = [1.3, 1.7, 1.45, 0.35];
     for (let k = 0; k < 3; k++) {
       const t0 = T[k], t1 = T[k + 1], [mm, tn] = col((t0 + t1) / 2);
-      const tip = k === 2 ? 0.86 : 1, u: readonly [number, number, number, number] = [0, 0, 1, 1];
+      const tip = k === 2 ? 0.74 : 1, u: readonly [number, number, number, number] = [0, 0, 1, 1];
       const dk = (i % 2 ? -0.07 : 0.03) + (k === 0 ? -0.1 : k === 2 ? 0.05 : 0);
       for (const sg of [1, -1]) {
         const q0 = P(a0, t0, w[k] * sg), q1 = P(a0, k === 2 ? tip : t1, w[k + 1] * sg), q2 = P(a1, t1, w[k + 1] * sg), q3 = P(a1, t0, w[k] * sg);
@@ -446,3 +453,14 @@ export function sword(b: Solid7, w: { hilt: V3; way: V3; edge: V3; long: number;
 
 export { steady };
 export type { Px };
+
+/** THE SHIELD ALONE, in flight: its face's way in the world and how far it has turned (0 to 1), on a picture of 60 by 60 with its middle at (30, 30). */
+export function shieldAlone(n: V3, turn: number, rim: string | null = G_RIM): Px {
+  const size = { w: 60, h: 60 }, st = stage('front', 30, 30, size), b = new Solid7();
+  b.sun = 0.52;
+  const nn = norm(n), x = about(sq([1, 0, 0], nn), nn, turn * 360);
+  const bronze = b.stuff({ ramp: BRONZE, gain: 1.35, lift: 0.02, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.35, whole: 5, spark: 18 }), red = b.stuff({ ramp: RED, gain: 1.3, lift: 0.03, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.6, whole: 4 });
+  const bone = b.stuff({ ramp: CLOTH, gain: 1.1, lift: 0.1, steps: [2, 2, 3, 4, 5, 5, 6], whole: 3 }), wood = b.stuff({ ramp: LEATHER, gain: 1.1, lift: -0.04, steps: [1, 1, 2, 3, 3, 4, 4], seam: 0.4, whole: 4 });
+  shieldOn(b, { c: [0, 0, 0], n: nn, up: x, r: SHIELD_R }, { bronze, red, bone, wood });
+  return paint7(b, st, [], size.w, size.h, rim).px;
+}

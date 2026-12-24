@@ -107,9 +107,9 @@ void bonesAt;
 export const REST: GBones = {
   ...BASE,
   px: -0.8, py: -0.6, pz: -2.4, yaw: -20, pitch: -3, roll: 0, twist: 2, bend: -4, side: 0, faceTurn: 2, faceUp: 6,
-  lhx: 10.5, lhy: -4.5, lhz: -8.0, le: -30, rhx: 3.0, rhy: -9.5, rhz: -4.5, re: -10,
+  lhx: 10.0, lhy: -7.5, lhz: -8.0, le: -44, rhx: 3.0, rhy: -9.5, rhz: -4.5, re: -10,
   lfx: 8.0, lfy: 1.6, lft: 4, rfx: -7.0, rfy: -2.0, rft: -50, lk: 4, rk: -40,
-  wAz: -112, wEl: 60, wRoll: 0, sAz: 6, sEl: 6,
+  wAz: -112, wEl: 60, wRoll: 0, sAz: -14, sEl: 6,
 };
 export const still = (p: GP = {}): GMove => ({ rest: REST, keys: [{ f: 0, p }, { f: 1, p }], n: 1 });
 export type { Bones };
@@ -164,8 +164,8 @@ const runAt = (u: number, bare = false): GP => {
   return {
     px: 1.5, py: 0, pz: -3.2 - 1.3 * c2, yaw: -10 - 9 * c, pitch: 9, twist: 14 * c, bend: 0, faceTurn: 0, faceUp: 4,
     lfx: l.x, lfy: -1.2, lfz: Math.max(0, l.z), lfp: l.p, lft: 2, rfx: r.x, rfy: 1.2, rfz: Math.max(0, r.z), rfp: r.p, rft: -4, lk: 2, rk: -2,
-    ...(bare ? { shield: 0, lhx: -2 - 9 * c, lhy: 4, lhz: -14 + 2 * Math.abs(c), le: 0 } : { lhx: 10.5 - 1.0 * c, lhy: -4, lhz: -8, le: -30 }), rhx: 0.5 + 2.6 * c, rhy: -10.5, rhz: -3.5, re: -8,
-    wAz: -120, wEl: 58, sAz: 4, sEl: 8,
+    ...(bare ? { shield: 0, lhx: -2 - 9 * c, lhy: 4, lhz: -14 + 2 * Math.abs(c), le: 0 } : { lhx: 10.0 - 0.8 * c, lhy: -7, lhz: -8, le: -44 }), rhx: 0.5 + 2.6 * c, rhy: -10.5, rhz: -3.5, re: -8,
+    wAz: -120, wEl: 58, sAz: -12, sEl: 8,
   };
 };
 const RUN = gait(STRIDE, (u) => runAt(u));
