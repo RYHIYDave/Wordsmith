@@ -1,0 +1,55 @@
+THE PAGES IN THE GAME: checks and cost, on the code of 358327c45
+
+MOVES DONE 20 of 20 OK
+MOVES DONE 16 of 16 OK
+TWELVE warrior DONE: 8 checks, 0 WRONG []
+TWELVE mage DONE: 8 checks, 0 WRONG []
+TWELVE ranger DONE: 8 checks, 0 WRONG []
+TWELVE demon DONE: 8 checks, 0 WRONG []
+TWELVE tinkerer DONE: 8 checks, 0 WRONG []
+TWELVE brawler DONE: 8 checks, 0 WRONG []
+TWELVE necromancer DONE: 8 checks, 0 WRONG []
+TWELVE assassin DONE: 8 checks, 0 WRONG []
+TWELVE cannoneer DONE: 8 checks, 0 WRONG []
+TWELVE gladiator DONE: 8 checks, 0 WRONG []
+TWELVE cleric DONE: 8 checks, 0 WRONG []
+TWELVE spellslinger DONE: 8 checks, 0 WRONG []
+HEROES6 rules cannoneer DONE: 16 lines, 0 WRONG 
+HEROES6 rules gladiator DONE: 21 lines, 0 WRONG 
+HEROES6 rules cleric DONE: 14 lines, 0 WRONG 
+HEROES6 rules spellslinger DONE: 7 lines, 0 WRONG 
+HEROES6 rules necromancer DONE: 15 lines, 0 WRONG 
+HEROES6 rules assassin DONE: 15 lines, 0 WRONG 
+All switches off: 228 of 228 pictures the same as at 0bc12f4b9
+
+The attack kit's script, a frame, each hero run by himself:
+COST brawler tap mean 0.22 ms, worst 0.55, 95 in 100 under 0.35
+COST brawler hold mean 0.27 ms, worst 4.22, 95 in 100 under 0.30
+COST brawler big mean 0.24 ms, worst 0.49, 95 in 100 under 0.35
+COST cannoneer tap mean 0.14 ms, worst 0.26, 95 in 100 under 0.23
+COST cannoneer hold mean 0.13 ms, worst 0.30, 95 in 100 under 0.19
+COST cannoneer big mean 0.13 ms, worst 0.44, 95 in 100 under 0.21
+COST demon tap mean 0.34 ms, worst 2.10, 95 in 100 under 0.68
+COST demon hold mean 0.33 ms, worst 2.44, 95 in 100 under 0.52
+COST demon big mean 0.78 ms, worst 5.20, 95 in 100 under 1.83
+COST gladiator tap mean 0.13 ms, worst 0.27, 95 in 100 under 0.22
+COST gladiator hold mean 0.33 ms, worst 3.72, 95 in 100 under 0.52
+COST gladiator big mean 0.15 ms, worst 0.43, 95 in 100 under 0.23
+COST mage tap mean 0.38 ms, worst 4.05, 95 in 100 under 0.54
+COST mage hold mean 0.40 ms, worst 0.68, 95 in 100 under 0.61
+COST mage big mean 0.33 ms, worst 0.73, 95 in 100 under 0.58
+COST necromancer tap mean 0.14 ms, worst 0.25, 95 in 100 under 0.22
+COST necromancer hold mean 0.12 ms, worst 0.27, 95 in 100 under 0.17
+COST necromancer big mean 0.13 ms, worst 0.49, 95 in 100 under 0.23
+COST ranger tap mean 0.27 ms, worst 0.91, 95 in 100 under 0.54
+COST ranger hold mean 0.44 ms, worst 0.89, 95 in 100 under 0.72
+COST ranger big mean 0.29 ms, worst 0.88, 95 in 100 under 0.55
+COST spellslinger tap mean 0.14 ms, worst 0.30, 95 in 100 under 0.24
+COST spellslinger hold mean 0.13 ms, worst 0.22, 95 in 100 under 0.20
+COST spellslinger big mean 0.14 ms, worst 0.48, 95 in 100 under 0.26
+COST tinkerer tap mean 0.31 ms, worst 1.23, 95 in 100 under 0.62
+COST tinkerer hold mean 0.20 ms, worst 0.35, 95 in 100 under 0.30
+COST tinkerer big mean 0.43 ms, worst 10.38, 95 in 100 under 1.03
+COST warrior tap mean 0.13 ms, worst 0.28, 95 in 100 under 0.24
+COST warrior hold mean 0.12 ms, worst 0.30, 95 in 100 under 0.20
+COST warrior big mean 0.12 ms, worst 0.40, 95 in 100 under 0.24
