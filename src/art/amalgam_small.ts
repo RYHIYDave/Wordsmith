@@ -238,7 +238,7 @@ export function mitePainted(list: string, t: number, view: View, flat = false): 
     if (F.lit > 0.2) b.glows.push({ a: at3(c, lf, 6.5, ll, 3), b: at3(c, lf, 6.5, ll, -3), r: 6, k: 0.4 * F.lit });
   }
   floored(b);
-  return finish(b, view, SMALL_C.w, SMALL_C.h, SMALL_C.ax, SMALL_C.ay, flat ? null : ENEMY_RIM, 1);
+  return finish(b, view, SMALL_C.w, SMALL_C.h, SMALL_C.ax, SMALL_C.ay, flat || since > 0 ? null : ENEMY_RIM, 1);
 }
 
 /** A BONE BEAST: a breast of ribs, ember-lit from within, that runs on four arms of the dead, a skull before it. */
@@ -267,5 +267,47 @@ export function beastPainted(list: string, t: number, view: View, flat = false):
   });
   if (F.lit > 0.2) { const h = at3(F.skull, lf, 6); b.glows.push({ a: at3(h, ll, 3), b: at3(h, ll, -3), r: 6 + 4 * F.jaw, k: 0.45 * F.lit }); b.glows.push({ a: K(-0.5, 0, 0), b: K(0.5, 0, 0), r: 9, k: 0.35 * F.lit }); }
   floored(b);
-  return finish(b, view, SMALL_C.w, SMALL_C.h, SMALL_C.ax, SMALL_C.ay, flat ? null : ENEMY_RIM, 1);
+  return finish(b, view, SMALL_C.w, SMALL_C.h, SMALL_C.ax, SMALL_C.ay, flat || (list === 'die' && t > 0.5) ? null : ENEMY_RIM, 1);
 }
+
+// --- ITS MARKS ON THE FLOOR: the paving breaks where it will strike, and the fire under it shows ---
+type P2 = [number, number];
+const HOT: readonly (readonly number[])[] = [[94, 16, 64], [184, 44, 60], [255, 122, 60], [255, 204, 144]];
+/** THE PAVING BROKEN ROUND A SPOT, `r` tiles round: `rays` cracks out from the middle, run so far out (`far`, 0 to 1), forked, joined by broken arcs at its reach; slabs tilt between them; `hot` how much fire shows in it (0: cold). */
+export function brokenPaving(r: number, rays: number, far: number, hot: number, seed: number): Drawn {
+  const W = Math.ceil(r * 100) + 40, H = Math.ceil(r * 50) + 40, px = new Px(W, H), cx = W >> 1, cy = (H >> 1) + 4, h = (i: number, k: number): number => hash(i, k, seed);
+  const on = (a: number, d: number): P2 => [cx + (Math.cos(a) - Math.sin(a)) * d * r * 32, cy + (Math.cos(a) + Math.sin(a)) * d * r * 16];
+  const poly = (P: readonly P2[], c: readonly number[]): void => {
+    const y0 = Math.max(0, Math.floor(Math.min(...P.map((p) => p[1])))), y1 = Math.min(H - 1, Math.ceil(Math.max(...P.map((p) => p[1]))));
+    for (let y = y0; y <= y1; y++) { const xs: number[] = []; P.forEach((a, i) => { const b = P[(i + 1) % P.length]; if ((a[1] <= y + 0.5) !== (b[1] <= y + 0.5)) xs.push(a[0] + ((y + 0.5 - a[1]) / (b[1] - a[1])) * (b[0] - a[0])); }); xs.sort((a, b) => a - b); for (let i = 0; i + 1 < xs.length; i += 2) for (let x = Math.max(0, Math.round(xs[i])); x < Math.min(W, Math.round(xs[i + 1])); x++) px.d.set([...c, 255], (y * W + x) * 4); }
+  };
+  const cracks: { p: P2[]; w: number }[] = [];
+  for (let i = 0; i < rays; i++) {
+    const a = ((i + 0.95 * h(i, 1)) / rays) * 2 * Math.PI, pts: P2[] = [on(a, 0.02 + 0.3 * h(i, 30))], end = far * [1, 0.62, 0.9, 0.48, 0.96, 0.7, 0.55][i % 7];
+    for (let j = 1; j <= 4; j++) pts.push(on(a + (j % 2 ? 0.34 : -0.3) * (0.3 + h(i, 2 + j)), 0.3 * h(i, 30) + 0.02 + (end - 0.3 * h(i, 30)) * (j / 4)));
+    cracks.push({ p: pts, w: 1.5 + 3.4 * far });
+    if (far > 0.7) { const g = h(i, 9) < 0.5 ? 1 : -1; cracks.push({ p: [pts[2], on(a + g * 0.42, end * 0.72), on(a + g * 0.5, end * 0.95)], w: 1.6 + 1.2 * far }); }
+    // (its reach: the outer edge of the slabs, torn, an arc from this ray some way toward the next)
+    if (far > 0.3) { const L = (2 * Math.PI / rays) * (0.35 + 0.55 * far) * (0.75 + 0.4 * h(i, 10)), n = 4; cracks.push({ p: Array.from({ length: n + 1 }, (_, k) => on(a + (L * k) / n, 0.97 + 0.07 * (h(i, 11 + k) - 0.5))), w: 1.8 + 1.9 * far }); }
+  }
+  const band = (c: { p: P2[]; w: number }, k: number, dy: number): P2[] => {
+    const side = (g: number): P2[] => c.p.map((q, i) => { const a = c.p[Math.max(0, i - 1)], b = c.p[Math.min(c.p.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, w = c.w * k * (1 - 0.75 * (i / (c.p.length - 1))) * (0.75 + 0.5 * h(i, 40 + g)); return [q[0] - ((b[1] - a[1]) / l) * w * g, q[1] + ((b[0] - a[0]) / l) * w * g * 0.75 + dy]; });
+    return [...side(1), ...side(-1).reverse()];
+  };
+  for (const c of cracks) poly(band(c, 1.15, 2), [172, 128, 108]);
+  for (const c of cracks) poly(band(c, 1.1, 0), [0x13, 0x0d, 0x2e]);
+  if (hot > 0.05) { const t = hot * 3; for (const c of cracks) { poly(band(c, 0.8, 0.5), HOT[Math.max(0, Math.min(3, Math.round(t - 1)))]); if (hot > 0.4) poly(band(c, 0.42, 0.5), HOT[Math.min(3, Math.round(t))]); } }
+  // (slabs between the cracks tip up, their far edge caught by the light)
+  if (far > 0.55) for (let i = 0; i < rays; i++) {
+    const a = ((i + 0.55 + 0.3 * h(i, 20)) / rays) * 2 * Math.PI, d = 0.62 + 0.2 * h(i, 21), z = 0.13 + 0.07 * h(i, 22), up = (far - 0.4) * (5 + 6 * h(i, 23)), q: P2[] = [on(a - z / d, d - z), on(a + z / d, d - z * 0.8), on(a + z / d * 0.8, d + z), on(a - z / d * 0.8, d + z * 0.9)], top = q.map(([x, y], k): P2 => [x, y - up * [0.3, 0.9, 1.2, 0.5][k]]);
+    q.forEach((p, k) => poly([p, q[(k + 1) % 4], top[(k + 1) % 4], top[k]], k > 1 ? [40, 28, 46] : [92, 58, 56]));
+    poly(top, h(i, 24) < 0.5 ? [128, 112, 118] : [158, 138, 130]);
+  }
+  return { px, ax: cx, ay: cy };
+}
+/** Where a skull of its rain will burst: six pictures as it nears, then the place it struck, cold. */
+export const DROPS = 6;
+export const dropMark = (i: number): Drawn => (i < DROPS ? brokenPaving(0.9, 7, 0.52 + (0.48 * i) / (DROPS - 1), 0.3 + (0.7 * i) / (DROPS - 1), 1601) : brokenPaving(0.9, 7, 0.75, 0, 1601));
+/** Where a hand of its will come up: five pictures as it nears, then cold. */
+export const SPLITS = 5;
+export const splitMark = (i: number): Drawn => (i < SPLITS ? brokenPaving(0.9, 7, 0.52 + (0.48 * i) / (SPLITS - 1), 0.35 + (0.65 * i) / (SPLITS - 1), 1711) : brokenPaving(0.9, 7, 0.85, 0, 1711));

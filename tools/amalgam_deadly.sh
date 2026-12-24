@@ -8,12 +8,15 @@ python3 - "$OUT" <<'P'
 import glob,json,sys
 R=[json.loads(l[9:]) for f in glob.glob(sys.argv[1]+'/deadly_*.log') for l in open(f,errors='replace') if l.startswith('AMDEADLY {')]
 for e in [l for f in glob.glob(sys.argv[1]+'/deadly_*.log') for l in open(f,errors='replace') if 'SCRIPT ERROR' in l][:3]: print(e.strip())
-for h in ('middling','never'):
+for h in ('middling','never','far'):
     r=[x for x in R if x['hand']==h]; b=[y for x in r for y in x['blows']]
     if not r: continue
     print(f"{h}: fell in {sum(x['falls']>0 for x in r)} of {len(r)} fights, most in one {max(x['falls'] for x in r)}; blows {len(b)}, average {100*sum(y[1] for y in b)/max(1,len(b)):.0f}%, biggest {100*max([y[1] for y in b] or [0]):.0f}% (at the top of its roll {100*max([y[2] for y in b] or [0]):.0f}%)")
     for x in sorted(r,key=lambda x:(x['cls'],x['n'])): print('  ',x['cls'],x['n'],'won' if x['won'] else 'NOT WON',x['t'],'s falls',x['falls'],'flasks',x['flasks'])
-    for m in sorted({y[0] for y in b}): q=[y[1] for y in b if y[0]==m]; print(f"   {m}: {len(q)} blows, average {100*sum(q)/len(q):.0f}%, biggest {100*max(q):.0f}%")
+    u={}
+    for x in r:
+        for m,n in x.get('used',{}).items(): u[m]=u.get(m,0)+n
+    for m in sorted(set(u)|{y[0] for y in b}): q=[y[1] for y in b if y[0]==m]; print(f"   {m}: used {u.get(m,0)}, hit {len(q)}"+(f", average {100*sum(q)/len(q):.0f}%, biggest {100*max(q):.0f}%" if q else ''))
 for k in ('warned','stood'):
     d={}
     for x in R:

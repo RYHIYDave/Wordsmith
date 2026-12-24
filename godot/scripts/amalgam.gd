@@ -416,6 +416,7 @@ func _acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				# (marked as long as its clock takes to its blow: its rate, as its pictures)
 				var rt: float = float(act.get("rate", 1.0))
 				perils.am_lines(m, hand, segs, (a["hit"] - FAN["mark"]) / rt, FAN["grow"] / rt, true)
+				_mine(perils)
 			if not at.call(a["hit"]):
 				return
 			# (its dozen arms land across the floor: a hero on an arm's line is struck, and not dragged)
@@ -484,6 +485,7 @@ func _acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				for j in pts.size():
 					segs.append([pts[j], pts[(j + 1) % pts.size()]])
 				perils.am_lines(m, hand, segs, (DEVOUR["rake"] - DEVOUR["warn"]) / float(act.get("rate", 1.0)), 0.0, false)
+				_mine(perils)
 			if t1 > DEVOUR["rake"] and t0 < DEVOUR["bite"]:
 				# (raked in: what is in its cone is dragged to its maw, a bone beast of its own too, 0.3 round; not one still bursting
 				# out; one that is out of the cone again is let go)
@@ -535,6 +537,12 @@ func _acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			put(m.mgr, o)
 			hero.kick(3.0)
 			m.mgr.sfx.play("explode", -6.0)
+
+
+## (what it has just marked on the floor is the giant's, to be drawn by itself: amalgam_giant.gd `_line`)
+func _mine(perils) -> void:
+	if giant != null:
+		perils.list.back()["own"] = true
 
 
 ## What the giant's body does as it acts: its bones, its weight, its light (amalgam_giant.gd). Nothing here strikes anyone.
@@ -793,7 +801,10 @@ static func new_monster(mgr, script, def: Dictionary, at: Vector2, face: Vector2
 
 ## A kind's baked pictures, as the floor's monsters keep them (monsters.gd), brought in the first time they are wanted.
 static func figure_of(mgr, kind: String) -> BakedFigure:
-	if not mgr._figures.has(kind):
+	if AMALGAM_GIANT and (kind == "mite" or kind == "beast"):
+		if not mgr._figures.has(kind) or mgr._figures[kind].get("who") == null:
+			mgr._figures[kind] = load("res://scripts/amalgam_small.gd").new(kind)
+	elif not mgr._figures.has(kind):
 		mgr._figures[kind] = BakedFigure.new(mgr._figures_dir, kind, mgr._info)
 	return mgr._figures[kind]
 
@@ -807,21 +818,40 @@ static func put(mgr, o) -> void:
 ## WHAT ITS THREE KINDS SHARE (a class of their own, so that the mite's and the beast's rules below may use them too): how a
 ## figure that faces a way on the floor is drawn (game/facing.ts), the game's own slide, the gait, and an enemy sound's gap.
 class Kit:
-	## THE GIANT'S SMALL ONES ARE OF ITS OWN BONES: today's pictures, their few lilac tones looked up as its ivory's (amalgam_ink.gd SMALL). monster.gd asks (`shown`) each time it draws one.
+	## THE GIANT'S SMALL ONES ARE OF ITS OWN BONES, pictures of their own (amalgam_small.gd, whose dots are places in the giant's colours). monster.gd asks
+	## (`shown`) each time it draws one. A mite's skull burst, or a beast fallen apart, leaves a few splinters that lie a second and a half and sink.
 	static func ivory(m) -> Dictionary:
-		if m._sprite.material == null and load("res://scripts/amalgam.gd").AMALGAM_GIANT:
-			m._sprite.material = load("res://scripts/amalgam_ink.gd").small()
-		# (a mite dead: as its skull bursts, the fourth picture of it, a few pieces of bone fly in place of today's chips, and are gone in three seconds)
-		if m.kind == "mite" and m.dead and load("res://scripts/amalgam.gd").AMALGAM_GIANT:
-			if m.has_meta("crumbs"):
+		if m.art == null or not m.art.has_method("side_of") or m.art.get("who") == null:
+			return {}
+		if m._sprite.material == null:
+			m._sprite.material = load("res://scripts/amalgam_ink.gd").body_paint()
+		if not m.dead:
+			return {}
+		if m.has_meta("crumbs"):
+			return {"hide": true}
+		if m._list != "die":
+			return {}
+		var t: float = m._anim_t
+		if m.kind == "mite":
+			if t * m.art.fps("die") >= 5.0:
+				_crumble(m, 5, 1.5, 1.0)
 				return {"hide": true}
-			if m._list == "die" and m._anim_t * m.art.fps("die") >= 3.0:
-				m.set_meta("crumbs", true)
-				var c = load("res://scripts/amalgam_crumbs.gd").new()
-				c.at = m.world
-				m.get_parent().add_child(c)
-				return {"hide": true}
+			return {}
+		# (what is dead is duller than what lives; it lies, and goes down)
+		m._sprite.modulate = Color.WHITE.lerp(Color(0.74, 0.7, 0.78), clampf((t - 0.7) / 0.5, 0.0, 1.0))
+		if t >= 2.6:
+			_crumble(m, 6, 0.3, 0.55)
+			return {"hide": true}
 		return {}
+
+	static func _crumble(m, many: int, lie: float, wide: float) -> void:
+		m.set_meta("crumbs", true)
+		var c = load("res://scripts/amalgam_crumbs.gd").new()
+		c.at = m.world
+		c.many = many
+		c.lie = lie
+		c.wide = wide
+		m.get_parent().add_child(c)
 
 	## game/facing.ts handOf, for pictures from behind that are painted turned over (the amalgamation and its beast): 1 if its left in
 	## its picture is the world's left of the way it faces, -1 if its right is.
@@ -925,6 +955,10 @@ class Beast extends RefCounted:
 
 	func shown(m) -> Dictionary:
 		return Kit.ivory(m)
+
+	## (fx_figures.gd halves a burn's colour over a giant whose pictures are numbers: these are small)
+	func tint_k() -> float:
+		return 2.0
 
 	func step(m, dt: float, hero) -> void:
 		# (put back to sleep in the middle of an act: the act is broken off)
@@ -1105,6 +1139,10 @@ class Mite extends RefCounted:
 
 	func shown(m) -> Dictionary:
 		return Kit.ivory(m)
+
+	## (fx_figures.gd halves a burn's colour over a giant whose pictures are numbers: these are small)
+	func tint_k() -> float:
+		return 2.0
 
 	func _maker_lives(m) -> bool:
 		if maker != null:

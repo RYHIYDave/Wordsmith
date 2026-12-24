@@ -32,6 +32,8 @@ func run(main, hero, d: String) -> void:
 	var tidy := func() -> void:
 		# (no lesson, no quests, no line of what has just happened over the film)
 		M.loot.taught = true
+		if M.guide != null:
+			M.guide._speak = {}
 		if h.talents.size() < 90 and M.loot.talent_level() > 0 and Talents.points(M.loot.talent_level()) > Talents.spent(h.cls, h.talents):
 			for tl in Talents.tree(h.cls)["talents"]:
 				var id: String = tl["id"]
@@ -75,6 +77,12 @@ func run(main, hero, d: String) -> void:
 	h.unhurt = false
 	await B._secs(0.4)
 	print("AMKING FILM FROM %d" % Engine.get_frames_drawn())
+	# (`--soundlog=<json>`: every sound of the film written down, its music by itself: sfx_log.gd)
+	var heard = null
+	var from := Engine.get_frames_drawn()
+	if M._arg("soundlog") != "":
+		heard = preload("res://scripts/sfx_log.gd").put_on(M, func(): return Engine.get_frames_drawn() - from)
+		heard.boss = boss
 	await B._secs(0.3)
 	for p in way.slice(1):
 		if M._doors._met:
@@ -84,6 +92,8 @@ func run(main, hero, d: String) -> void:
 	while boss.cine != null or M._doors.intro_t > 0.0:
 		await M.get_tree().process_frame
 	print("AMKING his fight begins at frame %d" % Engine.get_frames_drawn())
+	if OS.has_environment("WS_AM_ENTRANCE"):
+		return
 	await _fights(boss)
 	print("AMKING he falls at frame %d" % Engine.get_frames_drawn())
 	B._stick(Vector2.ZERO)
@@ -91,6 +101,9 @@ func run(main, hero, d: String) -> void:
 	h.auto_whirl = false
 	await B._secs(5.9)
 	print("AMKING FILM TO %d" % Engine.get_frames_drawn())
+	if heard != null:
+		heard.write(M._arg("soundlog"))
+		print("AMKING sounds %d written, %s asked for and not heard" % [heard.log.size(), heard.unheard])
 	print("AMKING done")
 	await M.get_tree().process_frame
 

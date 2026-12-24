@@ -8,6 +8,8 @@ const FIGHT := "res://assets/amalgam_giant/"
 const TURN := 0.07
 const SHEETS := ["side0", "side1", "side2", "side3", "side4", "side5", "side6", "side7", "shared"]
 const SHARED := 8
+## (its small ones, its splinters and its marks: a sheet of their own, held with these)
+const SMALL := "res://scripts/amalgam_small.gd"
 ## (its entrance's pictures, from its two sides, on sheets of their own: read as the scene is laid, let go of as its fight begins: boss_cines/amalgam.gd)
 const ENTER := {0: "enter0", 6: "enter6"}
 const ENTERING := ["rise", "down", "heave"]
@@ -84,35 +86,6 @@ void fragment() {
 	COLOR = vec4(texelFetch(pal, ivec2(i, 0), 0).rgb, a) * tint;
 }
 """
-
-
-## ITS MITES' AND ITS BEASTS' TONES, today's and in their place its own (src/art/amalgam_giant.ts IVORY, HONEY); what burns in them is left.
-const SMALL := [["#0e0c24", "#170f34"], ["#463e70", "#5e436c"], ["#948bbf", "#b48e66"], ["#d3cbec", "#edd49c"], ["#f0e8ff", "#fff3cf"], ["#3e3860", "#4e3a60"], ["#5a5280", "#69527c"],
-	["#6a6488", "#86624f"], ["#8a82a8", "#a5866f"], ["#120d20", "#170f34"], ["#3b2f55", "#43315c"], ["#251c38", "#271b46"]]
-const SWAP := """shader_type canvas_item;
-uniform vec3 was[12];
-uniform vec3 now[12];
-varying vec4 tint;
-void vertex() { tint = COLOR; }
-void fragment() {
-	vec4 c = textureLod(TEXTURE, UV, 0.0);
-	for (int i = 0; i < 12; i++) {
-		if (distance(c.rgb, was[i]) < 0.012) { c.rgb = now[i]; break; }
-	}
-	COLOR = c * tint;
-}
-"""
-static var _small: ShaderMaterial
-
-
-static func small() -> ShaderMaterial:
-	if _small == null:
-		_small = ShaderMaterial.new()
-		_small.shader = Shader.new()
-		_small.shader.code = SWAP
-		for k in 2:
-			_small.set_shader_parameter(["was", "now"][k], PackedVector3Array(SMALL.map(func(q): return Vector3(Color(q[k]).r, Color(q[k]).g, Color(q[k]).b))))
-	return _small
 
 
 static func _colours() -> ImageTexture:
@@ -231,6 +204,7 @@ func fetch() -> void:
 	if not fetched:
 		fetched = true
 		_ask()
+		load(SMALL).ask("few")
 
 
 ## (one sheet read at a time: nine asked for together hold up the floor's own pictures)
@@ -321,6 +295,7 @@ func let_go() -> void:
 		sheets[i] = null
 	_cache.clear()
 	fetched = false
+	load(SMALL).gone("few")
 
 
 func held() -> int:
@@ -345,9 +320,9 @@ func _notification(what: int) -> void:
 				WorkerThreadPool.wait_for_task_completion(_enter[i]["task"])
 
 
-## What its pictures take of memory now, bytes: a byte a dot.
+## What its pictures take of memory now, its small ones' with them, bytes: a byte a dot.
 func bytes() -> int:
-	var n := 0
+	var n: int = load(SMALL).bytes()
 	for t in sheets:
 		if t != null:
 			n += t.get_width() * t.get_height()

@@ -1,60 +1,50 @@
-## WHAT IS LEFT OF ONE OF THE GIANT AMALGAMATION'S MITES (amalgam.gd Kit.ivory, AMALGAM_GIANT): four to six pieces of its bone, three to five dots each,
-## thrown outward; they lie still two seconds, sink into the floor, and in three nothing is left. Drawn only.
+## WHAT IS LEFT OF ONE OF THE GIANT AMALGAMATION'S SMALL ONES, or of a skull of its rain (amalgam.gd Kit.ivory, amalgam_giant.gd): a few splinters of its bone
+## (src/art/amalgam_small.ts chipPainted, by its own light), thrown outward, turning over; they lie a while duller than what lives, sink, and nothing is left.
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
+const Ink := preload("res://scripts/amalgam_ink.gd")
+const Small := preload("res://scripts/amalgam_small.gd")
 const AIR := 0.34
-const LIE := 2.0
-const SINK := 0.45
-const LIT := [Color("#fff3cf"), Color("#edd49c"), Color("#d3ae74")]
-const UNDER := Color("#a5866f")
-const EDGE := Color(0.09, 0.06, 0.2, 0.55)
+const SINK := 0.5
+## (half way to the floor's own colour once they lie)
+const DEAD := Color(0.74, 0.7, 0.78)
 
 var at := Vector2.ZERO
+var many := 5
+var lie := 1.5
+var wide := 1.0
 var _t := 0.0
 var _p: Array = []
 
 
 func _ready() -> void:
+	material = Ink.paint()
 	position = Iso.to_screen(at.x, at.y)
-	var n := randi_range(4, 6)
-	for i in n:
-		var a := TAU * (i + randf_range(0.15, 0.85)) / n
-		_p.append({"to": Vector2.from_angle(a) * randf_range(0.35, 0.95), "high": randf_range(10.0, 24.0), "long": randi_range(3, 5), "way": randi() % 4, "lit": randi() % 3, "turn": randi_range(3, 7)})
+	for i in many:
+		var a := TAU * (i + randf_range(0.15, 0.85)) / many
+		_p.append({"to": Vector2.from_angle(a) * randf_range(0.35, 0.95) * wide, "high": randf_range(12.0, 30.0) * wide, "kind": (i + randi() % 2) % 4 if i > 0 else randi() % 4, "turn": randi_range(2, 6), "from": randi() % 4})
 
 
 func _process(dt: float) -> void:
 	_t += dt
-	if _t >= AIR + LIE + SINK:
+	if _t >= AIR + lie + SINK:
 		queue_free()
 		return
 	queue_redraw()
 
 
-## (its dots are the game's own, two to a side; a piece lies one of four ways and goes round them as it flies)
 func _draw() -> void:
 	var k := minf(1.0, _t / AIR)
-	var down := ceili(3.0 * clampf((_t - AIR - LIE) / SINK, 0.0, 1.0))
-	for q in _p:
-		var on: Vector2 = (q["to"] as Vector2) * (1.0 - (1.0 - k) * (1.0 - k))
-		var s: Vector2 = (Iso.to_screen(on.x, on.y) / 2.0).round() * 2.0
-		s.y -= roundf(float(q["high"]) * 4.0 * k * (1.0 - k) / 2.0) * 2.0
-		var way: int = (int(q["way"]) + int(float(q["turn"]) * k)) % 4
-		var step: Vector2 = [Vector2(2, 0), Vector2(2, 1), Vector2(0, 2), Vector2(2, -1)][way]
-		var n: int = q["long"]
-		var dots: Array = []
-		for i in n:
-			var d: Vector2 = s + step * (i - n / 2)
-			dots.append(Vector2(d.x, roundf(d.y / 2.0) * 2.0))
-		# (its lit face and its shaded under side, and a thin shadow below; sinking, the lower rows go first. No dark edge round it: many together would be black)
-		if down < 1:
-			for d in dots:
-				draw_rect(Rect2(d + Vector2(0, 4), Vector2(2, 2)), EDGE)
-		if down < 2:
-			for d in dots:
-				draw_rect(Rect2(d + Vector2(0, 2), Vector2(2, 2)), UNDER)
-		if down < 3:
-			for d in dots:
-				draw_rect(Rect2(d, Vector2(2, 2)), LIT[q["lit"]])
-			# (the knob at one end)
-			draw_rect(Rect2(dots[0] + Vector2(0, -2), Vector2(2, 2)), LIT[q["lit"]])
+	var sunk := clampf((_t - AIR - lie) / SINK, 0.0, 1.0)
+	var tint := Color.WHITE.lerp(DEAD, clampf((_t - AIR) / 0.3, 0.0, 1.0))
+	var tex := Small.sheet("few")
+	for p in _p:
+		var on: Vector2 = (p["to"] as Vector2) * (1.0 - (1.0 - k) * (1.0 - k))
+		var s := Iso.to_screen(on.x, on.y).round()
+		s.y -= roundf(float(p["high"]) * 4.0 * k * (1.0 - k))
+		var q: Array = Small.data["few"]["chip%d:%d" % [p["kind"], posmod(int(p["from"]) + int(float(p["turn"]) * k), 4)]]
+		# (it goes down into the floor: its lower rows first)
+		var h := ceilf(float(q[3]) * (1.0 - sunk))
+		if h >= 1.0:
+			draw_texture_rect_region(tex, Rect2(s - Vector2(q[4], float(q[3]) * 0.62 - (float(q[3]) - h)), Vector2(q[2], h)), Rect2(q[0], q[1], q[2], h), tint)

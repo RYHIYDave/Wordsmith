@@ -14,6 +14,8 @@ extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
 const Ink := preload("res://scripts/amalgam_ink.gd")
+const Small := preload("res://scripts/amalgam_small.gd")
+const Crumbs := preload("res://scripts/amalgam_crumbs.gd")
 const Touch := preload("res://scripts/touch.gd")
 
 const VIEW := {"zoom": 0.84, "least": 0.72, "ease": 2.0, "glide": 3.2, "near": 15.0}
@@ -43,6 +45,8 @@ var _thin := 0.0
 var _ghosts: Array = []
 var _past: Array = []
 var _over: Node2D
+var _marks: Node2D
+var _lines: Array = []
 var _cracks: Array = []
 ## (its mouth now: open, hot, gone over to smoothly; where, on the screen)
 var _open := 0.0
@@ -58,7 +62,12 @@ func _ready() -> void:
 	process_priority = 100
 	z_index = 0
 	set_meta("amalgam", true)
+	_marks = Marks.new()
+	_marks.g = self
+	_marks.material = Ink.paint()
+	look.flat_layer.add_child(_marks)
 	_over = Over.new()
+	_over.material = Ink.paint()
 	_over.g = self
 	_over.z_index = 1
 	look.stands.get_parent().add_child(_over)
@@ -310,6 +319,76 @@ func _perils() -> void:
 		elif p.get("kind") == "am_arm" and (p["n"] as Dictionary).has("own") and not p.has("bone"):
 			p["bone"] = true
 			_arms(p)
+		elif p.get("kind") == "am_lines" and p.has("own") and not p.has("laid"):
+			p["laid"] = true
+			_lines.append({"p": p, "after": 0.0, "seed": randi() % 1000, "at": m.world, "face": m.face})
+		if p.get("kind") == "am_drop" and p.has("bone") and not p.has("burst") and float(p["t"]) >= 0.0:
+			# (it bursts where it lands: its splinters)
+			p["burst"] = true
+			var c := Crumbs.new()
+			c.at = Vector2(p["x"], p["y"])
+			c.many = 4
+			c.lie = 0.5
+			look.stands.add_child(c)
+
+
+## THE FLOOR CRACKS OPEN ALONG A LINE, from `a` to `b` on the screen: a torn rift `w` dots to each side, its far lip lit, its own fire in the bottom of it
+## (`hot` 0 to 1), `al` how much of it is seen.
+func _crack(a: Vector2, b: Vector2, w: float, hot: float, seed_: int, al: float) -> void:
+	var n := clampi(int(a.distance_to(b) / 24.0), 2, 12)
+	var across := (b - a).orthogonal().normalized() * Vector2(1.0, 0.7)
+	var mid := PackedVector2Array()
+	var wide := PackedFloat32Array()
+	for i in n + 1:
+		var h: float = absf(fposmod(sin(float(i * 47 + seed_ * 13)) * 43.71, 1.0))
+		var h2: float = absf(fposmod(sin(float(i * 29 + seed_ * 7) + 1.3) * 91.17, 1.0))
+		mid.append(a.lerp(b, float(i) / n) + across * ((h - 0.5) * 15.0 if i > 0 and i < n else 0.0))
+		wide.append(w * (0.65 + 0.6 * h2) * (1.0 - 0.7 * pow(float(i) / n, 3.0)))
+	var layers := [[Color("#ac806c"), 1.15, 2.0], [Color("#130d2e"), 1.1, 0.0]]
+	if hot > 0.05:
+		layers.append([Color("#b82c3c").lerp(Color("#ff7a3c"), hot), 0.74, 0.0])
+		if hot > 0.35:
+			layers.append([Color("#ff7a3c").lerp(Color("#ffcc90"), hot), 0.36, 0.0])
+	for l in layers:
+		var c: Color = l[0]
+		c.a = al
+		for i in n:
+			var o0 := across * wide[i] * float(l[1])
+			var o1 := across * wide[i + 1] * float(l[1])
+			var d := Vector2(0, l[2])
+			var q := PackedVector2Array([mid[i] + o0 + d, mid[i + 1] + o1 + d, mid[i + 1] - o1 + d, mid[i] - o0 + d])
+			for k in 4:
+				q[k] = (q[k] / 2.0).round() * 2.0
+			draw_primitive(q, PackedColorArray([c, c, c, c]), PackedVector2Array())
+
+
+## WHERE ITS FAN'S ARMS WILL COME DOWN, AND THE EDGE OF WHAT ITS MOUTH WILL RAKE IN (perils.gd am_lines, the rule's own places and times): the floor cracks
+## open there, out from under it, hotter till the blow; a hand's five fingers at a fan's end; then it cools and closes.
+func _line(e: Dictionary) -> void:
+	var p: Dictionary = e["p"]
+	var grow: float = p["grow"]
+	var t: float = p["t"]
+	var k := clampf(t / (grow if grow > 0.0 else float(p["dur"])), 0.0, 1.0)
+	var on := clampf(t / float(p["dur"]), 0.0, 1.0)
+	var cold := clampf(float(e["after"]) / 0.25, 0.0, 1.0)
+	var al := 1.0 - clampf((float(e["after"]) - 0.35) / 0.45, 0.0, 1.0)
+	var hot := (0.35 + 0.65 * on) * (1.0 - cold)
+	var w := (3.0 + 4.5 * on) * (1.0 if grow > 0.0 else 0.8)
+	var f: Vector2 = e["face"]
+	var l := Vector2(f.y, -f.x) * float(p["hand"])
+	var i := 0
+	for s in p["segs"]:
+		i += 1
+		var a: Vector2 = s[0]
+		var b: Vector2 = a.lerp(s[1], k) if grow > 0.0 else s[1]
+		var wa: Vector2 = e["at"] + f * a.x + l * a.y
+		var wb: Vector2 = e["at"] + f * b.x + l * b.y
+		_crack(Iso.to_screen(wa.x, wa.y), Iso.to_screen(wb.x, wb.y), w, hot, int(e["seed"]) + i, al)
+		if p["claws"] and k > 0.95:
+			var way: Vector2 = (wb - wa).normalized()
+			for j in 4:
+				var tip: Vector2 = wb + way.rotated((j - 1.5) * 0.42) * (0.5 if j == 1 or j == 2 else 0.4)
+				_crack(Iso.to_screen(wb.x, wb.y), Iso.to_screen(tip.x, tip.y), w * 0.55, hot, int(e["seed"]) + i * 5 + j, al)
 
 
 func _skull(p: Dictionary) -> void:
@@ -389,6 +468,8 @@ func _draw() -> void:
 	if not is_instance_valid(m) or not m.visible or m.get_meta("cine_unseen", false) or not m._sprite.visible or m._sprite.texture == null or not m.art.has_method("pic"):
 		return
 	_shade_under()
+	for e in _lines:
+		_line(e)
 	if _hot > 0.02:
 		# (three flat steps of warm light, each its own torn edge: the nearer the mouth the hotter)
 		var c: Vector2 = _maw + Vector2(0, 6)
@@ -432,7 +513,17 @@ func _process(dt: float) -> void:
 			_cracks.remove_at(i)
 	if m == null or not is_instance_valid(m) or hero == null or not is_instance_valid(hero):
 		return
+	for i in range(_lines.size() - 1, -1, -1):
+		var e: Dictionary = _lines[i]
+		if m.mgr.perils.list.has(e["p"]):
+			e["at"] = m.world
+			e["face"] = m.face
+		else:
+			e["after"] += dt
+			if float(e["after"]) > 0.8:
+				_lines.remove_at(i)
 	queue_redraw()
+	_marks.queue_redraw()
 	_over.queue_redraw()
 	if m.art.has_method("pic") and not m.dead:
 		art.turn(m.face, dt)
@@ -575,16 +666,53 @@ func _exit_tree() -> void:
 	for e in _cracks:
 		if is_instance_valid(e["s"]):
 			e["s"].queue_free()
-	if _over != null and is_instance_valid(_over):
-		_over.queue_free()
+	for n in [_over, _marks]:
+		if n != null and is_instance_valid(n):
+			n.queue_free()
 	if zoom != 1.0 and hero != null and is_instance_valid(hero) and hero._cam != null:
 		hero._cam.zoom = Vector2.ONE
 
 
-## NO WARNING LIES HIDDEN UNDER IT: where a skull is about to fall or an arm to burst and its body stands over the place, its ring again over its body.
+## ITS MARKS ON THE FLOOR, each where the rule has it (perils.gd am_drop, am_arm): the paving breaks and tips up round the place, its fire showing in the cracks,
+## and the skull's own shadow closes on it; then it lies cold and is gone. (src/art/amalgam_small.ts brokenPaving.)
+static func mark(c: CanvasItem, p: Dictionary, over := false) -> void:
+	var n: Dictionary = p["n"]
+	var at := Iso.to_screen(p["x"], p["y"])
+	if p["kind"] == "am_drop":
+		var t: float = p["t"]
+		if t < -float(n["fly"]):
+			return
+		if t < 0.0:
+			var k := 1.0 + t / float(n["fly"])
+			Small.draw_on(c, "drop:%d" % mini(5, int(k * 6.0)), at, Color(1, 1, 1, 0.8 if over else 1.0))
+			if not over:
+				Small.draw_on(c, "skullshade:0", at - Vector2(5, 0), Color(1, 1, 1, 0.2 + 0.55 * k))
+		elif not over:
+			Small.draw_on(c, "drop:6", at, Color(1, 1, 1, 0.75 * clampf((float(n["scuff"]) - t) / float(n["scuff"]), 0.0, 1.0)))
+	else:
+		var u: float = float(p["t"]) - float(p["hit"])
+		if u < -float(n["warn"]):
+			return
+		if u < 0.0:
+			Small.draw_on(c, "split:%d" % mini(4, int((1.0 + u / float(n["warn"])) * 5.0)), at, Color(1, 1, 1, 0.8 if over else 1.0))
+		elif not over:
+			Small.draw_on(c, "split:5", at, Color(1, 1, 1, clampf(1.0 - (u - float(n["time"])) / float(n["after"]), 0.0, 1.0)))
+
+
+class Marks extends Node2D:
+	var g
+
+	func _draw() -> void:
+		if g == null or not is_instance_valid(g.m):
+			return
+		for p in g.m.mgr.perils.list:
+			if (p.get("kind") == "am_drop" or p.get("kind") == "am_arm") and (p["n"] as Dictionary).has("own"):
+				g.mark(self, p)
+
+
+## NO WARNING LIES HIDDEN UNDER IT: where a skull is about to fall or an arm to burst and its body stands over the place, its mark again over its body.
 class Over extends Node2D:
 	var g
-	const PINK := Color("#ff4f8a")
 
 	func _draw() -> void:
 		if g == null or not is_instance_valid(g.m) or g.m.dead or not g.m._sprite.visible or g.m._sprite.texture == null:
@@ -592,22 +720,7 @@ class Over extends Node2D:
 		var at: Vector2 = g.m.position + g.m._sprite.position
 		var box := Rect2(at + g.m._sprite.offset * g.m._sprite.scale, g.m._sprite.texture.get_size() * g.m._sprite.scale)
 		for p in g.m.mgr.perils.list:
-			var k := -1.0
-			if p.get("kind") == "am_arm":
-				var u: float = float(p["t"]) - float(p["hit"])
-				if u > -float(p["n"]["warn"]) and u < 0.0:
-					k = 1.0 + u / float(p["n"]["warn"])
-			elif p.get("kind") == "am_drop":
-				var t: float = p["t"]
-				if t > -float(p["n"]["fly"]) and t < 0.0:
-					k = 1.0 + t / float(p["n"]["fly"])
-			if k < 0.0:
-				continue
-			var c := Iso.to_screen(p["x"], p["y"])
-			if c.y >= at.y or not box.has_point(c):
-				continue
-			var r: float = p["n"]["r"]
-			for i in 28:
-				if i % 2 == 0 or k > 0.7:
-					var a := TAU * i / 28.0
-					draw_rect(Rect2(((c + Vector2(cos(a) * 45.0, sin(a) * 22.6) * r) / 2.0).round() * 2.0, Vector2(2, 2)), Color(PINK, 0.45 + 0.55 * k))
+			if (p.get("kind") == "am_drop" or p.get("kind") == "am_arm") and (p["n"] as Dictionary).has("own"):
+				var c := Iso.to_screen(p["x"], p["y"])
+				if c.y < at.y and box.has_point(c):
+					g.mark(self, p, true)

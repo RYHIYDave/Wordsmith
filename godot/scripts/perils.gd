@@ -405,9 +405,6 @@ func _film_stands(p: Dictionary, name: String, t: float, at: Vector2) -> void:
 			s.region_enabled = true
 			stands.add_child(s)
 			p[key] = s
-			if p["kind"] == "am_drop" and (p["n"] as Dictionary).has("own"):
-				# (the giant Amalgamation's own skulls, in its own ivory)
-				s.material = load("res://scripts/amalgam_ink.gd").small()
 		s.visible = i >= 0
 		if i < 0:
 			continue
@@ -511,6 +508,9 @@ func _film_of(p: Dictionary) -> Array:
 			return ["am_ring_%s" % str(p["r"]), p["t"], Vector2(p["x"], p["y"])]
 		"am_drop":
 			# (a skull of its rain, by its seed: its burst and its scuff stand among the figures from when it lands)
+			if (p["n"] as Dictionary).has("own"):
+				# (the giant Amalgamation's: its skulls, its marks and its splinters drawn by itself: amalgam_giant.gd)
+				return []
 			return ["am_drop_%d" % posmod(int(p["which"]), 8), p["t"], Vector2(p["x"], p["y"])]
 		"am_arm":
 			# (the arms of the dead up out of their hole, from when they burst: render/bossfx.ts)
@@ -1851,6 +1851,9 @@ func _am_oval(c: Vector2, rx: float, ry: float, n := 20) -> PackedVector2Array:
 
 
 func _am_draw(p: Dictionary) -> void:
+	# (the giant Amalgamation's are drawn by itself, of its own stuff: amalgam_giant.gd)
+	if p.has("own") or (p.get("n", {}) as Dictionary).has("own"):
+		return
 	var t: float = p["t"]
 	match p["kind"]:
 		"am_lines":

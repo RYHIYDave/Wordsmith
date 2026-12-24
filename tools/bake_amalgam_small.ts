@@ -53,6 +53,9 @@ for (const [who, paint] of [['mite', S.mitePainted], ['beast', S.beastPainted]] 
   }
 }
 for (let k = 0; k < S.CHIPS; k++) for (let i = 0; i < S.CHIP_TURNS; i++) few.add(`chip${k}:${i}`, S.chipPainted(k, i));
+for (let i = 0; i <= S.DROPS; i++) few.add(`drop:${i}`, S.dropMark(i));
+for (let i = 0; i <= S.SPLITS; i++) few.add(`split:${i}`, S.splitMark(i));
+few.add('skullshade:0', S.skullShade());
 S.HEAP_FULL.forEach((f, i) => { for (const k of [0, 1] as const) { loose.add(`heap${k}:${i}`, S.heapPainted(k, f)); loose.add(`shade${k}:${i}`, S.heapShade(k, f)); } });
 for (let k = 0; k < S.FLOODS; k++) for (let i = 0; i < S.FLOOD_TURNS; i++) loose.add(`flood${k}:${i}`, S.floodPainted(k, i));
 S.LOOSE.forEach((k, n) => { for (let i = 0; i < S.LOOSE_TURNS; i++) loose.add(`${k}:${i}`, S.looseOne(k, i, n % 2)); });
