@@ -43,6 +43,7 @@ func _every(main, hero, dir: String) -> void:
 	main.visit_roll = false
 	for n in (Array(main._arg("floors").split(",")).map(func(q): return int(q)) if main._arg("floors") != "" else range(1, 21)):
 		seed(1000 + n)
+		main.visit_next = 1000 + n
 		main.go_to("floor%d" % n, "down" if n > 1 else "start")
 		await _frames(main, 60)
 		hero.max_life = 1e6
