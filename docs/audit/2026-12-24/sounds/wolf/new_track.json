@@ -1,0 +1,1965 @@
+[
+{
+"t": 0.07,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 0.13,
+"who": "the wolf",
+"was": "gust",
+"now": [
+"wolfn_wave_1 -5.2 dB"
+]
+},
+{
+"t": 0.13,
+"who": "the wolf",
+"was": "surge_wave",
+"now": []
+},
+{
+"t": 0.7,
+"who": "the wolf",
+"was": "wolf_hurt",
+"now": [
+"wolfn_near_1 at -0.10 s +0.0 dB"
+]
+},
+{
+"t": 1.23,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": []
+},
+{
+"t": 1.77,
+"who": "the wolf",
+"was": "surge_wave",
+"now": [
+"wolfn_come_1 at -0.75 s +0.8 dB"
+]
+},
+{
+"t": 2.17,
+"who": "the wolf",
+"was": "slam",
+"now": [
+"wolfn_arrive_1 at -0.07 s +0.0 dB"
+]
+},
+{
+"t": 2.17,
+"who": "the wolf",
+"was": "atkBite",
+"now": []
+},
+{
+"t": 2.64,
+"who": "the wolf",
+"was": "gust",
+"now": []
+},
+{
+"t": 4.04,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 4.2,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 4.2,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": []
+},
+{
+"t": 4.2,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 4.77,
+"who": "the hero and the game",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 4.77,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 5.0,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 5.27,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 5.54,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 5.8,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 6.07,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 6.24,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 6.24,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": []
+},
+{
+"t": 6.24,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 6.67,
+"who": "the wolf",
+"was": "surge_wave",
+"now": [
+"wolfn_wall_1 +0.0 dB"
+]
+},
+{
+"t": 6.8,
+"who": "the hero and the game",
+"was": "swing",
+"now": [
+"(the same, low-pass 1700 Hz) -6.0 dB"
+]
+},
+{
+"t": 7.2,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": [
+"wolfn_eye_1 +0.0 dB"
+]
+},
+{
+"t": 7.54,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": [
+"wolfn_eye_2 +0.0 dB"
+]
+},
+{
+"t": 8.6,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same, low-pass 1700 Hz) -6.0 dB"
+]
+},
+{
+"t": 8.87,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same, low-pass 1700 Hz) -6.0 dB"
+]
+},
+{
+"t": 9.3,
+"who": "the hero and the game",
+"was": "swing",
+"now": [
+"(the same, low-pass 1700 Hz) -6.0 dB"
+]
+},
+{
+"t": 9.3,
+"who": "the wolf",
+"was": "wolf_hurt",
+"now": [
+"wolfn_tumble_1 +0.0 dB"
+]
+},
+{
+"t": 9.41,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 9.41,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": []
+},
+{
+"t": 9.41,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 9.71,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 9.71,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 9.94,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 9.94,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 10.17,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 10.17,
+"who": "the hero and the game",
+"was": "crit",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 10.17,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 10.41,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 10.41,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 10.67,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 10.67,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 10.91,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 10.91,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 11.14,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 11.14,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": []
+},
+{
+"t": 11.14,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 11.41,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 11.41,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 11.64,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 11.64,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 11.74,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": [
+"wolfn_slip_1 +0.0 dB"
+]
+},
+{
+"t": 12.31,
+"who": "the hero and the game",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 12.31,
+"who": "the hero and the game",
+"was": "crit",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 12.31,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 12.54,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 12.81,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 13.51,
+"who": "the wolf",
+"was": "gust",
+"now": [
+"wolfn_come_1 at -1.00 s +0.0 dB"
+]
+},
+{
+"t": 13.74,
+"who": "the wolf",
+"was": "atkBite",
+"now": [
+"wolfn_snap_1 +0.0 dB"
+]
+},
+{
+"t": 14.21,
+"who": "the hero and the game",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 14.21,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 15.84,
+"who": "the wolf",
+"was": "gust",
+"now": [
+"wolfn_come_1 at -1.00 s +0.0 dB"
+]
+},
+{
+"t": 15.98,
+"who": "the hero and the game",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 15.98,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": []
+},
+{
+"t": 15.98,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 15.98,
+"who": "the wolf",
+"was": "wolf_hurt",
+"now": [
+"wolfn_hurt_1 +0.0 dB"
+]
+},
+{
+"t": 16.08,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 16.08,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 16.38,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 16.38,
+"who": "the wolf",
+"was": "wolf_hurt",
+"now": []
+},
+{
+"t": 16.38,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 16.61,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 16.61,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 16.85,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 16.85,
+"who": "the hero and the game",
+"was": "crit",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 16.85,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 17.08,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 17.08,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 17.35,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 17.35,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 17.58,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 17.58,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 17.81,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 17.81,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": []
+},
+{
+"t": 17.81,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 18.08,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 18.08,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 18.28,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": [
+"wolfn_slip_2 +0.0 dB"
+]
+},
+{
+"t": 18.85,
+"who": "the hero and the game",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 18.85,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 20.11,
+"who": "the wolf",
+"was": "gust",
+"now": [
+"wolfn_come_1 at -1.00 s +0.0 dB"
+]
+},
+{
+"t": 20.35,
+"who": "the wolf",
+"was": "atkBite",
+"now": [
+"wolfn_grip_1 +0.0 dB",
+"wolfn_? at +0.12 s +0.0 dB"
+]
+},
+{
+"t": 20.35,
+"who": "the wolf",
+"was": "wolf_hurt",
+"now": []
+},
+{
+"t": 22.15,
+"who": "the hero and the game",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 22.15,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": []
+},
+{
+"t": 22.15,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 22.22,
+"who": "the wolf",
+"was": "wolf_hurt",
+"now": [
+"wolfn_tumble_1 +0.0 dB"
+]
+},
+{
+"t": 22.25,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 22.32,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 22.32,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 22.58,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 22.58,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 22.82,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 22.82,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 23.52,
+"who": "the hero and the game",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 23.52,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 23.75,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 24.02,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 24.28,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 24.55,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 24.72,
+"who": "the wolf",
+"was": "gust",
+"now": [
+"wolfn_come_1 at -1.00 s +0.0 dB"
+]
+},
+{
+"t": 24.98,
+"who": "the wolf",
+"was": "atkBite",
+"now": [
+"wolfn_snap_2 +0.0 dB"
+]
+},
+{
+"t": 24.98,
+"who": "the hero and the game",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 24.98,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": []
+},
+{
+"t": 24.98,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 24.98,
+"who": "the wolf",
+"was": "wolf_hurt",
+"now": [
+"wolfn_hurt_2 +0.0 dB"
+]
+},
+{
+"t": 25.09,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 25.09,
+"who": "the wolf",
+"was": "wolf_hurt",
+"now": []
+},
+{
+"t": 25.09,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 25.09,
+"who": "the wolf",
+"was": "surge_wave",
+"now": [
+"wolfn_wall_1 +0.8 dB"
+]
+},
+{
+"t": 25.09,
+"who": "the wolf",
+"was": "gust",
+"now": []
+},
+{
+"t": 25.39,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 25.39,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 25.62,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 25.62,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 25.85,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 25.85,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 26.09,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 26.09,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 26.35,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 26.35,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 26.59,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 26.59,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 26.82,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 26.82,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": []
+},
+{
+"t": 26.82,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 27.09,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 27.09,
+"who": "the hero and the game",
+"was": "crit",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 27.09,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 27.15,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": [
+"wolfn_slip_1 +0.0 dB"
+]
+},
+{
+"t": 27.72,
+"who": "the hero and the game",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 27.72,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 27.95,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 28.22,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 28.65,
+"who": "the wolf",
+"was": "gust",
+"now": [
+"wolfn_leap_1 +0.0 dB"
+]
+},
+{
+"t": 29.05,
+"who": "the wolf",
+"was": "wolf_aggro",
+"now": [
+"wolfn_howl_1 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 29.32,
+"who": "the wolf",
+"was": "surge_wave",
+"now": [
+"wolfn_wave_1 +0.0 dB"
+]
+},
+{
+"t": 30.62,
+"who": "the hero and the game",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 30.62,
+"who": "the wolf",
+"was": "gust",
+"now": []
+},
+{
+"t": 31.42,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 31.69,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 31.92,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 31.92,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": []
+},
+{
+"t": 31.92,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 32.36,
+"who": "the wolf",
+"was": "surge_wave",
+"now": [
+"wolfn_wall_1 +0.0 dB"
+]
+},
+{
+"t": 32.49,
+"who": "the hero and the game",
+"was": "swing",
+"now": [
+"(the same, low-pass 1700 Hz) -6.0 dB"
+]
+},
+{
+"t": 32.89,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": [
+"wolfn_eye_3 +0.0 dB"
+]
+},
+{
+"t": 33.06,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": [
+"wolfn_eye_1 +0.0 dB"
+]
+},
+{
+"t": 33.56,
+"who": "the wolf",
+"was": "gust",
+"now": [
+"wolfn_breath_1 +0.0 dB"
+]
+},
+{
+"t": 34.29,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same, low-pass 1700 Hz) -6.0 dB"
+]
+},
+{
+"t": 34.56,
+"who": "the hero and the game",
+"was": "swing",
+"now": [
+"(the same, low-pass 1700 Hz) -6.0 dB"
+]
+},
+{
+"t": 34.56,
+"who": "the wolf",
+"was": "wolf_hurt",
+"now": [
+"wolfn_tumble_1 +0.0 dB"
+]
+},
+{
+"t": 34.66,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 34.66,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": []
+},
+{
+"t": 34.66,
+"who": "the hero and the game",
+"was": "crit",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 34.66,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 34.96,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 34.96,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 35.19,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 35.19,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 35.43,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 35.43,
+"who": "the hero and the game",
+"was": "crit",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 35.43,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 35.66,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 35.66,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 35.93,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 35.93,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 36.16,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 36.16,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 36.39,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 36.39,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": []
+},
+{
+"t": 36.39,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 36.66,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 36.66,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 36.89,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 36.89,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 36.89,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": [
+"wolfn_slip_2 +0.0 dB"
+]
+},
+{
+"t": 37.46,
+"who": "the hero and the game",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 37.46,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 37.49,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": [
+"wolfn_slip_1 +0.0 dB"
+]
+},
+{
+"t": 37.86,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 38.13,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 38.39,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 38.53,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 38.76,
+"who": "the wolf",
+"was": "gust",
+"now": [
+"wolfn_come_1 at -1.00 s +0.0 dB"
+]
+},
+{
+"t": 38.89,
+"who": "the hero and the game",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 38.89,
+"who": "the wolf",
+"was": "wolf_hurt",
+"now": [
+"wolfn_hurt_3 +0.0 dB"
+]
+},
+{
+"t": 38.89,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 39.66,
+"who": "the hero and the game",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 39.66,
+"who": "the hero and the game",
+"was": "crit",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 39.66,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 39.8,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 39.8,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 40.06,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 40.06,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 40.3,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 40.3,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 40.53,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 40.53,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 40.8,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 40.8,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": []
+},
+{
+"t": 40.8,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 41.03,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 41.03,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 41.06,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": [
+"wolfn_slip_2 +0.0 dB"
+]
+},
+{
+"t": 41.63,
+"who": "the hero and the game",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 41.63,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 41.86,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 42.66,
+"who": "the wolf",
+"was": "gust",
+"now": [
+"wolfn_leap_1 +0.0 dB"
+]
+},
+{
+"t": 43.06,
+"who": "the wolf",
+"was": "wolf_aggro",
+"now": [
+"wolfn_howl_1 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 43.33,
+"who": "the wolf",
+"was": "surge_wave",
+"now": [
+"wolfn_wave_1 +0.0 dB"
+]
+},
+{
+"t": 44.63,
+"who": "the wolf",
+"was": "gust",
+"now": []
+},
+{
+"t": 45.43,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 45.7,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 45.97,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 46.07,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 46.07,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": []
+},
+{
+"t": 46.07,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 46.63,
+"who": "the hero and the game",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 46.63,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 46.67,
+"who": "the wolf",
+"was": "gust",
+"now": [
+"wolfn_breath_1 +0.0 dB"
+]
+},
+{
+"t": 46.67,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": [
+"wolfn_slip_1 +0.0 dB"
+]
+},
+{
+"t": 48.1,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 48.33,
+"who": "the wolf",
+"was": "gust",
+"now": [
+"wolfn_come_1 at -1.00 s +0.0 dB"
+]
+},
+{
+"t": 48.6,
+"who": "the wolf",
+"was": "atkBite",
+"now": [
+"wolfn_snap_3 +0.0 dB"
+]
+},
+{
+"t": 48.6,
+"who": "the hero and the game",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 48.6,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": []
+},
+{
+"t": 48.6,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 48.6,
+"who": "the wolf",
+"was": "wolf_hurt",
+"now": []
+},
+{
+"t": 48.7,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 48.7,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 48.77,
+"who": "the hero and the game",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 49.0,
+"who": "the hero and the game",
+"was": "whirl",
+"now": [
+"(the same, low-pass 6000 Hz) -4.0 dB"
+]
+},
+{
+"t": 49.0,
+"who": "the wolf",
+"was": "gust",
+"now": [
+"wolfn_wind_1 +0.0 dB"
+]
+},
+{
+"t": 49.0,
+"who": "the wolf",
+"was": "wolf_death",
+"now": [
+"wolfn_death_1 at +0.15 s +0.0 dB"
+]
+},
+{
+"t": 49.0,
+"who": "the hero and the game",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 49.54,
+"who": "the hero and the game",
+"was": "gold",
+"now": [
+"(the same) -10.0 dB"
+]
+},
+{
+"t": 49.57,
+"who": "the wolf",
+"was": "gust",
+"now": []
+},
+{
+"t": 53.67,
+"who": "the wolf",
+"was": "smoke_puff",
+"now": [
+"wolfn_shred_1 +0.0 dB"
+]
+}
+]
