@@ -16,7 +16,7 @@ import { encodeGrey } from './png_grey';
 const ORDER = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'] as const;
 const arg = (k: string): string | undefined => process.argv.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1);
 /** Those seen from all eight sides; the sides its moves are made from. */
-const ALL_ROUND = ['idle', 'walk', 'reel', 'die'], GRID = ['front', 'back', 'frontL', 'backL'];
+const ALL_ROUND = ['idle', 'walk', 'reel', 'die', 'nose', 'snap', 'sink'], GRID = ['front', 'back', 'frontL', 'backL'];
 /** (its arrival: the two ways round it plays) */
 const seen = (list: string, side: string): boolean => ALL_ROUND.includes(list) || (list === 'arrive' ? ['front', 'frontL'] : GRID).includes(side);
 const lists = (arg('lists')?.split(',') ?? [...WA_LISTS]) as (typeof WA_LISTS)[number][];
@@ -86,14 +86,14 @@ for (const c of cols.slice(255)) near.set(c, INK.reduce((p, q, i) => (dist(c, q)
 // --- the sheets: a side's quiet lists together, each of its moves by itself
 const dir = 'godot/assets/monsters', NAME = 'mistwolf_anew';
 for (const f of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png`).test(f)) rmSync(path.join(dir, f));
-const QUIET = ['idle', 'walk', 'reel'];
+const QUIET = ['idle', 'walk', 'reel'], FOGGED = ['nose', 'sink'];
 const frames: number[][] = [], parts: unknown[] = [], at: number[] = [], sheets: string[] = [], groups: Record<string, number[]> = {};
 const lens = sides.length === 8 ? ORDER.map((s) => WA_LISTS.map((l) => (lists.includes(l) && seen(l, s) ? WA_MOVES[l].n : 0))) : ORDER.map(() => WA_LISTS.map((l) => WA_MOVES[l].n));
 let mem = 0, disk = 0;
 const partOf = new Map<string, number>(), where = new Map<string, number>();
 for (const g of got) {
   const si = ORDER.indexOf(g.s as 'front'), v = new Uint32Array(g.b.buffer.slice(g.b.byteOffset, g.b.byteOffset + g.b.length));
-  const heaps = [QUIET.filter((l) => lists.includes(l)), ...lists.filter((l) => !QUIET.includes(l)).map((l) => [l])].filter((h) => h.length);
+  const heaps = [QUIET.filter((l) => lists.includes(l)), FOGGED.filter((l) => lists.includes(l as 'nose')), ...lists.filter((l) => !QUIET.includes(l) && !FOGGED.includes(l)).map((l) => [l])].filter((h) => h.length);
   for (const heap of heaps) {
     const ms = g.m.filter((m) => heap.includes(m.list)).sort((a, b) => b.h - a.h || a.at - b.at);
     if (!ms.length) continue;

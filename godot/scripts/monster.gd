@@ -37,6 +37,7 @@
 extends Node2D
 
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
+const WolfFight := preload("res://scripts/act1/wolf_fight.gd")
 const _Warden2F := preload("res://scripts/act1/warden2.gd")
 const Melds52T := preload("res://scripts/melds52.gd")
 const SceneSafe := preload("res://scripts/scene_safe.gd")
@@ -567,6 +568,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 			life = maxf(1.0, roundf(life * lk))
 	if BOSS_AI.has(kind):
 		h2 = BOSS_AI[kind].new()
+		# (THE MIST WOLF'S FIGHT THOUGHT ANEW, off: act1/wolf_fight.gd)
+		if kind == "mistwolf" and WolfFight.WOLF_FIGHT and WolfFight.WolfAnew.WOLF_ANEW:
+			h2 = WolfFight.new()
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
 		if h2.has_method("begun"):
 			h2.begun(self)

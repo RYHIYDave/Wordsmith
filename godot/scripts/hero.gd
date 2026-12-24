@@ -87,6 +87,7 @@ extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
+const WolfGround := preload("res://scripts/act1/wolf_ground.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const BakedHero := preload("res://scripts/baked_hero.gd")
@@ -1613,6 +1614,9 @@ func _echo_of(i: int, kind: String, at: Vector2, way: Vector2, again: Callable) 
 ## What a blow of move `i` reaches of the things on the floor, within `rad` of `at` (game.ts breakProps): the barrels and urns
 ## are broken; a sealed door there opens if the move carries its word, in front or behind (unseal).
 func _break_props(i: int, at: Vector2, rad: float) -> void:
+	# (THE MIST WOLF'S FIGHT THOUGHT ANEW, off: the fog of its glade cut open by every blow: act1/wolf_ground.gd)
+	if WolfGround.live != null:
+		WolfGround.live.struck(i, at, rad)
 	if props != null and is_instance_valid(props):
 		props.strike(at, rad)
 	if pillars != null and is_instance_valid(pillars):

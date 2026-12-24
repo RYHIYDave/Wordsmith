@@ -13,7 +13,7 @@ static var WOLF_ANEW := false
 
 ## The top of it as it stands, game pixels from the floor; how much higher it is in a move (reared up). Over it go its bar and its runes.
 const TOP := 58.0
-const HIGH := {"attack": 14.0, "claw": 32.0, "howl": 58.0, "cloud": 6.0, "arrive": 26.0}
+const HIGH := {"attack": 14.0, "claw": 32.0, "howl": 58.0, "cloud": 6.0, "arrive": 26.0, "nose": -12.0, "sink": -16.0, "tumble": -14.0}
 ## How long its sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
 const KEEP_MS := 1200
 ## Its moves' lists, as its rules number them (mistwolf.gd ACTS).
@@ -69,6 +69,10 @@ static func ink() -> ShaderMaterial:
 static func hold(m) -> void:
 	m.art.keep_ms = KEEP_MS
 	var here: int = m.art.side_of(m.face.x, m.face.y)[0]
+	# (its fight thought anew, off: the fog of its glade is there as he comes; what it may show next: act1/wolf_fight.gd)
+	if m.h2 != null and m.h2.has_method("fog_at"):
+		m.h2.holds(m)
+		return
 	if m.h2 != null and m.h2.act != null:
 		m.art.want("idle", here)
 		m.art.want("walk", here)

@@ -50,6 +50,14 @@ func run(main, hero, d: String) -> void:
 			await _fight()
 		"hall":
 			await _hall()
+		"fog":
+			await _fog()
+		"cuts":
+			await _cuts()
+		"play":
+			await _playing()
+		"cost":
+			await _cost()
 		_:
 			await _poses()
 
@@ -121,6 +129,279 @@ func _calm() -> void:
 	boss._cd = 99.0
 	for k in boss.h2.cds.size():
 		boss.h2.cds[k] = 99.0
+
+
+## WHAT THE FOG COSTS A FRAME (`--what=cost`): the same view drawn without it, with it, with twenty cuts open, and as a weak phone gets it; here by a
+## computer's processor in place of a phone's own chip, so only how they stand to one another says anything.
+func _cost() -> void:
+	h.unhurt = true
+	_alone()
+	var s = Arrival.of(boss)
+	if s != null:
+		s._end()
+	boss.waits = false
+	_taught()
+	h.world = M._free_near(boss.world + Vector2(1.5, 1.5))
+	h._place()
+	boss.wake_up()
+	await M._wait(1.0)
+	var G = boss.h2.ground
+	var Low = G.get_script()
+	for what in ["none", "whole", "cut", "weak", "none again"]:
+		var none: bool = what.begins_with("none")
+		Low.low = what == "weak"
+		var n := 24
+		var took := 0
+		var script := 0
+		for i in n + 4:
+			boss.h2.to("prowl", 999.0)
+			if what == "cut" or what == "weak":
+				G.cuts.clear()
+				for k in 20:
+					var p: Vector2 = G.home + Vector2.from_angle(k * 2.4) * (1.0 + k * 0.2)
+					G.lane(p, p + Vector2.from_angle(k * 1.1) * 2.0, 0.6)
+			G._sheet.visible = not none
+			for q in G._skirts:
+				G._skirts[q][0].visible = not none
+			G.set_process(not none)
+			G._view.render_target_update_mode = SubViewport.UPDATE_DISABLED if none else SubViewport.UPDATE_ALWAYS
+			await RenderingServer.frame_post_draw
+			var a := Time.get_ticks_usec()
+			if not none:
+				G._process(0.0)
+				if i >= 4:
+					script += Time.get_ticks_usec() - a
+			await RenderingServer.frame_post_draw
+			if i >= 4:
+				took += Time.get_ticks_usec() - a
+		print("WOLFCOST %s: a frame %.1f ms, of it the fog's own reckoning %.3f ms; %d strips" % [what, took / 1000.0 / n, script / 1000.0 / n, G._skirts.size()])
+
+
+## ITS FIGHT THOUGHT ANEW, PLAYED (`--what=play --cls=ranger --secs=12`): by one who has seen the wake and knows to wait for the nose; not every time. With
+## `--frames=<dir>` a film of it. Prints WOLFPLAY lines.
+var _seed := 0
+var _mind := ""
+var _strike_at := 0.0
+
+
+func _playing() -> void:
+	var cls: String = M._arg("cls") if M._arg("cls") != "" else "warrior"
+	if cls != "warrior":
+		M.set_class(cls, true)
+		Save.restore_run(M, M.trial_run(cls, 9))
+		M.loot.derive()
+		M.go_to("floor9", "down")
+		await M._wait(1.0)
+		h = M.hero
+		for m in M._monsters.list:
+			if is_instance_valid(m) and m.kind == "mistwolf":
+				boss = m
+	h.unhurt = true
+	_alone()
+	var s = Arrival.of(boss)
+	if s != null:
+		s._end()
+	boss.waits = false
+	_taught()
+	M._speech = null
+	h.world = M._free_near(boss.world + Vector2(2.4, 2.4))
+	h._place()
+	boss.wake_up()
+	await M._wait(2.6)
+	var G = boss.h2.ground
+	h.world = M._free_near(G.home + Vector2(0.8, 0.8))
+	h._place()
+	boss.world = M._free_near(h.world + Vector2(-4.0, -0.6))
+	boss.h2.to("prowl", 1.0)
+	h.unhurt = false
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 12.0
+	print("WOLFPLAY FROM %d: %s, its life %d" % [Engine.get_process_frames(), cls, boss.life])
+	var t := 0.0
+	var far: bool = cls in ["ranger", "mage", "warlock", "tinkerer"]
+	var was := ""
+	while t < secs and is_instance_valid(boss) and not boss.dead and h.alive:
+		await _frame()
+		t += M.get_process_delta_time()
+		h.mana = h.max_mana
+		if boss.h2.ph != was:
+			was = boss.h2.ph
+			print("WOLFPLAY   %.1f s: %s; fog under it %.2f; its life %d, the hero's %d" % [t, was, boss.h2.fog_at(boss.world), boss.life, h.life])
+			if was == "under":
+				_mind = "wait" if randf() < 0.72 else "aside"
+		if was == "under" and M._arg("where") != "" and Engine.get_process_frames() % 5 == 0:
+			print("WOLFPLAY      at %s of him, fog %.2f, raised %d, humps %.2f" % [(boss.world - h.world).snapped(Vector2(0.1, 0.1)), boss.h2.fog_at(boss.world), G.raised.size(), boss.h2.hump_t])
+		_think(t, far)
+	h.auto_dir = Vector2.ZERO
+	h.auto_attack = false
+	h.auto_whirl = false
+	print("WOLFPLAY %.1f s: %s; its life %d%%; the hero's %d%%; tally %s" % [t, "DEAD" if boss.dead else ("the hero fell" if not h.alive else "time"), roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), roundi(100.0 * h.life / h.max_life), boss.h2.tally])
+
+
+func _think(t: float, far: bool) -> void:
+	var W = boss.h2
+	var d: Vector2 = boss.world - h.world
+	h.auto_dir = Vector2.ZERO
+	h.auto_attack = false
+	h.auto_whirl = false
+	match W.ph:
+		"prowl", "rise":
+			h._turn(d.normalized())
+			if far:
+				h.auto_whirl = fmod(t, 5.0) < 1.6
+				h.auto_attack = not h.auto_whirl
+			elif d.length() > 1.8:
+				_go(d)
+			else:
+				h.auto_attack = true
+		"under":
+			var to: Vector2 = d if W.trail.size() > 0 else d
+			if to.length() > 0.1:
+				h._turn(to.normalized())
+			# (he clears the ground about himself while he waits)
+			if W.hump_t <= 0.0 and W.pt < 0.45 and fmod(t, 3.0) < 1.5:
+				h.auto_whirl = not far
+				h.auto_attack = far
+			if W.hump_t > 0.0:
+				if _mind == "aside":
+					_go(d.orthogonal())
+				elif W.hump_t < 0.13:
+					h.auto_attack = true
+		"snap":
+			h._turn(d.normalized())
+			if _mind == "aside":
+				_go(d.orthogonal())
+			h.auto_attack = true
+		"tumble", "sink":
+			h._turn(d.normalized())
+			if not far and d.length() > 1.6:
+				_go(d)
+			else:
+				h.auto_attack = true
+
+
+## EVERY HERO'S BLOWS CUT THE FOG (`--what=cuts --cls=mage,ranger`): his tap and his hold, each at the wolf three tiles off, held still; how much of the clearing
+## lies bare after each (counted at points of it), a picture of it, and that it has closed again seven seconds later.
+func _bare() -> int:
+	var G = boss.h2.ground
+	var n := 0
+	for y in range(-16, 17):
+		for x in range(-16, 17):
+			if G.at(G.home + Vector2(x, y) * 0.5) < 0.42 and G._whole[clampi(floori(G.on(G.home + Vector2(x, y) * 0.5).y / 4.0), 0, 63) * 64 + clampi(floori(G.on(G.home + Vector2(x, y) * 0.5).x / 4.0), 0, 63)] > 0.6:
+				n += 1
+	return n
+
+
+func _cuts() -> void:
+	var wrong := 0
+	for cls in str(M._arg("cls")).split(","):
+		# (nothing drawn but what is pictured: the check is of the rules)
+		RenderingServer.render_loop_enabled = false
+		M.set_class(cls, true)
+		Save.restore_run(M, M.trial_run(cls, 9))
+		M.loot.derive()
+		M.go_to("floor9", "down")
+		await M._wait(1.2)
+		h = M.hero
+		boss = null
+		for m in M._monsters.list:
+			if is_instance_valid(m) and m.kind == "mistwolf":
+				boss = m
+		h.unhurt = true
+		_alone()
+		var s = Arrival.of(boss)
+		if s != null:
+			s._end()
+		boss.waits = false
+		_taught()
+		h.world = M._free_near(boss.world + Vector2(1.6, 1.6))
+		h._place()
+		boss.wake_up()
+		await M._wait(0.4)
+		var G = boss.h2.ground
+		var stand: Vector2 = M._free_near(G.home + Vector2(-1.4, -0.6))
+		var from: Vector2 = M._free_near(stand + Vector2(2.6, 0.4))
+		for what in (["tap", "hold"] + (["demon"] if cls == "warlock" else [])):
+			G.cuts.clear()
+			await M._wait(0.3)
+			var was := _bare()
+			var u := 0.0
+			var most := 0
+			var held := 1.6 if what == "tap" else 2.6
+			if what == "demon":
+				h.auto_change = true
+			while u < held + 1.4:
+				boss.h2.to("prowl", 999.0)
+				boss.world = stand
+				boss.life = boss.max_life
+				h.mana = h.max_mana
+				if u < 0.4 and what != "demon":
+					h.world = from
+				h._turn((stand - h.world).normalized())
+				h.auto_attack = what != "hold" and u < held and (what != "demon" or u > 1.0)
+				h.auto_whirl = what == "hold" and u < held - 0.8
+				await M.get_tree().process_frame
+				u += M.get_process_delta_time()
+				if Engine.get_process_frames() % 12 == 0:
+					most = maxi(most, _bare())
+				RenderingServer.render_loop_enabled = u > held - 0.15 and u < held + 0.1
+				if u >= held and u - M.get_process_delta_time() < held:
+					await _snap("cut_%s_%s" % [cls, what])
+			h.auto_whirl = false
+			var ok_ := most - was >= 4
+			var open: int = G.cuts.size()
+			var v := 0.0
+			while v < 7.5:
+				boss.h2.to("prowl", 999.0)
+				boss.world = stand
+				await M.get_tree().process_frame
+				v += M.get_process_delta_time()
+			var after := _bare()
+			# (her Golem goes on shooting by itself: what it keeps open is not a fault)
+			var golem: bool = h.kit != null and h.kit.get("golems") != null and not h.kit.golems.is_empty()
+			if not ok_ or (after > was + 4 and not golem):
+				wrong += 1
+			print("WOLFCUTS %s %s: %d bare before, %d at most, %d cuts open; %d after it closed: %s" % [cls, what, was, most, open, after, "right" if ok_ and (after <= was + 4 or golem) else "WRONG"])
+	RenderingServer.render_loop_enabled = true
+	print("WOLFCUTS done, %d wrong" % wrong)
+
+
+## Its fight thought anew: the fog, cut, and the wolf let be in it: a picture each half second (`--secs=`).
+func _fog() -> void:
+	h.unhurt = true
+	_alone()
+	var s = Arrival.of(boss)
+	if s != null:
+		s._end()
+	boss.waits = false
+	_taught()
+	home = boss.world
+	h.world = M._free_near(home + Vector2(3.0, 1.2))
+	h._place()
+	boss.wake_up()
+	boss.state = "chase"
+	await M._wait(0.6)
+	var seen := {}
+	for n in M.look.stands.get_children():
+		var k := "%s %s" % [n.get_class(), n.get_script().resource_path if n.get_script() != null else ""]
+		seen[k] = seen.get(k, 0) + 1
+	print("WOLFANEW FOG stands: ", seen, " floor: ", M.look.floor_layer.get_child_count(), " flat: ", M.look.flat_layer.get_child_count())
+	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 8.0
+	var u := 0.0
+	var i := 0
+	boss.world = M._free_near(h.world + Vector2(-4.6, -1.0))
+	await M._wait(1.5)
+	while u < secs:
+		await M.get_tree().process_frame
+		u += M.get_process_delta_time()
+		if u >= 0.2 * i:
+			await _snap("fog_%03d" % i)
+			print("WOLFANEW FOG %.2f %s %.2f at %s" % [u, boss.h2.ph, boss.h2.pt, (boss.world - home).snapped(Vector2(0.1, 0.1))])
+			i += 1
+			# (he strikes as its head comes out, and now and then into the fog)
+			h._turn((boss.world - h.world).normalized())
+		h.auto_attack = boss.h2.tally["snap"][0] > 1 and ((boss.h2.ph == "under" and boss.h2.hump_t > 0.0 and boss.h2.hump_t < 0.12) or boss.h2.ph == "snap" or boss.h2.ph == "tumble")
 
 
 ## Its glade empty, as the phone shows it, from two places: for drawings (tools/mist_wolf_fight_drawn.py).

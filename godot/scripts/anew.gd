@@ -53,6 +53,9 @@ static func flags(arg: Callable) -> void:
 		_flag(arg, R["intro"][1], "boss_cines/" + R["scene"], R["intro"][0])
 	for w in WITH:
 		_flag(arg, w[0], w[1], w[2])
+	# (THE MIST WOLF'S FIGHT THOUGHT ANEW, by its own flag alone: it waits for a yes of its own)
+	if arg.call("wolffight") != "":
+		_script("act1/wolf_fight").WOLF_FIGHT = arg.call("wolffight") == "1"
 
 
 static func _flag(arg: Callable, name: String, path: String, on: String) -> void:
