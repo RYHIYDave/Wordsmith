@@ -27,6 +27,8 @@ import type { VetPose, WrapAt, WrapSkin } from '../dev/sculpt_veteran';
 
 // --- HIS COLOURS: today's own families, seven tones each, pale and warm in the light, wine, violet and indigo in the dark
 const SKIN = ramp7('#34122f', '#6e2c3c', '#a24e42', '#c9724c', '#e59a64', '#f7c48c', '#fff0cf');
+/** THE GREAT FIST: weathered, a tone redder and darker than the shoulder and the chest it is held before, so that it is told from them at once. */
+const FIST = ramp7('#26091f', '#4e1a2c', '#7c2f34', '#a2483a', '#c26448', '#da8860', '#f6cfa0');
 /** His face: the same skin, but it stays a tanned man's in the deepest shade (never a dark face with white eyes). */
 const FACE = ramp7('#3a1430', '#7a3438', '#a85440', '#cb7a50', '#e69c68', '#f7c48c', '#fff0cf');
 const HAIR = ramp7('#1a1632', '#322e50', '#54526e', '#807e8e', '#aeacb0', '#d8d5cc', '#fbf6e6');
@@ -67,7 +69,7 @@ type Dot = SkinDot & { tilt?: V3; own?: string };
 interface Built { sc: Sculpt; looks: Look[]; s: Skeleton; refs: Map<number, V3>; hands: number }
 /** Points on a line drawn between two fingers: a tone darker than the finger, whatever light is on it. */
 const LINED = new WeakSet<object>();
-type Stuffs = Record<'skin' | 'chest' | 'hand' | 'face' | 'hair' | 'band' | 'bandIn' | 'vest' | 'strap' | 'linen' | 'cloth' | 'rope' | 'dust' | 'iron' | 'eye', number>;
+type Stuffs = Record<'skin' | 'chest' | 'hand' | 'fist' | 'face' | 'hair' | 'band' | 'bandIn' | 'vest' | 'strap' | 'linen' | 'cloth' | 'rope' | 'dust' | 'iron' | 'eye', number>;
 
 /** His pose, and where the cloth of each leg hangs behind it (`lag`: canvas swings a picture late). */
 export type Hung = VetPose & { lag?: { L: V3; R: V3 }; s?: Skeleton; tip?: Tip; wind?: { wrist: V3; arm: V3 } };
@@ -375,12 +377,23 @@ function sculptNew(p: Hung, wrap: WrapSkin, m: Stuffs): Built {
   const hand = mat((h, d) => {
     d.m = m.hand;
     const w = at2[h.prim.piece.endsWith('L') ? 0 : 1], v = sub(h.p, w.ha), F = w.F, k = dot(v, w.top) / F;
+    const far = dot(v, w.d) / F, big = w.side === 'R', at = h.prim.tag;
+    if (big) {
+      // HIS GREAT FIST TELLS WHAT IT IS FROM EVERY SIDE: sailcloth on the wrist with a dark edge; a leather strap round the knuckles, one across the back of the hand, one round the
+      // thumb's root (where a unique's straps lie, which cover them); four fingers parted by dark lines on every side; veins and an old scar on the back of the hand
+      d.m = m.fist;
+      const out = -dot(v, w.inw) / F;
+      if (at === 'thumb') { if (far < 1.75) { d.m = m.strap; if (far > 1.5) d.lift = -2; } else d.lift = 1; return; }
+      if (far < 0.42) { d.m = m.linen; if (far > 0.12) d.lift = -3; return; }
+      if (far > 1.5 && far < 2.4) { d.m = m.strap; if (far > 2.2) d.lift = -2; else if (far < 1.75) d.lift = 1; return; }
+      const slant = k - (-1.6 + (far / 2.2) * 3.1);
+      if (far <= 1.5 && out > 0.5 && Math.abs(slant) < 0.42) { d.m = m.strap; return; }
+      if (far >= 2.4 && [1.25, -0.05, -1.35].some((c) => Math.abs(k - c) < 0.23)) { LINED.add(d.p); return; }
+      if (far < 1.5 && out > 0.8 && (Math.abs(k + 1.35 - far * 0.25) < 0.14 || Math.abs(k - 1.5 + far * 0.3) < 0.14)) d.lift = -1;
+      return;
+    }
     // (a dark line between each two fingers)
-    // (and across the back of the great fist where the knuckles end; its fingers told from every side)
-    const far = dot(v, w.d) / F, big = w.side === 'R';
-    if (big && h.prim.tag !== 'thumb' && h.prim.tag !== 'wrist' && Math.abs(far - 2.45) < 0.17) LINED.add(d.p);
-    if (h.prim.tag !== 'thumb' && far > (big ? 2.0 : 2.3) && [1.25, -0.05, -1.35].some((c) => Math.abs(k - c) < (big ? 0.2 : 0.33))) LINED.add(d.p);
-    if (big && h.prim.tag === 'thumb') d.lift = 1;
+    if (at !== 'thumb' && far > 2.3 && [1.25, -0.05, -1.35].some((c) => Math.abs(k - c) < 0.33)) LINED.add(d.p);
   });
   /** HIS GREAT ARM, skin and sailcloth: two strips wound round it crosswise, each the other way, over muscle they follow; skin between them, old scars on it; the elbow bare. */
   const fr0 = (x: number): number => x - Math.floor(x);
@@ -390,6 +403,8 @@ function sculptNew(p: Hung, wrap: WrapSkin, m: Stuffs): Built {
     const X = sq(f, ab), Y = cross(ab, X), g = Math.atan2(dot(v, Y), dot(v, X)) / (2 * Math.PI);
     // (the shoulder is bare; he is bound from above the elbow to the wrist, the elbow's point free)
     if (up ? t < 0.52 || t > 0.93 : t < 0.07 || (h.prim.tag === 'knob' && t < 0.12)) { if (up && t > 0.12 && t < 0.3 && Math.abs(fr0(g * 2.2 + t * 1.5) - 0.5) < 0.045) d.lift = 2; return; }
+    // (toward the wrist he is bound whole, turn on turn: no skin between the forearm and the fist)
+    if (!up && t > 0.76) { const c = fr0(t * 7 + g + 10.1); d.m = m.linen; d.lift = c < 0.22 ? -2 : c > 0.75 ? 1 : 0; return; }
     const turns = up ? 1.9 : 2.3, fr = (x: number): number => x - Math.floor(x), A = fr(t * turns + g + 10.1), C = fr(t * turns - g + 10.55);
     const on = A < 0.4 ? A / 0.4 : C < 0.36 ? C / 0.36 : -1;
     if (on >= 0) { d.m = m.linen; if (on < 0.2) d.lift = -2; else if (on > 0.72) d.lift = 1; d.tilt = mul(ab, on < 0.5 ? -0.3 : 0.25); return; }
@@ -424,7 +439,7 @@ function sculptNew(p: Hung, wrap: WrapSkin, m: Stuffs): Built {
     // (the fists are the same under every unique's wraps, so that what those change can be laid over him)
     const bare = w.side === 'R', bound = bare ? hand : linen, lin = `wrap${w.side}`, g = bare ? 0 : 0.2;
     sc.cone(bound, lin, lerp3(el, ha, bare ? 0.9 : 0.8), add(ha, mul(d, (bare ? 0.35 : 0.6) * F)), bare ? 2.7 : 1.95 + g, bare ? 1.45 * F : 2.2 * F, 0.8, { tag: 'wrist' });
-    sc.box(bound, lin, add(ha, mul(d, (bare ? 1.35 : 1.45) * F)), [mul(d, (bare ? 1.7 : 1.95) * F), mul(top, (bare ? 2.45 : 2.65) * F + g), mul(inw, (bare ? 1.8 : 2.05) * F + g)], 1.2 * F, 0.8, { tag: 'fist' });
+    sc.box(bound, lin, add(ha, mul(d, (bare ? 1.35 : 1.45) * F)), [mul(d, (bare ? 1.7 : 1.95) * F), mul(top, (bare ? 2.45 : 2.65) * F + g), mul(inw, (bare ? 1.8 : 2.05) * F + g)], (bare ? 0.75 : 1.2) * F, bare ? 0.5 : 0.8, { tag: 'fist' });
     const A = sum(ha, mul(d, 2.7 * F), mul(inw, 0.75 * F), mul(top, 1.9 * F)), C = sum(ha, mul(d, 2.7 * F), mul(inw, 0.75 * F), mul(top, -2.0 * F));
     sc.cone(hand, piece, A, C, 1.25 * F, 1.15 * F, 0.4, { tag: 'fingers' });
     for (let i = 0; i < 4; i++) sc.ell(hand, piece, sum(ha, mul(d, 3.3 * F), mul(inw, -0.55 * F), mul(top, (1.9 - i * 1.3) * F)), [mul(d, (bare ? 0.95 : 0.7) * F), mul(top, (bare ? 0.68 : 0.72) * F), mul(inw, (bare ? 1.3 : 0.85) * F)], bare ? 0.15 : 0.3, { tag: 'knuckle' });
@@ -502,6 +517,7 @@ export function paintBrawlerNew(p: Hung, turn = 0, wrap: WrapSkin = PLAIN_WRAPS,
     // (never darker than its third tone, but for the hard line where an arm or a fist stands before it)
     chest: b.stuff({ ramp: SKIN, steps: [2, 2, 2, 3, 4, 5, 5], gain: 1.12, lift: 0.05, gloss: 0.978, shine: 1, whole: 4, seam: 1.2 }),
     hand: b.stuff({ ramp: SKIN, steps: HELD, gain: 1.12, lift: 0.05, gloss: 0.985, shine: 1, whole: 4, seam: 2.4, paint: (_u, _v, t, q) => (LINED.has(q) ? [m.hand, Math.max(1, t - (t > 4 ? 2 : 1))] : 0) }),
+    fist: b.stuff({ ramp: FIST, steps: HELD, gain: 1.12, lift: 0.03, gloss: 0.99, shine: 1, whole: 4, seam: 2.4, paint: (_u, _v, t, q) => (LINED.has(q) ? [m.fist, Math.max(0, t - 3)] : 0) }),
     face: b.stuff({ ramp: FACE, steps: HELD, gain: 0.9, lift: 0.1, least: 2, seam: 1.6 }),
     hair: b.stuff({ ramp: HAIR, steps: HELD, gain: 1.2, lift: -0.06, whole: 2, seam: 2 }),
     band: b.stuff({ ramp: BAND, steps: HELD, gain: 1.05, lift: -0.03, least: 1, whole: 3, seam: 3 }),
@@ -599,13 +615,18 @@ function ends(b: Solid7, m: Stuffs, p: VetPose, turn: number, put: (v: V3) => V3
   });
 }
 
-/** One light dot on each knuckle of the great fist, so that it is told from whatever is behind it. */
+/** One light dot on each knuckle of the great fist, so that it is told from whatever is behind it; and three iron studs on the leather behind them, on the back of the hand. */
 function knuckles(b: Solid7, m: Stuffs, p: Hung, s: Skeleton, put: (v: V3) => V3): void {
   const d = norm(sub(s.handR, s.elbowR)), i0 = p.palmR ?? s.upper[1], inw = norm(sub(i0, mul(d, dot(i0, d))), s.upper[2]), top = norm(cross(d, inw)), F = VET_FIST.k * 1.55;
   for (let i = 0; i < 4; i++) {
     const at = put(sum(s.handR, mul(d, 3.95 * F), mul(inw, -0.95 * F), mul(top, (1.9 - i * 1.3) * F)));
-    b.dot(at, m.hand, 2, 'handR', 1, 0, 6);
-    b.dot(at, m.hand, 6, 'handR', 0, 0, 6);
+    b.dot(at, m.fist, 2, 'handR', 1, 0, 6);
+    b.dot(at, m.fist, 6, 'handR', 0, 0, 6);
+  }
+  for (const k of [1.55, -0.05, -1.65]) {
+    const at = put(sum(s.handR, mul(d, 1.95 * F), mul(inw, -1.95 * F), mul(top, k * F)));
+    b.dot(at, m.iron, 1, 'handR', 1, 1, 2.5);
+    b.dot(at, m.iron, 4, 'handR', 0, 0, 2.5);
   }
 }
 
