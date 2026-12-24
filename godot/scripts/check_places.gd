@@ -90,6 +90,9 @@ func run(M, hero, dir: String) -> void:
 	if M._arg("part") == "walls":
 		await _film_walls()
 		return
+	if M._arg("part") == "plates":
+		await _plates()
+		return
 	if M._arg("part") == "boss":
 		await _boss_out(tag)
 		return
@@ -199,6 +202,40 @@ func _boss_out(tag: String) -> void:
 		most = maxi(most, _calls())
 		_m.get_viewport().get_texture().get_image().save_jpg("%s/boss_%s_%02d.jpg" % [_dir, tag, i], 0.92)
 	print("PLACES BOSS DONE (%s): most draw calls %d" % [tag, most])
+
+
+## The boss's hall with nobody in it, a dot to a dot, for drawn pages (tools/unfinished_drawn.py): first with him in his wall's place, then
+## his hole in the cliff and the sun through it.
+func _plates() -> void:
+	var b = _m._monsters.list.filter(func(m): return is_instance_valid(m) and m.boss)[0]
+	var p: Vector2 = b.world
+	print("PLATES he is at %s, zoom %s" % [p, _m.get_viewport().get_camera_2d().zoom])
+	for out in [false, true]:
+		# (he himself is far off: only his place is looked at; told that he is free, his wall opens)
+		b.world = p + Vector2(0, 400)
+		b.state = "sleep"
+		if out:
+			b.h2.a1["form"] = 1
+			await _m._wait(6.0)
+		for q in [Vector2(0, 0), Vector2(0, 8), Vector2(8, 4), Vector2(-8, 4), Vector2(0, 14), Vector2(-8, 12)]:
+			_h.world = p + q
+			_h._place()
+			for m in _m._monsters.list:
+				if is_instance_valid(m):
+					m.visible = false
+					m.modulate.a = 0.0
+			_h.modulate.a = 0.0
+			await _m._wait(0.7)
+			var cam = _m.get_viewport().get_camera_2d()
+			cam.zoom = Vector2.ONE
+			_layers(false)
+			for i in 3:
+				_h.life = _h.max_life
+				cam.zoom = Vector2.ONE
+				await RenderingServer.frame_post_draw
+			_m.get_viewport().get_texture().get_image().save_png("%s/plate_%s_%d_%d.png" % [_dir, "out" if out else "in", int(q.x), int(q.y)])
+			_layers(true)
+	print("PLATES DONE")
 
 
 # --- the films ---
