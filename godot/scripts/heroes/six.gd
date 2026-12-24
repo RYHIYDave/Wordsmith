@@ -74,7 +74,7 @@ const OF := {
 			"quips": ["Kneel.", "Not one step.", "Enough.", "Be judged."]},
 		"skills": [
 			{"id": "clswing", "name": "Flail", "kind": "melee", "icon": "flail", "dmg": 1, "even": 1.6, "range": 2.6, "verb": "FLAIL", "windup": 0.36, "follow": 0.34, "arc": true, "arcCos": -0.2,
-				"desc": "Three swings in turn: 110% damage in a wide arc, 90% damage low that slows enemies by 30%, then 170% damage straight ahead up to 3.4 tiles. Nothing can push you out of a swing."},
+				"desc": "Three blows in turn: the flail in a wide arc for 110% damage, your shield for 90% that slows enemies by 30%, then the flail straight ahead up to 3.4 tiles for 170%. Nothing can push you out of a blow."},
 			{"id": "clward", "name": "Ward", "kind": "sixward", "icon": "ward", "dmg": 0.6, "even": 1.6, "cooldown": 5, "mana": 16, "range": 3, "radius": 3, "channel": 4.0, "tick": 0.25, "verb": "RAISE THE WARD", "windup": 0.1, "follow": 0.35,
 				"desc": "Hold up to 4 seconds: a wall of light stops every blow from the front. Let go: it bursts up to 3 tiles ahead for 60% damage plus half of what it stopped. It breaks after taking a third of your life."},
 			{"id": "cljudge", "name": "Judgement", "kind": "sixbig", "icon": "judge", "dmg": 1, "even": 1.6, "cooldown": 15, "mana": 14, "range": 6, "radius": 1.8, "verb": "BRING IT DOWN",

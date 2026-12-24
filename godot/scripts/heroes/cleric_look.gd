@@ -2,16 +2,29 @@
 ## her element; the coals, brighter the longer she fights.
 extends "res://scripts/heroes/six_look.gd"
 
-## PAINTED (cleric_anew_fx): the fire her iron trails, her ward and the splinters it goes in, the crater of Judgement and the wall of fire that rolls out of it, the
-## small fires it leaves; each in the colour of her word.
+## PAINTED (cleric_anew_fx): what blows leave in her ward (the pane itself is in her own pictures), the light and the pieces it goes in, the light her shield flings
+## as she shoves it, the crater of Judgement and the wall of fire that rolls out of it, the small fires it leaves; each in the colour of her word, the pane cyan.
 var D := {}
 var _sheets := {}
 ## (frost and storm have pieces of their own, in files of their own: cleric_anew_fx_frost, _storm; the rest is the fire's in their colours)
 var _files := {}
 var _rows: Array = []
 var _embers: Array = []
-var _iron: Array = []
-var _splinters := -1.0
+## (the ward let go, and the shield's shove: {t, at, side}, where she stood)
+var _splinters := {}
+var _shove := {}
+## Her flail over the sheet of light it tears (it is what throws the light): the strip of her own picture from fist to ball, drawn once more above it.
+var _over: Node2D
+
+
+class _Flail extends Node2D:
+	var look
+
+	func _draw() -> void:
+		if is_instance_valid(look) and look.kit != null and is_instance_valid(look.kit.h):
+			look.flail_again(self)
+
+
 var _crater := {}
 var _walls := {}
 
@@ -22,6 +35,10 @@ func _ready() -> void:
 	process_priority = 50
 	_sheet = Sheet.new()
 	add_child(_sheet)
+	_over = _Flail.new()
+	_over.look = self
+	_over.z_index = 41
+	add_child(_over)
 	for q in ["", "frost", "storm"]:
 		var p := "res://assets/heroes/cleric_anew_fx%s.json" % ("_" + q if q != "" else "")
 		if preload("res://scripts/ink.gd").words_here(p):
@@ -31,15 +48,19 @@ func _ready() -> void:
 
 ## THE SHEET HER IRON TEARS (torn_sheet.gd): one, broad at the iron and tattered behind, along the way it went in the last pictures, in the colour of her word; with the new paint (attack_kit.gd clean).
 const Sheet := preload("res://scripts/torn_sheet.gd")
+const Art := preload("res://scripts/heroes/six_art.gd")
+var _torn_now := false
 const ROW := {"light": "cyan", "ember": "fire", "frost": "frost", "storm": "lightning"}
 var _sheet
 
 
 func _torn() -> void:
 	_sheet.begin()
+	_torn_now = false
 	var n_: String = kit._shown[0]
 	var L: Dictionary = kit.h.art.lists.get(n_, {})
-	var tap: bool = n_.begins_with("tap")
+	# (the second blow is the shield's: the ball only goes round behind her)
+	var tap: bool = n_ in ["tap1", "tap3"]
 	if L.is_empty() or L.get("tip") == null or not (tap or n_ in ["big_1", "big_2", "big_3", "big_go"]) or not kit.h.alive:
 		_sheet.end()
 		return
@@ -84,7 +105,40 @@ func _torn() -> void:
 	if back > 60.0:
 		var way: Array = Sheet.smooth(tips, ages)
 		_sheet.lay(way[0], way[1], mid, 24.0, 16.0, ROW.get(kit.fire_of(), "cyan"))
+		_torn_now = true
 	_sheet.end()
+
+
+## (the picture she is shown in now: hero.gd asked her pictures for it last)
+func flail_again(c: Node2D) -> void:
+	if not _torn_now or kit.h.art == null or not kit.h.visible:
+		return
+	var n_: String = kit._shown[0]
+	var to: Vector2 = kit.tip()
+	var from: Vector2 = kit.root()
+	if to == Vector2.INF or from == Vector2.INF or to.distance_to(from) < 8.0:
+		return
+	var f: Dictionary = kit.h.art.frame(kit.h._side, Art.number(n_), kit._shown[1])
+	var tex: AtlasTexture = f["tex"]
+	var big: float = f["scale"]
+	var foot := at(kit.h.world, kit.h._lift)
+	var u := (to - from).normalized()
+	var v := u.orthogonal()
+	# (narrow along haft and chain, broad round the ball)
+	var strip := PackedVector2Array([from - v * 7.0, to - u * 24.0 - v * 7.0, to - u * 16.0 - v * 22.0, to + u * 12.0 - v * 22.0, to + u * 23.0, to + u * 12.0 + v * 22.0, to - u * 16.0 + v * 22.0, to - u * 24.0 + v * 7.0, from + v * 7.0])
+	var box := Rect2((f["offset"] as Vector2) * big, tex.region.size * big)
+	var whole := PackedVector2Array([box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)])
+	var size := Vector2(tex.atlas.get_width(), tex.atlas.get_height())
+	Ink.among(c, tex, &"flail")
+	for piece_ in Geometry2D.intersect_polygons(strip, whole):
+		if piece_.size() < 3 or Geometry2D.triangulate_polygon(piece_).is_empty():
+			continue
+		var uv := PackedVector2Array()
+		var on := PackedVector2Array()
+		for p in piece_:
+			uv.append((tex.region.position + (p - box.position) / big) / size)
+			on.append(foot + p)
+		c.draw_colored_polygon(on, Color.WHITE, uv, tex.atlas)
 
 
 func mine() -> bool:
@@ -163,17 +217,11 @@ func stands_now(dt: float) -> void:
 	if D.is_empty():
 		return
 	var h = kit.h
-	# (the iron's way, for the fire behind it)
-	for q in _iron:
-		q["t"] = float(q["t"]) + dt
-	_iron = _iron.filter(func(q): return float(q["t"]) < 0.3)
-	var on: bool = kit.holding() or h.big != null and h.big.st == "go" or not kit.attack.is_empty() and int(kit.attack["skill"]) == 0
-	if on:
-		var p: Vector2 = kit.tip()
-		if p != Vector2.INF:
-			_iron.append({"p": at(h.world, h._lift) + p, "t": 0.0})
-	if _splinters >= 0.0:
-		_splinters += dt
+	_over.queue_redraw()
+	if not _splinters.is_empty():
+		_splinters["t"] = float(_splinters["t"]) + dt
+	if not _shove.is_empty():
+		_shove["t"] = float(_shove["t"]) + dt
 	if not _crater.is_empty():
 		_crater["t"] = float(_crater["t"]) + dt
 		put_stand("crater", fx_pic("crater", _crater["t"]), _crater["at"], float(_crater["big"]))
@@ -240,7 +288,10 @@ func told(e: Dictionary, fx) -> void:
 						_hit = 1.0
 						_crack = e["k"]
 					"go", "broken":
-						_splinters = 0.0
+						_splinters = {"t": 0.0, "at": kit.h.world, "side": kit.h._side}
+			"clSwing":
+				if int(e["n"]) == 1:
+					_shove = {"t": 0.0, "at": Vector2(e["x"], e["y"]), "side": kit.h._side}
 			"clDown":
 				# (from where her iron came down the fire runs along the floor to where the ground breaks)
 				var from: Vector2 = kit.h.world + (kit.h.face as Vector2) * 1.9
@@ -276,68 +327,19 @@ func _process(dt: float) -> void:
 	swings = swings.filter(func(s): return float(s["t"]) < 0.3)
 
 
-func _ribbon(c: CanvasItem) -> void:
-	# (the fire's own ribbon, laid along where the iron has been: its newest end at the iron)
-	if _iron.size() < 2:
-		return
-	var L: Array = nth("smoke", 0, 0)
-	var tex := sheet(L[6])
-	var size := Vector2(tex.get_width(), tex.get_height())
-	# (round: at thirty pictures a second the iron goes a quarter of a turn and more in one, so between two of its places it is led round him, not straight across)
-	var way: Array = []
-	var mid := at(kit.h.world, 40.0 + kit.h._lift)
-	for i in range(1, _iron.size()):
-		var p0: Vector2 = (_iron[i - 1]["p"] as Vector2 - mid) * Vector2(1.0, 1.7)
-		var p1: Vector2 = (_iron[i]["p"] as Vector2 - mid) * Vector2(1.0, 1.7)
-		if p0.distance_to(p1) < 1.0:
-			continue
-		var turn := wrapf(p1.angle() - p0.angle(), -PI, PI)
-		if absf(turn) > 2.7:
-			way.clear()
-			continue
-		var steps := maxi(4, int(absf(turn) / 0.12))
-		for q in steps:
-			var u := q / float(steps)
-			way.append([mid + Vector2.from_angle(p0.angle() + turn * u) * lerpf(p0.length(), p1.length(), u) / Vector2(1.0, 1.7), lerpf(float(_iron[i - 1]["t"]), float(_iron[i]["t"]), u)])
-	if way.size() < 3:
-		return
-	way.append([_iron[-1]["p"], float(_iron[-1]["t"])])
-	var ups: Array = []
-	for i in way.size():
-		var u: Vector2 = (way[mini(i + 1, way.size() - 1)][0] - way[maxi(0, i - 1)][0]).normalized().orthogonal()
-		if u.dot((way[i][0] as Vector2) - mid) > 0.0:
-			u = -u
-		# (broad behind the iron, to a point where it began: no square end)
-		var k := i / float(way.size() - 1)
-		ups.append(u * minf(pow(k, 0.7) * 1.25, sqrt(maxf(0.0, 1.0 - pow(maxf(0.0, (k - 0.9) / 0.1), 2.0)))))
-	for i in range(1, way.size()):
-		var xa: float = float(L[0]) + float(L[2]) * (1.0 - float(way[i - 1][1]) / 0.42)
-		var xb: float = float(L[0]) + float(L[2]) * (1.0 - float(way[i][1]) / 0.42)
-		var a0: Vector2 = way[i - 1][0]
-		var b0: Vector2 = way[i][0]
-		var w1 := -float(L[5])
-		var w2 := float(L[3]) - float(L[5])
-		var quad := PackedVector2Array([a0 - ups[i - 1] * w1 * -1.0, b0 - ups[i] * w1 * -1.0, b0 + ups[i] * w2, a0 + ups[i - 1] * w2])
-		if Geometry2D.triangulate_polygon(quad).is_empty():
-			continue
-		c.draw_colored_polygon(quad, Color.WHITE,
-			PackedVector2Array([Vector2(xa, L[1]) / size, Vector2(xb, L[1]) / size, Vector2(xb, float(L[1]) + float(L[3])) / size, Vector2(xa, float(L[1]) + float(L[3])) / size]), tex)
-
-
-func _ward_on(c: CanvasItem) -> void:
+## What the blows have left in the ward, over it; and what she sends out of it.
+func _ward_on(c: CanvasItem, far: bool) -> void:
 	var h = kit.h
-	var o := at(h.world, h._lift)
-	if kit.warding():
-		var t: float = kit.channel["t"]
-		var i := mini(2, int(t * 30.0)) if _crack <= 0.0 else clampi(3 + int(_crack * 5.0), 3, 7)
-		put(c, nth("ward", h._side, i), o, 1.0, Color(1.0 + _hit, 1.0 + _hit, 1.0 + _hit))
-	elif _splinters >= 0.0:
-		put(c, fx_pic("splinters", _splinters, h._side), o)
+	if kit.warding() and _crack > 0.0 and float(kit.channel["t"]) > 0.2 and _far_side(h._side) == far:
+		put(c, nth("ward", h._side, clampi(ceili(_crack * 5.0) - 1, 0, 4)), at(h.world, h._lift), 1.0, Color(1.0 + _hit, 1.0 + _hit, 1.0 + _hit))
+	for q in [[_splinters, "splinters"], [_shove, "shove"]]:
+		if not (q[0] as Dictionary).is_empty() and _far_side(int(q[0]["side"])) == far:
+			put(c, fx_pic(q[1], float(q[0]["t"]), int(q[0]["side"])), at(q[0]["at"], h._lift))
 
 
 ## (her ward stands before her or behind her by the way she faces)
-func _far_side() -> bool:
-	return kit.h._side in [1, 5, 6]
+func _far_side(side: int) -> bool:
+	return side in [1, 5, 6]
 
 
 func floor_things() -> void:
@@ -347,8 +349,7 @@ func floor_things() -> void:
 		for q in _embers:
 			var third := clampi(int(float(q["t"]) / 0.45), 0, 2)
 			put(self, nth("ember", 0, third * 4 + int((_t + float(q["off"])) * 15.0) % 4), at(q["at"]))
-		if _far_side():
-			_ward_on(self)
+		_ward_on(self, true)
 	for g in kit.ashes:
 		for i in 14:
 			var q := Vector2.from_angle(i * 2.4) * 1.8 * sqrt((i + 0.5) / 14.0)
@@ -367,12 +368,8 @@ func _flail(c: CanvasItem, from: Vector2, o: Vector2) -> void:
 
 func air_things(c: CanvasItem) -> void:
 	if mine():
-		if kit.h.fx != null and kit.h.fx.kit.clean():
-			_torn()
-		else:
-			_ribbon(c)
-		if not _far_side():
-			_ward_on(c)
+		_torn()
+		_ward_on(c, false)
 		return
 	var h = kit.h
 	var H := hue()

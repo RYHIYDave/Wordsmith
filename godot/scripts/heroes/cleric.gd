@@ -1,5 +1,5 @@
 ## THE CLERIC (six.gd; the frame she shares, six_kit.gd). One way of playing: she stands where she stands, takes it on her ward, and gives it back.
-##   TAP, FLAIL    three swings that never stop the iron: a wide arc at 2.6 tiles, 110%; low at the knees, 90% and slowed; straight out to 3.4
+##   TAP, FLAIL    three blows: the flail in a wide arc at 2.6 tiles, 110%; her shield shoved into them, 90% and slowed; the flail straight out to 3.4
 ##                        tiles, 170%. Slow to begin; nothing knocks her out of one.
 ##   HOLD, THE WARD       a pane before her (120 degrees) for as long as it is held, 4 s at most: what comes from there is stopped and stored. Let go:
 ##                        out over them, 3 tiles, 60% and half of what it stored. It breaks when it has taken a third of her life.
@@ -13,7 +13,7 @@ static var N := {"swings": [[1.1, 2.6, -0.2], [0.9, 2.6, 0.0], [1.7, 3.4, 0.93]]
 	"round": [1.5, 2.5, 3.5], "singe": 0.25, "every": 0.25, "far": [3.0, 4.5, 6.0], "dmg": [2.0, 3.2, 5.0], "r": 1.8, "wave": [4.0, 0.6, 9.0, 1.2],
 	"heat": [0.04, 6.0], "push": [1.2, 0.6]}
 
-## (the coals: 0 to 1, brighter the longer she fights)
+## (0 to 1: the longer she fights, the brighter the ball glows as it strikes)
 var heat := 0.0
 var stored := 0.0
 var taken := 0.0
@@ -327,12 +327,12 @@ func _gone() -> void:
 
 const Bodies := ["Iron Flail", "Steel Flail", "War Flail"]
 const FIRES := {"fire": "ember", "frost": "frost", "lightning": "storm"}
-## Her iron's coals: brighter the longer she fights (five steps), in the colour of her word's element.
+## The ball glows as it strikes, in the colour of her word's element; at her hottest (more_to: White Hot) nearly white. Her pane is always cyan.
 func colours() -> void:
 	h.art.hold_weapon(["", "star", "flanges", "bones"][weapon_look(Bodies)])
 	if h.art.more.has("inks_of"):
 		var el := fire_of()
-		var i := clampi(roundi(heat * 4.0), 0, 4)
+		var i := 1 if heat >= 0.95 else 0
 		h.art.relit("%s %d" % [el, i], h.art.more["inks_of"][el][i])
 
 

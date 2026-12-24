@@ -7,20 +7,22 @@ import { writeFileSync } from 'node:fs';
 // @ts-ignore
 import { crc32, deflateSync } from 'node:zlib';
 import { Px } from '../src/engine/px';
-import { COALS, ELEMENTS, SIDES } from '../src/art/heroes6/cleric_anew';
-import { SMOKE, ember, iceRow, judgement, leg, smoke, splinters, wall, ward } from '../src/art/heroes6/cleric_fx';
-import { MOVES } from '../src/art/heroes6/cleric_moves';
+import { COALS, ELEMENTS, PANE7, SIDES, cracks, paneAt } from '../src/art/heroes6/cleric_anew';
+import type { Drawn7 } from '../src/art/anew_solid';
+import { SMOKE, ember, flung, iceRow, judgement, leg, splinters, wall } from '../src/art/heroes6/cleric_fx';
+import { FR, MOVES, poseOf } from '../src/art/heroes6/cleric_moves';
 import { stage } from '../src/art/skin';
 import type { Stage } from '../src/art/skin';
 import { WU_SPIN, turnedStage } from '../src/art/warrior_up';
 declare const Buffer: any;
-const W = 640, H = 420, AX = 320, AY = 270, DIR = 'godot/assets/heroes/';
+const W = 900, H = 560, AX = 450, AY = 330, DIR = 'godot/assets/heroes/';
 const DARK = [16, 14, 34], ALPHAS = [0.3, 0.48, 0.64, 0.82, 1];
-/** The list of colours: the coals' seven, the smoke's seven and the dark of a hole, each at five strengths. */
-const BASE = [...COALS.light, ...SMOKE, DARK] as readonly (readonly number[])[];
+/** The list of colours: the glow's seven, the smoke's seven, the dark of a hole and the pane's seven (they are cyan in every element), each at five strengths. */
+const BASE = [...COALS.light, ...SMOKE, DARK, ...PANE7] as readonly (readonly number[])[];
+let own = false;
 const numberOf = (r: number, g: number, b: number, a: number): number => {
   let best = 0, d = 1e9;
-  BASE.forEach((c, i) => { const e = (c[0] - r) ** 2 + (c[1] - g) ** 2 + (c[2] - b) ** 2; if (e < d) { d = e; best = i; } });
+  BASE.forEach((c, i) => { if (own && i < 15) return; const e = (c[0] - r) ** 2 + (c[1] - g) ** 2 + (c[2] - b) ** 2; if (e < d) { d = e; best = i; } });
   let s = 0;
   ALPHAS.forEach((v, i) => { if (Math.abs(v - a) < Math.abs(ALPHAS[s] - a)) s = i; });
   return 1 + s * BASE.length + best;
@@ -36,16 +38,20 @@ function cut(p: Px, ax = AX, ay = AY): Pic {
 }
 const on = (side: string): Stage => turnedStage(stage('front', AX, AY, { w: W, h: H }), WU_SPIN[side as keyof typeof WU_SPIN].spin);
 const pic = (f: (p: Px) => void): Pic => { const p = new Px(W, H); f(p); return cut(p); };
+/** ... of the pane's own colours only. */
+const cyan = (l: () => Pic[][]): Pic[][] => { own = true; const o = l(); own = false; return o; };
+const HELD = poseOf(MOVES.hold_on, 0), GOES = poseOf(MOVES.hold_end, 4 * FR), SHOVE = poseOf(MOVES.tap2, 8 * FR);
+const bare = (p: Px, st: Stage): Drawn7 => ({ px: p, z: new Float32Array(W * H).fill(-Infinity), stuff: new Int32Array(0), st, piece: new Int32Array(0), tone: new Int8Array(0), names: [] });
 const eight = (n: number, f: (p: Px, st: Stage, i: number) => void): Pic[][] => SIDES.map((s) => Array.from({ length: n }, (_, i) => pic((p) => f(p, on(s), i))));
 // (the crater: thirty a second while it breaks, then fewer; `times` says when each is shown)
 const CRATER = [0, 1, 2, 3, 4, 5, 6, 8, 10, 13, 16, 19, 27, 33, 36, 39, 42, 45, 48].map((f) => Math.max(0.015, f / 30));
-const trail = (kind: (typeof ELEMENTS)[number]): { pics: Pic[][]; fps: number; more: object } => ({ fps: 0, pics: [[0, 1, 2, 3].map((v) => { const L = 280, p = new Px(W, H), g = smoke(MOVES.stand, v * 0.107, on('side'), W, H, { life: 0.42, kind, path: (t) => [((t - v * 0.107) * L) / 0.42 / 1.1547 + 90, 0, 30] }); for (const q of [g.back, g.front]) for (let i = 0; i < q.d.length; i += 4) if (q.d[i + 3]) for (let e = 0; e < 4; e++) p.d[i + e] = q.d[i + e]; const [x, y] = on('side').at([90, 0, 30]); return cut(p, x, y); })], more: { secs: 0.42 } });
 const LISTS: Record<string, { pics: Pic[][]; fps: number; loop?: number; times?: number[]; more?: object }> = {
-  // what trails from the iron, laid out straight, its outer (torn) edge up: its newest end at the right, `secs` of it from right to left; four of them, taken in turn, or it repeats itself
-  smoke: trail('light'),
-  // the ward: it stands up in three pictures; then whole; then with one blow in it, two, three, four, five
-  ward: { fps: 30, pics: eight(8, (p, st, i) => ward(p, st, i < 3 ? [0.34, 0.68, 1][i] : 1, Math.max(0, i - 2))) },
-  splinters: { fps: 20, pics: eight(9, (p, st, i) => splinters(p, st, 0.02 + i / 20, 5)) },
+  // the ward is in her pictures; here is what its blows leave in it: one, two ... five of them, laid over it
+  ward: { fps: 0, pics: cyan(() => eight(5, (p, st, i) => cracks(bare(p, st), st, paneAt(HELD), i + 1, W, H))) },
+  // it let go: the sheet of light, and after it the great pieces of the pane
+  splinters: { fps: 24, pics: cyan(() => eight(10, (p, st, i) => { flung(p, st, GOES, 0.015 + i / 24, 5); splinters(p, st, GOES, 0.015 + i / 24, 5); })) },
+  // the shove (tap two): the sheet of light that leaves the shield
+  shove: { fps: 30, pics: cyan(() => eight(5, (p, st, i) => flung(p, st, SHOVE, 0.02 + i / 30))) },
   crater_floor: { fps: 30, times: CRATER, pics: [CRATER.map((a) => pic((p) => judgement(p, new Px(W, H), on('front'), [0, 0, 0], a, 'light', 'down')))] },
   crater: { fps: 30, times: CRATER, pics: [CRATER.map((a) => pic((p) => judgement(new Px(W, H), p, on('front'), [0, 0, 0], a, 'light', 'down')))] },
   wall_in: { fps: 30, pics: eight(2, (p, st, i) => wall(p, st, [0, 0, 0], 50 + i * 6, [0.4, 0.75][i], i)) },
@@ -58,12 +64,10 @@ const LISTS: Record<string, { pics: Pic[][]; fps: number; loop?: number; times?:
 type Lists = typeof LISTS;
 const FROST: Lists = {
   ...Object.fromEntries([0, 1].map((k) => [`row${k}`, { fps: 0, times: [0, 0.03, 0.06, 0.34, 0.4, 0.47, 0.55, 0.64], pics: eight(8, (p, st, i) => iceRow(p, st, [0, 0, 0], 62, [0.45, 0.8, 1][i] ?? 1, [-1, -1, -1, 0.02, 0.08, 0.15, 0.23, 0.32][i], 12 + k * 3, 'light')) }])),
-  smoke: trail('frost'),
   crater: { fps: 30, times: CRATER, pics: [CRATER.map((a) => pic((p) => judgement(new Px(W, H), p, on('front'), [0, 0, 0], a, 'light', 'down', 'frost')))] },
 };
 const STORM: Lists = {
   leg: { fps: 0, times: [0, 0.05, 0.08], pics: [[0, 1, 2, 3].flatMap((k) => [0, 1, 2].map((a) => pic((p) => leg(p, AX, AY, 185, k * 3 + 1, a, 'light'))))], more: { of: 3 } },
-  smoke: trail('storm'),
   crater: { fps: 30, times: CRATER, pics: [CRATER.map((a) => pic((p) => judgement(new Px(W, H), p, on('front'), [0, 0, 0], a, 'light', 'down', 'storm')))] },
 };
 function lay(FILE: string, LISTS_: Lists, els: readonly (typeof ELEMENTS)[number][]): void {

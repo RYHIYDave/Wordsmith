@@ -548,6 +548,21 @@ function thread(d: Drawn7, W: number, a: V3, b: V3, c: RGB, al: number, w: numbe
 /** Where the ward's blows have struck it, and the cracks that run from there: each its own. */
 const STRUCK = [[0.2, 0.6], [-0.5, 0.42], [0.55, 0.36], [-0.3, 0.8], [0.42, 0.84], [-0.05, 0.28]] as const;
 const h7 = (x: number, y: number, s = 0): number => { let n = (x * 374761393 + y * 668265263 + s * 982451653) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+/** What has struck the ward stays in it: a white star, and cracks full of light from it. */
+export function cracks(d: Drawn7, st: Stage, F: ReturnType<typeof paneAt>, hits: number, W: number, H: number): void {
+  const C = PANE7;
+  for (let h = 0; h < hits; h++) {
+    const [u, v] = STRUCK[h % STRUCK.length], n = 4;
+    for (let i = 0; i < n; i++) {
+      const g = (i / n) * 6.283 + h * 1.3 + 0.7 * h7(i, h), r = 0.24 + 0.24 * h7(i, h, 3), q = (k: number, o: number): [number, number] => { const U = clamp(u + Math.cos(g + o) * r * k * 1.3, -0.95, 0.95); return [U, clamp(v + Math.sin(g + o) * r * k, 0.05 + 0.38 * Math.max(0, Math.abs(U) - 0.2), 0.96)]; };
+      const a = q(0.12, 0), m = q(0.5, 0.35 * (h7(i, h, 4) - 0.5) * 2), e = q(1, 0), y = q(0.85, 0.6);
+      const at = (w: readonly [number, number]): V3 => F.at(w[0], w[1], 0.3);
+      thread(d, W, at(a), at(m), C[6], 1, 2, st); thread(d, W, at(m), at(e), C[6], 1, 1, st); thread(d, W, at(m), at(y), C[5], 1, 1, st);
+    }
+    const R = 0.13, star = Array.from({ length: 8 }, (_, i) => F.at(u + Math.cos(i * 0.785) * R * (i % 2 ? 0.45 : 1), v + Math.sin(i * 0.785) * R * 0.5 * (i % 2 ? 0.45 : 1), 0.4));
+    laid(d, W, H, [F.at(u, v, 0.4), ...star, star[0]], C[6], 1, st);
+  }
+}
 /** The pane, laid on her picture. */
 export function pane(d: Drawn7, st: Stage, p: Pose, hits: number, W: number, H: number): void {
   const { s, flare, facets, grown } = p.pane;
@@ -560,17 +575,6 @@ export function pane(d: Drawn7, st: Stage, p: Pose, hits: number, W: number, H: 
   parts.forEach(([P, t, a], i) => { if (i < facets) laid(d, W, H, P, C[Math.round(t + (5.4 - t) * f)], a + (0.9 - a) * f, st); });
   const rim = (i: number): boolean => (i === 7 || i === 8 ? facets > 0 : i <= 1 ? facets > 1 : i >= 5 ? facets > 2 : facets > 3);
   for (const [a, b, t, al] of [[M, E[0], 5, 0.75], [M, E[7], 5, 0.6], [M, E[2], 4, 0.6], [M, F.at(0, 0), 5, 0.75]] as const) if (facets > 3) thread(d, W, a, b, C[t], al, 1, st);
-  // (what has struck it: a white star, cracks full of light from edge to edge)
-  for (let h = 0; h < hits; h++) {
-    const [u, v] = STRUCK[h % STRUCK.length], n = 4;
-    for (let i = 0; i < n; i++) {
-      const g = (i / n) * 6.283 + h * 1.3 + 0.7 * h7(i, h), r = 0.24 + 0.24 * h7(i, h, 3), q = (k: number, o: number): [number, number] => { const U = clamp(u + Math.cos(g + o) * r * k * 1.3, -0.95, 0.95); return [U, clamp(v + Math.sin(g + o) * r * k, 0.05 + 0.38 * Math.max(0, Math.abs(U) - 0.2), 0.96)]; };
-      const a = q(0.12, 0), m = q(0.5, 0.35 * (h7(i, h, 4) - 0.5) * 2), e = q(1, 0), y = q(0.85, 0.6);
-      const at = (w: readonly [number, number]): V3 => F.at(w[0], w[1], 0.3);
-      thread(d, W, at(a), at(m), C[6], 1, 2, st); thread(d, W, at(m), at(e), C[6], 1, 1, st); thread(d, W, at(m), at(y), C[5], 1, 1, st);
-    }
-    const R = 0.13, star = Array.from({ length: 8 }, (_, i) => F.at(u + Math.cos(i * 0.785) * R * (i % 2 ? 0.45 : 1), v + Math.sin(i * 0.785) * R * 0.5 * (i % 2 ? 0.45 : 1), 0.4));
-    laid(d, W, H, [F.at(u, v, 0.4), ...star, star[0]], C[6], 1, st);
-  }
+  cracks(d, st, F, hits, W, H);
   E.forEach((a, i) => { if (rim(i)) thread(d, W, a, E[(i + 1) % E.length], C[f > 0.4 ? 6 : 5], 1, grown > 0.3 || f > 0.4 ? 2 : 1, st); });
 }

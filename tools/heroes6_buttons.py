@@ -104,11 +104,11 @@ def gladius(p, x, y, a, k=1.0):
     return p.at()
 
 def head(p, x, y, r, spikes=8, a=12):
+    # (the ball of her flail: round steel and stout spikes, nothing in it)
     for i in range(spikes):
         t = math.radians(a + 360 / spikes * i); u = (math.cos(t), math.sin(t)); v = (-u[1], u[0])
-        p.poly([(x + v[0] * r * .34 + u[0] * r * .8, y + v[1] * r * .34 + u[1] * r * .8), (x + u[0] * r * 1.55, y + u[1] * r * 1.55), (x - v[0] * r * .34 + u[0] * r * .8, y - v[1] * r * .34 + u[1] * r * .8)], S2 if u[1] < .2 else S3)
-    p.oval(x, y, r, r, S4).oval(x - r * .14, y - r * .16, r * .8, r * .78, S3).oval(x - r * .34, y - r * .38, r * .4, r * .36, S1)
-    return p.poly([(x - r * .55, y + r * .18), (x + r * .72, y + r * .18), (x + r * .6, y + r * .5), (x - r * .4, y + r * .5)], C2)
+        p.poly([(x + v[0] * r * .42 + u[0] * r * .7, y + v[1] * r * .42 + u[1] * r * .7), (x + u[0] * r * 1.7, y + u[1] * r * 1.7), (x - v[0] * r * .42 + u[0] * r * .7, y - v[1] * r * .42 + u[1] * r * .7)], S1 if u[0] + u[1] < -.2 else S2 if u[1] < .5 else S3)
+    return p.oval(x, y, r, r, S4).oval(x - r * .12, y - r * .14, r * .84, r * .82, S3).oval(x - r * .24, y - r * .28, r * .58, r * .54, S2).oval(x - r * .36, y - r * .4, r * .28, r * .26, S1)
 
 def flames(p, x, y, w, h, cs, tongues=5):
     for k, c in zip((1, .72, .42), cs):
@@ -223,19 +223,20 @@ def discus(p):
 
 # ---- the cleric
 def flail(p):
-    p.sweep(13, 18, 16.5, 40, -92, 3.6, C3).sweep(13, 18, 16.5, 30, -80, 1.8, C1)
-    p.poly([(2, 28), (4.4, 30.4), (16.6, 15.2), (14.6, 13.6)], O3).poly([(2, 28), (3.4, 29.2), (15.6, 14.4), (14.6, 13.6)], O1)
-    p.poly([(13.4, 14), (15.4, 11.4), (18.4, 14), (16.4, 16.8)], S2)
-    for x, y in ((16.6, 11), (17.4, 8.4), (18.8, 6.4)): p.oval(x, y, 1.5, 1.5, S2).oval(x, y, .5, .5, RIM)
-    return head(p, 23.2, 9.4, 5)
+    p.sweep(15, 17, 15.6, 118, -30, 5, C3, .7).sweep(15, 17, 15.6, 100, -20, 2.6, C1, .7)
+    p.poly([(1.4, 27.4), (5, 29.6), (12, 13.4), (8.6, 11.6)], O3).poly([(1.4, 27.4), (3, 28.4), (10, 12.4), (8.6, 11.6)], O1)
+    p.poly([(7.6, 13), (9.2, 9.6), (13.4, 11.6), (11.8, 15)], S2)
+    for i, (x, y) in enumerate(((12.4, 7.2), (16, 4.4), (20, 4.6), (23, 7.6))):
+        p.oval(x, y, 2.5, 2.5, RIM).oval(x, y, 1.9, 1.9, S1 if i % 2 else S2).oval(x, y, .8, .8, RIM)
+    return head(p, 23.6, 16, 5.2, 7, 14)
 
 def ward(p):
-    o = [(16, 1.5), (27, 6.5), (27, 21), (16, 30.5), (5, 21), (5, 6.5)]
-    p.poly(o, C3); i = [(16 + (x - 16) * .8, 16 + (y - 16) * .82) for x, y in o]
-    p.poly(i, C4).poly([i[0], i[5], i[4], (16, 16)], C2).poly([i[0], i[1], (16, 16)], C3)
-    p.poly([(9, 9.6), (13.4, 7.4), (9, 18)], W).poly([(10.4, 19.6), (15.4, 8.4), (17, 7.8), (12, 21.4)], C1)
-    p.streak((16, 1.5), (5, 6.5), 2, W).streak((5, 6.5), (5, 21), 2, C1)
-    return p.spark(26.6, 6.6, 4.6, W)
+    # (the shield she carries: broad above, four facets, a blunt point below)
+    o = [(16, 1.4), (26.6, 3), (28.4, 9.6), (25.4, 19.4), (18, 30.6), (14, 30.6), (6.6, 19.4), (3.6, 9.6), (5.4, 3)]
+    p.poly(o, W); q = lambda x, y: (16 + (x - 16) * .86, 15 + (y - 15) * .88); i = [q(*v) for v in o]; m = (16, 12.4)
+    p.poly([m, i[0], i[8], i[7]], C1).poly([m, i[2], i[1], i[0]], C3).poly([m, i[7], i[6], i[5], q(16, 30.6)], C2).poly([m, q(16, 30.6), i[4], i[3], i[2]], C4)
+    p.streak(m, i[0], 1.2, W, .5).streak(m, q(16, 30.6), 1.2, C1, .3)
+    return p.spark(27, 5.4, 4.4, W)
 
 def judge(p):
     p.streak((31, 9), (15, 25), 6, C3, .7).streak((21, 0), (7, 15), 6, C3, .7).streak((30.4, 9.4), (17, 23), 3, C1, .7).streak((20.4, .6), (9, 13), 3, C1, .7)

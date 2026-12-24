@@ -28,7 +28,8 @@ export const LISTS: Record<string, List> = {
   stand2: { of: all('stand_coals', still), pack: 'habit' }, stand3: { of: all('stand_chain', still), pack: 'habit' },
   run: { of: all('run'), loop: 0, stride: 1.69 },
   tap1: { of: all('tap1', late), hit: 8 }, tap2: { of: all('tap2', late), hit: 8 }, tap3: { of: all('tap3', late), hit: 8 },
-  hold: { of: all('hold'), hit: 4 }, hold_on: { of: [...all('hold', as, 8), ...all('hold_on', (i) => twice(i <= 10 ? i : 20 - i))], loop: 8 }, hold_end: { of: all('hold_end', (i) => (i < 7 ? i : twice(i))), hit: 4 },
+  hold: { of: all('hold'), hit: 4 }, hold_on: { of: [...all('hold', as, 8), ...all('hold_on', (i) => twice(i <= 10 ? i : 20 - i))], loop: 8 }, // (her ward does its harm as the thumb lets go: so what is shown then is the shove itself, not the drawing back before it)
+  hold_end: { of: all('hold_end').slice(4), hit: 0 },
   roll: { of: all('roll', as, 13) },
   big_in: { of: all('big_in', spare ? twice : as, 24), pack: 'big' }, big_1: { of: all('big_1'), loop: 0, pack: 'big' }, big_2: { of: [...all('big_2in'), ...all('big_2')], loop: 12, pack: 'big' }, big_3: { of: [...all('big_3in'), ...all('big_3')], loop: 12, pack: 'big' },
   big_go: { of: all('big_go'), hit: 9, pack: 'big' }, big_end: { of: all('big_end', twice), pack: 'big' },
@@ -40,7 +41,7 @@ export const LISTS: Record<string, List> = {
 /** What is painted: each picture once. */
 const WANT = [...new Map(Object.values(LISTS).flatMap((l) => l.of).map((k) => [k.join(':'), k])).values()];
 /** (`d`: two bytes a dot, a colour's number and one, 0 nothing; `own`: the colours of hers that must stay as they are) */
-interface Pic { k: string; w: number; h: number; ax: number; ay: number; tip: [number, number]; far: number; d: string }
+interface Pic { k: string; w: number; h: number; ax: number; ay: number; tip: [number, number]; root: [number, number]; far: number; d: string }
 interface Painted { colours: number[]; own: number[]; pics: Pic[] }
 const [mode, weapon, a2, a3] = process.argv.slice(2);
 const GROUP = weapon === 'plain' ? 'cleric_anew' : `cleric_anew-${weapon}`;
@@ -70,7 +71,7 @@ if (mode === 'paint') {
       o[y * w + x] = n + 1;
     }
     const st = g.st, near = st.near([p.iron[0], p.iron[1], 0]) >= st.near([p.s.pelvis[0], p.s.pelvis[1], 0]);
-    pics.push({ k: `${mv}:${f}`, w, h, ax: g.ax - x0, ay: g.ay - y0, tip: [Math.round((g.iron[0] - g.ax) * 5) / 10, Math.round((g.iron[1] - g.ay) * 5) / 10], far: near ? 0 : 1, d: Buffer.from(o.buffer).toString('base64') });
+    pics.push({ k: `${mv}:${f}`, w, h, ax: g.ax - x0, ay: g.ay - y0, tip: [Math.round((g.iron[0] - g.ax) * 5) / 10, Math.round((g.iron[1] - g.ay) * 5) / 10], root: st.at(p.s.handR).slice(0, 2).map((v, i) => Math.round((v - (i ? g.ay : g.ax)) * 5) / 10) as [number, number], far: near ? 0 : 1, d: Buffer.from(o.buffer).toString('base64') });
   }
   mkdirSync(a3, { recursive: true });
   writeFileSync(`${a3}/${weapon}-${a2}.json.gz`, gzipSync(JSON.stringify({ colours, own: [...mine], pics } as Painted)));
@@ -161,7 +162,7 @@ if (mode === 'paint') {
   inPacks = dots - held;
   // (in town she has her own standing and walk; nothing else of hers is shown there but the end of a move: it is the dungeon's)
   const lists = Object.fromEntries(names.map((n, at) => { const l = LISTS[n], pic = (s: number, k: [string, number]): Pic => sides[s].pics.find((p) => p.k === k.join(':')) as Pic; return [n, { at, n: l.of.length, fps: 30, secs: l.of.length / 30, ...(l.hit !== undefined ? { hit: Math.round((l.hit / 30) * 1000) / 1000, hit_picture: l.hit } : {}), ...(l.loop !== undefined ? { loop: l.loop / 30 } : {}), ...(l.stride ? { stride: l.stride } : {}),
-    tip: SIDES.map((_, s) => l.of.map((k) => pic(s, k).tip)), behind: SIDES.map((_, s) => l.of.map((k) => pic(s, k).far).join('')) }]; }));
+    tip: SIDES.map((_, s) => l.of.map((k) => pic(s, k).tip)), ...(/^(tap|big)/.test(n) ? { root: SIDES.map((_, s) => l.of.map((k) => pic(s, k).root)) } : {}), behind: SIDES.map((_, s) => l.of.map((k) => pic(s, k).far).join('')) }]; }));
   const hex = (c: number): string => { const [r, g, b, a] = rgba(c); return '#' + [r, g, b, ...(a === 255 ? [] : [a])].map((v) => v.toString(16).padStart(2, '0')).join(''); };
   const list = (f: (c: number) => number): string[] => { const o = new Array(256).fill('#00000000'); for (const c of cols) o[num.get(c) as number] = hex(c >>> 24 === 255 ? (f(c & 0xffffff) | 0xff000000) >>> 0 : c); return o; };
   const inks_of = Object.fromEntries(ELEMENTS.map((e) => { const turn = recolours(e); return [e, [0, 1].map((by) => { const cool = coalColours(by); return list((c) => { const q = keep.has((c | 0xff000000) >>> 0) ? cool.get(c) ?? c : c; return keep.has((c | 0xff000000) >>> 0) ? turn.get(q) ?? q : c; }); })]; }));

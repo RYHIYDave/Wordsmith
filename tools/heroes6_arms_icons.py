@@ -97,13 +97,19 @@ def draw(k, t):
         sword(p, (4, 24), (22, 3), t, 2.4)
         sword(p, (11, 30), (29, 9), t, 2.4)
     elif k == 6:
-        for n, (x, y) in enumerate(((5, 4), (8, 6), (11, 7), (14, 9), (16, 12))):
-            p.poly([(x - 2, y - 1), (x + 2, y - 1), (x + 2, y + 2), (x - 2, y + 2)], IRON[2 if n % 2 else 3])
-        p.poly([(18, 12), (24, 14), (28, 20), (26, 27), (18, 29), (11, 26), (11, 18)], M[1])
-        p.d.polygon([(18, 13), (23, 14), (20, 27), (13, 25), (12, 18)], fill=M[3])
-        for x in (14, 18, 22):
-            p.d.rectangle([x, 19, x + 1, 24], fill=CYAN[3 if t < 2 else 4])
-        p.d.line([(11, 17), (28, 19)], fill=IRON[0])
+        # (haft, chain, and the ball she swings: steel spikes, brass points, wedges of green copper)
+        p.bar((5, 29), (10, 13), 1.6, 1.6, WOOD[4], WOOD[2])
+        p.poly([(8, 14), (9, 10), (13, 11), (12, 15)], IRON[4])
+        for n, (x, y) in enumerate(((12, 7), (16, 4), (20, 5), (22, 9))):
+            p.poly([(x - 2, y - 1), (x - 1, y - 2), (x + 1, y - 2), (x + 2, y - 1), (x + 2, y + 1), (x + 1, y + 2), (x - 1, y + 2), (x - 2, y + 1)], IRON[4 if n % 2 else 3])
+            p.d.point((x, y), fill=IRON[0])
+        SP = [STEEL, BRASS, ["#14304a", "#1e5460", "#348078", "#5cac94", "#b8ecd0"]][t]
+        for i in range(7):
+            u = (math.cos(i * .898 + .3), math.sin(i * .898 + .3)); v = (-u[1], u[0]); c = (21, 19)
+            p.poly([(c[0] + u[0] * 4 + v[0] * 3, c[1] + u[1] * 4 + v[1] * 3), (c[0] + u[0] * 11, c[1] + u[1] * 11), (c[0] + u[0] * 4 - v[0] * 3, c[1] + u[1] * 4 - v[1] * 3)], SP[4 if u[0] + u[1] < 0 else 3 if u[1] < .6 else 2])
+        p.poly([(19, 14), (23, 14), (26, 17), (26, 21), (23, 24), (19, 24), (16, 21), (16, 17)], STEEL[1])
+        p.d.polygon([(19, 15), (22, 15), (24, 17), (23, 21), (20, 22), (17, 20), (17, 17)], fill=STEEL[2])
+        p.d.polygon([(19, 16), (21, 16), (21, 18), (19, 19), (18, 18)], fill=STEEL[4])
     else:
         for a, b in (((7, 28), (12, 7)), ((18, 28), (25, 7))):
             p.bar(a, b, 1.6, 2.2, BONE[4], BONE[1 if t else 2])
