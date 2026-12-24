@@ -12,7 +12,7 @@ const GIANTS := ["whole", "armless", "legless", "open", "begun"]
 ## Along each far wall, from the corner they share: [what, cells along the wall, cells deep]. What does not fit where it comes (a door, a pillar, himself)
 ## waits for the next free place.
 const LEFT := [["armless", 3, 2], ["legless", 3, 2], ["table", 4, 2], ["whole", 3, 2], ["spool", 2, 1], ["open", 3, 2], ["begun", 3, 2], ["whole", 3, 2], ["needles", 1, 1], ["armless", 3, 2]]
-const RIGHT := [["open", 3, 2], ["whole", 3, 2], ["frame", 2, 1], ["armless", 3, 2], ["spool", 2, 1], ["legless", 3, 2], ["rail", 4, 1], ["whole", 3, 2], ["needles", 1, 1], ["begun", 3, 2]]
+const RIGHT := [["open", 3, 2], ["whole", 3, 2], ["frame", 2, 1], ["rail", 4, 1], ["armless", 3, 2], ["spool", 2, 1], ["legless", 3, 2], ["whole", 3, 2], ["needles", 1, 1], ["begun", 3, 2]]
 const LOW := [["folded", 2, 1], ["candles", 1, 1], ["spoollie", 2, 1], ["folded", 2, 1], ["candles", 1, 1]]
 static var _data = null
 static var _tex: Texture2D = null
