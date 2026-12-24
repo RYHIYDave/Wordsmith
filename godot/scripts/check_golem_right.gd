@@ -1,6 +1,9 @@
 ## THE QUARRY GOLEM DONE RIGHT, BEFORE HE IS BAKED: his stills stood in the running game (--only=golemright --stills=<dir of tools/golem_right_stills.ts>), in the
 ## quarry, beside the hero, a cultist and a firepot thrower. The monsters are the game's own; only the golem's picture is put on by hand here, a dot of
 ## his half a game pixel as every other's. Nothing of the game asks for this file.
+##   --part=film (with --write-movie, --mountaintwo=1 --golemright=1 --placesanew=6): BAKED, as the game itself has him: one alone in the sun, asleep, waking,
+##   his boulder, his fists, his end; then two of them in the quarry's shade. The hero is played: he comes in, steps out of the lane and from under the fists, strikes
+##   when they are stuck. Every picture <dir>/f<number>.jpg; the lines CUT say which are the film's.
 extends RefCounted
 
 const POSES := [["stand", 0], ["stand", 3], ["stand", 7], ["rear", 0], ["holds", 3], ["heap", 0]]
@@ -15,6 +18,9 @@ func run(main, hero, dir: String) -> void:
 	h.unhurt = true
 	M.loot.taught = true
 	h.walked = 999.0
+	if M._arg("part") == "film":
+		await _film(dir)
+		return
 	var stills := str(M._arg("stills"))
 	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(stills + "/stills.json"))
 	var C = load("res://scripts/check_small_room.gd").new()
@@ -115,3 +121,181 @@ func _open(shade: bool) -> Vector2:
 				best = at
 	print("GOLEMRIGHT found %s, open %s round" % [best, most])
 	return best
+
+
+# --- the film ---
+
+var _dir := ""
+
+
+func _keep() -> void:
+	M.get_viewport().get_texture().get_image().save_jpg("%s/f%05d.jpg" % [_dir, Engine.get_frames_drawn()], 0.94)
+
+
+func _go(d: Vector2) -> void:
+	var t = M._touch
+	if t != null and t.on:
+		t.stick["active"] = d != Vector2.ZERO
+		t.stick["ox"] = 88.0
+		t.stick["oy"] = 226.0
+		t.stick["dx"] = d.normalized().x * 40.0
+		t.stick["dy"] = d.normalized().y * 40.0
+	h.auto_dir = d
+
+
+## Toward or from a way on the floor.
+func _way(d: Vector2) -> void:
+	_go(Iso.to_screen(d.x, d.y).normalized() if d.length() > 0.01 else Vector2.ZERO)
+
+
+const Iso := preload("res://scripts/iso.gd")
+const Golem := preload("res://scripts/act1/qgolem.gd")
+
+
+## One moment of the hero's play against those of `all` that stand.
+func _play(all: Array, home: Vector2) -> void:
+	var near = null
+	var from := Vector2.ZERO
+	h.auto_attack = false
+	for m in all:
+		if not is_instance_valid(m) or m.dead or m.state == "sleep":
+			continue
+		if near == null or m.world.distance_to(h.world) < near.world.distance_to(h.world):
+			near = m
+		var a = m.h2.act
+		if m.state != "act" or a == null:
+			continue
+		var id: String = Golem.ACTS[a["i"]]["id"]
+		var t: float = a["t"]
+		if id == "qgolem:hammer" and t < 1.0:
+			# (from under his fists: away from where they come down, not only back)
+			var s: Vector2 = m.world + m.face.normalized() * 1.3
+			if h.world.distance_to(s) < 2.3 and t > 0.4:
+				from += (h.world - s).normalized() + m.face.orthogonal().normalized() * 0.7 * signf((h.world - m.world).dot(m.face.orthogonal()) + 0.01)
+	for p in M._monsters.perils.list:
+		if str(p["a1"]) == "qgolem:boulder" and float(p["hit"]) >= 1e9:
+			var f := Vector2(p["fx"], p["fy"])
+			var d: Vector2 = h.world - Vector2(p["x"], p["y"])
+			var off: float = d.dot(f.orthogonal())
+			if absf(off) < 1.7 and d.dot(f) > float(Golem.down(maxf(0.0, p["t"]))) - 0.6 and float(p["t"]) > -0.62:
+				from += f.orthogonal() * (1.0 if off >= 0.0 else -1.0) * 2.0
+	if from != Vector2.ZERO:
+		_way(from)
+		return
+	if near == null:
+		_way(Vector2.ZERO)
+		return
+	var to: Vector2 = near.world - h.world
+	var a = near.h2.act if near.state == "act" else null
+	var stuck: bool = a != null and float(a["t"]) > float(Golem.ACTS[a["i"]]["hit"]) + 0.03
+	# (at him while he is stuck in the floor, or sets up; else he keeps out of reach and walks round him)
+	if stuck or (near.has_meta("go") and a == null):
+		if to.length() > 1.75:
+			_way(to)
+		else:
+			_way(Vector2.ZERO)
+			h._turn(to.normalized())
+			h.auto_attack = true
+		return
+	var want: float = near.get_meta("far", 2.2)
+	if to.length() < want - 0.3:
+		_way(-to.normalized() + to.orthogonal().normalized() * 0.5 + (home - h.world) * 0.12)
+	elif to.length() > want + 0.5:
+		_way(to)
+	else:
+		_way(Vector2.ZERO)
+		h._turn(to.normalized())
+
+
+func _scene(name: String, home: Vector2, all: Array, come: Vector2, long: float, great_at: float) -> void:
+	h.world = come
+	h._place()
+	h.max_life = 9000.0
+	h.life = h.max_life
+	for i in 45:
+		for m in all:
+			m.held_in = true
+			m.state = "sleep"
+			m._set_list("idle")
+			m.get_meta("two")["slept"] = true
+			m.get_meta("two")["woke"] = -1.0
+			m._show()
+		await M.get_tree().process_frame
+	var from := Engine.get_frames_drawn()
+	RenderingServer.frame_post_draw.connect(_keep)
+	var t := 0.0
+	var done := -1.0
+	var was := ""
+	while t < long and (done < 0.0 or t < done + 2.2):
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		for i in all.size():
+			var m = all[i]
+			if not is_instance_valid(m) or m.dead:
+				continue
+			var up: float = m.get_meta("wakes")
+			if t < up:
+				m.held_in = true
+				m.state = "sleep"
+				m.get_meta("two")["slept"] = true
+				m.get_meta("two")["woke"] = -1.0
+			elif m.held_in and m.state == "sleep":
+				m.held_in = false
+				m.state = "chase"
+				m.h2.cds[1] = 1.1
+			# (his boulder first; then the hero lets him come, for his fists)
+			if m.state == "act" and m.h2.act != null and int(m.h2.act["i"]) == 1:
+				m.set_meta("far", 1.9)
+			if m.state == "act" and m.h2.act != null and int(m.h2.act["i"]) == 0 and not m.has_meta("go") and float(m.h2.act["t"]) > 1.0:
+				m.set_meta("go", true)
+			var now := "%s %s" % [m.state, m._list]
+			if i == 0 and now != was:
+				was = now
+				print("FILM %s %.2f: %s, %.1f off, life %.0f" % [name, t, now, m.world.distance_to(h.world), m.life])
+		var left := all.filter(func(o): return is_instance_valid(o) and not o.dead)
+		if left.is_empty() and done < 0.0:
+			done = t
+		if great_at > 0.0 and t > great_at and not left.is_empty():
+			great_at = -1.0
+			left.sort_custom(func(p, q): return p.world.distance_to(h.world) < q.world.distance_to(h.world))
+			left[0].throw_from(h.world, 2.4)
+			left[0].life = 1.0
+			left[0].hurt(20.0)
+		if t < 1.0:
+			_way(home - h.world)
+		elif left.any(func(o): return o.state != "sleep"):
+			_play(all, home)
+		else:
+			_way(Vector2.ZERO)
+	_go(Vector2.ZERO)
+	h.auto_attack = false
+	RenderingServer.frame_post_draw.disconnect(_keep)
+	print("CUT %s %d %d" % [name, from, Engine.get_frames_drawn()])
+
+
+func _film(dir: String) -> void:
+	_dir = dir
+	DirAccess.make_dir_recursive_absolute(_dir)
+	var C = load("res://scripts/check_small_room.gd").new()
+	C.M = M
+	C.h = h
+	await C._floor("floor6")
+	C._d1.merge(JSON.parse_string(load("res://scripts/packed.gd").text("res://assets/floor6v3/monsters.json"))["defs"])
+	await M._wait(16.0)
+	M._monsters.loot = null
+	for part in [["sun", 1, 15.0, -1.0], ["shade", 2, 15.0, 7.4]]:
+		C.clear()
+		var home := _open(part[0] == "shade")
+		var all: Array = []
+		for i in int(part[1]):
+			var at: Vector2 = home + Vector2.from_angle(TAU * (0.5 if i == 0 else 0.3)) * (4.2 if i == 0 else 4.6)
+			var m = C.one("qgolem", at, (home - at).normalized(), "sleep", 7001 + i * 3)
+			m.art.fetch()
+			m.max_life = 105.0 if i == 0 else 80.0
+			m.life = m.max_life
+			m.dmg_min = 1.0
+			m.dmg_max = 2.0
+			m.set_meta("wakes", 1.1 + 0.9 * i)
+			m.set_meta("far", 4.2)
+			all.append(m)
+		await _scene(part[0], home, all, home + Vector2(2.2, 0.6), part[2], part[3])

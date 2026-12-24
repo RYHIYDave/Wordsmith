@@ -7,12 +7,12 @@ import { along, turned, WORLD } from './dead_solid';
 import { add, clamp, cross, dot, hash, lerp, mix3, mul, norm, sub } from './mountain_solid';
 import type { Fr, Pose, Shown, V3 } from './mountain_solid';
 import { BED, BEDS, BROKE, OUT, PALETTE, SAWN, STILL, TOP, UNDER, X, block, clip, flat, goes, inFr, lie, lump, meets, noise, paintStone, rock, round, shank, solid, took } from './golem_right_stone';
-import type { Dot, Drawn, Face, Fire, Go, Piece, Shape, Shine } from './golem_right_stone';
+import type { Dot, Drawn, Face, Go, Loose, Piece, Shape, Shine } from './golem_right_stone';
 
 // --- HOW HE IS JOINTED ---
 /** `lean` his whole trunk about his hips, `bend` his breast on his belly, hands where they are (`l`, `r`: f l u), `lh`, `rh` 0 on the floor to 1 as the
  *  forearm goes, `open` his left fingers, `jaw` how far it hangs and `grind` how far it has gone sideways, `pine` leant (f) and `pines` (l). */
-export const REST: Pose = { x: 0, h: 33, lean: 0, roll: 0, twist: 0, bend: 0, neck: 0, nod: 0, look: 0, lf: 25, ll: 34, lu: 15, rf: 21, rl: -36, ru: 15, lh: 0, rh: 0, lt: 0, open: 0, elb: 1, af: -15, al: 20, au: 0, bf: -24, bl: -19, bu: 0, jaw: 0, grind: 0, pine: 0, pines: 0, glow: 0.45, eyes: 1, bo: 0, bx: 0, by: 0, bz: 0, br: 0 };
+export const REST: Pose = { x: 0, h: 33, lean: 0, roll: 0, twist: 0, bend: 0, neck: 0, nod: 0, look: 0, lf: 25, ll: 34, lu: 15, rf: 21, rl: -36, ru: 15, lh: 0, rh: 0, lt: 0, open: 0, elb: 1, sx: 0, sl: 0, sz: 0, af: -15, al: 20, au: 0, bf: -24, bl: -19, bu: 0, jaw: 0, grind: 0, pine: 0, pines: 0, glow: 0.45, eyes: 1, bo: 0, bx: 0, by: 0, bz: 0, br: 0 };
 const HIP: V3 = [-19, 0, 33], WAIST: V3 = [-8, 0, 40], NECK: V3 = [25, 1, 55], SHL: V3 = [10, 27, 58], SHR: V3 = [9, -27, 57], UP = 25, FORE = 30, THIGH = 17, SHIN = 16, ROOT: V3 = [-5, 6, 79];
 function bent(a: V3, b: V3, l1: number, l2: number, to: V3): { j: V3; e: V3 } {
   const d0 = Math.hypot(...sub(b, a)), d = clamp(d0, Math.abs(l1 - l2) + 0.1, l1 + l2 - 0.05), u = norm(sub(b, a)), k = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - k * k));
@@ -179,9 +179,9 @@ function hewn(): { P: Piece[]; dots: Dot[]; wedge: V3[] } {
 const MADE = hewn();
 /** Everything of him, for whoever wants to measure or heap it. */
 export const PIECES = MADE.P;
-/** THE CRACK UNDER HIS THROAT, down his breast: how far to his left it runs at each place forward, and a branch of it. */
-const CRACK: readonly (readonly [number, number])[] = [[30, 0], [26, -1.5], [22, 2], [18, -3.4], [14.5, -0.4], [10, -5.4], [6, -3], [1, -6]], SPUR: readonly (readonly [number, number])[] = [[18, -3.4], [15, 3], [12, 3.6], [8, 8]];
-const runs = (L: readonly (readonly [number, number])[], x: number): number | null => { for (let i = 0; i + 1 < L.length; i++) if (x <= L[i][0] && x >= L[i + 1][0]) return lerp(L[i][1], L[i + 1][1], (L[i][0] - x) / (L[i][0] - L[i + 1][0])); return null; };
+/** THE RUNE THE CULT CUT INTO HIS BREAST to wake him: four strokes of a chisel, each a wedge, none of them touching another; it is no letter of any script.
+ *  [from (f, l), to (f, l), how wide it starts]. */
+const STROKES: readonly (readonly [number, number, number, number, number])[] = [[27, -4, 6, -6.4, 2.7], [18, 1.6, 3, 0, 2.4], [24.5, 1, 21, 10, 2.1], [12, 5.4, 7.4, 10.6, 2]];
 
 /** THE BOULDER he tears out of the ground: a lump of the same hill, its layers through it, the earth still on its underside. As large as the rules have it. */
 export const BOULDER = 20 / 0.86;
@@ -208,10 +208,11 @@ const strands = (p: V3): number => 1.3 * noise([p[0], p[1], p[2] * 0.3], 2.6, 45
 const drilled = (a: number, u: number, gap: number, deep: number, half: number, seed: number): number | null => { const i = Math.floor(a / gap), t = (a - (i + 0.5) * gap) / half, l = deep * (0.7 + 0.5 * hash(i, seed)); return Math.abs(t) < 1 && u < l - 1.5 * t * t ? t : null; };
 const shaded = (o: Shape): Drawn => (pc, f, fi, p) => {
   const h = lie(p), eyes = o.eyes ?? 0, burn = o.glow ?? 0;
+  if (pc.bone === 'loose') return pc.m === X.dust ? { m: X.dust, k: 0.24 * (noise(p, 5, pc.seed) - 0.5) + pc.k } : pc.m === X.void ? { m: X.void, k: 0.2 } : { m: pc.m, k: 0.1 * (hash(fi, pc.seed) - 0.5), b: f.tag === BROKE ? leans(split, p, 0.7) : leans(pitted, p, 0.5) };
   if (pc.m === X.eye) {
     // (white-hot in the middle, torn at its rim)
     const c: V3 = pc.seed === 87 ? [40, 8, 49.8] : [40, -6.8, 49.4], l = Math.hypot((p[1] - c[1]) * 0.8, p[2] - c[2]) + (noise(p, 1.5, 47) - 0.5) * 1.3;
-    return eyes < 0.1 ? { m: X.void, k: 0.4 } : { m: X.eye, k: clamp(1.02 - 0.29 * l, 0.12, 0.99) * Math.min(1.1, 0.72 + 0.3 * eyes) };
+    return eyes < 0.1 ? { m: X.void, k: 0.4 } : { m: X.eye, k: clamp(0.9 - 0.25 * l, 0.24, 0.92) * Math.min(1.1, 0.72 + 0.3 * eyes) };
   }
   if (pc.m === X.turf) {
     if (pc.lay === -2) return { m: X.turf, k: 0.1 + 0.16 * (hash(fi, 3) - 0.4) };
@@ -226,10 +227,13 @@ const shaded = (o: Shape): Drawn => (pc, f, fi, p) => {
   if (pc.m === X.iron) return { m: noise(p, 1.8, 51) > 0.62 ? X.rust : X.iron, k: 0.2 * (noise(p, 1.6, 3) - 0.5) };
   if (pc.m === X.void || pc.m === X.earth) return { m: pc.m, k: 0 };
   const facet = 0.1 * (hash(fi, pc.seed, 3) - 0.5);
-  // THE CRACK IN HIS BREAST: black and thin while he stands; before a blow it opens and one sees the fire
-  if ((pc.bone === 'chest' || pc.bone === 'belly') && p[0] > 0 && p[2] < 51 && f.n[0] - f.n[2] > 0.3) {
-    const t = (noise(p, 2.2, 52) - 0.5) * 1.6;
-    for (const L of [CRACK, SPUR]) { const y = runs(L, p[0]); if (y === null) continue; const w = (0.5 + 2.7 * burn) * (L === CRACK ? clamp((p[0] + 4) / 17, 0.25, 1.15) : 0.45 * clamp((p[0] - 6) / 8, 0.2, 1)), l = Math.abs(p[1] - y) + t * Math.min(1, w); if (l < w) return { m: X.ember, k: clamp(1 - 0.62 * (Math.max(0, l) / w) - 0.5 * (1 - Math.min(1, burn)), 0.1, 0.99) }; if (l < w + 1.3) return { m: pc.m, k: -0.34 }; }
+  // THE RUNE: dark and dull while he stands, one lip of each cut in the light; when it wakes the cuts alone burn, and nothing round them
+  if ((pc.bone === 'chest' || pc.bone === 'belly') && p[0] > 0 && p[2] < 51 && f.n[0] - f.n[2] > 0.3) for (const [x0, y0, x1, y1, w] of STROKES) {
+    const dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy, t = ((p[0] - x0) * dx + (p[1] - y0) * dy) / L2;
+    if (t < 0 || t > 1) continue;
+    const l = ((p[0] - x0) * dy - (p[1] - y0) * dx) / Math.sqrt(L2), half = w * (1.06 - 0.9 * t);
+    if (Math.abs(l) < half) return burn > 0.5 ? { m: X.ember, k: clamp(0.36 + 0.5 * Math.min(1.2, burn) - 0.42 * (Math.abs(l) / half) - 0.2 * t, 0.1, 0.99) } : { m: X.void, k: 0.5 + 0.3 * (l / half) };
+    if (Math.abs(l) < half + 0.9) return { m: pc.m, k: l > 0 ? 0.12 : -0.14 };
   }
   // OPEN STONE at the masons' cut: split along a row of drill holes, the holes' halves still in it
   const floor = f.tag === TOP && pc.bone === 'chest' && inCut(p) && Math.abs(h - CUT.h) < 0.3;
@@ -254,7 +258,7 @@ const shaded = (o: Shape): Drawn => (pc, f, fi, p) => {
   let m = pc.m, k = facet;
   // (the jaw's upper side is the floor of his mouth: wet and dark, whatever light falls on it)
   if (pc.bone === 'jaw' && f.n[2] > 0.55 && pc.seed < 81) return { m: X.rock, k: -0.4 + 0.1 * noise(p, 3, 64) };
-  if (pc.bone === 'stone' && p[2] < 40 + 9 * noise(p, 8, 21)) return { m: X.earth, k: facet + (noise(p, 2.6, 22) > 0.6 ? 0.14 : 0), b: leans(split, p, 0.8) };
+  if (pc.bone === 'stone' && p[2] < 47 + 9 * noise(p, 8, 21)) return { m: X.fresh, k: facet, b: leans(split, p, 0.85) };
   const side = Math.abs(dot(f.n, BED)) < 0.8;
   // THE LAYERS' OWN GRAIN: thin beds, broken off and taken up again; cracks that go down through one layer and stop; what drips from the turf
   if (side) {
@@ -291,21 +295,22 @@ export function moved(P: Pose): (bone: string) => Go {
     }
     return goes(STAND[b], R[b]);
   };
-  return (b) => { let g = got.get(b); if (!g) got.set(b, (g = b === '' ? STILL : at(b))); return g; };
+  const sod: Go = { ...STILL, o: [P.sx, P.sl, P.sz] };
+  return (b) => { if (b === 'sod') return chain(goes(STAND.chest, R.chest), sod); let g = got.get(b); if (!g) got.set(b, (g = b === '' ? STILL : at(b))); return g; };
 }
 /** First `b`, then `a`. */
+export { goes, lump, flat, round, solid, STILL, took } from './golem_right_stone';
 export const chain = (a: Go, b: Go): Go => { const v = (q: V3): V3 => add(add(mul(a.x, q[0]), a.y, q[1]), a.z, q[2]); return { x: v(b.x), y: v(b.y), z: v(b.z), o: took(a, b.o) }; };
-export function golem(P: Pose): Shape {
-  const at = moved(P), dots: Dot[] = [], shines: Shine[] = [], fires: Fire[] = [];
-  if (P.eyes > 0.15) for (const y of [8, -6.8]) { const e = took(at('head'), [43.6, y, 48.2]); fires.push({ p: e, r: 7.5, k: 0.6 * Math.min(1.3, P.eyes), m: X.amber }); shines.push({ p: took(at('head'), [42, y, 49.6]), r: 3, color: '#ffa62e', a: 0.4 * Math.min(1.4, P.eyes) }); }
-  if (P.glow > 0.03) {
-    // (its light lies on jaw, breast and the insides of both arms)
-    for (const [x, y, z, r] of [[32, 0, 37, 1.1], [22, -1, 31, 1], [9, -3, 23, 0.8]]) fires.push({ p: took(at('chest'), [x, y, z]), r: r * (11 + 19 * P.glow), k: 0.46 * Math.min(1.25, P.glow) ** 1.4 * r, m: X.flare });
-    shines.push({ p: took(at('chest'), [27, -1, 40]), r: 4 + 7 * P.glow, color: '#ff5a6a', a: 0.14 + 0.26 * P.glow });
-  }
+export function golem(P: Pose, loose: Loose[] = []): Shape {
+  const at = moved(P), dots: Dot[] = [], shines: Shine[] = [];
+  // (only what burns has a light: the eyes, and the rune when it wakes)
+  if (P.eyes > 0.15) for (const y of [8, -6.8]) shines.push({ p: took(at('head'), [42, y, 49.6]), r: 2.6, color: '#ff4f8a', a: 0.3 * Math.min(1.4, P.eyes) });
+  if (P.glow > 0.5) shines.push({ p: took(at('chest'), [23, -1, 38]), r: 7 * P.glow, color: '#ff4f8a', a: 0.24 * (P.glow - 0.4) });
   // (the boulder, where the pose has it: `bo`; turned `br` as it is swung)
   const B = P.bo > 0.5 ? goes({ ...WORLD, o: [0, 0, 47] }, turned(WORLD, [P.bx + P.x, P.by, P.bz], P.br, 8, 30)) : null;
-  return { pieces: B ? [...MADE.P, ...STONE] : MADE.P, go: (p) => (B && p.bone === 'stone' ? B : at(p.bone)), at, dots, shines, fires, size: SIZE, eyes: P.eyes, glow: P.glow };
+  const own = B ? [...MADE.P, ...STONE] : MADE.P, n = own.length;
+  return { pieces: loose.length ? [...own, ...loose.map((e) => e.piece)] : own, go: (p, i) => (i >= n ? loose[i - n].go : B && p.bone === 'stone' ? B : at(p.m === X.turf && p.bone === 'chest' ? 'sod' : p.bone)), at, dots, shines, size: SIZE, eyes: P.eyes, glow: P.glow };
 }
 export const show = (o: Shape, v: number): Shown => paintStone(o, v, shaded(o));
+export { LOOKS } from './golem_right_stone';
 export { PALETTE, X, BEDS, lerp, CUT };

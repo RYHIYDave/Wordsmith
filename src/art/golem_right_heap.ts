@@ -70,5 +70,22 @@ export function lies(): Go[] {
   return (DONE = out);
 }
 const axes = (p: Piece): { x: V3; y: V3; z: V3 } => { const f = [...p.faces].sort((a, b) => b.v.length - a.v.length), z = f[0].n, w = f.find((q) => Math.abs(dot(q.n, z)) < 0.2) ?? f[1], F = along([0, 0, 0], z, w.n); return { x: F.x, y: F.y, z: F.z }; };
-export function heap(): Shape { const g = lies(); return { pieces: PIECES, go: (_, i) => g[i], at: () => WORLD, dots: [], shines: [], fires: [], size: SIZE }; }
-export { sub };
+export function heap(): Shape { const g = lies(); return { pieces: PIECES, go: (_, i) => g[i], at: () => WORLD, dots: [], shines: [], size: SIZE }; }
+/** HIS LAYERS SLIDE OFF ONE ANOTHER: from how he stood (`from`, bone by bone) into the heap; `u` 0 to 1; the heap lies `off` from the floor's point under him.
+ *  What bears the least goes first and furthest; the top of his hump rides down last on what is left under it. */
+export function sliding(from: (p: Piece) => Go, u: number, off: V3 = [0, 0, 0]): Go[] {
+  const to = lies();
+  return PIECES.map((p, i) => {
+    const k = bundle(p, i), n = [...k].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7), late = k === 'crown' ? 0.12 : k === 'head' ? 0.1 : k === 'left' || k === 'right' ? 0.06 : 0.26 * hash(n, 71) * (p.bone.startsWith('hand') || p.bone.startsWith('fore') ? 0.3 : 1);
+    const long = k === 'crown' ? 0.88 : 0.56 + 0.14 * hash(n, 72), t = Math.max(0, Math.min(1, (u - late) / long)), a = from(p), b = to[i];
+    if (t <= 0) return a;
+    const c = CENTRE.get(k)!, c0 = inFr(a, c), c1 = add(inFr(b, c), off), out = 1 - (1 - t) ** 2, down = k === 'crown' ? t * t * (3 - 2 * t) : t * t;
+    // (a stone that has hit hops once)
+    const hop = t > 0.86 && k !== 'crown' ? 1.6 * Math.sin(((t - 0.86) / 0.14) * Math.PI) : 0, o: V3 = [c0[0] + (c1[0] - c0[0]) * out, c0[1] + (c1[1] - c0[1]) * out, c0[2] + (c1[2] - c0[2]) * down + hop];
+    const mix = (x: V3, y: V3): V3 => norm([0, 1, 2].map((q) => x[q] + (y[q] - x[q]) * out) as unknown as V3, y), F = along(o, mix(a.z, b.z), mix(a.x, b.x)), v = add(add(mul(F.x, c[0]), F.y, c[1]), F.z, c[2]);
+    return { x: F.x, y: F.y, z: F.z, o: t >= 1 ? add(b.o, off) : sub(o, v) };
+  });
+}
+/** (the middle of each lot that falls as one) */
+const CENTRE = new Map<string, V3>();
+{ const by = new Map<string, V3[]>(); PIECES.forEach((p, i) => { const k = bundle(p, i); by.set(k, [...(by.get(k) ?? []), mid(p)]); }); for (const [k, v] of by) CENTRE.set(k, mul(v.reduce((a, b) => add(a, b)), 1 / v.length)); }

@@ -9,8 +9,13 @@
 extends RefCounted
 
 static var MOUNTAIN_TWO_ANEW := false
+## THE QUARRY GOLEM DONE RIGHT (src/art/golem_right*.ts, baked by tools/golem_right_bake.ts into assets/golem_right/): `--golemright=1`, OFF till the yes; with
+## MOUNTAIN_TWO_ANEW on he takes the place of that switch's golem, his boulder and the marks of his fists with him. Four true sides; nine tones a stuff.
+static var GOLEM_RIGHT := false
 const Ink := preload("res://scripts/dunefolk/ink.gd")
 const DIR := "res://assets/mountain2"
+const RIGHT_DIR := "res://assets/golem_right"
+const RIGHT := ["rgolem", "m_rgolem"]
 ## (its kind: the names of the figures the game draws it from today, and whom it is painted as)
 const WHO := {
 	"qgolem": [["qgolem", "qgolem4"], "golem"], "crawler": [["crawler", "centipede"], "crawler"], "scorpion": [["scorpion"], "scorpion"],
@@ -18,11 +23,31 @@ const WHO := {
 }
 const LOOKS := 3
 ## (how high its bar and its name stand: over its head, game pixels: its standing pictures' tops, a tail's, a crest's and a hat's counted, no spear's)
-const TOPS := {"golem": 46.0, "crawler": 25.0, "scorpion": 25.0, "deer": 34.0, "spawn": 34.0, "drowned": 32.0}
+const TOPS := {"golem": 46.0, "rgolem": 58.0, "crawler": 25.0, "scorpion": 25.0, "deer": 34.0, "spawn": 34.0, "drowned": 32.0}
 const LAIN := [0.2, 0.7]
 const COLDER := [Color(0.8, 0.8, 0.9), Color(0.6, 0.6, 0.74)]
 const WAKES := 13.0 / 30.0
 static var _info = null
+static var _info_right = null
+
+
+## Whose pictures `who` is drawn from now, where they lie, their lists.
+static func _now(who: String) -> String:
+	return {"golem": "rgolem", "m_golem": "m_rgolem"}.get(who, who) if GOLEM_RIGHT else who
+
+
+static func _dir(who: String) -> String:
+	return RIGHT_DIR if who in RIGHT else DIR
+
+
+static func _lists(who: String) -> Dictionary:
+	if who in RIGHT:
+		if _info_right == null:
+			_info_right = JSON.parse_string(FileAccess.get_file_as_string(RIGHT_DIR + "/lists.json"))
+		return _info_right
+	if _info == null:
+		_info = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/lists.json"))
+	return _info
 
 
 ## A lasting number of its own (0 to n - 1).
@@ -34,7 +59,7 @@ static func lot(m, n: int, salt := 0) -> int:
 ## right here.)
 static func ink(S: Sprite2D, who: String, n: int) -> void:
 	var key := "two_%s_%d" % [who, n]
-	var own: ShaderMaterial = Ink.ink(DIR, key, "pal_%s_%d" % [who, n])
+	var own: ShaderMaterial = Ink.ink(_dir(who), key, "pal_%s_%d" % [who, n])
 	if S.material == null or not S.material.has_meta("figure") or S.material.get_meta("figure") != key or S.material.has_meta("two_lit") or (S.material != own and not S.material.has_meta("cut")):
 		S.material = own
 	elif S.material.has_meta("cut"):
@@ -44,6 +69,7 @@ static func ink(S: Sprite2D, who: String, n: int) -> void:
 ## STRUCK, IT IS NOT WHITE FROM HEAD TO FOOT: the light lies on the side the blow came from and goes with its planes, each dot three tones up in its own
 ## stuff (seven tones a stuff in its list, from the fourth place on), and is gone a little past its middle. On a copy of its colours, till the next picture.
 static var _lit: Shader = null
+static var _lit_right: Shader = null
 const LIT := "if (int(t.r * 255.0 + 0.5) > 2) {\n\t\tint q = int(t.r * 255.0 + 0.5) - 3;\n\t\tint k = q % 7;\n\t\tfloat on = dot(world - lit_mid, lit_way) / lit_r;\n\t\tint up = on > 0.25 ? 3 : (on > -0.2 ? 1 : 0);\n\t\tc = mix(texelFetch(pal, ivec2(3 + q - k + min(6, k + up), 0), 0).rgb, vec3(1.0, 0.96, 0.88), on > 0.25 ? 0.4 : 0.0);\n\t}\n\t"
 
 
@@ -51,13 +77,18 @@ static func struck(m) -> void:
 	var S: Sprite2D = m._sprite
 	if S.material == null or not S.material.has_meta("figure") or m.mgr == null or m.mgr.hero == null:
 		return
+	var right: bool = m.has_meta("two") and str(m.get_meta("two")["who"]) in RIGHT
+	if right and _lit_right == null:
+		# (he has nine tones a stuff, not seven: as far up in his own)
+		_lit_right = Shader.new()
+		_lit_right.code = Ink.COLOURS.replace("varying vec2 world;", "uniform vec2 lit_mid;\nuniform vec2 lit_way;\nuniform float lit_r = 20.0;\nvarying vec2 world;").replace("COLOR = vec4(mix(c, tint", LIT.replace("q % 7", "q % 9").replace("min(6,", "min(8,").replace("0.25 ? 3 :", "0.25 ? 4 :") + "COLOR = vec4(mix(c, tint")
 	if _lit == null:
 		_lit = Shader.new()
 		_lit.code = Ink.COLOURS.replace("varying vec2 world;", "uniform vec2 lit_mid;\nuniform vec2 lit_way;\nuniform float lit_r = 20.0;\nvarying vec2 world;").replace("COLOR = vec4(mix(c, tint", LIT + "COLOR = vec4(mix(c, tint")
 	var way: Vector2 = Iso.to_screen(m.mgr.hero.world.x, m.mgr.hero.world.y) - Iso.to_screen(m.world.x, m.world.y)
 	var size: Vector2 = S.texture.get_size() * S.scale
 	var M: ShaderMaterial = S.material.duplicate()
-	M.shader = _lit
+	M.shader = _lit_right if right else _lit
 	M.set_meta("two_lit", true)
 	M.set_shader_parameter("lit_way", way.normalized() if way.length() > 1.0 else Vector2(-0.7, -0.7))
 	M.set_shader_parameter("lit_mid", S.to_global(S.offset + S.texture.get_size() * 0.5))
@@ -69,9 +100,7 @@ static func struck(m) -> void:
 static func figure(mgr, baked: Script, name: String, who: String):
 	var key := "two_" + who
 	if not mgr._figures.has(key):
-		if _info == null:
-			_info = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/lists.json"))
-		var fig = baked.new(DIR, key, _info, false, true)
+		var fig = baked.new(_dir(who), key, _lists(who), false, true)
 		fig.name = name
 		fig.set_meta("two", who)
 		mgr._figures[key] = fig
@@ -87,8 +116,9 @@ static func dress(m) -> void:
 		_marks.clear()
 	if LOOSE.has(str(m.kind)):
 		marks_of(str(m.kind)).fetch()
-	m.art = figure(m.mgr, m.art.get_script(), m.art.name, WHO[str(m.kind)][1])
-	m.set_meta("two", {"who": WHO[str(m.kind)][1], "look": lot(m, LOOKS, 2), "slept": m.state == "sleep", "woke": -1.0, "thrown": 0.0, "die": ""})
+	var who := _now(WHO[str(m.kind)][1])
+	m.art = figure(m.mgr, m.art.get_script(), m.art.name, who)
+	m.set_meta("two", {"who": who, "look": lot(m, LOOKS, 2), "slept": m.state == "sleep", "woke": -1.0, "thrown": 0.0, "die": ""})
 
 
 ## What is shown of it now: `own` as its rules have it, or a list of these.
@@ -149,10 +179,9 @@ static var _floor_of := 0
 ## The pictures of what `kind` leaves, held as long as its floor (asked for off the game's thread as the first of its kind is made).
 static func marks_of(kind: String):
 	if not _marks.has(kind):
-		if _info == null:
-			_info = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/lists.json"))
-		var fig = load("res://scripts/baked_figure.gd").new(DIR, "two_" + LOOSE[kind], _info, false, true)
-		fig.set_meta("two", LOOSE[kind])
+		var who := _now(LOOSE[kind])
+		var fig = load("res://scripts/baked_figure.gd").new(_dir(who), "two_" + who, _lists(who), false, true)
+		fig.set_meta("two", who)
 		_marks[kind] = fig
 	return _marks[kind]
 
@@ -173,7 +202,7 @@ static func _put(P, p: Dictionary, key: String, kind: String, list: String, i: i
 	var f: Dictionary = fig.frame(way.x, way.y, list, i)
 	s.visible = true
 	s.texture = f["tex"]
-	ink(s, LOOSE[kind], 0)
+	ink(s, _now(LOOSE[kind]), 0)
 	var scr := Iso.to_screen(at.x, at.y)
 	s.position = Vector2(scr.x, scr.y + 16.0 * deeper)
 	s.offset = f["offset"] - Vector2(0, 16.0 * deeper)

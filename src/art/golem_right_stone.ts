@@ -6,49 +6,41 @@
 //    the picture: it goes with him however he turns. Light, tones and the enemy's edge are as mountain_solid.ts has them.
 import { SIDES, add, clamp, cross, dot, hash, mix3, mul, norm, sub } from './mountain_solid';
 import type { Fr, M, Shown, V3 } from './mountain_solid';
+import { RAMPS as QUARRY } from './quarry_anew';
 
 export type Rgb = readonly [number, number, number];
-const hex = (s: string): Rgb => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)) as unknown as Rgb;
-interface Stuff { r: string[]; soak?: number; own?: number; bare?: boolean; a?: number; wet?: number; soft?: boolean }
+/** HIS COLOURS ARE THE QUARRY'S (quarry_anew.ts RAMPS, nine tones each: blue in the shade, warm where the sun is): he is a piece of it that got up. */
+const Q = Object.fromEntries(['dust', 'lime', 'hard', 'grass', 'pine', 'wood', 'iron', 'rope', 'cloth', 'bone', 'milk', 'fire', 'mist', 'gold', 'skull', 'rust', 'warm'].map((n, i) => [n, QUARRY[i] as unknown as Rgb[]]));
+export const TONES = 9;
+const from = (r: readonly Rgb[], t0: number): Rgb[] => Array.from({ length: TONES }, (_, i) => { const t = t0 + ((r.length - 1 - t0) * i) / (TONES - 1), k = Math.min(r.length - 2, Math.floor(t)); return [0, 1, 2].map((c) => Math.round(r[k][c] + (r[k + 1][c] - r[k][c]) * (t - k))) as unknown as Rgb; });
+/** (an olive drier than the grass on the quarry's rim) */
+export const TURF: Rgb[] = [[24, 40, 58], [34, 52, 68], [50, 70, 74], [72, 92, 76], [98, 112, 74], [126, 132, 74], [156, 154, 82], [188, 180, 104], [216, 206, 140]];
+const DARK = from([[10, 10, 28], [30, 33, 64]], 0);
+interface Stuff { r: readonly Rgb[]; soak?: number; own?: number; bare?: boolean; a?: number; wet?: number; soft?: boolean }
 const S: Record<string, Stuff> = {
-  void: { r: ['#07040f', '#0a0616', '#0f091e', '#150d28', '#1c1232', '#26183e', '#32204c'], soak: -0.3 },
-  // WEATHERED ROCK, violet grey, its dark an indigo; the hard bed that runs through it, paler and warmer, its dark a wine
-  rock: { r: ['#110b28', '#1f1640', '#33285a', '#4d416e', '#6e6084', '#968a9e', '#d0c6c8'], soak: -0.05 },
-  bed: { r: ['#1f1030', '#3c2044', '#603e5a', '#866472', '#ae8e88', '#d2b8a4', '#f4e4c8'], soak: -0.04 },
-  // DRESSED STONE, gone grey since the masons left it; FRESH STONE where it broke last
-  dressed: { r: ['#1d1638', '#372b52', '#584a68', '#7e6f7e', '#a49690', '#c8bca8', '#ece2c8'], soak: -0.03 },
-  fresh: { r: ['#33244c', '#64496a', '#987c80', '#c8a98c', '#e8d0a0', '#f8ebc4', '#fffdee'], soak: 0.03 },
-  // TURF, the earth under it, the pine's needles and its bark
-  turf: { r: ['#0a1430', '#0e2838', '#184038', '#305a34', '#587834', '#889f42', '#c6cc70'], soak: -0.11, soft: true },
-  earth: { r: ['#160a20', '#2c1430', '#4a2632', '#6c4036', '#90603f', '#b88a58', '#e4c08c'], soak: -0.05, soft: true },
-  needle: { r: ['#06122a', '#0a2438', '#0f3c42', '#1c5a48', '#3a7c4a', '#74a452', '#c4d878'], soak: 0.02, soft: true },
-  bark: { r: ['#1a0c22', '#34182c', '#582e34', '#80503a', '#a87448', '#d0a066', '#f6d8a0'], soak: 0 },
-  // RUSTED IRON, and what runs down from it; the lichen
-  iron: { r: ['#120e24', '#2a1a2e', '#502a30', '#86442a', '#b86830', '#e09c54', '#ffe0b0'], soak: 0, wet: 0.35 },
-  rust: { r: ['#2c0f28', '#521c28', '#822f24', '#b04e20', '#d6742a', '#eca24e', '#fcd694'], soak: -0.02, soft: true },
-  lichen: { r: ['#34142c', '#642628', '#984424', '#c86c24', '#e49a34', '#f4c45c', '#fff0ac'], soak: -0.04, soft: true },
-  // THE COOL LIGHT from behind him, on stone and on green
-  cool: { r: ['#141a44', '#22306a', '#375090', '#5478b4', '#7ea4d0', '#b0d0e4', '#e6f6f4'], own: 0 },
-  coolgreen: { r: ['#0a2440', '#0f3e54', '#1c5e68', '#358478', '#62ac8c', '#a0d0a8', '#dcf4d0'], own: 0 },
-  // HIS FIRE: the embers in his eyes and stone in their light; the rune, the enemy's pink and gold, and stone in its light; dust and grit
-  eye: { r: ['#5a1420', '#a02c14', '#e45a14', '#ff941e', '#ffc84a', '#fff0a8', '#fffff4'], own: 0, bare: true },
-  amber: { r: ['#26102c', '#4a1c2c', '#7c3428', '#b45a28', '#e08a38', '#f8bc64', '#ffeeb4'], own: 0 },
-  ember: { r: ['#5a0c40', '#a01858', '#e8386c', '#ff6a5c', '#ffa844', '#ffe08c', '#fffde8'], own: 0 },
-  flare: { r: ['#220c34', '#46143e', '#7a2248', '#b43a50', '#e4685a', '#fca474', '#ffe4b4'], own: 0 },
-  dust: { r: ['#4c4668', '#6a637e', '#8a8290', '#aca094', '#cbbda0', '#e4d8b8', '#f8f2dc'], own: 0.45, bare: true, a: 150 },
+  void: { r: DARK, soak: -0.3 },
+  rock: { r: Q.lime, soak: -0.02 }, bed: { r: Q.hard, soak: 0 }, dressed: { r: Q.lime, soak: 0.03 }, fresh: { r: from(Q.lime, 2), soak: 0.06 },
+  turf: { r: TURF, soak: -0.04, soft: true }, earth: { r: Q.rust, soak: -0.05, soft: true }, needle: { r: Q.pine, soak: 0.02, soft: true }, bark: { r: Q.wood, soak: 0 },
+  iron: { r: Q.iron, soak: 0, wet: 0.3 }, rust: { r: Q.rust, soak: 0, soft: true }, lichen: { r: TURF, soak: -0.08, soft: true },
+  // (his eyes and the rune: the enemy's pink burning to gold, the quarry's own fire)
+  eye: { r: Q.fire, own: 0, bare: true }, ember: { r: Q.fire, own: 0 },
+  pave: { r: Q.dust, soak: 0.02 },
+  dust: { r: Q.dust, own: 0.76, bare: true, a: 170 },
 };
 const NAMES = Object.keys(S);
 export const X = Object.fromEntries(NAMES.map((n, i) => [n, i])) as unknown as Record<keyof typeof S, number>;
 const STUFF = NAMES.map((n) => S[n]);
 const FIRST = 3;
-/** TEN TONES a stuff, between the seven that are written down: a large stone turns from light into its dark without a stair in it. */
-export const TONES = 10;
-const between7 = (r: string[], i: number): Rgb => { const t = (i / (TONES - 1)) * 6, k = Math.min(5, Math.floor(t)), a = hex(r[k]), b = hex(r[k + 1]); return [0, 1, 2].map((c) => Math.round(a[c] + (b[c] - a[c]) * (t - k))) as unknown as Rgb; };
 export const ink = (m: number, tone: number): number => FIRST + m * TONES + Math.max(0, Math.min(TONES - 1, tone));
 const toned = (m: number, k: number): number => ink(m, Math.floor(clamp(k, 0, 0.999) * TONES));
 export type Entry = readonly [number, number, number, number];
-export const PALETTE: readonly Entry[] = [[0, 0, 0, 0], [255, 79, 138, 215], [255, 79, 138, 215], ...STUFF.flatMap((s) => Array.from({ length: TONES }, (_, i): Entry => [...between7(s.r, i), s.a ?? 255]))];
+export const PALETTE: readonly Entry[] = [[0, 0, 0, 0], [255, 79, 138, 215], [255, 79, 138, 215], ...STUFF.flatMap((s) => s.r.map((c): Entry => [...c, s.a ?? 255]))];
 if (PALETTE.length > 256) throw new Error('more colours than a byte holds');
+
+/** THREE LOOKS, for nothing: the same pictures in another list of colours: as he is; cut nearer the hard stone; his turf gone to straw. */
+const blend = (a: readonly Rgb[], b: readonly Rgb[], k: number): Rgb[] => a.map((c, i) => [0, 1, 2].map((q) => Math.round(c[q] + (b[i][q] - c[q]) * k)) as unknown as Rgb);
+const look = (o: Record<string, readonly Rgb[]>): Entry[] => PALETTE.map((e, i) => { const m = Math.floor((i - FIRST) / TONES), r = i >= FIRST ? o[NAMES[m]] : undefined; return r ? [...r[(i - FIRST) % TONES], e[3]] : e; });
+export const LOOKS: Entry[][] = [look({}), look({ rock: blend(Q.lime, Q.hard, 0.45), dressed: blend(Q.lime, Q.hard, 0.3) }), look({ turf: blend(TURF, Q.rope, 0.4), lichen: blend(TURF, Q.rope, 0.4) })];
 
 // --- NOISE, asked of a place in the rock ---
 const sm = (t: number): number => t * t * (3 - 2 * t);
@@ -202,13 +194,12 @@ export const took = (g: Go, p: V3): V3 => inFr(g, p);
 const turnedBy = (g: Go, v: V3): V3 => add(add(mul(g.x, v[0]), g.y, v[1]), g.z, v[2]);
 export interface Dot { p: V3; bone: string; m: number; tone: number; w: number; h: number; through: number }
 export interface Shine { p: V3; r: number; color: string; a: number }
-export interface Fire { p: V3; r: number; k: number; m: number }
-export interface Shape { pieces: Piece[]; go: (p: Piece, i: number) => Go; at: (bone: string) => Go; dots: Dot[]; shines: Shine[]; fires: Fire[]; rimless?: boolean; size?: number; eyes?: number; glow?: number }
+/** A loose thing beside him: a crumb, a slab of the floor, a rag of dust. */
+export interface Loose { piece: Piece; go: Go }
+export interface Shape { pieces: Piece[]; go: (p: Piece, i: number) => Go; at: (bone: string) => Go; dots: Dot[]; shines: Shine[]; rimless?: boolean; size?: number; eyes?: number; glow?: number; aloft?: boolean }
 /** What is drawn on a place: another stuff there, lighter or darker; `b` how its face leans there (its relief), in the rock's own ways. */
 export type Drawn = (piece: Piece, f: Face, fi: number, p: V3) => { m: number; k: number; b?: V3 };
 
-/** (the second light: thin, cool, from behind him on the right) */
-const BACK = norm([0.8, -0.42, 0.42]);
 const LIGHT = norm([-0.6, 0.4, 0.7]), EYE: V3 = [0, Math.sqrt(3) / 2, 0.5], ACROSS = 1.1547, NEAR = 0.57735, N3 = 3, LS = 2;
 interface T { p: [V3, V3, V3]; q: number; f: Face; fi: number; n: V3 }
 export function paintStone(o: Shape, v: number, drawn: Drawn): Shown {
@@ -245,11 +236,10 @@ export function paintStone(o: Shape, v: number, drawn: Drawn): Shown {
   let u0 = 1e9, v0 = 1e9, u1 = -1e9, v1 = -1e9;
   const LQ = tris.map((t) => t.p.map((p) => { const q: V3 = [dot(p, lx), dot(p, ly), dot(p, LIGHT)]; u0 = Math.min(u0, q[0]); u1 = Math.max(u1, q[0]); v0 = Math.min(v0, q[1]); v1 = Math.max(v1, q[1]); return q; }) as [V3, V3, V3]);
   const L = raster(LQ.map((t) => t.map((p) => [(p[0] - u0) * LS + 2, (p[1] - v0) * LS + 2, p[2]] as V3) as [V3, V3, V3]), Math.ceil((u1 - u0) * LS) + 5, Math.ceil((v1 - v0) * LS) + 5, (x, y, z) => add(add(mul(lx, (x + 0.5 - 2) / LS + u0), ly, (y + 0.5 - 2) / LS + v0), LIGHT, z), (n) => { const st = STUFF[o.pieces[tris[n].q].m]; return (st.a ?? 255) < 200 || st.own !== undefined; });
-  const fires = o.fires.map((e) => ({ ...e, p: E(E0(e.p)), r: e.r * SZ }));
   // --- each dot: what most of its nine say
-  const n0 = w * h, mat = new Int16Array(n0).fill(-1), piece = new Int32Array(n0).fill(-1), face = new Int32Array(n0), tone = new Float32Array(n0), depth = new Float32Array(n0).fill(-1e9), glow = new Float32Array(n0), glowm = new Int16Array(n0), backl = new Float32Array(n0), upw = new Float32Array(n0), litn = new Float32Array(n0);
+  const n0 = w * h, mat = new Int16Array(n0).fill(-1), piece = new Int32Array(n0).fill(-1), face = new Int32Array(n0), tone = new Float32Array(n0), depth = new Float32Array(n0).fill(-1e9), upw = new Float32Array(n0), litn = new Float32Array(n0);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const seen: { m: number; q: number; fi: number; c: number; k: number; z: number; g: number; gm: number; up: number; l: number; bk: number }[] = [];
+    const seen: { m: number; q: number; fi: number; c: number; k: number; z: number; up: number; l: number }[] = [];
     let all = 0;
     for (let j = 0; j < N3; j++) for (let i = 0; i < N3; i++) {
       const X1 = x * N3 + i, Y1 = y * N3 + j, b = Y1 * w * N3 + X1, n = B.t[b];
@@ -260,8 +250,7 @@ export function paintStone(o: Shape, v: number, drawn: Drawn): Shown {
       if (dot(N, EYE) < 0) N = mul(N, -1);
       const flatN = N;
       if (D.b) N = norm(add(N, E(turnedBy(go[t.q], D.b))));
-      let g = 0, k = 0, gm = 0, most = 0;
-      for (const e of fires) { const q = sub(e.p, P), l = Math.hypot(...q); if (l < e.r) { const v1 = e.k * (0.12 + 0.88 * Math.max(0, dot(N, q) / Math.max(l, 0.1))) * (1 - l / e.r); g += v1; if (v1 > most) { most = v1; gm = e.m; } } }
+      let k = 0;
       const lit = Math.max(0, dot(N, LIGHT));
       if (st.own !== undefined) k = st.own + D.k;
       else {
@@ -271,13 +260,13 @@ export function paintStone(o: Shape, v: number, drawn: Drawn): Shown {
         if (st.wet && !shade) k += st.wet * Math.max(0, dot(N, norm(add(LIGHT, EYE)))) ** 10;
       }
       let e = seen.find((s) => s.m === D.m && s.q === t.q && s.fi === t.fi);
-      if (!e) seen.push((e = { m: D.m, q: t.q, fi: t.fi, c: 0, k: 0, z: -1e9, g: 0, gm: 0, up: flatN[2], l: Math.max(0, dot(flatN, LIGHT)), bk: 0 }));
-      e.c++; e.k += k; e.g += g; e.bk += dot(N, BACK); if (gm) e.gm = gm; e.z = Math.max(e.z, B.z[b]);
+      if (!e) seen.push((e = { m: D.m, q: t.q, fi: t.fi, c: 0, k: 0, z: -1e9, up: flatN[2], l: Math.max(0, dot(flatN, LIGHT)) }));
+      e.c++; e.k += k; e.z = Math.max(e.z, B.z[b]);
     }
     if (all < 4) continue;
     seen.sort((a, b) => b.c + b.z * 0.02 - a.c - a.z * 0.02);
     const g = seen[0], q = y * w + x;
-    mat[q] = g.m; piece[q] = g.q; face[q] = g.fi; tone[q] = g.k / g.c; depth[q] = g.z; glow[q] = g.g / g.c; glowm[q] = g.gm; backl[q] = g.bk / g.c; upw[q] = g.up; litn[q] = g.l;
+    mat[q] = g.m; piece[q] = g.q; face[q] = g.fi; tone[q] = g.k / g.c; depth[q] = g.z; upw[q] = g.up; litn[q] = g.l;
   }
   const d = new Uint8Array(n0);
   const PC = (q: number): Piece => o.pieces[piece[q]];
@@ -306,19 +295,7 @@ export function paintStone(o: Shape, v: number, drawn: Drawn): Shown {
       else if (crest && k > 0.4 && hash(piece[q], face[q], x >> 2) > 0.25) k += 0.13;
       if ([nb[2], nb[3]].some((e) => !there(e))) k = Math.min(k - 0.1, 0.36);
     }
-    let m = mat[q];
-    if (st.own === undefined && (st.a ?? 255) > 200) {
-      // FIRE LIES ON THE STONE as light does: it goes with the stone's relief, and only where it is the stronger
-      if (glow[q] > 0.05 + 0.3 * Math.max(0, k)) { m = glowm[q]; k = clamp(k, 0, 0.6) * 0.45 + glow[q] * 0.95; } else {
-        // THE COOL LIGHT: a thin edge on what turns away from the sun, fainter further in
-        let far = 9;
-        for (let i = 1; i <= 3 && far > 8; i++) { const e = x + i < w ? q + i : -1; if (!there(e) || depth[e] < depth[q] - 7) far = i; }
-        const c = backl[q];
-        if (far === 1 && c > 0.04 && k < 0.42) { m = st.soft && mat[q] !== X.rust && mat[q] !== X.earth && mat[q] !== X.lichen ? X.coolgreen : X.cool; k = 0.2 + 0.46 * c; }
-        else if (c > 0.62 && k < 0.24) { m = st.soft && (mat[q] === X.turf || mat[q] === X.needle) ? X.coolgreen : X.cool; k = 0.08 + 0.2 * (c - 0.5); }
-      }
-    }
-    d[q] = toned(m, k);
+    d[q] = toned(mat[q], k);
   }
   for (const e of o.dots) {
     const P = E(E0(took(o.at(e.bone), e.p))), p = pr(P), X1 = Math.floor(p[0] - ox - (e.w - 1) / 2), Y1 = Math.floor(p[1] - oy - (e.h - 1) / 2);
@@ -328,7 +305,7 @@ export function paintStone(o: Shape, v: number, drawn: Drawn): Shown {
     const out = new Uint8Array(n0), stk = [0];
     out[0] = 1;
     while (stk.length) { const q = stk.pop()!, x = q % w, y = (q / w) | 0; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = x + i, b = y + j, e = b * w + a; if (a < 0 || b < 0 || a >= w || b >= h || out[e] || d[e] > 0) continue; out[e] = 1; stk.push(e); } }
-    const C = d.slice(), has = (e: number): boolean => C[e] >= FIRST && !STUFF[((C[e] - FIRST) / TONES) | 0].bare;
+    const C = d.slice(), has = (e: number): boolean => C[e] >= FIRST && o.pieces[piece[e]]?.bone !== 'loose' && !STUFF[((C[e] - FIRST) / TONES) | 0].bare;
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const q = y * w + x; if (!C[q] && out[q] && [q - 1, q - w].some(has)) d[q] = 1; }
   }
   const shines: Shown['shines'] = [];
