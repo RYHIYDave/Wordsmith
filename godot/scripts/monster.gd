@@ -584,6 +584,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		elif kind == "censor" and CensorAnew.CENSOR_ANEW:
 			# (THE CENSOR PAINTED ANEW, off: a fight of his own, act2/censor_fight.gd)
 			h2 = load("res://scripts/act2/censor_fight.gd").new()
+		elif kind == "prince" and Anew.on("prince") and Anew.script_of("prince").PRINCE_FIGHT:
+			# (THE PRINCE'S NEW FIGHT, off: prince_anew.gd PRINCE_FIGHT)
+			h2 = load("res://scripts/act3/prince_fight.gd").new()
 		else:
 			h2 = BOSS_AI[kind].new()
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
@@ -1712,6 +1715,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 	# (one with rules of its own may take more: the Censor blind, act2/censor_fight.gd)
 	if h2 != null and h2.has_method("hurt_k"):
 		dmg *= h2.hurt_k(self)
+	# (THE PRINCE'S NEW FIGHT, act3/prince_fight.gd: a fencer; on his guard his blade turns most of a blow)
+	if h2 != null and h2.has_method("guarded"):
+		dmg = h2.guarded(self, dmg, dot or poison)
 	# (WORDMELDING, SUNDER: stunned since a Sunder hit, it takes more from everything while the stun lasts; a blow on it while its
 	# crack shows is its look's "hit", not what burns or poisons it: melds.gd)
 	# (SUNDER_STAGGER, words.gd: “Sunder should work on staggered enemies too”: held still, stunned or staggered)
@@ -2481,6 +2487,9 @@ func _badges_hidden() -> bool:
 	# (the Moth painted anew: her words go with her, as the last of her is ash: moth_fight.gd _last)
 	if boss and kind == "moth" and h2 != null and "bare" in h2 and (dead or h2.bare > 0.9):
 		return true
+	# (THE PRINCE'S NEW FIGHT, act3/prince_fight.gd: nor over a line of his, which stands in their place, nor while he has the hero in his arms)
+	if boss and h2 != null and h2.get("badges_off") != null and (_said_t > 0.0 or h2.badges_off()):
+		return true
 	if kind != "unfinished" or not boss:
 		return false
 	if not load("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS:
@@ -2997,6 +3006,9 @@ func _show() -> void:
 	Ink.wear(_sprite, f["tex"])
 	_sprite.offset = f["offset"]
 	_sprite.flip_h = f["flip"]
+	# (one of the six, act3/prince_fight.gd: drawn as he is)
+	if has_meta("prince_double"):
+		Anew.script_of("prince").Fight.dress(self, _sprite)
 	if Anew.ROWS.has(kind):
 		Anew.shows(self, list, i)
 		# (his own look-up taken off as he shows another figure: that one's)

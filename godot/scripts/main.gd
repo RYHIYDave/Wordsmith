@@ -1541,6 +1541,9 @@ func _ready() -> void:
 	preload("res://scripts/anew.gd").flags(_arg)
 	if _arg("mothlight") == "1":
 		load("res://scripts/act3/moth_anew_rig.gd").LIGHT = true
+	# (THE PRINCE'S NEW FIGHT, act3/prince_fight.gd PRINCE_FIGHT, off: `--princefight=1` for a run; needs PRINCE_ANEW)
+	if _arg("princefight") != "":
+		preload("res://scripts/prince_anew.gd").PRINCE_FIGHT = _arg("princefight") == "1"
 	# (BOSS INTROS ON A RETRY, off at his word: `--bossintrosretry=1` plays a boss's entrance whole on the game's own retry: boss_cine.gd)
 	if _arg("bossintrosretry") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS_ON_RETRY = _arg("bossintrosretry") == "1"
@@ -2475,9 +2478,11 @@ func _armed() -> void:
 		loot.all_for_him()
 
 
-## A floor's new place, made solid under one light, while he is on it; null anywhere else (floor 20, the Quiet Tower in its fog: quiet_anew.gd).
+## A floor's new place, made solid under one light, while he is on it (places_anew.gd, each its own number, off): floor 20, the Quiet Tower in its fog
+## (quiet_anew.gd); floor 17, the Masque (masque_anew.gd); null anywhere else.
 const PlacesAnew := preload("res://scripts/places_anew.gd")
 const QuietAnew := preload("res://scripts/quiet_anew.gd")
+const MasqueAnew := preload("res://scripts/masque_anew.gd")
 var prison_anew = null
 
 
@@ -2650,9 +2655,11 @@ func _build(where: String, arrive: String) -> void:
 		look.floor_layer = floor_layer
 		look.flat_layer = look_flats
 		look.stands = stands
-		# (floor 20, the Quiet Tower in its fog, quiet_anew.gd, by places_anew.gd)
+		# (a floor made solid under one light stands in for its look, by places_anew.gd: floor 20, the Quiet Tower in its fog; floor 17, the Masque)
 		if QuietAnew.here(where, look.place):
 			prison_anew = QuietAnew.new()
+		elif MasqueAnew.here(where, look.place):
+			prison_anew = MasqueAnew.new()
 		if prison_anew != null:
 			prison_anew.main = self
 			prison_anew.hero = hero
@@ -6300,6 +6307,16 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE DARK MADE FASTER, THE SAME DOTS: look.gd dark1, dark2, grade_bytes against the old: check_dark_fast.gd)
 	if _arg("only") == "darkfast":
 		await preload("res://scripts/check_dark_fast.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE PRINCE'S NEW FIGHT: --only=princefight, check_prince_fight.gd)
+	if _arg("only") == "princefight":
+		await load("res://scripts/check_prince_fight.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE MASQUE ANEW, floor 17: --only=masqueanew, check_masque_anew.gd)
+	if _arg("only") == "masqueanew":
+		await load("res://scripts/check_masque_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (A WALL CUT AWAY SHOWS WHAT IS BEHIND IT: check_cutaway.gd, its pictures, with --cutawayclean=0 or 1)

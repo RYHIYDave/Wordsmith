@@ -20,7 +20,7 @@ const ROWS := {
 	"physician": {"arg": "physiciananew", "of": "physician_anew", "on": "PHYSICIAN_ANEW", "scene": "physician", "intro": ["PHYSICIAN_INTRO", "physicianintro"], "names": ["physician_anew", "physician_anew_next"], "quiet": 3.3},
 	"censor": {"arg": "censoranew", "of": "censor_anew", "on": "CENSOR_ANEW", "scene": "censor", "intro": ["CENSOR_INTRO", "censorintro"], "names": ["censor_anew"], "quiet": 5.4},
 	"princess": {"arg": "princessanew", "of": "princess_anew", "on": "PRINCESS_ANEW", "scene": "princess", "intro": ["PRINCESS_INTRO", "princessintro"], "names": ["princess_anew"], "quiet": 3.0},
-	"prince": {"arg": "princeanew", "of": "prince_anew", "on": "PRINCE_ANEW", "scene": "prince", "intro": ["PRINCE_INTRO", "princeintro"], "names": ["prince_anew"], "quiet": 3.7},
+	"prince": {"arg": "princeanew", "of": "prince_anew", "on": "PRINCE_ANEW", "scene": "prince", "intro": ["PRINCE_INTRO", "princeintro"], "names": ["prince_anew", "prince_fight"], "quiet": 3.7},
 	"gqueen": {"arg": "gqueenanew", "of": "gqueen_anew", "on": "GQUEEN_ANEW", "scene": "gqueen", "intro": ["GQUEEN_INTRO", "gqueenintro"], "names": ["gqueen_anew", "gqueen_anew_entrance"], "quiet": 3.5},
 	"gking": {"arg": "gkinganew", "of": "gking_anew", "on": "GKING_ANEW", "scene": "gking", "intro": ["GKING_INTRO", "gkingintro"], "names": ["gking_anew", "gking_anew_1", "gking_anew_2"], "quiet": 3.6},
 	"moth": {"arg": "mothanew", "of": "act3/moth_anew", "on": "MOTH_ANEW", "scene": "moth", "intro": ["MOTH_INTRO", "mothintro"], "names": ["moth_anew"], "quiet": 0.0, "alone": true},
@@ -239,10 +239,12 @@ static func flat(s) -> ShaderMaterial:
 		var M := ShaderMaterial.new()
 		if _flats.is_empty():
 			M.shader = Shader.new()
-			M.shader.code = "shader_type canvas_item;\nuniform sampler2D ink : filter_nearest;\nvarying vec4 tint;\nvoid vertex() { tint = COLOR; }\nvoid fragment() { vec4 t = texture(TEXTURE, UV); COLOR = vec4(tint.rgb, tint.a * t.a * texelFetch(ink, ivec2(int(t.r * 255.0 + 0.5), 0), 0).a); }"
+			M.shader.code = "shader_type canvas_item;\nuniform sampler2D ink : filter_nearest;\nuniform float part = 1.0;\nvarying vec4 tint;\nvoid vertex() { tint = COLOR; }\nvoid fragment() { vec4 t = texture(TEXTURE, UV); COLOR = vec4(tint.rgb, part * tint.a * t.a * texelFetch(ink, ivec2(int(t.r * 255.0 + 0.5), 0), 0).a); }"
 		else:
 			M.shader = _flats.values()[0].shader
 		M.set_shader_parameter("ink", inks)
+		# (the Prince of the new fight, prince_fight_show.gd: a third of it, or his black and his white-gold are mud under it)
+		M.set_shader_parameter("part", 0.3 if s.material.has_meta("pf") else 1.0)
 		_flats[inks] = M
 	return _flats[inks]
 

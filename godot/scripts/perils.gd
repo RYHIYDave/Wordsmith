@@ -506,6 +506,9 @@ func _film_pic(c: CanvasItem, name: String, layer: String, i: int, at: Vector2, 
 	# (`flip`: mirrored about its floor point, as the game turns a picture over: a rect of less than no width draws it turned
 	# over, in the same place: its left edge where the turned picture's is)
 	var r := Rect2(at.x - float(q[5]) - float(q[3]), at.y + float(q[6]), -float(q[3]), float(q[4])) if flip else Rect2(at + Vector2(q[5], q[6]), Vector2(q[3], q[4]))
+	if q.size() > 7:
+		_ink_pic(c, int(q[0]), r, Rect2(q[1], q[2], q[3], q[4]), int(q[7]))
+		return
 	Ink.among(c, _sheet(int(q[0])))
 	if q.size() > 7:
 		_ink_pic(c, int(q[0]), r, Rect2(q[1], q[2], q[3], q[4]), int(q[7]))

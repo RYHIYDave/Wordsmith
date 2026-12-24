@@ -20,9 +20,9 @@ const B = PA_BODY;
 /** The rapier's blade: as long as his leg. */
 export const BLADE = 57;
 
-const R0: Plant = { at: [15, -7], turn: -14, pitch: 34, on: 'toe' };
-const L0: Plant = { at: [1, 9], turn: 34, pitch: 30, on: 'toe' };
-const plant = (at: readonly [number, number], turn: number, pitch = 26): Plant => ({ at, turn, pitch, on: 'toe' });
+export const R0: Plant = { at: [15, -7], turn: -14, pitch: 34, on: 'toe' };
+export const L0: Plant = { at: [1, 9], turn: 34, pitch: 30, on: 'toe' };
+export const plant = (at: readonly [number, number], turn: number, pitch = 26): Plant => ({ at, turn, pitch, on: 'toe' });
 
 /** His hands, each from its own shoulder along his own forward, left and up (not his chest's); how far each elbow is swung. */
 const base: Bones = { ...standing(B), pz: -0.6, px: 2, py: 1, bend: -5, side: 1, yaw: -8, twist: 6, faceUp: 3, faceTurn: 4, faceTilt: -4, lk: 20, rk: -10, ...footOn(B, 'L', L0), ...footOn(B, 'R', R0) } as Bones;
@@ -34,8 +34,8 @@ export function arms(body: P, l: V3 | null, r: V3 | null, le?: number, re?: numb
   if (re !== undefined) out.re = re;
   return out;
 }
-const blade = (az: number, el: number): P => ({ wAz: az, wEl: el, wRoll: 0 });
-const knee = (l: number, r: number): P => ({ lk: l, rk: r });
+export const blade = (az: number, el: number): P => ({ wAz: az, wEl: el, wRoll: 0 });
+export const knee = (l: number, r: number): P => ({ lk: l, rk: r });
 /** At rest: on the balls of his feet, his back straight as a rod, his left arm round a partner who is not there, the rapier out and up on his right. */
 export const REST: Bones = { ...base, ...arms({}, [18, -5, -3], [10, -20, 1], -58, -20), ...blade(-42, 58) } as Bones;
 const R = REST;
@@ -92,7 +92,7 @@ export interface PaMove {
   go?: (t: number) => number;
   strike?: readonly [number, number];
 }
-function through(keys: readonly (readonly [number, P])[], strike?: readonly [number, number], feet?: (t: number) => P): (t: number) => P {
+export function through(keys: readonly (readonly [number, P])[], strike?: readonly [number, number], feet?: (t: number) => P): (t: number) => P {
   const full = keys.map(([t, p]) => [t, { ...R, ...p } as unknown as Record<string, number>] as const);
   const tr = new Map(FIELDS.map((k) => [k, track(full.map(([t, p]) => [t, p[k]] as const))]));
   const a0 = strike && full.find(([t]) => Math.abs(t - strike[0]) < 1e-6)?.[1], a1 = strike && full.find(([t]) => Math.abs(t - strike[1]) < 1e-6)?.[1];
@@ -104,8 +104,8 @@ function through(keys: readonly (readonly [number, P])[], strike?: readonly [num
   };
 }
 const f30 = (n: number): number => n / 30;
-const shake = (p: P, k: number, by = 0.4): P => ({ ...p, rhz: (p.rhz as number) + (k % 2 ? by : -by), lhz: (p.lhz as number) + (k % 2 ? -by : by), bend: ((p.bend as number) ?? 0) + (k % 2 ? 0.5 : -0.5) });
-const feetOf = (tr: Partial<Record<'L' | 'R', FootTrack>>): ((t: number) => P) => footwork(B, { L: { start: L0, moves: [] }, R: { start: R0, moves: [] }, ...tr });
+export const shake = (p: P, k: number, by = 0.4): P => ({ ...p, rhz: (p.rhz as number) + (k % 2 ? by : -by), lhz: (p.lhz as number) + (k % 2 ? -by : by), bend: ((p.bend as number) ?? 0) + (k % 2 ? 0.5 : -0.5) });
+export const feetOf = (tr: Partial<Record<'L' | 'R', FootTrack>>): ((t: number) => P) => footwork(B, { L: { start: L0, moves: [] }, R: { start: R0, moves: [] }, ...tr });
 const TAU = Math.PI * 2;
 
 // --- HE STANDS, never still: a waltz's four steps on the spot, one to each tick of the clock (0.6 s): a dip, a rise onto the toes, a turn of the hips
@@ -136,12 +136,12 @@ function walkFoot(u0: number): [number, number, number] {
   const k = (w - DOWN) / (1 - DOWN), g = k * k * (3 - 2 * k);
   return [-SWEEP / 2 + SWEEP * g - 9 * Math.sin(Math.PI * k) * (1 - k) + 9 * Math.sin(Math.PI * k) * k, 12 * Math.sin(Math.PI * k) ** 0.7, 40 + 34 * Math.sin(Math.PI * Math.min(1, k * 1.6)) * (1 - k) - 18 * k];
 }
-const walkPose = (t: number): P => {
+export const walkPose = (t: number): P => {
   const a = (t / WT) * TAU, [lx, lz, lp] = walkFoot(t / WT + 0.5), [rx, rz, rp] = walkFoot(t / WT);
   const body: P = { px: 3, py: 1.1 * Math.sin(a), pz: -4 + 1.8 * Math.cos(2 * a), pitch: 13, bend: 3, roll: 2.4 * Math.sin(a), side: 1.4 * Math.sin(a), yaw: -8 + 10 * Math.sin(a), twist: 4 - 15 * Math.sin(a), faceTurn: 3 + 4 * Math.sin(a), faceUp: 8, faceTilt: -4 + 3 * Math.sin(a) };
   return { ...arms(body, [-13 - 2 * Math.cos(a), 21, -8 + 2 * Math.sin(2 * a)], [20 + 2 * Math.sin(a), -12, 8], -40, 30), ...blade(-12 + 4 * Math.sin(a), 48 + 3 * Math.sin(2 * a)), ...footOn(B, 'L', plant([lx + 3, 6], 14, lp), lz), ...footOn(B, 'R', plant([rx + 3, -5], -8, rp), rz), ...knee(14, -10), wRoll: 0 };
 };
-const mixP = (a: P, b: P, k: number): P => { const o: Record<string, number> = { lhIn: 0, rhIn: 0 }, A = { ...R, ...a } as never as Record<string, number>, Z = { ...R, ...b } as never as Record<string, number>; for (const f of FIELDS) o[f] = A[f] + (Z[f] - A[f]) * k; return o as P; };
+export const mixP = (a: P, b: P, k: number): P => { const o: Record<string, number> = { lhIn: 0, rhIn: 0 }, A = { ...R, ...a } as never as Record<string, number>, Z = { ...R, ...b } as never as Record<string, number>; for (const f of FIELDS) o[f] = A[f] + (Z[f] - A[f]) * k; return o as P; };
 const SETOFF: PaMove = { name: 'setOff', fps: 30, n: 7, long: 0.2, pose: (t) => { const u = clamp(t / 0.2), g = u * u * (3 - 2 * u), p = mixP(R, walkPose(0), g); p.pz = (p.pz as number) - 5 * Math.sin(Math.PI * u); p.lfz = (p.lfz as number) + 3 * Math.sin(Math.PI * u); p.rfz = (p.rfz as number) + 2 * Math.sin(Math.PI * u); return p; }, go: (t) => PACE * clamp(t / 0.2) };
 const HALT: PaMove = {
   name: 'halt', fps: 30, n: 10, long: 0.3, go: (t) => PACE * (1 - smooth(0, 0.16, t)),
@@ -150,9 +150,9 @@ const HALT: PaMove = {
 
 // --- THE THRUST: bent back like a bow; then one line from the back heel to the point --------------------------------------------------------------
 const TS: [number, number] = [f30(24), f30(26)];
-const GARDE: P = { ...arms({ px: -2, pz: -8, yaw: 40, twist: 10, pitch: 0, bend: -3, faceTurn: 0, faceUp: 2, faceTilt: -4, ...knee(76, 4) }, [-14, 14, 14], [22, -4, 3], -50, 20), ...blade(0, 12) };
-const BOW: P = { ...arms({ px: -23, pz: -16, yaw: 66, twist: 18, pitch: -13, bend: -19, side: 5, faceTurn: -6, faceUp: 4, faceTilt: -9, ...knee(84, 10) }, [28, 6, 3], [-14, -10, 14], -20, -60), ...blade(0, -5) };
-const HIPS: P = { ...BOW, yaw: 30, twist: 54, px: -24, pz: -18, pitch: -13, bend: -23 };
+export const GARDE: P = { ...arms({ px: -2, pz: -8, yaw: 40, twist: 10, pitch: 0, bend: -3, faceTurn: 0, faceUp: 2, faceTilt: -4, ...knee(76, 4) }, [-14, 14, 14], [22, -4, 3], -50, 20), ...blade(0, 12) };
+export const BOW: P = { ...arms({ px: -23, pz: -16, yaw: 66, twist: 18, pitch: -13, bend: -19, side: 5, faceTurn: -6, faceUp: 4, faceTilt: -9, ...knee(84, 10) }, [28, 6, 3], [-14, -10, 14], -20, -60), ...blade(0, -5) };
+export const HIPS: P = { ...BOW, yaw: 30, twist: 54, px: -24, pz: -18, pitch: -13, bend: -23 };
 const LINE_B: P = { px: 66, py: -1, pz: -20, yaw: 14, twist: 8, pitch: 34, bend: 7, side: -2, faceTurn: -4, faceUp: 3, faceTilt: 0, ...knee(64, 2) };
 const LINE: P = { ...arms(LINE_B, [-24, 10, -3], [31.4, 1, -1.5], -10, 4), ...blade(0, -3) };
 const LINE2: P = { ...arms({ ...LINE_B, px: 72, pz: -23, pitch: 37 }, [-25, 10, 1], [31.4, 1, -2], -10, 4), ...blade(0, -4) };

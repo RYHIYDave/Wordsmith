@@ -13,6 +13,7 @@
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
+const NumberedArt := preload("res://scripts/numbered.gd")
 ## The light's way over the floor for each unit it falls (solid/world.ts AX, AY), the dots of a unit of height, a block's side.
 var FALL := Vector2(1.25, -0.52)
 const ZPX := 39.2
@@ -491,6 +492,23 @@ func _piece(p: Array, on: Node2D) -> Sprite2D:
 	return s
 
 
+## Whether something that stands before it hides what is at `at` (the screen's own dots, `foot`: how deep it stands): two in five or more of the points `about` it.
+## The sheet is asked of the picture memory: for a scene's making ready, not for every frame.
+var _sheet_seen: Image
+func hides(at: Vector2, foot: float, about: Array) -> bool:
+	if _sheet_seen == null:
+		_sheet_seen = _sheet.get_image()
+	var n := 0
+	for d: Vector2 in about:
+		var q := at + d
+		for e in _bins.get(Vector2i(floori(q.x / 256.0), floori(q.y / 256.0)), []):
+			var p: Array = e[2]
+			if e[1] > foot + 1.0 and e[0].has_point(q) and _sheet_seen.get_pixel(int(p[0] + q.x - p[4]), int(p[1] + q.y - p[5])).r > 0.0:
+				n += 1
+				break
+	return n * 5 >= about.size() * 2
+
+
 func _bin(p: Array) -> void:
 	var r := Rect2(p[4], p[5], p[2], p[3])
 	for y in range(floori(r.position.y / 256.0), floori(r.end.y / 256.0) + 1):
@@ -498,7 +516,7 @@ func _bin(p: Array) -> void:
 			var k := Vector2i(x, y)
 			if not _bins.has(k):
 				_bins[k] = []
-			_bins[k].append([r, float(p[6]) * Iso.HH])
+			_bins[k].append([r, float(p[6]) * Iso.HH, p])
 
 
 ## The ground's blocks: those near the screen in, those far from it gone. `now`: all that are seen at once, waited for.
@@ -810,12 +828,8 @@ func _process(dt: float) -> void:
 
 ## (what he throws his shadow with: his picture's sort is told by the material it is drawn with)
 func _cast_mat(spr: Sprite2D, water: bool) -> ShaderMaterial:
-	var pal = null
-	if spr.material is ShaderMaterial:
-		# (the list its numbers are looked up in: `pal`, or the Fleshmancer's `ink`)
-		for list in ["pal", "ink"]:
-			if spr.material.shader.code.contains("uniform sampler2D " + list):
-				pal = spr.material.get_shader_parameter(list)
+	# (the list its numbers are looked up in, if its pictures are numbers: numbered.gd)
+	var pal = NumberedArt.list(spr.material)
 	return _cast_of(1 if pal != null else 0, pal, water)
 
 
@@ -890,6 +904,8 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 		if i == 0 and here.b < 0.5 and at_floor(m.world + Vector2(1.2, 1.2)).b < 0.5:
 			s.visible = false
 		if not s.visible:
+			# (its last picture let go of: a boss's scene must not lie in memory for a shadow nobody sees)
+			s.texture = null
 			continue
 		s.material = _cast_mat(spr, i == 0)
 		s.texture = spr.texture
