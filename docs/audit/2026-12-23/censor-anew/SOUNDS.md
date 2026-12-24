@@ -38,3 +38,16 @@ The game's files used now stand in; I have not heard them, only chosen them by n
 | his end: every face looks at him | `beam` | the ten warm tones together, a chord out of stone | 2.5 s |
 | he cracks and comes off in flakes | nothing | old dry paint letting go: small dry ticks, few, then a soft falling, as of snow off a roof; it must not rattle | 2 s |
 | the day is back, the words fly home | the game's own | light and room again; the words' bright notes, one after another | 2 s |
+
+## TO BE MADE FIRST: ten, one line each (what makes it, of what stuff, how large, how long, how it begins and ends)
+
+1. THE INK LANDS (in place of `atkInk`): a bucket of thick ink slapped along a stone floor, man-long and heavy, 0.6 s: begins at once with a deep wet thud, runs away from you, ends in three slow drops. Low; no hiss.
+2. THE BRUSH THROUGH THE AIR (in place of `swing` for him): a soaked horsehair brush as long as a man swung hard, 0.5 s: swells from nothing, a low heavy whoosh, cut off by the blow. No whistle.
+3. THE WORD STRUCK OUT: one short broad wet brushstroke close to the ear, 0.5 s, and everything dulls after it.
+4. THE HUSH: a held breath of a large room, then one low wide sweep of a wet brush drawn round the whole hall, 1.8 s, that leaves silence.
+5. THE LIGHT GOES OUT: a warm low tone the size of a window smothered by a heavy wet cloth, 0.7 s, ends dead.
+6. HE GOES UNSEEN: very quiet, a soaked heavy robe drawn over marble, a loop of 2 s, no beginning and no end.
+7. A STONE FACE OPENS ITS EYES: thick ink running off marble, then a clear warm tone out of the stone itself, low, 1.2 s, dying slowly. No bell.
+8. BLIND: wet ink drying at once on hot stone, a soft deep hiss, and heavy cloth flung up, 0.7 s.
+9. THE FLOOD: all the ink of a hall drawn over the floor to one place, rising, 2 s, then a wave thicker than water with a very deep blow at its start, rolling off, 2.5 s more.
+10. HE COMES OFF IN FLAKES: old dry paint letting go of a wall as large as a man, a few dull ticks and a soft falling as of snow off a roof, 2 s. It must not rattle.
