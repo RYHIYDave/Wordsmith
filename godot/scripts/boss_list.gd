@@ -15,6 +15,8 @@ var P := {}
 var _press = null
 ## (for the checks: a press at a point, game pixels)
 var pointer = null
+## THE HERO HE FIGHTS WITH, picked here: every hero this start of the game has (boss_door.gd heroes); the one of the practice room till another is pressed.
+var cls := ""
 
 
 func _ready() -> void:
@@ -23,6 +25,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var H: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/hud/hud.json"))
+	if cls == "" and main != null and main.get("hero") != null:
+		cls = str(main.hero.cls)
 	for k in H["theme"]:
 		T[k] = Color(H["theme"][k])
 	for k in H["palette"]:
@@ -82,7 +86,12 @@ func _process(_dt: float) -> void:
 	for b in L["buttons"]:
 		if (b["r"] as Rect2).has_point(p):
 			_click()
-			main.door_fight(str(b["kind"]))
+			main.door_fight(str(b["kind"]), cls)
+			return
+	for b in L["heroes"]:
+		if (b["r"] as Rect2).has_point(p):
+			_click()
+			cls = str(b["cls"])
 			return
 	if not (L["panel"] as Rect2).has_point(p):
 		close()
@@ -120,12 +129,19 @@ func layout() -> Dictionary:
 	var y := top + 6.0
 	var title_y := y
 	y += 10.0
-	var pitch := "Fight any boss with a strong hero of your class. You can fall here. Win or fall, you come back here. Nothing is saved."
+	var pitch := "Pick a hero, then a boss. You can fall here. Win or fall, you come back here. Nothing is saved."
 	if Door.all().any(func(b): return Door.waiting_tuned(str(b[0]))):
 		pitch += " TUNED: his newest tuning, not in the game yet."
 	var lines := PF.wrap(pitch, x1 - x0 - 16.0, "small")
 	var lines_y := y
-	y += 7.0 * lines.size() + 4.0
+	y += 7.0 * lines.size() + 3.0
+	# (his hero: one row of them across the panel)
+	var who := Door.heroes()
+	var hw := floorf((x1 - x0 - 12.0 - (who.size() - 1) * 2.0) / who.size())
+	var hero_buttons: Array = []
+	for i in who.size():
+		hero_buttons.append({"cls": who[i], "name": str(preload("res://scripts/inventory.gd").CLASS_NAME.get(who[i], who[i])).to_upper(), "r": Rect2(x0 + 6.0 + i * (hw + 2.0), y, hw, 20.0)})
+	y += 23.0
 	var per := 0
 	for r in Door.ROWS:
 		per = maxi(per, (r[1] as Array).size())
@@ -162,7 +178,7 @@ func layout() -> Dictionary:
 	var fw := minf(x1 - x0 - 12.0, bw * 3.0 + gap * 2.0)
 	var F: Array = Door.FINALE
 	buttons.append({"kind": F[0], "name": F[2], "sub": "THE BOTTOM OF THE SHAFT", "r": Rect2(floorf((x0 + x1) / 2.0 - fw / 2.0), y, fw, bh), "finale": true, "tuned": Door.waiting_tuned(F[0])})
-	return {"panel": panel, "titleY": title_y, "lines": lines, "linesY": lines_y, "heads": heads, "buttons": buttons,
+	return {"panel": panel, "titleY": title_y, "lines": lines, "linesY": lines_y, "heads": heads, "buttons": buttons, "heroes": hero_buttons,
 		"back": Rect2(x0 + 6.0, bottom - 4.0 - back_h, PF.width("BACK") + 24.0, back_h)}
 
 
@@ -209,6 +225,11 @@ func _draw() -> void:
 	for h in L["heads"]:
 		_text(h[0], cx, h[1] + 1.0, T["text"] if h[0] != "THE FINALE" else T["callHi"], {"align": "center", "font": "small"})
 	var mouse := _pointer()
+	for b in L["heroes"]:
+		var hr: Rect2 = b["r"]
+		var his: bool = b["cls"] == cls
+		_box(hr.position.x, hr.position.y, hr.size.x, hr.size.y, Color("#0f4a56") if his else T["bg2"], Color("#7af8f0") if his else T["edge"])
+		_text(b["name"], floorf(hr.position.x + hr.size.x / 2.0), hr.position.y + 7.0, P["white"] if his else T["dim"], {"align": "center", "font": "small"})
 	for b in L["buttons"]:
 		var r: Rect2 = b["r"]
 		var hot := r.has_point(mouse)

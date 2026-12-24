@@ -103,15 +103,10 @@ func do(what: String, id := "") -> void:
 	main.sfx.play("click")
 	match what:
 		"row":
-			if rows.has(id):
-				rows.erase(id)
-			else:
-				rows.append(id)
-				# (the crowds come on with the new way to play; their own row turns them off again)
-				if id == "run" and not rows.has("crowds"):
-					rows.append("crowds")
+			var got: Array = TestPage.pressed(rows, id)
+			rows = got[0]
 			saved = false
-			say = ""
+			say = "" if got[1].is_empty() else "%s goes %s with it." % [" and ".join(got[1].map(TestPage.name_of)), "on" if rows.has(id) else "off"]
 		"heroes":
 			heroes = true
 			scroll = 0.0
@@ -120,6 +115,8 @@ func do(what: String, id := "") -> void:
 			say = ("%s is in the test game too, as a copy. Your real one is not touched." % _name(id)) if TestPage.bring(id) else "That did not work. Nothing was changed."
 		"start":
 			_start()
+		"bosses":
+			_bosses()
 		"back":
 			if heroes:
 				heroes = false
@@ -142,6 +139,17 @@ func _start() -> void:
 		return
 	# (no phone lets a game open itself again)
 	say = "Saved. Now close the game (swipe it away) and open it again."
+
+
+## A BOSS FOUGHT AT ONCE (boss_list.gd, boss_fight.gd): any of them, in his own hall, with any hero; with what is on NOW, so what was only just pressed
+## is started with first.
+func _bosses() -> void:
+	var now := TestPage.chosen()
+	if rows.size() != now.size() or not rows.all(func(q): return now.has(q)):
+		say = "START WITH THESE first: a boss is fought with what the game was started with."
+		return
+	close()
+	preload("res://scripts/boss_door.gd").list_for(main)
 
 
 func close() -> void:
@@ -191,7 +199,7 @@ func layout() -> Dictionary:
 		for i in list.size():
 			out["buttons"].append({"do": "row", "id": list[i][0], "row": list[i], "r": Rect2(view.position.x, y0 + i * rh - scroll, wide, rh - 3.0)})
 	var bx := x0 + 6.0
-	for b in [["back", "BACK", 62.0]] + ([] if heroes else [["heroes", "BRING A HERO OVER", 126.0]]):
+	for b in [["back", "BACK", 48.0]] + ([] if heroes else [["heroes", "BRING A HERO OVER", 122.0], ["bosses", "FIGHT A BOSS", 94.0]]):
 		out["buttons"].append({"do": b[0], "label": b[1], "r": Rect2(bx, foot, b[2], 26.0)})
 		bx += float(b[2]) + 5.0
 	if not heroes:

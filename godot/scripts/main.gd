@@ -2356,16 +2356,21 @@ func _title_picked(c: String, m: String, first: String, floor := 0, room := fals
 ## floor in his pouch; the floors before it cleared, the way open to it.
 func trial_run(c: String, d: int) -> Dictionary:
 	var T: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/loot/trials.json"))["trials"]
-	var h: Dictionary = T.get(c, T["warrior"]).get(str(d), {})
+	var h: Dictionary = T.get(c, T.get(made_as(c), T["warrior"])).get(str(d), {})
 	return {"cls": c, "mode": "normal", "level": h.get("level", 1), "xp": 0, "points": 0, "attrs": h.get("attrs", {}), "gear": h.get("gear", {}),
 		"bag": [], "words": h.get("words", {}), "gold": 0, "depth": d, "cleared": d - 1, "way": d, "ring": true}
+
+
+## Whose test hero one of the six new heroes is made like (trials.json has none of theirs yet): the hero whose body and weapon stood in for his.
+static func made_as(c: String) -> String:
+	return str(SixHeroes.OF[c]["body"][0]).get_slice("-", 0) if SixHeroes.is_six(c) else c
 
 
 ## THE PRACTICE ROOM'S HERO for a class (game.ts forPractice, beginPractice: made by the game itself, assets/loot/trials.json
 ## `practice`), as a run to be put back: level 10, the ring lit, his gear, one of every other weapon in his bag, six of every word.
 func practice_run(c: String) -> Dictionary:
 	var P: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/loot/trials.json"))["practice"]
-	var h: Dictionary = P.get(c, P["warrior"])
+	var h: Dictionary = P.get(c, P.get(made_as(c), P["warrior"]))
 	return {"cls": c, "mode": "normal", "level": h.get("level", 10), "xp": 0, "points": 0, "attrs": h.get("attrs", {}), "gear": h.get("gear", {}),
 		"bag": (h.get("bag", []) as Array).filter(func(it): return it is Dictionary), "words": h.get("words", {}), "gold": 0, "depth": 4, "cleared": 0, "way": 1, "ring": true}
 
@@ -2592,10 +2597,10 @@ func _begin_again() -> void:
 
 ## THE BOSS DOOR (boss_door.gd): a boss picked from its list: the game begun again with the hero of the practice room's class made
 ## for that boss's fight, in his hall (boss_fight.gd); never saved.
-func door_fight(kind: String) -> void:
+func door_fight(kind: String, cls := "") -> void:
 	if _beginning_again:
 		return
-	new_hero = {"cls": hero.cls, "bossdoor": kind}
+	new_hero = {"cls": cls if cls != "" else hero.cls, "bossdoor": kind}
 	door_list = null
 	get_tree().paused = false
 	_begin_again()
