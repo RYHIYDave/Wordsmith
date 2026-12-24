@@ -84,10 +84,10 @@ class _Behind extends Node2D:
 
 
 func _ready() -> void:
-	V = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/veteran.json"))
+	V = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/veteran.json"))
 	# (the two flying moves of the Brawler remade: their stand-in frames, heroes/brawler2.gd)
 	B2.alias(V)
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/veteran_fx.json"))
+	var d: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/veteran_fx.json"))
 	_pics = d["pics"]
 	_sheet = load("res://assets/heroes/veteran_fx-0.png")
 	_ghost_shader = Shader.new()

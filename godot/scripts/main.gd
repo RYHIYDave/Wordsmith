@@ -24,6 +24,7 @@ const Sfx := preload("res://scripts/sfx.gd")
 const Music := preload("res://scripts/music.gd")
 const AudioOpts := preload("res://scripts/audio_opts.gd")
 const FloorLayer := preload("res://scripts/floor_layer.gd")
+const LastHall := preload("res://scripts/last_hall.gd")
 const Stands := preload("res://scripts/stands.gd")
 const Hero := preload("res://scripts/hero.gd")
 const Iso := preload("res://scripts/iso.gd")
@@ -1387,6 +1388,9 @@ func _ready() -> void:
 	if _arg("bossretry") != "":
 		BOSS_RETRY = _arg("bossretry") == "1"
 	# (THE MONSTERS' TRUE FACINGS, facings.gd FACINGS: `--facings=1` for its checks and films, set before any figure is drawn)
+	# (THE CULT ANEW: cult_anew.gd)
+	if _arg("cultanew") == "1":
+		preload("res://scripts/cult_anew.gd").CULT_ANEW = true
 	if _arg("facings") == "1":
 		preload("res://scripts/facings.gd").FACINGS = true
 	elif _arg("facings") == "0":
@@ -1399,6 +1403,12 @@ func _ready() -> void:
 		preload("res://scripts/act1/holds.gd").ALTAR_NAMES = true
 	elif _arg("altarnames") == "0":
 		preload("res://scripts/act1/holds.gd").ALTAR_NAMES = false
+	# (THE HUD'S WORDS EDGED, hud.gd, off: `--hudwordsedged=1` for a run)
+	if _arg("hudwordsedged") != "":
+		Hud.HUD_WORDS_EDGED = _arg("hudwordsedged") == "1"
+	# (THE PRISON'S DEAD ANEW, act1/dead2.gd DEAD_ANEW, off: `--deadanew=1` for a run)
+	if _arg("deadanew") != "":
+		preload("res://scripts/act1/dead2.gd").DEAD_ANEW = _arg("deadanew") == "1"
 	# (FLOOR 6'S UNFINISHED MADE AGAIN, act1/unfinished.gd UF2: `--uf2=1` for its films, set before any floor is laid)
 	if _arg("uf2") == "1":
 		preload("res://scripts/act1/unfinished.gd").UF2 = true
@@ -1628,12 +1638,56 @@ func _ready() -> void:
 	# (MORE TOPS, on since the update of 20 Dec 2026: `--moretops=0` sets it off for a run: bars_by_figure.gd MORE_TOPS)
 	if _arg("moretops") != "":
 		preload("res://scripts/bars_by_figure.gd").MORE_TOPS = _arg("moretops") == "1"
+	# (THE CHAINED ONE PAINTED ANEW, off: `--chainedanew=1`: chained_anew.gd CHAINED_ANEW)
+	if _arg("chainedanew") != "":
+		preload("res://scripts/chained_anew.gd").CHAINED_ANEW = _arg("chainedanew") == "1"
+	# (HIS NEW FIGHT, off: `--chainedfight=1`, which puts his new look on too: chained_fight.gd)
+	if _arg("chainedfight") != "":
+		preload("res://scripts/chained_anew.gd").CHAINED_FIGHT = _arg("chainedfight") == "1"
+		if _arg("chainedfight") == "1":
+			preload("res://scripts/chained_anew.gd").CHAINED_ANEW = true
 	# (THE UNFINISHED'S OPENING MENDED, on since 21 Dec 2026 at his yes to its film: `--unfintro=0` sets it off for a run: act1/unfinished.gd UNF_INTRO_MENDS)
 	if _arg("unfintro") != "":
 		preload("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS = _arg("unfintro") == "1"
 	# (THE UNFINISHED'S OPENING NOT PLAYED AGAIN ON A RETRY, on since 21 Dec 2026 at his yes to its film: `--unfnoreplay=0` sets it off for a run: act1/unfinished.gd UNF_NO_REPLAY)
 	if _arg("unfnoreplay") != "":
 		preload("res://scripts/act1/unfinished.gd").UNF_NO_REPLAY = _arg("unfnoreplay") == "1"
+	# (THE WARDEN DRAWN ANEW, off: `--wardenredraw=1`: act1/warden2.gd)
+	if _arg("wardenredraw") != "":
+		preload("res://scripts/act1/warden2.gd").WARDEN_REDRAW = _arg("wardenredraw") == "1"
+	# (THE WARDEN WEARS THE PRISON, his new body and his new fight, off: `--wardenanew=1`: act1/warden_anew.gd)
+	if _arg("wardenanew") != "":
+		preload("res://scripts/act1/warden_anew.gd").WARDEN_ANEW = _arg("wardenanew") == "1"
+	# (and his new entrance, off: `--wardenanewintro=1`: boss_cines/warden_anew.gd)
+	if _arg("wardenanewintro") != "":
+		load("res://scripts/boss_cines/warden_anew.gd").WARDEN_ANEW_INTRO = _arg("wardenanewintro") == "1"
+	# (the Queen of glass and the Drowned Eye coming in with their new fights' bodies, off: boss_cines/gqueen_anew.gd, eye_anew.gd)
+	if _arg("gqueenanewintro") != "":
+		load("res://scripts/boss_cines/gqueen_anew.gd").GQUEEN_ANEW_INTRO = _arg("gqueenanewintro") == "1"
+	if _arg("eyeanewintro") != "":
+		load("res://scripts/boss_cines/eye_anew.gd").EYE_ANEW_INTRO = _arg("eyeanewintro") == "1"
+	# (his entrance, off, and only with him drawn anew: `--wardenintro=1`: boss_cines/warden.gd)
+	if _arg("wardenintro") != "":
+		load("res://scripts/boss_cines/warden.gd").WARDEN_INTRO = _arg("wardenintro") == "1"
+	# (THE BOSSES OF FLOORS 8 TO 19 PAINTED AGAIN, their entrances, the side bosses' arrivals, the city's small ones, all off: `--bossesanew=1` turns
+	# them on, and each its own flag: anew.gd ROWS, WITH)
+	preload("res://scripts/anew.gd").flags(_arg)
+	if _arg("mothlight") == "1":
+		load("res://scripts/act3/moth_anew_rig.gd").LIGHT = true
+	# (THE PRINCE'S NEW FIGHT, act3/prince_fight.gd PRINCE_FIGHT, off: `--princefight=1` for a run; needs PRINCE_ANEW)
+	if _arg("princefight") != "":
+		preload("res://scripts/prince_anew.gd").PRINCE_FIGHT = _arg("princefight") == "1"
+	# (THE HEADSMAN PAINTED ANEW, off till his yes: `--headsmananew=1`: headsman_anew.gd HEADSMAN_ANEW)
+	if _arg("headsmananew") != "":
+		preload("res://scripts/headsman_anew.gd").HEADSMAN_ANEW = _arg("headsmananew") == "1"
+	# (HIS FIGHT, NEW, off, and only with him painted anew: `--headsmanfight=1`: headsman_fight.gd HEADSMAN_FIGHT)
+	if _arg("headsmanfight") != "":
+		preload("res://scripts/headsman_fight.gd").HEADSMAN_FIGHT = _arg("headsmanfight") == "1"
+	# (THE CRIER'S NEW FIGHT, off; it needs --crieranew=1: act2/crier_fight.gd)
+	if _arg("crierfight") != "":
+		preload("res://scripts/act2/crier_fight.gd").CRIER_FIGHT = _arg("crierfight") == "1"
+	# (THE PHYSICIAN'S NEW FIGHT, off: `--physicianfight=1`: physician_fight.gd)
+	preload("res://scripts/physician_fight.gd").flags(_arg)
 	# (BOSS INTROS ON A RETRY, off at his word: `--bossintrosretry=1` plays a boss's entrance whole on the game's own retry: boss_cine.gd)
 	if _arg("bossintrosretry") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS_ON_RETRY = _arg("bossintrosretry") == "1"
@@ -1652,6 +1706,42 @@ func _ready() -> void:
 	# (THE CARRION QUEEN'S ENTRANCE, ON: `--queenintro=0` for a run without: boss_cines/queen.gd)
 	if _arg("queenintro") != "":
 		load("res://scripts/boss_cines/queen.gd").QUEEN_INTRO = _arg("queenintro") == "1"
+	# (THE FLESHMANCER'S ENTRANCE, ON: `--fleshintro=0` for a run without: boss_cines/fleshmancer.gd)
+	if _arg("fleshintro") != "":
+		load("res://scripts/boss_cines/fleshmancer.gd").FLESH_INTRO = _arg("fleshintro") == "1"
+	# (THE PHYSICIAN'S ENTRANCE, ON: `--physicianintro=0` for a run without: boss_cines/physician.gd)
+	if _arg("physicianintro") != "":
+		load("res://scripts/boss_cines/physician.gd").PHYSICIAN_INTRO = _arg("physicianintro") == "1"
+	# (THE CENSOR'S ENTRANCE, ON: `--censorintro=0` for a run without: boss_cines/censor.gd)
+	if _arg("censorintro") != "":
+		load("res://scripts/boss_cines/censor.gd").CENSOR_INTRO = _arg("censorintro") == "1"
+	# (THE RAT KING'S ENTRANCE, off till his yes: `--ratkingintro=1`: boss_cines/ratking.gd)
+	if _arg("ratkingintro") != "":
+		load("res://scripts/boss_cines/ratking.gd").RATKING_INTRO = _arg("ratkingintro") == "1"
+	# (THE DROWNED EYE'S ENTRANCE, off till his yes: `--eyeintro=1`: boss_cines/eye.gd)
+	if _arg("eyeintro") != "":
+		load("res://scripts/boss_cines/eye.gd").EYE_INTRO = _arg("eyeintro") == "1"
+	# (HIM PAINTED AGAIN, off: `--eyeanew=1`: act1/eye_anew.gd)
+	if _arg("eyeanew") != "":
+		preload("res://scripts/act1/eye_anew.gd").EYE_ANEW = _arg("eyeanew") == "1"
+	# (its pictures read ahead; `--eyeahead=0` for a run without, to time it)
+	if _arg("eyeahead") != "":
+		load("res://scripts/boss_cines/eye.gd").READ_AHEAD = _arg("eyeahead") == "1"
+	# (THE QUEEN OF THE HIGH CITY'S ENTRANCE, off till his yes: `--gqueenintro=1`: boss_cines/gqueen.gd)
+	if _arg("gqueenintro") != "":
+		load("res://scripts/boss_cines/gqueen.gd").GQUEEN_INTRO = _arg("gqueenintro") == "1"
+	# (THE HOLLOW STAG'S ENTRANCE, off till the owner has seen it: `--stagintro=1`: boss_cines/stag.gd ON)
+	if _arg("stagintro") != "":
+		load("res://scripts/boss_cines/stag.gd").ON = _arg("stagintro") == "1"
+	# (and his rear painted anew, off: `--stagrear=1`: boss_cines/stag.gd REAR)
+	if _arg("stagrear") != "":
+		load("res://scripts/boss_cines/stag.gd").REAR = _arg("stagrear") == "1"
+	# (THE PAIR'S ENTRANCE, the Scraper and the Quill, off till his yes: `--pairintro=1`: boss_cines/scraper.gd)
+	if _arg("pairintro") != "":
+		load("res://scripts/boss_cines/scraper.gd").PAIR_INTRO = _arg("pairintro") == "1"
+	# (THE MOTH'S ENTRANCE, off till his yes: `--mothintro=1`: boss_cines/moth.gd)
+	if _arg("mothintro") != "":
+		load("res://scripts/boss_cines/moth.gd").MOTH_INTRO = _arg("mothintro") == "1"
 	# (BOSS INTROS, on since 22 Dec 2026, his yes to the Headsman's film: `--bossintros=0` sets it off for a run: boss_cine.gd BOSS_INTROS)
 	if _arg("bossintros") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS = _arg("bossintros") == "1"
@@ -1666,6 +1756,24 @@ func _ready() -> void:
 	# (his life bar and his thumb's mark put away in every entrance, ON: `--herobaroff=0` for a run with them: boss_cine.gd HERO_BAR_OFF)
 	if _arg("herobaroff") != "":
 		preload("res://scripts/boss_cine.gd").HERO_BAR_OFF = _arg("herobaroff") == "1"
+	# (THE FLESHMANCER PAINTED ANEW, off: `--fleshanew=1`: fleshmancer_anew.gd FLESH_ANEW)
+	if _arg("fleshanew") != "":
+		preload("res://scripts/fleshmancer_anew.gd").FLESH_ANEW = _arg("fleshanew") == "1"
+	# (HIS NEW FIGHT, off: `--fleshfight=1`, with him painted anew: flesh_fight.gd FLESH_FIGHT)
+	if _arg("fleshfight") != "":
+		preload("res://scripts/flesh_fight.gd").FLESH_FIGHT = _arg("fleshfight") == "1"
+	# (THE OSSUARY AMALGAMATION'S ENTRANCE, off: `--amalgamintro=1`: boss_cines/amalgam.gd)
+	if _arg("amalgamintro") != "":
+		load("res://scripts/boss_cines/amalgam.gd").AMALGAM_INTRO = _arg("amalgamintro") == "1"
+	# (IT FIGHTS AS THE GIANT IT ARRIVES AS, off: `--amalgamgiant=1`: amalgam.gd AMALGAM_GIANT)
+	if _arg("amalgamgiant") != "":
+		load("res://scripts/amalgam.gd").AMALGAM_GIANT = _arg("amalgamgiant") == "1"
+	# (THE LIGHT OF ITS MOUTH in its fight, off: `--mawlight=1`: amalgam.gd MAW_LIGHT)
+	if _arg("mawlight") != "":
+		preload("res://scripts/amalgam.gd").MAW_LIGHT = _arg("mawlight") == "1"
+	# (THE WARPED WORDSMITH'S ENTRANCE, off till his yes: `--wsintro=1`: boss_cines/wsboss.gd)
+	if _arg("wsintro") != "":
+		load("res://scripts/boss_cines/wsboss.gd").WS_INTRO = _arg("wsintro") == "1"
 	if _arg("wayhomeopen") != "":
 		preload("res://scripts/quest_guard.gd").WAYHOME_OPEN = _arg("wayhomeopen") == "1"
 	if _arg("piecescome") != "":
@@ -1725,6 +1833,31 @@ func _ready() -> void:
 	# (THE TINKERER PAINTED ANEW, heroes/tinkerer_anew.gd: off till his yes)
 	if _arg("tinkereranew") != "":
 		preload("res://scripts/heroes/tinkerer_anew.gd").ON = _arg("tinkereranew") == "1"
+	# (THE RAT KING FIGHTS AS THE GIANT HE IS, off till his yes: `--ratkinggiant=1`: act2/ratking.gd RATKING_GIANT)
+	if _arg("ratkinggiant") != "":
+		load("res://scripts/act2/ratking.gd").RATKING_GIANT = _arg("ratkinggiant") == "1"
+	# (EVERY PLACE PAINTED ANEW, off till his yes: places_anew.gd, `--placesanew=all`, or a list of floors, for a run; floors 1 to 5 with their dead,
+	# their cult and their bosses: prison_whole.gd)
+	PrisonWhole.turn_on(self)
+	# (THE QUEEN OF GLASS'S NEW FIGHT, off: `--gqueenfight=1`: act3/gqueen_fight.gd)
+	if _arg("gqueenfight") == "1":
+		preload("res://scripts/gqueen_anew.gd").fight_on()
+	# (THE NEW FIGHTS, all of them by one switch, off: `--newfights=1`, or a list of names: anew.gd FIGHTS)
+	preload("res://scripts/anew.gd").fights_flag(_arg)
+	# (THE DROWNED EYE, HE EATS THE FLOOR, alone for a run: `--eyefight=1`, and floor 10 painted anew under it: act1/eye_feast.gd)
+	if _arg("eyefight") == "1":
+		preload("res://scripts/act1/eye_feast.gd").EYE_FIGHT = true
+		if not PrisonWhole.Places.ON.has(10):
+			PrisonWhole.Places.ON = PrisonWhole.Places.ON + [10]
+	# (their life by which hero comes: `--whocomes=0` without: who_comes.gd)
+	# (and how long they last: about a minute, the four big ones up to two, his word of 24 Dec 2026: with the new fights on, `--bosslife=0` without: who_comes.gd
+	# LIFE_FOR_LENGTH, which only the new fights read)
+	preload("res://scripts/who_comes.gd").LIFE_FOR_LENGTH = _arg("bosslife") == "1" or (_arg("bosslife") == "" and not _arg("newfights") in ["", "0"])
+	if _arg("whocomes") != "":
+		preload("res://scripts/who_comes.gd").ON = _arg("whocomes") == "1"
+	# (THE PRISON TOWN PAINTED ANEW, off till his yes: town_anew.gd, `--townanew=1` for a run)
+	if _arg("townanew") != "":
+		TownAnew.TOWN_ANEW = _arg("townanew") == "1"
 	hero = Hero.new()
 	hero.art = BakedHero.new(HERO_DIR, "warrior")
 	hero.sfx = sfx
@@ -1860,7 +1993,7 @@ func _ready() -> void:
 	if first == "" and _arg("only") == "breach":
 		first = "floor4"
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "lasthall", "allplaces", "wsintro", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
 	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only").begins_with("daily") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun", "onerunfilm", "runsaves", "runfilm", "playjoin", "playfilm", "testpage"]
 	var fresh := new_hero.duplicate()
@@ -2245,16 +2378,21 @@ func _title_picked(c: String, m: String, first: String, floor := 0, room := fals
 ## floor in his pouch; the floors before it cleared, the way open to it.
 func trial_run(c: String, d: int) -> Dictionary:
 	var T: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/loot/trials.json"))["trials"]
-	var h: Dictionary = T.get(c, T["warrior"]).get(str(d), {})
+	var h: Dictionary = T.get(c, T.get(made_as(c), T["warrior"])).get(str(d), {})
 	return {"cls": c, "mode": "normal", "level": h.get("level", 1), "xp": 0, "points": 0, "attrs": h.get("attrs", {}), "gear": h.get("gear", {}),
 		"bag": [], "words": h.get("words", {}), "gold": 0, "depth": d, "cleared": d - 1, "way": d, "ring": true}
+
+
+## Whose test hero one of the six new heroes is made like (trials.json has none of theirs yet): the hero whose body and weapon stood in for his.
+static func made_as(c: String) -> String:
+	return str(SixHeroes.OF[c]["body"][0]).get_slice("-", 0) if SixHeroes.is_six(c) else c
 
 
 ## THE PRACTICE ROOM'S HERO for a class (game.ts forPractice, beginPractice: made by the game itself, assets/loot/trials.json
 ## `practice`), as a run to be put back: level 10, the ring lit, his gear, one of every other weapon in his bag, six of every word.
 func practice_run(c: String) -> Dictionary:
 	var P: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/loot/trials.json"))["practice"]
-	var h: Dictionary = P.get(c, P["warrior"])
+	var h: Dictionary = P.get(c, P.get(made_as(c), P["warrior"]))
 	return {"cls": c, "mode": "normal", "level": h.get("level", 10), "xp": 0, "points": 0, "attrs": h.get("attrs", {}), "gear": h.get("gear", {}),
 		"bag": (h.get("bag", []) as Array).filter(func(it): return it is Dictionary), "words": h.get("words", {}), "gold": 0, "depth": 4, "cleared": 0, "way": 1, "ring": true}
 
@@ -2298,6 +2436,9 @@ func _screen_start() -> void:
 	_turn()
 	get_tree().root.size_changed.connect(fit_screen)
 	get_tree().process_frame.connect(_watch_window)
+	# (a check's: `--unread=1` names any packed picture shown through a material that does not read it: a black box)
+	if _arg("unread") == "1":
+		get_tree().process_frame.connect(_watch_unread)
 	fit_screen()
 
 
@@ -2481,10 +2622,10 @@ func _begin_again() -> void:
 
 ## THE BOSS DOOR (boss_door.gd): a boss picked from its list: the game begun again with the hero of the practice room's class made
 ## for that boss's fight, in his hall (boss_fight.gd); never saved.
-func door_fight(kind: String) -> void:
+func door_fight(kind: String, cls := "") -> void:
 	if _beginning_again:
 		return
-	new_hero = {"cls": hero.cls, "bossdoor": kind}
+	new_hero = {"cls": cls if cls != "" else hero.cls, "bossdoor": kind}
 	door_list = null
 	get_tree().paused = false
 	_begin_again()
@@ -2628,6 +2769,12 @@ func _armed() -> void:
 		loot.all_for_him()
 
 
+## THE PLACES PAINTED ANEW (places_anew.gd, off; `--placesanew=all`): the new place of the floor he is on; null where there is none, or none wanted.
+const PrisonWhole := preload("res://scripts/prison_whole.gd")
+const TownAnew := preload("res://scripts/town_anew.gd")
+var prison_anew = null
+
+
 ## WHAT A PLACE LEAVES BEHIND IS LET GO OF WITH IT: what the bosses' own scripts keep between frames, not in the place itself, and so not
 ## gone with it: the Censor's ink (each of its marks holds his whole figure, 663 MB: act2/censor.gd pool), the Colossus's pictures, those
 ## asked for and not yet come too (act1/colossus_art.gd), the Unfinished's and the Warped Wordsmith's sheets of pieces.
@@ -2635,6 +2782,7 @@ func _leave_nothing() -> void:
 	preload("res://scripts/act2/censor.gd").pool = {}
 	preload("res://scripts/act1/colossus_art.gd").let_go_all()
 	preload("res://scripts/act1/colossus_draw.gd").forget()
+	preload("res://scripts/headsman_anew.gd").drop()
 	preload("res://scripts/act1/unfinished_marks.gd").forget()
 	preload("res://scripts/act3/ws_paint.gd").forget()
 
@@ -2768,6 +2916,7 @@ func _build(where: String, arrive: String) -> void:
 		_hero_light.queue_free()
 		_hero_light = null
 	look = null
+	prison_anew = null
 	# (NIGHT, night.gd: night until the ride up from floor 5 brings the morning)
 	preload("res://scripts/night.gd").morning = loot.morning
 	# (THE TOWN'S STAIRS BLOCKED: shown filled with the fall where the rule says so, town_stairs_blocked (never with the switch
@@ -2808,12 +2957,25 @@ func _build(where: String, arrive: String) -> void:
 		look.floor_layer = floor_layer
 		look.flat_layer = look_flats
 		look.stands = stands
+		# (EVERY PLACE PAINTED ANEW, places_anew.gd, off: a floor made solid under one light stands in for its look)
+		prison_anew = PrisonWhole.place(where, look.place)
+		if TownAnew.here(where, look.place):
+			prison_anew = TownAnew.new()
+		if prison_anew != null:
+			prison_anew.main = self
+			prison_anew.hero = hero
+			prison_anew.stands = stands
+			prison_anew.laying = look.place
+			prison_anew.by_day = loot.morning
+			look.anew = prison_anew
+			_place.add_child(prison_anew)
 		# (THE STAIRS CAVED IN: floor 1's stairwell's daylight out, its light and the pool of it on the floor: cave_in.gd)
 		if where == "floor1" and cave_in_on() and loot.stairs_caved:
 			look.lights_out = [Vector2(-1758.4, 1234.8) + _gate_shift(), Vector2(-1758.0, 1241.0) + _gate_shift()]
 		_place.add_child(look)
 		# (THE FEN'S WALKWAYS REMADE: their pictures under all that stands, the look's own things where they now are not drawn)
-		F10Walk.dress(self, look, look_flats, dir)
+		if prison_anew == null:
+			F10Walk.dress(self, look, look_flats, dir)
 		# (FLOOR 10'S WAY IN TO ITS BOSS: the causeway under all that stands, the gate among it, the mist over: act1/f10_gate.gd)
 		f10gate = F10Gate.dress(self, look, look_flats, stands)
 
@@ -2881,6 +3043,8 @@ func _build(where: String, arrive: String) -> void:
 	hero.face = face
 	stands.add_child(hero)
 	stands.hero = hero
+	if prison_anew != null:
+		prison_anew.lay(_place, back, floor_layer)
 	if look != null:
 		_hero_light = look.lighting(_place, hero, 170.0 if where == "town" else 165.0)
 
@@ -2918,6 +3082,9 @@ func _build(where: String, arrive: String) -> void:
 	_place.move_child(wakes, perils.get_index())
 	hero.wakes = wakes
 	_place.add_child(monsters)
+	if prison_anew != null:
+		prison_anew.monsters = monsters
+		prison_anew.loot = loot
 	# (the soft shadow under every figure, the hero's and each monster's: shadows.gd. Over the floor and its marks, under what
 	# stands)
 	var shadows := Shadows.new()
@@ -3073,6 +3240,11 @@ func _build(where: String, arrive: String) -> void:
 	perils.warm(kinds.keys())
 	hero.monsters = monsters
 	_monsters = monsters
+	if OS.has_environment("WS_OPEN"):
+		# (a check's: how much of a fight the boss can be struck: open_meter.gd)
+		var meter = load("res://scripts/open_meter.gd").new()
+		meter.mgr = monsters
+		monsters.add_child(meter)
 	# (the floor's doors and the boss's gate: doors.gd)
 	_doors = null
 	hero.doors = null
@@ -3153,6 +3325,8 @@ func _build(where: String, arrive: String) -> void:
 		furnace.monsters = monsters
 		furnace.sfx = sfx
 		_place.add_child(furnace)
+	# (the side bosses' arrivals, each with its switch on: arrival.gd)
+	preload("res://scripts/arrival.gd").setup(self, _place)
 	# (the floor's chests, barrels and urns: props.gd)
 	hero.props = null
 	if not map.props.is_empty():
@@ -3524,9 +3698,16 @@ func _cave_in(flats: Node2D, stands: Node2D, film: bool) -> void:
 	cave.film = film
 	# (the roof gives way as the floor's name goes: hud.gd floor_card, 3.4 s)
 	cave.delay = CURTAIN + 2.0
+	# (in the tomb anew its stones are this place's: blue in the moon's shade)
+	if prison_anew != null:
+		cave.modulate = Color(0.9, 0.92, 1.55) if not prison_anew.by_day else Color(1.1, 1.05, 1.15)
 	cave.position = Iso.to_screen(float(_gate["up"]["x"]), float(_gate["up"]["y"]) + 1.75)
 	flats.add_child(cave)
 	_place.add_child(cave.dust_layer())
+	if prison_anew != null:
+		cave.dust_layer().modulate = cave.modulate
+		for m in cave._mound:
+			m["node"].modulate = cave.modulate
 	# (the doorway, and the floor the mound lies on, shut to him)
 	var shut: Array = (_gate["tiles"] as Array).duplicate()
 	for p in cave.mound_tiles:
@@ -3601,7 +3782,21 @@ func _notification(what: int) -> void:
 var _win_seen := Vector2i.ZERO
 
 
+var _unread_said := {}
+
+
+func _watch_unread() -> void:
+	if Engine.get_process_frames() % 5 != 0 or not is_inside_tree():
+		return
+	for u in preload("res://scripts/ink.gd").unread(get_tree().root):
+		if not _unread_said.has(u):
+			_unread_said[u] = true
+			print("UNREAD ", u)
+
+
 func _watch_window() -> void:
+	if not is_inside_tree():
+		return
 	var win_now: Vector2i = DisplayServer.window_get_size()
 	if win_now != _win_seen:
 		_win_seen = win_now
@@ -5274,6 +5469,14 @@ func _fw_line(name: String, line: String, ok: bool) -> void:
 	print("FOEWORDS %s: %s %s" % [name, line, "OK" if ok else "WRONG"])
 
 
+const ANEW_CHECKS := {"chiefanew": "check_chief_anew", "eyeanew": "check_eye_anew", "eyefeast": "check_eye_feast", "bosslife": "check_boss_life", "wsbossanew": "check_wsboss_anew", "cantorfights": "check_cantor_fight", "staganew": "check_stag_anew", "crierfight": "check_crier_fight", "cantoranew": "check_cantor_anew", "crieranew": "check_crier_anew", "ratkingking": "check_ratking_king",
+	"ratkingdeadly": "check_ratking_deadly", "ratkingmoves": "check_ratking_moves", "physiciananew": "check_physician_anew", "censoranew": "check_censor_anew", "physicianfight": "check_physician_fight",
+	"physiciandeadly": "check_physician_deadly", "princessfight": "check_princess_fight", "princessdeadly": "check_princess_deadly", "princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew", "queenanew": "check_queen_anew",
+	"stokeranew": "check_stoker_anew", "gqueenfight": "check_gqueen_fight", "gqueendeadly": "check_gqueen_deadly", "gkinganew": "check_gking_anew", "wolfanew": "check_wolf_anew", "mothanew": "check_moth_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small",
+	"palacesmall": "check_palace_small", "citytwo": "check_city_two", "smalltrolls": "check_small_trolls", "mountaintwo": "check_mountain_two", "dancersanew": "check_dancers_anew", "palaceguards": "check_palace_guards", "smallanew": "check_small_anew", "turnkeyanew": "check_turnkey_anew", "sameoff": "check_same_off", "anew": "check_anew",
+	"pairpainted": "check_pair_anew"}
+
+
 ## SHOT MODE: the monsters' moves, each pictured the moment it shows. The hero is set down in sight of each monster that has
 ## moves and stands there, unharmed (its blows flash him but take nothing, so that each move is seen to its end): the red
 ## troll (his charge's line, his run, his slam's circle), the archers (the rain's ring, the arrows come down), the
@@ -5521,6 +5724,16 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_glows.gd").new().shards(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE WARPED WORDSMITH'S ENTRANCE, checked and filmed: check_ws_intro.gd)
+	# (THE BOTTOM OF THE SHAFT PAINTED ANEW: its pictures and what holds: last_hall.gd)
+	if _arg("only") == "lasthall":
+		await load("res://scripts/check_last_hall.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "wsintro":
+		await preload("res://scripts/check_ws_intro.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "final":
 		await preload("res://scripts/check_glows.gd").new().final(self, hero, dir)
 		get_tree().quit()
@@ -5610,6 +5823,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (WHAT A FLOOR'S FRAME COSTS, PART BY PART: --only=floorcost, check_floor_cost.gd)
+	# (HOW LONG A FLOOR TAKES TO COME: check_loading.gd)
+	if _arg("only") == "loading":
+		await load("res://scripts/check_loading.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "floorcost":
 		await preload("res://scripts/check_floor_cost.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -5708,6 +5926,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "twelve":
 		await load("res://scripts/check_twelve.gd").new().run(self, hero, dir)
 		get_tree().quit()
+		return
+	# (THE FILM OF THE GREAT JOIN: film_join.gd; tools/join_film.sh)
+	if _arg("only") == "joinfilm":
+		await load("res://scripts/film_join.gd").new().run(self, hero, dir)
 		return
 	if _arg("only") == "pagesgame":
 		await load("res://scripts/film_pages.gd").new().run(self, hero, dir)
@@ -5955,6 +6177,15 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "chained":
 		await preload("res://scripts/check_chained.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE CHAINED ONE PAINTED ANEW, his states, his moves and his fight pictured: check_chained_anew.gd)
+	if _arg("only") == "chainedfight":
+		await preload("res://scripts/check_chained_fight.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "chainedanew":
+		await preload("res://scripts/check_chained_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "chained_film":
@@ -6225,6 +6456,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_wolf2.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE PRISON'S DEAD ANEW, behind act1/dead2.gd DEAD_ANEW: check_dead2.gd)
+	if _arg("only") == "dead2":
+		await load("res://scripts/check_dead2.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE CAVE BAT REDRAWN, behind act1/bat2.gd BAT_REDRAW: check_bat2.gd)
 	if _arg("only") == "bat2":
 		await load("res://scripts/check_bat2.gd").new().run(self, hero, dir)
@@ -6246,6 +6482,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE BRUTE REDRAWN, behind act1/brute2.gd BRUTE_REDRAW: check_brute2.gd)
+	if _arg("only") == "cultanew":
+		await load("res://scripts/check_cult_anew.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "brute2":
 		await load("res://scripts/check_brute2.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -6256,6 +6496,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (LEFT AND RIGHT: where a blow is drawn, where it counts and where it is warned: check_left_right.gd, facings.gd TRUE_HAND)
+	if _arg("only") == "fleshfight":
+		await load("res://scripts/check_flesh_fight.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "leftright":
 		await load("res://scripts/check_left_right.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -6416,9 +6660,39 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_fall.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "amalgamking":
+		await load("res://scripts/check_amalgam_king.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "amalgamdeadly":
+		await load("res://scripts/check_amalgam_deadly.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "amalgammoves":
+		await load("res://scripts/check_amalgam_moves.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "amalgamposes":
+		await preload("res://scripts/check_amalgam_poses.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "ratkingposes":
+		await preload("res://scripts/check_ratking_poses.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE SILENCE OF AN ENTRANCE: --only=silence --bosskind=crier --crierintro=1, check_silence.gd)
+	if _arg("only") == "silence":
+		await preload("res://scripts/check_silence.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (BOSS INTROS: --only=bossintro [--bosskind=unfinished], check_boss_intro.gd)
 	if _arg("only") == "bossintro":
 		await preload("res://scripts/check_boss_intro.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE PAIR'S ENTRANCE cut short, and their fight to its end: --only=pairintro, check_pair_intro.gd)
+	if _arg("only") == "pairintro":
+		await load("res://scripts/check_pair_intro.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (NOBODY TOUCHES HIM IN AN ENTRANCE: --only=scenesafe [--bosskind=chained], check_scene_safe.gd)
@@ -6449,6 +6723,16 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE OPEN DUNES' SIX, their rules, pictures and film: check_dunefolk.gd, with --desert=1)
 	if _arg("only") == "dunefolk":
 		await load("res://scripts/check_dunefolk.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE PHYSICIAN'S ENTRANCE, its three pictures and his fight's tenth second: --only=nextbed --physicianintro=1, check_physician_next.gd)
+	if _arg("only") == "nextbed":
+		await load("res://scripts/check_physician_next.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE MOTH'S ENTRANCE CUT SHORT: --only=mothcut --mothintro=1, check_moth_cut.gd)
+	if _arg("only") == "mothcut":
+		await preload("res://scripts/check_moth_cut.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE BOSS FOUGHT AGAIN: --only=bossretry --bossretry=0|1, check_boss_retry.gd)
@@ -6489,6 +6773,16 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (FLOOR 10'S WALKWAY MOUTHS: check_f10_mouths.gd)
+	# (THE WAY STAYS OPEN: every floor, laying and kept state, to the boss and out again: --only=waysopen, check_ways_open.gd)
+	if _arg("only") == "waysopen":
+		await load("res://scripts/check_ways_open.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (FLOOR 10 ANEW, its pictures, its film, its checks: check_fen_anew.gd)
+	if _arg("only") == "fenanew":
+		await load("res://scripts/check_fen_anew.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "f10mouths":
 		await load("res://scripts/check_f10_mouths.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -6813,6 +7107,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_shoot_over.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE WAY STAYS OPEN: every floor, laying and kept state, to the boss and out again: --only=waysopen, check_ways_open.gd)
+	if _arg("only") == "waysopen":
+		await load("res://scripts/check_ways_open.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (WHAT A WORD DOOR SEALS: every layout's needs reached from its start without one; new_floor.gd HELD_BACK: check_seal_reach.gd)
 	if _arg("only") == "sealreach":
 		await preload("res://scripts/check_seal_reach.gd").new().run(self, hero, dir)
@@ -6823,7 +7122,58 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_dark_fast.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE PRINCE'S NEW FIGHT: --only=princefight, check_prince_fight.gd)
+	if _arg("only") == "princefight":
+		await load("res://scripts/check_prince_fight.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE MASQUE ANEW, floor 17: --only=masqueanew, check_masque_anew.gd)
+	if _arg("only") == "masqueanew":
+		await load("res://scripts/check_masque_anew.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (A WALL CUT AWAY SHOWS WHAT IS BEHIND IT: check_cutaway.gd, its pictures, with --cutawayclean=0 or 1)
+	if _arg("only") == "iron":
+		# (THE BLACK IRON PRISON ANEW, floor 3's stills: check_iron.gd)
+		await load("res://scripts/check_iron.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "chapelanew":
+		await load("res://scripts/check_chapel_anew.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "lair":
+		await load("res://scripts/check_lair.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE TOWN AS IT IS TODAY, from where the new one is shown: check_town_anew.gd)
+	if _arg("only") == "townanew":
+		await load("res://scripts/check_town_anew.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE PLACES PAINTED ANEW, each with a check of its own, its pictures, walk and film: places_anew.gd CHECKS)
+	if PrisonWhole.Places.CHECKS.has(_arg("only")):
+		await load(PrisonWhole.Places.CHECKS[_arg("only")]).new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "prisonwhole":
+		await load("res://scripts/check_prison_whole.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "prison":
+		await load("res://scripts/check_prison.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (FLOOR 14 ANEW, its pictures, its film, its checks: check_house_anew.gd)
+	if _arg("only") == "houseanew":
+		await load("res://scripts/check_house_anew.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE GLASS GALLERY ANEW, floor 18: --only=gallery, check_gallery.gd)
+	if _arg("only") == "gallery":
+		await load("res://scripts/check_gallery.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "cutaway":
 		await preload("res://scripts/check_cutaway.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -6868,6 +7218,54 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (A MONSTER CARRYING FROST: check_frost_carrier.gd)
 	if _arg("only") == "frostcarrier":
 		await load("res://scripts/check_frost_carrier.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE WARDEN DRAWN ANEW, filmed in his hall by his fight's own rules: check_warden2_film.gd)
+	if _arg("only") == "warden2film":
+		await load("res://scripts/check_warden2_film.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE WARDEN PAINTED ANEW, his stills: check_warden_anew.gd)
+	if _arg("only") == "wardenscenes":
+		await load("res://scripts/check_warden_scenes.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE WARDEN COMES IN, his entrance: check_warden_comes.gd)
+	if _arg("only") == "wardencomes":
+		await load("res://scripts/check_warden_comes.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE WARDEN'S GATE, checked in every laying and played: check_warden_gate.gd)
+	if _arg("only") == "wardenfight":
+		await load("res://scripts/check_warden_fight.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "wardengate":
+		await load("res://scripts/check_warden_gate.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "wardenanew":
+		await load("res://scripts/check_warden_anew.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE WARDEN'S ENTRANCE, its stills: check_warden2_poses.gd)
+	if _arg("only") == "warden2poses":
+		await load("res://scripts/check_warden2_poses.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE WARDEN DRAWN ANEW, his hammer never jumps from one hold to the next: check_warden2_holds.gd)
+	if _arg("only") == "warden2holds":
+		await load("res://scripts/check_warden2_holds.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE WARDEN DRAWN ANEW, a whole fight on film: check_warden2_fight.gd)
+	if _arg("only") == "warden2fight":
+		await load("res://scripts/check_warden2_fight.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE WARDEN DRAWN ANEW, in his hall beside the hero and the old one: check_warden2.gd)
+	if _arg("only") == "warden2":
+		await load("res://scripts/check_warden2.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE NEW GUARDIAN'S OWN TOP, its pictures: check_guardian_top.gd)
@@ -7133,6 +7531,41 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (PICTURES CUT OFF AT THEIR OWN EDGE, as the phone shows them: --only=cutpictures --bosskind=<kind>, check_cut_pictures.gd)
 	if _arg("only") == "cutpictures":
 		await preload("res://scripts/check_cut_pictures.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE BOSSES PAINTED AGAIN and what came with them, each one's own check: anew.gd)
+	if ANEW_CHECKS.has(_arg("only")):
+		if _arg("rec") == "1":
+			var rec = load("res://scripts/check_anew.gd").Rec.new()
+			rec.M = self
+			rec.h = hero
+			rec.dir = dir
+			add_child(rec)
+		await load("res://scripts/%s.gd" % ANEW_CHECKS[_arg("only")]).new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (FLOOR 20 ANEW, its pictures, its film, its checks: check_quiet_anew.gd)
+	if _arg("only") == "quietanew":
+		await load("res://scripts/check_quiet_anew.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE FLESHMANCER PAINTED ANEW, his moves pictured and fought: check_flesh_anew.gd)
+	if _arg("only") == "fleshanew":
+		await preload("res://scripts/check_flesh_anew.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "apprentice":
+		await preload("res://scripts/check_apprentice.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (HIS FIGHT, NEW: check_headsman_fight.gd)
+	if _arg("only") == "headsmanfight":
+		await load("res://scripts/check_headsman_fight.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE HEADSMAN PAINTED ANEW, in the running game: check_headsman_anew.gd)
+	if _arg("only") == "headsmananew":
+		await preload("res://scripts/check_headsman_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "boss":
@@ -11603,7 +12036,7 @@ func _b67_queen(boss: Monster, perch: Vector2, base: Vector2) -> Array:
 		var l0: float = boss.life
 		boss.hurt(30.0)
 		reach["said"] = "struck up out of sight in her dive: harmed %s" % (boss.life != l0)
-	await _b67_act(boss, "queen:dive", 4.0, [0.4, 0.9, 1.0, 1.4, 1.62, 1.9, 2.5], 0.0, Vector2.ZERO, {1.0: struck_up})
+	await _b67_act(boss, "queen:drop" if boss.h2.Anew2.QUEEN_ANEW else "queen:dive", 4.0, [0.4, 0.9, 1.0, 1.4, 1.62, 1.9, 2.5], 0.0, Vector2.ZERO, {1.0: struck_up})
 	said.append(reach["said"])
 	await _b67_act(boss, "queen:call", 4.0, [0.4, 0.85, 1.3], 1.0)
 	var flock := 0

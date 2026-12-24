@@ -13,3 +13,5 @@ __pycache__/
 # the figures' sheets packed small as the game is built (tools/pack_pictures.py)
 godot/assets/ink/
 .ink-cache/
+# the first pictures of floor 15, the thought not taken (tools/godot_solid.ts works): not in the game
+godot/assets/works_look/

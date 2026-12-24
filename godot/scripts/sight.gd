@@ -79,7 +79,8 @@ func _look() -> void:
 					explored[idx] = 1
 					fresh.append(idx)
 			# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER: with it on, sight goes on over open water and the drop)
-			if not map.sight_at(tx, ty):
+			# (a gate of bars holds a body and a shot, not the eye: act1/warden_gate.gd)
+			if not map.sight_at(tx, ty) and not map.bars.has(idx):
 				break
 			s += STEP
 	if look != null and not fresh.is_empty():
@@ -107,6 +108,9 @@ func _show_monsters() -> void:
 			seen = m.h2.seen_by(m)
 		# (THE CELL ROW: what is inside its block while he is outside it, under its roof, is not seen: cell_row.gd)
 		if m.get_meta("row_hidden", false):
+			seen = false
+		# (BOSS INTROS: one whose entrance has him not there yet: nothing of him drawn, no shadow, no badge: boss_cines/amalgam.gd)
+		if m.get_meta("cine_unseen", false):
 			seen = false
 		if m.seen != seen or m.visible != seen:
 			m.seen = seen

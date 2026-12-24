@@ -18,6 +18,9 @@ const GP := preload("res://scripts/act2/gp.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const SR := preload("res://scripts/act2/scraper.gd")
 const QL := preload("res://scripts/act2/quill.gd")
+## (THE PAIR PAINTED ANEW, off: dye, cuts, thread and linen in place of ink: pair_anew.gd)
+const Pair := preload("res://scripts/pair_anew.gd")
+const Anew := preload("res://scripts/act2/pair_anew_marks.gd")
 
 const FLAME: Array[Color] = [Color("#7a1058"), Color("#c0206a"), Color("#ff4f8a"), Color("#ffb070"), Color("#fff0a0")]
 ## (pair_shots.ts INK, RAW, GOUGE)
@@ -151,6 +154,9 @@ static func _through(t: float, from: float, to: float) -> float:
 
 ## On the floor, under the figures.
 static func draw(P, p: Dictionary) -> void:
+	if Pair.PAIR_ANEW:
+		Anew.draw(P, p, _line_t(p, p["t"]) if str(p["a1"]) == "quill:line" else 0.0, _through, _mr(p))
+		return
 	var t: float = p["t"]
 	var x: float = p["x"]
 	var y: float = p["y"]
@@ -212,6 +218,9 @@ static func air(_P, c: CanvasItem, p: Dictionary) -> void:
 	if s == null or not is_instance_valid(s) or s.dead:
 		return
 	var q = p.get("q")
+	if Pair.PAIR_ANEW:
+		Anew.sewing(c, s, q)
+		return
 	var t := 0.0
 	if q != null and is_instance_valid(q) and q.h2 != null and q.h2.act != null and q.h2.acts()[q.h2.act["i"]]["id"] == "quill:write":
 		t = q.h2.act["t"]

@@ -263,7 +263,7 @@ function pose(p: Partial<Bones>, l: V3, r: V3, le: number, re: number, w: readon
 }
 let room: Px | null = null;
 /** THE RIGHT EYE'S SHARE OF THE VIEW, `t` seconds after the mask has closed over us. */
-export function seenAt(t: number): Px {
+export function seenAt(t: number, anew: ((pose: Partial<Bones>, k: number, can: { w: number; h: number; ax: number; ay: number }, deg: number, t: number) => Px) | null = null): Px {
   room ??= throughIt();
   const out = new Px(SEEN.w, SEEN.h);
   for (let y = 0; y < SEEN.h; y++) out.d.set(room.d.subarray(((y + SEEN.y) * room.w + SEEN.x) * 4, ((y + SEEN.y) * room.w + SEEN.x + SEEN.w) * 4), y * SEEN.w * 4);
@@ -271,8 +271,10 @@ export function seenAt(t: number): Px {
   for (const k of Object.keys(KEYS[2][1])) if (!/In$/.test(k)) q[k] = along1(KEYS.map(([a]) => a), KEYS.map(([, p]) => ((p as Record<string, number>)[k] ?? 0)), t);
   const go = cl01((t - LOOK.go) / (LOOK.hit - LOOK.go));
   const K = 5 + 4.5 * go * go;
-  const can = { w: SEEN.w, h: SEEN.h, ax: SEEN.w / 2 - 6 - 20 * go, ay: Math.round(70 * K + SEEN.h / 2 - 12 + 46 * go) };
-  const him = paintGreat(q as Partial<Bones>, { fling: 0, armed: true }, -52, K, can, t);
+  // (`anew`: him painted anew, a taller body, a smaller face: as great on the picture as the old one's, and before our eye)
+  const N = K * 1.12;
+  const can = { w: SEEN.w, h: SEEN.h, ax: SEEN.w / 2 - 6 - 20 * go, ay: anew ? Math.round(SEEN.h / 2 + 79 * N - 8 - 46 * go - 34 * sm(LOOK.back - 0.1, LOOK.go - 0.03, t)) : Math.round(70 * K + SEEN.h / 2 - 12 + 46 * go) };
+  const him = anew ? anew(q as Partial<Bones>, N, can, -52, t) : paintGreat(q as Partial<Bones>, { fling: 0, armed: true }, -52, K, can, t);
   for (let i = 0; i < him.d.length; i += 4) if (him.d[i + 3]) out.d.set(him.d.subarray(i, i + 4), i);
   if (go > 0) point(out, SEEN.w / 2, SEEN.h / 2 - 2, 5 + 150 * go ** 2.6, [SEEN.w / 2 - 34, SEEN.h * 0.8]);
   return out;

@@ -194,7 +194,8 @@ func say(m, text: String, secs := float(TALK["secs"])) -> void:
 	P["say_t"] = secs
 	P["say_secs"] = secs
 	P["say_at"] = mir if d <= near else h + (mir - h) / d * near
-	P["say_lift"] = float(TALK["lift"]) if d <= near else 40.0
+	# (she painted anew is taller: her mirror's words clear of what stands over her, and of her own line while it is up)
+	P["say_lift"] = float(TALK["lift"]) if d <= near else ((62.0 + (20.0 if m._said_t > 0.0 else 0.0)) if preload("res://scripts/gqueen_anew.gd").GQUEEN_ANEW else 40.0)
 
 
 func tick(m, dt: float, _dist: float, _hero) -> bool:
@@ -376,7 +377,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				return
 			var live := 0
 			for o in m.mgr.list:
-				if is_instance_valid(o) and not o.dead and o.kind == "reflection":
+				# (THE CROWDS, horde.gd: the floor's own hundreds of them are not hers, and she would never call one)
+				if is_instance_valid(o) and not o.dead and o.kind == "reflection" and (not preload("res://scripts/horde.gd").HORDES or o.has_meta("hers")):
 					live += 1
 			var n := mini(phase_of(m) + 1, MOST - live)
 			for i in n:
@@ -386,6 +388,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 					continue
 				c.h2.step_out_at(g[0], g[1])
 				c.h2.a1["out_done"] = 1
+				c.set_meta("hers", true)
 				c.state = "chase"
 				c.xp = 0
 		"gqueen:shatter":
@@ -402,6 +405,9 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 
 
 func died(m) -> void:
+	# (painted anew, off: her copies of him turn to glass with her, and break: gqueen_anew_fall.gd)
+	if preload("res://scripts/gqueen_anew.gd").GQUEEN_ANEW:
+		load("res://scripts/gqueen_anew_fall.gd").take(m)
 	# (her poison gone; her mirror cracks across and tells the truth)
 	for p in m.mgr.perils.list:
 		if str(p.get("a1", "")) == "gqueen:cloud":

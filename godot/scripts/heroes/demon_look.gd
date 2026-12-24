@@ -57,7 +57,7 @@ class _Body extends Node2D:
 
 func _ready() -> void:
 	super()
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/demon_fire.json"))
+	var d: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/demon_fire.json"))
 	_fp = d["pics"]
 	_points = int(d["points"])
 	_lens = d["lens"]

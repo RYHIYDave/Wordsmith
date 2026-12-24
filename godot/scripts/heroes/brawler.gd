@@ -124,7 +124,7 @@ func stance() -> String:
 func _init(hero) -> void:
 	super(hero, "brawler")
 	Talents.ready_up()
-	V = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/veteran.json"))
+	V = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/veteran.json"))
 	R = V["rules"]
 	TUNE = V["tune"]
 	MOVES = V["moves"]
@@ -214,8 +214,8 @@ func step(dt: float, way: Vector2, hooked: bool) -> bool:
 	_tick(dt)
 	if not h.alive or h.scene_pace > 0.0:
 		return false
-	var fire: bool = Input.is_action_pressed("attack") or h.auto_attack
-	var cast: bool = Input.is_action_pressed("whirl") or h.auto_whirl
+	var fire: bool = (Input.is_action_pressed("attack") or h.auto_attack) and h.shut_i != 0
+	var cast: bool = (Input.is_action_pressed("whirl") or h.auto_whirl) and h.shut_i != 1
 	h.auto_attack = false
 	h.auto_whirl = false
 	var evade: Vector2 = h.auto_lunge
@@ -358,7 +358,7 @@ func _press(kind: String, at := Vector2.ZERO) -> bool:
 		before.append(q["id"])
 	# (THE FIRST LEVELS: not before its level, as every hero's move (kit.gd _use_skill): at level 1 his kick and his jump worked, the HUD
 	# hiding them; the bug hunt's sixth round, 25 Nov 2026)
-	if not h.move_open(2 if kind == "swipe" else (0 if kind == "tap" else 1)):
+	if not h.answers(2 if kind == "swipe" else (0 if kind == "tap" else 1)):
 		return true
 	if B2.on:
 		return _press2(kind, at, before)

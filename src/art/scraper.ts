@@ -152,10 +152,17 @@ export interface SrPose {
   /** Grains its moves throw off (place, colour, size), laid over its picture; and lights. */
   chips: [V3, string, number][];
   flares: [V3, number, number][];
+  /** FOR ITS ENTRANCE ALONE (art/pair_scene.ts): each arm's elbow, and which way its claw points and lies (its back's way up), its own frame; unsaid, as its hand and elbow have it. */
+  grip?: [Grip, Grip];
+}
+export interface Grip {
+  elbow: V3;
+  fwd: V3;
+  up: V3;
 }
 
 /** Its stand: heavy and still; it breathes, its plates lifting a little; its antennae sweep slowly, each its own way; its claws open and shut by turns; ink drips off them. */
-function standPose(t: number): SrPose {
+export function standPose(t: number): SrPose {
   const a = (Math.PI * 2 * t) / SR_STAND.period;
   const ant = (side: number): [number, number][] => ANT_REST.map(([round, up], i) => [round + 10 * Math.sin(a + side * 2 + i * 0.5) * (i / 3), up + 6 * Math.sin(a + side * 1.3 + i * 0.6)]);
   const drip: [V3, string, number][] = [];
@@ -532,7 +539,7 @@ function poseOf(which: string, t: number): SrPose {
 // ITS PAINTER
 
 /** A point of its own frame, where it is: turned and moved with its body. */
-function worldOf(P: SrPose, p: V3): V3 {
+export function worldOf(P: SrPose, p: V3): V3 {
   const cy = Math.cos(P.yaw * D), sy = Math.sin(P.yaw * D);
   const cp = Math.cos(P.pitch * D), sp = Math.sin(P.pitch * D);
   const cr = Math.cos(P.roll * D), sr = Math.sin(P.roll * D);
@@ -597,7 +604,7 @@ export function tailOf(P: Pick<SrPose, 'abd'>): { pts: V3[]; dirs: V3[] } {
 }
 
 /** THE SCRAPER AS SOLIDS: its shell and its plates, its tail and fan, its claws, its eight legs, its antennae and eyes. */
-function scraperBits(P: SrPose, put: Put): void {
+export function scraperBits(P: SrPose, put: Put): void {
   const W = (p: V3): V3 => worldOf(P, p);
   const T = (v: V3): V3 => turned(P, v);
   const X: V3 = [1, 0, 0];
@@ -679,14 +686,15 @@ function scraperBits(P: SrPose, put: Put): void {
   for (const [k, side] of [[0, 1], [1, -1]] as const) {
     const sh: V3 = [SHOULDER[0], side * SHOULDER[1], SHOULDER[2]];
     const hand = P.hands[k];
-    const elbow: V3 = [(sh[0] + hand[0]) / 2 - 4, (sh[1] + hand[1]) / 2 + side * 11, Math.max(sh[2], hand[2]) + 5];
+    const G = P.grip?.[k];
+    const elbow: V3 = G ? G.elbow : [(sh[0] + hand[0]) / 2 - 4, (sh[1] + hand[1]) / 2 + side * 11, Math.max(sh[2], hand[2]) + 5];
     const wrist = lerpV(elbow, hand, 0.62);
     put(`arm${k}`, `upper${k}`, { k: 'rod', a: W(sh), b: W(elbow), ra: 4.6, rb: 4.4, ramp: SODDEN });
     put(`arm${k}`, `elbow${k}`, { k: 'ball', c: W(elbow), ax: [T([5, 0, 0]), T([0, 5, 0]), T([0, 0, 5])], skin: rolledSkin(SODDEN, 61 + k) });
     put(`arm${k}`, `fore${k}`, { k: 'rod', a: W(elbow), b: W(wrist), ra: 5, rb: 6, ramp: INK });
-    const fwd = norm(sub(hand, elbow), [1, 0, 0]);
-    const inward = norm(cross([0, 0, side], fwd), [0, -side, 0]);
-    const up = norm(cross(fwd, inward));
+    const fwd = G ? norm(G.fwd) : norm(sub(hand, elbow), [1, 0, 0]);
+    const inward = norm(cross(G ? mul(G.up, side) : [0, 0, side], fwd), [0, -side, 0]);
+    const up = G ? norm(G.up) : norm(cross(fwd, inward));
     put(`arm${k}`, `palm${k}`, { k: 'ball', c: W(hand), ax: [T(mul(fwd, PALM_R[0])), T(mul(inward, PALM_R[1])), T(mul(up, PALM_R[2]))], skin: inkSkin(P.glint) });
     // (a plate of page stuck on the palm's back, its writing running across it)
     const pc = add(add(hand, mul(up, PALM_R[2] * 0.85)), mul(fwd, -3));

@@ -87,7 +87,20 @@ class Loader extends ResourceFormatLoader:
 		var each := b.decode_u32(12)
 		var n := b.decode_u32(16)
 		var at := 52 + n * 4
-		var dots := b.slice(at).decompress(w * h * each, FileAccess.COMPRESSION_ZSTD)
+		if each == 4:
+			# (a sheet kept in all its colours, tools/pack_pictures.py whole: a picture as any other, with no list)
+			var img := Image.new()
+			if img.load_webp_from_buffer(b.slice(at)) != OK or img.get_width() != w or img.get_height() != h:
+				return ERR_FILE_CORRUPT
+			return ImageTexture.create_from_image(img)
+		var dots: PackedByteArray
+		if each > 256:
+			# (ONE BODY, SEVEN WEAPONS: its dots lie in a file with those of the other weapons' sheets of its name: pack_pictures.py `sets`)
+			each -= 256
+			var off := b.decode_u64(at + 16)
+			dots = FileAccess.get_file_as_bytes(p.get_base_dir().path_join(b.slice(at + 32).get_string_from_utf8())).decompress(b.decode_u64(at + 24), FileAccess.COMPRESSION_ZSTD).slice(off, off + w * h * each)
+		else:
+			dots = b.slice(at).decompress(w * h * each, FileAccess.COMPRESSION_ZSTD)
 		if dots.size() != w * h * each:
 			return ERR_FILE_CORRUPT
 		var tex := ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_LA8 if each == 2 else Image.FORMAT_L8, dots))
@@ -105,8 +118,32 @@ static func list_beside(png: String) -> Texture2D:
 	if img.is_compressed():
 		img.decompress()
 	img.convert(Image.FORMAT_RGBA8)
+	# (its first row: a second is another light's, which only the figure's own look-up knows)
+	if img.get_height() > 1:
+		img.crop(img.get_width(), 1)
 	var cols := img.get_data()
 	return Loader.list_of(cols.hex_encode().md5_text(), cols)
+
+
+## THE LONG LISTS THAT GO WITH THE FIGURES (their .json: which picture of a sheet is which), packed as the game is built (tools/pack_pictures.py `lists`): a fifth
+## of the room on the disk, word for word the same. Whoever reads one asks here, by the .json's own name, and need not know which of the two is in the app.
+static func words(json: String) -> String:
+	if not FileAccess.file_exists(json) and FileAccess.file_exists(_packed_words(json)):
+		var b := FileAccess.get_file_as_bytes(_packed_words(json))
+		if b.decode_u32(0) > 0:
+			return b.slice(4).decompress(b.decode_u32(0), FileAccess.COMPRESSION_ZSTD).get_string_from_utf8()
+		# (one of a body's, packed together: how far in, how long, in which file)
+		var all := FileAccess.get_file_as_bytes(_packed_words(json).get_base_dir().path_join(b.slice(12).get_string_from_utf8()))
+		return all.slice(4).decompress(all.decode_u32(0), FileAccess.COMPRESSION_ZSTD).slice(b.decode_u32(4), b.decode_u32(4) + b.decode_u32(8)).get_string_from_utf8()
+	return FileAccess.get_file_as_string(json)
+
+
+static func words_here(json: String) -> bool:
+	return FileAccess.file_exists(json) or FileAccess.file_exists(_packed_words(json))
+
+
+static func _packed_words(json: String) -> String:
+	return json.replace("res://assets/", "res://assets/ink/") + ".zst"
 
 
 ## Such a sheet told of its list.
@@ -210,6 +247,12 @@ static func _reads(m: ShaderMaterial, l: Texture2D) -> void:
 	m.set_meta(&"ink_of", l.get_instance_id())
 
 
+## Whether a material looks its picture's colours up by itself: the bosses painted anew and the small ones of the city, the palace and the mountain
+## (anew.gd ink, dunefolk/ink.gd: their light, their cut and their tint are in the same shader); and their shadows and kept lights, which read the places alone (`looks_up`). It is left as it is.
+static func looks_up(m: Material) -> bool:
+	return m != null and (m.has_meta(&"clips") or m.has_meta(&"figure") or m.has_meta(&"looks_up"))
+
+
 static func wear(node: Node2D, tex: Texture2D) -> void:
 	node.texture = tex
 	if any:
@@ -219,7 +262,7 @@ static func wear(node: Node2D, tex: Texture2D) -> void:
 ## The node's material made to read `tex`. None of its own: the list's, one for all who show it. One the game shares among many
 ## (`shared`): a copy of it for this list. One of the node's own: taught, and given this list.
 static func dress(node: CanvasItem, tex: Texture2D) -> void:
-	if not any:
+	if not any or looks_up(node.material):
 		return
 	var s := sheet_of(tex) if tex != null else null
 	if node.material != null and not (node.material is ShaderMaterial):
@@ -460,8 +503,10 @@ static func unread(root: Node, out := []) -> Array:
 		var n: CanvasItem = root
 		while n.use_parent_material and n.get_parent() is CanvasItem:
 			n = n.get_parent()
-		if n.material == null or not n.material.has_meta(&"ink_of") or int(n.material.get_meta(&"ink_of")) != l.get_instance_id():
-			out.append("%s under %s (%s)" % [root.name, root.get_parent().name, root.get_parent().get_script().resource_path if root.get_parent().get_script() != null else "no script"])
+		if looks_up(n.material):
+			pass
+		elif n.material == null or not n.material.has_meta(&"ink_of") or int(n.material.get_meta(&"ink_of")) != l.get_instance_id():
+			out.append("%s under %s (%s) shows %s" % [root.name, root.get_parent().name, root.get_parent().get_script().resource_path if root.get_parent().get_script() != null else "no script", sheet_of(root.texture).resource_path.get_file()])
 	for c in root.get_children():
 		unread(c, out)
 	return out

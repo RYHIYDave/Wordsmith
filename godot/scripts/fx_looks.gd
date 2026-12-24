@@ -119,6 +119,10 @@ static func ready_up() -> void:
 	# (FLOOR 2'S WALL CLIMBERS: scraps of their crimson robe off them, and a little blood, as off the other cultists: art/wall_cultist.ts
 	# ROBE; climber.gd)
 	MATTER["climber8"] = {"bits": PackedColorArray([Color("#7e2434"), Color("#4e1222")]), "sparks": false, "blood": true, "dust": false}
+	# (THE HEADSMAN PAINTED ANEW: scraps of his black and oxblood coat, and no stone; his heads: hair and a little blood)
+	for k in ["headsman_anew", "headsman_fight"]:
+		MATTER[k] = {"bits": PackedColorArray([Color("#4a1226"), Color("#1c1230"), Color("#2c1a3c")]), "sparks": false, "blood": false, "dust": false}
+	MATTER["headsman_head"] = {"bits": PackedColorArray([Color("#38283c"), Color("#5c3a34")]), "sparks": false, "blood": true, "dust": false}
 	var w3: Dictionary = raw["words3"]
 	HEAVY = ramp_of(w3["HEAVY"])
 	DUST = ramp_of(w3["DUST"])

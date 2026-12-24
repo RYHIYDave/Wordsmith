@@ -419,6 +419,7 @@ func _thing(what: String, at: Vector2, n: int) -> void:
 	var node := _Thing.new()
 	node.q = self
 	node.what = what
+	node.vial = what == "page" and n == 1 and preload("res://scripts/places_anew.gd").ON.has(14)
 	node.at = at
 	node.position = Iso.to_screen(at.x, at.y)
 	main.hero.get_parent().add_child(node)
@@ -550,6 +551,12 @@ class _Thing extends Node2D:
 	var _pic
 	var _mote := 0.0
 	var _own: Sprite2D
+	var vial := false
+	var lift := 0.0
+
+	func _draw() -> void:
+		if vial:
+			load("res://scripts/house_anew.gd").draw_vial(self, Vector2(0, -lift), age)
 
 	func _ready() -> void:
 		_pic = Loot._FilmPic.new()
@@ -564,7 +571,11 @@ class _Thing extends Node2D:
 			return
 		var d := position.y / 16.0
 		var pop := sin(age / 0.4 * PI) * 9.0 if age < 0.4 else 0.0
-		if what == "page" and QOF.on():
+		# (THE HOUSE OF QUIET PAINTED ANEW, off: the Physician's is a sealed vial with a bead of light in it: house_anew.gd)
+		if what == "page" and vial:
+			lift = pop * 2.0
+			queue_redraw()
+		elif what == "page" and QOF.on():
 			_pic.visible = false
 			if _own == null:
 				_own = QOF.picture("seal")

@@ -1,0 +1,1 @@
+{"gqueen_anew":{"sides":8,"lists":[{"name":"idle","fps":10},{"name":"walk","fps":12},{"name":"attack","fps":30},{"name":"die","fps":20},{"name":"reel","fps":30},{"name":"glassIn","fps":30},{"name":"glassOut","fps":30},{"name":"reflect","fps":30},{"name":"shatter","fps":30}]}}

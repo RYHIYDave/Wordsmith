@@ -22,6 +22,8 @@
 ##          and must be OFF in the code, or OFF here does not mean off. No `only=`, `shots=`, `place=`, `cls=`: those are for checks.
 ##   the switch   the script under res://scripts/ and the static var in it that is the row's (its first, if it has several). A BUILD THAT DOES
 ##          NOT HAVE IT DOES NOT SHOW THE ROW, so a row may stand here before its parts have come in.
+##   what else it needs (left out: nothing)   [ids]: rows that come on with it, and the page says so; one of them turned off turns it off too
+## "all" is no row of its own: it turns every other on, or off (`with_all`).
 ## The list scrolls under the finger, however many there are. Then: `--only=testpage` (check_test_page.gd).
 extends RefCounted
 
@@ -29,15 +31,22 @@ extends RefCounted
 static var TEST_PAGE := true
 
 const ROWS := [
+	["all", "Everything new", "One press turns on all of it, another turns it all off.", [], ["test_page.gd", "TEST_PAGE"]],
 	["run", "The new way to play", "One floor is one run, one life, a floor of the day, rifts.", ["run=1"], ["one_run.gd", "RUN"]],
 	# (it comes on with the row over it, test_page_panel.gd; off beside it, the runs have today's few monsters: `flags`)
 	["crowds", "Crowds", "Very many small enemies. The phone decides how many.", ["hordes=1"], ["horde.gd", "HORDES"]],
-	# (THE HEROES' ROWS, docs/audit/2026-12-24/briefs/join-heroes.md: the six of today with all that is new on them; each row alone, any two, or all)
-	["paint", "New paint and new blows", "The six heroes painted anew, their new blows, fire, ice and words.",
-		["warrioranew=1", "warriormoves=1", "paintedmoves=1", "rangeranew=1", "mageanew=1", "brawleranew=1", "tinkereranew=1", "tinkturrets=1", "demonhero=1", "heroglowbehind=1",
-		"swipetrue=1", "fireanew=1", "cardstrue=1", "talentstrue=1", "heroedge=1", "crowdblows=1"], ["warrior_anew.gd", "ON"]],
-	["heroes6", "The six new heroes", "All open: pick one under NEW GAME.", ["heroes6=1", "heroes6open=1", "heroedge=1", "crowdblows=1"], ["heroes/six.gd", "HEROES6"]],
 	["swipehold", "Swipe rolls, hold it for more", "Swipe rolls, swipe and hold is the big move.", ["swipeholdall=1", "heroedge=1", "crowdblows=1"], ["aimed.gd", "SWIPE_HOLD_ALL"]],
+	# (THE HEROES' ROWS, docs/audit/2026-12-24/briefs/join-heroes.md: the six of today with all that is new on them; each row alone, any two, or all)
+	["paint", "New paint and new blows", "The six heroes you know, painted anew, with new blows.",
+		["warrioranew=1", "warriormoves=1", "paintedmoves=1", "rangeranew=1", "mageanew=1", "brawleranew=1", "tinkereranew=1", "tinkturrets=1", "demonhero=1", "heroglowbehind=1",
+		"swipetrue=1", "cardstrue=1", "talentstrue=1", "heroedge=1", "crowdblows=1"], ["warrior_anew.gd", "ON"]],
+	["heroes6", "The six new heroes", "All open: pick one under NEW GAME.", ["heroes6=1", "heroes6open=1", "heroedge=1", "crowdblows=1"], ["heroes/six.gd", "HEROES6"]],
+	["melds", "New attacks and melds", "Fire, ice, lightning, poison and the melds look new.", ["swipetrue=1", "fireanew=1"], ["attack_kit.gd", "ON"]],
+	["floors", "The new floors", "All twenty floors and the last hall painted anew.", ["placesanew=all"], ["places_anew.gd", "ON"]],
+	["town", "The new town", "The first town and its people painted anew.", ["townanew=1"], ["town_anew.gd", "TOWN_ANEW"]],
+	["fights", "The new boss fights", "New bodies, new moves, new entrances, new sounds.", ["newfights=1"], ["anew.gd", "NEW_FIGHTS"]],
+	["monsters", "The new monsters", "The small ones of the prison, mountain, city and palace.",
+		["deadanew=1", "cultanew=1", "mountainsmall=1", "mountaintwo=1", "dancersanew=1", "citysmall=1", "citytwo=1", "palacesmall=1", "palaceguards=1", "smalltrolls=1"], ["city_small.gd", "CITY_SMALL_ANEW"]],
 ]
 
 const HOME := "user://"
@@ -149,6 +158,46 @@ static func _write(path: String, text: String) -> bool:
 		return false
 	f.store_string(text)
 	return f.get_error() == OK
+
+
+# --- rows that go together ---
+
+## The name of the row `id`.
+static func name_of(id: String) -> String:
+	for r in ROWS:
+		if r[0] == id:
+			return r[1]
+	return id
+
+
+## `on` with the row `id` pressed: [the rows on now, what else changed with it: ids]. What needs another turns it on; what another needs, turned off,
+## takes that one with it. "all" stands on while every other row does.
+static func pressed(on_: Array, id: String) -> Array:
+	var every: Array = rows().map(func(r): return r[0])
+	if id == "all":
+		return [[] if on_.has("all") else every, []]
+	var out := on_.filter(func(q): return q != "all")
+	var also: Array = []
+	if out.has(id):
+		out.erase(id)
+		for r in rows():
+			if r.size() > 5 and r[5].has(id) and out.has(r[0]):
+				out.erase(r[0])
+				also.append(r[0])
+	else:
+		out.append(id)
+		for r in rows():
+			if r[0] == id and r.size() > 5:
+				for q in r[5]:
+					if not out.has(q):
+						out.append(q)
+						also.append(q)
+		# (the crowds come on with the new way to play; their own row turns them off again)
+		if id == "run" and not out.has("crowds"):
+			out.append("crowds")
+	if every.all(func(q): return q == "all" or out.has(q)):
+		out.append("all")
+	return [out, also]
 
 
 # --- whose phone it is ---

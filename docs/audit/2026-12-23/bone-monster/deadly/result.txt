@@ -1,0 +1,18 @@
+middling: fell in 0 of 12 fights, most in one 0; blows 17, average 8%, biggest 23% (at the top of its roll 30%)
+   burst: used 48, of them 0 struck, 0 blows
+   devour: used 26, of them 5 struck, 5 blows, average 17%, biggest 23%
+   fan: used 12, of them 0 struck, 0 blows
+   floorArms: used 26, of them 8 struck, 8 blows, average 5%, biggest 6%
+   rain: used 11, of them 4 struck, 4 blows, average 4%, biggest 4%
+never: fell in 0 of 12 fights, most in one 0; blows 49, average 9%, biggest 28% (at the top of its roll 29%)
+   burst: used 47, of them 0 struck, 0 blows
+   devour: used 22, of them 12 struck, 12 blows, average 16%, biggest 28%
+   fan: used 12, of them 7 struck, 7 blows, average 15%, biggest 21%
+   floorArms: used 22, of them 15 struck, 15 blows, average 5%, biggest 7%
+   rain: used 10, of them 9 struck, 15 blows, average 4%, biggest 6%
+far: fell in 0 of 2 fights, most in one 0; blows 13, average 5%, biggest 7% (at the top of its roll 7%)
+   burst: used 8, of them 0 struck, 0 blows
+   floorArms: used 6, of them 4 struck, 4 blows, average 6%, biggest 7%
+   rain: used 7, of them 6 struck, 9 blows, average 5%, biggest 6%
+least warning: {'devour': 1.18, 'fan': 1.29, 'floorArms': 1.3, 'rain': 0.85}
+least time from the end of it to his next move: {'burst': 0.0, 'devour': 0.0, 'fan': 0.0, 'floorArms': 0.0, 'rain': 0.0}

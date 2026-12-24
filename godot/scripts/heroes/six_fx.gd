@@ -15,10 +15,10 @@ var _inks: Array = []
 
 static func of(id: String):
 	var p := "res://assets/heroes/%s_anew_fx" % id
-	if not FileAccess.file_exists(p + ".json"):
+	if not preload("res://scripts/ink.gd").words_here(p + ".json"):
 		return null
 	var out = new()
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(p + ".json"))
+	var d: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words(p + ".json"))
 	out.at = d["at"]
 	out._inks = d.get("inks", [])
 	out._png = p + ".png"

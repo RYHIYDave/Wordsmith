@@ -46,6 +46,8 @@ const BACK := 0.002
 const SHADOW_SHEET := "res://assets/looks/town.png"
 const SHADOW_PICS := "res://assets/looks/town_pics.json"
 
+## (THE TOWN PAINTED ANEW, town_anew.gd: it shows the hatch and the cage in place of the pictures here, by this same clock; or null)
+var anew = null
 var stands: Node2D           # the depth-sorted layer
 var flats: Node2D            # what lies on the floor
 var at := Vector2(20.5, 18.5)
@@ -86,7 +88,7 @@ func _ready() -> void:
 	_front = _sprite(stands, top, (d + FRONT) * Iso.HH)
 	var sp = JSON.parse_string(FileAccess.get_file_as_string(SHADOW_PICS)).get("soft shadow")
 	if sp != null:
-		_shadow.texture = load(SHADOW_SHEET)
+		_shadow.texture = load(SHADOW_SHEET) if anew == null else null
 		_shadow.region_rect = Rect2(sp[0], sp[1], sp[2], sp[3])
 		_shadow.offset = -Vector2(sp[4], sp[5])
 	_shadow.visible = false
@@ -121,6 +123,9 @@ func _pic(s: Sprite2D, tex: Texture2D, pics: Array, i: int) -> void:
 
 
 func _still(which: String) -> void:
+	if anew != null:
+		anew.show_cage(0.0 if which == "before" else 1.0, null if which == "before" else 0.0, 1.0)
+		return
 	var w: Dictionary = _stills[which]
 	_pic(_flat, _stills_tex, _stills["pics"], int(w["flat"]))
 	_pic(_back, _stills_tex, _stills["pics"], int(w["back"]))
@@ -140,7 +145,7 @@ func show_after() -> void:
 	_let_go()
 	state = "after"
 	_still("after")
-	_shadow.visible = _shadow.texture != null
+	_shadow.visible = _shadow.texture != null and anew == null
 	_shadow.modulate.a = 1.0
 
 
@@ -232,12 +237,16 @@ func _finish() -> void:
 
 func _show_frame() -> void:
 	var pics: Array = _film["pics"]
-	_pic(_flat, _film_tex, pics, int(_film["flat"][frame]))
-	_pic(_back, _film_tex, pics, int(_film["back"][frame]))
-	_pic(_front, _film_tex, pics, int(_film["front"][frame]))
 	lift = float(_film["lift"][frame])
+	if anew != null:
+		var B: Dictionary = _film["beats"]
+		anew.show_cage(clampf(float(_film["open"][frame]) / 23.0, 0.0, 1.0), lift, clampf((frame - float(B["gateFrom"])) / (float(B["gateTo"]) - float(B["gateFrom"])), 0.0, 1.0))
+	else:
+		_pic(_flat, _film_tex, pics, int(_film["flat"][frame]))
+		_pic(_back, _film_tex, pics, int(_film["back"][frame]))
+		_pic(_front, _film_tex, pics, int(_film["front"][frame]))
 	# (its shadow comes with it, out of the shaft)
-	_shadow.visible = _shadow.texture != null and lift > -40.0
+	_shadow.visible = _shadow.texture != null and lift > -40.0 and anew == null
 	_shadow.modulate.a = clampf(1.0 + lift / 40.0, 0.0, 1.0)
 	if hero != null and not _stepping and not _stepped:
 		hero.world = at

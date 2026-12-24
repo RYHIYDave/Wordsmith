@@ -90,6 +90,23 @@ func run(main, hero, d: String) -> void:
 var hurts := false
 
 
+## (floor 10: out along the causeway to its far end, once he is at the gate: as check_run_time.gd _mid)
+var _out_on := false
+func _over_gate() -> bool:
+	var G = M.map.f10gate
+	var st = M.stone
+	if G == null or st == null or st.on_stone() or st._boss() == null or not (_out_on or h.world.distance_to(st.landing) < 1.3):
+		_out_on = false
+		return false
+	_out_on = true
+	h.auto_attack = false
+	h.auto_whirl = false
+	var to: Vector2 = G.at(clampf(G.along(h.world) + 1.2, -12.0, G.len + 0.4))
+	var g: Vector2 = to - h.world
+	h.auto_dir = Vector2((g.x - g.y) * 32.0, (g.x + g.y) * 16.0).normalized()
+	return true
+
+
 func _mid(_dt: float, _t: float) -> bool:
 	return false
 
@@ -113,11 +130,12 @@ func _open_to(_target) -> bool:
 
 ## (check_heroes6_strength.gd: how near he goes to strike; whether his hold is worth pressing now)
 func _reach_of(was: float) -> float:
-	return was
+	return float({"necromancer": 1.8, "assassin": 1.8, "gladiator": 1.6, "cleric": 1.9}.get(h.cls, was))
 
 
 func _holds() -> bool:
-	return true
+	# (the six new heroes' holds want something first, favour or six shots: a hand that never lets go of the hold never taps)
+	return not h.cls in ["necromancer", "assassin", "gladiator", "cleric", "spellslinger", "cannoneer"] or Engine.get_process_frames() % 120 < 24
 
 
 ## (WS_AUTORUN_REAL=1: his life goes down as it does in play, he drinks a flask below two fifths of it, and if he falls the floor is over)
@@ -271,6 +289,14 @@ func _play(f: int, life_k: float) -> Dictionary:
 		replan -= dt
 		if M.place != "floor%d" % f:
 			break
+		if not hurts and _over_gate():
+			since = 0.0
+			continue
+		if h.held > 0.0 or h.scene_pace > 0.0:
+			# (a boss's entrance has him: that he comes no nearer meanwhile is no stall)
+			since = 0.0
+			hit_since = 0.0
+			continue
 		if stranded > 0.0 and replan > 0.0:
 			h.auto_dir = Vector2.ZERO
 			continue
@@ -377,7 +403,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 		# (A CHAINED RARE, held: nothing reaches him till his chains are broken, E within 2.4 tiles; a player after his word goes up
 		# to him and breaks them)
 		var chain = _held_chain(target)
-		see = see and _open_to(target)
+		see = see and _open_to(target) and (target is Spot or not M._monsters.shut_in(target))
 		if chain != null and dlen <= 2.2 and see and t - e_at > 1.5:
 			e_at = t
 			chains += 1
@@ -386,7 +412,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 		if stepping > 0.0 and t - step_at > stepping and see and dlen > 2.6 and dlen < 6.5 and not (target is Spot):
 			step_at = t
 			h.auto_lunge = target.world
-		if dlen <= (0.1 if target is Spot and not target.strike else (1.0 if target is Spot else (minf(reach, 2.0) if chain != null or (hurts and not (target is Spot) and target.boss and target.waits) else reach) + float(target.r))) and see:
+		if dlen <= (0.1 if target is Spot and not target.strike else (1.0 if target is Spot else (minf(reach, 2.0) if chain != null or (hurts and not (target is Spot) and target.boss and (target.waits or target.state == "sleep")) else reach) + float(target.r))) and see:
 			h.auto_dir = Vector2.ZERO
 			if to.length() > 0.01:
 				h._turn(to.normalized())
@@ -407,7 +433,8 @@ func _play(f: int, life_k: float) -> Dictionary:
 					vain += 1
 					if vain <= 3:
 						M._snap(dir + "/vain_%s_f%d_%d.png" % [h.cls, f, vain])
-					print("AUTORUN   struck in vain on floor %d at %s at %s at %s (%.1f of %.1f)" % [f, h.world, target.def.get("name", "?") if target.get("def") is Dictionary else "?", target.world, target.life, target.max_life])
+					print("AUTORUN   struck in vain on floor %d at %s at %s at %s (%.1f of %.1f), %s%s%s" % [f, h.world, target.def.get("name", "?") if target.get("def") is Dictionary else "?", target.world, target.life, target.max_life,
+						target.state, ", he waits" if target.waits else "", ", shut in" if M._monsters.shut_in(target) else ""])
 					# (twice in vain at the same one: let be for good)
 					var tried: int = int(vains.get(target.get_instance_id(), 0)) + 1
 					vains[target.get_instance_id()] = tried
