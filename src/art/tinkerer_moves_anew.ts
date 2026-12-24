@@ -3,7 +3,7 @@
 // Her stance, her run, her lengths and her wrench in her RIGHT hand are today's. WHEN a blow lands is the rules' own time: a toss leaves her hand 0.22 s
 // after the thumb (picture 7), the whistle calls at 0.28 s (picture 8).
 import { TINKERER_BODY as B, tinkererStance } from '../dev/sculpt_tinkerer';
-import { tinkerPose, tinkerStand } from '../dev/tinkerer_moves';
+import { FORE, foreStand, tinkerPose } from '../dev/tinkerer_moves';
 import { add, bonesAt, cross, dot, len, mul, norm, solve, sub } from './skeleton';
 import type { Bones, Key3, Posed, Skeleton, V3 } from './skeleton';
 
@@ -18,7 +18,7 @@ export interface More {
   gog: number; wink: number; dim: number;
 }
 export type P = Partial<Bones> & Partial<More>;
-const MORE: More = { az: 180, el: 40, wc: 0, over: 1, pod: 0, open: 0, spent: 0, paz: 0, pel: 0, gog: 0, wink: 0, dim: 0 };
+const MORE: More = { az: FORE.az, el: FORE.el, wc: 0, over: 0, pod: 0, open: 0, spent: 0, paz: 0, pel: 0, gog: 0, wink: 0, dim: 0 };
 export interface Move {
   name: string; n: number; keys: Key3[]; round?: boolean;
   /** The picture the blow lands in; the first after which the next may begin. */
@@ -36,7 +36,7 @@ export interface Move {
 }
 
 /** HOW SHE STANDS: the first picture of her stand as it is in the game. */
-export const STAND = tinkerPose(tinkerStand(), 0) as unknown as Bones;
+export const STAND = tinkerPose(foreStand(), 0) as unknown as Bones;
 const FIELDS = ['px', 'py', 'pz', 'yaw', 'pitch', 'roll', 'twist', 'bend', 'side', 'hunch', 'shrug', 'faceTurn', 'faceUp', 'faceTilt', 'lhx', 'lhy', 'lhz', 'rhx', 'rhy', 'rhz', 'le', 're',
   'lfx', 'lfy', 'lfz', 'lfp', 'lft', 'rfx', 'rfy', 'rfz', 'rfp', 'rft', 'lk', 'rk', 'lkUp', 'rkUp', ...Object.keys(MORE)] as string[];
 
@@ -89,25 +89,32 @@ function flow(keys: { f: number; p: P }[], round = false, steps = true): Key3[] 
 const at = (f: number, ...p: P[]): { f: number; p: P } => ({ f, p: Object.assign({}, ...p) as P });
 const move = (name: string, keys: { f: number; p: P }[], more: Partial<Move> = {}): Move => ({ name, n: keys[keys.length - 1].f + (more.round ? 0 : 1), ...more, keys: flow(keys, more.round, !/^(roll|fall|big_go|big_walk.*)$/.test(name)) });
 
+// THE FORWARD RULE (the owner, 24 Dec 2026; docs/audit/2026-12-23/HELPERS.md 27; measured by tools/tinkerer_fore_check.ts): her wrench hand stays before her
+// hip or her chest and her wrench's head points where she faces; it is never flung out behind her or to her side against a throw, as it was.
+const ahead = (az: number): number => { const a = ((az % 360) + 540) % 360 - 180; return Math.abs(a) > 90 ? FORE.az : Math.max(-22, Math.min(22, a)); };
 /** A hand from its own shoulder by the way SHE faces (forward, to her left, up), its elbow's swing. */
 const L = (x: number, y: number, z: number, e = 0): P => ({ lhIn: 1, lhx: x, lhy: y, lhz: z, le: e });
-const R = (x: number, y: number, z: number, e = 0): P => ({ rhIn: 1, rhx: x, rhy: y, rhz: z, re: e });
+/** Her wrench hand, kept before her: no further back than her hip, no further out than her shoulder; `RF`: as it is told (she is flung). */
+const RF = (x: number, y: number, z: number, e = 0): P => ({ rhIn: 1, rhx: x, rhy: y, rhz: z, re: e });
+const R = (x: number, y: number, z: number, _e = 0): P => RF(Math.max(8, x), Math.max(-1.5, Math.min(1, y)), Math.min(-6, z), 65);
 /** The same on her chest's own measure. */
 const LC = (x: number, y: number, z: number, e = 0): P => ({ lhIn: 0, lhx: x, lhy: y, lhz: z, le: e });
-const RC = (x: number, y: number, z: number, e = 0): P => ({ rhIn: 0, rhx: x, rhy: y, rhz: z, re: e });
-/** Her wrench free of her shoulder, its way from her fist. */
-const W = (az: number, el: number): P => ({ az, el, wc: 0, over: 0 });
+const RCF = (x: number, y: number, z: number, e = 0): P => ({ rhIn: 0, rhx: x, rhy: y, rhz: z, re: e });
+const RC = (x: number, y: number, z: number, _e = 0): P => RCF(Math.max(7, x), Math.max(-0.5, Math.min(1, y)), Math.min(-8.5, z), 12);
+/** Her wrench's way from her fist (`WF`: as it is told). */
+const WF = (az: number, el: number): P => ({ az, el, wc: 0, over: 0 });
+const W = (az: number, el: number): P => WF(ahead(az), Math.max(8, Math.min(62, el)));
 const WC = (az: number, el: number): P => ({ az, el, wc: 1, over: 0 });
 const FL = (x: number, y: number, z = 0, heel = 0, turn = 20, knee = 18): P => ({ lfx: x, lfy: y, lfz: z + (heel > 0 ? toes(heel) : 0), lfp: heel, lft: turn, lk: knee });
 const BR = (x: number, y: number, z = 0, heel = 0, turn = -20, knee = -18): P => ({ rfx: x, rfy: y, rfz: z + (heel > 0 ? toes(heel) : 0), rfp: heel, rft: turn, rk: knee });
 
 // ---------------------------------------------------------------------------------------------
-// THE TAP: a vial, three ways. The other arm swings the wrench out behind her against each.
+// THE TAP: a vial, three ways. Her wrench stays before her hip, its head forward.
 export const TAP_HIT = 7;
 /** ONE, UNDERHAND FROM THE HIP: she drops, winds right round to her left with the vial low behind her, and bowls it up and out, one long stride under it. */
-const E1: P = { ...FL(12, 2, 0, 0, 14, 12), ...BR(-9, -2, 0, 20, -30, -24), px: 2, pz: -4.5, yaw: -26, twist: -10, pitch: 4, bend: 2, side: 4, faceTurn: -8, faceUp: 6, faceTilt: -4, ...L(10, 0, 5, -10), ...RC(2, -7, -4, 50), ...W(196, 34) };
+const E1: P = { ...FL(12, 2, 0, 0, 14, 12), ...BR(-9, -2, 0, 20, -30, -24), px: 2, pz: -4.5, yaw: -26, twist: -10, pitch: 4, bend: 2, side: 4, faceTurn: -8, faceUp: 6, faceTilt: -4, ...L(10, 6, 0, 45), ...RC(2, -7, -4, 50), ...W(196, 34) };
 const tap1 = move('tap1', [
-  at(0, { az: -170 }),
+  at(0, {}),
   at(2, { ...FL(5, 3, 1.5, 0, 26, 24), ...BR(-6, -2, 0, 0, -26, -22), px: -3, pz: -6, yaw: 16, twist: 20, pitch: 4, bend: 12, side: -2, faceTurn: -4, faceUp: 4, ...L(-8, 7, -13, -6), ...RC(5, -9, -2, 40), ...W(-90, 62) }),
   at(5, { ...FL(4, 3, 4, -8, 30, 26), ...BR(-9, -3, 0, 0, -28, -26), px: -6, pz: -10.5, yaw: 34, twist: 32, pitch: 10, bend: 18, side: -6, hunch: 6, faceTurn: 0, faceUp: 6, faceTilt: 6, ...L(-17, 5, -6, 10), ...R(12, -10, 9, 20), ...W(24, 58) }),
   at(6, { ...FL(15, 2, 3, -10, 20, 16), ...BR(-10, -3, 0, 20, -24, -20), px: 3, pz: -10, yaw: 8, twist: 14, pitch: 12, bend: 14, side: -2, hunch: 4, faceTurn: 0, faceUp: 6, ...L(-19, 6, -5, 6), ...R(3, -16, 9, 20), ...W(-70, 44) }),
@@ -117,29 +124,29 @@ const tap1 = move('tap1', [
   at(15, E1), at(22),
 ], { hit: 7, next: 15, vial: [2, 6.9] });
 /** TWO, OVER THE SHOULDER: a pitcher's: the front knee up, the back bent like a bow, and the whole of her comes over the front foot, the back leg flying up. */
-const E2: P = { ...FL(14, 2, 0, 0, 10, 10), ...BR(-4, -3, 0, 14, -26, -20), px: 4, pz: -5, yaw: -22, twist: -12, pitch: 8, bend: 12, side: 2, faceTurn: -8, faceUp: 6, ...L(9, -5, -8, 10), ...RC(3, -6, -2, 60), ...W(190, 44) };
+const E2: P = { ...FL(14, 2, 0, 0, 10, 10), ...BR(-4, -3, 0, 14, -26, -20), px: 4, pz: -5, yaw: -22, twist: -12, pitch: 8, bend: 12, side: 2, faceTurn: -8, faceUp: 6, ...L(10, 1, -8, 45), ...RC(3, -6, -2, 60), ...W(190, 44) };
 const tap2 = move('tap2', [
   at(0, E1),
   at(2.4, { ...FL(8, 2, 6, 6, 14, 14), ...BR(-9, -3, 0, 0, -44, -34), px: -4, pz: -3, yaw: 24, twist: 24, pitch: -8, bend: -10, side: 2, faceTurn: -2, faceUp: 6, ...L(-2, 11, 9, 0), ...R(12, -7, 3, 20), ...W(10, 50) }),
   at(5, { ...FL(9, 2, 15, 18, 14, 14), ...BR(-9, -3, 0, 8, -48, -38), px: -7, pz: -3.6, yaw: 40, twist: 36, pitch: -16, bend: -18, side: 4, faceTurn: 0, faceUp: 8, faceTilt: 6, ...L(-13, 5, 12, 0), ...R(17, -4, 5, 10), ...W(0, 30) }),
   at(6, { ...FL(22, 1, 5, -10, 8, 8), ...BR(-10, -3, 0, 30, -30, -22), px: 4, pz: -4, yaw: 16, twist: 14, pitch: -4, bend: -14, side: 0, faceTurn: 0, faceUp: 6, ...L(-17, 6, 9, 0), ...R(9, -16, 6, 10), ...W(-50, 40) }),
-  at(7, { ...FL(26, 1, 0, 0, 6, 6), ...BR(-14, -3, 5, 66, -14, -8), px: 17, pz: -7, yaw: -36, twist: -34, pitch: 20, bend: 12, side: -4, faceTurn: 2, faceUp: 2, ...L(18, 0, 6, 0), ...R(-12, -13, 7, 10), ...W(214, 46) }),
+  at(7, { ...FL(26, 1, 0, 0, 6, 6), ...BR(-14, -3, 5, 66, -14, -8), px: 17, pz: -7, yaw: -36, twist: -34, pitch: 20, bend: 12, side: -4, faceTurn: 2, faceUp: 2, ...L(18, 0, 6, 0), ...RF(10, 4.5, -7, 65), ...W(214, 46) }),
   at(8.4, { ...FL(26, 1, 0, 0, 6, 6), ...BR(-13, -3, 17, 84, -10, -4), px: 20, pz: -8.5, yaw: -46, twist: -42, pitch: 32, bend: 20, side: -6, faceTurn: 0, faceUp: 8, rkUp: -10, ...L(9, -9, -14, 0), ...R(-12, -11, 9, 10), ...W(200, 52) }),
   at(11, { ...FL(24, 1, 0, 0, 7, 7), ...BR(-9, -3, 12, 60, -14, -10), px: 16, pz: -7.5, yaw: -42, twist: -34, pitch: 22, bend: 18, side: -4, faceTurn: -4, faceUp: 8, ...L(5, -10, -13, 6), ...RC(-5, -9, 1, 40), ...W(200, 50) }),
   at(15, E2), at(22),
 ], { hit: 7, next: 15, vial: [1.5, 6.9] });
-/** THREE, BEHIND HER BACK, WITHOUT LOOKING: she turns away on her heel, grins the other way, and flicks it out behind her back with the wrench thrown up before her. */
-const E3: P = { ...FL(3, 4, 0, 0, 0, 4), ...BR(-3, -4, 0, 10, -60, -50), px: 0, pz: -4, yaw: -50, twist: -14, pitch: 0, bend: 4, side: 2, faceTurn: -50, faceUp: 8, faceTilt: 10, ...L(7, 6, -9, 0), ...RC(4, -6, -2, 60), ...W(190, 52) };
+/** THREE, SLAMMED DOWN BEFORE HER: up on her toes, the vial high over her head in her fist, and the whole of her drops behind it. (It was flicked out behind her
+ * back without looking: against the forward rule.) */
+const E3: P = { ...FL(16, 3, 0, 0, 14, 12), ...BR(-6, -3, 0, 22, -26, -20), px: 5, pz: -8, yaw: -18, twist: -10, pitch: 10, bend: 16, side: 2, faceTurn: -4, faceUp: 4, faceTilt: 4, ...L(11, 1, -9, 0), ...RC(7, 0, -10), ...W(0, 34) };
 const tap3 = move('tap3', [
-  at(0, E2, { az: -170 }),
-  at(2.6, { ...FL(12, 2, 0, 0, -4, 0), ...BR(4, -4, 5, 14, -50, -44), px: 6, pz: -8, yaw: -10, twist: 14, pitch: 6, bend: 16, side: 2, hunch: 6, faceTurn: 6, faceUp: 0, faceTilt: 0, ...L(-9, 9, -12, 0), ...RC(7, -8, -2, 40), ...W(-84, 58) }),
-  at(5, { ...FL(12, 2, 0, 18, -90, -80), ...BR(14, -3, 5, 10, -110, -100), px: 8, pz: -8.5, yaw: -86, twist: -20, pitch: 4, bend: 12, side: 4, faceTurn: -84, faceUp: 4, ...LC(-9, -5, -14, 0), ...RC(12, -7, 0, 20), ...W(-60, 46) }),
-  at(6, { ...FL(10, 3, 0, 14, -110, -100), ...BR(2, -4, 3, 6, -150, -136), px: 1, pz: -10, yaw: -112, twist: -14, pitch: 0, bend: 8, side: -4, faceTurn: -118, faceUp: 8, faceTilt: 6, ...LC(-10, -7, -13, 0), ...RC(12, -10, 6, 10), ...W(-110, 40) }),
-  at(7, { ...FL(11, 3, 0, 10, -116, -104), ...BR(-10, -4, 0, 0, -164, -150), px: 7, pz: -11.5, yaw: -126, twist: 8, pitch: 10, bend: 6, side: -8, faceTurn: -146, faceUp: 14, faceTilt: 12, ...L(19.4, -1, 5, 0), ...RC(9, -11, 14, 10), ...W(-172, 52) }),
-  at(8.4, { ...FL(11, 3, 0, 20, -116, -104), ...BR(-11, -4, 0, 0, -164, -150), px: 6, pz: -10.5, yaw: -122, twist: 14, pitch: 16, bend: 8, side: -8, faceTurn: -150, faceUp: 18, faceTilt: 14, ...L(17, 1, 10, 0), ...RC(7, -10, 16, 10), ...W(-186, 58) }),
-  at(11, { ...FL(10, 3, 0, 10, -112, -100), ...BR(-10, -4, 0, 0, -160, -146), px: 3, pz: -7, yaw: -112, twist: 8, pitch: 6, bend: 4, side: -4, faceTurn: -140, faceUp: 14, faceTilt: 14, ...L(16, 3, 2, 0), ...RC(6, -10, 9, 30), ...W(-184, 62) }),
-  at(13.5, { ...FL(6, 4, 1.5, 0, -60, -48), ...BR(-7, -4, 2, 4, -110, -98), px: -1, pz: -5, yaw: -84, twist: -2, pitch: 2, bend: 4, side: 0, faceTurn: -100, faceUp: 10, faceTilt: 12, ...L(12, 5, -5, 0), ...RC(5, -8, 2, 50), ...W(-176, 58) }),
-  at(16, E3, { az: -170 }), at(23, { az: -180 }),
+  at(0, E2),
+  at(2.6, { ...FL(9, 2, 0, 10, 14, 14), ...BR(-3, -3, 0, 20, -26, -22), px: 1, pz: -7, yaw: 6, twist: 8, pitch: 6, bend: 16, side: 0, faceTurn: 0, faceUp: 0, ...L(1, 7, -3, 0), ...RC(7, 0, -9), ...W(0, 46) }),
+  at(5, { ...FL(6, 3, 4, 34, 18, 16), ...BR(-5, -3, 0, 42, -24, -18), px: -4, pz: 0.6, yaw: 22, twist: 20, pitch: -14, bend: -18, side: 0, shrug: 0.4, faceTurn: 0, faceUp: 10, ...L(-9, 4, 16, 0), ...RC(8, 0, -8), ...W(0, 58) }),
+  at(6, { ...FL(18, 2, 5, -8, 12, 12), ...BR(-8, -3, 0, 44, -22, -16), px: 1, pz: -2, yaw: 14, twist: 14, pitch: -8, bend: -12, side: 0, shrug: 0.2, faceTurn: 0, faceUp: 4, ...L(-8, 3, 17, 0), ...RC(8, 0, -9), ...W(0, 48) }),
+  at(7, { ...FL(24, 2, 0, 0, 10, 10), ...BR(-10, -3, 0, 50, -18, -12), px: 13, pz: -14, yaw: -20, twist: -18, pitch: 24, bend: 22, side: 0, shrug: 0, faceTurn: 0, faceUp: -2, ...L(17, 0, -5, 0), ...RC(7, 0, -9), ...W(0, 22) }),
+  at(8.4, { ...FL(24, 2, 0, 0, 10, 10), ...BR(-10, -3, 0, 54, -18, -12), px: 14, pz: -17, yaw: -24, twist: -22, pitch: 28, bend: 26, side: 0, faceTurn: 0, faceUp: 0, ...L(13, -1, -13, 0), ...RC(7, 0, -9), ...W(0, 18) }),
+  at(11, { ...FL(22, 2, 0, 0, 11, 11), ...BR(-9, -3, 0, 40, -22, -16), px: 11, pz: -13, yaw: -22, twist: -16, pitch: 20, bend: 20, side: 0, faceTurn: 0, faceUp: 4, ...L(12, 0, -11, 0), ...RC(7, 0, -9), ...W(0, 26) }),
+  at(16, E3), at(23),
 ], { hit: 7, next: 16, vial: [1, 6.9] });
 
 // ---------------------------------------------------------------------------------------------
@@ -165,7 +172,7 @@ const hold = move('hold', [
 // ---------------------------------------------------------------------------------------------
 // THE ROLL: a tumble over her right shoulder, the wrench hugged across her; everything flies out of her pockets, and she snatches the last of it as she comes up.
 export const ROLL_WAY = 3 * (32 / Math.sqrt(2 / 3));
-const HUG: P = { ...RC(10, 1, -6.5, 30), ...WC(74, 26), ...LC(9.5, -2, -5, 20) };
+const HUG: P = { ...RCF(10, 1, -6.5, 30), ...WC(74, 26), ...LC(9.5, -2, -5, 20) };
 function over(f: number, a: number, high: number, tuck: number, x = 0): { f: number; p: P } {
   const t = a + 22, c = [Math.sin(t * D) * 9.5, Math.cos(t * D) * 9.5], hip = B.ankle + B.shank + B.thigh, px = x - c[0], pz = high - c[1] - hip, w = (a + 20) * D;
   const foot = (fw: number, dn: number): [number, number] => [px + fw * Math.cos(w) - dn * Math.sin(w), pz + hip - fw * Math.sin(w) - dn * Math.cos(w)];
@@ -181,7 +188,7 @@ const UP11: P = { ...ON, ...FL(12, 2, 0, 0, 16, 14), ...BR(-10, -3, 0, 26, -18, 
 const CATCH: V3 = [19, 6, 57];
 const roll = move('roll', [
   at(0), over(1, 40, 25, 0.3, 4), over(2, 88, 19.5, 0.8, 4), over(3, 132, 17.5, 1, 2), over(4, 178, 17.5, 1, 0), over(5, 224, 17.5, 1, 0), over(6, 268, 17.5, 1, 0), over(7, 308, 19.5, 0.8, 0),
-  at(9, UP9, L(11, 5, 8, 0)), at(10.4, UP11, L(13.5, 1, 13.5, 0), RC(2, -7, -3, 60), { ...W(186, 40), over: 0.6 }), at(12, { ...ON, pitch: 360 }),
+  at(9, UP9, L(11, 5, 8, 0)), at(10.4, UP11, L(13.5, 1, 13.5, 0), RC(2, -7, -3, 60), W(186, 40)), at(12, { ...ON, pitch: 360 }),
 ], {
   caught: [10, 12.6], way: (t) => ROLL_WAY * Math.min(1, t / 0.3),
   tools: [
@@ -194,7 +201,7 @@ const roll = move('roll', [
 
 // ---------------------------------------------------------------------------------------------
 // SALVO. The pod comes up out of her pack over her left shoulder on its arm and drops there: she gives under it. With each mark another bank of it unfolds
-// and she goes deeper under it, the wrench further out behind her against its weight, one eye shut. Let go: it throws her back on her heels.
+// and she goes deeper under it, the wrench before her hip, one eye shut. Let go: it throws her back on her heels.
 export const POD_R = 2.45;
 /** The pod: its middle from her left shoulder, by the way it points. */
 export function podFrame(s: Skeleton, q: Posed & More): { c: V3; x: V3; y: V3; z: V3 } {
@@ -209,7 +216,7 @@ export function podFrame(s: Skeleton, q: Posed & More): { c: V3; x: V3; y: V3; z
 function onPod(p: P): P {
   const q = { ...STAND, ...MORE, ...p } as unknown as Posed & More, s = solve(B, q), { c, x, y, z } = podFrame(s, { ...q, pod: 1 });
   const v = sub(add(c, add(mul(x, 6.5), add(mul(y, 0.6), mul(z, -2.1 * POD_R - 2.6)))), s.shoulderL);
-  return { ...p, ...L(v[0] - 1.6, v[1], v[2], -8), pod: 1 };
+  return { ...p, ...L(v[0] - 1.6, v[1], v[2], 30), pod: 1 };
 }
 const S1 = (b = 0): P => onPod({ ...FL(11, 3, 0, 0, 16, 14), ...BR(-9, -3, 0, 0, -36, -28), px: 0, pz: -6.5 - b, yaw: -24, twist: -10, pitch: 3, bend: 6 + b, side: -5, faceTurn: 0, faceUp: 2, faceTilt: 6, wink: 1, ...RC(-4, -9, -9, 30), ...W(206, 4 + b * 3), open: 1, paz: 0, pel: 5 - b });
 const S2 = (b = 0): P => onPod({ ...FL(15, 3, 0, 0, 14, 12), ...BR(-14, -4, 0, 4, -42, -32), px: 0, pz: -11 - b, yaw: -30, twist: -14, pitch: 7, bend: 9 + b, side: -7, hunch: 4, faceTurn: 0, faceUp: 0, faceTilt: 8, wink: 1, ...R(-12, -10, 2, 20), ...W(200, 14 + b * 3), open: 2, paz: 0, pel: 7 - b });
@@ -251,7 +258,7 @@ const big_end = move('big_end', [
   at(0, { ...K1, px: -17, pz: -11.5, lfx: 8, rfx: -2, pitch: -26, pel: 36 }),
   at(3, { ...onPod({ ...FL(4, 4, 0, -14, 18, 16), ...BR(-15, -6, 0, 0, -30, -24), px: -16, pz: -17, yaw: -24, twist: -4, pitch: -10, bend: 8, side: -2, faceTurn: 0, faceUp: 6, ...R(3, -15, 12, 10), ...W(-30, 66), open: 3, spent: 1, paz: 0, pel: 26 }) }),
   at(7, { ...onPod({ ...FL(5, 3, 0, 0, 20, 18), ...BR(-14, -5, 0, 6, -32, -26), px: -9, pz: -8, yaw: -20, twist: -6, pitch: 2, bend: 8, side: 0, faceTurn: 0, faceUp: 12, faceTilt: 6, ...RC(2, -10, 4, 40), ...W(60, 80), open: 1.6, spent: 1, paz: 0, pel: 30 }) }),
-  at(11, { ...FL(4, 3, 0, 0, 22, 20), ...BR(-6, -3, 2, 8, -26, -22), px: -3, pz: -3, yaw: -18, twist: -6, pitch: 0, bend: 4, side: 2, faceTurn: 0, faceUp: 16, faceTilt: 4, ...L(6, 8, 6, 0), ...RC(3, -6, 0, 60), ...W(150, 74), over: 0.4, pod: 0.5, open: 0, spent: 1, pel: 74 }),
+  at(11, { ...FL(4, 3, 0, 0, 22, 20), ...BR(-6, -3, 2, 8, -26, -22), px: -3, pz: -3, yaw: -18, twist: -6, pitch: 0, bend: 4, side: 2, faceTurn: 0, faceUp: 16, faceTilt: 4, ...L(6, 8, 6, 0), ...RC(3, -6, 0, 60), ...W(150, 74), pod: 0.5, open: 0, spent: 1, pel: 74 }),
   at(14, { ...FL(3.6, 3), ...BR(-4, -3, 0, 14), px: 1, pz: -4.4, bend: 14, pitch: 2, faceTurn: -14, faceUp: 8, ...L(4, 8, -8, 0), pod: 0.04, open: 0, spent: 1, pel: 84 }),
   at(18, { pel: 84 }),
 ], { from: big_go });
@@ -275,16 +282,16 @@ const struck_b = move('struck_b', [
 ]);
 // HER FALL: knocked right round on one heel, she sits down hard, legs out before her; looks at what is left of her; pulls her goggles down over her
 // eyes for the last bang; and lies back on her pack. The vials go out last.
-const SIT: P = { ...FL(22, 4, 0, -80, 8, 8), ...BR(21, -4, 0, -78, -10, -8), lkUp: 60, rkUp: 60, px: -3, pz: -25.6, yaw: 0, twist: 0, pitch: -6, bend: 16, side: 0, hunch: 6, faceTurn: 0, faceUp: -26, faceTilt: 0, ...RC(5, -7, -15, 20), ...W(-24, 2), ...L(5, 5, -15, 0) };
+const SIT: P = { ...FL(22, 4, 0, -80, 8, 8), ...BR(21, -4, 0, -78, -10, -8), lkUp: 60, rkUp: 60, px: -3, pz: -25.6, yaw: 0, twist: 0, pitch: -6, bend: 16, side: 0, hunch: 6, faceTurn: 0, faceUp: -26, faceTilt: 0, ...RCF(5, -7, -15, 20), ...WF(-24, 2), ...L(5, 5, -15, 0) };
 /** (her left hand at her goggles) */
 const atGog = (p: P, up = 1): P => { const s = solve(B, { ...STAND, ...p } as unknown as Posed), [f, l, u] = s.face, m = add(s.head, add(mul(f, B.headR[0] + 2.2), add(mul(l, 5.6), mul(u, B.headR[2] * (0.1 + 0.6 * up) - 1.5)))), v = sub(m, s.shoulderL); return { ...p, ...L(v[0], v[1], v[2], -20) }; };
-const LAID: P = { ...SIT, ...FL(23, 5, 0, -84, 16, 10), ...BR(22, -5, 0, -82, -18, -10), px: -1, pz: -26.4, pitch: -62, bend: 6, hunch: 0, faceUp: 62, faceTilt: 12, faceTurn: 0, gog: 1, ...LC(-2, 13, -13, 0), ...RC(0, -11, -14, 0), ...W(-36, 0) };
+const LAID: P = { ...SIT, ...FL(23, 5, 0, -84, 16, 10), ...BR(22, -5, 0, -82, -18, -10), px: -1, pz: -26.4, pitch: -62, bend: 6, hunch: 0, faceUp: 62, faceTilt: 12, faceTurn: 0, gog: 1, ...LC(-2, 13, -13, 0), ...RCF(0, -11, -14, 0), ...WF(-36, 0) };
 const fall = move('fall', [
   at(0),
-  at(2, { ...FL(4, 3, 0, -10, 40, 34), ...BR(-6, -3, 3, 0, -10, -8), px: -5, pz: -3, yaw: 40, twist: 26, pitch: -10, bend: -14, side: 8, faceTurn: 60, faceUp: 26, faceTilt: 10, ...L(-2, 14, 8, 0), ...RC(6, -8, 6, 40), ...W(150, 60) }),
-  at(6, { ...FL(1, 3, 0, 14, 190, 180), ...BR(8, 2, 7, 20, 160, 150), px: -3, pz: -4, yaw: 176, twist: 20, pitch: 6, bend: -6, side: -8, faceTurn: 200, faceUp: 10, faceTilt: 0, ...LC(4, 11, -10, 0), ...RC(4, -13, 3, 10), ...W(90, 40) }),
-  at(10, { ...FL(6, 3, 3, -10, 364, 360), ...BR(-4, -3, 0, 0, 340, 340), px: -6, pz: -6, yaw: 340, twist: 0, pitch: -14, bend: -4, side: 0, faceTurn: 352, faceUp: 6, faceTilt: 0, ...LC(6, 12, 5, 0), ...RC(0, -14, 2, 10), ...W(276, 50) }),
-  ...([[14, { ...SIT, pz: -24, pitch: -14, bend: 4, lfz: 5, rfz: 9, faceUp: 14, ...L(3, 12, 2, 0), ...RC(1, -14, -3, 20), ...W(-86, 40) }], [15.4, { ...SIT, pitch: 6, bend: 26, faceUp: -34 }], [18, SIT], [23, { ...SIT, faceUp: -30, faceTilt: 10, shrug: 0.4 }],
+  at(2, { ...FL(4, 3, 0, -10, 40, 34), ...BR(-6, -3, 3, 0, -10, -8), px: -5, pz: -3, yaw: 40, twist: 26, pitch: -10, bend: -14, side: 8, faceTurn: 60, faceUp: 26, faceTilt: 10, ...L(-2, 14, 8, 0), ...RCF(6, -8, 6, 40), ...WF(150, 60) }),
+  at(6, { ...FL(1, 3, 0, 14, 190, 180), ...BR(8, 2, 7, 20, 160, 150), px: -3, pz: -4, yaw: 176, twist: 20, pitch: 6, bend: -6, side: -8, faceTurn: 200, faceUp: 10, faceTilt: 0, ...LC(4, 11, -10, 0), ...RCF(4, -13, 3, 10), ...WF(90, 40) }),
+  at(10, { ...FL(6, 3, 3, -10, 364, 360), ...BR(-4, -3, 0, 0, 340, 340), px: -6, pz: -6, yaw: 340, twist: 0, pitch: -14, bend: -4, side: 0, faceTurn: 352, faceUp: 6, faceTilt: 0, ...LC(6, 12, 5, 0), ...RCF(0, -14, 2, 10), ...WF(276, 50) }),
+  ...([[14, { ...SIT, pz: -24, pitch: -14, bend: 4, lfz: 5, rfz: 9, faceUp: 14, ...L(3, 12, 2, 0), ...RCF(1, -14, -3, 20), ...WF(-86, 40) }], [15.4, { ...SIT, pitch: 6, bend: 26, faceUp: -34 }], [18, SIT], [23, { ...SIT, faceUp: -30, faceTilt: 10, shrug: 0.4 }],
     [28, atGog({ ...SIT, faceUp: 0, shrug: 0, bend: 10 })], [30, atGog({ ...SIT, faceUp: 0, bend: 10 })], [33, atGog({ ...SIT, faceUp: 0, bend: 12, gog: 1 }, 0)], [37, { ...SIT, faceUp: 4, bend: 10, gog: 1, ...L(5, 6, -13, 0) }],
     [40, { ...SIT, pitch: -10, faceUp: 6, gog: 1 }], [45, { ...LAID, dim: 0 }], [47, { ...LAID, pitch: -58, faceUp: 52, dim: 0.1 }], [49, { ...LAID, dim: 0.2 }], [58, { ...LAID, dim: 1 }]] as [number, P][])
     .map(([f, p]) => at(f, p, { yaw: (p.yaw ?? 0) + 360, faceTurn: (p.faceTurn ?? 0) + 360, lft: (p.lft ?? 0) + 360, rft: (p.rft ?? 0) + 360, lk: (p.lk ?? 0) + 360, rk: (p.rk ?? 0) + 360, az: (p.az ?? 0) + 360 })),
