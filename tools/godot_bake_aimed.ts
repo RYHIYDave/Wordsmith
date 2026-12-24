@@ -10,7 +10,7 @@
 //   aimed-ranger: THE POWER DRAW (src/art/ranger_power_draw.ts), him walking with the draw held, a turn of his stalk in
 //     DRAW_WALK_FRAMES pictures, the four ways he goes while he faces his mark (moves3.ts WALKS: toward it, to his left, backing
 //     away, to his right): 0 to 3 the draw at his cheek, 4 to 7 at its fullest. (Standing, he is his Snipe's own pictures.)
-//   node node_modules/tsx/dist/cli.mjs tools/godot_bake_aimed.ts [group,...]
+//   node node_modules/tsx/dist/cli.mjs tools/godot_bake_aimed.ts [group,...] [--anew: the same moves by the painters of 23 Dec 2026, as <group>-anew]
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Sprite } from '../src/engine/px';
@@ -26,10 +26,15 @@ import { MU_MOVES } from '../src/art/mage_up_moves';
 import { MU_WIND } from '../src/art/mage_up';
 import { ruSprite } from '../src/art/ranger_up_art';
 import { DRAW_WALK_PERIOD, drawWalks } from '../src/art/ranger_power_draw';
+import { WARRIOR_ANEW } from '../src/art/warrior_anew';
+import { MAGE_ANEW } from '../src/art/mage_anew';
+import { RANGER_ANEW } from '../src/art/ranger_anew';
 import { encodePng } from './png.mjs';
 
 paintWithoutCanvas();
 gameSwitches();
+const ANEW = process.argv.includes('--anew');
+if (ANEW) WARRIOR_ANEW.on = MAGE_ANEW.on = RANGER_ANEW.on = true;
 
 const OUT = path.resolve('godot/assets/heroes');
 const FPS = 30;
@@ -72,8 +77,9 @@ const DRAW_WALK_FRAMES = 16;
 const BEAM_RUN_FRAMES = 16;
 
 const SHEET = 2048;
-const want = (process.argv[2] ?? Object.keys(GROUPS).join(',')).split(',');
-for (const group of want) {
+const want = (process.argv.slice(2).find((a) => !a.startsWith('--')) ?? Object.keys(GROUPS).join(',')).split(',');
+for (const move of want) {
+  const group = ANEW ? `${move}-anew` : move;
   const t0 = Date.now();
   const frames: number[][] = [];
   const parts: Record<string, unknown>[] = [];
@@ -103,7 +109,7 @@ for (const group of want) {
   };
   for (const f of fs.readdirSync(OUT)) if (new RegExp(`^${group}-\\d+\\.png(\\.import)?$`).test(f)) fs.rmSync(path.join(OUT, f));
   SIDES.forEach((side, v) => {
-    const lists = GROUPS[group](side);
+    const lists = GROUPS[move](side);
     lens.push(lists.map((l) => l.length));
     lists.forEach((l, li) => l.forEach((s, fi) => {
       const img = paintingOf(s);
