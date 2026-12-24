@@ -130,9 +130,9 @@ const VERDI = ramp7('#0e142e', '#14304a', '#1e5460', '#348078', '#5cac94', '#98d
 const BONEY = ramp7('#241a40', '#443660', '#726284', '#a4949e', '#d2c4b4', '#f2e8d0', '#fffcf0');
 export const WEAPONS: Record<string, Weapon> = {
   plain: PLAIN,
-  star: { roof: BRASS, body: BLACK, kind: 'star' },
-  flanges: { roof: VERDI, body: BLACK, kind: 'flanges' },
-  bones: { roof: BONEY, body: BLACK, kind: 'ribs' },
+  star: { roof: BRASS, body: IRON, kind: 'star' },
+  flanges: { roof: VERDI, body: IRON, kind: 'flanges' },
+  bones: { roof: BONEY, body: IRON, kind: 'ribs' },
 };
 
 /** THE FLAIL'S HEAD: `c` its middle, `u` up to its ring. The plain one: a round ball of dull steel, 12 across, and six stout spikes, three leaning up and three
@@ -140,14 +140,8 @@ export const WEAPONS: Record<string, Weapon> = {
 export function flail(b: Solid7, c: V3, u: V3, turn: number, w: Weapon, coal: number, iron: number, trim: number): void {
   const ref = sq(Math.abs(u[2]) > 0.95 ? [1, 0, 0] : [0, 0, 1], u), y0 = cross(u, ref), t = turn * D;
   const x = at3([0, 0, 0], ref, Math.cos(t), y0, Math.sin(t)), y = cross(u, x);
-  const sqr = (h: number, r: number, cut = 0.7): V3[] => [[1, cut], [cut, 1], [-cut, 1], [-1, cut], [-1, -cut], [-cut, -1], [cut, -1], [1, -cut]].map(([i, j]) => at3(c, u, h, x, i * r, y, j * r));
   const rd = (h: number, r: number, n = 8): V3[] => ring(at3(c, u, h), mul(x, r), mul(y, r), n, undefined, 180 / n);
   const round = (a: number): V3 => at3([0, 0, 0], x, Math.cos(a * D), y, Math.sin(a * D));
-  // (a blunt stud: a broad root, a flat face, standing out along `o`)
-  const stud = (nm: string, m: number, at: V3, o: V3, from: number, to: number, r: number): void => {
-    const e = sq(Math.abs(dot(o, u)) > 0.9 ? x : u, o), f = cross(o, e), q = (d: number, k: number): V3[] => ring(at3(at, o, d), mul(e, k), mul(f, k), 6);
-    b.loft(nm, m, [q(from, r), q(to, r * 0.62)], { cap: [false, true] });
-  };
   if (w.kind === 'ball') {
     b.loft('ball', coal >= 0 ? coal : iron, [rd(-6.1, 1.8), rd(-4.6, 4.3), rd(-1.7, 6.0), rd(1.7, 6.0), rd(4.6, 4.3), rd(6.1, 1.8)], { cap: [true, true] });
     for (let k = 0; k < 6; k++) {
@@ -156,46 +150,43 @@ export function flail(b: Solid7, c: V3, u: V3, turn: number, w: Weapon, coal: nu
     }
     b.block('ring', iron, at3(c, u, 7.0), mul(x, 1.5), mul(y, 0.8), mul(u, 1.4), 0.08);
     return;
-  } else if (w.kind === 'star') {
-    // a round head, split round its middle by one band of fire, studded on every side
-    b.loft('coals', coal, [rd(-2.4, 5.2), rd(0, 5.4), rd(2.4, 5.2)]);
-    b.loft('foot', iron, [rd(-6.6, 2.2), rd(-5.0, 4.9), rd(-2.1, 6.4), rd(-2.0, 4.8)], { cap: [true, false] });
-    b.loft('crown', iron, [rd(2.0, 4.8), rd(2.1, 6.4), rd(5.0, 4.9), rd(6.8, 2.2)], { cap: [false, true] });
-    for (let k = 0; k < 6; k++) { const o = round(k * 60 + 15); stud('studs', trim, c, o, 4.6, 9.4, 2.2); }
-    for (const v of [1, -1]) for (let k = 0; k < 4; k++) { const o = norm(at3([0, 0, 0], round(k * 90 + (v > 0 ? 45 : 0)), 1, u, v * 1.1)); stud('studs', trim, c, o, 5, 8.8, 1.9); }
+  }
+  // THE THREE OTHERS: the same size, the same chain, the same glow of the whole head as she strikes; each its own shape and its own metal
+  const M = coal >= 0 ? coal : iron, T = coal >= 0 ? coal : trim, hotter = coal >= 0 ? 0.1 : 0.04;
+  if (w.kind === 'star') {
+    // a many-sided head with ten short, blunt brass points standing out all round it: a morning star
+    b.loft('ball', M, [rd(-6.0, 2.4, 6), rd(-3.6, 5.4, 6), rd(3.6, 5.4, 6), rd(6.0, 2.4, 6)], { cap: [true, true] });
+    for (let k = 0; k < 10; k++) {
+      const o = k < 6 ? round(k * 60) : norm(at3([0, 0, 0], round((k - 6) * 180 + (k < 8 ? 30 : 120)), 1, u, k < 8 ? 1.3 : -1.3)), e = sq(Math.abs(dot(o, u)) > 0.9 ? x : u, o), f = cross(o, e), q = (d: number, r: number): V3[] => ring(at3(c, o, d), mul(e, r), mul(f, r), 4);
+      b.loft(`spike${k}`, T, [q(4.2, 2.2), q(8.8, 0.4)], { cap: [false, true], dk: () => hotter });
+    }
   } else if (w.kind === 'flanges') {
-    // six broad blades of metal stood on end round a core of coals
-    b.loft('coals', coal, [rd(-5, 3.6), rd(0, 4.2), rd(5, 3.6)]);
-    b.loft('foot', iron, [rd(-7.4, 2.2), rd(-6.8, 4.4), rd(-5, 4.2)], { cap: [true, true] });
-    b.loft('crown', iron, [rd(5, 4.2), rd(6.4, 4.0), rd(7.4, 2.0)], { cap: [true, true] });
-    for (let k = 0; k < 6; k++) {
-      const o = round(k * 60 + 10), e = cross(u, o), P = ([[-6.6, 3.4], [-4.6, 8.4], [0, 9.6], [4.6, 8.4], [6.6, 3.4]] as const).map(([h, r]) => at3(c, u, h, o, r)), I = [-6.2, 0, 6.2].map((h) => at3(c, u, h, o, 2.6)), T = (q: V3, g: number): V3 => at3(q, e, g * 0.95);
-      for (const g of [1, -1]) { b.quad(`flange${k}`, iron, T(I[0], g), T(P[0], g), T(P[1], g), T(P[2], g), g > 0 ? 0.06 : -0.06); b.quad(`flange${k}`, iron, T(I[0], g), T(P[2], g), T(P[3], g), T(P[4], g), g > 0 ? 0.02 : -0.1); }
-      for (let i = 0; i < 4; i++) b.quad(`flange${k}`, trim, T(P[i], -1), T(P[i], 1), T(P[i + 1], 1), T(P[i + 1], -1), 0.12);
+    // a round steel core, and five thick wedges of green copper standing out of it, each to one blunt point: a mace's flanges
+    b.loft('ball', M, [rd(-6.0, 1.8), rd(-4.2, 4.6), rd(4.2, 4.6), rd(6.0, 1.8)], { cap: [true, true] });
+    for (let k = 0; k < 5; k++) {
+      const o = round(k * 72 + 10), e = cross(u, o), p = (h: number, r: number, g: number): V3 => at3(at3(c, u, h, o, r), e, g), tip = [p(2.4, 9.4, 0), p(-2.4, 9.4, 0)];
+      for (const g of [1, -1]) { b.quad(`spike${k}`, T, p(5.6, 3.8, g * 1.1), tip[0], tip[1], p(-5.6, 3.8, g * 1.1), hotter + (g > 0 ? 0.06 : -0.1)); }
+      b.tri(`spike${k}`, T, p(5.6, 3.8, 1.1), p(5.6, 3.8, -1.1), tip[0], hotter + 0.14); b.tri(`spike${k}`, T, p(-5.6, 3.8, 1.1), p(-5.6, 3.8, -1.1), tip[1], hotter - 0.12);
     }
   } else {
-    // a fist of bone and iron: eight heavy ribs bent round the fire, bound by an iron belt with four knuckles on it
-    b.loft('coals', coal, [rd(-4.6, 3.0), rd(0, 5.0), rd(4.6, 3.0)], { cap: [true, true] });
-    for (let k = 0; k < 8; k++) {
-      const o = round(k * 45 + 8);
-      b.loft(`rib${k}`, trim, along([[6.2, 1.8], [4.0, 5.6], [0, 7.0], [-4.0, 5.6], [-6.2, 1.8]].map(([h, r]) => ({ p: at3(c, u, h, o, r), x: 1.05, y: 1.25 })), o, 4, 45), { cap: [true, true] });
+    // a ball of iron with five great blunt teeth of bone let into it round its middle, and one below
+    b.loft('ball', M, [rd(-5.8, 2.0), rd(-4.0, 4.8), rd(-1.2, 6.2), rd(1.2, 6.2), rd(4.0, 4.8), rd(5.8, 2.0)], { cap: [true, true] });
+    for (let k = 0; k < 6; k++) {
+      const o = k < 5 ? norm(at3([0, 0, 0], round(k * 72 + 8), 1, u, k % 2 ? 0.25 : -0.3)) : mul(u, -1), e = sq(k < 5 ? u : x, o), f = cross(o, e), q = (d: number, r: number, up = 0): V3[] => ring(at3(at3(c, o, d), e, up), mul(e, r), mul(f, r), 5);
+      b.loft(`spike${k}`, T, [q(4.8, 2.9), q(7.4, 2.5, 0.3), q(10.0, 0.9, 1.4)], { cap: [false, true], dk: () => hotter });
     }
-    b.loft('crown', iron, [rd(4.8, 3.4), rd(6.2, 3.4), rd(7.4, 1.8)], { cap: [true, true] });
-    b.loft('foot', iron, [rd(-7.4, 1.8), rd(-6.2, 3.4), rd(-4.8, 3.4)], { cap: [true, true] });
-    b.loft('belt0', iron, [rd(-1.5, 6.4), rd(-1.3, 7.9), rd(1.3, 7.9), rd(1.5, 6.4)]);
-    for (const a of [0, 90, 180, 270]) stud('studs', iron, c, round(a), 6.6, 9.8, 2.2);
   }
-  b.block('ring', iron, at3(c, u, 8.2), mul(x, 1.5), mul(y, 0.8), mul(u, 1.3), 0.08);
+  b.block('ring', iron, at3(c, u, 7.0), mul(x, 1.5), mul(y, 0.8), mul(u, 1.4), 0.08);
 }
 
-export interface Options { heat?: number; element?: Element; weapon?: Weapon; rim?: string | null; noIron?: boolean; noPane?: boolean; /** How many blows the ward holds. */ hits?: number; /** On a canvas no bigger than she is in this pose (the bake: a third of the time). */ fit?: boolean }
+export interface Options { heat?: number; element?: Element; weapon?: Weapon; rim?: string | null; noIron?: boolean; noPane?: boolean; /** Told of her picture before the pane is laid on it. */ bare?: (px: Px) => void; /** How many blows the ward holds. */ hits?: number; /** On a canvas no bigger than she is in this pose (the bake: a third of the time). */ fit?: boolean }
 export interface Painted7 { px: Px; ax: number; ay: number; st: Stage; drawn: Drawn7; iron: readonly [number, number] }
 
 /** She, painted. `lit`: a pose she has hardly left, from which her light is taken (she stands still in it). */
 export function paintCleric(p: Pose, side: Side, o: Options = {}, lit?: Pose | null): Painted7 {
   let C = CANVAS;
   if (o.fit) {
-    const t = turnedStage(stage('front', 0, 0, CANVAS), WU_SPIN[side].spin), s = p.s, q = [...[s.head, s.elbowL, s.elbowR, s.handL, s.handR, s.kneeL, s.kneeR, s.toeL, s.toeR, s.heelL, s.heelR, s.pelvis].map((v) => [t.at(v), 24] as const), ...p.chain.map((v) => [t.at(v), 6] as const), [t.at(p.iron), 18] as const];
+    const t = turnedStage(stage('front', 0, 0, CANVAS), WU_SPIN[side].spin), s = p.s, q = [...[s.head, s.elbowL, s.elbowR, s.handL, s.handR, s.kneeL, s.kneeR, s.toeL, s.toeR, s.heelL, s.heelR, s.pelvis].map((v) => [t.at(v), 24] as const), ...(p.pane.s > 0.1 ? [[-1, 1.03], [1, 1.03], [-1, 0], [1, 0]].map(([u, v]) => [t.at(paneAt(p).at(u, v)), 4] as const) : []), [t.at(p.tip), 6] as const, ...p.chain.map((v) => [t.at(v), 6] as const), [t.at(p.iron), 18] as const];
     // (in steps of 32, so that few sizes are ever made)
     const up = (v: number): number => Math.ceil(v / 32) * 32, l = up(Math.max(...q.map(([v, r]) => r - v[0]))), a = up(Math.max(...q.map(([v, r]) => r - v[1]))), w = l + up(Math.max(...q.map(([v, r]) => v[0] + r))), h = a + up(Math.max(...q.map(([v, r]) => v[1] + r)));
     C = { w, h, ax: l, ay: a };
@@ -203,16 +194,34 @@ export function paintCleric(p: Pose, side: Side, o: Options = {}, lit?: Pose | n
   const raw = stage('front', C.ax, C.ay, C), st = turnedStage(raw, WU_SPIN[side].spin);
   const b = build(p, st, o), still = lit ? build(lit, st, o) : null;
   const drawn = paint7(b, st, [], C.w, C.h, o.rim === undefined ? WU_RIM : o.rim, still);
+  o.bare?.(drawn.px);
   if (!o.noPane) pane(drawn, st, p, o.hits ?? 0, C.w, C.h);
   const [ix, iy] = st.at(p.iron);
   return { px: drawn.px, ax: C.ax, ay: C.ay, st, drawn, iron: [ix, iy] };
 }
 export { steady };
 
+/**
+ * HER HEAD HELD STILL: her face is a handful of dots, and the least turn or half a dot's shift changed which of them were seen (an eye came and went as she
+ * breathed). So her head goes by steps of 8 degrees only, and always lies the same way on the dots: the same turn is the same face, dot for dot, in every picture.
+ */
+export const HEAD_STEP = 8, PHASE = { x: 0.5, y: 0.5 };
+function heldHead(s: Skeleton, st: Stage): { HC: V3; ff: V3; fl: V3; fu: V3 } {
+  const [f0, l0] = s.face, by = (v: number): number => Math.round(v / HEAD_STEP) * HEAD_STEP;
+  const tall = Math.asin(clamp(f0[2], -1, 1)) / D, flat = Math.hypot(f0[0], f0[1]) > 0.2 ? Math.atan2(f0[1], f0[0]) / D : Math.atan2(-l0[0], l0[1]) / D;
+  // (upside down in the roll: as it is)
+  if (s.face[2][2] < 0.3) return { HC: s.head, ff: f0, fl: l0, fu: s.face[2] };
+  const az = by(flat) * D, el = by(tall) * D, tip = by(Math.asin(clamp(l0[2], -1, 1)) / D) * D;
+  const ff: V3 = [Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el)], l1: V3 = [-Math.sin(az), Math.cos(az), 0], u1 = norm(cross(ff, l1));
+  const fl = norm(add(mul(l1, Math.cos(tip)), mul(u1, Math.sin(tip)))), fu = norm(cross(ff, fl));
+  const [x, y] = st.at(s.head), [x0, y0] = st.at([0, 0, 0]), right = norm([st.at([1, 0, 0])[0] - x0, st.at([0, 1, 0])[0] - x0, 0]), wide = st.at(right)[0] - x0, high = st.at([0, 0, 1])[1] - y0;
+  const dx = Math.round(x - PHASE.x) + PHASE.x - x, dy = Math.round(y - PHASE.y) + PHASE.y - y;
+  return { HC: add(add(s.head, mul(right, dx / wide)), [0, 0, dy / high]), ff, fl, fu };
+}
 function build(p: Pose, st: Stage, o: Options): Solid7 {
   const B = CLERIC, s = p.s, eye = st.eye;
   const b = new Solid7();
-  const [cf, cl, cu] = s.chest, [hf, hl, hu] = s.hips, [ff, fl, fu] = s.face;
+  const [cf, cl, cu] = s.chest, [hf, hl, hu] = s.hips;
   const heat = o.heat ?? p.heat, w = o.weapon ?? PLAIN;
   const cloth: Partial<Stuff> = { steps: [1, 1, 2, 3, 4, 5, 5], whole: 6, seam: 0.8 };
   const habit = b.stuff({ ramp: HABIT, gain: 1.3, lift: -0.05, ...cloth, steps: [1, 1, 2, 3, 3, 4, 4], takes: 0.8 });
@@ -387,9 +396,9 @@ const open = clamp((len(sub(s.ankleL, s.ankleR)) - 11) / 16), wide = clamp((len(
   }
 
   // --- THE HEAD ------------------------------------------------------------------------------------------------------------------------------
-  const R: V3 = [B.headR[0] * 1.04, B.headR[1] * 1.16, B.headR[2] * 1.12], HC = s.head;
+  const R: V3 = [B.headR[0] * 1.04, B.headR[1] * 1.16, B.headR[2] * 1.12], { HC, ff, fl, fu } = heldHead(s, st);
   // (her face a little toward whoever looks, as every hero's)
-  const side0 = dot(eye, fl), fwd0 = dot(eye, ff), look = clamp(Math.atan2(side0, fwd0) / D, -95, 95) * (Math.abs(Math.atan2(side0, fwd0)) < 1.75 ? 0.27 : 0) * D;
+  const side0 = dot(eye, fl), fwd0 = dot(eye, ff), seenAt = Math.atan2(side0, fwd0) / D, look = seenAt * 0.27 * clamp((135 - Math.abs(seenAt)) / 40) * D;
   const F = norm(add(mul(ff, Math.cos(look)), mul(fl, Math.sin(look)))), Lf = norm(cross(fu, F));
   const h3 = (f: number, l: number, u: number): V3 => sum(HC, mul(F, f * R[0]), mul(Lf, l * R[1]), mul(fu, u * R[2]));
   b.loft('neck', throat, along([{ p: add(s.neck, mul(cu, -0.6)), x: 2.7, y: 2.8 }, { p: h3(-0.05, 0, -0.55), x: 2.5, y: 2.6 }], cf, 8, 22.5), { dk: () => -0.34 });
@@ -471,7 +480,7 @@ const open = clamp((len(sub(s.ankleL, s.ankleR)) - 11) / 16), wide = clamp((len(
       for (const g of [1, -1]) b.block('linkB', link, at3(m, d, g * long * 0.4), mul(d, 0.5), mul(ac, 1.7), mul(th, 0.6), 0.04);
       b.block('hole', ink, at3(m, th, -0.5), mul(d, long * 0.24), mul(ac, 0.8), mul(th, 0.15));
     }
-    flail(b, p.iron, p.up, p.turn, w, w.kind === 'ball' ? (hot ? coal : -1) : coal, w.kind === 'ball' ? dull : iron, w.kind === 'ball' ? steel : roof);
+    flail(b, p.iron, p.up, p.turn, w, hot ? coal : -1, w.kind === 'ball' ? dull : iron, w.kind === 'ball' ? steel : roof);
     if (hot) b.glows.push({ a: p.iron, b: add(p.iron, mul(p.up, -2)), r: 7 + heat * 2.6, k: 0.75 + heat * 0.22 });
   }
   return b;

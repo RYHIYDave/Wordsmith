@@ -352,23 +352,23 @@ export function judgement(under: Px, over: Px, st: Stage, at: V3, a: number, el:
   if (a < 0) return;
   const C = COALS[el], s2 = (q: V3): [number, number] => { const r = st.at(q); return [r[0], r[1]]; };
   const DARK: RGB = [16, 14, 34], fade = clamp(1 - (a - 1.1) / 0.6), open = clamp(a / 0.09);
-  // the floor: a bed of black, cracks that run out from it with light in them, slabs that stand up round it
+  // the floor: three or four great pieces of it broken loose and tipped up toward where the ball went in, each with its lit top, its dark broken edge and its own
+  // hole under it; no lines run out from them (thin black ones round the ball read as a spider's legs)
   if (fade > 0) {
-    const bed = Array.from({ length: 13 }, (_, i) => { const g = (i / 13) * 6.283, r = (25 + 12 * h2(i, 1, 8)) * open; return s2([at[0] + Math.cos(g) * r, at[1] + Math.sin(g) * r, 0]); });
-    poly(under, bed, DARK, 0.62 * fade);
-    for (let i = 0; i < 9; i++) {
-      const g = (i / 9) * 6.283 + 0.3 * h2(i, 2, 8), L = (44 + 46 * h2(i, 3, 8)) * open * (Math.cos(g) > 0.3 && what === 'all' ? 1.5 : 1);
-      let q: V3 = [at[0], at[1], 0];
-      for (let k = 1; k <= 4; k++) { const w = g + (h2(i, k, 9) - 0.5) * 0.9, n: V3 = [q[0] + (Math.cos(w) * L) / 4, q[1] + (Math.sin(w) * L) / 4, 0], A = s2(q), B = s2(n); line(under, [A[0], A[1] + 1], [B[0], B[1] + 1], DARK, k < 3 ? 3 : 2, fade); if (a < 0.9 && k < 4) line(under, A, B, C[a < 0.2 ? 6 : a < 0.5 ? 4 : 3], k < 2 ? 2 : 1); q = n; }
+    const four = [[0.62, 1], [2.25, 0.8], [3.75, 0.92], [5.35, 0.72]] as const, depth = (g: number): number => st.near([Math.cos(g), Math.sin(g), 0]);
+    for (const [g, big] of four) {
+      const w = 0.5 * big, hole = [[-w, 9], [w, 9], [w * 1.05, 34 * big], [0.1, 40 * big], [-w * 0.9, 33 * big]].map(([k, l]) => s2([at[0] + Math.cos(g + k) * l * open, at[1] + Math.sin(g + k) * l * open, 0]));
+      poly(under, hole, DARK, 0.72 * fade);
     }
-    // (slabs broken loose, tipped up toward the hole, each with its broken edge)
-    for (const i of [0, 1, 2, 3, 4, 5, 6, 7, 8].sort((a0, b0) => st.near([Math.cos(a0 * 0.698 + 0.2), Math.sin(a0 * 0.698 + 0.2), 0]) - st.near([Math.cos(b0 * 0.698 + 0.2), Math.sin(b0 * 0.698 + 0.2), 0]))) {
-      if (i === 4 || i === 7) continue;
-      const g = i * 0.698 + 0.55 * h2(i, 14, 8), r = 19 + 12 * h2(i, 4, 8), up = (4 + 13 * h2(i, 5, 8)) * clamp(a / 0.06) * (0.4 + 0.6 * fade), w = 0.14 + 0.24 * h2(i, 6, 8), deep = 6 + 13 * h2(i, 15, 8);
+    for (const [g, big] of [...four].sort((p, q) => depth(p[0]) - depth(q[0]))) {
+      const i = Math.round(g * 10), w = 0.46 * big, up = (11 + 9 * big) * clamp(a / 0.07) * (0.35 + 0.65 * fade), thick = 5;
       const b = (k: number, l: number, z: number): [number, number] => s2([at[0] + Math.cos(g + k) * l, at[1] + Math.sin(g + k) * l, z]);
-      const il = b(-w, r, up), ir = b(w * 0.7, r + 2, up * 0.8);
-      poly(over, [il, ir, b(w * 0.8, r + deep * 0.8, 0), b(0.05, r + deep, 0), b(-w * 0.7, r + deep * 0.7, 0)], SMOKE[i % 3 ? 3 : 4], fade);
-      poly(over, [il, ir, [ir[0], ir[1] + 4], [il[0], il[1] + 5]], SMOKE[1], fade);
+      const il = b(-w, 13, up), im = b(0.08, 10, up * 1.05), ir = b(w * 0.9, 14, up * 0.86), or1 = b(w, 32 * big, 1), om = b(0.12, 39 * big, 0), ol = b(-w * 0.86, 33 * big, 1), down = (q: readonly [number, number]): [number, number] => [q[0], q[1] + thick];
+      // (its broken edge, then its top in two tones along one break)
+      poly(over, [il, im, ir, or1, om, ol].map(down), SMOKE[0], fade);
+      poly(over, [il, im, ir, down(ir), down(im), down(il)], SMOKE[1], fade);
+      poly(over, [il, im, om, ol], SMOKE[i % 2 ? 3 : 4], fade); poly(over, [im, ir, or1, om], SMOKE[i % 2 ? 2 : 3], fade);
+      line(over, il, im, a < 0.5 ? C[5] : SMOKE[5], 1, fade); line(over, im, ir, a < 0.5 ? C[4] : SMOKE[4], 1, fade);
     }
   }
   // the burst: two pictures of white fire torn upward, then stones and dust thrown out
