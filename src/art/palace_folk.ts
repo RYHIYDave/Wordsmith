@@ -17,6 +17,7 @@ import { begin, skirt } from './cult_anew';
 import { DOZES } from './city_moves';
 import { FOLK_FRAME, REST, T, enlist, hushOut } from './city_folk';
 import type { CityPose, Folk } from './city_folk';
+import { breathOut, drawFace, headSolid, quiet } from './hushed_head';
 import type { Px } from '../engine/px';
 
 export type Palace = 'groom' | 'gardener' | 'lady' | 'guest' | 'armed' | 'mask' | 'princess' | 'prince' | 'queen' | 'king';
@@ -32,10 +33,10 @@ export const ROYAL_CANVAS: Canvas = { w: 640, h: 460, ax: 320, ay: 250 };
 /** THE STUFFS: the city's, and the palace's own. */
 export const PT = {
   ...T,
-  felt: ['#1c1634', '#3c3450', '#665c6c', '#938a88', '#c0b8a8', '#e4dcc6', '#fcf8e8'],
-  livery: ['#26082c', '#4c0e3a', '#7e1c40', '#b43440', '#dc5a46', '#f48e68', '#ffc8a0'],
+  felt: ['#1a1026', '#2c1c30', '#45303a', '#624743', '#7f5f50', '#9c7c62', '#bfa080'],
+  livery: quiet(['#26082c', '#4c0e3a', '#7e1c40', '#b43440', '#dc5a46', '#f48e68', '#ffc8a0'] as const),
   boot: ['#0c0a24', '#161238', '#262050', '#3e3870', '#625e98', '#a09cc8', '#eceaff'],
-  satin: ['#14123a', '#252a66', '#43549a', '#7488c4', '#a8bce0', '#dbe6f4', '#ffffff'],
+  satin: ['#1e1d38', '#353650', '#4f526b', '#70748b', '#9296a8', '#b4b7c3', '#d6d8dd'],
   violet: ['#120828', '#260f44', '#421a62', '#642a80', '#8c48a0', '#b87cc0', '#e6bcdc'],
   lace: ['#2c2658', '#544e88', '#8a86b4', '#bebad6', '#e2e0ee', '#f8f6fb', '#ffffff'],
   glass: ['#1c2452', '#38508c', '#6c8cc0', '#a8c4e4', '#dceaf8', '#ffffff', '#ffffff'],
@@ -44,13 +45,13 @@ export const PT = {
   bone: ['#2e2246', '#584868', '#8e7c8a', '#c2b2ac', '#e6dac6', '#fbf4e2', '#ffffff'],
   mail: ['#0c0c26', '#1a1c44', '#30366a', '#525c94', '#8490be', '#bcc8e2', '#f2f8ff'],
   ash: ['#08080c', '#101016', '#1c1c24', '#2c2c36', '#444450', '#6c6c78', '#acacb6'],
-  leaf: ['#0a1030', '#12284a', '#1e4c56', '#347254', '#62a04c', '#a2cc58', '#e4f094'],
+  leaf: quiet(['#0a1030', '#12284a', '#1e4c56', '#347254', '#62a04c', '#a2cc58', '#e4f094'] as const),
 } as const;
 export type PTone = keyof typeof PT;
 /** Their clothes in other colours (their list of colours only is another). */
 export const PAL_COLOURS: Partial<Record<Palace, readonly Partial<Record<PTone, PTone>>[]>> = {
   groom: [{}, { hair: 'grey' }, { hair: 'mustard', sack: 'linen' }],
-  gardener: [{}, { green: 'plum', felt: 'straw' }, { green: 'rust', felt: 'grey' }],
+  gardener: [{}, { green: 'plum', felt: 'leather' }, { green: 'rust', felt: 'dark' }],
   mask: [{ velvet: 'ash', boot: 'ash' }],
   lady: [{}, { hair: 'grey', violet: 'plum' }, { hair: 'rust', violet: 'blue' }],
 };
@@ -111,7 +112,7 @@ const PREST: Record<Palace, PalPose> = (() => {
     // (bent, his hands apart on the two hafts, the blades open up and before him)
     gardener: { ...base, hip: [-1.4, 0, -3], hips: [12, 0, 0], chest: [24, 0, 0], head: [-26, 0, 0], footR: [-5, -5, 2.2], footL: [5, 4.8, 2.2], handR: [21, -4.6, 23], handL: [22, 7, 25], elbowR: [-0.6, -1, -0.2], elbowL: [-0.6, 1, -0.2], openR: 0, openL: 0, tool: norm([0.42, 0.1, 1]) },
     // (upright, narrow over the wide hoops; the glass up beside her face, the other hand on her skirt)
-    lady: { ...base, ...lady, handR: [9.5, -15, 46], handL: [9, 14, 31], elbowR: [-0.2, -1, -0.5], elbowL: [-0.7, 0.8, 0], openR: 0, openL: 0.3, tool: norm([0.1, -0.2, 1]), flat: [1, -0.1, 0.1] },
+    lady: { ...base, ...lady, handR: [8.5, -19.5, 45.5], handL: [9, 14, 31], elbowR: [-0.2, -1, -0.5], elbowL: [-0.7, 0.8, 0], openR: 0, openL: 0.3, tool: norm([0.1, -0.2, 1]), flat: [1, -0.1, 0.1] },
     // (utterly still: straight, the head a little down, a white hand on the knife's hilt)
     guest: { ...base, hip: [0, 0, -0.4], hips: [0, 0, 0], chest: [3, 0, -6], head: [2, 0, 4], footR: [-2, -4, 2.2], footL: [3, 4, 2.2], handR: [11.5, -1, 33], handL: [10, 6.5, 29], elbowR: [-0.3, -1, 0.1], elbowL: [-0.3, 1, 0.1], openR: 0.2, openL: 0.2, gag: 1, tool: null },
     armed: { ...base, hip: [0, 0, -0.8], hips: [0, 0, 0], chest: [4, 0, -6], head: [2, 0, 4], footR: [-3, -5.6, 2.2], footL: [4, 5.4, 2.2], handR: [13, -2, 32], handL: [11, 10, 29], elbowR: [-0.3, -1, 0.1], elbowL: [-0.3, 1, 0.1], openR: 0.2, openL: 0.2, tool: null },
@@ -231,7 +232,7 @@ export function paintPalace(who: Palace, yaw: number, Q: PalPose, C: Canvas = PA
   const face = st('face', { least: 0.62, hollow: 0.08 });
   const skin = order ? st('lace', { least: 0.4 }) : st(who === 'gardener' ? 'tan' : 'face', { hollow: 0.2, least: gown ? 0.4 : 0 });
   const gag = st('gag', { least: 0.5, hollow: 0.1, at: (p) => ({ d: mod(p[2] * 1.1 + p[1] * 0.25, 2.3) < 0.5 ? -0.8 : 0 }) });
-  const hair = st('hair');
+  const hair = st('hair', { least: 0.3 });
   const iron = st('iron', { shine: 0.5, least: 0.42 });
   const edge = st('iron', { least: 0.86 });
   const wood = st('brown', { least: 0.3 });
@@ -475,28 +476,12 @@ export function paintPalace(who: Palace, yaw: number, Q: PalPose, C: Canvas = PA
   const Co = (m: number, piece: string, a: V3, b: V3, ra: number, rb: number, bl = 1): void => g.cone(m, piece, h(...a), h(...b), ra * SZ, rb * SZ, bl, undefined, H);
   g.cone(order ? st('black') : face, 'neck', J.chest.to([0, 0, 44]), H.to([0.4, 0, 49.4]), 2.3, 2.1, 0.6);
   if (!order) {
-    El(face, 'face', [-0.4, 0, 53.4], [4.4, 3.8, 4.4], 1);
-    El(face, 'face', [1.6, 0, 50.2], [3.0, 2.9, 3.2 + Q.jaw * 0.7], 1.4);
-    Co(face, 'face', [4.0, 0, 53.4], [5.5, 0, 51.3], 0.7, 1.0, 0.5);
-    for (const s of [1, -1]) {
-      Co(face, 'face', [3.9, s * 0.9, 54.8], [3.0, s * 3.1, 54.8], 0.85, 0.75, 0.4);
-      El(face, 'face', [2.9, s * 2.5, 51.4], [1.2, 1.1, 1.0], 0.7);
-      if (!royal) El(face, 'ear' + s, [-0.4, s * 3.9, 52.2], [1.2, 0.7, 1.8], 0.2);
-    }
-  }
-  if (!order && !royal) {
-    if (Q.gag > 0.5) { El(gag, 'gag', [1.3, 0, 49.7], [4.1, 3.75, 2.5], 0.4); El(gag, 'gag', [-1.6, 0, 50.4], [3.6, 4.0, 1.5], 0.8); } else g.rod(gag, 'gag', [H.to(h(3.4, 0, 46)), J.chest.to([2.6, 4.2, 47]), J.chest.to([-2.6, 3.4, 47.6]), J.chest.to([-2.6, -3.4, 47.6]), J.chest.to([2.6, -4.2, 47]), H.to(h(3.4, 0, 46))], [1.7, 1.5, 1.3, 1.3, 1.5, 1.7], 0.6);
-    const kn = Q.gag > 0.5 ? H.to(h(-4.9, 0.4, 50.6)) : J.chest.to([-4.2, 0.4, 47.4]);
-    g.ellOn(gag, 'knot', kn, [1.5, 0, 0], [0, 1.6, 0], [0, 0, 1.4], 0.4);
-    if (who !== 'lady') for (const s of [1, -1]) {
-      const a = add(kn, [-1.8 + Q.trail[0] * 0.25, s * 1.4 + Q.trail[1] * 0.3, -3.4]), b = add(kn, [-2.6 + Q.trail[0] * 0.8, s * 2.4 + Q.trail[1] * 0.8, s > 0 ? -8.5 : -6.5]);
-      g.strip(gag, 'tail' + s, [kn, a, [b[0], b[1], Math.max(0.8, b[2])]], [1.8, 2.2, 2.2], [0.35, 0.94, 0], 0.4, 1.2);
-    }
+    headSolid(El, Co, face, { jaw: Q.jaw, ears: !royal, broad: gown ? 0.94 : 1.04 });
   }
   if (who === 'groom') {
-    // (his own hair, cut short on the crown, drawn back and tied in a queue with a buff ribbon; side whiskers)
-    El(hair, 'hair', [-1.3, 0, 54.8], [4.5, 4.3, 3.9], 0.8); El(hair, 'hair', [1.6, 0, 56.8], [2.9, 3.6, 1.8], 1);
-    for (const s of [1, -1]) Co(hair, 'hair', [0.6, s * 3.6, 53.8], [1.8, s * 3.5, 50.8], 1.1, 0.8, 0.6);
+    // (his own hair, cut short on the crown, off the brow and the temples, drawn back and tied in a queue with a buff ribbon)
+    El(hair, 'hair', [-2.0, 0, 55.6], [4.1, 4.1, 3.2], 0.8); El(hair, 'hair', [-3.2, 0, 52.6], [2.6, 3.5, 3.0], 0.8); El(hair, 'hair', [0.6, 0, 57.0], [3.2, 3.5, 1.6], 0.8);
+    for (const [y, f] of [[-2.2, 3.0], [0.2, 3.5], [2.3, 2.8]] as const) Co(hair, 'hair', [f - 2.2, y, 58], [f, y * 1.1, 57.0], 1.2, 0.7, 0.3);
     const q0 = H.to(h(-5, 0, 53.2)), q1 = add(q0, [-2.6 + Q.trail[0] * 0.4, Q.trail[1] * 0.4, -4.4]), q2 = add(q1, [-0.6 + Q.trail[0] * 0.5, Q.trail[1] * 0.5, -5.4]);
     g.rod(hair, 'queue', [q0, q1, [q2[0], q2[1], Math.max(1, q2[2])]], [1.6, 1.5, 0.5], 0.4);
     g.ellOn(st('linen'), 'ribbon', add(q0, [-1.2, 0, -1.4]), [1.7, 0, 0], [0, 2.1, 0], [0, 0, 1.0], 0.1);
@@ -504,22 +489,19 @@ export function paintPalace(who: Palace, yaw: number, Q: PalPose, C: Canvas = PA
     El(st('grey'), 'hair', [-1.2, 0, 53.2], [4.3, 4.4, 3.2], 0.6);
     for (const s of [1, -1]) Co(st('grey'), 'hair', [0.4, s * 3.8, 53], [1.8, s * 3.8, 50.2], 1.3, 0.9, 0.6);
     if (Q.hatOff < 1) {
-      // THE WIDE HAT: sun-bleached felt, a brim as broad as his shoulders that has long since lost its shape, a low dented crown, a band with a
-      // swan's feather in it
-      const felt = st('felt', { hollow: 0.22, least: 0.16 });
+      // HIS HAT (October's): low, soft, brown; a brim that hangs a little all round and is turned up before, off the face; a low crown, dented; a band
+      const felt = st('felt', { hollow: 0.2, least: 0.3 });
       const n = 16;
-      const rim = (i: number): V3 => { const a = (i / n) * TAU; const c = Math.max(0, Math.cos(a)); const r = 11.8 + 0.9 * Math.sin(a * 3 + 1) - 4.6 * c * c; return H.to(h(-1.4 + Math.cos(a) * r, Math.sin(a) * r, 55.4 + 3.6 * c - 2.4 * Math.max(0, -Math.cos(a)) - 1.6 * Math.abs(Math.sin(a)) ** 1.4)); };
+      const rim = (i: number): V3 => { const a = (i / n) * TAU; const c = Math.max(0, Math.cos(a)); const r = 8.6 + 0.5 * Math.sin(a * 3 + 1) - 1.6 * c * c; return H.to(h(-1.0 + Math.cos(a) * r, Math.sin(a) * r, 55.8 + 1.8 * c - 1.4 * Math.max(0, -Math.cos(a)) - 0.9 * Math.abs(Math.sin(a)) ** 1.4)); };
       const cc = (i: number): V3 => { const a = (i / n) * TAU; return H.to(h(-0.6 + Math.cos(a) * 4.8, Math.sin(a) * 4.6, 57.2 + 1.4 * Math.cos(a))); };
       for (let i = 0; i < n; i++) { g.tri(felt, 'brim', cc(i), cc(i + 1), rim(i + 1), 0.65, 0.3); g.tri(felt, 'brim', cc(i), rim(i + 1), rim(i), 0.65, 0.3); }
-      El(felt, 'crown', [-0.8, 0, 58], [4.9, 4.6, 3.3], 0.5);
-      El(st('plum'), 'hatband', [-0.8, 0, 57.3], [5.1, 4.8, 1.1], 0);
-      const f0 = H.to(h(-1, 4.6, 57.6)), f1 = H.to(h(-8, 7.4, 62.4));
-      g.tri(st('linen', { least: 0.6 }), 'plume', f0, f1, H.to(h(-6, 4.6, 58.6)), 0.5, 0.1);
+      El(felt, 'crown', [-0.8, 0, 58], [4.7, 4.5, 2.7], 0.5); El(felt, 'crown', [-1.6, 1.4, 59.4], [2.9, 2.6, 1.7], 0.8);
+      El(st('leather', { least: 0.5 }), 'hatband', [-0.8, 0, 57.4], [4.95, 4.75, 0.9], 0);
     }
   } else if (who === 'lady' || who === 'queen') {
     // (her hair drawn up high in a coil, pinned)
-    El(hair, 'hair', [-1.2, 0, 55.2], [4.6, 4.3, 4.0], 0.6); El(hair, 'hair', [-1.8, 0, 60], [4.0, 3.9, 3.2], 1); El(hair, 'coil', [-2, 0, 63.4], [3.0, 3.0, 2.3], 0.4);
-    if (who === 'lady') { for (const s of [1, -1]) g.rod(hair, 'lock' + s, [H.to(h(1.6, s * 3.9, 53.6)), H.to(h(2, s * 4.6, 50)), H.to(h(1.6, s * 4.4, 46.6))], [1.0, 1.0, 0.5], 0.3); El(iron, 'band', [-1.6, 0, 58], [4.3, 4.2, 0.9], 0); for (const s of [1, -1]) El(st('lace', { least: 0.8 }), 'pin' + s, [1.4, s * 2.6, 60.4], [0.9, 0.9, 0.9], 0); }
+    El(hair, 'hair', [-1.2, 0, 55.2], [4.5, 4.1, 3.7], 0.6); if (who === 'lady') { El(hair, 'hair', [1.2, 0, 57.6], [3.0, 3.5, 1.7], 0.9); El(hair, 'coil', [-2.8, 0, 59.4], [3.1, 3.1, 1.7], 0.3); El(hair, 'knot', [-3.0, 0, 61.4], [1.9, 1.9, 1.3], 0.2); } else { El(hair, 'hair', [-1.8, 0, 60], [4.0, 3.9, 3.2], 1); El(hair, 'coil', [-2, 0, 63.4], [3.0, 3.0, 2.3], 0.4); }
+    if (who === 'lady') { for (const s of [1, -1]) g.rod(hair, 'lock' + s, [H.to(h(1.6, s * 3.9, 53.6)), H.to(h(2, s * 4.6, 50)), H.to(h(1.6, s * 4.4, 46.6))], [1.0, 1.0, 0.5], 0.3); for (const s of [1, -1]) El(st('lace', { least: 0.8 }), 'pin' + s, [-0.6, s * 2.6, 59.6], [0.8, 0.8, 0.8], 0); }
     // THE QUEEN'S CROWN: seven tall splinters, none like the next
     if (who === 'queen') for (const [y, z, f, r] of [[0, 25, 1, 1.9], [4.4, 20, 0.4, 1.6], [-4.4, 22, 0.4, 1.6], [8.6, 14, -1.6, 1.4], [-8.4, 16, -1.6, 1.4], [2.4, 15, -3, 1.2], [-2.2, 17, -3, 1.2]] as const) Co(iron, 'splinter' + y, [f, y * 0.42, 56], [f - 1.4, y * 1.35, 56 + z], r, 0.25, 0.1);
   } else if (who === 'princess') {
@@ -620,17 +602,13 @@ export function paintPalace(who: Palace, yaw: number, Q: PalPose, C: Canvas = PA
   const mth = X([4.6, 0, 49.4]);
   if (!royal && see > 0.08 && !(order && Q.mask >= 2)) {
     const right = X([5, 0, 52])[0] >= X([0, 0, 52])[0];
-    for (const s of [1, -1]) {
-      const p = g.W(H.to(order ? h(5.3, s * (2.1 + Q.split * 5), 53.6 - Q.split * Q.split * 5) : h(3.95, s * 1.85, 53)));
-      const q = lit.at(p);
-      const lone = Q.dead > 0.5;
+    if (order) for (const s of [1, -1]) {
+      const p = g.W(H.to(h(5.3, s * (2.1 + Q.split * 5), 53.6 - Q.split * Q.split * 5))), q = lit.at(p), lone = Q.dead > 0.5;
       // (the mask's two holes, almond, slanting; deep in each the pink)
-      if (order) lay(lit, p, (s === 1) === right ? ['kkk.', 'kppk', '.kkk'] : ['.kkk', 'kppk', 'kkk.'], { k: '#1a0e2a', p: lone ? '#1a0e2a' : Q.eyes > 1.4 ? '#ff9ec0' : '#ff4f8a' }, 2.8);
-      else if (Q.eyes < 0.3) lay(lit, p, ['...', 'kkk'], { k: '#3a2348' }, 2.2);
-      else lay(lit, p, right ? ['kkk', 'kwp', 'kww'] : ['kkk', 'pwk', 'wwk'], { k: lone ? '#4a3050' : '#1c1030', w: lone ? '#cbb8b4' : '#ffffff', p: lone ? '#5a4460' : '#e8306c' }, 2.2);
+      lay(lit, p, (s === 1) === right ? ['kkk.', 'kppk', '.kkk'] : ['.kkk', 'kppk', 'kkk.'], { k: '#1a0e2a', p: lone ? '#1a0e2a' : Q.eyes > 1.4 ? '#ff9ec0' : '#ff4f8a' }, 2.8);
       if (Q.eyes > 0.3 && !lone) eyes.push([q[0], q[1]]);
     }
-    if (!order && Q.gag < 0.5) lay(lit, g.W(H.to(h(4.7, 0, 48.9 - Q.jaw * 0.6))), Q.jaw > 0.6 ? ['.kk.', 'kddk', 'kddk', '.kk.'] : Q.jaw > 0.25 ? ['kkk', 'kdk'] : ['kkk'], { k: '#3a1838', d: '#160818' }, 2.6);
+    else eyes.push(...drawFace(lit, (f, l, u) => g.W(H.to(h(f, l, u))), { right, jaw: Q.jaw, eyes: Q.eyes, dead: Q.dead > 0.5, broad: gown ? 0.94 : 1.04 }));
     if (order && Q.mask > 0) lay(lit, g.W(H.to(h(5.6, 0, 53.4))), ['k....', '.k...', '.kk..', '..k..', '.k.k.', '.k..k', 'k....', 'k....', '.k...'].slice(0, 2 + Math.round(7 * Math.min(1, Q.mask))), { k: '#100a20' }, 3);
   }
   const ga = glassAt ? lit.at(g.W(glassAt)) : null;
@@ -641,8 +619,8 @@ export function paintPalace(who: Palace, yaw: number, Q: PalPose, C: Canvas = PA
   }
   if (Q.hush > 0.05 && !royal && who !== 'mask') {
     const sd = X([5, 0, 52])[0] >= X([0, 0, 52])[0] ? 1 : -1;
-    const bound = Q.gag > 0.5 && !order;
-    hushOut(lit, mth[0] + sd * (bound ? 4 : 1.5), mth[1] + (bound ? 1 : 0), mth[2] + (see > 0 ? 6 : -4), Q.hush, bound && Q.way[1] < -0.8 ? [sd * 0.55, -0.85] : Q.way, Q.flick, seed);
+    if (order) hushOut(lit, mth[0] + sd * 1.5, mth[1], mth[2] + (see > 0 ? 6 : -4), Q.hush, Q.way, Q.flick, seed);
+    else breathOut(lit, mth[0] + sd, mth[1], mth[2] + (see > 0 ? 6 : -4), Q.hush, sd, Q.flick, seed, Q.way[0] * sd > 0.5 ? Q.way : null);
   }
   const ma = maskAt ? lit.at(g.W(maskAt)) : royal ? X([4.6, 0, 53]) : null;
   void bend;

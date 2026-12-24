@@ -22,6 +22,7 @@ import { DOZES } from './city_moves';
 import { FOLK_FRAME, REST, enlist, hushOut, vnoise } from './city_folk';
 import type { CityPose } from './city_folk';
 import { PT } from './palace_folk';
+import { breathOut, drawFace, headSolid, quiet } from './hushed_head';
 import type { Px } from '../engine/px';
 
 export type Two = 'watchman' | 'sergeant' | 'dredger' | 'carter' | 'orderly' | 'keeper';
@@ -31,6 +32,8 @@ export const TWO_CANVAS: Canvas = { w: 440, h: 360, ax: 220, ay: 230 };
 export const CT = {
   ...PT,
   slate: ['#0e1030', '#1a2148', '#2c3a64', '#475a84', '#6c82a4', '#9db0c4', '#dce6ea'],
+  /** (the cracker of the carter's lash, the cloth bound under the halberd's blade) */
+  crack: quiet(['#3a0a30', '#6c0e3a', '#a01c3e', '#cc3444', '#ea5a54', '#fb8c74', '#ffc8ac'] as const),
   ochre: ['#22122e', '#432538', '#6e4340', '#9a6a46', '#be9254', '#dcbc7c', '#f8e6b4'],
   oil: ['#0c1028', '#18203c', '#2c3848', '#4c5a4c', '#788258', '#a8ac78', '#e2e0b4'],
   hide: ['#1a0e2a', '#321c38', '#553444', '#80564e', '#aa7e62', '#cfaa84', '#f0dab4'],
@@ -278,7 +281,7 @@ export function paintTwo(who: Two, yaw: number, Q0: TwoPose, C: Canvas = TWO_CAN
   const st = (t: CTone, more: Partial<Stuff> = {}, key = ''): number => { const k = t + key; let m = memo.get(k); if (m === undefined || (Object.keys(more).length && !key)) { m = of({ tones: CT[t], hollow: 0.18, ...more }); memo.set(k, m); } return m; };
   const face = st('face', { least: 0.6, hollow: 0.08 }, 'f');
   const skin = st(who === 'orderly' ? 'tan' : 'face', { hollow: 0.2, least: 0.24 }, 's');
-  const gag = st(who === 'orderly' ? 'band' : 'gag', { least: 0.5, hollow: 0.1, at: (p) => ({ d: mod(p[2] * 1.1 + p[1] * 0.25, 2.3) < 0.5 ? -0.8 : 0 }) }, 'g');
+  const gag = st(who === 'orderly' ? 'band' : 'gag', { least: who === 'orderly' ? 0.5 : 0.3, hollow: 0.1, at: (p) => ({ d: mod(p[2] * 1.1 + p[1] * 0.25, 2.3) < 0.5 ? -0.8 : 0 }) }, 'g');
   const iron = st('iron', { shine: 0.5, least: 0.36 }, 'i');
   const edge = st('iron', { least: 0.86 }, 'e');
   const black = st('dark', { shine: 0.3 }, 'b');
@@ -470,17 +473,10 @@ export function paintTwo(who: Two, yaw: number, Q0: TwoPose, C: Canvas = TWO_CAN
   const maskOff = masked && Q.mask >= 2;
   g.cone(masked ? st('dark', {}, 'sc') : face, 'neck', J.chest.to([0, 0, 44]), H.to([0.4, 0, 49.4]), who === 'orderly' || who === 'keeper' ? 3.8 : 2.9, 2.6, 0.6);
   if (!masked || maskOff) {
-    E(face, 'face', [-0.4, 0, 53.4], [4.4, 3.8, 4.4], 1);
-    E(face, 'face', [1.6, 0, 50.2], [3.1, 3.1, 3.3 + Q.jaw * 0.7], 1.4);
-    Co(face, 'face', [4.0, 0, 53.4], [5.7, 0, 51.3], 0.8, 1.15, 0.5);
-    for (const s of [1, -1]) {
-      Co(face, 'face', [3.9, s * 0.9, 54.8], [3.0, s * 3.1, 54.8], 0.95, 0.85, 0.4);
-      E(face, 'face', [2.9, s * 2.5, 51.4], [1.2, 1.1, 1.0], 0.7);
-      E(face, 'ear' + s, [-0.4, s * 3.9, 52.2], [1.3, 0.8, 1.9], 0.2);
-    }
+    headSolid(E, Co, face, { jaw: Q.jaw, broad: 1.06 });
   }
   if (!masked) {
-    if (Q.gag > 0.5) { E(gag, 'gag', [1.3, 0, 49.7], [4.2, 3.95, 2.5], 0.4); E(gag, 'gag', [-1.6, 0, 50.4], [3.7, 4.1, 1.6], 0.8); }
+    if (Q.gag > 0.5) { E(gag, 'gag', [1.2, 0, 49.1], [4.0, 3.7, 2.6], 0.4); E(gag, 'gag', [-1.6, 0, 50.4], [3.7, 4.1, 1.6], 0.8); }
     else g.rod(gag, 'gag', [H.to(h(3.4, 0, 46)), J.chest.to([2.6, 4.2, 47.6]), J.chest.to([-2.6, 3.4, 48.6]), J.chest.to([-2.6, -3.4, 48.6]), J.chest.to([2.6, -4.2, 47.6]), H.to(h(3.4, 0, 46))], [1.8, 1.6, 1.4, 1.4, 1.6, 1.8], 0.6);
     const kn = Q.gag > 0.5 ? H.to(h(-4.9, 0.4, 50.6)) : J.chest.to([-4.2, 0.4, 48]);
     g.ellOn(gag, 'knot', kn, [1.6, 0, 0], [0, 1.8, 0], [0, 0, 1.5], 0.4);
@@ -505,8 +501,8 @@ export function paintTwo(who: Two, yaw: number, Q0: TwoPose, C: Canvas = TWO_CAN
     if (Q.hatOff < 0.5) {
       // THE KETTLE HAT: a deep bowl of iron, its brim as wide as his shoulders, sloping
       const hel = st('lacquer', { shine: 0.55, least: 0.2 }, 'hel');
-      brim(hel, sarge ? 7.6 : 8.4, 57.2, 4.8, (a) => (Math.cos(a) > 0 ? 0.5 * Math.cos(a) : 1.2 * Math.cos(a)) - 0.7 * Math.sin(a) ** 2);
-      E(hel, 'bowl', [-0.7, 0, 58.6], [5.0, 4.9, 5.4], 0.4);
+      brim(hel, sarge ? 7.6 : 8.2, 58.2, 4.8, (a) => (Math.cos(a) > 0 ? 0.5 * Math.cos(a) : 1.2 * Math.cos(a)) - 0.7 * Math.sin(a) ** 2);
+      E(hel, 'bowl', [-0.7, 0, 59.4], [5.0, 4.9, 5.4], 0.4);
       E(hel, 'rivet', [-0.7, 0, 58.4], [5.3, 5.2, 0.8], 0);
       // (the sergeant's comb: one tall blade of brass from his brow to his nape)
       if (sarge) { const N = 7; const q = (i: number, r: number): V3 => { const a = (-70 + (i / N) * 150) * D; return H.to(h(-0.7 - Math.sin(a) * (4.4 + r), 0, 58.6 + Math.cos(a) * (4.6 + r * 1.15))); }; const tall = (i: number): number => 4.6 * Math.sin((i / N) * Math.PI * 0.86 + 0.24) ** 0.7; for (let i = 0; i < N; i++) { g.tri(brass, 'comb', q(i, 0), q(i + 1, 0), q(i + 1, tall(i + 1)), 0.95, 0.2); g.tri(brass, 'comb', q(i, 0), q(i + 1, tall(i + 1)), q(i, tall(i)), 0.95, 0.2); } }
@@ -551,7 +547,7 @@ export function paintTwo(who: Two, yaw: number, Q0: TwoPose, C: Canvas = TWO_CAN
   let lampAt: V3 | null = null;
   if (Q.tool) {
     const f = Q.loose > 0.5 ? Q.wAt : J.arm.R.fist;
-    if (watch) halberd(g, { wood, iron: st('iron', { shine: 0.4, least: 0.5 }, 'hb'), edge, cloth: gag }, f, Q.tool, Q.flat);
+    if (watch) halberd(g, { wood, iron: st('iron', { shine: 0.4, least: 0.5 }, 'hb'), edge, cloth: st('crack', { least: 0.3 }, 'hc') }, f, Q.tool, Q.flat);
     if (who === 'dredger') boathook(g, { wood, iron, edge }, f, Q.tool, Q.flat);
     if (who === 'orderly') mallet(g, { wood, head: st('wicker', { least: 0.26, at: (p) => ({ d: mod(p[0] * 0.5 + p[2] * 0.9 + p[1] * 0.4, 2.7) < 0.5 ? -1 : 0 }) }, 'mh'), iron: st('iron', { shine: 0.4, least: 0.28 }, 'hp') }, f, Q.tool, Q.flat);
     if (who === 'carter') {
@@ -562,7 +558,7 @@ export function paintTwo(who: Two, yaw: number, Q0: TwoPose, C: Canvas = TWO_CAN
       const L = [e, ...Q.lash].map((p) => [p[0], p[1], Math.max(0.9, p[2])] as V3);
       g.rod(la, 'lash', L, L.map((_, i) => lerp(1.25, 0.62, i / L.length)), 0.6);
       const a = L[L.length - 1], w = norm(sub(a, L[L.length - 2]));
-      g.cone(st('gag', { least: 0.6 }, 'ck'), 'cracker', a, add(a, mul(w, 3.4)), 1.0, 0.5, 0);
+      g.cone(st('crack', { least: 0.6 }, 'ck'), 'cracker', a, add(a, mul(w, 3.4)), 1.0, 0.5, 0);
     }
     if (who === 'keeper') {
       const d = norm(Q.tool), e = add(f, mul(d, FLAIL.end));
@@ -594,23 +590,24 @@ export function paintTwo(who: Two, yaw: number, Q0: TwoPose, C: Canvas = TWO_CAN
   const mth = X([4.6, 0, 49.4]);
   if (see > 0.08) {
     const right = X([5, 0, 52])[0] >= X([0, 0, 52])[0];
-    for (const s of [1, -1]) {
-      const p = g.W(H.to(masked && !maskOff ? h(4.9, s * 1.95, 53.2) : h(3.95, s * 1.85, 53)));
-      const q = lit.at(p);
-      if (masked && !maskOff) lay(lit, p, ['kkk', 'pek'], { k: '#120a24', p: Q.dead > 0.5 ? '#120a24' : '#ff4f8a', e: Q.dead > 0.5 ? '#4e4470' : '#ffc8d4' }, 2.6);
-      else if (Q.eyes < 0.3) lay(lit, p, ['...', 'kkk'], { k: '#3a2348' }, 2.2);
-      else lay(lit, p, right ? ['kkk', 'kwp', 'kww'] : ['kkk', 'pwk', 'wwk'], { k: Q.dead > 0.5 ? '#4a3050' : '#1c1030', w: Q.dead > 0.5 ? '#cbb8b4' : '#ffffff', p: Q.dead > 0.5 ? '#5a4460' : '#e8306c' }, 2.2);
+    if (masked && !maskOff) for (const s of [1, -1]) {
+      const p = g.W(H.to(h(4.9, s * 1.95, 53.2))), q = lit.at(p);
+      lay(lit, p, ['kkk', 'pek'], { k: '#120a24', p: Q.dead > 0.5 ? '#120a24' : '#ff4f8a', e: Q.dead > 0.5 ? '#4e4470' : '#ffc8d4' }, 2.6);
       if (Q.eyes > 0.3 && Q.dead < 0.5) eyes.push([q[0], q[1]]);
     }
-    if ((!masked && Q.gag < 0.5) || maskOff) lay(lit, g.W(H.to(h(4.7, 0, 48.9 - Q.jaw * 0.6))), Q.jaw > 0.6 ? ['.kk.', 'kddk', 'kddk', '.kk.'] : Q.jaw > 0.25 ? ['kkk', 'kdk'] : ['kkk'], { k: '#3a1838', d: '#160818' }, 2.6);
+    else eyes.push(...drawFace(lit, (f, l, u) => g.W(H.to(h(f, l, u))), { right, jaw: Q.jaw, eyes: Q.eyes, dead: Q.dead > 0.5, gagged: !masked && Q.gag > 0.5, broad: 1.06 }));
     // (HIS FACE STRUCK OUT: one black stroke of the brush across the mask)
     if (who === 'keeper' && !maskOff) for (let i = 0; i <= 14; i++) { const k = i / 14; const p = g.W(H.to(h(4.9 - 1.6 * Math.abs(k - 0.5), lerp(3.2, -3.0, k), lerp(56.4, 47.8, k)))); lay(lit, p, i < 2 || i > 12 ? ['k'] : ['kk', 'kk'], { k: '#0c0818' }, 3); }
     if (masked && Q.mask > 0 && Q.mask < 2) lay(lit, g.W(H.to(h(4.6, 0, 53.2))), ['k....', '.k...', '.kk..', '..k..', '.k.k.', '.k..k', 'k....', 'k....'].slice(0, 2 + Math.round(6 * Math.min(1, Q.mask))), { k: '#100a20' }, 3);
   }
   if (Q.hush > 0.05) {
-    const sd = X([5, 0, 52])[0] >= X([0, 0, 52])[0] ? 1 : -1;
-    const bound = Q.gag > 0.5 && !masked;
-    hushOut(lit, mth[0] + sd * (bound ? 4 : 1.5), mth[1] + (bound ? 1 : 0), mth[2] + (see > 0 ? 6 : -4), Q.hush, bound && Q.way[1] < -0.8 ? [sd * 0.55, -0.85] : Q.way, Q.flick, seed);
+    const sd = X([5, 0, 52])[0] >= X([0, 0, 52])[0] ? 1 : -1, to = Q.way[0] * sd > 0.5 ? Q.way : null, z = mth[2] + (see > 0 ? 6 : -4);
+    if (Q.gag > 0.5 && !masked) {
+      // (THE BREATH SEEPS ROUND THE GAG: out at its edge under either cheek, two thinner wisps)
+      const hi = X([2.6, 3.9, 51]), lo = X([2.6, -3.9, 51]), [a, b] = hi[0] * sd > lo[0] * sd ? [hi, lo] : [lo, hi];
+      breathOut(lit, a[0] + sd, a[1], z, Q.hush * 0.9, sd, Q.flick, seed, to);
+      breathOut(lit, b[0] - sd, b[1], b[2] + 3, Q.hush * 0.62, -sd, mod(Q.flick + 0.4, 1), seed + 3);
+    } else breathOut(lit, mth[0] + sd, mth[1], z, Q.hush, sd, Q.flick, seed, to);
   }
   if (Q.pour > 0.05) { const m = lit.at(g.W(add(J.chest.to([-14, 0, 58]), [0, 0, 2]))); for (const [o, k] of [[-5, 0.8], [4, 1], [0, 0.6]] as const) hushOut(lit, m[0] + o, m[1], m[2] + 8, Q.pour * k, [o * 0.03, -1], mod(Q.flick + o * 0.1, 1), seed + o); }
   const la = lampAt ? lit.at(g.W(lampAt)) : null;

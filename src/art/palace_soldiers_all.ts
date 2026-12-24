@@ -26,7 +26,7 @@ const draw = (who: Soldier, side: number, q: SolPose, sweep: ReturnType<typeof s
   const yaw = sidesOfSoldier(who)[side];
   // (where the Hush goes on the picture: up, and behind him)
   const left = yaw === -45 || yaw === 225 || yaw === -90;
-  const d = paintSoldier(who, yaw, { ...q, way: left ? [-q.way[0], q.way[1]] : q.way }, canvasOfSoldier(who), sweep);
+  const d = paintSoldier(who, yaw, { ...q, way: q.way[0] > 0.5 ? [left ? -q.way[0] : q.way[0], yaw === 135 || yaw === 225 ? -0.6 : 0.12] : left ? [-q.way[0], q.way[1]] : q.way }, canvasOfSoldier(who), sweep);
   return { px: d.px, C: canvasOfSoldier(who), eyes: d.eyes, fires: d.fires, dead: q.dead > 0.5 };
 };
 export { SOLDIERS };

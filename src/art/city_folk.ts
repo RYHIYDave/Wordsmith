@@ -4,8 +4,8 @@
 // are (desert_kit.ts: `f` forward, `l` to the left, `u` up), lit as the cult is (cult_light.ts), the cloth the cult's own rig (cult_anew.ts skirt).
 //
 // WHO THEY ARE is as it was (art/hushed.ts, scribes.ts, fieldhands.ts, patients.ts: his picks of 18 Oct): the city's grown men and women, their
-// words stolen; the Hush leaking out of them, and leaving them as they fall. NEW: a red cloth is bound over the mouth, knotted behind (the
-// patients': a bandage of the ward's green lint); as one dies it slips, and what was kept in goes out of him. The scribe has his mask, his ink and his quill, and no book any more.
+// words stolen; the Hush leaking out of them, and leaving them as they fall. Their faces, their open
+// mouths and the grey breath are October's again (art/hushed_head.ts), and nothing is bound over them. The scribe has his mask, his ink and his quill, and no book any more.
 import { D, TAU, clamp01, dot3, hash, jointsOf, len3, lerp, lerp3, mod, seg } from './desert_kit';
 import type { Canvas, Frame, Joints, ManPose } from './desert_kit';
 import { add, cross, mul, norm, sub } from './skeleton';
@@ -13,6 +13,7 @@ import type { V3 } from './skeleton';
 import { lay, light, rgb } from './cult_light';
 import type { Lit, Stuff } from './cult_light';
 import { begin, skirt } from './cult_anew';
+import { DRAINED, DRAINED_TAN, breathOut, drawFace, headSolid, quiet } from './hushed_head';
 import type { Px } from '../engine/px';
 
 export type Folk = 'porter' | 'goodwife' | 'baker' | 'scribe' | 'reaper' | 'gleaner' | 'patient' | 'patientw';
@@ -20,28 +21,29 @@ export const FOLK_CANVAS: Canvas = { w: 230, h: 210, ax: 115, ay: 150 };
 
 // THE STUFFS, seven tones each, dark to light, the dark going to violet and indigo
 export const T = {
-  face: ['#1d1236', '#3f2a50', '#705065', '#a5857f', '#d0b3a0', '#ead6c0', '#fdf3e2'],
-  tan: ['#2a1636', '#553242', '#8c5c54', '#be8c6c', '#dfb48c', '#f2d4ac', '#fff0d2'],
-  gag: ['#3a0a30', '#6c0e3a', '#a01c3e', '#cc3444', '#ea5a54', '#fb8c74', '#ffc8ac'],
+  face: DRAINED,
+  tan: DRAINED_TAN,
+  /** (THE ORDER'S BLACK: the watch's gag, its cord and its cloth) */
+  gag: ['#0d0a1c', '#151128', '#1f1a36', '#2c2646', '#3d3659', '#554e74', '#7c7598'],
   band: ['#141c40', '#1e3454', '#2f5868', '#4a8280', '#74ac98', '#a8d0b4', '#e0f0d4'],
   ink: ['#060512', '#0a091c', '#10102c', '#1a1b42', '#2a3062', '#4a5a96', '#a8bcf4'],
-  blue: ['#0b0c2a', '#131a48', '#1f3070', '#2f509c', '#4a7cc2', '#7eb0de', '#c4e2f4'],
-  teal: ['#0b1030', '#10224a', '#17405f', '#22687a', '#3a9690', '#74c2ac', '#c0e8cc'],
-  rust: ['#1c0a2c', '#3a1238', '#661e3c', '#9a3638', '#cc5c3c', '#ea9056', '#fccc8e'],
-  mustard: ['#1c1030', '#3c2038', '#6c3c38', '#a06634', '#cc963c', '#eac25c', '#fdeaa0'],
-  madder: ['#200a2e', '#420e3c', '#701a44', '#a42c48', '#d0494c', '#ec7c66', '#fcbc9c'],
-  plum: ['#140a2c', '#2a1246', '#4a1e60', '#6e3478', '#965090', '#c07cac', '#e8b8cc'],
-  green: ['#0a1030', '#10264a', '#18455a', '#266a5c', '#459458', '#82bc64', '#cce296'],
+  blue: quiet(['#0b0c2a', '#131a48', '#1f3070', '#2f509c', '#4a7cc2', '#7eb0de', '#c4e2f4'] as const),
+  teal: quiet(['#0b1030', '#10224a', '#17405f', '#22687a', '#3a9690', '#74c2ac', '#c0e8cc'] as const),
+  rust: quiet(['#1c0a2c', '#3a1238', '#661e3c', '#9a3638', '#cc5c3c', '#ea9056', '#fccc8e'] as const),
+  mustard: quiet(['#1c1030', '#3c2038', '#6c3c38', '#a06634', '#cc963c', '#eac25c', '#fdeaa0'] as const),
+  madder: quiet(['#200a2e', '#420e3c', '#701a44', '#a42c48', '#d0494c', '#ec7c66', '#fcbc9c'] as const),
+  plum: quiet(['#140a2c', '#2a1246', '#4a1e60', '#6e3478', '#965090', '#c07cac', '#e8b8cc'] as const),
+  green: quiet(['#0a1030', '#10264a', '#18455a', '#266a5c', '#459458', '#82bc64', '#cce296'] as const),
   linen: ['#1e1840', '#3e3562', '#6a5e84', '#9e92a2', '#cec4bc', '#ebe3d0', '#fffcf0'],
   sack: ['#1c1236', '#3a2848', '#62485a', '#92705f', '#be9c74', '#dfc696', '#f8ecc8'],
   grey: ['#120e2c', '#221d46', '#3c3764', '#5e5c86', '#8886a8', '#b6b6c8', '#e6e8ea'],
   habit: ['#080716', '#100e28', '#1c1a40', '#2d2c5c', '#474a80', '#7078ac', '#a8b4d8'],
   brown: ['#120a22', '#241434', '#40243e', '#623c48', '#8a5c50', '#b48664', '#dcb888'],
   leather: ['#140a20', '#2a1430', '#4c2438', '#76403c', '#a26444', '#ca9058', '#eec488'],
-  straw: ['#24122e', '#4a2638', '#7e4a36', '#b87c36', '#e2ac44', '#f8d66c', '#fff4b4'],
+  straw: quiet(['#24122e', '#4a2638', '#7e4a36', '#b87c36', '#e2ac44', '#f8d66c', '#fff4b4'] as const),
   iron: ['#0e0c24', '#201e44', '#3c3c70', '#6a6ea0', '#a4accc', '#dce6f2', '#ffffff'],
   mask: ['#2a2048', '#4e4470', '#82789c', '#b8b0c0', '#e0dad8', '#f6f2e8', '#ffffff'],
-  hair: ['#140a1e', '#28142c', '#442234', '#683a3a', '#905c46', '#b8845c', '#e0b888'],
+  hair: ['#140a1e', '#241630', '#3a2538', '#553a42', '#745650', '#947462', '#b8987e'],
   dark: ['#0a0818', '#141028', '#221a3c', '#342a54', '#4c4070', '#6e6494', '#9c94bc'],
   black: ['#060410', '#0a0718', '#100b22', '#170f2c', '#1e1436', '#281a42', '#34224e'],
 } as const;
@@ -64,7 +66,7 @@ export interface CityPose extends ManPose {
   trail: V3;
   whip: number;
   lift: number;
-  /** The cloth over the mouth: 1 bound, 0 slipped to the neck. The mouth open, 0 to 1. The eyes: 0 shut, 1 staring, 2 wide. */
+  /** The watch's black gag: 1 bound, 0 slipped to the neck (nobody else wears one). The mouth open, 0 to 1. The eyes: 0 shut, 1 staring, 2 wide. */
   gag: number;
   jaw: number;
   eyes: number;
@@ -109,12 +111,14 @@ export function enlist(w: string, frame: Frame, rest: CityPose): void { FRAMES[w
 export const FOLK_FRAME: Frame = FR;
 export const folkFrame = (w: Folk): Frame => FRAMES[w] ?? ({ ...FR, shoulder: [0, 7 * BUILD[w].wide, 44], hipOut: BUILD[w].wide > 1.1 ? 3.6 : 3 });
 
+/** (the patients' left hand is at the throat their words were drawn from: his pick) */
+const THROAT: Partial<CityPose> = { handL: [10.5, 1.4, 45], openL: 0.45, elbowL: [0.1, 1, -0.6] };
 export const REST: Record<Folk, CityPose> = (() => {
   const base: CityPose = {
     hip: [0, 0, -1.2], hips: [5, 0, 0], chest: [13, 0, 0], head: [-14, 0, 0], footR: [-4, -4.2, 2.2], footL: [4, 4, 2.2],
     // (their hands come up before them, the fingers open: they reach)
     handR: [17, -10, 39], handL: [19, 8, 43], elbowR: [-0.5, -0.7, -0.6], elbowL: [-0.4, 0.7, -0.7], openR: 1, openL: 1,
-    trail: [-1, 0, 0], whip: 0, lift: 0, gag: 1, jaw: 0, eyes: 1, tool: null, flat: [0, 1, 0], hush: 0, flick: 0, way: [-0.3, -1], over: 0, by: [0, 0, 0], mask: 0, hatOff: 0, spill: 0, bed: 0, dead: 0,
+    trail: [-1, 0, 0], whip: 0, lift: 0, gag: 1, jaw: 0.3, eyes: 1, tool: null, flat: [0, 1, 0], hush: 1, flick: 0, way: [-0.3, -1], over: 0, by: [0, 0, 0], mask: 0, hatOff: 0, spill: 0, bed: 0, dead: 0,
   };
   return {
     porter: { ...base, footR: [-5, -5, 2.2], footL: [5, 4.8, 2.2] },
@@ -124,8 +128,8 @@ export const REST: Record<Folk, CityPose> = (() => {
     scribe: { ...base, hip: [0, 0, -1], chest: [18, 0, -8], head: [-16, 0, 6], handR: [9, -14, 40], handL: [15, 6, 37], elbowR: [-0.3, -0.9, -0.5], tool: norm([-0.42, -0.36, 1]), openR: 0, openL: 0 },
     reaper: { ...base, chest: [11, 0, -8], head: [-20, 0, 4], handR: [9, -18, 38], handL: [18, 8, 40], openR: 0, tool: norm([0.25, -0.3, 1]), flat: [0, -1, 0], elbowR: [-0.6, -0.8, -0.2] },
     gleaner: { ...base, chest: [13, 0, -8], head: [-18, 0, 4], handR: [9, -17, 37], handL: [18, 7, 40], openR: 0, tool: norm([0.25, -0.3, 1]), flat: [0, -1, 0], elbowR: [-0.6, -0.8, -0.2] },
-    patient: { ...base, hip: [0, 0, -1], hips: [0, 0, 0], chest: [10, 5, 0], head: [0, 14, 0], handR: [14, -10, 36], handL: [17, 8, 42], openR: 1 },
-    patientw: { ...base, hip: [0, 0, -1], hips: [0, 0, 0], chest: [10, -5, 0], head: [0, -12, 0], handR: [17, -8, 42], handL: [14, 10, 36], openR: 1 },
+    patient: { ...base, hip: [0, 0, -1], hips: [0, 0, 0], chest: [10, 5, 0], head: [0, 14, 0], handR: [14, -10, 36], ...THROAT, openR: 1 },
+    patientw: { ...base, hip: [0, 0, -1], hips: [0, 0, 0], chest: [10, -5, 0], head: [0, -12, 0], handR: [15, -10, 38], ...THROAT, openR: 1 },
   };
 })();
 
@@ -233,7 +237,7 @@ export function paintFolk(who: Folk, yaw: number, Q: CityPose, C: Canvas = FOLK_
   const skin = sick
     ? st('face', { hollow: 0.2, at: (_p, _n, tag) => (tag === 'mark' ? { d: -2.6 } : null) })
     : scribe ? st('ink', { shine: 0.34 }) : st(field ? 'tan' : 'face', { hollow: 0.2 });
-  const gag = st(sick ? 'band' : 'gag', { least: 0.5, hollow: 0.1, at: (p) => ({ d: mod(p[2] * 1.1 + p[1] * 0.25, 2.3) < 0.5 ? -0.8 : 0 }) });
+  const gag = st('band', { least: 0.5, hollow: 0.1, at: (p) => ({ d: mod(p[2] * 1.1 + p[1] * 0.25, 2.3) < 0.5 ? -0.8 : 0 }) });
   const inside = st('black');
   const hair = st('hair');
   const main = st(who === 'porter' ? 'blue' : who === 'goodwife' ? 'madder' : who === 'baker' ? 'linen' : scribe ? 'habit' : who === 'reaper' ? 'blue' : who === 'gleaner' ? 'plum' : 'linen', {
@@ -434,30 +438,7 @@ export function paintFolk(who: Folk, yaw: number, Q: CityPose, C: Canvas = FOLK_
   g.cone(face, 'neck', J.chest.to([0, 0, 44]), H.to([0.4, 0, 49.4]), 2.3, 2.1, 0.6);
   const hooded = scribe;
   if (!hooded || Q.mask >= 2) {
-    E(face, 'face', [-0.4, 0, 53.4], [4.4, 3.8, 4.4], 1);
-    E(face, 'face', [1.6, 0, 50.2], [3.0, 2.9, 3.2 + Q.jaw * 0.7], 1.4);
-    Co(face, 'face', [4.0, 0, 53.4], [5.5, 0, 51.3], 0.7, 1.0, 0.5);
-    for (const s of [1, -1]) {
-      Co(face, 'face', [3.9, s * 0.9, 54.8], [3.0, s * 3.1, 54.8], 0.85, 0.75, 0.4);
-      E(face, 'face', [2.9, s * 2.5, 51.4], [1.2, 1.1, 1.0], 0.7);
-      if (!hooded) E(face, 'ear' + s, [-0.4, s * 3.9, 52.2], [1.2, 0.7, 1.8], 0.2);
-    }
-  }
-  if (!scribe) {
-    if (Q.gag > 0.5) {
-      // THE CLOTH OVER THE MOUTH, from the nose's end to under the chin, knotted behind, its two ends hanging down the back
-      E(gag, 'gag', [1.3, 0, 49.7], [4.1, 3.75, 2.5], 0.4);
-      E(gag, 'gag', [-1.6, 0, 50.4], [3.6, 4.0, 1.5], 0.8);
-    } else {
-      g.rod(gag, 'gag', [H.to(h(3.4, 0, 46)), J.chest.to([2.6, 4.2, 47]), J.chest.to([-2.6, 3.4, 47.6]), J.chest.to([-2.6, -3.4, 47.6]), J.chest.to([2.6, -4.2, 47]), H.to(h(3.4, 0, 46))], [1.7, 1.5, 1.3, 1.3, 1.5, 1.7], 0.6);
-    }
-    const kn = Q.gag > 0.5 ? H.to(h(-4.9, 0.4, 50.6)) : J.chest.to([-4.2, 0.4, 47.4]);
-    g.ellOn(gag, 'knot', kn, [1.5, 0, 0], [0, 1.6, 0], [0, 0, 1.4], 0.4);
-    for (const s of [1, -1]) {
-      const a = add(kn, [-1.8 + Q.trail[0] * 0.25, s * 1.4 + Q.trail[1] * 0.3, -3.4]);
-      const b = add(kn, [-2.6 + Q.trail[0] * 0.8, s * 2.4 + Q.trail[1] * 0.8, s > 0 ? -8.5 : -6.5]);
-      g.strip(gag, 'tail' + s, [kn, a, [b[0], b[1], Math.max(0.8, b[2])]], [1.8, 2.2, 2.2], [0.35, 0.94, 0], 0.4, 1.2);
-    }
+    headSolid(E, Co, face, { jaw: Q.jaw, ears: !hooded, broad: W > 1.1 ? 1.08 : 1 });
   }
   if (who === 'porter') {
     // (a flat cap, broad, pulled to one side, its peak over the brow; sideburns)
@@ -542,18 +523,12 @@ export function paintFolk(who: Folk, yaw: number, Q: CityPose, C: Canvas = FOLK_
   const mth = X([4.6, 0, 49.4]);
   if (see > 0.08) {
     const right = X([5, 0, 52])[0] >= X([0, 0, 52])[0];
-    for (const s of [1, -1]) {
-      const p = g.W(H.to(scribe && Q.mask < 2 ? h(4.7, s * 1.9, 53.2) : h(3.95, s * 1.85, 53)));
-      const q = lit.at(p);
-      const near = (s === 1) === (X([4, 1.85, 53])[0] > X([4, -1.85, 53])[0]) ? right : !right;
-      void near;
-      if (scribe && Q.mask < 2) lay(lit, p, ['kkk', 'pek'], { k: '#120a24', p: Q.dead > 0.5 ? '#120a24' : '#ff4f8a', e: Q.dead > 0.5 ? '#4e4470' : '#ffc8d4' }, 2.6);
-      else if (Q.eyes < 0.3) lay(lit, p, ['...', 'kkk'], { k: '#3a2348' }, 2.2);
-      // (wide open: a dark hollow, the white of the eye, a pin of the enemy's pink in it)
-      else lay(lit, p, right ? ['kkk', 'kwp', 'kww'] : ['kkk', 'pwk', 'wwk'], { k: Q.dead > 0.5 ? '#4a3050' : '#1c1030', w: Q.dead > 0.5 ? '#cbb8b4' : '#ffffff', p: Q.dead > 0.5 ? '#5a4460' : '#e8306c' }, 2.2);
+    if (scribe && Q.mask < 2) for (const s of [1, -1]) {
+      const p = g.W(H.to(h(4.7, s * 1.9, 53.2))), q = lit.at(p);
+      lay(lit, p, ['kkk', 'pek'], { k: '#120a24', p: Q.dead > 0.5 ? '#120a24' : '#ff4f8a', e: Q.dead > 0.5 ? '#4e4470' : '#ffc8d4' }, 2.6);
       if (Q.eyes > 0.3 && Q.dead < 0.5) eyes.push([q[0], q[1]]);
     }
-    if (!scribe && Q.gag < 0.5) lay(lit, g.W(H.to(h(4.7, 0, 48.9 - Q.jaw * 0.6))), Q.jaw > 0.6 ? ['.kk.', 'kddk', 'kddk', '.kk.'] : Q.jaw > 0.25 ? ['kkk', 'kdk'] : ['kkk'], { k: '#3a1838', d: '#160818' }, 2.6);
+    else eyes.push(...drawFace(lit, (f, l, u) => g.W(H.to(h(f, l, u))), { right, jaw: Q.jaw, eyes: Q.eyes, dead: Q.dead > 0.5, broad: W > 1.1 ? 1.08 : 1 }));
     if (scribe && Q.mask < 2) {
       lay(lit, g.W(H.to(h(4.5, 1.9, 50.8))), ['k', 'k', 'k', '.', 'k'], { k: '#1a1430' }, 2.6);
       if (Q.mask > 0) lay(lit, g.W(H.to(h(4.4, 0, 53.2))), ['k....', '.k...', '.kk..', '..k..', '.k.k.', '.k..k', 'k....', 'k....'].slice(0, 2 + Math.round(6 * Math.min(1, Q.mask))), { k: '#100a20' }, 3);
@@ -577,10 +552,8 @@ export function paintFolk(who: Folk, yaw: number, Q: CityPose, C: Canvas = FOLK_
     }
   }
   if (Q.hush > 0.05) {
-    // (bound, it leaks out at the cloth's edge under the far cheek; free, it goes out of the mouth, and never over the eyes)
     const sd = X([5, 0, 52])[0] >= X([0, 0, 52])[0] ? 1 : -1;
-    const bound = Q.gag > 0.5 && !scribe;
-    hushOut(lit, mth[0] + sd * (bound ? 4 : 1.5), mth[1] + (bound ? 1 : 0), mth[2] + (see > 0 ? 6 : -4), Q.hush, bound && Q.way[1] < -0.8 ? [sd * 0.55, -0.85] : Q.way, Q.flick, seed);
+    breathOut(lit, mth[0] + sd, mth[1], mth[2] + (see > 0 ? 6 : -4), Q.hush, sd, Q.flick, seed, Q.way[0] * sd > 0.5 ? Q.way : null);
   }
   void len3;
   return { px: lit.px, lit, J, eyes, mouth: [mth[0], mth[1]] };

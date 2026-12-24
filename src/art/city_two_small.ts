@@ -12,7 +12,7 @@ export interface TwoDrawnOne extends Drawn { lamp: readonly [number, number] | n
 const draw = (who: Two, side: number, q: TwoPose, trail: Path = []): TwoDrawnOne => {
   // (what goes out of his mouth goes the way he looks, on the picture)
   const left = side === 2 || side === 3;
-  const d = paintTwo(who, YAWS[side], { ...q, way: left ? [-q.way[0], q.way[1]] : q.way }, TWO_CANVAS, trail);
+  const d = paintTwo(who, YAWS[side], { ...q, way: (who === 'watchman' || who === 'sergeant') && q.way[0] > 0.5 ? [left ? -q.way[0] : q.way[0], side === 1 || side === 3 ? -0.6 : 0.12] : left ? [-q.way[0], q.way[1]] : q.way }, TWO_CANVAS, trail);
   return { px: d.px, C: TWO_CANVAS, eyes: d.eyes, dead: q.dead > 0.5, lamp: d.lamp };
 };
 export const restTwo = (who: string, side: number): TwoDrawnOne => {
