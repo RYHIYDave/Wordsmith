@@ -8,7 +8,7 @@ import { writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 import { Px } from '../src/engine/px';
 import { COALS, ELEMENTS, SIDES } from '../src/art/heroes6/cleric_anew';
-import { SMOKE, ember, judgement, smoke, splinters, wall, ward } from '../src/art/heroes6/cleric_fx';
+import { SMOKE, ember, iceRow, judgement, leg, smoke, splinters, wall, ward } from '../src/art/heroes6/cleric_fx';
 import { MOVES } from '../src/art/heroes6/cleric_moves';
 import { stage } from '../src/art/skin';
 import type { Stage } from '../src/art/skin';
@@ -52,7 +52,19 @@ const LISTS: Record<string, { pics: Pic[][]; fps: number; loop?: number; times?:
   wall_out: { fps: 24, pics: eight(3, (p, st, i) => wall(p, st, [0, 0, 0], 74, [0.7, 0.42, 0.2][i], i + 8)) },
   ember: { fps: 15, loop: 0, pics: [Array.from({ length: 12 }, (_, i) => pic((p) => ember(p, AX, AY, [0.9, 0.55, 0.2][Math.floor(i / 4)], i * 3 + 1, [0.4, 0.9, 1.5][Math.floor(i / 4)])))], more: { sizes: [[0, 4], [4, 4], [8, 4]] } },
 };
-const all = Object.values(LISTS).flatMap((l) => l.pics.flat()).sort((a, b) => b.h - a.h || b.w - a.w), WIDE = 2048, shelves: { x: number; y: number; h: number }[] = [];
+// (the other two walls: ICE, a row of slabs that comes up out of the floor, stands (picture 2) and goes to splinters, two of them to take in turn; LIGHTNING,
+// a great leg, four of them, each white, thin, broken; and what each begins with where the iron comes down)
+type Lists = typeof LISTS;
+const FROST: Lists = {
+  ...Object.fromEntries([0, 1].map((k) => [`row${k}`, { fps: 0, times: [0, 0.03, 0.06, 0.34, 0.4, 0.47, 0.55, 0.64], pics: eight(8, (p, st, i) => iceRow(p, st, [0, 0, 0], 62, [0.45, 0.8, 1][i] ?? 1, [-1, -1, -1, 0.02, 0.08, 0.15, 0.23, 0.32][i], 12 + k * 3, 'light')) }])),
+  crater: { fps: 30, times: CRATER, pics: [CRATER.map((a) => pic((p) => judgement(new Px(W, H), p, on('front'), [0, 0, 0], a, 'light', 'down', 'frost')))] },
+};
+const STORM: Lists = {
+  leg: { fps: 0, times: [0, 0.05, 0.08], pics: [[0, 1, 2, 3].flatMap((k) => [0, 1, 2].map((a) => pic((p) => leg(p, AX, AY, 185, k * 3 + 1, a, 'light'))))], more: { of: 3 } },
+  crater: { fps: 30, times: CRATER, pics: [CRATER.map((a) => pic((p) => judgement(new Px(W, H), p, on('front'), [0, 0, 0], a, 'light', 'down', 'storm')))] },
+};
+function lay(FILE: string, LISTS_: Lists, els: readonly (typeof ELEMENTS)[number][]): void {
+const all = Object.values(LISTS_).flatMap((l) => l.pics.flat()).sort((a, b) => b.h - a.h || b.w - a.w), WIDE = 2048, shelves: { x: number; y: number; h: number }[] = [];
 let tall = 0;
 for (const p of all) { let s = shelves.find((q) => q.x + p.w <= WIDE && q.h >= p.h); if (!s) { s = { x: 0, y: tall, h: p.h }; shelves.push(s); tall += p.h; } p.at = [s.x, s.y]; s.x += p.w; }
 const sheet = new Uint8Array(WIDE * tall);
@@ -61,8 +73,10 @@ const raw = Buffer.alloc((WIDE + 1) * tall);
 for (let y = 0; y < tall; y++) raw.set(sheet.subarray(y * WIDE, (y + 1) * WIDE), y * (WIDE + 1) + 1);
 const part = (t: string, b: any): any => { const o = Buffer.alloc(b.length + 12); o.writeUInt32BE(b.length, 0); o.write(t, 4, 'latin1'); b.copy(o, 8); o.writeUInt32BE(crc32(o.subarray(4, 8 + b.length)) >>> 0, 8 + b.length); return o; };
 const ih = Buffer.alloc(13); ih.writeUInt32BE(WIDE, 0); ih.writeUInt32BE(tall, 4); ih[8] = 8;
-writeFileSync(`${DIR}cleric_anew_fx-0.png`, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), part('IHDR', ih), part('IDAT', deflateSync(raw, { level: 9, memLevel: 9 })), part('IEND', Buffer.alloc(0))]));
-const inks = Object.fromEntries(ELEMENTS.map((e) => { const o = new Array(256).fill('#00000000'); ALPHAS.forEach((a, s) => BASE.forEach((c, i) => { const q = i < 7 ? COALS[e][i] : c; o[1 + s * BASE.length + i] = '#' + [...q, Math.round(a * 255)].map((v) => v.toString(16).padStart(2, '0')).join(''); })); return [e, o]; }));
-const lists = Object.fromEntries(Object.entries(LISTS).map(([n, l]) => [n, { sides: l.pics.length, n: l.pics[0].length, fps: l.fps, ...(l.loop !== undefined ? { loop: l.loop } : {}), ...(l.times ? { times: l.times.map((t) => Math.round(t * 1000) / 1000) } : {}), ...(l.more ?? {}), frames: l.pics.map((s) => s.map((p) => [...(p.at as number[]), p.w, p.h, Math.round(p.ax), Math.round(p.ay)])) }]));
-writeFileSync(`${DIR}cleric_anew_fx.json`, JSON.stringify({ sheet: 'cleric_anew_fx-0.png', density: 2, inks, lists }));
-console.log(`cleric_anew_fx: ${all.length} pictures, sheet ${WIDE} x ${tall}, ${((WIDE * tall) / 1048576).toFixed(2)} MB of dots`);
+writeFileSync(`${DIR}${FILE}-0.png`, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), part('IHDR', ih), part('IDAT', deflateSync(raw, { level: 9, memLevel: 9 })), part('IEND', Buffer.alloc(0))]));
+const inks = Object.fromEntries(els.map((e) => { const o = new Array(256).fill('#00000000'); ALPHAS.forEach((a, s) => BASE.forEach((c, i) => { const q = i < 7 ? COALS[e][i] : c; o[1 + s * BASE.length + i] = '#' + [...q, Math.round(a * 255)].map((v) => v.toString(16).padStart(2, '0')).join(''); })); return [e, o]; }));
+const lists = Object.fromEntries(Object.entries(LISTS_).map(([n, l]) => [n, { sides: l.pics.length, n: l.pics[0].length, fps: l.fps, ...(l.loop !== undefined ? { loop: l.loop } : {}), ...(l.times ? { times: l.times.map((t) => Math.round(t * 1000) / 1000) } : {}), ...(l.more ?? {}), frames: l.pics.map((s) => s.map((p) => [...(p.at as number[]), p.w, p.h, Math.round(p.ax), Math.round(p.ay)])) }]));
+writeFileSync(`${DIR}${FILE}.json`, JSON.stringify({ sheet: `${FILE}-0.png`, density: 2, inks, lists }));
+console.log(`${FILE}: ${all.length} pictures, sheet ${WIDE} x ${tall}, ${((WIDE * tall) / 1048576).toFixed(2)} MB of dots`);
+}
+lay('cleric_anew_fx', LISTS, ELEMENTS); lay('cleric_anew_fx_frost', FROST, ['frost']); lay('cleric_anew_fx_storm', STORM, ['storm']);

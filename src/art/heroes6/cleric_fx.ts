@@ -240,13 +240,80 @@ export function wall(p: Px, st: Stage, at: V3, wide: number, hi: number, f: numb
   const two = [[4, 112, 1, 1], [-7, 78, 0, 0.94]] as const, order = st.near([1, 0, 0]) > st.near([0, 0, 0]) ? [1, 0] : [0, 1];
   for (const i of order) { const [back, h, dim, w] = two[i]; sheet(p, (u) => { const r = st.at([at[0] + back - 13 * u * u, at[1] + u * wide * w, 0]); return [r[0], r[1]]; }, h * hi, COALS[el], f * 3 + back, dim); }
 }
+/** ICE: one slab broken up out of the floor at `c`, `h` high, `w` to each side, turned by `yaw`, leaning the way the blow walks. `s`: how much of it is out. */
+function slab(p: Px, st: Stage, c: V3, h: number, w: number, yaw: number, lean: number, s: number, C: readonly RGB[], n: number): void {
+  if (s <= 0) return;
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), d = w * 0.62, H = h * s, L = lean * H;
+  const q = (f: number, l: number, z: number, on = 0): V3 => [c[0] + f * cy - l * sy + on, c[1] + f * sy + l * cy, z], S2 = (v: V3): [number, number] => { const r = st.at(v); return [r[0], r[1]]; };
+  // (a broken top: a high corner, a lower one, a chip out between)
+  const k = h2(n, 3, 51) < 0.5 ? 1 : -1, A = q(-d, -w, 0), B = q(d, -w, 0), E = q(d, w, 0), F = q(-d, w, 0);
+  const a = q(-d * 0.5, -w * 0.62, H * (k > 0 ? 1 : 0.62), L), b = q(d * 0.35, -w * 0.5, H * (k > 0 ? 0.9 : 0.52), L), e = q(d * 0.4, w * 0.6, H * (k > 0 ? 0.55 : 0.92), L), f = q(-d * 0.45, w * 0.66, H * (k > 0 ? 0.66 : 1), L);
+  const faces: { v: V3[]; t: number }[] = [{ v: [B, E, e, b], t: 0 }, { v: [F, A, a, f], t: 0 }, { v: [A, B, b, a], t: 0 }, { v: [E, F, f, e], t: 0 }];
+  for (const g of faces) { const P = g.v.map(S2), m = P.reduce((x, y) => x + y[0], 0) / 4 - (S2(c)[0] + S2(q(0, 0, H, L))[0]) / 2; g.t = m < -1.5 ? 5 : m < 2 ? 4 : 3; }
+  const depth = (v: readonly V3[]): number => v.reduce((x, y) => x + st.near([y[0], y[1], 0]), 0);
+  faces.sort((x, y) => depth(x.v.slice(0, 2)) - depth(y.v.slice(0, 2)));
+  faces.forEach((g, i) => {
+    const P = g.v.map(S2), t = i < 2 ? 2 : g.t;
+    poly(p, P, C[t]);
+    if (i < 2) return;
+    // (its foot is darker and full of cracks; a flaw runs through it; its edges are pale)
+    const low = (u: number, v: number): [number, number] => { const x0 = P[0][0] + (P[1][0] - P[0][0]) * u, y0 = P[0][1] + (P[1][1] - P[0][1]) * u, x1 = P[3][0] + (P[2][0] - P[3][0]) * u, y1 = P[3][1] + (P[2][1] - P[3][1]) * u; return [x0 + (x1 - x0) * v, y0 + (y1 - y0) * v]; };
+    poly(p, [low(0, 0), low(1, 0), low(1, 0.16), low(0.6, 0.3), low(0.35, 0.14), low(0, 0.26)], C[t - 1]);
+    if (H > 14) { const u0 = 0.25 + 0.4 * h2(n, i, 52); poly(p, [low(u0, 0.92), low(u0 + 0.22, 0.9), low(u0 + 0.05, 0.4)], C[Math.min(6, t + 1)]); line(p, low(u0 + 0.3, 0.7), low(u0 - 0.1, 0.2), C[t - 1]); }
+    line(p, P[3], P[2], C[6]); line(p, P[0], P[3], C[i === 3 ? 6 : 5]);
+  });
+  poly(p, [a, b, e, f].map(S2), C[6]);
+}
+/** A ROW of such slabs right across her way, its middle at `at`; `s`: how much of it is out of the floor; `burst`: seconds since it went to splinters (below 0: it
+ * stands); `n`: which row (no two alike). */
+export function iceRow(p: Px, st: Stage, at: V3, wide: number, s: number, burst: number, n: number, el: Element = 'frost', tall = 1): void {
+  const C = COALS[el], N = Math.max(3, Math.round(wide / 13)), all = Array.from({ length: N }, (_, i) => {
+    const u = ((i + 0.5) / N) * 2 - 1 + (h2(i, n, 53) - 0.5) * 0.24, big = (0.5 + 0.6 * h2(i, n, 54)) * (1 - 0.35 * u * u);
+    return { c: [at[0] + (h2(i, n, 55) - 0.5) * 16 - 9 * u * u, at[1] + u * wide, 0] as V3, h: 62 * big * tall, w: 6.5 + 5 * h2(i, n, 56), yaw: (h2(i, n, 57) - 0.5) * 1.2 + 0.35 * u, lean: 0.3 + 0.25 * h2(i, n, 58), i };
+  }).sort((a, b) => st.near(a.c) - st.near(b.c));
+  if (burst < 0) { for (const q of all) slab(p, st, q.c, q.h, q.w, q.yaw, q.lean, clamp(s * 1.5 - 0.5 * h2(q.i, n, 59)), C, n * 31 + q.i); return; }
+  if (burst > 0.42) return;
+  for (const q of all) {
+    // (a stump stands on a moment, and the rest of it flies on the way it leaned)
+    if (burst < 0.2) slab(p, st, q.c, q.h * 0.3 * (1 - burst * 3), q.w, q.yaw, 0.1, 1, C, n * 31 + q.i);
+    for (let j = 0; j < 11; j++) {
+      const r = (k: number): number => h2(q.i * 17 + j, k + n * 7, 61), life = 0.2 + 0.22 * r(1);
+      if (burst > life) continue;
+      const z0 = q.h * (0.15 + 0.85 * r(2)), v = 60 + 130 * r(3), x = q.c[0] + q.lean * z0 + v * burst, y = q.c[1] + (r(4) - 0.5) * (2 * q.w + 150 * burst), z = Math.max(1, z0 + (70 * r(5) - 10) * burst - 330 * burst * burst), L = (3 + 7 * r(6)) * (1 - 0.5 * (burst / life)), g = 0.5 + r(7) * 2.2 + burst * 9 * (r(8) - 0.5), [X, Y] = st.at([x, y, z]);
+      const d = (k: number, l: number): [number, number] => [X + Math.cos(g + k) * l, Y - Math.sin(g + k) * l];
+      poly(p, [d(0, L), d(2.5, L * 0.6), d(3.9, L * 0.5)], C[r(9) < 0.4 ? 6 : 5]); poly(p, [d(0, L), d(3.9, L * 0.5), d(4.6, L * 0.4)], C[3]);
+    }
+  }
+}
+/** LIGHTNING: a jagged way from `a` to `b` on the picture, `n` its seed, `rough` how far it is thrown aside. */
+function jag(a: readonly [number, number], b: readonly [number, number], rough: number, n: number, deep = 5): [number, number][] {
+  if (!deep) return [[a[0], a[1]], [b[0], b[1]]];
+  const dx = b[0] - a[0], dy = b[1] - a[1], k = 0.36 + 0.28 * h2(n, deep, 71), o = (h2(n, deep, 72) * 2 - 1) * rough, l = Math.hypot(dx, dy) || 1, m: [number, number] = [a[0] + dx * k - (dy / l) * o, a[1] + dy * k + (dx / l) * o];
+  return [...jag(a, m, rough * 0.55, n * 2 + 1, deep - 1), ...jag(m, b, rough * 0.55, n * 2 + 2, deep - 1).slice(1)];
+}
+const bolt = (p: Px, P: readonly [number, number][], w: number, C: readonly RGB[], thin: number, age: number, n: number, from = 0): void => {
+  // (from dark to white: its rim first, its white heart last; as it goes out it is thin and broken)
+  for (const [more, t] of (age < 1 ? [[2.4, 2], [1.2, 4], [0, 6]] : age < 2 ? [[1, 3], [0, 5]] : [[0, 3]]) as [number, number][]) for (let i = 0; i < P.length - 1; i++) {
+    if (age >= 2 && h2(i >> 1, n, 73) < 0.5) continue;
+    const r = Math.max(0.7, (w * (1 - (i / P.length) * thin)) * (from ? Math.min(1, 0.15 + i / P.length / from) : 1) * (age < 1 ? 1 : 0.45) + more * (from ? Math.min(1, 0.3 + i / P.length / from) : 1)), A = P[i], B = P[i + 1], m = Math.max(1, Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1])));
+    for (let k = 0; k <= m; k++) { const x = A[0] + ((B[0] - A[0]) * k) / m, y = A[1] + ((B[1] - A[1]) * k) / m; for (let q = -Math.ceil(r / 2); q <= r / 2; q++) for (let g = -Math.ceil(r / 2); g <= r / 2; g++) if (Math.abs(q) + Math.abs(g) <= r * 0.62 + 0.2) put(p, Math.round(x + g), Math.round(y + q), C[t]); }
+  }
+};
+/** One GREAT LEG of it, come down on the dot (x, y): `n` which of them, `age` 0 white and thick, 1 thin, 2 broken. */
+export function leg(p: Px, x: number, y: number, tall: number, n: number, age: number, el: Element = 'storm'): void {
+  const C = COALS[el], top: [number, number] = [x + (h2(n, 1, 74) - 0.5) * 50, y - tall], P = jag(top, [x, y], tall * 0.17, n + 5);
+  // (branches, all of them downward; its foot runs out over the floor)
+  for (let i = 0; i < 6; i++) { const at = P[Math.floor((0.1 + 0.13 * i) * P.length)], k = h2(n, i, 75) < 0.5 ? -1 : 1, L = (18 + 26 * h2(n, i, 76)); bolt(p, jag(at, [at[0] + k * L, at[1] + L * (0.5 + 0.7 * h2(n, i, 77))], L * 0.3, n * 9 + i, 3), 1, C, 0.8, age, n + i); }
+  for (let i = 0; i < 7; i++) { const g = (i / 7) * 6.283 + h2(n, i, 78), L = 14 + 20 * h2(n, i, 79); bolt(p, jag([x, y], [x + Math.cos(g) * L, y + Math.sin(g) * L * 0.5], 6, n * 13 + i, 3), 1.4, C, 0.9, age, n + i); }
+  bolt(p, P, 4.6, C, 0.25, age, n, 0.3);
+}
 /** What it leaves burning: one small fire. */
 export function ember(p: Px, x: number, y: number, size: number, f: number, dim: number, el: Element = 'light'): void {
   sheet(p, (u) => [x + u * (2 + 5 * size), y], 10 + 22 * size, COALS[el], f, dim, 4);
 }
 /** JUDGEMENT on the floor, `a` seconds after the iron has come down at `at`: cracks and slabs, the burst, and the wall of fire going on along her aim.
  * `under`: what lies on the floor; `over`: what stands up from it. Lengths are hers; the wall goes 190 of them in 0.8 s. */
-export function judgement(under: Px, over: Px, st: Stage, at: V3, a: number, el: Element = 'light', what: 'all' | 'down' = 'all'): void {
+export function judgement(under: Px, over: Px, st: Stage, at: V3, a: number, el: Element = 'light', what: 'all' | 'down' = 'all', kind: Element = el): void {
   if (a < 0) return;
   const C = COALS[el], s2 = (q: V3): [number, number] => { const r = st.at(q); return [r[0], r[1]]; };
   const DARK: RGB = [16, 14, 34], fade = clamp(1 - (a - 1.1) / 0.6), open = clamp(a / 0.09);
@@ -270,7 +337,9 @@ export function judgement(under: Px, over: Px, st: Stage, at: V3, a: number, el:
     }
   }
   // the burst: two pictures of white fire torn upward, then stones and dust thrown out
-  if (a < 0.14) for (const [r, h, dim] of [[16, 84, 0.8], [0, 64, -0.4]] as const) sheet(over, (u) => s2([at[0] + r - 7 * u * u, at[1] + u * 30, 0]), h * (a < 0.07 ? 1 : 0.7), C, 11 + Math.floor(a * 30), dim);
+  if (kind === 'frost') iceRow(over, st, [at[0] + 10, at[1], 0], 26, clamp(a / 0.07), a - 0.42, 3, el, 0.62);
+  else if (kind === 'storm') { if (a < 0.2) { const q = s2(at); leg(over, q[0], q[1], 190, 40, a < 0.08 ? 0 : a < 0.14 ? 1 : 2, el); } }
+  else if (a < 0.14) for (const [r, h, dim] of [[16, 84, 0.8], [0, 64, -0.4]] as const) sheet(over, (u) => s2([at[0] + r - 7 * u * u, at[1] + u * 30, 0]), h * (a < 0.07 ? 1 : 0.7), C, 11 + Math.floor(a * 30), dim);
   for (let i = 0; i < 16; i++) {
     const life = 0.32 + 0.3 * h2(i, 7, 5);
     if (a > life) continue;
@@ -279,7 +348,20 @@ export function judgement(under: Px, over: Px, st: Stage, at: V3, a: number, el:
   }
   // THE WALL: it stands up at the crater, broad as three men, and walks away from her down the hall; behind it the floor burns on, low, and goes out
   const go = clamp((a - 0.05) / 0.8), far = at[0] + 14 + 190 * go;
-  if (a > 0.1 && what === 'all') {
+  if (kind === 'frost' && what === 'all') {
+    // ICE: row upon row breaks up out of the floor as the blow goes under it, the last the highest; from the first on they go to splinters
+    const rows = Array.from({ length: 6 }, (_, i) => { const x = at[0] + 36 + 34 * i, born = 0.05 + (0.8 * (x - at[0] - 14)) / 190; return { x, i, s: clamp((a - born) / 0.08), burst: a - born - 0.34 - (i === 5 ? 0.12 : 0) }; }).filter((r) => r.s > 0);
+    for (const r of rows.sort((p, q) => st.near([p.x, 0, 0]) - st.near([q.x, 0, 0]))) iceRow(over, st, [r.x, at[1], 0], 50 + 6 * r.i, r.s, r.burst, r.i + 11, el, 0.75 + 0.09 * r.i);
+  } else if (kind === 'storm' && what === 'all') {
+    // LIGHTNING: three great legs that walk: each stands a tenth of a second, then stands further on; along the floor it runs from foot to foot
+    if (a > 0.08 && a < 1.05) {
+      const wide = 50 + 30 * go, foot = (j: number, step: number): { q: [number, number]; z: number } => { const x = at[0] + 14 + 190 * clamp((step * 0.1 + j * 0.033 - 0.05) / 0.8) + 8 * (h2(step, j, 81) - 0.5), v: V3 = [x, at[1] + (j - 1) * wide * (0.8 + 0.3 * h2(step, j, 82)), 0]; return { q: s2(v), z: st.near(v) }; };
+      const legs = [0, 1, 2].map((j) => { const T = a - j * 0.033, step = Math.floor(T / 0.1), u = T / 0.1 - step; return { ...foot(j, step), j, step, age: u < 0.5 ? 0 : u < 0.8 ? 1 : 2 }; });
+      for (const l of legs) { for (let b = 1; b < 4; b++) { const w = foot(l.j, l.step - b).q; if (l.step - b >= 0) poly(under, [[w[0] - 10, w[1]], [w[0] - 3, w[1] - 4], [w[0] + 9, w[1] - 2], [w[0] + 5, w[1] + 4]], DARK, 0.5); } }
+      for (const j of [0, 1]) bolt(under, jag(legs[j].q, legs[j + 1].q, 14, legs[j].step * 5 + j, 5), 1.6, C, 0, Math.max(legs[j].age, legs[j + 1].age) > 1 ? 1 : 0, j);
+      for (const l of legs.sort((p, q) => p.z - q.z)) leg(over, l.q[0], l.q[1], 170, l.step * 3 + l.j, l.age, el);
+    }
+  } else if (a > 0.1 && what === 'all') {
     const f = Math.floor(a * 30), die = go < 1 ? 1 : clamp(1 - (a - 0.85) / 0.22), up = clamp((a - 0.06) / 0.1), list: { z: number; draw: () => void }[] = [];
     const wide = 54 + 30 * go;
     list.push({ z: st.near([far, at[1], 0]), draw: () => wall(over, st, [far, at[1], 0], wide, die * up, f, el) });

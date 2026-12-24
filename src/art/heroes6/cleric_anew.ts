@@ -145,10 +145,11 @@ export function flail(b: Solid7, c: V3, u: V3, turn: number, w: Weapon, coal: nu
   };
   if (w.kind === 'block') {
     b.loft('coals', coal, [sqr(-5, 4.7, 0.85), sqr(0, 4.7, 0.85), sqr(5, 4.7, 0.85)]);
-    b.loft('foot', iron, [sqr(-7.4, 4.4, 0.8), sqr(-6.6, 6.2, 0.8), sqr(-3.5, 6.5, 0.8), sqr(-3.3, 4.6, 0.8)], { cap: [true, false] });
-    b.loft('crown', iron, [sqr(3.3, 4.6, 0.8), sqr(3.5, 6.5, 0.8), sqr(6.4, 6.2, 0.8), sqr(7.4, 4.0, 0.8)], { cap: [false, true] });
+    b.loft('foot', iron, [sqr(-7.4, 4.4, 0.8), sqr(-6.6, 6.2, 0.8), sqr(-4.0, 6.5, 0.8), sqr(-3.8, 4.6, 0.8)], { cap: [true, false] });
+    b.loft('crown', iron, [sqr(3.8, 4.6, 0.8), sqr(4.0, 6.5, 0.8), sqr(6.4, 6.2, 0.8), sqr(7.4, 4.0, 0.8)], { cap: [false, true] });
     for (const a of [45, 135, 225, 315]) { const o = round(a), e = cross(u, o); b.block('ribs', iron, at3(c, o, 6.9), mul(o, 1.5), mul(e, 1.35), mul(u, 4.2)); }
-    for (const a of [0, 90, 180, 270]) { const o = round(a), e = cross(u, o); b.block('ribs', iron, at3(c, o, 5.0), mul(o, 1.5), mul(e, 1.7), mul(u, 4)); stud('studs', trim, c, o, 5.6, 9.6, 2.3); }
+    // (one bar across each face with its stud: above it one long slit across the block, below it two short ones: whichever way it turns, never two alike side by side, like eyes)
+    for (const a of [0, 90, 180, 270]) { const o = round(a), e = cross(u, o); b.block('ribs', iron, at3(c, o, 5.0), mul(o, 1.5), mul(e, 5), mul(u, 1.25)); b.block('ribs', iron, at3(c, o, 5.0, u, -2.6), mul(o, 1.5), mul(e, 1.25), mul(u, 1.5)); stud('studs', trim, c, o, 5.8, 9.6, 2.1); }
   } else if (w.kind === 'star') {
     // a round head, split round its middle by one band of fire, studded on every side
     b.loft('coals', coal, [rd(-2.4, 5.2), rd(0, 5.4), rd(2.4, 5.2)]);

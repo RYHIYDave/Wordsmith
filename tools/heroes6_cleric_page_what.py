@@ -15,7 +15,7 @@ want('t2', move='tap2', f=8, side='front', smoke=True, heat=2.8, coals=[7, 12]);
 want('w1', move='hold_on', f=3, side='front', ward=1, hits=0); want('w2', move='hold_on', f=12, side='front', ward=1, hits=4); want('w3', move='hold_end', f=5, side='front', splinters=.13, hits=5)
 for i, f in enumerate((1, 3, 5, 9)): want(f'r{i}', move='roll', f=f, side=A)
 want('j1', move='big_1', f=9, side='front', smoke=True, life=.5); want('j2', move='big_2', f=8, side='front', smoke=True, life=.62); want('j3', move='big_3', f=7, side='front', smoke=True, life=.8)
-for n, mv, f, e in (('k_ember', 'tap1', 9, 'ember'), ('k_frost', 'big_go', 17, 'frost'), ('k_storm', 'big_3', 7, 'storm')): want(n, move=mv, f=f, side='front', element=e, heat=3, smoke=mv != 'big_go', life=.4, **({'judge': .34} if mv == 'big_go' else {'coals': [8, 20]} if mv == 'tap1' else {}))
+for n, mv, f, e in (('k_ember', 'tap1', 9, 'ember'), ('k_frost', 'big_go', 17, 'frost'), ('k_storm', 'big_go', 17, 'storm')): want(n, move=mv, f=f, side='front', element=e, heat=3, smoke=mv != 'big_go', life=.4, **({'judge': .56 if e == 'frost' else .44} if mv == 'big_go' else {'coals': [8, 20]} if mv == 'tap1' else {}))
 want('g1', move='big_go', f=10, side='front', smoke=True, judge=.05, life=.4, before=['big_3', 24]); want('g2', move='big_go', f=17, side='front', judge=.34); want('end', move='fall', f=70, side='front')
 open(SC + '/spec.json', 'w').write(json.dumps(SPECS))
 n = 4; ps = []
@@ -119,7 +119,7 @@ p.put(big, M, y); p.text(M, y + big.height + 6, 'Let go: all of it comes down, a
 head(p, M, y, 'LATER: THREE WAYS TO PLAY HER', 'What burns in the iron.'); y += 48
 C = {'ember': (110, 48, 14), 'frost': (34, 62, 110), 'storm': (64, 46, 130)}
 y = three(p, y, [
-  (scene(TOMB, SPOT, (-104, -90, 152, 80), 'k_ember', [(S0, 2, 2, 5, 84, -40, dict(hit=.35, rot=40, up=12)), (S0, 2, 1, 2, 116, 8, dict(hit=.2, rot=20, up=5)), (S0, 2, 1, 4, 126, 48), (S0, 1, 1, 4, 10, 74)], glow=[(70, 10, 60, 1, C['ember'])]), 'EMBER: fire.'),
-  (scene(TOMB, SPOT, (-60, -90, 196, 80), 'k_frost', [(S0, 2, 2, 8, 66, -6, dict(hit=.3, rot=-40, up=26)), (S0, 2, 1, 3, 176, 40, dict(hit=.3, rot=50, up=24)), (S0, 2, 1, 4, 186, -14)], glow=[(110, 56, 70, 1.2, C['frost'])]), 'FROST: ice.'),
-  (scene(TOMB, SPOT, (-128, -140, 128, 30), 'k_storm', [(S0, 0, 1, 4, -108, -10), (S0, 2, 1, 2, 104, 20), (S0, 1, 1, 3, -70, 38)], glow=[(0, 0, 60, 1, C['storm'])]), 'STORM: lightning.')], 3, 8)
+  (times(scene(TOMB, SPOT, (-104, -90, 152, 80), 'k_ember', [(S0, 2, 2, 5, 84, -40, dict(hit=.35, rot=40, up=12)), (S0, 2, 1, 2, 116, 8, dict(hit=.2, rot=20, up=5)), (S0, 2, 1, 4, 126, 48), (S0, 1, 1, 4, 10, 74)], glow=[(70, 10, 60, 1, C['ember'])]), 3), 'EMBER: fire.'),
+  (times(scene(TOMB, (420, 250), (-70, -110, 314, 145), 'k_frost', [(S0, 2, 2, 8, 96, -14, dict(hit=.3, rot=-40, up=30)), (S0, 2, 1, 3, 190, 34, dict(hit=.3, rot=50, up=34)), (S0, 2, 1, 5, 176, 100, dict(hit=.2, rot=30, up=22)), (S0, 2, 1, 4, 258, 70), (S0, 2, 1, 1, 268, 14), (AR, 2, 1, 2, 288, 110)], glow=[(130, 60, 90, 1.2, C['frost'])]), 2), 'FROST: ice, breaking up out of the floor.'),
+  (times(scene(TOMB, (420, 280), (-70, -140, 314, 115), 'k_storm', [(S0, 2, 2, 8, 176, 10, dict(hit=.45, rot=-40, up=20)), (S0, 2, 1, 3, 190, 62, dict(hit=.45, rot=50, up=14)), (S0, 2, 1, 4, 262, 74), (S0, 2, 1, 1, 256, 14), (AR, 2, 1, 2, 290, 44)], glow=[(130, 50, 100, 1.4, C['storm'])]), 2), 'STORM: lightning that walks.')], 1, 8)
 p.im.crop((0, 0, 2400, y)).save(OUT + '/page_2.png'); print('page 2', y)

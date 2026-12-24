@@ -33,5 +33,5 @@ for g in ['cleric_anew', 'cleric_anew-star', 'cleric_anew-flanges', 'cleric_anew
     print('| `%s` | %d | %d | %.2f MB | %s | %.2f MB | %.2f MB |' % (g, len(j['frames']) + sum(len(p['frames']) for p in j['packs']), len(j['sheets']), sum(dots(D + f) for f in j['sheets']) / 1048576,
           ', '.join('%s %.2f MB' % (k, v / 1048576) for k, v in kinds.items()), size / 1048576, js / 1048576))
 fx = sum(os.path.getsize(f) for f in glob.glob(D + 'cleric_anew_fx*') if not f.endswith('.import')); total += fx
-print('| `cleric_anew_fx` | | 1 | %.2f MB | | %.2f MB (json and all) | |' % (dots(D + 'cleric_anew_fx-0.png') / 1048576, fx / 1048576))
+print('| `cleric_anew_fx`, `_frost`, `_storm` | | 1 each | %s | | %.2f MB (all three, json and all) | |' % (', '.join('%.2f MB' % (dots(D + 'cleric_anew_fx%s-0.png' % e) / 1048576) for e in ('', '_frost', '_storm')), fx / 1048576))
 print('\nAll of it on disk: %.2f MB.' % (total / 1048576))
