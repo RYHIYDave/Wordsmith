@@ -17,8 +17,9 @@ import { turnedStage } from '../src/art/warrior_up';
 import type { WuSide } from '../src/art/warrior_up';
 import { stage } from '../src/art/skin';
 import { ANEW_CANVAS, anewStage } from '../src/art/cantor_anew';
+import { fightPic } from '../src/art/cantor_fight';
 import { anewAt } from '../src/art/cantor_anew_moves';
-import { paintScene, sceneEcho } from '../src/art/cantor_anew_scene';
+import { FIGHT, paintScene, sceneEcho } from '../src/art/cantor_anew_scene';
 import { encodePng } from './png.mjs';
 
 (Px.prototype as unknown as { toCanvas: (this: Px) => unknown }).toCanvas = function (this: Px): unknown {
@@ -26,8 +27,10 @@ import { encodePng } from './png.mjs';
 };
 const DIR = 'godot/assets/monsters';
 /** (`--anew`: the same scene, the same times, with him as he is painted again: src/art/cantor_anew_scene.ts; its times are not written again) */
-const ANEW = process.argv.includes('--anew');
-const NAME = ANEW ? 'cantor_entrance_anew' : 'cantor_entrance';
+/** (`--fight`: and with the great bell of his new fight on his staff: cantor_fight_entrance) */
+FIGHT.on = process.argv.includes('--fight');
+const ANEW = process.argv.includes('--anew') || FIGHT.on;
+const NAME = FIGHT.on ? 'cantor_fight_entrance' : ANEW ? 'cantor_entrance_anew' : 'cantor_entrance';
 const SHEET = 2048;
 type Pic = { px: Px; part: Record<string, unknown> };
 const picOf = (px: Px, ax: number, ay: number, lights: unknown[] = [], aura: unknown = null): Pic => {
@@ -60,7 +63,7 @@ const last = (side: WuSide, deg: number): number[] => {
   const n = Math.round(CS.last * 30);
   return run(n + 1, (i) => {
     if (i < n) return him('last', i / 30, -45 + (deg + 45) * smooth((i / 30 - 0.04) / 0.3));
-    if (ANEW) { const q = anewAt('stand', 0, anewStage(side)); return add(picOf(q.px, ANEW_CANVAS.ax, ANEW_CANVAS.ay, q.lights)); }
+    if (ANEW) { if (FIGHT.on) { const f = fightPic('idle', 0, side); return add(picOf(f.px, f.ax, f.ay, anewAt('stand', 0, anewStage(side)).lights)); } const q = anewAt('stand', 0, anewStage(side)); return add(picOf(q.px, ANEW_CANVAS.ax, ANEW_CANVAS.ay, q.lights)); }
     const c = sideCanvas(CANTOR, side);
     const p = paintMobOn(CANTOR, 'stand', 0, sideStage(CANTOR, side));
     return add(picOf(p.px, c.ax, c.ay, p.lights, CANTOR.aura));

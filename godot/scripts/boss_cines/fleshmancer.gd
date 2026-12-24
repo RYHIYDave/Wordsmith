@@ -19,6 +19,17 @@ const FIGURE := "fleshmancer_entrance_bones"
 ## (HE PAINTED ANEW, off: he and the cloth's flight from a figure of its own; his three dead stay the scene's: fleshmancer_anew.gd)
 const Anew := preload("res://scripts/fleshmancer_anew.gd")
 const ANEW_FIGURE := "fleshmancer_anew_entrance"
+## (HIS NEW FIGHT, off: the body of its first act here too, the borrowed arm on him: src/art/fleshmancer_fight_entrance.ts)
+const FIGHT_FIGURE := "fleshmancer_fight_entrance"
+
+
+static func fights() -> bool:
+	return Anew.FLESH_ANEW and Anew._fight().FLESH_FIGHT
+
+
+static func his_figure() -> String:
+	return FIGHT_FIGURE if fights() else ANEW_FIGURE
+
 ## (HIS THREE THE PRISON'S NEW DEAD, off: act1/dead2.gd; the bones that hang, drop and turn a figure of their own too, tools/fleshmancer_dead_anew_bake.ts)
 const Dead2 := preload("res://scripts/act1/dead2.gd")
 ## (and as they lie before it, in their robes, out of the cult painted anew, off: cult_anew.gd)
@@ -27,6 +38,8 @@ const CultAnew := preload("res://scripts/cult_anew.gd")
 
 ## Whose pictures his three are by the two switches: "" the scene's own.
 static func dead_figure() -> String:
+	if fights():
+		return "fleshmancer_dead_both"
 	if Dead2.DEAD_ANEW:
 		return "fleshmancer_dead_both" if CultAnew.CULT_ANEW else "fleshmancer_dead_anew"
 	return "fleshmancer_dead_cult" if CultAnew.CULT_ANEW else ""
@@ -159,8 +172,8 @@ static func place_at(m) -> Dictionary:
 	b.his = b.art
 	b.streams = b.art
 	if Anew.FLESH_ANEW:
-		var own: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, ANEW_FIGURE]))
-		b.his = BakedFigure.new(DIR, ANEW_FIGURE, own["info"])
+		var own: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, his_figure()]))
+		b.his = BakedFigure.new(DIR, his_figure(), own["info"])
 		b.streams = b.his
 		data["stream"] = own["stream"]
 		data["stream_from"] = own["stream_from"]
@@ -198,6 +211,8 @@ static func cam(c, _V: Vector2) -> Dictionary:
 	var k: float = c._ease(clampf((c.t - T.STOOD + 0.2) / 0.7, 0.0, 1.0))
 	var x := (minf(-190.0, h.x - 30.0) + maxf(48.0, h.x + 32.0)) / 2.0
 	# (painted anew he stands higher, the fire on his staff higher still: the picture let up a little)
+	if fights():
+		return {"at": home + Vector2(x + 8.0, lerpf(-60.0, -62.0, k)), "zoom": lerpf(2.45, 1.8, k)}
 	if Anew.FLESH_ANEW:
 		return {"at": home + Vector2(x, lerpf(-47.0, -50.0, k)), "zoom": lerpf(3.0, 2.0, k)}
 	return {"at": home + Vector2(x, lerpf(-34.0, -44.0, k)), "zoom": lerpf(3.0, 2.0, k)}
@@ -274,7 +289,7 @@ class Bones extends Node:
 		# (what is torn off them goes behind them all: sorted a hair behind the farthest of them, its place on the screen his)
 		stream = _stand(at)
 		if Anew.FLESH_ANEW:
-			stream.material = Anew.ink("%s/%s_ink.png" % [DIR, ANEW_FIGURE])
+			stream.material = Anew.ink("%s/%s_ink.png" % [DIR, load("res://scripts/boss_cines/fleshmancer.gd").his_figure()])
 		stream.position = _on_floor(at) + Vector2(0, -31)
 		lights = Node2D.new()
 		lights.z_index = 51
@@ -396,6 +411,13 @@ class Bones extends Node:
 			own(false)
 			_clear()
 			return
+		# (his light on the floor violet, and thin: it is on his edges, never a pool that bleaches him)
+		if not has_meta("lit") and load("res://scripts/boss_cines/fleshmancer.gd").fights():
+			set_meta("lit", true)
+			c.spec = c.spec.duplicate()
+			c.spec["light"] = c.spec["light"].duplicate()
+			c.spec["light"]["pool"] = "#5a3cb0"
+			c.spec["light"]["pool_a"] = 0.07
 		if c.waiting:
 			_spots()
 			return

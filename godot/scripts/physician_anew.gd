@@ -7,6 +7,8 @@ const All := preload("res://scripts/anew.gd")
 
 const DRAWN := "physician_anew"
 const NEXT := "physician_anew_next"
+## (and of the new fight, his needle in the place of the cane: src/art/physician_fight_next.ts)
+const NEXT_FIGHT := "physician_fight_next"
 const LISTS := "res://assets/monsters/physician_anew_lists.json"
 const Fight := preload("res://scripts/physician_fight.gd")
 const Lens := preload("res://scripts/physician_anew_lens.gd")

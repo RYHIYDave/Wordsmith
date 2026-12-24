@@ -43,7 +43,7 @@ function toldAt(k: Key): Told {
   return { pose, l: z(k.l), r: k.t === T.TAKE ? GRIPPED : k.t <= T.LID + 0.13 ? [33, -14, 40] : z(k.r) };
 }
 const END = stoodAt(PA_MOVES.idle, 0);
-const ALL: { k: Key; told: Told }[] = KEYS.map((k) => ({ k, told: toldAt(k) }));
+export const ALL: { k: Key; told: Told }[] = KEYS.map((k) => ({ k, told: toldAt(k) }));
 {
   // (the last is his fight's own stand)
   const p = PA_MOVES.idle.pose(0), last = ALL[ALL.length - 1], at = Math.atan2(END.x.cane[1], END.x.cane[0]) * 57.29578, el = Math.asin(END.x.cane[2]) * 57.29578;

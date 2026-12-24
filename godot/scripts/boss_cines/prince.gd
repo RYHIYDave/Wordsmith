@@ -91,7 +91,8 @@ static func alone(m) -> Dictionary:
 	sc.masque = m.mgr.main.masque
 	sc.at = Iso.to_screen(SPOT.x, SPOT.y)
 	sc.own_art = m.art
-	var who := "prince_anew_entrance" if PrinceAnew.PRINCE_ANEW else "prince_entrance"
+	# (HIS NEW FIGHT, off: its body here too, a fifth larger, in the great cloak: src/art/prince_fight_entrance.ts)
+	var who := PrinceAnew.ENTRANCE_FIGHT if PrinceAnew.PRINCE_ANEW and PrinceAnew.PRINCE_FIGHT else "prince_anew_entrance" if PrinceAnew.PRINCE_ANEW else "prince_entrance"
 	sc.props = own.figure(who + "_props")
 	sc.pics = JSON.parse_string(FileAccess.get_file_as_string("%s/%s_props.json" % [DIR, who]))["pics"]
 	m.art = own.figure(who)
@@ -120,6 +121,9 @@ static func cam(c, V: Vector2) -> Dictionary:
 		out["zoom"] = float(out["zoom"]) * (0.8 if end else 0.95)
 		out["at"] = Vector2(out["at"]) + Vector2(0, -40 if end else -20)
 		# (his NEW FIGHT's figure, PRINCE_FIGHT, is a fifth larger again and has a cloak: further off for it)
+		if not end and PrinceAnew.PRINCE_FIGHT:
+			out["zoom"] = float(out["zoom"]) * 0.88
+			out["at"] = Vector2(out["at"]) + Vector2(16, -12)
 		if end and PrinceAnew.PRINCE_FIGHT:
 			out["zoom"] = float(out["zoom"]) * 0.85
 			out["at"] = Vector2(out["at"]) + Vector2(0, -8)

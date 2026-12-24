@@ -143,7 +143,7 @@ static func at_work(m) -> Dictionary:
 	if not is_on(m) or m.mgr.main == null or m.mgr.main.look == null or scene_of(m) != null:
 		return {}
 	# (HE PAINTED ANEW, off: the same scene by the new figure: physician_anew.gd)
-	var f := figure(Anew.NEXT if Anew.PHYSICIAN_ANEW else "physician_next")
+	var f := figure(Anew.NEXT_FIGHT if Anew.PHYSICIAN_ANEW and Anew.Fight.PHYSICIAN_FIGHT else Anew.NEXT if Anew.PHYSICIAN_ANEW else "physician_next")
 	var sc := Scene.new()
 	sc.m = m
 	sc.look = m.mgr.main.look

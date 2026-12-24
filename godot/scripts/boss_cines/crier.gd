@@ -21,6 +21,13 @@ const T := preload("res://scripts/crier_entrance_times.gd")
 ## (HE PAINTED ANEW, off: the same scene, his new figure: crier_anew.gd)
 const Anew := preload("res://scripts/crier_anew.gd")
 const AnewAt := preload("res://scripts/crier_anew_entrance_at.gd")
+## (HIS NEW FIGHT, off: its body here too, the great bell on his back, and what the storm tears off by the hand that painted his new square: src/art/crier_fight_scene.ts, crier_torn.ts)
+const FightAt := preload("res://scripts/crier_fight_entrance_at.gd")
+
+
+static func fights() -> bool:
+	return Anew.CRIER_ANEW and Anew.fights()
+
 const DIR := "res://assets/monsters"
 const LINE := "..."
 ## (his own lengths to a tile)
@@ -75,6 +82,7 @@ const ENTRANCE := {
 		{"t": T.CLINK, "do": "sound", "name": "break_pottery", "db": -5.0},
 		{"t": T.CLINK + 0.03, "do": "sound", "name": "f11_pigeons", "db": -1.0},
 		{"t": T.CLINK + 0.12, "do": "sound", "name": "bell_muffled", "db": -6.0},
+		{"t": T.CLINK + 0.2, "do": "own", "fn": "hum"},
 		{"t": T.CLINK - 0.45, "do": "name", "secs": 3.2, "at": 0.8},
 	],
 }
@@ -90,6 +98,15 @@ static func _at_pitch(c, name: String, db: float, pitch: float) -> void:
 static func heel(c, _b) -> void:
 	_at_pitch(c, "step_stone", 5.0, 0.8)
 	c.hero.kick(0.7)
+	# (the great bell on his back knocks once, dull, with each heel)
+	if fights():
+		_at_pitch(c, "bell_muffled", -13.0, 0.62)
+
+
+## THE SOUND IS BACK, and the great bell, that swung all through the shout unheard, hums itself out.
+static func hum(c, _b) -> void:
+	if fights():
+		_at_pitch(c, "bell_ring", -7.0, 0.34)
 
 
 static func crack(c, _b) -> void:
@@ -143,9 +160,10 @@ static func far_off(m) -> Dictionary:
 	sc.halt = mk + WAY * FAR
 	sc.own_art = m.art
 	var own = load("res://scripts/boss_cines/crier.gd")
-	sc.art = own.figure(Anew.NEXT if Anew.CRIER_ANEW else "crier_entrance")
-	sc.props = own.figure("crier_entrance_props")
-	sc.pics = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/crier_entrance_props.json"))["pics"]
+	sc.art = own.figure(Anew.NEXT_FIGHT if fights() else Anew.NEXT if Anew.CRIER_ANEW else "crier_entrance")
+	var torn := "crier_fight_entrance_props" if fights() else "crier_entrance_props"
+	sc.props = own.figure(torn)
+	sc.pics = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, torn]))["pics"]
 	m.art = sc.art
 	m.set_meta("crier_scene", sc)
 	m.mgr.add_child(sc)
@@ -171,8 +189,8 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var z := lerpf(1.1, 1.8, _e(0.2, T.CRACK, t))
 	var b := _e(T.LIFTS, T.FULL, t)
 	# (HE PAINTED ANEW: his trumpet is as long as he is, and its bell stays in the picture as he holds it up)
-	at = at.lerp(h + (Vector2(-125, -76) if Anew.CRIER_ANEW else Vector2(-112, -54)), b)
-	z = lerpf(z, 1.82 if Anew.CRIER_ANEW else 2.2, b)
+	at = at.lerp(h + (Vector2(-140, -98) if fights() else Vector2(-125, -76) if Anew.CRIER_ANEW else Vector2(-112, -54)), b)
+	z = lerpf(z, 1.6 if fights() else 1.82 if Anew.CRIER_ANEW else 2.2, b)
 	b = _e(T.SHOUT - 0.02, T.SHOUT + 0.1, t)
 	at = at.lerp(h + Vector2(-150, -52), b)
 	z = lerpf(z, 1.9, b)
@@ -221,9 +239,9 @@ class Scene extends Node:
 	var _ground: Node2D
 	var _tex := {}
 	## (his trumpet's mouth at his fullest and as he shouts, and where the button goes from: his figure's own)
-	var bell_full: Vector3 = AnewAt.BELL_FULL if Anew.CRIER_ANEW else T.BELL_FULL
-	var bell: Vector3 = AnewAt.BELL if Anew.CRIER_ANEW else T.BELL
-	var button: Vector3 = AnewAt.BUTTON if Anew.CRIER_ANEW else T.BUTTON
+	var bell_full: Vector3 = FightAt.BELL_FULL if load("res://scripts/boss_cines/crier.gd").fights() else AnewAt.BELL_FULL if Anew.CRIER_ANEW else T.BELL_FULL
+	var bell: Vector3 = FightAt.BELL if load("res://scripts/boss_cines/crier.gd").fights() else AnewAt.BELL if Anew.CRIER_ANEW else T.BELL
+	var button: Vector3 = FightAt.BUTTON if load("res://scripts/boss_cines/crier.gd").fights() else AnewAt.BUTTON if Anew.CRIER_ANEW else T.BUTTON
 
 	func _ready() -> void:
 		process_priority = 50
@@ -441,7 +459,7 @@ class Scene extends Node:
 					_as(s, "hang", fr + i)
 			elif e["kind"] == "l":
 				if u >= 0.0 and hard:
-					_as(s, "out" if t < T.SHOUT_END else "dead", fr + i)
+					_as(s, "out" if t < T.SHOUT_END else "hung" if pics.has("hung") else "dead", fr + i)
 					e["glow"].visible = false
 				elif t >= T.LIPS + 0.3 and t < T.SHOUT:
 					_as(s, "drawn", 0)

@@ -128,9 +128,14 @@ static var BOSS_INTROS_ON_RETRY := false
 static var again := {}
 
 
+## The name his entrance's file goes by: his kind; floor 2's Turnkey is a skeleton by kind, and himself by his figure.
+static func kind_of(boss) -> String:
+	return "turnkey" if boss.art != null and str(boss.art.name).begins_with("turnkey") else str(boss.kind)
+
+
 ## Whether this boss's fight now is the game's own retry of it, and the short opening is to play.
 static func short_now(boss) -> bool:
-	return not BOSS_INTROS_ON_RETRY and boss != null and again.has(str(boss.kind))
+	return not BOSS_INTROS_ON_RETRY and boss != null and again.has(kind_of(boss))
 
 
 ## His own file; or the one it names to be played in its place (`instead`, a static function of his file: a path, "" for none). Null for a kind with none.
@@ -351,7 +356,7 @@ var _line_w := 0.0
 
 ## Whether this boss has an entrance now: the switch on, a file of his kind's, and not the short opening of a retry.
 static func takes(boss) -> bool:
-	return BOSS_INTROS and boss != null and not boss.dead and not short_now(boss) and not spec_of(str(boss.kind)).is_empty()
+	return BOSS_INTROS and boss != null and not boss.dead and not short_now(boss) and not spec_of(kind_of(boss)).is_empty()
 
 
 ## HIS WAIT, AT HIS WORK (his file's `wait`: {"at": a static function of his file, "clip": a list of his}). With the switch on, from
@@ -411,11 +416,11 @@ static func wait(boss, h, mn) -> void:
 	if boss.has_meta("cine_wait"):
 		return
 	boss.set_meta("cine_wait", true)
-	var spec := spec_of(str(boss.kind))
+	var spec := spec_of(kind_of(boss))
 	if not spec.has("wait"):
 		return
 	var W: Dictionary = spec["wait"]
-	var sc = file_of(str(boss.kind))
+	var sc = file_of(kind_of(boss))
 	if sc == null or not sc.has_method(str(W["at"])) or boss.art == null or not (boss.art.has(str(W["clip"])) or sc.has_method("own_figure")):
 		return
 	var at: Dictionary = sc.call(str(W["at"]), boss)
@@ -445,7 +450,7 @@ static func wait(boss, h, mn) -> void:
 ## (doors.gd, `gate_at`) Whether his gate waits for his scene, as his fight begins; and whether its moment has come: so far into the scene, or
 ## the scene over, cut short or not there.
 static func gate_waits(boss) -> bool:
-	return takes(boss) and spec_of(str(boss.kind)).has("gate_at")
+	return takes(boss) and spec_of(kind_of(boss)).has("gate_at")
 
 
 static func gate_now(boss) -> bool:
@@ -498,8 +503,8 @@ static func begin(boss, h, mn) -> float:
 	c.m = boss
 	c.hero = h
 	c.main = mn
-	c.spec = spec_of(str(boss.kind))
-	c.own = file_of(str(boss.kind))
+	c.spec = spec_of(kind_of(boss))
+	c.own = file_of(kind_of(boss))
 	c.long = float(c.spec["long"])
 	frame_on = Engine.get_frames_drawn()
 	frame_off = -1

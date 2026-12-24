@@ -453,6 +453,13 @@ func _gate_bars(r: int) -> void:
 
 func raise_gate() -> void:
 	gate["t"] = 0.0
+	# (the lock he hung on it as he came falls off it: boss_cines/turnkey.gd)
+	var lk = gate.get("lock")
+	if lk != null and is_instance_valid(lk):
+		var falls: Tween = lk.create_tween()
+		falls.tween_property(lk, "offset:y", lk.offset.y + 40.0, 0.28).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		falls.tween_property(lk, "modulate:a", 0.0, 0.5).set_delay(0.6)
+		falls.tween_callback(lk.queue_free)
 	if on_floor and M != null and M.sfx != null:
 		# (painted anew, his gate goes up deep and slow behind his fall)
 		if TurnkeyNew.TURNKEY_ANEW:

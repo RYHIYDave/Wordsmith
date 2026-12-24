@@ -36,7 +36,7 @@ export interface GreatKey { /** Driven into the floor: nothing of it below. */ s
 export const KEY = { ring: -30, R: 10.5, from: 9.5, bit0: 25, bit1: 43, end: 48, wide: 19 } as const;
 export interface MantleKey { c: V3; d: V3; n: V3; L: number; tip: boolean; seed: number }
 export interface TkFrame {
-  s: Skeleton; head: { c: V3; r: Rot }; key: GreatKey; handL: boolean;
+  s: Skeleton; head: { c: V3; r: Rot }; key: GreatKey; handL: boolean; /** His right hand holds something else, so lying. */ gripR?: V3; /** and his left */ gripL?: V3;
   /** The coat below his belt: strings of points, from the belt to the hem, closed round. */
   coat: V3[][];
   mantle: MantleKey[];
@@ -138,7 +138,7 @@ export function solidOf(fr: TkFrame, more?: (b: Solid7) => void): Solid7 {
       const left = S === 'L', sd = left ? s.shoulderL : s.shoulderR, el = left ? s.elbowL : s.elbowR, h = left ? s.handL : s.handR, fa = norm(sub(h, el)), wr = at3(h, fa, -4.6);
       b.loft(`sleeve${S}`, coat, along([{ p: at3(sd, cu, 0.5), x: 3.9, y: 3.9 }, { p: lerp3(sd, el, 0.6), x: 2.9, y: 2.9 }, { p: el, x: 3.1, y: 3.0 }, { p: lerp3(el, wr, 0.6), x: 2.5, y: 2.5 }, { p: wr, x: 3.5, y: 3.4 }], cu, 6, 30), { cap: [true, true] });
       b.loft(`wrist${S}`, bone, along([{ p: at3(h, fa, -5), x: 1.2, y: 1.2 }, { p: at3(h, fa, -1.5), x: 1.3, y: 1.3 }], cu, 5), { cap: [true, true] });
-      const on = !left || fr.handL, v = on ? fr.key.way : fr.irons ? norm(sub(fr.irons.path[1], fr.irons.path[0])) : [0, 0, 1] as V3;
+      const other = left ? fr.gripL : fr.gripR, on = !other && (!left || fr.handL), v = other ?? (on ? fr.key.way : fr.irons ? norm(sub(fr.irons.path[1], fr.irons.path[0])) : [0, 0, 1] as V3);
       hand(b, `hand${S}`, bone, h, Math.abs(dot(v, fa)) > 0.9 ? sq([0, 0, 1], fa) : v, mul(fa, -1), on ? 2.0 : 0.9);
     }
   }
