@@ -45,7 +45,7 @@ static func figure(mgr, baked: Script, name: String, who: String):
 
 ## One just made (monster.gd setup). The figure keeps the old one's NAME, so that whatever asks a monster's figure by name has the answer it always had.
 static func dress(m) -> void:
-	if m.art == null or m.mgr == null or m.art.has_meta("small") or not WHO.has(str(m.art.name)):
+	if m.art == null or m.mgr == null or m.art.has_meta("small") or not WHO.has(str(m.art.name)) or preload("res://scripts/hold_list.gd").held(str(m.kind)):
 		return
 	var who: String = WHO[str(m.art.name)]
 	if str(m.kind) != who:

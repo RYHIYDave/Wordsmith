@@ -37,7 +37,7 @@ static func info() -> Dictionary:
 
 ## One just made (monster.gd setup): its pictures the new ones.
 static func dress(m) -> void:
-	if m.art == null or m.mgr == null or m.art.has_meta("palace") or not str(m.kind) in KINDS or not WHO.has(str(m.art.name)):
+	if m.art == null or m.mgr == null or m.art.has_meta("palace") or not str(m.kind) in KINDS or preload("res://scripts/hold_list.gd").held(str(m.kind)) or not WHO.has(str(m.art.name)):
 		return
 	var of: Array = WHO[str(m.art.name)]
 	var key: String = "palace_" + str(of[lot(m, of.size(), 5)])

@@ -450,7 +450,12 @@ func _woken() -> void:
 func _patient(at: Vector2, doing: String, goal := Vector2.INF) -> Dictionary:
 	# (painted anew, as those who wake are: city_small.gd)
 	var key: String = ["city_patient", "city_patientw"][_dealt % 2]
-	if not m.mgr._figures.has(key):
+	var old: bool = preload("res://scripts/hold_list.gd").held("patient")
+	if old:
+		key = "patient"
+		if not m.mgr._figures.has(key):
+			m.mgr._figures[key] = m.art.get_script().new(m.mgr._figures_dir, key, m.mgr._info)
+	elif not m.mgr._figures.has(key):
 		var fig = m.art.get_script().new(CitySmall.DIR, key, CitySmall.info(), false, true)
 		fig.name = "patient"
 		fig.set_meta("city", key)
@@ -458,7 +463,8 @@ func _patient(at: Vector2, doing: String, goal := Vector2.INF) -> Dictionary:
 	var art = m.mgr._figures[key]
 	var s := Sprite2D.new()
 	s.centered = false
-	CitySmall.ink(s, "%s-c%d" % [key, (_dealt / 2) % 2])
+	if not old:
+		CitySmall.ink(s, "%s-c%d" % [key, (_dealt / 2) % 2])
 	_dealt += 1
 	var n := Node2D.new()
 	n.add_child(s)
@@ -509,7 +515,7 @@ func _show_patient(q: Dictionary, dt: float) -> void:
 			return
 	var n: int = maxi(1, art.count(0, list))
 	var f: Dictionary = art.frame(q["f"].x, q["f"].y, list, int(float(q["t"]) * fps) % n)
-	q["s"].texture = f["tex"]
+	preload("res://scripts/ink.gd").wear(q["s"], f["tex"])
 	q["s"].offset = f["offset"]
 	q["s"].flip_h = f["flip"]
 	q["s"].scale = Vector2.ONE * float(f["scale"])

@@ -1407,6 +1407,9 @@ func _ready() -> void:
 	if _arg("hudwordsedged") != "":
 		Hud.HUD_WORDS_EDGED = _arg("hudwordsedged") == "1"
 	# (THE PRISON'S DEAD ANEW, act1/dead2.gd DEAD_ANEW, off: `--deadanew=1` for a run)
+	# (THE HOLD LIST, those whose new paint is not to be seen yet: hold_list.gd; `--holdlist=0` for whoever paints them)
+	if _arg("holdlist") != "":
+		preload("res://scripts/hold_list.gd").ON = _arg("holdlist") == "1"
 	if _arg("deadanew") != "":
 		preload("res://scripts/act1/dead2.gd").DEAD_ANEW = _arg("deadanew") == "1"
 	# (FLOOR 6'S UNFINISHED MADE AGAIN, act1/unfinished.gd UF2: `--uf2=1` for its films, set before any floor is laid)

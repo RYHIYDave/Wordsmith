@@ -53,7 +53,7 @@ static var _inks := {}
 
 ## The figure he is drawn from (monsters.gd redrawn).
 static func figure_of(figure: String) -> String:
-	if FLESH_ANEW and figure == "minifm":
+	if FLESH_ANEW and figure == "minifm" and not preload("res://scripts/hold_list.gd").held("minifm"):
 		return APPRENTICE
 	# (HIS NEW FIGHT, off: pictures of its own: flesh_fight.gd)
 	if FLESH_ANEW and figure == "fleshmancer" and _fight().FLESH_FIGHT:
