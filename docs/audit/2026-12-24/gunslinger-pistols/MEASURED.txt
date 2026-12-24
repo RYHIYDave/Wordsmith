@@ -1,0 +1,20 @@
+stand      120 of 120 pictures, 8 sides: the worst grip 0.0, the worst barrel 0.0  
+glide      30 of 30 pictures, 8 sides: the worst grip 0.0, the worst barrel 0.0  
+run        14 of 14 pictures, 8 sides: the worst grip 0.0, the worst barrel 0.0  
+tap1       38 of 38 pictures, 8 sides: the worst grip 0.0, the worst barrel 0.0  
+tap2       38 of 38 pictures, 8 sides: the worst grip 0.0, the worst barrel 0.0  
+tap3       38 of 38 pictures, 8 sides: the worst grip 0.0, the worst barrel 0.0  
+reload     25 of 66 pictures, 8 sides: the worst grip 0.0, the worst barrel 0.0  
+hold       8 of 8 pictures, 8 sides: the worst grip 0.0, the worst barrel 6.0  
+hold_on    18 of 18 pictures, 8 sides: the worst grip 0.0, the worst barrel 6.5  
+hold_end   20 of 20 pictures, 8 sides: the worst grip 0.0, the worst barrel 6.0  
+roll       free  
+struck_f   20 of 20 pictures, 8 sides: the worst grip 0.0, the worst barrel 9.5  
+struck_b   20 of 20 pictures, 8 sides: the worst grip 0.0, the worst barrel 11.3  
+big_in     5 of 10 pictures, 8 sides: the worst grip 0.0, the worst barrel 0.0  
+big_on     free  
+big_end    31 of 34 pictures, 8 sides: the worst grip 0.0, the worst barrel 1.1  
+fall       free  
+stand2     free  
+reload_run 16 of 55 pictures, 8 sides: the worst grip 0.0, the worst barrel 0.0  
+HELD LIKE PISTOLS: 3528 pictures looked at, 0 break it; 0 with the right wand held straight up (the whirl's stop)
