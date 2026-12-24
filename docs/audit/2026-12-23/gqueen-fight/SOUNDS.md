@@ -1,6 +1,6 @@
 # The sounds of the Queen of Glass's new fight
 
-All of them are missing. Each file is `godot/assets/sound/<name>_1.mp3`, made at 0 dB: the game plays it as it is, and it takes over from the borrowed one the moment it is there (`hear` in `act3/gqueen_fight.gd`). "How often" is counted in the film's fight of about 80 seconds.
+They are made and in the game (19 pieces, `godot/assets/sound/gqueen_*.mp3`), played at the levels their maker gave. The comb begins 0.17 s before its blow, the lash 0.16 s before the train goes. `boss_roar` is silent in her fight. His own steps, swings and hits are 2 to 3 dB back while she fights (`MIX` in `act3/gqueen_fight.gd`; `soft` in `sfx.gd`). The table is the list as it was asked for; "borrowed till then" is what is heard if a file is taken away.
 
 | name | what it should be | how long | how often | borrowed till then |
 |---|---|---|---|---|

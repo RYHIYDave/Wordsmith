@@ -8,3 +8,4 @@ Nothing of it is changed. Read from `godot/scripts/boss_cines/gqueen.gd`; her en
 4. **The great glass.** She bursts it in the entrance; in the fight it must stand whole until her end, when it breaks with her. Either she comes through it without breaking it, or her end needs another glass.
 5. **Her pictures.** The entrance has its own sheet of her with the skirt closed over the train. Its last picture and the first of the fight (`idle`) do not match at the hem.
 6. **The camera.** The fight looks further up the hall, to keep the near walls out; the entrance ends on its own view. The change at the end needs half a second of easing.
+7. **Her comb.** In the entrance it is still the red-brown one with five curved teeth. In the fight it is of mirror, like her crown.
