@@ -85,8 +85,8 @@ const PIVOT = (x: number, y: number, heel: number, turn: number, knee: number): 
 // tools/heroes6_spellslinger_forward.ts.
 // HOW HE STANDS: a little side-on, his weight on the back leg, elbows close, both wands before him, the left one a little higher.
 export const STAND: P = {
-  ...FL(9, 1, 0, 0, 10, 8), ...BR(-8, -2, 0, 0, -32, -22), px: -3.6, pz: -3.2, yaw: -14, twist: -4, pitch: -5, bend: -2, side: 1, hunch: 10,
-  faceTurn: -2, faceUp: 6, faceTilt: -2, ...L(12.5, -2, -0.5, 2, 20, -10), ...R(9.5, 2, -6, -1, 10, -8),
+  ...FL(10, 1.6, 0, 0, 16, 14), ...BR(-7, -2, 0, 0, -34, -22), px: -5.0, pz: -3.0, yaw: -20, twist: -6, pitch: -7, bend: 3, side: 3, roll: -2, hunch: 12, shrug: -0.2,
+  faceTurn: -2, faceUp: 0, faceTilt: -3, ...L(12.5, -0.5, -6, 2, 12, -10), ...R(8, 0.5, -10, -1, 4, -8),
 };
 /** The air that never lets his coat hang still: a slow breath of it, back and to his left. */
 const breeze = (long: number, more = 1) => (t: number): V3 => { const g = (0.6 + 0.4 * Math.sin((t / long) * 2 * Math.PI)) * more; return [-95 * g, 38 * g, 12 * g]; };
