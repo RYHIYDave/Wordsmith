@@ -34,15 +34,21 @@ def glass(tag, W, H, slope, seed):
     yy, xx = np.mgrid[0:h, 0:w]; b = (xx + yy * 0.62 + 9 * seed) % 78; z = np.zeros((h, w, 4), np.uint8); z[..., :3] = PANE[1]; z[..., 3] = 70
     z[(b > 16) & (b < 33)] = PANE[2] + (120,); z[(b > 40) & (b < 44)] = PANE[3] + (130,); z[~m] = 0
     c = (S + W * R.uniform(0.35, 0.65), T + H * R.uniform(0.36, 0.52)); rays = []
-    for i in range(10):
-        a = i / 10 * math.tau + R.uniform(-0.2, 0.2); q = [c]
-        for _ in range(14): a += R.uniform(-0.22, 0.22); q.append((q[-1][0] + math.cos(a) * 9, q[-1][1] + math.sin(a) * 11))
-        rays.append(q)
+    # (four long lines from one point to the frame, straight runs with a sharp turn between, each splitting once; no rings)
+    for i, a0 in enumerate((-1.9, -0.35, 1.05, 2.75)):
+        def run(q, a, far): 
+            out = [q]
+            for n in range(far): a1 = a + (0.42 if n % 2 else -0.42) * R.uniform(0.35, 1.25); l = R.uniform(8, 17); out.append((out[-1][0] + math.cos(a1) * l, out[-1][1] + math.sin(a1) * l * 1.15))
+            return out
+        a = a0 + R.uniform(-0.25, 0.25); k = R.choice([2, 3]); q = run(c, a, 11); rays.append((q, k, run(q[k], a + R.choice([-1, 1]) * R.uniform(0.5, 0.75), 9)))
     def cracks(n, far):
         def f(d):
-            for q in rays[::n]: p = q[:far]; d.line([(x + 1, y + 1) for x, y in p], fill=(6, 8, 30, 255)); d.line(p, fill=PANE[4] + (255,))
-            for s in range(3, far, 4):
-                for i in range(0, 10, n): a, e = rays[i][s], rays[(i + n) % 10][min(far - 1, s + (i % 2))]; d.line([a, e], fill=PANE[3] + (255,)) if (i + s) % 3 else None
+            for q, k, z in rays[:n]:
+                for p in (q[:far + 1], z[:max(0, far - k)]):
+                    if len(p) < 2: continue
+                    d.line([(x + 1, y + 1) for x, y in p], fill=(6, 8, 30, 255), width=2); d.line(p, fill=PANE[4] + (255,))
+                    # (one side of a line gives back a little light)
+                    d.line([(x - 1, y) for x, y in p[1:3]], fill=PANE[3] + (255,))
         return f
     def teeth(d):
         n = 26; edge = [(S + W * i / 5, T + H) for i in range(6)] + [(S + W, T + H * (1 - i / 7)) for i in range(1, 6)] + arch + [(S, T + H * (0.3 + i / 9)) for i in range(6)]
@@ -51,7 +57,7 @@ def glass(tag, W, H, slope, seed):
             d.polygon([a, t, e], fill=PANE[R.choice([1, 1, 2])] + (225,)); d.line([a, t], fill=PANE[4] + (255,)); d.line([t, e], fill=PANE[0] + (255,))
     mk = np.zeros((h, w, 4), np.uint8); mk[m] = 255
     dark = framed((9, 11, 34, 255)); gone = framed((7, 8, 22, 255)); gone.alpha_composite(only(teeth))
-    for n, im in (('frame', dark), ('pane', Image.fromarray(z)), ('mask', Image.fromarray(mk)), ('crack1', only(cracks(3, 6))), ('crack2', only(cracks(1, 15))), ('gone', gone)):
+    for n, im in (('frame', dark), ('pane', Image.fromarray(z)), ('mask', Image.fromarray(mk)), ('crack1', only(cracks(3, 3))), ('crack2', only(cracks(4, 11))), ('gone', gone)):
         s = shear(im, slope); PIC[f'{n}_{tag}'] = (s, s.width // 2, round(s.height - 2 - abs(slope) * s.width / 2))
 glass('p', 62, 106, 0.5, 3); glass('n', 62, 106, -0.5, 4); glass('f', 98, 146, 0.0, 2); glass('g', 98, 146, -0.5, 6)
 at = json.load(open(f'{D}/at.json'))

@@ -31,6 +31,14 @@ func run(main, hero, d: String) -> void:
 				boss = m
 		if M._touch != null:
 			M._touch.set_process(false)
+		# (she as she is, with no words on her)
+		if boss != null:
+			boss.words = []
+			boss.carries = []
+			boss.half = []
+			for k in ["title", "label", "shown_name", "full_name"]:
+				if boss.get(k) is String and str(boss.get(k)).ends_with("Queen"):
+					boss.set(k, "The Queen")
 		_taught()
 		if M._arg("what") == "moves":
 			await _moves()
@@ -107,7 +115,7 @@ func _moves() -> void:
 		await _for(1.0)
 	_shot = 0
 	print("GQFILM FROM %d" % Engine.get_process_frames())
-	for q in (M._arg("pose") if M._arg("pose") != "" else "comb,point,late,found,sail,sent,die").split(","):
+	for q in (M._arg("pose") if M._arg("pose") != "" else "comb,lash,point,late,found,sail,sent,die").split(","):
 		boss.world = mid + Vector2(-1.5, 1.0)
 		h.world = boss.world + right * 3.2
 		h._place()
@@ -118,6 +126,11 @@ func _moves() -> void:
 				h.world = boss.world + right * 1.9
 				await _act(0)
 				await _for(0.6)
+			"lash":
+				h.world = boss.world + right * 1.9
+				for k in 2:
+					await _act(11)
+					await _for(0.5)
 			"point":
 				await _act(5)
 				# (three more moves of hers, that they go on; he keeps where he is)
@@ -141,7 +154,7 @@ func _moves() -> void:
 			"die":
 				boss.hurt(1e9)
 				var t := 0.0
-				while t < 7.0:
+				while t < 8.0:
 					await _frame()
 					t += M.get_process_delta_time()
 	_tell("done")
@@ -320,7 +333,7 @@ func _whole() -> void:
 	var walked := [0.0, 0.0]
 	var was: Vector2 = boss.world
 	var most := float(M._arg("secs")) if M._arg("secs") != "" else 130.0
-	while _now < most and after < 4.3:
+	while _now < most and after < 7.3:
 		await _frame()
 		var dt: float = M.get_process_delta_time()
 		_now += dt
@@ -329,8 +342,20 @@ func _whole() -> void:
 		if boss.dead:
 			after += dt
 			h.auto_attack = false
-			h.auto_dir = Vector2.ZERO
+			# (he steps back from her, up the hall, and watches)
+			var back: Vector2 = h.world - boss.world
+			_go(Vector2(0.9, -0.55) if back.length() < 2.9 and after < 1.3 else Vector2.ZERO)
+			if h.auto_dir == Vector2.ZERO:
+				h._turn((boss.world - h.world).normalized())
 			M.loot.msgs.clear()
+			# (her end by itself: nothing falls from her, and he holds his tongue)
+			for d in M.loot._drops:
+				if d.get("node") != null and is_instance_valid(d["node"]):
+					d["node"].queue_free()
+			M.loot._drops.clear()
+			if M._speech != null:
+				M._speech.set_process(false)
+				M._speech.visible = false
 			continue
 		var a = boss.h2.act
 		if a != null and not is_same(a, last):
@@ -402,10 +427,12 @@ func _hot(p: Vector2, soon: float) -> bool:
 					for i in 4:
 						if FT._near(p, q["way"][i], q["way"][i + 1]) < 0.75:
 							return true
-	if boss.h2.act == null or boss.h2._id() != "gqueen:rake":
+	if boss.h2.act == null or not boss.h2._id() in ["gqueen:rake", "gqueen:lash"]:
 		return false
 	var u: float = boss.h2.act["t"]
 	var e: Vector2 = p - boss.world
+	if boss.h2._id() == "gqueen:lash":
+		return u > 0.6 - soon and u < 0.9 and e.length() < 3.0 and absf(boss.face.angle_to(e)) > 1.4
 	return u < 0.78 and u > 0.7 - soon and e.length() < 3.3 and (e.length() < 0.2 or absf(boss.face.angle_to(e)) < 0.85)
 
 
@@ -423,8 +450,8 @@ func _play() -> void:
 	if not s.is_empty() and float(s["left"]) < 0.0 and not s.has("back") and float(s["t"]) > 0.9 and int(boss.h2.a1.get("beats", 0)) % 2 == 0:
 		_go(_send())
 		return
-	# (in at her for two or three blows, and off again: round her, three tiles away, his eyes on her)
-	if fmod(_now, 5.2) > 2.5 and boss.h2.reachable(boss) and not _hot(h.world, 0.42):
+	# (in at her for two or three blows, and off again: round her, four and a half tiles away, his eyes on her)
+	if fmod(_now, 5.6) > 2.3 and boss.h2.reachable(boss) and not _hot(h.world, 0.42):
 		h.auto_attack = false
 		var d: Vector2 = h.world - boss.world
 		var F := QN.hall_frame(M)
@@ -432,7 +459,7 @@ func _play() -> void:
 		var side := Vector2(-d.y, d.x).normalized()
 		if side.dot(mid - h.world) < 0.0:
 			side = -side
-		var way: Vector2 = side * 0.8 + d.normalized() * clampf(3.1 - d.length(), -1.0, 1.0) * 1.2 + (mid - h.world) * 0.3
+		var way: Vector2 = side * 0.7 + d.normalized() * clampf(4.6 - d.length(), -1.0, 1.0) * 1.7 + (mid - h.world) * 0.24
 		h._turn(-d.normalized())
 		_go(way if not _hot(h.world + way.normalized() * 0.5, 0.3) else Vector2.ZERO)
 		return

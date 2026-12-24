@@ -36,6 +36,14 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 	_w = warned
 	var id := _id_of(boss, act)
 	match id:
+		"gqueen:lash":
+			var ls: Dictionary = FF.LS
+			var w: Vector2 = boss.face
+			var far: float = boss.h2.train.left * FF.Train.LINK + 0.35
+			var arc := func(q: Vector2) -> bool:
+				var d: Vector2 = q - boss.world
+				return d.length() < far + 0.15 and fposmod(rad_to_deg(w.angle_to(d)) - 60.0, 360.0) + 60.0 < 180.0 + float(ls["a"]) + 6.0 and fposmod(rad_to_deg(w.angle_to(d)) - 60.0, 360.0) + 60.0 > 180.0 - float(ls["a"]) - 6.0
+			_dgr(boss, t, dangers, arc, 0.0, 0.74, float(ls["stop"]) + 0.1, id)
 		"gqueen:rake":
 			var from: Vector2 = boss.world
 			var f: Vector2 = boss.face

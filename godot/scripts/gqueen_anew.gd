@@ -89,7 +89,7 @@ static func hold(m) -> void:
 	m.art.keep_ms = KEEP_MS
 	var here: int = m.art.side_of(m.face.x, m.face.y)[0]
 	if DRAWN == "gqueen_fight":
-		for l in ["idle", "rake", "line", "fly", "land", "tug", "point", "into", "sail", "falls", "burnt"]:
+		for l in ["idle", "rake", "line", "fly", "land", "tug", "point", "into", "sail", "falls", "burnt", "lash"]:
 			m.art.want(l, here)
 		if m.life < m.max_life * 0.25:
 			m.art.want("die", here)

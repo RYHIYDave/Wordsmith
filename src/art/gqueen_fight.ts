@@ -4,9 +4,9 @@
 // What carries her over the floor (the lunge, the flight, the tug) is the game's; a pose only leans into it.
 import { drawQa } from './gqueen_anew';
 import type { QaFrame } from './gqueen_anew';
-import { QA_MOVES, REST, beats, clothOf, frameOf } from './gqueen_anew_moves';
+import { QA_MOVES, REST, beats, frameOf } from './gqueen_anew_moves';
 import type { Beat, Pose, QaMove } from './gqueen_anew_moves';
-import { paintList } from './gqueen_anew_glass';
+import { END, paintEnd } from './gqueen_fight_end';
 import type { QaPicture } from './gqueen_anew_glass';
 import { edge } from './kit';
 import { ENEMY_RIM } from './mkit';
@@ -14,7 +14,7 @@ import type { PaintView } from './skin';
 
 const D = Math.PI / 180;
 /** Her mirrors in this fight: larger pieces, more of them blazing. */
-export const QF_LOOK = { cells: 8, bright: 0.74, train: false } as const;
+export const QF_LOOK = { cells: 8, bright: 0.74, train: false, mirrorComb: true } as const;
 type P = Partial<Pose>;
 const move = (long: number, list: readonly Beat[], ends: { start?: P; end?: P } = {}, more: Partial<QaMove> = {}, own: Parameters<typeof beats>[2] = {}): QaMove => ({ long, fps: 30, n: Math.round(long * 30) + 1, pose: beats(long, list, own, ends), ...more });
 const shiver = (a: number, b: number, k: number) => (t: number): number => (t > a && t < b ? k * (Math.sin(t * 61) * 0.6 + Math.sin(t * 43 + 2) * 0.4) : 0);
@@ -87,9 +87,20 @@ const burnt = move(2.4, [
   [0.95, { pz: -18, bend: 32, side: 2 }], [1.4, { pz: -14, bend: 26, side: 7 }], [1.8, { pz: -16, bend: 28 }],
 ], { start: { ...HELD, rhx: 28, rhz: 10, az: 0, el: 14 } });
 
+// --- THE LASH: she turns her back on him, on her heel, and goes on round; her train comes after her like a tail. What her train does is the game's
+// (act3/gqueen_train.gd `lash`); she faces him at `yaw` -150, and again at 210, all the way round. ---
+export const LASH = { long: 1.3, back: 0.4, go: 0.56, stop: 0.82, from: -150 } as const;
+const COILS: P = { pz: -11, px: -2, pitch: 6, bend: 20, twist: -34, side: -5, faceTurn: -30, faceUp: -2, faceTilt: 0, rhx: 14, rhy: 14, rhz: -6, re: 20, az: 80, el: -10, cr: 80, lhx: -8, lhy: 20, lhz: -24, le: 0, curl: 0.8, eyes: 2, wide: 3 };
+const FLUNG: P = { pz: 5, px: 3, pitch: 10, bend: -14, twist: 34, side: 8, faceTurn: 24, faceUp: 6, rhx: 6, rhy: -30, rhz: 14, re: 0, az: -80, el: 24, cr: 80, lhx: 2, lhy: 30, lhz: 6, le: 0, curl: 0, wrist: 0, eyes: 2, hot: 1, wide: 12 };
+const lash = move(LASH.long, [
+  [0.1, { yaw: -156, pz: 6, bend: -4, twist: 14, eyes: 1.6 }], [LASH.back, { ...COILS, yaw: -4 }], [LASH.go, { ...COILS, yaw: 4, pz: -13, twist: -40, bend: 23 }, 'lin'],
+  [0.7, { ...FLUNG, yaw: 92 }, 'lin'], [LASH.stop, { ...FLUNG, yaw: 168, twist: 24 }, 'lin'], [1.06, { pz: -2, yaw: 216, twist: 14, bend: 6, pitch: 3, side: 0, rhx: 6, rhy: -26, rhz: -8, az: -60, el: -30, lhx: 10, lhy: 18, lhz: -10, hot: 0, eyes: 1.4, wide: 4 }, 'out'],
+], { start: { yaw: LASH.from }, end: { yaw: LASH.from + 360 } }, {}, { flash: flash(0.4, 0.8) });
+const dies: QaMove = { ...QA_MOVES.die, long: END.long, n: END.long * END.fps + 1 };
+
 /** Her lists, in the order of her file. */
-export const QF_MOVES: Readonly<Record<string, QaMove>> = { idle: QA_MOVES.idle, walk: QA_MOVES.walk, reel: QA_MOVES.reel, rake, tug, line, fly, land, die: QA_MOVES.die, point, into, falls, sail, burnt };
-export const QF_LISTS = ['idle', 'walk', 'reel', 'rake', 'tug', 'line', 'fly', 'land', 'die', 'point', 'into', 'falls', 'sail', 'burnt'] as const;
+export const QF_MOVES: Readonly<Record<string, QaMove>> = { idle: QA_MOVES.idle, walk: QA_MOVES.walk, reel: QA_MOVES.reel, rake, tug, line, fly, land, die: dies, point, into, falls, sail, burnt, lash };
+export const QF_LISTS = ['idle', 'walk', 'reel', 'rake', 'tug', 'line', 'fly', 'land', 'die', 'point', 'into', 'falls', 'sail', 'burnt', 'lash'] as const;
 
 /** WHERE HER TRAIN HANGS ON HER in a picture: before her, to her left, up (her own lengths), the way she is turned there (degrees), and how wide. */
 export function hemOf(fr: QaFrame): [number, number, number, number, number] {
@@ -98,8 +109,8 @@ export function hemOf(fr: QaFrame): [number, number, number, number, number] {
 }
 /** Picture `i` of list `name`, as the bake takes it. */
 export function paintFight(name: string, i: number, view: PaintView): QaPicture & { hem: number[] } {
-  const m = QF_MOVES[name], fr = frameOf(m, i), hem = hemOf(fr).map((v) => Math.round(v * 100) / 100);
-  if (name === 'die') { for (const c of clothOf(m)) c.train = c.train.map(() => { const q = c.c[c.c.length - 1]; return [q[0] - 12, q[1], 0.9]; }); return { ...paintList(name, i, view), hem }; }
+  const m = QF_MOVES[name], fr = frameOf(name === 'die' ? QA_MOVES.die : m, name === 'die' ? Math.min(i, 37) : i), hem = hemOf(fr).map((v) => Math.round(v * 100) / 100);
+  if (name === 'die') { const e = paintEnd(i, view), n = Math.min(i, 37), h = hemOf(frameOf(QA_MOVES.die, n)).map((v) => Math.round(v * 100) / 100); return { ...e, lights: [], hem: h } as unknown as QaPicture & { hem: number[] }; }
   const d = drawQa(fr, view, name === 'tug' || name === 'falls' ? { ...QF_LOOK, under: 0.5 } : QF_LOOK);
   edge(d.px, ENEMY_RIM);
   return { px: d.px, ax: d.ax, ay: d.ay, lights: [], hem } as unknown as QaPicture & { hem: number[] };

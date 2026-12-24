@@ -4,6 +4,9 @@
 ##   THE COMB (`rake`, her everyday blow): up like a statue, down at full length 0.74 s in; it carries her on; five furrows of poison stay.
 ##     Whoever stands on her train as she throws herself forward has jerked her back: she goes over backwards (`tug`), takes half again as much
 ##     harm while she lies, and the end of the train tears off. Three times, and there is no more of it to stand on.
+##   THE LASH (`lash`, her other everyday blow): she turns her back on him on her heel, and goes on round, and her train sweeps after her like a tail:
+##     half a circle, as far as it is long. He who stands beside her or behind her is swept off his feet; before her he is safe, or in a roll through it.
+##     The comb and the lash take turns: never the comb twice running.
 ##   THE QUEEN'S MOVE (`line`, `fly`, `land`): along the squares of her floor, straight or slanting, as the queen on the board. Her line is hers from
 ##     TURN seconds in; its squares freeze one after another, and she is over them in a blink. Off her lines (a knight's leap away) she has none
 ##     to him, and glides a step first. The ice stays a while.
@@ -31,6 +34,7 @@ const LN := {"long": 0.95, "go": 0.86, "turn": 0.22, "each": 0.055, "past": 2, "
 const TG := {"long": 2.7, "back": 0.7, "soft": 1.75, "more": 0.5, "tear": 4}
 const PT := {"long": 1.15, "at": 0.5, "off": [-1, 1, 3], "ahead": 2}
 const IN := {"long": 0.95, "go": 0.4, "step": 1.0}
+const LS := {"long": 1.3, "go": 0.56, "stop": 0.82, "from": 150.0, "a": 95.0, "lag": 0.012, "to": 1.6, "most": 1.4}
 const SN := {"long": 4.0, "up": 0.75, "throws": 1.75, "down": 3.4}
 const FACTS := [
 	{"id": "gqueen:rake", "clip": "rake", "long": 1.2, "hit": 0.74, "dmg": 0.42, "cooldown": 0.0, "first": 0.0, "after": 0.36, "near": 0.0, "far": 3.1},
@@ -44,6 +48,7 @@ const FACTS := [
 	{"id": "gqueen:falls", "clip": "falls", "long": 3.1, "hit": 0.3, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.1, "near": 0.0, "far": 999.0, "forced": true},
 	{"id": "gqueen:sail", "clip": "sail", "long": 4.0, "hit": 1.75, "dmg": 0.45, "cooldown": 26.0, "first": 15.0, "after": 0.1, "near": 0.0, "far": 11.0},
 	{"id": "gqueen:burnt", "clip": "burnt", "long": 2.4, "hit": 0.1, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.1, "near": 0.0, "far": 999.0, "forced": true},
+	{"id": "gqueen:lash", "clip": "lash", "long": 1.3, "hit": 0.74, "dmg": 0.42, "cooldown": 0.0, "first": 0.0, "after": 0.34, "near": 0.0, "far": 3.5},
 ]
 ## (her life in this fight, on top of boss_fear.gd's: long enough for all she does)
 const LIFE := 5.2
@@ -58,9 +63,11 @@ const GREAT := ["gqueen:line", "gqueen:point", "gqueen:into", "gqueen:sail"]
 const LINE_AS_SHE_COMES := ""
 ## HER SOUNDS: [what is borrowed till hers is made, its loudness]; hers (assets/sound/<name>_1.mp3) is played as it is, 0 dB.
 ## docs/audit/2026-12-23/gqueen-fight/SOUNDS.md says what each is.
+## (what is not hers in it, in her fight: no roar out of a throat of glass; his own steps and blows a little back)
+const MIX := {"boss_roar": INF, "step_carpet": -3.0, "swing": -3.0, "hit": -2.0, "crit": -3.0, "hurt": -1.0, "power": -1.0, "hex_flare": -1.0}
 const SOUNDS := {"gqueen_comb": ["swing", 0.6], "gqueen_furrow": ["rake", 0.6], "gqueen_train": ["break_glass", 0.45], "gqueen_fall": ["slam", 0.55], "gqueen_freeze": ["frost", 0.4],
 	"gqueen_flight": ["foe_lunge", 0.6], "gqueen_pawn": ["shock_ground", 0.4], "gqueen_shatter": ["mirror_break", 0.7], "gqueen_glass_in": ["mirror_rise", 0.6], "gqueen_beam": ["beam", 0.5],
-	"gqueen_swing": ["mirror_swing", 0.7], "gqueen_end": ["mirror_crack", 0.8]}
+	"gqueen_swing": ["mirror_swing", 0.7], "gqueen_end": ["mirror_crack", 0.8], "gqueen_lash": ["foe_lunge", 0.6]}
 
 var train = null
 
@@ -165,6 +172,9 @@ func shown(m) -> Dictionary:
 		var st: Node = m.mgr.perils.stands
 		st.get_parent().add_child(train)
 		st.get_parent().move_child(train, st.get_index())
+		train.over = Node2D.new()
+		train.over.draw.connect(train.draw_over)
+		m.mgr.perils._air.add_child(train.over)
 	var list: String = m._list
 	var H: Array = hems().get(list, hems()["idle"])
 	var i := int(m._anim_t * m.art.fps(list))
@@ -178,6 +188,15 @@ func shown(m) -> Dictionary:
 		train.sail = smooth((t - 0.2) / 0.55) * (1.0 - smooth((t - float(SN["down"])) / 0.5))
 	else:
 		train.sail = maxf(0.0, train.sail - m.get_process_delta_time() * 3.0)
+	if _id() == "gqueen:lash" and act != null and float(act["t"]) < float(LS["stop"]) + 0.1:
+		var t: float = act["t"]
+		var w: float = m.face.angle()
+		train.whip = func(i: int) -> Vector2: return Vector2.from_angle(w + deg_to_rad(tail_at(maxf(0.0, t - float(LS["lag"]) * i))))
+	else:
+		train.whip = Callable()
+	var sfx = m.mgr.sfx
+	sfx.soft = MIX
+	sfx.soft_till = sfx._clock + 0.5
 	if a1.has("glass_at"):
 		# (she is in the glass: her train goes in after her, or comes out of it behind her)
 		train.through = a1["glass_at"]
@@ -243,7 +262,10 @@ func can(m, a: Dictionary, _dist: float, _los: bool) -> bool:
 	var FM = _marks()
 	var id := str(a["id"])
 	if not (id in GREAT):
-		return true
+		# (the comb and the lash take turns; and a great move that is ready goes before the lash)
+		if id == "gqueen:lash":
+			return str(a1.get("next", "rake")) == "lash" and not _great_now(m, _dist, _los)
+		return id != "gqueen:rake" or str(a1.get("next", "rake")) == "rake"
 	# (between two great moves a plain one, unless he keeps away)
 	if int(a1.get("plain", 1)) < 1 and _dist < 3.6 or float(a1.get("since", 9.0)) < 1.0:
 		return false
@@ -256,6 +278,23 @@ func can(m, a: Dictionary, _dist: float, _los: bool) -> bool:
 		"gqueen:into", "gqueen:sail":
 			return not FM.any(m, "gqueen:f_ring") and not FM.any(m, "gqueen:f_sun")
 	return true
+
+
+func _great_now(m, dist: float, los: bool) -> bool:
+	for i in FACTS.size():
+		var a: Dictionary = FACTS[i]
+		if str(a["id"]) in GREAT and cds[i] <= 0.0 and dist >= float(a["near"]) and dist <= float(a["far"]) and can(m, a, dist, los):
+			return true
+	return false
+
+
+## THE LASH: which way her train points `t` seconds in, degrees round from the way she is turned when her back is to him: half a circle, from her one
+## side round behind her to the other.
+static func tail_at(t: float) -> float:
+	if t < float(LS["go"]):
+		return lerpf(180.0 + float(LS["from"]), 180.0 + float(LS["a"]), smooth(t / 0.46))
+	var u := clampf((t - float(LS["go"])) / (float(LS["stop"]) - float(LS["go"])), 0.0, 1.0)
+	return 180.0 + float(LS["a"]) - 2.0 * float(LS["a"]) * pow(u, 1.35)
 
 
 ## Her line laid: the squares from her own on, two past him, as far as she can go.
@@ -299,8 +338,20 @@ func start(m, a: Dictionary, hero) -> void:
 	match id:
 		"gqueen:rake":
 			a1["plain"] = int(a1.get("plain", 0)) + 1
+			a1["next"] = "lash"
 			a1["from"] = m.world
 			peril(m, "gqueen:f_rake", m.world, {"dur": 1e9, "dmg": 0.0, "act": act})
+		"gqueen:lash":
+			a1["plain"] = int(a1.get("plain", 0)) + 1
+			a1["lashes"] = int(a1.get("lashes", 0)) + 1
+			if randf() < 0.75 or int(a1["lashes"]) > 1:
+				a1["next"] = "rake"
+				a1["lashes"] = 0
+			# (`w`: the way she is turned as her back is to him; her pictures begin with her facing him)
+			a1["him"] = m.face
+			m.face = side_way(m.face.rotated(deg_to_rad(-float(LS["from"]))))
+			a1["gap"] = clampf(hero.world.distance_to(m.world) - float(LS["to"]), 0.0, float(LS["most"]))
+			peril(m, "gqueen:f_lash", m.world, {"dur": 2.4, "dmg": 0.0, "act": act, "fx": m.face.x, "fy": m.face.y, "long": train.left * Train.LINK if train != null else 2.5})
 		"gqueen:line":
 			a1["line"] = []
 			_aim(m, hero)
@@ -378,7 +429,6 @@ func burnt(m, hero) -> void:
 	m.hurt(maxf(1.0, m.max_life * 0.03))
 	if m.dead or act == null:
 		return
-	heard(m, "gqueen_swing", 0.8)
 	_end(m, FACTS[act["i"]], hero)
 	start_act(m, FACTS, BURNT_I, hero)
 
@@ -421,6 +471,8 @@ func end(m, a: Dictionary, hero) -> void:
 			a1.erase("glass_at")
 		"gqueen:tug":
 			a1["tug"] = 0
+		"gqueen:lash":
+			m.face = (a1.get("him", m.face) as Vector2)
 		"gqueen:into":
 			start_act(m, FACTS, RING_I, hero)
 		"gqueen:inring":
@@ -448,6 +500,8 @@ func end(m, a: Dictionary, hero) -> void:
 func broken(_m, _a: Dictionary, _hero) -> void:
 	for k in ["fly", "land", "tug"]:
 		a1[k] = 0
+	if train != null and is_instance_valid(train):
+		train.whip = Callable()
 	a1.erase("glass_at")
 	a1.erase("to")
 
@@ -460,7 +514,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				a1["tug_face"] = m.face
 				if _jerked(m, hero):
 					return
-			if crossed(t0, t1, RK["go"]):
+			# (it rushes before it lands: her own sound's height lies 0.23 s in)
+			if crossed(t0, t1, float(RK["go"]) - 0.17):
 				heard(m, "gqueen_comb")
 			# (it carries her on, the whole of her behind it)
 			_carry(m, float(RK["lunge"]) * (smooth((t1 - float(RK["go"])) / float(RK["over"])) - smooth((t0 - float(RK["go"])) / float(RK["over"]))))
@@ -471,12 +526,28 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 					blow(m, hero, float(a["dmg"]))
 				peril(m, "gqueen:f_furrow", m.world + m.face * float(RK["at"]), hers(m, "furrow", {"dur": RK["more"], "dmg": m._roll() * 0.1, "fx": m.face.x, "fy": m.face.y, "a": 0.0}))
 				hero.kick(3.0)
+		"gqueen:lash":
+			# (nearer to him as she turns)
+			slide(m, (a1["him"] as Vector2) * float(a1["gap"]) * (smooth((t1 - 0.05) / 0.45) - smooth((t0 - 0.05) / 0.45)))
+			if crossed(t0, t1, float(LS["go"]) - 0.16):
+				heard(m, "gqueen_lash")
+			if int(a1["struck"]) == 0 and t1 > float(LS["go"]) and t0 < float(LS["stop"]) + 0.1 and open_to(hero) and train != null:
+				var off: Vector2 = hero.world - m.world
+				var at := fposmod(rad_to_deg(m.face.angle_to(off)) - 60.0, 360.0) + 60.0
+				var on: float = float(LS["lag"]) * Train.LINKS * clampf(off.length() / 2.6, 0.0, 1.0)
+				if off.length() <= train.left * Train.LINK + 0.35 and at <= tail_at(t0 - on) + 4.0 and at >= tail_at(t1 - on) - 4.0:
+					a1["struck"] = 1
+					blow(m, hero, float(a["dmg"]))
+					# (the way it sweeps, and out from her)
+					var way := off.normalized().rotated(-PI / 2.0) + off.normalized() * 0.7
+					knock(hero, hero.world - way, 1.7)
+					hero.kick(3.0)
 		"gqueen:point":
 			if crossed(t0, t1, PT["at"]):
 				for q in _marks().rows(m, hero.world):
 					peril(m, "gqueen:f_pawn", Vector2(q[0]) + Vector2(0.5, 0.5), hers(m, "pawn", {"dur": 1e9, "dmg": m._roll() * float(a["dmg"]), "sq": q[0], "way": q[1], "st": "rise", "s": 0.0, "life": 3, "steps": 0,
 						"struck": -9.0, "cracks": [], "side": 0}))
-				heard(m, "gqueen_glass_in", 0.7)
+				heard(m, "gqueen_glass_in", 0.6)
 		"gqueen:line":
 			if crossed(t0, t1, LN["turn"]):
 				_aim(m, hero)
@@ -534,6 +605,8 @@ static func _beside_way(p: Vector2, on: Vector2, way: Vector2) -> Vector2:
 
 ## HER END: she kneels, as the owner passed it; and the same crack runs through her and her last glass. Nobody says anything.
 func died(m) -> void:
+	m.mgr.sfx.soft = MIX
+	m.mgr.sfx.soft_till = m.mgr.sfx._clock + 7.0
 	for p in m.mgr.perils.list:
 		if str(p.get("a1", "")).begins_with("gqueen:f_") and str(p["a1"]) != "gqueen:f_end":
 			p["over"] = true

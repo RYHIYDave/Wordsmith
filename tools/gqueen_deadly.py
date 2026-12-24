@@ -4,7 +4,7 @@ L = [l for f in glob.glob(sys.argv[1] + '/deadly_*.log') for l in open(f, errors
 for e in sorted({l.strip() for l in L if 'SCRIPT ERROR' in l})[:4]: print(e)
 R = [json.loads(l[9:]) for l in L if l.startswith('RKDEADLY {')]
 G = [json.loads(l[7:]) for l in L if l.startswith('GQHITS {')]
-FROM = {'rake': 'rake', 'furrow': 'rake', 'fly': 'fly', 'wrong glass': 'into', 'pawn': 'point', 'second': 'point', 'beam': 'sail'}
+FROM = {'lash': 'lash', 'rake': 'rake', 'furrow': 'rake', 'fly': 'fly', 'wrong glass': 'into', 'pawn': 'point', 'second': 'point', 'beam': 'sail'}
 for h, g in (('middling', 'good'), ('never', 'careless')):
     r = [x for x in R if x['hand'] == h]
     if not r: continue

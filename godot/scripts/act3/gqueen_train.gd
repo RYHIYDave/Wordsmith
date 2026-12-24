@@ -6,6 +6,9 @@
 ##   IT PASSES THROUGH NOTHING: it is drawn on the floor, under her, under him and under all that stands; no station lies where nobody can walk;
 ##     and beside a wall it is gathered in to what floor there is (`_room`).
 ##   IT IS MIRROR: each piece blazes when the cloth under it lies so that it takes the light, so it glitters as it moves and is still when she is.
+##   IT THROWS FLECKS OF LIGHT (`_flecks`): torn bits of white-blue over floor, walls and glasses round her; they run as it moves, slow as it slows, stand
+##     as it stands, and are a whole shower as it goes up. And one step darker floor lies under it and under her, so that its white edge stands out.
+##   AND IT IS HER TAIL (`whip`): in her lash the way each link points is told, not drawn after her.
 ##   SOMEBODY CAN STAND ON IT (`under`); and each time it is torn, a piece of it stays behind (`tear`).
 extends Node2D
 
@@ -34,8 +37,15 @@ var torn: Array = []
 var sail := 0.0
 var through: Array = []
 var glassy := 0.0
+var whip := Callable()
+## (how far the flecks have run, and where those are that fall on what stands: drawn over it by `over`, a node of its own)
+var _run := 0.0
+var _pace := 0.0
+var _mid := Vector2.INF
+var over: Node2D
 var _at := NAN
 var _laid := false
+var _cloth: Node2D
 var _mat: ShaderMaterial
 var _t := 0.0
 
@@ -43,7 +53,11 @@ var _t := 0.0
 func _init() -> void:
 	_mat = ShaderMaterial.new()
 	_mat.shader = _shader()
-	material = _mat
+	# (the cloth itself is a node of its own over the shade and the flecks, which are plain)
+	_cloth = Node2D.new()
+	_cloth.material = _mat
+	_cloth.draw.connect(_draw_cloth)
+	add_child(_cloth)
 
 
 static func wide(i: int) -> float:
@@ -77,6 +91,13 @@ func go(dt: float, root: Vector2, back: Vector2, high: float) -> void:
 	P[0] = root
 	Z[0] = high
 	for i in range(1, left + 1):
+		if whip.is_valid():
+			# (flung round low over the floor, straight out; where a wall is it is caught up against it)
+			W[i] = whip.call(i)
+			var flung := P[i - 1] + W[i] * LINK
+			P[i] = flung if _open(flung) else P[i - 1] + W[i] * 0.02
+			Z[i] = 3.0
+			continue
 		var ref: Vector2 = b if i == 1 else W[i - 1]
 		var d: Vector2 = P[i] - P[i - 1]
 		if d.length() < 1e-4:
@@ -98,14 +119,115 @@ func go(dt: float, root: Vector2, back: Vector2, high: float) -> void:
 		# (it comes down behind her: each station lower than the one before it)
 		Z[i] = maxf(0.0, minf(high * pow(0.74, i) if high > 3.0 else 0.0, Z[i - 1]))
 	W[0] = b
-	_behind(dt, b)
+	if not whip.is_valid():
+		_behind(dt, b)
 	_room(dt)
 	for q in torn:
 		q["t"] += dt
 	torn = torn.filter(func(q): return q["t"] < 6.0)
 	_mat.set_shader_parameter("blaze", sail)
 	_mat.set_shader_parameter("glassy", glassy)
+	var mid := P[mini(left, 5)]
+	if dt > 0.0 and _mid != Vector2.INF and _mid.distance_to(mid) < 2.0:
+		_pace = lerpf(_pace, _mid.distance_to(mid) / dt + 3.2 * sail, minf(1.0, 7.0 * dt))
+	_mid = mid
+	_run += minf(_pace, 9.0) * dt
 	queue_redraw()
+	_cloth.queue_redraw()
+	if over != null and is_instance_valid(over):
+		over.queue_redraw()
+
+
+## THE FLECKS: every one a torn bit of light, sharp, never a round dot: [its middle on the screen, the way it is long, how long, how broad, how bright,
+## whether it lies on something that stands]. Where one meets a wall that faces the eye it goes on up it.
+const FLECKS := 84
+func _flecks() -> Array:
+	var out: Array = []
+	if not _laid or not through.is_empty() or map == null:
+		return out
+	var c: Vector2 = P[mini(left, 4)]
+	for i in roundi(lerpf(FLECKS, FLECKS * 2.4, sail)):
+		var h := _h(i, 1)
+		var h2 := _h(i, 2)
+		var h3 := _h(i, 3)
+		var way := 1.0 if i % 3 else -1.0
+		var a := h * TAU + way * _run * (0.16 + 0.3 * h2)
+		var r := 1.0 + 5.2 * sqrt(h3) + 0.5 * sin(_run * 0.8 + h * 9.0) + 1.6 * sail * h2
+		# (each comes and goes as the piece that throws it turns: with the running, not with the time)
+		var on := sin(_run * (0.9 + 1.3 * h3) + h2 * 40.0)
+		if on < -0.25:
+			continue
+		var u := Vector2.from_angle(a)
+		var hit := -1.0
+		for k in range(1, 15):
+			if r < k * 0.5:
+				break
+			var q := c + u * k * 0.5
+			if not map.walkable(floori(q.x), floori(q.y)):
+				hit = k * 0.5
+				break
+		var k := minf(1.0, (on + 0.25) / 0.35)
+		var long := (8.0 + 17.0 * h2) * (1.0 + 0.5 * sail)
+		var broad := 3.4 + 5.0 * h
+		if hit < 0.0:
+			var q := c + u * r
+			var t := q + Vector2(-u.y, u.x) * 0.3 * way
+			out.append([Iso.to_screen(q.x, q.y), (Iso.to_screen(t.x, t.y) - Iso.to_screen(q.x, q.y)).normalized(), long, broad, k, false, i])
+		elif u.x + u.y < 0.25:
+			# (the two walls at the back of the hall: up them, and along)
+			var q := c + u * (hit - 0.2)
+			out.append([Iso.to_screen(q.x, q.y) - Vector2(0, 8.0 + (r - hit) * 40.0), Vector2(0.62 if u.x < u.y else 0.62, 0.78 if h2 > 0.5 else -0.78), long, broad, k, true, i])
+	return out
+
+
+static func _h(i: int, k: int) -> float:
+	return fposmod(sin(i * 12.9898 + k * 78.233) * 43758.5453, 1.0)
+
+
+## (four corners, none like another: one end drawn out, a bite out of its side)
+static func _fleck(n: CanvasItem, f: Array) -> void:
+	var c: Vector2 = f[0]
+	var u: Vector2 = f[1]
+	var v := Vector2(-u.y, u.x) * (1.0 if f[5] else 0.6)
+	var l: float = f[2]
+	var b: float = f[3]
+	var h := _h(f[6], 5)
+	n.draw_colored_polygon(PackedVector2Array([c + u * l * 0.62, c + u * l * (0.1 + 0.2 * h) + v * b * 0.7, c - u * l * 0.38 + v * b * 0.35, c - u * l * (0.22 + 0.2 * h) - v * b * 0.65]), Color(0.80, 0.88, 1.0, 0.42 + 0.45 * float(f[4]) * (0.5 + 0.5 * h)))
+	if f[6] % 3 == 0:
+		n.draw_line(c - u * l * 0.3, c + u * l * 0.6, Color(1, 1, 1, 0.85 * float(f[4])), 1.0)
+
+
+func draw_over() -> void:
+	if visible:
+		for f in _flecks():
+			if f[5]:
+				_fleck(over, f)
+
+
+## One step darker floor: under all of the train, a hand wider than it, and round her feet.
+func _shade() -> void:
+	if not _laid or sail > 0.6 or not through.is_empty():
+		return
+	var dark := Color(0.035, 0.03, 0.16, 0.42)
+	var c := Iso.to_screen(P[0].x, P[0].y)
+	var o := PackedVector2Array()
+	for i in 16:
+		var w := i * TAU / 16.0
+		o.append(c + Vector2(cos(w) * 46.0, sin(w) * 23.0) * (1.0 if i % 2 else 0.92))
+	draw_colored_polygon(o, dark)
+	var was := PackedVector2Array()
+	for i in range(1, left + 2):
+		var j := mini(i, left)
+		var w := (W[j] + W[mini(j + 1, left)]).normalized()
+		var n := Vector2(w.y, -w.x)
+		var at := P[j] + (w * 0.45 if i > left else Vector2.ZERO)
+		var now := PackedVector2Array([at + n * (L[j] + 0.2), at - n * (R[j] + 0.2)])
+		if not was.is_empty():
+			var Q := PackedVector2Array()
+			for q in [was[0], now[0], now[1], was[1]]:
+				Q.append(Iso.to_screen(q.x, q.y))
+			draw_primitive(Q, PackedColorArray([dark, dark, dark, dark]), PackedVector2Array())
+		was = now
 
 
 func _lay(root: Vector2, b: Vector2) -> void:
@@ -280,6 +402,13 @@ func _mesh(a: int, b: int) -> Dictionary:
 
 
 func _draw() -> void:
+	_shade()
+	for f in _flecks():
+		if not f[5]:
+			_fleck(self, f)
+
+
+func _draw_cloth() -> void:
 	if not _laid:
 		return
 	for q in torn:
@@ -307,7 +436,7 @@ func _put(m: Dictionary, a: float) -> void:
 	var uv2 := PackedVector2Array()
 	for u in uvs:
 		uv2.append(Vector2(u.x, u.y - end + 1000.0))
-	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, m["pts"], cols, uv2)
+	RenderingServer.canvas_item_add_triangle_array(_cloth.get_canvas_item(), idx, m["pts"], cols, uv2)
 
 
 static func _shader() -> Shader:

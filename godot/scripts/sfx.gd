@@ -199,8 +199,15 @@ var _same_last := {}
 var asked := 0
 
 
+## (A FIGHT WITH A MIX OF ITS OWN, the Queen of Glass's new one, off with it: these sounds so many dB louder, or with INF not at all, till `soft_till`)
+var soft := {}
+var soft_till := -1.0
 func play(name: String, volume_db := 0.0) -> void:
 	asked += 1
+	if _clock < soft_till and soft.has(name):
+		if is_inf(soft[name]):
+			return
+		volume_db += float(soft[name])
 	var takes: Array = _takes_of(name)
 	if takes.is_empty():
 		return

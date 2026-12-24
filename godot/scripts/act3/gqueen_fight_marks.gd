@@ -1,6 +1,7 @@
 ## WHAT THE QUEEN OF GLASS LAYS ON THE FLOOR IN HER NEW FIGHT (act3/gqueen_fight.gd, off with it), all of it of her own stuff:
 ##   gqueen:f_rake     where the comb will come down: five scratches start in the floor before her, and run on till it does.
 ##   gqueen:f_furrow   five furrows torn by its teeth, poison standing in them; it bites whoever stands in them.
+##   gqueen:f_lash     where her train will sweep: half a circle scored in the floor, and the sparks and chips it throws along its edge.
 ##   gqueen:f_line     HER LINE: the squares freeze one after another, then she is over them, splinters fly up behind her, and the ice stays a while:
 ##                     whoever goes on it slides.
 ##   gqueen:f_pawn     one of her pieces: it hops square by square at him, and goes over slantwise.
@@ -23,12 +24,13 @@ const RAKE_LONG := 2.3
 const RAKE_HALF := 0.5
 const STAYS := 3.6
 const MELT := 0.7
-const BITE := {"every": 0.8, "half": 0.55}
+const BITE := {"every": 0.8, "half": 0.7}
 const Things := preload("res://scripts/act3/gqueen_things.gd")
 const PAWN := {"life": 3, "hop": 0.34, "high": 30.0, "idle": 0.35, "lean": 0.55, "fall": 0.17, "r": 1.0, "steps": 7, "most": 17.0, "gap": 0.45}
 const SECOND := {"rise": 0.55, "hit": 1.29, "long": 1.85, "reach": 2.3}
 const RING := {"r": 3.3, "n": 6, "rise": 0.4, "long": 6.4, "shake": 1.3, "aim": 0.55, "life": 2, "hit": 0.8, "wrong": 0.5, "flies": 0.3}
 const SUN := {"rise": 0.45, "from": 0.45, "throws": 1.75, "leg": 0.25, "over": 3.4, "half": 0.5, "every": 1.2, "hit": 0.3, "gone": 0.5}
+const END := {"crack": 1.3, "parts": 3.42}
 const GOLD: Array[Color] = [Color("#46283c"), Color("#966046"), Color("#ecb254"), Color("#ffe8a0"), Color("#fffffa")]
 
 
@@ -61,6 +63,9 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 	match str(p["a1"]):
 		"gqueen:f_rake":
 			return _acting(p) and float(p["src"].h2.act["t"]) < 0.76
+		"gqueen:f_lash":
+			if not _acting(p) and float(p["t"]) < 0.5:
+				return false
 		"gqueen:f_furrow":
 			var f := Vector2(p["fx"], p["fy"])
 			var d: Vector2 = hero.world - Vector2(p["x"], p["y"])
@@ -108,7 +113,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 				p["done"] = 1
 				if hero.alive and hero.world.distance_to(Vector2(p["x"], p["y"])) < 0.8 and A1.open_to(hero):
 					P._hurt(p, p["dmg"], p["from"])
-				shards(P, Vector2(p["x"], p["y"]), 10, 0.8)
+				shards(P, Vector2(p["x"], p["y"]), 5, 0.8)
 		"gqueen:f_end":
 			_end(P, p)
 			if float(p["t"]) >= float(p["dur"]):
@@ -343,14 +348,14 @@ static func _lands(P, p: Dictionary, at: Vector2) -> void:
 
 
 static func _burst(P, p: Dictionary, at: Vector2) -> void:
-	shards(P, at, 16, 0.9)
+	shards(P, at, 9, 0.9)
 	_fx().hear(P.sfx, "gqueen_shatter", 0.6)
 
 
 ## Glass flung up from `at` and lying a moment: a mark of its own.
 static func shards(P, at: Vector2, n: int, r: float, high := 20.0) -> void:
 	P.list.append({"kind": "a1", "a1": "gqueen:f_shards", "x": at.x, "y": at.y, "fx": 1.0, "fy": 0.0, "t": 0.0, "hit": 0.0, "dur": 1.6, "dmg": 0.0, "done": 0, "a": 0.0, "b": 0.0, "c": 0.0, "d": 0.0,
-		"n": n, "r": r, "high": high, "src": null, "by": {}})
+		"n": n, "r": r, "high": high, "seed": randi() % 997, "src": null, "by": {}})
 
 
 static func _second(P, p: Dictionary) -> bool:
@@ -358,7 +363,7 @@ static func _second(P, p: Dictionary) -> bool:
 	var hero = P.hero
 	var src = p["src"]
 	if src == null or not is_instance_valid(src) or src.dead or t > float(SECOND["long"]):
-		shards(P, Vector2(p["x"], p["y"]), 30, 1.3, 60.0)
+		shards(P, Vector2(p["x"], p["y"]), 16, 1.3, 60.0)
 		_fx().hear(P.sfx, "gqueen_shatter")
 		return false
 	var at := Vector2(p["x"], p["y"])
@@ -464,7 +469,7 @@ static func _ring(P, p: Dictionary, dt: float) -> bool:
 static func _breaks(P, p: Dictionary, i: int, loud := true) -> void:
 	p["panes"][i].gone = true
 	var q: Vector2 = p["panes"][i].w
-	shards(P, q, 22, 1.2, 70.0)
+	shards(P, q, 12, 1.2, 74.0)
 	if loud:
 		_fx().hear(P.sfx, "gqueen_shatter")
 	var src = p["src"]
@@ -732,21 +737,23 @@ static func _end(P, p: Dictionary) -> void:
 	var t: float = p["t"]
 	var src = p.get("src")
 	var at := Vector2(p["x"], p["y"])
+	# (the picture is still kept in her hall)
+	if t < 8.0 and is_instance_valid(src) and src is Node and src.h2 != null and src.h2.has_method("_eye_on"):
+		src.h2._eye_on(src, P.hero)
 	if (p.get("panes", []) as Array).is_empty():
 		# (behind her as the eye sees it)
 		p["panes"] = [Things.Pane.new().set_up(P, at + Vector2(-1.15, -0.95), "f")]
 	var g = p["panes"][0]
-	# (her own crack runs from 1.15 to 1.55 and she goes to pieces at 1.85: src/art/gqueen_anew_moves.ts DIE)
-	if t >= 2.2 and not g.gone:
+	# (her own lines run from 1.3 to 3.0, and she comes apart from 3.42 on: src/art/gqueen_fight_end.ts END; her sound is of the same length)
+	if t >= END["parts"] and not g.gone:
 		g.gone = true
-		shards(P, g.w, 40, 1.9, 110.0)
-		_fx().hear(P.sfx, "gqueen_shatter")
+		shards(P, g.w, 26, 1.7, 110.0)
 		P.hero.kick(3.0)
-	if t >= 1.15 and int(p["done"]) == 0:
+	if t >= END["crack"] and int(p["done"]) == 0:
 		p["done"] = 1
 		_fx().hear(P.sfx, "gqueen_end")
-	g.show_it(minf(t / 0.5, 1.0) if t < 6.0 else 1.0 - (t - 6.0) / 0.8, 0 if t < 1.15 else (1 if t < 1.4 else 2), 0.25 if t < 1.15 else 0.0)
-	if t < 2.2 and is_instance_valid(src) and src is Node and t < 1.85:
+	g.show_it(minf(t / 0.5, 1.0) if t < 7.6 else 1.0 - (t - 7.6) / 0.8, 0 if t < END["crack"] else (1 if t < 2.0 else 2), 0.25 if t < END["crack"] else 0.0)
+	if is_instance_valid(src) and src is Node and t < END["crack"]:
 		g.seen(src, P.hero, 0.0, true, 0)
 		g.him.visible = false
 		g.her.scale *= 1.1
@@ -754,11 +761,11 @@ static func _end(P, p: Dictionary) -> void:
 		g.her.visible = false
 	var T = src.h2.train if is_instance_valid(src) and src.h2 != null else null
 	if T != null and is_instance_valid(T):
-		T.glassy = clampf((t - 1.15) / 0.4, 0.0, 1.0)
-		if t >= 1.9 and not p.has("tore"):
+		T.glassy = clampf((t - END["crack"]) / 1.7, 0.0, 1.0)
+		if t >= END["parts"] + 0.35 and not p.has("tore"):
 			p["tore"] = true
 			for i in range(1, T.left + 1, 2):
-				shards(P, T.P[i], 9, 0.8, 16.0)
+				shards(P, T.P[i], 5, 0.7, 16.0)
 			src.set_meta("glass_gone", true)
 			T.visible = false
 
@@ -772,6 +779,8 @@ static func draw(P, p: Dictionary) -> void:
 				var src = p["src"]
 				var t: float = src.h2.act["t"]
 				_scratches(P, src.world + src.face * 1.9, src.face, clampf((t - 0.15) / 0.58, 0.0, 1.0), 0.0, 1.0)
+		"gqueen:f_lash":
+			_scored(P, p)
 		"gqueen:f_furrow":
 			var t: float = p["t"]
 			_gashes(P, Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), t, clampf((float(p["dur"]) - t) / 0.6, 0.0, 1.0))
@@ -792,11 +801,9 @@ static func draw(P, p: Dictionary) -> void:
 				if t < _lies(p, i):
 					continue
 				var a := clampf((float(p["dur"]) - t) / 0.4, 0.0, 1.0)
-				var h := GP.hash(i, 6, 61)
+				var h := GP.hash(i + int(p["seed"]), 6, 61)
 				var q := _shard(p, i, _lies(p, i))
-				var u := Vector2.from_angle(h * TAU) * Vector2(1, 0.5) * (4.0 + 6.0 * h)
-				P.draw_colored_polygon(PackedVector2Array([q + u, q + Vector2(-u.y * 0.4, u.x * 0.22), q - u * 0.6]), Color(ICE[3 if i % 3 == 0 else 1], a))
-				P.draw_line(q + u, q - u * 0.6, Color(ICE[4], a), 1.0)
+				slab(P, q, 5.5 + 7.0 * GP.hash(i + int(p["seed"]), 2, 61), h * TAU + _lies(p, i) * 5.0, 0.0, i + int(p["seed"]), a)
 		"gqueen:f_ring":
 			if p.has("aim") and float(p["left"]) < 0.0:
 				# (where she will come over the floor)
@@ -890,80 +897,172 @@ static func _scratches(P, at: Vector2, f: Vector2, k: float, _deep: float, a: fl
 		return
 	for i in 5:
 		var long: float = RAKE_LONG * [0.8, 0.95, 1.0, 0.92, 0.74][i] * k
-		_line_crack(P, at, f, long, (i / 4.0 - 0.5) * 2.0 * RAKE_HALF * 0.82, i)
+		_line_crack(P, at, f, long, (i / 4.0 - 0.5) * 2.0 * RAKE_HALF * 1.15, i)
 
 
-## FIVE GASHES torn open in the floor: thin where the teeth went in, deep in the middle, thin again; black glass in them with one cold edge, the paving
-## broken up along both sides and lying there.
+## THE FLOOR TORN OPEN by the comb's teeth, where stone gives: along the joints of the slabs, a piece this way and a piece across. Three of the five go deep:
+## black in the depth, thin at both ends, and beyond each the slabs' edges stand tipped up along it, one white edge to the light; two only crack it.
 static func _gashes(P, at: Vector2, f: Vector2, t: float, a: float) -> void:
 	var n := Vector2(f.y, -f.x)
 	var open := minf(1.0, 0.35 + t / 0.07)
-	for i in 5:
-		var long: float = RAKE_LONG * [0.82, 0.96, 1.05, 0.93, 0.76][i]
+	# (how far two of them lie from one another on the screen: so broad they may be, and no more, or they run into one)
+	var room := Iso.to_screen(n.x, n.y).length() * RAKE_HALF * 1.35
+	var big := clampf(room / 15.0, 0.85, 1.6)
+	var DEEP := Color(0.012, 0.012, 0.045, a)
+	# (the farthest first, so that each slab stands before what is behind it)
+	for i: int in ([4, 3, 2, 1, 0] if Iso.to_screen(n.x, n.y).y < 0.0 else [0, 1, 2, 3, 4]):
+		var long: float = RAKE_LONG * [0.8, 0.7, 1.08, 0.74, 0.86][i]
 		var v := (i / 4.0 - 0.5) * 2.0
-		var up := PackedVector2Array()
-		var dn := PackedVector2Array()
-		var mid := PackedVector2Array()
-		for s in 12:
-			var u := s / 11.0
-			var q := at + f * (long * u - 0.12 * absf(v)) + n * (v * RAKE_HALF * (0.7 + 0.34 * u) + (GP.hash(i, s, 11) - 0.5) * 0.08)
-			var c := Iso.to_screen(q.x, q.y)
-			var w := 7.2 * pow(sin(PI * clampf(u * 0.94 + 0.03, 0.0, 1.0)), 0.75) * (0.7 + 0.6 * GP.hash(s, i, 13)) * open
-			var side := Iso.to_screen(n.x, n.y).normalized()
-			if side.y > 0.0:
-				side = -side
-			mid.append(c)
-			up.append(c + side * w)
-			dn.append(c - side * w * 0.8)
-		var body := up.duplicate()
-		for s in range(11, -1, -1):
-			body.append(dn[s])
-		for s in 11:
-			# (its depth: the far wall of it darkest, then black glass, a facet of it here and there giving back the hall)
-			P.draw_primitive(PackedVector2Array([up[s], up[s + 1], dn[s + 1], dn[s]]), PackedColorArray([Color(0.02, 0.02, 0.07, a), Color(0.02, 0.02, 0.07, a), Color(0.05, 0.06, 0.17, a), Color(0.05, 0.06, 0.17, a)]), PackedVector2Array())
-			if GP.hash(s, i, 15) < 0.4:
-				P.draw_primitive(PackedVector2Array([mid[s], up[s + 1].lerp(mid[s + 1], 0.4), dn[s + 1].lerp(mid[s + 1], 0.3)]), PackedColorArray([Color(ICE[1], a), Color(ICE[1], a), Color(ICE[1], a)]), PackedVector2Array())
-			P.draw_line(dn[s], dn[s + 1], Color(ICE[4 if (s + i) % 4 else 3], a), 1.5)
-			P.draw_line(up[s], up[s + 1], Color(0.01, 0.01, 0.05, a), 2.0)
-			if GP.hash(i, s, 19) < 0.24:
-				P.draw_line(mid[s], mid[s].lerp(mid[s + 1], 0.7), Color(VENOM[3], a), 2.0)
-		# (the paving along it, broken up: flat pieces tilted on their edges)
-		for s in 9:
+		var q := at + n * v * RAKE_HALF * 1.35 - f * (0.16 * absf(v) + 0.05)
+		if i % 2 == 1:
+			_line_crack(P, q, f, long * open, 0.0, i)
+			continue
+		# (its way along the joints: each step along the one or the other, whichever it is behind in)
+		var way := PackedVector2Array([Iso.to_screen(q.x, q.y)])
+		var gone_ := Vector2.ZERO
+		var k := 0
+		while gone_.dot(f) < long and k < 16:
+			var goal := f * (gone_.dot(f) + 0.4)
+			var need := goal - gone_
+			var st := 0.26 + 0.2 * GP.hash(i, k, 11)
+			var jog: bool = GP.hash(k, i, 12) < 0.22 and minf(absf(f.x), absf(f.y)) < 0.25 and k % 3 == 1
+			if (absf(need.x) >= absf(need.y)) != jog:
+				gone_.x += signf(need.x if need.x != 0.0 else 1.0) * (0.12 if jog else st)
+			else:
+				gone_.y += signf(need.y if need.y != 0.0 else 1.0) * (0.12 if jog else st)
+			way.append(Iso.to_screen(q.x + gone_.x, q.y + gone_.y))
+			k += 1
+		var m := way.size()
+		var w := PackedFloat32Array()
+		for s in m:
+			w.append(5.6 * big * pow(sin(PI * clampf(float(s) / (m - 1) * 0.9 + 0.05, 0.0, 1.0)), 0.7) * (0.75 + 0.45 * GP.hash(s, i, 13)) * open)
+		var up := Vector2(0, -1)
+		for s in m - 1:
 			var h := GP.hash(i, s, 23)
-			var h2 := GP.hash(s, i, 24)
-			if h < 0.35:
-				continue
-			var e := (up if h2 < 0.5 else dn)[1 + s] + Vector2((h - 0.5) * 6.0, (-3.0 if h2 < 0.5 else 3.0))
-			var z := 4.0 + 6.0 * h2
-			var rise := (3.0 + 5.0 * h) * minf(1.0, t / 0.08)
-			P.draw_colored_polygon(PackedVector2Array([e + Vector2(-z, 1), e + Vector2(-z * 0.3, -rise), e + Vector2(z, -rise * 0.4), e + Vector2(z * 0.5, 3)]), Color(Color("#6a6e98") if h2 < 0.6 else Color("#4a4d74"), a))
-			P.draw_line(e + Vector2(-z * 0.3, -rise), e + Vector2(z, -rise * 0.4), Color(Color("#b4b8d8"), a), 1.0)
-			P.draw_line(e + Vector2(-z, 2), e + Vector2(z * 0.5, 4), Color(0.05, 0.05, 0.14, 0.8 * a), 2.0)
-	if t < 0.45:
-		# (splinters and dust of it)
-		for i in 26:
+			var A := way[s]
+			var B := way[s + 1]
+			var rise := (4.0 + 5.0 * h) * big * minf(1.0, t / 0.08) * minf(1.0, w[s] / 3.0)
+			var far := B + up * w[s + 1]
+			var near := A + up * w[s]
+			if h > 0.2 and w[s] > 1.6:
+				# (a slab beyond it, tipped up toward it: the dark broken edge of it under its face, and the white line where the two meet)
+				var t0 := near + up * rise
+				var t1 := far + up * rise * 0.6
+				_quad(P, [t0, t1, t1 + up * 5.0 * big + (B - A) * 0.1, t0 + up * 4.0 * big + (B - A) * 0.12], Color(Color("#999ec9") if (s + i) % 2 else Color("#8186b2"), a))
+				_quad(P, [t0, t1, far, near], Color(0.17, 0.18, 0.33, a))
+				P.draw_line(t0, t1, Color(ICE[4], a), 2.0 if h > 0.45 else 1.0)
+			_quad(P, [near, far, B - up * w[s + 1] * 0.55, A - up * w[s] * 0.55], DEEP)
+			P.draw_line(A - up * w[s] * 0.55, B - up * w[s + 1] * 0.55, Color(Color("#3d4270"), a), 1.0)
+			if GP.hash(i, s, 19) < 0.22 and w[s] > 2.4:
+				P.draw_line(A, A.lerp(B, 0.6), Color(VENOM[3], a), 2.0)
+	if t < 0.5:
+		# (corners of slabs and dust, thrown up along them)
+		for i in 15:
 			var h := GP.hash(i, 3, 27)
 			var h2 := GP.hash(3, i, 28)
 			var q := at + f * RAKE_LONG * h + n * (h2 - 0.5) * 1.3
-			var k := t / 0.45
-			var c := Iso.to_screen(q.x, q.y) + Vector2((h2 - 0.5) * 60.0 * k, -(70.0 + 60.0 * h) * k * (1.0 - k) * 1.6)
-			P.draw_rect(Rect2(c.floor(), Vector2(3, 2) if i % 3 else Vector2(5, 3)), Color(Color("#8a8eb8") if i % 2 else Color("#c8ccec"), 1.0 - k * k))
+			var k := t / 0.5
+			var c := Iso.to_screen(q.x, q.y) + Vector2((h2 - 0.5) * 70.0 * k, -(80.0 + 70.0 * h) * k * (1.0 - k) * 1.6)
+			if i % 3:
+				P.draw_rect(Rect2(c.floor(), Vector2(4, 3)), Color(Color("#8a8eb8"), 1.0 - k * k))
+			else:
+				var r := 4.0 + 4.0 * h2
+				P.draw_colored_polygon(PackedVector2Array([c + Vector2(-r, 0), c + Vector2(-r * 0.2, -r * 0.8), c + Vector2(r, -r * 0.2), c + Vector2(r * 0.4, r * 0.7)]), Color(Color("#a4a9d0"), 1.0 - k * k))
+
+
+static func _quad(P, q: Array, c: Color) -> void:
+	P.draw_primitive(PackedVector2Array(q), PackedColorArray([c, c, c, c]), PackedVector2Array())
+
+
+## A broad flat piece of mirror, four or five cornered, as it turns over: white along the edge that takes the light, dark along the other.
+static func slab(c: CanvasItem, at: Vector2, r: float, turn: float, roll: float, seed_: int, a := 1.0) -> void:
+	var n := 4 + (seed_ & 1)
+	var flat := 0.3 + 0.7 * absf(cos(roll)) if roll != 0.0 else 0.5
+	var pts := PackedVector2Array()
+	for i in n:
+		var w := turn + (i + 0.4 * GP.hash(seed_, i, 41)) * TAU / n
+		pts.append(at + Vector2(cos(w), sin(w) * flat) * r * (0.8 + 0.4 * GP.hash(i, seed_, 42)))
+	var tone := GP.hash(seed_, 3, 43) + (0.5 if roll != 0.0 and absf(sin(roll)) > 0.9 else 0.0)
+	c.draw_colored_polygon(pts, Color(Color("#dfe8ff") if tone > 0.95 else (Color("#a9bdf0") if tone > 0.62 else (Color("#5f74bd") if tone > 0.3 else Color("#2b2f6e"))), a))
+	for i in n:
+		var p := pts[i]
+		var q := pts[(i + 1) % n]
+		var m := (p + q) * 0.5 - at
+		c.draw_line(p, q, Color(ICE[4], a) if m.x + m.y * 1.6 < 0.0 else Color(ICE[0], a), 1.0)
+
+
+## WHERE HER TRAIN WILL SWEEP: half a circle scored in the floor, fine at first, from her one side round behind her to the other; then, as it goes over it, sparks and
+## chips off its edge; the scores stay a moment.
+static func _scored(P, p: Dictionary) -> void:
+	var F: GDScript = _fx()
+	var LS: Dictionary = F.LS
+	var t: float = p["t"]
+	var src = p["src"]
+	if is_instance_valid(src) and not src.dead and t < float(LS["stop"]):
+		p["x"] = src.world.x
+		p["y"] = src.world.y
+	var c := Vector2(p["x"], p["y"])
+	var w := Vector2(p["fx"], p["fy"]).angle()
+	var r: float = p["long"]
+	var a := clampf((float(p["dur"]) - t) / 0.7, 0.0, 1.0)
+	var done: float = F.tail_at(t - 0.08) if t > float(LS["go"]) else 400.0
+	for ring in 3:
+		var rr: float = r * [1.0, 0.8, 0.56][ring] + 0.05
+		var was := Vector2.INF
+		for i in 25:
+			var g := 180.0 + float(LS["a"]) - i * float(LS["a"]) / 12.0
+			if i / 24.0 > clampf((t - 0.06) / 0.4, 0.0, 1.0):
+				break
+			var wob := (GP.hash(i, ring, 51) - 0.5) * 0.09
+			var q := c + Vector2.from_angle(w + deg_to_rad(g)) * (rr + wob)
+			var s := Iso.to_screen(q.x, q.y)
+			if was != Vector2.INF and (ring == 0 or GP.hash(i, ring, 52) > 0.35):
+				var torn: bool = g >= done
+				P.draw_line(was + Vector2(0, 1), s + Vector2(0, 1), Color(ICE[0], 0.9 * a), 4.0 if torn else 2.0)
+				P.draw_line(was, s, Color(ICE[4 if i % 3 else 3], a), 2.0 if torn and ring == 0 else 1.0)
+			was = s
+
+
+## (what flies off the edge of it as it sweeps)
+static func _sparks(c: CanvasItem, p: Dictionary) -> void:
+	var F: GDScript = _fx()
+	var LS: Dictionary = F.LS
+	var t: float = p["t"]
+	var w := Vector2(p["fx"], p["fy"]).angle()
+	for i in 44:
+		var h := GP.hash(i, 1, 55)
+		var h2 := GP.hash(i, 2, 55)
+		var u := (i + h) / 44.0
+		var born := float(LS["go"]) + (float(LS["stop"]) - float(LS["go"])) * u + 0.1
+		var k := (t - born) / (0.22 + 0.24 * h2)
+		if k < 0.0 or k > 1.0:
+			continue
+		var g := w + deg_to_rad(float(F.tail_at(born - 0.1)))
+		var d := Vector2.from_angle(g)
+		var q := Vector2(p["x"], p["y"]) + d * float(p["long"]) * (0.55 + 0.5 * h) + (d.rotated(-PI / 2.0) * 1.5 + d * 0.8) * k * (0.5 + 0.6 * h2)
+		var s := Iso.to_screen(q.x, q.y) - Vector2(0, (14.0 + 34.0 * h2) * 4.0 * k * (1.0 - k) * 0.7)
+		if i % 4 == 0:
+			slab(c, s, 4.0 + 4.0 * h, h * 6.0 + k * 5.0, h * 5.0 + k * 9.0, i)
+		else:
+			var e := d.rotated(-PI / 2.0)
+			var v := Iso.to_screen(e.x, e.y).normalized() * (5.0 + 8.0 * h) * (1.0 - k)
+			c.draw_line(s - v, s, Color(ICE[4] if i % 3 else ICE[2], 1.0 - k * k), 2.0 if h2 > 0.5 else 1.0)
 
 
 # --- over what stands: the splinters that fly up where she went ---
 
 static func _lies(p: Dictionary, i: int) -> float:
-	return 0.28 + 0.3 * GP.hash(i, 4, 61) + float(p["high"]) * 0.0022
+	return 0.28 + 0.3 * GP.hash(i + int(p["seed"]), 4, 61) + float(p["high"]) * 0.0022
 
 
 ## Where splinter `i` of a burst is, `t` seconds after.
 static func _shard(p: Dictionary, i: int, t: float) -> Vector2:
 	var end := _lies(p, i)
 	var k := clampf(t / end, 0.0, 1.0)
-	var a := i * 2.4 + GP.hash(i, 5, 61)
-	var d := float(p["r"]) * (0.25 + 0.85 * GP.hash(i, 7, 61)) * (1.0 - pow(1.0 - k, 1.8))
-	var from := float(p["high"]) * GP.hash(i, 8, 61)
-	return Iso.to_screen(float(p["x"]) + cos(a) * d, float(p["y"]) + sin(a) * d) - Vector2(0, from * (1.0 - k * k) + (24.0 + 30.0 * GP.hash(i, 9, 61)) * 4.0 * k * (1.0 - k) * 0.6)
+	var a := i * 2.4 + int(p["seed"]) + GP.hash(i + int(p["seed"]), 5, 61)
+	var d := float(p["r"]) * (0.25 + 0.85 * GP.hash(i + int(p["seed"]), 7, 61)) * (1.0 - pow(1.0 - k, 1.8))
+	var from := float(p["high"]) * GP.hash(i + int(p["seed"]), 8, 61)
+	return Iso.to_screen(float(p["x"]) + cos(a) * d, float(p["y"]) + sin(a) * d) - Vector2(0, from * (1.0 - k * k) + (24.0 + 30.0 * GP.hash(i + int(p["seed"]), 9, 61)) * 4.0 * k * (1.0 - k) * 0.6)
 
 
 static func air(P, c: CanvasItem, p: Dictionary) -> void:
@@ -971,24 +1070,26 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 		var t: float = p["t"]
 		for i in int(p["n"]):
 			if t < _lies(p, i):
-				var h := GP.hash(i, 6, 61)
-				_glass().piece(c, _shard(p, i, t), h * TAU + t * 7.0, 10.0 + 18.0 * h * h, 3.0 + 5.0 * GP.hash(i, 2, 61), t * 15.0 + h * 6.0, absf(t - 0.25 * h) < 0.03)
+				var h := GP.hash(i + int(p["seed"]), 6, 61)
+				slab(c, _shard(p, i, t), 6.5 + 9.0 * GP.hash(i + int(p["seed"]), 2, 61), h * TAU + t * 5.0, t * 9.0 + h * 6.0, i + int(p["seed"]))
+		return
+	if str(p["a1"]) == "gqueen:f_lash":
+		_sparks(c, p)
 		return
 	if str(p["a1"]) == "gqueen:f_splinters":
 		var a := Iso.to_screen(p["from"].x, p["from"].y) - Vector2(0, 60)
 		var b := Iso.to_screen(p["x"], p["y"]) - Vector2(0, 28)
-		for i in 16:
+		for i in 9:
 			var h := GP.hash(i, 4, 71)
 			var k := clampf(float(p["t"]) / float(RING["flies"]) * (0.75 + 0.35 * h), 0.0, 1.0)
 			var off := Vector2(GP.hash(i, 5, 71) - 0.5, GP.hash(i, 6, 71) - 0.5)
-			_glass().piece(c, a.lerp(b, k) + off * lerpf(56.0, 26.0, k), (b - a).angle(), 12.0 + 16.0 * h, 3.0 + 4.0 * h, h * 6.0, absf(k - h) < 0.12)
+			slab(c, a.lerp(b, k) + off * lerpf(60.0, 30.0, k), 6.0 + 7.0 * h, h * TAU + k * 3.0, h * 6.0 + k * 7.0, i)
 		return
 	if str(p["a1"]) == "gqueen:f_sun":
 		_dust(P, c, p)
 		return
 	if str(p["a1"]) != "gqueen:f_line" or not p.has("gone_at"):
 		return
-	var Glass = load("res://scripts/gqueen_anew.gd")
 	var since: float = float(p["t"]) - float(p["gone_at"])
 	if since > 0.75:
 		return
@@ -998,8 +1099,8 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 		if t < 0.0 or t > 0.5:
 			continue
 		var s: Vector2i = L[i]
-		for j in 5:
+		for j in 3:
 			var h := GP.hash(i, j, 21)
 			var h2 := GP.hash(j, i, 22)
 			var at := Iso.to_screen(s.x + h, s.y + h2) + Vector2((h - 0.5) * 90.0, (h2 - 0.5) * 30.0) * t - Vector2(0, (90.0 + 110.0 * h2) * t - 420.0 * t * t)
-			Glass.piece(c, at, h * TAU + t * 5.0, 9.0 + 13.0 * h2, 3.0 + 3.0 * h, t * 15.0 + h * 6.0, absf(t - 0.1 - 0.2 * h) < 0.03, clampf((0.5 - t) / 0.15, 0.0, 1.0))
+			slab(c, at, 4.5 + 6.0 * h2, h * TAU + t * 5.0, t * 12.0 + h * 6.0, i * 3 + j, clampf((0.5 - t) / 0.15, 0.0, 1.0))

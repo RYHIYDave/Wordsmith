@@ -85,8 +85,9 @@ export const turnV = (v: V3, k: V3, deg: number): V3 => {
 
 // --- GLASS -----------------------------------------------------------------------------------------------------------------------------------
 /** `clear`: seen through whole, only a tone colder; no sheen in it. */
-export interface Splinter { a: V3; b: V3; tip: V3; k: number; clear?: boolean }
-const BLAZE = rgba('#ffffff'), BLAZE2 = rgba('#b9c8ff'), DARKS = rgba('#231c58'), BODY = rgba('#7f86d8'), FACET = rgba('#d3dcff'), COLDER = rgba('#5a6ad0');
+/** `solid`: not seen through: mirror on a silver back, cold blue in its thickness. */
+export interface Splinter { a: V3; b: V3; tip: V3; k: number; clear?: boolean; solid?: boolean }
+const BLAZE = rgba('#ffffff'), BLAZE2 = rgba('#b9c8ff'), DARKS = rgba('#231c58'), BODY = rgba('#7f86d8'), FACET = rgba('#d3dcff'), COLDER = rgba('#5a6ad0'), THICK = rgba('#2c3a8c'), MIRR = rgba('#93a6e6');
 /** Things of glass laid on a picture, each hidden by what stands before it: one edge blazing, one dark, and what is behind them seen between. */
 export function layGlass(out: Px, zs: Float32Array | null, st: Stage, list: readonly Splinter[]): void {
   const W = out.w, H = out.h, d = out.d;
@@ -121,7 +122,8 @@ export function layGlass(out: Px, zs: Float32Array | null, st: Stage, list: read
       const z = mixn((L[2] + R[2]) / 2, T[2], u), k = y * W + x;
       if (zs && zs[k] > z + 0.6) continue;
       if (zs && zs[k] < -1e8) zs[k] = z;
-      if (bl < 0.72) mix(k, s.k > 0.35 || u > 0.55 ? BLAZE : BLAZE2, 1);
+      if (s.solid) mix(k, thin ? (Math.round(s.k * 100) & 1 ? BLAZE : MIRR) : bl < 0.9 ? BLAZE : dk < 0.8 ? DARKS : bl < dk * 0.8 ? MIRR : THICK, 1);
+      else if (bl < 0.72) mix(k, s.k > 0.35 || u > 0.55 ? BLAZE : BLAZE2, 1);
       else if (thin) continue;
       else if (dk < 0.72) mix(k, DARKS, 0.94);
       else if (s.clear) mix(k, COLDER, 0.2);
@@ -174,8 +176,9 @@ function hand(b: Solid7, name: string, m: number, w: V3, d: V3, n: V3, side: num
 
 /** HER, one moment, from one side, before the light goes round her edge. */
 export interface QaDrawn { px: Px; ax: number; ay: number; z: Float32Array; st: Stage; dr: Drawn7; tip: [number, number]; head: [number, number]; hot: number }
-export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass?: number; glassAt?: number; noComb?: boolean; onlyComb?: boolean; cells?: number; bright?: number; train?: boolean; under?: number } = {}): QaDrawn {
+export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass?: number; glassAt?: number; noComb?: boolean; onlyComb?: boolean; cells?: number; bright?: number; train?: boolean; under?: number; mirrorComb?: boolean; onlyCrown?: boolean } = {}): QaDrawn {
   // (`under`: her skirts so much darker, where they are thrown open to the light)
+  // (`mirrorComb`: her comb of the same stuff as her crown: straight splinters of mirror in a silver back; `onlyCrown`: that alone)
   // (`cells`, `bright`: the great train of her drawn fight, tools/gqueen_fight_drawn.ts: larger pieces, more of them blazing, its hem broken;
   //  `train` false: none on the floor: in her new fight it is a cloth of its own, laid by the game: godot/scripts/act3/gqueen_train.gd)
   const { w: W, h: H, ax, ay } = QA_CANVAS;
@@ -327,10 +330,10 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
   const cm = x.comb ? combOf(x.comb.at, x.comb.way, x.comb.across) : combIn(s);
   if (!o.noComb) {
     const { back: c, way: w, across: a } = cm, n = cross(a, w);
-    const P = (k: number, h: number): V3 => at3(c, a, k * COMB.half * 1.3, w, h - 1.2 - 1.2 * k * k);
+    const P = (k: number, h: number): V3 => at3(c, a, k * COMB.half * (o.mirrorComb ? 2.0 : 1.3), w, h - 1.2 - (o.mirrorComb ? -0.4 : 1.2) * k * k);
     // (its back a bar of black silver, in her fist)
-    b.loft('combback', band, along([-1, -0.6, 0, 0.6, 1].map((k) => ({ p: P(k, Math.abs(k) > 1 ? -2.2 : 0), x: Math.abs(k) > 1 ? 0.7 : 1.2 - 0.3 * Math.abs(k), y: Math.abs(k) > 1 ? 0.7 : 1.2 })), w, 5), { cap: [true, true] });
-    for (let i = 0; i < COMB.teeth; i++) {
+    b.loft('combback', o.mirrorComb ? silver : band, along([-1, -0.6, 0, 0.6, 1].map((k) => ({ p: P(k, Math.abs(k) > 1 ? -2.2 : 0), x: Math.abs(k) > 1 ? 0.7 : 1.2 - 0.3 * Math.abs(k), y: Math.abs(k) > 1 ? 0.7 : 1.2 })), w, 5), { cap: [true, true] });
+    if (!o.mirrorComb) for (let i = 0; i < COMB.teeth; i++) {
       const k = (i / (COMB.teeth - 1)) * 2 - 1, L = COMB.long * (1 - 0.16 * k * k), r = at3(c, a, k * COMB.half, w, 1 - 1.5 * k * k);
       b.loft(`tooth${i}`, tooth, along([{ p: r, x: 1.1, y: 1.4 }, { p: at3(r, w, L * 0.34, n, -3.0, a, k * 6.6), x: 1.35, y: 1.5 }, { p: at3(r, w, L * 0.7, n, -2.4, a, k * 9.6), x: 1.1, y: 1.1 }, { p: cm.tips[i], x: 0.35, y: 0.35 }], n, 4, 45), { cap: [true, true] });
     }
@@ -341,7 +344,7 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
       for (let i = 0; i < 4; i++) b.loft(`knuckle${i}`, skin, along([{ p: at3(c, a, (i - 1.5) * 2.3, k, 3.0, w, 0.8), x: 0.95, y: 0.95 }, { p: at3(c, a, (i - 1.5) * 2.3, k, 0.8, w, 2.6), x: 0.9, y: 0.9 }, { p: at3(c, a, (i - 1.5) * 2.3, k, -2.0, w, 1.4), x: 0.7, y: 0.7 }], a, 4, 45), { cap: [true, true] });
     }
     // (one drop, now and then, off the lowest of them)
-    if (!x.comb) {
+    if (!x.comb && !o.mirrorComb) {
       const u = ((fr.t % 1.4) / 1.4 - 0.45) / 0.55, low = cm.tips.reduce((q, p) => (p[2] < q[2] ? p : q));
       if (u > 0 && low[2] - 60 * u * u > 1) { const d: V3 = [low[0], low[1], low[2] - 60 * u * u], q = 1.1; b.quad('drop', drop, at3(d, hl, q), at3(d, [0, 0, 1], 1.9), at3(d, hl, -q), at3(d, [0, 0, 1], -1.3)); }
     }
@@ -391,12 +394,21 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
   const flipped = (p: V3): V3 => [p[0] * gc + p[1] * gs, p[0] * gs - p[1] * gc, p[2]];
   const over = (p: V3): V3 => add(flipped(p), mul(gn, 2 * (o.glass as number)));
   let crown = o.crown === false ? [] : crownOf(s, x.crown);
+  if (o.mirrorComb && !o.noComb && !o.onlyCrown) {
+    // (five long ones and one short beside its end, no two of a length: straight, tapering, each its own width)
+    const { back: c, way: w, across: a } = cm;
+    [[-1, 0.86, 1.7], [-0.6, 1.1, 1.9], [-0.2, 1.24, 2.0], [0.2, 1.06, 1.9], [0.6, 1.2, 1.9], [1, 0.8, 1.6]].forEach(([k, l, wd], i) => {
+      const m = at3(c, a, k * COMB.half * 1.62, w, 0.2);
+      crown.push({ a: at3(m, a, -wd), b: at3(m, a, wd), tip: at3(m, w, COMB.long * l, a, k * 0.8), k: 0.9 + i * 0.01, solid: true });
+    });
+  }
   if (o.glass !== undefined) {
     b.tris.forEach((t, i) => { b.tris[i] = { ...t, p: [over(t.p[0]), over(t.p[1]), over(t.p[2])], n: flipped(t.n) }; });
     b.glows.length = 0;
     crown = crown.map((c) => ({ ...c, a: over(c.a), b: over(c.b), tip: over(c.tip) }));
   }
-  if (o.onlyComb) { const g = new Set([0, 1, 2, 3, 4, 5].map((i) => b.named(`tooth${i}`)).concat(b.named('combback'))); b.tris.splice(0, b.tris.length, ...b.tris.filter((t) => g.has(t.g))); crown = []; }
+  if (o.onlyComb) { const g = new Set([0, 1, 2, 3, 4, 5].map((i) => b.named(`tooth${i}`)).concat(b.named('combback'))); b.tris.splice(0, b.tris.length, ...b.tris.filter((t) => g.has(t.g))); crown = crown.filter((q) => q.solid); }
+  if (o.onlyCrown) { const g = new Set([b.named('circlet'), b.named('gem')]); b.tris.splice(0, b.tris.length, ...b.tris.filter((t) => g.has(t.g))); crown = crownOf(s, 0); }
   const dr = paint7(b, st, [], W, H, null);
   const out = dr.px;
   layGlass(out, dr.z, st, crown);
