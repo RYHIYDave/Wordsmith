@@ -92,7 +92,8 @@ func _job(c: String, f: int, sd: int, name: String) -> void:
 		var last_: String = "shield" if M._arg("arm") == "two" else "twin"
 		ways = ways.filter(func(t): return t["path"] != last_) + ways.filter(func(t): return t["path"] == last_)
 	h.talents = []
-	for p in 12:
+	# (`--bare=1`: none of his talents, his weapon and his moves alone)
+	for p in (12 if M._arg("bare") != "1" else 0):
 		for t in ways:
 			# (the Warrior keeps his greatsword: his axe's and his hammer's big moves are not on this branch yet)
 			if t["id"] in ["battleaxe", "warhammer"]:

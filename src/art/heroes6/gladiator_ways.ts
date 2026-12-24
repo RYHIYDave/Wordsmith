@@ -225,8 +225,9 @@ const T_UP = two(7, [
 ]);
 const T_CUT = two(9, [
   k(0, { px: 0, pz: -2, pitch: 4, bend: -14, yaw: 0, twist: 0, faceUp: -20, rhIn: 1, rhx: 3, rhy: -4, rhz: 19, re: 0, wAz: -170, wEl: 60, lhIn: 1, lhx: 3, lhy: 4, lhz: 19, le: 0, lAz: 170, lEl: 60, lfx: 2, lfy: -1, lfz: 0, lft: 0, rfx: -9, rfy: -3, rfz: 13, rfp: 60, rft: -20, lk: 14 }),
-  k(5, { px: 1, pz: -4, pitch: 8, bend: 6, yaw: 0, twist: 0, faceUp: -16, rhIn: 1, rhx: 15, rhy: -5, rhz: -9, re: 0, wAz: -26, wEl: -36, lhIn: 1, lhx: 17, lhy: 5, lhz: -4, le: 0, lAz: 26, lEl: -20, lfx: 3, lfy: -1, lfz: 0, lft: 0, rfx: -12, rfy: -3, rfz: 12, rfp: 70, rft: -20, lk: 14 }, true),
-  k(8, { px: 1, pz: -7, pitch: 14, bend: 14, yaw: 0, twist: 0, faceUp: -30, rhIn: 1, rhx: 11, rhy: -5, rhz: -14, re: 0, wAz: -34, wEl: -50, lhIn: 1, lhx: 13, lhy: 5, lhz: -12, le: 0, lAz: 34, lEl: -44, lfx: 3, lfy: -1, lfz: 0, lft: 0, rfx: -12, rfy: -3, rfz: 12, rfp: 70, rft: -20, lk: 14 }),
+  k(3, { px: -4, pz: 1.5, pitch: -6, bend: -26, yaw: 0, twist: 0, faceUp: -10, rhIn: 1, rhx: -2, rhy: -5, rhz: 20, re: 0, wAz: -174, wEl: 22, lhIn: 1, lhx: -2, lhy: 5, lhz: 20, le: 0, lAz: 174, lEl: 22, lfx: 2, lfy: -1, lfz: 0, lft: 0, rfx: -10, rfy: -3, rfz: 15, rfp: 66, rft: -20, lk: 14 }, true),
+  k(5, { px: 6, pz: -7, pitch: 24, bend: 20, yaw: 0, twist: 0, faceUp: -22, rhIn: 1, rhx: 16, rhy: -5, rhz: -9, re: 0, wAz: -20, wEl: -34, lhIn: 1, lhx: 18, lhy: 5, lhz: -5, le: 0, lAz: 20, lEl: -22, lfx: 3, lfy: -1, lfz: 0, lft: 0, rfx: -13, rfy: -3, rfz: 13, rfp: 74, rft: -20, lk: 14 }, true),
+  k(8, { px: 5, pz: -10, pitch: 28, bend: 24, yaw: 0, twist: 0, faceUp: -30, rhIn: 1, rhx: 11, rhy: -5, rhz: -14, re: 0, wAz: -34, wEl: -50, lhIn: 1, lhx: 13, lhy: 5, lhz: -12, le: 0, lAz: 34, lEl: -44, lfx: 3, lfy: -1, lfz: 0, lft: 0, rfx: -12, rfy: -3, rfz: 12, rfp: 70, rft: -20, lk: 14 }),
 ]);
 const T_LEAP = two(9, [
   k(0, { px: 0, pz: -6, pitch: 20, bend: 10, rhx: 8, rhy: 0, rhz: -9, wAz: 0, wEl: 0, lhx: 10, lhy: 0, lhz: -8, lAz: 0, lEl: 6 }),
