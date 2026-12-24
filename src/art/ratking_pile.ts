@@ -4,13 +4,16 @@
 //   own. Its fur is not facets: the body takes the light as one round thing, in steps, and strokes of fur lie along it.
 //   THE PILE (`pile`): some thirty of them on a mound, rumps to the middle, heads out and down; in the middle THE KNOT (`knot`).
 // Measures: tiles; a: right, b: toward the eye, z: up.
-import { M, V3, Heap, add, along, cross, dot, len, limb, mix, mul, norm, rng, rope } from './ratking_anew';
-import { jar, littleKing } from './ratking_anew_body';
+import { M, V3, RGB, RAMP_OF, crown, Heap, add, along, cross, dot, len, limb, mix, mul, norm, rng, rope } from './ratking_anew';
+import { jar, littleKing, cape } from './ratking_anew_body';
 
 const Z: V3 = [0, 0, 1], cl = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
-export type Coat = 0 | 1 | 2;
+export type Coat = 0 | 1 | 2 | 3 | 4;
 /** Three coats: soot, brown, grey; each its back, its flank, its belly. */
-const COATS: readonly (readonly [M, number, M, number, M, number])[] = [[M.Soot, 0, M.Slate, -0.5, M.Umber, 0.2], [M.Rust, -0.5, M.Rust, 0.4, M.Ash, 0], [M.Umber, 0, M.Umber, 0.7, M.Ash, 0.5]];
+const COATS: readonly (readonly [M, number, M, number, M, number])[] = [[M.Soot, 0, M.Slate, -0.5, M.Umber, 0.2], [M.Rust, -0.5, M.Rust, 0.4, M.Ash, 0], [M.Umber, 0, M.Umber, 0.7, M.Ash, 0.5],
+  [M.Pale, -0.4, M.Pale, 0.1, M.Pale, 0.5], [M.FurB, 0, M.FurF, 0, M.FurL, 0]];
+/** The colours of a coat for what is baked with the fifth one (back, flank, belly: seven tones each). */
+export const coatInks = (c: Coat): RGB[][] => [0, 1, 2].map(k => { const [m, t] = [COATS[c][k * 2] as M, COATS[c][k * 2 + 1]], R = RAMP_OF(m); return Array.from({ length: 7 }, (_, i): RGB => { const x = cl(i + t, 0, 6), a = Math.floor(x), f = x - a, p = R[a], q = R[Math.min(6, a + 1)]; return [0, 1, 2].map(j => Math.round(p[j] * (1 - f) + q[j] * f)) as unknown as RGB; }); });
 export type TrueOpt = { coat?: Coat; seed?: number; head?: V3; open?: number; legs?: 'run' | 'cling' | 'air' | 'dig' | 'none'; run?: number; tail?: V3[] | null; tailR?: number; tone?: number; fat?: number; wet?: boolean };
 // (body, neck to rump: shares of its length)
 const RAD = [0.088, 0.118, 0.142, 0.148, 0.152, 0.166, 0.182, 0.178, 0.135, 0.05];
@@ -163,4 +166,22 @@ export function star(H: Heap, at: V3, r: number, o: { seed?: number; z?: number;
   knot(H, K, 0.95, [0.12, 0.85, 0.45], T, seed, 0.02);
   if (o.king !== false) littleKing(H, add(K, Z, 0.84), [0.8, 0.6, 0], { L: 1.45, lean: 0.24, hold: add(K, [0.5, 0.75, 0.55]) });
   return K;
+}
+
+export type KingPose = { do: 'sit' | 'shout' | 'run' | 'back' | 'look'; run?: number; crown?: boolean; f: V3 };
+/** THE LITTLE KING in the same fur as his rats: pale, hunched, a scrap of red curtain on his back, two round ears that push his crown up. */
+export function rider(H: Heap, c: V3, o: KingPose): void {
+  const f = norm([o.f[0], o.f[1], 0]), s: V3 = [-f[1], f[0], 0], L = 1.62, P = (x: number, y: number, z: number): V3 => add(add(add(c, f, x * L), s, y * L), Z, z * L); let hc: V3, hf: V3, up: V3 = Z;
+  if (o.do === 'run') {
+    const g = 0.18 + Math.abs(Math.sin((o.run ?? 0) * 6.283)) * 0.03; trueRat(H, [P(0.28, 0, g + 0.04), P(0.14, 0, g + 0.05), P(-0.02, 0, g + 0.05), P(-0.2, 0, g + 0.05), P(-0.4, 0, g)], Z, L, { coat: 3, legs: 'run', run: o.run ?? 0, seed: 5, open: 0.15 });
+    cape(H, [P(0.17, 0, g + 0.13), P(0.0, 0, g + 0.21), P(-0.2, 0, g + 0.23), P(-0.46, 0, g + 0.24)], s, 0.2 * L, 0.28 * L); hc = P(0.39, 0, g + 0.08); hf = f;
+  } else if (o.do === 'back') { trueRat(H, [P(0.3, 0, 0.17), P(0.15, 0, 0.15), P(-0.05, 0, 0.15), P(-0.25, 0, 0.16), P(-0.42, 0, 0.17)], [0.15, 0.5, -0.85], L, { coat: 3, legs: 'air', seed: 5, open: 0.6 }); return; }
+  else {
+    const hi = o.do === 'shout' ? 0.1 : 0; hf = norm(add(f, Z, o.do === 'shout' ? 0.25 : -0.12)); if (o.do === 'look') hf = norm(add(hf, s, 0.9));
+    trueRat(H, [P(0.13, 0, 0.5 + hi), P(0.05, 0, 0.44 + hi), P(-0.07, 0, 0.34 + hi * 0.5), P(-0.11, 0, 0.2), P(-0.04, 0, 0.05)], norm(add(mul(f, -1), Z, 0.35)), L, { coat: 3, legs: 'none', seed: 5, open: o.do === 'shout' ? 0.85 : 0.2, head: hf, fat: 1.12, tail: [P(-0.26, 0.1, 0.03), P(-0.42, 0.26, 0.04), P(-0.34, 0.46, 0.0)] });
+    for (const y of [-1, 1]) { H.owner++; limb(H, P(0, y * 0.1, 0.1), P(0.18, y * 0.16, 0.15), 0.1 * L, 0.06 * L, M.Pale, 0); limb(H, P(0.18, y * 0.16, 0.15), P(0.15, y * 0.17, 0.02), 0.04 * L, 0.03 * L, M.Pale, -0.4); limb(H, P(0.13, y * 0.17, 0.02), P(0.32, y * 0.19, 0.015), 0.034 * L, 0.022 * L, M.Skin, 0.8);
+      const a = P(0.08, y * 0.13, 0.36 + hi), b = o.do === 'shout' && y > 0 ? P(0.5, 0.12, 0.5) : P(0.27, y * 0.1, 0.24); H.owner++; limb(H, a, mix(a, b, 0.55), 0.052 * L, 0.036 * L, M.Pale, 0.3); limb(H, mix(a, b, 0.55), b, 0.033 * L, 0.024 * L, M.Skin, 0.8); }
+    cape(H, [P(0.06, 0, 0.55 + hi), P(-0.1, 0, 0.5 + hi), P(-0.25, 0, 0.28), P(-0.32, 0, 0.03)], s, 0.18 * L, 0.27 * L); hc = add(P(0.13, 0, 0.5 + hi), hf, 0.09 * L); up = norm(add(Z, f, -0.1));
+  }
+  if (o.crown !== false) crown(H, add(add(hc, up, 0.135 * L), hf, -0.05 * L), norm(add(up, f, -0.2)), f, 0.145 * L);
 }

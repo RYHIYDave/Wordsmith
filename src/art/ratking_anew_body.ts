@@ -65,7 +65,7 @@ export function littleKing(H: Heap, c: V3, f: V3, o: Partial<Rider> & { run?: nu
   if ((o.crown ?? 1) > 0.01) crown(H, add(add(top, U, 0.15 * hl), f, -0.05 * hl), norm(add(U, f, -0.22)), f, 0.27 * hl * (o.crown ?? 1));
 }
 /** A scrap of red curtain over a back, its hem torn. */
-function cape(H: Heap, sp: V3[], s: V3, w0: number, w1: number): void {
+export function cape(H: Heap, sp: V3[], s: V3, w0: number, w1: number): void {
   const n = 6, m = 6, R = rng(77); H.owner++; const Q = (i: number, j: number): V3 => { const u = i / n, c = along(sp, u), t = norm(add(along(sp, Math.min(1, u + 0.05)), along(sp, Math.max(0, u - 0.05)), -1)), o = norm(cross(s, t)), oo = o[2] < 0 && Math.abs(o[2]) > 0.3 ? mul(o, -1) : o, a = (j / m - 0.5) * 2.5, w = w0 + (w1 - w0) * u, rag = i === n ? (j % 2 ? 0.16 : -0.04) * w : 0; return add(add(add(c, s, Math.sin(a) * w), oo, Math.cos(a) * w * 0.95 - w * 0.3), t, rag); };
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const c = along(sp, (i + 0.5) / n), a = Q(i, j), o = norm(add(mix(a, Q(i + 1, j + 1), 0.5), c, -1)); H.quad(a, Q(i + 1, j), Q(i + 1, j + 1), Q(i, j + 1), M.Wine, -0.5 + (j % 2 ? 0.9 : -0.5) + (R() - 0.5) * 0.5, o, 0.5); }
 }

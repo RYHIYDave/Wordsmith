@@ -28,7 +28,7 @@ const ramp = (s: string): RGB[] => s.split(' ').map(hex);
 export const LIGHT = norm([-0.66, 0.26, 0.72]);
 const EYE: V3 = [0, Math.sqrt(3) / 2, 0.5];
 
-export const enum M { Umber, Slate, Ash, Soot, Skin, Ivory, Crown, Pale, Hollow, Honey, Glass, Ink, Iron, Wine, Water, Brick, Rust, Tar }
+export const enum M { Umber, Slate, Ash, Soot, Skin, Ivory, Crown, Pale, Hollow, Honey, Glass, Ink, Iron, Wine, Water, Brick, Rust, Tar, FurB, FurF, FurL }
 const RAMPS: RGB[][] = [
   ramp('#120e1f #221b31 #373046 #524a5e #746c7c #9d959e #cbc4c2'),
   ramp('#0d0d1e #1a1a2f #2c2e44 #454a5f #656c80 #929aa8 #c6ccd2'),
@@ -48,6 +48,8 @@ const RAMPS: RGB[][] = [
   ramp('#160d1d #2b1a2a #442836 #63393a #8a5238 #b8783e #dfa656'),
   ramp('#150c18 #2a1822 #46292c #684037 #8d5e46 #b48660 #dbb78d'),
   ramp('#09060d #150d16 #261720 #3f272b #6b4742 #ad8274 #f0d3bd'),
+  // (a rat's back, flank and belly, whichever coat it wears: what is baked; ratking_pile.ts coatInks says the colours)
+  ramp('#0a0918 #131226 #1f1f38 #30324c #494d66 #6a7086 #959dae'), ramp('#0d0d1e #1a1a2f #2c2e44 #454a5f #656c80 #929aa8 #c6ccd2'), ramp('#120e1f #221b31 #373046 #524a5e #746c7c #9d959e #cbc4c2'),
 ];
 const HONEY = RAMPS[M.Honey];
 
@@ -265,9 +267,12 @@ export function crown(H: Heap, c: V3, up: V3, fw: V3, r: number): void {
 }
 
 /** How the picture is made: every dot asks which piece it is, what the light and its shadow say, and takes one tone. */
-export type Pic = { w: number; h: number; ax: number; ay: number; px: Uint8Array; own: Int32Array; base: Float32Array; shade: Uint8Array };
+export const RAMP_OF = (m: M): readonly RGB[] => RAMPS[m];
+/** The place of a dot in a list of colours: its material and its tone (0: nothing; 255: the edge round him). */
+export const place = (m: M, tone: number): number => 1 + m * 7 + tone;
+export type Pic = { ix: Uint8Array; w: number; h: number; ax: number; ay: number; px: Uint8Array; own: Int32Array; base: Float32Array; shade: Uint8Array };
 export function paint(H: Heap, w: number, h: number, ax: number, ay: number, sc = 1, o: { rim?: boolean; amb?: number; ground?: boolean; honey?: number } = {}): Pic {
-  const N = w * h, zb = new Float32Array(N).fill(-1e9), id = new Int32Array(N).fill(-1), px = new Uint8Array(N * 4), own = new Int32Array(N), base = new Float32Array(N), shade = new Uint8Array(N);
+  const ix = new Uint8Array(w * h); const N = w * h, zb = new Float32Array(N).fill(-1e9), id = new Int32Array(N).fill(-1), px = new Uint8Array(N * 4), own = new Int32Array(N), base = new Float32Array(N), shade = new Uint8Array(N);
   const X = (p: V3): number => ax + p[0] * PXA * sc, Y = (p: V3): number => ay + (p[1] * PXB - p[2] * PXZ) * sc;
   const T = H.xf ? H.tris.map(t => ({ ...t, p: t.p.map(H.xf!) as [V3, V3, V3] })) : H.tris;
   const fill = (x0: number, y0: number, d0: number, x1: number, y1: number, d1: number, x2: number, y2: number, d2: number, W: number, HH: number, f: (i: number, d: number) => void): void => {
@@ -308,10 +313,10 @@ export function paint(H: Heap, w: number, h: number, ax: number, ay: number, sc 
       if ([l, u, r, dn].some(j => id[j] >= 0 && own[j] !== own[i] && zb[j] > zb[i] + 0.035)) v -= t.q && T[id[l]]?.q !== false && T[id[u]]?.q !== false && T[id[r]]?.q !== false && T[id[dn]]?.q !== false ? 0.8 : 1.7;
       else if ((own[u] !== own[i] || own[l] !== own[i]) && zb[i] > Math.max(zb[u], zb[l]) + 0.05 && v > 2.4) v += 0.9;
     }
-    const T7 = Math.round(cl(Math.floor(v), 0, 6)); let c: readonly number[] = RAMPS[t.m][T7];
+    const T7 = Math.round(cl(Math.floor(v), 0, 6)); let c: readonly number[] = RAMPS[t.m][T7]; ix[i] = place(t.m, T7);
     if (t.g <= 0 && hon[i] > 0.1) { const hs = Math.min(3, Math.floor(hon[i] * 5)), hc = HONEY[cl(Math.round(T7 * 0.5 + hs * 0.95), 0, 5)], kk = [0.18, 0.4, 0.6, 0.76][hs]; c = c.map((q, j) => q * (1 - kk) + hc[j] * kk); }
     px[i * 4] = c[0]; px[i * 4 + 1] = c[1]; px[i * 4 + 2] = c[2]; px[i * 4 + 3] = t.m === M.Water && t.b >= 0 ? (T7 >= 4 ? 240 : 172) : 255;
   }
-  if (o.rim !== false) { const s = px.slice(); for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (id[i] >= 0) continue; const j = [i - 1, i + 1, i - w, i + w].find(q => id[q] >= 0); if (j === undefined || T[id[j]].m === M.Water) continue; void s; px.set([84, 34, 66, 235], i * 4); base[i] = base[j]; own[i] = own[j]; } }
-  return { w, h, ax, ay, px, own, base, shade };
+  if (o.rim !== false) { const s = px.slice(); for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (id[i] >= 0) continue; const j = [i - 1, i + 1, i - w, i + w].find(q => id[q] >= 0); if (j === undefined || T[id[j]].m === M.Water) continue; void s; px.set([84, 34, 66, 235], i * 4); ix[i] = 255; base[i] = base[j]; own[i] = own[j]; } }
+  return { ix, w, h, ax, ay, px, own, base, shade };
 }
