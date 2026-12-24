@@ -283,6 +283,8 @@ function wandIn(c: Ctx, hd: Hand, aim: V3, look: WandLook = WAND, piece = 'wand'
   let dn = sub(DOWN, mul(a, dot3(DOWN, a)));
   if (Math.hypot(...dn) < 0.3) dn = mul(hd.o, -1);
   dn = dnIn ?? norm(dn);
+  // (held like a pistol its own side is square to its barrel, however the wrist is bent: its light stays round)
+  if (PISTOL > 0) hd = { ...hd, x: norm(cross(dn, a)) };
   const grip = norm(add(mul(dn, 1), mul(a, -0.45)));
   const g = c.sc.mat({
     ramp: look.grip,
@@ -1010,6 +1012,8 @@ let TIPS: [V3, V3] = [[0, 0, 0], [0, 0, 0]];
 export interface Spun { k: number; lag: number; /** how much later (and lower) the right tail goes than the left one, degrees */ apart?: number; third?: number; flip?: readonly [number, number] }
 /** (the whirl: how hard his coat and his smock are thrown out, and how far behind him their hems are; null, as ever) */
 let SPUN: Spun | null = null;
+/** (whether he holds his wands like pistols) */
+let PISTOL = 0;
 /** (sitting: how far his coat lies on the floor round him) */
 let LIES = 0;
 /** (rolling: how far it goes over with him) */
@@ -1141,6 +1145,8 @@ export interface Moment {
    * far their hems are behind him in it, degrees (ahead of him, once he has stopped); his hat pushed over his eyes, degrees more; how much of his lights is left. */
   turn?: number;
   spun?: Spun;
+  /** HELD LIKE PISTOLS, 0 to 1: no fist rolled round its wand, and as he faces who looks on, the muzzle lifted toward them (`eyed`). */
+  pistol?: number;
   hat?: number;
   /** how far his coat's tails lie on the floor round him, 0 to 1 (sitting) */
   lies?: number;
@@ -1153,6 +1159,8 @@ export interface Moment {
 
 /** Each wand's way in a frame (after the wrist's cap), for the measure of where it points against the line to the eye. */
 export const AIMS: V3[][] = [];
+/** (how far each grip is off straight down, looked at along its barrel, degrees: from the fist as it is laid) */
+const GRIPS: number[] = [];
 
 /** How far each wand turns off its forearm in a frame (degrees): measured, every frame. */
 export const WRISTS: number[][] = [];
@@ -1257,6 +1265,7 @@ function gunHand(c: Ctx, side: 'L' | 'R', skinM: number, aimIn: V3, look: WandLo
     dn = norm(add(mul(dn, Math.cos(r)), mul(cross(a, dn), Math.sin(r))));
   }
   const g = norm(add(mul(dn, 1), mul(a, -0.45)));
+  if (MEASURED.on) { const q = norm(sub(g, mul(a, dot3(g, a)))), low = norm(sub(DOWN, mul(a, dot3(DOWN, a))), q); GRIPS.push(ang(q, low)); }
   const sx = norm(cross(g, a));
   // (the fist sits just past the wrist, along the forearm; the wand's grip runs down through its middle)
   const cc = add(ha, mul(d, 2.2 * HS + 0.3));
@@ -1294,11 +1303,24 @@ function gunHand(c: Ctx, side: 'L' | 'R', skinM: number, aimIn: V3, look: WandLo
   return { hd: { c: cc, d, o, x }, tip };
 }
 
+/**
+ * A WAND SEEN FROM BEFORE IT. The eye stands 30 degrees above the floor: a barrel held level at who looks on is seen from above and hangs down on the picture like a stick. So, as he faces them, the
+ * muzzle is lifted to 22 degrees: one looks into it, short, its light above the fist that holds it; from his front corners less, from his sides and his back not at all. Never aside.
+ */
+const EYED = 38;
+function eyed(a: V3, on: number): V3 {
+  const face = Math.cos(((SIDE.deg + 45) * Math.PI) / 180), k = Math.max(0, Math.min(1, (face - 0.45) / 0.55)) * on, p = (Math.asin(Math.max(-1, Math.min(1, a[2]))) * 180) / Math.PI;
+  if (k <= 0 || p >= EYED) return a;
+  const q = ((p + (EYED - p) * k) * Math.PI) / 180, flat = Math.hypot(a[0], a[1]);
+  return [(a[0] / flat) * Math.cos(q), (a[1] / flat) * Math.cos(q), Math.sin(q)];
+}
+
 /** HIM, at one moment. */
 export function duelist(m: Moment): Made {
   ANIM.orbit = m.orbit;
   FXG = [];
   LIES = m.lies ?? 0;
+  PISTOL = m.pistol ?? 0;
   WRAP = m.wrap ?? 0;
   SPUN = m.spun && m.spun.k > 0 ? m.spun : null;
   WAND_MATS.bone = [];
@@ -1344,11 +1366,11 @@ export function duelist(m: Moment): Made {
   amulet(c, LOOK.amuletR, 'crescent', SILVER, 3.6, 0.2);
   const skin = c.m.skin;
   const fore = (side: 'L' | 'R'): V3 => norm(sub(side === 'L' ? c.w.s.handL : c.w.s.handR, side === 'L' ? c.w.s.elbowL : c.w.s.elbowR));
-  const aimL = wristCap(fore('L'), m.aimL(c, fore('L')), m.capL ?? 62);
+  const aimL = eyed(wristCap(fore('L'), m.aimL(c, fore('L')), m.capL ?? 62), m.pistol ?? 0);
   const gl = gunHand(c, 'L', skin, aimL, LOOK.wand, 'wand', duster, m.rollL ?? 0);
   const hl = gl.hd;
   const tipL = gl.tip;
-  const aimR = wristCap(fore('R'), m.aimR(c, fore('R')), m.capR ?? 62);
+  const aimR = eyed(wristCap(fore('R'), m.aimR(c, fore('R')), m.capR ?? 62), m.pistol ?? 0);
   const gr = gunHand(c, 'R', skin, aimR, LOOK.wand, 'wand2', duster, m.rollR ?? 0);
   const hr = gr.hd;
   const tipR = gr.tip;
@@ -1481,12 +1503,13 @@ export function paintSl(m: Moment, deg: number): SlPicture {
   return out;
 }
 /** HIM MEASURED, not drawn (tools/heroes6_spellslinger_check.ts, _forward.ts, _force.ts): his joints, the ways his wands point, their ends, how far each wrist is turned, what lies in what. */
-export function measureSl(m: Moment): { s: Skeleton; aims: V3[]; tips: V3[]; wrists: number[]; clips: [string, number][] } {
-  SIDE.deg = 0;
+export function measureSl(m: Moment, deg = 0): { s: Skeleton; aims: V3[]; tips: V3[]; wrists: number[]; clips: [string, number][]; grips: number[] } {
+  SIDE.deg = deg;
+  GRIPS.length = 0;
   MEASURED.on = true;
   duelist(m);
   MEASURED.on = false;
-  const out = { s: solve(SS_B, { ...standing(SS_B), ...m.pose } as Posed), aims: AIMS[AIMS.length - 1], tips: [...TIPS], wrists: WRISTS[WRISTS.length - 1].slice(0, 2), clips: CLIPS[CLIPS.length - 1] };
+  const out = { s: solve(SS_B, { ...standing(SS_B), ...m.pose } as Posed), aims: AIMS[AIMS.length - 1], tips: [...TIPS], wrists: WRISTS[WRISTS.length - 1].slice(0, 2), clips: CLIPS[CLIPS.length - 1], grips: GRIPS.slice(-2) };
   AIMS.length = WRISTS.length = CLIPS.length = 0;
   return out;
 }

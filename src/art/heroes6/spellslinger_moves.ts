@@ -392,29 +392,22 @@ export function walkAt(t: number): Moment {
     ...footBones(1, glideFoot(ph, 1)),
     ...footBones(-1, glideFoot(ph + 0.5, -1)),
   };
-  // BOTH WANDS READY: his fists low and forward of his hips, out from him, the muzzles before him, sweeping with his steps
-  // (the one out as the other comes in), never still. (The near muzzle is kept a little in toward his middle, not out: out,
-  // it would point at whoever looks at him and be seen end-on, a stub; the far one goes out on its side, where it is seen
-  // its whole length.)
+  // BOTH WANDS LOW AT HIS HIPS, each arm on its own side, the elbow bent, the muzzle on what is before him; a small swing with his steps, the one out as the other comes in
   const sweep = Math.sin(W - 0.5);
   pose.lhIn = 1;
-  pose.lhx = 5.2 * T + 1.2 * T * sweep;
-  pose.lhy = 6.4 * T;
-  pose.lhz = -hang * 0.7 + 0.5 * T * Math.cos(2 * W);
+  pose.lhx = 4.6 * T + 1.3 * T * sweep;
+  pose.lhy = 4.0 * T;
+  pose.lhz = -hang * 0.8 + 0.4 * T * Math.cos(2 * W);
   pose.le = 30;
   pose.rhIn = 1;
-  pose.rhx = 5.2 * T - 1.2 * T * sweep;
-  pose.rhy = -6.4 * T;
-  pose.rhz = -hang * 0.62 + 0.5 * T * Math.cos(2 * W + 1);
+  pose.rhx = 4.6 * T - 1.3 * T * sweep;
+  pose.rhy = -4.0 * T;
+  pose.rhz = -hang * 0.8 + 0.4 * T * Math.cos(2 * W + 1);
   pose.re = 30;
-  const ready = (side: number, k: number) => (c: Ctx): V3 => norm(add(mul(c.f, 0.9), add(mul(c.l, side > 0 ? 0.2 + 0.16 * k : 0.12 + 0.12 * k), mul(c.u, side > 0 ? -0.22 : -0.1))));
-  // (the left wrist turned a little in from what it was, so that facing you its fist shows its broad side: the ruling on hands)
   // HIS COAT FLOWS ROUND HIM: back off him as he goes, swung after his hips a beat behind, kicked out by his legs (legPush)
   const sw: V3 = [-1.8 * T - 0.6 * T * Math.cos(2 * W - 4 * Math.PI * mid - 1.2), -2.4 * T * Math.cos(W - 2 * Math.PI * mid - 1.2), 0.8 * T + 0.4 * T * Math.cos(2 * W - 4 * Math.PI * mid - 1.2)];
-  // (the near fist rolled 45 degrees on its wand, its grip turned out: from behind, the fist is seen across its knuckles and
-  // not only along its narrow side, 4 by 5 or more in every frame, ruling A, 18 Dec)
   return {
-    pose, aimL: ready(1, sweep), aimR: ready(-1, -sweep), sway: sw, orbit: ((2 * Math.PI) / 5) * ph, rollR: -45,
+    pose, aimL: ahead3(-5 + 3 * sweep), aimR: ahead3(-5 - 3 * sweep), sway: sw, orbit: ((2 * Math.PI) / 5) * ph, pistol: 1,
     fx: (c) => {
       // HIS SPURS STRIKE CYAN SPARKS as each heel is lowered onto the floor, kicked up and back off the rowel
       const { s } = c.w;
@@ -491,35 +484,28 @@ export function runAt(t: number): Moment {
     ...footBones(1, runFoot(ph, 1)),
     ...footBones(-1, runFoot(ph + 0.5, -1)),
   };
-  // BOTH WANDS READY, SWUNG WITH HIS STRIDE: each fist goes forward with the other leg, up before his ribs, and back to his
-  // hip, his elbows close; whichever way the arm swings, the wrist keeps the muzzle on what is ahead
+  // BOTH WANDS LOW AND FORWARD AT HIS HIPS, each arm on its own side, the elbow bent; a small swing with his stride, each going forward with the other leg; the wrists keep the muzzles ahead
   const L = U + F;
-  // (back past his hip as a runner's arm goes, so that the forearm swings clear of the coat and is seen from behind)
-  const arm = (k: number): [number, number] => [L * (-0.2 + 0.72 * ease(k)), -L * (0.72 - 0.3 * ease(k))];
+  const arm = (k: number): [number, number] => [L * (0.12 + 0.32 * ease(k)), -L * (0.74 - 0.14 * ease(k))];
   const la = arm((1 - turn) / 2);
   const ra = arm((1 + turn) / 2);
   pose.lhIn = 1;
   pose.lhx = la[0];
-  // (out from his side as the fist swings back, so that the forearm stays outside the coat's skirt and is seen)
-  pose.lhy = 5.0 * T + 2.6 * T * (1 - ease((1 - turn) / 2));
+  pose.lhy = 4.0 * T;
   pose.lhz = la[1];
-  pose.le = 26;
+  pose.le = 30;
   pose.rhIn = 1;
   pose.rhx = ra[0];
-  pose.rhy = -5.0 * T - 2.6 * T * (1 - ease((1 + turn) / 2));
+  pose.rhy = -4.0 * T;
   pose.rhz = ra[1];
-  pose.re = 26;
-  // (the near muzzle a little in toward his middle, so that it is seen its whole length, not end-on)
-  const ready = (side: number) => (c: Ctx): V3 => norm(add(mul(c.f, 0.95), add(mul(c.l, side > 0 ? 0.14 : 0.08), mul(c.u, -0.06))));
+  pose.re = 30;
   // HIS COAT STREAMS OUT BEHIND HIM, lifted on the wind he makes, swung after his hips and fluttering
   const fl = Math.sin(W * 2 + 0.7);
   const sw: V3 = [-7.6 * T - 0.8 * T * fl, -1.8 * T * Math.cos(W - 1.3), 3.0 * T + 0.6 * T * fl];
-  const aimL = ready(1);
-  const aimR = ready(-1);
-  // (the near fist rolled 60 degrees on its wand, its grip turned out: from behind, the fist is seen across its knuckles and
-  // not only along its narrow side, 4 by 5 or more in every frame, ruling A, 18 Dec)
+  const aimL = ahead3(-4 - 3 * turn);
+  const aimR = ahead3(-4 + 3 * turn);
   return {
-    pose, aimL, aimR, sway: sw, orbit: ((2 * Math.PI) / 5) * 2 * ph, rollR: -60,
+    pose, aimL, aimR, sway: sw, orbit: ((2 * Math.PI) / 5) * 2 * ph, pistol: 1,
     fx: (c) => {
       // THE MUZZLES STREAM CYAN: where each tip was a moment ago, hanging in the air he has left behind (the floor's way
       // back, as fast as he goes), thinning out
@@ -568,7 +554,7 @@ export const ARM_L = SS_B.upperArm + SS_B.foreArm;
  *   (limitsOf); the wand is fixed in the fist and turns only as the wrist does, within its cap.
  */
 /** The straw man's chest: before him on his line of aim, at his chest's height (figure units, from the floor under him). */
-export const TARGET: V3 = [66 * T, -9.5 * T, 44 * T];
+export const TARGET: V3 = [66 * T, 0, 44 * T];
 
 /**
  * THE TAP, MADE AGAIN AS A REVOLVER'S SHOT (the dispatcher, 18 Dec, 10:57: "the wands are FIRED, levelled like revolvers,
@@ -591,10 +577,10 @@ export const TAP3_AT = 0.5;
 export const TAP3_LONG = TAP3_AT + TK3.home + 0.12;
 
 /** The wand levelled at the straw man, from its own shoulder: the arm all but straight, at his shoulder's height. */
-export const levelH = (side: 1 | -1): V3 => [ARM_L * 0.9, (ARM_L * 0.9 * (TARGET[1] - side * 5 * T)) / TARGET[0], 1.0 * T];
+export const levelH = (side: 1 | -1): V3 => [ARM_L * 0.93, side * 0.4 * T, 0.6 * T];
 
 /** Kicked: up and back off the level, a little out, the elbow giving (never up before his face). */
-const kickH = (side: 1 | -1): V3 => add(levelH(side), [-4.2 * T, side * 3.4 * T, 2.8 * T]);
+const kickH = (side: 1 | -1): V3 => add(levelH(side), [-4.2 * T, side * 1.6 * T, 2.8 * T]);
 
 type Aim3 = 'ready' | 'level' | 'kick';
 
@@ -606,32 +592,11 @@ function part3(u: number): { part: 'pre' | 'draw' | 'follow' | 'home' | 'done'; 
   return { part: 'done', k: 1 };
 }
 
-/**
- * AT REST, AS A REAL MAN HOLDS A PISTOL READY (his word of 18 Dec: "I think you put things at weird angles so that the player
- * will be able to see them clearly but it's not natural"): the upper arm hangs by his side, the elbow bent, and the forearm
- * and the wand one straight line at the straw man; the wrist straight. From its own shoulder (the stance's): the elbow straight
- * down a little forward of the shoulder, the fist a forearm's length from it along the line to the straw man's chest.
- */
-const REST_CACHE: Record<number, V3> = {};
+/** THE WAY A WAND POINTS, HELD LIKE A PISTOL: along where he looks, `up` degrees above level; never aside. */
+export const ahead3 = (up: number) => (): V3 => [Math.cos(up * D2R), 0, Math.sin(up * D2R)];
 
-export function restH(side: 1 | -1): V3 {
-  if (REST_CACHE[side]) return REST_CACHE[side];
-  const sk = solve(SS_B, { ...standing(SS_B), ...FIGHT } as Posed);
-  const sh = side > 0 ? sk.shoulderL : sk.shoulderR;
-  const el = add(sh, [0.12 * SS_B.upperArm, side * 0.1 * SS_B.upperArm, -0.98 * SS_B.upperArm]);
-  let h = sub(add(el, mul(norm(sub(TARGET, el)), SS_B.foreArm)), sh);
-  // (worked to the elbow the body itself solves: the fist set a forearm's length from that elbow along the line to the mark)
-  for (let it = 0; it < 12; it++) {
-    const q: Partial<Bones> = { ...FIGHT };
-    if (side > 0) { q.lhIn = 1; [q.lhx, q.lhy, q.lhz] = h; q.le = 30; } else { q.rhIn = 1; [q.rhx, q.rhy, q.rhz] = h; q.re = 30; }
-    const k2 = solve(SS_B, { ...standing(SS_B), ...q } as Posed);
-    const e2 = side > 0 ? k2.elbowL : k2.elbowR;
-    const s2 = side > 0 ? k2.shoulderL : k2.shoulderR;
-    const want = sub(add(e2, mul(norm(sub(TARGET, e2)), SS_B.foreArm)), s2);
-    h = lerp3(h, want, 0.6);
-  }
-  return (REST_CACHE[side] = h);
-}
+/** A HAND WAITING AT ITS OWN HIP between shots: from its shoulder, the elbow bent, the fist low and a little before him, out from the coat on its own side. */
+export const restH = (side: 1 | -1): V3 => [ARM_L * 0.42, side * 3.8 * T, -ARM_L * 0.7];
 
 function arm3(side: 1 | -1, u: number): { h: V3; e: number; from: Aim3; to: Aim3; mix: number } {
   const { part, k } = part3(u);
@@ -657,22 +622,9 @@ function arm3(side: 1 | -1, u: number): { h: V3; e: number; from: Aim3; to: Aim3
 }
 
 export function aim3(name: Aim3, side: 1 | -1, c: Ctx): V3 {
-  // (at the hip, the right wrist turned a little out, so that from behind the fist shows its broad side and not its edge)
-  // (at the hips the muzzles point out to his sides and a little down, not at the eye: a wand pointing at the eye covers its
-  // fist and leaves loose skin pixels showing round it; the second checker's ruling-B fault, 18 Dec)
-  // (his word of 18 Dec: "His right hand pistol sticks out to the side instead of forward at the beginning and end of the
-  // animation": at rest both wands are levelled forward at the straw man he faces, a little low; never out to his side)
-  // (at rest the wrist is straight: the wand runs on along the forearm, which itself points at the straw man)
-  if (name === 'ready') {
-    const hand = side > 0 ? c.w.s.handL : c.w.s.handR;
-    const elbow = side > 0 ? c.w.s.elbowL : c.w.s.elbowR;
-    return norm(sub(hand, elbow));
-  }
-  const hand = side > 0 ? c.w.s.handL : c.w.s.handR;
-  const at = norm(sub(TARGET, hand));
-  if (name === 'level') return at;
-  // (kicked: up, and rolled a little out with the wrist, the fist's broad side to the eye)
-  return norm(add(at, add(mul(c.u, 1.0), mul(c.l, side < 0 ? 0.45 : -0.16))));
+  void side; void c;
+  // (at his hip a little low; on the mark level, straight out from its own shoulder; kicked, straight up off it)
+  return ahead3(name === 'ready' ? -6 : name === 'level' ? 0 : 42)();
 }
 
 /** The body through one shot: side-on (0 to 1), sunk, leaning in (+) or rocked back (-), the kick's jolt. */
@@ -735,7 +687,7 @@ export function shotsAt(t: number, s1: 1 | -1, s2: 1 | -1 | 0, gap: number): Mom
   // (the coat swung the other way as he turns, thrown back and jolted by each kick, settling)
   const sw: V3 = [-1.2 * T - 2.2 * T * jolt + 0.8 * T * lean, -2.0 * T * turn, 0.6 * T + 1.4 * T * jolt];
   return {
-    pose, aimL: aimOf(1, L), aimR: aimOf(-1, R), sway: sw, orbit: ((2 * Math.PI) / 5) * (t / IDLE_LONG) * 4, capR: 62,
+    pose, aimL: aimOf(1, L), aimR: aimOf(-1, R), sway: sw, orbit: ((2 * Math.PI) / 5) * (t / IDLE_LONG) * 4, capR: 62, pistol: 1,
     fx: (c, at) => {
       for (const [side, u0] of [[1, uL], [-1, uR]] as [1 | -1, number][]) {
         const tip = side > 0 ? at.tipL : at.tipR;
@@ -845,7 +797,7 @@ const REST_CHEST: { f: V3; l: V3; u: V3 } = (() => {
 const chestToFig = (v: V3): V3 => add(mul(REST_CHEST.f, v[0]), add(mul(REST_CHEST.l, v[1]), mul(REST_CHEST.u, v[2])));
 
 /** A hand before his chest, the pistol tipped up (from its shoulder, the figure's axes). */
-const tipUpH = (side: 1 | -1): V3 => chestToFig([0.4 * ARM_L, -side * 2 * T, -0.14 * ARM_L]);
+const tipUpH = (side: 1 | -1): V3 => chestToFig([0.44 * ARM_L, side * 0.6 * T, -0.24 * ARM_L]);
 
 /** Drawn back high beside his shoulder, cocked. */
 const cockH = (side: 1 | -1): V3 => chestToFig([0.32 * ARM_L, side * 1.0 * T, -0.06 * ARM_L]);
@@ -891,21 +843,21 @@ export function reload2At(t: number): Moment {
   const hand = (side: 1 | -1): { h: V3; e: number; aim: (c: Ctx) => V3 } => {
     const rest = restH(side);
     const restAim = (c: Ctx): V3 => aim3('ready', side, c);
-    const upAim = (c: Ctx): V3 => inChest(c, [-0.45, side * 0.2, 1]);
+    const upAim = ahead3(64);
     const lag = side > 0 ? Math.PI / 2 : 0;
     if (t < RL2.up) {
       const u = ease(t / RL2.up);
-      return { h: lerp3(rest, tipUpH(side), u), e: 30 - 6 * u, aim: (c) => slerp(restAim(c), upAim(c), u) };
+      return { h: lerp3(rest, tipUpH(side), u), e: 30 - 6 * u, aim: (c) => slerp(restAim(c), upAim(), u) };
     }
     if (t < RL2.spin0) {
       // (the jolt: two frames down, hard; then up again)
       const dn = jolt1;
-      return { h: add(tipUpH(side), [0, 0, -2.6 * T * dn]), e: 24, aim: (c) => slerp(upAim(c), inChest(c, [0.15, side * 0.1, 1]), 0.4 * dn) };
+      return { h: add(tipUpH(side), [0, 0, -2.6 * T * dn]), e: 24, aim: (c) => slerp(upAim(), ahead3(80)(), 0.4 * dn) };
     }
     const start = spinH(side, 0);
     if (t < RL2.spin0 + 0.08) {
       const u = ease((t - RL2.spin0) / 0.08);
-      return { h: lerp3(tipUpH(side), start.h, u), e: 24 + (start.re - 24) * u, aim: (c) => slerp(upAim(c), inChest(c, start.aim), u) };
+      return { h: lerp3(tipUpH(side), start.h, u), e: 24 + (start.re - 24) * u, aim: (c) => slerp(upAim(), inChest(c, start.aim), u) };
     }
     if (t < RL2.spin1) {
       const u = (t - RL2.spin0 - 0.08) / (RL2.spin1 - RL2.spin0 - 0.08);
@@ -953,7 +905,7 @@ export function reload2At(t: number): Moment {
   const o1 = 2 * Math.PI * Math.ceil((o0 + 4 * Math.PI) / (2 * Math.PI));
   const orbit = o0 + (o1 - o0) * rise(t, 0, RL2.settle);
   return {
-    pose, aimL: (c) => L.aim(c), aimR: (c) => R.aim(c), sway: sw, orbit, capR: whirling ? 45 : 62,
+    pose, aimL: (c) => L.aim(c), aimR: (c) => R.aim(c), sway: sw, orbit, capR: whirling ? 45 : 62, pistol: 1 - rise(t, RL2.up, RL2.shake) + rise(t, RL2.cock + 0.06, RL2.snap),
     // (the left fist rolled 50 degrees on its wand as the spin ends and it is drawn back: seen from its narrow side it was only
     // 4 by 4, ruling A)
     rollL: -50 * rise(t, RL2.spin1 - 0.16, RL2.spin1 - 0.04) * (1 - rise(t, RL2.cock - 0.1, RL2.cock + 0.04)),
@@ -1033,20 +985,43 @@ export function reloadRunAt(t: number, quick: number): Moment {
 }
 /** From one way a wand points to another, by way of straight up before him. */
 const rolledUp = (a: V3, b: V3, k: number): V3 => { const top = norm([0.3, 0, 1]), q = slerp(a, top, Math.min(1, k * 1.7)); return slerp(q, b, ease(Math.max(0, (k - 0.35) / 0.65))); };
-/** HOME: out of his shooting stance back into the coil he stands in, `u` 0 to 1: the wands rolled up before him, the far forearm laid first, the near one over it, each foot set by a small step. */
-export function homeAt(u: number): Moment {
-  const a = { ...standing(SS_B), ...FIGHT } as Posed, z = idleAt(0), b = { ...standing(SS_B), ...z.pose } as Posed, k = ease(u), p: Record<string, number> = {};
-  const [L0, R0] = [restH(1), restH(-1)], s = solve(SS_B, b), L1 = sub(s.handL, s.shoulderL), R1 = sub(s.handR, s.shoulderR);
+/** Between two moments of his, `k` of the way: his bones, his hands told from their own shoulders (`out`: carried forward round what lies between, so far at the middle), his wands' ways. */
+function between2(A: Moment, B: Moment, k: number, how: { kl?: number; kr?: number; out?: number; rolled?: boolean; lift?: number } = {}): Moment {
+  const a = { ...standing(SS_B), ...A.pose } as Posed, b = { ...standing(SS_B), ...B.pose } as Posed, p: Record<string, number> = {}, kl = how.kl ?? k, kr = how.kr ?? k;
   for (const n of Object.keys(b) as (keyof Posed)[]) p[n] = ((a[n] as number) ?? 0) + (((b[n] as number) ?? 0) - ((a[n] as number) ?? 0)) * k;
-  const kl = ease(Math.min(1, u / 0.8)), kr = ease(Math.max(0, (u - 0.15) / 0.85)), out = (v: number): V3 => [4.5 * T * Math.sin(Math.PI * v), 0, 0.5 * T * Math.sin(Math.PI * v)];
-  const l = add(lerp3(L0, L1, kl), mul(out(kl), 0.6)), r = add(lerp3(R0, R1, kr), out(kr));
-  Object.assign(p, { lhIn: 1, lhx: l[0], lhy: l[1], lhz: l[2], le: 30 + ((z.pose.le as number) - 30) * kl, rhIn: 1, rhx: r[0], rhy: r[1], rhz: r[2], re: 30 + ((z.pose.re as number) - 30) * kr });
-  p.lfz += 1.3 * Math.sin(Math.PI * Math.min(1, u * 2)); p.rfz += 1.3 * Math.sin(Math.PI * Math.max(0, u * 2 - 1));
-  return {
-    pose: p as Partial<Bones>, orbit: 0, sway: lerp3([-1.2 * T, 0, 0.6 * T], z.sway, k),
-    // (each wand goes UP before him and over into its place, never swung aside past what he looks at)
-    aimL: (c, d) => rolledUp(aim3('ready', 1, c), z.aimL(c, d), kl), aimR: (c, d) => rolledUp(aim3('ready', -1, c), z.aimR(c, d), kr),
+  const s = [solve(SS_B, a), solve(SS_B, b)], h = (q: 0 | 1, left: boolean): V3 => (left ? sub(s[q].handL, s[q].shoulderL) : sub(s[q].handR, s[q].shoulderR)), bulge = (v: number): V3 => [(how.out ?? 0) * Math.sin(Math.PI * v), 0, 0];
+  const l = add(lerp3(h(0, true), h(1, true), kl), mul(bulge(kl), 0.6)), r = add(lerp3(h(0, false), h(1, false), kr), bulge(kr)), go = how.rolled ? rolledUp : slerp;
+  Object.assign(p, { lhIn: 1, lhx: l[0], lhy: l[1], lhz: l[2], le: (a.le as number) + ((b.le as number) - (a.le as number)) * kl, rhIn: 1, rhx: r[0], rhy: r[1], rhz: r[2], re: (a.re as number) + ((b.re as number) - (a.re as number)) * kr });
+  // (each foot set by a small step, the one and then the other)
+  const up = how.lift ?? 1.3;
+  p.lfz += up * Math.sin(Math.PI * Math.min(1, k * 2)); p.rfz += up * Math.sin(Math.PI * Math.max(0, k * 2 - 1));
+  return { pose: p as Partial<Bones>, orbit: A.orbit + (B.orbit - A.orbit) * k, sway: lerp3(A.sway, B.sway, k), pistol: (A.pistol ?? 0) * (1 - k) + (B.pistol ?? 0) * k, rollR: (A.rollR ?? 0) * (1 - k) + (B.rollR ?? 0) * k, aimL: (c, d) => go(A.aimL(c, d), B.aimL(c, d), kl), aimR: (c, d) => go(A.aimR(c, d), B.aimR(c, d), kr) };
+}
+/** HIS STANCE between shots, both hands waiting at their own hips. */
+const WAITS: Moment = { pose: { ...FIGHT, lhIn: 1, lhx: restH(1)[0], lhy: restH(1)[1], lhz: restH(1)[2], le: 30, rhIn: 1, rhx: restH(-1)[0], rhy: restH(-1)[1], rhz: restH(-1)[2], re: 30 }, aimL: ahead3(-6), aimR: ahead3(-6), sway: [-1.2 * T, 0, 0.6 * T], orbit: 0, pistol: 1 };
+
+/**
+ * AT REST, four seconds round: ready and at his ease. His boots a little apart, his weight on his right leg, that hip out; both arms hang at their own sides, the elbows a little bent and clear of
+ * the coat, a wand low at each hip, muzzles ahead and a little down; the coat falls open. He breathes, twice a round; once the brim dips; once the fingers of his right hand settle on the grip anew.
+ */
+export const REST_LONG = 4;
+export function restAt(t: number): Moment {
+  const W = (2 * Math.PI * t) / REST_LONG, b = Math.sin(2 * W), dip = rise(t, 1.0, 1.35) - rise(t, 1.6, 2.1), lean = Math.sin(W), grip = rise(t, 2.45, 2.65) - rise(t, 2.8, 3.1), flick = Math.sin(Math.PI * Math.max(0, Math.min(1, (t - 2.5) / 0.5)));
+  const pose: Partial<Bones> = {
+    yaw: -10, pitch: 1, roll: 6 + 0.8 * lean, side: -7.5 - 0.8 * lean, twist: 8, bend: 1 - 1.3 * b, hunch: SS_HUNCH * 0.7, shrug: 0.02 + 0.05 * b,
+    px: 0, py: -1.7 * T - 0.35 * T * lean, pz: -1.6 * T + 0.18 * T * b, faceTurn: -3 + 5 * lean, faceUp: 3 + 0.8 * b - 15 * dip, faceTilt: 2.5,
+    lfx: 4.2 * T, lfy: 3.8 * T, lft: 24, lk: 24, rfx: -1.4 * T, rfy: -1.2 * T, rft: -22, rk: -16,
+    lhIn: 1, lhx: ARM_L * 0.27, lhy: 5.0 * T, lhz: -ARM_L * 0.845 + 0.25 * T * b, le: 30, rhIn: 1, rhx: ARM_L * 0.27 + 0.5 * T * grip, rhy: -5.0 * T, rhz: -ARM_L * 0.845 + 0.25 * T * b + 1.1 * T * grip, re: 30,
   };
+  return { pose, aimL: ahead3(-13 + 1.5 * b), aimR: ahead3(-13 + 1.5 * b + 13 * flick), sway: [-0.5 * T - 0.3 * T * b, 0.7 * T * Math.sin(W - 0.8), 0.3 * T], orbit: ((2 * Math.PI) / 5) * 2 * (t / REST_LONG), pistol: 1 };
+}
+/** HOME: out of his shooting stance to his ease, `u` 0 to 1. */
+export const homeAt = (u: number): Moment => between2(WAITS, restAt(0), ease(u));
+/** NOW AND THEN, nobody near: the arms crossed, one wand whirled and blown off (December's stand), gone into and out of again: `CROSSES` pictures each. */
+export const CROSSES = 14;
+export function crossedAt(i: number): Moment {
+  const n = Math.round(IDLE_LONG / FR), go = (u: number, back: boolean): Moment => { const k = ease(u); return between2(restAt(0), idleAt(0), k, { kl: ease(Math.min(1, u / 0.8)), kr: ease(Math.max(0, (u - 0.18) / 0.82)), out: 5 * T, rolled: true, lift: back ? 1.0 : 1.3 }); };
+  return i < CROSSES ? go((i + 1) / (CROSSES + 1), false) : i < CROSSES + n ? idleAt((i - CROSSES) * FR) : go(1 - (i - CROSSES - n + 1) / (CROSSES + 1), true);
 }
 /** THE BULLET, alone: a streak along `dir`, its head at the canvas's own point; `i` one of three pictures of it. */
 export function bullet(c: Ctx, dir: V3, i: number): void {

@@ -13,7 +13,7 @@ import { CYL, cylinder, loaded } from '../src/art/heroes6/spellslinger_fx';
 import type { FxPicture } from '../src/art/heroes6/spellslinger_fx';
 import { BONE_WAND, FR, RELOAD_CANVAS, SL_TURN, onCanvas, paintLights, paintSl, paintWands } from '../src/art/heroes6/spellslinger';
 import type { Ctx, Halo, Moment, SlSide, WandLook } from '../src/art/heroes6/spellslinger';
-import { GAME, RL2, TK3, WALK_CARRY, WALK_ROUND, RUN_LONG, bullet, burst, homeAt, idleAt, nova, reload2At, reloadRunAt, runAt, shotsAt, walkAt } from '../src/art/heroes6/spellslinger_moves';
+import { GAME, RL2, TK3, WALK_CARRY, WALK_ROUND, RUN_LONG, bullet, burst, homeAt, REST_LONG, CROSSES, crossedAt, restAt, nova, reload2At, reloadRunAt, runAt, shotsAt, walkAt } from '../src/art/heroes6/spellslinger_moves';
 import { FALL_SECS, FAN, STOPS, blast, dash, fanAt, hitAt, hitBackAt, rollHere, sitAt, spent, whirlAt, whirlInAt, whirlOutAt } from '../src/art/heroes6/spellslinger_more';
 import { RUN_CARRY } from '../src/dev/brawler_moves';
 import { CYAN } from '../src/art/kit';
@@ -37,7 +37,7 @@ interface List { name: string; at: (i: number) => Moment; n: number; fps: number
 const shot = (s1: 1 | -1, after: boolean) => (i: number): Moment => (i < 30 ? (after ? { ...shotsAt(i * FR + GAP, -s1 as 1 | -1, s1, GAP) } : shotsAt(i * FR, s1, 0, 0)) : homeAt((i - 29) / HOME));
 /** His lists, in the order of the keys. DECEMBER'S, picture for picture: stand, glide, run, reload; tap1 is his first shot; tap2 and tap3 the same shot by the right and the left hand, drawn while the other comes down. */
 export const LISTS: List[] = [
-  { name: 'stand', at: (i) => idleAt(i * FR), n: 78, fps: 30, loop: true, pack: 'stand', hand: 'r' },
+  { name: 'stand', at: (i) => restAt(i * FR), n: Math.round(REST_LONG / FR), fps: 30, loop: true, pack: 'stand', hand: 'r' },
   { name: 'glide', at: (i) => walkAt(i * FR), n: 30, fps: 30, loop: true, pack: 'glide', hand: 'r', stride: (WALK_CARRY * WALK_ROUND) / TILE },
   { name: 'run', at: (i) => runAt(i * FR), n: 14, fps: 30, loop: true, pack: 'run', hand: 'r', stride: (RUN_CARRY * RUN_LONG) / TILE },
   { name: 'tap1', at: shot(1, false), n: 30 + HOME, fps: 30, pack: 'tap', hit: 10, hand: 'l' },
@@ -55,6 +55,7 @@ export const LISTS: List[] = [
   { name: 'big_on', at: whirlAt, n: 24, fps: 60, loop: true, pack: 'dance', hand: 'both', once: true },
   { name: 'big_end', at: (i) => (i < STOPS ? whirlOutAt(i) : homeAt((i - STOPS + 1) / HOME)), n: STOPS + HOME, fps: 30, pack: 'big', hand: 'both' },
   { name: 'fall', at: (i) => sitAt(i / 24), n: Math.round(FALL_SECS * 24) + 1, fps: 24, pack: 'fall', hand: 'r' },
+  { name: 'stand2', at: crossedAt, n: 78 + 2 * CROSSES, fps: 30, pack: 'stand2', hand: 'r' },
   { name: 'reload_run', at: (i) => reloadRunAt(i * FR, QUICK), n: Math.ceil(RL2.settle / FR), fps: 30, pack: 'reload_run', hit: 45, hand: 'both' },
 ];
 /** (his sides in the order he turns through them, to his left) */

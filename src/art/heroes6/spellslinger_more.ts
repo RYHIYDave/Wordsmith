@@ -2,7 +2,7 @@
 // carries itself); struck from behind, THE WHIRL and his fall, new. And what flies from him: flashes, bullets, what is left hanging in the air.
 import { FR, SS_B, SS_HUNCH, T, bolt, ease, inChest, rise, rnd, slerp, spark } from './spellslinger';
 import type { Ctx, Hand, Moment } from './spellslinger';
-import { ARM_L, D2R, FIGHT, IDLE_LONG, aim3, flatAt, footAt, homeAt, restH, tipOf } from './spellslinger_moves';
+import { ARM_L, D2R, FIGHT, IDLE_LONG, ahead3, aim3, flatAt, footAt, homeAt, restH, tipOf } from './spellslinger_moves';
 import { add, cross, lerp3, mul, norm, solve, standing, sub } from '../skeleton';
 import type { Bones, Posed, V3 } from '../skeleton';
 
@@ -71,20 +71,17 @@ export function fanAt(t: number, beats: number = FAN.n): Moment {
   const lh = add(lh0, [(5.5 - 11 * u) * T * (fanning ? 1 : 0) * 0.9, 2.4 * T * sweep, (3.4 * (1 - sweep) + 0.4) * T * (fanning ? 1 : 0)]);
   [pose.lhx, pose.lhy, pose.lhz] = lerp3(lh, readyH(1), done);
   pose.le = 40;
-  const fanAim = (deg: number) => (c: Ctx): V3 => {
-    const a = (deg * Math.PI) / 180;
-    return norm(add(mul(c.f, Math.cos(a)), add(mul(c.l, Math.sin(a) - 0.04), mul(c.u, 0.02))));
-  };
+  const fanAim = (deg: number) => (): V3 => norm([Math.cos(deg * D2R), Math.sin(deg * D2R), 0.02]);
   // the near muzzle turned with the fan across what is before him, bucking up with each
   const cur = fanning ? FAN_DEG[i % 6] : FAN_DEG[0];
   const nxt = fanning ? FAN_DEG[(i + 1) % 6] : FAN_DEG[0];
   const deg = cur + (nxt - cur) * ease(Math.max(0, (u - 0.6) / 0.4));
-  const aimR = (c: Ctx): V3 => slerp(readyAim(-1)(c), norm(add(fanAim(t >= FAN.brace ? deg : FAN_DEG[0])(c), mul(c.u, 0.6 * buck))), brace * (1 - done));
-  // the far wand held in the fanning hand, laid back along his forearm, out of the way of the hammer
-  const aimL = (c: Ctx): V3 => slerp(readyAim(1)(c), norm(add(mul(c.f, 0.2), add(mul(c.l, 0.7), mul(c.u, 0.6)))), brace * (1 - done));
+  const aimR = (c: Ctx): V3 => slerp(readyAim(-1)(c), norm(add(fanAim(t >= FAN.brace ? deg : FAN_DEG[0])(), [0, 0, 0.6 * buck])), brace * (1 - done));
+  // (the far wand held in the fanning hand, over the near one and along it, its muzzle ahead too)
+  const aimL = (c: Ctx): V3 => slerp(readyAim(1)(c), ahead3(16)(), brace * (1 - done));
   const sw: V3 = [-1.8 * T - 1.2 * T * lean - 0.8 * T * buck, 0.8 * T * sweep, 0.8 * T];
   return {
-    pose, aimL, aimR, sway: sw, orbit: ((2 * Math.PI) / 5) * (t / IDLE_LONG) * 4, capR: 62,
+    pose, aimL, aimR, sway: sw, orbit: ((2 * Math.PI) / 5) * (t / IDLE_LONG) * 4, capR: 62, capL: 78, pistol: 1,
     fx: (c, at) => {
       for (let j = 0; j < beats; j++) {
         const age = t - (FAN.brace + (j + 0.45) * FAN.each);
@@ -289,15 +286,15 @@ export function hitAt(t: number): Moment {
   pose.rk = -12 - 10 * k;
   pose.lhIn = 1;
   pose.rhIn = 1;
-  const flung = (side: 1 | -1): V3 => [2.0 * T, side * 9.6 * T, 1.2 * T];
+  const flung = (side: 1 | -1): V3 => [ARM_L * 0.34, side * 6.4 * T, -ARM_L * 0.3];
   [pose.lhx, pose.lhy, pose.lhz] = lerp3(readyH(1), flung(1), k);
   [pose.rhx, pose.rhy, pose.rhz] = lerp3(readyH(-1), flung(-1), k);
   pose.le = 30 + 25 * k;
   pose.re = pose.le;
-  const up = (side: 1 | -1) => (c: Ctx): V3 => slerp(readyAim(side)(c), norm(add(mul(c.f, 0.2), add(mul(c.l, side * 0.5), mul(c.u, 1)))), k);
+  const up = (side: 1 | -1) => (c: Ctx): V3 => slerp(readyAim(side)(c), norm([0.72, side * 0.12, 0.7]), k);
   const sw: V3 = [2.4 * T * k - 1.2 * T, 0, 1.0 * T + 1.5 * T * k];
   return {
-    pose, aimL: up(1), aimR: up(-1), sway: sw, orbit: ((2 * Math.PI) / 5) * (t / IDLE_LONG) * 4, capR: 62,
+    pose, aimL: up(1), aimR: up(-1), sway: sw, orbit: ((2 * Math.PI) / 5) * (t / IDLE_LONG) * 4, capR: 62, pistol: 1,
     fx: (c, at) => {
       // the runes round his muzzles shaken loose: a few of his own cyan sparks off each wand as he is struck
       if (t < 6 * FR) {
@@ -345,11 +342,11 @@ export function hitBackAt(t: number): Moment {
   const k = t < 2 * FR ? ease(t / (2 * FR)) : 1 - ease((t - 2 * FR) / (HIT_LONG - 3 * FR)), p: Partial<Bones> = { ...FIGHT };
   p.bend = 2 + 20 * k; p.pitch = 4 + 9 * k; p.px = (FIGHT.px as number) + 3.0 * T * k; p.pz = (FIGHT.pz as number) - 2.4 * T * k; p.twist = -7 * k;
   p.faceUp = 4 + 16 * k; p.faceTurn = -2 - 8 * k; p.faceTilt = 7 * k; p.lk = 14 + 10 * k; p.rk = -12 - 6 * k;
-  const flung = (side: 1 | -1): V3 => [-1.5 * T, side * 9.2 * T, -ARM_L * 0.55];
+  const flung = (side: 1 | -1): V3 => [ARM_L * 0.3, side * 6.0 * T, -ARM_L * 0.66];
   p.lhIn = 1; p.rhIn = 1;
   [p.lhx, p.lhy, p.lhz] = lerp3(readyH(1), flung(1), k); [p.rhx, p.rhy, p.rhz] = lerp3(readyH(-1), flung(-1), k);
   p.le = p.re = 30 + 10 * k;
-  const aim = (side: 1 | -1) => (c: Ctx): V3 => slerp(readyAim(side)(c), norm(add(mul(c.f, 0.55), add(mul(c.l, side * 0.8), mul(c.u, 0.1)))), k);
+  const aim = (side: 1 | -1) => (c: Ctx): V3 => slerp(readyAim(side)(c), norm([1, side * 0.2, -0.3]), k);
   return { ...hitAt(t), pose: p, aimL: aim(1), aimR: aim(-1), sway: [-1.2 * T + 5 * T * k, 0, 1.0 * T + 2.0 * T * k] };
 }
 
@@ -379,15 +376,15 @@ const WHEEL: Held = {
   },
   aimL: (c) => norm(add(c.l, mul(c.u, -0.04))), aimR: (c) => norm(add(mul(c.l, -1), mul(c.u, 0.2))),
 };
-/** Wound up: his weight dropped between both boots, set wide apart, his shoulders turned away over them, both arms and his coat drawn round him. */
+/** Wound up: his weight dropped between both boots, set wide apart, his shoulders turned away over them, both wands low at their own hips, his coat drawn round him. */
 const COIL: Held = {
-  pose: { ...FIGHT, yaw: 0, pz: -9.6 * T, px: 0, py: -1.0 * T, pitch: 10, bend: 8, twist: -30, side: 5, faceTurn: 34, faceUp: -4, lfx: 4.2 * T, lfy: 5.6 * T, lft: 22, rfx: -4.6 * T, rfy: -7.6 * T, rft: -30, lk: 34, rk: -38, lhIn: 0, lhx: 6.6 * T, lhy: -8.6 * T, lhz: -2.6 * T, le: 18, rhIn: 0, rhx: 13.4 * T, rhy: 7.0 * T, rhz: -6.0 * T, re: 14 },
-  aimL: (c) => inChest(c, [0.35, -0.9, 0.3]), aimR: (c) => inChest(c, [0.35, 0.9, -0.1]),
+  pose: { ...FIGHT, yaw: 0, pz: -9.6 * T, px: 0, py: -1.0 * T, pitch: 10, bend: 8, twist: -30, side: 5, faceTurn: 34, faceUp: -4, lfx: 4.2 * T, lfy: 5.6 * T, lft: 22, rfx: -4.6 * T, rfy: -7.6 * T, rft: -30, lk: 34, rk: -38, lhIn: 1, lhx: ARM_L * 0.36, lhy: 4.2 * T, lhz: -ARM_L * 0.7, le: 34, rhIn: 1, rhx: ARM_L * 0.3, rhy: -4.4 * T, rhz: -ARM_L * 0.72, re: 34 },
+  aimL: ahead3(-8), aimR: ahead3(-8),
 };
 /** Stopped dead: deep over his front knee, his left wand out before him, his right one straight up. */
 const STOP: Held = {
-  pose: { ...FIGHT, yaw: -14, pz: -8.4 * T, px: 1.2 * T, py: -1.2 * T, pitch: 5, bend: 0, twist: -22, side: 0, hunch: 4, faceTurn: 2, faceUp: 3, lfx: 8 * T, lfy: 5.5 * T, lft: 16, lk: 20, rfx: -7.5 * T, rfy: -8.5 * T, rft: -40, rk: -40, lhIn: 1, lhx: ARM_L * 0.95, lhy: -3.0, lhz: 1.0, le: 8, rhIn: 1, rhx: -1.0, rhy: -5.5, rhz: ARM_L * 0.88, re: 4 },
-  aimL: () => norm([1, -0.02, 0.02]), aimR: () => norm([-0.12, -0.2, 1]),
+  pose: { ...FIGHT, yaw: -14, pz: -8.4 * T, px: 1.2 * T, py: -1.2 * T, pitch: 5, bend: 0, twist: -22, side: 0, hunch: 4, faceTurn: 2, faceUp: 3, lfx: 8 * T, lfy: 5.5 * T, lft: 16, lk: 20, rfx: -7.5 * T, rfy: -8.5 * T, rft: -40, rk: -40, lhIn: 1, lhx: ARM_L * 0.95, lhy: -3.0, lhz: 1.0, le: 8, rhIn: 1, rhx: 2.6, rhy: -4.0, rhz: ARM_L * 0.9, re: 4 },
+  aimL: () => norm([1, -0.02, 0.02]), aimR: () => norm([0.4, 0, 1]),
 };
 /** The light both tips draw behind them in the air: torn, thinning, `far` degrees back. */
 function wake(c: Ctx, tips: readonly V3[], far: number): void {
@@ -409,7 +406,7 @@ const made = (h: Held, more: Partial<Moment>): Moment => ({ ...h, sway: [0, 0, 0
 export function whirlInAt(i: number): Moment {
   const TURNS = [-5, -15, -27, -37, -44, -48, -48, -43, -32, -17], a = ease(Math.min(1, (i + 1) / 4.5)), b = ease(Math.max(0, (i - 4.5) / 4.5));
   const h = b > 0 ? between(COIL, WHEEL, b) : between(REST, COIL, a);
-  return made(h, { turn: TURNS[i], hat: 5 * a, spun: { k: i < 5 ? 0.4 * a : 0.4 + 0.55 * b, lag: i < 5 ? -36 * a : -36 + 112 * ease(Math.max(0, (i - 5) / 4)), apart: i < 5 ? -24 * a : -24 + 44 * b, third: b }, orbit: i * 0.2, fx: i > 6 ? (c, at) => wake(c, [at.tipL, at.tipR], 20 * (i - 6)) : undefined });
+  return made(h, { turn: TURNS[i], pistol: 1 - b, hat: 5 * a, spun: { k: i < 5 ? 0.4 * a : 0.4 + 0.55 * b, lag: i < 5 ? -36 * a : -36 + 112 * ease(Math.max(0, (i - 5) / 4)), apart: i < 5 ? -24 * a : -24 + 44 * b, third: b }, orbit: i * 0.2, fx: i > 6 ? (c, at) => wake(c, [at.tipL, at.tipR], 20 * (i - 6)) : undefined });
 }
 /**
  * ROUND AND ROUND, picture `i` of the 24 of a turn. Three foes a turn: his face stays on one for five pictures while his shoulders go on, then snaps round to the next in three. The tails go their
@@ -435,7 +432,7 @@ export function whirlOutAt(i: number): Moment {
     const q = h.pose as Record<string, number>, A = STOP.pose as Record<string, number>, B = REST.pose as Record<string, number>;
     for (const [n, k1] of [['l', rise(i, 19, 22.5)], ['r', rise(i, 21.8, STOPS - 1)]] as const) { for (const v of ['fx', 'fy', 'fz', 'fp', 'ft']) q[n + v] = (A[n + v] ?? 0) + ((B[n + v] ?? 0) - (A[n + v] ?? 0)) * k1; q[n + 'fz'] += 2.4 * Math.sin(Math.PI * k1); }
   }
-  return made({ ...h, pose: { ...h.pose, px: (h.pose.px as number) + rock, pz: (h.pose.pz as number) - rock * 0.5 } }, { turn: TURNS[i] ?? 0, hat: 5 * (1 - down), spun: { k, lag, apart: at([20, 20, 24, 44, 62, 70, 58, 46, 38, 32, 28, 24, 20, 18, 16, 16]), third: Math.max(0, 0.8 - 0.2 * i), flip: [0, at([0, 0, -40, -90, -120, -110, -80, -45, -20, 0])] }, sway: [-1.2 * T * down, 0, 0.6 * T * down], orbit: 0.5 * (1 - down), fx: i < 4 ? (c, at) => wake(c, [at.tipL, at.tipR], [60, 44, 26, 12][i]) : i > 5 ? (c, at) => wisps(c, [at.tipL, at.tipR], (i - 5) * FR, 6) : undefined });
+  return made({ ...h, pose: { ...h.pose, px: (h.pose.px as number) + rock, pz: (h.pose.pz as number) - rock * 0.5 } }, { turn: TURNS[i] ?? 0, pistol: rise(i, 0, 3), hat: 5 * (1 - down), spun: { k, lag, apart: at([20, 20, 24, 44, 62, 70, 58, 46, 38, 32, 28, 24, 20, 18, 16, 16]), third: Math.max(0, 0.8 - 0.2 * i), flip: [0, at([0, 0, -40, -90, -120, -110, -80, -45, -20, 0])] }, sway: [-1.2 * T * down, 0, 0.6 * T * down], orbit: 0.5 * (1 - down), fx: i < 4 ? (c, at) => wake(c, [at.tipL, at.tipR], [60, 44, 26, 12][i]) : i > 5 ? (c, at) => wisps(c, [at.tipL, at.tipR], (i - 5) * FR, 6) : undefined });
 }
 void homeAt;
 
