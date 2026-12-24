@@ -200,7 +200,7 @@ var asked := 0
 
 
 ## A FIGHT'S OWN MIX, one table for whichever new fight is on: laid by its boss as he begins and taken away after him (headsman_fight.gd MIX, act2/crier_fight.gd
-## UNDER, act2/ph_hall.gd OTHERS): a sound's name -> [another's in its place, or "" its own; decibels more; heard once only; nothing of it above so many Hz; at just these decibels, whatever was asked], or null: not heard. A name that
+## UNDER, act2/ph_hall.gd OTHERS): a sound's name -> [another's in its place, or "" its own; decibels more; heard once only; nothing of it above so many Hz; at just these decibels, whatever was asked; not again within so many seconds], or null: not heard. A name that
 ## ends in "_" is all whose names begin so. Empty, everything as ever. (The hero's steps under the Stag and the Chained One: fight_mix.gd.)
 var mix := {}:
 	set(v):
@@ -208,6 +208,7 @@ var mix := {}:
 		mix_till = INF
 ## (till when by `_clock` it holds, for a fight that says it again as it goes: flesh_fight_rules.gd soften)
 var mix_till := INF
+var _mix_last := {}
 
 
 func play(name: String, volume_db := 0.0) -> void:
@@ -222,8 +223,15 @@ func play(name: String, volume_db := 0.0) -> void:
 				mix[key] = null
 			volume_db = float(q[1]) if q.size() > 4 and q[4] else volume_db + float(q[1])
 			dull = int(q[3]) if q.size() > 3 else 0
+			if q.size() > 5:
+				if _clock - float(_mix_last.get(key, -1e9)) < float(q[5]):
+					return
+				_mix_last[key] = _clock
 			if q[0] != "" and not _takes_of(q[0]).is_empty():
 				name = q[0]
+		# ("*": all but the one named so much softer, for a moment: princess_flock_fx.gd ends)
+		if mix.has("*") and name != mix["*"][0]:
+			volume_db += float(mix["*"][1])
 	asked += 1
 	var takes: Array = _takes_of(name)
 	if takes.is_empty():

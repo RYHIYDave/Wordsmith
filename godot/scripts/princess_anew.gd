@@ -11,14 +11,20 @@ const NEAR := "princess_anew_entrance_near"
 const DIR := "res://assets/monsters/"
 
 static var PRINCESS_ANEW := false
+## HER FIGHT ANEW (act3/princess_fight.gd, pswan.gd, princess_flock_fx.gd): she fights with her swans; she is drawn with her train (tools/princess_fight_bake.ts).
+## OFF till it is wanted; `--princessfight=1` for a run; it needs PRINCESS_ANEW.
+static var PRINCESS_FIGHT := false
+const FIGHTS := "princess_fight"
+const SWAN := "princess_swan"
 
 ## The top of her as she hangs in the air, her crown too, game pixels from the floor: over it go the runes of what she carries (monster.gd _head).
 const TOP := 54.0
-const HIGH := {"rideLeap": 46.0, "rideForm": 30.0, "rideEnd": 12.0, "vow": 8.0, "eleven": 8.0, "snare": 8.0}
+const HIGH := {"carried": 78.0, "rise": 10.0, "rideLeap": 46.0, "rideForm": 30.0, "rideEnd": 12.0, "vow": 8.0, "eleven": 8.0, "snare": 8.0}
 ## How long her sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
 const KEEP_MS := 1500
 
 static var _lists = null
+static var _more := {}
 static var _inks := {}
 static var _fx: Dictionary = {}
 static var _fx_sheets := {}
@@ -26,10 +32,14 @@ static var _fx_sheets := {}
 
 ## The figure she is drawn from (monsters.gd redrawn).
 static func figure_of(figure: String) -> String:
-	return DRAWN if PRINCESS_ANEW and figure == "princess" else figure
+	return (FIGHTS if PRINCESS_FIGHT else DRAWN) if PRINCESS_ANEW and figure == "princess" else figure
 
 
-static func lists_of(_name := "") -> Variant:
+static func lists_of(name := "") -> Variant:
+	if name == FIGHTS or name == SWAN:
+		if not _more.has(name):
+			_more[name] = JSON.parse_string(FileAccess.get_file_as_string(DIR + name + "_lists.json"))[name]
+		return _more[name]
 	if _lists == null:
 		_lists = JSON.parse_string(FileAccess.get_file_as_string(DIR + "princess_anew_lists.json"))[DRAWN]
 	return _lists
@@ -52,7 +62,7 @@ static func top(sprite: CanvasItem, _name := "") -> float:
 static func dress(m, sprite: CanvasItem, art, list: String) -> void:
 	# (her runes ride up out of her way as she rises: `top`)
 	sprite.set_meta("top", lerpf(top(sprite), TOP + float(HIGH.get(list, 0.0)), 0.18))
-	var mine: bool = art != null and (art.name == DRAWN or art.name == FAR or art.name == NEAR)
+	var mine: bool = art != null and (art.name == DRAWN or art.name == FIGHTS or art.name == FAR or art.name == NEAR)
 	var has: bool = sprite.material != null and sprite.material.has_meta("clips")
 	if mine and (str(sprite.get_meta("ink_of", "")) != art.name or not has):
 		sprite.material = ink(art.name)
@@ -60,7 +70,7 @@ static func dress(m, sprite: CanvasItem, art, list: String) -> void:
 	elif has and not mine:
 		sprite.material = null
 	var sh = sprite.get_node_or_null("shade")
-	if art != null and art.name == DRAWN:
+	if art != null and (art.name == DRAWN or art.name == FIGHTS):
 		if sh == null:
 			sh = Sprite2D.new()
 			sh.name = "shade"
@@ -68,7 +78,8 @@ static func dress(m, sprite: CanvasItem, art, list: String) -> void:
 			sh.show_behind_parent = true
 			sh.material = shade()
 			sprite.add_child(sh)
-		sh.visible = true
+		# (on her floor anew the place throws it)
+		sh.visible = not (PRINCESS_FIGHT and load("res://scripts/places_anew.gd").ON.has(16))
 	elif sh != null:
 		sh.visible = false
 
@@ -100,6 +111,9 @@ static func shade() -> ShaderMaterial:
 ## from the side she is seen from; her death once she is low. In a move she turns no more: it, and what comes after it.
 static func hold(m) -> void:
 	m.art.keep_ms = KEEP_MS
+	if m.art.name == FIGHTS:
+		m.h2.hold(m)
+		return
 	var here: int = m.art.side_of(m.face.x, m.face.y)[0]
 	if m.h2 != null and m.h2.act != null:
 		m.art.want("idle", here)

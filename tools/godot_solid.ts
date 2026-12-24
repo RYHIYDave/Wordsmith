@@ -122,8 +122,8 @@ if (args[1] === 'hand') {
           const w = m.well;
           A.withWell(w, () => { const [x0, y0, x1, y1] = onScreen([w.x0, w.y0, 0, w.x1, w.y1, 0]); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const o = A.look(x, y, true); if (o.c) c.put(1, 0, x, y, o.c); } });
         } else if (things) A.withThings(things, () => {
-          for (const t of things!) { const [x0, y0, x1, y1] = onScreen(t.box); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const o = A.look(x, y, false); if (o.c) c.put(o.id, o.d, x, y, o.c); } }
-        });
+          const B4 = [0, 1, 2].map((i) => Math.min(...things!.map((t) => t.box[i]))).concat([3, 4, 5].map((i) => Math.max(...things!.map((t) => t.box[i])))); { const [x0, y0, x1, y1] = onScreen(B4); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const o = A.look(x, y, false); if (o.c) c.put(o.id, o.d, x, y, o.c); } }
+        }, !!m.own);
         return { stand: !!things?.[0].stand, pics: told(c.out()) };
       });
       out.movers.push({ kind: m.kind, i: m.i, x: m.x, y: m.y, steps });

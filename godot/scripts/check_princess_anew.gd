@@ -44,6 +44,8 @@ func run(main, hero, d: String) -> void:
 	match what:
 		"look":
 			await _look()
+		"hall":
+			await _hall()
 		"ailing":
 			await _ailing()
 		"fight":
@@ -112,6 +114,35 @@ func _look() -> void:
 		await _wait_calm(0.7)
 		await _snap("look%d" % k)
 	print("PRINCESSANEW LOOK done")
+
+
+## The empty hall, for her drawn fight (tools/princess_fight_drawn.py): nobody in it, no buttons (`--zoom=0.6`: from further off). Prints where a tile lies in the picture.
+func _hall() -> void:
+	await _still()
+	# (she and what goes round her far off, and a moment for it to follow her; then all stands still)
+	boss.world = Vector2(-90, -90)
+	boss.position = Vector2(-9000, -9000)
+	for i in 12:
+		_calm()
+		await M.get_tree().process_frame
+	boss.set_process(false)
+	M._monsters.set_process(false)
+	for m in M._monsters.list:
+		if is_instance_valid(m):
+			m.set_process(false)
+			m.visible = false
+	h.visible = false
+	M._monsters.perils.list.clear()
+	for c in M.get_children():
+		if c is CanvasLayer:
+			c.visible = false
+	var cam: Camera2D = M.get_viewport().get_camera_2d()
+	if cam != null and M._arg("zoom") != "":
+		cam.zoom *= float(M._arg("zoom"))
+	for i in 3:
+		await M.get_tree().process_frame
+	print("PRINCESSHALL hero at ", h.get_global_transform_with_canvas().origin, " zoom ", cam.zoom if cam != null else 0, " view ", M.get_viewport().get_visible_rect().size)
+	await _snap("hall" + str(M._arg("zoom")))
 
 
 ## Her with each of the three on her: her tint must lie on her alone. Told by the lawn at the corners of her picture: the same with it as without.
@@ -205,13 +236,16 @@ func _fight() -> void:
 	h.world = M._spot_near(boss.world, 6.0, boss.world)
 	if M._arg("princessintro") == "1":
 		h.world = _clear_way(10.0)
+	elif M._arg("side") != "":
+		# (at the picture's right of her, or its left: `--side=1` or `-1`)
+		h.world = M._free_near(boss.world + Vector2(1.0, -1.0).normalized() * 5.0 * float(M._arg("side")))
 	h._place()
 	M.loot.derive()
 	_taught()
 	# (`--alone=1`: the garden's others left out of it, so that nothing but her is in the film)
 	if M._arg("alone") == "1":
 		for o in M._monsters.list.duplicate():
-			if is_instance_valid(o) and o != boss:
+			if is_instance_valid(o) and o != boss and o.kind != "pswan":
 				M._monsters.list.erase(o)
 				o.queue_free()
 	h.life = h.max_life
@@ -255,15 +289,18 @@ func _fight() -> void:
 		# (he walks up to her, and stands through her entrance: it is not his to swing in)
 		if boss.cine != null or boss.waits:
 			h.auto_attack = false
-			_go(boss.world - h.world if boss.waits and h.world.distance_to(boss.world) > 6.5 else Vector2.ZERO)
+			# (once her entrance has him, it walks him: boss_cine.gd `walk`)
+			if boss.cine == null or boss.cine.waiting:
+				_go(boss.world - h.world)
 			continue
 		_play()
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
+	h.auto_whirl = false
 	print("PRINCESSFIGHT %.1f s: %s; his life %d%% left; moves %s; flasks %d; the most of his pictures held %.1f MB; the longest frame %.0f ms" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), M._monsters.used, flasks, held / 1e6, slow])
 	var u := 0.0
 	var fell: Vector2 = boss.world
-	while u < 5.0:
+	while u < (float(M._arg("after")) if M._arg("after") != "" else 5.0):
 		# (he steps back from what comes up, to the side he is on)
 		var off: Vector2 = h.world - fell
 		_go((Vector2(1, -1) if off.x - off.y >= 0.0 else Vector2(-1, 1)) + off.normalized() * 0.4 if absf(off.x - off.y) < 3.6 and u < 1.2 else Vector2.ZERO)

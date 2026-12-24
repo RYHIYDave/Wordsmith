@@ -133,12 +133,20 @@ static func short_now(boss) -> bool:
 	return not BOSS_INTROS_ON_RETRY and boss != null and again.has(str(boss.kind))
 
 
-## His entrance, from his own file; {} for a kind with none.
-static func spec_of(kind: String) -> Dictionary:
+## His own file; or the one it names to be played in its place (`instead`, a static function of his file: a path, "" for none). Null for a kind with none.
+static func file_of(kind: String):
 	var path := "%s/%s.gd" % [DIR, kind]
 	if not ResourceLoader.exists(path):
-		return {}
+		return null
 	var sc = load(path)
+	if sc != null and sc.has_method("instead") and str(sc.instead()) != "":
+		return load(str(sc.instead()))
+	return sc
+
+
+## His entrance, from his own file; {} for a kind with none.
+static func spec_of(kind: String) -> Dictionary:
+	var sc = file_of(kind)
 	if sc == null:
 		return {}
 	var e = sc.get("ENTRANCE")
@@ -401,7 +409,7 @@ static func wait(boss, h, mn) -> void:
 	if not spec.has("wait"):
 		return
 	var W: Dictionary = spec["wait"]
-	var sc = load("%s/%s.gd" % [DIR, str(boss.kind)])
+	var sc = file_of(str(boss.kind))
 	if sc == null or not sc.has_method(str(W["at"])) or boss.art == null or not (boss.art.has(str(W["clip"])) or sc.has_method("own_figure")):
 		return
 	var at: Dictionary = sc.call(str(W["at"]), boss)
@@ -485,7 +493,7 @@ static func begin(boss, h, mn) -> float:
 	c.hero = h
 	c.main = mn
 	c.spec = spec_of(str(boss.kind))
-	c.own = load("%s/%s.gd" % [DIR, str(boss.kind)])
+	c.own = file_of(str(boss.kind))
 	c.long = float(c.spec["long"])
 	frame_on = Engine.get_frames_drawn()
 	frame_off = -1

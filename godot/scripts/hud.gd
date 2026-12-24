@@ -63,6 +63,8 @@ var T := {}  # ui/ui.ts THEME, as colours
 var P := {}  # art/palette.ts P
 var _t := 0.0
 var _banner_key := ""
+## (a film's: the INVENTORY button not drawn; never set by the game)
+static var FILM_CLEAR := false
 ## (LEVEL UP ON THE GEAR PAGE: the count on the INVENTORY button's badge as last drawn, 0 for none)
 var lv_badge := 0
 var _banner_at := -9.0
@@ -876,7 +878,8 @@ func _draw() -> void:
 		for k in [3, 2, 1]:
 			var a: float = (0.22 + 0.3 * g) * (4 - k) / 3.0
 			_box(lx - k, btn_y - k, iw + 2 * k, btn_h + 2 * k, Color(T["accent"], a), Color(T["accent"], a))
-	_button(lx, btn_y, iw, btn_h, inv_label, not _touching(), spare > 0, spare > 0 and int(floorf(_t * 2.0)) % 2 == 0)
+	if not FILM_CLEAR:
+		_button(lx, btn_y, iw, btn_h, inv_label, not _touching(), spare > 0, spare > 0 and int(floorf(_t * 2.0)) % 2 == 0)
 	_inv_button = Rect2(lx, btn_y, iw, btn_h)
 	# (THE FIRST BURN, guide.gd point 4: the prompt pointing at the INVENTORY button, as at the flask: its edge lit as it pulses, and
 	# the guide's arrow under it pointing up at it, there being no room over it)

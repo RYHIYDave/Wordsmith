@@ -20,6 +20,9 @@ import * as MASQUE from '../src/art/masque_anew';
 import { MIST as MASQUE_MIST } from '../src/art/masque_kit';
 import { MIST as HOUSE_MIST } from '../src/art/quiet_house_kit';
 import { CITY, layHouse } from '../src/art/quiet_house';
+import { FAR as GARDEN_MIST } from '../src/art/garden_anew';
+import { layGarden } from '../src/art/garden_things';
+import { CITY_DEEP } from '../src/art/garden_deep';
 
 export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover | MASQUE.Mover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number;
   /** What lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
@@ -107,6 +110,11 @@ export const PLACES: Record<string, Place> = {
     out: 'godot/assets/house_anew', layings: ['floor14'], deep: CITY, mist: HOUSE_MIST, heights: true, widest: 2560,
     lay: (name) => layHouse(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor14_things.json'),
       (read(`godot/assets/${name}/monsters.json`).monsters as { a1?: { bed: number; bt: number } }[]).filter((m) => m.a1?.bed === 1).map((m) => ({ tx: m.a1!.bt % 109, ty: Math.floor(m.a1!.bt / 109) }))),
+  },
+  // (floor 16, the Swan Gardens: open to the morning, and below its edge the city in the mist; what stands there by name, tools/floor16_things.ts)
+  garden: {
+    out: 'godot/assets/garden_anew', layings: ['floor16'], deep: CITY_DEEP, mist: GARDEN_MIST, widest: 2048,
+    lay: (name) => layGarden(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor16_things.json')) as Laid,
   },
 };
 /** Each thing of a look once (a thing sorted slice by slice is told many times). */

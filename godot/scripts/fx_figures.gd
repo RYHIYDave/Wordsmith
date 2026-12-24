@@ -328,6 +328,9 @@ func follow() -> void:
 		if listed or colours != null:
 			over.material = Anew.flat(sp) if listed else Numbered.flat(colours)
 			over.texture = sp.texture
+		elif colours != null:
+			over.material = Numbered.flat(colours)
+			over.texture = sp.texture
 		else:
 			if Ink.base(over.material) != _flat_material():
 				over.material = _flat_material()

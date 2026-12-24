@@ -122,3 +122,19 @@ a thing's own `v`; `heights`, `film` and a mover's `again` (tools/solid_places.t
   hang the rest unlit: many soft lamps run together into one yellow floor. Godot moves the rim a little with the lantern (`_draw_rims`).
 - **A face or a figure cut in a wall is seen from above and from one side.** Lean its face back (0.4) and turn it toward the eye (0.4), or its brow hides
   its eyes. Of two figures on both sides of a way the near one hides the far: one, on the far side, and nothing higher than a knee before it.
+
+## Added with floor 16 (the Swan Gardens: src/art/garden_anew.ts its light, ground and hedges, garden_things.ts what stands there, garden_deep.ts the city below, godot/scripts/garden_anew.gd)
+
+(Taken word for word: from floor 9's branch world.ts, godot_solid.ts, the packer, places_anew.gd, places_film.sh, places_sheet.py; its check_places.gd with a part for floor 16.)
+
+- **An hour that goes by the place, for nothing:** the floor is baked once in its last light; each other hour is one more list of colours made from it by a rule (`HOURS`: every tone laid by its
+  lightness on the hour's own ladder, a part of its own colour kept). Godot's `_mat` puts `hue(n, at)` in place of the one look-up in every shader of the place, the deep's too (`HUE`).
+- **A part with no sun at all:** `SKIN.within`. There the lamps are the light (`lamp`, `fall` -1: a pool with a rim); where the sun does fall a lamp is a stain on the ground: put it out.
+- **Water that mirrors what is darker than itself:** `SKIN.deepMirror`, with `S.mirror` 0.86 and `S.lit` for the water's own tone (else the sun on it makes it milk). A row left out here and there is its breath.
+- **A flat walk that is seen as terraces:** a wall 0.8 high fills its row of tiles; what is seen over it is the next lawn. The stair is a thing with `stand: false`: it climbs, and is walked over.
+- **One hedge out of many tiles:** `head` asks no side where the next tile is as high, or each tile has its own rim. The burning edge is `S.v` within three dots of the top of the shaded side.
+- **What has fallen (feathers, petals) is drawn in `floor`, not stood:** a thing on the ground, however small, lays a soft dark blot round itself.
+- **Many pieces that are one thing:** `together(d, f)` gives all that `f` stands one number: one piece, one draw.
+- **Land that ends in the air:** `foot` and a `deep` of the ordinary kind under an open sky (`SKIN.sky` without an entry's `sky`).
+- What went wrong first: small flowers as dots are pepper; tufts of one size on a grid are a vegetable bed (drifts, three sizes); blades all leaning one way are rain; a swan of stone seen from the
+  front is a heap: turn it to its side.

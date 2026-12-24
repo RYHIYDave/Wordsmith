@@ -347,6 +347,9 @@ func _case(kind: String) -> void:
 	for m in M._monsters.list:
 		if is_instance_valid(m) and not m.is_queued_for_deletion() and not m.boss and not before.has(int(m.id)):
 			left += 1
+	# (the Princess's own eleven, made again with her and round her as she waits, are not called up: act3/princess_fight.gd)
+	if left == 11 and M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.is_queued_for_deletion() and m.kind == "pswan").size() == 11:
+		left = 0
 	var gate_up: bool = int(d["want"]) == 1 if not d.is_empty() else not M._doors._met
 	if M.tower != null and M.tower.on():
 		gate_up = gate_up and not M.tower.shut

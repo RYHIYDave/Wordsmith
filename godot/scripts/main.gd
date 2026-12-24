@@ -2537,6 +2537,7 @@ const PlacesAnew := preload("res://scripts/places_anew.gd")
 const QuietAnew := preload("res://scripts/quiet_anew.gd")
 const MasqueAnew := preload("res://scripts/masque_anew.gd")
 const HouseAnew := preload("res://scripts/house_anew.gd")
+const GardenAnew := preload("res://scripts/garden_anew.gd")
 var prison_anew = null
 
 
@@ -2722,6 +2723,9 @@ func _build(where: String, arrive: String) -> void:
 		elif where == "final" and LastHall.LAST_ANEW and LastHall.made(LastHall.HERE, look.place):
 			# (the last hall, last_hall.gd)
 			prison_anew = LastHall.new()
+		# (and floor 16, the Swan Gardens, garden_anew.gd, by places_anew.gd)
+		if prison_anew == null and GardenAnew.here(PlacesAnew.ON, where, look.place):
+			prison_anew = GardenAnew.new()
 		if prison_anew != null:
 			prison_anew.main = self
 			prison_anew.hero = hero
@@ -5033,7 +5037,7 @@ func _fw_line(name: String, line: String, ok: bool) -> void:
 
 const ANEW_CHECKS := {"wsbossanew": "check_wsboss_anew", "cantorfights": "check_cantor_fight", "staganew": "check_stag_anew", "crierfight": "check_crier_fight", "cantoranew": "check_cantor_anew", "crieranew": "check_crier_anew", "ratkingking": "check_ratking_king",
 	"ratkingdeadly": "check_ratking_deadly", "ratkingmoves": "check_ratking_moves", "physiciananew": "check_physician_anew", "censoranew": "check_censor_anew", "physicianfight": "check_physician_fight",
-	"physiciandeadly": "check_physician_deadly", "princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew", "queenanew": "check_queen_anew",
+	"physiciandeadly": "check_physician_deadly", "princessfight": "check_princess_fight", "princessdeadly": "check_princess_deadly", "princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew", "queenanew": "check_queen_anew",
 	"stokeranew": "check_stoker_anew", "gkinganew": "check_gking_anew", "mothanew": "check_moth_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small",
 	"palacesmall": "check_palace_small", "smallanew": "check_small_anew", "turnkeyanew": "check_turnkey_anew", "sameoff": "check_same_off", "anew": "check_anew",
 	"pairpainted": "check_pair_anew"}
@@ -6450,6 +6454,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "lair":
 		await load("res://scripts/check_lair.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (FLOORS 6 TO 20 PAINTED ANEW: check_places.gd, `--floor=16`)
+	if _arg("only") == "places":
+		await load("res://scripts/check_places.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "prisonwhole":

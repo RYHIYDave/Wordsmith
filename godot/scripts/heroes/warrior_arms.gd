@@ -262,7 +262,7 @@ func _step_axes(dt: float) -> void:
 			h._break_props(int(p["skill"]), n, float(p["r"]))
 			if h.monsters != null:
 				for m in h.monsters.list:
-					if not is_instance_valid(m) or m.dead or (p["hit"] as Array).has(m) or m.state == "rise":
+					if not is_instance_valid(m) or m.dead or (p["hit"] as Array).has(m) or m.state == "rise" or m.passed:
 						continue
 					if m.world.distance_to(n) > float(p["r"]) + m.r:
 						continue

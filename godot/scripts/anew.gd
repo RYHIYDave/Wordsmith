@@ -19,7 +19,7 @@ const ROWS := {
 	"ratking": {"arg": "ratkinggiant", "of": "act2/ratking", "on": "RATKING_GIANT", "scene": "ratking", "intro": ["RATKING_INTRO", "ratkingintro"], "names": [], "quiet": 2.4},
 	"physician": {"arg": "physiciananew", "of": "physician_anew", "on": "PHYSICIAN_ANEW", "scene": "physician", "intro": ["PHYSICIAN_INTRO", "physicianintro"], "names": ["physician_anew", "physician_anew_next", "physician_fight"], "quiet": 3.3},
 	"censor": {"arg": "censoranew", "of": "censor_anew", "on": "CENSOR_ANEW", "scene": "censor", "intro": ["CENSOR_INTRO", "censorintro"], "names": ["censor_anew"], "quiet": 5.4},
-	"princess": {"arg": "princessanew", "of": "princess_anew", "on": "PRINCESS_ANEW", "scene": "princess", "intro": ["PRINCESS_INTRO", "princessintro"], "names": ["princess_anew"], "quiet": 3.0},
+	"princess": {"arg": "princessanew", "of": "princess_anew", "on": "PRINCESS_ANEW", "scene": "princess", "intro": ["PRINCESS_INTRO", "princessintro"], "names": ["princess_anew", "princess_fight"], "quiet": 3.0},
 	"prince": {"arg": "princeanew", "of": "prince_anew", "on": "PRINCE_ANEW", "scene": "prince", "intro": ["PRINCE_INTRO", "princeintro"], "names": ["prince_anew", "prince_fight"], "quiet": 3.7},
 	"gqueen": {"arg": "gqueenanew", "of": "gqueen_anew", "on": "GQUEEN_ANEW", "scene": "gqueen", "intro": ["GQUEEN_INTRO", "gqueenintro"], "names": ["gqueen_anew", "gqueen_anew_entrance"], "quiet": 3.5},
 	"gking": {"arg": "gkinganew", "of": "gking_anew", "on": "GKING_ANEW", "scene": "gking", "intro": ["GKING_INTRO", "gkingintro"], "names": ["gking_anew", "gking_anew_1", "gking_anew_2"], "quiet": 3.6},
@@ -60,6 +60,9 @@ static func flags(arg: Callable) -> void:
 		var R: Dictionary = ROWS[kind]
 		_flag(arg, R["arg"], R["of"], R["on"], R.has("alone") or R.has("apart"))
 		_flag(arg, R["intro"][1], "boss_cines/" + R["scene"], R["intro"][0], R.has("alone") or R.has("apart"))
+	# (her fight anew has a yes of its own: not BOSSES_ANEW's)
+	if arg.call("princessfight") != "":
+		_script("princess_anew").PRINCESS_FIGHT = arg.call("princessfight") == "1"
 	for w in WITH:
 		_flag(arg, w[0], w[1], w[2])
 	# (the Cantor's fight done over, off till his yes to it: never by BOSSES_ANEW)
@@ -87,9 +90,10 @@ const FIGHTS := {
 	"crier": {"on": [["crieranew", "crier_anew", "CRIER_ANEW"], ["crierfight", "act2/crier_fight", "CRIER_FIGHT"], ["crierintro", "boss_cines/crier", "CRIER_INTRO"]]},
 	"physician": {"on": [["physiciananew", "physician_anew", "PHYSICIAN_ANEW"], ["physicianfight", "physician_fight", "PHYSICIAN_FIGHT"], ["physicianintro", "boss_cines/physician", "PHYSICIAN_INTRO"]], "hall": 14},
 	"censor": {"on": [["censoranew", "censor_anew", "CENSOR_ANEW"], ["censorintro", "boss_cines/censor", "CENSOR_INTRO"]]},
+	"princess": {"on": [["princessanew", "princess_anew", "PRINCESS_ANEW"], ["princessfight", "princess_anew", "PRINCESS_FIGHT"], ["princessintro", "boss_cines/princess", "PRINCESS_INTRO"]], "hall": 16},
 	"prince": {"on": [["princeanew", "prince_anew", "PRINCE_ANEW"], ["princefight", "prince_anew", "PRINCE_FIGHT"], ["princeintro", "boss_cines/prince", "PRINCE_INTRO"]], "hall": 17},
 	"king": {"on": [["gkinganew", "gking_anew", "GKING_ANEW"], ["gkingintro", "boss_cines/gking", "GKING_INTRO"]]},
-	"moth": {"on": [["mothanew", "act3/moth_anew", "MOTH_ANEW"], ["mothintro", "boss_cines/moth", "MOTH_INTRO"]], "hall": 20},
+	"moth": {"on": [["mothanew", "act3/moth_anew", "MOTH_ANEW"], ["mothintro", "boss_cines/moth", "MOTH_INTRO"], ["mothlight", "act3/moth_anew_rig", "LIGHT"]], "hall": 20},
 	"wordsmith": {"on": [["wsbossanew", "act3/wsboss_anew", "WSBOSS_ANEW"], ["wsintro", "boss_cines/wsboss", "WS_INTRO"], ["lastanew", "last_hall", "LAST_ANEW"]]},
 }
 
@@ -99,7 +103,7 @@ static func new_fight(m, turnkey := false) -> bool:
 	var n: String = "turnkey" if turnkey else str({"gking": "king", "scraper": "pair", "quill": "pair", "wsboss": "wordsmith"}.get(m.kind, m.kind))
 	if not FIGHTS.has(n) or (n == "turnkey" and not turnkey):
 		return false
-	return FIGHTS[n]["on"].all(func(w): return "intro" in w[0] or w[0] == "lastanew" or "arrives" in w[0] or _script(w[1]).get(w[2]) == true)
+	return FIGHTS[n]["on"].all(func(w): return "intro" in w[0] or w[0] == "lastanew" or w[0] == "mothlight" or "arrives" in w[0] or _script(w[1]).get(w[2]) == true)
 
 
 ## (main.gd, once every other switch is read)
@@ -195,6 +199,8 @@ static func said(m, lift: float) -> float:
 static func quiet(m) -> float:
 	if m.h2 != null and m.h2.has_method("quiet"):
 		return m.h2.quiet()
+	if m.h2 != null and m.h2.has_method("fall_secs"):
+		return m.h2.fall_secs() + 0.3
 	return float(ROWS[m.kind].get("quiet", 0.0)) if on(m.kind) else 0.0
 
 

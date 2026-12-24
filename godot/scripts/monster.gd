@@ -50,6 +50,7 @@ const HideClip := preload("res://scripts/hide_clip.gd")
 const Anew := preload("res://scripts/anew.gd")
 const Stags := preload("res://scripts/stag_anew.gd")
 const CantorAnew := preload("res://scripts/act1/cantor_anew.gd")
+const PrincessAnew := preload("res://scripts/princess_anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 ## (floor 2's cell row's two figures, painted truly from all eight sides: scripts/cell_row.gd, behind CELL_ROW_LOOK, off)
 const CELL_ROW_FIGURES := ["irons8", "turnkey8", "turnkey_anew"]
@@ -142,7 +143,7 @@ const BOSS_AI := {
 	"swan": preload("res://scripts/act3/swan.gd"), "gardener": preload("res://scripts/act3/gardener.gd"),
 	"groom": preload("res://scripts/act3/groom.gd"), "pguard": preload("res://scripts/act3/pguard.gd"),
 	# (and its boss, the Princess)
-	"princess": preload("res://scripts/act3/princess.gd"),
+	"princess": preload("res://scripts/act3/princess.gd"), "pswan": preload("res://scripts/act3/pswan.gd"),
 	# (floor 17's: the masked dancers, the footmen, the Silent Order (floors 19 and 20 theirs too), and the Prince)
 	"dancer": preload("res://scripts/act3/dancer.gd"), "footman": preload("res://scripts/act3/footman.gd"),
 	"order": preload("res://scripts/act3/order.gd"), "prince": preload("res://scripts/act3/prince.gd"),
@@ -503,6 +504,8 @@ var cw_lost_t := 0.0
 var held_in := false
 ## (gone from sight by his own doing, the Censor painted anew: nothing of the hero's aims at him or reaches him: monsters.gd shut_in; he goes on)
 var unseen := false
+## (one no blow nor shot meets for now, though it stands or flies there: what is struck or shot goes by it: the Princess's swans, act3/pswan.gd; monsters.gd shut_in)
+var passed := false
 ## (FLOOR 4 LONGER, THE DIGGERS' BREACH: what it shows asleep, if not its idle: the lesser fleshmancer at work at his heap, "atHeap")
 var sleep_list := ""
 ## (BOSS INTROS, boss_cine.gd `wait`: a list of his that goes round as his stand does while he waits at his work for his entrance;
@@ -614,6 +617,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		elif kind == "fleshmancer" and FleshFight.on():
 			# (THE FLESHMANCER'S NEW FIGHT, off: rules of its own beside today's: flesh_fight.gd)
 			h2 = FleshFight.rules()
+		elif kind == "princess" and PrincessAnew.PRINCESS_FIGHT and PrincessAnew.PRINCESS_ANEW:
+			# (THE PRINCESS'S FIGHT ANEW, off: she fights with her swans: act3/princess_fight.gd)
+			h2 = load("res://scripts/act3/princess_fight.gd").new()
 		else:
 			h2 = BOSS_AI[kind].new()
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
@@ -1755,6 +1761,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 	if h2 != null and h2.has_method("more"):
 		dmg *= h2.more(self)
 	if h2 != null and h2.has_method("absorbs") and h2.absorbs(self):
+		# (one who shows it otherwise, and says it only now and then: the Princess)
+		if h2.has_method("tells_shield") and not h2.tells_shield(self):
+			return
 		# (the Drowned Eye's ward while an obelisk burns: in the siege's pink, game.ts damageMonster)
 		if kind == "eye":
 			_told_word("Shielded", 0.7, "#ff5fa8")
@@ -2942,7 +2951,7 @@ func _die() -> void:
 			h2.holds_loot(self, drops0)
 		elif boss and BOSS_DEATHS > 0 and not kind in BOSS_DEATHS_NOT:
 			# (floor 13's pair painted anew: all of it, its gold too, waits until the body has fallen: 1. `death_secs`: whose end is longer than his fall)
-			mgr.loot.boss_drops(drops0, world, h2.death_secs() if h2 != null and h2.has_method("death_secs") else h2.end_secs() if h2 != null and h2.has_method("end_secs") else (art.length("die") if art != null and art.has("die") else 0.0), 1 if (kind == "scraper" or kind == "quill") and Anew.on(kind) else BOSS_DEATHS)
+			mgr.loot.boss_drops(drops0, world, h2.death_secs() if h2 != null and h2.has_method("death_secs") else h2.end_secs() if h2 != null and h2.has_method("end_secs") else h2.fall_secs() if h2 != null and h2.has_method("fall_secs") else (art.length("die") if art != null and art.has("die") else 0.0), 1 if ((kind == "scraper" or kind == "quill") and Anew.on(kind)) or (h2 != null and h2.has_method("fall_secs")) else BOSS_DEATHS)
 			# (THE CARRION QUEEN PAINTED ANEW, her switch: all of it, her gold too, waits till she is gone over the edge)
 			if kind == "queen" and Anew.on(kind):
 				mgr.loot.wait_all(drops0, Anew.script_of(kind).DROPS_WAIT)
