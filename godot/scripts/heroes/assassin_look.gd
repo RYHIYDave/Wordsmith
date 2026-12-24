@@ -95,11 +95,16 @@ func _painted(c: CanvasItem) -> void:
 		var u: Vector2 = q["dir"]
 		if q["st"] == "home":
 			u = kit.h.world - Vector2(q["x"], q["y"])
+		elif q["st"] == "out" and q.has("j") and kit.h.fx.kit.clean():
+			u = u.rotated(float(q["j"]) * 0.09)
 		var f := _stab("stuck" if q["st"] == "in" and q["m"] != null else "dagger", u)
 		# (in somebody who is flung, it goes with them)
 		var on := Vector2.ZERO
-		if q["st"] == "in" and q["m"] != null and is_instance_valid(q["m"]):
+		if q["st"] == "in" and q["m"] != null and is_instance_valid(q["m"]) and kit.h.fx.kit.clean():
 			on = q["m"]._flung_off
+			# (and down with them)
+			if q["m"].dead:
+				on.y += 22.0
 		thing(c, f, at(Vector2(q["x"], q["y"]) + _aside(q), 36.0) + on, [f[4], f[5]])
 	for id in kit.marks:
 		var e: Dictionary = kit.marks[id]
