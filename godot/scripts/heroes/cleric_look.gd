@@ -18,11 +18,73 @@ var _walls := {}
 
 func _ready() -> void:
 	super()
+	# (after her: the iron is where this picture has it, not where the last one had)
+	process_priority = 50
+	_sheet = Sheet.new()
+	add_child(_sheet)
 	for q in ["", "frost", "storm"]:
 		var p := "res://assets/heroes/cleric_anew_fx%s.json" % ("_" + q if q != "" else "")
 		if FileAccess.file_exists(p):
 			_files[q] = JSON.parse_string(FileAccess.get_file_as_string(p))
 	D = _files.get("", {})
+
+
+## THE SHEET HER IRON TEARS (torn_sheet.gd): one, broad at the iron and tattered behind, along the way it went in the last pictures, in the colour of her word; with the new paint (attack_kit.gd clean).
+const Sheet := preload("res://scripts/torn_sheet.gd")
+const ROW := {"light": "cyan", "ember": "fire", "frost": "frost", "storm": "lightning"}
+var _sheet
+
+
+func _torn() -> void:
+	_sheet.begin()
+	var n_: String = kit._shown[0]
+	var L: Dictionary = kit.h.art.lists.get(n_, {})
+	var tap: bool = n_.begins_with("tap")
+	if L.is_empty() or L.get("tip") == null or not (tap or n_ in ["big_1", "big_2", "big_3", "big_go"]) or not kit.h.alive:
+		_sheet.end()
+		return
+	var i: int = kit._shown[1]
+	var from := i - 4
+	if tap:
+		from = maxi(from, roundi(float(L["hit"]) * float(L["fps"])) - 2)
+	elif n_ == "big_go":
+		from = maxi(from, 0)
+	var foot := at(kit.h.world, kit.h._lift)
+	var mid := foot - Vector2(0.0, 40.0)
+	var hit := roundi(float(L["hit"]) * float(L["fps"])) if L.get("hit") != null else 0
+	if tap and i > hit + 5:
+		_sheet.end()
+		return
+	# (where the iron was: [round her, how far off]; one that is much nearer her than both beside it, the chain slack for a picture, is led past)
+	var round_ := PackedFloat32Array()
+	var off := PackedFloat32Array()
+	for j in range(from, i + 1):
+		var p: Vector2 = kit.h.art.tip(n_, kit.h._side, posmod(j, int(L["n"])))
+		if p == Vector2.INF:
+			continue
+		var v := (foot + p * 2.0 - mid) * Vector2(1.0, 1.7)
+		round_.append(v.angle() if round_.is_empty() else round_[-1] + wrapf(v.angle() - round_[-1], -PI, PI))
+		off.append(v.length())
+	for j in range(1, off.size() - 1):
+		off[j] = maxf(off[j], minf(off[j - 1], off[j + 1]) * 0.9)
+	var tips := PackedVector2Array()
+	for j in off.size():
+		var steps := maxi(1, int(absf(round_[j] - round_[j - 1]) / 0.14)) if j > 0 else 1
+		for q in range(1, steps + 1):
+			var u := q / float(steps)
+			var was := maxi(0, j - 1)
+			tips.append(mid + Vector2.from_angle(lerpf(round_[was], round_[j], u)) * lerpf(off[was], off[j], u) / Vector2(1.0, 1.7))
+	var ages := PackedFloat32Array()
+	ages.resize(tips.size())
+	var back := 0.0
+	for j in range(tips.size() - 1, -1, -1):
+		if j < tips.size() - 1:
+			back += tips[j].distance_to(tips[j + 1])
+		ages[j] = 0.06 + back / 330.0 + (maxf(0.0, i - hit - 2) * 0.2 if tap else 0.0)
+	if back > 60.0:
+		var way: Array = Sheet.smooth(tips, ages)
+		_sheet.lay(way[0], way[1], mid, 24.0, 16.0, ROW.get(kit.fire_of(), "cyan"))
+	_sheet.end()
 
 
 func mine() -> bool:
@@ -305,7 +367,10 @@ func _flail(c: CanvasItem, from: Vector2, o: Vector2) -> void:
 
 func air_things(c: CanvasItem) -> void:
 	if mine():
-		_ribbon(c)
+		if kit.h.fx != null and kit.h.fx.kit.clean():
+			_torn()
+		else:
+			_ribbon(c)
 		if not _far_side():
 			_ward_on(c)
 		return

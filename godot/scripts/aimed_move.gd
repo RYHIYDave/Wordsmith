@@ -530,7 +530,7 @@ func pile(el := ""):
 	# (the attack kit on: of what his swipe's words or their meld are made of; nothing of theirs, his own cyan)
 	if el == "" and h.fx != null and h.fx.kit.ON:
 		var made: String = h.fx.kit.of_slot(2)
-		return parts.pile(h.fx, made if made != "own" else "")
+		return parts.pile(h.fx, made if made != "own" and not made.begins_with("page_") else "")
 	return parts.pile(h.fx, el if el != "" else str(h.loadout.r(2)["element"]))
 
 

@@ -782,6 +782,8 @@ func step(dt: float, hero) -> void:
 	if dead:
 		_dead_for += dt
 		_anim_t += dt
+		if not _flung.is_empty():
+			_fly_on(dt)
 		# (a boss's bar over him, still drawn from before he fell (one put down by other rules than its own death): wiped)
 		if _said_t > 0.0 or _bar_drawn:
 			_said_t = maxf(0.0, _said_t - dt)
@@ -1953,6 +1955,8 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 	var told := {"t": "hit", "x": world.x, "y": world.y, "amount": dmg, "crit": crit, "el": Words.look_el(el), "onHero": false, "heavy": heavy}
 	if not front.is_empty():
 		told["words"] = front
+	if dot:
+		told["dot"] = true
 	if poison:
 		told["poison"] = true
 	# (THE DAMAGE WORDS REWORKED, words.gd POISON_KIND: a hit of poison is told so, for its own look: fx.gd _hit, fx_shock.gd)
@@ -3138,6 +3142,35 @@ var _cut_at := Vector2.INF
 var _cut_mat: Material = null
 
 
+## THE FALLEN THROWN, AS THE PAGES SHOW IT (hero.gd hit_monster, painted_moves.gd ON): its picture alone flies `far` tiles along `way`, `high` dots up, turns over and comes down there. Where it lies by
+## the rules is where it fell.
+var _flung := {}
+var _flung_off := Vector2.ZERO
+
+
+func flung_by(way: Vector2, far: float, high: float) -> void:
+	if boss or not _flung.is_empty() or _sprite == null or mgr == null or mgr.map == null:
+		return
+	var k := 0.6 if elite else 1.0
+	far *= k
+	while far > 0.2 and not mgr.map.open_at(floori(world.x + way.x * far), floori(world.y + way.y * far)):
+		far -= 0.3
+	far = maxf(far, 0.0)
+	var on := Iso.to_screen(way.x, way.y) * far
+	_flung = {"on": on, "high": high * k, "t": 0.0, "dur": 0.3 + high * 0.003, "turn": (1.0 if on.x >= 0.0 else -1.0) * minf(1.5, high * 0.03)}
+
+
+func _fly_on(dt: float) -> void:
+	var t: float = float(_flung["t"]) + dt
+	if t - dt >= float(_flung["dur"]):
+		return
+	_flung["t"] = t
+	var k := clampf(t / float(_flung["dur"]), 0.0, 1.0)
+	_flung_off = (_flung["on"] as Vector2) * (1.0 - (1.0 - k) * (1.0 - k)) - Vector2(0.0, float(_flung["high"]) * 4.0 * k * (1.0 - k))
+	_place()
+	_sprite.rotation = float(_flung["turn"]) * sin(PI * k)
+
+
 ## (where it was when it was last placed)
 var _placed := Vector2.ZERO
 
@@ -3187,7 +3220,7 @@ func _place() -> void:
 			var c := MM.frenzy_at(MM.move_age(state, _t, _moves[_move]["windup"], _moves[_move]["recover"]))
 			var ahead := MM.picture_ahead(face)
 			shift = Vector2(-roundf((ahead.x - ahead.y) * 16.0 * c), -roundf((ahead.x + ahead.y) * 8.0 * c)) * 2.0
-		_sprite.position = Vector2(shift.x, shift.y - _lift) + tug
+		_sprite.position = Vector2(shift.x, shift.y - _lift) + tug + _flung_off
 
 
 func _show() -> void:

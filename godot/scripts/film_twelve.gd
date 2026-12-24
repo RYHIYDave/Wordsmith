@@ -137,7 +137,8 @@ func _still() -> void:
 			continue
 		var q: Array = _falls[m]
 		q[1] = float(q[1]) + dt
-		if float(q[1]) < 0.3:
+		# (the pages' own light on: the game throws them itself, monster.gd flung_by)
+		if float(q[1]) < 0.3 and not h.Painted.ON:
 			var to: Vector2 = m.world + (q[0] as Vector2) * dt * 9.0 * (1.0 - float(q[1]) / 0.3)
 			if M.map.open_at(floori(to.x), floori(to.y)):
 				m.world = to
@@ -249,6 +250,12 @@ func run(main, hero, d: String) -> void:
 					_to_near()
 				var m = _nearest()
 				h.touch_aim = {} if m == null else {0: m.world, 1: _middle()}
+				# (whom his ring burns lives till he tears it out of them)
+				if c == "demon":
+					for q in foes_:
+						if is_instance_valid(q) and not q.dead:
+							q.life = 1e6 if t < 0.7 else 1.0
+							q.burn_t = 2.0
 				h.auto_whirl = t < 0.85)
 			h.auto_whirl = false
 			print("SECOND %s %d of %d left" % [c, foes_.filter(func(m): return is_instance_valid(m) and not m.dead).size(), foes_.size()])
@@ -262,13 +269,15 @@ func run(main, hero, d: String) -> void:
 				m.queue_free()
 		foes_ = []
 		# (her turrets would have the third wave before her rockets do)
-		if c == "tinkerer":
+		# (nor what is left of his rain and of her orb: the great move is to be seen whole)
+		if c in ["tinkerer", "ranger", "mage"]:
 			h.kit._clear_own()
 		h._turn(side)
 		_wave(THIRD[c], 0.85)
 		h.aim_hold.start(side, "test")
 		await _play(0.05)
-		await _play(2.0, func(t: float) -> void:
+		# (all three steps of it: the last at 2.4 s)
+		await _play(2.55, func(t: float) -> void:
 			if not h.big.held():
 				return
 			if c in ["mage", "spellslinger"]:

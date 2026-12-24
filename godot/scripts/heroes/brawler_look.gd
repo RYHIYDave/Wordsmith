@@ -235,6 +235,9 @@ func _step(dt: float) -> void:
 
 ## (veteran_fx.ts burstOn) A burst on one struck (and, under a heavy blow, a ring along the floor), a little toward the blow.
 func _burst_on(p: Dictionary, s: Dictionary, at: Vector2, n: int) -> void:
+	# (as his page shows it, the light of the pages on: it lays its own torn light where a blow goes in: page_light.gd struck)
+	if kit != null and kit.h.fx != null and is_instance_valid(kit.h.fx) and kit.h.fx.kit.page_of(kit.h) != "":
+		return
 	var o := Vector2(p["x0"], p["y0"])
 	var z := 26.0
 	if s["o"] != null:
