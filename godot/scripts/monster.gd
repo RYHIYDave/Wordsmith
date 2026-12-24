@@ -634,6 +634,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		elif kind == "crier" and CrierFight.on():
 			# (THE CRIER'S NEW FIGHT, off: act2/crier_fight.gd)
 			h2 = CrierFight.new()
+		elif kind == "ratking" and preload("res://scripts/act2/ratking_fight.gd").on():
+			# (THE RAT KING, A HEAP OF RATS TIED BY THEIR TAILS, off: act2/ratking_fight.gd)
+			h2 = load("res://scripts/act2/ratking_fight.gd").new()
 		elif kind == "physician" and preload("res://scripts/physician_fight.gd").on():
 			# (THE PHYSICIAN'S NEW FIGHT, off: physician_fight.gd)
 			h2 = load("res://scripts/act2/ph_fight.gd").new()

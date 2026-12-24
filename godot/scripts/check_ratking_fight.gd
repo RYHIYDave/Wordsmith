@@ -1,0 +1,411 @@
+## THE RAT KING'S NEW FIGHT (act2/ratking_fight.gd), played: `--only=ratkingfight --ratkingfight=1 --placesanew=12 --what=<..> --shots=<ABS dir> --phone=1266x585 --touch=1`.
+##   `--what=moves`  each move begun and pictured at the seconds MOVES says (`--pose=string`: one of them; `--size=1`: at half)
+##   `--what=play`   a fight played by the hand below: `--hand=good|middling|never|far`, `--secs=70`, `--cls=`, `--seed=`, `--life=0.6`; `--order=string,tower,...` his moves one after
+##                   the other; `--quick=2` the hero's blows count so many times; `--fell=60` he falls then; `--frames=<dir>`; `--sounds=<file>`; `--musicto=<wav>`; `--ratkingintro=1` from his entrance on
+##   `--what=hard`   six heroes, two hands (tools/ratking_hard.sh): `--cls=`, `--hand=`, `--fights=`
+extends "res://scripts/check_boss_profile.gd"
+
+const Talents := preload("res://scripts/talents.gd")
+const MOVES := {
+	"rest": ["", [0.3, 1.2, 2.2], Vector2(4.6, 0.6)], "walk": ["walk", [0.4, 0.9, 1.4, 1.9], Vector2(9.5, 0.0)],
+	"string": ["string", [0.3, 0.55, 0.75, 0.9, 1.0, 1.15, 1.35, 1.9], Vector2(3.6, 0.4)], "shake": ["shake", [0.3, 0.6, 0.9, 1.1, 1.5, 2.2], Vector2(7.0, 0.5)],
+	"roll": ["roll", [0.3, 0.8, 1.15, 1.4, 1.8, 2.2, 2.8, 3.6], Vector2(5.0, 0.6)], "tower": ["tower", [0.3, 0.8, 1.2, 1.6, 1.8, 1.96, 2.2], Vector2(5.0, 0.2)],
+	"star": ["star", [0.15, 0.4, 1.0, 2.0, 2.8, 3.05, 3.3], Vector2(3.2, 1.4)], "river": ["river", [0.4, 0.9, 1.6, 2.6, 3.6, 4.6, 5.4], Vector2(4.4, 0.0)],
+	"end": ["end", [0.2, 0.6, 1.2, 2.0, 3.0, 4.0, 5.0, 6.0], Vector2(3.8, 1.4)],
+}
+
+var boss
+var F
+var hand := "good"
+var reach := 2.6
+var _id := ""
+var _saw := true
+var _late := 0.0
+var _sounds: Array = []
+var _voice := -1
+var _side := 1.0
+
+
+func run(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	kind = "ratking"
+	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
+	var cls: String = M._arg("cls") if M._arg("cls") != "" else "warrior"
+	match M._arg("what"):
+		"hard":
+			await _hard()
+		"moves":
+			await _begin(cls)
+			await _moves()
+		_:
+			await _begin(cls, M._arg("ratkingintro") == "1")
+			await _film()
+
+
+func _begin(cls: String, intro := false) -> void:
+	await _trial(cls, 12)
+	h = M.hero
+	if M.sight != null:
+		M.sight.see_all()
+	boss = _boss_of()
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m) and m != boss:
+			M._monsters.take_off(m)
+	await M._wait(0.2)
+	_plain()
+	_seasoned()
+	h.stats.erase("dodge")
+	M.loot.derive()
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	F = boss.h2
+	reach = 2.9 if cls in ["warrior", "brawler"] else 5.0
+	var mid: Vector2 = boss.world
+	for r in M.map.rooms:
+		if r["kind"] == "boss":
+			mid = Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0)
+			print("RKF his hall %s, he at %s" % [r, boss.world])
+	if intro:
+		return
+	boss.waits = false
+	boss.world = M._free_near(mid)
+	h.world = boss.world + Vector2(4.5, 1.5)
+	h._place()
+	boss.wake_up()
+	var w := 0.0
+	while (boss.waits or w < 0.6) and w < 12.0:
+		h.life = h.max_life
+		h.barrier = h.max_barrier
+		await M.get_tree().process_frame
+		w += M.get_process_delta_time()
+
+
+## (as a player that far on: every point spent, no word waiting)
+func _seasoned() -> void:
+	h.walked = 50.0
+	M.loot.taught = true
+	M.loot.meld_taught = true
+	M.loot.points = 0
+	M.loot.words = {}
+	var guard := 0
+	while Talents.spent(h.cls, h.talents) < Talents.points(M.loot.talent_level()) and guard < 40:
+		guard += 1
+		var took := false
+		for tl in Talents.tree(h.cls)["talents"]:
+			var id: String = tl["id"]
+			if Talents.ported(h.cls, id) and not h.talents.has(id) and Talents.take_problem(h.cls, M.loot.talent_level(), h.talents, id) == "":
+				h.talents.append(id)
+				took = true
+				break
+		if not took:
+			break
+	h.talents_changed()
+
+
+func _snap(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	M.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, name])
+
+
+func _moves() -> void:
+	h.unhurt = true
+	var home: Vector2 = boss.world
+	for id in MOVES:
+		if M._arg("pose") != "" and not id in M._arg("pose").split(","):
+			continue
+		var Q: Array = MOVES[id]
+		F.go(boss, "")
+		F.heap.become("pile")
+		F.rest = 99.0
+		boss.world = home
+		boss.life = boss.max_life * ([1.0, 0.6, 0.3][int(M._arg("size"))] if M._arg("size") != "" else 1.0)
+		var way := Vector2(1, -1).normalized() if M._arg("way") == "" else Vector2.from_angle(deg_to_rad(float(M._arg("way"))))
+		h.world = home + way * Q[2].x + way.orthogonal() * Q[2].y
+		h.life = h.max_life
+		h._place()
+		h._turn((home - h.world).normalized())
+		boss.face = way
+		var w := 0.0
+		while w < 1.6:
+			await M.get_tree().process_frame
+			w += M.get_process_delta_time()
+			F.rest = 99.0
+			boss.world = home
+		var t0: float = F.clock
+		if id == "end":
+			boss.hurt(1e9)
+		elif Q[0] != "" and Q[0] != "walk":
+			F.go(boss, Q[0])
+		var i := 0
+		var u := 0.0
+		while i < Q[1].size() and u < 12.0:
+			await M.get_tree().process_frame
+			u += M.get_process_delta_time()
+			F.rest = 99.0
+			if Q[0] == "":
+				boss.world = home
+			if u >= float(Q[1][i]):
+				await _snap("%s_%d" % [id, i])
+				i += 1
+		print("RKF pose %s: %.2f to %.2f, told %s" % [id, t0, F.clock, F.told])
+	print("RKF MOVES done")
+
+
+func _film() -> void:
+	hand = M._arg("hand") if M._arg("hand") != "" else "good"
+	if hand == "far":
+		reach = 6.0
+	var rec: AudioEffectRecord = null
+	if M._arg("musicto") != "":
+		rec = AudioEffectRecord.new()
+		AudioServer.add_bus(1)
+		AudioServer.set_bus_name(1, "MusicTap")
+		AudioServer.set_bus_send(AudioServer.get_bus_index("Music"), "MusicTap")
+		AudioServer.add_bus_effect(1, rec)
+		rec.set_recording_active(true)
+	print("RKF WALKS IN %d" % Engine.get_process_frames())
+	var w := 0.0
+	while w < 30.0 and (boss.waits or boss.cine != null):
+		if boss.cine == null or boss.cine.waiting:
+			_go(boss.world - h.world)
+		await _frame()
+		w += M.get_process_delta_time()
+	_go(Vector2.ZERO)
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	if M._arg("life") != "":
+		boss.life = boss.max_life * float(M._arg("life"))
+	var order: Array = Array(M._arg("order").split(",")) if M._arg("order") != "" else []
+	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 90.0
+	var full: float = h.max_life + h.max_barrier
+	var last: float = h.life + h.barrier
+	var t := 0.0
+	var worst := 0.0
+	var was := ""
+	var was_life: float = boss.life
+	var draws := 0.0
+	var slow := 0.0
+	print("RKF FROM %d: his life %d, the hero's %d" % [Engine.get_process_frames(), boss.life, full])
+	while t < secs and is_instance_valid(boss) and not boss.dead and h.alive:
+		await _frame()
+		var dt: float = M.get_process_delta_time()
+		t += dt
+		_hear(t)
+		draws = maxf(draws, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+		slow = maxf(slow, Performance.get_monitor(Performance.TIME_PROCESS))
+		if not order.is_empty() and F.move == "" and F.rest <= 0.05:
+			F.go(boss, order.pop_front())
+		if M._arg("quick") != "" and boss.life < was_life:
+			boss.life = maxf(1.0, was_life - (was_life - boss.life) * float(M._arg("quick")))
+		if M._arg("fell") != "":
+			boss.life = minf(boss.life, 1.0) if t > float(M._arg("fell")) else maxf(boss.life, boss.max_life * 0.05)
+		was_life = boss.life
+		if F.move != was:
+			was = F.move
+			print("RKF   %.2f (%d): %s; his life %d%%, the hero's %d%%, %.1f apart, size %d" % [t, Engine.get_process_frames(), was, roundi(100.0 * boss.life / boss.max_life), roundi(100.0 * (h.life + h.barrier) / full), h.world.distance_to(boss.world), F.size])
+		var now: float = h.life + h.barrier
+		if now < last - 1.0:
+			worst = maxf(worst, (last - now) / full)
+			print("RKF   %.2f: struck in %s: %.1f%%" % [t, F.move, 100.0 * (last - now) / full])
+		last = now
+		if h.life < h.max_life * 0.4 and M.loot.potions > 0:
+			M.loot.drink()
+		_play(dt)
+	_go(Vector2.ZERO)
+	h.auto_attack = false
+	h.auto_whirl = false
+	print("RKF END %d: %.1f s, %s, worst blow %.1f%%, told %s, %d draw calls at most, slowest step %.1f ms; diary %s" % [Engine.get_process_frames(), t, "HE IS DEAD" if not is_instance_valid(boss) or boss.dead else ("THE HERO FELL" if not h.alive else "his life %d%%" % roundi(100.0 * boss.life / boss.max_life)), 100.0 * worst, F.told, draws, slow * 1000.0, F.diary])
+	var u := 0.0
+	while u < (9.5 if not is_instance_valid(boss) or boss.dead else 0.3):
+		await _frame()
+		u += M.get_process_delta_time()
+		_hear(t + u)
+	if rec != null:
+		rec.set_recording_active(false)
+		rec.get_recording().save_to_wav(M._arg("musicto"))
+	if M._arg("sounds") != "":
+		var f := FileAccess.open(M._arg("sounds"), FileAccess.WRITE)
+		f.store_string(JSON.stringify(_sounds, " "))
+		f.close()
+
+
+func _frame() -> void:
+	await M.get_tree().process_frame
+	if M._arg("frames") != "":
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), Engine.get_process_frames()], 0.93)
+
+
+## Every sound begun since the last picture, and whose it is.
+func _hear(t: float) -> void:
+	var sfx = h.sfx
+	if _voice < 0:
+		_voice = sfx._next
+	while _voice != sfx._next:
+		var p: AudioStreamPlayer = sfx._voices[_voice]
+		_voice = (_voice + 1) % sfx.VOICES
+		if p.stream == null:
+			continue
+		_sounds.append({"t": snappedf(t, 0.01), "frame": Engine.get_process_frames(), "name": p.stream.resource_path.get_file().get_basename(), "file": p.stream.resource_path.trim_prefix("res://"), "pitch": snappedf(p.pitch_scale, 0.001), "db": snappedf(p.volume_db, 0.1), "who": "his" if "rk_" in p.stream.resource_path or "ratking" in p.stream.resource_path else "other", "move": F.move if F != null else ""})
+
+
+func _go(way: Vector2) -> void:
+	h.auto_dir = Iso.to_screen(way.x, way.y).normalized() if way.length() > 0.01 else Vector2.ZERO
+	if M._touch != null and M._touch.on:
+		var st: Dictionary = M._touch.stick
+		st["active"] = way.length() > 0.01
+		st["ox"] = -400.0
+		st["dx"] = h.auto_dir.x
+		st["dy"] = h.auto_dir.y
+
+
+# --- THE HAND THAT PLAYS HIM ---
+# good: sees all in time, and plays the clever answers. middling: sees four blows in seven, and those a third of a second after they begin; never: only fights;
+# far: keeps six tiles off, shoots, and steps out of what he sees as the middling one does.
+
+func _play(dt: float) -> void:
+	_go(Vector2.ZERO)
+	h.auto_attack = false
+	h.auto_whirl = false
+	var p: Vector2 = h.world
+	if F.move != _id:
+		_id = F.move
+		_saw = randf() < 0.57
+		_late = 0.0
+		_side = 1.0 if randf() < 0.5 else -1.0
+	_late += dt
+	var sees := hand == "good" or (hand in ["middling", "far"] and _saw and _late > 0.3)
+	var to: Vector2 = boss.world - p
+	var d := to.length()
+	if h.held > 0.0:
+		h._turn(to.normalized())
+		h.auto_attack = d < reach
+		return
+	if sees and F.move == "string":
+		# (over it as it comes, towards him)
+		var s: float = F.string_in(boss, p)
+		if s < 0.17 and h._lunge_cd <= 0.0:
+			h.auto_lunge = p + (to.normalized() * 1.2 + to.normalized().orthogonal() * float(F.K["s"]) * -1.6)
+			return
+	elif sees and F.move == "river" and F.heap.P.has("c") and not F.K.has("down") and F.t > 0.5:
+		var kp: Vector2 = Vector2(F.heap.king.pos.x, F.heap.king.pos.y)
+		if hand == "good" and F.t > 1.6:
+			var tk: Vector2 = kp - p
+			if tk.length() > reach - 1.1:
+				_go(tk)
+			h._turn(tk.normalized())
+			h.auto_attack = tk.length() < reach
+			return
+		var g := Vector2.from_angle(float(F.heap.P["gap"]) + float(F.K["w"]) * 0.2)
+		var spot: Vector2 = F.heap.P["c"] + g * (float(F.heap.P["R"]) + (0.2 if F.t > 3.2 else -1.4))
+		if p.distance_to(spot) > 0.3:
+			_go(spot - p)
+		h._turn((kp - p).normalized())
+		h.auto_attack = kp.distance_to(p) < reach
+		return
+	elif sees and F.danger(boss, p, 0.8 if hand == "good" else 0.6):
+		var best := Vector2.ZERO
+		var best_d := INF
+		for i in 16:
+			var w := Vector2.from_angle(i * TAU / 16.0)
+			for k in range(1, 18):
+				var q := p + w * 0.35 * k
+				if not M._monsters.clear(q.x, q.y, 0.3):
+					break
+				if not F.danger(boss, q, 1.0):
+					var c: float = 0.35 * k
+					if c < best_d:
+						best_d = c
+						best = w
+					break
+		if best != Vector2.ZERO:
+			_go(best)
+			if best_d > 1.4 and h._lunge_cd <= 0.0:
+				h.auto_lunge = p + best * 3.0
+			return
+	if hand == "far" or reach > 3.0:
+		var want := reach
+		if d > want + 0.7:
+			_go(to)
+		elif d < want - 0.9 and M._monsters.clear(p.x - to.x / d * 0.8, p.y - to.y / d * 0.8, 0.3):
+			_go(-to)
+		h._turn(to.normalized())
+		h.auto_attack = d < want + 1.6
+		h.auto_whirl = h.auto_attack and M._arg("frames") == ""
+		return
+	# (near; in a film beside him, never between him and the camera; where he is thin, there)
+	var spot: Vector2 = boss.world - to.normalized() * 2.0
+	if hand == "good":
+		if F._weak == "thin":
+			spot = boss.world + Vector2.from_angle(F.heap.thin_a) * 2.1
+		elif M._arg("frames") != "":
+			var a := Vector2(1, -1).normalized()
+			spot = boss.world + (a if to.dot(a) < 0.0 else -a).rotated(0.25) * 2.2
+	var off: Vector2 = p - boss.world
+	var turn := off.angle_to(spot - boss.world)
+	if absf(turn) > 0.35 and d < 4.5:
+		_go(off.normalized().rotated(signf(turn) * PI / 2.0) + off.normalized() * clampf(2.3 - d, -0.6, 0.8))
+	elif p.distance_to(spot) > 0.45:
+		_go(spot - p)
+	if p.distance_to(spot) <= 0.9 or d < 2.5:
+		h._turn(to.normalized())
+	h.auto_attack = d < reach
+	h.auto_whirl = d < 2.4 and M._arg("frames") == ""
+
+
+# --- how hard ---
+
+func _hard() -> void:
+	var all := ["warrior", "brawler", "mage", "ranger", "warlock", "tinkerer"]
+	var fights := int(M._arg("fights")) if M._arg("fights") != "" else 1
+	for cls in (M._arg("cls") if M._arg("cls") != "" else ",".join(all)).split(","):
+		for q in (M._arg("hand") if M._arg("hand") != "" else "middling,never").split(","):
+			for n in fights:
+				seed(7000 + 31 * all.find(cls) + 1000 * n + (5 if q == "middling" else 0))
+				await _one(cls, q, n)
+	print("RKHARD DONE")
+
+
+func _one(cls: String, q: String, n: int) -> void:
+	hand = q
+	await _begin(cls)
+	if q == "far":
+		reach = 6.0
+	h.practice = true
+	M.loot.potions = M.loot.POTIONS
+	if M._touch != null:
+		M._touch.on = false
+	var whole: float = h.max_life + h.max_barrier
+	var last: float = h.life + h.barrier
+	var t := 0.0
+	var worst := 0.0
+	var flasks := 0
+	var fell := false
+	var drank := false
+	var was: float = h.life
+	var by := {}
+	while t < 200.0 and is_instance_valid(boss) and not boss.dead:
+		await M.get_tree().process_frame
+		var dt: float = M.get_process_delta_time()
+		t += dt
+		var now: float = h.life + h.barrier
+		if now < last - 1.0:
+			worst = maxf(worst, (last - now) / whole)
+			by[F.move] = snappedf(float(by.get(F.move, 0.0)) + (last - now) / whole, 0.01)
+		last = now
+		if not h.alive or h.life >= h.max_life - 0.5 and was < h.max_life * 0.5 and not drank:
+			fell = true
+			break
+		drank = false
+		was = h.life
+		if h.life < h.max_life * 0.35 and M.loot.potions > 0:
+			M.loot.drink()
+			flasks += 1
+			drank = true
+		_play(dt)
+	_go(Vector2.ZERO)
+	h.auto_attack = false
+	h.auto_whirl = false
+	print("RKHARD " + JSON.stringify({"cls": cls, "hand": q, "n": n, "won": not is_instance_valid(boss) or boss.dead, "fell": fell, "t": roundi(t), "left": roundi(100.0 * boss.life / boss.max_life) if is_instance_valid(boss) else 0, "flasks": flasks, "worst": worst, "by": by, "told": F.told, "max": roundi(boss.max_life) if is_instance_valid(boss) else 0, "washed": F.diary.filter(func(x): return x[1] == "washed").size()}))

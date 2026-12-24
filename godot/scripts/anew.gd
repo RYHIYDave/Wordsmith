@@ -98,6 +98,7 @@ const FIGHTS := {
 	"eye": {"on": [["eyefight", "act1/eye_feast", "EYE_FIGHT"], ["eyeanewintro", "boss_cines/eye_anew", "EYE_ANEW_INTRO"]], "hall": 10},
 	"chieftain": {"on": [["chiefanew", "chief_anew", "CHIEF_ANEW"], ["chiefarrives", "boss_cines/warchief", "CHIEF_ARRIVES"]], "hall": 9},
 	"crier": {"on": [["crieranew", "crier_anew", "CRIER_ANEW"], ["crierfight", "act2/crier_fight", "CRIER_FIGHT"], ["crierintro", "boss_cines/crier", "CRIER_INTRO"]]},
+	"ratking": {"on": [["ratkingfight", "act2/ratking_fight", "RATKING_FIGHT"], ["ratkingintro", "boss_cines/ratking", "RATKING_INTRO"]], "hall": 12},
 	"physician": {"on": [["physiciananew", "physician_anew", "PHYSICIAN_ANEW"], ["physicianfight", "physician_fight", "PHYSICIAN_FIGHT"], ["physicianintro", "boss_cines/physician", "PHYSICIAN_INTRO"]], "hall": 14},
 	"censor": {"on": [["censoranew", "censor_anew", "CENSOR_ANEW"], ["censorintro", "boss_cines/censor", "CENSOR_INTRO"]]},
 	"princess": {"on": [["princessanew", "princess_anew", "PRINCESS_ANEW"], ["princessfight", "princess_anew", "PRINCESS_FIGHT"], ["princessintro", "boss_cines/princess", "PRINCESS_INTRO"]], "hall": 16},

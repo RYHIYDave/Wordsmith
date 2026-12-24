@@ -74,6 +74,12 @@ var clock := 0.0
 var thin_a := 0.0
 var thin := 0.0
 var bare := 0.0
+## (he shakes himself; they snap back at once; the tower's shadow on the floor)
+var shake := 0.0
+var rush := 0.0
+var shade := 0.0
+var _puffs: Array = []
+var _lit := {}
 var under: Node2D
 var seen := true
 var _seats := {}
@@ -186,6 +192,8 @@ func free_all() -> void:
 
 func _exit_tree() -> void:
 	free_all()
+	if zoom != 1.0 and hero != null and is_instance_valid(hero) and hero._cam != null:
+		hero._cam.zoom = Vector2.ONE
 
 
 # --- seats ---
@@ -448,9 +456,9 @@ func _process(dt: float) -> void:
 func step(dt: float) -> void:
 	if m != null and not is_instance_valid(m):
 		return
+	_camera(dt)
 	clock += dt
 	ft += dt
-	thin = move_toward(thin, 0.0, 0.0)
 	knot_kick = move_toward(knot_kick, 0.0, dt * 3.0)
 	_smash = move_toward(_smash, 0.0, dt * 4.0)
 	var n := 0
@@ -465,10 +473,19 @@ func step(dt: float) -> void:
 		_goes(r, n, dt, hp)
 	_king_goes(dt, hp)
 	_jars_go(dt)
+	for q in _puffs:
+		q["t"] += dt
+	_puffs = _puffs.filter(func(q): return q["t"] < q["life"])
+	for k in _lit.keys():
+		_lit[k] -= dt * 6.0
+		if _lit[k] <= 0.0:
+			_lit.erase(k)
 	under.queue_redraw()
 
 
 func quick() -> float:
+	if rush > 0.0:
+		return 17.0
 	return {"pile": 7.0, "walk": 9.0, "wheel": 16.0, "tower": 9.0, "star": 14.0, "ring": 9.0}.get(form, 8.0)
 
 
@@ -493,6 +510,9 @@ func _goes(r: Rat, n: int, dt: float, hp: Vector2) -> void:
 	if not own and form == "pile":
 		# (he breathes; and now and then one shifts its place)
 		to += u * 0.035 * sin(clock * 2.2 + r.u * TAU)
+		if shake > 0.0:
+			# (from his head to his tail)
+			to += _turned(Vector3(0, 0.32 * sin(clock * 38.0 - float(q["p"].x) * 1.4) * (0.4 + float(q["p"].z) * 0.5), 0)) * shake
 		if thin > 0.0 and q["out"]:
 			var w := clampf(1.0 - absf(angle_difference(thin_a - yaw, q["a"])) / 0.75, 0.0, 1.0)
 			to -= Vector3(u.x, u.y, 0.0) * 0.75 * w * thin
@@ -505,7 +525,7 @@ func _goes(r: Rat, n: int, dt: float, hp: Vector2) -> void:
 	else:
 		r.pos += d * (1.0 - exp(-dt * k))
 		var v := (r.pos - was).length() / maxf(dt, 0.0001)
-		var most: float = q.get("most", 11.0)
+		var most: float = q.get("most", 11.0 if rush <= 0.0 else 30.0)
 		if v > most:
 			r.pos = was + (r.pos - was) * (most / v)
 	var moved := r.pos - was
@@ -591,12 +611,21 @@ func _paint(r: Rat) -> void:
 		var o := Vector2(r.pos.x - at.x, r.pos.y - at.y)
 		k *= lerpf(1.0, 0.72, clampf((o.x - o.y) * 0.707 / 2.6, 0.0, 1.0)) * lerpf(0.86, 1.04, clampf(r.pos.z / 2.0, 0.0, 1.0))
 	r.s.self_modulate = Color(k, k, lerpf(minf(1.0, k * 1.08), k, k), [1.0, 0.96, 0.92, 0.88][r.coat])
+	if _lit.has(r.i):
+		var w: float = 1.0 + 1.3 * float(_lit[r.i])
+		r.s.self_modulate = Color(k * w, k * w, k * w, r.s.self_modulate.a)
 	# its tail
 	r.line = PackedVector2Array()
 	if r.pose != "b":
 		var rump := r.pos - r.f * 0.4 * L + r.up * 0.03
 		var a := px(rump) - r.n.position
-		if r.tied and knot_on > 0.5:
+		if r.role != null and r.has_meta("rope") and r.pose in ["f", "r"] and r.rt < 1.6:
+			# (tied to the next one's tail)
+			var q: Array = r.get_meta("rope")
+			var b := px(q[1]) - r.n.position
+			for i in 5:
+				r.line.append((a.lerp(b, i / 4.0) + Vector2(0, 3.0 * sin(i / 4.0 * PI))).round())
+		elif r.tied and knot_on > 0.5:
 			var to := knot_at + (rump - knot_at).normalized() * 0.45
 			var b := px(to) - r.n.position
 			var mid := (a + b) * 0.5 + (Vector2.ZERO if r.taut > 0.5 else (Vector2(0, -7) + Vector2(sin(clock * 1.7 + r.u * 9.0) * 3.0, 0)))
@@ -769,6 +798,11 @@ func _draw_under() -> void:
 		var k := {"pile": 1.0, "walk": 1.05, "wheel": 0.72, "tower": 0.55}[form] as float
 		var c := Iso.to_screen(at.x, at.y)
 		under.draw_texture_rect(_dark, Rect2(c - Vector2(148, 78) * g * k, Vector2(296, 156) * g * k), false)
+	if shade > 0.0:
+		_draw_shade()
+	if _aimed():
+		_draw_ring()
+	_draw_dust()
 	for r in rats:
 		if r.gone or r.pos.z > 2.6 or (form == "pile" and r.role == null):
 			continue
@@ -778,3 +812,192 @@ func _draw_under() -> void:
 	if king != null and not king.gone and king.pos.z < 0.6:
 		var c := Iso.to_screen(king.pos.x, king.pos.y)
 		under.draw_texture_rect(_dark, Rect2(c - Vector2(26, 12), Vector2(52, 24)), false, Color(1, 1, 1, 0.8))
+
+
+## The gold ring of whom the hero has in his eye, under him (touch.gd _lock_ring, line for line).
+const Touch := preload("res://scripts/touch.gd")
+
+
+func _aimed() -> bool:
+	if m == null or m.dead or m.get("cine") != null or m.mgr == null or m.mgr.main == null or form in ["none", "ring"]:
+		return false
+	var T = m.mgr.main._touch if m.mgr.main.get("_touch") != null else m.mgr.main.get("touch")
+	return T != null and T.get("lock") == m and T.mode != "tap"
+
+
+func _draw_ring() -> void:
+	var R: float = 2.75 * lerpf(0.55, 1.0, float(BIG[size])) if form != "star" else 1.0
+	var c := Iso.to_screen(at.x, at.y)
+	var n := roundi(R * 16.0) * 4
+	var quarter := n / 4
+	var lit := roundi(quarter * 0.62)
+	var turn := floori(Time.get_ticks_msec() / 100.0)
+	for i in n:
+		var k := posmod(i - turn, quarter)
+		if k >= lit:
+			continue
+		var a := float(i) / n * TAU
+		for w in [[0.09, 0], [0.0, 1 if k == 0 or k == lit - 1 else 2], [-0.06, 2 if k == 0 or k == lit - 1 else 3]]:
+			var rr: float = R + float(w[0])
+			under.draw_rect(Rect2((c / 2.0 + Vector2(roundf((cos(a) - sin(a)) * 16.0 * rr), roundf((cos(a) + sin(a)) * 8.0 * rr))).floor() * 2.0, Vector2(2, 2)), Touch.RING[int(w[1])])
+
+
+## Struck from that side: two or three of those there light up, no more.
+func struck(way: Vector2) -> void:
+	for r in nearest(Vector3(at.x + way.x * 2.4, at.y + way.y * 2.4, 0.8), 3):
+		_lit[r.i] = 1.0
+
+
+## Dust of the floor, thrown up low where he comes down.
+func dust(p: Vector2, n: int) -> void:
+	for i in n:
+		var a := randf() * TAU
+		_puffs.append({"p": p + Vector2.from_angle(a) * randf_range(0.3, 1.2), "v": Vector2.from_angle(a) * randf_range(1.2, 3.2), "t": 0.0, "life": randf_range(0.28, 0.5), "r": randf_range(7.0, 15.0), "s": randi() % 97})
+
+
+const DUST: Array[Color] = [Color("#2a2231"), Color("#463849"), Color("#66525c")]
+
+
+func _draw_dust() -> void:
+	for q in _puffs:
+		var u: float = q["t"] / q["life"]
+		var c := Iso.to_screen(q["p"].x + q["v"].x * u * 0.4, q["p"].y + q["v"].y * u * 0.4) - Vector2(0, 9.0 * u)
+		var pts := PackedVector2Array()
+		var rr: float = q["r"] * (0.6 + 0.7 * u) * (1.0 - u * u)
+		if rr < 2.0:
+			continue
+		for i in 7:
+			var a := i / 7.0 * TAU
+			var k := rr * (0.6 + 0.7 * h(int(q["s"]) + i, 3))
+			pts.append((c + Vector2(cos(a) * k, sin(a) * k * 0.55)).round())
+		under.draw_colored_polygon(pts, DUST[int(q["s"]) % 3])
+
+
+## The tower's shadow, where it will fall: his own shape, darker as he leans.
+func _draw_shade() -> void:
+	var d := Vector2(cos(yaw), sin(yaw))
+	var n := Vector2(-d.y, d.x)
+	var H: float = float(HIGH[size]) * lerpf(0.25, 1.0, shade)
+	var w := [1.15, 1.05, 0.95][size] as float
+	var a := PackedVector2Array()
+	var b := PackedVector2Array()
+	for i in 13:
+		var q := i / 12.0
+		var ww := w * lerpf(1.0, 0.62, q) * (0.9 + 0.2 * h(i, 61)) * (1.0 if i < 12 else 0.45)
+		var o := at + d * (H + 0.7) * q
+		a.append(Iso.to_screen(o.x + n.x * ww, o.y + n.y * ww))
+		b.append(Iso.to_screen(o.x - n.x * ww, o.y - n.y * ww))
+	b.reverse()
+	a.append_array(b)
+	under.draw_colored_polygon(a, Color(0.03, 0.02, 0.07, 0.3 + 0.34 * shade))
+
+
+## HIS END. They let go of one another and run for the pipes; the jars roll out and lie there, shining; the little king stands alone in the middle, a crown too big for
+## him, looks about him, and goes, dragging it.
+func ends(who) -> void:
+	set_meta("outlives", true)
+	form = "none"
+	knot_on = 0.0
+	thin = 0.0
+	bare = 0.0
+	shake = 0.0
+	shade = 0.0
+	var c := at
+	var map = who.mgr.map
+	for r in rats:
+		if r.gone:
+			continue
+		var from := Vector2(r.pos.x, r.pos.y)
+		var a := (from - c).angle() + randf_range(-0.4, 0.4)
+		var wait := randf() * randf() * 1.5
+		var pace := randf_range(5.0, 8.0)
+		var z0: float = r.pos.z
+		var p0: Vector3 = r.pos
+		var up0: Vector3 = r.up
+		var f0: Vector3 = r.f
+		send(r, func(rat, rt: float, _dt: float) -> Dictionary:
+			var u := rt - wait
+			if u < 0.0:
+				# (the heap sinks as those above lose their hold)
+				return {"p": Vector3(p0.x, p0.y, maxf(0.24, z0 - rt * 0.9)), "f": f0, "u": up0, "k": 12.0, "tied": false}
+			var p := from + Vector2.from_angle(a + 0.3 * sin(u * 2.6 + rat.u * 6.0)) * u * pace
+			if u * pace > 13.0 or (u > 0.3 and not map.open_at(floori(p.x), floori(p.y))):
+				rat.gone = true
+				return {}
+			return {"p": Vector3(p.x, p.y, maxf(0.24, z0 - wait * 0.9 - 8.0 * u * u)), "f": Vector3(cos(a), sin(a), 0), "u": Vector3(0, 0, 1), "pose": "r", "k": 20.0, "tied": false})
+	for j in jars:
+		if not j["s"].visible:
+			j["on"] = false
+			continue
+		var a: float = float(j["i"]) * 2.4 + 0.5
+		var out := randf_range(1.5, 3.6)
+		var p0: Vector3 = j["at"]
+		var to := c + Vector2.from_angle(a) * out
+		j["rt"] = 0.0
+		j["role"] = func(_j2, rt: float, _dt: float) -> Dictionary:
+			var q := clampf(rt / 1.1, 0.0, 1.0)
+			var e := 1.0 - (1.0 - q) * (1.0 - q)
+			return {"p": Vector3(lerpf(p0.x, to.x, e), lerpf(p0.y, to.y, e), maxf(0.16, p0.z * (1.0 - q * q * 2.2))), "hard": true, "w": 4 + (int(a * 3.0) + int(e * 9.0)) % 4}
+	# (he alone: falls among them, sits up, looks about him, takes off his crown and goes)
+	var k0 := king.pos
+	king.rt = 0.0
+	crown = _sprite(stands)
+	crown.visible = false
+	var me := self
+	king.role = func(_r, rt: float, _dt: float) -> Dictionary:
+		if rt < 0.7:
+			var q := rt / 0.7
+			return {"p": Vector3(lerpf(k0.x, c.x, q), lerpf(k0.y, c.y, q), maxf(0.0, k0.z * (1.0 - q * q))), "f": Vector3(0.7, 0.7, 0), "do": "sit", "hard": true}
+		if rt < 3.5:
+			var side := Vector3(1.0, 0.1, 0) if rt < 2.0 else Vector3(0.1, 1.0, 0)
+			return {"p": Vector3(c.x, c.y, 0), "f": side, "do": "look" if fmod(rt, 1.5) > 0.7 else "sit", "hard": true}
+		var u := rt - 3.5
+		var w := Vector2(0.93, 0.36)
+		var p := c + w * u * 2.1
+		me.crown.visible = true
+		var cp := Vector3(p.x - w.x * 1.25, p.y - w.y * 1.25, 0.1 + 0.05 * absf(sin(u * 11.0)))
+		var off: Vector2 = me._set(me.crown, cp)
+		me._cut(me.crown, "w1", off)
+		me.crown.self_modulate = Color(1, 1, 1, 0.88)
+		if u > 6.0 or not map.open_at(floori(p.x), floori(p.y)):
+			me.king.gone = true
+			me.crown.visible = false
+			return {}
+		return {"p": Vector3(p.x, p.y, 0), "f": Vector3(w.x, w.y, 0), "do": "bare", "hard": true}
+
+
+# --- the picture ---
+
+## (while he is fought the picture stands back a little, and leans up as far as he is high: act2/ratking_rats.gd had it so)
+const VIEW := {"zoom": 0.84, "ease": 2.0, "glide": 2.6, "near": 15.0}
+const TOP := 62.0
+const FOOT := 128.0
+const LEAN := 190.0
+var zoom := 1.0
+var lean := 0.0
+
+
+func _camera(dt: float) -> void:
+	if m == null or hero == null or not is_instance_valid(hero) or m.get("cine") != null:
+		return
+	var cam: Camera2D = hero._cam
+	if cam == null:
+		return
+	var on: bool = not m.waits and seen and not (m.dead and m._anim_t > 4.6) and hero.world.distance_to(at) < float(VIEW["near"])
+	var want: float = VIEW["zoom"] if on else 1.0
+	if not on and zoom == 1.0 and absf(lean) < 0.5:
+		return
+	zoom += (want - zoom) * (1.0 - exp(-dt * float(VIEW["ease"])))
+	if absf(want - zoom) < 0.002:
+		zoom = want
+	cam.zoom = Vector2(zoom, zoom)
+	var H := get_viewport().get_visible_rect().size.y / zoom
+	var to := 0.0
+	if on:
+		var high: float = 60.0 + UP * (float(HIGH[size]) * float(P.get("grow", 1.0)) * (1.0 - float(P.get("lean", 0.0))) if form == "tower" else 3.4 * float(BIG[size]) + 0.8)
+		var c := cam.global_position.y + cam.offset.y
+		var short: float = (Iso.to_screen(at.x, at.y).y - high) - (c - H / 2.0 + TOP / zoom)
+		var room: float = (c + H / 2.0 - FOOT / zoom) - hero.position.y
+		to = clampf(short, -minf(LEAN, maxf(0.0, room)), 0.0)
+	lean += (to - lean) * (1.0 - exp(-dt * float(VIEW["glide"])))
+	cam.offset.y += roundf(lean)

@@ -9,7 +9,7 @@ import { writeFileSync, mkdirSync } from 'fs';
 import { Heap, M, PXA, PXB, PXZ, RAMP_OF, V3, add, cross, crown, mul, norm, paint, place } from '../src/art/ratking_anew';
 import { jar } from '../src/art/ratking_anew_body';
 import { Coat, coatInks, knot, rider, trueRat } from '../src/art/ratking_pile';
-const out = process.argv[2], W = 2304, L = 1.85, GEN = 4 as Coat, D = Math.PI / 180;
+const out = process.argv[2], W = 2560, L = 1.85, GEN = 4 as Coat, D = Math.PI / 180;
 type P = { n: string; w: number; h: number; ax: number; ay: number; d: Uint8Array };
 const all: P[] = [];
 const take = (n: string, draw: (H: Heap) => void, R = 96): void => { const H = new Heap(); draw(H); const S = R * 2, p = paint(H, S, S, R, R, 1, { ground: false }); let a = S, b = -1, c = S, d = -1; for (let i = 0; i < S * S; i++) if (p.ix[i]) { const x = i % S, y = (i / S) | 0; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } if (a === 0 || c === 0 || b === S - 1 || d === S - 1) throw new Error('cut: ' + n); const w = b - a + 1, h = d - c + 1, q = new Uint8Array(w * h); for (let y = 0; y < h; y++) q.set(p.ix.subarray((c + y) * S + a, (c + y) * S + a + w), y * w); all.push({ n, w, h, ax: R - a, ay: R - c, d: q }); };
