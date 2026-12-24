@@ -1,6 +1,7 @@
 ## THE MIST WOLF PAINTED ANEW, IN THE RUNNING GAME (`--only=wolfanew --wolfanew=1 --shots=<dir> --phone=1266x585 --touch=1`): floor 9, its glade.
 ##   `--what=poses`  each of its moves begun and pictured at the seconds POSES says, the hero before it; then its death (`--pose=<name>`: one of them)
 ##   `--what=look`   it and the hero side by side, from all sides (with `--wolfanew=0` for today's); `--burn=1`: burning, poisoned, chilled
+##   `--what=hall`   the glade with nobody in it, for its drawn fight (tools/mist_wolf_fight_hall.py)
 ##   `--what=fight`  a real fight, both their lives real, the hero played by `_play`: `--secs=70`. Prints WOLFFIGHT lines. For a film:
 ##     `--frames=<dir>` keeps every picture as the phone shows it from the frame WOLFFIGHT WALKS IN says, the sound from --write-movie
 extends RefCounted
@@ -47,6 +48,8 @@ func run(main, hero, d: String) -> void:
 			await _look()
 		"fight":
 			await _fight()
+		"hall":
+			await _hall()
 		_:
 			await _poses()
 
@@ -118,6 +121,22 @@ func _calm() -> void:
 	boss._cd = 99.0
 	for k in boss.h2.cds.size():
 		boss.h2.cds[k] = 99.0
+
+
+## Its glade empty, as the phone shows it, from two places: for drawings (tools/mist_wolf_fight_drawn.py).
+func _hall() -> void:
+	await _still()
+	M._monsters.list.erase(boss)
+	boss.queue_free()
+	for c in M.get_tree().root.find_children("*", "CanvasLayer", true, false):
+		c.visible = false
+	for q in [["mid", Vector2.ZERO], ["north", Vector2(-3.6, -3.6)]]:
+		h.world = home + q[1]
+		h._place()
+		await M._wait(1.2)
+		h.visible = false
+		print("WOLFANEW HALL %s: the eye at %s" % [q[0], Iso.to_screen(h.world.x, h.world.y) - Iso.to_screen(home.x, home.y)])
+		await _snap("hall_" + q[0])
 
 
 func _look() -> void:
