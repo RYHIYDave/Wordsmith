@@ -487,9 +487,16 @@ His words, of everything of the last night: "I feel like the stuff coming out is
 - This does not undo section 26: large shapes first. Half shut the eyes: three or four patches. Open them: somebody made this. "At most three tones" there meant the PATCHES one sees with half shut eyes; a material has five to seven tones, turning to violet in the dark.
 - THE SHEET FOR ME, before anything moves: (a) eight sides, four times enlarged; (b) the outline alone; (c) at one time on two floors of the game beside the hero; (d) old, now and new beside three of the good ones above and beside the Stoker (his bar); (e) the head eight times enlarged from three sides. Write under it which is the weakest part. If you would not bet on "that is as good as the Queen's Guard", do it once more before you send it.
 
-## 30. ONE MUST SEE THE BOSS (24 December, noon: thirteen new boss fights laid beside the Stoker)
+## 30. ONE MUST SEE THE BOSS (24 December, late morning: thirteen new boss fights laid beside the Stoker)
 Four are as good as he is (Fleshmancer, Warped Wordsmith, Princess, Scraper and Quill), five nearly, four go back, and three of those four for ONE reason: at the phone's size one does not find the boss. The Stoker is a fire in a black hall. The Mist Wolf is grey-blue in grey-blue fog, the Queen of glass is violet in a violet hall, the Turnkey is black in a dark room. Good drawing that nobody sees is not good.
 - A boss is the BRIGHTEST or the DARKEST large thing in his hall, and his main colour is nowhere else in it. Test: a still at one time, made four times smaller and grey: cover the name and the bar; is he found in half a second? Measure: his body's middle lightness and the floor's round him are at least 50 of 255 apart, in every act and after every change of the light.
 - He brings his light with him: a lantern, a glowing seam, a lit edge from the window; it moves when he moves.
 - NOT TOO MUCH ON HIM (the Troll Chieftain from behind is a haystack): one large thing on his head or back, one material that rules (his skin, his iron, his cloth: at least half of what one sees), the face free and lit. What does not help one to say who he is comes off.
 - The near wall of his hall is cut low: no blank band of wall over a third of the picture.
+
+## 31. NOTHING LEANS ON AIR (the owner, 24 December, of the third town's stills)
+His words: "Yes, but the stranger is leaning against air and that needs to be changed.  Please catch those types of things". The stranger's pose was drawn for a wall; put on an open deck he leaned on nothing, and neither the helper nor I saw it. So, before ANY picture leaves you, go over every person and every thing in it, one by one, and ask: WHAT HOLDS THIS UP?
+- Who leans touches what he leans on, with back or shoulder, from every side he is seen; who sits has a seat as high as his hips; a hand that rests, rests on something; what is held lies in a closed hand; feet stand on the ground and the shadow begins at the feet.
+- What hangs has a hook, a beam, a chain that goes all the way up; a ladder reaches from floor to floor; a stair leads somewhere; a crane's rope ends at its load; a light has a lamp, smoke a chimney, water a source and a drain; a door has a way to it.
+- A figure or thing used again in ANOTHER place is looked at again there: is its wall, its table, its ground still where it was drawn for?
+- In a fight: what flew has come down or gone; who was thrown lies on the floor, not over it; what broke leaves pieces; a boss who rises from something leaves the place he rose from.
