@@ -101,10 +101,10 @@ func _shafts(c: CanvasItem) -> void:
 		for i in many:
 			var a := i * 2.39996 + float(q["r"]) * 3.0
 			var foot := at((q["at"] as Vector2) + Vector2.from_angle(a) * float(q["r"]) * (0.3 + 0.6 * fposmod(i * 0.618, 1.0)))
-			var tall := (70.0 + 90.0 * fposmod(i * 0.37, 1.0)) * (0.6 + 0.6 * float(q["k"])) * sin(minf(1.0, u * 1.6 + 0.2) * PI * 0.62)
+			var tall := (45.0 + 85.0 * fposmod(i * 0.37, 1.0)) * (0.6 + 0.6 * float(q["k"])) * sin(minf(1.0, u * 1.6 + 0.2) * PI * 0.62)
 			var lean := (foot.x - at(q["at"]).x) * 0.22
 			for step in 2:
-				var w := (6.5 - 3.5 * step) * (1.0 - u)
+				var w := (9.0 - 5.0 * step) * (1.0 - u)
 				if w > 0.6:
 					c.draw_colored_polygon(PackedVector2Array([foot + Vector2(-w, 0), foot + Vector2(lean, -tall * (1.0 - 0.2 * step)), foot + Vector2(w, 0), foot + Vector2(0, w * 0.6)]), CYAN[1 - step] if step == 1 else Color(CYAN[1], 0.8))
 

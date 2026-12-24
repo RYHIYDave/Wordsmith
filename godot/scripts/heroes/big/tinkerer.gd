@@ -111,7 +111,8 @@ func _fly(q: Dictionary) -> void:
 	var up := 30.0 + 46.0 * sin(k * PI) * (1.0 - 0.3 * k) - 22.0 * k
 	var at := Iso.to_screen(p.x, p.y) - Vector2(0.0, up)
 	if q["was"] != Vector2.INF and at.distance_to(q["was"]) > 0.5:
-		flying(_stuff(), at, (at - (q["was"] as Vector2)).normalized(), 0.45 if q["small"] else 0.8, p.distance_to(a) + 0.5, up, int(q["id"]))
+		# (the kit draws it a picture later than her rocket: laid that much ahead, so that the flame burns at its tail)
+		flying(_stuff(), at + ((at - (q["was"] as Vector2)) if h.fx.kit.ON else Vector2.ZERO), (at - (q["was"] as Vector2)).normalized(), 0.45 if q["small"] else 0.8, p.distance_to(a) + 0.5, up, int(q["id"]))
 		q["on"] = (at - (q["was"] as Vector2)).normalized()
 	q["was"] = at
 

@@ -10,10 +10,12 @@ const MELD := {"warrior": "eruption", "mage": "frostbite", "ranger": "contagion"
 const FAR := ["ranger", "mage", "tinkerer", "cannoneer", "spellslinger"]
 ## How the third wave stands, each [along his way, across it] in tiles from him as he begins to wind up; a line, a heap, a loose curve, a half ring.
 const LINE := [[4.6, 0.0], [5.5, 0.35], [6.3, -0.3], [7.1, 0.2], [7.9, -0.2], [8.6, 0.25]]
+const SHORT := [[2.7, 0.0], [3.3, 0.3], [3.9, -0.25], [4.5, 0.2], [5.1, -0.2], [5.7, 0.2]]
+const CLOSE := [[1.8, 0.0], [2.3, 0.2], [2.8, -0.2], [3.3, 0.15], [3.8, -0.1], [4.2, 0.1]]
 const HEAP := [[5.4, 0.0], [5.9, 0.9], [5.9, -0.9], [6.6, 0.2], [6.9, 1.2], [6.9, -1.0], [7.5, 0.3]]
-const CURVE := [[4.8, -2.0], [5.5, -1.3], [6.0, -0.4], [6.1, 0.6], [5.7, 1.5], [5.0, 2.2], [6.9, 0.1]]
+const CURVE := [[4.2, -1.7], [4.8, -1.1], [5.2, -0.4], [5.2, 0.4], [4.8, 1.1], [4.2, 1.7]]
 const HALF := [[4.4, -2.6], [5.1, -1.7], [5.5, -0.6], [5.5, 0.6], [5.1, 1.7], [4.4, 2.6], [6.3, 0.0]]
-const THIRD := {"warrior": LINE, "ranger": LINE, "mage": CURVE, "brawler": LINE, "tinkerer": HEAP, "demon": HEAP, "necromancer": LINE, "assassin": CURVE, "cannoneer": HEAP, "gladiator": CURVE,
+const THIRD := {"warrior": SHORT, "ranger": LINE, "mage": CURVE, "brawler": CLOSE, "tinkerer": HEAP, "demon": HEAP, "necromancer": LINE, "assassin": CURVE, "cannoneer": HEAP, "gladiator": CURVE,
 	"cleric": HEAP, "spellslinger": HALF}
 const Words := preload("res://scripts/words.gd")
 ## The way they come from, on the floor: the left of the picture and a little down.
@@ -57,6 +59,39 @@ func _place() -> Vector2:
 	return best
 
 
+## (`--spots=<n>`: the n best such places, each pictured, to choose by eye)
+func _look_round(n: int) -> void:
+	var across := side.orthogonal()
+	var all: Array = []
+	for y in range(4, M.map.h - 4, 2):
+		for x in range(4, M.map.w - 4, 2):
+			var at := Vector2(x + 0.5, y + 0.5)
+			var s := 0.0
+			for a in range(-2, 9):
+				for b in range(-2, 3):
+					var p: Vector2 = at + side * a + across * b
+					s += 1.0 if M.map.open_at(floori(p.x), floori(p.y)) else -2.0
+			for pr in M.map.props:
+				var q := Vector2(float(pr["x"]), float(pr["y"])) - at
+				if q.dot(side) > -2.5 and q.dot(side) < 8.0 and absf(q.dot(across)) < 2.4:
+					s -= 4.0
+			all.append([s, at])
+	all.sort_custom(func(p, q): return p[0] > q[0])
+	var took: Array = []
+	for q in all:
+		if took.size() >= n:
+			break
+		if took.any(func(t): return t.distance_to(q[1]) < 9.0):
+			continue
+		took.append(q[1])
+		h.world = q[1]
+		h._place()
+		h._turn(side)
+		await M._wait(1.2)
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_png("%s/spot_%02d_%d_%d.png" % [dir, took.size(), q[1].x, q[1].y])
+
+
 func _call(at: Vector2, pace: float) -> void:
 	var p: Vector2 = M._free_near(at)
 	var kind: String = _kinds[_n % _kinds.size()]
@@ -72,6 +107,9 @@ func _call(at: Vector2, pace: float) -> void:
 	m.speed = pace
 	# (no fire of theirs in the picture: they come to lay hands on him)
 	m._cd = 1e9
+	m.def = m.def.duplicate()
+	m.def["ranged"] = false
+	m.def["range"] = 1.1
 	foes_.append(m)
 
 
@@ -82,7 +120,7 @@ func _wave(spots: Array, pace: float) -> void:
 
 func _still() -> void:
 	super()
-	h._cam.offset += Vector2(-150.0, 14.0)
+	h.lean = Vector2(-150.0, 14.0)
 	for q in M.loot._drops:
 		if is_instance_valid(q["node"]):
 			q["node"].queue_free()
@@ -117,11 +155,16 @@ func run(main, hero, d: String) -> void:
 	M.trial = 1
 	M._hud.lesson_t = -1.0
 	M.loot.words = {}
-	_kinds = Array(M._arg("kinds").split(",")) if M._arg("kinds") != "" else ["cultist", "cultist", "dagger"]
+	_kinds = Array(M._arg("kinds").split(",")) if M._arg("kinds") != "" else ["cultist"]
 	for m in M._monsters.list.duplicate():
 		if is_instance_valid(m):
 			M._monsters.list.erase(m)
 			m.queue_free()
+	if M._arg("spots") != "":
+		h.unhurt = true
+		M.get_tree().process_frame.connect(_still)
+		await _look_round(int(M._arg("spots")))
+		return
 	var room := _place()
 	var layer := CanvasLayer.new()
 	layer.layer = 120
@@ -198,6 +241,8 @@ func run(main, hero, d: String) -> void:
 				if is_instance_valid(m) and not m.dead:
 					m.burn_t = 2.0
 					m.burn_dps = 0.01
+		if c == "gladiator":
+			h.kit.favour = h.kit.full_at()
 		if c != "tinkerer":
 			await _play(1.35, func(t: float) -> void:
 				if t < 0.05:
@@ -206,6 +251,7 @@ func run(main, hero, d: String) -> void:
 				h.touch_aim = {} if m == null else {0: m.world, 1: _middle()}
 				h.auto_whirl = t < 0.85)
 			h.auto_whirl = false
+			print("SECOND %s %d of %d left" % [c, foes_.filter(func(m): return is_instance_valid(m) and not m.dead).size(), foes_.size()])
 		# OUT OF THE WAY, up the picture and back
 		h.auto_roll = h.world + (-side * 0.9 + Vector2(-0.5, -0.5)).normalized() * 2.0
 		await _play(0.55)
@@ -215,6 +261,9 @@ func run(main, hero, d: String) -> void:
 				M._monsters.list.erase(m)
 				m.queue_free()
 		foes_ = []
+		# (her turrets would have the third wave before her rockets do)
+		if c == "tinkerer":
+			h.kit._clear_own()
 		h._turn(side)
 		_wave(THIRD[c], 0.85)
 		h.aim_hold.start(side, "test")
@@ -223,7 +272,7 @@ func run(main, hero, d: String) -> void:
 			if not h.big.held():
 				return
 			if c in ["mage", "spellslinger"]:
-				h.aim_hold.aim(side.rotated(0.55 * sin(t * 3.0)))
+				h.aim_hold.aim(side.rotated(0.62 * sin(t * 3.2)))
 			elif c == "tinkerer":
 				var live := foes_.filter(func(m): return is_instance_valid(m) and not m.dead)
 				if not live.is_empty():
@@ -236,6 +285,7 @@ func run(main, hero, d: String) -> void:
 					h.aim_hold.aim(mid - h.world, -1.0, mid.distance_to(h.world)))
 		h.aim_hold.let_go()
 		await _play(1.45)
+		print("ENDS %s %.2f" % [c, (Engine.get_process_frames() - f0) / 30.0])
 		var left: int = foes_.filter(func(m): return is_instance_valid(m) and not m.dead).size()
 		print("LEFT %s %d of %d" % [c, left, foes_.size()])
 		var heard_ := {}

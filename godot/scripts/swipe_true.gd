@@ -830,7 +830,7 @@ func _lay(s: Stroke, m: Array) -> void:
 				if s.thrust:
 					# (from his point back through all the places he flew through; closed at the point however long ago that was there)
 					var x := lerpf(-0.03, 1.03, float(b) / bands)
-					q.pts.append(s.t[n - 1] - along * s.at[i].distance_to(s.at[n - 1]) * float(FRAY[b]) + across * (x * 2.0 - 1.0) * lerpf(1.0, WAKE * (float(s.T.get("wake", 1.0)) if s.of != "" else 1.0), pow(clampf(age - (clock - s.born[n - 1]) / s.life, 0.0, 1.0), 0.5)))
+					q.pts.append(s.t[n - 1] - along * s.at[i].distance_to(s.at[n - 1]) * float(FRAY[b]) + across * (x * 2.0 - 1.0) * lerpf(1.0, WAKE * (float(s.T.get("wake", 1.0)) if s.of != "" else 1.0), pow(clampf(age - (clock - s.born[n - 1]) / s.life, 0.0, 1.0), 0.9)))
 					q.uvs.append(Vector2(s.u[i], x))
 					q.cols.append(Color(age, row, 0.0, 0.0))
 					continue
