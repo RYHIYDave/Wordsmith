@@ -100,9 +100,6 @@ func run(main, hero, d: String) -> void:
 				for m in foes_:
 					m.life = 1e6
 			await M._wait(1.2)
-			if c == "demon" and w == "hold":
-				for m in foes_:
-					m.life = 1.0
 			h._turn(side)
 			_from(w)
 			if w == "tap":
@@ -118,6 +115,11 @@ func run(main, hero, d: String) -> void:
 						m.burn_t = 3.0
 						m.burn_dps = 0.01
 				await _shoots(2.2, func(t: float) -> void:
+					if c == "demon":
+						for m in foes_:
+							if is_instance_valid(m) and not m.dead:
+								m.life = 1e6 if t < 0.6 else 1.0
+								m.burn_t = 3.0
 					h.auto_whirl = t < 0.6)
 				h.auto_whirl = false
 			else:
