@@ -85,11 +85,11 @@ const OF := {
 		"lines": {"arrival": ["Evening, folks.", "Let us keep this short.", "Hold my hat. No, do not."],
 			"quips": ["Six.", "Easy now.", "You dance?", "Reloading."]},
 		"skills": [
-			{"id": "ssshot", "name": "Shot", "kind": "projectile", "icon": "shot", "dmg": 1, "even": 1.65, "range": 11, "radius": 0.25, "speed": 16, "verb": "SHOOT", "windup": 0.16, "follow": 0.3,
+			{"id": "ssshot", "name": "Shot", "kind": "projectile", "icon": "shot", "dmg": 1, "even": 1.8, "range": 11, "radius": 0.25, "speed": 16, "verb": "SHOOT", "windup": 0.16, "follow": 0.3,
 				"desc": "Shoot one enemy for 100% damage. After 6 shots you reload for 1.5 seconds, then a ring bursts within 2.2 tiles for 60% damage."},
-			{"id": "ssfan", "name": "The Fan", "kind": "sixfan", "icon": "volley", "dmg": 0.7, "even": 1.65, "cooldown": 5, "mana": 14, "range": 8, "radius": 0.25, "speed": 16, "verb": "FAN THE WAND", "windup": 0.2, "follow": 0.4,
+			{"id": "ssfan", "name": "The Fan", "kind": "sixfan", "icon": "volley", "dmg": 0.7, "even": 1.8, "cooldown": 5, "mana": 14, "range": 8, "radius": 0.25, "speed": 16, "verb": "FAN THE WAND", "windup": 0.2, "follow": 0.4,
 				"desc": "Fire every shot you have left, one after another, for 70% damage each. Then you reload."},
-			{"id": "ssdance", "name": "The Gunslinger's Dance", "kind": "sixbig", "icon": "repeat", "dmg": 0.45, "even": 1.65, "cooldown": 15, "mana": 14, "range": 6, "radius": 0.25, "speed": 16, "verb": "DANCE",
+			{"id": "ssdance", "name": "The Gunslinger's Dance", "kind": "sixbig", "icon": "whirl", "dmg": 0.45, "even": 1.8, "cooldown": 15, "mana": 14, "range": 6, "radius": 0.25, "speed": 16, "verb": "DANCE",
 				"desc": "Hold up to 3 seconds: you spin where your thumb leads and fire 8 shots a second at enemies within 6 tiles, for 45% damage each. Whoever you hit hangs in the air until you stop. Nothing can grab or push you. You end reloaded."}]},
 }
 ## (what every move has unless it says otherwise)

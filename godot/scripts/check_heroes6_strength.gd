@@ -218,9 +218,26 @@ func _reach_of(_was: float) -> float:
 	return float(REACH.get(h.cls, 5.0))
 
 
+## (one who shoots, shooting at something a pillar hides: after a second and a half of nothing hit he goes nearer, as a player does)
+var _dry := 0.0
+var _go_in := 0.0
 func _mid(dt: float, t: float) -> bool:
 	clock += dt
+	var was := harm
 	_count(dt)
+	_dry = 0.0 if harm > was or not (h.kit != null and not h.kit.attack.is_empty()) else _dry + dt
+	if _reach_of(5.0) > 3.0 and _dry > 0.6:
+		_dry = 0.0
+		_go_in = 0.7
+	if _go_in > 0.0:
+		_go_in -= dt
+		var m = _mark(9.0)
+		if m != null and m.world.distance_to(h.world) > 1.5:
+			var u: Vector2 = m.world - h.world
+			h.auto_attack = false
+			h.auto_whirl = false
+			h.auto_dir = Iso.to_screen(u.x, u.y).normalized()
+			return true
 	var out: bool = super(dt, t)
 	# (the hand's dodge: the roll, for every hero)
 	if h.auto_lunge != Vector2.INF:

@@ -7,7 +7,7 @@
 ##   THE ROLL TURNED      (ssload) he reloads as he rolls.
 extends "res://scripts/heroes/six_kit.gd"
 
-static var N := {"shots": 6, "reload": 1.5, "novaR": 2.2, "nova": 0.6, "fan": 0.02, "side": 0.18, "beat": 0.1, "up": 24.0, "walk": 0.8, "every": 0.125, "reach": 6.0}
+static var N := {"shots": 6, "reload": 1.5, "novaR": 2.2, "nova": 0.6, "fan": 0.02, "beat": 0.1, "up": 24.0, "walk": 0.8, "every": 0.125, "reach": 6.0}
 
 var loaded: int = N["shots"]
 var reload_t := 0.0
@@ -134,15 +134,14 @@ func _use_skill(i: int, at: Vector2) -> void:
 	super(i, at)
 
 
-func _tap(b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first: bool) -> void:
-	var side := Vector2(-way.y, way.x) * float(N["side"]) * (1.0 if b % 2 == 0 else -1.0)
+func _tap(_b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first: bool) -> void:
 	var of := most() - loaded
 	var last := loaded == 1
 	if h.has("ssaim") and _stood >= 0.6:
 		frac *= 1.6
 	if last and h.has("sssixth"):
 		frac *= 2.0
-	shoot(0, from + side, way.rotated(0.12 * n), float(_def(0)["range"]), frac, [], n, false, {"of": of, "last": last, "bounce": h.has("sswall"),
+	shoot(0, from, way.rotated(0.12 * n), float(_def(0)["range"]), frac, [], n, false, {"of": of, "last": last, "bounce": h.has("sswall"),
 		"leaps": (2 if h.has("sstwice") else 1) if h.has("ssjump") else 0, "pierce": last and h.has("ssheart") or bool(h.loadout.r(0)["pierce"])})
 	if first and n == 0:
 		loaded -= 1

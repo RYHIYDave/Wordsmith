@@ -7,6 +7,7 @@
 ##   select   the choice of heroes, at a phone's size: free, for sale, bought, saved; thirteen with the Warlock
 ##   own      a small bake made here, laid out as six_art.gd says, seen in the game with no code
 ##   stills   what he does, for us: a sheet a hero
+##   film     twenty seconds of him on a floor (--floor=1 to 5) among its own monsters: frames in <dir>/film/, thirty a second
 ##   talents  each talent of his tree alone: what its card says and what the game does
 ##   strength how strong he is, beside any other hero (check_heroes6_strength.gd)
 extends RefCounted
@@ -1780,3 +1781,183 @@ func _tree() -> void:
 	M._inv._page = "talents"
 	await _go(0.8)
 	await _snap("tree")
+
+
+# --- his film ---
+
+var _shot_n := 0
+var _shooting := false
+func _film() -> void:
+	var c := str(M._arg("cls"))
+	var f: int = int(M._arg("floor")) if M._arg("floor") != "" else 3
+	var S_ = load("res://scripts/check_heroes6_strength.gd").new()
+	S_.M = M
+	S_.h = h
+	# (nothing waits: no word without a place, no talent to spend: so nothing of the screen asks for a press)
+	var r: Dictionary = S_.made(c, f)
+	r["words"] = {}
+	r["front"] = [[], [], []]
+	r["furnace"] = "done"
+	M.loot.taught = true
+	M.set_class(c, true)
+	Save.restore_run(M, r)
+	M.set_class(c, false)
+	h.talents = []
+	for p in 12:
+		for t in Talents.tree(c)["talents"]:
+			if Talents.take_problem(c, M.loot.level, h.talents, t["id"]) == "" and not str(t["id"]) in ["ncgiant", "ncmore"]:
+				h.talents.append(t["id"])
+	h.talents_changed()
+	M.loot.derive()
+	h.loadout.set_level(M.loot.level, true)
+	await M.go_to("floor%d" % f, "down" if f > 1 else "stairs")
+	await M._wait(6.0)
+	K = h.kit
+	h.unhurt = true
+	M.loot.taught = true
+	h.walked = 1000.0
+	DirAccess.make_dir_recursive_absolute(dir + "/film")
+	# the pack: the floor's own, the plain ones, in its largest room
+	var pool: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.boss and not m.elite and m.speed > 0.0 and not m.has_meta("piece") and m.chained != 1 and m.state != "rise" and not bool(m.def.get("ranged", false)))
+	var best = null
+	for q in M.map.rooms:
+		if str(q["kind"]) != "boss" and (best == null or float(q["w"]) * float(q["h"]) > float(best["w"]) * float(best["h"])):
+			best = q
+	home = _open_place(best)
+	h.world = home
+	h._place()
+	M._monsters.list.clear()
+	if M.sight != null:
+		M.sight.see_all()
+	seed(77)
+	var send := func(n_: int, far: float, life: float) -> void:
+		for i in n_:
+			if pool.is_empty():
+				return
+			var m = pool.pop_front()
+			M._monsters.list.append(m)
+			m.world = M._free_near(h.world + Vector2.from_angle(TAU * (i + randf() * 0.6) / n_) * (far + randf() * 1.6))
+			m.max_life *= life
+			m.life = m.max_life
+			m.speed *= 0.6
+			M._monsters.wake(m)
+	await M._wait(1.5)
+	_shooting = true
+	_reel()
+	var t0: int = M.get_tree().get_frame()
+	send.call(6, 6.0, 0.5)
+	await _go(0.5)
+	await _taps(4.2)
+	send.call(5, 6.0, 0.5)
+	await _taps(1.0)
+	await _hold_now(c)
+	await _taps(1.6)
+	h.auto_roll = h.world + _away() * 3.0
+	await _go(0.55)
+	await _taps(1.2)
+	send.call(9, 4.2 if c == "spellslinger" else 5.5, 0.9)
+	await _go(0.2)
+	# the big move, full, into the thick of them
+	var m = near_one(14.0)
+	if m != null:
+		var to: Vector2 = _thick()
+		h.aim_hold.start(to - h.world, "test", to.distance_to(h.world))
+		var t := 0.0
+		while t < (3.4 if str(h.big.D["kind"]) == "channel" else 2.5):
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			if h.big.held():
+				var at_: Vector2 = _thick()
+				h.aim_hold.aim(at_ - h.world, -1.0, at_.distance_to(h.world))
+		h.aim_hold.let_go()
+	await _go(1.3)
+	send.call(6, 6.0, 0.5)
+	await _taps(1.9)
+	await _hold_now(c)
+	while _shot_n < 600:
+		await _taps(0.3)
+	_shooting = false
+	print("HEROES6 film %s DONE: %d pictures, %d frames" % [c, _shot_n, M.get_tree().get_frame() - t0])
+
+
+func _reel() -> void:
+	while _shooting and _shot_n < 600:
+		await RenderingServer.frame_post_draw
+		var im: Image = M.get_viewport().get_texture().get_image()
+		im.save_jpg("%s/film/%04d.jpg" % [dir, _shot_n], 0.96)
+		_shot_n += 1
+		await M.get_tree().process_frame
+
+
+func near_one(within: float):
+	var pick = null
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and m.world.distance_to(h.world) < within and (pick == null or m.world.distance_to(h.world) < pick.world.distance_to(h.world)):
+			pick = m
+	return pick
+
+
+## Where the most of them stand together, up to eight tiles off.
+func _thick() -> Vector2:
+	var best: Vector2 = h.world + h.face * 4.0
+	var most := 0
+	for m in M._monsters.list:
+		if not is_instance_valid(m) or m.dead or m.world.distance_to(h.world) > 8.0:
+			continue
+		var n_ := 0
+		for o in M._monsters.list:
+			if is_instance_valid(o) and not o.dead and o.world.distance_to(m.world) < 2.5:
+				n_ += 1
+		if n_ > most:
+			most = n_
+			best = m.world
+	return best
+
+
+func _away() -> Vector2:
+	var m = near_one(9.0)
+	return (h.world - m.world).normalized().rotated(0.7) if m != null else h.face
+
+
+## Strikes at whoever is near, as a player does: goes up to one, strikes.
+func _taps(secs: float) -> void:
+	var reach: float = float({"necromancer": 1.9, "gladiator": 1.7, "cleric": 2.0, "assassin": 1.9}.get(h.cls, 5.5))
+	var far_off := reach > 3.0
+	var t := 0.0
+	while t < secs:
+		var m = near_one(12.0)
+		# (one who shoots keeps off from them: goes round, a few steps at a time)
+		if far_off and m != null and m.world.distance_to(h.world) < 2.6:
+			var u: Vector2 = (h.world - _thick()).normalized()
+			if home.distance_to(h.world) > 4.0:
+				u = (u + (home - h.world).normalized().rotated(0.9) * 1.6).normalized()
+			h.auto_dir = Iso.to_screen(u.x, u.y).normalized()
+			h.touch_aim = {0: m.world}
+			h.auto_attack = fmod(t, 0.9) < 0.45
+			if h.auto_attack:
+				h.auto_dir = Vector2.ZERO
+		elif m != null and m.world.distance_to(h.world) - m.r <= reach:
+			h.auto_dir = Vector2.ZERO
+			h.touch_aim = {0: m.world}
+			h.auto_attack = true
+		elif m != null:
+			h.auto_attack = false
+			h.auto_dir = Iso.to_screen(m.world.x - h.world.x, m.world.y - h.world.y).normalized()
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	h.auto_dir = Vector2.ZERO
+	h.auto_attack = false
+
+
+func _hold_now(c: String) -> void:
+	var at := _thick()
+	if c == "spellslinger":
+		K.reload_t = 0.0
+		K.loaded = K.most()
+	for i in (2 if c == "cannoneer" else 1):
+		h.touch_aim = {1: at}
+		h.auto_whirl = true
+		K.hold_auto = c == "cleric"
+		await _go(0.8 if c != "cleric" else 1.4)
+		K.hold_auto = false
+	await _go(0.4)
