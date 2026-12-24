@@ -5803,6 +5803,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (WHAT A FLOOR'S FRAME COSTS, PART BY PART: --only=floorcost, check_floor_cost.gd)
+	# (HOW LONG A FLOOR TAKES TO COME: check_loading.gd)
+	if _arg("only") == "loading":
+		await load("res://scripts/check_loading.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "floorcost":
 		await preload("res://scripts/check_floor_cost.gd").new().run(self, hero, dir)
 		get_tree().quit()
