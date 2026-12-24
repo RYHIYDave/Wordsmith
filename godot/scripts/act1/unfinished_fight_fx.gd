@@ -140,6 +140,40 @@ func _poly(c: CanvasItem, p: PackedVector2Array, col: Color) -> void:
 		c.draw_colored_polygon(p, col)
 
 
+## WHO STANDS BEHIND IT SHOWS THROUGH IT, every other dot, as behind the game's walls (solid_place.gd `win`): a block, the tipped slab.
+const SEEN := """
+shader_type canvas_item;
+uniform vec3 who = vec3(0.0); // (the middle of the hero, and how far open)
+varying vec2 at;
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	if (who.z > 0.0) {
+		float q = length((floor(at / 2.0) * 2.0 - who.xy) / vec2(34.0, 48.0));
+		ivec2 c = ivec2(floor(at / 2.0));
+		bool even = ((c.x + c.y) & 1) == 0;
+		if (q < who.z && (even || (q < 0.62 && (c.x & 1) == 0))) discard;
+	}
+}
+"""
+static var _seen_shader: Shader = null
+
+
+func _see_through(n: Node2D, dt: float) -> void:
+	if n.material == null:
+		if _seen_shader == null:
+			_seen_shader = Shader.new()
+			_seen_shader.code = SEEN
+		var m := ShaderMaterial.new()
+		m.shader = _seen_shader
+		n.material = m
+	var hero = boss.mgr.hero
+	var p: Vector2 = hero.position
+	var hid: bool = p.y < n.position.y and absf(p.x - n.position.x) < 120.0 and n.position.y - p.y < 150.0
+	var k: float = move_toward(n.get_meta("open", 0.0), 1.0 if hid else 0.0, dt / 0.15)
+	n.set_meta("open", k)
+	n.material.set_shader_parameter("who", Vector3(p.x, p.y - 26.0, k))
+
+
 # --- the blocks -----------------------------------------------------------------------------------------------------------------------------------------
 
 func lying() -> Array:
@@ -314,6 +348,7 @@ func _step_blocks(dt: float) -> void:
 		b["node"].queue_redraw()
 		b["node"].modulate = (b["node"].modulate as Color).lerp(_tint(b["at"]), minf(1.0, dt * 12.0)) if b.has("lit") else _tint(b["at"])
 		b["lit"] = true
+		_see_through(b["node"], dt)
 
 
 ## The stomp: every block that lies there is in the air, and comes down somewhere else.
@@ -549,7 +584,6 @@ func wedge_down() -> void:
 		var k := lerpf(-1.0, 1.0, i / 8.0)
 		_dust(slab["at"] + f * (float(slab["line"]) + float(slab["len"]) * (0.5 + 0.5 * k)) + s * float(slab["w"]) * (1.0 if i % 2 else -1.0), 1, 0.3)
 		burst(slab["at"] + f * (float(slab["line"]) + float(slab["len"]) * (0.5 + 0.5 * k)) + s * float(slab["w"]) * (1.0 if i % 2 else -1.0), 2, 0.3)
-	marks.append({"kind": "slab", "at": slab["at"], "f": f, "s": s, "line": slab["line"], "len": slab["len"], "w": slab["w"], "t": 0.0, "life": 9.0})
 
 
 ## A place on the slab: `u` 0 its near edge to 1 its hinge, `v` -1 to 1 across it, `dn` dots under its top; on the screen, from `from`.
@@ -755,8 +789,6 @@ func _draw() -> void:
 				for h in q["heave"]:
 					n += 1
 					_heave(n, h[1], h[0], q, (h[2] if h.size() > 2 else Color.WHITE) * tint, float(h[3]) if h.size() > 3 else 0.0)
-			"slab":
-				_draw_seam(q, left)
 	if not slab.is_empty():
 		var f: Vector2 = slab["f"]
 		var s: Vector2 = slab["s"]
@@ -823,15 +855,6 @@ func _shade(at: Vector2, r: float, a: float) -> void:
 	for i in 12:
 		P.append(c + Vector2(cos(TAU * i / 12.0) * 45.0, sin(TAU * i / 12.0) * 22.6) * r)
 	_poly(self, P, Color(0.04, 0.05, 0.14, a))
-
-
-func _draw_seam(q: Dictionary, left: float) -> void:
-	var a: Vector2 = q["at"] + q["f"] * float(q["line"])
-	var P := PackedVector2Array()
-	for p in [a - q["s"] * float(q["w"]), a + q["s"] * float(q["w"]), a + q["s"] * float(q["w"]) + q["f"] * float(q["len"]), a - q["s"] * float(q["w"]) + q["f"] * float(q["len"])]:
-		P.append(Iso.to_screen(p.x, p.y))
-	P.append(P[0])
-	draw_polyline(P, Color(DEEP_, 0.9 * left), 3.5)
 
 
 func _draw_arc(q: Dictionary, left: float, tint: Color, DEEP: Color, PIT: Color, LIP: Color) -> void:
@@ -1007,6 +1030,8 @@ func _process(dt: float) -> void:
 		hot = []
 		if h2.act == null or h2.act.get("id", "") != "wedge":
 			drop_slab()
+	if not slab.is_empty() and slab["node"] != null and is_instance_valid(slab["node"]):
+		_see_through(slab["node"], dt)
 	if not ending.is_empty():
 		_ending(dt)
 	queue_redraw()

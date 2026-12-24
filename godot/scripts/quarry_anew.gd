@@ -104,13 +104,15 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	var L: Dictionary = sh[0]["light"]
 	beam = _numbers(dir + "shared.solid", sh[1], L["at"])
 	if load("res://scripts/act1/unfinished_fight.gd").UNFINISHED_FIGHT:
-		_plain_gap()
+		beam = _field()
 	sways = Vector2i(int(sh[0]["sky_more"]["sways"][0]), int(sh[0]["sky_more"]["sways"][1]))
 	super(place, back, floor_layer)
 	var more: Dictionary = head["more"]
 	sky_at = Vector2(more["sight"][0], more["sight"][1])
 	sky_slides = Vector2(more["sight"][2], more["sight"][3])
 	_perch = Vector2(more["perch"][0], more["perch"][1])
+	if load("res://scripts/act1/unfinished_fight.gd").UNFINISHED_FIGHT:
+		_plain_field()
 	_seen = more["seen"]
 	# (he, in the far wall: over it, under everything else)
 	var own := _mat(NUMBERS_PLAIN)
@@ -292,22 +294,26 @@ func _draw_chips() -> void:
 
 
 ## HE HIMSELF, IN HIS HALL: out of the wall, his hole is there and the sun falls through it;
-## (his new fight: the sun that falls through his hole ends in a plain edge. The points of his crown read as a yellow hand on the floor, his arms as two hooks)
-func _plain_gap() -> void:
-	var w := beam.get_width()
-	var h := beam.get_height()
-	var on: Color = Color(1.0 / 255.0, 0, 0)
-	for y in h:
-		var a := -1
-		var b := -1
-		for x in w:
-			if beam.get_pixel(x, y).r > 0.001:
-				a = x if a < 0 else a
-				b = x
-		if y > h * 0.86:
-			beam.fill_rect(Rect2i(0, y, w, 1), Color(0, 0, 0))
-		elif a >= 0 and y > h * 0.3 and y < h * 0.72:
-			beam.fill_rect(Rect2i(a, y, b - a + 1, 1), on)
+## HIS NEW FIGHT'S SUN (act1/unfinished_fight.gd): one plain field of it on his hall's floor, four straight edges, two along the joints of the paving and two aslant to them as the sun falls, there from the
+## first and the same to the last. Never the shape of the hole he leaves: that read as a giant hand (his arms' loops, his crown's points). Tiles from his perch.
+const FIELD := Rect2i(-6, 2, 11, 7)
+const SLANT := 2.4
+var _plain := false
+
+
+static func _field() -> Image:
+	var img := Image.create(FIELD.size.x * 44, FIELD.size.y * 44, false, Image.FORMAT_R8)
+	for y in img.get_height():
+		# (further from the cliff, further from the sun: it leans away)
+		var off := int(SLANT * 44.0 * (1.0 - float(y) / img.get_height()))
+		img.fill_rect(Rect2i(off, y, img.get_width() - int(SLANT * 44.0), 1), Color(1.0 / 255.0, 0, 0))
+	return img
+
+
+func _plain_field() -> void:
+	_plain = true
+	beam_at = Vector4(floorf(_perch.x) + FIELD.position.x, floorf(_perch.y) + FIELD.position.y, FIELD.size.x, FIELD.size.y)
+	beam_in = 1.0
 
 
 ## (his new fight, act1/unfinished_fight.gd: a giant is not in the sun or out of it by where one foot stands)
@@ -315,6 +321,9 @@ var _on_him := false
 func _light_at(w: Vector2) -> float:
 	if _boss == null or not is_instance_valid(_boss) or w != _boss.world or _boss.art == null or _boss.art.name != "unfinished_fight":
 		return super(w)
+	# (asleep in the wall he is in its shade)
+	if _boss.h2 != null and _boss.h2.in_wall():
+		return 0.0
 	var k := 0.0
 	for q in [Vector2.ZERO, Vector2(1.3, 0), Vector2(-1.3, 0), Vector2(0, 1.3), Vector2(0, -1.3)]:
 		k += super(w + q) / 5.0
@@ -336,7 +345,7 @@ func _step_boss(dt: float) -> void:
 	var free: bool = _boss.h2 != null and (int(_boss.h2.a1.get("form", 0)) == 1 or _boss.h2.a1.get("hole", false))
 	if _out:
 		_since += dt
-		if _since >= AFTER and beam_at.z <= 0.0:
+		if _since >= AFTER and beam_at.z <= 0.0 and not _plain:
 			beam_at = Vector4(_perch.x - GIANT.x / 2.0, _perch.y + 0.4, GIANT.x, GIANT.y)
 			beam_in = 0.0
 		# (it falls in from the cliff's foot outward, in a third of a second)
@@ -353,7 +362,8 @@ func _step_boss(dt: float) -> void:
 		# (laid again for another try: whole again)
 		_out = false
 		_show("wall0", 0)
-		beam_at = Vector4.ZERO
+		if not _plain:
+			beam_at = Vector4.ZERO
 
 
 ## The waypoint's light let into its stone, cyan: two rings and eight marks; asleep a thread of it, awake breathing; a column of it as he warps.

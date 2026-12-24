@@ -20,6 +20,7 @@ const SHOTS := {
 	"breakD": [Vector2(1.6, 3.2), [0.2, 0.45, 0.6, 0.8, 1.2, 1.7], "h", []],
 	"hand": [Vector2(1.0, 4.4), [0.3, 0.48, 0.52, 0.8, 1.14, 1.5, 1.76, 2.2, 2.9], "d", []],
 	"take": [Vector2(1.0, 6.4), [0.3, 0.7, 1.1, 1.5, 1.9, 2.3, 2.7, 3.0, 3.4], "d", [Vector2(0.6, 5.0)]],
+	"behind": [Vector2(1.0, 2.4), [0.4, 0.6], "d", [Vector2(2.0, 3.5)]],
 	"walk": [Vector2(1.0, 7.5), [0.4, 0.6, 0.8, 1.0], "r", []],
 }
 const LIFE := {"r": 0.95, "p": 0.75, "h": 0.5, "d": 0.2}
@@ -145,6 +146,8 @@ func _shots() -> void:
 			await M.get_tree().process_frame
 		H.fx.marks.clear()
 		match name:
+			"behind":
+				pass
 			"walk":
 				h.world = M._free_near(boss.world + S[0])
 			"breakP", "breakD":
