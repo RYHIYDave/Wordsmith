@@ -94,7 +94,7 @@ def sheet_of(fn):
 quarry, quarry2, pit, yard = floor('c6_1'), floor('c6_0'), floor('c3_1'), floor('c2_0')
 GX, GY = 330, 134
 def her():
-    paint(['tap1:7:side', 'tap2:7:side', 'tap3:7:side', 'tap1:8:side', 'hold:6:front', 'hold:8:side', 'hold:12:side'] + [f'roll:{f}:side' for f in (1, 3, 5, 7, 9, 10, 11)] + ['big_in:7:front', 'big_1:0:front', 'big_2:0:front', 'big_3:0:front', 'big_go:4:front', 'big_go:5:front', 'tap2:5:side', 'big_go:3:side'], ['charge2:side'])
+    paint(['tap1:7:side', 'tap2:7:side', 'tap3:7:side', 'tap1:8:side', 'hold:6:front', 'hold:8:side', 'hold:12:side'] + [f'roll:{f}:side' for f in (1, 3, 5, 7, 9, 10, 11)] + ['big_in:7:front', 'big_1:0:front', 'big_2:0:front', 'big_3:0:front', 'big_go:4:front', 'big_go:5:front', 'tap2:5:side', 'big_go:3:side'], [])
     P = Page(6000, 'THE TINKERER: WHAT SHE DOES', 'Everything in her pockets, and all of it goes off.')
     V, VO = sheet_of('vial')
     P.head('TAP: THE VIAL', 'three different throws, one after the other')
@@ -107,10 +107,8 @@ def her():
     P.head('HOLD: THE GOLEM', 'she whistles, and shows him where')
     a = Scene(pit, (730, 284, 923, 426)).cool(820, 404, 34, .6).she('hold:6:front', 818, 404).big(3)
     d = Scene(pit, (730, 284, 923, 426)).cool(814, 404, 34, .6).she('hold:8:side', 810, 404).big(3)
-    s = Scene(pit, (690, 284, 1078, 426)); s.cool(810, 402, 76, 1.1)
-    s.foe('skeleton', 0, 3, 5, 962, 392, 40, 40).foe('archer', 0, 1, 2, 1052, 398).he('charge2:side', 802, 406).foe('skeleton', 2, 3, 6, 912, 414, 22, -50).foe('skeleton', 2, 3, 7, 996, 412, 66, 110)
-    s.slabs([(758, 414, 8, 4, .4), (742, 408, 16, 5, 1.7), (730, 416, 5, 4, 2.6), (712, 410, 10, 3, 4)])
-    P.row([a, d, s.big(3)], ['Two fingers in her mouth.', 'Her whole weight behind the arm.', 'And he comes, straight through everyone on the way.'])
+    s = Scene(pit, (690, 284, 1078, 426)); s.cool(760, 406, 46, .8).cool(986, 402, 52, 1.0).mark(986, 402, 30).foe('skeleton', 2, 1, 3, 986, 386).foe('archer', 2, 1, 5, 1030, 392).she('hold:12:side', 752, 406).foe('skeleton', 2, 1, 6, 958, 412).foe('skeleton', 2, 1, 2, 1010, 418)
+    P.row([a, d, s.big(3)], ['Two fingers in her mouth.', 'Her whole weight behind the arm.', 'That is where he goes: into the thick of them.'])
     P.head('SWIPE: THE ROLL', 'everything falls out of her pockets')
     s = Scene(quarry, (320, 276, 1104, 376))
     for f, x in zip((1, 3, 5, 7, 9, 10), (370, 494, 626, 758, 894, 1030)): s.she(f'roll:{f}:side', x, 360, sh=20)

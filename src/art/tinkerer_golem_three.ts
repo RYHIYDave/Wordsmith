@@ -61,8 +61,8 @@ export function chain(k: Kit, a: V3, z: V3, size = 3.4, sag = 0): void {
   const n = Math.max(2, Math.round(len(sub(z, a)) / (size * 1.55))), at = (t: number): V3 => add(lerp3(a, z, t), [0, 0, -sag * 4 * t * (1 - t)]);
   for (let i = 0; i < n; i++) {
     const p = at(i / n), q = at((i + 1) / n), w = norm(sub(q, p)), s0 = norm(cross(w, [0, 0, 1]), [0, 1, 0]), u0 = cross(s0, w), s = i % 2 ? u0 : s0, o = i % 2 ? s0 : u0, c = lerp3(p, q, 0.5), L = len(sub(q, p)) * 0.86;
-    for (const e of [1, -1]) k.b.block(`ln${i}s${e}`, k.dark, at3(c, s, e * size * 0.55), mul(w, L * 0.72), mul(s, size * 0.24), mul(o, size * 0.3), 0.08);
-    for (const e of [1, -1]) k.b.block(`ln${i}e${e}`, k.dark, at3(c, w, e * L * 0.62), mul(w, size * 0.26), mul(s, size * 0.62), mul(o, size * 0.3), 0.08);
+    for (const e of [1, -1]) k.b.block(`ln${i}s${e}`, k.dark, at3(c, s, e * size * 0.55), mul(w, L * 0.72), mul(s, size * 0.25), mul(o, size * 0.32), 0.3);
+    for (const e of [1, -1]) k.b.block(`ln${i}e${e}`, k.dark, at3(c, w, e * L * 0.62), mul(w, size * 0.27), mul(s, size * 0.64), mul(o, size * 0.32), 0.3);
   }
 }
 
@@ -102,18 +102,18 @@ export function bull(q: BullPose): Kit {
   if (q.anger > 0.3) b.glows.push({ a: lerp3(last.c, H.c, 0.35), b: lerp3(last.c, H.c, 0.75), r: 26, k: 0.55 * q.anger });
   // THE HEAD: one casting, a wedge of a ram: broad brow, straight face, a square muzzle with the fire in its nostrils
   const hx = (x: number, w: number, top: number, bot: number, cut = 0.3): V3[] => { const u = (top + bot) / 2, h = (top - bot) / 2; return [[1, 1 - cut * 1.5], [1 - cut, 1], [-1 + cut, 1], [-1, 1 - cut * 1.5], [-1, -1 + cut], [-1 + cut, -1], [1 - cut, -1], [1, -1 + cut]].map(([y, z]) => P(H, x * hd, y * w * hd, (u + z * h) * hd)); };
-  b.loft('skull', k.iron, [hx(-13, 11, 13, -11), hx(-4, 12.5, 15, -11), hx(4, 11.5, 12, -11)], { cap: [true, false] });
-  b.loft('face', k.iron, [hx(4, 10.6, 11.4, -10.6), hx(14, 8.4, 6.4, -10), hx(20, 8.2, 3.6, -10)], {}); b.loft('muzzle', k.dark, [hx(18.6, 9.4, 4.8, -11), hx(26, 9.2, 2.8, -11), hx(28, 7.6, 1, -9.4)], { cap: [true, true] });
-  b.loft('brow', k.worn, [hx(-1, 13.2, 16, 9.6), hx(5, 12.6, 14.4, 8.4), hx(8, 10.4, 11.6, 7.4)], { cap: [true, true] });
+  b.loft('skull', k.iron, [hx(-13, 11.5, 12, -11), hx(-4, 14.5, 14.6, -12), hx(3, 14.2, 12.6, -12)], { cap: [true, false] });
+  b.loft('face', k.iron, [hx(3, 13.2, 12, -11.6), hx(9, 10.2, 8, -11.4), hx(13, 9, 5, -11.4)], {}); b.loft('muzzle', k.dark, [hx(11.6, 10.2, 5, -12.4), hx(17.4, 10.4, 3.4, -12.4), hx(19.6, 8.6, 1.4, -10.4)], { cap: [true, true] });
+  b.loft('brow', k.worn, [hx(-2, 15.4, 16.4, 8.6), hx(4.4, 15, 14.8, 7.4), hx(8, 12.6, 12, 6.4)], { cap: [true, true] });
   for (const e of [1, -1]) {
-    b.block('eye' + e, k.hot(3 + 2 * q.anger), P(H, 8.4 * hd, e * 9.7 * hd, 5.6 * hd), mul(H.f, 2.6 * hd), mul(H.l, 1.0 * hd), mul(H.u, 1.1 * hd));
-    b.block('nos' + e, k.hot(3 + 3 * q.anger), P(H, 28 * hd, e * 4.2 * hd, -2.4 * hd), mul(H.f, 0.9 * hd), mul(H.l, 1.9 * hd), mul(H.u, 1.7 * hd));
-    b.glows.push({ a: P(H, 30, e * 4.2, -2.4), b: P(H, 33, e * 4.2, -5), r: 9, k: 0.7 * q.anger });
+    b.block('eye' + e, k.hot(3 + 2 * q.anger), P(H, 6.4 * hd, e * 11.4 * hd, 4.6 * hd), mul(norm(at3(H.f, H.l, -e * 0.55)), 2.4 * hd), mul(norm(at3(H.l, H.f, e * 0.55)), 1.5 * hd), mul(H.u, 1.5 * hd));
+    b.block('nos' + e, k.hot(3 + 3 * q.anger), P(H, 19.6 * hd, e * 4.8 * hd, -3 * hd), mul(H.f, 0.9 * hd), mul(H.l, 2.1 * hd), mul(H.u, 1.7 * hd));
+    b.glows.push({ a: P(H, 22, e * 4.6, -3), b: P(H, 25, e * 4.6, -6), r: 9, k: 0.7 * q.anger });
     // THE HORNS: two ploughshares, out from his temples and swept forward, broad and then a point, their cutting edge bright
-    const [ho, hf, hu, hw] = q.horn ?? [1, 1, 1, 1], way: readonly (readonly [number, number, number, number])[] = [[-6, 9, 9, 6.4], [-9 * hf, 20 * ho, 10, 7.6], [-15 * hf, 31 * ho, 13 * hu, 8.8], [-22 * hf, 37 * ho, 25 * hu, 7.8], [-23 * hf, 36 * ho, 41 * hu, 4.9], [-15 * hf, 30 * ho, 59 * hu, 0.4]];
+    const [ho, hf, hu, hw] = q.horn ?? [1, 1, 1, 1], way: readonly (readonly [number, number, number, number])[] = [[-4, 11, 7, 6.2], [-5 * hf, 22 * ho, 7.4, 7.4], [-6 * hf, 33 * ho, 11 * hu, 8.2], [-7 * hf, 39 * ho, 23 * hu, 7.2], [-3 * hf, 37 * ho, 38 * hu, 4.6], [5 * hf, 30 * ho, 53 * hu, 0.4]];
     const pts = way.map(([x, y, z]) => P(H, x * hd, e * y * hd, z * hd)), sec = pts.map((p, i) => { const t = norm(sub(pts[Math.min(5, i + 1)], pts[Math.max(0, i - 1)])), v = norm(sub(H.f, mul(t, dot(H.f, t)))), o = cross(t, v), w = way[i][3] * hw * hd; return [at3(p, v, w), at3(p, o, w * 0.45), at3(p, v, -w * 0.9), at3(p, o, -w * 0.45)]; });
     b.loft('horn' + e, k.worn, sec, { cap: [true, false], dk: (i) => (i < 2 ? -0.2 : 0) });
-    pipe(k, 'hsock' + e, k.dark, P(H, -4.6 * hd, e * 8 * hd, 9.6 * hd), P(H, -5.6 * hd, e * 14.5 * hd, 11 * hd), 7.6 * hd, 7 * hd, 8, H.u);
+    pipe(k, 'hsock' + e, k.dark, P(H, -3.6 * hd, e * 11 * hd, 7 * hd), P(H, -4.4 * hd, e * 18 * hd, 7.4 * hd), 7.2 * hd, 7.4 * hd, 8, H.u);
   }
   // HIS LEGS: thick, short; a plate over each shoulder and haunch; hooves like flat irons
   const leg = (n: string, F: F3, y: number, z: number, hoof: V3, front: boolean, e: number): void => {
@@ -135,11 +135,11 @@ export function bull(q: BullPose): Kit {
   const t0 = P(Fs[0], -4, 0, 6), t1 = P(Fs[0], -13, 3, 4), t2 = P(Fs[0], -17, 5, -10); pipe(k, 'tail1', k.dark, t0, t1, 2, 1.7, 6); pipe(k, 'tail2', k.dark, t1, t2, 1.7, 1.5, 6); block(k, 'tail3', k.worn, { ...Fs[0], c: t2 }, 0, 0, -4, 2, 3, 4.5);
   return k;
 }
-const stood = (o: Partial<BullPose> = {}): BullPose => ({ hip: [-42, 0, 48], yaw: 0, pitch: 3, bendY: 0, bendP: 0, hy: -24, hp: -18, hr: 0, fl: [20, 18, 0], fr: [14, -18, 0], bl: [-50, 12, 0], br: [-42, -12, 0], anger: 0.75, ...o });
+const stood = (o: Partial<BullPose> = {}): BullPose => ({ hip: [-38, 9, 48], yaw: -37, pitch: 4, bendY: 0, bendP: 0, hy: -21, hp: -8, hr: 0, fl: [34, 14, 0], fr: [12, -26, 0], bl: [-42, 22, 0], br: [-42, -4, 0], anger: 0.75, ...o });
 export const BULLS: Record<string, BullPose> = {
   stand: stood(),
   paw: stood({ pitch: 0, bendP: -9, hp: -40, hy: 0, fr: [22, -18, 9], anger: 0.8 }),
-  toss: stood({ hip: [-34, 0, 37], pitch: 26, bendP: 12, hy: -14, hp: -12, hr: -4, fl: [38, 17, 32], fr: [30, -18, 25], bl: [-46, 14, 0], br: [-32, -14, 0], anger: 1 }),
+  toss: stood({ hip: [-32, 0, 37], yaw: -6, pitch: 28, bendP: 12, hy: -34, hp: -20, hr: 6, fl: [36, 14, 34], fr: [26, -20, 26], bl: [-42, 14, 0], br: [-32, -14, 0], anger: 1 }),
 };
 
 // =================================================================================================================================
@@ -148,7 +148,7 @@ export interface ApePose {
   hip: V3; yaw: number; pitch: number; roll: number; hy: number; hp: number;
   /** His ball's middle; how far out on its chain (0 in the winch); his left hand's palm, the way its fingers point, how far open. */
   wrist: V3; ball: V3 | null; hand: V3; point: V3; open: number;
-  fl: V3; fr: V3; ring: number;
+  fl: V3; fr: V3; ring: number; sag?: number;
   sh?: number; arm?: number; belly?: number; balls?: number; head?: number;
 }
 export function ape(q: ApePose): Kit {
@@ -197,10 +197,16 @@ export function ape(q: ApePose): Kit {
     for (const e of [1, -1]) { const ck = (g: number): V3[] => [[-0.32, 7], [0.2, 10.5], [0.8, 10.5], [1.06, 6], [1.06, -6], [0.8, -10.5], [0.2, -10.5], [-0.32, -7]].map(([t, y]) => at3(lerp3(a.el, a.w, t), Y, y, X, e * g)); b.loft('cheek' + e, k.iron, [ck(8), ck(11.4)], { cap: [true, true] }); rivets(k, 'cheek' + e, [[0.2, 7], [0.8, 7], [0.2, -7], [0.8, -7]].map(([t, y]) => at3(lerp3(a.el, a.w, t), Y, y, X, e * 11.6)), 5); }
     pipe(k, 'drum', k.dark, at3(lerp3(a.el, a.w, 0.45), X, -8), at3(lerp3(a.el, a.w, 0.45), X, 8), 8.6, 8.6, 10, a.d); for (const y of [-5.4, -1.8, 1.8, 5.4]) pipe(k, 'coil' + y, y > 0 && y < 5 ? k.worn : k.dark, at3(lerp3(a.el, a.w, 0.45), X, y - 1.3), at3(lerp3(a.el, a.w, 0.45), X, y + 1.3), 10.4, 10.4, 10, a.d);
     const c = q.ball ?? at3(a.w, a.d, 13.5 * bs), g = 14.5 * bs, d = norm(sub(c, a.w), a.d), U = norm(sub([0, 0, 1], mul(d, d[2])), Y), S = cross(U, d);
-    if (q.ball) chain(k, at3(a.w, a.d, -2), at3(c, d, -g - 1), 5);
-    // (cast in one, many-sided, scarred; a collar and a ring where the chain takes hold)
-    const lat = [-1, -0.72, -0.2, 0.36, 0.82, 1], rad = [0.42, 0.78, 1, 0.96, 0.62, 0.2]; b.loft('ball', k.iron, lat.map((t, i) => ring(at3(c, d, t * g), mul(U, rad[i] * g), mul(S, rad[i] * g), 9, undefined, i % 2 ? 20 : 0)), { cap: [true, true] });
-    pipe(k, 'collar', k.worn, at3(c, d, -g * 1.12), at3(c, d, -g * 0.74), g * 0.5, g * 0.62, 8, U);
+    if (q.ball) chain(k, at3(a.w, a.d, -2), at3(c, d, -g - 1), 7.6, q.sag ?? 0);
+    // (a lump of iron, not a ball: flat dents beaten into it, a seam torn open round it, one bolt broken off short; a collar and a ring where the chain takes hold)
+    const lat = [-1, -0.8, -0.3, 0.24, 0.72, 1], rad = [0.5, 0.8, 1, 1.02, 0.74, 0.36], hash = (n: number): number => { const v = Math.sin(n * 127.1 + 4.7) * 43758.5453; return v - Math.floor(v); };
+    const lump = (t: number, i: number, m: number, k2 = 1): V3 => { const jj = m % 9, an = ((jj + (i % 2 ? 0.4 : 0)) / 9) * Math.PI * 2, dent = hash(i * 9 + jj) > 0.72 ? 0.74 : 0.92 + 0.14 * hash(i * 31 + jj * 7), g2 = rad[i] * g * dent * k2; return at3(at3(c, d, t * g * (0.94 + 0.1 * hash(i + jj * 3))), U, Math.cos(an) * g2, S, Math.sin(an) * g2); };
+    const rg = lat.map((t, i) => Array.from({ length: 9 }, (_, m) => lump(t, i, m)));
+    for (let i = 0; i < 5; i++) for (const [n, a0, z0] of [['a', 0, 3], ['b', 3, 6], ['c', 6, 9]] as const) b.loft(`ball${n}${i < 3 ? 0 : 1}`, i < 3 === (n === 'b') ? k.dark : k.iron, [Array.from({ length: z0 - a0 + 1 }, (_, m) => rg[i][(a0 + m) % 9]), Array.from({ length: z0 - a0 + 1 }, (_, m) => rg[i + 1][(a0 + m) % 9])], { open: true });
+    b.loft('balle', k.dark, [rg[5], rg[5]], { cap: [true, true] }); b.loft('ballf', k.dark, [rg[0], rg[0]], { cap: [true, true] });
+    for (let m = 0; m < 9; m++) { const p0 = lump(0.24, 3, m, 1.04), p1 = lump(0.24, 3, m + 1, 1.04), w0 = m % 3 ? 1.5 : 3.6, w1 = (m + 1) % 3 ? 1.5 : 3.6; b.quad('rent', k.black, at3(p0, d, -w0), at3(p0, d, w0 * 0.7), at3(p1, d, w1 * 0.7), at3(p1, d, -w1)); if (m % 3 === 0) b.quad('lipr', k.worn, at3(p0, d, w0 * 0.7), at3(p0, d, w0 * 0.7 + 1.8, U, 0.6), at3(p1, d, w1 * 0.7 + 1.2, U, 0.6), at3(p1, d, w1 * 0.7)); }
+    { const p = lump(-0.3, 2, 2), o = norm(sub(p, c)); pipe(k, 'bolt', k.worn, at3(p, o, -2), at3(p, o, 3.2), 3.2, 2.9, 6, d); pipe(k, 'bolt2', k.black, at3(p, o, 3.1), at3(p, o, 3.5), 1.7, 1.7, 6, d); }
+    pipe(k, 'collar', k.worn, at3(c, d, -g * 1.12), at3(c, d, -g * 0.74), g * 0.42, g * 0.6, 8, U);
   }
   {
     // THE LEFT: an open hand of plates and rivets
@@ -215,7 +221,7 @@ const squat = (o: Partial<ApePose> = {}): ApePose => ({ hip: [-16, 0, 34], yaw: 
 export const APES: Record<string, ApePose> = {
   stand: squat(),
   beat: squat({ hip: [-2, 0, 29], pitch: 6, hp: 12, wrist: [26, -20, 58], hand: [26, 14, 50], point: [-0.4, -1, 0.1], open: 0.2, fl: [2, 16, 0], fr: [-4, -16, 0], ring: 1 }),
-  swing: squat({ hip: [-8, 0, 32], yaw: 24, pitch: 14, roll: -8, hy: -30, hp: 8, wrist: [40, -14, 76], ball: [94, -8, 104], hand: [-40, 40, 52], point: [-0.9, 0.4, -0.3], open: 1, fl: [16, 18, 0], fr: [-28, -15, 0], ring: 1 }),
+  swing: squat({ hip: [-26, 8, 36], yaw: -28, pitch: 34, roll: -4, hy: -4, hp: 6, wrist: [56, -26, 66], ball: [116, -22, 66], sag: 5, hand: [34, 30, 15], point: [0.8, -0.3, -0.5], open: 0.7, fl: [-4, 26, 0], fr: [-58, 6, 0], ring: 1, balls: 1.35 }),
 };
 
 // =================================================================================================================================
@@ -224,7 +230,7 @@ export interface BoilerPose {
   c: V3; yaw: number; pitch: number; roll: number;
   /** His two arms: where each points (round, up), and how far shot out (-0.2 cocked, 1 to twice its length). */
   l: readonly [number, number, number]; r: readonly [number, number, number];
-  fl: V3; fr: V3; heat: number;
+  fl: V3; fr: V3; heat: number; /** Back on his heels: how far his toes are up. */ heels?: number;
   rad?: number; long?: number; stack?: readonly [number, number, number]; fist?: number; leg?: number;
 }
 export function boiler(q: BoilerPose): Kit {
@@ -241,11 +247,13 @@ export function boiler(q: BoilerPose): Kit {
   const fx = L * 0.9 + 3, T = q.heat; b.loft('hole', k.black, [R(fx + 4, 0.77), R(fx, 0.7)], { cap: [false, true] });
   // (the fire: torn tongues standing on the door's lower lip, brighter inside)
   const flame = (g: number, t: number, o: number, seed: number): void => { const m = k.hot(t), pts: V3[] = []; for (let i = 0; i <= 12; i++) { const y = (1 - (2 * i) / 12) * 0.62 * g, lip = -Math.sqrt(Math.max(0, 0.66 ** 2 - y * y)), hgt = lip + (0.5 + 0.55 * Math.abs(Math.sin(i * 2.1 + seed)) * (i % 2 ? 1.5 : 0.7)) * g * (0.75 + 0.5 * T); pts.push(P(B, o, y * r, Math.min(Math.sqrt(Math.max(0, 0.66 ** 2 - y * y)) * 0.96, hgt) * r)); } const base = pts.map((_, i) => { const y = (1 - (2 * i) / 12) * 0.62 * g; return P(B, o, y * r, -Math.sqrt(Math.max(0, 0.66 ** 2 - y * y)) * r); }); for (let i = 0; i < 12; i++) b.quad('fire', m, base[i], pts[i], pts[i + 1], base[i + 1]); };
+  { const bed = (g: number, t: number, o: number): V3[] => R(o, g); b.loft('glowb', k.hot(1), [bed(0.72, 0, fx + 0.2), bed(0.02, 0, fx + 0.3)], {}); }
   flame(1.05, 2, fx + 0.6, 0.4); flame(0.95, 3.2, fx + 1.0, 1.7); flame(0.78, 4.2, fx + 1.4, 3.1); flame(0.52, 5.4, fx + 1.8, 0.9);
-  for (const y of [-0.46, -0.16, 0.16, 0.46]) { const h = Math.sqrt(0.74 ** 2 - y * y); pipe(k, 'bar' + y, k.dark, P(B, fx + 4.6, y * r, -h * r), P(B, fx + 4.6, y * r, h * r), 1.6, 1.6, 6, B.f); }
-  block(k, 'crossbar', k.dark, B, fx + 5.4, 0, r * 0.2, 1.8, r * 0.78, 2.5, 0.3);
-  block(k, 'hinge', k.worn, B, L * 0.9 + 3, r * 1.04, 0, 5, 3.4, 8.5, 0.3);
-  b.glows.push({ a: P(B, fx + 9, 0, -8), b: P(B, fx + 9, 0, 6), r: 26 + 8 * T, k: 0.4 + 0.5 * T });
+  // (the hatch: a round lid swung right back on its one hinge, hanging crooked; its inside is lit)
+  { const hin = P(B, L * 0.9 + 6, r * 1.02, r * 0.16), op = 128 * D, out: V3 = norm(at3(mul(B.l, Math.sin(op - Math.PI / 2)), B.f, Math.cos(op - Math.PI / 2), B.u, -0.34)), nrm = norm(sub(B.f, mul(out, dot(B.f, out)))), face = norm(cross(out, B.u)), upp = norm(cross(face, out)), hr = r * 0.8, hc = at3(hin, out, hr * 0.98), Q = (g: number, o: number): V3[] => ring(at3(hc, face, o), mul(out, hr * g), mul(upp, hr * g), 12, undefined, 15);
+    b.loft('hatch', k.iron, [Q(0.96, -2.6), Q(1, -2), Q(1, 1.6), Q(0.8, 2.2)], { cap: [true, false] }); b.loft('hatchi', k.dark, [Q(0.8, 1.2), Q(0.8, 1.3)], { cap: [true, true] }); b.block('hstay', k.worn, at3(hc, face, 2), mul(out, hr * 0.72), mul(upp, 2), mul(face, 1));
+    pipe(k, 'hingep', k.brass, at3(hin, B.u, -5), at3(hin, B.u, 5), 3.6, 3.6, 7, B.f); void nrm; }
+  b.glows.push({ a: P(B, fx + 12, -8, -8), b: P(B, fx + 12, 8, 2), r: 32 + 8 * T, k: 0.42 + 0.3 * T });
   // THE CHIMNEY: thick, bent back, torn off at a slant
   const [sx, sh, sl] = q.stack ?? [1.05, 1.5, 1], s0 = P(B, L * 0.42 * sx, 0, r * 0.93), s1 = P(B, (L * 0.3 * sx) - 6 * sh, 0, r + 20 * sh), sF = norm(sub(s1, s0)), sX = norm(sub(B.f, mul(sF, dot(B.f, sF)))), sY = cross(sF, sX);
   b.loft('skirt', k.brass, [ring(at3(s0, sF, -2), mul(sX, 13), mul(sY, 13), 10), ring(at3(s0, sF, 3), mul(sX, 11), mul(sY, 11), 10)], { cap: [true, true] });
@@ -255,7 +263,7 @@ export function boiler(q: BoilerPose): Kit {
   for (const [e, foot] of [[1, q.fl], [-1, q.fr]] as const) {
     const m = e > 0 ? 'L' : 'R', top = P(B, -4, e * r * 0.56, -r * 0.66), ank: V3 = add(foot, [-2, 0, 8]), w = norm([Math.cos(q.yaw * D), Math.sin(q.yaw * D) + e * 0.18, 0]), s: V3 = [-w[1], w[0], 0], { mid, end } = reach(top, ank, 15 * lg, 14 * lg, w);
     pipe(k, 'th' + m, k.dark, top, mid, 12, 11, 8, w); pipe(k, 'kn' + m, k.brass, at3(mid, s, -10), at3(mid, s, 10), 6.4, 6.4, 8, w); pipe(k, 'sn' + m, k.iron, mid, end, 11, 10, 8, w);
-    const row = (z: number, g: number): V3[] => [[15, 7], [15, -7], [6, -11.5], [-10, -10], [-10, 10], [6, 11.5]].map(([a, d]) => at3(foot, w, a * g, s, d * g, [0, 0, 1], z)); b.loft('ft' + m, k.dark, [row(0, 1), row(5, 1), row(9.5, 0.76)], { cap: [true, true] });
+    const row = (z: number, g: number): V3[] => [[15, 7], [15, -7], [6, -11.5], [-10, -10], [-10, 10], [6, 11.5]].map(([a, d]) => { const h = (q.heels ?? 0) * D, fw = at3(mul(w, Math.cos(h)), [0, 0, 1], Math.sin(h)), fu = at3(mul([0, 0, 1], Math.cos(h)), w, -Math.sin(h)); return at3(at3(foot, w, -10 + 10 * Math.cos(h)), fw, a * g + 0, s, d * g, at3([0, 0, 0], fu, 1, [0, 0, 1], 0), z + 0) as V3; }).map((p) => [p[0], p[1], p[2] + 10 * Math.sin((q.heels ?? 0) * D)] as V3); b.loft('ft' + m, k.dark, [row(0, 1), row(5, 1), row(9.5, 0.76)], { cap: [true, true] });
   }
   // HIS ARMS: two pistons on trunnions at his sides; the sleeve, the bright rod, the fist a paving block shod with iron
   for (const [e, a] of [[1, q.l], [-1, q.r]] as const) {
@@ -268,11 +276,11 @@ export function boiler(q: BoilerPose): Kit {
   }
   return k;
 }
-const planted = (o: Partial<BoilerPose> = {}): BoilerPose => ({ c: [0, 0, 63], yaw: 0, pitch: 7, roll: 0, l: [5, -12, -0.4], r: [-5, -12, -0.4], fl: [6, 20, 0], fr: [-8, -20, 0], heat: 0.8, ...o });
+const planted = (o: Partial<BoilerPose> = {}): BoilerPose => ({ c: [0, 0, 63], yaw: -18, pitch: 6, roll: 0, l: [5, -12, -0.4], r: [-5, -12, -0.4], fl: [6, 20, 0], fr: [-8, -20, 0], heat: 0.8, ...o });
 export const BOILERS: Record<string, BoilerPose> = {
   stand: planted(),
-  cock: planted({ c: [-4, 0, 56], pitch: -14, l: [0, -26, -0.3], r: [0, -26, -0.3], heat: 1 }),
-  third: planted({ c: [-8, 0, 60], pitch: 26, l: [-3, 34, 1], r: [3, 34, 1], fl: [6, 18, 0], fr: [-14, -18, 0], heat: 1 }),
+  cock: planted({ yaw: 0, c: [-4, 0, 56], pitch: -14, l: [0, -26, -0.3], r: [0, -26, -0.3], heat: 1 }),
+  third: planted({ yaw: -8, c: [-24, 0, 56], pitch: 22, l: [4, 26, 1], r: [-4, 26, 1], fl: [6, 20, 0], fr: [-6, -20, 0], heels: 24, heat: 1 }),
 };
 
 export const GOLEM_CANVAS = { w: 360, h: 300, ax: 180, ay: 220 };
