@@ -96,7 +96,7 @@ function stuffs(b: Solid7, ember: number): Stuffs {
     boot: b.stuff({ ramp: BOOT, gain: 1.3, lift: 0.0, steps: flat, seam: 0.6, whole: 6, takes: 0.2 }),
     iron: b.stuff({ ramp: IRON, gain: 1.5, lift: -0.2, steps: [1, 1, 2, 3, 4, 5, 6], seam: 0.5, whole: 6, spark: 26, takes: 0.6 }),
     brass: b.stuff({ ramp: BRASS, gain: 1.45, lift: 0.0, steps: [1, 1, 2, 3, 4, 5, 6], seam: 0.5, whole: 3, takes: 0.4 }),
-    rope: b.stuff({ ramp: ROPE, gain: 1.2, lift: 0.0, seam: 0.5, takes: 0.3, paint: (u, v, t) => t + ((((u * 3 + v * 2) % 1) + 1) % 1 < 0.42 ? -2 : 0) }),
+    rope: b.stuff({ ramp: ROPE, gain: 1.2, lift: -0.12, seam: 0.5, takes: 0.3, paint: (u, v, t) => t + ((((u * 3 + v * 2) % 1) + 1) % 1 < 0.42 ? -2 : 0) }),
     oak: b.stuff({ ramp: OAK, gain: 1.35, lift: 0.02, steps: flat, seam: 0.6, whole: 5, takes: 0.3 }),
     hoop: b.stuff({ ramp: IRON, gain: 1.3, lift: -0.04, steps: flat, seam: 0.5, whole: 3, takes: 0.3 }),
     bore: b.stuff({ ramp: INK, takes: 0 }),
@@ -242,7 +242,7 @@ export function buildCannoneer(st0: CnState): Solid7 {
 
   // --- THE KEGS on his back, upright side by side like casks on a cart: the middle one a hand higher
   {
-    const pl = at3(s.neck, cu, -4.2, cf, -(secs[2].bk + 5.3)), up = norm(at3(cu, cf, -0.06));
+    const pl = at3(s.neck, cu, -1.8, cf, -(secs[2].bk + 5.3)), up = norm(at3(cu, cf, -0.06));
     [[-9.4, 0], [9.4, 0], [0, 3.4]].slice(0, st0.worn).forEach(([y, z], i) => layKeg(b, m, { p: at3(pl, cl, y, up, z), u: up, f: cf }, `keg${i}`));
     // (the plank they stand on)
     b.block('plank', m.leather, at3(pl, up, -7.2, cf, 0.6), mul(cl, 13.4), mul(cf, 4.2), mul(up, 1.0));
