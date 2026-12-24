@@ -153,8 +153,10 @@ func _show_it(f: int, at: Vector2, tag: String) -> void:
 	_h._place()
 	_send_off(9.0)
 	await _m._wait(2.5)
+	for i in 8:
+		_calm()
+		await _m.get_tree().process_frame
 	_calm()
-	await _m._wait(0.3)
 	await _keep("show_%02d_%s%s" % [f, tag, ("_" + _m._arg("at").replace(",", "_")) if _m._arg("at") != "" else ""])
 	print("ALLPLACES SHOW DONE floor %d %s; %s" % [f, tag, _m.prison_anew.held() if _m.prison_anew != null else ""])
 
@@ -201,10 +203,12 @@ func _some_steps(f: int, at: Vector2) -> void:
 		_m.prison_anew.answer("flame", 1.0, _h.world)
 		_m.prison_anew.answer("frost", 1.0, _h.world + Vector2(-6, 2))
 	_mark("f%02d" % f)
-	if way.size() > 1:
-		await _to(way[mini(14, way.size() - 1)], false, 3.6)
-	else:
-		await _to(_m._free_near(_h.world + Vector2(4.0, -3.0)), false, 3.6)
+	if way.size() < 3:
+		way = _farthest(_h.world)
+	var t0 := Engine.get_frames_drawn()
+	await _to(way[mini(14, way.size() - 1)], false, 3.5)
+	while Engine.get_frames_drawn() - t0 < 106:
+		await _frame()
 	_mark("end")
 	print("ALLPLACES FILM DONE floor %d" % f)
 
