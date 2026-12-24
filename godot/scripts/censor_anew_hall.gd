@@ -91,7 +91,7 @@ void fragment() {
 	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0);
 	vec2 at = world - foot;
 	// (in plates, no two alike: he cracks along their edges, then they are gone from the head down)
-	vec2 g = at / 11.0, cell = floor(g), mine = cell;
+	vec2 g = at / vec2(17.0, 21.0), cell = floor(g), mine = cell;
 	float d1 = 9.0, d2 = 9.0;
 	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
 		vec2 k = cell + vec2(float(x), float(y));
@@ -100,10 +100,12 @@ void fragment() {
 		if (d < d1) { d2 = d1; d1 = d; mine = k; } else if (d < d2) d2 = d;
 	}
 	float r = fract(sin(dot(mine, vec2(12.9898, 78.233))) * 43758.5453);
-	float high = clamp(-(mine.y * 11.0 + 5.0) / 142.0, 0.0, 1.0);
+	float high = clamp(-(mine.y * 21.0 + 10.0) / 142.0, 0.0, 1.0);
 	if (gone * 1.25 > (1.0 - high) + 0.22 * r) discard;
 	c.rgb = mix(c.rgb, mix(vec3(dot(c.rgb, vec3(0.33))), c.rgb, 0.7) + 0.05 + 0.05 * r, dry);
-	if (dry * 1.3 > r && d2 - d1 < 0.1) c.rgb = mix(c.rgb, vec3(0.78, 0.72, 0.6), 0.85);
+	// (the cracks run down him from the head: a fine line, its lower lip in the light)
+	float edge = d2 - d1;
+	if (dry * 1.5 - 0.5 * (1.0 - high) > 0.4 * r) c.rgb = edge < 0.055 ? vec3(0.02, 0.022, 0.04) : (edge < 0.1 && g.y > mine.y + 0.5 ? mix(c.rgb, vec3(0.72, 0.68, 0.58), 0.55) : c.rgb);
 	COLOR = c * tint;
 }
 """

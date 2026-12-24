@@ -198,7 +198,9 @@ func _mask() -> void:
 			L.take(i, "behind", k)
 	# (without a word: he does not make the move)
 	boss.h2.plain = 1
-	boss.h2.cds = [0.0, 0.0, 0.0]
+	boss.h2.cds.fill(99.0)
+	for k in 3:
+		boss.h2.cds[k] = 0.0
 	boss.h2._choose(boss, h)
 	_is(str(boss.h2.acts()[boss.h2.next]["id"]) == "cens:cross", "a hero with no word: the cross comes in its place (%s)" % boss.h2.acts()[boss.h2.next]["id"])
 	boss.h2.caught(boss, h)
@@ -344,9 +346,10 @@ func _acts() -> void:
 	boss.damage(20.0)
 	await _until(func(): return H.act == null, 12.0)
 	_is(L.shafts[i2] == 1.0 and L.shafts.filter(func(x): return x == 0.0).size() == 4, "struck at the third shaft, that one is left: %s" % [L.shafts])
+	_is(H.phase == 2, "and no other move of his came between")
 	_is(L.night and H.high < 34.0 and boss.mgr.clear(boss.world.x, boss.world.y, 0.42, false), "it is dark, and he is down on ground he can stand on (%s)" % boss.world)
 	_rests()
-	boss.damage(full * 3.0)
+	boss.damage(full * 2.0)
 	_is(boss.life > 0.0 and boss.life >= full * 0.1, "no one blow goes past his third act (%d of %d left)" % [boss.life, full])
 	boss.life = full * 0.6
 	# --- HE STRIKES HIMSELF OUT

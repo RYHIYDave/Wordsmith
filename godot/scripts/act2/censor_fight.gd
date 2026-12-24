@@ -11,7 +11,7 @@
 ##   THE HUSH (cens:hush; not again within 16 s): a finger on his mask, and a wave out of him that wipes the colour and the hero's words away; in the lee of a
 ##     bust both stay.
 ##   FROM TWO THIRDS OF HIS LIFE (once): HE STRIKES OUT THE LIGHT (cens:light): up over the faces, and one stroke through each of the day's five shafts; a
-##     blow that reaches him up there saves the one he is at. Then it is dark. HE STRIKES HIMSELF OUT (cens:out; 15 s): gone; only the wet of his hem goes on
+##     blow that reaches him up there saves the one he is at, twice. Then it is dark. HE STRIKES HIMSELF OUT (cens:out; 15 s): gone; only the wet of his hem goes on
 ##     over the floor, and his edge where the hero's own light falls on it; the stroke comes from where the wet ends. Struck while he is gone, he is there.
 ##   FROM ONE THIRD: THE FACES OPEN THEIR EYES (act2/censor_light.gd): a bust struck looks at him, and its beam dries his ink; in it he is BLIND (cens:blind),
 ##     and struck double. He hurries to paint it shut (cens:paint). THE FLOOD (cens:flood; 18 s): all the ink of the hall to him, and out again from wall to
@@ -44,6 +44,8 @@ const GREATS := [[2, 3, 1], [5, 2, 1], [8, 5, 1, 2]]
 const PHASES := [2.0 / 3.0, 1.0 / 3.0]
 ## (the wall's foot he runs up from; how high the rows are there, game pixels; how fast he goes there)
 const ROWS := {"x": 20.5, "from": 24.0, "high": 34.0, "fast": 8.0, "each": 1.02, "cut": 0.66}
+## (the first two blows that reach him up there save the shaft he is at; then he strikes through whatever comes)
+const SAVED := 2
 const OUT := {"gone": 0.8, "pace": 3.7, "for": [1.5, 2.3], "warn": 0.72, "back": 0.3}
 const PAINT := {"fast": 5.4, "shuts": 0.74, "long": 1.2, "again": 6.0}
 const BLIND_AGAIN := 8.5
@@ -90,11 +92,12 @@ func acts() -> Array:
 	return FIGHT_ACTS
 
 
-## A sound of his, `vol` of the game's own loudness, no more than two begun in a second (the lesser waits for nobody: it is left out).
+## A sound of his, `vol` of the game's own loudness. NEVER MORE THAN TWO BEGUN IN A SECOND: the third is left out; and the brush through the air (`light_`)
+## is heard only where nothing was in the second before, so that there is room for the blow it goes before.
 var _said: Array = []
-func say(m, name: String, vol: float, must := true) -> void:
+func say(m, name: String, vol: float, light_ := false) -> void:
 	_said = _said.filter(func(t): return clock - t < 1.0)
-	if _said.size() >= 2 and not must:
+	if _said.size() >= (1 if light_ else 2):
 		return
 	_said.append(clock)
 	heard.append([snappedf(clock, 0.01), name, snappedf(linear_to_db(vol), 0.1), "Censor"])
@@ -230,6 +233,10 @@ func _choose(m, hero) -> void:
 			if cds[i] <= 0.0 and _may(m, i, hero):
 				next = i
 				break
+			# (no word to take: the cross in its place)
+			if i == 2 and cds[2] <= 0.0 and held == null and cds[1] <= 0.0:
+				next = 1
+				break
 	plain = plain + 1 if next == 0 else 0
 
 
@@ -259,7 +266,7 @@ func start(m, a: Dictionary, _hero) -> void:
 	act["ph"] = 0
 	act["s"] = 0.0
 	if str(a["id"]) == "cens:take":
-		say(m, "swing", 0.25, false)
+		say(m, "swing", 0.25, true)
 
 
 # --- what he lays ---
@@ -287,7 +294,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			if crossed(t0, t1, from):
 				bar(m, m.world + m.face * float(STROKE["from"]), m.face, float(STROKE["long"]), float(STROKE["warn"]), float(a["dmg"]))
 			if crossed(t0, t1, 0.74):
-				say(m, "swing", 0.9)
+				say(m, "swing", 0.9, true)
 			if crossed(t0, t1, a["hit"]):
 				_cut(m, hero, 2.5)
 		"cens:cross":
@@ -334,8 +341,6 @@ func _cut(m, hero, kick: float) -> void:
 func _crossing(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 	if t0 == 0.0:
 		bar(m, m.world + m.face * float(STROKE["from"]), m.face, float(STROKE["long"]), float(a["hit"]), float(a["dmg"]))
-	if crossed(t0, t1, 0.54):
-		say(m, "swing", 0.8)
 	if crossed(t0, t1, a["hit"]):
 		_cut(m, hero, 2.0)
 	var G: Array = CROSS["go"]
@@ -366,7 +371,7 @@ func _crossing(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 	if t1 > float(G[1]) and act.has("f2"):
 		m.face = act["f2"]
 	if crossed(t0, t1, 1.42):
-		say(m, "swing", 1.0)
+		say(m, "swing", 1.0, true)
 	if crossed(t0, t1, CROSS["second"]):
 		_cut(m, hero, 4.0)
 
@@ -440,7 +445,7 @@ func _loose(m, hero) -> void:
 
 ## Struck: the word is knocked loose, the third time (monster.gd _take).
 func hurt_voice(m, _dmg: float, _crit: bool) -> void:
-	if act != null and int(act["i"]) == I_LIGHT and int(act["ph"]) == 1:
+	if act != null and int(act["i"]) == I_LIGHT and int(act["ph"]) == 1 and int(act.get("saved", 0)) < SAVED:
 		act["spared"] = true
 	if held == null or float(held["glow"]) <= 0.0 or float(held["in"]) > 0.0 or _knock_gap > 0.0:
 		return
@@ -450,6 +455,9 @@ func hurt_voice(m, _dmg: float, _crit: bool) -> void:
 	if int(held["n"]) < KNOCKS:
 		return
 	_loose(m, m.mgr.hero)
+	# (up on the rows he goes on: the light first)
+	if act != null and int(act["i"]) == I_LIGHT:
+		return
 	# (it costs him: he reels, and is open)
 	if act != null:
 		var a: Dictionary = acts()[act["i"]]
@@ -502,6 +510,12 @@ func _turns(m, hero) -> bool:
 		m.mgr.loot.say("%s strikes out the light" % m.title, FOE)
 		start_act(m, acts(), I_LIGHT, hero)
 		return true
+	# (broken off up there, by a stun: he goes up again, for what is left)
+	if phase >= 2 and not light.night and not light.shafts.any(func(k): return k > 0.0):
+		light.night = true
+	if phase >= 2 and not light.night:
+		start_act(m, acts(), I_LIGHT, hero)
+		return true
 	if phase == 2 and m.life <= m.max_life * PHASES[1]:
 		phase = 3
 		next = 0
@@ -516,8 +530,10 @@ func _turns(m, hero) -> bool:
 	return false
 
 
-## (no blow of the hero's, however great, goes past an act of his)
+## (no blow of the hero's, however great, goes past an act of his; what takes him many times over is no blow, but a check's or a key's: then he falls)
 func life_floor(m) -> float:
+	if m.life < -2.0 * m.max_life:
+		return 0.0
 	return minf(_life_was, m.max_life * (0.4 if phase == 1 else (0.6 if act != null and int(act["i"]) == I_LIGHT else (0.12 if phase == 2 else 0.0))))
 
 
@@ -595,7 +611,7 @@ func _lights(m, dt: float, hero) -> void:
 	light.step(dt, m.world, not hid)
 	if not m.mgr.perils.list.any(func(p): return p.get("a1") == "cens:hall" and p.get("src") == m):
 		peril(m, "cens:hall", m.world, {"dur": 1e18, "done": 1})
-	if phase < 3 or not hero.alive or _blind_cd > 0.0 or (act != null and int(act["i"]) in [I_BLIND, I_LIGHT]) or not light.lit(m.world):
+	if phase < 3 or not hero.alive or _blind_cd > 0.0 or (act != null and int(act["i"]) in [I_BLIND, I_LIGHT, I_FLOOD]) or not light.lit(m.world):
 		return
 	# (IT LOOKS AT HIM: whatever he was at is over)
 	_blind_cd = BLIND_AGAIN
@@ -657,7 +673,7 @@ func _striking_light(m, a: Dictionary, dt: float, hero) -> void:
 			if not act.has("order"):
 				# (from the end that is nearer to him)
 				var up: bool = m.world.y > Light.shaft_y(2, X, S)
-				act["order"] = [4, 3, 2, 1, 0] if up else [0, 1, 2, 3, 4]
+				act["order"] = ([4, 3, 2, 1, 0] if up else [0, 1, 2, 3, 4]).filter(func(k): return light.shafts[k] > 0.0)
 				act["n"] = 0
 			if _dash(m, Vector2(X, Light.shaft_y(act["order"][0], X, S)), ROWS["fast"], dt):
 				act["ph"] = 1
@@ -684,9 +700,10 @@ func _striking_light(m, a: Dictionary, dt: float, hero) -> void:
 				var f := Light.FALL.normalized()
 				act["bar"] = bar(m, Vector2(23.3, Light.shaft_y(i, 23.3, S)), f, 6.0, float(ROWS["cut"]) - 0.05, float(a["dmg"]))
 			if was < float(ROWS["cut"]) - 0.06 and s >= float(ROWS["cut"]) - 0.06:
-				say(m, "swing", 0.7)
+				say(m, "swing", 0.7, true)
 			if was < float(ROWS["cut"]) and s >= float(ROWS["cut"]):
 				if act["spared"]:
+					act["saved"] = int(act.get("saved", 0)) + 1
 					act["bar"]["dur"] = -9.0
 					say(m, "word", 0.4)
 				else:
@@ -698,7 +715,7 @@ func _striking_light(m, a: Dictionary, dt: float, hero) -> void:
 				act["n"] += 1
 				act["s"] = 0.0
 				act["spared"] = false
-				if int(act["n"]) >= Light.SHAFTS:
+				if int(act["n"]) >= act["order"].size():
 					act["ph"] = 2
 					light.night = true
 					say(m, "pitch_pour", 0.7)
@@ -753,7 +770,7 @@ func _going_out(m, a: Dictionary, dt: float, hero) -> void:
 				m.unseen = false
 				peril(m, "cens:burst", m.world, {"dur": 0.6})
 			if was < blow - 0.06 and s >= blow - 0.06:
-				say(m, "swing", 0.9)
+				say(m, "swing", 0.9, true)
 			if was < blow and s >= blow:
 				_cut(m, hero, 3.5)
 			if s >= blow + 0.7:
@@ -791,8 +808,6 @@ func _painting(m, a: Dictionary, dt: float) -> void:
 	var c: Vector2 = Light.GROUPS[int(act["b"]["g"])][0]
 	m.face = (c - m.world).normalized()
 	_pic(m, "paint", s)
-	if s - dt < 0.42 and s >= 0.42:
-		say(m, "censor_line", 0.6)
 	if s - dt < float(PAINT["shuts"]) and s >= float(PAINT["shuts"]) and float(act["b"]["shut"]) < 0.0:
 		act["b"]["shut"] = 0.0
 		say(m, "atkInk", 0.6)
