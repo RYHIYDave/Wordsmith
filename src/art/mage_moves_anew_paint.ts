@@ -464,10 +464,10 @@ function tornStreak(st: Stage, around: MuAround, tip3: V3, fire: boolean): void 
   const fan = st.part(st.near(tip3) - 0.5);
   const tones = fire ? ['#fff0a0', '#ffc24a', '#ff8a2a', '#a8441c'] : ['#f2fffd', SPARK[3], SPARK[2], '#127c98'];
   const n = tr.length - 1;
-  const SH = 20;
+  const SH = 36;
   for (let w = 0; w < SH; w++) {
     const long = (0.3 + 0.7 * (w / (SH - 1)) ** 0.8) * (0.6 + 0.4 * hash(w >> 1, 3, 41));
-    const steps = 110;
+    const steps = 320;
     let bit = 0;
     for (let i = 1; i <= steps; i++) {
       const age = i / steps;
@@ -476,7 +476,7 @@ function tornStreak(st: Stage, around: MuAround, tip3: V3, fire: boolean): void 
       const from = lerp3(tr[a][0], tr[a + 1][0], k - a), to = lerp3(tr[a][1], tr[a + 1][1], k - a);
       const rel = age / long;
       // (torn: past the half of its length it comes in bits, each shorter than the last)
-      if (i % 9 === 0) bit = hash(w >> 1, Math.floor(i / 9), 43);
+      if (i % 24 === 0) bit = hash(w >> 1, Math.floor(i / 24), 43);
       if (rel > 0.3 && bit < (rel - 0.2) * 1.05) continue;
       // (as wide as today's: half the staff's reach where it leaves the stone, drawn in to its tip behind)
       const inner = 0.55 + 0.42 * age ** 0.7;
@@ -760,7 +760,9 @@ export function paintMageMoves(s: Skeleton, q: Posed, side: MuSide, B: Build, lo
   {
     const C = 45, OPEN = 34;
     const c0 = add(s.neck, mul(cu, 0.5)), c1 = add(s.neck, mul(cu, -0.9));
-    const sway = add(add(loose.cape, mul(cl, Math.sin((wind + 0.1) * Math.PI * 2) * 0.3 + blow * 0.9 * gustAt(0.2))), add(mul(cf, -gale * 0.9 * (1 - blow) - blow * (7.2 + 1.5 * gustAt(0.45))), mul(cu, blow * (4.4 + 1.2 * gustAt(0.1)))));
+    // (it is never thrown up over her face)
+    const late = add(loose.cape, mul(cf, -Math.max(0, dot(loose.cape, cf) - 1.2)));
+    const sway = add(add(late, mul(cl, Math.sin((wind + 0.1) * Math.PI * 2) * 0.3 + blow * 0.9 * gustAt(0.2))), add(mul(cf, -gale * 0.9 * (1 - blow) - blow * (7.2 + 1.5 * gustAt(0.45))), mul(cu, blow * (4.4 + 1.2 * gustAt(0.1)))));
     const c2 = add(add(s.neck, mul(cu, -MU_CAPE)), sway);
     const r0 = [B.ribDeep * 0.8 + 0.5, 3.0], r1 = [B.ribDeep + 1.4, B.shoulderHalf + aS + 0.85], r2 = [B.ribDeep + 2.0, B.shoulderHalf + aS + 1.3];
     const at = (c: V3, r: number[], deg: number, more: number): V3 => add(c, add(mul(cf, Math.cos(deg * D) * (r[0] + more)), mul(cl, Math.sin(deg * D) * (r[1] + more))));
@@ -788,7 +790,7 @@ export function paintMageMoves(s: Skeleton, q: Posed, side: MuSide, B: Build, lo
       // (in the storm its torn edge streams out flat behind her, each rag its own way)
       const whip = 0.5 + 0.5 * gustAt(i * 0.37);
       const rags: V3 = blow > 0 ? add(mul(cf, -blow * back * (3.2 + 2.6 * whip + rag * 0.5)), mul(cu, blow * back * (rag * 0.9 + 1.6 * whip))) : [0, 0, 0];
-      const h = clear(add(c, add(add([0, 0, -rag], mul(out3, 0.12 * rag)), add(rags, mul(loose.cape, 0.22)))), 0.8 + 0.6 * w);
+      const h = clear(add(c, add(add([0, 0, -rag], mul(out3, 0.12 * rag)), add(rags, mul(late, 0.22)))), 0.8 + 0.6 * w);
       // (a roll of it round her neck, standing a little)
       G[0].push(add(a, mul(cu, -0.3)));
       G[1].push(add(a, add(mul(cu, 0.35), mul(sub(b, a), 0.12))));
