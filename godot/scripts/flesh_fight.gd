@@ -11,7 +11,7 @@ static var FLESH_FIGHT := false
 ## (his top as he stands, game pixels: over it go his bar and his runes; each of his lists that is higher, by how much)
 const TOP := 80.0
 const HIGH := {"arm": 44.0, "armB": 44.0, "armT": 30.0, "armTB": 30.0, "rib": 24.0, "takes": 14.0, "burst": 48.0, "puts": 24.0, "idle2": 9.0, "walk2": 9.0, "calls": 18.0, "shakes": 36.0, "slapL": 60.0, "slapR": 60.0, "slap1": 60.0, "idle1": 7.0, "walk1": 9.0}
-const KEEP_MS := 1500
+const KEEP_MS := 700
 static var _lists = null
 
 

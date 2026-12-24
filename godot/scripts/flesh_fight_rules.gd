@@ -34,7 +34,7 @@ const BIDS := 0.8
 const CRACK := 8.0
 const CRACK_PACE := 10.0
 ## What each does, a share of his own blow (his profile's `hit` on top: boss_fear.gd).
-const DMG := {"arm": 0.62, "burst": 0.56, "rib": 0.66, "slap": 0.62, "crack": 0.5, "ring": 0.5, "clench": 0.72, "hand": 0.42, "swims": 0.6, "beat": 0.62, "bite": 0.74}
+const DMG := {"arm": 0.62, "burst": 0.56, "rib": 0.66, "slap": 0.62, "crack": 0.5, "ring": 0.5, "clench": 0.72, "hand": 0.42, "swims": 0.6, "beat": 0.52, "bite": 0.74}
 ## How much of a blow reaches him, by what he is at.
 const THROUGH := {"arm": 0.23, "lies": 0.38, "onback": 0.86, "reel": 0.76, "act2": 0.2, "falls": 0.6, "act3": 0.32, "stuck": 0.52, "doubled": 0.56, "heart": 0.43}
 
@@ -139,6 +139,11 @@ func life_floor(m) -> float:
 
 ## How much of a blow reaches him; what it does to the flesh he wears.
 func takes(m, dmg: float, _skill: int, over_time: bool) -> float:
+	# (the longer an act of his lasts, the thinner what he wears: after its first forty seconds more of every blow comes through, up to twice)
+	return _through(m, dmg, over_time) * clampf(1.0 + (in_act - 40.0) / 40.0, 1.0, 2.0)
+
+
+func _through(m, dmg: float, over_time: bool) -> float:
 	var id: String = "" if act == null else act["id"]
 	var h: Vector2 = hero_.world if hero_ != null and is_instance_valid(hero_) else m.world
 	if phase <= 1:
@@ -298,7 +303,7 @@ func step(m, dt: float, hero) -> void:
 	if phase >= 3:
 		_hall(m, dt, hero)
 	_draw_things(m, hero)
-	if phase == 2 and not str(m._list).begins_with("walk") or phase == 1 and (str(m._list).begins_with("idle") or m._list in ["reel", "onback", "sink", "burst"]):
+	if phase == 2 and not str(m._list).begins_with("walk") or phase == 1 and (str(m._list).begins_with("idle") or m._list in ["reel", "onback", "sink"]):
 		_quarter(m)
 	if not under:
 		fx.lights.append({"at": m.world, "r": 270.0 if phase == 2 else 225.0, "col": Color("ff3038"), "k": 1.55 + 0.12 * sin(_clock * 5.3) + 0.08 * sin(_clock * 11.0)})
@@ -752,17 +757,17 @@ func _run(m, dt: float, hero) -> void:
 				snd("burst" if A["id"] == "burst" else "falls")
 				hero.kick(4.0)
 			if A["id"] == "burst":
-				if t1 < 0.24:
+				if t1 < 0.34:
 					_face(m, to + hv * 0.12)
 				if at.call(0.14) and to.length() < 2.0:
 					A["hit"] = true
 					strike(m, hero, "burst", -1.0, to.normalized() * 1.2)
 				# (and the arm he comes out with falls before him)
-				if at.call(0.22):
-					fx.shade(m.world + way(m) * 0.8, m.world + way(m) * 2.0, 0.75, 0.3, 0.4)
+				if at.call(0.34):
+					fx.shade(m.world + way(m) * 0.8, m.world + way(m) * 2.5, 0.95, 0.2, 0.28)
 				if at.call(0.6):
-					fx.hole(m.world + f * 1.9, 0.8)
-					if not A.get("hit", false) and _along(m.world, f, to, -0.2, 2.8, 1.15):
+					fx.hole(m.world + f * 2.4, 0.85)
+					if not A.get("hit", false) and _along(m.world, f, to, -0.2, 3.35, 1.25):
 						strike(m, hero, "burst", -1.0, f * 0.8)
 			if t1 >= A["long"]:
 				# (out of a body, and the hero far off: his rib at once, if he may)

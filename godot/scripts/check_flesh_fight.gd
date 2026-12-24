@@ -472,7 +472,7 @@ func _hot(p: Vector2, soon: float) -> bool:
 				if t > 0.9 - soon * 1.4 and t < 0.95 and p.distance_to(A.get("p", ai._hand_at(boss, A["s"], false))) < 1.4:
 					return true
 			"burst":
-				if t > late - 0.1 and t < 0.62 and (d.length() < 2.1 or ai._along(boss.world, ai.way(boss), d, 0.0, 2.6, 1.0)):
+				if t > late - 0.1 and t < 0.62 and (d.length() < 2.1 or ai._along(boss.world, ai.way(boss), d, 0.0, 3.4, 1.2)):
 					return true
 			"swims":
 				if t > late - 0.15 and t < 1.0 and d.length() < 2.55:
@@ -605,7 +605,7 @@ func _play(hands: String) -> void:
 		# (in a film he stands beside him as he is seen, left or right of him, never before him nor in him)
 		var off: Vector2 = p - boss.world
 		var sd: float = signf(off.x - off.y) if absf(off.x - off.y) > 0.1 else 1.0
-		var spot: Vector2 = boss.world + (Vector2(0.95, -0.32) if sd > 0.0 else Vector2(-0.32, 0.95)) * (1.9 if boss.h2.phase != 2 else 2.4)
+		var spot: Vector2 = boss.world + (Vector2(0.95, -0.32) if sd > 0.0 else Vector2(-0.32, 0.95)) * (1.5 if boss.h2.phase != 2 else 1.75)
 		if p.distance_to(spot) > (0.75 if _stood else 0.3):
 			_stood = false
 			if M._monsters.clear(spot.x, spot.y, 0.3):
