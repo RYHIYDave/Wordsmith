@@ -85,3 +85,35 @@ PLAYED BY THE GAME'S OWN HAND (check_heroes6_strength.gd), harm a second, seeds 
 ('b5', 'two') 6 mean 118 sd 12 falls 0 flasks 0 [109.0, 110.6, 113.4, 108.7, 136.3, 130.7]
 the boss of floor 10 without talents, seeds 3 to 5: shield 231 [218.2, 251.3, 222.8]; two 253 [256.6, 255.6, 246.9]
 floor 8 whole / eight packs of floor 8, seeds 1 and 2: shield 188.6 180.6 / 120.4 100.8; two 183.8 176.3 / 93.3 105.5
+
+HARM WITH TALENTS, MEASURED AGAIN, FAIRLY (the lines above for the boss of floor 10 gave the two-sword hero Duel and the shield hero none, and that boss fills his life up again: not to be used).
+Bosses who die: floors 6, 8, 9, 15; four seeds each; harm a second:
+shieldDuel {'b6': 216, 'b8': 199, 'b9': 290, 'b15': 454} n 4 mean of bosses 290 falls 5 not won 0
+twoCuts10 {'b6': 164, 'b8': 152, 'b9': 271, 'b15': 350} n 4 mean of bosses 234 falls 8 not won 0
+twoCuts40 {'b6': 169, 'b8': 153, 'b9': 282, 'b15': 378} n 4 mean of bosses 245 falls 6 not won 0
+twoDuel {'b6': 191, 'b8': 156, 'b9': 317, 'b15': 432} n 4 mean of bosses 274 falls 3 not won 0
+shieldOwn {'b6': 186, 'b8': 192, 'b9': 266, 'b15': 410} n 4 mean of bosses 264 falls 0 not won 0
+boss of floor 10, named talents, four seeds:
+shieldDuel 4 mean 242 falls 1 [233.5, 238.5, 245.9, 249.2]
+shieldOwn 4 mean 231 falls 0 [229.6, 231.7, 231.8, 232.6]
+twoCuts10 4 mean 309 falls 1 [275.7, 307.9, 325.5, 326.1]
+twoCuts40 4 mean 308 falls 0 [267.5, 312.2, 324.9, 325.8]
+twoDuel 4 mean 293 falls 1 [254.6, 273.1, 321.3, 322.4]
+twoQuick 4 mean 308 falls 0 [266.7, 313.5, 324.3, 326.3]
+
+EIGHT shield 0 57 -0 side 0.99 run
+EIGHT shield 1 26 26 front 0.87 run
+EIGHT shield 2 -0 29 toward 1.00 run
+EIGHT shield 3 -26 26 frontL 0.88 run
+EIGHT shield 4 -57 0 sideL 0.99 run
+EIGHT shield 5 -26 -26 backL 0.98 run
+EIGHT shield 6 0 -29 away 1.00 run
+EIGHT shield 7 26 -26 back 0.99 run
+EIGHT two 0 57 -0 side 0.99 run
+EIGHT two 1 26 26 front 0.90 run
+EIGHT two 2 -0 29 toward 1.00 run
+EIGHT two 3 -26 26 frontL 0.92 run
+EIGHT two 4 -57 0 sideL 1.00 run
+EIGHT two 5 -26 -26 backL 0.97 run
+EIGHT two 6 0 -29 away 1.00 run
+EIGHT two 7 26 -26 back 0.98 run

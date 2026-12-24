@@ -1,0 +1,116 @@
+{
+ "film": "two_ways.mp4",
+ "names": {
+  "gl_leap": {
+   "length": 0.45,
+   "what": "he springs up the first one: a grunt of leather and bronze, air",
+   "now": "whirl, borrowed",
+   "file": "godot/assets/sound/gl_leap_1.mp3 and on: heard as soon as it lies there"
+  },
+  "gl_hop": {
+   "length": 0.3,
+   "what": "off one shoulder and over to the next: short, air only, soft under the cuts",
+   "now": "silent till it is there",
+   "file": "godot/assets/sound/gl_hop_1.mp3 and on: heard as soon as it lies there"
+  },
+  "gl_shoulder": {
+   "length": 0.25,
+   "what": "both blades cut down as his foot lands: two edges at once, cloth, no ring of a shield (the shield's clang is no longer borrowed)",
+   "now": "hit, borrowed",
+   "file": "godot/assets/sound/gl_shoulder_1.mp3 and on: heard as soon as it lies there"
+  },
+  "gl_landed": {
+   "length": 0.5,
+   "what": "down on one knee with a turn: sandals on stone, bronze settling",
+   "now": "equip, borrowed",
+   "file": "godot/assets/sound/gl_landed_1.mp3 and on: heard as soon as it lies there"
+  }
+ },
+ "moments": [
+  {
+   "name": "gl_leap",
+   "second": 20.14,
+   "length": 0.45
+  },
+  {
+   "name": "gl_shoulder",
+   "second": 20.37,
+   "length": 0.25
+  },
+  {
+   "name": "gl_hop",
+   "second": 20.47,
+   "length": 0.3
+  },
+  {
+   "name": "gl_shoulder",
+   "second": 20.7,
+   "length": 0.25
+  },
+  {
+   "name": "gl_hop",
+   "second": 20.8,
+   "length": 0.3
+  },
+  {
+   "name": "gl_shoulder",
+   "second": 21.04,
+   "length": 0.25
+  },
+  {
+   "name": "gl_hop",
+   "second": 21.14,
+   "length": 0.3
+  },
+  {
+   "name": "gl_shoulder",
+   "second": 21.37,
+   "length": 0.25
+  },
+  {
+   "name": "gl_hop",
+   "second": 21.47,
+   "length": 0.3
+  },
+  {
+   "name": "gl_shoulder",
+   "second": 21.7,
+   "length": 0.25
+  },
+  {
+   "name": "gl_hop",
+   "second": 21.8,
+   "length": 0.3
+  },
+  {
+   "name": "gl_shoulder",
+   "second": 22.17,
+   "length": 0.25
+  },
+  {
+   "name": "gl_hop",
+   "second": 22.27,
+   "length": 0.3
+  },
+  {
+   "name": "gl_shoulder",
+   "second": 22.5,
+   "length": 0.25
+  },
+  {
+   "name": "gl_hop",
+   "second": 22.6,
+   "length": 0.3
+  },
+  {
+   "name": "gl_shoulder",
+   "second": 22.94,
+   "length": 0.25
+  },
+  {
+   "name": "gl_landed",
+   "second": 23.3,
+   "length": 0.5
+  }
+ ]
+}
