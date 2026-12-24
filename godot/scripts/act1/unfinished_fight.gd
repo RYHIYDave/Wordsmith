@@ -428,7 +428,7 @@ func step(m, dt: float, hero) -> void:
 	if act == null:
 		walking = false
 	# (a mark reached: whatever he does, he rears up, and rock breaks off him)
-	if _breaking == "" and body != "d" and m.life <= m.max_life * float(MARKS[body]) and not (act != null and act["id"] == "crash" and act["t"] < 1.2):
+	if _breaking == "" and body != "d" and m.life <= m.max_life * float(MARKS[body]) and not (act != null and (act["id"] in ["set", "shove"] or act["id"] == "crash" and act["t"] < 1.2)):
 		_break(m, hero)
 	if act != null:
 		var t0: float = act["t"]
@@ -562,7 +562,7 @@ func _start_great(m, id: String, hero) -> bool:
 			var b = _shovable(m, hero)
 			if b == null:
 				return false
-			var way: Vector2 = (hero.world - b["at"]).normalized()
+			var way := _way_for(m, hero, b)
 			_do(m, "goto", hero, {"then": "shove", "block": b, "way": way, "to": _behind(b["at"], way)})
 		"take":
 			var b = fx.block_near(hero.world, 3.4)
@@ -752,22 +752,30 @@ func _shovable(m, hero):
 	var least := 3.6
 	for b in fx.lying():
 		var d: float = b["at"].distance_to(hero.world)
-		if d > least or d < 0.5:
-			continue
-		var way: Vector2 = (hero.world - b["at"]).normalized()
-		var st := _behind(b["at"], way)
-		if st.distance_to(m.world) < 8.5 and _free_way(m, st) and _walkable(m, b["at"] + way * 1.6):
+		if d <= least and d > 0.5 and _way_for(m, hero, b) != Vector2.ZERO:
 			least = d
 			best = b
 	return best
 
 
-## Whether he can go straight from where he is to `to`: no block, no rock in the way.
+## Which way he pushes `b` at the hero: straight at him, or as little aslant as leaves him floor to stand on; none: there is no such way.
+func _way_for(m, hero, b: Dictionary) -> Vector2:
+	var straight: Vector2 = (hero.world - b["at"]).normalized()
+	for turn in [0.0, 0.2, -0.2, 0.4, -0.4, 0.62, -0.62]:
+		var way := straight.rotated(turn)
+		var st := _behind(b["at"], way)
+		if st.distance_to(m.world) < 8.5 and _walkable(m, b["at"] + way * 1.6) and _free_way(m, st):
+			return way
+	return Vector2.ZERO
+
+
+## Whether he can go straight from where he is to `to`: no rock in the way.
 func _free_way(m, to: Vector2) -> bool:
 	var d: Vector2 = to - m.world
 	for i in range(1, ceili(d.length() / 0.4) + 1):
 		var p: Vector2 = m.world + d * minf(1.0, i * 0.4 / maxf(0.01, d.length()))
-		if not m.mgr.clear(p.x, p.y, 0.36):
+		# (his own blocks are no hindrance: he treads them down as he comes)
+		if not m.mgr.clear(p.x, p.y, 0.36) and fx.block_near(p, 1.4) == null:
 			return false
 	return true
 
@@ -787,9 +795,10 @@ func _on_goto(m, dt: float, _t0: float, t: float, hero) -> void:
 		_stand(m)
 		return
 	if act["then"] == "shove" and hero.world.distance_to(b["at"]) < 4.0 and t < 0.9:
-		var w: Vector2 = (hero.world - b["at"]).normalized()
-		act["way"] = w
-		act["to"] = _behind(b["at"], w)
+		var w := _way_for(m, hero, b)
+		if w != Vector2.ZERO:
+			act["way"] = w
+			act["to"] = _behind(b["at"], w)
 	var d: Vector2 = act["to"] - m.world
 	if d.length() < 0.35 or t > 2.4:
 		if d.length() > 1.3:
@@ -813,8 +822,16 @@ func _on_goto(m, dt: float, _t0: float, t: float, hero) -> void:
 	_go(m, d.normalized(), maxf(3.6, float(PACE[body]) * 1.5), dt)
 	# (something has come in his way: he lets it be)
 	act["held"] = float(act.get("held", 0.0)) + dt if m.world.distance_to(from) < dt else 0.0
-	if act["held"] > 0.2:
-		_stand(m)
+	if act["held"] > 0.12:
+		var o = null
+		for x in fx.lying():
+			if not is_same(x, b) and x["at"].distance_to(m.world) < 2.2 and (o == null or x["at"].distance_to(m.world) < o["at"].distance_to(m.world)):
+				o = x
+		if o != null:
+			fx.crumble(o)
+			act["held"] = 0.0
+		elif act["held"] > 0.3:
+			_stand(m)
 
 
 func _on_set(m, dt: float, _t0: float, t: float, hero) -> void:
