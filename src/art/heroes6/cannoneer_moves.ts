@@ -96,21 +96,27 @@ const TAP3: CnMove = {
 };
 
 // ---------------------------------------------------------------------------------------------
-// THE HOLD: gun up on his shoulder, a keg off his back over the other, slapped down as a man sets down a beer barrel.
-const bent: Pose = { ...L(13, 3, 0, 0, 20, 24), ...R(-12, -3, 0, 30, -26, -20), px: 5, pz: -13, yaw: -30, twist: -14, pitch: 18, bend: 26, faceTurn: 24, faceUp: -20, ...G(10, -16, 4, 20, 146, 180) };
+// THE HOLD: the gun stamped on its butt at his right side; a barrel as high as his belt fetched round from behind him in both arms, he leaning back under it, and down it goes with a
+// thump; one slap on its lid. (`kf`: all of it on the floor's measure; from picture 13 the game draws the barrel, at BARREL_AT, as it was in his arms)
+export const BARREL_AT = [29, 9] as const;
+const BY_HIM = GF(-9, -24, 6.2, 0, 84, 0);
+const K = (kx: number, ky: number, kz: number, kaz = 0, kel = 90): Pose => ({ k: 1, kf: 1, kx, ky, kz, kaz, kel });
+const ARMS = (cl: number, cr: number, cz: number, crz = cz): Pose => ({ l: 'cask', r: 'cask', cl, cr, cz, crz });
+const DOWN: Pose = { ...BY_HIM, ...L(9, 7, 0, 0, 40, 40), ...R(-9, -3, 0, 14, -34, -30), px: 3, pz: -12, yaw: 6, twist: 8, pitch: 12, bend: 20, faceTurn: 6, faceUp: -10, less: 1 };
 const HOLD: CnMove = {
   name: 'hold', n: 25, hit: 10, keys: [
     at(0),
-    at(2, { px: 0, pz: -2.4, yaw: -6, pitch: -8, bend: -5, ...G(16, -16, -3, 44, 72, 178), ...lh(12, 14, 4) }),
-    at(4, { ...ON_SHOULDER, px: 1, pz: -3.5, yaw: -2, twist: 4, pitch: -8, bend: -6, faceTurn: 24, ...lh(-9, 12, 12, [0, 0, -1]), le: -20 }),
-    at(5, { ...ON_SHOULDER, px: 1, pz: -4, yaw: -2, twist: 4, pitch: -8, bend: -6, faceTurn: 24, l: 'keg', less: 1, k: 1, kx: -10, ky: 13, kz: 5, kaz: 0, kel: 90, le: -20 }),
-    at(7.5, { ...ON_SHOULDER, ...L(12, 3, 3, 0, 18, 18), px: 2, pz: -1, yaw: -8, twist: -4, pitch: -4, bend: -2, faceTurn: 24, l: 'keg', less: 1, k: 1, kx: 9, ky: 19, kz: 8, kaz: 180, kel: 70 }),
-    at(9, { ...bent, px: 4, pz: -7, pitch: 10, bend: 14, l: 'keg', less: 1, k: 1, kx: 18, ky: 17, kz: -8, kaz: 180, kel: 80 }),
-    at(10, { ...bent, l: 'keg', less: 1, k: 1, kf: 1, kx: 27, ky: 19, kz: 6, kaz: 0, kel: 90, kl: 0.01 }),
-    at(11, { ...bent, pz: -14.5, bend: 28, l: 'keg', less: 1, k: 1, kf: 1, kx: 27, ky: 19, kz: 6, kaz: 0, kel: 90, kl: 0.03 }),
-    at(13, { ...bent, pz: -13, bend: 24, l: 'keg', less: 1, k: 1, kf: 1, kx: 27, ky: 19, kz: 6, kaz: 0, kel: 90, kl: 0.05 }),
-    at(17, { ...ON_SHOULDER, ...L(11, 2.5), ...R(-10, -2, 0, 6, -32, -26), px: -1, pz: -5, yaw: -16, twist: -6, pitch: 0, bend: 4, faceTurn: 14, less: 1, ...lh(16, 14, -4) }),
-    at(21, { px: -1, pz: -3, pitch: -6, bend: -2, less: 1, ...G(16.5, -15, -4, 60, 64, 178), ...lh(18, 5, 2) }),
+    at(2.5, { ...BY_HIM, ...L(8, 3), ...R(-9, -3), px: -1, pz: -4, yaw: 4, twist: 6, pitch: 0, bend: 6, faceTurn: 10, r: 'gun', ru: 26, rv: 6, rw: 0, ...lh(2, 20, -8, [0, 0, -1]) }),
+    at(4, { ...BY_HIM, ...L(6, 6, 0, 0, 50, 46), ...R(-9, -4, 0, 10, 0, 0), px: -2, pz: -10, yaw: 52, twist: 38, pitch: 12, bend: 17, faceTurn: 20, less: 1, ...K(-6, 22.8, 20, 90, 87), ...ARMS(82, 82, 4) }),
+    at(6.5, { ...BY_HIM, ...L(9, 7, 0, 0, 50, 46), ...R(-9, -4, 0, 8, -10, -8), px: -3, pz: -7, yaw: 42, twist: 22, pitch: -9, bend: -7, faceTurn: 6, less: 1, ...K(9.4, 20.6, 27.5, 240, 84), ...ARMS(78, 78, 4) }),
+    at(8.5, { ...BY_HIM, ...L(9, 7, 0, 0, 40, 40), ...R(-9, -4, 0, 0, -26, -22), px: -4, pz: -7, yaw: 14, twist: 10, pitch: -11, bend: -8, faceTurn: 4, less: 1, ...K(18.2, 9.8, 27, 205, 83), ...ARMS(78, 78, 4) }),
+    at(10, { ...DOWN, ...K(BARREL_AT[0], BARREL_AT[1], 14), ...ARMS(84, 84, 2), kl: 0.01 }),
+    at(11, { ...DOWN, pz: -14, bend: 24, ...K(BARREL_AT[0], BARREL_AT[1], 14), ...ARMS(84, 84, 4), kl: 0.02 }),
+    at(12, { ...DOWN, pz: -9, pitch: 4, bend: 8, ...K(BARREL_AT[0], BARREL_AT[1], 14), l: 'cask', cl: 84, cz: 7, ...rh(20, -4, 12, [0, 0, -1]), kl: 0.03 }),
+    at(13, { ...DOWN, pz: -11, pitch: 14, bend: 16, l: 'cask', cl: 84, cz: 7, ...K(BARREL_AT[0], BARREL_AT[1], 14), k: 0, r: 'floor', rx: 27, ry: 7, rz: 30, rp: [0, 0, -1] }),
+    at(15, { ...DOWN, pz: -7, pitch: 0, bend: 6, less: 1, ...lh(16, 14, -8, [0.6, 0, -0.8]), ...rh(17, -9, 0, [0, 0, -1]) }),
+    at(18, { ...BY_HIM, ...L(8, 3), ...R(-9, -3), px: -1, pz: -4, yaw: -6, twist: -2, pitch: 0, bend: 6, less: 1, r: 'gun', ru: 24, rv: 6, rw: 0, ...lh(13, 8, -6) }),
+    at(21.5, { px: -1, pz: -3, pitch: -4, bend: 0, less: 1, ...G(17, -15, -8, 60, 50, 178), ...lh(17, 6, -4) }),
     at(25, { less: 1 }),
   ],
 };

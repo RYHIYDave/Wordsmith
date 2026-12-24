@@ -421,7 +421,7 @@ const struckB = move('struck_b', 10, [
 
 // ---------------------------------------------------------------------------------------------
 // HIS FALL: he bows. Deep, one arm wide, the other across his breast, as after a show; and he does not come up again. The knees go under him, the cloak comes
-// down over everything; and out from under it rolls the mask, smiling.
+// down over everything; and out from under it rolls the mask.
 const BOW: P = { ...L(20, -0.8, 0, 0, 6, 8), ...R(-9, 1, 0, 0, -40, -26), px: -7, pz: -7, yaw: -10, twist: -4, pitch: 46, bend: 40, faceUp: -60, faceTilt: 0 };
 const fall: AsMove = move('fall', 27, [
   at(0, {}),

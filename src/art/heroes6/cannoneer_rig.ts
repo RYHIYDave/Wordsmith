@@ -3,12 +3,13 @@
 // never passes a key (so nothing overshoots into his body).
 import { heading, about, add, cross, lerp3, norm, solve, standing, sub, trunkOf } from '../skeleton';
 import type { Bones, Posed, Skeleton, V3 } from '../skeleton';
-import { CN_BUILD, GUN, ROD, buildCannoneer, gunAt } from './cannoneer';
+import { CN_BUILD, GUN, ROD, barrelR, buildCannoneer, gunAt } from './cannoneer';
 import type { CnState, Gun, Keg } from './cannoneer';
 
 /** What a hand is on: the gun, the keg he handles, the rammer, or nothing (its place from the middle of his chest, along the figure's own ways). */
 /** ('under': his left palm under the barrel, bearing it up) */
-export type On = 'gun' | 'under' | 'keg' | 'rod' | 'free' | 'floor';
+/** ('cask': an arm round the barrel, `cl`, `cr` so far round it from the side turned to him, `cz` so high on it) */
+export type On = 'gun' | 'under' | 'keg' | 'cask' | 'rod' | 'free' | 'floor';
 export interface Pose extends Partial<Bones> {
   /** The gun's tiller: from the middle of his chest along the figure's own ways, or (`gf`) where it stands on the floor's measure. */
   gx?: number; gy?: number; gz?: number; gaz?: number; gel?: number; grl?: number; gf?: 0 | 1;
@@ -28,6 +29,7 @@ export interface Pose extends Partial<Bones> {
   gl?: 0 | 1;
   /** How far from the rammer's head his upper hand is (they slide on it). */
   rh?: number;
+  cl?: number; cr?: number; cz?: number; crz?: number;
 }
 export interface K { f: number; p: Pose }
 export interface CnMove {
@@ -47,7 +49,7 @@ export interface CnMove {
 const LEN_ROD = ROD;
 
 const NUM = ['px', 'py', 'pz', 'yaw', 'pitch', 'roll', 'twist', 'bend', 'side', 'hunch', 'shrug', 'faceTurn', 'faceUp', 'faceTilt', 'le', 're', 'lfx', 'lfy', 'lfz', 'lfp', 'lft', 'rfx', 'rfy', 'rfz', 'rfp', 'rft', 'lk', 'rk', 'lkUp', 'rkUp',
-  'gaz', 'gel', 'grl', 'lu', 'lv', 'lw', 'ru', 'rv', 'rw', 'kaz', 'kel', 'kl', 'dd', 'bd', 'em', 'rh'] as const;
+  'gaz', 'gel', 'grl', 'lu', 'lv', 'lw', 'ru', 'rv', 'rw', 'kaz', 'kel', 'kl', 'dd', 'bd', 'em', 'rh', 'cl', 'cr', 'cz', 'crz'] as const;
 
 const gunOf = (p: V3, az: number, el: number, roll: number): Gun => {
   const u = heading(az, el);
@@ -92,11 +94,20 @@ function said(u: V3, up: V3): V3 {
   const az = Math.atan2(u[1], u[0]) * deg, el = Math.asin(Math.max(-1, Math.min(1, u[2]))) * deg, g = gunOf([0, 0, 0], az, el, 0), l = cross(g.up, g.u);
   return [az, el, Math.atan2(-(up[0] * l[0] + up[1] * l[1] + up[2] * l[2]), up[0] * g.up[0] + up[1] * g.up[1] + up[2] * g.up[2]) * deg];
 }
+/** The way from him to the barrel, on the floor. */
+const facing = (p: V3, n: Record<string, number>): V3 => norm([p[0] - n.px, p[1] - n.py, 0], [1, 0, 0]);
 const CACHE = new WeakMap<CnMove, Known[]>();
 
+/** A place on the barrel's side: round from where he is, `out` dots off its staves. */
+function caskAt(k: Keg, left: boolean, n: Record<string, number>, out: number): V3 {
+  const a = ((left ? n.cl : -n.cr) * Math.PI) / 180, h = norm([-(k.f ?? [1, 0, 0])[0], -(k.f ?? [1, 0, 0])[1], 0], [-1, 0, 0]), l: V3 = [h[1], -h[0], 0], z = left ? n.cz : n.crz, r = barrelR(z) + out;
+  const o: V3 = [h[0] * Math.cos(a) + l[0] * Math.sin(a), h[1] * Math.cos(a) + l[1] * Math.sin(a), 0], up = k.u, w = norm(sub(o, [0, 1, 2].map((i) => up[i] * (o[0] * up[0] + o[1] * up[1] + o[2] * up[2])) as unknown as V3));
+  return add(k.p, [up[0] * z + w[0] * r, up[1] * z + w[1] * r, up[2] * z + w[2] * r]);
+}
 function holdOf(on: On, left: boolean, n: Record<string, number>, g: Gun, keg: Keg | null, rod: { a: V3; b: V3 } | null): V3 | null {
   if (on === 'gun') return left ? gunAt(g, n.lu, n.lv, n.lw) : gunAt(g, n.ru, n.rv, n.rw);
   if (on === 'under') { const c = gunAt(g, UNDER), h = norm([g.u[1], -g.u[0], 0], [0, -1, 0]), s = h[0] > 0 ? 1 : -1; return add(c, [h[0] * -3 * s, h[1] * -3 * s, -6.8]); }
+  if (on === 'cask' && keg) return caskAt(keg, left, n, 1.6);
   if (on === 'keg' && keg) return add(keg.p, [keg.u[0] * 6.2, keg.u[1] * 6.2, keg.u[2] * 6.2]);
   if (on === 'rod' && rod) { const u = norm(sub(rod.b, rod.a)), k = left ? n.rh - 5.6 : n.rh; return add(rod.a, [u[0] * k, u[1] * k, u[2] * k]); }
   return null;
@@ -115,7 +126,7 @@ function knownOf(m: CnMove, rest: Pose): Known[] {
     let gun = gunOf(gunAbs, n.gaz, n.gel, n.grl);
     if (key.gl) gun = { p: add(c, outOf(s.chest, g0)), u: outOf(s.chest, gun.u), up: outOf(s.chest, gun.up) };
     const lp = into(s.chest, sub(gun.p, c)), la = key.gl ? [n.gaz, n.gel, n.grl] : said(into(s.chest, gun.u), into(s.chest, gun.up)), loc = [...lp, ...la];
-    const keg: Keg = { p: kegAbs, u: heading(n.kaz, n.kel) }, rod = rodOf(gun, n.dd);
+    const keg: Keg = { p: kegAbs, u: heading(n.kaz, n.kel), f: facing(kegAbs, n) }, rod = rodOf(gun, n.dd);
     gunAbs = gun.p;
     const free = (left: boolean): V3 => { const v: V3 = left ? [key.lx ?? 6, key.ly ?? 16, key.lz ?? -16] : [key.rx ?? 6, key.ry ?? -16, key.rz ?? -16]; return (left ? key.l : key.r) === 'floor' ? v : add(c, v); };
     const lAbs = holdOf(key.l ?? 'under', true, n, gun, keg, rod) ?? free(true), rAbs = holdOf(key.r ?? 'gun', false, n, gun, keg, rod) ?? free(false);
@@ -152,7 +163,7 @@ export function poseCannoneer(m: CnMove, rest: Pose, f: number, blown = true): C
     const o = [0, 1, 2, 3, 4, 5].map((j) => at((k) => k.loc[j])), g = gunOf([0, 0, 0], o[3], o[4], o[5]);
     gun = { p: add(c, outOf(s0.chest, [o[0], o[1], o[2]])), u: outOf(s0.chest, g.u), up: outOf(s0.chest, g.up) };
   }
-  const kegP = a.key.kf && z.key.kf ? v3((k) => k.kegAbs) : add(c, v3((k) => k.kegRel)), keg: Keg = { p: kegP, u: heading(n.kaz, n.kel), lit: n.kl > 0 ? n.kl : undefined };
+  const kegP = a.key.kf && z.key.kf ? v3((k) => k.kegAbs) : add(c, v3((k) => k.kegRel)), keg: Keg = { p: kegP, u: heading(n.kaz, n.kel), f: facing(kegP, n), lit: n.kl > 0 ? n.kl : undefined };
   const rod = rodOf(gun, n.dd), hold = (left: boolean): V3 => {
     const oa = (left ? a.key.l : a.key.r) ?? 'gun', oz = (left ? z.key.l : z.key.r) ?? 'gun';
     if (oa === oz && oa !== 'free' && oa !== 'floor') return holdOf(oa, left, n, gun, keg, rod) as V3;
@@ -176,6 +187,7 @@ export function poseCannoneer(m: CnMove, rest: Pose, f: number, blown = true): C
     const on = (left ? a.key.l : a.key.r) ?? 'gun', oz = (left ? z.key.l : z.key.r) ?? 'gun', palm = left ? a.key.lp : a.key.rp, pz = left ? z.key.lp : z.key.rp;
     if (on === 'gun' || (oz === 'gun' && f > (xs[i] + xs[Math.min(xs.length - 1, i + 1)]) / 2)) return left ? cross(gun.up, gun.u) : gun.u;
     if (on === 'under' || oz === 'under') return { palm: [0, 0, 1] };
+    if (on === 'cask' && (oz === 'cask' || f < (xs[i] + xs[Math.min(xs.length - 1, i + 1)]) / 2)) { const o = caskAt(keg, left, n, 0), z = left ? n.cz : n.crz, mid = add(keg.p, [keg.u[0] * z, keg.u[1] * z, keg.u[2] * z]); return { palm: norm(sub(mid, o)) }; }
     if (on === 'keg') return { palm: [-keg.u[0], -keg.u[1], -keg.u[2]] };
     if (on === 'rod') return gun.u;
     if (palm) return { palm: pz ? lerp3(palm, pz, 0.5) : palm };

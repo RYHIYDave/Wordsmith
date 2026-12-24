@@ -2,12 +2,8 @@
 // pieces under one light by the heroes' own tool (art/anew_solid.ts), on the heroes' own bones (art/skeleton.ts). His moves: assassin_moves.ts.
 //   HIS CLOAK is black outside and jade inside: hung from his shoulders as a real sheet (`Cloth`: a net of points, stepped 120 times a second, kept out
 //   of his body), so that the jade is seen when he moves and only then.
-//   HIS MASK: white bone, one smooth face with two narrow slits. HE WEARS WHAT HE COUNTS: the smile is a dark cut in the bone with a thread of jade light
-//   in it, a short straight line at nothing, longer with every mark he has left on somebody, 0 to 8, at eight up to both ears. For when he is seen from
-//   behind the cloak has a split below the shoulder blades: it opens with the same count and shows the jade.
+//   HIS MASK: one plain long plate of bone, two narrow eyes a little aslant, no mouth; the same in every picture. What he counts is seen on those he marks, nowhere on him.
 //   HIS BELT, broad, over the cloak at the small of his back, and in it nine knives, three at each hip and three behind: those he juggles.
-//   EVERY PICTURE HOLDS ALL NINE COUNTS: a dot that changes with the count is painted in a colour that tells what it is at each of them (`told`), and
-//   whoever shows the picture gives it the right one (`smiled`). So one bake serves for all of them.
 //   HIS DAGGERS are held blade down, out of the bottom of the fist. `wAz`, `wEl` point the right one, `pAz`, `pEl` the left one.
 import type { Px } from '../../engine/px';
 import { Solid7, paint7, ramp7, ring } from '../anew_solid';
@@ -34,7 +30,8 @@ const JADE = ramp7('#062430', '#0a3f4a', '#0f665f', '#1a9577', '#36c08e', '#78e0
 const SUIT = ramp7('#12122c', '#1f2542', '#30405a', '#475f72', '#66858c', '#8eaca8', '#bcd4c8');
 const BOOT = ramp7('#0d0a20', '#19163a', '#282850', '#3b4068', '#545e84', '#7886a6', '#a6b4ca');
 const LINEN = ramp7('#1d1738', '#3b3158', '#625676', '#918696', '#bdb2b0', '#e2d9ca', '#fdf8ea');
-const MASK = ramp7('#322a5c', '#62579a', '#9a90c6', '#ccc6e6', '#f0edfa', '#ffffff', '#ffffff');
+/** (bone: three tones on the plate, and the first two for what lies in the hood's shadow) */
+const MASK = ramp7('#2a2440', '#4c4660', '#756f84', '#a39ca4', '#cfc8bf', '#ece6d6', '#ece6d6');
 const LEATHER = ramp7('#0e0a1e', '#1c142e', '#30223e', '#4a3448', '#6a4c54', '#947064', '#c4a080');
 /** HIS DAGGERS, BY THEIR COLOURS (blade, hilt): one outline for all of them, so that what he holds, throws and juggles is what lies in the bag.
  * 0 the plain ones; 1 black glass; 2 bone; 3 copper. */
@@ -44,36 +41,16 @@ export const ARMS: readonly { name: string; blade: readonly RGB[]; hilt: readonl
   { name: 'bone', blade: ramp7('#2a1f3c', '#54455e', '#8a7780', '#bca99a', '#e2d6ba', '#fbf5de', '#ffffff'), hilt: ramp7('#062430', '#0a3f4a', '#0f665f', '#1a9577', '#36c08e', '#78e0ac', '#c4fbd6') },
   { name: 'copper', blade: ramp7('#24101e', '#4e2230', '#843e36', '#b8684a', '#dc9c70', '#f8d8b0', '#fff8ea'), hilt: ramp7('#0c1a2c', '#142e42', '#20505c', '#347a7a', '#5ca89c', '#96d0bc', '#d4f4e0') },
 ];
-/** Painted in colours that only say which tone of which (as the smile is), told by `seen`. */
+/** Painted in colours that only say which tone of which (`armed` gives them his daggers' own). */
 const STEEL = ramp7(...Array.from({ length: 7 }, (_, k) => `#fd0${k}01`)), HILT = ramp7(...Array.from({ length: 7 }, (_, k) => `#fd1${k}01`));
 /** Which tone of blade or hilt a painted colour stands for. */
 export const armOf = (r: number, g: number, b: number): { hilt: boolean; tone: number } | null => (r === 0xfd && b === 1 && g < 0x20 ? { hilt: g >= 0x10, tone: g & 15 } : null);
-/**
- * A DOT THAT CHANGES WITH THE COUNT: what it is at each of the nine (0 as if nothing were there, 1 the dark of the cut, 2 the jade in it), told in its red,
- * green and blue as a number in threes; its alpha, 254, says that it is such a dot. `off`: what it is when nothing is there (`OFF`).
- */
-export const TOLD = 254;
-const OFF: readonly RGB[] = [...MASK, ...CLOAK];
-export function told(at: readonly number[], off: number): [number, number, number, number] {
-  const n = at.reduce((k, v) => k * 3 + v, 0);
-  return [off, n >> 8, n & 255, TOLD];
-}
-const CUT: RGB = [16, 12, 38], LIT_CUT: RGB = [54, 204, 146];
-/** What such a dot looks like with so many marks. */
-export function toldOf(r: number, g: number, b: number, marks: number): RGB {
-  const v = Math.floor(((g << 8) | b) / 3 ** (8 - marks)) % 3;
-  return v === 0 ? OFF[r] : v === 1 ? CUT : LIT_CUT;
-}
-/** The picture as it is seen: with so many marks, and with these daggers. */
-export function smiled(px: Px, marks: number, arms = 0): Px {
+/** The picture as it is seen: with these daggers. */
+export function armed(px: Px, arms = 0): Px {
   const d = px.d;
   for (let i = 0; i < d.length; i += 4) {
-    if (!d[i + 3]) continue;
-    const w = armOf(d[i], d[i + 1], d[i + 2]);
-    if (w) { d.set(ARMS[arms][w.hilt ? 'hilt' : 'blade'][w.tone], i); continue; }
-    if (d[i + 3] !== TOLD) continue;
-    d.set(toldOf(d[i], d[i + 1], d[i + 2], marks), i);
-    d[i + 3] = 255;
+    const w = d[i + 3] ? armOf(d[i], d[i + 1], d[i + 2]) : null;
+    if (w) d.set(ARMS[arms][w.hilt ? 'hilt' : 'blade'][w.tone], i);
   }
   return px;
 }
@@ -248,8 +225,6 @@ export interface Around {
   /** The open hand (the juggler's palms, the bow): left, right. */
   open?: readonly [boolean, boolean];
 }
-/** A point of the count: at which count, dark (1) or jade (2), how many dots under where it is seen, on what. */
-interface Count { p: V3; level: number; v: number; down: number; on: 'mask' | 'cloak' }
 export interface AsFrame { px: Px; drawn: Drawn7; point: { r: V3; l: V3 }; s: Skeleton }
 
 /** A blade: a long leaf with a ridge, a short grip, a ring at its end. `c`: the middle of the fist; `w`: the point's way. `k`: how large; `stuck`: how much of it is in somebody. */
@@ -266,16 +241,6 @@ export function dagger(b: Solid7, name: string, steel: number, hilt: number, c: 
 export function paintAssassin(s: Skeleton, q: Bones, side: AsSide, around: Around): AsFrame {
   const f = assemble(s, q, side, around);
   const drawn = paint7(f.b, f.st, f.sheets, AS_CANVAS.w, AS_CANVAS.h, AS_RIM);
-  // (the count's dots, laid on last: only where the mask or the cloak is what is seen there, and as near as it is)
-  const tell = new Map<number, number[]>();
-  for (const c of f.counts) {
-    const [x, y] = f.st.at(c.p), k = (Math.floor(y) + c.down) * AS_CANVAS.w + Math.floor(x);
-    if (k < 0 || k >= drawn.piece.length || drawn.piece[k] < 0 || drawn.names[drawn.piece[k]] !== c.on || Math.abs(f.st.near(c.p) - drawn.z[k]) > 2.2) continue;
-    let at = tell.get(k);
-    if (!at) tell.set(k, (at = new Array<number>(9).fill(0)));
-    if (c.v === 2 || at[c.level] === 0) at[c.level] = c.v;
-  }
-  for (const [k, at] of tell) drawn.px.d.set(told(at, (drawn.names[drawn.piece[k]] === 'mask' ? 0 : 7) + drawn.tone[k]), k * 4);
   // (the pommels in his belt: one dot each, where nothing is before them)
   for (const p of f.studs) {
     const [x, y] = f.st.at(p), k = Math.floor(y) * AS_CANVAS.w + Math.floor(x);
@@ -313,7 +278,7 @@ function strokes(st: ReturnType<typeof stage>, put: (x: number, y: number, c: RG
   });
 }
 
-function assemble(s: Skeleton, q: Bones, side: AsSide, around: Around): { b: Solid7; st: ReturnType<typeof stage>; sheets: Sheet[]; point: { r: V3; l: V3 }; counts: Count[]; studs: V3[] } {
+function assemble(s: Skeleton, q: Bones, side: AsSide, around: Around): { b: Solid7; st: ReturnType<typeof stage>; sheets: Sheet[]; point: { r: V3; l: V3 }; studs: V3[] } {
   const B = AS_BODY, raw = stage('front', AS_CANVAS.ax, AS_CANVAS.ay, AS_CANVAS), sheets: Sheet[] = [], part0 = raw.part;
   raw.part = (where) => { const p = part0(where); sheets.push(p); return p; };
   const st = turnedStage(raw, AS_SPIN[side]);
@@ -322,7 +287,7 @@ function assemble(s: Skeleton, q: Bones, side: AsSide, around: Around): { b: Sol
   const [cf, cl, cu] = s.chest, [hf, hl, hu] = s.hips, [ff, fl, fu] = s.face;
   const plain = [1, 1, 2, 3, 4, 5, 5] as const;
   const jade = b.stuff({ ramp: JADE, gain: 1.15, lift: 0.1, steps: [1, 1, 2, 3, 4, 4, 5], whole: 6 });
-  const counts: Count[] = [], studs: V3[] = [];
+  const studs: V3[] = [];
   const cloak = b.stuff({ ramp: CLOAK, gain: 1.2, lift: -0.02, steps: [1, 1, 2, 3, 3, 3, 4], whole: 12 });
   const suit = b.stuff({ ramp: SUIT, gain: 1.2, lift: -0.05, steps: [1, 1, 1, 2, 2, 3, 3], seam: 0.5, whole: 9 });
   const leather = b.stuff({ ramp: LEATHER, gain: 1.2, lift: 0.04, steps: plain, seam: 0.5, whole: 4 });
@@ -433,42 +398,19 @@ function assemble(s: Skeleton, q: Bones, side: AsSide, around: Around): { b: Sol
       L = add(mul(l1, Math.cos(turn)), mul(u1, Math.sin(turn)));
       U = add(mul(l1, -Math.sin(turn)), mul(u1, Math.cos(turn)));
     }
+    // ONE PLAIN PLATE OF BONE over the whole face, the same whatever he has done: long, smooth, two narrow eyes a little aslant, no mouth; its chin comes forward, so that from the side it is
+    // a mask before a face. The hood's shadow lies over its brow, one clean edge.
     const face = b.stuff({
-      ramp: MASK, gain: 1.2, lift: 0.17, steps: [2, 2, 3, 3, 4, 5, 5], least: 2, whole: 8, takes: 0,
-      // (two long slits that rise a little to the outside)
-      paint: (_u, _v, _t, p) => { const d = sub(p, c), x = Math.abs(dot(d, L)) / (R[1] * 1.28), y = dot(d, U) / R[2]; return x > 0.16 && x < 0.8 && Math.abs(y - (0.3 + 0.26 * (x - 0.45))) < 0.125 ? [ink, 0] : 0; },
+      ramp: MASK, gain: 1.25, lift: 0.13, steps: [3, 3, 3, 4, 4, 5, 5], least: 2, whole: 4, takes: 0,
+      paint: (_u, _v, t, p) => {
+        const d = sub(p, c), x = Math.abs(dot(d, L)) / (R[1] * 1.28), y = dot(d, U) / R[2];
+        if (x > 0.17 && x < 0.86 && Math.abs(y - (0.06 + 0.34 * (x - 0.45))) < 0.135) return [ink, 0];
+        return !m && y > 0.5 ? Math.max(2, Math.min(t - 1, 3)) - t : 0;
+      },
     });
-    const ROW: readonly (readonly [number, number, number])[] = [[1.0, 0.56, 0.72], [0.5, 0.98, 0.98], [-0.2, 1.0, 1.04], [-0.7, 0.8, 0.98], [-1.06, 0.42, 0.8]], ACROSS = [[-1, 0.12], [-0.72, 0.7], [0, 0.98], [0.72, 0.7], [1, 0.12]] as const;
+    const ROW: readonly (readonly [number, number, number])[] = [[1.02, 0.6, 0.86], [0.5, 0.94, 1.0], [-0.15, 0.98, 1.08], [-0.75, 0.8, 1.2], [-1.2, 0.46, 1.3], [-1.45, 0.2, 1.26]], ACROSS = [[-1, 0.18], [-0.66, 0.78], [0, 1.0], [0.66, 0.78], [1, 0.18]] as const;
     const spot = (y: number, w: number, f: number, l: number, x: number): V3 => at3(at3(c, U, y * R[2]), L, l * w * R[1] * 1.28, F, x * f * R[0] * 1.12);
     b.loft('mask', face, ROW.map(([y, w, f]) => ACROSS.map(([l, x]) => spot(y, w, f, l, x))), { open: true });
-    // THE SMILE: along the bone itself, one line of dots; from the third cut on with light in it, from the sixth broader
-    const on = (l: number, y: number): V3 => {
-      let i = 0, j = 0;
-      while (i < 3 && y < ROW[i + 1][0]) i++;
-      while (j < 3 && l > ACROSS[j + 1][0]) j++;
-      const a = (ROW[i][0] - y) / (ROW[i][0] - ROW[i + 1][0]), e = (l - ACROSS[j][0]) / (ACROSS[j + 1][0] - ACROSS[j][0]), m = (p: number, q: number, k: number): number => p + (q - p) * k;
-      return spot(y, m(ROW[i][1], ROW[i + 1][1], a), m(ROW[i][2], ROW[i + 1][2], a), l, m(ACROSS[j][1], ACROSS[j + 1][1], e));
-    };
-    for (let k = 0; k <= 8; k++) {
-      const w = 0.3 + 0.084 * k, up = 0.8 * (k / 8);
-      for (let l = -w; l <= w; l += 0.05) {
-        const p = on(l, -0.5 - 0.1 * (k / 8) + up * (l / 0.96) ** 2), near = 1 - Math.abs(l) / w;
-        const put = (v: number, down: number): void => void counts.push({ p, level: k, v, down, on: 'mask' });
-        if (k < 3 || near < 0.2) put(1, 0);
-        else { put(1, -1); put(near > 0.3 ? 2 : 1, 0); if (k > 4 && near > 0.3) put(1, 1); }
-      }
-    }
-  }
-  // THE SPLIT in the cloak behind: from over the knives up between the shoulder blades, higher and wider with the count; its one side in shade
-  if (!around.under) for (let k = 1; k <= 8; k++) {
-    const low = HELD[6] - 2.35, high = low - (0.55 + 0.135 * k);
-    for (let u = low; u >= high; u -= 0.08) {
-      const half = k < 4 ? 0.02 : 0.06 + 0.085 * k * Math.min(1, 1.9 * ((u - high) / (low - high))) ** 0.8;
-      for (let v = -half; v <= half; v += 0.07) {
-        const i = Math.floor(u), j = Math.floor(6 + v), a = u - i, e = 6 + v - j;
-        counts.push({ p: lerp3(lerp3(C[i][j], C[i][j + 1], e), lerp3(C[i + 1][j], C[i + 1][j + 1], e), a), level: k, v: k > 3 && v < -half + 0.3 ? 1 : 2, down: 0, on: 'cloak' });
-      }
-    }
   }
   if (around.gone) {
     // (torn away from below: whole flat pieces, by where they are)
@@ -476,7 +418,7 @@ function assemble(s: Skeleton, q: Bones, side: AsSide, around: Around): { b: Sol
     b.tris.length = 0;
     b.tris.push(...keep);
   }
-  return { b, st, sheets, point, counts, studs };
+  return { b, st, sheets, point, studs };
 }
 /** ONE DAGGER ALONE, for the game to throw: `way` by the floor's own ways (x: down the picture to the right, y: down it to the left, z: up). The middle of its grip
  * is the middle of the picture. */

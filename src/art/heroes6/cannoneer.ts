@@ -184,6 +184,27 @@ export function layKeg(b: Solid7, m: Stuffs, k: Keg, nm: string): void {
   b.glows.push({ a: tip, b: tip, r: 6, k: 1 });
 }
 
+/** THE BARREL he sets down (his hold): as high as his belt, two thirds as wide, its oak staves swelling, three iron hoops, a sunk lid with the fuse in it, as long as a finger. `k.p` its middle. */
+export const BARREL = { half: 14, end: 7.3, belly: 9.5 };
+export const barrelR = (z: number): number => BARREL.end + (BARREL.belly - BARREL.end) * Math.cos((Math.min(1, Math.abs(z) / BARREL.half) * Math.PI) / 2);
+export function layBarrel(b: Solid7, m: Stuffs, k: Keg, nm: string): void {
+  const u = k.u, x = sq(k.f ?? [1, 0, 0], u, [0, 1, 0]), y = cross(u, x), N = 16, H = BARREL.half;
+  const R = (z: number, r: number): V3[] => ring(at3(k.p, u, z), mul(x, r), mul(y, r), N, undefined, 11);
+  const Z = [-H, -10.4, -5.4, 0, 5.4, 10.4, H];
+  // (no two staves beside one another of one tone)
+  const TONE = [0, 0.13, -0.03, 0.1, 0.02, 0.16, -0.04, 0.09];
+  b.loft(nm, m.oak, Z.map((z) => R(z, barrelR(z))), { cap: [true, false], dk: (_i, j) => TONE[(j * 5) % 8] });
+  for (const [i, z] of [-10.6, 0, 10.6].entries()) b.loft(`${nm}h${i}`, m.hoop, [R(z - 1.5, barrelR(z - 1.5) - 0.2), R(z - 1.3, barrelR(z - 1.3) + 0.75), R(z + 1.3, barrelR(z + 1.3) + 0.75), R(z + 1.5, barrelR(z + 1.5) - 0.2)]);
+  b.loft(`${nm}rim`, m.oak, [R(H, BARREL.end), R(H, BARREL.end - 1.3), R(H - 1.5, BARREL.end - 1.5)], { dk: () => -0.1 });
+  b.loft(`${nm}lid`, m.oak, [R(H - 1.5, BARREL.end - 1.4), R(H - 1.55, 0.1)], { dk: (_i, j) => (Math.floor(j / 2) % 2 ? 0.26 : 0.16) });
+  if (k.lit === undefined) return;
+  // (it stands up out of the lid and leans over; it burns down from its tip)
+  const left = 1 - k.lit, pts = [0, 0.34, 0.67, 1].map((q) => at3(k.p, u, H - 1.5 + 6.6 * q * (0.25 + 0.75 * left), x, 2.6 * q * q * left)), tip = pts[3];
+  b.loft(`${nm}fuse`, m.rope, pts.map((p) => ring(p, mul(x, 0.8), mul(y, 0.8), 5)), { cap: [false, true] });
+  b.ball(`${nm}spark`, m.spark, tip, [1.8, 0, 0], [0, 1.8, 0], [0, 0, 1.8], 3, 5);
+  b.glows.push({ a: tip, b: tip, r: 7, k: 1 });
+}
+
 /** A section of his trunk: its middle, forward and left, how far it goes forward, back and to each side. */
 interface Sec { c: V3; f: V3; l: V3; fr: number; bk: number; w: number }
 const NT = 14;
@@ -354,7 +375,7 @@ export function buildCannoneer(st0: CnState): Solid7 {
   }
 
   layGun(b, m, gun, ember, 'gun', !st0.rod, st0.look);
-  if (st0.keg) layKeg(b, m, st0.keg, 'kegheld');
+  if (st0.keg) layBarrel(b, m, st0.keg, 'kegheld');
   if (st0.rod) layRod(b, m, st0.rod.a, norm(sub(st0.rod.b, st0.rod.a)), 'rod');
   if (st0.ball) b.ball('shot', m.iron, st0.ball, [4.0, 0, 0], [0, 4.0, 0], [0, 0, 4.0], 5, 9);
   return b;
