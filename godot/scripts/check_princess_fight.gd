@@ -62,7 +62,7 @@ func _hot(p: Vector2, soon: float) -> bool:
 				return true
 	if B.plan == "arrow" and not B._arrow.is_empty() and B.plan_t - float(B._arrow["t"]) < 2.3:
 		var v := absf((p - (B._arrow["o"] as Vector2)).dot((B._arrow["way"] as Vector2).orthogonal()))
-		if v > 1.0 and v < 7.8:
+		if v > 0.5 and v < 7.3:
 			return true
 	if B.plan == "carry" and B._carry.has("to") and not B._carry["hit"]:
 		var a: Vector2 = c

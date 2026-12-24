@@ -245,7 +245,7 @@ func _fight() -> void:
 	# (`--alone=1`: the garden's others left out of it, so that nothing but her is in the film)
 	if M._arg("alone") == "1":
 		for o in M._monsters.list.duplicate():
-			if is_instance_valid(o) and o != boss:
+			if is_instance_valid(o) and o != boss and o.kind != "pswan":
 				M._monsters.list.erase(o)
 				o.queue_free()
 	h.life = h.max_life
@@ -289,7 +289,9 @@ func _fight() -> void:
 		# (he walks up to her, and stands through her entrance: it is not his to swing in)
 		if boss.cine != null or boss.waits:
 			h.auto_attack = false
-			_go(boss.world - h.world if boss.waits and h.world.distance_to(boss.world) > 6.5 else Vector2.ZERO)
+			# (once her entrance has him, it walks him: boss_cine.gd `walk`)
+			if boss.cine == null or boss.cine.waiting:
+				_go(boss.world - h.world)
 			continue
 		_play()
 	h.auto_dir = Vector2.ZERO

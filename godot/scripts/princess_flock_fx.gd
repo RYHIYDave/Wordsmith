@@ -224,31 +224,49 @@ func _wind() -> void:
 	var w: Vector2 = A["way"]
 	var side := w.orthogonal()
 	if _laid.is_empty():
+		# (a few long sheaves, no two alike in length or bend, thicker toward the lane's edge: that is where one looks for it)
 		var L: Array = []
 		var map = boss.mgr.map
-		for i in 520:
-			var u := randf_range(-9.0, 13.0)
-			var v := randf_range(1.55, 7.2) * (1.0 if i % 2 == 0 else -1.0)
+		for i in 46:
+			var u := -9.0 + 22.0 * (float(i / 2) + randf() * 0.9) / 23.0
+			var v := lerpf(1.15, 6.6, pow(randf(), 1.5)) * (1.0 if i % 2 == 0 else -1.0)
 			var q: Vector2 = A["o"] + w * u + side * v
 			if map.walk[clampi(floori(q.y), 0, map.h - 1) * map.w + clampi(floori(q.x), 0, map.w - 1)] == 1:
-				L.append([Iso.to_screen(q.x, q.y), u + absf(v) * -0.8, randf_range(8.0, 19.0), i % 3])
+				L.append({"p": Iso.to_screen(q.x, q.y), "u": u + absf(v) * -0.8, "long": randf_range(72.0, 144.0), "bend": randf_range(10.0, 30.0) * (1.0 if v > 0.0 else -1.0), "wide": randf_range(13.0, 21.0), "ph": randf() * TAU})
 		_laid = {"l": L, "way": Iso.to_screen(w.x, w.y).normalized()}
 	var head := -10.0 + since / 0.8 * 24.0
 	var gone := 1.0 - _e(1.5, 2.4, since)
 	var way: Vector2 = _laid["way"]
-	var dk := PackedVector2Array()
-	var lt := PackedVector2Array()
+	_pts = PackedVector2Array()
+	_cols = PackedColorArray()
+	_tris = PackedInt32Array()
 	for b in _laid["l"]:
-		var k := _e(0.0, 3.0, head - float(b[1])) * gone
-		if k <= 0.02:
-			continue
-		var p: Vector2 = b[0]
-		var tip := p + way * float(b[2]) * k + Vector2(0, -7.0 * (1.0 - k))
-		if int(b[3]) == 0:
-			lt.append_array([p, tip])
-		else:
-			dk.append_array([p + Vector2(0, 2), tip + Vector2(0, 2)])
-	if not dk.is_empty():
-		draw_multiline(dk, Color(0.045, 0.085, 0.10, 0.8), 4.0)
-	if not lt.is_empty():
-		draw_multiline(lt, Color(0.60, 0.74, 0.50, 0.85), 2.0)
+		var k := _e(0.0, 5.0, head - float(b["u"])) * gone
+		if k > 0.02:
+			_sheaf(b, way, k)
+	if not _tris.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _tris, _pts, _cols)
+
+
+var _pts := PackedVector2Array()
+var _cols := PackedColorArray()
+var _tris := PackedInt32Array()
+
+
+## One sheaf of long grass, pressed over by the wind (`k`): five blades out of one root, bending together, the shade under them and the pale side of two of them.
+func _sheaf(b: Dictionary, way: Vector2, k: float) -> void:
+	var n := Vector2(-way.y, way.x) * Vector2(1.0, 0.6)
+	var tremble := 1.0 + 0.10 * sin(_t * 17.0 + float(b["ph"]))
+	for j in [-2, 2, -1, 1, 0]:
+		var L: float = float(b["long"]) * (1.0 - 0.13 * absf(j)) * (0.25 + 0.75 * k)
+		var tone: Color = Color(0.05, 0.10, 0.09) if absi(j) == 2 else Color(0.13, 0.21, 0.13) if j == -1 else Color(0.20, 0.30, 0.17) if j == 1 else Color(0.33, 0.44, 0.25)
+		tone.a = 0.92 * k
+		for i in 8:
+			var u := i / 7.0
+			var p: Vector2 = b["p"] + way * L * u + n * (float(b["bend"]) * u * u * tremble + j * float(b["wide"]) * 0.42 * sin(u * 2.2)) - Vector2(0, 11.0 * sin(u * PI) * (1.0 - 0.55 * k))
+			var h: float = float(b["wide"]) * 0.24 * (1.0 - u) * (0.45 + 1.4 * u) + 0.2
+			var at := _pts.size()
+			_pts.append_array([p - n * h, p + n * h])
+			_cols.append_array([tone, tone])
+			if i > 0:
+				_tris.append_array([at - 2, at - 1, at, at - 1, at + 1, at])

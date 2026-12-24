@@ -1690,6 +1690,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		_told_word("Invulnerable", 0.7)
 		return
 	if h2 != null and h2.has_method("absorbs") and h2.absorbs(self):
+		# (one who shows it otherwise, and says it only now and then: the Princess)
+		if h2.has_method("tells_shield") and not h2.tells_shield(self):
+			return
 		# (the Drowned Eye's ward while an obelisk burns: in the siege's pink, game.ts damageMonster)
 		if kind == "eye":
 			_told_word("Shielded", 0.7, "#ff5fa8")

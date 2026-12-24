@@ -44,6 +44,9 @@ export const SWAN_LISTS: SwanList[] = [
   { name: 'haul', fps: 14, n: 8, loop: true, at: (u) => ({ at: [0, 0, -2.8 * Math.cos(u * TAU)], yaw: 0, neck: 'haul', wings: [14 + 38 * Math.cos(u * TAU), 4], pitch: 9 }) },
   // its neck laid down over her
   { name: 'lay', fps: 8, n: 6, at: (u) => ({ at: O, yaw: 0, neck: nk('up', 'lay', sm(0, 1, u)), look: 8 * u, wings: 'fold' }) },
+  // HER ENTRANCE: asleep, and its neck comes up out of its feathers; then low and out, hissing, its wings half open
+  { name: 'wake', fps: 14, n: 9, at: (u) => ({ at: O, yaw: 0, neck: nk('sleep', 'up', sm(0, 1, u)), wings: 'fold', head: u > 0.2, look: 4 * u }) },
+  { name: 'hiss', fps: 14, n: 9, at: (u, i) => { const k = sm(0, 0.6, u), q = i > 5 ? (i % 2 ? 1 : -1) : 0; return { at: O, yaw: 0, neck: sway(nk('up', 'low', k), 1.2 * q), wings: [mx(0, 38, k) + 2 * q, mx(75, 34, k)], pitch: 6 * k, legs: 1, gape: k }; } },
 ];
 /** Where a hauling bird's bill is, from its own floor point: forward and up (its own lengths). */
 export const HAUL_BILL = [17, -33] as const;
@@ -71,6 +74,8 @@ export const HER_LISTS: HerList[] = [
   { name: 'carried', fps: 14, n: 8, loop: true, from: 'walk', at: (t) => (t / 0.5714) * 0.6, up: true },
   // she comes down hard, sits, and is up again
   { name: 'down', fps: 12, n: 34, from: 'snare', bare: true, at: (t) => (t < 0.16 ? mx(0.78, 0.86, t / 0.16) : t < 2.45 ? 0.9 + 0.05 * Math.sin(t * 3) : mx(0.95, 1.6, (t - 2.45) / 0.35)), train: (t) => [mx(40, 72, sm(0, 0.4, t)), 60, 0.5 * (1 - sm(0, 0.4, t))] },
+  // HER ENTRANCE (only the scene's: tools/princess_fight_bake.ts scene): out of the heap, up, and a finger on her lips, and held there
+  { name: 'stand', fps: 15, n: 22, from: 'vow', bare: true, at: (t) => Math.max(0, Math.min(0.9, (t - 0.55) * 1.5)), pose: (t) => { const k = 1 - sm(0, 0.75, t); return k > 0 ? { pz: 9 - 32 * k, bend: 8 + 32 * k, pitch: 4 + 14 * k, faceUp: 2 - 30 * k } : {}; } },
   { name: 'rideForm', fps: 20, n: 29, from: 'rideForm' }, { name: 'rideLeap', fps: 30, n: 31, loop: true, from: 'rideLeap' }, { name: 'rideEnd', fps: 20, n: 29, from: 'rideEnd' },
 ];
 /** Her train as the birds hold it up behind her, spread along the way she flies. */

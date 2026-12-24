@@ -66,6 +66,10 @@ const LEAP_I := 5
 const UNRIDE_I := 6
 
 
+## (whether the coming of her steed is told in words at the left: her fight anew tells nothing)
+var tells := true
+
+
 func gait() -> Dictionary:
 	return GAIT
 
@@ -530,7 +534,8 @@ func start(m, a: Dictionary, hero) -> void:
 			a1["re"] = 0.0
 			a1["fall"] = 0
 			_lap_of(m)
-			m.mgr.loot.say("%s calls up the spectral steed" % m.title, FOE)
+			if tells:
+				m.mgr.loot.say("%s calls up the spectral steed" % m.title, FOE)
 		"princess:leap":
 			a1["sx"] = m.world.x
 			a1["sy"] = m.world.y

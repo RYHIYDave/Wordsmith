@@ -76,6 +76,11 @@ const ENTRANCE := {
 }
 
 
+## (HER FIGHT ANEW on: another entrance altogether, princess_swan_cine.gd: boss_cine.gd file_of)
+static func instead() -> String:
+	return "res://scripts/princess_swan_cine.gd" if PRINCESS_INTRO and PrincessAnew.PRINCESS_ANEW and PrincessAnew.PRINCESS_FIGHT else ""
+
+
 static func scene_of(m):
 	return m.get_meta("princess_scene") if m.has_meta("princess_scene") and is_instance_valid(m.get_meta("princess_scene")) else null
 

@@ -163,6 +163,19 @@ func step(m, dt: float, hero) -> void:
 			_wing_blow(m, hero, c)
 		"spear":
 			_spear(m, dt, hero)
+		# HER ENTRANCE (princess_swan_cine.gd): asleep on the lawn; its neck comes up, and it looks at him; it hisses
+		"bed", "wake", "hissing":
+			m.world = o["at"]
+			high = 0.0
+			if doing == "bed" or (doing == "wake" and t < float(o["late"])):
+				m.face = o["face"]
+				_play("dazed")
+			elif doing == "wake":
+				_play("wake" if t < float(o["late"]) + 0.62 else "idle")
+				m.face = m.face.slerp(((o["him"] as Vector2) - m.world).normalized(), minf(1.0, dt * 7.0)).normalized()
+			else:
+				_play("hiss")
+				m.face = ((o["him"] as Vector2) - m.world).normalized()
 		"rear":
 			var out: Vector2 = (m.world - c).normalized()
 			m.face = m.face.slerp(out, minf(1.0, dt * 9.0)).normalized()
@@ -345,7 +358,7 @@ const LOOPS := ["idle", "run", "runLow", "rush", "fly", "dart", "dazed", "haul"]
 
 func shown(m) -> Dictionary:
 	_shadow(m)
-	if boss == null or not is_instance_valid(boss) or doing == "away" or boss.cine != null:
+	if boss == null or not is_instance_valid(boss) or doing == "away" or (boss.cine != null and boss.h2.scene == null):
 		return {"hide": true}
 	if beat == 0.0:
 		beat = 0.88 + 0.04 * ((slot * 7) % 7)
@@ -365,7 +378,7 @@ func _shadow(m) -> void:
 		m.add_child(_shade)
 		m.move_child(_shade, 0)
 	var k := clampf(1.0 - high / 90.0, 0.0, 1.0) * (0.35 if doing == "haul" else 1.0)
-	_shade.visible = k > 0.0 and doing != "away" and not (boss == null or not is_instance_valid(boss) or boss.cine != null)
+	_shade.visible = k > 0.0 and doing != "away" and not (boss == null or not is_instance_valid(boss) or (boss.cine != null and boss.h2.scene == null))
 	_shade.scale = Vector2(1.0, 0.5) * lerpf(0.55, 1.0, k)
 	_shade.modulate.a = 0.42 * k
 

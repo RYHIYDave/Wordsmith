@@ -12,22 +12,33 @@ import { edge } from '../src/art/kit';
 import { ENEMY_RIM } from '../src/art/mkit';
 import { stage } from '../src/art/skin';
 import { swan } from '../src/art/princess_flock';
+import { heap } from '../src/art/princess_heap';
 import { BIG, HER_LISTS, SWAN_LISTS, herFrame } from '../src/art/princess_flock_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { encodePng } from './png.mjs';
 import { encodeGrey } from './png_grey';
 
 const ORDER = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'] as const;
-const WHAT = process.argv[2] === 'her' ? 'her' : 'swan', ALL = WHAT === 'her' ? HER_LISTS : SWAN_LISTS, NAMES = ALL.map((l) => l.name), NAME = WHAT === 'her' ? 'princess_fight' : 'princess_swan';
+/** HER ENTRANCE'S OWN: the largest heap closed to open, its half behind her and its half before her; she standing up in it; great wings close by the eye. One side. */
+const BY = ['side', 'sideL', 'frontL', 'toward'] as const;
+const SCENE = [{ name: 'heapB', fps: 12, n: 15 }, { name: 'heapF', fps: 12, n: 15 }, { name: 'stand', fps: 15, n: 22 }, ...BY.map((_, i) => ({ name: `by${i}`, fps: 12, n: 6, loop: true }))];
+const WHAT = process.argv[2] === 'her' ? 'her' : process.argv[2] === 'scene' ? 'scene' : 'swan', HERS = HER_LISTS.filter((l) => l.name !== 'stand'), ALL: { name: string; fps: number; n: number; loop?: boolean }[] = WHAT === 'her' ? HERS : WHAT === 'scene' ? SCENE : SWAN_LISTS, NAMES = ALL.map((l) => l.name), NAME = WHAT === 'her' ? 'princess_fight' : WHAT === 'scene' ? 'princess_heap' : 'princess_swan';
 const arg = (k: string): string | undefined => process.argv.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1);
 const lists = arg('lists')?.split(',') ?? [...NAMES];
-const sides = arg('sides')?.split(',') ?? [...ORDER];
+const sides = arg('sides')?.split(',') ?? (WHAT === 'scene' ? ['front'] : [...ORDER]);
 
 /** One picture, and its floor point in it. */
 function paint(list: string, i: number, side: 'front'): { d: Uint8ClampedArray; w: number; h: number; ax: number; ay: number } {
   const view = EIGHT_VIEW[side];
-  if (WHAT === 'her') {
-    const q = herFrame(HER_LISTS[NAMES.indexOf(list)], i), p = paintPw(q.fr, view, { bare: q.bare, more: q.more }, null, ENEMY_RIM, BIG), d = p.px.d as Uint8ClampedArray, W = p.px.w, H = p.px.h;
+  if (list.startsWith('heap') || list.startsWith('by')) {
+    const by = list.startsWith('by'), W = by ? 640 : 460, H = by ? 560 : 340, X = W / 2, Y = by ? 330 : 210, k = by ? 3 : 1, v2 = by ? EIGHT_VIEW[BY[Number(list[2])]] : view, b = new Solid7(), st = stage(v2, X, Y, { w: W, h: H }), nr = stage(view, 0, 0, { w: 4, h: 4 });
+    if (by) { const u = (i / 6) * Math.PI * 2; swan(b, { at: [0, 0, 0], yaw: 0, neck: 'fly', wings: [14 + 36 * Math.cos(u), 5 - 5 * Math.sin(u)], pitch: 12, gape: 0.6 }); for (const s of b.stuffs) if (s.whole) s.whole *= 6; for (const q of b.tris) (q as { p: unknown }).p = q.p.map((p) => p.map((c) => c * k)); }
+    else heap(b, i / 14, (v) => (v[2] === 1 ? list === 'heapF' : nr.near(v) > 0 === (list === 'heapF')));
+    const px = paint7(b, st, [], W, H, null).px; edge(px, ENEMY_RIM);
+    return { d: px.d as Uint8ClampedArray, w: W, h: H, ax: X, ay: Y };
+  }
+  if (WHAT === 'her' || list === 'stand') {
+    const q = herFrame(HER_LISTS.find((l) => l.name === list)!, i), p = paintPw(q.fr, view, { bare: q.bare, more: q.more }, null, ENEMY_RIM, BIG), d = p.px.d as Uint8ClampedArray, W = p.px.w, H = p.px.h;
     // (sinking into her own feathers: nothing of her under the grass)
     if (q.clip) for (let y = p.ay + 13; y < H; y++) for (let x = 0; x < W; x++) d[(y * W + x) * 4 + 3] = 0;
     // (loose dots in the air: the burning hairs of the crown she no longer has)
@@ -104,7 +115,7 @@ for (const c of cols.slice(255)) near.set(c, INK.reduce((p, q, i) => (dist(c, q)
 // --- the sheets: a side's quiet lists together, each of its moves by itself
 const dir = 'godot/assets/monsters';
 for (const f of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png`).test(f)) rmSync(path.join(dir, f));
-const QUIET = WHAT === 'her' ? ['idle', 'walk', 'reel', 'point'] : ['idle', 'run', 'runLow', 'attack', 'dart', 'land', 'fall', 'dazed'];
+const QUIET = WHAT === 'scene' ? ['heapB', 'heapF'] : WHAT === 'her' ? ['idle', 'walk', 'reel', 'point'] : ['idle', 'run', 'runLow', 'attack', 'dart', 'land', 'fall', 'dazed'];
 const frames: number[][] = [], parts: unknown[] = [], at: number[] = [], sheets: string[] = [], groups: Record<string, number[]> = {};
 const lens = ORDER.map(() => NAMES.map(() => 0));
 let mem = 0, disk = 0;

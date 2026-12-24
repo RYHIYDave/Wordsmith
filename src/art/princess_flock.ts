@@ -90,7 +90,7 @@ export function swan(b: Solid7, q: Sw, id = ''): V3 {
   for (let f = 0; f < 5; f++) b.quad(`${id}tail${f}`, white, T([-18, (f - 2) * 1.4 - 1.3, 11.4]), T([-18, (f - 2) * 1.4 + 1.3, 11.4]), T([-29 + Math.abs(f - 2) * 1.6, (f - 2) * 3 + 1.3, 13]), T([-29 + Math.abs(f - 2) * 1.6, (f - 2) * 3 - 1.3, 13]), f % 2 ? -0.05 : 0.05, under);
   if (q.legs) for (const e of [1, -1]) { // (black legs, webbed feet; running: one far before the other)
     const ph = q.step === undefined ? null : q.step * TAU + (e > 0 ? 0 : Math.PI), run = ph !== null ? 10 * Math.cos(ph) : q.legs === 2 ? e * 9 : e * 2, hip = T([-1, e * 4, 2.5]), W = (x: number, y: number, z: number): V3 => [q.at[0] + (x * cy - y * sy) * k, q.at[1] + (x * sy + y * cy) * k, q.at[2] + z * k], up = ph !== null ? 6 * Math.max(0, -Math.sin(ph)) : q.legs === 2 && e < 0 ? 4 : 0, an = W(run - 1, e * 4.6, 1.6 + up);
-    b.loft(`${id}leg${e}`, jet, along([{ p: hip, x: 1.7 * k, y: 1.7 * k }, { p: add(lerp3(hip, an, 0.5), mul(fw0, -1.5 * k)), x: 1.1 * k, y: 1.1 * k }, { p: an, x: 1 * k, y: 1 * k }], fw0, 5), {}); b.tri(`${id}web${e}`, jet, an, W(run + 7.5, e * 4.6 - 3.6, 0.7 + up * 0.6), W(run + 7.5, e * 4.6 + 3.6, 0.7 + up * 0.6), 0.2, jet);
+    b.loft(`${id}leg${e}`, jet, along([{ p: hip, x: 1.7 * k, y: 1.7 * k }, { p: add(lerp3(hip, an, 0.5), mul(fw0, -1.5 * k)), x: 1.1 * k, y: 1.1 * k }, { p: an, x: 1 * k, y: 1 * k }], fw0, 5), {}); b.tri(`${id}web${e}`, jet, an, W(run + 7.5, e * 4.6 - 3.6, 0.7 + up * 0.6), W(run + 7.5, e * 4.6 + 3.6, 0.7 + up * 0.6), -0.45, jet);
   }
   return at3(hd, hf, 11 * k);
 }

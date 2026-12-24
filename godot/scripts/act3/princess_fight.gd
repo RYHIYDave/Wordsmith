@@ -83,6 +83,8 @@ var _arrow := {}
 var _pull_next := -1
 var _cried := -9.0
 var _rode := -99.0
+## (her entrance, while it has her: princess_swan_cine.gd)
+var scene = null
 var _next := -1
 ## (for the checks: how often each move was made and how often it struck)
 var made := {}
@@ -122,6 +124,10 @@ const SOUNDS := {
 	"pswan_hush": [["reap_spirit_1"], -7.0, 0.75],
 	"pswan_heads": [["owl_ruffle_1"], -9.0, 0.7],
 	"pswan_rise": [["foe_lunge_1"], 3.0, 0.75],
+	"pswan_neck": [["owl_ruffle_1"], -14.0, 0.9],
+	"pswan_open": [["owl_ruffle_1"], -3.0, 0.45],
+	"pswan_all": [["swan_aggro_1"], 1.0, 0.52],
+	"pswan_allup": [["f11_pigeons_1"], 1.0, 0.7],
 	"pswan_mourn": [["swan_death_1"], -5.0, 0.62],
 }
 
@@ -144,6 +150,7 @@ static func cry(m, name: String, _vol := 1.0) -> void:
 
 func spawned(m) -> void:
 	me = m
+	tells = false
 	if not m.has_meta("pf_life"):
 		m.set_meta("pf_life", true)
 		m.max_life = roundf(m.max_life * LIFE)
@@ -620,12 +627,12 @@ func _arrow_goes(m, _dt: float) -> void:
 		for k in up.size():
 			var s = up[k]
 			var far: float = float(ARROW["back"]) + float(ARROW["far"])
-			# (the first of them high over the open middle; the others in two arms, the nearest a tile and a half from it: three tiles to stand in)
+			# (the first of them high over the open middle; the others in two arms, the nearest a tile and a half from it: two tiles to stand in)
 			if k == 0:
 				s.h2.order("vee_top", {"way": _arrow["way"], "at": _arrow["at"], "side": 0.0, "behind": 0.0, "speed": ARROW["speed"], "far": far})
 			else:
 				var n := (k + 1) / 2
-				s.h2.order("vee", {"way": _arrow["way"], "at": _arrow["at"], "side": (1.5 + 0.68 + 1.12 * (n - 1)) * (1.0 if k % 2 == 0 else -1.0), "behind": 0.9 * n, "speed": ARROW["speed"], "far": far})
+				s.h2.order("vee", {"way": _arrow["way"], "at": _arrow["at"], "side": (1.0 + 0.68 + 1.12 * (n - 1)) * (1.0 if k % 2 == 0 else -1.0), "behind": 0.9 * n, "speed": ARROW["speed"], "far": far})
 		cry(m, "pswan_vee", 1.0)
 	if since > float(ARROW["wind"]) + 2.2 + float(ARROW["alone"]) - 1.4:
 		_home()
@@ -764,6 +771,9 @@ func ride_place(i: int) -> Array:
 
 func shown(m) -> Dictionary:
 	me = m
+	if scene != null and is_instance_valid(scene):
+		m._over.visible = false
+		return {"hide": true} if scene.hides() else {}
 	# (gone, nothing of her is seen, nor what she carries over her head)
 	m._over.visible = _id() != "princess:gone" and not (_id() == "princess:hush" and act["t"] > 0.9)
 	if not m.dead and m.cine == null:
@@ -814,8 +824,24 @@ func absorbs(m) -> bool:
 	var h: Vector2 = m.mgr.hero.world
 	for s in birds():
 		if s.h2.in_ring() and s.world.distance_to(h) < m.world.distance_to(h) + 0.2 and Geometry2D.get_closest_point_to_segment(s.world, h, m.world).distance_to(s.world) < 0.78:
+			_took = s
 			return true
 	return false
+
+
+## WHAT A BIRD TOOK FOR HER, SHOWN: the word once in a fight, that he knows; after that the feathers that fly from it tell him (monster.gd _take).
+var _took = null
+var _told_once := false
+var _puff := -9.0
+
+func tells_shield(_m) -> bool:
+	if _clock - _puff > 0.25 and fx != null and is_instance_valid(fx) and _took != null and is_instance_valid(_took):
+		_puff = _clock
+		fx.burst(_took.world, 5, 0.7, 1.4)
+	if _told_once:
+		return false
+	_told_once = true
+	return true
 
 
 ## (struck, she does not cry out: what she wears is feathers)

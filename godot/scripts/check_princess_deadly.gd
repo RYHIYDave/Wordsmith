@@ -93,7 +93,7 @@ func _see(boss, dangers: Array, t: float) -> void:
 		var w: Vector2 = B._arrow["way"]
 		_add(dangers, "arrow%d" % int(B.made.get("arrow", 0)), t, 1.4, func(q: Vector2) -> bool:
 			var v := absf((q - o).dot(w.orthogonal()))
-			return v > 1.1 and v < 7.8)
+			return v > 0.6 and v < 7.3)
 	if B.plan == "carry" and B._carry.has("to"):
 		var a: Vector2 = B._carry["from"]
 		var b: Vector2 = B._carry["to"]
