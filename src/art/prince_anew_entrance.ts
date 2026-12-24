@@ -32,10 +32,10 @@ const ROUND = Math.round(S.ROUND * 30), OFFER = Math.round(S.LONG * 30);
 export const E_WALTZ: PaMove = { name: 'ewaltz', fps: 30, n: ROUND, long: S.ROUND, loop: true, pose: (t) => grown(S.waltzAt(t).pose), x: () => ({ fog: 0.8 }) };
 /** (from the clock's stroke; before it he is still in the waltz) */
 export const E_OFFER: PaMove = { name: 'eoffer', fps: 30, n: OFFER, long: S.LONG, pose: (t) => grown(S.offerAt(t).pose), before: (t) => grown(S.waltzAt(t).pose), x: () => ({ fog: 0.8 }) };
-const told = (say: Say): Told => ({ bare: true, palm: say.left?.[0] ?? null, rpalm: say.right?.[0] ?? null, gift: say.gift ?? null, giftBig: 0.8 * smooth(S.PALM_FROM - 0.06, S.PALM_FROM + 0.16, 0) + 0.86 });
+export const tellOf = (say: Say): Told => ({ bare: true, palm: say.left?.[0] ?? null, rpalm: say.right?.[0] ?? null, gift: say.gift ?? null, giftBig: 0.8 * smooth(S.PALM_FROM - 0.06, S.PALM_FROM + 0.16, 0) + 0.86 });
 const VIEW = `turn${S.TURN}` as PaintView;
-export function waltzPic(i: number): { px: Px; ax: number; ay: number } { return paintPa(frameOf(E_WALTZ, i), VIEW, told(S.waltzAt(i / 30).say), null); }
-export function offerPic(i: number): { px: Px; ax: number; ay: number } { return paintPa(frameOf(E_OFFER, i), VIEW, told(S.offerAt(i / 30).say), null); }
+export function waltzPic(i: number): { px: Px; ax: number; ay: number } { return paintPa(frameOf(E_WALTZ, i), VIEW, tellOf(S.waltzAt(i / 30).say), null); }
+export function offerPic(i: number): { px: Px; ax: number; ay: number } { return paintPa(frameOf(E_OFFER, i), VIEW, tellOf(S.offerAt(i / 30).say), null); }
 
 /** Where the mask lies on his palm, dots from his feet across and down; nothing when it is not there. */
 export function palmAnew(t: number): readonly [number, number] | null {
@@ -78,7 +78,7 @@ export function greatMaskAnew(w: number, h: number, tall: number, yaw: number, p
 }
 /** Him as the window's light sees him, turned `deg` on the floor: for his shadow. `bare`: his coat left out of it. */
 export function shadeAnew(t: number, offer: boolean, deg: number, can: MobCanvas, bare: boolean): Px {
-  const m = offer ? E_OFFER : E_WALTZ, f = frameOf(m, Math.min(m.n - 1, Math.round(t * 30) % (offer ? 1e9 : m.n))), { b } = build(f, told((offer ? S.offerAt(t) : S.waltzAt(t)).say));
+  const m = offer ? E_OFFER : E_WALTZ, f = frameOf(m, Math.min(m.n - 1, Math.round(t * 30) % (offer ? 1e9 : m.n))), { b } = build(f, tellOf((offer ? S.offerAt(t) : S.waltzAt(t)).say));
   if (bare) { const no = new Set(b.partNames().map((n, i) => (n.startsWith('skirt') ? i : -1))); const keep = b.tris.filter((q) => !no.has(q.g)); b.tris.length = 0; b.tris.push(...keep); }
   const c = Math.cos((deg * Math.PI) / 180), s = Math.sin((deg * Math.PI) / 180);
   // (as long on the floor as the shadow drawn for today's figure, a little more)

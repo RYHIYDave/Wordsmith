@@ -7,6 +7,7 @@ const All := preload("res://scripts/anew.gd")
 
 const DRAWN := "prince_anew"
 const ENTRANCE := "prince_anew_entrance"
+const ENTRANCE_FIGHT := "prince_fight_entrance"
 const DIR := "res://assets/monsters/"
 
 static var PRINCE_ANEW := false
@@ -98,7 +99,7 @@ static func top(sprite: CanvasItem, _name := "") -> float:
 static func dress(m, sprite: CanvasItem, art, list: String) -> void:
 	# (his runes ride up out of his way as he leaps: `top`)
 	sprite.set_meta("top", lerpf(top(sprite), TOP + float(HIGH.get(list, 0.0)), 0.18))
-	var mine: bool = art != null and (art.name == DRAWN or art.name == ENTRANCE)
+	var mine: bool = art != null and (art.name == DRAWN or art.name == ENTRANCE or art.name == ENTRANCE_FIGHT)
 	var has: bool = sprite.material != null and sprite.material.has_meta("clips")
 	if mine and str(sprite.get_meta("ink_of", "")) != art.name or mine and not has:
 		sprite.material = ink(art.name)

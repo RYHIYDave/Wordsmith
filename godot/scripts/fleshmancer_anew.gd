@@ -157,7 +157,7 @@ static func dress(sprite: CanvasItem, art, list := "") -> void:
 		var now := float(sprite.get_meta("top", up))
 		# (up at once with him, down after him)
 		sprite.set_meta("top", lerpf(now, up, 0.5 if up > now else 0.18))
-	var mine: bool = art != null and (anew(art) or art.name == "fleshmancer_anew_entrance")
+	var mine: bool = art != null and (anew(art) or art.name == "fleshmancer_anew_entrance" or art.name == "fleshmancer_fight_entrance")
 	var has: bool = sprite.material != null and sprite.material.has_meta("clips")
 	if mine and not has:
 		sprite.material = ink("res://assets/monsters/%s_ink.png" % art.name)

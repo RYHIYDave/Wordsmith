@@ -15,7 +15,7 @@ const ROWS := {
 	"cantor": {"arg": "cantoranew", "of": "act1/cantor_anew", "on": "CANTOR_ANEW", "scene": "cantor", "intro": ["CANTOR_INTRO", "cantorintro"], "names": ["cantor_anew", "cantor_fight", "cantor_singer0", "cantor_singer1", "cantor_singer2", "cantor_singer3"], "quiet": 2.6},
 	"stoker": {"arg": "stokeranew", "of": "stoker_anew", "on": "STOKER_ANEW", "scene": "stoker", "intro": ["STOKER_ARRIVES", "stokerarrives"], "names": ["stoker_anew"], "quiet": 2.8},
 	"queen": {"arg": "queenanew", "of": "act1/queen_anew", "on": "QUEEN_ANEW", "scene": "queen", "intro": ["QUEEN_INTRO", "queenintro"], "names": ["queen_anew", "queen_anew_entrance_front", "queen_anew_entrance_frontL"], "quiet": 3.4},
-	"crier": {"arg": "crieranew", "of": "crier_anew", "on": "CRIER_ANEW", "scene": "crier", "intro": ["CRIER_INTRO", "crierintro"], "names": ["crier_anew", "crier_anew_entrance", "crier_fight"], "quiet": 2.9},
+	"crier": {"arg": "crieranew", "of": "crier_anew", "on": "CRIER_ANEW", "scene": "crier", "intro": ["CRIER_INTRO", "crierintro"], "names": ["crier_anew", "crier_anew_entrance", "crier_fight_entrance", "crier_fight"], "quiet": 2.9},
 	"ratking": {"arg": "ratkinggiant", "of": "act2/ratking", "on": "RATKING_GIANT", "scene": "ratking", "intro": ["RATKING_INTRO", "ratkingintro"], "names": [], "quiet": 2.4},
 	"physician": {"arg": "physiciananew", "of": "physician_anew", "on": "PHYSICIAN_ANEW", "scene": "physician", "intro": ["PHYSICIAN_INTRO", "physicianintro"], "names": ["physician_anew", "physician_anew_next", "physician_fight"], "quiet": 3.3},
 	"censor": {"arg": "censoranew", "of": "censor_anew", "on": "CENSOR_ANEW", "scene": "censor", "intro": ["CENSOR_INTRO", "censorintro"], "names": ["censor_anew"], "quiet": 5.4},
@@ -83,7 +83,7 @@ static var NEW_FIGHTS := false
 ## A fight more is a line here: [its flag, its script, its switch] each, and `hall`: the floor painted anew it stands in.
 const FIGHTS := {
 	"warden": {"on": [["wardenanew", "act1/warden_anew", "WARDEN_ANEW"], ["wardenanewintro", "boss_cines/warden_anew", "WARDEN_ANEW_INTRO"]], "hall": 1},
-	"turnkey": {"on": [["turnkeyanew", "turnkey_anew", "TURNKEY_ANEW"]]},
+	"turnkey": {"on": [["turnkeyanew", "turnkey_anew", "TURNKEY_ANEW"], ["turnkeycomes", "boss_cines/turnkey", "TURNKEY_COMES"]]},
 	"headsman": {"on": [["headsmananew", "headsman_anew", "HEADSMAN_ANEW"], ["headsmanfight", "headsman_fight", "HEADSMAN_FIGHT"]], "hall": 2},
 	"chained": {"on": [["chainedanew", "chained_anew", "CHAINED_ANEW"], ["chainedfight", "chained_anew", "CHAINED_FIGHT"]], "hall": 3},
 	"stoker": {"on": [["stokeranew", "stoker_anew", "STOKER_ANEW"], ["stokerarrives", "boss_cines/stoker", "STOKER_ARRIVES"]]},
@@ -117,7 +117,7 @@ static func new_fight(m, turnkey := false) -> bool:
 	var n := fight_name(m, turnkey)
 	if not FIGHTS.has(n) or (n == "turnkey" and not turnkey):
 		return false
-	return FIGHTS[n]["on"].all(func(w): return "intro" in w[0] or w[0] == "lastanew" or w[0] == "mothlight" or "arrives" in w[0] or _script(w[1]).get(w[2]) == true)
+	return FIGHTS[n]["on"].all(func(w): return "intro" in w[0] or w[0] == "lastanew" or w[0] == "mothlight" or "arrives" in w[0] or "comes" in w[0] or _script(w[1]).get(w[2]) == true)
 
 
 ## (main.gd, once every other switch is read)

@@ -9,6 +9,8 @@ const LISTS := "res://assets/monsters/chained_anew_lists.json"
 const INK := "res://assets/monsters/chained_anew_ink.png"
 const NAMES := {"chained": "chained_anew0", "chained1": "chained_anew1", "chained2": "chained_anew2"}
 const ENTRANCE := "chained_anew_entrance"
+## (and of the new fight: a fifth larger, its black iron, the block he drags, the pillars of his new hall: src/art/chained_fight_entrance.ts)
+const ENTRANCE_FIGHT := "chained_fight_entrance"
 
 static var CHAINED_ANEW := false
 ## HIS NEW FIGHT (chained_fight.gd), off: `--chainedfight=1`, and CHAINED_ANEW with it. His pictures are then of files of their own, made a fifth larger.
@@ -132,7 +134,7 @@ void fragment() {
 
 ## The list of colours a figure of his is painted from: his fight's one, or his entrance's own.
 static func ink_of(name: String) -> String:
-	return "res://assets/monsters/%s_ink.png" % name if name.begins_with(ENTRANCE) else (FIGHT_INK if name.begins_with("chained_fight") else INK)
+	return "res://assets/monsters/%s_ink.png" % name if name.begins_with(ENTRANCE) or name.begins_with(ENTRANCE_FIGHT) else (FIGHT_INK if name.begins_with("chained_fight") else INK)
 
 
 ## The look-up put on what shows him (monster.gd), and taken off it when it shows a figure that has its own colours.

@@ -143,7 +143,7 @@ static func at_work(m) -> Dictionary:
 	if not is_on(m) or m.mgr.main == null or m.mgr.main.look == null or scene_of(m) != null:
 		return {}
 	# (HE PAINTED ANEW, off: the same scene by the new figure: physician_anew.gd)
-	var f := figure(Anew.NEXT if Anew.PHYSICIAN_ANEW else "physician_next")
+	var f := figure(Anew.NEXT_FIGHT if Anew.PHYSICIAN_ANEW and Anew.Fight.PHYSICIAN_FIGHT else Anew.NEXT if Anew.PHYSICIAN_ANEW else "physician_next")
 	var sc := Scene.new()
 	sc.m = m
 	sc.look = m.mgr.main.look
@@ -178,6 +178,9 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var k := minf(V.x / 1266.0, V.y / 585.0)
 	var u := _e(Times.TAKE, Times.HOOK, c.t)
 	# (HE PAINTED ANEW, off: he is a quarter taller: a little further off and higher, his hat in it)
+	# (his new fight, off: the great needle on his back, its ring in the picture)
+	if Anew.PHYSICIAN_ANEW and Anew.Fight.PHYSICIAN_FIGHT:
+		return {"at": TABLE * 2.0 + Vector2(-108, -62).lerp(Vector2(-92, -67), u), "zoom": lerpf(3.0, 2.9, u) * k}
 	if Anew.PHYSICIAN_ANEW:
 		return {"at": TABLE * 2.0 + Vector2(-108, -48).lerp(Vector2(-92, -65), u), "zoom": lerpf(3.4, 2.95, u) * k}
 	return {"at": TABLE * 2.0 + Vector2(-108, -43).lerp(Vector2(-92, -45), u), "zoom": lerpf(3.7, 3.25, u) * k}
