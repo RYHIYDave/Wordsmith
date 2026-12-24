@@ -169,7 +169,7 @@ const T_TAP3 = two(22, [
 ], { hits: [8] });
 
 /** HOLD, THE FINISH: one sword up, high; three turns under it with the other; caught without looking, and both torn out wide. */
-const UNDER: GP = { lGone: 1, open: 1, pin: 1, px: 3, pz: -11, yaw: 4, twist: 14, pitch: 12, bend: 8, faceTurn: 0, faceUp: 6, rhIn: 0, rhx: 10, rhy: -17, rhz: -1, re: 0, wAz: -42, wEl: 2, lhx: 4, lhy: 11, lhz: 12, le: -20, lfx: 5, lfy: 1, lfp: 14, lfz: 1.3, lft: 0, rfx: -10, rfy: -8, rfz: 7, rfp: 36, rft: -40, rk: -34 };
+const UNDER: GP = { lGone: 1, open: 1, pin: 1, px: 3, pz: -11, yaw: 4, twist: 14, pitch: 12, bend: 8, faceTurn: 0, faceUp: 6, rhIn: 0, rhx: 9, rhy: -16, rhz: -1, re: 0, wAz: -42, wEl: 2, lhx: 4, lhy: 11, lhz: 12, le: -20, lfx: 5, lfy: 1, lfp: 14, lfz: 1.3, lft: 0, rfx: -10, rfy: -8, rfz: 7, rfp: 36, rft: -40, rk: -34 };
 const T_HOLD = two(54, [
   k(0, {}),
   k(4, { px: -1, pz: -13, yaw: 14, twist: 14, pitch: 10, bend: 12, lhx: 7, lhy: 9, lhz: -12, lAz: 20, lEl: -6 }),
@@ -181,7 +181,7 @@ const T_HOLD = two(54, [
   k(21, { ...UNDER, spin: 168, px: 4, rhx: 9, rhy: -15 }, true),
   k(38, { ...UNDER, pin: 1, spin: 1046 }, true),
   k(40, { lGone: 1, open: 1, spin: 1080, px: 2, pz: -6, yaw: 0, twist: 4, bend: 0, pitch: 4, faceTurn: -40, faceUp: 8, lhIn: 1, lhx: 6, lhy: 4, lhz: 19, rhx: 12, rhy: 4, rhz: -4, wAz: 60, wEl: 20 }, true),
-  k(41, { lGone: 0, open: 0, spin: 1080, px: 2, pz: -8, yaw: 0, twist: 4, bend: 8, pitch: 8, faceTurn: -40, faceUp: 6, lhIn: 1, lhx: 10, lhy: -3, lhz: 8, lAz: -80, lEl: 40, rhx: 12, rhy: 6, rhz: -4, wAz: 80, wEl: 20 }, true),
+  k(41, { lGone: 0, open: 0, spin: 1080, px: 2, pz: -8, yaw: 0, twist: 4, bend: 8, pitch: 8, faceTurn: -40, faceUp: 6, lhIn: 1, lhx: 11, lhy: -1, lhz: 8, le: 30, lAz: -60, lEl: 40, rhx: 12, rhy: 6, rhz: -4, wAz: 80, wEl: 20 }, true),
   k(44, { ...(T_WIDE()) }, true), k(48, { ...(T_WIDE()) }), k(54, { spin: 1080 }),
 ], { hits: [18, 44] });
 function T_WIDE(): GP { return { lGone: 0, open: 0, spin: 1080, px: 3, pz: -5, yaw: 0, twist: 0, pitch: 4, bend: -12, faceTurn: 0, faceUp: 10, rhIn: 1, rhx: 17, rhy: -4.5, rhz: 7, re: 60, wAz: -27, wEl: 26, lhIn: 1, lhx: 17, lhy: 4.5, lhz: -2, le: 40, lAz: 27, lEl: 2, lfx: 12, lfy: 5, lft: 12, rfx: -10, rfy: -4, rfp: 20, rfz: 2, rft: -50 }; }
@@ -212,7 +212,7 @@ const inTown = (m: GMove): GMove => ({ ...m, rest: REST_TWO, keys: m.keys.map((q
 const PLAIN2: GP = { ...pick(REST), shield: 0, px: 0, py: 0, side: 0, roll: 0, lfz: 0, rfz: 0, lfp: 0, rfp: 0 };
 const BALL2: GP = { rhIn: 0, rhx: 9, rhy: 3, rhz: -9, wAz: -8, wEl: -64, lhIn: 0, lhx: 9, lhy: -3, lhz: -9, le: 0, lAz: 8, lEl: -64 };
 /** THE ROLL without a shield: over his shoulder, the blades close along his shins; up with both points on them. */
-const T_ROLL = two(13, MOVES.roll.keys.map((q) => (q.f === 0 || q.f === 13 ? q : q.f >= 10 ? { ...q, p: { ...q.p, rhIn: 1, rhx: 11, rhy: 1, rhz: -8, wAz: 4, wEl: 8, lhIn: 1, lhx: 14, lhy: -1, lhz: -6, le: 0, lAz: -4, lEl: 12 } } : { ...q, p: { ...PLAIN2, ...q.p, ...BALL2, ...(q.f === 2 ? { wEl: -4, lEl: -2, rhz: -6, lhz: -6 } : {}) } })));
+const T_ROLL = two(13, MOVES.roll.keys.map((q) => (q.f === 0 || q.f === 13 ? q : q.f >= 10 ? { ...q, p: { ...q.p, rhIn: 1, rhx: 11, rhy: 1, rhz: -8, wAz: 4, wEl: 8, lhIn: 1, lhx: 14, lhy: -1, lhz: -6, le: 0, lAz: -4, lEl: 12 } } : { ...q, p: { ...PLAIN2, ...q.p, ...BALL2, ...(q.f === 2 ? { wEl: 118, lEl: 122, rhx: 4, lhx: 4, rhz: -4, lhz: -4 } : {}) } })));
 const HURT = (m: GMove, f: Record<number, GP>): GMove => two(m.n, m.keys.map((q) => (q.f in f ? { ...q, p: { ...PLAIN2, ...q.p, ...f[q.f] } } : { ...q, p: {} })));
 const T_STRUCK_F = HURT(MOVES.struck_f, { 2: { rhIn: 1, rhx: 7, rhy: 0, rhz: -9, wAz: -12, wEl: 24, lhIn: 1, lhx: 8, lhy: 1, lhz: -5, le: 0, lAz: 14, lEl: 34 }, 4: { rhIn: 1, rhx: 9, rhy: 0, rhz: -9, wAz: -6, wEl: 18, lhIn: 1, lhx: 11, lhy: 0, lhz: -6, le: 0, lAz: 6, lEl: 26 } });
 const T_STRUCK_B = HURT(MOVES.struck_b, { 2: { rhIn: 1, rhx: 13, rhy: -3, rhz: -2, wAz: -14, wEl: 30, lhIn: 1, lhx: 14, lhy: 3, lhz: 1, le: 0, lAz: 14, lEl: 34 }, 4: { rhIn: 1, rhx: 12, rhy: -1, rhz: -7, wAz: -8, wEl: 18, lhIn: 1, lhx: 14, lhy: 1, lhz: -4, le: 0, lAz: 6, lEl: 20 } });

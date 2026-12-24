@@ -5,7 +5,7 @@
 ##                        them thrown up. With less he lifts his sword to them, and his next hit is stylish.
 ##   BIG, THE DISCUS      a charge: his shield leaps 3, 5, 8 times from one to the next, 120, 170, 240% each, and comes back: 5 favour.
 ##   HIS TWO WAYS (six_arms.gd), by the weapon he holds: SWORD AND SHIELD, a blow from before him caught one time in three, and that is stylish;
-##   TWO SWORDS, twice as quick at 60% each, and nothing to catch a blow with. With two:
+##   TWO SWORDS, twice as quick at 70% each, and nothing to catch a blow with. With two:
 ##     THE FINISH         one sword goes up; he turns three times under it, a fifth of the blow each time round; he catches it and tears both open, the
 ##                        rest of it, and that throws them up. A roll breaks it off.
 ##     BIG, OVER THEIR HEADS (big/gladiator_two.gd)   he leaps from shoulder to shoulder, 3, 5, 8 of them, for what the Discus does, and home.
@@ -15,7 +15,7 @@ extends "res://scripts/heroes/six_kit.gd"
 const Arms := preload("res://scripts/heroes/six_arms.gd")
 
 static var N := {"full": 30.0, "hit": 1.0, "style": 3.0, "after": 1.0, "cost": 3.0, "tiers": [[1.0, 2.4, 2.2], [0.6666, 1.5, 1.8], [0.3333, 0.9, 1.4]],
-	"leaps": [3, 5, 8], "dmg": [1.2, 1.7, 2.4], "again": 0.5, "speed": 17.0, "leap": 6.0, "first": 10.0, "back": 5.0, "catch": 0.3333, "two": [2.0, 0.6], "up": 0.6,
+	"leaps": [3, 5, 8], "dmg": [1.2, 1.7, 2.4], "again": 0.5, "speed": 17.0, "leap": 6.0, "first": 10.0, "back": 5.0, "catch": 0.3333, "two": [2.0, 0.7], "up": 0.6,
 	# (two swords: the Finish's blows, [seconds after its first, its share]; how far off the first he leaps at may be, how fast he goes over them, how long he stands on one)
 	"turns": [[0.0, 0.2], [0.23, 0.2], [0.46, 0.2]], "tear": [0.86, 0.4], "up_to": 6.0, "over": 15.0, "stand": 0.1}
 
@@ -200,6 +200,8 @@ func _turns(share: float, all: float, rad: float) -> void:
 	_turning += 1
 	_turned_at = _clock
 	var me := _turning
+	# (as quick as his hands are: his pictures go by the same pace)
+	var pace := maxf(0.2, float(attack.get("pace", 1.0)))
 	var row := {"share": share, "hits": 0, "r": rad}
 	finishes.append(row)
 	snd("gl_finish", "power", linear_to_db(0.8))
@@ -213,8 +215,8 @@ func _turns(share: float, all: float, rad: float) -> void:
 		if float(q[0]) <= 0.0:
 			turn.call()
 		else:
-			_after(float(q[0]), turn)
-	_after(float(N["tear"][0]), func() -> void:
+			_after(float(q[0]) / pace, turn)
+	_after(float(N["tear"][0]) / pace, func() -> void:
 		if me != _turning or attack.is_empty() or not h.alive:
 			return
 		var near: Array = foes().filter(func(m): return m.world.distance_to(h.world) <= rad + m.r)

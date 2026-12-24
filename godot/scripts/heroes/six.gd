@@ -190,7 +190,7 @@ static func way(c: String, item) -> String:
 ## What his moves are called, say and look like in his other way, and the few numbers of it that the frame reads.
 const WAYS := {"gladiator": {"two": {
 	"glthrust": {"name": "Twin Cut", "icon": "twincut", "verb": "CUT",
-		"desc": "Cut every enemy straight in front of you for 60% damage, twice as fast as with sword and shield. Each hit wins favour. Stylish hits win three times as much: right after a roll, on an enemy about to strike, on two or more at once, or a kill."},
+		"desc": "Cut every enemy straight in front of you for 70% damage, twice as fast as with sword and shield. Each hit wins favour. Stylish hits win three times as much: right after a roll, on an enemy about to strike, on two or more at once, or a kill."},
 	"glfinish": {"icon": "twinfinish", "follow": 1.05,
 		"desc": "Use your favour: throw one sword up and turn under it three times, then catch it and throw every enemy near you into the air. In all 90% damage from a third of your favour, 150% from two thirds, 240% when full. With less, you salute, and your next hit is stylish."},
 	"gldiscus": {"name": "Over Their Heads", "icon": "heads", "verb": "LEAP OVER THEIR HEADS",

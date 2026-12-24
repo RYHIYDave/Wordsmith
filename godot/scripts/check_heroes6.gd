@@ -519,7 +519,7 @@ func _rules_gladiator() -> void:
 			if _hit(m) > 0.0:
 				hit += 1
 		_line(hit == [3, 5, 8][s] and _near(_share(all.filter(func(m): return _hit(m) > 0.0)[0], 2), [1.2, 1.7, 2.4][s]) and K.discs.is_empty() and _near(K.favour, 5.0), "BIG, step %d: %d struck, %.0f%% each, favour %d" % [s + 1, hit, _share(all.filter(func(m): return _hit(m) > 0.0)[0], 2) * 100, K.favour])
-	for q in [["Twin Swords", 0.6]]:
+	for q in [["Twin Swords", 0.7]]:
 		await _fresh()
 		Arms._as(M.loot.gear["mainhand"], q[0])
 		a = _foe(Vector2(1.6, 0))
@@ -573,16 +573,22 @@ func _rules_two_swords() -> void:
 		K.favour = q[0]
 		await _press(1, a.world)
 		h.auto_whirl = false
-		await _go(0.45)
+		var ta := 0.0
+		while _hit(a) == 0.0 and ta < 1.0:
+			await M.get_tree().process_frame
+			ta += M.get_process_delta_time()
 		var one := _share(a, 1)
-		await _go(1.3)
+		await _go(1.5)
 		_line(_near(one, q[1] * 0.2) and _near(_share(a, 1), q[1]) and _hit(out) == 0.0 and K.favour < 0.01, "HOLD with %d favour: the first turn %.0f%%, in all %.0f%% within %.1f tiles" % [q[0], one * 100, _share(a, 1) * 100, q[2]])
 	await _fresh()
 	var b = _foe(Vector2(1.2, 0))
 	K.favour = 30.0
 	await _press(1, b.world)
 	h.auto_whirl = false
-	await _go(0.45)
+	var tb := 0.0
+	while _hit(b) == 0.0 and tb < 1.0:
+		await M.get_tree().process_frame
+		tb += M.get_process_delta_time()
 	h.auto_roll = home + Vector2(0, 3)
 	await _go(1.4)
 	_line(_near(_share(b, 1), 0.48), "a roll breaks it off: %.0f%% done, no more" % (_share(b, 1) * 100))
@@ -596,7 +602,8 @@ func _rules_two_swords() -> void:
 		var up := 0.0
 		var hurt := false
 		var tt := 0.0
-		while K.bigs == 0 or not K.heads.is_empty():
+		var b0: int = K.bigs
+		while K.bigs == b0 or not K.heads.is_empty():
 			await M.get_tree().process_frame
 			tt += M.get_process_delta_time()
 			if tt > 9.0:
